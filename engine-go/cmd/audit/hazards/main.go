@@ -326,7 +326,8 @@ func auditComplex(pdf *bookpdf.Book, catalog []transcript.Hazard, fail func(stri
 			continue
 		}
 		measured++
-		said := []string{h.Description, c.Objective}
+		auditOpening(h.Name, *c, key, fail)
+		said := []string{h.Description, c.Objective, c.Foresees}
 		for _, a := range c.Actions {
 			actions++
 			head := a.Name + " (" + bookParenthesis(a) + ")"
@@ -357,6 +358,69 @@ func auditComplex(pdf *bookpdf.Book, catalog []transcript.Hazard, fail func(stri
 		fail("as p320-321 têm %d ações e o catálogo tem %d", inBook, actions)
 	}
 	return measured
+}
+
+// auditOpening confere o que o Abrir da mesa monta: cada número tem o trecho do livro que o diz (`Book`), o trecho
+// tem de estar nas p320-321, e o número tem de estar no trecho — por extenso ou em algarismo. Trocar o 3 da porta por
+// 4 deixa "acumular três sucessos" sem o 4, e reprova; trocar o trecho por um que o livro não tem, também.
+func auditOpening(name string, c transcript.HazardComplex, key string, fail func(string, ...any)) {
+	cites := func(what, book string, n int) {
+		if !strings.Contains(key, bookpdf.Key(book)) {
+			fail("%s: %s cita %q, e as p320-321 não têm esse trecho", name, what, book)
+		}
+		if n != 0 && !saysNumber(book, n) {
+			fail("%s: %s é %d, e o trecho %q não diz esse número", name, what, n, book)
+		}
+	}
+	if k := c.Clock; k != nil {
+		if k.Dice != "" {
+			cites("o relógio", k.Book, 0)
+			if !strings.Contains(k.Book, k.Dice) {
+				fail("%s: o relógio rola %s, e o trecho %q não diz esse dado", name, k.Dice, k.Book)
+			}
+		} else {
+			cites("o relógio", k.Book, k.Rounds)
+		}
+	}
+	for _, n := range c.Counters {
+		for _, a := range n.Actions {
+			if c.ActionNamed(a) == nil {
+				fail("%s: a contagem %q soma a ação %q, que a ficha não tem", name, n.Name, a)
+			}
+		}
+		if n.Required != 0 {
+			cites("o exigido de "+n.Name, n.Book, n.Required)
+		}
+		if s := n.ClockStep; s != nil {
+			cites("o efeito de "+n.Name+" no relógio", s.Book, s.Every)
+		}
+		for _, b := range n.Bands {
+			cites("a faixa de "+n.Name, b.Book, b.UpTo)
+		}
+	}
+	for _, l := range c.Lengths {
+		cites("a jornada "+l.Name, l.Book, l.Required)
+	}
+}
+
+// numberWords são os números como o livro os escreve por extenso nas fichas dos complexos.
+var numberWords = map[int][]string{1: {"um", "uma"}, 2: {"dois", "duas"}, 3: {"três"}, 4: {"quatro"}, 5: {"cinco"}, 7: {"sete"}}
+
+// saysNumber diz se o trecho traz o número, em algarismo ou por extenso ("Cada sucesso" é o 1 do navegar).
+func saysNumber(book string, n int) bool {
+	words := strings.Fields(strings.ToLower(book))
+	for _, w := range words {
+		w = strings.Trim(w, ".,;")
+		if w == fmt.Sprint(n) {
+			return true
+		}
+		for _, spelled := range numberWords[n] {
+			if w == spelled {
+				return true
+			}
+		}
+	}
+	return n == 1 && strings.HasPrefix(strings.ToLower(book), "cada sucesso")
 }
 
 // bookParenthesis é o parêntese que o livro escreve depois do nome da ação.
