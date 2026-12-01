@@ -39,24 +39,52 @@ func (st *SessionRuntimeState) HazardClockByID(id string) *HazardClock {
 	return nil
 }
 
-// Remaining são as rodadas que faltam: o relógio de quando abriu, mais o que os sucessos dos testes dele dão ou
-// tiram, mais o ajuste do mestre, menos as que passaram. Pode ficar negativo: o mestre decide o que isso quer dizer.
-//
-//	st.HazardClockByID("sala").Remaining(st) // 3
-func (c HazardClock) Remaining(st *SessionRuntimeState) int {
-	return c.Rounds + c.StepRounds(st) + c.Adjust - c.Elapsed
+// OpenTally é o que está aberto na mesa, uma faixa cada: um perigo complexo com os testes dele, ou um teste avulso.
+// É a leitura que a tela desenha, e por isso a conta do relógio mora aqui, e não nela.
+type OpenTally struct {
+	// Clock é o relógio do perigo, nil no avulso; Remaining as rodadas que faltam nele.
+	Clock     *HazardClock
+	Remaining int
+	Tests     []ExtendedTest
 }
 
-// StepRounds é o que os sucessos dos testes deste perigo fazem com o relógio: +1 a cada 2 das paredes, −1 por
-// sucesso do navegar.
-func (c HazardClock) StepRounds(st *SessionRuntimeState) int {
-	total := 0
+// OpenTallies são os abertos: os perigos primeiro, cada um com os testes dele e as rodadas que faltam, e os avulsos
+// depois. As rodadas que faltam são o relógio de quando abriu, mais o que os sucessos dos testes dele dão ou tiram
+// (+1 a cada 2 das paredes, −1 por sucesso do navegar), mais o ajuste do mestre, menos as que passaram. Podem ficar
+// negativas: o mestre decide o que isso quer dizer.
+//
+//	st.OpenTallies()[0].Remaining // 3
+func (st *SessionRuntimeState) OpenTallies() []OpenTally {
+	var open []OpenTally
+	for _, c := range st.HazardClocks {
+		item := OpenTally{Clock: &c, Remaining: c.Rounds + c.Adjust - c.Elapsed}
+		for _, t := range st.ExtendedTests {
+			if t.Hazard == c.ID {
+				item.Tests = append(item.Tests, t)
+				item.Remaining += t.ClockRounds()
+			}
+		}
+		open = append(open, item)
+	}
 	for _, t := range st.ExtendedTests {
-		if t.Hazard == c.ID {
-			total += t.ClockRounds()
+		if t.Hazard == "" {
+			open = append(open, OpenTally{Tests: []ExtendedTest{t}})
 		}
 	}
-	return total
+	return open
+}
+
+// Ticks diz se o aberto tem relógio a mostrar: o avulso e a jornada não têm.
+func (o OpenTally) Ticks() bool {
+	return o.Clock != nil && (o.Clock.Rounds != 0 || o.Clock.Dice != "")
+}
+
+// Title é o nome do aberto: o perigo, ou o teste avulso.
+func (o OpenTally) Title() string {
+	if o.Clock != nil {
+		return o.Clock.Hazard
+	}
+	return o.Tests[0].Name
 }
 
 // ComplexCount é uma contagem que o perigo abre: o teste montado pela ficha, e se ele conta cada um da fila — que

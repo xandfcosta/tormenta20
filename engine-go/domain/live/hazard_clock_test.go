@@ -27,7 +27,7 @@ func TestTheClockCountsTheQueueRoundsAndWhatTheWallsGive(t *testing.T) {
 	st.Initiative = []InitiativeEntry{{ID: "a", Label: "Anão"}, {ID: "o", Label: "Ogro"}}
 	st.TurnIndex, st.Round = 0, 1
 	openRoom(t, st)
-	clock := func() int { return st.HazardClockByID("sala").Remaining(st) }
+	clock := func() int { return st.OpenTallies()[0].Remaining }
 	if clock() != 3 {
 		t.Fatalf("a sala abre com %d rodadas; want 3", clock())
 	}
@@ -68,7 +68,7 @@ func TestTheClockStandsStillOutsideTheActionScene(t *testing.T) {
 	st.TurnIndex, st.Round = 0, 1
 	openRoom(t, st)
 	AdvanceTurn(st)
-	if got := st.HazardClockByID("sala").Remaining(st); got != 3 {
+	if got := st.OpenTallies()[0].Remaining; got != 3 {
 		t.Errorf("fora de cena de ação a vez passou e o relógio foi a %d; want 3, só à mão", got)
 	}
 }

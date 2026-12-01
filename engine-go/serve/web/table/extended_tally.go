@@ -13,7 +13,7 @@ import (
 // O TESTE ESTENDIDO na mesa (ver GLOSSARY, **teste estendido**): o diálogo que o mestre abre pelo menu da sessão,
 // a faixa do contador que as duas sessões veem e os gestos que só ele faz — marcar, desfazer a última, encerrar.
 // Abrem-se quantos ele quiser, e o perigo complexo aberto (`complex_hazard.go`) abre os dele: as faixas e o cartão
-// Marcar desenham a LISTA (`openTally`).
+// Marcar desenham a LISTA (`live.OpenTally`).
 
 // extendedTestRoutes pendura os gestos. O teste, a marca e a linha vão no CAMINHO: nesta superfície o verbo é o
 // caminho. O desfazer não tem teste: ele tira a última marca de todos.

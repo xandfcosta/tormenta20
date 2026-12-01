@@ -68,9 +68,8 @@ func TestTheMasterOpensTheCrushingRoomAndThePlayerSeesItWithoutWhatTheSheetFores
 	}
 	f.requests(t, f.player, http.MethodPost, f.tableUrl()+"/perigo-complexo/"+clock+"/mais-uma-rodada", `{}`)
 	f.requests(t, f.gm, http.MethodPost, f.tableUrl()+"/perigo-complexo/"+clock+"/mais-uma-rodada", `{}`)
-	if st := stateOf(t, f.s.sessions, f.sessionID); st.HazardClockByID(clock).Remaining(st) != 5 {
-		t.Errorf("o relógio ficou em %d; want 5: 3 da ficha, 1 das paredes e 1 do mestre, sem o toque do jogador",
-			st.HazardClockByID(clock).Remaining(st))
+	if got := stateOf(t, f.s.sessions, f.sessionID).OpenTallies()[0].Remaining; got != 5 {
+		t.Errorf("o relógio ficou em %d; want 5: 3 da ficha, 1 das paredes e 1 do mestre, sem o toque do jogador", got)
 	}
 	f.requests(t, f.gm, http.MethodPost, f.tableUrl()+"/perigo-complexo/"+clock+"/encerrar", `{}`)
 	if st := stateOf(t, f.s.sessions, f.sessionID); len(st.HazardClocks) != 0 || len(st.ExtendedTests) != 0 {

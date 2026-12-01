@@ -85,49 +85,8 @@ func countersWritten(c book.HazardComplex) string {
 	return "conta " + strings.Join(names, ", ")
 }
 
-// openTally é o que está aberto na mesa, uma faixa cada: um perigo complexo com os testes dele, ou um teste avulso.
-type openTally struct {
-	// Clock é o relógio do perigo, nil no avulso; Remaining as rodadas que faltam nele.
-	Clock     *live.HazardClock
-	Remaining int
-	Tests     []live.ExtendedTest
-}
-
-// openTalliesOf são os abertos do estado: os perigos primeiro, cada um com os testes dele, e os avulsos depois.
-func openTalliesOf(st *live.SessionRuntimeState) []openTally {
-	var open []openTally
-	for _, c := range st.HazardClocks {
-		item := openTally{Clock: &c, Remaining: c.Remaining(st)}
-		for _, t := range st.ExtendedTests {
-			if t.Hazard == c.ID {
-				item.Tests = append(item.Tests, t)
-			}
-		}
-		open = append(open, item)
-	}
-	for _, t := range st.ExtendedTests {
-		if t.Hazard == "" {
-			open = append(open, openTally{Tests: []live.ExtendedTest{t}})
-		}
-	}
-	return open
-}
-
-// Ticks diz se o perigo tem relógio a mostrar: a jornada não tem.
-func (o openTally) Ticks() bool {
-	return o.Clock != nil && (o.Clock.Rounds != 0 || o.Clock.Dice != "")
-}
-
-// Title é o nome do aberto: o perigo, ou o teste avulso.
-func (o openTally) Title() string {
-	if o.Clock != nil {
-		return o.Clock.Hazard
-	}
-	return o.Tests[0].Name
-}
-
-// ClockSaid é a conta do relógio, decomposta: "rodadas restantes · 3 do relógio +1 de Segurar Paredes −1 passada".
-func (o openTally) ClockSaid() string {
+// clockSaid é a conta do relógio, decomposta: "rodadas restantes · 3 do relógio +1 de Segurar Paredes −1 passada".
+func clockSaid(o live.OpenTally) string {
 	c := o.Clock
 	parts := []string{fmt.Sprintf("%d do relógio", c.Rounds)}
 	if c.Dice != "" {

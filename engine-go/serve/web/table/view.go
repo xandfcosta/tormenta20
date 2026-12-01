@@ -96,8 +96,8 @@ type View struct {
 	// Elas são irmãs do `Attack` e DIFERENTES num ponto: não têm verbos. Ver `informed_roll_view.go`.
 	Rolls [informedRollKindCount]*rollBand
 	// Open são os testes estendidos e os perigos complexos abertos, uma faixa cada; as duas sessões os veem, e só a
-	// do mestre tem o cartão Marcar (ver `openTally`).
-	Open []openTally
+	// do mestre tem o cartão Marcar (ver `live.OpenTally`).
+	Open []live.OpenTally
 	// Banners são as faixas do Estandarte (p54), só do MESTRE e só com a cena aberta.
 	Banners []bannerBand
 	GM      *viewGm
@@ -412,7 +412,7 @@ func tableViewOf(
 		Endless:           endlessStripOf(st, mine),
 		Group:             group,
 		Queue:             tableTrackerOf(st, mine, pools),
-		Open:              openTalliesOf(st),
+		Open:              st.OpenTallies(),
 		Eu:                eu,
 	}
 }

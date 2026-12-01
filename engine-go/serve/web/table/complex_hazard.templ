@@ -2,18 +2,19 @@ package table
 
 import (
 	"t20engine/domain/book"
+	"t20engine/domain/live"
 	"t20engine/serve/web/ds"
 )
 
 // complexBand é a faixa do perigo complexo aberto: o relógio com a conta decomposta, uma linha por contagem — por
 // quem conta, no de cada um —, o objetivo e, no estado do mestre, o que a ficha prevê. O estado do jogador chega sem
 // as faixas e sem a previsão (`live.RedactForPlayers`), e por isso o "Só você vê" nunca se desenha para ele.
-templ complexBand(o openTally) {
+templ complexBand(o live.OpenTally) {
 	@strikeBand("hazard-"+o.Clock.ID, "Perigo complexo", nil, complexBandHead(o)) {
 		if o.Ticks() {
 			<div class="ds-strike-roll" aria-live="polite">
 				<b class="ds-strike-verdict">{ o.Remaining }</b>
-				<span class="ds-strike-tally">{ o.ClockSaid() }</span>
+				<span class="ds-strike-tally">{ clockSaid(o) }</span>
 			</div>
 		}
 		<div class="ds-reg">
@@ -49,7 +50,7 @@ templ complexBand(o openTally) {
 }
 
 // complexBandHead é a cabeça da faixa do perigo: o tipo com o ND, e o nome.
-templ complexBandHead(o openTally) {
+templ complexBandHead(o live.OpenTally) {
 	@ds.Badge("Perigo complexo · ND "+book.CRWritten(o.Clock.ND), true)
 	<span class="ds-row-meta"><b>{ o.Clock.Hazard }</b></span>
 }

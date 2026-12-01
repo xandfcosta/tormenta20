@@ -528,7 +528,7 @@ func looseGroupMarks(v View, t live.ExtendedTest) templ.Component {
 }
 
 // openCount é o número que importa de um aberto: as rodadas do relógio, ou o placar do teste.
-func openCount(o openTally) templ.Component {
+func openCount(o live.OpenTally) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -656,7 +656,7 @@ func extendedCount(t live.ExtendedTest) templ.Component {
 
 // openFoot são os gestos de um aberto: as rodadas à mão, no perigo com relógio, e o encerrar; `alone` põe entre
 // eles o desfazer, quando ele é o único aberto.
-func openFoot(v View, o openTally, alone bool) templ.Component {
+func openFoot(v View, o live.OpenTally, alone bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1084,7 +1084,7 @@ func extendedBandHead(t live.ExtendedTest) templ.Component {
 }
 
 // extendedMarksHead é a cabeça do Marcar: o que está aberto, e o número que importa quando é um só.
-func extendedMarksHead(open []openTally) templ.Component {
+func extendedMarksHead(open []live.OpenTally) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
