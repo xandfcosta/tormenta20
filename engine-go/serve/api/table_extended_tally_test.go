@@ -29,14 +29,16 @@ func TestTheMasterOpensTheExtendedTestAndOnlyHeMarksIt(t *testing.T) {
 	if refusal := tableRefusal(t, f.requests(t, f.gm, http.MethodPost, base+"/abrir", open).Body.String()); refusal != "" {
 		t.Fatalf("abrir o teste estendido foi recusado: %q", refusal)
 	}
+	id := stateOf(t, f.s.sessions, f.sessionID).ExtendedTests[0].ID
+	test := func() live.ExtendedTest { return *stateOf(t, f.s.sessions, f.sessionID).ExtendedTestByID(id) }
 
 	for _, mark := range []string{"duplo", "falha"} {
-		if refusal := tableRefusal(t, f.requests(t, f.gm, http.MethodPost, base+"/marcar/"+mark, `{}`).Body.String()); refusal != "" {
+		if refusal := tableRefusal(t, f.requests(t, f.gm, http.MethodPost, base+"/"+id+"/marcar/"+mark, `{}`).Body.String()); refusal != "" {
 			t.Fatalf("marcar %s foi recusado: %q", mark, refusal)
 		}
 	}
-	f.requests(t, f.player, http.MethodPost, base+"/marcar/sucesso", `{}`)
-	if got := stateOf(t, f.s.sessions, f.sessionID).ExtendedTest.TallyOf(""); got.Successes != 2 || got.Failures != 1 {
+	f.requests(t, f.player, http.MethodPost, base+"/"+id+"/marcar/sucesso", `{}`)
+	if got := test().TallyOf(""); got.Successes != 2 || got.Failures != 1 {
 		t.Fatalf("o contador ficou %+v; want os 2 do sucesso que conta dois e 1 falha, sem a marca do jogador", got)
 	}
 
@@ -47,7 +49,7 @@ func TestTheMasterOpensTheExtendedTestAndOnlyHeMarksIt(t *testing.T) {
 		}
 	}
 	// A FAIXA É A CONTA, e as marcas moram no cartão do mestre (ver GLOSSARY, **cartão flutuante**).
-	if strings.Contains(sectionOf(gm, "table-extended"), "Marcar um sucesso") {
+	if strings.Contains(sectionOf(gm, "extended-"+id), "Marcar um sucesso") {
 		t.Error("a faixa do teste estendido tem os botões de marcar: eles moram no cartão Marcar")
 	}
 	marks := sectionOf(gm, "table-extended-marks")
@@ -67,18 +69,18 @@ func TestTheMasterOpensTheExtendedTestAndOnlyHeMarksIt(t *testing.T) {
 	}
 
 	f.requests(t, f.gm, http.MethodPost, base+"/desfazer", `{}`)
-	if got := stateOf(t, f.s.sessions, f.sessionID).ExtendedTest.TallyOf(""); got.Failures != 0 || got.Successes != 2 {
+	if got := test().TallyOf(""); got.Failures != 0 || got.Successes != 2 {
 		t.Errorf("desfazer deixou %+v; want a falha tirada", got)
 	}
 	for range live.ExtendedFailureLimit {
-		f.requests(t, f.gm, http.MethodPost, base+"/marcar/falha", `{}`)
+		f.requests(t, f.gm, http.MethodPost, base+"/"+id+"/marcar/falha", `{}`)
 	}
 	if body := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String(); !strings.Contains(body, "Falha total") {
 		t.Error("três falhas e a faixa não diz a falha total")
 	}
-	f.requests(t, f.gm, http.MethodPost, base+"/encerrar", `{}`)
-	if st := stateOf(t, f.s.sessions, f.sessionID); st.ExtendedTest != nil {
-		t.Errorf("encerrar deixou o teste %q aberto", st.ExtendedTest.Name)
+	f.requests(t, f.gm, http.MethodPost, base+"/"+id+"/encerrar", `{}`)
+	if st := stateOf(t, f.s.sessions, f.sessionID); len(st.ExtendedTests) != 0 {
+		t.Errorf("encerrar deixou %+v aberto", st.ExtendedTests)
 	}
 }
 
@@ -89,18 +91,19 @@ func TestEachLineOfTheQueueIsMarkedOnItsOwnLine(t *testing.T) {
 	if refusal := tableRefusal(t, f.requests(t, f.gm, http.MethodPost, base+"/abrir", `{"ext_name":"Avalanche · Correr","ext_required":5,"ext_each":true}`).Body.String()); refusal != "" {
 		t.Fatalf("abrir a contagem de cada um foi recusado: %q", refusal)
 	}
+	id := stateOf(t, f.s.sessions, f.sessionID).ExtendedTests[0].ID
 	body := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String()
 	if !strings.Contains(body, `aria-label="Sucesso de Goblin"`) {
 		t.Fatal("a faixa do mestre não tem o sucesso do Goblin")
 	}
 	// O BOTÃO DA LINHA posta no caminho da linha: o do grupo cairia na recusa "é de cada um".
-	if !strings.Contains(body, base+"/linha/"+goblin+"/marcar/sucesso") {
+	if !strings.Contains(body, base+"/"+id+"/linha/"+goblin+"/marcar/sucesso") {
 		t.Error("o sucesso do Goblin não posta na contagem dele")
 	}
-	if refusal := tableRefusal(t, f.requests(t, f.gm, http.MethodPost, base+"/linha/"+goblin+"/marcar/sucesso", `{}`).Body.String()); refusal != "" {
+	if refusal := tableRefusal(t, f.requests(t, f.gm, http.MethodPost, base+"/"+id+"/linha/"+goblin+"/marcar/sucesso", `{}`).Body.String()); refusal != "" {
 		t.Fatalf("marcar o sucesso do Goblin foi recusado: %q", refusal)
 	}
-	if got := stateOf(t, f.s.sessions, f.sessionID).ExtendedTest.TallyOf(goblin); got.Successes != 1 {
+	if got := stateOf(t, f.s.sessions, f.sessionID).ExtendedTestByID(id).TallyOf(goblin); got.Successes != 1 {
 		t.Errorf("o Goblin ficou com %+v; want 1 sucesso", got)
 	}
 }

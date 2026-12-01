@@ -21,6 +21,7 @@ templ gmHazardsPage(v View) {
 		{{ ambient, traps := hazardRows() }}
 		@gmHazardList(v, "Ambiente", ambient)
 		@gmHazardList(v, "Armadilhas", traps)
+		@gmHazardList(v, "Complexos", complexRows())
 	</main>
 }
 

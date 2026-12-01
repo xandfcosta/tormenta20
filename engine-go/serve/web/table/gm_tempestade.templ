@@ -332,11 +332,9 @@ templ gmMenu(v View) {
 						Recuperar · dia
 					}
 				</div>
-				if v.Extended == nil {
-					<span class="ds-field-label">Teste estendido</span>
-					@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "commandfor": "gm-extended", "command": "show-modal"}) {
-						Abrir teste estendido
-					}
+				<span class="ds-field-label">Teste estendido</span>
+				@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "commandfor": "gm-extended", "command": "show-modal"}) {
+					Abrir teste estendido
 				}
 				<span class="ds-field-label">Sessão</span>
 				<div class="ds-gm-two">

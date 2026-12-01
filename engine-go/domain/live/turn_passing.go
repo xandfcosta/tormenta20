@@ -39,6 +39,7 @@ func AdvanceTurn(st *SessionRuntimeState) {
 	if st.TurnIndex >= len(st.Initiative) {
 		st.TurnIndex = 0
 		st.Round++
+		tickHazardClocks(st, +1)
 	}
 	RefreshTurn(st)
 	countTheMarksOfTheTurn(st)
@@ -73,6 +74,7 @@ func RewindTurn(st *SessionRuntimeState) {
 	case st.Round > 1:
 		st.TurnIndex = len(st.Initiative) - 1
 		st.Round--
+		tickHazardClocks(st, -1)
 	default:
 		st.TurnIndex = -1
 	}

@@ -20,16 +20,31 @@ async function command(page: Page, path: string, data: Record<string, unknown> =
   return found ? JSON.parse(`"${found[1]}"`) : ''
 }
 
-async function opensTheTest(page: Page): Promise<void> {
-  await command(page, '/teste-estendido/encerrar')
+// closesEverything encerra o que a mesa tiver aberto — testes e perigos, uma faixa cada (`extended-<id>`,
+// `hazard-<id>`) —, para o cartão nascer com o teste do caso sozinho.
+async function closesEverything(page: Page): Promise<void> {
+  await page.goto(MESA)
+  const bands = await page.locator('#table-extended > section').evaluateAll((all) => all.map((el) => el.id))
+  for (const band of bands) {
+    const [kind, id] = [band.slice(0, band.indexOf('-')), band.slice(band.indexOf('-') + 1)]
+    await command(page, kind === 'hazard' ? `/perigo-complexo/${id}/encerrar` : `/teste-estendido/${id}/encerrar`)
+  }
+}
+
+// opensTheTest abre o teste do caso e devolve o id dele, lido da faixa.
+async function opensTheTest(page: Page): Promise<string> {
+  await closesEverything(page)
   expect(await command(page, '/teste-estendido/abrir', { ext_name: 'Atravessar o Pântano', ext_required: 5, ext_each: false })).toBe('')
+  await page.goto(MESA)
+  const band = await page.locator('#table-extended > section').getAttribute('id')
+  if (!band) throw new Error('o teste abriu e a faixa dele não apareceu')
+  return band.replace('extended-', '')
 }
 
 test('o cartão Marcar nasce embaixo, à direita, longe da faixa, e o recolhido sobrevive ao remendo e ao recarregar', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await opensTheTest(page)
+  const id = await opensTheTest(page)
   try {
-    await page.goto(MESA)
     const card = page.locator('#table-extended-marks')
     const band = page.locator('#table-extended')
     await expect(card.getByRole('button', { name: 'Marcar um sucesso', exact: true })).toBeVisible()
@@ -52,7 +67,7 @@ test('o cartão Marcar nasce embaixo, à direita, longe da faixa, e o recolhido 
 
     // O REMENDO QUE MUDA O PRÓPRIO CARTÃO: o placar trocar é o controle de que ele
     // chegou — sem isso, "continuou recolhido" pode ser "nada foi remendado".
-    expect(await command(page, '/teste-estendido/marcar/sucesso')).toBe('')
+    expect(await command(page, `/teste-estendido/${id}/marcar/sucesso`)).toBe('')
     await expect(card.locator('.ds-float-count')).toHaveText('1/5')
     await expect(card.getByRole('button', { name: 'Marcar um sucesso', exact: true })).toBeHidden()
     // Recolhido, ele DESCE: a pilha encosta no chão pelo tamanho novo.
@@ -73,6 +88,6 @@ test('o cartão Marcar nasce embaixo, à direita, longe da faixa, e o recolhido 
     await expect(card.getByRole('button', { name: 'Recolher ou abrir o Marcar' })).toBeHidden()
     await expect(card.locator('[data-float-grip]')).toBeHidden()
   } finally {
-    await command(page, '/teste-estendido/encerrar').catch(() => '')
+    await command(page, `/teste-estendido/${id}/encerrar`).catch(() => '')
   }
 })

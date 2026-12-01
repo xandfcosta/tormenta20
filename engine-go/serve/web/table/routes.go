@@ -52,6 +52,7 @@ func Routes(r chi.Router, s Scene) {
 	s.TableBestiaryRoutes(r)
 	s.SidePageRoutes(r)
 	s.extendedTestRoutes(r)
+	s.complexHazardRoutes(r)
 	s.DisplayRoutes(r)
 	s.MoveRoutes(r)
 	s.MovePreviewRoutes(r)

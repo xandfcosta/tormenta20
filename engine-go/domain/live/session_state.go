@@ -92,8 +92,15 @@ type SessionRuntimeState struct {
 	// Markable é a marca da última magia conjurada que deixa marca na criatura atingida, a que o mestre põe nas
 	// linhas de quem falhou (ver GLOSSARY, **marca na fila**). Fica até outra magia dessas ser conjurada.
 	Markable *QueueMark `json:"markable,omitempty"`
-	// ExtendedTest é o teste estendido aberto, que as duas sessões veem e só o mestre marca (ver `ExtendedTest`).
-	ExtendedTest *ExtendedTest `json:"extendedTest,omitempty"`
+	// ExtendedTests são os testes estendidos abertos, que as duas sessões veem e só o mestre marca (ver
+	// `ExtendedTest`), e ExtendedSeq o número da última marca, para desfazer a última de todos.
+	ExtendedTests []ExtendedTest `json:"extendedTests,omitempty"`
+	ExtendedSeq   int            `json:"extendedSeq,omitempty"`
+	// LegacyExtendedTest é o teste único que a sessão gravada antes da lista guardava; quem lê o estado o põe na
+	// lista (`AdoptLegacyExtendedTest`).
+	LegacyExtendedTest *ExtendedTest `json:"extendedTest,omitempty"`
+	// HazardClocks são os relógios dos perigos complexos abertos (ver `HazardClock`).
+	HazardClocks []HazardClock `json:"hazardClocks,omitempty"`
 }
 
 // EmptyRuntimeState é um rastreador novo. Cada chamada devolve uma fatia nova,
@@ -308,6 +315,7 @@ func RemoveEntry(st *SessionRuntimeState, entryID string) error {
 	} else if idx == st.TurnIndex && st.TurnIndex >= len(st.Initiative) {
 		st.TurnIndex = 0
 		st.Round++
+		tickHazardClocks(st, +1)
 	}
 	return nil
 }
@@ -360,12 +368,13 @@ func redactForViewer(st *SessionRuntimeState, own map[int64]bool) *SessionRuntim
 		// As rolagens que não dependem da fila atravessam: ver `outOfScene`.
 		offScene.InformedRolls = st.InformedRolls.outOfScene()
 		// O TESTE ESTENDIDO atravessa: a jornada pelos ermos acontece fora de cena.
-		offScene.ExtendedTest = st.ExtendedTest
+		offScene.ExtendedTests, offScene.HazardClocks = forPlayers(st.ExtendedTests, st.HazardClocks)
 		return offScene
 	}
 	out := CloneState(st)
-	// O PERIGO DISPARADO é do mestre (ver `HazardRoll`).
+	// O PERIGO DISPARADO é do mestre (ver `HazardRoll`), e o que a ficha do complexo prevê também.
 	out.LastHazard = nil
+	out.ExtendedTests, out.HazardClocks = forPlayers(st.ExtendedTests, st.HazardClocks)
 	for i := range out.Initiative {
 		e := &out.Initiative[i]
 		if e.CharacterID != nil && own[*e.CharacterID] {
