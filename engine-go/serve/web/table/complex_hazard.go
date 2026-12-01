@@ -126,14 +126,14 @@ func (o openTally) Title() string {
 	return o.Tests[0].Name
 }
 
-// clockSaid é a conta do relógio, decomposta: "rodadas restantes · 3 do relógio +1 de Segurar Paredes −1 passada".
-func clockSaid(o openTally, st []live.ExtendedTest) string {
+// ClockSaid é a conta do relógio, decomposta: "rodadas restantes · 3 do relógio +1 de Segurar Paredes −1 passada".
+func (o openTally) ClockSaid() string {
 	c := o.Clock
 	parts := []string{fmt.Sprintf("%d do relógio", c.Rounds)}
 	if c.Dice != "" {
 		parts[0] = fmt.Sprintf("%d do %s", c.Rounds, writtenRoll(c.Dice, c.Rolls, "", false))
 	}
-	for _, t := range st {
+	for _, t := range o.Tests {
 		if r := t.ClockRounds(); r != 0 {
 			parts = append(parts, signed(int64(r))+" de "+t.Name)
 		}

@@ -3,6 +3,7 @@ package session
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
@@ -20,12 +21,12 @@ import (
 func (st *Store) OpenComplexHazard(
 	ctx context.Context, sessionID int64, hazardID, lengthID string, rollDie func(faces int) (int, error),
 ) (*live.SessionRuntimeState, error) {
-	clock, tests, err := complexOpening(hazardID, lengthID, st.newID, rollDie)
+	clock, counts, err := complexOpening(hazardID, lengthID, st.newID, rollDie)
 	if err != nil {
 		return nil, err
 	}
 	return st.apply(ctx, sessionID, events.SessionChanged{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) error { return live.OpenComplexHazard(s, clock, tests) })
+		func(s *live.SessionRuntimeState) error { return live.OpenComplexHazard(s, clock, counts) })
 }
 
 // AdjustHazardClock soma ao relógio do perigo aberto as rodadas que o mestre diz.
@@ -42,7 +43,7 @@ func (st *Store) CloseComplexHazard(ctx context.Context, sessionID int64, clockI
 
 // complexOpening traduz a ficha do perigo complexo para a mesa: o relógio, com o dado rolado quando a ficha o dá, e
 // um teste estendido por contagem.
-func complexOpening(hazardID, lengthID string, newID func() string, rollDie func(int) (int, error)) (live.HazardClock, []live.ExtendedTest, error) {
+func complexOpening(hazardID, lengthID string, newID func() string, rollDie func(int) (int, error)) (live.HazardClock, []live.ComplexCount, error) {
 	h, found := book.HazardByID(hazardID)
 	if !found || h.Complex == nil {
 		return live.HazardClock{}, nil, fmt.Errorf("o perigo complexo %q não está no catálogo", hazardID)
@@ -79,7 +80,7 @@ func complexOpening(hazardID, lengthID string, newID func() string, rollDie func
 	} else if lengthID != "" {
 		return live.HazardClock{}, nil, fmt.Errorf("%s não tem tamanho para escolher, e o pedido foi %q", h.Name, lengthID)
 	}
-	tests := make([]live.ExtendedTest, 0, len(c.Counters))
+	counts := make([]live.ComplexCount, 0, len(c.Counters))
 	for _, n := range c.Counters {
 		test := live.ExtendedTest{
 			ID: newID(), Name: n.Name, Action: actionsWritten(*c, n.Actions), Required: n.Required,
@@ -88,18 +89,15 @@ func complexOpening(hazardID, lengthID string, newID func() string, rollDie func
 		if test.Required == 0 && n.Failures {
 			test.Required = required
 		}
-		if n.Each {
-			test.Who = []live.ExtendedWho{}
-		}
 		if s := n.ClockStep; s != nil {
 			test.ClockStep = &live.ExtendedClockStep{Every: s.Every, Rounds: s.Rounds}
 		}
 		for _, b := range n.Bands {
 			test.Bands = append(test.Bands, live.ExtendedBand{UpTo: b.UpTo, Says: b.Says})
 		}
-		tests = append(tests, test)
+		counts = append(counts, live.ComplexCount{Test: test, Each: n.Each})
 	}
-	return clock, tests, nil
+	return clock, counts, nil
 }
 
 // acceptedMarks são as marcas que a contagem aceita, como o mockup aprovado: o sucesso sempre; o que conta dois só
@@ -119,23 +117,17 @@ func acceptedMarks(n book.HazardCounter) []string {
 
 // actionsWritten são as ações que a contagem soma, escritas como a tela as escreve, juntas por "ou".
 func actionsWritten(c book.HazardComplex, names []string) string {
-	written := ""
-	for i, name := range names {
-		if i > 0 {
-			written += " ou "
-		}
-		written += c.ActionWritten(name)
+	written := make([]string, 0, len(names))
+	for _, name := range names {
+		written = append(written, c.ActionWritten(name))
 	}
-	return written
+	return strings.Join(written, " ou ")
 }
 
 func lengthNames(lengths []book.HazardLength) string {
-	names := ""
-	for i, l := range lengths {
-		if i > 0 {
-			names += ", "
-		}
-		names += l.ID
+	ids := make([]string, 0, len(lengths))
+	for _, l := range lengths {
+		ids = append(ids, l.ID)
 	}
-	return names
+	return strings.Join(ids, ", ")
 }

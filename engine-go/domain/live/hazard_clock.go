@@ -59,19 +59,26 @@ func (c HazardClock) StepRounds(st *SessionRuntimeState) int {
 	return total
 }
 
+// ComplexCount é uma contagem que o perigo abre: o teste montado pela ficha, e se ele conta cada um da fila — que
+// ganha a fila de agora ao abrir.
+type ComplexCount struct {
+	Test ExtendedTest
+	Each bool
+}
+
 // OpenComplexHazard abre o perigo complexo: o relógio e os testes que a ficha monta, todos com o id do perigo.
-// Os testes de cada um ganham a fila de agora.
-func OpenComplexHazard(st *SessionRuntimeState, clock HazardClock, tests []ExtendedTest) error {
+func OpenComplexHazard(st *SessionRuntimeState, clock HazardClock, counts []ComplexCount) error {
 	if clock.ID == "" || st.HazardClockByID(clock.ID) != nil {
 		return fmt.Errorf("o perigo aberto precisa de um id novo, e veio %q", clock.ID)
 	}
-	if len(tests) == 0 {
+	if len(counts) == 0 {
 		return fmt.Errorf("%s não tem contagem para abrir", clock.Hazard)
 	}
 	opened := slices.Clone(st.ExtendedTests)
-	for _, t := range tests {
+	for _, c := range counts {
+		t := c.Test
 		t.Hazard = clock.ID
-		if t.Who != nil {
+		if c.Each {
 			who, err := queueWho(st)
 			if err != nil {
 				return fmt.Errorf("%s conta cada um da fila: %w", clock.Hazard, err)

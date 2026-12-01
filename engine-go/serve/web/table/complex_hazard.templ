@@ -13,7 +13,7 @@ templ complexBand(o openTally) {
 		if o.Ticks() {
 			<div class="ds-strike-roll" aria-live="polite">
 				<b class="ds-strike-verdict">{ o.Remaining }</b>
-				<span class="ds-strike-tally">{ clockSaid(o, o.Tests) }</span>
+				<span class="ds-strike-tally">{ o.ClockSaid() }</span>
 			</div>
 		}
 		<div class="ds-reg">

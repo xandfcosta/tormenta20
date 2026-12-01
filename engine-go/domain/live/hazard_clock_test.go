@@ -12,9 +12,9 @@ import (
 func openRoom(t *testing.T, st *SessionRuntimeState) {
 	t.Helper()
 	clock := HazardClock{ID: "sala", Hazard: "Sala Esmagadora", ND: 9, Objective: "Abrir a porta.", Foresees: "Na 4ª rodada, 10d6.", Rounds: 3}
-	tests := []ExtendedTest{
-		{ID: "porta", Name: "Derrubar Porta", Required: 3, NoFailureLimit: true},
-		{ID: "paredes", Name: "Segurar Paredes", NoFailureLimit: true, ClockStep: &ExtendedClockStep{Every: 2, Rounds: 1}},
+	tests := []ComplexCount{
+		{Test: ExtendedTest{ID: "porta", Name: "Derrubar Porta", Required: 3, NoFailureLimit: true}},
+		{Test: ExtendedTest{ID: "paredes", Name: "Segurar Paredes", NoFailureLimit: true, ClockStep: &ExtendedClockStep{Every: 2, Rounds: 1}}},
 	}
 	if err := OpenComplexHazard(st, clock, tests); err != nil {
 		t.Fatal(err)
@@ -78,8 +78,8 @@ func TestTheAvalancheCountsEachOneAndForeseesTheZone(t *testing.T) {
 	st.Initiative = []InitiativeEntry{{ID: "g", Label: "Guerreiro"}, {ID: "o", Label: "Ogro"}}
 	bands := []ExtendedBand{{UpTo: 2, Says: "16d6 e soterrado"}, {UpTo: 4, Says: "8d6"}, {Says: "ileso"}}
 	run := ExtendedTest{ID: "correr", Name: "Correr ou Carregar Outro", NoFailureLimit: true,
-		Accepts: []string{ExtendedSuccess, ExtendedDouble}, Bands: bands, Who: []ExtendedWho{}}
-	if err := OpenComplexHazard(st, HazardClock{ID: "av", Hazard: "Avalanche", Rounds: 5, Foresees: "No fim da 5ª rodada."}, []ExtendedTest{run}); err != nil {
+		Accepts: []string{ExtendedSuccess, ExtendedDouble}, Bands: bands}
+	if err := OpenComplexHazard(st, HazardClock{ID: "av", Hazard: "Avalanche", Rounds: 5, Foresees: "No fim da 5ª rodada."}, []ComplexCount{{Test: run, Each: true}}); err != nil {
 		t.Fatal(err)
 	}
 	if who := st.ExtendedTestByID("correr").Who; len(who) != 2 {

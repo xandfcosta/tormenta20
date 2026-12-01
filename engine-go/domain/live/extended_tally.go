@@ -23,6 +23,9 @@ const (
 	ExtendedFailure = "falha"
 )
 
+// markSaid é a marca como a tela a diz, para a recusa falar a língua do botão.
+var markSaid = map[string]string{ExtendedSuccess: "sucesso", ExtendedDouble: "sucesso que conta dois", ExtendedFailure: "falha"}
+
 // Os desfechos que o livro prevê para um contador, vazios enquanto ele corre.
 const (
 	ExtendedReached      = "alcancado"
@@ -197,7 +200,11 @@ func MarkExtendedTest(st *SessionRuntimeState, testID, entryID, kind string) err
 		return fmt.Errorf("a marca %q não existe: é %q, %q ou %q", kind, ExtendedSuccess, ExtendedDouble, ExtendedFailure)
 	}
 	if !t.accepts(kind) {
-		return fmt.Errorf("%s não conta %q: aceita %s", t.Name, kind, strings.Join(t.Accepts, ", "))
+		said := make([]string, 0, len(t.Accepts))
+		for _, a := range t.Accepts {
+			said = append(said, markSaid[a])
+		}
+		return fmt.Errorf("%s não conta %s: aceita %s", t.Name, markSaid[kind], strings.Join(said, " e "))
 	}
 	whose := "do grupo"
 	if len(t.Who) == 0 && entryID != "" {
