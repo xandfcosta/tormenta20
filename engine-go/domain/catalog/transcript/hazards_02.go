@@ -364,20 +364,20 @@ var hazardsPart02 = []Hazard{
 					Name:     "Derrubar Porta",
 					Actions:  []string{"Derrubar Porta"},
 					Required: 3,
-					Marks:    []string{"sucesso", "falha"},
+					Marks:    []string{"sucesso"},
 					Book:     "acumular três sucessos em Força",
 				},
 				{
 					Name:     "Desabilitar Mecanismo",
 					Actions:  []string{"Desabilitar Mecanismo"},
 					Required: 3,
-					Marks:    []string{"sucesso", "falha"},
+					Marks:    []string{"sucesso"},
 					Book:     "exige três sucessos em Ladinagem",
 				},
 				{
 					Name:    "Segurar Paredes",
 					Actions: []string{"Segurar Paredes"},
-					Marks:   []string{"sucesso", "falha"},
+					Marks:   []string{"sucesso"},
 					ClockStep: &HazardClockStep{
 						Every:  2,
 						Rounds: 1,

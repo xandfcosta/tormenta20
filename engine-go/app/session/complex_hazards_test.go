@@ -95,8 +95,9 @@ func TestTheJourneyAsksItsLength(t *testing.T) {
 
 // AS MARCAS DE CADA CONTAGEM são escritas na ficha do catálogo, e não deduzidas: o cartão Marcar oferece o que ela
 // diz. O guarda confere a coerência que dispensa o livro — o sucesso sempre, só marcas que a mesa conhece, a falha
-// onde três falhas são a falha total, e o "conta dois" só com o trecho do livro que o dá (que o auditor
-// `cmd/audit/hazards` procura na página).
+// onde (e só onde) três falhas são a falha total, e o "conta dois" só com o trecho do livro que o dá (que o auditor
+// `cmd/audit/hazards` procura na página). A falha sem falha total seria um botão que não muda nada na conta
+// (decisão do dono).
 func TestEveryComplexCountWritesMarksTheTableKnows(t *testing.T) {
 	known := []string{live.ExtendedSuccess, live.ExtendedDouble, live.ExtendedFailure}
 	measured := 0
@@ -115,8 +116,9 @@ func TestEveryComplexCountWritesMarksTheTableKnows(t *testing.T) {
 					t.Errorf("%s escreve a marca %q, repetida ou que a mesa não conhece (%v)", where, m, known)
 				}
 			}
-			if n.Failures && !slices.Contains(n.Marks, live.ExtendedFailure) {
-				t.Errorf("%s tem falha total e não oferece a falha: a falha total nunca chegaria", where)
+			if n.Failures != slices.Contains(n.Marks, live.ExtendedFailure) {
+				t.Errorf("%s: a falha total (%v) e a marca de falha (%v) têm de vir juntas — sem a marca, a falha total "+
+					"nunca chega; sem a falha total, o ✗ não muda nada na conta", where, n.Failures, n.Marks)
 			}
 			if slices.Contains(n.Marks, live.ExtendedDouble) != (n.DoubleBook != "") {
 				t.Errorf("%s: o \"conta dois\" (%v) e o trecho do livro que o dá (%q) têm de vir juntos", where, n.Marks, n.DoubleBook)
@@ -128,11 +130,13 @@ func TestEveryComplexCountWritesMarksTheTableKnows(t *testing.T) {
 	}
 }
 
-func TestTheCrushingRoomOffersSuccessAndFailureOnEveryCount(t *testing.T) {
+// NA SALA, falhar não tem efeito no livro (p321): as três contagens só andam com o sucesso, e o ✗ seria um botão que
+// só escreve "1 falha" e entra na fila do desfazer (decisão do dono).
+func TestTheCrushingRoomOffersOnlySuccess(t *testing.T) {
 	st := openedComplex(t, "sala-esmagadora", "")
 	for _, test := range st.ExtendedTests {
-		if !slices.Equal(test.Accepts, []string{live.ExtendedSuccess, live.ExtendedFailure}) {
-			t.Errorf("%s aceita %v; want ✓ e ✗, como o mockup aprovado", test.Name, test.Accepts)
+		if !slices.Equal(test.Accepts, []string{live.ExtendedSuccess}) {
+			t.Errorf("%s aceita %v; want só ✓: a falha na sala não muda nada", test.Name, test.Accepts)
 		}
 	}
 }
