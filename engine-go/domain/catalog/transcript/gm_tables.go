@@ -89,12 +89,12 @@ var GMTables = GMTableBook{
 		{"poder", "Poder"},
 	},
 	PunishmentLabels: OrderedMap[string]{
-		{"ruina-menor", "Ruína menor"},
+		{"ruina-menor", "Ruína (menor)"},
 		{"abalo", "Abalo"},
 		{"complicacao", "Complicação"},
 		{"ferimento", "Ferimento"},
 		{"maldicao", "Maldição"},
-		{"ruina-maior", "Ruína maior"},
+		{"ruina-maior", "Ruína (maior)"},
 	},
 	ChaosDeck: []ChaosCard{
 		{

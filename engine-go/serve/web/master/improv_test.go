@@ -1,9 +1,11 @@
 package master
 
 import (
+	"context"
 	"net/http"
 	"strings"
 	"t20engine/domain/book"
+	"t20engine/serve/web/bookui"
 	"t20engine/serve/web/ui"
 	"testing"
 )
@@ -123,7 +125,7 @@ func TestTheHistoryKeepsFiveAndThrowsTheSixthAway(t *testing.T) {
 	}
 }
 
-// O esqueleto da masmorra segue o livro: uma ameaça a cada três salas (p263),
+// O esqueleto da masmorra segue o livro: uma ameaça a cada três salas (p264),
 // arredondando PARA CIMA — sete salas dão três ameaças, não duas.
 func TestTheDungeonSkeletonFollowsTheBook(t *testing.T) {
 	cases := map[int]struct {
@@ -218,3 +220,34 @@ func TestTheRailOffersEveryStop(t *testing.T) {
 //
 // O guarda mede o ISOLAMENTO e não só o zeramento: limpar a ruína não pode levar
 // junto o evento de perseguição que o mestre acabou de tirar.
+
+// Os objetivos opcionais da masmorra são do livro (p264): um na pequena, dois na
+// média, três na grande. Eles estão no catálogo, e a carta do esqueleto os mostra
+// ao lado dos secundários — sem eles, o mestre volta ao livro para o número que
+// a carta prometeu dar.
+func TestTheDungeonSkeletonShowsTheOptionalObjectives(t *testing.T) {
+	for rooms, want := range map[int]string{4: "1", 10: "2", 30: "3"} {
+		var page strings.Builder
+		if err := dungeonPlanner(loadImprov(improvView{Rooms: rooms})).Render(context.Background(), &page); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(page.String(), "<dt>Objetivos opcionais</dt><dd>"+want+"</dd>") {
+			t.Errorf("com %d salas a carta não diz %s objetivo(s) opcional(is)", rooms, want)
+		}
+	}
+}
+
+// O selo do esqueleto leva ao TAMANHO da masmorra, na p263, e não à Tabela 6-2, que
+// é a das ideias e mora na mesma página: o esqueleto responde quantas salas, que
+// ritmo e quantos objetivos, e é o parágrafo do tamanho que diz isso.
+func TestTheDungeonSkeletonSealPointsAtTheSizeParagraph(t *testing.T) {
+	v := loadImprov(improvView{Rooms: 6})
+	v.Book = bookui.BookAddress{Base: "/livro"}
+	var page strings.Builder
+	if err := dungeonPlanner(v).Render(context.Background(), &page); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(page.String(), "p=263&amp;t=Tamanho") {
+		t.Errorf("o selo do esqueleto não destaca o Tamanho na p263:\n%s", page.String())
+	}
+}

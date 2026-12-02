@@ -14,7 +14,7 @@ import (
 //
 // E ele afirma também que os CANTOS são distintos: duas espécies no mesmo canto
 // desenham uma por cima da outra, e a casa com folhagens (difícil E camuflagem,
-// p267) mostraria uma só.
+// p268) mostraria uma só.
 func TestEveryKindHasADrawing(t *testing.T) {
 	corners := map[string]string{}
 	for _, brush := range board.TerrainKinds {

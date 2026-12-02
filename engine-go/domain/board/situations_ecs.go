@@ -32,7 +32,7 @@ import (
 // Os três componentes abaixo são a espécie de terreno que o corpo da peça toca.
 //
 // Um componente por espécie, e não um campo com a espécie dentro: uma casa pode
-// ser difícil E camuflagem ao mesmo tempo (folhagens, p267), e uma peça Grande
+// ser difícil E camuflagem ao mesmo tempo (folhagens, p268), e uma peça Grande
 // cobre quatro casas que podem ter espécies diferentes.
 type standsOnCover struct{}
 type standsOnConcealment struct{}

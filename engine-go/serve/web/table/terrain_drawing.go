@@ -11,7 +11,7 @@ import (
 //
 // ÍCONE e não uma lavagem de fundo, por duas razões que se somam. Lavagem de
 // baixo contraste não se lê de longe, e uma mesa olha o tabuleiro de um metro;
-// e lavagem não EMPILHA — folhagens são difícil E camuflagem (p267), e duas
+// e lavagem não EMPILHA — folhagens são difícil E camuflagem (p268), e duas
 // lavagens somadas viram uma terceira coisa que não é nenhuma das duas. Com
 // quatro espécies em quatro cantos, duas na mesma casa continuam sendo duas
 // coisas distintas.
