@@ -126,5 +126,6 @@ func parseRuntimeBlob(blob string) *live.SessionRuntimeState {
 	if parsed.Initiative == nil {
 		parsed.Initiative = []live.InitiativeEntry{}
 	}
+	parsed.AdoptLegacyExtendedTest()
 	return &parsed
 }

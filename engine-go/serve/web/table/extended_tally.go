@@ -12,18 +12,21 @@ import (
 
 // O TESTE ESTENDIDO na mesa (ver GLOSSARY, **teste estendido**): o diálogo que o mestre abre pelo menu da sessão,
 // a faixa do contador que as duas sessões veem e os gestos que só ele faz — marcar, desfazer a última, encerrar.
+// Abrem-se quantos ele quiser, e o perigo complexo aberto (`complex_hazard.go`) abre os dele: as faixas e o cartão
+// Marcar desenham a LISTA (`live.OpenTally`).
 
-// extendedTestRoutes pendura os gestos. A marca e a linha vão no CAMINHO: nesta superfície o verbo é o caminho.
+// extendedTestRoutes pendura os gestos. O teste, a marca e a linha vão no CAMINHO: nesta superfície o verbo é o
+// caminho. O desfazer não tem teste: ele tira a última marca de todos.
 func (s Scene) extendedTestRoutes(r chi.Router) {
 	base := sessionPattern + "/teste-estendido"
 	r.Post(base+"/abrir", s.gmCommand(opensTheExtendedTest))
-	r.Post(base+"/marcar/{marca}", s.gmCommand(marksTheExtendedTest))
-	r.Post(base+"/linha/{entryId}/marcar/{marca}", s.gmCommand(marksTheExtendedTest))
+	r.Post(base+"/{teste}/marcar/{marca}", s.gmCommand(marksTheExtendedTest))
+	r.Post(base+"/{teste}/linha/{entryId}/marcar/{marca}", s.gmCommand(marksTheExtendedTest))
 	r.Post(base+"/desfazer", s.gmCommand(func(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
 		return st.deps.Sessions().UndoExtendedMark(c.R.Context(), c.SessionID)
 	}))
-	r.Post(base+"/encerrar", s.gmCommand(func(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
-		return st.deps.Sessions().CloseExtendedTest(c.R.Context(), c.SessionID)
+	r.Post(base+"/{teste}/encerrar", s.gmCommand(func(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
+		return st.deps.Sessions().CloseExtendedTest(c.R.Context(), c.SessionID, chi.URLParam(c.R, "teste"))
 	}))
 }
 
@@ -53,7 +56,7 @@ func opensTheExtendedTest(st Scene, c commandCtx) (*live.SessionRuntimeState, er
 // marksTheExtendedTest põe a marca do caminho na contagem da linha, ou na do grupo sem linha.
 func marksTheExtendedTest(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
 	return st.deps.Sessions().MarkExtendedTest(c.R.Context(), c.SessionID,
-		chi.URLParam(c.R, "entryId"), chi.URLParam(c.R, "marca"))
+		chi.URLParam(c.R, "teste"), chi.URLParam(c.R, "entryId"), chi.URLParam(c.R, "marca"))
 }
 
 // extendedComplexities são os sucessos exigidos que o diálogo oferece, com o nome da Tabela 5-2 (p223).
@@ -134,12 +137,12 @@ func plural(n int, one, many string) string {
 	return many
 }
 
-// extendedMark é o caminho do gesto de marcar, depois da sessão: o do grupo, ou o da linha.
-func extendedMark(l extendedLine, kind string) string {
-	if l.EntryID == "" {
-		return "teste-estendido/marcar/" + kind
+// extendedMark é o caminho do gesto de marcar no teste, depois da sessão: o do grupo, ou o da linha.
+func extendedMark(testID, entryID, kind string) string {
+	if entryID == "" {
+		return "teste-estendido/" + testID + "/marcar/" + kind
 	}
-	return "teste-estendido/linha/" + l.EntryID + "/marcar/" + kind
+	return "teste-estendido/" + testID + "/linha/" + entryID + "/marcar/" + kind
 }
 
 // extendedReached é quantas linhas do teste de cada um já chegaram ao exigido, e de quantas.

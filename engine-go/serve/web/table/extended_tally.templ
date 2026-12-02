@@ -8,87 +8,102 @@ import (
 	"t20engine/serve/web/ds"
 )
 
-// extendedBand é a faixa do teste estendido, a REGIÃO `table-extended` das duas sessões: a CONTA, que todos leem.
-// As marcas do mestre moram no cartão `gmExtendedMarks` (ver GLOSSARY, **cartão flutuante**). A raiz existe sempre,
-// escondida sem teste aberto, pela razão das regiões.
+// extendedBand são as faixas dos abertos, a REGIÃO `table-extended` das duas sessões: a CONTA, que todos leem, uma
+// faixa por teste avulso e uma por perigo complexo. As marcas do mestre moram no cartão `gmExtendedMarks` (ver
+// GLOSSARY, **cartão flutuante**). A raiz existe sempre, escondida sem nada aberto, pela razão das regiões.
 templ extendedBand(v View) {
-	if t := v.Extended; t != nil {
-		@strikeBand("table-extended", "Teste estendido", nil, extendedBandHead(*t)) {
-			if len(t.Who) == 0 {
-				{{ line := extendedLines(*t)[0] }}
-				<div class="ds-strike-roll" aria-live="polite">
-					<b class="ds-strike-verdict">{ line.Score }</b>
-					<span class="ds-strike-tally">{ line.Tally }</span>
-				</div>
-				<p class="ds-help">{ line.Said }</p>
+	<div id="table-extended" hidden?={ len(v.Open) == 0 }>
+		for _, o := range v.Open {
+			if o.Clock != nil {
+				@complexBand(o)
 			} else {
-				<div class="ds-reg">
-					for _, line := range extendedLines(*t) {
-						<div class="ds-reg-line ds-extended-line">
-							<span class="min-w-0">
-								<span class="ds-row-title">{ line.Label }</span>
-								<span class="ds-row-meta">{ line.Meta }</span>
-							</span>
-						</div>
-					}
-				</div>
+				@looseBand(o.Tests[0])
 			}
 		}
-	} else {
-		<section id="table-extended" hidden></section>
+	</div>
+}
+
+// looseBand é a faixa do teste avulso: o placar do grupo, ou uma linha por quem conta.
+templ looseBand(t live.ExtendedTest) {
+	@strikeBand("extended-"+t.ID, "Teste estendido", nil, extendedBandHead(t)) {
+		if len(t.Who) == 0 {
+			{{ line := extendedLines(t)[0] }}
+			<div class="ds-strike-roll" aria-live="polite">
+				<b class="ds-strike-verdict">{ line.Score }</b>
+				<span class="ds-strike-tally">{ line.Tally }</span>
+			</div>
+			<p class="ds-help">{ line.Said }</p>
+		} else {
+			<div class="ds-reg">
+				for _, line := range extendedLines(t) {
+					<div class="ds-reg-line ds-extended-line">
+						<span class="min-w-0">
+							<span class="ds-row-title">{ line.Label }</span>
+							<span class="ds-row-meta">{ line.Meta }</span>
+						</span>
+					</div>
+				}
+			</div>
+		}
 	}
 }
 
-// gmExtendedMarks é o cartão Marcar, a REGIÃO `table-extended-marks` só do mestre: as marcas de cada teste, o
-// desfazer e o encerrar. No celular ele fica no fluxo com os botões à vista — marcar se repete a cada teste, e um
-// diálogo por marca custaria um toque a mais toda vez (decisão do dono).
+// gmExtendedMarks é o cartão Marcar, a REGIÃO `table-extended-marks` só do mestre: UM cartão para tudo o que está
+// aberto. Com um aberto só, a cabeça diz o que é e o número que importa, e o pé junta os gestos dele; com vários,
+// cada um ganha o título, as linhas e o pé próprios, e o desfazer — que tira a última marca de todos — fica no fim.
+// No celular ele fica no fluxo com os botões à vista: marcar se repete a cada teste, e um diálogo por marca custaria
+// um toque a mais toda vez (decisão do dono).
 templ gmExtendedMarks(v View) {
-	if t := v.Extended; t != nil && v.GM != nil {
-		@floatCard("table-extended-marks", "Marcar o teste estendido", "o Marcar", templ.Attributes{"data-extended-marks": true}, extendedMarksHead(*t)) {
-			if len(t.Who) == 0 {
-				{{ line := extendedLines(*t)[0] }}
-				// DUAS FILEIRAS: as marcas, que são o gesto do momento, e o desfazer e o encerrar. Numa fileira
-				// só, os cinco espremiam o cartão a 390px e o Encerrar saía da tela.
-				if !line.Done {
-					<div class="ds-strike-foot" data-fill>
-						@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "aria-label": "Marcar um sucesso", "data-on:click": tableCommand(v, "POST", extendedMark(line, "sucesso"))}) {
-							✓ Sucesso
-						}
-						@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "aria-label": "Marcar um sucesso que conta dois", "data-on:click": tableCommand(v, "POST", extendedMark(line, "duplo"))}) {
-							✓✓ Conta dois
-						}
-						@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "aria-label": "Marcar uma falha", "data-on:click": tableCommand(v, "POST", extendedMark(line, "falha"))}) {
-							✗ Falha
+	if len(v.Open) > 0 && v.GM != nil {
+		@floatCard("table-extended-marks", "Marcar", "o Marcar", templ.Attributes{"data-extended-marks": true}, extendedMarksHead(v.Open)) {
+			if len(v.Open) == 1 && v.Open[0].Clock == nil && len(v.Open[0].Tests[0].Who) == 0 {
+				@looseGroupMarks(v, v.Open[0].Tests[0])
+			} else {
+				for _, o := range v.Open {
+					// O PERIGO, entre vários, ganha a cabeça com as rodadas; o avulso não, porque a linha dele já diz o
+					// nome e o placar.
+					if len(v.Open) > 1 && o.Clock != nil {
+						<div class="ds-extended-open">
+							<span class="ds-row-title">{ o.Title() }</span>
+							@openCount(o)
+						</div>
+					} else if len(v.Open) > 1 {
+						<div class="ds-extended-open"></div>
+					}
+					<div class="ds-reg">
+						for _, t := range o.Tests {
+							for _, row := range markRowsOf(t) {
+								<div class="ds-reg-line ds-extended-line">
+									<span class="min-w-0">
+										<span class="ds-row-title">{ row.Title }</span>
+										<span class="ds-row-meta">{ row.Meta }</span>
+									</span>
+									if len(row.Marks) > 0 {
+										<span class="ds-gm-steps">
+											for _, m := range row.Marks {
+												@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "aria-label": m.Aria, "data-on:click": tableCommand(v, "POST", m.Post)}) {
+													{ m.Glyph }
+												}
+											}
+										</span>
+									}
+								</div>
+							}
 						}
 					</div>
-				}
-			} else {
-				<div class="ds-reg">
-					for _, line := range extendedLines(*t) {
-						<div class="ds-reg-line ds-extended-line">
-							<span class="min-w-0">
-								<span class="ds-row-title">{ line.Label }</span>
-								<span class="ds-row-meta">{ line.Meta }</span>
-							</span>
-							if !line.Done {
-								<span class="ds-gm-steps">
-									@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "aria-label": "Sucesso de " + line.Label, "data-on:click": tableCommand(v, "POST", extendedMark(line, "sucesso"))}) {
-										✓
-									}
-									@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "aria-label": "Sucesso que conta dois de " + line.Label, "data-on:click": tableCommand(v, "POST", extendedMark(line, "duplo"))}) {
-										✓✓
-									}
-									@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "aria-label": "Falha de " + line.Label, "data-on:click": tableCommand(v, "POST", extendedMark(line, "falha"))}) {
-										✗
-									}
-								</span>
-							}
+					if len(v.Open) > 1 {
+						<div class="ds-strike-foot">
+							@openFoot(v, o, false)
 						</div>
 					}
-				</div>
+				}
 			}
 			<div class="ds-strike-foot">
-				@extendedFoot(v)
+				if len(v.Open) == 1 {
+					@openFoot(v, v.Open[0], true)
+				} else {
+					@undoButton(v)
+				}
 			</div>
 		}
 	} else {
@@ -96,8 +111,36 @@ templ gmExtendedMarks(v View) {
 	}
 }
 
-// extendedCount é o número que a cabeça do Marcar diz: o placar do grupo ("2/5"), ou quantos de cada um já
-// chegaram ao exigido.
+// looseGroupMarks são as marcas do teste avulso do grupo aberto sozinho, com o nome escrito no botão: é o caso de
+// todo dia, e o botão grande se acha sem ler a linha.
+templ looseGroupMarks(v View, t live.ExtendedTest) {
+	// DUAS FILEIRAS: as marcas, que são o gesto do momento, e o desfazer e o encerrar. Numa fileira só, os cinco
+	// espremiam o cartão a 390px e o Encerrar saía da tela.
+	if t.TallyOf("").Outcome == "" {
+		<div class="ds-strike-foot" data-fill>
+			@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "aria-label": "Marcar um sucesso", "data-on:click": tableCommand(v, "POST", extendedMark(t.ID, "", live.ExtendedSuccess))}) {
+				✓ Sucesso
+			}
+			@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "aria-label": "Marcar um sucesso que conta dois", "data-on:click": tableCommand(v, "POST", extendedMark(t.ID, "", live.ExtendedDouble))}) {
+				✓✓ Conta dois
+			}
+			@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "aria-label": "Marcar uma falha", "data-on:click": tableCommand(v, "POST", extendedMark(t.ID, "", live.ExtendedFailure))}) {
+				✗ Falha
+			}
+		</div>
+	}
+}
+
+// openCount é o número que importa de um aberto: as rodadas do relógio, ou o placar do teste.
+templ openCount(o live.OpenTally) {
+	if o.Ticks() {
+		<b class="ds-float-count">{ plural(o.Remaining, "1 rodada", fmt.Sprintf("%d rodadas", o.Remaining)) }</b>
+	} else if len(o.Tests) == 1 {
+		@extendedCount(o.Tests[0])
+	}
+}
+
+// extendedCount é o placar de um teste: o do grupo ("2/5"), ou quantos de cada um já chegaram ao exigido.
 templ extendedCount(t live.ExtendedTest) {
 	if len(t.Who) == 0 {
 		<b class="ds-float-count">{ extendedLines(t)[0].Score }</b>
@@ -107,13 +150,35 @@ templ extendedCount(t live.ExtendedTest) {
 	}
 }
 
-// extendedFoot são os dois gestos que valem a qualquer hora: desfazer a última marca e encerrar.
-templ extendedFoot(v View) {
+// openFoot são os gestos de um aberto: as rodadas à mão, no perigo com relógio, e o encerrar; `alone` põe entre
+// eles o desfazer, quando ele é o único aberto.
+templ openFoot(v View, o live.OpenTally, alone bool) {
+	if o.Ticks() {
+		@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "aria-label": "Tirar uma rodada de " + o.Title(), "data-on:click": tableCommand(v, "POST", "perigo-complexo/"+o.Clock.ID+"/menos-uma-rodada")}) {
+			−1 rodada
+		}
+		@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "aria-label": "Somar uma rodada a " + o.Title(), "data-on:click": tableCommand(v, "POST", "perigo-complexo/"+o.Clock.ID+"/mais-uma-rodada")}) {
+			+1 rodada
+		}
+	}
+	if alone {
+		@undoButton(v)
+	}
+	if o.Clock != nil {
+		@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "aria-label": "Encerrar " + o.Title(), "data-on:click": tableCommand(v, "POST", "perigo-complexo/"+o.Clock.ID+"/encerrar")}) {
+			Encerrar o perigo
+		}
+	} else {
+		@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "aria-label": "Encerrar " + o.Title(), "data-on:click": tableCommand(v, "POST", "teste-estendido/"+o.Tests[0].ID+"/encerrar")}) {
+			Encerrar
+		}
+	}
+}
+
+// undoButton tira a última marca de todos os abertos.
+templ undoButton(v View) {
 	@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "data-on:click": tableCommand(v, "POST", "teste-estendido/desfazer")}) {
 		Desfazer a última
-	}
-	@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "data-on:click": tableCommand(v, "POST", "teste-estendido/encerrar")}) {
-		Encerrar
 	}
 }
 
@@ -154,8 +219,12 @@ templ extendedBandHead(t live.ExtendedTest) {
 	<span class="ds-row-meta"><b>{ t.Name }</b></span>
 }
 
-// extendedMarksHead é a cabeça do Marcar: o que é, e o número que importa.
-templ extendedMarksHead(t live.ExtendedTest) {
-	<span class="ds-float-title">{ "Marcar · " + t.Name }</span>
-	@extendedCount(t)
+// extendedMarksHead é a cabeça do Marcar: o que está aberto, e o número que importa quando é um só.
+templ extendedMarksHead(open []live.OpenTally) {
+	if len(open) == 1 {
+		<span class="ds-float-title">{ "Marcar · " + open[0].Title() }</span>
+		@openCount(open[0])
+	} else {
+		<span class="ds-float-title">{ fmt.Sprintf("Marcar · %d abertos", len(open)) }</span>
+	}
 }

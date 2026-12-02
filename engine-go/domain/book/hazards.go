@@ -44,9 +44,25 @@ type Hazard struct {
 
 // HazardComplex é a ficha do perigo complexo: uma cena por si só, montada sobre o teste estendido.
 type HazardComplex struct {
-	ND        float64        `json:"nd"`
-	Objective string         `json:"objective"`
-	Actions   []HazardAction `json:"actions"`
+	ND        float64          `json:"nd"`
+	Objective string           `json:"objective"`
+	Actions   []HazardAction   `json:"actions"`
+	Clock     *HazardClockSpec `json:"clock"`
+	Counters  []HazardCounter  `json:"counters"`
+	Lengths   []HazardLength   `json:"lengths"`
+	// Foresees é o que a ficha prevê para o fim do relógio ou para cada falha, só para o mestre.
+	Foresees string `json:"foresees"`
+}
+
+// ActionWritten é a ação pelo nome, escrita como a tela a escreve ("Derrubar Porta · Força CD 30"), ou o nome
+// sozinho quando a ficha não a tem.
+func (c HazardComplex) ActionWritten(name string) string {
+	for _, a := range c.Actions {
+		if a.Name == name {
+			return a.Written()
+		}
+	}
+	return name
 }
 
 // HazardAction é uma ação do perigo complexo: o nome, a perícia e a CD, e o que ela faz. Sem perícia, não há
@@ -196,4 +212,54 @@ func HazardFields(h Hazard) []string {
 		}
 	}
 	return fields
+}
+
+// O QUE O ABRIR DA MESA MONTA (ver GLOSSARY, **perigo complexo aberto**): o relógio, as contagens, os tamanhos e o que
+// a ficha prevê. Cada número carrega o trecho do livro (`Book`) que o diz, e o auditor confere os dois.
+
+// HazardClockSpec é o relógio de rodadas: um número fixo (Rounds) ou um dado que o app rola ao abrir (Dice).
+type HazardClockSpec struct {
+	Rounds int    `json:"rounds"`
+	Dice   string `json:"dice"`
+	Book   string `json:"book"`
+}
+
+// HazardCounter é uma contagem que o Abrir monta como teste estendido: o nome, as ações que a alimentam, se é de
+// cada um da fila, os sucessos exigidos (zero: sem exigido), se três falhas são a falha total, se o sucesso por 10
+// conta dois, o efeito dos sucessos no relógio e as faixas do desfecho.
+type HazardCounter struct {
+	Name      string           `json:"name"`
+	Actions   []string         `json:"actions"`
+	Each      bool             `json:"each"`
+	Required  int              `json:"required"`
+	Failures  bool             `json:"failures"`
+	Double    bool             `json:"double"`
+	Book      string           `json:"book"`
+	ClockStep *HazardClockStep `json:"clockStep"`
+	Bands     []HazardBand     `json:"bands"`
+}
+
+// HazardClockStep é o que os sucessos da contagem fazem com o relógio: a cada Every sucessos, Rounds rodadas (+1
+// das paredes, −1 do navegar).
+type HazardClockStep struct {
+	Every  int    `json:"every"`
+	Rounds int    `json:"rounds"`
+	Book   string `json:"book"`
+}
+
+// HazardBand é uma faixa do desfecho: até UpTo sucessos (zero: o resto), o que a ficha prevê.
+type HazardBand struct {
+	UpTo int    `json:"upTo"`
+	Says string `json:"says"`
+	Book string `json:"book"`
+}
+
+// HazardLength é um tamanho que o mestre escolhe ao abrir (a jornada curta, média ou longa) e os sucessos que ele
+// exige.
+type HazardLength struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Required int    `json:"required"`
+	Note     string `json:"note"`
+	Book     string `json:"book"`
 }

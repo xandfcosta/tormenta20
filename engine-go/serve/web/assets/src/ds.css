@@ -5786,6 +5786,16 @@
   .ds-extended-line > .ds-gm-steps {
     margin-left: auto;
   }
+  /* CADA ABERTO no Marcar com vários começa num fio — o primeiro também, que o separa da cabeça do cartão —, e o
+   * perigo traz ali o nome e as rodadas, como a cabeça do cartão com um só. */
+  .ds-extended-open {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin-top: 0.25rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--ds-line);
+  }
   .ds-reg-line > .ds-field .ds-input {
     width: 5.5rem;
   }

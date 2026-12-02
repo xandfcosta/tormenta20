@@ -264,6 +264,21 @@ var hazardsPart02 = []Hazard{
 					Description: "Acha uma rota de fuga: +5 nos testes de correr e de carregar outro até o fim do perigo.",
 				},
 			},
+			Clock: &HazardClockSpec{Rounds: 5, Book: "cinco rodadas para se afastar"},
+			Counters: []HazardCounter{
+				{
+					Name:    "Correr ou Carregar Outro",
+					Actions: []string{"Correr", "Carregar Outro"},
+					Each:    true,
+					Double:  true,
+					Bands: []HazardBand{
+						{UpTo: 2, Says: "soterramento: 16d6 de impacto e soterrado", Book: "dois sucessos ou menos"},
+						{UpTo: 4, Says: "deslizamento: 8d6 de impacto", Book: "três ou quatro sucessos"},
+						{Says: "escapa ileso", Book: "cinco sucessos ou mais"},
+					},
+				},
+			},
+			Foresees: "No fim da 5ª rodada: até 2 sucessos, 16d6 de impacto e soterrado; 3 ou 4, 8d6 de impacto; 5 ou mais, ileso.",
 		},
 	},
 	{
@@ -284,6 +299,25 @@ var hazardsPart02 = []Hazard{
 					Description: "Os personagens se alternam nos testes até os sucessos exigidos ou três falhas. Outra perícia vale se o jogador a justificar e o mestre aprovar, uma vez por jornada cada. A CD é 15 em planícies e colinas, 20 em florestas e pântanos, 25 em desertos e montanhas, e 30 em regiões planares perigosas ou na Tormenta.",
 				},
 			},
+			Counters: []HazardCounter{{Name: "Avançar", Actions: []string{"Avançar"}, Failures: true}},
+			Lengths: []HazardLength{
+				{
+					ID:       "curta",
+					Name:     "curta",
+					Required: 3,
+					Note:     "outro reino da mesma região",
+					Book:     "3 testes exigidos",
+				},
+				{ID: "media", Name: "média", Required: 5, Note: "outra região", Book: "5 testes"},
+				{
+					ID:       "longa",
+					Name:     "longa",
+					Required: 7,
+					Note:     "região distante ou outro continente",
+					Book:     "7 testes exigidos",
+				},
+			},
+			Foresees: "Cada falha tira 2d6 PV; três falhas tiram 1 PM máximo por nível na próxima aventura.",
 		},
 	},
 	{
@@ -316,6 +350,31 @@ var hazardsPart02 = []Hazard{
 					Description: "Cada dois sucessos dão mais uma rodada antes de a sala se fechar; sozinho não salva o grupo, mas dá tempo aos outros.",
 				},
 			},
+			Clock: &HazardClockSpec{Rounds: 3, Book: "três rodadas para agir"},
+			Counters: []HazardCounter{
+				{
+					Name:     "Derrubar Porta",
+					Actions:  []string{"Derrubar Porta"},
+					Required: 3,
+					Book:     "acumular três sucessos em Força",
+				},
+				{
+					Name:     "Desabilitar Mecanismo",
+					Actions:  []string{"Desabilitar Mecanismo"},
+					Required: 3,
+					Book:     "exige três sucessos em Ladinagem",
+				},
+				{
+					Name:    "Segurar Paredes",
+					Actions: []string{"Segurar Paredes"},
+					ClockStep: &HazardClockStep{
+						Every:  2,
+						Rounds: 1,
+						Book:   "Cada dois sucessos nesta ação aumenta em mais uma rodada",
+					},
+				},
+			},
+			Foresees: "Na 4ª rodada, quem está dentro sofre 10d6 de impacto; na 5ª, a sala se fecha e mata quem ficou.",
 		},
 	},
 	{
@@ -351,6 +410,19 @@ var hazardsPart02 = []Hazard{
 					Description: "Quem caiu nada de volta com dois sucessos, um para alcançar o navio e outro para subir; falhar não avança, e falhar por 5 ou mais afunda. Quem não está escondido pode ajudar.",
 				},
 			},
+			Clock: &HazardClockSpec{Dice: "1d6+6", Book: "dura 1d6+6 rodadas"},
+			Counters: []HazardCounter{
+				{
+					Name:    "Navegar",
+					Actions: []string{"Navegar"},
+					ClockStep: &HazardClockStep{
+						Every:  1,
+						Rounds: -1,
+						Book:   "Cada sucesso reduz a duração da tempestade em uma rodada",
+					},
+				},
+			},
+			Foresees: "Quem falha nas ondas sofre 4d6 de impacto; por 10 ou mais, cai no mar.",
 		},
 	},
 }
