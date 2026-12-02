@@ -83,6 +83,7 @@ type DungeonSize struct {
 	MaxRooms               int    `json:"maxRooms"`
 	Pacing                 string `json:"pacing"`
 	MaxSecondaryObjectives int    `json:"maxSecondaryObjectives"`
+	OptionalObjectives     int    `json:"optionalObjectives"`
 }
 
 // GMTables é o recurso `gm-tables` inteiro: as quatro tabelas que se rola.

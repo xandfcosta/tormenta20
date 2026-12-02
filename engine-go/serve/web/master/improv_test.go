@@ -1,6 +1,7 @@
 package master
 
 import (
+	"context"
 	"net/http"
 	"strings"
 	"t20engine/domain/book"
@@ -218,3 +219,19 @@ func TestTheRailOffersEveryStop(t *testing.T) {
 //
 // O guarda mede o ISOLAMENTO e não só o zeramento: limpar a ruína não pode levar
 // junto o evento de perseguição que o mestre acabou de tirar.
+
+// Os objetivos opcionais da masmorra são do livro (p264): um na pequena, dois na
+// média, três na grande. Eles estão no catálogo, e a carta do esqueleto os mostra
+// ao lado dos secundários — sem eles, o mestre volta ao livro para o número que
+// a carta prometeu dar.
+func TestTheDungeonSkeletonShowsTheOptionalObjectives(t *testing.T) {
+	for rooms, want := range map[int]string{4: "1", 10: "2", 30: "3"} {
+		var page strings.Builder
+		if err := dungeonPlanner(loadImprov(improvView{Rooms: rooms})).Render(context.Background(), &page); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(page.String(), "<dt>Objetivos opcionais</dt><dd>"+want+"</dd>") {
+			t.Errorf("com %d salas a carta não diz %s objetivo(s) opcional(is)", rooms, want)
+		}
+	}
+}
