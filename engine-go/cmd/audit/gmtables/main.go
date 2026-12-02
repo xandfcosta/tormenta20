@@ -27,6 +27,15 @@ import (
 // pdfOffset: página do PDF = página do livro + 6.
 const pdfOffset = 6
 
+// As folgas da leitura por coordenada, em pontos do PDF.
+const (
+	// rowSlack: a linha da tabela pode começar um pouco à esquerda do cabeçalho — na 6-5 ele está em x=63
+	// e a faixa "11-12" em x=62.
+	rowSlack = 12.0
+	// columnSlack: a palavra do castigo pode começar um pouco à esquerda do cabeçalho "Castigo" da 6-7.
+	columnSlack = 5.0
+)
+
 var failures int
 
 func fail(format string, args ...any) {
@@ -232,7 +241,7 @@ func auditRewardsAndPunishments(pdf *bookpdf.Book) int {
 	punishmentX := math.Inf(1)
 	for _, w := range header {
 		if w.Text == "Castigo" {
-			punishmentX = w.X - 5
+			punishmentX = w.X - columnSlack
 		}
 	}
 	type faces struct{ reward, punishment string }
@@ -312,7 +321,7 @@ func rowsBelow(pdf *bookpdf.Book, page int, header *regexp.Regexp) ([]bookpdf.Po
 		}
 		var row []bookpdf.Positioned
 		for _, w := range byY[y] {
-			if w.X >= head[0].X-12 {
+			if w.X >= head[0].X-rowSlack {
 				row = append(row, w)
 			}
 		}
