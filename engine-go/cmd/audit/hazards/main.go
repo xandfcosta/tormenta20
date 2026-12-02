@@ -394,6 +394,9 @@ func auditOpening(name string, c transcript.HazardComplex, key string, fail func
 		if s := n.ClockStep; s != nil {
 			cites("o efeito de "+n.Name+" no relógio", s.Book, s.Every)
 		}
+		if n.DoubleBook != "" {
+			cites("o \"conta dois\" de "+n.Name, n.DoubleBook, 2)
+		}
 		for _, b := range n.Bands {
 			cites("a faixa de "+n.Name, b.Book, b.UpTo)
 		}

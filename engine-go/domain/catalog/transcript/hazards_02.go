@@ -267,10 +267,11 @@ var hazardsPart02 = []Hazard{
 			Clock: &HazardClockSpec{Rounds: 5, Book: "cinco rodadas para se afastar"},
 			Counters: []HazardCounter{
 				{
-					Name:    "Correr ou Carregar Outro",
-					Actions: []string{"Correr", "Carregar Outro"},
-					Each:    true,
-					Double:  true,
+					Name:       "Correr ou Carregar Outro",
+					Actions:    []string{"Correr", "Carregar Outro"},
+					Each:       true,
+					Marks:      []string{"sucesso", "duplo"},
+					DoubleBook: "conta como dois sucessos",
 					Bands: []HazardBand{
 						{UpTo: 2, Says: "soterramento: 16d6 de impacto e soterrado", Book: "dois sucessos ou menos"},
 						{UpTo: 4, Says: "deslizamento: 8d6 de impacto", Book: "três ou quatro sucessos"},
@@ -299,7 +300,14 @@ var hazardsPart02 = []Hazard{
 					Description: "Os personagens se alternam nos testes até os sucessos exigidos ou três falhas. Outra perícia vale se o jogador a justificar e o mestre aprovar, uma vez por jornada cada. A CD é 15 em planícies e colinas, 20 em florestas e pântanos, 25 em desertos e montanhas, e 30 em regiões planares perigosas ou na Tormenta.",
 				},
 			},
-			Counters: []HazardCounter{{Name: "Avançar", Actions: []string{"Avançar"}, Failures: true}},
+			Counters: []HazardCounter{
+				{
+					Name:     "Avançar",
+					Actions:  []string{"Avançar"},
+					Failures: true,
+					Marks:    []string{"sucesso", "falha"},
+				},
+			},
 			Lengths: []HazardLength{
 				{
 					ID:       "curta",
@@ -356,17 +364,20 @@ var hazardsPart02 = []Hazard{
 					Name:     "Derrubar Porta",
 					Actions:  []string{"Derrubar Porta"},
 					Required: 3,
+					Marks:    []string{"sucesso"},
 					Book:     "acumular três sucessos em Força",
 				},
 				{
 					Name:     "Desabilitar Mecanismo",
 					Actions:  []string{"Desabilitar Mecanismo"},
 					Required: 3,
+					Marks:    []string{"sucesso"},
 					Book:     "exige três sucessos em Ladinagem",
 				},
 				{
 					Name:    "Segurar Paredes",
 					Actions: []string{"Segurar Paredes"},
+					Marks:   []string{"sucesso"},
 					ClockStep: &HazardClockStep{
 						Every:  2,
 						Rounds: 1,
@@ -415,6 +426,7 @@ var hazardsPart02 = []Hazard{
 				{
 					Name:    "Navegar",
 					Actions: []string{"Navegar"},
+					Marks:   []string{"sucesso"},
 					ClockStep: &HazardClockStep{
 						Every:  1,
 						Rounds: -1,

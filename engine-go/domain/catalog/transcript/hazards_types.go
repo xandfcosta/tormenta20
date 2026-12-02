@@ -102,18 +102,21 @@ type HazardClockSpec struct {
 }
 
 // HazardCounter é uma contagem que o Abrir monta como teste estendido: o nome, as ações que a alimentam, se é de
-// cada um da fila, os sucessos exigidos (zero: sem exigido), se três falhas são a falha total, se o sucesso por 10
-// conta dois, o efeito dos sucessos no relógio e as faixas do desfecho.
+// cada um da fila, os sucessos exigidos (zero: sem exigido), se três falhas são a falha total, as marcas que o
+// mestre põe nela (Marks: "sucesso", "duplo", "falha" — escritas, e não deduzidas, por decisão do dono), o trecho do
+// livro que faz o sucesso por 10 contar dois (DoubleBook, onde há o "duplo"), o efeito dos sucessos no relógio e as
+// faixas do desfecho.
 type HazardCounter struct {
-	Name      string           `json:"name"`
-	Actions   []string         `json:"actions"`
-	Each      bool             `json:"each,omitempty"`
-	Required  int              `json:"required,omitempty"`
-	Failures  bool             `json:"failures,omitempty"`
-	Double    bool             `json:"double,omitempty"`
-	Book      string           `json:"book,omitempty"`
-	ClockStep *HazardClockStep `json:"clockStep,omitempty"`
-	Bands     []HazardBand     `json:"bands,omitempty"`
+	Name       string           `json:"name"`
+	Actions    []string         `json:"actions"`
+	Each       bool             `json:"each,omitempty"`
+	Required   int              `json:"required,omitempty"`
+	Failures   bool             `json:"failures,omitempty"`
+	Marks      []string         `json:"marks"`
+	DoubleBook string           `json:"doubleBook,omitempty"`
+	Book       string           `json:"book,omitempty"`
+	ClockStep  *HazardClockStep `json:"clockStep,omitempty"`
+	Bands      []HazardBand     `json:"bands,omitempty"`
 }
 
 // HazardClockStep é o que os sucessos da contagem fazem com o relógio: a cada Every sucessos, Rounds rodadas (+1
