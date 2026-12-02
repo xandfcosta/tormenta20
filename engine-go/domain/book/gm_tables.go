@@ -20,7 +20,19 @@ import (
 // do recurso no catálogo (`gm-tables`), e a fronteira não se renomeia por
 // estética.
 
-// RuinRow é uma linha da Tabela 6-4 (d6, p272), que casa por FAIXA.
+// As páginas do livro onde cada tabela do Improviso ESTÁ — e não onde o texto
+// fala dela: a 6-7 é mencionada na p278 e o corpo dela está na p279, e quem segue
+// a citação quer conferir um resultado. A tela cita estas, e o auditor do
+// capítulo (`go run ./cmd/audit/gmtables`) acha cada tabela na página daqui.
+const (
+	DungeonIdeasPage       = 263 // Tabela 6-2
+	DungeonSizesPage       = 263 // o tamanho da masmorra, que não é tabela
+	RuinPage               = 269 // a Ruína não tem número: é prosa
+	ChaseEventsPage        = 274 // Tabela 6-5
+	SearchConsequencesPage = 279 // Tabela 6-7
+)
+
+// RuinRow é uma linha da Ruína (d6), que casa por FAIXA.
 type RuinRow struct {
 	RollMin int    `json:"rollMin"`
 	RollMax int    `json:"rollMax"`
