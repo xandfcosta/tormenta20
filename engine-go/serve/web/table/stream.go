@@ -84,6 +84,17 @@ func (s Scene) handleTableStream(w http.ResponseWriter, r *http.Request) {
 	// interessar (`streamSubscription.follow`).
 	subscription := subscribeStream(s.deps.Bus(), readerInterests(view))
 	defer subscription.close()
+	// A LEITURA DE NOVO, já assinado. A primeira veio antes da assinatura (ela
+	// decide o 403, que precisa vir antes do `NewSSE`), e uma mutação no vão entre
+	// as duas sairia desenhada velha até o próximo evento. Se esta falhar, a
+	// primeira ainda é uma tela válida, só que talvez velha.
+	if fresh, _, err := s.LoadView(r.Context(), userID, campaignID, sessionID); err == nil {
+		view = fresh
+		view.dressPage(r)
+	}
+	// Os interesses podem ter mudado com a releitura (alguém sentou à mesa no
+	// vão); o que chegou à assinatura velha depois da releitura pede outro quadro.
+	again := subscription.follow(readerInterests(view))
 
 	sse := datastar.NewSSE(w, r)
 	// A VERSÃO DO SERVIDOR, uma vez por conexão: o fluxo reconecta sozinho depois de um
@@ -103,7 +114,6 @@ func (s Scene) handleTableStream(w http.ResponseWriter, r *http.Request) {
 	sheetAnnounced := announceSheetChange(s, r.Context(), sse, view, "")
 	sheetTouched := false
 
-	again := false
 	for {
 		if !again {
 			select {

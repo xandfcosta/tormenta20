@@ -258,3 +258,23 @@ func TestTheDisplayHearsTheSheetOfWhoJoinsTheQueue(t *testing.T) {
 		return found != nil && found[1] != before
 	})
 }
+
+// O PRIMEIRO QUADRO JÁ SAI DEPOIS DA ASSINATURA, e não da primeira leitura: ela
+// vem antes da assinatura para o 403 legível, e o que muda no vão entre as duas
+// não alcança o fluxo por evento. A própria chegada à mesa muda no vão — a
+// presença entra depois da primeira leitura e publica antes de o fluxo assinar —,
+// então quem abre a Mesa se via "fora da mesa" no próprio cartão do Grupo até o
+// próximo evento.
+func TestTheFirstFrameIsReadAfterTheSubscription(t *testing.T) {
+	f := newSceneFixture(t)
+	srv := liveServer(t, f)
+	table := opensStream(t, srv, f, f.player, f.tableUrl()+"/fluxo")
+	var drawn string
+	table.waitsFor(t, 3*time.Second, "a Mesa não desenhou a presença do Grupo", func(frame string) bool {
+		drawn = frame
+		return strings.Contains(frame, "ds-presence")
+	})
+	if !strings.Contains(drawn, `aria-label="na mesa"`) {
+		t.Error("o primeiro quadro desenhou quem acabou de abrir a Mesa fora dela: a leitura dele veio antes de a presença entrar")
+	}
+}
