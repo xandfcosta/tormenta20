@@ -79,8 +79,8 @@ type View struct {
 	//
 	// Ela NÃO é região do stream, e isso é decisão: a ficha é cara de computar
 	// e muda pelos comandos DELA, não pelo que acontece na mesa. Pendurá-la em
-	// `TableRegions` faria cada tique do stream recomputar sete painéis para
-	// descobrir que nada mudou.
+	// `TableRegions` faria cada evento da mesa recomputar sete painéis para
+	// descobrir que a ficha não mudou.
 	MySheet *sheetui.View
 	// Board é o mapa da cena. `Aberto` falso é o estado normal — a maior
 	// parte de uma sessão não tem mapa —, e ele desenha a frase e nenhuma grade.
