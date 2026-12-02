@@ -6,7 +6,7 @@ import (
 	"math/big"
 )
 
-// AS TABELAS DE IMPROVISO — Cap 6: ruínas (6-4, p272), eventos de perseguição
+// AS TABELAS DE IMPROVISO — Cap 6: a Ruína (p269), eventos de perseguição
 // (6-5, p274), recompensa e castigo, e o esqueleto de masmorra (6-2, p263).
 //
 // Elas moram no `engine` pela mesma razão da conta do encontro: são regra do
@@ -69,10 +69,10 @@ func RowForRoll[T RollRange](rows []T, scroll int, table string) (T, error) {
 
 // ── a masmorra ───────────────────────────────────────────────────────────────
 
-// SalasPorAmeaca é a razão do livro: "Calcule uma ameaça para cada três salas,
-// com um misto de cenas de ação e exploração" (p263).
+// A razão de salas por ameaça é do livro: uma ameaça para cada três salas, entre
+// cenas de ação e de exploração (p264).
 //
-// O número vem do catálogo (`dungeon-design.json`) e não de uma constante aqui:
+// O número vem do catálogo (`RoomsPerThreat`) e não de uma constante aqui:
 // ele é dado transcrito do livro, e dado transcrito mora no catálogo, que é
 // onde a validação de schema o alcança.
 

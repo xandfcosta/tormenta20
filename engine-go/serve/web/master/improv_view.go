@@ -94,7 +94,7 @@ func push(history []roll, next roll) []roll {
 
 // ── as cinco rolagens ────────────────────────────────────────────────────────
 
-// rollRuin: Tabela 6-4, d6, p272.
+// rollRuin: a Ruína, d6, p269.
 func rollRuin() (roll, error) {
 	t, _ := book.ImprovTables()
 	d, err := engine.RollDie(6)

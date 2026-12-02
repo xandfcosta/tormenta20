@@ -36,7 +36,7 @@ func TestTheBrushPaintsTheKindItAskedFor(t *testing.T) {
 // É por isso que ela é um MODO e não uma espécie: numa casa com duas, uma
 // "espécie borracha" teria de decidir qual apagar, e a resposta certa — a que
 // está selecionada — já é o que o modo faz. Folhagens são difícil E camuflagem
-// (p267), então a casa com duas não é hipótese.
+// (p268), então a casa com duas não é hipótese.
 func TestTheEraserClearsOnlyTheChosenKind(t *testing.T) {
 	f := newSceneFixture(t)
 	f.seedOpenBoard(t, "stone")

@@ -534,7 +534,7 @@ func rollingTable(id, title, die, table string, page int, term string, history [
 
 // dungeonPlanner não rola dado: ele responde uma CONTA sobre o número de salas — que
 // tamanho o livro chama isso, quanto tempo de mesa ele ocupa, e quantas ameaças
-// distribuir (uma a cada três salas, p263).
+// distribuir (uma a cada três salas, p264).
 func dungeonPlanner(v improvView) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

@@ -124,7 +124,7 @@ func TestTheHistoryKeepsFiveAndThrowsTheSixthAway(t *testing.T) {
 	}
 }
 
-// O esqueleto da masmorra segue o livro: uma ameaça a cada três salas (p263),
+// O esqueleto da masmorra segue o livro: uma ameaça a cada três salas (p264),
 // arredondando PARA CIMA — sete salas dão três ameaças, não duas.
 func TestTheDungeonSkeletonFollowsTheBook(t *testing.T) {
 	cases := map[int]struct {

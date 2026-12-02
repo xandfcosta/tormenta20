@@ -43,7 +43,7 @@ func TestADieWithoutFacesIsRefused(t *testing.T) {
 	}
 }
 
-// Uma ameaça a cada três salas, arredondando PARA CIMA (p263).
+// Uma ameaça a cada três salas, arredondando PARA CIMA (p264).
 //
 // O arredondamento é a regra e não um detalhe: sete salas com uma ameaça a cada
 // três dão TRÊS, não duas. Duas deixariam a última salinha sem nada, e a regra

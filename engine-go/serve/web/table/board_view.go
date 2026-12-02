@@ -305,7 +305,7 @@ func boardViewOf(b *board.BoardState, st *live.SessionRuntimeState, health map[s
 	}
 	// A ORDEM do laço é a de `TerrainKinds`, então o desenho de uma casa
 	// com duas espécies é sempre o mesmo — folhagens são difícil E camuflagem
-	// (p267), e uma ordem que variasse faria a mesma casa mudar de cara entre
+	// (p268), e uma ordem que variasse faria a mesma casa mudar de cara entre
 	// dois remendos.
 	for _, brush := range board.TerrainKinds {
 		for _, q := range board.SquaresOf(b, brush.ID) {
