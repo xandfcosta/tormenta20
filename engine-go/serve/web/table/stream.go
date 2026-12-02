@@ -2,6 +2,7 @@ package table
 
 import (
 	"context"
+	"log/slog"
 	"t20engine/domain/live"
 	"t20engine/serve/web/ui"
 
@@ -137,6 +138,7 @@ func (s Scene) handleTableStream(w http.ResponseWriter, r *http.Request) {
 		again = false
 		next, _, err := s.LoadView(r.Context(), userID, campaignID, sessionID)
 		if err != nil {
+			slog.Warn("reler a Mesa para o fluxo", "session", sessionID, "user", userID, "error", err)
 			// Um erro passageiro (banco ocupado) não derruba o stream: o próximo
 			// evento tenta de novo, e a tela continua no último estado bom em vez
 			// de piscar.
