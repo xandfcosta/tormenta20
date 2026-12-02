@@ -22,10 +22,11 @@ import (
 // Cada caso abre o fluxo por HTTP de verdade e exige o quadro em 800ms: abaixo do
 // tique de 1s que existia, então um verde aqui nunca foi o relógio.
 
-// eventReach é o prazo de cada caso. Era 400ms, e a suíte cheia — os pacotes em
-// paralelo disputando a CPU — passava dele de vez em quando: o caso reprovava sem o
-// evento ter faltado, e passava dez vezes em dez sozinho. O que o prazo protege é
-// ficar ABAIXO do tique de 1s; a metade dele era folga que a máquina não tinha.
+// eventReach é o prazo de cada caso. Medido sob a suíte inteira em paralelo, o quadro
+// chega em até umas dezenas de milissegundos, e o prazo é folga de sobra sobre isso.
+// Quando um caso passa dele, desconfie de um aviso PERDIDO antes de desconfiar da
+// CPU: a reprovação intermitente que fez este prazo subir de 400ms era um aviso que
+// nunca saía, e não lentidão (ver `TestTheTableThatOpensAfterTheSheetChangedAnnouncesIt`).
 const eventReach = 800 * time.Millisecond
 
 // liveStream é um fluxo aberto por HTTP, lido em quadros.
