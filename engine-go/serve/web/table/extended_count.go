@@ -47,7 +47,13 @@ func writeCount(t live.ExtendedTest, entryID string) countWriting {
 	if r := t.ClockRounds(); r != 0 {
 		rounds = signed(int64(r)) + " " + plural(abs(r), "rodada", "rodadas")
 	}
-	outcome := map[string]string{live.ExtendedReached: "chegou", live.ExtendedTotalFailure: "falha total"}[tally.Outcome]
+	outcome := ""
+	switch tally.Outcome {
+	case live.ExtendedReached:
+		outcome = "chegou"
+	case live.ExtendedTotalFailure:
+		outcome = "falha total"
+	}
 	return countWriting{
 		Long:  joinCount(successes, longFailures, rounds, outcome, t.BandOf(tally.Successes)),
 		Short: joinCount(score, failures, rounds, outcome),
