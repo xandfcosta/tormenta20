@@ -110,60 +110,6 @@ func clockSaid(o live.OpenTally) string {
 	return said
 }
 
-// countSaid é a contagem de uma linha do perigo: os sucessos (de quantos, quando há exigido), as falhas, o que os
-// sucessos fazem com o relógio, o desfecho e a faixa que a ficha prevê — que só o estado do mestre traz.
-func countSaid(t live.ExtendedTest, entryID string) string {
-	tally := t.TallyOf(entryID)
-	var parts []string
-	if t.Required > 0 {
-		parts = append(parts, fmt.Sprintf("%d de %d sucessos", tally.Successes, t.Required))
-	} else {
-		parts = append(parts, plural(tally.Successes, "1 sucesso", fmt.Sprintf("%d sucessos", tally.Successes)))
-	}
-	switch {
-	case !t.NoFailureLimit:
-		parts = append(parts, fmt.Sprintf("%d de %d falhas", tally.Failures, live.ExtendedFailureLimit))
-	case tally.Failures > 0:
-		parts = append(parts, plural(tally.Failures, "1 falha", fmt.Sprintf("%d falhas", tally.Failures)))
-	}
-	if r := t.ClockRounds(); r != 0 {
-		parts = append(parts, signed(int64(r))+" "+plural(abs(r), "rodada", "rodadas"))
-	}
-	switch tally.Outcome {
-	case live.ExtendedReached:
-		parts = append(parts, "chegou")
-	case live.ExtendedTotalFailure:
-		parts = append(parts, "falha total")
-	}
-	if band := t.BandOf(tally.Successes); band != "" {
-		parts = append(parts, band)
-	}
-	return strings.Join(parts, " · ")
-}
-
-// countShort é a contagem como o cartão Marcar a escreve, ao lado dos botões: "1/3", "2 · +1 rodada", "1/3 · 1 falha".
-// A conta inteira está na faixa; aqui ela teria de caber numa linha com as marcas, a 390px.
-func countShort(t live.ExtendedTest, entryID string) string {
-	tally := t.TallyOf(entryID)
-	said := fmt.Sprint(tally.Successes)
-	if t.Required > 0 {
-		said = fmt.Sprintf("%d/%d", tally.Successes, t.Required)
-	}
-	if tally.Failures > 0 {
-		said += " · " + plural(tally.Failures, "1 falha", fmt.Sprintf("%d falhas", tally.Failures))
-	}
-	if r := t.ClockRounds(); r != 0 {
-		said += " · " + signed(int64(r)) + " " + plural(abs(r), "rodada", "rodadas")
-	}
-	switch tally.Outcome {
-	case live.ExtendedReached:
-		said += " · chegou"
-	case live.ExtendedTotalFailure:
-		said += " · falha total"
-	}
-	return said
-}
-
 // markRow é uma linha do cartão Marcar: de quem é a contagem, quanto ela tem, e uma marca por botão — só as que a
 // contagem aceita, enquanto ela não chegou a um desfecho.
 type markRow struct {
@@ -190,7 +136,7 @@ func markRowsOf(t live.ExtendedTest) []markRow {
 	}
 	rows := make([]markRow, 0, len(who))
 	for _, w := range who {
-		row := markRow{Title: t.Name, Meta: countShort(t, w.EntryID)}
+		row := markRow{Title: t.Name, Meta: writeCount(t, w.EntryID).Short}
 		of := " em " + t.Name
 		if w.EntryID != "" {
 			row.Title, of = w.Label, " de "+w.Label

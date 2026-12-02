@@ -65,13 +65,10 @@ var extendedComplexities = []struct {
 	Name     string
 }{{3, "baixa"}, {5, "média"}, {7, "alta"}}
 
-// extendedLine é uma contagem do jeito que a faixa a escreve.
+// extendedLine é uma linha da faixa do teste avulso: a contagem escrita, e Said, o que falta ou o que o livro prevê.
 type extendedLine struct {
-	EntryID, Label string
-	// Score é o "2/5" grande e Tally o resto da conta, no teste do grupo; Meta é a conta inteira numa linha, no de
-	// cada um ("3 de 5 sucessos · 0 de 3 falhas · chegou"); Said é o que falta ou o que o livro prevê.
-	Score, Tally, Meta, Said string
-	Done                     bool
+	Label, Said string
+	Count       countWriting
 }
 
 // extendedBadge é a etiqueta da faixa: a complexidade do livro, ou "cada um da fila".
@@ -101,18 +98,11 @@ func extendedLines(t live.ExtendedTest) []extendedLine {
 
 func extendedLineOf(t live.ExtendedTest, entryID, label string) extendedLine {
 	tally := t.TallyOf(entryID)
-	line := extendedLine{
-		EntryID: entryID, Label: label, Done: tally.Outcome != "",
-		Score: fmt.Sprintf("%d/%d", tally.Successes, t.Required),
-		Tally: fmt.Sprintf("sucessos · %d de %d falhas", tally.Failures, live.ExtendedFailureLimit),
-	}
-	line.Meta = fmt.Sprintf("%d de %d sucessos · %d de %d falhas", tally.Successes, t.Required, tally.Failures, live.ExtendedFailureLimit)
+	line := extendedLine{Label: label, Count: writeCount(t, entryID)}
 	switch tally.Outcome {
 	case live.ExtendedReached:
-		line.Meta += " · chegou"
 		line.Said = fmt.Sprintf("Alcançado: %d sucessos antes de %d falhas (p222). O que isso causa é seu.", t.Required, live.ExtendedFailureLimit)
 	case live.ExtendedTotalFailure:
-		line.Meta += " · falha total"
 		line.Said = fmt.Sprintf("Falha total: %d falhas antes de %d sucessos (p222). O que isso causa é seu.", live.ExtendedFailureLimit, t.Required)
 	default:
 		line.Said = missing(t.Required-tally.Successes, "sucesso", "Falta", "Faltam") + ". " +
