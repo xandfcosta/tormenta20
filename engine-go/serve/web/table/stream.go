@@ -2,6 +2,7 @@ package table
 
 import (
 	"context"
+	"log/slog"
 	"t20engine/domain/live"
 	"t20engine/serve/web/ui"
 
@@ -84,6 +85,17 @@ func (s Scene) handleTableStream(w http.ResponseWriter, r *http.Request) {
 	// interessar (`streamSubscription.follow`).
 	subscription := subscribeStream(s.deps.Bus(), readerInterests(view))
 	defer subscription.close()
+	// A LEITURA DE NOVO, já assinado. A primeira veio antes da assinatura (ela
+	// decide o 403, que precisa vir antes do `NewSSE`), e uma mutação no vão entre
+	// as duas sairia desenhada velha até o próximo evento. Se esta falhar, a
+	// primeira ainda é uma tela válida, só que talvez velha.
+	if fresh, _, err := s.LoadView(r.Context(), userID, campaignID, sessionID); err == nil {
+		view = fresh
+		view.dressPage(r)
+	}
+	// Os interesses podem ter mudado com a releitura (alguém sentou à mesa no
+	// vão); o que chegou à assinatura velha depois da releitura pede outro quadro.
+	again := subscription.follow(readerInterests(view))
 
 	sse := datastar.NewSSE(w, r)
 	// A VERSÃO DO SERVIDOR, uma vez por conexão: o fluxo reconecta sozinho depois de um
@@ -93,14 +105,16 @@ func (s Scene) handleTableStream(w http.ResponseWriter, r *http.Request) {
 	// O PUXÃO já empurrado NESTA conexão. Ver `PushForMap`.
 	var pushedPull int64
 	pushedPull = PushForMap(s, sse, sessionID, userID, pushedPull)
-	// A ficha do jogador SEMEADA e não empurrada: o valor de agora entra como
-	// "já avisado" para o primeiro AVISO não disparar um repedido do que a
-	// página acabou de desenhar — e o primeiro aviso pode chegar no mesmo
-	// instante, porque o jogador mexe na própria ficha. Ver `announceSheetChange`.
-	sheetAnnounced := sheetVersion(s, r.Context(), view)
+	// A ficha do jogador AVISADA ao abrir, e não semeada calada: entre a página
+	// desenhar a ficha e este fluxo assinar — o carregamento, ou a reconexão depois
+	// de um deploy — ela pode ter mudado sem evento que chegue aqui. Semeada, uma
+	// mudança que caísse entre o primeiro quadro e a semente virava "já avisada"
+	// sem nunca ter sido. O aviso de uma versão que a página já tem não custa
+	// nada: quem repede é o cliente, e só quando ela difere da desenhada
+	// (`sheetui.SheetRefetch`). Ver `announceSheetChange`.
+	sheetAnnounced := announceSheetChange(s, r.Context(), sse, view, "")
 	sheetTouched := false
 
-	again := false
 	for {
 		if !again {
 			select {
@@ -124,6 +138,7 @@ func (s Scene) handleTableStream(w http.ResponseWriter, r *http.Request) {
 		again = false
 		next, _, err := s.LoadView(r.Context(), userID, campaignID, sessionID)
 		if err != nil {
+			slog.Warn("reler a Mesa para o fluxo", "session", sessionID, "user", userID, "error", err)
 			// Um erro passageiro (banco ocupado) não derruba o stream: o próximo
 			// evento tenta de novo, e a tela continua no último estado bom em vez
 			// de piscar.

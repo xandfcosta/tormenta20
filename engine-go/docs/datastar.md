@@ -181,6 +181,11 @@ data-on-signal-patch="… @get('/personagens/13?tab=' + $sheet_tab + '&embutida=
 - **A ficha SOLTA tem o fluxo dela** (`/personagens/{id}/ao-vivo`, o `sheetLive`): o mesmo carimbo, e
   o ouvido mora DENTRO da cena (`StandaloneRefetch`), porque é a cena que sabe a aba de agora.
 - **UMA vez por mudança**, com a memória na CONEXÃO (`announceSheetChange`).
+- **A versão de agora vai AO ABRIR**, nos dois fluxos, e nunca semeada calada como "já avisada":
+  entre a página desenhar a ficha e o fluxo assinar, ela pode ter mudado sem evento que o alcance —
+  o carregamento, a reconexão depois de um deploy. O aviso de uma versão que a página já tem não custa
+  nada, porque a guarda do cliente (`sheetVersionGuard`) só repede quando a versão difere de
+  `data-versao`.
 - **Quem diz "mudou" é um EVENTO**, não comparar o carimbo a cada tique (ver
   "O barramento de eventos" (infra.md)).
 - **O interesse é por PERSONAGEM, não por sessão**: a ficha pode estar em duas
