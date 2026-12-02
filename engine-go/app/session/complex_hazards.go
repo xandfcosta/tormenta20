@@ -3,6 +3,7 @@ package session
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"t20engine/domain/book"
@@ -42,7 +43,7 @@ func (st *Store) CloseComplexHazard(ctx context.Context, sessionID int64, clockI
 }
 
 // complexOpening traduz a ficha do perigo complexo para a mesa: o relógio, com o dado rolado quando a ficha o dá, e
-// um teste estendido por contagem.
+// um teste estendido por contagem, com as marcas que a ficha escreve para ela.
 func complexOpening(hazardID, lengthID string, newID func() string, rollDie func(int) (int, error)) (live.HazardClock, []live.ComplexCount, error) {
 	h, found := book.HazardByID(hazardID)
 	if !found || h.Complex == nil {
@@ -84,7 +85,7 @@ func complexOpening(hazardID, lengthID string, newID func() string, rollDie func
 	for _, n := range c.Counters {
 		test := live.ExtendedTest{
 			ID: newID(), Name: n.Name, Action: actionsWritten(*c, n.Actions), Required: n.Required,
-			NoFailureLimit: !n.Failures, Accepts: acceptedMarks(n),
+			NoFailureLimit: !n.Failures, Accepts: slices.Clone(n.Marks),
 		}
 		if test.Required == 0 && n.Failures {
 			test.Required = required
@@ -98,21 +99,6 @@ func complexOpening(hazardID, lengthID string, newID func() string, rollDie func
 		counts = append(counts, live.ComplexCount{Test: test, Each: n.Each})
 	}
 	return clock, counts, nil
-}
-
-// acceptedMarks são as marcas que a contagem aceita, como o mockup aprovado: o sucesso sempre; o que conta dois só
-// onde o livro o dá (o por 10 ou mais da avalanche); e a falha onde ela se lê — na contagem que fecha (o exigido ou
-// a falha total) e na que dá rodadas, para o mestre ver as tentativas. Na avalanche e no navegar só o sucesso
-// mexe em alguma coisa, e o ✗ seria um botão que não faz nada.
-func acceptedMarks(n book.HazardCounter) []string {
-	marks := []string{live.ExtendedSuccess}
-	if n.Double {
-		marks = append(marks, live.ExtendedDouble)
-	}
-	if n.Failures || n.Required > 0 || (n.ClockStep != nil && n.ClockStep.Rounds > 0) {
-		marks = append(marks, live.ExtendedFailure)
-	}
-	return marks
 }
 
 // actionsWritten são as ações que a contagem soma, escritas como a tela as escreve, juntas por "ou".
