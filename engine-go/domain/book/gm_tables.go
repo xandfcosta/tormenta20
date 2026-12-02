@@ -22,14 +22,16 @@ import (
 
 // As páginas do livro onde cada tabela do Improviso ESTÁ — e não onde o texto
 // fala dela: a 6-7 é mencionada na p278 e o corpo dela está na p279, e quem segue
-// a citação quer conferir um resultado. A tela cita estas, e o auditor do
-// capítulo (`go run ./cmd/audit/gmtables`) acha cada tabela na página daqui.
+// a citação quer conferir um resultado. A tela cita estas, e os auditores acham
+// cada tabela na página daqui: o do capítulo 6 (`cmd/audit/gmtables`), e o dos
+// artefatos para o Baralho do Caos.
 const (
 	DungeonIdeasPage       = 263 // Tabela 6-2
 	DungeonSizesPage       = 263 // o tamanho da masmorra, que não é tabela
 	RuinPage               = 269 // a Ruína não tem número: é prosa
 	ChaseEventsPage        = 274 // Tabela 6-5
 	SearchConsequencesPage = 279 // Tabela 6-7
+	ChaosDeckPage          = 347 // o Baralho do Caos, que é do Cap 8: a regra própria de um artefato
 )
 
 // RuinRow é uma linha da Ruína (d6), que casa por FAIXA.

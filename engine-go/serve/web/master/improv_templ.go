@@ -18,9 +18,9 @@ import (
 
 // O IMPROVISO — as tabelas do Cap 6, o esqueleto de masmorra, e o Baralho.
 //
-// As páginas das tabelas do Cap 6 são as de `book` (`book.RuinPage` e as
-// irmãs), que o auditor do capítulo confere contra o PDF. O Baralho do Caos, na
-// p347, é do Cap 8: é a regra própria de um ARTEFATO.
+// As páginas das tabelas são as de `book` (`book.RuinPage` e as irmãs), que os
+// auditores conferem contra o PDF. O Baralho do Caos é do Cap 8: é a regra
+// própria de um ARTEFATO.
 //
 // O Baralho é de OUTRO capítulo, e por isso tem faixa própria em vez de entrar
 // na grade do Cap 6: a faixa é o que diz ao mestre que aquela tabela só vale
@@ -151,7 +151,7 @@ func improvScene(v improvView) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = rollingTable("baralho", "Baralho do Caos — carta", "1d%", "", 347, "Baralho do Caos", v.Chaos, v).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = rollingTable("baralho", "Baralho do Caos — carta", "1d%", "", book.ChaosDeckPage, "Baralho do Caos", v.Chaos, v).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

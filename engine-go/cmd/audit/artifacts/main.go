@@ -28,6 +28,7 @@ import (
 	"t20engine/cmd/internal/pyfmt"
 
 	"t20engine/cmd/internal/auditscope"
+	"t20engine/domain/book"
 	"t20engine/domain/catalog/transcript"
 	"t20engine/infra/bookpdf"
 )
@@ -52,10 +53,11 @@ var controls = []struct {
 	expected string
 }{{335, "Encantos"}, {341, "Poções"}}
 
-// A tabela do Baralho, na p347. O `d%` é faixa porque "99-100" começa dois
+// A tabela do Baralho, na página que a tela do Improviso cita. O `d%` é faixa porque "99-100" começa dois
 // pontos à esquerda das outras; não há coluna de preço.
 const (
-	deckPDFPage = 353
+	deckPage    = book.ChaosDeckPage
+	deckPDFPage = deckPage + pdfOffset
 	deckNameX   = 343.0
 )
 
@@ -297,7 +299,7 @@ func auditDeck(book *bookpdf.Book) []string {
 	}
 	cards := transcript.GMTables.ChaosDeck
 	var failures []string
-	fmt.Printf("\n══ O BARALHO DO CAOS (p347) %s\n", strings.Repeat("═", 32))
+	fmt.Printf("\n══ O BARALHO DO CAOS (p%d) %s\n", deckPage, strings.Repeat("═", 32))
 	fmt.Printf("%7s %-16s app\n", "d%", "carta no livro")
 	for _, r := range rows {
 		span := strconv.Itoa(r.Start)
@@ -323,7 +325,7 @@ func auditDeck(book *bookpdf.Book) []string {
 		}
 	}
 	if len(cards) != len(rows) {
-		failures = append(failures, fmt.Sprintf("o app tem %d cartas e a p347 imprime %d", len(cards), len(rows)))
+		failures = append(failures, fmt.Sprintf("o app tem %d cartas e a p%d imprime %d", len(cards), deckPage, len(rows)))
 	}
 	fmt.Printf("\n%d/%d cartas, d%% 1-100 tilado\n", len(cards), len(rows))
 	return failures
