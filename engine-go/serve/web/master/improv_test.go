@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 	"t20engine/domain/book"
+	"t20engine/serve/web/bookui"
 	"t20engine/serve/web/ui"
 	"testing"
 )
@@ -233,5 +234,20 @@ func TestTheDungeonSkeletonShowsTheOptionalObjectives(t *testing.T) {
 		if !strings.Contains(page.String(), "<dt>Objetivos opcionais</dt><dd>"+want+"</dd>") {
 			t.Errorf("com %d salas a carta não diz %s objetivo(s) opcional(is)", rooms, want)
 		}
+	}
+}
+
+// O selo do esqueleto leva ao TAMANHO da masmorra, na p263, e não à Tabela 6-2, que
+// é a das ideias e mora na mesma página: o esqueleto responde quantas salas, que
+// ritmo e quantos objetivos, e é o parágrafo do tamanho que diz isso.
+func TestTheDungeonSkeletonSealPointsAtTheSizeParagraph(t *testing.T) {
+	v := loadImprov(improvView{Rooms: 6})
+	v.Book = bookui.BookAddress{Base: "/livro"}
+	var page strings.Builder
+	if err := dungeonPlanner(v).Render(context.Background(), &page); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(page.String(), "p=263&amp;t=Tamanho") {
+		t.Errorf("o selo do esqueleto não destaca o Tamanho na p263:\n%s", page.String())
 	}
 }
