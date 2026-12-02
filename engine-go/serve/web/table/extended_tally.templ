@@ -29,8 +29,8 @@ templ looseBand(t live.ExtendedTest) {
 		if len(t.Who) == 0 {
 			{{ line := extendedLines(t)[0] }}
 			<div class="ds-strike-roll" aria-live="polite">
-				<b class="ds-strike-verdict">{ line.Score }</b>
-				<span class="ds-strike-tally">{ line.Tally }</span>
+				<b class="ds-strike-verdict">{ line.Count.Score }</b>
+				<span class="ds-strike-tally">{ line.Count.Tally }</span>
 			</div>
 			<p class="ds-help">{ line.Said }</p>
 		} else {
@@ -39,7 +39,7 @@ templ looseBand(t live.ExtendedTest) {
 					<div class="ds-reg-line ds-extended-line">
 						<span class="min-w-0">
 							<span class="ds-row-title">{ line.Label }</span>
-							<span class="ds-row-meta">{ line.Meta }</span>
+							<span class="ds-row-meta">{ line.Count.Long }</span>
 						</span>
 					</div>
 				}
@@ -143,7 +143,7 @@ templ openCount(o live.OpenTally) {
 // extendedCount é o placar de um teste: o do grupo ("2/5"), ou quantos de cada um já chegaram ao exigido.
 templ extendedCount(t live.ExtendedTest) {
 	if len(t.Who) == 0 {
-		<b class="ds-float-count">{ extendedLines(t)[0].Score }</b>
+		<b class="ds-float-count">{ writeCount(t, "").Score }</b>
 	} else {
 		{{ reached, total := extendedReached(t) }}
 		<b class="ds-float-count">{ strconv.Itoa(reached) }<small class="ds-float-count-word">{ fmt.Sprintf(" de %d %s", total, plural(reached, "chegou", "chegaram")) }</small></b>

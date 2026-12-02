@@ -23,7 +23,7 @@ templ complexBand(o live.OpenTally) {
 					<div class="ds-reg-line ds-extended-line">
 						<span class="min-w-0">
 							<span class="ds-row-title">{ testTitle(t) }</span>
-							<span class="ds-row-meta">{ countSaid(t, "") }</span>
+							<span class="ds-row-meta">{ writeCount(t, "").Long }</span>
 						</span>
 					</div>
 				}
@@ -31,7 +31,7 @@ templ complexBand(o live.OpenTally) {
 					<div class="ds-reg-line ds-extended-line">
 						<span class="min-w-0">
 							<span class="ds-row-title">{ w.Label }</span>
-							<span class="ds-row-meta">{ countSaid(t, w.EntryID) }</span>
+							<span class="ds-row-meta">{ writeCount(t, w.EntryID).Long }</span>
 						</span>
 					</div>
 				}

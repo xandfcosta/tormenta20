@@ -1061,3 +1061,13 @@ então um NPC pasmo que "não age" não tem gesto nenhum a recusar, e o instante
 dele seria uma resposta que ninguém pergunta. As condições de linha que já têm
 leitor (o dado da vez, o turno do enjoado) passam pelo `conditionsOfEntry`. Não
 se reabre antes de o NPC ganhar um gesto que o turno cobre.
+
+### A frase do avulso ficou fora do escritor da contagem (2026-12)
+
+Quando as três escritas da contagem do teste estendido viraram uma só
+(`writeCount`), a revisão sugeriu levar para ela também a frase de baixo do
+avulso do grupo: "Faltam 3 sucessos. Mais 2 falhas são a falha total.", ou a
+de "Alcançado", com a página do livro. O dono recusou: ela não é uma FORMA da
+contagem, e sim o texto que só o avulso tem. O `writeCount` fica com as formas
+que as três superfícies compartilham (a longa, a curta e o placar), e a frase
+mora no `extendedLineOf`. Não se reabre enquanto ela tiver um leitor só.
