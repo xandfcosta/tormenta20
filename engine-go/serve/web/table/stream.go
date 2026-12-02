@@ -8,8 +8,8 @@ import (
 
 	"crypto/sha256"
 	"net/http"
-	"strconv"
 	"t20engine/infra/events"
+	"t20engine/serve/web/sheetui"
 
 	"github.com/a-h/templ"
 
@@ -105,14 +105,13 @@ func (s Scene) handleTableStream(w http.ResponseWriter, r *http.Request) {
 	// O PUXÃO já empurrado NESTA conexão. Ver `PushForMap`.
 	var pushedPull int64
 	pushedPull = PushForMap(s, sse, sessionID, userID, pushedPull)
-	// A ficha do jogador AVISADA ao abrir, e não semeada calada: entre a página
-	// desenhar a ficha e este fluxo assinar — o carregamento, ou a reconexão depois
-	// de um deploy — ela pode ter mudado sem evento que chegue aqui. Semeada, uma
-	// mudança que caísse entre o primeiro quadro e a semente virava "já avisada"
-	// sem nunca ter sido. O aviso de uma versão que a página já tem não custa
-	// nada: quem repede é o cliente, e só quando ela difere da desenhada
-	// (`sheetui.SheetRefetch`). Ver `announceSheetChange`.
-	sheetAnnounced := announceSheetChange(s, r.Context(), sse, view, "")
+	// A "Minha ficha" é AVISADA, e não remendada: ela é sete painéis computados e
+	// não é região do stream (ver `View.MySheet`), e quem a repede é o cliente, na
+	// ABA em que a pessoa está — que este stream não conhece, porque abriu antes de
+	// qualquer clique. Quando avisar é do `sheetui.SheetNotice`; o envio que falha
+	// não é tratado aqui, porque o laço descobre o leitor que saiu no próximo ciclo.
+	var sheetNotice sheetui.SheetNotice
+	_ = sheetNotice.Open(sse, sheetVersion(s, r.Context(), view))
 	sheetTouched := false
 
 	for {
@@ -149,7 +148,8 @@ func (s Scene) handleTableStream(w http.ResponseWriter, r *http.Request) {
 		last = writeTable(r.Context(), sse, view, last)
 		pushedPull = PushForMap(s, sse, sessionID, userID, pushedPull)
 		if sheetTouched {
-			sheetAnnounced = announceSheetChange(s, r.Context(), sse, view, sheetAnnounced)
+			// A leitura é barata porque quem chama é o EVENTO da ficha: uma linha por mudança.
+			_ = sheetNotice.Changed(sse, sheetVersion(s, r.Context(), view))
 			sheetTouched = false
 		}
 		again = subscription.follow(readerInterests(view))
@@ -226,38 +226,6 @@ func sheetChanged(ev events.Event, view View) bool {
 		return e.CharacterID != 0 && e.CharacterID == view.Eu.CharacterID
 	}
 	return false
-}
-
-// announceSheetChange acorda a superfície "Minha ficha" quando o personagem
-// DESTE jogador mudou no banco.
-//
-// Um AVISO e não a ficha remendada: a ficha é sete painéis computados e ela NÃO
-// é região do stream (ver `View.MinhaFicha`). O que vai daqui é um SINAL de uma
-// linha; quem repede a ficha é o cliente, e ele repede na ABA em que a pessoa
-// está — coisa que o servidor não tem como saber daqui, porque a aba viaja na
-// query dos comandos DELA e este stream abriu antes de qualquer clique.
-//
-// Remendo de HTML é idempotente; remendo de sinal NÃO É. Mandar a versão em
-// todo quadro faria o cliente repedir a ficha sem parar — o gasto exato que
-// esta função existe para evitar. A memória do que já foi avisado é da CONEXÃO,
-// e não do servidor: duas abas da mesma pessoa merecem o aviso cada uma.
-//
-// Quem chama é o CANAL e não o relógio, e é por isso que a leitura do banco
-// aqui é barata: uma linha por MUDANÇA.
-func announceSheetChange(
-	s Scene, ctx context.Context, sse *datastar.ServerSentEventGenerator,
-	view View, alreadyWarned string,
-) string {
-	version := sheetVersion(s, ctx, view)
-	if version == "" || version == alreadyWarned {
-		return alreadyWarned
-	}
-	if err := sse.PatchSignals([]byte(`{"sheet_version":` + strconv.Quote(version) + `}`)); err != nil {
-		// O leitor foi embora. NÃO grava: gravar faria esta mudança ser
-		// considerada avisada numa tela que nunca a recebeu.
-		return alreadyWarned
-	}
-	return version
 }
 
 // sheetVersion é o `updatedAt` do personagem de quem está olhando, ou "" para

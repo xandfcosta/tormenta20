@@ -33,6 +33,7 @@ alguém já usou e que não voltam.
 | **sessão** | `session` | ~~partida~~ | Um encontro da campanha. Tem número, título e histórico; começa e encerra. |
 | **mesa** | — | — | **As pessoas conectadas agora.** Metonímia, nunca entidade: "a mesa vê a fila" é sobre quem está olhando a tela. Nunca use "mesa" para campanha nem para sessão. |
 | **ficha** | `character` | — | O personagem completo com atributos, perícias e poderes. |
+| **aviso da ficha** | `sheetui.SheetNotice`, `$sheet_version` | ~~ficha ao vivo~~, ~~sincronização~~ | O sinal de uma linha que diz a uma ficha ABERTA que a versão dela mudou — o `updatedAt` da linha do personagem. Quem repede a ficha é o cliente, e só quando a versão avisada difere da que ele desenhou. Dois fluxos o dão, a Mesa ("Minha ficha") e a ficha solta, e os dois pela mesma regra: a versão de agora ao abrir, depois uma vez por mudança, com a memória na conexão. |
 | **personagem** | `character` | ~~PC~~, ~~herói~~ | A criatura que uma pessoa joga. |
 | **jogador** | `member.role === 'player'` | — | **A PESSOA.** Papel no roster da campanha, e não um tipo de linha. |
 | **mestre** | `role === 'gm'` | ~~GM~~ (na tela) | Quem conduz. `gm` continua no código e no fio. |

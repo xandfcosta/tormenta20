@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"strconv"
 
 	"github.com/starfederation/datastar-go/datastar"
 
@@ -33,13 +32,12 @@ func (s Scene) sheetLive(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sse := datastar.NewSSE(w, r)
-	// A VERSÃO DE AGORA, uma vez por conexão: o fluxo reconecta depois de um deploy ou de o celular
-	// dormir, e é assim que a página descobre o que mudou enquanto estava fora. A guarda do cliente não
-	// repede quando a versão é a mesma.
-	if err := sse.PatchSignals([]byte(`{"sheet_version":` + strconv.Quote(row.Updatedat) + `}`)); err != nil {
+	// O AVISO, pela regra do `SheetNotice`: a versão de agora ao abrir — o fluxo reconecta depois de um
+	// deploy ou de o celular dormir —, e depois uma vez por mudança.
+	var notice SheetNotice
+	if err := notice.Open(sse, row.Updatedat); err != nil {
 		return
 	}
-	announced := row.Updatedat
 	for {
 		select {
 		case <-r.Context().Done():
@@ -50,13 +48,12 @@ func (s Scene) sheetLive(w http.ResponseWriter, r *http.Request) {
 			panic(http.ErrAbortHandler)
 		case <-sub.C:
 			row, err := s.deps.Queries().GetCharacter(r.Context(), id)
-			if err != nil || row.Updatedat == announced {
+			if err != nil {
 				continue
 			}
-			if err := sse.PatchSignals([]byte(`{"sheet_version":` + strconv.Quote(row.Updatedat) + `}`)); err != nil {
+			if err := notice.Changed(sse, row.Updatedat); err != nil {
 				return
 			}
-			announced = row.Updatedat
 		}
 	}
 }
