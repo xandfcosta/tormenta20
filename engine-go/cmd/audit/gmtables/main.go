@@ -222,6 +222,9 @@ func chaseWritten(e transcript.ChaseEvent) string {
 	return fmt.Sprintf("[%d-%d %s %s CD %s %q]", e.RollMin, e.RollMax, e.Kind, test, dc, e.Example)
 }
 
+// dieFace é o número que abre uma linha da metade d6 da 6-7.
+var dieFace = regexp.MustCompile(`^[1-6]$`)
+
 // auditRewardsAndPunishments confere a metade d6 da Tabela 6-7. A recompensa e o castigo de uma face estão
 // na mesma altura, e a coluna de cada palavra se decide pelo x do cabeçalho "Castigo".
 func auditRewardsAndPunishments(pdf *bookpdf.Book) int {
@@ -235,7 +238,7 @@ func auditRewardsAndPunishments(pdf *bookpdf.Book) int {
 	type faces struct{ reward, punishment string }
 	fromBook := map[int]faces{}
 	for _, words := range rows {
-		if len(words) < 3 || !regexp.MustCompile(`^[1-6]$`).MatchString(words[0].Text) {
+		if len(words) < 3 || !dieFace.MatchString(words[0].Text) {
 			continue
 		}
 		var reward, punishment []bookpdf.Positioned
