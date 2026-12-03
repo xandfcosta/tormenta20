@@ -139,7 +139,11 @@ var classPowersPart05 = []ClassPower{
 		MinLevel: 12,
 	},
 	{
-		ID:          "class.cacador.companheiro-animal",
+		ID: "class.cacador.companheiro-animal",
+		Modeled: []string{
+			"o parceiro do tipo escolhido, no patamar do nível de caçador e dentro do limite de parceiros",
+			"o bônus constante do tipo, somado ao dono",
+		},
 		ClassName:   "Caçador",
 		Name:        "Companheiro Animal",
 		Description: "Recebe um companheiro animal (o quadro da p62): um parceiro iniciante do tipo escolhido, que vira veterano no 7º e mestre no 15º nível de caçador. Tipos: ajudante, assassino, atirador, combatente, fortão, guardião, perseguidor ou montaria.",
