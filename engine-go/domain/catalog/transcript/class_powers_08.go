@@ -30,10 +30,10 @@ var classPowersPart08 = []ClassPower{
 		ID:          "class.druida.companheiro-animal",
 		ClassName:   "Druida",
 		Name:        "Companheiro Animal",
-		Description: "Recebe animal companheiro. Tipos: ajudante, assassino, atirador, combatente, fortão, guardião, perseguidor, montaria.",
+		Description: "Recebe um companheiro animal: um parceiro iniciante do tipo escolhido, que vira veterano no 7º e mestre no 15º nível de druida. Pode ser escolhido várias vezes, com companheiros diferentes, dentro do limite de parceiros. Tipos: ajudante, assassino, atirador, combatente, fortão, guardião, perseguidor, montaria.",
 		BookPage:    61,
 		UID:         "pwr_vrj2g6surb",
-		Unmodeled:   "é parceiro, e a regra de parceiros é da p260 (ALE-425)",
+		Unmodeled:   "o benefício do tipo que não é bônus constante — dado de dano, Ataque Furtivo, habilidade emprestada — e passar o parceiro a outro personagem (p260)",
 		Prerequisites: []Prerequisite{
 			{Kind: "attribute", Attr: "charisma", Min: 1},
 			{Kind: "trained", Expertise: "Adestramento"},
