@@ -33,13 +33,13 @@ func TestNoCatalogReaderDropsAFieldSilently(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	source := structsIn(t, filepath.Join(root, "domain/catalog/transcript"))
+	source := catalogStructsIn(t, filepath.Join(root, "domain/catalog/transcript"))
 	if len(source.structs) < 50 {
 		t.Fatalf("o guarda leu só %d structs no `transcript` — ele está medindo o diretório errado", len(source.structs))
 	}
 	declared := map[string]bool{}
 	for _, reader := range []string{"book", "engine", "catalog"} {
-		copies := structsIn(t, filepath.Join(root, "domain", reader))
+		copies := catalogStructsIn(t, filepath.Join(root, "domain", reader))
 		for name, fields := range copies.structs {
 			original, shared := source.structs[name]
 			if !shared {
@@ -168,23 +168,23 @@ var droppedOnPurpose = map[string]map[string]string{
 	"engine.RaceDefinition": {"tipo": whySheet, "grantsTormentaPowers": whyUnread},
 }
 
-type copyField struct{ name, key, typ string }
+type catalogField struct{ name, key, typ string }
 
-// packageStructs são as structs de um diretório, os aliases dele e os tipos com JSON próprio.
-type packageStructs struct {
-	structs  map[string][]copyField
+// catalogPackage são as structs de um diretório, os aliases dele e os tipos com JSON próprio.
+type catalogPackage struct {
+	structs  map[string][]catalogField
 	aliases  map[string]bool
 	ownsJSON map[string]bool
 	named    map[string]bool // todo tipo declarado, struct ou não
 }
 
-func structsIn(t *testing.T, dir string) packageStructs {
+func catalogStructsIn(t *testing.T, dir string) catalogPackage {
 	t.Helper()
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		t.Fatalf("ler %s: %v", dir, err)
 	}
-	out := packageStructs{structs: map[string][]copyField{}, aliases: map[string]bool{}, ownsJSON: map[string]bool{}, named: map[string]bool{}}
+	out := catalogPackage{structs: map[string][]catalogField{}, aliases: map[string]bool{}, ownsJSON: map[string]bool{}, named: map[string]bool{}}
 	set := token.NewFileSet()
 	for _, e := range entries {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".go") || strings.HasSuffix(e.Name(), "_test.go") {
@@ -197,7 +197,7 @@ func structsIn(t *testing.T, dir string) packageStructs {
 		for _, decl := range file.Decls {
 			if fn, ok := decl.(*ast.FuncDecl); ok && fn.Recv != nil {
 				if fn.Name.Name == "MarshalJSON" || fn.Name.Name == "UnmarshalJSON" {
-					out.ownsJSON[strings.TrimPrefix(typeText(fn.Recv.List[0].Type), "*")] = true
+					out.ownsJSON[strings.TrimPrefix(catalogTypeText(fn.Recv.List[0].Type), "*")] = true
 				}
 				continue
 			}
@@ -216,7 +216,7 @@ func structsIn(t *testing.T, dir string) packageStructs {
 					continue
 				}
 				if st, ok := ts.Type.(*ast.StructType); ok {
-					out.structs[ts.Name.Name] = fieldsOf(st)
+					out.structs[ts.Name.Name] = catalogFieldsOf(st)
 				}
 			}
 		}
@@ -224,40 +224,40 @@ func structsIn(t *testing.T, dir string) packageStructs {
 	return out
 }
 
-func fieldsOf(st *ast.StructType) []copyField {
-	var out []copyField
+func catalogFieldsOf(st *ast.StructType) []catalogField {
+	var out []catalogField
 	for _, f := range st.Fields.List {
 		key := ""
 		if f.Tag != nil {
 			key, _, _ = strings.Cut(reflect.StructTag(strings.Trim(f.Tag.Value, "`")).Get("json"), ",")
 		}
-		typ := typeText(f.Type)
+		typ := catalogTypeText(f.Type)
 		if len(f.Names) == 0 {
-			out = append(out, copyField{name: typ, key: key, typ: typ})
+			out = append(out, catalogField{name: typ, key: key, typ: typ})
 		}
 		for _, n := range f.Names {
 			k := key
 			if k == "" {
 				k = n.Name
 			}
-			out = append(out, copyField{name: n.Name, key: k, typ: typ})
+			out = append(out, catalogField{name: n.Name, key: k, typ: typ})
 		}
 	}
 	return out
 }
 
-func typeText(e ast.Expr) string {
+func catalogTypeText(e ast.Expr) string {
 	switch t := e.(type) {
 	case *ast.Ident:
 		return t.Name
 	case *ast.StarExpr:
-		return "*" + typeText(t.X)
+		return "*" + catalogTypeText(t.X)
 	case *ast.ArrayType:
-		return "[]" + typeText(t.Elt)
+		return "[]" + catalogTypeText(t.Elt)
 	case *ast.MapType:
-		return "map[" + typeText(t.Key) + "]" + typeText(t.Value)
+		return "map[" + catalogTypeText(t.Key) + "]" + catalogTypeText(t.Value)
 	case *ast.SelectorExpr:
-		return typeText(t.X) + "." + t.Sel.Name
+		return catalogTypeText(t.X) + "." + t.Sel.Name
 	}
 	return "?"
 }
@@ -265,12 +265,12 @@ func typeText(e ast.Expr) string {
 // passThrough diz se a struct é cópia idêntica da do `transcript`: os mesmos campos, com os mesmos nomes, chaves e
 // tipos, nenhum dos dois lados com JSON próprio, e todo tipo do pacote que ela cita já sendo alias. A cópia que
 // cita uma struct própria (o `engine.Modifier`, que converte a unidade do `amount`) não é repasse.
-func (p packageStructs) passThrough(name string, source packageStructs) bool {
+func (p catalogPackage) passThrough(name string, source catalogPackage) bool {
 	mine, theirs := p.structs[name], source.structs[name]
 	if len(mine) != len(theirs) || p.ownsJSON[name] || source.ownsJSON[name] {
 		return false
 	}
-	theirByKey := map[string]copyField{}
+	theirByKey := map[string]catalogField{}
 	for _, f := range theirs {
 		theirByKey[f.key] = f
 	}
