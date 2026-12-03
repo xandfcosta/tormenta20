@@ -12,4 +12,7 @@ type GeneralPower struct {
 	MinLevel      int            `json:"minLevel,omitempty"`
 	Choice        *PowerChoice   `json:"choice,omitempty"`
 	SpellAugment  *SpellAugment  `json:"spellAugment,omitempty"`
+	// Partner é o parceiro que o poder dá (o Parceiro, p130). No poder geral, o patamar conta o nível do
+	// personagem, porque não há classe que o conceda.
+	Partner *PartnerGrant `json:"partner,omitempty"`
 }

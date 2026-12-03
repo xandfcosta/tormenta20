@@ -2729,6 +2729,37 @@
           "enchants": [
             { "item": "escudo-pesado", "enchants": ["encanto-defensor"] }
           ]
+        },
+        {
+          "create": {
+            "name": "Inventor Engenhoqueiro Nv7",
+            "races": ["humano"],
+            "origin": "soldado",
+            "classes": [{ "className": "Inventor", "level": 7 }],
+            "classPowers": [
+              "class.inventor.engenhoqueiro",
+              "class.inventor.automato",
+              "class.inventor.alquimista-iniciado",
+              "class.inventor.homunculo",
+              "parceiro-poder"
+            ],
+            "powerChoices": {
+              "class.inventor.automato": ["vigilante"],
+              "parceiro-poder": ["guardiao"]
+            },
+            "strength": 1,
+            "dexterity": 2,
+            "constitution": 2,
+            "intelligence": 4,
+            "wisdom": 1,
+            "charisma": 1,
+            "size": "Médio",
+            "displacement": 9,
+            "raceAttributeChoices": {
+              "floatingPicks": ["intelligence", "dexterity", "charisma"]
+            },
+            "items": [{ "catalogId": "espada-curta", "equipped": "wielded" }]
+          }
         }
       ]
     },

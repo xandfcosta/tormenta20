@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"reflect"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -13,16 +14,9 @@ import (
 )
 
 // OS PARCEIROS (p260-261) são prosa, como a Ruína: cada tipo é um parágrafo com "Iniciante: …", "Veterano: …" e
-// "Mestre: …". O auditor acha o parágrafo pela frase que o abre e confere, patamar a patamar, que o número de
-// cada bônus constante do catálogo está no trecho daquele patamar, e que o alvo dele está no parágrafo.
-
-// partnerOpenings é a frase que abre o parágrafo de cada tipo que tem bônus constante.
-var partnerOpenings = map[string]string{
-	"combatente":  "Um bucaneiro, guerreiro",
-	"guardiao":    "Um cavaleiro, cão de guarda",
-	"perseguidor": "Um caçador, animal farejador",
-	"magivocador": "Um conjurador especializado em magias ofensivas",
-}
+// "Mestre: …". O auditor acha o parágrafo pelo nome do tipo (`partnerTypeHeading`) e confere, patamar a
+// patamar, que o número de cada bônus constante do catálogo está no trecho daquele patamar, e que o alvo dele está
+// no parágrafo.
 
 // partnerTargetWord é como o livro nomeia o alvo de cada modificador nos parágrafos dos parceiros.
 func partnerTargetWord(m transcript.Modifier) string {
@@ -56,15 +50,10 @@ func auditPartnerTypes(pdf *bookpdf.Book) (tiers, carried int) {
 		if !withModifiers {
 			continue
 		}
-		opening, known := partnerOpenings[pt.ID]
-		if !known {
-			fail("o parceiro %q tem bônus constante, e o auditor não sabe que frase abre o parágrafo dele", pt.ID)
-			continue
-		}
 		text := bookText(pdf, pt.BookPage)
-		start := strings.Index(text, opening)
+		start := partnerParagraphStart(text, pt.Name)
 		if start < 0 {
-			fail("o parceiro %s: a p%d não tem %q", pt.Name, pt.BookPage, opening)
+			fail("o parceiro %s: a p%d não abre um parágrafo de tipo com esse nome", pt.Name, pt.BookPage)
 			continue
 		}
 		paragraph := partnerParagraph(text[start:])
@@ -90,6 +79,48 @@ func auditPartnerTypes(pdf *bookpdf.Book) (tiers, carried int) {
 	}
 	fmt.Printf("PARCEIROS (p260-261)  %d bônus conferidos, %d patamares que repetem o anterior\n", tiers, carried)
 	return tiers, carried
+}
+
+// partnerTypeHeading é o começo do parágrafo de um tipo nas p260-261: o nome, a frase que o descreve ("Um
+// vigia ou animal de guarda…") e o primeiro patamar.
+var partnerTypeHeading = regexp.MustCompile(`(\p{Lu}\p{Ll}+) Uma? [^.]+\. Iniciante:`)
+
+// partnerTypePages são as páginas dos tipos de parceiro. A montaria, a da p261, não abre parágrafo com
+// "Iniciante:": as montarias da p262 são outra lista, e é dela que o tipo tira o benefício.
+var partnerTypePages = []int{260, 261}
+
+// auditPartnerTypesInBook é o denominador dos tipos: cada parágrafo de tipo que o livro abre tem de existir no
+// catálogo, com o mesmo nome. Sem ele o `auditPartnerTypes` só confere quem o catálogo já tem, e o tipo que
+// falta passa calado.
+func auditPartnerTypesInBook(pdf *bookpdf.Book) int {
+	byName := map[string]bool{}
+	for _, pt := range transcript.PartnerTypes {
+		byName[pt.Name] = true
+	}
+	found := 0
+	for _, page := range partnerTypePages {
+		for _, m := range partnerTypeHeading.FindAllStringSubmatch(bookText(pdf, page), -1) {
+			found++
+			if !byName[m[1]] {
+				fail("a p%d descreve o parceiro %s, e o catálogo (transcript.PartnerTypes) não tem esse tipo", page, m[1])
+			}
+		}
+	}
+	if found == 0 {
+		fail("as p260-261 não abriram nenhum parágrafo de tipo de parceiro: a frase de abertura mudou?")
+	}
+	return found
+}
+
+// partnerParagraphStart é onde começa, no texto da página, o parágrafo do tipo com esse nome; -1 se a página
+// não o abre.
+func partnerParagraphStart(text, name string) int {
+	for _, m := range partnerTypeHeading.FindAllStringSubmatchIndex(text, -1) {
+		if text[m[2]:m[3]] == name {
+			return m[0]
+		}
+	}
+	return -1
 }
 
 // partnerParagraph corta o texto no fim da frase do mestre, que é o fim do parágrafo do tipo.
@@ -140,19 +171,50 @@ func auditPartnerLimit(pdf *bookpdf.Book) int {
 // partnerLimitPage é a página do limite de parceiros.
 const partnerLimitPage = 260
 
-// auditCompanionTiers confere os níveis em que o Companheiro Animal muda de patamar contra o quadro da p62.
-func auditCompanionTiers(pdf *bookpdf.Book) int {
-	powers := 0
+// partnerGiver é um poder, de classe ou geral, que DÁ parceiro, com a página do verbete.
+type partnerGiver struct {
+	id    string
+	page  int
+	grant *transcript.PartnerGrant
+}
+
+// partnerGivers são os poderes que dão parceiro; o que só aprimora o parceiro de outro fica de fora.
+func partnerGivers() []partnerGiver {
+	var out []partnerGiver
 	for _, p := range transcript.ClassPowers {
-		if p.Partner == nil || len(p.Partner.Tiers) == 0 {
+		if p.Partner != nil && p.Partner.Upgrades == "" {
+			out = append(out, partnerGiver{p.ID, p.BookPage, p.Partner})
+		}
+	}
+	for _, p := range transcript.GeneralPowers {
+		if p.Partner != nil {
+			out = append(out, partnerGiver{p.ID, p.BookPage, p.Partner})
+		}
+	}
+	return out
+}
+
+// auditPartnerTiers confere o patamar de cada poder que dá parceiro. O que sobe de patamar pela frase da
+// progressão, que o livro escreve na página do poder (o Autômato, p69) ou no quadro do Companheiro Animal (p62,
+// que o do caçador também cita), com ou sem a vírgula depois do nível. O que tem um patamar só, pelo "parceiro
+// <tipo fixo> <patamar>" na página dele (o Homúnculo, p69; o Parceiro, p130).
+func auditPartnerTiers(pdf *bookpdf.Book) int {
+	powers := 0
+	for _, g := range partnerGivers() {
+		powers++
+		if len(g.grant.Tiers) == 1 {
+			phrase := strings.Join(strings.Fields("parceiro "+g.grant.Type+" "+g.grant.Tiers[0].Tier), " ")
+			says(bookText(pdf, g.page), g.id, phrase)
 			continue
 		}
-		powers++
 		levels := map[string]int{}
-		for _, t := range p.Partner.Tiers {
-			levels[t.Tier] = t.ClassLevel
+		for _, t := range g.grant.Tiers {
+			levels[t.Tier] = t.Level
 		}
-		says(bookText(pdf, companionBoxPage), p.ID, fmt.Sprintf("No %dº nível ele muda para veterano e, no %dº nível, para mestre", levels["veterano"], levels["mestre"]))
+		progression := regexp.MustCompile(fmt.Sprintf(`No %dº nível,? ele muda para veterano e, no %dº nível, para mestre`, levels["veterano"], levels["mestre"]))
+		if !progression.MatchString(bookText(pdf, g.page)) && !progression.MatchString(bookText(pdf, companionBoxPage)) {
+			fail("%s: nem a p%d nem o quadro da p%d dizem %q", g.id, g.page, companionBoxPage, progression.String())
+		}
 	}
 	return powers
 }

@@ -199,4 +199,34 @@ var PartnerTypes = []PartnerType{
 			},
 		},
 	},
+	{
+		ID:       "vigilante",
+		Name:     "Vigilante",
+		BookPage: 261,
+		Tiers: []PartnerTier{
+			{
+				Tier: "iniciante",
+				Modifiers: []Modifier{
+					{Target: ModifierTarget{Kind: "expertise", Name: "Percepção"}, Amount: 2, BonusType: "untyped"},
+					{Target: ModifierTarget{Kind: "expertise", Name: "Iniciativa"}, Amount: 2, BonusType: "untyped"},
+				},
+			},
+			{
+				Tier: "veterano",
+				Modifiers: []Modifier{
+					{Target: ModifierTarget{Kind: "expertise", Name: "Percepção"}, Amount: 2, BonusType: "untyped"},
+					{Target: ModifierTarget{Kind: "expertise", Name: "Iniciativa"}, Amount: 2, BonusType: "untyped"},
+				},
+				Unmodeled: "pode usar Esquiva Sobrenatural",
+			},
+			{
+				Tier: "mestre",
+				Modifiers: []Modifier{
+					{Target: ModifierTarget{Kind: "expertise", Name: "Percepção"}, Amount: 2, BonusType: "untyped"},
+					{Target: ModifierTarget{Kind: "expertise", Name: "Iniciativa"}, Amount: 2, BonusType: "untyped"},
+				},
+				Unmodeled: "pode usar Olhos nas Costas",
+			},
+		},
+	},
 }

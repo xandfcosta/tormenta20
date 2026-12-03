@@ -209,7 +209,7 @@ var generalPowersPart03 = []GeneralPower{
 		ID:          "parceiro-poder",
 		Kind:        "destino",
 		Name:        "Parceiro",
-		Description: "Ganha um parceiro iniciante (tipo à escolha; ver p260). Obedece às suas ordens e se arrisca para ajudá-lo, mas pode parar de segui-lo se for maltratado (a critério do GM). Se perder o parceiro, recebe outro no início da próxima aventura.",
+		Description: "Ganha um parceiro iniciante (tipo à escolha; ver p260). Obedece às suas ordens e se arrisca para ajudá-lo, mas pode parar de segui-lo se for maltratado (a critério do mestre). Se perder o parceiro, recebe outro no início da próxima aventura.",
 		Prerequisites: []Prerequisite{
 			{
 				Kind:        "note",
@@ -219,6 +219,26 @@ var generalPowersPart03 = []GeneralPower{
 		BookPage: 130,
 		UID:      "pwr_rfwcggytmi",
 		MinLevel: 5,
+		Choice: &PowerChoice{
+			Kind:  "companion",
+			Label: "Tipo de parceiro",
+			Options: []PowerChoiceOption{
+				{ID: "adepto", Name: "Adepto"},
+				{ID: "ajudante", Name: "Ajudante"},
+				{ID: "assassino", Name: "Assassino"},
+				{ID: "atirador", Name: "Atirador"},
+				{ID: "combatente", Name: "Combatente"},
+				{ID: "destruidor", Name: "Destruidor"},
+				{ID: "fortao", Name: "Fortão"},
+				{ID: "guardiao", Name: "Guardião"},
+				{ID: "magivocador", Name: "Magivocador"},
+				{ID: "medico", Name: "Médico"},
+				{ID: "perseguidor", Name: "Perseguidor"},
+				{ID: "vigilante", Name: "Vigilante"},
+				{ID: "montaria", Name: "Montaria"},
+			},
+		},
+		Partner: &PartnerGrant{Tiers: []PartnerTierAt{{Level: 1, Tier: "iniciante"}}},
 	},
 	{
 		ID:            "veneficio",

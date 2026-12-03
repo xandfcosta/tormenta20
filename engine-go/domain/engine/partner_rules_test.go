@@ -3,6 +3,8 @@ package engine
 import (
 	"strings"
 	"testing"
+
+	"t20engine/domain/catalog/transcript"
 )
 
 const animalCompanion = "class.druida.companheiro-animal"
@@ -117,25 +119,38 @@ func TestThePartnerBeyondTheLimitAddsNothing(t *testing.T) {
 	}
 }
 
-// Toda opção de um poder que dá parceiro é um TIPO do catálogo. O `PartnersOf` pula a escolha que não acha: sem
-// este guarda, uma opção nova sumiria da lista e não ocuparia vaga no limite, em silêncio.
+// Toda opção de um poder que dá parceiro é um TIPO do catálogo, e o tipo fixo também. O `PartnersOf` pula o tipo
+// que não acha: sem este guarda, uma opção nova sumiria da lista e não ocuparia vaga no limite, em silêncio.
 func TestEveryPartnerPowerOptionIsAPartnerType(t *testing.T) {
 	book := primeBook(t)
 	powers := 0
-	for _, power := range book.classPowers {
-		if power.Partner == nil {
-			continue
+	check := func(id string, grant *PartnerGrant, choice *transcript.PowerChoice) {
+		if grant == nil || grant.Upgrades != "" {
+			return
 		}
 		powers++
-		if power.Choice == nil || len(power.Choice.Options) == 0 {
-			t.Errorf("%s dá parceiro e não tem escolha de tipo: de onde sairia o tipo?", power.ID)
-			continue
+		if grant.Type != "" {
+			if book.partnerTypes[grant.Type] == nil {
+				t.Errorf("%s dá o tipo fixo %q, que não está em `transcript.PartnerTypes`", id, grant.Type)
+			}
+			return
 		}
-		for _, o := range power.Choice.Options {
+		if choice == nil || len(choice.Options) == 0 {
+			t.Errorf("%s dá parceiro sem tipo fixo e sem escolha de tipo: de onde sairia o tipo?", id)
+			return
+		}
+		for _, o := range choice.Options {
 			if book.partnerTypes[o.ID] == nil {
-				t.Errorf("%s oferece o tipo %q (%s), que não está em `transcript.PartnerTypes`", power.ID, o.ID, o.Name)
+				t.Errorf("%s oferece o tipo %q (%s), que não está em `transcript.PartnerTypes`", id, o.ID, o.Name)
 			}
 		}
+	}
+	// O catálogo do motor não lê a escolha do poder geral: as opções se conferem na transcrição.
+	for _, power := range transcript.ClassPowers {
+		check(power.ID, power.Partner, power.Choice)
+	}
+	for _, power := range transcript.GeneralPowers {
+		check(power.ID, power.Partner, power.Choice)
 	}
 	if powers == 0 {
 		t.Fatal("nenhum poder declara parceiro: o guarda não mediu nada")

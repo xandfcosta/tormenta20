@@ -27,7 +27,11 @@ var classPowersPart08 = []ClassPower{
 		PowerUID:  "pwr_qbiyubn2cs",
 	},
 	{
-		ID:          "class.druida.companheiro-animal",
+		ID: "class.druida.companheiro-animal",
+		Modeled: []string{
+			"o parceiro do tipo escolhido, no patamar do nível de druida e dentro do limite de parceiros",
+			"o bônus constante do tipo, somado ao dono",
+		},
 		ClassName:   "Druida",
 		Name:        "Companheiro Animal",
 		Description: "Recebe um companheiro animal: um parceiro iniciante do tipo escolhido, que vira veterano no 7º e mestre no 15º nível de druida. Pode ser escolhido várias vezes, com companheiros diferentes, dentro do limite de parceiros. Tipos: ajudante, assassino, atirador, combatente, fortão, guardião, perseguidor, montaria.",
@@ -55,14 +59,17 @@ var classPowersPart08 = []ClassPower{
 		},
 		Partner: &PartnerGrant{
 			Tiers: []PartnerTierAt{
-				{ClassLevel: 1, Tier: "iniciante"},
-				{ClassLevel: 7, Tier: "veterano"},
-				{ClassLevel: 15, Tier: "mestre"},
+				{Level: 1, Tier: "iniciante"},
+				{Level: 7, Tier: "veterano"},
+				{Level: 15, Tier: "mestre"},
 			},
 		},
 	},
 	{
-		ID:            "class.druida.companheiro-animal-aprimorado",
+		ID: "class.druida.companheiro-animal-aprimorado",
+		Modeled: []string{
+			"o segundo tipo no companheiro escolhido, com o bônus constante dele no patamar do companheiro",
+		},
 		ClassName:     "Druida",
 		Name:          "Companheiro Animal Aprimorado",
 		Description:   "Escolha um de seus companheiros animais: ele recebe um segundo tipo, com os bônus do patamar dele. Um guardião veterano que recebe o tipo fortão vira um guardião fortão veterano.",
@@ -90,6 +97,7 @@ var classPowersPart08 = []ClassPower{
 	},
 	{
 		ID:            "class.druida.companheiro-animal-lendario",
+		Modeled:       []string{"o bônus constante do tipo original do companheiro escolhido, em dobro"},
 		ClassName:     "Druida",
 		Name:          "Companheiro Animal Lendário",
 		Description:   "Escolha um de seus companheiros animais: ele passa a dar em dobro os bônus do seu tipo original.",
@@ -116,7 +124,10 @@ var classPowersPart08 = []ClassPower{
 		Partner:  &PartnerGrant{Upgrades: "class.druida.companheiro-animal", Gives: "doubled"},
 	},
 	{
-		ID:            "class.druida.companheiro-animal-magico",
+		ID: "class.druida.companheiro-animal-magico",
+		Modeled: []string{
+			"o segundo tipo no companheiro escolhido, entre adepto, destruidor, magivocador e médico, com o bônus constante dele no patamar do companheiro",
+		},
 		ClassName:     "Druida",
 		Name:          "Companheiro Animal Mágico",
 		Description:   "Escolha um de seus companheiros animais: ele recebe um segundo tipo diferente, entre adepto, destruidor, magivocador e médico, com os bônus do patamar dele.",
