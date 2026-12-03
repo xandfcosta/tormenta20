@@ -221,6 +221,18 @@ func (c PowerChoice) Offered() []PowerChoiceOption {
 	return out
 }
 
+// OptionName é o nome da opção `id` na tela, ou o próprio id quando a escolha não a oferece.
+//
+//	ClassPowers()["class.arcanista.familiar"].Choice.OptionName("falcao") // "Falcão"
+func (c PowerChoice) OptionName(id string) string {
+	for _, o := range c.Offered() {
+		if o.ID == id {
+			return o.Name
+		}
+	}
+	return id
+}
+
 // naturalWeaponOptions são as armas naturais do livro, com a fonte como id: é o escopo da carta.
 func naturalWeaponOptions() []PowerChoiceOption {
 	out := []PowerChoiceOption{}

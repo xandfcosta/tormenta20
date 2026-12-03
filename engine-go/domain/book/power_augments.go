@@ -47,12 +47,12 @@ func PowerAugments() []PowerAugment {
 	augments := []PowerAugment{}
 	for _, power := range GeneralPowers() {
 		if power.SpellAugment != nil {
-			augments = append(augments, powerAugment(power.ID, power.Name, *power.SpellAugment))
+			augments = append(augments, powerAugment(power.ID, power.Name, power.Choice, *power.SpellAugment))
 		}
 	}
 	for _, power := range ClassPowers() {
 		if power.SpellAugment != nil {
-			augments = append(augments, powerAugment(power.ID, power.Name, *power.SpellAugment))
+			augments = append(augments, powerAugment(power.ID, power.Name, power.Choice, *power.SpellAugment))
 		}
 	}
 	slices.SortFunc(augments, func(a, b PowerAugment) int { return strings.Compare(a.Name, b.Name) })
@@ -62,18 +62,23 @@ func PowerAugments() []PowerAugment {
 // PowerAugmentOf acha o poder que é aprimoramento pelo id.
 func PowerAugmentOf(powerID string) (PowerAugment, bool) {
 	if power, found := GeneralPowers()[powerID]; found && power.SpellAugment != nil {
-		return powerAugment(power.ID, power.Name, *power.SpellAugment), true
+		return powerAugment(power.ID, power.Name, power.Choice, *power.SpellAugment), true
 	}
 	if power, found := ClassPowers()[powerID]; found && power.SpellAugment != nil {
-		return powerAugment(power.ID, power.Name, *power.SpellAugment), true
+		return powerAugment(power.ID, power.Name, power.Choice, *power.SpellAugment), true
 	}
 	return PowerAugment{}, false
 }
 
-// powerAugment é o poder como aprimoramento, com a opção da escolha no nome quando só ela o faz aprimoramento.
-func powerAugment(id, name string, augment SpellAugment) PowerAugment {
+// powerAugment é o poder como aprimoramento, com a opção da escolha no nome quando só ela o faz aprimoramento:
+// minúscula, como a linha do parceiro a escreve ("Familiar: coruja").
+func powerAugment(id, name string, choice *PowerChoice, augment SpellAugment) PowerAugment {
 	if augment.WhenPicked != "" {
-		name += ": " + augment.WhenPicked
+		option := augment.WhenPicked
+		if choice != nil {
+			option = choice.OptionName(option)
+		}
+		name += ": " + strings.ToLower(option)
 	}
 	return PowerAugment{PowerID: id, Name: name, Augment: augment}
 }
