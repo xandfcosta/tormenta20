@@ -101,6 +101,9 @@ type PowerChoice struct {
 	// AmongPicksOf é o poder cujas escolhas limitam esta: o Mestre em Escola escolhe uma escola que o
 	// Especialista em Escola já escolheu (p38).
 	AmongPicksOf string `json:"amongPicksOf,omitempty"`
+	// PairsWith é o poder cujas escolhas esta COMPLETA: a escolha é o par "escolha dele:opção desta" — o
+	// companheiro e o tipo novo do Companheiro Animal Aprimorado (p62). Ver `PairedPick`.
+	PairsWith string `json:"pairsWith,omitempty"`
 }
 
 type PowerChoiceOption struct {
@@ -110,6 +113,13 @@ type PowerChoiceOption struct {
 	NaturalWeapon bool `json:"naturalWeapon,omitempty"`
 	// MinLevel é o nível da classe a partir do qual a opção vale.
 	MinLevel int `json:"minLevel"`
+}
+
+// PairedPick separa a escolha em PAR ("guardiao:fortao") na escolha do outro poder e na opção desta.
+//
+//	PairedPick("guardiao:fortao") // "guardiao", "fortao", true
+func PairedPick(pick string) (of, option string, ok bool) {
+	return strings.Cut(pick, ":")
 }
 
 // Offered são as opções que a escolha oferece. A lista do catálogo, quando ele

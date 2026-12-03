@@ -95,7 +95,7 @@ func TestThePartnerBeyondTheLimitAddsNothing(t *testing.T) {
 		}
 		for i, p := range partners {
 			if p.InLimit != c.inLimit[i] {
-				t.Errorf("druida %d: o %dº parceiro (%s) InLimit=%v, e o limite do patamar diz %v", c.level, i+1, p.Type.Name, p.InLimit, c.inLimit[i])
+				t.Errorf("druida %d: o %dº parceiro (%s) InLimit=%v, e o limite do patamar diz %v", c.level, i+1, p.Name(), p.InLimit, c.inLimit[i])
 			}
 		}
 	}
@@ -149,7 +149,7 @@ func TestAPartnerWithoutConstantBonusStillTakesASlot(t *testing.T) {
 	if limit != 1 {
 		t.Errorf("druida 4: o limite saiu %d, e até o 4º nível é um parceiro (p260)", limit)
 	}
-	if len(partners) != 2 || partners[0].Type.ID != "ajudante" || !partners[0].InLimit || partners[1].InLimit {
+	if len(partners) != 2 || partners[0].Types[0].ID != "ajudante" || !partners[0].InLimit || partners[1].InLimit {
 		t.Fatalf("druida 4 com ajudante e guardião: %+v; o ajudante ocupa a vaga, e o guardião passa do limite", partners)
 	}
 	if partners[0].Unmodeled == "" {

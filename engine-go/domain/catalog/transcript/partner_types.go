@@ -3,6 +3,66 @@ package transcript
 // PartnerTypes são os tipos de parceiro da p260-261, com o bônus de cada patamar.
 var PartnerTypes = []PartnerType{
 	{
+		ID:       "adepto",
+		Name:     "Adepto",
+		BookPage: 260,
+		Tiers: []PartnerTier{
+			{Tier: "iniciante", Unmodeled: "as magias de 1º círculo custam –1 PM"},
+			{Tier: "veterano", Unmodeled: "como acima, e também as de 2º círculo"},
+			{Tier: "mestre", Unmodeled: "como acima, e a redução acumula com outras reduções"},
+		},
+	},
+	{
+		ID:       "destruidor",
+		Name:     "Destruidor",
+		BookPage: 261,
+		Tiers: []PartnerTier{
+			{
+				Tier:      "iniciante",
+				Unmodeled: "uma vez por rodada, como ação livre, 1 PM para causar 2d6 de ácido, eletricidade, fogo ou frio (o do parceiro) num alvo em alcance curto",
+			},
+			{Tier: "veterano", Unmodeled: "como acima, ou 2 PM para causar 4d6"},
+			{
+				Tier:      "mestre",
+				Unmodeled: "como acima, ou 4 PM para causar 6d6 numa área de 6m de raio em alcance médio",
+			},
+		},
+	},
+	{
+		ID:       "medico",
+		Name:     "Médico",
+		BookPage: 261,
+		Tiers: []PartnerTier{
+			{
+				Tier:      "iniciante",
+				Unmodeled: "uma vez por rodada, 1 PM para curar 1d8+1 PV de uma criatura adjacente",
+			},
+			{
+				Tier:      "veterano",
+				Unmodeled: "como acima, ou 3 PM para curar 3d8+3 PV ou remover uma condição prejudicial",
+			},
+			{Tier: "mestre", Unmodeled: "como acima, ou 5 PM para curar 6d8+6 PV"},
+		},
+	},
+	{
+		ID:       "magivocador",
+		Name:     "Magivocador",
+		BookPage: 261,
+		Tiers: []PartnerTier{
+			{Tier: "iniciante", Unmodeled: "o dano das magias aumenta em +1 dado do mesmo tipo"},
+			{
+				Tier:      "veterano",
+				Modifiers: []Modifier{{Target: ModifierTarget{Kind: "spellDC"}, Amount: 1, BonusType: "untyped"}},
+				Unmodeled: "o dano das magias aumenta em +1 dado do mesmo tipo",
+			},
+			{
+				Tier:      "mestre",
+				Modifiers: []Modifier{{Target: ModifierTarget{Kind: "spellDC"}, Amount: 2, BonusType: "untyped"}},
+				Unmodeled: "o dano das magias aumenta em +2 dados do mesmo tipo",
+			},
+		},
+	},
+	{
 		ID:       "ajudante",
 		Name:     "Ajudante",
 		BookPage: 260,
