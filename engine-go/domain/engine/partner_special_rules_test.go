@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"strings"
 	"testing"
 
 	"t20engine/domain/catalog/transcript"
@@ -17,6 +18,9 @@ func arcanistWithFamiliar(level int, species string) Character {
 	ch := attributeSumHero("Arcanista", level, `["`+familiar+`"]`)
 	ch.Races = []CharacterRace{{Race: "humano"}}
 	ch.PowerChoices = `{"` + familiar + `":["` + species + `"]}`
+	ch.Expertises = []CharacterExpertise{
+		{Name: "Furtividade", Attribute: "dexterity"}, {Name: "Fortitude", Attribute: "constitution"},
+	}
 	return ch
 }
 
@@ -102,5 +106,65 @@ func TestEverySpecialPartnerHasNoTierAndEveryOtherHasTiers(t *testing.T) {
 	}
 	if checked == 0 {
 		t.Fatal("nenhum poder dá parceiro: o guarda não mediu nada")
+	}
+}
+
+// A borboleta, a cobra e o lagarto sobem em +1 a CD de UM teste de resistência contra as magias do arcanista
+// (p38): a magia que se resiste com outro teste não muda.
+func TestTheFamiliarRaisesTheDCOfOneResistanceTest(t *testing.T) {
+	world := BookRuleset(primeBook(t))
+	base := world.ComputeSheet(arcanistWithFamiliar(1, "corvo"), nil)
+	for species, save := range map[string]string{"borboleta": "vontade", "cobra": "fortitude", "lagarto": "reflexos"} {
+		sheet := world.ComputeSheet(arcanistWithFamiliar(1, species), nil)
+		for _, other := range []string{"vontade", "fortitude", "reflexos"} {
+			at := SpellAt{Tradition: "arcana", ResistanceTest: other}
+			want := 0
+			if other == save {
+				want = 1
+			}
+			if got := sheet.ForSpell("spellDC", at).Total - base.ForSpell("spellDC", at).Total; got != want {
+				t.Errorf("familiar %s: a CD contra %s subiu %d, e o livro dá +%d", species, other, got, want)
+			}
+		}
+	}
+}
+
+// O gato dá +2 em Furtividade (p38); a visão no escuro fica em palavras, como todo sentido.
+func TestTheCatFamiliarGivesStealth(t *testing.T) {
+	world := BookRuleset(primeBook(t))
+	gain := expertiseTotal(t, world, arcanistWithFamiliar(1, "gato"), "Furtividade") -
+		expertiseTotal(t, world, arcanistWithFamiliar(1, "corvo"), "Furtividade")
+	if gain != 2 {
+		t.Errorf("o familiar gato deu %+d em Furtividade, e o livro dá +2", gain)
+	}
+}
+
+// O rato deixa usar o atributo-chave em Fortitude (p38); o sapo soma o atributo-chave aos PV (p38). O
+// atributo-chave do arcanista é o do caminho: Carisma no feiticeiro.
+func TestTheRatAndTheToadUseTheKeyAttribute(t *testing.T) {
+	world := BookRuleset(primeBook(t))
+	sorcerer := func(species string) Character {
+		ch := arcanistWithFamiliar(1, species)
+		ch.ClassChoices = `{"Arcanista":{"caminho":"feiticeiro"}}`
+		ch.Charisma, ch.Constitution = 3, 1
+		return ch
+	}
+	if gain := expertiseTotal(t, world, sorcerer("rato"), "Fortitude") - expertiseTotal(t, world, sorcerer("corvo"), "Fortitude"); gain != 2 {
+		t.Errorf("feiticeiro com Car 3 e Con 1 e o rato: a Fortitude subiu %+d, e com o Carisma no lugar sobe +2", gain)
+	}
+	if gain := world.VitalsForCharacter(sorcerer("sapo")).PvMax - world.VitalsForCharacter(sorcerer("corvo")).PvMax; gain != 3 {
+		t.Errorf("feiticeiro com Car 3 e o sapo: os PV subiram %+d, e o livro soma o atributo-chave, +3", gain)
+	}
+}
+
+// Com o falcão, o arcanista não pode ser surpreendido e nunca fica desprevenido (p38): as duas condições se
+// recusam com o nome do familiar.
+func TestTheFalconBarsSurpriseAndFlatFooted(t *testing.T) {
+	world := BookRuleset(primeBook(t))
+	effects := world.EffectsOf(arcanistWithFamiliar(1, "falcao"), nil)
+	for _, condition := range []string{"surpreendido", "desprevenido"} {
+		if by, barred := ConditionBarredByAPower(effects, condition); !barred || !strings.Contains(by, "falcão") {
+			t.Errorf("o familiar falcão não barrou %s (barrado %v, por %q)", condition, barred, by)
+		}
 	}
 }

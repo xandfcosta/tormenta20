@@ -199,14 +199,17 @@ var classPowersPart01 = []ClassPower{
 		},
 	},
 	{
-		ID:          "class.arcanista.familiar",
-		Modeled:     []string{"o familiar é parceiro especial da espécie escolhida, fora do limite"},
+		ID: "class.arcanista.familiar",
+		Modeled: []string{
+			"o familiar é parceiro especial da espécie escolhida, fora do limite",
+			"a CD da borboleta, da cobra e do lagarto, a Furtividade do gato, a Fortitude do rato, os PV do sapo e o falcão que barra surpreendido e desprevenido",
+		},
 		ClassName:   "Arcanista",
 		Name:        "Familiar",
 		Description: "Possui animal mágico telepático com habilidade especial. Ver quadro Familiares Arcanos.",
 		BookPage:    38,
 		UID:         "pwr_l2mgg7hjx6",
-		Unmodeled:   "o benefício da espécie está em palavras (ALE-746)",
+		Unmodeled:   "o PM da coruja e do corvo é gesto (ALE-746); os sentidos do gato e do morcego, a telepatia, o atordoamento quando o familiar morre e o ritual de um novo são da mesa",
 		Choice: &PowerChoice{
 			Kind:  "companion",
 			Label: "Espécie do familiar",

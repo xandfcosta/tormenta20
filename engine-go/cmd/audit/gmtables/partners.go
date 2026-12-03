@@ -33,7 +33,16 @@ func partnerTargetWord(m transcript.Modifier) string {
 	case "expertise":
 		return m.Target.Name
 	case "spellDC":
+		if m.Target.ResistanceTest != "" {
+			return "testes de " + strings.ToUpper(m.Target.ResistanceTest[:1]) + m.Target.ResistanceTest[1:]
+		}
 		return "CD para resistir a suas magias"
+	case "flag":
+		return strings.TrimPrefix(m.Target.Name, "nunca-")
+	case "expertiseAttribute":
+		return m.Target.Name
+	case "maxPv":
+		return "pontos de vida"
 	}
 	return ""
 }
@@ -55,6 +64,10 @@ func auditPartnerTypes(pdf *bookpdf.Book) (tiers, carried, metres int) {
 			continue
 		}
 		text := bookText(pdf, pt.BookPage)
+		if pt.Special {
+			tiers += auditSpecialPartner(text, pt)
+			continue
+		}
 		start := partnerParagraphStart(text, pt.Name)
 		if pt.Mount != nil {
 			start = mountParagraphStart(text, pt.Name)
@@ -89,6 +102,34 @@ func auditPartnerTypes(pdf *bookpdf.Book) (tiers, carried, metres int) {
 	}
 	fmt.Printf("PARCEIROS (p260-262)  %d bônus conferidos, %d patamares que repetem o anterior\n", tiers, carried)
 	return tiers, carried, metres
+}
+
+// auditSpecialPartner confere o parceiro especial que tem bônus: a espécie do familiar abre um item da lista do
+// quadro da p38 ("• Gato. …"), e o item vai até o seguinte. O número só se confere no bônus que o livro escreve
+// com número; o que é licença, flag ou atributo-chave não tem "+N" no texto, e só o alvo se confere.
+func auditSpecialPartner(text string, pt transcript.PartnerType) int {
+	start := strings.Index(text, "• "+pt.Name+". ")
+	if start < 0 {
+		fail("o parceiro especial %s: a p%d não abre um item \"• %s.\"", pt.Name, pt.BookPage, pt.Name)
+		return 0
+	}
+	item := text[start+len("• "):]
+	if end := strings.Index(item, "•"); end >= 0 {
+		item = item[:end]
+	}
+	checked := 0
+	for _, m := range pt.Tiers[0].Modifiers {
+		checked++
+		literal := m.Scale == nil && m.Target.Kind != "flag" && m.Target.Kind != "expertiseAttribute"
+		amount := "+" + strconv.FormatFloat(m.Amount, 'f', -1, 64)
+		if literal && !strings.Contains(item, amount) {
+			fail("o parceiro especial %s: o catálogo dá %s, e o item do livro é %q", pt.Name, amount, item)
+		}
+		if word := partnerTargetWord(m); word == "" || !strings.Contains(item, word) {
+			fail("o parceiro especial %s: o alvo %s (%q) não está no item do livro %q", pt.Name, m.Target.Kind, word, item)
+		}
+	}
+	return checked
 }
 
 // partnerTypeHeading é o começo do parágrafo de um tipo nas p260-261: o nome, a frase que o descreve ("Um

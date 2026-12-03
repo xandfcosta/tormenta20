@@ -173,6 +173,7 @@ func (r *Ruleset) PartnersOf(ch Character) (partners []Partner, limit int) {
 			r.upgradePartner(&partner, owned, picks)
 			r.settleTheMount(&partner, ch, limit)
 			partner.Modifiers, partner.WhenMounted, partner.Unmodeled = partnerBenefit(partner)
+			partner.Modifiers = withKeyAttribute(partner.Modifiers, spellcastingAttributeFor(ch, source.class))
 			out = append(out, partner)
 		}
 	}
@@ -182,8 +183,10 @@ func (r *Ruleset) PartnersOf(ch Character) (partners []Partner, limit int) {
 // partnerSource é um poder que DÁ parceiro, com o nível que decide o patamar.
 type partnerSource struct {
 	id, name string
-	grant    *PartnerGrant
-	level    int
+	// class é a classe do poder, vazia no poder geral: é ela que diz o atributo-chave (`KeyAttribute`).
+	class string
+	grant *PartnerGrant
+	level int
 }
 
 // partnerSources são os poderes que dão parceiro, na ordem em que a ficha os pegou: é a ordem em que eles
@@ -195,7 +198,7 @@ func (r *Ruleset) partnerSources(ch Character, owned []classPowerAtLevel) []part
 	var out []partnerSource
 	for _, power := range owned {
 		if power.Partner != nil && power.Partner.Upgrades == "" {
-			out = append(out, partnerSource{id: power.ID, name: power.Name, grant: power.Partner, level: power.ClassLevel})
+			out = append(out, partnerSource{id: power.ID, name: power.Name, class: power.ClassName, grant: power.Partner, level: power.ClassLevel})
 		}
 	}
 	for _, id := range r.chosenGeneralPowers(ch).list {
@@ -277,6 +280,27 @@ func partnerBenefit(p Partner) (counted, whenMounted []Modifier, unmodeled strin
 		mods = append(mods, p.extra...)
 	}
 	return mods, whenMounted, strings.Join(words, " · ")
+}
+
+// KeyAttribute é o atributo que o catálogo escreve como "o atributo-chave" de quem tem o parceiro (o rato e o sapo do
+// familiar, p38): o motor o troca pelo atributo de conjuração da classe que deu o parceiro, que no arcanista é o do
+// caminho. O catálogo não pode escrever a Inteligência, porque o feiticeiro conjura com Carisma.
+const KeyAttribute = "key"
+
+// withKeyAttribute troca o `KeyAttribute` dos modificadores pelo atributo-chave `key`, no alvo e na escala. Sem classe
+// que conjure, `key` é vazio, e o modificador não alcança atributo nenhum.
+func withKeyAttribute(mods []Modifier, key string) []Modifier {
+	for i, m := range mods {
+		if m.Target.Attribute == KeyAttribute {
+			mods[i].Target.Attribute = key
+		}
+		if m.Scale != nil && m.Scale.Attribute == KeyAttribute {
+			scale := *m.Scale
+			scale.Attribute = key
+			mods[i].Scale = &scale
+		}
+	}
+	return mods
 }
 
 // partnerTypesByID são os tipos de parceiro pelo id, que é o da opção na escolha do poder. A espécie

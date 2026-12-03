@@ -110,15 +110,37 @@ var partnerTypesPart02 = []PartnerType{
 		ID:       "borboleta",
 		Name:     "Borboleta",
 		BookPage: 38,
-		Tiers:    []PartnerTier{{Tier: "", Unmodeled: "+1 na CD dos testes de Vontade contra as suas magias"}},
-		Special:  true,
+		Tiers: []PartnerTier{
+			{
+				Tier: "",
+				Modifiers: []Modifier{
+					{
+						Target:    ModifierTarget{Kind: "spellDC", ResistanceTest: "vontade"},
+						Amount:    1,
+						BonusType: "untyped",
+					},
+				},
+			},
+		},
+		Special: true,
 	},
 	{
 		ID:       "cobra",
 		Name:     "Cobra",
 		BookPage: 38,
-		Tiers:    []PartnerTier{{Tier: "", Unmodeled: "+1 na CD dos testes de Fortitude contra as suas magias"}},
-		Special:  true,
+		Tiers: []PartnerTier{
+			{
+				Tier: "",
+				Modifiers: []Modifier{
+					{
+						Target:    ModifierTarget{Kind: "spellDC", ResistanceTest: "fortitude"},
+						Amount:    1,
+						BonusType: "untyped",
+					},
+				},
+			},
+		},
+		Special: true,
 	},
 	{
 		ID:       "coruja",
@@ -143,22 +165,49 @@ var partnerTypesPart02 = []PartnerType{
 		ID:       "falcao",
 		Name:     "Falcão",
 		BookPage: 38,
-		Tiers:    []PartnerTier{{Tier: "", Unmodeled: "nunca fica surpreendido nem desprevenido"}},
-		Special:  true,
+		Tiers: []PartnerTier{
+			{
+				Tier: "",
+				Modifiers: []Modifier{
+					{Target: ModifierTarget{Kind: "flag", Name: "nunca-surpreendido"}, Amount: 1, BonusType: "untyped"},
+					{Target: ModifierTarget{Kind: "flag", Name: "nunca-desprevenido"}, Amount: 1, BonusType: "untyped"},
+				},
+			},
+		},
+		Special: true,
 	},
 	{
 		ID:       "gato",
 		Name:     "Gato",
 		BookPage: 38,
-		Tiers:    []PartnerTier{{Tier: "", Unmodeled: "visão no escuro; +2 em Furtividade"}},
-		Special:  true,
+		Tiers: []PartnerTier{
+			{
+				Tier: "",
+				Modifiers: []Modifier{
+					{Target: ModifierTarget{Kind: "expertise", Name: "Furtividade"}, Amount: 2, BonusType: "untyped"},
+				},
+				Unmodeled: "visão no escuro",
+			},
+		},
+		Special: true,
 	},
 	{
 		ID:       "lagarto",
 		Name:     "Lagarto",
 		BookPage: 38,
-		Tiers:    []PartnerTier{{Tier: "", Unmodeled: "+1 na CD dos testes de Reflexos contra as suas magias"}},
-		Special:  true,
+		Tiers: []PartnerTier{
+			{
+				Tier: "",
+				Modifiers: []Modifier{
+					{
+						Target:    ModifierTarget{Kind: "spellDC", ResistanceTest: "reflexos"},
+						Amount:    1,
+						BonusType: "untyped",
+					},
+				},
+			},
+		},
+		Special: true,
 	},
 	{
 		ID:       "morcego",
@@ -172,7 +221,16 @@ var partnerTypesPart02 = []PartnerType{
 		Name:     "Rato",
 		BookPage: 38,
 		Tiers: []PartnerTier{
-			{Tier: "", Unmodeled: "usa o atributo-chave em Fortitude, no lugar de Constituição"},
+			{
+				Tier: "",
+				Modifiers: []Modifier{
+					{
+						Target:    ModifierTarget{Kind: "expertiseAttribute", Name: "Fortitude", Attribute: "key"},
+						Amount:    1,
+						BonusType: "untyped",
+					},
+				},
+			},
 		},
 		Special: true,
 	},
@@ -180,7 +238,19 @@ var partnerTypesPart02 = []PartnerType{
 		ID:       "sapo",
 		Name:     "Sapo",
 		BookPage: 38,
-		Tiers:    []PartnerTier{{Tier: "", Unmodeled: "soma o atributo-chave aos pontos de vida"}},
-		Special:  true,
+		Tiers: []PartnerTier{
+			{
+				Tier: "",
+				Modifiers: []Modifier{
+					{
+						Target:    ModifierTarget{Kind: "maxPv"},
+						Amount:    1,
+						BonusType: "untyped",
+						Scale:     &ModifierScale{Per: "attribute", Attribute: "key"},
+					},
+				},
+			},
+		},
+		Special: true,
 	},
 }

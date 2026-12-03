@@ -245,8 +245,12 @@ func (s SpellOnTheSheet) ReachesTheCircle() bool {
 
 // At é a magia como as três contas do motor a recebem (a CD, o limite e o custo de PM, `ForSpell`).
 func (s SpellOnTheSheet) At() engine.SpellAt {
+	save := s.Spell.SaveType
+	if save == "none" {
+		save = ""
+	}
 	return engine.SpellAt{
-		Tradition: s.Tradition, School: s.Spell.School, Range: s.Spell.Range, Spell: s.Spell.ID,
+		Tradition: s.Tradition, School: s.Spell.School, Range: s.Spell.Range, Spell: s.Spell.ID, ResistanceTest: save,
 		Classes: s.Casting,
 	}
 }

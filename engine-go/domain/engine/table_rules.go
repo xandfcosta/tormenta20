@@ -11,7 +11,7 @@ import (
 //
 // A que SOMA vira `ActiveItem` como toda outra fonte, e por isso chega ao número e à conta da ficha
 // pelo mesmo cano. O silêncio da mesa a alcança nessa coleta, mas não no PV e no PM, que o máximo
-// deriva à parte (`ruleVitalGrants`). As outras duas mudam o estado de uso de um item (`wornWear`) e
+// deriva à parte (`vitalGrantsOf`). As outras duas mudam o estado de uso de um item (`wornWear`) e
 // a lista de poderes concedidos (`BorrowedGods`).
 
 // As espécies de condição, como a coluna as grava.
@@ -173,19 +173,6 @@ func (r *Ruleset) tableRuleItems(ch Character) []ActiveItem {
 				SourceID: TableRuleSource + rule.ID, Source: rule.Name + " (regra da mesa)",
 				Equipped: &vestedWear, Modifiers: mods,
 			})
-		}
-	}
-	return out
-}
-
-// ruleVitalGrants são as regras que somam em PV ou PM: o máximo é derivado à parte da coleta.
-func (r *Ruleset) ruleVitalGrants(ch Character) []vitalGrant {
-	out := []vitalGrant{}
-	for _, item := range r.tableRuleItems(ch) {
-		for _, modifier := range item.Modifiers {
-			if modifier.Target.K == "maxPv" || modifier.Target.K == "maxPm" {
-				out = append(out, vitalGrant{Modifier: modifier, Source: item.Source})
-			}
 		}
 	}
 	return out

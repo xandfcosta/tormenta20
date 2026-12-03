@@ -13,6 +13,9 @@ type ModifierTarget struct {
 	Tradition string `json:"tradition,omitempty"`
 	Range     string `json:"range,omitempty"`
 	Spell     string `json:"spell,omitempty"`
+	// ResistanceTest é o teste de resistência da magia que o modificador alcança (o familiar borboleta sobe a CD
+	// "dos testes de Vontade", p38).
+	ResistanceTest string `json:"resistanceTest,omitempty"`
 }
 
 type Modifier struct {
