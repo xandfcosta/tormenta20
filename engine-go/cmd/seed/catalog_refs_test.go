@@ -32,6 +32,8 @@ func TestTheSeedRefusesEveryUnknownCatalogReference(t *testing.T) {
 		{"powerChoice", "espada-curtaa", "opções de Especialização em Arma"},
 		// A opção do Especialista é perícia TREINADA da própria ficha (ALE-501).
 		{"specialistChoice", "Diplomacia", "opções de Especialista"},
+		// A escolha em PAR aponta um companheiro que a ficha tem (p62); este ela não tem.
+		{"pairedChoice", "montaria:fortao", "opções de Companheiro Animal Aprimorado"},
 		// A escolha de habilidade de raça aponta perícia ou poder (ALE-493).
 		{"raceAbilityPick", "Atuaçao", "opções de Deformidade"},
 	}
@@ -137,7 +139,9 @@ func sujaOCriar(t *testing.T, create map[string]json.RawMessage, field, wrong st
 	case "powerChoice":
 		return trocaNaEscolhaDaArma(t, create, wrong)
 	case "specialistChoice":
-		return specialistPickSwapped(t, create, wrong)
+		return powerPickSwapped(t, create, "class.ladino.especialista", wrong)
+	case "pairedChoice":
+		return powerPickSwapped(t, create, "class.druida.companheiro-animal-aprimorado", wrong)
 	case "raceAbilityPick":
 		return raceAbilityPickSwapped(t, create, wrong)
 	case "godPowers":
@@ -228,15 +232,14 @@ func trocaNoItem(t *testing.T, create map[string]json.RawMessage, wrong string) 
 	return true
 }
 
-// specialistPickSwapped troca uma perícia escolhida no Especialista por uma que
-// a ficha não treinou.
-func specialistPickSwapped(t *testing.T, create map[string]json.RawMessage, wrong string) bool {
+// powerPickSwapped troca a primeira escolha do poder pelo valor errado: no Especialista, uma perícia que a
+// ficha não treinou; no Aprimorado, o par com um companheiro que ela não tem.
+func powerPickSwapped(t *testing.T, create map[string]json.RawMessage, power, wrong string) bool {
 	t.Helper()
 	var picks map[string][]string
 	if json.Unmarshal(create["powerChoices"], &picks) != nil {
 		return false
 	}
-	const power = "class.ladino.especialista"
 	if len(picks[power]) == 0 {
 		return false
 	}

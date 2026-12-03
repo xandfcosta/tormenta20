@@ -2476,10 +2476,16 @@
               "class.druida.aspecto-do-inverno",
               "class.druida.aspecto-do-verao",
               "class.druida.espirito-dos-solsticios",
-              "class.druida.companheiro-animal"
+              "class.druida.companheiro-animal",
+              "class.druida.companheiro-animal-aprimorado",
+              "class.druida.companheiro-animal-magico",
+              "class.druida.companheiro-animal-lendario"
             ],
             "powerChoices": {
-              "class.druida.companheiro-animal": ["guardiao", "combatente", "perseguidor", "ajudante"]
+              "class.druida.companheiro-animal": ["guardiao", "combatente", "perseguidor", "ajudante"],
+              "class.druida.companheiro-animal-aprimorado": ["guardiao:fortao"],
+              "class.druida.companheiro-animal-magico": ["combatente:magivocador"],
+              "class.druida.companheiro-animal-lendario": ["guardiao"]
             },
             "strength": 2,
             "dexterity": 2,
