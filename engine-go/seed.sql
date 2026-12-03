@@ -2275,6 +2275,8 @@ INSERT INTO character_spells ("id", "characterId", "catalogSpellId", "prepared",
 INSERT INTO character_spells ("id", "characterId", "catalogSpellId", "prepared", "learnedAt") VALUES (52, 18, 'lanca-ignea-de-aleph', 1, '2026-01-01T00:00:00.000Z');
 INSERT INTO character_spells ("id", "characterId", "catalogSpellId", "prepared", "learnedAt") VALUES (53, 18, 'flecha-acida', 1, '2026-01-01T00:00:00.000Z');
 INSERT INTO character_spells ("id", "characterId", "catalogSpellId", "prepared", "learnedAt") VALUES (54, 18, 'ilusao-lacerante', 1, '2026-01-01T00:00:00.000Z');
+INSERT INTO character_spells ("id", "characterId", "catalogSpellId", "prepared", "learnedAt") VALUES (55, 63, 'tranca-arcana', 0, '2026-01-01T00:00:00.000Z');
+INSERT INTO character_spells ("id", "characterId", "catalogSpellId", "prepared", "learnedAt") VALUES (56, 63, 'sono', 0, '2026-01-01T00:00:00.000Z');
 
 INSERT INTO character_level_choices ("id", "characterId", "level", "kind", "ref", "pick", "estimated") VALUES (1, 1, 1, 'class', 'Guerreiro', '', 0);
 INSERT INTO character_level_choices ("id", "characterId", "level", "kind", "ref", "pick", "estimated") VALUES (2, 1, 2, 'class', 'Guerreiro', '', 0);
