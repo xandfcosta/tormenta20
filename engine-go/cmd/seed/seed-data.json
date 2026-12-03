@@ -2475,8 +2475,12 @@
               "class.druida.forma-primal",
               "class.druida.aspecto-do-inverno",
               "class.druida.aspecto-do-verao",
-              "class.druida.espirito-dos-solsticios"
+              "class.druida.espirito-dos-solsticios",
+              "class.druida.companheiro-animal"
             ],
+            "powerChoices": {
+              "class.druida.companheiro-animal": ["guardiao", "combatente", "perseguidor", "ajudante"]
+            },
             "strength": 2,
             "dexterity": 2,
             "constitution": 3,
