@@ -101,6 +101,8 @@ type OriginDefinition struct {
 
 type OriginBenefit struct {
 	ID string `json:"id"`
+	// Name é o nome do benefício, que a linha do parceiro do poder único cita ("Amigo Especial").
+	Name string `json:"name"`
 	// PowerUid APONTA para o poder geral que este benefício concede, em vez de
 	// repetir a regra dele (ALE-401). A origem descreve a ORIGEM; o poder mora
 	// no `general-powers.json`, e o `uid` é a identidade que não muda.
@@ -116,6 +118,8 @@ type OriginBenefit struct {
 	// no `originModifiers`, gerado daqui e não transcrito: o catálogo já diz a
 	// perícia uma vez, e um `modifiers` ao lado seria a segunda grafia.
 	Expertise string `json:"expertise,omitempty"`
+	// Partner é o parceiro que o poder único dá (o animal de estimação do Amigo Especial, p85).
+	Partner *PartnerGrant `json:"partner,omitempty"`
 }
 
 // resolveClassPowerPointers dá a cada entrada que APONTA a regra do verbete

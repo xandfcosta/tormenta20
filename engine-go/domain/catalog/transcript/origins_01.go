@@ -76,7 +76,10 @@ var originsPart01 = []Origin{
 			},
 		},
 		UniquePower: OriginUniquePower{
-			ID:          "origin-amigo-animais-unique",
+			ID: "origin-amigo-animais-unique",
+			Modeled: []string{
+				"o animal de estimação é parceiro especial, fora do limite, com +2 na perícia escolhida",
+			},
 			Name:        "Amigo Especial",
 			Kind:        "poder",
 			Description: "Você recebe +5 em testes de Adestramento com animais. Possui um animal de estimação que fornece +2 em uma perícia a sua escolha (exceto Luta ou Pontaria) e não conta em seu limite de parceiros.",
@@ -86,6 +89,13 @@ var originsPart01 = []Origin{
 					Amount:    5,
 					BonusType: "untyped",
 					Condition: &ModifierCondition{Kind: "context", Note: "com animais"},
+				},
+			},
+			Choice: &PowerChoice{Kind: "expertise", Label: "Perícia do animal", Exclude: []string{"Luta", "Pontaria"}},
+			Partner: &PartnerGrant{
+				Type: "animal-de-estimacao",
+				Modifiers: []Modifier{
+					{Target: ModifierTarget{Kind: "expertise"}, Amount: 2, BonusType: "untyped", FromChoice: "name"},
 				},
 			},
 		},

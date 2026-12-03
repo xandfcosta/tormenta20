@@ -152,7 +152,10 @@ func (r *Ruleset) PartnersOf(ch Character) (partners []Partner, limit int) {
 		}
 		// O tipo FIXO é o que vale sem escolha: o Homúnculo não tem escolha, e o cavalo do cavaleiro é o cavalo até
 		// a ficha escolher outra espécie (p55).
-		kinds := picks[source.id]
+		var kinds []string
+		if source.pickedIsTheType {
+			kinds = picks[source.id]
+		}
 		if len(kinds) == 0 && source.grant.Type != "" {
 			kinds = []string{source.grant.Type}
 		}
@@ -168,7 +171,7 @@ func (r *Ruleset) PartnersOf(ch Character) (partners []Partner, limit int) {
 			}
 			partner := Partner{
 				SourceID: source.id, Source: source.name, Types: []PartnerType{*kind}, Tier: tier, InLimit: inLimit,
-				Special: kind.Special, extra: slices.Clone(source.grant.Modifiers),
+				Special: kind.Special, extra: source.extra(picks),
 			}
 			r.upgradePartner(&partner, owned, picks)
 			r.settleTheMount(&partner, ch, limit)
@@ -185,8 +188,11 @@ type partnerSource struct {
 	id, name string
 	// class é a classe do poder, vazia no poder geral: é ela que diz o atributo-chave (`KeyAttribute`).
 	class string
-	grant *PartnerGrant
-	level int
+	// pickedIsTheType diz que a escolha do poder é o TIPO do parceiro. No poder da origem ela é a perícia que o
+	// animal do Amigo Especial dá (p85), e o tipo é o fixo.
+	pickedIsTheType bool
+	grant           *PartnerGrant
+	level           int
 }
 
 // partnerSources são os poderes que dão parceiro, na ordem em que a ficha os pegou: é a ordem em que eles
@@ -198,19 +204,36 @@ func (r *Ruleset) partnerSources(ch Character, owned []classPowerAtLevel) []part
 	var out []partnerSource
 	for _, power := range owned {
 		if power.Partner != nil && power.Partner.Upgrades == "" {
-			out = append(out, partnerSource{id: power.ID, name: power.Name, class: power.ClassName, grant: power.Partner, level: power.ClassLevel})
+			out = append(out, partnerSource{
+				id: power.ID, name: power.Name, class: power.ClassName, grant: power.Partner, level: power.ClassLevel,
+				pickedIsTheType: true,
+			})
 		}
 	}
 	for _, id := range r.chosenGeneralPowers(ch).list {
 		if power := r.getGeneralPower(id); power != nil && power.Partner != nil {
-			out = append(out, partnerSource{id: power.ID, name: power.Name, grant: power.Partner, level: ch.Level})
+			out = append(out, partnerSource{id: power.ID, name: power.Name, grant: power.Partner, level: ch.Level, pickedIsTheType: true})
 		}
+	}
+	if origin := r.getOrigin(ch.Origin); origin != nil && origin.UniquePower.Partner != nil &&
+		slices.Contains(parseChoiceSet(ch.OriginChoices).list, origin.UniquePower.ID) {
+		unique := origin.UniquePower
+		out = append(out, partnerSource{id: unique.ID, name: unique.Name, grant: unique.Partner, level: ch.Level})
 	}
 	taken := parseChoiceSet(ch.ClassPowers).list
 	slices.SortStableFunc(out, func(a, b partnerSource) int {
 		return cmp.Compare(slices.Index(taken, a.id), slices.Index(taken, b.id))
 	})
 	return out
+}
+
+// extra é o bônus que o poder dá ao parceiro além do tipo, com a escolha do poder no alvo quando ela não é o tipo
+// (a perícia do animal do Amigo Especial, p85).
+func (s partnerSource) extra(picks map[string][]string) []Modifier {
+	if s.pickedIsTheType {
+		return slices.Clone(s.grant.Modifiers)
+	}
+	return expandChoiceModifiers(s.grant.Modifiers, picks[s.id], nil)
 }
 
 // upgradePartner aplica ao parceiro os aprimoramentos que apontam para ele: o poder que aprimora o que o deu, com

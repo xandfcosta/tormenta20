@@ -3,29 +3,6 @@ package transcript
 // Parte 2 de 2 de `PartnerTypes` (partner_types.go).
 var partnerTypesPart02 = []PartnerType{
 	{
-		ID:       "lobo-das-cavernas",
-		Name:     "Lobo-das-cavernas",
-		BookPage: 262,
-		Tiers: []PartnerTier{
-			{
-				Tier:       "iniciante",
-				Unmodeled:  "uma ação de movimento extra por turno, só para se deslocar",
-				LandMetres: 12,
-			},
-			{
-				Tier:       "veterano",
-				Unmodeled:  "uma ação de movimento extra por turno, só para se deslocar; uma vez por rodada, +1d8 numa rolagem de dano corpo a corpo",
-				LandMetres: 15,
-			},
-			{
-				Tier:       "mestre",
-				Unmodeled:  "uma ação de movimento extra por turno, só para se deslocar; uma vez por rodada, +1d8 numa rolagem de dano corpo a corpo; uma vez por rodada, ao acertar um ataque corpo a corpo, a manobra derrubar como ação livre",
-				LandMetres: 15,
-			},
-		},
-		Mount: &PartnerMount{Sizes: []string{"grande"}},
-	},
-	{
 		ID:       "lobo",
 		Name:     "Lobo",
 		BookPage: 262,
@@ -106,6 +83,7 @@ var partnerTypesPart02 = []PartnerType{
 	},
 	{ID: "escudeiro", Name: "Escudeiro", BookPage: 54, Tiers: nil, Special: true},
 	{ID: "pajem", Name: "Pajem", BookPage: 54, Tiers: nil, Special: true},
+	{ID: "animal-de-estimacao", Name: "Animal de estimação", BookPage: 85, Tiers: nil, Special: true},
 	{
 		ID:       "borboleta",
 		Name:     "Borboleta",

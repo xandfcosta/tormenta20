@@ -135,12 +135,12 @@ templ originStepBody(v View, origin originChoiceCard) {
 templ originPickDs(v View, pick originPickChoice) {
 	<div class="ds-field">
 		// O RÓTULO diz o que a lista é: o nome do benefício já está no título do passo.
-		<span class="ds-field-label">{ "Poderes de " + pick.Kind }</span>
+		<span class="ds-field-label">{ pick.Label }</span>
 		<div class="ds-options">
 			for _, o := range pick.Picker.Options {
 				@ds.Option(o.Active, templ.Attributes{
 					"title":         book.PowerRequirements(o.Value),
-					"data-on:click": sheetPost(v, "/poderes/origem/"+pick.BenefitID+"/poder/"+o.Value),
+					"data-on:click": sheetPost(v, pick.Path+url.PathEscape(o.Value)),
 				}) {
 					{ o.Label }
 				}

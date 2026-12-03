@@ -608,9 +608,9 @@ func originPickDs(v View, pick originPickChoice) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var27 string
-		templ_7745c5c3_Var27, templ_7745c5c3_Err = templ.JoinStringErrs("Poderes de " + pick.Kind)
+		templ_7745c5c3_Var27, templ_7745c5c3_Err = templ.JoinStringErrs(pick.Label)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `serve/web/sheetui/tempestade_choices.templ`, Line: 138, Col: 58}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `serve/web/sheetui/tempestade_choices.templ`, Line: 138, Col: 43}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var27))
 		if templ_7745c5c3_Err != nil {
@@ -646,7 +646,7 @@ func originPickDs(v View, pick originPickChoice) templ.Component {
 			})
 			templ_7745c5c3_Err = ds.Option(o.Active, templ.Attributes{
 				"title":         book.PowerRequirements(o.Value),
-				"data-on:click": sheetPost(v, "/poderes/origem/"+pick.BenefitID+"/poder/"+o.Value),
+				"data-on:click": sheetPost(v, pick.Path+url.PathEscape(o.Value)),
 			}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var28), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

@@ -299,4 +299,27 @@ var partnerTypesPart01 = []PartnerType{
 		},
 		Mount: &PartnerMount{Sizes: []string{"pequeno", "medio"}},
 	},
+	{
+		ID:       "lobo-das-cavernas",
+		Name:     "Lobo-das-cavernas",
+		BookPage: 262,
+		Tiers: []PartnerTier{
+			{
+				Tier:       "iniciante",
+				Unmodeled:  "uma ação de movimento extra por turno, só para se deslocar",
+				LandMetres: 12,
+			},
+			{
+				Tier:       "veterano",
+				Unmodeled:  "uma ação de movimento extra por turno, só para se deslocar; uma vez por rodada, +1d8 numa rolagem de dano corpo a corpo",
+				LandMetres: 15,
+			},
+			{
+				Tier:       "mestre",
+				Unmodeled:  "uma ação de movimento extra por turno, só para se deslocar; uma vez por rodada, +1d8 numa rolagem de dano corpo a corpo; uma vez por rodada, ao acertar um ataque corpo a corpo, a manobra derrubar como ação livre",
+				LandMetres: 15,
+			},
+		},
+		Mount: &PartnerMount{Sizes: []string{"grande"}},
+	},
 }

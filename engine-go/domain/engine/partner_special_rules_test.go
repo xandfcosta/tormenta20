@@ -168,3 +168,24 @@ func TestTheFalconBarsSurpriseAndFlatFooted(t *testing.T) {
 		}
 	}
 }
+
+// O Amigo Especial (p85) dá um animal de estimação: um parceiro especial, fora do limite, que dá +2 na perícia que a
+// ficha escolheu. A escolha é a perícia, e não o tipo do parceiro.
+func TestTheSpecialFriendPetGivesTwoInTheChosenExpertise(t *testing.T) {
+	const friend = "origin-amigo-animais-unique"
+	world := BookRuleset(primeBook(t))
+	hero := func(picks string) Character {
+		ch := attributeSumHero("Guerreiro", 1, `[]`)
+		ch.Origin, ch.OriginChoices, ch.PowerChoices = "amigo-dos-animais", `["`+friend+`"]`, picks
+		ch.Expertises = []CharacterExpertise{{Name: "Atletismo", Attribute: "strength"}}
+		return ch
+	}
+	p := onlyPartner(t, world, hero(`{"`+friend+`":["Atletismo"]}`))
+	if !p.Special || !p.InLimit || p.Source != "Amigo Especial" {
+		t.Errorf("o animal do Amigo Especial saiu %+v; o livro dá um parceiro especial fora do limite (p85)", p)
+	}
+	gain := expertiseTotal(t, world, hero(`{"`+friend+`":["Atletismo"]}`), "Atletismo") - expertiseTotal(t, world, hero(`{}`), "Atletismo")
+	if gain != 2 {
+		t.Errorf("o animal com Atletismo escolhido deu %+d em Atletismo, e o livro dá +2", gain)
+	}
+}
