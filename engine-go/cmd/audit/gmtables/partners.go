@@ -173,19 +173,50 @@ func auditPartnerLimit(pdf *bookpdf.Book) int {
 // partnerLimitPage é a página do limite de parceiros.
 const partnerLimitPage = 260
 
-// auditCompanionTiers confere os níveis em que o Companheiro Animal muda de patamar contra o quadro da p62.
-func auditCompanionTiers(pdf *bookpdf.Book) int {
-	powers := 0
+// partnerGiver é um poder, de classe ou geral, que DÁ parceiro, com a página do verbete.
+type partnerGiver struct {
+	id    string
+	page  int
+	grant *transcript.PartnerGrant
+}
+
+// partnerGivers são os poderes que dão parceiro; o que só aprimora o parceiro de outro fica de fora.
+func partnerGivers() []partnerGiver {
+	var out []partnerGiver
 	for _, p := range transcript.ClassPowers {
-		if p.Partner == nil || len(p.Partner.Tiers) == 0 {
+		if p.Partner != nil && p.Partner.Upgrades == "" {
+			out = append(out, partnerGiver{p.ID, p.BookPage, p.Partner})
+		}
+	}
+	for _, p := range transcript.GeneralPowers {
+		if p.Partner != nil {
+			out = append(out, partnerGiver{p.ID, p.BookPage, p.Partner})
+		}
+	}
+	return out
+}
+
+// auditPartnerTiers confere o patamar de cada poder que dá parceiro. O que sobe de patamar pela frase da
+// progressão, que o livro escreve na página do poder (o Autômato, p69) ou no quadro do Companheiro Animal (p62,
+// que o do caçador também cita), com ou sem a vírgula depois do nível. O que tem um patamar só, pelo "parceiro
+// <tipo fixo> <patamar>" na página dele (o Homúnculo, p69; o Parceiro, p130).
+func auditPartnerTiers(pdf *bookpdf.Book) int {
+	powers := 0
+	for _, g := range partnerGivers() {
+		powers++
+		if len(g.grant.Tiers) == 1 {
+			phrase := strings.Join(strings.Fields("parceiro "+g.grant.Type+" "+g.grant.Tiers[0].Tier), " ")
+			says(bookText(pdf, g.page), g.id, phrase)
 			continue
 		}
-		powers++
 		levels := map[string]int{}
-		for _, t := range p.Partner.Tiers {
+		for _, t := range g.grant.Tiers {
 			levels[t.Tier] = t.Level
 		}
-		says(bookText(pdf, companionBoxPage), p.ID, fmt.Sprintf("No %dº nível ele muda para veterano e, no %dº nível, para mestre", levels["veterano"], levels["mestre"]))
+		progression := regexp.MustCompile(fmt.Sprintf(`No %dº nível,? ele muda para veterano e, no %dº nível, para mestre`, levels["veterano"], levels["mestre"]))
+		if !progression.MatchString(bookText(pdf, g.page)) && !progression.MatchString(bookText(pdf, companionBoxPage)) {
+			fail("%s: nem a p%d nem o quadro da p%d dizem %q", g.id, g.page, companionBoxPage, progression.String())
+		}
 	}
 	return powers
 }

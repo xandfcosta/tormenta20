@@ -1,7 +1,7 @@
 // Command gmtables confere contra o livro as tabelas do capítulo 6 que o catálogo transcreve — a 6-2, o
 // tamanho da masmorra, a Ruína, a 6-5 e a metade d6 da 6-7 — e que cada uma está na página que a tela do
 // Improviso cita (`book.RuinPage` e as irmãs). Confere também os parceiros da p260-261: o bônus de cada tipo, o
-// limite que o motor calcula e o patamar do Companheiro Animal (ver `partners.go`).
+// limite que o motor calcula e o patamar de cada poder que dá parceiro (ver `partners.go`).
 //
 // As TABELAS se leem pelas PALAVRAS com posição, agrupadas pela altura: o leitor de linhas põe a coluna dos
 // números inteira antes da dos nomes, e a 6-2 sairia como vinte números e depois vinte nomes. O tamanho da
@@ -58,12 +58,12 @@ func main() {
 	partnerTypes := auditPartnerTypesInBook(pdf)
 	partnerBonuses, _ := auditPartnerTypes(pdf)
 	limits := auditPartnerLimit(pdf)
-	companions := auditCompanionTiers(pdf)
+	partnerPowers := auditPartnerTiers(pdf)
 	upgrades := auditCompanionUpgrades(pdf)
 
 	fmt.Printf("\nFALHAS: %d   (medidos: %d ideias, %d tamanhos, %d faixas da Ruína, %d eventos, %d linhas de 1d6, "+
-		"%d tipos de parceiro, %d bônus de parceiro, %d limites, %d poderes de companheiro, %d aprimoramentos)\n",
-		failures, ideas, sizes, ruin, chase, rewards, partnerTypes, partnerBonuses, limits, companions, upgrades)
+		"%d tipos de parceiro, %d bônus de parceiro, %d limites, %d poderes que dão parceiro, %d aprimoramentos)\n",
+		failures, ideas, sizes, ruin, chase, rewards, partnerTypes, partnerBonuses, limits, partnerPowers, upgrades)
 	if failures > 0 {
 		os.Exit(1)
 	}
