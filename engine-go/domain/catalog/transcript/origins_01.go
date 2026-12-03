@@ -82,7 +82,7 @@ var originsPart01 = []Origin{
 			},
 			Name:        "Amigo Especial",
 			Kind:        "poder",
-			Description: "Você recebe +5 em testes de Adestramento com animais. Possui um animal de estimação que fornece +2 em uma perícia a sua escolha (exceto Luta ou Pontaria) e não conta em seu limite de parceiros.",
+			Description: "Você recebe +5 em testes de Adestramento com animais. Possui um animal de estimação, um parceiro que fornece +2 em uma perícia a sua escolha (exceto Luta ou Pontaria, e aprovada pelo mestre) e não conta em seu limite de parceiros.",
 			Modifiers: []Modifier{
 				{
 					Target:    ModifierTarget{Kind: "expertise", Name: "Adestramento"},

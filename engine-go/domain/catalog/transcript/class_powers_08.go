@@ -11,7 +11,7 @@ var classPowersPart08 = []ClassPower{
 		},
 		ClassName:   "Cavaleiro",
 		Name:        "Escudeiro",
-		Description: "Recebe parceiro escudeiro que cuida do equipamento. Suas armas recebem +1 nas rolagens de dano e armadura concede +1 Defesa. Pode gastar 1 PM para ação de movimento extra (levantar/sacar/etc).",
+		Description: "Recebe um escudeiro, parceiro especial que cuida do equipamento e não conta no limite de parceiros. Suas armas recebem +1 nas rolagens de dano e a armadura concede +1 na Defesa. Pode pagar 1 PM pela ajuda dele em combate: uma ação de movimento para se levantar, sacar um item ou trazer a montaria. Se ele morrer, treinar outro leva um mês.",
 		BookPage:    54,
 		UID:         "pwr_aazt7dqvg3",
 		Modifiers: []Modifier{
@@ -114,7 +114,7 @@ var classPowersPart08 = []ClassPower{
 		},
 		ClassName:   "Cavaleiro",
 		Name:        "Pajem",
-		Description: "Recebe parceiro pajem. +2 Diplomacia (sempre aprumado). Condição de descanso 1 categoria acima.",
+		Description: "Recebe um pajem, parceiro que ajuda em pequenos afazeres e não conta no limite de parceiros. +2 em Diplomacia (sempre aprumado) e condição de descanso uma categoria acima. Ele faz pequenas tarefas, como entregar mensagens e comprar itens. Se ele morrer, treinar outro leva uma semana.",
 		BookPage:    54,
 		UID:         "pwr_ccdr6egoow",
 		Modifiers: []Modifier{
