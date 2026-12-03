@@ -39,8 +39,9 @@ var classPowersPart08 = []ClassPower{
 			{Kind: "trained", Expertise: "Adestramento"},
 		},
 		Choice: &PowerChoice{
-			Kind:  "companion",
-			Label: "Tipo de companheiro",
+			Kind:       "companion",
+			Label:      "Tipo de companheiro",
+			Repeatable: true,
 			Options: []PowerChoiceOption{
 				{ID: "ajudante", Name: "Ajudante"},
 				{ID: "assassino", Name: "Assassino"},

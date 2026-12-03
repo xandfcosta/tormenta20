@@ -558,7 +558,9 @@ e o tipo sai da escolha do poder; o que cada tipo dá em cada patamar é do cat�
 do PERSONAGEM (`PartnerLimit`), e a ficha escreve o limite que recebeu em vez de recontá-lo; o
 `partnerActiveItems` é a fonte da coleta, que só põe o bônus de quem cabe. **O que passou do limite continua na lista e não soma** (p260): a ficha o mostra marcado, e quem
 fica de fora é quem chegou depois, na ordem das escolhas. O tipo sem bônus constante (o ajudante, o dado do
-fortão) também ocupa vaga, com o benefício em palavras no `Unmodeled` do patamar.
+fortão) também ocupa vaga, com o benefício em palavras no `Unmodeled` do patamar. O Companheiro Animal do druida se repete, mas com "companheiros diferentes" (p61), e para a ficha o tipo é a
+única identidade dele: a escolha recusa o tipo repetido (`companionPicksFit`), e a pergunta de se dois bônus do
+mesmo tipo se acumulam não chega a existir.
 
 ### Os acumuladores moram numa entidade SINGLETON
 

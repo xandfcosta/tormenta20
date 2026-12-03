@@ -172,8 +172,24 @@ func powerPicksFit(dto CharacterDTO) error {
 				return err
 			}
 		}
+		if power.Choice.Kind == "companion" {
+			if err := companionPicksFit(power, picks); err != nil {
+				return err
+			}
+		}
 		if err := amongPicksOfFit(dto, power, picks); err != nil {
 			return err
+		}
+	}
+	return nil
+}
+
+// companionPicksFit confere o Companheiro Animal repetido: "companheiros diferentes" (p61), e para a ficha o tipo é
+// a única identidade do companheiro.
+func companionPicksFit(power book.ClassPower, picks []string) error {
+	for i, pick := range picks {
+		if slices.Contains(picks[:i], pick) {
+			return fmt.Errorf("%s já tem um companheiro %s; cada vez é um companheiro diferente (p61)", power.Name, optionName(power, pick))
 		}
 	}
 	return nil
