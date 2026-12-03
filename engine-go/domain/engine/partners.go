@@ -1,6 +1,8 @@
 package engine
 
 import (
+	"cmp"
+	"slices"
 	"strings"
 
 	"t20engine/domain/catalog/transcript"
@@ -122,8 +124,11 @@ type partnerSource struct {
 	level    int
 }
 
-// partnerSources são os poderes que dão parceiro, os de classe antes dos gerais: é a ordem em que eles disputam
-// o limite. O patamar do poder de classe conta o nível NA CLASSE; o do poder geral, o do personagem.
+// partnerSources são os poderes que dão parceiro, na ordem em que a ficha os pegou: é a ordem em que eles
+// disputam o limite, e quem chegou depois fica de fora (decisão do dono). A ordem de chegada é a da lista de
+// poderes da ficha, e não a do catálogo, que é a do `ownedPowersOfEveryClass`; o poder que a classe dá sem
+// escolha não está na lista e vem antes. O patamar do poder de classe conta o nível NA CLASSE; o do poder geral,
+// o do personagem.
 func (r *Ruleset) partnerSources(ch Character, owned []classPowerAtLevel) []partnerSource {
 	var out []partnerSource
 	for _, power := range owned {
@@ -136,6 +141,10 @@ func (r *Ruleset) partnerSources(ch Character, owned []classPowerAtLevel) []part
 			out = append(out, partnerSource{id: power.ID, name: power.Name, grant: power.Partner, level: ch.Level})
 		}
 	}
+	taken := parseChoiceSet(ch.ClassPowers).list
+	slices.SortStableFunc(out, func(a, b partnerSource) int {
+		return cmp.Compare(slices.Index(taken, a.id), slices.Index(taken, b.id))
+	})
 	return out
 }
 

@@ -101,3 +101,26 @@ func TestPartnersFromEverySourceShareTheLimit(t *testing.T) {
 		t.Errorf("inventor 4: o guardião fora do limite somou +%d na Defesa", got)
 	}
 }
+
+// QUEM CHEGOU DEPOIS fica de fora do limite (decisão do dono), e a ordem de chegada é a da lista de poderes da
+// ficha, a mesma que a tela "Por nível" desenha, e não a do catálogo nem a do tipo de poder.
+func TestThePartnerThatCameLaterIsTheOneBeyondTheLimit(t *testing.T) {
+	world := BookRuleset(primeBook(t))
+	for _, c := range []struct {
+		powers, choices, inLimit string
+	}{
+		{`["` + homunculus + `","` + automaton + `"]`, `{"` + automaton + `":["combatente"]}`, "Homúnculo"},
+		{`["` + automaton + `","` + homunculus + `"]`, `{"` + automaton + `":["combatente"]}`, "Autômato"},
+		{`["` + partnerGeneral + `","` + automaton + `"]`, `{"` + automaton + `":["combatente"],"` + partnerGeneral + `":["guardiao"]}`, "Parceiro"},
+	} {
+		partners, _ := world.PartnersOf(inventorWith(4, c.powers, c.choices))
+		for _, p := range partners {
+			if p.InLimit != (p.Source == c.inLimit) {
+				t.Errorf("inventor 4 com %s: %s InLimit=%v; quem chegou primeiro é o %s", c.powers, p.Source, p.InLimit, c.inLimit)
+			}
+		}
+		if len(partners) != 2 {
+			t.Errorf("inventor 4 com %s: %d parceiros, e são dois", c.powers, len(partners))
+		}
+	}
+}
