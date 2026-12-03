@@ -75,17 +75,20 @@ type Partner struct {
 	Modifiers []Modifier
 	// Unmodeled é a parte do benefício que o motor ainda não soma, em palavras.
 	Unmodeled string
-	// Extra é o que o parceiro dá além dos tipos: o do poder que o dá e o dos aprimoramentos (`PartnerBenefit`).
-	Extra []Modifier
+	// extra é o que o parceiro dá além dos tipos: o do poder que o dá e o dos aprimoramentos (`PartnerBenefit`).
+	extra []Modifier
 	// Rideable diz que o parceiro é uma montaria que se monta no patamar dele (p261-262), e Mounted que o
 	// personagem está nela. WhenMounted é o bônus que a montaria dá montada, fora de `Modifiers`: a coleta só o
 	// soma com Mounted, e a ficha o mostra nos dois casos. LandMetres e FlyMetres são o deslocamento de quem está
-	// montado, zero quando ela não muda o dele.
-	Rideable    bool
-	Mounted     bool
-	WhenMounted []Modifier
-	LandMetres  int
-	FlyMetres   int
+	// montado, zero quando ela não muda o dele. MountRefusal é por que o personagem não pode montá-lo agora, vazio
+	// quando pode, e MountSize o porte em que ela o leva (a chave do catálogo): os dois saem do `settleTheMount`.
+	Rideable     bool
+	Mounted      bool
+	WhenMounted  []Modifier
+	LandMetres   int
+	FlyMetres    int
+	MountRefusal string
+	MountSize    string
 }
 
 // Key é a identidade do parceiro na ficha: o poder que o dá e o tipo original. É o que o estado de montado guarda
@@ -147,10 +150,10 @@ func (r *Ruleset) PartnersOf(ch Character) (partners []Partner, limit int) {
 			}
 			partner := Partner{
 				SourceID: source.id, Source: source.name, Types: []PartnerType{*kind}, Tier: tier, InLimit: len(out) < limit,
-				Extra: slices.Clone(source.grant.Modifiers),
+				extra: slices.Clone(source.grant.Modifiers),
 			}
 			r.upgradePartner(&partner, owned, picks)
-			r.settleTheMount(&partner, ch)
+			r.settleTheMount(&partner, ch, limit)
 			partner.Modifiers, partner.WhenMounted, partner.Unmodeled = partnerBenefit(partner)
 			out = append(out, partner)
 		}
@@ -198,7 +201,7 @@ func (r *Ruleset) upgradePartner(partner *Partner, owned []classPowerAtLevel, pi
 			continue
 		}
 		if power.Partner.Gives == PartnerBenefit {
-			partner.Extra = append(partner.Extra, power.Partner.Modifiers...)
+			partner.extra = append(partner.extra, power.Partner.Modifiers...)
 			continue
 		}
 		for _, pick := range picks[power.ID] {
@@ -219,7 +222,7 @@ func (r *Ruleset) upgradePartner(partner *Partner, owned []classPowerAtLevel, pi
 }
 
 // partnerBenefit é o que o parceiro dá no patamar dele: os bônus de todos os tipos, com o do original em dobro
-// quando o parceiro é `Doubled`, e o resto em palavras. O da montaria — o da espécie e o `Extra` de quem tem uma —
+// quando o parceiro é `Doubled`, e o resto em palavras. O da montaria — o da espécie e o `extra` de quem tem uma —
 // sai à parte, porque só soma montado.
 func partnerBenefit(p Partner) (counted, whenMounted []Modifier, unmodeled string) {
 	var mods []Modifier
@@ -251,9 +254,9 @@ func partnerBenefit(p Partner) (counted, whenMounted []Modifier, unmodeled strin
 		}
 	}
 	if riding {
-		whenMounted = append(whenMounted, p.Extra...)
+		whenMounted = append(whenMounted, p.extra...)
 	} else {
-		mods = append(mods, p.Extra...)
+		mods = append(mods, p.extra...)
 	}
 	return mods, whenMounted, strings.Join(words, " · ")
 }
@@ -265,10 +268,13 @@ func partnerTypesByID(types []PartnerType) map[string]*PartnerType {
 	for i := range types {
 		out[types[i].ID] = &types[i]
 	}
-	for _, kind := range out {
+	// A variante é uma CÓPIA com os patamares da outra: escrever pelo ponteiro mudaria a fatia de quem chamou.
+	for id, kind := range out {
 		if kind.Mount != nil && kind.Mount.SameAs != "" {
 			if same := out[kind.Mount.SameAs]; same != nil {
-				kind.Tiers = same.Tiers
+				variant := *kind
+				variant.Tiers = same.Tiers
+				out[id] = &variant
 			}
 		}
 	}

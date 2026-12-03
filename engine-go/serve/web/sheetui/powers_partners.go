@@ -25,9 +25,6 @@ type partnerLine struct {
 	Mount       string
 	Mounted     bool
 	CannotMount string
-	// key é a chave do parceiro, e rideable diz que a montaria cabe no limite e espera o gesto.
-	key      string
-	rideable bool
 }
 
 // partnersOf são as linhas dos parceiros da ficha, pelo poder; vazio sem o motor.
@@ -39,19 +36,7 @@ func partnersOf(dto sheet.CharacterDTO) map[string][]partnerLine {
 	if err != nil {
 		return nil
 	}
-	lines := partnerLinesByPower(dto.Ruleset.PartnersOf(ec))
-	for _, byPower := range lines {
-		for i := range byPower {
-			line := &byPower[i]
-			if !line.rideable {
-				continue
-			}
-			if line.CannotMount = dto.Ruleset.MountRefusal(ec, line.key); line.CannotMount == "" {
-				line.Mount = line.key
-			}
-		}
-	}
-	return lines
+	return partnerLinesByPower(dto.Ruleset.PartnersOf(ec))
 }
 
 // partnerLinesByPower são as linhas dos parceiros, agrupadas pelo poder que dá cada um: "Guardião mestre" e
@@ -64,16 +49,22 @@ func partnerLinesByPower(partners []engine.Partner, limit int) map[string][]part
 			parts = append(parts, modifierBadge(m))
 		}
 		// Montado, a linha já diz "montado" ao lado do nome, e o que a montaria dá vem sem o prefixo.
-		if mounted := whenMountedText(p); mounted != "" && p.Mounted {
+		if mounted := whenMountedText(p); mounted != "" {
+			if !p.Mounted {
+				mounted = "montado: " + mounted
+			}
 			parts = append(parts, mounted)
-		} else if mounted != "" {
-			parts = append(parts, "montado: "+mounted)
 		}
 		if p.Unmodeled != "" {
 			parts = append(parts, p.Unmodeled)
 		}
-		line := partnerLine{Name: p.Name() + " " + p.Tier, Gives: strings.Join(parts, " · "), OutOfLimit: !p.InLimit, Mounted: p.Mounted,
-			key: p.Key(), rideable: p.Rideable && p.InLimit && !p.Mounted,
+		line := partnerLine{Name: p.Name() + " " + p.Tier, Gives: strings.Join(parts, " · "), OutOfLimit: !p.InLimit, Mounted: p.Mounted}
+		// A montaria que espera o gesto: o Montar, ou a razão de não poder (o tamanho, p261). O filhote e a que
+		// passou do limite já dizem o porquê no resto da linha.
+		if p.Rideable && p.InLimit && !p.Mounted {
+			if line.CannotMount = p.MountRefusal; line.CannotMount == "" {
+				line.Mount = p.Key()
+			}
 		}
 		if !p.InLimit {
 			noun := " parceiros"

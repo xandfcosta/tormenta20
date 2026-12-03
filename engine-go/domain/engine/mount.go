@@ -69,48 +69,46 @@ func (r *Ruleset) mountSizeFor(ch Character, kind PartnerType) (string, bool) {
 	return "", false
 }
 
-// settleTheMount diz se o parceiro se monta no patamar dele e se o personagem está nele. Montado só vale na
-// montaria que cabe no limite e que é maior que ele: a que passou do limite não dá nada (p260).
-func (r *Ruleset) settleTheMount(p *Partner, ch Character) {
-	tier := mountTierOf(*p)
+// settleTheMount é o VEREDITO de montar, num lugar só: se o parceiro se monta no patamar dele, em que porte leva o
+// personagem, por que não pode montá-lo agora e se ele está nele. Montado só vale na montaria que cabe no limite e
+// que é maior que ele: a que passou do limite não dá nada (p260). A folha e o gesto leem a mesma recusa.
+func (r *Ruleset) settleTheMount(p *Partner, ch Character, limit int) {
+	kind, tier := mountTypeOf(*p), mountTierOf(*p)
 	if tier != nil {
 		p.LandMetres, p.FlyMetres = tier.LandMetres, tier.FlyMetres
 	}
 	p.Rideable = tier != nil && !tier.Unrideable
-	if !p.Rideable || !p.InLimit || ch.Mount != p.Key() {
-		return
+	name := strings.ToLower(p.Name())
+	switch {
+	case kind == nil:
+		p.MountRefusal = fmt.Sprintf("o %s não é uma montaria; para montar, escolha a espécie em Por nível (p262)", name)
+	case !p.Rideable:
+		p.MountRefusal = fmt.Sprintf("o %s %s ainda não se monta (p262)", name, p.Tier)
+	case !p.InLimit:
+		p.MountRefusal = fmt.Sprintf("o %s passou do limite de %d parceiros, e não dá nada (p260)", name, limit)
+	default:
+		size, fits := r.mountSizeFor(ch, *kind)
+		if !fits {
+			largest := kind.Mount.Sizes[len(kind.Mount.Sizes)-1]
+			p.MountRefusal = fmt.Sprintf("o %s é %s, e só se monta uma montaria maior que você, que é %s (p261)",
+				strings.ToLower(kind.Name), sizeLabels[largest], sizeLabels[r.riderSizeKey(ch)])
+		}
+		p.MountSize = size
 	}
-	_, fits := r.mountSizeFor(ch, *mountTypeOf(*p))
-	p.Mounted = fits
+	p.Mounted = p.MountRefusal == "" && ch.Mount == p.Key()
 }
 
-// MountRefusal é por que o personagem não pode montar o parceiro desta chave, ou vazio quando pode. A recusa diz o
-// que falta, com a página do livro.
+// MountRefusal é por que o personagem não pode montar o parceiro desta chave, ou vazio quando pode: a recusa que o
+// `settleTheMount` deu a ele, com a página do livro.
 //
 //	world.MountRefusal(human, "class.druida.companheiro-animal:ponei") // "o pônei é Médio, e …"
 func (r *Ruleset) MountRefusal(ch Character, key string) string {
-	partners, limit := r.PartnersOf(ch)
+	partners, _ := r.PartnersOf(ch)
 	at := slices.IndexFunc(partners, func(p Partner) bool { return p.Key() == key })
 	if at < 0 {
 		return fmt.Sprintf("a ficha não tem o parceiro %q para montar", key)
 	}
-	p := partners[at]
-	name := strings.ToLower(p.Name())
-	kind := mountTypeOf(p)
-	switch {
-	case kind == nil:
-		return fmt.Sprintf("o %s não é uma montaria; para montar, escolha a espécie em Por nível (p262)", name)
-	case !p.Rideable:
-		return fmt.Sprintf("o %s %s ainda não se monta (p262)", name, p.Tier)
-	case !p.InLimit:
-		return fmt.Sprintf("o %s passou do limite de %d parceiros, e não dá nada (p260)", name, limit)
-	}
-	if _, fits := r.mountSizeFor(ch, *kind); !fits {
-		largest := kind.Mount.Sizes[len(kind.Mount.Sizes)-1]
-		return fmt.Sprintf("o %s é %s, e só se monta uma montaria maior que você, que é %s (p261)",
-			strings.ToLower(kind.Name), sizeLabels[largest], sizeLabels[r.riderSizeKey(ch)])
-	}
-	return ""
+	return partners[at].MountRefusal
 }
 
 // Riding é a montaria em que o personagem está, como a ficha a mostra.
@@ -135,9 +133,8 @@ func (r *Ruleset) RidingOf(ch Character) (Riding, bool) {
 	if at < 0 {
 		return Riding{}, false
 	}
-	size, _ := r.mountSizeFor(ch, *mountTypeOf(partners[at]))
 	return Riding{
-		Partner: partners[at], Size: sizeLabels[size],
+		Partner: partners[at], Size: sizeLabels[partners[at].MountSize],
 		Ginete: parseChoiceSet(ch.ClassPowers).has[GinetePowerID],
 	}, true
 }
@@ -160,8 +157,7 @@ func (r *Ruleset) ridingAsAnItem(ch Character) []ActiveItem {
 		add(ModifierTarget{K: "displacement"}, squaresOf(riding.Partner.LandMetres)-r.raceDisplacement(ch))
 	}
 	add(ModifierTarget{K: "flySpeed"}, riding.Partner.FlyMetres)
-	size, _ := r.mountSizeFor(ch, *mountTypeOf(riding.Partner))
-	add(ModifierTarget{K: "expertise", Name: "Furtividade"}, sizesOnTheSheet[size].stealth-sizesOnTheSheet[r.riderSizeKey(ch)].stealth)
+	add(ModifierTarget{K: "expertise", Name: "Furtividade"}, sizesOnTheSheet[riding.Partner.MountSize].stealth-sizesOnTheSheet[r.riderSizeKey(ch)].stealth)
 	if !riding.Ginete {
 		add(ModifierTarget{K: "attack", Scope: "ranged"}, -2)
 	}

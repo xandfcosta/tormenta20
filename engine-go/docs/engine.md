@@ -577,13 +577,14 @@ acha ninguém, e a escolha o recusa ao gravar. O terceiro jeito, `PartnerBenefit
 `Modifiers` do aprimoramento ao parceiro que ele aprimora (a Montaria Corajosa, p54, dá +1d6 no dano corpo a corpo).
 
 **A montaria só dá o benefício MONTADA** (p261). A espécie é o tipo dela (`PartnerType.Mount`, com os tamanhos), e o
-patamar traz o deslocamento e o voo. O `settleTheMount` diz se o parceiro se monta (`Rideable`; o grifo filhote, não)
-e se o personagem está nele (`Mounted`): `Character.Mount` guarda a chave do parceiro, e montado só vale o que cabe
-no limite e é maior que o personagem. O benefício da espécie, e o que um aprimoramento soma a uma montaria, ficam
+patamar traz o deslocamento e o voo. O `settleTheMount` dá o VEREDITO num lugar só: se o parceiro se monta
+(`Rideable`; o grifo filhote, não), em que porte leva o personagem, por que não pode montá-lo agora
+(`Partner.MountRefusal`, com a página) e se ele está nele (`Mounted`). `Character.Mount` guarda a chave do parceiro,
+e montado só vale o que cabe no limite e é maior que o personagem. O benefício da espécie, e o que um aprimoramento soma a uma montaria, ficam
 em `WhenMounted` e só entram na coleta montado; o resto de estar montado — o deslocamento da montaria no lugar do da
-raça, o tamanho dela na Furtividade, o −2 no ataque à distância que o Ginete tira — é o `ridingAsAnItem`. O
-`MountRefusal` é a razão de não poder montar, com a página, e é a mesma frase que a folha mostra e que o gesto
-devolve.
+raça, o tamanho dela na Furtividade, o −2 no ataque à distância que o Ginete tira — é o `ridingAsAnItem`. A folha
+mostra a recusa do parceiro e o gesto devolve a mesma (`Ruleset.MountRefusal` só a acha pela chave): uma condição
+nova de montar entra no `settleTheMount`, e as duas pontas a recebem juntas.
 
 ### Os acumuladores moram numa entidade SINGLETON
 
