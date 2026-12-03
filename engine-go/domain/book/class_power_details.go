@@ -95,17 +95,8 @@ var powersThatTeachSpellsOnce = sync.OnceValue(func() []PowerTeachingSpells {
 	if raw == nil {
 		return nil
 	}
-	var powers []struct {
-		ID     string `json:"id"`
-		Name   string `json:"name"`
-		Choice *struct {
-			GrantsSpellAttribute string `json:"grantsSpellAttribute"`
-			Options              []struct {
-				ID   string `json:"id"`
-				Note string `json:"note"`
-			} `json:"options"`
-		} `json:"choice"`
-	}
+	// A lista, e não o `ClassPowers()`: a tela escreve as magias na ordem dos poderes, e o mapa a embaralharia.
+	var powers []ClassPower
 	if err := json.Unmarshal(raw, &powers); err != nil {
 		return nil
 	}
