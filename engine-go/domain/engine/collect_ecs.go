@@ -72,6 +72,7 @@ func (r *Ruleset) collectionSystems(ch Character) []ecs.System {
 		spawnAll(func() []ActiveItem { return r.raceActiveItems(ch) }),
 		spawnOne(func() *ActiveItem { return r.originActiveItem(ch) }),
 		spawnAll(func() []ActiveItem { return r.classActiveItems(ch) }),
+		spawnAll(func() []ActiveItem { return r.partnerActiveItems(ch) }),
 		spawnAll(func() []ActiveItem { return r.generalPowerActiveItem(ch) }),
 		spawnAll(func() []ActiveItem { return r.godPowerActiveItems(ch) }),
 		spawnOne(func() *ActiveItem { return r.tormentaCarismaItem(ch) }),

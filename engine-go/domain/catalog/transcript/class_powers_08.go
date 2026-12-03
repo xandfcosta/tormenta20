@@ -52,6 +52,13 @@ var classPowersPart08 = []ClassPower{
 				{ID: "montaria", Name: "Montaria"},
 			},
 		},
+		Partner: &PartnerGrant{
+			Tiers: []PartnerTierAt{
+				{ClassLevel: 1, Tier: "iniciante"},
+				{ClassLevel: 7, Tier: "veterano"},
+				{ClassLevel: 15, Tier: "mestre"},
+			},
+		},
 	},
 	{
 		ID:            "class.druida.companheiro-animal-aprimorado",

@@ -164,6 +164,13 @@ var classPowersPart05 = []ClassPower{
 				{ID: "montaria", Name: "Montaria"},
 			},
 		},
+		Partner: &PartnerGrant{
+			Tiers: []PartnerTierAt{
+				{ClassLevel: 1, Tier: "iniciante"},
+				{ClassLevel: 7, Tier: "veterano"},
+				{ClassLevel: 15, Tier: "mestre"},
+			},
+		},
 	},
 	{
 		ID:          "class.cacador.elo-com-a-natureza",

@@ -27,6 +27,7 @@ var layouts = []resourceLayout{
 	listLayout("origins-source", "OriginSources", "origins_source", "as origens como o livro as imprime: perícias, poderes e itens", &OriginSources, nil, func(v OriginSource) string { return v.ID }),
 	listLayout("origins", "Origins", "origins", "as origens achatadas em benefícios, que a ficha aplica", &Origins, []*[]Origin{&originsPart01, &originsPart02, &originsPart03, &originsPart04, &originsPart05}, nil),
 	listLayout("race-defs", "RaceDefinitions", "race_defs", "as habilidades de raça, com os modificadores que somam na ficha", &RaceDefinitions, []*[]RaceDefinition{&raceDefinitionsPart01, &raceDefinitionsPart02, &raceDefinitionsPart03}, nil),
+	listLayout("partner-types", "PartnerTypes", "partner_types", "os tipos de parceiro da p260-261, com o bônus de cada patamar", &PartnerTypes, nil, nil),
 	listLayout("races", "Races", "races", "as raças: atributos, tamanho, deslocamento e visão", &Races, []*[]Race{&racesPart01, &racesPart02}, func(v Race) string { return v.ID }),
 	listLayout("spell-schools", "SpellSchools", "spell_schools", "as oito escolas de magia (p172)", &SpellSchools, nil, nil),
 	listLayout("spells", "Spells", "spells", "as magias do Capítulo 4", &Spells, []*[]Spell{&spellsPart01, &spellsPart02, &spellsPart03, &spellsPart04, &spellsPart05, &spellsPart06, &spellsPart07, &spellsPart08, &spellsPart09, &spellsPart10, &spellsPart11, &spellsPart12, &spellsPart13, &spellsPart14}, func(v Spell) string { return v.ID }),

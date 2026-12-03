@@ -48,6 +48,7 @@ var enginePayloadKeys = map[string]string{
 	"generalPowers": "general-powers",
 	"grantedPowers": "granted-powers",
 	"racas":         "races",
+	"partnerTypes":  "partner-types",
 }
 
 func assembleEnginePayload() ([]byte, error) {

@@ -550,6 +550,16 @@ na Mochila. O Símbolo abençoado "conta como um símbolo sagrado" (p345) carreg
 modificadores, e os dois acendem a flag `simbolo-sagrado-empunhado` quando estão na mão — é ela que o efeito
 de cena do Símbolo Sagrado Energizado pede (p58), e por isso o símbolo de outro deus não o energiza.
 
+### O parceiro é fonte da coleta, depois da classe
+
+O poder que dá parceiro o DECLARA (`ClassPower.Partner`, com os níveis na classe em que ele muda de patamar),
+e o tipo sai da escolha do poder; o que cada tipo dá em cada patamar é do catálogo
+(`transcript.PartnerTypes`, p260-261). O `PartnersOf` devolve a lista que a ficha mostra e o limite do patamar
+do PERSONAGEM (`PartnerLimit`), e a ficha escreve o limite que recebeu em vez de recontá-lo; o
+`partnerActiveItems` é a fonte da coleta, que só põe o bônus de quem cabe. **O que passou do limite continua na lista e não soma** (p260): a ficha o mostra marcado, e quem
+fica de fora é quem chegou depois, na ordem das escolhas. O tipo sem bônus constante (o ajudante, o dado do
+fortão) também ocupa vaga, com o benefício em palavras no `Unmodeled` do patamar.
+
 ### Os acumuladores moram numa entidade SINGLETON
 
 Flags e fatores são do mundo inteiro e ficam numa entidade só (`worldFlags`,
