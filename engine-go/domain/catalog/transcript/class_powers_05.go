@@ -142,10 +142,10 @@ var classPowersPart05 = []ClassPower{
 		ID:          "class.cacador.companheiro-animal",
 		ClassName:   "Caçador",
 		Name:        "Companheiro Animal",
-		Description: "Recebe animal companheiro inicial. Evolui para veterano L7 e mestre L15. Tipos: ajudante, assassino, atirador, combatente, fortão, guardião, perseguidor ou montaria.",
+		Description: "Recebe um companheiro animal (o quadro da p62): um parceiro iniciante do tipo escolhido, que vira veterano no 7º e mestre no 15º nível de caçador. Tipos: ajudante, assassino, atirador, combatente, fortão, guardião, perseguidor ou montaria.",
 		BookPage:    51,
 		UID:         "pwr_yro6zihoil",
-		Unmodeled:   "é parceiro, e a regra de parceiros é da p260 (ALE-425)",
+		Unmodeled:   "o benefício do tipo que não é bônus constante — dado de dano, Ataque Furtivo, habilidade emprestada — e passar o parceiro a outro personagem (p260)",
 		Prerequisites: []Prerequisite{
 			{Kind: "attribute", Attr: "charisma", Min: 1},
 			{Kind: "trained", Expertise: "Adestramento"},
@@ -162,6 +162,13 @@ var classPowersPart05 = []ClassPower{
 				{ID: "guardiao", Name: "Guardião"},
 				{ID: "perseguidor", Name: "Perseguidor"},
 				{ID: "montaria", Name: "Montaria"},
+			},
+		},
+		Partner: &PartnerGrant{
+			Tiers: []PartnerTierAt{
+				{ClassLevel: 1, Tier: "iniciante"},
+				{ClassLevel: 7, Tier: "veterano"},
+				{ClassLevel: 15, Tier: "mestre"},
 			},
 		},
 	},

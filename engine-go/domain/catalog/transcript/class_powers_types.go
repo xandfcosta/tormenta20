@@ -20,6 +20,8 @@ type ClassPower struct {
 	GrantedByChoice *ChoiceGrant       `json:"grantedByChoice,omitempty"`
 	Degrees         *PMScaling         `json:"degrees,omitempty"`
 	Boost           *ClassPowerBoost   `json:"boost,omitempty"`
+	// Partner é o parceiro que o poder dá — ver `engine.PartnersOf`.
+	Partner *PartnerGrant `json:"partner,omitempty"`
 	// ExtraStrike é o ataque pago que não gasta a vez — ver `engine.PaidExtraStrike`.
 	ExtraStrike *ClassPowerExtraStrike `json:"extraStrike,omitempty"`
 	// BoostAddOn é o acréscimo pago num impulso de outro poder — ver `engine.ClassPowerBoostAddOn`.
@@ -137,12 +139,12 @@ type ClassPowerFavoredWeaponDie struct {
 
 // HasEngineEffect diz se o motor aplica alguma coisa deste poder: um modificador, ou um campo que o motor lê sem
 // modificador — o ataque pago, o aprimoramento, o que se soma a ele, o dado da arma favorita, a escala de PM, a
-// proficiência, a manobra em seguida, a linha do dano desarmado e o que se paga ao conjurar. É o que o auditor de cobertura conta como efeito, e um campo novo do tipo
+// proficiência, a manobra em seguida, a linha do dano desarmado, o que se paga ao conjurar e o parceiro. É o que o auditor de cobertura conta como efeito, e um campo novo do tipo
 // tem de decidir de que lado fica (`TestEveryClassPowerFieldSaysWhetherItIsAnEngineEffect`).
 //
 //	if power.HasEngineEffect() { … }
 func (p ClassPower) HasEngineEffect() bool {
 	return len(p.Modifiers) > 0 || len(p.ProficientWith) > 0 || p.Degrees != nil || p.Boost != nil ||
 		p.ExtraStrike != nil || p.BoostAddOn != nil || p.FavoredWeaponDie != nil || p.FollowUp != nil ||
-		p.UnarmedDamageVariant != nil || p.SpellAugment != nil
+		p.UnarmedDamageVariant != nil || p.SpellAugment != nil || p.Partner != nil
 }

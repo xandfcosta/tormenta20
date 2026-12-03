@@ -95,6 +95,8 @@ type powerRow struct {
 	// Declared diz se ela está em curso. Ver `powers_declarations.go`.
 	Declares string
 	Declared bool
+	// Partners são os parceiros que o poder dá — ver `powers_partners.go`.
+	Partners []partnerLine
 }
 
 // stanceState é o que a tela precisa saber de uma postura.
@@ -147,9 +149,12 @@ func (s Scene) powersPanelOf(dto sheet.CharacterDTO, query string) powersPanel {
 func (s Scene) powerRowsOf(dto sheet.CharacterDTO) []powerRow {
 	gate := character.UseGateOf(dto)
 	stances := paidStances(dto)
+	partners := partnersOf(dto)
 	rows := []powerRow{}
 	for _, power := range ownedPowersOf(dto) {
-		rows = append(rows, powerRowFor(dto, power, gate, stances))
+		row := powerRowFor(dto, power, gate, stances)
+		row.Partners = partners[power.ID]
+		rows = append(rows, row)
 	}
 	return stanceRepeatedSem(rows)
 }

@@ -1,0 +1,157 @@
+package main
+
+import (
+	"fmt"
+	"reflect"
+	"strconv"
+	"strings"
+
+	"t20engine/domain/catalog/transcript"
+	"t20engine/domain/engine"
+	"t20engine/infra/bookpdf"
+)
+
+// OS PARCEIROS (p260-261) são prosa, como a Ruína: cada tipo é um parágrafo com "Iniciante: …", "Veterano: …" e
+// "Mestre: …". O auditor acha o parágrafo pela frase que o abre e confere, patamar a patamar, que o número de
+// cada bônus constante do catálogo está no trecho daquele patamar, e que o alvo dele está no parágrafo.
+
+// partnerOpenings é a frase que abre o parágrafo de cada tipo que tem bônus constante.
+var partnerOpenings = map[string]string{
+	"combatente":  "Um bucaneiro, guerreiro",
+	"guardiao":    "Um cavaleiro, cão de guarda",
+	"perseguidor": "Um caçador, animal farejador",
+}
+
+// partnerTargetWord é como o livro nomeia o alvo de cada modificador nos parágrafos dos parceiros.
+func partnerTargetWord(m transcript.Modifier) string {
+	switch m.Target.Kind {
+	case "attack":
+		return "testes de ataque"
+	case "defense":
+		return "Defesa"
+	case "resistance":
+		return "testes de resistência"
+	case "expertise":
+		return m.Target.Name
+	}
+	return ""
+}
+
+// tierLabels é como o livro abre o trecho de cada patamar.
+var tierLabels = map[string]string{"iniciante": "Iniciante:", "veterano": "Veterano:", "mestre": "Mestre:"}
+
+// auditPartnerTypes confere os bônus constantes dos tipos de parceiro. O patamar com os MESMOS modificadores do
+// anterior é a decisão do dono para o perseguidor: o livro não escreve "muda para", e o bônus continua — o
+// trecho dele não traz número, e por isso ele é contado à parte, e não conferido.
+func auditPartnerTypes(pdf *bookpdf.Book) (tiers, carried int) {
+	for _, pt := range transcript.PartnerTypes {
+		withModifiers := false
+		for _, t := range pt.Tiers {
+			withModifiers = withModifiers || len(t.Modifiers) > 0
+		}
+		if !withModifiers {
+			continue
+		}
+		opening, known := partnerOpenings[pt.ID]
+		if !known {
+			fail("o parceiro %q tem bônus constante, e o auditor não sabe que frase abre o parágrafo dele", pt.ID)
+			continue
+		}
+		text := bookText(pdf, pt.BookPage)
+		start := strings.Index(text, opening)
+		if start < 0 {
+			fail("o parceiro %s: a p%d não tem %q", pt.Name, pt.BookPage, opening)
+			continue
+		}
+		paragraph := partnerParagraph(text[start:])
+		var previous []transcript.Modifier
+		for _, t := range pt.Tiers {
+			if len(t.Modifiers) > 0 && reflect.DeepEqual(t.Modifiers, previous) {
+				carried++
+				continue
+			}
+			previous = t.Modifiers
+			segment := tierSegment(paragraph, t.Tier)
+			for _, m := range t.Modifiers {
+				tiers++
+				amount := "+" + strconv.FormatFloat(m.Amount, 'f', -1, 64)
+				if !strings.Contains(segment, amount) {
+					fail("o parceiro %s %s: o catálogo dá %s, e o trecho do livro é %q", pt.Name, t.Tier, amount, segment)
+				}
+				if word := partnerTargetWord(m); word == "" || !strings.Contains(paragraph, word) {
+					fail("o parceiro %s %s: o alvo %s (%q) não está no parágrafo do livro", pt.Name, t.Tier, m.Target.Kind, word)
+				}
+			}
+		}
+	}
+	fmt.Printf("PARCEIROS (p260-261)  %d bônus conferidos, %d patamares que repetem o anterior\n", tiers, carried)
+	return tiers, carried
+}
+
+// partnerParagraph corta o texto no fim da frase do mestre, que é o fim do parágrafo do tipo.
+func partnerParagraph(text string) string {
+	master := strings.Index(text, tierLabels["mestre"])
+	if master < 0 {
+		return text
+	}
+	if end := strings.Index(text[master:], ". "); end >= 0 {
+		return text[:master+end+1]
+	}
+	return text
+}
+
+// tierSegment é o trecho de um patamar: do rótulo dele até o rótulo seguinte.
+func tierSegment(paragraph, tier string) string {
+	start := strings.Index(paragraph, tierLabels[tier])
+	if start < 0 {
+		return ""
+	}
+	rest := paragraph[start+len(tierLabels[tier]):]
+	end := len(rest)
+	for _, label := range tierLabels {
+		if i := strings.Index(rest, label); i >= 0 && i < end {
+			end = i
+		}
+	}
+	return rest[:end]
+}
+
+// auditPartnerLimit confere o limite que o MOTOR calcula contra a frase da p260, um patamar de personagem por vez.
+func auditPartnerLimit(pdf *bookpdf.Book) int {
+	text := bookText(pdf, partnerLimitPage)
+	cases := []struct {
+		level  int
+		phrase string
+	}{
+		{4, "(até o 4º nível) podem ter %s parceiro"},
+		{16, "(do 5º ao 16º nível) podem ter até %s"},
+		{17, "(do 17º nível em diante) podem ter até %s"},
+	}
+	for _, c := range cases {
+		says(text, "o limite de parceiros", fmt.Sprintf(c.phrase, numberWords[engine.PartnerLimit(c.level)]))
+	}
+	return len(cases)
+}
+
+// partnerLimitPage é a página do limite de parceiros.
+const partnerLimitPage = 260
+
+// auditCompanionTiers confere os níveis em que o Companheiro Animal muda de patamar contra o quadro da p62.
+func auditCompanionTiers(pdf *bookpdf.Book) int {
+	powers := 0
+	for _, p := range transcript.ClassPowers {
+		if p.Partner == nil {
+			continue
+		}
+		powers++
+		levels := map[string]int{}
+		for _, t := range p.Partner.Tiers {
+			levels[t.Tier] = t.ClassLevel
+		}
+		says(bookText(pdf, companionBoxPage), p.ID, fmt.Sprintf("No %dº nível ele muda para veterano e, no %dº nível, para mestre", levels["veterano"], levels["mestre"]))
+	}
+	return powers
+}
+
+// companionBoxPage é a página do quadro do Companheiro Animal, que o do caçador também cita.
+const companionBoxPage = 62

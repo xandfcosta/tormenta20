@@ -176,6 +176,7 @@ type ClassPower struct {
 	Name            string           `json:"name"`
 	GrantedAtLevel  *int             `json:"grantedAtLevel"`
 	GrantedByChoice *GrantedByChoice `json:"grantedByChoice"`
+	Partner         *PartnerGrant    `json:"partner,omitempty"` // o parceiro que o poder dá — ver `PartnersOf`
 	// MinLevel é o "Pré-requisito: Nº nível de <classe>" de um poder escolhido.
 	// Ele vale DEPOIS da escolha também: quem desce de nível perde o poder até
 	// voltar a ele (Especialização em Armadura, p54/p65).
@@ -344,6 +345,7 @@ type Catalogs struct {
 	tormentaNaturalWeapons map[string]NaturalWeapon
 	// favoredWeapons é a arma preferida de cada divindade, pelo id do item (`catalog.favoredWeapons`).
 	favoredWeapons map[string]string
+	partnerTypes   map[string]*PartnerType // ver `partnerTypesByID`
 }
 
 // enginePayload é a forma JSON que o `catalog.EnginePayload` monta a partir dos
@@ -364,6 +366,7 @@ type enginePayload struct {
 	RaceAttributes map[string]RaceAttributeEntry `json:"racas"`
 	TormentaIDs    []string                      `json:"tormentaPowerIds"`
 	FavoredWeapons map[string]string             `json:"favoredWeapons"`
+	PartnerTypes   []PartnerType                 `json:"partnerTypes"`
 }
 
 // PrimeEngineCatalogs ingere o JSON dos catálogos num `Catalogs` indexado.
@@ -411,6 +414,7 @@ func PrimeEngineCatalogs(raw []byte) (*Catalogs, error) {
 	for i := range p.GrantedPowers {
 		c.grantedByName[p.GrantedPowers[i].Name] = &p.GrantedPowers[i]
 	}
+	c.partnerTypes = partnerTypesByID(p.PartnerTypes)
 	// Pela CHAVE do mapa, que é o id, e não pelo `Name` de dentro (ALE-404).
 	// Indexar pelo nome funcionava por coincidência: o id de `race-defs.json`
 	// era o rótulo, então a mesma string guardada na ficha achava a raça nos

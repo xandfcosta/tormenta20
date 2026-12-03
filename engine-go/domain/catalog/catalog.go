@@ -147,7 +147,7 @@ var resources = []string{
 	"spells", "bestiary", "items", "conditions", "gods", "races", "origins",
 	"race-defs", "class-powers", "general-powers", "granted-powers", "origins-source",
 	"tormenta-powers", "divine-powers", "activations",
-	"class-expertises", "devotee-terms", "gm-tables", "dungeon-design",
+	"class-expertises", "devotee-terms", "gm-tables", "dungeon-design", "partner-types",
 	// `classes` tem três campos — id, nome e página do livro. As classes existiam
 	// só como uma lista de NOMES dentro de `options.json`, e sem lugar para a
 	// página não havia botão para o livro. Ver `cmd/bookpages`.

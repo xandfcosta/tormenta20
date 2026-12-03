@@ -164,6 +164,23 @@ templ powerSheet(v View, row powerRow, id string) {
 			<p class="ds-row-meta">{ "Pré-requisito: " + row.Requires }</p>
 		}
 		<p class="ds-card-text">{ row.Detail }</p>
+		if len(row.Partners) > 0 {
+			<p class="ds-row-meta">Parceiros</p>
+			<ul class="grid gap-1" aria-label="Parceiros">
+				for _, partner := range row.Partners {
+					// O QUE PASSOU DO LIMITE sai inteiro no tom do metadado: ele está na lista e não soma (p260).
+					<li class={ templ.KV("ds-card-text", !partner.OutOfLimit), templ.KV("ds-row-meta", partner.OutOfLimit) }>
+						<b>{ partner.Name }</b>
+						if partner.Gives != "" {
+							{ " · " + partner.Gives }
+						}
+						if partner.OutOfLimit {
+							{ " · " + partner.Why }
+						}
+					</li>
+				}
+			</ul>
+		}
 		if row.InEffect != "" {
 			<p class="ds-help">{ "Em curso: " + row.InEffect }</p>
 		}

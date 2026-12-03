@@ -33,31 +33,31 @@ import (
 // espécie é estável: item, efeito, raça, origem, classe, geral, tormenta,
 // condição, mesa.
 func TestEveryCollectorLandsInTheDeclaredOrder(t *testing.T) {
-	esperada := []string{
-		"item", "efeito", "raça", "origem", "classe", "geral", "devoção", "tormenta",
+	declared := []string{
+		"item", "efeito", "raça", "origem", "classe", "parceiro", "geral", "devoção", "tormenta",
 		"condição", "mesa", "corpo",
 	}
 
 	dir := filepath.Clean(filepath.Join(mustWd(t), "..", "..", "parity"))
 	world := everyCollectorWorld(t, dir)
 
-	vista := []string{}
+	seen := []string{}
 	for _, item := range world.ActiveItemsFor(everyCollectorCharacter()) {
 		kind := collectorKindOf(item)
 		if kind == "" {
 			t.Fatalf("fonte %q (%q) não foi reconhecida por nenhuma espécie — o caso "+
 				"deixou de saber o que está medindo", item.SourceID, item.Source)
 		}
-		if len(vista) == 0 || vista[len(vista)-1] != kind {
-			vista = append(vista, kind)
+		if len(seen) == 0 || seen[len(seen)-1] != kind {
+			seen = append(seen, kind)
 		}
 	}
 
-	if strings.Join(vista, " → ") != strings.Join(esperada, " → ") {
+	if strings.Join(seen, " → ") != strings.Join(declared, " → ") {
 		t.Fatalf("a ordem dos coletores mudou.\n  declarada: %s\n  colhida:   %s\n"+
 			"Se foi de propósito, o `collectionSystems` e esta lista mudam JUNTOS — a "+
 			"ordem é a regra, e esta é a única rede dela desde que o coletor legado saiu.",
-			strings.Join(esperada, " → "), strings.Join(vista, " → "))
+			strings.Join(declared, " → "), strings.Join(seen, " → "))
 	}
 }
 
@@ -105,8 +105,9 @@ func everyCollectorCharacter() Character {
 	axe := "machado-taurico"
 	return Character{
 		ID: 7, Origin: "batedor", Level: 10,
-		Races:   []CharacterRace{{Race: "anao"}},
-		Classes: []CharacterClass{{ClassName: "Bárbaro", Level: 10}},
+		Races: []CharacterRace{{Race: "anao"}},
+		// Um nível de DRUIDA pelo Companheiro Animal: o parceiro é fonte própria, e sem ele o caso não a mediria.
+		Classes: []CharacterClass{{ClassName: "Bárbaro", Level: 9}, {ClassName: "Druida", Level: 1}},
 		Items:   []CharacterItem{{Name: "Machado", CatalogID: &axe, Equipped: &wielded}},
 		ActiveEffects: []ActiveEffectRow{{
 			CatalogID: "bencao", Scope: "scene",
@@ -119,7 +120,8 @@ func everyCollectorCharacter() Character {
 		GodPowers: `["Escamas Dracônicas"]`,
 		// `vitalidade` é poder GERAL e `pele-corrompida` é da TORMENTA: os dois
 		// entram pela mesma coluna e saem por coletores diferentes.
-		ClassPowers:          `["class.barbaro.golpe-poderoso","vitalidade","pele-corrompida"]`,
+		ClassPowers:          `["class.barbaro.golpe-poderoso","class.druida.companheiro-animal","vitalidade","pele-corrompida"]`,
+		PowerChoices:         `{"class.druida.companheiro-animal":["guardiao"]}`,
 		OriginChoices:        `["poder-sentidos-agucados"]`,
 		RaceAttributeChoices: "{}",
 	}
@@ -147,6 +149,8 @@ func collectorKindOf(item ActiveItem) string {
 		return "condição"
 	case item.Source == "Poderes da Tormenta":
 		return "tormenta"
+	case strings.HasPrefix(item.SourceID, partnerSourcePrefix):
+		return "parceiro"
 	case strings.HasPrefix(item.SourceID, "class."):
 		return "classe"
 	case strings.HasPrefix(item.Source, "Raça: "):
