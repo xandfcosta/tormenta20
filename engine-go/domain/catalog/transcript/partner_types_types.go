@@ -34,6 +34,6 @@ type PartnerGrant struct {
 // PartnerTierAt é o nível a partir do qual o parceiro tem o patamar: na classe que concede o poder, ou o do
 // personagem no poder geral.
 type PartnerTierAt struct {
-	ClassLevel int    `json:"classLevel"`
-	Tier       string `json:"tier"`
+	Level int    `json:"level"`
+	Tier  string `json:"tier"`
 }

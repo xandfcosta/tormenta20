@@ -12,7 +12,7 @@ var classPowersPart12 = []ClassPower{
 		UID:           "pwr_lqarhf4cm6",
 		Unmodeled:     "o benefício do ajudante, que é em palavras, e a forma guardiã até o fim da cena (ALE-747)",
 		Prerequisites: []Prerequisite{{Kind: "power", ID: "class.inventor.alquimista-iniciado"}},
-		Partner:       &PartnerGrant{Tiers: []PartnerTierAt{{ClassLevel: 1, Tier: "iniciante"}}, Type: "ajudante"},
+		Partner:       &PartnerGrant{Tiers: []PartnerTierAt{{Level: 1, Tier: "iniciante"}}, Type: "ajudante"},
 	},
 	{
 		ID:          "class.inventor.invencao-potente",

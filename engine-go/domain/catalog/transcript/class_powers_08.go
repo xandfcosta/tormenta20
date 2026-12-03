@@ -59,9 +59,9 @@ var classPowersPart08 = []ClassPower{
 		},
 		Partner: &PartnerGrant{
 			Tiers: []PartnerTierAt{
-				{ClassLevel: 1, Tier: "iniciante"},
-				{ClassLevel: 7, Tier: "veterano"},
-				{ClassLevel: 15, Tier: "mestre"},
+				{Level: 1, Tier: "iniciante"},
+				{Level: 7, Tier: "veterano"},
+				{Level: 15, Tier: "mestre"},
 			},
 		},
 	},

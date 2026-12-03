@@ -216,7 +216,7 @@ func partnerTypesByID(types []PartnerType) map[string]*PartnerType {
 func partnerTierAt(grant PartnerGrant, level int) string {
 	tier := ""
 	for _, step := range grant.Tiers {
-		if level >= step.ClassLevel {
+		if level >= step.Level {
 			tier = step.Tier
 		}
 	}

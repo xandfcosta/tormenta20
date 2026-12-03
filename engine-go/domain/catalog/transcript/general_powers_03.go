@@ -238,7 +238,7 @@ var generalPowersPart03 = []GeneralPower{
 				{ID: "montaria", Name: "Montaria"},
 			},
 		},
-		Partner: &PartnerGrant{Tiers: []PartnerTierAt{{ClassLevel: 1, Tier: "iniciante"}}},
+		Partner: &PartnerGrant{Tiers: []PartnerTierAt{{Level: 1, Tier: "iniciante"}}},
 	},
 	{
 		ID:            "veneficio",

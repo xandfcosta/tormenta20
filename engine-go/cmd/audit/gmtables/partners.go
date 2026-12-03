@@ -183,7 +183,7 @@ func auditCompanionTiers(pdf *bookpdf.Book) int {
 		powers++
 		levels := map[string]int{}
 		for _, t := range p.Partner.Tiers {
-			levels[t.Tier] = t.ClassLevel
+			levels[t.Tier] = t.Level
 		}
 		says(bookText(pdf, companionBoxPage), p.ID, fmt.Sprintf("No %dº nível ele muda para veterano e, no %dº nível, para mestre", levels["veterano"], levels["mestre"]))
 	}
