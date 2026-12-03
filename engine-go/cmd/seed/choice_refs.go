@@ -55,14 +55,15 @@ func choiceRefs(create map[string]json.RawMessage, where string, expertises []st
 				offered = standardTrained
 			}
 		}
-		for _, pick := range escolhasDe(create, powerID) {
-			// A ESCOLHA EM PAR ("guardiao:fortao") aponta duas vezes: a primeira metade é uma escolha do outro
-			// poder nesta ficha, e a segunda, uma opção deste (o Companheiro Animal Aprimorado, p62).
-			if from := power.Choice.PairsWith; from != "" {
-				if owned, option, _ := book.PairedPick(pick); slices.Contains(escolhasDe(create, from), owned) {
-					pick = option
-				}
+		// A ESCOLHA EM PAR ("guardiao:fortao") oferece os pares das escolhas do outro poder NESTA ficha (o
+		// Companheiro Animal Aprimorado, p62).
+		if from := power.Choice.PairsWith; from != "" {
+			offered = []string{}
+			for _, o := range power.Choice.PairOptions(escolhasDe(create, from)) {
+				offered = append(offered, o.Value)
 			}
+		}
+		for _, pick := range escolhasDe(create, powerID) {
 			if !slices.Contains(offered, pick) {
 				broken = append(broken, referenciaQuebrada{
 					where: where + ", create.powerChoices." + powerID, value: pick,

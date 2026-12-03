@@ -199,24 +199,24 @@ func companionPicksFit(power book.ClassPower, picks []string) error {
 	return nil
 }
 
-// pairedPicksFit confere a escolha em PAR, "companheiro:tipo novo" (o Companheiro Animal Aprimorado, p62): a
-// primeira metade é uma escolha que o outro poder fez, e a segunda, uma opção desta que ela ainda não é.
+// pairedPicksFit confere a escolha em PAR, "companheiro:tipo novo" (o Companheiro Animal Aprimorado, p62): ela
+// tem de estar entre os pares que o `PairOptions` oferece a esta ficha, e a recusa os lista.
 func pairedPicksFit(dto CharacterDTO, power book.ClassPower, picks []string) error {
-	of := PowerPicks(dto.PowerChoices)[power.Choice.PairsWith]
+	offered := power.Choice.PairOptions(PowerPicks(dto.PowerChoices)[power.Choice.PairsWith])
+	values := make([]string, len(offered))
+	labels := make([]string, len(offered))
+	for i, o := range offered {
+		values[i], labels[i] = o.Value, o.Label
+	}
 	for _, pick := range picks {
-		owned, option, paired := book.PairedPick(pick)
-		if !paired {
-			return fmt.Errorf("%s escolhe o par \"companheiro:tipo\", e %q não é um par", power.Name, pick)
+		if slices.Contains(values, pick) {
+			continue
 		}
-		if !slices.Contains(of, owned) {
-			return fmt.Errorf("%s aprimora um companheiro %s, que a ficha não tem", power.Name, optionName(power, owned))
+		if len(offered) == 0 {
+			return fmt.Errorf("%s escolhe %q, e a ficha não tem escolha em %s para completar",
+				power.Name, pick, book.ClassPowers()[power.Choice.PairsWith].Name)
 		}
-		if option == owned {
-			return fmt.Errorf("%s dá a %s um segundo tipo, e %s é o tipo que ele já é", power.Name, optionName(power, owned), optionName(power, option))
-		}
-		if err := picksAreOptions(power, []string{option}); err != nil {
-			return err
-		}
+		return fmt.Errorf("%s não oferece %q a esta ficha: os pares são %s", power.Name, pick, strings.Join(labels, ", "))
 	}
 	return nil
 }

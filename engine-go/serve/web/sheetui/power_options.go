@@ -55,25 +55,12 @@ func optionsOf(p book.ClassPower, allPicks map[string][]string, owned map[string
 	return out
 }
 
-// pairedOptionsOf são as opções da escolha em PAR (o Companheiro Animal Aprimorado, p62): um item por escolha
-// do outro poder e opção desta que ela ainda não é — "Guardião → Fortão" (decisão do dono). O nome do companheiro
-// sai das opções do poder que o deu.
+// pairedOptionsOf são as opções da escolha em PAR (o Companheiro Animal Aprimorado, p62), as que o `PairOptions`
+// oferece à ficha.
 func pairedOptionsOf(p book.ClassPower, allPicks map[string][]string) []powerOption {
-	names := map[string]string{}
-	if of, known := book.ClassPowers()[p.Choice.PairsWith]; known && of.Choice != nil {
-		for _, o := range of.Choice.Offered() {
-			names[o.ID] = o.Name
-		}
-	}
 	out := []powerOption{}
-	for _, owned := range allPicks[p.Choice.PairsWith] {
-		for _, o := range p.Choice.Offered() {
-			if o.ID == owned {
-				continue
-			}
-			value := owned + ":" + o.ID
-			out = append(out, powerOption{Value: value, Label: names[owned] + " → " + o.Name, Count: countOf(allPicks[p.ID], value)})
-		}
+	for _, o := range p.Choice.PairOptions(allPicks[p.Choice.PairsWith]) {
+		out = append(out, powerOption{Value: o.Value, Label: o.Label, Count: countOf(allPicks[p.ID], o.Value)})
 	}
 	return out
 }

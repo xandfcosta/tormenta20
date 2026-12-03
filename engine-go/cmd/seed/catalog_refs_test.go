@@ -34,6 +34,8 @@ func TestTheSeedRefusesEveryUnknownCatalogReference(t *testing.T) {
 		{"specialistChoice", "Diplomacia", "opções de Especialista"},
 		// A escolha em PAR aponta um companheiro que a ficha tem (p62); este ela não tem.
 		{"pairedChoice", "montaria:fortao", "opções de Companheiro Animal Aprimorado"},
+		// …e um tipo que ele ainda não é.
+		{"pairedSameType", "guardiao:guardiao", "opções de Companheiro Animal Aprimorado"},
 		// A escolha de habilidade de raça aponta perícia ou poder (ALE-493).
 		{"raceAbilityPick", "Atuaçao", "opções de Deformidade"},
 	}
@@ -140,7 +142,7 @@ func sujaOCriar(t *testing.T, create map[string]json.RawMessage, field, wrong st
 		return trocaNaEscolhaDaArma(t, create, wrong)
 	case "specialistChoice":
 		return powerPickSwapped(t, create, "class.ladino.especialista", wrong)
-	case "pairedChoice":
+	case "pairedChoice", "pairedSameType":
 		return powerPickSwapped(t, create, "class.druida.companheiro-animal-aprimorado", wrong)
 	case "raceAbilityPick":
 		return raceAbilityPickSwapped(t, create, wrong)

@@ -102,7 +102,7 @@ type PowerChoice struct {
 	// Especialista em Escola já escolheu (p38).
 	AmongPicksOf string `json:"amongPicksOf,omitempty"`
 	// PairsWith é o poder cujas escolhas esta COMPLETA: a escolha é o par "escolha dele:opção desta" — o
-	// companheiro e o tipo novo do Companheiro Animal Aprimorado (p62). Ver `PairedPick`.
+	// companheiro e o tipo novo do Companheiro Animal Aprimorado (p62). Ver `PairOptions`.
 	PairsWith string `json:"pairsWith,omitempty"`
 }
 
@@ -115,11 +115,36 @@ type PowerChoiceOption struct {
 	MinLevel int `json:"minLevel"`
 }
 
-// PairedPick separa a escolha em PAR ("guardiao:fortao") na escolha do outro poder e na opção desta.
+// PairOption é um par que a escolha em PAR oferece: o valor que a ficha grava e o rótulo da tela.
+type PairOption struct {
+	Value string
+	Label string
+}
+
+// PairOptions são os pares que a escolha em PAR oferece à ficha cujas escolhas no outro poder são `owned`: um por
+// escolha dele e opção desta que ela ainda não é — "Guardião → Fortão" (decisão do dono). É a lista que a tela
+// desenha, e a ficha e a semente conferem por pertença a ela. A escolha do outro poder se nomeia pelas opções
+// DELE: as desta podem não incluí-la, e o Mágico só oferece os tipos mágicos.
 //
-//	PairedPick("guardiao:fortao") // "guardiao", "fortao", true
-func PairedPick(pick string) (of, option string, ok bool) {
-	return strings.Cut(pick, ":")
+//	ClassPowers()["class.druida.companheiro-animal-aprimorado"].Choice.PairOptions([]string{"guardiao"})
+//	// [{guardiao:ajudante Guardião → Ajudante} …]
+func (c PowerChoice) PairOptions(owned []string) []PairOption {
+	names := map[string]string{}
+	if of, known := ClassPowers()[c.PairsWith]; known && of.Choice != nil {
+		for _, o := range of.Choice.Offered() {
+			names[o.ID] = o.Name
+		}
+	}
+	out := []PairOption{}
+	for _, mine := range owned {
+		for _, o := range c.Offered() {
+			if o.ID == mine {
+				continue
+			}
+			out = append(out, PairOption{Value: mine + ":" + o.ID, Label: names[mine] + " → " + o.Name})
+		}
+	}
+	return out
 }
 
 // Offered são as opções que a escolha oferece. A lista do catálogo, quando ele

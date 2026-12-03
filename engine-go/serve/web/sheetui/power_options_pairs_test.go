@@ -28,4 +28,8 @@ func TestThePairedChoiceOffersEachOwnedCompanionWithEachNewType(t *testing.T) {
 	if !found {
 		t.Errorf("não há a opção guardiao:fortao escrita \"Guardião → Fortão\": %+v", options)
 	}
+	magical := book.ClassPowers()["class.druida.companheiro-animal-magico"]
+	if got := optionsOf(magical, picks, nil); len(got) != 8 || got[0].Label != "Guardião → Adepto" {
+		t.Errorf("o Mágico de dois companheiros oferece os quatro tipos mágicos a cada um, nomeados pelo livro: %+v", got)
+	}
 }
