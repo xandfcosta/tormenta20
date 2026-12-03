@@ -1,6 +1,6 @@
 package transcript
 
-// Parte 5 de 16 de `ClassPowers` (class_powers.go).
+// Parte 5 de 20 de `ClassPowers` (class_powers.go).
 var classPowersPart05 = []ClassPower{
 	{
 		ID:          "class.cacador.ambidestria",
@@ -165,7 +165,14 @@ var classPowersPart05 = []ClassPower{
 				{ID: "fortao", Name: "Fortão"},
 				{ID: "guardiao", Name: "Guardião"},
 				{ID: "perseguidor", Name: "Perseguidor"},
-				{ID: "montaria", Name: "Montaria"},
+				{ID: "cavalo", Name: "Montaria: cavalo", Note: "Grande"},
+				{ID: "ponei", Name: "Montaria: pônei", Note: "Médio"},
+				{ID: "cao-de-caca", Name: "Montaria: cão de caça", Note: "Médio ou Pequeno"},
+				{ID: "lobo-das-cavernas", Name: "Montaria: lobo-das-cavernas", Note: "Grande"},
+				{ID: "lobo", Name: "Montaria: lobo", Note: "Médio"},
+				{ID: "grifo", Name: "Montaria: grifo", Note: "Grande"},
+				{ID: "gorlogg", Name: "Montaria: gorlogg", Note: "Grande"},
+				{ID: "trobo", Name: "Montaria: trobo", Note: "Grande"},
 			},
 		},
 		Partner: &PartnerGrant{

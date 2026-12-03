@@ -22,14 +22,17 @@ type Character struct {
 	// só vale depois de usado (as Presas Primordiais, p135).
 	PowerUses []PowerUse `json:"powerUses"`
 	// WildShape é a Forma Selvagem em que o druida está, ou nil (p62-63).
-	WildShape    *WildShape `json:"wildShape,omitempty"`
-	Level        int        `json:"level"`
-	Strength     int        `json:"strength"`
-	Dexterity    int        `json:"dexterity"`
-	Constitution int        `json:"constitution"`
-	Intelligence int        `json:"intelligence"`
-	Wisdom       int        `json:"wisdom"`
-	Charisma     int        `json:"charisma"`
+	WildShape *WildShape `json:"wildShape,omitempty"`
+	// Mount é a montaria em que o personagem está, pela chave do parceiro (`Partner.Key`), ou vazio a pé
+	// (p261).
+	Mount        string `json:"mount,omitempty"`
+	Level        int    `json:"level"`
+	Strength     int    `json:"strength"`
+	Dexterity    int    `json:"dexterity"`
+	Constitution int    `json:"constitution"`
+	Intelligence int    `json:"intelligence"`
+	Wisdom       int    `json:"wisdom"`
+	Charisma     int    `json:"charisma"`
 
 	// Tibar é o dinheiro do personagem, e ele é CARGA: cada mil moedas ocupam um
 	// espaço (p141). Por isso vive no motor e não só na tela.

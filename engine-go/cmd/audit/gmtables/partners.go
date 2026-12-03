@@ -22,6 +22,9 @@ import (
 func partnerTargetWord(m transcript.Modifier) string {
 	switch m.Target.Kind {
 	case "attack":
+		if m.Target.Scope == "melee" {
+			return "ataques corpo a corpo"
+		}
 		return "testes de ataque"
 	case "defense":
 		return "Defesa"
@@ -40,23 +43,30 @@ var tierLabels = map[string]string{"iniciante": "Iniciante:", "veterano": "Veter
 
 // auditPartnerTypes confere os bônus constantes dos tipos de parceiro. O patamar com os MESMOS modificadores do
 // anterior é a decisão do dono para o perseguidor: o livro não escreve "muda para", e o bônus continua — o
-// trecho dele não traz número, e por isso ele é contado à parte, e não conferido.
-func auditPartnerTypes(pdf *bookpdf.Book) (tiers, carried int) {
+// trecho dele não traz número, e por isso ele é contado à parte, e não conferido. A espécie de montaria abre o
+// parágrafo do jeito da p262 (`mountParagraphStart`), e o deslocamento dela também se confere.
+func auditPartnerTypes(pdf *bookpdf.Book) (tiers, carried, metres int) {
 	for _, pt := range transcript.PartnerTypes {
 		withModifiers := false
 		for _, t := range pt.Tiers {
 			withModifiers = withModifiers || len(t.Modifiers) > 0
 		}
-		if !withModifiers {
+		if !withModifiers && pt.Mount == nil || len(pt.Tiers) == 0 {
 			continue
 		}
 		text := bookText(pdf, pt.BookPage)
 		start := partnerParagraphStart(text, pt.Name)
+		if pt.Mount != nil {
+			start = mountParagraphStart(text, pt.Name)
+		}
 		if start < 0 {
 			fail("o parceiro %s: a p%d não abre um parágrafo de tipo com esse nome", pt.Name, pt.BookPage)
 			continue
 		}
 		paragraph := partnerParagraph(text[start:])
+		if pt.Mount != nil {
+			metres += auditMountMetres(paragraph, pt)
+		}
 		var previous []transcript.Modifier
 		for _, t := range pt.Tiers {
 			if len(t.Modifiers) > 0 && reflect.DeepEqual(t.Modifiers, previous) {
@@ -77,8 +87,8 @@ func auditPartnerTypes(pdf *bookpdf.Book) (tiers, carried int) {
 			}
 		}
 	}
-	fmt.Printf("PARCEIROS (p260-261)  %d bônus conferidos, %d patamares que repetem o anterior\n", tiers, carried)
-	return tiers, carried
+	fmt.Printf("PARCEIROS (p260-262)  %d bônus conferidos, %d patamares que repetem o anterior\n", tiers, carried)
+	return tiers, carried, metres
 }
 
 // partnerTypeHeading é o começo do parágrafo de um tipo nas p260-261: o nome, a frase que o descreve ("Um
@@ -196,7 +206,8 @@ func partnerGivers() []partnerGiver {
 
 // auditPartnerTiers confere o patamar de cada poder que dá parceiro. O que sobe de patamar pela frase da
 // progressão, que o livro escreve na página do poder (o Autômato, p69) ou no quadro do Companheiro Animal (p62,
-// que o do caçador também cita), com ou sem a vírgula depois do nível. O que tem um patamar só, pelo "parceiro
+// que o do caçador também cita), com ou sem a vírgula depois do nível. O que já nasce veterano (a Montaria do
+// cavaleiro, p55; a Montaria Sagrada, p84) pela frase de quem "passa a fornecer" o mestre. O que tem um patamar só, pelo "parceiro
 // <tipo fixo> <patamar>" na página dele (o Homúnculo, p69; o Parceiro, p130).
 func auditPartnerTiers(pdf *bookpdf.Book) int {
 	powers := 0
@@ -212,6 +223,9 @@ func auditPartnerTiers(pdf *bookpdf.Book) int {
 			levels[t.Tier] = t.Level
 		}
 		progression := regexp.MustCompile(fmt.Sprintf(`No %dº nível,? ele muda para veterano e, no %dº nível, para mestre`, levels["veterano"], levels["mestre"]))
+		if levels["veterano"] == 1 {
+			progression = regexp.MustCompile(fmt.Sprintf(`parceiro veterano de seu tipo\. No %dº nível, passa a fornecer os benefícios de um parceiro mestre`, levels["mestre"]))
+		}
 		if !progression.MatchString(bookText(pdf, g.page)) && !progression.MatchString(bookText(pdf, companionBoxPage)) {
 			fail("%s: nem a p%d nem o quadro da p%d dizem %q", g.id, g.page, companionBoxPage, progression.String())
 		}
@@ -239,6 +253,11 @@ func auditCompanionUpgrades(pdf *bookpdf.Book) int {
 			continue
 		}
 		upgrades++
+		if p.Partner.Upgrades != druidCompanionID {
+			// O que aprimora outro parceiro (a Montaria Corajosa, p54) diz o aprimorado nos pré-requisitos dele.
+			says(bookText(pdf, p.BookPage), p.ID, "Pré-requisito: "+upgradedPowerName(p.Partner.Upgrades)+".")
+			continue
+		}
 		says(text, p.ID, fmt.Sprintf("Companheiro Animal, %dº nível de druida", p.MinLevel))
 		if p.Choice == nil || len(p.Choice.Options) < 2 || slices.Equal(optionIDs(p.Choice.Options), offeredBy[p.Partner.Upgrades]) {
 			continue
@@ -251,6 +270,19 @@ func auditCompanionUpgrades(pdf *bookpdf.Book) int {
 		says(text, p.ID, "entre "+strings.Join(names[:last], ", ")+" ou "+names[last])
 	}
 	return upgrades
+}
+
+// druidCompanionID é o Companheiro Animal do druida, o aprimorado do quadro da p62.
+const druidCompanionID = "class.druida.companheiro-animal"
+
+// upgradedPowerName é o nome, como o pré-requisito o escreve, do poder de classe que tem esse id.
+func upgradedPowerName(id string) string {
+	for _, p := range transcript.ClassPowers {
+		if p.ID == id {
+			return strings.TrimPrefix(p.Name, "Caminho: ")
+		}
+	}
+	return id
 }
 
 // optionIDs são os ids das opções de uma escolha, na ordem do catálogo.

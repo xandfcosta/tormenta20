@@ -88,6 +88,7 @@ func (r *Ruleset) collectionSystems(ch Character) []ecs.System {
 		spawnAll(func() []ActiveItem { return r.handsAsAnItem(ch) }),
 		r.armedLegsSystem(ch),
 		spawnAll(func() []ActiveItem { return r.wildShapeAsAnItem(ch) }),
+		spawnAll(func() []ActiveItem { return r.ridingAsAnItem(ch) }),
 	)
 }
 

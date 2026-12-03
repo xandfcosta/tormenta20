@@ -319,6 +319,14 @@ func LoadPlayState(ctx context.Context, q *sqlcgen.Queries, id int64, dto *Chara
 		dto.Stances = append(dto.Stances, StanceDTO{Flag: st.Flag, Steps: st.Steps, PmPaid: st.Pmpaid})
 	}
 
+	mounts, err := q.GetCharacterMount(ctx, id)
+	if err != nil {
+		return err
+	}
+	for _, partner := range mounts {
+		dto.Mount = partner
+	}
+
 	shapes, err := q.GetCharacterWildShape(ctx, id)
 	if err != nil {
 		return err

@@ -19,4 +19,8 @@ var ClassPowers = concat(
 	classPowersPart14,
 	classPowersPart15,
 	classPowersPart16,
+	classPowersPart17,
+	classPowersPart18,
+	classPowersPart19,
+	classPowersPart20,
 )

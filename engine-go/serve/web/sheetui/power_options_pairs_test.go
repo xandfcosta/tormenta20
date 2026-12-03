@@ -13,8 +13,10 @@ func TestThePairedChoiceOffersEachOwnedCompanionWithEachNewType(t *testing.T) {
 	improved := book.ClassPowers()["class.druida.companheiro-animal-aprimorado"]
 	picks := map[string][]string{"class.druida.companheiro-animal": {"guardiao", "combatente"}}
 	options := optionsOf(improved, picks, nil)
-	if len(options) != 14 {
-		t.Errorf("dois companheiros e oito tipos deram %d opções; são sete tipos novos para cada um, 14", len(options))
+	// Os tipos do Aprimorado são sete, mais as oito espécies de montaria no lugar da "montaria" (p262): cada
+	// companheiro tem quatorze tipos que ainda não é.
+	if len(options) != 28 {
+		t.Errorf("dois companheiros e quinze tipos deram %d opções; são quatorze tipos novos para cada um, 28", len(options))
 	}
 	found := false
 	for _, o := range options {

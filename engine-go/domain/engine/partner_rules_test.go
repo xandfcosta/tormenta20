@@ -124,19 +124,18 @@ func TestThePartnerBeyondTheLimitAddsNothing(t *testing.T) {
 func TestEveryPartnerPowerOptionIsAPartnerType(t *testing.T) {
 	book := primeBook(t)
 	powers := 0
-	check := func(id string, grant *PartnerGrant, choice *transcript.PowerChoice) {
+	check := func(id string, grant *transcript.PartnerGrant, choice *transcript.PowerChoice) {
 		if grant == nil || grant.Upgrades != "" {
 			return
 		}
 		powers++
-		if grant.Type != "" {
-			if book.partnerTypes[grant.Type] == nil {
-				t.Errorf("%s dá o tipo fixo %q, que não está em `transcript.PartnerTypes`", id, grant.Type)
-			}
-			return
+		if grant.Type != "" && book.partnerTypes[grant.Type] == nil {
+			t.Errorf("%s dá o tipo fixo %q, que não está em `transcript.PartnerTypes`", id, grant.Type)
 		}
 		if choice == nil || len(choice.Options) == 0 {
-			t.Errorf("%s dá parceiro sem tipo fixo e sem escolha de tipo: de onde sairia o tipo?", id)
+			if grant.Type == "" {
+				t.Errorf("%s dá parceiro sem tipo fixo e sem escolha de tipo: de onde sairia o tipo?", id)
+			}
 			return
 		}
 		for _, o := range choice.Options {

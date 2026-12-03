@@ -32,6 +32,7 @@ var notCloned = map[string]string{
 	"character_stances":           "estado de jogo: a cópia nasce sem postura",
 	"character_wild_shape":        "estado de jogo: a cópia nasce na forma dela",
 	"character_wild_shape_primal": "estado de jogo: a segunda forma da Forma Primal sai com a forma",
+	"character_mount":             "estado de jogo: a cópia nasce a pé",
 	// A CAMPANHA aponta para a ficha da mesa, e não o contrário: são da campanha, e o
 	// rascunho não tem campanha.
 	"campaign_members":      "da campanha: quem cria o membro é a entrada na mesa",

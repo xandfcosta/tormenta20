@@ -114,8 +114,14 @@ func TestEveryPartnerUpgradePointsAtAPartnerAndSaysWhatItGives(t *testing.T) {
 		if !givers[p.Partner.Upgrades] {
 			t.Errorf("%s aprimora o parceiro de %q, que não dá parceiro", p.ID, p.Partner.Upgrades)
 		}
-		if p.Partner.Gives != PartnerSecondType && p.Partner.Gives != PartnerDoubled {
-			t.Errorf("%s dá %q ao parceiro; o motor sabe %q e %q", p.ID, p.Partner.Gives, PartnerSecondType, PartnerDoubled)
+		switch p.Partner.Gives {
+		case PartnerSecondType, PartnerDoubled:
+		case PartnerBenefit:
+			if len(p.Partner.Modifiers) == 0 {
+				t.Errorf("%s dá %q ao parceiro, e não diz quais modificadores", p.ID, PartnerBenefit)
+			}
+		default:
+			t.Errorf("%s dá %q ao parceiro; o motor sabe %q, %q e %q", p.ID, p.Partner.Gives, PartnerSecondType, PartnerDoubled, PartnerBenefit)
 		}
 	}
 	if upgrades == 0 {

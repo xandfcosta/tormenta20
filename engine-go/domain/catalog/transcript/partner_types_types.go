@@ -8,6 +8,18 @@ type PartnerType struct {
 	Name     string        `json:"name"`
 	BookPage int           `json:"bookPage"`
 	Tiers    []PartnerTier `json:"tiers"`
+	// Mount diz que o tipo é uma espécie de montaria (p262): o benefício dela só vale montado.
+	Mount *PartnerMount `json:"mount,omitempty"`
+}
+
+// PartnerMount é o que a espécie de montaria tem além do benefício: o tamanho, que decide quem a monta e entra
+// na Furtividade de quem está montado (p261), e a espécie cujos números ela usa — o pônei e o lobo têm os do
+// cavalo e do lobo-das-cavernas, com o tamanho Médio (p262).
+type PartnerMount struct {
+	// Sizes são os portes da espécie, do menor ao maior, na chave do tamanho ("medio", "grande"). O cão de caça
+	// tem dois, "médio ou pequeno": monta-se o menor que seja maior que o personagem.
+	Sizes  []string `json:"sizes"`
+	SameAs string   `json:"sameAs,omitempty"`
 }
 
 // PartnerTier é o que o tipo dá num patamar (iniciante, veterano ou mestre). Os modificadores são o que o motor
@@ -16,6 +28,12 @@ type PartnerTier struct {
 	Tier      string     `json:"tier"`
 	Modifiers []Modifier `json:"modifiers,omitzero"`
 	Unmodeled string     `json:"unmodeled,omitempty"`
+	// LandMetres e FlyMetres são o deslocamento que a montaria dá a quem a monta: "seu deslocamento muda para
+	// 12m" (p262). Zero é o do personagem.
+	LandMetres int `json:"landMetres,omitempty"`
+	FlyMetres  int `json:"flyMetres,omitempty"`
+	// Unrideable é o patamar em que a montaria ainda não se monta: o grifo iniciante é um filhote (p262).
+	Unrideable bool `json:"unrideable,omitempty"`
 }
 
 // PartnerGrant é o que um poder faz com parceiros (p260). O que DÁ um traz os níveis em que ele muda de patamar
@@ -29,6 +47,9 @@ type PartnerGrant struct {
 	Type     string `json:"type,omitempty"`
 	Upgrades string `json:"upgrades,omitempty"`
 	Gives    string `json:"gives,omitempty"`
+	// Modifiers é o que o parceiro deste poder dá além do tipo: os +5 em Cavalgar do cavalo do cavaleiro (p55),
+	// ou o +1d6 que a Montaria Corajosa dá à montaria (p54, `Gives: "benefit"`). Na montaria, só vale montado.
+	Modifiers []Modifier `json:"modifiers,omitzero"`
 }
 
 // PartnerTierAt é o nível a partir do qual o parceiro tem o patamar: na classe que concede o poder, ou o do

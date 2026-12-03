@@ -70,7 +70,7 @@ func Routes(r chi.Router, s Scene) {
 	r.Post("/personagens/{id}/acoes/magia/{efeito}/{opcao}", s.sheetCommand(actsOnSpell))
 	r.Post("/personagens/{id}"+arcaneBoltPath, s.sheetCommand(firesArcaneBolt))
 	r.Post("/personagens/{id}/acoes/investida-imprudente/{arma}", s.sheetCommand(chargesTheTarget(engine.ChargeReckless)))
-	// OS EFEITOS: quatro donos de estado, quatro caminhos.
+	// OS EFEITOS: cada dono de estado tem o caminho dele.
 	r.Post("/personagens/{id}/efeitos/condicao/{cond}", s.sheetCommand(toggleBookCondition))
 	r.Post("/personagens/{id}/efeitos/aplica/{magia}", s.sheetCommand(applySpellBuff))
 	r.Post("/personagens/{id}/efeitos/encerra/{efeito}", s.sheetCommand(endAppliedEffect))
@@ -79,6 +79,7 @@ func Routes(r chi.Router, s Scene) {
 	r.Post("/personagens/{id}/efeitos/declaracao/{flag}", s.sheetCommand(endDeclaration))
 	r.Post("/personagens/{id}/declara/{flag}", s.sheetCommand(declares))
 	r.Post("/personagens/{id}/efeitos/forma-selvagem", s.sheetCommand(leaveWildShape))
+	r.Post("/personagens/{id}/efeitos/montaria", s.sheetCommand(dismounts))
 	// O SITUACIONAL manda a CHAVE do condicional, que é um encadeado com `::` e
 	// texto livre do catálogo dentro — por isso ela vai por SINAL e não no
 	// caminho. É a exceção da ficha, e a razão dela é o formato da chave.
@@ -117,6 +118,7 @@ func Routes(r chi.Router, s Scene) {
 	r.Post("/personagens/{id}/poderes/usa/{poder}", s.sheetCommand(usePower))
 	r.Post("/personagens/{id}/poderes/postura/{flag}/entra", s.sheetCommand(enterStance))
 	r.Post("/personagens/{id}/poderes/forma-selvagem", s.sheetCommand(takeWildShape))
+	r.Post("/personagens/{id}/poderes/monta/{parceiro}", s.sheetCommand(mountsThePartner))
 	// AS ESCOLHAS do diálogo.
 	r.Post("/personagens/{id}/poderes/escolhe/{poder}", s.sheetCommand(pickPower))
 	r.Post("/personagens/{id}/poderes/escolha/{poder}/{opcao}", s.sheetCommand(pickPowerOption))

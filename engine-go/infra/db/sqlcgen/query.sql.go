@@ -184,6 +184,15 @@ func (q *Queries) ClearCharacterDamage(ctx context.Context, characterid int64) e
 	return err
 }
 
+const clearCharacterMount = `-- name: ClearCharacterMount :exec
+DELETE FROM character_mount WHERE characterId = ?
+`
+
+func (q *Queries) ClearCharacterMount(ctx context.Context, characterid int64) error {
+	_, err := q.db.ExecContext(ctx, clearCharacterMount, characterid)
+	return err
+}
+
 const clearCharacterPowerUses = `-- name: ClearCharacterPowerUses :exec
 DELETE FROM character_power_uses WHERE characterId = ?
 `
@@ -1516,6 +1525,34 @@ func (q *Queries) GetCharacterDamage(ctx context.Context, characterid int64) (Ge
 	var i GetCharacterDamageRow
 	err := row.Scan(&i.Hpdamage, &i.Mpspent)
 	return i, err
+}
+
+const getCharacterMount = `-- name: GetCharacterMount :many
+SELECT partner FROM character_mount WHERE characterId = ?
+`
+
+// :many pela razao da forma selvagem: a pe nao ha linha, e isso e o caso comum.
+func (q *Queries) GetCharacterMount(ctx context.Context, characterid int64) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, getCharacterMount, characterid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var partner string
+		if err := rows.Scan(&partner); err != nil {
+			return nil, err
+		}
+		items = append(items, partner)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const getCharacterOwner = `-- name: GetCharacterOwner :one
@@ -4634,6 +4671,21 @@ type SaveCharacterDamageParams struct {
 
 func (q *Queries) SaveCharacterDamage(ctx context.Context, arg SaveCharacterDamageParams) error {
 	_, err := q.db.ExecContext(ctx, saveCharacterDamage, arg.Characterid, arg.Hpdamage, arg.Mpspent)
+	return err
+}
+
+const saveCharacterMount = `-- name: SaveCharacterMount :exec
+INSERT INTO character_mount (characterId, partner) VALUES (?, ?)
+ON CONFLICT (characterId) DO UPDATE SET partner = excluded.partner
+`
+
+type SaveCharacterMountParams struct {
+	Characterid int64  `json:"characterid"`
+	Partner     string `json:"partner"`
+}
+
+func (q *Queries) SaveCharacterMount(ctx context.Context, arg SaveCharacterMountParams) error {
+	_, err := q.db.ExecContext(ctx, saveCharacterMount, arg.Characterid, arg.Partner)
 	return err
 }
 

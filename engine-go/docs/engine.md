@@ -554,9 +554,10 @@ de cena do Símbolo Sagrado Energizado pede (p58), e por isso o símbolo de outr
 
 O poder que dá parceiro o DECLARA (`Partner`, com os níveis em que ele muda de patamar), e pode ser de classe
 ou geral (o Parceiro, p130). O patamar do poder de classe conta o nível NA CLASSE que o concede; o do poder geral,
-o nível do personagem, porque não há classe. O tipo sai da escolha do poder, ou do próprio `Partner` quando é
-fixo (`Type`: o Homúnculo é sempre ajudante, p69); o que cada tipo dá em cada patamar é do catálogo
-(`transcript.PartnerTypes`, p260-261). O `PartnersOf` devolve a lista que a ficha mostra e o limite do patamar
+o nível do personagem, porque não há classe. O tipo sai da escolha do poder; o `Type` do próprio `Partner` é o
+tipo de quem não escolheu — o fixo (o Homúnculo é sempre ajudante, p69) ou o que o livro dá até o mestre dizer outro
+(a Montaria do cavaleiro é um cavalo, p55). O que cada tipo dá em cada patamar é do catálogo
+(`transcript.PartnerTypes`, p260-262). O `PartnersOf` devolve a lista que a ficha mostra e o limite do patamar
 do PERSONAGEM (`PartnerLimit`), e a ficha escreve o limite que recebeu em vez de recontá-lo; o
 `partnerActiveItems` é a fonte da coleta, que só põe o bônus de quem cabe. **O que passou do limite continua na lista e não soma** (p260): a ficha o mostra marcado, e quem
 fica de fora é quem chegou depois: na ordem em que a ficha PEGOU os poderes, que é a da lista de poderes dela e
@@ -572,7 +573,19 @@ o PAR "companheiro:tipo novo" (`PowerChoice.PairsWith`), e os pares que a ficha 
 ainda não é — saem de um lugar só, o `PowerChoice.PairOptions`: a tela os desenha, e a ficha e a semente conferem
 por pertença. O dobro (`PartnerDoubled`) vale só para o tipo ORIGINAL,
 o primeiro, e a escolha é o companheiro (`AmongPicksOf`). O aprimoramento de um companheiro que a ficha não tem não
-acha ninguém, e a escolha o recusa ao gravar.
+acha ninguém, e a escolha o recusa ao gravar. O terceiro jeito, `PartnerBenefit`, não pede escolha: soma os
+`Modifiers` do aprimoramento ao parceiro que ele aprimora (a Montaria Corajosa, p54, dá +1d6 no dano corpo a corpo).
+
+**A montaria só dá o benefício MONTADA** (p261). A espécie é o tipo dela (`PartnerType.Mount`, com os tamanhos), e o
+patamar traz o deslocamento e o voo. O `settleTheMount` dá o VEREDITO num lugar só: se o parceiro se monta
+(`Rideable`; o grifo filhote, não), em que porte leva o personagem, por que não pode montá-lo agora
+(`Partner.MountRefusal`, com a página) e se ele está nele (`Mounted`). `Character.Mount` guarda a chave do parceiro,
+e montado só vale o que cabe no limite e é maior que o personagem. O benefício da espécie, e o que um aprimoramento soma a uma montaria, ficam
+em `WhenMounted`, fora do bônus do parceiro. **Tudo o que estar montado faz tem UMA fonte na coleta**, o
+`ridingAsAnItem`: o `WhenMounted`, o deslocamento da montaria no lugar do da raça, o tamanho dela na Furtividade e o
+−2 no ataque à distância que o Ginete tira. A conta da ficha os mostra juntos, com o nome "Montado". A folha
+mostra a recusa do parceiro e o gesto devolve a mesma (`Ruleset.MountRefusal` só a acha pela chave): uma condição
+nova de montar entra no `settleTheMount`, e as duas pontas a recebem juntas.
 
 ### Os acumuladores moram numa entidade SINGLETON
 

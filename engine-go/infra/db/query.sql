@@ -784,6 +784,17 @@ DO UPDATE SET secondForm = excluded.secondForm, weaponFrom = excluded.weaponFrom
 -- name: ClearCharacterWildShapePrimal :exec
 DELETE FROM character_wild_shape_primal WHERE characterId = ?;
 
+-- name: GetCharacterMount :many
+-- :many pela razao da forma selvagem: a pe nao ha linha, e isso e o caso comum.
+SELECT partner FROM character_mount WHERE characterId = ?;
+
+-- name: SaveCharacterMount :exec
+INSERT INTO character_mount (characterId, partner) VALUES (?, ?)
+ON CONFLICT (characterId) DO UPDATE SET partner = excluded.partner;
+
+-- name: ClearCharacterMount :exec
+DELETE FROM character_mount WHERE characterId = ?;
+
 -- name: ListCampaignItemPatches :many
 -- A emenda de catalogo de UMA campanha: o mundo dela.
 --

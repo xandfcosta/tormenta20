@@ -122,9 +122,18 @@ var PartnerTypes = []PartnerType{
 		Name:     "Montaria",
 		BookPage: 261,
 		Tiers: []PartnerTier{
-			{Tier: "iniciante", Unmodeled: "o benefício é o da montaria escolhida (p262)"},
-			{Tier: "veterano", Unmodeled: "o benefício é o da montaria escolhida (p262)"},
-			{Tier: "mestre", Unmodeled: "o benefício é o da montaria escolhida (p262)"},
+			{
+				Tier:      "iniciante",
+				Unmodeled: "o benefício é o da espécie: escolha a espécie da montaria em Por nível (p262)",
+			},
+			{
+				Tier:      "veterano",
+				Unmodeled: "o benefício é o da espécie: escolha a espécie da montaria em Por nível (p262)",
+			},
+			{
+				Tier:      "mestre",
+				Unmodeled: "o benefício é o da espécie: escolha a espécie da montaria em Por nível (p262)",
+			},
 		},
 	},
 	{
@@ -228,5 +237,168 @@ var PartnerTypes = []PartnerType{
 				Unmodeled: "pode usar Olhos nas Costas",
 			},
 		},
+	},
+	{
+		ID:       "cavalo",
+		Name:     "Cavalo",
+		BookPage: 262,
+		Tiers: []PartnerTier{
+			{
+				Tier:       "iniciante",
+				Unmodeled:  "uma ação de movimento extra por turno, só para se deslocar",
+				LandMetres: 12,
+			},
+			{
+				Tier: "veterano",
+				Modifiers: []Modifier{
+					{Target: ModifierTarget{Kind: "attack", Scope: "melee"}, Amount: 2, BonusType: "untyped"},
+				},
+				Unmodeled:  "uma ação de movimento extra por turno, só para se deslocar",
+				LandMetres: 15,
+			},
+			{
+				Tier: "mestre",
+				Modifiers: []Modifier{
+					{Target: ModifierTarget{Kind: "attack", Scope: "melee"}, Amount: 2, BonusType: "untyped"},
+				},
+				Unmodeled:  "duas ações de movimento extras por turno, só para se deslocar",
+				LandMetres: 15,
+			},
+		},
+		Mount: &PartnerMount{Sizes: []string{"grande"}},
+	},
+	{
+		ID:       "ponei",
+		Name:     "Pônei",
+		BookPage: 262,
+		Tiers:    nil,
+		Mount:    &PartnerMount{Sizes: []string{"medio"}, SameAs: "cavalo"},
+	},
+	{
+		ID:       "cao-de-caca",
+		Name:     "Cão de caça",
+		BookPage: 262,
+		Tiers: []PartnerTier{
+			{
+				Tier:       "iniciante",
+				Unmodeled:  "faro; uma ação de movimento extra por turno, só para se deslocar",
+				LandMetres: 9,
+			},
+			{
+				Tier:       "veterano",
+				Modifiers:  []Modifier{{Target: ModifierTarget{Kind: "defense"}, Amount: 2, BonusType: "untyped"}},
+				Unmodeled:  "faro; uma ação de movimento extra por turno, só para se deslocar",
+				LandMetres: 12,
+			},
+			{
+				Tier:       "mestre",
+				Modifiers:  []Modifier{{Target: ModifierTarget{Kind: "defense"}, Amount: 2, BonusType: "untyped"}},
+				Unmodeled:  "faro; uma ação de movimento extra por turno, só para se deslocar; uma vez por rodada, ao acertar um ataque corpo a corpo, a manobra derrubar como ação livre",
+				LandMetres: 12,
+			},
+		},
+		Mount: &PartnerMount{Sizes: []string{"pequeno", "medio"}},
+	},
+	{
+		ID:       "lobo-das-cavernas",
+		Name:     "Lobo-das-cavernas",
+		BookPage: 262,
+		Tiers: []PartnerTier{
+			{
+				Tier:       "iniciante",
+				Unmodeled:  "uma ação de movimento extra por turno, só para se deslocar",
+				LandMetres: 12,
+			},
+			{
+				Tier:       "veterano",
+				Unmodeled:  "uma ação de movimento extra por turno, só para se deslocar; uma vez por rodada, +1d8 numa rolagem de dano corpo a corpo",
+				LandMetres: 15,
+			},
+			{
+				Tier:       "mestre",
+				Unmodeled:  "uma ação de movimento extra por turno, só para se deslocar; uma vez por rodada, +1d8 numa rolagem de dano corpo a corpo; uma vez por rodada, ao acertar um ataque corpo a corpo, a manobra derrubar como ação livre",
+				LandMetres: 15,
+			},
+		},
+		Mount: &PartnerMount{Sizes: []string{"grande"}},
+	},
+	{
+		ID:       "lobo",
+		Name:     "Lobo",
+		BookPage: 262,
+		Tiers:    nil,
+		Mount:    &PartnerMount{Sizes: []string{"medio"}, SameAs: "lobo-das-cavernas"},
+	},
+	{
+		ID:       "grifo",
+		Name:     "Grifo",
+		BookPage: 262,
+		Tiers: []PartnerTier{
+			{
+				Tier:       "iniciante",
+				Unmodeled:  "uma vez por rodada, +1d8 numa rolagem de dano corpo a corpo; é um filhote, e não se monta",
+				Unrideable: true,
+			},
+			{
+				Tier:      "veterano",
+				Unmodeled: "uma vez por rodada, +1d8 numa rolagem de dano corpo a corpo",
+				FlyMetres: 18,
+			},
+			{
+				Tier:      "mestre",
+				Unmodeled: "uma vez por rodada, +1d8 numa rolagem de dano corpo a corpo; uma ação de movimento extra por turno, só para se deslocar",
+				FlyMetres: 18,
+			},
+		},
+		Mount: &PartnerMount{Sizes: []string{"grande"}},
+	},
+	{
+		ID:       "gorlogg",
+		Name:     "Gorlogg",
+		BookPage: 262,
+		Tiers: []PartnerTier{
+			{
+				Tier:       "iniciante",
+				Unmodeled:  "uma vez por rodada, +1d6 numa rolagem de dano corpo a corpo",
+				LandMetres: 12,
+			},
+			{
+				Tier:       "veterano",
+				Unmodeled:  "uma vez por rodada, +1d10 numa rolagem de dano corpo a corpo",
+				LandMetres: 12,
+			},
+			{
+				Tier:       "mestre",
+				Unmodeled:  "uma vez por rodada, +2d8 numa rolagem de dano corpo a corpo",
+				LandMetres: 15,
+			},
+		},
+		Mount: &PartnerMount{Sizes: []string{"grande"}},
+	},
+	{
+		ID:       "trobo",
+		Name:     "Trobo",
+		BookPage: 262,
+		Tiers: []PartnerTier{
+			{
+				Tier:       "iniciante",
+				Modifiers:  []Modifier{{Target: ModifierTarget{Kind: "resistance"}, Amount: 1, BonusType: "untyped"}},
+				Unmodeled:  "uma ação de movimento extra por turno, só para se deslocar",
+				LandMetres: 9,
+			},
+			{
+				Tier:       "veterano",
+				Modifiers:  []Modifier{{Target: ModifierTarget{Kind: "resistance"}, Amount: 2, BonusType: "untyped"}},
+				Unmodeled:  "uma ação de movimento extra por turno, só para se deslocar",
+				LandMetres: 12,
+			},
+			{
+				Tier:       "mestre",
+				Modifiers:  []Modifier{{Target: ModifierTarget{Kind: "resistance"}, Amount: 5, BonusType: "untyped"}},
+				Unmodeled:  "uma ação de movimento extra por turno, só para se deslocar",
+				LandMetres: 12,
+			},
+		},
+		Mount: &PartnerMount{Sizes: []string{"grande"}},
 	},
 }

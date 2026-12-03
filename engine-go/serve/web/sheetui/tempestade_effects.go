@@ -138,3 +138,11 @@ func buffCircleOptions(v View) []filterOption {
 	}
 	return options
 }
+
+// effectEndLabel é o gesto que tira o efeito: "Encerrar", ou o próprio dele ("Desmontar").
+func effectEndLabel(e activeEffect) string {
+	if e.End != "" {
+		return e.End
+	}
+	return "Encerrar"
+}
