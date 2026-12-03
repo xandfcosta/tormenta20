@@ -4,13 +4,15 @@ package transcript
 var classPowersPart12 = []ClassPower{
 	{
 		ID:            "class.inventor.homunculo",
+		Modeled:       []string{"o parceiro ajudante iniciante, que ocupa uma vaga no limite de parceiros"},
 		ClassName:     "Inventor",
 		Name:          "Homúnculo",
-		Description:   "Possui homúnculo (Minúsculo, alquímico). Telepatia em alcance longo. Obedece ordens. Parceiro iniciante. Pode perder 1d6 PV para homúnculo virar guardião iniciante até fim cena.",
+		Description:   "Possui um homúnculo, criatura Minúscula feita de alquimia, com quem se comunica por telepatia em alcance longo; ele obedece a suas ordens, dentro do que o tamanho permite. É um parceiro ajudante iniciante. Pode perder 1d6 PV para o homúnculo assumir uma forma que o protege e ser também um parceiro guardião iniciante até o fim da cena.",
 		BookPage:      69,
 		UID:           "pwr_lqarhf4cm6",
-		Unmodeled:     "é parceiro, e a regra de parceiros é da p260 (ALE-425)",
+		Unmodeled:     "o benefício do ajudante, que é em palavras, e a forma guardiã até o fim da cena (ALE-747)",
 		Prerequisites: []Prerequisite{{Kind: "power", ID: "class.inventor.alquimista-iniciado"}},
+		Partner:       &PartnerGrant{Tiers: []PartnerTierAt{{ClassLevel: 1, Tier: "iniciante"}}, Type: "ajudante"},
 	},
 	{
 		ID:          "class.inventor.invencao-potente",

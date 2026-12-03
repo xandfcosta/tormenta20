@@ -552,9 +552,11 @@ de cena do Símbolo Sagrado Energizado pede (p58), e por isso o símbolo de outr
 
 ### O parceiro é fonte da coleta, depois da classe
 
-O poder que dá parceiro o DECLARA (`ClassPower.Partner`, com os níveis na classe em que ele muda de patamar),
-e o tipo sai da escolha do poder; o que cada tipo dá em cada patamar é do catálogo
-(`transcript.PartnerTypes`, p260-261). O `PartnersOf` devolve a lista que a ficha mostra e o limite do patamar
+O poder que dá parceiro o DECLARA (`Partner`, com os níveis em que ele muda de patamar), e pode ser de classe
+ou geral (o Parceiro, p130). O patamar do poder de classe conta o nível NA CLASSE que o concede; o do poder geral,
+o nível do personagem, porque não há classe. O tipo sai da escolha do poder, ou do próprio `Partner` quando é
+fixo (`Type`: o Homúnculo é sempre ajudante, p69); o que cada tipo dá em cada patamar é do catálogo
+(`transcript.PartnerTypes`, p260-261). Os poderes de classe vêm antes dos gerais na disputa pelo limite. O `PartnersOf` devolve a lista que a ficha mostra e o limite do patamar
 do PERSONAGEM (`PartnerLimit`), e a ficha escreve o limite que recebeu em vez de recontá-lo; o
 `partnerActiveItems` é a fonte da coleta, que só põe o bônus de quem cabe. **O que passou do limite continua na lista e não soma** (p260): a ficha o mostra marcado, e quem
 fica de fora é quem chegou depois, na ordem das escolhas. O tipo sem bônus constante (o ajudante, o dado do

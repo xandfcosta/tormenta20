@@ -226,6 +226,8 @@ type GeneralPower struct {
 	Uid       string     `json:"uid"`
 	Name      string     `json:"name"`
 	Modifiers []Modifier `json:"modifiers"`
+	// Partner é o parceiro que o poder dá (o Parceiro, p130), lido como o do poder de classe.
+	Partner *PartnerGrant `json:"partner"`
 }
 
 // GrantedPower é o poder concedido do deus — só o nome e os modificadores são

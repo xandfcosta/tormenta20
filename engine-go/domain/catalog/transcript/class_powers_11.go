@@ -102,14 +102,38 @@ var classPowersPart11 = []ClassPower{
 		PowerUID:  "pwr_qbiyubn2cs",
 	},
 	{
-		ID:            "class.inventor.automato",
+		ID: "class.inventor.automato",
+		Modeled: []string{
+			"o parceiro do tipo escolhido, no patamar do nível de inventor e dentro do limite de parceiros",
+			"o bônus constante do tipo, somado ao dono",
+		},
 		ClassName:     "Inventor",
 		Name:          "Autômato",
-		Description:   "Fabrica autômato (construto). Parceiro iniciante de um tipo (ajudante/assassino/atirador/combatente/guardião/montaria/vigilante). L7 vira veterano, L15 mestre. Se destruído, novo com semana de trabalho e T$ 100.",
+		Description:   "Fabrica um autômato, construto que obedece a seus comandos: um parceiro iniciante do tipo escolhido entre ajudante, assassino, atirador, combatente, guardião, montaria ou vigilante, que vira veterano no 7º e mestre no 15º nível. Se for destruído, fabrica outro com uma semana de trabalho e T$ 100.",
 		BookPage:      69,
 		UID:           "pwr_6oxiznn73r",
-		Unmodeled:     "é parceiro, e a regra de parceiros é da p260 (ALE-425)",
+		Unmodeled:     "o benefício do tipo que não é bônus constante — dado de dano, Ataque Furtivo, habilidade emprestada, a montaria da p262 (ALE-745) — e passar o parceiro a outro personagem (p260, ALE-747)",
 		Prerequisites: []Prerequisite{{Kind: "power", ID: "class.inventor.engenhoqueiro"}},
+		Choice: &PowerChoice{
+			Kind:  "companion",
+			Label: "Tipo de autômato",
+			Options: []PowerChoiceOption{
+				{ID: "ajudante", Name: "Ajudante"},
+				{ID: "assassino", Name: "Assassino"},
+				{ID: "atirador", Name: "Atirador"},
+				{ID: "combatente", Name: "Combatente"},
+				{ID: "guardiao", Name: "Guardião"},
+				{ID: "montaria", Name: "Montaria"},
+				{ID: "vigilante", Name: "Vigilante"},
+			},
+		},
+		Partner: &PartnerGrant{
+			Tiers: []PartnerTierAt{
+				{ClassLevel: 1, Tier: "iniciante"},
+				{ClassLevel: 7, Tier: "veterano"},
+				{ClassLevel: 15, Tier: "mestre"},
+			},
+		},
 	},
 	{
 		ID:            "class.inventor.automato-prototipado",
