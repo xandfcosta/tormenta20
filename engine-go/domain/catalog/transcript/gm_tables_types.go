@@ -37,3 +37,6 @@ type ChaosCard struct {
 	Card    string `json:"card"`
 	Effect  string `json:"effect"`
 }
+
+// Covers diz se a carta casa a rolagem de 1d%. É o `engine.RollRange`, que o Improviso usa para achar a linha.
+func (c ChaosCard) Covers(r int) bool { return r >= c.RollMin && r <= c.RollMax }

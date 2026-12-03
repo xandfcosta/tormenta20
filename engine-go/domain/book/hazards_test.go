@@ -43,19 +43,19 @@ func TestTheTrapCarriesWhatTheMasterRolls(t *testing.T) {
 // do mestre e a linha da página Perigos da mesa — a leem daqui.
 func TestTheTrapSheetIsWrittenShortForEveryScreen(t *testing.T) {
 	needle, _ := HazardByID("agulha-envenenada")
-	if got, want := needle.Trap.DamageWritten(), "1 perfuração + 1d12 perda de vida por veneno"; got != want {
+	if got, want := TrapDamageWritten(*needle.Trap), "1 perfuração + 1d12 perda de vida por veneno"; got != want {
 		t.Errorf("o dano da agulha se escreve %q; want %q", got, want)
 	}
-	if got, want := needle.Trap.SaveWritten(), "Reflexos CD 20 evita"; got != want {
+	if got, want := TrapSaveWritten(*needle.Trap), "Reflexos CD 20 evita"; got != want {
 		t.Errorf("a resistência da agulha se escreve %q; want %q", got, want)
 	}
 	net, _ := HazardByID("arame-farpado")
-	if net.Trap.SaveWritten() != "" {
-		t.Errorf("o arame farpado não tem resistência, e ela se escreve %q", net.Trap.SaveWritten())
+	if TrapSaveWritten(*net.Trap) != "" {
+		t.Errorf("o arame farpado não tem resistência, e ela se escreve %q", TrapSaveWritten(*net.Trap))
 	}
 	symbol, _ := HazardByID("simbolo-do-medo")
-	if symbol.Trap.DamageWritten() != "" {
-		t.Errorf("o Símbolo do Medo não tem dano, e ele se escreve %q", symbol.Trap.DamageWritten())
+	if TrapDamageWritten(*symbol.Trap) != "" {
+		t.Errorf("o Símbolo do Medo não tem dano, e ele se escreve %q", TrapDamageWritten(*symbol.Trap))
 	}
 }
 
@@ -80,10 +80,10 @@ func TestTheComplexHazardCarriesItsObjectiveAndActions(t *testing.T) {
 			hide = a
 		}
 	}
-	if hide.Name == "" || hide.Test != "" || hide.DC != 0 || hide.Written() != "Esconder-se · sem teste" {
-		t.Errorf("Esconder-se, na tempestade, não tem teste (p321), e veio %+v escrito %q", hide, hide.Written())
+	if hide.Name == "" || hide.Test != "" || hide.DC != 0 || HazardActionWritten(hide) != "Esconder-se · sem teste" {
+		t.Errorf("Esconder-se, na tempestade, não tem teste (p321), e veio %+v escrito %q", hide, HazardActionWritten(hide))
 	}
-	if got, want := run.Written(), "Correr · Atletismo CD 20"; got != want {
+	if got, want := HazardActionWritten(run), "Correr · Atletismo CD 20"; got != want {
 		t.Errorf("a ação Correr se escreve %q; want %q", got, want)
 	}
 }

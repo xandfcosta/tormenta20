@@ -1,15 +1,15 @@
 package book
 
-import "slices"
+import (
+	"slices"
+
+	"t20engine/domain/catalog/transcript"
+)
 
 // PowerChange é o que um item EMPUNHADO muda em poderes de quem o empunha: a ação que eles custam, e o
 // aviso da linha deles quando a mudança não é número que o motor guarde. É a forma do Alaúde Élfico e do
 // Tambor das Profundezas (p158).
-type PowerChange struct {
-	Powers []string `json:"powers"`
-	Action string   `json:"action"`
-	Note   string   `json:"note"`
-}
+type PowerChange = transcript.PowerChange
 
 // ActivationHeld é o poder como ele fica para quem empunha os itens `wielded` (ids do catálogo), e os
 // avisos que os itens deixam na linha dele.

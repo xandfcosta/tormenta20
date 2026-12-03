@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"t20engine/domain/catalog"
+	"t20engine/domain/catalog/transcript"
 )
 
 // Os quatro tipos de perigo (p317-321), como o recurso `hazards` os guarda (ver GLOSSARY, **perigo**).
@@ -43,23 +44,14 @@ type Hazard struct {
 }
 
 // HazardComplex é a ficha do perigo complexo: uma cena por si só, montada sobre o teste estendido.
-type HazardComplex struct {
-	ND        float64          `json:"nd"`
-	Objective string           `json:"objective"`
-	Actions   []HazardAction   `json:"actions"`
-	Clock     *HazardClockSpec `json:"clock"`
-	Counters  []HazardCounter  `json:"counters"`
-	Lengths   []HazardLength   `json:"lengths"`
-	// Foresees é o que a ficha prevê para o fim do relógio ou para cada falha, só para o mestre.
-	Foresees string `json:"foresees"`
-}
+type HazardComplex = transcript.HazardComplex
 
-// ActionWritten é a ação pelo nome, escrita como a tela a escreve ("Derrubar Porta · Força CD 30"), ou o nome
+// ComplexActionWritten é a ação pelo nome, escrita como a tela a escreve ("Derrubar Porta · Força CD 30"), ou o nome
 // sozinho quando a ficha não a tem.
-func (c HazardComplex) ActionWritten(name string) string {
+func ComplexActionWritten(c HazardComplex, name string) string {
 	for _, a := range c.Actions {
 		if a.Name == name {
-			return a.Written()
+			return HazardActionWritten(a)
 		}
 	}
 	return name
@@ -67,17 +59,11 @@ func (c HazardComplex) ActionWritten(name string) string {
 
 // HazardAction é uma ação do perigo complexo: o nome, a perícia e a CD, e o que ela faz. Sem perícia, não há
 // teste; Varies diz que a CD — ou, sem perícia, a própria perícia — varia.
-type HazardAction struct {
-	Name        string `json:"name"`
-	Test        string `json:"test"`
-	DC          int    `json:"dc"`
-	Varies      bool   `json:"varies"`
-	Description string `json:"description"`
-}
+type HazardAction = transcript.HazardAction
 
-// Written é a ação como a tela a escreve: "Correr · Atletismo CD 20", "Avançar · Sobrevivência ou outras, CD
+// HazardActionWritten é a ação como a tela a escreve: "Correr · Atletismo CD 20", "Avançar · Sobrevivência ou outras, CD
 // varia", "Ajudar o Piloto · varia", "Esconder-se · sem teste".
-func (a HazardAction) Written() string {
+func HazardActionWritten(a HazardAction) string {
 	switch {
 	case a.Test == "" && a.Varies:
 		return a.Name + " · varia"
@@ -91,13 +77,7 @@ func (a HazardAction) Written() string {
 
 // HazardExposure é uma forma de ficar no perigo do ambiente ("exposicao", "imersao") e o dano dela por rodada.
 // Lingers diz que o dano persiste uma rodada depois de sair (p317, p319).
-type HazardExposure struct {
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	Dice    string `json:"dice"`
-	Kind    string `json:"kind"`
-	Lingers bool   `json:"lingers"`
-}
+type HazardExposure = transcript.HazardExposure
 
 // ExposureByID acha a forma de ficar no perigo pelo id ("imersao").
 func (h Hazard) ExposureByID(id string) (HazardExposure, bool) {
@@ -110,22 +90,12 @@ func (h Hazard) ExposureByID(id string) (HazardExposure, bool) {
 }
 
 // HazardTrap é a ficha da armadilha (p317). Investigation e Thievery são as CDs para achá-la e para desarmá-la.
-type HazardTrap struct {
-	ND      float64        `json:"nd"`
-	Magical bool           `json:"magical"`
-	Damage  []HazardDamage `json:"damage"`
-	Area    string         `json:"area"`
-	Save    *HazardSave    `json:"save"`
-	// Rounds é o dado de quantas rodadas o dano se repete ("2d4" no Gás Venenoso), vazio no dano de uma vez.
-	Rounds        string `json:"rounds"`
-	Investigation int    `json:"investigation"`
-	Thievery      int    `json:"thievery"`
-}
+type HazardTrap = transcript.HazardTrap
 
-// DamageWritten é o dano da armadilha como TODA tela o escreve: curto, o dado e o tipo de cada parcela — "1
+// TrapDamageWritten é o dano da armadilha como TODA tela o escreve: curto, o dado e o tipo de cada parcela — "1
 // perfuração + 1d12 perda de vida por veneno" —, porque o mestre o lê de relance e a frase do livro fica no selo de
 // página (decisão do dono). Vazio na armadilha sem dano.
-func (t HazardTrap) DamageWritten() string {
+func TrapDamageWritten(t HazardTrap) string {
 	parts := make([]string, len(t.Damage))
 	for i, d := range t.Damage {
 		parts[i] = strings.TrimSpace(d.Dice + " " + d.Kind)
@@ -133,8 +103,8 @@ func (t HazardTrap) DamageWritten() string {
 	return strings.Join(parts, " + ")
 }
 
-// SaveWritten é a resistência da vítima escrita: "Reflexos CD 20 evita". Vazio na armadilha sem resistência.
-func (t HazardTrap) SaveWritten() string {
+// TrapSaveWritten é a resistência da vítima escrita: "Reflexos CD 20 evita". Vazio na armadilha sem resistência.
+func TrapSaveWritten(t HazardTrap) string {
 	if t.Save == nil {
 		return ""
 	}
@@ -142,24 +112,13 @@ func (t HazardTrap) SaveWritten() string {
 }
 
 // HazardDamage é uma parcela do dano da armadilha ("1d12" de "perda de vida por veneno").
-type HazardDamage struct {
-	Dice string `json:"dice"`
-	Kind string `json:"kind"`
-}
+type HazardDamage = transcript.HazardDamage
 
 // HazardSave é a resistência da vítima e o que passar nela faz ("evita", "reduz à metade").
-type HazardSave struct {
-	Test   string `json:"test"`
-	DC     int    `json:"dc"`
-	Effect string `json:"effect"`
-}
+type HazardSave = transcript.HazardSave
 
 // HazardDisease é a ficha da doença (p318): o contágio, a CD de Fortitude e os efeitos, um por falha seguida.
-type HazardDisease struct {
-	Contagion string   `json:"contagion"`
-	DC        int      `json:"dc"`
-	Effects   []string `json:"effects"`
-}
+type HazardDisease = transcript.HazardDisease
 
 var (
 	hazardsOnce sync.Once
@@ -218,51 +177,22 @@ func HazardFields(h Hazard) []string {
 // a ficha prevê. Cada número carrega o trecho do livro (`Book`) que o diz, e o auditor confere os dois.
 
 // HazardClockSpec é o relógio de rodadas: um número fixo (Rounds) ou um dado que o app rola ao abrir (Dice).
-type HazardClockSpec struct {
-	Rounds int    `json:"rounds"`
-	Dice   string `json:"dice"`
-	Book   string `json:"book"`
-}
+type HazardClockSpec = transcript.HazardClockSpec
 
 // HazardCounter é uma contagem que o Abrir monta como teste estendido: o nome, as ações que a alimentam, se é de
 // cada um da fila, os sucessos exigidos (zero: sem exigido), se três falhas são a falha total, as marcas que o
 // mestre põe nela (Marks: "sucesso", "duplo", "falha" — escritas, e não deduzidas, por decisão do dono), o trecho do
 // livro que faz o sucesso por 10 contar dois (DoubleBook, onde há o "duplo"), o efeito dos sucessos no relógio e as
 // faixas do desfecho.
-type HazardCounter struct {
-	Name       string           `json:"name"`
-	Actions    []string         `json:"actions"`
-	Each       bool             `json:"each"`
-	Required   int              `json:"required"`
-	Failures   bool             `json:"failures"`
-	Marks      []string         `json:"marks"`
-	DoubleBook string           `json:"doubleBook"`
-	Book       string           `json:"book"`
-	ClockStep  *HazardClockStep `json:"clockStep"`
-	Bands      []HazardBand     `json:"bands"`
-}
+type HazardCounter = transcript.HazardCounter
 
 // HazardClockStep é o que os sucessos da contagem fazem com o relógio: a cada Every sucessos, Rounds rodadas (+1
 // das paredes, −1 do navegar).
-type HazardClockStep struct {
-	Every  int    `json:"every"`
-	Rounds int    `json:"rounds"`
-	Book   string `json:"book"`
-}
+type HazardClockStep = transcript.HazardClockStep
 
 // HazardBand é uma faixa do desfecho: até UpTo sucessos (zero: o resto), o que a ficha prevê.
-type HazardBand struct {
-	UpTo int    `json:"upTo"`
-	Says string `json:"says"`
-	Book string `json:"book"`
-}
+type HazardBand = transcript.HazardBand
 
 // HazardLength é um tamanho que o mestre escolhe ao abrir (a jornada curta, média ou longa) e os sucessos que ele
 // exige.
-type HazardLength struct {
-	ID       string `json:"id"`
-	Name     string `json:"name"`
-	Required int    `json:"required"`
-	Note     string `json:"note"`
-	Book     string `json:"book"`
-}
+type HazardLength = transcript.HazardLength

@@ -1,6 +1,10 @@
 package engine
 
-import "fmt"
+import (
+	"fmt"
+
+	"t20engine/domain/catalog/transcript"
+)
 
 // AS LINHAS DO DANO DESARMADO (ALE-655, desenho do dono).
 //
@@ -11,10 +15,7 @@ import "fmt"
 // erro com d20 ímpar, o teste de agarrar que causa dano (p234).
 
 // ClassPowerUnarmedDamageVariant é a linha que o poder dá: o rótulo da situação e quantos passos o dado sobe.
-type ClassPowerUnarmedDamageVariant struct {
-	Label string `json:"label"`
-	Steps int    `json:"steps"`
-}
+type ClassPowerUnarmedDamageVariant = transcript.ClassPowerUnarmedDamageVariant
 
 // DamageVariant é uma linha do dano desarmado: o poder que a dá (`ID`, `Source`, `BookPage`), a situação
 // (`Label`) e o dado já com o passo (`Damage`), que é a fonte única do dado da linha.

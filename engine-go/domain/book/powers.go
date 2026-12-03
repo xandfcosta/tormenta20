@@ -104,11 +104,16 @@ type PowerChoice struct {
 	// PairsWith é o poder cujas escolhas esta COMPLETA: a escolha é o par "escolha dele:opção desta" — o
 	// companheiro e o tipo novo do Companheiro Animal Aprimorado (p62). Ver `PairOptions`.
 	PairsWith string `json:"pairsWith,omitempty"`
+	// GrantsSpellAttribute diz que a escolha ENSINA magia, e qual atributo a conjura: a opção é a magia, pelo
+	// nome na `Note` dela.
+	GrantsSpellAttribute string `json:"grantsSpellAttribute,omitempty"`
 }
 
 type PowerChoiceOption struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
+	// Note é o que a opção carrega além do nome; na escolha que ensina magia, o NOME da magia.
+	Note string `json:"note,omitempty"`
 	// NaturalWeapon diz que a opção é uma arma natural, que só vale para quem a tem.
 	NaturalWeapon bool `json:"naturalWeapon,omitempty"`
 	// MinLevel é o nível da classe a partir do qual a opção vale.

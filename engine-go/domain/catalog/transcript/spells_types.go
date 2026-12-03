@@ -38,29 +38,42 @@ type Spell struct {
 
 // SpellLingering é o que a magia deixa no alvo — ver `book.SpellLingering`.
 type SpellLingering struct {
-	At          string      `json:"at"`
-	Rolls       []SpellRoll `json:"rolls"`
-	Turns       int         `json:"turns,omitempty"`
-	RepeatsSave bool        `json:"repeatsSave,omitempty"`
-	Burning     bool        `json:"burning,omitempty"`
+	// At é o momento: "inicio" ou "fim" do turno de quem foi atingido.
+	At    string      `json:"at"`
+	Rolls []SpellRoll `json:"rolls"`
+	// Turns são quantos turnos de quem foi atingido a marca dura: os dois da Flecha, as 5 rodadas do Círculo. Zero
+	// é até o mestre a tirar — a Ilusão sustentada, as chamas que alguém apaga.
+	Turns int `json:"turns,omitempty"`
+	// RepeatsSave diz que quem está sob a marca repete a resistência antes do dado (a Vontade da Ilusão).
+	RepeatsSave bool `json:"repeatsSave,omitempty"`
+	// Burning diz que a marca SÃO as chamas da condição Em Chamas, com o dado dela no lugar do 1d6 (p394).
+	Burning bool `json:"burning,omitempty"`
 }
 
 // SpellActions são as ações da magia em vigor — ver `book.SpellActions`.
 type SpellActions struct {
+	// OncePerTurn é o "uma vez por turno" do livro, que vale para a magia inteira e não para cada opção.
 	OncePerTurn bool          `json:"oncePerTurn,omitempty"`
 	Options     []SpellAction `json:"options"`
 }
 
 // SpellAction é uma opção — ver `book.SpellAction`.
 type SpellAction struct {
-	Name     string      `json:"name"`
-	Action   string      `json:"action"`
-	Rolls    []SpellRoll `json:"rolls,omitempty"`
-	CastRoll bool        `json:"castRoll,omitempty"`
-	Save     string      `json:"save,omitempty"`
-	Note     string      `json:"note,omitempty"`
-	Ends     bool        `json:"ends,omitempty"`
-	// Maneuver, Skill e Bonus são a manobra que a opção faz — ver `book.SpellAction`.
+	Name   string      `json:"name"`
+	Action string      `json:"action"`
+	Rolls  []SpellRoll `json:"rolls,omitempty"`
+	// CastRoll diz que a opção rola o dado da conjuração, e não um dela: o dardo da Lança Ígnea causa "o efeito
+	// normal da magia".
+	CastRoll bool `json:"castRoll,omitempty"`
+	// Save é a resistência escrita da opção, quando ela tem uma própria (as tempestades da Fúria); vazia, vale a
+	// da magia. Note é o que o dado não diz: a área, quem é atingido, a condição.
+	Save string `json:"save,omitempty"`
+	Note string `json:"note,omitempty"`
+	// Ends diz que a opção termina a magia: a energia mista do Relâmpago "consome toda a energia da magia".
+	Ends bool `json:"ends,omitempty"`
+	// Maneuver é a manobra do livro (p234) que a opção faz em vez de rolar dado, e Skill e Bonus o que soma ao
+	// d20 dela: o Agarrar e o Empurrar da Mão Poderosa são manobras com o Misticismo de quem conjurou mais 10
+	// (p198). Vazio na opção que rola dado.
 	Maneuver string `json:"maneuver,omitempty"`
 	Skill    string `json:"skill,omitempty"`
 	Bonus    int    `json:"bonus,omitempty"`
@@ -68,7 +81,10 @@ type SpellAction struct {
 
 // SpellTurnRoll é o dado da vez — ver `book.SpellTurnRoll`.
 type SpellTurnRoll struct {
-	At       string             `json:"at"`
+	// At é o momento: "inicio" ou "fim" do turno de quem conjurou.
+	At string `json:"at"`
+	// Versions são as versões que se excluem, cada uma com as parcelas dela: o Manto de Luz e o de Trevas,
+	// escolhidos ao aprender (p197). A magia de uma versão só tem uma, sem nome.
 	Versions []SpellTurnVersion `json:"versions"`
 }
 

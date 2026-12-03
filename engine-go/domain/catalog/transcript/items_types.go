@@ -78,17 +78,27 @@ type SkillTie struct {
 }
 
 type WeaponStats struct {
-	Damage    string `json:"damage"`
-	CritRange int    `json:"critRange"`
-	CritMult  int    `json:"critMult"`
-	Type      string `json:"type"`
-	Hand      string `json:"hand"`
-	Purpose   string `json:"purpose"`
-	Range     string `json:"range,omitempty"`
+	// dice, e.g. "1d8" (weapon-card display)
+	Damage string `json:"damage"`
+	// lowest natural roll that threatens
+	CritRange int `json:"critRange"`
+	CritMult  int `json:"critMult"`
+	// Type é o tipo do dano da ARMA — "corte", "perfuracao", "impacto". Ele
+	// chegou com a RD por tipo: sem ele, uma redução de corte não
+	// alcança os dados da espada, que são justamente o corte.
+	Type string `json:"type"`
+	// 'light' | 'one' | 'two' (finesse gating
+	Hand string `json:"hand"`
+	// 'melee' | 'thrown' | 'ranged'
+	Purpose string `json:"purpose"`
+	// Range é o alcance da Tabela 3-3, vazio na arma sem alcance. Numa arma corpo a
+	// corpo é ele que decide se arremessar custa −5: ver `otherUseOf`.
+	Range string `json:"range,omitempty"`
 	// MeleeWithPenalty é a arma de arremesso que também bate, com −5: a azagaia (p146).
 	MeleeWithPenalty bool     `json:"meleeWithPenalty,omitempty"`
 	Traits           []string `json:"traits"`
-	Finesse          bool     `json:"finesse,omitempty"`
+	// inherent Des-on-attack (Adaga)
+	Finesse bool `json:"finesse,omitempty"`
 }
 
 type ArmorStats struct {
@@ -126,11 +136,12 @@ type PoisonEffect struct {
 // o cosmético) não tem: decisão do dono.
 type DoseEffect struct {
 	// Damage é o dano da dose, à parte do resto da frase (Effect), para o motor somar nele sem ler
-	// texto; Alchemical diz que o item é um PREPARADO alquímico (p160), cujo dano recebe o Alquimista
-	// de Batalha (p68).
-	Damage     *DoseDamage `json:"damage,omitempty"`
-	Alchemical bool        `json:"alchemical,omitempty"`
-	Effect     string      `json:"effect"`
+	// texto; nil quando a dose não fere.
+	Damage *DoseDamage `json:"damage,omitempty"`
+	// Alchemical diz que o item é um PREPARADO alquímico (p160): o dano dele recebe o que o motor dá
+	// ao dano de preparado (o Alquimista de Batalha, p68). A água benta fere e não é preparado (p155).
+	Alchemical bool   `json:"alchemical,omitempty"`
+	Effect     string `json:"effect"`
 	// Save é o teste que o item pede, SaveAttribute o atributo da CD (p227) e OnSave o
 	// que passar nele faz.
 	Save          string `json:"save"`

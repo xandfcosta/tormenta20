@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	"t20engine/domain/catalog"
+	"t20engine/domain/catalog/transcript"
 	"t20engine/domain/creature"
 )
 
@@ -22,12 +23,7 @@ type ThreatRow struct {
 }
 
 // ThreatTier é um patamar (p35) com o pacote de atributos que o mestre distribui entre os seis (p322).
-type ThreatTier struct {
-	Name       string  `json:"name"`
-	FirstND    float64 `json:"firstNd"`
-	LastND     float64 `json:"lastNd"`
-	Attributes []int   `json:"attributes"`
-}
+type ThreatTier = transcript.ThreatTier
 
 // ThreatStats é a linha da Tabela 7-2 de um ND, com o patamar dele: a "ficha de ameaça" do livro, com os valores
 // finais e sem a origem de cada bônus (ver GLOSSARY, **estatísticas pelo ND**).

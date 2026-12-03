@@ -71,10 +71,10 @@ func hazardRows() (ambient, traps []hazardRow) {
 // trapSheet é a ficha da armadilha numa linha: o ND, o dano, a resistência com a CD e se é mágica.
 func trapSheet(t book.HazardTrap) []string {
 	sheet := []string{"ND " + book.CRWritten(t.ND)}
-	if damage := t.DamageWritten(); damage != "" {
+	if damage := book.TrapDamageWritten(t); damage != "" {
 		sheet = append(sheet, damage)
 	}
-	if save := t.SaveWritten(); save != "" {
+	if save := book.TrapSaveWritten(t); save != "" {
 		sheet = append(sheet, save)
 	}
 	if t.Magical {

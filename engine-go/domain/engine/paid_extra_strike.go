@@ -3,6 +3,8 @@ package engine
 import (
 	"fmt"
 	"strconv"
+
+	"t20engine/domain/catalog/transcript"
 )
 
 // O ATAQUE PAGO QUE NÃO GASTA A VEZ (ALE-651).
@@ -16,10 +18,7 @@ import (
 // desarmado" é a diferença entre os dois.
 
 // ClassPowerExtraStrike é o ataque adicional que o poder vende ao agredir — ver o arquivo.
-type ClassPowerExtraStrike struct {
-	PM      int  `json:"pm"`
-	Unarmed bool `json:"unarmed,omitempty"`
-}
+type ClassPowerExtraStrike = transcript.ClassPowerExtraStrike
 
 // PaidExtraStrike é o ataque pago que esta carta pode fazer depois de agredir: o poder que o dá, o PM, e se ele
 // só vale desarmado — e, então, só depois de agredir desarmado.

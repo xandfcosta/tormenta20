@@ -57,7 +57,7 @@ func SpellRollPowersOf(dto CharacterDTO, computed engine.ComputedSheet) SpellRol
 // Inverno.
 func (p SpellRollPowers) CastBonuses(parts []book.SpellRoll) []SpellBonus {
 	var bonuses []SpellBonus
-	if p.battleArcane != 0 && slices.ContainsFunc(parts, book.SpellRoll.IsDamage) {
+	if p.battleArcane != 0 && slices.ContainsFunc(parts, book.IsDamageRoll) {
 		bonuses = append(bonuses, SpellBonus{Name: "Arcano de Batalha", Amount: p.battleArcane})
 	}
 	return append(bonuses, p.LaterBonuses(parts)...)

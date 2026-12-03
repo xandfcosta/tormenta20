@@ -14,6 +14,8 @@ import (
 
 	"golang.org/x/text/collate"
 	"golang.org/x/text/language"
+
+	"t20engine/domain/catalog/transcript"
 )
 
 type Condition struct {
@@ -103,11 +105,7 @@ type SpellAugment struct {
 //
 // Kind é o tipo do dano ("fogo", "luz"), ou "cura", ou "PV temporários"; vazio quando o livro não diz o tipo,
 // que não é adivinhado. Note é a condição que o texto põe e o dado não diz: "4d12 em mortos-vivos".
-type SpellRoll struct {
-	Dice string `json:"dice"`
-	Kind string `json:"kind"`
-	Note string `json:"note"`
-}
+type SpellRoll = transcript.SpellRoll
 
 // Os dois tipos de parcela que não são dano (ver GLOSSARY, **dado da magia**).
 const (
@@ -115,16 +113,16 @@ const (
 	temporaryHitPointsKind = "PV temporários"
 )
 
-// IsDamage diz se a parcela é DANO: tudo que não é cura nem PV temporários, inclusive a sem tipo. É a pergunta dos
+// IsDamageRoll diz se a parcela é DANO: tudo que não é cura nem PV temporários, inclusive a sem tipo. É a pergunta dos
 // poderes que valem "se a magia causa dano" (p38, p58).
 //
-//	book.SpellRoll{Dice: "6d6", Kind: "fogo"}.IsDamage() // true
-func (r SpellRoll) IsDamage() bool {
+//	book.IsDamageRoll(book.SpellRoll{Dice: "6d6", Kind: "fogo"}) // true
+func IsDamageRoll(r SpellRoll) bool {
 	return r.Kind != healingKind && r.Kind != temporaryHitPointsKind
 }
 
-// IsHealing diz se a parcela é CURA, a que a Comunhão Vital divide (p58).
-func (r SpellRoll) IsHealing() bool {
+// IsHealingRoll diz se a parcela é CURA, a que a Comunhão Vital divide (p58).
+func IsHealingRoll(r SpellRoll) bool {
 	return r.Kind == healingKind
 }
 
@@ -193,69 +191,26 @@ type Spell struct {
 //
 // Os aprimoramentos escolhidos ao conjurar valem sobre ele pelo `LingerAdds`, e não pelo `Adds`: o aumento da
 // Lança soma +2d6 ao dado da conjuração e +1d6 às chamas (`SpellOnTheSheet.LingeringRoll`).
-type SpellLingering struct {
-	// At é o momento: "inicio" ou "fim" do turno de quem foi atingido.
-	At    string      `json:"at"`
-	Rolls []SpellRoll `json:"rolls"`
-	// Turns são quantos turnos de quem foi atingido a marca dura: os dois da Flecha, as 5 rodadas do Círculo. Zero
-	// é até o mestre a tirar — a Ilusão sustentada, as chamas que alguém apaga.
-	Turns int `json:"turns"`
-	// RepeatsSave diz que quem está sob a marca repete a resistência antes do dado (a Vontade da Ilusão).
-	RepeatsSave bool `json:"repeatsSave"`
-	// Burning diz que a marca SÃO as chamas da condição Em Chamas, com o dado dela no lugar do 1d6 (p394).
-	Burning bool `json:"burning"`
-}
+type SpellLingering = transcript.SpellLingering
 
 // SpellTurnRoll é o dado que a magia rola de novo na vez de quem a conjurou, enquanto ela dura: o Ferver Sangue
 // no início de cada um dos seus turnos (p193), o Enxame de Pestes no final deles (p192).
 //
 // Os aprimoramentos escolhidos ao conjurar valem sobre ele como valem sobre o dado da conjuração: o que muda troca
 // as parcelas, e o que aumenta soma à do mesmo tipo (`SpellOnTheSheet.TurnRoll`).
-type SpellTurnRoll struct {
-	// At é o momento: "inicio" ou "fim" do turno de quem conjurou.
-	At string `json:"at"`
-	// Versions são as versões que se excluem, cada uma com as parcelas dela: o Manto de Luz e o de Trevas,
-	// escolhidos ao aprender (p197). A magia de uma versão só tem uma, sem nome.
-	Versions []SpellTurnVersion `json:"versions"`
-}
+type SpellTurnRoll = transcript.SpellTurnRoll
 
 // SpellTurnVersion é uma versão do dado da vez: o nome, vazio na magia de versão única, e as parcelas.
-type SpellTurnVersion struct {
-	Name  string      `json:"name"`
-	Rolls []SpellRoll `json:"rolls"`
-}
+type SpellTurnVersion = transcript.SpellTurnVersion
 
 // SpellActions são as ações que a magia em vigor dá a quem a conjurou (ver GLOSSARY, **ação da magia**): o
 // Esmagar da Mão Poderosa de Talude (p198), as rajadas do Relâmpago Flamejante de Reynard (p204), as tempestades
 // da Fúria do Panteão (p194). Os aprimoramentos escolhidos ao conjurar valem sobre o dado delas como valem sobre
 // o da conjuração.
-type SpellActions struct {
-	// OncePerTurn é o "uma vez por turno" do livro, que vale para a magia inteira e não para cada opção.
-	OncePerTurn bool          `json:"oncePerTurn"`
-	Options     []SpellAction `json:"options"`
-}
+type SpellActions = transcript.SpellActions
 
 // SpellAction é uma opção: o nome, a ação que ela custa na grafia do turno (`engine.ActionCost`) e o dado.
-type SpellAction struct {
-	Name   string      `json:"name"`
-	Action string      `json:"action"`
-	Rolls  []SpellRoll `json:"rolls"`
-	// CastRoll diz que a opção rola o dado da conjuração, e não um dela: o dardo da Lança Ígnea causa "o efeito
-	// normal da magia".
-	CastRoll bool `json:"castRoll"`
-	// Save é a resistência escrita da opção, quando ela tem uma própria (as tempestades da Fúria); vazia, vale a
-	// da magia. Note é o que o dado não diz: a área, quem é atingido, a condição.
-	Save string `json:"save"`
-	Note string `json:"note"`
-	// Ends diz que a opção termina a magia: a energia mista do Relâmpago "consome toda a energia da magia".
-	Ends bool `json:"ends"`
-	// Maneuver é a manobra do livro (p234) que a opção faz em vez de rolar dado, e Skill e Bonus o que soma ao
-	// d20 dela: o Agarrar e o Empurrar da Mão Poderosa são manobras com o Misticismo de quem conjurou mais 10
-	// (p198). Vazio na opção que rola dado.
-	Maneuver string `json:"maneuver"`
-	Skill    string `json:"skill"`
-	Bonus    int    `json:"bonus"`
-}
+type SpellAction = transcript.SpellAction
 
 // TurnRollAt escreve o momento do dado da vez como a mesa o lê: "início do turno", "fim do turno".
 func TurnRollAt(at string) string {

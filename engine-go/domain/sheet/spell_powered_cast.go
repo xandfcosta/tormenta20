@@ -71,7 +71,7 @@ func (p PoweredCast) Apply(parts []book.SpellRoll) []book.SpellRoll {
 	}
 	out := slices.Clone(parts)
 	for i := range out {
-		if out[i].IsDamage() {
+		if book.IsDamageRoll(out[i]) {
 			out[i].Kind = p.DamageKind
 		}
 	}

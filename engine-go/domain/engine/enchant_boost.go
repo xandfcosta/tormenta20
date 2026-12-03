@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"t20engine/domain/catalog/transcript"
 )
 
 // O GASTO DE 2 PM DOS ENCANTOS (p335-336).
@@ -31,15 +33,7 @@ type ItemBoost struct {
 
 // BoostInstead é o efeito que o gasto dispara no lugar do golpe: o dano, o alcance e a resistência do alvo,
 // com a CD feita do maior atributo da lista (p227).
-type BoostInstead struct {
-	Name           string   `json:"name"`
-	Damage         string   `json:"damage"`
-	DamageType     string   `json:"damageType"`
-	Range          string   `json:"range"`
-	Save           string   `json:"save"`
-	SaveAttributes []string `json:"saveAttributes"`
-	OnSave         string   `json:"onSave"`
-}
+type BoostInstead = transcript.BoostInstead
 
 // enchantBoostPrefix marca o id de um gasto de encanto no lugar do id do poder de classe.
 const enchantBoostPrefix = "encanto:"

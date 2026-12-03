@@ -3,6 +3,8 @@ package engine
 import (
 	"slices"
 	"strings"
+
+	"t20engine/domain/catalog/transcript"
 )
 
 // AS ARMAS NATURAIS (quadro de Ataques Desarmados e Armas Naturais): "armas leves corpo a
@@ -10,16 +12,7 @@ import (
 // Cada uma tem carta própria, depois do desarmado, para o índice das armas de mão não mudar.
 
 // NaturalWeapon é a arma que o catálogo declara numa habilidade ou num poder.
-type NaturalWeapon struct {
-	Name              string `json:"name"`
-	Damage            string `json:"damage"`
-	CritMult          int    `json:"critMult"`
-	DamageType        string `json:"damageType"`
-	ExtraPM           int    `json:"extraPm"`
-	ExtraAttacks      int    `json:"extraAttacks"`
-	AwakenedByUse     bool   `json:"awakenedByUse"`
-	StepsOnSameWeapon int    `json:"stepsOnSameWeapon"`
-}
+type NaturalWeapon = transcript.NaturalWeapon
 
 // NaturalStrike é o que a carta de uma arma natural dá no ataque extra: "uma vez por rodada,
 // quando usa a ação agredir para atacar com outra arma" (p25). SourceID separa as fontes,

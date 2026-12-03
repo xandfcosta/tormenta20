@@ -21,3 +21,6 @@ type DungeonIdea struct {
 	Roll  int    `json:"roll"`
 	Label string `json:"label"`
 }
+
+// Covers diz se a linha casa a face rolada. É o `engine.RollRange`, que o Improviso usa para achar a linha.
+func (i DungeonIdea) Covers(r int) bool { return i.Roll == r }

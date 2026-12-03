@@ -105,7 +105,7 @@ func complexOpening(hazardID, lengthID string, newID func() string, rollDie func
 func actionsWritten(c book.HazardComplex, names []string) string {
 	written := make([]string, 0, len(names))
 	for _, name := range names {
-		written = append(written, c.ActionWritten(name))
+		written = append(written, book.ComplexActionWritten(c, name))
 	}
 	return strings.Join(written, " ou ")
 }

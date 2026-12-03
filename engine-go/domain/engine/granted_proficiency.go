@@ -1,6 +1,10 @@
 package engine
 
-import "slices"
+import (
+	"slices"
+
+	"t20engine/domain/catalog/transcript"
+)
 
 // A PROFICIÊNCIA QUE VEM DE PODER E DE HABILIDADE DE RAÇA (ALE-649).
 //
@@ -13,18 +17,10 @@ import "slices"
 // propósito (`armas-marciais` corpo a corpo, "melee", ou à distância, "ranged", que é o disparo e o
 // arremesso, p142), ou armas nomeadas (o item específico delas também, pela arma base). Label é como a ficha
 // a diz quando ela não é a categoria inteira ("as corpo a corpo").
-type ProficiencyReach struct {
-	Category string   `json:"category,omitempty"`
-	Purpose  string   `json:"purpose,omitempty"`
-	Weapons  []string `json:"weapons,omitempty"`
-	Label    string   `json:"label,omitempty"`
-	// Option é a opção da escolha do poder que traz esta concessão: a Balística dá as marciais à distância
-	// OU as de fogo (p69), e só a escolhida vale. Vazio é a concessão sem escolha.
-	Option string `json:"option,omitempty"`
-}
+type ProficiencyReach = transcript.ProficiencyReach
 
 // Whole diz se a concessão é a categoria inteira, que o painel mostra como marcada.
-func (g ProficiencyReach) Whole() bool { return g.Purpose == "" && len(g.Weapons) == 0 }
+func (g GrantedProficiency) Whole() bool { return g.Purpose == "" && len(g.Weapons) == 0 }
 
 // GrantedProficiency é uma concessão e quem a dá, pelo nome que a ficha mostra.
 type GrantedProficiency struct {
@@ -39,7 +35,7 @@ type Proficiency struct {
 }
 
 // reaches diz se a concessão alcança o item, que pede a categoria `required`.
-func (g ProficiencyReach) reaches(item *CatalogItem, required string) bool {
+func (g GrantedProficiency) reaches(item *CatalogItem, required string) bool {
 	if len(g.Weapons) > 0 {
 		base := ""
 		if item.ComposedOf != nil {
