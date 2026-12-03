@@ -20,6 +20,14 @@ type partnerLine struct {
 	OutOfLimit bool
 	// Why é a marca de quem passou do limite, com o limite.
 	Why string
+	// Mount é a chave do parceiro no gesto de montar, vazia quando não se monta nele agora; Mounted diz que o
+	// personagem já está nele, e CannotMount é por que a montaria não se monta (o tamanho, p261).
+	Mount       string
+	Mounted     bool
+	CannotMount string
+	// key é a chave do parceiro, e rideable diz que a montaria cabe no limite e espera o gesto.
+	key      string
+	rideable bool
 }
 
 // partnersOf são as linhas dos parceiros da ficha, pelo poder; vazio sem o motor.
@@ -31,7 +39,19 @@ func partnersOf(dto sheet.CharacterDTO) map[string][]partnerLine {
 	if err != nil {
 		return nil
 	}
-	return partnerLinesByPower(dto.Ruleset.PartnersOf(ec))
+	lines := partnerLinesByPower(dto.Ruleset.PartnersOf(ec))
+	for _, byPower := range lines {
+		for i := range byPower {
+			line := &byPower[i]
+			if !line.rideable {
+				continue
+			}
+			if line.CannotMount = dto.Ruleset.MountRefusal(ec, line.key); line.CannotMount == "" {
+				line.Mount = line.key
+			}
+		}
+	}
+	return lines
 }
 
 // partnerLinesByPower são as linhas dos parceiros, agrupadas pelo poder que dá cada um: "Guardião mestre" e
@@ -43,10 +63,15 @@ func partnerLinesByPower(partners []engine.Partner, limit int) map[string][]part
 		for _, m := range p.Modifiers {
 			parts = append(parts, modifierBadge(m))
 		}
+		if mounted := whenMountedText(p); mounted != "" {
+			parts = append(parts, mounted)
+		}
 		if p.Unmodeled != "" {
 			parts = append(parts, p.Unmodeled)
 		}
-		line := partnerLine{Name: p.Name() + " " + p.Tier, Gives: strings.Join(parts, " · "), OutOfLimit: !p.InLimit}
+		line := partnerLine{Name: p.Name() + " " + p.Tier, Gives: strings.Join(parts, " · "), OutOfLimit: !p.InLimit, Mounted: p.Mounted,
+			key: p.Key(), rideable: p.Rideable && p.InLimit && !p.Mounted,
+		}
 		if !p.InLimit {
 			noun := " parceiros"
 			if limit == 1 {
@@ -57,4 +82,23 @@ func partnerLinesByPower(partners []engine.Partner, limit int) map[string][]part
 		out[p.SourceID] = append(out[p.SourceID], line)
 	}
 	return out
+}
+
+// whenMountedText é o que a montaria dá a quem a monta, escrito: "montado: deslocamento 15m, ataque corpo a corpo
+// +2". Vazio no parceiro que não é montaria.
+func whenMountedText(p engine.Partner) string {
+	parts := []string{}
+	if p.LandMetres > 0 {
+		parts = append(parts, "deslocamento "+strconv.Itoa(p.LandMetres)+"m")
+	}
+	if p.FlyMetres > 0 {
+		parts = append(parts, "voo "+strconv.Itoa(p.FlyMetres)+"m")
+	}
+	for _, m := range p.WhenMounted {
+		parts = append(parts, modifierBadge(m))
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return "montado: " + strings.Join(parts, ", ")
 }

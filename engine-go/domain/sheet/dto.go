@@ -81,6 +81,9 @@ type CharacterDTO struct {
 	// WildShape é a Forma Selvagem em que o druida está, e WildShapePaid, o PM que ela custou (p62).
 	WildShape     *engine.WildShape `json:"wildShape,omitempty"`
 	WildShapePaid int64             `json:"wildShapePaid,omitempty"`
+	// Mount é a montaria em que o personagem está, pela chave do parceiro (`engine.Partner.Key`), ou vazio a pé
+	// (p261).
+	Mount string `json:"mount,omitempty"`
 }
 
 type RaceDTO struct {

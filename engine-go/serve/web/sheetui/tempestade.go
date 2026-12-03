@@ -106,8 +106,8 @@ func tabByValue(v View, value string) Tab {
 // situacional fica de fora — ele é interruptor da aba Efeitos, e não algo que
 // "está em você".
 type activeEffect struct {
-	// Kind é "condition", "stance", "declared" ou "applied": a aba Efeitos
-	// separa a condição do que está em vigor.
+	// Kind é "condition", "stance", "declared", "situational", "wild-shape", "mount" ou "applied": a aba
+	// Efeitos separa a condição do que está em vigor.
 	Kind   string
 	Name   string
 	Remove string
@@ -120,6 +120,8 @@ type activeEffect struct {
 	Terms  []ds.SumTerm
 	// TurnRolls são os botões do dado da vez da magia em vigor (ver `turn_roll.go`).
 	TurnRolls []turnRollOffer
+	// End é o rótulo do gesto que tira o efeito, quando não é "Encerrar": a montaria se desmonta.
+	End string
 }
 
 func activeEffects(v View) []activeEffect {
@@ -165,6 +167,13 @@ func activeEffects(v View) []activeEffect {
 		out = append(out, activeEffect{
 			Kind: "wild-shape", Name: shape.Name, Remove: sheetPost(v, "/efeitos/forma-selvagem"),
 			Dialog: "effect-wild-shape", Meta: "Forma Selvagem · " + shape.Meta,
+		})
+	}
+	// A MONTARIA em vigor: o "Desmontar" da aba Efeitos é o X do crachá.
+	if riding := v.Effects.Riding; riding != nil {
+		out = append(out, activeEffect{
+			Kind: "mount", Name: riding.Name, Remove: sheetPost(v, "/efeitos/montaria"), End: "Desmontar",
+			Dialog: "effect-mount", Meta: "Montaria · " + riding.Meta + " · p261", Text: riding.Text,
 		})
 	}
 	for _, a := range v.Effects.Applied {

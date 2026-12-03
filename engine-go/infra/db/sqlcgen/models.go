@@ -223,6 +223,11 @@ type CharacterLevelChoice struct {
 	Estimated   int64         `json:"estimated"`
 }
 
+type CharacterMount struct {
+	Characterid int64  `json:"characterid"`
+	Partner     string `json:"partner"`
+}
+
 type CharacterNonlethalDamage struct {
 	Characterid int64 `json:"characterid"`
 	Amount      int64 `json:"amount"`

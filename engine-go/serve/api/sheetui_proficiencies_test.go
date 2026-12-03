@@ -239,6 +239,7 @@ func TestNoSheetWriteAcceptsAStranger(t *testing.T) {
 		"melhoria": "melhoria-harmonizado-esoterico",
 		// Os dos Poderes — a `flag` já entrou com os Efeitos.
 		"poder":       "class.barbaro.brado-assustador",
+		"parceiro":    "class.cavaleiro.caminho-montaria:cavalo",
 		"opcao":       "strength",
 		"beneficio":   "origin-batedor-pericia-furtividade",
 		"variante":    "suraggel-aggelus",

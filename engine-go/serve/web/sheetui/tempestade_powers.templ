@@ -177,6 +177,19 @@ templ powerSheet(v View, row powerRow, id string) {
 						if partner.OutOfLimit {
 							{ " · " + partner.Why }
 						}
+						if partner.Mounted {
+							{ " · montado" }
+						}
+						if partner.CannotMount != "" {
+							<span class="ds-row-meta">{ " · " + partner.CannotMount }</span>
+						}
+						if partner.Mount != "" {
+							<span class="block mt-1">
+								@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "aria-label": "Montar: " + partner.Name, "data-on:click": sheetPost(v, "/poderes/monta/"+partner.Mount)}) {
+									Montar
+								}
+							</span>
+						}
 					</li>
 				}
 			</ul>

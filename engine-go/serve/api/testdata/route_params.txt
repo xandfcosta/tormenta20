@@ -72,6 +72,7 @@ modo
 nome
 opcao
 npcId
+parceiro
 passo
 perigo
 placeId

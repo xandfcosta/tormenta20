@@ -73,6 +73,9 @@ func (r *Ruleset) mountSizeFor(ch Character, kind PartnerType) (string, bool) {
 // montaria que cabe no limite e que é maior que ele: a que passou do limite não dá nada (p260).
 func (r *Ruleset) settleTheMount(p *Partner, ch Character) {
 	tier := mountTierOf(*p)
+	if tier != nil {
+		p.LandMetres, p.FlyMetres = tier.LandMetres, tier.FlyMetres
+	}
 	p.Rideable = tier != nil && !tier.Unrideable
 	if !p.Rideable || !p.InLimit || ch.Mount != p.Key() {
 		return
@@ -147,17 +150,16 @@ func (r *Ruleset) ridingAsAnItem(ch Character) []ActiveItem {
 	if !mounted {
 		return nil
 	}
-	tier := mountTierOf(riding.Partner)
 	mods := []Modifier{}
 	add := func(target ModifierTarget, amount int) {
 		if amount != 0 {
 			mods = append(mods, Modifier{Target: target, Amount: amount, BonusType: "untyped"})
 		}
 	}
-	if tier.LandMetres > 0 {
-		add(ModifierTarget{K: "displacement"}, squaresOf(tier.LandMetres)-r.raceDisplacement(ch))
+	if riding.Partner.LandMetres > 0 {
+		add(ModifierTarget{K: "displacement"}, squaresOf(riding.Partner.LandMetres)-r.raceDisplacement(ch))
 	}
-	add(ModifierTarget{K: "flySpeed"}, tier.FlyMetres)
+	add(ModifierTarget{K: "flySpeed"}, riding.Partner.FlyMetres)
 	size, _ := r.mountSizeFor(ch, *mountTypeOf(riding.Partner))
 	add(ModifierTarget{K: "expertise", Name: "Furtividade"}, sizesOnTheSheet[size].stealth-sizesOnTheSheet[r.riderSizeKey(ch)].stealth)
 	if !riding.Ginete {

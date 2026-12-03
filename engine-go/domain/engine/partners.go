@@ -78,11 +78,14 @@ type Partner struct {
 	// Extra é o que o parceiro dá além dos tipos: o do poder que o dá e o dos aprimoramentos (`PartnerBenefit`).
 	Extra []Modifier
 	// Rideable diz que o parceiro é uma montaria que se monta no patamar dele (p261-262), e Mounted que o
-	// personagem está nela. WhenMounted é o bônus que a montaria dá montada: ele só entra em `Modifiers` com
-	// Mounted, e a ficha o mostra nos dois casos.
+	// personagem está nela. WhenMounted é o bônus que a montaria dá montada, fora de `Modifiers`: a coleta só o
+	// soma com Mounted, e a ficha o mostra nos dois casos. LandMetres e FlyMetres são o deslocamento de quem está
+	// montado, zero quando ela não muda o dele.
 	Rideable    bool
 	Mounted     bool
 	WhenMounted []Modifier
+	LandMetres  int
+	FlyMetres   int
 }
 
 // Key é a identidade do parceiro na ficha: o poder que o dá e o tipo original. É o que o estado de montado guarda
@@ -217,7 +220,7 @@ func (r *Ruleset) upgradePartner(partner *Partner, owned []classPowerAtLevel, pi
 
 // partnerBenefit é o que o parceiro dá no patamar dele: os bônus de todos os tipos, com o do original em dobro
 // quando o parceiro é `Doubled`, e o resto em palavras. O da montaria — o da espécie e o `Extra` de quem tem uma —
-// sai à parte, e só soma montado.
+// sai à parte, porque só soma montado.
 func partnerBenefit(p Partner) (counted, whenMounted []Modifier, unmodeled string) {
 	var mods []Modifier
 	var words []string
@@ -251,9 +254,6 @@ func partnerBenefit(p Partner) (counted, whenMounted []Modifier, unmodeled strin
 		whenMounted = append(whenMounted, p.Extra...)
 	} else {
 		mods = append(mods, p.Extra...)
-	}
-	if p.Mounted {
-		mods = append(mods, whenMounted...)
 	}
 	return mods, whenMounted, strings.Join(words, " · ")
 }
@@ -290,19 +290,24 @@ func partnerTierAt(grant PartnerGrant, level int) string {
 // partnerSourcePrefix abre o `SourceID` de um parceiro na coleta, para ele não se confundir com o poder que o dá.
 const partnerSourcePrefix = "partner:"
 
-// partnerActiveItems é a FONTE da coleta: um item por parceiro que cabe no limite, com o bônus do patamar dele.
+// partnerActiveItems é a FONTE da coleta: um item por parceiro que cabe no limite, com o bônus do patamar dele, e
+// o da montaria quando o personagem está nela.
 func (r *Ruleset) partnerActiveItems(ch Character) []ActiveItem {
 	var out []ActiveItem
 	partners, _ := r.PartnersOf(ch)
 	for _, p := range partners {
-		if !p.InLimit || len(p.Modifiers) == 0 {
+		mods := append([]Modifier(nil), p.Modifiers...)
+		if p.Mounted {
+			mods = append(mods, p.WhenMounted...)
+		}
+		if !p.InLimit || len(mods) == 0 {
 			continue
 		}
 		out = append(out, ActiveItem{
-			SourceID:  partnerSourcePrefix + p.SourceID + ":" + p.Types[0].ID,
+			SourceID:  partnerSourcePrefix + p.Key(),
 			Source:    p.Source + ": " + strings.ToLower(p.Name()) + " " + p.Tier,
 			Equipped:  &vestedWear,
-			Modifiers: append([]Modifier(nil), p.Modifiers...),
+			Modifiers: mods,
 		})
 	}
 	return out

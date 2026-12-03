@@ -44,6 +44,8 @@ type effectsPanel struct {
 	// "Fadiga ao dormir" da armadura pesada. Elas aparecem em modo de leitura
 	// para o bloco não contradizer o aviso que a mesma flag produz no cabeçalho.
 	AlwaysOn []alwaysOnRow
+	// Riding é a montaria em que o personagem está (p261), ou nil a pé.
+	Riding *ridingLine
 }
 
 type conditionRow struct {
@@ -179,6 +181,7 @@ func effectsPanelFor(dto sheet.CharacterDTO, offered []engine.ConditionalEffect,
 		Applied:          appliedEffectRowsOf(dto),
 		Declared:         declaredRowsOf(dto),
 		BuffOptions:      buffOptions(),
+		Riding:           ridingInPlay(dto),
 	}
 	panel.Situational, _ = situationalRowsOf(offered, active, dto)
 	panel.AlwaysOn = alwaysOnRowsOf(flags)
