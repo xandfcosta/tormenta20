@@ -9,12 +9,13 @@ import (
 	"strings"
 	"sync"
 	"t20engine/domain/catalog"
-	"t20engine/domain/catalog/transcript"
 	"t20engine/domain/engine"
 	"t20engine/domain/search"
 
 	"golang.org/x/text/collate"
 	"golang.org/x/text/language"
+
+	"t20engine/domain/catalog/transcript"
 )
 
 type Condition struct {

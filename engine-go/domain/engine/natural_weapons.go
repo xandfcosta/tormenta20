@@ -3,6 +3,7 @@ package engine
 import (
 	"slices"
 	"strings"
+
 	"t20engine/domain/catalog/transcript"
 )
 

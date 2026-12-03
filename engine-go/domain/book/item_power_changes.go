@@ -2,6 +2,7 @@ package book
 
 import (
 	"slices"
+
 	"t20engine/domain/catalog/transcript"
 )
 

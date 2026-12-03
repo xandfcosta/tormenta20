@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"strings"
 	"sync"
-	"t20engine/domain/catalog/transcript"
 
 	"t20engine/domain/catalog"
+	"t20engine/domain/catalog/transcript"
 )
 
 // Os quatro tipos de perigo (p317-321), como o recurso `hazards` os guarda (ver GLOSSARY, **perigo**).

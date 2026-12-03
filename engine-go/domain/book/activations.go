@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"slices"
 	"sync"
-	"t20engine/domain/catalog/transcript"
 
 	"t20engine/domain/catalog"
+	"t20engine/domain/catalog/transcript"
 	"t20engine/domain/engine"
 )
 

@@ -3,9 +3,9 @@ package book
 import (
 	"encoding/json"
 	"sync"
-	"t20engine/domain/catalog/transcript"
 
 	"t20engine/domain/catalog"
+	"t20engine/domain/catalog/transcript"
 )
 
 // AS TABELAS DO CAPÍTULO 6 e o esqueleto de masmorra, tipados (ALE-278).

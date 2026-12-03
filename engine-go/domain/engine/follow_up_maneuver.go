@@ -2,6 +2,7 @@ package engine
 
 import (
 	"strings"
+
 	"t20engine/domain/catalog/transcript"
 )
 
