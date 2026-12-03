@@ -208,11 +208,20 @@ func partnerGivers() []partnerGiver {
 // progressão, que o livro escreve na página do poder (o Autômato, p69) ou no quadro do Companheiro Animal (p62,
 // que o do caçador também cita), com ou sem a vírgula depois do nível. O que já nasce veterano (a Montaria do
 // cavaleiro, p55; a Montaria Sagrada, p84) pela frase de quem "passa a fornecer" o mestre. O que tem um patamar só, pelo "parceiro
-// <tipo fixo> <patamar>" na página dele (o Homúnculo, p69; o Parceiro, p130).
+// <tipo fixo> <patamar>" na página dele (o Homúnculo, p69; o Parceiro, p130). O que não tem patamar, o parceiro
+// especial, pela frase que o faz especial (o Familiar, p38) ou que o tira do limite (o Escudeiro e o Pajem, p54).
 func auditPartnerTiers(pdf *bookpdf.Book) int {
 	powers := 0
 	for _, g := range partnerGivers() {
 		powers++
+		// O parceiro especial não tem patamar: a página dele diz que ele é especial, ou que não conta no limite.
+		if len(g.grant.Tiers) == 0 {
+			text := bookText(pdf, g.page)
+			if !strings.Contains(text, "parceiro especial") && !strings.Contains(text, "não conta em seu limite de parceiros") {
+				fail("%s dá parceiro sem patamar, e a p%d não diz que ele é especial nem que fica fora do limite", g.id, g.page)
+			}
+			continue
+		}
 		if len(g.grant.Tiers) == 1 {
 			phrase := strings.Join(strings.Fields("parceiro "+g.grant.Type+" "+g.grant.Tiers[0].Tier), " ")
 			says(bookText(pdf, g.page), g.id, phrase)

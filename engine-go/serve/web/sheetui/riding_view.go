@@ -40,7 +40,7 @@ func ridingInPlay(dto sheet.CharacterDTO) *ridingLine {
 		meta = append(meta, gives)
 	}
 	return &ridingLine{
-		Name: "Montado: " + strings.ToLower(p.Name()) + " " + p.Tier,
+		Name: "Montado: " + p.Label(),
 		Meta: strings.Join(meta, " · "),
 		Text: ridingRules(riding.Ginete, trained),
 	}

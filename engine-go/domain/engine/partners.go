@@ -22,6 +22,8 @@ type PartnerType struct {
 	Tiers    []PartnerTier `json:"tiers"`
 	// Mount diz que o tipo é uma espécie de montaria (p262): o bônus dela só vale montado.
 	Mount *PartnerMount `json:"mount"`
+	// Special é o parceiro especial: sem patamar, e fora do limite (ver `transcript.PartnerType.Special`).
+	Special bool `json:"special"`
 }
 
 // PartnerMount é o porte da espécie de montaria e a espécie cujos números ela usa.
@@ -82,6 +84,8 @@ type Partner struct {
 	// soma com Mounted, pelo `ridingAsAnItem`, e a ficha o mostra nos dois casos. LandMetres e FlyMetres são o deslocamento de quem está
 	// montado, zero quando ela não muda o dele. MountRefusal é por que o personagem não pode montá-lo agora, vazio
 	// quando pode, e MountSize o porte em que ela o leva (a chave do catálogo): os dois saem do `settleTheMount`.
+	// Special é o parceiro especial (p38, p54, p85): ele não tem patamar, não ocupa vaga e sempre soma.
+	Special      bool
 	Rideable     bool
 	Mounted      bool
 	WhenMounted  []Modifier
@@ -95,6 +99,12 @@ type Partner struct {
 // (`Character.Mount`).
 func (p Partner) Key() string {
 	return p.SourceID + ":" + p.Types[0].ID
+}
+
+// Label é o parceiro como a ficha o escreve: os tipos e o patamar ("guardião fortão veterano"), ou só os tipos no
+// parceiro especial, que não tem patamar ("gato").
+func (p Partner) Label() string {
+	return strings.TrimSpace(strings.ToLower(p.Name()) + " " + p.Tier)
 }
 
 // Name é como o livro chama o parceiro: os tipos em sequência, "Guardião fortão" (p62).
@@ -132,9 +142,12 @@ func (r *Ruleset) PartnersOf(ch Character) (partners []Partner, limit int) {
 	limit = PartnerLimit(ch.Level)
 	owned := r.ownedPowersOfEveryClass(ch)
 	var out []Partner
+	taken := 0
 	for _, source := range r.partnerSources(ch, owned) {
+		// O poder sem patamares dá o PARCEIRO ESPECIAL, que não tem patamar (p38, p54, p85); o que tem patamares
+		// ainda não deu nada antes do primeiro.
 		tier := partnerTierAt(*source.grant, source.level)
-		if tier == "" {
+		if tier == "" && len(source.grant.Tiers) > 0 {
 			continue
 		}
 		// O tipo FIXO é o que vale sem escolha: o Homúnculo não tem escolha, e o cavalo do cavaleiro é o cavalo até
@@ -148,9 +161,14 @@ func (r *Ruleset) PartnersOf(ch Character) (partners []Partner, limit int) {
 			if kind == nil {
 				continue
 			}
+			// O especial não ocupa vaga e sempre soma; os outros disputam o limite na ordem de chegada.
+			inLimit := kind.Special || taken < limit
+			if !kind.Special {
+				taken++
+			}
 			partner := Partner{
-				SourceID: source.id, Source: source.name, Types: []PartnerType{*kind}, Tier: tier, InLimit: len(out) < limit,
-				extra: slices.Clone(source.grant.Modifiers),
+				SourceID: source.id, Source: source.name, Types: []PartnerType{*kind}, Tier: tier, InLimit: inLimit,
+				Special: kind.Special, extra: slices.Clone(source.grant.Modifiers),
 			}
 			r.upgradePartner(&partner, owned, picks)
 			r.settleTheMount(&partner, ch, limit)
@@ -261,7 +279,7 @@ func partnerBenefit(p Partner) (counted, whenMounted []Modifier, unmodeled strin
 	return mods, whenMounted, strings.Join(words, " · ")
 }
 
-// partnerTypesByID são os tipos de parceiro da p260-262 pelo id, que é o da opção na escolha do poder. A espécie
+// partnerTypesByID são os tipos de parceiro pelo id, que é o da opção na escolha do poder. A espécie
 // que usa os números de outra (o pônei, o lobo) recebe os patamares dela aqui.
 func partnerTypesByID(types []PartnerType) map[string]*PartnerType {
 	out := make(map[string]*PartnerType, len(types))
@@ -308,7 +326,7 @@ func (r *Ruleset) partnerActiveItems(ch Character) []ActiveItem {
 		mods := append([]Modifier(nil), p.Modifiers...)
 		out = append(out, ActiveItem{
 			SourceID:  partnerSourcePrefix + p.Key(),
-			Source:    p.Source + ": " + strings.ToLower(p.Name()) + " " + p.Tier,
+			Source:    p.Source + ": " + p.Label(),
 			Equipped:  &vestedWear,
 			Modifiers: mods,
 		})

@@ -3,8 +3,11 @@ package transcript
 // Parte 7 de 20 de `ClassPowers` (class_powers.go).
 var classPowersPart07 = []ClassPower{
 	{
-		ID:          "class.cavaleiro.escudeiro",
-		Modeled:     []string{"o +1 no dano das armas e o +1 de Defesa com armadura vestida"},
+		ID: "class.cavaleiro.escudeiro",
+		Modeled: []string{
+			"o +1 no dano das armas e o +1 de Defesa com armadura vestida",
+			"o escudeiro é parceiro especial, fora do limite",
+		},
 		ClassName:   "Cavaleiro",
 		Name:        "Escudeiro",
 		Description: "Recebe parceiro escudeiro que cuida do equipamento. Suas armas recebem +1 nas rolagens de dano e armadura concede +1 Defesa. Pode gastar 1 PM para ação de movimento extra (levantar/sacar/etc).",
@@ -25,7 +28,8 @@ var classPowersPart07 = []ClassPower{
 				Condition: &ModifierCondition{Kind: "flagRequired", Flag: "armadura-pesada", Label: "com armadura"},
 			},
 		},
-		Unmodeled: "o escudeiro é parceiro, e a ação de movimento por 1 PM é gesto: a regra de parceiros é da p260 (ALE-425)",
+		Unmodeled: "a ação de movimento por 1 PM é gesto (ALE-746)",
+		Partner:   &PartnerGrant{Type: "escudeiro"},
 	},
 	{
 		ID:          "class.cavaleiro.especializacao-em-armadura",
@@ -101,8 +105,12 @@ var classPowersPart07 = []ClassPower{
 		},
 	},
 	{
-		ID:          "class.cavaleiro.pajem",
-		Modeled:     []string{"o +2 em Diplomacia", "a condição de descanso uma categoria acima"},
+		ID: "class.cavaleiro.pajem",
+		Modeled: []string{
+			"o +2 em Diplomacia",
+			"a condição de descanso uma categoria acima",
+			"o pajem é parceiro especial, fora do limite",
+		},
 		ClassName:   "Cavaleiro",
 		Name:        "Pajem",
 		Description: "Recebe parceiro pajem. +2 Diplomacia (sempre aprumado). Condição de descanso 1 categoria acima.",
@@ -117,7 +125,8 @@ var classPowersPart07 = []ClassPower{
 				Note:      "condição de descanso uma categoria acima",
 			},
 		},
-		Unmodeled: "o pajem é parceiro, e a regra de parceiros é da p260 (ALE-425)",
+		Unmodeled: "as pequenas tarefas do pajem, como entregar mensagens e comprar itens, são da mesa",
+		Partner:   &PartnerGrant{Type: "pajem"},
 	},
 	{
 		ID:          "class.cavaleiro.postura-ariete-implacavel",
