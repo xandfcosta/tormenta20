@@ -154,7 +154,11 @@ func powerPicksFit(dto CharacterDTO) error {
 		if len(picks) > 1 && !power.Choice.Repeatable && len(power.Choice.CountLevels) == 0 && power.Choice.Count == 0 {
 			return fmt.Errorf("%q se escolhe uma vez só, e há %d escolhas", power.Name, len(picks))
 		}
-		if err := picksAreOptions(power, picks); err != nil {
+		if power.Choice.PairsWith != "" {
+			if err := pairedPicksFit(dto, power, picks); err != nil {
+				return err
+			}
+		} else if err := picksAreOptions(power, picks); err != nil {
 			return err
 		}
 		if power.Choice.Kind == "proficiency" {
@@ -190,6 +194,28 @@ func companionPicksFit(power book.ClassPower, picks []string) error {
 	for i, pick := range picks {
 		if slices.Contains(picks[:i], pick) {
 			return fmt.Errorf("%s já tem um companheiro %s; cada vez é um companheiro diferente (p61)", power.Name, optionName(power, pick))
+		}
+	}
+	return nil
+}
+
+// pairedPicksFit confere a escolha em PAR, "companheiro:tipo novo" (o Companheiro Animal Aprimorado, p62): a
+// primeira metade é uma escolha que o outro poder fez, e a segunda, uma opção desta que ela ainda não é.
+func pairedPicksFit(dto CharacterDTO, power book.ClassPower, picks []string) error {
+	of := PowerPicks(dto.PowerChoices)[power.Choice.PairsWith]
+	for _, pick := range picks {
+		owned, option, paired := book.PairedPick(pick)
+		if !paired {
+			return fmt.Errorf("%s escolhe o par \"companheiro:tipo\", e %q não é um par", power.Name, pick)
+		}
+		if !slices.Contains(of, owned) {
+			return fmt.Errorf("%s aprimora um companheiro %s, que a ficha não tem", power.Name, optionName(power, owned))
+		}
+		if option == owned {
+			return fmt.Errorf("%s dá a %s um segundo tipo, e %s é o tipo que ele já é", power.Name, optionName(power, owned), optionName(power, option))
+		}
+		if err := picksAreOptions(power, []string{option}); err != nil {
+			return err
 		}
 	}
 	return nil

@@ -28,3 +28,35 @@ func TestTheDruidCannotTakeTwoCompanionsOfTheSameType(t *testing.T) {
 		t.Errorf("a recusa %q não diz qual tipo repetiu", err)
 	}
 }
+
+// O Aprimorado escolhe o par "companheiro:tipo novo" (p62): o companheiro tem de ser um que o druida tem, e o
+// tipo novo, um tipo que ele ainda não é.
+func TestTheImprovedCompanionPairsAnOwnedCompanionWithANewType(t *testing.T) {
+	druid := func(pick string) CharacterDTO {
+		return CharacterDTO{
+			Level: 7, Charisma: 1,
+			Classes:     []ClassDTO{{ClassName: "Druida", Level: 7}},
+			ClassPowers: `["class.druida.companheiro-animal","class.druida.companheiro-animal-aprimorado"]`,
+			PowerChoices: `{"class.druida.companheiro-animal":["guardiao"],` +
+				`"class.druida.companheiro-animal-aprimorado":["` + pick + `"]}`,
+		}
+	}
+	if err := WithChoicesValid(druid("guardiao:combatente")); err != nil {
+		t.Fatalf("o controle já reprova — guardião que recebe combatente: %v", err)
+	}
+	for pick, says := range map[string]string{
+		"perseguidor:combatente": "Perseguidor",
+		"guardiao:guardiao":      "Guardião",
+		"guardiao:dragao":        "dragao",
+		"combatente":             "combatente",
+	} {
+		err := WithChoicesValid(druid(pick))
+		if err == nil {
+			t.Errorf("o Aprimorado aceitou %q", pick)
+			continue
+		}
+		if !strings.Contains(err.Error(), says) {
+			t.Errorf("a recusa de %q não fala de %s: %v", pick, says, err)
+		}
+	}
+}
