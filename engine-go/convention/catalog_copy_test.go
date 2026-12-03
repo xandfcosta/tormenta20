@@ -46,8 +46,8 @@ func TestNoCatalogReaderDropsAFieldSilently(t *testing.T) {
 				continue
 			}
 			where := reader + "." + name
-			if why, ok := notACopy[where]; ok {
-				declared[where] = why != ""
+			if _, ok := notACopy[where]; ok {
+				declared[where] = true
 				continue
 			}
 			if copies.passThrough(name, source) {
@@ -85,9 +85,12 @@ func TestNoCatalogReaderDropsAFieldSilently(t *testing.T) {
 			}
 		}
 	}
-	for where := range notACopy {
+	for where, why := range notACopy {
+		if why == "" {
+			t.Errorf("notACopy lista %s sem dizer o que ele é, e o que é o tipo de mesmo nome no transcript", where)
+		}
 		if !declared[where] {
-			t.Errorf("notACopy lista %s, que não divide mais o nome com um tipo do transcript (ou não diz por quê): tire da lista", where)
+			t.Errorf("notACopy lista %s, que não divide mais o nome com um tipo do transcript: tire da lista", where)
 		}
 	}
 }
@@ -279,13 +282,21 @@ func (p catalogPackage) passThrough(name string, source catalogPackage) bool {
 		if !ok || other.name != f.name || other.typ != f.typ {
 			return false
 		}
-		base := strings.TrimLeft(f.typ, "*[]")
-		if _, value, isMap := strings.Cut(base, "]"); isMap && strings.HasPrefix(base, "map[") {
-			base = strings.TrimLeft(value, "*[]")
-		}
+		base := catalogBaseType(f.typ)
 		if p.named[base] && !p.aliases[base] {
 			return false
 		}
 	}
 	return true
+}
+
+// catalogBaseType é o tipo que o campo guarda, sem ponteiro, lista nem mapa: "map[string][]*HazardAction" é
+// "HazardAction". É ele que decide se a cópia cita uma struct própria do pacote.
+func catalogBaseType(typ string) string {
+	base := strings.TrimLeft(typ, "*[]")
+	if !strings.HasPrefix(base, "map[") {
+		return base
+	}
+	_, value, _ := strings.Cut(base, "]")
+	return strings.TrimLeft(value, "*[]")
 }
