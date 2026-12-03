@@ -148,6 +148,10 @@ func partnerBenefit(p Partner) ([]Modifier, string) {
 	var words []string
 	for i, kind := range p.Types {
 		doubled := p.Doubled && i == 0
+		prefix := ""
+		if doubled {
+			prefix = "em dobro: "
+		}
 		for _, t := range kind.Tiers {
 			if t.Tier != p.Tier {
 				continue
@@ -158,13 +162,8 @@ func partnerBenefit(p Partner) ([]Modifier, string) {
 				}
 				mods = append(mods, m)
 			}
-			if t.Unmodeled == "" {
-				continue
-			}
-			if doubled {
-				words = append(words, "em dobro: "+t.Unmodeled)
-			} else {
-				words = append(words, t.Unmodeled)
+			if t.Unmodeled != "" {
+				words = append(words, prefix+t.Unmodeled)
 			}
 		}
 	}

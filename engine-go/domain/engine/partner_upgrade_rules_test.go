@@ -122,3 +122,19 @@ func TestEveryPartnerUpgradePointsAtAPartnerAndSaysWhatItGives(t *testing.T) {
 		t.Fatal("nenhum poder aprimora parceiro: o guarda não mediu nada")
 	}
 }
+
+// O benefício do tipo original que não é bônus constante também dobra, e a ficha diz isso em palavras: o fortão
+// lendário mostra o dado dele marcado "em dobro", e o do segundo tipo fica como está.
+func TestTheLegendaryCompanionMarksTheOriginalWordsAsDoubled(t *testing.T) {
+	druid := upgradedDruid(18, []string{"fortao"}, map[string]string{
+		legendaryCompanion: "fortao", improvedCompanion: "fortao:atirador",
+	})
+	partners, _ := BookRuleset(primeBook(t)).PartnersOf(druid)
+	if len(partners) != 1 {
+		t.Fatalf("o fortão lendário e aprimorado é um parceiro só, e vieram %v", partnerNames(partners))
+	}
+	words := strings.Split(partners[0].Unmodeled, " · ")
+	if len(words) != 2 || !strings.HasPrefix(words[0], "em dobro: ") || strings.HasPrefix(words[1], "em dobro") {
+		t.Errorf("o fortão lendário marca em dobro só o dado do fortão, e não o do atirador: %q", partners[0].Unmodeled)
+	}
+}
