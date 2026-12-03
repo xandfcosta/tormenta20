@@ -8,8 +8,11 @@ var PartnerTypes = []PartnerType{
 		BookPage: 260,
 		Tiers: []PartnerTier{
 			{Tier: "iniciante", Unmodeled: "as magias de 1º círculo custam –1 PM"},
-			{Tier: "veterano", Unmodeled: "como acima, e também as de 2º círculo"},
-			{Tier: "mestre", Unmodeled: "como acima, e a redução acumula com outras reduções"},
+			{Tier: "veterano", Unmodeled: "as magias de 1º e 2º círculos custam –1 PM"},
+			{
+				Tier:      "mestre",
+				Unmodeled: "as magias de 1º e 2º círculos custam –1 PM, e a redução acumula com outras reduções",
+			},
 		},
 	},
 	{
@@ -21,10 +24,13 @@ var PartnerTypes = []PartnerType{
 				Tier:      "iniciante",
 				Unmodeled: "uma vez por rodada, como ação livre, 1 PM para causar 2d6 de ácido, eletricidade, fogo ou frio (o do parceiro) num alvo em alcance curto",
 			},
-			{Tier: "veterano", Unmodeled: "como acima, ou 2 PM para causar 4d6"},
+			{
+				Tier:      "veterano",
+				Unmodeled: "uma vez por rodada, como ação livre, 1 PM para causar 2d6 ou 2 PM para causar 4d6 de ácido, eletricidade, fogo ou frio (o do parceiro) num alvo em alcance curto",
+			},
 			{
 				Tier:      "mestre",
-				Unmodeled: "como acima, ou 4 PM para causar 6d6 numa área de 6m de raio em alcance médio",
+				Unmodeled: "uma vez por rodada, como ação livre, 1 PM para causar 2d6 ou 2 PM para causar 4d6 de ácido, eletricidade, fogo ou frio (o do parceiro) num alvo em alcance curto, ou 4 PM para causar 6d6 numa área de 6m de raio em alcance médio",
 			},
 		},
 	},
@@ -39,9 +45,12 @@ var PartnerTypes = []PartnerType{
 			},
 			{
 				Tier:      "veterano",
-				Unmodeled: "como acima, ou 3 PM para curar 3d8+3 PV ou remover uma condição prejudicial",
+				Unmodeled: "uma vez por rodada, 1 PM para curar 1d8+1 PV de uma criatura adjacente, ou 3 PM para curar 3d8+3 PV ou remover uma condição prejudicial",
 			},
-			{Tier: "mestre", Unmodeled: "como acima, ou 5 PM para curar 6d8+6 PV"},
+			{
+				Tier:      "mestre",
+				Unmodeled: "uma vez por rodada, 1 PM para curar 1d8+1 PV de uma criatura adjacente, 3 PM para curar 3d8+3 PV ou remover uma condição prejudicial, ou 5 PM para curar 6d8+6 PV",
+			},
 		},
 	},
 	{
@@ -68,8 +77,8 @@ var PartnerTypes = []PartnerType{
 		BookPage: 260,
 		Tiers: []PartnerTier{
 			{Tier: "iniciante", Unmodeled: "+2 em duas perícias que o parceiro define, fora Luta e Pontaria"},
-			{Tier: "veterano", Unmodeled: "+2 em três perícias"},
-			{Tier: "mestre", Unmodeled: "+4 em três perícias"},
+			{Tier: "veterano", Unmodeled: "+2 em três perícias que o parceiro define, fora Luta e Pontaria"},
+			{Tier: "mestre", Unmodeled: "+4 em três perícias que o parceiro define, fora Luta e Pontaria"},
 		},
 	},
 	{
@@ -78,8 +87,14 @@ var PartnerTypes = []PartnerType{
 		BookPage: 260,
 		Tiers: []PartnerTier{
 			{Tier: "iniciante", Unmodeled: "Ataque Furtivo +1d6, cumulativo com o que já tiver"},
-			{Tier: "veterano", Unmodeled: "como acima, e o bônus por flanquear contra um inimigo por rodada"},
-			{Tier: "mestre", Unmodeled: "o Ataque Furtivo passa a +2d6"},
+			{
+				Tier:      "veterano",
+				Unmodeled: "Ataque Furtivo +1d6, cumulativo com o que já tiver, e o bônus por flanquear contra um inimigo por rodada",
+			},
+			{
+				Tier:      "mestre",
+				Unmodeled: "Ataque Furtivo +2d6, cumulativo com o que já tiver, e o bônus por flanquear contra um inimigo por rodada",
+			},
 		},
 	},
 	{
@@ -88,8 +103,8 @@ var PartnerTypes = []PartnerType{
 		BookPage: 261,
 		Tiers: []PartnerTier{
 			{Tier: "iniciante", Unmodeled: "uma vez por rodada, +1d6 numa rolagem de dano à distância"},
-			{Tier: "veterano", Unmodeled: "o dado passa a 1d10"},
-			{Tier: "mestre", Unmodeled: "o dado passa a 2d8"},
+			{Tier: "veterano", Unmodeled: "uma vez por rodada, +1d10 numa rolagem de dano à distância"},
+			{Tier: "mestre", Unmodeled: "uma vez por rodada, +2d8 numa rolagem de dano à distância"},
 		},
 	},
 	{
@@ -98,8 +113,8 @@ var PartnerTypes = []PartnerType{
 		BookPage: 261,
 		Tiers: []PartnerTier{
 			{Tier: "iniciante", Unmodeled: "uma vez por rodada, +1d8 numa rolagem de dano corpo a corpo"},
-			{Tier: "veterano", Unmodeled: "o dado passa a 1d12"},
-			{Tier: "mestre", Unmodeled: "o dado passa a 3d6"},
+			{Tier: "veterano", Unmodeled: "uma vez por rodada, +1d12 numa rolagem de dano corpo a corpo"},
+			{Tier: "mestre", Unmodeled: "uma vez por rodada, +3d6 numa rolagem de dano corpo a corpo"},
 		},
 	},
 	{

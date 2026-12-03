@@ -156,3 +156,23 @@ func TestAPartnerWithoutConstantBonusStillTakesASlot(t *testing.T) {
 		t.Error("o ajudante não diz o que dá: o benefício em palavras é o que a ficha mostra")
 	}
 }
+
+// A ficha mostra SÓ o patamar em que o parceiro está, então as palavras de cada patamar se leem sozinhas: o
+// "Veterano: como acima…" e o "Mestre: muda para…" do livro viram a frase inteira. "o dado passa a 3d6" na folha
+// do poder não diz de que dado se trata.
+func TestEveryPartnerTierReadsOnItsOwn(t *testing.T) {
+	tiers := 0
+	for _, kind := range primeBook(t).partnerTypes {
+		for _, tier := range kind.Tiers {
+			tiers++
+			for _, relative := range []string{"como acima", "passa a", "muda para"} {
+				if strings.Contains(tier.Unmodeled, relative) {
+					t.Errorf("%s %s diz %q, que remete ao patamar anterior: %q", kind.Name, tier.Tier, relative, tier.Unmodeled)
+				}
+			}
+		}
+	}
+	if tiers == 0 {
+		t.Fatal("nenhum patamar de parceiro: o guarda não mediu nada")
+	}
+}
