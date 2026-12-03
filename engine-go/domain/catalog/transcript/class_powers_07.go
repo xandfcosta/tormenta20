@@ -7,6 +7,7 @@ var classPowersPart07 = []ClassPower{
 		Modeled: []string{
 			"o +1 no dano das armas e o +1 de Defesa com armadura vestida",
 			"o escudeiro é parceiro especial, fora do limite",
+			"por 1 PM, a ação de movimento a mais no turno",
 		},
 		ClassName:   "Cavaleiro",
 		Name:        "Escudeiro",
@@ -28,7 +29,7 @@ var classPowersPart07 = []ClassPower{
 				Condition: &ModifierCondition{Kind: "flagRequired", Flag: "armadura-pesada", Label: "com armadura"},
 			},
 		},
-		Unmodeled: "a ação de movimento por 1 PM é gesto (ALE-746)",
+		Unmodeled: "a ação de movimento é para se levantar, sacar um item ou trazer a montaria, e quem confere o uso é a mesa; treinar outro escudeiro leva um mês",
 		Partner:   &PartnerGrant{Type: "escudeiro"},
 	},
 	{

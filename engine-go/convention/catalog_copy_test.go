@@ -141,7 +141,7 @@ var droppedOnPurpose = map[string]map[string]string{
 		"name": whyCatalog, "kind": whyCatalog, "action": whyCatalog, "pmCost": whyCatalog, "uses": whyCatalog,
 		"requiresFlag": whyCatalog, "bookPage": whyCatalog, "cumulative": whyCatalog, "recovers": whyCatalog,
 		"flag": whyCatalog, "stanceGroup": whyCatalog, "scaling": whyCatalog, "skillSpend": whyCatalog,
-		"rider": whyCatalog, "allyTarget": whyCatalog,
+		"rider": whyCatalog, "allyTarget": whyCatalog, "givesMovement": whyCatalog,
 	},
 	"catalog.Consumable": {"dose": whyCatalog, "poison": whyCatalog, "mundaneCure": whyCatalog},
 	"catalog.Item": {

@@ -48,6 +48,12 @@ func usePower(s Scene, r *http.Request, row sqlcgen.Character, signals Signals) 
 	if err := s.deps.ActionFitsOnTurn(r.Context(), row.ID, cost); err != nil {
 		return err
 	}
+	givesMovement := spec != nil && spec.GivesMovement
+	if givesMovement {
+		if err := s.deps.MovementFitsOnTurn(r.Context(), row.ID); err != nil {
+			return err
+		}
+	}
 	choice := character.UseChoice{
 		Steps: steps, Doubled: signals.PreyFavored != nil && *signals.PreyFavored,
 		OnAlly: signals.PowerOnAlly != nil && *signals.PowerOnAlly,
@@ -55,7 +61,10 @@ func usePower(s Scene, r *http.Request, row sqlcgen.Character, signals Signals) 
 	if err := s.plays.UsePower(r.Context(), row, dto, id, choice); err != nil {
 		return err
 	}
-	return s.deps.SpendActionOnTurn(r.Context(), row.ID, cost)
+	if err := s.deps.SpendActionOnTurn(r.Context(), row.ID, cost); err != nil || !givesMovement {
+		return err
+	}
+	return s.deps.GiveMovementOnTurn(r.Context(), row.ID)
 }
 
 // enterStance entra numa postura, com os DEGRAUS que o diálogo escolheu.

@@ -22,6 +22,8 @@ type Activation struct {
 	// AllyTarget diz que a habilidade pode ter um aliado como alvo (a Cura pelas Mãos, a Coragem e a Libertação,
 	// p82-83): é nela que a Caridade corta 1 PM quando o alvo do uso é um aliado (p83).
 	AllyTarget bool `json:"allyTarget,omitempty"`
+	// GivesMovement diz que usar a habilidade dá uma ação de movimento a mais no turno (a ajuda do escudeiro, p54).
+	GivesMovement bool `json:"givesMovement,omitempty"`
 }
 
 // Recovery é o PM que um evento da mesa DEVOLVE ao pool, até o máximo: o Panache (p48)

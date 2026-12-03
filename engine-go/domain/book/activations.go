@@ -42,6 +42,9 @@ type Activation struct {
 	// Uses é `null`, "cena", "dia" ou um número — por isso ele é cru: os três
 	// significam coisas diferentes e só dois são cobrados.
 	Uses json.RawMessage `json:"uses"`
+	// GivesMovement diz que usar a habilidade dá uma ação de movimento a mais no turno de quem a usa (a ajuda do
+	// escudeiro, p54): o Usar a acende no turno da mesa (`GiveMovementOnTurn`).
+	GivesMovement bool `json:"givesMovement,omitempty"`
 	// Flag é a que ESTA postura acende, e ela é DECLARADA.
 	//
 	// Antes ela era derivada dos modificadores do poder de mesmo id, e a razão

@@ -251,3 +251,42 @@ func (st *Store) Aim(
 	st.wakeTheSheet(&characterID)
 	return clone, nil
 }
+
+// CharacterMovementFits diz se o turno do personagem pode receber uma ação de movimento a mais (a ajuda do
+// escudeiro, p54), sem mudar nada. A ação a mais do turno é UMA (`Scene.ExtraMovementLeft`): com ela ainda de pé,
+// a segunda é recusada antes de o PM sair, e não somada em silêncio. Fora de uma cena de ação não recusa (p252).
+func (st *Store) CharacterMovementFits(ctx context.Context, characterID int64) error {
+	sessionID, _, inScene, err := st.momentOf(ctx, characterID)
+	if err != nil || !inScene {
+		return err
+	}
+	s, err := st.State(ctx, sessionID)
+	if err != nil {
+		return err
+	}
+	return movementFits(s, characterID)
+}
+
+// GiveCharacterMovement acende a ação de movimento a mais no turno do personagem. Fora da vez dele, ou fora de uma
+// cena de ação, não há turno para recebê-la, e nada muda.
+func (st *Store) GiveCharacterMovement(ctx context.Context, characterID int64) error {
+	sessionID, _, inScene, err := st.momentOf(ctx, characterID)
+	if err != nil || !inScene {
+		return err
+	}
+	_, err = st.apply(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID}, func(s *live.SessionRuntimeState) error {
+		if err := movementFits(s, characterID); err != nil {
+			return err
+		}
+		s.Scene.ExtraMovementLeft = s.Scene.ExtraMovementLeft || isOnTurn(s, characterID)
+		return nil
+	})
+	return err
+}
+
+func movementFits(s *live.SessionRuntimeState, characterID int64) error {
+	if isOnTurn(s, characterID) && s.Scene.ExtraMovementLeft {
+		return fmt.Errorf("%s ainda tem a ação de movimento a mais deste turno: use-a antes de receber outra", whoIsOnTurn(s))
+	}
+	return nil
+}

@@ -62,6 +62,10 @@ type Deps interface {
 	// porta. Fora de uma cena de ação nenhuma das duas cobra nem recusa.
 	ActionFitsOnTurn(ctx context.Context, characterID int64, cost engine.ActionCost) error
 	SpendActionOnTurn(ctx context.Context, characterID int64, cost engine.ActionCost) error
+	// MovementFitsOnTurn e GiveMovementOnTurn são o par de cima para o gesto que DÁ uma ação de movimento a mais
+	// no turno (a ajuda do escudeiro, p54): a pergunta antes do PM, e a ação acesa depois.
+	MovementFitsOnTurn(ctx context.Context, characterID int64) error
+	GiveMovementOnTurn(ctx context.Context, characterID int64) error
 	// SpellActionFitsOnTurn e SpendSpellActionOnTurn são as duas acima para a ação da magia (ver GLOSSARY, **ação
 	// da magia**), que também pode ser "uma vez por turno": a marca `onceKey` já gasta na vez recusa com
 	// `refusal`, e gastar registra a marca junto da ação. Marca vazia é o par de cima.
