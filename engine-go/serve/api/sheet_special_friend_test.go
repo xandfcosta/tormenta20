@@ -30,6 +30,13 @@ func TestTheSpecialFriendPetExpertiseIsPickedInTheChoices(t *testing.T) {
 	if strings.Contains(step, "/poderes/escolha/"+specialFriend+"/Luta") {
 		t.Error("o passo oferece Luta, que o livro exclui (p85)")
 	}
+	// A tela não oferece Luta, mas o endereço se digita à mão: a recusa é do servidor, e não do botão que falta.
+	if refusal := powerCommand(t, f, id, "escolha/"+specialFriend+"/Luta", ""); !strings.Contains(refusal, "Atletismo") {
+		t.Errorf("escolher Luta à mão foi recusado com %q; want a recusa que lista as perícias que o livro oferece", refusal)
+	}
+	if _, picks := storedChoices(t, f.s, id); strings.Contains(picks, "Luta") {
+		t.Errorf("a Luta mandada à mão foi gravada: %s", picks)
+	}
 	if refusal := powerCommand(t, f, id, "escolha/"+specialFriend+"/Atletismo", ""); refusal != "" {
 		t.Fatalf("escolher Atletismo foi recusado: %q", refusal)
 	}
