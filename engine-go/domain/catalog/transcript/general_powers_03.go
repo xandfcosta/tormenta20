@@ -209,7 +209,7 @@ var generalPowersPart03 = []GeneralPower{
 		ID:          "parceiro-poder",
 		Kind:        "destino",
 		Name:        "Parceiro",
-		Description: "Ganha um parceiro iniciante (tipo à escolha; ver p260). Obedece às suas ordens e se arrisca para ajudá-lo, mas pode parar de segui-lo se for maltratado (a critério do GM). Se perder o parceiro, recebe outro no início da próxima aventura.",
+		Description: "Ganha um parceiro iniciante (tipo à escolha; ver p260). Obedece às suas ordens e se arrisca para ajudá-lo, mas pode parar de segui-lo se for maltratado (a critério do mestre). Se perder o parceiro, recebe outro no início da próxima aventura.",
 		Prerequisites: []Prerequisite{
 			{
 				Kind:        "note",
