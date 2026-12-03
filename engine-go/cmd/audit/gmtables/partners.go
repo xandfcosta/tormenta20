@@ -14,17 +14,9 @@ import (
 )
 
 // OS PARCEIROS (p260-261) são prosa, como a Ruína: cada tipo é um parágrafo com "Iniciante: …", "Veterano: …" e
-// "Mestre: …". O auditor acha o parágrafo pela frase que o abre e confere, patamar a patamar, que o número de
-// cada bônus constante do catálogo está no trecho daquele patamar, e que o alvo dele está no parágrafo.
-
-// partnerOpenings é a frase que abre o parágrafo de cada tipo que tem bônus constante.
-var partnerOpenings = map[string]string{
-	"combatente":  "Um bucaneiro, guerreiro",
-	"guardiao":    "Um cavaleiro, cão de guarda",
-	"perseguidor": "Um caçador, animal farejador",
-	"magivocador": "Um conjurador especializado em magias ofensivas",
-	"vigilante":   "Um vigia ou animal de guarda",
-}
+// "Mestre: …". O auditor acha o parágrafo pelo nome do tipo (`partnerTypeHeading`) e confere, patamar a
+// patamar, que o número de cada bônus constante do catálogo está no trecho daquele patamar, e que o alvo dele está
+// no parágrafo.
 
 // partnerTargetWord é como o livro nomeia o alvo de cada modificador nos parágrafos dos parceiros.
 func partnerTargetWord(m transcript.Modifier) string {
@@ -58,15 +50,10 @@ func auditPartnerTypes(pdf *bookpdf.Book) (tiers, carried int) {
 		if !withModifiers {
 			continue
 		}
-		opening, known := partnerOpenings[pt.ID]
-		if !known {
-			fail("o parceiro %q tem bônus constante, e o auditor não sabe que frase abre o parágrafo dele", pt.ID)
-			continue
-		}
 		text := bookText(pdf, pt.BookPage)
-		start := strings.Index(text, opening)
+		start := partnerParagraphStart(text, pt.Name)
 		if start < 0 {
-			fail("o parceiro %s: a p%d não tem %q", pt.Name, pt.BookPage, opening)
+			fail("o parceiro %s: a p%d não abre um parágrafo de tipo com esse nome", pt.Name, pt.BookPage)
 			continue
 		}
 		paragraph := partnerParagraph(text[start:])
@@ -123,6 +110,17 @@ func auditPartnerTypesInBook(pdf *bookpdf.Book) int {
 		fail("as p260-261 não abriram nenhum parágrafo de tipo de parceiro: a frase de abertura mudou?")
 	}
 	return found
+}
+
+// partnerParagraphStart é onde começa, no texto da página, o parágrafo do tipo com esse nome; -1 se a página
+// não o abre.
+func partnerParagraphStart(text, name string) int {
+	for _, m := range partnerTypeHeading.FindAllStringSubmatchIndex(text, -1) {
+		if text[m[2]:m[3]] == name {
+			return m[0]
+		}
+	}
+	return -1
 }
 
 // partnerParagraph corta o texto no fim da frase do mestre, que é o fim do parágrafo do tipo.
