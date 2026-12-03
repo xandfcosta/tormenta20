@@ -552,8 +552,8 @@ de cena do Símbolo Sagrado Energizado pede (p58), e por isso o símbolo de outr
 
 ### O parceiro é fonte da coleta, depois da classe
 
-O poder que dá parceiro o DECLARA (`Partner`, com os níveis em que ele muda de patamar), e pode ser de classe
-ou geral (o Parceiro, p130). O patamar do poder de classe conta o nível NA CLASSE que o concede; o do poder geral,
+O poder que dá parceiro o DECLARA (`Partner`, com os níveis em que ele muda de patamar), e pode ser de classe,
+geral (o Parceiro, p130) ou o poder único da origem (o Amigo Especial, p85). O patamar do poder de classe conta o nível NA CLASSE que o concede; o do poder geral,
 o nível do personagem, porque não há classe. O tipo sai da escolha do poder; o `Type` do próprio `Partner` é o
 tipo de quem não escolheu — o fixo (o Homúnculo é sempre ajudante, p69) ou o que o livro dá até o mestre dizer outro
 (a Montaria do cavaleiro é um cavalo, p55). O que cada tipo dá em cada patamar é do catálogo
@@ -575,6 +575,18 @@ por pertença. O dobro (`PartnerDoubled`) vale só para o tipo ORIGINAL,
 o primeiro, e a escolha é o companheiro (`AmongPicksOf`). O aprimoramento de um companheiro que a ficha não tem não
 acha ninguém, e a escolha o recusa ao gravar. O terceiro jeito, `PartnerBenefit`, não pede escolha: soma os
 `Modifiers` do aprimoramento ao parceiro que ele aprimora (a Montaria Corajosa, p54, dá +1d6 no dano corpo a corpo).
+
+**O parceiro ESPECIAL não tem patamar e não ocupa vaga** (o escudeiro e o pajem, p54; o animal do Amigo Especial,
+p85; o familiar, p38). O tipo dele é `PartnerType.Special`, com o benefício no único patamar, o sem nome, e o poder
+que o dá não declara níveis (`TestEverySpecialPartnerHasNoTierAndEveryOtherHasTiers`). O `PartnersOf` o lista sem
+gastar vaga, e ele sempre soma, mesmo chegando com o limite cheio. **A escolha do poder nem sempre é o tipo**: no
+Amigo Especial ela é a perícia do animal, o tipo é o fixo, e a perícia entra no alvo do bônus pelo
+`expandChoiceModifiers` (`partnerSource.pickedIsTheType`). O benefício que fala do "atributo-chave" (o rato e o sapo
+do familiar) se escreve com `KeyAttribute`, e o motor o troca pelo atributo de conjuração da classe que deu o
+parceiro. O PV e o PM que um parceiro soma chegam ao máximo pelo `vitalGrantsOf`, o mesmo cano da regra da mesa,
+porque o máximo é derivado à parte da coleta. O benefício que custa PM é gesto, no lugar em que a escolha já
+acontece: a coruja é aprimoramento no diálogo de conjurar e o corvo é gasto de PM do teste de perícia, e os dois só
+existem com a espécie escolhida (`WhenPicked`).
 
 **A montaria só dá o benefício MONTADA** (p261). A espécie é o tipo dela (`PartnerType.Mount`, com os tamanhos), e o
 patamar traz o deslocamento e o voo. O `settleTheMount` dá o VEREDITO num lugar só: se o parceiro se monta
@@ -644,7 +656,7 @@ diz cumulativas são parcelas, e não fatores — ver o custo, logo abaixo.
 **O que vale para uma magia é uma pergunta só: `ForSpell(conta, magia)`**, nos
 efeitos e na ficha calculada. As três contas são a CD (`spellDC`), o limite de PM
 (`pmLimit`) e o custo (`pmCost`), e cada modificador delas diz o que alcança em
-campos próprios do alvo — `Tradition`, `School`, `Range`, `Spell` —, com vazio
+campos próprios do alvo — `Tradition`, `School`, `Range`, `Spell`, `ResistanceTest` —, com vazio
 querendo dizer "todas". A magia chega como `SpellAt`, e o modificador a alcança
 quando ela tem cada campo que ele pede. **Nada de `Scope` nessas contas**: ele
 queria dizer tradição num lugar e alcance no outro, e o −1 PM do cajado do poder
@@ -662,7 +674,8 @@ caiu entre os dois sem ninguém o ler.
   escolha que a MELHORIA pede (`CharacterItem.ImprovementChoices`, por melhoria): o tomo hermético
   harmonizado pede a escola e a magia, e uma escolha só não guardaria as duas. Sem magia escolhida, o
   Harmonizado não corta nenhuma. **O alcance** é o do medalhão de prata, "de alcance
-  pessoal" (p160).
+  pessoal" (p160). **O teste de resistência** é o do familiar borboleta, cobra e lagarto, que sobem a
+  CD "dos testes de Vontade" e dos outros dois (p38): a magia sem teste não o tem, e não é alcançada.
 - **No custo, o total já sai pela p226**: reduções de fontes diferentes não se
   acumulam (`pmCostDispute`), e a que perdeu aparece riscada na conta. O mosaico "Custo PM" e a conjuração leem o mesmo
   número; ele somava, e mostrava −3 onde a conjuração cobrava −2.
@@ -674,7 +687,7 @@ caiu entre os dois sem ninguém o ler.
   entra por cima da vencedora. A ligação vale nos dois sentidos: o cajado a declara, e o Mestre não a
   repete.
 - **O mosaico pergunta só pela tradição** da classe conjuradora de maior nível, e o
-  que vale só numa escola, num alcance ou numa magia não entra nele. A aba Magias pergunta pela
+  que vale só numa escola, num alcance, num teste ou numa magia não entra nele. A aba Magias pergunta pela
   magia inteira: a CD da linha leva o tomo, e a nota de custo lista o que corta só
   ali e venceu a disputa (`SpellReach.OnlyHere`) — o Foco em Magia sai nela, como o medalhão. O limite tem a decomposição própria
   (`ComputedSheet.PmLimitFor`), com o nível de conjurador, a Magia Ilimitada e o
