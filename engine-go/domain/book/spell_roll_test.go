@@ -16,9 +16,9 @@ func TestTheSpellRollSaysWhatItIs(t *testing.T) {
 		{"PV temporários", false, false},
 	} {
 		part := SpellRoll{Dice: "2d6", Kind: c.kind}
-		if part.IsDamage() != c.damage || part.IsHealing() != c.healing {
+		if IsDamageRoll(part) != c.damage || IsHealingRoll(part) != c.healing {
 			t.Errorf("a parcela de %q diz dano=%v cura=%v; want dano=%v cura=%v",
-				c.kind, part.IsDamage(), part.IsHealing(), c.damage, c.healing)
+				c.kind, IsDamageRoll(part), IsHealingRoll(part), c.damage, c.healing)
 		}
 	}
 }

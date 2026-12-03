@@ -3,6 +3,7 @@ package book
 import (
 	"encoding/json"
 	"sync"
+	"t20engine/domain/catalog/transcript"
 
 	"t20engine/domain/catalog"
 )
@@ -72,33 +73,13 @@ func (l RewardRow) Covers(r int) bool { return l.Roll == r }
 // ARTEFATO, e as 22 cartas são a regra própria do verbete dele. Mora aqui pela
 // mesma razão que as outras — é tabela que o MESTRE rola, e o Improviso é o
 // lugar onde se procura uma tabela para rolar.
-type ChaosCard struct {
-	RollMin int    `json:"rollMin"`
-	RollMax int    `json:"rollMax"`
-	Card    string `json:"card"`
-	Effect  string `json:"effect"`
-}
-
-func (c ChaosCard) Covers(r int) bool { return r >= c.RollMin && r <= c.RollMax }
+type ChaosCard = transcript.ChaosCard
 
 // DungeonIdea é uma linha da tabela de ideias de masmorra, casando por face.
-type DungeonIdea struct {
-	Roll  int    `json:"roll"`
-	Label string `json:"label"`
-}
-
-func (i DungeonIdea) Covers(r int) bool { return i.Roll == r }
+type DungeonIdea = transcript.DungeonIdea
 
 // DungeonSize é uma faixa de salas, com o ritmo que o livro recomenda para ela.
-type DungeonSize struct {
-	Size                   string `json:"size"`
-	Label                  string `json:"label"`
-	MinRooms               int    `json:"minRooms"`
-	MaxRooms               int    `json:"maxRooms"`
-	Pacing                 string `json:"pacing"`
-	MaxSecondaryObjectives int    `json:"maxSecondaryObjectives"`
-	OptionalObjectives     int    `json:"optionalObjectives"`
-}
+type DungeonSize = transcript.DungeonSize
 
 // GMTables é o recurso `gm-tables` inteiro: as quatro tabelas que se rola.
 type GMTables struct {

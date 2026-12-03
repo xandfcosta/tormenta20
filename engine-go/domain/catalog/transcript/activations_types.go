@@ -41,20 +41,41 @@ type ActivationRider struct {
 }
 
 type SkillSpend struct {
-	Kind         string   `json:"kind"`
-	Attribute    string   `json:"attribute,omitempty"`
-	Amount       int      `json:"amount,omitempty"`
-	SkillsOf     string   `json:"skillsOf,omitempty"`
-	Group        string   `json:"group,omitempty"`
-	Skills       []string `json:"skills,omitempty"`
-	Attributes   []string `json:"attributes,omitempty"`
-	SwapTo       string   `json:"swapTo,omitempty"`
-	RequiresFlag string   `json:"requiresFlag,omitempty"`
-	Context      string   `json:"context,omitempty"`
-	AnySkill     bool     `json:"anySkill,omitempty"`
-	NaturalFrom  int      `json:"naturalFrom,omitempty"`
-	ChosenWeapon bool     `json:"chosenWeapon,omitempty"`
-	ChosenSkill  bool     `json:"chosenSkill,omitempty"`
+	Kind string `json:"kind"`
+	// Attribute é o atributo somado (`add-attribute`) ou o que limita os PM
+	// (`per-pm`).
+	Attribute string `json:"attribute,omitempty"`
+	// Amount é o +10 do `flat` e o +2 por PM do `per-pm`.
+	Amount int `json:"amount,omitempty"`
+	// SkillsOf limita às perícias da LISTA dessa classe (p74).
+	SkillsOf string `json:"skillsOf,omitempty"`
+	// Group junta o mesmo poder recebido de duas fontes: "caso receba esta
+	// habilidade novamente, seu custo é reduzido em –1 PM" (kliren, p28).
+	Group string `json:"group,omitempty"`
+	// Skills e Attributes dizem ONDE a troca e os dois d20 valem: nestas
+	// perícias, ou nas perícias deste atributo do LIVRO (Palpite Fundamentado:
+	// "originalmente baseada em Inteligência ou Sabedoria", p90).
+	Skills     []string `json:"skills,omitempty"`
+	Attributes []string `json:"attributes,omitempty"`
+	// SwapTo é a perícia que o teste passa a usar (`swap`).
+	SwapTo string `json:"swapTo,omitempty"`
+	// RequiresFlag é a flag que um GESTO levantou e pagou — o Detetive (p91)
+	// paga 1 PM uma vez e troca de graça até o fim da cena.
+	RequiresFlag string `json:"requiresFlag,omitempty"`
+	// Context é o quando do livro que o mestre julga ("para interrogar").
+	Context string `json:"context,omitempty"`
+	// AnySkill diz que a troca ou os dois d20 valem em QUALQUER perícia — a
+	// Fé Guerreira troca qualquer teste por Guerra, em combate.
+	AnySkill bool `json:"anySkill,omitempty"`
+	// NaturalFrom é o "qualquer resultado N ou mais na segunda rolagem será
+	// considerado um 20 natural" do rolar de novo (Sorte de Nimb, p48).
+	NaturalFrom int `json:"naturalFrom,omitempty"`
+	// ChosenWeapon diz que o rolar de novo é do TESTE DE ATAQUE com a arma
+	// que o poder escolheu (Mestre em Arma, p66.
+	ChosenWeapon bool `json:"chosenWeapon,omitempty"`
+	// ChosenSkill diz que o gasto vale nas perícias que o PODER escolheu — o
+	// Foco em Perícia (p130.
+	ChosenSkill bool `json:"chosenSkill,omitempty"`
 }
 
 type ActivationGrant struct {

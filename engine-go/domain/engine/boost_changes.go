@@ -3,6 +3,7 @@ package engine
 import (
 	"strconv"
 	"strings"
+	"t20engine/domain/catalog/transcript"
 )
 
 // O QUE MUDA UM IMPULSO DE FORA DELE (ALE-652, fatia C): a Arma Sagrada troca o dado do Golpe Divino na arma
@@ -14,10 +15,7 @@ import (
 
 // ClassPowerFavoredWeaponDie é o dado que um poder põe no impulso `Boost` quando o golpe é com a arma preferida
 // da divindade: a Arma Sagrada leva o Golpe Divino a d12 (p82).
-type ClassPowerFavoredWeaponDie struct {
-	Boost string `json:"boost"`
-	Faces int    `json:"faces"`
-}
+type ClassPowerFavoredWeaponDie = transcript.ClassPowerFavoredWeaponDie
 
 // boostChanges é o que muda um impulso nesta ficha, agora.
 type boostChanges struct {

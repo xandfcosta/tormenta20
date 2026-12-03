@@ -15,7 +15,7 @@ var bookDamageTypes = []string{
 // TestEverySpellRollKindIsOneTheBookNames confere o tipo de TODA parcela do dado das magias: um dos tipos de dano da
 // p230, a cura, os PV temporários, um composto deles ("corte e fogo, metade de cada", "corte, impacto ou
 // perfuração"), ou nenhum, quando o livro não diz. A parcela de tipo que o livro não nomeia seria DANO em silêncio
-// (`SpellRoll.IsDamage`): um "Cura" com maiúscula ganharia o Arcano de Batalha.
+// (`book.IsDamageRoll`): um "Cura" com maiúscula ganharia o Arcano de Batalha.
 //
 // A VARREDURA É PELO JSON, e não pelos campos: ela acha qualquer objeto com `dice` em qualquer lugar da magia (o dado
 // da conjuração, os aprimoramentos, o dado da vez, a ação, a marca), e quem guardar parcela num campo novo entra

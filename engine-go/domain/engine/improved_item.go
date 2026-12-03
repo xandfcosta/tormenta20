@@ -1,5 +1,7 @@
 package engine
 
+import "t20engine/domain/catalog/transcript"
+
 // A MELHORIA APRIMORADO (p164): "só pode ser aplicada a uma ferramenta ou vestuário que modifique uma perícia
 // (reduza uma penalidade ou forneça um bônus) e fornece um bônus de +1 nessa perícia". O que ela soma depende
 // do item em que entra, e por isso a linha mora aqui e não no verbete dela.
@@ -8,10 +10,7 @@ package engine
 const ImprovedItemImprovement = "melhoria-aprimorado"
 
 // SkillTie é a perícia a que o item está ligado sem somar número, e a situação a que o livro a limita.
-type SkillTie struct {
-	Skill string `json:"skill"`
-	When  string `json:"when,omitempty"`
-}
+type SkillTie = transcript.SkillTie
 
 // CraftExpertise é a perícia de Ofício sem a especialidade. A ficha guarda "Ofício (ferreiro)", e o catálogo
 // tem um item só para "cada perícia de Ofício" (p158): o que mira esta soma em todas as da ficha.

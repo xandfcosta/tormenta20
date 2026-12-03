@@ -22,6 +22,9 @@ import (
 var permitidos = map[string]bool{
 	// O catálogo é a FONTE: o livro tipa o que o `catalog/transcript` guarda.
 	"t20engine/domain/catalog": true,
+	// E o `transcript` é o tipo que ela guarda: onde o livro só copiava a struct de lá, ele a usa (o alias), e a
+	// cópia que perdia campo calado não existe mais. É folha — não importa nada —, então não alarga fronteira.
+	"t20engine/domain/catalog/transcript": true,
 	// Os tipos do motor aparecem nas entradas que carregam regra — o item que
 	// tem efeito, a magia que tem custo.
 	"t20engine/domain/engine": true,

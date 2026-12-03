@@ -1,6 +1,9 @@
 package engine
 
-import "strings"
+import (
+	"strings"
+	"t20engine/domain/catalog/transcript"
+)
 
 // A MANOBRA EM SEGUIDA (ALE-651, ALE-659).
 //
@@ -25,13 +28,7 @@ const (
 // ClassPowerFollowUp é a manobra em seguida que o poder dá — ver o arquivo. `After` é a manobra que vem antes,
 // e vazio é o golpe; `On` é a decisão do mestre sobre ela que abre a manobra; `NeedsFlag` é o interruptor que
 // o gesto precisa ter ligado quando é rolado (o Ataque Furtivo).
-type ClassPowerFollowUp struct {
-	Maneuver  string `json:"maneuver"`
-	After     string `json:"after,omitempty"`
-	On        string `json:"on"`
-	PM        int    `json:"pm,omitempty"`
-	NeedsFlag string `json:"needsFlag,omitempty"`
-}
+type ClassPowerFollowUp = transcript.ClassPowerFollowUp
 
 // FollowUpManeuver é a manobra em seguida que um poder da ficha dá. `Ready` diz que o interruptor que ela pede
 // está ligado agora — sempre, quando ela não pede nenhum: é o que arma o gesto rolado agora.

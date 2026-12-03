@@ -1,6 +1,9 @@
 package engine
 
-import "strings"
+import (
+	"strings"
+	"t20engine/domain/catalog/transcript"
+)
 
 // OS PARCEIROS (p260-262): o NPC que se aventura com o grupo, não tem turno e dá ao personagem que ajuda o
 // bônus do seu TIPO no seu PATAMAR. Hoje o parceiro vem só de um poder que o declara (`ClassPower.Partner`),
@@ -26,11 +29,7 @@ type PartnerTier struct {
 // patamar (`Tiers`). O que APRIMORA um que outro poder deu traz esse poder (`Upgrades`) e o que dá a ele
 // (`Gives`): `PartnerSecondType`, com a escolha no par "companheiro:tipo", ou `PartnerDoubled`, com a escolha no
 // companheiro.
-type PartnerGrant struct {
-	Tiers    []PartnerTierAt `json:"tiers"`
-	Upgrades string          `json:"upgrades"`
-	Gives    string          `json:"gives"`
-}
+type PartnerGrant = transcript.PartnerGrant
 
 // O que um aprimoramento dá ao parceiro (`PartnerGrant.Gives`).
 const (
@@ -39,10 +38,7 @@ const (
 )
 
 // PartnerTierAt é o nível na classe a partir do qual o parceiro tem o patamar.
-type PartnerTierAt struct {
-	ClassLevel int    `json:"classLevel"`
-	Tier       string `json:"tier"`
-}
+type PartnerTierAt = transcript.PartnerTierAt
 
 // Partner é um parceiro que o personagem tem: de que poder ele vem, os tipos (o primeiro é o ORIGINAL), o patamar
 // e se ele cabe no limite. O que passa do limite continua na lista, para a ficha o mostrar marcado, e não soma.

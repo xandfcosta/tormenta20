@@ -1,5 +1,7 @@
 package book
 
+import "t20engine/domain/catalog/transcript"
+
 // Consumable é o que um item faz quando se usa: o ganho imediato, a poção, a dose, o veneno.
 type Consumable struct {
 	Scope   string         `json:"scope"`
@@ -32,9 +34,4 @@ type GainRoll struct {
 
 // PoisonEffect é o veneno (p161-162). A CD é de quem aplica, com a Inteligência (p161), e quem a
 // escreve é a `sheet.WrittenPoison`; DcBonus é o que o próprio veneno soma a ela (a Beladona, +5).
-type PoisonEffect struct {
-	Inoculation string `json:"inoculation"`
-	Effect      string `json:"effect"`
-	OnSave      string `json:"onSave"`
-	DcBonus     int    `json:"dcBonus"`
-}
+type PoisonEffect = transcript.PoisonEffect

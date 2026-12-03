@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"slices"
 	"sync"
+	"t20engine/domain/catalog/transcript"
 
 	"t20engine/domain/catalog"
 	"t20engine/domain/engine"
@@ -95,10 +96,7 @@ type Activation struct {
 // Por isso ele também é irmão do `Grant` e não um campo dele: o `Grant` é
 // aplicado UMA vez, ao entrar na postura, e este é reaplicado a cada gatilho.
 // Recovery é o PM que volta ao pool quando o gatilho `On` acontece.
-type Recovery struct {
-	On     string `json:"on"`
-	Amount int    `json:"amount"`
-}
+type Recovery = transcript.Recovery
 
 type CumulativeBonus struct {
 	// On é o gatilho, e o vocabulário é FECHADO: um valor que o motor não

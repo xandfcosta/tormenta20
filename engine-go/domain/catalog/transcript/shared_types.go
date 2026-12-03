@@ -98,7 +98,9 @@ type ProficiencyReach struct {
 	Purpose  string   `json:"purpose,omitempty"`
 	Weapons  []string `json:"weapons,omitempty"`
 	Label    string   `json:"label,omitempty"`
-	Option   string   `json:"option,omitempty"`
+	// Option é a opção da escolha do poder que traz esta concessão: a Balística dá as marciais à distância
+	// OU as de fogo (p69), e só a escolhida vale. Vazio é a concessão sem escolha.
+	Option string `json:"option,omitempty"`
 }
 
 type ModifierScale struct {

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"t20engine/domain/catalog/transcript"
 )
 
 // A camada de leitura de catálogo de que o motor depende: a FORMA de cada
@@ -46,24 +47,7 @@ type CatalogItem struct {
 // acessor que os validadores de mutação de item usam.
 func (c *Catalogs) Item(id string) *CatalogItem { return c.itemsByID[id] }
 
-type WeaponStats struct {
-	Purpose string `json:"purpose"` // 'melee' | 'thrown' | 'ranged'
-	Hand    string `json:"hand"`    // 'light' | 'one' | 'two' (finesse gating — ALE-31)
-	// Range é o alcance da Tabela 3-3, vazio na arma sem alcance. Numa arma corpo a
-	// corpo é ele que decide se arremessar custa −5: ver `otherUseOf`.
-	Range string `json:"range"`
-	// MeleeWithPenalty é a arma de arremesso que também bate, com −5: a azagaia (p146).
-	MeleeWithPenalty bool     `json:"meleeWithPenalty"`
-	Traits           []string `json:"traits"`
-	Damage           string   `json:"damage"` // dice, e.g. "1d8" (weapon-card display)
-	// Type é o tipo do dano da ARMA — "corte", "perfuracao", "impacto". Ele
-	// chegou com a RD por tipo (ALE-410): sem ele, uma redução de corte não
-	// alcança os dados da espada, que são justamente o corte.
-	Type      string `json:"type"`
-	CritRange int    `json:"critRange"` // lowest natural roll that threatens
-	CritMult  int    `json:"critMult"`
-	Finesse   bool   `json:"finesse"` // inherent Des-on-attack (Adaga) — ALE-31
-}
+type WeaponStats = transcript.WeaponStats
 
 // RaceDefinition é a raça do catálogo de habilidades, distinta da `Raca` de
 // atributos mais abaixo.
@@ -285,10 +269,7 @@ type AttributeMod struct {
 	Variants map[string]orderedInts `json:"variants"`
 }
 
-type AttributePenalty struct {
-	Attribute string `json:"attribute"`
-	Value     int    `json:"value"`
-}
+type AttributePenalty = transcript.AttributePenalty
 
 // attrDelta é um par atributo→quantidade, guardado em fatia ordenada.
 type attrDelta struct {

@@ -98,14 +98,14 @@ templ hazardCard(h book.Hazard, bookRef bookui.BookAddress) {
 
 // trapSheet é a ficha da armadilha: o que ela causa e em quem, o teste da vítima, e as CDs para achar e desarmar.
 templ trapSheet(t book.HazardTrap) {
-	if t.DamageWritten() != "" {
-		<p class="ds-row-meta">{ "Dano: " + t.DamageWritten() }</p>
+	if book.TrapDamageWritten(t) != "" {
+		<p class="ds-row-meta">{ "Dano: " + book.TrapDamageWritten(t) }</p>
 	}
 	if t.Area != "" {
 		<p class="ds-row-meta">{ "Área: " + t.Area }</p>
 	}
-	if t.SaveWritten() != "" {
-		<p class="ds-row-meta">{ "Resistência: " + t.SaveWritten() }</p>
+	if book.TrapSaveWritten(t) != "" {
+		<p class="ds-row-meta">{ "Resistência: " + book.TrapSaveWritten(t) }</p>
 	}
 	<p class="ds-row-meta">{ fmt.Sprintf("Investigação CD %d · Ladinagem CD %d", t.Investigation, t.Thievery) }</p>
 }
@@ -122,7 +122,7 @@ templ complexSheet(h book.Hazard, bookRef bookui.BookAddress) {
 	<p class="ds-row-meta">{ "Objetivo: " + h.Complex.Objective }</p>
 	@describedText(h.Description, bookRef)
 	for _, a := range h.Complex.Actions {
-		<p class="ds-row-meta"><b>{ a.Written() }</b>{ " — " + a.Description }</p>
+		<p class="ds-row-meta"><b>{ book.HazardActionWritten(a) }</b>{ " — " + a.Description }</p>
 	}
 }
 
