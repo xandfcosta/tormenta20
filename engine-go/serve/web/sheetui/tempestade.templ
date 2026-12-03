@@ -385,6 +385,10 @@ templ activeEffectDialog(v View, e activeEffect) {
 
 templ activeEffectFoot(e activeEffect) {
 	@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "commandfor": e.Dialog, "command": "close", "data-on:click": e.Remove}) {
-		{ "Tirar " + e.Name }
+		if e.End != "" {
+			{ e.End }
+		} else {
+			{ "Tirar " + e.Name }
+		}
 	}
 }

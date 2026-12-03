@@ -63,8 +63,11 @@ func partnerLinesByPower(partners []engine.Partner, limit int) map[string][]part
 		for _, m := range p.Modifiers {
 			parts = append(parts, modifierBadge(m))
 		}
-		if mounted := whenMountedText(p); mounted != "" {
+		// Montado, a linha já diz "montado" ao lado do nome, e o que a montaria dá vem sem o prefixo.
+		if mounted := whenMountedText(p); mounted != "" && p.Mounted {
 			parts = append(parts, mounted)
+		} else if mounted != "" {
+			parts = append(parts, "montado: "+mounted)
 		}
 		if p.Unmodeled != "" {
 			parts = append(parts, p.Unmodeled)
@@ -84,8 +87,8 @@ func partnerLinesByPower(partners []engine.Partner, limit int) map[string][]part
 	return out
 }
 
-// whenMountedText é o que a montaria dá a quem a monta, escrito: "montado: deslocamento 15m, ataque corpo a corpo
-// +2". Vazio no parceiro que não é montaria.
+// whenMountedText é o que a montaria dá a quem a monta, escrito: "deslocamento 15m, ataque corpo a corpo +2".
+// Vazio no parceiro que não é montaria.
 func whenMountedText(p engine.Partner) string {
 	parts := []string{}
 	if p.LandMetres > 0 {
@@ -100,5 +103,5 @@ func whenMountedText(p engine.Partner) string {
 	if len(parts) == 0 {
 		return ""
 	}
-	return "montado: " + strings.Join(parts, ", ")
+	return strings.Join(parts, ", ")
 }

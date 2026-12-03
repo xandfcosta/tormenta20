@@ -37,7 +37,7 @@ func ridingInPlay(dto sheet.CharacterDTO) *ridingLine {
 	p := riding.Partner
 	meta := []string{riding.Size}
 	if gives := whenMountedText(p); gives != "" {
-		meta = append(meta, strings.TrimPrefix(gives, "montado: "))
+		meta = append(meta, gives)
 	}
 	return &ridingLine{
 		Name: "Montado: " + strings.ToLower(p.Name()) + " " + p.Tier,

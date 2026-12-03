@@ -23,11 +23,11 @@ func TestTheKnightMountsTheHorseAndDismounts(t *testing.T) {
 		t.Fatalf("montar o cavalo foi recusado: %q", refusal)
 	}
 	effects := effectScreen(t, f, id)
-	if !strings.Contains(effects, "Montado: cavalo veterano") || !strings.Contains(effects, "Desmontar") || !strings.Contains(effects, "Cavalgar CD 10") {
+	if !strings.Contains(effects, "Montado: cavalo veterano") || !strings.Contains(effects, "Desmontar") || !strings.Contains(effects, "Cavalgar CD 10") || strings.Contains(effects, ">Tirar Montado") {
 		t.Error("a aba Efeitos devia mostrar a montaria em vigor, o Desmontar e o teste de quem não é treinado")
 	}
-	if strings.Contains(powerScreen(t, f, id), ">Montar<") {
-		t.Error("montado, a folha não oferece montar de novo")
+	if page := powerScreen(t, f, id); strings.Contains(page, ">Montar<") || !strings.Contains(page, ">Desmontar<") || strings.Contains(page, "montado: deslocamento") {
+		t.Error("montado, a folha não oferece montar de novo, oferece o Desmontar, e não repete o \"montado:\" do que ela dá")
 	}
 
 	if refusal := sheetPost(t, f, id, "/efeitos/montaria", ""); refusal != "" {
