@@ -63,6 +63,15 @@ func SpellByID(id string) (Spell, bool) {
 	return spell, found
 }
 
+// ResistanceTest é o teste de resistência da magia ("vontade", "fortitude", "reflexos"), vazio na que não tem
+// nenhum. O catálogo escreve a falta como "none", e a pergunta "tem teste?" se faz aqui, e não comparando o texto.
+func (s Spell) ResistanceTest() string {
+	if s.SaveType == "none" {
+		return ""
+	}
+	return s.SaveType
+}
+
 var (
 	spellsByIDOnce sync.Once
 	spellsByID     map[string]Spell

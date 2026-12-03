@@ -100,7 +100,7 @@ func PowerAugmentBar(powerID string, spell Spell) string {
 		}
 	case PiercingSpellPower:
 		// "aumentar em +2 a CD para resistir a ela" (p38): a magia sem teste de resistência não tem CD.
-		if spell.SaveType == "" || spell.SaveType == "none" {
+		if spell.ResistanceTest() == "" {
 			return "só em magia com teste de resistência"
 		}
 	case CombatPrayerPower:
