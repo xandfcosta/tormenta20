@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -164,7 +165,7 @@ const companionBoxPage = 62
 // O "Pré-requisitos" fica fora da frase porque o livro o quebra com hífen no fim da linha.
 func auditCompanionUpgrades(pdf *bookpdf.Book) int {
 	text := bookText(pdf, companionBoxPage)
-	offeredBy := map[string]string{}
+	offeredBy := map[string][]string{}
 	for _, p := range transcript.ClassPowers {
 		if p.Choice != nil {
 			offeredBy[p.ID] = optionIDs(p.Choice.Options)
@@ -177,7 +178,7 @@ func auditCompanionUpgrades(pdf *bookpdf.Book) int {
 		}
 		upgrades++
 		says(text, p.ID, fmt.Sprintf("Companheiro Animal, %dº nível de druida", p.MinLevel))
-		if p.Choice == nil || len(p.Choice.Options) < 2 || optionIDs(p.Choice.Options) == offeredBy[p.Partner.Upgrades] {
+		if p.Choice == nil || len(p.Choice.Options) < 2 || slices.Equal(optionIDs(p.Choice.Options), offeredBy[p.Partner.Upgrades]) {
 			continue
 		}
 		names := make([]string, len(p.Choice.Options))
@@ -190,11 +191,11 @@ func auditCompanionUpgrades(pdf *bookpdf.Book) int {
 	return upgrades
 }
 
-// optionIDs são os ids das opções de uma escolha, juntos, para comparar duas listas.
-func optionIDs(options []transcript.PowerChoiceOption) string {
+// optionIDs são os ids das opções de uma escolha, na ordem do catálogo.
+func optionIDs(options []transcript.PowerChoiceOption) []string {
 	ids := make([]string, len(options))
 	for i, o := range options {
 		ids[i] = o.ID
 	}
-	return strings.Join(ids, ",")
+	return ids
 }
