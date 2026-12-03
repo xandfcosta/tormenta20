@@ -71,14 +71,15 @@ func PowerAugmentOf(powerID string) (PowerAugment, bool) {
 }
 
 // powerAugment é o poder como aprimoramento, com a opção da escolha no nome quando só ela o faz aprimoramento:
-// minúscula, como a linha do parceiro a escreve ("Familiar: coruja").
+// minúscula, como a linha do parceiro a escreve, e entre parênteses ("Familiar (coruja)"), porque a linha do
+// diálogo de conjurar junta o nome à descrição com dois-pontos.
 func powerAugment(id, name string, choice *PowerChoice, augment SpellAugment) PowerAugment {
 	if augment.WhenPicked != "" {
 		option := augment.WhenPicked
 		if choice != nil {
 			option = choice.OptionName(option)
 		}
-		name += ": " + strings.ToLower(option)
+		name += " (" + strings.ToLower(option) + ")"
 	}
 	return PowerAugment{PowerID: id, Name: name, Augment: augment}
 }

@@ -39,7 +39,7 @@ type SpellAugment struct {
 	Kind        string `json:"kind"`
 	Description string `json:"description"`
 	// WhenPicked é a opção da escolha do PODER sem a qual ele não é aprimoramento: o alcance do Familiar é da
-	// coruja (p38), e o gato não o tem. O nome da linha leva a opção ("Familiar: coruja").
+	// coruja (p38), e o gato não o tem. O nome da linha leva a opção ("Familiar (coruja)").
 	WhenPicked string `json:"whenPicked,omitempty"`
 	// RequiresCircle é o círculo MÍNIMO que o personagem precisa alcançar para escolher este aprimoramento
 	// (p171).

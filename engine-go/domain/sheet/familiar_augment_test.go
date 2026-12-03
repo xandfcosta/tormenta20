@@ -19,18 +19,18 @@ func TestTheOwlFamiliarIsAnAugmentOfTheTouchSpell(t *testing.T) {
 		}
 	}
 	owl := powerLocksOf(t, arcanist("coruja"), "tranca-arcana")
-	lock, listed := owl["Familiar: coruja"]
+	lock, listed := owl["Familiar (coruja)"]
 	if !listed || lock != "" {
 		t.Fatalf("a coruja na Tranca Arcana, de toque: listada %v, trava %q; a magia de toque aceita a coruja (%v)", listed, lock, owl)
 	}
-	if lock := powerLocksOf(t, arcanist("coruja"), "alterar-tamanho")["Familiar: coruja"]; !strings.Contains(lock, "toque") {
+	if lock := powerLocksOf(t, arcanist("coruja"), "alterar-tamanho")["Familiar (coruja)"]; !strings.Contains(lock, "toque") {
 		t.Errorf("a coruja numa magia de alcance curto trava com %q, e ela só vale na de toque", lock)
 	}
 	pm, refusal := CasterOf(arcanist("coruja")).Spell("tranca-arcana").AugmentPrice(nil, []PowerAugmentPick{{PowerID: "class.arcanista.familiar", Stacks: 1}})
 	if refusal != "" || pm != 1 {
 		t.Errorf("a coruja custa %d PM (recusa %q); o livro cobra 1", pm, refusal)
 	}
-	if _, listed := powerLocksOf(t, arcanist("gato"), "tranca-arcana")["Familiar: coruja"]; listed {
+	if _, listed := powerLocksOf(t, arcanist("gato"), "tranca-arcana")["Familiar (coruja)"]; listed {
 		t.Error("o familiar gato oferece o alcance da coruja")
 	}
 }
