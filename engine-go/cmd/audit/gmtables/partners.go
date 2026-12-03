@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -20,6 +21,7 @@ var partnerOpenings = map[string]string{
 	"combatente":  "Um bucaneiro, guerreiro",
 	"guardiao":    "Um cavaleiro, cão de guarda",
 	"perseguidor": "Um caçador, animal farejador",
+	"magivocador": "Um conjurador especializado em magias ofensivas",
 }
 
 // partnerTargetWord é como o livro nomeia o alvo de cada modificador nos parágrafos dos parceiros.
@@ -33,6 +35,8 @@ func partnerTargetWord(m transcript.Modifier) string {
 		return "testes de resistência"
 	case "expertise":
 		return m.Target.Name
+	case "spellDC":
+		return "CD para resistir a suas magias"
 	}
 	return ""
 }
@@ -140,7 +144,7 @@ const partnerLimitPage = 260
 func auditCompanionTiers(pdf *bookpdf.Book) int {
 	powers := 0
 	for _, p := range transcript.ClassPowers {
-		if p.Partner == nil {
+		if p.Partner == nil || len(p.Partner.Tiers) == 0 {
 			continue
 		}
 		powers++
@@ -155,3 +159,43 @@ func auditCompanionTiers(pdf *bookpdf.Book) int {
 
 // companionBoxPage é a página do quadro do Companheiro Animal, que o do caçador também cita.
 const companionBoxPage = 62
+
+// auditCompanionUpgrades confere os aprimoramentos do Companheiro Animal na p62: o nível de druida que cada um pede,
+// e, no que oferece tipos que o Companheiro Animal NÃO oferece (o Mágico), os tipos da escolha na frase do livro.
+// O "Pré-requisitos" fica fora da frase porque o livro o quebra com hífen no fim da linha.
+func auditCompanionUpgrades(pdf *bookpdf.Book) int {
+	text := bookText(pdf, companionBoxPage)
+	offeredBy := map[string][]string{}
+	for _, p := range transcript.ClassPowers {
+		if p.Choice != nil {
+			offeredBy[p.ID] = optionIDs(p.Choice.Options)
+		}
+	}
+	upgrades := 0
+	for _, p := range transcript.ClassPowers {
+		if p.Partner == nil || p.Partner.Upgrades == "" {
+			continue
+		}
+		upgrades++
+		says(text, p.ID, fmt.Sprintf("Companheiro Animal, %dº nível de druida", p.MinLevel))
+		if p.Choice == nil || len(p.Choice.Options) < 2 || slices.Equal(optionIDs(p.Choice.Options), offeredBy[p.Partner.Upgrades]) {
+			continue
+		}
+		names := make([]string, len(p.Choice.Options))
+		for i, o := range p.Choice.Options {
+			names[i] = strings.ToLower(o.Name)
+		}
+		last := len(names) - 1
+		says(text, p.ID, "entre "+strings.Join(names[:last], ", ")+" ou "+names[last])
+	}
+	return upgrades
+}
+
+// optionIDs são os ids das opções de uma escolha, na ordem do catálogo.
+func optionIDs(options []transcript.PowerChoiceOption) []string {
+	ids := make([]string, len(options))
+	for i, o := range options {
+		ids[i] = o.ID
+	}
+	return ids
+}

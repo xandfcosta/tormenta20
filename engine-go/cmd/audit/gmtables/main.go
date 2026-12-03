@@ -58,10 +58,11 @@ func main() {
 	partnerBonuses, _ := auditPartnerTypes(pdf)
 	limits := auditPartnerLimit(pdf)
 	companions := auditCompanionTiers(pdf)
+	upgrades := auditCompanionUpgrades(pdf)
 
 	fmt.Printf("\nFALHAS: %d   (medidos: %d ideias, %d tamanhos, %d faixas da Ruína, %d eventos, %d linhas de 1d6, "+
-		"%d bônus de parceiro, %d limites, %d poderes de companheiro)\n",
-		failures, ideas, sizes, ruin, chase, rewards, partnerBonuses, limits, companions)
+		"%d bônus de parceiro, %d limites, %d poderes de companheiro, %d aprimoramentos)\n",
+		failures, ideas, sizes, ruin, chase, rewards, partnerBonuses, limits, companions, upgrades)
 	if failures > 0 {
 		os.Exit(1)
 	}

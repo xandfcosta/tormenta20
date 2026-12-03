@@ -562,6 +562,15 @@ fortão) também ocupa vaga, com o benefício em palavras no `Unmodeled` do pata
 única identidade dele: a escolha recusa o tipo repetido (`companionPicksFit`), e a pergunta de se dois bônus do
 mesmo tipo se acumulam não chega a existir.
 
+**Um poder pode APRIMORAR o parceiro que outro deu** (o Companheiro Animal Aprimorado, o Mágico e o Lendário,
+p62): o `Partner` dele traz `Upgrades`, o poder que deu, e `Gives`, o que dá. O segundo tipo (`PartnerSecondType`)
+entra na lista de tipos do MESMO parceiro, no patamar dele, e o parceiro continua ocupando uma vaga só; a escolha é
+o PAR "companheiro:tipo novo" (`PowerChoice.PairsWith`), e os pares que a ficha pode escolher — um por companheiro que ela tem e tipo que ele
+ainda não é — saem de um lugar só, o `PowerChoice.PairOptions`: a tela os desenha, e a ficha e a semente conferem
+por pertença. O dobro (`PartnerDoubled`) vale só para o tipo ORIGINAL,
+o primeiro, e a escolha é o companheiro (`AmongPicksOf`). O aprimoramento de um companheiro que a ficha não tem não
+acha ninguém, e a escolha o recusa ao gravar.
+
 ### Os acumuladores moram numa entidade SINGLETON
 
 Flags e fatores são do mundo inteiro e ficam numa entidade só (`worldFlags`,

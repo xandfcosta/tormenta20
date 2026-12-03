@@ -18,10 +18,14 @@ type PartnerTier struct {
 	Unmodeled string     `json:"unmodeled,omitempty"`
 }
 
-// PartnerGrant é o parceiro que um poder dá (p260): o tipo sai da escolha do poder, e o patamar, do nível na
-// classe que o concede — ver `engine.PartnersOf`.
+// PartnerGrant é o que um poder faz com parceiros (p260). O que DÁ um traz os níveis na classe em que ele muda de
+// patamar, e o tipo sai da escolha do poder. O que APRIMORA o parceiro de outro poder traz esse poder e o que dá a
+// ele: "second-type" (o Companheiro Animal Aprimorado e o Mágico) ou "doubled" (o Lendário, p62). Ver
+// `engine.PartnersOf`.
 type PartnerGrant struct {
-	Tiers []PartnerTierAt `json:"tiers"`
+	Tiers    []PartnerTierAt `json:"tiers,omitempty"`
+	Upgrades string          `json:"upgrades,omitempty"`
+	Gives    string          `json:"gives,omitempty"`
 }
 
 // PartnerTierAt é o nível na classe a partir do qual o parceiro tem o patamar.

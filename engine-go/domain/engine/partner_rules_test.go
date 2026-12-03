@@ -95,7 +95,7 @@ func TestThePartnerBeyondTheLimitAddsNothing(t *testing.T) {
 		}
 		for i, p := range partners {
 			if p.InLimit != c.inLimit[i] {
-				t.Errorf("druida %d: o %dº parceiro (%s) InLimit=%v, e o limite do patamar diz %v", c.level, i+1, p.Type.Name, p.InLimit, c.inLimit[i])
+				t.Errorf("druida %d: o %dº parceiro (%s) InLimit=%v, e o limite do patamar diz %v", c.level, i+1, p.Name(), p.InLimit, c.inLimit[i])
 			}
 		}
 	}
@@ -149,10 +149,30 @@ func TestAPartnerWithoutConstantBonusStillTakesASlot(t *testing.T) {
 	if limit != 1 {
 		t.Errorf("druida 4: o limite saiu %d, e até o 4º nível é um parceiro (p260)", limit)
 	}
-	if len(partners) != 2 || partners[0].Type.ID != "ajudante" || !partners[0].InLimit || partners[1].InLimit {
+	if len(partners) != 2 || partners[0].Types[0].ID != "ajudante" || !partners[0].InLimit || partners[1].InLimit {
 		t.Fatalf("druida 4 com ajudante e guardião: %+v; o ajudante ocupa a vaga, e o guardião passa do limite", partners)
 	}
 	if partners[0].Unmodeled == "" {
 		t.Error("o ajudante não diz o que dá: o benefício em palavras é o que a ficha mostra")
+	}
+}
+
+// A ficha mostra SÓ o patamar em que o parceiro está, então as palavras de cada patamar se leem sozinhas: o
+// "Veterano: como acima…" e o "Mestre: muda para…" do livro viram a frase inteira. "o dado passa a 3d6" na folha
+// do poder não diz de que dado se trata.
+func TestEveryPartnerTierReadsOnItsOwn(t *testing.T) {
+	tiers := 0
+	for _, kind := range primeBook(t).partnerTypes {
+		for _, tier := range kind.Tiers {
+			tiers++
+			for _, relative := range []string{"como acima", "passa a", "muda para"} {
+				if strings.Contains(tier.Unmodeled, relative) {
+					t.Errorf("%s %s diz %q, que remete ao patamar anterior: %q", kind.Name, tier.Tier, relative, tier.Unmodeled)
+				}
+			}
+		}
+	}
+	if tiers == 0 {
+		t.Fatal("nenhum patamar de parceiro: o guarda não mediu nada")
 	}
 }

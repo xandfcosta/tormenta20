@@ -26,6 +26,9 @@ func optionsOf(p book.ClassPower, allPicks map[string][]string, owned map[string
 	if p.Choice == nil {
 		return nil
 	}
+	if p.Choice.PairsWith != "" {
+		return pairedOptionsOf(p, allPicks)
+	}
 	picks := allPicks[p.ID]
 	offered := p.Choice.Offered()
 	out := make([]powerOption, 0, len(offered))
@@ -42,12 +45,7 @@ func optionsOf(p book.ClassPower, allPicks map[string][]string, owned map[string
 		if from := p.Choice.AmongPicksOf; from != "" && !slices.Contains(allPicks[from], o.ID) {
 			continue
 		}
-		count := 0
-		for _, pick := range picks {
-			if pick == o.ID {
-				count++
-			}
-		}
+		count := timesPicked(picks, o.ID)
 		gives := p.Choice.Kind == "untrained-expertise" || p.Choice.Kind == "proficiency"
 		if gives && owned[o.ID] && count == 0 {
 			continue
@@ -55,6 +53,27 @@ func optionsOf(p book.ClassPower, allPicks map[string][]string, owned map[string
 		out = append(out, powerOption{Value: o.ID, Label: o.Name, Count: count})
 	}
 	return out
+}
+
+// pairedOptionsOf são as opções da escolha em PAR (o Companheiro Animal Aprimorado, p62), as que o `PairOptions`
+// oferece à ficha.
+func pairedOptionsOf(p book.ClassPower, allPicks map[string][]string) []powerOption {
+	out := []powerOption{}
+	for _, o := range p.Choice.PairOptions(allPicks[p.Choice.PairsWith]) {
+		out = append(out, powerOption{Value: o.Value, Label: o.Label, Count: timesPicked(allPicks[p.ID], o.Value)})
+	}
+	return out
+}
+
+// timesPicked é quantas vezes a escolha foi feita.
+func timesPicked(picks []string, value string) int {
+	count := 0
+	for _, pick := range picks {
+		if pick == value {
+			count++
+		}
+	}
+	return count
 }
 
 // ownedOptionsOf é o que a ficha já tem entre as opções de escolha: as perícias

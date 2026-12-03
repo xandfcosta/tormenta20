@@ -13,8 +13,8 @@ import (
 func TestThePartnerLinesSayTheTierTheBonusAndTheLimit(t *testing.T) {
 	defense := engine.Modifier{Target: engine.ModifierTarget{K: "defense"}, Amount: 4, BonusType: "untyped"}
 	partners := []engine.Partner{
-		{SourceID: "class.druida.companheiro-animal", Type: engine.PartnerType{ID: "guardiao", Name: "Guardião"}, Tier: "mestre", InLimit: true, Modifiers: []engine.Modifier{defense}},
-		{SourceID: "class.druida.companheiro-animal", Type: engine.PartnerType{ID: "ajudante", Name: "Ajudante"}, Tier: "mestre", Unmodeled: "+4 em três perícias"},
+		{SourceID: "class.druida.companheiro-animal", Types: []engine.PartnerType{{ID: "guardiao", Name: "Guardião"}}, Tier: "mestre", InLimit: true, Modifiers: []engine.Modifier{defense}},
+		{SourceID: "class.druida.companheiro-animal", Types: []engine.PartnerType{{ID: "ajudante", Name: "Ajudante"}}, Tier: "mestre", Unmodeled: "+4 em três perícias"},
 	}
 	lines := partnerLinesByPower(partners, 3)["class.druida.companheiro-animal"]
 	if len(lines) != 2 {

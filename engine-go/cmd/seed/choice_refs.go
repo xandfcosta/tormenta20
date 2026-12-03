@@ -55,6 +55,14 @@ func choiceRefs(create map[string]json.RawMessage, where string, expertises []st
 				offered = standardTrained
 			}
 		}
+		// A ESCOLHA EM PAR ("guardiao:fortao") oferece os pares das escolhas do outro poder NESTA ficha (o
+		// Companheiro Animal Aprimorado, p62).
+		if from := power.Choice.PairsWith; from != "" {
+			offered = []string{}
+			for _, o := range power.Choice.PairOptions(escolhasDe(create, from)) {
+				offered = append(offered, o.Value)
+			}
+		}
 		for _, pick := range escolhasDe(create, powerID) {
 			if !slices.Contains(offered, pick) {
 				broken = append(broken, referenciaQuebrada{

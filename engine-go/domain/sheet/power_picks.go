@@ -154,7 +154,11 @@ func powerPicksFit(dto CharacterDTO) error {
 		if len(picks) > 1 && !power.Choice.Repeatable && len(power.Choice.CountLevels) == 0 && power.Choice.Count == 0 {
 			return fmt.Errorf("%q se escolhe uma vez só, e há %d escolhas", power.Name, len(picks))
 		}
-		if err := picksAreOptions(power, picks); err != nil {
+		if power.Choice.PairsWith != "" {
+			if err := pairedPicksFit(dto, power, picks); err != nil {
+				return err
+			}
+		} else if err := picksAreOptions(power, picks); err != nil {
 			return err
 		}
 		if power.Choice.Kind == "proficiency" {
@@ -191,6 +195,28 @@ func companionPicksFit(power book.ClassPower, picks []string) error {
 		if slices.Contains(picks[:i], pick) {
 			return fmt.Errorf("%s já tem um companheiro %s; cada vez é um companheiro diferente (p61)", power.Name, optionName(power, pick))
 		}
+	}
+	return nil
+}
+
+// pairedPicksFit confere a escolha em PAR, "companheiro:tipo novo" (o Companheiro Animal Aprimorado, p62): ela
+// tem de estar entre os pares que o `PairOptions` oferece a esta ficha, e a recusa os lista.
+func pairedPicksFit(dto CharacterDTO, power book.ClassPower, picks []string) error {
+	offered := power.Choice.PairOptions(PowerPicks(dto.PowerChoices)[power.Choice.PairsWith])
+	values := make([]string, len(offered))
+	labels := make([]string, len(offered))
+	for i, o := range offered {
+		values[i], labels[i] = o.Value, o.Label
+	}
+	for _, pick := range picks {
+		if slices.Contains(values, pick) {
+			continue
+		}
+		if len(offered) == 0 {
+			return fmt.Errorf("%s escolhe %q, e a ficha não tem escolha em %s para completar",
+				power.Name, pick, book.ClassPowers()[power.Choice.PairsWith].Name)
+		}
+		return fmt.Errorf("%s não oferece %q a esta ficha: os pares são %s", power.Name, pick, strings.Join(labels, ", "))
 	}
 	return nil
 }

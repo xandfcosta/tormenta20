@@ -46,7 +46,7 @@ func partnerLinesByPower(partners []engine.Partner, limit int) map[string][]part
 		if p.Unmodeled != "" {
 			parts = append(parts, p.Unmodeled)
 		}
-		line := partnerLine{Name: p.Type.Name + " " + p.Tier, Gives: strings.Join(parts, " · "), OutOfLimit: !p.InLimit}
+		line := partnerLine{Name: p.Name() + " " + p.Tier, Gives: strings.Join(parts, " · "), OutOfLimit: !p.InLimit}
 		if !p.InLimit {
 			noun := " parceiros"
 			if limit == 1 {

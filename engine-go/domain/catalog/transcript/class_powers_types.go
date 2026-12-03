@@ -97,6 +97,9 @@ type PowerChoice struct {
 	// AmongPicksOf é o poder cujas escolhas limitam esta: o Mestre em Escola escolhe uma escola que o
 	// Especialista em Escola já escolheu (p38).
 	AmongPicksOf string `json:"amongPicksOf,omitempty"`
+	// PairsWith é o poder cujas escolhas esta COMPLETA: a escolha é o par "escolha dele:opção desta" — o
+	// companheiro e o tipo novo do Companheiro Animal Aprimorado (p62).
+	PairsWith string `json:"pairsWith,omitempty"`
 }
 
 type PowerChoiceOption struct {
