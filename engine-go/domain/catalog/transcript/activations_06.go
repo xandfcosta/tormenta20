@@ -49,7 +49,7 @@ var activationsPart06 = []Activation{
 		Kind:   "passive",
 		Action: "passivo",
 		PMCost: PMCost{Fixed: 0},
-		Uses:   ptr("cena"),
+		Uses:   nil,
 	},
 	{
 		ID:     "class.inventor.invencao-potente",
