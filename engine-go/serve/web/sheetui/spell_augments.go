@@ -136,6 +136,7 @@ var powerAugmentSignals = []struct{ power, name string }{
 	{book.VitalCommunionPower, "augment_vital_communion"},
 	{book.SolsticeSpiritPower, "augment_solstice"},
 	{book.PrairieFreedomPower, "augment_prairie"},
+	{book.FamiliarPower, "augment_familiar"},
 }
 
 // powerAugmentSignalOf é o sinal do poder, com o `$`, ou vazio no poder sem sinal.

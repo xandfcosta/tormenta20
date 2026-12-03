@@ -3,6 +3,30 @@ package transcript
 // Parte 20 de 20 de `ClassPowers` (class_powers.go).
 var classPowersPart20 = []ClassPower{
 	{
+		ID:          "class.paladino.julgamento-divino-arrependimento",
+		ClassName:   "Paladino",
+		Name:        "Julgamento Divino: Arrependimento",
+		Description: "Gasta 2 PM para marcar inimigo em alcance curto. Próxima vez que esse inimigo acertar ataque em você/aliado, Vontade CD Car ou atordoado no próximo turno dele. Julgamento.",
+		BookPage:    83,
+		UID:         "pwr_kplrgtxhlx",
+	},
+	{
+		ID:          "class.paladino.julgamento-divino-autoridade",
+		ClassName:   "Paladino",
+		Name:        "Julgamento Divino: Autoridade",
+		Description: "Gasta 1 PM para comandar criatura em alcance curto. Teste Diplomacia oposto Vontade. Vencer = criatura obedece a comando simples (uma vez/cena). Mental. Julgamento.",
+		BookPage:    83,
+		UID:         "pwr_iwnnolpfbo",
+	},
+	{
+		ID:          "class.paladino.julgamento-divino-coragem",
+		ClassName:   "Paladino",
+		Name:        "Julgamento Divino: Coragem",
+		Description: "Gasta 2 PM para inspirar coragem em criatura em alcance curto (incluindo você). Imune a medo e +2 ataque contra inimigo com maior ND na cena. Julgamento.",
+		BookPage:    83,
+		UID:         "pwr_ni7zmsruk3",
+	},
+	{
 		ID:          "class.paladino.julgamento-divino-iluminacao",
 		ClassName:   "Paladino",
 		Name:        "Julgamento Divino: Iluminação",

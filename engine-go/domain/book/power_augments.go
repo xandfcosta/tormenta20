@@ -29,6 +29,8 @@ const (
 	VitalCommunionPower = "class.clerigo.comunhao-vital"
 	// SolsticeSpiritPower é o Espírito dos Solstícios do druida (p62).
 	SolsticeSpiritPower = "class.druida.espirito-dos-solsticios"
+	// FamiliarPower é o Familiar do arcanista, que é aprimoramento com a coruja (p38).
+	FamiliarPower = "class.arcanista.familiar"
 )
 
 // PowerAugment é um desses poderes, com o que ele custa ao conjurar.
@@ -45,12 +47,12 @@ func PowerAugments() []PowerAugment {
 	augments := []PowerAugment{}
 	for _, power := range GeneralPowers() {
 		if power.SpellAugment != nil {
-			augments = append(augments, PowerAugment{PowerID: power.ID, Name: power.Name, Augment: *power.SpellAugment})
+			augments = append(augments, powerAugment(power.ID, power.Name, *power.SpellAugment))
 		}
 	}
 	for _, power := range ClassPowers() {
 		if power.SpellAugment != nil {
-			augments = append(augments, PowerAugment{PowerID: power.ID, Name: power.Name, Augment: *power.SpellAugment})
+			augments = append(augments, powerAugment(power.ID, power.Name, *power.SpellAugment))
 		}
 	}
 	slices.SortFunc(augments, func(a, b PowerAugment) int { return strings.Compare(a.Name, b.Name) })
@@ -60,12 +62,20 @@ func PowerAugments() []PowerAugment {
 // PowerAugmentOf acha o poder que é aprimoramento pelo id.
 func PowerAugmentOf(powerID string) (PowerAugment, bool) {
 	if power, found := GeneralPowers()[powerID]; found && power.SpellAugment != nil {
-		return PowerAugment{PowerID: power.ID, Name: power.Name, Augment: *power.SpellAugment}, true
+		return powerAugment(power.ID, power.Name, *power.SpellAugment), true
 	}
 	if power, found := ClassPowers()[powerID]; found && power.SpellAugment != nil {
-		return PowerAugment{PowerID: power.ID, Name: power.Name, Augment: *power.SpellAugment}, true
+		return powerAugment(power.ID, power.Name, *power.SpellAugment), true
 	}
 	return PowerAugment{}, false
+}
+
+// powerAugment é o poder como aprimoramento, com a opção da escolha no nome quando só ela o faz aprimoramento.
+func powerAugment(id, name string, augment SpellAugment) PowerAugment {
+	if augment.WhenPicked != "" {
+		name += ": " + augment.WhenPicked
+	}
+	return PowerAugment{PowerID: id, Name: name, Augment: augment}
 }
 
 // PowerAugmentBar diz por que o poder não se aplica a esta magia, ou "" quando se
@@ -102,6 +112,11 @@ func PowerAugmentBar(powerID string, spell Spell) string {
 		// "de toque para curto, de curto para médio ou de médio para longo" (p62).
 		if !slices.Contains([]string{"toque", "curto", "medio"}, spell.Range) {
 			return "só com alcance de toque, curto ou médio"
+		}
+	case FamiliarPower:
+		// A coruja leva a magia "com alcance toque" a curto (p38).
+		if spell.Range != "toque" {
+			return "só em magia de alcance toque"
 		}
 	}
 	return ""

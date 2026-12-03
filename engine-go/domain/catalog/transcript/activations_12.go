@@ -262,4 +262,13 @@ var activationsPart12 = []Activation{
 		Uses:       nil,
 		SkillSpend: &SkillSpend{Kind: "two-dice", ChosenSkill: true},
 	},
+	{
+		ID:         "class.arcanista.familiar",
+		Name:       "Familiar: corvo",
+		Kind:       "skill-spend",
+		Action:     "livre",
+		PMCost:     PMCost{Fixed: 1},
+		Uses:       nil,
+		SkillSpend: &SkillSpend{Kind: "two-dice", Skills: []string{"Misticismo", "Vontade"}, WhenPicked: "corvo"},
+	},
 }

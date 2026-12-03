@@ -69,6 +69,9 @@ type SkillSpend struct {
 	// AnySkill diz que a troca ou os dois d20 valem em QUALQUER perícia — a
 	// Fé Guerreira troca qualquer teste por Guerra, em combate.
 	AnySkill bool `json:"anySkill,omitempty"`
+	// WhenPicked é a opção da escolha do poder sem a qual o gasto não existe: os dois dados do Familiar são do
+	// corvo (p38), e o gato não os tem.
+	WhenPicked string `json:"whenPicked,omitempty"`
 	// NaturalFrom é o "qualquer resultado N ou mais na segunda rolagem será
 	// considerado um 20 natural" do rolar de novo (Sorte de Nimb, p48).
 	NaturalFrom int `json:"naturalFrom,omitempty"`
