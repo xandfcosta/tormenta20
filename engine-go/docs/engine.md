@@ -581,8 +581,9 @@ patamar traz o deslocamento e o voo. O `settleTheMount` dá o VEREDITO num lugar
 (`Rideable`; o grifo filhote, não), em que porte leva o personagem, por que não pode montá-lo agora
 (`Partner.MountRefusal`, com a página) e se ele está nele (`Mounted`). `Character.Mount` guarda a chave do parceiro,
 e montado só vale o que cabe no limite e é maior que o personagem. O benefício da espécie, e o que um aprimoramento soma a uma montaria, ficam
-em `WhenMounted` e só entram na coleta montado; o resto de estar montado — o deslocamento da montaria no lugar do da
-raça, o tamanho dela na Furtividade, o −2 no ataque à distância que o Ginete tira — é o `ridingAsAnItem`. A folha
+em `WhenMounted`, fora do bônus do parceiro. **Tudo o que estar montado faz tem UMA fonte na coleta**, o
+`ridingAsAnItem`: o `WhenMounted`, o deslocamento da montaria no lugar do da raça, o tamanho dela na Furtividade e o
+−2 no ataque à distância que o Ginete tira. A conta da ficha os mostra juntos, com o nome "Montado". A folha
 mostra a recusa do parceiro e o gesto devolve a mesma (`Ruleset.MountRefusal` só a acha pela chave): uma condição
 nova de montar entra no `settleTheMount`, e as duas pontas a recebem juntas.
 

@@ -139,15 +139,18 @@ func (r *Ruleset) RidingOf(ch Character) (Riding, bool) {
 	}, true
 }
 
-// ridingAsAnItem é estar montado como fonte da ficha: o deslocamento da montaria no lugar do da raça, o tamanho
-// dela na Furtividade e o −2 no ataque à distância. O bônus da espécie não está aqui: ele é do parceiro
-// (`partnerActiveItems`), que só o soma montado.
+// ridingSourceID é a fonte de estar montado na coleta.
+const ridingSourceID = "montado"
+
+// ridingAsAnItem é estar montado como fonte da ficha, e é a ÚNICA fonte do que isso faz (decisão do dono): o bônus
+// da espécie e o dos aprimoramentos da montaria (`WhenMounted`), o deslocamento dela no lugar do da raça, o tamanho
+// dela na Furtividade e o −2 no ataque à distância.
 func (r *Ruleset) ridingAsAnItem(ch Character) []ActiveItem {
 	riding, mounted := r.RidingOf(ch)
 	if !mounted {
 		return nil
 	}
-	mods := []Modifier{}
+	mods := append([]Modifier{}, riding.Partner.WhenMounted...)
 	add := func(target ModifierTarget, amount int) {
 		if amount != 0 {
 			mods = append(mods, Modifier{Target: target, Amount: amount, BonusType: "untyped"})
@@ -162,7 +165,7 @@ func (r *Ruleset) ridingAsAnItem(ch Character) []ActiveItem {
 		add(ModifierTarget{K: "attack", Scope: "ranged"}, -2)
 	}
 	return []ActiveItem{{
-		SourceID: "montado", Source: "Montado: " + strings.ToLower(riding.Partner.Name()) + " " + riding.Partner.Tier,
+		SourceID: ridingSourceID, Source: "Montado: " + strings.ToLower(riding.Partner.Name()) + " " + riding.Partner.Tier,
 		Equipped: &vestedWear, Modifiers: mods,
 	}}
 }

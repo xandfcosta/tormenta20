@@ -170,6 +170,22 @@ func TestTheMasterTroboRaisesResistanceMounted(t *testing.T) {
 	}
 }
 
+// O que estar montado faz vem de UMA fonte (decisão do dono): o bônus da espécie entra pelo "montado", junto do
+// deslocamento e do −2, e não pelo parceiro.
+func TestTheSpeciesBonusComesFromBeingMounted(t *testing.T) {
+	world := BookRuleset(primeBook(t))
+	riding := druidWith(15, "trobo")
+	riding.Mount = onlyPartner(t, world, riding).Key()
+	for _, c := range world.EffectsOf(riding, nil).ByTarget["resistance"].Contributions {
+		if strings.HasPrefix(c.SourceID, partnerSourcePrefix) {
+			t.Errorf("o bônus do trobo veio do parceiro (%s, %+d); ele vem de estar montado", c.Source, c.Amount)
+		}
+		if c.SourceID == ridingSourceID && c.Amount != 5 {
+			t.Errorf("montado no trobo mestre, a resistência ganhou %+d; o livro dá +5", c.Amount)
+		}
+	}
+}
+
 // Só se monta uma montaria MAIOR que o personagem (p261): o humano Médio não monta o pônei Médio, e o hynne
 // Pequeno monta.
 func TestOnlyALargerMountCanBeRidden(t *testing.T) {

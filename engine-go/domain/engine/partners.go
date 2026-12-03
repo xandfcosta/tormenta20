@@ -79,7 +79,7 @@ type Partner struct {
 	extra []Modifier
 	// Rideable diz que o parceiro é uma montaria que se monta no patamar dele (p261-262), e Mounted que o
 	// personagem está nela. WhenMounted é o bônus que a montaria dá montada, fora de `Modifiers`: a coleta só o
-	// soma com Mounted, e a ficha o mostra nos dois casos. LandMetres e FlyMetres são o deslocamento de quem está
+	// soma com Mounted, pelo `ridingAsAnItem`, e a ficha o mostra nos dois casos. LandMetres e FlyMetres são o deslocamento de quem está
 	// montado, zero quando ela não muda o dele. MountRefusal é por que o personagem não pode montá-lo agora, vazio
 	// quando pode, e MountSize o porte em que ela o leva (a chave do catálogo): os dois saem do `settleTheMount`.
 	Rideable     bool
@@ -296,19 +296,16 @@ func partnerTierAt(grant PartnerGrant, level int) string {
 // partnerSourcePrefix abre o `SourceID` de um parceiro na coleta, para ele não se confundir com o poder que o dá.
 const partnerSourcePrefix = "partner:"
 
-// partnerActiveItems é a FONTE da coleta: um item por parceiro que cabe no limite, com o bônus do patamar dele, e
-// o da montaria quando o personagem está nela.
+// partnerActiveItems é a FONTE da coleta: um item por parceiro que cabe no limite, com o bônus do patamar dele. O
+// que a montaria dá montada não está aqui: é de estar montado (`ridingAsAnItem`).
 func (r *Ruleset) partnerActiveItems(ch Character) []ActiveItem {
 	var out []ActiveItem
 	partners, _ := r.PartnersOf(ch)
 	for _, p := range partners {
-		mods := append([]Modifier(nil), p.Modifiers...)
-		if p.Mounted {
-			mods = append(mods, p.WhenMounted...)
-		}
-		if !p.InLimit || len(mods) == 0 {
+		if !p.InLimit || len(p.Modifiers) == 0 {
 			continue
 		}
+		mods := append([]Modifier(nil), p.Modifiers...)
 		out = append(out, ActiveItem{
 			SourceID:  partnerSourcePrefix + p.Key(),
 			Source:    p.Source + ": " + strings.ToLower(p.Name()) + " " + p.Tier,
