@@ -157,7 +157,7 @@ var droppedOnPurpose = map[string]map[string]string{
 		"kind": whyProse, "description": whyProse, "prerequisites": whyProse, "bookPage": whyProse,
 		"minLevel": whySheet, "choice": whySheet, "spellAugment": whySheet,
 	},
-	"engine.GrantedPower":       {"deuses": whySheet, "effect": whyProse, "kind": whyProse, "bookPage": whyProse},
+	"engine.GrantedPower":       {"deuses": "nenhuma struct o decodifica: a devoção lê quem concede pelo `deusId` de cada linha do `divine-powers`", "effect": whyProse, "kind": whyProse, "bookPage": whyProse},
 	"engine.OriginBenefit":      {"name": whyProse, "kind": whyProse, "description": whyProse},
 	"engine.RaceAbilityVariant": {"name": whyProse, "description": whyProse},
 	"engine.RaceAbility": {
