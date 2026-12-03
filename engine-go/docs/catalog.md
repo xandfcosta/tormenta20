@@ -129,6 +129,22 @@ O `catalog.Resource` serve o `transcript` compilado, que sempre existe. O
 com `{"items":[]}` de propósito. **Validação de regra lê o embutido**; o
 `s.catalogs` é do motor.
 
+### Quem lê o catálogo pelo JSON usa o tipo do `transcript`
+
+O `book`, o motor e o `catalog` decodificam o JSON do livro em structs, e o campo que a struct não tem some sem
+erro. Por isso **onde o leitor só copiaria a struct do `transcript`, ele a usa**: `type DungeonSize =
+transcript.DungeonSize`, e o campo novo chega sozinho. Alias de outro pacote não ganha método: o método vira
+função no leitor (`book.TrapDamageWritten`), ou vai para o tipo do `transcript` quando implementa uma interface (o
+`Covers` do `engine.RollRange`). O comentário que explica um campo mora no campo do `transcript`.
+
+**A struct própria só existe quando LÊ DIFERENTE**: uma projeção (a `ClassPower` do `book`, que deixa o efeito
+para o motor), um tipo com JSON próprio (o `engine.Modifier`, que converte a unidade do `amount`) ou um que cita
+um desses. Ela declara cada chave que deixa de fora, com o porquê, e o
+`TestNoCatalogReaderDropsAFieldSilently` reprova o campo novo do `transcript` que ela perde até alguém decidir —
+ler, ou listar. A chave marcada SEM LEITOR é dado do livro que nenhuma tela mostra, à espera do dono. A projeção
+de NOME diferente (o `PowerModifiers`) e a struct anônima escapam do guarda: não se escreve nenhuma das duas
+quando o tipo tipado pode carregar o campo.
+
 ### Regra que só a TELA sabe é fronteira aberta
 
 Sintoma: a tela tranca e o servidor não. Progressão de círculo (`Spellcasting`
