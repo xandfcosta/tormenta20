@@ -57,7 +57,8 @@ func main() {
 	rewards := auditRewardsAndPunishments(pdf)
 	partnerTypes := auditPartnerTypesInBook(pdf)
 	partnerBonuses, _, mountMetres := auditPartnerTypes(pdf)
-	mountSummary(auditMountSpecies(pdf), mountMetres)
+	fmt.Printf("MONTARIAS (p%d)  %d espécies com o tamanho, %d deslocamentos e voos conferidos\n",
+		mountSpeciesPage, auditMountSpecies(pdf), mountMetres)
 	limits := auditPartnerLimit(pdf)
 	partnerPowers := auditPartnerTiers(pdf)
 	upgrades := auditCompanionUpgrades(pdf)

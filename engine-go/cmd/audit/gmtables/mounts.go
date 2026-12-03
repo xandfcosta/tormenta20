@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"math"
 	"regexp"
 	"slices"
@@ -100,7 +99,12 @@ func auditMountSpecies(pdf *bookpdf.Book) int {
 		if pt.Mount == nil || pt.Mount.SameAs == "" {
 			continue
 		}
-		parent := transcript.PartnerTypes[slices.IndexFunc(transcript.PartnerTypes, func(t transcript.PartnerType) bool { return t.ID == pt.Mount.SameAs })]
+		at := slices.IndexFunc(transcript.PartnerTypes, func(t transcript.PartnerType) bool { return t.ID == pt.Mount.SameAs })
+		if at < 0 {
+			fail("a montaria %s é cópia de %q, e o catálogo não tem esse tipo", pt.Name, pt.Mount.SameAs)
+			continue
+		}
+		parent := transcript.PartnerTypes[at]
 		if !strings.Contains(strings.ToLower(mountSection(text, parent.Name, species)), strings.ToLower(pt.Name)) {
 			fail("a montaria %s é cópia de %s, e o parágrafo dela na p%d não a cita", pt.Name, parent.Name, mountSpeciesPage)
 		}
@@ -156,9 +160,4 @@ func auditMountMetres(paragraph string, pt transcript.PartnerType) int {
 		land, fly = t.LandMetres, t.FlyMetres
 	}
 	return checked
-}
-
-// mountSummary é a linha do relatório das montarias.
-func mountSummary(species, metres int) {
-	fmt.Printf("MONTARIAS (p%d)  %d espécies com o tamanho, %d deslocamentos e voos conferidos\n", mountSpeciesPage, species, metres)
 }

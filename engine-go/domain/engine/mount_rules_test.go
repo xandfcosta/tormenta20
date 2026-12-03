@@ -215,30 +215,20 @@ func TestTheBareMountAsksForTheSpecies(t *testing.T) {
 
 // Nenhum poder oferece mais a montaria sem espécie: no lugar dela vêm as espécies da p262 (decisão do dono).
 func TestNoPartnerPowerOffersAMountWithoutItsSpecies(t *testing.T) {
-	var choices []struct {
-		id     string
-		choice *transcript.PowerChoice
-	}
-	for _, p := range transcript.ClassPowers {
-		choices = append(choices, struct {
-			id     string
-			choice *transcript.PowerChoice
-		}{p.ID, p.Choice})
-	}
-	for _, p := range transcript.GeneralPowers {
-		choices = append(choices, struct {
-			id     string
-			choice *transcript.PowerChoice
-		}{p.ID, p.Choice})
-	}
-	for _, c := range choices {
-		if c.choice == nil || c.choice.Kind != "companion" {
-			continue
+	check := func(id string, choice *transcript.PowerChoice) {
+		if choice == nil || choice.Kind != "companion" {
+			return
 		}
-		for _, o := range c.choice.Options {
+		for _, o := range choice.Options {
 			if o.ID == "montaria" {
-				t.Errorf("%s oferece a montaria sem espécie; ofereça as espécies da p262", c.id)
+				t.Errorf("%s oferece a montaria sem espécie; ofereça as espécies da p262", id)
 			}
 		}
+	}
+	for _, p := range transcript.ClassPowers {
+		check(p.ID, p.Choice)
+	}
+	for _, p := range transcript.GeneralPowers {
+		check(p.ID, p.Choice)
 	}
 }
