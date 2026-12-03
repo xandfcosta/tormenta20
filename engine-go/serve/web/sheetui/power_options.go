@@ -45,7 +45,7 @@ func optionsOf(p book.ClassPower, allPicks map[string][]string, owned map[string
 		if from := p.Choice.AmongPicksOf; from != "" && !slices.Contains(allPicks[from], o.ID) {
 			continue
 		}
-		count := countOf(picks, o.ID)
+		count := timesPicked(picks, o.ID)
 		gives := p.Choice.Kind == "untrained-expertise" || p.Choice.Kind == "proficiency"
 		if gives && owned[o.ID] && count == 0 {
 			continue
@@ -60,13 +60,13 @@ func optionsOf(p book.ClassPower, allPicks map[string][]string, owned map[string
 func pairedOptionsOf(p book.ClassPower, allPicks map[string][]string) []powerOption {
 	out := []powerOption{}
 	for _, o := range p.Choice.PairOptions(allPicks[p.Choice.PairsWith]) {
-		out = append(out, powerOption{Value: o.Value, Label: o.Label, Count: countOf(allPicks[p.ID], o.Value)})
+		out = append(out, powerOption{Value: o.Value, Label: o.Label, Count: timesPicked(allPicks[p.ID], o.Value)})
 	}
 	return out
 }
 
-// countOf é quantas vezes a escolha foi feita.
-func countOf(picks []string, value string) int {
+// timesPicked é quantas vezes a escolha foi feita.
+func timesPicked(picks []string, value string) int {
 	count := 0
 	for _, pick := range picks {
 		if pick == value {
