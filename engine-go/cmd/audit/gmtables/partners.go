@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"reflect"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -22,6 +23,7 @@ var partnerOpenings = map[string]string{
 	"guardiao":    "Um cavaleiro, cão de guarda",
 	"perseguidor": "Um caçador, animal farejador",
 	"magivocador": "Um conjurador especializado em magias ofensivas",
+	"vigilante":   "Um vigia ou animal de guarda",
 }
 
 // partnerTargetWord é como o livro nomeia o alvo de cada modificador nos parágrafos dos parceiros.
@@ -90,6 +92,37 @@ func auditPartnerTypes(pdf *bookpdf.Book) (tiers, carried int) {
 	}
 	fmt.Printf("PARCEIROS (p260-261)  %d bônus conferidos, %d patamares que repetem o anterior\n", tiers, carried)
 	return tiers, carried
+}
+
+// partnerTypeHeading é o começo do parágrafo de um tipo nas p260-261: o nome, a frase que o descreve ("Um
+// vigia ou animal de guarda…") e o primeiro patamar.
+var partnerTypeHeading = regexp.MustCompile(`(\p{Lu}\p{Ll}+) Uma? [^.]+\. Iniciante:`)
+
+// partnerTypePages são as páginas dos tipos de parceiro. A montaria, a da p261, não abre parágrafo com
+// "Iniciante:": as montarias da p262 são outra lista, e é dela que o tipo tira o benefício.
+var partnerTypePages = []int{260, 261}
+
+// auditPartnerTypesInBook é o denominador dos tipos: cada parágrafo de tipo que o livro abre tem de existir no
+// catálogo, com o mesmo nome. Sem ele o `auditPartnerTypes` só confere quem o catálogo já tem, e o tipo que
+// falta passa calado.
+func auditPartnerTypesInBook(pdf *bookpdf.Book) int {
+	byName := map[string]bool{}
+	for _, pt := range transcript.PartnerTypes {
+		byName[pt.Name] = true
+	}
+	found := 0
+	for _, page := range partnerTypePages {
+		for _, m := range partnerTypeHeading.FindAllStringSubmatch(bookText(pdf, page), -1) {
+			found++
+			if !byName[m[1]] {
+				fail("a p%d descreve o parceiro %s, e o catálogo (transcript.PartnerTypes) não tem esse tipo", page, m[1])
+			}
+		}
+	}
+	if found == 0 {
+		fail("as p260-261 não abriram nenhum parágrafo de tipo de parceiro: a frase de abertura mudou?")
+	}
+	return found
 }
 
 // partnerParagraph corta o texto no fim da frase do mestre, que é o fim do parágrafo do tipo.
