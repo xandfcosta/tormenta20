@@ -11,7 +11,9 @@ import (
 	"github.com/starfederation/datastar-go/datastar"
 
 	"t20engine/app/character"
+	"t20engine/app/initiative"
 	"t20engine/domain/book"
+	"t20engine/serve/web/routes"
 	"t20engine/serve/web/ui"
 )
 
@@ -52,42 +54,46 @@ func readDeliverySignals(r *http.Request) (deliverySignals, error) {
 }
 
 // deliveryGate é a trava dos três caminhos: o mestre desta sessão, e um personagem desta campanha.
-func (s Scene) deliveryGate(w http.ResponseWriter, r *http.Request) (commandCtx, int64, string, bool) {
+func (s Scene) deliveryGate(w http.ResponseWriter, r *http.Request) (commandCtx, *initiative.Combatant, bool) {
 	c, ok := s.tableGm(w, r)
 	if !ok {
-		return commandCtx{}, 0, "", false
+		return commandCtx{}, nil, false
 	}
 	member, err := castMemberOf(s, c)
 	if err != nil {
 		s.patchDelivery(w, r, deliveryView{Refusal: err.Error()}, nil)
-		return commandCtx{}, 0, "", false
+		return commandCtx{}, nil, false
 	}
-	return c, member.CharacterID, member.Name, true
+	return c, member, true
+}
+
+// clearedDeliverySignals são os sinais do diálogo em branco, na abertura e depois de um acerto.
+func clearedDeliverySignals() map[string]any {
+	return map[string]any{"delivery_search": "", "delivery_item": "", "delivery_name": "", "delivery_improvements": []string{}}
 }
 
 // openDelivery abre o diálogo em branco para o personagem do caminho.
 func (s Scene) openDelivery(w http.ResponseWriter, r *http.Request) {
-	c, characterID, name, ok := s.deliveryGate(w, r)
+	c, member, ok := s.deliveryGate(w, r)
 	if !ok {
 		return
 	}
 	blank := deliverySignals{Improvements: []string{}}
-	v, err := s.deliveryViewOf(c, characterID, name, blank)
+	v, err := s.deliveryViewOf(c, member, blank)
 	if err != nil {
 		failDelivery(w, err)
 		return
 	}
-	s.patchDelivery(w, r, v, map[string]any{
-		"delivery_character": characterID, "delivery_search": "", "delivery_item": "", "delivery_name": "",
-		"delivery_improvements": []string{},
-	})
+	signals := clearedDeliverySignals()
+	signals["delivery_character"] = member.CharacterID
+	s.patchDelivery(w, r, v, signals)
 }
 
 // draftDelivery redesenha o diálogo com o que o mestre mudou. `?melhoria=` liga ou desliga uma melhoria
 // — o Datastar não tira um item de uma lista sozinho —, e a melhoria que deixou de caber (o item mudou)
 // sai da lista.
 func (s Scene) draftDelivery(w http.ResponseWriter, r *http.Request) {
-	c, characterID, name, ok := s.deliveryGate(w, r)
+	c, member, ok := s.deliveryGate(w, r)
 	if !ok {
 		return
 	}
@@ -99,7 +105,7 @@ func (s Scene) draftDelivery(w http.ResponseWriter, r *http.Request) {
 	if toggled := r.URL.Query().Get("melhoria"); toggled != "" {
 		signals.Improvements = toggledImprovement(signals.Improvements, toggled)
 	}
-	v, err := s.deliveryViewOf(c, characterID, name, signals)
+	v, err := s.deliveryViewOf(c, member, signals)
 	if err != nil {
 		failDelivery(w, err)
 		return
@@ -110,7 +116,7 @@ func (s Scene) draftDelivery(w http.ResponseWriter, r *http.Request) {
 // saveDelivery entrega. A recusa volta DENTRO do diálogo, com o que o mestre escolheu; o acerto o devolve
 // em branco, com a frase do que foi para onde — o mestre costuma entregar mais de uma coisa.
 func (s Scene) saveDelivery(w http.ResponseWriter, r *http.Request) {
-	c, characterID, name, ok := s.deliveryGate(w, r)
+	c, member, ok := s.deliveryGate(w, r)
 	if !ok {
 		return
 	}
@@ -119,12 +125,12 @@ func (s Scene) saveDelivery(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	delivered, err := s.plays.DeliverItem(r.Context(), characterID, character.Delivery{
+	delivered, err := s.plays.DeliverItem(r.Context(), member.CharacterID, character.Delivery{
 		CatalogID: signals.Item, Name: signals.Name, Improvements: signals.Improvements,
 	})
 	var refusal character.DeliveryRefusal
 	if errors.As(err, &refusal) {
-		v, viewErr := s.deliveryViewOf(c, characterID, name, signals)
+		v, viewErr := s.deliveryViewOf(c, member, signals)
 		if viewErr != nil {
 			failDelivery(w, viewErr)
 			return
@@ -137,17 +143,15 @@ func (s Scene) saveDelivery(w http.ResponseWriter, r *http.Request) {
 		failDelivery(w, err)
 		return
 	}
-	s.deps.CharacterChanged(r.Context(), characterID)
+	s.deps.CharacterChanged(r.Context(), member.CharacterID)
 	blank := deliverySignals{Improvements: []string{}}
-	v, err := s.deliveryViewOf(c, characterID, name, blank)
+	v, err := s.deliveryViewOf(c, member, blank)
 	if err != nil {
 		failDelivery(w, err)
 		return
 	}
-	v.Delivered = delivered + " foi para a mochila de " + name + "."
-	s.patchDelivery(w, r, v, map[string]any{
-		"delivery_search": "", "delivery_item": "", "delivery_name": "", "delivery_improvements": []string{},
-	})
+	v.Delivered = delivered + " foi para a mochila de " + member.Name + "."
+	s.patchDelivery(w, r, v, clearedDeliverySignals())
 }
 
 // failDelivery é o erro que não é recusa — o banco. Ele sai como o resto da Mesa sai: um 500 com a causa.
@@ -211,10 +215,10 @@ func (v deliveryView) chosenImprovements() []string {
 	return ids
 }
 
-func (s Scene) deliveryViewOf(c commandCtx, characterID int64, name string, signals deliverySignals) (deliveryView, error) {
+func (s Scene) deliveryViewOf(c commandCtx, member *initiative.Combatant, signals deliverySignals) (deliveryView, error) {
 	v := deliveryView{
-		Base:      fmt.Sprintf("%s/elenco/%d/entrega", sessionBaseOf(c), characterID),
-		Character: name, Search: strings.TrimSpace(signals.Search),
+		Base:      fmt.Sprintf("%s/elenco/%d/entrega", routes.Session(c.CampaignID, c.SessionID), member.CharacterID),
+		Character: member.Name, Search: strings.TrimSpace(signals.Search),
 	}
 	catalog := book.ItemByID(signals.Item)
 	if catalog == nil {
@@ -224,7 +228,7 @@ func (s Scene) deliveryViewOf(c commandCtx, characterID int64, name string, sign
 	row := deliveryRowOf(*catalog)
 	v.Item = &row
 	v.TakesNone = !catalog.TakesImprovements()
-	offered, err := s.plays.DeliveryImprovements(c.R.Context(), characterID, catalog.ID)
+	offered, err := s.plays.DeliveryImprovements(c.R.Context(), member.CharacterID, catalog.ID)
 	if err != nil {
 		return deliveryView{}, err
 	}
@@ -239,10 +243,6 @@ func (s Scene) deliveryViewOf(c commandCtx, characterID int64, name string, sign
 	}
 	v.Preview = deliveryPreview(*catalog, signals.Name, written)
 	return v, nil
-}
-
-func sessionBaseOf(c commandCtx) string {
-	return View{CampaignID: c.CampaignID, SessionID: c.SessionID}.SessionBase()
 }
 
 func deliveryResults(search string) ([]deliveryItemRow, int) {
