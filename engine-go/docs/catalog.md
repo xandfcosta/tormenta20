@@ -137,6 +137,12 @@ transcript.DungeonSize`, e o campo novo chega sozinho. Alias de outro pacote nã
 função no leitor (`book.TrapDamageWritten`), ou vai para o tipo do `transcript` quando implementa uma interface (o
 `Covers` do `engine.RollRange`). O comentário que explica um campo mora no campo do `transcript`.
 
+**Quando o tipo do recurso inteiro é o do `transcript`, o `book` lê o valor direto**, sem o JSON:
+`book.Hazards()` devolve `transcript.Hazards`. A ida e volta pelo `catalog.Resource` não acrescentava nada e
+engolia o erro da decodificação. A fatia é a do livro: quem a ordena ou altera trabalha numa cópia
+(`slices.Clone(transcript.Conditions)`, no `Catalogs`). A cópia de NOME diferente é o mesmo caso, e vira alias
+(a `book.ThreatRow` é o `transcript.ThreatStatsRow`).
+
 **A struct própria só existe quando LÊ DIFERENTE**: uma projeção (a `ClassPower` do `book`, que deixa o efeito
 para o motor), um tipo com JSON próprio (o `engine.Modifier`, que converte a unidade do `amount`) ou um que cita
 um desses. Ela declara cada chave que deixa de fora, com o porquê, e o
