@@ -172,6 +172,8 @@ const QUERIDOS = [
   'Ellipsis',
   // O cartão flutuante: a alça visível por onde ele se arrasta.
   'GripVertical',
+  // A ENTREGA do mestre, na linha de cada personagem do Grupo.
+  'Gift',
 ]
 
 const indice = readFileSync(resolve(LUCIDE, 'iconsAndAliases.mjs'), 'utf8')

@@ -1,0 +1,125 @@
+package table
+
+import (
+	"fmt"
+	"strconv"
+
+	"t20engine/domain/sheet"
+	"t20engine/serve/web/ds"
+)
+
+// O DIÁLOGO DA ENTREGA, na página do Grupo. As partes fixas — a busca, o nome, os botões — são
+// desenhadas uma vez; `deliveryParts` é o que o servidor redesenha. Ver `delivery.go`.
+
+templ deliveryDialog(v View) {
+	@ds.Dialog("delivery-dialog", "Entregar item", deliveryFoot(v)) {
+		<div class="ds-camp-form">
+			<div data-show="$delivery_item == ''">
+				@ds.SearchField("delivery-search", "Buscar item do livro", templ.Attributes{
+					"data-bind:delivery_search": true, "data-on:input__debounce.250ms": deliveryPost(v, "rascunho"),
+				})
+			</div>
+			<div id="delivery-item"></div>
+			<div data-show="$delivery_item != ''" style="display:none">
+				@ds.TextField(ds.Field{ID: "delivery-name", Label: "Nome na ficha", Help: "Vazio, fica o nome do livro."}, templ.Attributes{
+					"maxlength": strconv.Itoa(sheet.MaxItemNameLength), "data-bind:delivery_name": true,
+					"data-on:input__debounce.400ms": deliveryPost(v, "rascunho"),
+				})
+			</div>
+			<div id="delivery-extras"></div>
+		</div>
+	}
+}
+
+templ deliveryFoot(v View) {
+	<form method="dialog">
+		@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "submit"}) {
+			Cancelar
+		}
+	</form>
+	@ds.Button(ds.ButtonPrimary, templ.Attributes{"type": "button", "data-attr:disabled": "$delivery_item == ''", "data-on:click": deliveryPost(v, "gravar")}) {
+		Entregar
+	}
+}
+
+// deliveryParts são as três regiões que o servidor redesenha a cada passo: o título com o nome de quem
+// recebe, o item (os achados, ou o escolhido) e o resto (as melhorias, a prévia, a recusa).
+templ deliveryParts(v deliveryView) {
+	<h2 class="ds-dialog-title" id="delivery-dialog-title">
+		if v.Character != "" {
+			{ "Entregar item · " + v.Character }
+		} else {
+			Entregar item
+		}
+	</h2>
+	<div id="delivery-item">
+		if v.Item != nil {
+			<div class="ds-row ds-delivery-chosen">
+				<span class="ds-gm-member-body">
+					<span class="ds-row-title">{ v.Item.Name }</span>
+					<span class="ds-row-meta">{ v.Item.Meta }</span>
+				</span>
+				if v.Item.Tag != "" {
+					@ds.Badge(v.Item.Tag, true)
+				}
+				@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "data-on:click": "$delivery_item = ''; $delivery_improvements = []; " + deliveryPostTo(v, "rascunho")}) {
+					Trocar
+				}
+			</div>
+		} else if v.Search == "" {
+			<p class="ds-help">Busque pelo nome ou pela categoria. Os itens mágicos e os artefatos, que o jogador não acha na ficha, também estão aqui.</p>
+		} else if len(v.Results) == 0 {
+			<p class="ds-help">{ "Nada no livro com \"" + v.Search + "\"." }</p>
+		} else {
+			@ds.BareList("", "") {
+				for _, row := range v.Results {
+					<div class="ds-row ds-delivery-chosen">
+						<span class="ds-gm-member-body">
+							<span class="ds-row-title">{ row.Name }</span>
+							<span class="ds-row-meta">{ row.Meta }</span>
+						</span>
+						if row.Tag != "" {
+							@ds.Badge(row.Tag, true)
+						}
+						@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "aria-label": "Escolher " + row.Name, "data-on:click": fmt.Sprintf("$delivery_item = '%s'; %s", row.ID, deliveryPostTo(v, "rascunho"))}) {
+							Escolher
+						}
+					</div>
+				}
+			}
+			if v.More > 0 {
+				<p class="ds-help">{ fmt.Sprintf("E mais %d. Escreva mais do nome para achar.", v.More) }</p>
+			}
+		}
+	</div>
+	<div id="delivery-extras" class="ds-camp-form">
+		if v.Delivered != "" {
+			<p role="status" class="ds-help">{ v.Delivered }</p>
+		}
+		if v.Item != nil {
+			<div class="ds-field">
+				<span class="ds-field-label">Melhorias da mesa</span>
+				if v.TakesNone {
+					<p class="ds-help">Este item não recebe melhoria.</p>
+				} else if len(v.Improvements) == 0 {
+					<p class="ds-help">Nenhuma melhoria da mesa cabe neste item para este personagem. Entregar sem melhoria também vale.</p>
+				} else {
+					for _, improvement := range v.Improvements {
+						@ds.Switch(improvement.Name+" — "+improvement.Effect, improvement.Active, templ.Attributes{"data-on:change": deliveryPostTo(v, "rascunho?melhoria="+improvement.ID)})
+					}
+				}
+			</div>
+			<div class="ds-field">
+				<span class="ds-field-label">Prévia</span>
+				<p class="ds-card-text">{ v.Preview }</p>
+			</div>
+		}
+		if v.Refusal != "" {
+			<p role="alert" class="ds-alert">{ v.Refusal }</p>
+		}
+	</div>
+}
+
+func deliveryPostTo(v deliveryView, verb string) string {
+	return fmt.Sprintf("@post('%s/%s')", v.Base, verb)
+}

@@ -25,6 +25,9 @@ func (s Scene) CastRoutes(r chi.Router) {
 		s.gmCommand(moveCastVitals(-1)))
 	r.Post(sessionPattern+"/elenco/{characterId}/vitais/{pool}/curar/{step}",
 		s.gmCommand(moveCastVitals(+1)))
+	r.Post(sessionPattern+"/elenco/{characterId}/entrega/editor", s.openDelivery)
+	r.Post(sessionPattern+"/elenco/{characterId}/entrega/rascunho", s.draftDelivery)
+	r.Post(sessionPattern+"/elenco/{characterId}/entrega/gravar", s.saveDelivery)
 }
 
 // putPlayerTracker traz UM personagem do roster para o combate.
