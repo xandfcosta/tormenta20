@@ -170,15 +170,17 @@ type God struct {
 	Major bool   `json:"major"`
 	// O Paladino e o Druida escolhem devoto de listas próprias (p82 e p61), e é
 	// o catálogo que diz quem entra em cada uma.
-	PaladinEligible bool     `json:"paladinoEligible"`
-	DruidEligible   bool     `json:"druidaEligible"`
-	Portfolio       string   `json:"portfolio"`
-	Energy          string   `json:"energia"`
-	Symbol          string   `json:"simbolo"`
-	PreferredWeapon string   `json:"armaPreferida"`
-	GrantedPowers   []string `json:"poderesConcedidos"`
-	Devotees        []string `json:"devotos"`
-	BookPage        int      `json:"bookPage"`
+	PaladinEligible bool   `json:"paladinoEligible"`
+	DruidEligible   bool   `json:"druidaEligible"`
+	Portfolio       string `json:"portfolio"`
+	Energy          string `json:"energia"`
+	Symbol          string `json:"simbolo"`
+	PreferredWeapon string `json:"armaPreferida"`
+	// GrantedPowers são os nomes dos poderes que o deus concede, derivados dos verbetes dos poderes
+	// (`GrantedPowersOf`): o verbete do deus não os escreve de novo.
+	GrantedPowers []string `json:"-"`
+	Devotees      []string `json:"devotos"`
+	BookPage      int      `json:"bookPage"`
 	// Dead é o deus que o livro dá por morto: ele aparece no catálogo, mas não concede nada.
 	Dead bool `json:"-"`
 }
@@ -301,6 +303,11 @@ func CharacterCatalogs() ([]Race, []Class, []God) {
 		// carregador e seria um catálogo sumindo da tela sem aviso.
 		racasDoAcervo = MapOf[Race]("races")
 		deusesDoAcervo = ListOf[God]("gods")
+		for i, god := range deusesDoAcervo {
+			for _, power := range GrantedPowersOf(god.ID) {
+				deusesDoAcervo[i].GrantedPowers = append(deusesDoAcervo[i].GrantedPowers, power.Name)
+			}
+		}
 		classesDoAcervo = ClassesWithKnownExpertises()
 		SortByName(racasDoAcervo, func(r Race) string { return r.Name })
 		SortByName(classesDoAcervo, func(c Class) string { return c.Name })
