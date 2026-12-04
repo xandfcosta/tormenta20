@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 	"t20engine/domain/catalog"
+	"t20engine/domain/catalog/transcript"
 
 	"golang.org/x/text/collate"
 	"golang.org/x/text/language"
@@ -121,14 +122,7 @@ type ClassExpertises struct {
 // As duas regras vêm da Tabela 2-1 (p115) e não de uma lista escrita à mão no
 // código: duas fontes para a mesma tabela divergem.
 type Expertise struct {
-	ID        string `json:"id"`
-	Name      string `json:"name"`
-	Attribute string `json:"attribute"`
-	// TrainedOnly: sem treinamento, nem se rola.
-	TrainedOnly bool `json:"soTreinada"`
-	// ArmorPenalty: armadura pesada atrapalha.
-	ArmorPenalty bool `json:"penalidadeDeArmadura"`
-	BookPage     int  `json:"bookPage"`
+	transcript.Expertise
 	// Classes são as que treinam a perícia de saída, DERIVADAS de
 	// `class-expertises` — ver o cabeçalho do arquivo.
 	Classes []string `json:"-"`
@@ -162,25 +156,13 @@ func ExpertiseFields(p Expertise) []string {
 // ── divindade ────────────────────────────────────────────────────────────────
 
 // God: o nome do tipo é `deus` porque é a palavra do livro e do dado
-// (`deuses.json`, `paladinoEligible`), e não "divindade" — uma palavra por
+// (`transcript.Gods`, `paladinoEligible`), e não "divindade" — uma palavra por
 // conceito.
 type God struct {
-	ID    string `json:"id"`
-	Name  string `json:"name"`
-	Major bool   `json:"major"`
-	// O Paladino e o Druida escolhem devoto de listas próprias (p82 e p61), e é
-	// o catálogo que diz quem entra em cada uma.
-	PaladinEligible bool   `json:"paladinoEligible"`
-	DruidEligible   bool   `json:"druidaEligible"`
-	Portfolio       string `json:"portfolio"`
-	Energy          string `json:"energia"`
-	Symbol          string `json:"simbolo"`
-	PreferredWeapon string `json:"armaPreferida"`
+	transcript.God
 	// GrantedPowers são os nomes dos poderes que o deus concede, derivados dos verbetes dos poderes
 	// (`GrantedPowersOf`): o verbete do deus não os escreve de novo.
 	GrantedPowers []string `json:"-"`
-	Devotees      []string `json:"devotos"`
-	BookPage      int      `json:"bookPage"`
 	// Dead é o deus que o livro dá por morto: ele aparece no catálogo, mas não concede nada.
 	Dead bool `json:"-"`
 }
@@ -236,8 +218,19 @@ func ClassFields(c Class) []string {
 	return append([]string{c.Name}, c.Expertises...)
 }
 
+// FavoredWeaponName é o nome da arma preferida, vazio no deus que não tem uma: Lena e Marah, cujo verbete
+// diz "não há", e Tauron.
+//
+//	god.FavoredWeaponName() // "Espada longa"
+func (d God) FavoredWeaponName() string {
+	if d.FavoredWeapon == nil {
+		return ""
+	}
+	return *d.FavoredWeapon
+}
+
 func GodFields(d God) []string {
-	fields := []string{d.Name, d.Portfolio, d.Symbol, d.PreferredWeapon}
+	fields := []string{d.Name, d.Portfolio, d.Symbol, d.FavoredWeaponName()}
 	fields = append(fields, d.GrantedPowers...)
 	return append(fields, d.Devotees...)
 }
@@ -268,7 +261,10 @@ var (
 
 func Expertises() []Expertise {
 	periciasUmaVez.Do(func() {
-		periciasDoLivro = ListOf[Expertise]("expertises")
+		periciasDoLivro = make([]Expertise, len(transcript.Expertises))
+		for i, e := range transcript.Expertises {
+			periciasDoLivro[i] = Expertise{Expertise: e}
+		}
 		trainedBy := map[string][]string{}
 		var expertises map[string]ClassExpertises
 		if raw, ok := catalog.Resource("class-expertises"); ok {
@@ -298,12 +294,14 @@ var (
 
 func CharacterCatalogs() ([]Race, []Class, []God) {
 	personagemUmaVez.Do(func() {
-		// `races.json` é MAPA por id e `deuses.json` é LISTA — errar a forma
-		// devolve lista vazia em silêncio, que é a degradação normal deste
-		// carregador e seria um catálogo sumindo da tela sem aviso.
+		// O recurso `races` é MAPA por id — lê-lo como lista devolve lista
+		// vazia em silêncio, que é a degradação normal deste carregador e
+		// seria um catálogo sumindo da tela sem aviso. Os deuses não passam
+		// por ele: vêm de `transcript.Gods`, e a forma é o compilador quem diz.
 		racasDoAcervo = MapOf[Race]("races")
-		deusesDoAcervo = ListOf[God]("gods")
-		for i, god := range deusesDoAcervo {
+		deusesDoAcervo = make([]God, len(transcript.Gods))
+		for i, god := range transcript.Gods {
+			deusesDoAcervo[i] = God{God: god}
 			for _, power := range GrantedPowersOf(god.ID) {
 				deusesDoAcervo[i].GrantedPowers = append(deusesDoAcervo[i].GrantedPowers, power.Name)
 			}

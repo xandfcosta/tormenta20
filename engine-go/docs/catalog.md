@@ -141,7 +141,9 @@ função no leitor (`book.TrapDamageWritten`), ou vai para o tipo do `transcript
 `book.Hazards()` devolve `transcript.Hazards`. A ida e volta pelo `catalog.Resource` não acrescentava nada e
 engolia o erro da decodificação. A fatia é a do livro: quem a ordena ou altera trabalha numa cópia
 (`slices.Clone(transcript.Conditions)`, no `Catalogs`). A cópia de NOME diferente é o mesmo caso, e vira alias
-(a `book.ThreatRow` é o `transcript.ThreatStatsRow`).
+(a `book.ThreatRow` é o `transcript.ThreatStatsRow`). E o tipo que só ACRESCENTA o que é derivado embute o do
+`transcript` e declara só o derivado: a `book.Expertise` é o `transcript.Expertise` mais as classes que treinam a
+perícia, montada em Go a partir do valor do livro.
 
 **A struct própria só existe quando LÊ DIFERENTE**: uma projeção (a `ClassPower` do `book`, que deixa o efeito
 para o motor), um tipo com JSON próprio (o `engine.Modifier`, que converte a unidade do `amount`) ou um que cita

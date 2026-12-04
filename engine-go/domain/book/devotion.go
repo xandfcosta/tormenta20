@@ -72,10 +72,10 @@ var grantedPowersInBookOrder = sync.OnceValue(func() []GrantedPower {
 // Capítulo 1, e o livro não tem verbete de quem já morreu.
 func CatalogGods() []God {
 	_, _, gods := CharacterCatalogs()
-	all := append(slices.Clone(gods), God{
-		ID: DevotionTauron, Name: "Tauron", Dead: true, BookPage: 25,
+	all := append(slices.Clone(gods), God{Dead: true, God: transcript.God{
+		ID: DevotionTauron, Name: "Tauron", BookPage: 25,
 		Portfolio: "Deus da Força. Morreu na luta contra Aharadak, e o corpo dele está estirado sobre Tiberus.",
-	})
+	}})
 	slices.SortStableFunc(all, func(a, b God) int { return strings.Compare(a.Name, b.Name) })
 	return all
 }

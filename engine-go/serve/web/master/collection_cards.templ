@@ -285,9 +285,9 @@ templ godCard(d book.God, bookRef bookui.BookAddress) {
 				<dt>Símbolo</dt>
 				<dd>{ d.Symbol }</dd>
 			}
-			if d.PreferredWeapon != "" {
+			if d.FavoredWeaponName() != "" {
 				<dt>Arma preferida</dt>
-				<dd>{ d.PreferredWeapon }</dd>
+				<dd>{ d.FavoredWeaponName() }</dd>
 			}
 			if d.Dead {
 				<dt>Concede</dt>
