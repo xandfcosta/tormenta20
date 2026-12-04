@@ -132,8 +132,8 @@ func rollChase() (roll, error) {
 	}
 	s := roll{Roll: d.Value, Text: eventName(row.Kind)}
 	var parts []string
-	if row.Test != nil && row.CD != nil {
-		parts = append(parts, fmt.Sprintf("%s (CD %d)", *row.Test, *row.CD))
+	if row.Test != nil && row.DC != nil {
+		parts = append(parts, fmt.Sprintf("%s (CD %d)", *row.Test, *row.DC))
 	}
 	// O travessão é como o livro escreve "não há exemplo", e repeti-lo na tela
 	// só ocuparia a linha com um traço.
@@ -169,8 +169,8 @@ func rollReward() (roll, error) {
 	}
 	return roll{
 		Roll:   d.Value,
-		Text:   labelOrRaw(t.RewardLabels, row.Reward),
-		Detail: "Castigo: " + labelOrRaw(t.PunishmentLabels, row.Punishment),
+		Text:   bookLabelOrRaw(t.RewardLabels, row.Reward),
+		Detail: "Castigo: " + bookLabelOrRaw(t.PunishmentLabels, row.Punishment),
 	}, nil
 }
 
@@ -215,6 +215,14 @@ func rollChaosCard() (roll, error) {
 
 func labelOrRaw(board map[string]string, key string) string {
 	if r, ok := board[key]; ok {
+		return r
+	}
+	return key
+}
+
+// bookLabelOrRaw é o `labelOrRaw` dos rótulos que o livro dá, que guardam a ordem do livro.
+func bookLabelOrRaw(board book.TableLabels, key string) string {
+	if r, ok := board.Get(key); ok {
 		return r
 	}
 	return key

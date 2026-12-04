@@ -1,12 +1,6 @@
 package book
 
-import (
-	"encoding/json"
-	"sync"
-
-	"t20engine/domain/catalog"
-	"t20engine/domain/catalog/transcript"
-)
+import "t20engine/domain/catalog/transcript"
 
 // AS TABELAS DO CAPÍTULO 6 e o esqueleto de masmorra, tipados (ALE-278).
 //
@@ -36,36 +30,16 @@ const (
 )
 
 // RuinRow é uma linha da Ruína (d6), que casa por FAIXA.
-type RuinRow struct {
-	RollMin int    `json:"rollMin"`
-	RollMax int    `json:"rollMax"`
-	Outcome string `json:"outcome"`
-	Label   string `json:"label"`
-}
-
-func (l RuinRow) Covers(r int) bool { return r >= l.RollMin && r <= l.RollMax }
+type RuinRow = transcript.RuinRoll
 
 // ChaseRow é uma linha da Tabela 6-5 (d20, p274), que também casa por faixa.
-type ChaseRow struct {
-	RollMin int     `json:"rollMin"`
-	RollMax int     `json:"rollMax"`
-	Kind    string  `json:"kind"`
-	Test    *string `json:"test"`
-	CD      *int    `json:"cd"`
-	Example string  `json:"example"`
-}
+type ChaseRow = transcript.ChaseEvent
 
-func (l ChaseRow) Covers(r int) bool { return r >= l.RollMin && r <= l.RollMax }
+// RewardRow é uma linha da tabela de recompensa/castigo, uma por face do d6.
+type RewardRow = transcript.RewardRoll
 
-// RewardRow é a única das três que casa por valor EXATO e não por faixa: a
-// tabela de recompensa/castigo tem uma linha por face do d6.
-type RewardRow struct {
-	Roll       int    `json:"roll"`
-	Reward     string `json:"reward"`
-	Punishment string `json:"castigo"`
-}
-
-func (l RewardRow) Covers(r int) bool { return l.Roll == r }
+// TableLabels são os rótulos que a tabela de recompensa/castigo dá a cada chave, na ordem do livro.
+type TableLabels = transcript.OrderedMap[string]
 
 // ChaosCard é uma carta do BARALHO DO CAOS (p347), que casa por faixa de 1d%.
 //
@@ -82,40 +56,13 @@ type DungeonIdea = transcript.DungeonIdea
 type DungeonSize = transcript.DungeonSize
 
 // GMTables é o recurso `gm-tables` inteiro: as quatro tabelas que se rola.
-type GMTables struct {
-	Ruin             []RuinRow         `json:"ruina"`
-	ChaseEvents      []ChaseRow        `json:"chaseEvents"`
-	RewardPunishment []RewardRow       `json:"rewardCastigo"`
-	RewardLabels     map[string]string `json:"rewardLabels"`
-	PunishmentLabels map[string]string `json:"castigoLabels"`
-	ChaosDeck        []ChaosCard       `json:"chaosDeck"`
-}
+type GMTables = transcript.GMTableBook
 
 // DungeonDesign é o recurso `dungeon-design`: o esqueleto de masmorra.
-type DungeonDesign struct {
-	Sizes          []string      `json:"sizes"`
-	SizeTable      []DungeonSize `json:"sizeTable"`
-	RoomsPerThreat int           `json:"roomsPerThreat"`
-	Ideas          []DungeonIdea `json:"ideas"`
-}
+type DungeonDesign = transcript.DungeonDesignTable
 
-var (
-	improvOnce   sync.Once
-	gmTables     GMTables
-	dungeonTable DungeonDesign
-)
-
-// ImprovTables lê os dois recursos uma vez e os devolve juntos, porque a cena
-// do Improviso usa os dois na mesma carga e separá-los daria dois `sync.Once`
-// para uma leitura só.
+// ImprovTables devolve os dois recursos juntos, porque a cena do Improviso usa os dois na mesma carga. São os
+// valores do livro transcrito, lidos direto: quem os recebe só os consulta.
 func ImprovTables() (GMTables, DungeonDesign) {
-	improvOnce.Do(func() {
-		if raw, ok := catalog.Resource("gm-tables"); ok {
-			_ = json.Unmarshal(raw, &gmTables)
-		}
-		if raw, ok := catalog.Resource("dungeon-design"); ok {
-			_ = json.Unmarshal(raw, &dungeonTable)
-		}
-	})
-	return gmTables, dungeonTable
+	return transcript.GMTables, transcript.DungeonDesign
 }
