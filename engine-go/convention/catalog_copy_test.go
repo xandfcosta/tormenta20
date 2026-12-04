@@ -100,8 +100,7 @@ func TestNoCatalogReaderDropsAFieldSilently(t *testing.T) {
 
 // notACopy são os tipos que dividem o nome com um do `transcript` sem copiá-lo.
 var notACopy = map[string]string{
-	"book.Entry":        "a criatura do bestiário; o transcript.Entry é um par chave-valor",
-	"book.GrantedPower": "a linha do `divine-powers` (o transcript.DivinePower); o transcript.GrantedPower é o verbete",
+	"book.Entry": "a criatura do bestiário; o transcript.Entry é um par chave-valor",
 }
 
 // As razões que se repetem na lista.
@@ -163,7 +162,7 @@ var droppedOnPurpose = map[string]map[string]string{
 		"kind": whyProse, "description": whyProse, "prerequisites": whyProse, "bookPage": whyProse,
 		"minLevel": whySheet, "choice": whySheet, "spellAugment": whySheet,
 	},
-	"engine.GrantedPower":       {"deuses": "nenhuma struct o decodifica: a devoção lê quem concede pelo `deusId` de cada linha do `divine-powers`", "effect": whyProse, "kind": whyProse, "bookPage": whyProse},
+	"engine.GrantedPower":       {"gods": whySheet, "action": whyProse, "pmCost": whyProse, "uses": whyProse, "description": whyProse, "bookPage": whyProse},
 	"engine.OriginBenefit":      {"kind": whyProse, "description": whyProse, "specialty": whyAudit},
 	"engine.RaceAbilityVariant": {"name": whyProse, "description": whyProse},
 	"engine.RaceAbility": {

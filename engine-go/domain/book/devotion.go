@@ -3,6 +3,9 @@ package book
 import (
 	"slices"
 	"strings"
+	"sync"
+
+	"t20engine/domain/catalog/transcript"
 )
 
 // As devoções que não são um dos vinte deuses: quem cultua o Panteão (p57), o Paladino do Bem (p82) e
@@ -40,23 +43,29 @@ func DevotionWritten(id string) string {
 }
 
 // GrantedPower é um poder que o deus concede a quem é devoto dele.
-type GrantedPower struct {
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	GodID       string `json:"deusId"`
-}
+type GrantedPower = transcript.GrantedPower
 
-// GrantedPowersOf são os poderes que o deus concede, na ordem do livro. O Panteão, o Paladino do Bem e
-// Tauron não concedem nenhum.
+// GrantedPowersOf são os poderes que o deus concede, em ordem alfabética, que é a do verbete do deus no livro.
+// O Panteão, o Paladino do Bem e Tauron não concedem nenhum.
+//
+//	GrantedPowersOf("khalmyr") // Coragem Total, Dom da Verdade, Espada Justiceira, Reparar Injustiça
 func GrantedPowersOf(god string) []GrantedPower {
 	out := []GrantedPower{}
-	for _, power := range ListOf[GrantedPower]("divine-powers") {
-		if power.GodID == god {
+	for _, power := range grantedPowersInBookOrder() {
+		if slices.Contains(power.Gods, god) {
 			out = append(out, power)
 		}
 	}
 	return out
 }
+
+// grantedPowersInBookOrder são os poderes concedidos decodificados uma vez, já na ordem alfabética: a ficha
+// pergunta os de um deus várias vezes por página, e decodificar o verbete inteiro a cada pergunta pesava.
+var grantedPowersInBookOrder = sync.OnceValue(func() []GrantedPower {
+	powers := ListOf[GrantedPower]("granted-powers")
+	slices.SortFunc(powers, func(a, b GrantedPower) int { return strings.Compare(KeyOfName(a.Name), KeyOfName(b.Name)) })
+	return powers
+})
 
 // CatalogGods são os deuses que o catálogo do mestre mostra: os vinte do livro e Tauron, morto, na ordem
 // de nome. Ele mora aqui e não em `transcript.Gods` porque aquela lista é conferida contra os verbetes do

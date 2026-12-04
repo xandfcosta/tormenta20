@@ -62,14 +62,6 @@ func TestEveryCatalogEntryCarriesAUid(t *testing.T) {
 // TestNoUidNamesTwoDifferentThings — unicidade. Um uid que aponte para dois
 // conceitos é pior que nenhum: ele faz o apontamento resolver para o errado em
 // silêncio.
-//
-// Repetir o MESMO uid em linhas do mesmo conceito é esperado e não é erro: o
-// `divine-powers.json` tem mais linhas que poderes, porque "Coragem Total"
-// aparece uma vez por deus que a concede, e essas linhas não têm id.
-//
-// Por isso a comparação é pelo NOME normalizado e não pela linha: as linhas da
-// Coragem Total são a mesma coisa, e tratá-las como várias faria o guarda
-// reprovar o desenho que ele existe para proteger.
 func TestNoUidNamesTwoDifferentThings(t *testing.T) {
 	todos := lerVerbetes(t)
 	identidades := map[string]map[string]bool{}

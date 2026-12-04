@@ -22,6 +22,7 @@ import (
 	"strings"
 	"t20engine/cmd/internal/pyfmt"
 
+	"t20engine/domain/book"
 	"t20engine/domain/catalog/transcript"
 	"t20engine/infra/bookpdf"
 )
@@ -135,9 +136,14 @@ func check(god transcript.God, e map[string]fieldValue, page int, vocabulary map
 		out = append(out, fmt.Sprintf("energia: catálogo %s × livro %s", pyfmt.Repr(god.Energy), pyfmt.Repr(energy)))
 	}
 
+	// A lista do deus é a que a carta dele mostra: a derivada dos verbetes dos poderes, que dizem quem os concede.
+	var granted []string
+	for _, power := range book.GrantedPowersOf(god.ID) {
+		granted = append(granted, power.Name)
+	}
 	powers := splitPowers(e["Poderes Concedidos"].text, true)
-	if !slices.Equal(god.GrantedPowers, powers) {
-		out = append(out, fmt.Sprintf("poderes: catálogo %s × livro %s", pyfmt.List(god.GrantedPowers), pyfmt.List(powers)))
+	if !slices.Equal(granted, powers) {
+		out = append(out, fmt.Sprintf("poderes: catálogo %s × livro %s", pyfmt.List(granted), pyfmt.List(powers)))
 	}
 
 	if god.BookPage != page {

@@ -1,11 +1,8 @@
 // Command grantedpowers confere os PODERES CONCEDIDOS contra a seção deles (p127
 // e p132-136).
 //
-// Os concedidos moram em DOIS catálogos — `DivinePowers` (a lista completa, um
-// par por deus) e `GrantedPowers` (o subconjunto que o motor alcança). Que os
-// dois concordem entre si não precisa do livro e é do
-// `TestEveryGrantedPowerSaysTheSameThingInBothFiles`; aqui fica o que precisa:
-// se o que eles dizem é o que a página diz.
+// Cada concedido é um verbete de `transcript.GrantedPowers`, com os deuses que o
+// concedem; aqui se confere se o que ele diz é o que a página diz.
 //
 // O par (deus, poder) é declarado duas vezes — na TABELA da p127 ("Devoto de
 // Azgher") e no VERBETE, com o deus num rótulo ao lado do título. O que é
@@ -46,6 +43,17 @@ var (
 	godSeparator = regexp.MustCompile(`,| e | ou `)
 )
 
+// classRestriction são as classes que a tabela da p127 escreve DEPOIS do deus — "Devoto de Thyatis, paladino" —,
+// porque só aquela classe pode escolher o poder. Na lista de deuses, elas são restrição e não deus; sem saltá-las,
+// a frase inteira deixaria de ser lista, e o poder não ancoraria na tabela.
+var classRestriction = func() map[string]bool {
+	out := map[string]bool{}
+	for _, class := range transcript.Classes {
+		out[bookpdf.Key(class.Name)] = true
+	}
+	return out
+}()
+
 // godsOfPhrase são os deuses que uma frase nomeia, e `false` se ela não é uma
 // lista de deuses. "Esta linha não fala de deus" e "fala de zero deuses" têm de
 // ser coisas diferentes: tratá-las igual faria toda linha de prosa virar um
@@ -60,6 +68,9 @@ func godsOfPhrase(phrase string, known map[string]bool) (map[string]bool, bool) 
 			continue
 		}
 		k := bookpdf.Key(part)
+		if classRestriction[k] {
+			continue
+		}
 		if !known[k] {
 			return nil, false
 		}
@@ -212,9 +223,10 @@ func main() {
 
 func run(book *bookpdf.Book) int {
 	granted := transcript.GrantedPowers
-	known := map[string]bool{}
+	known, godName := map[string]bool{}, map[string]string{}
 	for _, g := range transcript.Gods {
 		known[bookpdf.Key(g.Name)] = true
+		godName[g.ID] = g.Name
 	}
 	names := map[string]string{}
 	byKey := map[string]transcript.GrantedPower{}
@@ -239,7 +251,7 @@ func run(book *bookpdf.Book) int {
 		power := byKey[k]
 		fromCatalog := map[string]bool{}
 		for _, g := range power.Gods {
-			fromCatalog[bookpdf.Key(g)] = true
+			fromCatalog[bookpdf.Key(godName[g])] = true
 		}
 		row, hasRow := fromTable[k]
 		e, hasEntry := entries[k]
@@ -280,10 +292,10 @@ func run(book *bookpdf.Book) int {
 			fmt.Printf("  %s: bookPage catálogo %d × livro %d\n", power.Name, power.BookPage, e.page)
 			diverge++
 		}
-		if e.rule != "" && power.Effect != "" {
+		if e.rule != "" && power.Description != "" {
 			measured["regra"]++
 			// O denominador é o CATÁLOGO: a pergunta é "o que ele diz está no livro?".
-			ratio, shared, total := bookpdf.Coverage(power.Effect, e.rule)
+			ratio, shared, total := bookpdf.Coverage(power.Description, e.rule)
 			coverages = append(coverages, coverageRow{ratio, power.Name})
 			if ratio < minCoverage {
 				fmt.Printf("  %s: %d das %d palavras do CATÁLOGO estão no livro (%s, piso %s)\n",
@@ -312,9 +324,9 @@ func run(book *bookpdf.Book) int {
 		fmt.Printf("  NÃO MEDIDO títulos achados mais de uma vez: %s\n", pyfmt.Sorted(repeated))
 	}
 
-	fmt.Printf("\npoderes concedidos: %d | pares no divine: %d | ancoraram nas DUAS declarações: %d "+
+	fmt.Printf("\npoderes concedidos: %d | ancoraram nas DUAS declarações: %d "+
 		"| em UMA só: %d | em NENHUMA (≠ corretos): %d\n",
-		len(granted), len(transcript.DivinePowers), inBoth, inOne, len(inNone))
+		len(granted), inBoth, inOne, len(inNone))
 	fmt.Printf("lidos na tabela da p127: %d | verbetes achados: %d/%d\n", len(fromTable), len(entries), len(granted))
 	fmt.Printf("COMPARADOS: deuses %d, pagina %d, regra %d\n", measured["deuses"], measured["pagina"], measured["regra"])
 	fmt.Printf("cobertura da regra, da pior para a melhor (piso %s):\n", pyfmt.Percent(minCoverage))

@@ -10,7 +10,6 @@ type God struct {
 	Energy          string   `json:"energia"`
 	Symbol          string   `json:"simbolo"`
 	FavoredWeapon   *string  `json:"armaPreferida"`
-	GrantedPowers   []string `json:"poderesConcedidos"`
 	Devotees        []string `json:"devotos"`
 	BookPage        int      `json:"bookPage"`
 	UID             string   `json:"uid"`

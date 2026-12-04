@@ -430,46 +430,26 @@ func FlattenedPowers() []Power {
 	return append(outside, DivinePowers()...)
 }
 
-// DivinePowers são os que os DEUSES concedem.
-//
-// Lidos do `divine-powers` e NÃO do `granted-powers`, que tem metade dos nomes.
-// O completo guarda uma linha por (poder, DEUS) — "Coragem Total" aparece quatro
-// vezes, uma para Arsenal, Khalmyr, Lin-Wu e Valkaria, com a mesma descrição —,
-// então aqui eles são juntados por NOME e os deuses viram a fonte. Sem juntar, a
-// lista teria o mesmo poder quatro vezes e o elo não saberia para qual apontar.
+// DivinePowers são os que os DEUSES concedem, na forma da lista de poderes do acervo: um por poder, com os
+// deuses que o concedem como a fonte ("Divino · Arsenal, Khalmyr, Lin-Wu, Valkaria").
 func DivinePowers() []Power {
-	type divino struct {
-		DeusID      string `json:"deusId"`
-		Name        string `json:"name"`
-		Description string `json:"description"`
-		BookPage    int    `json:"bookPage"`
-	}
-
-	byName := map[string]*Power{}
-	var order []string
-	for _, p := range ListOf[divino]("divine-powers") {
-		if found, present := byName[p.Name]; present {
-			found.Source += ", " + GodName(p.DeusID)
-			continue
+	powers := ListOf[GrantedPower]("granted-powers")
+	out := make([]Power, 0, len(powers))
+	for _, p := range powers {
+		gods := make([]string, len(p.Gods))
+		for i, god := range p.Gods {
+			gods[i] = GodName(god)
 		}
-		byName[p.Name] = &Power{
-			// O id é o NOME em forma de chave: o `divine-powers` não traz `id`,
-			// e o elo endereça por id. Prefixado para não colidir com um poder
-			// de classe de mesmo nome.
+		out = append(out, Power{
+			// Prefixado para não colidir com um poder de classe de mesmo nome na lista do acervo.
 			ID:          "divino." + KeyOfName(p.Name),
 			Name:        p.Name,
-			Source:      "Divino · " + GodName(p.DeusID),
+			Source:      "Divino · " + strings.Join(gods, ", "),
 			Description: p.Description,
 			BookPage:    p.BookPage,
-		}
-		order = append(order, p.Name)
+		})
 	}
-
-	outside := make([]Power, 0, len(order))
-	for _, name := range order {
-		outside = append(outside, *byName[name])
-	}
-	return outside
+	return out
 }
 
 // KeyOfName transforma um nome em chave de endereço: sem acento, minúsculo,

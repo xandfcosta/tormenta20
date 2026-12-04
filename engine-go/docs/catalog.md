@@ -239,7 +239,7 @@ reprova o item que auditor nenhum alcança, pelo nome. O auditor só roda à mã
 | `cmd/audit/conditions` | `conditionModifierTable` (Go!) | a HERANÇA que a primeira frase do verbete declara |
 | `cmd/audit/origins` | `transcript.Origins`, com a lista do livro remontada dos benefícios | Tabela 1-19 **e** o verbete, que é o título com `Benefícios.` abaixo |
 | `cmd/audit/powers` | `transcript.GeneralPowers`, `transcript.TormentaPowers` | a tabela de pré-requisitos **e** a linha `Pré-requisito:` do verbete |
-| `cmd/audit/grantedpowers` | `transcript.GrantedPowers`, `transcript.DivinePowers` | a coluna "Devoto de X" da Tabela da p127 **e** o rótulo de deus do verbete |
+| `cmd/audit/grantedpowers` | `transcript.GrantedPowers` | a coluna "Devoto de X" da Tabela da p127 **e** o rótulo de deus do verbete |
 | `cmd/audit/enchants` | `transcript.Items` (`weapon-enchant`, `armor-enchant`) | as Tabelas 8-8 e 8-10 (`d%` + encanto + efeito) **e** o verbete `Nome. Regra` |
 | `cmd/audit/materials` | `transcript.Items` (`material`) | a Tabela 3-9, uma MATRIZ de preço, **e** o verbete com as metades `Arma.` / `Armadura e Escudo.` / `Esotérico.` |
 | `cmd/audit/objects` | `objectExamplesOfTheBook` + as duas escadas (Go!) | a Tabela 5-4, lida por COORDENADA — a p239 tem duas tabelas lado a lado |

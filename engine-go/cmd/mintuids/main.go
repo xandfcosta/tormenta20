@@ -11,9 +11,8 @@
 // conta.
 //
 // **Não toca um `uid` que já existe** — cunhar é operação de nascimento, e o
-// `TestNoUidEverChanges` prende isso. E o uid é por CONCEITO, não por linha: o
-// `divine-powers` tem 80 linhas para 72 poderes, porque o mesmo poder aparece
-// uma vez por deus que o concede, e as linhas de um poder dividem um uid.
+// `TestNoUidEverChanges` prende isso. E o uid é por CONCEITO, não por linha:
+// um conceito tem um verbete, e o verbete tem um uid.
 //
 //	go run ./cmd/mintuids            # relatório
 //	go run ./cmd/mintuids --aplicar  # cunha e reescreve o livro transcrito

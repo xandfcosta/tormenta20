@@ -306,7 +306,7 @@ func TestEveryGodLinksThePowersItGrants(t *testing.T) {
 			}
 		}
 	}
-	// O CONTROLE: havia poder para medir. Sem ele, um `poderesConcedidos` vazio
+	// O CONTROLE: havia poder para medir. Sem ele, uma lista `GrantedPowers` vazia
 	// passaria verde.
 	if granted < 60 {
 		t.Errorf("só %d poderes concedidos no total — o catálogo não carregou", granted)
