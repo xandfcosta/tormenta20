@@ -33,6 +33,15 @@ func TableImprovementFits(improvement engine.TableImprovement, item Item) bool {
 	return improvement.Family == "" || improvement.Family == ItemFamily(item)
 }
 
+// TableImprovementOffered diz se a melhoria da mesa se oferece a este personagem neste item: ela é
+// dele (ou da mesa inteira) e cabe na família do item. A ficha e a entrega do mestre perguntam a mesma
+// coisa, e por isso a pergunta mora aqui.
+//
+//	book.TableImprovementOffered(lamina, 7, *book.ItemByID("espada-longa"))
+func TableImprovementOffered(improvement engine.TableImprovement, characterID int64, item Item) bool {
+	return improvement.Applies.Matches(engine.Character{ID: int(characterID)}) && TableImprovementFits(improvement, item)
+}
+
 func aimsTheStrike(target string) bool {
 	return target == "attack" || target == "damage" || target == "critRange"
 }

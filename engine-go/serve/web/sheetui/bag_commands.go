@@ -150,7 +150,7 @@ func applyOverlays(s Scene, r *http.Request, row sqlcgen.Character, signals Sign
 		return err
 	}
 	catalog := book.ItemByID(itemCatalog(item))
-	if twice := repeatedImprovement(signals.ItemImprovements); twice != "" {
+	if twice := book.RepeatedImprovement(signals.ItemImprovements); twice != "" {
 		return fmt.Errorf("a melhoria %q veio duas vezes: cada melhoria entra uma vez no item", twice)
 	}
 	if err := fitsTheImprovementRules(catalog, signals); err != nil {
@@ -234,8 +234,8 @@ func customRequestItem(signals Signals) (string, int64, float64, error) {
 	if name == "" {
 		return "", 0, 0, fmt.Errorf("informe um nome para o item")
 	}
-	if len([]rune(name)) > 80 {
-		return "", 0, 0, fmt.Errorf("o nome tem %d letras, e o máximo são 80", len([]rune(name)))
+	if len([]rune(name)) > sheet.MaxItemNameLength {
+		return "", 0, 0, fmt.Errorf("o nome tem %d letras, e o máximo são %d", len([]rune(name)), sheet.MaxItemNameLength)
 	}
 	amount, err := askedQuantity(signals)
 	if err != nil {

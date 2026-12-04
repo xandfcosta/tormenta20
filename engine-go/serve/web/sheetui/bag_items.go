@@ -7,7 +7,6 @@ import (
 	"strings"
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
-	"t20engine/domain/search"
 	"t20engine/domain/sheet"
 )
 
@@ -177,7 +176,7 @@ func itemSheetOf(item sheet.ItemDTO, proficiencies engine.Proficiency) itemSheet
 	character.Weapon = catalog.Weapon != nil
 	character.Book = thatSaysBook(*catalog)
 	character.Consumable = consumableUse(*catalog)
-	character.Overlayable = aceitaMelhoria(*catalog)
+	character.Overlayable = catalog.TakesImprovements()
 	if character.Overlayable {
 		applied := savedImprovements(item.Improvements)
 		builtIn, builtInMaterial := book.BuiltInOverlays(catalog)
@@ -312,71 +311,15 @@ func modifierNotes(entry book.Item) string {
 	return strings.Join(repetidosSem(notes), ", ")
 }
 
-// carriedCategory são as categorias que uma pessoa CARREGA, e por isso as
-// únicas que o diálogo de acrescentar oferta.
-//
-// # Lista de PERMITIDOS, e a inversão é a regra
-//
-// Aqui havia dois nomes proibidos — `improvement` e `material` —, escritos
-// quando eram as duas únicas espécies de sobreposição. As duas de encanto
-// nasceram depois (Tabelas 8-8 e 8-10) e entraram caladas no diálogo do
-// jogador: dava para pôr um "Formidável" solto na mochila. Uma lista de
-// proibidos subconta em silêncio; esta reprova pelo NOME, no
-// `TestEveryItemCategoryIsEitherCarriedOrApplied`.
-var carriedCategory = map[string]bool{
-	"weapon-simple": true, "weapon-martial": true, "weapon-exotic": true,
-	"weapon-firearm": true, "armor-light": true, "armor-heavy": true,
-	"shield": true, "apparel": true, "catalyst": true, "consumable": true,
-	"meal": true, "animal": true, "vehicle": true,
-}
-
-// appliedCategory são as que se APLICAM a um item em vez de serem carregadas.
-// Quem as oferece é o diálogo de melhorias — e, no caso do encanto, o mestre,
-// porque magia não se compra (p333).
-var appliedCategory = map[string]bool{
-	"improvement": true, "material": true,
-	"weapon-enchant": true, "armor-enchant": true,
-}
-
-// masterOnly diz se o item é dos que só o MESTRE entrega.
-//
-// São DUAS marcas, e a segunda chegou com os artefatos (ALE-455).
-//
-// A primeira: **o que se SORTEIA numa tabela de saque é mágico**, e item mágico
-// permanente não se compra, se acha (p333) — a Vingadora sagrada, a Cota
-// élfica, o Anel da proteção. A faixa de `d%` é o que os marca.
-//
-// A segunda: **o ARTEFATO não se sorteia**, e por isso não tem faixa. Aqui
-// morava "a faixa de `d%` é o que os marca, e ela já está no catálogo", e a
-// frase deixou de ser verdade no dia em que a Espada-Deus entrou: ela é o item
-// mais poderoso do livro e cairia no diálogo do jogador por não ter d%. A p346
-// é explícita — "esses itens devem entrar em uma campanha apenas por decisão
-// deliberada do mestre".
-//
-// A POÇÃO é a exceção escrita na p333: ela é item de USO ÚNICO e se FABRICA —
-// "para fabricar uma poção ou pergaminho, escolha uma magia que você conheça"
-// —, então ela fica no diálogo do jogador.
-func masterOnly(entry book.Item) bool {
-	return (entry.RollMax > 0 || entry.Artifact) && entry.Consumable == nil
-}
-
 // catalogItemRowsOf são as entradas do catálogo que o diálogo de adicionar
 // mostra, já filtradas pela busca e pela categoria.
 func catalogItemRowsOf(query, category string) []catalogItemRow {
-	term := search.Fold(strings.TrimSpace(query))
 	rows := []catalogItemRow{}
-	for _, entry := range book.Catalogs().Items {
-		if !carriedCategory[entry.Category] {
-			continue
-		}
-		if masterOnly(entry) {
+	for _, entry := range book.CarriedItemsMatching(query) {
+		if entry.MasterOnly() {
 			continue
 		}
 		if category != "" && entry.Category != category {
-			continue
-		}
-		if term != "" && !strings.Contains(search.Fold(entry.Name), term) &&
-			!strings.Contains(search.Fold(book.CategoryName(entry.Category)), term) {
 			continue
 		}
 		rows = append(rows, catalogItemRow{
@@ -394,7 +337,7 @@ func catalogCategories(active string) []filterOption {
 	options := []filterOption{{Value: "", Label: "Todas as categorias", Active: active == ""}}
 	ids := []string{}
 	for _, entry := range book.Catalogs().Items {
-		if !carriedCategory[entry.Category] || seen[entry.Category] {
+		if !entry.Carried() || seen[entry.Category] {
 			continue
 		}
 		seen[entry.Category] = true

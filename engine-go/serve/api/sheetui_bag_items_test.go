@@ -258,7 +258,7 @@ func TestAnImprovementThatDoesNotFitIsRefusedByTheServer(t *testing.T) {
 // UMA POÇÃO NÃO RECEBE MELHORIA: não se forja um bálsamo em aço-rubi.
 //
 // Medido ao sabotar: tirar SÓ o portão das categorias fechadas
-// (`aceitaMelhoria`) deixa este caso verde, porque a regra de FAMÍLIA pega o
+// (`Item.TakesImprovements`) deixa este caso verde, porque a regra de FAMÍLIA pega o
 // mesmo pedido — hoje toda melhoria e todo material do catálogo declaram
 // `appliesTo`. O portão continua valendo por duas razões, e nenhuma é esta
 // asserção: ele é quem esconde o BOTÃO na tela, e é o que segura uma

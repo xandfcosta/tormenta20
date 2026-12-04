@@ -137,6 +137,10 @@ func EquipLimitErrorOver(equipped []sqlcgen.ListEquippedItemsRow, excludeItemID 
 // MaxItemQuantity é o teto da quantidade de uma linha da mochila.
 const MaxItemQuantity = 9999
 
+// MaxItemNameLength é o teto, em letras, do nome de uma linha da mochila: o do item caseiro e o que o
+// mestre dá ao item que entrega.
+const MaxItemNameLength = 80
+
 // SlotsNotMultiple diz se o espaço NÃO é um múltiplo finito de 0,5.
 //
 // A carga conta de meio em meio (uma adaga ocupa 1, um bálsamo 0,5), então um
