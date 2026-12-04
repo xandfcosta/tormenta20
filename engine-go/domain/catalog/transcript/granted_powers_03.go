@@ -87,7 +87,6 @@ var grantedPowersPart03 = []GrantedPower{
 		PMCost:      PMCost{Fixed: 0},
 		Uses:        nil,
 		Description: "Você recebe +2 nas rolagens de dano com azagaias, lanças e tridentes e seu multiplicador de crítico com essas armas aumenta em +1.",
-		Kind:        "utilidade",
 		BookPage:    132,
 		UID:         "pwr_nietiode4o",
 		Modifiers: []Modifier{
@@ -143,7 +142,6 @@ var grantedPowersPart03 = []GrantedPower{
 		PMCost:      PMCost{Fixed: 0},
 		Uses:        nil,
 		Description: "Você recebe +2 em Enganação, Furtividade e Intuição.",
-		Kind:        "utilidade",
 		BookPage:    132,
 		UID:         "pwr_fbnzsopnja",
 		Modifiers: []Modifier{
@@ -182,7 +180,6 @@ var grantedPowersPart03 = []GrantedPower{
 		PMCost:      PMCost{Fixed: 0},
 		Uses:        nil,
 		Description: "Você recebe resistência a veneno +5 e a CD para resistir aos seus venenos aumenta em +2.",
-		Kind:        "utilidade",
 		BookPage:    135,
 		UID:         "pwr_fp4ma2ukk3",
 		Modifiers: []Modifier{
@@ -213,7 +210,6 @@ var grantedPowersPart03 = []GrantedPower{
 		PMCost:      PMCost{Fixed: 0},
 		Uses:        nil,
 		Description: "Você recebe +2 em Intuição, Investigação e Vontade.",
-		Kind:        "utilidade",
 		BookPage:    134,
 		UID:         "pwr_pjgejn5qfx",
 		Modifiers: []Modifier{

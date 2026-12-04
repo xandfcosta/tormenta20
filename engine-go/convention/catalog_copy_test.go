@@ -162,7 +162,7 @@ var droppedOnPurpose = map[string]map[string]string{
 		"kind": whyProse, "description": whyProse, "prerequisites": whyProse, "bookPage": whyProse,
 		"minLevel": whySheet, "choice": whySheet, "spellAugment": whySheet,
 	},
-	"engine.GrantedPower":       {"gods": whySheet, "action": whyProse, "pmCost": whyProse, "uses": whyProse, "description": whyProse, "kind": whyProse, "bookPage": whyProse},
+	"engine.GrantedPower":       {"gods": whySheet, "action": whyProse, "pmCost": whyProse, "uses": whyProse, "description": whyProse, "bookPage": whyProse},
 	"engine.OriginBenefit":      {"kind": whyProse, "description": whyProse, "specialty": whyAudit},
 	"engine.RaceAbilityVariant": {"name": whyProse, "description": whyProse},
 	"engine.RaceAbility": {

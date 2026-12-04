@@ -131,7 +131,6 @@ var grantedPowersPart04 = []GrantedPower{
 		PMCost:      PMCost{Fixed: 0},
 		Uses:        nil,
 		Description: "Você recebe +1 em testes de ataque e na margem de ameaça com armas nas quais é proficiente.",
-		Kind:        "utilidade",
 		BookPage:    132,
 		UID:         "pwr_q6firqqvat",
 		Modifiers: []Modifier{
@@ -176,7 +175,6 @@ var grantedPowersPart04 = []GrantedPower{
 		PMCost:      PMCost{Fixed: 0},
 		Uses:        nil,
 		Description: "Você recebe +1 PM a cada nível ímpar.",
-		Kind:        "magia",
 		BookPage:    132,
 		UID:         "pwr_g4j7fvpzfp",
 		Modifiers: []Modifier{
