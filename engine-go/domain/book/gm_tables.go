@@ -29,16 +29,7 @@ const (
 	ChaosDeckPage          = 347 // o Baralho do Caos, que é do Cap 8: a regra própria de um artefato
 )
 
-// RuinRow é uma linha da Ruína (d6), que casa por FAIXA.
-type RuinRow = transcript.RuinRoll
-
-// ChaseRow é uma linha da Tabela 6-5 (d20, p274), que também casa por faixa.
-type ChaseRow = transcript.ChaseEvent
-
-// RewardRow é uma linha da tabela de recompensa/castigo, uma por face do d6.
-type RewardRow = transcript.RewardRoll
-
-// TableLabels são os rótulos que a tabela de recompensa/castigo dá a cada chave, na ordem do livro.
+// TableLabels são os rótulos de uma tabela, pela chave que a linha guarda, na ordem em que foram escritos.
 type TableLabels = transcript.OrderedMap[string]
 
 // ChaosCard é uma carta do BARALHO DO CAOS (p347), que casa por faixa de 1d%.
