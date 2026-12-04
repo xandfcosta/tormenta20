@@ -156,7 +156,7 @@ func ExpertiseFields(p Expertise) []string {
 // ── divindade ────────────────────────────────────────────────────────────────
 
 // God: o nome do tipo é `deus` porque é a palavra do livro e do dado
-// (`deuses.json`, `paladinoEligible`), e não "divindade" — uma palavra por
+// (`transcript.Gods`, `paladinoEligible`), e não "divindade" — uma palavra por
 // conceito.
 type God struct {
 	transcript.God
@@ -294,9 +294,10 @@ var (
 
 func CharacterCatalogs() ([]Race, []Class, []God) {
 	personagemUmaVez.Do(func() {
-		// `races.json` é MAPA por id e `deuses.json` é LISTA — errar a forma
-		// devolve lista vazia em silêncio, que é a degradação normal deste
-		// carregador e seria um catálogo sumindo da tela sem aviso.
+		// O recurso `races` é MAPA por id — lê-lo como lista devolve lista
+		// vazia em silêncio, que é a degradação normal deste carregador e
+		// seria um catálogo sumindo da tela sem aviso. Os deuses não passam
+		// por ele: vêm de `transcript.Gods`, e a forma é o compilador quem diz.
 		racasDoAcervo = MapOf[Race]("races")
 		deusesDoAcervo = make([]God, len(transcript.Gods))
 		for i, god := range transcript.Gods {
