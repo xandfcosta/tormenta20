@@ -1,12 +1,10 @@
 package book
 
 import (
-	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
 
-	"t20engine/domain/catalog"
 	"t20engine/domain/catalog/transcript"
 	"t20engine/domain/engine"
 )
@@ -347,11 +345,6 @@ func ClassSkillList(class string) []string {
 }
 
 // ClassExpertisesOf é a regra de perícias da classe, e diz se a classe tem uma.
-func ClassExpertisesOf(class string) (ClassExpertises, bool) {
-	var all map[string]ClassExpertises
-	if raw, ok := catalog.Resource("class-expertises"); ok {
-		_ = json.Unmarshal(raw, &all)
-	}
-	rule, found := all[class]
-	return rule, found
+func ClassExpertisesOf(class string) (ClassExpertiseRule, bool) {
+	return transcript.ClassExpertises.Get(class)
 }

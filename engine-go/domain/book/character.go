@@ -1,12 +1,10 @@
 package book
 
 import (
-	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
 	"sync"
-	"t20engine/domain/catalog"
 	"t20engine/domain/catalog/transcript"
 
 	"golang.org/x/text/collate"
@@ -102,18 +100,8 @@ type Class struct {
 	Powers     int      `json:"-"`
 }
 
-// ClassExpertises é o que `class-expertises` guarda: as treinadas de saída mais
-// quantas o jogador escolhe.
-type ClassExpertises struct {
-	Fixed       []string `json:"fixed"`
-	ChooseCount int      `json:"chooseCount"`
-	// ChoosePool e EitherOr completam a LISTA da classe — "uma perícia da
-	// lista de ladino" (p74) é a fixa, a piscina e a escolha entre duas.
-	ChoosePool []string `json:"choosePool"`
-	EitherOr   *struct {
-		Options []string `json:"options"`
-	} `json:"eitherOr,omitempty"`
-}
+// ClassExpertiseRule é a regra de perícias de uma classe, em `transcript.ClassExpertises`.
+type ClassExpertiseRule = transcript.ClassExpertiseRule
 
 // ── perícia ──────────────────────────────────────────────────────────────────
 
@@ -126,17 +114,6 @@ type Expertise struct {
 	// Classes são as que treinam a perícia de saída, DERIVADAS de
 	// `class-expertises` — ver o cabeçalho do arquivo.
 	Classes []string `json:"-"`
-}
-
-// ClassOrder devolve os nomes em ordem estável: a de um `map` é aleatória,
-// e sem isto a lista de classes de cada perícia mudaria a cada render.
-func ClassOrder(expertises map[string]ClassExpertises) []string {
-	names := make([]string, 0, len(expertises))
-	for name := range expertises {
-		names = append(names, name)
-	}
-	slices.Sort(names)
-	return names
 }
 
 // AttributeAbbrev escreve o atributo como a ficha e a tabela do livro escrevem.
@@ -182,17 +159,13 @@ func SortByName[T any](list []T, name func(T) string) {
 func ClassesWithKnownExpertises() []Class {
 	classes := ListOf[Class]("classes")
 
-	var expertises map[string]ClassExpertises
-	if raw, ok := catalog.Resource("class-expertises"); ok {
-		_ = json.Unmarshal(raw, &expertises)
-	}
 	powers := map[string]int{}
 	for _, p := range FlattenedPowers() {
 		powers[p.Source]++
 	}
 
 	for i := range classes {
-		if p, found := expertises[classes[i].Name]; found {
+		if p, found := transcript.ClassExpertises.Get(classes[i].Name); found {
 			classes[i].Expertises = p.Fixed
 			classes[i].Chooses = p.ChooseCount
 		}
@@ -266,16 +239,13 @@ func Expertises() []Expertise {
 			periciasDoLivro[i] = Expertise{Expertise: e}
 		}
 		trainedBy := map[string][]string{}
-		var expertises map[string]ClassExpertises
-		if raw, ok := catalog.Resource("class-expertises"); ok {
-			_ = json.Unmarshal(raw, &expertises)
-		}
-		// Só as FIXAS: a piscina de escolha tem quase tudo em quase toda classe,
-		// e dizer que Acrobacia é "treinada por" doze classes porque ela está em
-		// doze piscinas seria informação que não separa nada.
-		for _, class := range ClassOrder(expertises) {
-			for _, name := range expertises[class].Fixed {
-				trainedBy[name] = append(trainedBy[name], class)
+		// Na ordem do livro, que já é a alfabética. Só as FIXAS: a piscina de
+		// escolha tem quase tudo em quase toda classe, e dizer que Acrobacia é
+		// "treinada por" doze classes porque ela está em doze piscinas seria
+		// informação que não separa nada.
+		for _, rule := range transcript.ClassExpertises {
+			for _, name := range rule.Value.Fixed {
+				trainedBy[name] = append(trainedBy[name], rule.Key)
 			}
 		}
 		for i := range periciasDoLivro {
