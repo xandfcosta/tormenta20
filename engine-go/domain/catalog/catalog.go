@@ -290,27 +290,14 @@ func idsDoRecurso(resource string) []string {
 	return fora
 }
 
-var (
-	grantedOnce  sync.Once
-	grantedNames []string
-)
-
 // GrantedPowerNames devolve o nome de cada poder concedido pelos deuses — a
 // forma como a ficha os grava, "Bênção do Mana" e não um id.
 func GrantedPowerNames() []string {
-	grantedOnce.Do(func() {
-		var list []struct {
-			Name string `json:"name"`
-		}
-		b, err := resourceJSON("granted-powers")
-		if err != nil || json.Unmarshal(b, &list) != nil {
-			return
-		}
-		for _, p := range list {
-			grantedNames = append(grantedNames, p.Name)
-		}
-	})
-	return grantedNames
+	names := make([]string, len(transcript.GrantedPowers))
+	for i, p := range transcript.GrantedPowers {
+		names[i] = p.Name
+	}
+	return names
 }
 
 var (

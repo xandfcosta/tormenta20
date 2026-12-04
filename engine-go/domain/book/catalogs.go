@@ -422,9 +422,8 @@ func FlattenedPowers() []Power {
 // DivinePowers são os que os DEUSES concedem, na forma da lista de poderes do acervo: um por poder, com os
 // deuses que o concedem como a fonte ("Divino · Arsenal, Khalmyr, Lin-Wu, Valkaria").
 func DivinePowers() []Power {
-	powers := ListOf[GrantedPower]("granted-powers")
-	out := make([]Power, 0, len(powers))
-	for _, p := range powers {
+	out := make([]Power, 0, len(transcript.GrantedPowers))
+	for _, p := range transcript.GrantedPowers {
 		gods := make([]string, len(p.Gods))
 		for i, god := range p.Gods {
 			gods[i] = GodName(god)
