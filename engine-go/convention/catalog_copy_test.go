@@ -24,6 +24,8 @@ import (
 //     para o tipo do `transcript`, quando implementa uma interface (o `Covers` do `engine.RollRange`);
 //   - a PROJEÇÃO, que lê de propósito só uma parte, declara cada chave que deixa de fora em `droppedOnPurpose`,
 //     com o porquê — campo novo no `transcript` reprova até alguém decidir se quem lê precisa dele;
+//   - a EXTENSÃO, que embute o `transcript.X` e só acrescenta o que é derivado (as classes que treinam a perícia),
+//     lê tudo o que ele tem por construção, e passa;
 //   - o HOMÔNIMO, que só divide o nome, se declara em `notACopy`.
 //
 // O que ele NÃO pega: a cópia de NOME diferente. Não há como casá-la sem uma lista à mão, e a lista seria o
@@ -56,8 +58,13 @@ func TestNoCatalogReaderDropsAFieldSilently(t *testing.T) {
 				continue
 			}
 			kept := map[string]bool{}
+			extends := false
 			for _, f := range fields {
 				kept[strings.ToLower(f.key)] = true
+				extends = extends || (f.name == f.typ && f.typ == "transcript."+name)
+			}
+			if extends {
+				continue
 			}
 			dropped := droppedOnPurpose[where]
 			for _, f := range original {

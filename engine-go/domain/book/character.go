@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 	"t20engine/domain/catalog"
+	"t20engine/domain/catalog/transcript"
 
 	"golang.org/x/text/collate"
 	"golang.org/x/text/language"
@@ -121,14 +122,7 @@ type ClassExpertises struct {
 // As duas regras vêm da Tabela 2-1 (p115) e não de uma lista escrita à mão no
 // código: duas fontes para a mesma tabela divergem.
 type Expertise struct {
-	ID        string `json:"id"`
-	Name      string `json:"name"`
-	Attribute string `json:"attribute"`
-	// TrainedOnly: sem treinamento, nem se rola.
-	TrainedOnly bool `json:"soTreinada"`
-	// ArmorPenalty: armadura pesada atrapalha.
-	ArmorPenalty bool `json:"penalidadeDeArmadura"`
-	BookPage     int  `json:"bookPage"`
+	transcript.Expertise
 	// Classes são as que treinam a perícia de saída, DERIVADAS de
 	// `class-expertises` — ver o cabeçalho do arquivo.
 	Classes []string `json:"-"`
@@ -268,7 +262,10 @@ var (
 
 func Expertises() []Expertise {
 	periciasUmaVez.Do(func() {
-		periciasDoLivro = ListOf[Expertise]("expertises")
+		periciasDoLivro = make([]Expertise, len(transcript.Expertises))
+		for i, e := range transcript.Expertises {
+			periciasDoLivro[i] = Expertise{Expertise: e}
+		}
 		trainedBy := map[string][]string{}
 		var expertises map[string]ClassExpertises
 		if raw, ok := catalog.Resource("class-expertises"); ok {
