@@ -32,10 +32,16 @@ import (
 // não zelo: são dado transcrito do livro, e deixar o navegador mandá-los abriria
 // a porta para uma "Espada longa" de 0 espaços. Quem chama diz QUAL item, e
 // mais nada: cada gesto põe um, e a quantidade maior é do Editar do item.
+//
+// O item que só o mestre entrega (`book.Item.MasterOnly`) não entra por aqui, e a recusa é deste caso de
+// uso e não do diálogo, que já não o mostra: o pedido se monta à mão. A porta dele é o `DeliverItem`.
 func (p Plays) AddCatalogItem(ctx context.Context, characterID int64, catalogID string) error {
 	catalog := book.ItemByID(catalogID)
 	if catalog == nil {
 		return fmt.Errorf("o item %q não existe no livro", catalogID)
+	}
+	if catalog.MasterOnly() {
+		return fmt.Errorf("%s só entra na mochila pela entrega do mestre, na sessão (p333, p346)", catalog.Name)
 	}
 	return p.inTx(ctx, "pôr "+catalog.Name+" na mochila", func(q *sqlcgen.Queries) error {
 		if catalog.StacksInTheBag() {
