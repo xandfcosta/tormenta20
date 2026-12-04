@@ -151,7 +151,9 @@ um desses. Ela declara cada chave que deixa de fora, com o porquê, e o
 `TestNoCatalogReaderDropsAFieldSilently` reprova o campo novo do `transcript` que ela perde até alguém decidir —
 ler, ou listar. A chave marcada SEM LEITOR é dado do livro que nenhuma tela mostra, à espera do dono. A projeção
 de NOME diferente (o `PowerModifiers`) e a struct anônima escapam do guarda: não se escreve nenhuma das duas
-quando o tipo tipado pode carregar o campo.
+quando o tipo tipado pode carregar o campo. Os poderes de classe são o exemplo: a `book.ClassPower` lê o
+`class-powers` uma vez (`resolvedClassPowers`), com os modificadores e os degraus, e os outros leitores derivam
+dela.
 
 ### Regra que só a TELA sabe é fronteira aberta
 
