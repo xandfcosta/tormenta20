@@ -3978,6 +3978,15 @@
     gap: 0.25rem;
   }
   /* O ITEM DA ENTREGA: o nome, o crachá do mágico quando há, e o botão — o crachá não existe em toda linha. */
+  /* O ACERTO DA ENTREGA: o visto e a frase numa linha, com o peso de quem o mestre clicou para ler. */
+  .ds-delivery-done {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 0.5rem;
+    font-size: var(--ds-t-sm);
+    font-weight: 600;
+  }
   .ds-delivery-chosen {
     grid-template-columns: minmax(0, 1fr);
     grid-auto-flow: column;

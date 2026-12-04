@@ -6,11 +6,11 @@ import (
 
 	"t20engine/domain/sheet"
 	"t20engine/serve/web/ds"
+	"t20engine/serve/web/ui"
 )
 
 // O DIÁLOGO DA ENTREGA, na página do Grupo. As partes fixas — a busca, o nome, os botões — são
 // desenhadas uma vez; `deliveryParts` é o que o servidor redesenha. Ver `delivery.go`.
-
 templ deliveryDialog(v View) {
 	@ds.Dialog("delivery-dialog", "Entregar item", deliveryFoot(v)) {
 		<div class="ds-camp-form">
@@ -53,19 +53,29 @@ templ deliveryParts(v deliveryView) {
 		}
 	</h2>
 	<div id="delivery-item">
+		// O ACERTO vem primeiro: é o que o mestre clicou para saber, e embaixo da ajuda ele passava por ela.
+		if v.Delivered != "" {
+			<p role="status" class="ds-delivery-done">
+				@ui.Icon("Check", "ds-icon")
+				{ v.Delivered }
+			</p>
+		}
 		if v.Item != nil {
-			<div class="ds-row ds-delivery-chosen">
-				<span class="ds-gm-member-body">
-					<span class="ds-row-title">{ v.Item.Name }</span>
-					<span class="ds-row-meta">{ v.Item.Meta }</span>
-				</span>
-				if v.Item.Tag != "" {
-					@ds.Badge(v.Item.Tag, true)
-				}
-				@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "data-on:click": "$delivery_item = ''; $delivery_improvements = []; " + deliveryPostTo(v, "rascunho")}) {
-					Trocar
-				}
-			</div>
+			// Na moldura da lista, como os achados: solta, a linha levava o fio de cima sem nada acima dela.
+			@ds.BareList("", "") {
+				<div class="ds-row ds-delivery-chosen">
+					<span class="ds-gm-member-body">
+						<span class="ds-row-title">{ v.Item.Name }</span>
+						<span class="ds-row-meta">{ v.Item.Meta }</span>
+					</span>
+					if v.Item.Tag != "" {
+						@ds.Badge(v.Item.Tag, true)
+					}
+					@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "data-on:click": "$delivery_item = ''; $delivery_improvements = []; " + deliveryPostTo(v, "rascunho")}) {
+						Trocar
+					}
+				</div>
+			}
 		} else if v.Search == "" {
 			<p class="ds-help">Busque pelo nome ou pela categoria. Os itens mágicos e os artefatos, que o jogador não acha na ficha, também estão aqui.</p>
 		} else if len(v.Results) == 0 {
@@ -93,9 +103,6 @@ templ deliveryParts(v deliveryView) {
 		}
 	</div>
 	<div id="delivery-extras" class="ds-camp-form">
-		if v.Delivered != "" {
-			<p role="status" class="ds-help">{ v.Delivered }</p>
-		}
 		if v.Item != nil {
 			<div class="ds-field">
 				<span class="ds-field-label">Melhorias da mesa</span>
