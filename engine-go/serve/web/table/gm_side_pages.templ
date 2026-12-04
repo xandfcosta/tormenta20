@@ -49,7 +49,7 @@ templ gmSidePages(v View) {
 // o `table-group` a cada mudança de PV, e um campo remendado no meio da
 // digitação perderia o que o mestre escreve.
 templ gmGroupPage(v View) {
-	<main class="ds-gm-page" data-signals="{gm_group_search: ''}">
+	<main class="ds-gm-page" data-signals="{gm_group_search: '', delivery_character: 0, delivery_search: '', delivery_item: '', delivery_name: '', delivery_improvements: []}">
 		<h1 class="ds-sheet-name">{ sidePageTitle(v, "Grupo") }</h1>
 		<p class="ds-help">Ao lado da mesa, e se atualiza sozinho. A ficha de cada um abre em outra aba.</p>
 		// SEMPRE, e não só com gente no grupo: ela está fora da região, e o
@@ -59,6 +59,8 @@ templ gmGroupPage(v View) {
 		}
 		@gmPageRefusal()
 		@gmGroup(v)
+		// FORA da região: o fluxo remenda o `table-group` a cada PV, e o diálogo aberto ficaria no meio.
+		@deliveryDialog(v)
 	</main>
 }
 
@@ -112,9 +114,12 @@ templ gmGroup(v View) {
 						</span>
 						<span class="ds-row-meta">{ memberMeta(m) }</span>
 					</span>
-					<a href={ templ.SafeURL(routes.Character(m.CharacterID)) } target="_blank" rel="noopener" class="ds-button" data-variant="ghost" data-icon aria-label={ "Abrir a ficha completa de " + m.Name } title={ "Abrir a ficha completa de " + m.Name }>
-						@ui.Icon("ExternalLink", "ds-icon")
-					</a>
+					<span class="ds-gm-member-actions">
+						@ds.IconButton(ds.ButtonGhost, "Gift", "Entregar um item a "+m.Name, templ.Attributes{"type": "button", "title": "Entregar um item a " + m.Name, "data-on:click": deliveryOpens(v, m)})
+						<a href={ templ.SafeURL(routes.Character(m.CharacterID)) } target="_blank" rel="noopener" class="ds-button" data-variant="ghost" data-icon aria-label={ "Abrir a ficha completa de " + m.Name } title={ "Abrir a ficha completa de " + m.Name }>
+							@ui.Icon("ExternalLink", "ds-icon")
+						</a>
+					</span>
 					// AS BARRAS descem para a largura toda da linha, com o − e o +
 					// ao lado: nome, barras e três botões numa fileira só deixam o
 					// texto passar por baixo deles numa tela estreita.

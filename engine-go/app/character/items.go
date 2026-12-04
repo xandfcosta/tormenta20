@@ -32,10 +32,16 @@ import (
 // não zelo: são dado transcrito do livro, e deixar o navegador mandá-los abriria
 // a porta para uma "Espada longa" de 0 espaços. Quem chama diz QUAL item, e
 // mais nada: cada gesto põe um, e a quantidade maior é do Editar do item.
+//
+// O item que só o mestre entrega (`book.Item.MasterOnly`) não entra por aqui, e a recusa é deste caso de
+// uso e não do diálogo, que já não o mostra: o pedido se monta à mão. A porta dele é o `DeliverItem`.
 func (p Plays) AddCatalogItem(ctx context.Context, characterID int64, catalogID string) error {
 	catalog := book.ItemByID(catalogID)
 	if catalog == nil {
 		return fmt.Errorf("o item %q não existe no livro", catalogID)
+	}
+	if catalog.MasterOnly() {
+		return fmt.Errorf("%s só entra na mochila pela entrega do mestre, na sessão (p333, p346)", catalog.Name)
 	}
 	return p.inTx(ctx, "pôr "+catalog.Name+" na mochila", func(q *sqlcgen.Queries) error {
 		if catalog.StacksInTheBag() {
@@ -59,6 +65,17 @@ func (p Plays) AddCatalogItem(ctx context.Context, characterID int64, catalogID 
 	})
 }
 
+// stackPastCeiling é a pilha que passaria do teto: é recusa de regra, e não falha, e quem a mostra como
+// frase precisa distingui-la do erro do banco.
+type stackPastCeiling struct {
+	name  string
+	total int64
+}
+
+func (e stackPastCeiling) Error() string {
+	return fmt.Sprintf("%s somaria %d, e o máximo são %d", e.name, e.total, sheet.MaxItemQuantity)
+}
+
 // addOneToPlainLine soma um na primeira linha que ainda é só este item do livro, e diz
 // se achou uma. Linha no corpo, melhorada ou editada não recebe a soma: a peça
 // nova ganharia o lugar, as melhorias ou o nome da outra.
@@ -75,7 +92,7 @@ func addOneToPlainLine(ctx context.Context, q *sqlcgen.Queries, characterID int6
 		}
 		total := line.Quantity + 1
 		if total > sheet.MaxItemQuantity {
-			return false, fmt.Errorf("%s somaria %d, e o máximo são %d", catalog.Name, total, sheet.MaxItemQuantity)
+			return false, stackPastCeiling{name: catalog.Name, total: total}
 		}
 		if err := q.SetItemQuantity(ctx, sqlcgen.SetItemQuantityParams{Quantity: total, ID: line.ID}); err != nil {
 			return false, fmt.Errorf("somar %q na linha %d: %w", catalog.Name, line.ID, err)

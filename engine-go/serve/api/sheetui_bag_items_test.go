@@ -64,6 +64,30 @@ func TestAnInventedItemDoesNotEnterThroughTheCatalog(t *testing.T) {
 	}
 }
 
+// O ITEM DO MESTRE não entra pela ficha do jogador. O diálogo de acrescentar já não o mostra, mas o
+// caminho é digitável: a recusa tem de ser do servidor. Um de cada marca — o sorteado (p333) e o
+// artefato (p346), que não tem faixa de saque.
+func TestTheMasterOnlyItemDoesNotEnterThroughTheSheet(t *testing.T) {
+	for _, id := range []string{"espada-baronial", "espada-deus"} {
+		t.Run(id, func(t *testing.T) {
+			f, character := fighterFixture(t)
+
+			refusal := bagCommand(t, f, character, "itens/adiciona/"+id)
+
+			if !strings.Contains(refusal, "entrega do mestre") {
+				t.Errorf("o jogador pôs %q na mochila pela ficha; a recusa veio %q", id, refusal)
+			}
+			items, err := f.s.sceneCore().Queries().ListItemsByCharacter(context.Background(), character)
+			if err != nil {
+				t.Fatalf("listar: %v", err)
+			}
+			if len(items) != 0 {
+				t.Errorf("a recusa gravou assim mesmo: %d itens", len(items))
+			}
+		})
+	}
+}
+
 // O DIÁLOGO só oferece o que cabe na família do item.
 func TestTheImprovementsDialogOnlyOffersWhatFits(t *testing.T) {
 	f, id := fighterFixture(t)
@@ -258,7 +282,7 @@ func TestAnImprovementThatDoesNotFitIsRefusedByTheServer(t *testing.T) {
 // UMA POÇÃO NÃO RECEBE MELHORIA: não se forja um bálsamo em aço-rubi.
 //
 // Medido ao sabotar: tirar SÓ o portão das categorias fechadas
-// (`aceitaMelhoria`) deixa este caso verde, porque a regra de FAMÍLIA pega o
+// (`Item.TakesImprovements`) deixa este caso verde, porque a regra de FAMÍLIA pega o
 // mesmo pedido — hoje toda melhoria e todo material do catálogo declaram
 // `appliesTo`. O portão continua valendo por duas razões, e nenhuma é esta
 // asserção: ele é quem esconde o BOTÃO na tela, e é o que segura uma

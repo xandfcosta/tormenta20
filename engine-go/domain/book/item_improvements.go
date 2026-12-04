@@ -52,6 +52,21 @@ var improvementsThatExclude = [][2]string{
 	{"melhoria-delicada", "melhoria-reforcada"},
 }
 
+// RepeatedImprovement é a melhoria que o pedido traz duas vezes, ou "". A do livro repetida não somaria; a
+// da mesa somaria, então a recusa vale para as duas. A ficha e a entrega do mestre a cobram.
+//
+//	book.RepeatedImprovement([]string{"a", "b", "a"}) // "a"
+func RepeatedImprovement(ids []string) string {
+	seen := map[string]bool{}
+	for _, id := range ids {
+		if seen[id] {
+			return id
+		}
+		seen[id] = true
+	}
+	return ""
+}
+
 // BuiltInOverlays é o que o verbete já traz aplicado: o item específico é um item base com sobreposição
 // (p337, p340). Nada, para o item comum.
 //

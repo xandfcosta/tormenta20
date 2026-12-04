@@ -3,7 +3,6 @@ package sheetui
 import (
 	"fmt"
 	"net/http"
-	"slices"
 	"sort"
 	"strings"
 
@@ -18,20 +17,6 @@ import (
 // Ela é do SERVIDOR e não da tela, e a razão é a de sempre: pré-validação de
 // tela não é fronteira — um pedido montado à mão põe corda de arco num escudo, e
 // o servidor grava.
-
-// categoriesWithoutOverlap são as que nunca recebem melhoria nem material.
-//
-// Não se forja uma poção em aço-rubi, nem se põe mira telescópica num cavalo.
-// Recusar aqui é o que faz o botão SUMIR na tela em vez de abrir um diálogo com
-// duas listas vazias.
-var categoriesWithoutOverlap = map[string]bool{
-	"consumable": true, "meal": true, "catalyst": true,
-	"improvement": true, "material": true, "animal": true, "vehicle": true,
-}
-
-func aceitaMelhoria(catalog book.Item) bool {
-	return !categoriesWithoutOverlap[catalog.Category]
-}
 
 // aceitaAFamilia diz se a sobreposição serve à família do item.
 //
@@ -54,7 +39,7 @@ func fitsItemImprovement(catalog *book.Item, ids []string, category string) erro
 	if catalog == nil {
 		return fmt.Errorf("um item custom não recebe melhoria: ele não tem família no catálogo")
 	}
-	if len(ids) > 0 && !aceitaMelhoria(*catalog) {
+	if len(ids) > 0 && !catalog.TakesImprovements() {
 		return fmt.Errorf("%q não recebe melhoria nem material", catalog.Name)
 	}
 	family := book.ItemFamily(*catalog)
@@ -116,19 +101,6 @@ func thatFitOverlays(category string, item book.Item, applied []string) []overla
 	return choices
 }
 
-// repeatedImprovement é a melhoria que o pedido traz duas vezes. O diálogo nunca a manda assim, e a
-// do livro repetida não somaria; a da mesa somaria, então a recusa vale para as duas.
-func repeatedImprovement(ids []string) string {
-	seen := map[string]bool{}
-	for _, id := range ids {
-		if seen[id] {
-			return id
-		}
-		seen[id] = true
-	}
-	return ""
-}
-
 func splitImprovementIDs(ids []string) (fromBook, fromTable []string) {
 	for _, id := range ids {
 		if strings.HasPrefix(id, engine.TableImprovementPrefix) {
@@ -150,7 +122,7 @@ func tableImprovementsFit(s Scene, r *http.Request, row sqlcgen.Character, item 
 	if catalog == nil {
 		return fmt.Errorf("um item custom não recebe melhoria: ele não tem família no catálogo")
 	}
-	if !aceitaMelhoria(*catalog) {
+	if !catalog.TakesImprovements() {
 		return fmt.Errorf("%q não recebe melhoria nem material", catalog.Name)
 	}
 	world, err := sheet.RulesetFor(r.Context(), s.deps.Queries(), s.deps.Catalogs(), row.CampaignId)
@@ -162,12 +134,8 @@ func tableImprovementsFit(s Scene, r *http.Request, row sqlcgen.Character, item 
 		if contemTraco(applied, id) {
 			continue
 		}
-		at := slices.IndexFunc(world.TableImprovements(), func(i engine.TableImprovement) bool { return i.ID == id })
-		if at < 0 {
-			return fmt.Errorf("uma das melhorias da mesa não existe mais, ou é de outra mesa: feche a lista e abra de novo")
-		}
-		if improvement := world.TableImprovements()[at]; !tableImprovementOffered(improvement, row.ID, *catalog) {
-			return fmt.Errorf("%q não cabe em %q, ou não é para este personagem", improvement.Name, catalog.Name)
+		if err := book.TableImprovementOfferProblem(world.TableImprovements(), id, row.ID, *catalog); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -185,7 +153,7 @@ func offerTableImprovements(entry *itemSheet, dto sheet.CharacterDTO, item sheet
 	choices, rows := []overlayChoice{}, []overlayRow{}
 	for _, improvement := range dto.Ruleset.TableImprovements() {
 		active := contemTraco(applied, improvement.ID)
-		if !active && !tableImprovementOffered(improvement, dto.ID, *catalog) {
+		if !active && !book.TableImprovementOffered(improvement, dto.ID, *catalog) {
 			continue
 		}
 		effect := book.WrittenSum(improvement.Effect)
@@ -212,10 +180,6 @@ func tableImprovementNames(world *engine.Ruleset, item sheet.ItemDTO) []string {
 		}
 	}
 	return names
-}
-
-func tableImprovementOffered(improvement engine.TableImprovement, characterID int64, catalog book.Item) bool {
-	return improvement.Applies.Matches(engine.Character{ID: int(characterID)}) && book.TableImprovementFits(improvement, catalog)
 }
 
 func categoryName(category string) string {

@@ -33,6 +33,31 @@ func TableImprovementFits(improvement engine.TableImprovement, item Item) bool {
 	return improvement.Family == "" || improvement.Family == ItemFamily(item)
 }
 
+// TableImprovementOffered diz se a melhoria da mesa se oferece a este personagem neste item: ela é
+// dele (ou da mesa inteira) e cabe na família do item. A ficha e a entrega do mestre perguntam a mesma
+// coisa, e por isso a pergunta mora aqui.
+//
+//	book.TableImprovementOffered(lamina, 7, *book.ItemByID("espada-longa"))
+func TableImprovementOffered(improvement engine.TableImprovement, characterID int64, item Item) bool {
+	return improvement.Applies.Matches(engine.Character{ID: int(characterID)}) && TableImprovementFits(improvement, item)
+}
+
+// TableImprovementOfferProblem é a recusa da melhoria da mesa pedida para um item: ela tem de existir
+// entre as da mesa e se oferecer a este personagem neste item. A ficha e a entrega do mestre a cobram, e
+// a frase sai daqui para as duas dizerem o mesmo.
+//
+//	book.TableImprovementOfferProblem(world.TableImprovements(), "melhoria-da-mesa-1", 7, espada) // nil, ou a frase
+func TableImprovementOfferProblem(table []engine.TableImprovement, id string, characterID int64, item Item) error {
+	at := slices.IndexFunc(table, func(i engine.TableImprovement) bool { return i.ID == id })
+	if at < 0 {
+		return fmt.Errorf("uma das melhorias da mesa não existe mais, ou é de outra mesa: feche e abra de novo")
+	}
+	if !TableImprovementOffered(table[at], characterID, item) {
+		return fmt.Errorf("%q não cabe em %q, ou não é para este personagem", table[at].Name, item.Name)
+	}
+	return nil
+}
+
 func aimsTheStrike(target string) bool {
 	return target == "attack" || target == "damage" || target == "critRange"
 }

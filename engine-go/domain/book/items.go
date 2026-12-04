@@ -32,6 +32,31 @@ func (i Item) StacksInTheBag() bool {
 	return i.Weapon == nil && i.Armor == nil && i.Shield == nil
 }
 
+// MasterOnly diz se o item é dos que só o MESTRE entrega: o jogador não o põe na mochila pela ficha.
+//
+// São DUAS marcas. O que se SORTEIA numa tabela de saque é mágico, e item mágico permanente não se
+// compra, se acha (p333): a faixa de `d%` o marca. O ARTEFATO não se sorteia — não há tabela para ele —,
+// e por isso não tem faixa; a p346 o põe na campanha só por decisão do mestre, e é a segunda marca.
+//
+// A POÇÃO é a exceção da p333: uso único, e se fabrica. Ela fica com o jogador.
+//
+//	book.ItemByID("espada-deus").MasterOnly() // true
+func (i Item) MasterOnly() bool {
+	return (i.RollMax > 0 || i.Artifact) && i.Consumable == nil
+}
+
+// TakesImprovements diz se o item recebe melhoria e material. Não se forja uma poção em aço-rubi, nem se
+// põe mira telescópica num cavalo; e a sobreposição não recebe outra sobreposição.
+//
+//	book.ItemByID("espada-longa").TakesImprovements() // true
+func (i Item) TakesImprovements() bool {
+	switch i.Category {
+	case "consumable", "meal", "catalyst", "improvement", "material", "animal", "vehicle":
+		return false
+	}
+	return true
+}
+
 // AsksFor diz se o item pede a escolha `kind` a quem o tem: a escola do tomo hermético (p160), o deus do
 // símbolo sagrado (p157). Quem pede é o modificador do verbete, pelo `FromChoice`.
 //
