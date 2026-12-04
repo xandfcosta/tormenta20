@@ -141,7 +141,7 @@ var droppedOnPurpose = map[string]map[string]string{
 		"name": whyCatalog, "kind": whyCatalog, "action": whyCatalog, "pmCost": whyCatalog, "uses": whyCatalog,
 		"requiresFlag": whyCatalog, "bookPage": whyCatalog, "cumulative": whyCatalog, "recovers": whyCatalog,
 		"flag": whyCatalog, "stanceGroup": whyCatalog, "scaling": whyCatalog, "skillSpend": whyCatalog,
-		"rider": whyCatalog, "allyTarget": whyCatalog,
+		"rider": whyCatalog, "allyTarget": whyCatalog, "givesMovement": whyCatalog,
 	},
 	"catalog.Consumable": {"dose": whyCatalog, "poison": whyCatalog, "mundaneCure": whyCatalog},
 	"catalog.Item": {
@@ -161,7 +161,7 @@ var droppedOnPurpose = map[string]map[string]string{
 		"minLevel": whySheet, "choice": whySheet, "spellAugment": whySheet,
 	},
 	"engine.GrantedPower":       {"deuses": "nenhuma struct o decodifica: a devoção lê quem concede pelo `deusId` de cada linha do `divine-powers`", "effect": whyProse, "kind": whyProse, "bookPage": whyProse},
-	"engine.OriginBenefit":      {"name": whyProse, "kind": whyProse, "description": whyProse},
+	"engine.OriginBenefit":      {"kind": whyProse, "description": whyProse},
 	"engine.RaceAbilityVariant": {"name": whyProse, "description": whyProse},
 	"engine.RaceAbility": {
 		"modeled": whyCoverage, "unmodeled": whyCoverage, "description": whyProse, "bookPage": whyProse,

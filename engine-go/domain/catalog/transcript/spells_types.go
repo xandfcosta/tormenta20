@@ -108,8 +108,10 @@ type SpellAugment struct {
 	Exclusive      bool   `json:"exclusive,omitempty"`
 	RequiresCircle int    `json:"requiresCircle,omitempty"`
 	ClassOnly      string `json:"classOnly,omitempty"`
-	Cantrip        bool   `json:"truque,omitempty"`
-	Sustains       *bool  `json:"sustains,omitempty"`
+	// WhenPicked é a opção da escolha do poder sem a qual o aprimoramento não existe — ver `book.SpellAugment`.
+	WhenPicked string `json:"whenPicked,omitempty"`
+	Cantrip    bool   `json:"truque,omitempty"`
+	Sustains   *bool  `json:"sustains,omitempty"`
 	// ReplacesTheBuff é o aprimoramento que troca o efeito inteiro, e o bônus da magia não vale com ele — ver
 	// `book.SpellAugment`.
 	ReplacesTheBuff bool   `json:"replacesTheBuff,omitempty"`

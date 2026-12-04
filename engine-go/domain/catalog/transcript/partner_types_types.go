@@ -10,6 +10,9 @@ type PartnerType struct {
 	Tiers    []PartnerTier `json:"tiers"`
 	// Mount diz que o tipo é uma espécie de montaria (p262): o benefício dela só vale montado.
 	Mount *PartnerMount `json:"mount,omitempty"`
+	// Special é o PARCEIRO ESPECIAL: sem tipo da p260 nem patamar, e fora do limite — o escudeiro e o pajem (p54), o
+	// animal de estimação (p85) e o familiar (p38). O benefício dele é o único patamar, o sem nome.
+	Special bool `json:"special,omitempty"`
 }
 
 // PartnerMount é o que a espécie de montaria tem além do benefício: o tamanho, que decide quem a monta e entra

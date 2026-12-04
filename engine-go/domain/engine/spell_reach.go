@@ -20,6 +20,8 @@ import (
 //	SpellAt{Tradition: "arcana", School: "evocacao", Range: "medio", Spell: "bola-de-fogo"}
 type SpellAt struct {
 	Tradition, School, Range, Spell string
+	// ResistanceTest é o teste de resistência da magia ("vontade", "fortitude", "reflexos"), vazio na que não tem.
+	ResistanceTest string
 	// Classes são as classes que lançam a magia (`SpellOnTheSheet.Casting`): o que vale para as habilidades de uma
 	// classe só alcança a magia que ela lança.
 	Classes []string
@@ -30,7 +32,8 @@ func (at SpellAt) reachedBy(t ModifierTarget) bool {
 	return (t.Tradition == "" || t.Tradition == at.Tradition) &&
 		(t.School == "" || t.School == at.School) &&
 		(t.Range == "" || t.Range == at.Range) &&
-		(t.Spell == "" || t.Spell == at.Spell)
+		(t.Spell == "" || t.Spell == at.Spell) &&
+		(t.ResistanceTest == "" || t.ResistanceTest == at.ResistanceTest)
 }
 
 // SpellReach é o que chega a uma magia numa das três contas.
@@ -120,7 +123,7 @@ const costCutLossNote = "não entra: reduções de custo não se acumulam, vale 
 // escola 2.
 func specificity(t ModifierTarget) int {
 	n := 0
-	for _, part := range []string{t.Tradition, t.School, t.Range, t.Spell} {
+	for _, part := range []string{t.Tradition, t.School, t.Range, t.Spell, t.ResistanceTest} {
 		if part != "" {
 			n++
 		}
@@ -131,7 +134,7 @@ func specificity(t ModifierTarget) int {
 // beyondTheTradition diz se o alvo pede mais do que a tradição: é o que vale só nesta magia, e não em
 // toda magia da lista.
 func beyondTheTradition(t ModifierTarget) bool {
-	return t.School != "" || t.Range != "" || t.Spell != ""
+	return t.School != "" || t.Range != "" || t.Spell != "" || t.ResistanceTest != ""
 }
 
 // FactorOn é o fator de um alvo e o id de quem o pôs, e falso quando nada o multiplica: a Fúria Titânica

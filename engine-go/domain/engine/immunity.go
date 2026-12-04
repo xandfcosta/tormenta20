@@ -93,9 +93,13 @@ func ImmuneToCondition(immunities, conditionTags []string) (string, bool) {
 // nome de quem a acendeu (`FlagSources`) — que é o que a recusa diz ao mestre.
 const NeverSurprisedFlag = "nunca-surpreendido"
 
+// NeverFlatFootedFlag é o "nunca fica desprevenido" do familiar falcão (p38).
+const NeverFlatFootedFlag = "nunca-desprevenido"
+
 // conditionBarredByFlag é a condição que cada flag barra.
 var conditionBarredByFlag = map[string]string{
-	NeverSurprisedFlag: "surpreendido",
+	NeverSurprisedFlag:  "surpreendido",
+	NeverFlatFootedFlag: "desprevenido",
 }
 
 // ConditionBarredByAPower diz se os efeitos da ficha barram a condição, e o nome do poder que a barra.

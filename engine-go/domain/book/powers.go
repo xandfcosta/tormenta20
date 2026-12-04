@@ -29,6 +29,9 @@ type OriginBenefit struct {
 	// PowerPick é o TIPO de poder geral que o benefício deixa escolher ("um poder de
 	// combate a sua escolha", p91): `combate` ou `tormenta`. Vazio no benefício fixo.
 	PowerPick string `json:"powerPick,omitempty"`
+	// Choice é o que o poder único deixa escolher (a perícia do animal do Amigo Especial, p85), gravado sob o id
+	// dele no `powerChoices`.
+	Choice *PowerChoice `json:"choice,omitempty"`
 }
 
 type ClassPower struct {
@@ -218,6 +221,18 @@ func (c PowerChoice) Offered() []PowerChoiceOption {
 	return out
 }
 
+// OptionName é o nome da opção `id` na tela, ou o próprio id quando a escolha não a oferece.
+//
+//	ClassPowers()["class.arcanista.familiar"].Choice.OptionName("falcao") // "Falcão"
+func (c PowerChoice) OptionName(id string) string {
+	for _, o := range c.Offered() {
+		if o.ID == id {
+			return o.Name
+		}
+	}
+	return id
+}
+
 // naturalWeaponOptions são as armas naturais do livro, com a fonte como id: é o escopo da carta.
 func naturalWeaponOptions() []PowerChoiceOption {
 	out := []PowerChoiceOption{}
@@ -310,12 +325,23 @@ func PowerWithChoice(id string) (ClassPower, bool) {
 	}
 	general, found := GeneralPowers()[id]
 	if !found || general.Choice == nil {
-		return ClassPower{}, false
+		return originUniqueWithChoice(id)
 	}
 	return ClassPower{
 		ID: general.ID, Name: general.Name, Description: general.Description,
 		BookPage: general.BookPage, Choice: general.Choice,
 	}, true
+}
+
+// originUniqueWithChoice é o poder único de origem que deixa escolher (a perícia do animal do Amigo Especial,
+// p85), lido como poder com escolha: a escolha dele se grava e se confere como a de um poder.
+func originUniqueWithChoice(id string) (ClassPower, bool) {
+	for _, origin := range Origins() {
+		if unique := origin.UniquePower; unique.ID == id && unique.Choice != nil {
+			return ClassPower{ID: unique.ID, Name: unique.Name, Description: unique.Description, BookPage: origin.BookPage, Choice: unique.Choice}, true
+		}
+	}
+	return ClassPower{}, false
 }
 
 var (

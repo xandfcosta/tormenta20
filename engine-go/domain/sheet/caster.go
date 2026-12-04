@@ -247,7 +247,8 @@ func (s SpellOnTheSheet) ReachesTheCircle() bool {
 func (s SpellOnTheSheet) At() engine.SpellAt {
 	return engine.SpellAt{
 		Tradition: s.Tradition, School: s.Spell.School, Range: s.Spell.Range, Spell: s.Spell.ID,
-		Classes: s.Casting,
+		ResistanceTest: s.Spell.ResistanceTest(),
+		Classes:        s.Casting,
 	}
 }
 

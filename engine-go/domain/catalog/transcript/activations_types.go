@@ -22,6 +22,8 @@ type Activation struct {
 	// AllyTarget diz que a habilidade pode ter um aliado como alvo (a Cura pelas Mãos, a Coragem e a Libertação,
 	// p82-83): é nela que a Caridade corta 1 PM quando o alvo do uso é um aliado (p83).
 	AllyTarget bool `json:"allyTarget,omitempty"`
+	// GivesMovement diz que usar a habilidade dá uma ação de movimento a mais no turno (a ajuda do escudeiro, p54).
+	GivesMovement bool `json:"givesMovement,omitempty"`
 }
 
 // Recovery é o PM que um evento da mesa DEVOLVE ao pool, até o máximo: o Panache (p48)
@@ -67,6 +69,9 @@ type SkillSpend struct {
 	// AnySkill diz que a troca ou os dois d20 valem em QUALQUER perícia — a
 	// Fé Guerreira troca qualquer teste por Guerra, em combate.
 	AnySkill bool `json:"anySkill,omitempty"`
+	// WhenPicked é a opção da escolha do poder sem a qual o gasto não existe: os dois dados do Familiar são do
+	// corvo (p38), e o gato não os tem.
+	WhenPicked string `json:"whenPicked,omitempty"`
 	// NaturalFrom é o "qualquer resultado N ou mais na segunda rolagem será
 	// considerado um 20 natural" do rolar de novo (Sorte de Nimb, p48).
 	NaturalFrom int `json:"naturalFrom,omitempty"`

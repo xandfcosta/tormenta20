@@ -111,6 +111,9 @@ func SkillSpendOffers(owned []Activation, target SkillSpendTarget) []SkillSpendO
 		if spend == nil {
 			continue
 		}
+		if spend.WhenPicked != "" && !slices.Contains(target.PowerPicks[a.ID], spend.WhenPicked) {
+			continue
+		}
 		if spend.Group != "" {
 			if i, seen := byGroup[spend.Group]; seen {
 				out[i].PM = max(0, out[i].PM-1)

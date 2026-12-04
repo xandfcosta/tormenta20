@@ -24,11 +24,12 @@ type ModifierTarget struct {
 	Attribute string `json:"attribute,omitempty"` // expertiseByAttribute
 	Scope     string `json:"scope,omitempty"`     // attack, damage ('this' | 'all')
 	School    string `json:"school,omitempty"`    // catalyst, e a escola das magias que um bônus de magia alcança
-	// Tradition, Range e Spell dizem que magias um modificador de magia (CD, limite, custo) alcança, e
-	// vazio é "todas" — ver `SpellAt.reachedBy`.
-	Tradition string `json:"tradition,omitempty"`
-	Range     string `json:"range,omitempty"`
-	Spell     string `json:"spell,omitempty"`
+	// Tradition, Range, Spell e ResistanceTest dizem que magias um modificador de magia (CD, limite, custo) alcança,
+	// e vazio é "todas" — ver `SpellAt.reachedBy`. ResistanceTest é o teste de resistência da magia.
+	Tradition      string `json:"tradition,omitempty"`
+	Range          string `json:"range,omitempty"`
+	Spell          string `json:"spell,omitempty"`
+	ResistanceTest string `json:"resistanceTest,omitempty"`
 	// DamageType é o TIPO da parcela extra — "fogo", "frio", "ácido". Ele só
 	// faz sentido com `Dice`, e existe para o tipo sobreviver até a mesa: é
 	// ele que dá à resistência a fogo onde agir.
@@ -481,9 +482,10 @@ func targetKey(t ModifierTarget) string {
 		// magia é o alvo, que viaja junto (`ItemEffects.ForSpell`), e ninguém desmonta este texto.
 		//
 		// O formato é o de antes dos campos próprios — `spellDC:arcana:evocacao`, `pmCost:pessoal` —, e os
-		// valores não se confundem: nenhuma escola nem alcance se chama "arcana" ou "divina".
+		// valores não se confundem: nenhuma escola, alcance ou teste se chama "arcana" ou "divina", nem
+		// "vontade" é escola ou alcance.
 		key := t.K
-		for _, part := range []string{t.Tradition, t.School, t.Range, t.Spell} {
+		for _, part := range []string{t.Tradition, t.School, t.Range, t.Spell, t.ResistanceTest} {
 			if part != "" {
 				key += ":" + part
 			}

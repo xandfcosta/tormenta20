@@ -58,7 +58,10 @@ func partnerLinesByPower(partners []engine.Partner, limit int) map[string][]part
 		if p.Unmodeled != "" {
 			parts = append(parts, p.Unmodeled)
 		}
-		line := partnerLine{Name: p.Name() + " " + p.Tier, Gives: strings.Join(parts, " · "), OutOfLimit: !p.InLimit, Mounted: p.Mounted}
+		if p.Special {
+			parts = append(parts, "não conta no limite (p"+strconv.Itoa(p.Types[0].BookPage)+")")
+		}
+		line := partnerLine{Name: strings.TrimSpace(p.Name() + " " + p.Tier), Gives: strings.Join(parts, " · "), OutOfLimit: !p.InLimit, Mounted: p.Mounted}
 		// A montaria que espera o gesto: o Montar, ou a razão de não poder (o tamanho, p261). O filhote e a que
 		// passou do limite já dizem o porquê no resto da linha.
 		if p.Rideable && p.InLimit && !p.Mounted {

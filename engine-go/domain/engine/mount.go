@@ -165,7 +165,7 @@ func (r *Ruleset) ridingAsAnItem(ch Character) []ActiveItem {
 		add(ModifierTarget{K: "attack", Scope: "ranged"}, -2)
 	}
 	return []ActiveItem{{
-		SourceID: ridingSourceID, Source: "Montado: " + strings.ToLower(riding.Partner.Name()) + " " + riding.Partner.Tier,
+		SourceID: ridingSourceID, Source: "Montado: " + riding.Partner.Label(),
 		Equipped: &vestedWear, Modifiers: mods,
 	}}
 }

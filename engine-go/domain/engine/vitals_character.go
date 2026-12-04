@@ -39,7 +39,8 @@ func (r *Ruleset) VitalContextFor(ch Character) VitalContext {
 		Origin:             ch.Origin,
 		OriginChoices:      parseChoiceSet(ch.OriginChoices).list,
 		AttrTotals:         attrTotals,
-		ItemGrants:         append(r.itemVitalGrants(ch), r.ruleVitalGrants(ch)...),
+		ItemGrants: append(r.itemVitalGrants(ch),
+			vitalGrantsOf(append(r.tableRuleItems(ch), r.partnerActiveItems(ch)...))...),
 	}
 }
 
@@ -47,4 +48,18 @@ func (r *Ruleset) VitalContextFor(ch Character) VitalContext {
 // server-side vitals recompute after a level or class-level change.
 func (r *Ruleset) VitalsForCharacter(ch Character) VitalPools {
 	return r.ComputeVitals(r.VitalContextFor(ch))
+}
+
+// vitalGrantsOf são os itens da coleta que somam em PV ou PM — a regra da mesa e o parceiro (o sapo do familiar,
+// p38): o máximo é derivado à parte da coleta, e sem isto o bônus deles some do máximo em silêncio.
+func vitalGrantsOf(items []ActiveItem) []vitalGrant {
+	out := []vitalGrant{}
+	for _, item := range items {
+		for _, modifier := range item.Modifiers {
+			if modifier.Target.K == "maxPv" || modifier.Target.K == "maxPm" {
+				out = append(out, vitalGrant{Modifier: modifier, Source: item.Source})
+			}
+		}
+	}
+	return out
 }

@@ -65,6 +65,14 @@ func (h sheetHost) SpendActionOnTurn(ctx context.Context, characterID int64, cos
 	return h.rules.sessions.SpendCharacterAction(ctx, characterID, cost)
 }
 
+func (h sheetHost) MovementFitsOnTurn(ctx context.Context, characterID int64) error {
+	return h.rules.sessions.CharacterMovementFits(ctx, characterID)
+}
+
+func (h sheetHost) GiveMovementOnTurn(ctx context.Context, characterID int64) error {
+	return h.rules.sessions.GiveCharacterMovement(ctx, characterID)
+}
+
 func (h sheetHost) SpellActionFitsOnTurn(
 	ctx context.Context, characterID int64, cost engine.ActionCost, onceKey, refusal string,
 ) error {

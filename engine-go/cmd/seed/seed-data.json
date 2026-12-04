@@ -2784,6 +2784,52 @@
               { "catalogId": "arco-curto" }
             ]
           }
+        },
+        {
+          "create": {
+            "name": "Cavaleiro dos Companheiros Nv1",
+            "races": ["humano"],
+            "origin": "amigo-dos-animais",
+            "originChoices": ["origin-amigo-animais-pericia-adestramento", "origin-amigo-animais-unique"],
+            "classes": [{ "className": "Cavaleiro", "level": 1 }],
+            "classPowers": ["class.cavaleiro.escudeiro", "class.cavaleiro.pajem"],
+            "powerChoices": { "origin-amigo-animais-unique": ["Atletismo"] },
+            "strength": 3,
+            "dexterity": 1,
+            "constitution": 2,
+            "intelligence": 0,
+            "wisdom": 1,
+            "charisma": 1,
+            "size": "Médio",
+            "displacement": 9,
+            "raceAttributeChoices": {
+              "floatingPicks": ["strength", "constitution", "charisma"]
+            },
+            "items": [{ "catalogId": "espada-longa", "equipped": "wielded" }]
+          }
+        },
+        {
+          "create": {
+            "name": "Arcanista do Familiar Nv5",
+            "races": ["humano"],
+            "origin": "charlatao",
+            "classes": [{ "className": "Arcanista", "level": 5 }],
+            "classChoices": { "Arcanista": { "caminho": "feiticeiro" } },
+            "classPowers": ["class.arcanista.familiar"],
+            "powerChoices": { "class.arcanista.familiar": ["coruja"] },
+            "strength": 0,
+            "dexterity": 2,
+            "constitution": 1,
+            "intelligence": 1,
+            "wisdom": 1,
+            "charisma": 4,
+            "size": "Médio",
+            "displacement": 9,
+            "raceAttributeChoices": {
+              "floatingPicks": ["charisma", "dexterity", "constitution"]
+            }
+          },
+          "spells": [{ "id": "tranca-arcana" }, { "id": "sono" }]
         }
       ]
     },

@@ -33,7 +33,16 @@ func partnerTargetWord(m transcript.Modifier) string {
 	case "expertise":
 		return m.Target.Name
 	case "spellDC":
+		if m.Target.ResistanceTest != "" {
+			return "testes de " + strings.ToUpper(m.Target.ResistanceTest[:1]) + m.Target.ResistanceTest[1:]
+		}
 		return "CD para resistir a suas magias"
+	case "flag":
+		return strings.TrimPrefix(m.Target.Name, "nunca-")
+	case "expertiseAttribute":
+		return m.Target.Name
+	case "maxPv":
+		return "pontos de vida"
 	}
 	return ""
 }
@@ -55,6 +64,10 @@ func auditPartnerTypes(pdf *bookpdf.Book) (tiers, carried, metres int) {
 			continue
 		}
 		text := bookText(pdf, pt.BookPage)
+		if pt.Special {
+			tiers += auditSpecialPartner(text, pt)
+			continue
+		}
 		start := partnerParagraphStart(text, pt.Name)
 		if pt.Mount != nil {
 			start = mountParagraphStart(text, pt.Name)
@@ -89,6 +102,34 @@ func auditPartnerTypes(pdf *bookpdf.Book) (tiers, carried, metres int) {
 	}
 	fmt.Printf("PARCEIROS (p260-262)  %d bônus conferidos, %d patamares que repetem o anterior\n", tiers, carried)
 	return tiers, carried, metres
+}
+
+// auditSpecialPartner confere o parceiro especial que tem bônus: a espécie do familiar abre um item da lista do
+// quadro da p38 ("• Gato. …"), e o item vai até o seguinte. O número só se confere no bônus que o livro escreve
+// com número; o que é licença, flag ou atributo-chave não tem "+N" no texto, e só o alvo se confere.
+func auditSpecialPartner(text string, pt transcript.PartnerType) int {
+	start := strings.Index(text, "• "+pt.Name+". ")
+	if start < 0 {
+		fail("o parceiro especial %s: a p%d não abre um item \"• %s.\"", pt.Name, pt.BookPage, pt.Name)
+		return 0
+	}
+	item := text[start+len("• "):]
+	if end := strings.Index(item, "•"); end >= 0 {
+		item = item[:end]
+	}
+	checked := 0
+	for _, m := range pt.Tiers[0].Modifiers {
+		checked++
+		literal := m.Scale == nil && m.Target.Kind != "flag" && m.Target.Kind != "expertiseAttribute"
+		amount := "+" + strconv.FormatFloat(m.Amount, 'f', -1, 64)
+		if literal && !strings.Contains(item, amount) {
+			fail("o parceiro especial %s: o catálogo dá %s, e o item do livro é %q", pt.Name, amount, item)
+		}
+		if word := partnerTargetWord(m); word == "" || !strings.Contains(item, word) {
+			fail("o parceiro especial %s: o alvo %s (%q) não está no item do livro %q", pt.Name, m.Target.Kind, word, item)
+		}
+	}
+	return checked
 }
 
 // partnerTypeHeading é o começo do parágrafo de um tipo nas p260-261: o nome, a frase que o descreve ("Um
@@ -208,11 +249,20 @@ func partnerGivers() []partnerGiver {
 // progressão, que o livro escreve na página do poder (o Autômato, p69) ou no quadro do Companheiro Animal (p62,
 // que o do caçador também cita), com ou sem a vírgula depois do nível. O que já nasce veterano (a Montaria do
 // cavaleiro, p55; a Montaria Sagrada, p84) pela frase de quem "passa a fornecer" o mestre. O que tem um patamar só, pelo "parceiro
-// <tipo fixo> <patamar>" na página dele (o Homúnculo, p69; o Parceiro, p130).
+// <tipo fixo> <patamar>" na página dele (o Homúnculo, p69; o Parceiro, p130). O que não tem patamar, o parceiro
+// especial, pela frase que o faz especial (o Familiar, p38) ou que o tira do limite (o Escudeiro e o Pajem, p54).
 func auditPartnerTiers(pdf *bookpdf.Book) int {
 	powers := 0
 	for _, g := range partnerGivers() {
 		powers++
+		// O parceiro especial não tem patamar: a página dele diz que ele é especial, ou que não conta no limite.
+		if len(g.grant.Tiers) == 0 {
+			text := bookText(pdf, g.page)
+			if !strings.Contains(text, "parceiro especial") && !strings.Contains(text, "não conta em seu limite de parceiros") {
+				fail("%s dá parceiro sem patamar, e a p%d não diz que ele é especial nem que fica fora do limite", g.id, g.page)
+			}
+			continue
+		}
 		if len(g.grant.Tiers) == 1 {
 			phrase := strings.Join(strings.Fields("parceiro "+g.grant.Type+" "+g.grant.Tiers[0].Tier), " ")
 			says(bookText(pdf, g.page), g.id, phrase)

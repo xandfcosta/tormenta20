@@ -27,4 +27,9 @@ type OriginUniquePower struct {
 	Kind        string     `json:"kind"`
 	Description string     `json:"description"`
 	Modifiers   []Modifier `json:"modifiers,omitempty"`
+	// Choice é o que o poder deixa escolher — a perícia do animal do Amigo Especial (p85) —, gravado sob o id do
+	// poder, como a escolha de um poder de classe.
+	Choice *PowerChoice `json:"choice,omitempty"`
+	// Partner é o parceiro que o poder dá (o animal de estimação do Amigo Especial, p85).
+	Partner *PartnerGrant `json:"partner,omitempty"`
 }
