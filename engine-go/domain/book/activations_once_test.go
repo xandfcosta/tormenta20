@@ -12,6 +12,7 @@ func TestTheActivationsAreDecodedOnce(t *testing.T) {
 		"Activations":              func() { Activations() },
 		"ClassPowersWithModifiers": func() { ClassPowersWithModifiers() },
 		"PowersThatTeachSpells":    func() { PowersThatTeachSpells() },
+		"GrantedPowersOf":          func() { GrantedPowersOf("khalmyr") },
 	} {
 		read()
 		if allocs := testing.AllocsPerRun(5, read); allocs > 10 {
