@@ -51,6 +51,10 @@ func addCatalogItem(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) 
 	if catalog == nil {
 		return fmt.Errorf("o item %q não existe no livro", chi.URLParam(r, "catalogo"))
 	}
+	// O diálogo já não o mostra; a recusa é para o pedido montado à mão.
+	if catalog.MasterOnly() {
+		return fmt.Errorf("%s só entra na mochila pela entrega do mestre, na sessão (p333, p346)", catalog.Name)
+	}
 	// Sempre um por gesto: a quantidade só muda no Editar do item (decisão do dono).
 	if err := s.refusePastTheDouble(r, row, catalog.Slots); err != nil {
 		return err
