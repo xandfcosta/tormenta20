@@ -85,18 +85,14 @@ func mentionedExpertises(text string, names []string) map[string]bool {
 	return out
 }
 
-func keys(items []string) []string {
+// sortedKeys são as chaves de comparação de uma lista, em ordem: as listas do auditor se comparam como CONJUNTO.
+func sortedKeys(items []string) []string {
 	out := make([]string, len(items))
 	for i, s := range items {
 		out[i] = bookpdf.Key(s)
 	}
+	sort.Strings(out)
 	return out
-}
-
-func sortedKeys(items []string) []string {
-	k := keys(items)
-	sort.Strings(k)
-	return k
 }
 
 // printedOrigin é a origem como o livro a IMPRIME, remontada do verbete único: as perícias com a
@@ -147,8 +143,9 @@ type coverageRow struct {
 func checkList(origin printedOrigin, read benefitList, m *measured) []string {
 	var out []string
 	m.expertises += len(read.expertises)
-	// Comparadas como CONJUNTO: o verbete não guarda em que posição da lista o livro imprime o poder único, e a
-	// ordem não é dado que a ficha use.
+	// Perícias e poderes se comparam como CONJUNTO: a lista do livro é remontada dos benefícios do verbete, que
+	// não prometem a ordem da impressão — e o poder único, que tem campo próprio, nem tem posição nela. A ordem
+	// não é dado que a ficha use.
 	if !slices.Equal(sortedKeys(read.expertises), sortedKeys(origin.Expertises)) {
 		out = append(out, fmt.Sprintf("perícias: catálogo %s × livro %s", pyfmt.List(origin.Expertises), pyfmt.List(read.expertises)))
 	}
