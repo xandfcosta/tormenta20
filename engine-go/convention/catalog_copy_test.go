@@ -112,6 +112,7 @@ const (
 	whySheet    = "a ficha o lê pelo `book`, que é quem valida a escolha e escreve a tela"
 	whyCatalog  = "o `catalog` lê só o recorte do consumo e da semente"
 	whyUnread   = "SEM LEITOR: nenhuma struct o decodifica, e nenhuma tela o mostra — o dono decide se vira tela"
+	whyAudit    = "dado do livro que o `cmd/audit/origins` lê do transcript para conferir contra a página; o motor treina o Ofício, não a especialização"
 )
 
 // droppedOnPurpose são as chaves que cada projeção deixa de fora, e por quê.
@@ -126,9 +127,11 @@ var droppedOnPurpose = map[string]map[string]string{
 	"book.Consumable":   {"modifiers": "o consumo lê o frasco pelo `catalog.Consumable`", "oncePerDay": "o consumo lê o frasco pelo `catalog.Consumable`"},
 	"book.GeneralPower": {"modifiers": "o `book.GeneralPowersWithModifiers` os lê, e o motor, pelo catálogo dele", "partner": whyEffect},
 	"book.Item":         {"modeled": whyCoverage, "unmodeled": whyCoverage, "esoteric": whyEffect, "priceByItem": whyUnread},
+	"book.Origin":       {"gmDriven": whyUnread},
 	"book.OriginBenefit": {
 		"kind":      "SEM LEITOR: nenhuma das duas cópias o decodifica — o dono decide se a tela precisa dele",
 		"expertise": whyEffect,
+		"specialty": whyAudit,
 	},
 	"book.RaceAbility": {
 		"modeled": whyCoverage, "unmodeled": whyCoverage, "facts": whyUnread, "proficientWith": whyEffect,
@@ -161,7 +164,7 @@ var droppedOnPurpose = map[string]map[string]string{
 		"minLevel": whySheet, "choice": whySheet, "spellAugment": whySheet,
 	},
 	"engine.GrantedPower":       {"deuses": "nenhuma struct o decodifica: a devoção lê quem concede pelo `deusId` de cada linha do `divine-powers`", "effect": whyProse, "kind": whyProse, "bookPage": whyProse},
-	"engine.OriginBenefit":      {"kind": whyProse, "description": whyProse},
+	"engine.OriginBenefit":      {"kind": whyProse, "description": whyProse, "specialty": whyAudit},
 	"engine.RaceAbilityVariant": {"name": whyProse, "description": whyProse},
 	"engine.RaceAbility": {
 		"modeled": whyCoverage, "unmodeled": whyCoverage, "description": whyProse, "bookPage": whyProse,

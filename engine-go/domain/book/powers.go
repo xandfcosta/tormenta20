@@ -20,6 +20,9 @@ type Origin struct {
 	// que a pessoa leva (p85), e esquecê-lo torna o poder da origem inescolhível.
 	UniquePower OriginBenefit `json:"poderUnico"`
 	BookPage    int           `json:"bookPage"`
+	// StartingItems são as frases da linha `Itens.` do livro, como ele as imprime; quem as classifica é o
+	// `engine.ParseOriginItem`.
+	StartingItems []string `json:"itensIniciais"`
 }
 
 type OriginBenefit struct {

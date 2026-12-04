@@ -72,7 +72,7 @@ var catalogs = []catalog{
 	{"poderes divinos", []string{""}, "",
 		refs(transcript.DivinePowers, func(v *transcript.DivinePower) entryRef { return entryRef{v.Name, "", &v.BookPage} })},
 	{"origens", []string{"origem", ""}, "",
-		refs(transcript.OriginSources, func(v *transcript.OriginSource) entryRef { return entryRef{v.Name, v.ID, &v.BookPage} })},
+		refs(transcript.Origins, func(v *transcript.Origin) entryRef { return entryRef{v.Name, v.ID, &v.BookPage} })},
 }
 
 // pySpaceSignature troca o `\s` do Python pela classe Unicode dele.

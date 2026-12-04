@@ -52,7 +52,9 @@ var originsPart02 = []Origin{
 			Kind:        "poder",
 			Description: "Você pode lançar Explosão de Chamas, Hipnotismo e Queda Suave, mas apenas com o aprimoramento Truque. Não é uma habilidade mágica: os efeitos vêm de prestidigitação.",
 		},
-		UID: "org_auwgbwood7",
+		StartingItems: []string{"Três bolas coloridas para malabarismo (+1 em Atuação)"},
+		BookPage:      89,
+		UID:           "org_auwgbwood7",
 	},
 	{
 		ID:   "criminoso",
@@ -97,7 +99,9 @@ var originsPart02 = []Origin{
 			Kind:        "poder",
 			Description: "Você pode fazer testes de Ladinagem para sustento (como a perícia Ofício), mas em apenas um dia. Se passar, recebe o dobro do dinheiro; se falhar, pode ter problemas com a lei (a critério do mestre).",
 		},
-		UID: "org_qbes2rlxbz",
+		StartingItems: []string{"Estojo de disfarces OU gazua"},
+		BookPage:      89,
+		UID:           "org_qbes2rlxbz",
 	},
 	{
 		ID:   "curandeiro",
@@ -150,7 +154,9 @@ var originsPart02 = []Origin{
 				},
 			},
 		},
-		UID: "org_si3dk4bihz",
+		StartingItems: []string{"Bálsamo restaurador ×2", "Maleta de medicamentos"},
+		BookPage:      89,
+		UID:           "org_si3dk4bihz",
 	},
 	{
 		ID:   "eremita",
@@ -195,7 +201,9 @@ var originsPart02 = []Origin{
 			Kind:        "poder",
 			Description: "Quando você e seus companheiros estão diante de um mistério, incapazes de prosseguir, você pode gastar 1 PM para meditar sozinho durante algum tempo e receber uma dica do mestre.",
 		},
-		UID: "org_d6eyqyu55q",
+		StartingItems: []string{"Barraca", "Equipamento de viagem"},
+		BookPage:      89,
+		UID:           "org_d6eyqyu55q",
 	},
 	{
 		ID:   "escravo",
@@ -246,7 +254,9 @@ var originsPart02 = []Origin{
 				},
 			},
 		},
-		UID: "org_vkmiznfgwp",
+		StartingItems: []string{"Algemas", "Ferramenta pesada (stats de maça)"},
+		BookPage:      89,
+		UID:           "org_vkmiznfgwp",
 	},
 	{
 		ID:   "estudioso",
@@ -290,7 +300,9 @@ var originsPart02 = []Origin{
 			Kind:        "poder",
 			Description: "Quando vai fazer um teste de perícia originalmente baseada em Inteligência ou Sabedoria, você pode gastar 2 PM para substituí-la por Conhecimento.",
 		},
-		UID: "org_sbqx5rfsuk",
+		StartingItems: []string{"Coleção de livros (+1 em Conhecimento, Guerra, Misticismo ou Nobreza à escolha)"},
+		BookPage:      90,
+		UID:           "org_sbqx5rfsuk",
 	},
 	{
 		ID:   "fazendeiro",
@@ -318,6 +330,7 @@ var originsPart02 = []Origin{
 				Kind:        "pericia",
 				Description: "Você se torna treinado em Ofício.",
 				Expertise:   "Ofício",
+				Specialty:   "fazendeiro",
 				UID:         "org_tikg5pamrx",
 			},
 			{
@@ -343,7 +356,14 @@ var originsPart02 = []Origin{
 			Kind:        "poder",
 			Description: "Você não sofre a penalidade de –5 e não gasta matéria-prima adicional para fabricar pratos para cinco pessoas.",
 		},
-		UID: "org_ugjqrcezxw",
+		StartingItems: []string{
+			"Carroça",
+			"Ferramenta agrícola (stats de lança)",
+			"10 rações de viagem",
+			"Animal não combativo",
+		},
+		BookPage: 90,
+		UID:      "org_ugjqrcezxw",
 	},
 	{
 		ID:   "forasteiro",
@@ -387,6 +407,12 @@ var originsPart02 = []Origin{
 			Kind:        "poder",
 			Description: "Por sua diferente visão de mundo, você encontra soluções inesperadas. Quando vai fazer um teste de perícia que requer treinamento, você pode gastar 1 PM para ignorar esse requerimento para esse teste.",
 		},
-		UID: "org_mebmwt3fbq",
+		StartingItems: []string{
+			"Equipamento de viagem",
+			"Instrumento musical exótico (+1 em perícia de Carisma)",
+			"Traje estrangeiro",
+		},
+		BookPage: 90,
+		UID:      "org_mebmwt3fbq",
 	},
 }

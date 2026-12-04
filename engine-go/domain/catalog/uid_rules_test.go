@@ -63,19 +63,13 @@ func TestEveryCatalogEntryCarriesAUid(t *testing.T) {
 // conceitos é pior que nenhum: ele faz o apontamento resolver para o errado em
 // silêncio.
 //
-// Repetir o MESMO uid em linhas do mesmo conceito é esperado e não é erro, e
-// isso acontece de duas formas:
+// Repetir o MESMO uid em linhas do mesmo conceito é esperado e não é erro: o
+// `divine-powers.json` tem mais linhas que poderes, porque "Coragem Total"
+// aparece uma vez por deus que a concede, e essas linhas não têm id.
 //
-//   - dentro de um arquivo — o `divine-powers.json` tem 80 linhas para 72
-//     poderes, porque "Coragem Total" aparece uma vez por deus que a concede;
-//   - ENTRE arquivos — `origins.json` (benefícios derivados) e
-//     `origins-source.json` (a transcrição do livro) descrevem as mesmas 35
-//     origens, com campos diferentes. Uma origem, um uid.
-//
-// Por isso a comparação é pelo NOME normalizado e não pelo caminho do arquivo:
-// `origins.json/Acólito` e `origins-source.json/acolito` são a mesma coisa, e
-// tratá-los como dois faria o guarda reprovar o desenho que ele existe para
-// proteger.
+// Por isso a comparação é pelo NOME normalizado e não pela linha: as linhas da
+// Coragem Total são a mesma coisa, e tratá-las como várias faria o guarda
+// reprovar o desenho que ele existe para proteger.
 func TestNoUidNamesTwoDifferentThings(t *testing.T) {
 	todos := lerVerbetes(t)
 	identidades := map[string]map[string]bool{}

@@ -26,11 +26,8 @@ var (
 	// A REMISSÃO DE PÁGINA não é número de regra: o "Estoico" fecha com "Veja as
 	// regras de recuperação na página 106".
 	crossRefRe = regexp.MustCompile(`(?:p[áa]g(?:ina|s?\.)?)` + bookpdf.PySpace + `*\d+`)
-	// `Ofício (alquimista)` é o `Ofício` do livro com a especialização; o
-	// achatado guarda só a perícia, porque é ela que o motor treina.
-	specializationRe = regexp.MustCompile(bookpdf.PySpace + `*\([^)]*\)` + bookpdf.PySpace + `*$`)
-	itemsRe          = regexp.MustCompile(`Itens\.` + bookpdf.PySpace + `*(.*?)\.` + bookpdf.PySpace)
-	wordRe           = regexp.MustCompile(bookpdf.PyWord + `+`)
+	itemsRe    = regexp.MustCompile(`Itens\.` + bookpdf.PySpace + `*(.*?)\.` + bookpdf.PySpace)
+	wordRe     = regexp.MustCompile(bookpdf.PyWord + `+`)
 )
 
 // numbers são os números que uma frase imprime, com o sinal normalizado: o
@@ -88,8 +85,6 @@ func mentionedExpertises(text string, names []string) map[string]bool {
 	return out
 }
 
-func baseExpertise(name string) string { return specializationRe.ReplaceAllString(name, "") }
-
 func keys(items []string) []string {
 	out := make([]string, len(items))
 	for i, s := range items {
@@ -104,75 +99,37 @@ func sortedKeys(items []string) []string {
 	return k
 }
 
-// checkBothCatalogs confere as duas transcrições uma contra a outra: elas
-// descrevem as MESMAS 35 origens e compartilham o `uid`, então uma divergência
-// é defeito sem precisar de PDF nenhum.
-func checkBothCatalogs(sources map[string]transcript.OriginSource, flat map[string]transcript.Origin) []string {
-	all := map[string]bool{}
-	for slug := range sources {
-		all[slug] = true
-	}
-	for slug := range flat {
-		all[slug] = true
-	}
-	slugs := make([]string, 0, len(all))
-	for slug := range all {
-		slugs = append(slugs, slug)
-	}
-	sort.Strings(slugs)
-	var out []string
-	for _, slug := range slugs {
-		f, inSource := sources[slug]
-		a, inFlat := flat[slug]
-		if !inFlat {
-			out = append(out, slug+": está em transcript.OriginSources e não em transcript.Origins")
-			continue
-		}
-		if !inSource {
-			out = append(out, slug+": está em transcript.Origins e não em transcript.OriginSources")
-			continue
-		}
-		if f.Name != a.Name {
-			out = append(out, fmt.Sprintf("%s: nome %s na fonte × %s no achatado", slug, pyfmt.Repr(f.Name), pyfmt.Repr(a.Name)))
-		}
-		if f.UID != a.UID {
-			out = append(out, fmt.Sprintf("%s: uid %s na fonte × %s no achatado — o banco aponta para um deles", slug, f.UID, a.UID))
-		}
-		if f.UniquePower != a.UniquePower.Name {
-			out = append(out, fmt.Sprintf("%s: poder único %s na fonte × %s no achatado", slug, pyfmt.Repr(f.UniquePower), pyfmt.Repr(a.UniquePower.Name)))
-		}
-		expected := []string{}
-		for _, p := range f.Expertises {
-			expected = append(expected, baseExpertise(p))
-		}
-		for _, p := range f.Powers {
-			if p != f.UniquePower {
-				expected = append(expected, p)
+// printedOrigin é a origem como o livro a IMPRIME, remontada do verbete único: as perícias com a
+// especialização entre parênteses, os poderes com o poder único entre eles, e o poder "a sua escolha" pela
+// categoria. O verbete guarda os benefícios que a ficha aplica; o livro imprime uma lista, e é ela que se
+// compara com o PDF.
+type printedOrigin struct {
+	ID, Name, UniquePower, PowerChoiceCategory string
+	Expertises, Powers, StartingItems          []string
+	BookPage                                   int
+}
+
+func printedFrom(o transcript.Origin) printedOrigin {
+	printed := printedOrigin{ID: o.ID, Name: o.Name, UniquePower: o.UniquePower.Name,
+		StartingItems: o.StartingItems, BookPage: o.BookPage}
+	for _, b := range o.Benefits {
+		switch {
+		case b.PowerPick != "":
+			printed.PowerChoiceCategory = b.PowerPick
+		case b.Kind == "pericia":
+			expertise := b.Expertise
+			if b.Specialty != "" {
+				expertise += " (" + b.Specialty + ")"
 			}
-		}
-		// O benefício de escolha não tem nome de poder na fonte: ela o guarda
-		// como `PowerChoiceCategory`, e o achatado o monta com `PowerPick`.
-		found, picks := []string{}, []string{}
-		for _, b := range a.Benefits {
-			if b.PowerPick != "" {
-				picks = append(picks, b.PowerPick)
-			} else {
-				found = append(found, b.Name)
-			}
-		}
-		if !slices.Equal(sortedKeys(expected), sortedKeys(found)) {
-			out = append(out, fmt.Sprintf("%s: benefícios %s no achatado × %s derivados da fonte", slug, pyfmt.List(found), pyfmt.List(expected)))
-		}
-		category := []string{}
-		if f.PowerChoiceCategory != "" {
-			category = append(category, f.PowerChoiceCategory)
-		}
-		sort.Strings(picks)
-		if !slices.Equal(picks, category) {
-			out = append(out, fmt.Sprintf("%s: escolha de poder %s no achatado × %s na fonte", slug, pyfmt.List(picks), pyfmt.List(category)))
+			printed.Expertises = append(printed.Expertises, expertise)
+		default:
+			printed.Powers = append(printed.Powers, b.Name)
 		}
 	}
-	return out
+	if o.UniquePower.Name != "" {
+		printed.Powers = append(printed.Powers, o.UniquePower.Name)
+	}
+	return printed
 }
 
 // measured é o denominador: quantos BENEFÍCIOS se compararam, e não só quantas
@@ -187,14 +144,16 @@ type coverageRow struct {
 	name  string
 }
 
-func checkList(origin transcript.OriginSource, read benefitList, m *measured) []string {
+func checkList(origin printedOrigin, read benefitList, m *measured) []string {
 	var out []string
 	m.expertises += len(read.expertises)
-	if !slices.Equal(keys(read.expertises), keys(origin.Expertises)) {
+	// Comparadas como CONJUNTO: o verbete não guarda em que posição da lista o livro imprime o poder único, e a
+	// ordem não é dado que a ficha use.
+	if !slices.Equal(sortedKeys(read.expertises), sortedKeys(origin.Expertises)) {
 		out = append(out, fmt.Sprintf("perícias: catálogo %s × livro %s", pyfmt.List(origin.Expertises), pyfmt.List(read.expertises)))
 	}
 	m.powers += len(read.powers)
-	if !slices.Equal(keys(read.powers), keys(origin.Powers)) {
+	if !slices.Equal(sortedKeys(read.powers), sortedKeys(origin.Powers)) {
 		out = append(out, fmt.Sprintf("poderes: catálogo %s × livro %s", pyfmt.List(origin.Powers), pyfmt.List(read.powers)))
 	}
 	if read.hasCategory != (origin.PowerChoiceCategory != "") || read.category != origin.PowerChoiceCategory {
@@ -253,7 +212,7 @@ func sameSet(a, b map[string]bool) bool {
 // checkItems confere a linha `Itens.` contra os itens iniciais pelo SUBSTANTIVO:
 // a primeira palavra significativa do item do catálogo tem de aparecer na frase
 // do livro. Pega item inventado e item perdido sem opinar sobre a redação.
-func checkItems(origin transcript.OriginSource, body string, m *measured) []string {
+func checkItems(origin printedOrigin, body string, m *measured) []string {
 	match := itemsRe.FindStringSubmatch(body)
 	if match == nil {
 		return []string{"itens: o verbete não imprime uma linha `Itens.` fechada em ponto"}

@@ -95,9 +95,6 @@ var scope = []scopeEntry{
 		}
 		return [][]mintable{collect(transcript.Origins, func(v *transcript.Origin) mintable { return mintable{v.ID, &v.UID} }), benefits}
 	}},
-	// O origins-source é a transcrição do LIVRO das MESMAS origens; ele não
-	// ganha uid próprio, ele HERDA o da origem (`mirrorOrigins`).
-	{"origins-source.json", "org", func() [][]mintable { return nil }},
 	{"race-defs.json", "rac", func() [][]mintable {
 		var abilities []mintable
 		for i := range transcript.RaceDefinitions {
