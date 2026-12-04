@@ -59,6 +59,17 @@ func (p Plays) AddCatalogItem(ctx context.Context, characterID int64, catalogID 
 	})
 }
 
+// stackPastCeiling é a pilha que passaria do teto: é recusa de regra, e não falha, e quem a mostra como
+// frase precisa distingui-la do erro do banco.
+type stackPastCeiling struct {
+	name  string
+	total int64
+}
+
+func (e stackPastCeiling) Error() string {
+	return fmt.Sprintf("%s somaria %d, e o máximo são %d", e.name, e.total, sheet.MaxItemQuantity)
+}
+
 // addOneToPlainLine soma um na primeira linha que ainda é só este item do livro, e diz
 // se achou uma. Linha no corpo, melhorada ou editada não recebe a soma: a peça
 // nova ganharia o lugar, as melhorias ou o nome da outra.
@@ -75,7 +86,7 @@ func addOneToPlainLine(ctx context.Context, q *sqlcgen.Queries, characterID int6
 		}
 		total := line.Quantity + 1
 		if total > sheet.MaxItemQuantity {
-			return false, fmt.Errorf("%s somaria %d, e o máximo são %d", catalog.Name, total, sheet.MaxItemQuantity)
+			return false, stackPastCeiling{name: catalog.Name, total: total}
 		}
 		if err := q.SetItemQuantity(ctx, sqlcgen.SetItemQuantityParams{Quantity: total, ID: line.ID}); err != nil {
 			return false, fmt.Errorf("somar %q na linha %d: %w", catalog.Name, line.ID, err)

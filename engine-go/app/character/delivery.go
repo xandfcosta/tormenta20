@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -69,7 +70,7 @@ func (p Plays) DeliverItem(ctx context.Context, characterID int64, d Delivery) (
 	// O espólio do livro sem nome nem melhoria é a mesma linha que o jogador poria, e soma na que já
 	// existe como a dele soma; o renomeado ou melhorado é uma peça só.
 	plain := name == catalog.Name && len(d.Improvements) == 0 && catalog.StacksInTheBag()
-	return name, p.inTx(ctx, "entregar "+name, func(q *sqlcgen.Queries) error {
+	err = p.inTx(ctx, "entregar "+name, func(q *sqlcgen.Queries) error {
 		if plain {
 			summed, err := addOneToPlainLine(ctx, q, characterID, *catalog)
 			if err != nil || summed {
@@ -89,6 +90,11 @@ func (p Plays) DeliverItem(ctx context.Context, characterID int64, d Delivery) (
 		}
 		return nil
 	})
+	var full stackPastCeiling
+	if errors.As(err, &full) {
+		return "", refuseDelivery("%s", full)
+	}
+	return name, err
 }
 
 // DeliveryImprovements são as melhorias da mesa que o diálogo da entrega oferece para este item: as que

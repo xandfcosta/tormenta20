@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"t20engine/domain/book"
+	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
 )
 
@@ -188,5 +190,25 @@ func TestTheDeliveryOffersOnlyTheImprovementsThatFit(t *testing.T) {
 		if strings.Contains(body, absent) {
 			t.Errorf("o diálogo oferece %q, que não cabe na espada ou não é deste personagem", absent)
 		}
+	}
+}
+
+// O espólio simples soma na pilha que já existe, como o gesto do jogador; a pilha cheia é recusa no diálogo, e
+// não uma falha.
+func TestTheDeliveryRefusesAStackPastTheCeiling(t *testing.T) {
+	f := newSceneFixture(t)
+	inCampaign(t, f, f.charID)
+	potion := book.ItemByID("pocao-de-compreensao")
+	if _, err := f.s.db.ExecContext(context.Background(),
+		`INSERT INTO character_items (characterId, catalogId, name, quantity, slots, improvements, createdAt) VALUES (?, ?, ?, ?, ?, '[]', ?)`,
+		f.charID, potion.ID, potion.Name, sheet.MaxItemQuantity, potion.Slots, dbvalue.NowISO()); err != nil {
+		t.Fatal(err)
+	}
+
+	rec := f.requests(t, f.gm, http.MethodPost, deliveryURL(f, f.charID, "gravar"), deliverySignals(potion.ID, ""))
+
+	body := rec.Body.String()
+	if rec.Code != http.StatusOK || !strings.Contains(body, `role="alert"`) || !strings.Contains(body, strconv.Itoa(sheet.MaxItemQuantity)) {
+		t.Errorf("a pilha cheia não voltou como recusa no diálogo: %d\n%s", rec.Code, firstRows(body, 6))
 	}
 }
