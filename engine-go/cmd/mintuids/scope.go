@@ -48,11 +48,6 @@ var scope = []scopeEntry{
 	{"granted-powers.json", "pwr", func() [][]mintable {
 		return [][]mintable{collect(transcript.GrantedPowers, func(v *transcript.GrantedPower) mintable { return mintable{v.ID, &v.UID} })}
 	}},
-	// O poder divino não tem `id`: a identidade é o NOME, que é o que junta as
-	// linhas de um poder concedido por mais de um deus.
-	{"divine-powers.json", "pwr", func() [][]mintable {
-		return [][]mintable{collect(transcript.DivinePowers, func(v *transcript.DivinePower) mintable { return mintable{v.Name, &v.UID} })}
-	}},
 	{"spells.json", "spl", func() [][]mintable {
 		return [][]mintable{collect(transcript.Spells, func(v *transcript.Spell) mintable { return mintable{v.ID, &v.UID} })}
 	}},

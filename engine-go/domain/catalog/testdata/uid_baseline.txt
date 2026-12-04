@@ -584,78 +584,6 @@ conditions.json	sobrecarregado	cnd_eg6l4yctjk
 conditions.json	surdo	cnd_gtg6aj73ot
 conditions.json	surpreendido	cnd_sd42jak2w6
 conditions.json	vulneravel	cnd_reutsacens
-divine-powers.json	Afinidade com a Tormenta	pwr_t72fckfbux
-divine-powers.json	Almejar o Impossível	pwr_hirzvbrq6r
-divine-powers.json	Anfíbio	pwr_oejwxazbrd
-divine-powers.json	Apostar com o Trapaceiro	pwr_hxgiu2iq7u
-divine-powers.json	Armas da Ambição	pwr_q6firqqvat
-divine-powers.json	Arsenal das Profundezas	pwr_nietiode4o
-divine-powers.json	Astúcia da Serpente	pwr_fbnzsopnja
-divine-powers.json	Ataque Piedoso	pwr_p7wxbuzn43
-divine-powers.json	Aura Restauradora	pwr_jlm6b363p4
-divine-powers.json	Aura de Medo	pwr_ozakwke4bd
-divine-powers.json	Aura de Paz	pwr_lerpedo5je
-divine-powers.json	Bênção do Mana	pwr_g4j7fvpzfp
-divine-powers.json	Carícia Sombria	pwr_ucshpa7r4w
-divine-powers.json	Centelha Mágica	pwr_5kbayon6wa
-divine-powers.json	Compreender os Ermos	pwr_ihb2lyeafc
-divine-powers.json	Conhecimento Enciclopédico	pwr_7fwh6zzajo
-divine-powers.json	Conjurar Arma	pwr_gb72bghyz2
-divine-powers.json	Coragem Total	pwr_vwonarzkvw
-divine-powers.json	Cura Gentil	pwr_4megrntues
-divine-powers.json	Curandeira Perfeita	pwr_saenowbc6p
-divine-powers.json	Dedo Verde	pwr_vzhenxqjee
-divine-powers.json	Descanso Natural	pwr_je4xbomzip
-divine-powers.json	Dom da Esperança	pwr_wjsb7ylwvt
-divine-powers.json	Dom da Imortalidade	pwr_gkxjwzd7ms
-divine-powers.json	Dom da Profecia	pwr_42objrlkw6
-divine-powers.json	Dom da Ressurreição	pwr_aoqksmuo7b
-divine-powers.json	Dom da Verdade	pwr_onb32iiub6
-divine-powers.json	Escamas Dracônicas	pwr_iyfpbrhor2
-divine-powers.json	Escudo Mágico	pwr_os43mlxihk
-divine-powers.json	Espada Justiceira	pwr_3ogpxyfp6s
-divine-powers.json	Espada Solar	pwr_7rzgpaovwl
-divine-powers.json	Familiar Ofídico	pwr_nbkxxmpmxs
-divine-powers.json	Farsa do Fingidor	pwr_6y3nwc5e6e
-divine-powers.json	Forma de Macaco	pwr_5idvups26v
-divine-powers.json	Fulgor Solar	pwr_ilc2dseitu
-divine-powers.json	Fé Guerreira	pwr_azxdgyxfpd
-divine-powers.json	Fúria Divina	pwr_yiiskt6wfm
-divine-powers.json	Golpista Divino	pwr_vq6rpysrgt
-divine-powers.json	Habitante do Deserto	pwr_wia4sk5p6o
-divine-powers.json	Inimigo de Tenebra	pwr_3nfrz35ixq
-divine-powers.json	Kiai Divino	pwr_eyproiuttt
-divine-powers.json	Liberdade Divina	pwr_rrvstpogca
-divine-powers.json	Manto da Penumbra	pwr_h5grr2rbkk
-divine-powers.json	Mente Analítica	pwr_pjgejn5qfx
-divine-powers.json	Mente Vazia	pwr_aeol2cktmz
-divine-powers.json	Mestre dos Mares	pwr_f5whpiwecp
-divine-powers.json	Olhar Amedrontador	pwr_66vqtin7wb
-divine-powers.json	Palavras de Bondade	pwr_tgdkjztvxx
-divine-powers.json	Percepção Temporal	pwr_wdwumkmswl
-divine-powers.json	Pesquisa Abençoada	pwr_wznlm66xyw
-divine-powers.json	Poder Oculto	pwr_6y4cfaxnlt
-divine-powers.json	Presas Primordiais	pwr_2h4gao53ew
-divine-powers.json	Presas Venenosas	pwr_3odqrdm7se
-divine-powers.json	Rejeição Divina	pwr_q5bvdaknaf
-divine-powers.json	Reparar Injustiça	pwr_safdmfckac
-divine-powers.json	Sangue Ofídico	pwr_fp4ma2ukk3
-divine-powers.json	Sangue de Ferro	pwr_rvihez6fnn
-divine-powers.json	Servos do Dragão	pwr_yor5g7eygh
-divine-powers.json	Sopro do Mar	pwr_fx6enkvsiy
-divine-powers.json	Sorte dos Loucos	pwr_gblwod2eks
-divine-powers.json	Talento Artístico	pwr_ciggwsi5th
-divine-powers.json	Teurgista Místico	pwr_bd6626jg4e
-divine-powers.json	Tradição de Lin-Wu	pwr_x4cumf2njx
-divine-powers.json	Transmissão da Loucura	pwr_uiqy4c6qvf
-divine-powers.json	Tropas Duyshidakk	pwr_gefoj2ojgx
-divine-powers.json	Urro Divino	pwr_hm4ulugjq2
-divine-powers.json	Visão nas Trevas	pwr_o2erx7zgdi
-divine-powers.json	Voz da Civilização	pwr_qc4xpf5nwg
-divine-powers.json	Voz da Natureza	pwr_vdxuaz3rn6
-divine-powers.json	Voz dos Monstros	pwr_767vhtkuz7
-divine-powers.json	Zumbificar	pwr_atmcruducq
-divine-powers.json	Êxtase da Loucura	pwr_pjlc4li3an
 effect-types.json	arcano	eft_kd4z4viyhe
 effect-types.json	atordoamento	eft_viuwfgt4rd
 effect-types.json	cansaco	eft_3opaipw7q2
@@ -791,48 +719,78 @@ gods.json	thwor	god_wpbmvlm3r2
 gods.json	thyatis	god_fueouuncgi
 gods.json	valkaria	god_roe575yapo
 gods.json	wynna	god_5e5cv3vr7t
-granted-powers.json	afinidade-com-a-tormenta	pwr_yxx4gkm5mm
-granted-powers.json	apostar-com-o-trapaceiro	pwr_l7p3ot4nd3
-granted-powers.json	armas-da-ambicao	pwr_xfd2x2ta5a
-granted-powers.json	arsenal-das-profundezas	pwr_aivhbbbd5a
-granted-powers.json	astucia-da-serpente	pwr_kq7j4zl6nl
-granted-powers.json	ataque-piedoso	pwr_2ohfwjwmet
-granted-powers.json	aura-de-medo	pwr_3vkvp4kfhw
-granted-powers.json	aura-de-paz	pwr_6dsku5l6ww
-granted-powers.json	aura-restauradora	pwr_tugy73gxp2
-granted-powers.json	bencao-do-mana	pwr_zc3oimlgee
-granted-powers.json	compreender-os-ermos	pwr_czlixl3jxa
-granted-powers.json	conjurar-arma	pwr_adjmbu6f6x
-granted-powers.json	coragem-total	pwr_vwxes7nvpg
-granted-powers.json	cura-gentil	pwr_3kidlooggj
-granted-powers.json	curandeira-perfeita	pwr_3xnhccacfg
-granted-powers.json	dedo-verde	pwr_wshi5eqgtj
-granted-powers.json	descanso-natural	pwr_5cvhzdfui7
-granted-powers.json	dom-da-verdade	pwr_mdtkbqyqfs
-granted-powers.json	escamas-draconicas	pwr_cfia2kspsu
-granted-powers.json	espada-justiceira	pwr_hc6kixhmwu
-granted-powers.json	espada-solar	pwr_gzx5ak26re
-granted-powers.json	extase-da-loucura	pwr_etb5tzvymg
-granted-powers.json	farsa-do-fingidor	pwr_yvurjhmd3z
-granted-powers.json	fe-guerreira	pwr_67xnlwamhz
-granted-powers.json	forma-de-macaco	pwr_wjabrwh7oq
-granted-powers.json	fulgor-solar	pwr_pxqielmmes
-granted-powers.json	golpista-divino	pwr_3vkhqerkaw
-granted-powers.json	habitante-do-deserto	pwr_wdvq3kk3h4
-granted-powers.json	inimigo-de-tenebra	pwr_ehitozpxmn
-granted-powers.json	kiai-divino	pwr_rgyajln3jd
-granted-powers.json	mente-analitica	pwr_inye63fvwe
-granted-powers.json	mente-vazia	pwr_75fi7b3jz5
-granted-powers.json	percepcao-temporal	pwr_42eng34cvv
-granted-powers.json	presas-primordiais	pwr_4knnnkfx64
-granted-powers.json	rejeicao-divina	pwr_t4orgpdmtq
-granted-powers.json	reparar-injustica	pwr_odggs2a4gn
-granted-powers.json	sangue-de-ferro	pwr_7kqspo4yfm
-granted-powers.json	sangue-ofidico	pwr_rrvxgfr3tt
-granted-powers.json	servos-do-dragao	pwr_ea2umaduek
-granted-powers.json	talento-artistico	pwr_mxuz65xum4
-granted-powers.json	tradicao-de-lin-wu	pwr_l5xaj5gwqo
-granted-powers.json	voz-da-natureza	pwr_shq3aoqg37
+granted-powers.json	afinidade-com-a-tormenta	pwr_t72fckfbux
+granted-powers.json	almejar-o-impossivel	pwr_hirzvbrq6r
+granted-powers.json	anfibio	pwr_oejwxazbrd
+granted-powers.json	apostar-com-o-trapaceiro	pwr_hxgiu2iq7u
+granted-powers.json	armas-da-ambicao	pwr_q6firqqvat
+granted-powers.json	arsenal-das-profundezas	pwr_nietiode4o
+granted-powers.json	astucia-da-serpente	pwr_fbnzsopnja
+granted-powers.json	ataque-piedoso	pwr_p7wxbuzn43
+granted-powers.json	aura-de-medo	pwr_ozakwke4bd
+granted-powers.json	aura-de-paz	pwr_lerpedo5je
+granted-powers.json	aura-restauradora	pwr_jlm6b363p4
+granted-powers.json	bencao-do-mana	pwr_g4j7fvpzfp
+granted-powers.json	caricia-sombria	pwr_ucshpa7r4w
+granted-powers.json	centelha-magica	pwr_5kbayon6wa
+granted-powers.json	compreender-os-ermos	pwr_ihb2lyeafc
+granted-powers.json	conhecimento-enciclopedico	pwr_7fwh6zzajo
+granted-powers.json	conjurar-arma	pwr_gb72bghyz2
+granted-powers.json	coragem-total	pwr_vwonarzkvw
+granted-powers.json	cura-gentil	pwr_4megrntues
+granted-powers.json	curandeira-perfeita	pwr_saenowbc6p
+granted-powers.json	dedo-verde	pwr_vzhenxqjee
+granted-powers.json	descanso-natural	pwr_je4xbomzip
+granted-powers.json	dom-da-esperanca	pwr_wjsb7ylwvt
+granted-powers.json	dom-da-imortalidade	pwr_gkxjwzd7ms
+granted-powers.json	dom-da-profecia	pwr_42objrlkw6
+granted-powers.json	dom-da-ressurreicao	pwr_aoqksmuo7b
+granted-powers.json	dom-da-verdade	pwr_onb32iiub6
+granted-powers.json	escamas-draconicas	pwr_iyfpbrhor2
+granted-powers.json	escudo-magico	pwr_os43mlxihk
+granted-powers.json	espada-justiceira	pwr_3ogpxyfp6s
+granted-powers.json	espada-solar	pwr_7rzgpaovwl
+granted-powers.json	extase-da-loucura	pwr_pjlc4li3an
+granted-powers.json	familiar-ofidico	pwr_nbkxxmpmxs
+granted-powers.json	farsa-do-fingidor	pwr_6y3nwc5e6e
+granted-powers.json	fe-guerreira	pwr_azxdgyxfpd
+granted-powers.json	forma-de-macaco	pwr_5idvups26v
+granted-powers.json	fulgor-solar	pwr_ilc2dseitu
+granted-powers.json	furia-divina	pwr_yiiskt6wfm
+granted-powers.json	golpista-divino	pwr_vq6rpysrgt
+granted-powers.json	habitante-do-deserto	pwr_wia4sk5p6o
+granted-powers.json	inimigo-de-tenebra	pwr_3nfrz35ixq
+granted-powers.json	kiai-divino	pwr_eyproiuttt
+granted-powers.json	liberdade-divina	pwr_rrvstpogca
+granted-powers.json	manto-da-penumbra	pwr_h5grr2rbkk
+granted-powers.json	mente-analitica	pwr_pjgejn5qfx
+granted-powers.json	mente-vazia	pwr_aeol2cktmz
+granted-powers.json	mestre-dos-mares	pwr_f5whpiwecp
+granted-powers.json	olhar-amedrontador	pwr_66vqtin7wb
+granted-powers.json	palavras-de-bondade	pwr_tgdkjztvxx
+granted-powers.json	percepcao-temporal	pwr_wdwumkmswl
+granted-powers.json	pesquisa-abencoada	pwr_wznlm66xyw
+granted-powers.json	poder-oculto	pwr_6y4cfaxnlt
+granted-powers.json	presas-primordiais	pwr_2h4gao53ew
+granted-powers.json	presas-venenosas	pwr_3odqrdm7se
+granted-powers.json	rejeicao-divina	pwr_q5bvdaknaf
+granted-powers.json	reparar-injustica	pwr_safdmfckac
+granted-powers.json	sangue-de-ferro	pwr_rvihez6fnn
+granted-powers.json	sangue-ofidico	pwr_fp4ma2ukk3
+granted-powers.json	servos-do-dragao	pwr_yor5g7eygh
+granted-powers.json	sopro-do-mar	pwr_fx6enkvsiy
+granted-powers.json	sorte-dos-loucos	pwr_gblwod2eks
+granted-powers.json	talento-artistico	pwr_ciggwsi5th
+granted-powers.json	teurgista-mistico	pwr_bd6626jg4e
+granted-powers.json	tradicao-de-lin-wu	pwr_x4cumf2njx
+granted-powers.json	transmissao-da-loucura	pwr_uiqy4c6qvf
+granted-powers.json	tropas-duyshidakk	pwr_gefoj2ojgx
+granted-powers.json	urro-divino	pwr_hm4ulugjq2
+granted-powers.json	visao-nas-trevas	pwr_o2erx7zgdi
+granted-powers.json	voz-da-civilizacao	pwr_qc4xpf5nwg
+granted-powers.json	voz-da-natureza	pwr_vdxuaz3rn6
+granted-powers.json	voz-dos-monstros	pwr_767vhtkuz7
+granted-powers.json	zumbificar	pwr_atmcruducq
 items.json	acido	itm_pfth253eds
 items.json	adaga	itm_gee4qnuoc5
 items.json	agua-benta	itm_yyx2cxcs4s

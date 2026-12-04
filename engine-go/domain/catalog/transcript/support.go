@@ -83,6 +83,19 @@ func (c PMCost) MarshalJSON() ([]byte, error) {
 	return marshalPlain(c.Fixed)
 }
 
+// UnmarshalJSON lê as duas formas que o MarshalJSON escreve: o número vira o custo fixo, e o texto ("metade do
+// custo da magia") vira o escrito.
+func (c *PMCost) UnmarshalJSON(raw []byte) error {
+	*c = PMCost{}
+	if err := json.Unmarshal(raw, &c.Fixed); err == nil {
+		return nil
+	}
+	if err := json.Unmarshal(raw, &c.Written); err != nil {
+		return fmt.Errorf("custo em PM: esperava um número ou um texto, e veio %s", raw)
+	}
+	return nil
+}
+
 // ItemUnmodeled é a nota do que um item faz e a ficha não soma: uma frase, ou
 // uma frase por PARTE quando o item serve a mais de um equipamento.
 type ItemUnmodeled struct {

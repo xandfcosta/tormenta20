@@ -174,10 +174,9 @@ func TestPowersComeFromTheThreeCatalogs(t *testing.T) {
 		}
 	}
 	// O número dos DIVINOS está preso porque a lacuna é INVISÍVEL: o cartão do
-	// deus mostra os poderes como texto, e ler a lista errada (o `granted-powers`,
-	// que é metade dos nomes) deixa metade sem virar elo sem ninguém ver. São 72
-	// porque os 80 do `divine-powers` juntam por nome os que vários deuses
-	// concedem — "Coragem Total" aparece quatro vezes.
+	// deus mostra os poderes como texto, e um poder que falte no acervo deixa de
+	// virar elo sem ninguém ver. São os 72 da tabela da p127, um por poder, mesmo
+	// os que vários deuses concedem.
 	if sources["divino"] != 72 {
 		t.Errorf("%d poderes divinos no acervo — eram 72 quando isto foi escrito", sources["divino"])
 	}

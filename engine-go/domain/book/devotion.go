@@ -3,6 +3,8 @@ package book
 import (
 	"slices"
 	"strings"
+
+	"t20engine/domain/catalog/transcript"
 )
 
 // As devoções que não são um dos vinte deuses: quem cultua o Panteão (p57), o Paladino do Bem (p82) e
@@ -40,21 +42,20 @@ func DevotionWritten(id string) string {
 }
 
 // GrantedPower é um poder que o deus concede a quem é devoto dele.
-type GrantedPower struct {
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	GodID       string `json:"deusId"`
-}
+type GrantedPower = transcript.GrantedPower
 
-// GrantedPowersOf são os poderes que o deus concede, na ordem do livro. O Panteão, o Paladino do Bem e
-// Tauron não concedem nenhum.
+// GrantedPowersOf são os poderes que o deus concede, em ordem alfabética, que é a do verbete do deus no livro.
+// O Panteão, o Paladino do Bem e Tauron não concedem nenhum.
+//
+//	GrantedPowersOf("khalmyr") // Coragem Total, Dom da Verdade, Espada Justiceira, Reparar Injustiça
 func GrantedPowersOf(god string) []GrantedPower {
 	out := []GrantedPower{}
-	for _, power := range ListOf[GrantedPower]("divine-powers") {
-		if power.GodID == god {
+	for _, power := range ListOf[GrantedPower]("granted-powers") {
+		if slices.Contains(power.Gods, god) {
 			out = append(out, power)
 		}
 	}
+	slices.SortFunc(out, func(a, b GrantedPower) int { return strings.Compare(KeyOfName(a.Name), KeyOfName(b.Name)) })
 	return out
 }
 

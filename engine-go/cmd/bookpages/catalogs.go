@@ -69,8 +69,6 @@ var catalogs = []catalog{
 		refs(transcript.GrantedPowers, func(v *transcript.GrantedPower) entryRef { return entryRef{v.Name, v.ID, &v.BookPage} })},
 	{"poderes da Tormenta", []string{""}, "",
 		refs(transcript.TormentaPowers, func(v *transcript.TormentaPower) entryRef { return entryRef{v.Name, v.ID, &v.BookPage} })},
-	{"poderes divinos", []string{""}, "",
-		refs(transcript.DivinePowers, func(v *transcript.DivinePower) entryRef { return entryRef{v.Name, "", &v.BookPage} })},
 	{"origens", []string{"origem", ""}, "",
 		refs(transcript.Origins, func(v *transcript.Origin) entryRef { return entryRef{v.Name, v.ID, &v.BookPage} })},
 }
