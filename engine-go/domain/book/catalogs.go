@@ -540,10 +540,7 @@ var (
 func GodName(id string) string {
 	deusesUmaVez.Do(func() {
 		nomePorDeus = map[string]string{}
-		for _, d := range ListOf[struct {
-			ID   string `json:"id"`
-			Name string `json:"name"`
-		}]("gods") {
+		for _, d := range transcript.Gods {
 			nomePorDeus[d.ID] = d.Name
 		}
 	})
