@@ -1,26 +1,12 @@
 package book
 
 import (
-	"encoding/json"
-	"sync"
-
-	"t20engine/domain/catalog"
 	"t20engine/domain/catalog/transcript"
 	"t20engine/domain/creature"
 )
 
-// ThreatRow é uma linha da Tabela 7-2 (p323), lida do recurso `threat-stats`.
-type ThreatRow struct {
-	ND            float64 `json:"nd"`
-	Attack        int     `json:"attack"`
-	Attacks       int     `json:"attacks"`
-	Damage        string  `json:"damage"`
-	Defense       int     `json:"defense"`
-	HP            int     `json:"hp"`
-	FocusedSkills int     `json:"focusedSkills"`
-	OtherSkills   int     `json:"otherSkills"`
-	DC            int     `json:"dc"`
-}
+// ThreatRow é uma linha da Tabela 7-2 (p323).
+type ThreatRow = transcript.ThreatStatsRow
 
 // ThreatTier é um patamar (p35) com o pacote de atributos que o mestre distribui entre os seis (p322).
 type ThreatTier = transcript.ThreatTier
@@ -32,27 +18,9 @@ type ThreatStats struct {
 	Tier ThreatTier
 }
 
-var (
-	threatOnce  sync.Once
-	threatTable struct {
-		Rows  []ThreatRow  `json:"rows"`
-		Tiers []ThreatTier `json:"tiers"`
-	}
-)
-
-// threatRows lê o recurso uma vez.
-func threatRows() ([]ThreatRow, []ThreatTier) {
-	threatOnce.Do(func() {
-		if raw, ok := catalog.Resource("threat-stats"); ok {
-			_ = json.Unmarshal(raw, &threatTable)
-		}
-	})
-	return threatTable.Rows, threatTable.Tiers
-}
-
 // ThreatNDs são os NDs que têm linha na Tabela 7-2, na ordem dela: 1/2 e 1 a 20.
 func ThreatNDs() []float64 {
-	rows, _ := threatRows()
+	rows := transcript.ThreatStats.Rows
 	nds := make([]float64, len(rows))
 	for i, row := range rows {
 		nds[i] = row.ND
@@ -65,12 +33,11 @@ func ThreatNDs() []float64 {
 //
 //	book.ThreatStatsFor(5) // {Attack: 18, Attacks: 2, Defense: 28, HP: 150, …, Tier: Veterano}
 func ThreatStatsFor(nd float64) (ThreatStats, bool) {
-	rows, tiers := threatRows()
-	for _, row := range rows {
+	for _, row := range transcript.ThreatStats.Rows {
 		if row.ND != nd {
 			continue
 		}
-		for _, tier := range tiers {
+		for _, tier := range transcript.ThreatStats.Tiers {
 			if nd >= tier.FirstND && nd <= tier.LastND {
 				return ThreatStats{ThreatRow: row, Tier: tier}, true
 			}
