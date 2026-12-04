@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"slices"
 	"strings"
 
 	"t20engine/domain/book"
@@ -132,12 +131,8 @@ func (p Plays) deliveryImprovementsFit(ctx context.Context, characterID int64, c
 		if !strings.HasPrefix(id, engine.TableImprovementPrefix) {
 			return refuseDelivery("%q é melhoria do livro: na entrega entram só as melhorias da mesa, e as do livro o jogador aplica pela ficha", id)
 		}
-		at := slices.IndexFunc(world.TableImprovements(), func(i engine.TableImprovement) bool { return i.ID == id })
-		if at < 0 {
-			return refuseDelivery("uma das melhorias da mesa não existe mais, ou é de outra mesa: feche o diálogo e abra de novo")
-		}
-		if improvement := world.TableImprovements()[at]; !book.TableImprovementOffered(improvement, characterID, catalog) {
-			return refuseDelivery("%q não cabe em %q, ou não é para este personagem", improvement.Name, catalog.Name)
+		if err := book.TableImprovementOfferProblem(world.TableImprovements(), id, characterID, catalog); err != nil {
+			return refuseDelivery("%s", err)
 		}
 	}
 	builtIn, material := book.BuiltInOverlays(&catalog)

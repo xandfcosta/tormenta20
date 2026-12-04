@@ -3,7 +3,6 @@ package sheetui
 import (
 	"fmt"
 	"net/http"
-	"slices"
 	"sort"
 	"strings"
 
@@ -135,12 +134,8 @@ func tableImprovementsFit(s Scene, r *http.Request, row sqlcgen.Character, item 
 		if contemTraco(applied, id) {
 			continue
 		}
-		at := slices.IndexFunc(world.TableImprovements(), func(i engine.TableImprovement) bool { return i.ID == id })
-		if at < 0 {
-			return fmt.Errorf("uma das melhorias da mesa não existe mais, ou é de outra mesa: feche a lista e abra de novo")
-		}
-		if improvement := world.TableImprovements()[at]; !book.TableImprovementOffered(improvement, row.ID, *catalog) {
-			return fmt.Errorf("%q não cabe em %q, ou não é para este personagem", improvement.Name, catalog.Name)
+		if err := book.TableImprovementOfferProblem(world.TableImprovements(), id, row.ID, *catalog); err != nil {
+			return err
 		}
 	}
 	return nil
