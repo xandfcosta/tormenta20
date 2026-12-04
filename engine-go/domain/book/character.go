@@ -239,14 +239,11 @@ func Expertises() []Expertise {
 			periciasDoLivro[i] = Expertise{Expertise: e}
 		}
 		trainedBy := map[string][]string{}
-		// Na ordem do `slices.Sort`, e não na do livro: é a ordem que o cartão
-		// da perícia sempre mostrou.
-		rules := slices.Clone(transcript.ClassExpertises)
-		slices.SortFunc(rules, func(a, b transcript.Entry[ClassExpertiseRule]) int { return strings.Compare(a.Key, b.Key) })
-		// Só as FIXAS: a piscina de escolha tem quase tudo em quase toda classe,
-		// e dizer que Acrobacia é "treinada por" doze classes porque ela está em
-		// doze piscinas seria informação que não separa nada.
-		for _, rule := range rules {
+		// Na ordem do livro, que já é a alfabética. Só as FIXAS: a piscina de
+		// escolha tem quase tudo em quase toda classe, e dizer que Acrobacia é
+		// "treinada por" doze classes porque ela está em doze piscinas seria
+		// informação que não separa nada.
+		for _, rule := range transcript.ClassExpertises {
 			for _, name := range rule.Value.Fixed {
 				trainedBy[name] = append(trainedBy[name], rule.Key)
 			}
