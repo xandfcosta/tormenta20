@@ -5,7 +5,12 @@ type Origin struct {
 	Name        string            `json:"name"`
 	Benefits    []OriginBenefit   `json:"benefits"`
 	UniquePower OriginUniquePower `json:"poderUnico"`
-	UID         string            `json:"uid"`
+	// StartingItems são os itens da linha `Itens.` do livro, como ele os imprime.
+	StartingItems []string `json:"itensIniciais"`
+	BookPage      int      `json:"bookPage"`
+	// GMDriven é a origem cujos benefícios o MESTRE escolhe (o Amnésico, p86): o livro não imprime lista para ela.
+	GMDriven bool   `json:"gmDriven,omitempty"`
+	UID      string `json:"uid"`
 }
 
 type OriginBenefit struct {
@@ -14,9 +19,12 @@ type OriginBenefit struct {
 	Kind        string `json:"kind"`
 	Description string `json:"description,omitempty"`
 	Expertise   string `json:"expertise,omitempty"`
-	UID         string `json:"uid"`
-	PowerUID    string `json:"powerUid,omitempty"`
-	PowerPick   string `json:"powerPick,omitempty"`
+	// Specialty é a especialização que o livro imprime entre parênteses — o "alquimista" de "Ofício (alquimista)".
+	// A perícia que o motor treina é a do `Expertise`; a especialização é dado do livro, que o auditor confere.
+	Specialty string `json:"specialty,omitempty"`
+	UID       string `json:"uid"`
+	PowerUID  string `json:"powerUid,omitempty"`
+	PowerPick string `json:"powerPick,omitempty"`
 }
 
 type OriginUniquePower struct {

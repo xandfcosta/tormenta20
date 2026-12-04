@@ -103,13 +103,11 @@ func TestOriginGrantsAreClassified(t *testing.T) {
 // dele. Como o classificador é por FORMA, uma origem nova com uma forma nova
 // falha aqui em vez de nascer errada.
 func TestNoOriginGrantWithAChoiceIsBornFixed(t *testing.T) {
-	raw, ok := catalog.Resource("origins-source")
+	raw, ok := catalog.Resource("origins")
 	if !ok {
 		t.Fatal("catálogo de origens ausente")
 	}
-	// O catálogo de origens é um OBJETO indexado por id, e não uma lista como o
-	// de itens e o de perícias.
-	var origins map[string]struct {
+	var origins []struct {
 		Name          string   `json:"name"`
 		StartingItems []string `json:"itensIniciais"`
 	}

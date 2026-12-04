@@ -28,6 +28,7 @@ var originsPart04 = []Origin{
 				Kind:        "pericia",
 				Description: "Você se torna treinado em Ofício.",
 				Expertise:   "Ofício",
+				Specialty:   "minerador",
 				UID:         "org_dnrlzzs2iv",
 			},
 			{
@@ -59,7 +60,9 @@ var originsPart04 = []Origin{
 				},
 			},
 		},
-		UID: "org_t6hat3igcl",
+		StartingItems: []string{"Gemas preciosas (T$ 100)", "Picareta"},
+		BookPage:      93,
+		UID:           "org_t6hat3igcl",
 	},
 	{
 		ID:   "nomade",
@@ -111,7 +114,9 @@ var originsPart04 = []Origin{
 			Description: "Seu limite de carga aumenta em 5 espaços.",
 			Modifiers:   []Modifier{{Target: ModifierTarget{Kind: "inventorySlots"}, Amount: 5, BonusType: "untyped"}},
 		},
-		UID: "org_jeofgf3noz",
+		StartingItems: []string{"Bordão", "Equipamento de viagem"},
+		BookPage:      93,
+		UID:           "org_jeofgf3noz",
 	},
 	{
 		ID:   "pivete",
@@ -163,7 +168,9 @@ var originsPart04 = []Origin{
 			Kind:        "poder",
 			Description: "Em cidades ou metrópoles, você pode comprar qualquer item mundano não superior por metade do preço normal. Esses itens não podem ser matérias-primas nem podem ser revendidos.",
 		},
-		UID: "org_thehlcnbsd",
+		StartingItems: []string{"Gazua", "Traje de plebeu", "Animal urbano (cão, gato, rato ou pombo)"},
+		BookPage:      93,
+		UID:           "org_thehlcnbsd",
 	},
 	{
 		ID:   "refugiado",
@@ -215,7 +222,9 @@ var originsPart04 = []Origin{
 				},
 			},
 		},
-		UID: "org_qpgnux37xo",
+		StartingItems: []string{"Um item estrangeiro (até T$ 100)"},
+		BookPage:      93,
+		UID:           "org_qpgnux37xo",
 	},
 	{
 		ID:   "seguidor",
@@ -259,7 +268,9 @@ var originsPart04 = []Origin{
 			Kind:        "poder",
 			Description: "Você ainda mantém contato com o herói que costumava servir. Uma vez por aventura, ele surge para ajudá-lo por uma cena, como um parceiro mestre de um tipo a sua escolha que não conta em seu limite de aliados.",
 		},
-		UID: "org_bxya5vbhu3",
+		StartingItems: []string{"Item recebido do mestre (até T$ 100)"},
+		BookPage:      94,
+		UID:           "org_bxya5vbhu3",
 	},
 	{
 		ID:   "selvagem",
@@ -320,7 +331,9 @@ var originsPart04 = []Origin{
 				},
 			},
 		},
-		UID: "org_dvyyu74qm5",
+		StartingItems: []string{"Arma simples", "Pequeno animal de estimação"},
+		BookPage:      94,
+		UID:           "org_dvyyu74qm5",
 	},
 	{
 		ID:   "soldado",
@@ -374,7 +387,9 @@ var originsPart04 = []Origin{
 			Kind:        "poder",
 			Description: "Você fez amigos nas forças armadas. Onde houver acampamentos ou bases militares, você consegue hospedagem e informações para você e seus aliados.",
 		},
-		UID: "org_keq6j3iudc",
+		StartingItems: []string{"Arma marcial", "Uniforme militar", "Insígnia de seu exército"},
+		BookPage:      94,
+		UID:           "org_keq6j3iudc",
 	},
 	{
 		ID:   "taverneiro",
@@ -402,6 +417,7 @@ var originsPart04 = []Origin{
 				Kind:        "pericia",
 				Description: "Você se torna treinado em Ofício.",
 				Expertise:   "Ofício",
+				Specialty:   "cozinheiro",
 				UID:         "org_p63pgszwfi",
 			},
 			{
@@ -426,6 +442,14 @@ var originsPart04 = []Origin{
 			Kind:        "poder",
 			Description: "Você não sofre a penalidade de –5 para fabricar um prato especial adicional.",
 		},
-		UID: "org_y4nvjfbpt3",
+		StartingItems: []string{
+			"Rolo de macarrão ou martelo de carne (stats de clava)",
+			"Panela",
+			"Avental",
+			"Caneca",
+			"Pano sujo",
+		},
+		BookPage: 94,
+		UID:      "org_y4nvjfbpt3",
 	},
 }

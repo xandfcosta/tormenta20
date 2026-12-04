@@ -44,6 +44,8 @@ var originsPart05 = []Origin{
 				},
 			},
 		},
-		UID: "org_n2y5ngk6cd",
+		StartingItems: []string{"Ferramenta pesada (stats de maça ou lança)"},
+		BookPage:      95,
+		UID:           "org_n2y5ngk6cd",
 	},
 }

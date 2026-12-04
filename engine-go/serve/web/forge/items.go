@@ -111,7 +111,7 @@ func birthPurse(origin string, level int64) (float64, error) {
 
 // originGrants são as linhas "Itens" da origem, já classificadas.
 func originGrants(origin string) []engine.OriginItemGrant {
-	sentences := book.OriginItemsByName()[origin]
+	sentences := book.Origins()[origin].StartingItems
 	grants := make([]engine.OriginItemGrant, 0, len(sentences))
 	for _, sentence := range sentences {
 		grants = append(grants, engine.ParseOriginItem(sentence))

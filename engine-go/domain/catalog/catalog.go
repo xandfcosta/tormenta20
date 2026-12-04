@@ -145,7 +145,7 @@ func LookupActivation(id string) (Activation, bool) {
 // transcrição campo a campo.
 var resources = []string{
 	"spells", "bestiary", "items", "conditions", "gods", "races", "origins",
-	"race-defs", "class-powers", "general-powers", "granted-powers", "origins-source",
+	"race-defs", "class-powers", "general-powers", "granted-powers",
 	"tormenta-powers", "divine-powers", "activations",
 	"class-expertises", "devotee-terms", "gm-tables", "dungeon-design", "partner-types",
 	// `classes` tem três campos — id, nome e página do livro. As classes existiam

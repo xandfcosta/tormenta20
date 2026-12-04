@@ -24,12 +24,8 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"regexp"
 	"sort"
 	"strings"
-	"unicode"
-
-	"golang.org/x/text/unicode/norm"
 
 	"t20engine/cmd/internal/transcriptdir"
 	"t20engine/domain/catalog/transcript"
@@ -44,11 +40,6 @@ const (
 func main() {
 	apply := flag.Bool("aplicar", false, "cunha e grava; sem a flag, só relata")
 	flag.Parse()
-
-	// O origins-source herda o uid da origem, e no relatório o Python lia a
-	// origem do DISCO — sem o que a simulação acabou de cunhar. A foto antes da
-	// cunhagem é esse disco.
-	originsBefore := originUIDs()
 
 	used := map[string]bool{}
 	for _, s := range scope {
@@ -97,16 +88,7 @@ func main() {
 		perFile[resource] = count{lines, len(byIdentity)}
 	}
 
-	// A HERANÇA entre arquivos que descrevem o mesmo conceito. Hoje é um caso
-	// só, e ele é declarado em vez de deduzido: "mesmo nome, mesmo uid" como
-	// regra geral juntaria a perícia Cura com o efeito Cura.
-	source := originsBefore
-	if *apply {
-		source = originUIDs()
-	}
-	inherited := mirrorOrigins(source)
-
-	if *apply && (changed || inherited > 0) {
+	if *apply && changed {
 		dir, err := transcriptdir.Find()
 		if err == nil {
 			err = transcript.WriteSource(dir)
@@ -134,8 +116,7 @@ func main() {
 	if *apply {
 		mode = "GRAVADO"
 	}
-	fmt.Printf("\nuids herdados por origins-source: %d\n", inherited)
-	fmt.Printf("uids já existentes: %d | cunhados agora: %d | %s\n", existing, minted, mode)
+	fmt.Printf("\nuids já existentes: %d | cunhados agora: %d | %s\n", existing, minted, mode)
 	// A ausência é DITA: recurso que ninguém declarou nem excluiu sai nomeado,
 	// em vez de simplesmente não ser cunhado.
 	for _, n := range undeclared {
@@ -146,9 +127,8 @@ func main() {
 	}
 }
 
-// sortedFiles são os recursos do livro transcrito pelo nome de arquivo que
-// tinham — `origins-source.json` antes de `origins.json`, como o relatório
-// sempre os listou.
+// sortedFiles são os recursos do livro transcrito pelo nome de arquivo, na ordem em que o relatório sempre
+// os listou.
 func sortedFiles() []string {
 	out := make([]string, len(transcript.Resources))
 	for i, r := range transcript.Resources {
@@ -176,45 +156,4 @@ func mint(used map[string]bool, prefix string) string {
 			return uid
 		}
 	}
-}
-
-// originUIDs é o uid de cada origem pela chave kebab do id; a última de uma
-// chave repetida vence.
-func originUIDs() map[string]string {
-	out := map[string]string{}
-	for _, o := range transcript.Origins {
-		if o.UID != "" {
-			out[kebabKey(o.ID)] = o.UID
-		}
-	}
-	return out
-}
-
-// mirrorOrigins faz o `origins-source` herdar o uid da origem correspondente:
-// dois recursos, um conceito — duas identidades para a mesma origem seria o
-// defeito que o uid existe para impedir.
-func mirrorOrigins(byKey map[string]string) int {
-	n := 0
-	for i := range transcript.OriginSources {
-		src := &transcript.OriginSources[i]
-		uid, ok := byKey[src.ID]
-		if !ok || src.UID == uid {
-			continue
-		}
-		src.UID = uid
-		n++
-	}
-	return n
-}
-
-var notKebab = regexp.MustCompile(`[^a-z0-9]+`)
-
-func kebabKey(name string) string {
-	var b strings.Builder
-	for _, r := range norm.NFD.String(strings.ToLower(name)) {
-		if !unicode.Is(unicode.Mn, r) {
-			b.WriteRune(r)
-		}
-	}
-	return strings.Trim(notKebab.ReplaceAllString(b.String(), "-"), "-")
 }

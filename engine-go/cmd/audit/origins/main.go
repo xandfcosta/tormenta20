@@ -1,12 +1,7 @@
-// Command origins confere as duas transcrições de origem contra a seção
-// "Origens" (p85-95). Seção 3 da ALE-391.
+// Command origins confere as origens transcritas contra a seção "Origens" (p85-95). Seção 3 da ALE-391.
 //
 // Mede a LISTA DE BENEFÍCIOS de cada origem — perícias, poderes gerais, poder
 // único e a categoria do poder "a sua escolha" —, a linha de itens e a página.
-// E mede `OriginSources` (o livro, por slug) contra `Origins` (a mesma origem
-// achatada em benefícios), que compartilham o `uid`: essa metade não precisa
-// do livro e é do `TestEveryOriginSaysTheSameThingInBothFiles`, mas o relatório
-// vale mais junto.
 //
 // Por que são DUAS âncoras, por que a tabela é lida primeiro e por que a
 // descrição do poder único se cerca por TRÊS dimensões é do `engine-go/docs/catalog.md`.
@@ -57,8 +52,8 @@ type nameIndex struct {
 }
 
 // check são as queixas desta origem, e as linhas em que o LIVRO discorda de si.
-func check(slug string, origin transcript.OriginSource, fromTable, fromEntry benefitList, hasTable, hasEntry bool,
-	body []string, page int, hasPage bool, expertiseNames []string, flat *transcript.OriginUniquePower, m *measured) ([]string, []string) {
+func check(slug string, origin printedOrigin, fromTable, fromEntry benefitList, hasTable, hasEntry bool,
+	body []string, page int, hasPage bool, expertiseNames []string, catalogUnique *transcript.OriginUniquePower, m *measured) ([]string, []string) {
 	var out, book []string
 	reason, declared := declaredReason(slug)
 	quarrel := hasTable && hasEntry && !fromTable.equal(fromEntry)
@@ -87,7 +82,7 @@ func check(slug string, origin transcript.OriginSource, fromTable, fromEntry ben
 				out = append(out, fmt.Sprintf("poderUnico: catálogo %s × livro %s",
 					pyfmt.Repr(origin.UniquePower), pyfmt.Repr(unique)))
 			}
-			out = append(out, checkUniqueRule(description, unique, flat, expertiseNames, m)...)
+			out = append(out, checkUniqueRule(description, unique, catalogUnique, expertiseNames, m)...)
 		}
 	}
 	if len(body) > 0 {
@@ -112,25 +107,18 @@ func main() {
 }
 
 func run(book *bookpdf.Book) int {
-	sources := map[string]transcript.OriginSource{}
+	sources := map[string]printedOrigin{}
 	names := nameIndex{name: map[string]string{}, byKey: map[string]string{}}
-	for _, o := range transcript.OriginSources {
-		sources[o.ID] = o
-		names.name[o.ID] = o.Name
-	}
-	for _, o := range transcript.OriginSources {
-		names.byKey[bookpdf.Key(names.name[o.ID])] = o.ID
-	}
-	flat := map[string]transcript.Origin{}
 	for _, o := range transcript.Origins {
-		flat[o.ID] = o
+		sources[o.ID] = printedFrom(o)
+		names.name[o.ID] = o.Name
+		names.byKey[bookpdf.Key(o.Name)] = o.ID
 	}
 	var expertiseNames []string
 	for _, e := range transcript.Expertises {
 		expertiseNames = append(expertiseNames, e.Name)
 	}
 
-	betweenCatalogs := checkBothCatalogs(sources, flat)
 	fromTable, notes, consumedList := readTable(book, names)
 	consumed := map[consumedLine]bool{}
 	for _, c := range consumedList {
@@ -141,8 +129,8 @@ func run(book *bookpdf.Book) int {
 	var m measured
 	diverge, inBoth, inOne := 0, 0, 0
 	var inNone, bookSelf []string
-	for _, origin := range transcript.OriginSources {
-		slug := origin.ID
+	for _, entry := range transcript.Origins {
+		origin, slug := sources[entry.ID], entry.ID
 		e, hasPage := entries[slug]
 		var table, fromEntry benefitList
 		hasTable, hasEntry := false, false
@@ -174,12 +162,8 @@ func run(book *bookpdf.Book) int {
 		if slug == withoutList {
 			hasTable, hasEntry = false, false
 		}
-		var unique *transcript.OriginUniquePower
-		if o, ok := flat[slug]; ok {
-			unique = &o.UniquePower
-		}
 		out, disagree := check(slug, origin, table, fromEntry, hasTable, hasEntry, e.body, e.page, hasPage,
-			expertiseNames, unique, &m)
+			expertiseNames, &entry.UniquePower, &m)
 		bookSelf = append(bookSelf, disagree...)
 		for _, complaint := range out {
 			if strings.HasPrefix(complaint, "  ") {
@@ -199,12 +183,6 @@ func run(book *bookpdf.Book) int {
 	}
 	for _, d := range declaredDisagreements {
 		fmt.Printf("  DISCORDÂNCIA DECLARADA %s: %s\n", sources[d.slug].Name, d.reason)
-	}
-	if len(betweenCatalogs) > 0 {
-		fmt.Println("\nOS DOIS CATÁLOGOS DISCORDAM (defeito sem precisar do livro):")
-		for _, line := range betweenCatalogs {
-			fmt.Printf("  %s\n", line)
-		}
 	}
 	if len(inNone) > 0 || len(complaints) > 0 {
 		fmt.Println()
@@ -235,9 +213,8 @@ func run(book *bookpdf.Book) int {
 	for _, c := range m.coverage {
 		fmt.Printf("  %5s %s\n", pyfmt.Percent(c.ratio), c.name)
 	}
-	fmt.Printf("divergem do livro: %d | o livro discorda de si: %d | os dois catálogos discordam: %d\n",
-		diverge, len(bookSelf), len(betweenCatalogs))
-	if diverge > 0 || len(bookSelf) > 0 || len(betweenCatalogs) > 0 || len(inNone) > 0 {
+	fmt.Printf("divergem do livro: %d | o livro discorda de si: %d\n", diverge, len(bookSelf))
+	if diverge > 0 || len(bookSelf) > 0 || len(inNone) > 0 {
 		return 1
 	}
 	return 0

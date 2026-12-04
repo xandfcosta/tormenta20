@@ -23,9 +23,8 @@ import (
 // regra — a "Fé Guerreira" perdera o "em combate" (p133) e o "Habitante do
 // Deserto" dizia "água boa" onde a p134 diz "água pura".
 //
-// É a mesma costura que o `TestEveryOriginSaysTheSameThingInBothFiles` faz para
-// as origens, e ela dispensa o PDF: comparar duas cópias uma com a outra roda na
-// CI, onde o livro não existe por ser gitignorado.
+// A costura dispensa o PDF: comparar duas cópias uma com a outra roda na CI,
+// onde o livro não existe por ser gitignorado.
 func TestEveryGrantedPowerSaysTheSameThingInBothFiles(t *testing.T) {
 	daRegra := lerOsConcedidos(t)
 	daLista := lerOsDivinos(t)

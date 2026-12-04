@@ -147,7 +147,7 @@ func lerIds(t *testing.T) (todos []entradaComId) {
 }
 
 // linhasDeTopo devolve as entradas de primeiro nível, seja o arquivo uma lista
-// ou um mapa — `origins-source.json` é mapa e `origins.json` é lista.
+// ou um mapa — `races.json` é mapa e `origins.json` é lista.
 func linhasDeTopo(t *testing.T, caminho string) []map[string]any {
 	t.Helper()
 	raw, ok := catalog.Resource(strings.TrimSuffix(filepath.Base(caminho), ".json"))
