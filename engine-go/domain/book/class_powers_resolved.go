@@ -2,6 +2,7 @@ package book
 
 import (
 	"encoding/json"
+	"fmt"
 	"sync"
 
 	"t20engine/domain/catalog"
@@ -80,20 +81,26 @@ func classPowerRows() []map[string]json.RawMessage {
 	return fora
 }
 
-// classPowersResolved devolve o `class-powers.json` com os apontamentos já
-// expandidos, na forma que os leitores deste pacote sempre esperaram. O
-// catálogo é embutido e não muda, e a expansão é feita uma vez: ela custava
-// milhares de alocações a cada pergunta (ALE-473). Os bytes são só lidos.
-var classPowersResolved = sync.OnceValue(func() []byte {
+// resolvedClassPowers são os poderes de classe com os apontamentos já expandidos, na ordem do arquivo, lidos
+// numa struct só: cada leitor deste pacote deriva o que pergunta dela, e um campo novo não tem como chegar a
+// um e faltar a outro. O catálogo é embutido e não muda, e a leitura é feita uma vez: ela custava milhares de
+// alocações a cada pergunta (ALE-473). A fatia é só lida.
+var resolvedClassPowers = sync.OnceValue(func() []ClassPower {
 	linhas := classPowerRows()
 	if linhas == nil {
 		return nil
 	}
-	fora, err := json.Marshal(linhas)
+	// O catálogo é embutido: uma linha que não decodifica é defeito de quem o escreveu, e calada ela levaria
+	// junto todos os poderes de classe da ficha. Falha alto, na primeira página e no `go test`.
+	resolved, err := json.Marshal(linhas)
 	if err != nil {
-		return nil
+		panic(fmt.Sprintf("book: os poderes de classe resolvidos não viram JSON: %v", err))
 	}
-	return fora
+	var powers []ClassPower
+	if err := json.Unmarshal(resolved, &powers); err != nil {
+		panic(fmt.Sprintf("book: o class-powers resolvido não cabe na book.ClassPower: %v", err))
+	}
+	return powers
 })
 
 func textoDe(raw json.RawMessage) string {

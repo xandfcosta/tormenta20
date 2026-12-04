@@ -52,7 +52,7 @@ type ClassPower struct {
 	BookPage        int            `json:"bookPage"`
 	// Choice é a escolha que o poder pede — o atributo do Aumento de Atributo
 	// (p38), o animal do Totem. Ela chega pela concessão que APONTA, porque o
-	// `classPowersResolved` funde o verbete nela.
+	// `resolvedClassPowers` funde o verbete nela.
 	Choice *PowerChoice `json:"choice"`
 	// Prerequisites são os pré-requisitos do verbete. A ficha lê os de poder, para
 	// recusar a troca de uma escolha da qual outra depende.
@@ -66,6 +66,10 @@ type ClassPower struct {
 	// SpellAugment é o preço e o efeito do poder de classe que se paga ao conjurar (a Magia Pungente, p38), como
 	// os gerais da p131. Nulo em todos os outros. Ver `PowerAugments`.
 	SpellAugment *SpellAugment `json:"spellAugment"`
+	// Modifiers são o que o poder faz com a ficha, e é daqui que o `book` pergunta a flag que ele liga.
+	Modifiers []engine.Modifier `json:"modifiers"`
+	// Degrees é o bloco de degraus que o poder vende por PM (o Baluarte, p52): nil no poder sem degrau.
+	Degrees *Degrees `json:"degrees"`
 }
 
 // PowerPrerequisite é um pré-requisito. `IDs` é "um destes" (o `ID` é um só).
@@ -370,12 +374,8 @@ func PowerCatalogs() {
 		}
 		poderesDeClassePorID = map[string]ClassPower{}
 		// Não é `ListOf`: o arquivo guarda verbete e concessão em linhas
-		// separadas desde a ALE-403, e quem as junta é o `classPowersResolved`.
-		var poderesDeClasse []ClassPower
-		if raw := classPowersResolved(); raw != nil {
-			_ = json.Unmarshal(raw, &poderesDeClasse)
-		}
-		for _, p := range poderesDeClasse {
+		// separadas desde a ALE-403, e quem as junta é o `resolvedClassPowers`.
+		for _, p := range resolvedClassPowers() {
 			poderesDeClassePorID[p.ID] = p
 		}
 		poderesGeraisPorID = map[string]GeneralPower{}

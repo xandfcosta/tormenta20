@@ -128,7 +128,7 @@ type OriginBenefit struct {
 // Sem isto, as 31 entradas de classe que apontam — o Aumento de Atributo, a
 // Evasão, o Ímpeto — chegavam ao coletor sem modificador nenhum, e qualquer
 // regra escrita no verbete genérico ficava fora da ficha. A tela já seguia o
-// ponteiro (`book.classPowersResolved`); o motor não.
+// ponteiro (`book.resolvedClassPowers`); o motor não.
 func resolveClassPowerPointers(powers []*ClassPower) {
 	byUid := map[string]*ClassPower{}
 	for _, p := range powers {

@@ -1,7 +1,6 @@
 package book
 
 import (
-	"encoding/json"
 	"slices"
 	"sync"
 
@@ -41,28 +40,21 @@ type PowerModifiers struct {
 	Modifiers []engine.Modifier `json:"modifiers"`
 }
 
-// ClassPowersWithModifiers lê o catálogo resolvido UMA vez por chamada e
-// devolve só o par que interessa.
-//
-// Ela nasceu quando o segundo leitor apareceu — a `StanceTargets` —, e o que
-// ela evita é a segunda `json.Unmarshal` do mesmo blob com a mesma struct
-// anônima: duas cópias da mesma leitura divergem no dia em que uma delas
-// ganhar um campo.
-//
-// A lista é montada uma vez, como o `classPowersResolved`, e quem chama recebe
-// uma cópia.
+// ClassPowersWithModifiers devolve o par id e modificadores de cada poder de
+// classe, tirado da leitura única (`resolvedClassPowers`): é a mesma forma que
+// o `GeneralPowersWithModifiers` devolve, e os leitores dos dois a percorrem
+// juntos. A lista é montada uma vez, e quem chama recebe uma cópia.
 func ClassPowersWithModifiers() []PowerModifiers {
 	return slices.Clone(classPowersWithModifiersOnce())
 }
 
 var classPowersWithModifiersOnce = sync.OnceValue(func() []PowerModifiers {
-	raw := classPowersResolved()
-	if raw == nil {
-		return nil
+	powers := resolvedClassPowers()
+	out := make([]PowerModifiers, len(powers))
+	for i, p := range powers {
+		out[i] = PowerModifiers{ID: p.ID, Modifiers: p.Modifiers}
 	}
-	var powers []PowerModifiers
-	_ = json.Unmarshal(raw, &powers)
-	return powers
+	return out
 })
 
 // GeneralPowersWithModifiers é o mesmo par para os poderes GERAIS, e ele nasceu
@@ -91,17 +83,9 @@ func PowersThatTeachSpells() []PowerTeachingSpells {
 }
 
 var powersThatTeachSpellsOnce = sync.OnceValue(func() []PowerTeachingSpells {
-	raw := classPowersResolved()
-	if raw == nil {
-		return nil
-	}
 	// A lista, e não o `ClassPowers()`: a tela escreve as magias na ordem dos poderes, e o mapa a embaralharia.
-	var powers []ClassPower
-	if err := json.Unmarshal(raw, &powers); err != nil {
-		return nil
-	}
 	outside := []PowerTeachingSpells{}
-	for _, p := range powers {
+	for _, p := range resolvedClassPowers() {
 		if p.Choice == nil || p.Choice.GrantsSpellAttribute == "" {
 			continue
 		}

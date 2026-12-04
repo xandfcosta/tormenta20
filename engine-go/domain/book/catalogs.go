@@ -386,17 +386,7 @@ func FlattenedPowers() []Power {
 	// classe) e a CONCESSÃO (a classe e o nível, apontando). O acervo lista
 	// concessões — uma linha por poder que uma classe dá —, e uma linha de
 	// verbete aqui apareceria sem fonte.
-	var poderesDeClasse []struct {
-		ID          string `json:"id"`
-		ClassName   string `json:"className"`
-		Name        string `json:"name"`
-		Description string `json:"description"`
-		BookPage    int    `json:"bookPage"`
-	}
-	if raw := classPowersResolved(); raw != nil {
-		_ = json.Unmarshal(raw, &poderesDeClasse)
-	}
-	for _, p := range poderesDeClasse {
+	for _, p := range resolvedClassPowers() {
 		outside = append(outside, Power{
 			ID: p.ID, Name: p.Name, Source: p.ClassName, Description: p.Description,
 			Requires: PowerRequirements(p.ID), BookPage: p.BookPage,
