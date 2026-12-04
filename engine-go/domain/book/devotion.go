@@ -59,10 +59,10 @@ func GrantedPowersOf(god string) []GrantedPower {
 	return out
 }
 
-// grantedPowersInBookOrder são os poderes concedidos decodificados uma vez, já na ordem alfabética: a ficha
-// pergunta os de um deus várias vezes por página, e decodificar o verbete inteiro a cada pergunta pesava.
+// grantedPowersInBookOrder são os poderes concedidos ordenados uma vez, na ordem alfabética: a ficha pergunta os
+// de um deus várias vezes por página. A ordenação é numa cópia, porque a fatia é a do livro.
 var grantedPowersInBookOrder = sync.OnceValue(func() []GrantedPower {
-	powers := ListOf[GrantedPower]("granted-powers")
+	powers := slices.Clone(transcript.GrantedPowers)
 	slices.SortFunc(powers, func(a, b GrantedPower) int { return strings.Compare(KeyOfName(a.Name), KeyOfName(b.Name)) })
 	return powers
 })

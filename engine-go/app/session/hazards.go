@@ -82,7 +82,7 @@ func firedTrap(h book.Hazard, rollDie func(faces int) (int, error)) (live.Hazard
 // exposedTo é a exposição ao perigo do ambiente: nada se rola agora, e o dano de cada rodada é a marca que o mestre
 // põe em quem está nele, até tirá-la.
 func exposedTo(h book.Hazard, exposureID string) (live.HazardRoll, error) {
-	e, found := h.ExposureByID(exposureID)
+	e, found := book.HazardExposureByID(h, exposureID)
 	if !found {
 		return live.HazardRoll{}, fmt.Errorf("%s se expõe por exposição ou imersão total, e o pedido foi %q", h.Name, exposureID)
 	}

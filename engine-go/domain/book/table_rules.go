@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"t20engine/domain/catalog/transcript"
 	"t20engine/domain/engine"
 )
 
@@ -90,10 +91,7 @@ func RuleOptions(kind string) []RuleOption {
 		for id, power := range ClassPowers() {
 			out = append(out, RuleOption{id, power.Name + " · " + power.ClassName})
 		}
-		for _, power := range ListOf[struct {
-			ID   string `json:"id"`
-			Name string `json:"name"`
-		}]("granted-powers") {
+		for _, power := range transcript.GrantedPowers {
 			out = append(out, RuleOption{power.ID, power.Name})
 		}
 	case engine.RuleOnStance:

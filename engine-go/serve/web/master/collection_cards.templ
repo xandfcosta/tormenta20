@@ -173,7 +173,7 @@ templ expertiseCard(p book.Expertise, bookRef bookui.BookAddress) {
 // A ABREVIATURA é o crachá porque é o que as tabelas do livro imprimem — quem lê
 // "Evoc" numa ficha precisa poder achar aqui. Ilusão não tem, e ele não sai.
 templ schoolCard(e book.SpellSchool, bookRef bookui.BookAddress) {
-	@catalogCard(e.Name, e.BookPage, bookRef, plainBadges(nonEmpty(e.Abbrev)...)) {
+	@catalogCard(e.Name, e.BookPage, bookRef, plainBadges(nonEmpty(e.Abbreviation)...)) {
 		@describedText(e.Description, bookRef)
 	}
 }

@@ -1,12 +1,9 @@
 package book
 
 import (
-	"encoding/json"
 	"fmt"
 	"strings"
-	"sync"
 
-	"t20engine/domain/catalog"
 	"t20engine/domain/catalog/transcript"
 )
 
@@ -28,20 +25,7 @@ var HazardKinds = []struct{ ID, Name string }{
 
 // Hazard é um perigo do Capítulo 7: a ameaça que não é criatura. A armadilha, a doença e o complexo trazem a
 // ficha; o perigo do ambiente é a descrição, porque cada um tem regra própria (o ácido e a lava, com a exposição).
-type Hazard struct {
-	ID          string         `json:"id"`
-	Name        string         `json:"name"`
-	Kind        string         `json:"kind"`
-	BookPage    int            `json:"bookPage"`
-	Description string         `json:"description"`
-	Trap        *HazardTrap    `json:"trap"`
-	Disease     *HazardDisease `json:"disease"`
-	// Exposures é o dano por rodada de quem fica no perigo do ambiente: a exposição e a imersão total do ácido e da
-	// lava. Vazio no resto.
-	Exposures []HazardExposure `json:"exposures"`
-	// Complex é a ficha do perigo complexo (p320-321): o ND, o objetivo e as ações; o efeito é a Description.
-	Complex *HazardComplex `json:"complex"`
-}
+type Hazard = transcript.Hazard
 
 // HazardComplex é a ficha do perigo complexo: uma cena por si só, montada sobre o teste estendido.
 type HazardComplex = transcript.HazardComplex
@@ -79,8 +63,8 @@ func HazardActionWritten(a HazardAction) string {
 // Lingers diz que o dano persiste uma rodada depois de sair (p317, p319).
 type HazardExposure = transcript.HazardExposure
 
-// ExposureByID acha a forma de ficar no perigo pelo id ("imersao").
-func (h Hazard) ExposureByID(id string) (HazardExposure, bool) {
+// HazardExposureByID acha a forma de ficar no perigo pelo id ("imersao").
+func HazardExposureByID(h Hazard, id string) (HazardExposure, bool) {
 	for _, e := range h.Exposures {
 		if e.ID == id {
 			return e, true
@@ -120,26 +104,10 @@ type HazardSave = transcript.HazardSave
 // HazardDisease é a ficha da doença (p318): o contágio, a CD de Fortitude e os efeitos, um por falha seguida.
 type HazardDisease = transcript.HazardDisease
 
-var (
-	hazardsOnce sync.Once
-	hazards     []Hazard
-)
-
 // Hazards são os perigos na ordem do livro.
 //
 //	for _, h := range book.Hazards() { if h.Trap != nil { … } }
-func Hazards() []Hazard {
-	hazardsOnce.Do(func() {
-		raw, ok := catalog.Resource("hazards")
-		if !ok {
-			panic("o recurso `hazards` não está no catálogo embutido: confira a lista de recursos em domain/catalog/catalog.go")
-		}
-		if err := json.Unmarshal(raw, &hazards); err != nil {
-			panic(fmt.Sprintf("o recurso `hazards` não tem a forma de []book.Hazard: %v", err))
-		}
-	})
-	return hazards
-}
+func Hazards() []Hazard { return transcript.Hazards }
 
 // HazardByID acha o perigo pelo id ("fosso-camuflado").
 func HazardByID(id string) (Hazard, bool) {

@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"t20engine/domain/catalog"
+	"t20engine/domain/catalog/transcript"
 	"t20engine/domain/engine"
 )
 
@@ -255,11 +256,10 @@ func naturalWeaponOptions() []PowerChoiceOption {
 	for id, power := range GeneralPowers() {
 		add(id, power.NaturalWeapon)
 	}
-	for _, power := range ListOf[struct {
-		ID            string              `json:"id"`
-		NaturalWeapon *namedNaturalWeapon `json:"naturalWeapon"`
-	}]("granted-powers") {
-		add(power.ID, power.NaturalWeapon)
+	for _, power := range transcript.GrantedPowers {
+		if power.NaturalWeapon != nil {
+			add(power.ID, &namedNaturalWeapon{Name: power.NaturalWeapon.Name})
+		}
 	}
 	sort.Slice(out, func(a, b int) bool { return out[a].ID < out[b].ID })
 	return out

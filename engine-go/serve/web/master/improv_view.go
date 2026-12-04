@@ -132,8 +132,8 @@ func rollChase() (roll, error) {
 	}
 	s := roll{Roll: d.Value, Text: eventName(row.Kind)}
 	var parts []string
-	if row.Test != nil && row.CD != nil {
-		parts = append(parts, fmt.Sprintf("%s (CD %d)", *row.Test, *row.CD))
+	if row.Test != nil && row.DC != nil {
+		parts = append(parts, fmt.Sprintf("%s (CD %d)", *row.Test, *row.DC))
 	}
 	// O travessão é como o livro escreve "não há exemplo", e repeti-lo na tela
 	// só ocuparia a linha com um traço.
@@ -147,10 +147,10 @@ func rollChase() (roll, error) {
 // Os tipos de evento de perseguição, como se lê. O dado vem em caixa baixa e
 // sem acento, e mostrar o valor CRU ("obstaculo") obrigaria a olhar a tabela ao
 // lado — mesma decisão do `book.ConditionName`.
-var eventLabel = map[string]string{
-	"nenhum":    "Nenhum evento",
-	"obstaculo": "Obstáculo",
-	"atalho":    "Atalho",
+var eventLabel = book.TableLabels{
+	{Key: "nenhum", Value: "Nenhum evento"},
+	{Key: "obstaculo", Value: "Obstáculo"},
+	{Key: "atalho", Value: "Atalho"},
 }
 
 func eventName(k string) string { return labelOrRaw(eventLabel, k) }
@@ -213,8 +213,8 @@ func rollChaosCard() (roll, error) {
 	return roll{Roll: d.Value, Text: row.Card, Detail: row.Effect}, nil
 }
 
-func labelOrRaw(board map[string]string, key string) string {
-	if r, ok := board[key]; ok {
+func labelOrRaw(board book.TableLabels, key string) string {
+	if r, ok := board.Get(key); ok {
 		return r
 	}
 	return key
@@ -222,10 +222,10 @@ func labelOrRaw(board map[string]string, key string) string {
 
 // ── a escrita da masmorra ────────────────────────────────────────────────────
 
-var pacingLabel = map[string]string{
-	"parte-de-sessao":  "Parte de uma sessão",
-	"sessao-inteira":   "Sessão inteira",
-	"aventura-inteira": "Aventura inteira",
+var pacingLabel = book.TableLabels{
+	{Key: "parte-de-sessao", Value: "Parte de uma sessão"},
+	{Key: "sessao-inteira", Value: "Sessão inteira"},
+	{Key: "aventura-inteira", Value: "Aventura inteira"},
 }
 
 func pacingName(p string) string { return labelOrRaw(pacingLabel, p) }

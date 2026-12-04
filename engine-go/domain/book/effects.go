@@ -1,16 +1,9 @@
 package book
 
-import (
-	"sync"
-)
+import "t20engine/domain/catalog/transcript"
 
 // EffectKind é um tipo de efeito — a família que a condição carrega no rodapé.
-type EffectKind struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	BookPage    int    `json:"bookPage"`
-}
+type EffectKind = transcript.EffectType
 
 // EffectName resolve o id que a condição guarda (`tags: ["medo"]`) no nome que
 // se lê. Id desconhecido volta como veio: a tag é dado, e dado envelhece — some
@@ -32,15 +25,7 @@ func EffectFields(e EffectKind) []string { return []string{e.Name, e.Description
 // tipo de efeito, porque nasceu pela mesma razão: a magia a CITA, e citação sem
 // destino é texto morto. E as duas coisas se tocam — o livro diz que "escolas de
 // magia contam como tipos de efeitos".
-type SpellSchool struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	// Abbrev é a forma curta que o livro imprime nas tabelas ("Abjur"). Ilusão
-	// não tem — o livro não deu —, e vazio aqui é ausência e não dado.
-	Abbrev   string `json:"abrev,omitempty"`
-	BookPage int    `json:"bookPage"`
-}
+type SpellSchool = transcript.SpellSchool
 
 // SchoolName resolve o id que a magia guarda ("evocacao") no nome que se lê.
 //
@@ -58,31 +43,13 @@ func SchoolName(id string) string {
 }
 
 func SchoolFields(e SpellSchool) []string {
-	return []string{e.Name, e.Abbrev, e.Description}
+	return []string{e.Name, e.Abbreviation, e.Description}
 }
 
 // ── o texto com elos dentro ──────────────────────────────────────────────────
 
-var (
-	efeitosUmaVez   sync.Once
-	efeitosDoAcervo []EffectKind
-)
+// EffectKinds são os tipos de efeito na ordem do livro.
+func EffectKinds() []EffectKind { return transcript.EffectTypes }
 
-func EffectKinds() []EffectKind {
-	efeitosUmaVez.Do(func() {
-		efeitosDoAcervo = ListOf[EffectKind]("effect-types")
-	})
-	return efeitosDoAcervo
-}
-
-var (
-	escolasUmaVez  sync.Once
-	escolasDoLivro []SpellSchool
-)
-
-func SpellSchools() []SpellSchool {
-	escolasUmaVez.Do(func() {
-		escolasDoLivro = ListOf[SpellSchool]("spell-schools")
-	})
-	return escolasDoLivro
-}
+// SpellSchools são as oito escolas na ordem do livro.
+func SpellSchools() []SpellSchool { return transcript.SpellSchools }
