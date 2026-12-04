@@ -63,7 +63,7 @@ templ deliveryParts(v deliveryView) {
 		if v.Item != nil {
 			// Na moldura da lista, como os achados: solta, a linha levava o fio de cima sem nada acima dela.
 			@ds.BareList("", "") {
-				<div class="ds-row ds-delivery-chosen">
+				<div class="ds-row ds-delivery-row">
 					<span class="ds-gm-member-body">
 						<span class="ds-row-title">{ v.Item.Name }</span>
 						<span class="ds-row-meta">{ v.Item.Meta }</span>
@@ -83,7 +83,7 @@ templ deliveryParts(v deliveryView) {
 		} else {
 			@ds.BareList("", "") {
 				for _, row := range v.Results {
-					<div class="ds-row ds-delivery-chosen">
+					<div class="ds-row ds-delivery-row">
 						<span class="ds-gm-member-body">
 							<span class="ds-row-title">{ row.Name }</span>
 							<span class="ds-row-meta">{ row.Meta }</span>
