@@ -166,14 +166,14 @@ func checkList(origin printedOrigin, read benefitList, m *measured) []string {
 // checkUniqueRule confere os NÚMEROS, as PERÍCIAS e a COBERTURA da descrição do
 // poder único. A prosa não se compara — o catálogo encurta de propósito —, mas
 // uma forma mais curta PRESERVA número e perícia: perdê-los é outra regra.
-func checkUniqueRule(fromBook, unique string, flat *transcript.OriginUniquePower, expertiseNames []string, m *measured) []string {
-	if flat == nil {
+func checkUniqueRule(fromBook, unique string, catalogUnique *transcript.OriginUniquePower, expertiseNames []string, m *measured) []string {
+	if catalogUnique == nil {
 		return []string{fmt.Sprintf("poder único %s: origins.json não traz a descrição dele", pyfmt.Repr(unique))}
 	}
 	if fromBook == "" {
 		return []string{fmt.Sprintf("poder único %s: o verbete não traz descrição depois do título", pyfmt.Repr(unique))}
 	}
-	fromCatalog := flat.Description
+	fromCatalog := catalogUnique.Description
 	m.uniqueRule++
 	var out []string
 	if bookNumbers, catalogNumbers := numbers(fromBook), numbers(fromCatalog); !sameSet(bookNumbers, catalogNumbers) {

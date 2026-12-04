@@ -53,7 +53,7 @@ type nameIndex struct {
 
 // check são as queixas desta origem, e as linhas em que o LIVRO discorda de si.
 func check(slug string, origin printedOrigin, fromTable, fromEntry benefitList, hasTable, hasEntry bool,
-	body []string, page int, hasPage bool, expertiseNames []string, flat *transcript.OriginUniquePower, m *measured) ([]string, []string) {
+	body []string, page int, hasPage bool, expertiseNames []string, catalogUnique *transcript.OriginUniquePower, m *measured) ([]string, []string) {
 	var out, book []string
 	reason, declared := declaredReason(slug)
 	quarrel := hasTable && hasEntry && !fromTable.equal(fromEntry)
@@ -82,7 +82,7 @@ func check(slug string, origin printedOrigin, fromTable, fromEntry benefitList, 
 				out = append(out, fmt.Sprintf("poderUnico: catálogo %s × livro %s",
 					pyfmt.Repr(origin.UniquePower), pyfmt.Repr(unique)))
 			}
-			out = append(out, checkUniqueRule(description, unique, flat, expertiseNames, m)...)
+			out = append(out, checkUniqueRule(description, unique, catalogUnique, expertiseNames, m)...)
 		}
 	}
 	if len(body) > 0 {
