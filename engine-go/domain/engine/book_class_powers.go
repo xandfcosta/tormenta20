@@ -51,10 +51,7 @@ func classPowersFromBook() []ClassPower {
 		if c := p.Choice; c != nil {
 			power.Choice = &ClassPowerChoice{}
 			for _, o := range c.Options {
-				power.Choice.Options = append(power.Choice.Options, struct {
-					ID   string `json:"id"`
-					Name string `json:"name"`
-				}{ID: o.ID, Name: o.Name})
+				power.Choice.Options = append(power.Choice.Options, ClassPowerChoiceOption{ID: o.ID, Name: o.Name})
 			}
 		}
 		out[i] = power

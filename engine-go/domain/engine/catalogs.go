@@ -200,10 +200,14 @@ type ClassPower struct {
 
 // ClassPowerChoice é o que o motor lê da escolha de um poder de classe.
 type ClassPowerChoice struct {
-	Options []struct {
-		ID   string `json:"id"`
-		Name string `json:"name"`
-	} `json:"options"`
+	Options []ClassPowerChoiceOption `json:"options"`
+}
+
+// ClassPowerChoiceOption é uma opção da escolha, no que o motor lê dela: o id que a ficha guarda e o nome
+// que ela mostra.
+type ClassPowerChoiceOption struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
 }
 
 // choiceNames são os nomes das opções, pelo id.
