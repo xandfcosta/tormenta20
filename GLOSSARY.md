@@ -560,7 +560,7 @@ teste foi o primeiro lugar onde ele precisou existir.
 | **virada** (de fatia) | `switchover` | `api/switchover_test.go` — o guarda de que toda PORTA para uma sessão leva à Mesa em Datastar |
 | **deus** | `gods` | `transcript.Gods` (era `gods.json`) |
 | **devoto** | `devotee` | `transcript.DevoteeTerms` (era `devotee-terms.json`) |
-| **arma preferida** (da divindade) | `favoredWeapon` | `catalog.favoredWeapons`, que liga o NOME do verbete do deus ao item do catálogo, e o `ClassPowerFavoredWeaponDie`. O "todas" de Nimb (p102) fica com o mestre, fora do mapa |
+| **arma preferida** (da divindade) | `favoredWeapon` | `engine.favoredWeaponsFromBook`, que liga o NOME do verbete do deus ao item do catálogo, e o `ClassPowerFavoredWeaponDie`. O "todas" de Nimb (p102) fica com o mestre, fora do mapa |
 
 **Três colisões que esta tabela ABRE, e que ficam registradas em vez de
 resolvidas por palpite:**

@@ -331,7 +331,7 @@ type Catalogs struct {
 	tormentaIDs   map[string]bool
 	// tormentaNaturalWeapons são as armas naturais dos poderes da Tormenta, por id.
 	tormentaNaturalWeapons map[string]NaturalWeapon
-	// favoredWeapons é a arma preferida de cada divindade, pelo id do item (`catalog.favoredWeapons`).
+	// favoredWeapons é a arma preferida de cada divindade, pelo id do item (`favoredWeaponsFromBook`).
 	favoredWeapons map[string]string
 	partnerTypes   map[string]*PartnerType // ver `partnerTypesByID`
 }
@@ -349,7 +349,6 @@ type enginePayload struct {
 	// suraggel escolhe (`choice.ancestry`), e uma palavra por conceito. Isto é
 	// a tabela de atributo POR RAÇA, que o dump guarda sob `racas`.
 	RaceAttributes map[string]RaceAttributeEntry `json:"racas"`
-	FavoredWeapons map[string]string             `json:"favoredWeapons"`
 }
 
 // PrimeEngineCatalogs ingere o JSON dos catálogos num `Catalogs` indexado.
@@ -366,8 +365,6 @@ func PrimeEngineCatalogs(raw []byte) (*Catalogs, error) {
 		generalByID:   make(map[string]*GeneralPower, len(p.GeneralPowers)),
 		generalByUid:  make(map[string]*GeneralPower, len(p.GeneralPowers)),
 		raceAttrsByID: make(map[string]*RaceAttributeEntry, len(p.RaceAttributes)),
-
-		favoredWeapons: p.FavoredWeapons,
 	}
 	for i := range p.Items {
 		c.itemsByID[p.Items[i].ID] = &p.Items[i]
@@ -407,6 +404,11 @@ func PrimeEngineCatalogs(raw []byte) (*Catalogs, error) {
 		c.raceAttrsByID[id] = &r
 	}
 	c.tormentaIDs, c.tormentaNaturalWeapons = tormentaPowersFromBook()
+	favored, err := favoredWeaponsFromBook(transcript.Gods, transcript.Items)
+	if err != nil {
+		return nil, fmt.Errorf("PrimeEngineCatalogs: %w", err)
+	}
+	c.favoredWeapons = favored
 	return c, nil
 }
 
