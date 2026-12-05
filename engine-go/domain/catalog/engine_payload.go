@@ -3,7 +3,6 @@ package catalog
 import (
 	"encoding/json"
 	"fmt"
-	"sort"
 	"sync"
 )
 
@@ -58,43 +57,6 @@ func assembleEnginePayload() ([]byte, error) {
 		}
 		out[key] = raw
 	}
-	// O motor só pergunta "este poder é da Tormenta?", então leva os ids.
-	raw, err := resourceJSON("tormenta-powers")
-	if err != nil {
-		return nil, fmt.Errorf("catalog.EnginePayload: recurso \"tormenta-powers\": %w", err)
-	}
-	var byID map[string]json.RawMessage
-	if err := json.Unmarshal(raw, &byID); err != nil {
-		return nil, fmt.Errorf("catalog.EnginePayload: tormenta-powers.json devia ser um mapa por id: %w", err)
-	}
-	ids := make([]string, 0, len(byID))
-	for id := range byID {
-		ids = append(ids, id)
-	}
-	sort.Strings(ids)
-	idsJSON, err := json.Marshal(ids)
-	if err != nil {
-		return nil, err
-	}
-	out["tormentaPowerIds"] = idsJSON
-	// E a arma natural que alguns dão (p137), porque é carta de ataque.
-	natural := map[string]json.RawMessage{}
-	for id, entry := range byID {
-		var power struct {
-			NaturalWeapon json.RawMessage `json:"naturalWeapon"`
-		}
-		if err := json.Unmarshal(entry, &power); err != nil {
-			return nil, fmt.Errorf("catalog.EnginePayload: o poder da Tormenta %q está ilegível: %w", id, err)
-		}
-		if power.NaturalWeapon != nil {
-			natural[id] = power.NaturalWeapon
-		}
-	}
-	naturalJSON, err := json.Marshal(natural)
-	if err != nil {
-		return nil, err
-	}
-	out["tormentaNaturalWeapons"] = naturalJSON
 	favored, err := favoredWeaponsPayload()
 	if err != nil {
 		return nil, fmt.Errorf("catalog.EnginePayload: %w", err)
