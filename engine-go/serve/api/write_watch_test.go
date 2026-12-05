@@ -51,6 +51,10 @@ type writeWatch struct {
 	unknown map[string]bool
 	events  events.Subscription
 	active  bool
+	// inFlight são os pedidos com a janela aberta, e overlapped diz que houve mais de um ao mesmo tempo
+	// desde que o primeiro abriu: aí a gravação e o evento não dizem de quem são, e a janela não é julgada.
+	inFlight   int
+	overlapped bool
 }
 
 var (
@@ -218,12 +222,22 @@ func liveStreamPath(path string) bool {
 	return strings.HasSuffix(path, "/fluxo") || strings.HasSuffix(path, "/ao-vivo")
 }
 
-// begin abre a janela de um pedido: esquece o que veio antes, de outro pedido ou de trabalho de fundo.
+// begin abre a janela de um pedido. O primeiro em voo esquece o que veio antes, de outro pedido ou de
+// trabalho de fundo; o segundo marca a sobreposição, e nenhum dos dois será julgado.
 func (w *writeWatch) begin() {
 	w.mu.Lock()
-	w.writes, w.active = nil, true
+	w.inFlight++
+	alone := w.inFlight == 1
+	if alone {
+		w.writes, w.overlapped = nil, false
+	} else {
+		w.overlapped = true
+	}
+	w.active = true
 	w.mu.Unlock()
-	w.drain()
+	if alone {
+		w.drain()
+	}
 }
 
 func (w *writeWatch) drain() []events.Target {
@@ -245,6 +259,17 @@ var numberInPath = regexp.MustCompile(`/(\d+|[0-9a-f]{8}-[0-9a-f-]{27}|[a-z-]+-d
 func (w *writeWatch) check(method, path string) []string {
 	published := w.drain()
 	w.mu.Lock()
+	w.inFlight--
+	// A JANELA SOBREPOSTA NÃO SE JULGA: com dois pedidos em voo, o `begin` e o `check` de um consomem a
+	// gravação e o evento do outro, e acusar seria pôr a gravação de um na rota do outro. A rota não
+	// perde cobertura por isso: os mesmos gestos passam em série pelos outros testes.
+	if w.overlapped {
+		if w.inFlight == 0 {
+			w.writes, w.active, w.unknown = nil, false, map[string]bool{}
+		}
+		w.mu.Unlock()
+		return nil
+	}
 	writes, unknown := w.writes, w.unknown
 	w.writes, w.active, w.unknown = nil, false, map[string]bool{}
 	w.mu.Unlock()
@@ -416,5 +441,23 @@ func TestEveryWriteTheTableShowsPublishesItsEvent(t *testing.T) {
 	f.s.bus.Publish(events.CharacterChanged{CharacterID: f.charID})
 	if got := watch.check("POST", "/sonda"); len(got) != 0 {
 		t.Errorf("a ficha gravada COM o evento dela foi acusada: %q", got)
+	}
+
+	// Dois pedidos ao mesmo tempo: a gravação pode ser do outro, que ainda vai publicar.
+	watch.begin()
+	watch.begin()
+	write()
+	if got := watch.check("POST", "/sonda"); len(got) != 0 {
+		t.Errorf("a janela que se sobrepôs a outra foi julgada, e a gravação pode ser da outra: %q", got)
+	}
+	if got := watch.check("POST", "/sonda"); len(got) != 0 {
+		t.Errorf("a última janela de uma sobreposição foi julgada: %q", got)
+	}
+
+	// Acabada a sobreposição, o pedido sozinho volta a ser julgado.
+	watch.begin()
+	write()
+	if got := watch.check("POST", "/sonda"); len(got) != 1 {
+		t.Errorf("depois da sobreposição, a ficha gravada sem evento deu %q; o detector devia acusá-la", got)
 	}
 }
