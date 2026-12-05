@@ -341,10 +341,9 @@ type Catalogs struct {
 // arquivos embutidos. O recurso que o motor já lê em Go (`book_<recurso>.go`)
 // não passa por ela.
 type enginePayload struct {
-	Items         []CatalogItem    `json:"items"`
-	Races         []RaceDefinition `json:"races"`
-	ClassPowers   []ClassPower     `json:"classPowers"`
-	GeneralPowers []GeneralPower   `json:"generalPowers"`
+	Items         []CatalogItem  `json:"items"`
+	ClassPowers   []ClassPower   `json:"classPowers"`
+	GeneralPowers []GeneralPower `json:"generalPowers"`
 }
 
 // PrimeEngineCatalogs ingere o JSON dos catálogos num `Catalogs` indexado.
@@ -357,7 +356,6 @@ func PrimeEngineCatalogs(raw []byte) (*Catalogs, error) {
 	}
 	c := &Catalogs{
 		itemsByID:    make(map[string]*CatalogItem, len(p.Items)),
-		racesByID:    make(map[string]*RaceDefinition, len(p.Races)),
 		generalByID:  make(map[string]*GeneralPower, len(p.GeneralPowers)),
 		generalByUid: make(map[string]*GeneralPower, len(p.GeneralPowers)),
 	}
@@ -367,8 +365,10 @@ func PrimeEngineCatalogs(raw []byte) (*Catalogs, error) {
 	if err := c.expandComposedItems(); err != nil {
 		return nil, fmt.Errorf("PrimeEngineCatalogs: %w", err)
 	}
-	for i := range p.Races {
-		c.racesByID[p.Races[i].ID] = &p.Races[i]
+	races := raceDefinitionsFromBook()
+	c.racesByID = make(map[string]*RaceDefinition, len(races))
+	for i := range races {
+		c.racesByID[races[i].ID] = &races[i]
 	}
 	origins := originsFromBook()
 	for i := range origins {
