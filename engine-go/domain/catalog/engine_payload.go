@@ -36,16 +36,14 @@ var (
 )
 
 // enginePayloadKeys liga cada chave da entrada do motor ao recurso embutido
-// que ela é. `races` é `race-defs` (as habilidades) e `racas` é `races` (a
-// tabela de atributo por raça): os nomes cruzados vêm do despejo que existia e são a forma
-// que o motor desserializa.
+// que ela é. `races` é `race-defs` (as habilidades de raça): o nome cruzado vem
+// do despejo que existia e é a forma que o motor desserializa.
 var enginePayloadKeys = map[string]string{
 	"items":         "items",
 	"races":         "race-defs",
 	"origins":       "origins",
 	"classPowers":   "class-powers",
 	"generalPowers": "general-powers",
-	"racas":         "races",
 }
 
 func assembleEnginePayload() ([]byte, error) {

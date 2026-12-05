@@ -18,6 +18,7 @@ func TestEveryResourceTheEngineReadsInGoMatchesItsJSON(t *testing.T) {
 	}{
 		{"partner-types", partnerTypesFromBook(), &[]PartnerType{}},
 		{"granted-powers", grantedPowersFromBook(), &[]GrantedPower{}},
+		{"races", raceAttributesFromBook(), &map[string]RaceAttributeEntry{}},
 	} {
 		raw, ok := transcript.ResourceJSON(c.resource)
 		if !ok {
@@ -36,8 +37,19 @@ func TestEveryResourceTheEngineReadsInGoMatchesItsJSON(t *testing.T) {
 // firstDifference aponta o primeiro verbete que difere, para a falha dizer onde procurar.
 func firstDifference(got, want any) string {
 	g, w := reflect.ValueOf(got), reflect.ValueOf(want)
+	if g.Kind() == reflect.Map && w.Kind() == reflect.Map {
+		if g.Len() != w.Len() {
+			return fmt.Sprintf("o Go tem %d verbetes e o JSON %d", g.Len(), w.Len())
+		}
+		for _, key := range w.MapKeys() {
+			if gv := g.MapIndex(key); !gv.IsValid() || !reflect.DeepEqual(gv.Interface(), w.MapIndex(key).Interface()) {
+				return fmt.Sprintf("verbete %v:\nGo   %+v\nJSON %+v", key, gv, w.MapIndex(key))
+			}
+		}
+		return "a diferença não está nos verbetes"
+	}
 	if g.Kind() != reflect.Slice || w.Kind() != reflect.Slice {
-		return fmt.Sprintf("o recurso não é lista:\nGo   %+v\nJSON %+v", got, want)
+		return fmt.Sprintf("o recurso não é lista nem mapa:\nGo   %+v\nJSON %+v", got, want)
 	}
 	if g.Len() != w.Len() {
 		return fmt.Sprintf("o Go tem %d verbetes e o JSON %d", g.Len(), w.Len())
