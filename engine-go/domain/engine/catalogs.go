@@ -337,7 +337,8 @@ type Catalogs struct {
 }
 
 // enginePayload é a forma JSON que o `catalog.EnginePayload` monta a partir dos
-// arquivos embutidos.
+// arquivos embutidos. O recurso que o motor já lê em Go (`modifier_from_book.go`)
+// não passa por ela.
 type enginePayload struct {
 	Items         []CatalogItem      `json:"items"`
 	Races         []RaceDefinition   `json:"races"`
@@ -354,7 +355,6 @@ type enginePayload struct {
 	RaceAttributes map[string]RaceAttributeEntry `json:"racas"`
 	TormentaIDs    []string                      `json:"tormentaPowerIds"`
 	FavoredWeapons map[string]string             `json:"favoredWeapons"`
-	PartnerTypes   []PartnerType                 `json:"partnerTypes"`
 }
 
 // PrimeEngineCatalogs ingere o JSON dos catálogos num `Catalogs` indexado.
@@ -402,7 +402,7 @@ func PrimeEngineCatalogs(raw []byte) (*Catalogs, error) {
 	for i := range p.GrantedPowers {
 		c.grantedByName[p.GrantedPowers[i].Name] = &p.GrantedPowers[i]
 	}
-	c.partnerTypes = partnerTypesByID(p.PartnerTypes)
+	c.partnerTypes = partnerTypesByID(partnerTypesFromBook())
 	// Pela CHAVE do mapa, que é o id, e não pelo `Name` de dentro (ALE-404).
 	// Indexar pelo nome funcionava por coincidência: o id de `race-defs.json`
 	// era o rótulo, então a mesma string guardada na ficha achava a raça nos
