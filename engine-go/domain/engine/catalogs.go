@@ -341,9 +341,8 @@ type Catalogs struct {
 // arquivos embutidos. O recurso que o motor já lê em Go (`book_<recurso>.go`)
 // não passa por ela.
 type enginePayload struct {
-	Items         []CatalogItem  `json:"items"`
-	ClassPowers   []ClassPower   `json:"classPowers"`
-	GeneralPowers []GeneralPower `json:"generalPowers"`
+	Items       []CatalogItem `json:"items"`
+	ClassPowers []ClassPower  `json:"classPowers"`
 }
 
 // PrimeEngineCatalogs ingere o JSON dos catálogos num `Catalogs` indexado.
@@ -355,9 +354,7 @@ func PrimeEngineCatalogs(raw []byte) (*Catalogs, error) {
 		return nil, fmt.Errorf("PrimeEngineCatalogs: bad catalog JSON: %w", err)
 	}
 	c := &Catalogs{
-		itemsByID:    make(map[string]*CatalogItem, len(p.Items)),
-		generalByID:  make(map[string]*GeneralPower, len(p.GeneralPowers)),
-		generalByUid: make(map[string]*GeneralPower, len(p.GeneralPowers)),
+		itemsByID: make(map[string]*CatalogItem, len(p.Items)),
 	}
 	for i := range p.Items {
 		c.itemsByID[p.Items[i].ID] = &p.Items[i]
@@ -378,10 +375,13 @@ func PrimeEngineCatalogs(raw []byte) (*Catalogs, error) {
 		c.classPowers = append(c.classPowers, &p.ClassPowers[i])
 	}
 	resolveClassPowerPointers(c.classPowers)
-	for i := range p.GeneralPowers {
-		c.generalByID[p.GeneralPowers[i].ID] = &p.GeneralPowers[i]
-		if uid := p.GeneralPowers[i].Uid; uid != "" {
-			c.generalByUid[uid] = &p.GeneralPowers[i]
+	general := generalPowersFromBook()
+	c.generalByID = make(map[string]*GeneralPower, len(general))
+	c.generalByUid = make(map[string]*GeneralPower, len(general))
+	for i := range general {
+		c.generalByID[general[i].ID] = &general[i]
+		if uid := general[i].Uid; uid != "" {
+			c.generalByUid[uid] = &general[i]
 		}
 	}
 	granted := grantedPowersFromBook()
