@@ -125,10 +125,10 @@ levanta (p158).
 ### O catálogo chega ao processo por dois caminhos
 
 O `catalog.Resource` serve o `transcript` compilado, que sempre existe. O
-`s.catalogs` (`book.EngineCatalogs`) é um CAMPO que a bancada troca — há fixture
-com `{"items":[]}` de propósito, e ele só esvazia os poderes de classe, que
-ainda chegam pelo JSON: o resto o motor lê do livro em Go. **Validação de regra
-lê o embutido**; o `s.catalogs` é do motor.
+`s.catalogs` (`book.EngineCatalogs`) é um CAMPO que a bancada troca, mas o motor
+monta o catálogo sempre do livro em Go: o fixture que passa `{"items":[]}` ao
+`PrimeEngineCatalogs` recebe o catálogo inteiro. **Validação de regra lê o
+embutido**; o `s.catalogs` é do motor.
 
 ### Quem lê o catálogo pelo JSON usa o tipo do `transcript`
 
@@ -314,9 +314,9 @@ byte e embutir jogaria o `amount` para o fim; cobra o
 `TestEveryModifierFieldSurvivesTheCatalogJSON`, por reflexão sobre o TIPO. Teste
 que monta o `Modifier` em Go não atravessa essa fronteira.
 
-**O motor também lê o livro em Go, e a conversão dessa porta é o
-`modifierFromBook`.** O recurso que passa a ser lido assim sai do
-`EnginePayload` e ganha um leitor no `engine`, num arquivo `book_<recurso>.go`.
+**O motor lê o livro em Go, e a conversão dessa porta é o
+`modifierFromBook`.** Cada recurso que ele lê tem um leitor no `engine`, num
+arquivo `book_<recurso>.go`.
 O JSON continua sendo o ORÁCULO: o `TestEveryBookModifierConvertsLikeItsJSON`
 cobra que as duas portas dão o mesmo modificador em todo verbete do livro, e o
 `TestEveryResourceTheEngineReadsInGoMatchesItsJSON` compara o recurso inteiro

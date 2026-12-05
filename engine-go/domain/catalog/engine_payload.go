@@ -16,6 +16,9 @@ import (
 // motor, porque `catalog` e `engine` não se conhecem — quem junta os dois é o
 // `book.EngineCatalogs`.
 //
+// Hoje o motor lê todo recurso do livro em Go (`engine/book_<recurso>.go`), e
+// nenhuma chave sobra: o JSON sai vazio.
+//
 //	catalogs, err := engine.PrimeEngineCatalogs(catalog.EnginePayload())
 func EnginePayload() []byte {
 	payloadOnce.Do(func() {
@@ -37,9 +40,7 @@ var (
 
 // enginePayloadKeys liga cada chave da entrada do motor ao recurso embutido
 // que ela é.
-var enginePayloadKeys = map[string]string{
-	"classPowers": "class-powers",
-}
+var enginePayloadKeys = map[string]string{}
 
 func assembleEnginePayload() ([]byte, error) {
 	out := make(map[string]json.RawMessage, len(enginePayloadKeys))

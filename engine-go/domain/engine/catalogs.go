@@ -337,16 +337,14 @@ type Catalogs struct {
 	partnerTypes   map[string]*PartnerType // ver `partnerTypesByID`
 }
 
-// enginePayload é a forma JSON que o `catalog.EnginePayload` monta a partir dos
-// arquivos embutidos. O recurso que o motor já lê em Go (`book_<recurso>.go`)
-// não passa por ela.
-type enginePayload struct {
-	ClassPowers []ClassPower `json:"classPowers"`
-}
+// enginePayload é a forma JSON que o `catalog.EnginePayload` monta. Todo recurso
+// o motor já lê em Go (`book_<recurso>.go`), e ela ficou sem campo.
+type enginePayload struct{}
 
-// PrimeEngineCatalogs ingere o JSON dos catálogos num `Catalogs` indexado.
-// Devolve erro NOMEANDO a forma ofensora em vez de entrar em pânico, para quem
-// chama poder mostrá-la.
+// PrimeEngineCatalogs monta o `Catalogs` indexado a partir do livro em Go. O
+// `raw` ainda é decodificado, mas nenhum recurso chega mais por ele. Devolve
+// erro NOMEANDO a forma ofensora em vez de entrar em pânico, para quem chama
+// poder mostrá-la.
 func PrimeEngineCatalogs(raw []byte) (*Catalogs, error) {
 	var p enginePayload
 	if err := json.Unmarshal(raw, &p); err != nil {
@@ -369,8 +367,9 @@ func PrimeEngineCatalogs(raw []byte) (*Catalogs, error) {
 	for i := range origins {
 		c.origins = append(c.origins, &origins[i])
 	}
-	for i := range p.ClassPowers {
-		c.classPowers = append(c.classPowers, &p.ClassPowers[i])
+	classPowers := classPowersFromBook()
+	for i := range classPowers {
+		c.classPowers = append(c.classPowers, &classPowers[i])
 	}
 	resolveClassPowerPointers(c.classPowers)
 	general := generalPowersFromBook()
