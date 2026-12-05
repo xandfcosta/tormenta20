@@ -337,7 +337,7 @@ type Catalogs struct {
 }
 
 // enginePayload é a forma JSON que o `catalog.EnginePayload` monta a partir dos
-// arquivos embutidos. O recurso que o motor já lê em Go (`modifier_from_book.go`)
+// arquivos embutidos. O recurso que o motor já lê em Go (`book_<recurso>.go`)
 // não passa por ela.
 type enginePayload struct {
 	Items         []CatalogItem      `json:"items"`

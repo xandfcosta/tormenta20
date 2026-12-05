@@ -1,0 +1,29 @@
+package engine
+
+import "t20engine/domain/catalog/transcript"
+
+// partnerTypesFromBook são os tipos de parceiro do livro (p260-262) na forma do motor.
+func partnerTypesFromBook() []PartnerType {
+	out := make([]PartnerType, len(transcript.PartnerTypes))
+	for i, kind := range transcript.PartnerTypes {
+		// A espécie que usa os números de outra (o pônei, p262) não tem patamar próprio, e fica nil como no livro.
+		var tiers []PartnerTier
+		for _, tier := range kind.Tiers {
+			tiers = append(tiers, PartnerTier{
+				Tier:       tier.Tier,
+				Modifiers:  modifiersFromBook(tier.Modifiers),
+				Unmodeled:  tier.Unmodeled,
+				LandMetres: tier.LandMetres,
+				FlyMetres:  tier.FlyMetres,
+				Unrideable: tier.Unrideable,
+			})
+		}
+		out[i] = PartnerType{ID: kind.ID, Name: kind.Name, BookPage: kind.BookPage, Tiers: tiers, Special: kind.Special}
+		if kind.Mount != nil {
+			mount := *kind.Mount
+			mount.Sizes = bookStrings(mount.Sizes)
+			out[i].Mount = &mount
+		}
+	}
+	return out
+}
