@@ -345,14 +345,10 @@ type enginePayload struct {
 	Origins       []OriginDefinition `json:"origins"`
 	ClassPowers   []ClassPower       `json:"classPowers"`
 	GeneralPowers []GeneralPower     `json:"generalPowers"`
-	// TormentaNaturalWeapons são as armas naturais dos poderes da Tormenta, por id: dos
-	// outros campos deles o motor só lê o id (p137).
-	TormentaNaturalWeapons map[string]NaturalWeapon `json:"tormentaNaturalWeapons"`
 	// NÃO se chama `Ancestries`: ascendência neste motor é a metade que o
 	// suraggel escolhe (`choice.ancestry`), e uma palavra por conceito. Isto é
 	// a tabela de atributo POR RAÇA, que o dump guarda sob `racas`.
 	RaceAttributes map[string]RaceAttributeEntry `json:"racas"`
-	TormentaIDs    []string                      `json:"tormentaPowerIds"`
 	FavoredWeapons map[string]string             `json:"favoredWeapons"`
 }
 
@@ -370,10 +366,8 @@ func PrimeEngineCatalogs(raw []byte) (*Catalogs, error) {
 		generalByID:   make(map[string]*GeneralPower, len(p.GeneralPowers)),
 		generalByUid:  make(map[string]*GeneralPower, len(p.GeneralPowers)),
 		raceAttrsByID: make(map[string]*RaceAttributeEntry, len(p.RaceAttributes)),
-		tormentaIDs:   make(map[string]bool, len(p.TormentaIDs)),
 
-		tormentaNaturalWeapons: p.TormentaNaturalWeapons,
-		favoredWeapons:         p.FavoredWeapons,
+		favoredWeapons: p.FavoredWeapons,
 	}
 	for i := range p.Items {
 		c.itemsByID[p.Items[i].ID] = &p.Items[i]
@@ -412,9 +406,7 @@ func PrimeEngineCatalogs(raw []byte) (*Catalogs, error) {
 		r := p.RaceAttributes[id]
 		c.raceAttrsByID[id] = &r
 	}
-	for _, id := range p.TormentaIDs {
-		c.tormentaIDs[id] = true
-	}
+	c.tormentaIDs, c.tormentaNaturalWeapons = tormentaPowersFromBook()
 	return c, nil
 }
 
