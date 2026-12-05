@@ -50,7 +50,6 @@ type writeWatch struct {
 	writes  []tableWrite
 	unknown map[string]bool
 	events  events.Subscription
-	active  bool
 	// inFlight são os pedidos com a janela aberta, e overlapped diz que houve mais de um ao mesmo tempo
 	// desde que o primeiro abriu: aí a gravação e o evento não dizem de quem são, e a janela não é julgada.
 	inFlight   int
@@ -141,7 +140,7 @@ func (w *writeWatch) observe(conn sqlite.HookRegisterer) {
 	})
 	conn.RegisterCommitHook(func() int32 {
 		w.mu.Lock()
-		if w.active {
+		if w.inFlight > 0 {
 			w.writes = append(w.writes, pending...)
 			for table := range unknown {
 				w.unknown[table] = true
@@ -233,7 +232,6 @@ func (w *writeWatch) begin() {
 	} else {
 		w.overlapped = true
 	}
-	w.active = true
 	w.mu.Unlock()
 	if alone {
 		w.drain()
@@ -265,13 +263,13 @@ func (w *writeWatch) check(method, path string) []string {
 	// perde cobertura por isso: os mesmos gestos passam em série pelos outros testes.
 	if w.overlapped {
 		if w.inFlight == 0 {
-			w.writes, w.active, w.unknown = nil, false, map[string]bool{}
+			w.writes, w.unknown = nil, map[string]bool{}
 		}
 		w.mu.Unlock()
 		return nil
 	}
 	writes, unknown := w.writes, w.unknown
-	w.writes, w.active, w.unknown = nil, false, map[string]bool{}
+	w.writes, w.unknown = nil, map[string]bool{}
 	w.mu.Unlock()
 	var violations []string
 	route := method + " " + numberInPath.ReplaceAllString(numberInPath.ReplaceAllString(strings.SplitN(path, "?", 2)[0], "/{id}$2"), "/{id}$2")
