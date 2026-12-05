@@ -341,8 +341,7 @@ type Catalogs struct {
 // arquivos embutidos. O recurso que o motor já lê em Go (`book_<recurso>.go`)
 // não passa por ela.
 type enginePayload struct {
-	Items       []CatalogItem `json:"items"`
-	ClassPowers []ClassPower  `json:"classPowers"`
+	ClassPowers []ClassPower `json:"classPowers"`
 }
 
 // PrimeEngineCatalogs ingere o JSON dos catálogos num `Catalogs` indexado.
@@ -353,11 +352,10 @@ func PrimeEngineCatalogs(raw []byte) (*Catalogs, error) {
 	if err := json.Unmarshal(raw, &p); err != nil {
 		return nil, fmt.Errorf("PrimeEngineCatalogs: bad catalog JSON: %w", err)
 	}
-	c := &Catalogs{
-		itemsByID: make(map[string]*CatalogItem, len(p.Items)),
-	}
-	for i := range p.Items {
-		c.itemsByID[p.Items[i].ID] = &p.Items[i]
+	items := itemsFromBook()
+	c := &Catalogs{itemsByID: make(map[string]*CatalogItem, len(items))}
+	for i := range items {
+		c.itemsByID[items[i].ID] = &items[i]
 	}
 	if err := c.expandComposedItems(); err != nil {
 		return nil, fmt.Errorf("PrimeEngineCatalogs: %w", err)

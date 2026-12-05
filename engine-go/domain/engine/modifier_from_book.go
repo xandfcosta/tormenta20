@@ -58,9 +58,10 @@ func modifierFromBook(m transcript.Modifier) Modifier {
 	return out
 }
 
-// modifiersFromBook converte a lista inteira; a lista vazia vira nil, como no JSON, que a omite.
+// modifiersFromBook converte a lista inteira, e a deixa ausente ou vazia como o livro a escreveu: o campo
+// que o JSON omite quando vazio chega nil, e o `modifiers` do item, que ele escreve sempre, chega vazio.
 func modifiersFromBook(mods []transcript.Modifier) []Modifier {
-	if len(mods) == 0 {
+	if mods == nil {
 		return nil
 	}
 	out := make([]Modifier, len(mods))
@@ -70,10 +71,8 @@ func modifiersFromBook(mods []transcript.Modifier) []Modifier {
 	return out
 }
 
-// bookStrings copia a lista do livro, para o motor não escrever no valor compilado; vazia vira nil, como no JSON.
+// bookStrings copia a lista do livro, para o motor não escrever no valor compilado. Como o modifiersFromBook,
+// ela fica ausente ou vazia como o livro a escreveu.
 func bookStrings(s []string) []string {
-	if len(s) == 0 {
-		return nil
-	}
 	return slices.Clone(s)
 }

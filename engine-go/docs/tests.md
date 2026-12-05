@@ -7,7 +7,8 @@ A bancada, os guardas de `convention` e como apagar sem perder regra. Faz parte 
 **Catálogo vazio no fixture é validação desligada em silêncio**: quase toda
 checagem diz "não sei" ao desconhecido (recusá-lo travaria fichas antigas), e o
 guarda fica verde sem rodar. O `newTestServer` prima o embutido
-(`book.EngineCatalogs`); `{"items":[]}` é exceção declarada (ver "O catálogo
+(`book.EngineCatalogs`). O fixture com `{"items":[]}` é exceção declarada, e só
+esvazia os poderes de classe: o resto o motor lê do livro (ver "O catálogo
 chega ao processo por dois caminhos").
 
 ## A bancada dos testes: um molde migrado, copiado por teste
