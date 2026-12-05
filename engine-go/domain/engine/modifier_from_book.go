@@ -71,10 +71,8 @@ func modifiersFromBook(mods []transcript.Modifier) []Modifier {
 	return out
 }
 
-// bookStrings copia a lista do livro, para o motor não escrever no valor compilado; vazia vira nil, como no JSON.
+// bookStrings copia a lista do livro, para o motor não escrever no valor compilado. Como o modifiersFromBook,
+// ela fica ausente ou vazia como o livro a escreveu.
 func bookStrings(s []string) []string {
-	if len(s) == 0 {
-		return nil
-	}
 	return slices.Clone(s)
 }
