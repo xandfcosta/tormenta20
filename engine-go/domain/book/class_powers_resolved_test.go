@@ -6,7 +6,7 @@ import "testing"
 //
 // O `class-powers.json` passou a ter duas espécies de linha: o verbete, com a
 // regra, e a concessão, com a classe e o nível mais um `powerUid`. Quem junta
-// as duas é o `classPowersResolved`, e o risco desta fatia é ele não juntar —
+// as duas é o `resolvedClassPowers`, e o risco desta fatia é ele não juntar —
 // a aba de Poderes mostraria o nome vazio e a descrição sumiria, sem erro
 // nenhum.
 //

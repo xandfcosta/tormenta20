@@ -125,8 +125,6 @@ const (
 var droppedOnPurpose = map[string]map[string]string{
 	"book.ClassPower": {
 		"modeled": whyCoverage, "unmodeled": whyCoverage,
-		"modifiers":      "o `book.ClassPowersWithModifiers` os lê, e o motor, pelo catálogo dele",
-		"degrees":        "os graus têm leitura própria, a do `book.DegreesByFlag`",
 		"proficientWith": whyEffect, "partner": whyEffect, "extraStrike": whyEffect, "boostAddOn": whyEffect,
 		"favoredWeaponDie": whyEffect, "followUp": whyEffect, "unarmedDamageVariant": whyEffect,
 	},

@@ -1,7 +1,6 @@
 package book
 
 import (
-	"encoding/json"
 	"sync"
 
 	"t20engine/domain/engine"
@@ -65,7 +64,7 @@ var (
 func DegreesByFlag() map[string]DegreeOffer {
 	degreesOnce.Do(func() {
 		degreesByID = map[string]DegreeOffer{}
-		for _, power := range classPowersWithDegrees() {
+		for _, power := range resolvedClassPowers() {
 			if power.Degrees == nil {
 				continue
 			}
@@ -129,26 +128,6 @@ func DegreeModifiers(offer DegreeOffer, steps int) []engine.Modifier {
 		out = append(out, m)
 	}
 	return out
-}
-
-// powerWithDegrees é a leitura do verbete que esta pergunta precisa — o par
-// id/nome, os modificadores e o bloco de degraus.
-type powerWithDegrees struct {
-	ID        string            `json:"id"`
-	Name      string            `json:"name"`
-	ClassName string            `json:"className"`
-	Modifiers []engine.Modifier `json:"modifiers"`
-	Degrees   *Degrees          `json:"degrees"`
-}
-
-func classPowersWithDegrees() []powerWithDegrees {
-	raw := classPowersResolved()
-	if raw == nil {
-		return nil
-	}
-	var powers []powerWithDegrees
-	_ = json.Unmarshal(raw, &powers)
-	return powers
 }
 
 // firstConditionFlag é a flag do primeiro modificador que tem uma.

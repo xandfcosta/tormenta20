@@ -331,7 +331,7 @@ ou a escolha que destrava, e um `powerUid` apontando para o verbete). **A regra
 dá duas regras com o mesmo nome.
 
 **Quem resolve são DOIS pontos, um por leitor**: o `domain/book`, para a tela, em
-`classPowersResolved`; o MOTOR, na carga do catálogo, em
+`resolvedClassPowers`, que lê a `book.ClassPower` uma vez para todos os leitores do pacote; o MOTOR, na carga do catálogo, em
 `resolveClassPowerPointers` (a concessão sem nome ou sem modificador próprio
 herda os do verbete). Não compartilham código porque isso exigiria uma aresta
 entre `domain/engine` e `domain/catalog`.
