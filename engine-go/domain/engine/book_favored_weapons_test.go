@@ -1,23 +1,16 @@
-package catalog
+package engine
 
 import (
-	"encoding/json"
 	"strings"
 	"testing"
+
+	"t20engine/domain/catalog/transcript"
 )
 
-// TODA ARMA PREFERIDA DO PANTEÃO É UMA ARMA DO CATÁLOGO (ALE-652): o nome do verbete do deus acha exatamente
-// um item com arma. Um nome que não achasse calaria a Arma Sagrada para os devotos daquele deus.
+// TODA ARMA PREFERIDA DO PANTEÃO É UMA ARMA DO CATÁLOGO: o nome do verbete do deus acha exatamente um item com
+// arma. Um nome que não achasse calaria a Arma Sagrada para os devotos daquele deus.
 func TestEveryFavoredWeaponOfThePantheonIsOneCatalogWeapon(t *testing.T) {
-	gods, err := resourceJSON("gods")
-	if err != nil {
-		t.Fatal(err)
-	}
-	items, err := resourceJSON("items")
-	if err != nil {
-		t.Fatal(err)
-	}
-	byGod, err := favoredWeapons(gods, items)
+	byGod, err := favoredWeaponsFromBook(transcript.Gods, transcript.Items)
 	if err != nil {
 		t.Fatalf("o panteão tem arma preferida fora do catálogo: %v", err)
 	}
@@ -35,10 +28,11 @@ func TestEveryFavoredWeaponOfThePantheonIsOneCatalogWeapon(t *testing.T) {
 }
 
 func TestAFavoredWeaponOutsideTheCatalogNamesTheGod(t *testing.T) {
-	gods := json.RawMessage(`[{"id":"khalmyr","armaPreferida":"Espada bastarda de vidro"}]`)
-	items := json.RawMessage(`[{"id":"espada-longa","name":"Espada longa","weapon":{}}]`)
-	_, err := favoredWeapons(gods, items)
-	if err == nil || !strings.Contains(err.Error(), "khalmyr") || !strings.Contains(err.Error(), "Espada bastarda de vidro") {
+	name := "Espada bastarda de vidro"
+	gods := []transcript.God{{ID: "khalmyr", FavoredWeapon: &name}}
+	items := []transcript.Item{{ID: "espada-longa", Name: "Espada longa", Weapon: &transcript.WeaponStats{}}}
+	_, err := favoredWeaponsFromBook(gods, items)
+	if err == nil || !strings.Contains(err.Error(), "khalmyr") || !strings.Contains(err.Error(), name) {
 		t.Errorf("a arma que não existe deu %v; want o erro com o deus e o nome", err)
 	}
 }
