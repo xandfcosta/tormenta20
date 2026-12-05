@@ -6,16 +6,14 @@ import (
 	"t20engine/domain/catalog/transcript"
 )
 
-// O MOTOR LÊ O LIVRO EM GO, e esta é a passagem: o valor do `transcript` vira o tipo do motor aqui, sem a ida e
-// volta pelo JSON. As cópias de tipo continuam, porque o `Modifier` do motor não é o do livro — guarda o
-// deslocamento em quadrados, tem campos que a coleta preenche e métodos —, mas a conversão de unidade passa por
-// um lugar só nesta porta. O JSON do `Modifier` fica para o que o motor GRAVA e relê (os efeitos e as regras da
-// mesa no banco), e o `TestEveryBookModifierConvertsLikeItsJSON` cobra que as duas portas dão o mesmo modificador.
+// Os leitores do livro em Go: o valor do `transcript` vira o tipo do motor aqui, sem a ida e volta pelo JSON.
+// Por que as cópias de tipo continuam, e o JSON do `Modifier` também, está em "A FRONTEIRA JSON do `Modifier`",
+// no `catalog.md`.
 
 // modifierFromBook é o modificador do livro na forma do motor, com o `amount` na unidade dele
 // (`amountInEngineUnits`), como o `Modifier.UnmarshalJSON` faz.
 //
-//	mods := modifiersFromBook(tier.Modifiers)
+//	mod := modifierFromBook(transcript.PartnerTypes[0].Tiers[0].Modifiers[0])
 func modifierFromBook(m transcript.Modifier) Modifier {
 	target := ModifierTarget{
 		K:              m.Target.Kind,
