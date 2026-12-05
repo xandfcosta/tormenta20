@@ -61,13 +61,3 @@ func classPowersFromBook() []ClassPower {
 	}
 	return out
 }
-
-// copyOf copia o valor apontado, para o motor nunca escrever no livro compilado; nil continua nil. Serve aos
-// tipos do livro que o motor usa como estão e que não carregam lista.
-func copyOf[T any](p *T) *T {
-	if p == nil {
-		return nil
-	}
-	v := *p
-	return &v
-}
