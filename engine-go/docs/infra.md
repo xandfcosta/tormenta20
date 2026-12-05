@@ -181,7 +181,9 @@ mudou. **Não é event sourcing: o banco é o estado.** As regras são conta
   com a rota e a tabela. A janela abre em TODO pedido aos dois roteadores
   (`Server.watchRequests`, que só a bancada preenche), e não num helper: o teste
   que chama o roteador por fora também é vigiado. Ele conta a linha só quando a
-  transação dela faz commit: o gesto que grava e desfaz não mudou nada. A linha
+  transação dela faz commit: o gesto que grava e desfaz não mudou nada. E não
+  julga a janela que se sobrepôs a outro pedido no mesmo servidor: ali a
+  gravação e o evento não dizem de quem são. A linha
   de base (`serve/api/testdata/write_watch_baseline.txt`) é a DÍVIDA, e só
   encolhe: par novo reprova, e par que deixou de violar também, para sair dela.
   **O gancho é o detector, nunca o despertador**: o vocabulário continua por
