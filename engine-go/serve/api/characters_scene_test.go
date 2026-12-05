@@ -4,7 +4,6 @@ import (
 	"context"
 	"strconv"
 	"strings"
-	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/serve/web/characters"
@@ -18,11 +17,6 @@ import (
 func novaCenaDeHerois(t *testing.T) (*Server, AuthUser) {
 	t.Helper()
 	s := newTestServer(t)
-	catalogs, err := engine.PrimeEngineCatalogs([]byte(`{"items":[]}`))
-	if err != nil {
-		t.Fatalf("preparar catálogo: %v", err)
-	}
-	s.primeCatalogs(catalogs)
 	owner := seedUser(t, s, "jogadora@t20.local")
 	u, err := s.queries.GetUserByID(context.Background(), owner)
 	if err != nil {

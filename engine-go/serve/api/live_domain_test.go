@@ -67,7 +67,7 @@ func newTestServer(t *testing.T, adminEmails ...string) *Server {
 	// que derruba uma tabela de propósito, porque ele GARANTE a falha de
 	// persistência que abre a janela.
 	t.Cleanup(func() { _ = database.Close() })
-	// O CATÁLOGO É O DE VERDADE, e não um `{"items":[]}` — nem nada.
+	// O CATÁLOGO É O DE VERDADE, e não um vazio — nem nada.
 	//
 	// Catálogo vazio faz regra sumir do TESTE sem sumir da produção: um escudo
 	// passa a ser VESTIDO porque o eixo de equipar não acha o item, e a

@@ -125,10 +125,9 @@ levanta (p158).
 ### O catálogo chega ao processo por dois caminhos
 
 O `catalog.Resource` serve o `transcript` compilado, que sempre existe. O
-`s.catalogs` (`book.EngineCatalogs`) é um CAMPO que a bancada troca, mas o motor
-monta o catálogo sempre do livro em Go: o fixture que passa `{"items":[]}` ao
-`PrimeEngineCatalogs` recebe o catálogo inteiro. **Validação de regra lê o
-embutido**; o `s.catalogs` é do motor.
+`s.catalogs` (`book.EngineCatalogs`) é um CAMPO que a bancada troca, e o motor o
+monta sempre do livro em Go. **Validação de regra lê o embutido**; o
+`s.catalogs` é do motor.
 
 ### Quem lê o catálogo pelo JSON usa o tipo do `transcript`
 
@@ -320,9 +319,12 @@ arquivo `book_<recurso>.go`.
 O JSON continua sendo o ORÁCULO: o `TestEveryBookModifierConvertsLikeItsJSON`
 cobra que as duas portas dão o mesmo modificador em todo verbete do livro, e o
 `TestEveryResourceTheEngineReadsInGoMatchesItsJSON` compara o recurso inteiro
-com o que o JSON daria e acusa o campo que o leitor esqueceu. O JSON do
-`Modifier` não sai: é a forma que o banco grava e relê (`active_effects` e
-`campaign_grants`).
+com o que o JSON daria e acusa o campo que o leitor esqueceu. Por isso os tipos de
+catálogo do motor guardam as tags JSON e o `orderedInts` guarda o
+`UnmarshalJSON`, mesmo sem nenhum recurso chegar ao motor por JSON: eles servem
+ao oráculo e ao `TestNoCatalogReaderDropsAFieldSilently`, que casa as structs
+pelas chaves. O JSON do `Modifier` não sai por outro motivo: é a forma que o
+banco grava e relê (`active_effects` e `campaign_grants`).
 
 ### A LEITURA de tabela e de verbete mora no `bookpdf`
 

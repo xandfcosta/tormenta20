@@ -341,19 +341,12 @@ type Catalogs struct {
 	partnerTypes   map[string]*PartnerType // ver `partnerTypesByID`
 }
 
-// enginePayload é a forma JSON que o `catalog.EnginePayload` monta. Todo recurso
-// o motor já lê em Go (`book_<recurso>.go`), e ela ficou sem campo.
-type enginePayload struct{}
-
-// PrimeEngineCatalogs monta o `Catalogs` indexado a partir do livro em Go. O
-// `raw` ainda é decodificado, mas nenhum recurso chega mais por ele. Devolve
-// erro NOMEANDO a forma ofensora em vez de entrar em pânico, para quem chama
-// poder mostrá-la.
-func PrimeEngineCatalogs(raw []byte) (*Catalogs, error) {
-	var p enginePayload
-	if err := json.Unmarshal(raw, &p); err != nil {
-		return nil, fmt.Errorf("PrimeEngineCatalogs: bad catalog JSON: %w", err)
-	}
+// PrimeEngineCatalogs monta o `Catalogs` indexado a partir do livro em Go: cada
+// recurso vem do seu leitor (`book_<recurso>.go`). Devolve erro NOMEANDO a
+// forma ofensora em vez de entrar em pânico, para quem chama poder mostrá-la.
+//
+//	catalogs, err := engine.PrimeEngineCatalogs()
+func PrimeEngineCatalogs() (*Catalogs, error) {
 	items := itemsFromBook()
 	c := &Catalogs{itemsByID: make(map[string]*CatalogItem, len(items))}
 	for i := range items {

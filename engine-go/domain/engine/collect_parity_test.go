@@ -5,7 +5,6 @@ import (
 	"reflect"
 	"testing"
 
-	"t20engine/domain/catalog"
 	"t20engine/domain/catalog/transcript"
 )
 
@@ -52,14 +51,11 @@ func bookResource(t *testing.T, name string) []byte {
 	return raw
 }
 
-// primeBook prima o motor com o catálogo embutido — o mesmo que o servidor
-// carrega. Um motor novo por chamada, para nenhum teste ver o que outro fez.
-//
-// É o único import de `catalog` no pacote, e é de TESTE: em produção quem junta
-// os dois é o `book.EngineCatalogs`, que este pacote não pode importar.
+// primeBook prima o motor com o livro — o mesmo catálogo que o servidor carrega.
+// Um motor novo por chamada, para nenhum teste ver o que outro fez.
 func primeBook(t *testing.T) *Catalogs {
 	t.Helper()
-	catalogs, err := PrimeEngineCatalogs(catalog.EnginePayload())
+	catalogs, err := PrimeEngineCatalogs()
 	if err != nil {
 		t.Fatalf("primar o catálogo embutido: %v", err)
 	}
