@@ -1,6 +1,10 @@
 package engine
 
-import "t20engine/domain/catalog/transcript"
+import (
+	"slices"
+
+	"t20engine/domain/catalog/transcript"
+)
 
 // partnerTypesFromBook são os tipos de parceiro do livro (p260-262) na forma do motor.
 func partnerTypesFromBook() []PartnerType {
@@ -26,4 +30,22 @@ func partnerTypesFromBook() []PartnerType {
 		}
 	}
 	return out
+}
+
+// partnerGrantFromBook é o parceiro que um poder dá, na forma do motor; nil quando o poder não dá parceiro.
+func partnerGrantFromBook(grant *transcript.PartnerGrant) *PartnerGrant {
+	if grant == nil {
+		return nil
+	}
+	var tiers []PartnerTierAt
+	if grant.Tiers != nil {
+		tiers = slices.Clone(grant.Tiers)
+	}
+	return &PartnerGrant{
+		Tiers:     tiers,
+		Type:      grant.Type,
+		Upgrades:  grant.Upgrades,
+		Gives:     grant.Gives,
+		Modifiers: modifiersFromBook(grant.Modifiers),
+	}
 }

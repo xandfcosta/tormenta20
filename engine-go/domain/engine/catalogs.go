@@ -341,11 +341,10 @@ type Catalogs struct {
 // arquivos embutidos. O recurso que o motor já lê em Go (`book_<recurso>.go`)
 // não passa por ela.
 type enginePayload struct {
-	Items         []CatalogItem      `json:"items"`
-	Races         []RaceDefinition   `json:"races"`
-	Origins       []OriginDefinition `json:"origins"`
-	ClassPowers   []ClassPower       `json:"classPowers"`
-	GeneralPowers []GeneralPower     `json:"generalPowers"`
+	Items         []CatalogItem    `json:"items"`
+	Races         []RaceDefinition `json:"races"`
+	ClassPowers   []ClassPower     `json:"classPowers"`
+	GeneralPowers []GeneralPower   `json:"generalPowers"`
 }
 
 // PrimeEngineCatalogs ingere o JSON dos catálogos num `Catalogs` indexado.
@@ -371,8 +370,9 @@ func PrimeEngineCatalogs(raw []byte) (*Catalogs, error) {
 	for i := range p.Races {
 		c.racesByID[p.Races[i].ID] = &p.Races[i]
 	}
-	for i := range p.Origins {
-		c.origins = append(c.origins, &p.Origins[i])
+	origins := originsFromBook()
+	for i := range origins {
+		c.origins = append(c.origins, &origins[i])
 	}
 	for i := range p.ClassPowers {
 		c.classPowers = append(c.classPowers, &p.ClassPowers[i])
