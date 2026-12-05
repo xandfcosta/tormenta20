@@ -313,6 +313,16 @@ byte e embutir jogaria o `amount` para o fim; cobra o
 `TestEveryModifierFieldSurvivesTheCatalogJSON`, por reflexão sobre o TIPO. Teste
 que monta o `Modifier` em Go não atravessa essa fronteira.
 
+**O motor também lê o livro em Go, e a conversão dessa porta é o
+`modifierFromBook`.** O recurso que passa a ser lido assim sai do
+`EnginePayload` e ganha um leitor em `modifier_from_book.go`. O JSON continua
+sendo o ORÁCULO: o `TestEveryBookModifierConvertsLikeItsJSON` cobra que as duas
+portas dão o mesmo modificador em todo verbete do livro, e o
+`TestEveryResourceTheEngineReadsInGoMatchesItsJSON` compara o recurso inteiro
+com o que o JSON daria e acusa o campo que o leitor esqueceu. O JSON do
+`Modifier` não sai: é a forma que o banco grava e relê (`active_effects` e
+`campaign_grants`).
+
 ### A LEITURA de tabela e de verbete mora no `bookpdf`
 
 `Book.LootRows`, `RangesThatDontClose` e `Book.EntriesByName` guardam as

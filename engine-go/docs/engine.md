@@ -618,7 +618,9 @@ divisão inteira.
 
 `amountInEngineUnits` na leitura, `amountInBookUnits` na escrita
 (`Modifier.MarshalJSON`); sem a volta, reler o que o motor escreveu converte
-duas vezes. Quem pega a assimetria é o `roundTrip` dos casos de paridade.
+duas vezes. Quem pega a assimetria é o `roundTrip` dos casos de paridade. A
+leitura tem duas portas, o `UnmarshalJSON` e o `modifierFromBook` (o livro lido
+em Go), e as duas chamam o mesmo `amountInEngineUnits`.
 **O FIO fala a unidade do LIVRO**: o oráculo mostra −3 e +1,5 como a página
 imprime, e o diff se revisa contra o livro.
 
