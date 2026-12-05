@@ -283,9 +283,11 @@ type attrDelta struct {
 	amount int
 }
 
-// orderedInts é um objeto JSON de inteiros que PRESERVA a ordem das chaves na
-// decodificação — mapa de Go não preserva. Usado nos `mods`/`variants` do
-// `atributoMod`, para os modificadores derivados saírem na ordem do catálogo.
+// orderedInts são pares atributo→quantidade na ORDEM em que o livro os escreve —
+// mapa de Go não preserva. Usado nos `mods`/`variants` do `atributoMod`, para os
+// modificadores derivados saírem na ordem do verbete. O motor o preenche do
+// `OrderedMap` do livro (`orderedIntsFromBook`); o `UnmarshalJSON` fica para o
+// oráculo que compara essa leitura com o JSON do recurso.
 type orderedInts struct {
 	pairs []attrDelta
 }
