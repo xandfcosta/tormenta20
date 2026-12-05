@@ -521,9 +521,9 @@ Mente Criminosa não são).
   que o gesto deixa (`boostExtraDice`, `boostCostHalved`): mais dois dados na contagem, e não dois por degrau,
   e o custo pela metade para baixo, que disputa com o corte da Harmonizada em vez de somar (p226). O que o
   degrau compra também é da carta (`BoostBuys`), porque o "+1d8" da oferta mentiria na arma preferida.
-- **A arma preferida da divindade vem do catálogo pelo NOME** (`catalog.favoredWeapons`): o verbete do deus a
-  escreve como o livro, e o item é achado pelo nome. Um nome que não acha uma arma só reprova a montagem do
-  catálogo, com o deus e o nome. O "todas" de Nimb (p102) fica fora: é o mestre quem diz.
+- **A arma preferida da divindade vem do catálogo pelo NOME** (`engine.favoredWeaponsFromBook`): o verbete do deus a
+  escreve como o livro, e o item é achado pelo nome. Um nome que não acha uma arma só reprova a montagem do catálogo,
+  com o deus e o nome. O "todas" de Nimb (p102) fica fora: é o mestre quem diz.
 - **O que é da ARMA fica nas cartas dela**: a melhoria e a falta de proficiência
   moram em `attack:weapon:<id>`, e não na perícia (`mirrorWeaponAttackMods`). Luta é
   uma só para a mão inteira, e um bônus nela sobe a arma da outra mão. O dano, a
