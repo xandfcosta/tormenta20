@@ -38,9 +38,8 @@ var (
 // enginePayloadKeys liga cada chave da entrada do motor ao recurso embutido
 // que ela é.
 var enginePayloadKeys = map[string]string{
-	"items":         "items",
-	"classPowers":   "class-powers",
-	"generalPowers": "general-powers",
+	"items":       "items",
+	"classPowers": "class-powers",
 }
 
 func assembleEnginePayload() ([]byte, error) {

@@ -21,6 +21,7 @@ func TestEveryResourceTheEngineReadsInGoMatchesItsJSON(t *testing.T) {
 		{"races", raceAttributesFromBook(), &map[string]RaceAttributeEntry{}},
 		{"origins", originsFromBook(), &[]OriginDefinition{}},
 		{"race-defs", raceDefinitionsFromBook(), &[]RaceDefinition{}},
+		{"general-powers", generalPowersFromBook(), &[]GeneralPower{}},
 	} {
 		raw, ok := transcript.ResourceJSON(c.resource)
 		if !ok {
