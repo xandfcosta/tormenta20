@@ -37,12 +37,8 @@ func partnerGrantFromBook(grant *transcript.PartnerGrant) *PartnerGrant {
 	if grant == nil {
 		return nil
 	}
-	var tiers []PartnerTierAt
-	if grant.Tiers != nil {
-		tiers = slices.Clone(grant.Tiers)
-	}
 	return &PartnerGrant{
-		Tiers:     tiers,
+		Tiers:     slices.Clone(grant.Tiers),
 		Type:      grant.Type,
 		Upgrades:  grant.Upgrades,
 		Gives:     grant.Gives,
