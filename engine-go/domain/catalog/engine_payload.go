@@ -46,7 +46,6 @@ var enginePayloadKeys = map[string]string{
 	"origins":       "origins",
 	"classPowers":   "class-powers",
 	"generalPowers": "general-powers",
-	"grantedPowers": "granted-powers",
 	"racas":         "races",
 }
 
