@@ -126,8 +126,9 @@ levanta (p158).
 
 O `catalog.Resource` serve o `transcript` compilado, que sempre existe. O
 `s.catalogs` (`book.EngineCatalogs`) é um CAMPO que a bancada troca — há fixture
-com `{"items":[]}` de propósito. **Validação de regra lê o embutido**; o
-`s.catalogs` é do motor.
+com `{"items":[]}` de propósito, e ele só esvazia os poderes de classe, que
+ainda chegam pelo JSON: o resto o motor lê do livro em Go. **Validação de regra
+lê o embutido**; o `s.catalogs` é do motor.
 
 ### Quem lê o catálogo pelo JSON usa o tipo do `transcript`
 
