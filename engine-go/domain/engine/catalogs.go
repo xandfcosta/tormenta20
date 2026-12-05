@@ -247,13 +247,12 @@ type GrantedPower struct {
 	NaturalWeapon *NaturalWeapon `json:"naturalWeapon"`
 }
 
-// RaceAttributeEntry é a entrada de raça do `races.json` — o MESMO arquivo que o
-// forge lê para montar a carta de raça.
+// RaceAttributeEntry é a entrada de raça do livro (`transcript.Races`) — o MESMO
+// verbete que o forge lê para montar a carta de raça (`raceAttributesFromBook`).
 //
-// `Size` e `Speed` entraram na ALE-383, e o que importa é de ONDE: eles já
-// chegavam no payload e ninguém os lia. Transcrevê-los para o `race-defs.json`
-// teria criado uma TERCEIRA cópia do mesmo número do livro — que é exatamente
-// como `characters.displacement` passou a discordar do catálogo.
+// `Size` e `Speed` vêm DAQUI, e não de uma transcrição no `race-defs`: seria uma
+// TERCEIRA cópia do mesmo número do livro — que é exatamente como
+// `characters.displacement` passou a discordar do catálogo.
 type RaceAttributeEntry struct {
 	Name         string       `json:"name"`
 	AttributeMod AttributeMod `json:"atributoMod"`
@@ -345,10 +344,6 @@ type enginePayload struct {
 	Origins       []OriginDefinition `json:"origins"`
 	ClassPowers   []ClassPower       `json:"classPowers"`
 	GeneralPowers []GeneralPower     `json:"generalPowers"`
-	// NÃO se chama `Ancestries`: ascendência neste motor é a metade que o
-	// suraggel escolhe (`choice.ancestry`), e uma palavra por conceito. Isto é
-	// a tabela de atributo POR RAÇA, que o dump guarda sob `racas`.
-	RaceAttributes map[string]RaceAttributeEntry `json:"racas"`
 }
 
 // PrimeEngineCatalogs ingere o JSON dos catálogos num `Catalogs` indexado.
@@ -360,11 +355,10 @@ func PrimeEngineCatalogs(raw []byte) (*Catalogs, error) {
 		return nil, fmt.Errorf("PrimeEngineCatalogs: bad catalog JSON: %w", err)
 	}
 	c := &Catalogs{
-		itemsByID:     make(map[string]*CatalogItem, len(p.Items)),
-		racesByID:     make(map[string]*RaceDefinition, len(p.Races)),
-		generalByID:   make(map[string]*GeneralPower, len(p.GeneralPowers)),
-		generalByUid:  make(map[string]*GeneralPower, len(p.GeneralPowers)),
-		raceAttrsByID: make(map[string]*RaceAttributeEntry, len(p.RaceAttributes)),
+		itemsByID:    make(map[string]*CatalogItem, len(p.Items)),
+		racesByID:    make(map[string]*RaceDefinition, len(p.Races)),
+		generalByID:  make(map[string]*GeneralPower, len(p.GeneralPowers)),
+		generalByUid: make(map[string]*GeneralPower, len(p.GeneralPowers)),
 	}
 	for i := range p.Items {
 		c.itemsByID[p.Items[i].ID] = &p.Items[i]
@@ -399,8 +393,10 @@ func PrimeEngineCatalogs(raw []byte) (*Catalogs, error) {
 	// era o rótulo, então a mesma string guardada na ficha achava a raça nos
 	// DOIS índices. Slugificar o id desfez a coincidência e a busca por nome
 	// passou a devolver nil — sem erro, só o humano perdendo os +1.
-	for id := range p.RaceAttributes {
-		r := p.RaceAttributes[id]
+	attributes := raceAttributesFromBook()
+	c.raceAttrsByID = make(map[string]*RaceAttributeEntry, len(attributes))
+	for id := range attributes {
+		r := attributes[id]
 		c.raceAttrsByID[id] = &r
 	}
 	c.tormentaIDs, c.tormentaNaturalWeapons = tormentaPowersFromBook()
