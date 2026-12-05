@@ -102,6 +102,7 @@ func TestEveryResourceTheEngineReadsInGoMatchesItsJSON(t *testing.T) {
 		viaJSON  any
 	}{
 		{"partner-types", partnerTypesFromBook(), &[]PartnerType{}},
+		{"granted-powers", grantedPowersFromBook(), &[]GrantedPower{}},
 	} {
 		raw, ok := transcript.ResourceJSON(c.resource)
 		if !ok {

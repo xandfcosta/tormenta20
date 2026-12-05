@@ -234,9 +234,9 @@ type GeneralPower struct {
 	Partner *PartnerGrant `json:"partner"`
 }
 
-// GrantedPower é o poder concedido do deus — só o nome e os modificadores são
-// lidos (Bênção do Mana → maxPm). Indexado por NOME porque é o nome que o
-// `Character.godPowers` guarda.
+// GrantedPower é o poder concedido do deus, com o que soma na ficha: os
+// modificadores (Bênção do Mana → maxPm) e a arma natural. Indexado por NOME
+// porque é o nome que o `Character.godPowers` guarda.
 type GrantedPower struct {
 	// ID já existia no catálogo e ninguém o lia. Ele entrou quando a devoção
 	// virou fonte do coletor (ALE-397): toda fonte precisa de um `SourceID`
@@ -345,7 +345,6 @@ type enginePayload struct {
 	Origins       []OriginDefinition `json:"origins"`
 	ClassPowers   []ClassPower       `json:"classPowers"`
 	GeneralPowers []GeneralPower     `json:"generalPowers"`
-	GrantedPowers []GrantedPower     `json:"grantedPowers"`
 	// TormentaNaturalWeapons são as armas naturais dos poderes da Tormenta, por id: dos
 	// outros campos deles o motor só lê o id (p137).
 	TormentaNaturalWeapons map[string]NaturalWeapon `json:"tormentaNaturalWeapons"`
@@ -370,7 +369,6 @@ func PrimeEngineCatalogs(raw []byte) (*Catalogs, error) {
 		racesByID:     make(map[string]*RaceDefinition, len(p.Races)),
 		generalByID:   make(map[string]*GeneralPower, len(p.GeneralPowers)),
 		generalByUid:  make(map[string]*GeneralPower, len(p.GeneralPowers)),
-		grantedByName: make(map[string]*GrantedPower, len(p.GrantedPowers)),
 		raceAttrsByID: make(map[string]*RaceAttributeEntry, len(p.RaceAttributes)),
 		tormentaIDs:   make(map[string]bool, len(p.TormentaIDs)),
 
@@ -399,8 +397,10 @@ func PrimeEngineCatalogs(raw []byte) (*Catalogs, error) {
 			c.generalByUid[uid] = &p.GeneralPowers[i]
 		}
 	}
-	for i := range p.GrantedPowers {
-		c.grantedByName[p.GrantedPowers[i].Name] = &p.GrantedPowers[i]
+	granted := grantedPowersFromBook()
+	c.grantedByName = make(map[string]*GrantedPower, len(granted))
+	for i := range granted {
+		c.grantedByName[granted[i].Name] = &granted[i]
 	}
 	c.partnerTypes = partnerTypesByID(partnerTypesFromBook())
 	// Pela CHAVE do mapa, que é o id, e não pelo `Name` de dentro (ALE-404).
