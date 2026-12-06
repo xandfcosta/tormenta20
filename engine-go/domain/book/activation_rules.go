@@ -1,7 +1,6 @@
 package book
 
 import (
-	"encoding/json"
 	"strconv"
 
 	"t20engine/domain/engine"
@@ -18,9 +17,9 @@ import (
 //
 // # O que é COBRADO e o que é só crachá
 //
-// "1/cena" e "1/dia" são cobrados — eles têm contador no banco. Um "3/dia" e um
-// "1/rodada" saem como crachá e nada mais, e isso é decisão registrada, não
-// esquecimento: a mesa conta rodadas, a ficha não.
+// "1/cena" e "1/dia" são cobrados — eles têm contador no banco. O "1/rodada"
+// sai como crachá e nada mais, e isso é decisão registrada, não esquecimento: a
+// mesa conta rodadas, a ficha não.
 //
 // O REGISTRO em si mora no `activations.go`, ao lado: ler o catálogo é uma
 // coisa, decidir a partir dele é outra, e por isso são dois arquivos.
@@ -35,21 +34,19 @@ import (
 // coisas eram um `switch` só, "a ficha não conta rodadas" era uma ausência no
 // meio de um `case` — e ausência não se lê (ALE-365).
 func ChargedScope(spec Activation) string {
-	limit, err := engine.ParseUsageLimit(unquoted(spec.Uses))
+	limit, err := engine.ParseUsageLimit(usesOf(spec))
 	if err != nil || !limit.ChargedBySheet() {
 		return ""
 	}
 	return string(limit.Window)
 }
 
-// unquoted tira as aspas do JSON cru do `uses`. Ele é cru porque o catálogo
-// escreve naturezas diferentes ali — ver o `activations.go`.
-func unquoted(raw json.RawMessage) string {
-	var text string
-	if json.Unmarshal(raw, &text) != nil {
+// usesOf é o limite de usos escrito, ou "" quando a ativação não tem limite.
+func usesOf(spec Activation) string {
+	if spec.Uses == nil {
 		return ""
 	}
-	return text
+	return *spec.Uses
 }
 
 // CostIsVariable diz que o custo é NEGOCIADO com a mesa, e não um número.
@@ -63,11 +60,10 @@ func CostIsVariable(spec Activation) bool {
 // confundir os dois é o que faria um poder de graça ser tratado como negociado
 // com a mesa.
 func ActivationPm(spec Activation) int {
-	var number int
-	if json.Unmarshal(spec.PmCost, &number) == nil {
-		return number
+	if spec.PmCost.Written != "" {
+		return -1
 	}
-	return -1
+	return spec.PmCost.Fixed
 }
 
 // ── a DECISÃO de usar ────────────────────────────────────────────────────────

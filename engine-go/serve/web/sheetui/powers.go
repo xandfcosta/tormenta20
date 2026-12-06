@@ -1,9 +1,7 @@
 package sheetui
 
 import (
-	"encoding/json"
 	"sort"
-	"strconv"
 	"strings"
 	"t20engine/app/character"
 
@@ -70,8 +68,8 @@ type powerRow struct {
 	// SortPM é o custo para ORDENAR as Ações, lido do verbete pela mesma razão do
 	// `Action`: desmontar o `Cost` lia o "2+" da Fúria como zero.
 	SortPM int
-	// Limit é o crachá do limite: "1/cena", "3/dia". Cobrado só nos dois
-	// primeiros; ver `book.ChargedScope`.
+	// Limit é o crachá do limite: "1/cena", "1/dia" ou "1/rodada". Cobrado só
+	// nos dois primeiros; ver `book.ChargedScope`.
 	Limit string
 	// Spent é "usado 1/1 cena", e só existe para o limite que a ficha cobra.
 	Spent string
@@ -252,27 +250,23 @@ func stanceFlag(spec book.Activation) string {
 	return ""
 }
 
-// limitBadge é o que a TELA escreve do limite: "1/cena", "3/dia", ou "".
+// limitBadge é o que a TELA escreve do limite: "1/cena", "1/dia", "1/rodada", ou "".
 //
 // Ele ficou na cena quando as regras de ativação subiram para o `domain/book`
 // (ALE-351), e a linha entre os dois é a mesma do guia: o `book.ChargedScope`
-// decide o que a ficha COBRA, este escreve o que a pessoa LÊ. Um "3/dia" sai
+// decide o que a ficha COBRA, este escreve o que a pessoa LÊ. O "1/rodada" sai
 // como crachá e não é cobrado — a mesma entrada, duas respostas.
 func limitBadge(spec book.Activation) string {
-	raw := string(spec.Uses)
-	switch raw {
-	case "", "null":
+	if spec.Uses == nil {
 		return ""
-	case `"cena"`:
-		return "1/cena"
-	case `"dia"`:
-		return "1/dia"
-	case `"rodada"`:
-		return "1/rodada"
 	}
-	var number int
-	if json.Unmarshal(spec.Uses, &number) == nil {
-		return strconv.Itoa(number) + "/dia"
+	switch *spec.Uses {
+	case "cena":
+		return "1/cena"
+	case "dia":
+		return "1/dia"
+	case "rodada":
+		return "1/rodada"
 	}
 	return ""
 }
