@@ -371,8 +371,8 @@ func PowerCatalogs() {
 			origensPorId[o.ID] = o
 		}
 		poderesDeClassePorID = map[string]ClassPower{}
-		// Não é `ListOf`: o arquivo guarda verbete e concessão em linhas
-		// separadas desde a ALE-403, e quem as junta é o `resolvedClassPowers`.
+		// O arquivo guarda verbete e concessão em linhas separadas desde a
+		// ALE-403, e quem as junta é o `resolvedClassPowers`.
 		for _, p := range resolvedClassPowers() {
 			poderesDeClassePorID[p.ID] = p
 		}

@@ -1,14 +1,12 @@
 package book
 
 import (
-	"encoding/json"
 	"fmt"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
-	"t20engine/domain/catalog"
 	"t20engine/domain/engine"
 	"t20engine/domain/search"
 
@@ -297,11 +295,7 @@ type Weapon struct {
 
 // Armor serve armadura E escudo: os dois trazem os mesmos três
 // números, e o livro os apresenta na mesma tabela (p154).
-type Armor struct {
-	Defense int  `json:"defense"`
-	Penalty int  `json:"penalty"`
-	Heavy   bool `json:"heavy"`
-}
+type Armor = transcript.ArmorStats
 
 // ── a leitura, uma vez só ────────────────────────────────────────────────────
 
@@ -337,7 +331,7 @@ func Catalogs() GMCatalogs {
 			return byName(a.Name, b.Name)
 		})
 
-		acervo.Items = ListOf[Item]("items")
+		acervo.Items = itemsFromTranscript()
 		expandComposedItems(acervo.Items)
 		slices.SortStableFunc(acervo.Items, func(a, b Item) int {
 			return byName(a.Name, b.Name)
@@ -346,26 +340,13 @@ func Catalogs() GMCatalogs {
 	return acervo
 }
 
-// ListOf lê um recurso guardado como ARRAY.
-func ListOf[T any](name string) []T {
-	raw, ok := catalog.Resource(name)
-	if !ok {
-		return nil
-	}
-	var list []T
-	if err := json.Unmarshal(raw, &list); err != nil {
-		return nil
-	}
-	return list
-}
-
 // FlattenedPowers junta os três catálogos de poder numa lista só: habilidade de
 // classe, poder geral/de combate e poder concedido pelos deuses.
 func FlattenedPowers() []Power {
 	var outside []Power
 
-	// Não é `ListOf`: desde a ALE-403 o arquivo tem o VERBETE (a regra, sem
-	// classe) e a CONCESSÃO (a classe e o nível, apontando). O acervo lista
+	// Desde a ALE-403 o arquivo tem o VERBETE (a regra, sem classe) e a
+	// CONCESSÃO (a classe e o nível, apontando). O acervo lista
 	// concessões — uma linha por poder que uma classe dá —, e uma linha de
 	// verbete aqui apareceria sem fonte.
 	for _, p := range resolvedClassPowers() {
