@@ -28,7 +28,6 @@ import "sync"
 // SpellProgression é o que uma classe conjuradora destrava, e quando.
 type SpellProgression struct {
 	List      string `json:"list"`
-	Attribute string `json:"attribute"`
 	MaxCircle int    `json:"maxCircle"`
 	// UnlockLevel é o nível em que cada círculo abre. NULO significa "esta
 	// classe nunca chega lá" — o Bardo e o Druida param no 4º, o Paladino no 1º.
