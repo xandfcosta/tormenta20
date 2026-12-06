@@ -62,11 +62,13 @@ var classPowersWithModifiersOnce = sync.OnceValue(func() []PowerModifiers {
 // id, nome, descrição, página — e não carrega modificador nenhum, então quem
 // precisa saber o que um poder geral CONCEDE não tinha a quem perguntar.
 //
-// O recurso é lido como ARRAY e sem resolução de apontamento, ao contrário do
-// de classe: `general-powers.json` não tem `powerUid`.
+// A ficha o pergunta a cada página: a lista é lida do livro em Go uma vez, e
+// quem chama recebe uma cópia.
 func GeneralPowersWithModifiers() []PowerModifiers {
-	return ListOf[PowerModifiers]("general-powers")
+	return slices.Clone(generalPowersWithModifiersOnce())
 }
+
+var generalPowersWithModifiersOnce = sync.OnceValue(powerModifiersFromTranscript)
 
 // PowerTeachingSpells é um poder que ENSINA magia, com o que ele oferece.
 type PowerTeachingSpells struct {

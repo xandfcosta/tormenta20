@@ -16,7 +16,7 @@ func classPowersFromBook() []ClassPower {
 			Name:           p.Name,
 			Partner:        partnerGrantFromBook(p.Partner),
 			MinLevel:       p.MinLevel,
-			Modifiers:      modifiersFromBook(p.Modifiers),
+			Modifiers:      ModifiersFromBook(p.Modifiers),
 			BookPage:       p.BookPage,
 			ProficientWith: proficiencyReachesFromBook(p.ProficientWith),
 		}
@@ -36,13 +36,13 @@ func classPowersFromBook() []ClassPower {
 					FirstStepLevel:  b.Degrees.FirstStepLevel,
 					StepEveryLevels: b.Degrees.StepEveryLevels,
 				},
-				Modifiers: modifiersFromBook(b.Modifiers),
+				Modifiers: ModifiersFromBook(b.Modifiers),
 				MeleeOnly: b.MeleeOnly,
 				Split:     b.Split,
 			}
 		}
 		if a := p.BoostAddOn; a != nil {
-			power.BoostAddOn = &ClassPowerBoostAddOn{Boost: a.Boost, PM: a.PM, Modifiers: modifiersFromBook(a.Modifiers)}
+			power.BoostAddOn = &ClassPowerBoostAddOn{Boost: a.Boost, PM: a.PM, Modifiers: ModifiersFromBook(a.Modifiers)}
 		}
 		power.ExtraStrike = copyOf(p.ExtraStrike)
 		power.FavoredWeaponDie = copyOf(p.FavoredWeaponDie)

@@ -11,7 +11,7 @@ func generalPowersFromBook() []GeneralPower {
 			ID:        p.ID,
 			Uid:       p.UID,
 			Name:      p.Name,
-			Modifiers: modifiersFromBook(p.Modifiers),
+			Modifiers: ModifiersFromBook(p.Modifiers),
 			Partner:   partnerGrantFromBook(p.Partner),
 		}
 	}

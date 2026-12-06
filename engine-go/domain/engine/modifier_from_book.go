@@ -58,9 +58,12 @@ func modifierFromBook(m transcript.Modifier) Modifier {
 	return out
 }
 
-// modifiersFromBook converte a lista inteira, e a deixa ausente ou vazia como o livro a escreveu: o campo
-// que o JSON omite quando vazio chega nil, e o `modifiers` do item, que ele escreve sempre, chega vazio.
-func modifiersFromBook(mods []transcript.Modifier) []Modifier {
+// ModifiersFromBook converte a lista inteira, e a deixa ausente ou vazia como o livro a escreveu: o campo
+// que o JSON omite quando vazio chega nil, e o `modifiers` do item, que ele escreve sempre, chega vazio. É a
+// porta única da conversão de unidade: o `book` também a usa quando lê o livro em Go.
+//
+//	mods := engine.ModifiersFromBook(transcript.GeneralPowers[0].Modifiers)
+func ModifiersFromBook(mods []transcript.Modifier) []Modifier {
 	if mods == nil {
 		return nil
 	}
@@ -71,7 +74,7 @@ func modifiersFromBook(mods []transcript.Modifier) []Modifier {
 	return out
 }
 
-// bookStrings copia a lista do livro, para o motor não escrever no valor compilado. Como o modifiersFromBook,
+// bookStrings copia a lista do livro, para o motor não escrever no valor compilado. Como o ModifiersFromBook,
 // ela fica ausente ou vazia como o livro a escreveu.
 func bookStrings(s []string) []string {
 	return slices.Clone(s)

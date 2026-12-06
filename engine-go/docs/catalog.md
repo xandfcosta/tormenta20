@@ -326,6 +326,13 @@ ao oráculo e ao `TestNoCatalogReaderDropsAFieldSilently`, que casa as structs
 pelas chaves. O JSON do `Modifier` não sai por outro motivo: é a forma que o
 banco grava e relê (`active_effects` e `campaign_grants`).
 
+**O `book` também passa a ler o livro em Go, um recurso por vez.** O leitor
+mora num arquivo `transcript_<recurso>.go` do `book`, e o modificador passa
+pela mesma porta do motor, o `engine.ModifiersFromBook`. O oráculo dele é o
+`TestEveryResourceTheBookReadsInGoMatchesItsJSON`, e os dois oráculos apontam
+o verbete que difere pelo `transcript.FirstDifference`. O recurso que ainda não
+tem leitor em Go chega pelo `catalog.Resource`, decodificado uma vez.
+
 ### A LEITURA de tabela e de verbete mora no `bookpdf`
 
 `Book.LootRows`, `RangesThatDontClose` e `Book.EntriesByName` guardam as

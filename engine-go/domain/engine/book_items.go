@@ -19,7 +19,7 @@ func itemsFromBook() []CatalogItem {
 			Equip:     item.Equip,
 			Slots:     item.Slots,
 			AppliesTo: bookStrings(item.AppliesTo),
-			Modifiers: modifiersFromBook(item.Modifiers),
+			Modifiers: ModifiersFromBook(item.Modifiers),
 			SkillTies: slices.Clone(item.SkillTies),
 			Esoteric:  item.Esoteric,
 		}
@@ -39,7 +39,7 @@ func itemsFromBook() []CatalogItem {
 		if b := item.Boost; b != nil {
 			boost := &ItemBoost{
 				PM:           b.PM,
-				Modifiers:    modifiersFromBook(b.Modifiers),
+				Modifiers:    ModifiersFromBook(b.Modifiers),
 				HitPointCost: b.HitPointCost,
 				AgainstOneOf: bookStrings(b.AgainstOneOf),
 			}

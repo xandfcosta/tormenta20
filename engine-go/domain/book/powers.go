@@ -379,7 +379,7 @@ func PowerCatalogs() {
 			poderesDeClassePorID[p.ID] = p
 		}
 		poderesGeraisPorID = map[string]GeneralPower{}
-		for _, p := range ListOf[GeneralPower]("general-powers") {
+		for _, p := range generalPowersFromTranscript() {
 			poderesGeraisPorID[p.ID] = p
 		}
 		// O recurso da Tormenta é um MAPA por id, e não lista: lido com

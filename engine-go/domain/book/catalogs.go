@@ -393,13 +393,7 @@ func FlattenedPowers() []Power {
 		})
 	}
 
-	for _, p := range ListOf[struct {
-		ID          string `json:"id"`
-		Name        string `json:"name"`
-		Kind        string `json:"kind"`
-		Description string `json:"description"`
-		BookPage    int    `json:"bookPage"`
-	}]("general-powers") {
+	for _, p := range generalPowersFromTranscript() {
 		outside = append(outside, Power{
 			ID: "general." + p.ID, Name: p.Name, Source: "Geral · " + p.Kind,
 			Description: p.Description, Requires: PowerRequirements(p.ID), BookPage: p.BookPage,
