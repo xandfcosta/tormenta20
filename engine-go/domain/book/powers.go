@@ -1,13 +1,11 @@
 package book
 
 import (
-	"encoding/json"
 	"slices"
 	"sort"
 	"strings"
 	"sync"
 
-	"t20engine/domain/catalog"
 	"t20engine/domain/catalog/transcript"
 	"t20engine/domain/engine"
 )
@@ -382,13 +380,7 @@ func PowerCatalogs() {
 		for _, p := range generalPowersFromTranscript() {
 			poderesGeraisPorID[p.ID] = p
 		}
-		// O recurso da Tormenta é um MAPA por id, e não lista: lido com
-		// `ListOf`, ele voltava vazio em silêncio (ALE-493).
-		var tormenta map[string]GeneralPower
-		if raw, ok := catalog.Resource("tormenta-powers"); ok {
-			_ = json.Unmarshal(raw, &tormenta)
-		}
-		for id, p := range tormenta {
+		for id, p := range tormentaPowersFromTranscript() {
 			p.ID, p.Kind = id, "tormenta"
 			poderesGeraisPorID[id] = p
 		}
