@@ -157,7 +157,7 @@ func SortByName[T any](list []T, name func(T) string) {
 
 // ClassesWithKnownExpertises junta o catálogo mínimo com o que se DERIVA do resto.
 func ClassesWithKnownExpertises() []Class {
-	classes := ListOf[Class]("classes")
+	classes := classesFromTranscript()
 
 	powers := map[string]int{}
 	for _, p := range FlattenedPowers() {
