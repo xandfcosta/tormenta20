@@ -320,7 +320,9 @@ func Catalogs() GMCatalogs {
 			return byName(a.Name, b.Name)
 		})
 
-		acervo.Spells = MapOf[Spell]("spells")
+		for _, spell := range spellsFromTranscript() {
+			acervo.Spells = append(acervo.Spells, spell)
+		}
 		// Magia ordena por CÍRCULO e depois por nome: o mestre procura "o que
 		// existe de 3º círculo", e alfabético puro embaralharia os círculos.
 		slices.SortStableFunc(acervo.Spells, func(a, b Spell) int {
@@ -342,26 +344,6 @@ func Catalogs() GMCatalogs {
 		})
 	})
 	return acervo
-}
-
-// MapOf lê um recurso guardado como OBJETO por id e devolve os valores.
-//
-// Catálogo ausente ou malformado devolve lista vazia em vez de derrubar a Mesa:
-// a ferramenta abre sem aquela aba, e as outras três continuam servindo.
-func MapOf[T any](name string) []T {
-	raw, ok := catalog.Resource(name)
-	if !ok {
-		return nil
-	}
-	var byID map[string]T
-	if err := json.Unmarshal(raw, &byID); err != nil {
-		return nil
-	}
-	outside := make([]T, 0, len(byID))
-	for _, v := range byID {
-		outside = append(outside, v)
-	}
-	return outside
 }
 
 // ListOf lê um recurso guardado como ARRAY.
