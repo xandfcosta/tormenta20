@@ -1,6 +1,10 @@
 package book
 
-import "t20engine/domain/catalog/transcript"
+import (
+	"slices"
+
+	"t20engine/domain/catalog/transcript"
+)
 
 // racesFromTranscript são as raças do livro (p18-31) no que a tela lê delas, por id, direto em Go: o tamanho, o
 // deslocamento, a visão, a regra de atributo, as ascendências e o resumo de cada habilidade. A penalidade e as
@@ -23,6 +27,7 @@ func racesFromTranscript() map[string]Race {
 				Exclude: r.AttributeRule.Exclude,
 			},
 			Ancestries: cloneOrNil(r.Ancestries),
+			Abilities:  slices.Clone(r.Abilities),
 			BookPage:   r.BookPage,
 		}
 		if mods := r.AttributeRule.Mods; len(mods) > 0 {
@@ -30,12 +35,6 @@ func racesFromTranscript() map[string]Race {
 			for _, e := range mods {
 				race.AttributeMod.Mods[e.Key] = e.Value
 			}
-		}
-		if r.Abilities != nil {
-			race.Abilities = make([]RaceTrait, len(r.Abilities))
-		}
-		for i, a := range r.Abilities {
-			race.Abilities[i] = RaceTrait{Name: a.Name, Summary: a.Summary}
 		}
 		out[r.ID] = race
 	}

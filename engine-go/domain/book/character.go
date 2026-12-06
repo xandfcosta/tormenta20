@@ -11,10 +11,8 @@ import (
 	"golang.org/x/text/language"
 )
 
-type RaceTrait struct {
-	Name    string `json:"name"`
-	Summary string `json:"summary"`
-}
+// RaceTrait é o resumo de uma habilidade de raça, como o livro o escreve.
+type RaceTrait = transcript.RaceAbilitySummary
 
 type Race struct {
 	ID             string        `json:"id"`
