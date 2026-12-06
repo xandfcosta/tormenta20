@@ -30,7 +30,7 @@ func originsFromBook() []OriginDefinition {
 			UniquePower: OriginBenefit{
 				ID:        unique.ID,
 				Name:      unique.Name,
-				Modifiers: modifiersFromBook(unique.Modifiers),
+				Modifiers: ModifiersFromBook(unique.Modifiers),
 				Partner:   partnerGrantFromBook(unique.Partner),
 			},
 		}

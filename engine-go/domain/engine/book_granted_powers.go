@@ -9,7 +9,7 @@ func grantedPowersFromBook() []GrantedPower {
 		out[i] = GrantedPower{
 			ID:            p.ID,
 			Name:          p.Name,
-			Modifiers:     modifiersFromBook(p.Modifiers),
+			Modifiers:     ModifiersFromBook(p.Modifiers),
 			NaturalWeapon: copyOf(p.NaturalWeapon),
 		}
 	}

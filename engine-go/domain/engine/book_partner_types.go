@@ -15,7 +15,7 @@ func partnerTypesFromBook() []PartnerType {
 		for _, tier := range kind.Tiers {
 			tiers = append(tiers, PartnerTier{
 				Tier:       tier.Tier,
-				Modifiers:  modifiersFromBook(tier.Modifiers),
+				Modifiers:  ModifiersFromBook(tier.Modifiers),
 				Unmodeled:  tier.Unmodeled,
 				LandMetres: tier.LandMetres,
 				FlyMetres:  tier.FlyMetres,
@@ -42,6 +42,6 @@ func partnerGrantFromBook(grant *transcript.PartnerGrant) *PartnerGrant {
 		Type:      grant.Type,
 		Upgrades:  grant.Upgrades,
 		Gives:     grant.Gives,
-		Modifiers: modifiersFromBook(grant.Modifiers),
+		Modifiers: ModifiersFromBook(grant.Modifiers),
 	}
 }

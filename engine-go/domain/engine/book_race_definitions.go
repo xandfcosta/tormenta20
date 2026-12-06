@@ -39,12 +39,12 @@ func raceAbilitiesFromBook(abilities []transcript.RaceAbility) []RaceAbility {
 		out[i] = RaceAbility{
 			ID:             a.ID,
 			Name:           a.Name,
-			Modifiers:      modifiersFromBook(a.Modifiers),
+			Modifiers:      ModifiersFromBook(a.Modifiers),
 			Ancestry:       a.Ancestry,
 			ProficientWith: proficiencyReachesFromBook(a.ProficientWith),
 		}
 		for _, v := range a.Variants {
-			out[i].Variants = append(out[i].Variants, RaceAbilityVariant{ID: v.ID, Modifiers: modifiersFromBook(v.Modifiers)})
+			out[i].Variants = append(out[i].Variants, RaceAbilityVariant{ID: v.ID, Modifiers: ModifiersFromBook(v.Modifiers)})
 		}
 		if a.Choice != nil {
 			out[i].Choice = &RaceAbilityChoice{SwapFor: a.Choice.SwapFor}
