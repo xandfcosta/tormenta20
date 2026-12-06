@@ -367,7 +367,7 @@ func PowerCatalogs() {
 		// slug, e indexar pelo rótulo só funcionava enquanto o id do catálogo
 		// ERA o rótulo.
 		origensPorId = map[string]Origin{}
-		for _, o := range ListOf[Origin]("origins") {
+		for _, o := range originsFromTranscript() {
 			origensPorId[o.ID] = o
 		}
 		poderesDeClassePorID = map[string]ClassPower{}

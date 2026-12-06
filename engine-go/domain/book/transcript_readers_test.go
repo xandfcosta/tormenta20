@@ -18,6 +18,7 @@ func TestEveryResourceTheBookReadsInGoMatchesItsJSON(t *testing.T) {
 		{"general-powers", generalPowersFromTranscript(), &[]GeneralPower{}},
 		{"general-powers", powerModifiersFromTranscript(), &[]PowerModifiers{}},
 		{"tormenta-powers", tormentaPowersFromTranscript(), &map[string]GeneralPower{}},
+		{"origins", originsFromTranscript(), &[]Origin{}},
 	} {
 		raw, ok := transcript.ResourceJSON(c.resource)
 		if !ok {
