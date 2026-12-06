@@ -2,13 +2,11 @@ package book
 
 import (
 	"cmp"
-	"encoding/json"
 	"math"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
-	"t20engine/domain/catalog"
 	"t20engine/domain/creature"
 	"t20engine/domain/search"
 
@@ -92,13 +90,7 @@ var (
 
 func Creatures() []Entry {
 	bestiarioUmaVez.Do(func() {
-		raw, ok := catalog.Resource("bestiary")
-		if !ok {
-			return
-		}
-		// Catálogo ausente é degradação NORMAL: a ferramenta abre vazia em vez
-		// de derrubar a Mesa inteira.
-		_ = json.Unmarshal(raw, &bestiario)
+		bestiario = creaturesFromTranscript()
 	})
 	return bestiario
 }
