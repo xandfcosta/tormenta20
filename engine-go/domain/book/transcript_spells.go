@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"t20engine/domain/catalog/transcript"
+	"t20engine/domain/engine"
 )
 
 // spellsFromTranscript são as magias do livro, por id, direto em Go.
@@ -29,9 +30,9 @@ func spellsFromTranscript() map[string]Spell {
 			Classes:        slices.Clone(s.Classes),
 			BookPage:       s.BookPage,
 			Rolls:          cloneOrNil(s.Rolls),
-			TurnRoll:       copyOrNil(s.TurnRoll),
-			Actions:        copyOrNil(s.Actions),
-			Lingering:      copyOrNil(s.Lingering),
+			TurnRoll:       engine.CopyOf(s.TurnRoll),
+			Actions:        engine.CopyOf(s.Actions),
+			Lingering:      engine.CopyOf(s.Lingering),
 		}
 		if s.Resistance != nil {
 			spell.Resistance = *s.Resistance
@@ -48,13 +49,4 @@ func spellsFromTranscript() map[string]Spell {
 		out[s.ID] = spell
 	}
 	return out
-}
-
-// copyOrNil devolve uma cópia do valor apontado, para quem lê não alcançar o livro por um ponteiro.
-func copyOrNil[T any](v *T) *T {
-	if v == nil {
-		return nil
-	}
-	c := *v
-	return &c
 }

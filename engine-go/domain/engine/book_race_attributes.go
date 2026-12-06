@@ -15,7 +15,7 @@ func raceAttributesFromBook() map[string]RaceAttributeEntry {
 			Value:   rule.Value,
 			Exclude: rule.Exclude,
 		}
-		mod.Penalty = copyOf(rule.Penalty)
+		mod.Penalty = CopyOf(rule.Penalty)
 		if rule.Variants != nil {
 			mod.Variants = make(map[string]orderedInts, len(rule.Variants))
 			for _, v := range rule.Variants {

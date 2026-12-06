@@ -49,7 +49,7 @@ func raceAbilitiesFromBook(abilities []transcript.RaceAbility) []RaceAbility {
 		if a.Choice != nil {
 			out[i].Choice = &RaceAbilityChoice{SwapFor: a.Choice.SwapFor}
 		}
-		out[i].NaturalWeapon = copyOf(a.NaturalWeapon)
+		out[i].NaturalWeapon = CopyOf(a.NaturalWeapon)
 	}
 	return out
 }
