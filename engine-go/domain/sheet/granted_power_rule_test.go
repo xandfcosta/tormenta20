@@ -22,7 +22,18 @@ func TestEveryGrantedPowerCanBeTheConditionOfATableRule(t *testing.T) {
 	for _, option := range book.RuleOptions(engine.RuleOnPower) {
 		offered[option.ID] = true
 	}
-	powers := book.ListOf[book.GrantedPower]("granted-powers")
+	// Todo poder concedido tem um deus, então a união dos poderes de cada deus é o catálogo inteiro.
+	var powers []book.GrantedPower
+	seen := map[string]bool{}
+	_, _, gods := book.CharacterCatalogs()
+	for _, g := range gods {
+		for _, power := range book.GrantedPowersOf(g.ID) {
+			if !seen[power.ID] {
+				seen[power.ID] = true
+				powers = append(powers, power)
+			}
+		}
+	}
 	for _, power := range powers {
 		if !offered[power.ID] {
 			t.Errorf("a regra da mesa não oferece %s (%s) como condição", power.Name, power.ID)
