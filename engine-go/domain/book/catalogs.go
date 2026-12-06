@@ -337,7 +337,7 @@ func Catalogs() GMCatalogs {
 			return byName(a.Name, b.Name)
 		})
 
-		acervo.Items = ListOf[Item]("items")
+		acervo.Items = itemsFromTranscript()
 		expandComposedItems(acervo.Items)
 		slices.SortStableFunc(acervo.Items, func(a, b Item) int {
 			return byName(a.Name, b.Name)
