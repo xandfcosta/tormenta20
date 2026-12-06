@@ -297,11 +297,7 @@ type Weapon struct {
 
 // Armor serve armadura E escudo: os dois trazem os mesmos três
 // números, e o livro os apresenta na mesma tabela (p154).
-type Armor struct {
-	Defense int  `json:"defense"`
-	Penalty int  `json:"penalty"`
-	Heavy   bool `json:"heavy"`
-}
+type Armor = transcript.ArmorStats
 
 // ── a leitura, uma vez só ────────────────────────────────────────────────────
 

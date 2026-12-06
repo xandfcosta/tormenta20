@@ -22,15 +22,9 @@ type Consumable struct {
 
 // ImmediateGain é o PV/PM que um consumível devolve na hora. O `Dice` é a
 // rolagem que a MESA faz — a ficha não rola por ninguém.
-type ImmediateGain struct {
-	HP *GainRoll `json:"hp"`
-	MP *GainRoll `json:"mp"`
-}
+type ImmediateGain = transcript.InstantRecovery
 
-type GainRoll struct {
-	Dice  string `json:"dice"`
-	Bonus int    `json:"bonus"`
-}
+type GainRoll = transcript.RecoveryDice
 
 // PoisonEffect é o veneno (p161-162). A CD é de quem aplica, com a Inteligência (p161), e quem a
 // escreve é a `sheet.WrittenPoison`; DcBonus é o que o próprio veneno soma a ela (a Beladona, +5).
