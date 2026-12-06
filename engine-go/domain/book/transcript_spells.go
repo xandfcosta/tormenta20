@@ -1,17 +1,12 @@
 package book
 
 import (
-	"bytes"
-	"encoding/json"
-	"fmt"
 	"slices"
 
 	"t20engine/domain/catalog/transcript"
 )
 
-// spellsFromTranscript são as magias do livro, por id, direto em Go. Os
-// modificadores do buff ficam crus porque a ficha os grava como estão. Os bytes
-// saem do mesmo codificador do recurso: compacto e sem escapar `<`, `>` e `&`.
+// spellsFromTranscript são as magias do livro, por id, direto em Go.
 func spellsFromTranscript() map[string]Spell {
 	out := make(map[string]Spell, len(transcript.Spells))
 	for _, s := range transcript.Spells {
@@ -48,7 +43,7 @@ func spellsFromTranscript() map[string]Spell {
 			spell.Augments[i] = *spellAugmentFromTranscript(&s.Augments[i])
 		}
 		if s.Buff != nil {
-			spell.Buff = &SpellBuff{DefaultScope: s.Buff.DefaultScope, Modifiers: rawBuffModifiers(s.ID, s.Buff.Modifiers)}
+			spell.Buff = &SpellBuff{DefaultScope: s.Buff.DefaultScope, Modifiers: slices.Clone(s.Buff.Modifiers)}
 		}
 		out[s.ID] = spell
 	}
@@ -62,15 +57,4 @@ func copyOrNil[T any](v *T) *T {
 	}
 	c := *v
 	return &c
-}
-
-func rawBuffModifiers(spellID string, modifiers []transcript.Modifier) json.RawMessage {
-	var buf bytes.Buffer
-	enc := json.NewEncoder(&buf)
-	enc.SetEscapeHTML(false)
-	if err := enc.Encode(modifiers); err != nil {
-		// Modificador que não se serializa é binário quebrado: não há buff certo a gravar.
-		panic(fmt.Sprintf("book: os modificadores do buff de %q não se serializam: %v", spellID, err))
-	}
-	return bytes.TrimRight(buf.Bytes(), "\n")
 }

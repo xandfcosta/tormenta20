@@ -118,14 +118,14 @@ func IsHealingRoll(r SpellRoll) bool {
 	return r.Kind == healingKind
 }
 
-// SpellBuff é o efeito em curso que a magia aplica: os modificadores, crus, para gravarem byte a byte como o
-// livro transcrito os tem.
+// SpellBuff é o efeito em curso que a magia aplica: os modificadores como o livro os escreve, que quem aplica o
+// buff serializa ao gravar.
 type SpellBuff struct {
 	// DefaultScope só existe onde a magia NÃO PODE dizer quanto o efeito dura: a instantânea, cuja
 	// consequência não é a magia, e a definida sem quantia. Nos outros casos ele era uma cópia da duração e
 	// foi apagado — quem recusa o retorno dele é o `TestEveryBuffLastsAsLongAsItsSpell`.
-	DefaultScope string          `json:"defaultScope"`
-	Modifiers    json.RawMessage `json:"modifiers"`
+	DefaultScope string                `json:"defaultScope"`
+	Modifiers    []transcript.Modifier `json:"modifiers"`
 }
 
 // AugmentKindName: o livro separa o que AUMENTA um efeito do que o
