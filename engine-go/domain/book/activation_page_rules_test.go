@@ -8,7 +8,7 @@ import "testing"
 // escreve página só quando nenhum dono tem: o benefício de origem.
 func TestNoActivationRepeatsItsOwnersPage(t *testing.T) {
 	measured := 0
-	for _, a := range transcribedActivations() {
+	for _, a := range activationsFromTranscript() {
 		measured++
 		page := entryOf(a).page
 		switch {

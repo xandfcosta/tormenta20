@@ -1,11 +1,9 @@
 package book
 
 import (
-	"encoding/json"
 	"slices"
 	"sync"
 
-	"t20engine/domain/catalog"
 	"t20engine/domain/catalog/transcript"
 	"t20engine/domain/engine"
 )
@@ -22,7 +20,7 @@ import (
 // na cena, e hoje é o `activation_rules.go`, ao lado. A razão é a mesma frase
 // acima: quem DECIDE é o caso de uso, e ele não alcança o `serve/web`.
 //
-// O que continua sendo da tela é o CRACHÁ ("1/cena", "3/dia") — a mesma entrada
+// O que continua sendo da tela é o CRACHÁ ("1/cena", "1/rodada") — a mesma entrada
 // responde duas coisas, e só uma delas é cobrada.
 
 // Activation é a entrada do registro de ativações: id, nome, tipo, PM e página,
@@ -33,15 +31,12 @@ type Activation struct {
 	Name   string `json:"name"`
 	Kind   string `json:"kind"`
 	Action string `json:"action"`
-	// PmCost é CRU porque o catálogo escreve duas coisas nele: um número, ou a
-	// palavra "variavel" — 33 das 411 ativações são variáveis. Tipar como `int`
-	// NÃO estoura: o `json.Unmarshal` de uma lista guarda o erro de tipo daquele
-	// campo, segue em frente e deixa ZERO no lugar. O poder de custo variável
-	// apareceria como "0 PM" com o botão ATIVO, e usá-lo não cobraria nada.
-	PmCost json.RawMessage `json:"pmCost"`
-	// Uses é `null`, "cena", "dia" ou um número — por isso ele é cru: os três
-	// significam coisas diferentes e só dois são cobrados.
-	Uses json.RawMessage `json:"uses"`
+	// PmCost é o custo como o livro o escreve: um número, ou o texto "variavel" quando o custo é negociado com a
+	// mesa (ver `ActivationPm`).
+	PmCost transcript.PMCost `json:"pmCost"`
+	// Uses é o limite de usos: nenhum, "cena", "dia" ou "rodada". Só os dois primeiros são cobrados (ver
+	// `ChargedScope`).
+	Uses *string `json:"uses"`
 	// GivesMovement diz que usar a habilidade dá uma ação de movimento a mais no turno de quem a usa (a ajuda do
 	// escudeiro, p54): o Usar a acende no turno da mesa (`GiveMovementOnTurn`).
 	GivesMovement bool `json:"givesMovement,omitempty"`
@@ -187,7 +182,7 @@ func Activations() []Activation {
 }
 
 var activationsOnce = sync.OnceValue(func() []Activation {
-	list := transcribedActivations()
+	list := activationsFromTranscript()
 	for i, a := range list {
 		if page := entryOf(a).page; page > 0 {
 			list[i].BookPage = page
@@ -195,14 +190,3 @@ var activationsOnce = sync.OnceValue(func() []Activation {
 	}
 	return list
 })
-
-// transcribedActivations é o registro como foi escrito, sem herança.
-func transcribedActivations() []Activation {
-	raw, ok := catalog.Resource("activations")
-	if !ok {
-		return nil
-	}
-	var list []Activation
-	_ = json.Unmarshal(raw, &list)
-	return list
-}
