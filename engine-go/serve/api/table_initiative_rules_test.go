@@ -6,7 +6,6 @@ import (
 	"t20engine/app"
 	"testing"
 
-	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/infra/db/sqlcgen"
 )
@@ -110,11 +109,6 @@ func newSelfInitiativeFixture(t *testing.T) selfInitiativeFixture {
 	t.Helper()
 	s := newTestServer(t)
 	ctx := context.Background()
-	catalogs, err := engine.PrimeEngineCatalogs([]byte(`{"items":[]}`))
-	if err != nil {
-		t.Fatalf("preparar catálogo: %v", err)
-	}
-	s.primeCatalogs(catalogs)
 
 	gm := seedUser(t, s, "mestre@t.com")
 	player := seedUser(t, s, "jogador@t.com")

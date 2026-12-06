@@ -13,9 +13,9 @@ import (
 
 // QUEM LÊ O CATÁLOGO PELO JSON NÃO PERDE CAMPO CALADO.
 //
-// O `book`, o motor e o `catalog` recebem o livro transcrito como JSON (`catalog.Resource`, o `EnginePayload`) e o
-// decodificam em structs próprias. Um campo que o `transcript` tem e a struct de quem lê não tem some na
-// decodificação, sem erro: os objetivos opcionais da masmorra (p264) sumiram assim, e o `grantsSpellAttribute`
+// O `book` e o `catalog` recebem o livro transcrito como JSON (`catalog.Resource`) e o decodificam em structs
+// próprias; o motor o copia do `transcript` em Go para as dele (`engine/book_<recurso>.go`). Um campo que o
+// `transcript` tem e a struct de quem lê não tem some no caminho, sem erro: os objetivos opcionais da masmorra (p264) sumiram assim, e o `grantsSpellAttribute`
 // chegou a ser relido por uma struct anônima. O guarda casa cada struct desses três pacotes com a de MESMO NOME no
 // `transcript`, e pede uma de três coisas:
 //
@@ -113,7 +113,7 @@ var notACopy = map[string]string{
 // As razões que se repetem na lista.
 const (
 	whyCoverage = "o porquê do verbete: o `cmd/audit/coverage` o lê do transcript, e nenhuma tela o mostra"
-	whyEffect   = "efeito: o motor o lê pelo catálogo dele (`EnginePayload`)"
+	whyEffect   = "efeito: o motor o lê do livro em Go (`engine/book_<recurso>.go`)"
 	whyProse    = "texto e página: o motor não lê prosa; a tela os lê pelo `book`"
 	whySheet    = "a ficha o lê pelo `book`, que é quem valida a escolha e escreve a tela"
 	whyCatalog  = "o `catalog` lê só o recorte do consumo e da semente"

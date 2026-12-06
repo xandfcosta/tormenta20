@@ -7,10 +7,9 @@ A bancada, os guardas de `convention` e como apagar sem perder regra. Faz parte 
 **Catálogo vazio no fixture é validação desligada em silêncio**: quase toda
 checagem diz "não sei" ao desconhecido (recusá-lo travaria fichas antigas), e o
 guarda fica verde sem rodar. O `newTestServer` prima o embutido
-(`book.EngineCatalogs`). O catálogo do motor vem sempre do livro em Go, e o JSON
-que o `PrimeEngineCatalogs` ainda recebe não o muda: o fixture que passa
-`{"items":[]}` também prima o de verdade (ver "O catálogo chega ao processo por
-dois caminhos").
+(`book.EngineCatalogs`), e o `PrimeEngineCatalogs` não recebe nada: o catálogo do
+motor vem sempre do livro em Go (ver "O catálogo chega ao processo por dois
+caminhos").
 
 ## A bancada dos testes: um molde migrado, copiado por teste
 
