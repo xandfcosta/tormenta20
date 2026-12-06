@@ -1,10 +1,8 @@
 package book
 
 import (
-	"encoding/json"
 	"sync"
 
-	"t20engine/domain/catalog"
 	"t20engine/domain/engine"
 )
 
@@ -78,17 +76,7 @@ var (
 func RaceTraitsByKey() map[string]RaceForScreen {
 	raceTraitsOnce.Do(func() {
 		raceTraitsByID = map[string]RaceForScreen{}
-		raw, ok := catalog.Resource("race-defs")
-		if !ok {
-			// Catálogo ausente é caso NORMAL de degradação: a raça sai pelo slug
-			// e o resto da cena continua de pé (ver `RaceLabel`).
-			return
-		}
-		var list []RaceForScreen
-		if err := json.Unmarshal(raw, &list); err != nil {
-			return
-		}
-		for _, r := range list {
+		for _, r := range raceDefinitionsFromTranscript() {
 			// Por ID E por NOME. Desde a ALE-404 a ficha guarda o SLUG e os dois
 			// deixaram de coincidir — `humano` e `Humano` —, e as fichas de
 			// desenvolvimento gravadas antes ainda trazem o rótulo.

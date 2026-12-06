@@ -97,7 +97,7 @@ func Creatures() []Entry {
 			return
 		}
 		// Catálogo ausente é degradação NORMAL: a ferramenta abre vazia em vez
-		// de derrubar a Mesa inteira. É a mesma decisão do `RaceTraitsByKey`.
+		// de derrubar a Mesa inteira.
 		_ = json.Unmarshal(raw, &bestiario)
 	})
 	return bestiario
