@@ -1,8 +1,6 @@
 package book
 
 import (
-	"sync"
-
 	"t20engine/domain/catalog/transcript"
 	"t20engine/domain/engine"
 )
@@ -36,5 +34,3 @@ func powerModifiersFromTranscript() []PowerModifiers {
 	}
 	return out
 }
-
-var generalPowersWithModifiersOnce = sync.OnceValue(powerModifiersFromTranscript)

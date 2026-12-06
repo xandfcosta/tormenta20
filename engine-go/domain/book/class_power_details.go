@@ -68,6 +68,8 @@ func GeneralPowersWithModifiers() []PowerModifiers {
 	return slices.Clone(generalPowersWithModifiersOnce())
 }
 
+var generalPowersWithModifiersOnce = sync.OnceValue(powerModifiersFromTranscript)
+
 // PowerTeachingSpells é um poder que ENSINA magia, com o que ele oferece.
 type PowerTeachingSpells struct {
 	ID   string
