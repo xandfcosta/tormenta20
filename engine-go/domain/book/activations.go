@@ -1,11 +1,9 @@
 package book
 
 import (
-	"encoding/json"
 	"slices"
 	"sync"
 
-	"t20engine/domain/catalog"
 	"t20engine/domain/catalog/transcript"
 	"t20engine/domain/engine"
 )
@@ -184,7 +182,7 @@ func Activations() []Activation {
 }
 
 var activationsOnce = sync.OnceValue(func() []Activation {
-	list := transcribedActivations()
+	list := activationsFromTranscript()
 	for i, a := range list {
 		if page := entryOf(a).page; page > 0 {
 			list[i].BookPage = page
@@ -192,14 +190,3 @@ var activationsOnce = sync.OnceValue(func() []Activation {
 	}
 	return list
 })
-
-// transcribedActivations é o registro como foi escrito, sem herança.
-func transcribedActivations() []Activation {
-	raw, ok := catalog.Resource("activations")
-	if !ok {
-		return nil
-	}
-	var list []Activation
-	_ = json.Unmarshal(raw, &list)
-	return list
-}

@@ -181,7 +181,7 @@ func nameLinks(spec Activation, powerID string) bool {
 // registro com a página herdada ainda não existe nessa hora.
 var activationScopeNames = sync.OnceValue(func() map[string]bool {
 	names := map[string]bool{}
-	for _, a := range transcribedActivations() {
+	for _, a := range activationsFromTranscript() {
 		names[scopeOf(a.ID)+"|"+a.Name] = true
 	}
 	return names
