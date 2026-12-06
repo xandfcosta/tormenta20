@@ -1071,3 +1071,13 @@ de "Alcançado", com a página do livro. O dono recusou: ela não é uma FORMA d
 contagem, e sim o texto que só o avulso tem. O `writeCount` fica com as formas
 que as três superfícies compartilham (a longa, a curta e o placar), e a frase
 mora no `extendedLineOf`. Não se reabre enquanto ela tiver um leitor só.
+
+### A perícia da criatura não virou alias do tipo do livro (2026-12)
+
+Quando o `book` passou a ler o bestiário em Go, a revisão notou que o
+`creature.Skill` tem os mesmos campos do `transcript.CreatureSkill`. Outras
+cópias com outro nome viraram alias nas mesmas fatias. Esta, não, por decisão
+do dono. O `creature.Skill` é gravado no banco dentro do bloco do NPC
+(`app/campaign/cast.go`), e a nota dele vai ao JSON mesmo vazia. O tipo do livro
+a omite quando vazia, então o alias mudaria o bloco gravado de cada NPC copiado
+do bestiário. Não se reabre sem decidir antes o formato gravado do bloco.

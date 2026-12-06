@@ -2,13 +2,11 @@ package book
 
 import (
 	"cmp"
-	"encoding/json"
 	"math"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
-	"t20engine/domain/catalog"
 	"t20engine/domain/creature"
 	"t20engine/domain/search"
 
@@ -85,23 +83,10 @@ func WithSignPtr(n *int) string {
 	return WithSign(*n)
 }
 
-var (
-	bestiarioUmaVez sync.Once
-	bestiario       []Entry
-)
-
-func Creatures() []Entry {
-	bestiarioUmaVez.Do(func() {
-		raw, ok := catalog.Resource("bestiary")
-		if !ok {
-			return
-		}
-		// Catálogo ausente é degradação NORMAL: a ferramenta abre vazia em vez
-		// de derrubar a Mesa inteira.
-		_ = json.Unmarshal(raw, &bestiario)
-	})
-	return bestiario
-}
+// Creatures são as criaturas do bestiário, lidas uma vez do livro compilado. A fatia é compartilhada e só se lê.
+//
+// Exemplo: `book.Creatures()` dá as criaturas que a ferramenta de ameaças filtra.
+var Creatures = sync.OnceValue(creaturesFromTranscript)
 
 // CreatureFilter são os quatro critérios da tela.
 type CreatureFilter struct {
