@@ -44,10 +44,10 @@ func classPowersFromBook() []ClassPower {
 		if a := p.BoostAddOn; a != nil {
 			power.BoostAddOn = &ClassPowerBoostAddOn{Boost: a.Boost, PM: a.PM, Modifiers: ModifiersFromBook(a.Modifiers)}
 		}
-		power.ExtraStrike = copyOf(p.ExtraStrike)
-		power.FavoredWeaponDie = copyOf(p.FavoredWeaponDie)
-		power.FollowUp = copyOf(p.FollowUp)
-		power.UnarmedDamageVariant = copyOf(p.UnarmedDamageVariant)
+		power.ExtraStrike = CopyOf(p.ExtraStrike)
+		power.FavoredWeaponDie = CopyOf(p.FavoredWeaponDie)
+		power.FollowUp = CopyOf(p.FollowUp)
+		power.UnarmedDamageVariant = CopyOf(p.UnarmedDamageVariant)
 		if c := p.Choice; c != nil {
 			power.Choice = &ClassPowerChoice{}
 			for _, o := range c.Options {

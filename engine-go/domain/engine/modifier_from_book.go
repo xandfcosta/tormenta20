@@ -80,9 +80,11 @@ func bookStrings(s []string) []string {
 	return slices.Clone(s)
 }
 
-// copyOf copia o valor apontado, para o motor nunca escrever no livro compilado; nil continua nil. Serve aos
-// tipos do livro que o motor usa como estão e que não carregam lista.
-func copyOf[T any](p *T) *T {
+// CopyOf copia o valor apontado, para quem lê o livro compilado nunca escrever nele; nil continua nil. Serve aos
+// tipos do livro usados como estão e que não carregam lista: a cópia é rasa.
+//
+// Exemplo: `CopyOf(s.TurnRoll)` devolve um *SpellTurnRoll novo, ou nil se a magia não tem teste por turno.
+func CopyOf[T any](p *T) *T {
 	if p == nil {
 		return nil
 	}
