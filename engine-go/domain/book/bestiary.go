@@ -83,17 +83,10 @@ func WithSignPtr(n *int) string {
 	return WithSign(*n)
 }
 
-var (
-	bestiarioUmaVez sync.Once
-	bestiario       []Entry
-)
-
-func Creatures() []Entry {
-	bestiarioUmaVez.Do(func() {
-		bestiario = creaturesFromTranscript()
-	})
-	return bestiario
-}
+// Creatures são as criaturas do bestiário, lidas uma vez do livro compilado. A fatia é compartilhada e só se lê.
+//
+// Exemplo: `book.Creatures()` dá as criaturas que a ferramenta de ameaças filtra.
+var Creatures = sync.OnceValue(creaturesFromTranscript)
 
 // CreatureFilter são os quatro critérios da tela.
 type CreatureFilter struct {
