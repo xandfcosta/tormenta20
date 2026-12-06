@@ -11,23 +11,32 @@ import (
 // Por que as cópias de tipo continuam, e o JSON do `Modifier` também, está em "A FRONTEIRA JSON do `Modifier`",
 // no `catalog.md`.
 
+// ModifierTargetFromBook é o alvo de um modificador do livro na forma do motor. O book o chama também, para o
+// alvo do acúmulo de uma ativação.
+//
+// Exemplo: `ModifierTargetFromBook(transcript.ModifierTarget{Kind: "maneuver", Name: "derrubar"})` mira a manobra
+// Derrubar.
+func ModifierTargetFromBook(t transcript.ModifierTarget) ModifierTarget {
+	return ModifierTarget{
+		K:              t.Kind,
+		Name:           t.Name,
+		Attribute:      t.Attribute,
+		Scope:          t.Scope,
+		School:         t.School,
+		Tradition:      t.Tradition,
+		Range:          t.Range,
+		Spell:          t.Spell,
+		ResistanceTest: t.ResistanceTest,
+		DamageType:     t.DamageType,
+	}
+}
+
 // modifierFromBook é o modificador do livro na forma do motor, com o `amount` na unidade dele
 // (`amountInEngineUnits`), como o `Modifier.UnmarshalJSON` faz.
 //
 //	mod := modifierFromBook(transcript.PartnerTypes[0].Tiers[0].Modifiers[0])
 func modifierFromBook(m transcript.Modifier) Modifier {
-	target := ModifierTarget{
-		K:              m.Target.Kind,
-		Name:           m.Target.Name,
-		Attribute:      m.Target.Attribute,
-		Scope:          m.Target.Scope,
-		School:         m.Target.School,
-		Tradition:      m.Target.Tradition,
-		Range:          m.Target.Range,
-		Spell:          m.Target.Spell,
-		ResistanceTest: m.Target.ResistanceTest,
-		DamageType:     m.Target.DamageType,
-	}
+	target := ModifierTargetFromBook(m.Target)
 	out := Modifier{
 		Target:            target,
 		Amount:            amountInEngineUnits(target, m.Amount),
