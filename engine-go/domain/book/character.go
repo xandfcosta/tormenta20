@@ -264,11 +264,11 @@ var (
 
 func CharacterCatalogs() ([]Race, []Class, []God) {
 	personagemUmaVez.Do(func() {
-		// O recurso `races` é MAPA por id — lê-lo como lista devolve lista
-		// vazia em silêncio, que é a degradação normal deste carregador e
-		// seria um catálogo sumindo da tela sem aviso. Os deuses não passam
-		// por ele: vêm de `transcript.Gods`, e a forma é o compilador quem diz.
-		racasDoAcervo = MapOf[Race]("races")
+		// As raças e os deuses vêm do livro em Go, e a forma é o compilador
+		// quem diz.
+		for _, race := range racesFromTranscript() {
+			racasDoAcervo = append(racasDoAcervo, race)
+		}
 		deusesDoAcervo = make([]God, len(transcript.Gods))
 		for i, god := range transcript.Gods {
 			deusesDoAcervo[i] = God{God: god}
