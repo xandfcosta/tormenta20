@@ -336,8 +336,8 @@ entidade.
 
 **C6 — `condition` e `conditional` são conceitos DIFERENTES a uma letra de
 distância.** A **condição** é do livro (p394-395): Caído, Atordoado, Cego. Ela
-chega de fora — o mestre aplica, a magia impõe — e mora na coluna JSON
-`characters.activeConditions`. **Uma lista, uma verdade:** o mestre que a marca
+chega de fora — o mestre aplica, a magia impõe — e mora na tabela
+`character_active_conditions`, uma linha por condição, ordenadas pelo id. **Uma lista, uma verdade:** o mestre que a marca
 pela Mesa, na linha de um personagem, grava NA FICHA, e a fila a lê de lá a cada
 desenho. A lista própria da linha da fila (`InitiativeEntry.Conditions`)
 é só do NPC, que ficha não tem — antes ela valia também para PC, e o Atordoado
@@ -347,7 +347,8 @@ tabela `character_conditionals`.
 
 Os dois ficam a uma letra de distância no autocomplete, e trocá-los significa
 aplicar Fúria como se fosse Caído. Ao escrever query nova, confira o plural
-inteiro.
+inteiro. É por isso que a tabela das condições não se chama
+`character_conditions`: ela ficaria a uma letra da dos situacionais.
 
 **O conjunto de situacionais LIGADOS viaja com o agregado**, em
 `dto.Conditionals`, e quem computa a ficha o recebe por parâmetro. Inventar um
@@ -356,11 +357,6 @@ que não é o que está na tela —, e foi assim que o crachá do topo da ficha 
 a dizer Defesa 12 enquanto a aba Combate dizia 17. Quem varre é o
 `TestNoCallerInventsAnEmptyConditionalSet`; a ficha BASE, sem situacional nenhum,
 é resultado legítimo só dentro do `domain/engine`, que é o dono da conta.
-
-E os dois guardam-se em FORMAS diferentes — coluna JSON de um lado, tabela do
-outro — sem que isso signifique nada sobre os conceitos: é o sqlc, que não
-enxerga `ALTER TABLE ADD COLUMN` de arquivo de migração novo, então
-espelhar a coluna não era opção. Não leia a assimetria como intenção.
 
 A tela não desambigua sozinha porque ela nem tenta: diz "Condições" de um lado
 e "Situação" do outro, que é a separação certa. É só no código que os dois se
