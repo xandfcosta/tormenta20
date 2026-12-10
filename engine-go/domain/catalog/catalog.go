@@ -27,7 +27,7 @@ func resourceJSON(name string) ([]byte, error) {
 	return raw, nil
 }
 
-// resources é o registro ORDENADO de recursos — o índice de `GET /catalog`.
+// resources é o registro ORDENADO de recursos — a lista que os guardas varrem.
 //
 // Alguns são ESCRITOS AQUI em vez de despejados: eram as últimas tabelas do
 // livro que um cliente importava em tempo de BUILD, e servi-las é o que encerrou
