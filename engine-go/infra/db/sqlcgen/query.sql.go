@@ -41,6 +41,20 @@ func (q *Queries) AddCharacterConditional(ctx context.Context, arg AddCharacterC
 	return err
 }
 
+const addCharacterGrantedPower = `-- name: AddCharacterGrantedPower :exec
+INSERT OR IGNORE INTO character_granted_powers (characterId, powerId) VALUES (?, ?)
+`
+
+type AddCharacterGrantedPowerParams struct {
+	Characterid int64  `json:"characterid"`
+	Powerid     string `json:"powerid"`
+}
+
+func (q *Queries) AddCharacterGrantedPower(ctx context.Context, arg AddCharacterGrantedPowerParams) error {
+	_, err := q.db.ExecContext(ctx, addCharacterGrantedPower, arg.Characterid, arg.Powerid)
+	return err
+}
+
 const addClassLevel = `-- name: AddClassLevel :exec
 INSERT INTO character_level_choices (characterId, kind, ref) VALUES (?, 'class', ?)
 `
@@ -196,6 +210,15 @@ DELETE FROM character_damage WHERE characterId = ?
 
 func (q *Queries) ClearCharacterDamage(ctx context.Context, characterid int64) error {
 	_, err := q.db.ExecContext(ctx, clearCharacterDamage, characterid)
+	return err
+}
+
+const clearCharacterGrantedPowers = `-- name: ClearCharacterGrantedPowers :exec
+DELETE FROM character_granted_powers WHERE characterId = ?
+`
+
+func (q *Queries) ClearCharacterGrantedPowers(ctx context.Context, characterid int64) error {
+	_, err := q.db.ExecContext(ctx, clearCharacterGrantedPowers, characterid)
 	return err
 }
 
@@ -451,18 +474,18 @@ func (q *Queries) CreateCampaignCreature(ctx context.Context, arg CreateCampaign
 
 const createCharacter = `-- name: CreateCharacter :one
 INSERT INTO characters (
-  ownerId, name, origin, god, godPowers, tibar, level,
+  ownerId, name, origin, god, tibar, level,
   strength, dexterity, constitution, intelligence, wisdom, charisma, size, displacement,
   proficiencies, raceAttributeChoices, secondaryRaceChoices, originChoices,
   classChoices, createdAt, updatedAt
 ) VALUES (
-  ?1, ?2, ?3, ?4, ?5,
-  ?6, ?7,
-  ?8, ?9, ?10,
-  ?11, ?12, ?13, ?14,
-  ?15, ?16, ?17,
-  ?18, ?19,
-  ?20, ?21, ?22
+  ?1, ?2, ?3, ?4,
+  ?5, ?6,
+  ?7, ?8, ?9,
+  ?10, ?11, ?12, ?13,
+  ?14, ?15, ?16,
+  ?17, ?18,
+  ?19, ?20, ?21
 )
 RETURNING id
 `
@@ -472,7 +495,6 @@ type CreateCharacterParams struct {
 	Name                 string         `json:"name"`
 	Origin               string         `json:"origin"`
 	God                  sql.NullString `json:"god"`
-	GodPowers            string         `json:"godPowers"`
 	Tibar                float64        `json:"tibar"`
 	Level                int64          `json:"level"`
 	Strength             int64          `json:"strength"`
@@ -498,7 +520,6 @@ func (q *Queries) CreateCharacter(ctx context.Context, arg CreateCharacterParams
 		arg.Name,
 		arg.Origin,
 		arg.God,
-		arg.GodPowers,
 		arg.Tibar,
 		arg.Level,
 		arg.Strength,
@@ -1487,7 +1508,7 @@ func (q *Queries) GetCampaignPlace(ctx context.Context, id int64) (CampaignPlace
 }
 
 const getCharacter = `-- name: GetCharacter :one
-SELECT id, ownerid, name, origin, god, godpowers, tibar, level, strength, dexterity, constitution, intelligence, wisdom, charisma, size, displacement, proficiencies, raceabilitychoices, raceattributechoices, secondaryracechoices, originchoices, classchoices, createdat, updatedat, sourceCharacterId, campaignId FROM characters WHERE id = ? LIMIT 1
+SELECT id, ownerid, name, origin, god, tibar, level, strength, dexterity, constitution, intelligence, wisdom, charisma, size, displacement, proficiencies, raceabilitychoices, raceattributechoices, secondaryracechoices, originchoices, classchoices, createdat, updatedat, sourceCharacterId, campaignId FROM characters WHERE id = ? LIMIT 1
 `
 
 func (q *Queries) GetCharacter(ctx context.Context, id int64) (Character, error) {
@@ -1499,7 +1520,6 @@ func (q *Queries) GetCharacter(ctx context.Context, id int64) (Character, error)
 		&i.Name,
 		&i.Origin,
 		&i.God,
-		&i.Godpowers,
 		&i.Tibar,
 		&i.Level,
 		&i.Strength,
@@ -2475,7 +2495,7 @@ func (q *Queries) ListAllCampaigns(ctx context.Context) ([]Campaign, error) {
 }
 
 const listCampaignCopiesOfOwner = `-- name: ListCampaignCopiesOfOwner :many
-SELECT id, ownerid, name, origin, god, godpowers, tibar, level, strength, dexterity, constitution, intelligence, wisdom, charisma, size, displacement, proficiencies, raceabilitychoices, raceattributechoices, secondaryracechoices, originchoices, classchoices, createdat, updatedat, sourceCharacterId, campaignId FROM characters
+SELECT id, ownerid, name, origin, god, tibar, level, strength, dexterity, constitution, intelligence, wisdom, charisma, size, displacement, proficiencies, raceabilitychoices, raceattributechoices, secondaryracechoices, originchoices, classchoices, createdat, updatedat, sourceCharacterId, campaignId FROM characters
 WHERE ownerId = ? AND sourceCharacterId IS NOT NULL
 ORDER BY id
 `
@@ -2497,7 +2517,6 @@ func (q *Queries) ListCampaignCopiesOfOwner(ctx context.Context, ownerid int64) 
 			&i.Name,
 			&i.Origin,
 			&i.God,
-			&i.Godpowers,
 			&i.Tibar,
 			&i.Level,
 			&i.Strength,
@@ -3038,6 +3057,37 @@ func (q *Queries) ListCharacterDamage(ctx context.Context, ids []int64) ([]Chara
 	return items, nil
 }
 
+const listCharacterGrantedPowers = `-- name: ListCharacterGrantedPowers :many
+
+SELECT powerId FROM character_granted_powers WHERE characterId = ? ORDER BY id
+`
+
+// The GRANTED POWERS of the devotee (p127, p132-136), by catalog id, in the
+// order they were chosen. The only writer is sheet.SaveGrantedPowers, which
+// clears and rewrites the set.
+func (q *Queries) ListCharacterGrantedPowers(ctx context.Context, characterid int64) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, listCharacterGrantedPowers, characterid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var powerid string
+		if err := rows.Scan(&powerid); err != nil {
+			return nil, err
+		}
+		items = append(items, powerid)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listCharacterIDs = `-- name: ListCharacterIDs :many
 SELECT id FROM characters ORDER BY id ASC
 `
@@ -3134,7 +3184,7 @@ func (q *Queries) ListCharacterStances(ctx context.Context, characterid int64) (
 }
 
 const listCharactersByIDs = `-- name: ListCharactersByIDs :many
-SELECT id, ownerid, name, origin, god, godpowers, tibar, level, strength, dexterity, constitution, intelligence, wisdom, charisma, size, displacement, proficiencies, raceabilitychoices, raceattributechoices, secondaryracechoices, originchoices, classchoices, createdat, updatedat, sourceCharacterId, campaignId FROM characters WHERE id IN (/*SLICE:ids*/?)
+SELECT id, ownerid, name, origin, god, tibar, level, strength, dexterity, constitution, intelligence, wisdom, charisma, size, displacement, proficiencies, raceabilitychoices, raceattributechoices, secondaryracechoices, originchoices, classchoices, createdat, updatedat, sourceCharacterId, campaignId FROM characters WHERE id IN (/*SLICE:ids*/?)
 `
 
 func (q *Queries) ListCharactersByIDs(ctx context.Context, ids []int64) ([]Character, error) {
@@ -3162,7 +3212,6 @@ func (q *Queries) ListCharactersByIDs(ctx context.Context, ids []int64) ([]Chara
 			&i.Name,
 			&i.Origin,
 			&i.God,
-			&i.Godpowers,
 			&i.Tibar,
 			&i.Level,
 			&i.Strength,
@@ -3199,7 +3248,7 @@ func (q *Queries) ListCharactersByIDs(ctx context.Context, ids []int64) ([]Chara
 
 const listCharactersByOwner = `-- name: ListCharactersByOwner :many
 
-SELECT id, ownerid, name, origin, god, godpowers, tibar, level, strength, dexterity, constitution, intelligence, wisdom, charisma, size, displacement, proficiencies, raceabilitychoices, raceattributechoices, secondaryracechoices, originchoices, classchoices, createdat, updatedat, sourceCharacterId, campaignId FROM characters
+SELECT id, ownerid, name, origin, god, tibar, level, strength, dexterity, constitution, intelligence, wisdom, charisma, size, displacement, proficiencies, raceabilitychoices, raceattributechoices, secondaryracechoices, originchoices, classchoices, createdat, updatedat, sourceCharacterId, campaignId FROM characters
 WHERE ownerId = ? AND sourceCharacterId IS NULL
 ORDER BY updatedAt DESC
 `
@@ -3222,7 +3271,6 @@ func (q *Queries) ListCharactersByOwner(ctx context.Context, ownerid int64) ([]C
 			&i.Name,
 			&i.Origin,
 			&i.God,
-			&i.Godpowers,
 			&i.Tibar,
 			&i.Level,
 			&i.Strength,
@@ -3527,6 +3575,51 @@ func (q *Queries) ListExpertisesByCharacter(ctx context.Context, characterid int
 			&i.Trained,
 			&i.Custom,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listGrantedPowersByCharacters = `-- name: ListGrantedPowersByCharacters :many
+SELECT characterId, powerId FROM character_granted_powers
+WHERE characterId IN (/*SLICE:ids*/?) ORDER BY characterId, id
+`
+
+type ListGrantedPowersByCharactersRow struct {
+	Characterid int64  `json:"characterid"`
+	Powerid     string `json:"powerid"`
+}
+
+// The batch read: the party pools need them, because a granted power can move
+// the PM (Bencao do Mana).
+func (q *Queries) ListGrantedPowersByCharacters(ctx context.Context, ids []int64) ([]ListGrantedPowersByCharactersRow, error) {
+	query := listGrantedPowersByCharacters
+	var queryParams []interface{}
+	if len(ids) > 0 {
+		for _, v := range ids {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:ids*/?", strings.Repeat(",?", len(ids))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
+	}
+	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListGrantedPowersByCharactersRow{}
+	for rows.Next() {
+		var i ListGrantedPowersByCharactersRow
+		if err := rows.Scan(&i.Characterid, &i.Powerid); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -4943,9 +5036,8 @@ UPDATE characters SET
   raceAttributeChoices = COALESCE(?4, raceAttributeChoices),
   secondaryRaceChoices = COALESCE(?5, secondaryRaceChoices),
   god                  = COALESCE(?6, god),
-  godPowers            = COALESCE(?7, godPowers),
-  updatedAt            = ?8
-WHERE id = ?9
+  updatedAt            = ?7
+WHERE id = ?8
 `
 
 type SetCharacterChoicesParams struct {
@@ -4955,7 +5047,6 @@ type SetCharacterChoicesParams struct {
 	RaceAttributeChoices sql.NullString `json:"raceAttributeChoices"`
 	SecondaryRaceChoices sql.NullString `json:"secondaryRaceChoices"`
 	God                  sql.NullString `json:"god"`
-	GodPowers            sql.NullString `json:"godPowers"`
 	UpdatedAt            string         `json:"updatedAt"`
 	ID                   int64          `json:"id"`
 }
@@ -4968,7 +5059,6 @@ func (q *Queries) SetCharacterChoices(ctx context.Context, arg SetCharacterChoic
 		arg.RaceAttributeChoices,
 		arg.SecondaryRaceChoices,
 		arg.God,
-		arg.GodPowers,
 		arg.UpdatedAt,
 		arg.ID,
 	)

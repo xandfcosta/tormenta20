@@ -110,7 +110,7 @@ func GrantedPowersFor(dto CharacterDTO, god string) []book.GrantedPower {
 	}
 	for _, lender := range dto.Ruleset.BorrowedGods(ec) {
 		for _, power := range book.GrantedPowersOf(lender) {
-			if !slices.ContainsFunc(out, func(p book.GrantedPower) bool { return p.Name == power.Name }) {
+			if !slices.ContainsFunc(out, func(p book.GrantedPower) bool { return p.ID == power.ID }) {
 				out = append(out, power)
 			}
 		}
@@ -118,14 +118,15 @@ func GrantedPowersFor(dto CharacterDTO, god string) []book.GrantedPower {
 	return out
 }
 
-// GrantedPowerNames são os nomes de `GrantedPowersFor`, para quem pergunta "este poder é do deus?"
-// várias vezes: a lista se calcula uma vez, porque a regra da mesa pede converter a ficha.
-func GrantedPowerNames(dto CharacterDTO, god string) []string {
-	names := []string{}
+// GrantedPowerIDs são os ids de `GrantedPowersFor`, para quem pergunta "este poder é do deus?" várias
+// vezes: a lista se calcula uma vez, porque a regra da mesa pede converter a ficha. É o id, e não o nome,
+// porque é o id que a ficha guarda.
+func GrantedPowerIDs(dto CharacterDTO, god string) []string {
+	ids := []string{}
 	for _, power := range GrantedPowersFor(dto, god) {
-		names = append(names, power.Name)
+		ids = append(ids, power.ID)
 	}
-	return names
+	return ids
 }
 
 // GrantedPowerLimit é quantos poderes concedidos a devoção dá: um (p96), dois para quem tem classe que
@@ -146,13 +147,13 @@ func GrantedPowerLimit(dto CharacterDTO, god string) int {
 //
 //	ExtraGrantedPowers(dto) // 1, para o guerreiro devoto de Khalmyr com dois concedidos: a devoção dá um
 func ExtraGrantedPowers(dto CharacterDTO) int {
-	held := UnmarshalStrings(dto.GodPowers)
+	held := dto.GodPowers
 	// Toda devoção com lista dá ao menos um: com um só marcado, não há o que contar, e a conta abaixo
 	// converte a ficha quando há regra da mesa.
 	if dto.God == nil || len(held) <= 1 {
 		return 0
 	}
-	ofTheGod := GrantedPowerNames(dto, *dto.God)
+	ofTheGod := GrantedPowerIDs(dto, *dto.God)
 	count := 0
 	for _, power := range held {
 		if slices.Contains(ofTheGod, power) {
@@ -169,8 +170,8 @@ func GrantedPowersMissing(dto CharacterDTO) int {
 		return 0
 	}
 	held := 0
-	ofTheGod := GrantedPowerNames(dto, *dto.God)
-	for _, power := range UnmarshalStrings(dto.GodPowers) {
+	ofTheGod := GrantedPowerIDs(dto, *dto.God)
+	for _, power := range dto.GodPowers {
 		if slices.Contains(ofTheGod, power) {
 			held++
 		}
@@ -188,8 +189,8 @@ func DevotionChange(dto CharacterDTO, target string) []string {
 		current = book.DevotionName(*dto.God)
 	}
 	var kept, leaving []string
-	ofTheTarget := GrantedPowerNames(dto, target)
-	for _, power := range UnmarshalStrings(dto.GodPowers) {
+	ofTheTarget := GrantedPowerIDs(dto, target)
+	for _, power := range dto.GodPowers {
 		if target != "" && slices.Contains(ofTheTarget, power) {
 			kept = append(kept, power)
 		} else {
@@ -200,17 +201,21 @@ func DevotionChange(dto CharacterDTO, target string) []string {
 	if target == "" {
 		lines[0] = current + " deixa de ser o deus da ficha."
 	}
-	if len(leaving) == 1 {
-		lines = append(lines, leaving[0]+" sai da ficha.")
-	} else if len(leaving) > 1 {
-		lines = append(lines, book.WrittenList(leaving)+" saem da ficha.")
+	leavingNames := make([]string, len(leaving))
+	for i, power := range leaving {
+		leavingNames[i] = book.GrantedPowerName(power)
+	}
+	if len(leavingNames) == 1 {
+		lines = append(lines, leavingNames[0]+" sai da ficha.")
+	} else if len(leavingNames) > 1 {
+		lines = append(lines, book.WrittenList(leavingNames)+" saem da ficha.")
 	}
 	for _, power := range kept {
 		lender := book.DevotionName(target) + " também o concede."
-		if !slices.ContainsFunc(book.GrantedPowersOf(target), func(p book.GrantedPower) bool { return p.Name == power }) {
+		if !slices.ContainsFunc(book.GrantedPowersOf(target), func(p book.GrantedPower) bool { return p.ID == power }) {
 			lender = "uma regra da mesa o empresta a quem é devoto de " + book.DevotionName(target) + "."
 		}
-		lines = append(lines, power+" continua valendo: "+lender)
+		lines = append(lines, book.GrantedPowerName(power)+" continua valendo: "+lender)
 	}
 	limit := GrantedPowerLimit(dto, target)
 	switch missing := limit - len(kept); {

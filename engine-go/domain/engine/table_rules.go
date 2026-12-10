@@ -224,12 +224,7 @@ func (r *Ruleset) OwnsPower(ch Character, id string) bool {
 			return true
 		}
 	}
-	for _, name := range parseChoiceSet(ch.GodPowers).list {
-		if power := r.grantedPowerByName(name); power != nil && power.ID == id {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(ch.GodPowers, id) && r.grantedPowerByID(id) != nil
 }
 
 // ruleModifiers são os modificadores da regra nesta ficha. Sem condição de item, é um. Com ela, um

@@ -6,7 +6,7 @@
     "name": "Arcanista Erudito Nv9",
     "origin": "charlatao",
     "god": "Wynna",
-    "godPowers": "[\"Bênção do Mana\"]",
+    "godPowers": ["bencao-do-mana"],
     "tibar": 0,
     "level": 9,
     "hpMax": 42,

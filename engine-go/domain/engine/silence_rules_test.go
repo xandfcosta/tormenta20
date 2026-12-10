@@ -100,8 +100,8 @@ func TestEveryCatalogTermHasAUniqueAddress(t *testing.T) {
 	for id, power := range book.generalByID {
 		conferir(id, "poder geral "+id, power.Modifiers)
 	}
-	for name, power := range book.grantedByName {
-		conferir(name, "poder concedido "+name, power.Modifiers)
+	for id, power := range book.grantedByID {
+		conferir(id, "poder concedido "+id, power.Modifiers)
 	}
 
 	t.Logf("endereçados %d termos em %d fontes", medidos, len(jaMedida))

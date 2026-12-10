@@ -46,6 +46,14 @@ func Load(
 		dto.Races = append(dto.Races, RaceDTO{Race: race})
 	}
 
+	granted, err := q.ListCharacterGrantedPowers(ctx, c.ID)
+	if err != nil {
+		return dto, err
+	}
+	if granted != nil {
+		dto.GodPowers = granted
+	}
+
 	classes, err := q.ListClassesByCharacter(ctx, c.ID)
 	if err != nil {
 		return dto, err

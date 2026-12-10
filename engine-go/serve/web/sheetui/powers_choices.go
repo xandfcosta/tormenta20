@@ -52,7 +52,7 @@ type devotionChoice struct {
 	Limit, Held int
 	// OldPowers são os guardados que não são do deus de agora: só uma ficha de antes de a troca tirá-los
 	// chega assim.
-	OldPowers []string
+	OldPowers []grantedPowerRow
 	// Changes são os avisos de troca, um por deus que se pode escolher. Sem deus não há o que avisar.
 	Changes []devotionChangeNotice
 }
@@ -84,8 +84,9 @@ type devotionChangeNotice struct {
 }
 
 type grantedPowerRow struct {
-	Name, Detail string
-	Active       bool
+	// ID é o que o gesto leva na rota e o que a ficha guarda; o Name é o que a tela mostra.
+	ID, Name, Detail string
+	Active           bool
 }
 
 // raceChoiceCard é o que uma raça pede: o bônus de atributo e as variantes.
@@ -320,14 +321,14 @@ func devotionChoiceOf(dto sheet.CharacterDTO) devotionChoice {
 		Name: "nenhuma", Required: sheet.DevotionRequired(dto.Classes),
 		Gods: *markedPicker(options, god), Limit: sheet.GrantedPowerLimit(dto, god),
 	}
-	held := sheet.UnmarshalStrings(dto.GodPowers)
+	held := slices.Clone(dto.GodPowers)
 	offered := sheet.GrantedPowersFor(dto, god)
-	ofTheGod := sheet.GrantedPowerNames(dto, god)
+	ofTheGod := sheet.GrantedPowerIDs(dto, god)
 	for _, power := range held {
 		if god != "" && slices.Contains(ofTheGod, power) {
 			choice.Held++
 		} else {
-			choice.OldPowers = append(choice.OldPowers, power)
+			choice.OldPowers = append(choice.OldPowers, grantedPowerRow{ID: power, Name: book.GrantedPowerName(power)})
 		}
 	}
 	if god == "" {
@@ -336,7 +337,7 @@ func devotionChoiceOf(dto sheet.CharacterDTO) devotionChoice {
 	choice.Name = book.DevotionName(god)
 	for _, power := range offered {
 		choice.Powers = append(choice.Powers, grantedPowerRow{
-			Name: power.Name, Detail: power.Description, Active: slices.Contains(held, power.Name),
+			ID: power.ID, Name: power.Name, Detail: power.Description, Active: slices.Contains(held, power.ID),
 		})
 	}
 	if len(choice.Powers) == 0 {

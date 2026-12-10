@@ -285,8 +285,8 @@ func (r *Ruleset) vitalGrantMods(ctx VitalContext) []vitalGrant {
 			add(gp.Name, gp.Modifiers)
 		}
 	}
-	for _, name := range ctx.GodPowers {
-		if gp := r.grantedPowerByName(name); gp != nil {
+	for _, id := range ctx.GodPowers {
+		if gp := r.grantedPowerByID(id); gp != nil {
 			add(gp.Name, gp.Modifiers)
 		}
 	}

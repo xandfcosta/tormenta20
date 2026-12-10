@@ -3,6 +3,7 @@ package character
 import (
 	"context"
 	"fmt"
+	"t20engine/domain/sheet"
 
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
@@ -23,7 +24,8 @@ type ChoiceWrite struct {
 	PowerChoices         *string
 	SecondaryRaceChoices *string
 	God                  *string
-	GodPowers            *string
+	// As escolhas que moram em tabela própria vão inteiras para o `sheet.SaveTableChoices`.
+	sheet.TableChoices
 }
 
 // SaveChoices grava só as escolhas que MUDARAM.
@@ -62,10 +64,12 @@ func (p Plays) SaveChoices(ctx context.Context, id int64, choices ChoiceWrite) e
 			RaceAttributeChoices: dbvalue.NullString(choices.RaceAttributeChoices),
 			SecondaryRaceChoices: dbvalue.NullString(choices.SecondaryRaceChoices),
 			God:                  dbvalue.NullString(choices.God),
-			GodPowers:            dbvalue.NullString(choices.GodPowers),
 			UpdatedAt:            dbvalue.NowISO(), ID: id,
 		}); err != nil {
 			return fmt.Errorf("gravar as escolhas da ficha %d: %w", id, err)
+		}
+		if err := sheet.SaveTableChoices(ctx, tx, id, choices.TableChoices); err != nil {
+			return err
 		}
 		return saveChoiceBlobs(ctx, tx, p.catalogs, row, choices.ClassPowers, choices.PowerChoices)
 	})

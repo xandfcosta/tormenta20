@@ -239,8 +239,8 @@ type GeneralPower struct {
 }
 
 // GrantedPower é o poder concedido do deus, com o que soma na ficha: os
-// modificadores (Bênção do Mana → maxPm) e a arma natural. Indexado por NOME
-// porque é o nome que o `Character.godPowers` guarda.
+// modificadores (Bênção do Mana → maxPm) e a arma natural. Indexado pelo ID,
+// que é o que o `Character.GodPowers` guarda.
 type GrantedPower struct {
 	// ID já existia no catálogo e ninguém o lia. Ele entrou quando a devoção
 	// virou fonte do coletor (ALE-397): toda fonte precisa de um `SourceID`
@@ -331,7 +331,7 @@ type Catalogs struct {
 	classPowers   []*ClassPower
 	generalByID   map[string]*GeneralPower
 	generalByUid  map[string]*GeneralPower
-	grantedByName map[string]*GrantedPower
+	grantedByID   map[string]*GrantedPower
 	raceAttrsByID map[string]*RaceAttributeEntry
 	tormentaIDs   map[string]bool
 	// tormentaNaturalWeapons são as armas naturais dos poderes da Tormenta, por id.
@@ -379,9 +379,9 @@ func PrimeEngineCatalogs() (*Catalogs, error) {
 		}
 	}
 	granted := grantedPowersFromBook()
-	c.grantedByName = make(map[string]*GrantedPower, len(granted))
+	c.grantedByID = make(map[string]*GrantedPower, len(granted))
 	for i := range granted {
-		c.grantedByName[granted[i].Name] = &granted[i]
+		c.grantedByID[granted[i].ID] = &granted[i]
 	}
 	c.partnerTypes = partnerTypesByID(partnerTypesFromBook())
 	// Pela CHAVE do mapa, que é o id, e não pelo `Name` de dentro (ALE-404).
@@ -415,9 +415,9 @@ func (c *Catalogs) getGeneralPower(id string) *GeneralPower { return c.generalBy
 // apontamento que se quebra num renome não é apontamento.
 func (c *Catalogs) generalPowerByUid(uid string) *GeneralPower { return c.generalByUid[uid] }
 
-// grantedPowerByName é o poder concedido do deus indexado pelo nome do livro,
-// que é o que o `Character.godPowers` guarda.
-func (c *Catalogs) grantedPowerByName(name string) *GrantedPower { return c.grantedByName[name] }
+// grantedPowerByID é o poder concedido do deus pelo id do catálogo, que é o que o
+// `Character.GodPowers` guarda.
+func (c *Catalogs) grantedPowerByID(id string) *GrantedPower { return c.grantedByID[id] }
 
 // getOrigin acha uma origem pelo id.
 func (c *Catalogs) getOrigin(id string) *OriginDefinition {

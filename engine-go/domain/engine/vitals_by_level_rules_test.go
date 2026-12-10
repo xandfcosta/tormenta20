@@ -106,7 +106,7 @@ func TestPowersLandOnTheLevelsTheirRuleAdds(t *testing.T) {
 	hero := Character{
 		Level: 3, Intelligence: 5,
 		Classes: []CharacterClass{{ClassName: "Arcanista", Level: 3}}, ClassPowers: "[]",
-		GodPowers: `["Bênção do Mana"]`, ClassChoices: `{"Arcanista":{"caminho":"mago"}}`,
+		GodPowers: []string{"bencao-do-mana"}, ClassChoices: `{"Arcanista":{"caminho":"mago"}}`,
 	}
 	got := world.VitalLevelsFor(world.VitalContextFor(hero), []string{"Arcanista", "Arcanista", "Arcanista"})
 

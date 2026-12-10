@@ -129,12 +129,12 @@ func idsOf[T any](rows []T, id func(T) string) []string {
 	return ids
 }
 
-// GrantedPowerNames devolve o nome de cada poder concedido pelos deuses — a
-// forma como a ficha os grava, "Bênção do Mana" e não um id.
-func GrantedPowerNames() []string {
-	names := make([]string, len(transcript.GrantedPowers))
+// GrantedPowerIDs devolve o id de cada poder concedido pelos deuses — a forma
+// como a ficha os grava, `bencao-do-mana` e não o nome.
+func GrantedPowerIDs() []string {
+	ids := make([]string, len(transcript.GrantedPowers))
 	for i, p := range transcript.GrantedPowers {
-		names[i] = p.Name
+		ids[i] = p.ID
 	}
-	return names
+	return ids
 }

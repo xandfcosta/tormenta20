@@ -399,7 +399,7 @@
               }
             ],
             "god": "khalmyr",
-            "godPowers": ["Coragem Total", "Dom da Verdade"],
+            "godPowers": ["coragem-total", "dom-da-verdade"],
             "strength": 3,
             "dexterity": 1,
             "constitution": 3,
@@ -921,7 +921,7 @@
               }
             ],
             "god": "wynna",
-            "godPowers": ["Bênção do Mana"],
+            "godPowers": ["bencao-do-mana"],
             "strength": 0,
             "dexterity": 3,
             "constitution": 2,
@@ -1013,7 +1013,7 @@
           ],
           "create": {
             "name": "Paladino Sagrado Nv10",
-            "godPowers": ["Dom da Verdade"],
+            "godPowers": ["dom-da-verdade"],
             "races": [
               "suraggel"
             ],
@@ -2264,7 +2264,7 @@
             "origin": "soldado",
             "classes": [{ "className": "Paladino", "level": 20 }],
             "god": "khalmyr",
-            "godPowers": ["Coragem Total", "Dom da Verdade"],
+            "godPowers": ["coragem-total", "dom-da-verdade"],
             "strength": 4,
             "dexterity": 1,
             "constitution": 3,

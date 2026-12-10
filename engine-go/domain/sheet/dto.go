@@ -18,7 +18,7 @@ type CharacterDTO struct {
 	Name                 string   `json:"name"`
 	Origin               string   `json:"origin"`
 	God                  *string  `json:"god"`
-	GodPowers            string   `json:"godPowers"`
+	GodPowers            []string `json:"godPowers"`
 	Tibar                float64  `json:"tibar"`
 	Level                int64    `json:"level"`
 	HpMax                int64    `json:"hpMax"`
@@ -178,7 +178,6 @@ func CharacterScalarsFrom(c sqlcgen.Character) CharacterDTO {
 		Name:       c.Name,
 		Origin:     c.Origin,
 		God:        dbvalue.NullToPtr(c.God),
-		GodPowers:  c.Godpowers,
 		Tibar:      c.Tibar,
 		Level:      c.Level,
 		// Os quatro vitais NÃO saem daqui: eles são derivados, e o
@@ -214,8 +213,10 @@ func CharacterScalarsFrom(c sqlcgen.Character) CharacterDTO {
 		Conditionals:  []string{},
 		// As condições não vêm da linha: moram em character_active_conditions, e o `LoadPlayState` as lê.
 		ActiveConditions: []string{},
-		PowerUses:        []PowerUseDTO{},
-		Stances:          []StanceDTO{},
+		// Os poderes concedidos também moram em tabela própria, e o `Load` os lê.
+		GodPowers: []string{},
+		PowerUses: []PowerUseDTO{},
+		Stances:   []StanceDTO{},
 	}
 }
 

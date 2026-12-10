@@ -336,10 +336,10 @@ func TestTwoNaturalWeaponsHaveTheirOwnExtra(t *testing.T) {
 
 func devotedToTheDragon(t *testing.T, f sceneFixture, id int64) {
 	t.Helper()
-	if _, err := f.s.db.ExecContext(context.Background(),
-		`UPDATE characters SET god = 'kallyadranoch', godPowers = '["Presas Primordiais"]' WHERE id = ?`, id); err != nil {
+	if _, err := f.s.db.ExecContext(context.Background(), `UPDATE characters SET god = 'kallyadranoch' WHERE id = ?`, id); err != nil {
 		t.Fatalf("semear a devoção: %v", err)
 	}
+	grantPowers(t, f, id, "presas-primordiais")
 }
 
 func awakensTheFangs(t *testing.T, f sceneFixture, id int64) {

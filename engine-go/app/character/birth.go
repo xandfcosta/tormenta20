@@ -44,7 +44,7 @@ func (b Births) Create(
 
 	id, err := q.CreateCharacter(ctx, sqlcgen.CreateCharacterParams{
 		OwnerId: ownerID, Name: name, Origin: body.Origin, God: dbvalue.NullString(body.God),
-		GodPowers: sheet.MarshalStrings(body.GodPowers), Tibar: orElseFloat(body.Tibar, 0), Level: totalLevel,
+		Tibar: orElseFloat(body.Tibar, 0), Level: totalLevel,
 		Strength: body.Strength, Dexterity: body.Dexterity, Constitution: body.Constitution,
 		Intelligence: body.Intelligence, Wisdom: body.Wisdom, Charisma: body.Charisma,
 		Size: body.Size, Displacement: body.Displacement,
@@ -62,6 +62,9 @@ func (b Births) Create(
 		if err := q.CreateRace(ctx, sqlcgen.CreateRaceParams{Characterid: id, Race: race}); err != nil {
 			return 0, fmt.Errorf("gravar a raça %q: %w", race, err)
 		}
+	}
+	if err := sheet.SaveTableChoices(ctx, q, id, sheet.TableChoices{GrantedPowers: body.GodPowers}); err != nil {
+		return 0, err
 	}
 	for _, c := range body.Classes {
 		for range c.Level {

@@ -293,8 +293,8 @@ func (r *Ruleset) chosenGeneralPowers(ch Character) orderedSet {
 // paladino): aqui conta todo poder guardado.
 func (r *Ruleset) godPowerActiveItems(ch Character) []ActiveItem {
 	var items []ActiveItem
-	for _, name := range parseChoiceSet(ch.GodPowers).list {
-		power := r.grantedPowerByName(name)
+	for _, id := range ch.GodPowers {
+		power := r.grantedPowerByID(id)
 		if power == nil || len(power.Modifiers) == 0 {
 			continue
 		}

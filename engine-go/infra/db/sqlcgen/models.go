@@ -124,7 +124,6 @@ type Character struct {
 	Name                 string         `json:"name"`
 	Origin               string         `json:"origin"`
 	God                  sql.NullString `json:"god"`
-	Godpowers            string         `json:"godpowers"`
 	Tibar                float64        `json:"tibar"`
 	Level                int64          `json:"level"`
 	Strength             int64          `json:"strength"`
@@ -170,6 +169,12 @@ type CharacterExpertise struct {
 	Attribute   string `json:"attribute"`
 	Trained     int64  `json:"trained"`
 	Custom      int64  `json:"custom"`
+}
+
+type CharacterGrantedPower struct {
+	ID          int64  `json:"id"`
+	Characterid int64  `json:"characterid"`
+	Powerid     string `json:"powerid"`
 }
 
 type CharacterItem struct {

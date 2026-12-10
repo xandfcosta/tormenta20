@@ -24,7 +24,7 @@ func TestTheSacredWeaponRowSaysD12AndTheOtherRowSaysD8(t *testing.T) {
 	f, paladin, _ := barbarianOnTurn(t)
 	seedClasse(t, f.s, paladin, "Paladino", 5)
 	seedPowerChoices(t, f.s, paladin, `["class.paladino.arma-sagrada"]`, "{}")
-	devoteOf(t, f, paladin, "khalmyr", "Dom da Verdade")
+	devoteOf(t, f, paladin, "khalmyr", "dom-da-verdade")
 	itemSemeia(t, f, paladin, "espada-longa", "Espada longa", "wielded")
 	itemSemeia(t, f, paladin, "espada-curta", "Espada curta", "wielded2")
 
@@ -44,7 +44,7 @@ func TestTheSacredWeaponRowSaysD12AndTheOtherRowSaysD8(t *testing.T) {
 func TestTheHolyAvengerGestureHalvesTheDivineStrikeOnTheStrip(t *testing.T) {
 	f, paladin, _ := barbarianOnTurn(t)
 	seedClasse(t, f.s, paladin, "Paladino", 20)
-	devoteOf(t, f, paladin, "khalmyr", "Dom da Verdade")
+	devoteOf(t, f, paladin, "khalmyr", "dom-da-verdade")
 	itemSemeia(t, f, paladin, "espada-curta", "Espada curta", "wielded")
 
 	// Do 20º nível, o Golpe Divino vai de 2 PM a 6 PM, e de 1d8 a 5d8.

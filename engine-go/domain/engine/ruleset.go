@@ -210,8 +210,8 @@ func (r *Ruleset) generalPowerByUid(uid string) *GeneralPower {
 	return r.book.generalPowerByUid(uid)
 }
 
-func (r *Ruleset) grantedPowerByName(name string) *GrantedPower {
-	return r.book.grantedPowerByName(name)
+func (r *Ruleset) grantedPowerByID(id string) *GrantedPower {
+	return r.book.grantedPowerByID(id)
 }
 
 func (r *Ruleset) getOrigin(id string) *OriginDefinition { return r.book.getOrigin(id) }

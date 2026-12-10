@@ -267,12 +267,12 @@ WHERE id = sqlc.arg('id');
 
 -- name: CreateCharacter :one
 INSERT INTO characters (
-  ownerId, name, origin, god, godPowers, tibar, level,
+  ownerId, name, origin, god, tibar, level,
   strength, dexterity, constitution, intelligence, wisdom, charisma, size, displacement,
   proficiencies, raceAttributeChoices, secondaryRaceChoices, originChoices,
   classChoices, createdAt, updatedAt
 ) VALUES (
-  sqlc.arg('ownerId'), sqlc.arg('name'), sqlc.arg('origin'), sqlc.arg('god'), sqlc.arg('godPowers'),
+  sqlc.arg('ownerId'), sqlc.arg('name'), sqlc.arg('origin'), sqlc.arg('god'),
   sqlc.arg('tibar'), sqlc.arg('level'),
   sqlc.arg('strength'), sqlc.arg('dexterity'), sqlc.arg('constitution'),
   sqlc.arg('intelligence'), sqlc.arg('wisdom'), sqlc.arg('charisma'), sqlc.arg('size'),
@@ -285,6 +285,25 @@ RETURNING id;
 -- name: CreateRace :exec
 INSERT INTO character_races (characterId, race) VALUES (?, ?);
 
+-- The GRANTED POWERS of the devotee (p127, p132-136), by catalog id, in the
+-- order they were chosen. The only writer is sheet.SaveGrantedPowers, which
+-- clears and rewrites the set.
+
+-- name: ListCharacterGrantedPowers :many
+SELECT powerId FROM character_granted_powers WHERE characterId = ? ORDER BY id;
+
+-- name: AddCharacterGrantedPower :exec
+INSERT OR IGNORE INTO character_granted_powers (characterId, powerId) VALUES (?, ?);
+
+-- name: ClearCharacterGrantedPowers :exec
+DELETE FROM character_granted_powers WHERE characterId = ?;
+
+-- name: ListGrantedPowersByCharacters :many
+-- The batch read: the party pools need them, because a granted power can move
+-- the PM (Bencao do Mana).
+SELECT characterId, powerId FROM character_granted_powers
+WHERE characterId IN (sqlc.slice('ids')) ORDER BY characterId, id;
+
 -- name: SetCharacterChoices :exec
 UPDATE characters SET
   originChoices        = COALESCE(sqlc.narg('originChoices'), originChoices),
@@ -293,7 +312,6 @@ UPDATE characters SET
   raceAttributeChoices = COALESCE(sqlc.narg('raceAttributeChoices'), raceAttributeChoices),
   secondaryRaceChoices = COALESCE(sqlc.narg('secondaryRaceChoices'), secondaryRaceChoices),
   god                  = COALESCE(sqlc.narg('god'), god),
-  godPowers            = COALESCE(sqlc.narg('godPowers'), godPowers),
   updatedAt            = sqlc.arg('updatedAt')
 WHERE id = sqlc.arg('id');
 

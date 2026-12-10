@@ -24,13 +24,14 @@ import (
 //
 // # O que o poço precisa, e o que ele NÃO precisa
 //
-// O `engine.VitalContextFor` lê os escalares da linha e QUATRO relações: as
-// classes (o poço é por nível de classe), a raça, os itens e os efeitos ativos —
-// as duas últimas porque o `ActiveItemsFor` dobra efeito com modificador em
-// item, e um bônus de Constituição de qualquer origem mexe no PV. Perícias,
-// magias, regras ignoradas e estado de jogo não entram em poço nenhum, e é o que
-// deixa este caminho ser curto: a própria `engine.Character` só tem cinco
-// relações, e a quinta (perícias) não chega ao contexto vital.
+// O `engine.VitalContextFor` lê os escalares da linha e as relações que mexem no
+// poço: as classes (o poço é por nível de classe), a raça, os poderes concedidos
+// (a Bênção do Mana soma PM), os itens e os efeitos ativos — os dois últimos
+// porque o `ActiveItemsFor` dobra efeito com modificador em item, e um bônus de
+// Constituição de qualquer origem mexe no PV. Perícias, magias, regras ignoradas
+// e estado de jogo não entram em poço nenhum, e é o que deixa este caminho ser
+// curto: das relações da própria `engine.Character`, só as perícias não chegam
+// ao contexto vital.
 //
 // Isso é uma SEGUNDA maneira de chegar ao mesmo número, que é a família de
 // defeito que a ALE-355 inteira existe para apagar. O que impede as duas de
@@ -122,6 +123,18 @@ func partialSheetsForPools(
 	}
 	for id, dto := range partials {
 		partials[id] = WithLevelChoices(dto, rowsByCharacter[id])
+	}
+
+	// Os PODERES CONCEDIDOS entram no poço: a Bênção do Mana soma PM. Eles moram em tabela própria, e sem
+	// esta leitura o lote computaria o devoto sem nenhum.
+	granted, err := q.ListGrantedPowersByCharacters(ctx, ids)
+	if err != nil {
+		return nil, fmt.Errorf("ler os poderes concedidos de %d fichas: %w", len(ids), err)
+	}
+	for _, row := range granted {
+		dto := partials[row.Characterid]
+		dto.GodPowers = append(dto.GodPowers, row.Powerid)
+		partials[row.Characterid] = dto
 	}
 
 	races, err := q.ListRacesByCharacters(ctx, ids)

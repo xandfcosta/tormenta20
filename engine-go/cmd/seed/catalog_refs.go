@@ -91,7 +91,7 @@ func carregaOCatalogo() (catalogoDaSeed, error) {
 		"origens":            catalog.OptionList("origins"),
 		"deuses":             catalog.OptionList("gods"),
 		"tamanhos":           catalog.OptionList("sizes"),
-		"poderes concedidos": catalog.GrantedPowerNames(),
+		"poderes concedidos": catalog.GrantedPowerIDs(),
 	}
 	var empty []string
 	for name, list := range lists {

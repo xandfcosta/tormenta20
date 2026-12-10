@@ -13,18 +13,18 @@ import (
 // devotionPath é o gesto de escolher o deus, ou `nenhum`.
 func devotionPath(god string) string { return "devocao/" + god }
 
-// grantedPath é o gesto de escolher o poder que o deus concede.
+// grantedPath é o gesto de escolher o poder que o deus concede, pelo id do catálogo.
 func grantedPath(power string) string { return "poder-concedido/" + url.PathEscape(power) }
 
+// storedDevotion é o deus gravado e os poderes concedidos, pelo id e juntados por vírgula.
 func storedDevotion(t *testing.T, f sceneFixture, id int64) (string, string) {
 	t.Helper()
 	var god sql.NullString
-	var power string
 	if err := f.s.db.QueryRowContext(context.Background(),
-		`SELECT god, godPowers FROM characters WHERE id = ?`, id).Scan(&god, &power); err != nil {
+		`SELECT god FROM characters WHERE id = ?`, id).Scan(&god); err != nil {
 		t.Fatal(err)
 	}
-	return god.String, power
+	return god.String, strings.Join(storedGrantedPowers(t, f, id), ",")
 }
 
 // Qualquer personagem escolhe o deus e troca quando quiser, e o cabeçalho lê a mesma fonte.
@@ -110,22 +110,22 @@ func TestTheGodSettlesThePendingDevotion(t *testing.T) {
 // O poder concedido é do deus da ficha: sem deus não há o que escolher, e o de outro deus é recusado.
 func TestTheGrantedPowerBelongsToTheGodOfTheSheet(t *testing.T) {
 	f, id := guerreiro(t)
-	if refusal := powerCommand(t, f, id, grantedPath("Dom da Verdade"), ""); !strings.Contains(refusal, "deus") {
+	if refusal := powerCommand(t, f, id, grantedPath("dom-da-verdade"), ""); !strings.Contains(refusal, "deus") {
 		t.Errorf("sem deus não há poder concedido, e a recusa foi %q", refusal)
 	}
 	if refusal := powerCommand(t, f, id, devotionPath("khalmyr"), ""); refusal != "" {
 		t.Fatalf("escolher Khalmyr: %q", refusal)
 	}
-	if refusal := powerCommand(t, f, id, grantedPath("Dom da Verdade"), ""); refusal != "" {
+	if refusal := powerCommand(t, f, id, grantedPath("dom-da-verdade"), ""); refusal != "" {
 		t.Fatalf("escolher o poder: %q", refusal)
 	}
-	if refusal := powerCommand(t, f, id, grantedPath("Afinidade com a Tormenta"), ""); !strings.Contains(refusal, "Khalmyr") {
+	if refusal := powerCommand(t, f, id, grantedPath("afinidade-com-a-tormenta"), ""); !strings.Contains(refusal, "Khalmyr") {
 		t.Errorf("o poder de outro deus devia ser recusado, e a recusa foi %q", refusal)
 	}
-	if refusal := powerCommand(t, f, id, grantedPath("Dom da Verdade"), ""); refusal != "" {
+	if refusal := powerCommand(t, f, id, grantedPath("dom-da-verdade"), ""); refusal != "" {
 		t.Errorf("tirar o poder: %q", refusal)
 	}
-	if _, power := storedDevotion(t, f, id); power != "[]" {
+	if _, power := storedDevotion(t, f, id); power != "" {
 		t.Errorf("tirar deixou %q", power)
 	}
 }
@@ -214,7 +214,7 @@ func TestTauronIsADevotionThatGrantsNothing(t *testing.T) {
 	if screen := powerScreen(t, f, id); !strings.Contains(screen, "Devoto de Tauron não recebe poder concedido") {
 		t.Errorf("o passo não diz que Tauron não concede nada:\n%s", screen)
 	}
-	refusal := powerCommand(t, f, id, grantedPath(url.PathEscape("Dom da Verdade")), "")
+	refusal := powerCommand(t, f, id, grantedPath("dom-da-verdade"), "")
 	if !strings.Contains(refusal, "Tauron") {
 		t.Errorf("Tauron não concede o Dom da Verdade, e a recusa foi %q", refusal)
 	}

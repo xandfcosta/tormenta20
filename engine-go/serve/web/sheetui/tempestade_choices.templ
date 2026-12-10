@@ -269,7 +269,7 @@ templ devotionStepBody(v View, d devotionChoice) {
 						<span class="ds-row-title">{ power.Name }</span>
 						<span class="ds-row-meta ds-level-detail">{ power.Detail }</span>
 					</span>
-					@ds.Option(power.Active, templ.Attributes{"aria-label": "Escolher " + power.Name, "data-on:click": sheetPost(v, "/poderes/poder-concedido/"+url.PathEscape(power.Name))}) {
+					@ds.Option(power.Active, templ.Attributes{"aria-label": "Escolher " + power.Name, "data-on:click": sheetPost(v, "/poderes/poder-concedido/"+url.PathEscape(power.ID))}) {
 						Escolher
 					}
 				</div>
@@ -282,10 +282,10 @@ templ devotionStepBody(v View, d devotionChoice) {
 			for _, power := range d.OldPowers {
 				<div class="ds-row ds-level-line">
 					<span class="ds-level-text">
-						<span class="ds-row-title">{ power }</span>
-						<span class="ds-row-meta ds-level-detail">{ power + " é de outro deus." }</span>
+						<span class="ds-row-title">{ power.Name }</span>
+						<span class="ds-row-meta ds-level-detail">{ power.Name + " é de outro deus." }</span>
 					</span>
-					@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "aria-label": "Tirar " + power, "data-on:click": sheetPost(v, "/poderes/poder-concedido/"+url.PathEscape(power))}) {
+					@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "aria-label": "Tirar " + power.Name, "data-on:click": sheetPost(v, "/poderes/poder-concedido/"+url.PathEscape(power.ID))}) {
 						Tirar
 					}
 				</div>

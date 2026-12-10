@@ -88,7 +88,7 @@ func TestTheSheetMenuSaysWhoTheCharacterIs(t *testing.T) {
 	f := newSceneFixture(t)
 	id := seedCharacterAtLevel(t, f.s, f.player, "Lia", "Guerreiro", 3, 0, 0)
 	seedRaca(t, f.s, id, "osteon")
-	devoteOf(t, f, id, "Khalmyr", "Dom da Verdade")
+	devoteOf(t, f, id, "Khalmyr", "dom-da-verdade")
 
 	menu := regexp.MustCompile(`(?s)<dialog[^>]*id="sheet-menu".*?</dialog>`).FindString(parallelSheet(t, f, id, "expertises"))
 	if menu == "" {
