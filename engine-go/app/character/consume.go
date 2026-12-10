@@ -16,10 +16,11 @@ import (
 	"t20engine/infra/db/sqlcgen"
 )
 
-// ErrDailyPortion é a recusa da porção diária. Ela é RECONHECÍVEL em vez de
-// virar texto porque o consumo tem dois caminhos para ela — o efeito já na ficha e
-// a colisão do UNIQUE no meio da transação — e quem chama precisa saber que os
-// dois são a mesma recusa.
+// ErrDailyPortion é a recusa da porção diária, RECONHECÍVEL em vez de texto. Quem
+// a decide é o UNIQUE (characterId, catalogId, scope) do efeito ativo: o marcador
+// do dia colide no meio da transação, e ela volta inteira. Houve uma segunda porta,
+// que varria os efeitos da ficha antes da transação; ela só recusava junto com o
+// UNIQUE, em todo estado que o app produz, e saiu por não ter o que provar.
 var ErrDailyPortion = errors.New("apenas uma porção por dia")
 
 // ConsumedItem é o que um consumo MUDOU: o item, o efeito que ela deixou e os
@@ -70,13 +71,6 @@ func (p Plays) Consume(
 			cat.Name, sheet.AlchemicalInjectionName)
 	}
 	spec := cat.Consumable
-	if spec.OncePerDay {
-		for _, e := range dto.ActiveEffects {
-			if e.CatalogID == cat.ID {
-				return ConsumedItem{Name: cat.Name}, ErrDailyPortion
-			}
-		}
-	}
 
 	hpGain, hasHp := rollGain(hpRolled, spec.Instant, true)
 	mpGain, hasMp := rollGain(mpRolled, spec.Instant, false)
