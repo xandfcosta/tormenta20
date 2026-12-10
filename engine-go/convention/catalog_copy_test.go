@@ -11,12 +11,12 @@ import (
 	"testing"
 )
 
-// QUEM LÊ O CATÁLOGO PELO JSON NÃO PERDE CAMPO CALADO.
+// QUEM COPIA O LIVRO NÃO PERDE CAMPO CALADO.
 //
-// O `book` e o `catalog` recebem o livro transcrito como JSON (`catalog.Resource`) e o decodificam em structs
-// próprias; o motor o copia do `transcript` em Go para as dele (`engine/book_<recurso>.go`). Um campo que o
+// O `book` e o motor copiam o livro do `transcript` em Go para structs próprias (`book/transcript_<recurso>.go`,
+// `engine/book_<recurso>.go`), e os oráculos os comparam com a leitura pelo JSON. Um campo que o
 // `transcript` tem e a struct de quem lê não tem some no caminho, sem erro: os objetivos opcionais da masmorra (p264) sumiram assim, e o `grantsSpellAttribute`
-// chegou a ser relido por uma struct anônima. O guarda casa cada struct desses três pacotes com a de MESMO NOME no
+// chegou a ser relido por uma struct anônima. O guarda casa cada struct do `book`, do motor e do `catalog` com a de MESMO NOME no
 // `transcript`, e pede uma de três coisas:
 //
 //   - a CÓPIA IDÊNTICA (as mesmas chaves, os mesmos nomes e tipos, sem JSON próprio) é repasse, e vira o alias
