@@ -3,13 +3,14 @@
 //
 // O livro em si mora no `transcript`, como código Go compilado no binário: o
 // servidor carrega o livro consigo e um deploy é um arquivo só. Este pacote o
-// serve na forma JSON em que os leitores sempre o decodificaram.
+// serve em JSON aos guardas que o varrem chave a chave, e dá à semente as
+// listas de criação. Quem lê o livro dentro do servidor lê o `transcript` em
+// Go, pelo `book` ou pelo motor.
 package catalog
 
 import (
-	"encoding/json"
 	"fmt"
-	"log"
+	"slices"
 	"sort"
 	"sync"
 
@@ -17,7 +18,7 @@ import (
 )
 
 // resourceJSON é um recurso do livro transcrito (`transcript`), na forma JSON
-// em que todo leitor deste pacote o decodifica.
+// que os guardas varrem.
 func resourceJSON(name string) ([]byte, error) {
 	raw, ok := transcript.ResourceJSON(name)
 	if !ok {
@@ -26,117 +27,7 @@ func resourceJSON(name string) ([]byte, error) {
 	return raw, nil
 }
 
-// Item is the subset of a CATALOG_ITEMS entry the consume + seed paths read.
-type Item struct {
-	ID         string      `json:"id"`
-	Name       string      `json:"name"`
-	Slots      float64     `json:"slots"`
-	Consumable *Consumable `json:"consumable"`
-}
-
-// Consumable mirrors the item consumable spec (scope + instant dice + effect mods).
-type Consumable struct {
-	Scope      string          `json:"scope"` // 'instant' | 'scene' | 'day'
-	OncePerDay bool            `json:"oncePerDay"`
-	Instant    *Instant        `json:"instant"`
-	Modifiers  json.RawMessage `json:"modifiers"`
-	// Spell é a magia que o frasco CONTÉM (p341). Uma poção não TEM regra: ela
-	// aponta para uma — "geram o efeito dessa magia e então desaparecem".
-	Spell string `json:"spell"`
-	// Kind é como ela entrega o efeito: `pocao` se bebe, `oleo` se aplica num
-	// objeto, `granada` se arremessa. É o que o parêntese da Tabela 8-12
-	// escreve, e muda a AÇÃO de ativar.
-	Kind string `json:"kind"`
-	// Augment é o aprimoramento que AQUELA linha da tabela compra, na frase do
-	// livro — "aprimoramento para duração cena", "4d8+4 PV". Ele é texto e não
-	// um id porque o catálogo de magias guarda aprimoramento como lista sem
-	// identidade: casar por índice quebraria na primeira reordenação.
-	Augment string `json:"augment"`
-}
-
-type Instant struct {
-	Hp *DiceGain `json:"hp"`
-	Mp *DiceGain `json:"mp"`
-}
-
-type DiceGain struct {
-	Dice  string `json:"dice"`
-	Bonus int    `json:"bonus"`
-}
-
-var (
-	itemsOnce sync.Once
-	itemsByID map[string]Item
-)
-
-// LookupItem returns the parsed catalog item, or (zero, false) if unknown.
-func LookupItem(id string) (Item, bool) {
-	itemsOnce.Do(func() {
-		itemsByID = map[string]Item{}
-		if b, err := resourceJSON("items"); err == nil {
-			var items []Item
-			if json.Unmarshal(b, &items) == nil {
-				for _, it := range items {
-					itemsByID[it.ID] = it
-				}
-			}
-		}
-	})
-	it, ok := itemsByID[id]
-	return it, ok
-}
-
-// Activation is the subset of an ACTIVATION_SPECS entry the power-grant path reads.
-type Activation struct {
-	ID    string           `json:"id"`
-	Grant *ActivationGrant `json:"grant"`
-}
-
-// ActivationGrant is the effect a power activation grants: a temp-HP pool scaled by an
-// attribute (kind "temp-hp"), or a fixed set of active-effect modifiers (kind "active-effect").
-type ActivationGrant struct {
-	Kind      string          `json:"kind"`
-	Scope     string          `json:"scope"`
-	Attribute string          `json:"attribute"`
-	Modifiers json.RawMessage `json:"modifiers"`
-}
-
-var (
-	activationsOnce sync.Once
-	activationsByID map[string]Activation
-)
-
-// ActivationsLoaded diz se as concessões de poder foram carregadas. Existe para
-// o `/health` poder ANUNCIAR a degradação: sem elas o servidor sobe e funciona,
-// mas poder nenhum concede nada, e isso morria numa linha de log.
-func ActivationsLoaded() bool {
-	_, _ = LookupActivation("") // força o `sync.Once`, senão isto responde antes da carga
-	return len(activationsByID) > 0
-}
-
-// LookupActivation returns the parsed activation spec by id, or (zero, false) if unknown.
-func LookupActivation(id string) (Activation, bool) {
-	activationsOnce.Do(func() {
-		activationsByID = map[string]Activation{}
-		b, err := resourceJSON("activations")
-		if err != nil {
-			log.Printf("catalog: read activations.json failed: %v", err)
-			return
-		}
-		var specs []Activation
-		if err := json.Unmarshal(b, &specs); err != nil {
-			log.Printf("catalog: parse activations.json failed — power grants disabled: %v", err)
-			return
-		}
-		for _, a := range specs {
-			activationsByID[a.ID] = a
-		}
-	})
-	a, ok := activationsByID[id]
-	return a, ok
-}
-
-// resources é o registro ORDENADO de recursos — o índice de `GET /catalog`.
+// resources é o registro ORDENADO de recursos — a lista que os guardas varrem.
 //
 // Alguns são ESCRITOS AQUI em vez de despejados: eram as últimas tabelas do
 // livro que um cliente importava em tempo de BUILD, e servi-las é o que encerrou
@@ -200,94 +91,42 @@ func Options() ([]byte, error) {
 	return resourceJSON("options")
 }
 
-// ItemIDs existe para a SUGESTÃO de vizinho: recusar um id desconhecido sem dizer qual é o parecido deixa
-// quem leu a mensagem procurando na mão, e errar id é erro de digitação — digitação erra por pouco.
-func ItemIDs() []string {
-	LookupItem("") // idem
-	ids := make([]string, 0, len(itemsByID))
-	for id := range itemsByID {
-		ids = append(ids, id)
+// OptionList devolve os valores aceitos de uma lista de criação — `races`,
+// `classes`, `origins`, `gods`, `sizes` —, ou `nil` para uma lista que não
+// existe.
+//
+// Ela existe porque um deus inventado, uma raça fora do livro ou uma origem com
+// erro de digitação não tinham contra o que ser conferidos, e o seed os escrevia
+// no banco em silêncio.
+//
+// São o que a FICHA GRAVA. Raça, origem e deus são o id do verbete (`humano`,
+// `acolito`, `khalmyr`), tirado do próprio catálogo: uma lista à parte seria
+// mais uma cópia para divergir. Classe e tamanho seguem pelo nome das listas de
+// criação, porque é assim que a ficha os grava.
+func OptionList(kind string) []string {
+	return optionLists()[kind]
+}
+
+var optionLists = sync.OnceValue(func() map[string][]string {
+	races := idsOf(transcript.Races, func(r transcript.Race) string { return r.ID })
+	// As raças são um mapa por id no JSON que o seed conferia, e a lista saía em ordem alfabética.
+	sort.Strings(races)
+	return map[string][]string{
+		"races":   races,
+		"classes": slices.Clone(transcript.CreationOptions.Classes),
+		"origins": idsOf(transcript.Origins, func(o transcript.Origin) string { return o.ID }),
+		"gods":    idsOf(transcript.Gods, func(g transcript.God) string { return g.ID }),
+		"sizes":   slices.Clone(transcript.CreationOptions.Sizes),
+	}
+})
+
+// idsOf é o id de cada verbete, na ordem do livro.
+func idsOf[T any](rows []T, id func(T) string) []string {
+	ids := make([]string, len(rows))
+	for i, row := range rows {
+		ids[i] = id(row)
 	}
 	return ids
-}
-
-var (
-	optionsOnce sync.Once
-	optionLists map[string][]string
-)
-
-// OptionList devolve os valores aceitos de uma lista de criação — `races`,
-// `classes`, `origins`, `gods`, `sizes`, `expertises` —, ou `nil` para uma lista
-// que não existe.
-//
-// Ela existe porque o catálogo sabia procurar ITEM, MAGIA e ATIVAÇÃO e mais
-// nada: um deus inventado, uma raça fora do livro ou uma origem com erro de
-// digitação não tinham contra o que ser conferidos, e o seed os escrevia no
-// banco em silêncio.
-//
-// São o que a FICHA GRAVA, e isso mudou de forma na ALE-404: raça e origem
-// são SLUG (`humano`, `acolito`) e vêm do catálogo de verdade, não do
-// `options.json`. Ele listava as duas por rótulo e era a quarta cópia da mesma
-// lista — uma cópia que não tinha como divergir em silêncio de novo se não
-// existisse.
-//
-// Classe, deus e tamanho seguem por nome no `options.json` porque é assim que
-// a ficha os grava; quando eles virarem slug, saem daqui do mesmo jeito.
-//
-// **Lista VAZIA e lista DESCONHECIDA são coisas diferentes**, e quem chama
-// precisa distinguir: com o embed quebrado toda lista vem vazia, e um chamador
-// que leia isso como "nenhum valor é válido" acusa todo id do arquivo em vez de
-// dizer que o catálogo não carregou. Ver o `catalogOfSeed.ausente`.
-func OptionList(kind string) []string {
-	optionsOnce.Do(func() {
-		optionLists = map[string][]string{}
-		if b, err := resourceJSON("options"); err == nil {
-			_ = json.Unmarshal(b, &optionLists)
-		}
-		optionLists["races"] = idsDoRecurso("races")
-		optionLists["origins"] = idsDoRecurso("origins")
-		// A ficha guarda o deus pelo id, e a semente é conferida contra o que a ficha guarda.
-		optionLists["gods"] = idsDoRecurso("gods")
-	})
-	return optionLists[kind]
-}
-
-// idsDoRecurso lê o `id` de cada linha de topo de um catálogo. Vazio quando o
-// recurso não carrega, que é o que distingue "nenhum valor vale" de "o embed
-// quebrou" para quem chama.
-func idsDoRecurso(resource string) []string {
-	raw, ok := Resource(resource)
-	if !ok {
-		return nil
-	}
-	// Lista OU mapa: `origins.json` é lista e `races.json` é mapa por id, e
-	// tentar só a lista devolvia vazio com cara de "nenhuma raça vale".
-	type linha struct {
-		ID string `json:"id"`
-	}
-	fora := []string{}
-	var lista []linha
-	if json.Unmarshal(raw, &lista) == nil {
-		for _, l := range lista {
-			if l.ID != "" {
-				fora = append(fora, l.ID)
-			}
-		}
-		return fora
-	}
-	var mapa map[string]linha
-	if json.Unmarshal(raw, &mapa) != nil {
-		return nil
-	}
-	for chave, l := range mapa {
-		if l.ID != "" {
-			fora = append(fora, l.ID)
-			continue
-		}
-		fora = append(fora, chave)
-	}
-	sort.Strings(fora)
-	return fora
 }
 
 // GrantedPowerNames devolve o nome de cada poder concedido pelos deuses — a
@@ -298,44 +137,4 @@ func GrantedPowerNames() []string {
 		names[i] = p.Name
 	}
 	return names
-}
-
-var (
-	conditionsOnce sync.Once
-	conditionIDSet map[string]bool
-)
-
-// IsCondition diz se o id é uma condição do livro (p394-395).
-//
-// Lê do CATÁLOGO, que é onde as condições são autoradas. Uma lista escrita à mão
-// ao lado da do catálogo desvia: a que faltava — `enfeitiçado` — dava 400 ao ser
-// aplicada, tanto para o jogador quanto para o mestre.
-func IsCondition(id string) bool {
-	conditionsOnce.Do(func() {
-		conditionIDSet = map[string]bool{}
-		b, err := resourceJSON("conditions")
-		if err != nil {
-			return
-		}
-		var byID map[string]json.RawMessage
-		if json.Unmarshal(b, &byID) != nil {
-			return
-		}
-		for key := range byID {
-			conditionIDSet[key] = true
-		}
-	})
-	return conditionIDSet[id]
-}
-
-// ConditionIDs lista todas as condições do livro, para o teste que precisa
-// PERCORRER a tabela em vez de repeti-la.
-func ConditionIDs() []string {
-	ids := make([]string, 0, len(conditionIDSet))
-	IsCondition("") // garante o parse antes de ler o mapa
-	for id := range conditionIDSet {
-		ids = append(ids, id)
-	}
-	sort.Strings(ids)
-	return ids
 }

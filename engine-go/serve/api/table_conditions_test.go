@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"t20engine/domain/book"
-	"t20engine/domain/catalog"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 
@@ -152,8 +151,8 @@ func TestAnInventedConditionIsRefusedWithThePage(t *testing.T) {
 
 	// O CONTROLE: a condição que a lista à mão esquecia É aceita. Sem ele,
 	// "recusou a inventada" seria verdade também numa validação que recusa tudo.
-	if !catalog.IsCondition("enfeiticado") {
-		t.Fatal("o catálogo não tem `enfeiticado` — o controle está medindo outra coisa")
+	if !slices.ContainsFunc(book.Catalogs().Conditions, func(c book.Condition) bool { return c.ID == "enfeiticado" }) {
+		t.Fatal("o livro não tem `enfeiticado` — o controle está medindo outra coisa")
 	}
 	if rec := f.requests(t, f.gm, http.MethodPost,
 		f.tableUrl()+"/iniciativa/"+npc+"/condicao/enfeiticado", ""); rec.Code != http.StatusOK {

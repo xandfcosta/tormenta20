@@ -124,14 +124,15 @@ levanta (p158).
 
 ### O catálogo chega ao processo por dois caminhos
 
-O `catalog.Resource` serve o `transcript` compilado, que sempre existe. O
-`s.catalogs` (`book.EngineCatalogs`) é um CAMPO que a bancada troca, e o motor o
-monta sempre do livro em Go. **Validação de regra lê o embutido**; o
-`s.catalogs` é do motor.
+O `transcript` compilado sempre existe, e o `book` o lê em Go. O `s.catalogs`
+(`book.EngineCatalogs`) é um CAMPO que a bancada troca, e o motor o monta sempre
+do livro em Go. **Validação de regra lê o livro compilado**; o `s.catalogs` é do
+motor. O `catalog.Resource` serve o mesmo livro em JSON, e só os guardas que o
+varrem chave a chave o leem.
 
-### Quem lê o catálogo pelo JSON usa o tipo do `transcript`
+### Quem copia o livro usa o tipo do `transcript`
 
-O `book`, o motor e o `catalog` decodificam o JSON do livro em structs, e o campo que a struct não tem some sem
+O `book` e o motor copiam o livro do `transcript` para structs próprias, e o campo que a struct não tem some sem
 erro. Por isso **onde o leitor só copiaria a struct do `transcript`, ele a usa**: `type DungeonSize =
 transcript.DungeonSize`, e o campo novo chega sozinho. Alias de outro pacote não ganha método: o método vira
 função no leitor (`book.TrapDamageWritten`), ou vai para o tipo do `transcript` quando implementa uma interface (o

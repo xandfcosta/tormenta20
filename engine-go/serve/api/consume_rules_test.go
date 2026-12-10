@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"testing"
 
 	"t20engine/app/character"
@@ -193,6 +194,28 @@ func TestConsumeRefusesTheSecondPortionOfTheDay(t *testing.T) {
 
 	if second == nil {
 		t.Fatal("a segunda porção passou: o catálogo marca este prato como uma vez por dia")
+	}
+	if qty, _ := itemQuantity(t, s, item); qty != 1 {
+		t.Fatalf("quantidade = %d, esperado 1: a porção recusada não pode ter sido comida", qty)
+	}
+}
+
+// O prato que não soma nada também é uma vez por dia: sem modificador, só o `OncePerDay` faz o consumo gravar o
+// marcador do dia, e sem o marcador a mesa comeria o mesmo prato a manhã inteira.
+func TestConsumeRefusesTheSecondPortionOfADishThatAddsNothing(t *testing.T) {
+	s := newTestServer(t)
+	owner := seedUser(t, s, "dono@t20.local")
+	char := seedCharacterAtLevel(t, s, owner, "Guerreiro", "Guerreiro", 5, 30, 0)
+	item := seedConsumable(t, s, char, "prato-aventureiro", "Prato do aventureiro", 2)
+
+	if _, first := consumeItem(t, s, char, item, nil, nil); first != nil {
+		t.Fatalf("a primeira porção falhou: %v", first)
+	}
+
+	_, second := consumeItem(t, s, char, item, nil, nil)
+
+	if !errors.Is(second, character.ErrDailyPortion) {
+		t.Fatalf("a segunda porção deu %v, e não a recusa da porção diária: o livro marca este prato como uma vez por dia", second)
 	}
 	if qty, _ := itemQuantity(t, s, item); qty != 1 {
 		t.Fatalf("quantidade = %d, esperado 1: a porção recusada não pode ter sido comida", qty)

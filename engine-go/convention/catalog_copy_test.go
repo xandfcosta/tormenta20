@@ -11,12 +11,12 @@ import (
 	"testing"
 )
 
-// QUEM LÊ O CATÁLOGO PELO JSON NÃO PERDE CAMPO CALADO.
+// QUEM COPIA O LIVRO NÃO PERDE CAMPO CALADO.
 //
-// O `book` e o `catalog` recebem o livro transcrito como JSON (`catalog.Resource`) e o decodificam em structs
-// próprias; o motor o copia do `transcript` em Go para as dele (`engine/book_<recurso>.go`). Um campo que o
+// O `book` e o motor copiam o livro do `transcript` em Go para structs próprias (`book/transcript_<recurso>.go`,
+// `engine/book_<recurso>.go`), e os oráculos os comparam com a leitura pelo JSON. Um campo que o
 // `transcript` tem e a struct de quem lê não tem some no caminho, sem erro: os objetivos opcionais da masmorra (p264) sumiram assim, e o `grantsSpellAttribute`
-// chegou a ser relido por uma struct anônima. O guarda casa cada struct desses três pacotes com a de MESMO NOME no
+// chegou a ser relido por uma struct anônima. O guarda casa cada struct do `book`, do motor e do `catalog` com a de MESMO NOME no
 // `transcript`, e pede uma de três coisas:
 //
 //   - a CÓPIA IDÊNTICA (as mesmas chaves, os mesmos nomes e tipos, sem JSON próprio) é repasse, e vira o alias
@@ -116,7 +116,6 @@ const (
 	whyEffect   = "efeito: o motor o lê do livro em Go (`engine/book_<recurso>.go`)"
 	whyProse    = "texto e página: o motor não lê prosa; a tela os lê pelo `book`"
 	whySheet    = "a ficha o lê pelo `book`, que é quem valida a escolha e escreve a tela"
-	whyCatalog  = "o `catalog` lê só o recorte do consumo e da semente"
 	whyUnread   = "SEM LEITOR: nenhuma struct o decodifica, e nenhuma tela o mostra — o dono decide se vira tela"
 	whyAudit    = "dado do livro que o `cmd/audit/origins` lê do transcript para conferir contra a página; o motor treina o Ofício, não a especialização"
 )
@@ -128,7 +127,6 @@ var droppedOnPurpose = map[string]map[string]string{
 		"proficientWith": whyEffect, "partner": whyEffect, "extraStrike": whyEffect, "boostAddOn": whyEffect,
 		"favoredWeaponDie": whyEffect, "followUp": whyEffect, "unarmedDamageVariant": whyEffect,
 	},
-	"book.Consumable":   {"modifiers": "o consumo lê o frasco pelo `catalog.Consumable`", "oncePerDay": "o consumo lê o frasco pelo `catalog.Consumable`"},
 	"book.GeneralPower": {"modifiers": "o `book.GeneralPowersWithModifiers` os lê, e o motor, pelo catálogo dele", "partner": whyEffect},
 	"book.Item":         {"modeled": whyCoverage, "unmodeled": whyCoverage, "esoteric": whyEffect, "priceByItem": whyUnread},
 	"book.Origin":       {"gmDriven": whyUnread},
@@ -141,24 +139,8 @@ var droppedOnPurpose = map[string]map[string]string{
 		"modeled": whyCoverage, "unmodeled": whyCoverage, "facts": whyUnread, "proficientWith": whyEffect,
 		"raceId": "a habilidade se lê DENTRO da raça, que já diz de quem ela é",
 	},
-	"book.SpellBuff":          {"facts": whyUnread},
-	"book.Spell":              {"components": whyUnread},
-	"catalog.ActivationGrant": {"attributeOnly": whyCatalog},
-	"catalog.Activation": {
-		"name": whyCatalog, "kind": whyCatalog, "action": whyCatalog, "pmCost": whyCatalog, "uses": whyCatalog,
-		"requiresFlag": whyCatalog, "bookPage": whyCatalog, "cumulative": whyCatalog, "recovers": whyCatalog,
-		"flag": whyCatalog, "stanceGroup": whyCatalog, "scaling": whyCatalog, "skillSpend": whyCatalog,
-		"rider": whyCatalog, "allyTarget": whyCatalog, "givesMovement": whyCatalog,
-	},
-	"catalog.Consumable": {"dose": whyCatalog, "poison": whyCatalog, "mundaneCure": whyCatalog},
-	"catalog.Item": {
-		"category": whyCatalog, "price": whyCatalog, "equip": whyCatalog, "hands": whyCatalog, "weapon": whyCatalog,
-		"modifiers": whyCatalog, "bookPage": whyCatalog, "armor": whyCatalog, "shield": whyCatalog,
-		"appliesTo": whyCatalog, "priceByItem": whyCatalog, "description": whyCatalog, "modeled": whyCatalog,
-		"unmodeled": whyCatalog, "rollMin": whyCatalog, "rollMax": whyCatalog, "countsAs": whyCatalog,
-		"requires": whyCatalog, "composedOf": whyCatalog, "artifact": whyCatalog, "esoteric": whyCatalog,
-		"skillTies": whyCatalog, "powerChanges": whyCatalog, "boost": whyCatalog,
-	},
+	"book.SpellBuff": {"facts": whyUnread},
+	"book.Spell":     {"components": whyUnread},
 	"engine.ClassPower": {
 		"modeled": whyCoverage, "unmodeled": whyCoverage, "description": whyProse, "prerequisites": whyProse,
 		"degrees": "os graus têm leitura própria, a do `book.DegreesByFlag`", "spellAugment": whySheet,

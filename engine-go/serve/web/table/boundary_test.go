@@ -78,7 +78,6 @@ var permitidos = map[string]bool{
 	"t20engine/app/session":       true,
 	"t20engine/domain/live":       true, // a fila, a cena e a presença, pela porta
 	"t20engine/domain/book":       true, // o catálogo tipado do bestiário e das condições
-	"t20engine/domain/catalog":    true, // ver a nota abaixo — é o IsCondition, não o Resource
 	"t20engine/domain/creature":   true, // o bloco de criatura que o NPC edita
 	"t20engine/infra/db/sqlcgen":  true, // as linhas do banco, pelo `Queries` da porta
 	"t20engine/domain/engine":     true, // a medição de área e a ficha computada
@@ -107,11 +106,6 @@ var recusados = map[string]bool{
 	"database/sql": true,
 }
 
-// O `catalog` está na lista por UMA chamada: `IsCondition`.
-//
-// Ele NÃO é o `Resource` cru, e a diferença some quando alguém lê só o import:
-// `IsCondition` é o acessor tipado; `Resource` devolve bytes, e quem desempacota
-// bytes de catálogo é do livro.
 func TestTheTableSceneDoesNotImportItsHost(t *testing.T) {
 	files, err := os.ReadDir(".")
 	if err != nil {

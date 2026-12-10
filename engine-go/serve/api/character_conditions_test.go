@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"t20engine/domain/catalog"
+	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 )
@@ -24,12 +24,13 @@ func TestEveryCatalogConditionIsAccepted(t *testing.T) {
 	character := seedCharacter(t, s, owner, "Herói")
 	path := "/personagens/" + id64(character) + "/conditions"
 
-	ids := catalog.ConditionIDs()
-	if len(ids) < 30 {
-		t.Fatalf("o catálogo devolveu %d condições — o parse falhou", len(ids))
+	conditions := book.Catalogs().Conditions
+	if len(conditions) < 30 {
+		t.Fatalf("o livro devolveu %d condições: a leitura está incompleta", len(conditions))
 	}
 
-	for _, id := range ids {
+	for _, condition := range conditions {
+		id := condition.ID
 		t.Run(id, func(t *testing.T) {
 			body, _ := json.Marshal(map[string][]string{"activeConditions": {id}})
 
