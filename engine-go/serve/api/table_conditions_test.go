@@ -290,8 +290,14 @@ func TestMarkingAConditionOnACharacterRowWritesTheSheet(t *testing.T) {
 	pc, _ := sceneIds(t, f)
 	base := f.tableUrl() + "/iniciativa/" + pc + "/condicao/"
 
-	if rec := f.requests(t, f.gm, http.MethodPost, base+"atordoado", ""); rec.Code != http.StatusOK {
-		t.Fatalf("marcar deu %d", rec.Code)
+	marked := f.requests(t, f.gm, http.MethodPost, base+"atordoado", "")
+	if marked.Code != http.StatusOK {
+		t.Fatalf("marcar deu %d", marked.Code)
+	}
+	// O conjunto novo volta no sinal também no ramo do PC, pela razão do `TestTheNewSetComesBackInTheSignal`:
+	// aqui ele é RELIDO da ficha depois de gravar.
+	if !strings.Contains(marked.Body.String(), `"row_conditions":"atordoado"`) {
+		t.Errorf("a ficha ganhou Atordoado e o sinal não o devolveu; resposta: %.300s", marked.Body.String())
 	}
 	if got := sheetConditions(t, f, f.charID); len(got) != 1 || got[0] != "atordoado" {
 		t.Fatalf("a Mesa marcou Atordoado e a ficha tem %v", got)
