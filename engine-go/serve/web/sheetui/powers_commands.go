@@ -378,8 +378,8 @@ func (s Scene) saveTheChoices(
 	if !samePointedText(dto.God, before.God) {
 		writes.God, moved = dto.God, true
 	}
-	if dto.GodPowers != before.GodPowers {
-		writes.GodPowers, moved = &dto.GodPowers, true
+	if !slices.Equal(dto.GodPowers, before.GodPowers) {
+		writes.GrantedPowers, moved = &dto.GodPowers, true
 	}
 	if !moved {
 		return nil

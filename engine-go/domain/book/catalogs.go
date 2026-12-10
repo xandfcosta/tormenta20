@@ -371,20 +371,37 @@ func FlattenedPowers() []Power {
 func DivinePowers() []Power {
 	out := make([]Power, 0, len(transcript.GrantedPowers))
 	for _, p := range transcript.GrantedPowers {
-		gods := make([]string, len(p.Gods))
-		for i, god := range p.Gods {
-			gods[i] = GodName(god)
-		}
-		out = append(out, Power{
-			// Prefixado para não colidir com um poder de classe de mesmo nome na lista do acervo.
-			ID:          "divino." + KeyOfName(p.Name),
-			Name:        p.Name,
-			Source:      "Divino · " + strings.Join(gods, ", "),
-			Description: p.Description,
-			BookPage:    p.BookPage,
-		})
+		out = append(out, divinePower(p))
 	}
 	return out
+}
+
+// DivinePowerOf é o poder do acervo para o id do catálogo que a ficha guarda, e falso para um id que o livro
+// não tem.
+//
+//	DivinePowerOf("dom-da-verdade") // Power{ID: "divino.dom-da-verdade", Name: "Dom da Verdade", …}, true
+func DivinePowerOf(grantedID string) (Power, bool) {
+	for _, p := range transcript.GrantedPowers {
+		if p.ID == grantedID {
+			return divinePower(p), true
+		}
+	}
+	return Power{}, false
+}
+
+func divinePower(p transcript.GrantedPower) Power {
+	gods := make([]string, len(p.Gods))
+	for i, god := range p.Gods {
+		gods[i] = GodName(god)
+	}
+	return Power{
+		// Prefixado para não colidir com um poder de classe de mesmo nome na lista do acervo.
+		ID:          "divino." + p.ID,
+		Name:        p.Name,
+		Source:      "Divino · " + strings.Join(gods, ", "),
+		Description: p.Description,
+		BookPage:    p.BookPage,
+	}
 }
 
 // KeyOfName transforma um nome em chave de endereço: sem acento, minúsculo,

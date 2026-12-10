@@ -30,13 +30,13 @@ func cloneCharacterTx(ctx context.Context, tx *sql.Tx, sourceID, campaignID int6
 
 	res, err := tx.ExecContext(ctx, `
 INSERT INTO characters (
-  ownerId, name, origin, god, godPowers, tibar, level,
+  ownerId, name, origin, god, tibar, level,
   strength, dexterity, constitution, intelligence, wisdom, charisma,
   size, displacement, proficiencies, raceAbilityChoices, raceAttributeChoices,
   secondaryRaceChoices, originChoices, classChoices,
   sourceCharacterId, campaignId, createdAt, updatedAt)
 SELECT
-  ownerId, name, origin, god, godPowers, tibar, level,
+  ownerId, name, origin, god, tibar, level,
   strength, dexterity, constitution, intelligence, wisdom, charisma,
   size, displacement, proficiencies, raceAbilityChoices, raceAttributeChoices,
   secondaryRaceChoices, originChoices, classChoices,
@@ -78,6 +78,8 @@ func cloneSteps(destID, sourceID int64, now string) []cloneStep {
 	return []cloneStep{
 		{"races", `INSERT INTO character_races (characterId, race)
 			SELECT ?, race FROM character_races WHERE characterId = ?`, []any{destID, sourceID}},
+		{"granted powers", `INSERT INTO character_granted_powers (characterId, powerId)
+			SELECT ?, powerId FROM character_granted_powers WHERE characterId = ? ORDER BY id`, []any{destID, sourceID}},
 		{"expertises", `INSERT INTO character_expertises (characterId, name, attribute, trained, custom)
 			SELECT ?, name, attribute, trained, custom FROM character_expertises WHERE characterId = ?`, []any{destID, sourceID}},
 		{"items", `INSERT INTO character_items (characterId, catalogId, name, quantity, slots, equipped, improvements, material, createdAt)

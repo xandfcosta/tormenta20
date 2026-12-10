@@ -185,18 +185,15 @@ func (l Lifecycle) DropGrantedPowers(ctx context.Context, who app.Caller, campai
 		if err := l.characterSitsAt(ctx, campaignID, characterID); err != nil {
 			return err
 		}
-		row, err := l.queries.GetCharacter(ctx, characterID)
+		held, err := l.queries.ListCharacterGrantedPowers(ctx, characterID)
 		if err != nil {
-			return fmt.Errorf("ler a ficha %d: %w", characterID, err)
+			return fmt.Errorf("ler os poderes concedidos da ficha %d: %w", characterID, err)
 		}
-		held := sheet.UnmarshalStrings(row.Godpowers)
 		kept := slices.DeleteFunc(slices.Clone(held), func(power string) bool { return slices.Contains(powers, power) })
 		if len(kept) == len(held) {
 			continue
 		}
-		if err := l.queries.SetCharacterChoices(ctx, sqlcgen.SetCharacterChoicesParams{
-			GodPowers: sql.NullString{String: sheet.MarshalStrings(&kept), Valid: true}, UpdatedAt: dbvalue.NowISO(), ID: characterID,
-		}); err != nil {
+		if err := sheet.SaveTableChoices(ctx, l.queries, characterID, sheet.TableChoices{GrantedPowers: &kept}); err != nil {
 			return fmt.Errorf("tirar os poderes %v da ficha %d: %w", powers, characterID, err)
 		}
 	}

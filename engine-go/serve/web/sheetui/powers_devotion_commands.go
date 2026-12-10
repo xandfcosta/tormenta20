@@ -25,11 +25,11 @@ func pickDevotion(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) er
 	}
 	return s.saveTheChoices(r, row, func(dto *sheet.CharacterDTO) {
 		dto.God = &god
-		ofTheGod := sheet.GrantedPowerNames(*dto, god)
-		kept := slices.DeleteFunc(sheet.UnmarshalStrings(dto.GodPowers), func(power string) bool {
+		ofTheGod := sheet.GrantedPowerIDs(*dto, god)
+		kept := slices.DeleteFunc(slices.Clone(dto.GodPowers), func(power string) bool {
 			return !slices.Contains(ofTheGod, power)
 		})
-		dto.GodPowers = sheet.MarshalStrings(&kept)
+		dto.GodPowers = kept
 	})
 }
 
@@ -44,18 +44,18 @@ func pickGrantedPower(s Scene, r *http.Request, row sqlcgen.Character, _ Signals
 	if err != nil {
 		return err
 	}
-	held := sheet.UnmarshalStrings(dto.GodPowers)
+	held := slices.Clone(dto.GodPowers)
 	if slices.Contains(held, power) {
 		held = slices.DeleteFunc(held, func(name string) bool { return name == power })
-		return s.saveTheChoices(r, row, func(dto *sheet.CharacterDTO) { dto.GodPowers = sheet.MarshalStrings(&held) })
+		return s.saveTheChoices(r, row, func(dto *sheet.CharacterDTO) { dto.GodPowers = held })
 	}
 	if dto.God == nil || *dto.God == "" {
-		return fmt.Errorf("sem deus, não há poder concedido para escolher: %s", power)
+		return fmt.Errorf("sem deus, não há poder concedido para escolher: %s", book.GrantedPowerName(power))
 	}
 	god := *dto.God
-	offered := sheet.GrantedPowerNames(dto, god)
+	offered := sheet.GrantedPowerIDs(dto, god)
 	if !slices.Contains(offered, power) {
-		return fmt.Errorf("%s não é um poder que %s concede", power, book.DevotionName(god))
+		return fmt.Errorf("%s não é um poder que %s concede", book.GrantedPowerName(power), book.DevotionName(god))
 	}
 	limit := sheet.GrantedPowerLimit(dto, god)
 	ofTheGod := slices.DeleteFunc(slices.Clone(held), func(name string) bool { return !slices.Contains(offered, name) })
@@ -70,8 +70,8 @@ func pickGrantedPower(s Scene, r *http.Request, row sqlcgen.Character, _ Signals
 			given = fmt.Sprintf("%d poderes concedidos", limit)
 		}
 		return fmt.Errorf("a devoção a %s dá %s, e um a mais ocupa uma vaga de poder da classe (p124), mas não há vaga livre: tire um antes de escolher %s",
-			book.DevotionName(god), given, power)
+			book.DevotionName(god), given, book.GrantedPowerName(power))
 	}
 	held = append(held, power)
-	return s.saveTheChoices(r, row, func(dto *sheet.CharacterDTO) { dto.GodPowers = sheet.MarshalStrings(&held) })
+	return s.saveTheChoices(r, row, func(dto *sheet.CharacterDTO) { dto.GodPowers = held })
 }

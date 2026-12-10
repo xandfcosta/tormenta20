@@ -3,13 +3,13 @@ package api
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"fmt"
 	"html"
 	"net/url"
 	"os"
 	"slices"
 	"strings"
+	"t20engine/domain/sheet"
 	"testing"
 )
 
@@ -17,17 +17,25 @@ import (
 // (p82) recebem dois. Os concedidos são poderes gerais (p124): um a mais que a devoção dá ocupa uma vaga de
 // poder da classe (decisão do dono). O passo Devoção marca e desmarca no mesmo botão.
 
+// storedGrantedPowers são os poderes concedidos da ficha, pelo id do catálogo e na ordem da escolha.
 func storedGrantedPowers(t *testing.T, f sceneFixture, id int64) []string {
 	t.Helper()
-	var blob string
-	if err := f.s.db.QueryRowContext(context.Background(), `SELECT godPowers FROM characters WHERE id = ?`, id).Scan(&blob); err != nil {
+	ids, err := f.s.queries.ListCharacterGrantedPowers(context.Background(), id)
+	if err != nil {
 		t.Fatalf("ler os poderes: %v", err)
 	}
-	var powers []string
-	if err := json.Unmarshal([]byte(blob), &powers); err != nil {
-		t.Fatalf("godPowers não é uma lista: %q", blob)
+	if ids == nil {
+		return []string{}
 	}
-	return powers
+	return ids
+}
+
+// grantPowers semeia os poderes concedidos da ficha pelo id do catálogo, trocando os que ela tinha.
+func grantPowers(t *testing.T, f sceneFixture, id int64, ids ...string) {
+	t.Helper()
+	if err := sheet.SaveTableChoices(context.Background(), f.s.queries, id, sheet.TableChoices{GrantedPowers: &ids}); err != nil {
+		t.Fatalf("semear os poderes concedidos: %v", err)
+	}
 }
 
 func devotedTo(t *testing.T, f sceneFixture, class, god string) int64 {
@@ -50,31 +58,31 @@ func TestTheClassesThatServeAGodChooseTwoGrantedPowers(t *testing.T) {
 
 	f := newSceneFixture(t)
 	id := devotedTo(t, f, "Clérigo", "khalmyr")
-	if refusal := powerCommand(t, f, id, grantedPath("Coragem Total"), ""); refusal != "" {
+	if refusal := powerCommand(t, f, id, grantedPath("coragem-total"), ""); refusal != "" {
 		t.Fatalf("o primeiro: %q", refusal)
 	}
 	if step := choiceStepTitled(t, powerScreen(t, f, id), "Devoção"); step.Tag != "falta 1" {
 		t.Errorf("com um dos dois, o passo diz %q", step.Tag)
 	}
-	if refusal := powerCommand(t, f, id, grantedPath("Dom da Verdade"), ""); refusal != "" {
+	if refusal := powerCommand(t, f, id, grantedPath("dom-da-verdade"), ""); refusal != "" {
 		t.Fatalf("o segundo: %q", refusal)
 	}
 	if step := choiceStepTitled(t, powerScreen(t, f, id), "Devoção"); step.Tag != "feito" {
 		t.Errorf("com os dois, o passo diz %q", step.Tag)
 	}
-	if got := storedGrantedPowers(t, f, id); !slices.Equal(got, []string{"Coragem Total", "Dom da Verdade"}) {
+	if got := storedGrantedPowers(t, f, id); !slices.Equal(got, []string{"coragem-total", "dom-da-verdade"}) {
 		t.Errorf("guardou %v", got)
 	}
 
 	// O clérigo de 1º nível não tem vaga de poder (p33), e o terceiro não cabe.
-	refusal := powerCommand(t, f, id, grantedPath("Espada Justiceira"), "")
+	refusal := powerCommand(t, f, id, grantedPath("espada-justiceira"), "")
 	if !strings.Contains(refusal, "vaga") || !strings.Contains(refusal, "Espada Justiceira") {
 		t.Errorf("o terceiro devia ser recusado citando a vaga e o poder, e veio %q", refusal)
 	}
-	if refusal := powerCommand(t, f, id, grantedPath("Coragem Total"), ""); refusal != "" {
+	if refusal := powerCommand(t, f, id, grantedPath("coragem-total"), ""); refusal != "" {
 		t.Fatalf("tirar um: %q", refusal)
 	}
-	if got := storedGrantedPowers(t, f, id); !slices.Equal(got, []string{"Dom da Verdade"}) {
+	if got := storedGrantedPowers(t, f, id); !slices.Equal(got, []string{"dom-da-verdade"}) {
 		t.Errorf("tocar no marcado devia tirá-lo, e ficou %v", got)
 	}
 	screen := powerScreen(t, f, id)
@@ -93,12 +101,12 @@ func TestAnyOtherDevoteeHasOneGrantedPower(t *testing.T) {
 	if step := choiceStepTitled(t, powerScreen(t, f, id), "Devoção"); step.Tag != "falta 1" {
 		t.Errorf("devoto sem o poder: o passo diz %q", step.Tag)
 	}
-	for _, power := range []string{"Coragem Total", "Dom da Verdade"} {
+	for _, power := range []string{"coragem-total", "dom-da-verdade"} {
 		if refusal := powerCommand(t, f, id, grantedPath(power), ""); refusal != "" {
 			t.Fatalf("%s: %q", power, refusal)
 		}
 	}
-	if got := storedGrantedPowers(t, f, id); !slices.Equal(got, []string{"Dom da Verdade"}) {
+	if got := storedGrantedPowers(t, f, id); !slices.Equal(got, []string{"dom-da-verdade"}) {
 		t.Errorf("sem vaga de poder, o segundo devia trocar o primeiro, e ficou %v", got)
 	}
 	if step := choiceStepTitled(t, powerScreen(t, f, id), "Devoção"); step.Tag != "feito" {
@@ -114,12 +122,12 @@ func TestAGrantedPowerBeyondTheDevotionTakesAPowerSlot(t *testing.T) {
 	if refusal := powerCommand(t, f, id, devotionPath("khalmyr"), ""); refusal != "" {
 		t.Fatalf("escolher o deus: %q", refusal)
 	}
-	for _, power := range []string{"Coragem Total", "Dom da Verdade"} {
+	for _, power := range []string{"coragem-total", "dom-da-verdade"} {
 		if refusal := powerCommand(t, f, id, grantedPath(power), ""); refusal != "" {
 			t.Fatalf("%s: %q", power, refusal)
 		}
 	}
-	if got := storedGrantedPowers(t, f, id); !slices.Equal(got, []string{"Coragem Total", "Dom da Verdade"}) {
+	if got := storedGrantedPowers(t, f, id); !slices.Equal(got, []string{"coragem-total", "dom-da-verdade"}) {
 		t.Fatalf("com vaga de poder livre, o segundo devia somar, e ficou %v", got)
 	}
 	screen := powerScreen(t, f, id)
@@ -135,10 +143,10 @@ func TestAGrantedPowerBeyondTheDevotionTakesAPowerSlot(t *testing.T) {
 		t.Errorf("o passo da classe não diz que um poder concedido ocupa a vaga: %q", body[:min(len(body), 300)])
 	}
 
-	if refusal := powerCommand(t, f, id, grantedPath("Espada Justiceira"), ""); refusal != "" {
+	if refusal := powerCommand(t, f, id, grantedPath("espada-justiceira"), ""); refusal != "" {
 		t.Fatalf("o terceiro, na segunda vaga: %q", refusal)
 	}
-	refusal := powerCommand(t, f, id, grantedPath("Reparar Injustiça"), "")
+	refusal := powerCommand(t, f, id, grantedPath("reparar-injustica"), "")
 	if !strings.Contains(refusal, "vaga") || !strings.Contains(refusal, "Reparar Injustiça") {
 		t.Errorf("sem vaga livre, o quarto devia ser recusado citando a vaga e o poder, e veio %q", refusal)
 	}
@@ -152,7 +160,7 @@ func TestAGrantedPowerBeyondTheDevotionTakesAPowerSlot(t *testing.T) {
 func TestChangingTheGodRemovesThePowersItDoesNotGrant(t *testing.T) {
 	f := newSceneFixture(t)
 	id := devotedTo(t, f, "Clérigo", "khalmyr")
-	for _, power := range []string{"Coragem Total", "Dom da Verdade"} {
+	for _, power := range []string{"coragem-total", "dom-da-verdade"} {
 		if refusal := powerCommand(t, f, id, grantedPath(power), ""); refusal != "" {
 			t.Fatalf("%s: %q", power, refusal)
 		}
@@ -160,7 +168,7 @@ func TestChangingTheGodRemovesThePowersItDoesNotGrant(t *testing.T) {
 	if refusal := powerCommand(t, f, id, devotionPath("valkaria"), ""); refusal != "" {
 		t.Fatalf("trocar: %q", refusal)
 	}
-	if got := storedGrantedPowers(t, f, id); !slices.Equal(got, []string{"Coragem Total"}) {
+	if got := storedGrantedPowers(t, f, id); !slices.Equal(got, []string{"coragem-total"}) {
 		t.Errorf("trocar para Valkaria devia deixar só a Coragem Total, e ficou %v", got)
 	}
 	if step := choiceStepTitled(t, powerScreen(t, f, id), "Devoção"); step.Tag != "falta 1" {
@@ -179,10 +187,7 @@ func TestChangingTheGodRemovesThePowersItDoesNotGrant(t *testing.T) {
 func TestAPowerOfAnotherGodFromBeforeCanBeTakenOut(t *testing.T) {
 	f := newSceneFixture(t)
 	id := devotedTo(t, f, "Clérigo", "azgher")
-	if _, err := f.s.db.ExecContext(context.Background(),
-		`UPDATE characters SET godPowers = '["Dom da Verdade"]' WHERE id = ?`, id); err != nil {
-		t.Fatal(err)
-	}
+	grantPowers(t, f, id, "dom-da-verdade")
 	screen := powerScreen(t, f, id)
 	if !strings.Contains(screen, "Dom da Verdade é de outro deus") {
 		t.Error("o passo não avisa que o poder é de outro deus")
@@ -190,7 +195,7 @@ func TestAPowerOfAnotherGodFromBeforeCanBeTakenOut(t *testing.T) {
 	if step := choiceStepTitled(t, screen, "Devoção"); step.Tag != "falta 2" {
 		t.Errorf("o poder de outro deus não ocupa vaga, e o passo diz %q", step.Tag)
 	}
-	if refusal := powerCommand(t, f, id, grantedPath("Dom da Verdade"), ""); refusal != "" {
+	if refusal := powerCommand(t, f, id, grantedPath("dom-da-verdade"), ""); refusal != "" {
 		t.Fatalf("tirar: %q", refusal)
 	}
 	if got := storedGrantedPowers(t, f, id); len(got) != 0 {
@@ -208,10 +213,10 @@ func TestChangingTheGodTellsWhatChangesAndAsks(t *testing.T) {
 	}
 
 	id := devotedTo(t, f, "Clérigo", "khalmyr")
-	if refusal := powerCommand(t, f, id, grantedPath("Dom da Verdade"), ""); refusal != "" {
+	if refusal := powerCommand(t, f, id, grantedPath("dom-da-verdade"), ""); refusal != "" {
 		t.Fatalf("o poder: %q", refusal)
 	}
-	if refusal := powerCommand(t, f, id, grantedPath("Coragem Total"), ""); refusal != "" {
+	if refusal := powerCommand(t, f, id, grantedPath("coragem-total"), ""); refusal != "" {
 		t.Fatalf("o poder: %q", refusal)
 	}
 	screen := html.UnescapeString(powerScreen(t, f, id))
@@ -282,7 +287,7 @@ func TestLeavingTheClericKeepsTheSecondGrantedPowerInAPowerSlot(t *testing.T) {
 		t.Fatalf("escolher o deus: %q", refusal)
 	}
 	sheetGesture(t, f, fmt.Sprintf("/personagens/%d/classes/%s/entra", id, url.PathEscape("Clérigo")))
-	for _, power := range []string{"Coragem Total", "Dom da Verdade"} {
+	for _, power := range []string{"coragem-total", "dom-da-verdade"} {
 		if refusal := powerCommand(t, f, id, grantedPath(power), ""); refusal != "" {
 			t.Fatalf("%s: %q", power, refusal)
 		}
@@ -297,5 +302,24 @@ func TestLeavingTheClericKeepsTheSecondGrantedPowerInAPowerSlot(t *testing.T) {
 	// Sem nenhum poder de Guerreiro escolhido, só o concedido enche a vaga: sem a regra, seria "0 de 1".
 	if step := choiceStepTitled(t, powerScreen(t, f, id), "Guerreiro 2"); step.Tag != "feito" {
 		t.Errorf("o segundo concedido devia ocupar a vaga do guerreiro 2: o passo diz %q", step.Tag)
+	}
+}
+
+// Os botões do passo Devoção levam o ID do poder na rota, que é o que a ficha guarda: o de escolher, para o poder
+// do deus, e o de tirar, para o de outro deus que ficou de antes. Os outros casos chamam a rota direto, e este é o
+// que olha o botão que a pessoa toca.
+func TestTheDevotionButtonsCarryThePowerID(t *testing.T) {
+	f := newSceneFixture(t)
+	id := devotedTo(t, f, "Clérigo", "azgher")
+	grantPowers(t, f, id, "dom-da-verdade")
+	screen := powerScreen(t, f, id)
+
+	for _, route := range []string{"poder-concedido/dom-da-verdade", "poder-concedido/fulgor-solar"} {
+		if !strings.Contains(screen, route) {
+			t.Errorf("o passo Devoção não tem um botão para %s", route)
+		}
+	}
+	if strings.Contains(screen, "poder-concedido/Dom") || strings.Contains(screen, "poder-concedido/Fulgor") {
+		t.Error("um botão do passo Devoção ainda leva o nome do poder na rota")
 	}
 }

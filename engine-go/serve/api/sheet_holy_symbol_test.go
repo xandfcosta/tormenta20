@@ -25,7 +25,7 @@ func clericOf(t *testing.T, level int64, powers string) sceneFixture {
 	if powers != "" {
 		seedPowerChoices(t, s, id, powers, `{}`)
 	}
-	devoteOf(t, f, id, "wynna", "Bênção do Mana")
+	devoteOf(t, f, id, "wynna", "bencao-do-mana")
 	return f
 }
 

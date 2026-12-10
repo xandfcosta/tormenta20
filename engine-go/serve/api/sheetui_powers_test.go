@@ -136,7 +136,7 @@ func choiceCom(t *testing.T, f sceneFixture, id int64, powers, origin string) {
 // caso de uso precisou perguntar a POSSE para deixar o poder sair (ALE-426).
 func TestTheGodPowerIsInTheCollection(t *testing.T) {
 	f, id := barbaro(t, 5)
-	devoteOf(t, f, id, "Khalmyr", "Dom da Verdade")
+	devoteOf(t, f, id, "Khalmyr", "dom-da-verdade")
 
 	row, found := rowTitled(powerRowsOnScreen(t, powerScreen(t, f, id)), "Dom da Verdade")
 	if !found {
@@ -242,11 +242,10 @@ func rowTitles(rows []actionRowOnScreen) []string {
 
 func devoteOf(t *testing.T, f sceneFixture, id int64, god, power string) {
 	t.Helper()
-	if _, err := f.s.db.ExecContext(context.Background(),
-		"UPDATE characters SET god = ?, godPowers = json_array(?) WHERE id = ?", god, power, id,
-	); err != nil {
+	if _, err := f.s.db.ExecContext(context.Background(), "UPDATE characters SET god = ? WHERE id = ?", god, id); err != nil {
 		t.Fatalf("semear a devoção: %v", err)
 	}
+	grantPowers(t, f, id, power)
 }
 
 // AS AÇÕES vêm em cima e ordenadas; as passivas ficam na outra seção.

@@ -39,6 +39,8 @@ var dumpTables = []string{
 	"campaigns",
 	"characters",
 	"character_races",
+	// Depois de `characters`, pela FK: os poderes concedidos do devoto, que a semente marca.
+	"character_granted_powers",
 	"character_expertises",
 	"character_items",
 	// Depois de `character_items`, que é o pai dele pela FK (ALE-433). Sem esta

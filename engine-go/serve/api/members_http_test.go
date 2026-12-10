@@ -3,8 +3,10 @@ package api
 import (
 	"context"
 	"errors"
+	"slices"
 	"sync"
 	"t20engine/app/campaign"
+	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
 	"testing"
 
@@ -259,5 +261,34 @@ func TestTheCopyIsBornWithoutPlayState(t *testing.T) {
 	}
 	if conditions != 0 || effects != 0 {
 		t.Errorf("a cópia nasceu com %d condições e %d efeitos", conditions, effects)
+	}
+}
+
+// A cópia leva os poderes concedidos do rascunho, na ordem da escolha: eles são da ficha, e não estado de jogo.
+// O devoto de Khalmyr que entra na mesa continua com o Dom da Verdade.
+func TestTheCopyKeepsTheGrantedPowers(t *testing.T) {
+	s := newTestServer(t)
+	ctx := context.Background()
+	owner := seedUser(t, s, "dono@t20.local")
+	campaignID := seedCampaign(t, s, owner)
+	draftID := seedCharacterAtLevel(t, s, owner, "Devota", "Clérigo", 1, 0, 0)
+	chosen := []string{"dom-da-verdade", "coragem-total"}
+	if err := sheet.SaveTableChoices(ctx, s.queries, draftID, sheet.TableChoices{GrantedPowers: &chosen}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := s.campaignSeating().Seat(ctx, owner, campaignID, draftID, ""); err != nil {
+		t.Fatalf("sentar: %v", err)
+	}
+	var copyID int64
+	if err := s.db.QueryRowContext(ctx, `SELECT id FROM characters WHERE sourceCharacterId = ?`, draftID).Scan(&copyID); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.queries.ListCharacterGrantedPowers(ctx, copyID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(got, chosen) {
+		t.Errorf("a cópia nasceu com os poderes concedidos %v; want %v, na ordem da escolha", got, chosen)
 	}
 }

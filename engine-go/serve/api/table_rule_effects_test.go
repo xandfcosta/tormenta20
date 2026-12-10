@@ -74,20 +74,20 @@ func TestTauronsDevoteeChoosesArsenalsPowers(t *testing.T) {
 	f := newSceneFixture(t)
 	id := devotedTo(t, f, "Guerreiro", "tauron")
 	inCampaign(t, f, id)
-	if refusal := powerCommand(t, f, id, grantedPath("Sangue de Ferro"), ""); refusal == "" {
+	if refusal := powerCommand(t, f, id, grantedPath("sangue-de-ferro"), ""); refusal == "" {
 		t.Fatal("o controle: sem a regra, o devoto de Tauron não escolhe Sangue de Ferro")
 	}
 	seedsRule(t, f, "Tauron copia Arsenal", `[{"kind":"devotion","value":"tauron"}]`, borrowsArsenal)
 	if screen := powerScreen(t, f, id); !strings.Contains(screen, "Sangue de Ferro") || !strings.Contains(screen, "Conjurar Arma") {
 		t.Error("com a regra, a ficha não oferece os poderes de Arsenal")
 	}
-	if refusal := powerCommand(t, f, id, grantedPath("Sangue de Ferro"), ""); refusal != "" {
+	if refusal := powerCommand(t, f, id, grantedPath("sangue-de-ferro"), ""); refusal != "" {
 		t.Fatalf("com a regra, escolher Sangue de Ferro foi recusado: %q", refusal)
 	}
-	if refusal := powerCommand(t, f, id, grantedPath("Coragem Total"), ""); refusal != "" {
+	if refusal := powerCommand(t, f, id, grantedPath("coragem-total"), ""); refusal != "" {
 		t.Fatalf("numa vaga só, o segundo troca o primeiro, e foi recusado: %q", refusal)
 	}
-	if got := storedGrantedPowers(t, f, id); !slices.Equal(got, []string{"Coragem Total"}) {
+	if got := storedGrantedPowers(t, f, id); !slices.Equal(got, []string{"coragem-total"}) {
 		t.Errorf("o limite é um, e a ficha guardou %v", got)
 	}
 }
@@ -105,7 +105,7 @@ func TestABorrowedListAddsToTheGodsOwn(t *testing.T) {
 	if !strings.Contains(screen, "Dom da Verdade") {
 		t.Error("a lista de Khalmyr saiu, e a emprestada devia somar")
 	}
-	if refusal := powerCommand(t, f, id, grantedPath("Dom da Verdade"), ""); refusal != "" {
+	if refusal := powerCommand(t, f, id, grantedPath("dom-da-verdade"), ""); refusal != "" {
 		t.Errorf("o poder do próprio deus foi recusado: %q", refusal)
 	}
 }
@@ -116,7 +116,7 @@ func TestChangingToTauronKeepsWhatTheRuleLends(t *testing.T) {
 	id := devotedTo(t, f, "Guerreiro", "arsenal")
 	inCampaign(t, f, id)
 	seedsRule(t, f, "Tauron copia Arsenal", `[{"kind":"devotion","value":"tauron"}]`, borrowsArsenal)
-	if refusal := powerCommand(t, f, id, grantedPath("Sangue de Ferro"), ""); refusal != "" {
+	if refusal := powerCommand(t, f, id, grantedPath("sangue-de-ferro"), ""); refusal != "" {
 		t.Fatal(refusal)
 	}
 	if screen := powerScreen(t, f, id); !strings.Contains(screen, "Sangue de Ferro continua valendo") {
@@ -125,7 +125,7 @@ func TestChangingToTauronKeepsWhatTheRuleLends(t *testing.T) {
 	if refusal := powerCommand(t, f, id, devotionPath("tauron"), ""); refusal != "" {
 		t.Fatal(refusal)
 	}
-	if got := storedGrantedPowers(t, f, id); !slices.Equal(got, []string{"Sangue de Ferro"}) {
+	if got := storedGrantedPowers(t, f, id); !slices.Equal(got, []string{"sangue-de-ferro"}) {
 		t.Errorf("Tauron, pela regra, também concede Sangue de Ferro, e a ficha guardou %v", got)
 	}
 }
@@ -284,14 +284,12 @@ func TestALentPowerLeavesWhenTheRuleStopsLending(t *testing.T) {
 			savesRule(t, f, `{"table_rule_name":"Tauron","table_rule_scope":"mesa","table_rule_count":1,"table_rule_kind_1":"devotion","table_rule_value_1":"tauron","table_rule_effect":"powers-of","table_rule_god":"arsenal"}`)
 			rule, _, _ := theOnlyRule(t, f)
 			f.requests(t, f.gm, http.MethodPost, rulesURL(f, "/"+rule+"/ligar"), "")
-			if refusal := powerCommand(t, f, id, grantedPath("Sangue de Ferro"), ""); refusal != "" {
+			if refusal := powerCommand(t, f, id, grantedPath("sangue-de-ferro"), ""); refusal != "" {
 				t.Fatal(refusal)
 			}
-			if _, err := f.s.db.ExecContext(context.Background(), `UPDATE characters SET godPowers = '["Sangue de Ferro","Dom da Verdade"]' WHERE id = ?`, id); err != nil {
-				t.Fatal(err)
-			}
+			grantPowers(t, f, id, "sangue-de-ferro", "dom-da-verdade")
 			g.does(t, f, rule)
-			if got := storedGrantedPowers(t, f, id); !slices.Equal(got, []string{"Dom da Verdade"}) {
+			if got := storedGrantedPowers(t, f, id); !slices.Equal(got, []string{"dom-da-verdade"}) {
 				t.Errorf("a regra deixou de emprestar Sangue de Ferro, e a ficha guarda %v", got)
 			}
 		})

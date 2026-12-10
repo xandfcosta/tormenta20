@@ -179,7 +179,7 @@ func TestTheTormentaWeaponStaysInTheShape(t *testing.T) {
 func TestTheDevotionWeaponStaysInTheShape(t *testing.T) {
 	world := BookRuleset(primeBook(t))
 	ch := druidIn(&WildShape{Form: WildFerocious, Tier: WildTierNormal, DamageType: "corte"})
-	ch.GodPowers = `["Presas Primordiais"]`
+	ch.GodPowers = []string{"presas-primordiais"}
 	ch.PowerUses = []PowerUse{{PowerID: "deus.kallyadranoch.presas-primordiais", Scope: "scene", Used: 1}}
 	cards := world.ComputeWeaponCards(ch, nil)
 	if cardNamed(cards, "Mordida") == nil {

@@ -59,6 +59,19 @@ func GrantedPowersOf(god string) []GrantedPower {
 	return out
 }
 
+// GrantedPowerName é o nome do poder concedido pelo id do catálogo, para a tela. Um id que o livro não tem volta
+// como está: é a ficha que guardava um nome que o mapa da migração não conhecia, e o nome é o que ela tinha.
+//
+//	GrantedPowerName("dom-da-verdade") // "Dom da Verdade"
+func GrantedPowerName(id string) string {
+	for _, power := range transcript.GrantedPowers {
+		if power.ID == id {
+			return power.Name
+		}
+	}
+	return id
+}
+
 // grantedPowersInBookOrder são os poderes concedidos ordenados uma vez, na ordem alfabética: a ficha pergunta os
 // de um deus várias vezes por página. A ordenação é numa cópia, porque a fatia é a do livro.
 var grantedPowersInBookOrder = sync.OnceValue(func() []GrantedPower {

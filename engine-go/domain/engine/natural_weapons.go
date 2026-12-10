@@ -56,8 +56,8 @@ func (r *Ruleset) naturalWeaponsOf(ch Character, evenAsleep bool) []ownedNatural
 		out = append(out, r.raceWeaponsOf(ch)...)
 	}
 	out = append(out, r.tormentaWeaponsOf(ch)...)
-	for _, name := range parseChoiceSet(ch.GodPowers).list {
-		power := r.grantedPowerByName(name)
+	for _, id := range ch.GodPowers {
+		power := r.grantedPowerByID(id)
 		if power == nil || power.NaturalWeapon == nil {
 			continue
 		}

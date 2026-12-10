@@ -44,17 +44,17 @@ func TestTheConditionalGodPowersOfferTheirSwitch(t *testing.T) {
 		quero  int
 		pagina string
 	}{
-		{"Afinidade com a Tormenta", ModifierTarget{K: "resistance"}, 10, "p132"},
-		{"Armas da Ambição", ModifierTarget{K: "attack", Scope: "all"}, 1, "p132"},
-		{"Armas da Ambição", ModifierTarget{K: "critRange"}, 1, "p132"},
-		{"Arsenal das Profundezas", ModifierTarget{K: "damage", Scope: "all"}, 2, "p132"},
-		{"Arsenal das Profundezas", ModifierTarget{K: "critMult"}, 1, "p132"},
-		{"Tradição de Lin-Wu", ModifierTarget{K: "critRange"}, 1, "p135"},
-		{"Rejeição Divina", ModifierTarget{K: "resistance"}, 5, "p135"},
-		{"Sangue Ofídico", ModifierTarget{K: "resistance"}, 5, "p135"},
+		{"afinidade-com-a-tormenta", ModifierTarget{K: "resistance"}, 10, "p132"},
+		{"armas-da-ambicao", ModifierTarget{K: "attack", Scope: "all"}, 1, "p132"},
+		{"armas-da-ambicao", ModifierTarget{K: "critRange"}, 1, "p132"},
+		{"arsenal-das-profundezas", ModifierTarget{K: "damage", Scope: "all"}, 2, "p132"},
+		{"arsenal-das-profundezas", ModifierTarget{K: "critMult"}, 1, "p132"},
+		{"tradicao-de-lin-wu", ModifierTarget{K: "critRange"}, 1, "p135"},
+		{"rejeicao-divina", ModifierTarget{K: "resistance"}, 5, "p135"},
+		{"sangue-ofidico", ModifierTarget{K: "resistance"}, 5, "p135"},
 	} {
 		desligado := resolveInWorld(world.ActiveItemsFor(
-			Character{Level: 1, GodPowers: `["` + caso.poder + `"]`}), nil)
+			Character{Level: 1, GodPowers: []string{caso.poder}}), nil)
 
 		if got := StatFor(desligado, caso.alvo).Total; got != 0 {
 			t.Errorf("%s: %s vale %d com o interruptor DESLIGADO, e o livro o dá só "+
@@ -75,7 +75,7 @@ func TestTheConditionalGodPowersOfferTheirSwitch(t *testing.T) {
 		}
 
 		ligado := resolveInWorld(world.ActiveItemsFor(
-			Character{Level: 1, GodPowers: `["` + caso.poder + `"]`}), ligados)
+			Character{Level: 1, GodPowers: []string{caso.poder}}), ligados)
 		if got := StatFor(ligado, caso.alvo).Total; got != caso.quero {
 			t.Errorf("%s: %s deu %d com o interruptor ligado e o livro dá +%d (%s)",
 				caso.poder, caso.alvo.K, got, caso.quero, caso.pagina)

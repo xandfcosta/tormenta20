@@ -45,13 +45,13 @@ func TestTheGodPowerReachesTheSheet(t *testing.T) {
 
 	comPoder := func(poder string) ItemEffects {
 		return resolveInWorld(world.ActiveItemsFor(
-			Character{Level: 1, GodPowers: `["` + poder + `"]`, Expertises: pericias}), nil)
+			Character{Level: 1, GodPowers: []string{poder}, Expertises: pericias}), nil)
 	}
 	subiu := func(efeitos ItemEffects, alvo ModifierTarget) int {
 		return StatFor(efeitos, alvo).Total - StatFor(semDevocao, alvo).Total
 	}
 
-	escamas := comPoder("Escamas Dracônicas")
+	escamas := comPoder("escamas-draconicas")
 	for _, caso := range []struct {
 		alvo  ModifierTarget
 		nome  string
@@ -66,7 +66,7 @@ func TestTheGodPowerReachesTheSheet(t *testing.T) {
 		}
 	}
 
-	astucia := comPoder("Astúcia da Serpente")
+	astucia := comPoder("astucia-da-serpente")
 	for _, pericia := range []string{"Enganação", "Furtividade", "Intuição"} {
 		if got := subiu(astucia, ModifierTarget{K: "expertise", Name: pericia}); got != 2 {
 			t.Errorf("Astúcia da Serpente subiu %s em %d, e a p132 dá +2 "+
@@ -91,7 +91,7 @@ func TestBothGrantedPowersReachTheSheet(t *testing.T) {
 	world := BookRuleset(primeBook(t))
 	cleric := []CharacterClass{{ClassName: "Clérigo", Level: 1}}
 	bare := Character{Level: 1, Classes: cleric}
-	both := Character{Level: 1, Classes: cleric, GodPowers: `["Escamas Dracônicas","Bênção do Mana"]`}
+	both := Character{Level: 1, Classes: cleric, GodPowers: []string{"escamas-draconicas", "bencao-do-mana"}}
 	defense := ModifierTarget{K: "defense"}
 	before := StatFor(resolveInWorld(world.ActiveItemsFor(bare), nil), defense).Total
 	after := StatFor(resolveInWorld(world.ActiveItemsFor(both), nil), defense).Total

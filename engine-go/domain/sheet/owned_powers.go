@@ -375,24 +375,23 @@ func OwnsPower(dto CharacterDTO, id string) bool {
 	return slices.ContainsFunc(OwnedPowers(dto), func(owned OwnedPower) bool { return owned.ID == id })
 }
 
-// godPowerOf são os poderes que a devoção concede, guardados pelo NOME.
+// godPowerOf são os poderes que a devoção concede, pelo id do catálogo que a ficha guarda. Um id que o livro não
+// tem não entra no acervo.
 //
 // Eles não apareciam no acervo da tela, e a falta ficava calada: o Dom da Verdade
 // (p133) está na ficha de quem é devoto de Khalmyr e não estava na lista que diz
 // o que o personagem tem.
 func godPowerOf(dto CharacterDTO) []OwnedPower {
 	var owned []OwnedPower
-	for _, name := range UnmarshalStrings(dto.GodPowers) {
-		for _, power := range book.DivinePowers() {
-			if power.Name != name {
-				continue
-			}
-			owned = append(owned, OwnedPower{
-				ID: power.ID, Name: power.Name, Detail: power.Description,
-				Source: PowerFromGod, Owner: power.Source, Page: power.BookPage,
-			})
-			break
+	for _, id := range dto.GodPowers {
+		power, ok := book.DivinePowerOf(id)
+		if !ok {
+			continue
 		}
+		owned = append(owned, OwnedPower{
+			ID: power.ID, Name: power.Name, Detail: power.Description,
+			Source: PowerFromGod, Owner: power.Source, Page: power.BookPage,
+		})
 	}
 	return owned
 }

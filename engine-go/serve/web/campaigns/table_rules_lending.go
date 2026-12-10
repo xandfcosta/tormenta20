@@ -35,7 +35,7 @@ func (s Scene) grantedOffers(ctx context.Context, campaignID int64) (map[int64][
 			return nil, err
 		}
 		if dto.God != nil && *dto.God != "" {
-			out[member.Characterid] = sheet.GrantedPowerNames(dto, *dto.God)
+			out[member.Characterid] = sheet.GrantedPowerIDs(dto, *dto.God)
 		}
 	}
 	return out, nil
