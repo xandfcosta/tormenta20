@@ -13,7 +13,7 @@ func TestThePermanentAttributeLeavesTheAppliedEffectOut(t *testing.T) {
 		Items:        []CharacterItem{{CatalogID: &earrings, Name: "Brincos da sagacidade", Quantity: 1, Equipped: &vested}},
 		ActiveEffects: []ActiveEffectRow{{CatalogID: "astucia", Scope: "scene",
 			Modifiers: `[{"target":{"k":"attribute","name":"intelligence"},"amount":2,"bonusType":"untyped"}]`}},
-		ActiveConditions: "[]",
+		ActiveConditions: []string{},
 	}
 	ruleset := BookRuleset(catalogs)
 

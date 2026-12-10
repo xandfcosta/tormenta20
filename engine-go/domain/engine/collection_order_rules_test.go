@@ -113,7 +113,7 @@ func everyCollectorCharacter() Character {
 			CatalogID: "bencao", Scope: "scene",
 			Modifiers: `[{"target":{"k":"attack","scope":"all"},"amount":1,"bonusType":"untyped"}]`,
 		}},
-		ActiveConditions: `["abalado"]`,
+		ActiveConditions: []string{"abalado"},
 		// Escamas Dracônicas porque ela TEM modificador: a fonte da devoção só
 		// nasce quando o poder concede alguma coisa, então um poder sem
 		// modificador deixaria o caso medindo nove fontes de novo, em silêncio.

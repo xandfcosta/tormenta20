@@ -322,11 +322,7 @@ func (v sheetVitals) GainsFirstTurnMovement(ctx context.Context, charID int64) (
 
 // ConditionsOf lê as condições ligadas na ficha.
 func (v sheetVitals) ConditionsOf(ctx context.Context, charID int64) ([]string, error) {
-	row, err := v.q.GetCharacter(ctx, charID)
-	if err != nil {
-		return nil, err
-	}
-	return sheet.UnmarshalStrings(row.Activeconditions), nil
+	return v.q.ListCharacterActiveConditions(ctx, charID)
 }
 
 // ConstitutionOf computa a ficha e devolve o total de Constituição.
@@ -349,12 +345,12 @@ func (v sheetVitals) ConstitutionOf(ctx context.Context, charID int64) (int, err
 // StabilizeBleeding tira a condição Sangrando da ficha.
 func (v sheetVitals) StabilizeBleeding(ctx context.Context, charID int64) error {
 	defer v.touch(ctx, charID)
-	row, err := v.q.GetCharacter(ctx, charID)
+	conditions, err := v.q.ListCharacterActiveConditions(ctx, charID)
 	if err != nil {
 		return err
 	}
 	kept := []string{}
-	for _, c := range sheet.UnmarshalStrings(row.Activeconditions) {
+	for _, c := range conditions {
 		if c != engine.ConditionBleeding {
 			kept = append(kept, c)
 		}

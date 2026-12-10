@@ -29,7 +29,7 @@
     "classPowers": "[\"class.barbaro.alma-de-bronze\",\"class.barbaro.destruidor\",\"class.barbaro.golpe-poderoso\",\"class.barbaro.pele-de-ferro\",\"class.barbaro.totem-espiritual\"]",
     "classChoices": "{}",
     "powerChoices": "{\"class.barbaro.totem-espiritual\":[\"lobo\"]}",
-    "activeConditions": "[]",
+    "activeConditions": [],
     "createdAt": "2026-08-02T14:05:35.334Z",
     "updatedAt": "2026-08-03T20:18:17.309Z",
     "races": [

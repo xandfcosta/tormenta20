@@ -22,10 +22,21 @@ import (
 //
 // @example sheet.SaveConditions(ctx, q, id, []string{"inconsciente", "sangrando"})
 func SaveConditions(ctx context.Context, q *sqlcgen.Queries, characterID int64, conditions []string) error {
-	if err := q.UpdateConditions(ctx, sqlcgen.UpdateConditionsParams{
-		ActiveConditions: MarshalStrings(&conditions), UpdatedAt: dbvalue.NowISO(), ID: characterID,
-	}); err != nil {
-		return fmt.Errorf("gravar as condições da ficha %d: %w", characterID, err)
+	// A lista inteira é REESCRITA, e não comparada com a gravada: quem chama já decidiu o conjunto, e
+	// apagar e inserir dá o mesmo resultado para qualquer diferença entre os dois.
+	if err := q.ClearCharacterActiveConditions(ctx, characterID); err != nil {
+		return fmt.Errorf("apagar as condições da ficha %d: %w", characterID, err)
+	}
+	for _, condition := range conditions {
+		if err := q.AddCharacterActiveCondition(ctx, sqlcgen.AddCharacterActiveConditionParams{
+			Characterid: characterID, Conditionid: condition,
+		}); err != nil {
+			return fmt.Errorf("gravar a condição %q da ficha %d: %w", condition, characterID, err)
+		}
+	}
+	// O updatedAt É a versão da ficha: a ficha embutida e a fila da Mesa se renovam por ele.
+	if err := q.TouchCharacter(ctx, sqlcgen.TouchCharacterParams{UpdatedAt: dbvalue.NowISO(), ID: characterID}); err != nil {
+		return fmt.Errorf("carimbar a ficha %d depois das condições: %w", characterID, err)
 	}
 	if !engine.IsUnconscious(conditions) {
 		return nil

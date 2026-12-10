@@ -21,7 +21,7 @@ func TestConditionEffects(t *testing.T) {
 	readJSON(t, filepath.Join(dir, "aprendiz-nv1-simples.json"), &oracle)
 	clean := oracle.Char
 
-	with := func(ids string) ComputedSheet {
+	with := func(ids ...string) ComputedSheet {
 		c := clean
 		c.ActiveConditions = ids
 		return BookRuleset(catalogs).ComputeSheet(c, none)
@@ -38,18 +38,18 @@ func TestConditionEffects(t *testing.T) {
 
 	base := BookRuleset(catalogs).ComputeSheet(clean, none)
 
-	if got := with(`["vulneravel"]`).Defense.Total; got != base.Defense.Total-2 {
+	if got := with("vulneravel").Defense.Total; got != base.Defense.Total-2 {
 		t.Errorf("Vulnerável: Defesa = %d, quer %d", got, base.Defense.Total-2)
 	}
-	if got := expertise(with(`["abalado"]`), "Fortitude"); got != expertise(base, "Fortitude")-2 {
+	if got := expertise(with("abalado"), "Fortitude"); got != expertise(base, "Fortitude")-2 {
 		t.Errorf("Abalado: Fortitude = %d, quer %d", got, expertise(base, "Fortitude")-2)
 	}
 	// mais severo (p394): −2 + −5 na Defesa = −5, não −7.
-	if got := with(`["vulneravel","desprevenido"]`).Defense.Total; got != base.Defense.Total-5 {
+	if got := with("vulneravel", "desprevenido").Defense.Total; got != base.Defense.Total-5 {
 		t.Errorf("Vulnerável+Desprevenido: Defesa = %d, quer %d", got, base.Defense.Total-5)
 	}
 	// Caído penaliza Luta (corpo-a-corpo), não Pontaria.
-	down := with(`["caido"]`)
+	down := with("caido")
 	if got := expertise(down, "Luta"); got != expertise(base, "Luta")-5 {
 		t.Errorf("Caído: Luta = %d, quer %d", got, expertise(base, "Luta")-5)
 	}
@@ -57,7 +57,7 @@ func TestConditionEffects(t *testing.T) {
 		t.Errorf("Caído não deveria afetar Pontaria: %d != %d", got, expertise(base, "Pontaria"))
 	}
 	// Condição só-lembrete não altera nada.
-	if with(`["lento"]`).Defense.Total != base.Defense.Total {
+	if with("lento").Defense.Total != base.Defense.Total {
 		t.Errorf("Lento não deveria mexer na Defesa")
 	}
 }

@@ -138,7 +138,7 @@ func HeroCardOf(catalogs *engine.Catalogs, c sheet.CharacterDTO) HeroCard {
 		PV:       vital(c.HpCurrent, c.HpMax),
 		PVTone:   ui.HpTone(ui.VitalPercent(c.HpCurrent, c.HpMax)),
 		PVDown: ui.DownedWord(c.HpCurrent, c.HpMax,
-			slices.Contains(sheet.UnmarshalStrings(c.ActiveConditions), engine.ConditionBleeding)),
+			slices.Contains(c.ActiveConditions, engine.ConditionBleeding)),
 		PM:      vital(c.MpCurrent, c.MpMax),
 		NoMana:  c.MpMax == 0,
 		Classes: ClassesOf(c),

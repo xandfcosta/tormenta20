@@ -36,9 +36,8 @@ var vestedWear = "vested"
 // It is appended LAST, and the position is load-bearing: the oracle compares
 // byte-equal, so moving it moves every downstream contribution list.
 func conditionActiveItem(ch Character) *ActiveItem {
-	ids := parseStringArray(ch.ActiveConditions)
 	mods := []Modifier{}
-	for _, id := range ids {
+	for _, id := range ch.ActiveConditions {
 		mods = append(mods, conditionModifiers(id)...)
 	}
 	if len(mods) == 0 {

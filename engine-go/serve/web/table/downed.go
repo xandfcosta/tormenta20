@@ -6,7 +6,6 @@ import (
 
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
-	"t20engine/domain/sheet"
 	"t20engine/serve/web/ui"
 )
 
@@ -44,12 +43,12 @@ func (s Scene) sheetConditionsOf(ctx context.Context, ids []int64) map[int64][]s
 	if len(ids) == 0 {
 		return conditions
 	}
-	rows, err := s.deps.Queries().ListCharactersByIDs(ctx, ids)
+	rows, err := s.deps.Queries().ListActiveConditionsByCharacters(ctx, ids)
 	if err != nil {
 		return conditions
 	}
 	for _, r := range rows {
-		conditions[r.ID] = sheet.UnmarshalStrings(r.Activeconditions)
+		conditions[r.Characterid] = append(conditions[r.Characterid], r.Conditionid)
 	}
 	return conditions
 }

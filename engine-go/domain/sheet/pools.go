@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
 
 	"t20engine/domain/engine"
 	"t20engine/infra/db/dbvalue"
@@ -126,7 +127,7 @@ func followTheHitPoints(
 	if len(add) == 0 && len(drop) == 0 {
 		return nil
 	}
-	current := UnmarshalStrings(dto.ActiveConditions)
+	current := dto.ActiveConditions
 	next := make([]string, 0, len(current)+len(add))
 	dropped := map[string]bool{}
 	for _, c := range drop {
@@ -144,14 +145,13 @@ func followTheHitPoints(
 			next = append(next, c)
 		}
 	}
-	marshaled := MarshalStrings(&next)
-	if marshaled == dto.ActiveConditions {
+	if slices.Equal(next, current) {
 		return nil
 	}
 	if err := SaveConditions(ctx, q, dto.ID, next); err != nil {
 		return fmt.Errorf("gravar as condições que o PV pede: %w", err)
 	}
-	dto.ActiveConditions = marshaled
+	dto.ActiveConditions = next
 	return nil
 }
 

@@ -30,7 +30,7 @@
       "classPowers": "[]",
       "classChoices": "{\"Arcanista\":{\"caminho\":\"feiticeiro\"}}",
       "powerChoices": "{}",
-      "activeConditions": "[]",
+      "activeConditions": [],
       "createdAt": "2026-08-02T13:16:37.706Z",
       "updatedAt": "2026-08-06T11:39:13.352Z",
       "races": [
@@ -406,7 +406,7 @@
       "classPowers": "[]",
       "classChoices": "{\"Arcanista\":{\"caminho\":\"mago\"}}",
       "powerChoices": "{}",
-      "activeConditions": "[]",
+      "activeConditions": [],
       "createdAt": "2026-08-02T13:16:19.920Z",
       "updatedAt": "2026-08-06T11:39:12.876Z",
       "races": [
@@ -782,7 +782,7 @@
       "classPowers": "[\"class.barbaro.alma-de-bronze\",\"class.barbaro.destruidor\",\"class.barbaro.golpe-poderoso\",\"class.barbaro.pele-de-ferro\",\"class.barbaro.totem-espiritual\"]",
       "classChoices": "{}",
       "powerChoices": "{\"class.barbaro.totem-espiritual\":[\"lobo\"]}",
-      "activeConditions": "[]",
+      "activeConditions": [],
       "createdAt": "2026-08-02T14:05:35.334Z",
       "updatedAt": "2026-08-03T20:18:17.309Z",
       "races": [
@@ -1190,7 +1190,7 @@
       "classPowers": "[]",
       "classChoices": "{}",
       "powerChoices": "{}",
-      "activeConditions": "[]",
+      "activeConditions": [],
       "createdAt": "2026-08-02T13:17:03.802Z",
       "updatedAt": "2026-08-03T19:52:47.377Z",
       "races": [
@@ -1546,7 +1546,7 @@
       "classPowers": "[]",
       "classChoices": "{}",
       "powerChoices": "{}",
-      "activeConditions": "[]",
+      "activeConditions": [],
       "createdAt": "2026-08-02T13:16:29.995Z",
       "updatedAt": "2026-08-03T19:52:46.497Z",
       "races": [
@@ -1892,7 +1892,7 @@
       "classPowers": "[]",
       "classChoices": "{}",
       "powerChoices": "{}",
-      "activeConditions": "[]",
+      "activeConditions": [],
       "createdAt": "2026-08-02T13:17:13.402Z",
       "updatedAt": "2026-08-02T13:17:13.753Z",
       "races": [
@@ -2251,7 +2251,7 @@
       "classPowers": "[]",
       "classChoices": "{}",
       "powerChoices": "{}",
-      "activeConditions": "[]",
+      "activeConditions": [],
       "createdAt": "2026-08-02T13:16:57.095Z",
       "updatedAt": "2026-08-02T13:16:57.489Z",
       "races": [
@@ -2592,7 +2592,7 @@
       "classPowers": "[]",
       "classChoices": "{}",
       "powerChoices": "{}",
-      "activeConditions": "[]",
+      "activeConditions": [],
       "createdAt": "2026-08-02T13:16:47.289Z",
       "updatedAt": "2026-08-02T13:16:47.641Z",
       "races": [
@@ -2965,7 +2965,7 @@
       "classPowers": "[]",
       "classChoices": "{}",
       "powerChoices": "{}",
-      "activeConditions": "[]",
+      "activeConditions": [],
       "createdAt": "2026-08-02T13:16:11.118Z",
       "updatedAt": "2026-08-02T13:16:11.583Z",
       "races": [
@@ -3315,7 +3315,7 @@
       "classPowers": "[]",
       "classChoices": "{}",
       "powerChoices": "{}",
-      "activeConditions": "[]",
+      "activeConditions": [],
       "createdAt": "2026-08-02T13:16:04.679Z",
       "updatedAt": "2026-08-02T13:16:05.028Z",
       "races": [
@@ -3664,7 +3664,7 @@
       "classPowers": "[]",
       "classChoices": "{\"Arcanista\":{\"caminho\":\"bruxo\"}}",
       "powerChoices": "{}",
-      "activeConditions": "[]",
+      "activeConditions": [],
       "createdAt": "2026-08-02T13:17:31.626Z",
       "updatedAt": "2026-08-06T11:39:14.085Z",
       "races": [
@@ -4045,7 +4045,7 @@
       "classPowers": "[]",
       "classChoices": "{\"Arcanista\":{\"caminho\":\"mago\"}}",
       "powerChoices": "{}",
-      "activeConditions": "[]",
+      "activeConditions": [],
       "createdAt": "2026-08-02T13:17:23.747Z",
       "updatedAt": "2026-08-06T11:39:13.781Z",
       "races": [
@@ -4347,7 +4347,7 @@
       "classPowers": "[]",
       "classChoices": "{}",
       "powerChoices": "{}",
-      "activeConditions": "[]",
+      "activeConditions": [],
       "createdAt": "2026-08-02T13:17:25.172Z",
       "updatedAt": "2026-08-03T20:17:41.307Z",
       "races": [
@@ -4694,7 +4694,7 @@
       "classPowers": "[]",
       "classChoices": "{}",
       "powerChoices": "{}",
-      "activeConditions": "[]",
+      "activeConditions": [],
       "createdAt": "2026-08-02T13:17:42.056Z",
       "updatedAt": "2026-08-02T13:17:42.526Z",
       "races": [
@@ -5067,7 +5067,7 @@
       "classPowers": "[]",
       "classChoices": "{}",
       "powerChoices": "{}",
-      "activeConditions": "[]",
+      "activeConditions": [],
       "createdAt": "2026-08-02T13:17:22.012Z",
       "updatedAt": "2026-08-02T13:17:22.470Z",
       "races": [
@@ -5361,7 +5361,7 @@
       "classPowers": "[]",
       "classChoices": "{}",
       "powerChoices": "{}",
-      "activeConditions": "[\"abalado\",\"vulneravel\",\"desprevenido\"]",
+      "activeConditions": ["abalado", "vulneravel", "desprevenido"],
       "createdAt": "2026-08-02T13:17:20.537Z",
       "updatedAt": "2026-08-02T13:17:20.973Z",
       "races": [
@@ -5663,7 +5663,7 @@
       "classPowers": "[]",
       "classChoices": "{}",
       "powerChoices": "{}",
-      "activeConditions": "[\"exausto\", \"atordoado\"]",
+      "activeConditions": ["exausto", "atordoado"],
       "createdAt": "2026-08-02T13:16:04.679Z",
       "updatedAt": "2026-08-02T13:16:05.028Z",
       "races": [
@@ -5948,7 +5948,7 @@
       "classPowers": "[]",
       "classChoices": "{\"Arcanista\":{\"caminho\":\"bruxo\"}}",
       "powerChoices": "{}",
-      "activeConditions": "[\"cego\", \"esmorecido\"]",
+      "activeConditions": ["cego", "esmorecido"],
       "createdAt": "2026-08-02T13:17:31.626Z",
       "updatedAt": "2026-08-06T11:39:14.085Z",
       "races": [

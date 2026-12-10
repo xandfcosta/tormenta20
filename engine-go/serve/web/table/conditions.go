@@ -10,7 +10,6 @@ import (
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
-	"t20engine/domain/sheet"
 )
 
 // AS CONDIÇÕES do combatente na Mesa.
@@ -134,11 +133,11 @@ func toggleSheetCondition(st Scene, c commandCtx, characterID int64, id string) 
 		return nil, err
 	}
 	st.deps.CharacterChanged(c.R.Context(), characterID)
-	after, err := st.deps.Queries().GetCharacter(c.R.Context(), characterID)
+	after, err := st.deps.Queries().ListCharacterActiveConditions(c.R.Context(), characterID)
 	if err != nil {
-		return nil, fmt.Errorf("reler a ficha %d: %w", characterID, err)
+		return nil, fmt.Errorf("reler as condições da ficha %d: %w", characterID, err)
 	}
 	// O conjunto novo volta no sinal pela razão do ramo do NPC, logo acima.
-	c.Signals["row_conditions"] = strings.Join(sheet.UnmarshalStrings(after.Activeconditions), ",")
+	c.Signals["row_conditions"] = strings.Join(after, ",")
 	return st.deps.Sessions().State(c.R.Context(), c.SessionID)
 }

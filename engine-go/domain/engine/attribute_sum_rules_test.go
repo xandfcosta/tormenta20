@@ -21,7 +21,7 @@ import (
 func attributeSumHero(class string, level int, powers string) Character {
 	return Character{
 		Level: level, Classes: []CharacterClass{{ClassName: class, Level: level}},
-		ClassPowers: powers, PowerChoices: `{}`, ActiveConditions: `[]`,
+		ClassPowers: powers, PowerChoices: `{}`, ActiveConditions: []string{},
 	}
 }
 
@@ -106,7 +106,7 @@ func TestTheInsolenceSumsCharismaCappedByTheBuccaneerLevel(t *testing.T) {
 		t.Errorf("de armadura completa a Insolência ainda soma %d na Defesa", got)
 	}
 	still := buccaneer(5, 3)
-	still.ActiveConditions = `["imovel"]`
+	still.ActiveConditions = []string{"imovel"}
 	if got := defenseFrom(t, world, still, "Insolência"); got != 0 {
 		t.Errorf("imóvel, a Insolência ainda soma %d na Defesa", got)
 	}

@@ -39,15 +39,15 @@ type Character struct {
 	Tibar float64 `json:"tibar"`
 
 	// JSON-encoded columns, parsed lazily by the collect_parse.go helpers.
-	Proficiencies        string `json:"proficiencies"`
-	RaceAbilityChoices   string `json:"raceAbilityChoices"`
-	RaceAttributeChoices string `json:"raceAttributeChoices"`
-	SecondaryRaceChoices string `json:"secondaryRaceChoices"`
-	OriginChoices        string `json:"originChoices"`
-	ClassPowers          string `json:"classPowers"`
-	ClassChoices         string `json:"classChoices"`
-	PowerChoices         string `json:"powerChoices"`
-	ActiveConditions     string `json:"activeConditions"` // JSON ConditionId[] — p394 status conditions
+	Proficiencies        string   `json:"proficiencies"`
+	RaceAbilityChoices   string   `json:"raceAbilityChoices"`
+	RaceAttributeChoices string   `json:"raceAttributeChoices"`
+	SecondaryRaceChoices string   `json:"secondaryRaceChoices"`
+	OriginChoices        string   `json:"originChoices"`
+	ClassPowers          string   `json:"classPowers"`
+	ClassChoices         string   `json:"classChoices"`
+	PowerChoices         string   `json:"powerChoices"`
+	ActiveConditions     []string `json:"activeConditions"` // as condições do livro (p394-395), uma por id
 
 	Displacement int `json:"displacement"`
 

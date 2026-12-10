@@ -291,10 +291,11 @@ func Compute(dto CharacterDTO) (engine.ComputedSheet, error) {
 	return dto.Ruleset.ComputeSheet(ec, ToStringSet(dto.Conditionals)), nil
 }
 
-// loadPlayState anexa os três ao DTO da ficha.
+// LoadPlayState anexa o estado de jogo ao DTO da ficha: as condições do livro, os situacionais, os usos de
+// poder e as posturas.
 //
-// Vai JUNTO com a ficha em vez de num endpoint próprio porque a tela precisa dos
-// três para desenhar o primeiro quadro: separados, a ficha abriria com a Fúria
+// Vai JUNTO com a ficha em vez de num endpoint próprio porque a tela precisa dele
+// inteiro para desenhar o primeiro quadro: separados, a ficha abriria com a Fúria
 // desligada e a ligaria um instante depois, piscando os números que ela muda.
 func LoadPlayState(ctx context.Context, q *sqlcgen.Queries, id int64, dto *CharacterDTO) error {
 	conditionals, err := q.ListCharacterConditionals(ctx, id)
@@ -302,6 +303,14 @@ func LoadPlayState(ctx context.Context, q *sqlcgen.Queries, id int64, dto *Chara
 		return err
 	}
 	dto.Conditionals = conditionals
+
+	conditions, err := q.ListCharacterActiveConditions(ctx, id)
+	if err != nil {
+		return err
+	}
+	if conditions != nil {
+		dto.ActiveConditions = conditions
+	}
 
 	uses, err := q.ListCharacterPowerUses(ctx, id)
 	if err != nil {

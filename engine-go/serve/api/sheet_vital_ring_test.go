@@ -1,7 +1,6 @@
 package api
 
 import (
-	"context"
 	"fmt"
 	"html"
 	"net/http"
@@ -51,11 +50,7 @@ func TestTakingOffARingWhileHurtKnocksTheCharacterDown(t *testing.T) {
 			})
 			conditions := func() string {
 				t.Helper()
-				row, err := f.s.queries.GetCharacter(context.Background(), id)
-				if err != nil {
-					t.Fatalf("ler a ficha: %v", err)
-				}
-				return row.Activeconditions
+				return activeConditionsOf(t, f, id)
 			}
 			if got := conditions(); strings.Contains(got, "inconsciente") {
 				t.Fatalf("o controle falhou: a ficha já começou caída: %s", got)
@@ -93,12 +88,8 @@ func TestPuttingTheRingBackOnGetsTheCharacterUp(t *testing.T) {
 	if got := poolsOf(t, f.s, id).HpCurrent; got != 5 {
 		t.Errorf("de volta com o anel a ficha tem %d PV, want 5", got)
 	}
-	row, err := f.s.queries.GetCharacter(context.Background(), id)
-	if err != nil {
-		t.Fatalf("ler a ficha: %v", err)
-	}
-	if strings.Contains(row.Activeconditions, "inconsciente") || strings.Contains(row.Activeconditions, "sangrando") {
-		t.Errorf("de pé, a ficha continua com as condições de quem caiu: %s", row.Activeconditions)
+	if got := activeConditionsOf(t, f, id); strings.Contains(got, "inconsciente") || strings.Contains(got, "sangrando") {
+		t.Errorf("de pé, a ficha continua com as condições de quem caiu: %s", got)
 	}
 }
 
@@ -115,11 +106,7 @@ func TestLoweringALevelWhileHurtKnocksTheCharacterDown(t *testing.T) {
 	}
 	conditions := func() string {
 		t.Helper()
-		row, err := f.s.queries.GetCharacter(context.Background(), id)
-		if err != nil {
-			t.Fatalf("ler a ficha: %v", err)
-		}
-		return row.Activeconditions
+		return activeConditionsOf(t, f, id)
 	}
 	level("1")
 	arrangePools(t, f.s, id, func(pools sheet.Pools) (sheet.Pools, error) {

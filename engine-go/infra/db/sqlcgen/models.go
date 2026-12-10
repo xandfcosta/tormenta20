@@ -141,11 +141,15 @@ type Character struct {
 	Secondaryracechoices string         `json:"secondaryracechoices"`
 	Originchoices        string         `json:"originchoices"`
 	Classchoices         string         `json:"classchoices"`
-	Activeconditions     string         `json:"activeconditions"`
 	Createdat            string         `json:"createdat"`
 	Updatedat            string         `json:"updatedat"`
 	SourceCharacterId    sql.NullInt64  `json:"sourceCharacterId"`
 	CampaignId           sql.NullInt64  `json:"campaignId"`
+}
+
+type CharacterActiveCondition struct {
+	Characterid int64  `json:"characterid"`
+	Conditionid string `json:"conditionid"`
 }
 
 type CharacterConditional struct {

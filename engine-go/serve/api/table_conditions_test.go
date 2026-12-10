@@ -10,7 +10,6 @@ import (
 
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
-	"t20engine/domain/sheet"
 
 	"golang.org/x/net/html"
 )
@@ -273,11 +272,11 @@ func conditionEffectOf(id string) string {
 // sheetConditions lê as condições gravadas NA FICHA.
 func sheetConditions(t *testing.T, f sceneFixture, charID int64) []string {
 	t.Helper()
-	row, err := f.s.queries.GetCharacter(t.Context(), charID)
+	got, err := f.s.queries.ListCharacterActiveConditions(t.Context(), charID)
 	if err != nil {
-		t.Fatalf("ler a ficha %d: %v", charID, err)
+		t.Fatalf("ler as condições da ficha %d: %v", charID, err)
 	}
-	return sheet.UnmarshalStrings(row.Activeconditions)
+	return got
 }
 
 // NA LINHA DE PERSONAGEM, A MESA GRAVA NA FICHA (decisão do dono, ALE-368).

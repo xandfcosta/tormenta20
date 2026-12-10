@@ -127,9 +127,13 @@ func (p Plays) TouchTempVital(ctx context.Context, row sqlcgen.Character, which 
 func (p Plays) ToggleBookCondition(
 	ctx context.Context, row sqlcgen.Character, condition string,
 ) error {
+	before, err := p.queries.ListCharacterActiveConditions(ctx, row.ID)
+	if err != nil {
+		return fmt.Errorf("ler as condições da ficha %d: %w", row.ID, err)
+	}
 	after := []string{}
 	had := false
-	for _, c := range sheet.UnmarshalStrings(row.Activeconditions) {
+	for _, c := range before {
 		if c == condition {
 			had = true
 			continue
@@ -161,7 +165,10 @@ func (p Plays) ToggleBookCondition(
 //
 // @example plays.ReplaceConditions(ctx, row, []string{}) // limpa a ficha
 func (p Plays) ReplaceConditions(ctx context.Context, row sqlcgen.Character, conditions []string) error {
-	before := sheet.UnmarshalStrings(row.Activeconditions)
+	before, err := p.queries.ListCharacterActiveConditions(ctx, row.ID)
+	if err != nil {
+		return fmt.Errorf("ler as condições da ficha %d: %w", row.ID, err)
+	}
 	// O PERSONAGEM SÓ É MONTADO quando alguma condição entra: montar é ler a ficha inteira, e a faxina do e2e, que
 	// manda a lista vazia, não tem por que pagar isso.
 	var who *engine.ConditionTarget

@@ -29,7 +29,7 @@
     "classPowers": "[]",
     "classChoices": "{}",
     "powerChoices": "{}",
-    "activeConditions": "[]",
+    "activeConditions": [],
     "createdAt": "2026-08-02T13:16:47.289Z",
     "updatedAt": "2026-08-02T13:16:47.641Z",
     "races": [

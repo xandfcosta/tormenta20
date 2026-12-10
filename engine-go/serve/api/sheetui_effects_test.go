@@ -28,11 +28,11 @@ func effect(t *testing.T, f sceneFixture, id int64, path string) *responseRecord
 
 func conditions(t *testing.T, f sceneFixture, id int64) []string {
 	t.Helper()
-	row, err := f.s.sceneCore().Queries().GetCharacter(context.Background(), id)
+	got, err := f.s.sceneCore().Queries().ListCharacterActiveConditions(context.Background(), id)
 	if err != nil {
-		t.Fatalf("ler o personagem: %v", err)
+		t.Fatalf("ler as condições do personagem: %v", err)
 	}
-	return sheet.UnmarshalStrings(row.Activeconditions)
+	return got
 }
 
 // A CONDIÇÃO ENTRA, SAI, E MOVE OS NÚMEROS.

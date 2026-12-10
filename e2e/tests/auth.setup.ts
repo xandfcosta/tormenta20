@@ -74,10 +74,10 @@ async function varrerCronicasDeTeste(page: Page): Promise<void> {
 async function varrerCondicoesDeTeste(page: Page): Promise<void> {
   const list = await page.request.get('/api/personagens')
   expect(list.ok(), 'a varredura de condições rodou sem sessão').toBe(true)
-  const sheets = (await list.json()) as { id: number; activeConditions?: string }[]
+  const sheets = (await list.json()) as { id: number; activeConditions?: string[] }[]
   let swept = 0
   for (const sheet of sheets) {
-    if (!sheet.activeConditions || sheet.activeConditions === '[]') continue
+    if (!sheet.activeConditions?.length) continue
     const cleared = await page.request.patch(`/api/personagens/${sheet.id}/conditions`, {
       data: { activeConditions: [] },
     })

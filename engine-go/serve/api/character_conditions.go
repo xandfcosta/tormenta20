@@ -5,7 +5,6 @@ import (
 	"net/http"
 
 	"t20engine/app"
-	"t20engine/domain/sheet"
 	"t20engine/infra/httpio"
 	"t20engine/infra/wire"
 )
@@ -43,5 +42,5 @@ func (s *Server) handleUpdateConditions(w http.ResponseWriter, r *http.Request) 
 	// DEPOIS da escrita, nunca antes: avisar sobre algo que ainda pode falhar
 	// faria a mesa buscar o estado velho e acreditar nele.
 	s.sheetRules().characterChanged(r.Context(), row.ID)
-	httpio.WriteJSON(w, http.StatusOK, map[string]string{"activeConditions": sheet.MarshalStrings(&body.ActiveConditions)})
+	httpio.WriteJSON(w, http.StatusOK, map[string][]string{"activeConditions": body.ActiveConditions})
 }
