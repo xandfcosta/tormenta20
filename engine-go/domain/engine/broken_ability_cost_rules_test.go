@@ -7,7 +7,7 @@ import "testing"
 // p224 chama de habilidade a que se ativa por outro evento), o ataque pago e a manobra em seguida. A ordem é a
 // da conta única (`AbilityPmCost`): o +1 entra antes do piso.
 func broken(ch Character) Character {
-	ch.ActiveConditions = `["alquebrado"]`
+	ch.ActiveConditions = []string{"alquebrado"}
 	return ch
 }
 

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
 
 	"t20engine/domain/engine"
 	"t20engine/infra/db/dbvalue"
@@ -126,32 +127,30 @@ func followTheHitPoints(
 	if len(add) == 0 && len(drop) == 0 {
 		return nil
 	}
-	current := UnmarshalStrings(dto.ActiveConditions)
-	next := make([]string, 0, len(current)+len(add))
-	dropped := map[string]bool{}
-	for _, c := range drop {
-		dropped[c] = true
-	}
-	present := map[string]bool{}
-	for _, c := range current {
-		if !dropped[c] {
-			next = append(next, c)
-			present[c] = true
-		}
-	}
+	// Só o que MUDA vai ao funil: pôr a que já está carimbaria a ficha à toa, e a Inconsciente que já
+	// estava não é a que entra.
+	current := dto.ActiveConditions
+	var mark, unmark []string
 	for _, c := range add {
-		if !present[c] {
-			next = append(next, c)
+		if !slices.Contains(current, c) {
+			mark = append(mark, c)
 		}
 	}
-	marshaled := MarshalStrings(&next)
-	if marshaled == dto.ActiveConditions {
+	for _, c := range drop {
+		if slices.Contains(current, c) {
+			unmark = append(unmark, c)
+		}
+	}
+	if len(mark) == 0 && len(unmark) == 0 {
 		return nil
 	}
-	if err := SaveConditions(ctx, q, dto.ID, next); err != nil {
+	if err := ChangeConditions(ctx, q, dto.ID, mark, unmark); err != nil {
 		return fmt.Errorf("gravar as condições que o PV pede: %w", err)
 	}
-	dto.ActiveConditions = marshaled
+	next := slices.DeleteFunc(slices.Clone(current), func(c string) bool { return slices.Contains(unmark, c) })
+	next = append(next, mark...)
+	slices.Sort(next)
+	dto.ActiveConditions = next
 	return nil
 }
 

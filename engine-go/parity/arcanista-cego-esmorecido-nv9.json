@@ -29,7 +29,7 @@
     "classPowers": "[]",
     "classChoices": "{\"Arcanista\":{\"caminho\":\"bruxo\"}}",
     "powerChoices": "{}",
-    "activeConditions": "[\"cego\", \"esmorecido\"]",
+    "activeConditions": ["cego", "esmorecido"],
     "createdAt": "2026-08-02T13:17:31.626Z",
     "updatedAt": "2026-08-06T11:39:14.085Z",
     "races": [

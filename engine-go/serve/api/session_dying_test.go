@@ -7,17 +7,15 @@ import (
 	"testing"
 
 	"t20engine/domain/live"
-	"t20engine/domain/sheet"
 )
 
 // conditionsOf lê as condições ligadas na ficha, em ordem, para comparar.
 func conditionsOf(t *testing.T, s *Server, charID int64) []string {
 	t.Helper()
-	row, err := s.queries.GetCharacter(context.Background(), charID)
+	got, err := s.queries.ListCharacterActiveConditions(context.Background(), charID)
 	if err != nil {
-		t.Fatalf("ler a ficha %d: %v", charID, err)
+		t.Fatalf("ler as condições da ficha %d: %v", charID, err)
 	}
-	got := sheet.UnmarshalStrings(row.Activeconditions)
 	sort.Strings(got)
 	if got == nil {
 		got = []string{}

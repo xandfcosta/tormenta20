@@ -28,11 +28,11 @@ func effect(t *testing.T, f sceneFixture, id int64, path string) *responseRecord
 
 func conditions(t *testing.T, f sceneFixture, id int64) []string {
 	t.Helper()
-	row, err := f.s.sceneCore().Queries().GetCharacter(context.Background(), id)
+	got, err := f.s.sceneCore().Queries().ListCharacterActiveConditions(context.Background(), id)
 	if err != nil {
-		t.Fatalf("ler o personagem: %v", err)
+		t.Fatalf("ler as condições do personagem: %v", err)
 	}
-	return sheet.UnmarshalStrings(row.Activeconditions)
+	return got
 }
 
 // A CONDIÇÃO ENTRA, SAI, E MOVE OS NÚMEROS.
@@ -100,7 +100,7 @@ func TestTheSheetDoesNotMarkOverloadedByHand(t *testing.T) {
 	if got := conditions(t, f, id); len(got) != 0 {
 		t.Fatalf("a recusa gravou assim mesmo: %v", got)
 	}
-	if err := sheet.SaveConditions(t.Context(), f.s.sceneCore().Queries(), id, []string{"sobrecarregado"}); err != nil {
+	if err := sheet.ChangeConditions(t.Context(), f.s.sceneCore().Queries(), id, []string{"sobrecarregado"}, nil); err != nil {
 		t.Fatalf("gravar a marca antiga: %v", err)
 	}
 	if refusal := sceneRefusal(effect(t, f, id, "condicao/sobrecarregado").Body); refusal != "" {

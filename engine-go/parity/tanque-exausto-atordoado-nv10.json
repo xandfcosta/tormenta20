@@ -29,7 +29,7 @@
     "classPowers": "[]",
     "classChoices": "{}",
     "powerChoices": "{}",
-    "activeConditions": "[\"exausto\", \"atordoado\"]",
+    "activeConditions": ["exausto", "atordoado"],
     "createdAt": "2026-08-02T13:16:04.679Z",
     "updatedAt": "2026-08-02T13:16:05.028Z",
     "races": [

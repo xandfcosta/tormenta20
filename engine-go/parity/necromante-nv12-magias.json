@@ -29,7 +29,7 @@
     "classPowers": "[]",
     "classChoices": "{\"Arcanista\":{\"caminho\":\"mago\"}}",
     "powerChoices": "{}",
-    "activeConditions": "[]",
+    "activeConditions": [],
     "createdAt": "2026-08-02T13:16:19.920Z",
     "updatedAt": "2026-08-06T11:39:12.876Z",
     "races": [

@@ -189,9 +189,27 @@ RETURNING id, characterId, catalogSpellId, prepared, learnedAt;
 -- name: DeleteSpell :execrows
 DELETE FROM character_spells WHERE characterId = ? AND catalogSpellId = ?;
 
--- name: UpdateConditions :exec
-UPDATE characters SET activeConditions = sqlc.arg('activeConditions'), updatedAt = sqlc.arg('updatedAt')
-WHERE id = sqlc.arg('id');
+-- The book CONDITIONS of a sheet (p394-395), one row each. Not to be confused
+-- with character_conditionals, the PLAYER opt-in (C6 in GLOSSARY.md). The only
+-- writer is sheet.ChangeConditions, which marks and unmarks one row at a time.
+
+-- name: ListCharacterActiveConditions :many
+SELECT conditionId FROM character_active_conditions
+WHERE characterId = ? ORDER BY conditionId;
+
+-- name: AddCharacterActiveCondition :exec
+INSERT INTO character_active_conditions (characterId, conditionId)
+VALUES (?, ?) ON CONFLICT DO NOTHING;
+
+-- name: RemoveCharacterActiveCondition :exec
+DELETE FROM character_active_conditions WHERE characterId = ? AND conditionId = ?;
+
+-- name: ListActiveConditionsByCharacters :many
+-- The batch read of the conditions: the downed word on the table queue reads
+-- every sheet in it at once. The batch pools do not read it, because no
+-- condition moves an attribute, the PV or the PM.
+SELECT characterId, conditionId FROM character_active_conditions
+WHERE characterId IN (sqlc.slice('ids')) ORDER BY characterId, conditionId;
 
 -- name: GetExpertiseMeta :one
 SELECT id, custom FROM character_expertises WHERE characterId = ? AND name = ? LIMIT 1;
@@ -706,7 +724,7 @@ SELECT EXISTS (
 
 -- Estado de mesa da ficha (ALE-222). Saiu do localStorage: o servidor e dono.
 -- CUIDADO: conditionals (o opt-in do JOGADOR) nao e conditions (as do LIVRO,
--- que vivem na coluna characters.activeConditions). Ver C6 no GLOSSARY.md.
+-- que vivem em character_active_conditions). Ver C6 no GLOSSARY.md.
 
 -- name: ListCharacterConditionals :many
 SELECT conditionalId FROM character_conditionals

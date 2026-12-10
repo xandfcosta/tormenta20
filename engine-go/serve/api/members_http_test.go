@@ -233,7 +233,7 @@ func TestTheCopyIsBornWithoutPlayState(t *testing.T) {
 	owner := seedUser(t, s, "dono@t20.local")
 	campaignID := seedCampaign(t, s, owner)
 	draftID := seedCharacterAtLevel(t, s, owner, "Ferida", "Guerreiro", 3, 7, 2)
-	if _, err := s.db.ExecContext(ctx, `UPDATE characters SET activeConditions = '["caido"]' WHERE id = ?`, draftID); err != nil {
+	if _, err := s.db.ExecContext(ctx, `INSERT INTO character_active_conditions (characterId, conditionId) VALUES (?, 'caido')`, draftID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.db.ExecContext(ctx, `INSERT INTO active_effects (characterId, source, catalogId, scope, modifiers, createdAt)
@@ -251,13 +251,13 @@ func TestTheCopyIsBornWithoutPlayState(t *testing.T) {
 	if pools := poolsOf(t, s, copyID); pools.HpCurrent != pools.HpMax || pools.MpCurrent != pools.MpMax {
 		t.Errorf("a cópia nasceu com PV %d de %d e PM %d de %d", pools.HpCurrent, pools.HpMax, pools.MpCurrent, pools.MpMax)
 	}
-	var effects int
-	var conditions string
-	if err := s.db.QueryRowContext(ctx, `SELECT activeConditions, (SELECT COUNT(*) FROM active_effects WHERE characterId = ?) FROM characters WHERE id = ?`,
+	var conditions, effects int
+	if err := s.db.QueryRowContext(ctx, `SELECT (SELECT COUNT(*) FROM character_active_conditions WHERE characterId = ?),
+		(SELECT COUNT(*) FROM active_effects WHERE characterId = ?)`,
 		copyID, copyID).Scan(&conditions, &effects); err != nil {
 		t.Fatal(err)
 	}
-	if conditions != "[]" || effects != 0 {
-		t.Errorf("a cópia nasceu com condições %s e %d efeitos", conditions, effects)
+	if conditions != 0 || effects != 0 {
+		t.Errorf("a cópia nasceu com %d condições e %d efeitos", conditions, effects)
 	}
 }

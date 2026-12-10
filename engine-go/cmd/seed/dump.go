@@ -57,6 +57,9 @@ var dumpTables = []string{
 	"character_oversized_weapons",
 	"character_item_doses",
 	"character_spells",
+	// Depois de `characters`, pela FK: as condições do livro (p394-395). A semente não marca nenhuma, e a linha
+	// está aqui para o reset apagá-las de quem as ganhou jogando.
+	"character_active_conditions",
 	"character_level_choices",
 	"campaign_members",
 	"sessions",

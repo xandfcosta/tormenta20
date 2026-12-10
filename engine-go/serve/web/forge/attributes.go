@@ -53,7 +53,7 @@ func (s Scene) attributeRowsOf(ctx context.Context, answers forgeAnswers) ([]att
 		Wisdom: int64(values["wisdom"]), Charisma: int64(values["charisma"]),
 		Level: totalLevelOf(answers.Classes), Classes: classesOnTheSheet(answers.Classes),
 		Proficiencies: "[]", RaceAttributeChoices: "{}", SecondaryRaceChoices: "[]", OriginChoices: "[]",
-		ClassPowers: "[]", ClassChoices: "{}", PowerChoices: "{}", ActiveConditions: "[]",
+		ClassPowers: "[]", ClassChoices: "{}", PowerChoices: "{}", ActiveConditions: []string{},
 	}
 	if race := raceBySlug(answers.Race); race != nil {
 		dto.Races = []sheet.RaceDTO{{Race: race.ID}}

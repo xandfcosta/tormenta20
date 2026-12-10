@@ -29,7 +29,7 @@ func TestAConditionAnnouncesItselfToTheLiveTable(t *testing.T) {
 	body := functionSlice(t, source, "func toggleBookCondition")
 	// CONTROLE: o recorte achou a função de verdade, e não uma string vazia.
 	//
-	// A âncora é a CHAMADA ao caso de uso, e não mais o `UpdateConditions` — a
+	// A âncora é a CHAMADA ao caso de uso, e não o nome de uma consulta — a
 	// escrita desceu para o `character.Plays` na ALE-351, e um controle preso ao
 	// nome da consulta passou a medir o vazio.
 	save := strings.Index(body, "s.plays.ToggleBookCondition")

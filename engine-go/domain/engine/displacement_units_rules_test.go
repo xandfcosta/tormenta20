@@ -88,25 +88,25 @@ func TestTheRaceBaseIsInSquaresToo(t *testing.T) {
 func TestSlowHalvesTheDisplacementAndImmobileZeroesIt(t *testing.T) {
 	world := BookRuleset(primeBook(t))
 
-	andar := func(condicoes string) int {
-		ch := Character{Races: []CharacterRace{{Race: "humano"}}, ActiveConditions: condicoes}
+	andar := func(conditions ...string) int {
+		ch := Character{Races: []CharacterRace{{Race: "humano"}}, ActiveConditions: conditions}
 		return world.ComputeSheet(ch, nil).Displacement.Total
 	}
 
 	// O humano anda 9m — 6 quadrados.
-	if base := andar("[]"); base != 6 {
+	if base := andar(); base != 6 {
 		t.Fatalf("o controle já estava errado: o humano anda %d quadrados e o livro dá 9m (6)", base)
 	}
-	if got := andar(`["lento"]`); got != 3 {
+	if got := andar("lento"); got != 3 {
 		t.Errorf("lento deu %d quadrados e a metade de 6 é 3 (4,5m, p395)", got)
 	}
-	if got := andar(`["imovel"]`); got != 0 {
+	if got := andar("imovel"); got != 0 {
 		t.Errorf("imóvel deu %d quadrados e o livro manda 0m (p394)", got)
 	}
 
 	// OS DOIS JUNTOS valem o MAIS SEVERO, e não compõem: "aplique apenas o mais
 	// severo" (p394). Compondo daria 1 quadrado, que o livro não imprime.
-	if got := andar(`["lento","imovel"]`); got != 0 {
+	if got := andar("lento", "imovel"); got != 0 {
 		t.Errorf("lento + imóvel deu %d quadrados e o mais severo é 0 (p394)", got)
 	}
 }
@@ -137,7 +137,7 @@ func TestEveryConditionTheBookSlowsOrStopsMovesLess(t *testing.T) {
 	andar := func(condicao string) int {
 		ch := Character{
 			Races:            []CharacterRace{{Race: "humano"}},
-			ActiveConditions: `["` + condicao + `"]`,
+			ActiveConditions: []string{condicao},
 		}
 		return world.ComputeSheet(ch, nil).Displacement.Total
 	}
@@ -179,7 +179,7 @@ func TestTheDwarfExemptionDoesNotCoverBeingSlowed(t *testing.T) {
 	if base := world.ComputeSheet(ch, nil).Displacement.Total; base != 4 {
 		t.Fatalf("o controle já estava errado: o anão anda %d quadrados e o livro dá 6m (4)", base)
 	}
-	ch.ActiveConditions = `["lento"]`
+	ch.ActiveConditions = []string{"lento"}
 	if got := world.ComputeSheet(ch, nil).Displacement.Total; got != 2 {
 		t.Errorf("anão lento deu %d quadrados e esperava 2 — a isenção da p20 é de armadura e "+
 			"carga, e não de lentidão", got)

@@ -33,7 +33,7 @@ func TestTheBrokenConditionRaisesEveryAbilityCost(t *testing.T) {
 	if got := world.EffectsOf(hero, nil).AbilityCostIncrease(); got != 0 {
 		t.Errorf("sem condição, o custo das habilidades sobe %d; want 0", got)
 	}
-	hero.ActiveConditions = `["alquebrado"]`
+	hero.ActiveConditions = []string{"alquebrado"}
 	if got := world.EffectsOf(hero, nil).AbilityCostIncrease(); got != 1 {
 		t.Errorf("Alquebrado, o custo das habilidades sobe %d; want +1 (p394)", got)
 	}

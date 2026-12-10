@@ -492,6 +492,6 @@ func autoFailExpertises(e ItemEffects) []string {
 //	ruleset.PermanentAttribute(ch, "intelligence") // 3
 func (r *Ruleset) PermanentAttribute(ch Character, attr string) int {
 	// A FORMA SELVAGEM também é temporária: ela é fonte da coleta, e o animal não é o atributo do druida.
-	ch.ActiveEffects, ch.ActiveConditions, ch.WildShape = nil, "[]", nil
+	ch.ActiveEffects, ch.ActiveConditions, ch.WildShape = nil, nil, nil
 	return attributeBreakdown(ch, attr, resolveInWorld(r.ActiveItemsFor(ch), nil)).Total
 }

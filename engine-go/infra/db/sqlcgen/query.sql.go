@@ -11,6 +11,21 @@ import (
 	"strings"
 )
 
+const addCharacterActiveCondition = `-- name: AddCharacterActiveCondition :exec
+INSERT INTO character_active_conditions (characterId, conditionId)
+VALUES (?, ?) ON CONFLICT DO NOTHING
+`
+
+type AddCharacterActiveConditionParams struct {
+	Characterid int64  `json:"characterid"`
+	Conditionid string `json:"conditionid"`
+}
+
+func (q *Queries) AddCharacterActiveCondition(ctx context.Context, arg AddCharacterActiveConditionParams) error {
+	_, err := q.db.ExecContext(ctx, addCharacterActiveCondition, arg.Characterid, arg.Conditionid)
+	return err
+}
+
 const addCharacterConditional = `-- name: AddCharacterConditional :exec
 INSERT INTO character_conditionals (characterId, conditionalId)
 VALUES (?, ?) ON CONFLICT DO NOTHING
@@ -1472,7 +1487,7 @@ func (q *Queries) GetCampaignPlace(ctx context.Context, id int64) (CampaignPlace
 }
 
 const getCharacter = `-- name: GetCharacter :one
-SELECT id, ownerid, name, origin, god, godpowers, tibar, level, strength, dexterity, constitution, intelligence, wisdom, charisma, size, displacement, proficiencies, raceabilitychoices, raceattributechoices, secondaryracechoices, originchoices, classchoices, activeconditions, createdat, updatedat, sourceCharacterId, campaignId FROM characters WHERE id = ? LIMIT 1
+SELECT id, ownerid, name, origin, god, godpowers, tibar, level, strength, dexterity, constitution, intelligence, wisdom, charisma, size, displacement, proficiencies, raceabilitychoices, raceattributechoices, secondaryracechoices, originchoices, classchoices, createdat, updatedat, sourceCharacterId, campaignId FROM characters WHERE id = ? LIMIT 1
 `
 
 func (q *Queries) GetCharacter(ctx context.Context, id int64) (Character, error) {
@@ -1501,7 +1516,6 @@ func (q *Queries) GetCharacter(ctx context.Context, id int64) (Character, error)
 		&i.Secondaryracechoices,
 		&i.Originchoices,
 		&i.Classchoices,
-		&i.Activeconditions,
 		&i.Createdat,
 		&i.Updatedat,
 		&i.SourceCharacterId,
@@ -2284,6 +2298,47 @@ func (q *Queries) ItemsMadeByOwnerOfCharacters(ctx context.Context, ids []int64)
 	return items, nil
 }
 
+const listActiveConditionsByCharacters = `-- name: ListActiveConditionsByCharacters :many
+SELECT characterId, conditionId FROM character_active_conditions
+WHERE characterId IN (/*SLICE:ids*/?) ORDER BY characterId, conditionId
+`
+
+// The batch read of the conditions: the downed word on the table queue reads
+// every sheet in it at once. The batch pools do not read it, because no
+// condition moves an attribute, the PV or the PM.
+func (q *Queries) ListActiveConditionsByCharacters(ctx context.Context, ids []int64) ([]CharacterActiveCondition, error) {
+	query := listActiveConditionsByCharacters
+	var queryParams []interface{}
+	if len(ids) > 0 {
+		for _, v := range ids {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:ids*/?", strings.Repeat(",?", len(ids))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
+	}
+	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CharacterActiveCondition{}
+	for rows.Next() {
+		var i CharacterActiveCondition
+		if err := rows.Scan(&i.Characterid, &i.Conditionid); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listActiveEffectsByCharacter = `-- name: ListActiveEffectsByCharacter :many
 SELECT id, source, catalogId, scope, modifiers, createdAt
 FROM active_effects WHERE characterId = ? ORDER BY id ASC
@@ -2420,7 +2475,7 @@ func (q *Queries) ListAllCampaigns(ctx context.Context) ([]Campaign, error) {
 }
 
 const listCampaignCopiesOfOwner = `-- name: ListCampaignCopiesOfOwner :many
-SELECT id, ownerid, name, origin, god, godpowers, tibar, level, strength, dexterity, constitution, intelligence, wisdom, charisma, size, displacement, proficiencies, raceabilitychoices, raceattributechoices, secondaryracechoices, originchoices, classchoices, activeconditions, createdat, updatedat, sourceCharacterId, campaignId FROM characters
+SELECT id, ownerid, name, origin, god, godpowers, tibar, level, strength, dexterity, constitution, intelligence, wisdom, charisma, size, displacement, proficiencies, raceabilitychoices, raceattributechoices, secondaryracechoices, originchoices, classchoices, createdat, updatedat, sourceCharacterId, campaignId FROM characters
 WHERE ownerId = ? AND sourceCharacterId IS NOT NULL
 ORDER BY id
 `
@@ -2459,7 +2514,6 @@ func (q *Queries) ListCampaignCopiesOfOwner(ctx context.Context, ownerid int64) 
 			&i.Secondaryracechoices,
 			&i.Originchoices,
 			&i.Classchoices,
-			&i.Activeconditions,
 			&i.Createdat,
 			&i.Updatedat,
 			&i.SourceCharacterId,
@@ -2883,6 +2937,38 @@ func (q *Queries) ListCampaignsForUser(ctx context.Context, userid int64) ([]Cam
 	return items, nil
 }
 
+const listCharacterActiveConditions = `-- name: ListCharacterActiveConditions :many
+
+SELECT conditionId FROM character_active_conditions
+WHERE characterId = ? ORDER BY conditionId
+`
+
+// The book CONDITIONS of a sheet (p394-395), one row each. Not to be confused
+// with character_conditionals, the PLAYER opt-in (C6 in GLOSSARY.md). The only
+// writer is sheet.ChangeConditions, which marks and unmarks one row at a time.
+func (q *Queries) ListCharacterActiveConditions(ctx context.Context, characterid int64) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, listCharacterActiveConditions, characterid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var conditionid string
+		if err := rows.Scan(&conditionid); err != nil {
+			return nil, err
+		}
+		items = append(items, conditionid)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listCharacterConditionals = `-- name: ListCharacterConditionals :many
 
 SELECT conditionalId FROM character_conditionals
@@ -2891,7 +2977,7 @@ WHERE characterId = ? ORDER BY conditionalId
 
 // Estado de mesa da ficha (ALE-222). Saiu do localStorage: o servidor e dono.
 // CUIDADO: conditionals (o opt-in do JOGADOR) nao e conditions (as do LIVRO,
-// que vivem na coluna characters.activeConditions). Ver C6 no GLOSSARY.md.
+// que vivem em character_active_conditions). Ver C6 no GLOSSARY.md.
 func (q *Queries) ListCharacterConditionals(ctx context.Context, characterid int64) ([]string, error) {
 	rows, err := q.db.QueryContext(ctx, listCharacterConditionals, characterid)
 	if err != nil {
@@ -3048,7 +3134,7 @@ func (q *Queries) ListCharacterStances(ctx context.Context, characterid int64) (
 }
 
 const listCharactersByIDs = `-- name: ListCharactersByIDs :many
-SELECT id, ownerid, name, origin, god, godpowers, tibar, level, strength, dexterity, constitution, intelligence, wisdom, charisma, size, displacement, proficiencies, raceabilitychoices, raceattributechoices, secondaryracechoices, originchoices, classchoices, activeconditions, createdat, updatedat, sourceCharacterId, campaignId FROM characters WHERE id IN (/*SLICE:ids*/?)
+SELECT id, ownerid, name, origin, god, godpowers, tibar, level, strength, dexterity, constitution, intelligence, wisdom, charisma, size, displacement, proficiencies, raceabilitychoices, raceattributechoices, secondaryracechoices, originchoices, classchoices, createdat, updatedat, sourceCharacterId, campaignId FROM characters WHERE id IN (/*SLICE:ids*/?)
 `
 
 func (q *Queries) ListCharactersByIDs(ctx context.Context, ids []int64) ([]Character, error) {
@@ -3093,7 +3179,6 @@ func (q *Queries) ListCharactersByIDs(ctx context.Context, ids []int64) ([]Chara
 			&i.Secondaryracechoices,
 			&i.Originchoices,
 			&i.Classchoices,
-			&i.Activeconditions,
 			&i.Createdat,
 			&i.Updatedat,
 			&i.SourceCharacterId,
@@ -3114,7 +3199,7 @@ func (q *Queries) ListCharactersByIDs(ctx context.Context, ids []int64) ([]Chara
 
 const listCharactersByOwner = `-- name: ListCharactersByOwner :many
 
-SELECT id, ownerid, name, origin, god, godpowers, tibar, level, strength, dexterity, constitution, intelligence, wisdom, charisma, size, displacement, proficiencies, raceabilitychoices, raceattributechoices, secondaryracechoices, originchoices, classchoices, activeconditions, createdat, updatedat, sourceCharacterId, campaignId FROM characters
+SELECT id, ownerid, name, origin, god, godpowers, tibar, level, strength, dexterity, constitution, intelligence, wisdom, charisma, size, displacement, proficiencies, raceabilitychoices, raceattributechoices, secondaryracechoices, originchoices, classchoices, createdat, updatedat, sourceCharacterId, campaignId FROM characters
 WHERE ownerId = ? AND sourceCharacterId IS NULL
 ORDER BY updatedAt DESC
 `
@@ -3154,7 +3239,6 @@ func (q *Queries) ListCharactersByOwner(ctx context.Context, ownerid int64) ([]C
 			&i.Secondaryracechoices,
 			&i.Originchoices,
 			&i.Classchoices,
-			&i.Activeconditions,
 			&i.Createdat,
 			&i.Updatedat,
 			&i.SourceCharacterId,
@@ -4438,6 +4522,20 @@ func (q *Queries) RecordAccountInviteUse(ctx context.Context, arg RecordAccountI
 	return err
 }
 
+const removeCharacterActiveCondition = `-- name: RemoveCharacterActiveCondition :exec
+DELETE FROM character_active_conditions WHERE characterId = ? AND conditionId = ?
+`
+
+type RemoveCharacterActiveConditionParams struct {
+	Characterid int64  `json:"characterid"`
+	Conditionid string `json:"conditionid"`
+}
+
+func (q *Queries) RemoveCharacterActiveCondition(ctx context.Context, arg RemoveCharacterActiveConditionParams) error {
+	_, err := q.db.ExecContext(ctx, removeCharacterActiveCondition, arg.Characterid, arg.Conditionid)
+	return err
+}
+
 const removeCharacterConditional = `-- name: RemoveCharacterConditional :exec
 DELETE FROM character_conditionals WHERE characterId = ? AND conditionalId = ?
 `
@@ -5306,22 +5404,6 @@ func (q *Queries) UpdateCampaignPlace(ctx context.Context, arg UpdateCampaignPla
 		&i.Updatedat,
 	)
 	return i, err
-}
-
-const updateConditions = `-- name: UpdateConditions :exec
-UPDATE characters SET activeConditions = ?1, updatedAt = ?2
-WHERE id = ?3
-`
-
-type UpdateConditionsParams struct {
-	ActiveConditions string `json:"activeConditions"`
-	UpdatedAt        string `json:"updatedAt"`
-	ID               int64  `json:"id"`
-}
-
-func (q *Queries) UpdateConditions(ctx context.Context, arg UpdateConditionsParams) error {
-	_, err := q.db.ExecContext(ctx, updateConditions, arg.ActiveConditions, arg.UpdatedAt, arg.ID)
-	return err
 }
 
 const updateEffectModifiers = `-- name: UpdateEffectModifiers :exec

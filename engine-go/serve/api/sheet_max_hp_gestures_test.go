@@ -26,14 +26,14 @@ func sheetGesture(t *testing.T, f sceneFixture, path string) {
 	}
 }
 
-// activeConditionsOf é o que a ficha guarda como condição, cru.
+// activeConditionsOf são as condições que a ficha guarda, juntadas por vírgula para a mensagem de falha.
 func activeConditionsOf(t *testing.T, f sceneFixture, id int64) string {
 	t.Helper()
-	row, err := f.s.queries.GetCharacter(context.Background(), id)
+	conditions, err := f.s.queries.ListCharacterActiveConditions(context.Background(), id)
 	if err != nil {
-		t.Fatalf("ler a ficha: %v", err)
+		t.Fatalf("ler as condições da ficha: %v", err)
 	}
-	return row.Activeconditions
+	return strings.Join(conditions, ",")
 }
 
 // isDown diz se a ficha tem as duas condições de quem caiu (p236).

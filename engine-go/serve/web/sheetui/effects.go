@@ -16,7 +16,7 @@ import (
 // É tudo que está mexendo nos números do personagem AGORA, em quatro blocos que
 // diferem por QUEM é dono do estado:
 //
-//  1. CONDIÇÕES do livro (p394-395) — coluna `activeConditions`. Elas MOVEM os
+//  1. CONDIÇÕES do livro (p394-395) — tabela `character_active_conditions`. Elas MOVEM os
 //     números; uma condição que fosse só crachá não seria uma condição.
 //  2. POSTURAS em curso, com o que cada uma custou. O interruptor de LIGAR mora
 //     nos Poderes, onde o PM é cobrado; aqui elas só se leem e se encerram.
@@ -191,14 +191,14 @@ func effectsPanelFor(dto sheet.CharacterDTO, offered []engine.ConditionalEffect,
 // conditionRowsOf são as condições do livro que estão ligadas.
 //
 // Id desconhecido é DESCARTADO: o catálogo é a autoridade sobre o que é uma
-// condição, e um blob velho não pode injetar uma condição fantasma na ficha.
+// condição, e uma linha gravada com um id antigo não pode injetar uma condição fantasma na ficha.
 func conditionRowsOf(dto sheet.CharacterDTO) []conditionRow {
 	byID := map[string]book.Condition{}
 	for _, c := range book.Catalogs().Conditions {
 		byID[c.ID] = c
 	}
 	rows := []conditionRow{}
-	for _, id := range sheet.UnmarshalStrings(dto.ActiveConditions) {
+	for _, id := range dto.ActiveConditions {
 		c, known := byID[id]
 		if !known {
 			continue
@@ -212,7 +212,7 @@ func conditionRowsOf(dto sheet.CharacterDTO) []conditionRow {
 }
 
 func conditionOptionsFor(dto sheet.CharacterDTO) []pickerOption {
-	on := sheet.ToStringSet(sheet.UnmarshalStrings(dto.ActiveConditions))
+	on := sheet.ToStringSet(dto.ActiveConditions)
 	options := []pickerOption{}
 	for _, c := range book.Catalogs().Conditions {
 		// A que o app deriva (Sobrecarregado, da carga) não se marca à mão (`engine.HandMarkRefusal`).

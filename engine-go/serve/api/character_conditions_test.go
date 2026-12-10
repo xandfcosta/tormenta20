@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -83,7 +84,7 @@ func TestTheConditionListAsksWhoCanReceiveWhatEnters(t *testing.T) {
 		t.Fatalf("a recusa gravou assim mesmo: %v", got)
 	}
 
-	if err := sheet.SaveConditions(t.Context(), f.s.queries, f.charID, []string{"envenenado"}); err != nil {
+	if err := sheet.ChangeConditions(t.Context(), f.s.queries, f.charID, []string{"envenenado"}, nil); err != nil {
 		t.Fatalf("gravar a marca antiga: %v", err)
 	}
 	rec = authed(t, f.s, f.player, http.MethodPatch, path, `{"activeConditions":["envenenado","caido"]}`)
@@ -92,5 +93,49 @@ func TestTheConditionListAsksWhoCanReceiveWhatEnters(t *testing.T) {
 	}
 	if got := conditions(t, f, f.charID); len(got) != 2 {
 		t.Errorf("a ficha ficou com %v; want a marca antiga e o Caído", got)
+	}
+}
+
+// Marcar uma condição CARIMBA a ficha: o updatedAt é a versão que a ficha embutida e a fila da Mesa servem, e a
+// condição saiu da linha para a tabela dela — sem o carimbo, a ficha aberta continuaria sem o Caído.
+func TestMarkingAConditionStampsTheSheet(t *testing.T) {
+	f := newSceneFixture(t)
+	const old = "2020-01-01T00:00:00.000Z"
+	if _, err := f.s.db.ExecContext(t.Context(), "UPDATE characters SET updatedAt = ? WHERE id = ?", old, f.charID); err != nil {
+		t.Fatal(err)
+	}
+	if rec := f.requests(t, f.player, http.MethodPost,
+		fmt.Sprintf("/personagens/%d/efeitos/condicao/caido?tab=conditionals", f.charID), ""); rec.Code != http.StatusOK {
+		t.Fatalf("marcar pela ficha deu %d", rec.Code)
+	}
+	var stamp string
+	if err := f.s.db.QueryRowContext(t.Context(), "SELECT updatedAt FROM characters WHERE id = ?", f.charID).Scan(&stamp); err != nil {
+		t.Fatal(err)
+	}
+	if stamp == old {
+		t.Error("a ficha ganhou Caído e o carimbo continuou o de antes: a ficha aberta não seria relida")
+	}
+}
+
+// A troca da lista também TIRA: o que fica de fora da lista nova sai da ficha. É a porta que a faxina do e2e usa
+// para limpar a ficha, mandando a lista vazia.
+func TestTheConditionListTakesOutWhatIsLeftOut(t *testing.T) {
+	f := newSceneFixture(t)
+	path := "/personagens/" + id64(f.charID) + "/conditions"
+	if err := sheet.ChangeConditions(t.Context(), f.s.queries, f.charID, []string{"abalado", "caido"}, nil); err != nil {
+		t.Fatalf("marcar as duas: %v", err)
+	}
+
+	if rec := authed(t, f.s, f.player, http.MethodPatch, path, `{"activeConditions":["caido"]}`); rec.Code != http.StatusOK {
+		t.Fatalf("trocar a lista deu %d: %s", rec.Code, rec.Body.String())
+	}
+	if got := conditions(t, f, f.charID); len(got) != 1 || got[0] != "caido" {
+		t.Errorf("a lista nova só tem Caído e a ficha ficou com %v", got)
+	}
+	if rec := authed(t, f.s, f.player, http.MethodPatch, path, `{"activeConditions":[]}`); rec.Code != http.StatusOK {
+		t.Fatalf("limpar a lista deu %d: %s", rec.Code, rec.Body.String())
+	}
+	if got := conditions(t, f, f.charID); len(got) != 0 {
+		t.Errorf("a lista vazia deixou %v na ficha", got)
 	}
 }

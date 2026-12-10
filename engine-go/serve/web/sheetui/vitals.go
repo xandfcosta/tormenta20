@@ -52,9 +52,9 @@ func vital(current, max int64) sheetVital {
 
 // downed escreve no PV a palavra de quem caiu. O Sangrando que separa morrendo
 // de estável está nas condições da ficha.
-func downed(v sheetVital, activeConditions string) sheetVital {
+func downed(v sheetVital, activeConditions []string) sheetVital {
 	v.Down = ui.DownedWord(v.Current, v.Max,
-		slices.Contains(sheet.UnmarshalStrings(activeConditions), engine.ConditionBleeding))
+		slices.Contains(activeConditions, engine.ConditionBleeding))
 	return v
 }
 

@@ -29,7 +29,7 @@
     "classPowers": "[]",
     "classChoices": "{\"Arcanista\":{\"caminho\":\"feiticeiro\"}}",
     "powerChoices": "{}",
-    "activeConditions": "[]",
+    "activeConditions": [],
     "createdAt": "2026-08-02T13:16:37.706Z",
     "updatedAt": "2026-08-06T11:39:13.352Z",
     "races": [

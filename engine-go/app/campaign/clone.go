@@ -34,13 +34,13 @@ INSERT INTO characters (
   strength, dexterity, constitution, intelligence, wisdom, charisma,
   size, displacement, proficiencies, raceAbilityChoices, raceAttributeChoices,
   secondaryRaceChoices, originChoices, classChoices,
-  activeConditions, sourceCharacterId, campaignId, createdAt, updatedAt)
+  sourceCharacterId, campaignId, createdAt, updatedAt)
 SELECT
   ownerId, name, origin, god, godPowers, tibar, level,
   strength, dexterity, constitution, intelligence, wisdom, charisma,
   size, displacement, proficiencies, raceAbilityChoices, raceAttributeChoices,
   secondaryRaceChoices, originChoices, classChoices,
-  '[]', ?, ?, ?, ?
+  ?, ?, ?, ?
 FROM characters WHERE id = ?`, sourceID, campaignID, now, now, sourceID)
 	if err != nil {
 		return 0, fmt.Errorf("clonar a ficha do molde %d: %w", sourceID, err)

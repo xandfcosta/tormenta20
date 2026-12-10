@@ -35,7 +35,7 @@ func TestTheHighArcanaHalvesTheSpellCostLast(t *testing.T) {
 	// condicionais: aquele é o opt-in de item e de poder, e a condição do livro
 	// entra pela coleta.
 	comAlquebrado := arcanista20
-	comAlquebrado.ActiveConditions = `["alquebrado"]`
+	comAlquebrado.ActiveConditions = []string{"alquebrado"}
 	if got := world.SpellPmCostFor(comAlquebrado, 4, 2, nil, SpellAt{Tradition: "arcana"}); got != 3 {
 		t.Errorf("com o Alquebrado a magia saiu por %d PM: o +1 dele entra ANTES da "+
 			"metade (7 → 3), e não depois (3 + 1 = 4)", got)

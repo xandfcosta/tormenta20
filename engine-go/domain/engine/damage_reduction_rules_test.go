@@ -89,12 +89,12 @@ func TestClassDamageReductionsFromDifferentAbilitiesAdd(t *testing.T) {
 func TestPetrifiedAddsDamageReductionOnTopOfTheClass(t *testing.T) {
 	world := BookRuleset(primeBook(t))
 	stone := attributeSumHero("Guerreiro", 1, `[]`)
-	stone.ActiveConditions = `["petrificado"]`
+	stone.ActiveConditions = []string{"petrificado"}
 	if got := rdOf(t, world, stone); got != 8 {
 		t.Errorf("petrificado: RD = %d, want 8", got)
 	}
 	barbarian := attributeSumHero("Bárbaro", 11, `[]`)
-	barbarian.ActiveConditions = `["petrificado"]`
+	barbarian.ActiveConditions = []string{"petrificado"}
 	if got := rdOf(t, world, barbarian); got != 6+8 {
 		t.Errorf("Bárbaro 11 petrificado: RD = %d, want 14 (6 + 8)", got)
 	}

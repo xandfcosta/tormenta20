@@ -20,7 +20,7 @@ func TestTheCharacterEffectsCarryTheConditionsAndTheSwitches(t *testing.T) {
 		t.Fatalf("carregar os catálogos do motor: %v", err)
 	}
 	broken := CharacterDTO{
-		Classes: []ClassDTO{{ClassName: "Bardo", Level: 20}}, ActiveConditions: `["alquebrado"]`,
+		Classes: []ClassDTO{{ClassName: "Bardo", Level: 20}}, ActiveConditions: []string{"alquebrado"},
 		Conditionals: []string{engine.FlagGroupID("inspiracao")}, Ruleset: engine.BookRuleset(catalogs),
 	}
 	effects, ec, err := CharacterEffects(broken)
