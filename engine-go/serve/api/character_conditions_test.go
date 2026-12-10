@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -92,5 +93,26 @@ func TestTheConditionListAsksWhoCanReceiveWhatEnters(t *testing.T) {
 	}
 	if got := conditions(t, f, f.charID); len(got) != 2 {
 		t.Errorf("a ficha ficou com %v; want a marca antiga e o Caído", got)
+	}
+}
+
+// Marcar uma condição CARIMBA a ficha: o updatedAt é a versão que a ficha embutida e a fila da Mesa servem, e a
+// condição saiu da linha para a tabela dela — sem o carimbo, a ficha aberta continuaria sem o Caído.
+func TestMarkingAConditionStampsTheSheet(t *testing.T) {
+	f := newSceneFixture(t)
+	const old = "2020-01-01T00:00:00.000Z"
+	if _, err := f.s.db.ExecContext(t.Context(), "UPDATE characters SET updatedAt = ? WHERE id = ?", old, f.charID); err != nil {
+		t.Fatal(err)
+	}
+	if rec := f.requests(t, f.player, http.MethodPost,
+		fmt.Sprintf("/personagens/%d/efeitos/condicao/caido?tab=conditionals", f.charID), ""); rec.Code != http.StatusOK {
+		t.Fatalf("marcar pela ficha deu %d", rec.Code)
+	}
+	var stamp string
+	if err := f.s.db.QueryRowContext(t.Context(), "SELECT updatedAt FROM characters WHERE id = ?", f.charID).Scan(&stamp); err != nil {
+		t.Fatal(err)
+	}
+	if stamp == old {
+		t.Error("a ficha ganhou Caído e o carimbo continuou o de antes: a ficha aberta não seria relida")
 	}
 }
