@@ -84,7 +84,7 @@ func TestTheConditionListAsksWhoCanReceiveWhatEnters(t *testing.T) {
 		t.Fatalf("a recusa gravou assim mesmo: %v", got)
 	}
 
-	if err := sheet.SaveConditions(t.Context(), f.s.queries, f.charID, []string{"envenenado"}); err != nil {
+	if err := sheet.ChangeConditions(t.Context(), f.s.queries, f.charID, []string{"envenenado"}, nil); err != nil {
 		t.Fatalf("gravar a marca antiga: %v", err)
 	}
 	rec = authed(t, f.s, f.player, http.MethodPatch, path, `{"activeConditions":["envenenado","caido"]}`)
@@ -116,3 +116,4 @@ func TestMarkingAConditionStampsTheSheet(t *testing.T) {
 		t.Error("a ficha ganhou Caído e o carimbo continuou o de antes: a ficha aberta não seria relida")
 	}
 }
+

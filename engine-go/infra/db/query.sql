@@ -191,7 +191,7 @@ DELETE FROM character_spells WHERE characterId = ? AND catalogSpellId = ?;
 
 -- The book CONDITIONS of a sheet (p394-395), one row each. Not to be confused
 -- with character_conditionals, the PLAYER opt-in (C6 in GLOSSARY.md). The only
--- writer is sheet.SaveConditions, which clears and rewrites the set.
+-- writer is sheet.ChangeConditions, which marks and unmarks one row at a time.
 
 -- name: ListCharacterActiveConditions :many
 SELECT conditionId FROM character_active_conditions
@@ -201,8 +201,8 @@ WHERE characterId = ? ORDER BY conditionId;
 INSERT INTO character_active_conditions (characterId, conditionId)
 VALUES (?, ?) ON CONFLICT DO NOTHING;
 
--- name: ClearCharacterActiveConditions :exec
-DELETE FROM character_active_conditions WHERE characterId = ?;
+-- name: RemoveCharacterActiveCondition :exec
+DELETE FROM character_active_conditions WHERE characterId = ? AND conditionId = ?;
 
 -- name: ListActiveConditionsByCharacters :many
 -- The batch read of the conditions: the downed word on the table queue reads

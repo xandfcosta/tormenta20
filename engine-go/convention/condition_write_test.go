@@ -10,13 +10,13 @@ import "testing"
 // nenhum. A lista é de PERMITIDOS por nome, como a do funil de PV.
 func TestEveryConditionWriteGoesThroughTheFunnel(t *testing.T) {
 	const funnelFile = "domain/sheet/conditions_write.go"
-	// As duas escritas da tabela: o funil apaga o conjunto e insere o novo.
-	conditionWrites := map[string]bool{"ClearCharacterActiveConditions": true, "AddCharacterActiveCondition": true}
+	// As duas escritas da tabela: o funil põe e tira uma condição por linha.
+	conditionWrites := map[string]bool{"AddCharacterActiveCondition": true, "RemoveCharacterActiveCondition": true}
 
 	measured, funnelCalls := sweepForTheFunnel(t, conditionWrites, funnelFile, func(at, query string) {
 		t.Errorf("%s chama %s fora do funil.\n"+
 			"Gravar as condições por aqui pula o que uma delas desfaz ao entrar: a Inconsciente\n"+
-			"reverte a forma selvagem (p63). Use o `sheet.SaveConditions`, que grava e reverte.",
+			"reverte a forma selvagem (p63). Use o `sheet.ChangeConditions`, que grava e reverte.",
 			at, query)
 	})
 

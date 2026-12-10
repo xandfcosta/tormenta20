@@ -13,7 +13,7 @@ import (
 // condição é lida ao ENTRAR na vez, da ficha.
 func TestTheSickenedCharacterHasOneActionOnTheTurn(t *testing.T) {
 	f := newSceneFixture(t)
-	if err := sheet.SaveConditions(t.Context(), f.s.queries, f.charID, []string{"enjoado"}); err != nil {
+	if err := sheet.ChangeConditions(t.Context(), f.s.queries, f.charID, []string{"enjoado"}, nil); err != nil {
 		t.Fatalf("marcar enjoado: %v", err)
 	}
 	startCombatWithSomeoneElseOnTurn(t, f)
@@ -63,7 +63,7 @@ func TestTheSickenedCreatureHasOneActionOnTheTurn(t *testing.T) {
 // Voltar a vez devolve ao enjoado o turno de UMA ação, e não um turno cheio.
 func TestRewindingToTheSickenedTurnKeepsOneAction(t *testing.T) {
 	f := newSceneFixture(t)
-	if err := sheet.SaveConditions(t.Context(), f.s.queries, f.charID, []string{"enjoado"}); err != nil {
+	if err := sheet.ChangeConditions(t.Context(), f.s.queries, f.charID, []string{"enjoado"}, nil); err != nil {
 		t.Fatalf("marcar enjoado: %v", err)
 	}
 	startCombatWithSomeoneElseOnTurn(t, f)

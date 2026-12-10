@@ -127,22 +127,19 @@ func (p Plays) TouchTempVital(ctx context.Context, row sqlcgen.Character, which 
 func (p Plays) ToggleBookCondition(
 	ctx context.Context, row sqlcgen.Character, condition string,
 ) error {
-	before, err := p.queries.ListCharacterActiveConditions(ctx, row.ID)
-	if err != nil {
-		return fmt.Errorf("ler as condições da ficha %d: %w", row.ID, err)
-	}
-	after := []string{}
-	had := false
-	for _, c := range before {
-		if c == condition {
-			had = true
-			continue
+	// A LEITURA MORA NA TRANSAÇÃO: lida fora, dois toques juntos decidiam sobre a mesma lista, e um deles se
+	// perdia. A transação também segura a Inconsciente e a forma selvagem que ela reverte (ver
+	// `sheet.ChangeConditions`): a condição gravada sem a forma revertida seria a metade do gesto.
+	return p.inTx(ctx, "marcar a condição "+condition, func(q *sqlcgen.Queries) error {
+		before, err := q.ListCharacterActiveConditions(ctx, row.ID)
+		if err != nil {
+			return fmt.Errorf("ler as condições da ficha %d: %w", row.ID, err)
 		}
-		after = append(after, c)
-	}
-	if !had {
-		// Só o que ENTRA é perguntado (`engine.MarkRefusal`): a marca gravada antes de uma regra ainda sai pelo mesmo
-		// gesto. É a mesma pergunta para a ficha e para a linha do personagem na Mesa, que chama este gesto.
+		if slices.Contains(before, condition) {
+			return sheet.ChangeConditions(ctx, q, row.ID, nil, []string{condition})
+		}
+		// Só o que ENTRA é perguntado (`engine.MarkRefusal`): a marca gravada antes de uma regra ainda sai pelo
+		// mesmo gesto. É a mesma pergunta para a ficha e para a linha do personagem na Mesa, que chama este gesto.
 		who, err := p.conditionTarget(ctx, row)
 		if err != nil {
 			return err
@@ -150,12 +147,7 @@ func (p Plays) ToggleBookCondition(
 		if err := engine.MarkRefusal(condition, who); err != nil {
 			return err
 		}
-		after = append(after, condition)
-	}
-	// NUMA TRANSAÇÃO porque a Inconsciente desfaz a forma selvagem junto (ver `sheet.SaveConditions`):
-	// a condição gravada sem a forma revertida seria a metade do gesto.
-	return p.inTx(ctx, "marcar a condição "+condition, func(q *sqlcgen.Queries) error {
-		return sheet.SaveConditions(ctx, q, row.ID, after)
+		return sheet.ChangeConditions(ctx, q, row.ID, []string{condition}, nil)
 	})
 }
 
@@ -165,30 +157,33 @@ func (p Plays) ToggleBookCondition(
 //
 // @example plays.ReplaceConditions(ctx, row, []string{}) // limpa a ficha
 func (p Plays) ReplaceConditions(ctx context.Context, row sqlcgen.Character, conditions []string) error {
-	before, err := p.queries.ListCharacterActiveConditions(ctx, row.ID)
-	if err != nil {
-		return fmt.Errorf("ler as condições da ficha %d: %w", row.ID, err)
-	}
-	// O PERSONAGEM SÓ É MONTADO quando alguma condição entra: montar é ler a ficha inteira, e a faxina do e2e, que
-	// manda a lista vazia, não tem por que pagar isso.
-	var who *engine.ConditionTarget
-	for _, condition := range conditions {
-		if slices.Contains(before, condition) {
-			continue
-		}
-		if who == nil {
-			target, err := p.conditionTarget(ctx, row)
-			if err != nil {
-				return err
-			}
-			who = &target
-		}
-		if err := engine.MarkRefusal(condition, *who); err != nil {
-			return fmt.Errorf("%w: %w", err, app.ErrRefused)
-		}
-	}
 	return p.inTx(ctx, "trocar as condições", func(q *sqlcgen.Queries) error {
-		return sheet.SaveConditions(ctx, q, row.ID, conditions)
+		before, err := q.ListCharacterActiveConditions(ctx, row.ID)
+		if err != nil {
+			return fmt.Errorf("ler as condições da ficha %d: %w", row.ID, err)
+		}
+		// O PERSONAGEM SÓ É MONTADO quando alguma condição entra: montar é ler a ficha inteira, e a faxina do
+		// e2e, que manda a lista vazia, não tem por que pagar isso.
+		var who *engine.ConditionTarget
+		var mark []string
+		for _, condition := range conditions {
+			if slices.Contains(before, condition) || slices.Contains(mark, condition) {
+				continue
+			}
+			if who == nil {
+				target, err := p.conditionTarget(ctx, row)
+				if err != nil {
+					return err
+				}
+				who = &target
+			}
+			if err := engine.MarkRefusal(condition, *who); err != nil {
+				return fmt.Errorf("%w: %w", err, app.ErrRefused)
+			}
+			mark = append(mark, condition)
+		}
+		unmark := slices.DeleteFunc(slices.Clone(before), func(c string) bool { return slices.Contains(conditions, c) })
+		return sheet.ChangeConditions(ctx, q, row.ID, mark, unmark)
 	})
 }
 

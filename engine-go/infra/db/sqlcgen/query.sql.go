@@ -181,15 +181,6 @@ func (q *Queries) CampaignTallies(ctx context.Context) ([]CampaignTalliesRow, er
 	return items, nil
 }
 
-const clearCharacterActiveConditions = `-- name: ClearCharacterActiveConditions :exec
-DELETE FROM character_active_conditions WHERE characterId = ?
-`
-
-func (q *Queries) ClearCharacterActiveConditions(ctx context.Context, characterid int64) error {
-	_, err := q.db.ExecContext(ctx, clearCharacterActiveConditions, characterid)
-	return err
-}
-
 const clearCharacterConditionals = `-- name: ClearCharacterConditionals :exec
 DELETE FROM character_conditionals WHERE characterId = ?
 `
@@ -2954,7 +2945,7 @@ WHERE characterId = ? ORDER BY conditionId
 
 // The book CONDITIONS of a sheet (p394-395), one row each. Not to be confused
 // with character_conditionals, the PLAYER opt-in (C6 in GLOSSARY.md). The only
-// writer is sheet.SaveConditions, which clears and rewrites the set.
+// writer is sheet.ChangeConditions, which marks and unmarks one row at a time.
 func (q *Queries) ListCharacterActiveConditions(ctx context.Context, characterid int64) ([]string, error) {
 	rows, err := q.db.QueryContext(ctx, listCharacterActiveConditions, characterid)
 	if err != nil {
@@ -4528,6 +4519,20 @@ type RecordAccountInviteUseParams struct {
 
 func (q *Queries) RecordAccountInviteUse(ctx context.Context, arg RecordAccountInviteUseParams) error {
 	_, err := q.db.ExecContext(ctx, recordAccountInviteUse, arg.Linkid, arg.Userid, arg.Usedat)
+	return err
+}
+
+const removeCharacterActiveCondition = `-- name: RemoveCharacterActiveCondition :exec
+DELETE FROM character_active_conditions WHERE characterId = ? AND conditionId = ?
+`
+
+type RemoveCharacterActiveConditionParams struct {
+	Characterid int64  `json:"characterid"`
+	Conditionid string `json:"conditionid"`
+}
+
+func (q *Queries) RemoveCharacterActiveCondition(ctx context.Context, arg RemoveCharacterActiveConditionParams) error {
+	_, err := q.db.ExecContext(ctx, removeCharacterActiveCondition, arg.Characterid, arg.Conditionid)
 	return err
 }
 

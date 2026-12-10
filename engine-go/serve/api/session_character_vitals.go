@@ -345,17 +345,9 @@ func (v sheetVitals) ConstitutionOf(ctx context.Context, charID int64) (int, err
 // StabilizeBleeding tira a condição Sangrando da ficha.
 func (v sheetVitals) StabilizeBleeding(ctx context.Context, charID int64) error {
 	defer v.touch(ctx, charID)
-	conditions, err := v.q.ListCharacterActiveConditions(ctx, charID)
-	if err != nil {
-		return err
-	}
-	kept := []string{}
-	for _, c := range conditions {
-		if c != engine.ConditionBleeding {
-			kept = append(kept, c)
-		}
-	}
-	return sheet.SaveConditions(ctx, v.q, charID, kept)
+	// Tirar uma condição é um DELETE, sem ler a lista: lida e regravada, ela perdia a condição que entrasse
+	// entre a leitura e a escrita, e este gesto não tem transação.
+	return sheet.ChangeConditions(ctx, v.q, charID, nil, []string{engine.ConditionBleeding})
 }
 
 // spellLabel é o nome que a MESA lê. Sem verbete, o id serve: um extrato que

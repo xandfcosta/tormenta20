@@ -100,7 +100,7 @@ func TestTheSheetDoesNotMarkOverloadedByHand(t *testing.T) {
 	if got := conditions(t, f, id); len(got) != 0 {
 		t.Fatalf("a recusa gravou assim mesmo: %v", got)
 	}
-	if err := sheet.SaveConditions(t.Context(), f.s.sceneCore().Queries(), id, []string{"sobrecarregado"}); err != nil {
+	if err := sheet.ChangeConditions(t.Context(), f.s.sceneCore().Queries(), id, []string{"sobrecarregado"}, nil); err != nil {
 		t.Fatalf("gravar a marca antiga: %v", err)
 	}
 	if refusal := sceneRefusal(effect(t, f, id, "condicao/sobrecarregado").Body); refusal != "" {

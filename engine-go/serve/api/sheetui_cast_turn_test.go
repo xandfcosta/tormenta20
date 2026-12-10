@@ -142,7 +142,7 @@ func TestAnUnconsciousCharacterCannotReact(t *testing.T) {
 	if rec := learnAndCast(t, f, "queda-suave"); sceneRefusal(rec.Body) != "" {
 		t.Fatalf("o controle falhou: a reação de quem está de pé foi recusada: %q", sceneRefusal(rec.Body))
 	}
-	if err := sheet.SaveConditions(t.Context(), f.s.queries, f.charID, []string{"inconsciente", "sangrando"}); err != nil {
+	if err := sheet.ChangeConditions(t.Context(), f.s.queries, f.charID, []string{"inconsciente", "sangrando"}, nil); err != nil {
 		t.Fatalf("derrubar o personagem: %v", err)
 	}
 	cast := fmt.Sprintf("/personagens/%d/magias/conjura/queda-suave?tab=spells", f.charID)
