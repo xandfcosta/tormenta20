@@ -151,8 +151,8 @@ um desses. Ela declara cada chave que deixa de fora, com o porquê, e o
 `TestNoCatalogReaderDropsAFieldSilently` reprova o campo novo do `transcript` que ela perde até alguém decidir —
 ler, ou listar. A chave marcada SEM LEITOR é dado do livro que nenhuma tela mostra, à espera do dono. A projeção
 de NOME diferente (o `PowerModifiers`) e a struct anônima escapam do guarda: não se escreve nenhuma das duas
-quando o tipo tipado pode carregar o campo. Os poderes de classe são o exemplo: a `book.ClassPower` lê o
-`class-powers` uma vez (`resolvedClassPowers`), com os modificadores e os degraus, e os outros leitores derivam
+quando o tipo tipado pode carregar o campo. Os poderes de classe são o exemplo: a `book.ClassPower` funde
+os poderes de classe do livro uma vez (`resolvedClassPowers`), com os modificadores e os degraus, e os outros leitores derivam
 dela.
 
 ### Regra que só a TELA sabe é fronteira aberta
@@ -326,12 +326,16 @@ ao oráculo e ao `TestNoCatalogReaderDropsAFieldSilently`, que casa as structs
 pelas chaves. O JSON do `Modifier` não sai por outro motivo: é a forma que o
 banco grava e relê (`active_effects` e `campaign_grants`).
 
-**O `book` também passa a ler o livro em Go, um recurso por vez.** O leitor
-mora num arquivo `transcript_<recurso>.go` do `book`, e o modificador passa
-pela mesma porta do motor, o `engine.ModifiersFromBook`. O oráculo dele é o
-`TestEveryResourceTheBookReadsInGoMatchesItsJSON`, e os dois oráculos apontam
-o verbete que difere pelo `transcript.FirstDifference`. O recurso que ainda não
-tem leitor em Go chega pelo `catalog.Resource`, decodificado uma vez.
+**O `book` também lê o livro em Go, e não importa mais o `catalog`.** Cada
+leitor mora num arquivo `transcript_<recurso>.go` do `book`, e o que o motor
+também converte — o modificador, o alvo, a composição e o aprimoramento do
+item, o gasto de PM no golpe — passa pela mesma porta exportada do motor. O
+oráculo dele é o `TestEveryResourceTheBookReadsInGoMatchesItsJSON`, e os dois
+oráculos apontam o verbete que difere pelo `transcript.FirstDifference`. Os
+poderes de classe têm oráculo à parte, o
+`TestTheClassPowersResolvedInGoMatchTheJSONResolution`: o book os FUNDE, a
+concessão sobre o verbete que ela aponta, e o oráculo compara a lista fundida
+com a mesma fusão feita chave a chave sobre o JSON.
 
 ### A LEITURA de tabela e de verbete mora no `bookpdf`
 

@@ -331,13 +331,14 @@ ou a escolha que destrava, e um `powerUid` apontando para o verbete). **A regra
 dá duas regras com o mesmo nome.
 
 **Quem resolve são DOIS pontos, um por leitor**: o `domain/book`, para a tela, em
-`resolvedClassPowers`, que lê a `book.ClassPower` uma vez para todos os leitores do pacote; o MOTOR, na carga do catálogo, em
-`resolveClassPowerPointers` (a concessão sem nome ou sem modificador próprio
-herda os do verbete). Não compartilham código porque isso exigiria uma aresta
-entre `domain/engine` e `domain/catalog`.
+`resolvedClassPowers`, que funde a concessão sobre o verbete inteiro, uma vez para todos os leitores do pacote; o
+MOTOR, na carga do catálogo, em `resolveClassPowerPointers` (a concessão sem nome ou sem modificador próprio
+herda os do verbete). Os dois leem o mesmo `transcript.ClassPowers`, mas fundem campos diferentes em structs
+diferentes, e por isso cada um tem a sua fusão.
 `TestTheAttributeIncreaseLandsOnTheChosenAttribute` prende que o ponteiro chega
 à ficha. **Antes de mudar a forma de um recurso, ache os leitores pelo nome
-dele** (`git grep '"class-powers"'`), e não pela memória.
+dele** (`git grep 'transcript.ClassPowers'`, e `git grep '"class-powers"'` para os guardas que ainda leem o
+JSON), e não pela memória.
 
 ### O verbete tem DOIS identificadores, e eles têm papéis opostos
 
