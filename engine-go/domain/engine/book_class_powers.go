@@ -28,19 +28,7 @@ func classPowersFromBook() []ClassPower {
 		if g := p.GrantedByChoice; g != nil {
 			power.GrantedByChoice = &GrantedByChoice{Field: g.Field, Value: g.Value}
 		}
-		if b := p.Boost; b != nil {
-			power.Boost = &ClassPowerBoost{
-				Degrees: BoostDegrees{
-					BasePM:          b.Degrees.BasePM,
-					StepPM:          b.Degrees.StepPM,
-					FirstStepLevel:  b.Degrees.FirstStepLevel,
-					StepEveryLevels: b.Degrees.StepEveryLevels,
-				},
-				Modifiers: ModifiersFromBook(b.Modifiers),
-				MeleeOnly: b.MeleeOnly,
-				Split:     b.Split,
-			}
-		}
+		power.Boost = ClassPowerBoostFromBook(p.Boost)
 		if a := p.BoostAddOn; a != nil {
 			power.BoostAddOn = &ClassPowerBoostAddOn{Boost: a.Boost, PM: a.PM, Modifiers: ModifiersFromBook(a.Modifiers)}
 		}
@@ -57,4 +45,26 @@ func classPowersFromBook() []ClassPower {
 		out[i] = power
 	}
 	return out
+}
+
+// ClassPowerBoostFromBook converte o gasto de PM no golpe de um poder de classe na forma do motor: os degraus e
+// os modificadores, pela porta das unidades; nil continua nil. O book o chama também, para os dois lerem o mesmo
+// gasto.
+//
+// Exemplo: `ClassPowerBoostFromBook(power.Boost)` dá o que o golpe ganha a cada degrau pago.
+func ClassPowerBoostFromBook(b *transcript.ClassPowerBoost) *ClassPowerBoost {
+	if b == nil {
+		return nil
+	}
+	return &ClassPowerBoost{
+		Degrees: BoostDegrees{
+			BasePM:          b.Degrees.BasePM,
+			StepPM:          b.Degrees.StepPM,
+			FirstStepLevel:  b.Degrees.FirstStepLevel,
+			StepEveryLevels: b.Degrees.StepEveryLevels,
+		},
+		Modifiers: ModifiersFromBook(b.Modifiers),
+		MeleeOnly: b.MeleeOnly,
+		Split:     b.Split,
+	}
 }
