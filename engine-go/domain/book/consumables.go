@@ -6,6 +6,11 @@ import "t20engine/domain/catalog/transcript"
 type Consumable struct {
 	Scope   string         `json:"scope"`
 	Instant *ImmediateGain `json:"instant"`
+	// Modifiers é o que o item soma enquanto o efeito dura, gravado na linha do efeito ativo ao usá-lo. Fica na
+	// forma do livro, e não na do motor, porque a forma do livro é a que o banco grava e relê.
+	Modifiers []transcript.Modifier `json:"modifiers"`
+	// OncePerDay é a porção que só faz efeito uma vez por dia: a segunda no mesmo dia é recusada.
+	OncePerDay bool `json:"oncePerDay"`
 	// Spell, Kind e Augment são a poção (p341) — a magia que o frasco contém,
 	// como ela se ativa, e o aprimoramento que aquela linha da tabela compra.
 	// A regra mora no `domain/catalog`, que é quem o motor lê.

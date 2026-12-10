@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"t20engine/domain/catalog"
+	"t20engine/domain/book"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db"
 	"t20engine/infra/db/dbvalue"
@@ -58,8 +58,8 @@ func (p Plays) Consume(
 	if item.CatalogID == nil {
 		return ConsumedItem{}, fmt.Errorf("%q é um item custom e não tem o que usar", item.Name)
 	}
-	cat, known := catalog.LookupItem(*item.CatalogID)
-	if !known || cat.Consumable == nil {
+	cat := book.ItemByID(*item.CatalogID)
+	if cat == nil || cat.Consumable == nil {
 		return ConsumedItem{}, fmt.Errorf("%q não é um consumível", item.Name)
 	}
 	if item.Quantity < 1 {
@@ -102,9 +102,13 @@ func (p Plays) Consume(
 
 	var effect *sheet.EffectDTO
 	if wantsEffectRow(spec) {
+		modifiers, err := effectModifiers(spec)
+		if err != nil {
+			return ConsumedItem{}, fmt.Errorf("os modificadores de %q não se serializam: %w", cat.Name, err)
+		}
 		eff, err := q.CreateActiveEffect(ctx, sqlcgen.CreateActiveEffectParams{
 			Characterid: row.ID, Catalogid: cat.ID, Scope: spec.Scope,
-			Modifiers: effectModifiers(spec.Modifiers), Createdat: now,
+			Modifiers: modifiers, Createdat: now,
 		})
 		if db.IsUniqueViolation(err) {
 			return ConsumedItem{Name: cat.Name}, ErrDailyPortion
@@ -168,13 +172,13 @@ func findItemDTO(items []sheet.ItemDTO, itemID int64) *sheet.ItemDTO {
 // rollGain é o que o item devolve: o dado que a mesa rolou MAIS o bônus fixo do item (a Poção de
 // Curar Ferimentos cura 2d8+2, p341). O campo pergunta só o dado e diz o bônus à parte: somado só na
 // média, o +2 sumia sempre que alguém digitava a rolagem.
-func rollGain(rolled *int64, instant *catalog.Instant, isHp bool) (int, bool) {
+func rollGain(rolled *int64, instant *book.ImmediateGain, isHp bool) (int, bool) {
 	if instant == nil {
 		return 0, false
 	}
-	g := instant.Mp
+	g := instant.MP
 	if isHp {
-		g = instant.Hp
+		g = instant.HP
 	}
 	if g == nil {
 		return 0, false
@@ -194,22 +198,18 @@ func rollGain(rolled *int64, instant *catalog.Instant, isHp bool) (int, bool) {
 // prato de `oncePerDay` sem modificador nenhum (a batata valkariana, o prato do
 // aventureiro), e sem a linha não haveria marcador para achar — a mesa comeria o
 // mesmo prato a manhã inteira.
-func wantsEffectRow(spec *catalog.Consumable) bool {
-	return spec.Scope != "instant" && (spec.OncePerDay || hasModifiers(spec.Modifiers))
+func wantsEffectRow(spec *book.Consumable) bool {
+	return spec.Scope != "instant" && (spec.OncePerDay || len(spec.Modifiers) > 0)
 }
 
-// effectModifiers normaliza o blob do catálogo. A coluna é NOT NULL e a ficha
+// effectModifiers é o que a linha do efeito grava. A coluna é NOT NULL e a ficha
 // faz JSON.parse nela: o marcador sem modificador guarda "[]" e não "".
-func effectModifiers(raw json.RawMessage) string {
-	if !hasModifiers(raw) {
-		return "[]"
+func effectModifiers(spec *book.Consumable) (string, error) {
+	if len(spec.Modifiers) == 0 {
+		return "[]", nil
 	}
-	return string(raw)
-}
-
-func hasModifiers(raw json.RawMessage) bool {
-	s := strings.TrimSpace(string(raw))
-	return s != "" && s != "null" && s != "[]"
+	modifiers, err := json.Marshal(spec.Modifiers)
+	return string(modifiers), err
 }
 
 var diceRe = regexp.MustCompile(`^(\d+)d(\d+)$`)

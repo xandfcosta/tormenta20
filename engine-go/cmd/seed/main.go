@@ -29,7 +29,6 @@ import (
 	"path/filepath"
 
 	"t20engine/domain/book"
-	"t20engine/domain/catalog"
 	"t20engine/domain/sheet"
 	"t20engine/infra/config"
 	"t20engine/infra/db"
@@ -356,8 +355,8 @@ func resolveItemMetadata(obj map[string]json.RawMessage) error {
 	}
 	for _, it := range items {
 		id, _ := it["catalogId"].(string)
-		meta, known := catalog.LookupItem(id)
-		if !known {
+		meta := book.ItemByID(id)
+		if meta == nil {
 			return fmt.Errorf("unknown catalog item %q", id)
 		}
 		it["name"] = meta.Name

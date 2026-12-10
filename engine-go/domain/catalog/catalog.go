@@ -25,66 +25,6 @@ func resourceJSON(name string) ([]byte, error) {
 	return raw, nil
 }
 
-// Item is the subset of a CATALOG_ITEMS entry the consume + seed paths read.
-type Item struct {
-	ID         string      `json:"id"`
-	Name       string      `json:"name"`
-	Slots      float64     `json:"slots"`
-	Consumable *Consumable `json:"consumable"`
-}
-
-// Consumable mirrors the item consumable spec (scope + instant dice + effect mods).
-type Consumable struct {
-	Scope      string          `json:"scope"` // 'instant' | 'scene' | 'day'
-	OncePerDay bool            `json:"oncePerDay"`
-	Instant    *Instant        `json:"instant"`
-	Modifiers  json.RawMessage `json:"modifiers"`
-	// Spell é a magia que o frasco CONTÉM (p341). Uma poção não TEM regra: ela
-	// aponta para uma — "geram o efeito dessa magia e então desaparecem".
-	Spell string `json:"spell"`
-	// Kind é como ela entrega o efeito: `pocao` se bebe, `oleo` se aplica num
-	// objeto, `granada` se arremessa. É o que o parêntese da Tabela 8-12
-	// escreve, e muda a AÇÃO de ativar.
-	Kind string `json:"kind"`
-	// Augment é o aprimoramento que AQUELA linha da tabela compra, na frase do
-	// livro — "aprimoramento para duração cena", "4d8+4 PV". Ele é texto e não
-	// um id porque o catálogo de magias guarda aprimoramento como lista sem
-	// identidade: casar por índice quebraria na primeira reordenação.
-	Augment string `json:"augment"`
-}
-
-type Instant struct {
-	Hp *DiceGain `json:"hp"`
-	Mp *DiceGain `json:"mp"`
-}
-
-type DiceGain struct {
-	Dice  string `json:"dice"`
-	Bonus int    `json:"bonus"`
-}
-
-var (
-	itemsOnce sync.Once
-	itemsByID map[string]Item
-)
-
-// LookupItem returns the parsed catalog item, or (zero, false) if unknown.
-func LookupItem(id string) (Item, bool) {
-	itemsOnce.Do(func() {
-		itemsByID = map[string]Item{}
-		if b, err := resourceJSON("items"); err == nil {
-			var items []Item
-			if json.Unmarshal(b, &items) == nil {
-				for _, it := range items {
-					itemsByID[it.ID] = it
-				}
-			}
-		}
-	})
-	it, ok := itemsByID[id]
-	return it, ok
-}
-
 // resources é o registro ORDENADO de recursos — o índice de `GET /catalog`.
 //
 // Alguns são ESCRITOS AQUI em vez de despejados: eram as últimas tabelas do
@@ -147,17 +87,6 @@ func Resource(name string) ([]byte, bool) {
 // Options returns the character-creation option lists JSON (/personagens/options).
 func Options() ([]byte, error) {
 	return resourceJSON("options")
-}
-
-// ItemIDs existe para a SUGESTÃO de vizinho: recusar um id desconhecido sem dizer qual é o parecido deixa
-// quem leu a mensagem procurando na mão, e errar id é erro de digitação — digitação erra por pouco.
-func ItemIDs() []string {
-	LookupItem("") // idem
-	ids := make([]string, 0, len(itemsByID))
-	for id := range itemsByID {
-		ids = append(ids, id)
-	}
-	return ids
 }
 
 var (

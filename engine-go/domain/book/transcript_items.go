@@ -59,6 +59,8 @@ func consumableFromTranscript(c *transcript.Consumable) *Consumable {
 	}
 	consumable := &Consumable{
 		Scope:       c.Scope,
+		Modifiers:   slices.Clone(c.Modifiers),
+		OncePerDay:  c.OncePerDay,
 		Spell:       c.Spell,
 		Kind:        c.Kind,
 		Augment:     c.Augment,

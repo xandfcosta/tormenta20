@@ -74,7 +74,7 @@ func validateCatalogRefs(sf seedFile) error {
 
 // catalogoDaSeed são as listas de nomes contra as quais o seed é conferido.
 // Magia e item não entram aqui: eles são procurados por id, no `book.SpellByID`
-// e no `catalog.LookupItem`.
+// e no `book.ItemByID`.
 type catalogoDaSeed struct {
 	lists map[string][]string
 }
@@ -134,18 +134,18 @@ func (c catalogoDaSeed) confereUmPersonagem(where string, ch seedCharacter) []re
 	// `items.json` como qualquer outro.
 	for _, want := range ch.Enchants {
 		for _, id := range want.Enchants {
-			if _, ok := catalog.LookupItem(id); ok {
+			if book.ItemByID(id) != nil {
 				continue
 			}
 			broken = append(broken, referenciaQuebrada{
 				where: where + ", enchants[].enchants[]", value: id, catalog: "itens",
-				neighbor: oVizinho(id, catalog.ItemIDs()),
+				neighbor: oVizinho(id, bookItemIDs()),
 			})
 		}
-		if _, ok := catalog.LookupItem(want.Item); !ok {
+		if book.ItemByID(want.Item) == nil {
 			broken = append(broken, referenciaQuebrada{
 				where: where + ", enchants[].item", value: want.Item, catalog: "itens",
-				neighbor: oVizinho(want.Item, catalog.ItemIDs()),
+				neighbor: oVizinho(want.Item, bookItemIDs()),
 			})
 		}
 	}
@@ -158,12 +158,12 @@ func (c catalogoDaSeed) confereUmPersonagem(where string, ch seedCharacter) []re
 		}
 		ids = append(ids, want.Item)
 		for _, id := range ids {
-			if _, ok := catalog.LookupItem(id); ok {
+			if book.ItemByID(id) != nil {
 				continue
 			}
 			broken = append(broken, referenciaQuebrada{
 				where: where + ", overlays[]", value: id, catalog: "itens",
-				neighbor: oVizinho(id, catalog.ItemIDs()),
+				neighbor: oVizinho(id, bookItemIDs()),
 			})
 		}
 	}
@@ -235,10 +235,10 @@ func (c catalogoDaSeed) confereUmPersonagem(where string, ch seedCharacter) []re
 
 	broken = append(broken, choiceRefs(create, where, expertises)...)
 	for _, id := range osIdsDosItens(create) {
-		if _, ok := catalog.LookupItem(id); !ok {
+		if book.ItemByID(id) == nil {
 			broken = append(broken, referenciaQuebrada{
 				where: where + ", create.items[].catalogId", value: id, catalog: "itens",
-				neighbor: oVizinho(id, catalog.ItemIDs()),
+				neighbor: oVizinho(id, bookItemIDs()),
 			})
 		}
 	}
@@ -412,4 +412,15 @@ func expertiseNames() []string {
 	}
 	sort.Strings(names)
 	return names
+}
+
+// bookItemIDs existe para a SUGESTÃO de vizinho: recusar um id desconhecido sem dizer qual é o parecido deixa
+// quem leu a mensagem procurando na mão, e errar id é erro de digitação — digitação erra por pouco.
+func bookItemIDs() []string {
+	items := book.Catalogs().Items
+	ids := make([]string, len(items))
+	for i, item := range items {
+		ids[i] = item.ID
+	}
+	return ids
 }
