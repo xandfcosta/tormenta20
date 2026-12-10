@@ -189,8 +189,7 @@ func MarkRefusal(condition string, who ConditionTarget) error {
 	return nil
 }
 
-// bookCondition é o verbete da condição na transcrição, e se ela é do livro. Pela transcrição, e não pelo
-// `catalog.IsCondition`: o catálogo é servido A PARTIR dela, e o motor não importa o pacote cujo teste o importa.
+// bookCondition é o verbete da condição na transcrição, e se ela é do livro.
 func bookCondition(id string) (transcript.Condition, bool) {
 	for _, c := range transcript.Conditions {
 		if c.ID == id {
