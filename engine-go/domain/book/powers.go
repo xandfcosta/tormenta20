@@ -272,10 +272,9 @@ type namedNaturalWeapon struct {
 	Name string `json:"name"`
 }
 
-type GrantByChoice struct {
-	Field string `json:"field"`
-	Value string `json:"value"`
-}
+// GrantByChoice é a escolha de classe que destrava o poder: o campo e o valor que, escolhidos, o concedem. É o
+// tipo do livro, sem cópia.
+type GrantByChoice = transcript.ChoiceGrant
 
 // ForEngine traduz o verbete para a forma que a REGRA DE POSSE lê.
 //

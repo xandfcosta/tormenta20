@@ -110,14 +110,13 @@ func classPowerFromTranscript(p transcript.ClassPower) ClassPower {
 		Boost:         engine.ClassPowerBoostFromBook(p.Boost),
 		SpellAugment:  spellAugmentFromTranscript(p.SpellAugment),
 		Modifiers:     engine.ModifiersFromBook(p.Modifiers),
+		// A escolha que destrava é só lida, e o livro não muda: o ponteiro é dele.
+		GrantedByChoice: p.GrantedByChoice,
 	}
 	// O nível 0 é o poder que não vem num nível da classe: o JSON o omite, e a ficha o lê como ausente.
 	if p.GrantedAtLevel != 0 {
 		level := p.GrantedAtLevel
 		power.GrantedAtLevel = &level
-	}
-	if g := p.GrantedByChoice; g != nil {
-		power.GrantedByChoice = &GrantByChoice{Field: g.Field, Value: g.Value}
 	}
 	if d := p.Degrees; d != nil {
 		power.Degrees = &Degrees{
