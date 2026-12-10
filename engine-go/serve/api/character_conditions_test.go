@@ -117,3 +117,25 @@ func TestMarkingAConditionStampsTheSheet(t *testing.T) {
 	}
 }
 
+// A troca da lista também TIRA: o que fica de fora da lista nova sai da ficha. É a porta que a faxina do e2e usa
+// para limpar a ficha, mandando a lista vazia.
+func TestTheConditionListTakesOutWhatIsLeftOut(t *testing.T) {
+	f := newSceneFixture(t)
+	path := "/personagens/" + id64(f.charID) + "/conditions"
+	if err := sheet.ChangeConditions(t.Context(), f.s.queries, f.charID, []string{"abalado", "caido"}, nil); err != nil {
+		t.Fatalf("marcar as duas: %v", err)
+	}
+
+	if rec := authed(t, f.s, f.player, http.MethodPatch, path, `{"activeConditions":["caido"]}`); rec.Code != http.StatusOK {
+		t.Fatalf("trocar a lista deu %d: %s", rec.Code, rec.Body.String())
+	}
+	if got := conditions(t, f, f.charID); len(got) != 1 || got[0] != "caido" {
+		t.Errorf("a lista nova só tem Caído e a ficha ficou com %v", got)
+	}
+	if rec := authed(t, f.s, f.player, http.MethodPatch, path, `{"activeConditions":[]}`); rec.Code != http.StatusOK {
+		t.Fatalf("limpar a lista deu %d: %s", rec.Code, rec.Body.String())
+	}
+	if got := conditions(t, f, f.charID); len(got) != 0 {
+		t.Errorf("a lista vazia deixou %v na ficha", got)
+	}
+}
