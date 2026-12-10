@@ -108,28 +108,26 @@ func OptionList(kind string) []string {
 }
 
 var optionLists = sync.OnceValue(func() map[string][]string {
-	races := make([]string, 0, len(transcript.Races))
-	for _, r := range transcript.Races {
-		races = append(races, r.ID)
-	}
+	races := idsOf(transcript.Races, func(r transcript.Race) string { return r.ID })
 	// As raças são um mapa por id no JSON que o seed conferia, e a lista saía em ordem alfabética.
 	sort.Strings(races)
-	origins := make([]string, 0, len(transcript.Origins))
-	for _, o := range transcript.Origins {
-		origins = append(origins, o.ID)
-	}
-	gods := make([]string, 0, len(transcript.Gods))
-	for _, g := range transcript.Gods {
-		gods = append(gods, g.ID)
-	}
 	return map[string][]string{
 		"races":   races,
 		"classes": slices.Clone(transcript.CreationOptions.Classes),
-		"origins": origins,
-		"gods":    gods,
+		"origins": idsOf(transcript.Origins, func(o transcript.Origin) string { return o.ID }),
+		"gods":    idsOf(transcript.Gods, func(g transcript.God) string { return g.ID }),
 		"sizes":   slices.Clone(transcript.CreationOptions.Sizes),
 	}
 })
+
+// idsOf é o id de cada verbete, na ordem do livro.
+func idsOf[T any](rows []T, id func(T) string) []string {
+	ids := make([]string, len(rows))
+	for i, row := range rows {
+		ids[i] = id(row)
+	}
+	return ids
+}
 
 // GrantedPowerNames devolve o nome de cada poder concedido pelos deuses — a
 // forma como a ficha os grava, "Bênção do Mana" e não um id.
