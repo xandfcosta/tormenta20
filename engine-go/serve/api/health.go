@@ -4,8 +4,6 @@ import (
 	"net/http"
 	"runtime/debug"
 	"t20engine/infra/httpio"
-
-	"t20engine/domain/catalog"
 )
 
 // handleHealth diz se o servidor está VIVO e se está INTEIRO — duas coisas
@@ -21,8 +19,10 @@ import (
 // montar um servidor sem catálogo é arranjo legítimo — e porque um relatório
 // que só sabe dizer "ok" não serve para descobrir o estado do meio.
 //
-// O que continua degradação de verdade são as ATIVAÇÕES, que carregam preguiçosa
-// e podem faltar sem impedir o arranque.
+// As ATIVAÇÕES já tiveram linha aqui, quando eram decodificadas de JSON na
+// primeira pergunta e podiam faltar sem impedir o arranque. Hoje elas são o
+// livro compilado no binário: não há carga que possa falhar, e uma sonda que não
+// tem como acender só ensinaria a ignorar o relatório.
 //
 // Continua 200 mesmo degradado, e isso é decisão: nada aqui se conserta
 // reiniciando o processo, então responder 503 só criaria um laço de reinício em
@@ -31,9 +31,6 @@ func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {
 	degraded := []string{}
 	if s.catalogs == nil {
 		degraded = append(degraded, "catalogs")
-	}
-	if !catalog.ActivationsLoaded() {
-		degraded = append(degraded, "activations")
 	}
 	if len(degraded) == 0 {
 		httpio.WriteJSON(w, http.StatusOK, map[string]any{"status": "ok", "version": s.revision})

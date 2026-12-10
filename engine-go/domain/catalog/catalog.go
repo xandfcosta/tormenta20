@@ -9,7 +9,6 @@ package catalog
 import (
 	"encoding/json"
 	"fmt"
-	"log"
 	"sort"
 	"sync"
 
@@ -84,56 +83,6 @@ func LookupItem(id string) (Item, bool) {
 	})
 	it, ok := itemsByID[id]
 	return it, ok
-}
-
-// Activation is the subset of an ACTIVATION_SPECS entry the power-grant path reads.
-type Activation struct {
-	ID    string           `json:"id"`
-	Grant *ActivationGrant `json:"grant"`
-}
-
-// ActivationGrant is the effect a power activation grants: a temp-HP pool scaled by an
-// attribute (kind "temp-hp"), or a fixed set of active-effect modifiers (kind "active-effect").
-type ActivationGrant struct {
-	Kind      string          `json:"kind"`
-	Scope     string          `json:"scope"`
-	Attribute string          `json:"attribute"`
-	Modifiers json.RawMessage `json:"modifiers"`
-}
-
-var (
-	activationsOnce sync.Once
-	activationsByID map[string]Activation
-)
-
-// ActivationsLoaded diz se as concessões de poder foram carregadas. Existe para
-// o `/health` poder ANUNCIAR a degradação: sem elas o servidor sobe e funciona,
-// mas poder nenhum concede nada, e isso morria numa linha de log.
-func ActivationsLoaded() bool {
-	_, _ = LookupActivation("") // força o `sync.Once`, senão isto responde antes da carga
-	return len(activationsByID) > 0
-}
-
-// LookupActivation returns the parsed activation spec by id, or (zero, false) if unknown.
-func LookupActivation(id string) (Activation, bool) {
-	activationsOnce.Do(func() {
-		activationsByID = map[string]Activation{}
-		b, err := resourceJSON("activations")
-		if err != nil {
-			log.Printf("catalog: read activations.json failed: %v", err)
-			return
-		}
-		var specs []Activation
-		if err := json.Unmarshal(b, &specs); err != nil {
-			log.Printf("catalog: parse activations.json failed — power grants disabled: %v", err)
-			return
-		}
-		for _, a := range specs {
-			activationsByID[a.ID] = a
-		}
-	})
-	a, ok := activationsByID[id]
-	return a, ok
 }
 
 // resources é o registro ORDENADO de recursos — o índice de `GET /catalog`.
