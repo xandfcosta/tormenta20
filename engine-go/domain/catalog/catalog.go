@@ -3,12 +3,14 @@
 //
 // O livro em si mora no `transcript`, como código Go compilado no binário: o
 // servidor carrega o livro consigo e um deploy é um arquivo só. Este pacote o
-// serve na forma JSON em que os leitores sempre o decodificaram.
+// serve em JSON aos guardas que o varrem chave a chave, e dá à semente as
+// listas de criação. Quem lê o livro dentro do servidor lê o `transcript` em
+// Go, pelo `book` ou pelo motor.
 package catalog
 
 import (
-	"encoding/json"
 	"fmt"
+	"slices"
 	"sort"
 	"sync"
 
@@ -16,7 +18,7 @@ import (
 )
 
 // resourceJSON é um recurso do livro transcrito (`transcript`), na forma JSON
-// em que todo leitor deste pacote o decodifica.
+// que os guardas varrem.
 func resourceJSON(name string) ([]byte, error) {
 	raw, ok := transcript.ResourceJSON(name)
 	if !ok {
@@ -89,84 +91,45 @@ func Options() ([]byte, error) {
 	return resourceJSON("options")
 }
 
-var (
-	optionsOnce sync.Once
-	optionLists map[string][]string
-)
-
 // OptionList devolve os valores aceitos de uma lista de criação — `races`,
-// `classes`, `origins`, `gods`, `sizes`, `expertises` —, ou `nil` para uma lista
-// que não existe.
+// `classes`, `origins`, `gods`, `sizes` —, ou `nil` para uma lista que não
+// existe.
 //
-// Ela existe porque o catálogo sabia procurar ITEM, MAGIA e ATIVAÇÃO e mais
-// nada: um deus inventado, uma raça fora do livro ou uma origem com erro de
-// digitação não tinham contra o que ser conferidos, e o seed os escrevia no
-// banco em silêncio.
+// Ela existe porque um deus inventado, uma raça fora do livro ou uma origem com
+// erro de digitação não tinham contra o que ser conferidos, e o seed os escrevia
+// no banco em silêncio.
 //
-// São o que a FICHA GRAVA, e isso mudou de forma na ALE-404: raça e origem
-// são SLUG (`humano`, `acolito`) e vêm do catálogo de verdade, não do
-// `options.json`. Ele listava as duas por rótulo e era a quarta cópia da mesma
-// lista — uma cópia que não tinha como divergir em silêncio de novo se não
-// existisse.
-//
-// Classe, deus e tamanho seguem por nome no `options.json` porque é assim que
-// a ficha os grava; quando eles virarem slug, saem daqui do mesmo jeito.
-//
-// **Lista VAZIA e lista DESCONHECIDA são coisas diferentes**, e quem chama
-// precisa distinguir: com o embed quebrado toda lista vem vazia, e um chamador
-// que leia isso como "nenhum valor é válido" acusa todo id do arquivo em vez de
-// dizer que o catálogo não carregou. Ver o `catalogOfSeed.ausente`.
+// São o que a FICHA GRAVA. Raça, origem e deus são o id do verbete (`humano`,
+// `acolito`, `khalmyr`), tirado do próprio catálogo: uma lista à parte seria
+// mais uma cópia para divergir. Classe e tamanho seguem pelo nome das listas de
+// criação, porque é assim que a ficha os grava.
 func OptionList(kind string) []string {
-	optionsOnce.Do(func() {
-		optionLists = map[string][]string{}
-		if b, err := resourceJSON("options"); err == nil {
-			_ = json.Unmarshal(b, &optionLists)
-		}
-		optionLists["races"] = idsDoRecurso("races")
-		optionLists["origins"] = idsDoRecurso("origins")
-		// A ficha guarda o deus pelo id, e a semente é conferida contra o que a ficha guarda.
-		optionLists["gods"] = idsDoRecurso("gods")
-	})
-	return optionLists[kind]
+	return optionLists()[kind]
 }
 
-// idsDoRecurso lê o `id` de cada linha de topo de um catálogo. Vazio quando o
-// recurso não carrega, que é o que distingue "nenhum valor vale" de "o embed
-// quebrou" para quem chama.
-func idsDoRecurso(resource string) []string {
-	raw, ok := Resource(resource)
-	if !ok {
-		return nil
+var optionLists = sync.OnceValue(func() map[string][]string {
+	races := make([]string, 0, len(transcript.Races))
+	for _, r := range transcript.Races {
+		races = append(races, r.ID)
 	}
-	// Lista OU mapa: `origins.json` é lista e `races.json` é mapa por id, e
-	// tentar só a lista devolvia vazio com cara de "nenhuma raça vale".
-	type linha struct {
-		ID string `json:"id"`
+	// As raças são um mapa por id no JSON que o seed conferia, e a lista saía em ordem alfabética.
+	sort.Strings(races)
+	origins := make([]string, 0, len(transcript.Origins))
+	for _, o := range transcript.Origins {
+		origins = append(origins, o.ID)
 	}
-	fora := []string{}
-	var lista []linha
-	if json.Unmarshal(raw, &lista) == nil {
-		for _, l := range lista {
-			if l.ID != "" {
-				fora = append(fora, l.ID)
-			}
-		}
-		return fora
+	gods := make([]string, 0, len(transcript.Gods))
+	for _, g := range transcript.Gods {
+		gods = append(gods, g.ID)
 	}
-	var mapa map[string]linha
-	if json.Unmarshal(raw, &mapa) != nil {
-		return nil
+	return map[string][]string{
+		"races":   races,
+		"classes": slices.Clone(transcript.CreationOptions.Classes),
+		"origins": origins,
+		"gods":    gods,
+		"sizes":   slices.Clone(transcript.CreationOptions.Sizes),
 	}
-	for chave, l := range mapa {
-		if l.ID != "" {
-			fora = append(fora, l.ID)
-			continue
-		}
-		fora = append(fora, chave)
-	}
-	sort.Strings(fora)
-	return fora
-}
+})
 
 // GrantedPowerNames devolve o nome de cada poder concedido pelos deuses — a
 // forma como a ficha os grava, "Bênção do Mana" e não um id.

@@ -81,11 +81,9 @@ type catalogoDaSeed struct {
 
 // carregaOCatalogo monta as listas e AFIRMA O DENOMINADOR antes de devolvê-las.
 //
-// O `catalog` carrega os embeds com `sync.Once` e ENGOLE erro de leitura e de
-// parse: com o embed quebrado a lista volta vazia, e um validador que leia isso
-// como "nenhum valor é válido" acusaria TODOS os nomes do arquivo — culpando
-// quem escreveu o seed por um defeito do build. Lista vazia aqui é falha de
-// carga, e a mensagem diz isso em vez de listar dezesseis personagens.
+// Lista vazia é defeito do livro, e não do seed: um validador que a lesse como
+// "nenhum valor é válido" acusaria TODOS os nomes do arquivo, culpando quem
+// escreveu o seed. A mensagem diz isso em vez de listar dezesseis personagens.
 func carregaOCatalogo() (catalogoDaSeed, error) {
 	lists := map[string][]string{
 		"raças":              catalog.OptionList("races"),
