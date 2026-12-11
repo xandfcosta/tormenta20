@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page, type Request, test } from '@playwright/test'
+import { expect, type Page, type Request, test } from '@playwright/test'
 import { expectDentroDaJanela, untilAnimationsSettle } from './support/geometry'
 import { openTheBoard, disposableTable, pickBrush, putACombatantInTheTracker, putATokenOnTheMap, putTheTokenOnTurn, showTheBoard } from './support/table'
 
@@ -508,103 +508,59 @@ test('a seta e a distância aparecem durante o arrasto da peça', async ({ page 
  * janela.
  */
 /**
- * COM A INICIATIVA RODANDO, o mestre arrasta qualquer peça, e só a da vez propõe parada.
+ * PASSAR A VEZ SEM RECARREGAR leva o arrasto para a peça nova.
  *
- * E2E porque são dois mecanismos de navegador: o gesto de ponteiro, e o REMENDO trocando
- * os ouvintes da peça quando a vez passa, sem recarregar. Uma asserção sobre o HTML
- * servido não diz se o ouvinte novo é o que responde.
+ * Quem cada peça avisa ao ser solta — a da vez propõe parada, a outra pousa na hora, e
+ * marcada vence — é decidido no Go e preso em `TestOnlyTheTokenOnTurnProposesAStopWhenTheGmDrags`.
+ * O que sobra para o navegador é o REMENDO trocando os ouvintes da peça quando a vez passa: uma
+ * asserção sobre o HTML servido não diz se o ouvinte novo é o que responde.
  */
-test('o mestre arrasta qualquer peça, e só a da vez propõe parada', async ({ page }) => {
+test('passar a vez sem recarregar leva o arrasto para a peça nova', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   const { mesa, apagar } = await disposableTable(page)
   try {
     await openTheBoard(page, mesa)
-    const names = ['Ogro', 'Anao', 'Elfo']
+    const names = ['Ogro', 'Anao']
     for (const name of names) await putACombatantInTheTracker(page, name, 30)
     await page.getByRole('button', { name: 'Pôr no mapa', exact: true }).first().click()
     const dialog = page.locator('#populate')
     for (const name of names) await dialog.getByRole('button', { name: new RegExp(name) }).click()
     await dialog.getByRole('button', { name: 'Pôr no mapa', exact: true }).click()
-    await expect(page.locator('.board-token')).toHaveCount(3)
-
-    const dragBy = async (token: Locator, dx: number) => {
-      const box = await token.boundingBox()
-      if (!box) throw new Error('a peça não tem caixa')
-      const posts: string[] = []
-      const listen = (r: import('@playwright/test').Request) => {
-        if (r.method() === 'POST') posts.push(r.url())
-      }
-      page.on('request', listen)
-      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-      await page.mouse.down()
-      await page.mouse.move(box.x + box.width / 2 + dx, box.y + box.height / 2, { steps: 8 })
-      await expect(page.locator('#table'), 'a peça não seguiu o dedo').not.toHaveAttribute('style', /--arrasto-x:0px/)
-      // Soltar a peça manda UM gesto (mover ou propor parada), e é a volta dele
-      // que fecha a coleta.
-      const dropped = page.waitForEvent('requestfinished', { predicate: (r) => r.method() === 'POST', timeout: 5000 })
-      await page.mouse.up()
-      await dropped
-      page.off('request', listen)
-      return posts.join(' ')
-    }
-
-    // FORA DA INICIATIVA não há vez nem custo: a primeira peça da lista também pousa direto.
-    const outside = await dragBy(page.locator('.board-token').first(), 170)
-    expect(outside, 'fora da iniciativa a peça não moveu direto').toContain('/grupo/mover')
-    expect(outside, 'fora da iniciativa a peça propôs parada').not.toContain('/parada')
-    await expect(page.locator('.board-token-ghost')).toHaveCount(0)
+    await expect(page.locator('.board-token')).toHaveCount(2)
 
     const command = (path: string) =>
       page.request.post(mesa + path, { headers: { 'datastar-request': 'true' }, data: {} })
-    // O DESLIZE da peça que andou (`slideTheToken`) atravessa as casas do caminho POR CIMA das
-    // outras: um arrasto que começa durante ele pega a peça que está passando, e não a que está
-    // parada embaixo. Foi o que a CI pegou — o Elfo cruzando o Anão da vez.
-    const slidesEnded = () =>
-      page
-        .locator('.board-token')
-        .evaluateAll((tokens) => Promise.all(tokens.flatMap((t) => t.getAnimations().map((a) => a.finished))))
     expect((await command('/cena/iniciar/acao')).ok()).toBeTruthy()
     expect((await command('/iniciativa/proxima-vez')).ok()).toBeTruthy()
     await page.goto(mesa, { waitUntil: 'domcontentloaded' })
     await page.locator('.board-scene').waitFor()
-
     const onTurn = page.locator('.board-token-on-turn')
-    await expect(onTurn, 'ninguém está na vez: o caso não mediria a diferença').toHaveCount(1)
-    const other = page.locator('.board-token:not(.board-token-on-turn)').first()
-
-    // A OUTRA: move na hora, sem proposta para confirmar.
-    const otherName = await other.getAttribute('aria-label')
-    expect(await dragBy(other, 170), 'a peça fora da vez não moveu direto').toContain('/grupo/mover')
-    await expect(page.getByRole('button', { name: otherName ?? '', exact: true })).toHaveCount(0)
-    await expect(page.locator('.board-token-ghost'), 'a peça fora da vez abriu proposta').toHaveCount(0)
-
-    // A DA VEZ: propõe a parada, e o movimento só existe depois de confirmar.
-    await slidesEnded()
+    await expect(onTurn, 'ninguém está na vez: o caso não mediria a troca').toHaveCount(1)
     const firstTurn = await onTurn.getAttribute('aria-label')
-    expect(await dragBy(onTurn, 120), 'a peça da vez não propôs parada').toContain('/parada')
-    await page.getByRole('button', { name: /cancelar/i }).first().click()
-    await expect(page.locator('.board-token-ghost')).toHaveCount(0)
 
-    // MARCADA VENCE, inclusive na da vez: o arrasto leva o grupo, e não propõe parada.
-    const box = await onTurn.boundingBox()
-    if (!box) throw new Error('a peça da vez não tem caixa')
-    await page.mouse.move(box.x - 40, box.y + 130)
-    await page.mouse.down()
-    await page.mouse.move(box.x + 420, box.y - 60, { steps: 8 })
-    await page.mouse.up()
-    await expect(onTurn, 'o laço não marcou a peça da vez').toHaveClass(/board-token-marked/)
-    const markedDrag = await dragBy(onTurn, 90)
-    expect(markedDrag, 'a peça da vez marcada não levou o grupo').toContain('/grupo/mover')
-    expect(markedDrag, 'a peça da vez marcada propôs parada').not.toContain('/parada')
-    await page.getByRole('button', { name: /desmarcar/i }).first().click()
-    await expect(page.locator('.board-token-marked')).toHaveCount(0)
-
-    // PASSAR A VEZ SEM RECARREGAR: quem propõe agora é a peça nova.
+    // A VEZ PASSA PELO FLUXO, e a página não recarrega.
     expect((await command('/iniciativa/proxima-vez')).ok()).toBeTruthy()
     await expect(onTurn, 'a vez não passou no remendo').not.toHaveAttribute('aria-label', firstTurn ?? '')
-    await slidesEnded()
-    const posts = await dragBy(onTurn, 120)
-    expect(posts, 'o arrasto continuou preso à peça antiga').toContain('/parada')
+    // O DESLIZE de uma peça que andou atravessa as casas por cima das outras: um arrasto que
+    // começasse durante ele pegaria a peça que está passando.
+    await page
+      .locator('.board-token')
+      .evaluateAll((tokens) => Promise.all(tokens.flatMap((t) => t.getAnimations().map((a) => a.finished))))
+
+    const box = await onTurn.boundingBox()
+    if (!box) throw new Error('a peça da vez não tem caixa')
+    const posts: string[] = []
+    page.on('request', (r) => {
+      if (r.method() === 'POST') posts.push(r.url())
+    })
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width / 2 + 120, box.y + box.height / 2, { steps: 8 })
+    await expect(page.locator('#table'), 'a peça não seguiu o dedo').not.toHaveAttribute('style', /--arrasto-x:0px/)
+    const dropped = page.waitForEvent('requestfinished', { predicate: (r) => r.method() === 'POST', timeout: 5000 })
+    await page.mouse.up()
+    await dropped
+    expect(posts.join(' '), 'o arrasto continuou preso à peça antiga').toContain('/parada')
     await expect(page.locator('.board-token-ghost')).toHaveCount(1)
   } finally {
     await apagar()
