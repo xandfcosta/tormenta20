@@ -80,6 +80,11 @@ func (r *Ruleset) settleTheMount(p *Partner, ch Character, limit int) {
 	p.Rideable = tier != nil && !tier.Unrideable
 	name := strings.ToLower(p.Name())
 	switch {
+	case p.Idle != "":
+		p.MountRefusal = p.Idle
+	// O animal comprado não tem a escolha de espécie em Por nível: o tipo dele é o que ele serve (o cão perseguidor).
+	case kind == nil && p.ItemID != 0:
+		p.MountRefusal = fmt.Sprintf("o %s não é uma montaria (p%d)", name, p.Types[0].BookPage)
 	case kind == nil:
 		p.MountRefusal = fmt.Sprintf("o %s não é uma montaria; para montar, escolha a espécie em Por nível (p262)", name)
 	case !p.Rideable:

@@ -79,6 +79,9 @@ type Partner struct {
 	Unmodeled string
 	// extra é o que o parceiro dá além dos tipos: o do poder que o dá e o dos aprimoramentos (`PartnerBenefit`).
 	extra []Modifier
+	// class é a classe do poder que deu o parceiro, que diz o atributo-chave (`KeyAttribute`); vazia no poder geral
+	// e no animal comprado.
+	class string
 	// Rideable diz que o parceiro é uma montaria que se monta no patamar dele (p261-262), e Mounted que o
 	// personagem está nela. WhenMounted é o bônus que a montaria dá montada, fora de `Modifiers`: a coleta só o
 	// soma com Mounted, pelo `ridingAsAnItem`, e a ficha o mostra nos dois casos. LandMetres e FlyMetres são o deslocamento de quem está
@@ -93,6 +96,17 @@ type Partner struct {
 	FlyMetres    int
 	MountRefusal string
 	MountSize    string
+	// Note é o que a ficha só INFORMA do parceiro: o teste de Cavalgar do animal comprado sem treino de guerra
+	// (p162-163). Idle é por que o personagem não pode usar o animal comprado de jeito nenhum (o cão de caça do
+	// humano sem Adestramento, p162): ele fica na lista, sem ocupar vaga e sem dar nada.
+	Note string
+	Idle string
+	// ItemID é a linha da mochila do animal comprado, e zero no parceiro de poder: é ela que leva o parceiro à
+	// folha do item.
+	ItemID int64
+	// Serves são os tipos que o animal comprado serve a este personagem, quando são mais de um: a folha do item
+	// oferece a escolha entre eles (o cão de caça do hynne treinado em Adestramento, p162).
+	Serves []PartnerType
 }
 
 // Key é a identidade do parceiro na ficha: o poder que o dá e o tipo original. É o que o estado de montado guarda
@@ -133,16 +147,49 @@ func PartnerLimit(level int) int {
 	return 2
 }
 
-// PartnersOf são os parceiros do personagem, na ordem dos poderes e das escolhas, e o limite dele. Os primeiros,
-// até o limite, cabem nele; quem chegou depois fica de fora (decisão do dono).
+// PartnersOf são os parceiros do personagem, e o limite dele: os dos poderes, na ordem dos poderes e das escolhas,
+// e depois os animais comprados, na ordem da mochila. Quem cabe no limite é o `seatPartners` que diz.
 //
 //	partners, limit := world.PartnersOf(druid) // [{Source: "Companheiro Animal", Types: [Guardião], Tier: "veterano", InLimit: true}], 2
 func (r *Ruleset) PartnersOf(ch Character) (partners []Partner, limit int) {
-	picks := parsePowerChoices(ch.PowerChoices)
 	limit = PartnerLimit(ch.Level)
+	partners = append(r.powerPartners(ch), r.boughtAnimals(ch)...)
+	seatPartners(partners, limit)
+	// O veredito da montaria pede a vaga (a que passou do limite não se monta), e o benefício pede a montaria.
+	for i := range partners {
+		p := &partners[i]
+		r.settleTheMount(p, ch, limit)
+		p.Modifiers, p.WhenMounted, p.Unmodeled = partnerBenefit(*p)
+		p.Modifiers = withKeyAttribute(p.Modifiers, spellcastingAttributeFor(ch, p.class))
+	}
+	return partners, limit
+}
+
+// seatPartners dá as vagas do limite (p260), na ordem da lista: os parceiros dos poderes, na ordem em que a ficha
+// os pegou, e depois os animais comprados, na ordem da mochila. O parceiro especial não ocupa vaga e sempre soma
+// (p38, p54, p85); o animal que não serve ao personagem não ocupa vaga e não soma; os outros cabem até o limite, e
+// quem chegou depois fica de fora (decisão do dono).
+func seatPartners(partners []Partner, limit int) {
+	taken := 0
+	for i := range partners {
+		p := &partners[i]
+		switch {
+		case p.Special:
+			p.InLimit = true
+		case p.Idle != "":
+			p.InLimit = false
+		default:
+			p.InLimit = taken < limit
+			taken++
+		}
+	}
+}
+
+// powerPartners são os parceiros que os poderes dão, na ordem dos poderes e das escolhas, ainda sem vaga.
+func (r *Ruleset) powerPartners(ch Character) []Partner {
+	picks := parsePowerChoices(ch.PowerChoices)
 	owned := r.ownedPowersOfEveryClass(ch)
 	var out []Partner
-	taken := 0
 	for _, source := range r.partnerSources(ch, owned) {
 		// O poder sem patamares dá o PARCEIRO ESPECIAL, que não tem patamar (p38, p54, p85); o que tem patamares
 		// ainda não deu nada antes do primeiro.
@@ -164,23 +211,15 @@ func (r *Ruleset) PartnersOf(ch Character) (partners []Partner, limit int) {
 			if kind == nil {
 				continue
 			}
-			// O especial não ocupa vaga e sempre soma; os outros disputam o limite na ordem de chegada.
-			inLimit := kind.Special || taken < limit
-			if !kind.Special {
-				taken++
-			}
 			partner := Partner{
-				SourceID: source.id, Source: source.name, Types: []PartnerType{*kind}, Tier: tier, InLimit: inLimit,
-				Special: kind.Special, extra: source.extra(picks),
+				SourceID: source.id, Source: source.name, Types: []PartnerType{*kind}, Tier: tier,
+				Special: kind.Special, extra: source.extra(picks), class: source.class,
 			}
 			r.upgradePartner(&partner, owned, picks)
-			r.settleTheMount(&partner, ch, limit)
-			partner.Modifiers, partner.WhenMounted, partner.Unmodeled = partnerBenefit(partner)
-			partner.Modifiers = withKeyAttribute(partner.Modifiers, spellcastingAttributeFor(ch, source.class))
 			out = append(out, partner)
 		}
 	}
-	return out, limit
+	return out
 }
 
 // partnerSource é um poder que DÁ parceiro, com o nível que decide o patamar.

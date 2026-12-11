@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -234,23 +235,7 @@ func TestMovingATokenReachesTheStreamRightAway(t *testing.T) {
 	}
 	defer func() { _ = resp.Body.Close() }()
 
-	frames := make(chan string, 8)
-	go func() {
-		reader := bufio.NewScanner(resp.Body)
-		reader.Buffer(make([]byte, 0, 64*1024), 1<<20)
-		var current strings.Builder
-		for reader.Scan() {
-			if row := reader.Text(); row != "" {
-				current.WriteString(row)
-				continue
-			}
-			select {
-			case frames <- current.String():
-			default:
-			}
-			current.Reset()
-		}
-	}()
+	frames := streamFrames(ctx, resp.Body)
 
 	// A carga fria é o CONTROLE: sem ela, um stream que nunca abriu daria o mesmo
 	// silêncio que um aviso que não chega.
@@ -322,23 +307,7 @@ func TestATrackerChangeDoesNotPatchTheMap(t *testing.T) {
 	}
 	defer func() { _ = resp.Body.Close() }()
 
-	frames := make(chan string, 32)
-	go func() {
-		reader := bufio.NewScanner(resp.Body)
-		reader.Buffer(make([]byte, 0, 64*1024), 1<<20)
-		var current strings.Builder
-		for reader.Scan() {
-			if row := reader.Text(); row != "" {
-				current.WriteString(row)
-				continue
-			}
-			select {
-			case frames <- current.String():
-			default:
-			}
-			current.Reset()
-		}
-	}()
+	frames := streamFrames(ctx, resp.Body)
 
 	// Deixa a carga fria passar drenando até o SILÊNCIO, e não contando quadros:
 	// contar afirmaria quantos eventos o SDK emite por região, que não é promessa
@@ -837,4 +806,32 @@ func TestAMoveTheTurnCannotBeChargedForDoesNotHappen(t *testing.T) {
 		t.Errorf("a cobrança da ação não pôde ser gravada e a peça andou mesmo assim, "+
 			"de %v para %v — o gesto aconteceu pela metade", wasAt, now)
 	}
+}
+
+// streamFrames lê o fluxo SSE e entrega cada quadro, sem perder nenhum: o envio espera o teste ler, e desiste
+// quando o contexto do pedido é cancelado, para a goroutine não ficar presa depois do teste.
+//
+// Não descartar é o ponto. A carga fria manda dezenas de quadros de uma vez, e um canal pequeno com `default:`
+// jogava fora o que não coubesse: quando o descartado era o quadro procurado, o teste esperava o prazo inteiro e
+// reprovava; quando o teste procura um quadro que NÃO deve chegar, ele ficaria verde sem ter lido tudo.
+func streamFrames(ctx context.Context, body io.Reader) <-chan string {
+	frames := make(chan string)
+	go func() {
+		reader := bufio.NewScanner(body)
+		reader.Buffer(make([]byte, 0, 64*1024), 1<<20)
+		var current strings.Builder
+		for reader.Scan() {
+			if row := reader.Text(); row != "" {
+				current.WriteString(row)
+				continue
+			}
+			select {
+			case frames <- current.String():
+			case <-ctx.Done():
+				return
+			}
+			current.Reset()
+		}
+	}()
+	return frames
 }

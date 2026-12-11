@@ -280,6 +280,8 @@ type Item struct {
 	// Description é a regra do livro em prosa. Hoje só o encanto a traz, e é ela
 	// que o `cmd/audit/enchants` mede contra o verbete.
 	Description string `json:"description"`
+	// Partner é o animal comprado, que é parceiro (p162); a folha do item grava nele o tipo escolhido.
+	Partner *engine.ItemPartner `json:"partner"`
 }
 
 type Weapon struct {

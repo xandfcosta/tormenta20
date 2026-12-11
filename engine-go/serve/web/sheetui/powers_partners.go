@@ -8,18 +8,20 @@ import (
 	"t20engine/domain/sheet"
 )
 
-// OS PARCEIROS NA FICHA (p260): eles moram na folha do poder que os dá, e o bônus constante deles já está nas
-// contas, decomposto com o nome do parceiro. A folha diz o resto — o patamar, o que o motor não soma e quem passou
-// do limite.
+// OS PARCEIROS NA FICHA (p260): eles moram na folha do poder que os dá — e o animal comprado, na folha do item
+// na Mochila (p162) —, e o bônus constante deles já está nas contas, decomposto com o nome do parceiro. A folha diz
+// o resto — o patamar, o que o motor não soma e quem passou do limite.
 
-// partnerLine é um parceiro na folha do poder que o dá.
+// partnerLine é um parceiro na folha do poder ou do item que o dá.
 type partnerLine struct {
 	// Name é o tipo e o patamar ("Guardião mestre"), e Gives o que ele dá, escrito.
 	Name       string
 	Gives      string
 	OutOfLimit bool
-	// Why é a marca de quem passou do limite, com o limite.
+	// Why é a marca de quem passou do limite, com o limite, ou por que o animal comprado não serve ao personagem.
 	Why string
+	// Note é o que a ficha só informa: o Cavalgar do animal sem treino de guerra (p162).
+	Note string
 	// Mount é a chave do parceiro no gesto de montar, vazia quando não se monta nele agora; Mounted diz que o
 	// personagem já está nele, e CannotMount é por que a montaria não se monta (o tamanho, p261).
 	Mount       string
@@ -27,21 +29,31 @@ type partnerLine struct {
 	CannotMount string
 }
 
-// partnersOf são as linhas dos parceiros da ficha, pelo poder; vazio sem o motor.
-func partnersOf(dto sheet.CharacterDTO) map[string][]partnerLine {
+// partnersOf são os parceiros da ficha, e o limite; nada sem o motor.
+func partnersOf(dto sheet.CharacterDTO) ([]engine.Partner, int) {
 	if dto.Ruleset == nil {
-		return nil
+		return nil, 0
 	}
 	ec, err := sheet.EngineCharacterFrom(dto)
 	if err != nil {
-		return nil
+		return nil, 0
 	}
-	return partnerLinesByPower(dto.Ruleset.PartnersOf(ec))
+	return dto.Ruleset.PartnersOf(ec)
 }
 
-// partnerLinesByPower são as linhas dos parceiros, agrupadas pelo poder que dá cada um: "Guardião mestre" e
-// "Defesa +4", com o benefício em palavras depois do que o motor soma.
-func partnerLinesByPower(partners []engine.Partner, limit int) map[string][]partnerLine {
+// partnerHome é a folha onde o parceiro mora: o poder que o dá, ou a linha da mochila do animal comprado.
+func partnerHome(p engine.Partner) string {
+	if p.ItemID != 0 {
+		return itemPartnerHome(p.ItemID)
+	}
+	return p.SourceID
+}
+
+func itemPartnerHome(item int64) string { return "item:" + strconv.FormatInt(item, 10) }
+
+// partnerLinesByHome são as linhas dos parceiros, agrupadas pela folha que dá cada um (`partnerHome`): "Guardião
+// mestre" e "Defesa +4", com o benefício em palavras depois do que o motor soma.
+func partnerLinesByHome(partners []engine.Partner, limit int) map[string][]partnerLine {
 	out := map[string][]partnerLine{}
 	for _, p := range partners {
 		parts := []string{}
@@ -61,7 +73,10 @@ func partnerLinesByPower(partners []engine.Partner, limit int) map[string][]part
 		if p.Special {
 			parts = append(parts, "não conta no limite (p"+strconv.Itoa(p.Types[0].BookPage)+")")
 		}
-		line := partnerLine{Name: strings.TrimSpace(p.Name() + " " + p.Tier), Gives: strings.Join(parts, " · "), OutOfLimit: !p.InLimit, Mounted: p.Mounted}
+		line := partnerLine{
+			Name: strings.TrimSpace(p.Name() + " " + p.Tier), Gives: strings.Join(parts, " · "), OutOfLimit: !p.InLimit,
+			Mounted: p.Mounted, Note: p.Note,
+		}
 		// A montaria que espera o gesto: o Montar, ou a razão de não poder (o tamanho, p261). O filhote e a que
 		// passou do limite já dizem o porquê no resto da linha.
 		if p.Rideable && p.InLimit && !p.Mounted {
@@ -69,14 +84,19 @@ func partnerLinesByPower(partners []engine.Partner, limit int) map[string][]part
 				line.Mount = p.Key()
 			}
 		}
-		if !p.InLimit {
+		switch {
+		case p.Idle != "":
+			// O animal que não serve não é tipo nenhum para o personagem: a linha leva o nome do animal, sem patamar,
+			// e diz só por quê.
+			line.Name, line.Gives, line.Why = p.Source, "", p.Idle
+		case !p.InLimit:
 			noun := " parceiros"
 			if limit == 1 {
 				noun = " parceiro"
 			}
 			line.Why = "fora do limite de " + strconv.Itoa(limit) + noun + ": não soma"
 		}
-		out[p.SourceID] = append(out[p.SourceID], line)
+		out[partnerHome(p)] = append(out[partnerHome(p)], line)
 	}
 	return out
 }

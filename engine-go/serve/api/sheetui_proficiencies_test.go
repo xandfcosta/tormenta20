@@ -245,6 +245,7 @@ func TestNoSheetWriteAcceptsAStranger(t *testing.T) {
 		"variante":    "suraggel-aggelus",
 		"escolha":     "caminho",
 		"deus":        "khalmyr",
+		"tipo":        "cao-de-caca",
 		"valor":       "bruxo",
 		"ascendencia": "aggelus",
 		"habilidade":  "lefou-deformidade",

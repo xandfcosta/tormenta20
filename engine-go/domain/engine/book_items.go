@@ -22,6 +22,8 @@ func itemsFromBook() []CatalogItem {
 			Modifiers: ModifiersFromBook(item.Modifiers),
 			SkillTies: slices.Clone(item.SkillTies),
 			Esoteric:  item.Esoteric,
+			BookPage:  item.BookPage,
+			Partner:   item.Partner.Copy(),
 		}
 		if item.Weapon != nil {
 			weapon := *item.Weapon

@@ -164,43 +164,7 @@ templ powerSheet(v View, row powerRow, id string) {
 			<p class="ds-row-meta">{ "Pré-requisito: " + row.Requires }</p>
 		}
 		<p class="ds-card-text">{ row.Detail }</p>
-		if len(row.Partners) > 0 {
-			<p class="ds-row-meta">Parceiros</p>
-			<ul class="grid gap-1" aria-label="Parceiros">
-				for _, partner := range row.Partners {
-					// O QUE PASSOU DO LIMITE sai inteiro no tom do metadado: ele está na lista e não soma (p260).
-					<li class={ templ.KV("ds-card-text", !partner.OutOfLimit), templ.KV("ds-row-meta", partner.OutOfLimit) }>
-						<b>{ partner.Name }</b>
-						if partner.Mounted {
-							{ " · montado" }
-						}
-						if partner.Gives != "" {
-							{ " · " + partner.Gives }
-						}
-						if partner.OutOfLimit {
-							{ " · " + partner.Why }
-						}
-						if partner.CannotMount != "" {
-							<span class="ds-row-meta">{ " · " + partner.CannotMount }</span>
-						}
-						if partner.Mount != "" {
-							<span class="block mt-1">
-								@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "aria-label": "Montar: " + partner.Name, "data-on:click": sheetPost(v, "/poderes/monta/"+partner.Mount)}) {
-									Montar
-								}
-							</span>
-						}
-						if partner.Mounted {
-							<span class="block mt-1">
-								@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "aria-label": "Desmontar: " + partner.Name, "data-on:click": sheetPost(v, "/efeitos/montaria")}) {
-									Desmontar
-								}
-							</span>
-						}
-					</li>
-				}
-			</ul>
-		}
+		@partnerList(v, row.Partners)
 		if row.InEffect != "" {
 			<p class="ds-help">{ "Em curso: " + row.InEffect }</p>
 		}
@@ -299,4 +263,48 @@ templ stepRiderLine(parts []riderPart, shows string) {
 			}
 		}
 	</p>
+}
+
+// partnerList são os parceiros na folha que os dá: a do poder (p260) e a do animal comprado na Mochila (p162).
+templ partnerList(v View, partners []partnerLine) {
+	if len(partners) > 0 {
+		<p class="ds-row-meta">Parceiros</p>
+		<ul class="grid gap-1" aria-label="Parceiros">
+			for _, partner := range partners {
+				// O QUE PASSOU DO LIMITE sai inteiro no tom do metadado: ele está na lista e não soma (p260).
+				<li class={ templ.KV("ds-card-text", !partner.OutOfLimit), templ.KV("ds-row-meta", partner.OutOfLimit) }>
+					<b>{ partner.Name }</b>
+					if partner.Mounted {
+						{ " · montado" }
+					}
+					if partner.Gives != "" {
+						{ " · " + partner.Gives }
+					}
+					if partner.OutOfLimit {
+						{ " · " + partner.Why }
+					}
+					if partner.Note != "" {
+						<span class="ds-row-meta">{ " · " + partner.Note }</span>
+					}
+					if partner.CannotMount != "" {
+						<span class="ds-row-meta">{ " · " + partner.CannotMount }</span>
+					}
+					if partner.Mount != "" {
+						<span class="block mt-1">
+							@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "aria-label": "Montar: " + partner.Name, "data-on:click": sheetPost(v, "/poderes/monta/"+partner.Mount)}) {
+								Montar
+							}
+						</span>
+					}
+					if partner.Mounted {
+						<span class="block mt-1">
+							@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "aria-label": "Desmontar: " + partner.Name, "data-on:click": sheetPost(v, "/efeitos/montaria")}) {
+								Desmontar
+							}
+						</span>
+					}
+				</li>
+			}
+		</ul>
+	}
 }

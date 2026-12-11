@@ -31,6 +31,35 @@ type Item struct {
 	SkillTies    []SkillTie    `json:"skillTies,omitempty"`
 	PowerChanges []PowerChange `json:"powerChanges,omitempty"`
 	Boost        *ItemBoost    `json:"boost,omitempty"`
+	// Partner é o ANIMAL COMPRADO, que é parceiro iniciante (p162) — ver `engine.PartnersOf`.
+	Partner *ItemPartner `json:"partner,omitempty"`
+}
+
+// ItemPartner é o parceiro que o animal comprado é: "Animais comprados são parceiros iniciantes" (p162).
+type ItemPartner struct {
+	// Types são os tipos de parceiro que o animal pode ser, na ordem do livro; com mais de um, ele serve ao que o
+	// personagem pode usar, e a escolha do item desempata (o cão de caça, p162).
+	Types []ItemPartnerType `json:"types"`
+	// Untrained é o animal sem treino de guerra: em combate, Cavalgar CD 20 por rodada para continuar montado
+	// (o cavalo e o pônei, p162-163). A ficha só informa.
+	Untrained bool `json:"untrained,omitempty"`
+}
+
+// Copy é a cópia que o leitor guarda, sem dividir a fatia com o livro; nil fica nil.
+func (p *ItemPartner) Copy() *ItemPartner {
+	if p == nil {
+		return nil
+	}
+	out := *p
+	out.Types = append([]ItemPartnerType(nil), p.Types...)
+	return &out
+}
+
+// ItemPartnerType é um tipo que o animal pode ser. A espécie de montaria serve a quem é menor que ela (p261); o
+// outro tipo, a quem é treinado na perícia de `TrainedIn` (o perseguidor do cão de caça pede Adestramento, p162).
+type ItemPartnerType struct {
+	Type      string `json:"type"`
+	TrainedIn string `json:"trainedIn,omitempty"`
 }
 
 // ItemBoost é o gasto de PM no golpe que o ENCANTO oferece: "Uma vez por rodada, quando ataca, você pode

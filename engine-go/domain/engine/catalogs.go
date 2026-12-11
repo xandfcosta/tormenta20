@@ -42,7 +42,14 @@ type CatalogItem struct {
 	Boost *ItemBoost `json:"boost,omitempty"`
 	// Esoteric é o esotérico (p159-160), que a Magia Natural deixa na mão da forma — ver `HeldInTheShape`.
 	Esoteric bool `json:"esoteric,omitempty"`
+	// Partner é o animal comprado, que é parceiro (`transcript.ItemPartner`), e BookPage a página do verbete, que
+	// a ficha cita quando o animal não serve ao personagem.
+	Partner  *ItemPartner `json:"partner,omitempty"`
+	BookPage int          `json:"bookPage,omitempty"`
 }
+
+// ItemPartner é o parceiro que o animal comprado é — o `transcript.ItemPartner`.
+type ItemPartner = transcript.ItemPartner
 
 // Item devolve o item do catálogo pelo id, ou nulo quando ele não existe — é o
 // acessor que os validadores de mutação de item usam.

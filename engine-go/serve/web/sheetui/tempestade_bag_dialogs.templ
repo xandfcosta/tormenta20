@@ -82,6 +82,21 @@ templ itemSheetDs(v View, s itemSheet) {
 		if s.God != nil {
 			@itemGodField(v, s)
 		}
+		// O ANIMAL COMPRADO é parceiro (p162): a escolha do tipo vem antes das linhas, porque é ela que as muda.
+		if s.PartnerKind != nil {
+			<div class="ds-field">
+				<span class="ds-field-label">Tipo de parceiro</span>
+				<p class="ds-help">Este animal serve a você de dois jeitos; escolha qual ele é.</p>
+				<div class="ds-options" role="group" aria-label="Tipo de parceiro">
+					for _, kind := range s.PartnerKind.Options {
+						@ds.Option(kind.ID == s.PartnerKind.Chosen, templ.Attributes{"data-on:click": sheetPost(v, "/itens/"+s.Command+"/parceiro/"+kind.ID)}) {
+							{ kind.Label }
+						}
+					}
+				</div>
+			</div>
+		}
+		@partnerList(v, s.Partners)
 		if len(s.Overlays) > 0 {
 			@ds.BareList("Melhorias e material", "") {
 				for _, o := range s.Overlays {

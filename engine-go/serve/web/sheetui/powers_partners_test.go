@@ -16,7 +16,7 @@ func TestThePartnerLinesSayTheTierTheBonusAndTheLimit(t *testing.T) {
 		{SourceID: "class.druida.companheiro-animal", Types: []engine.PartnerType{{ID: "guardiao", Name: "Guardião"}}, Tier: "mestre", InLimit: true, Modifiers: []engine.Modifier{defense}},
 		{SourceID: "class.druida.companheiro-animal", Types: []engine.PartnerType{{ID: "ajudante", Name: "Ajudante"}}, Tier: "mestre", Unmodeled: "+4 em três perícias"},
 	}
-	lines := partnerLinesByPower(partners, 3)["class.druida.companheiro-animal"]
+	lines := partnerLinesByHome(partners, 3)["class.druida.companheiro-animal"]
 	if len(lines) != 2 {
 		t.Fatalf("dois parceiros do mesmo poder deram %d linhas: %+v", len(lines), lines)
 	}

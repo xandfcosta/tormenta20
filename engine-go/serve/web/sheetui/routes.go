@@ -111,6 +111,7 @@ func Routes(r chi.Router, s Scene) {
 	r.Post("/personagens/{id}/itens/{item}/categoria-maior", s.sheetCommand(toggleOversizedWeapon))
 	r.Post("/personagens/{id}/itens/{item}/escola/{escola}", s.sheetCommand(choosesTheItemSchool))
 	r.Post("/personagens/{id}/itens/{item}/deus/{deus}", s.sheetCommand(choosesTheItemGod))
+	r.Post("/personagens/{id}/itens/{item}/parceiro/{tipo}", s.sheetCommand(choosesTheItemPartner))
 	r.Post("/personagens/{id}/itens/{item}/melhorias/{melhoria}/magia/{magia}", s.sheetCommand(choosesTheImprovementSpell))
 	r.Post("/personagens/{id}/itens/{item}/melhorias/{melhoria}/habilidade/{habilidade}", s.sheetCommand(choosesTheImprovementAbility))
 	r.Post("/personagens/{id}/itens/{item}/feita-por-mim", s.sheetCommand(togglesMadeByOwner))
