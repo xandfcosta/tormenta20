@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test'
-import { medeOContraste } from './support/contrast'
 import { expectOneFocusRing } from './support/focus'
 import { expectDentroDaJanela, expectNadaRolaDeLado } from './support/geometry'
 import { expectNoHorizontalOverflow, VIEWPORTS } from './support/viewports'
@@ -78,22 +77,9 @@ test('nenhum painel da ficha transborda o telefone', async ({ page }) => {
     // bloco largo no ar, e só o `expectNadaRolaDeLado` o viu.
     await expectNadaRolaDeLado(page)
 
-    // O CONTRASTE entra no MESMO caminhar, e não num caso à parte com uma lista
-    // de abas: à parte ele seria enumeração, e a aba que nascer amanhã ficaria
-    // sem medição.
-    const ratio = await medeOContraste(page)
-    // O DENOMINADOR: sem ele, uma lista de falhas vazia é indistinguível de "o
-    // seletor não achou nada", e as duas se parecem no terminal. Trinta é bem
-    // abaixo do que a aba mais pobre desenha (medido: a de Poderes, a mais
-    // vazia das sete, passa de 40) e bem acima de zero.
-    expect(
-      ratio.medidos,
-      `em ${address} o medidor olhou ${ratio.medidos} textos: o seletor da cena parou de casar`,
-    ).toBeGreaterThan(30)
-    expect(ratio.falhas, `texto abaixo do AA em ${address}`).toEqual([])
-
-    // O piso de texto (12px) é do `measureDsText`, e quem o passa pelas abas da
-    // ficha é o `appearance.spec`, pelas cenas do `appearance_scenes.json`.
+    // O CONTRASTE e o piso de texto (12px) são do `appearance.spec`, que passa
+    // pelas abas da ficha registradas no `appearance_scenes.json`. Contraste é
+    // cor, e a cor não muda com a largura: medi-lo de novo aqui só repetia.
 
     // E O ANEL DE FOCO entra no MESMO caminhar, pela terceira vez e pela mesma
     // razão: à parte ele seria enumeração.
@@ -136,9 +122,6 @@ test('o grimório e os diálogos de conjurar e aprender cabem no telefone', asyn
     'o grimório do conjurador não desenhou as magias: nada abaixo mediria a fatia 6',
   ).toBeVisible()
   await expectNadaRolaDeLado(page)
-  const inPanel = await medeOContraste(page)
-  expect(inPanel.medidos, 'o medidor não achou texto no grimório').toBeGreaterThan(30)
-  expect(inPanel.falhas, 'texto abaixo do AA no grimório').toEqual([])
 
   // O DENOMINADOR DE UM DIÁLOGO NÃO É COMPARATIVO: `medidos` dá o mesmo número
   // com o diálogo fechado e com ele aberto, porque o medidor descarta o nó que
@@ -261,9 +244,6 @@ test('a mochila abre a ficha do item e o catálogo sem estourar o telefone', asy
     'a mochila do tanque não desenhou os equipados: nada abaixo mediria a fatia 7',
   ).toBeVisible()
   await expectNadaRolaDeLado(page)
-  const inPanel = await medeOContraste(page)
-  expect(inPanel.medidos, 'o medidor não achou texto na mochila').toBeGreaterThan(30)
-  expect(inPanel.falhas, 'texto abaixo do AA na mochila').toEqual([])
 
   // A FICHA DO ITEM, aberta pelo ⋯ da linha.
   await page.getByRole('button', { name: 'Ações de Machado de batalha' }).click()
@@ -346,9 +326,6 @@ test('os poderes abrem o diálogo de escolher sem estourar o telefone', async ({
     'a aba Poderes não desenhou o gesto de escolher: nada abaixo mediria a fatia 8',
   ).toBeVisible()
   await expectNadaRolaDeLado(page)
-  const inList = await medeOContraste(page)
-  expect(inList.medidos, 'o medidor não achou texto nos Poderes').toBeGreaterThan(30)
-  expect(inList.falhas, 'texto abaixo do AA nos Poderes').toEqual([])
 
   await choose.click()
   const dialog = page.getByRole('dialog', { name: 'Escolher' })
