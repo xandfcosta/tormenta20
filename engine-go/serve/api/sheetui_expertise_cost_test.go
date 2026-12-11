@@ -27,6 +27,7 @@ import (
 // mil): cada fatia acrescenta algumas centenas, e um teto colado no uso reprovava
 // por crescimento normal em vez de pela volta do refazer por perícia.
 func TestTheExpertisesPageDoesNotRebuildThePowersPerSkill(t *testing.T) {
+	staysInSeries(t)
 	f := newSceneFixture(t)
 	id := seedCharacterAtLevel(t, f.s, f.player, "Lia", "Paladino", 20, 0, 0)
 	for _, e := range book.Expertises() {

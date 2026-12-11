@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sync"
 
 	"github.com/pressly/goose/v3"
 	"modernc.org/sqlite" // pure-Go SQLite driver (no cgo)
@@ -101,7 +102,14 @@ func OpenObserved(path string, observe ConnectionObserver) (*sql.DB, error) {
 	return sqlDB, nil
 }
 
+// gooseGlobals trava a migração inteira porque o goose guarda o dialeto, o FS e o registro de versões em
+// variável de PACOTE. Em produção o banco abre uma vez e a trava não custa nada; nos testes, que abrem um banco
+// por teste e em paralelo, duas migrações juntas corriam sobre essas variáveis (o `-race` acusava centenas).
+var gooseGlobals sync.Mutex
+
 func migrate(sqlDB *sql.DB) error {
+	gooseGlobals.Lock()
+	defer gooseGlobals.Unlock()
 	goose.SetBaseFS(migrationsFS)
 	if err := goose.SetDialect("sqlite3"); err != nil {
 		return fmt.Errorf("goose dialect: %w", err)
