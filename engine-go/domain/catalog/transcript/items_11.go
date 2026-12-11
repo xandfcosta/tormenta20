@@ -192,6 +192,9 @@ var itemsPart11 = []Item{
 		Modifiers: []Modifier{},
 		BookPage:  162,
 		UID:       "itm_vumouelmc2",
+		Partner: &ItemPartner{
+			Types: []ItemPartnerType{{Type: "perseguidor", TrainedIn: "Adestramento"}, {Type: "cao-de-caca"}},
+		},
 	},
 	{
 		ID:        "cavalo",
@@ -202,6 +205,7 @@ var itemsPart11 = []Item{
 		Modifiers: []Modifier{},
 		BookPage:  162,
 		UID:       "itm_56nuetk4h6",
+		Partner:   &ItemPartner{Types: []ItemPartnerType{{Type: "cavalo"}}, Untrained: true},
 	},
 	{
 		ID:        "cavalo-de-guerra",
@@ -212,6 +216,7 @@ var itemsPart11 = []Item{
 		Modifiers: []Modifier{},
 		BookPage:  157,
 		UID:       "itm_ujja4pol4a",
+		Partner:   &ItemPartner{Types: []ItemPartnerType{{Type: "cavalo"}}},
 	},
 	{
 		ID:        "estabulo",
@@ -232,6 +237,7 @@ var itemsPart11 = []Item{
 		Modifiers: []Modifier{},
 		BookPage:  162,
 		UID:       "itm_zqm6tjmzra",
+		Partner:   &ItemPartner{Types: []ItemPartnerType{{Type: "ponei"}}, Untrained: true},
 	},
 	{
 		ID:        "ponei-de-guerra",
@@ -242,6 +248,7 @@ var itemsPart11 = []Item{
 		Modifiers: []Modifier{},
 		BookPage:  157,
 		UID:       "itm_3pbeze3wof",
+		Partner:   &ItemPartner{Types: []ItemPartnerType{{Type: "ponei"}}},
 	},
 	{
 		ID:        "trobo",
@@ -252,5 +259,6 @@ var itemsPart11 = []Item{
 		Modifiers: []Modifier{},
 		BookPage:  163,
 		UID:       "itm_ge6oca7pvq",
+		Partner:   &ItemPartner{Types: []ItemPartnerType{{Type: "trobo"}}},
 	},
 }

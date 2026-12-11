@@ -93,6 +93,14 @@ type Partner struct {
 	FlyMetres    int
 	MountRefusal string
 	MountSize    string
+	// Note é o que a ficha só INFORMA do parceiro: o teste de Cavalgar do animal comprado sem treino de guerra
+	// (p162-163). Idle é por que o personagem não pode usar o animal comprado de jeito nenhum (o cão de caça do
+	// humano sem Adestramento, p162): ele fica na lista, sem ocupar vaga e sem dar nada.
+	Note string
+	Idle string
+	// Serves são os tipos que o animal comprado serve a este personagem, quando são mais de um: a folha do item
+	// oferece a escolha entre eles (o cão de caça do hynne treinado em Adestramento, p162).
+	Serves []PartnerType
 }
 
 // Key é a identidade do parceiro na ficha: o poder que o dá e o tipo original. É o que o estado de montado guarda
@@ -180,7 +188,7 @@ func (r *Ruleset) PartnersOf(ch Character) (partners []Partner, limit int) {
 			out = append(out, partner)
 		}
 	}
-	return out, limit
+	return append(out, r.boughtAnimals(ch, taken, limit)...), limit
 }
 
 // partnerSource é um poder que DÁ parceiro, com o nível que decide o patamar.

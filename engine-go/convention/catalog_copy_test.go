@@ -128,7 +128,7 @@ var droppedOnPurpose = map[string]map[string]string{
 		"favoredWeaponDie": whyEffect, "followUp": whyEffect, "unarmedDamageVariant": whyEffect,
 	},
 	"book.GeneralPower": {"modifiers": "o `book.GeneralPowersWithModifiers` os lê, e o motor, pelo catálogo dele", "partner": whyEffect},
-	"book.Item":         {"modeled": whyCoverage, "unmodeled": whyCoverage, "esoteric": whyEffect, "priceByItem": whyUnread},
+	"book.Item":         {"modeled": whyCoverage, "unmodeled": whyCoverage, "esoteric": whyEffect, "priceByItem": whyUnread, "partner": whyEffect},
 	"book.Origin":       {"gmDriven": whyUnread},
 	"book.OriginBenefit": {
 		"kind":      "SEM LEITOR: nenhuma das duas cópias o decodifica — o dono decide se a tela precisa dele",
