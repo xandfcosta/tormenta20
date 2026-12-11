@@ -229,13 +229,22 @@ func TestTheTableDoesNotMarkOverloadedByHand(t *testing.T) {
 // queueBadge acha, dentro da fila, o crachá que diz exatamente `word`.
 func queueBadge(t *testing.T, screen, word string) *html.Node {
 	t.Helper()
-	doc, err := html.Parse(strings.NewReader(screen))
+	if !strings.Contains(screen, `id="table-tracker"`) {
+		t.Fatal("a página não tem a fila")
+	}
+	return queueBadgeIn(screen, word)
+}
+
+// queueBadgeIn é o crachá `word` dentro da fila de `markup`, ou nil — sem `t`, para caber no predicado de
+// um fluxo, que lê quadros sem fila no meio do caminho.
+func queueBadgeIn(markup, word string) *html.Node {
+	doc, err := html.Parse(strings.NewReader(markup))
 	if err != nil {
-		t.Fatal(err)
+		return nil
 	}
 	queue := findNode(doc, "id", "table-tracker")
 	if queue == nil {
-		t.Fatal("a página não tem a fila")
+		return nil
 	}
 	var found *html.Node
 	var visit func(n *html.Node)
