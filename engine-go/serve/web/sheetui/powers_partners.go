@@ -86,8 +86,9 @@ func partnerLinesByPower(partners []engine.Partner, limit int) map[string][]part
 		}
 		switch {
 		case p.Idle != "":
-			// O animal que não serve não dá nada, e a linha diz só por quê.
-			line.Gives, line.Why = "", p.Idle
+			// O animal que não serve não é tipo nenhum para o personagem: a linha leva o nome do animal, sem patamar,
+			// e diz só por quê.
+			line.Name, line.Gives, line.Why = p.Source, "", p.Idle
 		case !p.InLimit:
 			noun := " parceiros"
 			if limit == 1 {

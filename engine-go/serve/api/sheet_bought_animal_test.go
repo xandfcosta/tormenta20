@@ -45,6 +45,8 @@ func TestTheHuntingDogSheetChoosesWhatItServes(t *testing.T) {
 
 	if sheet := itemSheetOfBag(t, f, id, dog); !strings.Contains(sheet, "Adestramento") || !strings.Contains(sheet, "p162") {
 		t.Error("o humano sem treino não usa o cão, e a folha não diz por quê")
+	} else if strings.Contains(sheet, "Perseguidor iniciante") {
+		t.Error("o cão que o humano sem treino não usa aparece como perseguidor na folha")
 	}
 
 	seedPericia(t, f.s, id, "Adestramento", "charisma", true)
@@ -54,6 +56,9 @@ func TestTheHuntingDogSheetChoosesWhatItServes(t *testing.T) {
 	sheet := itemSheetOfBag(t, f, id, dog)
 	if !strings.Contains(sheet, "Perseguidor iniciante") || !strings.Contains(sheet, choicePath("cao-de-caca")) || !strings.Contains(sheet, choicePath("perseguidor")) {
 		t.Fatal("o hynne treinado tem o cão como perseguidor, e a folha oferece as duas escolhas")
+	}
+	if !strings.Contains(sheet, ">Montaria<") {
+		t.Error("a escolha do cão chama a espécie de montaria pelo nome do animal, e não de Montaria")
 	}
 
 	if refusal := bagCommand(t, f, id, fmt.Sprintf("itens/%d/parceiro/cao-de-caca", dog)); refusal != "" {

@@ -17,14 +17,28 @@ import (
 // itemPartnerKind é a escolha na folha: o tipo em uso e os que servem.
 type itemPartnerKind struct {
 	Chosen  string
-	Options []engine.PartnerType
+	Options []partnerKindOption
+}
+
+// partnerKindOption é um tipo na escolha. A espécie de montaria se escreve "Montaria": o nome dela é o do próprio
+// animal ("Cão de caça"), que a folha já leva no título, e a pergunta é perseguidor ou montaria.
+type partnerKindOption struct {
+	ID, Label string
 }
 
 // partnerKindOnTheItemSheet é a escolha do animal desta linha da mochila, ou nil quando ele serve a um tipo só.
 func partnerKindOnTheItemSheet(partners []engine.Partner, item int64) *itemPartnerKind {
 	for _, p := range partners {
 		if p.ItemID == item && len(p.Serves) > 1 {
-			return &itemPartnerKind{Chosen: p.Types[0].ID, Options: p.Serves}
+			kind := &itemPartnerKind{Chosen: p.Types[0].ID}
+			for _, option := range p.Serves {
+				label := option.Name
+				if option.Mount != nil {
+					label = "Montaria"
+				}
+				kind.Options = append(kind.Options, partnerKindOption{ID: option.ID, Label: label})
+			}
+			return kind
 		}
 	}
 	return nil

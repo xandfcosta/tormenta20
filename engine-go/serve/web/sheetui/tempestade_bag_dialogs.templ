@@ -90,7 +90,7 @@ templ itemSheetDs(v View, s itemSheet) {
 				<div class="ds-options" role="group" aria-label="Tipo de parceiro">
 					for _, kind := range s.PartnerKind.Options {
 						@ds.Option(kind.ID == s.PartnerKind.Chosen, templ.Attributes{"data-on:click": sheetPost(v, "/itens/"+s.Command+"/parceiro/"+kind.ID)}) {
-							{ kind.Name }
+							{ kind.Label }
 						}
 					}
 				</div>
