@@ -2,10 +2,14 @@ import { type BrowserContext, expect, type Page, test } from '@playwright/test'
 import { disposableTable, openTheBoard } from './support/table'
 
 /**
- * A TELA DA MESA (ALE-608) segue o enquadramento do mestre e para quando ele
- * congela. O navegador é a única testemunha: o recorte nasce da MEDIDA do
- * tabuleiro do mestre e é encaixado pela medida do display — duas caixas que
- * só existem com leiaute —, e viaja entre dois documentos.
+ * A TELA DA MESA (ALE-608) segue o enquadramento do mestre. O navegador é a
+ * única testemunha: o recorte nasce da MEDIDA do tabuleiro do mestre e é
+ * encaixado pela medida do display — duas caixas que só existem com leiaute —,
+ * e viaja entre dois documentos.
+ *
+ * Congelar e soltar não precisam de leiaute: o servidor guarda o enquadramento
+ * e o tabuleiro do instante, e o `TestAFrozenDisplayKeepsTheBoardOfTheMomentItFroze`
+ * os prende em Go.
  */
 
 test.use({ storageState: '.auth/user.json' })
@@ -47,20 +51,20 @@ async function squareOf(page: Page): Promise<string> {
     .evaluate((el) => getComputedStyle(el).getPropertyValue('--quadrado').trim())
 }
 
-test('a tela da mesa segue o recorte do mestre e para quando ele congela', async ({ page, context }) => {
+test('a tela da mesa segue o recorte do mestre', async ({ page, context }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   // UMA MESA SÓ DESTE CASO: abrir tabuleiro na sessão da semente mudaria o
   // que os outros specs encontram nela.
   const { mesa, apagar } = await disposableTable(page)
   try {
     await openTheBoard(page, mesa)
-    await followsAndFreezes(page, context, mesa)
+    await followsTheFraming(page, context, mesa)
   } finally {
     await apagar()
   }
 })
 
-async function followsAndFreezes(page: Page, context: BrowserContext, mesa: string): Promise<void> {
+async function followsTheFraming(page: Page, context: BrowserContext, mesa: string): Promise<void> {
   const display = await context.newPage()
   await display.setViewportSize({ width: 1920, height: 1080 })
   await display.goto(`${mesa}/tela`)
@@ -70,7 +74,6 @@ async function followsAndFreezes(page: Page, context: BrowserContext, mesa: stri
   const live = page.getByText('Tela da mesa ao vivo')
   await expect(live, 'o mestre não viu que há uma tela da mesa aberta').toBeVisible()
   const zoomIn = page.getByRole('button', { name: 'Aproximar o mapa' })
-  const zoomOut = page.getByRole('button', { name: 'Afastar o mapa' })
 
   const before = await squareOf(display)
   await zoomIn.click()
@@ -87,20 +90,6 @@ async function followsAndFreezes(page: Page, context: BrowserContext, mesa: stri
   await page.mouse.move(scene.x + scene.width / 2 - 260, scene.y + scene.height / 2 - 140, { steps: 8 })
   await page.mouse.up()
   await expectSameCenter(page, display, 'o meio da tela da mesa não é o meio do mestre')
-
-  await page.getByRole('button', { name: 'Congelar' }).click()
-  await expect(page.getByText('Tela da mesa congelada')).toBeVisible()
-  const frozen = await squareOf(display)
-  await zoomOut.click()
-  await zoomOut.click()
-  // Esperar mais que o batimento do fluxo e o adiamento do recorte: a
-  // ausência de mudança só prova algo depois do tempo em que ela viria.
-  await display.waitForTimeout(1500)
-  expect(await squareOf(display), 'a tela congelada seguiu o zoom do mestre').toBe(frozen)
-
-  await page.getByRole('button', { name: 'Soltar' }).click()
-  await expect.poll(() => squareOf(display), { message: 'solta, a tela não voltou ao recorte do mestre' }).not.toBe(frozen)
-  await expect(live).toBeVisible()
 
   await display.close()
 }
