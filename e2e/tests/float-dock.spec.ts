@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
+import { sendGesture } from './support/gesture'
 
 /**
  * OS CARTÕES DO MESTRE NASCEM EMBAIXO, À DIREITA, E RECOLHEM (ver
@@ -14,10 +15,7 @@ import { expect, type Page, test } from '@playwright/test'
 const MESA = '/campanhas/7/sessoes/10'
 
 async function command(page: Page, path: string, data: Record<string, unknown> = {}): Promise<string> {
-  const reply = await page.request.post(MESA + path, { headers: { 'datastar-request': 'true' }, data })
-  expect(reply.ok(), `${path} respondeu ${reply.status()}`).toBeTruthy()
-  const found = /"command_error":"((?:[^"\\]|\\.)*)"/.exec(await reply.text())
-  return found ? JSON.parse(`"${found[1]}"`) : ''
+  return sendGesture(page, MESA + path, data)
 }
 
 // closesEverything encerra o que a mesa tiver aberto — testes e perigos, uma faixa cada (`extended-<id>`,

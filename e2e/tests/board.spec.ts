@@ -1,6 +1,7 @@
 import { expect, type Page, type Request, test } from '@playwright/test'
 import { expectDentroDaJanela, untilAnimationsSettle } from './support/geometry'
 import { openTheBoard, disposableTable, pickBrush, putACombatantInTheTracker, putATokenOnTheMap, putTheTokenOnTurn, showTheBoard } from './support/table'
+import { sendGesture } from './support/gesture'
 
 /**
  * O TABULEIRO da Mesa em Datastar.
@@ -524,10 +525,8 @@ test('passar a vez sem recarregar leva o arrasto para a peça nova', async ({ pa
     await dialog.getByRole('button', { name: 'Pôr no mapa', exact: true }).click()
     await expect(page.locator('.board-token')).toHaveCount(2)
 
-    const command = (path: string) =>
-      page.request.post(mesa + path, { headers: { 'datastar-request': 'true' }, data: {} })
-    expect((await command('/cena/iniciar/acao')).ok()).toBeTruthy()
-    expect((await command('/iniciativa/proxima-vez')).ok()).toBeTruthy()
+    expect(await sendGesture(page, `${mesa}/cena/iniciar/acao`)).toBe('')
+    expect(await sendGesture(page, `${mesa}/iniciativa/proxima-vez`)).toBe('')
     await page.goto(mesa, { waitUntil: 'domcontentloaded' })
     await page.locator('.board-scene').waitFor()
     const onTurn = page.locator('.board-token-on-turn')
@@ -535,7 +534,7 @@ test('passar a vez sem recarregar leva o arrasto para a peça nova', async ({ pa
     const firstTurn = await onTurn.getAttribute('aria-label')
 
     // A VEZ PASSA PELO FLUXO, e a página não recarrega.
-    expect((await command('/iniciativa/proxima-vez')).ok()).toBeTruthy()
+    expect(await sendGesture(page, `${mesa}/iniciativa/proxima-vez`)).toBe('')
     await expect(onTurn, 'a vez não passou no remendo').not.toHaveAttribute('aria-label', firstTurn ?? '')
     // O DESLIZE de uma peça que andou atravessa as casas por cima das outras: um arrasto que
     // começasse durante ele pegaria a peça que está passando.

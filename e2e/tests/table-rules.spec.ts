@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 import { tidyUp } from './support/tidy'
+import { sendGesture } from './support/gesture'
 
 /** Apaga pela tela a regra deste nome, se ela ainda estiver na campanha 1. */
 async function removeRule(page: Page, name: string): Promise<void> {
@@ -18,11 +19,7 @@ async function removeRule(page: Page, name: string): Promise<void> {
 // grava, desenha e reabre é dos `campaign_rules_*_test.go` em Go.
 test('excluir a regra pede confirmação, e cancelar devolve ao editor', async ({ page }) => {
   const name = `Regra do e2e ${Date.now()}`
-  const saved = await page.request.post('/campanhas/1/regras-da-mesa/gravar', {
-    headers: { 'datastar-request': 'true' },
-    data: { table_rule_name: name, table_rule_scope: 'mesa', table_rule_count: 0, table_rule_target: 'defense', table_rule_amount: 2 },
-  })
-  expect(saved.ok(), `gravar a regra do caso respondeu ${saved.status()}`).toBeTruthy()
+  expect(await sendGesture(page, '/campanhas/1/regras-da-mesa/gravar', { table_rule_name: name, table_rule_scope: 'mesa', table_rule_count: 0, table_rule_target: 'defense', table_rule_amount: 2 }), 'gravar a regra do caso foi recusado').toBe('')
   const row = page.locator('.ds-table-rule', { hasText: name })
   const editor = page.locator('dialog[open]')
   const confirm = page.getByRole('dialog', { name: 'Excluir esta regra?' })

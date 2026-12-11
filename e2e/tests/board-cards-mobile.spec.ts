@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { disposableTable, openTheBoard, putATokenOnTheMap, putTheTokenOnTurn } from './support/table'
+import { sendGesture } from './support/gesture'
 
 /**
  * OS CARTÕES SOBRE O TABULEIRO NO CELULAR, no padrão do cartão do ataque (ALE-653, mockup aprovado):
@@ -7,13 +8,10 @@ import { disposableTable, openTheBoard, putATokenOnTheMap, putTheTokenOnTurn } f
  * com um botão por aliado chegava a cobrir a tela inteira do mestre numa mesa grande.
  */
 
-const ds = { headers: { 'datastar-request': 'true' } }
-
 test('no celular, a faixa do Estandarte mostra só a cabeça, e os aliados abrem num diálogo', async ({ page }) => {
   const MESA = '/campanhas/1/sessoes/4'
   await page.setViewportSize({ width: 390, height: 844 })
-  const start = await page.request.post(`${MESA}/cena/iniciar/acao`, { ...ds, data: {} })
-  expect(start.ok(), `iniciar a cena respondeu ${start.status()}`).toBeTruthy()
+  expect(await sendGesture(page, `${MESA}/cena/iniciar/acao`), 'iniciar a cena foi recusado').toBe('')
   try {
     await page.goto(MESA, { waitUntil: 'domcontentloaded' })
     const banner = page.locator('#table-banner')
@@ -28,7 +26,7 @@ test('no celular, a faixa do Estandarte mostra só a cabeça, e os aliados abrem
     await expect(ally, 'tocar na cabeça não mostrou os aliados').toBeVisible()
     await expect(page.getByRole('button', { name: /^Pronto/ }).first()).toBeVisible()
   } finally {
-    await page.request.post(`${MESA}/cena/encerrar`, { ...ds, data: {} }).catch(() => {})
+    await sendGesture(page, `${MESA}/cena/encerrar`).catch(() => '')
   }
 })
 
