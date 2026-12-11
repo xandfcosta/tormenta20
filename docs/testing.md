@@ -23,7 +23,7 @@ um resultado que alguém notaria quebrar. Tudo abaixo decorre disso.
   barata e mais firme como teste de integração. E2E é a coisa mais cara e mais
   frágil deste repositório; gaste com intenção.
 - **No e2e, o PREPARO que não é o assunto vai por request ou pela semente**
-  (`support/table.ts`, `support/forge.ts`). Só o que o caso mede vai pela tela: a
+  (`support/gesture.ts`, `support/table.ts`, `support/forge.ts`). Só o que o caso mede vai pela tela: a
   forja clicada num caso sobre a ficha cobra seis diálogos para chegar ao que se
   quer medir, e a forja já tem os casos dela.
 - **Empurre cada garantia para a camada mais barata que a segura.** Regra de
