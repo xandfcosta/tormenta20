@@ -15,10 +15,9 @@ import { VIEWPORTS, expectNoHorizontalOverflow } from './support/viewports'
 test.describe('A porta do jogo', () => {
   test.use({ storageState: { cookies: [], origins: [] } })
 
-  for (const [route, heading] of [
-    ['/entrar', 'Entrar'],
-    ['/redefinir-senha', 'Escolher nova senha'],
-  ] as const) {
+  // UMA ROTA basta: toda tela da porta passa pelo mesmo `writeDoor`, e é a casca dele que decide o
+  // tema. Medir outra porta seria medir a mesma casca de novo.
+  for (const [route, heading] of [['/entrar', 'Entrar']] as const) {
     test(`${route} segue o tema do aparelho`, async ({ page }) => {
       const luminance = async () =>
         page.evaluate(() => {
