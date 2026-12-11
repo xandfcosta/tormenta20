@@ -23,11 +23,7 @@ func itemsFromBook() []CatalogItem {
 			SkillTies: slices.Clone(item.SkillTies),
 			Esoteric:  item.Esoteric,
 			BookPage:  item.BookPage,
-		}
-		if item.Partner != nil {
-			partner := *item.Partner
-			partner.Types = slices.Clone(partner.Types)
-			out[i].Partner = &partner
+			Partner:   item.Partner.Copy(),
 		}
 		if item.Weapon != nil {
 			weapon := *item.Weapon

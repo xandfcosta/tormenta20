@@ -147,7 +147,7 @@ func (s Scene) powersPanelOf(dto sheet.CharacterDTO, query string) powersPanel {
 func (s Scene) powerRowsOf(dto sheet.CharacterDTO) []powerRow {
 	gate := character.UseGateOf(dto)
 	stances := paidStances(dto)
-	partners := partnersOf(dto)
+	partners := partnerLinesByPower(partnersOf(dto))
 	rows := []powerRow{}
 	for _, power := range ownedPowersOf(dto) {
 		row := powerRowFor(dto, power, gate, stances)

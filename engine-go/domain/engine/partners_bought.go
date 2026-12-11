@@ -37,7 +37,7 @@ func (r *Ruleset) boughtAnimals(ch Character, taken, limit int) []Partner {
 				taken++
 			}
 			partner := Partner{
-				SourceID: fmt.Sprintf("item:%d:%d", item.ID, unit), Source: entry.Name,
+				SourceID: fmt.Sprintf("item:%d:%d", item.ID, unit), Source: entry.Name, ItemID: item.ID,
 				Types: []PartnerType{*kind}, Tier: boughtTier, InLimit: inLimit, Idle: idle,
 			}
 			if len(serves) > 1 {

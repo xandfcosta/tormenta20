@@ -98,6 +98,9 @@ type Partner struct {
 	// humano sem Adestramento, p162): ele fica na lista, sem ocupar vaga e sem dar nada.
 	Note string
 	Idle string
+	// ItemID é a linha da mochila do animal comprado, e zero no parceiro de poder: é ela que leva o parceiro à
+	// folha do item.
+	ItemID int64
 	// Serves são os tipos que o animal comprado serve a este personagem, quando são mais de um: a folha do item
 	// oferece a escolha entre eles (o cão de caça do hynne treinado em Adestramento, p162).
 	Serves []PartnerType

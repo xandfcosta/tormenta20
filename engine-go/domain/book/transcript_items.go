@@ -36,6 +36,7 @@ func itemsFromTranscript() []Item {
 			ComposedOf:   engine.CompositionFromBook(it.ComposedOf),
 			Boost:        engine.ItemBoostFromBook(it.Boost),
 			Description:  it.Description,
+			Partner:      it.Partner.Copy(),
 		}
 		if w := it.Weapon; w != nil {
 			item.Weapon = &Weapon{

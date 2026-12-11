@@ -45,6 +45,16 @@ type ItemPartner struct {
 	Untrained bool `json:"untrained,omitempty"`
 }
 
+// Copy é a cópia que o leitor guarda, sem dividir a fatia com o livro; nil fica nil.
+func (p *ItemPartner) Copy() *ItemPartner {
+	if p == nil {
+		return nil
+	}
+	out := *p
+	out.Types = append([]ItemPartnerType(nil), p.Types...)
+	return &out
+}
+
 // ItemPartnerType é um tipo que o animal pode ser. A espécie de montaria serve a quem é menor que ela (p261); o
 // outro tipo, a quem é treinado na perícia de `TrainedIn` (o perseguidor do cão de caça pede Adestramento, p162).
 type ItemPartnerType struct {

@@ -45,6 +45,31 @@ func (p Plays) ChooseItemGod(ctx context.Context, item sqlcgen.GetItemRow, god s
 	return nil
 }
 
+// ChooseItemPartner grava o tipo que o animal comprado serve, quando o livro dá dois: o cão de caça é perseguidor
+// para quem é treinado em Adestramento ou montaria para quem é menor que ele (p162). Aqui se confere só que o tipo
+// é um dos do animal; se ele serve à ficha, quem decide é o motor, a cada conta, porque o treino e a raça mudam
+// depois da escolha.
+//
+//	plays.ChooseItemPartner(ctx, item, "cao-de-caca")
+func (p Plays) ChooseItemPartner(ctx context.Context, item sqlcgen.GetItemRow, kind string) error {
+	entry := itemEntryOf(item)
+	if entry == nil || entry.Partner == nil || len(entry.Partner.Types) < 2 {
+		return fmt.Errorf("%s não tem escolha de tipo de parceiro; quem tem é o cão de caça (p162)", item.Name)
+	}
+	known := false
+	for _, option := range entry.Partner.Types {
+		known = known || option.Type == kind
+	}
+	if !known {
+		return fmt.Errorf("o %s não é parceiro do tipo %q; esperava um dos tipos dele, como %q",
+			entry.Name, kind, entry.Partner.Types[0].Type)
+	}
+	if err := p.queries.SetItemChoice(ctx, sqlcgen.SetItemChoiceParams{Itemid: item.ID, Choice: kind}); err != nil {
+		return fmt.Errorf("gravar o tipo de parceiro do item %d: %w", item.ID, err)
+	}
+	return nil
+}
+
 // ChooseImprovementSpell grava a magia que a melhoria pede: o Harmonizado diz "escolha uma magia. Seu custo
 // diminui em –1 PM" (p165). A lista é o livro inteiro, e não só o grimório (decisão do dono): o livro não
 // prende a escolha ao que a ficha sabe. Trocar é gravar de novo; o ritual de um dia e T$ 100 que a troca

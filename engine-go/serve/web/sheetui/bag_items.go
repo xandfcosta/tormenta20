@@ -61,6 +61,10 @@ type itemSheet struct {
 	School *itemSchool
 	// God é o deus que o símbolo sagrado pede (p157), nil no item que não pede.
 	God *itemGod
+	// Partners são os parceiros que o animal comprado é, um por animal da linha (p162), e PartnerKind a escolha
+	// do tipo dele, nil quando ele serve a um só. Ver `bag_item_partner.go`.
+	Partners    []partnerLine
+	PartnerKind *itemPartnerKind
 	// Spell é a magia que o Harmonizado pede (p165), nil no item sem ele.
 	Spell *improvementSpell
 	// Ability é a habilidade que a arma Harmonizada pede (p165), nil no item sem ela.
@@ -134,6 +138,8 @@ func itemSheetsOf(
 	sheets := make([]itemSheet, 0, len(dto.Items))
 	// Sem a resposta, a folha só deixa de oferecer o Vestir da regra; o gesto, este sim, recusa com o erro.
 	worn, _ := sheet.ItemsWornAsWielded(dto)
+	partners, limit := partnersOf(dto)
+	partnerLines := partnerLinesByPower(partners, limit)
 	for _, item := range dto.Items {
 		entry := itemSheetOf(item, proficiencies)
 		entry.Equip = append(entry.Equip, legChoice(armable, item)...)
@@ -144,6 +150,8 @@ func itemSheetsOf(
 		offerCureBonus(&entry, item, computed)
 		entry.School = schoolOnTheItemSheet(item)
 		entry.God = godOnTheItemSheet(item, dto)
+		entry.Partners = partnerLines[itemPartnerHome(item.ID)]
+		entry.PartnerKind = partnerKindOnTheItemSheet(partners, item.ID)
 		if entry.Spell = spellOnTheItemSheet(item, spellSearch); entry.Spell != nil && entry.Spell.Chosen != "" {
 			chosenCutRow(entry.Overlays, entry.Spell.Improvement, "−1 PM no custo de "+book.SpellName(entry.Spell.Chosen))
 		}
