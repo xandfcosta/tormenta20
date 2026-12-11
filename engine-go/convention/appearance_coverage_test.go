@@ -67,6 +67,38 @@ type appearanceVisit struct {
 	Session string `json:"session"`
 	// ColorScheme mede a visita num modo: vazio é o claro, e `dark` é o escuro.
 	ColorScheme string `json:"colorScheme,omitempty"`
+	// GeometryMeasuredBy é o endereço da visita irmã que mede esta mesma geometria no celular, quando
+	// esta só troca a COR (o modo escuro, o tom do selo). A visita roda só no desktop.
+	GeometryMeasuredBy string `json:"geometryMeasuredBy,omitempty"`
+}
+
+// Uma visita que dispensa o caso do celular aponta para a irmã que o roda. Sem esta ligação, a irmã
+// apagada ou renomeada deixaria a geometria daquela tela sem medida nenhuma, e o spec ficaria verde.
+func TestEveryVisitWithoutTheMobileCaseNamesASiblingThatHasIt(t *testing.T) {
+	pointers := 0
+	for name, scene := range registeredScenes(t) {
+		measuredOnMobile := map[string]bool{}
+		for _, visit := range scene.Visits {
+			if visit.GeometryMeasuredBy == "" {
+				measuredOnMobile[visit.Address] = true
+			}
+		}
+		for _, visit := range scene.Visits {
+			if visit.GeometryMeasuredBy == "" {
+				continue
+			}
+			pointers++
+			if !measuredOnMobile[visit.GeometryMeasuredBy] {
+				t.Errorf("%s · %s dispensa o celular em nome de %q, e essa visita não está na cena %q rodando o celular.\n"+
+					"Aponte para uma visita da mesma cena sem `geometryMeasuredBy`, ou tire o campo.",
+					name, visit.Address, visit.GeometryMeasuredBy, name)
+			}
+		}
+	}
+	// O CONTROLE: sem apontador nenhum, o laço acima não testemunha nada.
+	if pointers == 0 {
+		t.Fatalf("nenhuma visita de %s usa `geometryMeasuredBy`: o campo mudou de nome?", appearanceScenesFile)
+	}
 }
 
 func TestEveryPageSceneIsMeasuredForAppearance(t *testing.T) {

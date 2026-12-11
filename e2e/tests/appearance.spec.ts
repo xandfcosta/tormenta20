@@ -152,6 +152,9 @@ for (const [label, scene] of Object.entries(MEASURED_SCENES)) {
       // coarse`, que sobe o controle para 44px. O corte lateral mede aqui pela
       // mesma razão — conteúdo que não cabe a 390px é conteúdo que ninguém
       // alcança (ALE-342), e o celular de verdade desenha os controles de toque.
+      // Visita que só troca a cor da irmã não roda o celular: alvo de toque e corte lateral seriam
+      // a mesma geometria medida duas vezes.
+      if (visit.geometryMeasuredBy) return
       test.describe('no celular', () => {
         test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 

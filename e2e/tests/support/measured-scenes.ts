@@ -45,6 +45,11 @@ export type MeasuredVisit = {
    * modo, e é ali que o kit é medido no escuro.
    */
   colorScheme?: 'dark'
+  /**
+   * o endereço da visita irmã que já mede esta geometria no celular, quando esta só troca a COR.
+   * Com ele, a visita roda só no desktop; quem confere que a irmã existe é um guarda da `convention`.
+   */
+  geometryMeasuredBy?: string
 }
 
 export type MeasuredScene = {
