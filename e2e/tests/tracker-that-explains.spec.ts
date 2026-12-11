@@ -30,13 +30,18 @@ test.use({ storageState: '.auth/user.json' })
  *
  * Armada DEPOIS do arranjo e imediatamente antes do gesto: uma sonda de vida
  * longa mede tudo o que acontece na janela dela, e a janela é parte do desenho.
+ *
+ * Ela ENCERRA quando o contador `enough` passa de zero: as asserções daqui são
+ * todas "apareceu", e esperar a janela inteira depois de ver o que se procura só
+ * gastava relógio. A janela vira o TETO de quem nunca vê.
  */
 async function trackerAnimations(
   page: Page,
   gestureName: () => Promise<void>,
+  enough: 'veus' | 'linhas',
   ms = 2500,
 ): Promise<{ veus: number; linhasAnimando: number }> {
-  await page.evaluate((limit) => {
+  await page.evaluate(({ limit, enough }) => {
     const w = window as unknown as { __f: { veus: number; linhas: number; done?: boolean } }
     w.__f = { veus: 0, linhas: 0 }
     const start = performance.now()
@@ -51,11 +56,11 @@ async function trackerAnimations(
       for (const row of document.querySelectorAll('#table-tracker .ds-row')) {
         if (row.getAnimations().length > 0) w.__f.linhas++
       }
-      if (performance.now() - start < limit) requestAnimationFrame(step)
-      else w.__f.done = true
+      if (w.__f[enough] > 0 || performance.now() - start >= limit) w.__f.done = true
+      else requestAnimationFrame(step)
     }
     requestAnimationFrame(step)
-  }, ms)
+  }, { limit: ms, enough })
   await gestureName()
   // A JANELA é a da sonda, e é ela que diz quando acabou: um tempo fixo por cima
   // seria um segundo relógio, que acerta só na máquina de quem o escolheu.
@@ -77,8 +82,10 @@ async function aTrackerWithTwo(page: Page) {
 test('ferir um combatente pisca a LINHA dele, e curar pisca de outra cor', async ({ page }) => {
   const { apagar: eraseBtn } = await aTrackerWithTwo(page)
   try {
-    const hurting = await trackerAnimations(page, () =>
-      page.getByRole('button', { name: /^Tirar 1 PV de / }).first().click(),
+    const hurting = await trackerAnimations(
+      page,
+      () => page.getByRole('button', { name: /^Tirar 1 PV de / }).first().click(),
+      'veus',
     )
     expect(
       hurting.veus,
@@ -261,8 +268,10 @@ test('entrar na vez pulsa a linha do combatente que entrou', async ({ page }) =>
     await page.getByRole('button', { name: 'Iniciar uma cena de Ação' }).click()
     await expect(page.getByRole('button', { name: /^Começar:/ })).toBeEnabled()
 
-    const starting = await trackerAnimations(page, () =>
-      page.getByRole('button', { name: /^Começar:/ }).first().click(),
+    const starting = await trackerAnimations(
+      page,
+      () => page.getByRole('button', { name: /^Começar:/ }).first().click(),
+      'linhas',
     )
     expect(
       starting.linhasAnimando,
