@@ -140,4 +140,14 @@ func TestTheHuntingDogServesWhatTheCharacterCanUse(t *testing.T) {
 	if !horse.InLimit {
 		t.Error("o cão parado ocupou a vaga, e o cavalo ficou fora do limite")
 	}
+
+	// Montar o cão recusa com a razão dele: o parado, por que não serve; o perseguidor, que não é montaria — e não
+	// a recusa do parceiro de poder, que manda escolher a espécie em Por nível, escolha que o animal comprado não tem.
+	if idle.MountRefusal != idle.Idle {
+		t.Errorf("montar o cão parado recusa com %q; want o porquê dele, %q", idle.MountRefusal, idle.Idle)
+	}
+	pursuer := onlyPartner(t, world, trained(humanWith(1, dog)))
+	if refusal := pursuer.MountRefusal; !strings.Contains(refusal, "não é uma montaria") || strings.Contains(refusal, "Por nível") {
+		t.Errorf("montar o cão perseguidor recusa com %q; want que ele não é montaria, sem mandar a Por nível", refusal)
+	}
 }

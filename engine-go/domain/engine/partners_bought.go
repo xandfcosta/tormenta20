@@ -47,15 +47,6 @@ func (r *Ruleset) boughtAnimals(ch Character, taken, limit int) []Partner {
 				partner.Note = fmt.Sprintf("sem treino de guerra: em combate, Cavalgar CD 20 por rodada para continuar montado (p%d)", entry.BookPage)
 			}
 			r.settleTheMount(&partner, ch, limit)
-			// A recusa de montar do parceiro de PODER manda escolher a espécie em Por nível; o animal comprado não tem
-			// essa escolha, e a recusa dele é dele.
-			switch {
-			case idle != "":
-				partner.MountRefusal = idle
-			case kind.Mount == nil:
-				partner.MountRefusal = fmt.Sprintf("o %s não é uma montaria (p%d)", strings.ToLower(kind.Name), entry.BookPage)
-			}
-			partner.Mounted = partner.Mounted && partner.MountRefusal == ""
 			partner.Modifiers, partner.WhenMounted, partner.Unmodeled = partnerBenefit(partner)
 			out = append(out, partner)
 		}
