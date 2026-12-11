@@ -419,11 +419,7 @@ test('o marcador continua clicável por baixo da camada de mover', async ({ page
       page.locator('.board-marker-actions'),
       'o clique não chegou ao marcador — alguma camada o cobriu de novo',
     ).toBeVisible()
-
-    // E o que o gesto existe para fazer: revelar para a mesa.
-    await expect(marker, 'o marcador não nasceu escondido').toHaveClass(/board-marker-hidden/)
-    await page.getByRole('button', { name: /^Revelar o marcador/ }).click()
-    await expect(marker, 'revelar não mudou nada na tela do mestre').not.toHaveClass(/board-marker-hidden/)
+    // Nascer escondido e revelar é regra do servidor, presa em `table_markers_test.go`.
   } finally {
     await remove()
   }

@@ -69,12 +69,11 @@ test.describe('Administração', () => {
       return {
         modal: d.matches(':modal'),
         focoDentro: d.contains(document.activeElement),
-        nome: document.getElementById(d.getAttribute('aria-labelledby') ?? '')?.textContent?.trim() ?? '',
       }
     })
     expect(state.modal, 'o fundo precisa ficar inerte').toBe(true)
     expect(state.focoDentro, 'o foco precisa entrar no diálogo').toBe(true)
-    expect(state.nome, 'o diálogo precisa de nome acessível').toContain('Apagar a conta de')
+    // O nome acessível é uma ligação de id, e o `TestEveryReferencedElementIdExists` a cobra.
 
     await page.keyboard.press('Escape')
     await expect(dialog).toBeHidden()

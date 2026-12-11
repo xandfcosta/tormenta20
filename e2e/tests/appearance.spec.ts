@@ -223,9 +223,9 @@ test.describe('os pisos do sistema Tempestade', () => {
     const light = await stageBackground()
 
     await page.getByRole('button', { name: 'Escuro', exact: true }).click()
-    await expect(page.getByRole('button', { name: 'Escuro', exact: true })).toHaveAttribute('aria-pressed', 'true')
 
-    expect(await stageBackground(), 'o fundo da amostra não mudou com o modo').not.toBe(light)
+    // O `aria-pressed` do botão é do `TestTheColorModeSwitchMarksTheModeInForce`, em Go.
+    await expect.poll(stageBackground, { message: 'o fundo da amostra não mudou com o modo' }).not.toBe(light)
   })
 
   test('os medidores acusam um texto e um alvo que reprovam', async ({ page }) => {
