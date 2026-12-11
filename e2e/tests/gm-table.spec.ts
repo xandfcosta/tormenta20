@@ -4,13 +4,14 @@ import { expect, type Page, test } from '@playwright/test'
  * A MESA DO MESTRE (ALE-522). Cada caso está aqui porque o navegador é a ÚNICA
  * testemunha:
  *
- *  1. **O nome do sinal.** Nome de ATRIBUTO é minusculado pelo analisador de
- *     HTML, e nenhuma outra camada faz isso. O teste de handler manda um corpo
- *     escrito à mão e passa verde sobre o defeito; jsdom não tem Datastar.
- *  2. **O leiaute da linha da fila** a 390px — jsdom mede zero.
- *  3. **O remendo sem o stream**, que só um navegador com o canal cortado mede.
- *  4. **A centralização do `<dialog>`**, regra do agente do usuário combinada
+ *  1. **O leiaute da linha da fila** a 390px — jsdom mede zero.
+ *  2. **O remendo sem o stream**, que só um navegador com o canal cortado mede.
+ *  3. **A centralização do `<dialog>`**, regra do agente do usuário combinada
  *     com a folha compilada.
+ *
+ * O nome do sinal, que o analisador de HTML minuscula, já não precisa de navegador:
+ * os guardas `TestNoNewSignalBreaksTheNamingStandard` e
+ * `TestEveryPayloadKeyMatchesTheSignalItReads` o prendem no repositório inteiro.
  */
 
 test.use({ storageState: '.auth/user.json' })
@@ -30,45 +31,6 @@ async function bringTheParty(page: Page): Promise<void> {
 }
 
 test.describe('A mesa do mestre', () => {
-  /**
-   * O DEFEITO QUE SÓ O NAVEGADOR MOSTRA.
-   *
-   * Uma chave de atributo escrita em camelCase chega ao Datastar MINÚSCULA,
-   * porque nome de atributo é minusculado pelo analisador — e ele então liga um
-   * sinal NOVO com esse nome. O fio passa a levar os DOIS, e o servidor lê o
-   * declarado: um número plausível no lugar do certo.
-   *
-   * A requisição é interceptada e ABORTADA de propósito: o que se mede é o que
-   * a página manda, e descansar de verdade mexeria nos PV de fichas que outros
-   * specs leem.
-   */
-  test('a qualidade que o mestre escolhe é a que vai no fio', async ({ page }) => {
-    await page.goto(MESA)
-
-    let body: string | null = null
-    await page.route('**/descanso/dia', async (route) => {
-      body = route.request().postData()
-      await route.abort()
-    })
-
-    await page.getByRole('button', { name: 'Cena, descanso e sessão' }).click()
-    await page.getByRole('button', { name: 'Recuperar · dia' }).click()
-    const quality = page.getByRole('group', { name: 'Qualidade do descanso' })
-    await expect(quality).toBeVisible()
-    // O CONTROLE de que o sinal declarado chega ao elemento: sem ele nenhuma
-    // opção nasceria marcada e a tela mentiria antes de qualquer escolha.
-    await expect(quality.getByRole('button', { name: 'Normal' })).toHaveAttribute('aria-pressed', 'true')
-
-    await quality.getByRole('button', { name: 'Luxuosa' }).click()
-    await page.getByRole('button', { name: 'Descansar' }).click()
-
-    await expect.poll(() => body, { message: 'o clique não postou nada' }).not.toBeNull()
-    const signals = JSON.parse(body ?? '{}') as Record<string, unknown>
-    expect(signals.rest_quality, `o fio levou ${body}`).toBe('luxuosa')
-    // E leva UM nome só: dois é exatamente a forma do defeito.
-    expect(Object.keys(signals).filter((k) => k.toLowerCase().includes('quality'))).toHaveLength(1)
-  })
-
   /**
    * A LINHA DA FILA com o − e o + do PV, numa tela de 390: o formato onde a
    * fileira estoura, e estourar aqui é o + saindo pela borda. Quem cede é o

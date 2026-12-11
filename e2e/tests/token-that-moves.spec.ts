@@ -114,23 +114,6 @@ async function aBoardWithOneToken(page: Page) {
   return tableState
 }
 
-test('confirmar um movimento desliza a peça em vez de teleportá-la', async ({ page }) => {
-  const { apagar: erase } = await aBoardWithOneToken(page)
-  try {
-    const positions = await slideOnConfirm(page, 4)
-
-    // TRÊS é o piso do que se pode chamar de deslize: origem, destino e ao menos
-    // um lugar no meio. Um teleporte dá exatamente duas.
-    expect(
-      positions.length,
-      `a peça foi pintada em ${positions.length} posições (${positions.join(' → ')}): ` +
-        'com duas ou menos ela teleportou, que é o defeito que a ALE-174 existe para consertar',
-    ).toBeGreaterThan(2)
-  } finally {
-    await erase()
-  }
-})
-
 /**
  * O ZOOM NÃO É MOVIMENTO, e este caso é a razão de o disparo ser a mudança de
  * `--col`/`--lin` e não uma transição de `left`/`top`.
@@ -147,9 +130,16 @@ test('aproximar o mapa não faz as peças deslizarem', async ({ page }) => {
   try {
     // O CONTROLE vem primeiro, e é a metade que importa: um movimento de
     // verdade TEM de deslizar nesta mesma página. Sem ele, "o zoom não animou"
-    // seria verdade também sobre uma sonda que não está amostrando nada.
+    // seria verdade também sobre uma sonda que não está amostrando nada. E ele é
+    // também a prova de que confirmar DESLIZA: TRÊS posições é o piso do que se
+    // pode chamar de deslize (origem, destino e ao menos um lugar no meio); um
+    // teleporte dá exatamente duas.
     const moving = await slideOnConfirm(page, 3)
-    expect(moving.length, 'o CONTROLE não deslizou: a sonda não está medindo').toBeGreaterThan(2)
+    expect(
+      moving.length,
+      `confirmar pintou a peça em ${moving.length} posições (${moving.join(' → ')}): com duas ou menos ela ` +
+        'teleportou, ou a sonda não está medindo',
+    ).toBeGreaterThan(2)
 
     const approaching = await posicoesPintadas(page, () => page.getByLabel('Aproximar').click(), 600)
     expect(

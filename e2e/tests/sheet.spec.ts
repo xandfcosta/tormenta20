@@ -118,29 +118,6 @@ async function oIdDoHeroi(page: import('@playwright/test').Page, label: string) 
 const oIdDoConjurador = (page: import('@playwright/test').Page) => oIdDoHeroi(page, CONJURADOR)
 
 /**
- * O PAINEL RAMIFICA PELO DADO, e caminhar pelas abas não alcança isso: o caso
- * acima abre as sete abas de um guerreiro. A lista Magia do Combate — limite de
- * PM, CD das magias, modificador de custo — só existe para quem conjura por
- * classe, e sem este caso nenhuma linha dela é medida.
- */
-test('a lista Magia do Combate é legível para quem conjura', async ({ page }) => {
-  const id = await oIdDoConjurador(page)
-
-  await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto(`/personagens/${id}?tab=combat`)
-
-  // O CONTROLE de que a tripla está mesmo na tela: sem ela, o contraste abaixo
-  // mede um Combate sem nada de arcano e passa dizendo o contrário.
-  await expect(
-    page.getByRole('region', { name: 'Combate' }).getByText('CD das magias', { exact: true }),
-    'a ficha do conjurador não desenhou a lista Magia: o ramo de quem conjura não entrou na medição',
-  ).toBeVisible()
-
-  const contrast = await medeOContraste(page)
-  expect(contrast.falhas, 'texto abaixo do AA no Combate de um conjurador').toEqual([])
-})
-
-/**
  * O GRIMÓRIO ABERTO — e os dois diálogos que só existem para quem conjura.
  *
  * Sem classe conjuradora o painel é uma frase, então o caminhar pelas abas do

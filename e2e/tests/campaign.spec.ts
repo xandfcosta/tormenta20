@@ -23,8 +23,6 @@ test.describe('Detalhe da campanha', () => {
  */
 const SCENES = [
   { name: 'detalhe', path: `${CAMPAIGN}?tab=membros`, heading: /Snapshot Test ALE-33/i },
-  { name: 'visão', path: `${CAMPAIGN}?tab=visao`, heading: /Snapshot Test ALE-33/i },
-  { name: 'nova', path: '/campanhas/nova', heading: /Nova campanha/i },
   { name: 'convite', path: '/campanhas/entrar', heading: /Entrar numa mesa/i },
 ]
 

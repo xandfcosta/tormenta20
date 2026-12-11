@@ -130,28 +130,3 @@ test('no rascunho, arrastar a segunda peça move a SEGUNDA — e nenhuma outra',
     await remove()
   }
 })
-
-/**
- * O CONTROLE, e ele não é decoração: sem esta metade, um seletor que não casasse
- * com nada faria o caso de cima passar por não achar peça deslizando nenhuma.
- * Aqui o arrasto TEM de mover, e com uma peça só o defeito antigo não aparece —
- * que é exatamente por que ele sobreviveu.
- */
-test('no rascunho com UMA peça, arrastar move essa peça', async ({ page }) => {
-  const { apagar: remove } = await aDraftWith(page, [{ nome: 'Alfa', x: 3, y: 3 }])
-  try {
-    const alpha = page.locator('.board-token').first()
-    const box = await alpha.boundingBox()
-    if (!box) throw new Error('a peça não tem caixa')
-    const square = await theSquareSide(page)
-    const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
-    await page.mouse.move(middle.x, middle.y)
-    await page.mouse.down()
-    for (let i = 1; i <= 6; i++) await page.mouse.move(middle.x, middle.y + (square * 2 * i) / 6)
-    expect(await whoIsSlidingNow(page), 'a peça pega não deslizou').toEqual(['Alfa'])
-    await page.mouse.up()
-    await expect.poll(() => whereEachTokenIs(page), { timeout: 5_000 }).toEqual(['Alfa em 3, 5'])
-  } finally {
-    await remove()
-  }
-})

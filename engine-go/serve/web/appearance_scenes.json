@@ -26,7 +26,15 @@
       { "address": "/personagens/1?tab=abilities", "session": "gm" },
       { "address": "/personagens/26?tab=conditionals", "session": "player" },
       { "address": "/personagens/1?tab=bag", "session": "gm" },
-      { "address": "/personagens/6?tab=proficiencies", "session": "gm" }
+      { "address": "/personagens/6?tab=proficiencies", "session": "gm" },
+      { "address": "/personagens/1?tab=proficiencies", "session": "gm" },
+      { "address": "/personagens/1?tab=conditionals", "session": "gm" },
+      { "address": "/personagens/1?tab=spells", "session": "gm" },
+      { "address": "/personagens/3?tab=expertises", "session": "gm" },
+      { "address": "/personagens/3?tab=bag", "session": "gm" },
+      { "address": "/personagens/3?tab=proficiencies", "session": "gm" },
+      { "address": "/personagens/3?tab=conditionals", "session": "gm" },
+      { "address": "/personagens/3?tab=abilities", "session": "gm" }
     ]
   },
   "master": {
