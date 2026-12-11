@@ -24,6 +24,10 @@ func TestTheBoughtHorseSheetMountsTheHorse(t *testing.T) {
 			t.Errorf("a folha do cavalo comprado não diz %q", want)
 		}
 	}
+	// O animal não se veste nem se empunha: a folha dele não oferece o Equipar.
+	if strings.Contains(sheet, ">Vestir<") || strings.Contains(sheet, "Empunhar (1 mão)") {
+		t.Error("a folha do cavalo oferece vesti-lo ou empunhá-lo")
+	}
 	if refusal := powerCommand(t, f, id, "monta/"+key, ""); refusal != "" {
 		t.Fatalf("montar o cavalo comprado foi recusado: %q", refusal)
 	}

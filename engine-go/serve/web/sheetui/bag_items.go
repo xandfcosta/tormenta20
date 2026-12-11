@@ -240,7 +240,8 @@ func itemPlaces(catalog *book.Item) []equipChoice {
 		return []equipChoice{save, {Slot: "vested", Label: "Vestir"},
 			{Slot: "wielded", Label: "Empunhar (1 mão)"}, {Slot: "wielded2", Label: "Empunhar (2 mãos)"}}
 	}
-	if catalog.Category == "consumable" || catalog.Category == "meal" {
+	// O que se consome não se veste, e o animal comprado também não: ele é parceiro, e se monta pela folha (p162).
+	if catalog.Category == "consumable" || catalog.Category == "meal" || catalog.Category == "animal" {
 		return []equipChoice{save}
 	}
 	if catalog.Equip == "vested" {
