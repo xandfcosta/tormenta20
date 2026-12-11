@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -149,5 +150,34 @@ func TestTheHuntingDogServesWhatTheCharacterCanUse(t *testing.T) {
 	pursuer := onlyPartner(t, world, trained(humanWith(1, dog)))
 	if refusal := pursuer.MountRefusal; !strings.Contains(refusal, "não é uma montaria") || strings.Contains(refusal, "Por nível") {
 		t.Errorf("montar o cão perseguidor recusa com %q; want que ele não é montaria, sem mandar a Por nível", refusal)
+	}
+}
+
+// O animal cujo verbete cita um tipo de parceiro que o catálogo não tem sumiria da lista sem aviso: o motor só
+// lista o tipo que acha. Todo tipo de todo animal comprado tem de existir, e o iniciante dele também (p162).
+func TestEveryBoughtAnimalNamesAPartnerTypeThatExists(t *testing.T) {
+	book := primeBook(t)
+	animals := 0
+	for _, item := range book.itemsByID {
+		if item.Partner == nil {
+			continue
+		}
+		animals++
+		if len(item.Partner.Types) == 0 {
+			t.Errorf("o %s declara parceiro sem tipo nenhum", item.ID)
+		}
+		for _, option := range item.Partner.Types {
+			kind := book.partnerTypes[option.Type]
+			if kind == nil {
+				t.Errorf("o %s cita o tipo de parceiro %q, que não está em transcript.PartnerTypes", item.ID, option.Type)
+				continue
+			}
+			if !slices.ContainsFunc(kind.Tiers, func(tier PartnerTier) bool { return tier.Tier == boughtTier }) {
+				t.Errorf("o %s é %s, e o tipo não tem o patamar %s que todo animal comprado tem (p162)", item.ID, kind.ID, boughtTier)
+			}
+		}
+	}
+	if animals == 0 {
+		t.Fatal("nenhum item declara parceiro: o guarda não mediu nada")
 	}
 }
