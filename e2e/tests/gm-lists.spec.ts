@@ -118,6 +118,11 @@ test('o menu do mestre segura todas as paradas nas larguras em que aparece', asy
  *
  * Ele CAMINHA pelo menu em vez de trazer uma lista de paradas: a parada que entrar
  * amanhã já nasce medida.
+ *
+ * O DIÁLOGO ABRE UMA VEZ, na primeira parada que filtra: o que muda de uma parada
+ * para outra é se o botão e os filtros em linha aparecem na largura certa, e isso
+ * é CSS sem clique. Que o botão aponte para um diálogo que existe na página é do
+ * `TestEveryMasterStopWithFiltersHasTheirDialog`, em Go.
  */
 test('abaixo do desktop os filtros abrem num diálogo, e no desktop ficam à vista', async ({ page }) => {
   await page.goto('/mestre/bestiario')
@@ -149,6 +154,7 @@ test('abaixo do desktop os filtros abrem num diálogo, e no desktop ficam à vis
       const where = `${waypoint} a ${form.width}×${form.height}`
       await expect(opener, `sem o botão, os filtros de ${where} ficam inalcançáveis`).toBeVisible()
       await expect(inline, `os filtros de ${where} ainda ocupam a cena`).toBeHidden()
+      if (withFilters > 1) continue
       await opener.click()
       await expect(dialog.getByRole('button').nth(1), `o diálogo de ${where} não mostrou os filtros`).toBeVisible()
       await dialog.getByRole('button', { name: 'Fechar' }).click()
