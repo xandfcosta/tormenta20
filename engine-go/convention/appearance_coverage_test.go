@@ -1,12 +1,12 @@
 package convention
 
 import (
-	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
+	"t20engine/serve/web"
 	"testing"
 )
 
@@ -53,24 +53,6 @@ import (
 // `{falhas, medidos}` e o spec recusa um `medidos` baixo demais — é assim que "a
 // cena não carregou" deixa de parecer "nada reprovou".
 const appearanceScenesFile = "serve/web/appearance_scenes.json"
-
-type appearanceScene struct {
-	// Visits são os endereços a medir — plural porque uma cena desenha telas
-	// diferentes e, em duas delas, para PAPÉIS diferentes. A Mesa é o caso: o
-	// mestre e o jogador recebem metades distintas do mesmo endereço, e medir só
-	// uma é medir metade (ALE-276).
-	Visits []appearanceVisit `json:"visits"`
-}
-
-type appearanceVisit struct {
-	Address string `json:"address"`
-	Session string `json:"session"`
-	// ColorScheme mede a visita num modo: vazio é o claro, e `dark` é o escuro.
-	ColorScheme string `json:"colorScheme,omitempty"`
-	// GeometryMeasuredBy é o endereço da visita irmã que mede esta mesma geometria no celular, quando
-	// esta só troca a COR (o modo escuro, o tom do selo). A visita roda só no desktop.
-	GeometryMeasuredBy string `json:"geometryMeasuredBy,omitempty"`
-}
 
 // Uma visita que dispensa o caso do celular aponta para a irmã que o roda. Sem esta ligação, a irmã
 // apagada ou renomeada deixaria a geometria daquela tela sem medida nenhuma, e o spec ficaria verde.
@@ -202,7 +184,7 @@ func packageCallsWritePage(t *testing.T, dir string) bool {
 }
 
 // registeredScenes lê o registro que o spec de aparência percorre.
-func registeredScenes(t *testing.T) map[string]appearanceScene {
+func registeredScenes(t *testing.T) map[string]web.AppearanceScene {
 	t.Helper()
 	// RASTREADO, e não só presente: um registro que existe na bancada e não no
 	// índice é um guarda que a CI nunca executa — a forma mais cara de verde.
@@ -216,14 +198,11 @@ func registeredScenes(t *testing.T) map[string]appearanceScene {
 			appearanceScenesFile)
 	}
 
-	body, err := os.ReadFile(filepath.Join("..", appearanceScenesFile))
+	// A LEITURA é do `web.AppearanceScenes`, o leitor que o `serve/api` também usa: o arquivo embutido é
+	// o mesmo que o `git ls-files` acima conferiu.
+	scenes, err := web.AppearanceScenes()
 	if err != nil {
-		t.Fatalf("ler %s: %v\nEle é o outro lado deste guarda: sem ele não há o que comparar",
-			appearanceScenesFile, err)
-	}
-	var scenes map[string]appearanceScene
-	if err := json.Unmarshal(body, &scenes); err != nil {
-		t.Fatalf("%s não é JSON válido: %v", appearanceScenesFile, err)
+		t.Fatal(err)
 	}
 	for name, scene := range scenes {
 		if len(scene.Visits) == 0 {

@@ -2,12 +2,11 @@ package api
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"sort"
 	"strings"
+	"t20engine/serve/web"
 	"testing"
 
 	"golang.org/x/net/html"
@@ -79,15 +78,9 @@ func TestEverySceneDeclaresTheKeyboardGrammar(t *testing.T) {
 	s := newTestServer(t, "mestre@t20.local")
 	applySeedFile(t, s)
 
-	raw, err := os.ReadFile("../web/appearance_scenes.json")
+	registry, err := web.AppearanceScenes()
 	if err != nil {
-		t.Fatalf("ler o registro de cenas: %v", err)
-	}
-	var registry map[string]struct {
-		Visits []struct{ Address, Session string } `json:"visits"`
-	}
-	if err := json.Unmarshal(raw, &registry); err != nil {
-		t.Fatalf("o registro de cenas não é o JSON esperado ({cena: {visits: [{address, session}]}}): %v", err)
+		t.Fatal(err)
 	}
 	tokens := map[string]string{}
 	for session, email := range map[string]string{"gm": "mestre@t20.local", "player": "jogador@t20.local"} {
