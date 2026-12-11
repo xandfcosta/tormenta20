@@ -9,10 +9,9 @@ import type { Page } from '@playwright/test'
  * até a vez de cada uma, e cobrá-las aqui reprovaria a transição inteira no
  * primeiro dia.
  *
- * O alvo é 44 nos DOIS lados, e não o círculo de 24px do WCAG 2.5.8 que o
- * `touch-targets.ts` mede: o dono decidiu o piso do 2.5.5 (AAA) para o sistema
- * novo. Por isso este medidor é outro, e não um parâmetro daquele — a regra do
- * espaçamento de lá não existe aqui.
+ * O alvo é 44 nos DOIS lados, e não o círculo de 24px do WCAG 2.5.8: o dono
+ * decidiu o piso do 2.5.5 (AAA) para o sistema novo, e a regra de espaçamento
+ * do 2.5.8 não existe aqui.
  *
  * A EXCEÇÃO `Inline` da 2.5.5 vale, porque a norma que o dono escolheu a tem: o elo
  * citado no meio de uma frase do livro não pode medir 44 sem desmontar o parágrafo.

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { sendGesture } from './support/gesture'
 
 // A CÓPIA DE CAMPANHA, do convite à ficha que se atualiza sozinha. E2e porque o caminho atravessa três
 // telas, e porque a ficha solta só se atualiza por um fluxo ao vivo que nenhum teste de Go vê chegar.
@@ -20,10 +21,16 @@ test('o rascunho entra na mesa, a cópia aparece na lista e a ficha dela acompan
     await page.goto('/personagens')
     const card = page.locator('.ds-cast-card', { hasText: DRAFT })
     if (!(await card.getByText('Nas mesas').count())) {
-      await page.goto('/campanhas/entrar?token=seedtoken-03')
-      await page.locator('label', { hasText: DRAFT }).click()
-      await page.getByRole('button', { name: 'Entrar na mesa' }).click()
-      await expect(page).not.toHaveURL(/entrar/)
+      // O convite vai pelo POST da carta: a carta pela tela é do invite.spec, e o
+      // assunto daqui é a ficha da cópia.
+      const draftHref = await page.getByRole('link', { name: `Abrir ficha de ${DRAFT}` }).getAttribute('href')
+      const characterId = /\/personagens\/(\d+)/.exec(draftHref ?? '')?.[1] ?? ''
+      expect(characterId, `a semente não tem o rascunho ${DRAFT}`).not.toBe('')
+      const joined = await page.request.post('/campanhas/entrar', {
+        form: { token: 'seedtoken-03', characterId },
+        maxRedirects: 0,
+      })
+      expect(joined.status(), `o convite recusou o rascunho: ${(await joined.text()).slice(0, 300)}`).toBe(303)
       await page.goto('/personagens')
     }
     await expect(card).toContainText('Nas mesas')
@@ -58,11 +65,7 @@ test('o rascunho entra na mesa, a cópia aparece na lista e a ficha dela acompan
 
     const other = await second.newPage()
     await other.goto(`/personagens/${copyID}`)
-    const reply = await other.request.post(`/personagens/${copyID}/vitais/pv/-1`, {
-      headers: { 'datastar-request': 'true' },
-      data: {},
-    })
-    expect(reply.ok(), `o dano pela outra aba respondeu ${reply.status()}`).toBeTruthy()
+    expect(await sendGesture(other, `/personagens/${copyID}/vitais/pv/-1`), 'o dano pela outra aba foi recusado').toBe('')
 
     await expect
       .poll(hp, { timeout: 8000, message: 'a ficha aberta não soube do dano dado pela outra aba' })

@@ -74,11 +74,7 @@ for (const pointer of ['mouse', 'touch'] as const) {
       // O CAMPO, AINDA FOCADO, MOSTRA O VALOR NOVO: é o que ele grava quando o foco sair dele. Se o redesenho
       // poupasse o campo focado, a saída gravaria o valor escrito por cima do que o `+` gravou.
       await expect(field, 'o campo focado ainda mostra o valor escrito depois do +').toHaveValue(String(written + 1))
-
-      field = await strengthField(page, id)
-      await expect(field, `escrito ${written} e tocado o +, a Força livre devia ser ${written + 1}`).toHaveValue(
-        String(written + 1),
-      )
+      // Que o valor ficou gravado é do `sheetui_attribute_sum_test.go`; reabrir a ficha aqui só repetiria o Go.
     } finally {
       await tidyUp(`a Força do ${TANQUE} fora do valor da semente`, async () => {
         field = await strengthField(page, id)

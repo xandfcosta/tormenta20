@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"sync"
 	"t20engine/app"
 	"t20engine/app/initiative"
 	"t20engine/domain/book"
@@ -24,6 +25,7 @@ import (
 // as dezenas de chamadores que não se importam com o papel seguirem iguais.
 func newTestServer(t *testing.T, adminEmails ...string) *Server {
 	t.Helper()
+	runsInParallel(t)
 	// Copiado do molde já migrado, e não migrado do zero (ver `db/testdb`): são
 	// ~3.400 migrações a menos na suíte.
 	path := bancoDeTeste(t)
@@ -458,3 +460,22 @@ func TestEndSceneEndDay(t *testing.T) {
 		}
 	})
 }
+
+// A bancada põe todo teste em PARALELO: são mais de mil e quinhentos, cada um com servidor e banco próprios, e
+// em série o pacote levava quase um minuto. O que um teste NÃO pode fazer na bancada paralela é mudar estado
+// de pacote (variável global, ambiente, relógio de mentira) — o `docs/tests.md` tem a regra.
+//
+// A marca é uma vez por teste: um teste que monta dois servidores chamaria o `t.Parallel` duas vezes, e o
+// segundo entra em pânico.
+var parallelDecided sync.Map // *testing.T → já decidido
+
+func runsInParallel(t *testing.T) {
+	if _, decided := parallelDecided.LoadOrStore(t, true); !decided {
+		t.Parallel()
+	}
+}
+
+// staysInSeries tira o teste da bancada paralela, e vem na PRIMEIRA linha dele, antes da bancada. É para o
+// teste que mede o processo inteiro: o `testing.AllocsPerRun` entra em pânico num teste paralelo, e com
+// outros testes rodando junto a contagem também não seria só dele.
+func staysInSeries(t *testing.T) { parallelDecided.Store(t, true) }

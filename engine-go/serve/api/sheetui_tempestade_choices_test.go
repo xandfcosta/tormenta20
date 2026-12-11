@@ -75,21 +75,6 @@ func TestTheParallelChoicesDialogOpensOneStepAtATime(t *testing.T) {
 	}
 }
 
-func textOf(n *html.Node) string {
-	var b strings.Builder
-	var walk func(*html.Node)
-	walk = func(n *html.Node) {
-		if n.Type == html.TextNode {
-			b.WriteString(n.Data)
-		}
-		for c := n.FirstChild; c != nil; c = c.NextSibling {
-			walk(c)
-		}
-	}
-	walk(n)
-	return b.String()
-}
-
 func renderNode(t *testing.T, n *html.Node) string {
 	t.Helper()
 	var b strings.Builder

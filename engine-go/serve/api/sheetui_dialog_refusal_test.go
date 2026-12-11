@@ -31,37 +31,6 @@ func refusedOnTab(t *testing.T, f sceneFixture, id int64, tab string) *html.Node
 	return doc
 }
 
-func dialogsIn(n *html.Node) []*html.Node {
-	found := []*html.Node{}
-	if n.Type == html.ElementNode && n.Data == "dialog" {
-		found = append(found, n)
-	}
-	for child := n.FirstChild; child != nil; child = child.NextSibling {
-		found = append(found, dialogsIn(child)...)
-	}
-	return found
-}
-
-func attrOf(n *html.Node, name string) string {
-	for _, a := range n.Attr {
-		if a.Key == name {
-			return a.Val
-		}
-	}
-	return ""
-}
-
-func alertsIn(n *html.Node) []*html.Node {
-	found := []*html.Node{}
-	if n.Type == html.ElementNode && attrOf(n, "role") == "alert" {
-		found = append(found, n)
-	}
-	for child := n.FirstChild; child != nil; child = child.NextSibling {
-		found = append(found, alertsIn(child)...)
-	}
-	return found
-}
-
 func humanWithAGeneralPower(t *testing.T) (sceneFixture, int64) {
 	t.Helper()
 	f, id := humanBarbarian(t)
@@ -80,7 +49,7 @@ func TestEverySheetDialogShowsTheRefusal(t *testing.T) {
 		for _, dialog := range dialogsIn(refusedOnTab(t, f, id, tab)) {
 			seen++
 			if !strings.Contains(textOf(dialog), twoPowersRefusal) || len(alertsIn(dialog)) == 0 {
-				t.Errorf("aba %s: o diálogo %q não mostra a recusa: use o `sheetDialog`", tab, attrOf(dialog, "id"))
+				t.Errorf("aba %s: o diálogo %q não mostra a recusa: use o `sheetDialog`", tab, attr(dialog, "id"))
 			}
 		}
 	}
@@ -118,7 +87,7 @@ func TestNoRefusalDrawsNoAlertInTheDialogs(t *testing.T) {
 	for _, dialog := range dialogsIn(doc) {
 		for _, alert := range alertsIn(dialog) {
 			if strings.TrimSpace(textOf(alert)) == "" {
-				t.Errorf("o diálogo %q desenha um alerta vazio", attrOf(dialog, "id"))
+				t.Errorf("o diálogo %q desenha um alerta vazio", attr(dialog, "id"))
 			}
 		}
 	}
@@ -129,11 +98,11 @@ func TestEachSheetDialogHasOneRefusal(t *testing.T) {
 	f, id := humanWithAGeneralPower(t)
 	for _, tab := range []string{"expertises", "combat", "bag", "proficiencies", "conditionals", "abilities", "spells"} {
 		for _, dialog := range dialogsIn(refusedOnTab(t, f, id, tab)) {
-			if attrOf(dialog, "id") == "power-choices" {
+			if attr(dialog, "id") == "power-choices" {
 				continue // um por passo, e só o passo aberto aparece
 			}
 			if alerts := alertsIn(dialog); len(alerts) > 1 {
-				t.Errorf("aba %s: o diálogo %q tem %d alertas", tab, attrOf(dialog, "id"), len(alerts))
+				t.Errorf("aba %s: o diálogo %q tem %d alertas", tab, attr(dialog, "id"), len(alerts))
 			}
 		}
 	}

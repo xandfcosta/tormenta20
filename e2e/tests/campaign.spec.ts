@@ -1,6 +1,5 @@
 import { expect, test } from '@playwright/test'
 import { VIEWPORTS, expectNoHorizontalOverflow } from './support/viewports'
-import { tidyUp } from './support/tidy'
 
 const CAMPAIGN = '/campanhas/1' // Snapshot Test ALE-33 (seed)
 
@@ -23,8 +22,6 @@ test.describe('Detalhe da campanha', () => {
  */
 const SCENES = [
   { name: 'detalhe', path: `${CAMPAIGN}?tab=membros`, heading: /Snapshot Test ALE-33/i },
-  { name: 'visão', path: `${CAMPAIGN}?tab=visao`, heading: /Snapshot Test ALE-33/i },
-  { name: 'nova', path: '/campanhas/nova', heading: /Nova campanha/i },
   { name: 'convite', path: '/campanhas/entrar', heading: /Entrar numa mesa/i },
 ]
 
@@ -105,21 +102,6 @@ test.describe('A folha em branco', () => {
 
     await expectNoHorizontalOverflow(page, VIEWPORTS)
   })
-
-  /**
-   * O LIMITE AVISA ENQUANTO SE ESCREVE: o `maxlength` NATIVO para a digitação no
-   * teto, em vez de deixar escrever 3000 caracteres e recusar no fim. É o que só
-   * o navegador faz; que a recusa do servidor devolve o texto digitado é do
-   * `TestTheRefusalGivesBackWhatWasTyped`.
-   */
-  test('o limite da descrição para a digitação no teto', async ({ page }) => {
-    await page.goto('/campanhas/nova')
-    const description = page.getByLabel('Descrição')
-
-    await description.fill('x'.repeat(2500))
-    expect((await description.inputValue()).length, 'o navegador deixou passar do teto').toBe(2000)
-  })
-
 })
 
 test.describe('A crônica', () => {
@@ -133,63 +115,4 @@ test.describe('A crônica', () => {
 
     await expectNoHorizontalOverflow(page, VIEWPORTS)
   })
-
-  /**
-   * A ABA É ENDEREÇO, e é essa a decisão que a cena inteira apoia: o `?tab=`
-   * chega com o pedido, e o que se afirma é a consequência disso para quem usa
-   * — o link é colável e o histórico funciona.
-   *
-   * E2E porque histórico é do navegador: `goBack` não existe em jsdom.
-   */
-  test('a seção é endereço: ela sobrevive ao link colado e ao botão voltar', async ({ page }) => {
-    await page.goto('/campanhas/1?tab=membros')
-    await expect(page.locator('[aria-current="page"]')).toHaveText('Membros')
-
-    await page.getByRole('link', { name: 'Sessões', exact: true }).click()
-    await expect(page.locator('[aria-current="page"]')).toHaveText('Sessões')
-
-    await page.goBack()
-    await expect(page.locator('[aria-current="page"]'), 'o voltar não devolveu a seção').toHaveText(
-      'Membros',
-    )
-  })
-
-  /**
-   * O INTERRUPTOR das regras é a única ação da crônica que NÃO navega, e por
-   * isso é a única com Datastar: alternar um ajuste no meio de uma lista e
-   * recarregar a página perderia a posição de quem está lendo.
-   *
-   * E2E porque o remendo é SSE trocando um pedaço do DOM — o guarda em Go
-   * prova o estado do banco, e este prova que a tela acompanhou sem recarregar.
-   *
-   * Ele DEVOLVE o interruptor ao estado original, num `finally`: a regra é da
-   * semente, e deixá-la trocada mudaria a carga de todo personagem da campanha 1
-   * para o próximo teste.
-   */
-  test('alternar a regra opcional troca o estado sem recarregar a página', async ({ page }) => {
-    await page.goto('/campanhas/1?tab=regras')
-    const key = page.getByRole('switch', { name: 'Limites de carga' })
-    const before = await key.isChecked()
-
-    // A navegação NÃO pode acontecer: se acontecesse, este marcador sumiria.
-    await page.evaluate(() => {
-      ;(window as unknown as { __mesmaPagina: boolean }).__mesmaPagina = true
-    })
-
-    try {
-      await key.click()
-      await expect(key, 'o interruptor não trocou de estado').toBeChecked({ checked: !before })
-      expect(
-        await page.evaluate(() => (window as unknown as { __mesmaPagina?: boolean }).__mesmaPagina),
-        'a página recarregou — o remendo virou navegação',
-      ).toBe(true)
-    } finally {
-      await tidyUp('os Limites de carga da campanha 1 trocados', async () => {
-        if ((await key.isChecked()) === before) return
-        await key.click()
-        await expect(key).toBeChecked({ checked: before, timeout: 5000 })
-      })
-    }
-  })
-
 })

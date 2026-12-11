@@ -91,8 +91,8 @@ test('o elo mostra o conceito por cima, sem tirar a pessoa da regra que lia', as
 
   await link.click()
 
-  expect(await crate.evaluate((d: HTMLDialogElement) => d.open)).toBe(true)
-  await expect(crate).toContainText('Medo capaz de prejudicar o alvo')
+  // O que a caixa traz é do `TestTheEntryBoxCarriesTheWholeCard`, em Go; aqui, que ela ABRE.
+  await expect.poll(() => crate.evaluate((d: HTMLDialogElement) => d.open)).toBe(true)
   // A CENA CONTINUA: o endereço não mudou e a condição que se estava lendo está
   // lá atrás. Era isso que a navegação para uma busca destruía.
   expect(page.url()).toContain('/mestre/condicoes')

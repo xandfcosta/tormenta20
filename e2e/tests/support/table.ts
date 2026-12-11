@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test'
+import { sendGesture } from './gesture'
 
 /**
  * A MESA DESCARTÁVEL e os passos que chegam ao tabuleiro.
@@ -97,8 +98,7 @@ export async function putATokenOnTheMap(page: Page): Promise<void> {
  */
 export async function putTheTokenOnTurn(page: Page, table: string): Promise<void> {
   for (const path of ['/cena/iniciar/acao', '/iniciativa/proxima-vez']) {
-    const reply = await page.request.post(table + path, { headers: { 'datastar-request': 'true' }, data: {} })
-    expect(reply.ok(), `${path} respondeu ${reply.status()}`).toBeTruthy()
+    expect(await sendGesture(page, table + path), `${path} foi recusado`).toBe('')
   }
   await expect(page.locator('.board-token-on-turn'), 'nenhuma peça entrou na vez').toHaveCount(1)
 }

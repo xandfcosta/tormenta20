@@ -50,8 +50,8 @@ import { expect, type Page } from '@playwright/test'
  * achadas.
  *
  * As TRÊS CHAVES ficam em português, contra a regra de idioma, porque é a
- * grafia dos outros medidores da casa (`contrast.ts`,
- * `touch-targets.ts`): renomear só estas forkaria a convenção em duas grafias,
+ * grafia dos outros medidores da casa (`contrast.ts`, `ds-floors.ts`): renomear
+ * só estas forkaria a convenção em duas grafias,
  * que é pior. Trocá-las é varredura, e essa é decisão própria.
  */
 export type FocusRingMeasurement = { falhas: string[]; medidos: number; caras: string[] }

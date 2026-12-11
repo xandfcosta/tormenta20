@@ -19,6 +19,7 @@ import (
 // não tem teto aqui: a carga a menos por membro custa ~900 alocações, perto demais
 // do que a ficha cresce de uma fatia para outra.
 func TestTheDragPreviewLoadsNoSheet(t *testing.T) {
+	staysInSeries(t)
 	f := newSceneFixture(t)
 	for _, name := range []string{"Ana", "Bento", "Caio", "Dora", "Enzo"} {
 		seedMember(t, f.s, f.campaignID, seedCharacterAtLevel(t, f.s, f.player, name, "Guerreiro", 5, 0, 0))

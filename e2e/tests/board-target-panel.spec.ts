@@ -1,5 +1,6 @@
 import { type Page, expect, test } from '@playwright/test'
 import { openTheBoard, putACombatantInTheTracker } from './support/table'
+import { sendGesture } from './support/gesture'
 
 /**
  * AGIR NO TABULEIRO (ALE-660): tocar na peça de outro escolhe o alvo da vez e abre o painel das ações.
@@ -13,11 +14,8 @@ import { openTheBoard, putACombatantInTheTracker } from './support/table'
  */
 const MESA = '/campanhas/8/sessoes/11'
 const OGRO = 'Ogro do Painel'
-const ds = { headers: { 'datastar-request': 'true' } }
-
 async function post(page: Page, path: string, data: Record<string, unknown> = {}): Promise<void> {
-  const reply = await page.request.post(MESA + path, { ...ds, data })
-  expect(reply.ok(), `${path} respondeu ${reply.status()}`).toBeTruthy()
+  expect(await sendGesture(page, MESA + path, data), `${path} foi recusado`).toBe('')
 }
 
 test('tocar na peça de outro escolhe o alvo da vez e abre o painel das ações', async ({ browser }) => {

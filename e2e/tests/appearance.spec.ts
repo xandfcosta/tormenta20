@@ -152,6 +152,9 @@ for (const [label, scene] of Object.entries(MEASURED_SCENES)) {
       // coarse`, que sobe o controle para 44px. O corte lateral mede aqui pela
       // mesma razão — conteúdo que não cabe a 390px é conteúdo que ninguém
       // alcança (ALE-342), e o celular de verdade desenha os controles de toque.
+      // Visita que só troca a cor da irmã não roda o celular: alvo de toque e corte lateral seriam
+      // a mesma geometria medida duas vezes.
+      if (visit.geometryMeasuredBy) return
       test.describe('no celular', () => {
         test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
@@ -223,9 +226,9 @@ test.describe('os pisos do sistema Tempestade', () => {
     const light = await stageBackground()
 
     await page.getByRole('button', { name: 'Escuro', exact: true }).click()
-    await expect(page.getByRole('button', { name: 'Escuro', exact: true })).toHaveAttribute('aria-pressed', 'true')
 
-    expect(await stageBackground(), 'o fundo da amostra não mudou com o modo').not.toBe(light)
+    // O `aria-pressed` do botão é do `TestTheColorModeSwitchMarksTheModeInForce`, em Go.
+    await expect.poll(stageBackground, { message: 'o fundo da amostra não mudou com o modo' }).not.toBe(light)
   })
 
   test('os medidores acusam um texto e um alvo que reprovam', async ({ page }) => {

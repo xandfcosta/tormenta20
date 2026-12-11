@@ -4,10 +4,11 @@ import { putACombatantInTheTracker } from './support/table'
 /**
  * O REALTIME COM DOIS CLIENTES na Mesa.
  *
- * Por que e2e — e é o fluxo AO VIVO ENTRE DOIS CLIENTES, a justificativa que o
- * guia da casa nomeia: um handler que publicasse para a sala errada, ou para o
- * próprio remetente, passaria por todo teste de handler em Go e por todo caso de
- * uma aba só. O mestre veria a própria ação e o jogador não veria nada.
+ * Por que e2e: o que o Go não vê é o REMENDO POUSANDO na outra tela — o
+ * Datastar morfando o quadro do fluxo no DOM do jogador, e a ficha que se repede
+ * pelo sinal. Se o gesto chega ao fluxo certo, redigido pelo papel, é pergunta
+ * do servidor, e mora em `serve/api/table_two_clients_test.go`: a condição, o
+ * fim da cena e a cortina estão lá, e não aqui.
  *
  * SERIAL, e numa sessão só destes casos: eles escrevem uns sobre os outros, e a
  * 5 não é a das outras suítes.
@@ -65,12 +66,6 @@ async function garanteACena(page: Page) {
   await expect(start, 'a cena não começou').toHaveCount(0)
 }
 
-/** Encerra a cena pelo ⋯ do mestre. */
-async function encerraACena(page: Page) {
-  await page.getByRole('button', { name: 'Cena, descanso e sessão' }).click()
-  await page.getByRole('button', { name: 'Encerrar a cena' }).click()
-}
-
 test('o que o mestre põe na fila aparece na tela do jogador', async ({ browser }) => {
   const echo = `Eco de teste ${Date.now()}`
   const { telaDoMestre: gmScreen, telaDoJogador: playerScreen, fecha: closes } = await asDuasTelas(browser)
@@ -94,138 +89,6 @@ test('o que o mestre põe na fila aparece na tela do jogador', async ({ browser 
 
     await tiraDaFila(gmScreen, echo)
     await expect(fila.getByText(echo)).toHaveCount(0)
-  } finally {
-    await closes()
-  }
-})
-
-/**
- * A CONDIÇÃO QUE O MESTRE APLICA CHEGA À TELA DO JOGADOR.
- *
- * Ela é afirmada na FILA e não na ficha embutida, e a diferença é de desenho:
- * a superfície "Minha ficha" da Mesa não é região do stream (ver
- * `mesaView.MinhaFicha`), então ela se atualiza pelos comandos DELA e não pelo
- * que o mestre faz. Quem mostra a condição ao vivo é a linha do combatente, que
- * é remendada — e é ela que prova o que este caso existe para provar: a
- * mensagem saiu de um navegador e chegou no outro, na sala certa.
- */
-test('a condição que o mestre aplica aparece na fila do jogador', async ({ browser }) => {
-  const target = `Condenado ${Date.now()}`
-  const { telaDoMestre: gmScreen, telaDoJogador: playerScreen, fecha: closes } = await asDuasTelas(browser)
-  try {
-    await garanteACena(gmScreen)
-    await playerScreen.getByRole('button', { name: 'Mesa', exact: true }).click()
-    await poeNaFila(gmScreen, target)
-
-    // ESCOPADO À FILA — ver o caso acima: o nome do combatente também é uma
-    // `<option>` da barra de alvo, e o navegador a esconde.
-    const fila = playerScreen.locator('#table-tracker')
-    // O CONTROLE: a linha chegou limpa antes. Sem ele, uma condição herdada de
-    // outra corrida faria o caso passar sem nada ter propagado.
-    await expect(fila.getByText(target).first()).toBeVisible()
-    await expect(playerScreen.getByTitle(/Abalado|-2 em testes/).first()).toHaveCount(0)
-
-    await gmScreen.getByRole('button', { name: `Abrir ${target}` }).click()
-    await gmScreen.locator('dialog[open]').getByRole('button', { name: '+ Aplicar condição' }).click()
-    await gmScreen.locator('#gm-conditions').getByRole('button', { name: 'Abalado', exact: true }).click()
-    await gmScreen.keyboard.press('Escape')
-    await gmScreen.keyboard.press('Escape')
-
-    // E a tela do jogador aprende sozinha, sem recarregar. É a issue inteira.
-    await expect(fila.getByText(/^abalado$/i).first()).toBeVisible()
-
-    await tiraDaFila(gmScreen, target)
-    await expect(fila.getByText(target)).toHaveCount(0)
-  } finally {
-    await closes()
-  }
-})
-
-/**
- * A CENA como cortina: o mestre encerra e a fila SOME da mesa, enquanto
- * continua inteira na tela dele.
- *
- * As duas metades importam. Sumir da mesa é a regra; CONTINUAR na tela do
- * mestre é o que separa "redigi o que vai para a mesa" de "apaguei a fila" — e a
- * segunda leitura passaria verde afirmando só a primeira.
- */
-test('encerrar a cena tira a fila da mesa sem tirá-la do mestre', async ({ browser }) => {
-  const echo = `Cortina de teste ${Date.now()}`
-  const { telaDoMestre: gmScreen, telaDoJogador: playerScreen, fecha: closes } = await asDuasTelas(browser)
-  try {
-    await garanteACena(gmScreen)
-    await playerScreen.getByRole('button', { name: 'Mesa', exact: true }).click()
-    await poeNaFila(gmScreen, echo)
-    // ESCOPADO À FILA — ver o primeiro caso deste arquivo.
-    const fila = playerScreen.locator('#table-tracker')
-    await expect(fila.getByText(echo).first()).toBeVisible()
-
-    await encerraACena(gmScreen)
-
-    await expect(fila.getByText(echo)).toHaveCount(0)
-    await expect(
-      gmScreen.locator('#table-tracker').getByText(echo).first(),
-      'a fila sumiu da tela do MESTRE: isso é apagar, não redigir',
-    ).toBeVisible()
-
-    // E volta pelo mesmo caminho: a fila estava guardada o tempo todo.
-    await garanteACena(gmScreen)
-    await expect(fila.getByText(echo).first()).toBeVisible()
-
-    await tiraDaFila(gmScreen, echo)
-  } finally {
-    await closes()
-  }
-})
-
-/**
- * O TABULEIRO atravessa a mesa, e a CORTINA o esconde sem apagá-lo. Os dois no
- * mesmo caso porque são o mesmo mecanismo — estado que sai REDIGIDO por papel —
- * e montar um tabuleiro custa caro demais para pagar duas vezes.
- */
-test('o tabuleiro que o mestre abre aparece na tela do jogador, e a cortina o esconde', async ({
-  browser,
-}) => {
-  test.setTimeout(90_000)
-  const place = `Cripta de teste ${Date.now()}`
-  const theBoard = new RegExp(`Tabuleiro · ${place}`)
-  const { telaDoMestre: gmScreen, telaDoJogador: playerScreen, fecha: closes } = await asDuasTelas(browser)
-  try {
-    await playerScreen.getByRole('button', { name: 'Tabuleiro', exact: true }).click()
-
-    // O terreno pode ter sobrado de outra corrida: encerrar antes é o que faz o
-    // caso medir o tabuleiro DELE e não o ambiente.
-    const end = gmScreen.getByRole('button', { name: 'Encerrar o tabuleiro' })
-    if (await end.count()) {
-      await end.first().click()
-      await gmScreen.getByRole('dialog').getByRole('button', { name: 'Encerrar' }).click()
-    }
-    await gmScreen.getByRole('button', { name: 'Abrir tabuleiro' }).first().click()
-    await gmScreen.locator('#new-place-field').fill(place)
-    await gmScreen.getByRole('dialog').getByRole('button', { name: 'Abrir' }).click()
-    await expect(gmScreen.getByRole('region', { name: theBoard })).toBeVisible()
-
-    await expect(
-      playerScreen.getByRole('region', { name: theBoard }),
-      'o tabuleiro do mestre não chegou à mesa',
-    ).toBeVisible()
-
-    // A CORTINA: o tabuleiro continua existindo para o mestre e a mesa vê o
-    // pano. É a metade que separa "escondi" de "apaguei".
-    await gmScreen.getByRole('button', { name: 'Fechar a cortina' }).first().click()
-    await expect(playerScreen.getByRole('region', { name: 'Cortina' })).toBeVisible()
-    await expect(playerScreen.getByRole('region', { name: theBoard })).toHaveCount(0)
-    await expect(
-      gmScreen.getByRole('region', { name: theBoard }),
-      'a cortina apagou o tabuleiro do MESTRE',
-    ).toBeVisible()
-
-    await gmScreen.getByRole('button', { name: 'Abrir a cortina para a mesa' }).first().click()
-    await expect(playerScreen.getByRole('region', { name: theBoard })).toBeVisible()
-
-    await gmScreen.getByRole('button', { name: 'Encerrar o tabuleiro' }).first().click()
-    await gmScreen.getByRole('dialog').getByRole('button', { name: 'Encerrar' }).click()
-    await expect(playerScreen.getByRole('region', { name: theBoard })).toHaveCount(0)
   } finally {
     await closes()
   }

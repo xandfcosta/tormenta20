@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import { medeOContraste } from './support/contrast'
 import { expectOneFocusRing } from './support/focus'
 import { measureDsText, measureDsTouchTargets } from './support/ds-floors'
+import { forgeAHero } from './support/forge'
 import { expectNoHorizontalOverflow, VIEWPORTS } from './support/viewports'
 
 /**
@@ -176,21 +177,13 @@ test('escrever um atributo e tocar + soma um ao escrito, num pedido só', async 
 // O diálogo mora na camada de cima: o remendo tem de deixá-lo aberto, e a recusa tem de sair dentro dele.
 test('o diálogo do atributo grava e continua aberto', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/personagens/nova')
-  await page.getByLabel('Nome').fill('Herói do Guarda da Forja')
-  await escolhe(page, 'race', 'Humano')
-  await escolhe(page, 'class', 'Guerreiro')
-  await escolhe(page, 'origin', 'Acólito')
-  await escolhe(page, 'weaponSimple', 'Adaga')
-  await escolhe(page, 'weaponMartial', 'Espada longa')
-  await escolhe(page, 'armor', 'Couro batido')
-  await page.getByRole('button', { name: 'Aumentar Força' }).click()
-  await expect(page.locator('#forge-attr-strength')).toHaveValue('1')
-  await page.getByRole('button', { name: 'Forjar' }).click()
-  await page.waitForURL(/\/personagens\/\d+$/)
-
-  const sheetAddress = page.url()
-  await page.goto(sheetAddress + '?tab=combat')
+  // O herói nasce pelo POST da forja: o assunto é o diálogo da FICHA, e a forja
+  // pela tela é medida nos casos de cima.
+  const sheetAddress = await forgeAHero(page, {
+    name: 'Herói do Guarda da Forja', race: 'humano', class: 'Guerreiro', origin: 'acolito',
+    weaponSimple: 'adaga', weaponMartial: 'espada-longa', armor: 'couro-batido', strength: '1',
+  })
+  await page.goto(`${sheetAddress}?tab=combat`)
   await page.getByRole('button', { name: /^Força \+1: ver a soma/ }).first().click()
   const dialog = page.locator('dialog[open]')
   const field = dialog.locator('.ds-value-input')
@@ -212,18 +205,11 @@ test('o diálogo do atributo grava e continua aberto', async ({ page }) => {
 
 // O aviso aparece por um sinal, e sinal errado não dá erro em lugar nenhum: o toque só não faria nada.
 test('trocar de deus diz o que muda e só troca depois de confirmar', async ({ page }) => {
-  await page.goto('/personagens/nova')
-  await page.getByLabel('Nome').fill('Devoto do Guarda da Forja')
-  await escolhe(page, 'race', 'Humano')
-  await escolhe(page, 'class', 'Clérigo')
-  await escolhe(page, 'origin', 'Acólito')
-  await escolhe(page, 'god', 'Khalmyr')
-  await escolhe(page, 'weaponSimple', 'Adaga')
-  await escolhe(page, 'armor', 'Couro batido')
-  await page.getByRole('button', { name: 'Forjar' }).click()
-  await page.waitForURL(/\/personagens\/\d+$/)
-
-  await page.goto(page.url() + '?tab=abilities')
+  const sheetAddress = await forgeAHero(page, {
+    name: 'Devoto do Guarda da Forja', race: 'humano', class: 'Clérigo', origin: 'acolito',
+    god: 'khalmyr', weaponSimple: 'adaga', armor: 'couro-batido',
+  })
+  await page.goto(`${sheetAddress}?tab=abilities`)
   await page.getByRole('button', { name: /^Escolher/ }).first().click()
   await page.locator('.ds-steps').getByRole('button', { name: /Devoção/ }).first().click()
   const step = page.locator('#choice-step-devotion')

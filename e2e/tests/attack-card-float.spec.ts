@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
+import { sendGesture } from './support/gesture'
 
 /**
  * O CARTÃO DO ATAQUE FLUTUA NO DESKTOP e se arrasta pela cabeça (ALE-536).
@@ -18,10 +19,7 @@ const ALVO = 'Goblin Salteador'
 
 /** Um comando da mesa pela API, devolvendo a frase da recusa ("" quando não houve). */
 async function command(page: Page, path: string, data: Record<string, unknown> = {}): Promise<string> {
-  const reply = await page.request.post(MESA + path, { headers: { 'datastar-request': 'true' }, data })
-  expect(reply.ok(), `${path} respondeu ${reply.status()}`).toBeTruthy()
-  const found = /"command_error":"((?:[^"\\]|\\.)*)"/.exec(await reply.text())
-  return found ? JSON.parse(`"${found[1]}"`) : ''
+  return sendGesture(page, MESA + path, data)
 }
 
 /** Põe um golpe do cavaleiro contra o alvo na mesa, passando a vez até ser a dele, e devolve o alvo. */

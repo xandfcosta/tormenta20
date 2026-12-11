@@ -2,9 +2,15 @@ package api
 
 import (
 	"context"
+	"fmt"
+	"net/http"
+	"regexp"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
+
+	"golang.org/x/net/html"
 
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
@@ -67,4 +73,48 @@ func TestTheTableThatOpensAfterTheSheetChangedAnnouncesIt(t *testing.T) {
 	table := opensStream(t, srv, f, f.player, f.tableUrl()+"/fluxo")
 	table.waitsFor(t, 3*time.Second, "a ficha mudou antes de a Mesa abrir, e o fluxo não avisou a versão "+stamp,
 		containing(stamp))
+}
+
+// A REGRA DA MESA LIGADA CHEGA À FILA DO MESTRE, sem ele recarregar: o PV máximo da linha do herói é
+// derivado da ficha com as regras, e quem relê é o fluxo da Mesa dele. Desligada, a linha volta.
+func TestATableRuleReachesTheGmQueue(t *testing.T) {
+	f := newSceneFixture(t)
+	f.scene(t)
+	gm := opensStream(t, liveServer(t, f), f, f.gm, f.tableUrl()+"/fluxo")
+	heroMax := regexp.MustCompile(`PV\s*\d+\s*/\s*(\d+)`)
+	maxOfTheHero := func(frame string) int {
+		doc, err := html.Parse(strings.NewReader(frameMarkup(frame)))
+		if err != nil {
+			return -1
+		}
+		row := findNodeWithText(doc, "ds-gm-row", "Arcanista")
+		if row == nil {
+			return -1
+		}
+		found := heroMax.FindStringSubmatch(textOf(row))
+		if found == nil {
+			return -1
+		}
+		n, _ := strconv.Atoi(found[1])
+		return n
+	}
+	before := -1
+	gm.waitsFor(t, 3*time.Second, "a fila do mestre não chegou com o PV máximo do Arcanista", trackerFrame(func(frame string) bool {
+		before = maxOfTheHero(frame)
+		return before > 0
+	}))
+
+	savesRule(t, f, `{"table_rule_name":"Vigor na fila","table_rule_scope":"mesa","table_rule_count":0,"table_rule_target":"maxPv","table_rule_amount":5}`)
+	rule, _, _ := theOnlyRule(t, f)
+	if rec := f.requests(t, f.gm, http.MethodPost, rulesURL(f, "/"+rule+"/ligar"), ""); rec.Code != http.StatusOK {
+		t.Fatalf("ligar a regra deu %d", rec.Code)
+	}
+	gm.waitsFor(t, eventReach, fmt.Sprintf("a regra +5 PV ligou e a fila do mestre não passou de %d para %d", before, before+5),
+		trackerFrame(func(frame string) bool { return maxOfTheHero(frame) == before+5 }))
+
+	if rec := f.requests(t, f.gm, http.MethodPost, rulesURL(f, "/"+rule+"/ligar"), ""); rec.Code != http.StatusOK {
+		t.Fatalf("desligar a regra deu %d", rec.Code)
+	}
+	gm.waitsFor(t, eventReach, fmt.Sprintf("a regra desligou e a fila do mestre não voltou a %d", before),
+		trackerFrame(func(frame string) bool { return maxOfTheHero(frame) == before }))
 }

@@ -30,6 +30,12 @@ func TestMain(m *testing.M) { os.Exit(testdb.Run(m)) }
 - **O molde é PACOTE, não `_test.go`**, que não exporta: senão a cena que
   virasse pacote escreveria a própria bancada, e o catálogo vazio nasce assim.
 
+- **A bancada roda os testes em PARALELO** (`runsInParallel`, no `newTestServer`). Por isso um teste do
+  `serve/api` não muda estado de pacote: variável global, `t.Setenv`, relógio de mentira. O que precisa do
+  processo inteiro, como o `testing.AllocsPerRun`, chama `staysInSeries(t)` na primeira linha, antes da
+  bancada. Um defeito de estado dividido aparece no `go test -race ./serve/api`, e não no `go test` comum.
+  O goose guarda a configuração em variável de pacote, e por isso migra sob trava (`db.migrate`).
+
 A montagem do servidor NÃO se compartilha: precisa do `api.Server`, e a bancada
 que o importasse seria importada de volta. O molde é a parte cara; o fixture é
 de cada pacote.
