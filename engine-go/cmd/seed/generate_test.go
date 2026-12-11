@@ -15,8 +15,10 @@ import (
 // num arquivo temporário e compara com o `seed.sql` do repositório — o defeito
 // não é de compilação nem de asserção, é o programa inteiro não terminar.
 //
-// Custa ~1s, e vale: o `seed.sql` é como uma máquina nova ganha dado, e um
-// gerador quebrado só aparece no dia em que alguém precisa dele.
+// Custa ~1 s com o cache do Go quente, e vale: o `seed.sql` é como uma máquina
+// nova ganha dado, e um gerador quebrado só aparece no dia em que alguém precisa
+// dele. Logo depois de um `go clean -cache` o subprocesso compila o gerador do
+// zero e o caso passa de 15 s: medir o custo dele nessa hora mede a compilação.
 //
 // Ele também prende que o gerador é DETERMINÍSTICO. As datas são constantes e o
 // despejo normaliza carimbos justamente para isso; se alguém escrever um
