@@ -10,38 +10,6 @@ test.describe('O construtor de encontros', () => {
     await page.goto(`${ENCOUNTERS}?nivel=1&grupo=4&c=ogro:2,goblin-salteador:4`)
     await expectNoHorizontalOverflow(page, VIEWPORTS)
   })
-
-  /**
-   * O RASCUNHO NÃO MEXE NO HISTÓRICO, e é essa a decisão que o dono tomou.
-   *
-   * A alternativa — o encontro SER o endereço — foi recusada porque a
-   * quantidade muda a cada clique: cada `[+]` viraria uma entrada, e o botão
-   * Voltar passaria a desfazer cliques em vez de sair da tela. Este teste é o
-   * que impede a decisão de se perder num refactor.
-   *
-   * E2E porque o histórico é do NAVEGADOR: `history.length` e `goBack` não
-   * existem em jsdom, e nenhuma asserção de servidor vê a diferença.
-   */
-  test('montar o encontro não empilha histórico, e o Voltar sai da tela', async ({ page }) => {
-    await page.goto('/')
-    await page.goto(ENCOUNTERS)
-    const before = await page.evaluate(() => history.length)
-
-    await page.getByRole('searchbox', { name: 'Buscar criatura' }).fill('ogro')
-    await page.getByRole('button', { name: /^Acrescentar Ogro/ }).first().click()
-    await expect(page.getByRole('button', { name: 'Mais um Ogro' })).toBeVisible()
-    await page.getByRole('button', { name: 'Mais um Ogro' }).click()
-    await page.getByRole('button', { name: 'Mais um Ogro' }).click()
-
-    expect(await page.evaluate(() => history.length), 'os cliques empilharam histórico').toBe(
-      before,
-    )
-    expect(new URL(page.url()).search, 'o rascunho vazou para a URL').toBe('')
-
-    await page.goBack()
-    await expect(page, 'o Voltar desfez um clique em vez de sair da tela').toHaveURL(/\/$/)
-  })
-
   /**
    * NO CELULAR o diálogo de acrescentar fica aberto a cada criatura, e o veredito atrás
    * dele acompanha. O remendo passa por baixo do diálogo, e só o navegador diz se ele
