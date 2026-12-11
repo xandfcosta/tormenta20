@@ -58,7 +58,7 @@ func (r *Ruleset) boughtAnimals(ch Character, taken, limit int) []Partner {
 // serve, na ordem do livro. Devolve também todos os que servem. Quando nenhum serve, o primeiro tipo, com o
 // porquê — o animal fica parado.
 func (r *Ruleset) animalKind(ch Character, entry CatalogItem, choice string) (*PartnerType, []PartnerType, string) {
-	var fits []*PartnerType
+	var serves []PartnerType
 	var conditions []string
 	for _, option := range entry.Partner.Types {
 		kind := r.book.partnerTypes[option.Type]
@@ -66,19 +66,15 @@ func (r *Ruleset) animalKind(ch Character, entry CatalogItem, choice string) (*P
 			continue
 		}
 		if r.animalServes(ch, *kind, option.TrainedIn) {
-			fits = append(fits, kind)
+			serves = append(serves, *kind)
 		}
 		conditions = append(conditions, animalCondition(*kind, option.TrainedIn))
 	}
-	serves := make([]PartnerType, len(fits))
-	for i, kind := range fits {
-		serves[i] = *kind
+	if at := slices.IndexFunc(serves, func(k PartnerType) bool { return k.ID == choice }); at >= 0 {
+		return &serves[at], serves, ""
 	}
-	if at := slices.IndexFunc(fits, func(k *PartnerType) bool { return k.ID == choice }); at >= 0 {
-		return fits[at], serves, ""
-	}
-	if len(fits) > 0 {
-		return fits[0], serves, ""
+	if len(serves) > 0 {
+		return &serves[0], serves, ""
 	}
 	first := r.book.partnerTypes[entry.Partner.Types[0].Type]
 	return first, nil, fmt.Sprintf("o %s só serve a quem %s (p%d)",
@@ -99,13 +95,10 @@ func (r *Ruleset) animalServes(ch Character, kind PartnerType, trainedIn string)
 }
 
 // animalCondition é o que o tipo pede, escrito para a frase do animal parado: "é treinado em Adestramento, como
-// perseguidor", "é menor que ele, como montaria".
+// perseguidor", "é menor que ele, como montaria". O tipo que não pede nada serve a todos, e nunca entra na frase.
 func animalCondition(kind PartnerType, trainedIn string) string {
 	if kind.Mount != nil {
 		return "é menor que ele, como montaria"
 	}
-	if trainedIn != "" {
-		return "é treinado em " + trainedIn + ", como " + strings.ToLower(kind.Name)
-	}
-	return "o tem, como " + strings.ToLower(kind.Name)
+	return "é treinado em " + trainedIn + ", como " + strings.ToLower(kind.Name)
 }

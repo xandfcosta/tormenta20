@@ -51,9 +51,9 @@ func partnerHome(p engine.Partner) string {
 
 func itemPartnerHome(item int64) string { return "item:" + strconv.FormatInt(item, 10) }
 
-// partnerLinesByPower são as linhas dos parceiros, agrupadas pela folha que dá cada um (`partnerHome`): "Guardião
+// partnerLinesByHome são as linhas dos parceiros, agrupadas pela folha que dá cada um (`partnerHome`): "Guardião
 // mestre" e "Defesa +4", com o benefício em palavras depois do que o motor soma.
-func partnerLinesByPower(partners []engine.Partner, limit int) map[string][]partnerLine {
+func partnerLinesByHome(partners []engine.Partner, limit int) map[string][]partnerLine {
 	out := map[string][]partnerLine{}
 	for _, p := range partners {
 		parts := []string{}

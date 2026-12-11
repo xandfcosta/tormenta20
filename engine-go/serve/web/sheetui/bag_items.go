@@ -139,7 +139,7 @@ func itemSheetsOf(
 	// Sem a resposta, a folha só deixa de oferecer o Vestir da regra; o gesto, este sim, recusa com o erro.
 	worn, _ := sheet.ItemsWornAsWielded(dto)
 	partners, limit := partnersOf(dto)
-	partnerLines := partnerLinesByPower(partners, limit)
+	partnerLines := partnerLinesByHome(partners, limit)
 	for _, item := range dto.Items {
 		entry := itemSheetOf(item, proficiencies)
 		entry.Equip = append(entry.Equip, legChoice(armable, item)...)

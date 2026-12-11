@@ -29,7 +29,7 @@ type partnerKindOption struct {
 // partnerKindOnTheItemSheet é a escolha do animal desta linha da mochila, ou nil quando ele serve a um tipo só.
 func partnerKindOnTheItemSheet(partners []engine.Partner, item int64) *itemPartnerKind {
 	for _, p := range partners {
-		if p.ItemID == item && len(p.Serves) > 1 {
+		if p.ItemID == item && p.Serves != nil {
 			kind := &itemPartnerKind{Chosen: p.Types[0].ID}
 			for _, option := range p.Serves {
 				label := option.Name
