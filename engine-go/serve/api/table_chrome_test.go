@@ -237,12 +237,3 @@ func needsThePointer(no *html.Node) bool {
 	}
 	return false
 }
-
-func attr(no *html.Node, name string) string {
-	for _, a := range no.Attr {
-		if a.Key == name {
-			return a.Val
-		}
-	}
-	return ""
-}

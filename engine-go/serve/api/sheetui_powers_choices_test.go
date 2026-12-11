@@ -2,7 +2,6 @@ package api
 
 import (
 	"context"
-	"slices"
 	"strings"
 	"testing"
 
@@ -506,36 +505,4 @@ func choiceStepBody(t *testing.T, page, step string) string {
 	}
 	t.Fatalf("o Escolher não tem a seção do passo %q", step)
 	return ""
-}
-
-// nodesWithClassToken são os elementos sob `n` que têm `token` entre as
-// classes — por TOKEN, porque a linha é `ds-row ds-step-row` e casar a string
-// inteira deixaria de ver a variante.
-func nodesWithClassToken(n *html.Node, token string) []*html.Node {
-	found := []*html.Node{}
-	var walk func(*html.Node)
-	walk = func(n *html.Node) {
-		if n.Type == html.ElementNode && slices.Contains(strings.Fields(attr(n, "class")), token) {
-			found = append(found, n)
-		}
-		for c := n.FirstChild; c != nil; c = c.NextSibling {
-			walk(c)
-		}
-	}
-	walk(n)
-	return found
-}
-
-func firstElementChild(n *html.Node) *html.Node {
-	for c := n.FirstChild; c != nil; c = c.NextSibling {
-		if c.Type == html.ElementNode {
-			return c
-		}
-	}
-	return nil
-}
-
-// spacedText é o texto do nó com o espaço achatado, como a tela o mostra.
-func spacedText(n *html.Node) string {
-	return strings.Join(strings.Fields(textOf(n)), " ")
 }

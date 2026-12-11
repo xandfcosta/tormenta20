@@ -31,28 +31,6 @@ func refusedOnTab(t *testing.T, f sceneFixture, id int64, tab string) *html.Node
 	return doc
 }
 
-func dialogsIn(n *html.Node) []*html.Node {
-	found := []*html.Node{}
-	if n.Type == html.ElementNode && n.Data == "dialog" {
-		found = append(found, n)
-	}
-	for child := n.FirstChild; child != nil; child = child.NextSibling {
-		found = append(found, dialogsIn(child)...)
-	}
-	return found
-}
-
-func alertsIn(n *html.Node) []*html.Node {
-	found := []*html.Node{}
-	if n.Type == html.ElementNode && attr(n, "role") == "alert" {
-		found = append(found, n)
-	}
-	for child := n.FirstChild; child != nil; child = child.NextSibling {
-		found = append(found, alertsIn(child)...)
-	}
-	return found
-}
-
 func humanWithAGeneralPower(t *testing.T) (sceneFixture, int64) {
 	t.Helper()
 	f, id := humanBarbarian(t)

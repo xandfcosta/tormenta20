@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -51,10 +50,6 @@ func focusableInRegion(n *html.Node) bool {
 		return true
 	}
 	return false
-}
-
-func hasAttr(n *html.Node, key string) bool {
-	return slices.ContainsFunc(n.Attr, func(a html.Attribute) bool { return a.Key == key })
 }
 
 // navRegions devolve cada região declarada, e quantos itens focáveis ela tem. Região dentro de um `hidden`

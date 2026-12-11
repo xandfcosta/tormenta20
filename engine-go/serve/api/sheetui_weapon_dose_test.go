@@ -523,16 +523,6 @@ func TestTheCopyAtTheTableKeepsTheDoses(t *testing.T) {
 	}
 }
 
-// findNodeWithText acha o primeiro nó de uma classe que contém o texto.
-func findNodeWithText(n *html.Node, token, text string) *html.Node {
-	for _, node := range nodesWithClassToken(n, token) {
-		if strings.Contains(textOf(node), text) {
-			return node
-		}
-	}
-	return nil
-}
-
 // actionsOf é o recorte das Ações na mesa do jogador.
 func actionsOf(t *testing.T, f sceneFixture) *html.Node {
 	t.Helper()

@@ -39,21 +39,6 @@ func insideFilterBar(t *testing.T, page, scope, id, groupLabel string) bool {
 	return false
 }
 
-func findNode(n *html.Node, key, value string) *html.Node {
-	if n == nil {
-		return nil
-	}
-	if n.Type == html.ElementNode && attr(n, key) == value {
-		return n
-	}
-	for c := n.FirstChild; c != nil; c = c.NextSibling {
-		if found := findNode(c, key, value); found != nil {
-			return found
-		}
-	}
-	return nil
-}
-
 func TestTheParallelSheetFiltersStayOnTop(t *testing.T) {
 	f, barbarian, _ := effectsInPlay(t)
 	g, arcanist := grimoireOfTwo(t)

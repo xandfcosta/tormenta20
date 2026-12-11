@@ -258,15 +258,3 @@ func TestEachSidePageStreamSendsOnlyTheRegionsItHas(t *testing.T) {
 		}
 	}
 }
-
-// findAll devolve todo nó com o atributo igual ao valor.
-func findAll(n *html.Node, key, value string) []*html.Node {
-	var found []*html.Node
-	if n.Type == html.ElementNode && attr(n, key) == value {
-		found = append(found, n)
-	}
-	for c := n.FirstChild; c != nil; c = c.NextSibling {
-		found = append(found, findAll(c, key, value)...)
-	}
-	return found
-}

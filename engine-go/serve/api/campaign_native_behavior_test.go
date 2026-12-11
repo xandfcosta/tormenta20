@@ -18,30 +18,6 @@ import (
 // comportamento é do navegador, e a especificação o garante; o que pode quebrar é o ATRIBUTO que o pede, e
 // ele se lê no HTML. Por isso estes casos não abrem navegador.
 
-func parsedPage(t *testing.T, rec *httptest.ResponseRecorder) *html.Node {
-	t.Helper()
-	if rec.Code != http.StatusOK {
-		t.Fatalf("a página respondeu %d", rec.Code)
-	}
-	doc, err := html.Parse(strings.NewReader(rec.Body.String()))
-	if err != nil {
-		t.Fatalf("o HTML não se lê: %v", err)
-	}
-	return doc
-}
-
-// elementsWhere devolve todo elemento que satisfaz `match`, na ordem do documento.
-func elementsWhere(n *html.Node, match func(*html.Node) bool) []*html.Node {
-	var found []*html.Node
-	if n.Type == html.ElementNode && match(n) {
-		found = append(found, n)
-	}
-	for c := n.FirstChild; c != nil; c = c.NextSibling {
-		found = append(found, elementsWhere(c, match)...)
-	}
-	return found
-}
-
 func TestTheDescriptionFieldStopsTypingAtTheCeiling(t *testing.T) {
 	s := newTestServer(t)
 	owner := seedUser(t, s, "dono@t20.local")
