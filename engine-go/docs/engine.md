@@ -600,6 +600,17 @@ em `WhenMounted`, fora do bônus do parceiro. **Tudo o que estar montado faz tem
 mostra a recusa do parceiro e o gesto devolve a mesma (`Ruleset.MountRefusal` só a acha pela chave): uma condição
 nova de montar entra no `settleTheMount`, e as duas pontas a recebem juntas.
 
+**O animal comprado é parceiro iniciante** (p162), e vem da MOCHILA, não de um poder: o verbete do item declara o
+tipo que o animal pode ser (`transcript.ItemPartner`), e o `boughtAnimals` o lista depois dos parceiros dos
+poderes. Três decisões do dono fecham o que o livro deixa aberto: todo animal da mochila é parceiro; ele disputa o
+limite DEPOIS dos parceiros dos poderes, na ordem da mochila; e cada animal é um parceiro, então uma linha com dois
+cavalos ocupa duas vagas (a chave leva a linha e a unidade). O animal com dois tipos (o cão de caça: perseguidor
+para quem treina Adestramento, montaria para quem é menor que ele) serve ao que o personagem pode usar, e a
+escolha do item (`CharacterItem.Choice`) desempata; o motor a relê contra a ficha a cada conta, porque o treino e a
+raça mudam depois dela. O que não serve a ninguém fica na lista sem vaga e sem dar nada, com o porquê
+(`Partner.Idle`). O cavalo e o pônei sem treino de guerra trazem o Cavalgar CD 20 por rodada em `Partner.Note`,
+que a ficha só informa. A folha do animal, na Mochila, é a casa dele, como a do poder é a do parceiro de poder.
+
 ### Os acumuladores moram numa entidade SINGLETON
 
 Flags e fatores são do mundo inteiro e ficam numa entidade só (`worldFlags`,
