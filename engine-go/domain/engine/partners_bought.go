@@ -15,8 +15,8 @@ import (
 // boughtTier é o patamar de todo animal comprado (p162).
 const boughtTier = "iniciante"
 
-// boughtAnimals são os parceiros que a mochila dá, depois dos `taken` que os poderes já ocuparam do `limit`.
-func (r *Ruleset) boughtAnimals(ch Character, taken, limit int) []Partner {
+// boughtAnimals são os parceiros que a mochila dá, um por animal, ainda sem vaga.
+func (r *Ruleset) boughtAnimals(ch Character) []Partner {
 	var out []Partner
 	for _, item := range ch.Items {
 		if item.CatalogID == nil {
@@ -31,14 +31,9 @@ func (r *Ruleset) boughtAnimals(ch Character, taken, limit int) []Partner {
 			continue
 		}
 		for unit := 1; unit <= max(item.Quantity, 1); unit++ {
-			// O animal que não serve ao personagem não ocupa vaga; os outros disputam o limite na ordem de chegada.
-			inLimit := idle == "" && taken < limit
-			if idle == "" {
-				taken++
-			}
 			partner := Partner{
 				SourceID: fmt.Sprintf("item:%d:%d", item.ID, unit), Source: entry.Name, ItemID: item.ID,
-				Types: []PartnerType{*kind}, Tier: boughtTier, InLimit: inLimit, Idle: idle,
+				Types: []PartnerType{*kind}, Tier: boughtTier, Idle: idle,
 			}
 			if len(serves) > 1 {
 				partner.Serves = serves
@@ -46,8 +41,6 @@ func (r *Ruleset) boughtAnimals(ch Character, taken, limit int) []Partner {
 			if entry.Partner.Untrained {
 				partner.Note = fmt.Sprintf("sem treino de guerra: em combate, Cavalgar CD 20 por rodada para continuar montado (p%d)", entry.BookPage)
 			}
-			r.settleTheMount(&partner, ch, limit)
-			partner.Modifiers, partner.WhenMounted, partner.Unmodeled = partnerBenefit(partner)
 			out = append(out, partner)
 		}
 	}

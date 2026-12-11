@@ -560,7 +560,9 @@ tipo de quem não escolheu — o fixo (o Homúnculo é sempre ajudante, p69) ou 
 (a Montaria do cavaleiro é um cavalo, p55). O que cada tipo dá em cada patamar é do catálogo
 (`transcript.PartnerTypes`, p260-262). O `PartnersOf` devolve a lista que a ficha mostra e o limite do patamar
 do PERSONAGEM (`PartnerLimit`), e a ficha escreve o limite que recebeu em vez de recontá-lo; o
-`partnerActiveItems` é a fonte da coleta, que só põe o bônus de quem cabe. **O que passou do limite continua na lista e não soma** (p260): a ficha o mostra marcado, e quem
+`partnerActiveItems` é a fonte da coleta, que só põe o bônus de quem cabe. **Quem cabe se decide num passo só**, o
+`seatPartners`, depois de as duas fontes (os poderes e a mochila) montarem os parceiros sem vaga; o veredito da
+montaria e o benefício vêm depois dele. **O que passou do limite continua na lista e não soma** (p260): a ficha o mostra marcado, e quem
 fica de fora é quem chegou depois: na ordem em que a ficha PEGOU os poderes, que é a da lista de poderes dela e
 não a do catálogo, e, dentro de um poder, na ordem das escolhas. O tipo sem bônus constante (o ajudante, o dado do
 fortão) também ocupa vaga, com o benefício em palavras no `Unmodeled` do patamar. O Companheiro Animal do druida se repete, mas com "companheiros diferentes" (p61), e para a ficha o tipo é a
@@ -602,7 +604,7 @@ nova de montar entra no `settleTheMount`, e as duas pontas a recebem juntas.
 
 **O animal comprado é parceiro iniciante** (p162), e vem da MOCHILA, não de um poder: o verbete do item declara o
 tipo que o animal pode ser (`transcript.ItemPartner`), e o `boughtAnimals` o lista depois dos parceiros dos
-poderes. Três decisões do dono fecham o que o livro deixa aberto: todo animal da mochila é parceiro; ele disputa o
+poderes; o `seatPartners` dá a vaga a ele como a qualquer outro. Três decisões do dono fecham o que o livro deixa aberto: todo animal da mochila é parceiro; ele disputa o
 limite DEPOIS dos parceiros dos poderes, na ordem da mochila; e cada animal é um parceiro, então uma linha com dois
 cavalos ocupa duas vagas (a chave leva a linha e a unidade). O animal com dois tipos (o cão de caça: perseguidor
 para quem treina Adestramento, montaria para quem é menor que ele) serve ao que o personagem pode usar, e a
