@@ -1639,6 +1639,12 @@
               {
                 "catalogId": "armadura-couro",
                 "equipped": "vested"
+              },
+              {
+                "catalogId": "cavalo"
+              },
+              {
+                "catalogId": "cao-de-caca"
               }
             ]
           },
