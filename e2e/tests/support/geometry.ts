@@ -531,6 +531,16 @@ export async function measureSidewaysClipping(
  * Um controle que o clique NÃO liga não testemunha nada — a asserção passaria
  * sobre um botão quebrado. Por isso o ARIA tem de MUDAR primeiro; quando ele
  * não muda, o caso falha dizendo isso, e não "o visual está mudo".
+ *
+ * ## UM POR FAMÍLIA, e esperando o EVENTO
+ *
+ * Controles com a mesma tag, o mesmo papel e as mesmas classes são o mesmo
+ * componente, e medir o vigésimo filtro de tipo depois do primeiro não acha
+ * nada que o primeiro não ache. A família inclui as classes de propósito: um
+ * controle de outro componente, ou no outro estado, entra como família nova.
+ *
+ * E não há espera fixa: o medidor espera o estado ARIA mudar e as animações
+ * assentarem. Uma espera de relógio é lenta quando sobra e mente quando falta.
  */
 export async function expectEveryToggleDrawsItsState(page: Page, root: string): Promise<void> {
   const controls = page.locator(`${root} [role="switch"], ${root} [aria-pressed]`)
@@ -538,26 +548,27 @@ export async function expectEveryToggleDrawsItsState(page: Page, root: string): 
   expect(howMany, `nenhum controle de estado dentro de ${root} — a varredura mediria o vazio`).toBeGreaterThan(0)
 
   const silent: string[] = []
+  const familiesSeen = new Set<string>()
   let measured = 0
   for (let i = 0; i < howMany; i++) {
     const control = controls.nth(i)
     if (!(await control.isVisible())) continue
     const before = await retratoDo(control)
+    if (familiesSeen.has(before.familia)) continue
     await control.click({ force: true })
-    await page.waitForTimeout(350)
-    const after = await retratoDo(control).catch(() => null)
+    const after = await untilTheStateLeaves(page, control, before.aria)
     // O nó pode SUMIR no clique (um filtro que recarrega a lista). Aí não há o
     // que comparar, e contá-lo como mudo seria acusar o que não se mediu.
-    if (after === null) continue
-    // SÓ CONTA COMO MEDIDO o controle cujo estado mudou: o que não ligou nada
+    // E SÓ CONTA COMO MEDIDO o controle cujo estado mudou: o que não ligou nada
     // não testemunhou desenho nenhum, e somá-lo daria um denominador de mentira.
-    if (before.aria === after.aria) continue
+    if (after === null || before.aria === after.aria) continue
+    familiesSeen.add(before.familia)
     measured++
     if (before.estilo === after.estilo && before.html === after.html) {
       silent.push(`${after.nome}: aria foi de ${before.aria} para ${after.aria} e nada mudou na tela`)
     }
     await control.click({ force: true }).catch(() => {})
-    await page.waitForTimeout(250)
+    await untilTheStateLeaves(page, control, after.aria)
   }
 
   expect(measured, `nenhum controle de ${root} respondeu ao clique — o seletor casa, mas o gesto não chega`).toBeGreaterThan(0)
@@ -568,7 +579,35 @@ export async function expectEveryToggleDrawsItsState(page: Page, root: string): 
   ).toEqual([])
 }
 
-type RetratoDoControle = { nome: string; estilo: string; html: string; aria: string }
+/**
+ * Espera o estado do controle deixar `from` e as animações da página assentarem,
+ * e devolve o retrato de depois — ou o último retrato, se o estado não mudou no
+ * prazo, e `null` se o nó sumiu.
+ */
+async function untilTheStateLeaves(
+  page: Page,
+  control: ReturnType<Page['locator']>,
+  from: string,
+): Promise<RetratoDoControle | null> {
+  // UM SEGUNDO: a ida e volta do servidor local leva dezenas de milissegundos, e
+  // o prazo só se gasta inteiro no controle que o clique não muda — a opção
+  // "Todos" já marcada, por exemplo —, que é exatamente o que não se mede.
+  const deadline = Date.now() + 1000
+  let last: RetratoDoControle | null = null
+  while (Date.now() < deadline) {
+    last = await retratoDo(control).catch(() => null)
+    if (last === null) return null
+    if (last.aria !== from) break
+    await page.waitForTimeout(25)
+  }
+  // Um quadro para a transição COMEÇAR — ela nasce no recálculo de estilo
+  // depois da mudança —, e então a espera de quem está rodando.
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+  await untilAnimationsSettle(page)
+  return retratoDo(control).catch(() => null)
+}
+
+type RetratoDoControle = { nome: string; familia: string; estilo: string; html: string; aria: string }
 
 async function retratoDo(control: ReturnType<Page['locator']>): Promise<RetratoDoControle> {
   return control.evaluate((n) => {
@@ -593,6 +632,7 @@ async function retratoDo(control: ReturnType<Page['locator']>): Promise<RetratoD
       n.tagName === 'INPUT' ? String(input.checked) : (n.getAttribute('aria-checked') ?? n.getAttribute('aria-pressed') ?? '')
     return {
       nome: n.getAttribute('aria-label') ?? n.textContent?.trim().slice(0, 40) ?? n.tagName,
+      familia: `${n.tagName}|${n.getAttribute('role') ?? ''}|${n.getAttribute('class') ?? ''}`,
       estilo: drawn,
       html: (n as HTMLElement).innerHTML,
       aria: state,
