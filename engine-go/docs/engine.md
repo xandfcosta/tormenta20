@@ -591,6 +591,18 @@ porque o máximo é derivado à parte da coleta. O benefício que custa PM é ge
 acontece: a coruja é aprimoramento no diálogo de conjurar e o corvo é gasto de PM do teste de perícia, e os dois só
 existem com a espécie escolhida (`WhenPicked`).
 
+**O parceiro que VEM E VAI só existe enquanto o efeito que o chamou vive** (decisão do dono): o Antigo Mestre surge
+por uma cena (p94), Amigos no Porto ajuda por um dia (p47) e o povo da Autoridade Feudal acompanha até o fim da
+aventura (p54). O `Partner` do poder diz qual ativação o chama (`PresentWhile`), e a ativação é uma concessão
+`book.GrantPartner`: o gesto Usar cobra o custo e grava uma linha em vigor sem modificador nenhum, com a duração do
+livro, e o `PartnersOf` só monta o parceiro quando acha essa linha. Ele sai como qualquer efeito: pelo fim da cena,
+pelo descanso, ou pelo Tirar dos Efeitos. A duração "até o fim da aventura" (`adventure`) não tem quem a expire
+sozinho, porque nada na ficha marca o fim de uma aventura; quem a tira é a mesa. O tipo é a escolha do poder, como
+no Parceiro, e o Usar recusa antes de cobrar quando ela falta (`PartnerTypeChosen`). O patamar é o que o livro fixa,
+num degrau só no nível 1. O que não ocupa vaga sem ser especial — o Antigo Mestre, que tem patamar — é
+`PartnerGrant.OutsideLimit`. As duas pontas, o parceiro e a ativação, só se ligam pelo id, e quem confere que as duas
+existem é o `TestEveryPartnerCallLinksAPowerAndItsActivation`.
+
 **A montaria só dá o benefício MONTADA** (p261). A espécie é o tipo dela (`PartnerType.Mount`, com os tamanhos), e o
 patamar traz o deslocamento e o voo. O `settleTheMount` dá o VEREDITO num lugar só: se o parceiro se monta
 (`Rideable`; o grifo filhote, não), em que porte leva o personagem, por que não pode montá-lo agora
