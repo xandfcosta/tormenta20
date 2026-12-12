@@ -33,7 +33,8 @@ func loadedSheet(t *testing.T, f sceneFixture, id int64) (sheet.CharacterDTO, en
 	return dto, ec
 }
 
-// partnerCallSheet é a ficha montada, com os parceiros que o motor dá a ela.
+// partnerCallSheet é a ficha montada, com os parceiros que o motor dá a ela; o que ainda não foi chamado leva
+// "(ausente)".
 func partnerCallSheet(t *testing.T, f sceneFixture, id int64) (sheet.CharacterDTO, []string) {
 	t.Helper()
 	dto, ec := loadedSheet(t, f, id)
@@ -41,6 +42,9 @@ func partnerCallSheet(t *testing.T, f sceneFixture, id int64) (sheet.CharacterDT
 	labels := make([]string, len(partners))
 	for i, p := range partners {
 		labels[i] = p.Source + ": " + p.Label()
+		if p.Absent {
+			labels[i] += " (ausente)"
+		}
 	}
 	return dto, labels
 }
@@ -51,8 +55,8 @@ func TestFeudalAuthorityCallsThePartnerUntilTheEndOfTheAdventure(t *testing.T) {
 	f, id := classCharacterWithMpSpent(t, "Cavaleiro", 6, 0)
 	seedPowerChoices(t, f.s, id, `["`+feudalAuthorityCall+`"]`, `{"`+feudalAuthorityCall+`":["fortao"]}`)
 	before, partners := partnerCallSheet(t, f, id)
-	if len(partners) != 0 {
-		t.Fatalf("o cavaleiro tem %v antes de conclamar o povo; o parceiro só existe depois do gesto", partners)
+	if want := "Autoridade Feudal: fortão iniciante (ausente)"; len(partners) != 1 || partners[0] != want {
+		t.Fatalf("antes de conclamar o povo o cavaleiro tem %v; want %q: o parceiro só soma depois do gesto", partners, want)
 	}
 	if refusal := powerCommand(t, f, id, "usa/"+feudalAuthorityCall, ""); refusal != "" {
 		t.Fatalf("conclamar o povo foi recusado: %q", refusal)

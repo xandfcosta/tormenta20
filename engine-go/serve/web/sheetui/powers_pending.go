@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"t20engine/domain/book"
+	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 )
 
@@ -53,20 +54,17 @@ func (s Scene) sheetPendings(dto sheet.CharacterDTO) []pendencia {
 
 // partnerTypePendings é o poder que chama parceiro sem o tipo escolhido: a ficha que já tinha a Autoridade Feudal
 // antes de ela chamar parceiro não tem o tipo, e o Usar fica recusado até ela o escolher. A pergunta é a do motor
-// (`PartnerTypeChosen`), a mesma que o Usar faz.
+// (`engine.PartnerCalledBy`), a mesma que o Usar faz.
 func partnerTypePendings(dto sheet.CharacterDTO) []pendencia {
 	if dto.Ruleset == nil {
 		return nil
 	}
-	ch, err := sheet.EngineCharacterFrom(dto)
-	if err != nil {
-		return nil
-	}
+	partners, _ := partnersOf(dto)
 	outside := []pendencia{}
 	owned := sheet.OwnedIndexOf(dto)
 	for _, spec := range book.Activations() {
 		if spec.Grant == nil || spec.Grant.Kind != book.GrantPartner || !owned.Owns(spec) ||
-			dto.Ruleset.PartnerTypeChosen(ch, spec.ID) {
+			engine.PartnerCalledBy(partners, spec.ID) {
 			continue
 		}
 		outside = append(outside, pendencia{

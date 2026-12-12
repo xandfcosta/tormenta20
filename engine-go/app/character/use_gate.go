@@ -62,7 +62,8 @@ func (g UseGate) Decide(spec book.Activation, use book.Use) (int, string) {
 	return price, refusal
 }
 
-// partnerTypeChosen diz se a ficha tem o tipo do parceiro que a habilidade chama (`engine.PartnerTypeChosen`).
+// partnerTypeChosen diz se a ficha tem parceiro que a habilidade chame: sem o tipo escolhido, o poder não dá
+// parceiro nenhum (`engine.PartnerCalledBy`).
 func (g UseGate) partnerTypeChosen(spec book.Activation) bool {
 	if g.dto.Ruleset == nil {
 		return false
@@ -71,7 +72,8 @@ func (g UseGate) partnerTypeChosen(spec book.Activation) bool {
 	if err != nil {
 		return false
 	}
-	return g.dto.Ruleset.PartnerTypeChosen(ch, spec.ID)
+	partners, _ := g.dto.Ruleset.PartnersOf(ch)
+	return engine.PartnerCalledBy(partners, spec.ID)
 }
 
 // MaxSteps é o teto de degraus da habilidade (ver `PowerMaxSteps`): o MESMO que a decisão confere, para a tela

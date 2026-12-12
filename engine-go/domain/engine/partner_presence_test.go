@@ -27,14 +27,15 @@ func summoned(ch Character, use, scope string) Character {
 	return ch
 }
 
-// O Antigo Mestre (p94) só ajuda na cena em que surge: sem o efeito, a ficha não o tem.
+// O Antigo Mestre (p94) só ajuda na cena em que surge: sem o efeito, a ficha o mostra AUSENTE, sem vaga e sem
+// bônus, e diz que ativação o chama (decisão do dono).
 func TestTheOldMasterIsOnlyThereWhileSummoned(t *testing.T) {
 	world := BookRuleset(primeBook(t))
-	if partners, _ := world.PartnersOf(follower(1, "guardiao", `[]`)); len(partners) != 0 {
-		t.Errorf("o Antigo Mestre sem ter surgido deu %+v; ele só está presente na cena em que surge (p94)", partners)
+	if p := onlyPartner(t, world, follower(1, "guardiao", `[]`)); !p.Absent || p.InLimit || p.CalledBy != oldMasterUse {
+		t.Errorf("o Antigo Mestre sem ter surgido saiu ausente %v, soma %v, chamado por %q; ele só está presente na cena em que surge (p94)", p.Absent, p.InLimit, p.CalledBy)
 	}
 	p := onlyPartner(t, world, summoned(follower(1, "guardiao", `[]`), oldMasterUse, "scene"))
-	if p.Name() != "Guardião" || p.Tier != "mestre" || !p.InLimit {
+	if p.Name() != "Guardião" || p.Tier != "mestre" || !p.InLimit || p.Absent {
 		t.Errorf("o Antigo Mestre que surgiu saiu %q %q (soma %v); o livro dá um parceiro mestre do tipo escolhido (p94)", p.Name(), p.Tier, p.InLimit)
 	}
 }
@@ -68,8 +69,8 @@ func TestTheCalledPartnerHasTheBookTierWhileInEffect(t *testing.T) {
 	} {
 		ch := attributeSumHero(c.class, 6, `["`+c.power+`"]`)
 		ch.PowerChoices = `{"` + c.power + `":["` + c.kind + `"]}`
-		if partners, _ := world.PartnersOf(ch); len(partners) != 0 {
-			t.Errorf("%s sem o efeito deu %+v; o parceiro só existe depois do gesto", c.power, partners)
+		if p := onlyPartner(t, world, ch); !p.Absent || p.InLimit {
+			t.Errorf("%s sem o efeito saiu ausente %v, soma %v; o parceiro só soma depois do gesto", c.power, p.Absent, p.InLimit)
 		}
 		p := onlyPartner(t, world, summoned(ch, c.power, c.scope))
 		if p.Types[0].ID != c.kind || p.Tier != c.tier || !p.InLimit {
@@ -82,23 +83,45 @@ func TestTheCalledPartnerHasTheBookTierWhileInEffect(t *testing.T) {
 func TestAnotherPowersEffectDoesNotCallThePartner(t *testing.T) {
 	world := BookRuleset(primeBook(t))
 	ch := summoned(follower(1, "guardiao", `[]`), "class.cavaleiro.estandarte", "scene")
-	if partners, _ := world.PartnersOf(ch); len(partners) != 0 {
-		t.Errorf("o efeito do Estandarte chamou %+v; só o do Antigo Mestre o chama", partners)
+	if p := onlyPartner(t, world, ch); !p.Absent {
+		t.Errorf("o efeito do Estandarte chamou o Antigo Mestre (%+v); só o do Antigo Mestre o chama", p)
 	}
 }
 
-// O gesto Usar pergunta se o tipo já foi escolhido: sem ele, cobraria o PM e não chamaria ninguém.
+// O AUSENTE NÃO OCUPA VAGA: a Autoridade Feudal pega antes do Parceiro, e sem o povo conclamado os dois parceiros do
+// Parceiro cabem no limite dois do cavaleiro de 6º nível.
+func TestTheAbsentPartnerDoesNotTakeASlot(t *testing.T) {
+	world := BookRuleset(primeBook(t))
+	ch := attributeSumHero("Cavaleiro", 6, `["`+feudalAuthority+`","`+partnerGeneral+`"]`)
+	ch.PowerChoices = `{"` + feudalAuthority + `":["fortao"],"` + partnerGeneral + `":["guardiao","combatente"]}`
+	partners, limit := world.PartnersOf(ch)
+	if limit != 2 || len(partners) != 3 {
+		t.Fatalf("cavaleiro 6 com a Autoridade Feudal e dois parceiros: limite %d, parceiros %+v", limit, partners)
+	}
+	for _, p := range partners[1:] {
+		if !p.InLimit {
+			t.Errorf("%s ficou fora do limite; o povo que não foi conclamado não ocupa vaga", p.Label())
+		}
+	}
+}
+
+// O gesto Usar lê a lista de parceiros: sem o tipo escolhido não há parceiro que a ativação chame, e o Usar
+// cobraria o PM sem chamar ninguém.
 func TestThePartnerTypeMustBeChosenBeforeTheCall(t *testing.T) {
 	world := BookRuleset(primeBook(t))
+	calls := func(ch Character, use string) bool {
+		partners, _ := world.PartnersOf(ch)
+		return PartnerCalledBy(partners, use)
+	}
 	ch := attributeSumHero("Cavaleiro", 6, `["`+feudalAuthority+`"]`)
-	if world.PartnerTypeChosen(ch, feudalAuthority) {
-		t.Errorf("a Autoridade Feudal sem tipo escolhido respondeu que tem; o Usar cobraria 2 PM e não chamaria ninguém")
+	if calls(ch, feudalAuthority) {
+		t.Errorf("a Autoridade Feudal sem tipo escolhido tem quem chamar; o Usar cobraria 2 PM e não chamaria ninguém")
 	}
 	ch.PowerChoices = `{"` + feudalAuthority + `":["fortao"]}`
-	if !world.PartnerTypeChosen(ch, feudalAuthority) {
-		t.Errorf("a Autoridade Feudal com o fortão escolhido respondeu que não tem")
+	if !calls(ch, feudalAuthority) {
+		t.Errorf("a Autoridade Feudal com o fortão escolhido não tem quem chamar")
 	}
-	if !world.PartnerTypeChosen(follower(1, "guardiao", `[]`), oldMasterUse) {
-		t.Errorf("o Antigo Mestre com o guardião escolhido respondeu que não tem; a escolha mora no poder de origem")
+	if !calls(follower(1, "guardiao", `[]`), oldMasterUse) {
+		t.Errorf("o Antigo Mestre com o guardião escolhido não tem quem chamar; a escolha mora no poder de origem")
 	}
 }
