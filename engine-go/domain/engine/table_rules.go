@@ -12,7 +12,8 @@ import (
 // A que SOMA vira `ActiveItem` como toda outra fonte, e por isso chega ao número e à conta da ficha
 // pelo mesmo cano. O silêncio da mesa a alcança nessa coleta, mas não no PV e no PM, que o máximo
 // deriva à parte (`vitalGrantsOf`). As outras duas mudam o estado de uso de um item (`wornWear`) e
-// a lista de poderes concedidos (`BorrowedGods`).
+// a lista de poderes concedidos (`BorrowedGods`). A que mantém o parceiro deixa presente, sem o Usar, o parceiro
+// que um poder chama (`partnerKeptBy`).
 
 // As espécies de condição, como a coluna as grava.
 const (
@@ -28,11 +29,12 @@ const (
 )
 
 // Os efeitos, como a coluna os grava. Só o de somar vira modificador: o de empunhar muda o estado de
-// uso de um item, e o de poderes, a lista que a ficha oferece.
+// uso de um item, o de poderes, a lista que a ficha oferece, e o de parceiro, se ele está presente.
 const (
 	RuleAdds            = "adds"
 	RuleCountsAsWielded = "wielded"
 	RuleBorrowsPowers   = "powers-of"
+	RuleKeepsPartner    = "partner-present"
 )
 
 // TableRuleSource é o prefixo que separa a regra de toda fonte do livro, como o da concessão.
@@ -53,6 +55,8 @@ type RuleEffect struct {
 	Limit int `json:"limit,omitempty"`
 	// God é o deus de quem a regra empresta a lista de poderes concedidos (`RuleBorrowsPowers`).
 	God string `json:"god,omitempty"`
+	// Power é a ativação que chama o parceiro que a regra deixa sempre presente (`RuleKeepsPartner`).
+	Power string `json:"power,omitempty"`
 }
 
 // TableRule é uma regra da mesa ligada.
@@ -92,7 +96,7 @@ func ParseRuleEffect(effect string) (RuleEffect, error) {
 // alcançada, porque quem a tem pode ligá-la; quem pergunta troca a postura pelo poder que a dá
 // (`book.RuleConditionsForReach`), já que o motor só conhece a flag dela.
 func (r *Ruleset) RuleReaches(ch Character, rule TableRule) bool {
-	if !rule.Applies.Matches(ch) || !r.characterFitsRule(ch, rule) {
+	if !r.ruleHolds(ch, rule) {
 		return false
 	}
 	switch rule.Effect.Kind {
@@ -100,6 +104,10 @@ func (r *Ruleset) RuleReaches(ch Character, rule TableRule) bool {
 		return slices.ContainsFunc(ch.Items, func(it CharacterItem) bool { return r.ruleNamesTheItem(rule, it) })
 	case RuleBorrowsPowers:
 		return true
+	case RuleKeepsPartner:
+		partners, _ := r.PartnersOf(ch)
+		_, called := PartnerCalledBy(partners, rule.Effect.Power)
+		return called
 	}
 	return len(r.ruleModifiers(ch, rule)) > 0
 }
@@ -132,7 +140,7 @@ func (r *Ruleset) ruleNamesTheItem(rule TableRule, it CharacterItem) bool {
 // @example world.WearsAsWielded(ch, item) // true para o medalhão, com a regra da mesa
 func (r *Ruleset) WearsAsWielded(ch Character, it CharacterItem) bool {
 	for _, rule := range r.mesa.Rules {
-		if rule.Effect.Kind == RuleCountsAsWielded && rule.Applies.Matches(ch) && r.characterFitsRule(ch, rule) && r.ruleNamesTheItem(rule, it) {
+		if rule.Effect.Kind == RuleCountsAsWielded && r.ruleHolds(ch, rule) && r.ruleNamesTheItem(rule, it) {
 			return true
 		}
 	}
@@ -155,17 +163,28 @@ func (r *Ruleset) wornWear(ch Character, it CharacterItem) *string {
 func (r *Ruleset) BorrowedGods(ch Character) []string {
 	out := []string{}
 	for _, rule := range r.mesa.Rules {
-		if rule.Effect.Kind == RuleBorrowsPowers && rule.Applies.Matches(ch) && r.characterFitsRule(ch, rule) && !slices.Contains(out, rule.Effect.God) {
+		if rule.Effect.Kind == RuleBorrowsPowers && r.ruleHolds(ch, rule) && !slices.Contains(out, rule.Effect.God) {
 			out = append(out, rule.Effect.God)
 		}
 	}
 	return out
 }
 
+// partnerKeptBy é o nome da regra ligada que deixa sempre presente o parceiro que a ativação `activationID` chama, ou
+// vazio: é a variante da Montaria Sagrada (p84) que a mesa escolhe, e serve a todo parceiro chamado.
+func (r *Ruleset) partnerKeptBy(ch Character, activationID string) string {
+	for _, rule := range r.mesa.Rules {
+		if rule.Effect.Kind == RuleKeepsPartner && rule.Effect.Power == activationID && r.ruleHolds(ch, rule) {
+			return rule.Name
+		}
+	}
+	return ""
+}
+
 func (r *Ruleset) tableRuleItems(ch Character) []ActiveItem {
 	out := []ActiveItem{}
 	for _, rule := range r.mesa.Rules {
-		if rule.Effect.Kind != RuleAdds || !rule.Applies.Matches(ch) || !r.characterFitsRule(ch, rule) {
+		if rule.Effect.Kind != RuleAdds || !r.ruleHolds(ch, rule) {
 			continue
 		}
 		if mods := r.ruleModifiers(ch, rule); len(mods) > 0 {
@@ -178,9 +197,13 @@ func (r *Ruleset) tableRuleItems(ch Character) []ActiveItem {
 	return out
 }
 
-// characterFitsRule confere o que é da ficha. Espécie desconhecida não alcança ninguém, pela razão
-// do `Selector.Matches`: a coluna sobrevive ao rollback do binário.
-func (r *Ruleset) characterFitsRule(ch Character, rule TableRule) bool {
+// ruleHolds diz que a regra vale para esta ficha: o seletor a alcança, e as condições que são da ficha passam.
+// Espécie desconhecida não alcança ninguém, pela razão do `Selector.Matches`: a coluna sobrevive ao rollback do
+// binário.
+func (r *Ruleset) ruleHolds(ch Character, rule TableRule) bool {
+	if !rule.Applies.Matches(ch) {
+		return false
+	}
 	for _, condition := range rule.When {
 		fits := false
 		switch condition.Kind {

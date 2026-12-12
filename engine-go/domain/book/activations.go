@@ -153,6 +153,12 @@ type ActivationScale struct {
 // parceiro do poder existir na ficha (`engine.PartnerGrant.PresentWhile`), com a duração do livro no `Scope`.
 const GrantPartner = "partner"
 
+// CallsPartner diz que o Usar desta ativação chama um parceiro (`GrantPartner`): a pergunta que o portão do Usar, a
+// pendência do tipo, o "Em curso" da folha e o editor de regras da mesa fazem.
+//
+//	book.ActivationOf("class.cavaleiro.autoridade-feudal", "").CallsPartner() // true
+func (a Activation) CallsPartner() bool { return a.Grant != nil && a.Grant.Kind == GrantPartner }
+
 // PowerGrant é o que a ativação APLICA na ficha, em quatro espécies: a RESERVA de
 // PV temporários (`temp-hp`, com o atributo que a dimensiona), o EFEITO ATIVO
 // (`active-effect`, com os modificadores que ele liga), a DECLARAÇÃO

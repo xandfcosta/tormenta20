@@ -232,11 +232,6 @@ type CharacterLevelChoice struct {
 	Estimated   int64         `json:"estimated"`
 }
 
-type CharacterMount struct {
-	Characterid int64  `json:"characterid"`
-	Partner     string `json:"partner"`
-}
-
 type CharacterNonlethalDamage struct {
 	Characterid int64 `json:"characterid"`
 	Amount      int64 `json:"amount"`
@@ -257,6 +252,12 @@ type CharacterRace struct {
 	ID          int64  `json:"id"`
 	Characterid int64  `json:"characterid"`
 	Race        string `json:"race"`
+}
+
+type CharacterRiding struct {
+	Characterid      int64         `json:"characterid"`
+	Partner          string        `json:"partner"`
+	Presenceeffectid sql.NullInt64 `json:"presenceeffectid"`
 }
 
 type CharacterSpell struct {

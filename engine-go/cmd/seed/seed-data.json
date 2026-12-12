@@ -412,6 +412,13 @@
               "floatingPicks": [],
               "ascendencia": "aggelus"
             },
+            "classChoices": {
+              "Paladino": {
+                "caminho": "montaria-sagrada"
+              }
+            },
+            "classPowers": ["class.paladino.caminho-montaria-sagrada"],
+            "powerChoices": {"class.paladino.caminho-montaria-sagrada": ["cavalo"]},
             "items": [
               {
                 "catalogId": "armadura-completa",

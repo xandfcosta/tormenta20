@@ -85,6 +85,7 @@ type ruleDraft struct {
 	When      []engine.RuleCondition
 	Effect    string
 	God       string
+	Power     string
 	Target    string
 	Skill     string
 	Amount    string
@@ -106,7 +107,8 @@ func readRuleDraft(r *http.Request) (ruleDraft, error) {
 		ID: text("table_rule_id"), Name: text("table_rule_name"), Scope: text("table_rule_scope"),
 		Character: text("table_rule_character"), Target: text("table_rule_target"),
 		Skill: text("table_rule_skill"), Amount: text("table_rule_amount"), Limit: text("table_rule_limit"),
-		Effect: text("table_rule_effect"), God: text("table_rule_god"), When: []engine.RuleCondition{},
+		Effect: text("table_rule_effect"), God: text("table_rule_god"), Power: text("table_rule_power"),
+		When: []engine.RuleCondition{},
 	}
 	count, _ := strconv.Atoi(text("table_rule_count"))
 	for slot := 1; slot <= min(count, book.MaxRuleConditions); slot++ {
@@ -134,6 +136,9 @@ func (d ruleDraft) normalized() ruleDraft {
 	}
 	if d.Effect == engine.RuleBorrowsPowers && d.God == "" {
 		d.God = "arsenal"
+	}
+	if callers := book.PartnerCallingPowers(); d.Effect == engine.RuleKeepsPartner && d.Power == "" && len(callers) > 0 {
+		d.Power = callers[0].ID
 	}
 	for i, condition := range d.When {
 		if condition.Kind == "" {
@@ -177,6 +182,8 @@ func (d ruleDraft) effect() engine.RuleEffect {
 	case "", engine.RuleAdds:
 	case engine.RuleBorrowsPowers:
 		return engine.RuleEffect{Kind: d.Effect, God: d.God}
+	case engine.RuleKeepsPartner:
+		return engine.RuleEffect{Kind: d.Effect, Power: d.Power}
 	default:
 		return engine.RuleEffect{Kind: d.Effect}
 	}
@@ -214,7 +221,7 @@ func (d ruleDraft) signals() map[string]any {
 		"table_rule_id": d.ID, "table_rule_name": d.Name, "table_rule_scope": d.Scope,
 		"table_rule_character": d.Character, "table_rule_target": d.Target, "table_rule_skill": d.Skill,
 		"table_rule_amount": d.Amount, "table_rule_limit": d.Limit,
-		"table_rule_effect": d.Effect, "table_rule_god": d.God, "table_rule_count": len(d.When),
+		"table_rule_effect": d.Effect, "table_rule_god": d.God, "table_rule_power": d.Power, "table_rule_count": len(d.When),
 	}
 	for slot := 1; slot <= book.MaxRuleConditions; slot++ {
 		kind, value := "", ""
@@ -251,7 +258,7 @@ func tableRulesSignals() string {
 func draftOfRule(rule campaign.StoredTableRule) ruleDraft {
 	draft := ruleDraft{
 		ID: rule.ID, Name: rule.Name, Scope: "mesa", When: rule.When,
-		Effect: rule.Effect.Kind, God: rule.Effect.God,
+		Effect: rule.Effect.Kind, God: rule.Effect.God, Power: rule.Effect.Power,
 		Target: rule.Effect.Target.K, Skill: rule.Effect.Target.Name, Amount: strconv.Itoa(rule.Effect.Amount),
 	}
 	if rule.Effect.Limit > 0 {
@@ -280,6 +287,7 @@ type ruleEditorView struct {
 	Targets    []book.RuleOption
 	Effects    []book.RuleOption
 	Gods       []book.RuleOption
+	Callers    []book.RuleOption
 	Skills     []book.RuleOption
 	Characters []book.RuleOption
 	Preview    string
@@ -291,7 +299,7 @@ type ruleEditorView struct {
 func (s Scene) ruleEditorOf(ctx context.Context, campaignID int64, draft ruleDraft, refusal string) (ruleEditorView, error) {
 	v := ruleEditorView{
 		CampaignID: campaignID, Draft: draft, Kinds: book.RuleConditionKinds(), Targets: book.RuleTargets(),
-		Effects: book.RuleEffectKinds(), Gods: book.LendingGods(),
+		Effects: book.RuleEffectKinds(), Gods: book.LendingGods(), Callers: book.PartnerCallingPowers(),
 		Refusal: refusal, CanAdd: len(draft.When) < book.MaxRuleConditions,
 	}
 	for i, condition := range draft.When {

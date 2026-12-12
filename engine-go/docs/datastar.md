@@ -213,6 +213,17 @@ isso: o morph reusa o nó. E **o morph não toca atributo que já bate**: um
 observador de `aria-current` só acorda quando o valor MUDA — não escreva guarda
 contra repetição.
 
+### O morph REAPROVEITA o nó, e o `data-bind` dele fica no sinal antigo
+
+Quando o redesenho troca um campo por OUTRO no mesmo lugar — o seletor de um
+sinal sai, o de outro sinal entra —, o morph casa os dois nós pela posição e
+pela tag, e reusa o primeiro. O `data-bind` do nó reusado continua no sinal de
+antes: escolher no campo novo escreve no sinal velho, e o pedido leva o valor
+antigo do novo. Sem erro, e com a tela mostrando a escolha certa. **Campo que
+pode ocupar a posição de outro leva `id` próprio**: nó com `id` diferente não se
+reusa. O `ruleSelect` das regras da mesa tira o `id` do sinal, e o
+`table-rules.spec.ts` é quem pega a volta, porque só o navegador tem o morph.
+
 ### O nó que muda de DOCUMENTO perde o Datastar, e continua desenhado
 
 Uma janela própria (Document Picture-in-Picture, `<iframe>`) que pega o nó vivo

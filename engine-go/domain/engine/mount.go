@@ -82,6 +82,8 @@ func (r *Ruleset) settleTheMount(p *Partner, ch Character, limit int) {
 	switch {
 	case p.Idle != "":
 		p.MountRefusal = p.Idle
+	case p.Absent:
+		p.MountRefusal = fmt.Sprintf("o %s não está presente: chame-o com o Usar", name)
 	// O animal comprado não tem a escolha de espécie em Por nível: o tipo dele é o que ele serve (o cão perseguidor).
 	case kind == nil && p.ItemID != 0:
 		p.MountRefusal = fmt.Sprintf("o %s não é uma montaria (p%d)", name, p.Types[0].BookPage)
@@ -114,6 +116,20 @@ func (r *Ruleset) MountRefusal(ch Character, key string) string {
 		return fmt.Sprintf("a ficha não tem o parceiro %q para montar", key)
 	}
 	return partners[at].MountRefusal
+}
+
+// MountPresence é a ativação cujo efeito em vigor sustenta a montaria desta chave, ou vazio na que está sempre lá
+// (a de quem não é chamado, e a que a regra da mesa mantém). O Montar grava o "montado" preso a esse efeito, e o
+// efeito que sai o leva junto.
+//
+//	world.MountPresence(paladin, "class.paladino.caminho-montaria-sagrada:cavalo") // "class.paladino.caminho-montaria-sagrada"
+func (r *Ruleset) MountPresence(ch Character, key string) string {
+	partners, _ := r.PartnersOf(ch)
+	at := slices.IndexFunc(partners, func(p Partner) bool { return p.Key() == key })
+	if at < 0 || partners[at].KeptBy != "" {
+		return ""
+	}
+	return partners[at].CalledBy
 }
 
 // Riding é a montaria em que o personagem está, como a ficha a mostra.

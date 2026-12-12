@@ -95,6 +95,14 @@ type Partner struct {
 	// OutsideLimit é o que também não ocupa vaga e sempre soma, mas tem patamar (o Antigo Mestre, p94).
 	Special      bool
 	OutsideLimit bool
+	// CalledBy é a ativação que CHAMA o parceiro que vem e vai (`PartnerGrant.PresentWhile`), vazia no que está
+	// sempre lá; Absent diz que ele não foi chamado ainda, ou já foi embora. O ausente fica na lista, para a folha
+	// dizer que ele pode ser chamado e o Usar saber que há quem chamar, mas não ocupa vaga e não soma (decisão do
+	// dono).
+	CalledBy string
+	Absent   bool
+	// KeptBy é a regra da mesa que deixa o parceiro chamado sempre presente, sem o Usar (`RuleKeepsPartner`).
+	KeptBy       string
 	Rideable     bool
 	Mounted      bool
 	WhenMounted  []Modifier
@@ -175,12 +183,14 @@ func (r *Ruleset) PartnersOf(ch Character) (partners []Partner, limit int) {
 // os pegou, e depois os animais comprados, na ordem da mochila. O parceiro especial não ocupa vaga e sempre soma
 // (p38, p54, p85); o animal que não serve ao personagem não ocupa vaga e não soma; os outros cabem até o limite, e
 // quem chegou depois fica de fora (decisão do dono). O que o livro põe fora do limite sem ser especial (o Antigo
-// Mestre, p94) também soma sem vaga.
+// Mestre, p94) também soma sem vaga, e o parceiro chamado que está ausente não ocupa vaga nem soma.
 func seatPartners(partners []Partner, limit int) {
 	taken := 0
 	for i := range partners {
 		p := &partners[i]
 		switch {
+		case p.Absent:
+			p.InLimit = false
 		case p.Special, p.OutsideLimit:
 			p.InLimit = true
 		case p.Idle != "":
@@ -204,10 +214,12 @@ func (r *Ruleset) powerPartners(ch Character) []Partner {
 		if tier == "" && len(source.grant.Tiers) > 0 {
 			continue
 		}
-		// O PARCEIRO QUE VEM E VAI só está aqui enquanto o efeito que o chamou vive (decisão do dono).
-		if source.grant.PresentWhile != "" && !hasEffectOf(ch, source.grant.PresentWhile) {
-			continue
+		// O PARCEIRO QUE VEM E VAI só soma enquanto o efeito que o chamou vive (decisão do dono).
+		called, kept := source.grant.PresentWhile, ""
+		if called != "" {
+			kept = r.partnerKeptBy(ch, called)
 		}
+		absent := called != "" && kept == "" && !hasEffectOf(ch, called)
 		for _, pick := range source.kinds(picks) {
 			kind := r.book.partnerTypes[pick]
 			if kind == nil {
@@ -215,8 +227,8 @@ func (r *Ruleset) powerPartners(ch Character) []Partner {
 			}
 			partner := Partner{
 				SourceID: source.id, Source: source.name, Types: []PartnerType{*kind}, Tier: tier,
-				Special: kind.Special, OutsideLimit: source.grant.OutsideLimit, extra: source.extra(picks),
-				class: source.class,
+				Special: kind.Special, OutsideLimit: source.grant.OutsideLimit, CalledBy: called, Absent: absent, KeptBy: kept,
+				extra: source.extra(picks), class: source.class,
 			}
 			r.upgradePartner(&partner, owned, picks)
 			out = append(out, partner)
@@ -272,18 +284,17 @@ func (r *Ruleset) partnerSources(ch Character, owned []classPowerAtLevel) []part
 	return out
 }
 
-// PartnerTypeChosen diz se a ficha já tem o tipo do parceiro que a ativação `activationID` chama: sem ele, o gesto
-// Usar cobraria o PM e não chamaria ninguém.
+// PartnerCalledBy é o parceiro que a ativação `activationID` chama, presente ou não, e se há um: sem o tipo
+// escolhido o poder não dá parceiro nenhum, e o gesto Usar cobraria o PM sem chamar ninguém.
 //
-//	world.PartnerTypeChosen(knight, "class.cavaleiro.autoridade-feudal") // false até a ficha escolher o tipo
-func (r *Ruleset) PartnerTypeChosen(ch Character, activationID string) bool {
-	picks := parsePowerChoices(ch.PowerChoices)
-	for _, source := range r.partnerSources(ch, r.ownedPowersOfEveryClass(ch)) {
-		if source.grant.PresentWhile == activationID {
-			return len(source.kinds(picks)) > 0
-		}
+//	partners, _ := world.PartnersOf(knight)
+//	_, ok := engine.PartnerCalledBy(partners, "class.cavaleiro.autoridade-feudal") // false até a ficha escolher o tipo
+func PartnerCalledBy(partners []Partner, activationID string) (Partner, bool) {
+	i := slices.IndexFunc(partners, func(p Partner) bool { return p.CalledBy == activationID })
+	if i < 0 {
+		return Partner{}, false
 	}
-	return false
+	return partners[i], true
 }
 
 // kinds são os tipos do parceiro deste poder: a escolha, quando ela é o tipo, ou o tipo FIXO, que vale sem escolha —

@@ -73,6 +73,9 @@ func partnerLinesByHome(partners []engine.Partner, limit int) map[string][]partn
 		if p.Special {
 			parts = append(parts, "não conta no limite (p"+strconv.Itoa(p.Types[0].BookPage)+")")
 		}
+		if p.KeptBy != "" {
+			parts = append(parts, "sempre presente, pela regra da mesa "+p.KeptBy)
+		}
 		line := partnerLine{
 			Name: strings.TrimSpace(p.Name() + " " + p.Tier), Gives: strings.Join(parts, " · "), OutOfLimit: !p.InLimit,
 			Mounted: p.Mounted, Note: p.Note,
@@ -85,6 +88,9 @@ func partnerLinesByHome(partners []engine.Partner, limit int) map[string][]partn
 			}
 		}
 		switch {
+		case p.Absent:
+			// O ausente diz o que daria, e que é o Usar do poder que o chama.
+			line.Why = "não está presente: chame com o Usar"
 		case p.Idle != "":
 			// O animal que não serve não é tipo nenhum para o personagem: a linha leva o nome do animal, sem patamar,
 			// e diz só por quê.

@@ -182,7 +182,7 @@ var classPowersPart20 = []ClassPower{
 	{
 		ID: "class.paladino.caminho-montaria-sagrada",
 		Modeled: []string{
-			"a montaria é parceiro veterano, e mestre no 11º nível",
+			"a montaria é parceiro veterano, e mestre no 11º nível, enquanto a invocação vive",
 			"montado nela, o benefício da espécie",
 		},
 		ClassName:   "Paladino",
@@ -190,7 +190,7 @@ var classPowersPart20 = []ClassPower{
 		Description: "Com uma ação de movimento e 2 PM, você invoca sua montaria sagrada, que fica até o fim da cena: um cavalo de guerra, ou um pônei para paladinos Pequenos. Ela é um parceiro veterano do tipo dela, e mestre no 11º nível, e vocês têm um vínculo mental. Se ela morrer, você fica atordoado por uma rodada, e invoca outra depois de um dia de prece. Variante: um animal mundano, sempre com você, sem ação nem PM.",
 		BookPage:    84,
 		UID:         "pwr_ynd4hpdhu4",
-		Unmodeled:   "a invocação dura até o fim da cena, e a ficha não sabe se a montaria está presente (ALE-747)",
+		Unmodeled:   "o atordoamento quando ela morre e a prece de um dia por outra são da mesa: a ficha só tem a montaria, depois do Usar",
 		Prerequisites: []Prerequisite{
 			{
 				Kind:    "classChoice",
@@ -210,8 +210,9 @@ var classPowersPart20 = []ClassPower{
 		},
 		MinLevel: 5,
 		Partner: &PartnerGrant{
-			Tiers: []PartnerTierAt{{Level: 1, Tier: "veterano"}, {Level: 11, Tier: "mestre"}},
-			Type:  "cavalo",
+			Tiers:        []PartnerTierAt{{Level: 1, Tier: "veterano"}, {Level: 11, Tier: "mestre"}},
+			Type:         "cavalo",
+			PresentWhile: "class.paladino.caminho-montaria-sagrada",
 		},
 	},
 	{

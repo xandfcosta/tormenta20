@@ -108,14 +108,7 @@ func RuleOptions(kind string) []RuleOption {
 	return out
 }
 
-func ruleOptionName(kind, id string) (string, bool) {
-	for _, option := range RuleOptions(kind) {
-		if option.ID == id {
-			return option.Name, true
-		}
-	}
-	return "", false
-}
+func ruleOptionName(kind, id string) (string, bool) { return ruleOptionNamed(RuleOptions(kind), id) }
 
 // TableRuleProblem diz o que está errado na regra, com o valor e o que se esperava.
 func TableRuleProblem(name string, when []engine.RuleCondition, effect engine.RuleEffect) error {
@@ -146,6 +139,7 @@ func TableRuleProblem(name string, when []engine.RuleCondition, effect engine.Ru
 	ignored := map[string][]string{
 		engine.RuleCountsAsWielded: {engine.RuleOnStance},
 		engine.RuleBorrowsPowers:   {engine.RuleOnItem, engine.RuleOnImprovement, engine.RuleOnTrait, engine.RuleOnVested, engine.RuleOnStance},
+		engine.RuleKeepsPartner:    {engine.RuleOnItem, engine.RuleOnImprovement, engine.RuleOnTrait, engine.RuleOnVested, engine.RuleOnStance},
 	}[effect.Kind]
 	for _, condition := range when {
 		if slices.Contains(ignored, condition.Kind) {
@@ -168,6 +162,11 @@ func TableRuleProblem(name string, when []engine.RuleCondition, effect engine.Ru
 	case engine.RuleBorrowsPowers:
 		if len(GrantedPowersOf(effect.God)) == 0 {
 			return fmt.Errorf("%s não concede poderes: escolha um deus que conceda", DevotionWritten(effect.God))
+		}
+		return nil
+	case engine.RuleKeepsPartner:
+		if _, calls := ruleOptionNamed(PartnerCallingPowers(), effect.Power); !calls {
+			return fmt.Errorf("%q não chama parceiro: escolha um poder da lista", effect.Power)
 		}
 		return nil
 	}
@@ -224,10 +223,7 @@ func RuleCountsPerItem(when []engine.RuleCondition, target string) bool {
 func WrittenTableRule(when []engine.RuleCondition, effect engine.RuleEffect) string {
 	parts := []string{}
 	for _, condition := range when {
-		name, known := ruleOptionName(condition.Kind, condition.Value)
-		if !known {
-			name = condition.Value
-		}
+		name, _ := ruleOptionName(condition.Kind, condition.Value)
 		switch condition.Kind {
 		case engine.RuleOnItem:
 			parts = append(parts, "com "+name)
@@ -259,6 +255,9 @@ func WrittenTableRule(when []engine.RuleCondition, effect engine.RuleEffect) str
 			names = append(names, power.Name)
 		}
 		sum = "escolhe poderes de " + DevotionName(effect.God) + " (" + WrittenList(names) + ")"
+	case engine.RuleKeepsPartner:
+		name, _ := ruleOptionNamed(PartnerCallingPowers(), effect.Power)
+		sum = "o parceiro de " + name + " fica sempre presente, sem o Usar"
 	}
 	if effect.Kind == engine.RuleAdds && RuleCountsPerItem(when, effect.Target.K) && effect.Limit != 1 {
 		sum += " por item"
@@ -289,7 +288,37 @@ func WrittenSum(effect engine.RuleEffect) string {
 func RuleEffectKinds() []RuleOption {
 	return []RuleOption{
 		{engine.RuleAdds, "Soma em"}, {engine.RuleCountsAsWielded, "Vale como empunhado"}, {engine.RuleBorrowsPowers, "Escolhe poderes de"},
+		{engine.RuleKeepsPartner, "Parceiro sempre presente"},
 	}
+}
+
+// PartnerCallingPowers são os poderes cujo Usar chama um parceiro: os que a regra pode deixar sempre presentes, como
+// a variante mundana da Montaria Sagrada (p84). O poder de classe leva a classe no nome, porque o cavaleiro e o nobre
+// têm cada um a sua Autoridade Feudal, e as duas linhas se escreveriam igual.
+func PartnerCallingPowers() []RuleOption {
+	out := []RuleOption{}
+	for _, spec := range Activations() {
+		if !spec.CallsPartner() {
+			continue
+		}
+		name := spec.Name
+		if power, isClass := ClassPowers()[spec.ID]; isClass {
+			name += " (" + power.ClassName + ")"
+		}
+		out = append(out, RuleOption{spec.ID, name})
+	}
+	slices.SortFunc(out, func(a, b RuleOption) int { return strings.Compare(a.Name, b.Name) })
+	return out
+}
+
+// ruleOptionNamed é o nome da opção `id`, e se ela está na lista; fora dela, o nome é o próprio id.
+func ruleOptionNamed(options []RuleOption, id string) (string, bool) {
+	for _, option := range options {
+		if option.ID == id {
+			return option.Name, true
+		}
+	}
+	return id, false
 }
 
 // LendingGods são os deuses que têm poderes para emprestar: os que concedem algum.
