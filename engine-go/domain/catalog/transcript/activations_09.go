@@ -83,11 +83,12 @@ var activationsPart09 = []Activation{
 	{
 		ID:       "origin.seguidor.antigo-mestre",
 		Name:     "Antigo Mestre",
-		Kind:     "passive",
-		Action:   "passivo",
+		Kind:     "instant",
+		Action:   "varia",
 		PMCost:   PMCost{Fixed: 0},
 		Uses:     nil,
 		BookPage: 94,
+		Grant:    &ActivationGrant{Kind: "partner", Scope: "scene"},
 	},
 	{
 		ID:       "origin.selvagem.vida-rustica",

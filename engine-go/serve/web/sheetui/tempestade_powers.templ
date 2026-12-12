@@ -30,7 +30,7 @@ templ tempestadePowers(v View) {
 				</div>
 				@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "commandfor": "power-choices", "command": "show-modal", "aria-haspopup": "dialog", "data-on:click": choicesOpens(v) + "; " + opensLazyDialog(v, "power-choices")}) {
 					Escolher
-					if n := len(v.Choices.Pending); n > 0 {
+					if n := pendingSteps(choiceStepsOf(v)); n > 0 {
 						<span class="ds-badge" aria-hidden="true">{ strconv.Itoa(n) }</span>
 						<span class="sr-only">{ writtenPendings(n) }</span>
 					}

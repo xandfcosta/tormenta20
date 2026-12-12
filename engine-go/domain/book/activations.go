@@ -149,10 +149,15 @@ type ActivationScale struct {
 	CapPm        int    `json:"capPm,omitempty"`
 }
 
-// PowerGrant é o que a ativação APLICA na ficha, em três espécies: a RESERVA de
+// GrantPartner é a concessão que CHAMA um parceiro: o efeito em vigor, sem modificador nenhum, é o que faz o
+// parceiro do poder existir na ficha (`engine.PartnerGrant.PresentWhile`), com a duração do livro no `Scope`.
+const GrantPartner = "partner"
+
+// PowerGrant é o que a ativação APLICA na ficha, em quatro espécies: a RESERVA de
 // PV temporários (`temp-hp`, com o atributo que a dimensiona), o EFEITO ATIVO
-// (`active-effect`, com os modificadores que ele liga) e a DECLARAÇÃO
-// (`switch`, que liga a `Flag` da ativação até o próximo turno — ver `DeclaredFlag`).
+// (`active-effect`, com os modificadores que ele liga), a DECLARAÇÃO
+// (`switch`, que liga a `Flag` da ativação até o próximo turno — ver `DeclaredFlag`)
+// e a CHAMADA de parceiro (`GrantPartner`).
 //
 // Os `Modifiers` não existiam aqui, e o catálogo os trazia desde sempre: três
 // concessões escreviam a lista no JSON e o Go a DESCARTAVA na leitura, sem

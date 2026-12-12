@@ -374,10 +374,11 @@ var activationsPart01 = []Activation{
 	{
 		ID:     "class.bucaneiro.amigos-no-porto",
 		Name:   "Amigos no Porto",
-		Kind:   "passive",
-		Action: "passivo",
+		Kind:   "instant",
+		Action: "varia",
 		PMCost: PMCost{Fixed: 0},
 		Uses:   nil,
+		Grant:  &ActivationGrant{Kind: "partner", Scope: "day"},
 	},
 	{
 		ID:     "class.bucaneiro.aparar",

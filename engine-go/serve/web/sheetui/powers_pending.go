@@ -47,6 +47,32 @@ func (s Scene) sheetPendings(dto sheet.CharacterDTO) []pendencia {
 	outside = append(outside, originPending(dto)...)
 	outside = append(outside, classPendings(dto)...)
 	outside = append(outside, generalChoicePendings(dto)...)
+	outside = append(outside, partnerTypePendings(dto)...)
+	return outside
+}
+
+// partnerTypePendings é o poder que chama parceiro sem o tipo escolhido: a ficha que já tinha a Autoridade Feudal
+// antes de ela chamar parceiro não tem o tipo, e o Usar fica recusado até ela o escolher. A pergunta é a do motor
+// (`PartnerTypeChosen`), a mesma que o Usar faz.
+func partnerTypePendings(dto sheet.CharacterDTO) []pendencia {
+	if dto.Ruleset == nil {
+		return nil
+	}
+	ch, err := sheet.EngineCharacterFrom(dto)
+	if err != nil {
+		return nil
+	}
+	outside := []pendencia{}
+	owned := sheet.OwnedIndexOf(dto)
+	for _, spec := range book.Activations() {
+		if spec.Grant == nil || spec.Grant.Kind != book.GrantPartner || !owned.Owns(spec) ||
+			dto.Ruleset.PartnerTypeChosen(ch, spec.ID) {
+			continue
+		}
+		outside = append(outside, pendencia{
+			Source: "classe", Label: spec.Name + ": escolher tipo de parceiro", PowerID: spec.ID,
+		})
+	}
 	return outside
 }
 

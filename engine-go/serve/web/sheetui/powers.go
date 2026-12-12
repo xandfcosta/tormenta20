@@ -203,7 +203,7 @@ func powerRowFor(
 	}
 	row.Degrees = useDegreesFor(dto, *spec, gate)
 	row.Ally = allyUseFor(*spec, gate)
-	row.InEffect = grantInEffect(dto, spec.ID)
+	row.InEffect = grantInEffect(dto, *spec)
 	row.Cost, row.Action = writtenCost(*spec, row.Stance, gate.CostRules()), spec.Action
 	row.SortPM = sortCost(*spec)
 	if scope := book.ChargedScope(*spec); scope != "" {

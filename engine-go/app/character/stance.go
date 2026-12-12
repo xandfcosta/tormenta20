@@ -253,10 +253,19 @@ func (p Plays) UsePower(
 func writeGrantedEffect(
 	ctx context.Context, q *sqlcgen.Queries, characterID int64, spec book.Activation, mods []engine.Modifier,
 ) error {
-	if spec.Grant == nil || spec.Grant.Kind != "active-effect" || len(spec.Grant.Modifiers) == 0 {
+	if spec.Grant == nil {
 		return nil
 	}
-	blob, err := json.Marshal(mods)
+	written := mods
+	switch {
+	case spec.Grant.Kind == book.GrantPartner:
+		// A CHAMADA DE PARCEIRO não liga número nenhum: a linha em vigor É a presença do parceiro, e o motor o
+		// monta a partir dela (`engine.PartnerGrant.PresentWhile`).
+		written = []engine.Modifier{}
+	case spec.Grant.Kind != "active-effect" || len(spec.Grant.Modifiers) == 0:
+		return nil
+	}
+	blob, err := json.Marshal(written)
 	if err != nil {
 		return fmt.Errorf("escrever a concessão de %q: %w", spec.ID, err)
 	}
