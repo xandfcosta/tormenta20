@@ -256,14 +256,16 @@ func writeGrantedEffect(
 	if spec.Grant == nil {
 		return nil
 	}
-	// A CHAMADA DE PARCEIRO não liga número nenhum: a linha em vigor É a presença do parceiro, e o motor o
-	// monta a partir dela (`engine.PartnerGrant.PresentWhile`).
-	if spec.Grant.Kind == book.GrantPartner {
-		mods = []engine.Modifier{}
-	} else if spec.Grant.Kind != "active-effect" || len(spec.Grant.Modifiers) == 0 {
+	written := mods
+	switch {
+	case spec.Grant.Kind == book.GrantPartner:
+		// A CHAMADA DE PARCEIRO não liga número nenhum: a linha em vigor É a presença do parceiro, e o motor o
+		// monta a partir dela (`engine.PartnerGrant.PresentWhile`).
+		written = []engine.Modifier{}
+	case spec.Grant.Kind != "active-effect" || len(spec.Grant.Modifiers) == 0:
 		return nil
 	}
-	blob, err := json.Marshal(mods)
+	blob, err := json.Marshal(written)
 	if err != nil {
 		return fmt.Errorf("escrever a concessão de %q: %w", spec.ID, err)
 	}
