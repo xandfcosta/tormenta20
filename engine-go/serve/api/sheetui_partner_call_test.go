@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 )
 
@@ -13,8 +14,8 @@ import (
 
 const feudalAuthorityCall = "class.cavaleiro.autoridade-feudal"
 
-// partnerCallSheet é a ficha montada como a tela a monta, com os parceiros que o motor dá a ela.
-func partnerCallSheet(t *testing.T, f sceneFixture, id int64) (sheet.CharacterDTO, []string) {
+// loadedSheet é a ficha montada como a tela a monta, e o personagem que o motor lê dela.
+func loadedSheet(t *testing.T, f sceneFixture, id int64) (sheet.CharacterDTO, engine.Character) {
 	t.Helper()
 	ctx := context.Background()
 	row, err := f.s.sceneCore().Queries().GetCharacter(ctx, id)
@@ -29,6 +30,13 @@ func partnerCallSheet(t *testing.T, f sceneFixture, id int64) (sheet.CharacterDT
 	if err != nil {
 		t.Fatalf("converter a ficha %d: %v", id, err)
 	}
+	return dto, ec
+}
+
+// partnerCallSheet é a ficha montada, com os parceiros que o motor dá a ela.
+func partnerCallSheet(t *testing.T, f sceneFixture, id int64) (sheet.CharacterDTO, []string) {
+	t.Helper()
+	dto, ec := loadedSheet(t, f, id)
 	partners, _ := dto.Ruleset.PartnersOf(ec)
 	labels := make([]string, len(partners))
 	for i, p := range partners {

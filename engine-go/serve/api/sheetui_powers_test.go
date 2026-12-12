@@ -812,19 +812,7 @@ func combatNumbersOf(t *testing.T, f sceneFixture, id int64) combatNumbers {
 // statOf monta a ficha e lê UM alvo com os efeitos em vigor.
 func statOf(t *testing.T, f sceneFixture, id int64, target engine.ModifierTarget) int {
 	t.Helper()
-	ctx := context.Background()
-	row, err := f.s.sceneCore().Queries().GetCharacter(ctx, id)
-	if err != nil {
-		t.Fatalf("ler a linha da ficha %d: %v", id, err)
-	}
-	dto, err := sheet.Load(ctx, f.s.sceneCore().Queries(), f.s.catalogs, row)
-	if err != nil {
-		t.Fatalf("montar a ficha %d: %v", id, err)
-	}
-	ec, err := sheet.EngineCharacterFrom(dto)
-	if err != nil {
-		t.Fatalf("converter a ficha %d: %v", id, err)
-	}
+	dto, ec := loadedSheet(t, f, id)
 	effects := dto.Ruleset.EffectsOf(ec, sheet.ToStringSet(dto.Conditionals))
 	return engine.StatFor(effects, target).Total
 }
