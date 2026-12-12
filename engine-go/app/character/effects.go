@@ -233,7 +233,7 @@ func (p Plays) EndAppliedEffect(ctx context.Context, characterID, effectID int64
 	if err := p.queries.DeleteEffectByID(ctx, effectID); err != nil {
 		return fmt.Errorf("encerrar o efeito %d: %w", effectID, err)
 	}
-	return nil
+	return sheet.DismountWhenTheMountLeft(ctx, p.queries, p.catalogs, characterID)
 }
 
 // ToggleSituational liga ou desliga um condicional de contexto.

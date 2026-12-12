@@ -605,7 +605,8 @@ cobrar, e a mesma lista põe o tipo que falta nas pendências do Escolher: os do
 num degrau só no nível 1. O que não ocupa vaga sem ser especial — o Antigo Mestre, que tem patamar — é
 `PartnerGrant.OutsideLimit`. As duas pontas, o parceiro e a ativação, só se ligam pelo id, e quem confere que as duas
 existem é o `TestEveryPartnerCallLinksAPowerAndItsActivation`. A Montaria Sagrada (p84) é um deles: ela só está com o
-paladino depois de invocada, até o fim da cena. A variante mundana do livro, em que o animal já está com ele, é
+paladino depois de invocada, até o fim da cena, e o gesto que a leva embora — o fim da cena, o descanso ou o Tirar —
+desmonta quem estava nela (`sheet.DismountWhenTheMountLeft`), para a próxima invocação chegar sem cavaleiro. A variante mundana do livro, em que o animal já está com ele, é
 **regra da mesa** (decisão do dono), e serve a qualquer parceiro chamado: o efeito `RuleKeepsPartner` nomeia a
 ativação, e o parceiro que ele mantém nunca fica ausente (`Partner.KeptBy`, que a folha escreve). O Usar desse
 poder recusa sem cobrar, porque não há quem chamar.

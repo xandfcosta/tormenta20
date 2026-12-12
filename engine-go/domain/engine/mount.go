@@ -118,6 +118,19 @@ func (r *Ruleset) MountRefusal(ch Character, key string) string {
 	return partners[at].MountRefusal
 }
 
+// MountLeft diz que a montaria gravada como montada foi embora: o parceiro dela é chamado, e está ausente. Quem
+// pergunta é o gesto que leva um efeito em vigor, para apagar o "montado" (`sheet.DismountWhenTheMountLeft`).
+//
+//	world.MountLeft(paladin) // true depois do fim da cena em que ele montou a Montaria Sagrada
+func (r *Ruleset) MountLeft(ch Character) bool {
+	if ch.Mount == "" {
+		return false
+	}
+	partners, _ := r.PartnersOf(ch)
+	at := slices.IndexFunc(partners, func(p Partner) bool { return p.Key() == ch.Mount })
+	return at >= 0 && partners[at].Absent
+}
+
 // Riding é a montaria em que o personagem está, como a ficha a mostra.
 type Riding struct {
 	Partner Partner
