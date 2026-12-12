@@ -598,7 +598,8 @@ aventura (p54). O `Partner` do poder diz qual ativação o chama (`PresentWhile`
 livro, e o `PartnersOf` só monta o parceiro quando acha essa linha. Ele sai como qualquer efeito: pelo fim da cena,
 pelo descanso, ou pelo Tirar dos Efeitos. A duração "até o fim da aventura" (`adventure`) não tem quem a expire
 sozinho, porque nada na ficha marca o fim de uma aventura; quem a tira é a mesa. O tipo é a escolha do poder, como
-no Parceiro, e o Usar recusa antes de cobrar quando ela falta (`PartnerTypeChosen`). O patamar é o que o livro fixa,
+no Parceiro, e o Usar recusa antes de cobrar quando ela falta (`PartnerTypeChosen`); a mesma pergunta põe o tipo
+que falta nas pendências do Escolher, para a ficha que já tinha o poder antes de ele chamar parceiro. O patamar é o que o livro fixa,
 num degrau só no nível 1. O que não ocupa vaga sem ser especial — o Antigo Mestre, que tem patamar — é
 `PartnerGrant.OutsideLimit`. As duas pontas, o parceiro e a ativação, só se ligam pelo id, e quem confere que as duas
 existem é o `TestEveryPartnerCallLinksAPowerAndItsActivation`.
