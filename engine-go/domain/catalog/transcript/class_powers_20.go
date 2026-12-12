@@ -3,6 +3,25 @@ package transcript
 // Parte 20 de 20 de `ClassPowers` (class_powers.go).
 var classPowersPart20 = []ClassPower{
 	{
+		ID:          "class.paladino.aura-poderosa",
+		ClassName:   "Paladino",
+		Name:        "Aura Poderosa",
+		Description: "Raio da sua aura aumenta para 30m.",
+		BookPage:    83,
+		UID:         "pwr_jcwzkxxaen",
+		Unmodeled:   "é do mestre: o raio da aura, que o app não mede",
+		MinLevel:    6,
+	},
+	{
+		ID:          "class.paladino.fulgor-divino",
+		ClassName:   "Paladino",
+		Name:        "Fulgor Divino",
+		Description: "Quando usa Golpe Divino, todos inimigos em alcance curto ficam ofuscados até início do próximo turno.",
+		BookPage:    83,
+		UID:         "pwr_6v6vurhfe6",
+		Unmodeled:   "ofuscar os inimigos em alcance curto no Golpe Divino: é do mestre, que aplica a condição nos outros",
+	},
+	{
 		ID:          "class.paladino.julgamento-divino-arrependimento",
 		ClassName:   "Paladino",
 		Name:        "Julgamento Divino: Arrependimento",
@@ -286,7 +305,7 @@ var classPowersPart20 = []ClassPower{
 		Description: "Onde sua posição tem influência (a critério do mestre), gasta uma hora e 2 PM para conclamar o povo: ele conta como um parceiro iniciante de um tipo a sua escolha, aprovado pelo mestre, que o acompanha até o fim da aventura.",
 		BookPage:    54,
 		UID:         "pwr_miwbh67tef",
-		Unmodeled:   "o parceiro só está presente até o fim da aventura em que foi conclamado, e a ficha não sabe quando é; o tipo é da mesa",
+		Unmodeled:   "onde a posição tem influência, e se o mestre aprova o tipo, é da mesa: a ficha só tem o parceiro, depois do Usar",
 		MinLevel:    6,
 	},
 	{

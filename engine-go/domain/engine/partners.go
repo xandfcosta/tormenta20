@@ -51,6 +51,10 @@ type PartnerGrant struct {
 	Upgrades  string          `json:"upgrades"`
 	Gives     string          `json:"gives"`
 	Modifiers []Modifier      `json:"modifiers"`
+	// PresentWhile e OutsideLimit são os do `transcript.PartnerGrant`: o parceiro que só existe enquanto o efeito
+	// daquela ativação vive, e o que não ocupa vaga.
+	PresentWhile string `json:"presentWhile"`
+	OutsideLimit bool   `json:"outsideLimit"`
 }
 
 // O que um aprimoramento dá ao parceiro (`PartnerGrant.Gives`).
@@ -88,7 +92,9 @@ type Partner struct {
 	// montado, zero quando ela não muda o dele. MountRefusal é por que o personagem não pode montá-lo agora, vazio
 	// quando pode, e MountSize o porte em que ela o leva (a chave do catálogo): os dois saem do `settleTheMount`.
 	// Special é o parceiro especial (p38, p54, p85): ele não tem patamar, não ocupa vaga e sempre soma.
+	// OutsideLimit é o que também não ocupa vaga e sempre soma, mas tem patamar (o Antigo Mestre, p94).
 	Special      bool
+	OutsideLimit bool
 	Rideable     bool
 	Mounted      bool
 	WhenMounted  []Modifier
@@ -168,13 +174,14 @@ func (r *Ruleset) PartnersOf(ch Character) (partners []Partner, limit int) {
 // seatPartners dá as vagas do limite (p260), na ordem da lista: os parceiros dos poderes, na ordem em que a ficha
 // os pegou, e depois os animais comprados, na ordem da mochila. O parceiro especial não ocupa vaga e sempre soma
 // (p38, p54, p85); o animal que não serve ao personagem não ocupa vaga e não soma; os outros cabem até o limite, e
-// quem chegou depois fica de fora (decisão do dono).
+// quem chegou depois fica de fora (decisão do dono). O que o livro põe fora do limite sem ser especial (o Antigo
+// Mestre, p94) também soma sem vaga.
 func seatPartners(partners []Partner, limit int) {
 	taken := 0
 	for i := range partners {
 		p := &partners[i]
 		switch {
-		case p.Special:
+		case p.Special, p.OutsideLimit:
 			p.InLimit = true
 		case p.Idle != "":
 			p.InLimit = false
@@ -197,6 +204,10 @@ func (r *Ruleset) powerPartners(ch Character) []Partner {
 		if tier == "" && len(source.grant.Tiers) > 0 {
 			continue
 		}
+		// O PARCEIRO QUE VEM E VAI só está aqui enquanto o efeito que o chamou vive (decisão do dono).
+		if source.grant.PresentWhile != "" && !hasEffectOf(ch, source.grant.PresentWhile) {
+			continue
+		}
 		// O tipo FIXO é o que vale sem escolha: o Homúnculo não tem escolha, e o cavalo do cavaleiro é o cavalo até
 		// a ficha escolher outra espécie (p55).
 		var kinds []string
@@ -213,7 +224,8 @@ func (r *Ruleset) powerPartners(ch Character) []Partner {
 			}
 			partner := Partner{
 				SourceID: source.id, Source: source.name, Types: []PartnerType{*kind}, Tier: tier,
-				Special: kind.Special, extra: source.extra(picks), class: source.class,
+				Special: kind.Special, OutsideLimit: source.grant.OutsideLimit, extra: source.extra(picks),
+				class: source.class,
 			}
 			r.upgradePartner(&partner, owned, picks)
 			out = append(out, partner)
@@ -227,8 +239,8 @@ type partnerSource struct {
 	id, name string
 	// class é a classe do poder, vazia no poder geral: é ela que diz o atributo-chave (`KeyAttribute`).
 	class string
-	// pickedIsTheType diz que a escolha do poder é o TIPO do parceiro. No poder da origem ela é a perícia que o
-	// animal do Amigo Especial dá (p85), e o tipo é o fixo.
+	// pickedIsTheType diz que a escolha do poder é o TIPO do parceiro. No poder da origem com tipo fixo ela é a
+	// perícia que o animal do Amigo Especial dá (p85); no sem tipo fixo, é o tipo (o Antigo Mestre, p94).
 	pickedIsTheType bool
 	grant           *PartnerGrant
 	level           int
@@ -257,13 +269,21 @@ func (r *Ruleset) partnerSources(ch Character, owned []classPowerAtLevel) []part
 	if origin := r.getOrigin(ch.Origin); origin != nil && origin.UniquePower.Partner != nil &&
 		slices.Contains(parseChoiceSet(ch.OriginChoices).list, origin.UniquePower.ID) {
 		unique := origin.UniquePower
-		out = append(out, partnerSource{id: unique.ID, name: unique.Name, grant: unique.Partner, level: ch.Level})
+		out = append(out, partnerSource{
+			id: unique.ID, name: unique.Name, grant: unique.Partner, level: ch.Level,
+			pickedIsTheType: unique.Partner.Type == "",
+		})
 	}
 	taken := parseChoiceSet(ch.ClassPowers).list
 	slices.SortStableFunc(out, func(a, b partnerSource) int {
 		return cmp.Compare(slices.Index(taken, a.id), slices.Index(taken, b.id))
 	})
 	return out
+}
+
+// hasEffectOf diz se a ficha tem em vigor o efeito da ativação `activationID`.
+func hasEffectOf(ch Character, activationID string) bool {
+	return slices.ContainsFunc(ch.ActiveEffects, func(e ActiveEffectRow) bool { return e.CatalogID == activationID })
 }
 
 // extra é o bônus que o poder dá ao parceiro além do tipo, com a escolha do poder no alvo quando ela não é o tipo

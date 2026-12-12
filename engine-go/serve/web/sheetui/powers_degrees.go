@@ -130,11 +130,15 @@ func grantWritten(mods []engine.Modifier) string {
 }
 
 // grantInEffect é o que a concessão do poder está dando AGORA, escrito, ou ""
-// quando o efeito não está em curso.
-func grantInEffect(dto sheet.CharacterDTO, powerID string) string {
+// quando o efeito não está em curso. A chamada de parceiro não dá número: o que
+// ela dá é o parceiro, que a lista de parceiros da folha desenha.
+func grantInEffect(dto sheet.CharacterDTO, spec book.Activation) string {
 	for _, e := range dto.ActiveEffects {
-		if e.CatalogID != powerID {
+		if e.CatalogID != spec.ID {
 			continue
+		}
+		if spec.Grant != nil && spec.Grant.Kind == book.GrantPartner {
+			return "o parceiro está presente"
 		}
 		var mods []engine.Modifier
 		if err := json.Unmarshal([]byte(e.Modifiers), &mods); err != nil {

@@ -1,0 +1,88 @@
+package engine
+
+import "testing"
+
+// O PARCEIRO QUE VEM E VAI só está na ficha enquanto o efeito do poder que o chamou está em vigor (decisão do dono):
+// o gesto Usar grava o efeito com a duração do livro, e o fim da cena, o descanso ou o Tirar o levam embora. O tipo
+// é a escolha do poder, e o patamar é o que o livro fixa, qualquer que seja o nível.
+
+const (
+	oldMaster       = "origin-seguidor-unique"
+	oldMasterUse    = "origin.seguidor.antigo-mestre"
+	feudalAuthority = "class.cavaleiro.autoridade-feudal"
+	harborFriends   = "class.bucaneiro.amigos-no-porto"
+)
+
+// follower é um guerreiro da origem Seguidor com o Antigo Mestre, do tipo `kind`.
+func follower(level int, kind string, classPowers string) Character {
+	ch := attributeSumHero("Guerreiro", level, classPowers)
+	ch.Origin, ch.OriginChoices = "seguidor", `["`+oldMaster+`"]`
+	ch.PowerChoices = `{"` + oldMaster + `":["` + kind + `"]}`
+	return ch
+}
+
+// summoned põe na ficha o efeito em vigor do poder `use`, como o gesto Usar o grava.
+func summoned(ch Character, use, scope string) Character {
+	ch.ActiveEffects = append(ch.ActiveEffects, ActiveEffectRow{CatalogID: use, Scope: scope, Modifiers: "[]"})
+	return ch
+}
+
+// O Antigo Mestre (p94) só ajuda na cena em que surge: sem o efeito, a ficha não o tem.
+func TestTheOldMasterIsOnlyThereWhileSummoned(t *testing.T) {
+	world := BookRuleset(primeBook(t))
+	if partners, _ := world.PartnersOf(follower(1, "guardiao", `[]`)); len(partners) != 0 {
+		t.Errorf("o Antigo Mestre sem ter surgido deu %+v; ele só está presente na cena em que surge (p94)", partners)
+	}
+	p := onlyPartner(t, world, summoned(follower(1, "guardiao", `[]`), oldMasterUse, "scene"))
+	if p.Name() != "Guardião" || p.Tier != "mestre" || !p.InLimit {
+		t.Errorf("o Antigo Mestre que surgiu saiu %q %q (soma %v); o livro dá um parceiro mestre do tipo escolhido (p94)", p.Name(), p.Tier, p.InLimit)
+	}
+}
+
+// O Antigo Mestre "não conta em seu limite" (p94): com a vaga do guerreiro de 1º nível tomada pelo Parceiro, os
+// dois somam.
+func TestTheOldMasterDoesNotTakeASlot(t *testing.T) {
+	world := BookRuleset(primeBook(t))
+	ch := follower(1, "guardiao", `["`+partnerGeneral+`"]`)
+	ch.PowerChoices = `{"` + oldMaster + `":["guardiao"],"` + partnerGeneral + `":["fortao"]}`
+	partners, limit := world.PartnersOf(summoned(ch, oldMasterUse, "scene"))
+	if limit != 1 || len(partners) != 2 {
+		t.Fatalf("guerreiro 1 com o Parceiro e o Antigo Mestre: limite %d, parceiros %+v", limit, partners)
+	}
+	for _, p := range partners {
+		if !p.InLimit {
+			t.Errorf("%s ficou de fora do limite; o Antigo Mestre não ocupa vaga (p94), e o fortão cabe", p.Label())
+		}
+	}
+}
+
+// A Autoridade Feudal (p54) e Amigos no Porto (p47) dão o parceiro do patamar que o livro fixa enquanto o efeito
+// vive, e ele ocupa vaga como qualquer outro.
+func TestTheCalledPartnerHasTheBookTierWhileInEffect(t *testing.T) {
+	world := BookRuleset(primeBook(t))
+	for _, c := range []struct {
+		class, power, scope, kind, tier string
+	}{
+		{"Cavaleiro", feudalAuthority, "adventure", "fortao", "iniciante"},
+		{"Bucaneiro", harborFriends, "day", "medico", "veterano"},
+	} {
+		ch := attributeSumHero(c.class, 6, `["`+c.power+`"]`)
+		ch.PowerChoices = `{"` + c.power + `":["` + c.kind + `"]}`
+		if partners, _ := world.PartnersOf(ch); len(partners) != 0 {
+			t.Errorf("%s sem o efeito deu %+v; o parceiro só existe depois do gesto", c.power, partners)
+		}
+		p := onlyPartner(t, world, summoned(ch, c.power, c.scope))
+		if p.Types[0].ID != c.kind || p.Tier != c.tier || !p.InLimit {
+			t.Errorf("%s em vigor deu %q %q (soma %v); o livro dá %s %s", c.power, p.Types[0].ID, p.Tier, p.InLimit, c.kind, c.tier)
+		}
+	}
+}
+
+// O efeito de OUTRO poder não chama o parceiro: a presença é do efeito do poder que o dá.
+func TestAnotherPowersEffectDoesNotCallThePartner(t *testing.T) {
+	world := BookRuleset(primeBook(t))
+	ch := summoned(follower(1, "guardiao", `[]`), "class.cavaleiro.estandarte", "scene")
+	if partners, _ := world.PartnersOf(ch); len(partners) != 0 {
+		t.Errorf("o efeito do Estandarte chamou %+v; só o do Antigo Mestre o chama", partners)
+	}
+}

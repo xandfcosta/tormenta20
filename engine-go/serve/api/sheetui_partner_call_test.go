@@ -1,0 +1,64 @@
+package api
+
+import (
+	"context"
+	"testing"
+
+	"t20engine/domain/sheet"
+)
+
+// O GESTO USAR CHAMA O PARCEIRO QUE VEM E VAI (decisão do dono): ele cobra o custo e grava o efeito com a duração
+// do livro, e o parceiro existe enquanto o efeito vive.
+
+const feudalAuthorityCall = "class.cavaleiro.autoridade-feudal"
+
+// partnerCallSheet é a ficha montada como a tela a monta, com os parceiros que o motor dá a ela.
+func partnerCallSheet(t *testing.T, f sceneFixture, id int64) (sheet.CharacterDTO, []string) {
+	t.Helper()
+	ctx := context.Background()
+	row, err := f.s.sceneCore().Queries().GetCharacter(ctx, id)
+	if err != nil {
+		t.Fatalf("ler a linha da ficha %d: %v", id, err)
+	}
+	dto, err := sheet.Load(ctx, f.s.sceneCore().Queries(), f.s.catalogs, row)
+	if err != nil {
+		t.Fatalf("montar a ficha %d: %v", id, err)
+	}
+	ec, err := sheet.EngineCharacterFrom(dto)
+	if err != nil {
+		t.Fatalf("converter a ficha %d: %v", id, err)
+	}
+	partners, _ := dto.Ruleset.PartnersOf(ec)
+	labels := make([]string, len(partners))
+	for i, p := range partners {
+		labels[i] = p.Source + ": " + p.Label()
+	}
+	return dto, labels
+}
+
+// A Autoridade Feudal (p54) gasta 2 PM e conclama o povo: o parceiro iniciante do tipo escolhido acompanha até o
+// fim da aventura, e o fim da cena não o leva.
+func TestFeudalAuthorityCallsThePartnerUntilTheEndOfTheAdventure(t *testing.T) {
+	f, id := classCharacterWithMpSpent(t, "Cavaleiro", 6, 0)
+	seedPowerChoices(t, f.s, id, `["`+feudalAuthorityCall+`"]`, `{"`+feudalAuthorityCall+`":["fortao"]}`)
+	before, partners := partnerCallSheet(t, f, id)
+	if len(partners) != 0 {
+		t.Fatalf("o cavaleiro tem %v antes de conclamar o povo; o parceiro só existe depois do gesto", partners)
+	}
+	if refusal := powerCommand(t, f, id, "usa/"+feudalAuthorityCall, ""); refusal != "" {
+		t.Fatalf("conclamar o povo foi recusado: %q", refusal)
+	}
+	after, partners := partnerCallSheet(t, f, id)
+	if want := "Autoridade Feudal: fortão iniciante"; len(partners) != 1 || partners[0] != want {
+		t.Errorf("depois do Usar a ficha tem %v; o livro dá %q", partners, want)
+	}
+	if spent := before.ManaAvailable() - after.ManaAvailable(); spent != 2 {
+		t.Errorf("conclamar o povo custou %d PM, e o livro diz 2 (p54)", spent)
+	}
+	if status, err := f.s.tableRules().EndScene(context.Background(), AuthUser{ID: f.player}, id); err != nil {
+		t.Fatalf("expirar a cena: %d %v", status, err)
+	}
+	if _, partners := partnerCallSheet(t, f, id); len(partners) != 1 {
+		t.Errorf("o fim da cena levou o povo (%v); ele acompanha até o fim da aventura (p54)", partners)
+	}
+}

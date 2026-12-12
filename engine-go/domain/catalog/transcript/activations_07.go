@@ -113,6 +113,7 @@ var activationsPart07 = []Activation{
 		Action: "varia",
 		PMCost: PMCost{Fixed: 2},
 		Uses:   nil,
+		Grant:  &ActivationGrant{Kind: "partner", Scope: "adventure"},
 	},
 	{
 		ID:     "class.nobre.educacao-privilegiada",

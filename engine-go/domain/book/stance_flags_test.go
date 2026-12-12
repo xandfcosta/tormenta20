@@ -157,6 +157,7 @@ func TestEveryGrantHasSomeoneToApplyIt(t *testing.T) {
 		"flag+temp-hp":          "applyStanceGrants, ao entrar na postura",
 		"instant+active-effect": "writeGrantedEffect, ao usar o poder",
 		"instant+switch":        "UsePower, que liga o interruptor da declaração",
+		"instant+partner":       "writeGrantedEffect, ao usar o poder; o motor chama o parceiro pelo efeito em vigor",
 		"passive+temp-hp":       "Party.StartScene, na varredura do início da cena",
 		"passive+temp-mp":       "Party.StartScene, na varredura do início da cena; o dos aliados, pela faixa do mestre",
 	}

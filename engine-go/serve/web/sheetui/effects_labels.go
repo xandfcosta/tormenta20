@@ -90,6 +90,9 @@ func scopeLabel(scope string) string {
 		return "enquanto for sustentada"
 	case "permanent", "permanente":
 		return "para sempre"
+	case "adventure":
+		// Nem o fim da cena nem o descanso a encerram: quem diz que a aventura acabou é a mesa, pelo Tirar.
+		return "até o fim da aventura"
 	case "discharge", "descarregar":
 		return "até descarregar"
 	case "turn":

@@ -53,6 +53,13 @@ type PartnerGrant struct {
 	// Modifiers é o que o parceiro deste poder dá além do tipo: os +5 em Cavalgar do cavalo do cavaleiro (p55),
 	// ou o +1d6 que a Montaria Corajosa dá à montaria (p54, `Gives: "benefit"`). Na montaria, só vale montado.
 	Modifiers []Modifier `json:"modifiers,omitzero"`
+	// PresentWhile é a ativação cujo efeito em vigor CHAMA o parceiro: sem ele, a ficha não o tem. É o parceiro que
+	// vem e vai — o Antigo Mestre surge por uma cena (p94), o povo da Autoridade Feudal acompanha até o fim da
+	// aventura (p54) —, e o gesto Usar grava o efeito com a duração do livro. Vazio no parceiro que está sempre lá.
+	PresentWhile string `json:"presentWhile,omitempty"`
+	// OutsideLimit é o parceiro que não ocupa vaga e sempre soma, sem ser especial: ele tem patamar (o Antigo
+	// Mestre, p94).
+	OutsideLimit bool `json:"outsideLimit,omitempty"`
 }
 
 // PartnerTierAt é o nível a partir do qual o parceiro tem o patamar: na classe que concede o poder, ou o do
