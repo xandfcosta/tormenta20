@@ -283,10 +283,10 @@ var classPowersPart20 = []ClassPower{
 	{
 		ID:          "poder.autoridade-feudal",
 		Name:        "Autoridade Feudal",
-		Description: "Em locais com influência (mestre decide), gasta 1 hora + 2 PM para conclamar parceiro iniciante até fim da aventura.",
+		Description: "Onde sua posição tem influência (a critério do mestre), gasta uma hora e 2 PM para conclamar o povo: ele conta como um parceiro iniciante de um tipo a sua escolha, aprovado pelo mestre, que o acompanha até o fim da aventura.",
 		BookPage:    54,
 		UID:         "pwr_miwbh67tef",
-		Unmodeled:   "é parceiro, e a regra de parceiros é da p260 (ALE-425)",
+		Unmodeled:   "o parceiro só está presente até o fim da aventura em que foi conclamado, e a ficha não sabe quando é; o tipo é da mesa",
 		MinLevel:    6,
 	},
 	{

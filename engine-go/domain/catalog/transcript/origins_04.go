@@ -263,10 +263,10 @@ var originsPart04 = []Origin{
 		},
 		UniquePower: OriginUniquePower{
 			ID:          "origin-seguidor-unique",
-			Unmodeled:   "é parceiro, e a regra de parceiros é da p260 (ALE-425)",
+			Unmodeled:   "o parceiro só está presente na cena em que surge, e a ficha não sabe quando é; o tipo é da mesa",
 			Name:        "Antigo Mestre",
 			Kind:        "poder",
-			Description: "Você ainda mantém contato com o herói que costumava servir. Uma vez por aventura, ele surge para ajudá-lo por uma cena, como um parceiro mestre de um tipo a sua escolha que não conta em seu limite de aliados.",
+			Description: "Você ainda mantém contato com o herói que costumava servir. Uma vez por aventura, ele surge para ajudá-lo por uma cena: um parceiro mestre, do tipo que você escolhe ao obter este poder, que não conta no seu limite de parceiros.",
 		},
 		StartingItems: []string{"Item recebido do mestre (até T$ 100)"},
 		BookPage:      94,
