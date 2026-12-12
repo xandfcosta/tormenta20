@@ -369,7 +369,7 @@ var classPowersPart04 = []ClassPower{
 		ID:            "class.bucaneiro.amigos-no-porto",
 		ClassName:     "Bucaneiro",
 		Name:          "Amigos no Porto",
-		Description:   "Em comunidade portuária, teste Carisma CD 10. Se passar, encontra amigo para favor ou parceiro veterano por 1 dia.",
+		Description:   "Ao chegar a uma comunidade portuária, faz um teste de Carisma (CD 10). Se passar, encontra um amigo que faz um favor ou ajuda como parceiro veterano de um tipo a sua escolha por um dia.",
 		BookPage:      47,
 		UID:           "pwr_b77xxmsmzs",
 		Unmodeled:     "é prosa do mestre: o livro descreve o que acontece na mesa, e não um número",

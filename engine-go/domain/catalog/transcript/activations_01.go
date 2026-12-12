@@ -377,7 +377,7 @@ var activationsPart01 = []Activation{
 		Kind:   "passive",
 		Action: "passivo",
 		PMCost: PMCost{Fixed: 0},
-		Uses:   ptr("dia"),
+		Uses:   nil,
 	},
 	{
 		ID:     "class.bucaneiro.aparar",
