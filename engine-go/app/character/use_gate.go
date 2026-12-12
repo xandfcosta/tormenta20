@@ -66,19 +66,18 @@ func (g UseGate) Decide(spec book.Activation, use book.Use) (int, string) {
 // escolhido o poder não dá parceiro nenhum, e o que a regra da mesa mantém já está lá. Cobrar nos dois casos seria
 // o gesto mentindo.
 func (g UseGate) partnerCallRefusal(spec book.Activation) string {
-	const noType = "escolha antes o tipo do parceiro, em Escolher, na aba Poderes"
 	if g.dto.Ruleset == nil {
-		return noType
+		return fmt.Sprintf("a ficha %d chegou sem o mundo dela, e chamar o parceiro pergunta ao motor", g.dto.ID)
 	}
 	ch, err := sheet.EngineCharacterFrom(g.dto)
 	if err != nil {
-		return noType
+		return fmt.Sprintf("a ficha %d não chegou ao motor (%v), e chamar o parceiro pergunta a ele", g.dto.ID, err)
 	}
 	partners, _ := g.dto.Ruleset.PartnersOf(ch)
 	partner, called := engine.PartnerCalledBy(partners, spec.ID)
 	switch {
 	case !called:
-		return noType
+		return "escolha antes o tipo do parceiro, em Escolher, na aba Poderes"
 	case partner.KeptBy != "":
 		return "o parceiro já está sempre presente, pela regra da mesa " + partner.KeptBy + ": não é preciso chamá-lo"
 	}
