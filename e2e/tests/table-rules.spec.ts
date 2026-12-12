@@ -77,3 +77,16 @@ test('a resposta atrasada não desfaz o que se digitou depois', async ({ page })
   await editor.getByLabel('Quanto').blur()
   await expect(editor.getByText('+7 na Defesa')).toBeVisible()
 })
+
+// TROCAR O EFEITO TROCA A LINHA DE BAIXO: a do "Em quê" vira a do "De qual poder", no mesmo lugar. O redesenho
+// reaproveita o nó que cai na mesma posição, e o seletor reaproveitado ficaria ligado ao sinal antigo: escolher o
+// poder não mudaria nada. Só o navegador tem o morph, e por isso o caso mora aqui.
+test('o poder escolhido depois de trocar o efeito chega à prévia', async ({ page }) => {
+  await page.goto('/campanhas/1?tab=regras')
+  await page.getByRole('button', { name: 'Nova regra' }).click()
+  const editor = page.locator('dialog[open]')
+  await editor.getByLabel('Tipo de efeito').selectOption({ label: 'Parceiro sempre presente' })
+  await expect(editor.getByLabel('De qual poder')).toBeVisible()
+  await editor.getByLabel('De qual poder').selectOption({ label: 'Caminho: Montaria Sagrada (Paladino)' })
+  await expect(editor.getByText('o parceiro de Caminho: Montaria Sagrada (Paladino) fica sempre presente')).toBeVisible()
+})

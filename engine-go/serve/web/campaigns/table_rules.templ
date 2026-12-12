@@ -3,6 +3,7 @@ package campaigns
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
@@ -87,8 +88,12 @@ func draftPost(v ruleEditorView, query string) string {
 	return fmt.Sprintf("@post('%s')", ruleURL(v.CampaignID, "/rascunho"+query))
 }
 
+// O id vem do sinal, e é ele que impede o redesenho de reaproveitar o seletor de OUTRO sinal que caiu na mesma
+// posição: trocar o efeito troca a linha do "Em quê" pela do "De qual poder", e o seletor reaproveitado continuaria
+// ligado ao sinal antigo (ver "O morph REAPROVEITA o nó" no docs/datastar.md).
 templ ruleSelect(onChange, label, signal, current string, options []book.RuleOption) {
 	<select
+		id={ strings.ReplaceAll(signal, "_", "-") }
 		class="ds-input ds-select"
 		aria-label={ label }
 		{ templ.Attributes{"data-bind:" + signal: true, "data-on:change": onChange}... }
