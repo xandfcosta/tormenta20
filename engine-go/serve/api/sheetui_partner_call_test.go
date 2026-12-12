@@ -85,3 +85,22 @@ func TestThePartnerCallWithoutATypeIsRefusedBeforeCharging(t *testing.T) {
 		t.Errorf("a recusa cobrou %d PM", before.ManaAvailable()-after.ManaAvailable())
 	}
 }
+
+// A ficha que já tinha o poder antes de ele chamar parceiro não tem o tipo: o Escolher a cobra como pendência, num
+// passo do poder, e o passo some quando o tipo é escolhido.
+func TestTheMissingPartnerTypeIsPendingInChoose(t *testing.T) {
+	f, id := classCharacterWithMpSpent(t, "Cavaleiro", 6, 0)
+	seedPowerChoices(t, f.s, id, `["`+feudalAuthorityCall+`"]`, `{}`)
+	const title = "Autoridade Feudal · tipo de parceiro"
+	if step := choiceStepTitled(t, powerScreen(t, f, id), title); step.Tag != "falta 1" {
+		t.Errorf("o passo do tipo da Autoridade Feudal diz %q; falta escolher o tipo", step.Tag)
+	}
+	if refusal := powerCommand(t, f, id, "escolha/"+feudalAuthorityCall+"/fortao", ""); refusal != "" {
+		t.Fatalf("escolher o fortão foi recusado: %q", refusal)
+	}
+	for _, step := range choiceStepsOnScreen(t, powerScreen(t, f, id)) {
+		if step.Title == title {
+			t.Errorf("o passo do tipo continua depois de escolher o fortão: %+v", step)
+		}
+	}
+}

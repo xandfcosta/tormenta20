@@ -167,8 +167,12 @@ func generalChoiceSteps(v View) []choiceStep {
 			continue
 		}
 		label := strings.TrimPrefix(p.Label, power.Name+": escolher ")
+		meta := "poder geral"
+		if power.Source == "Classe" {
+			meta = "poder de classe"
+		}
 		steps = append(steps, choiceStep{
-			ID: "general-" + p.PowerID, Title: power.Name + " · " + label, Meta: "poder geral",
+			ID: "general-" + p.PowerID, Title: power.Name + " · " + label, Meta: meta,
 			Count: "falta 1", Kind: "general", Power: power,
 		})
 	}
