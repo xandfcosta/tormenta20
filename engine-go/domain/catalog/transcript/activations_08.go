@@ -78,6 +78,7 @@ var activationsPart08 = []Activation{
 		Action: "movimento",
 		PMCost: PMCost{Fixed: 2},
 		Uses:   nil,
+		Grant:  &ActivationGrant{Kind: "partner", Scope: "scene"},
 	},
 	{
 		ID:     "race.dahllan.amiga-das-plantas",

@@ -11,6 +11,7 @@ const (
 	oldMasterUse    = "origin.seguidor.antigo-mestre"
 	feudalAuthority = "class.cavaleiro.autoridade-feudal"
 	harborFriends   = "class.bucaneiro.amigos-no-porto"
+	sacredMount     = "class.paladino.caminho-montaria-sagrada"
 )
 
 // follower é um guerreiro da origem Seguidor com o Antigo Mestre, do tipo `kind`.
@@ -123,5 +124,21 @@ func TestThePartnerTypeMustBeChosenBeforeTheCall(t *testing.T) {
 	}
 	if !calls(follower(1, "guardiao", `[]`), oldMasterUse) {
 		t.Errorf("o Antigo Mestre com o guardião escolhido não tem quem chamar; a escolha mora no poder de origem")
+	}
+}
+
+// A Montaria Sagrada (p84) só está ao lado do paladino depois de invocada, até o fim da cena; antes ela é a montaria
+// ausente, que não se monta.
+func TestTheSacredMountIsOnlyThereOnceInvoked(t *testing.T) {
+	world := BookRuleset(primeBook(t))
+	ch := attributeSumHero("Paladino", 5, `["`+sacredMount+`"]`)
+	ch.ClassChoices = `{"Paladino":{"caminho":"montaria-sagrada"}}`
+	ch.PowerChoices = `{"` + sacredMount + `":["cavalo"]}`
+	if p := onlyPartner(t, world, ch); !p.Absent || p.InLimit || p.MountRefusal == "" {
+		t.Errorf("a montaria sem invocar saiu ausente %v, soma %v, recusa %q; ela só vem com a invocação (p84)", p.Absent, p.InLimit, p.MountRefusal)
+	}
+	p := onlyPartner(t, world, summoned(ch, sacredMount, "scene"))
+	if p.Absent || !p.InLimit || p.Tier != "veterano" {
+		t.Errorf("a montaria invocada saiu ausente %v, soma %v, %q; o livro dá um parceiro veterano (p84)", p.Absent, p.InLimit, p.Tier)
 	}
 }
