@@ -203,7 +203,9 @@ func pickerStep(id, title, kind string, card classChoiceCard, picker pickerChoic
 	return step
 }
 
-// pendingSteps conta os passos que faltam, para o "Faltam N escolhas".
+// pendingSteps conta os passos que faltam, para o "Faltam N escolhas" e para o selo do botão Escolher: os dois
+// contam a mesma coisa. O selo contava as pendências, e o passo da raça junta duas (os atributos e o Versátil do
+// humano), então ele dizia uma escolha a mais do que o diálogo que abre.
 func pendingSteps(steps []choiceStep) int {
 	n := 0
 	for _, s := range steps {
