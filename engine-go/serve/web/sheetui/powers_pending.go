@@ -63,8 +63,10 @@ func partnerTypePendings(dto sheet.CharacterDTO) []pendencia {
 	outside := []pendencia{}
 	owned := sheet.OwnedIndexOf(dto)
 	for _, spec := range book.Activations() {
-		if spec.Grant == nil || spec.Grant.Kind != book.GrantPartner || !owned.Owns(spec) ||
-			engine.PartnerCalledBy(partners, spec.ID) {
+		if spec.Grant == nil || spec.Grant.Kind != book.GrantPartner || !owned.Owns(spec) {
+			continue
+		}
+		if _, called := engine.PartnerCalledBy(partners, spec.ID); called {
 			continue
 		}
 		outside = append(outside, pendencia{

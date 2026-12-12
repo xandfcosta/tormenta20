@@ -12,7 +12,8 @@ import (
 // A que SOMA vira `ActiveItem` como toda outra fonte, e por isso chega ao número e à conta da ficha
 // pelo mesmo cano. O silêncio da mesa a alcança nessa coleta, mas não no PV e no PM, que o máximo
 // deriva à parte (`vitalGrantsOf`). As outras duas mudam o estado de uso de um item (`wornWear`) e
-// a lista de poderes concedidos (`BorrowedGods`).
+// a lista de poderes concedidos (`BorrowedGods`). A que mantém o parceiro deixa presente, sem o Usar, o parceiro
+// que um poder chama (`partnerKeptBy`).
 
 // As espécies de condição, como a coluna as grava.
 const (
@@ -28,11 +29,12 @@ const (
 )
 
 // Os efeitos, como a coluna os grava. Só o de somar vira modificador: o de empunhar muda o estado de
-// uso de um item, e o de poderes, a lista que a ficha oferece.
+// uso de um item, o de poderes, a lista que a ficha oferece, e o de parceiro, se ele está presente.
 const (
 	RuleAdds            = "adds"
 	RuleCountsAsWielded = "wielded"
 	RuleBorrowsPowers   = "powers-of"
+	RuleKeepsPartner    = "partner-present"
 )
 
 // TableRuleSource é o prefixo que separa a regra de toda fonte do livro, como o da concessão.
@@ -53,6 +55,8 @@ type RuleEffect struct {
 	Limit int `json:"limit,omitempty"`
 	// God é o deus de quem a regra empresta a lista de poderes concedidos (`RuleBorrowsPowers`).
 	God string `json:"god,omitempty"`
+	// Power é a ativação que chama o parceiro que a regra deixa sempre presente (`RuleKeepsPartner`).
+	Power string `json:"power,omitempty"`
 }
 
 // TableRule é uma regra da mesa ligada.
@@ -100,6 +104,10 @@ func (r *Ruleset) RuleReaches(ch Character, rule TableRule) bool {
 		return slices.ContainsFunc(ch.Items, func(it CharacterItem) bool { return r.ruleNamesTheItem(rule, it) })
 	case RuleBorrowsPowers:
 		return true
+	case RuleKeepsPartner:
+		partners, _ := r.PartnersOf(ch)
+		_, called := PartnerCalledBy(partners, rule.Effect.Power)
+		return called
 	}
 	return len(r.ruleModifiers(ch, rule)) > 0
 }
@@ -160,6 +168,17 @@ func (r *Ruleset) BorrowedGods(ch Character) []string {
 		}
 	}
 	return out
+}
+
+// partnerKeptBy é o nome da regra ligada que deixa sempre presente o parceiro que a ativação `activationID` chama, ou
+// vazio: é a variante da Montaria Sagrada (p84) que a mesa escolhe, e serve a todo parceiro chamado.
+func (r *Ruleset) partnerKeptBy(ch Character, activationID string) string {
+	for _, rule := range r.mesa.Rules {
+		if rule.Effect.Kind == RuleKeepsPartner && rule.Effect.Power == activationID && rule.Applies.Matches(ch) && r.characterFitsRule(ch, rule) {
+			return rule.Name
+		}
+	}
+	return ""
 }
 
 func (r *Ruleset) tableRuleItems(ch Character) []ActiveItem {

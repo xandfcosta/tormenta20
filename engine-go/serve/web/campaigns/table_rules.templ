@@ -156,6 +156,9 @@ templ ruleEditorForm(v ruleEditorView) {
 				if v.Draft.Effect == engine.RuleBorrowsPowers {
 					@ruleSelect(draftPost(v, ""), "De qual deus", "table_rule_god", v.Draft.God, v.Gods)
 				}
+				if v.Draft.Effect == engine.RuleKeepsPartner {
+					@ruleSelect(draftPost(v, ""), "De qual poder", "table_rule_power", v.Draft.Power, v.Callers)
+				}
 			</div>
 			if v.Draft.Effect == engine.RuleAdds {
 				<div class="ds-rule-line">

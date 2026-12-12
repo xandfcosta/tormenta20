@@ -112,7 +112,8 @@ func TestThePartnerTypeMustBeChosenBeforeTheCall(t *testing.T) {
 	world := BookRuleset(primeBook(t))
 	calls := func(ch Character, use string) bool {
 		partners, _ := world.PartnersOf(ch)
-		return PartnerCalledBy(partners, use)
+		_, called := PartnerCalledBy(partners, use)
+		return called
 	}
 	ch := attributeSumHero("Cavaleiro", 6, `["`+feudalAuthority+`"]`)
 	if calls(ch, feudalAuthority) {
@@ -127,18 +128,46 @@ func TestThePartnerTypeMustBeChosenBeforeTheCall(t *testing.T) {
 	}
 }
 
+// mountedPaladin é o paladino de 5º nível no caminho da Montaria Sagrada, com um cavalo.
+func mountedPaladin() Character {
+	ch := attributeSumHero("Paladino", 5, `["`+sacredMount+`"]`)
+	ch.ClassChoices = `{"Paladino":{"caminho":"montaria-sagrada"}}`
+	ch.PowerChoices = `{"` + sacredMount + `":["cavalo"]}`
+	return ch
+}
+
 // A Montaria Sagrada (p84) só está ao lado do paladino depois de invocada, até o fim da cena; antes ela é a montaria
 // ausente, que não se monta.
 func TestTheSacredMountIsOnlyThereOnceInvoked(t *testing.T) {
 	world := BookRuleset(primeBook(t))
-	ch := attributeSumHero("Paladino", 5, `["`+sacredMount+`"]`)
-	ch.ClassChoices = `{"Paladino":{"caminho":"montaria-sagrada"}}`
-	ch.PowerChoices = `{"` + sacredMount + `":["cavalo"]}`
+	ch := mountedPaladin()
 	if p := onlyPartner(t, world, ch); !p.Absent || p.InLimit || p.MountRefusal == "" {
 		t.Errorf("a montaria sem invocar saiu ausente %v, soma %v, recusa %q; ela só vem com a invocação (p84)", p.Absent, p.InLimit, p.MountRefusal)
 	}
 	p := onlyPartner(t, world, summoned(ch, sacredMount, "scene"))
 	if p.Absent || !p.InLimit || p.Tier != "veterano" {
 		t.Errorf("a montaria invocada saiu ausente %v, soma %v, %q; o livro dá um parceiro veterano (p84)", p.Absent, p.InLimit, p.Tier)
+	}
+}
+
+// A VARIANTE MUNDANA (p84) é regra da mesa (decisão do dono): "o parceiro de [poder] fica sempre presente". Com ela
+// ligada, a montaria está com o paladino sem invocação, e a linha diz que regra a mantém; o paladino de outra mesa
+// continua invocando.
+func TestATableRuleKeepsTheCalledPartnerPresent(t *testing.T) {
+	rule := TableRule{ID: "r1", Name: "Montaria mundana", Applies: EveryoneIn(),
+		Effect: RuleEffect{Kind: RuleKeepsPartner, Power: sacredMount}}
+	world := RulesetOf(primeBook(t), Amendments{Rules: []TableRule{rule}})
+	p := onlyPartner(t, world, mountedPaladin())
+	if p.Absent || !p.InLimit || p.KeptBy != "Montaria mundana" {
+		t.Errorf("com a regra, a montaria saiu ausente %v, soma %v, mantida por %q; a regra a deixa sempre presente", p.Absent, p.InLimit, p.KeptBy)
+	}
+	if !world.RuleReaches(mountedPaladin(), rule) {
+		t.Error("a prévia do editor diz que a regra não alcança o paladino da montaria")
+	}
+	if world.RuleReaches(follower(1, "guardiao", `[]`), rule) {
+		t.Error("a prévia do editor diz que a regra da montaria alcança quem não tem a Montaria Sagrada")
+	}
+	if p := onlyPartner(t, BookRuleset(primeBook(t)), mountedPaladin()); !p.Absent {
+		t.Error("sem a regra, a montaria está presente sem invocação")
 	}
 }

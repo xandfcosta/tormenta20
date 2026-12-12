@@ -99,8 +99,10 @@ type Partner struct {
 	// sempre lá; Absent diz que ele não foi chamado ainda, ou já foi embora. O ausente fica na lista, para a folha
 	// dizer que ele pode ser chamado e o Usar saber que há quem chamar, mas não ocupa vaga e não soma (decisão do
 	// dono).
-	CalledBy     string
-	Absent       bool
+	CalledBy string
+	Absent   bool
+	// KeptBy é a regra da mesa que deixa o parceiro chamado sempre presente, sem o Usar (`RuleKeepsPartner`).
+	KeptBy       string
 	Rideable     bool
 	Mounted      bool
 	WhenMounted  []Modifier
@@ -213,8 +215,11 @@ func (r *Ruleset) powerPartners(ch Character) []Partner {
 			continue
 		}
 		// O PARCEIRO QUE VEM E VAI só soma enquanto o efeito que o chamou vive (decisão do dono).
-		called := source.grant.PresentWhile
-		absent := called != "" && !hasEffectOf(ch, called)
+		called, kept := source.grant.PresentWhile, ""
+		if called != "" {
+			kept = r.partnerKeptBy(ch, called)
+		}
+		absent := called != "" && kept == "" && !hasEffectOf(ch, called)
 		for _, pick := range source.kinds(picks) {
 			kind := r.book.partnerTypes[pick]
 			if kind == nil {
@@ -222,7 +227,7 @@ func (r *Ruleset) powerPartners(ch Character) []Partner {
 			}
 			partner := Partner{
 				SourceID: source.id, Source: source.name, Types: []PartnerType{*kind}, Tier: tier,
-				Special: kind.Special, OutsideLimit: source.grant.OutsideLimit, CalledBy: called, Absent: absent,
+				Special: kind.Special, OutsideLimit: source.grant.OutsideLimit, CalledBy: called, Absent: absent, KeptBy: kept,
 				extra: source.extra(picks), class: source.class,
 			}
 			r.upgradePartner(&partner, owned, picks)
@@ -279,13 +284,17 @@ func (r *Ruleset) partnerSources(ch Character, owned []classPowerAtLevel) []part
 	return out
 }
 
-// PartnerCalledBy diz se algum dos parceiros é chamado pela ativação `activationID`, presente ou não: sem o tipo
+// PartnerCalledBy é o parceiro que a ativação `activationID` chama, presente ou não, e se há um: sem o tipo
 // escolhido o poder não dá parceiro nenhum, e o gesto Usar cobraria o PM sem chamar ninguém.
 //
 //	partners, _ := world.PartnersOf(knight)
-//	engine.PartnerCalledBy(partners, "class.cavaleiro.autoridade-feudal") // false até a ficha escolher o tipo
-func PartnerCalledBy(partners []Partner, activationID string) bool {
-	return slices.ContainsFunc(partners, func(p Partner) bool { return p.CalledBy == activationID })
+//	_, ok := engine.PartnerCalledBy(partners, "class.cavaleiro.autoridade-feudal") // false até a ficha escolher o tipo
+func PartnerCalledBy(partners []Partner, activationID string) (Partner, bool) {
+	i := slices.IndexFunc(partners, func(p Partner) bool { return p.CalledBy == activationID })
+	if i < 0 {
+		return Partner{}, false
+	}
+	return partners[i], true
 }
 
 // kinds são os tipos do parceiro deste poder: a escolha, quando ela é o tipo, ou o tipo FIXO, que vale sem escolha —

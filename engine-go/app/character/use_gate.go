@@ -56,24 +56,33 @@ func (g UseGate) Decide(spec book.Activation, use book.Use) (int, string) {
 		CurrentPM: int(g.dto.ManaAvailable()), Cost: g.rules, MaxSteps: g.MaxSteps(spec),
 		UsedThisScene: used.Scene, UsedToday: used.Day, Flags: g.flags,
 	}, use)
-	if refusal == "" && spec.Grant != nil && spec.Grant.Kind == book.GrantPartner && !g.partnerTypeChosen(spec) {
-		refusal = "escolha antes o tipo do parceiro, em Escolher, na aba Poderes"
+	if refusal == "" && spec.Grant != nil && spec.Grant.Kind == book.GrantPartner {
+		refusal = g.partnerCallRefusal(spec)
 	}
 	return price, refusal
 }
 
-// partnerTypeChosen diz se a ficha tem parceiro que a habilidade chame: sem o tipo escolhido, o poder não dá
-// parceiro nenhum (`engine.PartnerCalledBy`).
-func (g UseGate) partnerTypeChosen(spec book.Activation) bool {
+// partnerCallRefusal é por que o Usar não chama o parceiro da habilidade, ou vazio quando chama: sem o tipo
+// escolhido o poder não dá parceiro nenhum, e o que a regra da mesa mantém já está lá. Cobrar nos dois casos seria
+// o gesto mentindo.
+func (g UseGate) partnerCallRefusal(spec book.Activation) string {
+	const noType = "escolha antes o tipo do parceiro, em Escolher, na aba Poderes"
 	if g.dto.Ruleset == nil {
-		return false
+		return noType
 	}
 	ch, err := sheet.EngineCharacterFrom(g.dto)
 	if err != nil {
-		return false
+		return noType
 	}
 	partners, _ := g.dto.Ruleset.PartnersOf(ch)
-	return engine.PartnerCalledBy(partners, spec.ID)
+	partner, called := engine.PartnerCalledBy(partners, spec.ID)
+	switch {
+	case !called:
+		return noType
+	case partner.KeptBy != "":
+		return "o parceiro já está sempre presente, pela regra da mesa " + partner.KeptBy + ": não é preciso chamá-lo"
+	}
+	return ""
 }
 
 // MaxSteps é o teto de degraus da habilidade (ver `PowerMaxSteps`): o MESMO que a decisão confere, para a tela

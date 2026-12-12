@@ -73,6 +73,9 @@ func partnerLinesByHome(partners []engine.Partner, limit int) map[string][]partn
 		if p.Special {
 			parts = append(parts, "não conta no limite (p"+strconv.Itoa(p.Types[0].BookPage)+")")
 		}
+		if p.KeptBy != "" {
+			parts = append(parts, "sempre presente, pela regra da mesa "+p.KeptBy)
+		}
 		line := partnerLine{
 			Name: strings.TrimSpace(p.Name() + " " + p.Tier), Gives: strings.Join(parts, " · "), OutOfLimit: !p.InLimit,
 			Mounted: p.Mounted, Note: p.Note,

@@ -604,7 +604,11 @@ cobrar, e a mesma lista põe o tipo que falta nas pendências do Escolher: os do
 `PartnerCalledBy`, e não a uma segunda conta. O patamar é o que o livro fixa,
 num degrau só no nível 1. O que não ocupa vaga sem ser especial — o Antigo Mestre, que tem patamar — é
 `PartnerGrant.OutsideLimit`. As duas pontas, o parceiro e a ativação, só se ligam pelo id, e quem confere que as duas
-existem é o `TestEveryPartnerCallLinksAPowerAndItsActivation`.
+existem é o `TestEveryPartnerCallLinksAPowerAndItsActivation`. A Montaria Sagrada (p84) é um deles: ela só está com o
+paladino depois de invocada, até o fim da cena. A variante mundana do livro, em que o animal já está com ele, é
+**regra da mesa** (decisão do dono), e serve a qualquer parceiro chamado: o efeito `RuleKeepsPartner` nomeia a
+ativação, e o parceiro que ele mantém nunca fica ausente (`Partner.KeptBy`, que a folha escreve). O Usar desse
+poder recusa sem cobrar, porque não há quem chamar.
 
 **A montaria só dá o benefício MONTADA** (p261). A espécie é o tipo dela (`PartnerType.Mount`, com os tamanhos), e o
 patamar traz o deslocamento e o voo. O `settleTheMount` dá o VEREDITO num lugar só: se o parceiro se monta
