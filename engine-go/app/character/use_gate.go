@@ -56,7 +56,7 @@ func (g UseGate) Decide(spec book.Activation, use book.Use) (int, string) {
 		CurrentPM: int(g.dto.ManaAvailable()), Cost: g.rules, MaxSteps: g.MaxSteps(spec),
 		UsedThisScene: used.Scene, UsedToday: used.Day, Flags: g.flags,
 	}, use)
-	if refusal == "" && spec.Grant != nil && spec.Grant.Kind == book.GrantPartner {
+	if refusal == "" && spec.CallsPartner() {
 		refusal = g.partnerCallRefusal(spec)
 	}
 	return price, refusal

@@ -46,7 +46,7 @@ func TestEveryPartnerCallLinksAPowerAndItsActivation(t *testing.T) {
 	}
 	calls := map[string]bool{}
 	for _, spec := range Activations() {
-		if spec.Grant != nil && spec.Grant.Kind == GrantPartner {
+		if spec.CallsPartner() {
 			calls[spec.ID] = true
 			if called[spec.ID] == "" {
 				t.Errorf("%s chama parceiro, e nenhum poder diz que o parceiro dele vem desta ativação: o Usar cobraria o PM e não chamaria ninguém; ponha `PresentWhile: %q` no parceiro do poder", spec.ID, spec.ID)

@@ -137,7 +137,7 @@ func grantInEffect(dto sheet.CharacterDTO, spec book.Activation) string {
 		if e.CatalogID != spec.ID {
 			continue
 		}
-		if spec.Grant != nil && spec.Grant.Kind == book.GrantPartner {
+		if spec.CallsPartner() {
 			return "o parceiro está presente"
 		}
 		var mods []engine.Modifier

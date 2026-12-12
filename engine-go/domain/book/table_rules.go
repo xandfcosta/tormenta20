@@ -298,7 +298,7 @@ func RuleEffectKinds() []RuleOption {
 func PartnerCallingPowers() []RuleOption {
 	out := []RuleOption{}
 	for _, spec := range Activations() {
-		if spec.Grant == nil || spec.Grant.Kind != GrantPartner {
+		if !spec.CallsPartner() {
 			continue
 		}
 		name := spec.Name
