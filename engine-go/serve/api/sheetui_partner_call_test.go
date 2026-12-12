@@ -58,6 +58,9 @@ func TestFeudalAuthorityCallsThePartnerUntilTheEndOfTheAdventure(t *testing.T) {
 	if want := "Autoridade Feudal: fortão iniciante (ausente)"; len(partners) != 1 || partners[0] != want {
 		t.Fatalf("antes de conclamar o povo o cavaleiro tem %v; want %q: o parceiro só soma depois do gesto", partners, want)
 	}
+	if !strings.Contains(powerScreen(t, f, id), "não está presente: chame com o Usar") {
+		t.Error("a folha do poder não diz que o povo ausente se chama com o Usar")
+	}
 	if refusal := powerCommand(t, f, id, "usa/"+feudalAuthorityCall, ""); refusal != "" {
 		t.Fatalf("conclamar o povo foi recusado: %q", refusal)
 	}
