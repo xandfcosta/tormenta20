@@ -52,10 +52,26 @@ func UseGateOf(dto sheet.CharacterDTO) UseGate {
 // Decide é o preço do uso e a recusa, vazia quando pode (ver `book.UseDecision`).
 func (g UseGate) Decide(spec book.Activation, use book.Use) (int, string) {
 	used := g.Used(spec)
-	return book.UseDecision(spec, book.UseContext{
+	price, refusal := book.UseDecision(spec, book.UseContext{
 		CurrentPM: int(g.dto.ManaAvailable()), Cost: g.rules, MaxSteps: g.MaxSteps(spec),
 		UsedThisScene: used.Scene, UsedToday: used.Day, Flags: g.flags,
 	}, use)
+	if refusal == "" && spec.Grant != nil && spec.Grant.Kind == book.GrantPartner && !g.partnerTypeChosen(spec) {
+		refusal = "escolha antes o tipo do parceiro, em Escolher, na aba Poderes"
+	}
+	return price, refusal
+}
+
+// partnerTypeChosen diz se a ficha tem o tipo do parceiro que a habilidade chama (`engine.PartnerTypeChosen`).
+func (g UseGate) partnerTypeChosen(spec book.Activation) bool {
+	if g.dto.Ruleset == nil {
+		return false
+	}
+	ch, err := sheet.EngineCharacterFrom(g.dto)
+	if err != nil {
+		return false
+	}
+	return g.dto.Ruleset.PartnerTypeChosen(ch, spec.ID)
 }
 
 // MaxSteps é o teto de degraus da habilidade (ver `PowerMaxSteps`): o MESMO que a decisão confere, para a tela

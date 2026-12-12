@@ -86,3 +86,19 @@ func TestAnotherPowersEffectDoesNotCallThePartner(t *testing.T) {
 		t.Errorf("o efeito do Estandarte chamou %+v; só o do Antigo Mestre o chama", partners)
 	}
 }
+
+// O gesto Usar pergunta se o tipo já foi escolhido: sem ele, cobraria o PM e não chamaria ninguém.
+func TestThePartnerTypeMustBeChosenBeforeTheCall(t *testing.T) {
+	world := BookRuleset(primeBook(t))
+	ch := attributeSumHero("Cavaleiro", 6, `["`+feudalAuthority+`"]`)
+	if world.PartnerTypeChosen(ch, feudalAuthority) {
+		t.Errorf("a Autoridade Feudal sem tipo escolhido respondeu que tem; o Usar cobraria 2 PM e não chamaria ninguém")
+	}
+	ch.PowerChoices = `{"` + feudalAuthority + `":["fortao"]}`
+	if !world.PartnerTypeChosen(ch, feudalAuthority) {
+		t.Errorf("a Autoridade Feudal com o fortão escolhido respondeu que não tem")
+	}
+	if !world.PartnerTypeChosen(follower(1, "guardiao", `[]`), oldMasterUse) {
+		t.Errorf("o Antigo Mestre com o guardião escolhido respondeu que não tem; a escolha mora no poder de origem")
+	}
+}

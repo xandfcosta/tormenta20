@@ -281,6 +281,20 @@ func (r *Ruleset) partnerSources(ch Character, owned []classPowerAtLevel) []part
 	return out
 }
 
+// PartnerTypeChosen diz se a ficha já tem o tipo do parceiro que a ativação `activationID` chama: sem ele, o gesto
+// Usar cobraria o PM e não chamaria ninguém.
+//
+//	world.PartnerTypeChosen(knight, "class.cavaleiro.autoridade-feudal") // false até a ficha escolher o tipo
+func (r *Ruleset) PartnerTypeChosen(ch Character, activationID string) bool {
+	picks := parsePowerChoices(ch.PowerChoices)
+	for _, source := range r.partnerSources(ch, r.ownedPowersOfEveryClass(ch)) {
+		if source.grant.PresentWhile == activationID {
+			return source.grant.Type != "" || len(picks[source.id]) > 0
+		}
+	}
+	return false
+}
+
 // hasEffectOf diz se a ficha tem em vigor o efeito da ativação `activationID`.
 func hasEffectOf(ch Character, activationID string) bool {
 	return slices.ContainsFunc(ch.ActiveEffects, func(e ActiveEffectRow) bool { return e.CatalogID == activationID })

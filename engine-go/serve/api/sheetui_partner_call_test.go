@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"t20engine/domain/sheet"
@@ -60,5 +61,19 @@ func TestFeudalAuthorityCallsThePartnerUntilTheEndOfTheAdventure(t *testing.T) {
 	}
 	if _, partners := partnerCallSheet(t, f, id); len(partners) != 1 {
 		t.Errorf("o fim da cena levou o povo (%v); ele acompanha até o fim da aventura (p54)", partners)
+	}
+}
+
+// Sem o tipo escolhido o Usar recusa, e não cobra: cobrar os 2 PM sem chamar ninguém seria o gesto mentindo.
+func TestThePartnerCallWithoutATypeIsRefusedBeforeCharging(t *testing.T) {
+	f, id := classCharacterWithMpSpent(t, "Cavaleiro", 6, 0)
+	seedPowerChoices(t, f.s, id, `["`+feudalAuthorityCall+`"]`, `{}`)
+	before, _ := partnerCallSheet(t, f, id)
+	refusal := powerCommand(t, f, id, "usa/"+feudalAuthorityCall, "")
+	if !strings.Contains(refusal, "tipo do parceiro") {
+		t.Errorf("conclamar o povo sem tipo escolhido respondeu %q; want a recusa que pede o tipo", refusal)
+	}
+	if after, _ := partnerCallSheet(t, f, id); after.ManaAvailable() != before.ManaAvailable() {
+		t.Errorf("a recusa cobrou %d PM", before.ManaAvailable()-after.ManaAvailable())
 	}
 }
