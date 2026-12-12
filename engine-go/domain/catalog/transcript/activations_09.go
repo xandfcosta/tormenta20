@@ -86,7 +86,7 @@ var activationsPart09 = []Activation{
 		Kind:     "passive",
 		Action:   "passivo",
 		PMCost:   PMCost{Fixed: 0},
-		Uses:     ptr("cena"),
+		Uses:     nil,
 		BookPage: 94,
 	},
 	{
