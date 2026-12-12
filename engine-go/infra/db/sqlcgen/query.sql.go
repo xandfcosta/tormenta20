@@ -223,7 +223,7 @@ func (q *Queries) ClearCharacterGrantedPowers(ctx context.Context, characterid i
 }
 
 const clearCharacterMount = `-- name: ClearCharacterMount :exec
-DELETE FROM character_mount WHERE characterId = ?
+DELETE FROM character_riding WHERE characterId = ?
 `
 
 func (q *Queries) ClearCharacterMount(ctx context.Context, characterid int64) error {
@@ -1562,7 +1562,7 @@ func (q *Queries) GetCharacterDamage(ctx context.Context, characterid int64) (Ge
 }
 
 const getCharacterMount = `-- name: GetCharacterMount :many
-SELECT partner FROM character_mount WHERE characterId = ?
+SELECT partner FROM character_riding WHERE characterId = ?
 `
 
 // :many pela razao da forma selvagem: a pe nao ha linha, e isso e o caso comum.
@@ -4866,17 +4866,20 @@ func (q *Queries) SaveCharacterDamage(ctx context.Context, arg SaveCharacterDama
 }
 
 const saveCharacterMount = `-- name: SaveCharacterMount :exec
-INSERT INTO character_mount (characterId, partner) VALUES (?, ?)
-ON CONFLICT (characterId) DO UPDATE SET partner = excluded.partner
+INSERT INTO character_riding (characterId, partner, presenceEffectId) VALUES (?, ?, ?)
+ON CONFLICT (characterId) DO UPDATE SET partner = excluded.partner, presenceEffectId = excluded.presenceEffectId
 `
 
 type SaveCharacterMountParams struct {
-	Characterid int64  `json:"characterid"`
-	Partner     string `json:"partner"`
+	Characterid      int64         `json:"characterid"`
+	Partner          string        `json:"partner"`
+	Presenceeffectid sql.NullInt64 `json:"presenceeffectid"`
 }
 
+// presenceEffectId e o efeito que sustenta a montaria chamada, ou NULL na que
+// esta sempre la: apagar o efeito apaga o montado, em cascata.
 func (q *Queries) SaveCharacterMount(ctx context.Context, arg SaveCharacterMountParams) error {
-	_, err := q.db.ExecContext(ctx, saveCharacterMount, arg.Characterid, arg.Partner)
+	_, err := q.db.ExecContext(ctx, saveCharacterMount, arg.Characterid, arg.Partner, arg.Presenceeffectid)
 	return err
 }
 

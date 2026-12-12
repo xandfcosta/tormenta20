@@ -118,17 +118,18 @@ func (r *Ruleset) MountRefusal(ch Character, key string) string {
 	return partners[at].MountRefusal
 }
 
-// MountLeft diz que a montaria gravada como montada foi embora: o parceiro dela é chamado, e está ausente. Quem
-// pergunta é o gesto que leva um efeito em vigor, para apagar o "montado" (`sheet.DismountWhenTheMountLeft`).
+// MountPresence é a ativação cujo efeito em vigor sustenta a montaria desta chave, ou vazio na que está sempre lá
+// (a de quem não é chamado, e a que a regra da mesa mantém). O Montar grava o "montado" preso a esse efeito, e o
+// efeito que sai o leva junto.
 //
-//	world.MountLeft(paladin) // true depois do fim da cena em que ele montou a Montaria Sagrada
-func (r *Ruleset) MountLeft(ch Character) bool {
-	if ch.Mount == "" {
-		return false
-	}
+//	world.MountPresence(paladin, "class.paladino.caminho-montaria-sagrada:cavalo") // "class.paladino.caminho-montaria-sagrada"
+func (r *Ruleset) MountPresence(ch Character, key string) string {
 	partners, _ := r.PartnersOf(ch)
-	at := slices.IndexFunc(partners, func(p Partner) bool { return p.Key() == ch.Mount })
-	return at >= 0 && partners[at].Absent
+	at := slices.IndexFunc(partners, func(p Partner) bool { return p.Key() == key })
+	if at < 0 || partners[at].KeptBy != "" {
+		return ""
+	}
+	return partners[at].CalledBy
 }
 
 // Riding é a montaria em que o personagem está, como a ficha a mostra.

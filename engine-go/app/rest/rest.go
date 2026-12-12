@@ -98,9 +98,6 @@ func (s Scopes) EndScene(ctx context.Context, who app.Caller, characterID int64)
 	}); err != nil {
 		return fmt.Errorf("expirar os efeitos de cena do personagem %d: %w", characterID, err)
 	}
-	if err := sheet.DismountWhenTheMountLeft(ctx, s.queries, s.catalogs, characterID); err != nil {
-		return err
-	}
 	return s.clearScenePlay(ctx, characterID)
 }
 
@@ -112,9 +109,6 @@ func (s Scopes) EndDay(ctx context.Context, who app.Caller, characterID int64) e
 	}
 	if err := s.queries.DeleteSceneAndDayEffects(ctx, characterID); err != nil {
 		return fmt.Errorf("expirar os efeitos de dia do personagem %d: %w", characterID, err)
-	}
-	if err := sheet.DismountWhenTheMountLeft(ctx, s.queries, s.catalogs, characterID); err != nil {
-		return err
 	}
 	if err := s.clearScenePlay(ctx, characterID); err != nil {
 		return err

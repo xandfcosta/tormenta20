@@ -68,3 +68,32 @@ func riding(t *testing.T, f sceneFixture, id int64) bool {
 	_, mounted := dto.Ruleset.RidingOf(ec)
 	return mounted
 }
+
+// O que NÃO desmonta: usar de novo com a montaria presente renova a invocação na mesma linha, e a montaria que a
+// regra da mesa mantém não tem invocação para sair com o fim da cena.
+func TestTheMountThatStaysKeepsTheRider(t *testing.T) {
+	t.Run("usar de novo", func(t *testing.T) {
+		f, id := mountedPaladinIn(t)
+		for _, gesture := range []string{"usa/" + sacredMountCall, "monta/" + sacredMountCall + ":cavalo", "usa/" + sacredMountCall} {
+			if refusal := powerCommand(t, f, id, gesture, ""); refusal != "" {
+				t.Fatalf("%s foi recusado: %q", gesture, refusal)
+			}
+		}
+		if !riding(t, f, id) {
+			t.Error("invocar de novo a montaria presente derrubou o paladino dela")
+		}
+	})
+	t.Run("a regra da mesa", func(t *testing.T) {
+		f, id := mountedPaladinIn(t)
+		seedsRule(t, f, "Montaria mundana", `[]`, keepsTheMount)
+		if refusal := powerCommand(t, f, id, "monta/"+sacredMountCall+":cavalo", ""); refusal != "" {
+			t.Fatalf("montar a montaria mundana foi recusado: %q", refusal)
+		}
+		if err := rest.NewScopes(f.s.queries, f.s.catalogs).EndScene(context.Background(), app.Caller{ID: f.player}, id); err != nil {
+			t.Fatalf("encerrar a cena: %v", err)
+		}
+		if !riding(t, f, id) {
+			t.Error("o fim da cena derrubou o paladino da montaria que a regra mantém")
+		}
+	})
+}

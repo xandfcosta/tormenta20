@@ -2,8 +2,10 @@ package character
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
 
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
@@ -25,7 +27,19 @@ func (p Plays) Mount(ctx context.Context, row sqlcgen.Character, dto sheet.Chara
 	if refusal := dto.Ruleset.MountRefusal(ec, key); refusal != "" {
 		return errors.New(refusal)
 	}
-	if err := p.queries.SaveCharacterMount(ctx, sqlcgen.SaveCharacterMountParams{Characterid: row.ID, Partner: key}); err != nil {
+	// A montaria CHAMADA sai com o efeito que a chamou, e o "montado" vai junto, em cascata no banco: o fim da cena,
+	// o descanso e o Tirar não precisam lembrar de desmontar.
+	var presence sql.NullInt64
+	if called := dto.Ruleset.MountPresence(ec, key); called != "" {
+		at := slices.IndexFunc(dto.ActiveEffects, func(e sheet.EffectDTO) bool { return e.CatalogID == called })
+		if at < 0 {
+			return fmt.Errorf("a montaria %q é chamada por %q, e a ficha %d não tem o efeito dela", key, called, row.ID)
+		}
+		presence = sql.NullInt64{Int64: dto.ActiveEffects[at].ID, Valid: true}
+	}
+	if err := p.queries.SaveCharacterMount(ctx, sqlcgen.SaveCharacterMountParams{
+		Characterid: row.ID, Partner: key, Presenceeffectid: presence,
+	}); err != nil {
 		return fmt.Errorf("montar %d em %q: %w", row.ID, key, err)
 	}
 	return nil
