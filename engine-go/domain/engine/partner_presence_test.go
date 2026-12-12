@@ -1,6 +1,9 @@
 package engine
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // O PARCEIRO QUE VEM E VAI só está na ficha enquanto o efeito do poder que o chamou está em vigor (decisão do dono):
 // o gesto Usar grava o efeito com a duração do livro, e o fim da cena, o descanso ou o Tirar o levam embora. O tipo
@@ -141,7 +144,7 @@ func mountedPaladin() Character {
 func TestTheSacredMountIsOnlyThereOnceInvoked(t *testing.T) {
 	world := BookRuleset(primeBook(t))
 	ch := mountedPaladin()
-	if p := onlyPartner(t, world, ch); !p.Absent || p.InLimit || p.MountRefusal == "" {
+	if p := onlyPartner(t, world, ch); !p.Absent || p.InLimit || !strings.Contains(p.MountRefusal, "não está presente") {
 		t.Errorf("a montaria sem invocar saiu ausente %v, soma %v, recusa %q; ela só vem com a invocação (p84)", p.Absent, p.InLimit, p.MountRefusal)
 	}
 	p := onlyPartner(t, world, summoned(ch, sacredMount, "scene"))
