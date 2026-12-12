@@ -208,16 +208,7 @@ func (r *Ruleset) powerPartners(ch Character) []Partner {
 		if source.grant.PresentWhile != "" && !hasEffectOf(ch, source.grant.PresentWhile) {
 			continue
 		}
-		// O tipo FIXO é o que vale sem escolha: o Homúnculo não tem escolha, e o cavalo do cavaleiro é o cavalo até
-		// a ficha escolher outra espécie (p55).
-		var kinds []string
-		if source.pickedIsTheType {
-			kinds = picks[source.id]
-		}
-		if len(kinds) == 0 && source.grant.Type != "" {
-			kinds = []string{source.grant.Type}
-		}
-		for _, pick := range kinds {
+		for _, pick := range source.kinds(picks) {
 			kind := r.book.partnerTypes[pick]
 			if kind == nil {
 				continue
@@ -289,10 +280,23 @@ func (r *Ruleset) PartnerTypeChosen(ch Character, activationID string) bool {
 	picks := parsePowerChoices(ch.PowerChoices)
 	for _, source := range r.partnerSources(ch, r.ownedPowersOfEveryClass(ch)) {
 		if source.grant.PresentWhile == activationID {
-			return source.grant.Type != "" || len(picks[source.id]) > 0
+			return len(source.kinds(picks)) > 0
 		}
 	}
 	return false
+}
+
+// kinds são os tipos do parceiro deste poder: a escolha, quando ela é o tipo, ou o tipo FIXO, que vale sem escolha —
+// o Homúnculo não tem escolha, e o cavalo do cavaleiro é o cavalo até a ficha escolher outra espécie (p55).
+func (s partnerSource) kinds(picks map[string][]string) []string {
+	var kinds []string
+	if s.pickedIsTheType {
+		kinds = picks[s.id]
+	}
+	if len(kinds) == 0 && s.grant.Type != "" {
+		kinds = []string{s.grant.Type}
+	}
+	return kinds
 }
 
 // hasEffectOf diz se a ficha tem em vigor o efeito da ativação `activationID`.
