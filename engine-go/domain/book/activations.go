@@ -149,6 +149,10 @@ type ActivationScale struct {
 	CapPm        int    `json:"capPm,omitempty"`
 }
 
+// GrantPartner é a concessão que CHAMA um parceiro: o efeito em vigor, sem modificador nenhum, é o que faz o
+// parceiro do poder existir na ficha (`engine.PartnerGrant.PresentWhile`), com a duração do livro no `Scope`.
+const GrantPartner = "partner"
+
 // PowerGrant é o que a ativação APLICA na ficha, em quatro espécies: a RESERVA de
 // PV temporários (`temp-hp`, com o atributo que a dimensiona), o EFEITO ATIVO
 // (`active-effect`, com os modificadores que ele liga), a DECLARAÇÃO
@@ -159,10 +163,6 @@ type ActivationScale struct {
 // concessões escreviam a lista no JSON e o Go a DESCARTAVA na leitura, sem
 // erro nenhum. O En Garde, a Armadura de Allihanna e o Dom da Verdade eram
 // dado inerte por isso, antes mesmo de não haver quem os aplicasse (ALE-426).
-// GrantPartner é a concessão que CHAMA um parceiro: o efeito em vigor, sem modificador nenhum, é o que faz o
-// parceiro do poder existir na ficha (`engine.PartnerGrant.PresentWhile`), com a duração do livro no `Scope`.
-const GrantPartner = "partner"
-
 type PowerGrant struct {
 	Kind      string `json:"kind"`
 	Scope     string `json:"scope"`
