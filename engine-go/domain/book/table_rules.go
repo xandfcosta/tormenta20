@@ -293,14 +293,21 @@ func RuleEffectKinds() []RuleOption {
 }
 
 // PartnerCallingPowers são os poderes cujo Usar chama um parceiro: os que a regra pode deixar sempre presentes, como
-// a variante mundana da Montaria Sagrada (p84).
+// a variante mundana da Montaria Sagrada (p84). O poder de classe leva a classe no nome, porque o cavaleiro e o nobre
+// têm cada um a sua Autoridade Feudal, e as duas linhas se escreveriam igual.
 func PartnerCallingPowers() []RuleOption {
 	out := []RuleOption{}
 	for _, spec := range Activations() {
-		if spec.Grant != nil && spec.Grant.Kind == GrantPartner {
-			out = append(out, RuleOption{spec.ID, spec.Name})
+		if spec.Grant == nil || spec.Grant.Kind != GrantPartner {
+			continue
 		}
+		name := spec.Name
+		if power, isClass := ClassPowers()[spec.ID]; isClass {
+			name += " (" + power.ClassName + ")"
+		}
+		out = append(out, RuleOption{spec.ID, name})
 	}
+	slices.SortFunc(out, func(a, b RuleOption) int { return strings.Compare(a.Name, b.Name) })
 	return out
 }
 

@@ -58,8 +58,12 @@ func TestTheEditorWritesTheKeptPartner(t *testing.T) {
 	if !strings.Contains(body, `aria-label="De qual poder"`) || strings.Contains(body, `aria-label="Em quê"`) {
 		t.Error("manter o parceiro não troca o \"Em quê\" pelo \"De qual poder\"")
 	}
-	if !strings.Contains(body, "o parceiro de Caminho: Montaria Sagrada fica sempre presente, sem o Usar") {
+	if !strings.Contains(body, "o parceiro de Caminho: Montaria Sagrada (Paladino) fica sempre presente, sem o Usar") {
 		t.Error("a prévia não escreve de que poder é o parceiro mantido")
+	}
+	// O cavaleiro e o nobre têm cada um a sua Autoridade Feudal (p54, p79): a lista diz de que classe é cada uma.
+	if !strings.Contains(body, ">Autoridade Feudal (Cavaleiro)<") || !strings.Contains(body, ">Autoridade Feudal (Nobre)<") {
+		t.Error("a lista de poderes não separa a Autoridade Feudal do cavaleiro da do nobre")
 	}
 	savesRule(t, f, signals)
 	var effect string
