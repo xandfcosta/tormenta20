@@ -57,6 +57,8 @@ type PartnerGrant struct {
 	OutsideLimit bool   `json:"outsideLimit"`
 	// Shape é a forma do `transcript.PartnerShape`: o tipo a mais enquanto o efeito daquela ativação vive.
 	Shape *PartnerShape `json:"shape"`
+	// Sacrifice é o do `transcript.PartnerGrant`: o que se sacrifica para sofrer metade do dano.
+	Sacrifice string `json:"sacrifice"`
 }
 
 // PartnerShape é o `transcript.PartnerShape`.
@@ -107,7 +109,10 @@ type Partner struct {
 	CalledBy string
 	Absent   bool
 	// KeptBy é a regra da mesa que deixa o parceiro chamado sempre presente, sem o Usar (`RuleKeepsPartner`).
-	KeptBy       string
+	KeptBy string
+	// Sacrifice é o que o dono sacrifica para sofrer metade do dano ("o cadáver", p136), vazio no parceiro que não se
+	// sacrifica. Ver `Sacrificable`.
+	Sacrifice    string
 	Rideable     bool
 	Mounted      bool
 	WhenMounted  []Modifier
@@ -233,7 +238,8 @@ func (r *Ruleset) powerPartners(ch Character) []Partner {
 			partner := Partner{
 				SourceID: source.id, Source: source.name, Types: []PartnerType{*kind}, Tier: tier,
 				Special: kind.Special, OutsideLimit: source.grant.OutsideLimit, CalledBy: called, Absent: absent, KeptBy: kept,
-				extra: source.extra(picks), class: source.class,
+				Sacrifice: source.grant.Sacrifice,
+				extra:     source.extra(picks), class: source.class,
 			}
 			r.upgradePartner(&partner, owned, picks)
 			r.shapePartner(ch, &partner, source.grant.Shape)
@@ -296,19 +302,6 @@ func (r *Ruleset) partnerSources(ch Character, owned []classPowerAtLevel) []part
 	return out
 }
 
-// PartnerCalledBy é o parceiro que a ativação `activationID` chama, presente ou não, e se há um: sem o tipo
-// escolhido o poder não dá parceiro nenhum, e o gesto Usar cobraria o PM sem chamar ninguém.
-//
-//	partners, _ := world.PartnersOf(knight)
-//	_, ok := engine.PartnerCalledBy(partners, "class.cavaleiro.autoridade-feudal") // false até a ficha escolher o tipo
-func PartnerCalledBy(partners []Partner, activationID string) (Partner, bool) {
-	i := slices.IndexFunc(partners, func(p Partner) bool { return p.CalledBy == activationID })
-	if i < 0 {
-		return Partner{}, false
-	}
-	return partners[i], true
-}
-
 // kinds são os tipos do parceiro deste poder: a escolha, quando ela é o tipo, ou o tipo FIXO, que vale sem escolha —
 // o Homúnculo não tem escolha, e o cavalo do cavaleiro é o cavalo até a ficha escolher outra espécie (p55).
 func (s partnerSource) kinds(picks map[string][]string) []string {
@@ -320,11 +313,6 @@ func (s partnerSource) kinds(picks map[string][]string) []string {
 		kinds = []string{s.grant.Type}
 	}
 	return kinds
-}
-
-// hasEffectOf diz se a ficha tem em vigor o efeito da ativação `activationID`.
-func hasEffectOf(ch Character, activationID string) bool {
-	return slices.ContainsFunc(ch.ActiveEffects, func(e ActiveEffectRow) bool { return e.CatalogID == activationID })
 }
 
 // extra é o bônus que o poder dá ao parceiro além do tipo, com a escolha do poder no alvo quando ela não é o tipo
@@ -362,17 +350,6 @@ func (r *Ruleset) upgradePartner(partner *Partner, owned []classPowerAtLevel, pi
 				}
 			}
 		}
-	}
-}
-
-// shapePartner dá ao parceiro o tipo da forma enquanto o efeito que a deu vive (decisão do dono): é o mesmo
-// parceiro, com um tipo a mais, e não um segundo que disputaria a vaga.
-func (r *Ruleset) shapePartner(ch Character, partner *Partner, shape *PartnerShape) {
-	if shape == nil || !hasEffectOf(ch, shape.While) {
-		return
-	}
-	if kind := r.book.partnerTypes[shape.Type]; kind != nil {
-		partner.Types = append(partner.Types, *kind)
 	}
 }
 

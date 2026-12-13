@@ -2,6 +2,8 @@ package api
 
 import (
 	"context"
+	"fmt"
+	"net/http"
 	"strings"
 	"testing"
 )
@@ -79,5 +81,62 @@ func TestZumbificarRaisesTheCorpseForADay(t *testing.T) {
 	}
 	if _, partners := partnerCallSheet(t, f, id); len(partners) != 1 || strings.HasSuffix(partners[0], "(ausente)") {
 		t.Errorf("o fim da cena levou o cadáver (%v); ele dura um dia (p136)", partners)
+	}
+}
+
+// raisedCorpse é o devoto com o cadáver fortão reanimado.
+func raisedCorpse(t *testing.T) (sceneFixture, int64) {
+	t.Helper()
+	f, id := tenebraDevote(t)
+	for _, path := range []string{"escolha/zumbificar/fortao", "usa/" + zombieCall} {
+		if refusal := powerCommand(t, f, id, path, ""); refusal != "" {
+			t.Fatalf("%s: %q", path, refusal)
+		}
+	}
+	return f, id
+}
+
+const corpseSacrifice = "/vitais/pv/sacrificio/" + zombieCall + "/"
+
+// O SACRIFÍCIO (decisão do dono): com o cadáver presente, o diálogo do PV oferece o Dano que o sacrifica, ao lado do
+// Dano; sem cadáver, não há o que sacrificar.
+func TestTheHitPointDialogOffersTheCorpseSacrifice(t *testing.T) {
+	f, id := tenebraDevote(t)
+	if refusal := powerCommand(t, f, id, "escolha/zumbificar/fortao", ""); refusal != "" {
+		t.Fatalf("escolher o cadáver fortão foi recusado: %q", refusal)
+	}
+	page := func() string {
+		return f.requests(t, f.player, http.MethodGet, fmt.Sprintf("/personagens/%d", id), "").Body.String()
+	}
+	if strings.Contains(page(), "sacrificando o cadáver") {
+		t.Error("o diálogo do PV oferece sacrificar o cadáver ausente, que não foi reanimado")
+	}
+	f, id = raisedCorpse(t)
+	screen := page()
+	if !strings.Contains(screen, "Dano, sacrificando o cadáver") || !strings.Contains(screen, corpseSacrifice) {
+		t.Error("com o cadáver presente, o diálogo do PV não oferece o Dano que o sacrifica (p136)")
+	}
+}
+
+// Sacrificar o cadáver ao sofrer 7 de dano tira só 3 PV, a metade arredondada para baixo (p136, p226), e o
+// cadáver é destruído: o efeito que o reanimou sai.
+func TestSacrificingTheCorpseHalvesTheDamageAndDestroysIt(t *testing.T) {
+	f, id := raisedCorpse(t)
+	before := poolsOf(t, f.s, id).HpCurrent
+	if refusal := sheetPost(t, f, id, corpseSacrifice+"7", ""); refusal != "" {
+		t.Fatalf("sacrificar o cadáver foi recusado: %q", refusal)
+	}
+	if lost := before - poolsOf(t, f.s, id).HpCurrent; lost != 3 {
+		t.Errorf("sacrificar o cadáver contra 7 de dano tirou %d PV; o livro dá a metade, 3 (p136, p226)", lost)
+	}
+	if _, partners := partnerCallSheet(t, f, id); len(partners) != 1 || !strings.HasSuffix(partners[0], "(ausente)") {
+		t.Errorf("depois do sacrifício o devoto tem %v; o cadáver é destruído (p136)", partners)
+	}
+	again := poolsOf(t, f.s, id).HpCurrent
+	if refusal := sheetPost(t, f, id, corpseSacrifice+"7", ""); refusal == "" {
+		t.Error("sacrificar de novo o cadáver destruído não foi recusado")
+	}
+	if now := poolsOf(t, f.s, id).HpCurrent; now != again {
+		t.Errorf("o sacrifício recusado mexeu no PV: %d virou %d", again, now)
 	}
 }

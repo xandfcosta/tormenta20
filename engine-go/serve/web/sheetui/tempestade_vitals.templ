@@ -69,6 +69,11 @@ templ vitalDialog(v View, which, title string, vital sheetVital, kind ds.MeterKi
 				if which == "pv" {
 					@vitalAmountButton(v, which, -1, "Dano")
 					@vitalAmountButton(v, which, +1, "Cura")
+					for _, sacrifice := range vital.Sacrifices {
+						@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": "$vital_amount > 0 && " + sheetPostWith(v, "/vitais/pv/sacrificio/"+sacrifice.CalledBy+"/§", "$vital_amount") + "; document.getElementById('vital-" + which + "').close(); $vital_amount = ''"}) {
+							{ "Dano, sacrificando " + sacrifice.Label }
+						}
+					}
 				} else {
 					@vitalAmountButton(v, which, -1, "Gastar")
 					@vitalAmountButton(v, which, +1, "Recuperar")

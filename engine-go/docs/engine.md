@@ -623,6 +623,13 @@ primeiro (p106), e a rolagem vai à faixa da magia como o PV que um poder custou
 faixa leva a ORIGEM da rolagem em `SpellCastRoll.Source` — a magia, o poder, a origem da marca do perigo —, e quem
 diz o que ela é, é o `Kind`; o nome da família ficou o da magia, que foi a primeira.
 
+**O parceiro chamado pode se SACRIFICAR pelo dono** (decisão do dono): o cadáver do Zumbificar (p136) é destruído e
+o devoto sofre só metade do dano, arredondada para baixo (p226). O `PartnerGrant.Sacrifice` escreve o que se
+sacrifica ("o cadáver"), e o `Partner.Sacrificable` diz quando: presente, chamado pelo Usar e não mantido pela regra
+da mesa, porque o sacrifício leva o efeito que o chamou e o mantido não sairia com ele. O diálogo do PV oferece o Dano
+que sacrifica ao lado do Dano, e o `SacrificeThePartner` tira a metade e o efeito na mesma transação. O que diz se o
+parceiro chamado está presente, e o que a presença permite, mora em `partner_calls.go`.
+
 **A montaria só dá o benefício MONTADA** (p261). A espécie é o tipo dela (`PartnerType.Mount`, com os tamanhos), e o
 patamar traz o deslocamento e o voo. O `settleTheMount` dá o VEREDITO num lugar só: se o parceiro se monta
 (`Rideable`; o grifo filhote, não), em que porte leva o personagem, por que não pode montá-lo agora

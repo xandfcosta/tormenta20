@@ -68,6 +68,7 @@ var grantedPowersPart04 = []GrantedPower{
 		Partner: &PartnerGrant{
 			Tiers:        []PartnerTierAt{{Level: 1, Tier: "iniciante"}},
 			PresentWhile: "deus.tenebra.zumbificar",
+			Sacrifice:    "o cadáver",
 		},
 	},
 	{

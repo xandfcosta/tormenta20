@@ -41,6 +41,7 @@ campaignId
 catalogo
 categoria
 cavaleiro
+chamada
 characterId
 classe
 cond

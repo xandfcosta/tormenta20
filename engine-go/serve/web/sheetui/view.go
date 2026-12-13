@@ -243,7 +243,7 @@ func (s Scene) LoadFrom(
 		Summary:      card.Summary,
 		Level:        dto.Level,
 		Defense:      card.DefenseVs,
-		PV:           withTempPool(downed(vital(dto.HpCurrent, dto.HpMax), dto.ActiveConditions), sheet.TempHpTarget, dto.ActiveEffects),
+		PV:           withSacrifices(withTempPool(downed(vital(dto.HpCurrent, dto.HpMax), dto.ActiveConditions), sheet.TempHpTarget, dto.ActiveEffects), dto),
 		PM:           withTempPool(vital(dto.MpCurrent, dto.MpMax), sheet.TempMpTarget, dto.ActiveEffects),
 		NoMana:       dto.MpMax == 0,
 		PVLevels:     pvLevels,
