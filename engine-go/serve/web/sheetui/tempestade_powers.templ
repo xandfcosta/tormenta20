@@ -207,6 +207,9 @@ templ powerSheet(v View, row powerRow, id string) {
 		if row.InEffect != "" {
 			<p class="ds-help">{ "Em curso: " + row.InEffect }</p>
 		}
+		if row.Income > 0 {
+			<p class="ds-help">{ "Você tem T$ " + row.Balance + "." }</p>
+		}
 		if !row.Can && row.Why != "" {
 			<p class="ds-help">{ row.Why }</p>
 		}

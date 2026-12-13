@@ -99,8 +99,10 @@ type powerRow struct {
 	// gesto rola, ou leva o total que a mesa rolou na mão.
 	HPCost string
 	// Income é a renda que o gesto Receber soma ao dinheiro (o Título, p55 e p80), já com o nível na classe; zero
-	// quando o poder não tem.
-	Income int
+	// quando o poder não tem. Balance é o saldo da ficha, escrito ("280" ou "35,4"), que a folha diz junto da renda
+	// para o toque se ver na hora: não há contador, e um segundo toque por engano se nota pelo número.
+	Income  int
+	Balance string
 }
 
 // stanceState é o que a tela precisa saber de uma postura.
@@ -212,7 +214,9 @@ func powerRowFor(
 	if spec.HPCost != nil {
 		row.HPCost = spec.HPCost.Dice
 	}
-	row.Income = character.IncomeOf(dto, *spec)
+	if row.Income = character.IncomeOf(dto, *spec); row.Income > 0 {
+		row.Balance = sheet.WithComma(dto.Tibar)
+	}
 	row.InEffect = grantInEffect(dto, *spec)
 	row.Cost, row.Action = writtenCost(*spec, row.Stance, gate.CostRules()), spec.Action
 	row.SortPM = sortCost(*spec)

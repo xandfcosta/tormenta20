@@ -102,3 +102,34 @@ func TestTheIncomeOfATitleTheSheetLacksIsRefused(t *testing.T) {
 		t.Errorf("o dinheiro foi de %v a %v sem o Título", before, got)
 	}
 }
+
+// A folha do Título diz o saldo junto da renda (decisão do dono na revisão): o toque se vê na hora, sem ir à Mochila,
+// e um segundo toque por engano se nota pelo número. A frase é lida DENTRO da folha do poder, porque o diálogo do
+// dinheiro da Mochila escreve a mesma frase na página.
+func TestTheTitleSheetShowsTheBalanceBesideTheIncome(t *testing.T) {
+	f, id := titledNoble(t, "Nobre", "class.nobre", `{}`)
+	if sheet := titleSheet(t, f, id); !strings.Contains(sheet, "Você tem T$ 0.") {
+		t.Errorf("a folha do Título não diz o saldo antes da renda:\n%s", sheet)
+	}
+	if refusal := powerCommand(t, f, id, "renda/class.nobre.titulo", ""); refusal != "" {
+		t.Fatalf("receber a renda foi recusado: %q", refusal)
+	}
+	if sheet := titleSheet(t, f, id); !strings.Contains(sheet, "Você tem T$ 200.") {
+		t.Errorf("a folha do Título não diz o saldo depois da renda:\n%s", sheet)
+	}
+}
+
+// titleSheet é o diálogo da folha do Título do nobre, recortado da aba Poderes.
+func titleSheet(t *testing.T, f sceneFixture, id int64) string {
+	t.Helper()
+	screen := powerScreen(t, f, id)
+	start := strings.Index(screen, `id="power-class-nobre-titulo"`)
+	if start < 0 {
+		t.Fatal("a aba Poderes não tem a folha do Título")
+	}
+	end := strings.Index(screen[start:], "</dialog>")
+	if end < 0 {
+		t.Fatal("a folha do Título não fecha")
+	}
+	return screen[start : start+end]
+}
