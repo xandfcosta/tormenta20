@@ -36,7 +36,21 @@ func WriteJSON(w http.ResponseWriter, status int, body any) {
 // WriteError emite o envelope mínimo: `{"statusCode","message"}`. Quando a falha
 // também tem detalhe por campo, quem responde é o `WriteValidationError`.
 func WriteError(w http.ResponseWriter, status int, message string) {
-	WriteJSON(w, status, map[string]any{"statusCode": status, "message": message})
+	WriteJSON(w, status, errorEnvelope{Message: message, StatusCode: status})
+}
+
+// errorEnvelope e validationEnvelope declaram os campos na ordem alfabética, que é a ordem em que o
+// `encoding/json` escrevia as chaves quando os envelopes eram mapas: o corpo segue byte a byte o mesmo.
+type errorEnvelope struct {
+	Message    string `json:"message"`
+	StatusCode int    `json:"statusCode"`
+}
+
+type validationEnvelope struct {
+	Error       string             `json:"error"`
+	FieldErrors wire.FieldErrorMap `json:"fieldErrors"`
+	Message     string             `json:"message"`
+	StatusCode  int                `json:"statusCode"`
 }
 
 // maxBodyBytes é o teto de um corpo de requisição. Um megabyte é folgado para
@@ -66,11 +80,8 @@ func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
 
 // WriteValidationError emite o envelope de validação, com as recusas por campo.
 func WriteValidationError(w http.ResponseWriter, fields wire.FieldErrorMap) {
-	WriteJSON(w, http.StatusBadRequest, map[string]any{
-		"statusCode":  http.StatusBadRequest,
-		"error":       "Bad Request",
-		"message":     "Validation failed",
-		"fieldErrors": fields,
+	WriteJSON(w, http.StatusBadRequest, validationEnvelope{
+		Error: "Bad Request", FieldErrors: fields, Message: "Validation failed", StatusCode: http.StatusBadRequest,
 	})
 }
 

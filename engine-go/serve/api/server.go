@@ -122,9 +122,14 @@ func (sr sheetRules) characterChanged(ctx context.Context, characterID int64) {
 	// sala inteira.
 	sr.bus.Publish(events.CharacterChanged{CharacterID: characterID})
 	for _, sessionID := range sr.sessions.LiveSessionsWithCharacter(ctx, characterID) {
-		sr.sse.Emit(sessionID, "", "character-changed", map[string]any{"characterId": characterID})
+		sr.sse.Emit(sessionID, "", "character-changed", characterChangedNotice{CharacterID: characterID})
 	}
 	sr.remeasurePieces(ctx, characterID)
+}
+
+// characterChangedNotice é o aviso `character-changed` que vai pelo SSE da sala.
+type characterChangedNotice struct {
+	CharacterID int64 `json:"characterId"`
 }
 
 // remeasurePieces mede a ficha de novo para as peças dela nos tabuleiros abertos: o interruptor
