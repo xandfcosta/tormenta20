@@ -17,20 +17,17 @@ import (
 
 // Mount põe o personagem na montaria desta chave (`engine.Partner.Key`). Quem já está numa troca de montaria.
 func (p Plays) Mount(ctx context.Context, row sqlcgen.Character, dto sheet.CharacterDTO, key string) error {
-	if dto.Ruleset == nil {
-		return fmt.Errorf("a ficha %d chegou sem o mundo dela, e montar pergunta ao motor", row.ID)
-	}
-	ec, err := sheet.EngineCharacterFrom(dto)
+	world, ec, err := engineSheetOf(dto, "montar")
 	if err != nil {
 		return err
 	}
-	if refusal := dto.Ruleset.MountRefusal(ec, key); refusal != "" {
+	if refusal := world.MountRefusal(ec, key); refusal != "" {
 		return errors.New(refusal)
 	}
 	// A montaria CHAMADA sai com o efeito que a chamou, e o "montado" vai junto, em cascata no banco: o fim da cena,
 	// o descanso e o Tirar não precisam lembrar de desmontar.
 	var presence sql.NullInt64
-	if called := dto.Ruleset.MountPresence(ec, key); called != "" {
+	if called := world.MountPresence(ec, key); called != "" {
 		at := slices.IndexFunc(dto.ActiveEffects, func(e sheet.EffectDTO) bool { return e.CatalogID == called })
 		if at < 0 {
 			return fmt.Errorf("a montaria %q é chamada por %q, e a ficha %d não tem o efeito dela", key, called, row.ID)

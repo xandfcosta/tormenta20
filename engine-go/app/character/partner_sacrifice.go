@@ -19,14 +19,11 @@ func (p Plays) SacrificeThePartner(ctx context.Context, row sqlcgen.Character, d
 	if damage <= 0 {
 		return fmt.Errorf("o dano do sacrifício é um valor positivo, e veio %d", damage)
 	}
-	if dto.Ruleset == nil {
-		return fmt.Errorf("a ficha %d chegou sem o mundo dela, e sacrificar o parceiro pergunta ao motor", row.ID)
-	}
-	ec, err := sheet.EngineCharacterFrom(dto)
+	world, ec, err := engineSheetOf(dto, "sacrificar o parceiro")
 	if err != nil {
 		return err
 	}
-	partners, _ := dto.Ruleset.PartnersOf(ec)
+	partners, _ := world.PartnersOf(ec)
 	if partner, called := engine.PartnerCalledBy(partners, calledBy); !called || !partner.Sacrificable() {
 		return errors.New("não há parceiro presente para sacrificar")
 	}
