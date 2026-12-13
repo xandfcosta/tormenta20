@@ -79,6 +79,16 @@ func StoredModifiersJSON(mods []StoredModifier) string {
 	return string(blob)
 }
 
+// ModifiersColumn escreve a coluna `modifiers` de uma linha que só carrega modificadores do motor — a
+// magia aplicada, a postura, a guarda aberta —, e a lista vazia vira `[]`.
+func ModifiersColumn(mods []engine.Modifier) string {
+	stored := make([]StoredModifier, len(mods))
+	for i, m := range mods {
+		stored[i] = StoredModifier{Modifier: m}
+	}
+	return StoredModifiersJSON(stored)
+}
+
 // EngineModifiers são os modificadores do motor de uma linha, sem o que só a ficha lê.
 func EngineModifiers(mods []StoredModifier) []engine.Modifier {
 	out := make([]engine.Modifier, len(mods))

@@ -2,7 +2,6 @@ package character
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 
 	"t20engine/domain/book"
@@ -129,13 +128,9 @@ func writeStanceDegrees(
 	if len(mods) == 0 {
 		return nil
 	}
-	blob, err := json.Marshal(mods)
-	if err != nil {
-		return fmt.Errorf("escrever os %d degraus de %q: %w", steps, spec.ID, err)
-	}
 	if _, err := q.UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
 		Characterid: characterID, Source: "power", Catalogid: spec.ID, Scope: "scene",
-		Modifiers: string(blob), Createdat: dbvalue.NowISO(),
+		Modifiers: sheet.ModifiersColumn(mods), Createdat: dbvalue.NowISO(),
 	}); err != nil {
 		return fmt.Errorf("gravar os %d degraus de %q: %w", steps, spec.ID, err)
 	}
@@ -273,13 +268,9 @@ func writeGrantedEffect(
 	if !writes {
 		return nil
 	}
-	blob, err := json.Marshal(written)
-	if err != nil {
-		return fmt.Errorf("escrever a concessão de %q: %w", spec.ID, err)
-	}
 	if _, err := q.UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
 		Characterid: characterID, Source: "power", Catalogid: spec.ID,
-		Scope: spec.Grant.Scope, Modifiers: string(blob), Createdat: dbvalue.NowISO(),
+		Scope: spec.Grant.Scope, Modifiers: sheet.ModifiersColumn(written), Createdat: dbvalue.NowISO(),
 	}); err != nil {
 		return fmt.Errorf("gravar a concessão de %q: %w", spec.ID, err)
 	}
@@ -461,13 +452,9 @@ func (p Plays) OpenTheImpulsiveGuard(ctx context.Context, characterID int64) err
 
 // writeTheGuard grava uma guarda aberta, que a volta da vez de quem a abriu expira.
 func (p Plays) writeTheGuard(ctx context.Context, characterID int64, effectID string, mods []engine.Modifier) error {
-	blob, err := json.Marshal(mods)
-	if err != nil {
-		return fmt.Errorf("escrever a guarda aberta %q: %w", effectID, err)
-	}
 	if _, err := p.queries.UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
 		Characterid: characterID, Source: "rule", Catalogid: effectID,
-		Scope: engine.OwnTurnScope(), Modifiers: string(blob), Createdat: dbvalue.NowISO(),
+		Scope: engine.OwnTurnScope(), Modifiers: sheet.ModifiersColumn(mods), Createdat: dbvalue.NowISO(),
 	}); err != nil {
 		return fmt.Errorf("gravar a guarda aberta do personagem %d: %w", characterID, err)
 	}

@@ -2,7 +2,6 @@ package character
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -379,13 +378,9 @@ func writeDegrees(
 	if len(mods) == 0 {
 		return nil
 	}
-	blob, err := json.Marshal(mods)
-	if err != nil {
-		return fmt.Errorf("escrever os %d degraus de %q: %w", steps, offer.PowerID, err)
-	}
 	if _, err := q.UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
 		Characterid: characterID, Source: "power", Catalogid: offer.PowerID, Scope: "scene",
-		Modifiers: string(blob), Createdat: dbvalue.NowISO(),
+		Modifiers: sheet.ModifiersColumn(mods), Createdat: dbvalue.NowISO(),
 	}); err != nil {
 		return fmt.Errorf("gravar os %d degraus de %q: %w", steps, offer.PowerID, err)
 	}
