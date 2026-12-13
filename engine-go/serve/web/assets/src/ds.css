@@ -688,6 +688,11 @@
     .ds-action-row > .ds-row-gesture-pair > * {
       flex: 1;
     }
+    /* O "OU ROLEI" com o campo e o Usar pede a largura dele, e o Rolar fica com o resto: na metade da
+     * linha, o rótulo quebrava em duas (a forma guardiã do Homúnculo, p69). */
+    .ds-action-row > .ds-row-gesture-pair > .ds-sum-line {
+      flex: none;
+    }
   }
   /* O HOVER É DA LINHA INTEIRA, com o gesto da ponta junto: só no botão do
    * nome ele pintava uma faixa que parava antes do botão. */
