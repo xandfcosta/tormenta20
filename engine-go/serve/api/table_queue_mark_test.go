@@ -83,7 +83,7 @@ func TestTheBurningGoblinRollsItsFireOnItsTurn(t *testing.T) {
 	cast := stateOf(t, f.s.sessions, f.sessionID).LastSpellCast
 	// A CONDIÇÃO NÃO É MAGIA: ela não veste os campos de magia nem de quem conjurou.
 	if cast == nil || cast.Kind != live.RollOfTheCondition || cast.Condition != "Em Chamas" || cast.Target != "Goblin" ||
-		cast.Spell != "" || cast.Who != "" || len(cast.Parts) != 1 {
+		cast.Source != "" || cast.Who != "" || len(cast.Parts) != 1 {
 		t.Fatalf("a faixa diz %+v; want as chamas do Goblin", cast)
 	}
 	if part := cast.Parts[0]; part.Dice != "1d6" || part.Kind != "fogo" || part.Total < 1 || part.Total > 6 || part.ByHand {

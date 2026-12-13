@@ -53,7 +53,7 @@ func TestTheMightyHandCrushesWithTheAugmentsOfTheCastAndSpendsTheMovement(t *tes
 	}
 	state := stateOf(t, f.s.sessions, f.sessionID)
 	cast := state.LastSpellCast
-	if cast == nil || cast.Spell != "Mão Poderosa de Talude" || cast.Kind != live.RollOfTheAction || cast.Option != "Esmagar" {
+	if cast == nil || cast.Source != "Mão Poderosa de Talude" || cast.Kind != live.RollOfTheAction || cast.Option != "Esmagar" {
 		t.Fatalf("a faixa da magia diz %+v; want o Esmagar da Mão Poderosa", cast)
 	}
 	if len(cast.Parts) != 1 || cast.Parts[0].Dice != "3d6+15" || cast.Parts[0].Kind != "impacto" {

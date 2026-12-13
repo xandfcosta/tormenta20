@@ -72,7 +72,7 @@ func TestTheTurnRollRollsWithTheAugmentsOfTheCast(t *testing.T) {
 		t.Fatalf("o dado da vez foi recusado: %q", refusal)
 	}
 	cast := stateOf(t, f.s.sessions, f.sessionID).LastSpellCast
-	if cast == nil || cast.Spell != "Ferver Sangue" || cast.Kind != live.RollOfTheTurn || cast.Moment != "inicio" {
+	if cast == nil || cast.Source != "Ferver Sangue" || cast.Kind != live.RollOfTheTurn || cast.Moment != "inicio" {
 		t.Fatalf("a faixa da magia diz %+v; want o Ferver Sangue no início do turno", cast)
 	}
 	if len(cast.Parts) != 1 || cast.Parts[0].Dice != "6d8" || cast.Parts[0].Kind != "fogo" || len(cast.Parts[0].Rolls) != 6 {
@@ -149,8 +149,8 @@ func TestTheMantleRollsTheVersionPressed(t *testing.T) {
 	if refusal := rollTurn(t, f, "manto-do-cruzado", "Manto de Trevas", `{}`); refusal != "" {
 		t.Fatalf("o Manto de Trevas foi recusado: %q", refusal)
 	}
-	if cast := stateOf(t, f.s.sessions, f.sessionID).LastSpellCast; cast.Spell != "Manto do Cruzado (Manto de Trevas)" || cast.Parts[0].Dice != "4d8" {
-		t.Errorf("o Manto rolou %q %+v; want o de Trevas, 4d8", cast.Spell, cast.Parts)
+	if cast := stateOf(t, f.s.sessions, f.sessionID).LastSpellCast; cast.Source != "Manto do Cruzado (Manto de Trevas)" || cast.Parts[0].Dice != "4d8" {
+		t.Errorf("o Manto rolou %q %+v; want o de Trevas, 4d8", cast.Source, cast.Parts)
 	}
 	if refusal := rollTurn(t, f, "manto-do-cruzado", "", `{}`); !strings.Contains(refusal, "diga qual") {
 		t.Errorf("o Manto sem versão saiu com a recusa %q", refusal)

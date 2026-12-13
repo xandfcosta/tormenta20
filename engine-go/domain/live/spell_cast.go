@@ -8,9 +8,11 @@ import "fmt"
 // e aplica com os gestos de PV que já existem, e a faixa só INFORMA — o dado, o tipo, a resistência e a CD. Fica
 // no estado da sessão até a próxima, pela razão do teste: quem chega atrasado tem de ver a magia que caiu.
 type SpellCastRoll struct {
-	// Who é o nome de quem conjurou, pronto, e Spell o nome da magia.
-	Who   string `json:"who"`
-	Spell string `json:"spell"`
+	// Who é o nome de quem rolou, pronto, e Source de onde a rolagem veio: a magia, o poder que custou PV (a forma
+	// guardiã do Homúnculo, p69) ou a origem da marca do perigo; vazio na condição. A etiqueta continua "spell",
+	// que é o formato gravado das sessões.
+	Who    string `json:"who"`
+	Source string `json:"spell"`
 	// Parts são as parcelas rodadas. ByText diz que um aprimoramento escolhido mudou o dado para um que não sai
 	// na conjuração: não há parcela, e quem joga rola pelo texto.
 	Parts []SpellCastPart `json:"parts,omitempty"`
@@ -35,7 +37,7 @@ type SpellCastRoll struct {
 	Option  string `json:"option,omitempty"`
 	Charges int    `json:"charges,omitempty"`
 	// Target é de quem é a vez em que a marca ou a condição rolou, e Condition o nome da condição, que NÃO é magia:
-	// na condição, `Who` e `Spell` ficam vazios.
+	// na condição, `Who` e `Source` ficam vazios.
 	Target    string `json:"target,omitempty"`
 	Condition string `json:"condition,omitempty"`
 	// Lingering é a marca que esta conjuração deixa em quem foi atingido, nil na que não deixa nada (ver GLOSSARY,
@@ -67,16 +69,16 @@ const (
 
 // Head é a cabeça da faixa, escrita pelo tipo da rolagem: "Arwen · Flecha Ácida · início do turno de Ogro".
 //
-//	live.SpellCastRoll{Kind: live.RollOfTheAction, Who: "Arwen", Spell: "Mão Poderosa de Talude", Option: "Esmagar"}.Head()
+//	live.SpellCastRoll{Kind: live.RollOfTheAction, Who: "Arwen", Source: "Mão Poderosa de Talude", Option: "Esmagar"}.Head()
 func (r SpellCastRoll) Head() string {
 	switch r.Kind {
 	case RollOfTheTurn:
-		return r.Who + " · " + r.Spell + " · " + MomentWritten(r.Moment)
+		return r.Who + " · " + r.Source + " · " + MomentWritten(r.Moment)
 	case RollOfTheAction:
-		return r.Who + " · " + r.Spell + " · " + r.Option
+		return r.Who + " · " + r.Source + " · " + r.Option
 	case RollOfTheMark:
 		// A marca do PERIGO não tem conjurador, e a cabeça começa pela origem.
-		head := r.Spell + " · " + MomentWritten(r.Moment) + " de " + r.Target
+		head := r.Source + " · " + MomentWritten(r.Moment) + " de " + r.Target
 		if r.Who == "" {
 			return head
 		}
@@ -84,7 +86,7 @@ func (r SpellCastRoll) Head() string {
 	case RollOfTheCondition:
 		return r.Target + " · " + r.Condition + " · " + MomentWritten(r.Moment)
 	}
-	head := r.Who + " · " + r.Spell
+	head := r.Who + " · " + r.Source
 	if r.Charges > 0 {
 		head += fmt.Sprintf(" · %s ×%d", r.Option, r.Charges)
 	}

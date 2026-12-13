@@ -63,7 +63,7 @@ func TestTheHazardThatLastsBecomesTheMarkTheMasterPuts(t *testing.T) {
 
 // A MARCA SEM CONJURADOR escreve a cabeça da faixa sem o "quem": " · Gás Venenoso" seria um separador solto.
 func TestTheMarkWithoutCasterHeadsTheBandWithTheSource(t *testing.T) {
-	roll := SpellCastRoll{Kind: RollOfTheMark, Spell: "Gás Venenoso", Moment: "inicio", Target: "Ogro"}
+	roll := SpellCastRoll{Kind: RollOfTheMark, Source: "Gás Venenoso", Moment: "inicio", Target: "Ogro"}
 	if got, want := roll.Head(), "Gás Venenoso · início do turno de Ogro"; got != want {
 		t.Errorf("Head() = %q; want %q", got, want)
 	}
