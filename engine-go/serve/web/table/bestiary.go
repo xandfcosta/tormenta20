@@ -102,13 +102,12 @@ func (s Scene) handleBestiaryTable(w http.ResponseWriter, r *http.Request) {
 // entrando com uma rolagem, e ajusta se rolou nos dados de verdade em cima da
 // mesa. Rolar no SERVIDOR e não na página é o mesmo princípio do d20 do jogador
 // — a página não faz conta que vale.
-func entryDraft(m book.Entry) map[string]any {
-	return map[string]any{
-		"entry_hp":         m.HP,
-		"entry_initiative": rand.IntN(20) + 1,
-		"entry_copies":     1,
-		"draft_of":         m.ID,
-	}
+func entryDraft(m book.Entry) ui.SignalPatch {
+	return ui.SignalPatch{}.
+		Number("entry_hp", m.HP).
+		Number("entry_initiative", rand.IntN(20)+1).
+		Number("entry_copies", 1).
+		Text("draft_of", m.ID)
 }
 
 // signalsDraft lê de QUAL criatura o rascunho na tela é.
@@ -149,7 +148,7 @@ func (s Scene) handleKindBestiaryTable(w http.ResponseWriter, r *http.Request) {
 	}
 	// O sinal volta porque o crachá é a ÚNICA coisa que muda a lista sem passar
 	// por um campo ligado: sem isto, a próxima busca mandaria os tipos velhos.
-	_ = sse.MarshalAndPatchSignals(map[string]any{"tipos": criteria.Types})
+	_ = sse.MarshalAndPatchSignals(ui.SignalPatch{}.List("tipos", criteria.Types))
 }
 
 // sendsForTable põe N cópias do verbete na fila.
@@ -162,7 +161,7 @@ func (s Scene) handleKindBestiaryTable(w http.ResponseWriter, r *http.Request) {
 // é o que faz o painel do combatente mostrar o bloco depois.
 func sendsForTable(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
 	// A frase do acerto anterior sai já — ver o `putNpcTracker`.
-	c.Signals["entry_sent"] = ""
+	c.Signals.Text("entry_sent", "")
 	send, err := envioDosSinais(c.R)
 	if err != nil {
 		return nil, err
@@ -197,7 +196,7 @@ func sendsForTable(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
 			return state, err
 		}
 	}
-	c.Signals["entry_sent"] = entrySentPhrase(send.Copies, m.Name)
+	c.Signals.Text("entry_sent", entrySentPhrase(send.Copies, m.Name))
 	return state, nil
 }
 

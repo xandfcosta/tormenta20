@@ -11,6 +11,7 @@ import (
 	"t20engine/app"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
+	"t20engine/serve/web/ui"
 )
 
 // O TESTE DE QUEM SANGRA, na faixa da vez (T20 p236). O jogador rola e digita
@@ -76,7 +77,7 @@ func (s Scene) handleBleedingRoll(w http.ResponseWriter, r *http.Request) {
 	} else if err := s.answerBleeding(r, campaignID, sessionID, chi.URLParam(r, "die"), signals.BleedingRoll); err != nil {
 		failure = err.Error()
 	}
-	_ = sse.MarshalAndPatchSignals(map[string]any{"bleeding_error": failure, "bleeding_roll": ""})
+	_ = sse.MarshalAndPatchSignals(ui.SignalPatch{}.Text("bleeding_error", failure).Text("bleeding_roll", ""))
 }
 
 // answerBleeding autoriza e entrega o dado ao caso de uso.

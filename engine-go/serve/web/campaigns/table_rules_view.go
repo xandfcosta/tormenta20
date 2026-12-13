@@ -16,6 +16,7 @@ import (
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
+	"t20engine/serve/web/ui"
 )
 
 // A ABA REGRAS DA MESA: a lista e o editor guiado. O rascunho mora nos sinais, e o servidor
@@ -216,33 +217,21 @@ func (d ruleDraft) toSave() campaign.TableRuleDraft {
 }
 
 // signals são os sinais do rascunho, para o editor abrir e para o que `normalized` acertou.
-func (d ruleDraft) signals() map[string]any {
-	out := map[string]any{
-		"table_rule_id": d.ID, "table_rule_name": d.Name, "table_rule_scope": d.Scope,
-		"table_rule_character": d.Character, "table_rule_target": d.Target, "table_rule_skill": d.Skill,
-		"table_rule_amount": d.Amount, "table_rule_limit": d.Limit,
-		"table_rule_effect": d.Effect, "table_rule_god": d.God, "table_rule_power": d.Power, "table_rule_count": len(d.When),
-	}
+func (d ruleDraft) signals() ui.SignalPatch {
+	out := ui.SignalPatch{}.
+		Text("table_rule_id", d.ID).Text("table_rule_name", d.Name).Text("table_rule_scope", d.Scope).
+		Text("table_rule_character", d.Character).Text("table_rule_target", d.Target).Text("table_rule_skill", d.Skill).
+		Text("table_rule_amount", d.Amount).Text("table_rule_limit", d.Limit).
+		Text("table_rule_effect", d.Effect).Text("table_rule_god", d.God).Text("table_rule_power", d.Power).
+		Number("table_rule_count", len(d.When))
 	for slot := 1; slot <= book.MaxRuleConditions; slot++ {
 		kind, value := "", ""
 		if slot <= len(d.When) {
 			kind, value = d.When[slot-1].Kind, d.When[slot-1].Value
 		}
-		out[ruleKindSignal(slot)], out[ruleValueSignal(slot)] = kind, value
+		out.Text(ruleKindSignal(slot), kind).Text(ruleValueSignal(slot), value)
 	}
 	return out
-}
-
-// signalsThatMoved é o que o servidor mudou no rascunho, e só isso volta ao navegador. Devolver o
-// pedido inteiro desfaria o que a pessoa escreveu enquanto a resposta vinha.
-func signalsThatMoved(asked, answered map[string]any) map[string]any {
-	moved := map[string]any{}
-	for name, value := range answered {
-		if asked[name] != value {
-			moved[name] = value
-		}
-	}
-	return moved
 }
 
 // tableRulesSignals é a declaração dos sinais do editor, na raiz da aba.

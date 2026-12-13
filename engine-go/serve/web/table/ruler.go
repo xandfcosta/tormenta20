@@ -102,7 +102,7 @@ func rulerStops(r *http.Request) ([]engine.Square, error) {
 // exatamente a régua de sempre, e a mesa pergunta "dá para acertar daqui?". Com
 // mais paradas o total é o custo do CAMINHO, e a faixa continua sendo a leitura
 // certa do número — só que da pergunta "cabe no meu deslocamento?".
-func polylineReading(stops []engine.Square) map[string]any {
+func polylineReading(stops []engine.Square) ui.SignalPatch {
 	labels := make([]string, 0, stopsMax)
 	total := 0
 	for i := 1; i < len(stops); i++ {
@@ -111,8 +111,8 @@ func polylineReading(stops []engine.Square) map[string]any {
 		labels = append(labels, metersLeg(leg))
 	}
 	if len(stops) < 2 {
-		return map[string]any{"ruler_labels": labels, "ruler_text": emptyRulerHint,
-			"ruler_distance": emptyRulerHint, "ruler_band": ""}
+		return ui.SignalPatch{}.List("ruler_labels", labels).Text("ruler_text", emptyRulerHint).
+			Text("ruler_distance", emptyRulerHint).Text("ruler_band", "")
 	}
 	m := engine.Measurement{
 		Squares: total,
@@ -121,12 +121,11 @@ func polylineReading(stops []engine.Square) map[string]any {
 	}
 	// A FRASE INTEIRA é a da régua do mestre; as duas partes são a da sessão do
 	// jogador, que escreve a faixa embaixo da distância (`tabuleiro.html`).
-	return map[string]any{
-		"ruler_labels":   labels,
-		"ruler_text":     rulerReading(m),
-		"ruler_distance": rulerDistance(m),
-		"ruler_band":     rulerBand(m),
-	}
+	return ui.SignalPatch{}.
+		List("ruler_labels", labels).
+		Text("ruler_text", rulerReading(m)).
+		Text("ruler_distance", rulerDistance(m)).
+		Text("ruler_band", rulerBand(m))
 }
 
 // rulerReading escreve a medida em QUADRADOS, em metros e na faixa do livro.
@@ -205,9 +204,7 @@ func (s Scene) handleTemplateTable(w http.ResponseWriter, r *http.Request) {
 	// precisam apontar para algum lado, e desenhá-los para um lado escolhido pelo
 	// servidor seria inventar a decisão que falta.
 	if pointsTemplate(kind) && mira == origin {
-		writeSignals(w, r, map[string]any{
-			"template_path": "", "template_text": "Clique de novo para apontar.",
-		})
+		writeSignals(w, r, ui.SignalPatch{}.Text("template_path", "").Text("template_text", "Clique de novo para apontar."))
 		return
 	}
 	squares := engine.AreaSquares(origin, area)
@@ -220,10 +217,9 @@ func (s Scene) handleTemplateTable(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	b := board.BoardForRole(role, onBoard)
-	writeSignals(w, r, map[string]any{
-		"template_path": squaresPath(squares),
-		"template_text": takesTemplateWho(b, squares),
-	})
+	writeSignals(w, r, ui.SignalPatch{}.
+		Text("template_path", squaresPath(squares)).
+		Text("template_text", takesTemplateWho(b, squares)))
 }
 
 // whoMeasuresTheTable é a mesma leitura de acesso dos comandos, sem o papel de
@@ -262,7 +258,7 @@ func (s Scene) whoMeasuresTheTable(w http.ResponseWriter, r *http.Request) (role
 // clicou precisa ver a cena nova. Aqui não há cena nova: a resposta são duas
 // cordas, e mandar o mapa junto seria remendar o nó que a pessoa está usando
 // para medir.
-func writeSignals(w http.ResponseWriter, r *http.Request, signals map[string]any) {
+func writeSignals(w http.ResponseWriter, r *http.Request, signals ui.SignalPatch) {
 	sse := datastar.NewSSE(w, r)
 	_ = sse.MarshalAndPatchSignals(signals)
 }

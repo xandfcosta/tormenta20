@@ -322,8 +322,7 @@ func openBoard(st Scene, c commandCtx) (*board.BoardState, error) {
 	st.chosenTabs.Choose(c.SessionID, c.User, b.ID)
 	// O formulário volta ao zero, como o do combatente: sem isto o lugar fica no
 	// campo e a cena seguinte nasce com o nome da anterior.
-	c.Signals["new_place"] = ""
-	c.Signals["new_ground"] = board.DefaultGround()
+	c.Signals.Text("new_place", "").Text("new_ground", board.DefaultGround())
 	return b, nil
 }
 

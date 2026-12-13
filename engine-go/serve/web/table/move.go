@@ -8,6 +8,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"t20engine/domain/board"
+	"t20engine/serve/web/ui"
 )
 
 // O MOVIMENTO da peça na Mesa.
@@ -158,7 +159,7 @@ func (s Scene) boardCommand(
 			http.Error(w, "só o mestre monta a cena", http.StatusForbidden)
 			return
 		}
-		signals := map[string]any{}
+		signals := ui.SignalPatch{}
 		aba, err := s.chosenTabOf(r.Context(), sessionID, userID)
 		if err != nil {
 			s.respondGm(w, r, sessionID, err, signals)
@@ -190,7 +191,7 @@ func (s Scene) boardCommand(
 		if err != nil {
 			sentence = err.Error()
 		}
-		signals["move_error"] = sentence
+		signals.Text("move_error", sentence)
 		s.respondGm(w, r, sessionID, nil, signals)
 	}
 }

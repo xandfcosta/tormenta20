@@ -9,6 +9,7 @@ import (
 	"t20engine/domain/board"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
+	"t20engine/serve/web/ui"
 )
 
 // A PRÉVIA do movimento DURANTE O ARRASTO: a seta apontando para a peça que se
@@ -107,7 +108,7 @@ func (s Scene) whoDragsInPreview(r *http.Request, role string, token *board.Boar
 // a posição da peça quando não há — inclusive quando o provisório é de OUTRA
 // pessoa. Uma lista só para as duas é o que impede a seta de mostrar um caminho
 // e o soltar fazer outro.
-func dragPreview(b *board.BoardState, st *live.SessionRuntimeState, tokenID string, destination engine.Square, who board.Mover) (map[string]any, error) {
+func dragPreview(b *board.BoardState, st *live.SessionRuntimeState, tokenID string, destination engine.Square, who board.Mover) (ui.SignalPatch, error) {
 	if b == nil {
 		return nil, fmt.Errorf("não há tabuleiro aberto nesta mesa")
 	}
@@ -128,13 +129,22 @@ func dragPreview(b *board.BoardState, st *live.SessionRuntimeState, tokenID stri
 	}
 	costs := legsCosts(folds, moveTerrain(b, token, mode))
 	fits, segundo, beyond := moveWires(folds, costs, budget)
-	return map[string]any{
-		"preview_arrow_fits":   fits,
-		"preview_arrow_second": segundo,
-		"preview_arrow_beyond": beyond,
-		"preview_labels":       previewLabels(folds, costs),
-		"preview_text":         previewPhrase(costs, budget),
-	}, nil
+	preview := ui.SignalPatch{}.
+		Text("preview_arrow_fits", fits).
+		Text("preview_arrow_second", segundo).
+		Text("preview_arrow_beyond", beyond).
+		Text("preview_text", previewPhrase(costs, budget))
+	if err := ui.SetComposite(preview, "preview_labels", previewLabels(folds, costs)); err != nil {
+		return nil, fmt.Errorf("escrever os rótulos da prévia: %w", err)
+	}
+	return preview, nil
+}
+
+// previewLabel é o rótulo de uma perna da prévia e onde ele pousa, em quadrados.
+type previewLabel struct {
+	Text string  `json:"t"`
+	X    float64 `json:"x"`
+	Y    float64 `json:"y"`
 }
 
 // previewLabels empacota cada perna num trio de números que a tela desenha:
@@ -143,14 +153,14 @@ func dragPreview(b *board.BoardState, st *live.SessionRuntimeState, tokenID stri
 // Trio e não três listas paralelas: três listas se desalinham no dia em que uma
 // delas for filtrada, e o desalinhamento aparece como um número pousado sobre a
 // perna errada — que é uma mentira convincente, não um erro.
-func previewLabels(folds []engine.Square, costs []int) []map[string]any {
+func previewLabels(folds []engine.Square, costs []int) []previewLabel {
 	legs := moveLegs(folds, costs)
 	if len(legs) > previewLegsMax {
 		legs = legs[:previewLegsMax]
 	}
-	out := make([]map[string]any, 0, len(legs))
+	out := make([]previewLabel, 0, len(legs))
 	for _, p := range legs {
-		out = append(out, map[string]any{"t": p.Label, "x": p.MidX, "y": p.MidY})
+		out = append(out, previewLabel{Text: p.Label, X: p.MidX, Y: p.MidY})
 	}
 	return out
 }

@@ -12,6 +12,7 @@ import (
 	"t20engine/app"
 	"t20engine/domain/live"
 	"t20engine/serve/web/routes"
+	"t20engine/serve/web/ui"
 )
 
 // O CICLO DA SESSÃO na cena — iniciar, encerrar, renomear, reiniciar o combate
@@ -178,7 +179,7 @@ func (s Scene) answersTheGesture(
 	if state != nil {
 		s.deps.PublishSessionState(sessionID, state)
 	}
-	s.respondGm(w, r, sessionID, refusal, map[string]any{})
+	s.respondGm(w, r, sessionID, refusal, ui.SignalPatch{})
 }
 
 // statusOf traduz a recusa TIPADA do caso de uso no número que o navegador

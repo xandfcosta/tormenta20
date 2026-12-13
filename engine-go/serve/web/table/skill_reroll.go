@@ -68,7 +68,7 @@ func rerollsSkillTest(st Scene, c commandCtx) (*live.SessionRuntimeState, error)
 	if err == nil {
 		// O "Eu rolei" ZERA depois de valer: o próximo teste rolado na mão abria com
 		// este número já escrito. Na recusa ele fica, para quem digitou não o perder.
-		c.Signals["reroll_d20"] = ""
+		c.Signals.Text("reroll_d20", "")
 	}
 	return recorded, err
 }

@@ -96,13 +96,13 @@ func (s Scene) openDraft(w http.ResponseWriter, r *http.Request) {
 	if chi.URLParam(r, "npcId") != "" {
 		row, block, err := s.campaignNpc(c)
 		if err != nil {
-			writeSignals(w, r, map[string]any{"command_error": err.Error()})
+			writeSignals(w, r, ui.SignalPatch{}.Text("command_error", err.Error()))
 			return
 		}
 		draft = paraOFormulario(row.ID, row.Name, block)
 	}
 	// O GUIA do preenchimento é do formulário anterior, e o que abre agora nasce sem ele.
-	s.respondDraft(w, r, c, draft, map[string]any{"draft_guide": ""})
+	s.respondDraft(w, r, c, draft, ui.SignalPatch{}.Text("draft_guide", ""))
 }
 
 // moveList é o corpo dos quatro gestos de forma — acrescentar e tirar, em
@@ -122,7 +122,7 @@ func (s Scene) moveList(
 		}
 		draft, err := pageDraft(r)
 		if err != nil {
-			writeSignals(w, r, map[string]any{"draft_error": err.Error()})
+			writeSignals(w, r, ui.SignalPatch{}.Text("draft_error", err.Error()))
 			return
 		}
 		// O índice é opcional: acrescentar não tem um. `-1` e não zero, porque
@@ -135,7 +135,7 @@ func (s Scene) moveList(
 			}
 		}
 		if err := move(&draft, chi.URLParam(r, "lista"), index); err != nil {
-			writeSignals(w, r, map[string]any{"draft_error": err.Error()})
+			writeSignals(w, r, ui.SignalPatch{}.Text("draft_error", err.Error()))
 			return
 		}
 		s.respondDraft(w, r, c, draft, nil)
@@ -152,17 +152,17 @@ func (s Scene) fillByND(w http.ResponseWriter, r *http.Request) {
 	}
 	draft, err := pageDraft(r)
 	if err != nil {
-		writeSignals(w, r, map[string]any{"draft_error": err.Error()})
+		writeSignals(w, r, ui.SignalPatch{}.Text("draft_error", err.Error()))
 		return
 	}
 	stats, found := book.ThreatStatsFor(draft.Block.ND)
 	if !found {
-		writeSignals(w, r, map[string]any{"draft_error": fmt.Sprintf(
-			"%s Este NPC está no ND %s: escreva os números à mão.", outsideTheTable, book.CRWritten(draft.Block.ND))})
+		writeSignals(w, r, ui.SignalPatch{}.Text("draft_error", fmt.Sprintf(
+			"%s Este NPC está no ND %s: escreva os números à mão.", outsideTheTable, book.CRWritten(draft.Block.ND))))
 		return
 	}
 	draft.Block = stats.FillBlock(draft.Block)
-	s.respondDraft(w, r, c, draft, map[string]any{"draft_guide": threatGuide(stats)})
+	s.respondDraft(w, r, c, draft, ui.SignalPatch{}.Text("draft_guide", threatGuide(stats)))
 }
 
 // addList põe uma linha VAZIA no fim.
@@ -240,15 +240,14 @@ func saveDraft(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
 	// Por isso o erro é devolvido como SINAL e a função sai sem erro: o comando
 	// não falhou, ele recusou — e quem tinha de saber já soube.
 	if err := st.triesSaveDraft(c); err != nil {
-		c.Signals["draft_error"] = err.Error()
+		c.Signals.Text("draft_error", err.Error())
 		return st.deps.Sessions().State(c.R.Context(), c.SessionID)
 	}
 	// FECHA o editor no mesmo passo em que grava, e não num clique à parte: o
 	// gesto do mestre é "salvar e voltar", e deixar o formulário aberto sobre uma
 	// lista já atualizada faria ele clicar em Salvar de novo por não saber se
 	// pegou.
-	c.Signals["draft_open"] = false
-	c.Signals["draft_error"] = ""
+	c.Signals.Flag("draft_open", false).Text("draft_error", "")
 	// O ELENCO NÃO É ESTADO DE SESSÃO — guardar um NPC não muda a fila nem o
 	// mapa. O estado volta mesmo assim porque é dele que o `gmCommand`
 	// redesenha as regiões, e sem isso a lista só mostraria a mudança no F5.
@@ -329,23 +328,19 @@ func draftBlock(draft npcDraft) creature.Block {
 // AS DUAS COISAS, sempre. Só os sinais deixaria a lista com o número de linhas
 // antigo — o ataque existiria no rascunho e não na tela. Só o HTML deixaria a
 // linha nova ligada a um caminho de sinal que não existe, e ela nasceria muda.
-func (s Scene) respondDraft(w http.ResponseWriter, r *http.Request, c commandCtx, draft npcDraft, extra map[string]any) {
+func (s Scene) respondDraft(w http.ResponseWriter, r *http.Request, c commandCtx, draft npcDraft, extra ui.SignalPatch) {
 	sse := datastar.NewSSE(w, r)
 	for _, fragment := range draftLists(c, draft) {
 		if html, err := ui.RenderFragment(r.Context(), fragment); err == nil {
 			_ = sse.PatchElements(html)
 		}
 	}
-	signals := map[string]any{
-		"draft": draft,
-		// ABRIR o editor e apagar a recusa anterior fazem parte da resposta: uma
-		// frase de erro de dois gestos atrás sobre um formulário que acabou de
-		// abrir é a recusa certa na tela errada.
-		"draft_open":  true,
-		"draft_error": "",
-	}
-	for k, v := range extra {
-		signals[k] = v
+	// ABRIR o editor e apagar a recusa anterior fazem parte da resposta: uma
+	// frase de erro de dois gestos atrás sobre um formulário que acabou de
+	// abrir é a recusa certa na tela errada.
+	signals := ui.SignalPatch{}.Flag("draft_open", true).Text("draft_error", "").Merge(extra)
+	if err := ui.SetComposite(signals, "draft", draft); err != nil {
+		signals.Text("draft_error", fmt.Sprintf("o rascunho não se escreveu na tela: %v", err))
 	}
 	_ = sse.MarshalAndPatchSignals(signals)
 }

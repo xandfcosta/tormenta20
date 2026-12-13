@@ -96,7 +96,7 @@ func toggleCondition(st Scene, c commandCtx) (*live.SessionRuntimeState, error) 
 	// depois de um clique aquele sinal descreve o estado de antes. O mestre
 	// aplicaria "abalado", veria o crachá apagado, e clicaria de novo — tirando
 	// a condição que ele acabou de pôr.
-	c.Signals["row_conditions"] = strings.Join(fresh, ",")
+	c.Signals.Text("row_conditions", strings.Join(fresh, ","))
 	return newState, nil
 }
 
@@ -138,6 +138,6 @@ func toggleSheetCondition(st Scene, c commandCtx, characterID int64, id string) 
 		return nil, fmt.Errorf("reler as condições da ficha %d: %w", characterID, err)
 	}
 	// O conjunto novo volta no sinal pela razão do ramo do NPC, logo acima.
-	c.Signals["row_conditions"] = strings.Join(after, ",")
+	c.Signals.Text("row_conditions", strings.Join(after, ","))
 	return st.deps.Sessions().State(c.R.Context(), c.SessionID)
 }

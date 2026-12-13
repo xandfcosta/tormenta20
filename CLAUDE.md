@@ -231,9 +231,12 @@ e o que vale delas aqui é isto:
 - **Nomes específicos e únicos.** Nada de `data`, `handler`, `Manager`. Prefira
   nomes com menos de 5 ocorrências no `grep` — um nome que já existe em cinco
   lugares não identifica coisa nenhuma.
-- **Tipos explícitos.** `any` só na fronteira JSON, onde a forma é do outro lado
-  — os sinais do Datastar, o corpo de uma API; o resto é struct. O código ainda
-  tem `any` fora dela, e isso é dívida a limpar, não exemplo.
+- **Tipos explícitos.** `any` só na fronteira, onde a forma é do outro lado — o
+  corpo que chega de fora, o argumento do `database/sql` e do `fmt`; o resto é
+  struct. O remendo de sinais que o servidor ESCREVE é o `ui.SignalPatch`, e não
+  mapa de `any`: o porquê está em
+  [engine-go/docs/datastar.md](engine-go/docs/datastar.md). O código ainda tem
+  `any` fora da fronteira, e isso é dívida a limpar, não exemplo.
 - Sem lógica repetida: extraia para função ou módulo.
 - **Diante de duas opções que resolvem a tarefa igualmente bem hoje, escolha a
   mais fácil de mudar depois.** Não é prever o futuro — é não pagar a mesma

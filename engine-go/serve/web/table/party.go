@@ -9,6 +9,7 @@ import (
 	"github.com/starfederation/datastar-go/datastar"
 
 	"t20engine/domain/board"
+	"t20engine/serve/web/ui"
 )
 
 // A SELEÇÃO EM ÁREA de peças: com a ferramenta de MOVER na mão, o arrasto no
@@ -62,9 +63,7 @@ func (s Scene) handleMarcarArea(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ids := board.TokensInRectangle(b, de, ate)
-	writeSignals(w, r, map[string]any{
-		markedTokensSignal: strings.Join(ids, ","),
-	})
+	writeSignals(w, r, ui.SignalPatch{}.Text(markedTokensSignal, strings.Join(ids, ",")))
 }
 
 // movePartyTable desloca as peças marcadas pelo delta do arrasto. A LISTA E O

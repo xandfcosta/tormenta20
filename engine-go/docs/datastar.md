@@ -84,6 +84,13 @@ sem os sinais. O corpo VAZIO é "sem sinais", como o `GET` sem o parâmetro
 então **lista que vira expressão sai de um slice não nulo** (`choicesOpens`). O
 `TestTheChoicesOpenerNeverWritesANullList` prende o caso que mordeu.
 
+No remendo que o servidor escreve, a armadilha não tem como acontecer: ele é um
+`ui.SignalPatch`, e o `List` dele troca nil por `[]`. É um mapa, e não um struct
+por gesto, porque o remendo é parcial — o sinal AUSENTE é "não mexa", e o escrito
+vazio é "limpe" —, e porque há sinal de nome calculado. Os setters dizem o tipo
+de cada sinal; o composto (um struct, uma lista de structs) entra pelo
+`ui.SetComposite`, e as chaves dele são o que a expressão do navegador lê.
+
 ### O diálogo PESADO se desenha aberto, e só aberto
 
 Diálogo fechado também é HTML: o Aprender magia (o livro inteiro), o Adicionar
