@@ -159,11 +159,15 @@ const GrantPartner = "partner"
 //	book.ActivationOf("class.cavaleiro.autoridade-feudal", "").CallsPartner() // true
 func (a Activation) CallsPartner() bool { return a.Grant != nil && a.Grant.Kind == GrantPartner }
 
-// PowerGrant é o que a ativação APLICA na ficha, em quatro espécies: a RESERVA de
+// GrantPartnerShape é a concessão que dá FORMA ao parceiro: como a chamada, o efeito em vigor não liga número
+// nenhum, e enquanto ele vive o parceiro tem o tipo da forma (`engine.PartnerShape`).
+const GrantPartnerShape = "partner-shape"
+
+// PowerGrant é o que a ativação APLICA na ficha, nestas espécies: a RESERVA de
 // PV temporários (`temp-hp`, com o atributo que a dimensiona), o EFEITO ATIVO
 // (`active-effect`, com os modificadores que ele liga), a DECLARAÇÃO
 // (`switch`, que liga a `Flag` da ativação até o próximo turno — ver `DeclaredFlag`)
-// e a CHAMADA de parceiro (`GrantPartner`).
+// a CHAMADA de parceiro (`GrantPartner`) e a FORMA do parceiro (`GrantPartnerShape`).
 //
 // Os `Modifiers` não existiam aqui, e o catálogo os trazia desde sempre: três
 // concessões escreviam a lista no JSON e o Go a DESCARTAVA na leitura, sem

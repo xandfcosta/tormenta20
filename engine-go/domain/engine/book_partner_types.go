@@ -46,5 +46,6 @@ func partnerGrantFromBook(grant *transcript.PartnerGrant) *PartnerGrant {
 
 		PresentWhile: grant.PresentWhile,
 		OutsideLimit: grant.OutsideLimit,
+		Shape:        grant.Shape,
 	}
 }

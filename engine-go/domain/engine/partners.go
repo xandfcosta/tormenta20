@@ -55,7 +55,12 @@ type PartnerGrant struct {
 	// daquela ativação vive, e o que não ocupa vaga.
 	PresentWhile string `json:"presentWhile"`
 	OutsideLimit bool   `json:"outsideLimit"`
+	// Shape é a forma do `transcript.PartnerShape`: o tipo a mais enquanto o efeito daquela ativação vive.
+	Shape *PartnerShape `json:"shape"`
 }
+
+// PartnerShape é o `transcript.PartnerShape`.
+type PartnerShape = transcript.PartnerShape
 
 // O que um aprimoramento dá ao parceiro (`PartnerGrant.Gives`).
 const (
@@ -231,6 +236,7 @@ func (r *Ruleset) powerPartners(ch Character) []Partner {
 				extra: source.extra(picks), class: source.class,
 			}
 			r.upgradePartner(&partner, owned, picks)
+			r.shapePartner(ch, &partner, source.grant.Shape)
 			out = append(out, partner)
 		}
 	}
@@ -350,6 +356,17 @@ func (r *Ruleset) upgradePartner(partner *Partner, owned []classPowerAtLevel, pi
 				}
 			}
 		}
+	}
+}
+
+// shapePartner dá ao parceiro o tipo da forma enquanto o efeito que a deu vive (decisão do dono): é o mesmo
+// parceiro, com um tipo a mais, e não um segundo que disputaria a vaga.
+func (r *Ruleset) shapePartner(ch Character, partner *Partner, shape *PartnerShape) {
+	if shape == nil || !hasEffectOf(ch, shape.While) {
+		return
+	}
+	if kind := r.book.partnerTypes[shape.Type]; kind != nil {
+		partner.Types = append(partner.Types, *kind)
 	}
 }
 
