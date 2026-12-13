@@ -2,7 +2,6 @@ package character
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 
 	"t20engine/domain/book"
@@ -75,14 +74,8 @@ func (p Plays) manaTheftPool(ctx context.Context, thief int64) (int, error) {
 		if e.Catalogid != ManaTheftPowerID || e.Scope != "scene" {
 			continue
 		}
-		var mods []map[string]any
-		if json.Unmarshal([]byte(e.Modifiers), &mods) != nil {
-			continue
-		}
-		for _, m := range mods {
-			if sheet.IsTempModifier(sheet.TempMpTarget, m) {
-				return sheet.ToInt(m["amount"]), nil
-			}
+		if amount := sheet.TempPoolAmount(sheet.TempMpTarget, sheet.StoredModifiersOf(e.Modifiers)); amount > 0 {
+			return amount, nil
 		}
 	}
 	return 0, nil

@@ -70,7 +70,7 @@ func rollsTheDue(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
 		return nil, err
 	}
 	// O campo da mão se limpa DEPOIS de a mesa aceitar, pela razão do `commandCtx.Signals`.
-	c.Signals[dueHandSignal(n)] = ""
+	c.Signals.Text(dueHandSignal(n), "")
 	return state, nil
 }
 

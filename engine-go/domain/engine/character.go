@@ -124,12 +124,12 @@ type CharacterItem struct {
 	Doses []string `json:"doses,omitempty"`
 }
 
-// ActiveEffectRow is a consumed scene/day buff carrying a JSON-encoded
-// Modifier[] copied from the catalog at consume time.
+// ActiveEffectRow é uma linha de efeito em vigor — da cena, do dia —, com os modificadores que ela guarda. Eles
+// chegam já lidos: quem relê a coluna do banco é a ficha, na carga.
 type ActiveEffectRow struct {
-	CatalogID string `json:"catalogId"`
-	Scope     string `json:"scope"` // 'scene' | 'day'
-	Modifiers string `json:"modifiers"`
+	CatalogID string     `json:"catalogId"`
+	Scope     string     `json:"scope"` // 'scene' | 'day'
+	Modifiers []Modifier `json:"modifiers"`
 }
 
 // attributeValue reads a raw base attribute by AttributeKey.

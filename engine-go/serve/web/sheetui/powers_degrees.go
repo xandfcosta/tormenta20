@@ -143,11 +143,7 @@ func grantInEffect(dto sheet.CharacterDTO, spec book.Activation) string {
 		if spec.ShapesPartner() {
 			return "o parceiro está na forma"
 		}
-		var mods []engine.Modifier
-		if err := json.Unmarshal([]byte(e.Modifiers), &mods); err != nil {
-			return "em curso"
-		}
-		return grantWritten(mods)
+		return grantWritten(sheet.EngineModifiers(e.Modifiers))
 	}
 	return ""
 }

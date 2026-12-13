@@ -121,9 +121,7 @@ func (s Scene) handleDraftTemplate(w http.ResponseWriter, r *http.Request) {
 	// precisam apontar para algum lado, e escolher um pelo servidor seria
 	// inventar a decisão que falta.
 	if pointsTemplate(kind) && mira == origin {
-		writeSignals(w, r, map[string]any{
-			"template_path": "", "template_text": "Clique de novo para apontar.",
-		})
+		writeSignals(w, r, ui.SignalPatch{}.Text("template_path", "").Text("template_text", "Clique de novo para apontar."))
 		return
 	}
 	squares := engine.AreaSquares(origin, engine.Area{
@@ -138,10 +136,9 @@ func (s Scene) handleDraftTemplate(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		scene = nil
 	}
-	writeSignals(w, r, map[string]any{
-		"template_path": squaresPath(squares),
-		"template_text": takesTemplateWho(scene, squares),
-	})
+	writeSignals(w, r, ui.SignalPatch{}.
+		Text("template_path", squaresPath(squares)).
+		Text("template_text", takesTemplateWho(scene, squares)))
 }
 
 // handleDraftPage desenha a cena guardada, pronta para montar.
@@ -197,7 +194,7 @@ func (s Scene) draftCommand(
 				_ = sse.PatchElements(fragment)
 			}
 		}
-		_ = sse.MarshalAndPatchSignals(map[string]any{"command_error": sentence})
+		_ = sse.MarshalAndPatchSignals(ui.SignalPatch{}.Text("command_error", sentence))
 	}
 }
 
@@ -273,8 +270,7 @@ func draftMovesToken(st Scene, c draftCtx, b *board.BoardState) error {
 	if err != nil {
 		return err
 	}
-	return board.UpdateToken(b, chi.URLParam(c.R, "id"),
-		board.ParseTokenPatch(map[string]any{"x": square.X, "y": square.Y}))
+	return board.UpdateToken(b, chi.URLParam(c.R, "id"), board.TokenPatch{X: &square.X, Y: &square.Y})
 }
 
 func draftEditsToken(st Scene, c draftCtx, b *board.BoardState) error {
@@ -290,8 +286,7 @@ func draftEditsToken(st Scene, c draftCtx, b *board.BoardState) error {
 	if _, err := engine.ObjectDefense(signals.Size); err != nil {
 		return err
 	}
-	return board.UpdateToken(b, chi.URLParam(c.R, "id"),
-		board.ParseTokenPatch(map[string]any{"label": name, "size": signals.Size}))
+	return board.UpdateToken(b, chi.URLParam(c.R, "id"), board.TokenPatch{Label: &name, Size: &signals.Size})
 }
 
 func draftDuplicatesToken(st Scene, c draftCtx, b *board.BoardState) error {

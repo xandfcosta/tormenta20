@@ -46,34 +46,6 @@ func TestPopulateBringsOnlyTheChosen(t *testing.T) {
 	}
 }
 
-// "Não escolhi" não é "escolhi ninguém", e a diferença separa um cliente antigo
-// (que manda `board-Populate` pelado e espera a fila inteira) de um mestre que
-// desmarcou todo mundo no diálogo.
-func TestChosenEntriesTellsAbsentFromEmpty(t *testing.T) {
-	if absent := ChosenEntries(map[string]any{}, "entryIds"); absent != nil {
-		t.Errorf("corpo sem entryIds virou seleção %v — o cliente antigo pararia de trazer alguém", absent)
-	}
-	if !ChosenEntries(map[string]any{}, "entryIds").wants("e1") {
-		t.Error("seleção ausente recusou uma linha — ausente é TODAS")
-	}
-
-	empty := ChosenEntries(map[string]any{"entryIds": []any{}}, "entryIds")
-	if empty == nil {
-		t.Fatal("lista vazia virou 'todas' — o mestre pediu ninguém e receberia a fila inteira")
-	}
-	if empty.wants("e1") {
-		t.Error("lista vazia aceitou uma linha")
-	}
-
-	one := ChosenEntries(map[string]any{"entryIds": []any{"e2", 7, nil}}, "entryIds")
-	if !one.wants("e2") {
-		t.Error("a linha nomeada ficou de fora")
-	}
-	if one.wants("e1") {
-		t.Error("uma linha que ninguém nomeou entrou na escolha")
-	}
-}
-
 // A PEÇA NÃO NASCE DEBAIXO DO CROMO.
 //
 // A janela do mapa nasce com o quadrado (0,0) na quina de cima da tela, e o

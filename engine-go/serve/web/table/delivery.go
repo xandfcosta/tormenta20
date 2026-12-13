@@ -68,8 +68,10 @@ func (s Scene) deliveryGate(w http.ResponseWriter, r *http.Request) (commandCtx,
 }
 
 // clearedDeliverySignals são os sinais do diálogo em branco, na abertura e depois de um acerto.
-func clearedDeliverySignals() map[string]any {
-	return map[string]any{"delivery_search": "", "delivery_item": "", "delivery_name": "", "delivery_improvements": []string{}}
+func clearedDeliverySignals() ui.SignalPatch {
+	return ui.SignalPatch{}.
+		Text("delivery_search", "").Text("delivery_item", "").Text("delivery_name", "").
+		List("delivery_improvements", nil)
 }
 
 // openDelivery abre o diálogo em branco para o personagem do caminho.
@@ -85,7 +87,7 @@ func (s Scene) openDelivery(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	signals := clearedDeliverySignals()
-	signals["delivery_character"] = member.CharacterID
+	signals.Number("delivery_character", int(member.CharacterID))
 	s.patchDelivery(w, r, v, signals)
 }
 
@@ -110,7 +112,7 @@ func (s Scene) draftDelivery(w http.ResponseWriter, r *http.Request) {
 		failDelivery(w, err)
 		return
 	}
-	s.patchDelivery(w, r, v, map[string]any{"delivery_improvements": v.chosenImprovements()})
+	s.patchDelivery(w, r, v, ui.SignalPatch{}.List("delivery_improvements", v.chosenImprovements()))
 }
 
 // saveDelivery entrega. A recusa volta DENTRO do diálogo, com o que o mestre escolheu; o acerto o devolve
@@ -159,7 +161,7 @@ func failDelivery(w http.ResponseWriter, err error) {
 	http.Error(w, err.Error(), http.StatusInternalServerError)
 }
 
-func (s Scene) patchDelivery(w http.ResponseWriter, r *http.Request, v deliveryView, signals map[string]any) {
+func (s Scene) patchDelivery(w http.ResponseWriter, r *http.Request, v deliveryView, signals ui.SignalPatch) {
 	sse := datastar.NewSSE(w, r)
 	if len(signals) > 0 {
 		_ = sse.MarshalAndPatchSignals(signals)

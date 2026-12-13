@@ -1,7 +1,6 @@
 package sheet
 
 import (
-	"encoding/json"
 	"sort"
 
 	"t20engine/infra/db/sqlcgen"
@@ -56,7 +55,7 @@ type TempPool struct {
 	Scope     string
 	Amount    int
 	Pure      bool
-	Mods      []map[string]any // guardado CRU, para uma reescrita não perder campo
+	Mods      []StoredModifier
 }
 
 // DamageDrain é uma poça drenada pelo dano, e quanto saiu dela.
@@ -81,18 +80,18 @@ type DamagePlan struct {
 // EffectModifierWrite é uma reescrita de modificador que o hospedeiro aplica.
 type EffectModifierWrite struct {
 	EffectID  int64
-	Modifiers string
+	Modifiers []StoredModifier
 }
 
 // ParseTempPools lê as poças de UM alvo nas linhas de efeito ativo.
 //
-// Os modificadores viajam num JSON, e ela guarda o mapa CRU de cada um: uma
-// reescrita depois precisa devolver todos os campos, inclusive os que este
-// código não conhece.
+// Ela guarda os modificadores da linha inteiros, e não só o da poça: uma
+// reescrita depois precisa devolver todos eles.
 func ParseTempPools(target string, rows []sqlcgen.ListActiveEffectsByCharacterRow) []TempPool {
 	pools := []TempPool{}
 	for _, row := range rows {
-		amount, pure, mods, ok := readTempPool(target, row.Modifiers)
+		mods := StoredModifiersOf(row.Modifiers)
+		amount, pure, ok := poolOf(target, mods)
 		if !ok {
 			continue
 		}
@@ -104,36 +103,39 @@ func ParseTempPools(target string, rows []sqlcgen.ListActiveEffectsByCharacterRo
 	return pools
 }
 
-// readTempPool lê UMA linha de efeito: quanto daquele vital ela carrega, se
-// ela é PURA, e os modificadores crus.
+// poolOf lê UMA linha de efeito: quanto daquele vital ela carrega, e se ela é
+// PURA.
 //
-// `ok` falso quer dizer "esta linha não é uma poça": JSON ilegível, nenhum
-// modificador de tempHp, ou um valor que não é positivo. Os três são o mesmo
-// caso para quem chama — não há poça —, e distingui-los daria três ramos para
-// uma decisão só.
+// `ok` falso quer dizer "esta linha não é uma poça": nenhum modificador do
+// alvo, ou um valor que não é positivo. Os dois são o mesmo caso para quem
+// chama — não há poça —, e distingui-los daria dois ramos para uma decisão só.
 //
 // O PRIMEIRO modificador do alvo é o que vale. Uma linha com dois seria o
 // catálogo dizendo duas coisas sobre a mesma poça, e somá-los inventaria um
 // número que nenhuma fonte prometeu.
-func readTempPool(target, modifiers string) (int, bool, []map[string]any, bool) {
-	var mods []map[string]any
-	if json.Unmarshal([]byte(modifiers), &mods) != nil {
-		return 0, false, nil, false
-	}
-	amount, found, pure := 0, false, true
+func poolOf(target string, mods []StoredModifier) (amount int, pure, ok bool) {
+	found := false
+	pure = true
 	for _, m := range mods {
-		if IsTempModifier(target, m) {
+		if m.Target.K == target {
 			if !found {
-				amount, found = ToInt(m["amount"]), true
+				amount, found = m.Amount, true
 			}
 			continue
 		}
 		pure = false
 	}
 	if !found || amount <= 0 {
-		return 0, false, nil, false
+		return 0, false, false
 	}
-	return amount, pure, mods, true
+	return amount, pure, true
+}
+
+// TempPoolAmount é quanto daquele vital uma linha de efeito carrega, ou zero
+// quando ela não é poça.
+func TempPoolAmount(target string, mods []StoredModifier) int {
+	amount, _, _ := poolOf(target, mods)
+	return amount
 }
 
 // TempTotal é quanto de um vital temporário um personagem tem, somando as
@@ -144,16 +146,13 @@ func readTempPool(target, modifiers string) (int, bool, []map[string]any, bool) 
 // (**p106**). Duas fontes convivem — foi a ALE-347 que tirou daqui um
 // "vale-o-maior" que o livro não tem.
 //
-// Ela recebe os BLOBS e não as linhas porque os dois chamadores têm formas
-// diferentes na mão: a ficha lê o agregado já montado (`[]EffectDTO`) e a Mesa
-// lê uma consulta de várias fichas de uma vez. O que os dois têm em comum é o
-// texto do modificador.
-func TempTotal(target string, modifiers []string) int {
+// Ela recebe os MODIFICADORES de cada linha, e não as linhas, porque os dois
+// chamadores têm formas diferentes na mão: a ficha lê o agregado já montado
+// (`[]EffectDTO`) e a Mesa lê uma consulta de várias fichas de uma vez.
+func TempTotal(target string, lines [][]StoredModifier) int {
 	total := 0
-	for _, blob := range modifiers {
-		if amount, _, _, ok := readTempPool(target, blob); ok {
-			total += amount
-		}
+	for _, mods := range lines {
+		total += TempPoolAmount(target, mods)
 	}
 	return total
 }
@@ -211,10 +210,10 @@ func ParseTempMpPools(rows []sqlcgen.ListActiveEffectsByCharacterRow) []TempPool
 }
 
 // TempHpTotal é quanto de PV temporário um personagem tem.
-func TempHpTotal(modifiers []string) int { return TempTotal(TempHpTarget, modifiers) }
+func TempHpTotal(lines [][]StoredModifier) int { return TempTotal(TempHpTarget, lines) }
 
 // TempMpTotal é quanto de PM temporário um personagem tem.
-func TempMpTotal(modifiers []string) int { return TempTotal(TempMpTarget, modifiers) }
+func TempMpTotal(lines [][]StoredModifier) int { return TempTotal(TempMpTarget, lines) }
 
 // PlanDamage drena as poças de PV e derrama o resto no PV.
 func PlanDamage(pools []TempPool, hpCurrent, amount int) DamagePlan {
@@ -251,34 +250,15 @@ func PlanSpend(pools []TempPool, mpCurrent, amount int) SpendPlan {
 	}
 }
 
-// withTempAmount reescreve o valor do modificador daquele alvo e recodifica,
-// PRESERVANDO todos os outros campos.
-//
-// A ida e volta é por MAPA e não por struct tipada, e isso é deliberado: uma
-// struct só carrega os campos que ela declara, então um campo que este código
-// não conhece sumiria na regravação — em silêncio.
-func withTempAmount(target string, Mods []map[string]any, Amount int) string {
-	for _, m := range Mods {
-		if IsTempModifier(target, m) {
-			m["amount"] = Amount
+// withTempAmount reescreve o valor do modificador daquele alvo e recodifica a
+// linha, com todos os outros modificadores e campos dela.
+func withTempAmount(target string, mods []StoredModifier, amount int) []StoredModifier {
+	for i := range mods {
+		if mods[i].Target.K == target {
+			mods[i].Amount = amount
 		}
 	}
-	b, _ := json.Marshal(Mods)
-	return string(b)
-}
-
-// IsTempModifier diz se um modificador cru é da poça daquele alvo.
-func IsTempModifier(target string, m map[string]any) bool {
-	t, ok := m["target"].(map[string]any)
-	return ok && t["k"] == target
-}
-
-// ToInt lê um número de um modificador cru, que vem do JSON como `any`.
-func ToInt(v any) int {
-	if f, ok := v.(float64); ok {
-		return int(f)
-	}
-	return 0
+	return mods
 }
 
 // ── o MANA DISPONÍVEL, que é a pergunta de quem vai pagar ───────────────────
@@ -291,28 +271,27 @@ func ToInt(v any) int {
 // gasto cabe. Sem isso, o bardo com 0 PM no poço e 4 na poça seria recusado ao
 // conjurar — a poça existiria só para ser ignorada.
 //
-// Ela recebe os BLOBS pelo mesmo motivo do `TempTotal`: os chamadores têm
-// formas diferentes na mão, e o que todos têm é o texto do modificador.
-func ManaOf(mpCurrent int64, modifiers []string) int64 {
-	return mpCurrent + int64(TempMpTotal(modifiers))
+// Ela recebe os modificadores de cada linha pelo mesmo motivo do `TempTotal`.
+func ManaOf(mpCurrent int64, lines [][]StoredModifier) int64 {
+	return mpCurrent + int64(TempMpTotal(lines))
 }
 
-// ModifierBlobsOf é o texto dos modificadores de cada efeito em curso.
-func ModifierBlobsOf(effects []EffectDTO) []string {
-	blobs := make([]string, 0, len(effects))
+// ModifierListsOf são os modificadores de cada efeito em curso.
+func ModifierListsOf(effects []EffectDTO) [][]StoredModifier {
+	lines := make([][]StoredModifier, 0, len(effects))
 	for _, e := range effects {
-		blobs = append(blobs, e.Modifiers)
+		lines = append(lines, e.Modifiers)
 	}
-	return blobs
+	return lines
 }
 
 // ManaAvailable é o mana que ESTA ficha pode gastar agora.
 func (c CharacterDTO) ManaAvailable() int64 {
-	return ManaOf(c.MpCurrent, ModifierBlobsOf(c.ActiveEffects))
+	return ManaOf(c.MpCurrent, ModifierListsOf(c.ActiveEffects))
 }
 
 // TempMp é a poça de PM desta ficha, para quem precisa dela separada do poço —
 // a tela, que mostra as duas parcelas.
 func (c CharacterDTO) TempMp() int {
-	return TempMpTotal(ModifierBlobsOf(c.ActiveEffects))
+	return TempMpTotal(ModifierListsOf(c.ActiveEffects))
 }

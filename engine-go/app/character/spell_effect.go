@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
@@ -14,8 +15,8 @@ import (
 type spellEffectWrite struct {
 	// Scope é a duração que o gesto dá, na grafia da coluna: a da conjuração no Conjurar, a escolhida no Aplicar.
 	Scope string
-	// Modifiers é o bônus que o Aplicar traz; vazio mantém o que a linha já tem, e a linha nova abre sem nenhum.
-	Modifiers string
+	// Modifiers é o bônus que o Aplicar traz; nil mantém o que a linha já tem, e a linha nova abre sem nenhum.
+	Modifiers []engine.Modifier
 	// Cast é o Conjurar desta ficha, que grava junto os aprimoramentos escolhidos (Augments): é a marca de que a
 	// ficha sustenta a linha (`EffectDTO.Sustaining`), e o que o dado da vez e a ação da magia leem.
 	Cast     bool
@@ -51,22 +52,18 @@ func writeSpellEffect(
 	}
 	var effectID int64
 	if found == nil {
-		modifiers := w.Modifiers
-		if modifiers == "" {
-			modifiers = "[]"
-		}
 		opened, err := q.UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
 			Characterid: characterID, Source: "spell", Catalogid: spellID, Scope: w.Scope,
-			Modifiers: modifiers, Createdat: dbvalue.NowISO(),
+			Modifiers: sheet.ModifiersColumn(w.Modifiers), Createdat: dbvalue.NowISO(),
 		})
 		if err != nil {
 			return 0, fmt.Errorf("abrir %q (%s) na ficha %d: %w", spellID, w.Scope, characterID, err)
 		}
 		effectID = opened.ID
 	} else {
-		modifiers := w.Modifiers
-		if modifiers == "" {
-			modifiers = found.Modifiers
+		modifiers := found.Modifiers
+		if w.Modifiers != nil {
+			modifiers = sheet.ModifiersColumn(w.Modifiers)
 		}
 		if err := q.UpdateActiveEffect(ctx, sqlcgen.UpdateActiveEffectParams{
 			Scope: w.Scope, Modifiers: modifiers, ID: found.ID,

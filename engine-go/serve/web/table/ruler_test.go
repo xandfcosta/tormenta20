@@ -50,12 +50,12 @@ func TestTheRulerSentenceSaysTheBookRangeBand(t *testing.T) {
 // inteira. Com uma ponta só, a dica ocupa a primeira linha e a faixa fica vazia.
 func TestTheRulerReadingComesInTwoLines(t *testing.T) {
 	read := polylineReading([]engine.Square{{}, {X: 7}})
-	if read["ruler_distance"] != "7 quadrados (10,5m)" || read["ruler_band"] != "alcance médio" {
-		t.Errorf("a régua de 7 quadrados saiu em %q e %q", read["ruler_distance"], read["ruler_band"])
+	if signalText(t, read, "ruler_distance") != "7 quadrados (10,5m)" || signalText(t, read, "ruler_band") != "alcance médio" {
+		t.Errorf("a régua de 7 quadrados saiu em %q e %q", signalText(t, read, "ruler_distance"), signalText(t, read, "ruler_band"))
 	}
 	one := polylineReading([]engine.Square{{}})
-	if one["ruler_distance"] != emptyRulerHint || one["ruler_band"] != "" {
-		t.Errorf("com uma ponta só a régua saiu em %q e %q", one["ruler_distance"], one["ruler_band"])
+	if signalText(t, one, "ruler_distance") != emptyRulerHint || signalText(t, one, "ruler_band") != "" {
+		t.Errorf("com uma ponta só a régua saiu em %q e %q", signalText(t, one, "ruler_distance"), signalText(t, one, "ruler_band"))
 	}
 }
 

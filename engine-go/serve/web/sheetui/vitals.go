@@ -88,7 +88,7 @@ func downed(v sheetVital, activeConditions []string) sheetVital {
 // `sheet.SpendMana` drena a poça antes do poço em toda cobrança de PM, e o
 // número desenhado é consumido por conjurar, ativar poder e sustentar.
 func withTempPool(v sheetVital, target string, effects []sheet.EffectDTO) sheetVital {
-	if total := sheet.TempTotal(target, sheet.ModifierBlobsOf(effects)); total > 0 {
+	if total := sheet.TempTotal(target, sheet.ModifierListsOf(effects)); total > 0 {
 		v.Temp = "+" + strconv.Itoa(total)
 	}
 	return v

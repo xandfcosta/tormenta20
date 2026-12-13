@@ -507,7 +507,9 @@ LIMIT 1;
 -- sign that the hole was in the API, not in the screens.
 -- ALE-526: the list card says WHICH session is live. SQLite takes the bare
 -- sessionNumber from the same row MIN picked.
-SELECT s.campaignId AS campaignId, MIN(s.id) AS sessionId, s.sessionNumber AS sessionNumber
+-- O CAST e para o sqlc, que tipa agregado como interface{}: o grupo sempre tem
+-- uma linha, entao o MIN nunca e NULL.
+SELECT s.campaignId AS campaignId, CAST(MIN(s.id) AS INTEGER) AS sessionId, s.sessionNumber AS sessionNumber
 FROM sessions s
 JOIN campaigns c ON c.id = s.campaignId
 WHERE s.status = 'active'

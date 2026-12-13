@@ -32,13 +32,19 @@ func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {
 	if s.catalogs == nil {
 		degraded = append(degraded, "catalogs")
 	}
-	if len(degraded) == 0 {
-		httpio.WriteJSON(w, http.StatusOK, map[string]any{"status": "ok", "version": s.revision})
-		return
+	status := "ok"
+	if len(degraded) > 0 {
+		status = "degraded"
 	}
-	httpio.WriteJSON(w, http.StatusOK, map[string]any{
-		"status": "degraded", "degraded": degraded, "version": s.revision,
-	})
+	httpio.WriteJSON(w, http.StatusOK, healthReport{Degraded: degraded, Status: status, Version: s.revision})
+}
+
+// healthReport é o corpo da sonda. Os campos vão na ordem alfabética, a das chaves do mapa que ele foi, e o
+// `degraded` só aparece quando há o que dizer.
+type healthReport struct {
+	Degraded []string `json:"degraded,omitempty"`
+	Status   string   `json:"status"`
+	Version  string   `json:"version"`
 }
 
 // buildRevision é o commit que o `go build` carimbou no binário. Vazio em teste e no

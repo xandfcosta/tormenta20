@@ -111,7 +111,7 @@ func everyCollectorCharacter() Character {
 		Items:   []CharacterItem{{Name: "Machado", CatalogID: &axe, Equipped: &wielded}},
 		ActiveEffects: []ActiveEffectRow{{
 			CatalogID: "bencao", Scope: "scene",
-			Modifiers: `[{"target":{"k":"attack","scope":"all"},"amount":1,"bonusType":"untyped"}]`,
+			Modifiers: effectModifiers(`[{"target":{"k":"attack","scope":"all"},"amount":1,"bonusType":"untyped"}]`),
 		}},
 		ActiveConditions: []string{"abalado"},
 		// Escamas Dracônicas porque ela TEM modificador: a fonte da devoção só

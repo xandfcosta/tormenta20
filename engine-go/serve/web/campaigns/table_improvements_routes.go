@@ -16,7 +16,7 @@ import (
 
 // O EDITOR DA MELHORIA DA MESA: o mesmo desenho do editor de regra, com os mesmos cuidados.
 
-func (s Scene) patchImprovementEditor(w http.ResponseWriter, r *http.Request, id int64, draft improvementDraft, signals map[string]any, refusal string) {
+func (s Scene) patchImprovementEditor(w http.ResponseWriter, r *http.Request, id int64, draft improvementDraft, signals ui.SignalPatch, refusal string) {
 	v, err := s.improvementEditorOf(r.Context(), id, draft, refusal)
 	if err != nil {
 		httpio.RecordCause(w, err)
@@ -59,7 +59,7 @@ func (s Scene) handleTableImprovementEditor(w http.ResponseWriter, r *http.Reque
 }
 
 // handleTableImprovementDraft redesenha o editor com o que a pessoa mudou. Só volta ao navegador o
-// que o servidor mudou (`signalsThatMoved`).
+// que o servidor mudou (`SignalPatch.ChangedFrom`).
 func (s Scene) handleTableImprovementDraft(w http.ResponseWriter, r *http.Request) {
 	id, ok := s.ruleGate(w, r)
 	if !ok {
@@ -72,7 +72,7 @@ func (s Scene) handleTableImprovementDraft(w http.ResponseWriter, r *http.Reques
 	}
 	asked := draft.signals()
 	draft = draft.normalized()
-	s.patchImprovementEditor(w, r, id, draft, signalsThatMoved(asked, draft.signals()), "")
+	s.patchImprovementEditor(w, r, id, draft, draft.signals().ChangedFrom(asked), "")
 }
 
 func (s Scene) handleTableImprovementSave(w http.ResponseWriter, r *http.Request) {

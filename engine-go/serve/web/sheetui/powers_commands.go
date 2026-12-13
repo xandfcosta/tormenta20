@@ -321,9 +321,7 @@ func pickClassChoice(s Scene, r *http.Request, row sqlcgen.Character, _ Signals)
 // depois seria aceitar uma ficha inválida por um instante.
 func pickRaceAttributes(s Scene, r *http.Request, row sqlcgen.Character, signals Signals) error {
 	choices := signals.RaceAttributes
-	// MESCLA, e não regrava: as escolhas das habilidades da raça moram no mesmo
-	// blob (ALE-493).
-	blob, err := sheet.WithRaceAttributeKey(row.Raceattributechoices, "floatingPicks", choices)
+	blob, err := sheet.WithFloatingPicks(row.Raceattributechoices, choices)
 	if err != nil {
 		return err
 	}
@@ -344,7 +342,7 @@ func pickRaceAttributes(s Scene, r *http.Request, row sqlcgen.Character, signals
 
 // pickRaceAscendencia grava a metade escolhida de uma raça de ascendência.
 func pickRaceAscendencia(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	blob, err := sheet.WithRaceAttributeKey(row.Raceattributechoices, "ascendencia", chi.URLParam(r, "ascendencia"))
+	blob, err := sheet.WithAncestry(row.Raceattributechoices, chi.URLParam(r, "ascendencia"))
 	if err != nil {
 		return err
 	}

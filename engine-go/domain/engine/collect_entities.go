@@ -144,7 +144,7 @@ func (r *Ruleset) OriginPickedPowerIDs(ch Character) []string {
 		if !ok {
 			continue
 		}
-		out = append(out, jsonStringArray(raw)...)
+		out = append(out, parseStringArray(string(raw))...)
 	}
 	return out
 }
@@ -347,22 +347,6 @@ func (r *Ruleset) tormentaCarismaItem(ch Character) *ActiveItem {
 			Note:      fmt.Sprintf("%d poder(es) da Tormenta (p136)", count),
 		}},
 	}
-}
-
-// jsonStringArray decodes a JSON array, keeping only string elements — the
-// bytes-level twin of parseStringArray (descarta o que não for string).
-func jsonStringArray(raw json.RawMessage) []string {
-	var arr []any
-	if err := json.Unmarshal(raw, &arr); err != nil {
-		return nil
-	}
-	out := []string{}
-	for _, e := range arr {
-		if s, ok := e.(string); ok {
-			out = append(out, s)
-		}
-	}
-	return out
 }
 
 // growDice resolve o DADO QUE CRESCE com o nível na classe: o "1d6 de dano

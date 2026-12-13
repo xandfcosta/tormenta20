@@ -4462,7 +4462,7 @@ func (q *Queries) ListUsersWithCounts(ctx context.Context) ([]ListUsersWithCount
 }
 
 const liveSessionsForUser = `-- name: LiveSessionsForUser :many
-SELECT s.campaignId AS campaignId, MIN(s.id) AS sessionId, s.sessionNumber AS sessionNumber
+SELECT s.campaignId AS campaignId, CAST(MIN(s.id) AS INTEGER) AS sessionId, s.sessionNumber AS sessionNumber
 FROM sessions s
 JOIN campaigns c ON c.id = s.campaignId
 WHERE s.status = 'active'
@@ -4476,9 +4476,9 @@ GROUP BY s.campaignId
 `
 
 type LiveSessionsForUserRow struct {
-	Campaignid    int64       `json:"campaignid"`
-	Sessionid     interface{} `json:"sessionid"`
-	Sessionnumber int64       `json:"sessionnumber"`
+	Campaignid    int64 `json:"campaignid"`
+	Sessionid     int64 `json:"sessionid"`
+	Sessionnumber int64 `json:"sessionnumber"`
 }
 
 // ALE-234: which of my campaigns have a session RUNNING, all in one query.
@@ -4488,6 +4488,8 @@ type LiveSessionsForUserRow struct {
 // sign that the hole was in the API, not in the screens.
 // ALE-526: the list card says WHICH session is live. SQLite takes the bare
 // sessionNumber from the same row MIN picked.
+// O CAST e para o sqlc, que tipa agregado como interface{}: o grupo sempre tem
+// uma linha, entao o MIN nunca e NULL.
 func (q *Queries) LiveSessionsForUser(ctx context.Context, userid int64) ([]LiveSessionsForUserRow, error) {
 	rows, err := q.db.QueryContext(ctx, liveSessionsForUser, userid)
 	if err != nil {

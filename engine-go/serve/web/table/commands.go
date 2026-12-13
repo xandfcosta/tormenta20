@@ -15,6 +15,7 @@ import (
 	"t20engine/app"
 	"t20engine/app/initiative"
 	"t20engine/domain/live"
+	"t20engine/serve/web/ui"
 )
 
 // OS COMANDOS DO MESTRE na Mesa.
@@ -100,10 +101,7 @@ func addCombatant(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
 	// seguinte acrescenta o MESMO capanga de novo — e no meio de um combate
 	// ninguém confere a fila antes de clicar. Volta para NPC porque é o caso
 	// comum; o PC digitado à mão é a exceção.
-	c.Signals["new_name"] = ""
-	c.Signals["new_initiative"] = 10
-	c.Signals["new_hp"] = 0
-	c.Signals["new_type"] = "npc"
+	c.Signals.Text("new_name", "").Number("new_initiative", 10).Number("new_hp", 0).Text("new_type", "npc")
 	return state, nil
 }
 
@@ -341,6 +339,14 @@ func restsForTheDay(
 	return st.announcesTheRest(r.Context(), sessionID, "day", quality, done, total)
 }
 
+// restNotice é o aviso `session-rest` que os gestos que mexem em ficha emitem. O `Condition` só vai no
+// descanso, que é o que tem condição (a cena não tem).
+type restNotice struct {
+	SessionID int64  `json:"sessionId"`
+	Scope     string `json:"scope"`
+	Condition string `json:"condition,omitempty"`
+}
+
 // announcesTheRest avisa as fichas e devolve o estado com a contagem.
 //
 // O AVISO é obrigatório e não é o `session-state`: o que muda no descanso é a
@@ -349,9 +355,7 @@ func restsForTheDay(
 func (s Scene) announcesTheRest(
 	ctx context.Context, sessionID int64, scope, quality string, done, total int,
 ) (*live.SessionRuntimeState, error) {
-	s.deps.SSE().Emit(sessionID, "", "session-rest", map[string]any{
-		"sessionId": sessionID, "scope": scope, "condition": quality,
-	})
+	s.deps.SSE().Emit(sessionID, "", "session-rest", restNotice{SessionID: sessionID, Scope: scope, Condition: quality})
 	state, err := s.deps.Sessions().State(ctx, sessionID)
 	if err != nil {
 		return nil, err
@@ -457,7 +461,7 @@ type commandCtx struct {
 	// QUEM GARANTE que a recusa não limpa nada é a ORDEM, e não um descarte:
 	// a mutação só escreve neste mapa depois de a sua própria escrita ter dado
 	// certo, então numa recusa ele chega vazio.
-	Signals map[string]any
+	Signals ui.SignalPatch
 }
 
 // startsTheScene é o gesto INTEIRO, e é função nomeada pela mesma razão que o
@@ -482,9 +486,7 @@ func startsTheScene(
 	if err != nil {
 		return nil, err
 	}
-	st.deps.SSE().Emit(sessionID, "", "session-rest", map[string]any{
-		"sessionId": sessionID, "scope": "scene-start",
-	})
+	st.deps.SSE().Emit(sessionID, "", "session-rest", restNotice{SessionID: sessionID, Scope: "scene-start"})
 	return state, nil
 }
 
@@ -508,9 +510,7 @@ func endsTheScene(
 	if err != nil {
 		return nil, err
 	}
-	st.deps.SSE().Emit(sessionID, "", "session-rest", map[string]any{
-		"sessionId": sessionID, "scope": "scene",
-	})
+	st.deps.SSE().Emit(sessionID, "", "session-rest", restNotice{SessionID: sessionID, Scope: "scene"})
 	return state, nil
 }
 
@@ -561,7 +561,7 @@ func (s Scene) stateCommand(
 			return
 		}
 
-		signals := map[string]any{}
+		signals := ui.SignalPatch{}
 		state, err := mutate(s, commandCtx{
 			R: r, User: userID, Role: role, CampaignID: campaignID, SessionID: sessionID, Signals: signals,
 		})
@@ -595,7 +595,7 @@ func (s Scene) stateCommand(
 // O 403 é a exceção e continua sendo `http.Error`: ele é para quem posta na mão,
 // e a tela de quem não é mestre nunca teve o botão.
 func (s Scene) respondGm(
-	w http.ResponseWriter, r *http.Request, sessionID int64, refusal error, signals map[string]any,
+	w http.ResponseWriter, r *http.Request, sessionID int64, refusal error, signals ui.SignalPatch,
 ) {
 	// Também na recusa, porque o gesto pode ter pousado pela metade — o
 	// `bringParty` põe quatro de cinco e tropeça no quinto —, e o fluxo que
@@ -609,6 +609,6 @@ func (s Scene) respondGm(
 	// Sai nos DOIS caminhos: no da recusa para acender a frase, e no do acerto
 	// para APAGAR a anterior. Um sinal que só se escreve quando dá errado deixa
 	// a recusa de dois cliques atrás acesa sobre um comando que funcionou.
-	signals["command_error"] = sentence
+	signals.Text("command_error", sentence)
 	_ = sse.MarshalAndPatchSignals(signals)
 }

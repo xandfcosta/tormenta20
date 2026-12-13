@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json"
 	"net/http"
 	"strings"
 	"testing"
@@ -26,9 +27,20 @@ func TestThePreviewDrawsWithoutTouchingTheScene(t *testing.T) {
 	if !strings.Contains(signals, "5 de 6 quadrados") || !strings.Contains(signals, "ação de movimento") {
 		t.Errorf("a prévia não diz o custo nem a ação; sinais = %s", signals)
 	}
-	// A DISTÂNCIA EM METROS sobre a linha, que é o pedido ao pé da letra.
-	if !strings.Contains(signals, `"t":"7,5m"`) {
-		t.Errorf("a prévia não põe a distância em metros na seta; sinais = %s", signals)
+	// A DISTÂNCIA EM METROS sobre a linha, que é o pedido ao pé da letra. A tela lê o rótulo e o lugar
+	// dele por `lista[i]?.t`, `.x` e `.y`: são essas três chaves, no sinal `preview_labels`, o contrato.
+	var preview struct {
+		Labels []struct {
+			Text string   `json:"t"`
+			X    *float64 `json:"x"`
+			Y    *float64 `json:"y"`
+		} `json:"preview_labels"`
+	}
+	if err := json.Unmarshal([]byte(strings.TrimPrefix(signals, "data: signals ")), &preview); err != nil {
+		t.Fatalf("a linha de sinais não é JSON: %v; sinais = %s", err, signals)
+	}
+	if len(preview.Labels) != 1 || preview.Labels[0].Text != "7,5m" || preview.Labels[0].X == nil || preview.Labels[0].Y == nil {
+		t.Errorf("a prévia não põe a distância em metros na seta, com o lugar dela; sinais = %s", signals)
 	}
 
 	// E A CENA NÃO MUDOU: nem a peça andou, nem nasceu proposta.

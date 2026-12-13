@@ -13,6 +13,7 @@ import (
 	"t20engine/app/campaign"
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
+	"t20engine/serve/web/ui"
 )
 
 // A MELHORIA DA MESA, como a aba e o editor a desenham.
@@ -110,12 +111,12 @@ func (d improvementDraft) toSave() campaign.TableImprovementDraft {
 	return campaign.TableImprovementDraft{ID: d.ID, Name: strings.TrimSpace(d.Name), CharacterID: character, Family: d.Family, Effect: d.effect()}
 }
 
-func (d improvementDraft) signals() map[string]any {
-	return map[string]any{
-		"table_improvement_id": d.ID, "table_improvement_name": d.Name, "table_improvement_scope": d.Scope,
-		"table_improvement_character": d.Character, "table_improvement_family": d.Family,
-		"table_improvement_target": d.Target, "table_improvement_skill": d.Skill, "table_improvement_amount": d.Amount,
-	}
+func (d improvementDraft) signals() ui.SignalPatch {
+	return ui.SignalPatch{}.
+		Text("table_improvement_id", d.ID).Text("table_improvement_name", d.Name).Text("table_improvement_scope", d.Scope).
+		Text("table_improvement_character", d.Character).Text("table_improvement_family", d.Family).
+		Text("table_improvement_target", d.Target).Text("table_improvement_skill", d.Skill).
+		Text("table_improvement_amount", d.Amount)
 }
 
 // tableImprovementsSignals é a declaração dos sinais do editor, na raiz da aba.

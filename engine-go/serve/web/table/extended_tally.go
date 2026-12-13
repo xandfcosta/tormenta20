@@ -49,7 +49,7 @@ func opensTheExtendedTest(st Scene, c commandCtx) (*live.SessionRuntimeState, er
 	if err != nil {
 		return nil, err
 	}
-	c.Signals["ext_name"] = ""
+	c.Signals.Text("ext_name", "")
 	return state, nil
 }
 

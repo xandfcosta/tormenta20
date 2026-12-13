@@ -33,7 +33,7 @@ func (s Scene) ruleGate(w http.ResponseWriter, r *http.Request) (int64, bool) {
 	return id, true
 }
 
-func (s Scene) patchRuleEditor(w http.ResponseWriter, r *http.Request, id int64, draft ruleDraft, signals map[string]any, refusal string) {
+func (s Scene) patchRuleEditor(w http.ResponseWriter, r *http.Request, id int64, draft ruleDraft, signals ui.SignalPatch, refusal string) {
 	v, err := s.ruleEditorOf(r.Context(), id, draft, refusal)
 	if err != nil {
 		httpio.RecordCause(w, err)
@@ -109,7 +109,7 @@ func (s Scene) handleTableRuleDraft(w http.ResponseWriter, r *http.Request) {
 		draft.When = append(draft.When[:slot-1], draft.When[slot:]...)
 	}
 	draft = draft.normalized()
-	s.patchRuleEditor(w, r, id, draft, signalsThatMoved(asked, draft.signals()), "")
+	s.patchRuleEditor(w, r, id, draft, draft.signals().ChangedFrom(asked), "")
 }
 
 // handleTableRuleSave grava. A recusa volta dentro do editor, com o que foi escrito.

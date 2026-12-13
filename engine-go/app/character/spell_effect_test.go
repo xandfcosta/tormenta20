@@ -2,8 +2,10 @@ package character
 
 import (
 	"os"
+	"reflect"
 	"testing"
 
+	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db"
 	"t20engine/infra/db/dbvalue"
@@ -50,7 +52,10 @@ func effectsOf(t *testing.T, q *sqlcgen.Queries, characterID int64) []sheet.Effe
 	return effects
 }
 
-const hasteBonus = `[{"target":{"k":"defense"},"amount":2,"bonusType":"untyped","note":"Velocidade"}]`
+// hasteBonus é o bônus que o Aplicar da Velocidade traz, na forma do motor.
+var hasteBonus = []engine.Modifier{{
+	Target: engine.ModifierTarget{K: "defense"}, Amount: 2, BonusType: "untyped", Note: "Velocidade",
+}}
 
 // O EFEITO DA MAGIA É UMA LINHA POR MAGIA NA FICHA (ver GLOSSARY, **efeito da magia**): o gesto mais recente diz a
 // duração, os modificadores gravados ficam quando ele não traz nenhum, e a linha que o Conjurar tocou é a que a
@@ -81,8 +86,8 @@ func TestTheSpellEffectIsOneRowPerSpell(t *testing.T) {
 	write("velocidade", spellEffectWrite{Scope: "scene", Modifiers: hasteBonus})
 	write("velocidade", spellEffectWrite{Scope: "sustained", Cast: true, Augments: []sheet.AugmentPick{}})
 	haste := only("velocidade")
-	if haste.Scope != "sustained" || haste.Modifiers != hasteBonus {
-		t.Errorf("depois do Conjurar, a Velocidade é %s com %s; want sustentada com o bônus do Aplicar", haste.Scope, haste.Modifiers)
+	if haste.Scope != "sustained" || !reflect.DeepEqual(sheet.EngineModifiers(haste.Modifiers), hasteBonus) {
+		t.Errorf("depois do Conjurar, a Velocidade é %s com %+v; want sustentada com o bônus do Aplicar", haste.Scope, haste.Modifiers)
 	}
 	if !haste.Sustaining() {
 		t.Error("a Velocidade que esta ficha conjurou não é sustentada por ela, e a manutenção não a cobra")

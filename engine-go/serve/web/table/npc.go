@@ -145,7 +145,7 @@ func castRefusal(err error, what string) error {
 func putNpcTracker(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
 	// A frase do acerto anterior sai já: numa recusa ela ficaria acesa ao lado
 	// do erro, confirmando o gesto errado.
-	c.Signals["entry_sent"] = ""
+	c.Signals.Text("entry_sent", "")
 	row, block, err := st.campaignNpc(c)
 	if err != nil {
 		return nil, err
@@ -174,7 +174,7 @@ func putNpcTracker(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
 	}
 	state, err := st.deps.Sessions().AddInitiativeEntry(c.R.Context(), c.SessionID, entry)
 	if err == nil {
-		c.Signals["entry_sent"] = entrySentPhrase(1, row.Name)
+		c.Signals.Text("entry_sent", entrySentPhrase(1, row.Name))
 	}
 	return state, err
 }

@@ -2,7 +2,6 @@ package sheet
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"slices"
 
@@ -44,7 +43,7 @@ func receiptOf(target string, effects []sqlcgen.ListActiveEffectsByCharacterRow,
 			continue
 		}
 		row := effects[at]
-		before, _, _, _ := readTempPool(target, row.Modifiers)
+		before := TempPoolAmount(target, StoredModifiersOf(row.Modifiers))
 		receipt.Temp = append(receipt.Temp, DrainedPool{
 			Source: row.Source, CatalogID: row.Catalogid, Scope: row.Scope,
 			Amount: before - drained.NewAmount, Modifiers: row.Modifiers,
@@ -87,30 +86,31 @@ func restoreTempPool(
 	at := slices.IndexFunc(effects, func(e sqlcgen.ListActiveEffectsByCharacterRow) bool {
 		return e.Catalogid == drained.CatalogID && e.Scope == drained.Scope
 	})
-	var mods []map[string]any
+	var mods []StoredModifier
 	if at >= 0 {
-		if err := json.Unmarshal([]byte(effects[at].Modifiers), &mods); err != nil {
+		var err error
+		if mods, err = ParseStoredModifiers(effects[at].Modifiers); err != nil {
 			return fmt.Errorf("ler a poça de %s: %w", drained.CatalogID, err)
 		}
 	}
 	current, found := 0, false
 	for _, m := range mods {
-		if IsTempModifier(target, m) {
-			current, found = ToInt(m["amount"]), true
+		if m.Target.K == target {
+			current, found = m.Amount, true
 		}
 	}
 	if !found {
-		var original []map[string]any
-		if err := json.Unmarshal([]byte(drained.Modifiers), &original); err != nil {
+		original, err := ParseStoredModifiers(drained.Modifiers)
+		if err != nil {
 			return fmt.Errorf("ler a poça guardada de %s: %w", drained.CatalogID, err)
 		}
 		for _, m := range original {
-			if at < 0 || IsTempModifier(target, m) {
+			if at < 0 || m.Target.K == target {
 				mods = append(mods, m)
 			}
 		}
 	}
-	modifiers := withTempAmount(target, mods, current+drained.Amount)
+	modifiers := StoredModifiersJSON(withTempAmount(target, mods, current+drained.Amount))
 	if at >= 0 {
 		if err := q.UpdateEffectModifiers(ctx, sqlcgen.UpdateEffectModifiersParams{
 			Modifiers: modifiers, ID: effects[at].ID,

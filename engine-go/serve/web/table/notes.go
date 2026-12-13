@@ -157,11 +157,11 @@ func (s Scene) respondNotes(
 	campaignID, sessionID int64, text string, refusal error,
 ) {
 	sse := datastar.NewSSE(w, r)
-	signals := map[string]any{"notes": text, "notes_error": ""}
+	signals := ui.SignalPatch{}.Text("notes", text).Text("notes_error", "")
 	if refusal != nil {
-		signals["notes_error"] = refusal.Error()
+		signals.Text("notes_error", refusal.Error())
 	} else {
-		signals["notes_saved"] = text
+		signals.Text("notes_saved", text)
 		preview := tableNotesPreview(View{
 			CampaignID: campaignID, SessionID: sessionID,
 			Notes: text, NoteBlocks: markdown.Parse(text),

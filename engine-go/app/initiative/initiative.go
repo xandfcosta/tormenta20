@@ -9,7 +9,7 @@
 // # O pedido é TIPADO, e isso é a fronteira
 //
 // Ele era um `map[string]any` que cada chamador montava com as chaves na mão, e
-// o servidor lia com `wire.IntField`. Uma chave escrita errado não dava erro:
+// o servidor lia campo a campo, tolerante a tipo. Uma chave escrita errado não dava erro:
 // o campo simplesmente não chegava, e a linha nascia sem PV. Com um struct, o
 // compilador cobra.
 package initiative

@@ -47,7 +47,7 @@ func TestTheTitanicFuryDoublesTheFuryParcelAndNothingElse(t *testing.T) {
 	comDegrau := barbaro(20)
 	comDegrau.ActiveEffects = []ActiveEffectRow{{
 		CatalogID: "class.barbaro.furia", Scope: "scene",
-		Modifiers: `[{"target":{"k":"attack","scope":"rage"},"amount":5,"bonusType":"morale"}]`,
+		Modifiers: effectModifiers(`[{"target":{"k":"attack","scope":"rage"},"amount":5,"bonusType":"morale"}]`),
 	}}
 	if got := ataqueDe(comDegrau, furiaLigada); got != 10 {
 		t.Errorf("com 5 PM gastos o ataque ficou em +%d, e o exemplo da p42 dá +10", got)
