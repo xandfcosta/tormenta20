@@ -31,9 +31,10 @@ type Deps interface {
 	Queries() *sqlcgen.Queries
 	// CurrentViewer é quem está pedindo, já traduzido para a língua desta cena.
 	CurrentViewer(r *http.Request) Viewer
-	// ExpiredSessionCookie apaga a sessão no logout. O formato depende da
-	// configuração (domínio, `Secure`, `SameSite`), que é do hospedeiro.
-	ExpiredSessionCookie() *http.Cookie
+	// SignOutCookies são os cookies que o logout apaga: a sessão, e o backup que o admin tenha aberto —
+	// sem esse, entrar de novo no mesmo navegador cairia direto nele. O formato depende da configuração e
+	// da política, e nenhuma das duas é da tela.
+	SignOutCookies() []*http.Cookie
 	// TableRoute entra pela porta e não é copiada: ela existe para os quatro
 	// lugares que apontam para a Mesa CONCORDAREM, e uma cópia aqui seria o
 	// quinto que diverge.

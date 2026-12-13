@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"database/sql"
+	"net/http"
 	"t20engine/infra/config"
 	"t20engine/serve/web/admin"
 	"time"
@@ -66,16 +67,22 @@ func (h adminHost) BackupNow(ctx context.Context, at time.Time) error {
 
 // OpenBackup abre a cópia do backup e confere que o admin existe nela: ele navega como ele mesmo, e a conta
 // é achada pelo id. Sem a conta a cópia é fechada de novo, para não ficar aberta sem ninguém que a use.
-func (h adminHost) OpenBackup(ctx context.Context, name string, adminID int64) error {
-	view, err := h.backups.viewOf(name)
+func (h adminHost) OpenBackup(ctx context.Context, name string, adminID int64) (*http.Cookie, error) {
+	view, err := h.backups.acquire(name)
 	if err != nil {
-		return err
+		return nil, err
 	}
+	defer h.backups.release(view)
 	if err := view.hasAccount(ctx, adminID); err != nil {
 		h.backups.close(name)
-		return err
+		return nil, err
 	}
-	return nil
+	return backupCookie(h.cfg, name, 0), nil
 }
 
-func (h adminHost) CloseBackup(name string) { h.backups.close(name) }
+func (h adminHost) LeaveBackup(r *http.Request) *http.Cookie {
+	if opened, err := r.Cookie(backupCookieName); err == nil {
+		h.backups.close(opened.Value)
+	}
+	return backupCookie(h.cfg, "", -1)
+}

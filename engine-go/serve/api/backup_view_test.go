@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"t20engine/serve/web/admin"
+	"t20engine/serve/web/routes"
 )
 
 // backupBench é um servidor com um backup guardado: a campanha se chamava "Antes" quando o backup foi feito,
@@ -56,7 +56,7 @@ func (b backupBench) ask(t *testing.T, token, backupCookie, method, path string,
 	req := httptest.NewRequest(method, path, strings.NewReader("{}"))
 	req.Header.Set("Authorization", "Bearer "+token)
 	if backupCookie != "" {
-		req.AddCookie(&http.Cookie{Name: admin.BackupCookie, Value: backupCookie})
+		req.AddCookie(&http.Cookie{Name: backupCookieName, Value: backupCookie})
 	}
 	if datastarRequest {
 		req.Header.Set("Datastar-Request", "true")
@@ -71,21 +71,17 @@ func (b backupBench) campaignPage() string { return "/campanhas/" + strconv.Form
 
 // openedCookie é o cookie que o Abrir gravou, ou vazio.
 func openedCookie(rec *httptest.ResponseRecorder) *http.Cookie {
-	for _, c := range rec.Result().Cookies() {
-		if c.Name == admin.BackupCookie {
-			return c
-		}
-	}
-	return nil
+	return cookieNamed(rec, backupCookieName)
 }
 
 // O admin abre o backup e passa a ler o APP INTEIRO sobre ele, com a faixa dizendo de quando; a produção
 // continua igual para quem não abriu, e o /admin continua sendo o da produção.
 func TestTheAdminReadsTheWholeAppOverTheBackupItOpened(t *testing.T) {
 	b := newBackupBench(t)
+	b.s.cfg.CookieSecure = true
 	rec := b.ask(t, b.adminTok, "", http.MethodPost, "/admin/backup/"+b.backup+"/abrir", true)
 	opened := openedCookie(rec)
-	if opened == nil || opened.Value != b.backup || !opened.HttpOnly {
+	if opened == nil || opened.Value != b.backup || !opened.HttpOnly || !opened.Secure {
 		t.Fatalf("o Abrir não gravou o cookie do backup (%d): %+v\n%s", rec.Code, opened, rec.Body.String())
 	}
 
@@ -191,6 +187,15 @@ func TestLeavingTheBackupClearsTheCookieAndClosesTheCopy(t *testing.T) {
 	if !b.s.backups.isOpen(b.backup) {
 		t.Fatal("o Abrir não deixou a cópia aberta")
 	}
+	// Uma página lida pelo app do backup antes do Sair: o pedido dela tem de devolver a cópia ao terminar.
+	if page := b.ask(t, b.adminTok, b.backup, http.MethodGet, b.campaignPage(), false); page.Code != http.StatusOK {
+		t.Fatalf("a campanha sobre o backup deu %d", page.Code)
+	}
+	view, err := b.s.backups.acquire(b.backup)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.s.backups.release(view)
 	rec := b.ask(t, b.adminTok, b.backup, http.MethodGet, "/admin/backup/sair", false)
 	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/admin" {
 		t.Errorf("o Sair deu %d para %q; want 303 para /admin", rec.Code, rec.Header().Get("Location"))
@@ -201,4 +206,41 @@ func TestLeavingTheBackupClearsTheCookieAndClosesTheCopy(t *testing.T) {
 	if b.s.backups.isOpen(b.backup) {
 		t.Error("o Sair deixou a cópia do backup aberta")
 	}
+	if _, err := os.Stat(view.dir); !os.IsNotExist(err) {
+		t.Errorf("o Sair deixou a cópia em %s (%v)", view.dir, err)
+	}
+}
+
+// Sair da CONTA com um backup aberto acontece na produção, e esquece o backup junto: sem isso, entrar de novo
+// no mesmo navegador cairia direto nele. O modo de cor também fica na produção, porque só grava cookie.
+func TestSigningOutWithABackupOpenForgetsItAndTheColorModeStaysLive(t *testing.T) {
+	b := newBackupBench(t)
+	rec := b.ask(t, b.adminTok, b.backup, http.MethodPost, "/sair", false)
+	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/entrar" {
+		t.Fatalf("o sair da conta com o backup aberto deu %d para %q; want 303 para /entrar", rec.Code, rec.Header().Get("Location"))
+	}
+	for _, name := range []string{b.s.cfg.CookieName, backupCookieName} {
+		if cleared := cookieNamed(rec, name); cleared == nil || cleared.MaxAge >= 0 {
+			t.Errorf("o sair da conta não apagou o cookie %q: %+v", name, cleared)
+		}
+	}
+
+	req := httptest.NewRequest(http.MethodPost, routes.ColorMode, strings.NewReader("modo=escuro"))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("Authorization", "Bearer "+b.adminTok)
+	req.AddCookie(&http.Cookie{Name: backupCookieName, Value: b.backup})
+	mode := httptest.NewRecorder()
+	b.s.WebRouter().ServeHTTP(mode, req)
+	if mode.Code == http.StatusForbidden || len(mode.Result().Cookies()) == 0 {
+		t.Errorf("o modo de cor com o backup aberto deu %d sem cookie; ele tinha de ficar na produção", mode.Code)
+	}
+}
+
+func cookieNamed(rec *httptest.ResponseRecorder, name string) *http.Cookie {
+	for _, c := range rec.Result().Cookies() {
+		if c.Name == name {
+			return c
+		}
+	}
+	return nil
 }

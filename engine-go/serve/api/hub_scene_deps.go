@@ -31,10 +31,12 @@ func (h hubHost) CurrentViewer(r *http.Request) hub.Viewer {
 	return hub.Viewer{ID: eu.ID, Email: eu.Email, Name: eu.Name, IsAdmin: eu.IsAdmin}
 }
 
-// ExpiredSessionCookie é o que o hub pede da CASA: o formato do biscoito
+// SignOutCookies é o que o hub pede da CASA: o formato do biscoito
 // depende da configuração e da política, e nenhuma das duas é da tela. Cunhar
 // convite era o outro, e virou caso de uso (ALE-349).
-func (h hubHost) ExpiredSessionCookie() *http.Cookie { return sessionCookie(h.cfg, "", -1) }
+func (h hubHost) SignOutCookies() []*http.Cookie {
+	return []*http.Cookie{sessionCookie(h.cfg, "", -1), backupCookie(h.cfg, "", -1)}
+}
 
 // TableRoute é o endereço de uma sessão ao vivo. Quem sabe onde cada cena está
 // montada é quem monta.

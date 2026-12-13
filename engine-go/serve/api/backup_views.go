@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/starfederation/datastar-go/datastar"
 
+	"t20engine/infra/config"
 	"t20engine/infra/db"
 	"t20engine/infra/httpio"
 	"t20engine/serve/web/admin"
@@ -30,23 +32,42 @@ type backupViews struct {
 }
 
 // backupView é um backup aberto: o app sobre a cópia, e a pasta temporária dela.
+//
+// `inFlight` e `closed` são guardados pelo `mu` do registro. Fechar não apaga na hora: o Sair de um admin
+// pode chegar com outro pedido ainda lendo a mesma cópia, e apagá-la daria 500 a esse pedido. A cópia
+// some quando o último pedido que a usa termina (`release`).
 type backupView struct {
-	app    *Server
-	router http.Handler
-	db     *sql.DB
-	dir    string
+	app      *Server
+	router   http.Handler
+	dir      string
+	inFlight int
+	closed   bool
+}
+
+// backupCookieName guarda o nome do backup aberto. Ele não dá nada sozinho: o desvio confere a cada pedido
+// que quem o traz administra, e que o nome está na lista.
+const backupCookieName = "t20_backup"
+
+// backupCookie segue a política do cookie da sessão, pela mesma razão: o `Secure` é da configuração.
+func backupCookie(cfg config.Config, value string, maxAge int) *http.Cookie {
+	return &http.Cookie{
+		Name: backupCookieName, Value: value, Path: "/", MaxAge: maxAge,
+		HttpOnly: true, Secure: cfg.CookieSecure, SameSite: http.SameSiteLaxMode,
+	}
 }
 
 func newBackupViews(live *Server) *backupViews {
 	return &backupViews{live: live, open: map[string]*backupView{}}
 }
 
-// viewOf devolve o backup aberto, abrindo-o na primeira vez. Só abre o que a lista do /admin tem: o nome
-// chega de um cookie, e é a lista que impede um caminho para fora da pasta de backups.
-func (v *backupViews) viewOf(name string) (*backupView, error) {
+// acquire devolve o backup aberto para um pedido, abrindo-o na primeira vez; quem o pega o devolve com
+// `release`. Só abre o que a lista do /admin tem: o nome chega de um cookie, e é a lista que impede um
+// caminho para fora da pasta de backups.
+func (v *backupViews) acquire(name string) (*backupView, error) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	if view, found := v.open[name]; found {
+		view.inFlight++
 		return view, nil
 	}
 	var listed *backupDTO
@@ -71,28 +92,48 @@ func (v *backupViews) viewOf(name string) (*backupView, error) {
 	cfg := v.live.cfg
 	cfg.DatabasePath = filepath.Join(dir, name)
 	app := newServer(cfg, database, v.live.catalogs, admin.BackupWhen(listed.CreatedAt))
-	view := &backupView{app: app, router: app.WebRouter(), db: database, dir: dir}
+	view := &backupView{app: app, router: app.WebRouter(), dir: dir, inFlight: 1}
 	v.open[name] = view
 	return view, nil
 }
 
+// release devolve o backup que um pedido pegou, e apaga a cópia se ela foi fechada enquanto ele a usava.
+func (v *backupViews) release(view *backupView) {
+	v.mu.Lock()
+	view.inFlight--
+	last := view.closed && view.inFlight == 0
+	v.mu.Unlock()
+	if last {
+		view.dispose()
+	}
+}
+
 // hasAccount confere que a conta de quem pede existe no backup.
 func (view *backupView) hasAccount(ctx context.Context, userID int64) error {
-	if _, err := view.app.queries.GetUserByID(ctx, userID); err != nil {
+	_, err := view.app.queries.GetUserByID(ctx, userID)
+	if errors.Is(err, sql.ErrNoRows) {
 		return fmt.Errorf("conta %d: %w", userID, admin.ErrBackupWithoutYourAccount)
+	}
+	if err != nil {
+		return fmt.Errorf("ler a conta %d no backup: %w", userID, err)
 	}
 	return nil
 }
 
-// close fecha o backup aberto e apaga a cópia. Os fluxos ao vivo do app do backup abortam antes, como no
-// encerramento do processo, senão a Mesa aberta sobre ele seguraria a conexão.
+// close tira o backup da lista dos abertos e apaga a cópia — agora, ou quando o último pedido que a usa
+// terminar. Os fluxos ao vivo do app do backup abortam na hora, como no encerramento do processo: eles são
+// pedidos que não terminam sozinhos, e segurariam a cópia para sempre.
 func (v *backupViews) close(name string) {
 	v.mu.Lock()
 	view, found := v.open[name]
 	delete(v.open, name)
+	idle := found && v.markClosed(view)
 	v.mu.Unlock()
 	if found {
-		view.shut()
+		view.app.CloseLiveStreams()
+	}
+	if idle {
+		view.dispose()
 	}
 }
 
@@ -101,15 +142,29 @@ func (v *backupViews) closeAll() {
 	v.mu.Lock()
 	views := v.open
 	v.open = map[string]*backupView{}
+	var idle []*backupView
+	for _, view := range views {
+		if v.markClosed(view) {
+			idle = append(idle, view)
+		}
+	}
 	v.mu.Unlock()
 	for _, view := range views {
-		view.shut()
+		view.app.CloseLiveStreams()
+	}
+	for _, view := range idle {
+		view.dispose()
 	}
 }
 
-func (view *backupView) shut() {
-	view.app.CloseLiveStreams()
-	_ = view.db.Close()
+// markClosed marca o backup como fechado e diz se ninguém o usa. Chame com o `mu` preso.
+func (v *backupViews) markClosed(view *backupView) bool {
+	view.closed = true
+	return view.inFlight == 0
+}
+
+func (view *backupView) dispose() {
+	_ = view.app.db.Close()
 	_ = os.RemoveAll(view.dir)
 }
 
@@ -127,7 +182,7 @@ func (v *backupViews) isOpen(name string) bool {
 // papel vale. Quem não administra segue na produção como se o cookie não existisse.
 func (v *backupViews) route(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		opened, err := r.Cookie(admin.BackupCookie)
+		opened, err := r.Cookie(backupCookieName)
 		if err != nil || opened.Value == "" || servedByTheLiveApp(r.URL.Path) {
 			next.ServeHTTP(w, r)
 			return
@@ -137,13 +192,14 @@ func (v *backupViews) route(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		view, err := v.viewOf(opened.Value)
+		view, err := v.acquire(opened.Value)
 		if err == nil {
+			defer v.release(view)
 			err = view.hasAccount(r.Context(), user.ID)
 		}
 		if err != nil {
 			v.live.log.Warn("backup: o cookie traz um backup que não abre", "backup", opened.Value, "err", err)
-			admin.ForgetBackup(w)
+			http.SetCookie(w, backupCookie(v.live.cfg, "", -1))
 			http.Redirect(w, r, "/admin", http.StatusSeeOther)
 			return
 		}

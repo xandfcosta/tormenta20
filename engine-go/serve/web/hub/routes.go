@@ -37,7 +37,7 @@ func (s Scene) handleHub(w http.ResponseWriter, r *http.Request) {
 	}, hub(view))
 }
 
-// handleHubSignOut apaga o cookie e devolve à porta.
+// handleHubSignOut apaga os cookies da conta e devolve à porta.
 //
 // POST e não GET, e isso é a regra de CSRF desta migração inteira: o cookie é
 // `SameSite=Lax`, e Lax NÃO manda cookie em POST cross-site — então formulário
@@ -46,7 +46,9 @@ func (s Scene) handleHub(w http.ResponseWriter, r *http.Request) {
 // pode viver num GET. Um `<a href="/sair">` seria dispensável por qualquer
 // imagem de terceiro.
 func (s Scene) handleHubSignOut(w http.ResponseWriter, r *http.Request) {
-	http.SetCookie(w, s.deps.ExpiredSessionCookie())
+	for _, expired := range s.deps.SignOutCookies() {
+		http.SetCookie(w, expired)
+	}
 	http.Redirect(w, r, "/entrar", http.StatusSeeOther)
 }
 
