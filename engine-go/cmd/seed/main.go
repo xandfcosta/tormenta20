@@ -349,18 +349,28 @@ func resolveItemMetadata(obj map[string]json.RawMessage) error {
 	if !ok {
 		return nil
 	}
-	var items []map[string]any
+	// Mapa de JSON cru, e não struct: o item do elenco leva campos que este passo
+	// não lê (quantidade, equipado, encantos), e eles atravessam como vieram.
+	var items []map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &items); err != nil {
 		return fmt.Errorf("items: %w", err)
 	}
 	for _, it := range items {
-		id, _ := it["catalogId"].(string)
+		var id string
+		_ = json.Unmarshal(it["catalogId"], &id)
 		meta := book.ItemByID(id)
 		if meta == nil {
 			return fmt.Errorf("unknown catalog item %q", id)
 		}
-		it["name"] = meta.Name
-		it["slots"] = meta.Slots
+		name, err := json.Marshal(meta.Name)
+		if err != nil {
+			return err
+		}
+		slots, err := json.Marshal(meta.Slots)
+		if err != nil {
+			return err
+		}
+		it["name"], it["slots"] = name, slots
 	}
 	enriched, err := json.Marshal(items)
 	if err != nil {
