@@ -75,11 +75,3 @@ func (p SignalPatch) ChangedFrom(before SignalPatch) SignalPatch {
 	}
 	return moved
 }
-
-// Merge escreve no remendo os sinais do `extra`, por cima dos que ele já tinha.
-func (p SignalPatch) Merge(extra SignalPatch) SignalPatch {
-	for name, value := range extra {
-		p[name] = value
-	}
-	return p
-}

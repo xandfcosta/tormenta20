@@ -67,6 +67,13 @@ func StoredModifiersJSON(mods []StoredModifier) string {
 	return string(blob)
 }
 
+// TempPoolColumn é a coluna `modifiers` de uma poça só, a que o poder, a magia ou a mão do jogador liga.
+//
+//	Modifiers: sheet.TempPoolColumn(sheet.TempHpTarget, 5, "PV temporários")
+func TempPoolColumn(target string, amount int, note string) string {
+	return StoredModifiersJSON([]StoredModifier{TempPoolModifier(target, amount, note)})
+}
+
 // TempPoolModifier é o modificador de uma poça temporária: só o valor, sem tipo de bônus, porque PV e PM
 // temporários de fontes diferentes SOMAM (p106).
 func TempPoolModifier(target string, amount int, note string) StoredModifier {

@@ -94,7 +94,7 @@ func (p Plays) TouchTempVital(ctx context.Context, row sqlcgen.Character, which 
 		}
 		if _, err := q.UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
 			Characterid: row.ID, Source: "rule", Catalogid: catalogID, Scope: "day",
-			Modifiers: sheet.StoredModifiersJSON([]sheet.StoredModifier{sheet.TempPoolModifier(target, amount, "")}),
+			Modifiers: sheet.TempPoolColumn(target, amount, ""),
 			Createdat: dbvalue.NowISO(),
 		}); err != nil {
 			return fmt.Errorf("gravar %d temporários de %s: %w", amount, which, err)

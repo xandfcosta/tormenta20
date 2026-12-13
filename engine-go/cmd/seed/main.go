@@ -357,7 +357,9 @@ func resolveItemMetadata(obj map[string]json.RawMessage) error {
 	}
 	for _, it := range items {
 		var id string
-		_ = json.Unmarshal(it["catalogId"], &id)
+		if err := json.Unmarshal(it["catalogId"], &id); err != nil {
+			return fmt.Errorf("item com catalogId %s: esperava o id em texto (%w)", it["catalogId"], err)
+		}
 		meta := book.ItemByID(id)
 		if meta == nil {
 			return fmt.Errorf("unknown catalog item %q", id)

@@ -338,7 +338,10 @@ func (s Scene) respondDraft(w http.ResponseWriter, r *http.Request, c commandCtx
 	// ABRIR o editor e apagar a recusa anterior fazem parte da resposta: uma
 	// frase de erro de dois gestos atrás sobre um formulário que acabou de
 	// abrir é a recusa certa na tela errada.
-	signals := ui.SignalPatch{}.Flag("draft_open", true).Text("draft_error", "").Merge(extra)
+	signals := ui.SignalPatch{}.Flag("draft_open", true).Text("draft_error", "")
+	for name, value := range extra {
+		signals[name] = value
+	}
 	if err := ui.SetComposite(signals, "draft", draft); err != nil {
 		signals.Text("draft_error", fmt.Sprintf("o rascunho não se escreveu na tela: %v", err))
 	}

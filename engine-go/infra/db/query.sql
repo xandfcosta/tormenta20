@@ -508,8 +508,7 @@ LIMIT 1;
 -- ALE-526: the list card says WHICH session is live. SQLite takes the bare
 -- sessionNumber from the same row MIN picked.
 -- O CAST e para o sqlc, que tipa agregado como interface{}: o grupo sempre tem
--- uma linha, entao o MIN nunca e NULL. (Sem acento: o sqlc erra o offset com
--- caractere de mais de um byte num comentario.)
+-- uma linha, entao o MIN nunca e NULL.
 SELECT s.campaignId AS campaignId, CAST(MIN(s.id) AS INTEGER) AS sessionId, s.sessionNumber AS sessionNumber
 FROM sessions s
 JOIN campaigns c ON c.id = s.campaignId

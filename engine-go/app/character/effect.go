@@ -72,7 +72,7 @@ func (p Plays) ApplyTempHpPool(
 ) (sheet.EffectDTO, error) {
 	eff, err := p.queries.UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
 		Characterid: characterID, Source: source, Catalogid: catalogID, Scope: scope,
-		Modifiers: sheet.StoredModifiersJSON([]sheet.StoredModifier{sheet.TempPoolModifier(sheet.TempHpTarget, howMuch, note)}),
+		Modifiers: sheet.TempPoolColumn(sheet.TempHpTarget, howMuch, note),
 		Createdat: dbvalue.NowISO(),
 	})
 	if err != nil {
@@ -93,9 +93,7 @@ func (p Plays) ApplyTempPool(
 	}
 	eff, err := p.queries.UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
 		Characterid: characterID, Source: source, Catalogid: catalogID, Scope: grant.Scope,
-		Modifiers: sheet.StoredModifiersJSON([]sheet.StoredModifier{
-			sheet.TempPoolModifier(sheet.TempMpTarget, howMuch, "PM temporários"),
-		}),
+		Modifiers: sheet.TempPoolColumn(sheet.TempMpTarget, howMuch, "PM temporários"),
 		Createdat: dbvalue.NowISO(),
 	})
 	if err != nil {
