@@ -17,7 +17,7 @@ import (
 //
 //	book.DeclaredFlag(*book.ActivationOf("estilo-de-duas-armas", "")) // "estilo-de-duas-armas"
 func DeclaredFlag(spec Activation) string {
-	if spec.Kind != "instant" || spec.Grant == nil || spec.Grant.Kind != "switch" {
+	if spec.Kind != "instant" || spec.Grant == nil || spec.Grant.Kind != GrantSwitch {
 		return ""
 	}
 	return spec.Flag

@@ -357,7 +357,7 @@ const BannerPowerID = "class.cavaleiro.estandarte"
 func SceneStartGrants() []Activation {
 	outside := []Activation{}
 	for _, spec := range Activations() {
-		if spec.Kind != "passive" || spec.Grant == nil || (spec.Grant.Kind != "temp-hp" && spec.Grant.Kind != "temp-mp") {
+		if spec.Kind != "passive" || spec.Grant == nil || (spec.Grant.Kind != GrantTempHP && spec.Grant.Kind != GrantTempMP) {
 			continue
 		}
 		outside = append(outside, spec)

@@ -151,6 +151,18 @@ type ActivationScale struct {
 	CapPm        int    `json:"capPm,omitempty"`
 }
 
+// As espécies de concessão (`PowerGrant.Kind`), como o catálogo as escreve. Quem aplica cada uma, e com que gatilho,
+// é o `TestEveryGrantHasSomeoneToApplyIt` que prende.
+const (
+	// GrantTempHP e GrantTempMP são a RESERVA de PV e de PM temporários.
+	GrantTempHP = "temp-hp"
+	GrantTempMP = "temp-mp"
+	// GrantActiveEffect é o EFEITO ATIVO que liga os modificadores da concessão.
+	GrantActiveEffect = "active-effect"
+	// GrantSwitch é a DECLARAÇÃO, que liga a `Flag` até o próximo turno (ver `DeclaredFlag`).
+	GrantSwitch = "switch"
+)
+
 // GrantPartner é a concessão que CHAMA um parceiro: o efeito em vigor, sem modificador nenhum, é o que faz o
 // parceiro do poder existir na ficha (`engine.PartnerGrant.PresentWhile`), com a duração do livro no `Scope`.
 const GrantPartner = "partner"
@@ -169,6 +181,24 @@ const GrantPartnerShape = "partner-shape"
 //
 //	book.ActivationOf("class.inventor.homunculo", "").ShapesPartner() // true
 func (a Activation) ShapesPartner() bool { return a.Grant != nil && a.Grant.Kind == GrantPartnerShape }
+
+// EffectLine é a linha de efeito que o Usar desta ativação grava, com os modificadores que o uso calculou (`mods`,
+// com os degraus e os acréscimos): o efeito ativo grava os dele; a chamada e a forma do parceiro gravam a linha
+// VAZIA, que é a presença do parceiro ou a forma dele; o resto não grava linha nenhuma (false), porque quem o aplica
+// é outro caminho — a reserva de PV, pela postura ou pelo início da cena; a declaração, pelo interruptor.
+//
+//	line, writes := book.ActivationOf("class.inventor.homunculo", "").EffectLine(nil) // [], true
+func (a Activation) EffectLine(mods []engine.Modifier) ([]engine.Modifier, bool) {
+	switch {
+	case a.Grant == nil:
+		return nil, false
+	case a.CallsPartner() || a.ShapesPartner():
+		return []engine.Modifier{}, true
+	case a.Grant.Kind == GrantActiveEffect && len(a.Grant.Modifiers) > 0:
+		return mods, true
+	}
+	return nil, false
+}
 
 // PowerGrant é o que a ativação APLICA na ficha, nestas espécies: a RESERVA de
 // PV temporários (`temp-hp`, com o atributo que a dimensiona), o EFEITO ATIVO

@@ -154,13 +154,13 @@ func flagOfStance(byFlag map[string]Stance, activationID string) (string, bool) 
 // que as aplicasse, e nada reclamou (ALE-426).
 func TestEveryGrantHasSomeoneToApplyIt(t *testing.T) {
 	applied := map[string]string{
-		"flag+temp-hp":          "applyStanceGrants, ao entrar na postura",
-		"instant+active-effect": "writeGrantedEffect, ao usar o poder",
-		"instant+switch":        "UsePower, que liga o interruptor da declaração",
-		"instant+partner":       "writeGrantedEffect, ao usar o poder; o motor chama o parceiro pelo efeito em vigor",
-		"instant+partner-shape": "writeGrantedEffect, ao usar o poder; o motor dá a forma ao parceiro pelo efeito em vigor",
-		"passive+temp-hp":       "Party.StartScene, na varredura do início da cena",
-		"passive+temp-mp":       "Party.StartScene, na varredura do início da cena; o dos aliados, pela faixa do mestre",
+		"flag+" + GrantTempHP:          "applyStanceGrants, ao entrar na postura",
+		"instant+" + GrantActiveEffect: "writeGrantedEffect, ao usar o poder",
+		"instant+" + GrantSwitch:       "UsePower, que liga o interruptor da declaração",
+		"instant+" + GrantPartner:      "writeGrantedEffect, ao usar o poder; o motor chama o parceiro pelo efeito em vigor",
+		"instant+" + GrantPartnerShape: "writeGrantedEffect, ao usar o poder; o motor dá a forma ao parceiro pelo efeito em vigor",
+		"passive+" + GrantTempHP:       "Party.StartScene, na varredura do início da cena",
+		"passive+" + GrantTempMP:       "Party.StartScene, na varredura do início da cena; o dos aliados, pela faixa do mestre",
 	}
 	measured := 0
 	for _, spec := range Activations() {
@@ -193,7 +193,7 @@ func TestEveryGrantHasSomeoneToApplyIt(t *testing.T) {
 func TestEveryActiveEffectGrantCarriesItsModifiers(t *testing.T) {
 	measured := 0
 	for _, spec := range Activations() {
-		if spec.Grant == nil || spec.Grant.Kind != "active-effect" {
+		if spec.Grant == nil || spec.Grant.Kind != GrantActiveEffect {
 			continue
 		}
 		measured++

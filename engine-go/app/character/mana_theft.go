@@ -46,7 +46,7 @@ func (p Plays) StealMana(ctx context.Context, thief, victim int64, dice int) err
 		return err
 	}
 	if _, err := p.ApplyTempPool(ctx, thief, "power", ManaTheftPowerID,
-		book.PowerGrant{Kind: "temp-mp", Scope: "scene"}, already+dice); err != nil {
+		book.PowerGrant{Kind: book.GrantTempMP, Scope: "scene"}, already+dice); err != nil {
 		return err
 	}
 	if victim == 0 {

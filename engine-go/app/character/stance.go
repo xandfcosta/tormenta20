@@ -268,16 +268,9 @@ func (p Plays) UsePower(
 func writeGrantedEffect(
 	ctx context.Context, q *sqlcgen.Queries, characterID int64, spec book.Activation, mods []engine.Modifier,
 ) error {
-	if spec.Grant == nil {
-		return nil
-	}
-	written := mods
-	switch {
-	case spec.CallsPartner() || spec.ShapesPartner():
-		// A CHAMADA E A FORMA DO PARCEIRO não ligam número nenhum: a linha em vigor É a presença do parceiro, ou a
-		// forma dele, e o motor o monta a partir dela (`engine.PartnerGrant.PresentWhile` e `.Shape`).
-		written = []engine.Modifier{}
-	case spec.Grant.Kind != "active-effect" || len(spec.Grant.Modifiers) == 0:
+	// QUE LINHA SE GRAVA é do livro, pela espécie da concessão (`book.Activation.EffectLine`).
+	written, writes := spec.EffectLine(mods)
+	if !writes {
 		return nil
 	}
 	blob, err := json.Marshal(written)
@@ -400,7 +393,7 @@ func (p Plays) applyStanceGrants(
 	ctx context.Context, row sqlcgen.Character, dto sheet.CharacterDTO, flag string,
 ) error {
 	for _, spec := range book.FlagGrants(flag) {
-		if spec.Grant.Kind != "temp-hp" {
+		if spec.Grant.Kind != book.GrantTempHP {
 			continue
 		}
 		if !sheet.OwnsActivation(dto, spec) {
