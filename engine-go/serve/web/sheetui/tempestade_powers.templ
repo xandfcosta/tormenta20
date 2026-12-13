@@ -147,12 +147,32 @@ templ powerGesture(v View, row powerRow) {
 					{ "Num aliado · " + strconv.Itoa(row.Ally.AllyPM) + " PM" }
 				}
 			</div>
+		} else if row.HPCost != "" {
+			@hpCostGesture(v, row)
 		} else {
 			@ds.Button(ds.ButtonSecondary, powerGestureAttrs(row, "Usar "+row.Name, templ.Attributes{"data-on:click": useResets + sheetPost(v, "/poderes/usa/"+row.Command)})) {
 				Usar
 			}
 		}
 	}
+}
+
+// hpCostGesture é o Usar que custa PV (a forma guardiã do Homúnculo, p69): rolar no app, ou o "ou rolei" com o
+// total da mesa, como o disparo do encanto. O Rolar esvazia o campo, para um total que sobrou não virar o dado da
+// vez.
+templ hpCostGesture(v View, row powerRow) {
+	<div class="ds-row-gesture-pair">
+		@ds.Button(ds.ButtonSecondary, powerGestureAttrs(row, "Usar "+row.Name+" rolando "+row.HPCost+" PV", templ.Attributes{"data-on:click": useResets + "$power_hp_total = ''; " + sheetPost(v, "/poderes/usa/"+row.Command)})) {
+			{ "Rolar " + row.HPCost + " PV" }
+		}
+		<span class="ds-sum-line flex-nowrap">
+			<span class="ds-row-meta">ou rolei</span>
+			@tableDieField(tableDieInput{Signal: "power_hp_total", Dice: row.HPCost, Hint: row.HPCost, Label: "O total de " + row.HPCost + " que você rolou na mesa para " + row.Name})
+			@ds.Button(ds.ButtonSecondary, powerGestureAttrs(row, "Usar "+row.Name+" com o total da mesa", templ.Attributes{"data-on:click": useResets + sheetPost(v, "/poderes/usa/"+row.Command)})) {
+				Usar
+			}
+		</span>
+	</div>
 }
 
 // powerSheet é a folha do poder: a regra inteira com a página, o que ele dá

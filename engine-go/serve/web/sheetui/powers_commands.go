@@ -57,9 +57,17 @@ func usePower(s Scene, r *http.Request, row sqlcgen.Character, signals Signals) 
 	choice := character.UseChoice{
 		Steps: steps, Doubled: signals.PreyFavored != nil && *signals.PreyFavored,
 		OnAlly: signals.PowerOnAlly != nil && *signals.PowerOnAlly,
+		HPTold: theDieFromTheTable(signals.PowerHPTotal),
 	}
-	if err := s.plays.UsePower(r.Context(), row, dto, id, choice); err != nil {
+	hpPaid, err := s.plays.UsePower(r.Context(), row, dto, id, choice)
+	if err != nil {
 		return err
+	}
+	// O PV QUE O USO CUSTOU vai à faixa da mesa, como o dado da magia.
+	if hpPaid != nil {
+		if err := s.deps.PublishSpellCast(r.Context(), row.ID, *hpPaid); err != nil {
+			return err
+		}
 	}
 	if err := s.deps.SpendActionOnTurn(r.Context(), row.ID, cost); err != nil || !givesMovement {
 		return err

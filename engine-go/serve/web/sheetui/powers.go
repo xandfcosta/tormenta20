@@ -95,6 +95,9 @@ type powerRow struct {
 	Declared bool
 	// Partners são os parceiros que o poder dá — ver `powers_partners.go`.
 	Partners []partnerLine
+	// HPCost é o dado do custo em PV do Usar ("1d6", a forma guardiã do Homúnculo, p69), vazio quando não há: o
+	// gesto rola, ou leva o total que a mesa rolou na mão.
+	HPCost string
 }
 
 // stanceState é o que a tela precisa saber de uma postura.
@@ -203,6 +206,9 @@ func powerRowFor(
 	}
 	row.Degrees = useDegreesFor(dto, *spec, gate)
 	row.Ally = allyUseFor(*spec, gate)
+	if spec.HPCost != nil {
+		row.HPCost = spec.HPCost.Dice
+	}
 	row.InEffect = grantInEffect(dto, *spec)
 	row.Cost, row.Action = writtenCost(*spec, row.Stance, gate.CostRules()), spec.Action
 	row.SortPM = sortCost(*spec)

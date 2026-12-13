@@ -92,7 +92,7 @@ func (p Plays) ApplyTempHpPool(
 func (p Plays) ApplyTempPool(
 	ctx context.Context, characterID int64, source, catalogID string, grant book.PowerGrant, howMuch int,
 ) (sheet.EffectDTO, error) {
-	if grant.Kind != "temp-mp" {
+	if grant.Kind != book.GrantTempMP {
 		return p.ApplyTempHpPool(ctx, characterID, source, catalogID, grant.Scope, howMuch, "PV temporários")
 	}
 	mods := []map[string]any{

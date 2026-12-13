@@ -83,7 +83,7 @@ func (st *Store) RollDue(
 	}
 	asked := due[n]
 	roll := live.SpellCastRoll{
-		Kind: live.RollOfTheMark, Who: asked.Who, Spell: asked.Source, Moment: asked.At, Target: asked.Target,
+		Kind: live.RollOfTheMark, Who: asked.Who, Source: asked.Source, Moment: asked.At, Target: asked.Target,
 		Save: asked.Save, DC: asked.DC, ByUserID: byUserID, Bonuses: asked.Bonuses,
 	}
 	if asked.Condition != "" {

@@ -84,22 +84,6 @@ func spendChoicesFrom(raw json.RawMessage) []book.SkillSpendChoice {
 	return out
 }
 
-// theDieFromTheTable estreita o d20 que chegou do fio, e trata o ZERO como
-// "não informado".
-//
-// O zero é a convenção desta cena — os sinais numéricos nascem em 0, como o
-// `item_roll_hp` ao lado —, e aqui ele não é ambíguo: **0 não é face de d20**.
-// Declarar o sinal como nulo seria a alternativa, e ela custa mais do que
-// resolve: um campo numérico vazio devolve `null` em alguns navegadores e `”`
-// noutros, e o `ResolveSkillTest` recusaria os dois com a frase do dado.
-func theDieFromTheTable(n *int64) *int {
-	if n == nil || *n == 0 {
-		return nil
-	}
-	narrowed := int(*n)
-	return &narrowed
-}
-
 // swapAttribute repõe a perícia em outro atributo.
 //
 // O atributo vai no CAMINHO junto do nome: é o valor do `<option>` escolhido, e

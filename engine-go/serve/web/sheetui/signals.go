@@ -66,12 +66,12 @@ type Signals struct {
 	// O sinal nasce do `data-bind` do seletor, que só aparece para quem tem o poder.
 	ArcaneBoltElement string `json:"arcane_bolt_element"`
 	// SpellHand são os totais do dado da magia rolados na mão, um por parcela, na ordem da conjuração (ver
-	// GLOSSARY, **dado da magia**). Zero é "não informado", como o d20 da perícia. Quatro porque é o máximo do
-	// catálogo (as quatro esferas da Barragem Elemental).
-	SpellHand1 *int `json:"spell_hand_1"`
-	SpellHand2 *int `json:"spell_hand_2"`
-	SpellHand3 *int `json:"spell_hand_3"`
-	SpellHand4 *int `json:"spell_hand_4"`
+	// GLOSSARY, **dado da magia**). Zero é "não informado" (`tableDie`). Quatro porque é o máximo do catálogo (as
+	// quatro esferas da Barragem Elemental).
+	SpellHand1 tableDie `json:"spell_hand_1"`
+	SpellHand2 tableDie `json:"spell_hand_2"`
+	SpellHand3 tableDie `json:"spell_hand_3"`
+	SpellHand4 tableDie `json:"spell_hand_4"`
 	// SheetDialog é o diálogo PESADO aberto agora (`spell-learn`, `item-add`, `power-choices`), ou vazio:
 	// o corpo dele só se desenha com ele aberto. Ver `lazyBody`.
 	SheetDialog string `json:"sheet_dialog"`
@@ -113,10 +113,13 @@ type Signals struct {
 	// OPCIONAL: nulo quer dizer "role por mim" (ALE-423, decisão do dono). É o
 	// único lugar em que a ficha rola, e a faixa da mesa diz de onde veio o
 	// número — sem a marca ninguém sabe se confia no app ou no dado.
-	ExpertiseD20 *int64 `json:"expertise_d20"`
+	ExpertiseD20 tableDie `json:"expertise_d20"`
 	// BlastTotal é o total que a mesa rolou na mão para o que o encanto dispara em vez do golpe (os 6d6 da
-	// bola de fogo da Flamejante, p335). O zero é "não informado", pela razão do d20: 6d6 não tira zero.
-	BlastTotal *int64 `json:"blast_total"`
+	// bola de fogo da Flamejante, p335). Zero é "não informado" (`tableDie`).
+	BlastTotal tableDie `json:"blast_total"`
+	// PowerHPTotal é o total que a mesa rolou na mão para o custo em PV do Usar (a forma guardiã do Homúnculo,
+	// p69); zero, o app rola.
+	PowerHPTotal tableDie `json:"power_hp_total"`
 	// ItemEnchants são os encantos escolhidos no diálogo do MESTRE, e ItemEnchantAgainst o tipo de criatura
 	// da Anticriatura (p335). Só o gesto do mestre os lê (`enchantsTheItem`); o diálogo de melhorias, que é
 	// do jogador, não.
@@ -211,10 +214,10 @@ func (s Signals) powerAugments() []sheet.PowerAugmentPick {
 // spellHandTotals são os totais da mão até o último informado, ou nil quando a mesa não rolou nada: aí o app
 // rola. Um zero no meio fica, e o caso de uso o recusa dizendo o que os dados tiram.
 func (s Signals) spellHandTotals() []int {
-	all := []*int{s.SpellHand1, s.SpellHand2, s.SpellHand3, s.SpellHand4}
+	all := []tableDie{s.SpellHand1, s.SpellHand2, s.SpellHand3, s.SpellHand4}
 	last := -1
 	for i, value := range all {
-		if value != nil && *value != 0 {
+		if value != 0 {
 			last = i
 		}
 	}
@@ -223,11 +226,7 @@ func (s Signals) spellHandTotals() []int {
 	}
 	totals := make([]int, 0, last+1)
 	for _, value := range all[:last+1] {
-		if value == nil {
-			totals = append(totals, 0)
-			continue
-		}
-		totals = append(totals, *value)
+		totals = append(totals, int(value))
 	}
 	return totals
 }

@@ -185,16 +185,19 @@ func (p Plays) EndStance(
 // As duas escritas são de coisas diferentes — o PM é da ficha, o contador é do
 // estado de jogo — e a ordem importa: o PM primeiro, porque é ele que pode
 // faltar. Somar o uso antes deixaria um uso gasto por um poder que não saiu.
+//
+// O que volta é o custo em PV rolado, para a faixa da mesa o informar (`rollTheHPCost`); nil quando o uso não
+// custa PV.
 func (p Plays) UsePower(
 	ctx context.Context, row sqlcgen.Character, dto sheet.CharacterDTO, powerID string, choice UseChoice,
-) error {
+) (*SpellCast, error) {
 	steps := choice.Steps
 	spec := book.ActivationOf(powerID, "")
 	if spec == nil {
-		return fmt.Errorf("o poder %q não tem ativação no catálogo", powerID)
+		return nil, fmt.Errorf("o poder %q não tem ativação no catálogo", powerID)
 	}
 	if spec.Kind != "instant" {
-		return fmt.Errorf("%q não é um poder de usar", spec.Name)
+		return nil, fmt.Errorf("%q não é um poder de usar", spec.Name)
 	}
 	// SÓ USA O PODER QUEM O TEM. A decisão abaixo pergunta o PM, os usos e as
 	// flags — nenhuma delas é sobre o dono —, então um bárbaro gastava 1 PM no
@@ -202,31 +205,40 @@ func (p Plays) UsePower(
 	// de postura (ALE-423), e pela mesma razão: a tela não oferece o gesto, e a
 	// fronteira é o servidor.
 	if !sheet.OwnsActivation(dto, *spec) {
-		return fmt.Errorf("%s: o personagem não tem este poder", spec.Name)
+		return nil, fmt.Errorf("%s: o personagem não tem este poder", spec.Name)
 	}
 	if flag := book.DeclaredFlag(*spec); flag != "" {
-		return p.declare(ctx, dto, spec.Name, flag)
+		return nil, p.declare(ctx, dto, spec.Name, flag)
 	}
 	// A DECISÃO INTEIRA, pelo mesmo portão da tela: flag, limite, teto de degraus e o PM para o preço deste uso,
 	// com o alvo que o gesto diz (a Caridade, p83).
 	cost, err := decidedPrice(dto, *spec, book.Use{Steps: steps, OnAlly: choice.OnAlly})
 	if err != nil {
-		return err
+		return nil, err
 	}
 	riders := RidersOf(dto, *spec)
 	if choice.Doubled && !book.RidersDouble(*spec, riders) {
-		return fmt.Errorf("%s: nenhum poder da ficha dobra este uso (o Inimigo de (Criatura), p51)", spec.Name)
+		return nil, fmt.Errorf("%s: nenhum poder da ficha dobra este uso (o Inimigo de (Criatura), p51)", spec.Name)
+	}
+	hpPaid, err := p.rollTheHPCost(*spec, choice.HPTold)
+	if err != nil {
+		return nil, err
 	}
 	mods := book.GrantModifiersWithRiders(*spec, steps, riders, choice.Doubled)
 	scope := book.ChargedScope(*spec)
-	if scope == "" && spec.Grant == nil {
-		// Sem limite COBRADO e sem concessão não há contador nem efeito, e sobra
+	if scope == "" && spec.Grant == nil && hpPaid == nil {
+		// Sem limite COBRADO, sem concessão e sem PV não há contador nem efeito, e sobra
 		// uma escrita só: a transação seria um bloqueio que ninguém pediu.
-		return chargeMp(ctx, p.queries, p.catalogs, row, cost)
+		return nil, chargeMp(ctx, p.queries, p.catalogs, row, cost)
 	}
-	return p.inTx(ctx, "usar o poder "+spec.ID, func(q *sqlcgen.Queries) error {
+	if err := p.inTx(ctx, "usar o poder "+spec.ID, func(q *sqlcgen.Queries) error {
 		if err := chargeMp(ctx, q, p.catalogs, row, cost); err != nil {
 			return err
+		}
+		if hpPaid != nil {
+			if err := p.loseHitPoints(ctx, q, row, hpPaid.Parts[0].Total); err != nil {
+				return err
+			}
 		}
 		if scope != "" {
 			if err := q.BumpCharacterPowerUse(ctx, sqlcgen.BumpCharacterPowerUseParams{
@@ -236,7 +248,10 @@ func (p Plays) UsePower(
 			}
 		}
 		return writeGrantedEffect(ctx, q, row.ID, *spec, mods)
-	})
+	}); err != nil {
+		return nil, err
+	}
+	return hpPaid, nil
 }
 
 // writeGrantedEffect grava o que o poder CONCEDE, num efeito ativo com a chave
@@ -253,16 +268,9 @@ func (p Plays) UsePower(
 func writeGrantedEffect(
 	ctx context.Context, q *sqlcgen.Queries, characterID int64, spec book.Activation, mods []engine.Modifier,
 ) error {
-	if spec.Grant == nil {
-		return nil
-	}
-	written := mods
-	switch {
-	case spec.Grant.Kind == book.GrantPartner:
-		// A CHAMADA DE PARCEIRO não liga número nenhum: a linha em vigor É a presença do parceiro, e o motor o
-		// monta a partir dela (`engine.PartnerGrant.PresentWhile`).
-		written = []engine.Modifier{}
-	case spec.Grant.Kind != "active-effect" || len(spec.Grant.Modifiers) == 0:
+	// QUE LINHA SE GRAVA é do livro, pela espécie da concessão (`book.Activation.EffectLine`).
+	written, writes := spec.EffectLine(mods)
+	if !writes {
 		return nil
 	}
 	blob, err := json.Marshal(written)
@@ -385,7 +393,7 @@ func (p Plays) applyStanceGrants(
 	ctx context.Context, row sqlcgen.Character, dto sheet.CharacterDTO, flag string,
 ) error {
 	for _, spec := range book.FlagGrants(flag) {
-		if spec.Grant.Kind != "temp-hp" {
+		if spec.Grant.Kind != book.GrantTempHP {
 			continue
 		}
 		if !sheet.OwnsActivation(dto, spec) {

@@ -60,6 +60,15 @@ type PartnerGrant struct {
 	// OutsideLimit é o parceiro que não ocupa vaga e sempre soma, sem ser especial: ele tem patamar (o Antigo
 	// Mestre, p94).
 	OutsideLimit bool `json:"outsideLimit,omitempty"`
+	// Shape é a FORMA que uma ativação dá ao parceiro enquanto o efeito dela vive. Vazio no parceiro sem forma.
+	Shape *PartnerShape `json:"shape,omitempty"`
+}
+
+// PartnerShape é o tipo a mais que o parceiro ganha enquanto o efeito de `While` vive, no mesmo patamar e na
+// mesma vaga: na forma guardiã, o Homúnculo é também guardião iniciante até o fim da cena (p69).
+type PartnerShape struct {
+	Type  string `json:"type"`
+	While string `json:"while"`
 }
 
 // PartnerTierAt é o nível a partir do qual o parceiro tem o patamar: na classe que concede o poder, ou o do

@@ -16,7 +16,7 @@ func TestEachInformedRollReplacesOnlyTheLastOfItsKind(t *testing.T) {
 	rolls := []InformedRoll{
 		SkillTestRoll{Who: "Arwen", Skill: "Percepção", Total: 12},
 		SkillTestRoll{Who: "Arwen", Skill: "Furtividade", Total: 18},
-		SpellCastRoll{Who: "Arwen", Spell: "Curar Ferimentos"},
+		SpellCastRoll{Who: "Arwen", Source: "Curar Ferimentos"},
 		BlastRoll{Who: "Arwen", Name: "Bola de fogo", AttackerEntryID: "e2", TargetEntryID: "e1"},
 	}
 	for _, roll := range rolls {
@@ -27,7 +27,7 @@ func TestEachInformedRollReplacesOnlyTheLastOfItsKind(t *testing.T) {
 	if st.LastSkillTest == nil || st.LastSkillTest.Skill != "Furtividade" {
 		t.Errorf("o segundo teste devia substituir o primeiro, e a mesa tem %+v", st.LastSkillTest)
 	}
-	if st.LastSpellCast == nil || st.LastSpellCast.Spell != "Curar Ferimentos" {
+	if st.LastSpellCast == nil || st.LastSpellCast.Source != "Curar Ferimentos" {
 		t.Errorf("a magia conjurada sumiu da mesa: %+v", st.LastSpellCast)
 	}
 	if st.LastBlast == nil || st.LastBlast.Name != "Bola de fogo" {
@@ -57,7 +57,7 @@ func TestOffSceneTheTestAndTheSpellReachThePlayerAndTheBlastDoesNot(t *testing.T
 	_ = AddEntry(st, charEntry("Arcanista", 15, 7), id)
 	for _, roll := range []InformedRoll{
 		SkillTestRoll{Who: "Arwen", Skill: "Percepção"},
-		SpellCastRoll{Who: "Arwen", Spell: "Curar Ferimentos"},
+		SpellCastRoll{Who: "Arwen", Source: "Curar Ferimentos"},
 		BlastRoll{Who: "Arwen", Name: "Bola de fogo", AttackerEntryID: "e2", TargetEntryID: "e1"},
 	} {
 		if err := RecordRoll(st, roll); err != nil {

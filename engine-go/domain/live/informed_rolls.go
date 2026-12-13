@@ -31,7 +31,7 @@ type InformedRoll interface {
 
 // RecordRoll guarda a rolagem, substituindo a anterior do mesmo tipo.
 //
-//	err := live.RecordRoll(st, live.SpellCastRoll{Who: "Arwen", Spell: "Bola de Fogo"})
+//	err := live.RecordRoll(st, live.SpellCastRoll{Who: "Arwen", Source: "Bola de Fogo"})
 func RecordRoll(st *SessionRuntimeState, roll InformedRoll) error {
 	return roll.recordIn(st)
 }

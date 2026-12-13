@@ -272,8 +272,8 @@ templ spellRollRow(roll spellRollLine) {
 	</div>
 }
 
-// handTotalField é o "ou rolei" de uma parcela do dado da magia: o total que a mesa rolou na mão, ligado ao sinal
-// da parcela. A conjuração e o dado da vez o leem pelo mesmo `spellHandTotals`.
+// handTotalField é o "ou rolei" de uma parcela do dado da magia, ligado ao sinal da parcela. A conjuração e o dado
+// da vez o leem pelo mesmo `spellHandTotals`. Sem a notação no intervalo: o aprimoramento muda o dado.
 templ handTotalField(signal, label string) {
-	<input class="ds-input ds-table-die" type="number" min="1" inputmode="numeric" placeholder="total" data-bind={ signal } aria-label={ label }/>
+	@tableDieField(tableDieInput{Signal: signal, Hint: "total", Label: label})
 }

@@ -224,6 +224,17 @@ pode ocupar a posição de outro leva `id` próprio**: nó com `id` diferente n�
 reusa. O `ruleSelect` das regras da mesa tira o `id` do sinal, e o
 `table-rules.spec.ts` é quem pega a volta, porque só o navegador tem o morph.
 
+### Campo numérico ligado a sinal que não existe nasce mostrando 0
+
+O `data-bind` de um `<input type="number">` cria o sinal que falta a partir do
+campo, e converte com `+valor`: o campo vazio vira o NÚMERO 0, e o Datastar
+escreve "0" de volta nele. O exemplo do `placeholder` some, e o campo parece
+digitado. Só o sinal de TEXTO deixa o campo vazio, e aí o valor chega ao
+servidor como texto ("14", ou "" sem nada digitado). **O sinal do "ou rolei" é
+declarado como texto vazio no `<body>` da ficha**, com os outros sinais dela, e
+o servidor lê o total pelo `tableDie`, que aceita texto e número. Declarado como
+0 ali, o campo mostra o 0 do mesmo jeito. Quem zera o campo zera com `''`.
+
 ### O nó que muda de DOCUMENTO perde o Datastar, e continua desenhado
 
 Uma janela própria (Document Picture-in-Picture, `<iframe>`) que pega o nó vivo

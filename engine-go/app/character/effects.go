@@ -53,12 +53,7 @@ func (p Plays) SpendVital(ctx context.Context, row sqlcgen.Character, which stri
 	return p.inTx(ctx, "gastar "+which, func(q *sqlcgen.Queries) error {
 		switch which {
 		case "pv":
-			_, err := sheet.ApplyToPools(ctx, q, p.catalogs, row, func(pools sheet.Pools) (sheet.Pools, error) {
-				plan, err := sheet.DrainTempHpAndHit(ctx, q, row.ID, pools.HpCurrent, amount)
-				pools.HpCurrent = int64(plan.HpCurrent)
-				return pools, err
-			})
-			return err
+			return p.loseHitPoints(ctx, q, row, amount)
 		case "pm":
 			return chargeMp(ctx, q, p.catalogs, row, amount)
 		}

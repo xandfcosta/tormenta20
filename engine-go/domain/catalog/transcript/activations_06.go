@@ -46,10 +46,12 @@ var activationsPart06 = []Activation{
 	{
 		ID:     "class.inventor.homunculo",
 		Name:   "Homúnculo",
-		Kind:   "passive",
-		Action: "passivo",
+		Kind:   "instant",
+		Action: "varia",
 		PMCost: PMCost{Fixed: 0},
 		Uses:   nil,
+		Grant:  &ActivationGrant{Kind: "partner-shape", Scope: "scene"},
+		HPCost: &HPCost{Dice: "1d6", Buys: "forma guardiã"},
 	},
 	{
 		ID:     "class.inventor.invencao-potente",

@@ -120,7 +120,7 @@ func (h sheetHost) PublishSpellCast(ctx context.Context, characterID int64, cast
 		return fmt.Errorf("carregar o personagem %d para publicar a magia: %w", characterID, err)
 	}
 	roll := live.SpellCastRoll{
-		Who: row.Name, Spell: cast.Name, ByText: cast.ByText,
+		Who: row.Name, Source: cast.Name, ByText: cast.ByText,
 		Save: cast.Save, DC: cast.DC, Range: cast.Range, Lingering: cast.Lingering,
 		Kind: cast.Kind, Moment: cast.Moment, Option: cast.Option, Charges: cast.Charges,
 		Bonuses: character.LiveBonuses(cast.Bonuses), VitalShare: cast.VitalShare,

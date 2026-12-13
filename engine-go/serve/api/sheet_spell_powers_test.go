@@ -188,7 +188,7 @@ func TestTheArcaneBoltFiresFromTheActionsTab(t *testing.T) {
 	}
 	state := stateOf(t, f.s.sessions, f.sessionID)
 	cast := state.LastSpellCast
-	if cast == nil || cast.Spell != "Raio Arcano" || len(cast.Parts) != 1 || cast.Parts[0].Kind != "fogo" || cast.Parts[0].Total != 20 ||
+	if cast == nil || cast.Source != "Raio Arcano" || len(cast.Parts) != 1 || cast.Parts[0].Kind != "fogo" || cast.Parts[0].Total != 20 ||
 		!strings.Contains(cast.Parts[0].Note, "em chamas") || cast.Save != "Reflexos reduz à metade" {
 		t.Fatalf("a faixa diz %+v; want o Raio Arcano de fogo, 20 da mesa, Reflexos reduz à metade, em chamas para quem falha", cast)
 	}

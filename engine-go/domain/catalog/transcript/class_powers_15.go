@@ -66,16 +66,23 @@ var classPowersPart15 = []ClassPower{
 		Prerequisites: []Prerequisite{{Kind: "power", ID: "class.inventor.alquimista-de-batalha"}},
 	},
 	{
-		ID:            "class.inventor.homunculo",
-		Modeled:       []string{"o parceiro ajudante iniciante, que ocupa uma vaga no limite de parceiros"},
+		ID: "class.inventor.homunculo",
+		Modeled: []string{
+			"o parceiro ajudante iniciante, que ocupa uma vaga no limite de parceiros",
+			"a forma guardiã: o Usar tira 1d6 PV, e até o fim da cena o homúnculo é também guardião iniciante, na mesma vaga",
+		},
 		ClassName:     "Inventor",
 		Name:          "Homúnculo",
 		Description:   "Possui um homúnculo, criatura Minúscula feita de alquimia, com quem se comunica por telepatia em alcance longo; ele obedece a suas ordens, dentro do que o tamanho permite. É um parceiro ajudante iniciante. Pode perder 1d6 PV para o homúnculo assumir uma forma que o protege e ser também um parceiro guardião iniciante até o fim da cena.",
 		BookPage:      69,
 		UID:           "pwr_lqarhf4cm6",
-		Unmodeled:     "o benefício do ajudante, que é em palavras, e a forma guardiã até o fim da cena (ALE-747)",
+		Unmodeled:     "o benefício do ajudante, que é em palavras",
 		Prerequisites: []Prerequisite{{Kind: "power", ID: "class.inventor.alquimista-iniciado"}},
-		Partner:       &PartnerGrant{Tiers: []PartnerTierAt{{Level: 1, Tier: "iniciante"}}, Type: "ajudante"},
+		Partner: &PartnerGrant{
+			Tiers: []PartnerTierAt{{Level: 1, Tier: "iniciante"}},
+			Type:  "ajudante",
+			Shape: &PartnerShape{Type: "guardiao", While: "class.inventor.homunculo"},
+		},
 	},
 	{
 		ID:          "class.inventor.invencao-potente",

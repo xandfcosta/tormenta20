@@ -24,6 +24,14 @@ type Activation struct {
 	AllyTarget bool `json:"allyTarget,omitempty"`
 	// GivesMovement diz que usar a habilidade dá uma ação de movimento a mais no turno (a ajuda do escudeiro, p54).
 	GivesMovement bool `json:"givesMovement,omitempty"`
+	// HPCost é o PV que o Usar tira de quem usa: a forma guardiã do Homúnculo custa 1d6 PV (p69).
+	HPCost *HPCost `json:"hpCost,omitempty"`
+}
+
+// HPCost é o custo em PV, em dados, e o que ele compra, escrito como a faixa da mesa o lê ("forma guardiã").
+type HPCost struct {
+	Dice string `json:"dice"`
+	Buys string `json:"buys"`
 }
 
 // Recovery é o PM que um evento da mesa DEVOLVE ao pool, até o máximo: o Panache (p48)

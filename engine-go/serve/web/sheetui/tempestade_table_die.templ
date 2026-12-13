@@ -1,0 +1,15 @@
+package sheetui
+
+// tableDieField é o campo do "ou rolei" (ver `tableDieInput`). O sinal dele é declarado como texto vazio no
+// `<body>` da ficha, para o campo nascer mostrando o exemplo, e não um 0 (ver `tableDie`).
+templ tableDieField(f tableDieInput) {
+	<input
+		class="ds-input ds-table-die"
+		type="number"
+		inputmode="numeric"
+		placeholder={ f.Hint }
+		{ f.bounds()... }
+		data-bind={ f.Signal }
+		aria-label={ f.Label }
+	/>
+}
