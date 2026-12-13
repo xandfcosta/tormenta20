@@ -67,7 +67,7 @@ var classPowersPart19 = []ClassPower{
 		Description:   "Adquire título de nobreza. Define benefícios com mestre. Em geral: 20 TO/nível por aventura ou ajuda de parceiro veterano.",
 		BookPage:      80,
 		UID:           "pwr_xqzozglzqx",
-		Unmodeled:     "a renda de 20 TO por nível e o benefício exato, que se combina com o mestre: a ficha tem o parceiro, depois do Usar",
+		Unmodeled:     "o benefício exato, que se combina com o mestre, e a contagem das aventuras, que é da mesa",
 		Prerequisites: []Prerequisite{{Kind: "power", ID: "class.nobre.autoridade-feudal"}},
 		Choice: &PowerChoice{
 			Kind:  "companion",

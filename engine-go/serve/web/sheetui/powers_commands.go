@@ -75,6 +75,15 @@ func usePower(s Scene, r *http.Request, row sqlcgen.Character, signals Signals) 
 	return s.deps.GiveMovementOnTurn(r.Context(), row.ID)
 }
 
+// receiveTheIncome soma ao dinheiro a renda do poder; a conta e a posse são do caso de uso.
+func receiveTheIncome(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
+	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	if err != nil {
+		return err
+	}
+	return s.plays.ReceiveTheIncome(r.Context(), row, dto, chi.URLParam(r, "poder"))
+}
+
 // enterStance entra numa postura, com os DEGRAUS que o diálogo escolheu.
 //
 // Os degraus vêm por sinal porque são o estado de um seletor na tela; o resto do

@@ -11,21 +11,22 @@ func activationsFromTranscript() []Activation {
 	out := make([]Activation, len(transcript.Activations))
 	for i, a := range transcript.Activations {
 		activation := Activation{
-			ID:            a.ID,
-			Name:          a.Name,
-			Kind:          a.Kind,
-			Action:        a.Action,
-			PmCost:        a.PMCost,
-			Uses:          engine.CopyOf(a.Uses),
-			GivesMovement: a.GivesMovement,
-			HPCost:        engine.CopyOf(a.HPCost),
-			Flag:          a.Flag,
-			StanceGroup:   a.StanceGroup,
-			RequiresFlag:  a.RequiresFlag,
-			SkillSpend:    engine.CopyOf(a.SkillSpend),
-			Recovers:      engine.CopyOf(a.Recovers),
-			AllyTarget:    a.AllyTarget,
-			BookPage:      a.BookPage,
+			ID:             a.ID,
+			Name:           a.Name,
+			Kind:           a.Kind,
+			Action:         a.Action,
+			PmCost:         a.PMCost,
+			Uses:           engine.CopyOf(a.Uses),
+			GivesMovement:  a.GivesMovement,
+			HPCost:         engine.CopyOf(a.HPCost),
+			IncomePerLevel: a.IncomePerLevel,
+			Flag:           a.Flag,
+			StanceGroup:    a.StanceGroup,
+			RequiresFlag:   a.RequiresFlag,
+			SkillSpend:     engine.CopyOf(a.SkillSpend),
+			Recovers:       engine.CopyOf(a.Recovers),
+			AllyTarget:     a.AllyTarget,
+			BookPage:       a.BookPage,
 		}
 		if s := a.Scaling; s != nil {
 			activation.Scaling = &ActivationScale{

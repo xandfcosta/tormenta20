@@ -149,6 +149,17 @@ templ powerGesture(v View, row powerRow) {
 			</div>
 		} else if row.HPCost != "" {
 			@hpCostGesture(v, row)
+		} else if row.Income > 0 {
+			// O TÍTULO (p55, p80) dá a renda OU o parceiro a cada aventura: os dois gestos lado a lado, e a renda não
+			// se apaga com o Usar recusado, porque ela não depende do tipo do parceiro.
+			<div class="ds-row-gesture-pair">
+				@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "aria-label": "Receber a renda de " + row.Name, "data-on:click": sheetPost(v, "/poderes/renda/"+row.Command)}) {
+					{ "Receber T$ " + strconv.Itoa(row.Income) }
+				}
+				@ds.Button(ds.ButtonSecondary, powerGestureAttrs(row, "Usar "+row.Name, templ.Attributes{"data-on:click": useResets + sheetPost(v, "/poderes/usa/"+row.Command)})) {
+					Usar
+				}
+			</div>
 		} else {
 			@ds.Button(ds.ButtonSecondary, powerGestureAttrs(row, "Usar "+row.Name, templ.Attributes{"data-on:click": useResets + sheetPost(v, "/poderes/usa/"+row.Command)})) {
 				Usar

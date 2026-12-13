@@ -58,3 +58,47 @@ func TestTheTitleWithoutATypeIsRefused(t *testing.T) {
 		t.Error("o Escolher não oferece o tipo do membro da corte")
 	}
 }
+
+// A renda do Título: a folha diz quanto, 20 TO por nível na classe (p55, p80), e o gesto soma ao dinheiro da ficha.
+// A conta é do servidor, e não do botão: quem recebe não diz quanto.
+func TestTheTitleIncomeAddsTwentyTibarPerClassLevel(t *testing.T) {
+	for _, c := range []struct{ class, prefix string }{{"Cavaleiro", "class.cavaleiro"}, {"Nobre", "class.nobre"}} {
+		t.Run(c.class, func(t *testing.T) {
+			f, id := titledNoble(t, c.class, c.prefix, `{}`)
+			if screen := powerScreen(t, f, id); !strings.Contains(screen, "Receber T$ 200") {
+				t.Errorf("a folha do Título não oferece a renda de 20 TO × 10º nível")
+			}
+			before := tibar(t, f, id)
+			if refusal := powerCommand(t, f, id, "renda/"+c.prefix+".titulo", ""); refusal != "" {
+				t.Fatalf("receber a renda foi recusado: %q", refusal)
+			}
+			if got := tibar(t, f, id) - before; got != 200 {
+				t.Errorf("a renda somou T$ %v; o livro dá 20 TO por nível de %s (p55, p80)", got, strings.ToLower(c.class))
+			}
+		})
+	}
+}
+
+// Só o Título tem renda: o gesto num poder sem ela recusa, e o dinheiro não muda.
+func TestTheIncomeOfAPowerWithoutOneIsRefused(t *testing.T) {
+	f, id := titledNoble(t, "Cavaleiro", "class.cavaleiro", `{}`)
+	before := tibar(t, f, id)
+	if refusal := powerCommand(t, f, id, "renda/class.cavaleiro.autoridade-feudal", ""); !strings.Contains(refusal, "renda") {
+		t.Errorf("a renda da Autoridade Feudal saiu com a recusa %q", refusal)
+	}
+	if got := tibar(t, f, id); got != before {
+		t.Errorf("o dinheiro foi de %v a %v num poder sem renda", before, got)
+	}
+}
+
+// A renda é de quem tem o Título: o cavaleiro sem ele não a recebe pela rota.
+func TestTheIncomeOfATitleTheSheetLacksIsRefused(t *testing.T) {
+	f, id := classCharacterWithMpSpent(t, "Cavaleiro", 10, 0)
+	before := tibar(t, f, id)
+	if refusal := powerCommand(t, f, id, "renda/class.cavaleiro.titulo", ""); !strings.Contains(refusal, "não tem este poder") {
+		t.Errorf("a renda de um Título que a ficha não tem saiu com a recusa %q", refusal)
+	}
+	if got := tibar(t, f, id); got != before {
+		t.Errorf("o dinheiro foi de %v a %v sem o Título", before, got)
+	}
+}

@@ -98,6 +98,9 @@ type powerRow struct {
 	// HPCost é o dado do custo em PV do Usar ("1d6", a forma guardiã do Homúnculo, p69), vazio quando não há: o
 	// gesto rola, ou leva o total que a mesa rolou na mão.
 	HPCost string
+	// Income é a renda que o gesto Receber soma ao dinheiro (o Título, p55 e p80), já com o nível na classe; zero
+	// quando o poder não tem.
+	Income int
 }
 
 // stanceState é o que a tela precisa saber de uma postura.
@@ -209,6 +212,7 @@ func powerRowFor(
 	if spec.HPCost != nil {
 		row.HPCost = spec.HPCost.Dice
 	}
+	row.Income = character.IncomeOf(dto, *spec)
 	row.InEffect = grantInEffect(dto, *spec)
 	row.Cost, row.Action = writtenCost(*spec, row.Stance, gate.CostRules()), spec.Action
 	row.SortPM = sortCost(*spec)

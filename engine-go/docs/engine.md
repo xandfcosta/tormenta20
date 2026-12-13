@@ -631,6 +631,12 @@ da mesa, porque o sacrifício leva o efeito que o chamou e o mantido não sairia
 que sacrifica ao lado do Dano, e o `SacrificeThePartner` tira a metade e o efeito na mesma transação. O que diz se o
 parceiro chamado está presente, e o que a presença permite, mora em `partner_calls.go`.
 
+**O Título (p55, p80) chama o parceiro OU dá a renda**, a cada aventura e à escolha da mesa (decisão do dono). O
+parceiro é o membro da corte, veterano do tipo que o Título pede no Escolher, chamado pelo Usar até o fim da aventura.
+A renda é um segundo gesto na folha do poder: o `Activation.IncomePerLevel` diz quanto por nível na classe, o
+`character.IncomeOf` faz a conta, e o `ReceiveTheIncome` confere a posse e soma ao dinheiro pelo `ChangeMoney`. O
+botão não leva o valor, para quem recebe não dizer quanto.
+
 **A montaria só dá o benefício MONTADA** (p261). A espécie é o tipo dela (`PartnerType.Mount`, com os tamanhos), e o
 patamar traz o deslocamento e o voo. O `settleTheMount` dá o VEREDITO num lugar só: se o parceiro se monta
 (`Rideable`; o grifo filhote, não), em que porte leva o personagem, por que não pode montá-lo agora

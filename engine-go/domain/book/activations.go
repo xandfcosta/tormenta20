@@ -42,6 +42,9 @@ type Activation struct {
 	GivesMovement bool `json:"givesMovement,omitempty"`
 	// HPCost é o PV que o Usar tira de quem usa, rolado no app ou dito pela mesa (`transcript.HPCost`).
 	HPCost *transcript.HPCost `json:"hpCost,omitempty"`
+	// IncomePerLevel é a renda por nível na classe que o gesto Receber soma ao dinheiro (o Título, p55 e p80), zero
+	// quando o poder não tem renda. A conta com o nível é do `character.IncomeOf`.
+	IncomePerLevel int `json:"incomePerLevel,omitempty"`
 	// Flag é a que ESTA postura acende, e ela é DECLARADA.
 	//
 	// Antes ela era derivada dos modificadores do poder de mesmo id, e a razão
