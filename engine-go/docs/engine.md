@@ -593,8 +593,8 @@ acontece: a coruja é aprimoramento no diálogo de conjurar e o corvo é gasto d
 existem com a espécie escolhida (`WhenPicked`).
 
 **O parceiro que VEM E VAI só soma enquanto o efeito que o chamou vive** (decisão do dono): o Antigo Mestre surge
-por uma cena (p94), Amigos no Porto ajuda por um dia (p47) e o povo da Autoridade Feudal acompanha até o fim da
-aventura (p54). O `PartnerGrant` do poder diz qual ativação o chama (`PresentWhile`), e a ativação é uma concessão
+por uma cena (p94), Amigos no Porto ajuda por um dia (p47) e o povo da Autoridade Feudal e o membro da corte do
+Título acompanham até o fim da aventura (p54, p55). O `PartnerGrant` do poder diz qual ativação o chama (`PresentWhile`), e a ativação é uma concessão
 `book.GrantPartner`: o gesto Usar cobra o custo e grava uma linha em vigor sem modificador nenhum, com a duração do
 livro. Sem essa linha, o `PartnersOf` monta o parceiro AUSENTE (`Partner.Absent`): ele fica na lista, sem vaga e
 sem bônus, para a folha dizer que ele pode ser chamado e a montaria ausente recusar o Montar. Ele sai como qualquer

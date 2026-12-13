@@ -121,10 +121,11 @@ var activationsPart04 = []Activation{
 	{
 		ID:     "class.cavaleiro.titulo",
 		Name:   "Título",
-		Kind:   "passive",
-		Action: "passivo",
+		Kind:   "instant",
+		Action: "varia",
 		PMCost: PMCost{Fixed: 0},
 		Uses:   nil,
+		Grant:  &ActivationGrant{Kind: "partner", Scope: "adventure"},
 	},
 	{
 		ID:     "class.cavaleiro.torre-armada",

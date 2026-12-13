@@ -232,10 +232,11 @@ var activationsPart07 = []Activation{
 	{
 		ID:     "class.nobre.titulo",
 		Name:   "Título",
-		Kind:   "passive",
-		Action: "passivo",
+		Kind:   "instant",
+		Action: "varia",
 		PMCost: PMCost{Fixed: 0},
 		Uses:   nil,
+		Grant:  &ActivationGrant{Kind: "partner", Scope: "adventure"},
 	},
 	{
 		ID:     "class.nobre.voz-poderosa",
