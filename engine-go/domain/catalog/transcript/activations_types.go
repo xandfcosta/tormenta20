@@ -26,6 +26,8 @@ type Activation struct {
 	GivesMovement bool `json:"givesMovement,omitempty"`
 	// HPCost é o PV que o Usar tira de quem usa: a forma guardiã do Homúnculo custa 1d6 PV (p69).
 	HPCost *HPCost `json:"hpCost,omitempty"`
+	// IncomePerLevel é a renda que o gesto Receber soma ao dinheiro, por nível na classe: o Título dá 20 TO (p55, p80).
+	IncomePerLevel int `json:"incomePerLevel,omitempty"`
 }
 
 // HPCost é o custo em PV, em dados, e o que ele compra, escrito como a faixa da mesa o lê ("forma guardiã").

@@ -58,7 +58,7 @@ var grantedPowersPart04 = []GrantedPower{
 		UID:         "pwr_atmcruducq",
 		Choice: &PowerChoice{
 			Kind:  "companion",
-			Label: "Tipo de parceiro",
+			Label: "Tipo do cadáver",
 			Options: []PowerChoiceOption{
 				{ID: "combatente", Name: "Combatente"},
 				{ID: "fortao", Name: "Fortão"},

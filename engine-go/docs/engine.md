@@ -593,8 +593,8 @@ acontece: a coruja é aprimoramento no diálogo de conjurar e o corvo é gasto d
 existem com a espécie escolhida (`WhenPicked`).
 
 **O parceiro que VEM E VAI só soma enquanto o efeito que o chamou vive** (decisão do dono): o Antigo Mestre surge
-por uma cena (p94), Amigos no Porto ajuda por um dia (p47) e o povo da Autoridade Feudal acompanha até o fim da
-aventura (p54). O `PartnerGrant` do poder diz qual ativação o chama (`PresentWhile`), e a ativação é uma concessão
+por uma cena (p94), Amigos no Porto ajuda por um dia (p47) e o povo da Autoridade Feudal e o membro da corte do
+Título acompanham até o fim da aventura (p54, p55). O `PartnerGrant` do poder diz qual ativação o chama (`PresentWhile`), e a ativação é uma concessão
 `book.GrantPartner`: o gesto Usar cobra o custo e grava uma linha em vigor sem modificador nenhum, com a duração do
 livro. Sem essa linha, o `PartnersOf` monta o parceiro AUSENTE (`Partner.Absent`): ele fica na lista, sem vaga e
 sem bônus, para a folha dizer que ele pode ser chamado e a montaria ausente recusar o Montar. Ele sai como qualquer
@@ -630,6 +630,14 @@ sacrifica ("o cadáver"), e o `Partner.Sacrificable` diz quando: presente, chama
 da mesa, porque o sacrifício leva o efeito que o chamou e o mantido não sairia com ele. O diálogo do PV oferece o Dano
 que sacrifica ao lado do Dano, e o `SacrificeThePartner` tira a metade e o efeito na mesma transação. O que diz se o
 parceiro chamado está presente, e o que a presença permite, mora em `partner_calls.go`.
+
+**O Título (p55, p80) chama o parceiro OU dá a renda**, a cada aventura e à escolha da mesa (decisão do dono). O
+parceiro é o membro da corte, veterano do tipo que o Título pede no Escolher, chamado pelo Usar até o fim da aventura.
+A renda é um segundo gesto na folha do poder: o `Activation.IncomePerLevel` diz quanto por nível na classe, o
+`character.IncomeOf` faz a conta, e o `ReceiveTheIncome` confere a posse e soma ao dinheiro pelo `ChangeMoney`. O
+botão não leva o valor, para quem recebe não dizer quanto. A renda é um gesto AO LADO do Usar, e não um jeito de
+pagá-lo: o `powerGesture` a põe junto de qualquer Usar, e a folha do poder diz o saldo junto dela, para um segundo
+toque por engano se notar pelo número.
 
 **A montaria só dá o benefício MONTADA** (p261). A espécie é o tipo dela (`PartnerType.Mount`, com os tamanhos), e o
 patamar traz o deslocamento e o voo. O `settleTheMount` dá o VEREDITO num lugar só: se o parceiro se monta
