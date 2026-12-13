@@ -74,17 +74,34 @@ func WithRaceAbilityPick(dto *CharacterDTO, abilityID, option string) error {
 	return writeRaceBlob(dto, at, race, blob)
 }
 
-// WithRaceAttributeKey grava UMA chave no blob da raça primária, mantendo as
-// outras: a distribuição de atributo e a ascendência moram com as escolhas das
-// habilidades, e regravar o objeto as apagaria.
+// WithFloatingPicks grava a distribuição de atributo da raça primária no blob dela.
 //
-//	blob := WithRaceAttributeKey(dto.RaceAttributeChoices, "floatingPicks", picks)
-func WithRaceAttributeKey(blob, key string, value any) (string, error) {
-	object := objectOf(blob)
-	raw, err := json.Marshal(value)
+//	blob, err := WithFloatingPicks(dto.RaceAttributeChoices, []string{"for", "des", "con"})
+func WithFloatingPicks(blob string, picks []string) (string, error) {
+	raw, err := json.Marshal(picks)
 	if err != nil {
 		return "", err
 	}
+	return withRaceKey(blob, "floatingPicks", raw)
+}
+
+// WithAncestry grava a metade escolhida de uma raça de ascendência no blob da raça primária.
+//
+//	blob, err := WithAncestry(dto.RaceAttributeChoices, "elfo")
+func WithAncestry(blob, ancestry string) (string, error) {
+	raw, err := json.Marshal(ancestry)
+	if err != nil {
+		return "", err
+	}
+	return withRaceKey(blob, "ascendencia", raw)
+}
+
+// withRaceKey grava UMA chave no blob da raça primária, mantendo as outras: a
+// distribuição de atributo e a ascendência moram com as escolhas das
+// habilidades, e regravar o objeto as apagaria. As chaves são as que o motor lê
+// no `rawRaceChoice`.
+func withRaceKey(blob, key string, raw json.RawMessage) (string, error) {
+	object := objectOf(blob)
 	object[key] = raw
 	out, err := json.Marshal(object)
 	return string(out), err
