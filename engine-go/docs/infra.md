@@ -131,6 +131,28 @@ certa. Custo: os escritores serializam, a leitura segue livre (WAL), e o
   manual e poda os mais antigos; zero desliga. A poda só alcança o que a
   listagem reconhece como backup.
 
+## O backup aberto é um app inteiro, e só leitura em duas travas
+
+O Abrir da lista do /admin monta um `*Server` NOVO sobre uma cópia do backup
+(`db.OpenReadOnlyCopy`: copia, migra se for de antes do esquema, reabre com
+`mode=ro` e `query_only`). O arquivo guardado nunca é aberto, e a cópia some no
+Sair e no encerramento. O desvio (`backupViews.route`, primeiro middleware do
+`WebRouter`) leva ao app do backup o pedido que traz o cookie `t20_backup` — só
+de quem ADMINISTRA, conferido no banco de produção — e deixa na produção o que
+`servedByTheLiveApp` lista.
+
+- **O que garante "nada se grava" são DUAS travas, e nenhuma é a tela**: o
+  desvio recusa todo pedido que não é `GET`/`HEAD` antes de qualquer cena, e o
+  banco recusa a escrita. A primeira também fecha o login sobre o backup, que
+  emitiria um JWT válido na produção: a chave é a mesma.
+- **Rota `GET` que grava falha sobre o backup**, com o erro do SQLite e não com
+  a recusa. Escrita é `POST`/`DELETE`; um `GET` novo que grave é defeito aqui
+  antes de ser em qualquer outro lugar.
+- **Rota nova que tem de ficar na produção** com um backup aberto — de onde se
+  abre e se sai, ou o que só grava cookie — entra no `servedByTheLiveApp`.
+- Um app por backup, e não o banco trocado por pedido: a memória da Mesa, a
+  presença e o barramento são do servidor, e se misturariam com os de agora.
+
 ## O tempo real é SSE: a mutação sobe por requisição, o estado desce pelo fluxo
 
 **Bidirecional não é requisito, é hábito**: o que sobe é MUTAÇÃO, uma

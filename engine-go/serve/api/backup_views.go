@@ -19,19 +19,10 @@ import (
 	"t20engine/serve/web/ui"
 )
 
-// OS BACKUPS ABERTOS PARA CONSULTA. O admin escolhe um na lista do /admin, e cada pedido dele passa a ser
-// atendido por um app INTEIRO montado sobre uma cópia do backup — o mesmo `newServer`, com a memória da
-// Mesa, os tabuleiros e o barramento dele, isolados da produção.
-//
-// Um app por backup, e não um banco trocado por pedido no app de produção: o estado em memória (a fila, a
-// presença, o tabuleiro) pertence ao servidor, e trocar só o banco misturaria a Mesa do backup com a de
-// agora. E o desvio é por cookie no mesmo endereço, e não por um prefixo de caminho, porque os links das
-// cenas são absolutos: com um prefixo, o primeiro clique voltaria à produção.
-//
-// O QUE GARANTE QUE NADA SE GRAVA são duas travas, e nenhuma depende de tela: o desvio recusa todo pedido
-// que não é leitura antes de qualquer cena (`refuseOnBackup`), e o banco da cópia é somente leitura
-// (`db.OpenReadOnlyCopy`). A recusa no desvio também fecha a porta que o banco não fecharia: um login sobre
-// o backup conferiria a senha antiga e emitiria um JWT que vale na produção, porque a chave é a mesma.
+// OS BACKUPS ABERTOS PARA CONSULTA: o desenho e as duas travas que garantem que nada se grava estão em
+// `docs/infra.md`. O que é só deste arquivo é o caminho não tomado do desvio: ele vai por COOKIE no mesmo
+// endereço, e não por um prefixo de caminho, porque os links das cenas são absolutos — com um prefixo, o
+// primeiro clique voltaria à produção.
 type backupViews struct {
 	live *Server
 	mu   sync.Mutex

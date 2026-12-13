@@ -151,7 +151,10 @@ conhecer**, como campo de `ui.Page`:
 - `Overlays []templ.Component` — livro, verbete e buscador; a casca só reserva
   o lugar;
 - `ColorMode` — claro ou escuro, lido do cookie `color_mode`; a casca o escreve
-  no `<html data-mode>` e não sabe de cookie.
+  no `<html data-mode>` e não sabe de cookie;
+- `BackupWhen` — a data do **backup aberto** sobre o qual a página foi montada,
+  e vazio na produção; com ela a casca desenha a faixa do backup no topo, com o
+  lugar da recusa e o Sair (ver `docs/infra.md`).
 
 Quem preenche é o `WritePage` do `serve/api/scene_core.go`, o ÚNICO lugar que
 monta página. Não ponha esses campos em cada `ui.Page{…}`.
