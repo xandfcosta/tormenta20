@@ -128,9 +128,7 @@ func (s Scene) liveSessions(ctx context.Context, userID int64) (map[int64]liveSe
 	}
 	alive := make(map[int64]liveSession, len(rows))
 	for _, l := range rows {
-		if id, ok := asInt64(l.Sessionid); ok {
-			alive[l.Campaignid] = liveSession{ID: id, Number: l.Sessionnumber}
-		}
+		alive[l.Campaignid] = liveSession{ID: l.Sessionid, Number: l.Sessionnumber}
 	}
 	return alive, nil
 }
@@ -166,18 +164,6 @@ func countOf(n int64, one, many string) string {
 		return "1 " + one
 	}
 	return strconv.FormatInt(n, 10) + " " + many
-}
-
-func asInt64(v any) (int64, bool) {
-	switch n := v.(type) {
-	case int64:
-		return n, true
-	case int:
-		return int64(n), true
-	case float64:
-		return int64(n), true
-	}
-	return 0, false
 }
 
 // classesInLine: "Arcanista 5 / Guerreiro 2". Sem classe nenhuma cai no nível,
