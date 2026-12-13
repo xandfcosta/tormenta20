@@ -66,12 +66,18 @@ func TestZumbificarRaisesTheCorpseForADay(t *testing.T) {
 	if want := "Zumbificar: fortão iniciante (ausente)"; len(partners) != 1 || partners[0] != want {
 		t.Fatalf("antes de reanimar o devoto tem %v; want %q", partners, want)
 	}
+	if !strings.Contains(powerScreen(t, f, id), "não está presente: chame com o Usar") {
+		t.Error("a folha do Zumbificar não diz que o cadáver ausente se reanima com o Usar")
+	}
 	if refusal := powerCommand(t, f, id, "usa/"+zombieCall, ""); refusal != "" {
 		t.Fatalf("reanimar o cadáver foi recusado: %q", refusal)
 	}
 	after, partners := partnerCallSheet(t, f, id)
 	if want := "Zumbificar: fortão iniciante"; len(partners) != 1 || partners[0] != want {
 		t.Errorf("depois do Usar o devoto tem %v; o livro dá %q (p136)", partners, want)
+	}
+	if !strings.Contains(powerScreen(t, f, id), "Fortão iniciante") {
+		t.Error("a folha do Zumbificar não mostra o cadáver reanimado, o fortão iniciante")
 	}
 	if spent := before.ManaAvailable() - after.ManaAvailable(); spent != 3 {
 		t.Errorf("reanimar o cadáver custou %d PM, e o livro diz 3 (p136)", spent)

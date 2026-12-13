@@ -391,14 +391,19 @@ func DivinePowerOf(grantedID string) (Power, bool) {
 	return Power{}, false
 }
 
+// DivinePowerID é o id do poder concedido no acervo da ficha, a partir do id do catálogo que o `godPowers` guarda.
+// Ele é prefixado para não colidir com um poder de classe de mesmo nome na lista do acervo.
+//
+//	book.DivinePowerID("zumbificar") // "divino.zumbificar"
+func DivinePowerID(grantedID string) string { return "divino." + grantedID }
+
 func divinePower(p transcript.GrantedPower) Power {
 	gods := make([]string, len(p.Gods))
 	for i, god := range p.Gods {
 		gods[i] = GodName(god)
 	}
 	return Power{
-		// Prefixado para não colidir com um poder de classe de mesmo nome na lista do acervo.
-		ID:          "divino." + p.ID,
+		ID:          DivinePowerID(p.ID),
 		Name:        p.Name,
 		Source:      "Divino · " + strings.Join(gods, ", "),
 		Description: p.Description,

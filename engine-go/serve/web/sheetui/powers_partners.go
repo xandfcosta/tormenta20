@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"strings"
 
+	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 )
@@ -41,10 +42,14 @@ func partnersOf(dto sheet.CharacterDTO) ([]engine.Partner, int) {
 	return dto.Ruleset.PartnersOf(ec)
 }
 
-// partnerHome é a folha onde o parceiro mora: o poder que o dá, ou a linha da mochila do animal comprado.
+// partnerHome é a folha onde o parceiro mora: o poder que o dá, ou a linha da mochila do animal comprado. O do poder
+// concedido mora na linha dele no acervo, que tem o id prefixado (`book.DivinePowerID`).
 func partnerHome(p engine.Partner) string {
-	if p.ItemID != 0 {
+	switch {
+	case p.ItemID != 0:
 		return itemPartnerHome(p.ItemID)
+	case p.Granted:
+		return book.DivinePowerID(p.SourceID)
 	}
 	return p.SourceID
 }

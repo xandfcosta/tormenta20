@@ -110,6 +110,9 @@ type Partner struct {
 	Absent   bool
 	// KeptBy é a regra da mesa que deixa o parceiro chamado sempre presente, sem o Usar (`RuleKeepsPartner`).
 	KeptBy string
+	// Granted diz que o parceiro vem de um poder CONCEDIDO (o Zumbificar, p136): o `SourceID` é o id do catálogo
+	// que o `Character.GodPowers` guarda.
+	Granted bool
 	// Sacrifice é o que o dono sacrifica para sofrer metade do dano ("o cadáver", p136), vazio no parceiro que não se
 	// sacrifica. Ver `Sacrificable`.
 	Sacrifice    string
@@ -238,8 +241,8 @@ func (r *Ruleset) powerPartners(ch Character) []Partner {
 			partner := Partner{
 				SourceID: source.id, Source: source.name, Types: []PartnerType{*kind}, Tier: tier,
 				Special: kind.Special, OutsideLimit: source.grant.OutsideLimit, CalledBy: called, Absent: absent, KeptBy: kept,
-				Sacrifice: source.grant.Sacrifice,
-				extra:     source.extra(picks), class: source.class,
+				Sacrifice: source.grant.Sacrifice, Granted: source.granted,
+				extra: source.extra(picks), class: source.class,
 			}
 			r.upgradePartner(&partner, owned, picks)
 			r.shapePartner(ch, &partner, source.grant.Shape)
@@ -257,8 +260,10 @@ type partnerSource struct {
 	// pickedIsTheType diz que a escolha do poder é o TIPO do parceiro. No poder da origem com tipo fixo ela é a
 	// perícia que o animal do Amigo Especial dá (p85); no sem tipo fixo, é o tipo (o Antigo Mestre, p94).
 	pickedIsTheType bool
-	grant           *PartnerGrant
-	level           int
+	// granted diz que o poder é concedido, e não de classe, geral ou da origem.
+	granted bool
+	grant   *PartnerGrant
+	level   int
 }
 
 // partnerSources são os poderes que dão parceiro, na ordem em que a ficha os pegou: é a ordem em que eles
@@ -284,7 +289,7 @@ func (r *Ruleset) partnerSources(ch Character, owned []classPowerAtLevel) []part
 	// O poder CONCEDIDO conta o nível do personagem, como o geral: não há classe que o conceda.
 	for _, id := range ch.GodPowers {
 		if power := r.grantedPowerByID(id); power != nil && power.Partner != nil {
-			out = append(out, partnerSource{id: power.ID, name: power.Name, grant: power.Partner, level: ch.Level, pickedIsTheType: true})
+			out = append(out, partnerSource{id: power.ID, name: power.Name, grant: power.Partner, level: ch.Level, pickedIsTheType: true, granted: true})
 		}
 	}
 	if origin := r.getOrigin(ch.Origin); origin != nil && origin.UniquePower.Partner != nil &&
