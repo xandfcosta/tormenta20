@@ -35,17 +35,20 @@ func parseChoiceSet(raw string) orderedSet {
 	return set
 }
 
-// parseStringArray decodes a JSON array, keeping only string elements in order
-// (no dedup) — the shared core of parseImprovementIds / the proficiency parse.
+// parseStringArray lê uma lista JSON e guarda só os elementos de texto, na ordem e sem tirar repetidos.
+//
+// O elemento só é lido se começa com aspas: um `null` decodificado num `string` não dá erro, e viraria um
+// id vazio.
 func parseStringArray(raw string) []string {
-	var arr []any
-	if err := json.Unmarshal([]byte(raw), &arr); err != nil {
+	var elements []json.RawMessage
+	if err := json.Unmarshal([]byte(raw), &elements); err != nil {
 		return nil
 	}
 	out := []string{}
-	for _, e := range arr {
-		if s, ok := e.(string); ok {
-			out = append(out, s)
+	for _, element := range elements {
+		var text string
+		if element[0] == '"' && json.Unmarshal(element, &text) == nil {
+			out = append(out, text)
 		}
 	}
 	return out
