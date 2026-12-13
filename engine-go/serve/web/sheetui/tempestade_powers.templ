@@ -158,25 +158,16 @@ templ powerGesture(v View, row powerRow) {
 }
 
 // hpCostGesture é o Usar que custa PV (a forma guardiã do Homúnculo, p69): rolar no app, ou o "ou rolei" com o
-// total da mesa, como o disparo do encanto. O Rolar zera o campo, para um total que sobrou não virar o dado da vez.
+// total da mesa, como o disparo do encanto. O Rolar esvazia o campo, para um total que sobrou não virar o dado da
+// vez.
 templ hpCostGesture(v View, row powerRow) {
-	{{ lowest, highest := handTotal{Dice: row.HPCost}.Range() }}
 	<div class="ds-row-gesture-pair">
-		@ds.Button(ds.ButtonSecondary, powerGestureAttrs(row, "Usar "+row.Name+" rolando "+row.HPCost+" PV", templ.Attributes{"data-on:click": useResets + "$power_hp_total = 0; " + sheetPost(v, "/poderes/usa/"+row.Command)})) {
+		@ds.Button(ds.ButtonSecondary, powerGestureAttrs(row, "Usar "+row.Name+" rolando "+row.HPCost+" PV", templ.Attributes{"data-on:click": useResets + "$power_hp_total = ''; " + sheetPost(v, "/poderes/usa/"+row.Command)})) {
 			{ "Rolar " + row.HPCost + " PV" }
 		}
 		<span class="ds-sum-line flex-nowrap">
 			<span class="ds-row-meta">ou rolei</span>
-			<input
-				class="ds-input ds-table-die"
-				type="number"
-				min={ lowest }
-				max={ highest }
-				inputmode="numeric"
-				placeholder={ row.HPCost }
-				data-bind="power_hp_total"
-				aria-label={ "O total de " + row.HPCost + " que você rolou na mesa para " + row.Name }
-			/>
+			@tableDieField(tableDieInput{Signal: "power_hp_total", Dice: row.HPCost, Hint: row.HPCost, Label: "O total de " + row.HPCost + " que você rolou na mesa para " + row.Name})
 			@ds.Button(ds.ButtonSecondary, powerGestureAttrs(row, "Usar "+row.Name+" com o total da mesa", templ.Attributes{"data-on:click": useResets + sheetPost(v, "/poderes/usa/"+row.Command)})) {
 				Usar
 			}

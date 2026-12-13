@@ -143,13 +143,13 @@ templ expertiseSpends(row expertiseRow) {
 }
 
 // expertiseSumRoll é o rolar: o servidor rola, ou a mesa diz o que rolou — os dois
-// de primeira classe, por decisão do dono. O zero do campo é "não informado",
-// que não é ambíguo porque 0 não é face de d20. A perícia trancada que um gasto
+// de primeira classe, por decisão do dono. O campo vazio é "não informado"
+// (ver `tableDie`). A perícia trancada que um gasto
 // destrava mostra os botões apagados até o gasto ser marcado (ALE-489).
 templ expertiseSumRoll(v View, row expertiseRow) {
 	if !row.Locked || row.SpendsUnlock {
 		<div class="ds-sum-line">
-			@ds.Button(ds.ButtonPrimary, expertiseRollAttrs(row, "$expertise_d20 = 0; "+sheetPost(v, "/pericias/rolar/"+row.Command))) {
+			@ds.Button(ds.ButtonPrimary, expertiseRollAttrs(row, "$expertise_d20 = ''; "+sheetPost(v, "/pericias/rolar/"+row.Command))) {
 				@ui.Icon("Dices", "ds-icon")
 				Rolar d20
 			}
@@ -158,16 +158,7 @@ templ expertiseSumRoll(v View, row expertiseRow) {
 			// órfão numa linha sozinha.
 			<span class="ds-sum-line flex-nowrap">
 				<span class="ds-row-meta">ou rolei</span>
-				<input
-					class="ds-input ds-table-die"
-					type="number"
-					min="1"
-					max="20"
-					inputmode="numeric"
-					placeholder="d20"
-					data-bind="expertise_d20"
-					aria-label={ "O d20 que você rolou na mesa para " + row.Name }
-				/>
+				@tableDieField(tableDieInput{Signal: "expertise_d20", Dice: "1d20", Hint: "d20", Label: "O d20 que você rolou na mesa para " + row.Name})
 				@ds.Button(ds.ButtonSecondary, expertiseRollAttrs(row, sheetPost(v, "/pericias/rolar/"+row.Command))) {
 					Usar
 				}

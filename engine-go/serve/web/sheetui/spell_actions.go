@@ -31,7 +31,7 @@ type spellActionSheet struct {
 }
 
 // handResets zera os totais da mão ao abrir o diálogo: o número digitado numa opção não vale na outra.
-const handResets = "$spell_hand_1 = 0; $spell_hand_2 = 0; $spell_hand_3 = 0; $spell_hand_4 = 0; "
+const handResets = "$spell_hand_1 = ''; $spell_hand_2 = ''; $spell_hand_3 = ''; $spell_hand_4 = ''; "
 
 // spellActionRows são as linhas das ações das magias em vigor, pelo custo de cada uma.
 func spellActionRows(dto sheet.CharacterDTO, computed engine.ComputedSheet) map[engine.ActionCost][]actionRow {

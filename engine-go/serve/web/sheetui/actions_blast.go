@@ -36,7 +36,7 @@ func blastRows(dto sheet.CharacterDTO, computed engine.ComputedSheet) []actionRo
 			Cost: fmt.Sprintf("%d PM", blast.PM),
 			Can:  blast.PM <= mana,
 			Rolls: []actionRoll{{
-				Label: "Rolar " + blast.Damage, Path: path, NeedsTarget: true, Primary: true, Before: "$blast_total = 0; ",
+				Label: "Rolar " + blast.Damage, Path: path, NeedsTarget: true, Primary: true, Before: "$blast_total = ''; ",
 			}},
 			Hand: &handTotal{Path: path, Dice: blast.Damage},
 		}
@@ -63,14 +63,4 @@ func writtenBlast(blast engine.EnchantBlast, dc int) string {
 type handTotal struct {
 	Path string
 	Dice string
-}
-
-// Range é o intervalo do campo, pela notação: 6d6 vai de 6 a 36. Quem recusa o total fora dele é o servidor
-// (`character.RollsTheBlast`); o campo só não oferece o que os dados não tiram. Vazio na notação ilegível.
-func (h handTotal) Range() (lowest, highest string) {
-	low, high, err := engine.DiceRange(h.Dice)
-	if err != nil {
-		return "", ""
-	}
-	return strconv.Itoa(low), strconv.Itoa(high)
 }
