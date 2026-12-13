@@ -140,7 +140,7 @@ func grantInEffect(dto sheet.CharacterDTO, spec book.Activation) string {
 		if spec.CallsPartner() {
 			return "o parceiro está presente"
 		}
-		if spec.Grant != nil && spec.Grant.Kind == book.GrantPartnerShape {
+		if spec.ShapesPartner() {
 			return "o parceiro está na forma"
 		}
 		var mods []engine.Modifier

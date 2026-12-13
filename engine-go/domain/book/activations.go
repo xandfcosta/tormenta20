@@ -165,6 +165,11 @@ func (a Activation) CallsPartner() bool { return a.Grant != nil && a.Grant.Kind 
 // nenhum, e enquanto ele vive o parceiro tem o tipo da forma (`engine.PartnerShape`).
 const GrantPartnerShape = "partner-shape"
 
+// ShapesPartner diz que o Usar desta ativação dá forma a um parceiro (`GrantPartnerShape`).
+//
+//	book.ActivationOf("class.inventor.homunculo", "").ShapesPartner() // true
+func (a Activation) ShapesPartner() bool { return a.Grant != nil && a.Grant.Kind == GrantPartnerShape }
+
 // PowerGrant é o que a ativação APLICA na ficha, nestas espécies: a RESERVA de
 // PV temporários (`temp-hp`, com o atributo que a dimensiona), o EFEITO ATIVO
 // (`active-effect`, com os modificadores que ele liga), a DECLARAÇÃO

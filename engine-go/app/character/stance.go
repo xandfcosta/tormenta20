@@ -273,7 +273,7 @@ func writeGrantedEffect(
 	}
 	written := mods
 	switch {
-	case spec.Grant.Kind == book.GrantPartner || spec.Grant.Kind == book.GrantPartnerShape:
+	case spec.CallsPartner() || spec.ShapesPartner():
 		// A CHAMADA E A FORMA DO PARCEIRO não ligam número nenhum: a linha em vigor É a presença do parceiro, ou a
 		// forma dele, e o motor o monta a partir dela (`engine.PartnerGrant.PresentWhile` e `.Shape`).
 		written = []engine.Modifier{}
