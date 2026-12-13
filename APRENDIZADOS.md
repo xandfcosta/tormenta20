@@ -1081,3 +1081,23 @@ do dono. O `creature.Skill` é gravado no banco dentro do bloco do NPC
 (`app/campaign/cast.go`), e a nota dele vai ao JSON mesmo vazia. O tipo do livro
 a omite quando vazia, então o alias mudaria o bloco gravado de cada NPC copiado
 do bestiário. Não se reabre sem decidir antes o formato gravado do bloco.
+
+### As rotas que ficam na produção com um backup aberto continuam numa lista (2026-12)
+
+A revisão da ALE-547 sugeriu tirar o `servedByTheLiveApp`, a lista dos
+endereços que ficam na produção quando o admin abre um backup, porque ela
+repete à mão o que as cenas registram — ou por um guarda que a confira contra o
+roteador, ou deixando a estrutura do roteador decidir. O dono recusou: dos
+endereços da lista, só `/admin`, `/sair` e `/modo` quebram alguma coisa se
+forem parar no backup (o gesto é recusado lá), e os três têm teste de rota; os
+estáticos, as fontes e a saúde funcionam igual no app do backup. Não se reabre
+sem um endereço novo que tenha de ficar na produção e que o teste não alcance.
+
+### "Este servidor é de backup" continua em dois campos (2026-12)
+
+A mesma revisão sugeriu juntar num campo só o que diz se um `*Server` é o app
+de um backup aberto: a produção tem o registro (`backups`), o app do backup tem
+a data (`backupWhen`), e os dois são sempre opostos. O dono recusou pelo teste
+da deleção: os três lugares que perguntam continuariam perguntando, e o campo a
+menos só trocaria uma nulidade explícita por uma regra implícita no
+construtor.

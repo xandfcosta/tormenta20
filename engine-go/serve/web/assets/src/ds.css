@@ -1480,6 +1480,33 @@
     margin-right: auto;
   }
 
+  /* A FAIXA DO BACKUP aberto para consulta: no fluxo, acima de tudo, no par de cores do selo de alerta. */
+  .ds-backup-strip {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    padding: 0.25rem 0.5rem 0.25rem 1rem;
+    padding-top: max(0.25rem, env(safe-area-inset-top));
+    background: color-mix(in oklab, var(--ds-warn) 16%, var(--ds-surface));
+    color: var(--ds-ink);
+    border-bottom: 1px solid color-mix(in oklab, var(--ds-warn) 45%, transparent);
+    font-size: var(--ds-t-sm);
+    line-height: 1.3;
+  }
+  .ds-backup-strip-what {
+    color: var(--ds-warn);
+    font-weight: 600;
+  }
+  .ds-backup-strip-refusal {
+    display: block;
+    font-weight: 600;
+  }
+  .ds-backup-strip > .ds-button {
+    flex: none;
+  }
   .ds-toast {
     display: flex;
     align-items: center;

@@ -206,6 +206,8 @@ func Routes(r chi.Router, s Scene) {
 	r.Get("/admin", s.handleAdmin)
 	r.Post("/admin/usuarios/{id}/apagar", s.handleDeleteAccount)
 	r.Post("/admin/backup", s.handleBackup)
+	r.Post("/admin/backup/{arquivo}/abrir", s.handleOpenBackup)
+	r.Get(routes.LeaveBackup, s.handleLeaveBackup)
 	r.Post("/admin/usuarios/{id}/redefinir", s.handleMintReset)
 	r.Post("/admin/convites", s.handleMintInvite)
 	r.Post("/admin/convites/{id}/revogar", s.handleRevokeInvite)

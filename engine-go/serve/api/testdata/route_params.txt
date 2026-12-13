@@ -34,6 +34,7 @@
 aberto
 aliado
 arma
+arquivo
 ascendencia
 atributo
 beneficio

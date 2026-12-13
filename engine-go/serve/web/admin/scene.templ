@@ -163,9 +163,13 @@ templ backupsPanel(v adminView) {
 					<div class="ds-row">
 						<div>
 							<div class="ds-row-title">{ b.When }</div>
-							<div class="ds-row-meta">{ b.Name }</div>
+							<div class="ds-row-meta">{ b.Name } · { b.Size }</div>
 						</div>
-						<span class="ds-row-meta">{ b.Size }</span>
+						@ds.Button(ds.ButtonSecondary, templ.Attributes{
+							"type": "button", "data-on:click": openBackupAction(b.Name),
+						}) {
+							Abrir
+						}
 					</div>
 				}
 			}

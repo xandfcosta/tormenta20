@@ -49,6 +49,13 @@ type Deps interface {
 	// não caso de uso de conta nenhuma. A ALE-349 mudou de lado o que era regra
 	// de CONTA, e só isso.
 	BackupNow(ctx context.Context, at time.Time) error
+	// OpenBackup deixa um backup da lista pronto para o admin navegar sobre ele, como ele mesmo, e devolve
+	// o cookie que leva o navegador dele até lá. Recusa com `ErrBackupNotListed` o nome que a lista não
+	// tem, e com `ErrBackupWithoutYourAccount` o backup em que a conta de quem pede não existe. O formato
+	// do cookie é do hospedeiro, pela mesma razão do da sessão: o `Secure` é da configuração.
+	OpenBackup(ctx context.Context, name string, adminID int64) (*http.Cookie, error)
+	// LeaveBackup fecha o backup que o pedido traz aberto e devolve o cookie que o esquece.
+	LeaveBackup(r *http.Request) *http.Cookie
 }
 
 // BackupFile é um backup como o hospedeiro o conhece. `CreatedAt` é RFC 3339.

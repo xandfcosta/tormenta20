@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"database/sql"
+	"net/http"
 	"t20engine/infra/config"
 	"t20engine/serve/web/admin"
 	"time"
@@ -31,12 +32,13 @@ import (
 // copiar arquivo é serviço do hospedeiro, não caso de uso de conta.
 type adminHost struct {
 	sceneCore
-	cfg config.Config
-	db  *sql.DB
+	cfg     config.Config
+	db      *sql.DB
+	backups *backupViews
 }
 
 func (s *Server) adminHost() adminHost {
-	return adminHost{sceneCore: s.sceneCore(), cfg: s.cfg, db: s.db}
+	return adminHost{sceneCore: s.sceneCore(), cfg: s.cfg, db: s.db, backups: s.backups}
 }
 
 func (h adminHost) IsAdmin(email string) bool { return h.cfg.IsAdmin(email) }
@@ -61,4 +63,26 @@ func (h adminHost) BackupsKept() int { return h.cfg.BackupKeep }
 func (h adminHost) BackupNow(ctx context.Context, at time.Time) error {
 	_, err := h.backupDatabase(ctx, at)
 	return err
+}
+
+// OpenBackup abre a cópia do backup e confere que o admin existe nela: ele navega como ele mesmo, e a conta
+// é achada pelo id. Sem a conta a cópia é fechada de novo, para não ficar aberta sem ninguém que a use.
+func (h adminHost) OpenBackup(ctx context.Context, name string, adminID int64) (*http.Cookie, error) {
+	view, err := h.backups.acquire(name)
+	if err != nil {
+		return nil, err
+	}
+	defer h.backups.release(view)
+	if err := view.hasAccount(ctx, adminID); err != nil {
+		h.backups.close(name)
+		return nil, err
+	}
+	return backupCookie(h.cfg, name, 0), nil
+}
+
+func (h adminHost) LeaveBackup(r *http.Request) *http.Cookie {
+	if opened, err := r.Cookie(backupCookieName); err == nil {
+		h.backups.close(opened.Value)
+	}
+	return backupCookie(h.cfg, "", -1)
 }
