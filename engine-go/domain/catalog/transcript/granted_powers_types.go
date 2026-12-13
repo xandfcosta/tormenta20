@@ -14,4 +14,8 @@ type GrantedPower struct {
 	UID           string         `json:"uid"`
 	NaturalWeapon *NaturalWeapon `json:"naturalWeapon,omitempty"`
 	Modifiers     []Modifier     `json:"modifiers,omitempty"`
+	// Choice e Partner são o parceiro que o poder concedido dá, como nos de classe: o cadáver do Zumbificar é um
+	// parceiro iniciante do tipo escolhido (p136). A escolha mora sob o `ID` do poder.
+	Choice  *PowerChoice  `json:"choice,omitempty"`
+	Partner *PartnerGrant `json:"partner,omitempty"`
 }

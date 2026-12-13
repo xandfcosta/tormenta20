@@ -32,6 +32,7 @@ func Routes(r chi.Router, s Scene) {
 	r.Post("/personagens/{id}/vitais/{qual}/{passo}", s.sheetCommand(touchesVital))
 	r.Post("/personagens/{id}/vitais/{qual}/temporarios/{passo}", s.sheetCommand(touchesTempVital))
 	r.Post("/personagens/{id}/vitais/{qual}/gasto/{passo}", s.sheetCommand(spendsVital))
+	r.Post("/personagens/{id}/vitais/pv/sacrificio/{chamada}/{passo}", s.sheetCommand(sacrificesThePartner))
 	// A CLASSE vai no caminho porque o nível é dela: o do personagem é a SOMA.
 	r.Post("/personagens/{id}/nivel/{classe}/{passo}", s.sheetCommand(mudaONivel))
 	r.Post("/personagens/{id}/classes/{classe}/entra", s.sheetCommand(enterClass))
@@ -339,6 +340,19 @@ func spendsVital(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) err
 		return fmt.Errorf("o gasto é um valor positivo, e veio %d", amount)
 	}
 	return s.plays.SpendVital(r.Context(), row, chi.URLParam(r, "qual"), amount)
+}
+
+// sacrificesThePartner é o "Dano, sacrificando o cadáver" do diálogo do PV: metade do dano, e o parceiro sai.
+func sacrificesThePartner(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
+	damage, err := uRLStep(r)
+	if err != nil {
+		return err
+	}
+	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	if err != nil {
+		return err
+	}
+	return s.plays.SacrificeThePartner(r.Context(), row, dto, chi.URLParam(r, "chamada"), damage)
 }
 
 // enterClass dá o 1º nível numa classe que o personagem ainda não tem (p35).

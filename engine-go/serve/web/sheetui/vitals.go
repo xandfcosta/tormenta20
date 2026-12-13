@@ -35,6 +35,26 @@ type sheetVital struct {
 	//
 	// Vazio quer dizer que não há reserva, e aí a fileira fica IGUAL à de antes.
 	Temp string
+	// Sacrifices são os parceiros que o dono pode sacrificar ao sofrer dano, só no PV: o diálogo oferece um Dano
+	// para cada um, ao lado do Dano (o cadáver do Zumbificar, p136).
+	Sacrifices []partnerSacrifice
+}
+
+// partnerSacrifice é o parceiro que o Dano pode sacrificar: a ativação que o chamou, que é o que o gesto leva na
+// rota, e o que se sacrifica, escrito para o botão.
+type partnerSacrifice struct {
+	CalledBy, Label string
+}
+
+// withSacrifices põe na barra de PV os parceiros que o motor diz que se sacrificam (`engine.Partner.Sacrificable`).
+func withSacrifices(pv sheetVital, dto sheet.CharacterDTO) sheetVital {
+	partners, _ := partnersOf(dto)
+	for _, p := range partners {
+		if p.Sacrificable() {
+			pv.Sacrifices = append(pv.Sacrifices, partnerSacrifice{CalledBy: p.CalledBy, Label: p.Sacrifice})
+		}
+	}
+	return pv
 }
 
 // vital monta a barra de PV ou PM.

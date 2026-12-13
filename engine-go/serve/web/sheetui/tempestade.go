@@ -247,6 +247,11 @@ func vitalAmountPost(v View, which string, sign int) string {
 	return "$vital_amount > 0 && " + sheetPostWith(v, path, "$vital_amount")
 }
 
+// vitalSacrificePost é o Dano que sacrifica o parceiro chamado por `calledBy`, com o valor do campo.
+func vitalSacrificePost(v View, calledBy string) string {
+	return "$vital_amount > 0 && " + sheetPostWith(v, "/vitais/pv/sacrificio/"+calledBy+"/§", "$vital_amount")
+}
+
 // vitalTempPost é o gesto de somar ou tirar temporários, com o valor do campo.
 func vitalTempPost(v View, which string, sign int) string {
 	value := "$vital_temp_amount"

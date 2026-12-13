@@ -62,6 +62,9 @@ type PartnerGrant struct {
 	OutsideLimit bool `json:"outsideLimit,omitempty"`
 	// Shape é a FORMA que uma ativação dá ao parceiro enquanto o efeito dela vive. Vazio no parceiro sem forma.
 	Shape *PartnerShape `json:"shape,omitempty"`
+	// Sacrifice é o que o dono SACRIFICA ao sofrer dano para sofrer só metade, escrito para o botão: "o cadáver"
+	// do Zumbificar (p136). Vazio no parceiro que não se sacrifica.
+	Sacrifice string `json:"sacrifice,omitempty"`
 }
 
 // PartnerShape é o tipo a mais que o parceiro ganha enquanto o efeito de `While` vive, no mesmo patamar e na

@@ -240,6 +240,7 @@ func TestNoSheetWriteAcceptsAStranger(t *testing.T) {
 		// Os dos Poderes — a `flag` já entrou com os Efeitos.
 		"poder":       "class.barbaro.brado-assustador",
 		"parceiro":    "class.cavaleiro.caminho-montaria:cavalo",
+		"chamada":     "deus.tenebra.zumbificar",
 		"opcao":       "strength",
 		"beneficio":   "origin-batedor-pericia-furtividade",
 		"variante":    "suraggel-aggelus",

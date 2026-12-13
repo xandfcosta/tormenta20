@@ -145,7 +145,7 @@ func devotionStep(v View) choiceStep {
 	if devotion.Required && devotion.Gods.Chosen == "" {
 		step.Meta, step.Count, step.Done = "escolha um", "falta 1", false
 	}
-	if missing := devotion.Limit - devotion.Held; missing > 0 {
+	if missing := max(devotion.Limit-devotion.Held, 0) + devotion.Unpicked; missing > 0 {
 		step.Count, step.Done = fmt.Sprintf("falta %d", missing), false
 	}
 	return step

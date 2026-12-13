@@ -554,7 +554,8 @@ de cena do Símbolo Sagrado Energizado pede (p58), e por isso o símbolo de outr
 ### O parceiro é fonte da coleta, depois da classe
 
 O poder que dá parceiro o DECLARA (`Partner`, com os níveis em que ele muda de patamar), e pode ser de classe,
-geral (o Parceiro, p130) ou o poder único da origem (o Amigo Especial, p85). O patamar do poder de classe conta o nível NA CLASSE que o concede; o do poder geral,
+geral (o Parceiro, p130), o poder único da origem (o Amigo Especial, p85) ou o poder concedido (o Zumbificar, p136,
+que leva `Partner.Granted`: a linha dele no acervo tem o id prefixado do `book.DivinePowerID`, e é lá que a folha o mostra). O patamar do poder de classe conta o nível NA CLASSE que o concede; o do poder geral e o do concedido,
 o nível do personagem, porque não há classe. O tipo sai da escolha do poder; o `Type` do próprio `Partner` é o
 tipo de quem não escolheu — o fixo (o Homúnculo é sempre ajudante, p69) ou o que o livro dá até o mestre dizer outro
 (a Montaria do cavaleiro é um cavalo, p55). O que cada tipo dá em cada patamar é do catálogo
@@ -622,6 +623,13 @@ transação, para o total impossível ser recusado sem cobrar nada; o PV sai com
 primeiro (p106), e a rolagem vai à faixa da magia como o PV que um poder custou (`live.RollOfThePower`). A
 faixa leva a ORIGEM da rolagem em `SpellCastRoll.Source` — a magia, o poder, a origem da marca do perigo —, e quem
 diz o que ela é, é o `Kind`; o nome da família ficou o da magia, que foi a primeira.
+
+**O parceiro chamado pode se SACRIFICAR pelo dono** (decisão do dono): o cadáver do Zumbificar (p136) é destruído e
+o devoto sofre só metade do dano, arredondada para baixo (p226). O `PartnerGrant.Sacrifice` escreve o que se
+sacrifica ("o cadáver"), e o `Partner.Sacrificable` diz quando: presente, chamado pelo Usar e não mantido pela regra
+da mesa, porque o sacrifício leva o efeito que o chamou e o mantido não sairia com ele. O diálogo do PV oferece o Dano
+que sacrifica ao lado do Dano, e o `SacrificeThePartner` tira a metade e o efeito na mesma transação. O que diz se o
+parceiro chamado está presente, e o que a presença permite, mora em `partner_calls.go`.
 
 **A montaria só dá o benefício MONTADA** (p261). A espécie é o tipo dela (`PartnerType.Mount`, com os tamanhos), e o
 patamar traz o deslocamento e o voo. O `settleTheMount` dá o VEREDITO num lugar só: se o parceiro se monta

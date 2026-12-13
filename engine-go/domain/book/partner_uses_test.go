@@ -44,6 +44,9 @@ func TestEveryPartnerCallLinksAPowerAndItsActivation(t *testing.T) {
 	for _, o := range transcript.Origins {
 		note(o.UniquePower.ID, o.UniquePower.Partner)
 	}
+	for _, p := range transcript.GrantedPowers {
+		note(p.ID, p.Partner)
+	}
 	calls := map[string]bool{}
 	for _, spec := range Activations() {
 		if spec.CallsPartner() {
