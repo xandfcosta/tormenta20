@@ -273,8 +273,7 @@ func draftMovesToken(st Scene, c draftCtx, b *board.BoardState) error {
 	if err != nil {
 		return err
 	}
-	return board.UpdateToken(b, chi.URLParam(c.R, "id"),
-		board.ParseTokenPatch(map[string]any{"x": square.X, "y": square.Y}))
+	return board.UpdateToken(b, chi.URLParam(c.R, "id"), board.TokenPatch{X: &square.X, Y: &square.Y})
 }
 
 func draftEditsToken(st Scene, c draftCtx, b *board.BoardState) error {
@@ -290,8 +289,7 @@ func draftEditsToken(st Scene, c draftCtx, b *board.BoardState) error {
 	if _, err := engine.ObjectDefense(signals.Size); err != nil {
 		return err
 	}
-	return board.UpdateToken(b, chi.URLParam(c.R, "id"),
-		board.ParseTokenPatch(map[string]any{"label": name, "size": signals.Size}))
+	return board.UpdateToken(b, chi.URLParam(c.R, "id"), board.TokenPatch{Label: &name, Size: &signals.Size})
 }
 
 func draftDuplicatesToken(st Scene, c draftCtx, b *board.BoardState) error {

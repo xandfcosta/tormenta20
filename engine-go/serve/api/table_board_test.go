@@ -259,8 +259,9 @@ func TestMovingATokenReachesTheStreamRightAway(t *testing.T) {
 	waitsForToken("Ogro em 2, 2", "a carga fria não trouxe a peça onde ela está")
 
 	start := time.Now()
+	column := 7
 	if _, err := f.s.tableHost().Boards().UpdateToken(context.Background(), f.sessionID, defaultTab, tokenID,
-		board.ParseTokenPatch(map[string]any{"x": 7})); err != nil {
+		board.TokenPatch{X: &column}); err != nil {
 		t.Fatalf("mover a peça: %v", err)
 	}
 

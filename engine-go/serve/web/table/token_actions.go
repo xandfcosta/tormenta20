@@ -308,7 +308,7 @@ func editsToken(st Scene, c commandCtx) (*board.BoardState, error) {
 	// `size` e não `footprint`: o lado é derivado, e mandá-lo aqui seria um
 	// patch que o invariante desfaz.
 	return st.deps.Boards().UpdateToken(c.R.Context(), c.SessionID, c.BoardID, chi.URLParam(c.R, "tokenId"),
-		board.ParseTokenPatch(map[string]any{"label": name, "size": signals.Size}))
+		board.TokenPatch{Label: &name, Size: &signals.Size})
 }
 
 // removesToken tira a peça do tabuleiro, e SÓ do tabuleiro.

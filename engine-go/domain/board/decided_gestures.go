@@ -61,7 +61,8 @@ func ToggleTokenHidden(b *BoardState, tokenID string) error {
 	if token == nil {
 		return fmt.Errorf("peça %q não está no tabuleiro", tokenID)
 	}
-	return UpdateToken(b, tokenID, ParseTokenPatch(map[string]any{"hidden": !token.Hidden}))
+	hidden := !token.Hidden
+	return UpdateToken(b, tokenID, TokenPatch{Hidden: &hidden})
 }
 
 // ToggleTokenMoving liga e desliga o "em movimento" de uma peça de cenário (p239).
@@ -78,7 +79,8 @@ func ToggleTokenMoving(b *BoardState, tokenID string) error {
 			"%s não tem estatísticas de objeto: o +5 por estar em movimento é da "+
 				"Defesa de um objeto (p239)", token.Label)
 	}
-	return UpdateToken(b, tokenID, ParseTokenPatch(map[string]any{"moving": !token.Moving}))
+	moving := !token.Moving
+	return UpdateToken(b, tokenID, TokenPatch{Moving: &moving})
 }
 
 // TakeTokenOff tira a peça, e RECUSA a que não existe, pela mesma razão do
