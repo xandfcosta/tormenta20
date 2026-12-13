@@ -101,11 +101,30 @@ templ powerLine(v View, row powerRow) {
 	}
 }
 
-// powerGesture é o que se faz com o poder: usar o instantâneo, ou entrar e
-// encerrar a postura. O que abre degraus abre o diálogo deles, com o contador
-// zerado; o resto age direto. A recusa do servidor (`Why`) desabilita e diz
-// por quê — no `title` aqui, e por extenso na folha.
+// powerGesture é o Usar do poder e os gestos AO LADO dele. O Usar sai da cadeia do `useGesture`, que escolhe UM jeito
+// de pagá-lo; o que não é jeito de pagar o Usar (a renda do Título, p55 e p80) mora aqui, ao lado de qualquer Usar, e
+// não como mais um ramo da cadeia, onde excluiria os outros.
 templ powerGesture(v View, row powerRow) {
+	if row.Income > 0 {
+		<div class="ds-row-gesture-pair">
+			@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "aria-label": "Receber a renda de " + row.Name, "data-on:click": sheetPost(v, "/poderes/renda/"+row.Command)}) {
+				{ "Receber T$ " + strconv.Itoa(row.Income) }
+			}
+			@useGesture(v, row)
+		</div>
+	} else {
+		@useGesture(v, row)
+	}
+}
+
+// useGesture é o que se faz com o poder: usar o instantâneo, ou entrar e encerrar a postura. O que abre degraus abre
+// o diálogo deles, com o contador zerado; o resto age direto. A recusa do servidor (`Why`) desabilita e diz por quê —
+// no `title` aqui, e por extenso na folha.
+//
+// No instantâneo, a cadeia é o jeito de pagar o Usar. Os ramos se EXCLUEM, e é de propósito: degraus, aliado e custo em PV são
+// jeitos do mesmo Usar, e dois que se cruzam se FUNDEM num gesto (o diálogo de degraus leva o corte do aliado). O
+// `TestEveryInstantWithTwoWaysToUseIsMerged` reprova o poder que cruzar dois sem fusão.
+templ useGesture(v View, row powerRow) {
 	if row.Stance != nil {
 		if row.Stance.Active {
 			@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "aria-label": "Encerrar " + row.Name, "data-on:click": sheetPost(v, "/efeitos/postura/"+row.Stance.Flag)}) {
@@ -149,17 +168,6 @@ templ powerGesture(v View, row powerRow) {
 			</div>
 		} else if row.HPCost != "" {
 			@hpCostGesture(v, row)
-		} else if row.Income > 0 {
-			// O TÍTULO (p55, p80) dá a renda OU o parceiro a cada aventura: os dois gestos lado a lado, e a renda não
-			// se apaga com o Usar recusado, porque ela não depende do tipo do parceiro.
-			<div class="ds-row-gesture-pair">
-				@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "aria-label": "Receber a renda de " + row.Name, "data-on:click": sheetPost(v, "/poderes/renda/"+row.Command)}) {
-					{ "Receber T$ " + strconv.Itoa(row.Income) }
-				}
-				@ds.Button(ds.ButtonSecondary, powerGestureAttrs(row, "Usar "+row.Name, templ.Attributes{"data-on:click": useResets + sheetPost(v, "/poderes/usa/"+row.Command)})) {
-					Usar
-				}
-			</div>
 		} else {
 			@ds.Button(ds.ButtonSecondary, powerGestureAttrs(row, "Usar "+row.Name, templ.Attributes{"data-on:click": useResets + sheetPost(v, "/poderes/usa/"+row.Command)})) {
 				Usar
