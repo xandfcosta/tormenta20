@@ -2,7 +2,6 @@ package character
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"regexp"
@@ -10,6 +9,7 @@ import (
 	"strings"
 
 	"t20engine/domain/book"
+	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db"
 	"t20engine/infra/db/dbvalue"
@@ -96,13 +96,9 @@ func (p Plays) Consume(
 
 	var effect *sheet.EffectDTO
 	if wantsEffectRow(spec) {
-		modifiers, err := effectModifiers(spec)
-		if err != nil {
-			return ConsumedItem{}, fmt.Errorf("os modificadores de %q não se serializam: %w", cat.Name, err)
-		}
 		eff, err := q.CreateActiveEffect(ctx, sqlcgen.CreateActiveEffectParams{
 			Characterid: row.ID, Catalogid: cat.ID, Scope: spec.Scope,
-			Modifiers: modifiers, Createdat: now,
+			Modifiers: sheet.ModifiersColumn(engine.ModifiersFromBook(spec.Modifiers)), Createdat: now,
 		})
 		if db.IsUniqueViolation(err) {
 			return ConsumedItem{Name: cat.Name}, ErrDailyPortion
@@ -194,16 +190,6 @@ func rollGain(rolled *int64, instant *book.ImmediateGain, isHp bool) (int, bool)
 // mesmo prato a manhã inteira.
 func wantsEffectRow(spec *book.Consumable) bool {
 	return spec.Scope != "instant" && (spec.OncePerDay || len(spec.Modifiers) > 0)
-}
-
-// effectModifiers é o que a linha do efeito grava. A coluna é NOT NULL e a ficha
-// faz JSON.parse nela: o marcador sem modificador guarda "[]" e não "".
-func effectModifiers(spec *book.Consumable) (string, error) {
-	if len(spec.Modifiers) == 0 {
-		return "[]", nil
-	}
-	modifiers, err := json.Marshal(spec.Modifiers)
-	return string(modifiers), err
 }
 
 var diceRe = regexp.MustCompile(`^(\d+)d(\d+)$`)

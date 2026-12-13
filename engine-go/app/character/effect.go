@@ -2,7 +2,6 @@ package character
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -43,12 +42,8 @@ func (p Plays) ApplySpellBuff(ctx context.Context, characterID int64, spellID, d
 		}
 		scope = asked.Stored()
 	}
-	modifiers, err := json.Marshal(spell.Buff.Modifiers)
-	if err != nil {
-		return fmt.Errorf("os modificadores do buff de %s não se serializam: %w", spell.Name, err)
-	}
 	if _, err := writeSpellEffect(ctx, p.queries, characterID, spellID, spellEffectWrite{
-		Scope: scope, Modifiers: string(modifiers),
+		Scope: scope, Modifiers: engine.ModifiersFromBook(spell.Buff.Modifiers),
 	}); err != nil {
 		return err
 	}
