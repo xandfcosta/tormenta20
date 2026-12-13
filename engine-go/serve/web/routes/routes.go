@@ -44,6 +44,10 @@ import (
 // de uma criatura de fora da Mesa vem para cá.
 const MasterBestiary = "/mestre/bestiario"
 
+// LeaveBackup é o Sair da faixa de backup: a casca o escreve em toda página aberta sobre um backup, e a
+// administração o atende.
+const LeaveBackup = "/admin/backup/sair"
+
 // ColorMode é onde a pessoa troca entre claro, escuro e o do sistema.
 //
 // Quem o atende é o hospedeiro, porque o modo é um cookie que vale para toda

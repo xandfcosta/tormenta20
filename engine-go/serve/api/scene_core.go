@@ -30,6 +30,8 @@ type sceneCore struct {
 	queries  *sqlcgen.Queries
 	catalogs *engine.Catalogs
 	book     bookui.BookAddress
+	// backupWhen é a data do backup sobre o qual o app está montado, e vazio na produção.
+	backupWhen string
 }
 
 // Queries é a concessão mais larga da casa, e o que a mantém honesta é o que
@@ -118,6 +120,7 @@ func (c sceneCore) WritePage(
 	p.Asset = assets.URL
 	p.Overlays = []templ.Component{finder.Dialog(), bookui.BookDialog(), bookui.EntryDialog()}
 	p.ColorMode = ui.ColorModeOf(r)
+	p.BackupWhen = c.backupWhen
 	if err := ui.Layout(p, body).Render(r.Context(), &buf); err != nil {
 		// Em buffer e não direto no `w`: um erro no meio da renderização já
 		// teria mandado 200 e meia página, e o jogador veria uma tela cortada

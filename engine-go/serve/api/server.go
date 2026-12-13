@@ -37,6 +37,11 @@ type Server struct {
 	// rolando, para um caso que crava o ataque não cravar também o dano.
 	fixedD20 int
 
+	// backups são os backups que o admin abriu para consulta, e nulo no app montado SOBRE um backup: lá
+	// dentro não se abre outro. backupWhen é a data desse backup, e vazio na produção.
+	backups    *backupViews
+	backupWhen string
+
 	// log recebe o que um handler não pode responder ao cliente: a causa de um
 	// 500. É campo, e não o `slog` global, para o teste ler o que foi registrado.
 	log      *slog.Logger
@@ -98,6 +103,10 @@ func (s *Server) SyncLevelChoices(ctx context.Context) error {
 // todas cortaria no meio as gravações que o `Shutdown` existe para esperar.
 func (s *Server) CloseLiveStreams() {
 	s.closeStreamsOnce.Do(func() { close(s.liveStreamsClosing) })
+	// Os backups abertos têm fluxos próprios, e seguram o encerramento como os daqui.
+	if s.backups != nil {
+		s.backups.closeAll()
+	}
 }
 
 // characterChanged avisa as mesas AO VIVO e a ficha solta aberta que uma ficha mudou.
@@ -169,6 +178,15 @@ func (sr sheetRules) remeasurePieces(ctx context.Context, characterID int64) {
 // NewServer monta o servidor. O banco já chega aberto e migrado pelo `db.Open`;
 // `catalogs` pode ser nulo, e quem depende de regra confere.
 func NewServer(cfg config.Config, database *sql.DB, catalogs *engine.Catalogs) *Server {
+	srv := newServer(cfg, database, catalogs, "")
+	srv.backups = newBackupViews(srv)
+	return srv
+}
+
+// newServer monta o app sobre um banco. `backupWhen` não vazio é o app sobre um BACKUP aberto para
+// consulta (ver `backupViews`): ele entra aqui, e não depois, porque a cena da Mesa copia o núcleo das
+// cenas ao ser montada, logo abaixo, e a faixa do backup sai desse núcleo.
+func newServer(cfg config.Config, database *sql.DB, catalogs *engine.Catalogs, backupWhen string) *Server {
 	q := sqlcgen.New(database)
 	// UM barramento para os dois stores e para o servidor: um por store faria
 	// quem escuta juntar as peças de novo.
@@ -210,7 +228,7 @@ func NewServer(cfg config.Config, database *sql.DB, catalogs *engine.Catalogs) *
 	srv = &Server{
 		liveStreamsClosing: make(chan struct{}),
 		revision:           buildRevision(),
-		cfg:                cfg, db: database, queries: q, catalogs: catalogs,
+		cfg:                cfg, db: database, queries: q, catalogs: catalogs, backupWhen: backupWhen,
 		log: slog.Default(),
 		// Lido UMA vez, no boot: o dígito do endereço vem do `os.Stat`, e
 		// refazê-lo por requisição seria ir ao disco para responder um cabeçalho.
@@ -343,5 +361,5 @@ func (s *Server) sessionLifecycle() session.Lifecycle {
 // copiados, e um campo daria ao `*Server` mais uma coisa para manter
 // consistente com ele mesmo.
 func (s *Server) sceneCore() sceneCore {
-	return sceneCore{queries: s.queries, catalogs: s.catalogs, book: s.book.address}
+	return sceneCore{queries: s.queries, catalogs: s.catalogs, book: s.book.address, backupWhen: s.backupWhen}
 }

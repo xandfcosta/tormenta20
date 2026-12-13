@@ -37,6 +37,11 @@ import (
 // depois o que exige sessão.
 func (s *Server) WebRouter() http.Handler {
 	r := chi.NewRouter()
+	// O BACKUP ABERTO é o primeiro de todos, por fora até da compressão: o app do backup tem o roteador
+	// inteiro dele, com o gzip dele. Só a produção o tem; o app montado sobre um backup não abre outro.
+	if s.backups != nil {
+		r.Use(s.backups.route)
+	}
 	if s.watchRequests != nil {
 		r.Use(s.watchRequests)
 	}

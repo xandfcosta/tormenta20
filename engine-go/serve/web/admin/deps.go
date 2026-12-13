@@ -49,6 +49,12 @@ type Deps interface {
 	// não caso de uso de conta nenhuma. A ALE-349 mudou de lado o que era regra
 	// de CONTA, e só isso.
 	BackupNow(ctx context.Context, at time.Time) error
+	// OpenBackup deixa um backup da lista pronto para o admin navegar sobre ele, como ele mesmo. Recusa
+	// com `ErrBackupNotListed` o nome que a lista não tem, e com `ErrBackupWithoutYourAccount` o backup
+	// em que a conta de quem pede não existe.
+	OpenBackup(ctx context.Context, name string, adminID int64) error
+	// CloseBackup fecha a cópia aberta de um backup e a apaga. Nome que não está aberto não faz nada.
+	CloseBackup(name string)
 }
 
 // BackupFile é um backup como o hospedeiro o conhece. `CreatedAt` é RFC 3339.

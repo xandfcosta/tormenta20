@@ -1,6 +1,10 @@
 package ui
 
-import "net/http"
+import (
+	"net/http"
+
+	"t20engine/serve/web/routes"
+)
 
 // A CASCA da cena. Escrever o leiaute à mão numa tela nova, em vez de usá-la,
 // perde QUATRO coisas, e só uma é o padding:
@@ -65,6 +69,10 @@ type Page struct {
 	// `<html>` já na resposta: decidir no navegador desenharia um quadro no modo
 	// errado antes de trocar.
 	ColorMode ColorMode
+	// BackupWhen é a data do backup sobre o qual a página foi montada, e vazio na produção. Com ela a casca
+	// desenha a faixa que diz, em toda página, que aquilo é um backup, de quando, e como sair. Quem a
+	// preenche é o hospedeiro, que sabe sobre qual banco está montado.
+	BackupWhen string
 }
 
 // ColorMode é o modo de cor ESCOLHIDO. Não há valor para "sistema": quem não
@@ -184,6 +192,9 @@ templ Layout(p Page, body templ.Component) {
 				}
 				class="scene-ds relative flex h-dvh flex-col overflow-hidden"
 			>
+				if p.BackupWhen != "" {
+					@backupStrip(p.BackupWhen)
+				}
 				if p.Shape == ShellDense {
 					@denseHeader(p)
 				}
@@ -236,4 +247,24 @@ func backLabelOf(p Page) string {
 		return "Voltar para " + p.BackLabel
 	}
 	return "Voltar"
+}
+
+// backupStrip é a faixa do backup aberto para consulta. Ela fica no FLUXO, acima de tudo, e não flutua:
+// flutuando, ela cobriria a faixa ao vivo da Mesa, que já é o topo daquela tela.
+//
+// O `backup-refusal` é onde a recusa de um gesto aparece. Ele existe em toda página sobre o backup porque
+// quem recusa é o hospedeiro, antes de qualquer cena, e não há outro lugar comum a todas para o aviso.
+templ backupStrip(when string) {
+	<div class="ds-backup-strip" role="status">
+		<span>
+			<span class="ds-backup-strip-what">Backup de { when }</span> · só leitura
+			<span id="backup-refusal"></span>
+		</span>
+		<a class="ds-button" data-variant="secondary" href={ templ.SafeURL(routes.LeaveBackup) }>Sair</a>
+	</div>
+}
+
+// BackupRefusal é o aviso que substitui o `backup-refusal` da faixa quando um gesto é recusado.
+templ BackupRefusal() {
+	<span id="backup-refusal" class="ds-backup-strip-refusal" role="alert">Isto é um backup: o gesto não foi gravado.</span>
 }

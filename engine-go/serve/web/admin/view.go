@@ -120,7 +120,7 @@ func (s Scene) loadAdmin(ctx context.Context, meID int64) (adminView, error) {
 	}
 	var backups []backupRow
 	for _, b := range s.deps.Backups() {
-		backups = append(backups, backupRow{When: backupWhen(b.CreatedAt), Name: b.Name, Size: inBytes(b.Size)})
+		backups = append(backups, backupRow{When: BackupWhen(b.CreatedAt), Name: b.Name, Size: inBytes(b.Size)})
 	}
 
 	return adminView{
@@ -129,9 +129,9 @@ func (s Scene) loadAdmin(ctx context.Context, meID int64) (adminView, error) {
 	}, nil
 }
 
-// backupWhen escreve a data do backup no fuso de quem administra. Data que não se lê sai
-// como veio, porque o arquivo continua existindo e o nome dele ainda diz algo.
-func backupWhen(iso string) string {
+// BackupWhen escreve a data do backup no fuso de quem administra, como a lista e a faixa do backup aberto a
+// mostram. Data que não se lê sai como veio, porque o arquivo continua existindo e o nome dele ainda diz algo.
+func BackupWhen(iso string) string {
 	at, err := time.Parse(time.RFC3339, iso)
 	if err != nil {
 		return iso
