@@ -11,8 +11,8 @@ func TestTheSheetAndTheCastAgreeThatCostCutsDoNotStack(t *testing.T) {
 	world := BookRuleset(primeBook(t))
 	hero := attributeSumHero("Arcanista", 5, `[]`)
 	hero.ActiveEffects = []ActiveEffectRow{
-		{CatalogID: "corte-maior", Scope: "scene", Modifiers: `[{"target":{"k":"pmCost"},"amount":-2,"bonusType":"untyped"}]`},
-		{CatalogID: "corte-menor", Scope: "scene", Modifiers: `[{"target":{"k":"pmCost"},"amount":-1,"bonusType":"untyped"}]`},
+		{CatalogID: "corte-maior", Scope: "scene", Modifiers: effectModifiers(`[{"target":{"k":"pmCost"},"amount":-2,"bonusType":"untyped"}]`)},
+		{CatalogID: "corte-menor", Scope: "scene", Modifiers: effectModifiers(`[{"target":{"k":"pmCost"},"amount":-1,"bonusType":"untyped"}]`)},
 	}
 	if got := world.ComputeSheet(hero, nil).PmCostMod.Total; got != -2 {
 		t.Errorf("o mosaico mostra %d, e as reduções não se acumulam: vale a melhor, −2", got)

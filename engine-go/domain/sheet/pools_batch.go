@@ -219,7 +219,7 @@ func partialSheetsForPools(
 		dto := partials[ef.Characterid]
 		dto.ActiveEffects = append(dto.ActiveEffects, EffectDTO{
 			ID: ef.ID, CatalogID: ef.Catalogid, Scope: ef.Scope,
-			Modifiers: ef.Modifiers, CreatedAt: ef.Createdat,
+			Modifiers: StoredModifiersOf(ef.Modifiers), CreatedAt: ef.Createdat,
 		})
 		partials[ef.Characterid] = dto
 	}

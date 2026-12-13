@@ -43,7 +43,7 @@ func receiptOf(target string, effects []sqlcgen.ListActiveEffectsByCharacterRow,
 			continue
 		}
 		row := effects[at]
-		before, _, _, _ := readTempPool(target, row.Modifiers)
+		before := TempPoolAmount(target, StoredModifiersOf(row.Modifiers))
 		receipt.Temp = append(receipt.Temp, DrainedPool{
 			Source: row.Source, CatalogID: row.Catalogid, Scope: row.Scope,
 			Amount: before - drained.NewAmount, Modifiers: row.Modifiers,
@@ -110,7 +110,7 @@ func restoreTempPool(
 			}
 		}
 	}
-	modifiers := withTempAmount(target, mods, current+drained.Amount)
+	modifiers := StoredModifiersJSON(withTempAmount(target, mods, current+drained.Amount))
 	if at >= 0 {
 		if err := q.UpdateEffectModifiers(ctx, sqlcgen.UpdateEffectModifiersParams{
 			Modifiers: modifiers, ID: effects[at].ID,

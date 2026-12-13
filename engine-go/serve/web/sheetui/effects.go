@@ -1,7 +1,6 @@
 package sheetui
 
 import (
-	"encoding/json"
 	"sort"
 	"strconv"
 	"t20engine/app/character"
@@ -271,12 +270,8 @@ func appliedEffectRowsOf(dto sheet.CharacterDTO) []appliedEffectRow {
 	return rows
 }
 
-// modifierRowsOf traduz o blob de modificadores em linhas legíveis.
-func modifierRowsOf(raw string) []breakdownRow {
-	var mods []engine.Modifier
-	if err := json.Unmarshal([]byte(raw), &mods); err != nil {
-		return nil
-	}
+// modifierRowsOf traduz os modificadores de uma linha de efeito em linhas legíveis.
+func modifierRowsOf(mods []sheet.StoredModifier) []breakdownRow {
 	rows := make([]breakdownRow, 0, len(mods))
 	for _, m := range mods {
 		value := book.WithSign(m.Amount)
@@ -462,11 +457,10 @@ func degreesPaidFor(dto sheet.CharacterDTO, offer book.DegreeOffer, base int) in
 		if effect.CatalogID != offer.PowerID {
 			continue
 		}
-		var mods []engine.Modifier
-		if json.Unmarshal([]byte(effect.Modifiers), &mods) != nil || len(mods) == 0 {
+		if len(effect.Modifiers) == 0 {
 			return 0
 		}
-		return max(0, (mods[0].Amount-base)/step)
+		return max(0, (effect.Modifiers[0].Amount-base)/step)
 	}
 	return 0
 }

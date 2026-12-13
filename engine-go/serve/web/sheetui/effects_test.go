@@ -223,8 +223,8 @@ func TestEveryDurationAnEffectCanCarryIsNamedOnTheSheet(t *testing.T) {
 // O CUSTO PELA METADE é um estado e não um número (o Vingador Sagrado, p84): a linha do efeito diz "metade", e
 // não o "+1" que o modificador carrega por dentro para dizer que está ligado.
 func TestTheHalvedCostRowSaysHalfAndNotItsAmount(t *testing.T) {
-	rows := modifierRowsOf(`[{"target":{"k":"boostCostHalved","name":"class.paladino.golpe-divino-1d8"},"amount":1,"bonusType":"untyped"},` +
-		`{"target":{"k":"boostExtraDice","name":"class.paladino.golpe-divino-1d8"},"amount":2,"bonusType":"untyped"}]`)
+	rows := modifierRowsOf(sheet.StoredModifiersOf(`[{"target":{"k":"boostCostHalved","name":"class.paladino.golpe-divino-1d8"},"amount":1,"bonusType":"untyped"},` +
+		`{"target":{"k":"boostExtraDice","name":"class.paladino.golpe-divino-1d8"},"amount":2,"bonusType":"untyped"}]`))
 	if len(rows) != 2 {
 		t.Fatalf("as linhas do efeito = %+v, want duas", rows)
 	}

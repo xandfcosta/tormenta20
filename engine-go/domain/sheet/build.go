@@ -437,7 +437,7 @@ func LoadActiveEffects(ctx context.Context, q *sqlcgen.Queries, characterID int6
 		picks, cast := picksOf[ef.ID]
 		out = append(out, EffectDTO{
 			ID: ef.ID, Source: ef.Source, CatalogID: ef.Catalogid, Scope: ef.Scope,
-			Modifiers: ef.Modifiers, CreatedAt: ef.Createdat, CastHere: cast, CastAugments: picks,
+			Modifiers: StoredModifiersOf(ef.Modifiers), CreatedAt: ef.Createdat, CastHere: cast, CastAugments: picks,
 			Charges: chargesOf[ef.ID],
 		})
 	}

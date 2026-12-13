@@ -1427,7 +1427,16 @@
           "id": 3,
           "catalogId": "cosmetico",
           "scope": "scene",
-          "modifiers": "[{\"target\":{\"k\":\"attribute\",\"name\":\"charisma\"},\"amount\":2,\"bonusType\":\"untyped\"}]",
+          "modifiers": [
+            {
+              "target": {
+                "k": "attribute",
+                "name": "charisma"
+              },
+              "amount": 2,
+              "bonusType": "untyped"
+            }
+          ],
           "createdAt": "2026-08-02T13:17:13.038Z"
         }
       ],
@@ -1783,7 +1792,16 @@
           "id": 2,
           "catalogId": "cosmetico",
           "scope": "scene",
-          "modifiers": "[{\"target\":{\"k\":\"attribute\",\"name\":\"charisma\"},\"amount\":2,\"bonusType\":\"untyped\"}]",
+          "modifiers": [
+            {
+              "target": {
+                "k": "attribute",
+                "name": "charisma"
+              },
+              "amount": 2,
+              "bonusType": "untyped"
+            }
+          ],
           "createdAt": "2026-08-02T13:16:37.341Z"
         }
       ],
@@ -3562,7 +3580,16 @@
           "id": 1,
           "catalogId": "cosmetico",
           "scope": "scene",
-          "modifiers": "[{\"target\":{\"k\":\"attribute\",\"name\":\"charisma\"},\"amount\":2,\"bonusType\":\"untyped\"}]",
+          "modifiers": [
+            {
+              "target": {
+                "k": "attribute",
+                "name": "charisma"
+              },
+              "amount": 2,
+              "bonusType": "untyped"
+            }
+          ],
           "createdAt": "2026-08-02T13:16:10.757Z"
         }
       ],
@@ -3901,7 +3928,16 @@
           "id": 5,
           "catalogId": "cosmetico",
           "scope": "scene",
-          "modifiers": "[{\"target\":{\"k\":\"attribute\",\"name\":\"charisma\"},\"amount\":2,\"bonusType\":\"untyped\"}]",
+          "modifiers": [
+            {
+              "target": {
+                "k": "attribute",
+                "name": "charisma"
+              },
+              "amount": 2,
+              "bonusType": "untyped"
+            }
+          ],
           "createdAt": "2026-08-02T13:17:41.716Z"
         }
       ],
@@ -4594,7 +4630,16 @@
           "id": 4,
           "catalogId": "cosmetico",
           "scope": "scene",
-          "modifiers": "[{\"target\":{\"k\":\"attribute\",\"name\":\"charisma\"},\"amount\":2,\"bonusType\":\"untyped\"}]",
+          "modifiers": [
+            {
+              "target": {
+                "k": "attribute",
+                "name": "charisma"
+              },
+              "amount": 2,
+              "bonusType": "untyped"
+            }
+          ],
           "createdAt": "2026-08-02T13:17:31.275Z"
         }
       ],
@@ -5910,7 +5955,16 @@
           "id": 1,
           "catalogId": "cosmetico",
           "scope": "scene",
-          "modifiers": "[{\"target\":{\"k\":\"attribute\",\"name\":\"charisma\"},\"amount\":2,\"bonusType\":\"untyped\"}]",
+          "modifiers": [
+            {
+              "target": {
+                "k": "attribute",
+                "name": "charisma"
+              },
+              "amount": 2,
+              "bonusType": "untyped"
+            }
+          ],
           "createdAt": "2026-08-02T13:16:10.757Z"
         }
       ],
@@ -6185,7 +6239,16 @@
           "id": 5,
           "catalogId": "cosmetico",
           "scope": "scene",
-          "modifiers": "[{\"target\":{\"k\":\"attribute\",\"name\":\"charisma\"},\"amount\":2,\"bonusType\":\"untyped\"}]",
+          "modifiers": [
+            {
+              "target": {
+                "k": "attribute",
+                "name": "charisma"
+              },
+              "amount": 2,
+              "bonusType": "untyped"
+            }
+          ],
           "createdAt": "2026-08-02T13:17:41.716Z"
         }
       ],

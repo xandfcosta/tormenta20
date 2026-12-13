@@ -141,7 +141,7 @@ func spawnOne(collect func() *ActiveItem) ecs.System {
 func (r *Ruleset) appliedEffects(ch Character) ecs.System {
 	return func(w *ecs.World) {
 		for _, eff := range ch.ActiveEffects {
-			mods := parseEffectModifiers(eff.Modifiers)
+			mods := eff.Modifiers
 			if len(mods) == 0 {
 				continue
 			}

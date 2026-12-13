@@ -37,8 +37,8 @@ func TestEffectWithoutModifiersIsNotCollected(t *testing.T) {
 	catalogs := primeBook(t)
 
 	ch := Character{ActiveEffects: []ActiveEffectRow{
-		{CatalogID: "vazio", Scope: "scene", Modifiers: "[]"},
-		{CatalogID: "concede", Scope: "scene", Modifiers: `[{"target":{"k":"defense"},"amount":2,"bonusType":"untyped"}]`},
+		{CatalogID: "vazio", Scope: "scene", Modifiers: []Modifier{}},
+		{CatalogID: "concede", Scope: "scene", Modifiers: effectModifiers(`[{"target":{"k":"defense"},"amount":2,"bonusType":"untyped"}]`)},
 	}}
 
 	got := withoutTheBody(BookRuleset(catalogs).ActiveItemsFor(ch))

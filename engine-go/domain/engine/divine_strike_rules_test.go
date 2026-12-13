@@ -25,7 +25,7 @@ func devotedTo(ch Character, god string) Character {
 
 func inAvengerForm(ch Character) Character {
 	ch.ActiveEffects = append(ch.ActiveEffects, ActiveEffectRow{CatalogID: "class.paladino.vingador-sagrado",
-		Scope: "scene", Modifiers: avengerForm})
+		Scope: "scene", Modifiers: effectModifiers(avengerForm)})
 	return ch
 }
 

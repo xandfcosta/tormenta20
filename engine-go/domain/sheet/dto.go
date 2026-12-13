@@ -146,11 +146,11 @@ func (c CharacterDTO) WieldedCatalogIDs() []string {
 type EffectDTO struct {
 	ID int64 `json:"id"`
 	// Source é de onde a linha veio, como a coluna grava: "spell", "power", "rule", "consumable".
-	Source    string `json:"source,omitempty"`
-	CatalogID string `json:"catalogId"`
-	Scope     string `json:"scope"`
-	Modifiers string `json:"modifiers"`
-	CreatedAt string `json:"createdAt"`
+	Source    string           `json:"source,omitempty"`
+	CatalogID string           `json:"catalogId"`
+	Scope     string           `json:"scope"`
+	Modifiers []StoredModifier `json:"modifiers"`
+	CreatedAt string           `json:"createdAt"`
 	// CastHere diz que o Conjurar DESTA ficha abriu ou tocou a linha, e CastAugments são os aprimoramentos que ele
 	// escolheu, que o dado da vez e a ação da magia usam (ver GLOSSARY, **efeito da magia**). A linha só aplicada
 	// aqui veio de outro conjurador.

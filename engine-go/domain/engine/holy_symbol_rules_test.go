@@ -68,8 +68,8 @@ func TestTheEnergizedSymbolCutsWhileTheOwnGodsSymbolIsInHand(t *testing.T) {
 	world := BookRuleset(primeBook(t))
 	energized := devoteeOf(attributeSumHero("Clérigo", 5, `["class.clerigo.simbolo-sagrado-energizado"]`), "wynna")
 	energized.ActiveEffects = []ActiveEffectRow{{CatalogID: "class.clerigo.simbolo-sagrado-energizado", Scope: "scene",
-		Modifiers: `[{"target":{"k":"pmCost","tradition":"divina"},"amount":-1,"bonusType":"untyped",` +
-			`"condition":{"c":"flagRequired","flag":"simbolo-sagrado-empunhado","label":"empunhando um símbolo sagrado do seu deus"}}]`}}
+		Modifiers: effectModifiers(`[{"target":{"k":"pmCost","tradition":"divina"},"amount":-1,"bonusType":"untyped",` +
+			`"condition":{"c":"flagRequired","flag":"simbolo-sagrado-empunhado","label":"empunhando um símbolo sagrado do seu deus"}}]`)}}
 	divine := SpellAt{Tradition: "divina"}
 
 	for _, c := range []struct {

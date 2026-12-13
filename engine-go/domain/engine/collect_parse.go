@@ -56,15 +56,6 @@ func parseStringArray(raw string) []string {
 
 func parseProficiencySet(raw string) map[string]bool { return toSet(parseStringArray(raw)) }
 
-// parseEffectModifiers: a JSON Modifier[] blob, or empty.
-func parseEffectModifiers(raw string) []Modifier {
-	var mods []Modifier
-	if err := json.Unmarshal([]byte(raw), &mods); err != nil {
-		return nil
-	}
-	return mods
-}
-
 // parsePowerChoices: o `powerChoices` da ficha, as escolhas de cada poder pelo
 // id dele. JSON ruim degrada para "nenhuma escolha", como os irmãos.
 func parsePowerChoices(raw string) map[string][]string {

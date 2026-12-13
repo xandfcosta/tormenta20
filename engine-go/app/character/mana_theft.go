@@ -74,14 +74,8 @@ func (p Plays) manaTheftPool(ctx context.Context, thief int64) (int, error) {
 		if e.Catalogid != ManaTheftPowerID || e.Scope != "scene" {
 			continue
 		}
-		mods, err := sheet.ParseStoredModifiers(e.Modifiers)
-		if err != nil {
-			continue
-		}
-		for _, m := range mods {
-			if m.Target.K == sheet.TempMpTarget {
-				return m.Amount, nil
-			}
+		if amount := sheet.TempPoolAmount(sheet.TempMpTarget, sheet.StoredModifiersOf(e.Modifiers)); amount > 0 {
+			return amount, nil
 		}
 	}
 	return 0, nil

@@ -52,7 +52,7 @@ func TestTheLinkedCutsStillDisputeWithTheOthers(t *testing.T) {
 	world := BookRuleset(primeBook(t))
 	mage := wielding(schoolMaster(8, "evocacao"), "cajado-do-poder")
 	mage.ActiveEffects = []ActiveEffectRow{{CatalogID: "corte-grande", Scope: "scene",
-		Modifiers: `[{"target":{"k":"pmCost"},"amount":-3,"bonusType":"untyped"}]`}}
+		Modifiers: effectModifiers(`[{"target":{"k":"pmCost"},"amount":-3,"bonusType":"untyped"}]`)}}
 
 	reach := world.ComputeSheet(mage, nil).ForSpell("pmCost", SpellAt{Tradition: "arcana", School: "evocacao"})
 	if reach.Total != -3 {
@@ -76,7 +76,7 @@ func TestTheSpellFocusStacksOnTopOfTheBestCut(t *testing.T) {
 	mage := attributeSumHero("Arcanista", 5, `["foco-em-magia"]`)
 	mage.PowerChoices = `{"foco-em-magia":["bola-de-fogo"]}`
 	mage.ActiveEffects = []ActiveEffectRow{{CatalogID: "corte", Scope: "scene",
-		Modifiers: `[{"target":{"k":"pmCost"},"amount":-2,"bonusType":"untyped"}]`}}
+		Modifiers: effectModifiers(`[{"target":{"k":"pmCost"},"amount":-2,"bonusType":"untyped"}]`)}}
 	sheet := world.ComputeSheet(mage, nil)
 
 	focused := sheet.ForSpell("pmCost", SpellAt{Tradition: "arcana", Spell: "bola-de-fogo"})

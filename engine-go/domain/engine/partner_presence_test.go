@@ -27,7 +27,7 @@ func follower(level int, kind string, classPowers string) Character {
 
 // summoned põe na ficha o efeito em vigor do poder `use`, como o gesto Usar o grava.
 func summoned(ch Character, use, scope string) Character {
-	ch.ActiveEffects = append(ch.ActiveEffects, ActiveEffectRow{CatalogID: use, Scope: scope, Modifiers: "[]"})
+	ch.ActiveEffects = append(ch.ActiveEffects, ActiveEffectRow{CatalogID: use, Scope: scope, Modifiers: []Modifier{}})
 	return ch
 }
 

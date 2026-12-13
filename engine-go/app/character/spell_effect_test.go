@@ -2,6 +2,7 @@ package character
 
 import (
 	"os"
+	"reflect"
 	"testing"
 
 	"t20engine/domain/sheet"
@@ -81,8 +82,8 @@ func TestTheSpellEffectIsOneRowPerSpell(t *testing.T) {
 	write("velocidade", spellEffectWrite{Scope: "scene", Modifiers: hasteBonus})
 	write("velocidade", spellEffectWrite{Scope: "sustained", Cast: true, Augments: []sheet.AugmentPick{}})
 	haste := only("velocidade")
-	if haste.Scope != "sustained" || haste.Modifiers != hasteBonus {
-		t.Errorf("depois do Conjurar, a Velocidade é %s com %s; want sustentada com o bônus do Aplicar", haste.Scope, haste.Modifiers)
+	if haste.Scope != "sustained" || !reflect.DeepEqual(haste.Modifiers, sheet.StoredModifiersOf(hasteBonus)) {
+		t.Errorf("depois do Conjurar, a Velocidade é %s com %+v; want sustentada com o bônus do Aplicar", haste.Scope, haste.Modifiers)
 	}
 	if !haste.Sustaining() {
 		t.Error("a Velocidade que esta ficha conjurou não é sustentada por ela, e a manutenção não a cobra")

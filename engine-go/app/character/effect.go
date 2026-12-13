@@ -144,6 +144,6 @@ func (p Plays) TempHpAmount(ctx context.Context, row sqlcgen.Character, attribut
 func effectFrom(e sqlcgen.UpsertActiveEffectRow) sheet.EffectDTO {
 	return sheet.EffectDTO{
 		ID: e.ID, CatalogID: e.Catalogid, Scope: e.Scope,
-		Modifiers: e.Modifiers, CreatedAt: e.Createdat,
+		Modifiers: sheet.StoredModifiersOf(e.Modifiers), CreatedAt: e.Createdat,
 	}
 }

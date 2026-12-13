@@ -112,7 +112,7 @@ func (p Plays) Consume(
 		}
 		effect = &sheet.EffectDTO{
 			ID: eff.ID, CatalogID: eff.Catalogid, Scope: eff.Scope,
-			Modifiers: eff.Modifiers, CreatedAt: eff.Createdat,
+			Modifiers: sheet.StoredModifiersOf(eff.Modifiers), CreatedAt: eff.Createdat,
 		}
 	}
 

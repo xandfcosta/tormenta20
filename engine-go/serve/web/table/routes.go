@@ -561,12 +561,12 @@ func (s Scene) tempPoolsOf(ctx context.Context, ids []int64) tempReserves {
 	if err != nil {
 		return empty
 	}
-	blobs := map[int64][]string{}
+	lines := map[int64][][]sheet.StoredModifier{}
 	for _, l := range rows {
-		blobs[l.Characterid] = append(blobs[l.Characterid], l.Modifiers)
+		lines[l.Characterid] = append(lines[l.Characterid], sheet.StoredModifiersOf(l.Modifiers))
 	}
 	out := tempReserves{Hp: map[int64]int64{}, Mp: map[int64]int64{}}
-	for id, b := range blobs {
+	for id, b := range lines {
 		if total := sheet.TempHpTotal(b); total > 0 {
 			out.Hp[id] = int64(total)
 		}

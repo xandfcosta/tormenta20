@@ -266,7 +266,16 @@
         "id": 5,
         "catalogId": "cosmetico",
         "scope": "scene",
-        "modifiers": "[{\"target\":{\"k\":\"attribute\",\"name\":\"charisma\"},\"amount\":2,\"bonusType\":\"untyped\"}]",
+        "modifiers": [
+          {
+            "target": {
+              "k": "attribute",
+              "name": "charisma"
+            },
+            "amount": 2,
+            "bonusType": "untyped"
+          }
+        ],
         "createdAt": "2026-08-02T13:17:41.716Z"
       }
     ],

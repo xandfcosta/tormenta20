@@ -131,7 +131,7 @@ func WriteDrain(
 ) error {
 	for _, u := range updates {
 		if err := q.UpdateEffectModifiers(ctx, sqlcgen.UpdateEffectModifiersParams{
-			Modifiers: u.Modifiers, ID: u.EffectID,
+			Modifiers: StoredModifiersJSON(u.Modifiers), ID: u.EffectID,
 		}); err != nil {
 			return fmt.Errorf("reescrever a poça do efeito %d: %w", u.EffectID, err)
 		}
@@ -148,7 +148,7 @@ func WriteDrain(
 func effectsAfterDrain(
 	effects []EffectDTO, updates []EffectModifierWrite, deleteIDs []int64,
 ) []EffectDTO {
-	rewritten := make(map[int64]string, len(updates))
+	rewritten := make(map[int64][]StoredModifier, len(updates))
 	for _, u := range updates {
 		rewritten[u.EffectID] = u.Modifiers
 	}
@@ -161,8 +161,8 @@ func effectsAfterDrain(
 		if gone[e.ID] {
 			continue
 		}
-		if blob, found := rewritten[e.ID]; found {
-			e.Modifiers = blob
+		if mods, found := rewritten[e.ID]; found {
+			e.Modifiers = mods
 		}
 		out = append(out, e)
 	}
