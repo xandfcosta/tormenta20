@@ -2395,7 +2395,8 @@
               "class.cavaleiro.estandarte"
             ],
             "powerChoices": {
-              "class.cavaleiro.autoridade-feudal": ["fortao"]
+              "class.cavaleiro.autoridade-feudal": ["fortao"],
+              "class.cavaleiro.titulo": ["guardiao"]
             },
             "strength": 4,
             "dexterity": 0,
