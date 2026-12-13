@@ -44,7 +44,12 @@ func writtenCost(spec book.Activation, stance *stanceState, cost engine.AbilityC
 	if book.CostIsVariable(spec) {
 		return action + " · PM variável"
 	}
-	return action + " · " + strconv.Itoa(book.UsePrice(spec, cost, book.Use{})) + " PM"
+	pm := book.UsePrice(spec, cost, book.Use{})
+	// O CUSTO EM PV vem no lugar dos 0 PM, que diriam que o uso é de graça (a forma guardiã, p69).
+	if spec.HPCost != nil && pm == 0 {
+		return action + " · " + spec.HPCost.Dice + " PV"
+	}
+	return action + " · " + strconv.Itoa(pm) + " PM"
 }
 
 // stepsMore é o "+" do preço, e ele pergunta ao PERSONAGEM e não ao catálogo.

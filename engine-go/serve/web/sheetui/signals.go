@@ -117,6 +117,9 @@ type Signals struct {
 	// BlastTotal é o total que a mesa rolou na mão para o que o encanto dispara em vez do golpe (os 6d6 da
 	// bola de fogo da Flamejante, p335). O zero é "não informado", pela razão do d20: 6d6 não tira zero.
 	BlastTotal *int64 `json:"blast_total"`
+	// PowerHPTotal é o total que a mesa rolou na mão para o custo em PV do Usar (a forma guardiã do Homúnculo,
+	// p69); zero, o app rola.
+	PowerHPTotal *int64 `json:"power_hp_total"`
 	// ItemEnchants são os encantos escolhidos no diálogo do MESTRE, e ItemEnchantAgainst o tipo de criatura
 	// da Anticriatura (p335). Só o gesto do mestre os lê (`enchantsTheItem`); o diálogo de melhorias, que é
 	// do jogador, não.

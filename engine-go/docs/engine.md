@@ -613,6 +613,14 @@ descanso, pelo Tirar ou por um caminho que ainda não existe — o leva em casca
 ativação, e o parceiro que ele mantém nunca fica ausente (`Partner.KeptBy`, que a folha escreve). O Usar desse
 poder recusa sem cobrar, porque não há quem chamar.
 
+**A FORMA do parceiro é um tipo a mais enquanto o efeito do Usar vive** (decisão do dono): na forma guardiã, o
+Homúnculo (p69) é também guardião iniciante até o fim da cena. O `PartnerGrant.Shape` diz o tipo e a ativação, e a
+ativação é uma concessão `book.GrantPartnerShape`, que grava a linha em vigor como a chamada grava. O `shapePartner`
+põe o tipo no MESMO parceiro, que continua numa vaga só; um segundo parceiro disputaria o limite. O Usar da forma
+custa PV (`Activation.HPCost`): o `rollTheHPCost` rola o dado, ou confere o total que a mesa rolou na mão, ANTES da
+transação, para o total impossível ser recusado sem cobrar nada; o PV sai como o Dano da ficha, a poça temporária
+primeiro (p106), e a rolagem vai à faixa da mesa como a ação de uma magia.
+
 **A montaria só dá o benefício MONTADA** (p261). A espécie é o tipo dela (`PartnerType.Mount`, com os tamanhos), e o
 patamar traz o deslocamento e o voo. O `settleTheMount` dá o VEREDITO num lugar só: se o parceiro se monta
 (`Rideable`; o grifo filhote, não), em que porte leva o personagem, por que não pode montá-lo agora

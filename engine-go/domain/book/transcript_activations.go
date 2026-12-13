@@ -18,6 +18,7 @@ func activationsFromTranscript() []Activation {
 			PmCost:        a.PMCost,
 			Uses:          engine.CopyOf(a.Uses),
 			GivesMovement: a.GivesMovement,
+			HPCost:        engine.CopyOf(a.HPCost),
 			Flag:          a.Flag,
 			StanceGroup:   a.StanceGroup,
 			RequiresFlag:  a.RequiresFlag,
