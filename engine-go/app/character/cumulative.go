@@ -2,11 +2,11 @@ package character
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"slices"
 
 	"t20engine/domain/book"
+	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
@@ -127,35 +127,29 @@ func (p Plays) raiseOne(ctx context.Context, dto sheet.CharacterDTO, spec book.A
 	if step <= 0 {
 		return nil
 	}
-	mods := make([]map[string]any, 0, len(spec.Cumulative.Targets))
+	mods := make([]sheet.StoredModifier, 0, len(spec.Cumulative.Targets))
 	for _, target := range spec.Cumulative.Targets {
-		mods = append(mods, map[string]any{
-			"target": target,
-			"amount": amount + step,
-			// GAINED viaja no mesmo mapa e NÃO é campo de modificador: o motor o
-			// ignora, e o `withTempAmount` o preserva ao reescrever a poça — ele
-			// guarda o mapa cru justamente para não perder campo que não conhece.
-			"gained": nextGained,
-			// SEM TIPO, e o livro é quem decide: a p42 não dá tipo a este bônus,
-			// e bônus sem tipo SOMA com os outros (p105). Marcá-lo `morale` o
-			// faria disputar com o +3 da própria Fúria, e o maior venceria —
-			// o bárbaro acumularia até +3 sem ver número nenhum se mexer.
-			"bonusType": "untyped",
-			// SEM NOTA: a linha da aba Efeitos já se chama "Sangue dos
-			// Inimigos" (o `effectDisplayName` a resolve pela ativação), e cada
-			// modificador já diz o alvo dele — "Ataque +2", "Dano +2". Repetir
-			// o nome do poder em cada sub-linha seria a terceira vez que a
-			// mesma palavra aparece na mesma caixa.
-			"note": "",
+		mods = append(mods, sheet.StoredModifier{
+			Modifier: engine.Modifier{
+				Target: target,
+				Amount: amount + step,
+				// SEM TIPO, e o livro é quem decide: a p42 não dá tipo a este bônus,
+				// e bônus sem tipo SOMA com os outros (p105). Marcá-lo `morale` o
+				// faria disputar com o +3 da própria Fúria, e o maior venceria —
+				// o bárbaro acumularia até +3 sem ver número nenhum se mexer.
+				BonusType: "untyped",
+				// SEM NOTA: a linha da aba Efeitos já se chama "Sangue dos
+				// Inimigos" (o `effectDisplayName` a resolve pela ativação), e cada
+				// modificador já diz o alvo dele — "Ataque +2", "Dano +2". Repetir
+				// o nome do poder em cada sub-linha seria a terceira vez que a
+				// mesma palavra aparece na mesma caixa.
+			},
+			Gained: nextGained,
 		})
-	}
-	blob, err := json.Marshal(mods)
-	if err != nil {
-		return fmt.Errorf("escrever o bônus cumulativo de %q: %w", spec.ID, err)
 	}
 	if _, err := p.queries.UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
 		Characterid: dto.ID, Source: "power", Catalogid: spec.ID, Scope: "scene",
-		Modifiers: string(blob), Createdat: dbvalue.NowISO(),
+		Modifiers: sheet.StoredModifiersJSON(mods), Createdat: dbvalue.NowISO(),
 	}); err != nil {
 		return fmt.Errorf("gravar o bônus cumulativo de %q em +%d: %w", spec.ID, amount+step, err)
 	}
@@ -180,11 +174,8 @@ func (p Plays) cumulativeNow(
 		if e.Catalogid != catalogID || e.Scope != "scene" {
 			continue
 		}
-		var mods []struct {
-			Amount int `json:"amount"`
-			Gained int `json:"gained"`
-		}
-		if json.Unmarshal([]byte(e.Modifiers), &mods) != nil || len(mods) == 0 {
+		mods, err := sheet.ParseStoredModifiers(e.Modifiers)
+		if err != nil || len(mods) == 0 {
 			return 0, 0, nil
 		}
 		return mods[0].Amount, mods[0].Gained, nil

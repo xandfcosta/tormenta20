@@ -70,14 +70,10 @@ func (p Plays) ApplySpellBuff(ctx context.Context, characterID int64, spellID, d
 func (p Plays) ApplyTempHpPool(
 	ctx context.Context, characterID int64, source, catalogID, scope string, howMuch int, note string,
 ) (sheet.EffectDTO, error) {
-	mods := []map[string]any{
-		{"target": map[string]any{"k": "tempHp"}, "amount": howMuch, "bonusType": "untyped", "note": note},
-	}
-	modJSON, _ := json.Marshal(mods)
-
 	eff, err := p.queries.UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
 		Characterid: characterID, Source: source, Catalogid: catalogID, Scope: scope,
-		Modifiers: string(modJSON), Createdat: dbvalue.NowISO(),
+		Modifiers: sheet.StoredModifiersJSON([]sheet.StoredModifier{sheet.TempPoolModifier(sheet.TempHpTarget, howMuch, note)}),
+		Createdat: dbvalue.NowISO(),
 	})
 	if err != nil {
 		return sheet.EffectDTO{}, fmt.Errorf("gravar a poça de %d PV temporários de %q: %w", howMuch, catalogID, err)
@@ -95,13 +91,12 @@ func (p Plays) ApplyTempPool(
 	if grant.Kind != book.GrantTempMP {
 		return p.ApplyTempHpPool(ctx, characterID, source, catalogID, grant.Scope, howMuch, "PV temporários")
 	}
-	mods := []map[string]any{
-		{"target": map[string]any{"k": "tempMp"}, "amount": howMuch, "bonusType": "untyped", "note": "PM temporários"},
-	}
-	modJSON, _ := json.Marshal(mods)
 	eff, err := p.queries.UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
 		Characterid: characterID, Source: source, Catalogid: catalogID, Scope: grant.Scope,
-		Modifiers: string(modJSON), Createdat: dbvalue.NowISO(),
+		Modifiers: sheet.StoredModifiersJSON([]sheet.StoredModifier{
+			sheet.TempPoolModifier(sheet.TempMpTarget, howMuch, "PM temporários"),
+		}),
+		Createdat: dbvalue.NowISO(),
 	})
 	if err != nil {
 		return sheet.EffectDTO{}, fmt.Errorf("gravar a poça de %d PM temporários de %q: %w", howMuch, catalogID, err)

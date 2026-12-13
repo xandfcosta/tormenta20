@@ -17,7 +17,7 @@ func listEffectRows(modifiers ...string) []sqlcgen.ListActiveEffectsByCharacterR
 func pool(EffectID, Amount int, Pure bool) TempPool {
 	return TempPool{
 		EffectID: int64(EffectID), Amount: Amount, Pure: Pure,
-		Mods: []map[string]any{{"target": map[string]any{"k": "tempHp"}, "amount": float64(Amount)}},
+		Mods: []StoredModifier{TempPoolModifier(TempHpTarget, Amount, "")},
 	}
 }
 

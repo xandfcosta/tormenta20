@@ -1,7 +1,6 @@
 package sheet
 
 import (
-	"encoding/json"
 	"sort"
 
 	"t20engine/infra/db/sqlcgen"
@@ -56,7 +55,7 @@ type TempPool struct {
 	Scope     string
 	Amount    int
 	Pure      bool
-	Mods      []map[string]any // guardado CRU, para uma reescrita não perder campo
+	Mods      []StoredModifier
 }
 
 // DamageDrain é uma poça drenada pelo dano, e quanto saiu dela.
@@ -86,9 +85,8 @@ type EffectModifierWrite struct {
 
 // ParseTempPools lê as poças de UM alvo nas linhas de efeito ativo.
 //
-// Os modificadores viajam num JSON, e ela guarda o mapa CRU de cada um: uma
-// reescrita depois precisa devolver todos os campos, inclusive os que este
-// código não conhece.
+// Ela guarda os modificadores da linha inteiros, e não só o da poça: uma
+// reescrita depois precisa devolver todos eles.
 func ParseTempPools(target string, rows []sqlcgen.ListActiveEffectsByCharacterRow) []TempPool {
 	pools := []TempPool{}
 	for _, row := range rows {
@@ -105,7 +103,7 @@ func ParseTempPools(target string, rows []sqlcgen.ListActiveEffectsByCharacterRo
 }
 
 // readTempPool lê UMA linha de efeito: quanto daquele vital ela carrega, se
-// ela é PURA, e os modificadores crus.
+// ela é PURA, e os modificadores dela.
 //
 // `ok` falso quer dizer "esta linha não é uma poça": JSON ilegível, nenhum
 // modificador de tempHp, ou um valor que não é positivo. Os três são o mesmo
@@ -115,16 +113,16 @@ func ParseTempPools(target string, rows []sqlcgen.ListActiveEffectsByCharacterRo
 // O PRIMEIRO modificador do alvo é o que vale. Uma linha com dois seria o
 // catálogo dizendo duas coisas sobre a mesma poça, e somá-los inventaria um
 // número que nenhuma fonte prometeu.
-func readTempPool(target, modifiers string) (int, bool, []map[string]any, bool) {
-	var mods []map[string]any
-	if json.Unmarshal([]byte(modifiers), &mods) != nil {
+func readTempPool(target, modifiers string) (int, bool, []StoredModifier, bool) {
+	mods, err := ParseStoredModifiers(modifiers)
+	if err != nil {
 		return 0, false, nil, false
 	}
 	amount, found, pure := 0, false, true
 	for _, m := range mods {
-		if IsTempModifier(target, m) {
+		if m.Target.K == target {
 			if !found {
-				amount, found = ToInt(m["amount"]), true
+				amount, found = m.Amount, true
 			}
 			continue
 		}
@@ -251,34 +249,15 @@ func PlanSpend(pools []TempPool, mpCurrent, amount int) SpendPlan {
 	}
 }
 
-// withTempAmount reescreve o valor do modificador daquele alvo e recodifica,
-// PRESERVANDO todos os outros campos.
-//
-// A ida e volta é por MAPA e não por struct tipada, e isso é deliberado: uma
-// struct só carrega os campos que ela declara, então um campo que este código
-// não conhece sumiria na regravação — em silêncio.
-func withTempAmount(target string, Mods []map[string]any, Amount int) string {
-	for _, m := range Mods {
-		if IsTempModifier(target, m) {
-			m["amount"] = Amount
+// withTempAmount reescreve o valor do modificador daquele alvo e recodifica a
+// linha, com todos os outros modificadores e campos dela.
+func withTempAmount(target string, mods []StoredModifier, amount int) string {
+	for i := range mods {
+		if mods[i].Target.K == target {
+			mods[i].Amount = amount
 		}
 	}
-	b, _ := json.Marshal(Mods)
-	return string(b)
-}
-
-// IsTempModifier diz se um modificador cru é da poça daquele alvo.
-func IsTempModifier(target string, m map[string]any) bool {
-	t, ok := m["target"].(map[string]any)
-	return ok && t["k"] == target
-}
-
-// ToInt lê um número de um modificador cru, que vem do JSON como `any`.
-func ToInt(v any) int {
-	if f, ok := v.(float64); ok {
-		return int(f)
-	}
-	return 0
+	return StoredModifiersJSON(mods)
 }
 
 // ── o MANA DISPONÍVEL, que é a pergunta de quem vai pagar ───────────────────

@@ -92,15 +92,10 @@ func (p Plays) TouchTempVital(ctx context.Context, row sqlcgen.Character, which 
 				amount += pool.Amount
 			}
 		}
-		modifiers, err := json.Marshal([]map[string]any{
-			{"target": map[string]any{"k": target}, "amount": amount, "bonusType": "untyped", "note": ""},
-		})
-		if err != nil {
-			return fmt.Errorf("escrever a poça de %s: %w", which, err)
-		}
 		if _, err := q.UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
 			Characterid: row.ID, Source: "rule", Catalogid: catalogID, Scope: "day",
-			Modifiers: string(modifiers), Createdat: dbvalue.NowISO(),
+			Modifiers: sheet.StoredModifiersJSON([]sheet.StoredModifier{sheet.TempPoolModifier(target, amount, "")}),
+			Createdat: dbvalue.NowISO(),
 		}); err != nil {
 			return fmt.Errorf("gravar %d temporários de %s: %w", amount, which, err)
 		}
