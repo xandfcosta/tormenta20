@@ -79,4 +79,35 @@ test.describe('Administração', () => {
     await expect(dialog).toBeHidden()
     await expect(trigger).toBeFocused()
   })
+
+  /**
+   * NA CONFIRMAÇÃO, OS BOTÕES DO PÉ FICAM JUNTOS E À DIREITA.
+   *
+   * O pé do diálogo empurra o destrutivo para a ponta oposta quando ele é ação
+   * de LADO (o Remover da folha do item, antes do Editar). Na confirmação ele é
+   * a ação principal e vem por último — e a mesma regra levava o Cancelar e o
+   * Apagar para a esquerda, com o espaço vazio à direita.
+   *
+   * E2E porque é leiaute real: a ordem dos botões e o `margin` só viram posição
+   * num navegador.
+   */
+  test('na confirmação de apagar, os botões do pé ficam juntos e à direita', async ({ page }) => {
+    await page.goto('/admin')
+    await page.getByRole('button', { name: /^Apagar a conta de/ }).first().click()
+    const foot = page.locator('#confirm .ds-dialog-foot')
+    await expect(foot).toBeVisible()
+
+    const layout = await foot.evaluate((el) => {
+      const box = el.getBoundingClientRect()
+      const padding = Number.parseFloat(getComputedStyle(el).paddingRight)
+      const buttons = [...el.querySelectorAll('.ds-button')].map((b) => b.getBoundingClientRect())
+      return {
+        rightGap: box.right - padding - buttons[buttons.length - 1].right,
+        widestGapBetween: Math.max(...buttons.slice(1).map((b, i) => b.left - buttons[i].right)),
+        gap: Number.parseFloat(getComputedStyle(el).columnGap),
+      }
+    })
+    expect(layout.rightGap, 'o último botão tem de encostar na borda direita do pé').toBeLessThanOrEqual(1)
+    expect(layout.widestGapBetween, 'os botões têm de ficar juntos, separados só pelo gap').toBeLessThanOrEqual(layout.gap + 1)
+  })
 })
