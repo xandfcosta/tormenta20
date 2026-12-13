@@ -3,10 +3,12 @@ package sheet
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
 	"t20engine/domain/book"
+	"t20engine/domain/engine"
 )
 
 // AS ESCOLHAS DAS HABILIDADES DE RAÇA (ALE-493): a Deformidade do lefou (p24) e
@@ -16,10 +18,9 @@ import (
 // escolha no catálogo, e o que se escolheu mora no blob da raça —
 // `raceAttributeChoices` da primária, a entrada da secundária em
 // `secondaryRaceChoices` —, em `abilityPicks`, pelo id da habilidade. O blob
-// guarda também a distribuição de atributo, e por isso toda escrita nele MESCLA
-// a chave dela em vez de regravar o objeto.
-
-const abilityPicksKey = "abilityPicks"
+// guarda também a distribuição de atributo e a ascendência, e por isso toda
+// escrita nele lê o blob inteiro pelo `engine.RaceChoice`, muda o campo dela e o
+// regrava.
 
 // tormentaSwap é o `swapFor` da Deformidade: um dos bônus vira um poder da
 // Tormenta.
@@ -30,11 +31,11 @@ const tormentaSwap = "tormenta-power"
 func RaceAbilityPicks(dto CharacterDTO) map[string][]string {
 	out := map[string][]string{}
 	for i, r := range dto.Races {
-		blob, found := raceBlobOf(dto, i, r.Race)
+		choice, found := raceChoiceOf(dto, i, r.Race)
 		if !found {
 			continue
 		}
-		for id, picks := range picksIn(blob) {
+		for id, picks := range choice.AbilityPicks {
 			out[id] = picks
 		}
 	}
@@ -50,11 +51,14 @@ func WithRaceAbilityPick(dto *CharacterDTO, abilityID, option string) error {
 	if at < 0 {
 		return fmt.Errorf("a habilidade %q não é de nenhuma raça desta ficha", abilityID)
 	}
-	blob, found := raceBlobOf(*dto, at, race)
+	choice, found := raceChoiceOf(*dto, at, race)
 	if !found {
 		return fmt.Errorf("%s é raça secundária não aplicada: as habilidades dela não valem", book.RaceLabel(race))
 	}
-	picks := picksIn(blob)
+	picks := maps.Clone(choice.AbilityPicks)
+	if picks == nil {
+		picks = map[string][]string{}
+	}
 	if i := slices.Index(picks[abilityID], option); i >= 0 {
 		picks[abilityID] = slices.Delete(slices.Clone(picks[abilityID]), i, i+1)
 		// Devolver a habilidade emprestada leva a escolha dela junto: escolha
@@ -66,52 +70,39 @@ func WithRaceAbilityPick(dto *CharacterDTO, abilityID, option string) error {
 	if len(picks[abilityID]) == 0 {
 		delete(picks, abilityID)
 	}
-	raw, err := json.Marshal(picks)
-	if err != nil {
-		return err
-	}
-	blob[abilityPicksKey] = raw
-	return writeRaceBlob(dto, at, race, blob)
+	choice.AbilityPicks = picks
+	return writeRaceChoice(dto, at, race, choice)
 }
 
-// WithFloatingPicks grava a distribuição de atributo da raça primária no blob dela.
+// WithFloatingPicks grava a distribuição de atributo da raça primária no blob dela, mantendo a ascendência e
+// as escolhas das habilidades, que moram no mesmo blob.
 //
 //	blob, err := WithFloatingPicks(dto.RaceAttributeChoices, []string{"for", "des", "con"})
 func WithFloatingPicks(blob string, picks []string) (string, error) {
-	raw, err := json.Marshal(picks)
-	if err != nil {
-		return "", err
-	}
-	return withRaceKey(blob, "floatingPicks", raw)
+	choice := engine.ParseRaceChoice(blob)
+	choice.FloatingPicks = picks
+	written, err := json.Marshal(choice)
+	return string(written), err
 }
 
 // WithAncestry grava a metade escolhida de uma raça de ascendência no blob da raça primária.
 //
 //	blob, err := WithAncestry(dto.RaceAttributeChoices, "elfo")
 func WithAncestry(blob, ancestry string) (string, error) {
-	raw, err := json.Marshal(ancestry)
-	if err != nil {
-		return "", err
-	}
-	return withRaceKey(blob, "ascendencia", raw)
-}
-
-// withRaceKey grava UMA chave no blob da raça primária, mantendo as outras: a
-// distribuição de atributo e a ascendência moram com as escolhas das
-// habilidades, e regravar o objeto as apagaria. As chaves são as que o motor lê
-// no `rawRaceChoice`.
-func withRaceKey(blob, key string, raw json.RawMessage) (string, error) {
-	object := objectOf(blob)
-	object[key] = raw
-	out, err := json.Marshal(object)
-	return string(out), err
+	choice := engine.ParseRaceChoice(blob)
+	choice.Ancestry = ancestry
+	written, err := json.Marshal(choice)
+	return string(written), err
 }
 
 // HasRaceAbilityPicks diz se algum blob de raça guarda escolha de habilidade —
 // o atalho que poupa carregar a ficha nos gestos que podem invalidá-la.
 func HasRaceAbilityPicks(raceAttributeChoices, secondaryRaceChoices string) bool {
-	return strings.Contains(raceAttributeChoices, abilityPicksKey) ||
-		strings.Contains(secondaryRaceChoices, abilityPicksKey)
+	if len(engine.ParseRaceChoice(raceAttributeChoices).AbilityPicks) > 0 {
+		return true
+	}
+	return slices.ContainsFunc(engine.ParseSecondaryRaceChoices(secondaryRaceChoices),
+		func(entry engine.SecondaryRaceChoice) bool { return len(entry.AbilityPicks) > 0 })
 }
 
 // raceAbilityPicksFit confere as escolhas contra o catálogo e a ficha: só de
@@ -271,67 +262,35 @@ func raceWithAbility(dto CharacterDTO, abilityID string) (int, string) {
 	return -1, ""
 }
 
-// raceBlobOf é o blob da raça na posição `at`: o `raceAttributeChoices` da
+// raceChoiceOf é a escolha da raça na posição `at`: o `raceAttributeChoices` da
 // primária, ou a entrada da secundária — que só existe quando ela foi aplicada.
-func raceBlobOf(dto CharacterDTO, at int, race string) (map[string]json.RawMessage, bool) {
+func raceChoiceOf(dto CharacterDTO, at int, race string) (engine.RaceChoice, bool) {
 	if at == 0 {
-		return objectOf(dto.RaceAttributeChoices), true
+		return engine.ParseRaceChoice(dto.RaceAttributeChoices), true
 	}
-	for _, entry := range secondaryEntries(dto.SecondaryRaceChoices) {
-		if raceOfEntry(entry) == race {
-			return entry, true
+	for _, entry := range engine.ParseSecondaryRaceChoices(dto.SecondaryRaceChoices) {
+		if entry.Race == race {
+			return entry.RaceChoice, true
 		}
 	}
-	return nil, false
+	return engine.RaceChoice{}, false
 }
 
-func writeRaceBlob(dto *CharacterDTO, at int, race string, blob map[string]json.RawMessage) error {
+func writeRaceChoice(dto *CharacterDTO, at int, race string, choice engine.RaceChoice) error {
 	if at == 0 {
-		raw, err := json.Marshal(blob)
-		dto.RaceAttributeChoices = string(raw)
+		written, err := json.Marshal(choice)
+		dto.RaceAttributeChoices = string(written)
 		return err
 	}
-	entries := secondaryEntries(dto.SecondaryRaceChoices)
-	for i, entry := range entries {
-		if raceOfEntry(entry) == race {
-			entries[i] = blob
+	entries := engine.ParseSecondaryRaceChoices(dto.SecondaryRaceChoices)
+	for i := range entries {
+		if entries[i].Race == race {
+			entries[i].RaceChoice = choice
 		}
 	}
-	raw, err := json.Marshal(entries)
-	dto.SecondaryRaceChoices = string(raw)
+	written, err := json.Marshal(entries)
+	dto.SecondaryRaceChoices = string(written)
 	return err
-}
-
-func picksIn(blob map[string]json.RawMessage) map[string][]string {
-	picks := map[string][]string{}
-	if raw, found := blob[abilityPicksKey]; found && json.Unmarshal(raw, &picks) != nil {
-		return map[string][]string{}
-	}
-	return picks
-}
-
-// objectOf lê um blob de objeto; torto ou vazio vira objeto vazio, como os
-// irmãos.
-func objectOf(blob string) map[string]json.RawMessage {
-	object := map[string]json.RawMessage{}
-	if json.Unmarshal([]byte(blob), &object) != nil || object == nil {
-		return map[string]json.RawMessage{}
-	}
-	return object
-}
-
-func secondaryEntries(blob string) []map[string]json.RawMessage {
-	entries := []map[string]json.RawMessage{}
-	if json.Unmarshal([]byte(blob), &entries) != nil {
-		return []map[string]json.RawMessage{}
-	}
-	return entries
-}
-
-func raceOfEntry(entry map[string]json.RawMessage) string {
-	var race string
-	_ = json.Unmarshal(entry["race"], &race)
-	return race
 }
 
 // RaceAbilityChoice é uma habilidade com escolha de uma raça da ficha, com o
@@ -349,7 +308,7 @@ func RaceAbilityChoices(dto CharacterDTO) []RaceAbilityChoice {
 	out := []RaceAbilityChoice{}
 	for i, r := range dto.Races {
 		traits, found := book.RaceTraitsByKey()[r.Race]
-		if _, applied := raceBlobOf(dto, i, r.Race); !found || !applied {
+		if _, applied := raceChoiceOf(dto, i, r.Race); !found || !applied {
 			continue
 		}
 		for _, ability := range traits.Abilities {
@@ -395,11 +354,6 @@ func TrainsOnPick(dto CharacterDTO, abilityID, option string) string {
 // raceAncestry é a ascendência escolhida para a raça na posição `at` — a do
 // suraggel, guardada com a distribuição de atributo (ALE-505).
 func raceAncestry(dto CharacterDTO, at int, race string) string {
-	blob, found := raceBlobOf(dto, at, race)
-	if !found {
-		return ""
-	}
-	var ancestry string
-	_ = json.Unmarshal(blob["ascendencia"], &ancestry)
-	return ancestry
+	choice, _ := raceChoiceOf(dto, at, race)
+	return choice.Ancestry
 }

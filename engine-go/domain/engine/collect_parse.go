@@ -96,14 +96,7 @@ type raceAttrChoice struct {
 	present      bool
 }
 
-// rawRaceChoice is the on-disk JSON shape shared by primary + secondary choices.
-type rawRaceChoice struct {
-	FloatingPicks []string            `json:"floatingPicks"`
-	Ancestry      string              `json:"ascendencia"`
-	AbilityPicks  map[string][]string `json:"abilityPicks"`
-}
-
-func (r rawRaceChoice) toChoice() raceAttrChoice {
+func (r RaceChoice) toChoice() raceAttrChoice {
 	return raceAttrChoice{
 		floatingPicks: r.FloatingPicks,
 		ancestry:      r.Ancestry,
@@ -115,29 +108,18 @@ func (r rawRaceChoice) toChoice() raceAttrChoice {
 // parseRaceAttributeChoices: the primary race's attribute
 // choices. Always returns a present choice (empty on bad JSON), like the TS.
 func parseRaceAttributeChoices(raw string) raceAttrChoice {
-	var r rawRaceChoice
-	if err := json.Unmarshal([]byte(raw), &r); err != nil {
-		return raceAttrChoice{floatingPicks: []string{}, present: true}
-	}
-	return r.toChoice()
+	return ParseRaceChoice(raw).toChoice()
 }
 
 // parseSecondaryRaceChoices: opted-in secondary races keyed by
 // race name. Non-arrays / bad JSON → empty map.
 func parseSecondaryRaceChoices(raw string) map[string]raceAttrChoice {
-	var arr []struct {
-		Race string `json:"race"`
-		rawRaceChoice
-	}
-	if err := json.Unmarshal([]byte(raw), &arr); err != nil {
-		return map[string]raceAttrChoice{}
-	}
 	out := map[string]raceAttrChoice{}
-	for _, e := range arr {
+	for _, e := range ParseSecondaryRaceChoices(raw) {
 		if e.Race == "" {
 			continue
 		}
-		out[e.Race] = e.rawRaceChoice.toChoice()
+		out[e.Race] = e.RaceChoice.toChoice()
 	}
 	return out
 }
