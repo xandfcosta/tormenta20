@@ -256,6 +256,8 @@ type GrantedPower struct {
 	Name          string         `json:"name"`
 	Modifiers     []Modifier     `json:"modifiers"`
 	NaturalWeapon *NaturalWeapon `json:"naturalWeapon"`
+	// Partner é o parceiro que o poder concedido dá: o cadáver do Zumbificar (p136).
+	Partner *PartnerGrant `json:"partner"`
 }
 
 // RaceAttributeEntry é a entrada de raça do livro (`transcript.Races`) — o MESMO

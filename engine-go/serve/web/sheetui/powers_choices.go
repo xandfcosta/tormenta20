@@ -48,8 +48,9 @@ type devotionChoice struct {
 	// Powers são os poderes do deus escolhido, e NoGrant diz quem escolheu uma devoção sem poder.
 	Powers  []grantedPowerRow
 	NoGrant string
-	// Limit é quantos poderes o deus dá a esta ficha, e Held quantos dele foram escolhidos.
-	Limit, Held int
+	// Limit é quantos poderes o deus dá a esta ficha, e Held quantos dele foram escolhidos. Unpicked são os
+	// marcados cuja escolha falta: o Zumbificar sem o tipo do cadáver.
+	Limit, Held, Unpicked int
 	// OldPowers são os guardados que não são do deus de agora: só uma ficha de antes de a troca tirá-los
 	// chega assim.
 	OldPowers []grantedPowerRow
@@ -87,6 +88,8 @@ type grantedPowerRow struct {
 	// ID é o que o gesto leva na rota e o que a ficha guarda; o Name é o que a tela mostra.
 	ID, Name, Detail string
 	Active           bool
+	// Options são as opções do poder marcado que pede escolha: os tipos do cadáver do Zumbificar (p136).
+	Options []powerOption
 }
 
 // raceChoiceCard é o que uma raça pede: o bônus de atributo e as variantes.
@@ -335,10 +338,16 @@ func devotionChoiceOf(dto sheet.CharacterDTO) devotionChoice {
 		return choice
 	}
 	choice.Name = book.DevotionName(god)
+	picks := sheet.PowerPicks(dto.PowerChoices)
 	for _, power := range offered {
-		choice.Powers = append(choice.Powers, grantedPowerRow{
-			ID: power.ID, Name: power.Name, Detail: power.Description, Active: slices.Contains(held, power.ID),
-		})
+		row := grantedPowerRow{ID: power.ID, Name: power.Name, Detail: power.Description, Active: slices.Contains(held, power.ID)}
+		if withChoice, chooses := book.PowerWithChoice(power.ID); chooses && row.Active {
+			row.Options = optionsOf(withChoice, picks, nil)
+			if len(picks[power.ID]) == 0 {
+				choice.Unpicked++
+			}
+		}
+		choice.Powers = append(choice.Powers, row)
 	}
 	if len(choice.Powers) == 0 {
 		choice.NoGrant = book.DevotionWritten(god) + " não recebe poder concedido."

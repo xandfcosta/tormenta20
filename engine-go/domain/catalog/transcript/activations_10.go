@@ -262,6 +262,7 @@ var activationsPart10 = []Activation{
 		Action: "completa",
 		PMCost: PMCost{Fixed: 3},
 		Uses:   nil,
+		Grant:  &ActivationGrant{Kind: "partner", Scope: "day"},
 	},
 	{
 		ID:     "deus.thwor.almejar-o-impossivel",

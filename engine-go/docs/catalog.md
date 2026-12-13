@@ -188,7 +188,9 @@ caminhos e deuses por classe se conferem na gravação, não só no diálogo.
   (`sheet.ExtraGrantedPowers`, somado no `UsedPowerSlots`).
 - **Poder GERAL com escolha** (Foco em Perícia, Foco em Arma) passa por
   `book.PowerWithChoice`; a escolha vinda da origem é grátis
-  (`sheet.FreePicks`).
+  (`sheet.FreePicks`). O poder CONCEDIDO com escolha (o tipo do cadáver do
+  Zumbificar, p136) também: a escolha mora sob o id que o `godPowers` guarda,
+  se faz no passo Devoção e não ocupa vaga, porque o poder já é da ficha.
 - **O poder que a ORIGEM deixa escolher** ("um poder de combate a sua escolha",
   p91) mora no `powerChoices` sob o id do benefício, e quem o confere é o
   `originPicksFit`, e não o `powerPicksFit`: o benefício marcado na origem da

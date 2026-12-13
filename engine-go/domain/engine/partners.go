@@ -275,6 +275,12 @@ func (r *Ruleset) partnerSources(ch Character, owned []classPowerAtLevel) []part
 			out = append(out, partnerSource{id: power.ID, name: power.Name, grant: power.Partner, level: ch.Level, pickedIsTheType: true})
 		}
 	}
+	// O poder CONCEDIDO conta o nível do personagem, como o geral: não há classe que o conceda.
+	for _, id := range ch.GodPowers {
+		if power := r.grantedPowerByID(id); power != nil && power.Partner != nil {
+			out = append(out, partnerSource{id: power.ID, name: power.Name, grant: power.Partner, level: ch.Level, pickedIsTheType: true})
+		}
+	}
 	if origin := r.getOrigin(ch.Origin); origin != nil && origin.UniquePower.Partner != nil &&
 		slices.Contains(parseChoiceSet(ch.OriginChoices).list, origin.UniquePower.ID) {
 		unique := origin.UniquePower

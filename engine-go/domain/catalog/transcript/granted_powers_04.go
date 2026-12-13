@@ -56,6 +56,19 @@ var grantedPowersPart04 = []GrantedPower{
 		Description: "Você pode gastar uma ação completa e 3 PM para reanimar o cadáver de uma criatura Pequena ou Média adjacente por um dia. O cadáver funciona como um parceiro iniciante do tipo a sua escolha entre combatente, fortão ou guardião. Além disso, quando sofre dano, você pode sacrificar esse parceiro; se fizer isso, você sofre apenas metade do dano, mas o cadáver é destruído.",
 		BookPage:    136,
 		UID:         "pwr_atmcruducq",
+		Choice: &PowerChoice{
+			Kind:  "companion",
+			Label: "Tipo de parceiro",
+			Options: []PowerChoiceOption{
+				{ID: "combatente", Name: "Combatente"},
+				{ID: "fortao", Name: "Fortão"},
+				{ID: "guardiao", Name: "Guardião"},
+			},
+		},
+		Partner: &PartnerGrant{
+			Tiers:        []PartnerTierAt{{Level: 1, Tier: "iniciante"}},
+			PresentWhile: "deus.tenebra.zumbificar",
+		},
 	},
 	{
 		ID:          "almejar-o-impossivel",

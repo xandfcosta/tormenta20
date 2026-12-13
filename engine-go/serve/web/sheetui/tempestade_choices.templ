@@ -268,6 +268,15 @@ templ devotionStepBody(v View, d devotionChoice) {
 					<span class="ds-level-text">
 						<span class="ds-row-title">{ power.Name }</span>
 						<span class="ds-row-meta ds-level-detail">{ power.Detail }</span>
+						if len(power.Options) > 0 {
+							<span class="ds-options ds-pick-options">
+								for _, o := range power.Options {
+									@ds.Option(o.Count > 0, templ.Attributes{"aria-label": power.Name + ": " + o.Label, "data-on:click": sheetPost(v, "/poderes/escolha/"+url.PathEscape(power.ID)+"/"+o.Value)}) {
+										{ o.Written() }
+									}
+								}
+							</span>
+						}
 					</span>
 					@ds.Option(power.Active, templ.Attributes{"aria-label": "Escolher " + power.Name, "data-on:click": sheetPost(v, "/poderes/poder-concedido/"+url.PathEscape(power.ID))}) {
 						Escolher
