@@ -24,7 +24,7 @@ func (p Plays) rollTheHPCost(spec book.Activation, told *int) (*SpellCast, error
 	if err != nil {
 		return nil, err
 	}
-	return &SpellCast{Name: spec.Name, Kind: live.RollOfTheAction, Option: spec.HPCost.Buys, Parts: rolled}, nil
+	return &SpellCast{Name: spec.Name, Kind: live.RollOfThePower, Option: spec.HPCost.Buys, Parts: rolled}, nil
 }
 
 // loseHitPoints tira PV da ficha como um gasto de verdade: a poça temporária paga primeiro (p106).

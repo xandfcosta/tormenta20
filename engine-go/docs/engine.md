@@ -619,7 +619,7 @@ ativação é uma concessão `book.GrantPartnerShape`, que grava a linha em vigo
 põe o tipo no MESMO parceiro, que continua numa vaga só; um segundo parceiro disputaria o limite. O Usar da forma
 custa PV (`Activation.HPCost`): o `rollTheHPCost` rola o dado, ou confere o total que a mesa rolou na mão, ANTES da
 transação, para o total impossível ser recusado sem cobrar nada; o PV sai como o Dano da ficha, a poça temporária
-primeiro (p106), e a rolagem vai à faixa da magia como a ação de uma magia. A
+primeiro (p106), e a rolagem vai à faixa da magia como o PV que um poder custou (`live.RollOfThePower`). A
 faixa leva a ORIGEM da rolagem em `SpellCastRoll.Source` — a magia, o poder, a origem da marca do perigo —, e quem
 diz o que ela é, é o `Kind`; o nome da família ficou o da magia, que foi a primeira.
 

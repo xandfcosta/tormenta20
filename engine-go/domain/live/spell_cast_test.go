@@ -20,6 +20,8 @@ func TestTheSpellBandHeadComesFromTheKindOfRoll(t *testing.T) {
 			"Arwen · Mão Poderosa de Talude · Esmagar"},
 		{"a marca na fila", SpellCastRoll{Kind: RollOfTheMark, Who: "Arwen", Source: "Flecha Ácida", Moment: "inicio", Target: "Ogro"},
 			"Arwen · Flecha Ácida · início do turno de Ogro"},
+		{"o PV que um poder custou", SpellCastRoll{Kind: RollOfThePower, Who: "Lin", Source: "Homúnculo", Option: "forma guardiã"},
+			"Lin · Homúnculo · forma guardiã"},
 		{"a condição Em Chamas", SpellCastRoll{Kind: RollOfTheCondition, Condition: "Em Chamas", Moment: "inicio", Target: "Ogro"},
 			"Ogro · Em Chamas · início do turno"},
 	} {

@@ -65,6 +65,8 @@ const (
 	RollOfTheAction    SpellBandKind = "action"
 	RollOfTheMark      SpellBandKind = "mark"
 	RollOfTheCondition SpellBandKind = "condition"
+	// RollOfThePower é o PV que o Usar de um poder custou: "Lin · Homúnculo · forma guardiã", 1d6 (p69).
+	RollOfThePower SpellBandKind = "power"
 )
 
 // Head é a cabeça da faixa, escrita pelo tipo da rolagem: "Arwen · Flecha Ácida · início do turno de Ogro".
@@ -74,7 +76,7 @@ func (r SpellCastRoll) Head() string {
 	switch r.Kind {
 	case RollOfTheTurn:
 		return r.Who + " · " + r.Source + " · " + MomentWritten(r.Moment)
-	case RollOfTheAction:
+	case RollOfTheAction, RollOfThePower:
 		return r.Who + " · " + r.Source + " · " + r.Option
 	case RollOfTheMark:
 		// A marca do PERIGO não tem conjurador, e a cabeça começa pela origem.

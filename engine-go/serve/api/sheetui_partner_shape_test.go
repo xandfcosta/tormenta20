@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"t20engine/domain/live"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 )
@@ -49,6 +50,9 @@ func TestTheGuardianShapeCostsTheHitPointsTheTableRolled(t *testing.T) {
 	band := stateOf(t, f.s.sessions, f.sessionID).LastSpellCast
 	if band == nil || len(band.Parts) != 1 {
 		t.Fatalf("a faixa da mesa não informou o custo da forma: %+v", band)
+	}
+	if band.Kind != live.RollOfThePower {
+		t.Errorf("a faixa do custo da forma saiu do tipo %q; ela é o PV que um poder custou", band.Kind)
 	}
 	if part := band.Parts[0]; part.Dice != "1d6" || part.Total != 4 || !part.ByHand || !strings.Contains(band.Head(), "Homúnculo") {
 		t.Errorf("a faixa diz %q %+v; want os 4 PV de 1d6 da mesa, pelo Homúnculo", band.Head(), part)
