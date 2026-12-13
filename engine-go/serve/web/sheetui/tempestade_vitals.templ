@@ -67,16 +67,14 @@ templ vitalDialog(v View, which, title string, vital sheetVital, kind ds.MeterKi
 			<div class="ds-vital-amount">
 				<input id={ "vital-" + which + "-amount" } class="ds-input" type="number" inputmode="numeric" min="1" data-bind:vital_amount/>
 				if which == "pv" {
-					@vitalAmountButton(v, which, -1, "Dano")
-					@vitalAmountButton(v, which, +1, "Cura")
+					@vitalAmountButton(v, which, vitalAmountPost(v, which, -1), "Dano")
+					@vitalAmountButton(v, which, vitalAmountPost(v, which, +1), "Cura")
 					for _, sacrifice := range vital.Sacrifices {
-						@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": "$vital_amount > 0 && " + sheetPostWith(v, "/vitais/pv/sacrificio/"+sacrifice.CalledBy+"/§", "$vital_amount") + "; document.getElementById('vital-" + which + "').close(); $vital_amount = ''"}) {
-							{ "Dano, sacrificando " + sacrifice.Label }
-						}
+						@vitalAmountButton(v, which, vitalSacrificePost(v, sacrifice.CalledBy), "Dano, sacrificando "+sacrifice.Label)
 					}
 				} else {
-					@vitalAmountButton(v, which, -1, "Gastar")
-					@vitalAmountButton(v, which, +1, "Recuperar")
+					@vitalAmountButton(v, which, vitalAmountPost(v, which, -1), "Gastar")
+					@vitalAmountButton(v, which, vitalAmountPost(v, which, +1), "Recuperar")
 				}
 			</div>
 		</div>
@@ -116,8 +114,9 @@ templ vitalDialog(v View, which, title string, vital sheetVital, kind ds.MeterKi
 	}
 }
 
-templ vitalAmountButton(v View, which string, sign int, label string) {
-	@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": vitalAmountPost(v, which, sign) + "; document.getElementById('vital-" + which + "').close(); $vital_amount = ''"}) {
+// vitalAmountButton é um gesto com o valor do campo — o Dano, a Cura, o sacrifício —, que fecha o diálogo e o esvazia.
+templ vitalAmountButton(v View, which, post, label string) {
+	@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": post + "; document.getElementById('vital-" + which + "').close(); $vital_amount = ''"}) {
 		{ label }
 	}
 }
