@@ -15,8 +15,9 @@ import (
 // velho só chega lá migrando — o que mudaria o arquivo que o dono guardou. E abrir é o bastante para o SQLite
 // escrever: o `-shm` do WAL nasce ao lado do arquivo. Quem apaga a cópia é quem passou o `dir`.
 //
-// A garantia de "nada se grava" vem daqui, do banco, e não de cada tela: `mode=ro` recusa a escrita no
-// SQLite, e `query_only` a recusa também no que o driver tentasse por fora do arquivo.
+// Esta é a trava do BANCO, uma das duas que garantem que nada se grava sobre o backup (a outra é do desvio
+// de pedidos; ver `docs/infra.md`): `mode=ro` recusa a escrita no SQLite, e `query_only` a recusa também
+// no que o driver tentasse por fora do arquivo.
 //
 //	view, err := db.OpenReadOnlyCopy("../backups/t20-production-20261213-123057.db", os.TempDir())
 func OpenReadOnlyCopy(backup, dir string) (*sql.DB, error) {
