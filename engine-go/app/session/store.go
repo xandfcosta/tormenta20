@@ -157,23 +157,33 @@ func (st *Store) applyLocked(ctx context.Context, sessionID int64, fn func(*live
 }
 
 func (st *Store) AddInitiativeEntry(ctx context.Context, sessionID int64, e live.InitiativeEntry) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, events.CombatantJoined{SessionID: sessionID, EntryID: e.ID},
-		func(s *live.SessionRuntimeState) error { return live.AddEntry(s, e, st.newID) })
+	return st.record(ctx, sessionID, events.CombatantJoined{SessionID: sessionID, EntryID: e.ID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			joined, err := live.NewEntryJoined(s, e, st.newID)
+			return []live.SessionFact{joined}, err
+		})
 }
 
 func (st *Store) UpsertInitiativeEntry(ctx context.Context, sessionID int64, e live.InitiativeEntry) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, events.CombatantJoined{SessionID: sessionID, EntryID: e.ID},
-		func(s *live.SessionRuntimeState) error { return live.UpsertCharacterEntry(s, e, st.newID) })
+	return st.record(ctx, sessionID, events.CombatantJoined{SessionID: sessionID, EntryID: e.ID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			fact, err := live.CharacterEntryFact(s, e, st.newID)
+			return []live.SessionFact{fact}, err
+		})
 }
 
 func (st *Store) UpdateInitiativeEntry(ctx context.Context, sessionID int64, entryID string, patch live.EntryPatch) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, events.CombatantChanged{SessionID: sessionID, EntryID: entryID},
-		func(s *live.SessionRuntimeState) error { return live.UpdateEntry(s, entryID, patch) })
+	return st.record(ctx, sessionID, events.CombatantChanged{SessionID: sessionID, EntryID: entryID},
+		func(*live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return []live.SessionFact{live.EntryPatched{EntryID: entryID, Patch: patch}}, nil
+		})
 }
 
 func (st *Store) RemoveInitiativeEntry(ctx context.Context, sessionID int64, entryID string) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, events.CombatantLeft{SessionID: sessionID, EntryID: entryID},
-		func(s *live.SessionRuntimeState) error { return live.RemoveEntry(s, entryID) })
+	return st.record(ctx, sessionID, events.CombatantLeft{SessionID: sessionID, EntryID: entryID},
+		func(*live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return []live.SessionFact{live.EntryLeft{EntryID: entryID}}, nil
+		})
 }
 
 // NextTurn passa a vez, e é UM gesto: a fila, os efeitos que acabam com a vez,
@@ -244,13 +254,35 @@ func (st *Store) unitGesture(
 	ctx context.Context, sessionID int64,
 	change func(context.Context, Unit, *live.SessionRuntimeState) error,
 ) (*live.SessionRuntimeState, error) {
+	return st.inUnit(ctx, sessionID, func(inUnit context.Context, u Unit) (*live.SessionRuntimeState, error) {
+		return u.Snapshots.Mutate(inUnit, sessionID,
+			func(s *live.SessionRuntimeState) error { return change(inUnit, u, s) })
+	})
+}
+
+// record é o gesto que já fala em FATOS: a decisão sai como fatos, e a
+// projeção e os fatos entram no mesmo commit (ver `SessionSnapshots.Record`).
+// Publica fora da trava, como o `apply`.
+func (st *Store) record(ctx context.Context, sessionID int64, ev events.Event,
+	decide func(*live.SessionRuntimeState) ([]live.SessionFact, error)) (*live.SessionRuntimeState, error) {
+	clone, err := st.inUnit(ctx, sessionID, func(inUnit context.Context, u Unit) (*live.SessionRuntimeState, error) {
+		return u.Snapshots.Record(inUnit, sessionID, decide)
+	})
+	if err != nil {
+		return nil, err
+	}
+	st.bus.Publish(ev)
+	return clone, nil
+}
+
+// inUnit abre a unidade do gesto sob a trava e numera o retrato que ela gravou.
+func (st *Store) inUnit(ctx context.Context, sessionID int64,
+	write func(context.Context, Unit) (*live.SessionRuntimeState, error)) (*live.SessionRuntimeState, error) {
 	st.Mu.Lock()
 	defer st.Mu.Unlock()
 	var clone *live.SessionRuntimeState
 	err := st.units.Do(ctx, func(u Unit) error {
-		inUnit := WithUnit(ctx, u)
-		saved, err := u.Snapshots.Mutate(inUnit, sessionID,
-			func(s *live.SessionRuntimeState) error { return change(inUnit, u, s) })
+		saved, err := write(WithUnit(ctx, u), u)
 		if err != nil {
 			return err
 		}

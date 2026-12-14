@@ -1086,3 +1086,16 @@ WHERE m.campaignId = ? AND ci.improvements <> '[]';
 SELECT * FROM characters
 WHERE ownerId = ? AND sourceCharacterId IS NOT NULL
 ORDER BY id;
+
+-- facts: o diario (ver a migracao 00045)
+
+-- name: AppendFact :exec
+INSERT INTO facts (timeline, position, kind, payload, actorId, recordedAt, sessionId, characterId)
+VALUES (sqlc.arg('timeline'), sqlc.arg('position'), sqlc.arg('kind'), sqlc.arg('payload'),
+        sqlc.narg('actorId'), sqlc.arg('recordedAt'), sqlc.narg('sessionId'), sqlc.narg('characterId'));
+
+-- name: TimelineHead :one
+SELECT CAST(COALESCE(MAX(position), 0) AS INTEGER) AS head FROM facts WHERE timeline = ?;
+
+-- name: TimelineFacts :many
+SELECT position, kind, payload, actorId, recordedAt FROM facts WHERE timeline = ? ORDER BY position;

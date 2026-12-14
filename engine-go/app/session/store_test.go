@@ -43,6 +43,30 @@ func (d *snapshotsDouble) Mutate(_ context.Context, _ int64,
 	return live.CloneState(draft), nil
 }
 
+func (d *snapshotsDouble) Record(ctx context.Context, sessionID int64,
+	decide func(*live.SessionRuntimeState) ([]live.SessionFact, error)) (*live.SessionRuntimeState, error) {
+	return d.Mutate(ctx, sessionID, func(s *live.SessionRuntimeState) error {
+		facts, err := decide(s)
+		if err != nil {
+			return err
+		}
+		for _, fact := range facts {
+			if err := live.ApplySessionFact(s, fact); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// unitsOver é a unidade sem transação do dublê: o gesto que fala em fatos só
+// corre dentro de uma unidade, e aqui ela entrega o retrato de mentira.
+type unitsOver struct{ snapshots SessionSnapshots }
+
+func (u unitsOver) Do(ctx context.Context, work func(Unit) error) error {
+	return work(Unit{Snapshots: u.snapshots, AfterCommit: func(install func()) { install() }})
+}
+
 // stateOf lê a mesa e FALHA ALTO quando a leitura é recusada.
 func stateOf(t *testing.T, store *Store, sessionID int64) *live.SessionRuntimeState {
 	t.Helper()
@@ -54,7 +78,7 @@ func stateOf(t *testing.T, store *Store, sessionID int64) *live.SessionRuntimeSt
 }
 
 func storeWithDouble(d *snapshotsDouble) *Store {
-	return NewStore(d, nil, func() string { return "id" }, nil, nil, &events.Bus{})
+	return NewStore(d, unitsOver{d}, func() string { return "id" }, nil, nil, &events.Bus{})
 }
 
 // A GRAVAÇÃO QUE FALHA RECUSA O COMANDO E NÃO DEIXA RASTRO NA MESA.

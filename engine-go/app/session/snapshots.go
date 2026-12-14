@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"t20engine/app/journal"
 	"t20engine/domain/live"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
@@ -53,6 +54,15 @@ type SessionSnapshots interface {
 	// que garante que a mudança parta do que está gravado.
 	Mutate(ctx context.Context, sessionID int64,
 		change func(*live.SessionRuntimeState) error) (*live.SessionRuntimeState, error)
+	// Record é o gesto que já fala em FATOS: lê a sessão, deixa `decide`
+	// decidir os fatos contra ela, aplica-os e grava a projeção e os fatos.
+	//
+	// Diferente do `Mutate`, ele SÓ se chama de dentro da unidade (`Units.Do`),
+	// que é quem põe as duas gravações no mesmo commit. E pode, porque o
+	// `decide` é PURO: o motivo de o `Mutate` não ter transação é a regra que
+	// escreve na ficha por outra conexão, e decidir um fato não escreve nada.
+	Record(ctx context.Context, sessionID int64,
+		decide func(*live.SessionRuntimeState) ([]live.SessionFact, error)) (*live.SessionRuntimeState, error)
 }
 
 // NewSnapshots é o retrato no SQLite deste app.
@@ -110,6 +120,38 @@ func (sn storedSnapshots) Mutate(ctx context.Context, sessionID int64,
 		return nil, fmt.Errorf("gravar a mesa da sessão %d: %w", sessionID, err)
 	}
 	return state, nil
+}
+
+func (sn storedSnapshots) Record(ctx context.Context, sessionID int64,
+	decide func(*live.SessionRuntimeState) ([]live.SessionFact, error)) (*live.SessionRuntimeState, error) {
+	var facts []live.SessionFact
+	var before *live.SessionRuntimeState
+	saved, err := sn.Mutate(ctx, sessionID, func(state *live.SessionRuntimeState) error {
+		before = live.CloneState(state)
+		decided, err := decide(state)
+		if err != nil {
+			return err
+		}
+		for _, fact := range decided {
+			if err := live.ApplySessionFact(state, fact); err != nil {
+				return err
+			}
+		}
+		facts = decided
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	recorded := make([]journal.Fact, len(facts))
+	for i, fact := range facts {
+		recorded[i] = fact
+	}
+	if err := journal.Append(ctx, sn.q, journal.SessionTimeline(sessionID),
+		func() journal.Fact { return live.SessionGenesis{State: *before} }, recorded...); err != nil {
+		return nil, err
+	}
+	return saved, nil
 }
 
 // parseRuntimeBlob lê um blob gravado e cai para um rastreador vazio quando ele

@@ -112,6 +112,39 @@ func (q *Queries) AddItemEnchantChoice(ctx context.Context, arg AddItemEnchantCh
 	return err
 }
 
+const appendFact = `-- name: AppendFact :exec
+
+INSERT INTO facts (timeline, position, kind, payload, actorId, recordedAt, sessionId, characterId)
+VALUES (?1, ?2, ?3, ?4,
+        ?5, ?6, ?7, ?8)
+`
+
+type AppendFactParams struct {
+	Timeline    string        `json:"timeline"`
+	Position    int64         `json:"position"`
+	Kind        string        `json:"kind"`
+	Payload     string        `json:"payload"`
+	ActorId     sql.NullInt64 `json:"actorId"`
+	RecordedAt  string        `json:"recordedAt"`
+	SessionId   sql.NullInt64 `json:"sessionId"`
+	CharacterId sql.NullInt64 `json:"characterId"`
+}
+
+// facts: o diario (ver a migracao 00045)
+func (q *Queries) AppendFact(ctx context.Context, arg AppendFactParams) error {
+	_, err := q.db.ExecContext(ctx, appendFact,
+		arg.Timeline,
+		arg.Position,
+		arg.Kind,
+		arg.Payload,
+		arg.ActorId,
+		arg.RecordedAt,
+		arg.SessionId,
+		arg.CharacterId,
+	)
+	return err
+}
+
 const bumpCharacterPowerUse = `-- name: BumpCharacterPowerUse :exec
 INSERT INTO character_power_uses (characterId, powerId, scope, used)
 VALUES (?, ?, ?, 1)
@@ -5362,6 +5395,58 @@ func (q *Queries) TableCounts(ctx context.Context) (TableCountsRow, error) {
 	var i TableCountsRow
 	err := row.Scan(&i.Users, &i.Campaigns, &i.Characters)
 	return i, err
+}
+
+const timelineFacts = `-- name: TimelineFacts :many
+SELECT position, kind, payload, actorId, recordedAt FROM facts WHERE timeline = ? ORDER BY position
+`
+
+type TimelineFactsRow struct {
+	Position   int64         `json:"position"`
+	Kind       string        `json:"kind"`
+	Payload    string        `json:"payload"`
+	Actorid    sql.NullInt64 `json:"actorid"`
+	Recordedat string        `json:"recordedat"`
+}
+
+func (q *Queries) TimelineFacts(ctx context.Context, timeline string) ([]TimelineFactsRow, error) {
+	rows, err := q.db.QueryContext(ctx, timelineFacts, timeline)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TimelineFactsRow{}
+	for rows.Next() {
+		var i TimelineFactsRow
+		if err := rows.Scan(
+			&i.Position,
+			&i.Kind,
+			&i.Payload,
+			&i.Actorid,
+			&i.Recordedat,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const timelineHead = `-- name: TimelineHead :one
+SELECT CAST(COALESCE(MAX(position), 0) AS INTEGER) AS head FROM facts WHERE timeline = ?
+`
+
+func (q *Queries) TimelineHead(ctx context.Context, timeline string) (int64, error) {
+	row := q.db.QueryRowContext(ctx, timelineHead, timeline)
+	var head int64
+	err := row.Scan(&head)
+	return head, err
 }
 
 const touchCharacter = `-- name: TouchCharacter :exec
