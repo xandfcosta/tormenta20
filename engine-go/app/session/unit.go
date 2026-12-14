@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 
+	"t20engine/app/journal"
 	"t20engine/domain/live"
 	"t20engine/infra/db/sqlcgen"
 )
@@ -136,7 +137,7 @@ func (u storedUnits) Do(ctx context.Context, work func(Unit) error) error {
 	if err := work(unit); err != nil {
 		return err
 	}
-	if err := tx.Commit(); err != nil {
+	if err := journal.Commit(ctx, tx, inTx); err != nil {
 		return fmt.Errorf("fechar a transação do gesto: %w", err)
 	}
 	// DEPOIS do commit, e nunca antes: é o que faz a memória dos stores contar a

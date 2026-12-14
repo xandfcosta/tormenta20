@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"t20engine/app"
+	"t20engine/app/journal"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/events"
@@ -157,7 +158,7 @@ func (s Seating) seat(ctx context.Context, heroID, campaignID int64) error {
 	}); err != nil {
 		return fmt.Errorf("gravar o membro da campanha %d: %w", campaignID, err)
 	}
-	if err := tx.Commit(); err != nil {
+	if err := journal.Commit(ctx, tx, s.queries.WithTx(tx)); err != nil {
 		return fmt.Errorf("fechar a transação de sentar à mesa: %w", err)
 	}
 	s.bus.Publish(events.MemberSeated{CampaignID: campaignID, CharacterID: copyID})

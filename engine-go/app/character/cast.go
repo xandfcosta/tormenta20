@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"t20engine/app/journal"
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
@@ -217,7 +218,7 @@ func (p Plays) Cast(
 			}
 		}
 	}
-	if err := tx.Commit(); err != nil {
+	if err := journal.Commit(ctx, tx, q); err != nil {
 		return SpellCast{}, err
 	}
 	return cast, nil

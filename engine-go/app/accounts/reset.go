@@ -8,6 +8,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"t20engine/app"
+	"t20engine/app/journal"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/secret"
@@ -124,7 +125,7 @@ func (r Resets) Apply(ctx context.Context, token, password string) error {
 	}); err != nil {
 		return fmt.Errorf("gravar a senha da conta %d: %w", link.Userid, err)
 	}
-	if err := tx.Commit(); err != nil {
+	if err := journal.Commit(ctx, tx, q); err != nil {
 		return fmt.Errorf("fechar a transação da redefinição: %w", err)
 	}
 	return nil

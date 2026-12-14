@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"t20engine/app/journal"
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
@@ -141,7 +142,7 @@ func (p Plays) Consume(
 		return ConsumedItem{}, fmt.Errorf("gravar os poços da ficha %d: %w", row.ID, err)
 	}
 	hpCurrent, mpCurrent := pools.HpCurrent, pools.MpCurrent
-	if err := tx.Commit(); err != nil {
+	if err := journal.Commit(ctx, tx, q); err != nil {
 		return ConsumedItem{}, fmt.Errorf("fechar a transação do consumo de %q: %w", cat.Name, err)
 	}
 	return ConsumedItem{

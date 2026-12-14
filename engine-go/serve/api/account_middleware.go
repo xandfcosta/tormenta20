@@ -7,6 +7,8 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/go-chi/chi/v5"
+
 	"t20engine/app/journal"
 	"t20engine/infra/httpio"
 )
@@ -21,6 +23,17 @@ func withUser(ctx context.Context, user AuthUser) context.Context {
 	return journal.WithActor(context.WithValue(ctx, userCtxKey, user), user.ID)
 }
 
+// withGesture dá ao diário o nome do gesto: o método e o padrão da rota, lidos quando o fato se grava, porque
+// no meio do roteamento o chi ainda não sabe a rota inteira.
+func withGesture(r *http.Request) context.Context {
+	return journal.WithGesture(r.Context(), func() string {
+		if route := chi.RouteContext(r.Context()); route != nil {
+			return r.Method + " " + route.RoutePattern()
+		}
+		return r.Method + " " + r.URL.Path
+	})
+}
+
 // requireAuth confere a sessão (cookie ou Bearer), carrega o usuário e guarda o
 // `AuthUser` no contexto. Token que verifica contra usuário apagado é recusado.
 func (s *Server) requireAuth(next http.Handler) http.Handler {
@@ -30,7 +43,7 @@ func (s *Server) requireAuth(next http.Handler) http.Handler {
 			httpio.WriteError(w, http.StatusUnauthorized, err.Error())
 			return
 		}
-		next.ServeHTTP(w, r.WithContext(withUser(r.Context(), user)))
+		next.ServeHTTP(w, r.WithContext(withUser(withGesture(r), user)))
 	})
 }
 
@@ -79,7 +92,7 @@ func (s *Server) requirePage(next http.Handler) http.Handler {
 			http.Redirect(w, r, "/entrar?redirect="+url.QueryEscape(alvoOriginal(r)), http.StatusSeeOther)
 			return
 		}
-		next.ServeHTTP(w, r.WithContext(withUser(r.Context(), user)))
+		next.ServeHTTP(w, r.WithContext(withUser(withGesture(r), user)))
 	})
 }
 

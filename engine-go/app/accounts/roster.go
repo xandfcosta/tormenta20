@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"t20engine/app"
+	"t20engine/app/journal"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 )
@@ -49,7 +50,7 @@ func (r Roster) Delete(ctx context.Context, requester, accountID int64) (int64, 
 	if err := q.DeleteUser(ctx, accountID); err != nil {
 		return 0, fmt.Errorf("apagar a conta %d: %w", accountID, err)
 	}
-	if err := tx.Commit(); err != nil {
+	if err := journal.Commit(ctx, tx, q); err != nil {
 		return 0, fmt.Errorf("fechar a transação da exclusão: %w", err)
 	}
 	return moved, nil

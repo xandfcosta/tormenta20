@@ -12,6 +12,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"t20engine/app"
+	"t20engine/app/journal"
 	"t20engine/domain/account"
 	"t20engine/infra/config"
 	"t20engine/infra/db"
@@ -151,7 +152,7 @@ func (g Gate) RotateInvite(ctx context.Context, createdBy int64) (sqlcgen.Accoun
 	if err != nil {
 		return sqlcgen.AccountInviteLink{}, fmt.Errorf("cunhar o convite: %w", err)
 	}
-	if err := tx.Commit(); err != nil {
+	if err := journal.Commit(ctx, tx, q); err != nil {
 		return sqlcgen.AccountInviteLink{}, fmt.Errorf("fechar a transação do convite: %w", err)
 	}
 	return invite, nil
@@ -270,7 +271,7 @@ func (g Gate) createUser(
 			return sqlcgen.User{}, fmt.Errorf("registrar a entrada pelo convite %d: %w", invite.ID, err)
 		}
 	}
-	if err := tx.Commit(); err != nil {
+	if err := journal.Commit(ctx, tx, q); err != nil {
 		return sqlcgen.User{}, fmt.Errorf("fechar a transação do cadastro: %w", err)
 	}
 	return user, nil

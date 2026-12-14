@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"t20engine/app/journal"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/domain/sheet"
@@ -102,7 +103,7 @@ func (b Births) Create(
 	if err := saveChoiceBlobs(ctx, q, b.catalogs, row, &classPowers, &powerChoices); err != nil {
 		return 0, err
 	}
-	if err := tx.Commit(); err != nil {
+	if err := journal.Commit(ctx, tx, q); err != nil {
 		return 0, fmt.Errorf("fechar a transação do nascimento: %w", err)
 	}
 	return id, nil

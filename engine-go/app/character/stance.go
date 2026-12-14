@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"t20engine/app/journal"
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
@@ -309,7 +310,7 @@ func (p Plays) inTx(ctx context.Context, which string, body func(*sqlcgen.Querie
 	if err := body(p.queries.WithTx(tx)); err != nil {
 		return err
 	}
-	if err := tx.Commit(); err != nil {
+	if err := journal.Commit(ctx, tx, p.queries.WithTx(tx)); err != nil {
 		return fmt.Errorf("fechar a transação de %s: %w", which, err)
 	}
 	return nil

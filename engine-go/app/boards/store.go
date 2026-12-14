@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"sync"
 
+	"t20engine/app/journal"
 	"t20engine/domain/board"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
@@ -100,7 +101,7 @@ func (bs *Store) recordInTx(ctx context.Context, write func(BoardSnapshots) erro
 	if err := write(bs.snapshotsOf(bs.q.WithTx(tx))); err != nil {
 		return err
 	}
-	if err := tx.Commit(); err != nil {
+	if err := journal.Commit(ctx, tx, bs.q.WithTx(tx)); err != nil {
 		return fmt.Errorf("fechar a transação do tabuleiro: %w", err)
 	}
 	return nil

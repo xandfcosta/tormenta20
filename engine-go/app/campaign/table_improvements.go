@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"slices"
 	"strconv"
+	"t20engine/app/journal"
 	"t20engine/infra/events"
 	"time"
 
@@ -146,7 +147,7 @@ func (l Lifecycle) RemoveTableImprovement(ctx context.Context, who app.Caller, c
 	if err := oneImprovementChanged(changed, err, improvementID); err != nil {
 		return err
 	}
-	if err := tx.Commit(); err != nil {
+	if err := journal.Commit(ctx, tx, q); err != nil {
 		return fmt.Errorf("gravar a exclusão da melhoria %q: %w", improvementID, err)
 	}
 	l.bus.Publish(events.TableImprovementChanged{CampaignID: campaignID})
