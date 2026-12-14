@@ -254,6 +254,8 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
 - **O que o `applyTo` de um fato faz é contrato.** O fato de ontem é refeito
   com o código de hoje: mudar o efeito dele muda a história de toda sessão.
   Comportamento novo ganha `kind` novo, e o `kind` velho continua sendo lido.
+  Quem cobra é a linha do tempo de ouro (`domain/live/testdata/`), com um
+  passo por `kind` e o estado que ele deixava: os passos só se acrescentam.
 - **A gênese é preguiçosa**: a primeira gravação de uma linha do tempo leva
   antes o estado inteiro dela (`journal.Append`). Nenhuma migração preenche o
   diário.

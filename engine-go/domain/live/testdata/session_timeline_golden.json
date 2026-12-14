@@ -1,0 +1,311 @@
+[
+  {
+    "kind": "session-genesis",
+    "payload": {
+      "state": {
+        "initiative": [
+          {
+            "id": "a",
+            "label": "Kael",
+            "initiative": 18,
+            "type": "character",
+            "characterId": 1
+          },
+          {
+            "id": "b",
+            "label": "Ogro",
+            "initiative": 12,
+            "type": "npc"
+          }
+        ],
+        "round": 2,
+        "turnIndex": 1,
+        "turnsTaken": 0,
+        "scene": {
+          "kind": "acao",
+          "standardLeft": true,
+          "movementLeft": true,
+          "number": 1
+        },
+        "scenesSoFar": 1
+      }
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "a",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1
+        },
+        {
+          "id": "b",
+          "label": "Ogro",
+          "initiative": 12,
+          "type": "npc"
+        }
+      ],
+      "round": 2,
+      "turnIndex": 1,
+      "turnsTaken": 0,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": true,
+        "movementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1
+    }
+  },
+  {
+    "kind": "entry-left",
+    "payload": {
+      "entryId": "b"
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "a",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1
+        }
+      ],
+      "round": 3,
+      "turnIndex": 0,
+      "turnsTaken": 0,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": true,
+        "movementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1
+    }
+  },
+  {
+    "kind": "entry-joined",
+    "payload": {
+      "entry": {
+        "id": "sorteado-1",
+        "label": "Ogro",
+        "initiative": 15,
+        "type": "npc"
+      }
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "a",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1
+        },
+        {
+          "id": "sorteado-1",
+          "label": "Ogro",
+          "initiative": 15,
+          "type": "npc"
+        }
+      ],
+      "round": 3,
+      "turnIndex": 0,
+      "turnsTaken": 0,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": true,
+        "movementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1
+    }
+  },
+  {
+    "kind": "entry-joined",
+    "payload": {
+      "entry": {
+        "id": "sorteado-2",
+        "label": "Ogro 2",
+        "initiative": 11,
+        "type": "npc"
+      }
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "a",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1
+        },
+        {
+          "id": "sorteado-1",
+          "label": "Ogro",
+          "initiative": 15,
+          "type": "npc"
+        },
+        {
+          "id": "sorteado-2",
+          "label": "Ogro 2",
+          "initiative": 11,
+          "type": "npc"
+        }
+      ],
+      "round": 3,
+      "turnIndex": 0,
+      "turnsTaken": 0,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": true,
+        "movementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1
+    }
+  },
+  {
+    "kind": "entry-patched",
+    "payload": {
+      "entryId": "a",
+      "patch": {
+        "label": null,
+        "initiative": 9,
+        "type": null,
+        "characterId": null,
+        "hpCurrent": null,
+        "hpMax": null,
+        "mpCurrent": null,
+        "mpMax": null,
+        "hpHidden": null,
+        "mpHidden": null,
+        "conditions": null,
+        "creatureId": null
+      }
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "sorteado-1",
+          "label": "Ogro",
+          "initiative": 15,
+          "type": "npc"
+        },
+        {
+          "id": "sorteado-2",
+          "label": "Ogro 2",
+          "initiative": 11,
+          "type": "npc"
+        },
+        {
+          "id": "a",
+          "label": "Kael",
+          "initiative": 9,
+          "type": "character",
+          "characterId": 1
+        }
+      ],
+      "round": 3,
+      "turnIndex": 2,
+      "turnsTaken": 0,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": true,
+        "movementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1
+    }
+  },
+  {
+    "kind": "entry-patched",
+    "payload": {
+      "entryId": "sorteado-1",
+      "patch": {
+        "label": null,
+        "initiative": null,
+        "type": null,
+        "characterId": null,
+        "hpCurrent": 3,
+        "hpMax": null,
+        "mpCurrent": null,
+        "mpMax": null,
+        "hpHidden": null,
+        "mpHidden": null,
+        "conditions": null,
+        "creatureId": null
+      }
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "sorteado-1",
+          "label": "Ogro",
+          "initiative": 15,
+          "type": "npc",
+          "hpCurrent": 3
+        },
+        {
+          "id": "sorteado-2",
+          "label": "Ogro 2",
+          "initiative": 11,
+          "type": "npc"
+        },
+        {
+          "id": "a",
+          "label": "Kael",
+          "initiative": 9,
+          "type": "character",
+          "characterId": 1
+        }
+      ],
+      "round": 3,
+      "turnIndex": 2,
+      "turnsTaken": 0,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": true,
+        "movementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1
+    }
+  },
+  {
+    "kind": "entry-left",
+    "payload": {
+      "entryId": "sorteado-2"
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "sorteado-1",
+          "label": "Ogro",
+          "initiative": 15,
+          "type": "npc",
+          "hpCurrent": 3
+        },
+        {
+          "id": "a",
+          "label": "Kael",
+          "initiative": 9,
+          "type": "character",
+          "characterId": 1
+        }
+      ],
+      "round": 3,
+      "turnIndex": 1,
+      "turnsTaken": 0,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": true,
+        "movementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1
+    }
+  }
+]
