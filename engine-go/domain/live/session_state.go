@@ -252,6 +252,14 @@ func RemoveEntry(st *SessionRuntimeState, entryID string) error {
 // Por VALOR e não campo a campo: listar campos é uma lista que envelhece, e o
 // campo novo que ficasse de fora continuaria compilando e passaria a zerar o
 // valor em silêncio — na cópia que vai para o fio e para o banco.
+// FillEmptyQueue põe a fila vazia como `[]`, e não `nil`: o JSON gravado, o do fluxo e o do diário dizem
+// `"initiative":[]` do mesmo jeito, e o `DiffSession` não vê mudança onde não houve.
+func (st *SessionRuntimeState) FillEmptyQueue() {
+	if st.Initiative == nil {
+		st.Initiative = []InitiativeEntry{}
+	}
+}
+
 func CloneState(s *SessionRuntimeState) *SessionRuntimeState {
 	out := *s
 	out.Initiative = make([]InitiativeEntry, len(s.Initiative))

@@ -144,9 +144,7 @@ func parseRuntimeBlob(blob string) *live.SessionRuntimeState {
 	if err := json.Unmarshal([]byte(blob), &parsed); err != nil {
 		return live.EmptyRuntimeState()
 	}
-	if parsed.Initiative == nil {
-		parsed.Initiative = []live.InitiativeEntry{}
-	}
+	parsed.FillEmptyQueue()
 	parsed.AdoptLegacyExtendedTest()
 	return &parsed
 }

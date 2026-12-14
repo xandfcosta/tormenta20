@@ -49,9 +49,7 @@ func (f GestureResult) applyTo(st *SessionRuntimeState) error {
 		}
 		field.Set(value.Elem())
 	}
-	if st.Initiative == nil {
-		st.Initiative = []InitiativeEntry{}
-	}
+	st.FillEmptyQueue()
 	return nil
 }
 
@@ -98,7 +96,11 @@ func DiffSession(gesture string, before, after *SessionRuntimeState) (GestureRes
 			continue
 		}
 		if part.key == "initiative" {
-			if entries, sameOrder := changedEntries(before.Initiative, after.Initiative); sameOrder {
+			entries, sameOrder, err := changedEntries(before.Initiative, after.Initiative)
+			if err != nil {
+				return GestureResult{}, false, err
+			}
+			if sameOrder {
 				changed[changedEntriesKey] = entries
 				continue
 			}
@@ -113,23 +115,32 @@ func DiffSession(gesture string, before, after *SessionRuntimeState) (GestureRes
 
 // changedEntries são as linhas que mudaram, pelo id, quando a fila tem as MESMAS linhas na mesma ordem; quando a
 // ordem ou quem está nela mudou, o segundo valor é falso e a fila vai inteira.
-func changedEntries(before, after []InitiativeEntry) (json.RawMessage, bool) {
+func changedEntries(before, after []InitiativeEntry) (json.RawMessage, bool, error) {
 	if len(before) != len(after) {
-		return nil, false
+		return nil, false, nil
 	}
 	changed := map[string]InitiativeEntry{}
 	for i := range after {
 		if before[i].ID != after[i].ID {
-			return nil, false
+			return nil, false, nil
 		}
-		old, _ := json.Marshal(before[i])
-		now, _ := json.Marshal(after[i])
+		old, err := json.Marshal(before[i])
+		if err != nil {
+			return nil, false, fmt.Errorf("serializar a linha %s de antes: %w", before[i].ID, err)
+		}
+		now, err := json.Marshal(after[i])
+		if err != nil {
+			return nil, false, fmt.Errorf("serializar a linha %s de depois: %w", after[i].ID, err)
+		}
 		if !bytes.Equal(old, now) {
 			changed[after[i].ID] = after[i]
 		}
 	}
 	raw, err := json.Marshal(changed)
-	return raw, err == nil
+	if err != nil {
+		return nil, false, fmt.Errorf("serializar as linhas mudadas: %w", err)
+	}
+	return raw, true, nil
 }
 
 // DetachedState é uma cópia que não divide NADA com o original. O `CloneState` copia só a fila, e a cena, o
@@ -144,9 +155,7 @@ func DetachedState(st *SessionRuntimeState) *SessionRuntimeState {
 	if err := json.Unmarshal(raw, &out); err != nil {
 		panic(fmt.Sprintf("a sessão deixou de voltar do JSON: %v", err))
 	}
-	if out.Initiative == nil {
-		out.Initiative = []InitiativeEntry{}
-	}
+	out.FillEmptyQueue()
 	out.Seq = st.Seq
 	return &out
 }
@@ -163,7 +172,7 @@ type sessionPart struct {
 // sessão gravada, e não pode virar fato.
 func (p sessionPart) encode(state reflect.Value) (json.RawMessage, error) {
 	field := state.FieldByIndex(p.index)
-	if p.omitEmpty && field.IsZero() || p.omitEmpty && (field.Kind() == reflect.Slice || field.Kind() == reflect.Map) && field.Len() == 0 {
+	if p.omitEmpty && omittedWhenEmpty(field) {
 		return json.RawMessage("null"), nil
 	}
 	raw, err := json.Marshal(field.Interface())
@@ -171,6 +180,15 @@ func (p sessionPart) encode(state reflect.Value) (json.RawMessage, error) {
 		return nil, fmt.Errorf("serializar a parte %q da sessão: %w", p.key, err)
 	}
 	return raw, nil
+}
+
+// omittedWhenEmpty é o vazio que o `omitempty` do encoding/json tira do JSON: o zero, e a lista ou o mapa sem
+// nada, mesmo não-nil.
+func omittedWhenEmpty(field reflect.Value) bool {
+	if field.Kind() == reflect.Slice || field.Kind() == reflect.Map {
+		return field.Len() == 0
+	}
+	return field.IsZero()
 }
 
 var sessionParts = partsOf(reflect.TypeOf(SessionRuntimeState{}), nil)
