@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"sync"
@@ -178,7 +179,25 @@ func (sr sheetRules) remeasurePieces(ctx context.Context, characterID int64) {
 // NewServer monta o servidor. O banco já chega aberto e migrado pelo `db.Open`;
 // `catalogs` pode ser nulo, e quem depende de regra confere.
 func NewServer(cfg config.Config, database *sql.DB, catalogs *engine.Catalogs) *Server {
-	srv := newServer(cfg, database, catalogs, "")
+	return withBackups(newServer(cfg, database, sqlcgen.New(database), catalogs, ""))
+}
+
+// NewPreparedServer é o `NewServer` do processo de verdade: as consultas saem PREPARADAS, e o SQLite deixa de
+// compilar o SQL a cada chamada — os quatro comandos de um gesto da sessão numa transação foram de ~140 µs
+// para ~80 µs (medido no NVMe). Preparar as 213 consultas custa ~6 ms, e por isso os testes, que montam um
+// servidor por caso, ficam no `NewServer`: pagariam isso milhares de vezes. Que toda consulta prepara contra o
+// esquema migrado prova o `TestEveryQueryPreparesAgainstTheMigratedSchema`, e o e2e sobe este caminho.
+//
+//	srv, err := api.NewPreparedServer(ctx, cfg, database, primeCatalogs())
+func NewPreparedServer(ctx context.Context, cfg config.Config, database *sql.DB, catalogs *engine.Catalogs) (*Server, error) {
+	q, err := sqlcgen.Prepare(ctx, database)
+	if err != nil {
+		return nil, fmt.Errorf("preparar as consultas do banco %s: %w", cfg.DatabasePath, err)
+	}
+	return withBackups(newServer(cfg, database, q, catalogs, "")), nil
+}
+
+func withBackups(srv *Server) *Server {
 	srv.backups = newBackupViews(srv)
 	return srv
 }
@@ -186,8 +205,7 @@ func NewServer(cfg config.Config, database *sql.DB, catalogs *engine.Catalogs) *
 // newServer monta o app sobre um banco. `backupWhen` não vazio é o app sobre um BACKUP aberto para
 // consulta (ver `backupViews`): ele entra aqui, e não depois, porque a cena da Mesa copia o núcleo das
 // cenas ao ser montada, logo abaixo, e a faixa do backup sai desse núcleo.
-func newServer(cfg config.Config, database *sql.DB, catalogs *engine.Catalogs, backupWhen string) *Server {
-	q := sqlcgen.New(database)
+func newServer(cfg config.Config, database *sql.DB, q *sqlcgen.Queries, catalogs *engine.Catalogs, backupWhen string) *Server {
 	// UM barramento para os dois stores e para o servidor: um por store faria
 	// quem escuta juntar as peças de novo.
 	bus := &events.Bus{}

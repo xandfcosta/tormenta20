@@ -43,7 +43,10 @@ func main() {
 	}
 	defer func() { _ = database.Close() }()
 
-	srv := api.NewServer(cfg, database, primeCatalogs())
+	srv, err := api.NewPreparedServer(context.Background(), cfg, database, primeCatalogs())
+	if err != nil {
+		log.Fatalf("db: %v", err)
+	}
 	// Situa as escolhas por nível de toda ficha: a migração não tem o catálogo para isso.
 	if err := srv.SyncLevelChoices(context.Background()); err != nil {
 		log.Fatalf("escolhas por nível: %v", err)

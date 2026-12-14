@@ -22,7 +22,7 @@ type AddCharacterActiveConditionParams struct {
 }
 
 func (q *Queries) AddCharacterActiveCondition(ctx context.Context, arg AddCharacterActiveConditionParams) error {
-	_, err := q.db.ExecContext(ctx, addCharacterActiveCondition, arg.Characterid, arg.Conditionid)
+	_, err := q.exec(ctx, q.addCharacterActiveConditionStmt, addCharacterActiveCondition, arg.Characterid, arg.Conditionid)
 	return err
 }
 
@@ -37,7 +37,7 @@ type AddCharacterConditionalParams struct {
 }
 
 func (q *Queries) AddCharacterConditional(ctx context.Context, arg AddCharacterConditionalParams) error {
-	_, err := q.db.ExecContext(ctx, addCharacterConditional, arg.Characterid, arg.Conditionalid)
+	_, err := q.exec(ctx, q.addCharacterConditionalStmt, addCharacterConditional, arg.Characterid, arg.Conditionalid)
 	return err
 }
 
@@ -51,7 +51,7 @@ type AddCharacterGrantedPowerParams struct {
 }
 
 func (q *Queries) AddCharacterGrantedPower(ctx context.Context, arg AddCharacterGrantedPowerParams) error {
-	_, err := q.db.ExecContext(ctx, addCharacterGrantedPower, arg.Characterid, arg.Powerid)
+	_, err := q.exec(ctx, q.addCharacterGrantedPowerStmt, addCharacterGrantedPower, arg.Characterid, arg.Powerid)
 	return err
 }
 
@@ -65,7 +65,7 @@ type AddClassLevelParams struct {
 }
 
 func (q *Queries) AddClassLevel(ctx context.Context, arg AddClassLevelParams) error {
-	_, err := q.db.ExecContext(ctx, addClassLevel, arg.Characterid, arg.Ref)
+	_, err := q.exec(ctx, q.addClassLevelStmt, addClassLevel, arg.Characterid, arg.Ref)
 	return err
 }
 
@@ -79,7 +79,7 @@ type AddItemDoseParams struct {
 }
 
 func (q *Queries) AddItemDose(ctx context.Context, arg AddItemDoseParams) error {
-	_, err := q.db.ExecContext(ctx, addItemDose, arg.Itemid, arg.Catalogid)
+	_, err := q.exec(ctx, q.addItemDoseStmt, addItemDose, arg.Itemid, arg.Catalogid)
 	return err
 }
 
@@ -93,7 +93,7 @@ type AddItemEnchantParams struct {
 }
 
 func (q *Queries) AddItemEnchant(ctx context.Context, arg AddItemEnchantParams) error {
-	_, err := q.db.ExecContext(ctx, addItemEnchant, arg.Itemid, arg.Enchantid)
+	_, err := q.exec(ctx, q.addItemEnchantStmt, addItemEnchant, arg.Itemid, arg.Enchantid)
 	return err
 }
 
@@ -108,7 +108,7 @@ type AddItemEnchantChoiceParams struct {
 }
 
 func (q *Queries) AddItemEnchantChoice(ctx context.Context, arg AddItemEnchantChoiceParams) error {
-	_, err := q.db.ExecContext(ctx, addItemEnchantChoice, arg.Itemid, arg.Enchantid, arg.Choice)
+	_, err := q.exec(ctx, q.addItemEnchantChoiceStmt, addItemEnchantChoice, arg.Itemid, arg.Enchantid, arg.Choice)
 	return err
 }
 
@@ -132,7 +132,7 @@ type AppendFactParams struct {
 
 // facts: o diario (ver a migracao 00045)
 func (q *Queries) AppendFact(ctx context.Context, arg AppendFactParams) error {
-	_, err := q.db.ExecContext(ctx, appendFact,
+	_, err := q.exec(ctx, q.appendFactStmt, appendFact,
 		arg.Timeline,
 		arg.Position,
 		arg.Kind,
@@ -162,7 +162,7 @@ type BumpCharacterPowerUseParams struct {
 // nunca "agora sao tres". Mandar o total deixaria dois cliques rapidos gravarem
 // o mesmo numero e perderem um uso.
 func (q *Queries) BumpCharacterPowerUse(ctx context.Context, arg BumpCharacterPowerUseParams) error {
-	_, err := q.db.ExecContext(ctx, bumpCharacterPowerUse, arg.Characterid, arg.Powerid, arg.Scope)
+	_, err := q.exec(ctx, q.bumpCharacterPowerUseStmt, bumpCharacterPowerUse, arg.Characterid, arg.Powerid, arg.Scope)
 	return err
 }
 
@@ -184,7 +184,7 @@ type CallerCharacterInCampaignRow struct {
 }
 
 func (q *Queries) CallerCharacterInCampaign(ctx context.Context, arg CallerCharacterInCampaignParams) (CallerCharacterInCampaignRow, error) {
-	row := q.db.QueryRowContext(ctx, callerCharacterInCampaign, arg.Campaignid, arg.Ownerid)
+	row := q.queryRow(ctx, q.callerCharacterInCampaignStmt, callerCharacterInCampaign, arg.Campaignid, arg.Ownerid)
 	var i CallerCharacterInCampaignRow
 	err := row.Scan(&i.ID, &i.Name, &i.Level)
 	return i, err
@@ -206,7 +206,7 @@ type CampaignTalliesRow struct {
 // ALE-526: the list card counts the heroes and the sessions of every campaign
 // in ONE query, instead of two per card.
 func (q *Queries) CampaignTallies(ctx context.Context) ([]CampaignTalliesRow, error) {
-	rows, err := q.db.QueryContext(ctx, campaignTallies)
+	rows, err := q.query(ctx, q.campaignTalliesStmt, campaignTallies)
 	if err != nil {
 		return nil, err
 	}
@@ -233,7 +233,7 @@ DELETE FROM character_conditionals WHERE characterId = ?
 `
 
 func (q *Queries) ClearCharacterConditionals(ctx context.Context, characterid int64) error {
-	_, err := q.db.ExecContext(ctx, clearCharacterConditionals, characterid)
+	_, err := q.exec(ctx, q.clearCharacterConditionalsStmt, clearCharacterConditionals, characterid)
 	return err
 }
 
@@ -242,7 +242,7 @@ DELETE FROM character_damage WHERE characterId = ?
 `
 
 func (q *Queries) ClearCharacterDamage(ctx context.Context, characterid int64) error {
-	_, err := q.db.ExecContext(ctx, clearCharacterDamage, characterid)
+	_, err := q.exec(ctx, q.clearCharacterDamageStmt, clearCharacterDamage, characterid)
 	return err
 }
 
@@ -251,7 +251,7 @@ DELETE FROM character_granted_powers WHERE characterId = ?
 `
 
 func (q *Queries) ClearCharacterGrantedPowers(ctx context.Context, characterid int64) error {
-	_, err := q.db.ExecContext(ctx, clearCharacterGrantedPowers, characterid)
+	_, err := q.exec(ctx, q.clearCharacterGrantedPowersStmt, clearCharacterGrantedPowers, characterid)
 	return err
 }
 
@@ -260,7 +260,7 @@ DELETE FROM character_riding WHERE characterId = ?
 `
 
 func (q *Queries) ClearCharacterMount(ctx context.Context, characterid int64) error {
-	_, err := q.db.ExecContext(ctx, clearCharacterMount, characterid)
+	_, err := q.exec(ctx, q.clearCharacterMountStmt, clearCharacterMount, characterid)
 	return err
 }
 
@@ -269,7 +269,7 @@ DELETE FROM character_power_uses WHERE characterId = ?
 `
 
 func (q *Queries) ClearCharacterPowerUses(ctx context.Context, characterid int64) error {
-	_, err := q.db.ExecContext(ctx, clearCharacterPowerUses, characterid)
+	_, err := q.exec(ctx, q.clearCharacterPowerUsesStmt, clearCharacterPowerUses, characterid)
 	return err
 }
 
@@ -283,7 +283,7 @@ type ClearCharacterPowerUsesByScopeParams struct {
 }
 
 func (q *Queries) ClearCharacterPowerUsesByScope(ctx context.Context, arg ClearCharacterPowerUsesByScopeParams) error {
-	_, err := q.db.ExecContext(ctx, clearCharacterPowerUsesByScope, arg.Characterid, arg.Scope)
+	_, err := q.exec(ctx, q.clearCharacterPowerUsesByScopeStmt, clearCharacterPowerUsesByScope, arg.Characterid, arg.Scope)
 	return err
 }
 
@@ -292,7 +292,7 @@ DELETE FROM character_stances WHERE characterId = ?
 `
 
 func (q *Queries) ClearCharacterStances(ctx context.Context, characterid int64) error {
-	_, err := q.db.ExecContext(ctx, clearCharacterStances, characterid)
+	_, err := q.exec(ctx, q.clearCharacterStancesStmt, clearCharacterStances, characterid)
 	return err
 }
 
@@ -301,7 +301,7 @@ DELETE FROM character_wild_shape WHERE characterId = ?
 `
 
 func (q *Queries) ClearCharacterWildShape(ctx context.Context, characterid int64) error {
-	_, err := q.db.ExecContext(ctx, clearCharacterWildShape, characterid)
+	_, err := q.exec(ctx, q.clearCharacterWildShapeStmt, clearCharacterWildShape, characterid)
 	return err
 }
 
@@ -310,7 +310,7 @@ DELETE FROM character_wild_shape_primal WHERE characterId = ?
 `
 
 func (q *Queries) ClearCharacterWildShapePrimal(ctx context.Context, characterid int64) error {
-	_, err := q.db.ExecContext(ctx, clearCharacterWildShapePrimal, characterid)
+	_, err := q.exec(ctx, q.clearCharacterWildShapePrimalStmt, clearCharacterWildShapePrimal, characterid)
 	return err
 }
 
@@ -319,7 +319,7 @@ DELETE FROM campaign_ignored_rules WHERE campaignId = ?
 `
 
 func (q *Queries) ClearIgnoredRulesForCampaign(ctx context.Context, campaignid int64) error {
-	_, err := q.db.ExecContext(ctx, clearIgnoredRulesForCampaign, campaignid)
+	_, err := q.exec(ctx, q.clearIgnoredRulesForCampaignStmt, clearIgnoredRulesForCampaign, campaignid)
 	return err
 }
 
@@ -328,7 +328,7 @@ DELETE FROM character_item_doses WHERE itemId = ?
 `
 
 func (q *Queries) ClearItemDoses(ctx context.Context, itemid int64) error {
-	_, err := q.db.ExecContext(ctx, clearItemDoses, itemid)
+	_, err := q.exec(ctx, q.clearItemDosesStmt, clearItemDoses, itemid)
 	return err
 }
 
@@ -337,7 +337,7 @@ DELETE FROM character_item_enchants WHERE itemId = ?
 `
 
 func (q *Queries) ClearItemEnchants(ctx context.Context, itemid int64) error {
-	_, err := q.db.ExecContext(ctx, clearItemEnchants, itemid)
+	_, err := q.exec(ctx, q.clearItemEnchantsStmt, clearItemEnchants, itemid)
 	return err
 }
 
@@ -346,7 +346,7 @@ DELETE FROM character_nonlethal_damage WHERE characterId = ?
 `
 
 func (q *Queries) ClearNonLethalDamage(ctx context.Context, characterid int64) error {
-	_, err := q.db.ExecContext(ctx, clearNonLethalDamage, characterid)
+	_, err := q.exec(ctx, q.clearNonLethalDamageStmt, clearNonLethalDamage, characterid)
 	return err
 }
 
@@ -355,7 +355,7 @@ SELECT COUNT(*) FROM character_item_doses WHERE itemId = ?
 `
 
 func (q *Queries) CountItemDoses(ctx context.Context, itemid int64) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countItemDoses, itemid)
+	row := q.queryRow(ctx, q.countItemDosesStmt, countItemDoses, itemid)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -377,7 +377,7 @@ type CreateAccountInviteParams struct {
 
 // account invites (ALE-120)
 func (q *Queries) CreateAccountInvite(ctx context.Context, arg CreateAccountInviteParams) (AccountInviteLink, error) {
-	row := q.db.QueryRowContext(ctx, createAccountInvite,
+	row := q.queryRow(ctx, q.createAccountInviteStmt, createAccountInvite,
 		arg.Token,
 		arg.Createdby,
 		arg.Createdat,
@@ -418,7 +418,7 @@ type CreateActiveEffectRow struct {
 }
 
 func (q *Queries) CreateActiveEffect(ctx context.Context, arg CreateActiveEffectParams) (CreateActiveEffectRow, error) {
-	row := q.db.QueryRowContext(ctx, createActiveEffect,
+	row := q.queryRow(ctx, q.createActiveEffectStmt, createActiveEffect,
 		arg.Characterid,
 		arg.Catalogid,
 		arg.Scope,
@@ -451,7 +451,7 @@ type CreateCampaignParams struct {
 }
 
 func (q *Queries) CreateCampaign(ctx context.Context, arg CreateCampaignParams) (Campaign, error) {
-	row := q.db.QueryRowContext(ctx, createCampaign,
+	row := q.queryRow(ctx, q.createCampaignStmt, createCampaign,
 		arg.Ownerid,
 		arg.Name,
 		arg.Description,
@@ -486,7 +486,7 @@ type CreateCampaignCreatureParams struct {
 }
 
 func (q *Queries) CreateCampaignCreature(ctx context.Context, arg CreateCampaignCreatureParams) (CampaignCreature, error) {
-	row := q.db.QueryRowContext(ctx, createCampaignCreature,
+	row := q.queryRow(ctx, q.createCampaignCreatureStmt, createCampaignCreature,
 		arg.Campaignid,
 		arg.Name,
 		arg.Block,
@@ -548,7 +548,7 @@ type CreateCharacterParams struct {
 }
 
 func (q *Queries) CreateCharacter(ctx context.Context, arg CreateCharacterParams) (int64, error) {
-	row := q.db.QueryRowContext(ctx, createCharacter,
+	row := q.queryRow(ctx, q.createCharacterStmt, createCharacter,
 		arg.OwnerId,
 		arg.Name,
 		arg.Origin,
@@ -598,7 +598,7 @@ type CreateExpertiseRow struct {
 }
 
 func (q *Queries) CreateExpertise(ctx context.Context, arg CreateExpertiseParams) (CreateExpertiseRow, error) {
-	row := q.db.QueryRowContext(ctx, createExpertise,
+	row := q.queryRow(ctx, q.createExpertiseStmt, createExpertise,
 		arg.Characterid,
 		arg.Name,
 		arg.Attribute,
@@ -647,7 +647,7 @@ type CreateItemRow struct {
 
 // character mutations (B.3)
 func (q *Queries) CreateItem(ctx context.Context, arg CreateItemParams) (CreateItemRow, error) {
-	row := q.db.QueryRowContext(ctx, createItem,
+	row := q.queryRow(ctx, q.createItemStmt, createItem,
 		arg.Characterid,
 		arg.Catalogid,
 		arg.Name,
@@ -687,7 +687,7 @@ type CreateLevelChoiceParams struct {
 }
 
 func (q *Queries) CreateLevelChoice(ctx context.Context, arg CreateLevelChoiceParams) error {
-	_, err := q.db.ExecContext(ctx, createLevelChoice,
+	_, err := q.exec(ctx, q.createLevelChoiceStmt, createLevelChoice,
 		arg.Characterid,
 		arg.Level,
 		arg.Kind,
@@ -709,7 +709,7 @@ type CreateMemberParams struct {
 }
 
 func (q *Queries) CreateMember(ctx context.Context, arg CreateMemberParams) (CampaignMember, error) {
-	row := q.db.QueryRowContext(ctx, createMember, arg.Campaignid, arg.Characterid, arg.Addedat)
+	row := q.queryRow(ctx, q.createMemberStmt, createMember, arg.Campaignid, arg.Characterid, arg.Addedat)
 	var i CampaignMember
 	err := row.Scan(
 		&i.ID,
@@ -736,7 +736,7 @@ type CreateNextSessionParams struct {
 // A proxima sessao da campanha, numerada no MESMO comando que a insere: ler o
 // numero e inserir em dois passos deixaria dois cliques gerarem o mesmo (ALE-526).
 func (q *Queries) CreateNextSession(ctx context.Context, arg CreateNextSessionParams) (Session, error) {
-	row := q.db.QueryRowContext(ctx, createNextSession, arg.CampaignId, arg.Title, arg.Now)
+	row := q.queryRow(ctx, q.createNextSessionStmt, createNextSession, arg.CampaignId, arg.Title, arg.Now)
 	var i Session
 	err := row.Scan(
 		&i.ID,
@@ -771,7 +771,7 @@ type CreatePasswordResetParams struct {
 
 // password reset (ALE-120)
 func (q *Queries) CreatePasswordReset(ctx context.Context, arg CreatePasswordResetParams) (PasswordReset, error) {
-	row := q.db.QueryRowContext(ctx, createPasswordReset,
+	row := q.queryRow(ctx, q.createPasswordResetStmt, createPasswordReset,
 		arg.Token,
 		arg.Userid,
 		arg.Createdby,
@@ -801,7 +801,7 @@ type CreateRaceParams struct {
 }
 
 func (q *Queries) CreateRace(ctx context.Context, arg CreateRaceParams) error {
-	_, err := q.db.ExecContext(ctx, createRace, arg.Characterid, arg.Race)
+	_, err := q.exec(ctx, q.createRaceStmt, createRace, arg.Characterid, arg.Race)
 	return err
 }
 
@@ -821,7 +821,7 @@ type CreateSessionParams struct {
 }
 
 func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error) {
-	row := q.db.QueryRowContext(ctx, createSession,
+	row := q.queryRow(ctx, q.createSessionStmt, createSession,
 		arg.Campaignid,
 		arg.Sessionnumber,
 		arg.Title,
@@ -860,7 +860,7 @@ type CreateSpellParams struct {
 }
 
 func (q *Queries) CreateSpell(ctx context.Context, arg CreateSpellParams) (CharacterSpell, error) {
-	row := q.db.QueryRowContext(ctx, createSpell,
+	row := q.queryRow(ctx, q.createSpellStmt, createSpell,
 		arg.Characterid,
 		arg.Catalogspellid,
 		arg.Prepared,
@@ -892,7 +892,7 @@ type CreateUserParams struct {
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, error) {
-	row := q.db.QueryRowContext(ctx, createUser,
+	row := q.queryRow(ctx, q.createUserStmt, createUser,
 		arg.Email,
 		arg.Name,
 		arg.Passwordhash,
@@ -916,7 +916,7 @@ DELETE FROM campaigns WHERE id = ?
 `
 
 func (q *Queries) DeleteCampaign(ctx context.Context, id int64) error {
-	_, err := q.db.ExecContext(ctx, deleteCampaign, id)
+	_, err := q.exec(ctx, q.deleteCampaignStmt, deleteCampaign, id)
 	return err
 }
 
@@ -925,7 +925,7 @@ DELETE FROM campaign_creatures WHERE id = ?
 `
 
 func (q *Queries) DeleteCampaignCreature(ctx context.Context, id int64) error {
-	_, err := q.db.ExecContext(ctx, deleteCampaignCreature, id)
+	_, err := q.exec(ctx, q.deleteCampaignCreatureStmt, deleteCampaignCreature, id)
 	return err
 }
 
@@ -934,7 +934,7 @@ DELETE FROM campaign_places WHERE id = ?
 `
 
 func (q *Queries) DeleteCampaignPlace(ctx context.Context, id int64) error {
-	_, err := q.db.ExecContext(ctx, deleteCampaignPlace, id)
+	_, err := q.exec(ctx, q.deleteCampaignPlaceStmt, deleteCampaignPlace, id)
 	return err
 }
 
@@ -943,7 +943,7 @@ DELETE FROM active_effects WHERE id = ?
 `
 
 func (q *Queries) DeleteEffectByID(ctx context.Context, id int64) error {
-	_, err := q.db.ExecContext(ctx, deleteEffectByID, id)
+	_, err := q.exec(ctx, q.deleteEffectByIDStmt, deleteEffectByID, id)
 	return err
 }
 
@@ -957,7 +957,7 @@ type DeleteEffectsByCatalogParams struct {
 }
 
 func (q *Queries) DeleteEffectsByCatalog(ctx context.Context, arg DeleteEffectsByCatalogParams) error {
-	_, err := q.db.ExecContext(ctx, deleteEffectsByCatalog, arg.Characterid, arg.Catalogid)
+	_, err := q.exec(ctx, q.deleteEffectsByCatalogStmt, deleteEffectsByCatalog, arg.Characterid, arg.Catalogid)
 	return err
 }
 
@@ -971,7 +971,7 @@ type DeleteEffectsByScopeParams struct {
 }
 
 func (q *Queries) DeleteEffectsByScope(ctx context.Context, arg DeleteEffectsByScopeParams) error {
-	_, err := q.db.ExecContext(ctx, deleteEffectsByScope, arg.Characterid, arg.Scope)
+	_, err := q.exec(ctx, q.deleteEffectsByScopeStmt, deleteEffectsByScope, arg.Characterid, arg.Scope)
 	return err
 }
 
@@ -980,7 +980,7 @@ DELETE FROM character_expertises WHERE id = ?
 `
 
 func (q *Queries) DeleteExpertiseByID(ctx context.Context, id int64) error {
-	_, err := q.db.ExecContext(ctx, deleteExpertiseByID, id)
+	_, err := q.exec(ctx, q.deleteExpertiseByIDStmt, deleteExpertiseByID, id)
 	return err
 }
 
@@ -989,7 +989,7 @@ DELETE FROM character_items WHERE id = ?
 `
 
 func (q *Queries) DeleteItem(ctx context.Context, id int64) error {
-	_, err := q.db.ExecContext(ctx, deleteItem, id)
+	_, err := q.exec(ctx, q.deleteItemStmt, deleteItem, id)
 	return err
 }
 
@@ -1007,7 +1007,7 @@ type DeleteLastClassLevelParams struct {
 }
 
 func (q *Queries) DeleteLastClassLevel(ctx context.Context, arg DeleteLastClassLevelParams) error {
-	_, err := q.db.ExecContext(ctx, deleteLastClassLevel, arg.Characterid, arg.Ref)
+	_, err := q.exec(ctx, q.deleteLastClassLevelStmt, deleteLastClassLevel, arg.Characterid, arg.Ref)
 	return err
 }
 
@@ -1016,7 +1016,7 @@ DELETE FROM character_level_choices WHERE id = ?
 `
 
 func (q *Queries) DeleteLevelChoice(ctx context.Context, id int64) error {
-	_, err := q.db.ExecContext(ctx, deleteLevelChoice, id)
+	_, err := q.exec(ctx, q.deleteLevelChoiceStmt, deleteLevelChoice, id)
 	return err
 }
 
@@ -1025,7 +1025,7 @@ DELETE FROM campaign_members WHERE id = ?
 `
 
 func (q *Queries) DeleteMember(ctx context.Context, id int64) error {
-	_, err := q.db.ExecContext(ctx, deleteMember, id)
+	_, err := q.exec(ctx, q.deleteMemberStmt, deleteMember, id)
 	return err
 }
 
@@ -1039,7 +1039,7 @@ type DeleteOpenBoardParams struct {
 }
 
 func (q *Queries) DeleteOpenBoard(ctx context.Context, arg DeleteOpenBoardParams) error {
-	_, err := q.db.ExecContext(ctx, deleteOpenBoard, arg.Sessionid, arg.Boardid)
+	_, err := q.exec(ctx, q.deleteOpenBoardStmt, deleteOpenBoard, arg.Sessionid, arg.Boardid)
 	return err
 }
 
@@ -1048,7 +1048,7 @@ DELETE FROM active_effects WHERE characterId = ? AND scope IN ('scene', 'day')
 `
 
 func (q *Queries) DeleteSceneAndDayEffects(ctx context.Context, characterid int64) error {
-	_, err := q.db.ExecContext(ctx, deleteSceneAndDayEffects, characterid)
+	_, err := q.exec(ctx, q.deleteSceneAndDayEffectsStmt, deleteSceneAndDayEffects, characterid)
 	return err
 }
 
@@ -1057,7 +1057,7 @@ DELETE FROM sessions WHERE id = ?
 `
 
 func (q *Queries) DeleteSession(ctx context.Context, id int64) error {
-	_, err := q.db.ExecContext(ctx, deleteSession, id)
+	_, err := q.exec(ctx, q.deleteSessionStmt, deleteSession, id)
 	return err
 }
 
@@ -1071,7 +1071,7 @@ type DeleteSpellParams struct {
 }
 
 func (q *Queries) DeleteSpell(ctx context.Context, arg DeleteSpellParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, deleteSpell, arg.Characterid, arg.Catalogspellid)
+	result, err := q.exec(ctx, q.deleteSpellStmt, deleteSpell, arg.Characterid, arg.Catalogspellid)
 	if err != nil {
 		return 0, err
 	}
@@ -1083,7 +1083,7 @@ DELETE FROM users WHERE id = ?
 `
 
 func (q *Queries) DeleteUser(ctx context.Context, id int64) error {
-	_, err := q.db.ExecContext(ctx, deleteUser, id)
+	_, err := q.exec(ctx, q.deleteUserStmt, deleteUser, id)
 	return err
 }
 
@@ -1101,7 +1101,7 @@ type DosesOfCharacterRow struct {
 }
 
 func (q *Queries) DosesOfCharacter(ctx context.Context, characterid int64) ([]DosesOfCharacterRow, error) {
-	rows, err := q.db.QueryContext(ctx, dosesOfCharacter, characterid)
+	rows, err := q.query(ctx, q.dosesOfCharacterStmt, dosesOfCharacter, characterid)
 	if err != nil {
 		return nil, err
 	}
@@ -1133,7 +1133,7 @@ type DropCampaignImprovementParams struct {
 }
 
 func (q *Queries) DropCampaignImprovement(ctx context.Context, arg DropCampaignImprovementParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, dropCampaignImprovement, arg.ID, arg.Campaignid)
+	result, err := q.exec(ctx, q.dropCampaignImprovementStmt, dropCampaignImprovement, arg.ID, arg.Campaignid)
 	if err != nil {
 		return 0, err
 	}
@@ -1150,7 +1150,7 @@ type DropCampaignRuleParams struct {
 }
 
 func (q *Queries) DropCampaignRule(ctx context.Context, arg DropCampaignRuleParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, dropCampaignRule, arg.ID, arg.Campaignid)
+	result, err := q.exec(ctx, q.dropCampaignRuleStmt, dropCampaignRule, arg.ID, arg.Campaignid)
 	if err != nil {
 		return 0, err
 	}
@@ -1167,7 +1167,7 @@ type DropImprovementChoiceParams struct {
 }
 
 func (q *Queries) DropImprovementChoice(ctx context.Context, arg DropImprovementChoiceParams) error {
-	_, err := q.db.ExecContext(ctx, dropImprovementChoice, arg.Itemid, arg.Improvementid)
+	_, err := q.exec(ctx, q.dropImprovementChoiceStmt, dropImprovementChoice, arg.Itemid, arg.Improvementid)
 	return err
 }
 
@@ -1191,7 +1191,7 @@ type EnchantsOfCharacterRow struct {
 // A escolha do encanto (o tipo da Anticriatura) vem junto, nula no encanto que
 // nao pede escolha.
 func (q *Queries) EnchantsOfCharacter(ctx context.Context, characterid int64) ([]EnchantsOfCharacterRow, error) {
-	rows, err := q.db.QueryContext(ctx, enchantsOfCharacter, characterid)
+	rows, err := q.query(ctx, q.enchantsOfCharacterStmt, enchantsOfCharacter, characterid)
 	if err != nil {
 		return nil, err
 	}
@@ -1241,7 +1241,7 @@ func (q *Queries) EnchantsOfCharacters(ctx context.Context, ids []int64) ([]Ench
 	} else {
 		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
 	}
-	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	rows, err := q.query(ctx, nil, query, queryParams...)
 	if err != nil {
 		return nil, err
 	}
@@ -1273,7 +1273,7 @@ SELECT enchantId FROM character_item_enchants WHERE itemId = ? ORDER BY enchantI
 `
 
 func (q *Queries) EnchantsOfItem(ctx context.Context, itemid int64) ([]string, error) {
-	rows, err := q.db.QueryContext(ctx, enchantsOfItem, itemid)
+	rows, err := q.query(ctx, q.enchantsOfItemStmt, enchantsOfItem, itemid)
 	if err != nil {
 		return nil, err
 	}
@@ -1307,7 +1307,7 @@ type EndSessionParams struct {
 }
 
 func (q *Queries) EndSession(ctx context.Context, arg EndSessionParams) (Session, error) {
-	row := q.db.QueryRowContext(ctx, endSession, arg.EndedAt, arg.UpdatedAt, arg.ID)
+	row := q.queryRow(ctx, q.endSessionStmt, endSession, arg.EndedAt, arg.UpdatedAt, arg.ID)
 	var i Session
 	err := row.Scan(
 		&i.ID,
@@ -1335,7 +1335,7 @@ type FindCampaignPlaceByNameParams struct {
 }
 
 func (q *Queries) FindCampaignPlaceByName(ctx context.Context, arg FindCampaignPlaceByNameParams) (CampaignPlace, error) {
-	row := q.db.QueryRowContext(ctx, findCampaignPlaceByName, arg.Campaignid, arg.Name)
+	row := q.queryRow(ctx, q.findCampaignPlaceByNameStmt, findCampaignPlaceByName, arg.Campaignid, arg.Name)
 	var i CampaignPlace
 	err := row.Scan(
 		&i.ID,
@@ -1378,7 +1378,7 @@ type FirstLiveSessionForUserRow struct {
 // changing it would change which session "Continuar" resumes.
 // ALE-525: the Hub card names the campaign and the session number too.
 func (q *Queries) FirstLiveSessionForUser(ctx context.Context, userid int64) (FirstLiveSessionForUserRow, error) {
-	row := q.db.QueryRowContext(ctx, firstLiveSessionForUser, userid)
+	row := q.queryRow(ctx, q.firstLiveSessionForUserStmt, firstLiveSessionForUser, userid)
 	var i FirstLiveSessionForUserRow
 	err := row.Scan(
 		&i.Sessionid,
@@ -1400,7 +1400,7 @@ type FlipCampaignRuleParams struct {
 }
 
 func (q *Queries) FlipCampaignRule(ctx context.Context, arg FlipCampaignRuleParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, flipCampaignRule, arg.Updatedat, arg.ID, arg.Campaignid)
+	result, err := q.exec(ctx, q.flipCampaignRuleStmt, flipCampaignRule, arg.Updatedat, arg.ID, arg.Campaignid)
 	if err != nil {
 		return 0, err
 	}
@@ -1412,7 +1412,7 @@ SELECT id, token, createdby, createdat, expiresat, revokedat FROM account_invite
 `
 
 func (q *Queries) GetAccountInvite(ctx context.Context, token string) (AccountInviteLink, error) {
-	row := q.db.QueryRowContext(ctx, getAccountInvite, token)
+	row := q.queryRow(ctx, q.getAccountInviteStmt, getAccountInvite, token)
 	var i AccountInviteLink
 	err := row.Scan(
 		&i.ID,
@@ -1440,7 +1440,7 @@ type GetActiveEffectRow struct {
 }
 
 func (q *Queries) GetActiveEffect(ctx context.Context, id int64) (GetActiveEffectRow, error) {
-	row := q.db.QueryRowContext(ctx, getActiveEffect, id)
+	row := q.queryRow(ctx, q.getActiveEffectStmt, getActiveEffect, id)
 	var i GetActiveEffectRow
 	err := row.Scan(
 		&i.ID,
@@ -1463,7 +1463,7 @@ type GetActiveEffectMetaRow struct {
 }
 
 func (q *Queries) GetActiveEffectMeta(ctx context.Context, id int64) (GetActiveEffectMetaRow, error) {
-	row := q.db.QueryRowContext(ctx, getActiveEffectMeta, id)
+	row := q.queryRow(ctx, q.getActiveEffectMetaStmt, getActiveEffectMeta, id)
 	var i GetActiveEffectMetaRow
 	err := row.Scan(&i.ID, &i.Characterid)
 	return i, err
@@ -1474,7 +1474,7 @@ SELECT id, ownerid, name, description, invitetoken, createdat, updatedat FROM ca
 `
 
 func (q *Queries) GetCampaign(ctx context.Context, id int64) (Campaign, error) {
-	row := q.db.QueryRowContext(ctx, getCampaign, id)
+	row := q.queryRow(ctx, q.getCampaignStmt, getCampaign, id)
 	var i Campaign
 	err := row.Scan(
 		&i.ID,
@@ -1498,7 +1498,7 @@ type GetCampaignByTokenRow struct {
 }
 
 func (q *Queries) GetCampaignByToken(ctx context.Context, invitetoken sql.NullString) (GetCampaignByTokenRow, error) {
-	row := q.db.QueryRowContext(ctx, getCampaignByToken, invitetoken)
+	row := q.queryRow(ctx, q.getCampaignByTokenStmt, getCampaignByToken, invitetoken)
 	var i GetCampaignByTokenRow
 	err := row.Scan(&i.ID, &i.Name)
 	return i, err
@@ -1509,7 +1509,7 @@ SELECT id, campaignid, name, block, createdat, updatedat FROM campaign_creatures
 `
 
 func (q *Queries) GetCampaignCreature(ctx context.Context, id int64) (CampaignCreature, error) {
-	row := q.db.QueryRowContext(ctx, getCampaignCreature, id)
+	row := q.queryRow(ctx, q.getCampaignCreatureStmt, getCampaignCreature, id)
 	var i CampaignCreature
 	err := row.Scan(
 		&i.ID,
@@ -1527,7 +1527,7 @@ SELECT id, campaignid, name, state, createdat, updatedat FROM campaign_places WH
 `
 
 func (q *Queries) GetCampaignPlace(ctx context.Context, id int64) (CampaignPlace, error) {
-	row := q.db.QueryRowContext(ctx, getCampaignPlace, id)
+	row := q.queryRow(ctx, q.getCampaignPlaceStmt, getCampaignPlace, id)
 	var i CampaignPlace
 	err := row.Scan(
 		&i.ID,
@@ -1545,7 +1545,7 @@ SELECT id, ownerid, name, origin, god, tibar, level, strength, dexterity, consti
 `
 
 func (q *Queries) GetCharacter(ctx context.Context, id int64) (Character, error) {
-	row := q.db.QueryRowContext(ctx, getCharacter, id)
+	row := q.queryRow(ctx, q.getCharacterStmt, getCharacter, id)
 	var i Character
 	err := row.Scan(
 		&i.ID,
@@ -1588,7 +1588,7 @@ type GetCharacterDamageRow struct {
 
 // Ausencia de linha quer dizer INTACTO: so quem apanhou tem registro (00014).
 func (q *Queries) GetCharacterDamage(ctx context.Context, characterid int64) (GetCharacterDamageRow, error) {
-	row := q.db.QueryRowContext(ctx, getCharacterDamage, characterid)
+	row := q.queryRow(ctx, q.getCharacterDamageStmt, getCharacterDamage, characterid)
 	var i GetCharacterDamageRow
 	err := row.Scan(&i.Hpdamage, &i.Mpspent)
 	return i, err
@@ -1600,7 +1600,7 @@ SELECT partner FROM character_riding WHERE characterId = ?
 
 // :many pela razao da forma selvagem: a pe nao ha linha, e isso e o caso comum.
 func (q *Queries) GetCharacterMount(ctx context.Context, characterid int64) ([]string, error) {
-	rows, err := q.db.QueryContext(ctx, getCharacterMount, characterid)
+	rows, err := q.query(ctx, q.getCharacterMountStmt, getCharacterMount, characterid)
 	if err != nil {
 		return nil, err
 	}
@@ -1627,7 +1627,7 @@ SELECT ownerId FROM characters WHERE id = ? LIMIT 1
 `
 
 func (q *Queries) GetCharacterOwner(ctx context.Context, id int64) (int64, error) {
-	row := q.db.QueryRowContext(ctx, getCharacterOwner, id)
+	row := q.queryRow(ctx, q.getCharacterOwnerStmt, getCharacterOwner, id)
 	var ownerid int64
 	err := row.Scan(&ownerid)
 	return ownerid, err
@@ -1647,7 +1647,7 @@ type GetCharacterWildShapeRow struct {
 
 // :many e nao :one para a ausencia ser lista vazia, e nao erro: fora da forma e o caso comum.
 func (q *Queries) GetCharacterWildShape(ctx context.Context, characterid int64) ([]GetCharacterWildShapeRow, error) {
-	rows, err := q.db.QueryContext(ctx, getCharacterWildShape, characterid)
+	rows, err := q.query(ctx, q.getCharacterWildShapeStmt, getCharacterWildShape, characterid)
 	if err != nil {
 		return nil, err
 	}
@@ -1687,7 +1687,7 @@ type GetCharacterWildShapePrimalRow struct {
 
 // :many pela razao da forma: sem Forma Primal nao ha linha, e isso e o caso comum.
 func (q *Queries) GetCharacterWildShapePrimal(ctx context.Context, characterid int64) ([]GetCharacterWildShapePrimalRow, error) {
-	rows, err := q.db.QueryContext(ctx, getCharacterWildShapePrimal, characterid)
+	rows, err := q.query(ctx, q.getCharacterWildShapePrimalStmt, getCharacterWildShapePrimal, characterid)
 	if err != nil {
 		return nil, err
 	}
@@ -1724,7 +1724,7 @@ type GetExpertiseMetaRow struct {
 }
 
 func (q *Queries) GetExpertiseMeta(ctx context.Context, arg GetExpertiseMetaParams) (GetExpertiseMetaRow, error) {
-	row := q.db.QueryRowContext(ctx, getExpertiseMeta, arg.Characterid, arg.Name)
+	row := q.queryRow(ctx, q.getExpertiseMetaStmt, getExpertiseMeta, arg.Characterid, arg.Name)
 	var i GetExpertiseMetaRow
 	err := row.Scan(&i.ID, &i.Custom)
 	return i, err
@@ -1748,7 +1748,7 @@ type GetItemRow struct {
 }
 
 func (q *Queries) GetItem(ctx context.Context, id int64) (GetItemRow, error) {
-	row := q.db.QueryRowContext(ctx, getItem, id)
+	row := q.queryRow(ctx, q.getItemStmt, getItem, id)
 	var i GetItemRow
 	err := row.Scan(
 		&i.ID,
@@ -1778,7 +1778,7 @@ type GetMemberOwnersRow struct {
 }
 
 func (q *Queries) GetMemberOwners(ctx context.Context, id int64) (GetMemberOwnersRow, error) {
-	row := q.db.QueryRowContext(ctx, getMemberOwners, id)
+	row := q.queryRow(ctx, q.getMemberOwnersStmt, getMemberOwners, id)
 	var i GetMemberOwnersRow
 	err := row.Scan(
 		&i.ID,
@@ -1796,7 +1796,7 @@ SELECT amount FROM character_nonlethal_damage WHERE characterId = ?
 // Ausencia de linha quer dizer ZERO, como no `character_damage`: so quem levou
 // dano nao letal ganha registro.
 func (q *Queries) GetNonLethalDamage(ctx context.Context, characterid int64) (int64, error) {
-	row := q.db.QueryRowContext(ctx, getNonLethalDamage, characterid)
+	row := q.queryRow(ctx, q.getNonLethalDamageStmt, getNonLethalDamage, characterid)
 	var amount int64
 	err := row.Scan(&amount)
 	return amount, err
@@ -1807,7 +1807,7 @@ SELECT id, token, userid, createdby, createdat, expiresat, usedat FROM password_
 `
 
 func (q *Queries) GetPasswordReset(ctx context.Context, token string) (PasswordReset, error) {
-	row := q.db.QueryRowContext(ctx, getPasswordReset, token)
+	row := q.queryRow(ctx, q.getPasswordResetStmt, getPasswordReset, token)
 	var i PasswordReset
 	err := row.Scan(
 		&i.ID,
@@ -1826,7 +1826,7 @@ SELECT id, campaignid, title, sessionnumber, notes, status, startedat, endedat, 
 `
 
 func (q *Queries) GetSession(ctx context.Context, id int64) (Session, error) {
-	row := q.db.QueryRowContext(ctx, getSession, id)
+	row := q.queryRow(ctx, q.getSessionStmt, getSession, id)
 	var i Session
 	err := row.Scan(
 		&i.ID,
@@ -1860,7 +1860,7 @@ SELECT id, email, name, passwordhash, createdat, updatedat FROM users WHERE emai
 // Grouped by domain; grows per Fase B slice.
 // users / auth (B.2)
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
-	row := q.db.QueryRowContext(ctx, getUserByEmail, email)
+	row := q.queryRow(ctx, q.getUserByEmailStmt, getUserByEmail, email)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -1878,7 +1878,7 @@ SELECT id, email, name, passwordhash, createdat, updatedat FROM users WHERE id =
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id int64) (User, error) {
-	row := q.db.QueryRowContext(ctx, getUserByID, id)
+	row := q.queryRow(ctx, q.getUserByIDStmt, getUserByID, id)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -1902,7 +1902,7 @@ SELECT EXISTS (
 // ALE-216: the character is at a table with a session RUNNING. 'active' is the
 // only live status; 'planned' and 'ended' are not a table in progress.
 func (q *Queries) HasLiveSessionForCharacter(ctx context.Context, characterid int64) (bool, error) {
-	row := q.db.QueryRowContext(ctx, hasLiveSessionForCharacter, characterid)
+	row := q.queryRow(ctx, q.hasLiveSessionForCharacterStmt, hasLiveSessionForCharacter, characterid)
 	var atlivetable bool
 	err := row.Scan(&atlivetable)
 	return atlivetable, err
@@ -1924,7 +1924,7 @@ type HasPlayerPcParams struct {
 // O `m.role = 'player'` saiu com a coluna na ALE-287 e nao muda nada: ela era
 // sempre 'player', entao a clausula nunca excluiu uma linha sequer.
 func (q *Queries) HasPlayerPc(ctx context.Context, arg HasPlayerPcParams) (bool, error) {
-	row := q.db.QueryRowContext(ctx, hasPlayerPc, arg.Campaignid, arg.Ownerid)
+	row := q.queryRow(ctx, q.hasPlayerPcStmt, hasPlayerPc, arg.Campaignid, arg.Ownerid)
 	var haspc bool
 	err := row.Scan(&haspc)
 	return haspc, err
@@ -1942,7 +1942,7 @@ type IgnoreRuleInCampaignParams struct {
 }
 
 func (q *Queries) IgnoreRuleInCampaign(ctx context.Context, arg IgnoreRuleInCampaignParams) error {
-	_, err := q.db.ExecContext(ctx, ignoreRuleInCampaign, arg.Campaignid, arg.Rule, arg.Updatedat)
+	_, err := q.exec(ctx, q.ignoreRuleInCampaignStmt, ignoreRuleInCampaign, arg.Campaignid, arg.Rule, arg.Updatedat)
 	return err
 }
 
@@ -1956,7 +1956,7 @@ WHERE i.characterId = ?
 // A escolha que a melhoria pede (a magia do Harmonizado), em lote por ficha,
 // pela mesma razao dos encantos.
 func (q *Queries) ImprovementChoicesOfCharacter(ctx context.Context, characterid int64) ([]CharacterItemImprovementChoice, error) {
-	rows, err := q.db.QueryContext(ctx, improvementChoicesOfCharacter, characterid)
+	rows, err := q.query(ctx, q.improvementChoicesOfCharacterStmt, improvementChoicesOfCharacter, characterid)
 	if err != nil {
 		return nil, err
 	}
@@ -2004,7 +2004,7 @@ func (q *Queries) ImprovementChoicesOfCharacters(ctx context.Context, ids []int6
 	} else {
 		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
 	}
-	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	rows, err := q.query(ctx, nil, query, queryParams...)
 	if err != nil {
 		return nil, err
 	}
@@ -2036,7 +2036,7 @@ SELECT improvementId FROM character_item_improvement_choices WHERE itemId = ?
 `
 
 func (q *Queries) ImprovementChoicesOfItem(ctx context.Context, itemid int64) ([]string, error) {
-	rows, err := q.db.QueryContext(ctx, improvementChoicesOfItem, itemid)
+	rows, err := q.query(ctx, q.improvementChoicesOfItemStmt, improvementChoicesOfItem, itemid)
 	if err != nil {
 		return nil, err
 	}
@@ -2074,7 +2074,7 @@ type InsertCampaignImprovementParams struct {
 }
 
 func (q *Queries) InsertCampaignImprovement(ctx context.Context, arg InsertCampaignImprovementParams) error {
-	_, err := q.db.ExecContext(ctx, insertCampaignImprovement,
+	_, err := q.exec(ctx, q.insertCampaignImprovementStmt, insertCampaignImprovement,
 		arg.ID,
 		arg.Campaignid,
 		arg.Characterid,
@@ -2102,7 +2102,7 @@ type InsertCampaignRuleParams struct {
 }
 
 func (q *Queries) InsertCampaignRule(ctx context.Context, arg InsertCampaignRuleParams) error {
-	_, err := q.db.ExecContext(ctx, insertCampaignRule,
+	_, err := q.exec(ctx, q.insertCampaignRuleStmt, insertCampaignRule,
 		arg.ID,
 		arg.Campaignid,
 		arg.Characterid,
@@ -2128,7 +2128,7 @@ type IsCampaignGmForCharacterParams struct {
 }
 
 func (q *Queries) IsCampaignGmForCharacter(ctx context.Context, arg IsCampaignGmForCharacterParams) (bool, error) {
-	row := q.db.QueryRowContext(ctx, isCampaignGmForCharacter, arg.Characterid, arg.Ownerid)
+	row := q.queryRow(ctx, q.isCampaignGmForCharacterStmt, isCampaignGmForCharacter, arg.Characterid, arg.Ownerid)
 	var isgm bool
 	err := row.Scan(&isgm)
 	return isgm, err
@@ -2147,7 +2147,7 @@ type IsCampaignMemberParams struct {
 }
 
 func (q *Queries) IsCampaignMember(ctx context.Context, arg IsCampaignMemberParams) (bool, error) {
-	row := q.db.QueryRowContext(ctx, isCampaignMember, arg.Campaignid, arg.Ownerid)
+	row := q.queryRow(ctx, q.isCampaignMemberStmt, isCampaignMember, arg.Campaignid, arg.Ownerid)
 	var ismember bool
 	err := row.Scan(&ismember)
 	return ismember, err
@@ -2163,7 +2163,7 @@ type IsCharacterMemberParams struct {
 }
 
 func (q *Queries) IsCharacterMember(ctx context.Context, arg IsCharacterMemberParams) (bool, error) {
-	row := q.db.QueryRowContext(ctx, isCharacterMember, arg.Campaignid, arg.Characterid)
+	row := q.queryRow(ctx, q.isCharacterMemberStmt, isCharacterMember, arg.Campaignid, arg.Characterid)
 	var ismember bool
 	err := row.Scan(&ismember)
 	return ismember, err
@@ -2189,7 +2189,7 @@ type IsGmAtLiveTableForCharacterParams struct {
 // campaign has a session running. GM of campaign A with a live session in
 // campaign B does not count -- the two joins are on the same membership row.
 func (q *Queries) IsGmAtLiveTableForCharacter(ctx context.Context, arg IsGmAtLiveTableForCharacterParams) (bool, error) {
-	row := q.db.QueryRowContext(ctx, isGmAtLiveTableForCharacter, arg.CharacterId, arg.OwnerId)
+	row := q.queryRow(ctx, q.isGmAtLiveTableForCharacterStmt, isGmAtLiveTableForCharacter, arg.CharacterId, arg.OwnerId)
 	var gmatlivetable bool
 	err := row.Scan(&gmatlivetable)
 	return gmatlivetable, err
@@ -2205,7 +2205,7 @@ WHERE i.characterId = ?
 // A escolha que o item pede a quem o tem (a escola do tomo hermetico), em lote
 // por ficha, pela mesma razao dos encantos.
 func (q *Queries) ItemChoicesOfCharacter(ctx context.Context, characterid int64) ([]CharacterItemChoice, error) {
-	rows, err := q.db.QueryContext(ctx, itemChoicesOfCharacter, characterid)
+	rows, err := q.query(ctx, q.itemChoicesOfCharacterStmt, itemChoicesOfCharacter, characterid)
 	if err != nil {
 		return nil, err
 	}
@@ -2252,7 +2252,7 @@ func (q *Queries) ItemChoicesOfCharacters(ctx context.Context, ids []int64) ([]I
 	} else {
 		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
 	}
-	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	rows, err := q.query(ctx, nil, query, queryParams...)
 	if err != nil {
 		return nil, err
 	}
@@ -2283,7 +2283,7 @@ WHERE i.characterId = ?
 
 // Os itens com a marca "feita por mim" (o Ferreiro e o Cano Raiado, p69), por ficha.
 func (q *Queries) ItemsMadeByOwnerOfCharacter(ctx context.Context, characterid int64) ([]int64, error) {
-	rows, err := q.db.QueryContext(ctx, itemsMadeByOwnerOfCharacter, characterid)
+	rows, err := q.query(ctx, q.itemsMadeByOwnerOfCharacterStmt, itemsMadeByOwnerOfCharacter, characterid)
 	if err != nil {
 		return nil, err
 	}
@@ -2329,7 +2329,7 @@ func (q *Queries) ItemsMadeByOwnerOfCharacters(ctx context.Context, ids []int64)
 	} else {
 		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
 	}
-	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	rows, err := q.query(ctx, nil, query, queryParams...)
 	if err != nil {
 		return nil, err
 	}
@@ -2370,7 +2370,7 @@ func (q *Queries) ListActiveConditionsByCharacters(ctx context.Context, ids []in
 	} else {
 		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
 	}
-	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	rows, err := q.query(ctx, nil, query, queryParams...)
 	if err != nil {
 		return nil, err
 	}
@@ -2407,7 +2407,7 @@ type ListActiveEffectsByCharacterRow struct {
 }
 
 func (q *Queries) ListActiveEffectsByCharacter(ctx context.Context, characterid int64) ([]ListActiveEffectsByCharacterRow, error) {
-	rows, err := q.db.QueryContext(ctx, listActiveEffectsByCharacter, characterid)
+	rows, err := q.query(ctx, q.listActiveEffectsByCharacterStmt, listActiveEffectsByCharacter, characterid)
 	if err != nil {
 		return nil, err
 	}
@@ -2463,7 +2463,7 @@ func (q *Queries) ListActiveEffectsByCharacters(ctx context.Context, ids []int64
 	} else {
 		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
 	}
-	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	rows, err := q.query(ctx, nil, query, queryParams...)
 	if err != nil {
 		return nil, err
 	}
@@ -2497,7 +2497,7 @@ SELECT id, ownerid, name, description, invitetoken, createdat, updatedat FROM ca
 `
 
 func (q *Queries) ListAllCampaigns(ctx context.Context) ([]Campaign, error) {
-	rows, err := q.db.QueryContext(ctx, listAllCampaigns)
+	rows, err := q.query(ctx, q.listAllCampaignsStmt, listAllCampaigns)
 	if err != nil {
 		return nil, err
 	}
@@ -2536,7 +2536,7 @@ ORDER BY id
 // As copias de campanha de quem esta olhando. Sem apelido de tabela, como a ListCharactersByOwner:
 // o sqlc nao enxerga as colunas que a 00002 acrescentou quando elas vem qualificadas.
 func (q *Queries) ListCampaignCopiesOfOwner(ctx context.Context, ownerid int64) ([]Character, error) {
-	rows, err := q.db.QueryContext(ctx, listCampaignCopiesOfOwner, ownerid)
+	rows, err := q.query(ctx, q.listCampaignCopiesOfOwnerStmt, listCampaignCopiesOfOwner, ownerid)
 	if err != nil {
 		return nil, err
 	}
@@ -2591,7 +2591,7 @@ SELECT id, campaignid, name, block, createdat, updatedat FROM campaign_creatures
 // Creature blocks a GM authors for a campaign (ALE-137). Listed by name because
 // that is how the GM looks for one; the rest of the block is JSON.
 func (q *Queries) ListCampaignCreatures(ctx context.Context, campaignid int64) ([]CampaignCreature, error) {
-	rows, err := q.db.QueryContext(ctx, listCampaignCreatures, campaignid)
+	rows, err := q.query(ctx, q.listCampaignCreaturesStmt, listCampaignCreatures, campaignid)
 	if err != nil {
 		return nil, err
 	}
@@ -2638,7 +2638,7 @@ type ListCampaignGrantsRow struct {
 // por id porque ela vira a ordem das fontes na decomposicao, e o oraculo compara
 // byte a byte.
 func (q *Queries) ListCampaignGrants(ctx context.Context, campaignid int64) ([]ListCampaignGrantsRow, error) {
-	rows, err := q.db.QueryContext(ctx, listCampaignGrants, campaignid)
+	rows, err := q.query(ctx, q.listCampaignGrantsStmt, listCampaignGrants, campaignid)
 	if err != nil {
 		return nil, err
 	}
@@ -2680,7 +2680,7 @@ type ListCampaignImprovementsRow struct {
 
 // As melhorias da mesa, na ordem em que nasceram: o id vem do relogio.
 func (q *Queries) ListCampaignImprovements(ctx context.Context, campaignid int64) ([]ListCampaignImprovementsRow, error) {
-	rows, err := q.db.QueryContext(ctx, listCampaignImprovements, campaignid)
+	rows, err := q.query(ctx, q.listCampaignImprovementsStmt, listCampaignImprovements, campaignid)
 	if err != nil {
 		return nil, err
 	}
@@ -2723,7 +2723,7 @@ type ListCampaignItemPatchesRow struct {
 // toda ficha jogada nele. O MOLDE do elenco tem `characters.campaignId` nulo,
 // entao ele nao chega aqui e ve o livro puro.
 func (q *Queries) ListCampaignItemPatches(ctx context.Context, campaignid int64) ([]ListCampaignItemPatchesRow, error) {
-	rows, err := q.db.QueryContext(ctx, listCampaignItemPatches, campaignid)
+	rows, err := q.query(ctx, q.listCampaignItemPatchesStmt, listCampaignItemPatches, campaignid)
 	if err != nil {
 		return nil, err
 	}
@@ -2759,7 +2759,7 @@ type ListCampaignItemsWithImprovementsRow struct {
 
 // Os itens da mesa que levam alguma melhoria: quem conta o uso e quem tira a excluida.
 func (q *Queries) ListCampaignItemsWithImprovements(ctx context.Context, campaignid int64) ([]ListCampaignItemsWithImprovementsRow, error) {
-	rows, err := q.db.QueryContext(ctx, listCampaignItemsWithImprovements, campaignid)
+	rows, err := q.query(ctx, q.listCampaignItemsWithImprovementsStmt, listCampaignItemsWithImprovements, campaignid)
 	if err != nil {
 		return nil, err
 	}
@@ -2789,7 +2789,7 @@ SELECT id, campaignid, name, state, createdat, updatedat FROM campaign_places WH
 // tabuleiro. Listados por nome porque e por ele que o mestre procura a taverna;
 // o resto da cena e JSON, mesmo arranjo do bloco de criatura.
 func (q *Queries) ListCampaignPlaces(ctx context.Context, campaignid int64) ([]CampaignPlace, error) {
-	rows, err := q.db.QueryContext(ctx, listCampaignPlaces, campaignid)
+	rows, err := q.query(ctx, q.listCampaignPlacesStmt, listCampaignPlaces, campaignid)
 	if err != nil {
 		return nil, err
 	}
@@ -2834,7 +2834,7 @@ type ListCampaignRulesRow struct {
 
 // Todas as regras da mesa, ligadas ou nao: e o que a aba do mestre desenha.
 func (q *Queries) ListCampaignRules(ctx context.Context, campaignid int64) ([]ListCampaignRulesRow, error) {
-	rows, err := q.db.QueryContext(ctx, listCampaignRules, campaignid)
+	rows, err := q.query(ctx, q.listCampaignRulesStmt, listCampaignRules, campaignid)
 	if err != nil {
 		return nil, err
 	}
@@ -2874,7 +2874,7 @@ type ListCampaignSilencesRow struct {
 
 // Os termos que esta mesa nao aplica. Ver a migracao 00018.
 func (q *Queries) ListCampaignSilences(ctx context.Context, campaignid int64) ([]ListCampaignSilencesRow, error) {
-	rows, err := q.db.QueryContext(ctx, listCampaignSilences, campaignid)
+	rows, err := q.query(ctx, q.listCampaignSilencesStmt, listCampaignSilences, campaignid)
 	if err != nil {
 		return nil, err
 	}
@@ -2916,7 +2916,7 @@ type ListCampaignsForCharacterRow struct {
 }
 
 func (q *Queries) ListCampaignsForCharacter(ctx context.Context, characterid int64) ([]ListCampaignsForCharacterRow, error) {
-	rows, err := q.db.QueryContext(ctx, listCampaignsForCharacter, characterid)
+	rows, err := q.query(ctx, q.listCampaignsForCharacterStmt, listCampaignsForCharacter, characterid)
 	if err != nil {
 		return nil, err
 	}
@@ -2959,7 +2959,7 @@ ORDER BY c.updatedAt DESC
 
 // campaigns / users (B.4)
 func (q *Queries) ListCampaignsForUser(ctx context.Context, userid int64) ([]Campaign, error) {
-	rows, err := q.db.QueryContext(ctx, listCampaignsForUser, userid)
+	rows, err := q.query(ctx, q.listCampaignsForUserStmt, listCampaignsForUser, userid)
 	if err != nil {
 		return nil, err
 	}
@@ -2999,7 +2999,7 @@ WHERE characterId = ? ORDER BY conditionId
 // with character_conditionals, the PLAYER opt-in (C6 in GLOSSARY.md). The only
 // writer is sheet.ChangeConditions, which marks and unmarks one row at a time.
 func (q *Queries) ListCharacterActiveConditions(ctx context.Context, characterid int64) ([]string, error) {
-	rows, err := q.db.QueryContext(ctx, listCharacterActiveConditions, characterid)
+	rows, err := q.query(ctx, q.listCharacterActiveConditionsStmt, listCharacterActiveConditions, characterid)
 	if err != nil {
 		return nil, err
 	}
@@ -3031,7 +3031,7 @@ WHERE characterId = ? ORDER BY conditionalId
 // CUIDADO: conditionals (o opt-in do JOGADOR) nao e conditions (as do LIVRO,
 // que vivem em character_active_conditions). Ver C6 no GLOSSARY.md.
 func (q *Queries) ListCharacterConditionals(ctx context.Context, characterid int64) ([]string, error) {
-	rows, err := q.db.QueryContext(ctx, listCharacterConditionals, characterid)
+	rows, err := q.query(ctx, q.listCharacterConditionalsStmt, listCharacterConditionals, characterid)
 	if err != nil {
 		return nil, err
 	}
@@ -3068,7 +3068,7 @@ func (q *Queries) ListCharacterDamage(ctx context.Context, ids []int64) ([]Chara
 	} else {
 		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
 	}
-	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	rows, err := q.query(ctx, nil, query, queryParams...)
 	if err != nil {
 		return nil, err
 	}
@@ -3099,7 +3099,7 @@ SELECT powerId FROM character_granted_powers WHERE characterId = ? ORDER BY id
 // order they were chosen. The only writer is sheet.SaveGrantedPowers, which
 // clears and rewrites the set.
 func (q *Queries) ListCharacterGrantedPowers(ctx context.Context, characterid int64) ([]string, error) {
-	rows, err := q.db.QueryContext(ctx, listCharacterGrantedPowers, characterid)
+	rows, err := q.query(ctx, q.listCharacterGrantedPowersStmt, listCharacterGrantedPowers, characterid)
 	if err != nil {
 		return nil, err
 	}
@@ -3126,7 +3126,7 @@ SELECT id FROM characters ORDER BY id ASC
 `
 
 func (q *Queries) ListCharacterIDs(ctx context.Context) ([]int64, error) {
-	rows, err := q.db.QueryContext(ctx, listCharacterIDs)
+	rows, err := q.query(ctx, q.listCharacterIDsStmt, listCharacterIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -3160,7 +3160,7 @@ type ListCharacterPowerUsesRow struct {
 }
 
 func (q *Queries) ListCharacterPowerUses(ctx context.Context, characterid int64) ([]ListCharacterPowerUsesRow, error) {
-	rows, err := q.db.QueryContext(ctx, listCharacterPowerUses, characterid)
+	rows, err := q.query(ctx, q.listCharacterPowerUsesStmt, listCharacterPowerUses, characterid)
 	if err != nil {
 		return nil, err
 	}
@@ -3194,7 +3194,7 @@ type ListCharacterStancesRow struct {
 }
 
 func (q *Queries) ListCharacterStances(ctx context.Context, characterid int64) ([]ListCharacterStancesRow, error) {
-	rows, err := q.db.QueryContext(ctx, listCharacterStances, characterid)
+	rows, err := q.query(ctx, q.listCharacterStancesStmt, listCharacterStances, characterid)
 	if err != nil {
 		return nil, err
 	}
@@ -3231,7 +3231,7 @@ func (q *Queries) ListCharactersByIDs(ctx context.Context, ids []int64) ([]Chara
 	} else {
 		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
 	}
-	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	rows, err := q.query(ctx, nil, query, queryParams...)
 	if err != nil {
 		return nil, err
 	}
@@ -3290,7 +3290,7 @@ ORDER BY updatedAt DESC
 // Os rascunhos: a copia de campanha (sourceCharacterId preenchido) vem pela ListCampaignCopiesOfOwner,
 // como uma linha do cartao do rascunho dela (ALE-33, ALE-607).
 func (q *Queries) ListCharactersByOwner(ctx context.Context, ownerid int64) ([]Character, error) {
-	rows, err := q.db.QueryContext(ctx, listCharactersByOwner, ownerid)
+	rows, err := q.query(ctx, q.listCharactersByOwnerStmt, listCharactersByOwner, ownerid)
 	if err != nil {
 		return nil, err
 	}
@@ -3350,7 +3350,7 @@ type ListClassesByCharacterRow struct {
 }
 
 func (q *Queries) ListClassesByCharacter(ctx context.Context, characterid int64) ([]ListClassesByCharacterRow, error) {
-	rows, err := q.db.QueryContext(ctx, listClassesByCharacter, characterid)
+	rows, err := q.query(ctx, q.listClassesByCharacterStmt, listClassesByCharacter, characterid)
 	if err != nil {
 		return nil, err
 	}
@@ -3395,7 +3395,7 @@ func (q *Queries) ListClassesByCharacters(ctx context.Context, ids []int64) ([]L
 	} else {
 		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
 	}
-	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	rows, err := q.query(ctx, nil, query, queryParams...)
 	if err != nil {
 		return nil, err
 	}
@@ -3424,7 +3424,7 @@ WHERE e.characterId = ? ORDER BY c.effectId ASC
 `
 
 func (q *Queries) ListEffectCastAugmentsByCharacter(ctx context.Context, characterid int64) ([]EffectCastAugment, error) {
-	rows, err := q.db.QueryContext(ctx, listEffectCastAugmentsByCharacter, characterid)
+	rows, err := q.query(ctx, q.listEffectCastAugmentsByCharacterStmt, listEffectCastAugmentsByCharacter, characterid)
 	if err != nil {
 		return nil, err
 	}
@@ -3453,7 +3453,7 @@ WHERE e.characterId = ? ORDER BY c.effectId ASC
 `
 
 func (q *Queries) ListEffectChargesByCharacter(ctx context.Context, characterid int64) ([]EffectCharge, error) {
-	rows, err := q.db.QueryContext(ctx, listEffectChargesByCharacter, characterid)
+	rows, err := q.query(ctx, q.listEffectChargesByCharacterStmt, listEffectChargesByCharacter, characterid)
 	if err != nil {
 		return nil, err
 	}
@@ -3485,7 +3485,7 @@ type ListEffectIdsByCatalogParams struct {
 }
 
 func (q *Queries) ListEffectIdsByCatalog(ctx context.Context, arg ListEffectIdsByCatalogParams) ([]int64, error) {
-	rows, err := q.db.QueryContext(ctx, listEffectIdsByCatalog, arg.Characterid, arg.Catalogid)
+	rows, err := q.query(ctx, q.listEffectIdsByCatalogStmt, listEffectIdsByCatalog, arg.Characterid, arg.Catalogid)
 	if err != nil {
 		return nil, err
 	}
@@ -3522,7 +3522,7 @@ type ListEnabledCampaignRulesRow struct {
 
 // As regras da mesa que valem agora, na ordem em que o mestre as criou.
 func (q *Queries) ListEnabledCampaignRules(ctx context.Context, campaignid int64) ([]ListEnabledCampaignRulesRow, error) {
-	rows, err := q.db.QueryContext(ctx, listEnabledCampaignRules, campaignid)
+	rows, err := q.query(ctx, q.listEnabledCampaignRulesStmt, listEnabledCampaignRules, campaignid)
 	if err != nil {
 		return nil, err
 	}
@@ -3560,7 +3560,7 @@ type ListEquippedItemsRow struct {
 }
 
 func (q *Queries) ListEquippedItems(ctx context.Context, characterid int64) ([]ListEquippedItemsRow, error) {
-	rows, err := q.db.QueryContext(ctx, listEquippedItems, characterid)
+	rows, err := q.query(ctx, q.listEquippedItemsStmt, listEquippedItems, characterid)
 	if err != nil {
 		return nil, err
 	}
@@ -3594,7 +3594,7 @@ type ListExpertisesByCharacterRow struct {
 }
 
 func (q *Queries) ListExpertisesByCharacter(ctx context.Context, characterid int64) ([]ListExpertisesByCharacterRow, error) {
-	rows, err := q.db.QueryContext(ctx, listExpertisesByCharacter, characterid)
+	rows, err := q.query(ctx, q.listExpertisesByCharacterStmt, listExpertisesByCharacter, characterid)
 	if err != nil {
 		return nil, err
 	}
@@ -3644,7 +3644,7 @@ func (q *Queries) ListGrantedPowersByCharacters(ctx context.Context, ids []int64
 	} else {
 		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
 	}
-	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	rows, err := q.query(ctx, nil, query, queryParams...)
 	if err != nil {
 		return nil, err
 	}
@@ -3673,7 +3673,7 @@ SELECT rule FROM campaign_ignored_rules WHERE campaignId = ? ORDER BY rule
 
 // regras opcionais da campanha (ALE-221)
 func (q *Queries) ListIgnoredRulesForCampaign(ctx context.Context, campaignid int64) ([]string, error) {
-	rows, err := q.db.QueryContext(ctx, listIgnoredRulesForCampaign, campaignid)
+	rows, err := q.query(ctx, q.listIgnoredRulesForCampaignStmt, listIgnoredRulesForCampaign, campaignid)
 	if err != nil {
 		return nil, err
 	}
@@ -3709,7 +3709,7 @@ ORDER BY r.rule
 // nenhuma calcula com tudo em vigor -- que e o padrao do livro. Escolher "a
 // primeira campanha" seria arbitrario e mudaria com a ordem das linhas.
 func (q *Queries) ListIgnoredRulesForCharacter(ctx context.Context, characterid int64) ([]string, error) {
-	rows, err := q.db.QueryContext(ctx, listIgnoredRulesForCharacter, characterid)
+	rows, err := q.query(ctx, q.listIgnoredRulesForCharacterStmt, listIgnoredRulesForCharacter, characterid)
 	if err != nil {
 		return nil, err
 	}
@@ -3748,7 +3748,7 @@ type ListItemsByCharacterRow struct {
 }
 
 func (q *Queries) ListItemsByCharacter(ctx context.Context, characterid int64) ([]ListItemsByCharacterRow, error) {
-	rows, err := q.db.QueryContext(ctx, listItemsByCharacter, characterid)
+	rows, err := q.query(ctx, q.listItemsByCharacterStmt, listItemsByCharacter, characterid)
 	if err != nil {
 		return nil, err
 	}
@@ -3807,7 +3807,7 @@ func (q *Queries) ListItemsByCharacters(ctx context.Context, ids []int64) ([]Lis
 	} else {
 		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
 	}
-	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	rows, err := q.query(ctx, nil, query, queryParams...)
 	if err != nil {
 		return nil, err
 	}
@@ -3844,7 +3844,7 @@ SELECT id, characterid, level, kind, ref, pick, estimated FROM character_level_c
 `
 
 func (q *Queries) ListLevelChoicesByCharacter(ctx context.Context, characterid int64) ([]CharacterLevelChoice, error) {
-	rows, err := q.db.QueryContext(ctx, listLevelChoicesByCharacter, characterid)
+	rows, err := q.query(ctx, q.listLevelChoicesByCharacterStmt, listLevelChoicesByCharacter, characterid)
 	if err != nil {
 		return nil, err
 	}
@@ -3889,7 +3889,7 @@ func (q *Queries) ListLevelChoicesByCharacters(ctx context.Context, ids []int64)
 	} else {
 		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
 	}
-	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	rows, err := q.query(ctx, nil, query, queryParams...)
 	if err != nil {
 		return nil, err
 	}
@@ -3935,7 +3935,7 @@ type ListLiveOpenBoardsRow struct {
 // Os tabuleiros abertos das sessoes NAO ENCERRADAS, para achar onde uma ficha tem peca: o tabuleiro se
 // le do banco, e nao de uma copia em memoria (decisao do dono).
 func (q *Queries) ListLiveOpenBoards(ctx context.Context) ([]ListLiveOpenBoardsRow, error) {
-	rows, err := q.db.QueryContext(ctx, listLiveOpenBoards)
+	rows, err := q.query(ctx, q.listLiveOpenBoardsStmt, listLiveOpenBoards)
 	if err != nil {
 		return nil, err
 	}
@@ -3970,7 +3970,7 @@ type ListLiveSessionStatesRow struct {
 // nao de uma copia em memoria (decisao do dono). A planejada entra: o mestre monta a fila e roda a cena
 // nela antes de "comecar", e a copia em memoria que esta consulta substitui a contava.
 func (q *Queries) ListLiveSessionStates(ctx context.Context) ([]ListLiveSessionStatesRow, error) {
-	rows, err := q.db.QueryContext(ctx, listLiveSessionStates)
+	rows, err := q.query(ctx, q.listLiveSessionStatesStmt, listLiveSessionStates)
 	if err != nil {
 		return nil, err
 	}
@@ -4020,7 +4020,7 @@ type ListMembersRow struct {
 // usa para autorizar -- ver a razao no `one_view.go`.
 // O nome do JOGADOR entra na ALE-526: a linha do grupo diz de quem e o heroi.
 func (q *Queries) ListMembers(ctx context.Context, campaignid int64) ([]ListMembersRow, error) {
-	rows, err := q.db.QueryContext(ctx, listMembers, campaignid)
+	rows, err := q.query(ctx, q.listMembersStmt, listMembers, campaignid)
 	if err != nil {
 		return nil, err
 	}
@@ -4066,7 +4066,7 @@ func (q *Queries) ListNonLethalDamage(ctx context.Context, ids []int64) ([]Chara
 	} else {
 		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
 	}
-	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	rows, err := q.query(ctx, nil, query, queryParams...)
 	if err != nil {
 		return nil, err
 	}
@@ -4104,7 +4104,7 @@ type ListOpenAccountInvitesRow struct {
 }
 
 func (q *Queries) ListOpenAccountInvites(ctx context.Context, now string) ([]ListOpenAccountInvitesRow, error) {
-	rows, err := q.db.QueryContext(ctx, listOpenAccountInvites, now)
+	rows, err := q.query(ctx, q.listOpenAccountInvitesStmt, listOpenAccountInvites, now)
 	if err != nil {
 		return nil, err
 	}
@@ -4138,7 +4138,7 @@ SELECT boardId FROM open_boards WHERE sessionId = ? ORDER BY openSeq
 // So os ids, na ordem das abas: escolher a aba e saber qual e a padrao nao precisa ler e desempacotar
 // cada tabuleiro inteiro, e o tabuleiro se le do banco a cada pergunta.
 func (q *Queries) ListOpenBoardIDs(ctx context.Context, sessionid int64) ([]string, error) {
-	rows, err := q.db.QueryContext(ctx, listOpenBoardIDs, sessionid)
+	rows, err := q.query(ctx, q.listOpenBoardIDsStmt, listOpenBoardIDs, sessionid)
 	if err != nil {
 		return nil, err
 	}
@@ -4176,7 +4176,7 @@ type ListOpenBoardsRow struct {
 // `openSeq` na migracao 00010: contador e nao carimbo de tempo, porque carimbo
 // empata.
 func (q *Queries) ListOpenBoards(ctx context.Context, sessionid int64) ([]ListOpenBoardsRow, error) {
-	rows, err := q.db.QueryContext(ctx, listOpenBoards, sessionid)
+	rows, err := q.query(ctx, q.listOpenBoardsStmt, listOpenBoards, sessionid)
 	if err != nil {
 		return nil, err
 	}
@@ -4220,7 +4220,7 @@ type ListOpenBoardsOfCampaignRow struct {
 // dezenas delas, e perguntar sessao por sessao seria dezenas de idas ao disco
 // para desenhar uma lista.
 func (q *Queries) ListOpenBoardsOfCampaign(ctx context.Context, campaignid int64) ([]ListOpenBoardsOfCampaignRow, error) {
-	rows, err := q.db.QueryContext(ctx, listOpenBoardsOfCampaign, campaignid)
+	rows, err := q.query(ctx, q.listOpenBoardsOfCampaignStmt, listOpenBoardsOfCampaign, campaignid)
 	if err != nil {
 		return nil, err
 	}
@@ -4247,7 +4247,7 @@ SELECT race FROM character_races WHERE characterId = ? ORDER BY id ASC
 `
 
 func (q *Queries) ListRacesByCharacter(ctx context.Context, characterid int64) ([]string, error) {
-	rows, err := q.db.QueryContext(ctx, listRacesByCharacter, characterid)
+	rows, err := q.query(ctx, q.listRacesByCharacterStmt, listRacesByCharacter, characterid)
 	if err != nil {
 		return nil, err
 	}
@@ -4294,7 +4294,7 @@ func (q *Queries) ListRacesByCharacters(ctx context.Context, ids []int64) ([]Lis
 	} else {
 		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
 	}
-	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	rows, err := q.query(ctx, nil, query, queryParams...)
 	if err != nil {
 		return nil, err
 	}
@@ -4323,7 +4323,7 @@ SELECT id, campaignid, title, sessionnumber, notes, status, startedat, endedat, 
 
 // sessions (B.4)
 func (q *Queries) ListSessions(ctx context.Context, campaignid int64) ([]Session, error) {
-	rows, err := q.db.QueryContext(ctx, listSessions, campaignid)
+	rows, err := q.query(ctx, q.listSessionsStmt, listSessions, campaignid)
 	if err != nil {
 		return nil, err
 	}
@@ -4370,7 +4370,7 @@ type ListSpellsByCharacterRow struct {
 }
 
 func (q *Queries) ListSpellsByCharacter(ctx context.Context, characterid int64) ([]ListSpellsByCharacterRow, error) {
-	rows, err := q.db.QueryContext(ctx, listSpellsByCharacter, characterid)
+	rows, err := q.query(ctx, q.listSpellsByCharacterStmt, listSpellsByCharacter, characterid)
 	if err != nil {
 		return nil, err
 	}
@@ -4419,7 +4419,7 @@ func (q *Queries) ListUsersByIDs(ctx context.Context, ids []int64) ([]ListUsersB
 	} else {
 		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
 	}
-	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	rows, err := q.query(ctx, nil, query, queryParams...)
 	if err != nil {
 		return nil, err
 	}
@@ -4465,7 +4465,7 @@ type ListUsersWithCountsRow struct {
 
 // administration screen (ALE-120)
 func (q *Queries) ListUsersWithCounts(ctx context.Context) ([]ListUsersWithCountsRow, error) {
-	rows, err := q.db.QueryContext(ctx, listUsersWithCounts)
+	rows, err := q.query(ctx, q.listUsersWithCountsStmt, listUsersWithCounts)
 	if err != nil {
 		return nil, err
 	}
@@ -4524,7 +4524,7 @@ type LiveSessionsForUserRow struct {
 // O CAST e para o sqlc, que tipa agregado como interface{}: o grupo sempre tem
 // uma linha, entao o MIN nunca e NULL.
 func (q *Queries) LiveSessionsForUser(ctx context.Context, userid int64) ([]LiveSessionsForUserRow, error) {
-	rows, err := q.db.QueryContext(ctx, liveSessionsForUser, userid)
+	rows, err := q.query(ctx, q.liveSessionsForUserStmt, liveSessionsForUser, userid)
 	if err != nil {
 		return nil, err
 	}
@@ -4552,7 +4552,7 @@ ON CONFLICT(itemId) DO NOTHING
 `
 
 func (q *Queries) MarkItemMadeByOwner(ctx context.Context, itemid int64) error {
-	_, err := q.db.ExecContext(ctx, markItemMadeByOwner, itemid)
+	_, err := q.exec(ctx, q.markItemMadeByOwnerStmt, markItemMadeByOwner, itemid)
 	return err
 }
 
@@ -4561,7 +4561,7 @@ INSERT INTO character_oversized_weapons (itemId) VALUES (?)
 `
 
 func (q *Queries) MarkOversizedWeapon(ctx context.Context, itemid int64) error {
-	_, err := q.db.ExecContext(ctx, markOversizedWeapon, itemid)
+	_, err := q.exec(ctx, q.markOversizedWeaponStmt, markOversizedWeapon, itemid)
 	return err
 }
 
@@ -4573,7 +4573,7 @@ WHERE i.characterId = ?
 `
 
 func (q *Queries) OversizedWeaponsOfCharacter(ctx context.Context, characterid int64) ([]int64, error) {
-	rows, err := q.db.QueryContext(ctx, oversizedWeaponsOfCharacter, characterid)
+	rows, err := q.query(ctx, q.oversizedWeaponsOfCharacterStmt, oversizedWeaponsOfCharacter, characterid)
 	if err != nil {
 		return nil, err
 	}
@@ -4613,7 +4613,7 @@ func (q *Queries) OversizedWeaponsOfCharacters(ctx context.Context, ids []int64)
 	} else {
 		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
 	}
-	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	rows, err := q.query(ctx, nil, query, queryParams...)
 	if err != nil {
 		return nil, err
 	}
@@ -4646,7 +4646,7 @@ type RecordAccountInviteUseParams struct {
 }
 
 func (q *Queries) RecordAccountInviteUse(ctx context.Context, arg RecordAccountInviteUseParams) error {
-	_, err := q.db.ExecContext(ctx, recordAccountInviteUse, arg.Linkid, arg.Userid, arg.Usedat)
+	_, err := q.exec(ctx, q.recordAccountInviteUseStmt, recordAccountInviteUse, arg.Linkid, arg.Userid, arg.Usedat)
 	return err
 }
 
@@ -4660,7 +4660,7 @@ type RemoveCharacterActiveConditionParams struct {
 }
 
 func (q *Queries) RemoveCharacterActiveCondition(ctx context.Context, arg RemoveCharacterActiveConditionParams) error {
-	_, err := q.db.ExecContext(ctx, removeCharacterActiveCondition, arg.Characterid, arg.Conditionid)
+	_, err := q.exec(ctx, q.removeCharacterActiveConditionStmt, removeCharacterActiveCondition, arg.Characterid, arg.Conditionid)
 	return err
 }
 
@@ -4674,7 +4674,7 @@ type RemoveCharacterConditionalParams struct {
 }
 
 func (q *Queries) RemoveCharacterConditional(ctx context.Context, arg RemoveCharacterConditionalParams) error {
-	_, err := q.db.ExecContext(ctx, removeCharacterConditional, arg.Characterid, arg.Conditionalid)
+	_, err := q.exec(ctx, q.removeCharacterConditionalStmt, removeCharacterConditional, arg.Characterid, arg.Conditionalid)
 	return err
 }
 
@@ -4688,7 +4688,7 @@ type RemoveCharacterStanceParams struct {
 }
 
 func (q *Queries) RemoveCharacterStance(ctx context.Context, arg RemoveCharacterStanceParams) error {
-	_, err := q.db.ExecContext(ctx, removeCharacterStance, arg.Characterid, arg.Flag)
+	_, err := q.exec(ctx, q.removeCharacterStanceStmt, removeCharacterStance, arg.Characterid, arg.Flag)
 	return err
 }
 
@@ -4703,7 +4703,7 @@ type ReopenSessionParams struct {
 }
 
 func (q *Queries) ReopenSession(ctx context.Context, arg ReopenSessionParams) (Session, error) {
-	row := q.db.QueryRowContext(ctx, reopenSession, arg.UpdatedAt, arg.ID)
+	row := q.queryRow(ctx, q.reopenSessionStmt, reopenSession, arg.UpdatedAt, arg.ID)
 	var i Session
 	err := row.Scan(
 		&i.ID,
@@ -4733,7 +4733,7 @@ type ResetSessionTrackerParams struct {
 }
 
 func (q *Queries) ResetSessionTracker(ctx context.Context, arg ResetSessionTrackerParams) error {
-	_, err := q.db.ExecContext(ctx, resetSessionTracker, arg.RuntimeState, arg.UpdatedAt, arg.ID)
+	_, err := q.exec(ctx, q.resetSessionTrackerStmt, resetSessionTracker, arg.RuntimeState, arg.UpdatedAt, arg.ID)
 	return err
 }
 
@@ -4752,7 +4752,7 @@ type ReturnItemDoseParams struct {
 // A arma pode ter saido da ficha, ou perdido a melhoria, depois do golpe: entao nao ha
 // para onde a dose voltar, e cancelar o ataque continua valendo.
 func (q *Queries) ReturnItemDose(ctx context.Context, arg ReturnItemDoseParams) error {
-	_, err := q.db.ExecContext(ctx, returnItemDose, arg.CatalogId, arg.ItemId, arg.Improvement)
+	_, err := q.exec(ctx, q.returnItemDoseStmt, returnItemDose, arg.CatalogId, arg.ItemId, arg.Improvement)
 	return err
 }
 
@@ -4768,7 +4768,7 @@ type RevokeAccountInviteParams struct {
 
 // Only what is still open: a spent invite stays as the record of who came in by it.
 func (q *Queries) RevokeAccountInvite(ctx context.Context, arg RevokeAccountInviteParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, revokeAccountInvite, arg.Now, arg.ID)
+	result, err := q.exec(ctx, q.revokeAccountInviteStmt, revokeAccountInvite, arg.Now, arg.ID)
 	if err != nil {
 		return 0, err
 	}
@@ -4780,7 +4780,7 @@ UPDATE account_invite_links SET revokedAt = ?1 WHERE revokedAt IS NULL
 `
 
 func (q *Queries) RevokeOpenAccountInvites(ctx context.Context, now sql.NullString) error {
-	_, err := q.db.ExecContext(ctx, revokeOpenAccountInvites, now)
+	_, err := q.exec(ctx, q.revokeOpenAccountInvitesStmt, revokeOpenAccountInvites, now)
 	return err
 }
 
@@ -4800,7 +4800,7 @@ type RewriteCampaignImprovementParams struct {
 }
 
 func (q *Queries) RewriteCampaignImprovement(ctx context.Context, arg RewriteCampaignImprovementParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, rewriteCampaignImprovement,
+	result, err := q.exec(ctx, q.rewriteCampaignImprovementStmt, rewriteCampaignImprovement,
 		arg.Characterid,
 		arg.Name,
 		arg.Family,
@@ -4832,7 +4832,7 @@ type RewriteCampaignRuleParams struct {
 
 // Pela campanha tambem: o id veio do cliente, e o de outra mesa nao pode ser alcancado.
 func (q *Queries) RewriteCampaignRule(ctx context.Context, arg RewriteCampaignRuleParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, rewriteCampaignRule,
+	result, err := q.exec(ctx, q.rewriteCampaignRuleStmt, rewriteCampaignRule,
 		arg.Characterid,
 		arg.Name,
 		arg.Conditions,
@@ -4865,7 +4865,7 @@ type SaveCampaignPlaceParams struct {
 // reabre a taverna, move duas pecas e encerra de novo espera UMA taverna, e nao
 // uma pilha de tavernas quase iguais.
 func (q *Queries) SaveCampaignPlace(ctx context.Context, arg SaveCampaignPlaceParams) (CampaignPlace, error) {
-	row := q.db.QueryRowContext(ctx, saveCampaignPlace,
+	row := q.queryRow(ctx, q.saveCampaignPlaceStmt, saveCampaignPlace,
 		arg.Campaignid,
 		arg.Name,
 		arg.State,
@@ -4896,7 +4896,7 @@ type SaveCharacterDamageParams struct {
 }
 
 func (q *Queries) SaveCharacterDamage(ctx context.Context, arg SaveCharacterDamageParams) error {
-	_, err := q.db.ExecContext(ctx, saveCharacterDamage, arg.Characterid, arg.Hpdamage, arg.Mpspent)
+	_, err := q.exec(ctx, q.saveCharacterDamageStmt, saveCharacterDamage, arg.Characterid, arg.Hpdamage, arg.Mpspent)
 	return err
 }
 
@@ -4914,7 +4914,7 @@ type SaveCharacterMountParams struct {
 // presenceEffectId e o efeito que sustenta a montaria chamada, ou NULL na que
 // esta sempre la: apagar o efeito apaga o montado, em cascata.
 func (q *Queries) SaveCharacterMount(ctx context.Context, arg SaveCharacterMountParams) error {
-	_, err := q.db.ExecContext(ctx, saveCharacterMount, arg.Characterid, arg.Partner, arg.Presenceeffectid)
+	_, err := q.exec(ctx, q.saveCharacterMountStmt, saveCharacterMount, arg.Characterid, arg.Partner, arg.Presenceeffectid)
 	return err
 }
 
@@ -4936,7 +4936,7 @@ type SaveCharacterWildShapeParams struct {
 }
 
 func (q *Queries) SaveCharacterWildShape(ctx context.Context, arg SaveCharacterWildShapeParams) error {
-	_, err := q.db.ExecContext(ctx, saveCharacterWildShape,
+	_, err := q.exec(ctx, q.saveCharacterWildShapeStmt, saveCharacterWildShape,
 		arg.Characterid,
 		arg.Form,
 		arg.Tier,
@@ -4962,7 +4962,7 @@ type SaveCharacterWildShapePrimalParams struct {
 }
 
 func (q *Queries) SaveCharacterWildShapePrimal(ctx context.Context, arg SaveCharacterWildShapePrimalParams) error {
-	_, err := q.db.ExecContext(ctx, saveCharacterWildShapePrimal,
+	_, err := q.exec(ctx, q.saveCharacterWildShapePrimalStmt, saveCharacterWildShapePrimal,
 		arg.Characterid,
 		arg.Secondform,
 		arg.Weaponfrom,
@@ -4984,7 +4984,7 @@ type SaveEffectCastAugmentsParams struct {
 // The augments chosen when casting the spell whose row this is (see the 00038 migration);
 // the row marks the cast of this sheet, and casting again replaces them.
 func (q *Queries) SaveEffectCastAugments(ctx context.Context, arg SaveEffectCastAugmentsParams) error {
-	_, err := q.db.ExecContext(ctx, saveEffectCastAugments, arg.Effectid, arg.Augments)
+	_, err := q.exec(ctx, q.saveEffectCastAugmentsStmt, saveEffectCastAugments, arg.Effectid, arg.Augments)
 	return err
 }
 
@@ -4999,7 +4999,7 @@ type SaveNonLethalDamageParams struct {
 }
 
 func (q *Queries) SaveNonLethalDamage(ctx context.Context, arg SaveNonLethalDamageParams) error {
-	_, err := q.db.ExecContext(ctx, saveNonLethalDamage, arg.Characterid, arg.Amount)
+	_, err := q.exec(ctx, q.saveNonLethalDamageStmt, saveNonLethalDamage, arg.Characterid, arg.Amount)
 	return err
 }
 
@@ -5020,7 +5020,7 @@ type SaveOpenBoardParams struct {
 // que ele nasceu de novo. Sem o `excluded` de fora, a ordem das abas mudaria a
 // cada peca que anda.
 func (q *Queries) SaveOpenBoard(ctx context.Context, arg SaveOpenBoardParams) error {
-	_, err := q.db.ExecContext(ctx, saveOpenBoard,
+	_, err := q.exec(ctx, q.saveOpenBoardStmt, saveOpenBoard,
 		arg.Sessionid,
 		arg.Boardid,
 		arg.State,
@@ -5053,7 +5053,7 @@ type SetCharacterAttributesParams struct {
 // The six base attributes, written together: point-buy (book p17) is one
 // spread and not six numbers, so a partial write would be a spread nobody chose.
 func (q *Queries) SetCharacterAttributes(ctx context.Context, arg SetCharacterAttributesParams) error {
-	_, err := q.db.ExecContext(ctx, setCharacterAttributes,
+	_, err := q.exec(ctx, q.setCharacterAttributesStmt, setCharacterAttributes,
 		arg.Strength,
 		arg.Dexterity,
 		arg.Constitution,
@@ -5090,7 +5090,7 @@ type SetCharacterChoicesParams struct {
 }
 
 func (q *Queries) SetCharacterChoices(ctx context.Context, arg SetCharacterChoicesParams) error {
-	_, err := q.db.ExecContext(ctx, setCharacterChoices,
+	_, err := q.exec(ctx, q.setCharacterChoicesStmt, setCharacterChoices,
 		arg.OriginChoices,
 		arg.ClassChoices,
 		arg.RaceAbilityChoices,
@@ -5115,7 +5115,7 @@ type SetCharacterLevelParams struct {
 }
 
 func (q *Queries) SetCharacterLevel(ctx context.Context, arg SetCharacterLevelParams) error {
-	_, err := q.db.ExecContext(ctx, setCharacterLevel, arg.Level, arg.UpdatedAt, arg.ID)
+	_, err := q.exec(ctx, q.setCharacterLevelStmt, setCharacterLevel, arg.Level, arg.UpdatedAt, arg.ID)
 	return err
 }
 
@@ -5131,7 +5131,7 @@ type SetCharacterTibarParams struct {
 }
 
 func (q *Queries) SetCharacterTibar(ctx context.Context, arg SetCharacterTibarParams) error {
-	_, err := q.db.ExecContext(ctx, setCharacterTibar, arg.Tibar, arg.UpdatedAt, arg.ID)
+	_, err := q.exec(ctx, q.setCharacterTibarStmt, setCharacterTibar, arg.Tibar, arg.UpdatedAt, arg.ID)
 	return err
 }
 
@@ -5148,7 +5148,7 @@ type SetEffectChargesParams struct {
 // The charges a spell in effect still has (see the 00039 migration): casting sets them,
 // and each one spent writes what is left.
 func (q *Queries) SetEffectCharges(ctx context.Context, arg SetEffectChargesParams) error {
-	_, err := q.db.ExecContext(ctx, setEffectCharges, arg.Effectid, arg.Remaining)
+	_, err := q.exec(ctx, q.setEffectChargesStmt, setEffectCharges, arg.Effectid, arg.Remaining)
 	return err
 }
 
@@ -5165,7 +5165,7 @@ type SetImprovementChoiceParams struct {
 
 // Trocar e regravar: a melhoria pede uma escolha so.
 func (q *Queries) SetImprovementChoice(ctx context.Context, arg SetImprovementChoiceParams) error {
-	_, err := q.db.ExecContext(ctx, setImprovementChoice, arg.Itemid, arg.Improvementid, arg.Choice)
+	_, err := q.exec(ctx, q.setImprovementChoiceStmt, setImprovementChoice, arg.Itemid, arg.Improvementid, arg.Choice)
 	return err
 }
 
@@ -5187,7 +5187,7 @@ type SetInviteTokenRow struct {
 }
 
 func (q *Queries) SetInviteToken(ctx context.Context, arg SetInviteTokenParams) (SetInviteTokenRow, error) {
-	row := q.db.QueryRowContext(ctx, setInviteToken, arg.InviteToken, arg.UpdatedAt, arg.ID)
+	row := q.queryRow(ctx, q.setInviteTokenStmt, setInviteToken, arg.InviteToken, arg.UpdatedAt, arg.ID)
 	var i SetInviteTokenRow
 	err := row.Scan(&i.ID, &i.Invitetoken)
 	return i, err
@@ -5205,7 +5205,7 @@ type SetItemChoiceParams struct {
 
 // Trocar e regravar: a escolha do item e uma so.
 func (q *Queries) SetItemChoice(ctx context.Context, arg SetItemChoiceParams) error {
-	_, err := q.db.ExecContext(ctx, setItemChoice, arg.Itemid, arg.Choice)
+	_, err := q.exec(ctx, q.setItemChoiceStmt, setItemChoice, arg.Itemid, arg.Choice)
 	return err
 }
 
@@ -5220,7 +5220,7 @@ type SetItemOverlaysParams struct {
 }
 
 func (q *Queries) SetItemOverlays(ctx context.Context, arg SetItemOverlaysParams) error {
-	_, err := q.db.ExecContext(ctx, setItemOverlays, arg.Improvements, arg.Material, arg.ID)
+	_, err := q.exec(ctx, q.setItemOverlaysStmt, setItemOverlays, arg.Improvements, arg.Material, arg.ID)
 	return err
 }
 
@@ -5234,7 +5234,7 @@ type SetItemQuantityParams struct {
 }
 
 func (q *Queries) SetItemQuantity(ctx context.Context, arg SetItemQuantityParams) error {
-	_, err := q.db.ExecContext(ctx, setItemQuantity, arg.Quantity, arg.ID)
+	_, err := q.exec(ctx, q.setItemQuantityStmt, setItemQuantity, arg.Quantity, arg.ID)
 	return err
 }
 
@@ -5248,7 +5248,7 @@ type SetItemSlotsParams struct {
 }
 
 func (q *Queries) SetItemSlots(ctx context.Context, arg SetItemSlotsParams) error {
-	_, err := q.db.ExecContext(ctx, setItemSlots, arg.Slots, arg.ID)
+	_, err := q.exec(ctx, q.setItemSlotsStmt, setItemSlots, arg.Slots, arg.ID)
 	return err
 }
 
@@ -5262,7 +5262,7 @@ type SetLevelChoiceLevelParams struct {
 }
 
 func (q *Queries) SetLevelChoiceLevel(ctx context.Context, arg SetLevelChoiceLevelParams) error {
-	_, err := q.db.ExecContext(ctx, setLevelChoiceLevel, arg.Level, arg.ID)
+	_, err := q.exec(ctx, q.setLevelChoiceLevelStmt, setLevelChoiceLevel, arg.Level, arg.ID)
 	return err
 }
 
@@ -5278,7 +5278,7 @@ type SetProficienciesParams struct {
 }
 
 func (q *Queries) SetProficiencies(ctx context.Context, arg SetProficienciesParams) error {
-	_, err := q.db.ExecContext(ctx, setProficiencies, arg.Proficiencies, arg.UpdatedAt, arg.ID)
+	_, err := q.exec(ctx, q.setProficienciesStmt, setProficiencies, arg.Proficiencies, arg.UpdatedAt, arg.ID)
 	return err
 }
 
@@ -5295,7 +5295,7 @@ type SetSpellPreparedByCatalogParams struct {
 }
 
 func (q *Queries) SetSpellPreparedByCatalog(ctx context.Context, arg SetSpellPreparedByCatalogParams) (CharacterSpell, error) {
-	row := q.db.QueryRowContext(ctx, setSpellPreparedByCatalog, arg.Prepared, arg.CharacterId, arg.CatalogSpellId)
+	row := q.queryRow(ctx, q.setSpellPreparedByCatalogStmt, setSpellPreparedByCatalog, arg.Prepared, arg.CharacterId, arg.CatalogSpellId)
 	var i CharacterSpell
 	err := row.Scan(
 		&i.ID,
@@ -5321,7 +5321,7 @@ type SpendItemDoseParams struct {
 
 // Duas doses iguais sao a mesma coisa: sai a mais antiga.
 func (q *Queries) SpendItemDose(ctx context.Context, arg SpendItemDoseParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, spendItemDose, arg.ItemId, arg.CatalogId)
+	result, err := q.exec(ctx, q.spendItemDoseStmt, spendItemDose, arg.ItemId, arg.CatalogId)
 	if err != nil {
 		return 0, err
 	}
@@ -5340,7 +5340,7 @@ type SpendPasswordResetParams struct {
 // A trava de uso unico: quem decide quem ganhou e o UPDATE, e nao a leitura. (O
 // convite de conta nao e de uso unico: ele serve para varias contas ate vencer.)
 func (q *Queries) SpendPasswordReset(ctx context.Context, arg SpendPasswordResetParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, spendPasswordReset, arg.Usedat, arg.ID)
+	result, err := q.exec(ctx, q.spendPasswordResetStmt, spendPasswordReset, arg.Usedat, arg.ID)
 	if err != nil {
 		return 0, err
 	}
@@ -5359,7 +5359,7 @@ type StartSessionFreshParams struct {
 }
 
 func (q *Queries) StartSessionFresh(ctx context.Context, arg StartSessionFreshParams) (Session, error) {
-	row := q.db.QueryRowContext(ctx, startSessionFresh, arg.StartedAt, arg.UpdatedAt, arg.ID)
+	row := q.queryRow(ctx, q.startSessionFreshStmt, startSessionFresh, arg.StartedAt, arg.UpdatedAt, arg.ID)
 	var i Session
 	err := row.Scan(
 		&i.ID,
@@ -5391,7 +5391,7 @@ type TableCountsRow struct {
 }
 
 func (q *Queries) TableCounts(ctx context.Context) (TableCountsRow, error) {
-	row := q.db.QueryRowContext(ctx, tableCounts)
+	row := q.queryRow(ctx, q.tableCountsStmt, tableCounts)
 	var i TableCountsRow
 	err := row.Scan(&i.Users, &i.Campaigns, &i.Characters)
 	return i, err
@@ -5410,7 +5410,7 @@ type TimelineFactsRow struct {
 }
 
 func (q *Queries) TimelineFacts(ctx context.Context, timeline string) ([]TimelineFactsRow, error) {
-	rows, err := q.db.QueryContext(ctx, timelineFacts, timeline)
+	rows, err := q.query(ctx, q.timelineFactsStmt, timelineFacts, timeline)
 	if err != nil {
 		return nil, err
 	}
@@ -5443,7 +5443,7 @@ SELECT CAST(COALESCE(MAX(position), 0) AS INTEGER) AS head FROM facts WHERE time
 `
 
 func (q *Queries) TimelineHead(ctx context.Context, timeline string) (int64, error) {
-	row := q.db.QueryRowContext(ctx, timelineHead, timeline)
+	row := q.queryRow(ctx, q.timelineHeadStmt, timelineHead, timeline)
 	var head int64
 	err := row.Scan(&head)
 	return head, err
@@ -5464,7 +5464,7 @@ type TouchCharacterParams struct {
 // It used to ride along on the vital columns' UPDATE; those columns left in
 // 00015 and the stamp had to stay (ALE-355).
 func (q *Queries) TouchCharacter(ctx context.Context, arg TouchCharacterParams) error {
-	_, err := q.db.ExecContext(ctx, touchCharacter, arg.UpdatedAt, arg.ID)
+	_, err := q.exec(ctx, q.touchCharacterStmt, touchCharacter, arg.UpdatedAt, arg.ID)
 	return err
 }
 
@@ -5482,7 +5482,7 @@ type TransferCampaignsParams struct {
 // Deleting an account moves its mesas to the caller first, so the chronicle
 // survives the player leaving the table.
 func (q *Queries) TransferCampaigns(ctx context.Context, arg TransferCampaignsParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, transferCampaigns, arg.NewOwnerId, arg.UpdatedAt, arg.OldOwnerId)
+	result, err := q.exec(ctx, q.transferCampaignsStmt, transferCampaigns, arg.NewOwnerId, arg.UpdatedAt, arg.OldOwnerId)
 	if err != nil {
 		return 0, err
 	}
@@ -5494,7 +5494,7 @@ DELETE FROM character_item_made_by_owner WHERE itemId = ?
 `
 
 func (q *Queries) UnmarkItemMadeByOwner(ctx context.Context, itemid int64) error {
-	_, err := q.db.ExecContext(ctx, unmarkItemMadeByOwner, itemid)
+	_, err := q.exec(ctx, q.unmarkItemMadeByOwnerStmt, unmarkItemMadeByOwner, itemid)
 	return err
 }
 
@@ -5503,7 +5503,7 @@ DELETE FROM character_oversized_weapons WHERE itemId = ?
 `
 
 func (q *Queries) UnmarkOversizedWeapon(ctx context.Context, itemid int64) (int64, error) {
-	result, err := q.db.ExecContext(ctx, unmarkOversizedWeapon, itemid)
+	result, err := q.exec(ctx, q.unmarkOversizedWeaponStmt, unmarkOversizedWeapon, itemid)
 	if err != nil {
 		return 0, err
 	}
@@ -5524,7 +5524,7 @@ type UpdateActiveEffectParams struct {
 // The one row a spell leaves on a sheet takes the duration of the latest gesture,
 // and the modifiers it brings (see writeSpellEffect).
 func (q *Queries) UpdateActiveEffect(ctx context.Context, arg UpdateActiveEffectParams) error {
-	_, err := q.db.ExecContext(ctx, updateActiveEffect, arg.Scope, arg.Modifiers, arg.ID)
+	_, err := q.exec(ctx, q.updateActiveEffectStmt, updateActiveEffect, arg.Scope, arg.Modifiers, arg.ID)
 	return err
 }
 
@@ -5542,7 +5542,7 @@ type UpdateCampaignCreatureParams struct {
 }
 
 func (q *Queries) UpdateCampaignCreature(ctx context.Context, arg UpdateCampaignCreatureParams) (CampaignCreature, error) {
-	row := q.db.QueryRowContext(ctx, updateCampaignCreature,
+	row := q.queryRow(ctx, q.updateCampaignCreatureStmt, updateCampaignCreature,
 		arg.Name,
 		arg.Block,
 		arg.Updatedat,
@@ -5573,7 +5573,7 @@ type UpdateCampaignPlaceParams struct {
 }
 
 func (q *Queries) UpdateCampaignPlace(ctx context.Context, arg UpdateCampaignPlaceParams) (CampaignPlace, error) {
-	row := q.db.QueryRowContext(ctx, updateCampaignPlace, arg.State, arg.Updatedat, arg.ID)
+	row := q.queryRow(ctx, q.updateCampaignPlaceStmt, updateCampaignPlace, arg.State, arg.Updatedat, arg.ID)
 	var i CampaignPlace
 	err := row.Scan(
 		&i.ID,
@@ -5596,7 +5596,7 @@ type UpdateEffectModifiersParams struct {
 }
 
 func (q *Queries) UpdateEffectModifiers(ctx context.Context, arg UpdateEffectModifiersParams) error {
-	_, err := q.db.ExecContext(ctx, updateEffectModifiers, arg.Modifiers, arg.ID)
+	_, err := q.exec(ctx, q.updateEffectModifiersStmt, updateEffectModifiers, arg.Modifiers, arg.ID)
 	return err
 }
 
@@ -5623,7 +5623,7 @@ type UpdateExpertiseRow struct {
 }
 
 func (q *Queries) UpdateExpertise(ctx context.Context, arg UpdateExpertiseParams) (UpdateExpertiseRow, error) {
-	row := q.db.QueryRowContext(ctx, updateExpertise,
+	row := q.queryRow(ctx, q.updateExpertiseStmt, updateExpertise,
 		arg.Attribute,
 		arg.Trained,
 		arg.CharacterId,
@@ -5650,7 +5650,7 @@ type UpdateUserPasswordParams struct {
 }
 
 func (q *Queries) UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) error {
-	_, err := q.db.ExecContext(ctx, updateUserPassword, arg.Passwordhash, arg.Updatedat, arg.ID)
+	_, err := q.exec(ctx, q.updateUserPasswordStmt, updateUserPassword, arg.Passwordhash, arg.Updatedat, arg.ID)
 	return err
 }
 
@@ -5679,7 +5679,7 @@ type UpsertActiveEffectRow struct {
 }
 
 func (q *Queries) UpsertActiveEffect(ctx context.Context, arg UpsertActiveEffectParams) (UpsertActiveEffectRow, error) {
-	row := q.db.QueryRowContext(ctx, upsertActiveEffect,
+	row := q.queryRow(ctx, q.upsertActiveEffectStmt, upsertActiveEffect,
 		arg.Characterid,
 		arg.Source,
 		arg.Catalogid,
@@ -5713,7 +5713,7 @@ type UpsertCharacterStanceParams struct {
 }
 
 func (q *Queries) UpsertCharacterStance(ctx context.Context, arg UpsertCharacterStanceParams) error {
-	_, err := q.db.ExecContext(ctx, upsertCharacterStance,
+	_, err := q.exec(ctx, q.upsertCharacterStanceStmt, upsertCharacterStance,
 		arg.Characterid,
 		arg.Flag,
 		arg.Steps,
