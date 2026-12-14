@@ -253,7 +253,7 @@ func newServer(cfg config.Config, database *sql.DB, q *sqlcgen.Queries, catalogs
 		book:     openServedBook(cfg),
 		sessions: session.NewStore(session.NewSnapshots(q), units, live.NewUUID, fromSheet, fromSheet, bus),
 		units:    units,
-		boards:   boards.NewStore(boards.NewSnapshots(q), q, live.NewUUID, bus),
+		boards:   boards.NewStore(database, boards.NewSnapshots(q), q, live.NewUUID, bus),
 		bus:      bus,
 		presence: live.NewPresenceRegistry(),
 		sse:      live.NewSSEHub(),

@@ -123,7 +123,7 @@ func (bs *Store) openPlaceLocked(ctx context.Context, campaignID, sessionID, pla
 	scene.Seq = nextSeq(open)
 	// GRAVADA AO ABRIR: a cena reaberta morava só na memória até o primeiro gesto gravá-la, e um
 	// reinício no meio a perdia. Sem cópia em memória, abrir é gravar.
-	if err := bs.snapshotsFor(ctx).Save(ctx, sessionID, scene); err != nil {
+	if err := bs.recordInTx(ctx, func(sn BoardSnapshots) error { return sn.Open(ctx, sessionID, scene) }); err != nil {
 		return nil, err
 	}
 	return scene, nil

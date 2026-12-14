@@ -427,7 +427,7 @@ func TestThePlaceOpenBeforeARestartStillRefusesTheDraft(t *testing.T) {
 	// A GRAVAÇÃO acontece DENTRO do gesto desde a ALE-375: chegar aqui sem erro
 	// já quer dizer que o disco sabe da taverna.
 
-	afterRestart := boards.NewStore(boards.NewSnapshots(s.queries), s.queries, s.boards.NewID, &events.Bus{})
+	afterRestart := boards.NewStore(s.db, boards.NewSnapshots(s.queries), s.queries, s.boards.NewID, &events.Bus{})
 	_, err := afterRestart.EditPlace(ctx, campaign, place.ID, func(b *board.BoardState) error {
 		b.Tokens = nil
 		return nil

@@ -1,36 +1,3 @@
 # A DÍVIDA do event sourcing (TestEveryProjectionWriteCommitsWithItsFact, journal_watch_test.go): os
 # pedidos que ainda gravam a projeção sem o fato no mesmo commit. Esta lista só encolhe, e a branch do
 # event sourcing entra na main com ela vazia.
-POST /campanhas/{id}/sessoes/{id}/iniciativa/proxima-vez grava open_boards.state sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/tabuleiro/abrir grava open_boards.state sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/tabuleiro/colar grava open_boards.state sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/tabuleiro/cortina/abrir grava open_boards.state sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/tabuleiro/cortina/fechar grava open_boards.state sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/tabuleiro/encerrar grava open_boards.state sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/tabuleiro/grupo/mover grava open_boards.state sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/tabuleiro/{id}/cancelar grava open_boards.state sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/tabuleiro/{id}/confirmar grava open_boards.state sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/tabuleiro/{id}/desfazer-parada grava open_boards.state sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/tabuleiro/{id}/modo/natacao grava open_boards.state sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/tabuleiro/{id}/parada grava open_boards.state sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/tabuleiro/lugares/{id}/reabrir grava open_boards.state sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/tabuleiro/marcadores/{id}/cor/carmim grava open_boards.state sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/tabuleiro/marcadores/{id}/remover grava open_boards.state sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/tabuleiro/marcadores/{id}/revelar grava open_boards.state sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/tabuleiro/marcadores/novo grava open_boards.state sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/tabuleiro/pecas grava open_boards.state sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/tabuleiro/pecas/{id}/duplicar/junto grava open_boards.state sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/tabuleiro/pecas/{id}/duplicar/peca grava open_boards.state sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/tabuleiro/pecas/{id}/editar grava open_boards.state sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/tabuleiro/pecas/{id}/remover grava open_boards.state sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/tabuleiro/pecas/{id}/visibilidade grava open_boards.state sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/tabuleiro/pecas/{id}/voltar grava open_boards.state sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/tabuleiro/pecas/nova grava open_boards.state sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/tabuleiro/terreno grava open_boards.state sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/tabuleiro/terreno/limpar grava open_boards.state sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/tabuleiro/terreno/limpar/retangulo grava open_boards.state sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/tabuleiro/terreno/retangulo grava open_boards.state sem um fato no mesmo commit
-POST /personagens/{id}/efeitos/condicao/lento grava open_boards.state sem um fato no mesmo commit
-POST /personagens/{id}/efeitos/situacao grava open_boards.state sem um fato no mesmo commit
-POST /personagens/{id}/poderes/usa/silfide-asas-de-borboleta grava open_boards.state sem um fato no mesmo commit
-POST /personagens/{id}/vitais/pv/-5 grava open_boards.state sem um fato no mesmo commit

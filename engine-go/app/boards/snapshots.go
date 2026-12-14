@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 
+	"t20engine/app/journal"
 	"t20engine/domain/board"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
@@ -32,14 +33,16 @@ type BoardSnapshots interface {
 	// vez de virar "sem tabuleiro" num log — ver o `Read` da fila, que contava a
 	// mesma mentira até a ALE-373.
 	Read(ctx context.Context, sessionID int64) ([]*board.BoardState, error)
-	// Save grava UM tabuleiro.
+	// Open grava a aba nova e a gênese da linha do tempo dela, no mesmo commit.
+	Open(ctx context.Context, sessionID int64, b *board.BoardState) error
+	// Record grava o tabuleiro que um gesto mudou e o fato que leva `before` a `after`, no mesmo commit. Sem
+	// mudança, não grava nada. A aba aberta antes do diário ganha aqui a gênese, que é o `before`.
 	//
-	// UM e não os abertos todos: com oito abas, gravar todas a cada peça que
-	// anda seriam oito serializações e oito upserts por gesto. Quem chama sabe
-	// qual aba mudou porque acabou de mutá-la.
-	Save(ctx context.Context, sessionID int64, b *board.BoardState) error
-	// Delete tira do banco o tabuleiro que foi fechado.
-	Delete(ctx context.Context, sessionID int64, boardID string) error
+	// UM tabuleiro, e não os abertos todos: com oito abas, gravar todas a cada peça que anda seriam oito
+	// serializações e oito upserts por gesto. Quem chama sabe qual aba mudou porque acabou de mutá-la.
+	Record(ctx context.Context, sessionID int64, gesture string, before, after *board.BoardState) error
+	// Close tira do banco a aba fechada e grava o fato que encerra a linha do tempo dela.
+	Close(ctx context.Context, sessionID int64, b *board.BoardState) error
 }
 
 // snapshotsKey marca no contexto o retrato de uma TRANSAÇÃO ABERTA. Chave de
@@ -92,14 +95,46 @@ func (sn storedSnapshots) Read(ctx context.Context, sessionID int64) ([]*board.B
 	return open, nil
 }
 
-func (sn storedSnapshots) Save(ctx context.Context, sessionID int64, b *board.BoardState) error {
+func (sn storedSnapshots) Open(ctx context.Context, sessionID int64, b *board.BoardState) error {
+	if err := sn.save(ctx, sessionID, b); err != nil {
+		return err
+	}
+	return journal.Append(ctx, sn.q, journal.BoardTimeline(sessionID, b.ID), genesisOf(b))
+}
+
+func (sn storedSnapshots) Record(ctx context.Context, sessionID int64, gesture string, before, after *board.BoardState) error {
+	result, changed, err := board.DiffBoard(gesture, before, after)
+	if err != nil {
+		return fmt.Errorf("comparar o tabuleiro %s da sessão %d antes e depois de %s: %w", after.ID, sessionID, gesture, err)
+	}
+	if !changed {
+		return nil
+	}
+	if err := sn.save(ctx, sessionID, after); err != nil {
+		return err
+	}
+	return journal.Append(ctx, sn.q, journal.BoardTimeline(sessionID, after.ID), genesisOf(before), result)
+}
+
+func (sn storedSnapshots) Close(ctx context.Context, sessionID int64, b *board.BoardState) error {
+	if err := sn.q.DeleteOpenBoard(ctx, sqlcgen.DeleteOpenBoardParams{
+		Sessionid: sessionID, Boardid: b.ID,
+	}); err != nil {
+		return fmt.Errorf("apagar o tabuleiro %s da sessão %d: %w", b.ID, sessionID, err)
+	}
+	return journal.Append(ctx, sn.q, journal.BoardTimeline(sessionID, b.ID), genesisOf(b), board.BoardClosed{})
+}
+
+// genesisOf é a gênese preguiçosa da aba: o tabuleiro como estava, com a posição da aba.
+func genesisOf(b *board.BoardState) func() journal.Fact {
+	return func() journal.Fact { return board.BoardGenesis{Board: *b, Seq: b.Seq} }
+}
+
+func (sn storedSnapshots) save(ctx context.Context, sessionID int64, b *board.BoardState) error {
 	blob, err := json.Marshal(b)
 	if err != nil {
 		return fmt.Errorf("serializar o tabuleiro %s da sessão %d: %w", b.ID, sessionID, err)
 	}
-	// `openSeq` só entra no INSERT — o upsert não o toca (ver a query). Gravar o
-	// tabuleiro é dizer que ele mudou, nunca que ele nasceu de novo, e a ordem
-	// das abas na tela sai daquela coluna.
 	if err := sn.q.SaveOpenBoard(ctx, sqlcgen.SaveOpenBoardParams{
 		Sessionid: sessionID, Boardid: b.ID, State: string(blob),
 		Openseq: b.Seq, Updatedat: dbvalue.NowISO(),
@@ -109,22 +144,6 @@ func (sn storedSnapshots) Save(ctx context.Context, sessionID int64, b *board.Bo
 	return nil
 }
 
-func (sn storedSnapshots) Delete(ctx context.Context, sessionID int64, boardID string) error {
-	if err := sn.q.DeleteOpenBoard(ctx, sqlcgen.DeleteOpenBoardParams{
-		Sessionid: sessionID, Boardid: boardID,
-	}); err != nil {
-		return fmt.Errorf("apagar o tabuleiro %s da sessão %d: %w", boardID, sessionID, err)
-	}
-	return nil
-}
-
-// errBoardBlobMalformed é um retrato gravado que não se lê.
-//
-// ELE SOBE, e aqui ele era engolido: o tabuleiro malformado virava `continue`
-// num laço, com um `log.Printf`, e a mesa abria com uma aba a MENOS sem
-// ninguém saber qual nem por quê. Servir meia sessão é pior que recusar, pela
-// mesma razão que a fila deixou de responder "não há ninguém" quando não
-// conseguia ler (ALE-373).
 var errBoardBlobMalformed = errors.New("o tabuleiro gravado não é um JSON que este app saiba ler")
 
 // parseBoardBlob lê um blob gravado.
@@ -133,8 +152,6 @@ func parseBoardBlob(blob string) (*board.BoardState, error) {
 	if err := json.Unmarshal([]byte(blob), &parsed); err != nil {
 		return nil, fmt.Errorf("%w: %v", errBoardBlobMalformed, err)
 	}
-	if parsed.Tokens == nil {
-		parsed.Tokens = []board.BoardToken{}
-	}
+	parsed.FillEmptyTokens()
 	return &parsed, nil
 }

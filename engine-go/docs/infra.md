@@ -247,7 +247,7 @@ A PORTA não serve aqui: ela só casa com tipos do consumidor, um vocabulário p
 contexto. O que legitima o compartilhamento é ser *shared kernel* — pequeno,
 sem dependências, de todos porque não é de ninguém.
 
-## O diário: a sessão é a linha do tempo dela
+## O diário: a sessão e cada aba do tabuleiro têm a sua linha do tempo
 
 Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
 **linha do tempo**, **gênese** e **projeção**.
@@ -264,21 +264,37 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   `GestureResult`: as partes da sessão que mudaram, com o nome do gesto. A
   regra roda uma vez, no gesto: refazer a linha do tempo não a chama, e mudar
   a regra amanhã não reescreve o passado.
+- **Cada aba do tabuleiro tem a sua linha do tempo**, com a sessão como dona.
+  Abrir a aba grava a gênese (a aba aberta antes do diário a ganha no primeiro
+  gesto); cada gesto grava o `BoardResult`, com as peças mudadas; fechar
+  grava o `board-closed`, que encerra a linha. A porta é o `BoardSnapshots`
+  (`Open`, `Record`, `Close`), e o store a chama numa transação: a do contexto,
+  quando o gesto já abriu uma (o mover, que grava aba e fila juntas), ou uma
+  só daquela gravação. Só a gravação entra nela (o porquê está no
+  `recordInTx`).
+- **As linhas do tempo da sessão e das abas são uma só quando lidas juntas**:
+  os fatos da sessão por `sessionId`, na ordem do `id`. O `id` é um contador do
+  banco inteiro, e o SQLite grava uma transação por vez, então a ordem dele é
+  a dos commits.
 - **O que o `applyTo` de um fato faz é contrato.** O fato de ontem é refeito
   com o código de hoje: mudar o efeito dele muda a história de toda sessão.
   Comportamento novo ganha `kind` novo, e o `kind` velho continua sendo lido.
-  Quem cobra é a linha do tempo de ouro (`domain/live/testdata/`), com um
-  passo por `kind` e o estado que ele deixava: os passos só se acrescentam.
+  Quem cobra são as linhas do tempo de ouro, a da sessão
+  (`domain/live/testdata/`) e a do tabuleiro (`domain/board/testdata/`), com
+  um passo por `kind` e o estado que ele deixava: os passos só se acrescentam.
 - **O nome de uma parte é o do JSON da coluna**, e a história não tem formato
-  próprio (o porquê está no APRENDIZADOS.md). Renomear um campo da sessão,
-  de cima ou de dentro, vem com uma migração que reescreve a coluna
-  `sessions.runtimeState` e o payload dos `facts`, com backup do banco de
-  produção antes; o passo do ouro muda no mesmo commit. O ouro tem um passo
-  com toda parte preenchida, e o `TestEverySessionPartIsInTheGoldenTimeline`
-  reprova a parte que ficar sem passo.
+  próprio (o porquê está no APRENDIZADOS.md). Renomear um campo da sessão ou
+  do tabuleiro, de cima ou de dentro, vem com uma migração que reescreve a
+  coluna (`sessions.runtimeState`, `open_boards.state`) e o payload dos
+  `facts`, com backup do banco de produção antes; o passo do ouro muda no
+  mesmo commit. Cada ouro tem um passo com toda parte preenchida, e os
+  guardas das partes (`TestEverySessionPartIsInTheGoldenTimeline`,
+  `TestEveryBoardPartIsInTheGoldenTimeline`) reprovam a parte que ficar sem
+  passo. A máquina das partes é o `infra/parts`.
 - **A gênese é preguiçosa**: a primeira gravação de uma linha do tempo leva
   antes o estado inteiro dela (`journal.Append`). Nenhuma migração preenche o
-  diário.
+  diário. A aba aberta depois do diário é a exceção natural: abrir é a
+  primeira gravação dela.
 - **Quem fez sai da borda**: o `withUser` do `serve/api` põe a conta no
   contexto do pedido e, pelo `journal.WithActor`, no do diário. O caso de uso
   não recebe a conta por parâmetro. Trabalho de fundo grava fato sem autor.
@@ -290,4 +306,5 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   base (`serve/api/testdata/journal_baseline.txt`) são os gestos que ainda não
   falam em fatos; ela só encolhe, e o event sourcing entra na `main` com ela
   vazia. As projeções que ele cobre estão no `journaledProjections`, e uma
-  projeção nova entra lá com os gestos dela na base.
+  projeção nova entra lá com os gestos dela na base. A aba conta também ao
+  nascer e ao morrer; a sessão, só ao mudar.

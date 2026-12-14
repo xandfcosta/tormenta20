@@ -60,7 +60,7 @@ func (bs *Store) closeLocked(ctx context.Context, sessionID int64, boardID strin
 	if beforeDelete != nil {
 		beforeDelete(target)
 	}
-	if err := bs.snapshotsFor(ctx).Delete(ctx, sessionID, target.ID); err != nil {
+	if err := bs.recordInTx(ctx, func(sn BoardSnapshots) error { return sn.Close(ctx, sessionID, target) }); err != nil {
 		return len(open), false, err
 	}
 	return len(open) - 1, true, nil

@@ -33,6 +33,12 @@ func SessionTimeline(sessionID int64) Timeline {
 	return Timeline{name: fmt.Sprintf("session/%d", sessionID), sessionID: sessionID}
 }
 
+// BoardTimeline é a linha do tempo de uma aba do tabuleiro. A dona é a sessão: apagá-la leva a história das abas
+// junto, e os fatos de todas as abas e os da sessão se juntam numa linha só pela ordem do `id` do fato.
+func BoardTimeline(sessionID int64, boardID string) Timeline {
+	return Timeline{name: "board/" + boardID, sessionID: sessionID}
+}
+
 type actorKey struct{}
 
 // WithActor diz quem está fazendo o gesto, para o diário gravar.
