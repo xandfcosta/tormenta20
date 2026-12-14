@@ -18,21 +18,35 @@ import (
 // event sourcing. A linha de base são os pedidos que ainda gravam a projeção
 // sem fato — os gestos que ainda não falam em fatos —, e ela só encolhe.
 
-// journaledProjections é a coluna que é projeção do diário, por tabela.
-var journaledProjections = map[string]string{
-	"sessions": "runtimeState",
+// journaledProjection é a coluna que é projeção do diário numa tabela, e se a linha NASCER ou MORRER também
+// pede fato.
+type journaledProjection struct {
+	column          string
+	birthsAndDeaths bool
 }
 
-// projectionChanged diz se a linha gravada mudou uma coluna que o diário cobre.
-// Só o UPDATE conta: a sessão NASCE sem fato, porque a gênese é preguiçosa, e
-// a que é apagada leva os fatos dela na cascata.
+// journaledProjections são as projeções do diário, por tabela.
+//
+// A sessão NASCE sem fato, porque a gênese dela é preguiçosa, e a que é apagada leva os fatos na cascata: só a
+// regravação conta. A aba do tabuleiro, não: abrir é a gênese da linha do tempo dela, e fechar é o fato que a
+// encerra.
+var journaledProjections = map[string]journaledProjection{
+	"sessions":    {column: "runtimeState"},
+	"open_boards": {column: "state", birthsAndDeaths: true},
+}
+
+// projectionChanged diz se a linha gravada mudou uma projeção do diário. `before` nulo é a linha que nasceu ou
+// morreu.
 func projectionChanged(table string, columns []string, before, after []any) bool {
-	column, journaled := journaledProjections[table]
-	if !journaled || before == nil {
+	projection, journaled := journaledProjections[table]
+	if !journaled {
 		return false
 	}
+	if before == nil {
+		return projection.birthsAndDeaths
+	}
 	for i, name := range columns {
-		if name == column {
+		if name == projection.column {
 			return !reflect.DeepEqual(before[i], after[i])
 		}
 	}
@@ -85,7 +99,7 @@ func unjournaledViolations(route string, tables []string) []string {
 		}
 		seen[table] = true
 		violations = append(violations, fmt.Sprintf("%s grava %s.%s sem um fato no mesmo commit",
-			route, table, journaledProjections[table]))
+			route, table, journaledProjections[table].column))
 	}
 	return violations
 }
@@ -139,6 +153,22 @@ func TestEveryProjectionWriteCommitsWithItsFact(t *testing.T) {
 	}
 	if _, got := watch.check("POST", "/sonda"); len(got) == 0 {
 		t.Errorf("o fato e a sessão em commits SEPARADOS deram %q; o guarda devia acusar a sessão", got)
+	}
+
+	watch.begin()
+	if _, err := f.s.db.Exec(`INSERT INTO open_boards (sessionId, boardId, state, openSeq, updatedAt)
+		VALUES (?, 'sonda', '{}', 99, '2026-12-14')`, sessionID); err != nil {
+		t.Fatalf("abrir a aba: %v", err)
+	}
+	if _, got := watch.check("POST", "/sonda"); len(got) == 0 {
+		t.Errorf("a aba aberta sem fato deu %q; o guarda devia acusá-la", got)
+	}
+	watch.begin()
+	if _, err := f.s.db.Exec(`DELETE FROM open_boards WHERE sessionId = ? AND boardId = 'sonda'`, sessionID); err != nil {
+		t.Fatalf("fechar a aba: %v", err)
+	}
+	if _, got := watch.check("POST", "/sonda"); len(got) == 0 {
+		t.Errorf("a aba fechada sem fato deu %q; o guarda devia acusá-la", got)
 	}
 
 	watch.begin()
