@@ -77,14 +77,23 @@ func projectionChanged(table string, columns []string, before, after []any) bool
 
 // unjournaledCommit acumula, numa conexão, se o commit em curso gravou
 // projeção e se gravou fato.
+//
+// O HERÓI APAGADO leva a linha do tempo dele na cascata, como a sessão apagada: o commit cuja ficha só MORRE,
+// e morre junto de um herói, não deve fato. Basta uma linha da ficha que nasce ou muda para ele dever de novo.
 type unjournaledCommit struct {
 	projections map[string]bool
 	fact        bool
+	heroDied    bool
+	sheetLives  bool
 }
 
-func (c *unjournaledCommit) see(table string, columns []string, before, after []any) {
+func (c *unjournaledCommit) see(table string, columns []string, before, after []any, died bool) {
 	if table == "facts" {
 		c.fact = true
+	}
+	if db.IsSheetTable(table) {
+		c.heroDied = c.heroDied || (died && table == "characters")
+		c.sheetLives = c.sheetLives || !died
 	}
 	if projectionChanged(table, columns, before, after) {
 		if c.projections == nil {
@@ -99,8 +108,12 @@ func (c *unjournaledCommit) unjournaled() []string {
 	if c.fact {
 		return nil
 	}
+	heroGone := c.heroDied && !c.sheetLives
 	var tables []string
 	for table := range c.projections {
+		if heroGone && db.IsSheetTable(table) {
+			continue
+		}
 		tables = append(tables, table)
 	}
 	return tables

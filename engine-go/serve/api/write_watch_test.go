@@ -130,7 +130,7 @@ func (w *writeWatch) observe(conn sqlite.HookRegisterer) {
 				return
 			}
 		}
-		commit.see(data.TableName, columns, before, values)
+		commit.see(data.TableName, columns, before, values, data.Op == sqlite3.SQLITE_DELETE)
 		row := map[string]int64{}
 		for i, column := range columns {
 			if id, ok := values[i].(int64); ok {

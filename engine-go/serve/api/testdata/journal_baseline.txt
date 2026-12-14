@@ -1,8 +1,6 @@
 # A DÍVIDA do event sourcing (TestEveryProjectionWriteCommitsWithItsFact, journal_watch_test.go): os
 # pedidos que ainda gravam a projeção sem o fato no mesmo commit. Esta lista só encolhe, e a branch do
 # event sourcing entra na main com ela vazia.
-POST /admin/usuarios/{id}/apagar grava character_level_choices.linha sem um fato no mesmo commit
-POST /admin/usuarios/{id}/apagar grava characters.linha sem um fato no mesmo commit
 POST /campanhas/{id}/melhorias-da-mesa/gravar grava characters.linha sem um fato no mesmo commit
 POST /campanhas/{id}/melhorias-da-mesa/{id}/excluir grava characters.linha sem um fato no mesmo commit
 POST /campanhas/{id}/regras/carga grava characters.linha sem um fato no mesmo commit
