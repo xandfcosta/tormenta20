@@ -56,7 +56,9 @@ func actorOf(ctx context.Context) sql.NullInt64 {
 // nenhum, grava antes a gênese, que é o estado de ANTES dos fatos.
 //
 // `q` tem de estar numa transação junto com a projeção: o que garante que fato
-// e projeção entrem no mesmo commit é quem chama.
+// e projeção entrem no mesmo commit é quem chama, e o guarda do diário
+// (`TestEveryProjectionWriteCommitsWithItsFact`) acusa quem gravar um sem o
+// outro.
 func Append(ctx context.Context, q *sqlcgen.Queries, timeline Timeline, genesis func() Fact, facts ...Fact) error {
 	head, err := q.TimelineHead(ctx, timeline.name)
 	if err != nil {

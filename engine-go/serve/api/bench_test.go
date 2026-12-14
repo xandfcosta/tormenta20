@@ -20,7 +20,7 @@ import (
 // `bancoDeTeste`, que os quarenta e seis arquivos de teste chamam.
 
 // TestMain roda a suíte e, depois dela, o detector das gravações sem evento (`reportWriteWatch`).
-func TestMain(m *testing.M) { os.Exit(reportWriteWatch(testdb.Run(m))) }
+func TestMain(m *testing.M) { os.Exit(reportJournalWatch(reportWriteWatch(testdb.Run(m)))) }
 
 // bancoDeTeste devolve um banco migrado e VIRGEM.
 func bancoDeTeste(t *testing.T) string {

@@ -54,6 +54,9 @@ type writeWatch struct {
 	// desde que o primeiro abriu: aí a gravação e o evento não dizem de quem são, e a janela não é julgada.
 	inFlight   int
 	overlapped bool
+	// unjournaled são as tabelas de projeção que um commit da janela gravou sem fato
+	// (ver journal_watch_test.go).
+	unjournaled []string
 }
 
 var (
@@ -106,6 +109,7 @@ func newWriteWatch(t *testing.T, path string) *writeWatch {
 // gravou e voltou atrás, e não mudou nada que a Mesa mostre.
 func (w *writeWatch) observe(conn sqlite.HookRegisterer) {
 	var pending []tableWrite
+	var commit unjournaledCommit
 	unknown := map[string]bool{}
 	conn.RegisterPreUpdateHook(func(data sqlite.SQLitePreUpdateData) {
 		columns := w.columns[data.TableName]
@@ -117,13 +121,15 @@ func (w *writeWatch) observe(conn sqlite.HookRegisterer) {
 		}
 		// A REGRAVAÇÃO IGUAL não é mudança: o `UPDATE` que põe na linha o que ela já tinha não muda nada que
 		// a Mesa mostre, e não deve evento a ninguém.
+		var before []any
 		if data.Op == sqlite3.SQLITE_UPDATE {
-			before := make([]any, len(columns))
+			before = make([]any, len(columns))
 			_ = data.Old(before...)
 			if reflect.DeepEqual(before, values) {
 				return
 			}
 		}
+		commit.see(data.TableName, columns, before, values)
 		row := map[string]int64{}
 		for i, column := range columns {
 			if id, ok := values[i].(int64); ok {
@@ -143,16 +149,17 @@ func (w *writeWatch) observe(conn sqlite.HookRegisterer) {
 		w.mu.Lock()
 		if w.inFlight > 0 {
 			w.writes = append(w.writes, pending...)
+			w.unjournaled = append(w.unjournaled, commit.unjournaled()...)
 			for table := range unknown {
 				w.unknown[table] = true
 			}
 		}
 		w.mu.Unlock()
-		pending, unknown = nil, map[string]bool{}
+		pending, unknown, commit = nil, map[string]bool{}, unjournaledCommit{}
 		return 0
 	})
 	conn.RegisterRollbackHook(func() {
-		pending, unknown = nil, map[string]bool{}
+		pending, unknown, commit = nil, map[string]bool{}, unjournaledCommit{}
 	})
 }
 
@@ -211,6 +218,10 @@ func (w *writeWatch) everyRequest(next http.Handler) http.Handler {
 		w.begin()
 		next.ServeHTTP(rw, r)
 		for _, violation := range w.check(r.Method, r.URL.Path) {
+			if hasJournalViolation([]string{violation}) {
+				recordJournalViolation(violation)
+				continue
+			}
 			recordViolation(violation)
 		}
 	})
@@ -229,7 +240,7 @@ func (w *writeWatch) begin() {
 	w.inFlight++
 	alone := w.inFlight == 1
 	if alone {
-		w.writes, w.overlapped = nil, false
+		w.writes, w.unjournaled, w.overlapped = nil, nil, false
 	} else {
 		w.overlapped = true
 	}
@@ -264,13 +275,13 @@ func (w *writeWatch) check(method, path string) []string {
 	// perde cobertura por isso: os mesmos gestos passam em série pelos outros testes.
 	if w.overlapped {
 		if w.inFlight == 0 {
-			w.writes, w.unknown = nil, map[string]bool{}
+			w.writes, w.unknown, w.unjournaled = nil, map[string]bool{}, nil
 		}
 		w.mu.Unlock()
 		return nil
 	}
-	writes, unknown := w.writes, w.unknown
-	w.writes, w.unknown = nil, map[string]bool{}
+	writes, unknown, unjournaled := w.writes, w.unknown, w.unjournaled
+	w.writes, w.unknown, w.unjournaled = nil, map[string]bool{}, nil
 	w.mu.Unlock()
 	var violations []string
 	route := method + " " + numberInPath.ReplaceAllString(numberInPath.ReplaceAllString(strings.SplitN(path, "?", 2)[0], "/{id}$2"), "/{id}$2")
@@ -285,7 +296,7 @@ func (w *writeWatch) check(method, path string) []string {
 		violations = append(violations, fmt.Sprintf("%s grava em %s sem publicar o evento do alvo dela (%s; publicou %s)",
 			route, write.table, write.describe(), describeTargets(published)))
 	}
-	return violations
+	return append(violations, unjournaledViolations(route, unjournaled)...)
 }
 
 func (w tableWrite) describe() string {

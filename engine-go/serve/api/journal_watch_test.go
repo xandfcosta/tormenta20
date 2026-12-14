@@ -1,0 +1,212 @@
+package api
+
+import (
+	"fmt"
+	"os"
+	"reflect"
+	"sort"
+	"strings"
+	"sync"
+	"testing"
+)
+
+// TODA GRAVAÇÃO NA PROJEÇÃO ENTRA NO MESMO COMMIT QUE O FATO QUE A EXPLICA.
+//
+// O diário só refaz uma linha do tempo se TODA mudança dela tiver virado fato
+// (ver "projeção" no GLOSSARY.md). Este guarda pendura no detector de gravação
+// (`writeWatch.observe`) e julga o COMMIT, e não o pedido: um fato gravado num
+// commit e a projeção em outro dão uma linha do tempo que mente entre os dois.
+//
+// O QUE ELE COBRE HOJE é o `journaledProjections`, e cresce a cada fatia do
+// event sourcing. A linha de base são os pedidos que ainda gravam a projeção
+// sem fato — os gestos que ainda não falam em fatos —, e ela só encolhe.
+
+// journaledProjections é a coluna que é projeção do diário, por tabela.
+var journaledProjections = map[string]string{
+	"sessions": "runtimeState",
+}
+
+// projectionChanged diz se a linha gravada mudou uma coluna que o diário cobre.
+// Só o UPDATE conta: a sessão NASCE sem fato, porque a gênese é preguiçosa, e
+// a que é apagada leva os fatos dela na cascata.
+func projectionChanged(table string, columns []string, before, after []any) bool {
+	column, journaled := journaledProjections[table]
+	if !journaled || before == nil {
+		return false
+	}
+	for i, name := range columns {
+		if name == column {
+			return !reflect.DeepEqual(before[i], after[i])
+		}
+	}
+	return false
+}
+
+// unjournaledCommit acumula, numa conexão, se o commit em curso gravou
+// projeção e se gravou fato.
+type unjournaledCommit struct {
+	projections map[string]bool
+	fact        bool
+}
+
+func (c *unjournaledCommit) see(table string, columns []string, before, after []any) {
+	if table == "facts" {
+		c.fact = true
+	}
+	if projectionChanged(table, columns, before, after) {
+		if c.projections == nil {
+			c.projections = map[string]bool{}
+		}
+		c.projections[table] = true
+	}
+}
+
+// unjournaled é o que o commit gravou na projeção sem fato.
+func (c *unjournaledCommit) unjournaled() []string {
+	if c.fact {
+		return nil
+	}
+	var tables []string
+	for table := range c.projections {
+		tables = append(tables, table)
+	}
+	return tables
+}
+
+var (
+	journalViolationsM sync.Mutex
+	journalViolations  = map[string]bool{}
+)
+
+// unjournaledViolations são as violações de um pedido, uma por tabela.
+func unjournaledViolations(route string, tables []string) []string {
+	seen := map[string]bool{}
+	var violations []string
+	for _, table := range tables {
+		if seen[table] {
+			continue
+		}
+		seen[table] = true
+		violations = append(violations, fmt.Sprintf("%s grava %s.%s sem um fato no mesmo commit",
+			route, table, journaledProjections[table]))
+	}
+	return violations
+}
+
+func recordJournalViolation(v string) {
+	journalViolationsM.Lock()
+	journalViolations[v] = true
+	journalViolationsM.Unlock()
+}
+
+// journalBaseline é a DÍVIDA do event sourcing: os pedidos que ainda gravam a
+// projeção sem o fato. Só encolhe, e a branch entra na `main` com ela vazia.
+const journalBaseline = "testdata/journal_baseline.txt"
+
+// reportJournalWatch reprova a suíte com o que gravou a projeção sem fato, como
+// o `reportWriteWatch`: depois de todos os testes, e só na rodada inteira.
+func reportJournalWatch(code int) int {
+	journalViolationsM.Lock()
+	defer journalViolationsM.Unlock()
+	if filtered() {
+		return code
+	}
+	baseline := map[string]bool{}
+	if raw, err := os.ReadFile(journalBaseline); err == nil {
+		for _, line := range strings.Split(string(raw), "\n") {
+			if line = strings.TrimSpace(line); line != "" && !strings.HasPrefix(line, "#") {
+				baseline[line] = true
+			}
+		}
+	}
+	var fresh, stale []string
+	for v := range journalViolations {
+		if !baseline[v] {
+			fresh = append(fresh, v)
+		}
+	}
+	for v := range baseline {
+		if !journalViolations[v] {
+			stale = append(stale, v)
+		}
+	}
+	if len(fresh) == 0 && len(stale) == 0 {
+		return code
+	}
+	sort.Strings(fresh)
+	sort.Strings(stale)
+	fmt.Fprintf(os.Stderr, "\n--- FAIL: TestEveryProjectionWriteCommitsWithItsFact\n")
+	if len(fresh) > 0 {
+		fmt.Fprintf(os.Stderr, "    %d pedidos gravaram a projeção sem o fato no mesmo commit, e a linha do tempo "+
+			"deixaria de refazer a sessão (ver o cabeçalho de journal_watch_test.go):\n", len(fresh))
+		for _, v := range fresh {
+			fmt.Fprintf(os.Stderr, "    %s\n", v)
+		}
+	}
+	if len(stale) > 0 {
+		fmt.Fprintf(os.Stderr, "    %d linhas de %s deixaram de violar: tire-as de lá (a base só encolhe):\n",
+			len(stale), journalBaseline)
+		for _, v := range stale {
+			fmt.Fprintf(os.Stderr, "    %s\n", v)
+		}
+	}
+	return 1
+}
+
+// O GUARDA acusa o que veio medir: a projeção gravada sem fato, e a gravada com
+// o fato em OUTRO commit. Sem esta prova, o verde da suíte podia ser o de um
+// gancho que nunca disparou.
+func TestEveryProjectionWriteCommitsWithItsFact(t *testing.T) {
+	f := newSceneFixture(t)
+	watch := watchOf(f.s)
+	sessionID := f.sessionID
+	project := `UPDATE sessions SET runtimeState = json_set(runtimeState, '$.round', json_extract(runtimeState, '$.round') + 1) WHERE id = ?`
+	fact := `INSERT INTO facts (timeline, position, kind, payload, recordedAt, sessionId)
+		VALUES ('session/' || ?1, (SELECT COALESCE(MAX(position), 0) + 1 FROM facts WHERE timeline = 'session/' || ?1), 'sonda', '{}', '2026-12-14', ?1)`
+
+	watch.begin()
+	if _, err := f.s.db.Exec(project, sessionID); err != nil {
+		t.Fatalf("gravar a sessão: %v", err)
+	}
+	if got := watch.check("POST", "/sonda"); !hasJournalViolation(got) {
+		t.Errorf("a sessão gravada sem fato deu %q; o guarda devia acusá-la", got)
+	}
+
+	watch.begin()
+	if _, err := f.s.db.Exec(fact, sessionID); err != nil {
+		t.Fatalf("gravar o fato: %v", err)
+	}
+	if _, err := f.s.db.Exec(project, sessionID); err != nil {
+		t.Fatalf("gravar a sessão: %v", err)
+	}
+	if got := watch.check("POST", "/sonda"); !hasJournalViolation(got) {
+		t.Errorf("o fato e a sessão em commits SEPARADOS deram %q; o guarda devia acusar a sessão", got)
+	}
+
+	watch.begin()
+	tx, err := f.s.db.Begin()
+	if err != nil {
+		t.Fatalf("abrir a transação: %v", err)
+	}
+	if _, err := tx.Exec(fact, sessionID); err != nil {
+		t.Fatalf("gravar o fato: %v", err)
+	}
+	if _, err := tx.Exec(project, sessionID); err != nil {
+		t.Fatalf("gravar a sessão: %v", err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatalf("fechar a transação: %v", err)
+	}
+	if got := watch.check("POST", "/sonda"); hasJournalViolation(got) {
+		t.Errorf("o fato e a sessão no MESMO commit foram acusados: %q", got)
+	}
+}
+
+func hasJournalViolation(violations []string) bool {
+	for _, v := range violations {
+		if strings.Contains(v, "sem um fato no mesmo commit") {
+			return true
+		}
+	}
+	return false
+}
