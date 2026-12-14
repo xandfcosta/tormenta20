@@ -26,30 +26,9 @@ var scenesWithoutBookSearch = map[string]string{
 
 const bookSearchLabel = "Buscar no livro"
 
-// firstHeader é a barra do topo: a primeira `<header>` da página.
-func firstHeader(n *html.Node) *html.Node {
-	if n.Type == html.ElementNode && n.Data == "header" {
-		return n
-	}
-	for c := n.FirstChild; c != nil; c = c.NextSibling {
-		if found := firstHeader(c); found != nil {
-			return found
-		}
-	}
-	return nil
-}
-
-// hasBookSearchButton diz se a árvore tem o botão que abre o buscador.
-func hasBookSearchButton(n *html.Node) bool {
-	if n.Type == html.ElementNode && n.Data == "button" && attr(n, "aria-label") == bookSearchLabel {
-		return true
-	}
-	for c := n.FirstChild; c != nil; c = c.NextSibling {
-		if hasBookSearchButton(c) {
-			return true
-		}
-	}
-	return false
+// isBookSearchButton reconhece a lupa pelo nome acessível.
+func isBookSearchButton(n *html.Node) bool {
+	return n.Data == "button" && attr(n, "aria-label") == bookSearchLabel
 }
 
 func TestEverySceneTopBarOpensTheBookSearch(t *testing.T) {
@@ -59,7 +38,7 @@ func TestEverySceneTopBarOpensTheBookSearch(t *testing.T) {
 		scene, visit := page.scene, page.visit
 		where := scene + " (" + visit.Address + ", sessão " + visit.Session + ")"
 		if _, exempt := scenesWithoutBookSearch[scene]; exempt {
-			if hasBookSearchButton(page.doc) {
+			if firstWhere(page.doc, isBookSearchButton) != nil {
 				failures = append(failures, where+" passou a ter o botão da busca do livro: tire-a de scenesWithoutBookSearch")
 			}
 			continue
@@ -69,14 +48,15 @@ func TestEverySceneTopBarOpensTheBookSearch(t *testing.T) {
 			continue
 		}
 		measured++
-		if !strings.Contains(page.rec.Body.String(), `id="finder"`) {
+		if findNode(page.doc, "id", "finder") == nil {
 			failures = append(failures, where+" não tem o buscador (#finder) que o botão abre")
 		}
-		bar := firstHeader(page.doc)
+		// A barra do topo é a primeira `<header>` da página.
+		bar := firstWhere(page.doc, func(n *html.Node) bool { return n.Data == "header" })
 		switch {
 		case bar == nil:
 			failures = append(failures, where+" não tem barra do topo (<header>) onde pôr o botão da busca do livro")
-		case !hasBookSearchButton(bar):
+		case firstWhere(bar, isBookSearchButton) == nil:
 			failures = append(failures, where+": a barra do topo não tem o botão \""+bookSearchLabel+"\"; ponha o ui.BookSearchButton nela")
 		}
 	}
