@@ -84,7 +84,7 @@ func (p Plays) RerollSkillTest(
 	test.ByHand = d20 != nil
 	test.Rerolls = append(slices.Clone(test.Rerolls), reroll)
 	if offer.PM > 0 {
-		if err := p.inTx(ctx, "pagar o rolar de novo de "+skill, func(q *sqlcgen.Queries) error {
+		if err := p.inTx(ctx, "pagar o rolar de novo de "+skill, func(ctx context.Context, q *sqlcgen.Queries) error {
 			return chargeMp(ctx, q, p.catalogs, row, offer.PM)
 		}); err != nil {
 			return test, err

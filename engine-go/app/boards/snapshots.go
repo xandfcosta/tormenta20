@@ -106,8 +106,8 @@ func (sn storedSnapshots) Close(ctx context.Context, sessionID int64, b *board.B
 }
 
 // genesisOf é a gênese preguiçosa da aba: o tabuleiro como estava, com a posição da aba.
-func genesisOf(b *board.BoardState) func() journal.Fact {
-	return func() journal.Fact { return board.BoardGenesis{Board: *b, Seq: b.Seq} }
+func genesisOf(b *board.BoardState) func() (journal.Fact, error) {
+	return func() (journal.Fact, error) { return board.BoardGenesis{Board: *b, Seq: b.Seq}, nil }
 }
 
 func (sn storedSnapshots) save(ctx context.Context, sessionID int64, b *board.BoardState) error {

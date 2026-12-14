@@ -39,7 +39,7 @@ func (p Plays) TakeWildShape(ctx context.Context, row sqlcgen.Character, dto she
 	}
 	// O custo da forma passa pelas regras de custo da ficha, com a classe do poder dela.
 	cost := sheet.AbilityCostRules(dto).Price(engine.WildTierPM(shape.Tier), book.ClassOfPower(engine.WildTierPowerID(shape.Tier)))
-	return p.inTx(ctx, "assumir a forma selvagem", func(q *sqlcgen.Queries) error {
+	return p.inTx(ctx, "assumir a forma selvagem", func(ctx context.Context, q *sqlcgen.Queries) error {
 		if err := chargeMp(ctx, q, p.catalogs, row, cost); err != nil {
 			return err
 		}

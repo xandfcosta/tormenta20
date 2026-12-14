@@ -43,7 +43,7 @@ func (p Plays) AddCatalogItem(ctx context.Context, characterID int64, catalogID 
 	if catalog.MasterOnly() {
 		return fmt.Errorf("%s só entra na mochila pela entrega do mestre, na sessão (p333, p346)", catalog.Name)
 	}
-	return p.inTx(ctx, "pôr "+catalog.Name+" na mochila", func(q *sqlcgen.Queries) error {
+	return p.inTx(ctx, "pôr "+catalog.Name+" na mochila", func(ctx context.Context, q *sqlcgen.Queries) error {
 		if catalog.StacksInTheBag() {
 			summed, err := addOneToPlainLine(ctx, q, characterID, *catalog)
 			if err != nil || summed {
@@ -178,7 +178,7 @@ func (p Plays) SaveEquipped(ctx context.Context, itemID int64, place string) err
 func (p Plays) SaveItemOverlays(
 	ctx context.Context, itemID int64, improvements []string, material string,
 ) error {
-	return p.inTx(ctx, "gravar as melhorias", func(q *sqlcgen.Queries) error {
+	return p.inTx(ctx, "gravar as melhorias", func(ctx context.Context, q *sqlcgen.Queries) error {
 		err := q.SetItemOverlays(ctx, sqlcgen.SetItemOverlaysParams{
 			Improvements: sheet.MarshalStrings(&improvements),
 			Material:     sql.NullString{String: material, Valid: material != ""},
@@ -248,7 +248,7 @@ func (p Plays) EnchantItem(ctx context.Context, itemID int64, enchants []string,
 	// falhasse no meio deixaria a arma com o conjunto pela METADE, e o `DELETE`
 	// já teria levado os encantos que ela tinha. O estado perdido não é
 	// recuperável — ninguém sabe o que estava lá antes.
-	return p.inTx(ctx, fmt.Sprintf("encantar o item %d", itemID), func(q *sqlcgen.Queries) error {
+	return p.inTx(ctx, fmt.Sprintf("encantar o item %d", itemID), func(ctx context.Context, q *sqlcgen.Queries) error {
 		if err := q.ClearItemEnchants(ctx, itemID); err != nil {
 			return err
 		}
@@ -278,7 +278,7 @@ func (p Plays) EnchantItem(ctx context.Context, itemID int64, enchants []string,
 // Ela recebe o ITEM e não o estado desejado, como o `ToggleMemorized`: quem sabe o que
 // está lá é o servidor, e é ele que inverte.
 func (p Plays) ToggleOversizedWeapon(ctx context.Context, itemID int64) error {
-	return p.inTx(ctx, fmt.Sprintf("marcar a arma %d", itemID), func(q *sqlcgen.Queries) error {
+	return p.inTx(ctx, fmt.Sprintf("marcar a arma %d", itemID), func(ctx context.Context, q *sqlcgen.Queries) error {
 		row, err := q.GetItem(ctx, itemID)
 		if err != nil {
 			return err

@@ -43,11 +43,11 @@ var journaledProjections = map[string]journaledProjection{
 }
 
 // sheetProjection é a FICHA, que não é um JSON numa coluna: são as linhas de várias tabelas, e qualquer
-// coluna delas, nascendo ou morrendo, muda o herói. A ficha nova grava a gênese ao nascer, como a aba.
+// coluna delas, nascendo ou morrendo, muda o personagem. A ficha que nasce também deve fato, como a aba.
 var sheetProjection = journaledProjection{birthsAndDeaths: true}
 
-// projectionOf é a projeção do diário numa tabela. A ficha é a regra do `db.IsSheetTable`, a mesma que dá
-// os gatilhos às tabelas dela.
+// projectionOf é a projeção do diário numa tabela. A ficha é a regra do `db.IsSheetTable`, a mesma que diz
+// as tabelas da gênese do personagem.
 func projectionOf(table string) (journaledProjection, bool) {
 	if projection, journaled := journaledProjections[table]; journaled {
 		return projection, true
@@ -93,6 +93,11 @@ var factCoverage = map[string]map[string][]string{
 	"board-genesis":   {"open_boards": nil},
 	"board-result":    {"open_boards": nil},
 	"board-closed":    {"open_boards": nil},
+	// A ficha: a gênese não grava nada, e todo fato carimba a versão da ficha (`characters.updatedAt`).
+	"character-genesis":   {},
+	"condition-marked":    {"character_active_conditions": nil, "characters": {"updatedAt"}},
+	"condition-cleared":   {"character_active_conditions": nil, "characters": {"updatedAt"}},
+	"wild-shape-reverted": {"character_wild_shape": nil, "characters": {"updatedAt"}},
 }
 
 // projectionWrite é uma linha gravada numa projeção: as colunas que mudaram, ou nenhuma quando a linha nasceu
@@ -105,13 +110,13 @@ type projectionWrite struct {
 // unjournaledCommit acumula, numa conexão, o que o commit em curso gravou na projeção e os tipos de fato que
 // ele gravou.
 //
-// O HERÓI APAGADO leva a linha do tempo dele na cascata, como a sessão apagada: o commit cuja ficha só MORRE,
-// e morre junto de um herói, não deve fato. Basta uma linha da ficha que nasce ou muda para ele dever de novo.
+// O PERSONAGEM APAGADO leva a linha do tempo dele na cascata, como a sessão apagada: o commit cuja ficha só
+// MORRE, e morre junto da linha de `characters`, não deve fato. Basta uma linha da ficha que nasce ou muda para ele dever de novo.
 type unjournaledCommit struct {
-	writes     []projectionWrite
-	kinds      map[string]bool
-	heroDied   bool
-	sheetLives bool
+	writes        []projectionWrite
+	kinds         map[string]bool
+	characterDied bool
+	sheetLives    bool
 }
 
 func (c *unjournaledCommit) see(table string, columns []string, before, after []any, died bool) {
@@ -126,7 +131,7 @@ func (c *unjournaledCommit) see(table string, columns []string, before, after []
 		}
 	}
 	if db.IsSheetTable(table) {
-		c.heroDied = c.heroDied || (died && table == "characters")
+		c.characterDied = c.characterDied || (died && table == "characters")
 		c.sheetLives = c.sheetLives || !died
 	}
 	if !projectionChanged(table, columns, before, after) {
@@ -169,7 +174,7 @@ func (c *unjournaledCommit) coveredColumn(table, column string, wholeRow bool) b
 // unjournaled é o que o commit gravou na projeção sem um fato que o cubra, e o tipo de fato que o guarda não
 // sabe o que grava.
 func (c *unjournaledCommit) unjournaled() []string {
-	heroGone := c.heroDied && !c.sheetLives
+	heroGone := c.characterDied && !c.sheetLives
 	var found []string
 	for kind := range c.kinds {
 		if _, known := factCoverage[kind]; !known {

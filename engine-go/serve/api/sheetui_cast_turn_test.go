@@ -6,8 +6,6 @@ import (
 	"net/http"
 	"strings"
 	"testing"
-
-	"t20engine/domain/sheet"
 )
 
 // CONJURAR CUSTA AÇÃO, E A REAÇÃO NÃO ESPERA A SUA VEZ (T20 p233).
@@ -142,7 +140,7 @@ func TestAnUnconsciousCharacterCannotReact(t *testing.T) {
 	if rec := learnAndCast(t, f, "queda-suave"); sceneRefusal(rec.Body) != "" {
 		t.Fatalf("o controle falhou: a reação de quem está de pé foi recusada: %q", sceneRefusal(rec.Body))
 	}
-	if err := sheet.ChangeConditions(t.Context(), f.s.queries, f.charID, []string{"inconsciente", "sangrando"}, nil); err != nil {
+	if err := markConditions(t, f.s, f.charID, []string{"inconsciente", "sangrando"}...); err != nil {
 		t.Fatalf("derrubar o personagem: %v", err)
 	}
 	cast := fmt.Sprintf("/personagens/%d/magias/conjura/queda-suave?tab=spells", f.charID)

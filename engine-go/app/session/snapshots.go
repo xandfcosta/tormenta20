@@ -127,7 +127,8 @@ func (sn storedSnapshots) Record(ctx context.Context, sessionID int64,
 		recorded[i] = fact
 	}
 	if err := journal.Append(ctx, journal.QueriesOf(ctx, sn.q), journal.SessionTimeline(sessionID),
-		func() journal.Fact { return live.SessionGenesis{State: *parseRuntimeBlob(blob)} }, recorded...); err != nil {
+		func() (journal.Fact, error) { return live.SessionGenesis{State: *parseRuntimeBlob(blob)}, nil },
+		recorded...); err != nil {
 		return nil, err
 	}
 	return state, nil

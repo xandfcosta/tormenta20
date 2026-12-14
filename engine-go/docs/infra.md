@@ -286,11 +286,17 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   gesto); cada gesto grava o `BoardResult`, com as peças mudadas; fechar
   grava o `board-closed`, que encerra a linha. A porta é o `BoardSnapshots`
   (`Open`, `Record`, `Close`), e o store a chama dentro do gesto.
-- **A ficha não tem linha do tempo**: as tabelas dela (`db.IsSheetTable`) são
-  gravadas direto pelos gestos, e cada pedido que as grava está na linha de
-  base do guarda abaixo. O fato da ficha nasce do GESTO, com o nome do jogo, e
-  as tabelas são a projeção dele; ele não se tira das linhas que o gesto
-  gravou (o porquê está no APRENDIZADOS.md).
+- **Cada personagem tem a sua linha do tempo**, com ele como dono
+  (`journal.CharacterTimeline`). O fato da ficha nasce do GESTO, com o nome
+  do jogo (a condição marcada, a forma selvagem desfeita), e as tabelas são a
+  projeção dele; ele não se tira das linhas que o gesto gravou (o porquê está
+  no APRENDIZADOS.md). A gênese é a ficha inteira, linha a linha, lida das
+  tabelas pela transação do gesto (`db.CharacterRows`), e por isso o fato da
+  ficha só se grava DENTRO de um gesto: fora dele, o `domain/sheet` recusa.
+  Os fatos moram em `domain/sheet/character_facts.go`, e a projeção deles é o
+  único código que grava o que eles dizem. Os gestos da ficha que ainda
+  gravam as tabelas direto estão na linha de base do guarda abaixo, e saem
+  dela família a família.
 - **As linhas do tempo da sessão e das abas são uma só quando lidas juntas**:
   os fatos da sessão por `sessionId`, na ordem do `id`. O `id` é um contador do
   banco inteiro, e o SQLite grava uma transação por vez, então a ordem dele é
@@ -299,8 +305,9 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   com o código de hoje: mudar o efeito dele muda a história de toda sessão.
   Comportamento novo ganha `kind` novo, e o `kind` velho continua sendo lido.
   Quem cobra são as linhas do tempo de ouro, a da sessão
-  (`domain/live/testdata/`) e a do tabuleiro (`domain/board/testdata/`), com
-  um passo por `kind` e o estado que ele deixava: os passos só se acrescentam.
+  (`domain/live/testdata/`), a do tabuleiro (`domain/board/testdata/`) e a da
+  ficha (`domain/sheet/testdata/`), com um passo por `kind` e o estado que ele
+  deixava: os passos só se acrescentam.
 - **O nome de uma parte é o do JSON da coluna**, e a história não tem formato
   próprio (o porquê está no APRENDIZADOS.md). Renomear um campo da sessão ou
   do tabuleiro, de cima ou de dentro, vem com uma migração que reescreve a
@@ -330,4 +337,4 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   vazia. As projeções que ele cobre estão no `journaledProjections`, e uma
   projeção nova entra lá com os gestos dela na base. A aba e a ficha contam
   também ao nascer e ao morrer; a sessão, só ao mudar. O commit em que a
-  ficha só morre, junto do herói, não deve fato.
+  ficha só morre, junto do personagem, não deve fato.

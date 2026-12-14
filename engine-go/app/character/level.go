@@ -53,7 +53,7 @@ func (p Plays) LevelClass(
 	if total > 20 {
 		return fmt.Errorf("as classes somariam o nível %d, e o 20º é o último (p35)", total)
 	}
-	return p.inTx(ctx, "mudar o nível de "+class, func(q *sqlcgen.Queries) error {
+	return p.inTx(ctx, "mudar o nível de "+class, func(ctx context.Context, q *sqlcgen.Queries) error {
 		for ; currentLevel < level; currentLevel++ {
 			if err := q.AddClassLevel(ctx, sqlcgen.AddClassLevelParams{Characterid: row.ID, Ref: class}); err != nil {
 				return fmt.Errorf("gravar um nível de %s: %w", class, err)

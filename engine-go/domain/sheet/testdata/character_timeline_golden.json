@@ -1,0 +1,168 @@
+[
+  {
+    "kind": "character-genesis",
+    "payload": {
+      "rows": [
+        {
+          "table": "characters",
+          "key": {
+            "id": 7
+          },
+          "row": {
+            "id": 7,
+            "name": "Kael",
+            "updatedAt": "2026-12-01T10:00:00.000Z"
+          }
+        },
+        {
+          "table": "character_wild_shape",
+          "key": {
+            "characterId": 7
+          },
+          "row": {
+            "characterId": 7,
+            "form": "feroz",
+            "tier": "normal",
+            "damageType": "corte",
+            "movement": "",
+            "pmPaid": 3
+          }
+        }
+      ]
+    },
+    "after": {
+      "character_wild_shape": [
+        {
+          "characterId": 7,
+          "damageType": "corte",
+          "form": "feroz",
+          "movement": "",
+          "pmPaid": 3,
+          "tier": "normal"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T10:00:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "condition-marked",
+    "payload": {
+      "condition": "atordoado",
+      "at": "2026-12-01T10:05:00.000Z"
+    },
+    "after": {
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "atordoado"
+        }
+      ],
+      "character_wild_shape": [
+        {
+          "characterId": 7,
+          "damageType": "corte",
+          "form": "feroz",
+          "movement": "",
+          "pmPaid": 3,
+          "tier": "normal"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T10:05:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "condition-marked",
+    "payload": {
+      "condition": "inconsciente",
+      "at": "2026-12-01T10:06:00.000Z"
+    },
+    "after": {
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "atordoado"
+        },
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_wild_shape": [
+        {
+          "characterId": 7,
+          "damageType": "corte",
+          "form": "feroz",
+          "movement": "",
+          "pmPaid": 3,
+          "tier": "normal"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T10:06:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "wild-shape-reverted",
+    "payload": {
+      "at": "2026-12-01T10:06:00.000Z"
+    },
+    "after": {
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "atordoado"
+        },
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T10:06:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "condition-cleared",
+    "payload": {
+      "condition": "atordoado",
+      "at": "2026-12-01T10:07:00.000Z"
+    },
+    "after": {
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T10:07:00.000Z"
+        }
+      ]
+    }
+  }
+]

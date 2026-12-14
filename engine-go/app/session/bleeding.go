@@ -53,40 +53,42 @@ func (st *Store) openBleedingCheck(ctx context.Context, u Unit, s *live.SessionR
 // RollBleedingD20 recebe o d20 do teste: alcançar 15 com a Constituição
 // estabiliza; ficar abaixo pede o d6.
 func (st *Store) RollBleedingD20(ctx context.Context, sessionID int64, d20 int) (*live.SessionRuntimeState, error) {
-	if d20 < 1 || d20 > 20 {
-		return nil, fmt.Errorf("o d20 do teste de Constituição vai de 1 a 20, e veio %d", d20)
-	}
-	state, err := st.State(ctx, sessionID)
-	if err != nil {
-		return nil, err
-	}
-	check := state.Scene.PendingBleeding(false)
-	if check == nil {
-		return nil, fmt.Errorf("%w (o d20)", ErrNoBleedingCheck)
-	}
-	con, err2 := st.turnEffects.ConstitutionOf(ctx, check.CharacterID)
-	if err = err2; err != nil {
-		return nil, fmt.Errorf("ler a Constituição de %s: %w", check.Label, err)
-	}
-	total := d20 + con
-	passed := engine.BleedingCheckPasses(d20, con)
-	if passed {
-		if err := st.turnEffects.StabilizeBleeding(ctx, check.CharacterID); err != nil {
-			return nil, fmt.Errorf("estabilizar %s: %w", check.Label, err)
+	return st.sheetAndMirror(ctx, func(ctx context.Context) (*live.SessionRuntimeState, error) {
+		if d20 < 1 || d20 > 20 {
+			return nil, fmt.Errorf("o d20 do teste de Constituição vai de 1 a 20, e veio %d", d20)
 		}
-	}
-	return st.apply(ctx, sessionID, "roll-bleeding-d20", events.TurnAdvanced{SessionID: sessionID}, func(s *live.SessionRuntimeState) error {
-		c := s.Scene.PendingBleeding(false)
-		if c == nil || c.CharacterID != check.CharacterID {
-			return fmt.Errorf("%w (a vez mudou)", ErrNoBleedingCheck)
+		state, err := st.State(ctx, sessionID)
+		if err != nil {
+			return nil, err
 		}
-		c.Roll, c.Total = d20, total
+		check := state.Scene.PendingBleeding(false)
+		if check == nil {
+			return nil, fmt.Errorf("%w (o d20)", ErrNoBleedingCheck)
+		}
+		con, err2 := st.turnEffects.ConstitutionOf(ctx, check.CharacterID)
+		if err = err2; err != nil {
+			return nil, fmt.Errorf("ler a Constituição de %s: %w", check.Label, err)
+		}
+		total := d20 + con
+		passed := engine.BleedingCheckPasses(d20, con)
 		if passed {
-			c.Outcome = fmt.Sprintf("%s estabilizou (%d + %d = %d contra %d)", c.Label, d20, con, total, engine.BleedingCheckDC)
-			return nil
+			if err := st.turnEffects.StabilizeBleeding(ctx, check.CharacterID); err != nil {
+				return nil, fmt.Errorf("estabilizar %s: %w", check.Label, err)
+			}
 		}
-		c.AwaitingD6 = true
-		return nil
+		return st.apply(ctx, sessionID, "roll-bleeding-d20", events.TurnAdvanced{SessionID: sessionID}, func(s *live.SessionRuntimeState) error {
+			c := s.Scene.PendingBleeding(false)
+			if c == nil || c.CharacterID != check.CharacterID {
+				return fmt.Errorf("%w (a vez mudou)", ErrNoBleedingCheck)
+			}
+			c.Roll, c.Total = d20, total
+			if passed {
+				c.Outcome = fmt.Sprintf("%s estabilizou (%d + %d = %d contra %d)", c.Label, d20, con, total, engine.BleedingCheckDC)
+				return nil
+			}
+			c.AwaitingD6 = true
+			return nil
+		})
 	})
 }
 

@@ -11,7 +11,7 @@ import (
 
 // ApplyLevelSwap grava a troca planejada pelo `sheet.SwapLevelChoice`.
 func (p Plays) ApplyLevelSwap(ctx context.Context, row sqlcgen.Character, swap sheet.LevelSwap) error {
-	return p.inTx(ctx, "trocar a escolha", func(q *sqlcgen.Queries) error {
+	return p.inTx(ctx, "trocar a escolha", func(ctx context.Context, q *sqlcgen.Queries) error {
 		for _, id := range swap.RemoveIDs {
 			if err := q.DeleteLevelChoice(ctx, id); err != nil {
 				return fmt.Errorf("apagar a escolha %d: %w", id, err)
@@ -31,7 +31,7 @@ func (p Plays) ApplyLevelSwap(ctx context.Context, row sqlcgen.Character, swap s
 
 // LowerLastLevel tira o último nível e o que foi escolhido nele.
 func (p Plays) LowerLastLevel(ctx context.Context, row sqlcgen.Character, loss sheet.LastLevelLoss) error {
-	return p.inTx(ctx, "descer de nível", func(q *sqlcgen.Queries) error {
+	return p.inTx(ctx, "descer de nível", func(ctx context.Context, q *sqlcgen.Queries) error {
 		for _, id := range loss.RemoveIDs {
 			if err := q.DeleteLevelChoice(ctx, id); err != nil {
 				return fmt.Errorf("apagar a linha %d: %w", id, err)

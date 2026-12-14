@@ -52,7 +52,7 @@ func (p Plays) SaveChoices(ctx context.Context, id int64, choices ChoiceWrite) e
 	if choices == (ChoiceWrite{}) {
 		return nil
 	}
-	return p.inTx(ctx, "gravar as escolhas", func(tx *sqlcgen.Queries) error {
+	return p.inTx(ctx, "gravar as escolhas", func(ctx context.Context, tx *sqlcgen.Queries) error {
 		row, err := tx.GetCharacter(ctx, id)
 		if err != nil {
 			return fmt.Errorf("ler a ficha %d: %w", id, err)

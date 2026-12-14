@@ -68,7 +68,7 @@ func (p Plays) EnterStance(
 		return err
 	}
 
-	if err := p.inTx(ctx, "entrar na postura "+flag, func(q *sqlcgen.Queries) error {
+	if err := p.inTx(ctx, "entrar na postura "+flag, func(ctx context.Context, q *sqlcgen.Queries) error {
 		if err := chargeMp(ctx, q, p.catalogs, row, cost); err != nil {
 			return err
 		}
@@ -151,7 +151,7 @@ func (p Plays) EndStance(
 	if err != nil {
 		return err
 	}
-	return p.inTx(ctx, "encerrar a postura "+flag, func(q *sqlcgen.Queries) error {
+	return p.inTx(ctx, "encerrar a postura "+flag, func(ctx context.Context, q *sqlcgen.Queries) error {
 		if err := q.RemoveCharacterStance(ctx, sqlcgen.RemoveCharacterStanceParams{
 			Characterid: row.ID, Flag: flag,
 		}); err != nil {
@@ -226,7 +226,7 @@ func (p Plays) UsePower(
 		// uma escrita só: a transação seria um bloqueio que ninguém pediu.
 		return nil, chargeMp(ctx, p.q(ctx), p.catalogs, row, cost)
 	}
-	if err := p.inTx(ctx, "usar o poder "+spec.ID, func(q *sqlcgen.Queries) error {
+	if err := p.inTx(ctx, "usar o poder "+spec.ID, func(ctx context.Context, q *sqlcgen.Queries) error {
 		if err := chargeMp(ctx, q, p.catalogs, row, cost); err != nil {
 			return err
 		}
@@ -298,10 +298,11 @@ func chargeMp(
 	return err
 }
 
-// inTx roda o corpo na transação do gesto, com o caderno dela, e o `which` entra na mensagem de falha: um
-// "abrir a transação" sem o gesto não diz qual dos três estourou.
-func (p Plays) inTx(ctx context.Context, which string, body func(*sqlcgen.Queries) error) error {
-	return p.Gesture(ctx, which, func(ctx context.Context) error { return body(p.q(ctx)) })
+// inTx roda o corpo na transação do gesto, com o contexto e o caderno dela, e o `which` entra na mensagem de
+// falha: um "abrir a transação" sem o gesto não diz qual dos três estourou. O corpo recebe o contexto DO GESTO
+// porque o de fora não o carrega: o fato da ficha gravado por ele sairia fora da transação.
+func (p Plays) inTx(ctx context.Context, which string, body func(context.Context, *sqlcgen.Queries) error) error {
+	return p.Gesture(ctx, which, func(ctx context.Context) error { return body(ctx, p.q(ctx)) })
 }
 
 // stanceOfFlag acha a ativação da postura pela flag que ela acende.

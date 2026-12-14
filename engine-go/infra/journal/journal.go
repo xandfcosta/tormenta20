@@ -22,15 +22,21 @@ type Fact interface {
 }
 
 // Timeline é uma linha do tempo e a linha do banco que é dona dela. O dono é o
-// que leva a história junto quando a sessão ou o herói são apagados.
+// que leva a história junto quando a sessão ou o personagem são apagados.
 type Timeline struct {
-	name      string
-	sessionID int64
+	name        string
+	sessionID   int64
+	characterID int64
 }
 
 // SessionTimeline é a linha do tempo de uma sessão.
 func SessionTimeline(sessionID int64) Timeline {
 	return Timeline{name: fmt.Sprintf("session/%d", sessionID), sessionID: sessionID}
+}
+
+// CharacterTimeline é a linha do tempo da ficha de um personagem. O dono é ele: apagá-lo leva a história junto.
+func CharacterTimeline(characterID int64) Timeline {
+	return Timeline{name: fmt.Sprintf("character/%d", characterID), characterID: characterID}
 }
 
 // BoardTimeline é a linha do tempo de uma aba do tabuleiro. A dona é a sessão: apagá-la leva a história das abas
@@ -59,19 +65,24 @@ func actorOf(ctx context.Context) sql.NullInt64 {
 }
 
 // Append grava os fatos no fim da linha do tempo. Quando ela ainda não tem
-// nenhum, grava antes a gênese, que é o estado de ANTES dos fatos.
+// nenhum, grava antes a gênese, que é o estado de ANTES dos fatos; ela só é
+// montada nesse caso, porque montar pode custar uma leitura da ficha inteira.
 //
 // `q` tem de estar numa transação junto com a projeção: o que garante que fato
 // e projeção entrem no mesmo commit é quem chama, e o guarda do diário
 // (`TestEveryProjectionWriteCommitsWithItsFact`) acusa quem gravar um sem o
 // outro.
-func Append(ctx context.Context, q *sqlcgen.Queries, timeline Timeline, genesis func() Fact, facts ...Fact) error {
+func Append(ctx context.Context, q *sqlcgen.Queries, timeline Timeline, genesis func() (Fact, error), facts ...Fact) error {
 	head, err := q.TimelineHead(ctx, timeline.name)
 	if err != nil {
 		return fmt.Errorf("ler o fim da linha do tempo %s: %w", timeline.name, err)
 	}
 	if head == 0 {
-		facts = append([]Fact{genesis()}, facts...)
+		first, err := genesis()
+		if err != nil {
+			return fmt.Errorf("montar a gênese da linha do tempo %s: %w", timeline.name, err)
+		}
+		facts = append([]Fact{first}, facts...)
 	}
 	actor, now := actorOf(ctx), dbvalue.NowISO()
 	for i, fact := range facts {
@@ -80,13 +91,14 @@ func Append(ctx context.Context, q *sqlcgen.Queries, timeline Timeline, genesis 
 			return fmt.Errorf("serializar o fato %s da linha do tempo %s: %w", fact.FactKind(), timeline.name, err)
 		}
 		if err := q.AppendFact(ctx, sqlcgen.AppendFactParams{
-			Timeline:   timeline.name,
-			Position:   head + int64(i) + 1,
-			Kind:       fact.FactKind(),
-			Payload:    string(payload),
-			ActorId:    actor,
-			RecordedAt: now,
-			SessionId:  sql.NullInt64{Int64: timeline.sessionID, Valid: timeline.sessionID != 0},
+			Timeline:    timeline.name,
+			Position:    head + int64(i) + 1,
+			Kind:        fact.FactKind(),
+			Payload:     string(payload),
+			ActorId:     actor,
+			RecordedAt:  now,
+			SessionId:   sql.NullInt64{Int64: timeline.sessionID, Valid: timeline.sessionID != 0},
+			CharacterId: sql.NullInt64{Int64: timeline.characterID, Valid: timeline.characterID != 0},
 		}); err != nil {
 			return fmt.Errorf("gravar o fato %s na posição %d da linha do tempo %s: %w",
 				fact.FactKind(), head+int64(i)+1, timeline.name, err)

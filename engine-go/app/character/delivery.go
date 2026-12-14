@@ -70,7 +70,7 @@ func (p Plays) DeliverItem(ctx context.Context, characterID int64, d Delivery) (
 	// O espólio do livro sem nome nem melhoria é a mesma linha que o jogador poria, e soma na que já
 	// existe como a dele soma; o renomeado ou melhorado é uma peça só.
 	plain := name == catalog.Name && len(d.Improvements) == 0 && catalog.StacksInTheBag()
-	err = p.inTx(ctx, "entregar "+name, func(q *sqlcgen.Queries) error {
+	err = p.inTx(ctx, "entregar "+name, func(ctx context.Context, q *sqlcgen.Queries) error {
 		if plain {
 			summed, err := addOneToPlainLine(ctx, q, characterID, *catalog)
 			if err != nil || summed {

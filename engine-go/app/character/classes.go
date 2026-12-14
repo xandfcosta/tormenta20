@@ -38,7 +38,7 @@ func (p Plays) EnterClass(ctx context.Context, row sqlcgen.Character, class stri
 	if err := sheet.EnteringClassKeepsTheDevotion(dto, class); err != nil {
 		return err
 	}
-	err = p.inTx(ctx, "entrar em "+class, func(q *sqlcgen.Queries) error {
+	err = p.inTx(ctx, "entrar em "+class, func(ctx context.Context, q *sqlcgen.Queries) error {
 		if err := q.AddClassLevel(ctx, sqlcgen.AddClassLevelParams{Characterid: row.ID, Ref: class}); err != nil {
 			return fmt.Errorf("gravar a classe %s: %w", class, err)
 		}
@@ -88,7 +88,7 @@ func (p Plays) LeaveClass(ctx context.Context, row sqlcgen.Character, class stri
 			return fmt.Errorf("não dá para tirar %s: a magia %s veio dela", class, spell.Spell.Name)
 		}
 	}
-	return p.inTx(ctx, "tirar "+class, func(q *sqlcgen.Queries) error {
+	return p.inTx(ctx, "tirar "+class, func(ctx context.Context, q *sqlcgen.Queries) error {
 		if err := q.DeleteLastClassLevel(ctx, sqlcgen.DeleteLastClassLevelParams{Characterid: row.ID, Ref: class}); err != nil {
 			return fmt.Errorf("apagar a classe %s: %w", class, err)
 		}

@@ -101,7 +101,7 @@ func (p Plays) SyncAllLevelChoices(ctx context.Context) error {
 		if err != nil {
 			return fmt.Errorf("ler a ficha %d: %w", id, err)
 		}
-		if err := p.inTx(ctx, "situar as escolhas", func(q *sqlcgen.Queries) error {
+		if err := p.inTx(ctx, "situar as escolhas", func(ctx context.Context, q *sqlcgen.Queries) error {
 			return syncLevelChoices(ctx, q, p.catalogs, row)
 		}); err != nil {
 			return err

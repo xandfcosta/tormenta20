@@ -49,7 +49,7 @@ func (p Plays) TouchVital(
 // SpendVital é o "Dano" e o "Gastar" do diálogo: um gasto de verdade, que a poça temporária
 // paga primeiro (p106). O `TouchVital` é a correção do número, e não passa por ela.
 func (p Plays) SpendVital(ctx context.Context, row sqlcgen.Character, which string, amount int) error {
-	return p.inTx(ctx, "gastar "+which, func(q *sqlcgen.Queries) error {
+	return p.inTx(ctx, "gastar "+which, func(ctx context.Context, q *sqlcgen.Queries) error {
 		switch which {
 		case "pv":
 			return p.loseHitPoints(ctx, q, row, amount)
@@ -75,7 +75,7 @@ func (p Plays) TouchTempVital(ctx context.Context, row sqlcgen.Character, which 
 	default:
 		return fmt.Errorf("vital %q não existe: são 'pv' e 'pm'", which)
 	}
-	return p.inTx(ctx, "mexer nos temporários", func(q *sqlcgen.Queries) error {
+	return p.inTx(ctx, "mexer nos temporários", func(ctx context.Context, q *sqlcgen.Queries) error {
 		effects, err := q.ListActiveEffectsByCharacter(ctx, row.ID)
 		if err != nil {
 			return fmt.Errorf("ler as poças da ficha %d: %w", row.ID, err)
@@ -119,7 +119,7 @@ func (p Plays) ToggleBookCondition(
 	// A LEITURA MORA NA TRANSAÇÃO: lida fora, dois toques juntos decidiam sobre a mesma lista, e um deles se
 	// perdia. A transação também segura a Inconsciente e a forma selvagem que ela reverte (ver
 	// `sheet.ChangeConditions`): a condição gravada sem a forma revertida seria a metade do gesto.
-	return p.inTx(ctx, "marcar a condição "+condition, func(q *sqlcgen.Queries) error {
+	return p.inTx(ctx, "marcar a condição "+condition, func(ctx context.Context, q *sqlcgen.Queries) error {
 		before, err := q.ListCharacterActiveConditions(ctx, row.ID)
 		if err != nil {
 			return fmt.Errorf("ler as condições da ficha %d: %w", row.ID, err)
@@ -146,7 +146,7 @@ func (p Plays) ToggleBookCondition(
 //
 // @example plays.ReplaceConditions(ctx, row, []string{}) // limpa a ficha
 func (p Plays) ReplaceConditions(ctx context.Context, row sqlcgen.Character, conditions []string) error {
-	return p.inTx(ctx, "trocar as condições", func(q *sqlcgen.Queries) error {
+	return p.inTx(ctx, "trocar as condições", func(ctx context.Context, q *sqlcgen.Queries) error {
 		before, err := q.ListCharacterActiveConditions(ctx, row.ID)
 		if err != nil {
 			return fmt.Errorf("ler as condições da ficha %d: %w", row.ID, err)
@@ -318,7 +318,7 @@ func (p Plays) turnTheSituationalOn(
 		}
 		return nil
 	}
-	return p.inTx(ctx, "ligar o situacional "+key, func(q *sqlcgen.Queries) error {
+	return p.inTx(ctx, "ligar o situacional "+key, func(ctx context.Context, q *sqlcgen.Queries) error {
 		if err := q.AddCharacterConditional(ctx, sqlcgen.AddCharacterConditionalParams{
 			Characterid: characterID, Conditionalid: key,
 		}); err != nil {
@@ -350,7 +350,7 @@ func (p Plays) turnTheSituationalOff(
 		}
 		return nil
 	}
-	return p.inTx(ctx, "desligar o situacional "+key, func(q *sqlcgen.Queries) error {
+	return p.inTx(ctx, "desligar o situacional "+key, func(ctx context.Context, q *sqlcgen.Queries) error {
 		if err := q.RemoveCharacterConditional(ctx, sqlcgen.RemoveCharacterConditionalParams{
 			Characterid: characterID, Conditionalid: key,
 		}); err != nil {

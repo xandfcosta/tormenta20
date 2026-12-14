@@ -17,7 +17,7 @@ import (
 //
 //	err := plays.LoadDose(ctx, 13, 40, 41)
 func (p Plays) LoadDose(ctx context.Context, characterID, doseItemID, weaponItemID int64) error {
-	return p.inTx(ctx, "carregar a dose", func(q *sqlcgen.Queries) error {
+	return p.inTx(ctx, "carregar a dose", func(ctx context.Context, q *sqlcgen.Queries) error {
 		dose, err := itemOfCharacter(ctx, q, characterID, doseItemID)
 		if err != nil {
 			return err

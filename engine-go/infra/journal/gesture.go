@@ -92,6 +92,15 @@ func QueriesOf(ctx context.Context, q *sqlcgen.Queries) *sqlcgen.Queries {
 	return q
 }
 
+// OpenTx é a transação do gesto aberto, e falso fora de gesto: para quem só pode gravar dentro de um, como o fato
+// da ficha, cuja gênese lê a ficha inteira pela mesma transação.
+func OpenTx(ctx context.Context) (sqlcgen.DBTX, bool) {
+	if g := openGestureOf(ctx); g != nil {
+		return g.tx, true
+	}
+	return nil, false
+}
+
 // ConnOf é a conexão do gesto aberto, ou `database` fora de gesto: para o SQL que o caderno não tem.
 func ConnOf(ctx context.Context, database *sql.DB) sqlcgen.DBTX {
 	if g := openGestureOf(ctx); g != nil {

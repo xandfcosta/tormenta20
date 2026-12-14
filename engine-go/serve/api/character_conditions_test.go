@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -10,6 +11,8 @@ import (
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
+	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 )
 
 // A validação de condições tinha uma CÓPIA da tabela do livro escrita à mão na
@@ -84,7 +87,7 @@ func TestTheConditionListAsksWhoCanReceiveWhatEnters(t *testing.T) {
 		t.Fatalf("a recusa gravou assim mesmo: %v", got)
 	}
 
-	if err := sheet.ChangeConditions(t.Context(), f.s.queries, f.charID, []string{"envenenado"}, nil); err != nil {
+	if err := markConditions(t, f.s, f.charID, []string{"envenenado"}...); err != nil {
 		t.Fatalf("gravar a marca antiga: %v", err)
 	}
 	rec = authed(t, f.s, f.player, http.MethodPatch, path, `{"activeConditions":["envenenado","caido"]}`)
@@ -122,7 +125,7 @@ func TestMarkingAConditionStampsTheSheet(t *testing.T) {
 func TestTheConditionListTakesOutWhatIsLeftOut(t *testing.T) {
 	f := newSceneFixture(t)
 	path := "/personagens/" + id64(f.charID) + "/conditions"
-	if err := sheet.ChangeConditions(t.Context(), f.s.queries, f.charID, []string{"abalado", "caido"}, nil); err != nil {
+	if err := markConditions(t, f.s, f.charID, []string{"abalado", "caido"}...); err != nil {
 		t.Fatalf("marcar as duas: %v", err)
 	}
 
@@ -138,4 +141,13 @@ func TestTheConditionListTakesOutWhatIsLeftOut(t *testing.T) {
 	if got := conditions(t, f, f.charID); len(got) != 0 {
 		t.Errorf("a lista vazia deixou %v na ficha", got)
 	}
+}
+
+// markConditions põe as condições na ficha como um gesto do app as poria: na transação do gesto, que é onde o fato
+// da ficha se grava.
+func markConditions(t *testing.T, s *Server, characterID int64, mark ...string) error {
+	t.Helper()
+	return journal.InGesture(t.Context(), s.db, s.queries, "preparar o caso", func(ctx context.Context, q *sqlcgen.Queries) error {
+		return sheet.ChangeConditions(ctx, q, characterID, mark, nil)
+	})
 }
