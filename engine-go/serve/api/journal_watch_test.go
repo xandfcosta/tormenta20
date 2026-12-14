@@ -3,9 +3,10 @@ package api
 import (
 	"fmt"
 	"reflect"
-	"strings"
 	"sync"
 	"testing"
+
+	"t20engine/infra/db"
 )
 
 // TODA GRAVAÇÃO NA PROJEÇÃO ENTRA NO MESMO COMMIT QUE O FATO QUE A EXPLICA.
@@ -40,17 +41,13 @@ var journaledProjections = map[string]journaledProjection{
 // coluna delas, nascendo ou morrendo, muda o herói. A ficha nova grava a gênese ao nascer, como a aba.
 var sheetProjection = journaledProjection{birthsAndDeaths: true}
 
-// sheetEffectTables são as tabelas da ficha que não têm o prefixo `character_`: os efeitos ativos e o que
-// pende deles.
-var sheetEffectTables = map[string]bool{"active_effects": true, "effect_charges": true, "effect_cast_augments": true}
-
-// projectionOf é a projeção do diário numa tabela. A ficha entra pelo PREFIXO, e não por lista: uma tabela
-// nova `character_*` cai no guarda sem ninguém lembrar dela.
+// projectionOf é a projeção do diário numa tabela. A ficha é a regra do `db.IsSheetTable`, a mesma que dá
+// os gatilhos às tabelas dela.
 func projectionOf(table string) (journaledProjection, bool) {
 	if projection, journaled := journaledProjections[table]; journaled {
 		return projection, true
 	}
-	if table == "characters" || strings.HasPrefix(table, "character_") || sheetEffectTables[table] {
+	if db.IsSheetTable(table) {
 		return sheetProjection, true
 	}
 	return journaledProjection{}, false

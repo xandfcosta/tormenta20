@@ -302,15 +302,16 @@ type EffectCharge struct {
 }
 
 type Fact struct {
-	ID          int64         `json:"id"`
-	Timeline    string        `json:"timeline"`
-	Position    int64         `json:"position"`
-	Kind        string        `json:"kind"`
-	Payload     string        `json:"payload"`
-	Actorid     sql.NullInt64 `json:"actorid"`
-	Recordedat  string        `json:"recordedat"`
-	Sessionid   sql.NullInt64 `json:"sessionid"`
-	Characterid sql.NullInt64 `json:"characterid"`
+	ID              int64         `json:"id"`
+	Timeline        string        `json:"timeline"`
+	Position        int64         `json:"position"`
+	Kind            string        `json:"kind"`
+	Payload         string        `json:"payload"`
+	Actorid         sql.NullInt64 `json:"actorid"`
+	Recordedat      string        `json:"recordedat"`
+	Sessionid       sql.NullInt64 `json:"sessionid"`
+	Characterid     sql.NullInt64 `json:"characterid"`
+	Duringsessionid sql.NullInt64 `json:"duringsessionid"`
 }
 
 type OpenBoard struct {
@@ -343,6 +344,17 @@ type Session struct {
 	Createdat     string         `json:"createdat"`
 	Updatedat     string         `json:"updatedat"`
 	Runtimestate  string         `json:"runtimestate"`
+}
+
+type SheetRow struct {
+	Seq         int64          `json:"seq"`
+	Tbl         string         `json:"tbl"`
+	Op          string         `json:"op"`
+	Characterid sql.NullInt64  `json:"characterid"`
+	Keyjson     string         `json:"keyjson"`
+	Oldkeyjson  sql.NullString `json:"oldkeyjson"`
+	Rowjson     sql.NullString `json:"rowjson"`
+	Oldjson     sql.NullString `json:"oldjson"`
 }
 
 type User struct {

@@ -24,6 +24,9 @@ func New(db DBTX) *Queries {
 func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	q := Queries{db: db}
 	var err error
+	if q.activeSessionOfCharacterStmt, err = db.PrepareContext(ctx, activeSessionOfCharacter); err != nil {
+		return nil, fmt.Errorf("error preparing query ActiveSessionOfCharacter: %w", err)
+	}
 	if q.addCharacterActiveConditionStmt, err = db.PrepareContext(ctx, addCharacterActiveCondition); err != nil {
 		return nil, fmt.Errorf("error preparing query AddCharacterActiveCondition: %w", err)
 	}
@@ -56,6 +59,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.campaignTalliesStmt, err = db.PrepareContext(ctx, campaignTallies); err != nil {
 		return nil, fmt.Errorf("error preparing query CampaignTallies: %w", err)
+	}
+	if q.characterExistsStmt, err = db.PrepareContext(ctx, characterExists); err != nil {
+		return nil, fmt.Errorf("error preparing query CharacterExists: %w", err)
 	}
 	if q.clearCharacterConditionalsStmt, err = db.PrepareContext(ctx, clearCharacterConditionals); err != nil {
 		return nil, fmt.Errorf("error preparing query ClearCharacterConditionals: %w", err)
@@ -95,6 +101,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.clearNonLethalDamageStmt, err = db.PrepareContext(ctx, clearNonLethalDamage); err != nil {
 		return nil, fmt.Errorf("error preparing query ClearNonLethalDamage: %w", err)
+	}
+	if q.clearStagedSheetRowsStmt, err = db.PrepareContext(ctx, clearStagedSheetRows); err != nil {
+		return nil, fmt.Errorf("error preparing query ClearStagedSheetRows: %w", err)
 	}
 	if q.countItemDosesStmt, err = db.PrepareContext(ctx, countItemDoses); err != nil {
 		return nil, fmt.Errorf("error preparing query CountItemDoses: %w", err)
@@ -615,6 +624,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.spendPasswordResetStmt, err = db.PrepareContext(ctx, spendPasswordReset); err != nil {
 		return nil, fmt.Errorf("error preparing query SpendPasswordReset: %w", err)
 	}
+	if q.stagedSheetRowsStmt, err = db.PrepareContext(ctx, stagedSheetRows); err != nil {
+		return nil, fmt.Errorf("error preparing query StagedSheetRows: %w", err)
+	}
 	if q.startSessionFreshStmt, err = db.PrepareContext(ctx, startSessionFresh); err != nil {
 		return nil, fmt.Errorf("error preparing query StartSessionFresh: %w", err)
 	}
@@ -668,6 +680,11 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 
 func (q *Queries) Close() error {
 	var err error
+	if q.activeSessionOfCharacterStmt != nil {
+		if cerr := q.activeSessionOfCharacterStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing activeSessionOfCharacterStmt: %w", cerr)
+		}
+	}
 	if q.addCharacterActiveConditionStmt != nil {
 		if cerr := q.addCharacterActiveConditionStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing addCharacterActiveConditionStmt: %w", cerr)
@@ -721,6 +738,11 @@ func (q *Queries) Close() error {
 	if q.campaignTalliesStmt != nil {
 		if cerr := q.campaignTalliesStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing campaignTalliesStmt: %w", cerr)
+		}
+	}
+	if q.characterExistsStmt != nil {
+		if cerr := q.characterExistsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing characterExistsStmt: %w", cerr)
 		}
 	}
 	if q.clearCharacterConditionalsStmt != nil {
@@ -786,6 +808,11 @@ func (q *Queries) Close() error {
 	if q.clearNonLethalDamageStmt != nil {
 		if cerr := q.clearNonLethalDamageStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing clearNonLethalDamageStmt: %w", cerr)
+		}
+	}
+	if q.clearStagedSheetRowsStmt != nil {
+		if cerr := q.clearStagedSheetRowsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing clearStagedSheetRowsStmt: %w", cerr)
 		}
 	}
 	if q.countItemDosesStmt != nil {
@@ -1653,6 +1680,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing spendPasswordResetStmt: %w", cerr)
 		}
 	}
+	if q.stagedSheetRowsStmt != nil {
+		if cerr := q.stagedSheetRowsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing stagedSheetRowsStmt: %w", cerr)
+		}
+	}
 	if q.startSessionFreshStmt != nil {
 		if cerr := q.startSessionFreshStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing startSessionFreshStmt: %w", cerr)
@@ -1772,6 +1804,7 @@ func (q *Queries) queryRow(ctx context.Context, stmt *sql.Stmt, query string, ar
 type Queries struct {
 	db                                    DBTX
 	tx                                    *sql.Tx
+	activeSessionOfCharacterStmt          *sql.Stmt
 	addCharacterActiveConditionStmt       *sql.Stmt
 	addCharacterConditionalStmt           *sql.Stmt
 	addCharacterGrantedPowerStmt          *sql.Stmt
@@ -1783,6 +1816,7 @@ type Queries struct {
 	bumpCharacterPowerUseStmt             *sql.Stmt
 	callerCharacterInCampaignStmt         *sql.Stmt
 	campaignTalliesStmt                   *sql.Stmt
+	characterExistsStmt                   *sql.Stmt
 	clearCharacterConditionalsStmt        *sql.Stmt
 	clearCharacterDamageStmt              *sql.Stmt
 	clearCharacterGrantedPowersStmt       *sql.Stmt
@@ -1796,6 +1830,7 @@ type Queries struct {
 	clearItemDosesStmt                    *sql.Stmt
 	clearItemEnchantsStmt                 *sql.Stmt
 	clearNonLethalDamageStmt              *sql.Stmt
+	clearStagedSheetRowsStmt              *sql.Stmt
 	countItemDosesStmt                    *sql.Stmt
 	createAccountInviteStmt               *sql.Stmt
 	createActiveEffectStmt                *sql.Stmt
@@ -1969,6 +2004,7 @@ type Queries struct {
 	setSpellPreparedByCatalogStmt         *sql.Stmt
 	spendItemDoseStmt                     *sql.Stmt
 	spendPasswordResetStmt                *sql.Stmt
+	stagedSheetRowsStmt                   *sql.Stmt
 	startSessionFreshStmt                 *sql.Stmt
 	tableCountsStmt                       *sql.Stmt
 	timelineFactsStmt                     *sql.Stmt
@@ -1991,6 +2027,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 	return &Queries{
 		db:                                    tx,
 		tx:                                    tx,
+		activeSessionOfCharacterStmt:          q.activeSessionOfCharacterStmt,
 		addCharacterActiveConditionStmt:       q.addCharacterActiveConditionStmt,
 		addCharacterConditionalStmt:           q.addCharacterConditionalStmt,
 		addCharacterGrantedPowerStmt:          q.addCharacterGrantedPowerStmt,
@@ -2002,6 +2039,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		bumpCharacterPowerUseStmt:             q.bumpCharacterPowerUseStmt,
 		callerCharacterInCampaignStmt:         q.callerCharacterInCampaignStmt,
 		campaignTalliesStmt:                   q.campaignTalliesStmt,
+		characterExistsStmt:                   q.characterExistsStmt,
 		clearCharacterConditionalsStmt:        q.clearCharacterConditionalsStmt,
 		clearCharacterDamageStmt:              q.clearCharacterDamageStmt,
 		clearCharacterGrantedPowersStmt:       q.clearCharacterGrantedPowersStmt,
@@ -2015,6 +2053,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		clearItemDosesStmt:                    q.clearItemDosesStmt,
 		clearItemEnchantsStmt:                 q.clearItemEnchantsStmt,
 		clearNonLethalDamageStmt:              q.clearNonLethalDamageStmt,
+		clearStagedSheetRowsStmt:              q.clearStagedSheetRowsStmt,
 		countItemDosesStmt:                    q.countItemDosesStmt,
 		createAccountInviteStmt:               q.createAccountInviteStmt,
 		createActiveEffectStmt:                q.createActiveEffectStmt,
@@ -2188,6 +2227,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		setSpellPreparedByCatalogStmt:         q.setSpellPreparedByCatalogStmt,
 		spendItemDoseStmt:                     q.spendItemDoseStmt,
 		spendPasswordResetStmt:                q.spendPasswordResetStmt,
+		stagedSheetRowsStmt:                   q.stagedSheetRowsStmt,
 		startSessionFreshStmt:                 q.startSessionFreshStmt,
 		tableCountsStmt:                       q.tableCountsStmt,
 		timelineFactsStmt:                     q.timelineFactsStmt,
