@@ -1,12 +1,9 @@
 package api
 
 import (
-	"context"
 	"net/http"
-	"net/http/httptest"
 	"sort"
 	"strings"
-	"t20engine/serve/web"
 	"testing"
 
 	"golang.org/x/net/html"
@@ -75,60 +72,29 @@ func navRegions(doc *html.Node) map[string]int {
 }
 
 func TestEverySceneDeclaresTheKeyboardGrammar(t *testing.T) {
-	s := newTestServer(t, "mestre@t20.local")
-	applySeedFile(t, s)
-
-	registry, err := web.AppearanceScenes()
-	if err != nil {
-		t.Fatal(err)
-	}
-	tokens := map[string]string{}
-	for session, email := range map[string]string{"gm": "mestre@t20.local", "player": "jogador@t20.local"} {
-		user, err := s.queries.GetUserByEmail(context.Background(), email)
-		if err != nil {
-			t.Fatalf("a semente não tem %s, a sessão %q do registro: %v", email, session, err)
-		}
-		if tokens[session], err = s.accountGate().SignSession(user); err != nil {
-			t.Fatalf("assinar a sessão %q: %v", session, err)
-		}
-	}
-
 	var failures []string
 	measured := 0
-	for scene, entry := range registry {
+	for _, page := range renderTheRegistry(t) {
+		scene, visit := page.scene, page.visit
 		_, exempt := scenesWithoutKeyboardGrammar[scene]
-		for _, visit := range entry.Visits {
-			req := httptest.NewRequest(http.MethodGet, visit.Address, nil)
-			if token, ok := tokens[visit.Session]; ok {
-				req.Header.Set("Authorization", "Bearer "+token)
+		regions := navRegions(page.doc)
+		if exempt {
+			if len(regions) > 0 {
+				failures = append(failures, scene+" ("+visit.Address+") passou a declarar região: tire-a de scenesWithoutKeyboardGrammar")
 			}
-			rec := httptest.NewRecorder()
-			s.WebRouter().ServeHTTP(rec, req)
-			doc, err := html.Parse(strings.NewReader(rec.Body.String()))
-			if err != nil {
-				t.Fatalf("o HTML de %s não se lê: %v", visit.Address, err)
-			}
-			regions := navRegions(doc)
-			if exempt {
-				if len(regions) > 0 {
-					failures = append(failures, scene+" ("+visit.Address+") passou a declarar região: tire-a de scenesWithoutKeyboardGrammar")
-				}
-				continue
-			}
-			// O CONTROLE: a cena desenhou. Sem ele "não declara região" seria verdade sobre um 404 ou um
-			// redirecionamento, e a mensagem mandaria procurar no arquivo errado.
-			if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `data-slot="scene-shell"`) {
-				failures = append(failures, scene+" ("+visit.Address+", sessão "+visit.Session+") não desenhou a cena: respondeu "+http.StatusText(rec.Code))
-				continue
-			}
-			measured++
-			if len(regions) == 0 {
-				failures = append(failures, scene+" ("+visit.Address+") não declara nenhuma data-nav-region: o driver de teclado carrega e não tem o que dirigir")
-			}
-			for name, items := range regions {
-				if items == 0 {
-					failures = append(failures, scene+" ("+visit.Address+"): a região \""+name+"\" não tem item focável, e o foco some ao entrar nela")
-				}
+			continue
+		}
+		if !page.drewTheScene() {
+			failures = append(failures, scene+" ("+visit.Address+", sessão "+visit.Session+") não desenhou a cena: respondeu "+http.StatusText(page.rec.Code))
+			continue
+		}
+		measured++
+		if len(regions) == 0 {
+			failures = append(failures, scene+" ("+visit.Address+") não declara nenhuma data-nav-region: o driver de teclado carrega e não tem o que dirigir")
+		}
+		for name, items := range regions {
+			if items == 0 {
+				failures = append(failures, scene+" ("+visit.Address+"): a região \""+name+"\" não tem item focável, e o foco some ao entrar nela")
 			}
 		}
 	}

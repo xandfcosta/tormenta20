@@ -52,21 +52,26 @@ func flattenRail() []railStop {
 	return outside
 }
 
-// masterFrame é a moldura: o cabeçalho com a volta ao início e o nome da tela, o
-// menu e a cena. `acts` é a ação da tela inteira no cabeçalho, e nulo não desenha nada.
-templ masterFrame(current, title string, acts, scene templ.Component) {
+// masterPage é a casca de uma tela do mestre: a barra com a volta ao início e o
+// nome da tela, e `acts`, a ação da tela inteira na barra (nulo não desenha
+// nada). O `<title>` carrega a tela e a ferramenta: quem tem seis abas abertas
+// precisa saber qual ferramenta está em cada uma.
+//
+//	s.deps.WritePage(w, r, http.StatusOK, masterPage("Encontros", copyEncounterButton()), …)
+func masterPage(screen string, acts templ.Component) ui.Page {
+	return ui.Page{
+		Title:         screen + " · Mesa do Mestre · Tormenta 20",
+		Shape:         ui.ShellDenseEdge,
+		VisibleTitle:  screen,
+		Back:          "/",
+		BackLabel:     "o início",
+		HeaderActions: acts,
+	}
+}
+
+// masterFrame é a moldura, abaixo da barra da casca: o menu e a cena.
+templ masterFrame(current string, scene templ.Component) {
 	<div class="ds-master">
-		<header class="ds-header">
-			<a href="/" class="ds-header-back" aria-label="Voltar para o início">
-				@ui.Icon("ChevronLeft", "ds-icon")
-			</a>
-			<h1 class="ds-header-title">{ title }</h1>
-			if acts != nil {
-				<div class="ds-header-acts">
-					@acts
-				</div>
-			}
-		</header>
 		<div class="ds-master-body">
 			@masterMenu(current)
 			<main class="ds-master-main">

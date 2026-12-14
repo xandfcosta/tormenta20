@@ -1,6 +1,7 @@
 package master
 
 import (
+	"regexp"
 	"strings"
 	"t20engine/domain/book"
 	"t20engine/serve/web/bookui"
@@ -214,24 +215,31 @@ func TestTheSearchInTheUrlHoldsOnAColdLoad(t *testing.T) {
 // Preso AQUI e não num navegador: é regra de handler, e a camada mais barata que
 // a segura é esta.
 func TestTheTabComesFromThePathAndTheQueryDoesNotMoveIt(t *testing.T) {
-	// O `</h1>` é parte da agulha porque "Poderes" também é o texto de uma parada
-	// do menu, que a moldura desenha em toda cena do mestre: procurar a palavra
-	// solta acharia o link e diria que a aba mudou.
 	body := pedeNaCena(t, "/mestre/condicoes?aba=poderes").Body.String()
-	if !strings.Contains(body, ">Condições</h1>") {
-		t.Error("`?aba=poderes` levou a cena das condições para outra aba: a consulta voltou a ter leitor")
-	}
-	if strings.Contains(body, ">Poderes</h1>") {
-		t.Error("`?aba=poderes` desenhou Poderes num endereço de Condições")
+	if got := currentMasterTab(body); got != "condicoes" {
+		t.Errorf("`?aba=poderes` levou a cena das condições para a aba %q: a consulta voltou a ter leitor", got)
 	}
 
 	// O CONTROLE, senão "não virou Poderes" também seria verdade numa cena que
 	// não sabe desenhar Poderes em endereço nenhum.
 	requested := pedeNaCena(t, "/mestre/poderes").Body.String()
-	if !strings.Contains(requested, ">Poderes</h1>") {
-		t.Error("/mestre/poderes não abriu na aba de Poderes — o caminho é o único canal da aba")
+	if got := currentMasterTab(requested); got != "poderes" {
+		t.Errorf("/mestre/poderes abriu na aba %q — o caminho é o único canal da aba", got)
 	}
 }
+
+// currentMasterTab é a parada que o menu da moldura marca como a da página. A aba
+// se lê por ela, e não pelo nome da tela: o nome mora na barra, que é da casca, e
+// o dublê não desenha a casca.
+func currentMasterTab(body string) string {
+	match := currentMasterTabMark.FindStringSubmatch(body)
+	if match == nil {
+		return ""
+	}
+	return match[1]
+}
+
+var currentMasterTabMark = regexp.MustCompile(`<a href="/mestre/([a-z]+)" class="ds-side-menu-link"[^>]*aria-current="page"`)
 
 // AMOSTRAGEM e não enumeração: o teste percorre `collectionCatalogs`, então a aba que
 // entrar amanhã já nasce medida.

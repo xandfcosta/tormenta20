@@ -83,10 +83,7 @@ func (s Scene) respondImprov(w http.ResponseWriter, r *http.Request, table strin
 		return
 	}
 
-	s.deps.WritePage(w, r, http.StatusOK, ui.Page{
-		Title: "Improviso · Mesa do Mestre · Tormenta 20",
-		Shape: ui.ShellBare,
-	}, masterFrame("improviso", "Improviso", nil, improvScene(ready)))
+	s.deps.WritePage(w, r, http.StatusOK, masterPage("Improviso", nil), masterFrame("improviso", improvScene(ready)))
 }
 
 // improvRolls liga o nome da rota à função que rola. A tela e a rota leem a

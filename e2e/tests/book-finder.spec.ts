@@ -50,6 +50,28 @@ for (const scene of CENAS) {
   })
 }
 
+// No celular o ⌃K não existe: a lupa da barra do topo é o único caminho. A
+// FICHA porque é a barra mais cheia, e onde a lupa a mais pode quebrar a linha.
+test('no celular, a lupa da barra do topo abre o buscador na ficha', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/personagens/1')
+  const bar = page.locator('header').first()
+  const lupa = bar.getByRole('button', { name: 'Buscar no livro' })
+  const menu = bar.getByRole('button', { name: 'Quem é, nível e aparência' })
+
+  // A barra segue numa linha só: a lupa e o ⋯ no mesmo topo. Quebrada, o ⋯
+  // desceria para baixo do nome.
+  const [lupaBox, menuBox] = [await lupa.boundingBox(), await menu.boundingBox()]
+  expect(lupaBox?.y, 'a lupa e o ⋯ da ficha têm de ficar na mesma linha').toBe(menuBox?.y)
+
+  expect(await page.locator(CAIXA).evaluate((d: HTMLDialogElement) => d.open)).toBe(false)
+  await lupa.click()
+  expect(await page.locator(CAIXA).evaluate((d: HTMLDialogElement) => d.open)).toBe(true)
+  await expect(page.locator(CAMPO)).toBeFocused()
+  await page.keyboard.type('lobo')
+  await expect(page.locator(ACHADO).first()).toHaveText(/Lobo/)
+})
+
 test('a seta desce do campo para o primeiro achado e o Enter abre a cena', async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 })
   await page.goto('/')

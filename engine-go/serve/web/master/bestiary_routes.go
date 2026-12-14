@@ -43,12 +43,7 @@ func (s Scene) handleBestiary(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	s.deps.WritePage(w, r, http.StatusOK, ui.Page{
-		// O `<title>` carrega a tela e a ferramenta: quem tem seis abas abertas
-		// precisa saber qual ferramenta está em cada uma.
-		Title: "Bestiário · Mesa do Mestre · Tormenta 20",
-		Shape: ui.ShellBare,
-	}, masterFrame("bestiario", "Bestiário", nil, bestiaryScene(v)))
+	s.deps.WritePage(w, r, http.StatusOK, masterPage("Bestiário", nil), masterFrame("bestiario", bestiaryScene(v)))
 }
 
 // handleBestiaryType liga ou desliga UM crachá de tipo.

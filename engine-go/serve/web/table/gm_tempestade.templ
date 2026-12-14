@@ -72,6 +72,7 @@ templ gmHeader(v View) {
 			<span class="ds-row-meta ds-gm-where">{ gmWhere(v) }</span>
 			<span class="ds-gm-seal">Mestre</span>
 			<span class="ds-session-spacer"></span>
+			@ui.BookSearchButton()
 			@gmSidePages(v)
 			@ds.IconButton(ds.ButtonGhost, "Ellipsis", "Cena, descanso e sessão", templ.Attributes{"type": "button", "commandfor": "gm-menu", "command": "show-modal"})
 		</div>

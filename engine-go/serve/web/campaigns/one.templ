@@ -22,14 +22,6 @@ import (
 
 templ oneBody(v oneView) {
 	<div class="ds-camps-scene">
-		// O cabeçalho é da cena, e não da casca densa, porque o `<h1>` é o nome da
-		// campanha logo abaixo, e a barra só diz onde se está.
-		<header class="ds-header">
-			<a href="/campanhas" class="ds-header-back" aria-label="Voltar para Campanhas" title="Voltar para Campanhas">
-				@ui.Icon("ChevronLeft", "ds-icon")
-			</a>
-			<p class="ds-header-title">Campanha</p>
-		</header>
 		<div class="ds-camps">
 			@oneHead(v)
 			if v.LiveSessionID > 0 {

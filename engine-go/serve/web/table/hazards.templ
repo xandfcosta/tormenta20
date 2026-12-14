@@ -12,7 +12,7 @@ import (
 // no meio da digitação perderia o que o mestre escreve.
 templ gmHazardsPage(v View) {
 	<main class="ds-gm-page" data-signals="{gm_hazard_search: ''}">
-		<h1 class="ds-sheet-name">{ sidePageTitle(v, "Perigos") }</h1>
+		@gmPageHead(sidePageTitle(v, "Perigos"))
 		@gmPageRefusal()
 		@informedRoll(hazardRoll, v.Rolls[hazardRoll])
 		@ds.FilterBar() {

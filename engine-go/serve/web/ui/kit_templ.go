@@ -164,9 +164,72 @@ const RestoreRailFocus = `sessionStorage.getItem('rail_focus') && ` +
 // aberto lança `InvalidStateError` — apertar ⌃K duas vezes é gesto normal.
 const SearchShortcut = `(evt.key === 'k' || evt.key === 'K') && (evt.ctrlKey || evt.metaKey) && ` +
 	`document.getElementById('finder') && (` +
-	`evt.preventDefault(), ` +
-	`document.getElementById('finder').open || document.getElementById('finder').showModal(), ` +
-	`document.getElementById('finder-field').select())`
+	`evt.preventDefault(), ` + openFinder + `)`
+
+// openFinder abre o buscador e seleciona o que já está escrito nele, para a
+// próxima busca substituir a anterior sem apagar à mão.
+const openFinder = `document.getElementById('finder').open || document.getElementById('finder').showModal(), ` +
+	`document.getElementById('finder-field').select()`
+
+// BookSearchButton é a lupa da barra do topo: abre o mesmo buscador do ⌃K, para
+// quem não tem teclado — no celular, o atalho não existe. A barra da casca densa
+// a põe, e cada cena de barra própria (o Hub, a ficha, a Mesa) também; o
+// `TestEverySceneTopBarOpensTheBookSearch` reprova a barra que ficar sem ela.
+//
+// Ela vai ANTES das ações da tela, e não depois: a borda direita é de quem já
+// estava lá (o +, o ⋯, o sair), e o gesto que a pessoa já conhece não muda de
+// lugar.
+//
+//	@ui.BookSearchButton()
+func BookSearchButton() templ.Component {
+	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
+		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
+			return templ_7745c5c3_CtxErr
+		}
+		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
+		if !templ_7745c5c3_IsBuffer {
+			defer func() {
+				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
+				if templ_7745c5c3_Err == nil {
+					templ_7745c5c3_Err = templ_7745c5c3_BufErr
+				}
+			}()
+		}
+		ctx = templ.InitializeContext(ctx)
+		templ_7745c5c3_Var5 := templ.GetChildren(ctx)
+		if templ_7745c5c3_Var5 == nil {
+			templ_7745c5c3_Var5 = templ.NopComponent
+		}
+		ctx = templ.ClearChildren(ctx)
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<button type=\"button\" class=\"ds-button ds-book-search\" data-variant=\"ghost\" data-icon aria-label=\"Buscar no livro\" title=\"Buscar no livro (⌃K)\" data-on:click=\"")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		var templ_7745c5c3_Var6 string
+		templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.ResolveAttributeValue(openFinder)
+		if templ_7745c5c3_Err != nil {
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `serve/web/ui/kit.templ`, Line: 128, Col: 28}
+		}
+		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var6)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "\">")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = Icon("Search", "ds-icon").Render(ctx, templ_7745c5c3_Buffer)
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</button>")
+		if templ_7745c5c3_Err != nil {
+			return templ_7745c5c3_Err
+		}
+		return nil
+	})
+}
 
 // CopyThen é a expressão de um botão de copiar: copia o texto e roda `then` só se
 // copiou. Passa pelo `window.cena` porque `navigator.clipboard` não existe em HTTP fora

@@ -33,6 +33,11 @@ templ readerScene(v readerView) {
 				</a>
 			}
 			<h1 class="ds-header-title">{ v.title() }</h1>
+			// Dentro da caixa do livro o buscador é o da cena em volta, e não o do
+			// documento do iframe.
+			if !v.InDialog {
+				@ui.BookSearchButton()
+			}
 			<div class="ds-reader-tools">
 				<div class="ds-reader-group">
 					@readerButton("previous", "ChevronLeft", "Página anterior")

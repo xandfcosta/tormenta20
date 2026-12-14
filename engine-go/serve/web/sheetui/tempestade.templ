@@ -107,6 +107,7 @@ templ sheetHeader(v View) {
 			<b>{ v.Defense }</b>
 			<span>DEF</span>
 		</div>
+		@ui.BookSearchButton()
 		@ds.IconButton(ds.ButtonGhost, "Ellipsis", sheetMenuLabel, templ.Attributes{"commandfor": "sheet-menu", "command": "show-modal"})
 	</header>
 }

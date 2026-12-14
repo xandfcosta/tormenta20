@@ -1,6 +1,10 @@
 package table
 
-import "fmt"
+import (
+	"fmt"
+
+	"t20engine/serve/web/ui"
+)
 
 // A PÁGINA DAS NOTAS (ALE-218) — a mesma superfície, sem o mapa em volta. Era
 // a janela à parte de uma coluna; com a coluna das Consultas fora da mesa
@@ -24,6 +28,8 @@ templ notesPageBody(v View) {
 	>
 		<header class="ds-notes-head">
 			<h1 class="ds-sheet-name">{ fmt.Sprintf("Notas · Sessão %d", v.SessionNum) }</h1>
+			// A lupa logo depois do título, pela razão do rascunho de lugar.
+			@ui.BookSearchButton()
 			@modesRange()
 			@autosaveState()
 		</header>

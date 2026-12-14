@@ -19,8 +19,7 @@ import (
 // SceneBody embrulha a cena no elemento que o remendo da busca substitui — o
 // `id` é o que o morph casa.
 templ SceneBody(v View) {
-	<div id="characters-scene" class="ds-cast-scene">
-		@castBar(v)
+	<div id="characters-scene" class="ds-cast-scene" data-signals={ fmt.Sprintf("{search: %q}", v.Search) }>
 		<div class="ds-cast">
 			if !v.HasAny {
 				@ds.Empty("Seu elenco está vazio", "O primeiro herói começa na forja.") {
@@ -70,22 +69,14 @@ templ SceneBody(v View) {
 	</div>
 }
 
-// castBar é o cabeçalho: a seta para o início, o título e a forja no +. Com o
-// elenco vazio o + não sai, porque o próprio vazio já leva à forja.
-templ castBar(v View) {
-	<header class="ds-header" data-signals={ fmt.Sprintf("{search: %q}", v.Search) }>
-		<a href="/" class="ds-header-back" aria-label="Voltar para o início">
-			@ui.Icon("ChevronLeft", "ds-icon")
+// castActions é a forja no +, na barra da casca. Com o elenco vazio o + não
+// sai, porque o próprio vazio já leva à forja.
+templ castActions(v View) {
+	if v.HasAny {
+		<a href="/personagens/nova" class="ds-button" data-icon aria-label="Forjar um herói" title="Forjar um herói">
+			@ui.Icon("Plus", "ds-icon")
 		</a>
-		<h1 class="ds-header-title">Personagens</h1>
-		if v.HasAny {
-			<span class="ds-header-acts">
-				<a href="/personagens/nova" class="ds-button" data-icon aria-label="Forjar um herói" title="Forjar um herói">
-					@ui.Icon("Plus", "ds-icon")
-				</a>
-			</span>
-		}
-	</header>
+	}
 }
 
 // heroCardView é o cartão: a capa de iniciais, o nome e a placa, DEF/PV/PM em
