@@ -117,7 +117,7 @@ templ BookDialog() {
 // olho e o dedo procuram — o selo "p289 ↗" é um alvo pequeno no canto. Sem livro
 // servido, ou sem página conhecida, o nome é só texto.
 templ PageTitle(book BookAddress, page int, name string) {
-	if page > 0 && book.AtPage(page, name) != "" {
+	if book.AtPage(page, name) != "" {
 		@bookAnchor(book, page, name) {
 			{ name }
 		}
