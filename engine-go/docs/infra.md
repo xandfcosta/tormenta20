@@ -247,7 +247,7 @@ A PORTA não serve aqui: ela só casa com tipos do consumidor, um vocabulário p
 contexto. O que legitima o compartilhamento é ser *shared kernel* — pequeno,
 sem dependências, de todos porque não é de ninguém.
 
-## O diário: a sessão, cada aba do tabuleiro e cada herói têm a sua linha do tempo
+## O diário: a sessão e cada aba do tabuleiro têm a sua linha do tempo
 
 Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
 **linha do tempo**, **gênese** e **projeção**.
@@ -286,15 +286,11 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   gesto); cada gesto grava o `BoardResult`, com as peças mudadas; fechar
   grava o `board-closed`, que encerra a linha. A porta é o `BoardSnapshots`
   (`Open`, `Record`, `Close`), e o store a chama dentro do gesto.
-- **Cada herói tem a sua linha do tempo**, e a ficha não é um JSON numa
-  coluna: são as linhas das tabelas dela (`db.IsSheetTable`). Cada uma tem
-  gatilhos que copiam a linha gravada, com o antes e o depois, para a espera
-  `sheet_rows`; ao fechar o gesto, o `journal.RecordStagedSheetRows` a
-  transforma num `sheet-result` por herói, com o nome do gesto (o método e a
-  rota, pelo `journal.WithGesture`) e a sessão ativa dele
-  (`duringSessionId`), e a esvazia. O `TestEverySheetTableHasItsTriggers`
-  reprova a tabela da ficha sem os gatilhos. O herói apagado no gesto não
-  ganha fato: a linha do tempo dele sai na cascata.
+- **A ficha não tem linha do tempo**: as tabelas dela (`db.IsSheetTable`) são
+  gravadas direto pelos gestos, e cada pedido que as grava está na linha de
+  base do guarda abaixo. O fato da ficha nasce do GESTO, com o nome do jogo, e
+  as tabelas são a projeção dele; ele não se tira das linhas que o gesto
+  gravou (o porquê está no APRENDIZADOS.md).
 - **As linhas do tempo da sessão e das abas são uma só quando lidas juntas**:
   os fatos da sessão por `sessionId`, na ordem do `id`. O `id` é um contador do
   banco inteiro, e o SQLite grava uma transação por vez, então a ordem dele é

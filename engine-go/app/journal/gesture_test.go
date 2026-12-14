@@ -2,21 +2,60 @@ package journal
 
 import (
 	"context"
-	"encoding/json"
+	"database/sql"
 	"errors"
+	"os"
 	"testing"
 	"time"
 
+	"t20engine/infra/db"
+	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/db/testdb"
 )
 
+func TestMain(m *testing.M) { os.Exit(testdb.Run(m)) }
+
+// gestureBench é um banco virgem com um herói, para os gestos gravarem nele.
+type gestureBench struct {
+	database *sql.DB
+	q        *sqlcgen.Queries
+	hero     int64
+}
+
+func newGestureBench(t *testing.T) gestureBench {
+	t.Helper()
+	database, err := db.Open(testdb.Fresh(t))
+	if err != nil {
+		t.Fatalf("abrir o banco: %v", err)
+	}
+	t.Cleanup(func() { _ = database.Close() })
+	q := sqlcgen.New(database)
+	now := dbvalue.NowISO()
+	owner, err := q.CreateUser(t.Context(), sqlcgen.CreateUserParams{
+		Email: "diario@t20.local", Passwordhash: "x", Createdat: now, Updatedat: now,
+	})
+	if err != nil {
+		t.Fatalf("criar a conta: %v", err)
+	}
+	hero, err := q.CreateCharacter(t.Context(), sqlcgen.CreateCharacterParams{
+		OwnerId: owner.ID, Name: "Combatente", Origin: "soldado", Level: 3, Size: "Médio", Displacement: 9,
+		Proficiencies: "[]", RaceAttributeChoices: "{}", SecondaryRaceChoices: "[]",
+		OriginChoices: "[]", ClassChoices: "{}", CreatedAt: now, UpdatedAt: now,
+	})
+	if err != nil {
+		t.Fatalf("criar a ficha: %v", err)
+	}
+	return gestureBench{database: database, q: q, hero: hero}
+}
+
 // rename grava o nome do herói pela conexão do gesto aberto.
-func (b sheetBench) rename(ctx context.Context, name string) error {
+func (b gestureBench) rename(ctx context.Context, name string) error {
 	_, err := ConnOf(ctx, b.database).ExecContext(ctx, `UPDATE characters SET name = ? WHERE id = ?`, name, b.hero)
 	return err
 }
 
-func (b sheetBench) nameOf(t *testing.T) string {
+func (b gestureBench) nameOf(t *testing.T) string {
 	t.Helper()
 	var name string
 	if err := b.database.QueryRow(`SELECT name FROM characters WHERE id = ?`, b.hero).Scan(&name); err != nil {
@@ -25,11 +64,11 @@ func (b sheetBench) nameOf(t *testing.T) string {
 	return name
 }
 
-// O GESTO QUE CHAMA OUTRO GESTO REUSA A TRANSAÇÃO, e os dois saem num commit só: um fato da ficha com as duas
-// mudanças. Abrir a segunda pediria outra conexão, e o SQLite tem um escritor só: ela esperaria o
-// `busy_timeout` inteiro, e é por isso que este caso mede o tempo.
+// O GESTO QUE CHAMA OUTRO GESTO REUSA A TRANSAÇÃO, e os dois saem num commit só. Abrir a segunda pediria outra
+// conexão, e o SQLite tem um escritor só: ela esperaria o `busy_timeout` inteiro, e é por isso que este caso mede
+// o tempo.
 func TestTheSecondGestureReusesTheOpenTransaction(t *testing.T) {
-	b := newSheetBench(t)
+	b := newGestureBench(t)
 	started := time.Now()
 	err := InGesture(t.Context(), b.database, b.q, "de fora", func(ctx context.Context, q *sqlcgen.Queries) error {
 		if err := b.rename(ctx, "Primeiro"); err != nil {
@@ -44,26 +83,19 @@ func TestTheSecondGestureReusesTheOpenTransaction(t *testing.T) {
 	if elapsed := time.Since(started); err != nil || elapsed > 2*time.Second {
 		t.Fatalf("o gesto aninhado levou %s e devolveu %v: o de dentro tem de reusar a transação do de fora", elapsed, err)
 	}
-	recorded, err := TimelineOf(t.Context(), b.q, CharacterTimeline(b.hero, 0))
-	if err != nil {
+	var stances int
+	if err := b.database.QueryRow(`SELECT count(*) FROM character_stances WHERE characterId = ?`, b.hero).Scan(&stances); err != nil {
 		t.Fatal(err)
 	}
-	if len(recorded) != 2 {
-		t.Fatalf("a linha do tempo tem %d fatos, e um gesto é a gênese e UM resultado", len(recorded))
-	}
-	var result SheetResult
-	if err := json.Unmarshal(recorded[1].Payload, &result); err != nil {
-		t.Fatal(err)
-	}
-	if len(result.Rows) != 2 {
-		t.Errorf("o fato do gesto tem %d linhas, e o gesto gravou o nome e a postura", len(result.Rows))
+	if name := b.nameOf(t); name != "Primeiro" || stances != 1 {
+		t.Errorf("o gesto deixou o nome %q e %d posturas: os dois tinham de sair no commit do de fora", name, stances)
 	}
 }
 
 // O GESTO DE DENTRO QUE FALHA DESFAZ SÓ O QUE ELE GRAVOU, e o aviso que ele tinha posto na fila sai junto. O
 // de fora decide o resto: aqui ele segue e faz o commit do que pousou.
 func TestAFailedInnerGestureUndoesOnlyItself(t *testing.T) {
-	b := newSheetBench(t)
+	b := newGestureBench(t)
 	var announced []string
 	refused := errors.New("recusado")
 	err := InGesture(t.Context(), b.database, b.q, "de fora", func(ctx context.Context, _ *sqlcgen.Queries) error {
@@ -97,7 +129,7 @@ func TestAFailedInnerGestureUndoesOnlyItself(t *testing.T) {
 // O AVISO DE DEPOIS DO COMMIT NÃO RODA ANTES DELE, e não roda quando o gesto falha: quem acorda com ele relê o
 // banco.
 func TestTheAfterCommitWaitsForTheCommit(t *testing.T) {
-	b := newSheetBench(t)
+	b := newGestureBench(t)
 	ran := false
 	err := InGesture(t.Context(), b.database, b.q, "gravar", func(ctx context.Context, _ *sqlcgen.Queries) error {
 		AfterCommit(ctx, func() { ran = true })
@@ -126,7 +158,7 @@ func TestTheAfterCommitWaitsForTheCommit(t *testing.T) {
 // O CONTEXTO DE UM GESTO QUE JÁ FEZ O COMMIT ABRE UM GESTO NOVO: o aviso de depois do commit roda com ele, e
 // gravar pela transação fechada falharia.
 func TestAClosedGestureOpensANewOne(t *testing.T) {
-	b := newSheetBench(t)
+	b := newGestureBench(t)
 	var closed context.Context
 	if err := InGesture(t.Context(), b.database, b.q, "primeiro", func(ctx context.Context, _ *sqlcgen.Queries) error {
 		closed = ctx
@@ -134,7 +166,7 @@ func TestAClosedGestureOpensANewOne(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if !Committed(closed) || InOpenGesture(closed) {
+	if !Committed(closed) {
 		t.Fatal("o contexto do gesto que fez o commit ainda diz que o gesto está aberto")
 	}
 	if err := InGesture(closed, b.database, b.q, "depois", func(ctx context.Context, _ *sqlcgen.Queries) error {

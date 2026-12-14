@@ -1090,30 +1090,9 @@ ORDER BY id;
 -- facts: o diario (ver a migracao 00045)
 
 -- name: AppendFact :exec
-INSERT INTO facts (timeline, position, kind, payload, actorId, recordedAt, sessionId, characterId, duringSessionId)
+INSERT INTO facts (timeline, position, kind, payload, actorId, recordedAt, sessionId, characterId)
 VALUES (sqlc.arg('timeline'), sqlc.arg('position'), sqlc.arg('kind'), sqlc.arg('payload'),
-        sqlc.narg('actorId'), sqlc.arg('recordedAt'), sqlc.narg('sessionId'), sqlc.narg('characterId'),
-        sqlc.narg('duringSessionId'));
-
--- A espera da ficha (ver a migracao 00046), na ordem em que foi gravada.
--- name: StagedSheetRows :many
-SELECT seq, tbl, op, characterId, keyJson, oldKeyJson, rowJson, oldJson FROM sheet_rows ORDER BY seq;
-
--- name: ClearStagedSheetRows :exec
-DELETE FROM sheet_rows;
-
--- A sessao ativa da campanha do heroi, a mais recente: e nela que o gesto da
--- ficha aconteceu. Nenhuma, fora de sessao.
--- name: ActiveSessionOfCharacter :one
-SELECT CAST(COALESCE((
-  SELECT s.id FROM campaign_members m
-  JOIN sessions s ON s.campaignId = m.campaignId
-  WHERE m.characterId = ? AND s.status = 'active'
-  ORDER BY s.startedAt DESC, s.id DESC LIMIT 1
-), 0) AS INTEGER) AS sessionId;
-
--- name: CharacterExists :one
-SELECT EXISTS (SELECT 1 FROM characters WHERE id = ?) AS present;
+        sqlc.narg('actorId'), sqlc.arg('recordedAt'), sqlc.narg('sessionId'), sqlc.narg('characterId'));
 
 -- name: TimelineHead :one
 SELECT CAST(COALESCE(MAX(position), 0) AS INTEGER) AS head FROM facts WHERE timeline = ?;

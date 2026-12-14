@@ -46,8 +46,8 @@ func openGestureOf(ctx context.Context) *openGesture {
 }
 
 // InGesture faz `work` na transação do gesto: abre uma quando o contexto não carrega nenhuma, e reusa a
-// aberta quando carrega. Quem abriu fecha: transforma a espera da ficha em fatos, faz o commit e então roda os
-// avisos de `AfterCommit`. O erro de `work` desfaz o que ELE gravou e sobe como veio, porque é nele que a
+// aberta quando carrega. Quem abriu fecha: faz o commit e então roda os avisos de
+// `AfterCommit`. O erro de `work` desfaz o que ELE gravou e sobe como veio, porque é nele que a
 // recusa de regra chega à tela; o `which` nomeia o gesto só na falha de abrir ou fechar.
 //
 // O GESTO DE DENTRO É TUDO-OU-NADA, por um SAVEPOINT: o passar a vez que falha no meio desfaz a vez inteira
@@ -74,9 +74,6 @@ func InGesture(ctx context.Context, database *sql.DB, q *sqlcgen.Queries, which 
 	if err := work(inner, g.q); err != nil {
 		return err
 	}
-	if err := RecordStagedSheetRows(inner, tx, g.q); err != nil {
-		return err
-	}
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("fechar a transação de %s: %w", which, err)
 	}
@@ -101,11 +98,6 @@ func ConnOf(ctx context.Context, database *sql.DB) sqlcgen.DBTX {
 		return g.tx
 	}
 	return database
-}
-
-// InOpenGesture diz se o contexto carrega um gesto ainda aberto.
-func InOpenGesture(ctx context.Context) bool {
-	return openGestureOf(ctx) != nil
 }
 
 // AfterCommit põe `install` na fila do gesto aberto, para rodar depois que o disco aceitou o gesto inteiro: é

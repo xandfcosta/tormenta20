@@ -24,22 +24,13 @@ type Fact interface {
 // Timeline é uma linha do tempo e a linha do banco que é dona dela. O dono é o
 // que leva a história junto quando a sessão ou o herói são apagados.
 type Timeline struct {
-	name        string
-	sessionID   int64
-	characterID int64
-	// duringSessionID é a sessão em que o gesto da ficha aconteceu, quando havia uma ativa. Não é dona.
-	duringSessionID int64
+	name      string
+	sessionID int64
 }
 
 // SessionTimeline é a linha do tempo de uma sessão.
 func SessionTimeline(sessionID int64) Timeline {
 	return Timeline{name: fmt.Sprintf("session/%d", sessionID), sessionID: sessionID}
-}
-
-// CharacterTimeline é a linha do tempo de um herói, com a sessão ativa em que o gesto acontece (zero: nenhuma).
-func CharacterTimeline(characterID, duringSessionID int64) Timeline {
-	return Timeline{name: fmt.Sprintf("character/%d", characterID), characterID: characterID,
-		duringSessionID: duringSessionID}
 }
 
 // BoardTimeline é a linha do tempo de uma aba do tabuleiro. A dona é a sessão: apagá-la leva a história das abas
@@ -49,23 +40,6 @@ func BoardTimeline(sessionID int64, boardID string) Timeline {
 }
 
 type actorKey struct{}
-
-type gestureNameKey struct{}
-
-// WithGesture diz como saber o gesto em curso, para o fato da ficha levar o nome dele. Uma função, e não o
-// nome: a borda sabe a rota inteira só depois de o roteador terminar, e o fato se grava no fim do gesto.
-//
-//	ctx = journal.WithGesture(ctx, func() string { return r.Method + " " + chi.RouteContext(ctx).RoutePattern() })
-func WithGesture(ctx context.Context, name func() string) context.Context {
-	return context.WithValue(ctx, gestureNameKey{}, name)
-}
-
-func gestureOf(ctx context.Context) string {
-	if name, ok := ctx.Value(gestureNameKey{}).(func() string); ok {
-		return name()
-	}
-	return ""
-}
 
 // WithActor diz quem está fazendo o gesto, para o diário gravar.
 //
@@ -106,16 +80,13 @@ func Append(ctx context.Context, q *sqlcgen.Queries, timeline Timeline, genesis 
 			return fmt.Errorf("serializar o fato %s da linha do tempo %s: %w", fact.FactKind(), timeline.name, err)
 		}
 		if err := q.AppendFact(ctx, sqlcgen.AppendFactParams{
-			Timeline:    timeline.name,
-			Position:    head + int64(i) + 1,
-			Kind:        fact.FactKind(),
-			Payload:     string(payload),
-			ActorId:     actor,
-			RecordedAt:  now,
-			SessionId:   sql.NullInt64{Int64: timeline.sessionID, Valid: timeline.sessionID != 0},
-			CharacterId: sql.NullInt64{Int64: timeline.characterID, Valid: timeline.characterID != 0},
-			DuringSessionId: sql.NullInt64{Int64: timeline.duringSessionID,
-				Valid: timeline.duringSessionID != 0},
+			Timeline:   timeline.name,
+			Position:   head + int64(i) + 1,
+			Kind:       fact.FactKind(),
+			Payload:    string(payload),
+			ActorId:    actor,
+			RecordedAt: now,
+			SessionId:  sql.NullInt64{Int64: timeline.sessionID, Valid: timeline.sessionID != 0},
 		}); err != nil {
 			return fmt.Errorf("gravar o fato %s na posição %d da linha do tempo %s: %w",
 				fact.FactKind(), head+int64(i)+1, timeline.name, err)

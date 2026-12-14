@@ -1140,3 +1140,19 @@ inconsistente quando um tropeça no meio. Hoje há um caminho só, o
 `journal.InGesture`, que se marca fechado depois do commit; a unidade da
 sessão, o tabuleiro, a ficha e a campanha o reusam. Ver "O diário" no
 `engine-go/docs/infra.md`.
+
+### A ficha no diário pelas linhas gravadas foi desfeita (2026-12)
+
+A primeira fatia da ficha no event sourcing pôs um gatilho em cada tabela da
+ficha, copiando a linha gravada, com o antes e o depois, para uma tabela de
+espera; no commit, a espera virava um fato por herói ("estas linhas
+mudaram"). O dono a derrubou perguntando para que servia a espera: ela só
+existia porque o fato era ADIVINHADO depois, das linhas que o código já tinha
+gravado. Isso é captura de mudanças de dados, e não event sourcing: lá o banco
+continua sendo a fonte e o fato fala em linhas de tabela; aqui o gesto DECIDE
+o fato, com o nome do jogo ("Kael equipou a espada longa"), e as tabelas são a
+projeção dele. A espera ainda vazava: o que se grava fora de um gesto (a
+semente pelo `sqlite3`, uma migração de dados) ficava nela, e o gesto seguinte
+o assumia como dele (medido: 3.271 linhas de 64 heróis depois da semente). Não
+se reabre: gatilho, gancho de conexão ou diff de estado dão o mesmo fato de
+linha, só por outro caminho.

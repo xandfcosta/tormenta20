@@ -11,24 +11,6 @@ import (
 	"strings"
 )
 
-const activeSessionOfCharacter = `-- name: ActiveSessionOfCharacter :one
-SELECT CAST(COALESCE((
-  SELECT s.id FROM campaign_members m
-  JOIN sessions s ON s.campaignId = m.campaignId
-  WHERE m.characterId = ? AND s.status = 'active'
-  ORDER BY s.startedAt DESC, s.id DESC LIMIT 1
-), 0) AS INTEGER) AS sessionId
-`
-
-// A sessao ativa da campanha do heroi, a mais recente: e nela que o gesto da
-// ficha aconteceu. Nenhuma, fora de sessao.
-func (q *Queries) ActiveSessionOfCharacter(ctx context.Context, characterid int64) (int64, error) {
-	row := q.queryRow(ctx, q.activeSessionOfCharacterStmt, activeSessionOfCharacter, characterid)
-	var sessionid int64
-	err := row.Scan(&sessionid)
-	return sessionid, err
-}
-
 const addCharacterActiveCondition = `-- name: AddCharacterActiveCondition :exec
 INSERT INTO character_active_conditions (characterId, conditionId)
 VALUES (?, ?) ON CONFLICT DO NOTHING
@@ -132,22 +114,20 @@ func (q *Queries) AddItemEnchantChoice(ctx context.Context, arg AddItemEnchantCh
 
 const appendFact = `-- name: AppendFact :exec
 
-INSERT INTO facts (timeline, position, kind, payload, actorId, recordedAt, sessionId, characterId, duringSessionId)
+INSERT INTO facts (timeline, position, kind, payload, actorId, recordedAt, sessionId, characterId)
 VALUES (?1, ?2, ?3, ?4,
-        ?5, ?6, ?7, ?8,
-        ?9)
+        ?5, ?6, ?7, ?8)
 `
 
 type AppendFactParams struct {
-	Timeline        string        `json:"timeline"`
-	Position        int64         `json:"position"`
-	Kind            string        `json:"kind"`
-	Payload         string        `json:"payload"`
-	ActorId         sql.NullInt64 `json:"actorId"`
-	RecordedAt      string        `json:"recordedAt"`
-	SessionId       sql.NullInt64 `json:"sessionId"`
-	CharacterId     sql.NullInt64 `json:"characterId"`
-	DuringSessionId sql.NullInt64 `json:"duringSessionId"`
+	Timeline    string        `json:"timeline"`
+	Position    int64         `json:"position"`
+	Kind        string        `json:"kind"`
+	Payload     string        `json:"payload"`
+	ActorId     sql.NullInt64 `json:"actorId"`
+	RecordedAt  string        `json:"recordedAt"`
+	SessionId   sql.NullInt64 `json:"sessionId"`
+	CharacterId sql.NullInt64 `json:"characterId"`
 }
 
 // facts: o diario (ver a migracao 00045)
@@ -161,7 +141,6 @@ func (q *Queries) AppendFact(ctx context.Context, arg AppendFactParams) error {
 		arg.RecordedAt,
 		arg.SessionId,
 		arg.CharacterId,
-		arg.DuringSessionId,
 	)
 	return err
 }
@@ -247,17 +226,6 @@ func (q *Queries) CampaignTallies(ctx context.Context) ([]CampaignTalliesRow, er
 		return nil, err
 	}
 	return items, nil
-}
-
-const characterExists = `-- name: CharacterExists :one
-SELECT EXISTS (SELECT 1 FROM characters WHERE id = ?) AS present
-`
-
-func (q *Queries) CharacterExists(ctx context.Context, id int64) (bool, error) {
-	row := q.queryRow(ctx, q.characterExistsStmt, characterExists, id)
-	var present bool
-	err := row.Scan(&present)
-	return present, err
 }
 
 const clearCharacterConditionals = `-- name: ClearCharacterConditionals :exec
@@ -379,15 +347,6 @@ DELETE FROM character_nonlethal_damage WHERE characterId = ?
 
 func (q *Queries) ClearNonLethalDamage(ctx context.Context, characterid int64) error {
 	_, err := q.exec(ctx, q.clearNonLethalDamageStmt, clearNonLethalDamage, characterid)
-	return err
-}
-
-const clearStagedSheetRows = `-- name: ClearStagedSheetRows :exec
-DELETE FROM sheet_rows
-`
-
-func (q *Queries) ClearStagedSheetRows(ctx context.Context) error {
-	_, err := q.exec(ctx, q.clearStagedSheetRowsStmt, clearStagedSheetRows)
 	return err
 }
 
@@ -5386,43 +5345,6 @@ func (q *Queries) SpendPasswordReset(ctx context.Context, arg SpendPasswordReset
 		return 0, err
 	}
 	return result.RowsAffected()
-}
-
-const stagedSheetRows = `-- name: StagedSheetRows :many
-SELECT seq, tbl, op, characterId, keyJson, oldKeyJson, rowJson, oldJson FROM sheet_rows ORDER BY seq
-`
-
-// A espera da ficha (ver a migracao 00046), na ordem em que foi gravada.
-func (q *Queries) StagedSheetRows(ctx context.Context) ([]SheetRow, error) {
-	rows, err := q.query(ctx, q.stagedSheetRowsStmt, stagedSheetRows)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []SheetRow{}
-	for rows.Next() {
-		var i SheetRow
-		if err := rows.Scan(
-			&i.Seq,
-			&i.Tbl,
-			&i.Op,
-			&i.Characterid,
-			&i.Keyjson,
-			&i.Oldkeyjson,
-			&i.Rowjson,
-			&i.Oldjson,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }
 
 const startSessionFresh = `-- name: StartSessionFresh :one
