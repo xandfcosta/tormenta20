@@ -84,6 +84,12 @@ func DiffSession(gesture string, before, after *SessionRuntimeState) (GestureRes
 	was, is := reflect.ValueOf(before).Elem(), reflect.ValueOf(after).Elem()
 	changed := map[string]json.RawMessage{}
 	for _, part := range sessionParts {
+		// A IGUALDADE PROFUNDA vem antes do JSON, e é só custo: o campo igual por dentro tem o mesmo JSON, e
+		// serializar os dois lados de toda parte a cada gesto era metade do custo do DiffSession. O diferente por
+		// dentro ainda passa pelo JSON, porque um `[]` e um `nil` diferem por dentro e não na coluna.
+		if reflect.DeepEqual(was.FieldByIndex(part.index).Interface(), is.FieldByIndex(part.index).Interface()) {
+			continue
+		}
 		old, err := part.encode(was)
 		if err != nil {
 			return GestureResult{}, false, err
@@ -123,6 +129,9 @@ func changedEntries(before, after []InitiativeEntry) (json.RawMessage, bool, err
 	for i := range after {
 		if before[i].ID != after[i].ID {
 			return nil, false, nil
+		}
+		if reflect.DeepEqual(before[i], after[i]) {
+			continue
 		}
 		old, err := json.Marshal(before[i])
 		if err != nil {
