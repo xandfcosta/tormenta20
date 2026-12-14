@@ -1,8 +1,11 @@
 package api
 
 import (
+	"database/sql"
 	"fmt"
 	"reflect"
+	"slices"
+	"strings"
 	"sync"
 	"testing"
 
@@ -17,8 +20,10 @@ import (
 // commit e a projeção em outro dão uma linha do tempo que mente entre os dois.
 //
 // O QUE ELE COBRE HOJE é o `journaledProjections`, e cresce a cada fatia do
-// event sourcing. A linha de base são os pedidos que ainda gravam a projeção
-// sem fato — os gestos que ainda não falam em fatos —, e ela só encolhe.
+// event sourcing. E não basta um fato qualquer no commit: o `factCoverage` diz o
+// que a aplicação de cada tipo grava, e só isso ele absolve. A linha de base
+// são os pedidos que ainda gravam a projeção sem fato — os gestos que ainda não
+// falam em fatos —, e ela só encolhe.
 
 // journaledProjection é a coluna que é projeção do diário numa tabela (vazia: a linha inteira), e se a linha
 // NASCER ou MORRER também pede fato.
@@ -75,48 +80,111 @@ func projectionChanged(table string, columns []string, before, after []any) bool
 	return false
 }
 
-// unjournaledCommit acumula, numa conexão, se o commit em curso gravou
-// projeção e se gravou fato.
+// factCoverage é o que a aplicação de cada tipo de fato grava: a tabela, e as colunas quando ela grava só parte
+// da linha (nenhuma coluna: a linha inteira). A gravação na projeção só passa se um fato do MESMO commit a cobre:
+// o gesto que grava o fato da condição e o PV sem fato não pode passar inteiro, senão a dívida some da linha de
+// base sem ser paga.
+var factCoverage = map[string]map[string][]string{
+	"session-genesis": {"sessions": nil},
+	"gesture-result":  {"sessions": nil},
+	"entry-joined":    {"sessions": nil},
+	"entry-left":      {"sessions": nil},
+	"entry-patched":   {"sessions": nil},
+	"board-genesis":   {"open_boards": nil},
+	"board-result":    {"open_boards": nil},
+	"board-closed":    {"open_boards": nil},
+}
+
+// projectionWrite é uma linha gravada numa projeção: as colunas que mudaram, ou nenhuma quando a linha nasceu
+// ou morreu.
+type projectionWrite struct {
+	table   string
+	changed []string
+}
+
+// unjournaledCommit acumula, numa conexão, o que o commit em curso gravou na projeção e os tipos de fato que
+// ele gravou.
 //
 // O HERÓI APAGADO leva a linha do tempo dele na cascata, como a sessão apagada: o commit cuja ficha só MORRE,
 // e morre junto de um herói, não deve fato. Basta uma linha da ficha que nasce ou muda para ele dever de novo.
 type unjournaledCommit struct {
-	projections map[string]bool
-	fact        bool
-	heroDied    bool
-	sheetLives  bool
+	writes     []projectionWrite
+	kinds      map[string]bool
+	heroDied   bool
+	sheetLives bool
 }
 
 func (c *unjournaledCommit) see(table string, columns []string, before, after []any, died bool) {
 	if table == "facts" {
-		c.fact = true
+		if c.kinds == nil {
+			c.kinds = map[string]bool{}
+		}
+		for i, name := range columns {
+			if kind, ok := after[i].(string); ok && name == "kind" {
+				c.kinds[kind] = true
+			}
+		}
 	}
 	if db.IsSheetTable(table) {
 		c.heroDied = c.heroDied || (died && table == "characters")
 		c.sheetLives = c.sheetLives || !died
 	}
-	if projectionChanged(table, columns, before, after) {
-		if c.projections == nil {
-			c.projections = map[string]bool{}
-		}
-		c.projections[table] = true
+	if !projectionChanged(table, columns, before, after) {
+		return
 	}
+	write := projectionWrite{table: table}
+	for i := range columns {
+		if before != nil && !reflect.DeepEqual(before[i], after[i]) {
+			write.changed = append(write.changed, columns[i])
+		}
+	}
+	c.writes = append(c.writes, write)
 }
 
-// unjournaled é o que o commit gravou na projeção sem fato.
-func (c *unjournaledCommit) unjournaled() []string {
-	if c.fact {
-		return nil
+// covered diz se um fato do commit cobre a gravação: a tabela, e cada coluna que mudou.
+func (c *unjournaledCommit) covered(write projectionWrite) bool {
+	for _, column := range append([]string{""}, write.changed...) {
+		if !c.coveredColumn(write.table, column, write.changed == nil) {
+			return false
+		}
 	}
-	heroGone := c.heroDied && !c.sheetLives
-	var tables []string
-	for table := range c.projections {
-		if heroGone && db.IsSheetTable(table) {
+	return true
+}
+
+// coveredColumn diz se algum fato do commit grava a coluna da tabela; a coluna vazia pergunta pela tabela, e
+// `wholeRow` é a linha que nasceu ou morreu, que só o fato da linha inteira cobre.
+func (c *unjournaledCommit) coveredColumn(table, column string, wholeRow bool) bool {
+	for kind := range c.kinds {
+		columns, writes := factCoverage[kind][table]
+		if !writes {
 			continue
 		}
-		tables = append(tables, table)
+		if columns == nil || (column != "" && slices.Contains(columns, column)) || (column == "" && !wholeRow) {
+			return true
+		}
 	}
-	return tables
+	return false
+}
+
+// unjournaled é o que o commit gravou na projeção sem um fato que o cubra, e o tipo de fato que o guarda não
+// sabe o que grava.
+func (c *unjournaledCommit) unjournaled() []string {
+	heroGone := c.heroDied && !c.sheetLives
+	var found []string
+	for kind := range c.kinds {
+		if _, known := factCoverage[kind]; !known {
+			found = append(found, "fato "+kind+" sem o que ele grava em factCoverage")
+		}
+	}
+	for _, write := range c.writes {
+		if heroGone && db.IsSheetTable(write.table) {
+			continue
+		}
+		if !c.covered(write) {
+			found = append(found, write.table)
+		}
+	}
+	return found
 }
 
 var (
@@ -133,6 +201,10 @@ func unjournaledViolations(route string, tables []string) []string {
 			continue
 		}
 		seen[table] = true
+		if strings.HasPrefix(table, "fato ") {
+			violations = append(violations, fmt.Sprintf("%s grava o %s", route, table))
+			continue
+		}
 		violations = append(violations, fmt.Sprintf("%s grava %s.%s sem um fato no mesmo commit",
 			route, table, columnOrRow(table)))
 	}
@@ -169,7 +241,7 @@ func TestEveryProjectionWriteCommitsWithItsFact(t *testing.T) {
 	sessionID := f.sessionID
 	project := `UPDATE sessions SET runtimeState = json_set(runtimeState, '$.round', json_extract(runtimeState, '$.round') + 1) WHERE id = ?`
 	fact := `INSERT INTO facts (timeline, position, kind, payload, recordedAt, sessionId)
-		VALUES ('session/' || ?1, (SELECT COALESCE(MAX(position), 0) + 1 FROM facts WHERE timeline = 'session/' || ?1), 'sonda', '{}', '2026-12-14', ?1)`
+		VALUES ('session/' || ?1, (SELECT COALESCE(MAX(position), 0) + 1 FROM facts WHERE timeline = 'session/' || ?1), ?2, '{}', '2026-12-14', ?1)`
 
 	watch.begin()
 	if _, err := f.s.db.Exec(project, sessionID); err != nil {
@@ -180,7 +252,7 @@ func TestEveryProjectionWriteCommitsWithItsFact(t *testing.T) {
 	}
 
 	watch.begin()
-	if _, err := f.s.db.Exec(fact, sessionID); err != nil {
+	if _, err := f.s.db.Exec(fact, sessionID, "gesture-result"); err != nil {
 		t.Fatalf("gravar o fato: %v", err)
 	}
 	if _, err := f.s.db.Exec(project, sessionID); err != nil {
@@ -211,7 +283,7 @@ func TestEveryProjectionWriteCommitsWithItsFact(t *testing.T) {
 	if err != nil {
 		t.Fatalf("abrir a transação: %v", err)
 	}
-	if _, err := tx.Exec(fact, sessionID); err != nil {
+	if _, err := tx.Exec(fact, sessionID, "gesture-result"); err != nil {
 		t.Fatalf("gravar o fato: %v", err)
 	}
 	if _, err := tx.Exec(project, sessionID); err != nil {
@@ -222,6 +294,46 @@ func TestEveryProjectionWriteCommitsWithItsFact(t *testing.T) {
 	}
 	if _, got := watch.check("POST", "/sonda"); len(got) != 0 {
 		t.Errorf("o fato e a sessão no MESMO commit foram acusados: %q", got)
+	}
+
+	// O FATO SÓ COBRE O QUE A APLICAÇÃO DELE GRAVA: o da sessão, no mesmo commit, não absolve a ficha.
+	if got := oneCommit(t, f, watch, func(tx *sql.Tx) {
+		mustExec(t, tx, fact, sessionID, "gesture-result")
+		mustExec(t, tx, project, sessionID)
+		mustExec(t, tx, `UPDATE characters SET name = name || '!' WHERE id = ?`, f.charID)
+	}); len(got) != 1 || !strings.Contains(got[0], "characters") {
+		t.Errorf("a ficha gravada junto de um fato da sessão deu %q; o guarda devia acusar só a ficha", got)
+	}
+
+	// O TIPO QUE O GUARDA NÃO CONHECE é acusado pelo nome: sem saber o que ele grava, ele não absolve nada.
+	if got := oneCommit(t, f, watch, func(tx *sql.Tx) {
+		mustExec(t, tx, fact, sessionID, "sonda")
+		mustExec(t, tx, project, sessionID)
+	}); !slices.ContainsFunc(got, func(v string) bool { return strings.Contains(v, "fato sonda") }) {
+		t.Errorf("o fato de tipo desconhecido deu %q; o guarda devia acusá-lo pelo nome", got)
+	}
+}
+
+// oneCommit grava `body` numa transação e devolve o que o guarda do diário acusou nela.
+func oneCommit(t *testing.T, f sceneFixture, watch *writeWatch, body func(*sql.Tx)) []string {
+	t.Helper()
+	watch.begin()
+	tx, err := f.s.db.Begin()
+	if err != nil {
+		t.Fatalf("abrir a transação: %v", err)
+	}
+	body(tx)
+	if err := tx.Commit(); err != nil {
+		t.Fatalf("fechar a transação: %v", err)
+	}
+	_, got := watch.check("POST", "/sonda")
+	return got
+}
+
+func mustExec(t *testing.T, tx *sql.Tx, query string, args ...any) {
+	t.Helper()
+	if _, err := tx.Exec(query, args...); err != nil {
+		t.Fatalf("gravar %q: %v", query, err)
 	}
 }
 
