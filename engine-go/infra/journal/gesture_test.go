@@ -18,9 +18,9 @@ func TestMain(m *testing.M) { os.Exit(testdb.Run(m)) }
 
 // gestureBench é um banco virgem com um personagem, para os gestos gravarem nele.
 type gestureBench struct {
-	database *sql.DB
-	q        *sqlcgen.Queries
-	hero     int64
+	database  *sql.DB
+	q         *sqlcgen.Queries
+	character int64
 }
 
 func newGestureBench(t *testing.T) gestureBench {
@@ -38,7 +38,7 @@ func newGestureBench(t *testing.T) gestureBench {
 	if err != nil {
 		t.Fatalf("criar a conta: %v", err)
 	}
-	hero, err := q.CreateCharacter(t.Context(), sqlcgen.CreateCharacterParams{
+	character, err := q.CreateCharacter(t.Context(), sqlcgen.CreateCharacterParams{
 		OwnerId: owner.ID, Name: "Combatente", Origin: "soldado", Level: 3, Size: "Médio", Displacement: 9,
 		Proficiencies: "[]", RaceAttributeChoices: "{}", SecondaryRaceChoices: "[]",
 		OriginChoices: "[]", ClassChoices: "{}", CreatedAt: now, UpdatedAt: now,
@@ -46,19 +46,19 @@ func newGestureBench(t *testing.T) gestureBench {
 	if err != nil {
 		t.Fatalf("criar a ficha: %v", err)
 	}
-	return gestureBench{database: database, q: q, hero: hero}
+	return gestureBench{database: database, q: q, character: character}
 }
 
 // rename grava o nome do personagem pela conexão do gesto aberto.
 func (b gestureBench) rename(ctx context.Context, name string) error {
-	_, err := ConnOf(ctx, b.database).ExecContext(ctx, `UPDATE characters SET name = ? WHERE id = ?`, name, b.hero)
+	_, err := ConnOf(ctx, b.database).ExecContext(ctx, `UPDATE characters SET name = ? WHERE id = ?`, name, b.character)
 	return err
 }
 
 func (b gestureBench) nameOf(t *testing.T) string {
 	t.Helper()
 	var name string
-	if err := b.database.QueryRow(`SELECT name FROM characters WHERE id = ?`, b.hero).Scan(&name); err != nil {
+	if err := b.database.QueryRow(`SELECT name FROM characters WHERE id = ?`, b.character).Scan(&name); err != nil {
 		t.Fatal(err)
 	}
 	return name
@@ -76,7 +76,7 @@ func TestTheSecondGestureReusesTheOpenTransaction(t *testing.T) {
 		}
 		return InGesture(ctx, b.database, b.q, "de dentro", func(ctx context.Context, _ *sqlcgen.Queries) error {
 			_, err := ConnOf(ctx, b.database).ExecContext(ctx,
-				`INSERT INTO character_stances (characterId, flag) VALUES (?, 'defensiva')`, b.hero)
+				`INSERT INTO character_stances (characterId, flag) VALUES (?, 'defensiva')`, b.character)
 			return err
 		})
 	})
@@ -84,7 +84,7 @@ func TestTheSecondGestureReusesTheOpenTransaction(t *testing.T) {
 		t.Fatalf("o gesto aninhado levou %s e devolveu %v: o de dentro tem de reusar a transação do de fora", elapsed, err)
 	}
 	var stances int
-	if err := b.database.QueryRow(`SELECT count(*) FROM character_stances WHERE characterId = ?`, b.hero).Scan(&stances); err != nil {
+	if err := b.database.QueryRow(`SELECT count(*) FROM character_stances WHERE characterId = ?`, b.character).Scan(&stances); err != nil {
 		t.Fatal(err)
 	}
 	if name := b.nameOf(t); name != "Primeiro" || stances != 1 {

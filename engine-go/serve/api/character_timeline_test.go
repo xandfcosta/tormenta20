@@ -1,8 +1,8 @@
 package api
 
 import (
-	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"slices"
 	"testing"
@@ -56,50 +56,30 @@ func TestTheCharacterTimelineReplaysToTheStoredSheet(t *testing.T) {
 		t.Fatalf("a linha do tempo tem %v, e os três toques dão %v", kinds, want)
 	}
 
+	// O banco passa pela mesma gênese, para as duas fichas se compararem na forma canônica dela.
 	stored, err := db.CharacterRows(t.Context(), f.s.db, f.charID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	inDatabase := map[string][]string{}
-	for _, row := range stored {
-		inDatabase[row.Table] = append(inDatabase[row.Table], canonicalRow(t, row.Row))
-	}
-	replayed := map[string][]string{}
-	for table, rows := range state.Rows {
-		for _, row := range rows {
-			replayed[table] = append(replayed[table], row)
-		}
-	}
-	for _, tables := range []map[string][]string{inDatabase, replayed} {
-		for table := range tables {
-			slices.Sort(tables[table])
-		}
-	}
-	for table := range mergedKeys(inDatabase, replayed) {
-		if !slices.Equal(inDatabase[table], replayed[table]) {
-			t.Errorf("a ficha refeita da linha do tempo diverge do banco em %s:\nbanco:   %v\nrefeita: %v",
-				table, inDatabase[table], replayed[table])
-		}
-	}
-}
-
-func canonicalRow(t *testing.T, raw json.RawMessage) string {
-	t.Helper()
-	var value map[string]any
-	if err := json.Unmarshal(raw, &value); err != nil {
+	inDatabase := sheet.CharacterState{}
+	if err := sheet.ApplyCharacterFact(&inDatabase, sheet.CharacterGenesis{Rows: stored}); err != nil {
 		t.Fatal(err)
 	}
-	body, _ := json.Marshal(value)
-	return string(body)
+	for table := range mergedTables(inDatabase.Rows, state.Rows) {
+		if !maps.Equal(inDatabase.Rows[table], state.Rows[table]) {
+			t.Errorf("a ficha refeita da linha do tempo diverge do banco em %s:\nbanco:   %v\nrefeita: %v",
+				table, slices.Sorted(maps.Values(inDatabase.Rows[table])), slices.Sorted(maps.Values(state.Rows[table])))
+		}
+	}
 }
 
-func mergedKeys(a, b map[string][]string) map[string]bool {
-	keys := map[string]bool{}
-	for k := range a {
-		keys[k] = true
+func mergedTables(a, b map[string]map[string]string) map[string]bool {
+	tables := map[string]bool{}
+	for table := range a {
+		tables[table] = true
 	}
-	for k := range b {
-		keys[k] = true
+	for table := range b {
+		tables[table] = true
 	}
-	return keys
+	return tables
 }

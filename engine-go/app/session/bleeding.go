@@ -53,10 +53,10 @@ func (st *Store) openBleedingCheck(ctx context.Context, u Unit, s *live.SessionR
 // RollBleedingD20 recebe o d20 do teste: alcançar 15 com a Constituição
 // estabiliza; ficar abaixo pede o d6.
 func (st *Store) RollBleedingD20(ctx context.Context, sessionID int64, d20 int) (*live.SessionRuntimeState, error) {
+	if d20 < 1 || d20 > 20 {
+		return nil, fmt.Errorf("o d20 do teste de Constituição vai de 1 a 20, e veio %d", d20)
+	}
 	return st.sheetAndMirror(ctx, func(ctx context.Context) (*live.SessionRuntimeState, error) {
-		if d20 < 1 || d20 > 20 {
-			return nil, fmt.Errorf("o d20 do teste de Constituição vai de 1 a 20, e veio %d", d20)
-		}
 		state, err := st.State(ctx, sessionID)
 		if err != nil {
 			return nil, err

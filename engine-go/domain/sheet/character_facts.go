@@ -102,15 +102,15 @@ func ApplyCharacterFact(state *CharacterState, fact any) error {
 		}
 		return state.idFromGenesis()
 	case ConditionMarked:
-		row := fmt.Sprintf(`{"characterId":%d,"conditionId":%s}`, state.ID, quoted(f.Condition))
+		row := canonicalRow(map[string]any{"characterId": state.ID, "conditionId": f.Condition})
 		state.put("character_active_conditions", row, row)
 		return state.stamp(f.At)
 	case ConditionCleared:
 		delete(state.Rows["character_active_conditions"],
-			fmt.Sprintf(`{"characterId":%d,"conditionId":%s}`, state.ID, quoted(f.Condition)))
+			canonicalRow(map[string]any{"characterId": state.ID, "conditionId": f.Condition}))
 		return state.stamp(f.At)
 	case WildShapeReverted:
-		delete(state.Rows["character_wild_shape"], fmt.Sprintf(`{"characterId":%d}`, state.ID))
+		delete(state.Rows["character_wild_shape"], canonicalRow(map[string]any{"characterId": state.ID}))
 		return state.stamp(f.At)
 	}
 	return fmt.Errorf("o fato %T não é da ficha", fact)
@@ -141,7 +141,7 @@ func (s *CharacterState) idFromGenesis() error {
 
 // stamp grava o `updatedAt` da linha de `characters`, a versão da ficha.
 func (s *CharacterState) stamp(at string) error {
-	key := fmt.Sprintf(`{"id":%d}`, s.ID)
+	key := canonicalRow(map[string]any{"id": s.ID})
 	var row map[string]any
 	if err := json.Unmarshal([]byte(s.Rows["characters"][key]), &row); err != nil {
 		return fmt.Errorf("ler a linha do personagem %d na ficha refeita: %w", s.ID, err)
@@ -166,7 +166,9 @@ func canonicalJSON(raw json.RawMessage) (string, error) {
 	return string(body), err
 }
 
-func quoted(text string) string {
-	body, _ := json.Marshal(text)
+// canonicalRow é a chave ou a linha que um fato monta, na forma do `canonicalJSON`. O mapa de texto, número e
+// texto não tem o que falhar ao virar JSON.
+func canonicalRow(columns map[string]any) string {
+	body, _ := json.Marshal(columns)
 	return string(body)
 }
