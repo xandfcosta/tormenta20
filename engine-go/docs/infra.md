@@ -244,13 +244,17 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
 **linha do tempo**, **gênese** e **projeção**.
 
 - **A projeção só se escreve junto com o fato que a explica, no mesmo
-  commit.** O gesto que fala em fatos decide-os contra o estado (`decide`
-  PURO, que não grava nada) e passa pelo `SessionSnapshots.Record`, dentro da
-  unidade (`Units.Do`). O `Mutate` continua sem transação, pelo motivo medido
-  no comentário dele; o `Record` pode tê-la porque decidir não escreve na
-  ficha.
-- **O fato carrega o RESULTADO**: o id sorteado, o rótulo numerado. Refazer o
-  pedido com a regra de hoje reescreveria o passado.
+  commit.** Todo gesto da sessão passa pelo `SessionSnapshots.Record`, dentro
+  da unidade (`Units.Do`): o `decide` diz os fatos contra a sessão lida, e o
+  `Record` os aplica e grava as duas coisas. O que o `decide` escrever na
+  ficha vai pela unidade, nunca por outra conexão (o porquê está no
+  comentário do `Record`). Gesto que não mudou nada não grava nada.
+- **O fato carrega o RESULTADO**, e o `applyTo` só atribui. Os gestos da fila
+  têm fatos próprios, com o id sorteado e o rótulo numerado; os de regra
+  (passar a vez, atacar, a cena) rodam a regra numa cópia, e o fato é o
+  `GestureResult`: as partes da sessão que mudaram, com o nome do gesto. A
+  regra roda uma vez, no gesto: refazer a linha do tempo não a chama, e mudar
+  a regra amanhã não reescreve o passado.
 - **O que o `applyTo` de um fato faz é contrato.** O fato de ontem é refeito
   com o código de hoje: mudar o efeito dele muda a história de toda sessão.
   Comportamento novo ganha `kind` novo, e o `kind` velho continua sendo lido.
@@ -269,4 +273,5 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   acusa a projeção gravada sem fato ou com o fato em outro commit. A linha de
   base (`serve/api/testdata/journal_baseline.txt`) são os gestos que ainda não
   falam em fatos; ela só encolhe, e o event sourcing entra na `main` com ela
-  vazia. As projeções que ele cobre estão no `journaledProjections`.
+  vazia. As projeções que ele cobre estão no `journaledProjections`, e uma
+  projeção nova entra lá com os gestos dela na base.
