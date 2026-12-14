@@ -88,6 +88,10 @@ func sheetShapes(ctx context.Context, conn sqlcgen.DBTX) ([]sheetShape, error) {
 		}
 	}
 	rows.Close()
+	// Uma leitura que para no meio daria uma gênese com tabelas a menos, gravada como a ficha inicial para sempre.
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("listar as tabelas da ficha: %w", err)
+	}
 	shapes := make([]sheetShape, 0, len(tables))
 	for _, table := range tables {
 		shape, err := sheetShapeOf(ctx, conn, table)
@@ -122,6 +126,9 @@ func sheetShapeOf(ctx context.Context, conn sqlcgen.DBTX, table string) (sheetSh
 			shape.key = append(shape.key, name)
 			keyAt[name] = pk
 		}
+	}
+	if err := rows.Err(); err != nil {
+		return sheetShape{}, fmt.Errorf("ler as colunas de %s: %w", table, err)
 	}
 	slices.SortFunc(shape.key, func(a, b string) int { return keyAt[a] - keyAt[b] })
 	if shape.characterOf() == "" {
