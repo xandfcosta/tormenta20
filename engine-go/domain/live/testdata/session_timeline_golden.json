@@ -307,5 +307,75 @@
       },
       "scenesSoFar": 1
     }
+  },
+  {
+    "kind": "session-changed",
+    "payload": {
+      "gesture": "next-turn",
+      "parts": {
+        "round": 4,
+        "turnIndex": 0,
+        "turnsTaken": 5
+      }
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "sorteado-1",
+          "label": "Ogro",
+          "initiative": 15,
+          "type": "npc",
+          "hpCurrent": 3
+        },
+        {
+          "id": "a",
+          "label": "Kael",
+          "initiative": 9,
+          "type": "character",
+          "characterId": 1
+        }
+      ],
+      "round": 4,
+      "turnIndex": 0,
+      "turnsTaken": 5,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": true,
+        "movementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1
+    }
+  },
+  {
+    "kind": "session-changed",
+    "payload": {
+      "gesture": "end-scene",
+      "parts": {
+        "scene": null
+      }
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "sorteado-1",
+          "label": "Ogro",
+          "initiative": 15,
+          "type": "npc",
+          "hpCurrent": 3
+        },
+        {
+          "id": "a",
+          "label": "Kael",
+          "initiative": 9,
+          "type": "character",
+          "characterId": 1
+        }
+      ],
+      "round": 4,
+      "turnIndex": 0,
+      "turnsTaken": 5,
+      "scenesSoFar": 1
+    }
   }
 ]
