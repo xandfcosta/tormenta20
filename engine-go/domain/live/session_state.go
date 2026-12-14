@@ -1,7 +1,6 @@
 package live
 
 import (
-	"fmt"
 	"sort"
 	"strings"
 
@@ -175,19 +174,14 @@ func restoreTurn(st *SessionRuntimeState, id string) {
 	}
 }
 
-// AddEntry acrescenta um combatente (o id sai do `newID`), reordena e preserva
-// quem está na vez. Falha quando a fila está cheia.
+// AddEntry acrescenta um combatente: decide a entrada (ver `NewEntryJoined`) e a
+// aplica. Falha quando a fila está cheia.
 func AddEntry(st *SessionRuntimeState, input InitiativeEntry, newID func() string) error {
-	if len(st.Initiative) >= InitiativeMaxEntries {
-		return fmt.Errorf("Initiative tracker is full (max %d entries)", InitiativeMaxEntries)
+	joined, err := NewEntryJoined(st, input, newID)
+	if err != nil {
+		return err
 	}
-	onTurn := turnEntryID(st)
-	input.Label = numberedLabel(st, input.Label)
-	input.ID = newID()
-	st.Initiative = append(st.Initiative, input)
-	sortInitiative(st)
-	restoreTurn(st, onTurn)
-	return nil
+	return joined.applyTo(st)
 }
 
 // numberedLabel numera o REPETIDO na fila: o segundo Ogro entra como "Ogro 2".
@@ -224,100 +218,24 @@ func numberedLabel(st *SessionRuntimeState, label string) string {
 	return NextInstanceLabelAmong(used, label)
 }
 
-// UpsertCharacterEntry acrescenta a linha do personagem ou — se ele já está na
-// fila — atualiza só a iniciativa dele, que é a rerrolagem, mantendo os PV/PM do
-// meio do combate.
+// UpsertCharacterEntry põe o personagem na fila ou rerrola a iniciativa dele
+// (ver `CharacterEntryFact`).
 func UpsertCharacterEntry(st *SessionRuntimeState, input InitiativeEntry, newID func() string) error {
-	idx := -1
-	if input.CharacterID != nil {
-		for i := range st.Initiative {
-			if st.Initiative[i].CharacterID != nil && *st.Initiative[i].CharacterID == *input.CharacterID {
-				idx = i
-				break
-			}
-		}
+	fact, err := CharacterEntryFact(st, input, newID)
+	if err != nil {
+		return err
 	}
-	if idx < 0 {
-		return AddEntry(st, input, newID)
-	}
-	onTurn := turnEntryID(st)
-	st.Initiative[idx].Initiative = input.Initiative
-	sortInitiative(st)
-	restoreTurn(st, onTurn)
-	return nil
+	return fact.applyTo(st)
 }
 
-// UpdateEntry aplica um patch parcial numa linha. Só reordena (preservando quem
-// está na vez) quando a iniciativa muda.
+// UpdateEntry aplica um patch parcial numa linha (ver `EntryPatched`).
 func UpdateEntry(st *SessionRuntimeState, entryID string, patch EntryPatch) error {
-	idx := FindEntryIndex(st, entryID)
-	if idx < 0 {
-		return fmt.Errorf("Entry %s not found", entryID)
-	}
-	e := &st.Initiative[idx]
-	if patch.Label != nil {
-		e.Label = *patch.Label
-	}
-	if patch.Type != nil {
-		e.Type = *patch.Type
-	}
-	if patch.CharacterID != nil {
-		e.CharacterID = patch.CharacterID
-	}
-	if patch.HpCurrent != nil {
-		e.HpCurrent = patch.HpCurrent
-	}
-	if patch.HpMax != nil {
-		e.HpMax = patch.HpMax
-	}
-	if patch.MpCurrent != nil {
-		e.MpCurrent = patch.MpCurrent
-	}
-	if patch.MpMax != nil {
-		e.MpMax = patch.MpMax
-	}
-	if patch.MpHidden != nil {
-		e.MpHidden = patch.MpHidden
-	}
-	if patch.HpHidden != nil {
-		e.HpHidden = patch.HpHidden
-	}
-	if patch.CreatureID != nil {
-		e.CreatureID = patch.CreatureID
-	}
-	if patch.Conditions != nil {
-		e.Conditions = *patch.Conditions
-	}
-	if patch.Initiative != nil {
-		e.Initiative = *patch.Initiative
-		onTurn := turnEntryID(st)
-		sortInitiative(st)
-		restoreTurn(st, onTurn)
-	}
-	return nil
+	return EntryPatched{EntryID: entryID, Patch: patch}.applyTo(st)
 }
 
-// RemoveEntry tira uma linha e conserta o turnIndex: desloca para a esquerda
-// quando sai alguém antes da vez, e vira a rodada quando quem estava na vez era
-// o último.
+// RemoveEntry tira uma linha da fila (ver `EntryLeft`).
 func RemoveEntry(st *SessionRuntimeState, entryID string) error {
-	idx := FindEntryIndex(st, entryID)
-	if idx < 0 {
-		return fmt.Errorf("Entry %s not found", entryID)
-	}
-	st.Initiative = append(st.Initiative[:idx], st.Initiative[idx+1:]...)
-	if len(st.Initiative) == 0 {
-		st.TurnIndex = -1
-		return nil
-	}
-	if idx < st.TurnIndex {
-		st.TurnIndex--
-	} else if idx == st.TurnIndex && st.TurnIndex >= len(st.Initiative) {
-		st.TurnIndex = 0
-		st.Round++
-		tickHazardClocks(st, +1)
-	}
-	return nil
+	return EntryLeft{EntryID: entryID}.applyTo(st)
 }
 
 // AdvanceTurn passa a vez, dando a volta no índice 0 e somando uma rodada. Do
