@@ -35,6 +35,7 @@ engine-go/
 │   └── campaign/ account/ creature/ search/ markdown/
 ├── app/        O QUE UM GESTO FAZ, do pedido à gravação
 │   ├── session/    o ciclo da sessão, a trava de acesso e o STORE da fila
+│   ├── journal/    o diário: grava os fatos de uma linha do tempo e os lê de volta
 │   ├── boards/     o store dos tabuleiros abertos, com as abas e os lugares
 │   ├── initiative/ quem entra na fila, e com que números
 │   ├── combat/     ataque e manobra: quem pode, o teste, a decisão e o dano

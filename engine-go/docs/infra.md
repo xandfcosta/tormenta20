@@ -179,8 +179,9 @@ que nasce desligado**: o `go test ./...` não acusa, só o e2e de dois clientes.
 ## O barramento de eventos: o que acontece na mesa é TIPADO
 
 O `events.Bus` entrega, dentro do processo, O QUÊ mudou numa mesa, não só QUE
-mudou. **Não é event sourcing: o banco é o estado.** As regras são conta
-(`sheet → números`, com o oráculo como rede); o `engine/` fica fora.
+mudou. **O evento não é o fato**: ele acorda quem está olhando e carrega só
+ids, e o que fica gravado é o fato do diário (ver a seção seguinte). As regras
+são conta (`sheet → números`, com o oráculo como rede); o `engine/` fica fora.
 
 - **Nomear o evento é obrigação de COMPILAÇÃO**: o `apply` dos dois stores
   recebe o evento por parâmetro.
@@ -237,3 +238,33 @@ A PORTA não serve aqui: ela só casa com tipos do consumidor, um vocabulário p
 contexto. O que legitima o compartilhamento é ser *shared kernel* — pequeno,
 sem dependências, de todos porque não é de ninguém.
 
+## O diário: a sessão é a linha do tempo dela
+
+Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
+**linha do tempo**, **gênese** e **projeção**.
+
+- **A projeção só se escreve junto com o fato que a explica, no mesmo
+  commit.** O gesto que fala em fatos decide-os contra o estado (`decide`
+  PURO, que não grava nada) e passa pelo `SessionSnapshots.Record`, dentro da
+  unidade (`Units.Do`). O `Mutate` continua sem transação, pelo motivo medido
+  no comentário dele; o `Record` pode tê-la porque decidir não escreve na
+  ficha.
+- **O fato carrega o RESULTADO**: o id sorteado, o rótulo numerado. Refazer o
+  pedido com a regra de hoje reescreveria o passado.
+- **O que o `applyTo` de um fato faz é contrato.** O fato de ontem é refeito
+  com o código de hoje: mudar o efeito dele muda a história de toda sessão.
+  Comportamento novo ganha `kind` novo, e o `kind` velho continua sendo lido.
+- **A gênese é preguiçosa**: a primeira gravação de uma linha do tempo leva
+  antes o estado inteiro dela (`journal.Append`). Nenhuma migração preenche o
+  diário.
+- **Quem fez sai da borda**: o `withUser` do `serve/api` põe a conta no
+  contexto do pedido e, pelo `journal.WithActor`, no do diário. O caso de uso
+  não recebe a conta por parâmetro. Trabalho de fundo grava fato sem autor.
+- **Apagar a sessão apaga a história dela**: o dono do fato é uma coluna com
+  chave estrangeira em cascata, e não só o nome da linha do tempo.
+- **Quem cobra é o `TestEveryProjectionWriteCommitsWithItsFact`**, pendurado
+  no mesmo gancho do detector de gravação sem evento: ele julga o COMMIT, e
+  acusa a projeção gravada sem fato ou com o fato em outro commit. A linha de
+  base (`serve/api/testdata/journal_baseline.txt`) são os gestos que ainda não
+  falam em fatos; ela só encolhe, e o event sourcing entra na `main` com ela
+  vazia. As projeções que ele cobre estão no `journaledProjections`.
