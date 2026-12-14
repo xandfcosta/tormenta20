@@ -81,7 +81,7 @@ templ tableCitation(table string, page int, term string, v improvView) {
 // que deixa o teste apontar para UM cartão em vez de contar filhos de `div`.
 templ rollingTable(id, title, die, table string, page int, term string, history []roll, v improvView) {
 	<section aria-label={ title } class="ds-improv-table">
-		@ds.EntryCard(title, nil, tableCitation(table, page, term, v)) {
+		@ds.EntryCard(ds.EntryName(title), nil, tableCitation(table, page, term, v)) {
 			<div class="ds-improv-acts">
 				@ds.Button(ds.ButtonSecondary, templ.Attributes{
 					"type": "button", "data-on:click": fmt.Sprintf("@post('/mestre/improviso/%s')", id),
@@ -137,7 +137,7 @@ templ rollingTable(id, title, die, table string, page int, term string, history 
 // distribuir (uma a cada três salas, p264).
 templ dungeonPlanner(v improvView) {
 	<section aria-label="Esqueleto da masmorra" class="ds-improv-table">
-		@ds.EntryCard("Esqueleto", nil, tableCitation("", book.DungeonSizesPage, "Tamanho", v)) {
+		@ds.EntryCard(ds.EntryName("Esqueleto"), nil, tableCitation("", book.DungeonSizesPage, "Tamanho", v)) {
 			<div class="ds-improv-rooms">
 				@ds.TextField(ds.Field{ID: "improv-rooms", Label: "Salas", Type: "number", Value: ui.Int(v.Rooms)}, templ.Attributes{
 					"min": ui.Int(roomsMin), "max": ui.Int(roomsMax), "inputmode": "numeric", "data-bind:rooms": true,

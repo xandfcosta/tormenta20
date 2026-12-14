@@ -336,7 +336,8 @@ templ Card(title string, aside templ.Component) {
 }
 
 // EntryCard é o VERBETE do livro em cartão: o nome, os crachás, a página à direita e
-// o corpo. `badges` e `page` são opcionais. O corpo usa `ds-entry-body` no texto,
+// o corpo. `title` é o nome — `EntryName` quando é só texto, ou um elo de quem
+// conhece o livro. `badges` e `page` são opcionais. O corpo usa `ds-entry-body` no texto,
 // `ds-entry-fields` numa `<dl>` e `ds-entry-more` no que leva a outro lugar.
 //
 // `page` é um componente porque o selo da página conhece o endereço do livro, que é
@@ -348,10 +349,12 @@ templ Card(title string, aside templ.Component) {
 // 1.343px de conteúdo numa coluna de 540 e pinta por cima dos cartões vizinhos.
 // `anywhere` e não `break-word`: só o `anywhere` entra na conta do tamanho MÍNIMO do
 // conteúdo, e os cartões vivem numa grade.
-templ EntryCard(name string, badges, page templ.Component) {
+templ EntryCard(title, badges, page templ.Component) {
 	<article class="ds-entry-card">
 		<header class="ds-entry-head">
-			<span class="ds-entry-title">{ name }</span>
+			<span class="ds-entry-title">
+				@title
+			</span>
 			if badges != nil {
 				@badges
 			}
@@ -363,6 +366,13 @@ templ EntryCard(name string, badges, page templ.Component) {
 		</header>
 		{ children... }
 	</article>
+}
+
+// EntryName é o nome de um `EntryCard` sem elo.
+//
+//	@ds.EntryCard(ds.EntryName("Esqueleto"), nil, nil)
+templ EntryName(name string) {
+	{ name }
 }
 
 templ RollView(r Roll) {

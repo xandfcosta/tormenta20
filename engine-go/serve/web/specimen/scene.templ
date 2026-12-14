@@ -306,20 +306,20 @@ templ cardsSection() {
 			})
 		}
 		@specimenPiece("Verbete: condição", "O verbete do livro: nome, crachás, página e corpo.", false, true) {
-			@ds.EntryCard("Abalado", sampleLinkedBadges("Medo"), samplePage("p394 ↗")) {
+			@ds.EntryCard(ds.EntryName("Abalado"), sampleLinkedBadges("Medo"), samplePage("p394 ↗")) {
 				<p class="ds-entry-body">-2 em testes de perícia.</p>
 				<p class="ds-entry-more"><a href="#">Agrava para Apavorado</a></p>
 			}
 		}
 		@specimenPiece("Verbete: magia", "Com a linha de meta e o que leva a outro lugar.", false, true) {
-			@ds.EntryCard("Bola de Fogo", sampleLinkedBadges("2º círculo", "Evocação"), samplePage("p182 ↗")) {
+			@ds.EntryCard(ds.EntryName("Bola de Fogo"), sampleLinkedBadges("2º círculo", "Evocação"), samplePage("p182 ↗")) {
 				<p class="ds-row-meta">Execução: Padrão · Alcance: Médio · Duração: instantânea · Resistência: metade</p>
 				<p class="ds-entry-body">Explosão de 6d6 de dano de <a class="ds-crossref" href="#">fogo</a> em todas as criaturas e objetos numa esfera de 6m de raio.</p>
 				<p class="ds-entry-more"><a href="#">3 aprimoramentos</a></p>
 			}
 		}
 		@specimenPiece("Verbete: raça", "Com as habilidades em linhas.", false, true) {
-			@ds.EntryCard("Anão", sampleBadges("-1 Des, +2 Con, +1 Sab"), samplePage("p20 ↗")) {
+			@ds.EntryCard(ds.EntryName("Anão"), sampleBadges("-1 Des, +2 Con, +1 Sab"), samplePage("p20 ↗")) {
 				<p class="ds-row-meta">Comum · Médio · Deslocamento: 6m · Visão no escuro</p>
 				<div class="ds-entry-abilities">
 					<p><b>Devagar e Sempre</b> · Deslocamento 6m, imune a redução por armadura ou carga.</p>
@@ -328,7 +328,7 @@ templ cardsSection() {
 			}
 		}
 		@specimenPiece("Verbete: deus", "Com os campos em duas colunas.", false, true) {
-			@ds.EntryCard("Lena", sampleBadges("Positiva"), samplePage("p99 ↗")) {
+			@ds.EntryCard(ds.EntryName("Lena"), sampleBadges("Positiva"), samplePage("p99 ↗")) {
 				<p class="ds-entry-body">Vida, cura, fertilidade</p>
 				<dl class="ds-entry-fields">
 					<dt>Símbolo</dt>

@@ -97,7 +97,7 @@ func catalogCard(name string, page int, bookRef bookui.BookAddress, badges templ
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = ds.EntryCard(name, badges, bookui.PageSealInMeta(bookRef, page, name)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = ds.EntryCard(ds.EntryName(name), badges, bookui.PageSealInMeta(bookRef, page, name)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
