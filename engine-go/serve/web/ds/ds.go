@@ -28,6 +28,13 @@ const (
 	ButtonDanger    ButtonVariant = "danger"
 )
 
+// FootAside marca, no pé do diálogo, a ação de LADO — o Remover da folha do item, ao lado do Editar —, que
+// vai para a ponta esquerda, longe do resto. Use como `"data-slot": ds.FootAside` nos atributos do botão.
+//
+// A marca é a INTENÇÃO, e não a cor nem a ordem: na confirmação de apagar, o destrutivo é a ação principal,
+// e fica com o Cancelar, à direita.
+const FootAside = "foot-aside"
+
 // SealTone é o tom do selo: o que o valor sugere, de bom a perigoso.
 type SealTone string
 

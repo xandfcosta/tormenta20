@@ -265,6 +265,42 @@ test('a mochila abre a ficha do item e o catálogo sem estourar o telefone', asy
 })
 
 /**
+ * NA FOLHA DO ITEM, O REMOVER FICA NA PONTA ESQUERDA DO PÉ, longe do resto.
+ *
+ * É o outro formato da regra do destrutivo no pé do diálogo: aqui ele é ação de
+ * LADO e vem primeiro, e o Editar fecha a ponta direita. O irmão dele, no
+ * `admin.spec.ts`, mede a confirmação, em que o destrutivo é a ação principal e
+ * fica junto do Cancelar, à direita. Os dois juntos prendem a regra nos dois
+ * sentidos.
+ */
+test('na folha do item, o Remover fica na ponta esquerda do pé e o Editar na direita', async ({ page }) => {
+  const id = await oIdDoHeroi(page, TANQUE)
+  await page.goto(`/personagens/${id}?tab=bag`)
+  await page.getByRole('button', { name: 'Ações de Machado de batalha' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Machado de batalha' })
+  await expect(sheet).toBeVisible()
+
+  const edges = await sheet.locator('.ds-dialog-foot').evaluate((el) => {
+    const box = el.getBoundingClientRect()
+    const style = getComputedStyle(el)
+    const edge = (name: string) => {
+      const button = el.querySelector(`[aria-label="${name}"]`)
+      return button ? button.getBoundingClientRect() : null
+    }
+    const remove = edge('Remover Machado de batalha')
+    const editar = edge('Editar Machado de batalha')
+    return {
+      removeLeftGap: remove ? remove.left - box.left - Number.parseFloat(style.paddingLeft) : null,
+      editRightGap: editar ? box.right - Number.parseFloat(style.paddingRight) - editar.right : null,
+    }
+  })
+  expect(edges.removeLeftGap, 'a folha do Machado de batalha não desenhou o Remover').not.toBeNull()
+  expect(edges.removeLeftGap, 'o Remover tem de encostar na borda esquerda do pé').toBeLessThanOrEqual(1)
+  expect(edges.editRightGap, 'a folha do Machado de batalha não desenhou o Editar').not.toBeNull()
+  expect(edges.editRightGap, 'o Editar tem de encostar na borda direita do pé').toBeLessThanOrEqual(1)
+})
+
+/**
  * AS QUATRO VAGAS DE MELHORIA (p164), com o material ocupando uma (p165). A
  * recusa é do servidor, e quem a prende é o teste de handler. O navegador é a
  * única testemunha da TRAVA NA TELA: ela é uma expressão do Datastar sobre os

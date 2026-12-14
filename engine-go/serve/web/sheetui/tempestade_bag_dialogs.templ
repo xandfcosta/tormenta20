@@ -244,7 +244,7 @@ templ itemAbilityField(v View, s itemSheet) {
 // itemSheetFoot é o pé da folha: o Remover à esquerda, longe do resto, e o
 // Melhorias e o Editar, que abrem os diálogos deles carregando o item.
 templ itemSheetFoot(v View, s itemSheet) {
-	@ds.Button(ds.ButtonDanger, templ.Attributes{"type": "button", "aria-label": "Remover " + s.Name, "commandfor": itemSheetID(s.Command), "command": "close", "data-on:click": sheetPost(v, "/itens/"+s.Command+"/remover")}) {
+	@ds.Button(ds.ButtonDanger, templ.Attributes{"type": "button", "data-slot": ds.FootAside, "aria-label": "Remover " + s.Name, "commandfor": itemSheetID(s.Command), "command": "close", "data-on:click": sheetPost(v, "/itens/"+s.Command+"/remover")}) {
 		Remover
 	}
 	if s.Overlayable {
