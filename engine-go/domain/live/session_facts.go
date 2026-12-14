@@ -184,7 +184,7 @@ var sessionFactDecoders = map[string]func(payload []byte) (SessionFact, error){
 	EntryJoined{}.FactKind():    decodeSessionFact[EntryJoined],
 	EntryPatched{}.FactKind():   decodeSessionFact[EntryPatched],
 	EntryLeft{}.FactKind():      decodeSessionFact[EntryLeft],
-	SessionChanged{}.FactKind(): decodeSessionFact[SessionChanged],
+	GestureResult{}.FactKind():  decodeSessionFact[GestureResult],
 }
 
 func decodeSessionFact[F SessionFact](payload []byte) (SessionFact, error) {

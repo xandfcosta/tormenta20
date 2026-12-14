@@ -309,7 +309,7 @@
     }
   },
   {
-    "kind": "session-changed",
+    "kind": "gesture-result",
     "payload": {
       "gesture": "next-turn",
       "parts": {
@@ -348,7 +348,7 @@
     }
   },
   {
-    "kind": "session-changed",
+    "kind": "gesture-result",
     "payload": {
       "gesture": "end-scene",
       "parts": {
@@ -370,6 +370,47 @@
           "initiative": 9,
           "type": "character",
           "characterId": 1
+        }
+      ],
+      "round": 4,
+      "turnIndex": 0,
+      "turnsTaken": 5,
+      "scenesSoFar": 1
+    }
+  },
+  {
+    "kind": "gesture-result",
+    "payload": {
+      "gesture": "delta-vitals",
+      "parts": {
+        "entries": {
+          "a": {
+            "id": "a",
+            "label": "Kael",
+            "initiative": 9,
+            "type": "character",
+            "characterId": 1,
+            "hpCurrent": 10
+          }
+        }
+      }
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "sorteado-1",
+          "label": "Ogro",
+          "initiative": 15,
+          "type": "npc",
+          "hpCurrent": 3
+        },
+        {
+          "id": "a",
+          "label": "Kael",
+          "initiative": 9,
+          "type": "character",
+          "characterId": 1,
+          "hpCurrent": 10
         }
       ],
       "round": 4,

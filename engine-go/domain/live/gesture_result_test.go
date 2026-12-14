@@ -35,6 +35,9 @@ func TestTheResultFactTakesTheSessionFromBeforeToAfter(t *testing.T) {
 		"parte que aparece":    func(s *SessionRuntimeState) { s.ExtendedSeq = 3 },
 		"fim da cena":          func(s *SessionRuntimeState) { s.Scene = nil },
 		"linha da fila mexida": func(s *SessionRuntimeState) { s.Initiative[1].HpCurrent = PtrInt64(4) },
+		"fila reordenada":      func(s *SessionRuntimeState) { s.Initiative[0], s.Initiative[1] = s.Initiative[1], s.Initiative[0] },
+		"linha que sai":        func(s *SessionRuntimeState) { s.Initiative = s.Initiative[:1] },
+		"rolagem informada":    func(s *SessionRuntimeState) { s.LastSkillTest = &SkillTestRoll{} },
 	}
 	for name, gesture := range gestures {
 		t.Run(name, func(t *testing.T) {
@@ -68,5 +71,31 @@ func TestTheResultFactCarriesOnlyThePartsThatChanged(t *testing.T) {
 	fact, _, _ := DiffSession("rodada", before, after)
 	if len(fact.Parts) != 1 || string(fact.Parts["round"]) != "2" {
 		t.Errorf("a rodada mudou sozinha, e o fato levou %v", fact.Parts)
+	}
+}
+
+// O PV de uma linha leva só a linha: a fila na mesma ordem não vai inteira para o diário.
+func TestAChangedRowTravelsAloneWhenTheQueueKeepsItsOrder(t *testing.T) {
+	before := richSession()
+	after := DetachedState(before)
+	after.Initiative[1].HpCurrent = PtrInt64(4)
+	fact, _, _ := DiffSession("pv", before, after)
+	if _, whole := fact.Parts["initiative"]; whole || len(fact.Parts) != 1 {
+		t.Fatalf("o PV do Ogro levou %v; devia levar só a linha dele", fact.Parts)
+	}
+	var rows map[string]InitiativeEntry
+	if err := json.Unmarshal(fact.Parts[changedEntriesKey], &rows); err != nil || len(rows) != 1 || rows["b"].HpCurrent == nil {
+		t.Errorf("as linhas mudadas deviam ser só o Ogro, e vieram %s", fact.Parts[changedEntriesKey])
+	}
+}
+
+// Um `[]` que vira `nil` não muda a sessão gravada (o `omitempty` some com os dois), e não pode virar fato.
+func TestAnEmptyListThatBecomesNilIsNoChange(t *testing.T) {
+	before := richSession()
+	before.ExtendedTests = []ExtendedTest{}
+	after := DetachedState(before)
+	after.ExtendedTests = nil
+	if fact, changed, _ := DiffSession("nada", before, after); changed {
+		t.Errorf("a lista vazia virou fato: %v", fact.Parts)
 	}
 }
