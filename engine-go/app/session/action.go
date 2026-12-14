@@ -26,7 +26,7 @@ import (
 // não há turno, e um gesto que fosse recusado ali estaria cobrando uma regra
 // que o livro não aplica (p252).
 func (st *Store) SpendAction(ctx context.Context, sessionID int64, cost engine.ActionCost) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID},
+	return st.apply(ctx, sessionID, "spend-action", events.TurnAdvanced{SessionID: sessionID},
 		func(s *live.SessionRuntimeState) error { return chargeTurn(s, cost) })
 }
 
@@ -156,7 +156,7 @@ func (st *Store) SpendCharacterActionOnce(ctx context.Context, characterID int64
 	if err != nil || !inScene {
 		return err
 	}
-	_, err = st.apply(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID},
+	_, err = st.apply(ctx, sessionID, "spend-character-action-once", events.TurnAdvanced{SessionID: sessionID},
 		func(s *live.SessionRuntimeState) error {
 			if onceKey != "" && isOnTurn(s, characterID) && !live.UsesOncePerRound(s, s.Initiative[s.TurnIndex].ID, onceKey) {
 				return errors.New(refusal)
@@ -224,7 +224,7 @@ func (st *Store) characterMoment(ctx context.Context, characterID int64, onTurn 
 func (st *Store) Aim(
 	ctx context.Context, sessionID, characterID int64, attackerEntry, targetEntry, alsoSwitches string,
 ) (*live.SessionRuntimeState, error) {
-	clone, err := st.unitGesture(ctx, sessionID, func(ctx context.Context, u Unit, s *live.SessionRuntimeState) error {
+	clone, err := st.unitGesture(ctx, sessionID, "aim", func(ctx context.Context, u Unit, s *live.SessionRuntimeState) error {
 		if s.TurnIndex < 0 || s.TurnIndex >= len(s.Initiative) || s.Initiative[s.TurnIndex].ID != attackerEntry {
 			return fmt.Errorf("só quem está na vez mira")
 		}
@@ -274,7 +274,7 @@ func (st *Store) GiveCharacterMovement(ctx context.Context, characterID int64) e
 	if err != nil || !inScene {
 		return err
 	}
-	_, err = st.apply(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID}, func(s *live.SessionRuntimeState) error {
+	_, err = st.apply(ctx, sessionID, "give-character-movement", events.TurnAdvanced{SessionID: sessionID}, func(s *live.SessionRuntimeState) error {
 		if err := movementFits(s, characterID); err != nil {
 			return err
 		}

@@ -23,7 +23,7 @@ import (
 // Ninguém perde PV aqui.
 func (st *Store) ProposeAttack(ctx context.Context, sessionID int64, attack live.PendingAttack) (*live.SessionRuntimeState, error) {
 	var moved *int64
-	clone, err := st.unitGesture(ctx, sessionID,
+	clone, err := st.unitGesture(ctx, sessionID, "propose-attack",
 		func(inUnit context.Context, u Unit, s *live.SessionRuntimeState) error {
 			if err := live.ProposeAttack(s, attack); err != nil {
 				return err
@@ -46,7 +46,7 @@ func (st *Store) ProposeAttack(ctx context.Context, sessionID int64, attack live
 // mesma transação. Trocados em dois passos, dois toques com PM para um só listariam dois.
 func (st *Store) RerollAttack(ctx context.Context, sessionID int64, attack live.PendingAttack) (*live.SessionRuntimeState, error) {
 	var moved *int64
-	clone, err := st.unitGesture(ctx, sessionID,
+	clone, err := st.unitGesture(ctx, sessionID, "reroll-attack",
 		func(inUnit context.Context, u Unit, s *live.SessionRuntimeState) error {
 			if err := live.ReplaceAttackRoll(s, attack); err != nil {
 				return err
@@ -241,7 +241,7 @@ func attackerIsOnTurn(s *live.SessionRuntimeState, attack live.PendingAttack) bo
 // CancelAttack descarta o provisório sem ferir ninguém, e o que ele pagou volta.
 func (st *Store) CancelAttack(ctx context.Context, sessionID int64, who live.Attacker) (*live.SessionRuntimeState, error) {
 	var moved *int64
-	clone, err := st.unitGesture(ctx, sessionID,
+	clone, err := st.unitGesture(ctx, sessionID, "cancel-attack",
 		func(inUnit context.Context, u Unit, s *live.SessionRuntimeState) error {
 			open := s.PendingAttack
 			if err := live.CancelAttack(s, who); err != nil {

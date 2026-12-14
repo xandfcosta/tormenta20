@@ -19,7 +19,7 @@ import (
 // do encanto, e não "falta ação".
 func (st *Store) FireBlast(ctx context.Context, sessionID int64, blast live.BlastRoll) (*live.SessionRuntimeState, error) {
 	moved := &blast.CharacterID
-	clone, err := st.unitGesture(ctx, sessionID,
+	clone, err := st.unitGesture(ctx, sessionID, "fire-blast",
 		func(inUnit context.Context, u Unit, s *live.SessionRuntimeState) error {
 			if err := live.RecordRoll(s, blast); err != nil {
 				return err

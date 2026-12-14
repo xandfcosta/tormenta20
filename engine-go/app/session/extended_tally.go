@@ -14,23 +14,23 @@ import (
 // OpenExtendedTest abre um teste estendido avulso; `each` dá uma contagem a cada linha da fila.
 func (st *Store) OpenExtendedTest(ctx context.Context, sessionID int64, name string, required int, each bool) (*live.SessionRuntimeState, error) {
 	id := st.newID()
-	return st.apply(ctx, sessionID, events.SessionChanged{SessionID: sessionID},
+	return st.apply(ctx, sessionID, "open-extended-test", events.SessionChanged{SessionID: sessionID},
 		func(s *live.SessionRuntimeState) error { return live.OpenExtendedTest(s, id, name, required, each) })
 }
 
 // MarkExtendedTest põe a marca do mestre no teste `testID`, na contagem da linha ou na do grupo com o id vazio.
 func (st *Store) MarkExtendedTest(ctx context.Context, sessionID int64, testID, entryID, kind string) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, events.SessionChanged{SessionID: sessionID},
+	return st.apply(ctx, sessionID, "mark-extended-test", events.SessionChanged{SessionID: sessionID},
 		func(s *live.SessionRuntimeState) error { return live.MarkExtendedTest(s, testID, entryID, kind) })
 }
 
 // UndoExtendedMark tira a última marca de todos os testes abertos.
 func (st *Store) UndoExtendedMark(ctx context.Context, sessionID int64) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, events.SessionChanged{SessionID: sessionID}, live.UndoExtendedMark)
+	return st.apply(ctx, sessionID, "undo-extended-mark", events.SessionChanged{SessionID: sessionID}, live.UndoExtendedMark)
 }
 
 // CloseExtendedTest encerra o teste estendido `testID`.
 func (st *Store) CloseExtendedTest(ctx context.Context, sessionID int64, testID string) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, events.SessionChanged{SessionID: sessionID},
+	return st.apply(ctx, sessionID, "close-extended-test", events.SessionChanged{SessionID: sessionID},
 		func(s *live.SessionRuntimeState) error { return live.CloseExtendedTest(s, testID) })
 }

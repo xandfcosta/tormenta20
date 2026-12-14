@@ -3,6 +3,7 @@ package session
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"os"
 	"testing"
 	"time"
@@ -41,8 +42,8 @@ func (n *nestingEffects) EndSustained(context.Context, int64, string) error { re
 func (n *nestingEffects) ExpireTurnEffects(ctx context.Context, _ int64) error {
 	n.nested++
 	return n.units.Do(ctx, func(u Unit) error {
-		_, err := u.Snapshots.Mutate(ctx, n.sessionID,
-			func(*live.SessionRuntimeState) error { return nil })
+		_, err := u.Snapshots.Record(ctx, n.sessionID, resultOf("nested",
+			func(s *live.SessionRuntimeState) error { s.ScenesSoFar++; return nil }))
 		return err
 	})
 }
@@ -87,11 +88,8 @@ func TestANestedUnitReusesTheOpenTransaction(t *testing.T) {
 		{ID: "b", Label: "Goblin", Type: "npc"},
 	}
 	live.StartScene(stored, live.SceneAction)
+	storeSessionAsIs(t, queries, sessionID, stored)
 	snapshots := NewSnapshots(queries)
-	if _, err := snapshots.Mutate(t.Context(), sessionID,
-		func(s *live.SessionRuntimeState) error { *s = *stored; return nil }); err != nil {
-		t.Fatalf("arranjar a mesa gravada: %v", err)
-	}
 
 	store := NewStore(snapshots, units, func() string { return "id" }, nil, effects, &events.Bus{})
 
@@ -118,6 +116,21 @@ func TestANestedUnitReusesTheOpenTransaction(t *testing.T) {
 // benchWithASession monta um banco de verdade com uma sessão gravável: o
 // retrato tem chave estrangeira até o dono, então a linha da mesa precisa da
 // campanha, e a campanha precisa da conta.
+// storeSessionAsIs grava a sessão direto na coluna, como ela estava antes de existir o diário: a montagem do
+// caso, e não um gesto, e por isso sem fato.
+func storeSessionAsIs(t *testing.T, queries *sqlcgen.Queries, sessionID int64, state *live.SessionRuntimeState) {
+	t.Helper()
+	blob, err := json.Marshal(state)
+	if err != nil {
+		t.Fatalf("serializar a sessão da montagem: %v", err)
+	}
+	if err := queries.ResetSessionTracker(t.Context(), sqlcgen.ResetSessionTrackerParams{
+		RuntimeState: string(blob), UpdatedAt: "2026-01-01T00:00:00Z", ID: sessionID,
+	}); err != nil {
+		t.Fatalf("gravar a sessão da montagem: %v", err)
+	}
+}
+
 func benchWithASession(t *testing.T) (*sql.DB, *sqlcgen.Queries, int64) {
 	t.Helper()
 	database, err := db.Open(testdb.Fresh(t))

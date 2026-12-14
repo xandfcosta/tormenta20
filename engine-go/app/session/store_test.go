@@ -27,36 +27,26 @@ func (d *snapshotsDouble) LiveWithCharacter(context.Context, int64) ([]int64, er
 	return nil, nil
 }
 
-func (d *snapshotsDouble) Mutate(_ context.Context, _ int64,
-	change func(*live.SessionRuntimeState) error) (*live.SessionRuntimeState, error) {
+// Record decide e aplica sobre uma CÓPIA, como o retrato de verdade: o que o gesto escreve só vira mesa depois
+// de gravado. Sem fato, não grava, como ele.
+func (d *snapshotsDouble) Record(_ context.Context, _ int64,
+	decide func(*live.SessionRuntimeState) ([]live.SessionFact, error)) (*live.SessionRuntimeState, error) {
+	draft := live.DetachedState(d.stored)
+	facts, err := decide(draft)
+	if err != nil || len(facts) == 0 {
+		return draft, err
+	}
 	d.mutations++
-	// A MUDANÇA RODA SOBRE UMA CÓPIA, como no retrato de verdade: o que ela
-	// escreve só vira mesa depois de gravado.
-	draft := live.CloneState(d.stored)
-	if err := change(draft); err != nil {
-		return nil, err
+	for _, fact := range facts {
+		if err := live.ApplySessionFact(draft, fact); err != nil {
+			return nil, err
+		}
 	}
 	if d.refuse != nil {
 		return nil, d.refuse
 	}
 	d.stored = draft
-	return live.CloneState(draft), nil
-}
-
-func (d *snapshotsDouble) Record(ctx context.Context, sessionID int64,
-	decide func(*live.SessionRuntimeState) ([]live.SessionFact, error)) (*live.SessionRuntimeState, error) {
-	return d.Mutate(ctx, sessionID, func(s *live.SessionRuntimeState) error {
-		facts, err := decide(s)
-		if err != nil {
-			return err
-		}
-		for _, fact := range facts {
-			if err := live.ApplySessionFact(s, fact); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
+	return live.DetachedState(draft), nil
 }
 
 // unitsOver é a unidade sem transação do dublê: o gesto que fala em fatos só

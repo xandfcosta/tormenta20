@@ -28,14 +28,14 @@ import (
 func (st *Store) PatchVitals(ctx context.Context, sessionID int64, entryID string, hpCurrent, mpCurrent *int64) (*live.SessionRuntimeState, error) {
 	charID := st.CharacterIDOf(ctx, sessionID, entryID)
 	if charID == nil {
-		return st.apply(ctx, sessionID, vitalsEvent(sessionID, entryID, nil),
+		return st.apply(ctx, sessionID, "patch-vitals", vitalsEvent(sessionID, entryID, nil),
 			patchEntryVitals(entryID, hpCurrent, mpCurrent))
 	}
 	hp, mp, err := st.sheet.ApplyAbsolute(ctx, *charID, hpCurrent, mpCurrent)
 	if err != nil {
 		return nil, err
 	}
-	return st.apply(ctx, sessionID, vitalsEvent(sessionID, entryID, charID),
+	return st.apply(ctx, sessionID, "patch-vitals", vitalsEvent(sessionID, entryID, charID),
 		patchEntryVitals(entryID, hp, mp))
 }
 
@@ -64,7 +64,7 @@ func (st *Store) DeltaCharacterVitals(ctx context.Context, sessionID, characterI
 	if entryID == "" {
 		return st.State(ctx, sessionID)
 	}
-	return st.apply(ctx, sessionID, vitalsEvent(sessionID, entryID, &characterID),
+	return st.apply(ctx, sessionID, "delta-character-vitals", vitalsEvent(sessionID, entryID, &characterID),
 		patchEntryVitals(entryID, hp, mp))
 }
 
@@ -94,14 +94,14 @@ func (st *Store) entryIDForCharacter(ctx context.Context, sessionID, characterID
 func (st *Store) DeltaVitals(ctx context.Context, sessionID int64, entryID string, hpDelta, mpDelta *int64, nonLethal int64) (*live.SessionRuntimeState, error) {
 	charID := st.CharacterIDOf(ctx, sessionID, entryID)
 	if charID == nil {
-		return st.apply(ctx, sessionID, vitalsEvent(sessionID, entryID, nil),
+		return st.apply(ctx, sessionID, "delta-vitals", vitalsEvent(sessionID, entryID, nil),
 			deltaEntryVitals(entryID, hpDelta, mpDelta))
 	}
 	hp, mp, err := st.sheet.ApplyDelta(ctx, *charID, hpDelta, mpDelta, nonLethal)
 	if err != nil {
 		return nil, err
 	}
-	return st.apply(ctx, sessionID, vitalsEvent(sessionID, entryID, charID),
+	return st.apply(ctx, sessionID, "delta-vitals", vitalsEvent(sessionID, entryID, charID),
 		patchEntryVitals(entryID, hp, mp))
 }
 

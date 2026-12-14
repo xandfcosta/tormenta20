@@ -48,7 +48,7 @@ func opensWhatTheRulingOpens(s *live.SessionRuntimeState, attack live.PendingAtt
 // decisão (decisão do dono), como o erro do golpe: ela está encerrada (`Settled`), não trava o próximo ataque, e
 // sai quando a vez muda ou quando quem a propôs a fecha. O ✕ do mestre é o cancelamento ANTES da decisão.
 func (st *Store) RuleManeuver(ctx context.Context, sessionID int64, who live.Attacker, ruling string) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, events.AttackSettled{SessionID: sessionID},
+	return st.apply(ctx, sessionID, "rule-maneuver", events.AttackSettled{SessionID: sessionID},
 		func(s *live.SessionRuntimeState) error {
 			if err := live.RuleManeuver(s, who, ruling); err != nil {
 				return err

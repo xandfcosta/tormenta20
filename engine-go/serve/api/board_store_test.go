@@ -562,6 +562,12 @@ func TestAPartyRestWithAStaleMirrorDoesNotCount(t *testing.T) {
 	if err != nil || total != 1 || done != 1 {
 		t.Fatalf("o controle falhou: done=%d total=%d err=%v", done, total, err)
 	}
+	// O segundo descanso tem de MUDAR a fila: descansado de novo sem ter perdido nada, o espelho não muda,
+	// a sessão não se grava, e o gatilho abaixo nunca dispararia.
+	hurt := int64(-3)
+	if _, err := s.sessions.DeltaCharacterVitals(ctx, sid, hero, &hurt, nil, 0); err != nil {
+		t.Fatalf("ferir o herói: %v", err)
+	}
 
 	if _, err := s.db.Exec(`CREATE TRIGGER o_disco_recusa BEFORE UPDATE ON sessions
 		BEGIN SELECT RAISE(ABORT, 'o disco recusou a gravação do retrato'); END;`); err != nil {

@@ -29,11 +29,8 @@ func journaledStore(t *testing.T) (*Store, *sql.DB, *sqlcgen.Queries, int64, int
 	}
 	live.StartScene(before, live.SceneAction)
 	before.Round, before.TurnIndex = 2, 1
+	storeSessionAsIs(t, queries, sessionID, before)
 	snapshots := NewSnapshots(queries)
-	if _, err := snapshots.Mutate(t.Context(), sessionID,
-		func(s *live.SessionRuntimeState) error { *s = *before; return nil }); err != nil {
-		t.Fatalf("gravar a sessão de antes do diário: %v", err)
-	}
 	units := NewUnits(database, queries,
 		func(*sqlcgen.Queries, func(func())) (live.SheetVitals, live.SheetTurnEffects) { return nil, nil })
 	drawn := 0
@@ -75,11 +72,81 @@ func TestTheQueueGesturesLeaveATimelineThatReplaysToTheStoredSession(t *testing.
 		}
 	}
 
+	kinds, _ := timelineReplaysToTheStoredSession(t, queries, sessionID, ownerID)
+	wantKinds := "session-genesis, entry-joined, entry-patched, entry-joined, entry-patched, entry-left"
+	if got := strings.Join(kinds, ", "); got != wantKinds {
+		t.Fatalf("a linha do tempo tem %s, e os cinco gestos sobre uma sessão de antes do diário deixam %s", got, wantKinds)
+	}
+}
+
+// OS GESTOS DE REGRA DEIXAM O RESULTADO DELES, e a linha do tempo refaz a sessão sem chamar a regra de novo.
+func TestTheRuleGesturesLeaveTheirResultsAndReplayToTheStoredSession(t *testing.T) {
+	store, _, queries, sessionID, ownerID := journaledStore(t)
+	ctx := journal.WithActor(context.Background(), ownerID)
+	steps := map[string]func() error{
+		"end-scene": func() error { _, err := store.EndScene(ctx, sessionID); return err },
+		"start-scene": func() error {
+			_, err := store.StartScene(ctx, sessionID, live.SceneAction)
+			return err
+		},
+		"mark-unarmed-miss": func() error {
+			_, err := store.MarkUnarmedMiss(ctx, sessionID, "a", "b")
+			return err
+		},
+		"next-turn": func() error { _, err := store.NextTurn(ctx, sessionID); return err },
+	}
+	order := []string{"end-scene", "start-scene", "mark-unarmed-miss", "next-turn"}
+	for _, gesture := range order {
+		if err := steps[gesture](); err != nil {
+			t.Fatalf("%s: %v", gesture, err)
+		}
+	}
+	_, gestures := timelineReplaysToTheStoredSession(t, queries, sessionID, ownerID)
+	if got, want := strings.Join(gestures, ", "), strings.Join(order, ", "); got != want {
+		t.Errorf("o diário nomeia os gestos %s, e eles foram %s", got, want)
+	}
+}
+
+// O GESTO QUE NÃO MUDA NADA NÃO GRAVA NADA: nem fato, nem a sessão. Gravar a sessão sem fato quebraria a regra
+// que o guarda do commit cobra, e o guarda só a vê quando uma rota faz esse gesto numa sessão que já tem diário.
+func TestAGestureThatChangesNothingWritesNothing(t *testing.T) {
+	store, database, queries, sessionID, ownerID := journaledStore(t)
+	ctx := journal.WithActor(context.Background(), ownerID)
+	if _, err := store.EndScene(ctx, sessionID); err != nil {
+		t.Fatalf("o primeiro gesto, que abre o diário: %v", err)
+	}
+	if _, err := database.Exec(`UPDATE sessions SET updatedAt = 'marca' WHERE id = ?`, sessionID); err != nil {
+		t.Fatalf("marcar a sessão: %v", err)
+	}
+	before, _ := journal.TimelineOf(ctx, queries, journal.SessionTimeline(sessionID))
+
+	if _, err := store.apply(ctx, sessionID, "nada", events.SessionChanged{SessionID: sessionID},
+		func(*live.SessionRuntimeState) error { return nil }); err != nil {
+		t.Fatalf("o gesto sem mudança: %v", err)
+	}
+
+	after, _ := journal.TimelineOf(ctx, queries, journal.SessionTimeline(sessionID))
+	if len(after) != len(before) {
+		t.Errorf("o gesto sem mudança deixou %d fatos no diário", len(after)-len(before))
+	}
+	var updatedAt string
+	if err := database.QueryRow(`SELECT updatedAt FROM sessions WHERE id = ?`, sessionID).Scan(&updatedAt); err != nil {
+		t.Fatalf("ler a sessão: %v", err)
+	}
+	if updatedAt != "marca" {
+		t.Errorf("o gesto sem mudança regravou a sessão (updatedAt %q)", updatedAt)
+	}
+}
+
+// timelineReplaysToTheStoredSession lê a linha do tempo, confere a numeração e quem fez cada gesto, refaz a
+// sessão e a compara com a gravada. Devolve os kinds, com a gênese, e o nome dos gestos de resultado.
+func timelineReplaysToTheStoredSession(t *testing.T, queries *sqlcgen.Queries, sessionID, ownerID int64) (kinds, gestures []string) {
+	t.Helper()
+	ctx := t.Context()
 	recorded, err := journal.TimelineOf(ctx, queries, journal.SessionTimeline(sessionID))
 	if err != nil {
 		t.Fatalf("ler a linha do tempo: %v", err)
 	}
-	var kinds []string
 	var facts []live.SessionFact
 	for i, row := range recorded {
 		kinds = append(kinds, row.Kind)
@@ -94,13 +161,11 @@ func TestTheQueueGesturesLeaveATimelineThatReplaysToTheStoredSession(t *testing.
 		if err != nil {
 			t.Fatalf("ler o fato %d: %v", row.Position, err)
 		}
+		if result, ok := fact.(live.GestureResult); ok {
+			gestures = append(gestures, result.Gesture)
+		}
 		facts = append(facts, fact)
 	}
-	wantKinds := "session-genesis, entry-joined, entry-patched, entry-joined, entry-patched, entry-left"
-	if got := strings.Join(kinds, ", "); got != wantKinds {
-		t.Fatalf("a linha do tempo tem %s, e os cinco gestos sobre uma sessão de antes do diário deixam %s", got, wantKinds)
-	}
-
 	replayed, err := live.ReplaySession(facts)
 	if err != nil {
 		t.Fatalf("refazer a linha do tempo: %v", err)
@@ -114,6 +179,7 @@ func TestTheQueueGesturesLeaveATimelineThatReplaysToTheStoredSession(t *testing.
 	if string(got) != string(want) {
 		t.Errorf("a linha do tempo refeita não dá a sessão gravada\nrefeita: %s\ngravada: %s", got, want)
 	}
+	return kinds, gestures
 }
 
 // O FATO E A PROJEÇÃO ENTRAM JUNTOS OU NÃO ENTRAM.

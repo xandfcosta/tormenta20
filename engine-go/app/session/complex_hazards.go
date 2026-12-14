@@ -26,19 +26,19 @@ func (st *Store) OpenComplexHazard(
 	if err != nil {
 		return nil, err
 	}
-	return st.apply(ctx, sessionID, events.SessionChanged{SessionID: sessionID},
+	return st.apply(ctx, sessionID, "open-complex-hazard", events.SessionChanged{SessionID: sessionID},
 		func(s *live.SessionRuntimeState) error { return live.OpenComplexHazard(s, clock, counts) })
 }
 
 // AdjustHazardClock soma ao relógio do perigo aberto as rodadas que o mestre diz.
 func (st *Store) AdjustHazardClock(ctx context.Context, sessionID int64, clockID string, rounds int) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, events.SessionChanged{SessionID: sessionID},
+	return st.apply(ctx, sessionID, "adjust-hazard-clock", events.SessionChanged{SessionID: sessionID},
 		func(s *live.SessionRuntimeState) error { return live.AdjustHazardClock(s, clockID, rounds) })
 }
 
 // CloseComplexHazard encerra o perigo aberto, com os testes dele.
 func (st *Store) CloseComplexHazard(ctx context.Context, sessionID int64, clockID string) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, events.SessionChanged{SessionID: sessionID},
+	return st.apply(ctx, sessionID, "close-complex-hazard", events.SessionChanged{SessionID: sessionID},
 		func(s *live.SessionRuntimeState) error { return live.CloseComplexHazard(s, clockID) })
 }
 

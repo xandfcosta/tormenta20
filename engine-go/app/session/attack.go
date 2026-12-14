@@ -30,7 +30,7 @@ import (
 func (st *Store) RecordRoll(
 	ctx context.Context, sessionID int64, roll live.InformedRoll,
 ) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, events.AttackRolled{SessionID: sessionID},
+	return st.apply(ctx, sessionID, "record-roll", events.AttackRolled{SessionID: sessionID},
 		func(s *live.SessionRuntimeState) error { return live.RecordRoll(s, roll) })
 }
 
@@ -79,7 +79,7 @@ func (st *Store) CommitAttack(ctx context.Context, sessionID int64, who live.Att
 	// O que o livro prevê continua chegando à mesa: o provisório leva o
 	// `ConditionOnAWin`, a faixa o mostra, e o mestre marca a condição no gesto
 	// que já existe para isso. O conhecimento não sumiu; mudou de dono.
-	return st.apply(ctx, sessionID, events.AttackSettled{SessionID: sessionID},
+	return st.apply(ctx, sessionID, "commit-attack", events.AttackSettled{SessionID: sessionID},
 		func(s *live.SessionRuntimeState) error {
 			// Conferido DE NOVO sob a trava: entre a leitura lá em cima e esta
 			// linha, outro pedido pode ter cancelado o mesmo provisório.
@@ -107,7 +107,7 @@ func (st *Store) RuleAttack(
 		return st.withTheDoseSpent(ctx, sessionID,
 			func(s *live.SessionRuntimeState) error { return live.RuleAttack(s, who, ruling, toRoll) })
 	}
-	return st.apply(ctx, sessionID, events.AttackSettled{SessionID: sessionID},
+	return st.apply(ctx, sessionID, "rule-attack", events.AttackSettled{SessionID: sessionID},
 		func(s *live.SessionRuntimeState) error {
 			if err := live.RuleAttack(s, who, ruling, nil); err != nil {
 				return err
@@ -122,7 +122,7 @@ func (st *Store) RuleAttack(
 func (st *Store) RecordAttackDamage(
 	ctx context.Context, sessionID int64, who live.Attacker, rolled live.PendingAttack,
 ) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, events.AttackRolled{SessionID: sessionID},
+	return st.apply(ctx, sessionID, "record-attack-damage", events.AttackRolled{SessionID: sessionID},
 		func(s *live.SessionRuntimeState) error { return live.RecordAttackDamage(s, who, rolled) })
 }
 
@@ -130,7 +130,7 @@ func (st *Store) RecordAttackDamage(
 func (st *Store) ChooseDamageLine(
 	ctx context.Context, sessionID int64, who live.Attacker, line string,
 ) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, events.AttackRolled{SessionID: sessionID},
+	return st.apply(ctx, sessionID, "choose-damage-line", events.AttackRolled{SessionID: sessionID},
 		func(s *live.SessionRuntimeState) error { return live.ChooseDamageLine(s, who, line) })
 }
 
@@ -138,6 +138,6 @@ func (st *Store) ChooseDamageLine(
 func (st *Store) RerollAttackDamage(
 	ctx context.Context, sessionID int64, who live.Attacker, rerolled live.PendingAttack,
 ) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, events.AttackRolled{SessionID: sessionID},
+	return st.apply(ctx, sessionID, "reroll-attack-damage", events.AttackRolled{SessionID: sessionID},
 		func(s *live.SessionRuntimeState) error { return live.RerollAttackDamage(s, who, rerolled) })
 }

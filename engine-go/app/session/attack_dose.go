@@ -22,7 +22,7 @@ func (st *Store) withTheDoseSpent(
 	ctx context.Context, sessionID int64, rule func(*live.SessionRuntimeState) error,
 ) (*live.SessionRuntimeState, error) {
 	var moved *int64
-	clone, err := st.unitGesture(ctx, sessionID,
+	clone, err := st.unitGesture(ctx, sessionID, "rule-attack",
 		func(inUnit context.Context, u Unit, s *live.SessionRuntimeState) error {
 			if err := rule(s); err != nil {
 				return err

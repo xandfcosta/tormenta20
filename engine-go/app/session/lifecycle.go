@@ -159,26 +159,6 @@ func (l Lifecycle) SaveNotes(
 	return nil
 }
 
-// RestartCombat esvazia a fila e os turnos SEM tirar a partida do ar: grava a linha limpa e devolve a
-// mesa relida dela. A mesa se lê sempre do banco, então não há cópia em memória a derrubar.
-func (l Lifecycle) RestartCombat(
-	ctx context.Context, who app.Caller, campaignID, sessionID int64,
-) (*live.SessionRuntimeState, error) {
-	if _, err := l.access.GM(ctx, who, campaignID, sessionID); err != nil {
-		return nil, err
-	}
-	if err := l.queries.ResetSessionTracker(ctx, sqlcgen.ResetSessionTrackerParams{
-		RuntimeState: live.EmptyTrackerJSON, UpdatedAt: dbvalue.NowISO(), ID: sessionID,
-	}); err != nil {
-		return nil, fmt.Errorf("limpar a fila da sessão %d: %w", sessionID, err)
-	}
-	state, err := l.sessions.State(ctx, sessionID)
-	if err != nil {
-		return nil, fmt.Errorf("reler a fila da sessão %d: %w", sessionID, err)
-	}
-	return state, nil
-}
-
 // Delete apaga a sessão e TUDO que ela deixou em memória.
 //
 // A ORDEM importa numa direção só: esquecer ANTES deixaria uma janela em que a

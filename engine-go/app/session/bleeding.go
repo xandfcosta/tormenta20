@@ -75,7 +75,7 @@ func (st *Store) RollBleedingD20(ctx context.Context, sessionID int64, d20 int) 
 			return nil, fmt.Errorf("estabilizar %s: %w", check.Label, err)
 		}
 	}
-	return st.apply(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID}, func(s *live.SessionRuntimeState) error {
+	return st.apply(ctx, sessionID, "roll-bleeding-d20", events.TurnAdvanced{SessionID: sessionID}, func(s *live.SessionRuntimeState) error {
 		c := s.Scene.PendingBleeding(false)
 		if c == nil || c.CharacterID != check.CharacterID {
 			return fmt.Errorf("%w (a vez mudou)", ErrNoBleedingCheck)
@@ -112,7 +112,7 @@ func (st *Store) RollBleedingD6(ctx context.Context, sessionID int64, d6 int) (*
 		return nil, fmt.Errorf("tirar o d6 de %s: %w", check.Label, err)
 	}
 	after := st.hitPointsOf(ctx, check.CharacterID)
-	return st.apply(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID}, func(s *live.SessionRuntimeState) error {
+	return st.apply(ctx, sessionID, "roll-bleeding-d6", events.TurnAdvanced{SessionID: sessionID}, func(s *live.SessionRuntimeState) error {
 		c := s.Scene.PendingBleeding(true)
 		if c == nil || c.CharacterID != check.CharacterID {
 			return fmt.Errorf("%w (a vez mudou)", ErrNoBleedingCheck)

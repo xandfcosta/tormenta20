@@ -15,13 +15,13 @@ import (
 
 // MarkEntry põe na linha a marca da última magia conjurada que deixa marca.
 func (st *Store) MarkEntry(ctx context.Context, sessionID int64, entryID string) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, events.CombatantChanged{SessionID: sessionID, EntryID: entryID},
+	return st.apply(ctx, sessionID, "mark-entry", events.CombatantChanged{SessionID: sessionID, EntryID: entryID},
 		func(s *live.SessionRuntimeState) error { return live.MarkEntry(s, entryID) })
 }
 
 // UnmarkEntry tira da linha a marca que veio desta origem.
 func (st *Store) UnmarkEntry(ctx context.Context, sessionID int64, entryID, source string) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, events.CombatantChanged{SessionID: sessionID, EntryID: entryID},
+	return st.apply(ctx, sessionID, "unmark-entry", events.CombatantChanged{SessionID: sessionID, EntryID: entryID},
 		func(s *live.SessionRuntimeState) error { return live.UnmarkEntry(s, entryID, source) })
 }
 
