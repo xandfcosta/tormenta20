@@ -1101,3 +1101,18 @@ a data (`backupWhen`), e os dois são sempre opostos. O dono recusou pelo teste
 da deleção: os três lugares que perguntam continuariam perguntando, e o campo a
 menos só trocaria uma nulidade explícita por uma regra implícita no
 construtor.
+
+### O formato próprio da história do diário foi recusado (2026-12)
+
+A revisão da fatia 2 do event sourcing apontou que os fatos de resultado
+(`GestureResult`) guardam as partes da sessão com os nomes do JSON da coluna
+`sessions.runtimeState`: renomear um campo da sessão faria os fatos antigos
+pararem de refazer. A candidata era dar à história um formato próprio (nomes
+fixos, um espelho completo dos tipos, ou tradutores na leitura). A premissa
+dela, a de que o JSON também ia à tela, era falsa: a tela vem do templ, pela
+struct, e o quadro `session-state` do `SSEHub` não tem ouvinte. O dono chegou a
+escolher o espelho completo e o trocou ao liberar a migração de dados em
+produção, com backup antes: o renome já exigia migrar a coluna, e os fatos
+entram na mesma migração. Quem cobra é o
+`TestEverySessionPartIsInTheGoldenTimeline`. Não se reabre sem um motivo para
+o formato gravado e o da história mudarem SEPARADOS.

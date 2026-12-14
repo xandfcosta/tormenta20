@@ -260,6 +260,13 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   Comportamento novo ganha `kind` novo, e o `kind` velho continua sendo lido.
   Quem cobra é a linha do tempo de ouro (`domain/live/testdata/`), com um
   passo por `kind` e o estado que ele deixava: os passos só se acrescentam.
+- **O nome de uma parte é o do JSON da coluna**, e a história não tem formato
+  próprio (o porquê está no APRENDIZADOS.md). Renomear um campo da sessão,
+  de cima ou de dentro, vem com uma migração que reescreve a coluna
+  `sessions.runtimeState` e o payload dos `facts`, com backup do banco de
+  produção antes; o passo do ouro muda no mesmo commit. O ouro tem um passo
+  com toda parte preenchida, e o `TestEverySessionPartIsInTheGoldenTimeline`
+  reprova a parte que ficar sem passo.
 - **A gênese é preguiçosa**: a primeira gravação de uma linha do tempo leva
   antes o estado inteiro dela (`journal.Append`). Nenhuma migração preenche o
   diário.

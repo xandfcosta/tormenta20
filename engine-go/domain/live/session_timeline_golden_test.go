@@ -18,6 +18,10 @@ import (
 //
 // Os passos só se ACRESCENTAM. Reescrever o `after` de um passo antigo é
 // exatamente o que este teste existe para impedir, e o diff do arquivo mostra.
+// A exceção é o RENOME de um campo da sessão: a história usa os nomes do JSON
+// da coluna (decisão do dono), e o renome vem com uma migração que reescreve
+// a coluna e os fatos gravados, com backup do banco de produção antes. O ouro
+// é história gravada como as outras, e muda no mesmo commit da migração.
 
 const goldenTimeline = "testdata/session_timeline_golden.json"
 
@@ -70,9 +74,11 @@ func TestTheGoldenTimelineStillReplaysToTheSameSessions(t *testing.T) {
 			continue
 		}
 		if compactJSON(t, got) != compactJSON(t, step.After) {
-			t.Errorf("o fato %s do passo %d agora refaz OUTRA sessão: o applyTo dele mudou, e isso reescreveria "+
-				"o passado de toda sessão gravada. Volte o comportamento e dê ao novo um kind novo.\n"+
-				"gravado: %s\nhoje:    %s", step.Kind, i+1, compactJSON(t, step.After), got)
+			t.Errorf("o fato %s do passo %d agora refaz OUTRA sessão, e isso reescreveria o passado de toda "+
+				"sessão gravada. Se o applyTo mudou, volte o comportamento e dê ao novo um kind novo. Se um campo "+
+				"da sessão foi renomeado, a migração reescreve a coluna e os facts (backup de produção antes), e "+
+				"este passo muda junto (ver o cabeçalho).\ngravado: %s\nhoje:    %s",
+				step.Kind, i+1, compactJSON(t, step.After), got)
 		}
 		// CADA PASSO SE JULGA SOZINHO: o próximo parte do estado GRAVADO, e não do que este refez. Sem isto,
 		// um fato mudado acusaria também todos os que vêm depois dele, que só herdaram a divergência.
@@ -92,6 +98,37 @@ func TestEverySessionFactKindIsInTheGoldenTimeline(t *testing.T) {
 		if !present[kind] {
 			t.Errorf("o kind %s não tem passo em %s: acrescente ao FIM um passo {\"kind\", \"payload\"} sem `after`, "+
 				"e o TestTheGoldenTimelineStillReplaysToTheSameSessions diz o estado a conferir e colar", kind, goldenTimeline)
+		}
+	}
+}
+
+// TODA PARTE DA SESSÃO TEM PASSO NO OURO. O nome da parte é o do JSON da coluna (decisão do dono: a história não
+// tem formato próprio), então renomear um campo da sessão reescreve o passado de duas coisas, a coluna e os
+// fatos, e só o ouro mostra isso antes da produção.
+func TestEverySessionPartIsInTheGoldenTimeline(t *testing.T) {
+	present := map[string]bool{}
+	for _, step := range readGoldenTimeline(t) {
+		if step.Kind != (GestureResult{}).FactKind() {
+			continue
+		}
+		var result GestureResult
+		if err := json.Unmarshal(step.Payload, &result); err != nil {
+			t.Fatalf("ler um passo %s do ouro: %v", step.Kind, err)
+		}
+		for key := range result.Parts {
+			present[key] = true
+		}
+	}
+	want := []string{changedEntriesKey}
+	for _, part := range sessionParts {
+		want = append(want, part.key)
+	}
+	for _, key := range want {
+		if !present[key] {
+			t.Errorf("a parte %q da sessão não tem passo gesture-result em %s. Campo NOVO: acrescente ao FIM um "+
+				"passo que a mude, com os campos de dentro preenchidos. Campo RENOMEADO: os fatos gravados dizem o "+
+				"nome velho — a migração tem de reescrever a coluna sessions.runtimeState E o payload dos facts, "+
+				"com backup do banco de produção antes, e o ouro muda no mesmo commit", key, goldenTimeline)
 		}
 	}
 }
