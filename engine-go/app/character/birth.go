@@ -36,7 +36,7 @@ func (b Births) Create(
 	totalLevel int64, proficiencies []string, trained map[string]bool,
 ) (int64, error) {
 	var id int64
-	err := journal.InGesture(ctx, b.db, b.queries, "fazer nascer o herói", func(ctx context.Context, q *sqlcgen.Queries) error {
+	err := journal.InGesture(ctx, b.db, b.queries, "fazer nascer o personagem", func(ctx context.Context, q *sqlcgen.Queries) error {
 		now := dbvalue.NowISO()
 
 		born, err := q.CreateCharacter(ctx, sqlcgen.CreateCharacterParams{

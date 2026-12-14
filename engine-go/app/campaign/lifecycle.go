@@ -47,7 +47,7 @@ type Lifecycle struct {
 }
 
 // Gesture faz `work` na transação do gesto (`journal.InGesture`): gravar a regra da mesa e carimbar as fichas
-// que ela muda saem num commit só, e cada ficha carimbada vira um fato na linha do tempo do herói.
+// que ela muda saem num commit só, ou nenhum dos dois sai.
 //
 //	err := life.Gesture(ctx, "ligar a regra da mesa", func(ctx context.Context) error { … })
 func (l Lifecycle) Gesture(ctx context.Context, which string, work func(context.Context) error) error {

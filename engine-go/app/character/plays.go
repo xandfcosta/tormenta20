@@ -17,8 +17,8 @@ import (
 // devolve o que mudou. A cena recebe o resultado e redesenha; ela não sabe em
 // que ordem nada disso acontece, nem quais tabelas foram tocadas.
 //
-// TODO GESTO GRAVA NUMA TRANSAÇÃO, a do `Gesture`: é nela que as linhas que ele
-// gravou viram o fato do herói, no mesmo commit (ver "O diário" em
+// TODO GESTO GRAVA NUMA TRANSAÇÃO, a do `Gesture`: é nela que o fato da ficha
+// e as tabelas que ele explica saem no mesmo commit (ver "O diário" em
 // docs/infra.md). Por isso toda consulta passa pelo `q(ctx)`, e não pelo
 // `queries` direto: o caderno solto grava por outra conexão, fora do fato, e
 // enquanto a transação do gesto segura a trava do escritor ele espera o
@@ -44,8 +44,8 @@ func NewPlays(
 	return Plays{db: db, queries: q, catalogs: catalogs, rollDie: rollDie}
 }
 
-// Gesture faz `work` na transação do gesto (`journal.InGesture`): o gesto da ficha vira UM fato na linha do
-// tempo do herói, no mesmo commit que o que ele mudou na sessão ou no tabuleiro. O `which` nomeia o gesto na
+// Gesture faz `work` na transação do gesto (`journal.InGesture`): o que o gesto grava na ficha sai no mesmo
+// commit que o que ele mudou na sessão ou no tabuleiro. O `which` nomeia o gesto na
 // falha de abrir ou fechar a transação; o erro do `work` sobe como veio, porque é nele que a recusa de regra
 // chega à tela.
 //

@@ -16,7 +16,7 @@ import (
 
 func TestMain(m *testing.M) { os.Exit(testdb.Run(m)) }
 
-// gestureBench é um banco virgem com um herói, para os gestos gravarem nele.
+// gestureBench é um banco virgem com um personagem, para os gestos gravarem nele.
 type gestureBench struct {
 	database *sql.DB
 	q        *sqlcgen.Queries
@@ -49,7 +49,7 @@ func newGestureBench(t *testing.T) gestureBench {
 	return gestureBench{database: database, q: q, hero: hero}
 }
 
-// rename grava o nome do herói pela conexão do gesto aberto.
+// rename grava o nome do personagem pela conexão do gesto aberto.
 func (b gestureBench) rename(ctx context.Context, name string) error {
 	_, err := ConnOf(ctx, b.database).ExecContext(ctx, `UPDATE characters SET name = ? WHERE id = ?`, name, b.hero)
 	return err
