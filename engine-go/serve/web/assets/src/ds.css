@@ -2720,10 +2720,14 @@
   .ds-session-head[data-mine] {
     box-shadow: inset 0 -3px 0 var(--ds-action);
   }
+  /* `min-width: 0` porque ela é item da grade do cabeçalho: com o `auto`, a
+     linha não desce abaixo do conteúdo mínimo e o lugar da sessão nunca chega
+     a encolher — a barra inteira passaria da tela em vez de pôr reticências. */
   .ds-session-line {
     display: flex;
     align-items: center;
     gap: 0.5rem;
+    min-width: 0;
     min-height: var(--ds-h-control);
   }
   .ds-session-spacer {
