@@ -42,6 +42,9 @@ templ draftHeader(v draftView) {
 			<h1 class="ds-sheet-name">{ v.Place }</h1>
 			<p class="ds-row-meta">{ v.CampaignName }</p>
 		</div>
+		// A lupa logo depois do título, e não no fim: o título cresce e a segura na
+		// primeira linha; no fim, no celular, ela desceria sozinha para baixo da frase.
+		@ui.BookSearchButton()
 		<p class="ds-draft-state">
 			<span class="ds-badge" data-variant="outline">rascunho</span>
 			// A FRASE diz o que a palavra não diz. "Rascunho" sozinho pode ser

@@ -45,12 +45,21 @@ templ gmSidePages(v View) {
 	</span>
 }
 
+// gmPageHead é a barra de uma página à parte: o título e a lupa da busca do
+// livro. Sem a volta: a página nasce em outra aba, e voltar é fechar a aba.
+templ gmPageHead(title string) {
+	<header class="ds-gm-page-head">
+		<h1 class="ds-sheet-name">{ title }</h1>
+		@ui.BookSearchButton()
+	</header>
+}
+
 // gmGroupPage é o Grupo numa aba. A BUSCA mora FORA da região: o fluxo remenda
 // o `table-group` a cada mudança de PV, e um campo remendado no meio da
 // digitação perderia o que o mestre escreve.
 templ gmGroupPage(v View) {
 	<main class="ds-gm-page" data-signals="{gm_group_search: '', delivery_character: 0, delivery_search: '', delivery_item: '', delivery_name: '', delivery_improvements: []}">
-		<h1 class="ds-sheet-name">{ sidePageTitle(v, "Grupo") }</h1>
+		@gmPageHead(sidePageTitle(v, "Grupo"))
 		<p class="ds-help">Ao lado da mesa, e se atualiza sozinho. A ficha de cada um abre em outra aba.</p>
 		// SEMPRE, e não só com gente no grupo: ela está fora da região, e o
 		// primeiro membro que chegasse com a página aberta ficaria sem busca.
@@ -75,7 +84,7 @@ templ gmPageRefusal() {
 // abrem.
 templ gmCastPage(v View) {
 	<main class="ds-gm-page" data-signals="{gm_cast_search: ''}">
-		<h1 class="ds-sheet-name">{ sidePageTitle(v, "Elenco") }</h1>
+		@gmPageHead(sidePageTitle(v, "Elenco"))
 		@gmPageRefusal()
 		<p class="ds-help" aria-live="polite" data-text="$entry_sent"></p>
 		@gmCastList(v)
@@ -87,7 +96,7 @@ templ gmCastPage(v View) {
 // ele que esta página é da sessão, e não o `/mestre/bestiario`.
 templ gmBestiaryPage(v View, b master.BestiaryView) {
 	<main class="ds-gm-page" data-signals={ bestiaryPageDraft(b) }>
-		<h1 class="ds-sheet-name">{ sidePageTitle(v, "Bestiário") }</h1>
+		@gmPageHead(sidePageTitle(v, "Bestiário"))
 		@gmBestiary(b)
 	</main>
 }

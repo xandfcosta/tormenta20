@@ -100,9 +100,36 @@ const RestoreRailFocus = `sessionStorage.getItem('rail_focus') && ` +
 // aberto lança `InvalidStateError` — apertar ⌃K duas vezes é gesto normal.
 const SearchShortcut = `(evt.key === 'k' || evt.key === 'K') && (evt.ctrlKey || evt.metaKey) && ` +
 	`document.getElementById('finder') && (` +
-	`evt.preventDefault(), ` +
-	`document.getElementById('finder').open || document.getElementById('finder').showModal(), ` +
-	`document.getElementById('finder-field').select())`
+	`evt.preventDefault(), ` + openFinder + `)`
+
+// openFinder abre o buscador e seleciona o que já está escrito nele, para a
+// próxima busca substituir a anterior sem apagar à mão.
+const openFinder = `document.getElementById('finder').open || document.getElementById('finder').showModal(), ` +
+	`document.getElementById('finder-field').select()`
+
+// BookSearchButton é a lupa da barra do topo: abre o mesmo buscador do ⌃K, para
+// quem não tem teclado — no celular, o atalho não existe. Cada cena desenha a
+// própria barra, então cada barra a põe; o
+// `TestEverySceneTopBarOpensTheBookSearch` reprova a que ficar sem ela.
+//
+// Ela vai ANTES das ações da tela, e não depois: a borda direita é de quem já
+// estava lá (o +, o ⋯, o sair), e o gesto que a pessoa já conhece não muda de
+// lugar.
+//
+//	@ui.BookSearchButton()
+templ BookSearchButton() {
+	<button
+		type="button"
+		class="ds-button ds-book-search"
+		data-variant="ghost"
+		data-icon
+		aria-label="Buscar no livro"
+		title="Buscar no livro (⌃K)"
+		data-on:click={ openFinder }
+	>
+		@Icon("Search", "ds-icon")
+	</button>
+}
 
 // CopyThen é a expressão de um botão de copiar: copia o texto e roda `then` só se
 // copiou. Passa pelo `window.cena` porque `navigator.clipboard` não existe em HTTP fora

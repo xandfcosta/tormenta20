@@ -238,6 +238,9 @@ templ denseHeader(p Page) {
 		if p.VisibleTitle != "" {
 			<h1 class="ds-header-title">{ p.VisibleTitle }</h1>
 		}
+		<span class="ds-header-acts">
+			@BookSearchButton()
+		</span>
 	</header>
 }
 

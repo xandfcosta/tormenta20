@@ -78,13 +78,14 @@ templ castBar(v View) {
 			@ui.Icon("ChevronLeft", "ds-icon")
 		</a>
 		<h1 class="ds-header-title">Personagens</h1>
-		if v.HasAny {
-			<span class="ds-header-acts">
+		<span class="ds-header-acts">
+			@ui.BookSearchButton()
+			if v.HasAny {
 				<a href="/personagens/nova" class="ds-button" data-icon aria-label="Forjar um herói" title="Forjar um herói">
 					@ui.Icon("Plus", "ds-icon")
 				</a>
-			</span>
-		}
+			}
+		</span>
 	</header>
 }
 

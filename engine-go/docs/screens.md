@@ -159,6 +159,13 @@ conhecer**, como campo de `ui.Page`:
 Quem preenche é o `WritePage` do `serve/api/scene_core.go`, o ÚNICO lugar que
 monta página. Não ponha esses campos em cada `ui.Page{…}`.
 
+**Toda barra do topo leva a lupa da busca do livro** (`ui.BookSearchButton`), que
+abre o buscador que o ⌃K abre — no celular, ela é o único caminho até ele. Ela
+vai antes das ações da tela, e quem a põe é a CENA, porque cada cena desenha a
+própria barra: a casca densa a põe na dela, e as outras, na sua. A barra é a
+primeira `<header>` da página, e o `TestEverySceneTopBarOpensTheBookSearch` varre o
+registro de aparência e reprova a que ficar sem ela.
+
 **Renomear palavra COMUM** (`campo`, `tamanho`, `layout`) pede renomeador que
 pule comentário e string, com o compilador de rede; o identificador hifenizado
 (`data-nav-layout`) ele não pega — ache-o com `grep` depois.

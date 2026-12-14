@@ -13,6 +13,7 @@ import (
 templ hub(v hubView) {
 	<header class="ds-hub-top">
 		<span class="ds-hub-brand"><span class="ds-hub-seal" aria-hidden="true">T20</span>Tormenta 20</span>
+		@ui.BookSearchButton()
 		<button type="button" class="ds-hub-me" popovertarget="player-menu" aria-label={ "Menu de " + v.Name }>
 			<span class="ds-hub-avatar" aria-hidden="true">{ v.Initial }</span>
 		</button>

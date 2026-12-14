@@ -180,6 +180,15 @@
     gap: 0.5rem;
     margin-left: auto;
   }
+  /* A lupa da busca do livro vai à direita em toda barra. Dentro de um grupo de
+     ações quem vai à direita é o grupo, e ela fica no lugar dela: no celular o
+     grupo do Sistema ocupa a linha inteira, e a margem a soltaria no meio. */
+  .ds-book-search {
+    margin-left: auto;
+  }
+  .ds-header-acts > .ds-book-search {
+    margin-left: 0;
+  }
   .ds-header-back:hover {
     background: var(--ds-sunk);
     color: var(--ds-ink);
@@ -3489,6 +3498,11 @@
   /* A PÁGINA À PARTE é uma coluna centrada sobre o fundo da cena: a busca presa
    * no topo leva o mesmo fundo, e não o da superfície, para não virar uma faixa
    * de outra cor. */
+  .ds-gm-page-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
   .ds-gm-page {
     --ds-filter-stick: 0;
     --ds-filter-above: 0.5rem;
@@ -5110,6 +5124,11 @@
     gap: 0.25rem 1rem;
     margin-left: auto;
   }
+  /* Com a lupa antes, é ela quem empurra as ferramentas para a direita: duas
+     margens automáticas dividiriam o espaço, e ela ficaria no meio da barra. */
+  .ds-book-search + .ds-reader-tools {
+    margin-left: 0;
+  }
   .ds-reader-group {
     display: flex;
     align-items: center;
@@ -6050,7 +6069,7 @@
   }
   .ds-sheet-head {
     display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto auto;
     align-items: center;
     gap: 0.5rem;
     padding: max(0.5rem, env(safe-area-inset-top)) 0.5rem 0.5rem 0.25rem;
