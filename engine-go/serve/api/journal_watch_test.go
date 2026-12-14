@@ -3,6 +3,7 @@ package api
 import (
 	"fmt"
 	"reflect"
+	"strings"
 	"sync"
 	"testing"
 )
@@ -18,8 +19,8 @@ import (
 // event sourcing. A linha de base são os pedidos que ainda gravam a projeção
 // sem fato — os gestos que ainda não falam em fatos —, e ela só encolhe.
 
-// journaledProjection é a coluna que é projeção do diário numa tabela, e se a linha NASCER ou MORRER também
-// pede fato.
+// journaledProjection é a coluna que é projeção do diário numa tabela (vazia: a linha inteira), e se a linha
+// NASCER ou MORRER também pede fato.
 type journaledProjection struct {
 	column          string
 	birthsAndDeaths bool
@@ -35,15 +36,39 @@ var journaledProjections = map[string]journaledProjection{
 	"open_boards": {column: "state", birthsAndDeaths: true},
 }
 
+// sheetProjection é a FICHA, que não é um JSON numa coluna: são as linhas de várias tabelas, e qualquer
+// coluna delas, nascendo ou morrendo, muda o herói. A ficha nova grava a gênese ao nascer, como a aba.
+var sheetProjection = journaledProjection{birthsAndDeaths: true}
+
+// sheetEffectTables são as tabelas da ficha que não têm o prefixo `character_`: os efeitos ativos e o que
+// pende deles.
+var sheetEffectTables = map[string]bool{"active_effects": true, "effect_charges": true, "effect_cast_augments": true}
+
+// projectionOf é a projeção do diário numa tabela. A ficha entra pelo PREFIXO, e não por lista: uma tabela
+// nova `character_*` cai no guarda sem ninguém lembrar dela.
+func projectionOf(table string) (journaledProjection, bool) {
+	if projection, journaled := journaledProjections[table]; journaled {
+		return projection, true
+	}
+	if table == "characters" || strings.HasPrefix(table, "character_") || sheetEffectTables[table] {
+		return sheetProjection, true
+	}
+	return journaledProjection{}, false
+}
+
 // projectionChanged diz se a linha gravada mudou uma projeção do diário. `before` nulo é a linha que nasceu ou
 // morreu.
 func projectionChanged(table string, columns []string, before, after []any) bool {
-	projection, journaled := journaledProjections[table]
+	projection, journaled := projectionOf(table)
 	if !journaled {
 		return false
 	}
 	if before == nil {
 		return projection.birthsAndDeaths
+	}
+	// A LINHA INTEIRA é a projeção: a regravação igual já não chega aqui (o gancho a descarta).
+	if projection.column == "" {
+		return true
 	}
 	for i, name := range columns {
 		if name == projection.column {
@@ -99,7 +124,7 @@ func unjournaledViolations(route string, tables []string) []string {
 		}
 		seen[table] = true
 		violations = append(violations, fmt.Sprintf("%s grava %s.%s sem um fato no mesmo commit",
-			route, table, journaledProjections[table].column))
+			route, table, columnOrRow(table)))
 	}
 	return violations
 }
@@ -188,4 +213,12 @@ func TestEveryProjectionWriteCommitsWithItsFact(t *testing.T) {
 	if _, got := watch.check("POST", "/sonda"); len(got) != 0 {
 		t.Errorf("o fato e a sessão no MESMO commit foram acusados: %q", got)
 	}
+}
+
+// columnOrRow é o que a violação diz que foi gravado: a coluna da projeção, ou a linha da ficha.
+func columnOrRow(table string) string {
+	if projection, _ := projectionOf(table); projection.column != "" {
+		return projection.column
+	}
+	return "linha"
 }
