@@ -562,9 +562,13 @@ func (s Scene) stateCommand(
 		}
 
 		signals := ui.SignalPatch{}
-		state, err := mutate(s, commandCtx{
-			R: r, User: userID, Role: role, CampaignID: campaignID, SessionID: sessionID, Signals: signals,
-		})
+		var state *live.SessionRuntimeState
+		err = s.landsInOneCommit(r, func(r *http.Request) (err error) {
+			state, err = mutate(s, commandCtx{
+				R: r, User: userID, Role: role, CampaignID: campaignID, SessionID: sessionID, Signals: signals,
+			})
+			return err
+		}, func() { state = nil })
 		// O que POUSOU se transmite mesmo quando a chamada devolveu erro, e o
 		// `bringParty` é quem o exige: ele põe quatro dos cinco e tropeça no
 		// quinto, e os quatro já são o estado da mesa. Segurar a transmissão
@@ -611,4 +615,21 @@ func (s Scene) respondGm(
 	// a recusa de dois cliques atrás acesa sobre um comando que funcionou.
 	signals.Text("command_error", sentence)
 	_ = sse.MarshalAndPatchSignals(signals)
+}
+
+// landsInOneCommit faz o comando da Mesa num gesto só: tudo o que ele grava na sessão, no tabuleiro e na ficha
+// sai num commit, e o aviso a quem relê sai depois dele. O comando da Mesa é MELHOR-ESFORÇO de propósito — o
+// `bringParty` põe quatro dos cinco na fila e tropeça no quinto, e os quatro são o estado da mesa —, então o
+// erro do comando não desfaz o que pousou: cada gesto de dentro já é tudo-ou-nada pelo ponto de retorno dele.
+// Se o próprio commit falhar, nada pousou, e o último argumento apaga o estado que o comando devolveu.
+func (s Scene) landsInOneCommit(r *http.Request, command func(*http.Request) error, nothingLanded func()) error {
+	var refused error
+	if err := s.plays.Gesture(r.Context(), "o comando da mesa", func(ctx context.Context) error {
+		refused = command(r.WithContext(ctx))
+		return nil
+	}); err != nil {
+		nothingLanded()
+		return err
+	}
+	return refused
 }

@@ -108,7 +108,7 @@ func addOneToPlainLine(ctx context.Context, q *sqlcgen.Queries, characterID int6
 func (p Plays) AddCustomItem(
 	ctx context.Context, characterID int64, name string, amount int64, spaces float64,
 ) error {
-	if _, err := p.queries.CreateItem(ctx, sqlcgen.CreateItemParams{
+	if _, err := p.q(ctx).CreateItem(ctx, sqlcgen.CreateItemParams{
 		Characterid: characterID, Name: name, Quantity: amount, Slots: spaces,
 		Improvements: "[]", Createdat: dbvalue.NowISO(),
 	}); err != nil {
@@ -122,7 +122,7 @@ func (p Plays) AddCustomItem(
 // A POSSE não é conferida aqui, e é a mesma decisão do resto do `Plays`: quem
 // chama já leu a linha e sabe de quem ela é. Ver o `doc.go`.
 func (p Plays) RemoveItem(ctx context.Context, itemID int64) error {
-	if err := p.queries.DeleteItem(ctx, itemID); err != nil {
+	if err := p.q(ctx).DeleteItem(ctx, itemID); err != nil {
 		return fmt.Errorf("tirar o item %d da ficha: %w", itemID, err)
 	}
 	return nil
@@ -131,7 +131,7 @@ func (p Plays) RemoveItem(ctx context.Context, itemID int64) error {
 // FollowMaximumChange liga as condições que o PV pede depois de um gesto que moveu o
 // máximo. Ver `sheet.FollowMaximumChange`.
 func (p Plays) FollowMaximumChange(ctx context.Context, dto, projected sheet.CharacterDTO) error {
-	return sheet.FollowMaximumChange(ctx, p.queries, dto, projected)
+	return sheet.FollowMaximumChange(ctx, p.q(ctx), dto, projected)
 }
 
 // SaveCustomItem grava nome, quantidade e espaços de um item da mochila.
@@ -141,7 +141,7 @@ func (p Plays) FollowMaximumChange(ctx context.Context, dto, projected sheet.Cha
 func (p Plays) SaveCustomItem(
 	ctx context.Context, itemID int64, name string, amount int64, spaces float64,
 ) error {
-	if _, err := p.db.ExecContext(ctx,
+	if _, err := p.conn(ctx).ExecContext(ctx,
 		"UPDATE character_items SET name = ?, quantity = ?, slots = ? WHERE id = ?",
 		name, amount, spaces, itemID,
 	); err != nil {
@@ -163,7 +163,7 @@ func (p Plays) SaveEquipped(ctx context.Context, itemID int64, place string) err
 	if place != "" {
 		column = place
 	}
-	if _, err := p.db.ExecContext(ctx,
+	if _, err := p.conn(ctx).ExecContext(ctx,
 		"UPDATE character_items SET equipped = ? WHERE id = ?", column, itemID,
 	); err != nil {
 		return fmt.Errorf("gravar o lugar %q do item %d: %w", place, itemID, err)
@@ -224,7 +224,7 @@ func (p Plays) SaveItemOverlays(
 //
 // @example plays.EnchantItem(ctx, itemID, []string{"encanto-formidavel"}, nil)
 func (p Plays) EnchantItem(ctx context.Context, itemID int64, enchants []string, choices map[string]string) error {
-	row, err := sqlcgen.New(p.db).GetItem(ctx, itemID)
+	row, err := p.q(ctx).GetItem(ctx, itemID)
 	if err != nil {
 		return fmt.Errorf("ler o item %d para encantar: %w", itemID, err)
 	}

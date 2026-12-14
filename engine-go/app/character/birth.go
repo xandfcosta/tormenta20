@@ -35,76 +35,75 @@ func (b Births) Create(
 	ctx context.Context, ownerID int64, name string, body sheet.CreateBody,
 	totalLevel int64, proficiencies []string, trained map[string]bool,
 ) (int64, error) {
-	tx, err := b.db.BeginTx(ctx, nil)
-	if err != nil {
-		return 0, fmt.Errorf("abrir a transação do nascimento: %w", err)
-	}
-	defer func() { _ = tx.Rollback() }()
-	q := b.queries.WithTx(tx)
-	now := dbvalue.NowISO()
+	var id int64
+	err := journal.InGesture(ctx, b.db, b.queries, "fazer nascer o herói", func(ctx context.Context, q *sqlcgen.Queries) error {
+		now := dbvalue.NowISO()
 
-	id, err := q.CreateCharacter(ctx, sqlcgen.CreateCharacterParams{
-		OwnerId: ownerID, Name: name, Origin: body.Origin, God: dbvalue.NullString(body.God),
-		Tibar: orElseFloat(body.Tibar, 0), Level: totalLevel,
-		Strength: body.Strength, Dexterity: body.Dexterity, Constitution: body.Constitution,
-		Intelligence: body.Intelligence, Wisdom: body.Wisdom, Charisma: body.Charisma,
-		Size: body.Size, Displacement: body.Displacement,
-		Proficiencies:        sheet.MarshalStrings(&proficiencies),
-		RaceAttributeChoices: compactOr(body.RaceAttributeChoices, "{}"),
-		SecondaryRaceChoices: compactOr(body.SecondaryRaceChoices, "[]"),
-		OriginChoices:        sheet.MarshalStrings(body.OriginChoices),
-		ClassChoices:         compactOr(body.ClassChoices, "{}"),
-		CreatedAt:            now, UpdatedAt: now,
-	})
-	if err != nil {
-		return 0, fmt.Errorf("gravar a ficha de %q: %w", name, err)
-	}
-	for _, race := range body.Races {
-		if err := q.CreateRace(ctx, sqlcgen.CreateRaceParams{Characterid: id, Race: race}); err != nil {
-			return 0, fmt.Errorf("gravar a raça %q: %w", race, err)
+		born, err := q.CreateCharacter(ctx, sqlcgen.CreateCharacterParams{
+			OwnerId: ownerID, Name: name, Origin: body.Origin, God: dbvalue.NullString(body.God),
+			Tibar: orElseFloat(body.Tibar, 0), Level: totalLevel,
+			Strength: body.Strength, Dexterity: body.Dexterity, Constitution: body.Constitution,
+			Intelligence: body.Intelligence, Wisdom: body.Wisdom, Charisma: body.Charisma,
+			Size: body.Size, Displacement: body.Displacement,
+			Proficiencies:        sheet.MarshalStrings(&proficiencies),
+			RaceAttributeChoices: compactOr(body.RaceAttributeChoices, "{}"),
+			SecondaryRaceChoices: compactOr(body.SecondaryRaceChoices, "[]"),
+			OriginChoices:        sheet.MarshalStrings(body.OriginChoices),
+			ClassChoices:         compactOr(body.ClassChoices, "{}"),
+			CreatedAt:            now, UpdatedAt: now,
+		})
+		if err != nil {
+			return fmt.Errorf("gravar a ficha de %q: %w", name, err)
 		}
-	}
-	if err := sheet.SaveTableChoices(ctx, q, id, sheet.TableChoices{GrantedPowers: body.GodPowers}); err != nil {
-		return 0, err
-	}
-	for _, c := range body.Classes {
-		for range c.Level {
-			if err := q.AddClassLevel(ctx, sqlcgen.AddClassLevelParams{Characterid: id, Ref: c.ClassName}); err != nil {
-				return 0, fmt.Errorf("gravar a classe %q: %w", c.ClassName, err)
+		id = born
+		for _, race := range body.Races {
+			if err := q.CreateRace(ctx, sqlcgen.CreateRaceParams{Characterid: id, Race: race}); err != nil {
+				return fmt.Errorf("gravar a raça %q: %w", race, err)
 			}
 		}
-	}
-	// TODA ficha nasce com as vinte e nove perícias do livro, treinadas ou não:
-	// a lista é fechada, e uma perícia que só aparecesse quando treinada faria a
-	// tela ter de inventar as outras.
-	for _, expertise := range sheet.BuiltinExpertises() {
-		if _, err := q.CreateExpertise(ctx, sqlcgen.CreateExpertiseParams{
-			Characterid: id, Name: expertise.Name, Attribute: expertise.Attribute,
-			Trained: oneIfTrue(trained[expertise.Name]), Custom: 0,
-		}); err != nil {
-			return 0, fmt.Errorf("gravar a perícia %q: %w", expertise.Name, err)
+		if err := sheet.SaveTableChoices(ctx, q, id, sheet.TableChoices{GrantedPowers: body.GodPowers}); err != nil {
+			return err
 		}
-	}
-	for _, item := range body.Items {
-		if _, err := q.CreateItem(ctx, sqlcgen.CreateItemParams{
-			Characterid: id, Catalogid: dbvalue.NullString(item.CatalogID),
-			Name: orElse(item.Name, ""), Quantity: live.DerefOr(item.Quantity, 1),
-			Slots: orElseFloat(item.Slots, 1), Equipped: dbvalue.NullString(item.Equipped),
-			Improvements: "[]", Material: sql.NullString{}, Createdat: now,
-		}); err != nil {
-			return 0, fmt.Errorf("gravar um item da ficha %d: %w", id, err)
+		for _, c := range body.Classes {
+			for range c.Level {
+				if err := q.AddClassLevel(ctx, sqlcgen.AddClassLevelParams{Characterid: id, Ref: c.ClassName}); err != nil {
+					return fmt.Errorf("gravar a classe %q: %w", c.ClassName, err)
+				}
+			}
 		}
-	}
-	row, err := q.GetCharacter(ctx, id)
+		// TODA ficha nasce com as vinte e nove perícias do livro, treinadas ou não:
+		// a lista é fechada, e uma perícia que só aparecesse quando treinada faria a
+		// tela ter de inventar as outras.
+		for _, expertise := range sheet.BuiltinExpertises() {
+			if _, err := q.CreateExpertise(ctx, sqlcgen.CreateExpertiseParams{
+				Characterid: id, Name: expertise.Name, Attribute: expertise.Attribute,
+				Trained: oneIfTrue(trained[expertise.Name]), Custom: 0,
+			}); err != nil {
+				return fmt.Errorf("gravar a perícia %q: %w", expertise.Name, err)
+			}
+		}
+		for _, item := range body.Items {
+			if _, err := q.CreateItem(ctx, sqlcgen.CreateItemParams{
+				Characterid: id, Catalogid: dbvalue.NullString(item.CatalogID),
+				Name: orElse(item.Name, ""), Quantity: live.DerefOr(item.Quantity, 1),
+				Slots: orElseFloat(item.Slots, 1), Equipped: dbvalue.NullString(item.Equipped),
+				Improvements: "[]", Material: sql.NullString{}, Createdat: now,
+			}); err != nil {
+				return fmt.Errorf("gravar um item da ficha %d: %w", id, err)
+			}
+		}
+		row, err := q.GetCharacter(ctx, id)
+		if err != nil {
+			return fmt.Errorf("reler a ficha %d: %w", id, err)
+		}
+		classPowers, powerChoices := sheet.MarshalStrings(body.ClassPowers), compactOr(body.PowerChoices, "{}")
+		if err := saveChoiceBlobs(ctx, q, b.catalogs, row, &classPowers, &powerChoices); err != nil {
+			return err
+		}
+		return nil
+	})
 	if err != nil {
-		return 0, fmt.Errorf("reler a ficha %d: %w", id, err)
-	}
-	classPowers, powerChoices := sheet.MarshalStrings(body.ClassPowers), compactOr(body.PowerChoices, "{}")
-	if err := saveChoiceBlobs(ctx, q, b.catalogs, row, &classPowers, &powerChoices); err != nil {
 		return 0, err
-	}
-	if err := journal.Commit(ctx, tx, q); err != nil {
-		return 0, fmt.Errorf("fechar a transação do nascimento: %w", err)
 	}
 	return id, nil
 }

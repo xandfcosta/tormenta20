@@ -12,6 +12,7 @@ import (
 	"t20engine/app/character"
 	"t20engine/app/combat"
 	"t20engine/app/initiative"
+	"t20engine/app/journal"
 	"t20engine/app/rest"
 	"t20engine/app/session"
 	"t20engine/domain/engine"
@@ -130,11 +131,16 @@ func (sr sheetRules) characterChanged(ctx context.Context, characterID int64) {
 	// escuta é o stream da Mesa de quem tem essa ficha aberta, e a busca por
 	// sessão viva abaixo responde outra pergunta — a do hub SSE, que fala com a
 	// sala inteira.
-	sr.bus.Publish(events.CharacterChanged{CharacterID: characterID})
-	for _, sessionID := range sr.sessions.LiveSessionsWithCharacter(ctx, characterID) {
-		sr.sse.Emit(sessionID, "", "character-changed", characterChangedNotice{CharacterID: characterID})
-	}
-	sr.remeasurePieces(ctx, characterID)
+	//
+	// O aviso sai DEPOIS DO COMMIT: o comando da ficha e o da Mesa avisam de dentro do gesto, e quem acorda relê
+	// o banco por outra conexão, que antes do commit ainda vê a ficha velha.
+	journal.AfterCommit(ctx, func() {
+		sr.bus.Publish(events.CharacterChanged{CharacterID: characterID})
+		for _, sessionID := range sr.sessions.LiveSessionsWithCharacter(ctx, characterID) {
+			sr.sse.Emit(sessionID, "", "character-changed", characterChangedNotice{CharacterID: characterID})
+		}
+		sr.remeasurePieces(ctx, characterID)
+	})
 }
 
 // characterChangedNotice é o aviso `character-changed` que vai pelo SSE da sala.
@@ -164,7 +170,7 @@ func (sr sheetRules) remeasurePieces(ctx context.Context, characterID int64) {
 	if len(sessions) == 0 {
 		return
 	}
-	movement, err := boards.MovementOf(ctx, sr.queries, sr.catalogs, characterID)
+	movement, err := boards.MovementOf(ctx, journal.QueriesOf(ctx, sr.queries), sr.catalogs, characterID)
 	if err != nil {
 		slog.Warn("tabuleiro: ficha não medida para as peças", "character_id", characterID, "err", err)
 		return

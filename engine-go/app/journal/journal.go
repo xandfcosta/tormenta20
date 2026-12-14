@@ -50,18 +50,18 @@ func BoardTimeline(sessionID int64, boardID string) Timeline {
 
 type actorKey struct{}
 
-type gestureKey struct{}
+type gestureNameKey struct{}
 
 // WithGesture diz como saber o gesto em curso, para o fato da ficha levar o nome dele. Uma função, e não o
 // nome: a borda sabe a rota inteira só depois de o roteador terminar, e o fato se grava no fim do gesto.
 //
 //	ctx = journal.WithGesture(ctx, func() string { return r.Method + " " + chi.RouteContext(ctx).RoutePattern() })
 func WithGesture(ctx context.Context, name func() string) context.Context {
-	return context.WithValue(ctx, gestureKey{}, name)
+	return context.WithValue(ctx, gestureNameKey{}, name)
 }
 
 func gestureOf(ctx context.Context) string {
-	if name, ok := ctx.Value(gestureKey{}).(func() string); ok {
+	if name, ok := ctx.Value(gestureNameKey{}).(func() string); ok {
 		return name()
 	}
 	return ""

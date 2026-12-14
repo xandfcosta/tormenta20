@@ -45,7 +45,7 @@ const TableImprovementGone = "Esta melhoria não existe mais: ela foi apagada de
 
 // TableImprovements são as melhorias da campanha, na ordem em que nasceram.
 func (l Lifecycle) TableImprovements(ctx context.Context, campaignID int64) ([]StoredTableImprovement, error) {
-	rows, err := l.queries.ListCampaignImprovements(ctx, campaignID)
+	rows, err := journal.QueriesOf(ctx, l.queries).ListCampaignImprovements(ctx, campaignID)
 	if err != nil {
 		return nil, fmt.Errorf("ler as melhorias da campanha %d: %w", campaignID, err)
 	}
@@ -66,7 +66,7 @@ func (l Lifecycle) TableImprovements(ctx context.Context, campaignID int64) ([]S
 
 // TableImprovementUses diz em quantos itens da mesa cada melhoria está.
 func (l Lifecycle) TableImprovementUses(ctx context.Context, campaignID int64) (map[string]int, error) {
-	rows, err := l.queries.ListCampaignItemsWithImprovements(ctx, campaignID)
+	rows, err := journal.QueriesOf(ctx, l.queries).ListCampaignItemsWithImprovements(ctx, campaignID)
 	if err != nil {
 		return nil, fmt.Errorf("ler os itens da campanha %d: %w", campaignID, err)
 	}
@@ -99,20 +99,20 @@ func (l Lifecycle) SaveTableImprovement(ctx context.Context, who app.Caller, cam
 		return fmt.Errorf("escrever o efeito da melhoria %q: %w", draft.Name, err)
 	}
 	if draft.ID == "" {
-		if err := l.queries.InsertCampaignImprovement(ctx, sqlcgen.InsertCampaignImprovementParams{
+		if err := journal.QueriesOf(ctx, l.queries).InsertCampaignImprovement(ctx, sqlcgen.InsertCampaignImprovementParams{
 			ID: engine.TableImprovementPrefix + strconv.FormatInt(time.Now().UnixNano(), 36), Campaignid: campaignID,
 			Characterid: character, Name: draft.Name, Family: draft.Family, Effect: string(effect), Updatedat: dbvalue.NowISO(),
 		}); err != nil {
 			return fmt.Errorf("gravar a melhoria %q: %w", draft.Name, err)
 		}
-		l.bus.Publish(events.TableImprovementChanged{CampaignID: campaignID})
+		journal.Publish(ctx, l.bus, events.TableImprovementChanged{CampaignID: campaignID})
 		return nil
 	}
-	changed, err := l.queries.RewriteCampaignImprovement(ctx, sqlcgen.RewriteCampaignImprovementParams{
+	changed, err := journal.QueriesOf(ctx, l.queries).RewriteCampaignImprovement(ctx, sqlcgen.RewriteCampaignImprovementParams{
 		Characterid: character, Name: draft.Name, Family: draft.Family, Effect: string(effect),
 		Updatedat: dbvalue.NowISO(), ID: draft.ID, Campaignid: campaignID,
 	})
-	return l.announced(oneImprovementChanged(changed, err, draft.ID), events.TableImprovementChanged{CampaignID: campaignID})
+	return l.announced(ctx, oneImprovementChanged(changed, err, draft.ID), events.TableImprovementChanged{CampaignID: campaignID})
 }
 
 // RemoveTableImprovement tira a melhoria de todo item da mesa e a apaga, numa transação: um "Aplicar"
@@ -121,36 +121,33 @@ func (l Lifecycle) RemoveTableImprovement(ctx context.Context, who app.Caller, c
 	if _, err := l.access.OwnedCampaign(ctx, who, campaignID); err != nil {
 		return err
 	}
-	tx, err := l.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("abrir a transação: %w", err)
-	}
-	defer func() { _ = tx.Rollback() }()
-	q := l.queries.WithTx(tx)
-	rows, err := q.ListCampaignItemsWithImprovements(ctx, campaignID)
-	if err != nil {
-		return fmt.Errorf("ler os itens da campanha %d: %w", campaignID, err)
-	}
-	for _, row := range rows {
-		ids := improvementIDsOf(row.ID, row.Improvements)
-		if !slices.Contains(ids, improvementID) {
-			continue
+	err := journal.InGesture(ctx, l.db, l.queries, "tirar a melhoria da mesa", func(ctx context.Context, q *sqlcgen.Queries) error {
+		rows, err := q.ListCampaignItemsWithImprovements(ctx, campaignID)
+		if err != nil {
+			return fmt.Errorf("ler os itens da campanha %d: %w", campaignID, err)
 		}
-		kept := slices.DeleteFunc(ids, func(id string) bool { return id == improvementID })
-		if err := q.SetItemOverlays(ctx, sqlcgen.SetItemOverlaysParams{
-			Improvements: sheet.MarshalStrings(&kept), Material: row.Material, ID: row.ID,
-		}); err != nil {
-			return fmt.Errorf("tirar a melhoria %q do item %d: %w", improvementID, row.ID, err)
+		for _, row := range rows {
+			ids := improvementIDsOf(row.ID, row.Improvements)
+			if !slices.Contains(ids, improvementID) {
+				continue
+			}
+			kept := slices.DeleteFunc(ids, func(id string) bool { return id == improvementID })
+			if err := q.SetItemOverlays(ctx, sqlcgen.SetItemOverlaysParams{
+				Improvements: sheet.MarshalStrings(&kept), Material: row.Material, ID: row.ID,
+			}); err != nil {
+				return fmt.Errorf("tirar a melhoria %q do item %d: %w", improvementID, row.ID, err)
+			}
 		}
-	}
-	changed, err := q.DropCampaignImprovement(ctx, sqlcgen.DropCampaignImprovementParams{ID: improvementID, Campaignid: campaignID})
-	if err := oneImprovementChanged(changed, err, improvementID); err != nil {
+		changed, err := q.DropCampaignImprovement(ctx, sqlcgen.DropCampaignImprovementParams{ID: improvementID, Campaignid: campaignID})
+		if err := oneImprovementChanged(changed, err, improvementID); err != nil {
+			return err
+		}
+		return nil
+	})
+	if err != nil {
 		return err
 	}
-	if err := journal.Commit(ctx, tx, q); err != nil {
-		return fmt.Errorf("gravar a exclusão da melhoria %q: %w", improvementID, err)
-	}
-	l.bus.Publish(events.TableImprovementChanged{CampaignID: campaignID})
+	journal.Publish(ctx, l.bus, events.TableImprovementChanged{CampaignID: campaignID})
 	return nil
 }
 

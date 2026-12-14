@@ -3,7 +3,6 @@ package session
 import (
 	"context"
 	"database/sql"
-	"fmt"
 
 	"t20engine/app/journal"
 	"t20engine/domain/live"
@@ -62,14 +61,16 @@ type Unit struct {
 // Units abre a unidade de trabalho. Quem implementa é o hospedeiro, que é quem
 // sabe montar os adaptadores ligados a uma transação.
 //
-// REENTRANTE por contrato: um `Do` dentro de outro reusa a unidade aberta em
-// vez de abrir a segunda. Abrir a segunda é o impasse da ALE-371 com outro
-// nome — ela pega outra conexão e espera a primeira, que espera o trabalho
-// dela terminar.
+// REENTRANTE por contrato: um `Do` dentro de um gesto aberto reusa a transação
+// dele em vez de abrir a segunda. Abrir a segunda é o impasse da ALE-371 com
+// outro nome — ela pega outra conexão e espera a primeira, que espera o
+// trabalho dela terminar.
 //
-// O erro do trabalho DESFAZ tudo: é isso que faz o gesto ser tudo-ou-nada.
+// O erro do trabalho DESFAZ o que ele gravou: é isso que faz o gesto ser
+// tudo-ou-nada. Aninhado, ele volta ao ponto de retorno dele, e o resto é de
+// quem abriu o gesto (`journal.InGesture`).
 type Units interface {
-	Do(ctx context.Context, work func(Unit) error) error
+	Do(ctx context.Context, work func(context.Context, Unit) error) error
 }
 
 // SheetPorts é como o HOSPEDEIRO monta as portas da ficha a partir de um
@@ -96,56 +97,30 @@ type storedUnits struct {
 	ports SheetPorts
 }
 
-// unitKey marca no contexto a unidade JÁ ABERTA. Chave de tipo próprio e não
-// string: é o jeito de o valor não colidir com o de outro pacote.
+// unitKey marca no contexto a unidade do gesto, para o store ler pelo retrato dela.
 type unitKey struct{}
 
-// Do abre a transação, monta as portas ligadas a ela e desfaz tudo se o
-// trabalho devolver erro.
+// Do monta a unidade sobre a transação do gesto (`journal.InGesture`) e desfaz tudo se o trabalho devolver
+// erro. A transação é a do gesto inteiro: quem começou na ficha ou no tabuleiro já a abriu, e a unidade a
+// REUSA em vez de pedir a segunda conexão do pool, que é o impasse com o `busy_timeout` da ALE-371. O
+// `TestANestedUnitReusesTheOpenTransaction` prova a reentrância, e falha LENTO de propósito: sem ela a espera
+// é o `busy_timeout` inteiro, que é o sintoma que a pessoa vai ver.
 //
-// REENTRANTE quando o contexto carrega a unidade aberta, e desde a ALE-374 ele
-// CARREGA: o `turnGesture` embrulha o contexto da requisição com `WithUnit`
-// antes de descer, então um `Do` aninhado reusa em vez de pedir a segunda
-// conexão do pool. Quem prova é o `TestANestedUnitReusesTheOpenTransaction`, e
-// ele falha LENTO de propósito — sem a rede a espera é o `busy_timeout`
-// inteiro, que é o sintoma que a pessoa vai ver.
+// O `TestAGestureOpensExactlyOneUnit` prende a outra metade: um gesto abre UMA unidade por desenho, e a
+// reentrância é o que salva quem escrever o gesto que chama outro.
 //
-// O `TestAGestureOpensExactlyOneUnit` prende a outra metade, e as duas são
-// diferentes: um gesto abre UMA transação por desenho, e a rede é o que salva
-// quem escrever o gesto que chama outro. Contar só com a rede seria trocar uma
-// garantia por um resgate.
-func (u storedUnits) Do(ctx context.Context, work func(Unit) error) error {
-	if open, ok := ctx.Value(unitKey{}).(Unit); ok {
-		return work(open)
-	}
-	tx, err := u.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("abrir a transação do gesto: %w", err)
-	}
-	// O rollback é NO-OP depois do commit, e é o que garante que toda saída por
-	// erro — inclusive um `panic` — feche a transação.
-	defer func() { _ = tx.Rollback() }()
-
-	inTx := u.q.WithTx(tx)
-	var pending []func()
-	afterCommit := func(install func()) { pending = append(pending, install) }
-	sheetPort, turnPort := u.ports(inTx, afterCommit)
-	unit := Unit{
-		Snapshots: NewSnapshots(inTx), Sheet: sheetPort, TurnEffects: turnPort, InTx: inTx,
-		AfterCommit: afterCommit,
-	}
-	if err := work(unit); err != nil {
-		return err
-	}
-	if err := journal.Commit(ctx, tx, inTx); err != nil {
-		return fmt.Errorf("fechar a transação do gesto: %w", err)
-	}
-	// DEPOIS do commit, e nunca antes: é o que faz a memória dos stores contar a
-	// mesma história que o disco.
-	for _, install := range pending {
-		install()
-	}
-	return nil
+// O trabalho recebe o contexto DE DENTRO, que carrega a transação e a unidade: é por ele que o que o trabalho
+// chama acha as duas.
+func (u storedUnits) Do(ctx context.Context, work func(context.Context, Unit) error) error {
+	return journal.InGesture(ctx, u.db, u.q, "gravar o gesto da mesa", func(ctx context.Context, inTx *sqlcgen.Queries) error {
+		afterCommit := func(install func()) { journal.AfterCommit(ctx, install) }
+		sheetPort, turnPort := u.ports(inTx, afterCommit)
+		unit := Unit{
+			Snapshots: NewSnapshots(inTx), Sheet: sheetPort, TurnEffects: turnPort, InTx: inTx,
+			AfterCommit: afterCommit,
+		}
+		return work(WithUnit(ctx, unit), unit)
+	})
 }
 
 // WithUnit devolve um contexto que carrega a unidade aberta, para quem for

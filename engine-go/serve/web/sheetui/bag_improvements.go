@@ -125,7 +125,7 @@ func tableImprovementsFit(s Scene, r *http.Request, row sqlcgen.Character, item 
 	if !catalog.TakesImprovements() {
 		return fmt.Errorf("%q não recebe melhoria nem material", catalog.Name)
 	}
-	world, err := sheet.RulesetFor(r.Context(), s.deps.Queries(), s.deps.Catalogs(), row.CampaignId)
+	world, err := sheet.RulesetFor(r.Context(), s.queriesFor(r.Context()), s.deps.Catalogs(), row.CampaignId)
 	if err != nil {
 		return err
 	}

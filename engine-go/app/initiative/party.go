@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"t20engine/app"
+	"t20engine/app/journal"
 	"t20engine/app/session"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
@@ -27,21 +28,21 @@ import (
 func (r Roster) Combatant(
 	ctx context.Context, who app.Caller, campaignID, characterID int64,
 ) (Combatant, error) {
-	sheet, err := r.queries.GetCharacter(ctx, characterID)
+	sheet, err := journal.QueriesOf(ctx, r.queries).GetCharacter(ctx, characterID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Combatant{}, fmt.Errorf("o personagem %d não existe: %w", characterID, app.ErrNotFound)
 	}
 	if err != nil {
 		return Combatant{}, fmt.Errorf("carregar o personagem %d: %w", characterID, err)
 	}
-	campaign, err := r.queries.GetCampaign(ctx, campaignID)
+	campaign, err := journal.QueriesOf(ctx, r.queries).GetCampaign(ctx, campaignID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Combatant{}, fmt.Errorf("a campanha %d não existe: %w", campaignID, app.ErrNotFound)
 	}
 	if err != nil {
 		return Combatant{}, fmt.Errorf("carregar a campanha %d: %w", campaignID, err)
 	}
-	member, err := r.queries.IsCharacterMember(ctx, sqlcgen.IsCharacterMemberParams{
+	member, err := journal.QueriesOf(ctx, r.queries).IsCharacterMember(ctx, sqlcgen.IsCharacterMemberParams{
 		Campaignid: campaignID, Characterid: characterID,
 	})
 	if err != nil {
@@ -73,7 +74,7 @@ func (r Roster) Combatant(
 // as espelha — mas elas saem, e ler a regra pelo espelho é o hábito que faria a
 // saída delas quebrar a fila em silêncio (ALE-355).
 func (r Roster) onePool(ctx context.Context, characterID int64) (sheet.Pools, error) {
-	pools, err := sheet.PoolsForCharacters(ctx, r.queries, r.catalogs, []int64{characterID})
+	pools, err := sheet.PoolsForCharacters(ctx, journal.QueriesOf(ctx, r.queries), r.catalogs, []int64{characterID})
 	if err != nil {
 		return sheet.Pools{}, fmt.Errorf("derivar o poço do personagem %d: %w", characterID, err)
 	}
@@ -94,7 +95,7 @@ func (r Roster) onePool(ctx context.Context, characterID int64) (sheet.Pools, er
 // campanha, e a coluna `role` foi substituída pelo `ownerId` na ALE-287.
 // Filtrar aqui esconderia da fila o bardo que o mestre também joga.
 func (r Roster) PartyCombatants(ctx context.Context, campaignID int64) ([]Combatant, error) {
-	rows, err := r.queries.ListMembers(ctx, campaignID)
+	rows, err := journal.QueriesOf(ctx, r.queries).ListMembers(ctx, campaignID)
 	if err != nil {
 		return nil, fmt.Errorf("listar os membros da campanha %d: %w", campaignID, err)
 	}
@@ -105,7 +106,7 @@ func (r Roster) PartyCombatants(ctx context.Context, campaignID int64) ([]Combat
 	// Os poços do grupo INTEIRO de uma vez: o `ListMembers` traz as quatro
 	// colunas espelhadas, e usá-las seria ler pelo espelho a regra que já tem
 	// dono.
-	pools, err := sheet.PoolsForCharacters(ctx, r.queries, r.catalogs, ids)
+	pools, err := sheet.PoolsForCharacters(ctx, journal.QueriesOf(ctx, r.queries), r.catalogs, ids)
 	if err != nil {
 		return nil, fmt.Errorf("derivar os poços da campanha %d: %w", campaignID, err)
 	}

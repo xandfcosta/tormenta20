@@ -1,6 +1,7 @@
 package campaigns
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -455,13 +456,18 @@ func (s Scene) handleToggleRule(w http.ResponseWriter, r *http.Request) {
 		_ = sse.MarshalAndPatchSignals(map[string]string{"rule_error": msg})
 		return
 	}
-	if err := s.life.SaveIgnoredRules(r.Context(), who, id, normalized); err != nil {
+	// A carga muda a CONTA de cada ficha da campanha sem tocar na linha dela, como a regra da mesa: o
+	// carimbo é o que faz a ficha aberta na Mesa se reler, e ele sai no mesmo commit que a regra.
+	if err := s.life.Gesture(r.Context(), "ligar a regra opcional", func(ctx context.Context) error {
+		if err := s.life.SaveIgnoredRules(ctx, who, id, normalized); err != nil {
+			return err
+		}
+		s.wakeTableSheets(ctx, id)
+		return nil
+	}); err != nil {
 		_ = sse.MarshalAndPatchSignals(map[string]string{"rule_error": ui.NoticeInternal})
 		return
 	}
-	// A carga muda a CONTA de cada ficha da campanha sem tocar na linha dela, como a regra da mesa: o
-	// carimbo é o que faz a ficha aberta na Mesa se reler.
-	s.wakeTableSheets(r.Context(), id)
 
 	v, err := s.LoadOne(r.Context(), who.ID, who.IsAdmin, id, "regras")
 	if err != nil {

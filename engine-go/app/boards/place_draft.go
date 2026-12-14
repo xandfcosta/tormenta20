@@ -95,7 +95,7 @@ func (bs *Store) NewID() string { return bs.newID() }
 // ALE-375, a cena reaberta do acervo desde que a cópia em memória saiu. Havia uma segunda fonte, a
 // memória deste processo, e ela não via o tabuleiro aberto antes de um reinício.
 func (bs *Store) refusesIfOnATable(ctx context.Context, campaignID int64, name string) error {
-	open, err := bs.q.ListOpenBoardsOfCampaign(ctx, campaignID)
+	open, err := bs.queries(ctx).ListOpenBoardsOfCampaign(ctx, campaignID)
 	if err != nil {
 		// RECUSA em vez de deixar passar: o que está em jogo é o trabalho do
 		// mestre, e o modo de falha do "deixa passar" é ele montar uma cripta
@@ -132,7 +132,7 @@ func (bs *Store) refusesIfOnATable(ctx context.Context, campaignID int64, name s
 // contar como aquele lugar.
 func (bs *Store) PlacesOnATable(ctx context.Context, campaignID int64) map[string]int64 {
 	onTable := map[string]int64{}
-	open, err := bs.q.ListOpenBoardsOfCampaign(ctx, campaignID)
+	open, err := bs.queries(ctx).ListOpenBoardsOfCampaign(ctx, campaignID)
 	if err != nil {
 		// A LISTA SEGUE sem a marca, ao contrário da trava, e a assimetria é
 		// deliberada: aqui o custo do erro é oferecer um botão que o servidor
@@ -183,7 +183,7 @@ func (bs *Store) NewPlace(ctx context.Context, campaignID int64, name, terrain s
 	if len([]rune(name)) > MaxPlaceNameLength {
 		return board.Place{}, fmt.Errorf("o nome do lugar tem %d letras (máximo %d)", len([]rune(name)), MaxPlaceNameLength)
 	}
-	if existing, err := bs.q.FindCampaignPlaceByName(ctx, sqlcgen.FindCampaignPlaceByNameParams{
+	if existing, err := bs.queries(ctx).FindCampaignPlaceByName(ctx, sqlcgen.FindCampaignPlaceByNameParams{
 		Campaignid: campaignID,
 		Name:       name,
 	}); err == nil {
@@ -204,11 +204,11 @@ func (bs *Store) NewPlace(ctx context.Context, campaignID int64, name, terrain s
 		return board.Place{}, err
 	}
 	now := time.Now().UTC().Format(time.RFC3339)
-	row, err := bs.q.SaveCampaignPlace(ctx, sqlcgen.SaveCampaignPlaceParams{
+	row, err := bs.queries(ctx).SaveCampaignPlace(ctx, sqlcgen.SaveCampaignPlaceParams{
 		Campaignid: campaignID, Name: name, State: string(blob),
 		Createdat: now, Updatedat: now,
 	})
-	if err := bs.placesChanged(err, campaignID); err != nil {
+	if err := bs.placesChanged(ctx, err, campaignID); err != nil {
 		return board.Place{}, err
 	}
 	return board.Place{ID: row.ID, Name: row.Name, Tokens: 0, UpdatedAt: row.Updatedat}, nil

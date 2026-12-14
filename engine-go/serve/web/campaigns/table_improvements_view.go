@@ -166,7 +166,7 @@ func (s Scene) improvementEditorOf(ctx context.Context, campaignID int64, draft 
 	if err != nil {
 		return v, err
 	}
-	members, err := s.deps.Queries().ListMembers(ctx, campaignID)
+	members, err := s.deps.QueriesOf(ctx).ListMembers(ctx, campaignID)
 	if err != nil {
 		return v, err
 	}

@@ -52,7 +52,7 @@ func (p Plays) declare(ctx context.Context, dto sheet.CharacterDTO, name, flag s
 	if !OffersTheDeclaration(dto, flag) {
 		return fmt.Errorf("%s: a ficha não tem o que declarar agora (%s)", name, whyNothingToDeclare(flag))
 	}
-	if err := p.queries.AddCharacterConditional(ctx, sqlcgen.AddCharacterConditionalParams{
+	if err := p.q(ctx).AddCharacterConditional(ctx, sqlcgen.AddCharacterConditionalParams{
 		Characterid: dto.ID, Conditionalid: engine.FlagGroupID(flag),
 	}); err != nil {
 		return fmt.Errorf("declarar %s na ficha %d: %w", name, dto.ID, err)
@@ -78,7 +78,7 @@ func (p Plays) EndDeclaration(ctx context.Context, dto sheet.CharacterDTO, flag 
 	if !book.IsDeclaredFlag(flag) {
 		return fmt.Errorf("%q não é uma declaração de usar; esperava a flag de um poder como o Estilo de Duas Armas", flag)
 	}
-	if err := p.queries.RemoveCharacterConditional(ctx, sqlcgen.RemoveCharacterConditionalParams{
+	if err := p.q(ctx).RemoveCharacterConditional(ctx, sqlcgen.RemoveCharacterConditionalParams{
 		Characterid: dto.ID, Conditionalid: engine.FlagGroupID(flag),
 	}); err != nil {
 		return fmt.Errorf("encerrar %q na ficha %d: %w", flag, dto.ID, err)

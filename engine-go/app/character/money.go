@@ -25,7 +25,7 @@ func (p Plays) ChangeMoney(
 	if refusal != "" {
 		return fmt.Errorf("%s", refusal)
 	}
-	if err := p.queries.SetCharacterTibar(ctx, sqlcgen.SetCharacterTibarParams{
+	if err := p.q(ctx).SetCharacterTibar(ctx, sqlcgen.SetCharacterTibarParams{
 		Tibar: balance, UpdatedAt: dbvalue.NowISO(), ID: row.ID,
 	}); err != nil {
 		return fmt.Errorf("gravar o dinheiro da ficha %d: %w", row.ID, err)

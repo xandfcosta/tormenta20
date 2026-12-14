@@ -37,6 +37,9 @@ type Deps interface {
 	// personagem — é a concessão da forja e da administração, e o sinal de que
 	// ela está no lugar é nenhum handler daqui montar SQL.
 	Queries() *sqlcgen.Queries
+	// QueriesOf é o caderno do gesto aberto no contexto, e o solto fora de gesto: o comando que grava e depois
+	// relê a ficha tem de ler pela transação do gesto, que a outra conexão ainda não vê.
+	QueriesOf(ctx context.Context) *sqlcgen.Queries
 	// Catalogs é o motor primado, para computar a ficha.
 	Catalogs() *engine.Catalogs
 	// CurrentUserID é quem está pedindo, pelo ID e não pelo usuário inteiro.
@@ -174,3 +177,6 @@ type ActionStrike struct {
 	// `engine.ChargeReckless`); vazio é golpe parado.
 	Charge string
 }
+
+// queriesFor é o caderno que o comando lê: o do gesto aberto, quando há um (ver `Deps.QueriesOf`).
+func (s Scene) queriesFor(ctx context.Context) *sqlcgen.Queries { return s.deps.QueriesOf(ctx) }

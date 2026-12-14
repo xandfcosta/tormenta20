@@ -51,7 +51,7 @@ type Store struct {
 	// db abre a transação do gesto que chega sem uma, para a aba e o fato dela entrarem no mesmo commit.
 	db *sql.DB
 	// snapshotsOf monta o RETRATO do tabuleiro sobre um caderno de consultas: o solto, para a leitura fora de
-	// transação, e o da transação que o `recordInTx` abre para gravar. Uma receita e não um retrato pronto,
+	// transação, e o da transação do gesto. Uma receita e não um retrato pronto,
 	// para o dublê de um teste ver a leitura E a gravação.
 	snapshotsOf func(*sqlcgen.Queries) BoardSnapshots
 	// q é o caderno de consultas do ACERVO DE LUGARES — o `campaign_places` e o rascunho, que moram em
@@ -72,39 +72,26 @@ func NewStore(db *sql.DB, snapshotsOf func(*sqlcgen.Queries) BoardSnapshots, q *
 	}
 }
 
-// snapshotsFor devolve o retrato que ESTE gesto tem de usar: o da transação
-// aberta, quando o contexto carrega um, e o do store no resto das vezes.
-//
-// O do contexto GANHA por construção, e é o que faz um gesto que atravessa
-// tabuleiro e fila gravar os dois na mesma transação (ALE-376).
+// snapshotsFor é o retrato do gesto aberto, e o do caderno solto fora de gesto (quem só desenha). É ele que
+// faz o gesto que atravessa tabuleiro e fila gravar os dois na mesma transação (ALE-376), e o gesto que já fez
+// o commit cair no caderno solto sozinho: o aviso de depois do commit roda com o contexto dele.
 func (bs *Store) snapshotsFor(ctx context.Context) BoardSnapshots {
-	if inTx, ok := ctx.Value(snapshotsKey{}).(BoardSnapshots); ok && inTx != nil {
-		return inTx
-	}
-	return bs.snapshotsOf(bs.q)
+	return bs.snapshotsOf(bs.queries(ctx))
 }
 
-// recordInTx grava pela porta numa transação: a do contexto, quando o gesto já abriu uma (o mover, que grava a
-// aba e a fila juntas), ou uma só desta gravação. Só a GRAVAÇÃO entra nela, e não a leitura nem a regra: o
-// `EndScene` arquiva o lugar pelo caderno solto antes de fechar a aba, e esse arquivo, dentro da transação,
-// esperaria a trava dela até o `busy_timeout`. Quem mantém a ordem entre a leitura e a gravação é a trava do
-// store.
-func (bs *Store) recordInTx(ctx context.Context, write func(BoardSnapshots) error) error {
-	if inTx, ok := ctx.Value(snapshotsKey{}).(BoardSnapshots); ok && inTx != nil {
-		return write(inTx)
-	}
-	tx, err := bs.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("abrir a transação do tabuleiro: %w", err)
-	}
-	defer func() { _ = tx.Rollback() }()
-	if err := write(bs.snapshotsOf(bs.q.WithTx(tx))); err != nil {
-		return err
-	}
-	if err := journal.Commit(ctx, tx, bs.q.WithTx(tx)); err != nil {
-		return fmt.Errorf("fechar a transação do tabuleiro: %w", err)
-	}
-	return nil
+// queries é o caderno do gesto aberto, e o solto fora de gesto.
+func (bs *Store) queries(ctx context.Context) *sqlcgen.Queries { return journal.QueriesOf(ctx, bs.q) }
+
+// locked faz `body` na transação do gesto e, DENTRO dela, sob a trava do store. A trava guarda a ORDEM
+// entre dois gestos no mesmo tabuleiro (sem ela, os dois liam a mesma versão e o segundo apagava o
+// primeiro), e vem depois da transação, nunca antes: o gesto que começou na ficha ou na fila já segura o
+// escritor do SQLite, e tomar a trava antes de pedi-lo faria quem a segura esperar quem segura o escritor.
+func (bs *Store) locked(ctx context.Context, which string, body func(context.Context) error) error {
+	return journal.InGesture(ctx, bs.db, bs.q, which, func(ctx context.Context, _ *sqlcgen.Queries) error {
+		bs.Mu.Lock()
+		defer bs.Mu.Unlock()
+		return body(ctx)
+	})
 }
 
 // Get devolve UM tabuleiro da sessão (nil quando não há), lido do banco.
@@ -155,7 +142,7 @@ func (bs *Store) DefaultBoardID(ctx context.Context, sessionID int64) (string, e
 // OpenBoardIDs são os ids dos tabuleiros abertos, na ordem das abas, sem ler os tabuleiros: é o que a
 // escolha da aba e a aba padrão perguntam, e a pergunta vem a cada gesto e a cada desenho.
 func (bs *Store) OpenBoardIDs(ctx context.Context, sessionID int64) ([]string, error) {
-	ids, err := bs.q.ListOpenBoardIDs(ctx, sessionID)
+	ids, err := bs.queries(ctx).ListOpenBoardIDs(ctx, sessionID)
 	if err != nil {
 		return nil, fmt.Errorf("ler as abas da sessão %d: %w", sessionID, err)
 	}
@@ -208,25 +195,27 @@ func (bs *Store) Open(ctx context.Context, sessionID int64, place, terrain strin
 	if err != nil {
 		return nil, err
 	}
-	bs.bus.Publish(events.BoardOpened{SessionID: sessionID})
+	journal.Publish(ctx, bs.bus, events.BoardOpened{SessionID: sessionID})
 	return b, nil
 }
 
 func (bs *Store) openLocked(ctx context.Context, sessionID int64, place, terrain string) (*board.BoardState, error) {
-	bs.Mu.Lock()
-	defer bs.Mu.Unlock()
-	open, err := bs.snapshotsFor(ctx).Read(ctx, sessionID)
+	var b *board.BoardState
+	err := bs.locked(ctx, "abrir um tabuleiro", func(ctx context.Context) error {
+		open, err := bs.snapshotsFor(ctx).Read(ctx, sessionID)
+		if err != nil {
+			return err
+		}
+		if len(open) >= openBoardsCeiling {
+			return fmt.Errorf(
+				"esta sessão já tem %d tabuleiros abertos (teto %d): feche um antes de abrir outro",
+				len(open), openBoardsCeiling)
+		}
+		b = board.NewBoard(bs.newID(), place, terrain)
+		b.Seq = nextSeq(open)
+		return bs.snapshotsFor(ctx).Open(ctx, sessionID, b)
+	})
 	if err != nil {
-		return nil, err
-	}
-	if len(open) >= openBoardsCeiling {
-		return nil, fmt.Errorf(
-			"esta sessão já tem %d tabuleiros abertos (teto %d): feche um antes de abrir outro",
-			len(open), openBoardsCeiling)
-	}
-	b := board.NewBoard(bs.newID(), place, terrain)
-	b.Seq = nextSeq(open)
-	if err := bs.recordInTx(ctx, func(sn BoardSnapshots) error { return sn.Open(ctx, sessionID, b) }); err != nil {
 		return nil, err
 	}
 	return b, nil
@@ -242,7 +231,7 @@ func (bs *Store) apply(
 	if err != nil {
 		return nil, err
 	}
-	bs.bus.Publish(events.BoardChanged{SessionID: sessionID})
+	journal.Publish(ctx, bs.bus, events.BoardChanged{SessionID: sessionID})
 	return b, nil
 }
 
@@ -252,25 +241,25 @@ func (bs *Store) apply(
 func (bs *Store) applyLocked(
 	ctx context.Context, sessionID int64, boardID, gesture string, fn func(*board.BoardState) error,
 ) (*board.BoardState, error) {
-	bs.Mu.Lock()
-	defer bs.Mu.Unlock()
-	open, err := bs.snapshotsFor(ctx).Read(ctx, sessionID)
+	var draft *board.BoardState
+	err := bs.locked(ctx, "gravar o tabuleiro", func(ctx context.Context) error {
+		open, err := bs.snapshotsFor(ctx).Read(ctx, sessionID)
+		if err != nil {
+			return err
+		}
+		draft = FindBoard(open, boardID)
+		if draft == nil {
+			return errNoBoard
+		}
+		before := board.DetachedBoard(draft)
+		if err := fn(draft); err != nil {
+			return err
+		}
+		// A GRAVAÇÃO É A MUTAÇÃO (ALE-375): o que não gravou não aconteceu, e o erro
+		// sobe para quem clicou em vez de acender uma tarja que ninguém lê.
+		return bs.snapshotsFor(ctx).Record(ctx, sessionID, gesture, before, draft)
+	})
 	if err != nil {
-		return nil, err
-	}
-	draft := FindBoard(open, boardID)
-	if draft == nil {
-		return nil, errNoBoard
-	}
-	before := board.DetachedBoard(draft)
-	if err := fn(draft); err != nil {
-		return nil, err
-	}
-	// A GRAVAÇÃO É A MUTAÇÃO (ALE-375): o que não gravou não aconteceu, e o erro
-	// sobe para quem clicou em vez de acender uma tarja que ninguém lê.
-	if err := bs.recordInTx(ctx, func(sn BoardSnapshots) error {
-		return sn.Record(ctx, sessionID, gesture, before, draft)
-	}); err != nil {
 		return nil, err
 	}
 	return draft, nil

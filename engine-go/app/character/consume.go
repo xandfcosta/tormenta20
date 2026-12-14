@@ -8,7 +8,6 @@ import (
 	"strconv"
 	"strings"
 
-	"t20engine/app/journal"
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
@@ -49,7 +48,7 @@ type ConsumedItem struct {
 func (p Plays) Consume(
 	ctx context.Context, row sqlcgen.Character, itemID int64, hpRolled, mpRolled *int64,
 ) (ConsumedItem, error) {
-	dto, err := sheet.Load(ctx, p.queries, p.catalogs, row)
+	dto, err := sheet.Load(ctx, p.q(ctx), p.catalogs, row)
 	if err != nil {
 		return ConsumedItem{}, err
 	}
@@ -87,64 +86,66 @@ func (p Plays) Consume(
 		hpGain += bonus
 	}
 
-	tx, err := p.db.BeginTx(ctx, nil)
-	if err != nil {
-		return ConsumedItem{}, fmt.Errorf("abrir a transação do consumo de %q: %w", cat.Name, err)
-	}
-	defer func() { _ = tx.Rollback() }()
-	q := p.queries.WithTx(tx)
-	now := dbvalue.NowISO()
-
 	var effect *sheet.EffectDTO
-	if wantsEffectRow(spec) {
-		eff, err := q.CreateActiveEffect(ctx, sqlcgen.CreateActiveEffectParams{
-			Characterid: row.ID, Catalogid: cat.ID, Scope: spec.Scope,
-			Modifiers: sheet.ModifiersColumn(engine.ModifiersFromBook(spec.Modifiers)), Createdat: now,
-		})
-		if db.IsUniqueViolation(err) {
-			return ConsumedItem{Name: cat.Name}, ErrDailyPortion
-		}
-		if err != nil {
-			return ConsumedItem{}, fmt.Errorf("gravar o efeito de %q: %w", cat.Name, err)
-		}
-		effect = &sheet.EffectDTO{
-			ID: eff.ID, CatalogID: eff.Catalogid, Scope: eff.Scope,
-			Modifiers: sheet.StoredModifiersOf(eff.Modifiers), CreatedAt: eff.Createdat,
-		}
-	}
-
 	removed := false
 	newQty := item.Quantity - 1
-	if item.Quantity > 1 {
-		if err := q.SetItemQuantity(ctx, sqlcgen.SetItemQuantityParams{Quantity: newQty, ID: itemID}); err != nil {
-			return ConsumedItem{}, fmt.Errorf("dar baixa em uma unidade de %q: %w", cat.Name, err)
+	var pools sheet.Pools
+	err = p.Gesture(ctx, "o consumo de "+cat.Name, func(ctx context.Context) error {
+		q := p.q(ctx)
+		now := dbvalue.NowISO()
+		if wantsEffectRow(spec) {
+			eff, err := q.CreateActiveEffect(ctx, sqlcgen.CreateActiveEffectParams{
+				Characterid: row.ID, Catalogid: cat.ID, Scope: spec.Scope,
+				Modifiers: sheet.ModifiersColumn(engine.ModifiersFromBook(spec.Modifiers)), Createdat: now,
+			})
+			if db.IsUniqueViolation(err) {
+				return ErrDailyPortion
+			}
+			if err != nil {
+				return fmt.Errorf("gravar o efeito de %q: %w", cat.Name, err)
+			}
+			effect = &sheet.EffectDTO{
+				ID: eff.ID, CatalogID: eff.Catalogid, Scope: eff.Scope,
+				Modifiers: sheet.StoredModifiersOf(eff.Modifiers), CreatedAt: eff.Createdat,
+			}
 		}
-	} else {
-		if err := q.DeleteItem(ctx, itemID); err != nil {
-			return ConsumedItem{}, fmt.Errorf("tirar %q da mochila: %w", cat.Name, err)
-		}
-		removed, newQty = true, 0
-	}
 
-	// O poço tem de sair do funil mesmo quando o item não cura nada: ele é o que
-	// a cena redesenha, e devolver a coluna crua aqui traria o número velho.
-	pools, err := sheet.ApplyToPools(ctx, q, p.catalogs, row,
-		func(poolMap sheet.Pools) (sheet.Pools, error) {
-			if hasHp {
-				poolMap.HpCurrent += int64(hpGain)
+		if item.Quantity > 1 {
+			if err := q.SetItemQuantity(ctx, sqlcgen.SetItemQuantityParams{Quantity: newQty, ID: itemID}); err != nil {
+				return fmt.Errorf("dar baixa em uma unidade de %q: %w", cat.Name, err)
 			}
-			if hasMp {
-				poolMap.MpCurrent += int64(mpGain)
+		} else {
+			if err := q.DeleteItem(ctx, itemID); err != nil {
+				return fmt.Errorf("tirar %q da mochila: %w", cat.Name, err)
 			}
-			return poolMap, nil
-		})
+			removed, newQty = true, 0
+		}
+
+		// O poço tem de sair do funil mesmo quando o item não cura nada: ele é o que
+		// a cena redesenha, e devolver a coluna crua aqui traria o número velho.
+		var err error
+		pools, err = sheet.ApplyToPools(ctx, q, p.catalogs, row,
+			func(poolMap sheet.Pools) (sheet.Pools, error) {
+				if hasHp {
+					poolMap.HpCurrent += int64(hpGain)
+				}
+				if hasMp {
+					poolMap.MpCurrent += int64(mpGain)
+				}
+				return poolMap, nil
+			})
+		if err != nil {
+			return fmt.Errorf("gravar os poços da ficha %d: %w", row.ID, err)
+		}
+		return nil
+	})
+	if errors.Is(err, ErrDailyPortion) {
+		return ConsumedItem{Name: cat.Name}, err
+	}
 	if err != nil {
-		return ConsumedItem{}, fmt.Errorf("gravar os poços da ficha %d: %w", row.ID, err)
+		return ConsumedItem{}, err
 	}
 	hpCurrent, mpCurrent := pools.HpCurrent, pools.MpCurrent
-	if err := journal.Commit(ctx, tx, q); err != nil {
-		return ConsumedItem{}, fmt.Errorf("fechar a transação do consumo de %q: %w", cat.Name, err)
-	}
 	return ConsumedItem{
 		Name: cat.Name, ItemID: itemID, Quantity: newQty, Removed: removed,
 		Effect: effect, HpCurrent: hpCurrent, MpCurrent: mpCurrent,

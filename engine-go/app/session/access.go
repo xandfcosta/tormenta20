@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"t20engine/app"
+	"t20engine/app/journal"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -49,7 +50,7 @@ func (a Access) RoleIn(ctx context.Context, who app.Caller, c sqlcgen.Campaign) 
 }
 
 func (a Access) isMember(ctx context.Context, who app.Caller, campaignID int64) (bool, error) {
-	member, err := a.queries.IsCampaignMember(ctx, sqlcgen.IsCampaignMemberParams{
+	member, err := journal.QueriesOf(ctx, a.queries).IsCampaignMember(ctx, sqlcgen.IsCampaignMemberParams{
 		Campaignid: campaignID, Ownerid: who.ID,
 	})
 	if err != nil {
@@ -60,7 +61,7 @@ func (a Access) isMember(ctx context.Context, who app.Caller, campaignID int64) 
 
 // RoleInCampaign carrega a campanha e devolve o papel.
 func (a Access) RoleInCampaign(ctx context.Context, who app.Caller, campaignID int64) (string, error) {
-	c, err := a.queries.GetCampaign(ctx, campaignID)
+	c, err := journal.QueriesOf(ctx, a.queries).GetCampaign(ctx, campaignID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", fmt.Errorf("a campanha %d não existe: %w", campaignID, app.ErrNotFound)
 	}
@@ -78,7 +79,7 @@ func (a Access) RoleInCampaign(ctx context.Context, who app.Caller, campaignID i
 func (a Access) OwnedCampaign(
 	ctx context.Context, who app.Caller, campaignID int64,
 ) (sqlcgen.Campaign, error) {
-	c, err := a.queries.GetCampaign(ctx, campaignID)
+	c, err := journal.QueriesOf(ctx, a.queries).GetCampaign(ctx, campaignID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return c, fmt.Errorf("a campanha %d não existe: %w", campaignID, app.ErrNotFound)
 	}
@@ -112,7 +113,7 @@ func (a Access) Session(
 	if err != nil {
 		return sqlcgen.Session{}, "", err
 	}
-	sess, err := a.queries.GetSession(ctx, sessionID)
+	sess, err := journal.QueriesOf(ctx, a.queries).GetSession(ctx, sessionID)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && sess.Campaignid != campaignID) {
 		return sqlcgen.Session{}, "", fmt.Errorf(
 			"a sessão %d não é da campanha %d: %w", sessionID, campaignID, app.ErrNotFound)

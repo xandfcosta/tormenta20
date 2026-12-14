@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 
+	"t20engine/app/journal"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/infra/db/sqlcgen"
@@ -247,8 +248,8 @@ func (st *Store) Aim(
 	if err != nil {
 		return nil, err
 	}
-	st.bus.Publish(events.TurnAdvanced{SessionID: sessionID})
-	st.wakeTheSheet(&characterID)
+	journal.Publish(ctx, st.bus, events.TurnAdvanced{SessionID: sessionID})
+	st.wakeTheSheet(ctx, &characterID)
 	return clone, nil
 }
 

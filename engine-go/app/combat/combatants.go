@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"t20engine/app"
+	"t20engine/app/journal"
 	"t20engine/domain/book"
 	"t20engine/domain/creature"
 	"t20engine/domain/engine"
@@ -57,11 +58,11 @@ func (r Roster) fromSheet(ctx context.Context, e live.InitiativeEntry) (Combatan
 	if r.catalogs == nil {
 		return Combatant{}, fmt.Errorf("o catálogo de regras não está carregado")
 	}
-	row, err := r.queries.GetCharacter(ctx, *e.CharacterID)
+	row, err := journal.QueriesOf(ctx, r.queries).GetCharacter(ctx, *e.CharacterID)
 	if err != nil {
 		return Combatant{}, fmt.Errorf("carregar o personagem %d: %w", *e.CharacterID, err)
 	}
-	dto, err := sheet.Load(ctx, r.queries, r.catalogs, row)
+	dto, err := sheet.Load(ctx, journal.QueriesOf(ctx, r.queries), r.catalogs, row)
 	if err != nil {
 		return Combatant{}, fmt.Errorf("montar a ficha de %s: %w", e.Label, err)
 	}
@@ -133,7 +134,7 @@ func stanceFlagsOf(dto sheet.CharacterDTO) []string {
 func (r Roster) fromBlock(
 	ctx context.Context, campaignID int64, e live.InitiativeEntry,
 ) (Combatant, error) {
-	row, err := r.queries.GetCampaignCreature(ctx, *e.CreatureID)
+	row, err := journal.QueriesOf(ctx, r.queries).GetCampaignCreature(ctx, *e.CreatureID)
 	if err != nil {
 		return Combatant{}, fmt.Errorf("carregar o bloco de %s: %w", e.Label, err)
 	}

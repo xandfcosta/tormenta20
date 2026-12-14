@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"t20engine/app/journal"
 	"t20engine/infra/events"
 
 	"t20engine/app"
@@ -83,15 +84,15 @@ func (l Lifecycle) SetStatus(
 		// Clicar duas vezes não escreve nada, e não é erro. O estado volta
 		// mesmo assim: quem clicou merece ver a tela que já era a certa.
 	case live.StatusStartsFresh:
-		_, err = l.queries.StartSessionFresh(ctx, sqlcgen.StartSessionFreshParams{
+		_, err = journal.QueriesOf(ctx, l.queries).StartSessionFresh(ctx, sqlcgen.StartSessionFreshParams{
 			StartedAt: sql.NullString{String: now, Valid: true}, UpdatedAt: now, ID: sessionID,
 		})
 	case live.StatusReopens:
-		_, err = l.queries.ReopenSession(ctx, sqlcgen.ReopenSessionParams{
+		_, err = journal.QueriesOf(ctx, l.queries).ReopenSession(ctx, sqlcgen.ReopenSessionParams{
 			UpdatedAt: now, ID: sessionID,
 		})
 	case live.StatusEnds:
-		_, err = l.queries.EndSession(ctx, sqlcgen.EndSessionParams{
+		_, err = journal.QueriesOf(ctx, l.queries).EndSession(ctx, sqlcgen.EndSessionParams{
 			EndedAt: sql.NullString{String: now, Valid: true}, UpdatedAt: now, ID: sessionID,
 		})
 	}
@@ -173,11 +174,11 @@ func (l Lifecycle) Delete(ctx context.Context, who app.Caller, campaignID, sessi
 	if _, err := l.access.GM(ctx, who, campaignID, sessionID); err != nil {
 		return err
 	}
-	if err := l.queries.DeleteSession(ctx, sessionID); err != nil {
+	if err := journal.QueriesOf(ctx, l.queries).DeleteSession(ctx, sessionID); err != nil {
 		return fmt.Errorf("apagar a sessão %d: %w", sessionID, err)
 	}
 	l.ForgetSession(sessionID)
-	l.bus.Publish(events.SessionDeleted{SessionID: sessionID})
+	journal.Publish(ctx, l.bus, events.SessionDeleted{SessionID: sessionID})
 	return nil
 }
 

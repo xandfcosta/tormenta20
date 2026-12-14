@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 
+	"t20engine/app/journal"
 	"t20engine/domain/board"
 	"t20engine/infra/events"
 )
@@ -19,7 +20,7 @@ func (bs *Store) Close(ctx context.Context, sessionID int64, boardID string) err
 	if err != nil || !closed {
 		return err
 	}
-	bs.bus.Publish(events.BoardClosed{SessionID: sessionID})
+	journal.Publish(ctx, bs.bus, events.BoardClosed{SessionID: sessionID})
 	return nil
 }
 
@@ -29,7 +30,7 @@ func (bs *Store) Close(ctx context.Context, sessionID int64, boardID string) err
 // A falha ao ARQUIVAR não impede o encerrar: o mestre mandou tirar a cena da mesa, e recusar isso
 // porque o acervo falhou deixaria a mesa presa numa cena que já acabou. Ela fica no log.
 func (bs *Store) EndScene(ctx context.Context, campaignID, sessionID int64, boardID string) (left int, err error) {
-	archive := func(b *board.BoardState) {
+	archive := func(ctx context.Context, b *board.BoardState) {
 		if err := bs.Archive(ctx, campaignID, b); err != nil {
 			slog.Warn("o lugar não foi arquivado ao encerrar a cena",
 				"campaign_id", campaignID, "session_id", sessionID, "board_id", b.ID, "err", err)
@@ -39,29 +40,32 @@ func (bs *Store) EndScene(ctx context.Context, campaignID, sessionID int64, boar
 	if err != nil || !closed {
 		return left, err
 	}
-	bs.bus.Publish(events.BoardClosed{SessionID: sessionID})
+	journal.Publish(ctx, bs.bus, events.BoardClosed{SessionID: sessionID})
 	return left, nil
 }
 
 // closeLocked apaga a linha do tabuleiro sob a trava, e diz quantas abas sobraram e se havia o que
 // fechar. A função de antes do DELETE roda sobre o tabuleiro lido (o arquivar do `EndScene`). O
 // aviso sai DEPOIS, fora da trava, como no `apply`.
-func (bs *Store) closeLocked(ctx context.Context, sessionID int64, boardID string, beforeDelete func(*board.BoardState)) (left int, closed bool, err error) {
-	bs.Mu.Lock()
-	defer bs.Mu.Unlock()
-	open, err := bs.snapshotsFor(ctx).Read(ctx, sessionID)
-	if err != nil {
-		return 0, false, err
-	}
-	target := FindBoard(open, boardID)
-	if target == nil {
-		return len(open), false, nil
-	}
-	if beforeDelete != nil {
-		beforeDelete(target)
-	}
-	if err := bs.recordInTx(ctx, func(sn BoardSnapshots) error { return sn.Close(ctx, sessionID, target) }); err != nil {
-		return len(open), false, err
-	}
-	return len(open) - 1, true, nil
+func (bs *Store) closeLocked(ctx context.Context, sessionID int64, boardID string, beforeDelete func(context.Context, *board.BoardState)) (left int, closed bool, err error) {
+	err = bs.locked(ctx, "fechar o tabuleiro", func(ctx context.Context) error {
+		open, err := bs.snapshotsFor(ctx).Read(ctx, sessionID)
+		if err != nil {
+			return err
+		}
+		left = len(open)
+		target := FindBoard(open, boardID)
+		if target == nil {
+			return nil
+		}
+		if beforeDelete != nil {
+			beforeDelete(ctx, target)
+		}
+		if err := bs.snapshotsFor(ctx).Close(ctx, sessionID, target); err != nil {
+			return err
+		}
+		left, closed = len(open)-1, true
+		return nil
+	})
+	return left, closed, err
 }

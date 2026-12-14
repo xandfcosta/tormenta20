@@ -1117,16 +1117,26 @@ entram na mesma migração. Quem cobra é o
 `TestEverySessionPartIsInTheGoldenTimeline`. Não se reabre sem um motivo para
 o formato gravado e o da história mudarem SEPARADOS.
 
-### Um só jeito de abrir a transação do gesto foi recusado (2026-12)
+### Um só jeito de abrir a transação do gesto: recusado, e depois adotado (2026-12)
 
 A revisão da fatia do tabuleiro no event sourcing apontou que a sessão abre a
 transação do gesto pelo `session.Units.Do` e o tabuleiro pelo `recordInTx`
-dele. Os dois existem porque o `Units.Do` é reentrante: ele reusa a unidade
+dele, que não existe mais. Os dois existiam porque o `Units.Do` é reentrante: ele reusa a unidade
 que o contexto carrega, e o aviso de depois do commit (o que leva a mudança da
 ficha à velocidade da peça, `RemeasureCharacter`) roda com o contexto do gesto
 que acabou, carregando a unidade já commitada. Pelo `Units.Do`, o tabuleiro
 gravaria numa transação fechada; pela chave própria, o remedir a zera à mão.
 A candidata era a unidade se marcar fechada depois do commit, para um só
-caminho servir aos dois. O dono a recusou na branch do diário, que não criou
-a armadilha e não ganharia nada com ela. Reabre-se quando um segundo aviso de
-depois do commit precisar gravar a aba, ou quando a chave zerada à mão falhar.
+caminho servir aos dois. O dono a recusou na fatia do tabuleiro, que não
+criou a armadilha e não ganharia nada com ela.
+
+Na fatia da ficha ela voltou por outro lado. O gesto da ficha que passava
+pela sessão abria uma segunda transação com a do comando ainda aberta, e o
+SQLite, com um escritor só, a fazia esperar o `busy_timeout` inteiro. Medido
+na `main` antes da mudança: um em cada sete pedidos que gravam saía em dois
+ou mais commits, e o confirmar do ataque chegava a oito. O dono decidiu pelo
+princípio, "uma ação, um commit": vários commits numa ação deixam o servidor
+inconsistente quando um tropeça no meio. Hoje há um caminho só, o
+`journal.InGesture`, que se marca fechado depois do commit; a unidade da
+sessão, o tabuleiro, a ficha e a campanha o reusam. Ver "O diário" no
+`engine-go/docs/infra.md`.

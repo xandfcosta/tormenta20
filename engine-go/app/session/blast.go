@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"t20engine/app/journal"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/infra/events"
@@ -43,8 +44,8 @@ func (st *Store) FireBlast(ctx context.Context, sessionID int64, blast live.Blas
 	if err != nil {
 		return nil, err
 	}
-	st.bus.Publish(events.AttackRolled{SessionID: sessionID})
-	st.wakeTheSheet(moved)
+	journal.Publish(ctx, st.bus, events.AttackRolled{SessionID: sessionID})
+	st.wakeTheSheet(ctx, moved)
 	return clone, nil
 }
 

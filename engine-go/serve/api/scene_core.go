@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"t20engine/app/journal"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
@@ -39,6 +40,11 @@ type sceneCore struct {
 // abre transação (ver os `boundary_test.go`).
 func (c sceneCore) Queries() *sqlcgen.Queries { return c.queries }
 
+// QueriesOf é o caderno do gesto aberto no contexto, e o solto fora de gesto.
+func (c sceneCore) QueriesOf(ctx context.Context) *sqlcgen.Queries {
+	return journal.QueriesOf(ctx, c.queries)
+}
+
 // Catalogs é o motor primado — o mesmo que o oráculo usa.
 func (c sceneCore) Catalogs() *engine.Catalogs { return c.catalogs }
 
@@ -57,13 +63,13 @@ func (c sceneCore) CurrentUserID(r *http.Request) int64 { return currentUser(r).
 
 // CharacterList carrega o elenco de quem pede, agregado por agregado.
 func (c sceneCore) CharacterList(ctx context.Context, ownerID int64) ([]sheet.CharacterDTO, error) {
-	rows, err := c.queries.ListCharactersByOwner(ctx, ownerID)
+	rows, err := journal.QueriesOf(ctx, c.queries).ListCharactersByOwner(ctx, ownerID)
 	if err != nil {
 		return nil, err
 	}
 	out := make([]sheet.CharacterDTO, 0, len(rows))
 	for _, row := range rows {
-		dto, err := sheet.Load(ctx, c.queries, c.catalogs, row)
+		dto, err := sheet.Load(ctx, journal.QueriesOf(ctx, c.queries), c.catalogs, row)
 		if err != nil {
 			return nil, err
 		}
@@ -74,7 +80,7 @@ func (c sceneCore) CharacterList(ctx context.Context, ownerID int64) ([]sheet.Ch
 
 // CampaignCopies são as cópias de campanha de quem pede, com a mesa, o nível e o PV de cada uma.
 func (c sceneCore) CampaignCopies(ctx context.Context, ownerID int64) ([]characters.CampaignCopy, error) {
-	rows, err := c.queries.ListCampaignCopiesOfOwner(ctx, ownerID)
+	rows, err := journal.QueriesOf(ctx, c.queries).ListCampaignCopiesOfOwner(ctx, ownerID)
 	if err != nil {
 		return nil, err
 	}
@@ -83,15 +89,15 @@ func (c sceneCore) CampaignCopies(ctx context.Context, ownerID int64) ([]charact
 		if !row.CampaignId.Valid || !row.SourceCharacterId.Valid {
 			continue
 		}
-		campaign, err := c.queries.GetCampaign(ctx, row.CampaignId.Int64)
+		campaign, err := journal.QueriesOf(ctx, c.queries).GetCampaign(ctx, row.CampaignId.Int64)
 		if err != nil {
 			return nil, fmt.Errorf("a mesa %d da cópia %d: %w", row.CampaignId.Int64, row.ID, err)
 		}
-		live, err := c.queries.HasLiveSessionForCharacter(ctx, row.ID)
+		live, err := journal.QueriesOf(ctx, c.queries).HasLiveSessionForCharacter(ctx, row.ID)
 		if err != nil {
 			return nil, err
 		}
-		dto, err := sheet.Load(ctx, c.queries, c.catalogs, row)
+		dto, err := sheet.Load(ctx, journal.QueriesOf(ctx, c.queries), c.catalogs, row)
 		if err != nil {
 			return nil, err
 		}

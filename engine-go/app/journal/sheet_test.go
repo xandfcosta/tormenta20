@@ -1,6 +1,7 @@
 package journal
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"os"
@@ -52,20 +53,14 @@ func newSheetBench(t *testing.T) sheetBench {
 	return sheetBench{database: database, q: q, hero: hero}
 }
 
-// gesture grava `body` numa transação do app, que fecha pelo `Commit` do diário.
-func (b sheetBench) gesture(t *testing.T, name string, body func(tx *sql.Tx) error) {
+// gesture grava `body` num gesto do app, que fecha pelo `InGesture`.
+func (b sheetBench) gesture(t *testing.T, name string, body func(conn sqlcgen.DBTX, q *sqlcgen.Queries) error) {
 	t.Helper()
 	ctx := WithGesture(t.Context(), func() string { return name })
-	tx, err := b.database.BeginTx(ctx, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = tx.Rollback() }()
-	if err := body(tx); err != nil {
+	if err := InGesture(ctx, b.database, b.q, name, func(ctx context.Context, q *sqlcgen.Queries) error {
+		return body(ConnOf(ctx, b.database), q)
+	}); err != nil {
 		t.Fatalf("o gesto %s falhou: %v", name, err)
-	}
-	if err := Commit(ctx, tx, b.q.WithTx(tx)); err != nil {
-		t.Fatalf("fechar o gesto %s: %v", name, err)
 	}
 }
 
@@ -122,8 +117,8 @@ func mustJSON(t *testing.T, v any) string {
 func TestTheHeroTimelineReplaysToTheStoredSheet(t *testing.T) {
 	b := newSheetBench(t)
 	var sword int64
-	b.gesture(t, "POST /espada", func(tx *sql.Tx) error {
-		item, err := b.q.WithTx(tx).CreateItem(t.Context(), sqlcgen.CreateItemParams{
+	b.gesture(t, "POST /espada", func(conn sqlcgen.DBTX, q *sqlcgen.Queries) error {
+		item, err := q.CreateItem(t.Context(), sqlcgen.CreateItemParams{
 			Characterid: b.hero, Catalogid: sql.NullString{String: "espada-longa", Valid: true}, Name: "Espada longa", Quantity: 1, Slots: 1,
 			Improvements: "[]", Createdat: dbvalue.NowISO(),
 		})
@@ -131,27 +126,27 @@ func TestTheHeroTimelineReplaysToTheStoredSheet(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		_, err = tx.Exec(`INSERT INTO character_item_enchants (itemId, enchantId) VALUES (?, 'flamejante')`, sword)
+		_, err = conn.ExecContext(t.Context(), `INSERT INTO character_item_enchants (itemId, enchantId) VALUES (?, 'flamejante')`, sword)
 		return err
 	})
-	b.gesture(t, "POST /vida", func(tx *sql.Tx) error {
-		_, err := tx.Exec(`UPDATE characters SET name = 'Combatente Ferido' WHERE id = ?`, b.hero)
+	b.gesture(t, "POST /vida", func(conn sqlcgen.DBTX, q *sqlcgen.Queries) error {
+		_, err := conn.ExecContext(t.Context(), `UPDATE characters SET name = 'Combatente Ferido' WHERE id = ?`, b.hero)
 		return err
 	})
-	b.gesture(t, "POST /regrava-igual", func(tx *sql.Tx) error {
-		_, err := tx.Exec(`UPDATE characters SET name = name WHERE id = ?`, b.hero)
+	b.gesture(t, "POST /regrava-igual", func(conn sqlcgen.DBTX, q *sqlcgen.Queries) error {
+		_, err := conn.ExecContext(t.Context(), `UPDATE characters SET name = name WHERE id = ?`, b.hero)
 		return err
 	})
-	b.gesture(t, "POST /postura", func(tx *sql.Tx) error {
-		_, err := tx.Exec(`INSERT INTO character_stances (characterId, flag) VALUES (?, 'defensiva')`, b.hero)
+	b.gesture(t, "POST /postura", func(conn sqlcgen.DBTX, q *sqlcgen.Queries) error {
+		_, err := conn.ExecContext(t.Context(), `INSERT INTO character_stances (characterId, flag) VALUES (?, 'defensiva')`, b.hero)
 		return err
 	})
-	b.gesture(t, "POST /troca-a-chave", func(tx *sql.Tx) error {
-		_, err := tx.Exec(`UPDATE character_stances SET flag = 'ofensiva' WHERE characterId = ?`, b.hero)
+	b.gesture(t, "POST /troca-a-chave", func(conn sqlcgen.DBTX, q *sqlcgen.Queries) error {
+		_, err := conn.ExecContext(t.Context(), `UPDATE character_stances SET flag = 'ofensiva' WHERE characterId = ?`, b.hero)
 		return err
 	})
-	b.gesture(t, "POST /larga", func(tx *sql.Tx) error {
-		_, err := tx.Exec(`DELETE FROM character_items WHERE id = ?`, sword)
+	b.gesture(t, "POST /larga", func(conn sqlcgen.DBTX, q *sqlcgen.Queries) error {
+		_, err := conn.ExecContext(t.Context(), `DELETE FROM character_items WHERE id = ?`, sword)
 		return err
 	})
 
@@ -181,8 +176,8 @@ func TestTheHeroTimelineReplaysToTheStoredSheet(t *testing.T) {
 func TestTheSheetFactCarriesTheActiveSessionOfTheHero(t *testing.T) {
 	b := newSheetBench(t)
 	rename := func(name string) {
-		b.gesture(t, "POST /nome", func(tx *sql.Tx) error {
-			_, err := tx.Exec(`UPDATE characters SET name = ? WHERE id = ?`, name, b.hero)
+		b.gesture(t, "POST /nome", func(conn sqlcgen.DBTX, q *sqlcgen.Queries) error {
+			_, err := conn.ExecContext(t.Context(), `UPDATE characters SET name = ? WHERE id = ?`, name, b.hero)
 			return err
 		})
 	}
@@ -225,8 +220,8 @@ func TestTheSheetFactCarriesTheActiveSessionOfTheHero(t *testing.T) {
 // O herói apagado no próprio gesto não ganha fato: a linha do tempo dele saiu na cascata, e a espera fica vazia.
 func TestAHeroDeletedInTheGestureLeavesNoFact(t *testing.T) {
 	b := newSheetBench(t)
-	b.gesture(t, "DELETE /heroi", func(tx *sql.Tx) error {
-		_, err := tx.Exec(`DELETE FROM characters WHERE id = ?`, b.hero)
+	b.gesture(t, "DELETE /heroi", func(conn sqlcgen.DBTX, q *sqlcgen.Queries) error {
+		_, err := conn.ExecContext(t.Context(), `DELETE FROM characters WHERE id = ?`, b.hero)
 		return err
 	})
 	var facts, staged int

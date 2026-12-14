@@ -46,7 +46,7 @@ func rerollsSkillTest(st Scene, c commandCtx) (*live.SessionRuntimeState, error)
 	if test.ByUserID != c.User {
 		return nil, fmt.Errorf("o teste é de %s, e só quem rolou rola de novo", test.Who)
 	}
-	row, err := st.deps.Queries().GetCharacter(ctx, test.CharacterID)
+	row, err := st.deps.QueriesOf(ctx).GetCharacter(ctx, test.CharacterID)
 	if err != nil {
 		return nil, fmt.Errorf("a ficha de %s não existe mais", test.Who)
 	}

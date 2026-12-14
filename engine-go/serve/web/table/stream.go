@@ -241,7 +241,7 @@ func sheetVersion(s Scene, ctx context.Context, view View) string {
 	if view.GM != nil || view.Eu == nil {
 		return ""
 	}
-	row, err := s.deps.Queries().GetCharacter(ctx, view.Eu.CharacterID)
+	row, err := s.deps.QueriesOf(ctx).GetCharacter(ctx, view.Eu.CharacterID)
 	if err != nil {
 		return ""
 	}

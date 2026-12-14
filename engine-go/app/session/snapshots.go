@@ -59,7 +59,7 @@ func (sn storedSnapshots) Read(ctx context.Context, sessionID int64) (*live.Sess
 }
 
 func (sn storedSnapshots) readBlob(ctx context.Context, sessionID int64) (string, error) {
-	row, err := sn.q.GetSession(ctx, sessionID)
+	row, err := journal.QueriesOf(ctx, sn.q).GetSession(ctx, sessionID)
 	if err != nil {
 		return "", fmt.Errorf("ler do banco a mesa da sessão %d: %w", sessionID, err)
 	}
@@ -69,7 +69,7 @@ func (sn storedSnapshots) readBlob(ctx context.Context, sessionID int64) (string
 // LiveWithCharacter lê a fila de cada sessão NÃO ENCERRADA e devolve as que têm o personagem. Uma vez
 // só por sessão, mesmo com ele duas vezes na fila (o mestre pôs a ficha e o jogador entrou sozinho).
 func (sn storedSnapshots) LiveWithCharacter(ctx context.Context, characterID int64) ([]int64, error) {
-	rows, err := sn.q.ListLiveSessionStates(ctx)
+	rows, err := journal.QueriesOf(ctx, sn.q).ListLiveSessionStates(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("ler as sessões em andamento: %w", err)
 	}
@@ -90,7 +90,7 @@ func (sn storedSnapshots) write(ctx context.Context, sessionID int64, state *liv
 	if err != nil {
 		return fmt.Errorf("serializar a mesa da sessão %d: %w", sessionID, err)
 	}
-	if err := sn.q.ResetSessionTracker(ctx, sqlcgen.ResetSessionTrackerParams{
+	if err := journal.QueriesOf(ctx, sn.q).ResetSessionTracker(ctx, sqlcgen.ResetSessionTrackerParams{
 		RuntimeState: string(blob), UpdatedAt: dbvalue.NowISO(), ID: sessionID,
 	}); err != nil {
 		return fmt.Errorf("gravar a mesa da sessão %d: %w", sessionID, err)
@@ -126,7 +126,7 @@ func (sn storedSnapshots) Record(ctx context.Context, sessionID int64,
 	for i, fact := range facts {
 		recorded[i] = fact
 	}
-	if err := journal.Append(ctx, sn.q, journal.SessionTimeline(sessionID),
+	if err := journal.Append(ctx, journal.QueriesOf(ctx, sn.q), journal.SessionTimeline(sessionID),
 		func() journal.Fact { return live.SessionGenesis{State: *parseRuntimeBlob(blob)} }, recorded...); err != nil {
 		return nil, err
 	}

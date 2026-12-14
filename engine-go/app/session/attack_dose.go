@@ -3,6 +3,7 @@ package session
 import (
 	"context"
 
+	"t20engine/app/journal"
 	"t20engine/domain/live"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
@@ -46,8 +47,8 @@ func (st *Store) withTheDoseSpent(
 	if err != nil {
 		return nil, err
 	}
-	st.bus.Publish(events.AttackRolled{SessionID: sessionID})
-	st.wakeTheSheet(moved)
+	journal.Publish(ctx, st.bus, events.AttackRolled{SessionID: sessionID})
+	st.wakeTheSheet(ctx, moved)
 	return clone, nil
 }
 
@@ -79,8 +80,8 @@ func stampTheSheet(ctx context.Context, u Unit, characterID *int64) error {
 	return u.InTx.TouchCharacter(ctx, sqlcgen.TouchCharacterParams{UpdatedAt: dbvalue.NowISO(), ID: *characterID})
 }
 
-func (st *Store) wakeTheSheet(characterID *int64) {
+func (st *Store) wakeTheSheet(ctx context.Context, characterID *int64) {
 	if characterID != nil {
-		st.bus.Publish(events.CharacterChanged{CharacterID: *characterID})
+		journal.Publish(ctx, st.bus, events.CharacterChanged{CharacterID: *characterID})
 	}
 }

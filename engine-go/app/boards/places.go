@@ -8,6 +8,7 @@ import (
 	"log"
 	"time"
 
+	"t20engine/app/journal"
 	"t20engine/domain/board"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/events"
@@ -30,38 +31,38 @@ func (bs *Store) Archive(ctx context.Context, campaignID int64, state *board.Boa
 		return err
 	}
 	now := time.Now().UTC().Format(time.RFC3339)
-	existing, err := bs.q.FindCampaignPlaceByName(ctx, sqlcgen.FindCampaignPlaceByNameParams{
+	existing, err := bs.queries(ctx).FindCampaignPlaceByName(ctx, sqlcgen.FindCampaignPlaceByNameParams{
 		Campaignid: campaignID,
 		Name:       state.Place,
 	})
 	if err == nil {
-		_, err = bs.q.UpdateCampaignPlace(ctx, sqlcgen.UpdateCampaignPlaceParams{
+		_, err = bs.queries(ctx).UpdateCampaignPlace(ctx, sqlcgen.UpdateCampaignPlaceParams{
 			State: string(blob), Updatedat: now, ID: existing.ID,
 		})
-		return bs.placesChanged(err, campaignID)
+		return bs.placesChanged(ctx, err, campaignID)
 	}
-	_, err = bs.q.SaveCampaignPlace(ctx, sqlcgen.SaveCampaignPlaceParams{
+	_, err = bs.queries(ctx).SaveCampaignPlace(ctx, sqlcgen.SaveCampaignPlaceParams{
 		Campaignid: campaignID,
 		Name:       state.Place,
 		State:      string(blob),
 		Createdat:  now,
 		Updatedat:  now,
 	})
-	return bs.placesChanged(err, campaignID)
+	return bs.placesChanged(ctx, err, campaignID)
 }
 
 // placesChanged publica que o acervo da campanha mudou quando a gravação deu certo, e devolve o erro
 // dela: a Mesa do mestre desenha o acervo, e só se redesenha quando um evento avisa.
-func (bs *Store) placesChanged(err error, campaignID int64) error {
+func (bs *Store) placesChanged(ctx context.Context, err error, campaignID int64) error {
 	if err == nil {
-		bs.bus.Publish(events.PlacesChanged{CampaignID: campaignID})
+		journal.Publish(ctx, bs.bus, events.PlacesChanged{CampaignID: campaignID})
 	}
 	return err
 }
 
 // Places lista os lugares da crônica, sem as cenas.
 func (bs *Store) Places(ctx context.Context, campaignID int64) []board.Place {
-	rows, err := bs.q.ListCampaignPlaces(ctx, campaignID)
+	rows, err := bs.queries(ctx).ListCampaignPlaces(ctx, campaignID)
 	if err != nil {
 		log.Printf("campaign %d: falha ao listar lugares (%v)", campaignID, err)
 		return []board.Place{}
@@ -90,12 +91,12 @@ func (bs *Store) OpenPlace(ctx context.Context, campaignID, sessionID, placeID i
 	if err != nil {
 		return nil, err
 	}
-	bs.bus.Publish(events.BoardOpened{SessionID: sessionID})
+	journal.Publish(ctx, bs.bus, events.BoardOpened{SessionID: sessionID})
 	return b, nil
 }
 
 func (bs *Store) openPlaceLocked(ctx context.Context, campaignID, sessionID, placeID int64) (*board.BoardState, error) {
-	row, err := bs.q.GetCampaignPlace(ctx, placeID)
+	row, err := bs.queries(ctx).GetCampaignPlace(ctx, placeID)
 	if err != nil {
 		return nil, err
 	}
@@ -106,24 +107,25 @@ func (bs *Store) openPlaceLocked(ctx context.Context, campaignID, sessionID, pla
 	if err != nil {
 		return nil, err
 	}
-	bs.Mu.Lock()
-	defer bs.Mu.Unlock()
-	// A LEITURA QUE FALHA RECUSA (ALE-375): sem saber quais abas já estão abertas, abrir mais uma
-	// passa por cima do teto e pode duplicar a cena que já estava na mesa.
-	open, err := bs.snapshotsFor(ctx).Read(ctx, sessionID)
+	err = bs.locked(ctx, "reabrir o lugar", func(ctx context.Context) error {
+		// A LEITURA QUE FALHA RECUSA (ALE-375): sem saber quais abas já estão abertas, abrir mais uma
+		// passa por cima do teto e pode duplicar a cena que já estava na mesa.
+		open, err := bs.snapshotsFor(ctx).Read(ctx, sessionID)
+		if err != nil {
+			return err
+		}
+		if len(open) >= openBoardsCeiling {
+			return fmt.Errorf(
+				"esta sessão já tem %d tabuleiros abertos (teto %d): feche um antes de abrir outro lugar",
+				len(open), openBoardsCeiling)
+		}
+		scene.ID = bs.newID()
+		scene.Seq = nextSeq(open)
+		// GRAVADA AO ABRIR: a cena reaberta morava só na memória até o primeiro gesto gravá-la, e um
+		// reinício no meio a perdia. Sem cópia em memória, abrir é gravar.
+		return bs.snapshotsFor(ctx).Open(ctx, sessionID, scene)
+	})
 	if err != nil {
-		return nil, err
-	}
-	if len(open) >= openBoardsCeiling {
-		return nil, fmt.Errorf(
-			"esta sessão já tem %d tabuleiros abertos (teto %d): feche um antes de abrir outro lugar",
-			len(open), openBoardsCeiling)
-	}
-	scene.ID = bs.newID()
-	scene.Seq = nextSeq(open)
-	// GRAVADA AO ABRIR: a cena reaberta morava só na memória até o primeiro gesto gravá-la, e um
-	// reinício no meio a perdia. Sem cópia em memória, abrir é gravar.
-	if err := bs.recordInTx(ctx, func(sn BoardSnapshots) error { return sn.Open(ctx, sessionID, scene) }); err != nil {
 		return nil, err
 	}
 	return scene, nil
@@ -161,7 +163,7 @@ func storedScene(blob, name string) (*board.BoardState, error) {
 // desenhar um menu seria pagar caro por um número, mas para EDITAR é a cena que
 // se precisa.
 func (bs *Store) PlaceScene(ctx context.Context, campaignID, placeID int64) (*board.BoardState, error) {
-	row, err := bs.q.GetCampaignPlace(ctx, placeID)
+	row, err := bs.queries(ctx).GetCampaignPlace(ctx, placeID)
 	if err != nil {
 		return nil, err
 	}
@@ -192,7 +194,7 @@ func (bs *Store) PlaceScene(ctx context.Context, campaignID, placeID int64) (*bo
 // as puras não sabem de nenhum dos dois. Sem ela o lixo só apareceria quando a
 // cena chegasse à mesa.
 func (bs *Store) SavePlaceScene(ctx context.Context, campaignID, placeID int64, scene *board.BoardState) error {
-	row, err := bs.q.GetCampaignPlace(ctx, placeID)
+	row, err := bs.queries(ctx).GetCampaignPlace(ctx, placeID)
 	if err != nil {
 		return err
 	}
@@ -207,10 +209,10 @@ func (bs *Store) SavePlaceScene(ctx context.Context, campaignID, placeID int64, 
 	if err != nil {
 		return err
 	}
-	_, err = bs.q.UpdateCampaignPlace(ctx, sqlcgen.UpdateCampaignPlaceParams{
+	_, err = bs.queries(ctx).UpdateCampaignPlace(ctx, sqlcgen.UpdateCampaignPlaceParams{
 		State: string(blob), Updatedat: time.Now().UTC().Format(time.RFC3339), ID: placeID,
 	})
-	return bs.placesChanged(err, campaignID)
+	return bs.placesChanged(ctx, err, campaignID)
 }
 
 // sanitizeScene aplica à cena que chegou do cliente as MESMAS regras que o
@@ -271,14 +273,14 @@ func countTokens(state string) int {
 // mestre apagaria o lugar de OUTRA mesa mandando um id que não é dele. É a
 // mesma regra de posse que as rotas de personagem aplicam.
 func (bs *Store) RemovePlace(ctx context.Context, campaignID, placeID int64) error {
-	row, err := bs.q.GetCampaignPlace(ctx, placeID)
+	row, err := bs.queries(ctx).GetCampaignPlace(ctx, placeID)
 	if err != nil {
 		return err
 	}
 	if row.Campaignid != campaignID {
 		return errPlaceFromAnotherCampaign
 	}
-	return bs.placesChanged(bs.q.DeleteCampaignPlace(ctx, placeID), campaignID)
+	return bs.placesChanged(ctx, bs.queries(ctx).DeleteCampaignPlace(ctx, placeID), campaignID)
 }
 
 var errPlaceFromAnotherCampaign = errors.New("este lugar é de outra crônica")

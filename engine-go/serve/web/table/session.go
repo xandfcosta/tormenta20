@@ -142,7 +142,11 @@ func (s Scene) sceneCommand(
 			return
 		}
 		who := s.callerOf(r)
-		state, refusal := act(s, r, who, campaignID, sessionID)
+		var state *live.SessionRuntimeState
+		refusal := s.landsInOneCommit(r, func(r *http.Request) (err error) {
+			state, err = act(s, r, who, campaignID, sessionID)
+			return err
+		}, func() { state = nil })
 		s.answersTheGesture(w, r, who, campaignID, sessionID, state, refusal)
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"t20engine/app/journal"
 	"t20engine/infra/events"
 	"time"
 
@@ -49,7 +50,7 @@ func (r TableRuleRefusal) Error() string { return r.Reason }
 
 // TableRules são as regras da campanha, na ordem em que nasceram.
 func (l Lifecycle) TableRules(ctx context.Context, campaignID int64) ([]StoredTableRule, error) {
-	rows, err := l.queries.ListCampaignRules(ctx, campaignID)
+	rows, err := journal.QueriesOf(ctx, l.queries).ListCampaignRules(ctx, campaignID)
 	if err != nil {
 		return nil, fmt.Errorf("ler as regras da campanha %d: %w", campaignID, err)
 	}
@@ -93,16 +94,16 @@ func (l Lifecycle) SaveTableRule(ctx context.Context, who app.Caller, campaignID
 	}
 	ruleChanged := events.TableRuleChanged{CampaignID: campaignID}
 	if draft.ID == "" {
-		return l.announced(l.queries.InsertCampaignRule(ctx, sqlcgen.InsertCampaignRuleParams{
+		return l.announced(ctx, journal.QueriesOf(ctx, l.queries).InsertCampaignRule(ctx, sqlcgen.InsertCampaignRuleParams{
 			ID: newTableRuleID(), Campaignid: campaignID, Characterid: character, Name: draft.Name,
 			Conditions: string(conditions), Effect: string(effect), Updatedat: dbvalue.NowISO(),
 		}), ruleChanged)
 	}
-	changed, err := l.queries.RewriteCampaignRule(ctx, sqlcgen.RewriteCampaignRuleParams{
+	changed, err := journal.QueriesOf(ctx, l.queries).RewriteCampaignRule(ctx, sqlcgen.RewriteCampaignRuleParams{
 		Characterid: character, Name: draft.Name, Conditions: string(conditions), Effect: string(effect),
 		Updatedat: dbvalue.NowISO(), ID: draft.ID, Campaignid: campaignID,
 	})
-	return l.announced(oneRuleChanged(changed, err, draft.ID), ruleChanged)
+	return l.announced(ctx, oneRuleChanged(changed, err, draft.ID), ruleChanged)
 }
 
 // FlipTableRule liga a regra desligada, e desliga a ligada.
@@ -110,10 +111,10 @@ func (l Lifecycle) FlipTableRule(ctx context.Context, who app.Caller, campaignID
 	if _, err := l.access.OwnedCampaign(ctx, who, campaignID); err != nil {
 		return err
 	}
-	changed, err := l.queries.FlipCampaignRule(ctx, sqlcgen.FlipCampaignRuleParams{
+	changed, err := journal.QueriesOf(ctx, l.queries).FlipCampaignRule(ctx, sqlcgen.FlipCampaignRuleParams{
 		Updatedat: dbvalue.NowISO(), ID: ruleID, Campaignid: campaignID,
 	})
-	return l.announced(oneRuleChanged(changed, err, ruleID), events.TableRuleChanged{CampaignID: campaignID})
+	return l.announced(ctx, oneRuleChanged(changed, err, ruleID), events.TableRuleChanged{CampaignID: campaignID})
 }
 
 // RemoveTableRule apaga a regra.
@@ -121,21 +122,21 @@ func (l Lifecycle) RemoveTableRule(ctx context.Context, who app.Caller, campaign
 	if _, err := l.access.OwnedCampaign(ctx, who, campaignID); err != nil {
 		return err
 	}
-	changed, err := l.queries.DropCampaignRule(ctx, sqlcgen.DropCampaignRuleParams{ID: ruleID, Campaignid: campaignID})
-	return l.announced(oneRuleChanged(changed, err, ruleID), events.TableRuleChanged{CampaignID: campaignID})
+	changed, err := journal.QueriesOf(ctx, l.queries).DropCampaignRule(ctx, sqlcgen.DropCampaignRuleParams{ID: ruleID, Campaignid: campaignID})
+	return l.announced(ctx, oneRuleChanged(changed, err, ruleID), events.TableRuleChanged{CampaignID: campaignID})
 }
 
 // StampTableSheets carimba as fichas da mesa e diz quais são. A regra muda a conta delas sem tocar na
 // linha, e o carimbo é a versão que a mesa compara para reler a ficha aberta.
 func (l Lifecycle) StampTableSheets(ctx context.Context, campaignID int64) ([]int64, error) {
-	members, err := l.queries.ListMembers(ctx, campaignID)
+	members, err := journal.QueriesOf(ctx, l.queries).ListMembers(ctx, campaignID)
 	if err != nil {
 		return nil, fmt.Errorf("ler a mesa %d: %w", campaignID, err)
 	}
 	stamp := dbvalue.NowISO()
 	stamped := make([]int64, 0, len(members))
 	for _, member := range members {
-		if err := l.queries.TouchCharacter(ctx, sqlcgen.TouchCharacterParams{UpdatedAt: stamp, ID: member.Characterid}); err != nil {
+		if err := journal.QueriesOf(ctx, l.queries).TouchCharacter(ctx, sqlcgen.TouchCharacterParams{UpdatedAt: stamp, ID: member.Characterid}); err != nil {
 			return stamped, fmt.Errorf("carimbar a ficha %d: %w", member.Characterid, err)
 		}
 		stamped = append(stamped, member.Characterid)
@@ -157,7 +158,7 @@ func (l Lifecycle) characterSitsAt(ctx context.Context, campaignID, characterID 
 	if characterID == 0 {
 		return TableRuleRefusal{Reason: "Escolha o personagem a quem ela vale."}
 	}
-	members, err := l.queries.ListMembers(ctx, campaignID)
+	members, err := journal.QueriesOf(ctx, l.queries).ListMembers(ctx, campaignID)
 	if err != nil {
 		return fmt.Errorf("ler a mesa %d: %w", campaignID, err)
 	}
@@ -185,7 +186,7 @@ func (l Lifecycle) DropGrantedPowers(ctx context.Context, who app.Caller, campai
 		if err := l.characterSitsAt(ctx, campaignID, characterID); err != nil {
 			return err
 		}
-		held, err := l.queries.ListCharacterGrantedPowers(ctx, characterID)
+		held, err := journal.QueriesOf(ctx, l.queries).ListCharacterGrantedPowers(ctx, characterID)
 		if err != nil {
 			return fmt.Errorf("ler os poderes concedidos da ficha %d: %w", characterID, err)
 		}
@@ -193,7 +194,7 @@ func (l Lifecycle) DropGrantedPowers(ctx context.Context, who app.Caller, campai
 		if len(kept) == len(held) {
 			continue
 		}
-		if err := sheet.SaveTableChoices(ctx, l.queries, characterID, sheet.TableChoices{GrantedPowers: &kept}); err != nil {
+		if err := sheet.SaveTableChoices(ctx, journal.QueriesOf(ctx, l.queries), characterID, sheet.TableChoices{GrantedPowers: &kept}); err != nil {
 			return fmt.Errorf("tirar os poderes %v da ficha %d: %w", powers, characterID, err)
 		}
 	}

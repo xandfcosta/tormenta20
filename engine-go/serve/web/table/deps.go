@@ -38,6 +38,9 @@ import (
 type Deps interface {
 	// Queries é o banco, pelas consultas geradas.
 	Queries() *sqlcgen.Queries
+	// QueriesOf é o caderno do gesto aberto no contexto, e o solto fora de gesto: o comando da Mesa que grava e
+	// depois relê tem de ler pela transação do gesto, que a outra conexão ainda não vê.
+	QueriesOf(ctx context.Context) *sqlcgen.Queries
 	// Catalogs é o motor primado, para computar a ficha de quem senta à mesa.
 	Catalogs() *engine.Catalogs
 	// Boards são os tabuleiros vivos por sessão; Sessions é a fila e a cena.

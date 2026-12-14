@@ -67,7 +67,7 @@ func NewSeating(db *sql.DB, q *sqlcgen.Queries, bus *events.Bus) Seating {
 func (s Seating) Seat(
 	ctx context.Context, requester, campaignID, heroID int64, invite string,
 ) error {
-	c, err := s.queries.GetCampaign(ctx, campaignID)
+	c, err := journal.QueriesOf(ctx, s.queries).GetCampaign(ctx, campaignID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrNoSuchCampaign
 	}
@@ -81,7 +81,7 @@ func (s Seating) Seat(
 		}
 	}
 
-	owner, err := s.queries.GetCharacterOwner(ctx, heroID)
+	owner, err := journal.QueriesOf(ctx, s.queries).GetCharacterOwner(ctx, heroID)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && owner != requester) {
 		return ErrNotYourHero
 	}
@@ -93,7 +93,7 @@ func (s Seating) Seat(
 	// com `_`, e erro de banco virava `false`, que significa "pode entrar".
 	// Checagem de autorização ou de unicidade NUNCA descarta erro: na dúvida,
 	// NEGA.
-	hasHero, err := s.queries.HasPlayerPc(ctx, sqlcgen.HasPlayerPcParams{
+	hasHero, err := journal.QueriesOf(ctx, s.queries).HasPlayerPc(ctx, sqlcgen.HasPlayerPcParams{
 		Campaignid: campaignID, Ownerid: requester,
 	})
 	if err != nil {
@@ -135,33 +135,31 @@ func (s Seating) Seat(
 // É a mesma forma do commit de movimento no tabuleiro: entre decidir e
 // escrever, a mesa pode ter mudado.
 func (s Seating) seat(ctx context.Context, heroID, campaignID int64) error {
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("abrir a transação de sentar à mesa: %w", err)
-	}
-	defer func() { _ = tx.Rollback() }()
-
-	hasCopy, err := s.hasCopyOf(ctx, tx, heroID, campaignID)
-	if err != nil {
-		return fmt.Errorf("reconferir a cópia de %d na campanha %d: %w", heroID, campaignID, err)
-	}
-	if hasCopy {
-		return ErrHeroAlreadyThere
-	}
-
-	copyID, err := cloneCharacterTx(ctx, tx, heroID, campaignID)
+	var copyID int64
+	err := journal.InGesture(ctx, s.db, s.queries, "sentar à mesa", func(ctx context.Context, q *sqlcgen.Queries) error {
+		conn := journal.ConnOf(ctx, s.db)
+		hasCopy, err := s.hasCopyOf(ctx, conn, heroID, campaignID)
+		if err != nil {
+			return fmt.Errorf("reconferir a cópia de %d na campanha %d: %w", heroID, campaignID, err)
+		}
+		if hasCopy {
+			return ErrHeroAlreadyThere
+		}
+		copyID, err = cloneCharacterTx(ctx, conn, heroID, campaignID)
+		if err != nil {
+			return err
+		}
+		if _, err := q.CreateMember(ctx, sqlcgen.CreateMemberParams{
+			Campaignid: campaignID, Characterid: copyID, Addedat: dbvalue.NowISO(),
+		}); err != nil {
+			return fmt.Errorf("gravar o membro da campanha %d: %w", campaignID, err)
+		}
+		return nil
+	})
 	if err != nil {
 		return err
 	}
-	if _, err := s.queries.WithTx(tx).CreateMember(ctx, sqlcgen.CreateMemberParams{
-		Campaignid: campaignID, Characterid: copyID, Addedat: dbvalue.NowISO(),
-	}); err != nil {
-		return fmt.Errorf("gravar o membro da campanha %d: %w", campaignID, err)
-	}
-	if err := journal.Commit(ctx, tx, s.queries.WithTx(tx)); err != nil {
-		return fmt.Errorf("fechar a transação de sentar à mesa: %w", err)
-	}
-	s.bus.Publish(events.MemberSeated{CampaignID: campaignID, CharacterID: copyID})
+	journal.AfterCommit(ctx, func() { s.bus.Publish(events.MemberSeated{CampaignID: campaignID, CharacterID: copyID}) })
 	return nil
 }
 

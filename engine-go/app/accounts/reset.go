@@ -54,7 +54,7 @@ func NewResets(gate Gate) Resets { return Resets{gate: gate} }
 // para um id apagado só falharia no clique de quem o recebeu, e aí já teria sido
 // entregue.
 func (r Resets) Mint(ctx context.Context, accountID, createdBy int64) (sqlcgen.PasswordReset, error) {
-	if _, err := r.gate.queries.GetUserByID(ctx, accountID); err != nil {
+	if _, err := journal.QueriesOf(ctx, r.gate.queries).GetUserByID(ctx, accountID); err != nil {
 		return sqlcgen.PasswordReset{}, ErrUnknownAccount
 	}
 	token, err := secret.Token()
@@ -62,7 +62,7 @@ func (r Resets) Mint(ctx context.Context, accountID, createdBy int64) (sqlcgen.P
 		return sqlcgen.PasswordReset{}, err
 	}
 	now := time.Now()
-	return r.gate.queries.CreatePasswordReset(ctx, sqlcgen.CreatePasswordResetParams{
+	return journal.QueriesOf(ctx, r.gate.queries).CreatePasswordReset(ctx, sqlcgen.CreatePasswordResetParams{
 		Token:     token,
 		Userid:    accountID,
 		Createdby: createdBy,
@@ -82,7 +82,7 @@ func (r Resets) OwnerOfLink(ctx context.Context, token string) (string, error) {
 	if !ok {
 		return "", ErrBadResetLink
 	}
-	user, err := r.gate.queries.GetUserByID(ctx, link.Userid)
+	user, err := journal.QueriesOf(ctx, r.gate.queries).GetUserByID(ctx, link.Userid)
 	if err != nil {
 		return "", ErrBadResetLink
 	}
@@ -104,31 +104,24 @@ func (r Resets) Apply(ctx context.Context, token, password string) error {
 		return fmt.Errorf("gerar o hash da senha: %w", err)
 	}
 
-	tx, err := r.gate.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("abrir a transação da redefinição: %w", err)
-	}
-	defer func() { _ = tx.Rollback() }()
-
-	q := r.gate.queries.WithTx(tx)
-	spent, err := q.SpendPasswordReset(ctx, sqlcgen.SpendPasswordResetParams{
-		Usedat: dbvalue.NullString(&[]string{dbvalue.NowISO()}[0]), ID: link.ID,
+	err = journal.InGesture(ctx, r.gate.db, r.gate.queries, "redefinir a senha", func(ctx context.Context, q *sqlcgen.Queries) error {
+		spent, err := q.SpendPasswordReset(ctx, sqlcgen.SpendPasswordResetParams{
+			Usedat: dbvalue.NullString(&[]string{dbvalue.NowISO()}[0]), ID: link.ID,
+		})
+		if err != nil {
+			return fmt.Errorf("gastar o link %d: %w", link.ID, err)
+		}
+		if spent == 0 {
+			return ErrBadResetLink
+		}
+		if err := q.UpdateUserPassword(ctx, sqlcgen.UpdateUserPasswordParams{
+			Passwordhash: string(hash), Updatedat: dbvalue.NowISO(), ID: link.Userid,
+		}); err != nil {
+			return fmt.Errorf("gravar a senha da conta %d: %w", link.Userid, err)
+		}
+		return nil
 	})
-	if err != nil {
-		return fmt.Errorf("gastar o link %d: %w", link.ID, err)
-	}
-	if spent == 0 {
-		return ErrBadResetLink
-	}
-	if err := q.UpdateUserPassword(ctx, sqlcgen.UpdateUserPasswordParams{
-		Passwordhash: string(hash), Updatedat: dbvalue.NowISO(), ID: link.Userid,
-	}); err != nil {
-		return fmt.Errorf("gravar a senha da conta %d: %w", link.Userid, err)
-	}
-	if err := journal.Commit(ctx, tx, q); err != nil {
-		return fmt.Errorf("fechar a transação da redefinição: %w", err)
-	}
-	return nil
+	return err
 }
 
 // usable carrega um link que ainda pode ser gasto: ele existe, ninguém o usou, e
@@ -137,7 +130,7 @@ func (r Resets) usable(ctx context.Context, token string) (sqlcgen.PasswordReset
 	if token == "" {
 		return sqlcgen.PasswordReset{}, false
 	}
-	link, err := r.gate.queries.GetPasswordReset(ctx, token)
+	link, err := journal.QueriesOf(ctx, r.gate.queries).GetPasswordReset(ctx, token)
 	if err != nil || link.Usedat.Valid {
 		return sqlcgen.PasswordReset{}, false
 	}

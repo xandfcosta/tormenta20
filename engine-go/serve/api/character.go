@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"t20engine/app/journal"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/httpio"
@@ -32,7 +33,7 @@ func (s *Server) handleListCharacters(w http.ResponseWriter, r *http.Request) {
 // não anedota: uma base com exatamente um transporte não tem por que separar
 // regra de handler, e o segundo transporte é o que cobra a conta (ALE-239).
 func (s *Server) characterList(ctx context.Context, ownerID int64) ([]sheet.CharacterDTO, error) {
-	rows, err := s.queries.ListCharactersByOwner(ctx, ownerID)
+	rows, err := journal.QueriesOf(ctx, s.queries).ListCharactersByOwner(ctx, ownerID)
 	if err != nil {
 		return nil, err
 	}

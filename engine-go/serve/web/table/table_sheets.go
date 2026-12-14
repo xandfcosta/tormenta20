@@ -39,9 +39,9 @@ func (t *tableSheets) of(characterID int64) (sheet.CharacterDTO, bool) {
 	}
 	got := loadedSheet{}
 	if t.scene.deps.Catalogs() != nil {
-		if row, err := t.scene.deps.Queries().GetCharacter(t.ctx, characterID); err != nil {
+		if row, err := t.scene.deps.QueriesOf(t.ctx).GetCharacter(t.ctx, characterID); err != nil {
 			log.Printf("mesa: ler a ficha %d falhou (%v)", characterID, err)
-		} else if dto, err := sheet.Load(t.ctx, t.scene.deps.Queries(), t.scene.deps.Catalogs(), row); err != nil {
+		} else if dto, err := sheet.Load(t.ctx, t.scene.deps.QueriesOf(t.ctx), t.scene.deps.Catalogs(), row); err != nil {
 			log.Printf("mesa: montar a ficha %d falhou (%v)", characterID, err)
 		} else {
 			got = loadedSheet{dto: dto, ok: true}
@@ -95,13 +95,13 @@ func (t *tableSheets) initiativeBonus(characterID int64) (int64, bool) {
 // lado seguro: o gesto recusa com a frase dele.
 func (s Scene) ownedOnTable(ctx context.Context, userID, campaignID int64) (map[int64]bool, *tableMe) {
 	mine := map[int64]bool{}
-	rows, err := s.deps.Queries().ListMembers(ctx, campaignID)
+	rows, err := s.deps.QueriesOf(ctx).ListMembers(ctx, campaignID)
 	if err != nil {
 		return mine, nil
 	}
 	var eu *tableMe
 	for _, m := range rows {
-		if owner, err := s.deps.Queries().GetCharacterOwner(ctx, m.Characterid); err == nil && owner == userID {
+		if owner, err := s.deps.QueriesOf(ctx).GetCharacterOwner(ctx, m.Characterid); err == nil && owner == userID {
 			mine[m.Characterid] = true
 			if eu == nil {
 				eu = &tableMe{CharacterID: m.Characterid, Name: m.Charname}

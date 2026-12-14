@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"sync"
 
+	"t20engine/app/journal"
 	"t20engine/domain/live"
 	"t20engine/infra/events"
 )
@@ -69,15 +70,15 @@ func NewStore(
 // snapshotsFor devolve o retrato que ESTE gesto tem de usar: o da unidade
 // aberta, quando o contexto carrega uma, e o do store no resto das vezes.
 //
-// Sem isto o `WithUnit` era meia rede (ALE-376). Ele já fazia um `Do` aninhado
-// REUSAR a transação, mas o store seguia gravando pelo retrato do construtor —
-// que é outra conexão do pool. O gesto que abria a unidade e chamava um método
-// de store lá de dentro batia na própria trava e esperava o `busy_timeout`
-// inteiro, que foi como este caso apareceu: 14s num teste de 0,1s.
+// Sem isto o store gravaria pelo retrato do construtor, que é outra conexão do
+// pool: o gesto que abre a unidade e chama um método do store lá de dentro
+// bateria na própria trava e esperaria o `busy_timeout` inteiro — 14s num
+// teste de 0,1s, que foi como este caso apareceu.
 //
-// É a MESMA forma que o `boards.Store.snapshotsFor` usa, e pela mesma razão.
+// A unidade de um gesto que JÁ fez o commit não serve: o aviso de depois do commit roda com o contexto dele,
+// e ler pela transação fechada falha.
 func (st *Store) snapshotsFor(ctx context.Context) SessionSnapshots {
-	if open, ok := ctx.Value(unitKey{}).(Unit); ok && open.Snapshots != nil {
+	if open, ok := ctx.Value(unitKey{}).(Unit); ok && open.Snapshots != nil && !journal.Committed(ctx) {
 		return open.Snapshots
 	}
 	return st.snapshots
@@ -130,7 +131,7 @@ func (st *Store) apply(ctx context.Context, sessionID int64, gesture string, ev 
 	if err != nil {
 		return nil, err
 	}
-	st.bus.Publish(ev)
+	journal.Publish(ctx, st.bus, ev)
 	return clone, nil
 }
 
@@ -239,7 +240,7 @@ func (st *Store) turnGesture(
 	if err != nil {
 		return nil, err
 	}
-	st.bus.Publish(events.TurnAdvanced{SessionID: sessionID})
+	journal.Publish(ctx, st.bus, events.TurnAdvanced{SessionID: sessionID})
 	return clone, nil
 }
 
@@ -266,17 +267,19 @@ func (st *Store) record(ctx context.Context, sessionID int64, ev events.Event,
 	if err != nil {
 		return nil, err
 	}
-	st.bus.Publish(ev)
+	journal.Publish(ctx, st.bus, ev)
 	return clone, nil
 }
 
 // inUnit abre a unidade do gesto sob a trava e numera o retrato que ela gravou.
 func (st *Store) inUnit(ctx context.Context, sessionID int64,
 	write func(context.Context, Unit) (*live.SessionRuntimeState, error)) (*live.SessionRuntimeState, error) {
-	st.Mu.Lock()
-	defer st.Mu.Unlock()
 	var clone *live.SessionRuntimeState
-	err := st.units.Do(ctx, func(u Unit) error {
+	err := st.units.Do(ctx, func(ctx context.Context, u Unit) error {
+		// A TRAVA DENTRO DA TRANSAÇÃO, e nunca antes: o gesto que começou na ficha já segura o escritor do
+		// SQLite, e tomar a trava antes de pedi-lo faria quem a segura esperar quem segura o escritor.
+		st.Mu.Lock()
+		defer st.Mu.Unlock()
 		saved, err := write(WithUnit(ctx, u), u)
 		if err != nil {
 			return err
@@ -323,8 +326,8 @@ func (st *Store) RestartCombat(ctx context.Context, sessionID int64) (*live.Sess
 	if err != nil {
 		return nil, err
 	}
-	st.bus.Publish(events.InitiativeReset{SessionID: sessionID})
-	st.wakeTheSheet(moved)
+	journal.Publish(ctx, st.bus, events.InitiativeReset{SessionID: sessionID})
+	st.wakeTheSheet(ctx, moved)
 	return clone, nil
 }
 

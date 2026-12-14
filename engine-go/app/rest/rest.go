@@ -29,6 +29,7 @@ import (
 	"fmt"
 
 	"t20engine/app"
+	"t20engine/app/journal"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
@@ -47,7 +48,7 @@ func NewAccess(q *sqlcgen.Queries) Access { return Access{queries: q} }
 
 // Character carrega a ficha e cobra a trava.
 func (a Access) Character(ctx context.Context, who app.Caller, id int64) (sqlcgen.Character, error) {
-	row, err := a.queries.GetCharacter(ctx, id)
+	row, err := journal.QueriesOf(ctx, a.queries).GetCharacter(ctx, id)
 	if errors.Is(err, sql.ErrNoRows) {
 		return row, fmt.Errorf("o personagem %d não existe: %w", id, app.ErrNotFound)
 	}
@@ -57,7 +58,7 @@ func (a Access) Character(ctx context.Context, who app.Caller, id int64) (sqlcge
 	if row.Ownerid == who.ID || who.IsAdmin {
 		return row, nil
 	}
-	gm, err := a.queries.IsCampaignGmForCharacter(ctx, sqlcgen.IsCampaignGmForCharacterParams{
+	gm, err := journal.QueriesOf(ctx, a.queries).IsCampaignGmForCharacter(ctx, sqlcgen.IsCampaignGmForCharacterParams{
 		Characterid: id, Ownerid: who.ID,
 	})
 	if err != nil {
@@ -93,7 +94,7 @@ func (s Scopes) EndScene(ctx context.Context, who app.Caller, characterID int64)
 	if _, err := s.access.Character(ctx, who, characterID); err != nil {
 		return err
 	}
-	if err := s.queries.DeleteEffectsByScope(ctx, sqlcgen.DeleteEffectsByScopeParams{
+	if err := journal.QueriesOf(ctx, s.queries).DeleteEffectsByScope(ctx, sqlcgen.DeleteEffectsByScopeParams{
 		Characterid: characterID, Scope: "scene",
 	}); err != nil {
 		return fmt.Errorf("expirar os efeitos de cena do personagem %d: %w", characterID, err)
@@ -107,13 +108,13 @@ func (s Scopes) EndDay(ctx context.Context, who app.Caller, characterID int64) e
 	if _, err := s.access.Character(ctx, who, characterID); err != nil {
 		return err
 	}
-	if err := s.queries.DeleteSceneAndDayEffects(ctx, characterID); err != nil {
+	if err := journal.QueriesOf(ctx, s.queries).DeleteSceneAndDayEffects(ctx, characterID); err != nil {
 		return fmt.Errorf("expirar os efeitos de dia do personagem %d: %w", characterID, err)
 	}
 	if err := s.clearScenePlay(ctx, characterID); err != nil {
 		return err
 	}
-	if err := s.queries.ClearCharacterPowerUsesByScope(ctx, sqlcgen.ClearCharacterPowerUsesByScopeParams{
+	if err := journal.QueriesOf(ctx, s.queries).ClearCharacterPowerUsesByScope(ctx, sqlcgen.ClearCharacterPowerUsesByScopeParams{
 		Characterid: characterID, Scope: "day",
 	}); err != nil {
 		return fmt.Errorf("zerar os usos de dia do personagem %d: %w", characterID, err)
@@ -129,14 +130,14 @@ func (s Scopes) EndDay(ctx context.Context, who app.Caller, characterID int64) e
 // própria cena, que é o defeito que a ALE-220 já consertou para a duração
 // "cena".
 func (s Scopes) clearScenePlay(ctx context.Context, characterID int64) error {
-	if err := s.queries.DeleteEffectsByScope(ctx, sqlcgen.DeleteEffectsByScopeParams{
+	if err := journal.QueriesOf(ctx, s.queries).DeleteEffectsByScope(ctx, sqlcgen.DeleteEffectsByScopeParams{
 		Characterid: characterID, Scope: engine.TurnScope(),
 	}); err != nil {
 		return fmt.Errorf("expirar os efeitos de turno do personagem %d: %w", characterID, err)
 	}
 	// E O QUE DURAVA ATÉ A PRÓXIMA VEZ (a guarda aberta da investida, p235):
 	// fora de combate não há próxima vez, e a cena é a rede embaixo dela.
-	if err := s.queries.DeleteEffectsByScope(ctx, sqlcgen.DeleteEffectsByScopeParams{
+	if err := journal.QueriesOf(ctx, s.queries).DeleteEffectsByScope(ctx, sqlcgen.DeleteEffectsByScopeParams{
 		Characterid: characterID, Scope: engine.OwnTurnScope(),
 	}); err != nil {
 		return fmt.Errorf("expirar os efeitos até a próxima vez do personagem %d: %w", characterID, err)
@@ -144,14 +145,14 @@ func (s Scopes) clearScenePlay(ctx context.Context, characterID int64) error {
 	// Os interruptores que dependem da vez têm a mesma rede: fora de combate não há vez que os desligue.
 	for _, end := range []string{engine.SwitchEndsTurn, engine.SwitchEndsOwnTurn} {
 		for _, key := range s.catalogs.SwitchesEndingAt(end) {
-			if err := s.queries.RemoveCharacterConditional(ctx, sqlcgen.RemoveCharacterConditionalParams{
+			if err := journal.QueriesOf(ctx, s.queries).RemoveCharacterConditional(ctx, sqlcgen.RemoveCharacterConditionalParams{
 				Characterid: characterID, Conditionalid: key,
 			}); err != nil {
 				return fmt.Errorf("desligar %s do personagem %d: %w", key, characterID, err)
 			}
 		}
 	}
-	if err := s.queries.ClearCharacterPowerUsesByScope(ctx, sqlcgen.ClearCharacterPowerUsesByScopeParams{
+	if err := journal.QueriesOf(ctx, s.queries).ClearCharacterPowerUsesByScope(ctx, sqlcgen.ClearCharacterPowerUsesByScopeParams{
 		Characterid: characterID, Scope: "scene",
 	}); err != nil {
 		return fmt.Errorf("zerar os usos de cena do personagem %d: %w", characterID, err)
@@ -173,15 +174,15 @@ func (s Scopes) clearScenePlay(ctx context.Context, characterID int64) error {
 // apagaria o que ela não veio apagar no dia em que um condicional de flag não
 // vier de postura.
 func (s Scopes) dropStancesAndTheirSwitches(ctx context.Context, characterID int64) error {
-	stances, err := s.queries.ListCharacterStances(ctx, characterID)
+	stances, err := journal.QueriesOf(ctx, s.queries).ListCharacterStances(ctx, characterID)
 	if err != nil {
 		return fmt.Errorf("ler as posturas do personagem %d: %w", characterID, err)
 	}
-	if err := s.queries.ClearCharacterStances(ctx, characterID); err != nil {
+	if err := journal.QueriesOf(ctx, s.queries).ClearCharacterStances(ctx, characterID); err != nil {
 		return fmt.Errorf("baixar as posturas do personagem %d: %w", characterID, err)
 	}
 	for _, stance := range stances {
-		if err := s.queries.RemoveCharacterConditional(ctx, sqlcgen.RemoveCharacterConditionalParams{
+		if err := journal.QueriesOf(ctx, s.queries).RemoveCharacterConditional(ctx, sqlcgen.RemoveCharacterConditionalParams{
 			Characterid: characterID, Conditionalid: engine.FlagGroupID(stance.Flag),
 		}); err != nil {
 			return fmt.Errorf("desligar a postura %q do personagem %d: %w",
@@ -211,7 +212,7 @@ func (s Scopes) NightRest(
 	// uma fração do máximo, e com o máximo velho um personagem que subiu de nível
 	// recuperaria pelo teto de ontem.
 	var after sheet.RestedVitals
-	if _, err := sheet.ApplyToPools(ctx, s.queries, s.catalogs, row,
+	if _, err := sheet.ApplyToPools(ctx, journal.QueriesOf(ctx, s.queries), s.catalogs, row,
 		func(pools sheet.Pools) (sheet.Pools, error) {
 			after = sheet.AfterNightRest(row.Level, condition, traits,
 				sheet.RestedVitals{HpCurrent: pools.HpCurrent, MpCurrent: pools.MpCurrent},
@@ -230,7 +231,7 @@ func (s Scopes) NightRest(
 // O ERRO SOBE: sem a ficha computada não dá para saber se o goblin recupera o
 // nível inteiro, e descansar assim mesmo é afirmar que ele não tem nada.
 func (s Scopes) restTraitsOf(ctx context.Context, row sqlcgen.Character) (sheet.RestTraits, error) {
-	dto, err := sheet.Load(ctx, s.queries, s.catalogs, row)
+	dto, err := sheet.Load(ctx, journal.QueriesOf(ctx, s.queries), s.catalogs, row)
 	if err != nil {
 		return sheet.RestTraits{}, fmt.Errorf("montar a ficha %d para o descanso: %w", row.ID, err)
 	}

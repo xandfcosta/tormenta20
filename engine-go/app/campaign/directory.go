@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"t20engine/app"
+	"t20engine/app/journal"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
@@ -95,13 +96,13 @@ func (d Directory) Visible(ctx context.Context, who app.Caller) ([]Seen, error) 
 // visibleRows é o `where` da lista, e é ELE que decide quem vê o quê.
 func (d Directory) visibleRows(ctx context.Context, who app.Caller) ([]sqlcgen.Campaign, error) {
 	if who.IsAdmin {
-		rows, err := d.queries.ListAllCampaigns(ctx)
+		rows, err := journal.QueriesOf(ctx, d.queries).ListAllCampaigns(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("listar todas as campanhas para o admin %d: %w", who.ID, err)
 		}
 		return rows, nil
 	}
-	lines, err := d.queries.ListCampaignsForUser(ctx, who.ID)
+	lines, err := journal.QueriesOf(ctx, d.queries).ListCampaignsForUser(ctx, who.ID)
 	if err != nil {
 		return nil, fmt.Errorf("listar as campanhas de %d: %w", who.ID, err)
 	}
@@ -113,13 +114,13 @@ func (d Directory) visibleRows(ctx context.Context, who app.Caller) ([]sqlcgen.C
 // Sem herói não é erro: quem mestra não tem personagem na própria mesa, e é o
 // caso mais comum da lista.
 func (d Directory) characterOf(ctx context.Context, campaignID, requester int64) *SeenCharacter {
-	row, err := d.queries.CallerCharacterInCampaign(ctx, sqlcgen.CallerCharacterInCampaignParams{
+	row, err := journal.QueriesOf(ctx, d.queries).CallerCharacterInCampaign(ctx, sqlcgen.CallerCharacterInCampaignParams{
 		Campaignid: campaignID, Ownerid: requester,
 	})
 	if err != nil {
 		return nil
 	}
-	classes, _ := d.queries.ListClassesByCharacter(ctx, row.ID)
+	classes, _ := journal.QueriesOf(ctx, d.queries).ListClassesByCharacter(ctx, row.ID)
 	hero := &SeenCharacter{
 		ID: row.ID, Name: row.Name, Level: row.Level, Classes: []sheet.ClassDTO{},
 	}
@@ -147,7 +148,7 @@ func (d Directory) OwnerNames(
 	if len(ids) == 0 {
 		return names
 	}
-	owners, err := d.queries.ListUsersByIDs(ctx, ids)
+	owners, err := journal.QueriesOf(ctx, d.queries).ListUsersByIDs(ctx, ids)
 	if err != nil {
 		return names
 	}

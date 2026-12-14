@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"strings"
+	"t20engine/app/journal"
 	"t20engine/infra/events"
 
 	"t20engine/app"
@@ -45,6 +46,15 @@ type Lifecycle struct {
 	bus *events.Bus
 }
 
+// Gesture faz `work` na transação do gesto (`journal.InGesture`): gravar a regra da mesa e carimbar as fichas
+// que ela muda saem num commit só, e cada ficha carimbada vira um fato na linha do tempo do herói.
+//
+//	err := life.Gesture(ctx, "ligar a regra da mesa", func(ctx context.Context) error { … })
+func (l Lifecycle) Gesture(ctx context.Context, which string, work func(context.Context) error) error {
+	return journal.InGesture(ctx, l.db, l.queries, which,
+		func(ctx context.Context, _ *sqlcgen.Queries) error { return work(ctx) })
+}
+
 func NewLifecycle(
 	db *sql.DB, q *sqlcgen.Queries, lock session.Access, sessions SessionsForgotten, bus *events.Bus,
 ) Lifecycle {
@@ -54,9 +64,9 @@ func NewLifecycle(
 // announced publica o ato quando a gravação deu certo, e devolve o erro dela. A Mesa só se redesenha
 // quando um evento avisa: a gravação que não publica deixa a tela parada (o
 // `TestEveryWriteTheTableShowsPublishesItsEvent` a acusa).
-func (l Lifecycle) announced(err error, ev events.Event) error {
+func (l Lifecycle) announced(ctx context.Context, err error, ev events.Event) error {
 	if err == nil {
-		l.bus.Publish(ev)
+		journal.Publish(ctx, l.bus, ev)
 	}
 	return err
 }
@@ -80,7 +90,7 @@ func (l Lifecycle) Open(
 	ctx context.Context, owner int64, name, description string,
 ) (int64, error) {
 	now := dbvalue.NowISO()
-	c, err := l.queries.CreateCampaign(ctx, sqlcgen.CreateCampaignParams{
+	c, err := journal.QueriesOf(ctx, l.queries).CreateCampaign(ctx, sqlcgen.CreateCampaignParams{
 		Ownerid: owner, Name: name, Description: textOrNull(description),
 		Createdat: now, Updatedat: now,
 	})
@@ -142,7 +152,7 @@ func (l Lifecycle) mintInvite(ctx context.Context, campaignID int64) (string, er
 	if err != nil {
 		return "", err
 	}
-	if _, err := l.queries.SetInviteToken(ctx, sqlcgen.SetInviteTokenParams{
+	if _, err := journal.QueriesOf(ctx, l.queries).SetInviteToken(ctx, sqlcgen.SetInviteTokenParams{
 		InviteToken: sql.NullString{String: token, Valid: true},
 		UpdatedAt:   dbvalue.NowISO(), ID: campaignID,
 	}); err != nil {
@@ -156,7 +166,7 @@ func (l Lifecycle) mintInvite(ctx context.Context, campaignID int64) (string, er
 // Vazio é estado NORMAL e não erro — campanhas antigas nasceram sem link, e o
 // que a tela faz com isso é oferecer o botão de gerar.
 func (l Lifecycle) InviteOf(ctx context.Context, campaignID int64) string {
-	c, err := l.queries.GetCampaign(ctx, campaignID)
+	c, err := journal.QueriesOf(ctx, l.queries).GetCampaign(ctx, campaignID)
 	if err != nil || !c.Invitetoken.Valid {
 		return ""
 	}
@@ -168,7 +178,7 @@ func (l Lifecycle) InviteOf(ctx context.Context, campaignID int64) string {
 // Devolve fatia vazia e nunca nula: `null` e `[]` chegam diferentes no JSON e
 // quem lê teria de tratar os dois.
 func (l Lifecycle) IgnoredRules(ctx context.Context, campaignID int64) []string {
-	ignored, err := l.queries.ListIgnoredRulesForCampaign(ctx, campaignID)
+	ignored, err := journal.QueriesOf(ctx, l.queries).ListIgnoredRulesForCampaign(ctx, campaignID)
 	if err != nil || ignored == nil {
 		return []string{}
 	}
@@ -187,19 +197,19 @@ func (l Lifecycle) SaveIgnoredRules(
 	if _, err := l.access.OwnedCampaign(ctx, who, campaignID); err != nil {
 		return err
 	}
-	if err := l.queries.ClearIgnoredRulesForCampaign(ctx, campaignID); err != nil {
+	if err := journal.QueriesOf(ctx, l.queries).ClearIgnoredRulesForCampaign(ctx, campaignID); err != nil {
 		return fmt.Errorf("limpar as regras ignoradas da campanha %d: %w", campaignID, err)
 	}
 	now := dbvalue.NowISO()
 	for _, rule := range rules {
-		if err := l.queries.IgnoreRuleInCampaign(ctx, sqlcgen.IgnoreRuleInCampaignParams{
+		if err := journal.QueriesOf(ctx, l.queries).IgnoreRuleInCampaign(ctx, sqlcgen.IgnoreRuleInCampaignParams{
 			Campaignid: campaignID, Rule: rule, Updatedat: now,
 		}); err != nil {
 			return fmt.Errorf("desligar a regra %q na campanha %d: %w", rule, campaignID, err)
 		}
 	}
 	// A carga muda a ficha de cada um da campanha, e quem está com a Mesa aberta só sabe pelo evento.
-	l.bus.Publish(events.OptionalRulesChanged{CampaignID: campaignID})
+	journal.Publish(ctx, l.bus, events.OptionalRulesChanged{CampaignID: campaignID})
 	return nil
 }
 
@@ -249,14 +259,14 @@ func (l Lifecycle) Delete(ctx context.Context, who app.Caller, campaignID int64)
 		return err
 	}
 	sessions := l.forgetSessionsInMemory(ctx, campaignID)
-	if err := l.queries.DeleteCampaign(ctx, campaignID); err != nil {
+	if err := journal.QueriesOf(ctx, l.queries).DeleteCampaign(ctx, campaignID); err != nil {
 		return fmt.Errorf("apagar a campanha %d: %w", campaignID, err)
 	}
 	// DEPOIS de apagar: quem acordar lê a ausência. As sessões saíram pela cascata, e cada uma avisa.
 	for _, sessionID := range sessions {
-		l.bus.Publish(events.SessionDeleted{SessionID: sessionID})
+		journal.Publish(ctx, l.bus, events.SessionDeleted{SessionID: sessionID})
 	}
-	l.bus.Publish(events.CampaignDeleted{CampaignID: campaignID})
+	journal.Publish(ctx, l.bus, events.CampaignDeleted{CampaignID: campaignID})
 	return nil
 }
 
@@ -270,7 +280,7 @@ func (l Lifecycle) NewSession(ctx context.Context, who app.Caller, campaignID in
 	if _, err := l.access.OwnedCampaign(ctx, who, campaignID); err != nil {
 		return 0, err
 	}
-	sess, err := l.queries.CreateNextSession(ctx, sqlcgen.CreateNextSessionParams{
+	sess, err := journal.QueriesOf(ctx, l.queries).CreateNextSession(ctx, sqlcgen.CreateNextSessionParams{
 		CampaignId: campaignID, Title: textOrNull(title), Now: dbvalue.NowISO(),
 	})
 	if err != nil {
@@ -281,7 +291,7 @@ func (l Lifecycle) NewSession(ctx context.Context, who app.Caller, campaignID in
 
 // forgetSessionsInMemory tira do mapa o estado vivo de toda sessão da campanha.
 func (l Lifecycle) forgetSessionsInMemory(ctx context.Context, campaignID int64) []int64 {
-	sessions, err := l.queries.ListSessions(ctx, campaignID)
+	sessions, err := journal.QueriesOf(ctx, l.queries).ListSessions(ctx, campaignID)
 	if err != nil {
 		log.Printf("campanha %d: não deu para listar as sessões antes de apagar (%v); "+
 			"o estado em memória delas fica até o reinício", campaignID, err)

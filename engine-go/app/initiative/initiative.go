@@ -20,6 +20,7 @@ import (
 	"strings"
 
 	"t20engine/app"
+	"t20engine/app/journal"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/domain/sheet"
@@ -77,11 +78,11 @@ func (r Roster) Bonus(ctx context.Context, characterID int64) (int64, error) {
 	if r.catalogs == nil {
 		return 0, fmt.Errorf("o catálogo de regras não está carregado")
 	}
-	row, err := r.queries.GetCharacter(ctx, characterID)
+	row, err := journal.QueriesOf(ctx, r.queries).GetCharacter(ctx, characterID)
 	if err != nil {
 		return 0, fmt.Errorf("carregar o personagem %d: %w", characterID, err)
 	}
-	character, err := sheet.LoadAndCompute(ctx, r.queries, r.catalogs, row)
+	character, err := sheet.LoadAndCompute(ctx, journal.QueriesOf(ctx, r.queries), r.catalogs, row)
 	if err != nil {
 		return 0, fmt.Errorf("computar a ficha do personagem %d: %w", characterID, err)
 	}

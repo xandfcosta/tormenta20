@@ -36,6 +36,9 @@ type Deps interface {
 	// Ler não decide nada, e por isso o `Queries` fica: quem desenha precisa do
 	// que o banco tem. Quem varre é o `convention.TestNoSceneWritesSql`.
 	Queries() *sqlcgen.Queries
+	// QueriesOf é o caderno do gesto aberto no contexto, e o solto fora de gesto: o que se lê no meio do gesto
+	// da regra da mesa tem de ver o que ele acabou de gravar.
+	QueriesOf(ctx context.Context) *sqlcgen.Queries
 	CurrentUserID(r *http.Request) int64
 	// RequesterIsAdmin olha a REQUISIÇÃO. O hospedeiro já tem um `IsAdmin`, que
 	// olha a configuração e recebe um e-mail — dois nomes porque são duas

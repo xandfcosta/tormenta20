@@ -1,8 +1,10 @@
 package character
 
 import (
+	"context"
 	"database/sql"
 
+	"t20engine/app/journal"
 	"t20engine/domain/engine"
 	"t20engine/infra/db/sqlcgen"
 )
@@ -15,10 +17,12 @@ import (
 // devolve o que mudou. A cena recebe o resultado e redesenha; ela não sabe em
 // que ordem nada disso acontece, nem quais tabelas foram tocadas.
 //
-// O `*sql.DB` está aqui por UM gesto só: beber uma dose escreve em três
-// lugares e é uma transação. Os outros gravam pelo `queries` direto — e isso é
-// visível de propósito, porque uma transação que não precisa existir é um
-// bloqueio que ninguém pediu.
+// TODO GESTO GRAVA NUMA TRANSAÇÃO, a do `Gesture`: é nela que as linhas que ele
+// gravou viram o fato do herói, no mesmo commit (ver "O diário" em
+// docs/infra.md). Por isso toda consulta passa pelo `q(ctx)`, e não pelo
+// `queries` direto: o caderno solto grava por outra conexão, fora do fato, e
+// enquanto a transação do gesto segura a trava do escritor ele espera o
+// `busy_timeout` inteiro.
 type Plays struct {
 	db       *sql.DB
 	queries  *sqlcgen.Queries
@@ -39,3 +43,20 @@ func NewPlays(
 ) Plays {
 	return Plays{db: db, queries: q, catalogs: catalogs, rollDie: rollDie}
 }
+
+// Gesture faz `work` na transação do gesto (`journal.InGesture`): o gesto da ficha vira UM fato na linha do
+// tempo do herói, no mesmo commit que o que ele mudou na sessão ou no tabuleiro. O `which` nomeia o gesto na
+// falha de abrir ou fechar a transação; o erro do `work` sobe como veio, porque é nele que a recusa de regra
+// chega à tela.
+//
+//	err := plays.Gesture(ctx, "mudar a Força", func(ctx context.Context) error { … })
+func (p Plays) Gesture(ctx context.Context, which string, work func(context.Context) error) error {
+	return journal.InGesture(ctx, p.db, p.queries, which,
+		func(ctx context.Context, _ *sqlcgen.Queries) error { return work(ctx) })
+}
+
+// q é o caderno de consultas do gesto aberto, e o solto fora de gesto (a leitura da cena).
+func (p Plays) q(ctx context.Context) *sqlcgen.Queries { return journal.QueriesOf(ctx, p.queries) }
+
+// conn é a conexão do gesto, para o SQL que o caderno não tem.
+func (p Plays) conn(ctx context.Context) sqlcgen.DBTX { return journal.ConnOf(ctx, p.db) }

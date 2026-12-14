@@ -58,8 +58,7 @@ type CopyRequest struct {
 // Copy duplica ou cola a peça, com a linha da fila que ela pedir.
 func (g Gestures) Copy(ctx context.Context, req CopyRequest) (*board.BoardState, error) {
 	var out *board.BoardState
-	err := g.units.Do(ctx, func(u session.Unit) error {
-		inUnit := g.inUnit(ctx, u)
+	err := g.units.Do(ctx, func(inUnit context.Context, _ session.Unit) error {
 		bond, err := g.lineForCopy(inUnit, req)
 		if err != nil {
 			return err

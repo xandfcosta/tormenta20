@@ -53,8 +53,9 @@ func (d *snapshotsDouble) Record(_ context.Context, _ int64,
 // corre dentro de uma unidade, e aqui ela entrega o retrato de mentira.
 type unitsOver struct{ snapshots SessionSnapshots }
 
-func (u unitsOver) Do(ctx context.Context, work func(Unit) error) error {
-	return work(Unit{Snapshots: u.snapshots, AfterCommit: func(install func()) { install() }})
+func (u unitsOver) Do(ctx context.Context, work func(context.Context, Unit) error) error {
+	unit := Unit{Snapshots: u.snapshots, AfterCommit: func(install func()) { install() }}
+	return work(WithUnit(ctx, unit), unit)
 }
 
 // stateOf lê a mesa e FALHA ALTO quando a leitura é recusada.

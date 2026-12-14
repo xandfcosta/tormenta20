@@ -56,10 +56,11 @@ type unitsDouble struct {
 	opened    int
 }
 
-func (d *unitsDouble) Do(ctx context.Context, work func(Unit) error) error {
+func (d *unitsDouble) Do(ctx context.Context, work func(context.Context, Unit) error) error {
 	d.opened++
 	before := live.CloneState(d.snapshots.stored)
-	if err := work(Unit{Snapshots: d.snapshots, TurnEffects: d.effects}); err != nil {
+	unit := Unit{Snapshots: d.snapshots, TurnEffects: d.effects}
+	if err := work(WithUnit(ctx, unit), unit); err != nil {
 		d.snapshots.stored = before // o rollback da transação de verdade
 		return err
 	}

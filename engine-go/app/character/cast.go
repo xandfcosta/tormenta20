@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 
-	"t20engine/app/journal"
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
@@ -33,7 +32,7 @@ func (p Plays) LearnSpell(ctx context.Context, dto sheet.CharacterDTO, catalogSp
 	if refusal := sheet.CasterOf(dto).Spell(catalogSpellID).AboveTheCircle; refusal != "" {
 		return errors.New(refusal)
 	}
-	if _, err := p.queries.CreateSpell(ctx, sqlcgen.CreateSpellParams{
+	if _, err := p.q(ctx).CreateSpell(ctx, sqlcgen.CreateSpellParams{
 		Characterid: dto.ID, Catalogspellid: catalogSpellID,
 		Prepared: 0, Learnedat: dbvalue.NowISO(),
 	}); err != nil {
@@ -44,7 +43,7 @@ func (p Plays) LearnSpell(ctx context.Context, dto sheet.CharacterDTO, catalogSp
 
 // ForgetSpell tira a magia do grimório.
 func (p Plays) ForgetSpell(ctx context.Context, characterID int64, catalogSpellID string) error {
-	if _, err := p.queries.DeleteSpell(ctx, sqlcgen.DeleteSpellParams{
+	if _, err := p.q(ctx).DeleteSpell(ctx, sqlcgen.DeleteSpellParams{
 		Characterid: characterID, Catalogspellid: catalogSpellID,
 	}); err != nil {
 		return fmt.Errorf("esquecer %q na ficha %d: %w", catalogSpellID, characterID, err)
@@ -60,7 +59,7 @@ func (p Plays) ForgetSpell(ctx context.Context, characterID int64, catalogSpellI
 // (`MemorizeRefusal`): só o mago memoriza, e até metade do que conhece.
 // Desmemorizar sempre se pode.
 func (p Plays) ToggleMemorized(ctx context.Context, dto sheet.CharacterDTO, catalogSpellID string) error {
-	all, err := p.queries.ListSpellsByCharacter(ctx, dto.ID)
+	all, err := p.q(ctx).ListSpellsByCharacter(ctx, dto.ID)
 	if err != nil {
 		return fmt.Errorf("ler o grimório da ficha %d: %w", dto.ID, err)
 	}
@@ -75,7 +74,7 @@ func (p Plays) ToggleMemorized(ctx context.Context, dto sheet.CharacterDTO, cata
 			}
 			after = 1
 		}
-		if _, err := p.queries.SetSpellPreparedByCatalog(ctx, sqlcgen.SetSpellPreparedByCatalogParams{
+		if _, err := p.q(ctx).SetSpellPreparedByCatalog(ctx, sqlcgen.SetSpellPreparedByCatalogParams{
 			Prepared: after, CharacterId: dto.ID, CatalogSpellId: catalogSpellID,
 		}); err != nil {
 			return fmt.Errorf("gravar a memorização de %q: %w", catalogSpellID, err)
@@ -177,7 +176,7 @@ func (p Plays) Cast(
 	// magia**), e os dardos da Lança Ígnea abrem a linha de cena com as cargas contadas.
 	acts, charges := onSheet.Actions(augments) != nil, onSheet.Charges(augments)
 	if !ritual && !sustains && !turns && !acts {
-		if err := sheet.SpendLoadedMana(ctx, p.queries, &dto, totalPm); err != nil {
+		if err := sheet.SpendLoadedMana(ctx, p.q(ctx), &dto, totalPm); err != nil {
 			return SpellCast{}, err
 		}
 		return cast, nil
@@ -185,40 +184,38 @@ func (p Plays) Cast(
 	// O RITUAL e A SUSTENTADA valem para esta conjuração: é aqui e não no gesto porque ela pode ser recusada
 	// acima, e a recusa não gasta o interruptor nem abre a manutenção. E saem na mesma transação que o PM: se
 	// a segunda escrita falhasse com o PM já cobrado, a tela diria erro, e tentar de novo cobraria outra vez.
-	tx, err := p.db.BeginTx(ctx, nil)
-	if err != nil {
-		return SpellCast{}, fmt.Errorf("abrir a transação de %s: %w", spell.Name, err)
-	}
-	defer func() { _ = tx.Rollback() }()
-	q := p.queries.WithTx(tx)
-	if err := sheet.SpendLoadedMana(ctx, q, &dto, totalPm); err != nil {
-		return SpellCast{}, err
-	}
-	if ritual {
-		if err := q.RemoveCharacterConditional(ctx, sqlcgen.RemoveCharacterConditionalParams{
-			Characterid: dto.ID, Conditionalid: sheet.RitualSwitch,
-		}); err != nil {
-			return SpellCast{}, fmt.Errorf("desligar o ritual da ficha %d: %w", dto.ID, err)
+	err = p.Gesture(ctx, spell.Name, func(ctx context.Context) error {
+		q := p.q(ctx)
+		if err := sheet.SpendLoadedMana(ctx, q, &dto, totalPm); err != nil {
+			return err
 		}
-	}
-	if sustains || turns || acts {
-		scope := engine.Duration{Kind: engine.DurationSustained}.Stored()
-		if !sustains {
-			scope = engine.Duration{Kind: engine.DurationScene}.Stored()
-		}
-		effectID, err := writeSpellEffect(ctx, q, dto.ID, catalogSpellID, spellEffectWrite{
-			Scope: scope, Cast: true, Augments: augments,
-		})
-		if err != nil {
-			return SpellCast{}, err
-		}
-		if charges > 0 {
-			if err := q.SetEffectCharges(ctx, sqlcgen.SetEffectChargesParams{Effectid: effectID, Remaining: int64(charges)}); err != nil {
-				return SpellCast{}, fmt.Errorf("gravar as cargas de %s: %w", spell.Name, err)
+		if ritual {
+			if err := q.RemoveCharacterConditional(ctx, sqlcgen.RemoveCharacterConditionalParams{
+				Characterid: dto.ID, Conditionalid: sheet.RitualSwitch,
+			}); err != nil {
+				return fmt.Errorf("desligar o ritual da ficha %d: %w", dto.ID, err)
 			}
 		}
-	}
-	if err := journal.Commit(ctx, tx, q); err != nil {
+		if sustains || turns || acts {
+			scope := engine.Duration{Kind: engine.DurationSustained}.Stored()
+			if !sustains {
+				scope = engine.Duration{Kind: engine.DurationScene}.Stored()
+			}
+			effectID, err := writeSpellEffect(ctx, q, dto.ID, catalogSpellID, spellEffectWrite{
+				Scope: scope, Cast: true, Augments: augments,
+			})
+			if err != nil {
+				return err
+			}
+			if charges > 0 {
+				if err := q.SetEffectCharges(ctx, sqlcgen.SetEffectChargesParams{Effectid: effectID, Remaining: int64(charges)}); err != nil {
+					return fmt.Errorf("gravar as cargas de %s: %w", spell.Name, err)
+				}
+			}
+		}
+		return nil
+	})
+	if err != nil {
 		return SpellCast{}, err
 	}
 	return cast, nil

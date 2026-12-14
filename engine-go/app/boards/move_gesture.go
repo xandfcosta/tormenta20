@@ -71,8 +71,7 @@ func (g Gestures) ConfirmMove(
 	ctx context.Context, sessionID int64, boardID string, who board.Mover,
 ) (*board.BoardState, error) {
 	var landed *board.BoardState
-	err := g.units.Do(ctx, func(u session.Unit) error {
-		inUnit := g.inUnit(ctx, u)
+	err := g.units.Do(ctx, func(inUnit context.Context, _ session.Unit) error {
 		state, err := g.sessions.State(inUnit, sessionID)
 		if err != nil {
 			return err
@@ -101,17 +100,4 @@ func (g Gestures) ConfirmMove(
 		return nil, err
 	}
 	return landed, nil
-}
-
-// inUnit é o contexto que carrega a transação para os DOIS donos de dado.
-//
-// São duas marcas porque são dois mecanismos, e cada um já existia: o
-// `session.WithUnit` faz um `Do` aninhado REUSAR esta transação em vez de pedir
-// a segunda conexão (ALE-374), e o `WithSnapshots` faz o store do tabuleiro
-// gravar por ela em vez de pelo retrato que ele guardou no construtor.
-//
-// Sem a segunda, a peça andaria por fora da transação — e o gesto pareceria
-// atômico sendo exatamente o que ele era antes.
-func (g Gestures) inUnit(ctx context.Context, u session.Unit) context.Context {
-	return WithSnapshots(session.WithUnit(ctx, u), NewSnapshots(u.InTx))
 }

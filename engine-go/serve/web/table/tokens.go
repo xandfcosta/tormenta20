@@ -357,7 +357,7 @@ func (s Scene) speedsForBoard(ctx context.Context, boardState *board.BoardState)
 // prévia, e derrubar o gesto inteiro por causa de um número deixaria o mestre
 // sem as peças que já nasceram.
 func (s Scene) movementOf(ctx context.Context, characterID int64) board.TokenMovement {
-	movement, err := boards.MovementOf(ctx, s.deps.Queries(), s.deps.Catalogs(), characterID)
+	movement, err := boards.MovementOf(ctx, s.deps.QueriesOf(ctx), s.deps.Catalogs(), characterID)
 	if err != nil {
 		log.Printf("tabuleiro: ficha do personagem %d não computada (%v)", characterID, err)
 		return board.TokenMovement{}

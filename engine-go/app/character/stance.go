@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"t20engine/app/journal"
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
@@ -225,7 +224,7 @@ func (p Plays) UsePower(
 	if scope == "" && spec.Grant == nil && hpPaid == nil {
 		// Sem limite COBRADO, sem concessão e sem PV não há contador nem efeito, e sobra
 		// uma escrita só: a transação seria um bloqueio que ninguém pediu.
-		return nil, chargeMp(ctx, p.queries, p.catalogs, row, cost)
+		return nil, chargeMp(ctx, p.q(ctx), p.catalogs, row, cost)
 	}
 	if err := p.inTx(ctx, "usar o poder "+spec.ID, func(q *sqlcgen.Queries) error {
 		if err := chargeMp(ctx, q, p.catalogs, row, cost); err != nil {
@@ -299,21 +298,10 @@ func chargeMp(
 	return err
 }
 
-// inTx roda o corpo numa transação, e o `which` entra na mensagem de falha: um
+// inTx roda o corpo na transação do gesto, com o caderno dela, e o `which` entra na mensagem de falha: um
 // "abrir a transação" sem o gesto não diz qual dos três estourou.
 func (p Plays) inTx(ctx context.Context, which string, body func(*sqlcgen.Queries) error) error {
-	tx, err := p.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("abrir a transação de %s: %w", which, err)
-	}
-	defer func() { _ = tx.Rollback() }()
-	if err := body(p.queries.WithTx(tx)); err != nil {
-		return err
-	}
-	if err := journal.Commit(ctx, tx, p.queries.WithTx(tx)); err != nil {
-		return fmt.Errorf("fechar a transação de %s: %w", which, err)
-	}
-	return nil
+	return p.Gesture(ctx, which, func(ctx context.Context) error { return body(p.q(ctx)) })
 }
 
 // stanceOfFlag acha a ativação da postura pela flag que ela acende.
@@ -358,7 +346,7 @@ func (p Plays) grantedEffectIDs(
 	if len(fromFlag) == 0 {
 		return nil, nil
 	}
-	effects, err := p.queries.ListActiveEffectsByCharacter(ctx, row.ID)
+	effects, err := p.q(ctx).ListActiveEffectsByCharacter(ctx, row.ID)
 	if err != nil {
 		return nil, fmt.Errorf("ler os efeitos da ficha %d: %w", row.ID, err)
 	}
@@ -453,7 +441,7 @@ func (p Plays) OpenTheImpulsiveGuard(ctx context.Context, characterID int64) err
 
 // writeTheGuard grava uma guarda aberta, que a volta da vez de quem a abriu expira.
 func (p Plays) writeTheGuard(ctx context.Context, characterID int64, effectID string, mods []engine.Modifier) error {
-	if _, err := p.queries.UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
+	if _, err := p.q(ctx).UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
 		Characterid: characterID, Source: "rule", Catalogid: effectID,
 		Scope: engine.OwnTurnScope(), Modifiers: sheet.ModifiersColumn(mods), Createdat: dbvalue.NowISO(),
 	}); err != nil {

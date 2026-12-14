@@ -299,7 +299,7 @@ func equipItemFromSheet(s Scene, r *http.Request, row sqlcgen.Character, _ Signa
 			return fmt.Errorf("%s", refusal)
 		}
 	}
-	equipped, err := s.deps.Queries().ListEquippedItems(r.Context(), row.ID)
+	equipped, err := s.queriesFor(r.Context()).ListEquippedItems(r.Context(), row.ID)
 	if err != nil {
 		return err
 	}
@@ -355,7 +355,7 @@ func (s Scene) sheetItem(r *http.Request, characterID int64) (sqlcgen.GetItemRow
 	if err != nil {
 		return sqlcgen.GetItemRow{}, fmt.Errorf("o item %q não é um número", chi.URLParam(r, "item"))
 	}
-	item, err := s.deps.Queries().GetItem(r.Context(), id)
+	item, err := s.queriesFor(r.Context()).GetItem(r.Context(), id)
 	if err != nil || item.Characterid != characterID {
 		return sqlcgen.GetItemRow{}, fmt.Errorf("o item %d não é desta ficha", id)
 	}

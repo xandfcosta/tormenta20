@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"t20engine/app/journal"
 	"t20engine/app/rest"
 
 	"t20engine/infra/db/sqlcgen"
@@ -26,7 +27,7 @@ import (
 // divergiria em silêncio — o sintoma seria a mesa deixando entrar quem a ficha
 // barra.
 func (tr tableRules) authorizedCharacter(ctx context.Context, user AuthUser, id int64) (sqlcgen.Character, int, error) {
-	row, err := rest.NewAccess(tr.queries).Character(ctx, callerOf(user), id)
+	row, err := rest.NewAccess(journal.QueriesOf(ctx, tr.queries)).Character(ctx, callerOf(user), id)
 	if err != nil {
 		return row, statusForAccess(err), err
 	}
@@ -36,7 +37,7 @@ func (tr tableRules) authorizedCharacter(ctx context.Context, user AuthUser, id 
 // assertCharacterOwner is the strict owner-only check
 // the WS vitals gate uses: a player may edit only a character they own. Transport-agnostic.
 func (tr tableRules) assertCharacterOwner(ctx context.Context, userID, characterID int64) (int, error) {
-	owner, err := tr.queries.GetCharacterOwner(ctx, characterID)
+	owner, err := journal.QueriesOf(ctx, tr.queries).GetCharacterOwner(ctx, characterID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return http.StatusNotFound, fmt.Errorf("Character %d not found", characterID)
 	}

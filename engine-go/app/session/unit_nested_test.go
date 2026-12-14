@@ -36,12 +36,12 @@ func (n *nestingEffects) SustainedOf(context.Context, int64) ([]live.SustainedEf
 func (n *nestingEffects) EndSustained(context.Context, int64, string) error { return nil }
 
 // ExpireTurnEffects ESCREVE por dentro de uma unidade nova. Com a rede armada,
-// o `Do` reconhece a unidade que o contexto carrega e reusa a transação; sem
+// o `Do` reconhece o gesto que o contexto carrega e reusa a transação; sem
 // ela, este `Do` pede a segunda conexão do pool e espera a primeira — que
 // espera este retorno. Quem desempata é o `busy_timeout`.
 func (n *nestingEffects) ExpireTurnEffects(ctx context.Context, _ int64) error {
 	n.nested++
-	return n.units.Do(ctx, func(u Unit) error {
+	return n.units.Do(ctx, func(ctx context.Context, u Unit) error {
 		_, err := u.Snapshots.Record(ctx, n.sessionID, resultOf("nested",
 			func(s *live.SessionRuntimeState) error { s.ScenesSoFar++; return nil }))
 		return err
@@ -62,8 +62,8 @@ func (n *nestingEffects) StabilizeBleeding(context.Context, int64) error { retur
 
 // UM GESTO QUE CHAMA OUTRO GESTO TERMINA, EM VEZ DE ESPERAR O `busy_timeout`.
 //
-// A rede é o `turnGesture` embrulhar o contexto com `WithUnit` antes de descer:
-// o `Do` aninhado reconhece a unidade aberta e reusa a transação dela. Sem
+// A rede é o gesto viajar no contexto (`journal.InGesture`): o `Do` aninhado
+// reconhece o gesto aberto e reusa a transação dele. Sem
 // isso, a segunda transação pega outra conexão do pool e pede a trava de
 // escrita que a primeira segura — e a primeira só solta quando este trabalho
 // retornar. É o impasse consigo mesmo da ALE-371.
@@ -99,8 +99,8 @@ func TestANestedUnitReusesTheOpenTransaction(t *testing.T) {
 
 	if err != nil {
 		t.Fatalf("o gesto aninhado não terminou depois de %s: %v\n"+
-			"a espera é a marca do impasse: o `turnGesture` tem de descer o contexto "+
-			"com `WithUnit`, para o `Do` de dentro REUSAR a transação aberta", elapsed, err)
+			"a espera é a marca do impasse: o contexto que desce do gesto tem de levá-lo, "+
+			"para o `Do` de dentro REUSAR a transação aberta (`journal.InGesture`)", elapsed, err)
 	}
 	// O CONTROLE: sem esta contagem, um caminho que nunca chamasse a porta
 	// passaria verde sem ter aninhado nada.

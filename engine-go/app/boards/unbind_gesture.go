@@ -31,8 +31,7 @@ func (g Gestures) RemoveFromQueue(
 	ctx context.Context, sessionID int64, entryID string,
 ) (*live.SessionRuntimeState, error) {
 	var out *live.SessionRuntimeState
-	err := g.units.Do(ctx, func(u session.Unit) error {
-		inUnit := g.inUnit(ctx, u)
+	err := g.units.Do(ctx, func(inUnit context.Context, _ session.Unit) error {
 		queue, err := g.sessions.RemoveInitiativeEntry(inUnit, sessionID, entryID)
 		if err != nil {
 			return err
@@ -62,8 +61,7 @@ func (g Gestures) RestartCombat(
 		return nil, err
 	}
 	var out *live.SessionRuntimeState
-	err := g.units.Do(ctx, func(u session.Unit) error {
-		inUnit := g.inUnit(ctx, u)
+	err := g.units.Do(ctx, func(inUnit context.Context, _ session.Unit) error {
 		queue, err := g.sessions.RestartCombat(inUnit, sessionID)
 		if err != nil {
 			return err

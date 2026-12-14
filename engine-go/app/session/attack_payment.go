@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"slices"
 
+	"t20engine/app/journal"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/infra/events"
@@ -37,8 +38,8 @@ func (st *Store) ProposeAttack(ctx context.Context, sessionID int64, attack live
 	if err != nil {
 		return nil, err
 	}
-	st.bus.Publish(events.AttackRolled{SessionID: sessionID})
-	st.wakeTheSheet(moved)
+	journal.Publish(ctx, st.bus, events.AttackRolled{SessionID: sessionID})
+	st.wakeTheSheet(ctx, moved)
 	return clone, nil
 }
 
@@ -61,8 +62,8 @@ func (st *Store) RerollAttack(ctx context.Context, sessionID int64, attack live.
 	if err != nil {
 		return nil, err
 	}
-	st.bus.Publish(events.AttackRolled{SessionID: sessionID})
-	st.wakeTheSheet(moved)
+	journal.Publish(ctx, st.bus, events.AttackRolled{SessionID: sessionID})
+	st.wakeTheSheet(ctx, moved)
 	return clone, nil
 }
 
@@ -254,8 +255,8 @@ func (st *Store) CancelAttack(ctx context.Context, sessionID int64, who live.Att
 	if err != nil {
 		return nil, err
 	}
-	st.bus.Publish(events.AttackSettled{SessionID: sessionID})
-	st.wakeTheSheet(moved)
+	journal.Publish(ctx, st.bus, events.AttackSettled{SessionID: sessionID})
+	st.wakeTheSheet(ctx, moved)
 	return clone, nil
 }
 

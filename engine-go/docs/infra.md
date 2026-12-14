@@ -247,11 +247,28 @@ A PORTA não serve aqui: ela só casa com tipos do consumidor, um vocabulário p
 contexto. O que legitima o compartilhamento é ser *shared kernel* — pequeno,
 sem dependências, de todos porque não é de ninguém.
 
-## O diário: a sessão e cada aba do tabuleiro têm a sua linha do tempo
+## O diário: a sessão, cada aba do tabuleiro e cada herói têm a sua linha do tempo
 
 Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
 **linha do tempo**, **gênese** e **projeção**.
 
+- **Uma ação, um commit.** O gesto abre UMA transação (`journal.InGesture`),
+  que viaja no contexto: a ficha (`character.Plays.Gesture`), a sessão
+  (`Units.Do`), o tabuleiro e a campanha (`Lifecycle.Gesture`) a reusam, e
+  leem e gravam pelo caderno dela (`journal.QueriesOf`, `journal.ConnOf`). O
+  comando da ficha e o da Mesa abrem o gesto na borda, pela porta do caso de
+  uso; quem abriu faz o commit. Em vários commits, a ação que tropeça no meio
+  deixaria a ficha gravada e a fila sem o espelho.
+  - O gesto de dentro é tudo-ou-nada por um `SAVEPOINT`: o erro dele desfaz só
+    o que ele gravou, e o de fora decide o resto. O comando da Mesa faz o
+    commit do que pousou (o porquê está no `landsInOneCommit`); o da ficha
+    desfaz tudo, porque a recusa vem antes de qualquer coisa pousar.
+  - O aviso sai DEPOIS do commit (`journal.AfterCommit`, `journal.Publish`):
+    quem acorda relê o banco por outra conexão, que antes do commit vê o
+    estado velho. O aviso do gesto desfeito não sai.
+  - A trava em memória de um store (`st.Mu`, `bs.Mu`) se toma DENTRO do gesto,
+    nunca antes: na ordem inversa, dois gestos se esperam até o
+    `busy_timeout`.
 - **A projeção só se escreve junto com o fato que a explica, no mesmo
   commit.** Todo gesto da sessão passa pelo `SessionSnapshots.Record`, dentro
   da unidade (`Units.Do`): o `decide` diz os fatos contra a sessão lida, e o
@@ -268,10 +285,16 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   Abrir a aba grava a gênese (a aba aberta antes do diário a ganha no primeiro
   gesto); cada gesto grava o `BoardResult`, com as peças mudadas; fechar
   grava o `board-closed`, que encerra a linha. A porta é o `BoardSnapshots`
-  (`Open`, `Record`, `Close`), e o store a chama numa transação: a do contexto,
-  quando o gesto já abriu uma (o mover, que grava aba e fila juntas), ou uma
-  só daquela gravação. Só a gravação entra nela (o porquê está no
-  `recordInTx`).
+  (`Open`, `Record`, `Close`), e o store a chama dentro do gesto.
+- **Cada herói tem a sua linha do tempo**, e a ficha não é um JSON numa
+  coluna: são as linhas das tabelas dela (`db.IsSheetTable`). Cada uma tem
+  gatilhos que copiam a linha gravada, com o antes e o depois, para a espera
+  `sheet_rows`; ao fechar o gesto, o `journal.RecordStagedSheetRows` a
+  transforma num `sheet-result` por herói, com o nome do gesto (o método e a
+  rota, pelo `journal.WithGesture`) e a sessão ativa dele
+  (`duringSessionId`), e a esvazia. O `TestEverySheetTableHasItsTriggers`
+  reprova a tabela da ficha sem os gatilhos. O herói apagado no gesto não
+  ganha fato: a linha do tempo dele sai na cascata.
 - **As linhas do tempo da sessão e das abas são uma só quando lidas juntas**:
   os fatos da sessão por `sessionId`, na ordem do `id`. O `id` é um contador do
   banco inteiro, e o SQLite grava uma transação por vez, então a ordem dele é
@@ -306,5 +329,6 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   base (`serve/api/testdata/journal_baseline.txt`) são os gestos que ainda não
   falam em fatos; ela só encolhe, e o event sourcing entra na `main` com ela
   vazia. As projeções que ele cobre estão no `journaledProjections`, e uma
-  projeção nova entra lá com os gestos dela na base. A aba conta também ao
-  nascer e ao morrer; a sessão, só ao mudar.
+  projeção nova entra lá com os gestos dela na base. A aba e a ficha contam
+  também ao nascer e ao morrer; a sessão, só ao mudar. O commit em que a
+  ficha só morre, junto do herói, não deve fato.

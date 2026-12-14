@@ -2,7 +2,6 @@ package journal
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -298,15 +297,4 @@ func rowsOfState(state SheetState) []SheetRow {
 		}
 	}
 	return rows
-}
-
-// Commit fecha a transação do gesto depois de transformar a espera da ficha em fatos: é o `tx.Commit` de toda
-// transação do app, para nenhuma linha da ficha sair da espera sem a história dela.
-//
-//	if err := journal.Commit(ctx, tx, q); err != nil { … }
-func Commit(ctx context.Context, tx *sql.Tx, q *sqlcgen.Queries) error {
-	if err := RecordStagedSheetRows(ctx, tx, q); err != nil {
-		return err
-	}
-	return tx.Commit()
 }
