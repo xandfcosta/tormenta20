@@ -12,7 +12,6 @@ import (
 	"t20engine/app/character"
 	"t20engine/app/combat"
 	"t20engine/app/initiative"
-	"t20engine/app/journal"
 	"t20engine/app/rest"
 	"t20engine/app/session"
 	"t20engine/domain/engine"
@@ -20,6 +19,7 @@ import (
 	"t20engine/infra/config"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/events"
+	"t20engine/infra/journal"
 	"t20engine/serve/web/table"
 )
 

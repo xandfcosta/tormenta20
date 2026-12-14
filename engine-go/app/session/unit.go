@@ -4,9 +4,9 @@ import (
 	"context"
 	"database/sql"
 
-	"t20engine/app/journal"
 	"t20engine/domain/live"
 	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 )
 
 // A UNIDADE DE TRABALHO: um gesto da mesa, uma transação (ALE-373).

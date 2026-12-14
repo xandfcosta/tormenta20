@@ -20,11 +20,11 @@ import (
 	"strings"
 
 	"t20engine/app"
-	"t20engine/app/journal"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 )
 
 // Combatant é quem entra na fila com ficha atrás: nome e vitais vivos.

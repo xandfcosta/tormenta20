@@ -7,10 +7,10 @@ import (
 	"fmt"
 	"slices"
 
-	"t20engine/app/journal"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/infra/events"
+	"t20engine/infra/journal"
 )
 
 // A PROPOSTA PAGA AO NASCER, e o cancelamento do mestre devolve (decisão do dono).

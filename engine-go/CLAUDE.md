@@ -35,7 +35,6 @@ engine-go/
 │   └── campaign/ account/ creature/ search/ markdown/
 ├── app/        O QUE UM GESTO FAZ, do pedido à gravação
 │   ├── session/    o ciclo da sessão, a trava de acesso e o STORE da fila
-│   ├── journal/    o diário: grava os fatos de uma linha do tempo e os lê de volta
 │   ├── boards/     o store dos tabuleiros abertos, com as abas e os lugares
 │   ├── initiative/ quem entra na fila, e com que números
 │   ├── combat/     ataque e manobra: quem pode, o teste, a decisão e o dano
@@ -55,6 +54,8 @@ engine-go/
 │   ├── httpio/   a borda HTTP: responder, ler corpo, comprimir
 │   ├── wire/     a fronteira SEM transporte — é o que o domain alcança
 │   ├── events/   o barramento tipado
+│   ├── journal/  o diário (grava os fatos de uma linha do tempo e os lê de volta) e a
+│   │             transação do gesto; está aqui para a ficha, no `domain`, gravar o fato dela
 │   ├── parts/    o que mudou entre dois estados, para o fato de resultado do diário
 │   └── secret/   o sorteio do token que alguém recebe por link
 ├── convention/ os guardas que não são de pacote nenhum

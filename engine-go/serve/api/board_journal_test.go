@@ -9,11 +9,11 @@ import (
 	"testing"
 
 	"t20engine/app/boards"
-	"t20engine/app/journal"
 	"t20engine/domain/board"
 	"t20engine/domain/live"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/events"
+	"t20engine/infra/journal"
 )
 
 // replayedTab refaz uma aba pela linha do tempo dela, e diz se ela continua aberta.

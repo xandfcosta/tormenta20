@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
-	"t20engine/app/journal"
 	"t20engine/infra/events"
+	"t20engine/infra/journal"
 	"time"
 
 	"t20engine/app"

@@ -5,9 +5,9 @@ import (
 	"log/slog"
 	"sync"
 
-	"t20engine/app/journal"
 	"t20engine/domain/live"
 	"t20engine/infra/events"
+	"t20engine/infra/journal"
 )
 
 // Store é a mesa viva de cada sessão: ela mora em `Session.runtimeState`, e se lê e se grava SEMPRE

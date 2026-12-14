@@ -12,12 +12,12 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"t20engine/app"
-	"t20engine/app/journal"
 	"t20engine/domain/account"
 	"t20engine/infra/config"
 	"t20engine/infra/db"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 	"t20engine/infra/secret"
 	"t20engine/infra/wire"
 )

@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"t20engine/app/journal"
 	"t20engine/domain/live"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/events"
+	"t20engine/infra/journal"
 )
 
 // journaledStore monta o store da sessão sobre um banco de verdade, com a

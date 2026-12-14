@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"slices"
 
-	"t20engine/app/journal"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/events"
+	"t20engine/infra/journal"
 )
 
 // A ECONOMIA DE AÇÃO, ligada: o regime GUARDA o que sobrou do turno e o motor

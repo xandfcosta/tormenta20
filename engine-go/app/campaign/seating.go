@@ -7,10 +7,10 @@ import (
 	"fmt"
 
 	"t20engine/app"
-	"t20engine/app/journal"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/events"
+	"t20engine/infra/journal"
 )
 
 // AS RECUSAS DE SENTAR À MESA, e elas são EXPORTADAS.

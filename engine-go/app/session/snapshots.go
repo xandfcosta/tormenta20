@@ -5,10 +5,10 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"t20engine/app/journal"
 	"t20engine/domain/live"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 )
 
 // O RETRATO DA MESA NO BANCO, e o banco é a FONTE DA VERDADE (ALE-371).

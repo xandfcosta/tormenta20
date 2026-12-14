@@ -3,12 +3,12 @@ package session
 import (
 	"context"
 
-	"t20engine/app/journal"
 	"t20engine/domain/live"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/events"
+	"t20engine/infra/journal"
 )
 
 // A DOSE DA INJEÇÃO ALQUÍMICA NO GOLPE (p165), e são duas decisões do dono: ela sai

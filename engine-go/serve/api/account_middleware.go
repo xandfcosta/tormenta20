@@ -7,8 +7,8 @@ import (
 	"net/url"
 	"strings"
 
-	"t20engine/app/journal"
 	"t20engine/infra/httpio"
+	"t20engine/infra/journal"
 )
 
 type ctxKey int

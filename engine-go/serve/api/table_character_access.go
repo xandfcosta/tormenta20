@@ -6,8 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"t20engine/app/journal"
 	"t20engine/app/rest"
+	"t20engine/infra/journal"
 
 	"t20engine/infra/db/sqlcgen"
 )

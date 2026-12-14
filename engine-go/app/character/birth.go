@@ -6,12 +6,12 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"t20engine/app/journal"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 )
 
 // Births cria heróis e mantém os poços deles de acordo com o motor.

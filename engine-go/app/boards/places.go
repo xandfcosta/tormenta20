@@ -8,10 +8,10 @@ import (
 	"log"
 	"time"
 
-	"t20engine/app/journal"
 	"t20engine/domain/board"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/events"
+	"t20engine/infra/journal"
 )
 
 // Archive guarda a cena atual como lugar da crônica e devolve o lugar.

@@ -6,10 +6,10 @@ import (
 	"slices"
 
 	"t20engine/app"
-	"t20engine/app/journal"
 	"t20engine/domain/book"
 	"t20engine/domain/live"
 	"t20engine/domain/sheet"
+	"t20engine/infra/journal"
 )
 
 // GiveBanner entrega o Estandarte (p54) do cavaleiro a UM aliado que o mestre diz que

@@ -8,9 +8,9 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"t20engine/app"
-	"t20engine/app/journal"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 	"t20engine/infra/secret"
 )
 

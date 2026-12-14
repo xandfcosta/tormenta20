@@ -29,10 +29,10 @@ import (
 	"fmt"
 
 	"t20engine/app"
-	"t20engine/app/journal"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 )
 
 // Access é a porta de entrada de UM personagem: o dono passa, o mestre de uma

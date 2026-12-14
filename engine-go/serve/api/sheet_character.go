@@ -3,10 +3,10 @@ package api
 import (
 	"context"
 
-	"t20engine/app/journal"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 )
 
 // Os três invólucros abaixo existem para os chamadores de dentro do `api` não

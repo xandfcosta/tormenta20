@@ -6,10 +6,10 @@ import (
 	"fmt"
 
 	"t20engine/app"
-	"t20engine/app/journal"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 )
 
 // Seen é uma campanha COMO QUEM PEDE a vê: a linha dela, mais o papel de quem

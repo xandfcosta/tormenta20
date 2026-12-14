@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"t20engine/app/journal"
 	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 )
 
 // QUEM FAZ O GESTO É QUEM O DIÁRIO GRAVA.

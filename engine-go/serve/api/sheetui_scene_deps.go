@@ -7,12 +7,12 @@ import (
 	"t20engine/app"
 	"t20engine/app/character"
 	"t20engine/app/combat"
-	"t20engine/app/journal"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/events"
+	"t20engine/infra/journal"
 	"t20engine/serve/web/sheetui"
 )
 

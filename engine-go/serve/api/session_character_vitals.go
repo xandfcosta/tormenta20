@@ -6,12 +6,12 @@ import (
 	"fmt"
 	"slices"
 
-	"t20engine/app/journal"
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 )
 
 // O PV do rastreador É o PV da ficha, e ele atravessa uma PORTA.

@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"strings"
 
-	"t20engine/app/journal"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/infra/events"
+	"t20engine/infra/journal"
 )
 
 // FireBlast guarda o que um encanto dispara em vez do golpe — a bola de fogo da Flamejante (p335) —, e cobra

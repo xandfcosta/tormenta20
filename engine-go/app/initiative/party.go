@@ -7,12 +7,12 @@ import (
 	"fmt"
 
 	"t20engine/app"
-	"t20engine/app/journal"
 	"t20engine/app/session"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 )
 
 // Combatant resolve os números de UM personagem para uma linha de fila,

@@ -6,13 +6,13 @@ import (
 	"fmt"
 
 	"t20engine/app"
-	"t20engine/app/journal"
 	"t20engine/domain/book"
 	"t20engine/domain/creature"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 )
 
 // Roster traduz uma linha da fila no combatente que a regra precisa.

@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"log"
 	"strings"
-	"t20engine/app/journal"
 	"t20engine/infra/events"
+	"t20engine/infra/journal"
 
 	"t20engine/app"
 	"t20engine/app/session"

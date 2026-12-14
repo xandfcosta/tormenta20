@@ -4,9 +4,9 @@ import (
 	"context"
 	"database/sql"
 
-	"t20engine/app/journal"
 	"t20engine/domain/engine"
 	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 )
 
 // Plays são os GESTOS de um herói que já existe: conjurar, beber uma dose,

@@ -4,9 +4,9 @@ import (
 	"context"
 	"log/slog"
 
-	"t20engine/app/journal"
 	"t20engine/domain/board"
 	"t20engine/infra/events"
+	"t20engine/infra/journal"
 )
 
 // Close encerra UM tabuleiro: a linha sai do banco. As posições não são guardadas — quem guarda a cena

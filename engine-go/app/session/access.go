@@ -7,8 +7,8 @@ import (
 	"fmt"
 
 	"t20engine/app"
-	"t20engine/app/journal"
 	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 )
 
 // Access é a TRAVA: a sessão existe, é desta campanha, e quem pede é o quê.

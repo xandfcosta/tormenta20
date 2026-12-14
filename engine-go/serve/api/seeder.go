@@ -7,12 +7,12 @@ import (
 	"slices"
 	"t20engine/app/accounts"
 	"t20engine/app/character"
-	"t20engine/app/journal"
 	"t20engine/domain/account"
 	"t20engine/domain/book"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 )
 
 // O QUE O GERADOR DA SEED PEDE DA CASA.

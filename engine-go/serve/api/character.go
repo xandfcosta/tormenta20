@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"net/http"
 
-	"t20engine/app/journal"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/httpio"
+	"t20engine/infra/journal"
 
 	"github.com/go-chi/chi/v5"
 )
