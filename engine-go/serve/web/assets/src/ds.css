@@ -1475,10 +1475,8 @@
     padding: 0.75rem 1rem;
     border-top: 1px solid var(--ds-line);
   }
-  /* O destrutivo do pé vai para a ponta oposta, longe do primário — quando ele é ação de LADO, antes do resto
-     (o Remover da folha do item). Na confirmação ele É a ação principal e vem por último: aí ele fica com o
-     Cancelar, à direita. */
-  .ds-dialog-foot > .ds-button[data-variant='danger']:not(:last-child) {
+  /* A ação de LADO vai para a ponta oposta, longe do resto (ver `ds.FootAside`). */
+  .ds-dialog-foot > [data-slot='foot-aside'] {
     margin-right: auto;
   }
 

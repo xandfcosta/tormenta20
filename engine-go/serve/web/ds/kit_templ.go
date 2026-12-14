@@ -2101,8 +2101,8 @@ func RollView(r Roll) templ.Component {
 // Dialog é o `<dialog>` nativo: ele vai para a camada de topo e prende o foco
 // sem uma linha de JavaScript. O `data-preserve-attr` o mantém aberto quando um
 // gesto remenda a cena por baixo dele. No celular a folha desce até a borda de baixo.
-// `foot` leva os botões; o corpo é filho. O toque no fundo fecha: ver
-// `dialogBackdropCloses`.
+// `foot` leva os botões, que ficam à direita; a ação de lado vai para a esquerda com
+// `FootAside`. O corpo é filho. O toque no fundo fecha: ver `dialogBackdropCloses`.
 func Dialog(id, title string, foot templ.Component) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

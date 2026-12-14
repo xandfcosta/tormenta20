@@ -384,8 +384,8 @@ templ RollView(r Roll) {
 // Dialog é o `<dialog>` nativo: ele vai para a camada de topo e prende o foco
 // sem uma linha de JavaScript. O `data-preserve-attr` o mantém aberto quando um
 // gesto remenda a cena por baixo dele. No celular a folha desce até a borda de baixo.
-// `foot` leva os botões; o corpo é filho. O toque no fundo fecha: ver
-// `dialogBackdropCloses`.
+// `foot` leva os botões, que ficam à direita; a ação de lado vai para a esquerda com
+// `FootAside`. O corpo é filho. O toque no fundo fecha: ver `dialogBackdropCloses`.
 templ Dialog(id, title string, foot templ.Component) {
 	@DialogWith(id, title, foot, nil) {
 		{ children... }
