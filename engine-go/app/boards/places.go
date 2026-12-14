@@ -139,9 +139,7 @@ func storedScene(blob, name string) (*board.BoardState, error) {
 		return nil, err
 	}
 	// Fatia VAZIA e não nula: `null` no JSON derruba quem indexa `tokens.length`.
-	if scene.Tokens == nil {
-		scene.Tokens = []board.BoardToken{}
-	}
+	scene.FillEmptyTokens()
 	// O provisório não volta: ele é de uma cena que já acabou, e a mesa que
 	// reabre a taverna não deve nada a um movimento proposto na semana passada.
 	scene.Pending = nil
@@ -174,9 +172,7 @@ func (bs *Store) PlaceScene(ctx context.Context, campaignID, placeID int64) (*bo
 	if err := json.Unmarshal([]byte(row.State), &scene); err != nil {
 		return nil, err
 	}
-	if scene.Tokens == nil {
-		scene.Tokens = []board.BoardToken{}
-	}
+	scene.FillEmptyTokens()
 	// O nome vem da COLUNA, como no reabrir: ele é o que a lista mostra, e ter
 	// duas verdades sobre como o lugar se chama é como elas divergem.
 	scene.Place = row.Name

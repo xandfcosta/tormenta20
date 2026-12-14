@@ -82,7 +82,9 @@ func TestTheSessionAndItsTabsShareOneTimelineInGestureOrder(t *testing.T) {
 		var result struct {
 			Gesture string `json:"gesture"`
 		}
-		_ = json.Unmarshal([]byte(payload), &result)
+		if err := json.Unmarshal([]byte(payload), &result); err != nil {
+			t.Fatalf("o fato %s gravou um payload ilegível: %v\n%s", kind, err, payload)
+		}
 		gestures = append(gestures, kind+":"+result.Gesture)
 	}
 	if err := rows.Err(); err != nil {
