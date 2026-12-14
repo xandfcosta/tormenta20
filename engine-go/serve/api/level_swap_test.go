@@ -2,7 +2,9 @@ package api
 
 import (
 	"fmt"
+	"maps"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
@@ -11,6 +13,18 @@ import (
 )
 
 const barbarianIncreaseID = "class.barbaro.aumento-de-atributo"
+
+// classPowersInIDOrder são os poderes de classe na ordem do id. O catálogo é um MAPA, e a ordem dele sorteia a
+// cada rodada: o poder escolhido entra no endereço do pedido, e o endereço é a chave das linhas de base dos
+// detectores, que passariam a mudar de uma rodada para outra.
+func classPowersInIDOrder() []book.ClassPower {
+	powers := book.ClassPowers()
+	out := make([]book.ClassPower, 0, len(powers))
+	for _, id := range slices.Sorted(maps.Keys(powers)) {
+		out = append(out, powers[id])
+	}
+	return out
+}
 
 func swapRow(t *testing.T, f sceneFixture, id, rowID int64, target string) string {
 	t.Helper()
@@ -61,7 +75,7 @@ func TestSwappingAPickForAnotherPowerRemovesTheOldPower(t *testing.T) {
 	}
 	before := levelPickRow(t, f, id, "strength")
 	var other book.ClassPower
-	for _, power := range book.ClassPowers() {
+	for _, power := range classPowersInIDOrder() {
 		if power.ClassName == "Bárbaro" && power.GrantedAtLevel == nil && power.Choice == nil && len(power.Prerequisites) == 0 {
 			other = power
 			break
@@ -102,7 +116,7 @@ func TestSwappingRespectsTheAttributeTier(t *testing.T) {
 // O poder que outra escolha exige não se troca, e a recusa diz qual e em que nível.
 func TestSwappingRefusesWhatAnotherChoiceDependsOn(t *testing.T) {
 	var needed, dependent book.ClassPower
-	for _, power := range book.ClassPowers() {
+	for _, power := range classPowersInIDOrder() {
 		if power.ClassName != "Bárbaro" || power.GrantedAtLevel != nil {
 			continue
 		}
@@ -146,7 +160,7 @@ func TestAChosenPowerCannotBeRemoved(t *testing.T) {
 	}
 
 	var plain book.ClassPower
-	for _, power := range book.ClassPowers() {
+	for _, power := range classPowersInIDOrder() {
 		if power.ClassName == "Bárbaro" && power.GrantedAtLevel == nil && power.Choice == nil && len(power.Prerequisites) == 0 {
 			plain = power
 			break
