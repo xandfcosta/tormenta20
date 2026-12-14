@@ -262,8 +262,10 @@ func (w *writeWatch) drain() []events.Target {
 	}
 }
 
-// numberInPath troca os ids do endereço por `{n}`, para a mesma rota contar uma vez.
-var numberInPath = regexp.MustCompile(`/(\d+|[0-9a-f]{8}-[0-9a-f-]{27}|[a-z-]+-dmv[0-9a-z]+)(/|$)`)
+// numberInPath troca os ids do endereço por `{n}`, para a mesma rota contar uma vez. Os ids da regra e da
+// melhoria da mesa são o RELÓGIO em base 36 depois do prefixo, e casam pelo prefixo: casar pelo começo do
+// relógio (já foi `dmv`) deixava de casar quando ele virava, e a mesma rota passava a contar uma vez por id.
+var numberInPath = regexp.MustCompile(`/(\d+|[0-9a-f]{8}-[0-9a-f-]{27}|(?:regra|melhoria-da-mesa)-[0-9a-z]+)(/|$)`)
 
 // check fecha a janela e devolve o que gravou sem avisar e, à parte, a projeção gravada sem fato (ver
 // journal_watch_test.go): cada guarda tem a própria linha de base.
