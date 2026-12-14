@@ -292,7 +292,9 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   projeção dele; ele não se tira das linhas que o gesto gravou (o porquê está
   no APRENDIZADOS.md). A gênese é a ficha inteira, linha a linha, lida das
   tabelas pela transação do gesto (`db.CharacterRows`), e por isso o fato da
-  ficha só se grava DENTRO de um gesto: fora dele, o `domain/sheet` recusa.
+  ficha só se grava DENTRO de um gesto: fora dele, o `domain/sheet` recusa,
+  e o `TestNoRouteRecordsASheetFactOutsideAGesture` acusa pelo grafo de
+  chamadas a rota que chegaria lá sem gesto.
   Os fatos moram em `domain/sheet/character_facts.go`, e a projeção deles é o
   único código que grava o que eles dizem. Os gestos da ficha que ainda
   gravam as tabelas direto estão na linha de base do guarda abaixo, e saem
