@@ -67,10 +67,7 @@ func (s Scene) respondEncounter(
 		return
 	}
 
-	s.deps.WritePage(w, r, http.StatusOK, ui.Page{
-		Title: "Encontros · Mesa do Mestre · Tormenta 20",
-		Shape: ui.ShellBare,
-	}, masterFrame("encontros", "Encontros", copyEncounterButton(), encountersScene(v)))
+	s.deps.WritePage(w, r, http.StatusOK, masterPage("Encontros", copyEncounterButton()), masterFrame("encontros", encountersScene(v)))
 }
 
 // draftFromRequest lê o encontro da URL na carga fria e dos SINAIS no remendo.

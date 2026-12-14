@@ -1,9 +1,6 @@
 package specimen
 
-import (
-	"t20engine/serve/web/ds"
-	"t20engine/serve/web/ui"
-)
+import "t20engine/serve/web/ds"
 
 // A FOLHA VIVA desenha o kit inteiro uma vez, no modo que o seletor escolhe, dividido
 // em seções: cada peça com o nome, quando usar e a amostra.
@@ -11,18 +8,8 @@ import (
 // Uma visita mede um modo só, e por isso o registro `appearance_scenes.json` tem esta
 // página duas vezes, uma por modo. É ali que o kit é medido no escuro, e tirar a
 // segunda linha deixaria o escuro sem guarda, sem nada avisar.
-templ specimen(mode ui.ColorMode) {
+templ specimen() {
 	<div class="ds-specimen">
-		<header class="ds-header">
-			<a href="/" class="ds-header-back" aria-label="Voltar para o início">
-				@ui.Icon("ChevronLeft", "ds-icon")
-			</a>
-			<h1 class="ds-header-title">Sistema</h1>
-			<div class="ds-header-acts">
-				@ui.BookSearchButton()
-				@ds.ColorModeSwitch(mode, "/sistema")
-			</div>
-		</header>
 		@ds.SectionNav("Seções do kit") {
 			for _, section := range specimenSections {
 				@ds.BottomNavItem(templ.SafeURL("#"+section.ID), "", false, nil) {

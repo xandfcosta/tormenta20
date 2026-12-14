@@ -172,9 +172,9 @@ const openFinder = `document.getElementById('finder').open || document.getElemen
 	`document.getElementById('finder-field').select()`
 
 // BookSearchButton é a lupa da barra do topo: abre o mesmo buscador do ⌃K, para
-// quem não tem teclado — no celular, o atalho não existe. Cada cena desenha a
-// própria barra, então cada barra a põe; o
-// `TestEverySceneTopBarOpensTheBookSearch` reprova a que ficar sem ela.
+// quem não tem teclado — no celular, o atalho não existe. A barra da casca densa
+// a põe, e cada cena de barra própria (o Hub, a ficha, a Mesa) também; o
+// `TestEverySceneTopBarOpensTheBookSearch` reprova a barra que ficar sem ela.
 //
 // Ela vai ANTES das ações da tela, e não depois: a borda direita é de quem já
 // estava lá (o +, o ⋯, o sair), e o gesto que a pessoa já conhece não muda de

@@ -80,10 +80,12 @@ func (s Scene) handleList(w http.ResponseWriter, r *http.Request) {
 	}
 
 	s.deps.WritePage(w, r, http.StatusOK, ui.Page{
-		Title: "Campanhas · Tormenta 20",
-		// `ui.ShellBare`: esta cena desenha o próprio cabeçalho, porque ele carrega
-		// as ações. A casca densa poria um segundo `<h1>` acima.
-		Shape: ui.ShellBare,
+		Title:         "Campanhas · Tormenta 20",
+		Shape:         ui.ShellDenseEdge,
+		VisibleTitle:  "Campanhas",
+		Back:          "/",
+		BackLabel:     "o início",
+		HeaderActions: listActions(),
 	}, SceneBody(view))
 }
 
@@ -589,10 +591,13 @@ func (s Scene) redrawPlacesWithError(w http.ResponseWriter, r *http.Request, id 
 
 func (s Scene) writeOnePage(w http.ResponseWriter, r *http.Request, status int, v oneView) {
 	s.deps.WritePage(w, r, status, ui.Page{
-		Title: v.Name,
-		// `ui.ShellBare`: a cena desenha o próprio cabeçalho, porque o `<h1>` é o
-		// nome da campanha, abaixo da barra.
-		Shape: ui.ShellBare,
+		Title:        v.Name,
+		Shape:        ui.ShellDenseEdge,
+		VisibleTitle: "Campanha",
+		Back:         "/campanhas",
+		BackLabel:    "Campanhas",
+		// A barra só diz onde se está: o `<h1>` é o nome da campanha, logo abaixo.
+		TitleIsNotTheHeading: true,
 		// O sinal é só de INTERAÇÃO — o aviso do interruptor. Nada de estado da
 		// aplicação: a aba vem da URL e o resto vem desenhado.
 		Signals: "{rule_error: ''}",

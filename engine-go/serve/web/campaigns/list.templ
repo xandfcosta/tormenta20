@@ -15,13 +15,12 @@ import (
 // mesa" —, e não um crachá, que mudava a altura do cartão (revisão do dono).
 
 templ SceneBody(v listView) {
-	<div id="campaigns-scene" class="ds-camps-scene">
+	<div id="campaigns-scene" class="ds-camps-scene" data-signals={ fmt.Sprintf("{search: %q, role: %q}", v.Search, v.Role) }>
 		@listBody(v)
 	</div>
 }
 
 templ listBody(v listView) {
-	@listBar(v)
 	<div class="ds-camps">
 		if !v.HasAny {
 			@ds.Empty("Nenhuma campanha ainda", "Comece a sua, ou entre numa com o link que o mestre enviou.") {
@@ -49,25 +48,14 @@ templ listBody(v listView) {
 	</div>
 }
 
-// listBar é o cabeçalho: a seta para o início, o título, e Entrar numa mesa e
-// Nova campanha à direita. Ele é da cena, e não da casca, porque carrega as duas
-// ações.
-templ listBar(v listView) {
-	<header class="ds-header" data-signals={ fmt.Sprintf("{search: %q, role: %q}", v.Search, v.Role) }>
-		<a href="/" class="ds-header-back" aria-label="Voltar para o início">
-			@ui.Icon("ChevronLeft", "ds-icon")
-		</a>
-		<h1 class="ds-header-title">Campanhas</h1>
-		<span class="ds-header-acts">
-			@ui.BookSearchButton()
-			<a href="/campanhas/entrar" class="ds-button" data-variant="secondary" data-icon aria-label="Entrar numa mesa" title="Entrar numa mesa">
-				@ui.Icon("UserPlus", "ds-icon")
-			</a>
-			<a href="/campanhas/nova" class="ds-button" data-icon aria-label="Nova campanha" title="Nova campanha">
-				@ui.Icon("Plus", "ds-icon")
-			</a>
-		</span>
-	</header>
+// listActions são as ações da barra da casca: Entrar numa mesa e Nova campanha.
+templ listActions() {
+	<a href="/campanhas/entrar" class="ds-button" data-variant="secondary" data-icon aria-label="Entrar numa mesa" title="Entrar numa mesa">
+		@ui.Icon("UserPlus", "ds-icon")
+	</a>
+	<a href="/campanhas/nova" class="ds-button" data-icon aria-label="Nova campanha" title="Nova campanha">
+		@ui.Icon("Plus", "ds-icon")
+	</a>
 }
 
 // listTools é a busca e o filtro de papel. A busca vai ao servidor: a regra de

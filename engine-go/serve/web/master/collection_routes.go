@@ -35,10 +35,7 @@ func (s Scene) handleCollection(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	s.deps.WritePage(w, r, http.StatusOK, ui.Page{
-		Title: tabLabel(v.Aba) + " · Mesa do Mestre · Tormenta 20",
-		Shape: ui.ShellBare,
-	}, masterFrame(v.Aba, tabLabel(v.Aba), nil, collectionScene(v)))
+	s.deps.WritePage(w, r, http.StatusOK, masterPage(tabLabel(v.Aba), nil), masterFrame(v.Aba, collectionScene(v)))
 }
 
 // filtersFromURL lê os crachás que a consulta pede, só os DA ABA: `?circulo=2&circulo=3`

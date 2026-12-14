@@ -39,9 +39,12 @@ func (s Scene) handleCharacters(w http.ResponseWriter, r *http.Request) {
 	}
 
 	s.deps.WritePage(w, r, http.StatusOK, ui.Page{
-		Title: "Personagens · Tormenta 20",
-		// `ui.ShellBare`: a cena desenha o próprio cabeçalho, que carrega a forja.
-		Shape: ui.ShellBare,
+		Title:         "Personagens · Tormenta 20",
+		Shape:         ui.ShellDenseEdge,
+		VisibleTitle:  "Personagens",
+		Back:          "/",
+		BackLabel:     "o início",
+		HeaderActions: castActions(view),
 	}, SceneBody(view))
 }
 

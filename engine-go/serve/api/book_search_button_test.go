@@ -12,7 +12,7 @@ import (
 // TODA BARRA DO TOPO ABRE A BUSCA DO LIVRO.
 //
 // O ⌃K não existe no celular: sem o botão, quem joga pelo telefone não tem como chegar ao buscador. O botão
-// mora na barra do topo de cada cena, e cada cena desenha a própria barra — por isso a varredura é pelo
+// mora na barra da casca densa e nas barras de outra forma que as cenas desenham — por isso a varredura é pelo
 // REGISTRO de aparência, e não pela lista de barras que alguém lembrou de escrever.
 //
 // A barra é a PRIMEIRA `<header>` da página. O botão se reconhece pelo nome acessível, que é o que o leitor

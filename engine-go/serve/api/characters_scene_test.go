@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"net/http"
 	"strconv"
 	"strings"
 	"t20engine/domain/sheet"
@@ -123,19 +124,13 @@ func TestWithAnEmptyCastTheEmptyStateLeadsToTheForge(t *testing.T) {
 }
 
 // Com heróis, a forja é o + do cabeçalho — e ele é um link de verdade, que o
-// clique do meio e o "abrir em nova aba" alcançam.
+// clique do meio e o "abrir em nova aba" alcançam. A PÁGINA inteira, e não o
+// corpo da cena: a barra é da casca.
 func TestWithHeroesTheHeaderPlusLeadsToTheForge(t *testing.T) {
 	s, eu := novaCenaDeHerois(t)
 	seedCharacterAtLevel(t, s, eu.ID, "Thalen", "Guerreiro", 5, -4, 5)
 
-	v, err := characters.New(s.sceneCore()).Load(context.Background(), eu.ID, "")
-	if err != nil {
-		t.Fatalf("carregar: %v", err)
-	}
-	html, err := ui.RenderFragment(t.Context(), characters.SceneBody(v))
-	if err != nil {
-		t.Fatalf("render: %v", err)
-	}
+	html := askScene(t, s, eu.ID, http.MethodGet, "/personagens").Body.String()
 	if !strings.Contains(html, `<a href="/personagens/nova" class="ds-button" data-icon aria-label="Forjar um herói"`) {
 		t.Error("o cabeçalho não traz o + que leva à forja")
 	}

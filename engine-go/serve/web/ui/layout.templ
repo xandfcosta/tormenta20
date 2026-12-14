@@ -40,9 +40,17 @@ type Page struct {
 	// Title é sempre o do `<title>`. O que aparece na TELA depende da Forma.
 	Title string
 	Shape ShellShape
-	// VisibleTitle e Voltar são da casca DENSA.
+	// VisibleTitle, Back, HeaderActions e TitleIsNotTheHeading são da barra das
+	// cascas DENSAS.
 	VisibleTitle string
 	Back         string
+	// HeaderActions são as ações da tela na barra, depois da lupa da busca do
+	// livro: o + das listas, o copiar link dos Encontros. Nulo não desenha nada.
+	HeaderActions templ.Component
+	// TitleIsNotTheHeading tira o `<h1>` do título da barra, quando o `<h1>` da
+	// página é outro: na Campanha, a barra diz onde se está e o `<h1>` é o nome
+	// dela, logo abaixo.
+	TitleIsNotTheHeading bool
 	// NoClientState marca a superfície que não pode ter sinal NEM `data-init`
 	// — hoje só a PORTA. Um sinal é estado do cliente e o Datastar o serializa em
 	// TODA requisição seguinte, então qualquer estado ali faria a senha viajar de
@@ -111,7 +119,7 @@ func ParseColorMode(raw string) ColorMode {
 	return ColorModeSystem
 }
 
-// ShellShape são as três posturas da casca, e elas se excluem — um campo em vez
+// ShellShape são as posturas da casca, e elas se excluem — um campo em vez
 // de dois títulos opcionais, porque "TituloVisivel vazio E TituloDaCena cheio" é
 // um estado que não deveria ser representável.
 type ShellShape string
@@ -124,6 +132,10 @@ const (
 	// ui.ShellDense é o cabeçalho compacto das telas de conteúdo: voltar + título
 	// pequeno, `px-4 py-4`.
 	ShellDense ShellShape = "densa"
+	// ui.ShellDenseEdge é a mesma barra sobre um conteúdo SEM margem: a cena
+	// arruma o próprio espaço — uma busca presa no topo, um menu lateral, uma
+	// barra de seções — e o `px-4 py-4` a deslocaria da borda.
+	ShellDenseEdge ShellShape = "densa-rente"
 	// ui.ShellTitled é a TELA-TÍTULO, sem link de voltar: ela desenha a própria
 	// marca. É a forma do Hub e a da PORTA: quem está fora não tem para onde voltar.
 	ShellTitled ShellShape = "titulo"
@@ -195,7 +207,7 @@ templ Layout(p Page, body templ.Component) {
 				if p.BackupWhen != "" {
 					@backupStrip(p.BackupWhen)
 				}
-				if p.Shape == ShellDense {
+				if p.Shape == ShellDense || p.Shape == ShellDenseEdge {
 					@denseHeader(p)
 				}
 				<div
@@ -235,11 +247,16 @@ templ denseHeader(p Page) {
 		<a href={ templ.SafeURL(p.Back) } class="ds-header-back" aria-label={ backLabelOf(p) } title={ backLabelOf(p) }>
 			@Icon("ChevronLeft", "ds-icon")
 		</a>
-		if p.VisibleTitle != "" {
+		if p.VisibleTitle != "" && p.TitleIsNotTheHeading {
+			<p class="ds-header-title">{ p.VisibleTitle }</p>
+		} else if p.VisibleTitle != "" {
 			<h1 class="ds-header-title">{ p.VisibleTitle }</h1>
 		}
 		<span class="ds-header-acts">
 			@BookSearchButton()
+			if p.HeaderActions != nil {
+				@p.HeaderActions
+			}
 		</span>
 	</header>
 }
