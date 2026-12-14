@@ -6,12 +6,20 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+
+	"t20engine/app/journal"
 	"t20engine/infra/httpio"
 )
 
 type ctxKey int
 
 const userCtxKey ctxKey = iota
+
+// withUser guarda a conta do pedido para quem responde e, para o diário, como
+// quem fez o gesto: os dois saem do mesmo lugar para nunca divergirem.
+func withUser(ctx context.Context, user AuthUser) context.Context {
+	return journal.WithActor(context.WithValue(ctx, userCtxKey, user), user.ID)
+}
 
 // requireAuth confere a sessão (cookie ou Bearer), carrega o usuário e guarda o
 // `AuthUser` no contexto. Token que verifica contra usuário apagado é recusado.
@@ -22,8 +30,7 @@ func (s *Server) requireAuth(next http.Handler) http.Handler {
 			httpio.WriteError(w, http.StatusUnauthorized, err.Error())
 			return
 		}
-		ctx := context.WithValue(r.Context(), userCtxKey, user)
-		next.ServeHTTP(w, r.WithContext(ctx))
+		next.ServeHTTP(w, r.WithContext(withUser(r.Context(), user)))
 	})
 }
 
@@ -72,7 +79,7 @@ func (s *Server) requirePage(next http.Handler) http.Handler {
 			http.Redirect(w, r, "/entrar?redirect="+url.QueryEscape(alvoOriginal(r)), http.StatusSeeOther)
 			return
 		}
-		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), userCtxKey, user)))
+		next.ServeHTTP(w, r.WithContext(withUser(r.Context(), user)))
 	})
 }
 
