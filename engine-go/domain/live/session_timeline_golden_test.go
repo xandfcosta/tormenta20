@@ -119,11 +119,7 @@ func TestEverySessionPartIsInTheGoldenTimeline(t *testing.T) {
 			present[key] = true
 		}
 	}
-	want := []string{changedEntriesKey}
-	for _, part := range sessionParts {
-		want = append(want, part.key)
-	}
-	for _, key := range want {
+	for _, key := range sessionShape.Keys() {
 		if !present[key] {
 			t.Errorf("a parte %q da sessão não tem passo gesture-result em %s. Campo NOVO: acrescente ao FIM um "+
 				"passo que a mude, com os campos de dentro preenchidos. Campo RENOMEADO: os fatos gravados dizem o "+

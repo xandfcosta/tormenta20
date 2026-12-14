@@ -54,6 +54,9 @@ var permitidos = map[string]bool{
 	// depender dele não cria fronteira errada nenhuma — que é exatamente a
 	// justificativa da `platform`, por outro caminho.
 	"t20engine/infra/events": true,
+	// A MÁQUINA DO FATO DE RESULTADO compara e escreve campos pelo JSON, e não conhece regra nenhuma. Entra
+	// pela mesma razão do vocabulário: o `TestThePartsMachineImportsNothing` a mantém folha.
+	"t20engine/infra/parts": true,
 	// O NÚCLEO DE ECS é shared kernel, e entra pela MESMA razão do vocabulário
 	// acima: ele não sabe o que é Tormenta — não há atributo, perícia nem peça
 	// nele —, e a redação do tabuleiro roda como sistemas sobre um mundo dele

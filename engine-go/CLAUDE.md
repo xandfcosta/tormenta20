@@ -55,6 +55,7 @@ engine-go/
 │   ├── httpio/   a borda HTTP: responder, ler corpo, comprimir
 │   ├── wire/     a fronteira SEM transporte — é o que o domain alcança
 │   ├── events/   o barramento tipado
+│   ├── parts/    o que mudou entre dois estados, para o fato de resultado do diário
 │   └── secret/   o sorteio do token que alguém recebe por link
 ├── convention/ os guardas que não são de pacote nenhum
 ├── parity/     os oráculos de ficha

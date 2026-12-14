@@ -84,8 +84,8 @@ func TestAChangedRowTravelsAloneWhenTheQueueKeepsItsOrder(t *testing.T) {
 		t.Fatalf("o PV do Ogro levou %v; devia levar só a linha dele", fact.Parts)
 	}
 	var rows map[string]InitiativeEntry
-	if err := json.Unmarshal(fact.Parts[changedEntriesKey], &rows); err != nil || len(rows) != 1 || rows["b"].HpCurrent == nil {
-		t.Errorf("as linhas mudadas deviam ser só o Ogro, e vieram %s", fact.Parts[changedEntriesKey])
+	if err := json.Unmarshal(fact.Parts["entries"], &rows); err != nil || len(rows) != 1 || rows["b"].HpCurrent == nil {
+		t.Errorf("as linhas mudadas deviam ser só o Ogro, e vieram %s", fact.Parts["entries"])
 	}
 }
 
