@@ -16,6 +16,7 @@ import (
 	sqlite3 "modernc.org/sqlite/lib"
 
 	"t20engine/infra/events"
+	"t20engine/infra/journal"
 )
 
 // TODA GRAVAÇÃO QUE A MESA MOSTRA PUBLICA O EVENTO DELA (ALE-639).
@@ -106,12 +107,23 @@ func newWriteWatch(t *testing.T, path string) *writeWatch {
 
 // observe pendura os ganchos numa conexão do pool. A linha gravada fica PENDENTE na conexão até a
 // transação dela fechar: o commit a conta, e o rollback a esquece — o ritual que falha e desfaz a cobrança
-// gravou e voltou atrás, e não mudou nada que a Mesa mostre.
+// gravou e voltou atrás, e não mudou nada que a Mesa mostre. O ponto de retorno desfeito esquece o que se
+// gravou depois dele, pela mesma razão (ver savepoint_watch_test.go).
 func (w *writeWatch) observe(conn sqlite.HookRegisterer) {
-	var pending []tableWrite
-	var commit unjournaledCommit
-	unknown := map[string]bool{}
+	var txLog connectionLog
 	conn.RegisterPreUpdateHook(func(data sqlite.SQLitePreUpdateData) {
+		// A TABELA TEMPORÁRIA não é do app: é por ela que chega o aviso do ponto de retorno (ver
+		// savepoint_watch_test.go).
+		if data.DatabaseName == "temp" {
+			// O `New` escreve no próprio elemento da fatia, e não através de um ponteiro passado nele.
+			step := make([]any, 1)
+			if data.TableName == savepointMarks && data.Op == sqlite3.SQLITE_INSERT && data.New(step...) == nil {
+				if value, ok := step[0].(int64); ok {
+					txLog.step(journal.SavepointStep(value))
+				}
+			}
+			return
+		}
 		columns := w.columns[data.TableName]
 		values := make([]any, len(columns))
 		if data.Op == sqlite3.SQLITE_DELETE {
@@ -129,24 +141,35 @@ func (w *writeWatch) observe(conn sqlite.HookRegisterer) {
 				return
 			}
 		}
-		commit.see(data.TableName, columns, before, values, data.Op == sqlite3.SQLITE_DELETE)
-		row := map[string]int64{}
-		for i, column := range columns {
-			if id, ok := values[i].(int64); ok {
-				row[column] = id
-			}
-		}
-		write, seen := targetOf(data.TableName, row, columns)
-		switch {
-		case !seen:
-		case write.table == "":
-			unknown[data.TableName] = true
-		default:
-			pending = append(pending, write)
-		}
+		txLog.rows = append(txLog.rows, observedRow{
+			table: data.TableName, columns: columns, before: before, values: values,
+			died: data.Op == sqlite3.SQLITE_DELETE,
+		})
 	})
 	conn.RegisterCommitHook(func() int32 {
+		var pending []tableWrite
+		var commit unjournaledCommit
+		unknown := map[string]bool{}
+		for _, row := range txLog.rows {
+			commit.see(row.table, row.columns, row.before, row.values, row.died)
+			ids := map[string]int64{}
+			for i, column := range row.columns {
+				if id, ok := row.values[i].(int64); ok {
+					ids[column] = id
+				}
+			}
+			write, seen := targetOf(row.table, ids, row.columns)
+			switch {
+			case !seen:
+			case write.table == "":
+				unknown[row.table] = true
+			default:
+				pending = append(pending, write)
+			}
+		}
+		txLog = connectionLog{}
 		w.mu.Lock()
+		defer w.mu.Unlock()
 		if w.inFlight > 0 {
 			w.writes = append(w.writes, pending...)
 			w.unjournaled = append(w.unjournaled, commit.unjournaled()...)
@@ -154,13 +177,9 @@ func (w *writeWatch) observe(conn sqlite.HookRegisterer) {
 				w.unknown[table] = true
 			}
 		}
-		w.mu.Unlock()
-		pending, unknown, commit = nil, map[string]bool{}, unjournaledCommit{}
 		return 0
 	})
-	conn.RegisterRollbackHook(func() {
-		pending, unknown, commit = nil, map[string]bool{}, unjournaledCommit{}
-	})
+	conn.RegisterRollbackHook(func() { txLog = connectionLog{} })
 }
 
 // targetOf diz que alvo a linha gravada toca. `seen` falso é a tabela que a Mesa não mostra; `seen`
@@ -216,7 +235,7 @@ func (w *writeWatch) everyRequest(next http.Handler) http.Handler {
 			return
 		}
 		w.begin()
-		next.ServeHTTP(rw, r)
+		next.ServeHTTP(rw, r.WithContext(journal.WithSavepointObserver(r.Context(), w.markSavepoint)))
 		unannounced, unjournaled := w.check(r.Method, r.URL.Path)
 		for _, violation := range unannounced {
 			recordViolation(violation)

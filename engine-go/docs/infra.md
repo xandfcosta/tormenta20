@@ -333,7 +333,10 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   acusa a projeção gravada sem fato, com o fato em outro commit ou com um fato
   que não a grava. O `factCoverage` diz, por tipo de fato, as tabelas e as
   colunas que a aplicação dele grava, e o tipo que não está lá é acusado pelo
-  nome. A linha de
+  nome. O que o ponto de retorno de um gesto aninhado desfez não conta: o
+  `journal` avisa cada passo dele ao observador do pedido
+  (`journal.WithSavepointObserver`), e o guarda esquece o que se gravou
+  depois do ponto desfeito. A linha de
   base (`serve/api/testdata/journal_baseline.txt`) são os gestos que ainda não
   falam em fatos; ela só encolhe, e o event sourcing entra na `main` com ela
   vazia. As projeções que ele cobre estão no `journaledProjections`, e uma

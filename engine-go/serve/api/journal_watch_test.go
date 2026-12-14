@@ -1,7 +1,9 @@
 package api
 
 import (
+	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"reflect"
 	"slices"
@@ -10,6 +12,8 @@ import (
 	"testing"
 
 	"t20engine/infra/db"
+	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 )
 
 // TODA GRAVAÇÃO NA PROJEÇÃO ENTRA NO MESMO COMMIT QUE O FATO QUE A EXPLICA.
@@ -316,6 +320,43 @@ func TestEveryProjectionWriteCommitsWithItsFact(t *testing.T) {
 		mustExec(t, tx, project, sessionID)
 	}); !slices.ContainsFunc(got, func(v string) bool { return strings.Contains(v, "fato sonda") }) {
 		t.Errorf("o fato de tipo desconhecido deu %q; o guarda devia acusá-lo pelo nome", got)
+	}
+
+	// O FATO QUE O PONTO DE RETORNO DESFEZ não absolve: o gesto de dentro falhou, e só a sessão do de fora ficou.
+	// Com o de dentro bem-sucedido, o mesmo fato absolve, e é o controle de que a sonda grava o que deve.
+	ctx := journal.WithSavepointObserver(t.Context(), watch.markSavepoint)
+	errInner := errors.New("o gesto de dentro falhou")
+	innerFact := func(fails bool) []string {
+		watch.begin()
+		err := journal.InGesture(ctx, f.s.db, f.s.queries, "sonda", func(ctx context.Context, _ *sqlcgen.Queries) error {
+			if _, err := journal.ConnOf(ctx, f.s.db).ExecContext(ctx, project, sessionID); err != nil {
+				return err
+			}
+			inner := journal.InGesture(ctx, f.s.db, f.s.queries, "sonda de dentro", func(ctx context.Context, _ *sqlcgen.Queries) error {
+				if _, err := journal.ConnOf(ctx, f.s.db).ExecContext(ctx, fact, sessionID, "gesture-result"); err != nil {
+					return err
+				}
+				if fails {
+					return errInner
+				}
+				return nil
+			})
+			if errors.Is(inner, errInner) {
+				return nil
+			}
+			return inner
+		})
+		if err != nil {
+			t.Fatalf("o gesto da sonda: %v", err)
+		}
+		_, got := watch.check("POST", "/sonda")
+		return got
+	}
+	if got := innerFact(false); len(got) != 0 {
+		t.Errorf("o fato do gesto de dentro que DEU CERTO foi acusado: %q", got)
+	}
+	if got := innerFact(true); len(got) == 0 {
+		t.Errorf("o fato que o ponto de retorno desfez absolveu a sessão do gesto de fora; o guarda devia acusá-la")
 	}
 }
 

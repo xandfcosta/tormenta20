@@ -141,19 +141,28 @@ func (g *openGesture) nested(ctx context.Context, which string, work func(contex
 	if _, err := g.tx.ExecContext(ctx, "SAVEPOINT "+point); err != nil {
 		return fmt.Errorf("marcar o ponto de retorno de %s: %w", which, err)
 	}
+	if err := tellSavepoint(ctx, g.tx, SavepointOpened); err != nil {
+		return err
+	}
 	queued := len(g.after)
 	if err := work(ctx, g.q); err != nil {
 		g.after = g.after[:queued]
 		if _, undo := g.tx.ExecContext(ctx, "ROLLBACK TO "+point); undo != nil {
 			return errors.Join(err, fmt.Errorf("desfazer %s: %w", which, undo))
 		}
+		if undo := tellSavepoint(ctx, g.tx, SavepointUndone); undo != nil {
+			return errors.Join(err, undo)
+		}
 		if _, release := g.tx.ExecContext(ctx, "RELEASE "+point); release != nil {
 			return errors.Join(err, fmt.Errorf("soltar o ponto de retorno de %s: %w", which, release))
+		}
+		if release := tellSavepoint(ctx, g.tx, SavepointReleased); release != nil {
+			return errors.Join(err, release)
 		}
 		return err
 	}
 	if _, err := g.tx.ExecContext(ctx, "RELEASE "+point); err != nil {
 		return fmt.Errorf("soltar o ponto de retorno de %s: %w", which, err)
 	}
-	return nil
+	return tellSavepoint(ctx, g.tx, SavepointReleased)
 }
