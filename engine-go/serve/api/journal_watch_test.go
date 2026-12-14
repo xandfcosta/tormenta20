@@ -2,10 +2,7 @@ package api
 
 import (
 	"fmt"
-	"os"
 	"reflect"
-	"sort"
-	"strings"
 	"sync"
 	"testing"
 )
@@ -103,54 +100,15 @@ func recordJournalViolation(v string) {
 // projeção sem o fato. Só encolhe, e a branch entra na `main` com ela vazia.
 const journalBaseline = "testdata/journal_baseline.txt"
 
-// reportJournalWatch reprova a suíte com o que gravou a projeção sem fato, como
-// o `reportWriteWatch`: depois de todos os testes, e só na rodada inteira.
+// reportJournalWatch reprova a suíte com o que gravou a projeção sem fato, pelo mesmo juiz do
+// `reportWriteWatch`. A violação já é a chave: ela não leva detalhe que mude de rodada para rodada.
 func reportJournalWatch(code int) int {
 	journalViolationsM.Lock()
 	defer journalViolationsM.Unlock()
-	if filtered() {
-		return code
-	}
-	baseline := map[string]bool{}
-	if raw, err := os.ReadFile(journalBaseline); err == nil {
-		for _, line := range strings.Split(string(raw), "\n") {
-			if line = strings.TrimSpace(line); line != "" && !strings.HasPrefix(line, "#") {
-				baseline[line] = true
-			}
-		}
-	}
-	var fresh, stale []string
-	for v := range journalViolations {
-		if !baseline[v] {
-			fresh = append(fresh, v)
-		}
-	}
-	for v := range baseline {
-		if !journalViolations[v] {
-			stale = append(stale, v)
-		}
-	}
-	if len(fresh) == 0 && len(stale) == 0 {
-		return code
-	}
-	sort.Strings(fresh)
-	sort.Strings(stale)
-	fmt.Fprintf(os.Stderr, "\n--- FAIL: TestEveryProjectionWriteCommitsWithItsFact\n")
-	if len(fresh) > 0 {
-		fmt.Fprintf(os.Stderr, "    %d pedidos gravaram a projeção sem o fato no mesmo commit, e a linha do tempo "+
-			"deixaria de refazer a sessão (ver o cabeçalho de journal_watch_test.go):\n", len(fresh))
-		for _, v := range fresh {
-			fmt.Fprintf(os.Stderr, "    %s\n", v)
-		}
-	}
-	if len(stale) > 0 {
-		fmt.Fprintf(os.Stderr, "    %d linhas de %s deixaram de violar: tire-as de lá (a base só encolhe):\n",
-			len(stale), journalBaseline)
-		for _, v := range stale {
-			fmt.Fprintf(os.Stderr, "    %s\n", v)
-		}
-	}
-	return 1
+	return judgeBaseline(code, journalViolations, func(v string) string { return v }, journalBaseline,
+		"TestEveryProjectionWriteCommitsWithItsFact",
+		"pedidos gravaram a projeção sem o fato no mesmo commit, e a linha do tempo deixaria de "+
+			"refazer a sessão (ver o cabeçalho de journal_watch_test.go)")
 }
 
 // O GUARDA acusa o que veio medir: a projeção gravada sem fato, e a gravada com
@@ -168,7 +126,7 @@ func TestEveryProjectionWriteCommitsWithItsFact(t *testing.T) {
 	if _, err := f.s.db.Exec(project, sessionID); err != nil {
 		t.Fatalf("gravar a sessão: %v", err)
 	}
-	if got := watch.check("POST", "/sonda"); !hasJournalViolation(got) {
+	if _, got := watch.check("POST", "/sonda"); len(got) == 0 {
 		t.Errorf("a sessão gravada sem fato deu %q; o guarda devia acusá-la", got)
 	}
 
@@ -179,7 +137,7 @@ func TestEveryProjectionWriteCommitsWithItsFact(t *testing.T) {
 	if _, err := f.s.db.Exec(project, sessionID); err != nil {
 		t.Fatalf("gravar a sessão: %v", err)
 	}
-	if got := watch.check("POST", "/sonda"); !hasJournalViolation(got) {
+	if _, got := watch.check("POST", "/sonda"); len(got) == 0 {
 		t.Errorf("o fato e a sessão em commits SEPARADOS deram %q; o guarda devia acusar a sessão", got)
 	}
 
@@ -197,16 +155,7 @@ func TestEveryProjectionWriteCommitsWithItsFact(t *testing.T) {
 	if err := tx.Commit(); err != nil {
 		t.Fatalf("fechar a transação: %v", err)
 	}
-	if got := watch.check("POST", "/sonda"); hasJournalViolation(got) {
+	if _, got := watch.check("POST", "/sonda"); len(got) != 0 {
 		t.Errorf("o fato e a sessão no MESMO commit foram acusados: %q", got)
 	}
-}
-
-func hasJournalViolation(violations []string) bool {
-	for _, v := range violations {
-		if strings.Contains(v, "sem um fato no mesmo commit") {
-			return true
-		}
-	}
-	return false
 }

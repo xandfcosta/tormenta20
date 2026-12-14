@@ -217,12 +217,12 @@ func (w *writeWatch) everyRequest(next http.Handler) http.Handler {
 		}
 		w.begin()
 		next.ServeHTTP(rw, r)
-		for _, violation := range w.check(r.Method, r.URL.Path) {
-			if hasJournalViolation([]string{violation}) {
-				recordJournalViolation(violation)
-				continue
-			}
+		unannounced, unjournaled := w.check(r.Method, r.URL.Path)
+		for _, violation := range unannounced {
 			recordViolation(violation)
+		}
+		for _, violation := range unjournaled {
+			recordJournalViolation(violation)
 		}
 	})
 }
@@ -265,8 +265,9 @@ func (w *writeWatch) drain() []events.Target {
 // numberInPath troca os ids do endereço por `{n}`, para a mesma rota contar uma vez.
 var numberInPath = regexp.MustCompile(`/(\d+|[0-9a-f]{8}-[0-9a-f-]{27}|[a-z-]+-dmv[0-9a-z]+)(/|$)`)
 
-// check fecha a janela e devolve o que gravou sem avisar.
-func (w *writeWatch) check(method, path string) []string {
+// check fecha a janela e devolve o que gravou sem avisar e, à parte, a projeção gravada sem fato (ver
+// journal_watch_test.go): cada guarda tem a própria linha de base.
+func (w *writeWatch) check(method, path string) (unannounced, unjournaled []string) {
 	published := w.drain()
 	w.mu.Lock()
 	w.inFlight--
@@ -278,9 +279,9 @@ func (w *writeWatch) check(method, path string) []string {
 			w.writes, w.unknown, w.unjournaled = nil, map[string]bool{}, nil
 		}
 		w.mu.Unlock()
-		return nil
+		return nil, nil
 	}
-	writes, unknown, unjournaled := w.writes, w.unknown, w.unjournaled
+	writes, unknown, projections := w.writes, w.unknown, w.unjournaled
 	w.writes, w.unknown, w.unjournaled = nil, map[string]bool{}, nil
 	w.mu.Unlock()
 	var violations []string
@@ -296,7 +297,7 @@ func (w *writeWatch) check(method, path string) []string {
 		violations = append(violations, fmt.Sprintf("%s grava em %s sem publicar o evento do alvo dela (%s; publicou %s)",
 			route, write.table, write.describe(), describeTargets(published)))
 	}
-	return append(violations, unjournaledViolations(route, unjournaled)...)
+	return violations, unjournaledViolations(route, projections)
 }
 
 func (w tableWrite) describe() string {
@@ -349,13 +350,24 @@ func violationKey(v string) string {
 func reportWriteWatch(code int) int {
 	watchViolationsM.Lock()
 	defer watchViolationsM.Unlock()
-	// A suíte FILTRADA (`-run`) não exercita tudo: ela não pode dizer que um par da base saiu. Só a
-	// rodada inteira julga a linha de base.
+	return judgeBaseline(code, watchViolations, violationKey, writeWatchBaseline,
+		"TestEveryWriteTheTableShowsPublishesItsEvent",
+		"gravações que a Mesa mostra não publicaram o evento delas, e a tela de quem está "+
+			"na Mesa ficaria parada (ver o cabeçalho de write_watch_test.go)")
+}
+
+// judgeBaseline confronta as violações de uma rodada com a linha de base de um guarda: reprova a violação
+// NOVA e a linha da base que deixou de violar, porque a base só encolhe. `keyOf` tira da violação o detalhe
+// que muda de rodada para rodada, e a chave é o que a base guarda.
+//
+// A suíte FILTRADA (`-run`) não exercita tudo: ela não pode dizer que um par da base saiu. Só a rodada
+// inteira julga a linha de base.
+func judgeBaseline(code int, violations map[string]bool, keyOf func(string) string, path, test, freshMeaning string) int {
 	if filtered() {
 		return code
 	}
 	baseline := map[string]bool{}
-	if raw, err := os.ReadFile(writeWatchBaseline); err == nil {
+	if raw, err := os.ReadFile(path); err == nil {
 		for _, line := range strings.Split(string(raw), "\n") {
 			if line = strings.TrimSpace(line); line != "" && !strings.HasPrefix(line, "#") {
 				baseline[line] = true
@@ -364,8 +376,8 @@ func reportWriteWatch(code int) int {
 	}
 	var fresh, stale []string
 	violated := map[string]bool{}
-	for v := range watchViolations {
-		key := violationKey(v)
+	for v := range violations {
+		key := keyOf(v)
 		violated[key] = true
 		if !baseline[key] {
 			fresh = append(fresh, v)
@@ -381,17 +393,16 @@ func reportWriteWatch(code int) int {
 	}
 	sort.Strings(fresh)
 	sort.Strings(stale)
-	fmt.Fprintf(os.Stderr, "\n--- FAIL: TestEveryWriteTheTableShowsPublishesItsEvent\n")
+	fmt.Fprintf(os.Stderr, "\n--- FAIL: %s\n", test)
 	if len(fresh) > 0 {
-		fmt.Fprintf(os.Stderr, "    %d gravações que a Mesa mostra não publicaram o evento delas, e a tela de quem está "+
-			"na Mesa ficaria parada (ver o cabeçalho de write_watch_test.go):\n", len(fresh))
+		fmt.Fprintf(os.Stderr, "    %d %s:\n", len(fresh), freshMeaning)
 		for _, v := range fresh {
 			fmt.Fprintf(os.Stderr, "    %s\n", v)
 		}
 	}
 	if len(stale) > 0 {
 		fmt.Fprintf(os.Stderr, "    %d linhas de %s deixaram de violar: tire-as de lá (a base só encolhe):\n",
-			len(stale), writeWatchBaseline)
+			len(stale), path)
 		for _, v := range stale {
 			fmt.Fprintf(os.Stderr, "    %s\n", v)
 		}
@@ -442,14 +453,14 @@ func TestEveryWriteTheTableShowsPublishesItsEvent(t *testing.T) {
 
 	watch.begin()
 	write()
-	if got := watch.check("POST", "/sonda"); len(got) != 1 || !strings.Contains(got[0], "grava em characters") {
+	if got, _ := watch.check("POST", "/sonda"); len(got) != 1 || !strings.Contains(got[0], "grava em characters") {
 		t.Errorf("a ficha gravada sem evento deu %q; o detector devia acusá-la", got)
 	}
 
 	watch.begin()
 	write()
 	f.s.bus.Publish(events.CharacterChanged{CharacterID: f.charID})
-	if got := watch.check("POST", "/sonda"); len(got) != 0 {
+	if got, _ := watch.check("POST", "/sonda"); len(got) != 0 {
 		t.Errorf("a ficha gravada COM o evento dela foi acusada: %q", got)
 	}
 
@@ -457,17 +468,17 @@ func TestEveryWriteTheTableShowsPublishesItsEvent(t *testing.T) {
 	watch.begin()
 	watch.begin()
 	write()
-	if got := watch.check("POST", "/sonda"); len(got) != 0 {
+	if got, _ := watch.check("POST", "/sonda"); len(got) != 0 {
 		t.Errorf("a janela que se sobrepôs a outra foi julgada, e a gravação pode ser da outra: %q", got)
 	}
-	if got := watch.check("POST", "/sonda"); len(got) != 0 {
+	if got, _ := watch.check("POST", "/sonda"); len(got) != 0 {
 		t.Errorf("a última janela de uma sobreposição foi julgada: %q", got)
 	}
 
 	// Acabada a sobreposição, o pedido sozinho volta a ser julgado.
 	watch.begin()
 	write()
-	if got := watch.check("POST", "/sonda"); len(got) != 1 {
+	if got, _ := watch.check("POST", "/sonda"); len(got) != 1 {
 		t.Errorf("depois da sobreposição, a ficha gravada sem evento deu %q; o detector devia acusá-la", got)
 	}
 }
