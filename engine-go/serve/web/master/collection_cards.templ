@@ -26,7 +26,7 @@ templ groupCards(g collectionGroup, bookRef bookui.BookAddress) {
 // catalogCard é o cartão do kit com a página do livro à direita. `badges` é o que vai
 // ao lado do nome, e o corpo é filho.
 templ catalogCard(name string, page int, bookRef bookui.BookAddress, badges templ.Component) {
-	@ds.EntryCard(name, badges, bookui.PageSealInMeta(bookRef, page, name)) {
+	@ds.EntryCard(bookui.PageTitle(bookRef, page, name), badges, bookui.PageSealInMeta(bookRef, page, name)) {
 		{ children... }
 	}
 }

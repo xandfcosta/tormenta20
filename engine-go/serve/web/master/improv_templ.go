@@ -512,7 +512,7 @@ func rollingTable(id, title, die, table string, page int, term string, history [
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = ds.EntryCard(title, nil, tableCitation(table, page, term, v)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var13), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = ds.EntryCard(ds.EntryName(title), nil, tableCitation(table, page, term, v)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var13), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -667,7 +667,7 @@ func dungeonPlanner(v improvView) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = ds.EntryCard("Esqueleto", nil, tableCitation("", book.DungeonSizesPage, "Tamanho", v)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var23), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = ds.EntryCard(ds.EntryName("Esqueleto"), nil, tableCitation("", book.DungeonSizesPage, "Tamanho", v)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var23), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

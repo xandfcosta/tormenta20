@@ -112,6 +112,20 @@ templ BookDialog() {
 	</dialog>
 }
 
+// PageTitle é o NOME de um verbete que abre o livro na página dele, no mesmo
+// endereço do selo: o resumo do cartão não é o texto do livro, e o nome é o que o
+// olho e o dedo procuram — o selo "p289 ↗" é um alvo pequeno no canto. Sem livro
+// servido, ou sem página conhecida, o nome é só texto.
+templ PageTitle(book BookAddress, page int, name string) {
+	if book.AtPage(page, name) != "" {
+		@bookAnchor(book, page, name) {
+			{ name }
+		}
+	} else {
+		{ name }
+	}
+}
+
 // PageSealInMeta é o que as CENAS chamam: o link quando há livro servido, o número
 // puro quando não há, e nada quando o catálogo não sabe a página. O número puro NÃO
 // é consolo: o mestre com o livro de papel na mesa usa exatamente isso.

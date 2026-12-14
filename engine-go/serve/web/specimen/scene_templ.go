@@ -2042,7 +2042,7 @@ func cardsSection() templ.Component {
 					}
 					return nil
 				})
-				templ_7745c5c3_Err = ds.EntryCard("Abalado", sampleLinkedBadges("Medo"), samplePage("p394 ↗")).Render(templ.WithChildren(ctx, templ_7745c5c3_Var81), templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = ds.EntryCard(ds.EntryName("Abalado"), sampleLinkedBadges("Medo"), samplePage("p394 ↗")).Render(templ.WithChildren(ctx, templ_7745c5c3_Var81), templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -2086,7 +2086,7 @@ func cardsSection() templ.Component {
 					}
 					return nil
 				})
-				templ_7745c5c3_Err = ds.EntryCard("Bola de Fogo", sampleLinkedBadges("2º círculo", "Evocação"), samplePage("p182 ↗")).Render(templ.WithChildren(ctx, templ_7745c5c3_Var83), templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = ds.EntryCard(ds.EntryName("Bola de Fogo"), sampleLinkedBadges("2º círculo", "Evocação"), samplePage("p182 ↗")).Render(templ.WithChildren(ctx, templ_7745c5c3_Var83), templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -2130,7 +2130,7 @@ func cardsSection() templ.Component {
 					}
 					return nil
 				})
-				templ_7745c5c3_Err = ds.EntryCard("Anão", sampleBadges("-1 Des, +2 Con, +1 Sab"), samplePage("p20 ↗")).Render(templ.WithChildren(ctx, templ_7745c5c3_Var85), templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = ds.EntryCard(ds.EntryName("Anão"), sampleBadges("-1 Des, +2 Con, +1 Sab"), samplePage("p20 ↗")).Render(templ.WithChildren(ctx, templ_7745c5c3_Var85), templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -2174,7 +2174,7 @@ func cardsSection() templ.Component {
 					}
 					return nil
 				})
-				templ_7745c5c3_Err = ds.EntryCard("Lena", sampleBadges("Positiva"), samplePage("p99 ↗")).Render(templ.WithChildren(ctx, templ_7745c5c3_Var87), templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = ds.EntryCard(ds.EntryName("Lena"), sampleBadges("Positiva"), samplePage("p99 ↗")).Render(templ.WithChildren(ctx, templ_7745c5c3_Var87), templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
