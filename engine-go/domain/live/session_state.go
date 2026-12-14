@@ -61,11 +61,11 @@ type InitiativeEntry struct {
 // e depois do Reset). É a forma persistida em `Session.runtimeState` e a que sai
 // no evento `session-state`.
 type SessionRuntimeState struct {
-	// Seq é a ORDEM da mutação que produziu este instantâneo. Não exportado de
-	// propósito: é metadado de transporte e não pode entrar no fio. O
-	// `encoding/json` ignora campo não exportado, e o `CloneState` o carrega de
-	// graça porque copia a struct inteira.
-	Seq        uint64
+	// Seq é a ORDEM da mutação que produziu este instantâneo. É metadado de
+	// transporte, e fica fora do JSON: não vai ao fio, não se grava na sessão e
+	// não entra na gênese. Exportado só porque quem o carimba é o store, de fora
+	// do pacote; o `CloneState` o carrega de graça porque copia a struct inteira.
+	Seq        uint64            `json:"-"`
 	Initiative []InitiativeEntry `json:"initiative"`
 	Round      int               `json:"round"`
 	TurnIndex  int               `json:"turnIndex"`

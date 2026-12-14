@@ -94,3 +94,15 @@ func TestAnUnknownFactKindIsRefusedByName(t *testing.T) {
 		t.Fatalf("o kind desconhecido tem de ser recusado com o nome dele, e veio %v", err)
 	}
 }
+
+// O Seq é a ordem de ENTREGA, e não do jogo: gravado, ele entraria em toda
+// gênese, e a linha do tempo guardaria um número que só vale para o processo
+// que o carimbou.
+func TestTheDeliveryOrderStaysOutOfTheStoredSession(t *testing.T) {
+	st := EmptyRuntimeState()
+	st.Seq = 7
+	stored, _ := json.Marshal(SessionGenesis{State: *st})
+	if strings.Contains(string(stored), "Seq") || strings.Contains(string(stored), ":7") {
+		t.Errorf("a gênese gravou a ordem de entrega: %s", stored)
+	}
+}
