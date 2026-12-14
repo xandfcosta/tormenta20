@@ -4724,6 +4724,7 @@
       min-height: var(--ds-h-control);
     }
     .ds-entry-page > a,
+    .ds-entry-title > a,
     .ds-badge > .ds-crossref {
       display: inline-flex;
       align-items: center;
@@ -4734,6 +4735,11 @@
     }
     .ds-entry-page > a {
       justify-content: flex-end;
+    }
+    /* O nome abre o livro como o selo, e começa onde o cartão começa: um nome curto
+     * centrado na caixa de 44 sairia do alinhamento dos outros. */
+    .ds-entry-title > a {
+      justify-content: flex-start;
     }
   }
 
