@@ -49,24 +49,25 @@ type Store struct {
 	newID func() string
 	// db abre a transação do gesto que chega sem uma, para a aba e o fato dela entrarem no mesmo commit.
 	db *sql.DB
-	// snapshots é o RETRATO do tabuleiro no banco para a LEITURA fora de transação. A gravação não passa por
-	// ele: o `recordInTx` monta o retrato da transação a partir do `q`.
-	snapshots BoardSnapshots
+	// snapshotsOf monta o RETRATO do tabuleiro sobre um caderno de consultas: o solto, para a leitura fora de
+	// transação, e o da transação que o `recordInTx` abre para gravar. Uma receita e não um retrato pronto,
+	// para o dublê de um teste ver a leitura E a gravação.
+	snapshotsOf func(*sqlcgen.Queries) BoardSnapshots
 	// q é o caderno de consultas do ACERVO DE LUGARES — o `campaign_places` e o rascunho, que moram em
-	// `places.go` e `place_draft.go` —, e o de onde o `recordInTx` monta o retrato da transação que grava a aba.
+	// `places.go` e `place_draft.go` —, e o de onde sai o retrato, solto ou na transação.
 	//
 	// O acervo não passa pela porta do retrato: ele é outra tabela e outro assunto (arquivar uma cena, listar os
 	// lugares de uma campanha), e passá-lo por ela faria a porta crescer para caber o que ela não descreve.
 	q *sqlcgen.Queries
 }
 
-func NewStore(db *sql.DB, snapshots BoardSnapshots, q *sqlcgen.Queries, newID func() string, bus *events.Bus) *Store {
+func NewStore(db *sql.DB, snapshotsOf func(*sqlcgen.Queries) BoardSnapshots, q *sqlcgen.Queries, newID func() string, bus *events.Bus) *Store {
 	return &Store{
-		db:        db,
-		bus:       bus,
-		newID:     newID,
-		snapshots: snapshots,
-		q:         q,
+		db:          db,
+		bus:         bus,
+		newID:       newID,
+		snapshotsOf: snapshotsOf,
+		q:           q,
 	}
 }
 
@@ -79,7 +80,7 @@ func (bs *Store) snapshotsFor(ctx context.Context) BoardSnapshots {
 	if inTx, ok := ctx.Value(snapshotsKey{}).(BoardSnapshots); ok && inTx != nil {
 		return inTx
 	}
-	return bs.snapshots
+	return bs.snapshotsOf(bs.q)
 }
 
 // recordInTx grava pela porta numa transação: a do contexto, quando o gesto já abriu uma (o mover, que grava a
@@ -96,7 +97,7 @@ func (bs *Store) recordInTx(ctx context.Context, write func(BoardSnapshots) erro
 		return fmt.Errorf("abrir a transação do tabuleiro: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
-	if err := write(NewSnapshots(bs.q.WithTx(tx))); err != nil {
+	if err := write(bs.snapshotsOf(bs.q.WithTx(tx))); err != nil {
 		return err
 	}
 	if err := tx.Commit(); err != nil {

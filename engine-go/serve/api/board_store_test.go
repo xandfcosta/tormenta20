@@ -34,7 +34,7 @@ func TestBoardPersistsAndComesBack(t *testing.T) {
 	}
 
 	// Um servidor novo sobre o MESMO banco: é o reinício, sem fingir.
-	cold := boards.NewStore(s.db, boards.NewSnapshots(s.queries), s.queries, live.NewUUID, &events.Bus{})
+	cold := boards.NewStore(s.db, boards.NewSnapshots, s.queries, live.NewUUID, &events.Bus{})
 	returned := boardRead(cold.Get(ctx, sid, defaultTab))
 
 	if returned == nil {
@@ -81,7 +81,7 @@ func TestClosingBoardErasesItFromDiskToo(t *testing.T) {
 	if b := boardRead(s.boards.Get(ctx, sid, defaultTab)); b != nil {
 		t.Error("o tabuleiro encerrado continua na memória")
 	}
-	if b := boardRead(boards.NewStore(s.db, boards.NewSnapshots(s.queries), s.queries, live.NewUUID, &events.Bus{}).Get(ctx, sid, defaultTab)); b != nil {
+	if b := boardRead(boards.NewStore(s.db, boards.NewSnapshots, s.queries, live.NewUUID, &events.Bus{}).Get(ctx, sid, defaultTab)); b != nil {
 		t.Error("o tabuleiro encerrado voltou do banco no próximo reinício")
 	}
 }
@@ -148,7 +148,7 @@ func TestBothBoardsComeBackFromTheDatabaseInOrder(t *testing.T) {
 	}
 
 	// Um servidor novo sobre o MESMO banco: é o reinício, sem fingir.
-	cold := boards.NewStore(s.db, boards.NewSnapshots(s.queries), s.queries, live.NewUUID, &events.Bus{})
+	cold := boards.NewStore(s.db, boards.NewSnapshots, s.queries, live.NewUUID, &events.Bus{})
 	returned := boardsRead(cold.OpenBoards(ctx, sid))
 
 	if len(returned) != 2 {
@@ -300,7 +300,7 @@ func TestATransientReadFailureIsRetried(t *testing.T) {
 
 	// Um servidor frio sobre o mesmo banco, e a leitura falha: é o disco
 	// piscando no primeiro acesso à sessão.
-	cold := boards.NewStore(s.db, boards.NewSnapshots(s.queries), s.queries, live.NewUUID, &events.Bus{})
+	cold := boards.NewStore(s.db, boards.NewSnapshots, s.queries, live.NewUUID, &events.Bus{})
 	if _, err := s.db.Exec("ALTER TABLE open_boards RENAME TO open_boards_escondida"); err != nil {
 		t.Fatalf("esconder a tabela: %v", err)
 	}
