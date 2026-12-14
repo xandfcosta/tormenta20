@@ -35,6 +35,15 @@ comentário e seção `Down` não mudam nada.
   que ainda citam a coluna.
 - **Derrubar tabela é seguro para o boot**: o guarda de schema lê o `DROP`.
 
+## As consultas saem preparadas no processo de verdade
+
+O sqlc gera o `Prepare` (`emit_prepared_queries`), e o `cmd/api` sobe pelo
+`api.NewPreparedServer`: o SQLite compila cada consulta uma vez, e não a cada
+chamada. Os testes e a cópia de um backup montam pelo `api.NewServer`, sem
+preparar, porque preparar todas custa milissegundos por servidor e a suíte
+monta um servidor por caso. Quem garante que nenhuma consulta quebra a subida
+é o `TestEveryQueryPreparesAgainstTheMigratedSchema`; o e2e sobe o `cmd/api`.
+
 ## O que o servidor RENDERIZA sai comprimido na hora
 
 Cena renderizada só existe na requisição, o `net/http` não comprime sozinho, e
