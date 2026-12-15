@@ -12,25 +12,10 @@ import (
 
 // OS COMANDOS DA ABA EFEITOS.
 
-// toggleBookCondition liga ou desliga UMA condição do livro (p394-395).
-//
-// # Ela avisa a MESA, e isso não é enfeite
-//
-// O motor deriva Defesa e perícias da condição, então uma condição aplicada sem
-// aviso faz o jogador e o mestre verem números DIFERENTES do mesmo personagem,
-// sem nada na tela dizendo que discordam.
-//
-// O aviso sai DEPOIS da escrita, nunca antes: avisar sobre algo que ainda pode
-// falhar faria a mesa buscar o estado velho e acreditar nele.
+// toggleBookCondition liga ou desliga UMA condição do livro (p394-395). Quem avisa a Mesa é o `sheetCommand`,
+// depois do commit, como faz por todo comando da ficha.
 func toggleBookCondition(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	if err := s.plays.ToggleBookCondition(r.Context(), row, chi.URLParam(r, "cond")); err != nil {
-		return err
-	}
-	// O AVISO sai DEPOIS da escrita, nunca antes: avisar sobre algo que ainda
-	// pode falhar faria a mesa buscar o estado velho e acreditar nele. Ele fica
-	// na cena porque depende do barramento do PROCESSO, que é do hospedeiro.
-	s.deps.CharacterChanged(r.Context(), row.ID)
-	return nil
+	return s.plays.ToggleBookCondition(r.Context(), row, chi.URLParam(r, "cond"))
 }
 
 // applySpellBuff aplica o bônus de uma magia, na duração que a linha do escolhedor trouxe no endereço (vazia é a

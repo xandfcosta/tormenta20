@@ -1,7 +1,6 @@
 package sheetui
 
 import (
-	"os"
 	"strings"
 	"testing"
 
@@ -14,39 +13,6 @@ import (
 //
 // O que eles prendem é o que separa este painel de uma lista bonita: a condição
 // MOVE os números, a mesa é avisada, e a fronteira de cada gesto é do servidor.
-
-// A CONDIÇÃO AVISA A MESA AO VIVO.
-//
-// O motor deriva Defesa e perícias da condição, então uma aplicada sem aviso faz
-// o jogador e o mestre verem números DIFERENTES do mesmo personagem, sem nada na
-// tela dizendo que discordam.
-func TestAConditionAnnouncesItselfToTheLiveTable(t *testing.T) {
-	// O guarda lê a FONTE do handler, e não um evento no fio: montar uma sessão
-	// viva com este personagem na fila para ouvir um SSE é caro, e o que se quer
-	// prender é que a CHAMADA não some — é assim que um aviso se perde, num
-	// gancho que ninguém preenche.
-	source := lerFonte(t, "effects_commands.go")
-	body := functionSlice(t, source, "func toggleBookCondition")
-	// CONTROLE: o recorte achou a função de verdade, e não uma string vazia.
-	//
-	// A âncora é a CHAMADA ao caso de uso, e não o nome de uma consulta — a
-	// escrita desceu para o `character.Plays` na ALE-351, e um controle preso ao
-	// nome da consulta passou a medir o vazio.
-	save := strings.Index(body, "s.plays.ToggleBookCondition")
-	if save < 0 {
-		t.Fatal("o recorte não pegou o corpo de `toggleBookCondition` — o guarda mediria o vazio")
-	}
-	notice := strings.Index(body, "s.deps.CharacterChanged(r.Context(), row.ID)")
-	if notice < 0 {
-		t.Fatal("o comando de condição não chama `CharacterChanged`: o mestre aplica " +
-			"Caído e a tela do jogador segue com a Defesa velha, sem nada acusar")
-	}
-	// E a ORDEM, que é a outra metade da regra: avisar sobre algo que ainda pode
-	// falhar faria a mesa buscar o estado velho e acreditar nele.
-	if notice < save {
-		t.Error("o aviso à mesa sai ANTES da gravação: a mesa buscaria o estado velho")
-	}
-}
 
 // AS POSTURAS SAEM DO CATÁLOGO, e a flag vem do PODER de mesmo id.
 //
@@ -123,32 +89,6 @@ func TestModifiersSharingAFlagBecomeOneSwitch(t *testing.T) {
 	if len(rows[0].Modifiers) != 2 {
 		t.Errorf("o grupo mostra %d modificadores, quer 2", len(rows[0].Modifiers))
 	}
-}
-
-// lerFonte lê um arquivo do próprio pacote.
-func lerFonte(t *testing.T, name string) string {
-	t.Helper()
-	raw, err := os.ReadFile(name)
-	if err != nil {
-		t.Fatalf("ler %s: %v", name, err)
-	}
-	return string(raw)
-}
-
-// functionSlice devolve o corpo de uma função, do cabeçalho até a chave que a
-// fecha na coluna zero.
-func functionSlice(t *testing.T, source, header string) string {
-	t.Helper()
-	ini := strings.Index(source, header)
-	if ini < 0 {
-		t.Fatalf("não achei %q na fonte — a função foi renomeada?", header)
-	}
-	rest := source[ini:]
-	end := strings.Index(rest, "\n}\n")
-	if end < 0 {
-		return rest
-	}
-	return rest[:end]
 }
 
 // O EFEITO CONCEDIDO POR UM PODER DIZ O NOME DO PODER, e não o id do catálogo.
