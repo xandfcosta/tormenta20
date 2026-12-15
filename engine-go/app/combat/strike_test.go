@@ -29,7 +29,7 @@ func (f *queueDouble) State(context.Context, int64) (*live.SessionRuntimeState, 
 
 func (f *queueDouble) ProposeAttack(_ context.Context, _ int64, a live.PendingAttack) (*live.SessionRuntimeState, error) {
 	f.stored = &a
-	return f.state, applied(f.state)(live.ProposeAttack(f.state, a))
+	return f.state, live.AppliedTo(f.state)(live.ProposeAttack(f.state, a))
 }
 
 // CharacterActionFits deixa agir: a economia de ação é prendida pelo handler,
@@ -37,17 +37,17 @@ func (f *queueDouble) ProposeAttack(_ context.Context, _ int64, a live.PendingAt
 func (f *queueDouble) RuleAttack(
 	_ context.Context, _ int64, who live.Attacker, ruling string, toRoll *live.DamageToRoll,
 ) (*live.SessionRuntimeState, error) {
-	return f.state, applied(f.state)(live.RuleAttack(f.state, who, ruling, toRoll))
+	return f.state, live.AppliedTo(f.state)(live.RuleAttack(f.state, who, ruling, toRoll))
 }
 
 func (f *queueDouble) RerollAttack(_ context.Context, _ int64, a live.PendingAttack) (*live.SessionRuntimeState, error) {
-	return f.state, applied(f.state)(live.ReplaceAttackRoll(f.state, a))
+	return f.state, live.AppliedTo(f.state)(live.ReplaceAttackRoll(f.state, a))
 }
 
 func (f *queueDouble) RecordAttackDamage(
 	_ context.Context, _ int64, who live.Attacker, rolled live.PendingAttack,
 ) (*live.SessionRuntimeState, error) {
-	if err := applied(f.state)(live.RecordAttackDamage(f.state, who, rolled)); err != nil {
+	if err := live.AppliedTo(f.state)(live.RecordAttackDamage(f.state, who, rolled)); err != nil {
 		return f.state, err
 	}
 	f.stored = f.state.PendingAttack
@@ -57,13 +57,13 @@ func (f *queueDouble) RecordAttackDamage(
 func (f *queueDouble) ChooseDamageLine(
 	_ context.Context, _ int64, who live.Attacker, line string,
 ) (*live.SessionRuntimeState, error) {
-	return f.state, applied(f.state)(live.ChooseDamageLine(f.state, who, line))
+	return f.state, live.AppliedTo(f.state)(live.ChooseDamageLine(f.state, who, line))
 }
 
 func (f *queueDouble) RerollAttackDamage(
 	_ context.Context, _ int64, who live.Attacker, rerolled live.PendingAttack,
 ) (*live.SessionRuntimeState, error) {
-	if err := applied(f.state)(live.RerollAttackDamage(f.state, who, rerolled)); err != nil {
+	if err := live.AppliedTo(f.state)(live.RerollAttackDamage(f.state, who, rerolled)); err != nil {
 		return f.state, err
 	}
 	f.stored = f.state.PendingAttack
@@ -490,20 +490,5 @@ func TestTheManeuverIgnoresTheDamageTypeChoice(t *testing.T) {
 	if trocada != nua {
 		t.Errorf("a manobra somou %d com a troca ligada e %d sem ela — a p236 cobra os −5 "+
 			"de quem troca o tipo do DANO, e manobra não causa dano", trocada, nua)
-	}
-}
-
-// applied aplica no estado do dublê o que a regra decidiu, como o `Store` faz na mesa de verdade.
-func applied(st *live.SessionRuntimeState) func([]live.SessionFact, error) error {
-	return func(facts []live.SessionFact, err error) error {
-		if err != nil {
-			return err
-		}
-		for _, fact := range facts {
-			if err := live.ApplySessionFact(st, fact); err != nil {
-				return err
-			}
-		}
-		return nil
 	}
 }

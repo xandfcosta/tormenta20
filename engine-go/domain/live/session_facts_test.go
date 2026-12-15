@@ -20,7 +20,7 @@ func TestTheQueueFactsReplayToTheSessionTheGesturesLeft(t *testing.T) {
 		{ID: "a", Label: "Kael", Initiative: 18, Type: "character", CharacterID: PtrInt64(1)},
 		{ID: "b", Label: "Ogro", Initiative: 12, Type: "npc"},
 	}
-	must(appliedTo(before)(StartScene(before, SceneAction)))
+	must(AppliedTo(before)(StartScene(before, SceneAction)))
 	before.Round, before.TurnIndex = 2, 1
 
 	session := CloneState(before)
@@ -31,7 +31,7 @@ func TestTheQueueFactsReplayToTheSessionTheGesturesLeft(t *testing.T) {
 			t.Fatalf("decidir o fato: %v", err)
 		}
 		for _, fact := range facts {
-			if err := ApplySessionFact(session, fact); err != nil {
+			if err := fact.applyTo(session); err != nil {
 				t.Fatalf("aplicar o fato %s: %v", fact.FactKind(), err)
 			}
 		}

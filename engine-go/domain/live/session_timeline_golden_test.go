@@ -64,7 +64,7 @@ func TestTheGoldenTimelineStillReplaysToTheSameSessions(t *testing.T) {
 		if err != nil {
 			t.Fatalf("passo %d: %v", i+1, err)
 		}
-		if err := ApplySessionFact(st, fact); err != nil {
+		if err := fact.applyTo(st); err != nil {
 			t.Fatalf("passo %d (%s): o fato gravado deixou de se aplicar: %v", i+1, step.Kind, err)
 		}
 		got, _ := json.Marshal(st)

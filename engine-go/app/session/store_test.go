@@ -37,10 +37,8 @@ func (d *snapshotsDouble) Record(_ context.Context, _ int64,
 		return draft, err
 	}
 	d.mutations++
-	for _, fact := range facts {
-		if err := live.ApplySessionFact(draft, fact); err != nil {
-			return nil, err
-		}
+	if err := live.AppliedTo(draft)(facts, nil); err != nil {
+		return nil, err
 	}
 	if d.refuse != nil {
 		return nil, d.refuse

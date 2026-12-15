@@ -16,7 +16,7 @@ func markAll(t *testing.T, st *SessionRuntimeState, entryID string, kinds ...str
 func markOn(t *testing.T, st *SessionRuntimeState, testID, entryID string, kinds ...string) {
 	t.Helper()
 	for _, k := range kinds {
-		if err := appliedTo(st)(MarkExtendedTest(st, testID, entryID, k)); err != nil {
+		if err := AppliedTo(st)(MarkExtendedTest(st, testID, entryID, k)); err != nil {
 			t.Fatalf("marcar %s em %q: %v", k, entryID, err)
 		}
 	}
@@ -24,7 +24,7 @@ func markOn(t *testing.T, st *SessionRuntimeState, testID, entryID string, kinds
 
 func TestTheGroupTallyCountsTheDoubleAndSaysWhatTheBookPredicts(t *testing.T) {
 	st := EmptyRuntimeState()
-	if err := appliedTo(st)(OpenExtendedTest(st, "t", "  Atravessar o Pântano dos Juncos ", 5, false)); err != nil {
+	if err := AppliedTo(st)(OpenExtendedTest(st, "t", "  Atravessar o Pântano dos Juncos ", 5, false)); err != nil {
 		t.Fatal(err)
 	}
 	markAll(t, st, "", ExtendedSuccess, ExtendedDouble, ExtendedFailure)
@@ -41,12 +41,12 @@ func TestTheGroupTallyCountsTheDoubleAndSaysWhatTheBookPredicts(t *testing.T) {
 		t.Fatalf("aos 5 sucessos o contador diz %+v; want o exigido alcançado", got)
 	}
 	// A RECUSA é frase da tela, e diz o desfecho em palavras, e não pelo id dele.
-	if err := appliedTo(st)(MarkExtendedTest(st, "t", "", ExtendedFailure)); err == nil || !strings.Contains(err.Error(), "já chegou ao exigido") {
+	if err := AppliedTo(st)(MarkExtendedTest(st, "t", "", ExtendedFailure)); err == nil || !strings.Contains(err.Error(), "já chegou ao exigido") {
 		t.Errorf("o contador que já chegou respondeu %v; want a recusa que diz que ele chegou ao exigido", err)
 	}
 
 	// DESFAZER tira a última marca, e o desfecho some com ela.
-	if err := appliedTo(st)(UndoExtendedMark(st)); err != nil {
+	if err := AppliedTo(st)(UndoExtendedMark(st)); err != nil {
 		t.Fatal(err)
 	}
 	if got := st.ExtendedTestByID("t").TallyOf(""); got.Successes != 3 || got.Outcome != "" {
@@ -56,14 +56,14 @@ func TestTheGroupTallyCountsTheDoubleAndSaysWhatTheBookPredicts(t *testing.T) {
 
 func TestThreeFailuresBeforeTheSuccessesAreTheTotalFailure(t *testing.T) {
 	st := EmptyRuntimeState()
-	if err := appliedTo(st)(OpenExtendedTest(st, "t", "Escalar um paredão", 3, false)); err != nil {
+	if err := AppliedTo(st)(OpenExtendedTest(st, "t", "Escalar um paredão", 3, false)); err != nil {
 		t.Fatal(err)
 	}
 	markAll(t, st, "", ExtendedSuccess, ExtendedFailure, ExtendedFailure, ExtendedFailure)
 	if got := st.ExtendedTestByID("t").TallyOf(""); got.Failures != 3 || got.Outcome != ExtendedTotalFailure {
 		t.Fatalf("três falhas deram %+v; want a falha total", got)
 	}
-	if err := appliedTo(st)(MarkExtendedTest(st, "t", "", ExtendedSuccess)); err == nil || !strings.Contains(err.Error(), "já chegou à falha total") {
+	if err := AppliedTo(st)(MarkExtendedTest(st, "t", "", ExtendedSuccess)); err == nil || !strings.Contains(err.Error(), "já chegou à falha total") {
 		t.Errorf("o contador na falha total respondeu %v; want a recusa que diz a falha total", err)
 	}
 }
@@ -71,7 +71,7 @@ func TestThreeFailuresBeforeTheSuccessesAreTheTotalFailure(t *testing.T) {
 func TestEachLineOfTheQueueHasItsOwnTally(t *testing.T) {
 	st := EmptyRuntimeState()
 	st.Initiative = []InitiativeEntry{{ID: "g", Label: "Guerreiro"}, {ID: "o", Label: "Ogro"}}
-	if err := appliedTo(st)(OpenExtendedTest(st, "t", "Avalanche · Correr", 5, true)); err != nil {
+	if err := AppliedTo(st)(OpenExtendedTest(st, "t", "Avalanche · Correr", 5, true)); err != nil {
 		t.Fatal(err)
 	}
 	// A FILA DO MOMENTO de abrir: quem entra depois não ganha contagem, e quem sai não leva a dele embora.
@@ -85,7 +85,7 @@ func TestEachLineOfTheQueueHasItsOwnTally(t *testing.T) {
 		t.Errorf("o Guerreiro ficou %+v e o Ogro %+v; want 3 sucessos para um e 1 falha para o outro", g, o)
 	}
 	for _, refused := range []string{"", "n"} {
-		if err := appliedTo(st)(MarkExtendedTest(st, "t", refused, ExtendedSuccess)); err == nil {
+		if err := AppliedTo(st)(MarkExtendedTest(st, "t", refused, ExtendedSuccess)); err == nil {
 			t.Errorf("a marca em %q passou num teste de cada um da fila", refused)
 		}
 	}
@@ -103,27 +103,27 @@ func TestWhatTheExtendedTestRefusesSaysWhy(t *testing.T) {
 		{"Ritual", 0, false, "sucessos exigidos"},
 		{"Avalanche", 5, true, "fila"},
 	} {
-		if err := appliedTo(st)(OpenExtendedTest(st, "t", c.name, c.required, c.each)); err == nil || !strings.Contains(err.Error(), c.says) {
+		if err := AppliedTo(st)(OpenExtendedTest(st, "t", c.name, c.required, c.each)); err == nil || !strings.Contains(err.Error(), c.says) {
 			t.Errorf("abrir %q com %d (cada um: %v) devolveu %v; want a recusa que fala de %q", c.name, c.required, c.each, err, c.says)
 		}
 	}
-	if err := appliedTo(st)(MarkExtendedTest(st, "t", "", ExtendedSuccess)); err == nil {
+	if err := AppliedTo(st)(MarkExtendedTest(st, "t", "", ExtendedSuccess)); err == nil {
 		t.Error("marcou sem teste aberto")
 	}
-	if err := appliedTo(st)(OpenExtendedTest(st, "t", "Ritual", 7, false)); err != nil {
+	if err := AppliedTo(st)(OpenExtendedTest(st, "t", "Ritual", 7, false)); err != nil {
 		t.Fatal(err)
 	}
 	// A LISTA: abrir outro com o Ritual aberto é abrir o segundo.
-	if err := appliedTo(st)(OpenExtendedTest(st, "u", "Outro", 3, false)); err != nil || len(st.ExtendedTests) != 2 {
+	if err := AppliedTo(st)(OpenExtendedTest(st, "u", "Outro", 3, false)); err != nil || len(st.ExtendedTests) != 2 {
 		t.Errorf("abrir o segundo com o Ritual aberto devolveu %v e deixou %d abertos; want dois", err, len(st.ExtendedTests))
 	}
-	if err := appliedTo(st)(MarkExtendedTest(st, "t", "", "talvez")); err == nil {
+	if err := AppliedTo(st)(MarkExtendedTest(st, "t", "", "talvez")); err == nil {
 		t.Error("a marca \"talvez\" passou")
 	}
-	if err := appliedTo(st)(UndoExtendedMark(st)); err == nil {
+	if err := AppliedTo(st)(UndoExtendedMark(st)); err == nil {
 		t.Error("desfez sem marca nenhuma")
 	}
-	if err := appliedTo(st)(CloseExtendedTest(st, "t")); err != nil || st.ExtendedTestByID("t") != nil || st.ExtendedTestByID("u") == nil {
+	if err := AppliedTo(st)(CloseExtendedTest(st, "t")); err != nil || st.ExtendedTestByID("t") != nil || st.ExtendedTestByID("u") == nil {
 		t.Errorf("encerrar o Ritual devolveu %v e deixou %+v; want só o outro aberto", err, st.ExtendedTests)
 	}
 }
@@ -135,7 +135,7 @@ func TestThePlayerSeesTheTallyInAndOutOfScene(t *testing.T) {
 		if inScene {
 			st.Scene = &Scene{Kind: SceneAction}
 		}
-		if err := appliedTo(st)(OpenExtendedTest(st, "t", "Jornada", 5, false)); err != nil {
+		if err := AppliedTo(st)(OpenExtendedTest(st, "t", "Jornada", 5, false)); err != nil {
 			t.Fatal(err)
 		}
 		if seen := RedactForPlayers(st).ExtendedTests; len(seen) != 1 || seen[0].Name != "Jornada" {
@@ -147,16 +147,16 @@ func TestThePlayerSeesTheTallyInAndOutOfScene(t *testing.T) {
 // A MARCA NO RASCUNHO não alcança o estado de onde ele saiu: a gravação que falha não pode deixar rastro.
 func TestMarkingADraftLeavesTheOriginalAsItWas(t *testing.T) {
 	st := EmptyRuntimeState()
-	if err := appliedTo(st)(OpenExtendedTest(st, "t", "Ritual", 7, false)); err != nil {
+	if err := AppliedTo(st)(OpenExtendedTest(st, "t", "Ritual", 7, false)); err != nil {
 		t.Fatal(err)
 	}
 	markAll(t, st, "", ExtendedSuccess)
 	draft := CloneState(st)
 	markAll(t, draft, "", ExtendedFailure)
-	if err := appliedTo(draft)(UndoExtendedMark(draft)); err != nil {
+	if err := AppliedTo(draft)(UndoExtendedMark(draft)); err != nil {
 		t.Fatal(err)
 	}
-	if err := appliedTo(draft)(UndoExtendedMark(draft)); err != nil {
+	if err := AppliedTo(draft)(UndoExtendedMark(draft)); err != nil {
 		t.Fatal(err)
 	}
 	if got := st.ExtendedTestByID("t").TallyOf(""); got.Successes != 1 || got.Failures != 0 {

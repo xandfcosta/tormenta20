@@ -20,7 +20,7 @@ func TestEachInformedRollReplacesOnlyTheLastOfItsKind(t *testing.T) {
 		BlastRoll{Who: "Arwen", Name: "Bola de fogo", AttackerEntryID: "e2", TargetEntryID: "e1"},
 	}
 	for _, roll := range rolls {
-		if err := appliedTo(st)(RecordRoll(st, roll)); err != nil {
+		if err := AppliedTo(st)(RecordRoll(st, roll)); err != nil {
 			t.Fatalf("guardar %+v: %v", roll, err)
 		}
 	}
@@ -41,7 +41,7 @@ func TestTheBlastAgainstWhoIsNotInTheQueueIsRefused(t *testing.T) {
 	st := cenaEmCurso()
 	_ = AddEntry(st, npc("Ogro", 20), counter())
 
-	err := appliedTo(st)(RecordRoll(st, BlastRoll{Who: "Arwen", Name: "Bola de fogo", AttackerEntryID: "e1", TargetEntryID: "e9"}))
+	err := AppliedTo(st)(RecordRoll(st, BlastRoll{Who: "Arwen", Name: "Bola de fogo", AttackerEntryID: "e1", TargetEntryID: "e9"}))
 	if err == nil || st.LastBlast != nil {
 		t.Errorf("o disparo contra quem não está na fila passou: erro %v, mesa %+v", err, st.LastBlast)
 	}
@@ -60,7 +60,7 @@ func TestOffSceneTheTestAndTheSpellReachThePlayerAndTheBlastDoesNot(t *testing.T
 		SpellCastRoll{Who: "Arwen", Source: "Curar Ferimentos"},
 		BlastRoll{Who: "Arwen", Name: "Bola de fogo", AttackerEntryID: "e2", TargetEntryID: "e1"},
 	} {
-		if err := appliedTo(st)(RecordRoll(st, roll)); err != nil {
+		if err := AppliedTo(st)(RecordRoll(st, roll)); err != nil {
 			t.Fatalf("guardar %+v: %v", roll, err)
 		}
 	}
@@ -70,7 +70,7 @@ func TestOffSceneTheTestAndTheSpellReachThePlayerAndTheBlastDoesNot(t *testing.T
 		t.Fatalf("em cena o jogador perdeu uma faixa: %+v", inScene.InformedRolls)
 	}
 
-	must(appliedTo(st)(EndScene(st)))
+	must(AppliedTo(st)(EndScene(st)))
 
 	outside := RedactForPlayers(st)
 	if outside.LastSkillTest == nil {

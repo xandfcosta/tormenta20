@@ -233,13 +233,8 @@ func draftOf(s *live.SessionRuntimeState) *draftDecisions {
 
 // take aplica na cópia os fatos que um passo decidiu, e os guarda para o `Record`.
 func (d *draftDecisions) take(facts []live.SessionFact, err error) error {
-	if err != nil {
+	if err := live.AppliedTo(d.draft)(facts, err); err != nil {
 		return err
-	}
-	for _, fact := range facts {
-		if err := live.ApplySessionFact(d.draft, fact); err != nil {
-			return err
-		}
 	}
 	d.facts = append(d.facts, facts...)
 	return nil

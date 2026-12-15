@@ -110,10 +110,8 @@ func (sn storedSnapshots) Record(ctx context.Context, sessionID int64,
 	if len(facts) == 0 {
 		return state, nil
 	}
-	for _, fact := range facts {
-		if err := live.ApplySessionFact(state, fact); err != nil {
-			return nil, err
-		}
+	if err := live.AppliedTo(state)(facts, nil); err != nil {
+		return nil, err
 	}
 	written, err := json.Marshal(state)
 	if err != nil {

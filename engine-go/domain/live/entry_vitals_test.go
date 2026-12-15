@@ -21,7 +21,7 @@ func TestTheEntryVitalsFactKeepsTheValueTheyReached(t *testing.T) {
 		t.Errorf("levar 50 com 20 PV e piso -15 dá -15, e ganhar 9 PM com máximo 4 dá 4; o fato gravou PV %d e PM %d",
 			*set.HpCurrent, *set.MpCurrent)
 	}
-	if err := appliedTo(st)(facts, nil); err != nil {
+	if err := AppliedTo(st)(facts, nil); err != nil {
 		t.Fatal(err)
 	}
 

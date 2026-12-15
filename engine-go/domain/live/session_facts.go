@@ -26,11 +26,11 @@ type SessionFact interface {
 	applyTo(st *SessionRuntimeState) error
 }
 
-// appliedTo aplica, em ordem, os fatos que uma regra decidiu, como o gesto faz: o estado só muda pelo `applyTo`
-// deles. A recusa da regra volta sem mudar nada.
+// AppliedTo aplica, em ordem, os fatos que uma regra decidiu: o estado só muda pelo `applyTo` deles. A recusa
+// da regra volta sem mudar nada. É o aplicador de lista do gesto, da cópia em que ele decide e de quem testa.
 //
-//	err := appliedTo(st)(MarkExtendedTest(st, "t", "", ExtendedSuccess))
-func appliedTo(st *SessionRuntimeState) func([]SessionFact, error) error {
+//	err := live.AppliedTo(st)(live.MarkExtendedTest(st, "t", "", live.ExtendedSuccess))
+func AppliedTo(st *SessionRuntimeState) func([]SessionFact, error) error {
 	return func(facts []SessionFact, err error) error {
 		if err != nil {
 			return err
@@ -42,12 +42,6 @@ func appliedTo(st *SessionRuntimeState) func([]SessionFact, error) error {
 		}
 		return nil
 	}
-}
-
-// ApplySessionFact muda o estado pelo fato — no gesto, logo depois de decidi-lo,
-// e no replay.
-func ApplySessionFact(st *SessionRuntimeState, fact SessionFact) error {
-	return fact.applyTo(st)
 }
 
 // SessionGenesis é o primeiro fato de toda linha do tempo de sessão: o estado

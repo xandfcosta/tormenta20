@@ -99,11 +99,11 @@ func ShiftEntryVitals(st *SessionRuntimeState, entryID string, hpDelta, mpDelta 
 // PatchEntryVitals e DeltaEntryVitals aplicam na hora o que as duas regras decidem, para os gestos que ainda
 // mudam o estado direto (o ataque, os vitais).
 func PatchEntryVitals(st *SessionRuntimeState, entryID string, hpCurrent, mpCurrent *int64, hpFloor int64) error {
-	return appliedTo(st)(SetEntryVitals(st, entryID, hpCurrent, mpCurrent, hpFloor))
+	return AppliedTo(st)(SetEntryVitals(st, entryID, hpCurrent, mpCurrent, hpFloor))
 }
 
 func DeltaEntryVitals(st *SessionRuntimeState, entryID string, hpDelta, mpDelta *int64, hpFloor int64) error {
-	return appliedTo(st)(ShiftEntryVitals(st, entryID, hpDelta, mpDelta, hpFloor))
+	return AppliedTo(st)(ShiftEntryVitals(st, entryID, hpDelta, mpDelta, hpFloor))
 }
 
 // ClampVital prende um vital entre o piso e o máximo, quando há máximo. O PM

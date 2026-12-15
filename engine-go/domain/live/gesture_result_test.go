@@ -11,7 +11,7 @@ func richSession() *SessionRuntimeState {
 		{ID: "a", Label: "Kael", Initiative: 18, Type: "character", CharacterID: PtrInt64(1)},
 		{ID: "b", Label: "Ogro", Initiative: 12, Type: "npc"},
 	}
-	must(appliedTo(st)(StartScene(st, SceneAction)))
+	must(AppliedTo(st)(StartScene(st, SceneAction)))
 	st.Round, st.TurnIndex = 1, 0
 	st.HazardClocks = []HazardClock{{ID: "h", Elapsed: 1}}
 	return st
@@ -48,7 +48,7 @@ func TestTheResultFactTakesTheSessionFromBeforeToAfter(t *testing.T) {
 			if err != nil || !changed {
 				t.Fatalf("o gesto mudou a sessão e o fato saiu changed=%v, err=%v", changed, err)
 			}
-			if err := ApplySessionFact(before, fact); err != nil {
+			if err := fact.applyTo(before); err != nil {
 				t.Fatal(err)
 			}
 			sameSession(t, before, after)

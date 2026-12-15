@@ -185,7 +185,7 @@ func restoreTurn(st *SessionRuntimeState, id string) {
 // AddEntry acrescenta um combatente: decide a entrada (ver `JoinQueue`) e a
 // aplica. Falha quando a fila está cheia.
 func AddEntry(st *SessionRuntimeState, input InitiativeEntry, newID func() string) error {
-	return appliedTo(st)(JoinQueue(st, input, newID))
+	return AppliedTo(st)(JoinQueue(st, input, newID))
 }
 
 // numberedLabel numera o REPETIDO na fila: o segundo Ogro entra como "Ogro 2".
@@ -225,17 +225,17 @@ func numberedLabel(st *SessionRuntimeState, label string) string {
 // UpsertCharacterEntry põe o personagem na fila ou rerrola a iniciativa dele
 // (ver `JoinQueueAsCharacter`).
 func UpsertCharacterEntry(st *SessionRuntimeState, input InitiativeEntry, newID func() string) error {
-	return appliedTo(st)(JoinQueueAsCharacter(st, input, newID))
+	return AppliedTo(st)(JoinQueueAsCharacter(st, input, newID))
 }
 
 // UpdateEntry decide e aplica um patch parcial numa linha (ver `PatchEntry`).
 func UpdateEntry(st *SessionRuntimeState, entryID string, patch EntryPatch) error {
-	return appliedTo(st)(PatchEntry(st, entryID, patch))
+	return AppliedTo(st)(PatchEntry(st, entryID, patch))
 }
 
 // RemoveEntry decide e aplica a saída de uma linha da fila (ver `LeaveQueue`).
 func RemoveEntry(st *SessionRuntimeState, entryID string) error {
-	return appliedTo(st)(LeaveQueue(st, entryID))
+	return AppliedTo(st)(LeaveQueue(st, entryID))
 }
 
 // CloneState copia o estado para o broadcast: as entradas vão por VALOR e a

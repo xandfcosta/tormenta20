@@ -160,14 +160,8 @@ func TestADecidedFactThatChangesNothingWritesNothing(t *testing.T) {
 
 // sceneOpenedIn começa a cena no estado de montagem como o gesto: decide os fatos e aplica.
 func sceneOpenedIn(st *live.SessionRuntimeState, kind live.SceneKind) {
-	facts, err := live.StartScene(st, kind)
-	if err != nil {
+	if err := live.AppliedTo(st)(live.StartScene(st, kind)); err != nil {
 		panic(fmt.Sprintf("começar a cena %q: %v", kind, err))
-	}
-	for _, fact := range facts {
-		if err := live.ApplySessionFact(st, fact); err != nil {
-			panic(fmt.Sprintf("começar a cena %q: %v", kind, err))
-		}
 	}
 }
 

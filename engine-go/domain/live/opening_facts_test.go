@@ -30,7 +30,7 @@ func TestAnOpeningFactRefusesAnIDAlreadyOpen(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			before := len(st.ExtendedTests) + len(st.HazardClocks)
-			err := ApplySessionFact(st, c.fact)
+			err := c.fact.applyTo(st)
 			if err == nil || !strings.Contains(err.Error(), c.says) {
 				t.Errorf("%s respondeu %v; want a recusa que diz %s", c.fact.FactKind(), err, c.says)
 			}
