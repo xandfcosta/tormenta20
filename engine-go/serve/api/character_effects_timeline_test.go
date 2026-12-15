@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strconv"
+	"strings"
 	"testing"
 
 	"t20engine/domain/sheet"
@@ -79,5 +81,57 @@ func TestTheActiveEffectsChangeWithAFactAndTheEndedPresenceDismounts(t *testing.
 		"mounted", "dismounted", "effects-ended", "effects-expired", "effect-applied"}
 	if !slices.Equal(kinds, want) {
 		t.Fatalf("a linha do tempo tem\n%v\nwant\n%v", kinds, want)
+	}
+}
+
+// O EFEITO DE OUTRA FICHA NÃO SE MEXE POR ESTA. A mudança de linha apaga e grava pela chave do efeito, e o fato
+// sairia na linha do tempo da ficha errada: encerrar ou gastar a carga do efeito de outra ficha é recusado, com o
+// id. E o efeito que já saiu não sai de novo: encerrá-lo outra vez não deixa fato.
+func TestTheEffectDecidersRefuseAnotherSheetsEffectAndSkipTheGoneOne(t *testing.T) {
+	f := newSceneFixture(t)
+	other := seedCharacter(t, f.s, f.player, "Outro")
+	inTx := f.s.gestureTx.Queries
+	gesture := func(what string, work func(context.Context) error) error {
+		return f.s.gestureTx.Do(journal.WithActor(t.Context(), f.player), what, work)
+	}
+	line := sheet.EffectLine{Source: "power", CatalogID: "class.x.fervor", Scope: "scene", Modifiers: "[]"}
+	var foreign, own sheet.EffectDTO
+	if err := gesture("efeito da outra ficha", func(ctx context.Context) (err error) {
+		foreign, err = sheet.ApplyEffect(ctx, inTx(ctx), other, line)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := gesture("efeito desta ficha", func(ctx context.Context) (err error) {
+		own, err = sheet.ApplyEffect(ctx, inTx(ctx), f.charID, line)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	for what, work := range map[string]func(context.Context) error{
+		"encerrar": func(ctx context.Context) error { return sheet.EndEffects(ctx, inTx(ctx), f.charID, foreign.ID) },
+		"gastar a carga": func(ctx context.Context) error {
+			return sheet.SetEffectCharges(ctx, inTx(ctx), f.charID, foreign.ID, 1)
+		},
+	} {
+		if err := gesture(what, work); err == nil || !strings.Contains(err.Error(), strconv.FormatInt(foreign.ID, 10)) {
+			t.Errorf("%s o efeito %d da outra ficha por esta deu %v; devia recusar com o id", what, foreign.ID, err)
+		}
+	}
+	for range 2 {
+		if err := gesture("encerrar o desta ficha", func(ctx context.Context) error {
+			return sheet.EndEffects(ctx, inTx(ctx), f.charID, own.ID)
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if left, err := f.s.queries.ListActiveEffectsByCharacter(t.Context(), other); err != nil || len(left) != 1 {
+		t.Fatalf("o efeito da outra ficha devia ficar: %v (%v)", left, err)
+	}
+	kinds := characterTimelineReplaysToTheStoredSheet(t, f, func(int64, string) {})
+	if want := []string{"character-genesis", "effect-applied", "effects-ended"}; !slices.Equal(kinds, want) {
+		t.Fatalf("a linha do tempo tem %v, want %v", kinds, want)
 	}
 }

@@ -2,6 +2,7 @@ package sheet
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"slices"
@@ -86,18 +87,48 @@ func RecordEffect(ctx context.Context, q *sqlcgen.Queries, characterID int64, ap
 	return applied.Effect, recordCharacterFacts(ctx, q, characterID, applied)
 }
 
-// SetEffectCharges grava as cargas que a magia em vigor ainda tem.
+// SetEffectCharges grava as cargas que a magia em vigor ainda tem. O efeito tem de estar nesta ficha.
 func SetEffectCharges(ctx context.Context, q *sqlcgen.Queries, characterID, effectID, remaining int64) error {
+	present, err := effectsOfThisSheet(ctx, q, characterID, []int64{effectID})
+	if err != nil {
+		return err
+	}
+	if len(present) == 0 {
+		return fmt.Errorf("o efeito %d não está na ficha %d, e as cargas dele não se gravam por ela", effectID,
+			characterID)
+	}
 	return recordCharacterFacts(ctx, q, characterID, EffectChargesSet{EffectID: effectID, Remaining: remaining})
 }
 
 // EndEffects tira os efeitos da ficha. A montaria chamada por um deles vai junto, e o desmontar vira fato antes.
-// Quem chama confere antes que os efeitos são desta ficha.
+// O efeito que já saiu não sai de novo, e o de outra ficha é recusado: a mudança de linha apaga pela chave do
+// efeito, e o fato sairia na linha do tempo errada.
 func EndEffects(ctx context.Context, q *sqlcgen.Queries, characterID int64, ids ...int64) error {
-	if len(ids) == 0 {
-		return nil
+	present, err := effectsOfThisSheet(ctx, q, characterID, ids)
+	if err != nil || len(present) == 0 {
+		return err
 	}
-	return endingEffects(ctx, q, characterID, ids, EffectsEnded{IDs: ids})
+	return endingEffects(ctx, q, characterID, present, EffectsEnded{IDs: present})
+}
+
+// effectsOfThisSheet devolve os ids que estão na ficha, na ordem pedida, sem os que já saíram; o id de outra
+// ficha é erro, com o id e a dona dele.
+func effectsOfThisSheet(ctx context.Context, q *sqlcgen.Queries, characterID int64, ids []int64) ([]int64, error) {
+	var present []int64
+	for _, effectID := range ids {
+		owner, err := q.GetActiveEffectMeta(ctx, effectID)
+		if errors.Is(err, sql.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return nil, fmt.Errorf("ler o efeito %d: %w", effectID, err)
+		}
+		if owner.Characterid != characterID {
+			return nil, fmt.Errorf("o efeito %d é da ficha %d, e não da %d", effectID, owner.Characterid, characterID)
+		}
+		present = append(present, effectID)
+	}
+	return present, nil
 }
 
 // EndEffectsOf tira da ficha os efeitos do verbete, em qualquer duração.
