@@ -74,10 +74,11 @@ func (st *Store) RollDue(
 	if err != nil {
 		return nil, err
 	}
-	if state.TurnIndex < 0 || state.TurnIndex >= len(state.Initiative) || state.Initiative[state.TurnIndex].ID != entryID {
+	onTurn := state.EntryOnTurn()
+	if onTurn == nil || onTurn.ID != entryID {
 		return nil, fmt.Errorf("o dado da marca se rola na vez de quem está marcado, e a vez não é da linha %q", entryID)
 	}
-	entry := state.Initiative[state.TurnIndex]
+	entry := *onTurn
 	due, err := st.DueRollsOf(ctx, entry)
 	if err != nil {
 		return nil, err

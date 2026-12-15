@@ -233,10 +233,11 @@ func (st *Store) spendsOnTheAttack(ctx context.Context, s *live.SessionRuntimeSt
 
 // attackerIsOnTurn diz se quem atacou é a linha da vez em curso.
 func attackerIsOnTurn(s *live.SessionRuntimeState, attack live.PendingAttack) bool {
-	if s == nil || s.TurnIndex < 0 || s.TurnIndex >= len(s.Initiative) {
+	if s == nil {
 		return false
 	}
-	return s.Initiative[s.TurnIndex].ID == attack.AttackerEntryID
+	onTurn := s.EntryOnTurn()
+	return onTurn != nil && onTurn.ID == attack.AttackerEntryID
 }
 
 // CancelAttack descarta o provisório sem ferir ninguém, e o que ele pagou volta.

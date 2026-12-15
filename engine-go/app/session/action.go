@@ -88,8 +88,8 @@ func spendsFromTurn(s *live.SessionRuntimeState, cost engine.ActionCost) (engine
 // whoIsOnTurn nomeia quem ficou sem ação, porque "não sobrou ação neste
 // turno" sem sujeito manda procurar em nove linhas da fila.
 func whoIsOnTurn(s *live.SessionRuntimeState) string {
-	if s.TurnIndex >= 0 && s.TurnIndex < len(s.Initiative) {
-		return s.Initiative[s.TurnIndex].Label
+	if onTurn := s.EntryOnTurn(); onTurn != nil {
+		return onTurn.Label
 	}
 	return "quem está na vez"
 }
@@ -155,7 +155,7 @@ func (st *Store) CharacterActionOnceFits(ctx context.Context, characterID int64,
 	if err != nil {
 		return err
 	}
-	if isOnTurn(s, characterID) && live.UsedOncePerRound(s, s.Initiative[s.TurnIndex].ID, onceKey) {
+	if isOnTurn(s, characterID) && live.UsedOncePerRound(s, s.EntryOnTurn().ID, onceKey) {
 		return errors.New(refusal)
 	}
 	return nil
@@ -207,11 +207,8 @@ func (st *Store) momentOf(ctx context.Context, characterID int64) (int64, engine
 
 // isOnTurn diz se a vez em curso é deste personagem.
 func isOnTurn(s *live.SessionRuntimeState, characterID int64) bool {
-	if s.TurnIndex < 0 || s.TurnIndex >= len(s.Initiative) {
-		return false
-	}
-	onTurn := s.Initiative[s.TurnIndex].CharacterID
-	return onTurn != nil && *onTurn == characterID
+	onTurn := s.EntryOnTurn()
+	return onTurn != nil && onTurn.CharacterID != nil && *onTurn.CharacterID == characterID
 }
 
 // characterMoment monta o instante do personagem pelo PV e pelas condições da

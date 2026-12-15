@@ -30,7 +30,7 @@ func (st *Store) FireBlast(ctx context.Context, sessionID int64, blast live.Blas
 					return fmt.Errorf("a %s é uma vez por rodada (p335), e %s já a disparou nesta: espere a próxima vez",
 						strings.ToLower(blast.Name), blast.Who)
 				}
-				if s.TurnIndex >= 0 && s.TurnIndex < len(s.Initiative) && s.Initiative[s.TurnIndex].ID == blast.AttackerEntryID {
+				if onTurn := s.EntryOnTurn(); onTurn != nil && onTurn.ID == blast.AttackerEntryID {
 					if err := chargeTurn(s, engine.ActionStandard); err != nil {
 						return fmt.Errorf("a %s é em vez do ataque, e a ação padrão dele já não cabe nesta vez: %w", strings.ToLower(blast.Name), err)
 					}
