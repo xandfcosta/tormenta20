@@ -213,7 +213,7 @@ func (f UpkeepPaid) applyTo(st *SessionRuntimeState) error {
 }
 
 // PayUpkeep decide o extrato da manutenção da linha e, quando ela custou, os PV e PM que a ficha devolveu depois
-// do gasto, presos ao limite da linha (`hpFloor` é o piso dos PV dela).
+// do gasto, presos ao limite da linha (o piso dos PV dela vem por parâmetro).
 //
 // Fato: `UpkeepPaid`.
 func PayUpkeep(st *SessionRuntimeState, entryID string, upkeep TurnUpkeep, hp, mp *int64, hpFloor int64) ([]SessionFact, error) {

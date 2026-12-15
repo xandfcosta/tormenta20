@@ -49,7 +49,7 @@ func setVitalsAt(st *SessionRuntimeState, at int, hp, mp *int64) {
 	st.Initiative = queue
 }
 
-// SetEntryVitals decide PV/PM absolutos numa linha, presos ao máximo quando ele existe e o PV preso ao `hpFloor`.
+// SetEntryVitals decide PV/PM absolutos numa linha, presos ao máximo quando ele existe e o PV preso ao piso que vem por parâmetro.
 // O que não muda nada não tem o que decidir, e a lista vem vazia. A escrita no banco é da camada de store.
 //
 // Fato: `EntryVitalsSet`.
@@ -76,7 +76,7 @@ func SetEntryVitals(st *SessionRuntimeState, entryID string, hpCurrent, mpCurren
 	return []SessionFact{set}, nil
 }
 
-// ShiftEntryVitals decide um delta de PV/PM ("sofreu 10 de dano" ⇒ hpDelta -10), e o fato guarda o valor a que
+// ShiftEntryVitals decide um delta de PV/PM ("sofreu 10 de dano" ⇒ −10 no PV), e o fato guarda o valor a que
 // ele chegou. Atual ausente conta como 0.
 //
 // Fato: `EntryVitalsSet`.

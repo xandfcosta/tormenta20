@@ -1105,7 +1105,7 @@ construtor.
 ### O formato próprio da história do diário foi recusado (2026-12)
 
 A revisão da fatia 2 do event sourcing apontou que os fatos de resultado
-(`GestureResult`) guardam as partes da sessão com os nomes do JSON da coluna
+(`GestureResult`, que não existe mais: a sessão passou a gravar só fato de jogo) guardavam as partes da sessão com os nomes do JSON da coluna
 `sessions.runtimeState`: renomear um campo da sessão faria os fatos antigos
 pararem de refazer. A candidata era dar à história um formato próprio (nomes
 fixos, um espelho completo dos tipos, ou tradutores na leitura). A premissa

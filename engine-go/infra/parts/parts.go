@@ -1,10 +1,11 @@
 // Package parts compara dois estados e devolve as PARTES que mudaram, e escreve partes por cima de um estado. É
-// a máquina do fato de resultado (ver "fato" no GLOSSARY.md): a sessão e o tabuleiro gravam no diário o que um
-// gesto mudou, e não o pedido, e refazer a linha do tempo só atribui.
+// a máquina do fato de resultado do tabuleiro (ver "fato" no GLOSSARY.md): ele grava no diário o que um gesto
+// mudou, e não o pedido, e refazer a linha do tempo só atribui. A sessão usa daqui só a cópia sem nada
+// compartilhado (`Detached`): o fato dela tem nome de jogo.
 //
 // A parte é um campo do estado com o nome que o JSON lhe dá. A tabela das partes sai do próprio tipo, por
-// reflexão: um campo novo do estado entra no diário sem ninguém lembrar dele. Uma LISTA COM ID (a fila da
-// sessão, as peças do tabuleiro) vai só nas linhas que mudaram quando a ordem dela não muda.
+// reflexão: um campo novo do estado entra no diário sem ninguém lembrar dele. Uma LISTA COM ID (as peças do
+// tabuleiro) vai só nas linhas que mudaram quando a ordem dela não muda.
 package parts
 
 import (
@@ -24,8 +25,8 @@ type Rows struct {
 
 // Shape é a tabela das partes de um tipo de estado.
 //
-//	var sessionShape = parts.ShapeOf[SessionRuntimeState](parts.Rows{List: "initiative", Changed: "entries"})
-//	changed, err := sessionShape.Diff(before, after)
+//	var boardShape = parts.ShapeOf[BoardState](parts.Rows{List: "tokens", Changed: "changedTokens"})
+//	changed, err := boardShape.Diff(before, after)
 type Shape struct {
 	stateType reflect.Type
 	parts     []part
