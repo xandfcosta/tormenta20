@@ -6,6 +6,8 @@ import (
 
 	"golang.org/x/text/collate"
 	"golang.org/x/text/language"
+
+	"t20engine/infra/parts"
 )
 
 // InitiativeMaxEntries é o teto de combatentes numa fila só: guarda contra um
@@ -380,4 +382,14 @@ func DerefOr(p *int64, def int64) int64 {
 		return def
 	}
 	return *p
+}
+
+// DetachedState é uma cópia que não divide NADA com o original. O `CloneState` copia só a fila, e a cena, o
+// ataque pendente e as listas continuam apontando para o mesmo lugar: mudar a cópia mudaria o original, e a
+// gênese que o diário grava.
+func DetachedState(st *SessionRuntimeState) *SessionRuntimeState {
+	out := parts.Detached(st)
+	out.FillEmptyQueue()
+	out.Seq = st.Seq
+	return out
 }
