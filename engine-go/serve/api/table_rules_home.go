@@ -1,7 +1,6 @@
 package api
 
 import (
-	"database/sql"
 	"log/slog"
 
 	"t20engine/app/boards"
@@ -20,7 +19,7 @@ import (
 // # Por que ele carrega quase tudo, e por que isso está certo
 //
 // Esta porta toca quase todos os campos do `*Server`: `boards`, `sessions`,
-// `presence`, `sse`, `bus`, `queries`, `catalogs` e `db`. Um adaptador que
+// `presence`, `sse`, `bus`, `gestureTx` e `catalogs`. Um adaptador que
 // carrega quase tudo parece a divisão ter falhado, e é o contrário: a Mesa É a
 // mesa ao vivo, e a mesa ao vivo é o que esses stores guardam.
 //
@@ -33,7 +32,6 @@ import (
 // às duas: quem pode entrar nesta sessão é regra de campanha, e o painel da
 // ficha embutida é regra de ficha.
 type tableRules struct {
-	db        *sql.DB
 	gestureTx journal.GestureTx
 	catalogs  *engine.Catalogs
 	boards    *boards.Store
@@ -62,7 +60,6 @@ type tableRules struct {
 
 func (s *Server) tableRules() tableRules {
 	return tableRules{
-		db:        s.db,
 		gestureTx: s.gestureTx, catalogs: s.catalogs,
 		boards: s.boards, sessions: s.sessions, presence: s.presence,
 		sse: s.sse, bus: s.bus, liveStreamsClosing: s.liveStreamsClosing, revision: func() string { return s.revision },
