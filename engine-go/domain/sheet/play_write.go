@@ -32,18 +32,23 @@ func TurnConditionalOff(ctx context.Context, q *sqlcgen.Queries, characterID int
 	return recordCharacterFacts(ctx, q, characterID, ConditionalTurnedOff{Conditional: key})
 }
 
-// ExpireConditionals desliga, dos situacionais `keys`, os que estão ligados, porque as durações `ends` acabaram.
+// ExpireConditionals desliga os situacionais ligados que o catálogo diz acabarem nas durações `ends`: o fim da vez,
+// a própria vez de volta.
 //
-//	sheet.ExpireConditionals(ctx, q, id, []string{engine.SwitchEndsTurn}, catalogs.SwitchesEndingAt(engine.SwitchEndsTurn))
-func ExpireConditionals(ctx context.Context, q *sqlcgen.Queries, characterID int64, ends, keys []string) error {
+//	sheet.ExpireConditionals(ctx, q, id, catalogs, engine.SwitchEndsTurn)
+func ExpireConditionals(
+	ctx context.Context, q *sqlcgen.Queries, characterID int64, catalogs *engine.Catalogs, ends ...string,
+) error {
 	on, err := conditionalsOn(ctx, q, characterID)
 	if err != nil {
 		return err
 	}
 	var gone []string
-	for _, key := range keys {
-		if slices.Contains(on, key) && !slices.Contains(gone, key) {
-			gone = append(gone, key)
+	for _, end := range ends {
+		for _, key := range catalogs.SwitchesEndingAt(end) {
+			if slices.Contains(on, key) && !slices.Contains(gone, key) {
+				gone = append(gone, key)
+			}
 		}
 	}
 	if len(gone) == 0 {

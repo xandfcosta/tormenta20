@@ -142,12 +142,8 @@ func (s Scopes) clearScenePlay(ctx context.Context, characterID int64) error {
 		return fmt.Errorf("expirar os efeitos até a próxima vez do personagem %d: %w", characterID, err)
 	}
 	// Os interruptores que dependem da vez têm a mesma rede: fora de combate não há vez que os desligue.
-	ends := []string{engine.SwitchEndsTurn, engine.SwitchEndsOwnTurn}
-	var switches []string
-	for _, end := range ends {
-		switches = append(switches, s.catalogs.SwitchesEndingAt(end)...)
-	}
-	if err := sheet.ExpireConditionals(ctx, s.gestureTx.Queries(ctx), characterID, ends, switches); err != nil {
+	if err := sheet.ExpireConditionals(ctx, s.gestureTx.Queries(ctx), characterID, s.catalogs,
+		engine.SwitchEndsTurn, engine.SwitchEndsOwnTurn); err != nil {
 		return fmt.Errorf("desligar os situacionais de vez do personagem %d: %w", characterID, err)
 	}
 	if err := sheet.ResetPowerUses(ctx, s.gestureTx.Queries(ctx), characterID, "scene"); err != nil {

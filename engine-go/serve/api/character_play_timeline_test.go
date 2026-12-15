@@ -35,8 +35,7 @@ func TestTheConditionalsUsesAndStancesChangeWithAFact(t *testing.T) {
 		return sheet.TurnConditionalOff(ctx, inTx(ctx), id, "ritual")
 	})
 	inGesture("a vez acaba", func(ctx context.Context) error {
-		return sheet.ExpireConditionals(ctx, inTx(ctx), id, []string{engine.SwitchEndsTurn},
-			[]string{"ritual", powerAttack})
+		return sheet.ExpireConditionals(ctx, inTx(ctx), id, f.s.catalogs, engine.SwitchEndsTurn)
 	})
 	inGesture("usar o poder", func(ctx context.Context) error { return sheet.UsePower(ctx, inTx(ctx), id, "furia", "scene") })
 	inGesture("usar de novo", func(ctx context.Context) error { return sheet.UsePower(ctx, inTx(ctx), id, "furia", "scene") })
