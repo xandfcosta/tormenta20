@@ -26,7 +26,7 @@ func (st *Store) ProposeAttack(ctx context.Context, sessionID int64, attack live
 	var moved *int64
 	clone, err := st.resultGesture(ctx, sessionID, "propose-attack",
 		func(inGesture context.Context, s *live.SessionRuntimeState) error {
-			if err := live.ProposeAttack(s, attack); err != nil {
+			if err := applyNow(s)(live.ProposeAttack(s, attack)); err != nil {
 				return err
 			}
 			if err := st.paysForTheProposal(inGesture, s); err != nil {
@@ -195,14 +195,6 @@ func timesIn(used []string, entry string) int {
 	return times
 }
 
-// paidInThisTurn diz se a proposta nasceu neste turno. Na vez de outra pessoa, ou na rodada
-// seguinte, a vez que volta já é outro turno.
-func paidInThisTurn(s *live.SessionRuntimeState, attack live.PendingAttack) bool {
-	paid := attack.Paid
-	return paid != nil && s.CountsRounds() && attackerIsOnTurn(s, attack) &&
-		s.Scene.Number == paid.Scene && s.Round == paid.Round
-}
-
 // spendsOnTheAttack cobra PM de quem ataca e espelha na fila. Ele confere sob a trava: o
 // poço tem piso em zero, e sem isto o gasto que a ficha deixou de poder pagar sairia de
 // graça.
@@ -288,7 +280,7 @@ func (st *Store) givesTheProposalBack(ctx context.Context, s *live.SessionRuntim
 // givesTheTurnBack devolve as ações só ao turno de onde elas saíram. Na vez de outra
 // pessoa, ou na rodada seguinte, elas seriam uma ação a mais que ninguém pagou.
 func givesTheTurnBack(s *live.SessionRuntimeState, open live.PendingAttack) {
-	if !paidInThisTurn(s, open) {
+	if !live.PaidInThisTurn(s, open) {
 		return
 	}
 	for _, entry := range []string{open.ExtraOf, open.ExtraLimb} {

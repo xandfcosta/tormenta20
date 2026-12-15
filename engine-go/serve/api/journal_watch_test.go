@@ -122,6 +122,17 @@ var factCoverage = map[string]map[string][]string{
 	"bleeding-check-opened": {"sessions": nil},
 	// Os vitais da linha: idem (a ficha muda por outro fato, o dela).
 	"entry-vitals-set": {"sessions": nil},
+	// O golpe depois da proposta: idem (a dose na ficha é da linha dela).
+	"attack-proposed":        {"sessions": nil},
+	"attack-ruled":           {"sessions": nil},
+	"maneuver-ruled":         {"sessions": nil},
+	"damage-line-chosen":     {"sessions": nil},
+	"attack-damage-rolled":   {"sessions": nil},
+	"attack-damage-rerolled": {"sessions": nil},
+	"attack-dose-spent":      {"sessions": nil},
+	"attack-cleared":         {"sessions": nil},
+	"extra-strike-opened":    {"sessions": nil},
+	"follow-up-opened":       {"sessions": nil},
 	// A ação no turno: idem.
 	"turn-actions-spent":   {"sessions": nil},
 	"once-per-round-used":  {"sessions": nil},

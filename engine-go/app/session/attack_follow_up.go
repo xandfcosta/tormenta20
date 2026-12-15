@@ -7,7 +7,7 @@ import (
 )
 
 // A MANOBRA EM SEGUIDA (ALE-651, `engine.FollowUpManeuver`): o gesto rolado a arma na proposta, a decisão do
-// mestre sobre ele a abre na vez (`opensWhatTheRulingOpens`), e ela sai livre — sem gastar ação —, uma por gesto
+// mestre sobre ele a abre na vez (`live.WhatTheRulingOpens`), e ela sai livre — sem gastar ação —, uma por gesto
 // decidido e contra o mesmo alvo.
 
 // takesTheFollowUp confere e gasta a manobra em seguida aberta, sob a trava. Ela não gasta ação.

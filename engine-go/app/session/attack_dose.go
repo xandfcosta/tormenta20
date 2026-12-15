@@ -20,34 +20,35 @@ import (
 // withTheDoseSpent grava a decisão de acerto e tira a dose da arma. Se ela já não
 // estiver lá, o golpe segue sem dose: o acerto é do mestre, e não depende dela.
 func (st *Store) withTheDoseSpent(
-	ctx context.Context, sessionID int64, rule func(*live.SessionRuntimeState) error,
+	ctx context.Context, sessionID int64, who live.Attacker, ruling string, toRoll *live.DamageToRoll,
 ) (*live.SessionRuntimeState, error) {
 	var moved *int64
-	clone, err := st.resultGesture(ctx, sessionID, "rule-attack",
-		func(inGesture context.Context, s *live.SessionRuntimeState) error {
-			if err := rule(s); err != nil {
-				return err
+	clone, err := st.recordWithTheSheet(ctx, sessionID, events.AttackRolled{SessionID: sessionID},
+		func(inGesture context.Context, s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			d := draftOf(s)
+			if err := d.take(live.RuleAttack(d.draft, who, ruling, toRoll)); err != nil {
+				return nil, err
 			}
 			dose := s.PendingAttack.Dose
 			if dose == nil {
-				return nil
+				return d.facts, nil
 			}
 			spent, err := st.gestureTx.Queries(inGesture).SpendItemDose(inGesture, sqlcgen.SpendItemDoseParams{ItemId: dose.ItemID, CatalogId: dose.CatalogID})
 			if err != nil {
-				return err
+				return nil, err
+			}
+			if err := d.take(live.SpendAttackDose(d.draft, spent > 0)); err != nil {
+				return nil, err
 			}
 			if spent == 0 {
-				s.PendingAttack.Dose = nil
-				return nil
+				return d.facts, nil
 			}
-			dose.Spent = true
 			moved = attackerCharacterOf(s)
-			return st.stampTheSheet(inGesture, moved)
+			return d.facts, st.stampTheSheet(inGesture, moved)
 		})
 	if err != nil {
 		return nil, err
 	}
-	journal.Publish(ctx, st.bus, events.AttackRolled{SessionID: sessionID})
 	st.wakeTheSheet(ctx, moved)
 	return clone, nil
 }

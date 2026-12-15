@@ -253,6 +253,17 @@ var sessionFactDecoders = map[string]func(payload []byte) (SessionFact, error){
 
 	EntryVitalsSet{}.FactKind(): decodeSessionFact[EntryVitalsSet],
 
+	AttackProposed{}.FactKind():       decodeSessionFact[AttackProposed],
+	AttackRuled{}.FactKind():          decodeSessionFact[AttackRuled],
+	ManeuverRuled{}.FactKind():        decodeSessionFact[ManeuverRuled],
+	DamageLineChosen{}.FactKind():     decodeSessionFact[DamageLineChosen],
+	AttackDamageRolled{}.FactKind():   decodeSessionFact[AttackDamageRolled],
+	AttackDamageRerolled{}.FactKind(): decodeSessionFact[AttackDamageRerolled],
+	AttackDoseSpent{}.FactKind():      decodeSessionFact[AttackDoseSpent],
+	AttackCleared{}.FactKind():        decodeSessionFact[AttackCleared],
+	ExtraStrikeOpened{}.FactKind():    decodeSessionFact[ExtraStrikeOpened],
+	FollowUpOpened{}.FactKind():       decodeSessionFact[FollowUpOpened],
+
 	TurnActionsSpent{}.FactKind():   decodeSessionFact[TurnActionsSpent],
 	OncePerRoundUsed{}.FactKind():   decodeSessionFact[OncePerRoundUsed],
 	TargetAimed{}.FactKind():        decodeSessionFact[TargetAimed],

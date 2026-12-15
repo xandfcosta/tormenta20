@@ -15168,5 +15168,1102 @@
       },
       "scenesSoFar": 1
     }
+  },
+  {
+    "kind": "entry-joined",
+    "payload": {
+      "entry": {
+        "id": "o",
+        "label": "Ogro",
+        "initiative": 9,
+        "type": "npc"
+      }
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "k",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1,
+          "hpCurrent": 7,
+          "mpCurrent": 3
+        },
+        {
+          "id": "o",
+          "label": "Ogro",
+          "initiative": 9,
+          "type": "npc"
+        }
+      ],
+      "round": 1,
+      "turnIndex": 0,
+      "turnsTaken": 1,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": false,
+        "movementLeft": true,
+        "oncePerRoundUsed": [
+          "k|furia"
+        ],
+        "aimedBy": "k",
+        "aimedAt": "k",
+        "extraMovementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1
+    }
+  },
+  {
+    "kind": "attack-proposed",
+    "payload": {
+      "attack": {
+        "attackerEntryId": "k",
+        "targetEntryId": "o",
+        "weapon": "Espada",
+        "roll": 14,
+        "total": 21,
+        "defense": 0,
+        "opensExtra": true,
+        "followUps": [
+          {
+            "powerId": "trespassar",
+            "name": "Trespassar",
+            "maneuver": "",
+            "on": "hit",
+            "when": ""
+          }
+        ],
+        "paid": {
+          "characterId": 1,
+          "scene": 1,
+          "round": 1,
+          "standard": true
+        },
+        "dose": {
+          "itemId": 3,
+          "catalogId": "espada",
+          "name": "",
+          "effect": ""
+        },
+        "hit": false,
+        "critical": false,
+        "rawDamage": 0,
+        "absorbed": 0,
+        "damage": 0,
+        "byUserId": 1
+      }
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "k",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1,
+          "hpCurrent": 7,
+          "mpCurrent": 3
+        },
+        {
+          "id": "o",
+          "label": "Ogro",
+          "initiative": 9,
+          "type": "npc"
+        }
+      ],
+      "round": 1,
+      "turnIndex": 0,
+      "turnsTaken": 1,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": false,
+        "movementLeft": true,
+        "oncePerRoundUsed": [
+          "k|furia"
+        ],
+        "aimedBy": "k",
+        "aimedAt": "k",
+        "extraMovementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1,
+      "pendingAttack": {
+        "attackerEntryId": "k",
+        "targetEntryId": "o",
+        "weapon": "Espada",
+        "roll": 14,
+        "total": 21,
+        "defense": 0,
+        "opensExtra": true,
+        "followUps": [
+          {
+            "powerId": "trespassar",
+            "name": "Trespassar",
+            "maneuver": "",
+            "on": "hit",
+            "when": ""
+          }
+        ],
+        "paid": {
+          "characterId": 1,
+          "scene": 1,
+          "round": 1,
+          "standard": true
+        },
+        "dose": {
+          "itemId": 3,
+          "catalogId": "espada",
+          "name": "",
+          "effect": ""
+        },
+        "hit": false,
+        "critical": false,
+        "rawDamage": 0,
+        "absorbed": 0,
+        "damage": 0,
+        "byUserId": 1
+      }
+    }
+  },
+  {
+    "kind": "attack-ruled",
+    "payload": {
+      "ruling": "hit",
+      "damageToRoll": {
+        "dice": [
+          {
+            "count": 1,
+            "faces": 8
+          }
+        ],
+        "bonus": 3,
+        "lines": [
+          {
+            "id": "normal",
+            "label": "normal",
+            "dice": [
+              {
+                "count": 1,
+                "faces": 8
+              }
+            ],
+            "bonus": 3
+          },
+          {
+            "id": "chave",
+            "label": "Chave",
+            "dice": [
+              {
+                "count": 1,
+                "faces": 10
+              }
+            ],
+            "bonus": 3
+          }
+        ]
+      }
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "k",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1,
+          "hpCurrent": 7,
+          "mpCurrent": 3
+        },
+        {
+          "id": "o",
+          "label": "Ogro",
+          "initiative": 9,
+          "type": "npc"
+        }
+      ],
+      "round": 1,
+      "turnIndex": 0,
+      "turnsTaken": 1,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": false,
+        "movementLeft": true,
+        "oncePerRoundUsed": [
+          "k|furia"
+        ],
+        "aimedBy": "k",
+        "aimedAt": "k",
+        "extraMovementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1,
+      "pendingAttack": {
+        "attackerEntryId": "k",
+        "targetEntryId": "o",
+        "weapon": "Espada",
+        "roll": 14,
+        "total": 21,
+        "defense": 0,
+        "opensExtra": true,
+        "followUps": [
+          {
+            "powerId": "trespassar",
+            "name": "Trespassar",
+            "maneuver": "",
+            "on": "hit",
+            "when": ""
+          }
+        ],
+        "paid": {
+          "characterId": 1,
+          "scene": 1,
+          "round": 1,
+          "standard": true
+        },
+        "dose": {
+          "itemId": 3,
+          "catalogId": "espada",
+          "name": "",
+          "effect": ""
+        },
+        "hit": true,
+        "critical": false,
+        "ruling": "hit",
+        "damageToRoll": {
+          "dice": [
+            {
+              "count": 1,
+              "faces": 8
+            }
+          ],
+          "bonus": 3,
+          "lines": [
+            {
+              "id": "normal",
+              "label": "normal",
+              "dice": [
+                {
+                  "count": 1,
+                  "faces": 8
+                }
+              ],
+              "bonus": 3
+            },
+            {
+              "id": "chave",
+              "label": "Chave",
+              "dice": [
+                {
+                  "count": 1,
+                  "faces": 10
+                }
+              ],
+              "bonus": 3
+            }
+          ]
+        },
+        "rawDamage": 0,
+        "absorbed": 0,
+        "damage": 0,
+        "byUserId": 1
+      }
+    }
+  },
+  {
+    "kind": "attack-dose-spent",
+    "payload": {
+      "spent": true
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "k",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1,
+          "hpCurrent": 7,
+          "mpCurrent": 3
+        },
+        {
+          "id": "o",
+          "label": "Ogro",
+          "initiative": 9,
+          "type": "npc"
+        }
+      ],
+      "round": 1,
+      "turnIndex": 0,
+      "turnsTaken": 1,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": false,
+        "movementLeft": true,
+        "oncePerRoundUsed": [
+          "k|furia"
+        ],
+        "aimedBy": "k",
+        "aimedAt": "k",
+        "extraMovementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1,
+      "pendingAttack": {
+        "attackerEntryId": "k",
+        "targetEntryId": "o",
+        "weapon": "Espada",
+        "roll": 14,
+        "total": 21,
+        "defense": 0,
+        "opensExtra": true,
+        "followUps": [
+          {
+            "powerId": "trespassar",
+            "name": "Trespassar",
+            "maneuver": "",
+            "on": "hit",
+            "when": ""
+          }
+        ],
+        "paid": {
+          "characterId": 1,
+          "scene": 1,
+          "round": 1,
+          "standard": true
+        },
+        "dose": {
+          "itemId": 3,
+          "catalogId": "espada",
+          "name": "",
+          "effect": "",
+          "spent": true
+        },
+        "hit": true,
+        "critical": false,
+        "ruling": "hit",
+        "damageToRoll": {
+          "dice": [
+            {
+              "count": 1,
+              "faces": 8
+            }
+          ],
+          "bonus": 3,
+          "lines": [
+            {
+              "id": "normal",
+              "label": "normal",
+              "dice": [
+                {
+                  "count": 1,
+                  "faces": 8
+                }
+              ],
+              "bonus": 3
+            },
+            {
+              "id": "chave",
+              "label": "Chave",
+              "dice": [
+                {
+                  "count": 1,
+                  "faces": 10
+                }
+              ],
+              "bonus": 3
+            }
+          ]
+        },
+        "rawDamage": 0,
+        "absorbed": 0,
+        "damage": 0,
+        "byUserId": 1
+      }
+    }
+  },
+  {
+    "kind": "damage-line-chosen",
+    "payload": {
+      "line": "chave",
+      "dice": [
+        {
+          "count": 1,
+          "faces": 10
+        }
+      ],
+      "bonus": 3
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "k",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1,
+          "hpCurrent": 7,
+          "mpCurrent": 3
+        },
+        {
+          "id": "o",
+          "label": "Ogro",
+          "initiative": 9,
+          "type": "npc"
+        }
+      ],
+      "round": 1,
+      "turnIndex": 0,
+      "turnsTaken": 1,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": false,
+        "movementLeft": true,
+        "oncePerRoundUsed": [
+          "k|furia"
+        ],
+        "aimedBy": "k",
+        "aimedAt": "k",
+        "extraMovementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1,
+      "pendingAttack": {
+        "attackerEntryId": "k",
+        "targetEntryId": "o",
+        "weapon": "Espada",
+        "roll": 14,
+        "total": 21,
+        "defense": 0,
+        "opensExtra": true,
+        "followUps": [
+          {
+            "powerId": "trespassar",
+            "name": "Trespassar",
+            "maneuver": "",
+            "on": "hit",
+            "when": ""
+          }
+        ],
+        "paid": {
+          "characterId": 1,
+          "scene": 1,
+          "round": 1,
+          "standard": true
+        },
+        "dose": {
+          "itemId": 3,
+          "catalogId": "espada",
+          "name": "",
+          "effect": "",
+          "spent": true
+        },
+        "hit": true,
+        "critical": false,
+        "ruling": "hit",
+        "damageToRoll": {
+          "dice": [
+            {
+              "count": 1,
+              "faces": 10
+            }
+          ],
+          "bonus": 3,
+          "lines": [
+            {
+              "id": "normal",
+              "label": "normal",
+              "dice": [
+                {
+                  "count": 1,
+                  "faces": 8
+                }
+              ],
+              "bonus": 3
+            },
+            {
+              "id": "chave",
+              "label": "Chave",
+              "dice": [
+                {
+                  "count": 1,
+                  "faces": 10
+                }
+              ],
+              "bonus": 3
+            }
+          ],
+          "line": "chave"
+        },
+        "rawDamage": 0,
+        "absorbed": 0,
+        "damage": 0,
+        "byUserId": 1
+      }
+    }
+  },
+  {
+    "kind": "attack-damage-rolled",
+    "payload": {
+      "damage": {
+        "dice": [
+          2
+        ],
+        "faces": 10,
+        "rawDamage": 5,
+        "absorbed": 2,
+        "damage": 3
+      }
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "k",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1,
+          "hpCurrent": 7,
+          "mpCurrent": 3
+        },
+        {
+          "id": "o",
+          "label": "Ogro",
+          "initiative": 9,
+          "type": "npc"
+        }
+      ],
+      "round": 1,
+      "turnIndex": 0,
+      "turnsTaken": 1,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": false,
+        "movementLeft": true,
+        "oncePerRoundUsed": [
+          "k|furia"
+        ],
+        "aimedBy": "k",
+        "aimedAt": "k",
+        "extraMovementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1,
+      "pendingAttack": {
+        "attackerEntryId": "k",
+        "targetEntryId": "o",
+        "weapon": "Espada",
+        "roll": 14,
+        "total": 21,
+        "defense": 0,
+        "opensExtra": true,
+        "followUps": [
+          {
+            "powerId": "trespassar",
+            "name": "Trespassar",
+            "maneuver": "",
+            "on": "hit",
+            "when": ""
+          }
+        ],
+        "paid": {
+          "characterId": 1,
+          "scene": 1,
+          "round": 1,
+          "standard": true
+        },
+        "dose": {
+          "itemId": 3,
+          "catalogId": "espada",
+          "name": "",
+          "effect": "",
+          "spent": true
+        },
+        "hit": true,
+        "critical": false,
+        "ruling": "hit",
+        "damageToRoll": {
+          "dice": [
+            {
+              "count": 1,
+              "faces": 10
+            }
+          ],
+          "bonus": 3,
+          "lines": [
+            {
+              "id": "normal",
+              "label": "normal",
+              "dice": [
+                {
+                  "count": 1,
+                  "faces": 8
+                }
+              ],
+              "bonus": 3
+            },
+            {
+              "id": "chave",
+              "label": "Chave",
+              "dice": [
+                {
+                  "count": 1,
+                  "faces": 10
+                }
+              ],
+              "bonus": 3
+            }
+          ],
+          "line": "chave"
+        },
+        "damageRolled": true,
+        "dice": [
+          2
+        ],
+        "faces": 10,
+        "rawDamage": 5,
+        "absorbed": 2,
+        "damage": 3,
+        "byUserId": 1
+      }
+    }
+  },
+  {
+    "kind": "attack-damage-rerolled",
+    "payload": {
+      "damage": {
+        "dice": [
+          9
+        ],
+        "faces": 10,
+        "rawDamage": 12,
+        "absorbed": 2,
+        "damage": 10
+      },
+      "from": [
+        2
+      ]
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "k",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1,
+          "hpCurrent": 7,
+          "mpCurrent": 3
+        },
+        {
+          "id": "o",
+          "label": "Ogro",
+          "initiative": 9,
+          "type": "npc"
+        }
+      ],
+      "round": 1,
+      "turnIndex": 0,
+      "turnsTaken": 1,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": false,
+        "movementLeft": true,
+        "oncePerRoundUsed": [
+          "k|furia"
+        ],
+        "aimedBy": "k",
+        "aimedAt": "k",
+        "extraMovementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1,
+      "pendingAttack": {
+        "attackerEntryId": "k",
+        "targetEntryId": "o",
+        "weapon": "Espada",
+        "roll": 14,
+        "total": 21,
+        "defense": 0,
+        "opensExtra": true,
+        "followUps": [
+          {
+            "powerId": "trespassar",
+            "name": "Trespassar",
+            "maneuver": "",
+            "on": "hit",
+            "when": ""
+          }
+        ],
+        "paid": {
+          "characterId": 1,
+          "scene": 1,
+          "round": 1,
+          "standard": true
+        },
+        "dose": {
+          "itemId": 3,
+          "catalogId": "espada",
+          "name": "",
+          "effect": "",
+          "spent": true
+        },
+        "hit": true,
+        "critical": false,
+        "ruling": "hit",
+        "damageToRoll": {
+          "dice": [
+            {
+              "count": 1,
+              "faces": 10
+            }
+          ],
+          "bonus": 3,
+          "lines": [
+            {
+              "id": "normal",
+              "label": "normal",
+              "dice": [
+                {
+                  "count": 1,
+                  "faces": 8
+                }
+              ],
+              "bonus": 3
+            },
+            {
+              "id": "chave",
+              "label": "Chave",
+              "dice": [
+                {
+                  "count": 1,
+                  "faces": 10
+                }
+              ],
+              "bonus": 3
+            }
+          ],
+          "line": "chave"
+        },
+        "damageRolled": true,
+        "damageRerolledFrom": [
+          2
+        ],
+        "dice": [
+          9
+        ],
+        "faces": 10,
+        "rawDamage": 12,
+        "absorbed": 2,
+        "damage": 10,
+        "byUserId": 1
+      }
+    }
+  },
+  {
+    "kind": "attack-cleared",
+    "payload": {},
+    "after": {
+      "initiative": [
+        {
+          "id": "k",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1,
+          "hpCurrent": 7,
+          "mpCurrent": 3
+        },
+        {
+          "id": "o",
+          "label": "Ogro",
+          "initiative": 9,
+          "type": "npc"
+        }
+      ],
+      "round": 1,
+      "turnIndex": 0,
+      "turnsTaken": 1,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": false,
+        "movementLeft": true,
+        "oncePerRoundUsed": [
+          "k|furia"
+        ],
+        "aimedBy": "k",
+        "aimedAt": "k",
+        "extraMovementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1
+    }
+  },
+  {
+    "kind": "extra-strike-opened",
+    "payload": {
+      "entryId": "k"
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "k",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1,
+          "hpCurrent": 7,
+          "mpCurrent": 3
+        },
+        {
+          "id": "o",
+          "label": "Ogro",
+          "initiative": 9,
+          "type": "npc"
+        }
+      ],
+      "round": 1,
+      "turnIndex": 0,
+      "turnsTaken": 1,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": false,
+        "movementLeft": true,
+        "extraStrikeEntry": "k",
+        "oncePerRoundUsed": [
+          "k|furia"
+        ],
+        "aimedBy": "k",
+        "aimedAt": "k",
+        "extraMovementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1
+    }
+  },
+  {
+    "kind": "follow-up-opened",
+    "payload": {
+      "open": {
+        "powerId": "trespassar",
+        "name": "Trespassar",
+        "maneuver": "",
+        "on": "hit",
+        "when": "",
+        "entryId": "k",
+        "targetId": "o"
+      }
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "k",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1,
+          "hpCurrent": 7,
+          "mpCurrent": 3
+        },
+        {
+          "id": "o",
+          "label": "Ogro",
+          "initiative": 9,
+          "type": "npc"
+        }
+      ],
+      "round": 1,
+      "turnIndex": 0,
+      "turnsTaken": 1,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": false,
+        "movementLeft": true,
+        "extraStrikeEntry": "k",
+        "followUpOpen": {
+          "powerId": "trespassar",
+          "name": "Trespassar",
+          "maneuver": "",
+          "on": "hit",
+          "when": "",
+          "entryId": "k",
+          "targetId": "o"
+        },
+        "oncePerRoundUsed": [
+          "k|furia"
+        ],
+        "aimedBy": "k",
+        "aimedAt": "k",
+        "extraMovementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1
+    }
+  },
+  {
+    "kind": "attack-proposed",
+    "payload": {
+      "attack": {
+        "attackerEntryId": "k",
+        "targetEntryId": "o",
+        "weapon": "Mão",
+        "roll": 11,
+        "total": 18,
+        "defense": 0,
+        "hit": false,
+        "critical": false,
+        "rawDamage": 0,
+        "absorbed": 0,
+        "damage": 0,
+        "maneuver": {
+          "kind": "",
+          "opposedRoll": 0,
+          "opposed": 0,
+          "margin": 0
+        },
+        "hand": true,
+        "byUserId": 1
+      }
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "k",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1,
+          "hpCurrent": 7,
+          "mpCurrent": 3
+        },
+        {
+          "id": "o",
+          "label": "Ogro",
+          "initiative": 9,
+          "type": "npc"
+        }
+      ],
+      "round": 1,
+      "turnIndex": 0,
+      "turnsTaken": 1,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": false,
+        "movementLeft": true,
+        "extraStrikeEntry": "k",
+        "followUpOpen": {
+          "powerId": "trespassar",
+          "name": "Trespassar",
+          "maneuver": "",
+          "on": "hit",
+          "when": "",
+          "entryId": "k",
+          "targetId": "o"
+        },
+        "oncePerRoundUsed": [
+          "k|furia"
+        ],
+        "aimedBy": "k",
+        "aimedAt": "k",
+        "extraMovementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1,
+      "pendingAttack": {
+        "attackerEntryId": "k",
+        "targetEntryId": "o",
+        "weapon": "Mão",
+        "roll": 11,
+        "total": 18,
+        "defense": 0,
+        "hit": false,
+        "critical": false,
+        "rawDamage": 0,
+        "absorbed": 0,
+        "damage": 0,
+        "maneuver": {
+          "kind": "",
+          "opposedRoll": 0,
+          "opposed": 0,
+          "margin": 0
+        },
+        "hand": true,
+        "byUserId": 1
+      }
+    }
+  },
+  {
+    "kind": "maneuver-ruled",
+    "payload": {
+      "ruling": "success"
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "k",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1,
+          "hpCurrent": 7,
+          "mpCurrent": 3
+        },
+        {
+          "id": "o",
+          "label": "Ogro",
+          "initiative": 9,
+          "type": "npc"
+        }
+      ],
+      "round": 1,
+      "turnIndex": 0,
+      "turnsTaken": 1,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": false,
+        "movementLeft": true,
+        "extraStrikeEntry": "k",
+        "followUpOpen": {
+          "powerId": "trespassar",
+          "name": "Trespassar",
+          "maneuver": "",
+          "on": "hit",
+          "when": "",
+          "entryId": "k",
+          "targetId": "o"
+        },
+        "oncePerRoundUsed": [
+          "k|furia"
+        ],
+        "aimedBy": "k",
+        "aimedAt": "k",
+        "extraMovementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1,
+      "pendingAttack": {
+        "attackerEntryId": "k",
+        "targetEntryId": "o",
+        "weapon": "Mão",
+        "roll": 11,
+        "total": 18,
+        "defense": 0,
+        "hit": false,
+        "critical": false,
+        "ruling": "success",
+        "rawDamage": 0,
+        "absorbed": 0,
+        "damage": 0,
+        "maneuver": {
+          "kind": "",
+          "opposedRoll": 0,
+          "opposed": 0,
+          "margin": 0
+        },
+        "hand": true,
+        "byUserId": 1
+      }
+    }
   }
 ]

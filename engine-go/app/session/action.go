@@ -42,16 +42,23 @@ func turnSpending(s *live.SessionRuntimeState, cost engine.ActionCost) ([]live.S
 // chargeTurn cobra o custo DENTRO de uma mutação, aplicando o que o `turnSpending` decidiu: é para o ataque e a
 // rajada, que ainda mudam o estado direto.
 func chargeTurn(s *live.SessionRuntimeState, cost engine.ActionCost) error {
-	facts, err := turnSpending(s, cost)
-	if err != nil {
-		return err
-	}
-	for _, fact := range facts {
-		if err := live.ApplySessionFact(s, fact); err != nil {
+	return applyNow(s)(turnSpending(s, cost))
+}
+
+// applyNow aplica na hora o que uma regra decidiu, DENTRO de uma mutação: é a ponte dos gestos que ainda mudam o
+// estado direto (a proposta do golpe, a rajada) para as regras que já decidem fatos.
+func applyNow(s *live.SessionRuntimeState) func([]live.SessionFact, error) error {
+	return func(facts []live.SessionFact, err error) error {
+		if err != nil {
 			return err
 		}
+		for _, fact := range facts {
+			if err := live.ApplySessionFact(s, fact); err != nil {
+				return err
+			}
+		}
+		return nil
 	}
-	return nil
 }
 
 // ActionFits diz se o custo CABERIA no turno, sem cobrar nada.

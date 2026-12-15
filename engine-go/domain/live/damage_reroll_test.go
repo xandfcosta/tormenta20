@@ -20,25 +20,30 @@ func TestTheRolledDamageIsRerolledOnceBeforeTheConfirmation(t *testing.T) {
 	st := rolled()
 	again := *st.PendingAttack
 	again.Dice, again.Damage, again.DamageRerolledFrom = []int{5, 6}, 14, []int{1, 6}
-	if err := RerollAttackDamage(st, player, again); err != nil {
+	if err := appliedTo(st)(RerollAttackDamage(st, player, again)); err != nil {
 		t.Fatalf("quem atacou rolar de novo o dano rolado: %v", err)
 	}
 	if !slices.Equal(st.PendingAttack.Dice, []int{5, 6}) || !st.PendingAttack.DamageRolled {
 		t.Errorf("o provisório ficou com %+v, want os dados novos e o dano ainda rolado", st.PendingAttack)
 	}
-	if err := RerollAttackDamage(st, player, again); err == nil || !strings.Contains(err.Error(), "já") {
+	if err := appliedTo(st)(RerollAttackDamage(st, player, again)); err == nil || !strings.Contains(err.Error(), "já") {
 		t.Errorf("a segunda vez deu %v, want a recusa: vale o segundo resultado (p226)", err)
 	}
 
-	if err := RerollAttackDamage(rolled(), stranger, again); err == nil {
+	if err := rerollOn(rolled(), stranger, again); err == nil {
 		t.Error("outro jogador rolou de novo o dano de quem atacou")
 	}
-	if err := RerollAttackDamage(rolled(), Attacker{UserID: 1, Role: "gm"}, again); err != nil {
+	if err := rerollOn(rolled(), Attacker{UserID: 1, Role: "gm"}, again); err != nil {
 		t.Errorf("o mestre rolar de novo, como ele pode rolar o dano: %v", err)
 	}
 	notYet := rolled()
 	notYet.PendingAttack.DamageRolled = false
-	if err := RerollAttackDamage(notYet, player, again); err == nil {
+	if err := appliedTo(notYet)(RerollAttackDamage(notYet, player, again)); err == nil {
 		t.Error("rolou de novo um dano que ainda não tinha sido rolado")
 	}
+}
+
+// rerollOn rola de novo o dano numa mesa que o teste só usa uma vez.
+func rerollOn(st *SessionRuntimeState, who Attacker, rerolled PendingAttack) error {
+	return appliedTo(st)(RerollAttackDamage(st, who, rerolled))
 }

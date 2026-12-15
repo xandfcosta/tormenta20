@@ -158,7 +158,7 @@ ação agredir, a manobra inclusive: a investida não é agredir, e a arma natur
 "outra arma" para ela mesma, mas abre as outras. Ele é outra proposta, que não gasta ação e paga o
 PM da fonte uma vez por vez (`takesTheExtraStrike`).
 
-**O que a decisão do mestre abre mora num lugar só** (`opensWhatTheRulingOpens`, ALE-659): o erro do golpe,
+**O que a decisão do mestre abre mora num lugar só** (`live.WhatTheRulingOpens`, ALE-659): o erro do golpe,
 o ✓ do acerto e o Sucesso ou a Falha da manobra chamam a mesma função, que lê a decisão gravada na proposta.
 O ataque extra abre com qualquer resposta a agredir; a manobra em seguida, com a decisão que o verbete dela
 pede. Nada que dependa de um desfecho é rolado antes dele.

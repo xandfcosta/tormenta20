@@ -20,7 +20,7 @@ func aQueue(t *testing.T) *SessionRuntimeState {
 	return st
 }
 
-func umGolpe() PendingAttack {
+func aStrike() PendingAttack {
 	return PendingAttack{
 		AttackerEntryID: "heroi", TargetEntryID: "ogro", Weapon: "Espada longa",
 		Roll: 14, Total: 19, Hit: true, Dice: []int{8}, RawDamage: 11, Damage: 11,
@@ -32,7 +32,7 @@ func umGolpe() PendingAttack {
 // decidir — se ele já tivesse aplicado, confirmar não significaria nada.
 func TestProposingAnAttackDoesNotTouchTheVitals(t *testing.T) {
 	st := aQueue(t)
-	if err := ProposeAttack(st, umGolpe()); err != nil {
+	if err := appliedTo(st)(ProposeAttack(st, aStrike())); err != nil {
 		t.Fatalf("propor: %v", err)
 	}
 	if st.PendingAttack == nil {
@@ -46,7 +46,7 @@ func TestProposingAnAttackDoesNotTouchTheVitals(t *testing.T) {
 // SÓ O MESTRE PÕE O DANO NA FICHA, a mesma divisa do `CommitMove`.
 func TestOnlyTheGameMasterConfirmsAnAttack(t *testing.T) {
 	st := aQueue(t)
-	if err := ProposeAttack(st, umGolpe()); err != nil {
+	if err := appliedTo(st)(ProposeAttack(st, aStrike())); err != nil {
 		t.Fatalf("propor: %v", err)
 	}
 	if _, err := AttackToCommit(st, Attacker{UserID: 7, Role: "player"}); err == nil {
@@ -61,7 +61,7 @@ func TestOnlyTheGameMasterConfirmsAnAttack(t *testing.T) {
 // o store, que sabe distinguir a linha com ficha da linha sem.
 func TestTheGameMasterGetsTheAttackToApply(t *testing.T) {
 	st := aQueue(t)
-	if err := ProposeAttack(st, umGolpe()); err != nil {
+	if err := appliedTo(st)(ProposeAttack(st, aStrike())); err != nil {
 		t.Fatalf("propor: %v", err)
 	}
 	attack, err := AttackToCommit(st, Attacker{UserID: 1, Role: "gm"})
@@ -74,7 +74,9 @@ func TestTheGameMasterGetsTheAttackToApply(t *testing.T) {
 	if got := DerefOr(st.Initiative[1].HpCurrent, 0); got != 30 {
 		t.Errorf("o PV do ogro = %d: o regime NÃO aplica dano, quem aplica é o store", got)
 	}
-	ClearPendingAttack(st)
+	if err := appliedTo(st)(ClearCommittedAttack(st, Attacker{UserID: 1, Role: "gm"})); err != nil {
+		t.Fatalf("limpar depois do ✓: %v", err)
+	}
 	if st.PendingAttack != nil {
 		t.Error("limpo, o provisório some — senão ele seria confirmado duas vezes")
 	}
@@ -83,7 +85,7 @@ func TestTheGameMasterGetsTheAttackToApply(t *testing.T) {
 // CANCELAR desfaz sem mexer em ninguém.
 func TestCancelingAnAttackLeavesTheVitalsAlone(t *testing.T) {
 	st := aQueue(t)
-	if err := ProposeAttack(st, umGolpe()); err != nil {
+	if err := appliedTo(st)(ProposeAttack(st, aStrike())); err != nil {
 		t.Fatalf("propor: %v", err)
 	}
 	if err := CancelAttack(st, Attacker{UserID: 1, Role: "gm"}); err != nil {
@@ -100,7 +102,7 @@ func TestCancelingAnAttackLeavesTheVitalsAlone(t *testing.T) {
 // UM ALVO QUE SAIU DA FILA entre propor e confirmar não pode derrubar a mesa.
 func TestConfirmingAgainstAGoneTargetRefuses(t *testing.T) {
 	st := aQueue(t)
-	if err := ProposeAttack(st, umGolpe()); err != nil {
+	if err := appliedTo(st)(ProposeAttack(st, aStrike())); err != nil {
 		t.Fatalf("propor: %v", err)
 	}
 	st.Initiative = st.Initiative[:1]
@@ -112,16 +114,16 @@ func TestConfirmingAgainstAGoneTargetRefuses(t *testing.T) {
 // PROPOR CONTRA QUEM NÃO ESTÁ NA FILA é recusado na porta.
 func TestProposingAgainstSomeoneOutsideTheQueueRefuses(t *testing.T) {
 	st := aQueue(t)
-	out := umGolpe()
+	out := aStrike()
 	out.TargetEntryID = "ninguem"
-	if err := ProposeAttack(st, out); err == nil {
+	if err := appliedTo(st)(ProposeAttack(st, out)); err == nil {
 		t.Error("propor contra quem não está na fila tem de recusar")
 	}
 }
 
 // aStrikeWithoutRuling é o golpe como ele nasce, antes de o mestre falar.
 func aStrikeWithoutRuling() PendingAttack {
-	attack := umGolpe()
+	attack := aStrike()
 	attack.Ruling, attack.DamageToRoll, attack.DamageRolled = "", nil, false
 	return attack
 }
@@ -130,7 +132,7 @@ func aStrikeWithoutRuling() PendingAttack {
 // rolar de novo e o dado novo ser gravado (p226).
 func TestAReplacedRollWaitsForNoRuling(t *testing.T) {
 	st := aQueue(t)
-	if err := ProposeAttack(st, aStrikeWithoutRuling()); err != nil {
+	if err := appliedTo(st)(ProposeAttack(st, aStrikeWithoutRuling())); err != nil {
 		t.Fatalf("propor: %v", err)
 	}
 	second := aStrikeWithoutRuling()
@@ -144,7 +146,7 @@ func TestAReplacedRollWaitsForNoRuling(t *testing.T) {
 	}
 	third := second
 	third.Rerolls = []DieReroll{{Name: "Sortudo", PM: 3}, {Name: "Sortudo", PM: 3}}
-	if err := RuleAttack(st, Attacker{UserID: 1, Role: "gm"}, RulingMiss, nil); err != nil {
+	if err := appliedTo(st)(RuleAttack(st, Attacker{UserID: 1, Role: "gm"}, RulingMiss, nil)); err != nil {
 		t.Fatalf("decidir: %v", err)
 	}
 	if err := ReplaceAttackRoll(st, third); err == nil {
@@ -155,13 +157,13 @@ func TestAReplacedRollWaitsForNoRuling(t *testing.T) {
 // Propor sobre o erro vale, porque ele já encerrou o golpe.
 func TestANewProposalReplacesTheMiss(t *testing.T) {
 	st := aQueue(t)
-	if err := ProposeAttack(st, aStrikeWithoutRuling()); err != nil {
+	if err := appliedTo(st)(ProposeAttack(st, aStrikeWithoutRuling())); err != nil {
 		t.Fatalf("propor: %v", err)
 	}
-	if err := RuleAttack(st, Attacker{UserID: 1, Role: "gm"}, RulingMiss, nil); err != nil {
+	if err := appliedTo(st)(RuleAttack(st, Attacker{UserID: 1, Role: "gm"}, RulingMiss, nil)); err != nil {
 		t.Fatalf("decidir: %v", err)
 	}
-	if err := ProposeAttack(st, aStrikeWithoutRuling()); err != nil {
+	if err := appliedTo(st)(ProposeAttack(st, aStrikeWithoutRuling())); err != nil {
 		t.Errorf("o erro encerrou o golpe, e a proposta nova foi recusada: %v", err)
 	}
 }
