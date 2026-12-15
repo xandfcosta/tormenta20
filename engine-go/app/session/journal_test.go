@@ -41,7 +41,7 @@ func journaledStore(t *testing.T) (*Store, *sql.DB, *sqlcgen.Queries, int64, int
 
 // OS GESTOS DA FILA DEIXAM UMA LINHA DO TEMPO QUE REFAZ A SESSÃO GRAVADA.
 func TestTheQueueGesturesLeaveATimelineThatReplaysToTheStoredSession(t *testing.T) {
-	store, _, queries, sessionID, ownerID := journaledStore(t)
+	store, database, queries, sessionID, ownerID := journaledStore(t)
 	ctx := journal.WithActor(t.Context(), ownerID)
 
 	hp := int64(3)
@@ -73,7 +73,7 @@ func TestTheQueueGesturesLeaveATimelineThatReplaysToTheStoredSession(t *testing.
 		}
 	}
 
-	kinds, _ := timelineReplaysToTheStoredSession(t, queries, sessionID, ownerID)
+	kinds, _ := timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database, queries), sessionID, ownerID)
 	wantKinds := "session-genesis, entry-joined, entry-patched, entry-joined, entry-patched, entry-left"
 	if got := strings.Join(kinds, ", "); got != wantKinds {
 		t.Fatalf("a linha do tempo tem %s, e os cinco gestos sobre uma sessão de antes do diário deixam %s", got, wantKinds)
@@ -82,7 +82,7 @@ func TestTheQueueGesturesLeaveATimelineThatReplaysToTheStoredSession(t *testing.
 
 // OS GESTOS DE REGRA DEIXAM O RESULTADO DELES, e a linha do tempo refaz a sessão sem chamar a regra de novo.
 func TestTheRuleGesturesLeaveTheirResultsAndReplayToTheStoredSession(t *testing.T) {
-	store, _, queries, sessionID, ownerID := journaledStore(t)
+	store, database, queries, sessionID, ownerID := journaledStore(t)
 	ctx := journal.WithActor(context.Background(), ownerID)
 	steps := map[string]func() error{
 		"end-scene": func() error { _, err := store.EndScene(ctx, sessionID); return err },
@@ -102,7 +102,7 @@ func TestTheRuleGesturesLeaveTheirResultsAndReplayToTheStoredSession(t *testing.
 			t.Fatalf("%s: %v", gesture, err)
 		}
 	}
-	_, gestures := timelineReplaysToTheStoredSession(t, queries, sessionID, ownerID)
+	_, gestures := timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database, queries), sessionID, ownerID)
 	if got, want := strings.Join(gestures, ", "), strings.Join(order, ", "); got != want {
 		t.Errorf("o diário nomeia os gestos %s, e eles foram %s", got, want)
 	}
@@ -141,10 +141,10 @@ func TestAGestureThatChangesNothingWritesNothing(t *testing.T) {
 
 // timelineReplaysToTheStoredSession lê a linha do tempo, confere a numeração e quem fez cada gesto, refaz a
 // sessão e a compara com a gravada. Devolve os kinds, com a gênese, e o nome dos gestos de resultado.
-func timelineReplaysToTheStoredSession(t *testing.T, queries *sqlcgen.Queries, sessionID, ownerID int64) (kinds, gestures []string) {
+func timelineReplaysToTheStoredSession(t *testing.T, gestureTx journal.GestureTx, sessionID, ownerID int64) (kinds, gestures []string) {
 	t.Helper()
 	ctx := t.Context()
-	recorded, err := journal.TimelineOf(ctx, queries, journal.SessionTimeline(sessionID))
+	recorded, err := journal.TimelineOf(ctx, gestureTx.Queries(ctx), journal.SessionTimeline(sessionID))
 	if err != nil {
 		t.Fatalf("ler a linha do tempo: %v", err)
 	}
@@ -171,7 +171,7 @@ func timelineReplaysToTheStoredSession(t *testing.T, queries *sqlcgen.Queries, s
 	if err != nil {
 		t.Fatalf("refazer a linha do tempo: %v", err)
 	}
-	stored, err := readingSnapshots(queries).Read(ctx, sessionID)
+	stored, err := NewSnapshots(gestureTx).Read(ctx, sessionID)
 	if err != nil {
 		t.Fatalf("ler a sessão gravada: %v", err)
 	}
@@ -199,7 +199,7 @@ func TestTheFactAndTheProjectionAreWrittenTogetherOrNotAtAll(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			store, database, queries, sessionID, ownerID := journaledStore(t)
 			ctx := journal.WithActor(context.Background(), ownerID)
-			before, err := readingSnapshots(queries).Read(ctx, sessionID)
+			before, err := NewSnapshots(journal.NewGestureTx(database, queries)).Read(ctx, sessionID)
 			if err != nil {
 				t.Fatalf("ler a sessão: %v", err)
 			}
@@ -219,7 +219,7 @@ func TestTheFactAndTheProjectionAreWrittenTogetherOrNotAtAll(t *testing.T) {
 			if len(recorded) != 0 {
 				t.Errorf("ficaram %d fatos no diário de um gesto que não aconteceu", len(recorded))
 			}
-			after, err := readingSnapshots(queries).Read(ctx, sessionID)
+			after, err := NewSnapshots(journal.NewGestureTx(database, queries)).Read(ctx, sessionID)
 			if err != nil {
 				t.Fatalf("ler a sessão: %v", err)
 			}
@@ -228,10 +228,4 @@ func TestTheFactAndTheProjectionAreWrittenTogetherOrNotAtAll(t *testing.T) {
 			}
 		})
 	}
-}
-
-// readingSnapshots é o retrato só para LER, fora de gesto: sem gesto aberto o retrato pede o caderno solto, e o
-// banco, que só abre um gesto, não é alcançado.
-func readingSnapshots(queries *sqlcgen.Queries) SessionSnapshots {
-	return NewSnapshots(journal.NewGestureTx(nil, queries))
 }
