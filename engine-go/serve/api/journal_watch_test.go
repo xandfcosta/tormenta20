@@ -89,7 +89,6 @@ func projectionChanged(table string, columns []string, before, after []any) bool
 // base sem ser paga.
 var factCoverage = map[string]map[string][]string{
 	"session-genesis": {"sessions": nil},
-	"gesture-result":  {"sessions": nil},
 	"entry-joined":    {"sessions": nil},
 	"entry-left":      {"sessions": nil},
 	"entry-patched":   {"sessions": nil},
@@ -318,7 +317,7 @@ func TestEveryProjectionWriteCommitsWithItsFact(t *testing.T) {
 	}
 
 	watch.begin()
-	if _, err := f.s.db.Exec(fact, sessionID, "gesture-result"); err != nil {
+	if _, err := f.s.db.Exec(fact, sessionID, "turn-passed"); err != nil {
 		t.Fatalf("gravar o fato: %v", err)
 	}
 	if _, err := f.s.db.Exec(project, sessionID); err != nil {
@@ -349,7 +348,7 @@ func TestEveryProjectionWriteCommitsWithItsFact(t *testing.T) {
 	if err != nil {
 		t.Fatalf("abrir a transação: %v", err)
 	}
-	if _, err := tx.Exec(fact, sessionID, "gesture-result"); err != nil {
+	if _, err := tx.Exec(fact, sessionID, "turn-passed"); err != nil {
 		t.Fatalf("gravar o fato: %v", err)
 	}
 	if _, err := tx.Exec(project, sessionID); err != nil {
@@ -364,7 +363,7 @@ func TestEveryProjectionWriteCommitsWithItsFact(t *testing.T) {
 
 	// O FATO SÓ COBRE O QUE A APLICAÇÃO DELE GRAVA: o da sessão, no mesmo commit, não absolve a ficha.
 	if got := oneCommit(t, f, watch, func(tx *sql.Tx) {
-		mustExec(t, tx, fact, sessionID, "gesture-result")
+		mustExec(t, tx, fact, sessionID, "turn-passed")
 		mustExec(t, tx, project, sessionID)
 		mustExec(t, tx, `UPDATE characters SET name = name || '!' WHERE id = ?`, f.charID)
 	}); len(got) != 1 || !strings.Contains(got[0], "characters") {
@@ -390,7 +389,7 @@ func TestEveryProjectionWriteCommitsWithItsFact(t *testing.T) {
 				return err
 			}
 			inner := f.s.gestureTx.Do(ctx, "sonda de dentro", func(ctx context.Context) error {
-				if _, err := f.s.gestureTx.Conn(ctx).ExecContext(ctx, fact, sessionID, "gesture-result"); err != nil {
+				if _, err := f.s.gestureTx.Conn(ctx).ExecContext(ctx, fact, sessionID, "turn-passed"); err != nil {
 					return err
 				}
 				if fails {

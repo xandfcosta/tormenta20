@@ -46,7 +46,7 @@ func TestTheInformedRollsLeaveOneFactPerKindThatReplaysToTheStoredSession(t *tes
 		}
 	}
 
-	kinds, _ := timelineReplaysToTheStoredSession(t, gestureTx, sessionID, ownerID)
+	kinds := timelineReplaysToTheStoredSession(t, gestureTx, sessionID, ownerID)
 	want := strings.Join([]string{
 		"session-genesis", "skill-test-rolled", "spell-cast-rolled", "hazard-rolled",
 		"blast-fired", "once-per-round-used", "entry-vitals-set",

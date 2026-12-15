@@ -192,8 +192,8 @@ mudou. **O evento não é o fato**: ele acorda quem está olhando e carrega só
 ids, e o que fica gravado é o fato do diário (ver a seção seguinte). As regras
 são conta (`sheet → números`, com o oráculo como rede); o `engine/` fica fora.
 
-- **Nomear o evento é obrigação de COMPILAÇÃO**: o `apply` dos dois stores
-  recebe o evento por parâmetro.
+- **Nomear o evento é obrigação de COMPILAÇÃO**: o `record` da sessão e o
+  `apply` do tabuleiro recebem o evento por parâmetro.
 - **Publicar acontece FORA da trava**, senão quem acorda para ler espera o
   escritor. Com `defer Unlock`, o corpo vira `…Locked` e um invólucro publica.
 - **A fila cheia DESCARTA e CONTA** (`queueSize`, `Subscription.Dropped`):

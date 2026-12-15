@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"os"
 	"testing"
+
+	"t20engine/infra/parts"
 )
 
 // O FATO DE ONTEM AINDA REFAZ A MESMA SESSÃO.
@@ -102,29 +104,27 @@ func TestEverySessionFactKindIsInTheGoldenTimeline(t *testing.T) {
 	}
 }
 
-// TODA PARTE DA SESSÃO TEM PASSO NO OURO. O nome da parte é o do JSON da coluna (decisão do dono: a história não
-// tem formato próprio), então renomear um campo da sessão reescreve o passado de duas coisas, a coluna e os
-// fatos, e só o ouro mostra isso antes da produção.
+// TODA PARTE DA SESSÃO APARECE NO OURO, preenchida, em algum `after`. O nome da parte é o do JSON da coluna
+// (decisão do dono: a história não tem formato próprio), então renomear um campo da sessão reescreve o passado de
+// duas coisas, a coluna e os fatos, e só o ouro mostra isso antes da produção. A gênese do ouro traz quase toda
+// parte com os campos de dentro em valores distintos; a cena vem dos passos que a abrem.
 func TestEverySessionPartIsInTheGoldenTimeline(t *testing.T) {
 	present := map[string]bool{}
-	for _, step := range readGoldenTimeline(t) {
-		if step.Kind != (GestureResult{}).FactKind() {
-			continue
+	for i, step := range readGoldenTimeline(t) {
+		var after map[string]json.RawMessage
+		if err := json.Unmarshal(step.After, &after); err != nil {
+			t.Fatalf("ler o `after` do passo %d de %s: %v", i+1, goldenTimeline, err)
 		}
-		var result GestureResult
-		if err := json.Unmarshal(step.Payload, &result); err != nil {
-			t.Fatalf("ler um passo %s do ouro: %v", step.Kind, err)
-		}
-		for key := range result.Parts {
+		for key := range after {
 			present[key] = true
 		}
 	}
-	for _, key := range sessionShape.Keys() {
+	for _, key := range parts.ShapeOf[SessionRuntimeState]().Keys() {
 		if !present[key] {
-			t.Errorf("a parte %q da sessão não tem passo gesture-result em %s. Campo NOVO: acrescente ao FIM um "+
-				"passo que a mude, com os campos de dentro preenchidos. Campo RENOMEADO: os fatos gravados dizem o "+
-				"nome velho — a migração tem de reescrever a coluna sessions.runtimeState E o payload dos facts, "+
-				"com backup do banco de produção antes, e o ouro muda no mesmo commit", key, goldenTimeline)
+			t.Errorf("a parte %q da sessão não aparece em nenhum `after` de %s. Campo NOVO: acrescente ao FIM um "+
+				"passo cujo fato a preencha, com os campos de dentro preenchidos. Campo RENOMEADO: os fatos gravados "+
+				"dizem o nome velho — a migração tem de reescrever a coluna sessions.runtimeState E o payload dos "+
+				"facts, com backup do banco de produção antes, e o ouro muda no mesmo commit", key, goldenTimeline)
 		}
 	}
 }

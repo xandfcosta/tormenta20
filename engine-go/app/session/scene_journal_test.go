@@ -43,7 +43,7 @@ func TestTheSceneGesturesLeaveGameFactsThatReplayToTheStoredSession(t *testing.T
 		}
 	}
 
-	kinds, _ := timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database, queries), sessionID, ownerID)
+	kinds := timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database, queries), sessionID, ownerID)
 	want := "session-genesis, unarmed-miss-marked, unarmed-miss-marked, until-hit-cleared, mana-stolen-marked, " +
 		"banner-folded, scene-closed, scene-opened, scene-closed"
 	if got := strings.Join(kinds, ", "); got != want {

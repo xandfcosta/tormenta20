@@ -89,7 +89,7 @@ func TestTheAttackGesturesLeaveOneFactPerGestureThatReplaysToTheStoredSession(t 
 		}
 	}
 
-	kinds, _ := timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database, queries), sessionID, ownerID)
+	kinds := timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database, queries), sessionID, ownerID)
 	want := strings.Join([]string{
 		"session-genesis",
 		"attack-proposed", "turn-actions-spent", "attack-paid",

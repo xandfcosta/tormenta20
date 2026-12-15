@@ -32,7 +32,7 @@ func TestTheComplexHazardGesturesLeaveGameFactsThatReplayToTheStoredSession(t *t
 		t.Fatalf("encerrar o perigo: %v", err)
 	}
 
-	kinds, _ := timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database, queries), sessionID, ownerID)
+	kinds := timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database, queries), sessionID, ownerID)
 	want := "session-genesis, complex-hazard-opened, hazard-clock-adjusted, hazard-clock-adjusted, complex-hazard-closed"
 	if got := strings.Join(kinds, ", "); got != want {
 		t.Errorf("a linha do tempo tem %s\nwant %s", got, want)

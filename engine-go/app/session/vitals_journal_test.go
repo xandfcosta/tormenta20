@@ -53,7 +53,7 @@ func TestTheVitalsAndTheBleedingDiceLeaveOneFactPerDecisionThatReplaysToTheStore
 		}
 	}
 
-	kinds, _ := timelineReplaysToTheStoredSession(t, gestureTx, sessionID, ownerID)
+	kinds := timelineReplaysToTheStoredSession(t, gestureTx, sessionID, ownerID)
 	want := strings.Join([]string{
 		"session-genesis",
 		"entry-vitals-set", "entry-vitals-set", "entry-vitals-set", "entry-vitals-set",

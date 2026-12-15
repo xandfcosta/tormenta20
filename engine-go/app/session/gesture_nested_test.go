@@ -43,8 +43,9 @@ func (n *nestingEffects) EndSustained(context.Context, int64, string) error { re
 func (n *nestingEffects) ExpireTurnEffects(ctx context.Context, _ int64) error {
 	n.nested++
 	return n.gestureTx.Do(ctx, "o gesto de dentro", func(ctx context.Context) error {
-		_, err := n.snapshots.Record(ctx, n.sessionID, resultOf("nested",
-			func(s *live.SessionRuntimeState) error { s.ScenesSoFar++; return nil }))
+		_, err := n.snapshots.Record(ctx, n.sessionID, func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return live.JoinQueue(s, live.InitiativeEntry{Label: "Lobo", Type: "npc"}, func() string { return "lobo" })
+		})
 		return err
 	})
 }

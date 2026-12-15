@@ -247,7 +247,7 @@ func RemoveEntry(st *SessionRuntimeState, entryID string) error {
 // campo novo que ficasse de fora continuaria compilando e passaria a zerar o
 // valor em silêncio — na cópia que vai para o fio e para o banco.
 // FillEmptyQueue põe a fila vazia como `[]`, e não `nil`: o JSON gravado, o do fluxo e o do diário dizem
-// `"initiative":[]` do mesmo jeito, e o `DiffSession` não vê mudança onde não houve.
+// `"initiative":[]` do mesmo jeito, e o gesto que não mudou nada não regrava a sessão.
 func (st *SessionRuntimeState) FillEmptyQueue() {
 	if st.Initiative == nil {
 		st.Initiative = []InitiativeEntry{}

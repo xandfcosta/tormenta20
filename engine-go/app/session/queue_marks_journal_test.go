@@ -47,7 +47,7 @@ func TestTheQueueMarkGesturesLeaveGameFactsThatReplayToTheStoredSession(t *testi
 		t.Fatalf("tirar a marca: %v", err)
 	}
 
-	kinds, _ := timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database, queries), sessionID, ownerID)
+	kinds := timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database, queries), sessionID, ownerID)
 	want := "session-genesis, entry-marked, entry-unmarked"
 	if got := strings.Join(kinds, ", "); got != want {
 		t.Errorf("a linha do tempo tem %s\nwant %s", got, want)

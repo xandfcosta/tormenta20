@@ -72,7 +72,7 @@ func TestTheQueueGesturesLeaveATimelineThatReplaysToTheStoredSession(t *testing.
 		}
 	}
 
-	kinds, _ := timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database, queries), sessionID, ownerID)
+	kinds := timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database, queries), sessionID, ownerID)
 	wantKinds := "session-genesis, entry-joined, entry-patched, entry-joined, entry-patched, entry-left"
 	if got := strings.Join(kinds, ", "); got != wantKinds {
 		t.Fatalf("a linha do tempo tem %s, e os cinco gestos sobre uma sessão de antes do diário deixam %s", got, wantKinds)
@@ -92,8 +92,8 @@ func TestAGestureThatChangesNothingWritesNothing(t *testing.T) {
 	}
 	before, _ := journal.TimelineOf(ctx, queries, journal.SessionTimeline(sessionID))
 
-	if _, err := store.apply(ctx, sessionID, "nada", events.SessionChanged{SessionID: sessionID},
-		func(*live.SessionRuntimeState) error { return nil }); err != nil {
+	if _, err := store.record(ctx, sessionID, events.SessionChanged{SessionID: sessionID},
+		func(*live.SessionRuntimeState) ([]live.SessionFact, error) { return nil, nil }); err != nil {
 		t.Fatalf("o gesto sem mudança: %v", err)
 	}
 
@@ -149,8 +149,8 @@ func sceneOpenedIn(st *live.SessionRuntimeState, kind live.SceneKind) {
 }
 
 // timelineReplaysToTheStoredSession lê a linha do tempo, confere a numeração e quem fez cada gesto, refaz a
-// sessão e a compara com a gravada. Devolve os kinds, com a gênese, e o nome dos gestos de resultado.
-func timelineReplaysToTheStoredSession(t *testing.T, gestureTx journal.GestureTx, sessionID, ownerID int64) (kinds, gestures []string) {
+// sessão e a compara com a gravada. Devolve os kinds, com a gênese.
+func timelineReplaysToTheStoredSession(t *testing.T, gestureTx journal.GestureTx, sessionID, ownerID int64) (kinds []string) {
 	t.Helper()
 	ctx := t.Context()
 	recorded, err := journal.TimelineOf(ctx, gestureTx.Queries(ctx), journal.SessionTimeline(sessionID))
@@ -171,9 +171,6 @@ func timelineReplaysToTheStoredSession(t *testing.T, gestureTx journal.GestureTx
 		if err != nil {
 			t.Fatalf("ler o fato %d: %v", row.Position, err)
 		}
-		if result, ok := fact.(live.GestureResult); ok {
-			gestures = append(gestures, result.Gesture)
-		}
 		facts = append(facts, fact)
 	}
 	replayed, err := live.ReplaySession(facts)
@@ -189,7 +186,7 @@ func timelineReplaysToTheStoredSession(t *testing.T, gestureTx journal.GestureTx
 	if string(got) != string(want) {
 		t.Errorf("a linha do tempo refeita não dá a sessão gravada\nrefeita: %s\ngravada: %s", got, want)
 	}
-	return kinds, gestures
+	return kinds
 }
 
 // O FATO E A PROJEÇÃO ENTRAM JUNTOS OU NÃO ENTRAM.

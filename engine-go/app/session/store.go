@@ -39,13 +39,13 @@ type Store struct {
 	gestureTx journal.GestureTx
 	// bus é por onde as mutações desta sessão viram notícia.
 	//
-	// Quem publica é o `apply`, DEPOIS de soltar a trava, e o evento diz o que
+	// Quem publica é o `record`, DEPOIS de soltar a trava, e o evento diz o que
 	// aconteceu em vez de só tocar o sino.
 	//
 	// Ponteiro e não valor porque ele é COMPARTILHADO com o tabuleiro e com o
 	// servidor: um barramento por store devolveria a quem escuta o trabalho de
 	// juntar as peças de novo. Nulo EXPLODE, e é para explodir: quem monta um store
-	// à mão sem barramento descobre no primeiro `apply`, e não numa tela que não
+	// à mão sem barramento descobre no primeiro `record`, e não numa tela que não
 	// atualiza.
 	bus *events.Bus
 }
@@ -95,43 +95,6 @@ func (st *Store) LiveSessionsWithCharacter(ctx context.Context, characterID int6
 		return nil
 	}
 	return sessions
-}
-
-// apply roda uma mutação pura da sessão, grava o resultado no diário e publica o evento.
-//
-// O EVENTO É PARÂMETRO OBRIGATÓRIO, e é isso que substitui uma promessa por uma
-// garantia: não dá para mutar sem dizer O QUE aconteceu, e o compilador cobra.
-// O `gesture` é o nome com que o fato fica no diário (ver `resultOf`).
-//
-// A publicação sai FORA da trava. O barramento é folha e poderia ser chamado de
-// dentro (ver `events.Bus.Publish`), mas quem acorda agora sabe o que houve e
-// pode ler o estado na hora — publicar sob a trava faria esse leitor esperar
-// pelo escritor no exato instante em que foi acordado para ler.
-func (st *Store) apply(ctx context.Context, sessionID int64, gesture string, ev events.Event,
-	fn func(*live.SessionRuntimeState) error) (*live.SessionRuntimeState, error) {
-	clone, err := st.resultGesture(ctx, sessionID, gesture,
-		func(_ context.Context, s *live.SessionRuntimeState) error { return fn(s) })
-	if err != nil {
-		return nil, err
-	}
-	journal.Publish(ctx, st.bus, ev)
-	return clone, nil
-}
-
-// resultOf é o gesto que muda a sessão por REGRA, dito em fato: a regra roda numa cópia, e o fato é a
-// diferença entre o antes e o depois (`live.DiffSession`). Gesto que não mudou nada não deixa fato.
-func resultOf(gesture string, change func(*live.SessionRuntimeState) error) func(*live.SessionRuntimeState) ([]live.SessionFact, error) {
-	return func(before *live.SessionRuntimeState) ([]live.SessionFact, error) {
-		after := live.DetachedState(before)
-		if err := change(after); err != nil {
-			return nil, err
-		}
-		fact, changed, err := live.DiffSession(gesture, before, after)
-		if err != nil || !changed {
-			return nil, err
-		}
-		return []live.SessionFact{fact}, nil
-	}
 }
 
 func (st *Store) AddInitiativeEntry(ctx context.Context, sessionID int64, e live.InitiativeEntry) (*live.SessionRuntimeState, error) {
@@ -240,21 +203,13 @@ func (d *draftDecisions) take(facts []live.SessionFact, err error) error {
 	return nil
 }
 
-// resultGesture muda a mesa e o que mais o gesto gravar na MESMA transação, e o resultado na mesa vira fato no
-// diário, no mesmo commit (ver `resultOf`).
-func (st *Store) resultGesture(
-	ctx context.Context, sessionID int64, gesture string,
-	change func(context.Context, *live.SessionRuntimeState) error,
-) (*live.SessionRuntimeState, error) {
-	return st.lockedGesture(ctx, sessionID, func(inGesture context.Context) (*live.SessionRuntimeState, error) {
-		return st.snapshots.Record(inGesture, sessionID, resultOf(gesture,
-			func(s *live.SessionRuntimeState) error { return change(inGesture, s) }))
-	})
-}
-
-// record é o gesto que já fala em FATOS: a decisão sai como fatos, e a
-// projeção e os fatos entram no mesmo commit (ver `SessionSnapshots.Record`).
-// Publica fora da trava, como o `apply`.
+// record é o gesto da sessão: a decisão sai como fatos, e a projeção e os fatos entram no mesmo commit (ver
+// `SessionSnapshots.Record`).
+//
+// O EVENTO É PARÂMETRO OBRIGATÓRIO: não dá para mudar a sessão sem dizer O QUE aconteceu, e o compilador cobra.
+// A publicação sai FORA da trava. O barramento é folha e poderia ser chamado de dentro (ver `events.Bus.Publish`),
+// mas quem acorda agora sabe o que houve e pode ler o estado na hora — publicar sob a trava faria esse leitor
+// esperar pelo escritor no exato instante em que foi acordado para ler.
 func (st *Store) record(ctx context.Context, sessionID int64, ev events.Event,
 	decide func(*live.SessionRuntimeState) ([]live.SessionFact, error)) (*live.SessionRuntimeState, error) {
 	return st.recordWithTheSheet(ctx, sessionID, ev,
