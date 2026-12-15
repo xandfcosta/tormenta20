@@ -32,6 +32,22 @@ func TestTheCharacterTimelineReplaysToTheStoredSheet(t *testing.T) {
 		}
 	}
 
+	kinds := characterTimelineReplaysToTheStoredSheet(t, f, func(actor int64, kind string) {
+		if actor != f.player {
+			t.Errorf("o fato %s diz que quem fez foi a conta %d, e foi o jogador %d", kind, actor, f.player)
+		}
+	})
+	want := []string{"character-genesis", "condition-marked", "condition-marked", "wild-shape-reverted", "condition-cleared"}
+	if !slices.Equal(kinds, want) {
+		t.Fatalf("a linha do tempo tem %v, e os três toques dão %v", kinds, want)
+	}
+}
+
+// characterTimelineReplaysToTheStoredSheet aplica a linha do tempo do personagem da gênese em diante e a compara
+// com as tabelas da ficha, na forma canônica da gênese. Devolve os kinds, e confere quem fez cada fato pela
+// função que recebe.
+func characterTimelineReplaysToTheStoredSheet(t *testing.T, f sceneFixture, actorIs func(actor int64, kind string)) []string {
+	t.Helper()
 	recorded, err := journal.TimelineOf(t.Context(), f.s.queries, journal.CharacterTimeline(f.charID))
 	if err != nil {
 		t.Fatal(err)
@@ -40,9 +56,7 @@ func TestTheCharacterTimelineReplaysToTheStoredSheet(t *testing.T) {
 	state := sheet.CharacterState{}
 	for _, fact := range recorded {
 		kinds = append(kinds, fact.Kind)
-		if fact.ActorID != f.player {
-			t.Errorf("o fato %s diz que quem fez foi a conta %d, e foi o jogador %d", fact.Kind, fact.ActorID, f.player)
-		}
+		actorIs(fact.ActorID, fact.Kind)
 		decoded, err := sheet.DecodeCharacterFact(fact.Kind, fact.Payload)
 		if err != nil {
 			t.Fatal(err)
@@ -50,10 +64,6 @@ func TestTheCharacterTimelineReplaysToTheStoredSheet(t *testing.T) {
 		if err := sheet.ApplyCharacterFact(&state, decoded); err != nil {
 			t.Fatalf("aplicar o fato %s: %v", fact.Kind, err)
 		}
-	}
-	want := []string{"character-genesis", "condition-marked", "condition-marked", "wild-shape-reverted", "condition-cleared"}
-	if !slices.Equal(kinds, want) {
-		t.Fatalf("a linha do tempo tem %v, e os três toques dão %v", kinds, want)
 	}
 
 	// O banco passa pela mesma gênese, para as duas fichas se compararem na forma canônica dela.
@@ -71,6 +81,7 @@ func TestTheCharacterTimelineReplaysToTheStoredSheet(t *testing.T) {
 				table, slices.Sorted(maps.Values(inDatabase.Rows[table])), slices.Sorted(maps.Values(state.Rows[table])))
 		}
 	}
+	return kinds
 }
 
 func mergedTables(a, b map[string]map[string]string) map[string]bool {

@@ -13,6 +13,7 @@ import (
 	"t20engine/domain/book"
 	"t20engine/infra/db"
 	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 )
 
 // Custo em PM de uma magia — a composição inteira, pelo HTTP, com o motor real.
@@ -108,8 +109,12 @@ func castSpell(t *testing.T, s *Server, userID, characterID int64, spellID, body
 	}
 	// Sem `httptest.NewRequest`: a regra recebe CONTEXTO, e montar um pedido só
 	// para entregá-lo era o sintoma que a ALE-347 veio tirar.
-	_, err = s.characterPlays().Cast(context.Background(), dto, spellID, payload.Augments, nil, nil)
-	return err
+	// O gesto é o da rota: a conjuração cobra o PM pelo funil, que grava o fato do dano.
+	return s.gestureTx.Do(journal.WithActor(context.Background(), userID), "conjurar",
+		func(ctx context.Context) error {
+			_, err := s.characterPlays().Cast(ctx, dto, spellID, payload.Augments, nil, nil)
+			return err
+		})
 }
 
 func mpOf(t *testing.T, s *Server, characterID int64) int64 {

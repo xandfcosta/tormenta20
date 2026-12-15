@@ -63,6 +63,11 @@ func projectCharacterFact(ctx context.Context, q *sqlcgen.Queries, characterID i
 			return fmt.Errorf("reverter a forma selvagem da ficha %d: %w", characterID, err)
 		}
 		at = f.At
+	case DamageSet:
+		if err := saveDamage(ctx, q, characterID, f); err != nil {
+			return err
+		}
+		at = f.At
 	default:
 		return fmt.Errorf("o fato %s não tem projeção na ficha", fact.FactKind())
 	}

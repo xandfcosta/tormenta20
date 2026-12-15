@@ -226,7 +226,8 @@ func WithinHitPoints(value, ceiling int64) int64 {
 	return min(max(engine.DeathThreshold(ceiling), value), ceiling)
 }
 
-// savePools grava o que de fato é ESTADO: o quanto se apanhou.
+// savePools decide o que de fato é ESTADO — o quanto se apanhou — e o grava com o fato dele (`DamageSet`); quem
+// escreve nas tabelas é a projeção do fato (`saveDamage`).
 //
 // A ausência de linha quer dizer INTACTO (migração 00014), então um personagem
 // que volta ao cheio perde o registro em vez de ganhar um par de zeros — é o que
@@ -243,40 +244,50 @@ func WithinHitPoints(value, ceiling int64) int64 {
 // que a sincronização de vitais parou de regravar o máximo e congelou a coluna
 // de um elfo em 19 quando o poço dele já era 20.
 //
-// # E o carimbo é explícito porque perdeu a carona
+// # E o carimbo vem com o fato
 //
 // Ele vinha de graça no `UPDATE` das quatro colunas de vitais. Elas saíram na
-// 00015, e sem o `TouchCharacter` uma pancada do mestre deixaria de acender a
-// versão: o jogador ficaria com o PV de antes na tela, sem erro em lugar nenhum
-// (ALE-355).
+// 00015, e sem o carimbo uma pancada do mestre deixaria de acender a versão: o
+// jogador ficaria com o PV de antes na tela, sem erro em lugar nenhum (ALE-355).
+// Hoje ele é o `At` do fato, que a projeção de todo fato da ficha grava.
 func savePools(ctx context.Context, q *sqlcgen.Queries, id int64, p Pools) error {
 	// O dano pode passar do máximo — é o PV negativo —, e o funil já prendeu o
 	// atual ao limiar; preso de novo aqui, contra zero, ele voltaria a mentir.
-	hpDamage := p.HpMax - WithinHitPoints(p.HpCurrent, p.HpMax)
-	mpSpent := WithinPool(p.MpMax-p.MpCurrent, p.MpMax)
-	if err := saveNonLethal(ctx, q, id, p.NonLethal); err != nil {
-		return err
+	set := DamageSet{
+		HpDamage:  p.HpMax - WithinHitPoints(p.HpCurrent, p.HpMax),
+		MpSpent:   WithinPool(p.MpMax-p.MpCurrent, p.MpMax),
+		NonLethal: max(p.NonLethal, 0),
 	}
 	saved, err := storedDamage(ctx, q, id)
 	if err != nil {
 		return err
 	}
-	if saved.Hpdamage == hpDamage && saved.Mpspent == mpSpent {
+	nonLethal, err := storedNonLethal(ctx, q, id)
+	if err != nil {
+		return err
+	}
+	if saved.Hpdamage == set.HpDamage && saved.Mpspent == set.MpSpent && nonLethal == set.NonLethal {
 		return nil
 	}
-	if hpDamage == 0 && mpSpent == 0 {
+	set.At = dbvalue.NowISO()
+	return recordCharacterFacts(ctx, q, id, set)
+}
+
+// saveDamage é a projeção do `DamageSet` nas duas tabelas do dano; a ficha intacta não tem linha em nenhuma.
+func saveDamage(ctx context.Context, q *sqlcgen.Queries, id int64, set DamageSet) error {
+	if err := saveNonLethal(ctx, q, id, set.NonLethal); err != nil {
+		return err
+	}
+	if set.HpDamage == 0 && set.MpSpent == 0 {
 		if err := q.ClearCharacterDamage(ctx, id); err != nil {
 			return fmt.Errorf("apagar o dano da ficha %d: %w", id, err)
 		}
-	} else if err := q.SaveCharacterDamage(ctx, sqlcgen.SaveCharacterDamageParams{
-		Characterid: id, Hpdamage: hpDamage, Mpspent: mpSpent,
+		return nil
+	}
+	if err := q.SaveCharacterDamage(ctx, sqlcgen.SaveCharacterDamageParams{
+		Characterid: id, Hpdamage: set.HpDamage, Mpspent: set.MpSpent,
 	}); err != nil {
 		return fmt.Errorf("gravar o dano da ficha %d: %w", id, err)
-	}
-	if err := q.TouchCharacter(ctx, sqlcgen.TouchCharacterParams{
-		UpdatedAt: dbvalue.NowISO(), ID: id,
-	}); err != nil {
-		return fmt.Errorf("carimbar a versão da ficha %d: %w", id, err)
 	}
 	return nil
 }

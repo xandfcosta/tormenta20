@@ -305,7 +305,7 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   (`Open`, `Record`, `Close`), e o store a chama dentro do gesto.
 - **Cada personagem tem a sua linha do tempo**, com ele como dono
   (`journal.CharacterTimeline`). O fato da ficha nasce do GESTO, com o nome
-  do jogo (a condição marcada, a forma selvagem desfeita), e as tabelas são a
+  do jogo (a condição marcada, a forma selvagem desfeita, o dano como ficou), e as tabelas são a
   projeção dele; ele não se tira das linhas que o gesto gravou (o porquê está
   no APRENDIZADOS.md). A gênese é a ficha inteira, linha a linha, lida das
   tabelas pela transação do gesto (`db.CharacterRows`), e por isso o fato da
@@ -313,7 +313,9 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   e o `TestNoRouteRecordsASheetFactOutsideAGesture` acusa pelo grafo de
   chamadas a rota que chegaria lá sem gesto.
   Os fatos moram em `domain/sheet/character_facts.go`, e a projeção deles é o
-  único código que grava o que eles dizem. Os gestos da ficha que ainda
+  único código que grava o que eles dizem. O dano nasce no funil dos poços
+  (`savePools`), por onde passa todo PV e PM da ficha: o gesto da ficha e o da
+  Mesa gravam o `damage-set` pelo mesmo lugar, sem que nenhum dos dois o nomeie. Os gestos da ficha que ainda
   gravam as tabelas direto estão na linha de base do guarda abaixo, e saem
   dela família a família.
 - **As linhas do tempo da sessão e das abas são uma só quando lidas juntas**:

@@ -7,7 +7,7 @@ import (
 	"t20engine/infra/db"
 )
 
-// OS FATOS DA FICHA dizem o que aconteceu no jogo — a condição marcada, a forma selvagem desfeita —, e as tabelas
+// OS FATOS DA FICHA dizem o que aconteceu no jogo — a condição marcada, a forma selvagem desfeita, o dano —, e as tabelas
 // da ficha são a projeção deles (ver "O diário" em docs/infra.md). O gesto DECIDE o fato, com o resultado já
 // resolvido, e a aplicação só atribui: refazer a linha do tempo não roda regra nenhuma, e mudar a regra amanhã não
 // reescreve o passado.
@@ -47,6 +47,17 @@ type WildShapeReverted struct {
 
 func (WildShapeReverted) FactKind() string { return "wild-shape-reverted" }
 
+// DamageSet é o dano da ficha como ficou depois que o PV ou o PM mudou, pelo funil (`ApplyToLoadedPools`): o PV
+// perdido, o PM gasto e quanto do dano é não letal (p236). Zero é ficha intacta, sem linha.
+type DamageSet struct {
+	HpDamage  int64  `json:"hpDamage"`
+	MpSpent   int64  `json:"mpSpent"`
+	NonLethal int64  `json:"nonLethal"`
+	At        string `json:"at"`
+}
+
+func (DamageSet) FactKind() string { return "damage-set" }
+
 // characterFactDecoders lê o fato gravado pelo `kind`. Todo `kind` da ficha mora aqui, e o ouro cobra um passo
 // de cada um (`TestEveryCharacterFactKindIsInTheGoldenTimeline`).
 var characterFactDecoders = map[string]func(json.RawMessage) (any, error){
@@ -54,6 +65,7 @@ var characterFactDecoders = map[string]func(json.RawMessage) (any, error){
 	ConditionMarked{}.FactKind():   decodeInto[ConditionMarked],
 	ConditionCleared{}.FactKind():  decodeInto[ConditionCleared],
 	WildShapeReverted{}.FactKind(): decodeInto[WildShapeReverted],
+	DamageSet{}.FactKind():         decodeInto[DamageSet],
 }
 
 func decodeInto[F any](payload json.RawMessage) (any, error) {
@@ -111,6 +123,19 @@ func ApplyCharacterFact(state *CharacterState, fact any) error {
 		return state.stamp(f.At)
 	case WildShapeReverted:
 		delete(state.Rows["character_wild_shape"], canonicalRow(map[string]any{"characterId": state.ID}))
+		return state.stamp(f.At)
+	case DamageSet:
+		key := canonicalRow(map[string]any{"characterId": state.ID})
+		delete(state.Rows["character_damage"], key)
+		if f.HpDamage != 0 || f.MpSpent != 0 {
+			state.put("character_damage", key,
+				canonicalRow(map[string]any{"characterId": state.ID, "hpDamage": f.HpDamage, "mpSpent": f.MpSpent}))
+		}
+		delete(state.Rows["character_nonlethal_damage"], key)
+		if f.NonLethal > 0 {
+			state.put("character_nonlethal_damage", key,
+				canonicalRow(map[string]any{"characterId": state.ID, "amount": f.NonLethal}))
+		}
 		return state.stamp(f.At)
 	}
 	return fmt.Errorf("o fato %T não é da ficha", fact)

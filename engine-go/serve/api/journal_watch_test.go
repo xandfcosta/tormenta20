@@ -158,6 +158,7 @@ var factCoverage = map[string]map[string][]string{
 	"condition-marked":    {"character_active_conditions": nil, "characters": {"updatedAt"}},
 	"condition-cleared":   {"character_active_conditions": nil, "characters": {"updatedAt"}},
 	"wild-shape-reverted": {"character_wild_shape": nil, "characters": {"updatedAt"}},
+	"damage-set":          {"character_damage": nil, "character_nonlethal_damage": nil, "characters": {"updatedAt"}},
 }
 
 // projectionWrite é uma linha gravada numa projeção: as colunas que mudaram, ou nenhuma quando a linha nasceu

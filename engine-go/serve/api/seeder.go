@@ -13,6 +13,7 @@ import (
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 )
 
 // O QUE O GERADOR DA SEED PEDE DA CASA.
@@ -126,13 +127,14 @@ func (sd Seeder) LearnSpell(ctx context.Context, id int64, catalog string, prepa
 	return err
 }
 
-// SetHp deixa a barra danificada, para o elenco de teste ter ficha machucada.
+// SetHp deixa a barra danificada, para o elenco de teste ter ficha machucada. O gesto é do dono da ficha, como
+// na produção: o fato do dano diz quem o fez.
 func (sd Seeder) SetHp(ctx context.Context, id, current int64) error {
 	row, err := sd.queries.GetCharacter(ctx, id)
 	if err != nil {
 		return err
 	}
-	return sd.plays.SetHpTo(ctx, row, current)
+	return sd.plays.SetHpTo(journal.WithActor(ctx, row.Ownerid), row, current)
 }
 
 // EnchantItem encanta um item do elenco, pelo mesmo caso de uso do mestre: a

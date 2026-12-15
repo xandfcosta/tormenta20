@@ -164,5 +164,66 @@
         }
       ]
     }
+  },
+  {
+    "kind": "damage-set",
+    "payload": {
+      "hpDamage": 4,
+      "mpSpent": 2,
+      "nonLethal": 1,
+      "at": "2026-12-01T10:30:00.000Z"
+    },
+    "after": {
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_damage": [
+        {
+          "characterId": 7,
+          "hpDamage": 4,
+          "mpSpent": 2
+        }
+      ],
+      "character_nonlethal_damage": [
+        {
+          "amount": 1,
+          "characterId": 7
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T10:30:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "damage-set",
+    "payload": {
+      "hpDamage": 0,
+      "mpSpent": 0,
+      "nonLethal": 0,
+      "at": "2026-12-01T10:35:00.000Z"
+    },
+    "after": {
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T10:35:00.000Z"
+        }
+      ]
+    }
   }
 ]
