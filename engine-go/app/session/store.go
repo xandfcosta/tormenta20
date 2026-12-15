@@ -134,6 +134,15 @@ func resultOf(gesture string, change func(*live.SessionRuntimeState) error) func
 	}
 }
 
+// decided é o fato que a regra decidiu, na forma que o `record` grava: a regra do `live` confere e devolve UM fato,
+// e a recusa dela volta sem fato nenhum.
+func decided(fact live.SessionFact, err error) ([]live.SessionFact, error) {
+	if err != nil {
+		return nil, err
+	}
+	return []live.SessionFact{fact}, nil
+}
+
 func (st *Store) AddInitiativeEntry(ctx context.Context, sessionID int64, e live.InitiativeEntry) (*live.SessionRuntimeState, error) {
 	return st.record(ctx, sessionID, events.CombatantJoined{SessionID: sessionID, EntryID: e.ID},
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {

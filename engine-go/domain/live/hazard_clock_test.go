@@ -93,7 +93,7 @@ func TestTheAvalancheCountsEachOneAndForeseesTheZone(t *testing.T) {
 	if got := test.BandOf(test.TallyOf("o").Successes); got != "16d6 e soterrado" {
 		t.Errorf("nenhum sucesso do Ogro prevê %q; want 16d6 e soterrado", got)
 	}
-	if err := MarkExtendedTest(st, "correr", "g", ExtendedFailure); err == nil || !strings.Contains(err.Error(), "não conta") {
+	if err := appliedTo(st)(MarkExtendedTest(st, "correr", "g", ExtendedFailure)); err == nil || !strings.Contains(err.Error(), "não conta") {
 		t.Errorf("a falha na avalanche devolveu %v; want a recusa: a avalanche não conta falha", err)
 	}
 	// O QUE A FICHA PREVÊ é do mestre: o jogador vê o relógio e as contagens, sem as faixas e sem o fim.
@@ -117,13 +117,13 @@ func TestTheAvalancheCountsEachOneAndForeseesTheZone(t *testing.T) {
 func TestUndoTakesTheLastMarkOfAnyTestAndCloseTakesTheHazardWithItsTests(t *testing.T) {
 	st := EmptyRuntimeState()
 	openRoom(t, st)
-	if err := OpenExtendedTest(st, "ritual", "Ritual", 7, false); err != nil {
+	if err := appliedTo(st)(OpenExtendedTest(st, "ritual", "Ritual", 7, false)); err != nil {
 		t.Fatal(err)
 	}
 	markOn(t, st, "porta", "", ExtendedSuccess)
 	markOn(t, st, "ritual", "", ExtendedSuccess)
 	markOn(t, st, "porta", "", ExtendedSuccess)
-	if err := UndoExtendedMark(st); err != nil {
+	if err := appliedTo(st)(UndoExtendedMark(st)); err != nil {
 		t.Fatal(err)
 	}
 	if porta, ritual := st.ExtendedTestByID("porta").TallyOf(""), st.ExtendedTestByID("ritual").TallyOf(""); porta.Successes != 1 || ritual.Successes != 1 {
@@ -149,7 +149,7 @@ func TestTheTestSavedBeforeTheListJoinsIt(t *testing.T) {
 	if len(st.ExtendedTests) != 1 || st.ExtendedTests[0].Name != "Jornada" || st.ExtendedTests[0].ID == "" || st.LegacyExtendedTest != nil {
 		t.Fatalf("o teste de antes ficou %+v (e o campo antigo %+v); want a Jornada na lista, com id", st.ExtendedTests, st.LegacyExtendedTest)
 	}
-	if err := UndoExtendedMark(&st); err != nil || st.ExtendedTests[0].TallyOf("").Successes != 0 {
+	if err := appliedTo(&st)(UndoExtendedMark(&st)); err != nil || st.ExtendedTests[0].TallyOf("").Successes != 0 {
 		t.Errorf("desfazer a marca de antes deu %v; want o sucesso dela tirado", err)
 	}
 }

@@ -280,12 +280,16 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   sessão lida, e o `Record` os aplica e grava as duas coisas. O que o
   `decide` escrever na ficha vai pela transação do gesto, nunca por outra
   conexão (o porquê está no comentário do `Record`). Gesto que não mudou nada não grava nada.
-- **O fato carrega o RESULTADO**, e o `applyTo` só atribui. Os gestos da fila
-  têm fatos próprios, com o id sorteado e o rótulo numerado; os de regra
-  (passar a vez, atacar, a cena) rodam a regra numa cópia, e o fato é o
-  `GestureResult`: as partes da sessão que mudaram, com o nome do gesto. A
-  regra roda uma vez, no gesto: refazer a linha do tempo não a chama, e mudar
-  a regra amanhã não reescreve o passado.
+- **O fato carrega o RESULTADO**, e o `applyTo` só atribui. A regra roda uma
+  vez, no gesto: refazer a linha do tempo não a chama, e mudar a regra amanhã
+  não reescreve o passado. Há duas formas:
+  - **A regra DECIDE o fato** (a fila, com o id sorteado e o rótulo numerado;
+    o teste estendido): ela confere e devolve o fato com nome de jogo, sem
+    mudar o estado, e o `Store` o grava pelo `record`. O `applyTo` é o único
+    lugar que muda o estado, no gesto e ao refazer, e por isso os dois não
+    têm como divergir.
+  - **A regra muda uma cópia** (passar a vez, atacar, a cena): o fato é o
+    `GestureResult`, as partes da sessão que mudaram, com o nome do gesto.
 - **Cada aba do tabuleiro tem a sua linha do tempo**, com a sessão como dona.
   Abrir a aba grava a gênese (a aba aberta antes do diário a ganha no primeiro
   gesto); cada gesto grava o `BoardResult`, com as peças mudadas; fechar

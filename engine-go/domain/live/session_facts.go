@@ -185,6 +185,11 @@ var sessionFactDecoders = map[string]func(payload []byte) (SessionFact, error){
 	EntryPatched{}.FactKind():   decodeSessionFact[EntryPatched],
 	EntryLeft{}.FactKind():      decodeSessionFact[EntryLeft],
 	GestureResult{}.FactKind():  decodeSessionFact[GestureResult],
+
+	ExtendedTestOpened{}.FactKind(): decodeSessionFact[ExtendedTestOpened],
+	ExtendedTestMarked{}.FactKind(): decodeSessionFact[ExtendedTestMarked],
+	ExtendedMarkUndone{}.FactKind(): decodeSessionFact[ExtendedMarkUndone],
+	ExtendedTestClosed{}.FactKind(): decodeSessionFact[ExtendedTestClosed],
 }
 
 func decodeSessionFact[F SessionFact](payload []byte) (SessionFact, error) {
