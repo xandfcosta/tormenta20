@@ -135,6 +135,9 @@ func writeRow(ctx context.Context, conn sqlcgen.DBTX, shape sheetShape, change R
 				change.Key, shape.table, n, err)
 		}
 	case RowDelete:
+		if err := refuseTheCascade(ctx, conn, shape, change.Key); err != nil {
+			return err
+		}
 		if _, err := conn.ExecContext(ctx, fmt.Sprintf("DELETE FROM %s WHERE %s", shape.table, where),
 			whereArgs...); err != nil {
 			return fmt.Errorf("apagar a linha %v de %s: %w", change.Key, shape.table, err)
@@ -142,6 +145,54 @@ func writeRow(ctx context.Context, conn sqlcgen.DBTX, shape sheetShape, change R
 	default:
 		return fmt.Errorf("a mudança %d da linha %v de %s não é RowPut, RowPatch nem RowDelete", change.Op, change.Key,
 			shape.table)
+	}
+	return nil
+}
+
+// refuseTheCascade recusa apagar a linha para a qual outra aponta por chave estrangeira: o banco levaria a outra
+// junto (ou a deixaria órfã), e a ficha refeita, que só conhece a lista do fato, não. O fato que apaga o pai
+// apaga antes os filhos, e quem aponta vem do esquema, como as colunas.
+func refuseTheCascade(ctx context.Context, conn sqlcgen.DBTX, shape sheetShape, key map[string]any) error {
+	rows, err := conn.QueryContext(ctx, `SELECT m.name, f."from", COALESCE(f."to", '') FROM sqlite_master m,
+		pragma_foreign_key_list(m.name) f WHERE m.type = 'table' AND f."table" = ? ORDER BY m.name`, shape.table)
+	if err != nil {
+		return fmt.Errorf("ler quem aponta para %s: %w", shape.table, err)
+	}
+	type pointer struct{ table, from, to string }
+	var pointers []pointer
+	for rows.Next() {
+		var p pointer
+		if err := rows.Scan(&p.table, &p.from, &p.to); err != nil {
+			rows.Close()
+			return err
+		}
+		pointers = append(pointers, p)
+	}
+	rows.Close()
+	// A leitura que para no meio deixaria passar o apagar que cascateia.
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("ler quem aponta para %s: %w", shape.table, err)
+	}
+	for _, p := range pointers {
+		// A chave estrangeira sem coluna de destino aponta para a chave primária, que aqui é de uma coluna só.
+		target := p.to
+		if target == "" && len(shape.key) == 1 {
+			target = shape.key[0]
+		}
+		value, inKey := key[target]
+		if !inKey {
+			return fmt.Errorf("%s.%s aponta para %s.%s, que não é a chave do apagar (%v)", p.table, p.from,
+				shape.table, target, key)
+		}
+		var children int
+		if err := conn.QueryRowContext(ctx, fmt.Sprintf("SELECT COUNT(*) FROM %s WHERE %s = ?", p.table, p.from),
+			value).Scan(&children); err != nil {
+			return fmt.Errorf("contar as linhas de %s que apontam para %s %v: %w", p.table, shape.table, key, err)
+		}
+		if children > 0 {
+			return fmt.Errorf("apagar a linha %v de %s levaria junto %d linhas de %s (%s), e a ficha refeita não "+
+				"as apagaria: o fato apaga essas linhas antes", key, shape.table, children, p.table, p.from)
+		}
 	}
 	return nil
 }

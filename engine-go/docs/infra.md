@@ -317,7 +317,9 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   trocar colunas, apagar). A mesma lista é gravada nas tabelas
   (`db.WriteCharacterRows`, que as conhece pelo esquema, como a gênese) e
   aplicada à ficha refeita (`ApplyCharacterFact`), e por isso as duas não têm
-  como divergir. A versão da ficha, `characters.updatedAt`, é o carimbo do
+  como divergir. O apagar que a chave estrangeira levaria adiante é recusado:
+  o fato que apaga um efeito ou um item apaga antes as linhas que apontam
+  para ele. A versão da ficha, `characters.updatedAt`, é o carimbo do
   envelope (`recordedAt`), e não um campo do fato. O dano nasce no funil dos poços
   (`savePools`), por onde passa todo PV e PM da ficha: o gesto da ficha e o da
   Mesa gravam o `damage-set` pelo mesmo lugar, sem que nenhum dos dois o nomeie.

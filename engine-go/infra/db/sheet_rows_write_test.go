@@ -65,3 +65,43 @@ func TestTheRowChangesRefuseWhatTheReplayWouldApplyDifferently(t *testing.T) {
 		}
 	}
 }
+
+// O APAGAR QUE LEVARIA FILHOS É RECUSADO. No banco, apagar um efeito leva as cargas dele pela chave estrangeira; a
+// ficha refeita apaga só a linha pedida. O fato que apaga o pai apaga antes os filhos, e a lista dele continua
+// sendo tudo o que mudou.
+func TestTheRowDeleteRefusesToTakeRowsThatPointAtIt(t *testing.T) {
+	ctx := context.Background()
+	database, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "sheet.db")+"?_pragma=foreign_keys(1)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = database.Close() })
+	for _, statement := range []string{
+		`CREATE TABLE characters (id INTEGER PRIMARY KEY, name TEXT NOT NULL)`,
+		`CREATE TABLE active_effects (id INTEGER PRIMARY KEY,
+			characterId INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE)`,
+		`CREATE TABLE effect_charges (effectId INTEGER PRIMARY KEY REFERENCES active_effects(id) ON DELETE CASCADE,
+			used INTEGER NOT NULL)`,
+		`INSERT INTO characters (id, name) VALUES (1, 'Kael')`,
+		`INSERT INTO active_effects (id, characterId) VALUES (5, 1), (6, 1)`,
+		`INSERT INTO effect_charges (effectId, used) VALUES (5, 2)`,
+	} {
+		if _, err := database.ExecContext(ctx, statement); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	err = WriteCharacterRows(ctx, database, DeleteRow("active_effects", map[string]any{"id": 5}))
+	if err == nil || !strings.Contains(err.Error(), "effect_charges") {
+		t.Fatalf("apagar o efeito 5 levaria a carga dele, e deu %v", err)
+	}
+	if err := WriteCharacterRows(ctx, database, DeleteRow("active_effects", map[string]any{"id": 6}),
+		DeleteRow("effect_charges", map[string]any{"effectId": 5}),
+		DeleteRow("active_effects", map[string]any{"id": 5})); err != nil {
+		t.Fatalf("o efeito sem filhos, e o que teve os filhos apagados antes, saem sem erro: %v", err)
+	}
+	var left int
+	if err := database.QueryRowContext(ctx, `SELECT COUNT(*) FROM active_effects`).Scan(&left); err != nil || left != 0 {
+		t.Fatalf("sobraram %d efeitos (%v)", left, err)
+	}
+}
