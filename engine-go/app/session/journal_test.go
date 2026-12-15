@@ -137,6 +137,37 @@ func TestAGestureThatChangesNothingWritesNothing(t *testing.T) {
 	}
 }
 
+// O FATO DECIDIDO QUE NÃO MUDA NADA TAMBÉM NÃO GRAVA NADA: o remendo com os PV que a linha já tem decide um fato,
+// e aplicá-lo dá a mesma sessão.
+func TestADecidedFactThatChangesNothingWritesNothing(t *testing.T) {
+	store, database, queries, sessionID, ownerID := journaledStore(t)
+	ctx := journal.WithActor(context.Background(), ownerID)
+	hp := int64(7)
+	if _, err := store.UpdateInitiativeEntry(ctx, sessionID, "b", live.EntryPatch{HpCurrent: &hp}); err != nil {
+		t.Fatalf("o primeiro remendo, que abre o diário: %v", err)
+	}
+	if _, err := database.Exec(`UPDATE sessions SET updatedAt = 'marca' WHERE id = ?`, sessionID); err != nil {
+		t.Fatalf("marcar a sessão: %v", err)
+	}
+	before, _ := journal.TimelineOf(ctx, queries, journal.SessionTimeline(sessionID))
+
+	if _, err := store.UpdateInitiativeEntry(ctx, sessionID, "b", live.EntryPatch{HpCurrent: &hp}); err != nil {
+		t.Fatalf("o remendo igual: %v", err)
+	}
+
+	after, _ := journal.TimelineOf(ctx, queries, journal.SessionTimeline(sessionID))
+	if len(after) != len(before) {
+		t.Errorf("o remendo igual deixou %d fatos no diário", len(after)-len(before))
+	}
+	var updatedAt string
+	if err := database.QueryRow(`SELECT updatedAt FROM sessions WHERE id = ?`, sessionID).Scan(&updatedAt); err != nil {
+		t.Fatalf("ler a sessão: %v", err)
+	}
+	if updatedAt != "marca" {
+		t.Errorf("o remendo igual regravou a sessão (updatedAt %q)", updatedAt)
+	}
+}
+
 // timelineReplaysToTheStoredSession lê a linha do tempo, confere a numeração e quem fez cada gesto, refaz a
 // sessão e a compara com a gravada. Devolve os kinds, com a gênese, e o nome dos gestos de resultado.
 func timelineReplaysToTheStoredSession(t *testing.T, gestureTx journal.GestureTx, sessionID, ownerID int64) (kinds, gestures []string) {

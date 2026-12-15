@@ -85,11 +85,7 @@ func (sn storedSnapshots) LiveWithCharacter(ctx context.Context, characterID int
 	return found, nil
 }
 
-func (sn storedSnapshots) write(ctx context.Context, sessionID int64, state *live.SessionRuntimeState) error {
-	blob, err := json.Marshal(state)
-	if err != nil {
-		return fmt.Errorf("serializar a mesa da sessão %d: %w", sessionID, err)
-	}
+func (sn storedSnapshots) write(ctx context.Context, sessionID int64, blob []byte) error {
 	if err := sn.gestureTx.Queries(ctx).ResetSessionTracker(ctx, sqlcgen.ResetSessionTrackerParams{
 		RuntimeState: string(blob), UpdatedAt: dbvalue.NowISO(), ID: sessionID,
 	}); err != nil {
@@ -119,7 +115,17 @@ func (sn storedSnapshots) Record(ctx context.Context, sessionID int64,
 			return nil, err
 		}
 	}
-	if err := sn.write(ctx, sessionID, state); err != nil {
+	written, err := json.Marshal(state)
+	if err != nil {
+		return nil, fmt.Errorf("serializar a mesa da sessão %d: %w", sessionID, err)
+	}
+	// O GESTO QUE NÃO MUDOU NADA NÃO GRAVA NADA, nem quando a regra decidiu um fato: marcar de novo a linha com a
+	// mesma magia decide a mesma marca. O texto gravado sai deste mesmo `json.Marshal`, e por isso a sessão igual
+	// dá o mesmo texto; a gravada num formato antigo difere uma vez, e é regravada.
+	if string(written) == blob {
+		return state, nil
+	}
+	if err := sn.write(ctx, sessionID, written); err != nil {
 		return nil, err
 	}
 	recorded := make([]journal.Fact, len(facts))
