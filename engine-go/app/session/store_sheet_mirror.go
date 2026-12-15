@@ -43,13 +43,17 @@ func (st *Store) PatchVitals(ctx context.Context, sessionID int64, entryID strin
 	return st.sheetAndMirror(ctx, func(ctx context.Context) (*live.SessionRuntimeState, error) {
 		charID := st.CharacterIDOf(ctx, sessionID, entryID)
 		if charID == nil {
-			return st.record(ctx, sessionID, vitalsEvent(sessionID, entryID, nil), vitalsSetTo(entryID, hpCurrent, mpCurrent))
+			return st.record(ctx, sessionID, vitalsEvent(sessionID, entryID, nil), func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+				return flooredVitals(s, entryID, hpCurrent, mpCurrent)
+			})
 		}
 		hp, mp, err := st.sheet.ApplyAbsolute(ctx, *charID, hpCurrent, mpCurrent)
 		if err != nil {
 			return nil, err
 		}
-		return st.record(ctx, sessionID, vitalsEvent(sessionID, entryID, charID), vitalsSetTo(entryID, hp, mp))
+		return st.record(ctx, sessionID, vitalsEvent(sessionID, entryID, charID), func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return flooredVitals(s, entryID, hp, mp)
+		})
 	})
 }
 
@@ -79,7 +83,9 @@ func (st *Store) DeltaCharacterVitals(ctx context.Context, sessionID, characterI
 		if entryID == "" {
 			return st.State(ctx, sessionID)
 		}
-		return st.record(ctx, sessionID, vitalsEvent(sessionID, entryID, &characterID), vitalsSetTo(entryID, hp, mp))
+		return st.record(ctx, sessionID, vitalsEvent(sessionID, entryID, &characterID), func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return flooredVitals(s, entryID, hp, mp)
+		})
 	})
 }
 
@@ -119,7 +125,9 @@ func (st *Store) DeltaVitals(ctx context.Context, sessionID int64, entryID strin
 		if err != nil {
 			return nil, err
 		}
-		return st.record(ctx, sessionID, vitalsEvent(sessionID, entryID, charID), vitalsSetTo(entryID, hp, mp))
+		return st.record(ctx, sessionID, vitalsEvent(sessionID, entryID, charID), func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return flooredVitals(s, entryID, hp, mp)
+		})
 	})
 }
 
@@ -205,12 +213,4 @@ func vitalsEvent(sessionID int64, entryID string, charID *int64) events.VitalsCh
 		ev.CharacterID = *charID
 	}
 	return ev
-}
-
-// vitalsSetTo decide os vitais absolutos da linha, presos ao piso dela: o que a ficha devolveu depois de mudar, ou
-// o que o mestre fixou no NPC.
-func vitalsSetTo(entryID string, hp, mp *int64) func(*live.SessionRuntimeState) ([]live.SessionFact, error) {
-	return func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-		return live.SetEntryVitals(s, entryID, hp, mp, hpFloorOf(s, entryID))
-	}
 }

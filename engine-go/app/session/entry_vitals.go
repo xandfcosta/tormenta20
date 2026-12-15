@@ -19,3 +19,10 @@ func hpFloorOf(s *live.SessionRuntimeState, entryID string) int64 {
 	}
 	return engine.DeathThreshold(live.DerefOr(s.Initiative[idx].HpMax, 0))
 }
+
+// flooredVitals decide os vitais absolutos da linha com o piso dela: o que a ficha devolveu depois de mudar, ou o
+// que o mestre fixou no NPC. O piso vem daqui para nenhum chamador esquecê-lo — sem ele, o PV pararia em 0, e não
+// no limiar da morte.
+func flooredVitals(s *live.SessionRuntimeState, entryID string, hp, mp *int64) ([]live.SessionFact, error) {
+	return live.SetEntryVitals(s, entryID, hp, mp, hpFloorOf(s, entryID))
+}

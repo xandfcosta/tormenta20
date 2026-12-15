@@ -131,7 +131,7 @@ func (st *Store) losesTheBoostHitPoints(ctx context.Context, d *draftDecisions, 
 	}
 	paid.HitPoints = receipt
 	entry := attack.AttackerEntryID
-	return d.take(live.SetEntryVitals(d.draft, entry, hp, mp, hpFloorOf(d.draft, entry)))
+	return d.take(flooredVitals(d.draft, entry, hp, mp))
 }
 
 // takesTheEnchantBoostOfTheRound confere e conta o gasto de 2 PM do encanto: "uma vez por rodada" (p335-336),
@@ -184,7 +184,7 @@ func (st *Store) spendsOnTheAttack(ctx context.Context, d *draftDecisions, paid 
 	}
 	// O recibo pode ter vindo da mesa: o `append` não escreve no vetor dela.
 	paid.Mana = append(slices.Clone(paid.Mana), receipt)
-	return true, d.take(live.SetEntryVitals(d.draft, entry, hp, mp, hpFloorOf(d.draft, entry)))
+	return true, d.take(flooredVitals(d.draft, entry, hp, mp))
 }
 
 // CancelAttack descarta o provisório sem ferir ninguém, e o que ele pagou volta.
@@ -254,7 +254,7 @@ func (st *Store) givesTheHitPointsBack(ctx context.Context, d *draftDecisions, o
 	if live.FindEntryIndex(d.draft, open.AttackerEntryID) < 0 {
 		return nil
 	}
-	return d.take(live.SetEntryVitals(d.draft, open.AttackerEntryID, hp, mp, hpFloorOf(d.draft, open.AttackerEntryID)))
+	return d.take(flooredVitals(d.draft, open.AttackerEntryID, hp, mp))
 }
 
 // givesTheManaBack desfaz cada recibo: o PM do impulso e dos "rolar de novo" volta de onde
@@ -275,7 +275,7 @@ func (st *Store) givesTheManaBack(ctx context.Context, d *draftDecisions, open l
 		if live.FindEntryIndex(d.draft, open.AttackerEntryID) < 0 {
 			continue
 		}
-		if err := d.take(live.SetEntryVitals(d.draft, open.AttackerEntryID, hp, mp, hpFloorOf(d.draft, open.AttackerEntryID))); err != nil {
+		if err := d.take(flooredVitals(d.draft, open.AttackerEntryID, hp, mp)); err != nil {
 			return err
 		}
 	}
