@@ -7,7 +7,6 @@ import (
 	"log"
 	"strings"
 
-	"t20engine/domain/engine"
 	"t20engine/infra/events"
 	"t20engine/infra/journal"
 
@@ -43,28 +42,14 @@ type Lifecycle struct {
 	gestureTx journal.GestureTx
 	access    session.Access
 	sessions  SessionsForgotten
-	// catalogs é o catálogo de AGORA, perguntado a cada gesto e não guardado: ele pode ser trocado depois de o
-	// ciclo nascer. A regra da mesa o pede para ler o que cada ficha escolhe sob o próprio deus.
-	catalogs func() *engine.Catalogs
 	// bus leva o ATO da campanha a quem está na Mesa: o fluxo dela só se redesenha quando um evento avisa.
 	bus *events.Bus
 }
 
 func NewLifecycle(
-	gestureTx journal.GestureTx, lock session.Access, sessions SessionsForgotten,
-	catalogs func() *engine.Catalogs, bus *events.Bus,
+	gestureTx journal.GestureTx, lock session.Access, sessions SessionsForgotten, bus *events.Bus,
 ) Lifecycle {
-	return Lifecycle{gestureTx: gestureTx, access: lock, sessions: sessions, catalogs: catalogs, bus: bus}
-}
-
-// announced publica o ato quando a gravação deu certo, e devolve o erro dela. A Mesa só se redesenha
-// quando um evento avisa: a gravação que não publica deixa a tela parada (o
-// `TestEveryWriteTheTableShowsPublishesItsEvent` a acusa).
-func (l Lifecycle) announced(ctx context.Context, err error, ev events.Event) error {
-	if err == nil {
-		journal.Publish(ctx, l.bus, ev)
-	}
-	return err
+	return Lifecycle{gestureTx: gestureTx, access: lock, sessions: sessions, bus: bus}
 }
 
 // Open abre uma mesa, e ela nasce COM link de convite.
@@ -167,64 +152,6 @@ func (l Lifecycle) InviteOf(ctx context.Context, campaignID int64) string {
 		return ""
 	}
 	return c.Invitetoken.String
-}
-
-// IgnoredRules são as regras opcionais que o mestre DESLIGOU nesta campanha.
-//
-// Devolve fatia vazia e nunca nula: `null` e `[]` chegam diferentes no JSON e
-// quem lê teria de tratar os dois.
-func (l Lifecycle) IgnoredRules(ctx context.Context, campaignID int64) []string {
-	ignored, err := l.gestureTx.Queries(ctx).ListIgnoredRulesForCampaign(ctx, campaignID)
-	if err != nil || ignored == nil {
-		return []string{}
-	}
-	return ignored
-}
-
-// SaveIgnoredRules troca o conjunto INTEIRO, limpa e reinsere, e carimba as fichas da mesa no mesmo gesto:
-// a carga muda a CONTA de cada uma sem tocar na linha dela, e o carimbo é o que faz a ficha aberta na Mesa se
-// reler. Devolve as fichas carimbadas, para quem chama avisá-las.
-//
-// Substituição e não delta de propósito — o conjunto é pequeno e fechado, e
-// mandar o estado final faz a operação ser idempotente. Um delta reenviado
-// alternaria a regra duas vezes, que é exatamente o que um clique repetido numa
-// conexão ruim produz.
-func (l Lifecycle) SaveIgnoredRules(
-	ctx context.Context, who app.Caller, campaignID int64, rules []string,
-) ([]int64, error) {
-	var stamped []int64
-	err := l.gestureTx.Do(ctx, "ligar a regra opcional", func(ctx context.Context) error {
-		if err := l.replaceIgnoredRules(ctx, who, campaignID, rules); err != nil {
-			return err
-		}
-		var err error
-		stamped, err = l.stampTableSheets(ctx, campaignID)
-		return err
-	})
-	if err != nil {
-		return nil, err
-	}
-	return stamped, nil
-}
-
-func (l Lifecycle) replaceIgnoredRules(ctx context.Context, who app.Caller, campaignID int64, rules []string) error {
-	if _, err := l.access.OwnedCampaign(ctx, who, campaignID); err != nil {
-		return err
-	}
-	if err := l.gestureTx.Queries(ctx).ClearIgnoredRulesForCampaign(ctx, campaignID); err != nil {
-		return fmt.Errorf("limpar as regras ignoradas da campanha %d: %w", campaignID, err)
-	}
-	now := dbvalue.NowISO()
-	for _, rule := range rules {
-		if err := l.gestureTx.Queries(ctx).IgnoreRuleInCampaign(ctx, sqlcgen.IgnoreRuleInCampaignParams{
-			Campaignid: campaignID, Rule: rule, Updatedat: now,
-		}); err != nil {
-			return fmt.Errorf("desligar a regra %q na campanha %d: %w", rule, campaignID, err)
-		}
-	}
-	// A carga muda a ficha de cada um da campanha, e quem está com a Mesa aberta só sabe pelo evento.
-	journal.Publish(ctx, l.bus, events.OptionalRulesChanged{CampaignID: campaignID})
-	return nil
 }
 
 // textOrNull traduz o vazio da tela para o NULO do banco.

@@ -43,7 +43,7 @@ func (s Scene) handleTableImprovementEditor(w http.ResponseWriter, r *http.Reque
 	}
 	draft := blankImprovementDraft()
 	if wanted := r.URL.Query().Get("melhoria"); wanted != "" {
-		improvements, err := s.life.TableImprovements(r.Context(), id)
+		improvements, err := s.rules.TableImprovements(r.Context(), id)
 		if err != nil {
 			httpio.RecordCause(w, err)
 			http.Error(w, ui.NoticeInternal, http.StatusInternalServerError)
@@ -86,7 +86,7 @@ func (s Scene) handleTableImprovementSave(w http.ResponseWriter, r *http.Request
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	stamped, err := s.life.SaveTableImprovement(r.Context(), who, id, draft.toSave())
+	stamped, err := s.rules.SaveTableImprovement(r.Context(), who, id, draft.toSave())
 	var refusal campaign.TableRuleRefusal
 	if errors.As(err, &refusal) {
 		s.patchImprovementEditor(w, r, id, draft, nil, refusal.Reason)
@@ -105,7 +105,7 @@ func (s Scene) handleTableImprovementRemove(w http.ResponseWriter, r *http.Reque
 	if !ok {
 		return
 	}
-	stamped, err := s.life.RemoveTableImprovement(r.Context(), who, id, chi.URLParam(r, "melhoria"))
+	stamped, err := s.rules.RemoveTableImprovement(r.Context(), who, id, chi.URLParam(r, "melhoria"))
 	var refusal campaign.TableRuleRefusal
 	if err != nil && !errors.As(err, &refusal) {
 		refuse(w, err)

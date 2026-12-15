@@ -67,7 +67,7 @@ func (s Scene) handleTableRuleEditor(w http.ResponseWriter, r *http.Request) {
 	}
 	draft := blankRuleDraft()
 	if wanted := r.URL.Query().Get("regra"); wanted != "" {
-		rules, err := s.life.TableRules(r.Context(), id)
+		rules, err := s.rules.TableRules(r.Context(), id)
 		if err != nil {
 			httpio.RecordCause(w, err)
 			http.Error(w, ui.NoticeInternal, http.StatusInternalServerError)
@@ -118,7 +118,7 @@ func (s Scene) handleTableRuleSave(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	stamped, err := s.life.SaveTableRule(r.Context(), who, id, draft.toSave())
+	stamped, err := s.rules.SaveTableRule(r.Context(), who, id, draft.toSave())
 	var refusal campaign.TableRuleRefusal
 	if errors.As(err, &refusal) {
 		s.patchRuleEditor(w, r, id, draft, nil, refusal.Reason)
@@ -139,7 +139,7 @@ func (s Scene) handleTableRuleFlip(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// A regra que sumiu não é erro aqui: a lista redesenhada já diz, e devolve o interruptor ao lugar.
-	stamped, err := s.life.FlipTableRule(r.Context(), who, id, chi.URLParam(r, "regra"))
+	stamped, err := s.rules.FlipTableRule(r.Context(), who, id, chi.URLParam(r, "regra"))
 	var refusal campaign.TableRuleRefusal
 	if err != nil && !errors.As(err, &refusal) {
 		refuse(w, err)
@@ -164,7 +164,7 @@ func (s Scene) handleTableRuleRemove(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	stamped, err := s.life.RemoveTableRule(r.Context(), who, id, chi.URLParam(r, "regra"))
+	stamped, err := s.rules.RemoveTableRule(r.Context(), who, id, chi.URLParam(r, "regra"))
 	var refusal campaign.TableRuleRefusal
 	if err != nil && !errors.As(err, &refusal) {
 		refuse(w, err)

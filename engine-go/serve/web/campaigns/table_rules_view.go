@@ -33,7 +33,7 @@ type tableRuleRow struct {
 
 // tableRulesOf são as regras que quem olha lê: todas para o mestre, e as ligadas para o jogador.
 func (s Scene) tableRulesOf(ctx context.Context, campaignID int64, isGM bool, euID int64) ([]tableRuleRow, error) {
-	rules, err := s.life.TableRules(ctx, campaignID)
+	rules, err := s.rules.TableRules(ctx, campaignID)
 	if err != nil {
 		return nil, err
 	}

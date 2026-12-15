@@ -19,8 +19,8 @@ import (
 // depois.
 
 // grantedOffers são, por ficha da mesa, os poderes concedidos que ela escolhe hoje sob o próprio deus.
-func (l Lifecycle) grantedOffers(ctx context.Context, campaignID int64) (map[int64][]string, error) {
-	q := l.gestureTx.Queries(ctx)
+func (rb Rulebook) grantedOffers(ctx context.Context, campaignID int64) (map[int64][]string, error) {
+	q := rb.gestureTx.Queries(ctx)
 	members, err := q.ListMembers(ctx, campaignID)
 	if err != nil {
 		return nil, fmt.Errorf("ler a mesa %d: %w", campaignID, err)
@@ -34,7 +34,7 @@ func (l Lifecycle) grantedOffers(ctx context.Context, campaignID int64) (map[int
 		if err != nil {
 			return nil, fmt.Errorf("ler a ficha %d da mesa %d: %w", member.Characterid, campaignID, err)
 		}
-		dto, err := sheet.Load(ctx, q, l.catalogs(), row)
+		dto, err := sheet.Load(ctx, q, rb.catalogs(), row)
 		if err != nil {
 			return nil, fmt.Errorf("carregar a ficha %d da mesa %d: %w", member.Characterid, campaignID, err)
 		}
@@ -47,10 +47,10 @@ func (l Lifecycle) grantedOffers(ctx context.Context, campaignID int64) (map[int
 
 // settleTableSheets faz as fichas da mesa acompanharem a regra que mudou: tira o que cada uma podia escolher
 // antes e não pode mais, e carimba todas. Devolve as carimbadas.
-func (l Lifecycle) settleTableSheets(
+func (rb Rulebook) settleTableSheets(
 	ctx context.Context, who app.Caller, campaignID int64, before map[int64][]string,
 ) ([]int64, error) {
-	after, err := l.grantedOffers(ctx, campaignID)
+	after, err := rb.grantedOffers(ctx, campaignID)
 	if err != nil {
 		return nil, err
 	}
@@ -61,23 +61,23 @@ func (l Lifecycle) settleTableSheets(
 			lost[characterID] = gone
 		}
 	}
-	if err := l.dropGrantedPowers(ctx, who, campaignID, lost); err != nil {
+	if err := rb.dropGrantedPowers(ctx, who, campaignID, lost); err != nil {
 		return nil, fmt.Errorf("tirar os poderes que a regra deixou de emprestar na mesa %d: %w", campaignID, err)
 	}
-	return l.stampTableSheets(ctx, campaignID)
+	return rb.stampTableSheets(ctx, campaignID)
 }
 
 // stampTableSheets carimba as fichas da mesa e diz quais são. A regra muda a conta delas sem tocar na
 // linha, e o carimbo é a versão que a mesa compara para reler a ficha aberta.
-func (l Lifecycle) stampTableSheets(ctx context.Context, campaignID int64) ([]int64, error) {
-	members, err := l.gestureTx.Queries(ctx).ListMembers(ctx, campaignID)
+func (rb Rulebook) stampTableSheets(ctx context.Context, campaignID int64) ([]int64, error) {
+	members, err := rb.gestureTx.Queries(ctx).ListMembers(ctx, campaignID)
 	if err != nil {
 		return nil, fmt.Errorf("ler a mesa %d: %w", campaignID, err)
 	}
 	stamp := dbvalue.NowISO()
 	stamped := make([]int64, 0, len(members))
 	for _, member := range members {
-		if err := l.gestureTx.Queries(ctx).TouchCharacter(ctx, sqlcgen.TouchCharacterParams{UpdatedAt: stamp, ID: member.Characterid}); err != nil {
+		if err := rb.gestureTx.Queries(ctx).TouchCharacter(ctx, sqlcgen.TouchCharacterParams{UpdatedAt: stamp, ID: member.Characterid}); err != nil {
 			return stamped, fmt.Errorf("carimbar a ficha %d: %w", member.Characterid, err)
 		}
 		stamped = append(stamped, member.Characterid)
@@ -87,15 +87,15 @@ func (l Lifecycle) stampTableSheets(ctx context.Context, campaignID int64) ([]in
 
 // dropGrantedPowers tira das fichas da mesa os poderes concedidos que uma regra deixou de emprestar,
 // depois de conferir o dono da mesa e o assento de cada ficha.
-func (l Lifecycle) dropGrantedPowers(ctx context.Context, who app.Caller, campaignID int64, lost map[int64][]string) error {
-	if _, err := l.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+func (rb Rulebook) dropGrantedPowers(ctx context.Context, who app.Caller, campaignID int64, lost map[int64][]string) error {
+	if _, err := rb.access.OwnedCampaign(ctx, who, campaignID); err != nil {
 		return err
 	}
 	for characterID, powers := range lost {
-		if err := l.characterSitsAt(ctx, campaignID, characterID); err != nil {
+		if err := rb.characterSitsAt(ctx, campaignID, characterID); err != nil {
 			return err
 		}
-		held, err := l.gestureTx.Queries(ctx).ListCharacterGrantedPowers(ctx, characterID)
+		held, err := rb.gestureTx.Queries(ctx).ListCharacterGrantedPowers(ctx, characterID)
 		if err != nil {
 			return fmt.Errorf("ler os poderes concedidos da ficha %d: %w", characterID, err)
 		}
@@ -103,7 +103,7 @@ func (l Lifecycle) dropGrantedPowers(ctx context.Context, who app.Caller, campai
 		if len(kept) == len(held) {
 			continue
 		}
-		if err := sheet.SaveTableChoices(ctx, l.gestureTx.Queries(ctx), characterID, sheet.TableChoices{GrantedPowers: &kept}); err != nil {
+		if err := sheet.SaveTableChoices(ctx, rb.gestureTx.Queries(ctx), characterID, sheet.TableChoices{GrantedPowers: &kept}); err != nil {
 			return fmt.Errorf("tirar os poderes %v da ficha %d: %w", powers, characterID, err)
 		}
 	}

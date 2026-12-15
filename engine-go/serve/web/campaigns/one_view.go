@@ -204,7 +204,7 @@ func (s Scene) LoadOne(ctx context.Context, euID int64, admin bool, id int64, ab
 		ID: c.ID, Name: c.Name, Description: c.Description.String,
 		IsGM:         role == "gm",
 		CreatedAt:    shortDate(c.Createdat),
-		IgnoredRules: s.life.IgnoredRules(ctx, c.ID),
+		IgnoredRules: s.rules.IgnoredRules(ctx, c.ID),
 		Errors:       wire.FieldErrorMap{},
 	}
 	// O nome do DONO só aparece para o admin que MESTRA uma campanha que não é

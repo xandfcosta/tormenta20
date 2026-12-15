@@ -48,8 +48,8 @@ type TableRuleRefusal struct{ Reason string }
 func (r TableRuleRefusal) Error() string { return r.Reason }
 
 // TableRules são as regras da campanha, na ordem em que nasceram.
-func (l Lifecycle) TableRules(ctx context.Context, campaignID int64) ([]StoredTableRule, error) {
-	rows, err := l.gestureTx.Queries(ctx).ListCampaignRules(ctx, campaignID)
+func (rb Rulebook) TableRules(ctx context.Context, campaignID int64) ([]StoredTableRule, error) {
+	rows, err := rb.gestureTx.Queries(ctx).ListCampaignRules(ctx, campaignID)
 	if err != nil {
 		return nil, fmt.Errorf("ler as regras da campanha %d: %w", campaignID, err)
 	}
@@ -71,11 +71,11 @@ func (l Lifecycle) TableRules(ctx context.Context, campaignID int64) ([]StoredTa
 // SaveTableRule grava a regra nova, que nasce desligada, ou reescreve a que existe. Reescrita, ela muda a conta
 // das fichas da mesa: no mesmo gesto, tira o poder que deixou de emprestar e carimba as fichas, e devolve as
 // carimbadas para quem chama avisá-las. A recusa (o rascunho torto, a regra que sumiu) desfaz o gesto inteiro.
-func (l Lifecycle) SaveTableRule(ctx context.Context, who app.Caller, campaignID int64, draft TableRuleDraft) ([]int64, error) {
+func (rb Rulebook) SaveTableRule(ctx context.Context, who app.Caller, campaignID int64, draft TableRuleDraft) ([]int64, error) {
 	var stamped []int64
-	err := l.gestureTx.Do(ctx, "gravar a regra da mesa", func(ctx context.Context) error {
+	err := rb.gestureTx.Do(ctx, "gravar a regra da mesa", func(ctx context.Context) error {
 		var err error
-		stamped, err = l.saveTableRule(ctx, who, campaignID, draft)
+		stamped, err = rb.saveTableRule(ctx, who, campaignID, draft)
 		return err
 	})
 	if err != nil {
@@ -84,8 +84,8 @@ func (l Lifecycle) SaveTableRule(ctx context.Context, who app.Caller, campaignID
 	return stamped, nil
 }
 
-func (l Lifecycle) saveTableRule(ctx context.Context, who app.Caller, campaignID int64, draft TableRuleDraft) ([]int64, error) {
-	if _, err := l.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+func (rb Rulebook) saveTableRule(ctx context.Context, who app.Caller, campaignID int64, draft TableRuleDraft) ([]int64, error) {
+	if _, err := rb.access.OwnedCampaign(ctx, who, campaignID); err != nil {
 		return nil, err
 	}
 	if err := book.TableRuleProblem(draft.Name, draft.When, draft.Effect); err != nil {
@@ -93,7 +93,7 @@ func (l Lifecycle) saveTableRule(ctx context.Context, who app.Caller, campaignID
 	}
 	character := sql.NullInt64{}
 	if draft.CharacterID != nil {
-		if err := l.characterSitsAt(ctx, campaignID, *draft.CharacterID); err != nil {
+		if err := rb.characterSitsAt(ctx, campaignID, *draft.CharacterID); err != nil {
 			return nil, err
 		}
 		character = sql.NullInt64{Int64: *draft.CharacterID, Valid: true}
@@ -109,30 +109,30 @@ func (l Lifecycle) saveTableRule(ctx context.Context, who app.Caller, campaignID
 	ruleChanged := events.TableRuleChanged{CampaignID: campaignID}
 	// A regra nova nasce desligada, e não muda ficha nenhuma.
 	if draft.ID == "" {
-		return nil, l.announced(ctx, l.gestureTx.Queries(ctx).InsertCampaignRule(ctx, sqlcgen.InsertCampaignRuleParams{
+		return nil, rb.announced(ctx, rb.gestureTx.Queries(ctx).InsertCampaignRule(ctx, sqlcgen.InsertCampaignRuleParams{
 			ID: newTableRuleID(), Campaignid: campaignID, Characterid: character, Name: draft.Name,
 			Conditions: string(conditions), Effect: string(effect), Updatedat: dbvalue.NowISO(),
 		}), ruleChanged)
 	}
-	before, err := l.grantedOffers(ctx, campaignID)
+	before, err := rb.grantedOffers(ctx, campaignID)
 	if err != nil {
 		return nil, err
 	}
-	changed, err := l.gestureTx.Queries(ctx).RewriteCampaignRule(ctx, sqlcgen.RewriteCampaignRuleParams{
+	changed, err := rb.gestureTx.Queries(ctx).RewriteCampaignRule(ctx, sqlcgen.RewriteCampaignRuleParams{
 		Characterid: character, Name: draft.Name, Conditions: string(conditions), Effect: string(effect),
 		Updatedat: dbvalue.NowISO(), ID: draft.ID, Campaignid: campaignID,
 	})
-	if err := l.announced(ctx, oneRuleChanged(changed, err, draft.ID), ruleChanged); err != nil {
+	if err := rb.announced(ctx, oneRuleChanged(changed, err, draft.ID), ruleChanged); err != nil {
 		return nil, err
 	}
-	return l.settleTableSheets(ctx, who, campaignID, before)
+	return rb.settleTableSheets(ctx, who, campaignID, before)
 }
 
 // FlipTableRule liga a regra desligada, e desliga a ligada; no mesmo gesto tira o poder que ela deixou de
 // emprestar e carimba as fichas da mesa, e devolve as carimbadas (ver `changeTableRule`).
-func (l Lifecycle) FlipTableRule(ctx context.Context, who app.Caller, campaignID int64, ruleID string) ([]int64, error) {
-	return l.changeTableRule(ctx, who, campaignID, "ligar a regra da mesa", func(ctx context.Context) error {
-		changed, err := l.gestureTx.Queries(ctx).FlipCampaignRule(ctx, sqlcgen.FlipCampaignRuleParams{
+func (rb Rulebook) FlipTableRule(ctx context.Context, who app.Caller, campaignID int64, ruleID string) ([]int64, error) {
+	return rb.changeTableRule(ctx, who, campaignID, "ligar a regra da mesa", func(ctx context.Context) error {
+		changed, err := rb.gestureTx.Queries(ctx).FlipCampaignRule(ctx, sqlcgen.FlipCampaignRuleParams{
 			Updatedat: dbvalue.NowISO(), ID: ruleID, Campaignid: campaignID,
 		})
 		return oneRuleChanged(changed, err, ruleID)
@@ -141,9 +141,9 @@ func (l Lifecycle) FlipTableRule(ctx context.Context, who app.Caller, campaignID
 
 // RemoveTableRule apaga a regra; no mesmo gesto tira o poder que ela emprestava e carimba as fichas da mesa, e
 // devolve as carimbadas (ver `changeTableRule`).
-func (l Lifecycle) RemoveTableRule(ctx context.Context, who app.Caller, campaignID int64, ruleID string) ([]int64, error) {
-	return l.changeTableRule(ctx, who, campaignID, "excluir a regra da mesa", func(ctx context.Context) error {
-		changed, err := l.gestureTx.Queries(ctx).DropCampaignRule(ctx, sqlcgen.DropCampaignRuleParams{ID: ruleID, Campaignid: campaignID})
+func (rb Rulebook) RemoveTableRule(ctx context.Context, who app.Caller, campaignID int64, ruleID string) ([]int64, error) {
+	return rb.changeTableRule(ctx, who, campaignID, "excluir a regra da mesa", func(ctx context.Context) error {
+		changed, err := rb.gestureTx.Queries(ctx).DropCampaignRule(ctx, sqlcgen.DropCampaignRuleParams{ID: ruleID, Campaignid: campaignID})
 		return oneRuleChanged(changed, err, ruleID)
 	})
 }
@@ -154,28 +154,28 @@ func (l Lifecycle) RemoveTableRule(ctx context.Context, who app.Caller, campaign
 // A REGRA QUE SUMIU em outra aba não desfaz o gesto: a recusa volta DEPOIS do commit, com as fichas
 // carimbadas, e a tela redesenha a lista sem ela. Devolvida de dentro do gesto, ela desfaria o carimbo de
 // fichas que podem ter mudado pela outra aba.
-func (l Lifecycle) changeTableRule(
+func (rb Rulebook) changeTableRule(
 	ctx context.Context, who app.Caller, campaignID int64, which string,
 	change func(context.Context) error,
 ) ([]int64, error) {
 	var stamped []int64
 	var gone error
-	err := l.gestureTx.Do(ctx, which, func(ctx context.Context) error {
-		if _, err := l.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+	err := rb.gestureTx.Do(ctx, which, func(ctx context.Context) error {
+		if _, err := rb.access.OwnedCampaign(ctx, who, campaignID); err != nil {
 			return err
 		}
-		before, err := l.grantedOffers(ctx, campaignID)
+		before, err := rb.grantedOffers(ctx, campaignID)
 		if err != nil {
 			return err
 		}
-		if err := l.announced(ctx, change(ctx), events.TableRuleChanged{CampaignID: campaignID}); err != nil {
+		if err := rb.announced(ctx, change(ctx), events.TableRuleChanged{CampaignID: campaignID}); err != nil {
 			var refusal TableRuleRefusal
 			if !errors.As(err, &refusal) {
 				return err
 			}
 			gone = err
 		}
-		stamped, err = l.settleTableSheets(ctx, who, campaignID, before)
+		stamped, err = rb.settleTableSheets(ctx, who, campaignID, before)
 		return err
 	})
 	if err != nil {
@@ -194,11 +194,11 @@ func oneRuleChanged(changed int64, err error, ruleID string) error {
 	return nil
 }
 
-func (l Lifecycle) characterSitsAt(ctx context.Context, campaignID, characterID int64) error {
+func (rb Rulebook) characterSitsAt(ctx context.Context, campaignID, characterID int64) error {
 	if characterID == 0 {
 		return TableRuleRefusal{Reason: "Escolha o personagem a quem ela vale."}
 	}
-	members, err := l.gestureTx.Queries(ctx).ListMembers(ctx, campaignID)
+	members, err := rb.gestureTx.Queries(ctx).ListMembers(ctx, campaignID)
 	if err != nil {
 		return fmt.Errorf("ler a mesa %d: %w", campaignID, err)
 	}

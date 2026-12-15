@@ -337,11 +337,15 @@ func (s *Server) campaignDirectory() campaign.Directory {
 	return campaign.NewDirectory(s.gestureTx)
 }
 
-// campaignLifecycle é o ciclo de uma campanha: abrir, renomear, cunhar convite,
-// escolher as regras opcionais. Ele recebe a TRAVA e autoriza sozinho.
+// campaignLifecycle é o ciclo de uma campanha: abrir, renomear, cunhar convite, excluir.
+// Ele recebe a TRAVA e autoriza sozinho.
 func (s *Server) campaignLifecycle() campaign.Lifecycle {
-	return campaign.NewLifecycle(s.gestureTx, s.sessionAccess(), s.sessionLifecycle(),
-		func() *engine.Catalogs { return s.catalogs }, s.bus)
+	return campaign.NewLifecycle(s.gestureTx, s.sessionAccess(), s.sessionLifecycle(), s.bus)
+}
+
+// campaignRulebook são as regras da campanha: as opcionais, as da mesa e as melhorias da mesa.
+func (s *Server) campaignRulebook() campaign.Rulebook {
+	return campaign.NewRulebook(s.gestureTx, s.sessionAccess(), func() *engine.Catalogs { return s.catalogs }, s.bus)
 }
 
 // campaignSeating senta alguém à mesa: as travas, a cópia do herói e o membro.

@@ -437,7 +437,7 @@ func (s Scene) handleToggleRule(w http.ResponseWriter, r *http.Request) {
 	rule := chi.URLParam(r, "regra")
 	sse := datastar.NewSSE(w, r)
 
-	current := s.life.IgnoredRules(r.Context(), id)
+	current := s.rules.IgnoredRules(r.Context(), id)
 	var desired []string
 	if slices.Contains(current, rule) {
 		// Estava DESLIGADA: religar é tirá-la do conjunto de exceções.
@@ -457,7 +457,7 @@ func (s Scene) handleToggleRule(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// A carga muda a CONTA de cada ficha da campanha, e o caso de uso as carimba no mesmo commit.
-	stamped, err := s.life.SaveIgnoredRules(r.Context(), who, id, normalized)
+	stamped, err := s.rules.SaveIgnoredRules(r.Context(), who, id, normalized)
 	if err != nil {
 		_ = sse.MarshalAndPatchSignals(map[string]string{"rule_error": ui.NoticeInternal})
 		return

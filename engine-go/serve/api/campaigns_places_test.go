@@ -227,7 +227,7 @@ func TestTheArchiveIsNotReadOutsideItsTab(t *testing.T) {
 	if _, err := s.boards.NewPlace(context.Background(), campaign, "Cripta de Thwor", "crypt"); err != nil {
 		t.Fatalf("criar o lugar: %v", err)
 	}
-	scene := campaigns.New(s.campaignsHost(), s.sessionAccess(), s.campaignDirectory(), s.campaignLifecycle(), s.campaignSeating(), s.boards)
+	scene := campaigns.New(s.campaignsHost(), s.sessionAccess(), s.campaignDirectory(), s.campaignLifecycle(), s.campaignRulebook(), s.campaignSeating(), s.boards)
 
 	vision, err := scene.LoadOne(context.Background(), owner, s.ehAdmin(t, owner), campaign, "")
 	if err != nil {

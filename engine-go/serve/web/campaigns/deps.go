@@ -99,11 +99,14 @@ type Scene struct {
 	// adaptador cumpria traduzindo um DTO com tag `json:` — a forma de um fio
 	// que esta tela não fala.
 	collection campaign.Directory
-	// life é o CICLO da campanha: abrir, renomear, cunhar convite, escolher as
-	// regras opcionais. Ele AUTORIZA sozinho, e é isso que tirou da cena uma
-	// segunda trava — que discordava da primeira e barrava o administrador
-	// (ALE-348).
+	// life é o CICLO da campanha: abrir, renomear, cunhar convite, excluir. Ele
+	// AUTORIZA sozinho, e é isso que tirou da cena uma segunda trava — que
+	// discordava da primeira e barrava o administrador (ALE-348).
 	life campaign.Lifecycle
+	// rules são as REGRAS DA CAMPANHA: as opcionais, as da mesa e as melhorias da
+	// mesa. Cada gravação carimba as fichas no próprio gesto e devolve as
+	// carimbadas, que a cena avisa (`tellTheSheets`).
+	rules campaign.Rulebook
 	// seats senta alguém à mesa: as sete travas, a cópia do herói e o membro,
 	// numa transação. As recusas dele são SENTINELAS que esta cena lê para
 	// escolher a frase — ela podia lê-las porque o `app/` está abaixo dela, e
@@ -121,10 +124,10 @@ type Scene struct {
 
 func New(
 	d Deps, lock session.Access, collection campaign.Directory,
-	life campaign.Lifecycle, seats campaign.Seating, places *boards.Store,
+	life campaign.Lifecycle, rules campaign.Rulebook, seats campaign.Seating, places *boards.Store,
 ) Scene {
 	return Scene{
 		deps: d, access: lock, collection: collection,
-		life: life, seats: seats, places: places,
+		life: life, rules: rules, seats: seats, places: places,
 	}
 }

@@ -27,7 +27,7 @@ type tableImprovementRow struct {
 // tableImprovementsOf são as linhas da aba. O jogador lê as da mesa inteira e as do personagem dele,
 // pela mesma razão das regras.
 func (s Scene) tableImprovementsOf(ctx context.Context, campaignID int64, isGM bool, euID int64) ([]tableImprovementRow, error) {
-	improvements, err := s.life.TableImprovements(ctx, campaignID)
+	improvements, err := s.rules.TableImprovements(ctx, campaignID)
 	if err != nil {
 		return nil, err
 	}
@@ -37,7 +37,7 @@ func (s Scene) tableImprovementsOf(ctx context.Context, campaignID int64, isGM b
 	}
 	uses := map[string]int{}
 	if isGM {
-		if uses, err = s.life.TableImprovementUses(ctx, campaignID); err != nil {
+		if uses, err = s.rules.TableImprovementUses(ctx, campaignID); err != nil {
 			return nil, err
 		}
 	}
@@ -180,7 +180,7 @@ func (s Scene) improvementEditorOf(ctx context.Context, campaignID int64, draft 
 		}
 	}
 	if draft.ID != "" {
-		uses, err := s.life.TableImprovementUses(ctx, campaignID)
+		uses, err := s.rules.TableImprovementUses(ctx, campaignID)
 		if err != nil {
 			return v, err
 		}
