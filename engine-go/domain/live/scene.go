@@ -283,13 +283,17 @@ func GivesOncePerRoundBack(st *SessionRuntimeState, entryID, key string) {
 	}
 }
 
-// DismissBanner decide recolher a faixa do Estandarte do cavaleiro até o fim da cena. Fora de
+// DismissBanner decide recolher a faixa do Estandarte do cavaleiro até o fim da cena. A já recolhida não tem
+// o que recolher, e a lista vem vazia. Fora de
 // cena não há faixa, e recolher o que não existe é recusa.
 //
 // Fato: `BannerFolded`.
 func DismissBanner(s *SessionRuntimeState, knightID int64) ([]SessionFact, error) {
 	if !s.InScene() {
 		return nil, errors.New("não há cena aberta, e a faixa do Estandarte só existe nela")
+	}
+	if slices.Contains(s.Scene.BannersDone, knightID) {
+		return nil, nil
 	}
 	return []SessionFact{BannerFolded{KnightID: knightID}}, nil
 }

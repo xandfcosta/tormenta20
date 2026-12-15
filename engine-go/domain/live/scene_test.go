@@ -83,3 +83,19 @@ func TestEndingASceneKeepsTheQueue(t *testing.T) {
 			st.Round, st.TurnIndex, st.TurnsTaken)
 	}
 }
+
+// O SEGUNDO "PRONTO" NA FAIXA DO ESTANDARTE NÃO DECIDE NADA, como o segundo Roubo de Mana contra a mesma criatura; e
+// o fato repetido, se chegar, é recusado.
+func TestFoldingTheBannerAgainDecidesNothing(t *testing.T) {
+	st := EmptyRuntimeState()
+	must(appliedTo(st)(StartScene(st, SceneAction)))
+	must(appliedTo(st)(DismissBanner(st, 7)))
+
+	again, err := DismissBanner(st, 7)
+	if err != nil || len(again) != 0 {
+		t.Errorf("a faixa já recolhida decidiu %v (erro %v), e não há o que recolher", again, err)
+	}
+	if err := ApplySessionFact(st, BannerFolded{KnightID: 7}); err == nil {
+		t.Error("o fato que recolhe a faixa já recolhida foi aceito")
+	}
+}

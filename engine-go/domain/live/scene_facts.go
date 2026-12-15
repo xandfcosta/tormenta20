@@ -105,8 +105,7 @@ func (f ManaStolenMarked) applyTo(st *SessionRuntimeState) error {
 	})
 }
 
-// BannerFolded é a faixa do Estandarte que o mestre recolheu até o fim da cena (p54). Recolher a recolhida não muda
-// nada, como na regra.
+// BannerFolded é a faixa do Estandarte que o mestre recolheu até o fim da cena (p54).
 type BannerFolded struct {
 	KnightID int64 `json:"knightId"`
 }
@@ -115,9 +114,10 @@ func (BannerFolded) FactKind() string { return "banner-folded" }
 
 func (f BannerFolded) applyTo(st *SessionRuntimeState) error {
 	return changedScene(st, "a faixa do Estandarte", func(scene *Scene) error {
-		if !slices.Contains(scene.BannersDone, f.KnightID) {
-			scene.BannersDone = append(slices.Clone(scene.BannersDone), f.KnightID)
+		if slices.Contains(scene.BannersDone, f.KnightID) {
+			return fmt.Errorf("a faixa do cavaleiro %d já foi recolhida nesta cena", f.KnightID)
 		}
+		scene.BannersDone = append(slices.Clone(scene.BannersDone), f.KnightID)
 		return nil
 	})
 }
