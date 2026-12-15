@@ -17,10 +17,13 @@ import (
 
 const characterGoldenTimeline = "testdata/character_timeline_golden.json"
 
+// characterGoldenStep é o fato como o diário o guarda — o kind, o carimbo do envelope e o payload — e a ficha que
+// ele deixava.
 type characterGoldenStep struct {
-	Kind    string          `json:"kind"`
-	Payload json.RawMessage `json:"payload"`
-	After   json.RawMessage `json:"after"`
+	Kind       string          `json:"kind"`
+	RecordedAt string          `json:"recordedAt"`
+	Payload    json.RawMessage `json:"payload"`
+	After      json.RawMessage `json:"after"`
 }
 
 func readCharacterGoldenTimeline(t *testing.T) []characterGoldenStep {
@@ -72,7 +75,7 @@ func TestTheGoldenTimelineStillReplaysToTheSameSheets(t *testing.T) {
 		if err != nil {
 			t.Fatalf("passo %d: %v", i+1, err)
 		}
-		if err := ApplyCharacterFact(&state, fact); err != nil {
+		if err := ApplyCharacterFact(&state, fact, step.RecordedAt); err != nil {
 			t.Fatalf("passo %d (%s): o fato gravado deixou de se aplicar: %v", i+1, step.Kind, err)
 		}
 		got, _ := json.Marshal(characterTables(state))
@@ -98,7 +101,7 @@ func TestEveryCharacterFactKindIsInTheGoldenTimeline(t *testing.T) {
 	}
 	for kind := range characterFactDecoders {
 		if !present[kind] {
-			t.Errorf("o kind %s não tem passo em %s: acrescente ao FIM um passo {\"kind\", \"payload\"} sem "+
+			t.Errorf("o kind %s não tem passo em %s: acrescente ao FIM um passo {\"kind\", \"recordedAt\", \"payload\"} sem "+
 				"`after`, e o TestTheGoldenTimelineStillReplaysToTheSameSheets diz a ficha a conferir",
 				kind, characterGoldenTimeline)
 		}

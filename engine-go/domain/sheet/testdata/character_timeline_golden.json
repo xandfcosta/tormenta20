@@ -52,9 +52,9 @@
   },
   {
     "kind": "condition-marked",
+    "recordedAt": "2026-12-01T10:05:00.000Z",
     "payload": {
-      "condition": "atordoado",
-      "at": "2026-12-01T10:05:00.000Z"
+      "condition": "atordoado"
     },
     "after": {
       "character_active_conditions": [
@@ -84,9 +84,9 @@
   },
   {
     "kind": "condition-marked",
+    "recordedAt": "2026-12-01T10:06:00.000Z",
     "payload": {
-      "condition": "inconsciente",
-      "at": "2026-12-01T10:06:00.000Z"
+      "condition": "inconsciente"
     },
     "after": {
       "character_active_conditions": [
@@ -120,9 +120,8 @@
   },
   {
     "kind": "wild-shape-reverted",
-    "payload": {
-      "at": "2026-12-01T10:06:00.000Z"
-    },
+    "recordedAt": "2026-12-01T10:06:00.000Z",
+    "payload": {},
     "after": {
       "character_active_conditions": [
         {
@@ -145,9 +144,9 @@
   },
   {
     "kind": "condition-cleared",
+    "recordedAt": "2026-12-01T10:07:00.000Z",
     "payload": {
-      "condition": "atordoado",
-      "at": "2026-12-01T10:07:00.000Z"
+      "condition": "atordoado"
     },
     "after": {
       "character_active_conditions": [
@@ -167,11 +166,11 @@
   },
   {
     "kind": "damage-set",
+    "recordedAt": "2026-12-01T10:30:00.000Z",
     "payload": {
       "hpDamage": 4,
       "mpSpent": 2,
-      "nonLethal": 1,
-      "at": "2026-12-01T10:30:00.000Z"
+      "nonLethal": 1
     },
     "after": {
       "character_active_conditions": [
@@ -204,11 +203,11 @@
   },
   {
     "kind": "damage-set",
+    "recordedAt": "2026-12-01T10:35:00.000Z",
     "payload": {
       "hpDamage": 0,
       "mpSpent": 0,
-      "nonLethal": 0,
-      "at": "2026-12-01T10:35:00.000Z"
+      "nonLethal": 0
     },
     "after": {
       "character_active_conditions": [
@@ -228,6 +227,7 @@
   },
   {
     "kind": "temp-pool-restored",
+    "recordedAt": "2026-12-01T10:40:00.000Z",
     "payload": {
       "pool": {
         "id": 31,
@@ -236,8 +236,7 @@
         "scope": "day",
         "modifiers": "[{\"target\":{\"k\":\"tempHp\"},\"amount\":5,\"bonusType\":\"untyped\"}]",
         "createdAt": "2026-12-01T09:00:00.000Z"
-      },
-      "at": "2026-12-01T10:40:00.000Z"
+      }
     },
     "after": {
       "active_effects": [
@@ -268,6 +267,7 @@
   },
   {
     "kind": "temp-pool-restored",
+    "recordedAt": "2026-12-01T10:41:00.000Z",
     "payload": {
       "pool": {
         "id": 32,
@@ -276,8 +276,7 @@
         "scope": "day",
         "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":4,\"bonusType\":\"untyped\"}]",
         "createdAt": "2026-12-01T09:01:00.000Z"
-      },
-      "at": "2026-12-01T10:41:00.000Z"
+      }
     },
     "after": {
       "active_effects": [
@@ -317,6 +316,7 @@
   },
   {
     "kind": "temp-pools-drained",
+    "recordedAt": "2026-12-01T10:45:00.000Z",
     "payload": {
       "rewritten": [
         {
@@ -326,8 +326,7 @@
       ],
       "emptied": [
         31
-      ],
-      "at": "2026-12-01T10:45:00.000Z"
+      ]
     },
     "after": {
       "active_effects": [

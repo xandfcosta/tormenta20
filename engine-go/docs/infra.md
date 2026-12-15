@@ -312,8 +312,13 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   ficha só se grava DENTRO de um gesto: fora dele, o `domain/sheet` recusa,
   e o `TestNoRouteRecordsASheetFactOutsideAGesture` acusa pelo grafo de
   chamadas a rota que chegaria lá sem gesto.
-  Os fatos moram em `domain/sheet/character_facts.go`, e a projeção deles é o
-  único código que grava o que eles dizem. O dano nasce no funil dos poços
+  Os fatos moram em `domain/sheet/character_facts.go`, e cada um diz UMA VEZ,
+  como dado, o que muda nas linhas (`db.RowChange`: pôr a linha inteira,
+  trocar colunas, apagar). A mesma lista é gravada nas tabelas
+  (`db.WriteCharacterRows`, que as conhece pelo esquema, como a gênese) e
+  aplicada à ficha refeita (`ApplyCharacterFact`), e por isso as duas não têm
+  como divergir. A versão da ficha, `characters.updatedAt`, é o carimbo do
+  envelope (`recordedAt`), e não um campo do fato. O dano nasce no funil dos poços
   (`savePools`), por onde passa todo PV e PM da ficha: o gesto da ficha e o da
   Mesa gravam o `damage-set` pelo mesmo lugar, sem que nenhum dos dois o nomeie.
   As poças temporárias têm o par delas: o dreno (`WriteDrain`) grava o que

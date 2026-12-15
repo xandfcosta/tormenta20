@@ -61,7 +61,7 @@ func characterTimelineReplaysToTheStoredSheet(t *testing.T, f sceneFixture, acto
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := sheet.ApplyCharacterFact(&state, decoded); err != nil {
+		if err := sheet.ApplyCharacterFact(&state, decoded, fact.RecordedAt); err != nil {
 			t.Fatalf("aplicar o fato %s: %v", fact.Kind, err)
 		}
 	}
@@ -72,7 +72,7 @@ func characterTimelineReplaysToTheStoredSheet(t *testing.T, f sceneFixture, acto
 		t.Fatal(err)
 	}
 	inDatabase := sheet.CharacterState{}
-	if err := sheet.ApplyCharacterFact(&inDatabase, sheet.CharacterGenesis{Rows: stored}); err != nil {
+	if err := sheet.ApplyCharacterFact(&inDatabase, sheet.CharacterGenesis{Rows: stored}, ""); err != nil {
 		t.Fatal(err)
 	}
 	for table := range mergedTables(inDatabase.Rows, state.Rows) {

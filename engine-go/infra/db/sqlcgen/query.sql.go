@@ -11,21 +11,6 @@ import (
 	"strings"
 )
 
-const addCharacterActiveCondition = `-- name: AddCharacterActiveCondition :exec
-INSERT INTO character_active_conditions (characterId, conditionId)
-VALUES (?, ?) ON CONFLICT DO NOTHING
-`
-
-type AddCharacterActiveConditionParams struct {
-	Characterid int64  `json:"characterid"`
-	Conditionid string `json:"conditionid"`
-}
-
-func (q *Queries) AddCharacterActiveCondition(ctx context.Context, arg AddCharacterActiveConditionParams) error {
-	_, err := q.exec(ctx, q.addCharacterActiveConditionStmt, addCharacterActiveCondition, arg.Characterid, arg.Conditionid)
-	return err
-}
-
 const addCharacterConditional = `-- name: AddCharacterConditional :exec
 INSERT INTO character_conditionals (characterId, conditionalId)
 VALUES (?, ?) ON CONFLICT DO NOTHING
@@ -237,15 +222,6 @@ func (q *Queries) ClearCharacterConditionals(ctx context.Context, characterid in
 	return err
 }
 
-const clearCharacterDamage = `-- name: ClearCharacterDamage :exec
-DELETE FROM character_damage WHERE characterId = ?
-`
-
-func (q *Queries) ClearCharacterDamage(ctx context.Context, characterid int64) error {
-	_, err := q.exec(ctx, q.clearCharacterDamageStmt, clearCharacterDamage, characterid)
-	return err
-}
-
 const clearCharacterGrantedPowers = `-- name: ClearCharacterGrantedPowers :exec
 DELETE FROM character_granted_powers WHERE characterId = ?
 `
@@ -338,15 +314,6 @@ DELETE FROM character_item_enchants WHERE itemId = ?
 
 func (q *Queries) ClearItemEnchants(ctx context.Context, itemid int64) error {
 	_, err := q.exec(ctx, q.clearItemEnchantsStmt, clearItemEnchants, itemid)
-	return err
-}
-
-const clearNonLethalDamage = `-- name: ClearNonLethalDamage :exec
-DELETE FROM character_nonlethal_damage WHERE characterId = ?
-`
-
-func (q *Queries) ClearNonLethalDamage(ctx context.Context, characterid int64) error {
-	_, err := q.exec(ctx, q.clearNonLethalDamageStmt, clearNonLethalDamage, characterid)
 	return err
 }
 
@@ -4650,20 +4617,6 @@ func (q *Queries) RecordAccountInviteUse(ctx context.Context, arg RecordAccountI
 	return err
 }
 
-const removeCharacterActiveCondition = `-- name: RemoveCharacterActiveCondition :exec
-DELETE FROM character_active_conditions WHERE characterId = ? AND conditionId = ?
-`
-
-type RemoveCharacterActiveConditionParams struct {
-	Characterid int64  `json:"characterid"`
-	Conditionid string `json:"conditionid"`
-}
-
-func (q *Queries) RemoveCharacterActiveCondition(ctx context.Context, arg RemoveCharacterActiveConditionParams) error {
-	_, err := q.exec(ctx, q.removeCharacterActiveConditionStmt, removeCharacterActiveCondition, arg.Characterid, arg.Conditionid)
-	return err
-}
-
 const removeCharacterConditional = `-- name: RemoveCharacterConditional :exec
 DELETE FROM character_conditionals WHERE characterId = ? AND conditionalId = ?
 `
@@ -4734,37 +4687,6 @@ type ResetSessionTrackerParams struct {
 
 func (q *Queries) ResetSessionTracker(ctx context.Context, arg ResetSessionTrackerParams) error {
 	_, err := q.exec(ctx, q.resetSessionTrackerStmt, resetSessionTracker, arg.RuntimeState, arg.UpdatedAt, arg.ID)
-	return err
-}
-
-const restoreActiveEffect = `-- name: RestoreActiveEffect :exec
-INSERT INTO active_effects (id, characterId, source, catalogId, scope, modifiers, createdAt)
-VALUES (?, ?, ?, ?, ?, ?, ?)
-ON CONFLICT (id) DO UPDATE SET modifiers = excluded.modifiers, source = excluded.source
-`
-
-type RestoreActiveEffectParams struct {
-	ID          int64  `json:"id"`
-	Characterid int64  `json:"characterid"`
-	Source      string `json:"source"`
-	Catalogid   string `json:"catalogid"`
-	Scope       string `json:"scope"`
-	Modifiers   string `json:"modifiers"`
-	Createdat   string `json:"createdat"`
-}
-
-// The temp pool a refund gives back, as the fact says it is: the one that still
-// exists keeps its row, and the emptied one comes back with the id it had.
-func (q *Queries) RestoreActiveEffect(ctx context.Context, arg RestoreActiveEffectParams) error {
-	_, err := q.exec(ctx, q.restoreActiveEffectStmt, restoreActiveEffect,
-		arg.ID,
-		arg.Characterid,
-		arg.Source,
-		arg.Catalogid,
-		arg.Scope,
-		arg.Modifiers,
-		arg.Createdat,
-	)
 	return err
 }
 
@@ -4915,22 +4837,6 @@ func (q *Queries) SaveCampaignPlace(ctx context.Context, arg SaveCampaignPlacePa
 	return i, err
 }
 
-const saveCharacterDamage = `-- name: SaveCharacterDamage :exec
-INSERT INTO character_damage (characterId, hpDamage, mpSpent) VALUES (?, ?, ?)
-ON CONFLICT (characterId) DO UPDATE SET hpDamage = excluded.hpDamage, mpSpent = excluded.mpSpent
-`
-
-type SaveCharacterDamageParams struct {
-	Characterid int64 `json:"characterid"`
-	Hpdamage    int64 `json:"hpdamage"`
-	Mpspent     int64 `json:"mpspent"`
-}
-
-func (q *Queries) SaveCharacterDamage(ctx context.Context, arg SaveCharacterDamageParams) error {
-	_, err := q.exec(ctx, q.saveCharacterDamageStmt, saveCharacterDamage, arg.Characterid, arg.Hpdamage, arg.Mpspent)
-	return err
-}
-
 const saveCharacterMount = `-- name: SaveCharacterMount :exec
 INSERT INTO character_riding (characterId, partner, presenceEffectId) VALUES (?, ?, ?)
 ON CONFLICT (characterId) DO UPDATE SET partner = excluded.partner, presenceEffectId = excluded.presenceEffectId
@@ -5016,21 +4922,6 @@ type SaveEffectCastAugmentsParams struct {
 // the row marks the cast of this sheet, and casting again replaces them.
 func (q *Queries) SaveEffectCastAugments(ctx context.Context, arg SaveEffectCastAugmentsParams) error {
 	_, err := q.exec(ctx, q.saveEffectCastAugmentsStmt, saveEffectCastAugments, arg.Effectid, arg.Augments)
-	return err
-}
-
-const saveNonLethalDamage = `-- name: SaveNonLethalDamage :exec
-INSERT INTO character_nonlethal_damage (characterId, amount) VALUES (?, ?)
-ON CONFLICT (characterId) DO UPDATE SET amount = excluded.amount
-`
-
-type SaveNonLethalDamageParams struct {
-	Characterid int64 `json:"characterid"`
-	Amount      int64 `json:"amount"`
-}
-
-func (q *Queries) SaveNonLethalDamage(ctx context.Context, arg SaveNonLethalDamageParams) error {
-	_, err := q.exec(ctx, q.saveNonLethalDamageStmt, saveNonLethalDamage, arg.Characterid, arg.Amount)
 	return err
 }
 
@@ -5615,20 +5506,6 @@ func (q *Queries) UpdateCampaignPlace(ctx context.Context, arg UpdateCampaignPla
 		&i.Updatedat,
 	)
 	return i, err
-}
-
-const updateEffectModifiers = `-- name: UpdateEffectModifiers :exec
-UPDATE active_effects SET modifiers = ?1 WHERE id = ?2
-`
-
-type UpdateEffectModifiersParams struct {
-	Modifiers string `json:"modifiers"`
-	ID        int64  `json:"id"`
-}
-
-func (q *Queries) UpdateEffectModifiers(ctx context.Context, arg UpdateEffectModifiersParams) error {
-	_, err := q.exec(ctx, q.updateEffectModifiersStmt, updateEffectModifiers, arg.Modifiers, arg.ID)
-	return err
 }
 
 const updateExpertise = `-- name: UpdateExpertise :one

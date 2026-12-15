@@ -6,7 +6,6 @@ import (
 	"slices"
 
 	"t20engine/domain/engine"
-	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -123,7 +122,7 @@ func restoreTempPool(
 		return fmt.Errorf("o recibo da poça %s (%s) não diz o id que ela tinha, e ela não tem onde voltar",
 			drained.CatalogID, drained.Scope)
 	}
-	return recordCharacterFacts(ctx, q, characterID, TempPoolRestored{Pool: pool, At: dbvalue.NowISO()})
+	return recordCharacterFacts(ctx, q, characterID, TempPoolRestored{Pool: pool})
 }
 
 // LoseHitPointsKeepingReceipt tira `amount` de PV pela ordem do livro — os temporários primeiro, o maior

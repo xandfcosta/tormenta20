@@ -72,15 +72,18 @@ func actorOf(ctx context.Context) sql.NullInt64 {
 // e projeção entrem no mesmo commit é quem chama, e o guarda do diário
 // (`TestEveryProjectionWriteCommitsWithItsFact`) acusa quem gravar um sem o
 // outro.
-func Append(ctx context.Context, q *sqlcgen.Queries, timeline Timeline, genesis func() (Fact, error), facts ...Fact) error {
+//
+// Devolve o carimbo do envelope, o `recordedAt` dos fatos gravados: a projeção
+// que guarda a hora do fato usa este, que é o que refazer lê do diário.
+func Append(ctx context.Context, q *sqlcgen.Queries, timeline Timeline, genesis func() (Fact, error), facts ...Fact) (string, error) {
 	head, err := q.TimelineHead(ctx, timeline.name)
 	if err != nil {
-		return fmt.Errorf("ler o fim da linha do tempo %s: %w", timeline.name, err)
+		return "", fmt.Errorf("ler o fim da linha do tempo %s: %w", timeline.name, err)
 	}
 	if head == 0 {
 		first, err := genesis()
 		if err != nil {
-			return fmt.Errorf("montar a gênese da linha do tempo %s: %w", timeline.name, err)
+			return "", fmt.Errorf("montar a gênese da linha do tempo %s: %w", timeline.name, err)
 		}
 		facts = append([]Fact{first}, facts...)
 	}
@@ -88,7 +91,7 @@ func Append(ctx context.Context, q *sqlcgen.Queries, timeline Timeline, genesis 
 	for i, fact := range facts {
 		payload, err := json.Marshal(fact)
 		if err != nil {
-			return fmt.Errorf("serializar o fato %s da linha do tempo %s: %w", fact.FactKind(), timeline.name, err)
+			return "", fmt.Errorf("serializar o fato %s da linha do tempo %s: %w", fact.FactKind(), timeline.name, err)
 		}
 		if err := q.AppendFact(ctx, sqlcgen.AppendFactParams{
 			Timeline:    timeline.name,
@@ -100,11 +103,11 @@ func Append(ctx context.Context, q *sqlcgen.Queries, timeline Timeline, genesis 
 			SessionId:   sql.NullInt64{Int64: timeline.sessionID, Valid: timeline.sessionID != 0},
 			CharacterId: sql.NullInt64{Int64: timeline.characterID, Valid: timeline.characterID != 0},
 		}); err != nil {
-			return fmt.Errorf("gravar o fato %s na posição %d da linha do tempo %s: %w",
+			return "", fmt.Errorf("gravar o fato %s na posição %d da linha do tempo %s: %w",
 				fact.FactKind(), head+int64(i)+1, timeline.name, err)
 		}
 	}
-	return nil
+	return now, nil
 }
 
 // Recorded é um fato como o diário o guarda.

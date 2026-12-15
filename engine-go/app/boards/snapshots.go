@@ -79,7 +79,8 @@ func (sn storedSnapshots) Open(ctx context.Context, sessionID int64, b *board.Bo
 	if err := sn.save(ctx, sessionID, b); err != nil {
 		return err
 	}
-	return journal.Append(ctx, sn.q, journal.BoardTimeline(sessionID, b.ID), genesisOf(b))
+	_, err := journal.Append(ctx, sn.q, journal.BoardTimeline(sessionID, b.ID), genesisOf(b))
+	return err
 }
 
 func (sn storedSnapshots) Record(ctx context.Context, sessionID int64, gesture string, before, after *board.BoardState) error {
@@ -93,7 +94,8 @@ func (sn storedSnapshots) Record(ctx context.Context, sessionID int64, gesture s
 	if err := sn.save(ctx, sessionID, after); err != nil {
 		return err
 	}
-	return journal.Append(ctx, sn.q, journal.BoardTimeline(sessionID, after.ID), genesisOf(before), result)
+	_, err = journal.Append(ctx, sn.q, journal.BoardTimeline(sessionID, after.ID), genesisOf(before), result)
+	return err
 }
 
 func (sn storedSnapshots) Close(ctx context.Context, sessionID int64, b *board.BoardState) error {
@@ -102,7 +104,8 @@ func (sn storedSnapshots) Close(ctx context.Context, sessionID int64, b *board.B
 	}); err != nil {
 		return fmt.Errorf("apagar o tabuleiro %s da sessão %d: %w", b.ID, sessionID, err)
 	}
-	return journal.Append(ctx, sn.q, journal.BoardTimeline(sessionID, b.ID), genesisOf(b), board.BoardClosed{})
+	_, err := journal.Append(ctx, sn.q, journal.BoardTimeline(sessionID, b.ID), genesisOf(b), board.BoardClosed{})
+	return err
 }
 
 // genesisOf é a gênese preguiçosa da aba: o tabuleiro como estava, com a posição da aba.

@@ -3,8 +3,10 @@ package sheet
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 
 	"t20engine/infra/db"
+	"t20engine/infra/journal"
 )
 
 // OS FATOS DA FICHA dizem o que aconteceu no jogo — a condição marcada, a forma selvagem desfeita, o dano —, e as tabelas
@@ -12,9 +14,16 @@ import (
 // resolvido, e a aplicação só atribui: refazer a linha do tempo não roda regra nenhuma, e mudar a regra amanhã não
 // reescreve o passado.
 //
-// O `at` de cada fato é o carimbo que a aplicação grava em `characters.updatedAt`, a versão da ficha pela qual a
-// Mesa e a ficha aberta se relêem. Ele é resultado do gesto, como o dado rolado: refazer não pode pedir a hora de
-// hoje.
+// Cada fato diz UMA VEZ o que muda nas linhas (`rowChanges`), como dado, e as duas aplicações leem a mesma lista:
+// a projeção nas tabelas (`db.WriteCharacterRows`) e a ficha refeita (`ApplyCharacterFact`). A versão da ficha,
+// `characters.updatedAt`, pela qual a Mesa e a ficha aberta se relêem, é o carimbo do ENVELOPE do fato
+// (`recordedAt`), e não um campo dele: refazer lê a hora do diário, e não pede a de hoje.
+
+// characterFact é um fato da ficha depois da gênese: ele sabe o que muda nas linhas do personagem `id`.
+type characterFact interface {
+	journal.Fact
+	rowChanges(id int64) []db.RowChange
+}
 
 // CharacterGenesis é a ficha do personagem como estava quando a linha do tempo dele começou: todas as linhas das
 // tabelas da ficha.
@@ -27,43 +36,66 @@ func (CharacterGenesis) FactKind() string { return "character-genesis" }
 // ConditionMarked é uma condição do livro posta na ficha (p394-395).
 type ConditionMarked struct {
 	Condition string `json:"condition"`
-	At        string `json:"at"`
 }
 
 func (ConditionMarked) FactKind() string { return "condition-marked" }
 
+func (f ConditionMarked) rowChanges(id int64) []db.RowChange {
+	return []db.RowChange{db.PutRow("character_active_conditions",
+		map[string]any{"characterId": id, "conditionId": f.Condition}, "characterId", "conditionId")}
+}
+
 // ConditionCleared é uma condição tirada da ficha.
 type ConditionCleared struct {
 	Condition string `json:"condition"`
-	At        string `json:"at"`
 }
 
 func (ConditionCleared) FactKind() string { return "condition-cleared" }
 
-// WildShapeReverted é a forma selvagem desfeita: o druida que cai inconsciente volta à forma dele (p62-63).
-type WildShapeReverted struct {
-	At string `json:"at"`
+func (f ConditionCleared) rowChanges(id int64) []db.RowChange {
+	return []db.RowChange{db.DeleteRow("character_active_conditions",
+		map[string]any{"characterId": id, "conditionId": f.Condition})}
 }
 
+// WildShapeReverted é a forma selvagem desfeita: o druida que cai inconsciente volta à forma dele (p62-63).
+type WildShapeReverted struct{}
+
 func (WildShapeReverted) FactKind() string { return "wild-shape-reverted" }
+
+func (WildShapeReverted) rowChanges(id int64) []db.RowChange {
+	return []db.RowChange{db.DeleteRow("character_wild_shape", map[string]any{"characterId": id})}
+}
 
 // DamageSet é o dano da ficha como ficou depois que o PV ou o PM mudou, pelo funil (`ApplyToLoadedPools`): o PV
 // perdido, o PM gasto e quanto do dano é não letal (p236). Zero é ficha intacta, sem linha.
 type DamageSet struct {
-	HpDamage  int64  `json:"hpDamage"`
-	MpSpent   int64  `json:"mpSpent"`
-	NonLethal int64  `json:"nonLethal"`
-	At        string `json:"at"`
+	HpDamage  int64 `json:"hpDamage"`
+	MpSpent   int64 `json:"mpSpent"`
+	NonLethal int64 `json:"nonLethal"`
 }
 
 func (DamageSet) FactKind() string { return "damage-set" }
+
+func (f DamageSet) rowChanges(id int64) []db.RowChange {
+	key := map[string]any{"characterId": id}
+	damage := db.DeleteRow("character_damage", key)
+	if f.HpDamage != 0 || f.MpSpent != 0 {
+		damage = db.PutRow("character_damage",
+			map[string]any{"characterId": id, "hpDamage": f.HpDamage, "mpSpent": f.MpSpent}, "characterId")
+	}
+	nonLethal := db.DeleteRow("character_nonlethal_damage", key)
+	if f.NonLethal > 0 {
+		nonLethal = db.PutRow("character_nonlethal_damage",
+			map[string]any{"characterId": id, "amount": f.NonLethal}, "characterId")
+	}
+	return []db.RowChange{damage, nonLethal}
+}
 
 // TempPoolsDrained é o que uma perda fez com as poças temporárias, que pagam primeiro (p106): as que sobraram,
 // com os modificadores como ficaram, e as que esvaziaram, que saem da ficha.
 type TempPoolsDrained struct {
 	Rewritten []RewrittenPool `json:"rewritten,omitempty"`
 	Emptied   []int64         `json:"emptied,omitempty"`
-	At        string          `json:"at"`
 }
 
 // RewrittenPool é uma poça que sobrou de uma perda, com os modificadores como ficaram.
@@ -74,11 +106,22 @@ type RewrittenPool struct {
 
 func (TempPoolsDrained) FactKind() string { return "temp-pools-drained" }
 
+func (f TempPoolsDrained) rowChanges(int64) []db.RowChange {
+	var changes []db.RowChange
+	for _, pool := range f.Rewritten {
+		changes = append(changes, db.PatchRow("active_effects", map[string]any{"id": pool.EffectID},
+			map[string]any{"modifiers": pool.Modifiers}))
+	}
+	for _, effectID := range f.Emptied {
+		changes = append(changes, db.DeleteRow("active_effects", map[string]any{"id": effectID}))
+	}
+	return changes
+}
+
 // TempPoolRestored é a poça de uma perda desfeita, com a linha inteira como ficou: a que ainda existia, com o que
 // voltou somado, ou a que esvaziara, de volta com o id e o createdAt que tinha.
 type TempPoolRestored struct {
 	Pool PoolRow `json:"pool"`
-	At   string  `json:"at"`
 }
 
 // PoolRow é a linha de uma poça temporária nos efeitos ativos.
@@ -92,6 +135,21 @@ type PoolRow struct {
 }
 
 func (TempPoolRestored) FactKind() string { return "temp-pool-restored" }
+
+func (f TempPoolRestored) rowChanges(id int64) []db.RowChange {
+	p := f.Pool
+	return []db.RowChange{db.PutRow("active_effects", map[string]any{
+		"id": p.ID, "characterId": id, "source": p.Source, "catalogId": p.CatalogID, "scope": p.Scope,
+		"modifiers": p.Modifiers, "createdAt": p.CreatedAt,
+	}, "id")}
+}
+
+// rowChangesOf é tudo o que o fato muda na ficha do personagem `id`: as linhas dele e a versão da ficha, com o
+// carimbo do envelope. É a lista que as duas aplicações leem.
+func rowChangesOf(fact characterFact, id int64, recordedAt string) []db.RowChange {
+	return append(fact.rowChanges(id),
+		db.PatchRow("characters", map[string]any{"id": id}, map[string]any{"updatedAt": recordedAt}))
+}
 
 // characterFactDecoders lê o fato gravado pelo `kind`. Todo `kind` da ficha mora aqui, e o ouro cobra um passo
 // de cada um (`TestEveryCharacterFactKindIsInTheGoldenTimeline`).
@@ -132,13 +190,12 @@ type CharacterState struct {
 	Rows map[string]map[string]string
 }
 
-// ApplyCharacterFact aplica um fato à ficha refeita, como a projeção o aplica às tabelas
-// (`projectCharacterFact`): os dois têm de dar a mesma ficha, e quem cobra é a prova de refazer.
-func ApplyCharacterFact(state *CharacterState, fact any) error {
-	switch f := fact.(type) {
-	case CharacterGenesis:
+// ApplyCharacterFact aplica à ficha refeita um fato gravado em `recordedAt`, pelas mesmas mudanças de linha que a
+// projeção grava nas tabelas (`rowChangesOf`).
+func ApplyCharacterFact(state *CharacterState, fact any, recordedAt string) error {
+	if genesis, ok := fact.(CharacterGenesis); ok {
 		state.Rows = map[string]map[string]string{}
-		for _, row := range f.Rows {
+		for _, row := range genesis.Rows {
 			key, err := canonicalJSON(row.Key)
 			if err != nil {
 				return err
@@ -150,49 +207,17 @@ func ApplyCharacterFact(state *CharacterState, fact any) error {
 			state.put(row.Table, key, body)
 		}
 		return state.idFromGenesis()
-	case ConditionMarked:
-		row := canonicalRow(map[string]any{"characterId": state.ID, "conditionId": f.Condition})
-		state.put("character_active_conditions", row, row)
-		return state.stamp(f.At)
-	case ConditionCleared:
-		delete(state.Rows["character_active_conditions"],
-			canonicalRow(map[string]any{"characterId": state.ID, "conditionId": f.Condition}))
-		return state.stamp(f.At)
-	case WildShapeReverted:
-		delete(state.Rows["character_wild_shape"], canonicalRow(map[string]any{"characterId": state.ID}))
-		return state.stamp(f.At)
-	case DamageSet:
-		key := canonicalRow(map[string]any{"characterId": state.ID})
-		delete(state.Rows["character_damage"], key)
-		if f.HpDamage != 0 || f.MpSpent != 0 {
-			state.put("character_damage", key,
-				canonicalRow(map[string]any{"characterId": state.ID, "hpDamage": f.HpDamage, "mpSpent": f.MpSpent}))
-		}
-		delete(state.Rows["character_nonlethal_damage"], key)
-		if f.NonLethal > 0 {
-			state.put("character_nonlethal_damage", key,
-				canonicalRow(map[string]any{"characterId": state.ID, "amount": f.NonLethal}))
-		}
-		return state.stamp(f.At)
-	case TempPoolsDrained:
-		for _, pool := range f.Rewritten {
-			if err := state.rewriteEffect(pool.EffectID, pool.Modifiers); err != nil {
-				return err
-			}
-		}
-		for _, id := range f.Emptied {
-			delete(state.Rows["active_effects"], canonicalRow(map[string]any{"id": id}))
-		}
-		return state.stamp(f.At)
-	case TempPoolRestored:
-		p := f.Pool
-		state.put("active_effects", canonicalRow(map[string]any{"id": p.ID}), canonicalRow(map[string]any{
-			"id": p.ID, "characterId": state.ID, "source": p.Source, "catalogId": p.CatalogID, "scope": p.Scope,
-			"modifiers": p.Modifiers, "createdAt": p.CreatedAt,
-		}))
-		return state.stamp(f.At)
 	}
-	return fmt.Errorf("o fato %T não é da ficha", fact)
+	changed, ok := fact.(characterFact)
+	if !ok {
+		return fmt.Errorf("o fato %T não é da ficha", fact)
+	}
+	for _, change := range rowChangesOf(changed, state.ID, recordedAt) {
+		if err := state.apply(change); err != nil {
+			return fmt.Errorf("aplicar o fato %s: %w", changed.FactKind(), err)
+		}
+	}
+	return nil
 }
 
 func (s *CharacterState) put(table, key, row string) {
@@ -202,15 +227,29 @@ func (s *CharacterState) put(table, key, row string) {
 	s.Rows[table][key] = row
 }
 
-// rewriteEffect troca os modificadores da linha `id` dos efeitos ativos, e mantém o resto dela.
-func (s *CharacterState) rewriteEffect(id int64, modifiers string) error {
-	key := canonicalRow(map[string]any{"id": id})
-	var row map[string]any
-	if err := json.Unmarshal([]byte(s.Rows["active_effects"][key]), &row); err != nil {
-		return fmt.Errorf("ler a poça %d na ficha refeita: %w", id, err)
+// apply é a mudança de linha na ficha refeita, como o `db.WriteCharacterRows` a faz nas tabelas.
+func (s *CharacterState) apply(change db.RowChange) error {
+	key := canonicalRow(change.Key)
+	switch change.Op {
+	case db.RowPut:
+		s.put(change.Table, key, canonicalRow(change.Columns))
+	case db.RowPatch:
+		stored, exists := s.Rows[change.Table][key]
+		if !exists {
+			return fmt.Errorf("a linha %s de %s não existe na ficha refeita", key, change.Table)
+		}
+		var row map[string]any
+		if err := json.Unmarshal([]byte(stored), &row); err != nil {
+			return fmt.Errorf("ler a linha %s de %s na ficha refeita: %w", key, change.Table, err)
+		}
+		maps.Copy(row, change.Columns)
+		s.put(change.Table, key, canonicalRow(row))
+	case db.RowDelete:
+		delete(s.Rows[change.Table], key)
+	default:
+		return fmt.Errorf("a mudança %d da linha %s de %s não é RowPut, RowPatch nem RowDelete", change.Op, key,
+			change.Table)
 	}
-	row["modifiers"] = modifiers
-	s.put("active_effects", key, canonicalRow(row))
 	return nil
 }
 
@@ -230,22 +269,6 @@ func (s *CharacterState) idFromGenesis() error {
 	return fmt.Errorf("a gênese da ficha não tem a linha de characters")
 }
 
-// stamp grava o `updatedAt` da linha de `characters`, a versão da ficha.
-func (s *CharacterState) stamp(at string) error {
-	key := canonicalRow(map[string]any{"id": s.ID})
-	var row map[string]any
-	if err := json.Unmarshal([]byte(s.Rows["characters"][key]), &row); err != nil {
-		return fmt.Errorf("ler a linha do personagem %d na ficha refeita: %w", s.ID, err)
-	}
-	row["updatedAt"] = at
-	body, err := json.Marshal(row)
-	if err != nil {
-		return err
-	}
-	s.Rows["characters"][key] = string(body)
-	return nil
-}
-
 // canonicalJSON reescreve um objeto JSON com as chaves em ordem alfabética, que é a forma do `json.Marshal` de
 // um mapa.
 func canonicalJSON(raw json.RawMessage) (string, error) {
@@ -257,8 +280,8 @@ func canonicalJSON(raw json.RawMessage) (string, error) {
 	return string(body), err
 }
 
-// canonicalRow é a chave ou a linha que um fato monta, na forma do `canonicalJSON`. O mapa de texto, número e
-// texto não tem o que falhar ao virar JSON.
+// canonicalRow é a chave ou a linha de uma mudança, na forma do `canonicalJSON`. O mapa de texto e número não tem
+// o que falhar ao virar JSON.
 func canonicalRow(columns map[string]any) string {
 	body, _ := json.Marshal(columns)
 	return string(body)

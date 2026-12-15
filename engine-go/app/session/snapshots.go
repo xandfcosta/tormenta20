@@ -130,7 +130,7 @@ func (sn storedSnapshots) Record(ctx context.Context, sessionID int64,
 	for i, fact := range facts {
 		recorded[i] = fact
 	}
-	if err := journal.Append(ctx, sn.gestureTx.Queries(ctx), journal.SessionTimeline(sessionID),
+	if _, err := journal.Append(ctx, sn.gestureTx.Queries(ctx), journal.SessionTimeline(sessionID),
 		func() (journal.Fact, error) { return live.SessionGenesis{State: *parseRuntimeBlob(blob)}, nil },
 		recorded...); err != nil {
 		return nil, err

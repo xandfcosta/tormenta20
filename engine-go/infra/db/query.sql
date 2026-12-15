@@ -100,13 +100,6 @@ SELECT hpDamage, mpSpent FROM character_damage WHERE characterId = ?;
 -- name: ListCharacterDamage :many
 SELECT characterId, hpDamage, mpSpent FROM character_damage WHERE characterId IN (sqlc.slice('ids'));
 
--- name: SaveCharacterDamage :exec
-INSERT INTO character_damage (characterId, hpDamage, mpSpent) VALUES (?, ?, ?)
-ON CONFLICT (characterId) DO UPDATE SET hpDamage = excluded.hpDamage, mpSpent = excluded.mpSpent;
-
--- name: ClearCharacterDamage :exec
-DELETE FROM character_damage WHERE characterId = ?;
-
 -- name: ListCharactersByIDs :many
 SELECT * FROM characters WHERE id IN (sqlc.slice('ids'));
 
@@ -132,13 +125,6 @@ INSERT INTO active_effects (characterId, source, catalogId, scope, modifiers, cr
 VALUES (?, ?, ?, ?, ?, ?)
 ON CONFLICT (characterId, catalogId, scope) DO UPDATE SET modifiers = excluded.modifiers, source = excluded.source
 RETURNING id, catalogId, scope, modifiers, createdAt;
-
--- name: RestoreActiveEffect :exec
--- The temp pool a refund gives back, as the fact says it is: the one that still
--- exists keeps its row, and the emptied one comes back with the id it had.
-INSERT INTO active_effects (id, characterId, source, catalogId, scope, modifiers, createdAt)
-VALUES (?, ?, ?, ?, ?, ?, ?)
-ON CONFLICT (id) DO UPDATE SET modifiers = excluded.modifiers, source = excluded.source;
 
 -- name: UpdateActiveEffect :exec
 -- The one row a spell leaves on a sheet takes the duration of the latest gesture,
@@ -204,13 +190,6 @@ DELETE FROM character_spells WHERE characterId = ? AND catalogSpellId = ?;
 SELECT conditionId FROM character_active_conditions
 WHERE characterId = ? ORDER BY conditionId;
 
--- name: AddCharacterActiveCondition :exec
-INSERT INTO character_active_conditions (characterId, conditionId)
-VALUES (?, ?) ON CONFLICT DO NOTHING;
-
--- name: RemoveCharacterActiveCondition :exec
-DELETE FROM character_active_conditions WHERE characterId = ? AND conditionId = ?;
-
 -- name: ListActiveConditionsByCharacters :many
 -- The batch read of the conditions: the downed word on the table queue reads
 -- every sheet in it at once. The batch pools do not read it, because no
@@ -235,9 +214,6 @@ RETURNING name, attribute, trained, custom;
 
 -- name: DeleteExpertiseByID :exec
 DELETE FROM character_expertises WHERE id = ?;
-
--- name: UpdateEffectModifiers :exec
-UPDATE active_effects SET modifiers = sqlc.arg('modifiers') WHERE id = sqlc.arg('id');
 
 -- name: DeleteEffectByID :exec
 DELETE FROM active_effects WHERE id = ?;
@@ -995,13 +971,6 @@ SELECT amount FROM character_nonlethal_damage WHERE characterId = ?;
 
 -- name: ListNonLethalDamage :many
 SELECT characterId, amount FROM character_nonlethal_damage WHERE characterId IN (sqlc.slice('ids'));
-
--- name: SaveNonLethalDamage :exec
-INSERT INTO character_nonlethal_damage (characterId, amount) VALUES (?, ?)
-ON CONFLICT (characterId) DO UPDATE SET amount = excluded.amount;
-
--- name: ClearNonLethalDamage :exec
-DELETE FROM character_nonlethal_damage WHERE characterId = ?;
 
 -- name: CampaignTallies :many
 -- ALE-526: the list card counts the heroes and the sessions of every campaign

@@ -29,85 +29,62 @@ import (
 //
 // # O que ele procura
 //
-// As duas queries do DANO, que é tudo o que se grava de vital desde a 00015 —
-// as quatro colunas de `characters` não existem mais. Elas são PERMITIDOS por
-// nome e não proibidos por forma: uma query nova que mexa no mesmo estado cai
-// aqui sozinha, porque a lista abaixo é de quem PODE e o teste falha no que não
-// conhece (ALE-301).
+// Quem DECIDE o dano: a escrita nas tabelas é a mudança de linha do fato `damage-set` (`sheet.DamageSet`), que
+// grava qualquer tabela da ficha sem saber de regra nenhuma. O que fica para conferir é que esse fato só nasce no
+// funil — um `DamageSet` montado em outro arquivo seria o atual de uma regra gravado por fora dele.
 func TestEveryVitalWriteGoesThroughTheFunnel(t *testing.T) {
 	const funnelFile = "domain/sheet/pools.go"
 
-	// As queries que tocam o estado vital. Eram sete: cinco escreviam as quatro
-	// colunas de `characters`, e elas saíram na 00015 junto com as queries. O que
-	// resta é o DANO, que é o que se guarda. Mexeu no `query.sql`? Esta lista
-	// acompanha, e o `TestEveryVitalQueryIsKnownToTheFunnelGuard` cobra.
-	vitalWrites := map[string]bool{
-		"SaveCharacterDamage": true, "ClearCharacterDamage": true,
-	}
-
-	measured, funnelCalls := sweepForTheFunnel(t, vitalWrites, funnelFile, func(at, query string) {
-		t.Errorf("%s chama %s fora do funil.\n"+
-			"O que o banco guarda é o DANO: gravar o atual por aqui produz um número\n"+
-			"que a próxima leitura do agregado joga fora, sem erro nenhum. Use o\n"+
-			"`sheet.ApplyToPools` (ou `ApplyToLoadedPools`, se já tiver a ficha) e\n"+
-			"devolva o atual que a regra do seu gesto decidiu — o %s grava.",
-			at, query, funnelFile)
-	})
+	measured, funnelBuilds := sweepForTheFactBuilders(t, map[string]bool{"DamageSet": true}, funnelFile,
+		func(at, fact string) {
+			t.Errorf("%s monta um %s fora do funil.\n"+
+				"O que o banco guarda é o DANO, e quem o decide é o %s, a partir do atual que a\n"+
+				"regra do seu gesto devolve: use o `sheet.ApplyToPools` (ou `ApplyToLoadedPools`, se já tiver a\n"+
+				"ficha), e o funil decide o fato.", at, fact, funnelFile)
+		})
 
 	// O DENOMINADOR, nas duas pontas: uma varredura que não abriu arquivo nenhum
-	// e um funil que deixou de escrever se parecem com "nada reprovou".
+	// e um funil que deixou de decidir se parecem com "nada reprovou".
 	if measured < 200 {
 		t.Fatalf("o guarda leu só %d arquivos — ele está medindo a árvore errada", measured)
 	}
-	if funnelCalls < 2 {
-		t.Fatalf("o funil chama só %d das escritas vitais — se ele parou de gravar, "+
-			"este guarda estaria verde sobre um repositório que não persiste PV", funnelCalls)
+	if funnelBuilds < 1 {
+		t.Fatalf("o funil não monta mais o DamageSet — se ele parou de gravar, " +
+			"este guarda estaria verde sobre um repositório que não persiste PV")
 	}
 }
 
-// O CONTROLE do guarda acima: a lista de PERMITIDOS dele é escrita à mão, e uma
-// query nova em `query.sql` que toque os mesmos campos nasceria fora dela — sem
-// reprovar ninguém, porque o nome que ela não conhece ela também não procura.
+// O CONTROLE do guarda acima: uma query nova em `query.sql` que escreva o dano
+// passaria por cima do fato, e o guarda acima, que procura quem monta o fato,
+// não a veria.
 //
-// Aqui a pergunta é invertida: o que o SQL escreve é conferido contra o que o
-// guarda conhece.
-func TestEveryVitalQueryIsKnownToTheFunnelGuard(t *testing.T) {
-	known := map[string]bool{
-		"SaveCharacterDamage": true, "ClearCharacterDamage": true,
-	}
+// Aqui a pergunta é ao SQL: nenhuma query escreve o estado vital, porque a única
+// escrita dele é a mudança de linha do `damage-set`.
+func TestNoQueryWritesTheVitalStateBesideItsFact(t *testing.T) {
 	raw, err := os.ReadFile(filepath.Join("..", "infra", "db", "query.sql"))
 	if err != nil {
 		t.Fatalf("ler o query.sql: %v", err)
 	}
 
-	measured := 0
-	for _, block := range strings.Split(string(raw), "-- name: ")[1:] {
+	blocks := strings.Split(string(raw), "-- name: ")[1:]
+	for _, block := range blocks {
 		name, _, _ := strings.Cut(block, " ")
 		body := strings.ToLower(block)
 		writes := strings.Contains(body, "update ") ||
 			strings.Contains(body, "insert ") || strings.Contains(body, "delete ")
-		if !writes || !touchesVitalState(body) {
-			continue
-		}
-		measured++
-		if !known[name] {
-			t.Errorf("a query %q escreve num campo vital e o "+
-				"`TestEveryVitalWriteGoesThroughTheFunnel` não a conhece — "+
-				"ele varreria a árvore inteira sem procurar por ela.\n"+
-				"Ponha o nome na lista de lá (ou aqui, se ela não for um gesto).", name)
+		if writes && touchesVitalState(body) {
+			t.Errorf("a query %q escreve no estado vital, e o dano só se grava pelo fato `damage-set`, que o "+
+				"funil (`domain/sheet/pools.go`) decide: tire a query e passe pelo `sheet.ApplyToPools`.", name)
 		}
 	}
-	// Duas, e o piso é o número exato: depois da 00015 não existe mais campo
-	// vital em `characters`, então tudo o que o `query.sql` pode escrever é a
-	// tabela do dano. Um piso maior só voltaria com uma coluna nova.
-	if measured != 2 {
-		t.Fatalf("o guarda achou %d queries vitais no query.sql, e são 2 (o dano) — "+
-			"ou nasceu uma escrita nova, ou o formato do arquivo mudou e ele parou de ler", measured)
+	// O denominador: o formato do arquivo que muda e para de ser lido se parece com "nenhuma escreve".
+	if len(blocks) < 150 {
+		t.Fatalf("o guarda leu só %d queries no query.sql — o formato do arquivo mudou e ele parou de ler", len(blocks))
 	}
 }
 
 // touchesVitalState procura o estado vital, e a TABELA entra junto com os
-// campos: o `ClearCharacterDamage` apaga a linha inteira e não nomeia campo
+// campos: um DELETE da tabela do dano apaga a linha inteira e não nomeia campo
 // nenhum — procurar só por nome de coluna o deixaria de fora, que é a forma de
 // um guarda subcontar em silêncio.
 //
@@ -125,15 +102,15 @@ func touchesVitalState(lowercaseBody string) bool {
 	return false
 }
 
-// sweepForTheFunnel caminha a árvore inteira, testes incluídos, e avisa cada chamada a uma das queries
-// de escrita feita fora do arquivo do funil. Devolve quantos arquivos leu e quantas chamadas o funil
-// faz, que são os dois denominadores de quem a usa.
+// sweepForTheFactBuilders caminha a árvore inteira, testes incluídos, e avisa cada fato da lista montado fora do
+// arquivo do funil. Devolve quantos arquivos leu e quantas vezes o funil monta um deles, que são os dois
+// denominadores de quem a usa.
 //
-// O `sqlcgen` fica de fora porque é onde as queries são DEFINIDAS, e os arquivos deste pacote porque
-// citam os nomes nas listas.
-func sweepForTheFunnel(
-	t *testing.T, writes map[string]bool, funnelFile string, outside func(at, query string),
-) (measured, funnelCalls int) {
+// O `character_facts.go` fica de fora porque é onde os fatos são DECLARADOS e o decodificador os lista, e os
+// arquivos deste pacote porque citam os nomes nas listas.
+func sweepForTheFactBuilders(
+	t *testing.T, facts map[string]bool, funnelFile string, outside func(at, fact string),
+) (measured, funnelBuilds int) {
 	t.Helper()
 	root, err := filepath.Abs("..")
 	if err != nil {
@@ -146,7 +123,7 @@ func sweepForTheFunnel(
 			return err
 		}
 		rel, _ := filepath.Rel(root, path)
-		if strings.HasPrefix(rel, "infra/db/sqlcgen") || strings.HasPrefix(rel, "convention/") {
+		if rel == "domain/sheet/character_facts.go" || strings.HasPrefix(rel, "convention/") {
 			return nil
 		}
 		file, err := parser.ParseFile(set, path, nil, 0)
@@ -155,19 +132,25 @@ func sweepForTheFunnel(
 		}
 		measured++
 		ast.Inspect(file, func(n ast.Node) bool {
-			call, ok := n.(*ast.CallExpr)
+			literal, ok := n.(*ast.CompositeLit)
 			if !ok {
 				return true
 			}
-			target, ok := call.Fun.(*ast.SelectorExpr)
-			if !ok || !writes[target.Sel.Name] {
+			var name string
+			switch typ := literal.Type.(type) {
+			case *ast.Ident:
+				name = typ.Name
+			case *ast.SelectorExpr:
+				name = typ.Sel.Name
+			}
+			if !facts[name] {
 				return true
 			}
 			if rel == funnelFile {
-				funnelCalls++
+				funnelBuilds++
 				return true
 			}
-			outside(fmt.Sprintf("%s:%d", rel, set.Position(call.Pos()).Line), target.Sel.Name)
+			outside(fmt.Sprintf("%s:%d", rel, set.Position(literal.Pos()).Line), name)
 			return true
 		})
 		return nil
@@ -175,5 +158,5 @@ func sweepForTheFunnel(
 	if err != nil {
 		t.Fatalf("caminhar a árvore: %v", err)
 	}
-	return measured, funnelCalls
+	return measured, funnelBuilds
 }

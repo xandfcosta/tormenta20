@@ -6,9 +6,7 @@ import (
 	"slices"
 
 	"t20engine/domain/engine"
-	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
-	"t20engine/infra/journal"
 )
 
 // ChangeConditions põe e tira condições da ficha, e é o ÚNICO caminho de escrita delas (o
@@ -27,7 +25,7 @@ import (
 // o que perdia um gesto quando dois chegavam juntos. Pôr a que já está e tirar a que não está não fazem
 // nada, e não viram fato. Uma condição nas duas listas termina posta, porque o tirar roda primeiro. Ela grava
 // os FATOS (`ConditionMarked`, `ConditionCleared`, `WildShapeReverted`) na transação do gesto de quem chama, e
-// a projeção deles é quem escreve nas tabelas.
+// as mudanças de linha deles é que escrevem nas tabelas.
 //
 // @example sheet.ChangeConditions(ctx, q, id, []string{"inconsciente", "sangrando"}, nil) // caiu
 func ChangeConditions(ctx context.Context, q *sqlcgen.Queries, characterID int64, mark, unmark []string) error {
@@ -39,18 +37,17 @@ func ChangeConditions(ctx context.Context, q *sqlcgen.Queries, characterID int64
 		return fmt.Errorf("ler as condições da ficha %d: %w", characterID, err)
 	}
 	// O FATO É SÓ O QUE MUDA: pôr a que já está e tirar a que não está não aconteceram no jogo.
-	at := dbvalue.NowISO()
-	var facts []journal.Fact
+	var facts []characterFact
 	for _, condition := range unmark {
 		if slices.Contains(current, condition) {
-			facts = append(facts, ConditionCleared{Condition: condition, At: at})
+			facts = append(facts, ConditionCleared{Condition: condition})
 			current = slices.DeleteFunc(current, func(c string) bool { return c == condition })
 		}
 	}
 	var entered []string
 	for _, condition := range mark {
 		if !slices.Contains(current, condition) {
-			facts = append(facts, ConditionMarked{Condition: condition, At: at})
+			facts = append(facts, ConditionMarked{Condition: condition})
 			current = append(current, condition)
 			entered = append(entered, condition)
 		}
@@ -61,7 +58,7 @@ func ChangeConditions(ctx context.Context, q *sqlcgen.Queries, characterID int64
 			return fmt.Errorf("ler a forma selvagem da ficha %d, que caiu inconsciente: %w", characterID, err)
 		}
 		if len(shape) > 0 {
-			facts = append(facts, WildShapeReverted{At: at})
+			facts = append(facts, WildShapeReverted{})
 		}
 	}
 	return recordCharacterFacts(ctx, q, characterID, facts...)
