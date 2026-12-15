@@ -131,19 +131,21 @@ func (l Lifecycle) saveTableRule(ctx context.Context, who app.Caller, campaignID
 // FlipTableRule liga a regra desligada, e desliga a ligada; no mesmo gesto tira o poder que ela deixou de
 // emprestar e carimba as fichas da mesa, e devolve as carimbadas (ver `changeTableRule`).
 func (l Lifecycle) FlipTableRule(ctx context.Context, who app.Caller, campaignID int64, ruleID string) ([]int64, error) {
-	return l.changeTableRule(ctx, who, campaignID, "ligar a regra da mesa", func(ctx context.Context) (int64, error) {
-		return l.gestureTx.Queries(ctx).FlipCampaignRule(ctx, sqlcgen.FlipCampaignRuleParams{
+	return l.changeTableRule(ctx, who, campaignID, "ligar a regra da mesa", func(ctx context.Context) error {
+		changed, err := l.gestureTx.Queries(ctx).FlipCampaignRule(ctx, sqlcgen.FlipCampaignRuleParams{
 			Updatedat: dbvalue.NowISO(), ID: ruleID, Campaignid: campaignID,
 		})
-	}, ruleID)
+		return oneRuleChanged(changed, err, ruleID)
+	})
 }
 
 // RemoveTableRule apaga a regra; no mesmo gesto tira o poder que ela emprestava e carimba as fichas da mesa, e
 // devolve as carimbadas (ver `changeTableRule`).
 func (l Lifecycle) RemoveTableRule(ctx context.Context, who app.Caller, campaignID int64, ruleID string) ([]int64, error) {
-	return l.changeTableRule(ctx, who, campaignID, "excluir a regra da mesa", func(ctx context.Context) (int64, error) {
-		return l.gestureTx.Queries(ctx).DropCampaignRule(ctx, sqlcgen.DropCampaignRuleParams{ID: ruleID, Campaignid: campaignID})
-	}, ruleID)
+	return l.changeTableRule(ctx, who, campaignID, "excluir a regra da mesa", func(ctx context.Context) error {
+		changed, err := l.gestureTx.Queries(ctx).DropCampaignRule(ctx, sqlcgen.DropCampaignRuleParams{ID: ruleID, Campaignid: campaignID})
+		return oneRuleChanged(changed, err, ruleID)
+	})
 }
 
 // changeTableRule é o gesto de ligar e de excluir: a foto do que cada ficha escolhia, a mudança, a retirada
@@ -154,7 +156,7 @@ func (l Lifecycle) RemoveTableRule(ctx context.Context, who app.Caller, campaign
 // fichas que podem ter mudado pela outra aba.
 func (l Lifecycle) changeTableRule(
 	ctx context.Context, who app.Caller, campaignID int64, which string,
-	change func(context.Context) (int64, error), ruleID string,
+	change func(context.Context) error,
 ) ([]int64, error) {
 	var stamped []int64
 	var gone error
@@ -166,8 +168,7 @@ func (l Lifecycle) changeTableRule(
 		if err != nil {
 			return err
 		}
-		changed, err := change(ctx)
-		if err := l.announced(ctx, oneRuleChanged(changed, err, ruleID), events.TableRuleChanged{CampaignID: campaignID}); err != nil {
+		if err := l.announced(ctx, change(ctx), events.TableRuleChanged{CampaignID: campaignID}); err != nil {
 			var refusal TableRuleRefusal
 			if !errors.As(err, &refusal) {
 				return err
