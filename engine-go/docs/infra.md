@@ -258,9 +258,12 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   do par banco + caderno: o `Do` abre o gesto (ou reusa o aberto), e o
   `Queries` e o `Conn` dão o caderno e a conexão dele, ou os soltos fora de
   gesto. A ficha, a sessão, o tabuleiro e a campanha o reusam.
-  O comando da ficha, o da Mesa e o das campanhas abrem o gesto na borda,
-  pelo `GestureTx()` da porta; quem abriu faz o commit. Em vários commits, a ação que tropeça no meio
-  deixaria a ficha gravada e a fila sem o espelho.
+  Quem desenha o gesto é o caso de uso, que abre o próprio; a cena só abre
+  na borda o comando da ficha e o da Mesa, um invólucro por pedido que junta
+  num commit os casos de uso que um comando chama (o
+  `TestNoPresentationLayerOpensATransaction` reprova qualquer outro). Quem
+  abriu faz o commit. Em vários commits, a ação que tropeça no meio deixaria
+  a ficha gravada e a fila sem o espelho.
   - O gesto de dentro é tudo-ou-nada por um `SAVEPOINT`: o erro dele desfaz só
     o que ele gravou, e o de fora decide o resto. O comando da Mesa faz o
     commit do que pousou (o porquê está no `landsInOneCommit`); o da ficha
