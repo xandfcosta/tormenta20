@@ -228,31 +228,22 @@ func newServer(cfg config.Config, database *sql.DB, q *sqlcgen.Queries, catalogs
 	engineOfNow := func() *engine.Catalogs { return srv.catalogs }
 	// A TRANSAÇÃO DO GESTO, uma para o servidor inteiro: todo caso de uso que grava a recebe.
 	gestureTx := journal.NewGestureTx(database, q)
-	// A FICHA GRAVADA AVISA: fora da transação, na hora; dentro dela, depois do commit (`touched`).
-	fromSheet := sheetVitals{gestureTx: gestureTx, catalogs: engineOfNow, touched: func(_ context.Context, characterID int64) {
-		bus.Publish(events.CharacterChanged{CharacterID: characterID})
-	}}
-	// E A UNIDADE MEDE AS PEÇAS de novo, depois do commit: a vez que passa derruba o voo sustentado que
-	// ninguém pagou (ALE-654), e essa gravação não passa pelo funil da cena (`characterChanged`).
-	//
-	// SÓ A UNIDADE, e não o `fromSheet`: ele roda dentro do fluxo do store da sessão, e medir ali
-	// grava o tabuleiro por OUTRA conexão enquanto a da sessão pode segurar a trava do escritor do
-	// SQLite — o aviso do jogador atrasou até o `busy_timeout` e o `TestTheOptionalRuleReachesTheOpenSheet`
-	// mediu. Os gestos da cena já passam pelo funil; a queda do sustentado sai pela unidade.
+	// A FICHA GRAVADA PELA MESA AVISA DEPOIS DO COMMIT, e mede as peças de novo: quem acorda relê o banco por
+	// outra conexão, e antes do commit leria a ficha velha. O `journal.AfterCommit` roda na hora quando não há
+	// gesto aberto. A remedição é a da vez que passa e derruba o voo sustentado que ninguém pagou (ALE-654),
+	// gravação que não passa pelo funil da cena (`characterChanged`).
 	piecesOf := func(ctx context.Context, characterID int64) {
 		srv.sheetRules().remeasurePieces(ctx, characterID)
 	}
-	// A UNIDADE DE TRABALHO de um gesto da mesa (ALE-373). O contorno dela é do
-	// caso de uso; daqui vai só o que o hospedeiro sabe: como montar as portas
-	// da ficha.
-	units := session.NewUnits(gestureTx, func(afterCommit func(func())) (live.SheetVitals, live.SheetTurnEffects) {
-		ports := sheetVitals{gestureTx: gestureTx, catalogs: engineOfNow, touched: func(ctx context.Context, characterID int64) {
-			afterCommit(func() {
-				bus.Publish(events.CharacterChanged{CharacterID: characterID})
-				piecesOf(ctx, characterID)
-			})
-		}}
-		return ports, ports
+	fromSheet := sheetVitals{gestureTx: gestureTx, catalogs: engineOfNow, touched: func(ctx context.Context, characterID int64) {
+		journal.AfterCommit(ctx, func() {
+			bus.Publish(events.CharacterChanged{CharacterID: characterID})
+			piecesOf(ctx, characterID)
+		})
+	}}
+	// A UNIDADE DE TRABALHO de um gesto da mesa (ALE-373) entrega as mesmas portas da ficha.
+	units := session.NewUnits(gestureTx, func(func(func())) (live.SheetVitals, live.SheetTurnEffects) {
+		return fromSheet, fromSheet
 	})
 	srv = &Server{
 		liveStreamsClosing: make(chan struct{}),
