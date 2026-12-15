@@ -45,7 +45,6 @@ func WhatTheRulingOpens(st *SessionRuntimeState, attack PendingAttack) ([]Sessio
 // volta já é outro turno.
 func PaidInThisTurn(st *SessionRuntimeState, attack PendingAttack) bool {
 	paid := attack.Paid
-	onTurn := st.EntryOnTurn()
-	return paid != nil && st.CountsRounds() && onTurn != nil && onTurn.ID == attack.AttackerEntryID &&
+	return paid != nil && st.CountsRounds() && AttackerOnTurn(st, attack) &&
 		st.Scene.Number == paid.Scene && st.Round == paid.Round
 }

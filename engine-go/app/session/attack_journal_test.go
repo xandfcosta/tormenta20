@@ -8,9 +8,11 @@ import (
 	"t20engine/infra/journal"
 )
 
-// OS GESTOS DO GOLPE DEIXAM UM FATO POR GESTO, só com o que ele decidiu (decisão do dono): a decisão do mestre, a
-// dose, a linha do dano, o dano e o rolado de novo, o ✓ e o que a decisão abre na vez. O Ogro está na vez, e ataca
-// o Kael duas vezes: um golpe de agredir, e a manobra da mão de uma magia, que cobra o movimento.
+// OS GESTOS DO GOLPE DEIXAM UM FATO POR GESTO, só com o que ele decidiu (decisão do dono): a proposta e o recibo
+// do que ela pagou, o rolar de novo, a decisão do mestre, a dose, a linha do dano, o dano e o rolado de novo, o ✓
+// e o que a decisão abre na vez; e o cancelamento, com um fato por devolução. O Ogro está na vez e ataca o Kael:
+// um golpe cancelado, o golpe de agredir que vai até o ✓, o ataque extra que ele abre (cancelado), a manobra da
+// mão de uma magia, que cobra o movimento, e a manobra em seguida que ela abre (cancelada).
 func TestTheAttackGesturesLeaveOneFactPerGestureThatReplaysToTheStoredSession(t *testing.T) {
 	store, database, queries, sessionID, ownerID := journaledStore(t)
 	ctx := journal.WithActor(t.Context(), ownerID)
@@ -51,15 +53,35 @@ func TestTheAttackGesturesLeaveOneFactPerGestureThatReplaysToTheStoredSession(t 
 		FollowUps: []live.FollowUp{{PowerID: "lutador-de-chao", Name: "Derrubar", On: live.RulingSuccess}},
 	}
 
+	rerolledDie := strike
+	rerolledDie.Roll, rerolledDie.Total, rerolledDie.Dose = 17, 22, nil
+	rerolledDie.Rerolls = []live.DieReroll{{Name: "Sortudo"}}
+	extra := live.PendingAttack{
+		AttackerEntryID: "b", TargetEntryID: "a", Weapon: "Garras", Roll: 9, Total: 13, ByUserID: ownerID,
+		ExtraOf: "garras", ExtraLimit: 1,
+	}
+	followUp := live.PendingAttack{
+		AttackerEntryID: "b", TargetEntryID: "a", Weapon: "Derrubar", Roll: 12, Total: 16, ByUserID: ownerID,
+		Maneuver: &live.ManeuverRoll{}, FollowUpOf: &hand.FollowUps[0],
+	}
+	cancel := func() error { _, err := store.CancelAttack(ctx, sessionID, gm); return err }
+
 	steps := []func() error{
+		func() error { _, err := store.ProposeAttack(ctx, sessionID, strike); return err },
+		func() error { _, err := store.RerollAttack(ctx, sessionID, rerolledDie); return err },
+		cancel,
 		func() error { _, err := store.ProposeAttack(ctx, sessionID, strike); return err },
 		func() error { _, err := store.RuleAttack(ctx, sessionID, gm, live.RulingHit, toRoll); return err },
 		func() error { _, err := store.ChooseDamageLine(ctx, sessionID, gm, "chave"); return err },
 		rollDamage,
 		rerollDamage,
 		func() error { _, err := store.CommitAttack(ctx, sessionID, gm); return err },
+		func() error { _, err := store.ProposeAttack(ctx, sessionID, extra); return err },
+		cancel,
 		func() error { _, err := store.ProposeAttack(ctx, sessionID, hand); return err },
 		func() error { _, err := store.RuleManeuver(ctx, sessionID, gm, live.RulingSuccess); return err },
+		func() error { _, err := store.ProposeAttack(ctx, sessionID, followUp); return err },
+		cancel,
 	}
 	for i, step := range steps {
 		if err := step(); err != nil {
@@ -69,12 +91,20 @@ func TestTheAttackGesturesLeaveOneFactPerGestureThatReplaysToTheStoredSession(t 
 
 	kinds, _ := timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database, queries), sessionID, ownerID)
 	want := strings.Join([]string{
-		"session-genesis", "gesture-result",
+		"session-genesis",
+		"attack-proposed", "turn-actions-spent", "attack-paid",
+		"attack-rerolled",
+		"attack-cancelled", "turn-actions-spent",
+		"attack-proposed", "turn-actions-spent", "attack-paid",
 		"attack-ruled", "attack-dose-spent",
 		"damage-line-chosen", "attack-damage-rolled", "attack-damage-rerolled",
 		"attack-cleared", "extra-strike-opened",
-		"gesture-result",
+		"attack-proposed", "extra-strike-taken", "attack-paid",
+		"attack-cancelled", "extra-strike-given-back",
+		"attack-proposed", "turn-actions-spent", "attack-paid",
 		"maneuver-ruled", "follow-up-opened",
+		"attack-proposed", "follow-up-taken", "attack-paid",
+		"attack-cancelled", "follow-up-opened",
 	}, ", ")
 	if got := strings.Join(kinds, ", "); got != want {
 		t.Errorf("a linha do tempo tem\n%s\nwant\n%s", got, want)

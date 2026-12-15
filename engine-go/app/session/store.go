@@ -335,7 +335,7 @@ func (st *Store) RestartCombat(ctx context.Context, sessionID int64) (*live.Sess
 			// A DEVOLUÇÃO MEXE NUMA CÓPIA DESCARTADA: o que ela devolve à fila sai junto com a fila; o que fica é o
 			// que ela devolve à ficha.
 			var err error
-			if moved, err = st.givesTheProposalBack(inGesture, live.DetachedState(s), s.PendingAttack); err != nil {
+			if moved, err = st.givesTheProposalBack(inGesture, draftOf(s), s.PendingAttack); err != nil {
 				return nil, err
 			}
 			return live.RestartCombat(s)

@@ -41,7 +41,7 @@ func (f *queueDouble) RuleAttack(
 }
 
 func (f *queueDouble) RerollAttack(_ context.Context, _ int64, a live.PendingAttack) (*live.SessionRuntimeState, error) {
-	return f.state, live.ReplaceAttackRoll(f.state, a)
+	return f.state, applied(f.state)(live.ReplaceAttackRoll(f.state, a))
 }
 
 func (f *queueDouble) RecordAttackDamage(

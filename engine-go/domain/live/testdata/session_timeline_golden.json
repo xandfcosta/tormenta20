@@ -16265,5 +16265,762 @@
         "byUserId": 1
       }
     }
+  },
+  {
+    "kind": "attack-proposed",
+    "payload": {
+      "attack": {
+        "attackerEntryId": "k",
+        "targetEntryId": "o",
+        "weapon": "Garras",
+        "roll": 8,
+        "total": 13,
+        "defense": 0,
+        "boostPowerId": "furia",
+        "extraOf": "garras",
+        "extraLimit": 1,
+        "paid": {
+          "characterId": 1,
+          "scene": 1,
+          "round": 1
+        },
+        "hit": false,
+        "critical": false,
+        "rawDamage": 0,
+        "absorbed": 0,
+        "damage": 0,
+        "byUserId": 1
+      }
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "k",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1,
+          "hpCurrent": 7,
+          "mpCurrent": 3
+        },
+        {
+          "id": "o",
+          "label": "Ogro",
+          "initiative": 9,
+          "type": "npc"
+        }
+      ],
+      "round": 1,
+      "turnIndex": 0,
+      "turnsTaken": 1,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": false,
+        "movementLeft": true,
+        "extraStrikeEntry": "k",
+        "followUpOpen": {
+          "powerId": "trespassar",
+          "name": "Trespassar",
+          "maneuver": "",
+          "on": "hit",
+          "when": "",
+          "entryId": "k",
+          "targetId": "o"
+        },
+        "oncePerRoundUsed": [
+          "k|furia"
+        ],
+        "aimedBy": "k",
+        "aimedAt": "k",
+        "extraMovementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1,
+      "pendingAttack": {
+        "attackerEntryId": "k",
+        "targetEntryId": "o",
+        "weapon": "Garras",
+        "roll": 8,
+        "total": 13,
+        "defense": 0,
+        "boostPowerId": "furia",
+        "extraOf": "garras",
+        "extraLimit": 1,
+        "paid": {
+          "characterId": 1,
+          "scene": 1,
+          "round": 1
+        },
+        "hit": false,
+        "critical": false,
+        "rawDamage": 0,
+        "absorbed": 0,
+        "damage": 0,
+        "byUserId": 1
+      }
+    }
+  },
+  {
+    "kind": "extra-strike-taken",
+    "payload": {
+      "entries": [
+        "garras"
+      ]
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "k",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1,
+          "hpCurrent": 7,
+          "mpCurrent": 3
+        },
+        {
+          "id": "o",
+          "label": "Ogro",
+          "initiative": 9,
+          "type": "npc"
+        }
+      ],
+      "round": 1,
+      "turnIndex": 0,
+      "turnsTaken": 1,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": false,
+        "movementLeft": true,
+        "extraStrikeEntry": "k",
+        "extraStrikesUsed": [
+          "garras"
+        ],
+        "followUpOpen": {
+          "powerId": "trespassar",
+          "name": "Trespassar",
+          "maneuver": "",
+          "on": "hit",
+          "when": "",
+          "entryId": "k",
+          "targetId": "o"
+        },
+        "oncePerRoundUsed": [
+          "k|furia"
+        ],
+        "aimedBy": "k",
+        "aimedAt": "k",
+        "extraMovementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1,
+      "pendingAttack": {
+        "attackerEntryId": "k",
+        "targetEntryId": "o",
+        "weapon": "Garras",
+        "roll": 8,
+        "total": 13,
+        "defense": 0,
+        "boostPowerId": "furia",
+        "extraOf": "garras",
+        "extraLimit": 1,
+        "paid": {
+          "characterId": 1,
+          "scene": 1,
+          "round": 1
+        },
+        "hit": false,
+        "critical": false,
+        "rawDamage": 0,
+        "absorbed": 0,
+        "damage": 0,
+        "byUserId": 1
+      }
+    }
+  },
+  {
+    "kind": "attack-paid",
+    "payload": {
+      "paid": {
+        "characterId": 1,
+        "scene": 1,
+        "round": 1
+      }
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "k",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1,
+          "hpCurrent": 7,
+          "mpCurrent": 3
+        },
+        {
+          "id": "o",
+          "label": "Ogro",
+          "initiative": 9,
+          "type": "npc"
+        }
+      ],
+      "round": 1,
+      "turnIndex": 0,
+      "turnsTaken": 1,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": false,
+        "movementLeft": true,
+        "extraStrikeEntry": "k",
+        "extraStrikesUsed": [
+          "garras"
+        ],
+        "followUpOpen": {
+          "powerId": "trespassar",
+          "name": "Trespassar",
+          "maneuver": "",
+          "on": "hit",
+          "when": "",
+          "entryId": "k",
+          "targetId": "o"
+        },
+        "oncePerRoundUsed": [
+          "k|furia"
+        ],
+        "aimedBy": "k",
+        "aimedAt": "k",
+        "extraMovementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1,
+      "pendingAttack": {
+        "attackerEntryId": "k",
+        "targetEntryId": "o",
+        "weapon": "Garras",
+        "roll": 8,
+        "total": 13,
+        "defense": 0,
+        "boostPowerId": "furia",
+        "extraOf": "garras",
+        "extraLimit": 1,
+        "paid": {
+          "characterId": 1,
+          "scene": 1,
+          "round": 1
+        },
+        "hit": false,
+        "critical": false,
+        "rawDamage": 0,
+        "absorbed": 0,
+        "damage": 0,
+        "byUserId": 1
+      }
+    }
+  },
+  {
+    "kind": "attack-cancelled",
+    "payload": {},
+    "after": {
+      "initiative": [
+        {
+          "id": "k",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1,
+          "hpCurrent": 7,
+          "mpCurrent": 3
+        },
+        {
+          "id": "o",
+          "label": "Ogro",
+          "initiative": 9,
+          "type": "npc"
+        }
+      ],
+      "round": 1,
+      "turnIndex": 0,
+      "turnsTaken": 1,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": false,
+        "movementLeft": true,
+        "extraStrikeEntry": "k",
+        "extraStrikesUsed": [
+          "garras"
+        ],
+        "followUpOpen": {
+          "powerId": "trespassar",
+          "name": "Trespassar",
+          "maneuver": "",
+          "on": "hit",
+          "when": "",
+          "entryId": "k",
+          "targetId": "o"
+        },
+        "oncePerRoundUsed": [
+          "k|furia"
+        ],
+        "aimedBy": "k",
+        "aimedAt": "k",
+        "extraMovementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1
+    }
+  },
+  {
+    "kind": "extra-strike-given-back",
+    "payload": {
+      "entries": [
+        "garras"
+      ]
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "k",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1,
+          "hpCurrent": 7,
+          "mpCurrent": 3
+        },
+        {
+          "id": "o",
+          "label": "Ogro",
+          "initiative": 9,
+          "type": "npc"
+        }
+      ],
+      "round": 1,
+      "turnIndex": 0,
+      "turnsTaken": 1,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": false,
+        "movementLeft": true,
+        "extraStrikeEntry": "k",
+        "followUpOpen": {
+          "powerId": "trespassar",
+          "name": "Trespassar",
+          "maneuver": "",
+          "on": "hit",
+          "when": "",
+          "entryId": "k",
+          "targetId": "o"
+        },
+        "oncePerRoundUsed": [
+          "k|furia"
+        ],
+        "aimedBy": "k",
+        "aimedAt": "k",
+        "extraMovementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1
+    }
+  },
+  {
+    "kind": "once-per-round-given-back",
+    "payload": {
+      "entryId": "k",
+      "key": "furia"
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "k",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1,
+          "hpCurrent": 7,
+          "mpCurrent": 3
+        },
+        {
+          "id": "o",
+          "label": "Ogro",
+          "initiative": 9,
+          "type": "npc"
+        }
+      ],
+      "round": 1,
+      "turnIndex": 0,
+      "turnsTaken": 1,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": false,
+        "movementLeft": true,
+        "extraStrikeEntry": "k",
+        "followUpOpen": {
+          "powerId": "trespassar",
+          "name": "Trespassar",
+          "maneuver": "",
+          "on": "hit",
+          "when": "",
+          "entryId": "k",
+          "targetId": "o"
+        },
+        "aimedBy": "k",
+        "aimedAt": "k",
+        "extraMovementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1
+    }
+  },
+  {
+    "kind": "attack-proposed",
+    "payload": {
+      "attack": {
+        "attackerEntryId": "k",
+        "targetEntryId": "o",
+        "weapon": "Trespassar",
+        "roll": 6,
+        "total": 14,
+        "defense": 0,
+        "followUpOf": {
+          "powerId": "trespassar",
+          "name": "Trespassar",
+          "maneuver": "",
+          "on": "hit",
+          "when": ""
+        },
+        "hit": false,
+        "critical": false,
+        "rawDamage": 0,
+        "absorbed": 0,
+        "damage": 0,
+        "maneuver": {
+          "kind": "",
+          "opposedRoll": 0,
+          "opposed": 0,
+          "margin": 0
+        },
+        "byUserId": 1
+      }
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "k",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1,
+          "hpCurrent": 7,
+          "mpCurrent": 3
+        },
+        {
+          "id": "o",
+          "label": "Ogro",
+          "initiative": 9,
+          "type": "npc"
+        }
+      ],
+      "round": 1,
+      "turnIndex": 0,
+      "turnsTaken": 1,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": false,
+        "movementLeft": true,
+        "extraStrikeEntry": "k",
+        "followUpOpen": {
+          "powerId": "trespassar",
+          "name": "Trespassar",
+          "maneuver": "",
+          "on": "hit",
+          "when": "",
+          "entryId": "k",
+          "targetId": "o"
+        },
+        "aimedBy": "k",
+        "aimedAt": "k",
+        "extraMovementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1,
+      "pendingAttack": {
+        "attackerEntryId": "k",
+        "targetEntryId": "o",
+        "weapon": "Trespassar",
+        "roll": 6,
+        "total": 14,
+        "defense": 0,
+        "followUpOf": {
+          "powerId": "trespassar",
+          "name": "Trespassar",
+          "maneuver": "",
+          "on": "hit",
+          "when": ""
+        },
+        "hit": false,
+        "critical": false,
+        "rawDamage": 0,
+        "absorbed": 0,
+        "damage": 0,
+        "maneuver": {
+          "kind": "",
+          "opposedRoll": 0,
+          "opposed": 0,
+          "margin": 0
+        },
+        "byUserId": 1
+      }
+    }
+  },
+  {
+    "kind": "follow-up-taken",
+    "payload": {},
+    "after": {
+      "initiative": [
+        {
+          "id": "k",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1,
+          "hpCurrent": 7,
+          "mpCurrent": 3
+        },
+        {
+          "id": "o",
+          "label": "Ogro",
+          "initiative": 9,
+          "type": "npc"
+        }
+      ],
+      "round": 1,
+      "turnIndex": 0,
+      "turnsTaken": 1,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": false,
+        "movementLeft": true,
+        "extraStrikeEntry": "k",
+        "aimedBy": "k",
+        "aimedAt": "k",
+        "extraMovementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1,
+      "pendingAttack": {
+        "attackerEntryId": "k",
+        "targetEntryId": "o",
+        "weapon": "Trespassar",
+        "roll": 6,
+        "total": 14,
+        "defense": 0,
+        "followUpOf": {
+          "powerId": "trespassar",
+          "name": "Trespassar",
+          "maneuver": "",
+          "on": "hit",
+          "when": ""
+        },
+        "hit": false,
+        "critical": false,
+        "rawDamage": 0,
+        "absorbed": 0,
+        "damage": 0,
+        "maneuver": {
+          "kind": "",
+          "opposedRoll": 0,
+          "opposed": 0,
+          "margin": 0
+        },
+        "byUserId": 1
+      }
+    }
+  },
+  {
+    "kind": "attack-paid",
+    "payload": {
+      "paid": {
+        "characterId": 1,
+        "scene": 1,
+        "round": 1
+      }
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "k",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1,
+          "hpCurrent": 7,
+          "mpCurrent": 3
+        },
+        {
+          "id": "o",
+          "label": "Ogro",
+          "initiative": 9,
+          "type": "npc"
+        }
+      ],
+      "round": 1,
+      "turnIndex": 0,
+      "turnsTaken": 1,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": false,
+        "movementLeft": true,
+        "extraStrikeEntry": "k",
+        "aimedBy": "k",
+        "aimedAt": "k",
+        "extraMovementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1,
+      "pendingAttack": {
+        "attackerEntryId": "k",
+        "targetEntryId": "o",
+        "weapon": "Trespassar",
+        "roll": 6,
+        "total": 14,
+        "defense": 0,
+        "followUpOf": {
+          "powerId": "trespassar",
+          "name": "Trespassar",
+          "maneuver": "",
+          "on": "hit",
+          "when": ""
+        },
+        "paid": {
+          "characterId": 1,
+          "scene": 1,
+          "round": 1
+        },
+        "hit": false,
+        "critical": false,
+        "rawDamage": 0,
+        "absorbed": 0,
+        "damage": 0,
+        "maneuver": {
+          "kind": "",
+          "opposedRoll": 0,
+          "opposed": 0,
+          "margin": 0
+        },
+        "byUserId": 1
+      }
+    }
+  },
+  {
+    "kind": "attack-rerolled",
+    "payload": {
+      "attack": {
+        "attackerEntryId": "k",
+        "targetEntryId": "o",
+        "weapon": "Trespassar",
+        "roll": 15,
+        "total": 23,
+        "defense": 0,
+        "followUpOf": {
+          "powerId": "trespassar",
+          "name": "Trespassar",
+          "maneuver": "",
+          "on": "hit",
+          "when": ""
+        },
+        "hit": false,
+        "critical": false,
+        "rawDamage": 0,
+        "absorbed": 0,
+        "damage": 0,
+        "maneuver": {
+          "kind": "",
+          "opposedRoll": 0,
+          "opposed": 0,
+          "margin": 0
+        },
+        "byUserId": 1,
+        "rerolls": [
+          {
+            "name": "Sortudo",
+            "pm": 3,
+            "discarded": 0
+          }
+        ]
+      }
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "k",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1,
+          "hpCurrent": 7,
+          "mpCurrent": 3
+        },
+        {
+          "id": "o",
+          "label": "Ogro",
+          "initiative": 9,
+          "type": "npc"
+        }
+      ],
+      "round": 1,
+      "turnIndex": 0,
+      "turnsTaken": 1,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": false,
+        "movementLeft": true,
+        "extraStrikeEntry": "k",
+        "aimedBy": "k",
+        "aimedAt": "k",
+        "extraMovementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1,
+      "pendingAttack": {
+        "attackerEntryId": "k",
+        "targetEntryId": "o",
+        "weapon": "Trespassar",
+        "roll": 15,
+        "total": 23,
+        "defense": 0,
+        "followUpOf": {
+          "powerId": "trespassar",
+          "name": "Trespassar",
+          "maneuver": "",
+          "on": "hit",
+          "when": ""
+        },
+        "paid": {
+          "characterId": 1,
+          "scene": 1,
+          "round": 1
+        },
+        "hit": false,
+        "critical": false,
+        "rawDamage": 0,
+        "absorbed": 0,
+        "damage": 0,
+        "maneuver": {
+          "kind": "",
+          "opposedRoll": 0,
+          "opposed": 0,
+          "margin": 0
+        },
+        "byUserId": 1,
+        "rerolls": [
+          {
+            "name": "Sortudo",
+            "pm": 3,
+            "discarded": 0
+          }
+        ]
+      }
+    }
   }
 ]

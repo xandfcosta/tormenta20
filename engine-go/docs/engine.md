@@ -156,7 +156,7 @@ encerrada, o bônus fica até a cena acabar, ou até a próxima fúria acabar.
 declara em `NaturalWeapon`. O ataque extra delas (p25) abre com a resposta do mestre ao golpe da
 ação agredir, a manobra inclusive: a investida não é agredir, e a arma natural do golpe não é
 "outra arma" para ela mesma, mas abre as outras. Ele é outra proposta, que não gasta ação e paga o
-PM da fonte uma vez por vez (`takesTheExtraStrike`).
+PM da fonte uma vez por vez (`live.TakeExtraStrike`).
 
 **O que a decisão do mestre abre mora num lugar só** (`live.WhatTheRulingOpens`, ALE-659): o erro do golpe,
 o ✓ do acerto e o Sucesso ou a Falha da manobra chamam a mesma função, que lê a decisão gravada na proposta.
@@ -173,7 +173,7 @@ Mão na Boca declaram no verbete (`ClassPower.FollowUp`) a manobra livre, o gest
 dele que a abre (`On`: o acerto do golpe, o Sucesso da manobra) e o interruptor que o gesto pede. O gesto
 rolado a ARMA na proposta (`PendingAttack.FollowUps`) — é ali que o Ataque Furtivo ligado é conferido —, e a
 decisão a abre na cena (`Scene.FollowUpOpen`). A manobra que a faz sai sem gastar ação, contra o mesmo alvo,
-pelo PM do poder (`takesTheFollowUp`). O cancelamento a devolve aberta, e o "voltar a vez" também.
+pelo PM do poder (`live.TakeFollowUp`). O cancelamento a devolve aberta, e o "voltar a vez" também.
 
 **O ataque adicional dos estilos usa o mesmo caminho** (`offerStyleStrikes`, p125). Ele é uma
 **declaração**: o Usar do poder liga a flag dele (`book.DeclaredFlag`), o -2 vale nos dois ataques, e

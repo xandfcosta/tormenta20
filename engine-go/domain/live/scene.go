@@ -251,7 +251,7 @@ func (s *Scene) IsFirstTurn(entryID string, round int) bool {
 // UsesOncePerRound registra o gasto `key` de `entryID` nesta rodada dele, e diz se ele ainda cabia. O que
 // conta como "uma vez por rodada" é de quem chama; aqui mora só o registro e a rodada de quem gastou.
 //
-// Ela decide e aplica pelo `UseOncePerRound`, para o ataque e a rajada, que ainda mudam o estado direto.
+// Ela decide e aplica pelo `UseOncePerRound`, para a rajada, que ainda muda o estado direto.
 func UsesOncePerRound(st *SessionRuntimeState, entryID, key string) bool {
 	if UsedOncePerRound(st, entryID, key) {
 		return false
@@ -263,17 +263,6 @@ func UsesOncePerRound(st *SessionRuntimeState, entryID, key string) bool {
 // pergunta de quem recusa antes de rolar.
 func UsedOncePerRound(st *SessionRuntimeState, entryID, key string) bool {
 	return st.Scene != nil && slices.Contains(st.Scene.OncePerRoundUsed, entryID+"|"+key)
-}
-
-// GivesOncePerRoundBack desfaz o registro: o golpe cancelado não gastou a vez da rodada.
-func GivesOncePerRoundBack(st *SessionRuntimeState, entryID, key string) {
-	if st.Scene == nil {
-		return
-	}
-	used := entryID + "|" + key
-	if at := slices.Index(st.Scene.OncePerRoundUsed, used); at >= 0 {
-		st.Scene.OncePerRoundUsed = slices.Delete(slices.Clone(st.Scene.OncePerRoundUsed), at, at+1)
-	}
 }
 
 // DismissBanner decide recolher a faixa do Estandarte do cavaleiro até o fim da cena. A já recolhida não tem

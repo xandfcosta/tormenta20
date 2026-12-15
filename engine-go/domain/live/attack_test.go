@@ -88,7 +88,7 @@ func TestCancelingAnAttackLeavesTheVitalsAlone(t *testing.T) {
 	if err := appliedTo(st)(ProposeAttack(st, aStrike())); err != nil {
 		t.Fatalf("propor: %v", err)
 	}
-	if err := CancelAttack(st, Attacker{UserID: 1, Role: "gm"}); err != nil {
+	if err := appliedTo(st)(CancelAttack(st, Attacker{UserID: 1, Role: "gm"})); err != nil {
 		t.Fatalf("cancelar: %v", err)
 	}
 	if st.PendingAttack != nil {
@@ -138,7 +138,7 @@ func TestAReplacedRollWaitsForNoRuling(t *testing.T) {
 	second := aStrikeWithoutRuling()
 	second.Roll = 9
 	second.Rerolls = []DieReroll{{Name: "Sortudo", PM: 3}}
-	if err := ReplaceAttackRoll(st, second); err != nil {
+	if err := appliedTo(st)(ReplaceAttackRoll(st, second)); err != nil {
 		t.Fatalf("rolar de novo antes da decisão: %v", err)
 	}
 	if st.PendingAttack.Roll != 9 {
@@ -149,7 +149,7 @@ func TestAReplacedRollWaitsForNoRuling(t *testing.T) {
 	if err := appliedTo(st)(RuleAttack(st, Attacker{UserID: 1, Role: "gm"}, RulingMiss, nil)); err != nil {
 		t.Fatalf("decidir: %v", err)
 	}
-	if err := ReplaceAttackRoll(st, third); err == nil {
+	if err := appliedTo(st)(ReplaceAttackRoll(st, third)); err == nil {
 		t.Error("rolou de novo depois da decisão do mestre")
 	}
 }

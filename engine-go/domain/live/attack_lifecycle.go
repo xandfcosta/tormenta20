@@ -63,22 +63,23 @@ func (pa PendingAttack) Settled() bool {
 // e vale antes da decisão. É a única mudança que a proposta aceita, e ela traz exatamente
 // um rolar de novo a mais: outra aba pode ter rolado depois da leitura de quem pediu, e
 // gravar por cima apagaria um PM já pago da lista que o cancelamento devolve.
-func ReplaceAttackRoll(st *SessionRuntimeState, attack PendingAttack) error {
+//
+// Fato: `AttackRerolled`.
+func ReplaceAttackRoll(st *SessionRuntimeState, attack PendingAttack) ([]SessionFact, error) {
 	open := st.PendingAttack
 	if open == nil {
-		return fmt.Errorf("não há ataque proposto para rolar de novo")
+		return nil, fmt.Errorf("não há ataque proposto para rolar de novo")
 	}
 	if open.Ruling != "" {
-		return fmt.Errorf("o mestre já decidiu este ataque, e rolar de novo vale antes da decisão (p226)")
+		return nil, fmt.Errorf("o mestre já decidiu este ataque, e rolar de novo vale antes da decisão (p226)")
 	}
 	if len(attack.Rerolls) != len(open.Rerolls)+1 {
-		return fmt.Errorf("o ataque já foi rolado de novo %d vez(es) enquanto este pedido chegava: olhe o dado novo antes de pagar outra",
+		return nil, fmt.Errorf("o ataque já foi rolado de novo %d vez(es) enquanto este pedido chegava: olhe o dado novo antes de pagar outra",
 			len(open.Rerolls))
 	}
-	// O QUE JÁ FOI PAGO vem da mesa, e não de quem leu a proposta antes.
-	attack.Paid = open.Paid
-	st.PendingAttack = &attack
-	return nil
+	// O QUE JÁ FOI PAGO vem da mesa, e não de quem leu a proposta antes: o fato não o leva.
+	attack.Paid = nil
+	return []SessionFact{AttackRerolled{Attack: attack}}, nil
 }
 
 // HoldsTheCharacter diz se o ataque na mesa é deste personagem e ainda não acabou.
@@ -160,19 +161,20 @@ func ClearCommittedAttack(st *SessionRuntimeState, who Attacker) ([]SessionFact,
 //
 // O jogador só fecha o erro dele, que já acabou. Retirar a proposta sem resposta seria
 // um d20 novo de graça: propor, ler o dado, cancelar e rolar de novo.
-func CancelAttack(st *SessionRuntimeState, who Attacker) error {
+//
+// Fato: `AttackCancelled`.
+func CancelAttack(st *SessionRuntimeState, who Attacker) ([]SessionFact, error) {
 	attack := st.PendingAttack
 	if attack == nil {
-		return fmt.Errorf("não há ataque proposto para cancelar")
+		return nil, fmt.Errorf("não há ataque proposto para cancelar")
 	}
 	if who.Role != "gm" && attack.ByUserID != who.UserID {
-		return fmt.Errorf("o ataque proposto não é seu")
+		return nil, fmt.Errorf("o ataque proposto não é seu")
 	}
 	if who.Role != "gm" && !attack.Settled() {
-		return fmt.Errorf("a proposta de ataque só sai da mesa com a resposta do mestre")
+		return nil, fmt.Errorf("a proposta de ataque só sai da mesa com a resposta do mestre")
 	}
-	st.PendingAttack = nil
-	return nil
+	return []SessionFact{AttackCancelled{}}, nil
 }
 
 // RuleAttack guarda a decisão do mestre sobre o golpe: erro, acerto ou crítico.
