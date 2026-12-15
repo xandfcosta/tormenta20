@@ -5,10 +5,8 @@ package sheetui
 
 //lint:file-ignore SA4006 This context is only used if a nested component is present.
 
-import (
-	"github.com/a-h/templ"
-	templruntime "github.com/a-h/templ/runtime"
-)
+import "github.com/a-h/templ"
+import templruntime "github.com/a-h/templ/runtime"
 
 // AS ABAS SÃO LINKS, e isso é decisão e não preguiça: `?tab=` é endereço
 // guardado (favorito, link no chat da mesa), então cada aba precisa ser uma URL

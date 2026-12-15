@@ -5,12 +5,10 @@ package sheetui
 
 //lint:file-ignore SA4006 This context is only used if a nested component is present.
 
-import (
-	"github.com/a-h/templ"
-	templruntime "github.com/a-h/templ/runtime"
+import "github.com/a-h/templ"
+import templruntime "github.com/a-h/templ/runtime"
 
-	"t20engine/serve/web/ds"
-)
+import "t20engine/serve/web/ds"
 
 // itemSheetDosesDs é a Injeção alquímica no diálogo do item: o que a arma guarda, ou
 // em que arma o item cabe.

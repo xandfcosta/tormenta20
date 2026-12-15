@@ -5,12 +5,10 @@ package sheetui
 
 //lint:file-ignore SA4006 This context is only used if a nested component is present.
 
-import (
-	"github.com/a-h/templ"
-	templruntime "github.com/a-h/templ/runtime"
+import "github.com/a-h/templ"
+import templruntime "github.com/a-h/templ/runtime"
 
-	"t20engine/serve/web/ds"
-)
+import "t20engine/serve/web/ds"
 
 // otherClassesList é a lista "Outra classe" do `+` do nível (p35). A classe que não serve ao deus da ficha
 // (p96) aparece sem o gesto e com o porquê, em vez de sumir: quem procura o Paladino acha a resposta onde

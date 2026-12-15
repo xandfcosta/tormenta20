@@ -5,12 +5,10 @@ package table
 
 //lint:file-ignore SA4006 This context is only used if a nested component is present.
 
-import (
-	"github.com/a-h/templ"
-	templruntime "github.com/a-h/templ/runtime"
+import "github.com/a-h/templ"
+import templruntime "github.com/a-h/templ/runtime"
 
-	"t20engine/serve/web/ui"
-)
+import "t20engine/serve/web/ui"
 
 // boardTargetHead é o cabeçalho do painel das ações no tabuleiro (ALE-660): contra quem, e a que distância. Um
 // bloco por peça que pode ser alvo, mostrado pelo `$turn_target`, porque quem escolhe o alvo é o navegador e a

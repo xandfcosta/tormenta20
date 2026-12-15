@@ -5,12 +5,10 @@ package table
 
 //lint:file-ignore SA4006 This context is only used if a nested component is present.
 
-import (
-	"github.com/a-h/templ"
-	templruntime "github.com/a-h/templ/runtime"
+import "github.com/a-h/templ"
+import templruntime "github.com/a-h/templ/runtime"
 
-	"t20engine/serve/web/ui"
-)
+import "t20engine/serve/web/ui"
 
 // A FAIXA E O CARTÃO (ver GLOSSARY, **rolagem informada** e **cartão flutuante**): a faixa é o que todos leem, o
 // cartão é a ação em que alguém escolhe. Cada um é UM componente, dono da própria estrutura — o contorno e a
