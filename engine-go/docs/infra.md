@@ -284,11 +284,15 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   vez, no gesto: refazer a linha do tempo não a chama, e mudar a regra amanhã
   não reescreve o passado. Há duas formas:
   - **A regra DECIDE o fato** (a fila, com o id sorteado e o rótulo numerado;
-    o teste estendido; o perigo complexo aberto; a marca na fila): ela confere e devolve o fato com nome de jogo, sem
-    mudar o estado, e o `Store` o grava pelo `record`. O `applyTo` é o único
+    o teste estendido; o perigo complexo aberto; a marca na fila; a cena e as
+    marcas dela): ela confere e devolve o fato com nome de jogo, sem mudar o
+    estado, e o `Store` o grava pelo `record`. A regra que pode não ter o que
+    decidir (fora de cena o Até Acertar não conta) diz isso num segundo valor,
+    e a que decide mais de um devolve a lista (começar a cena com outra aberta
+    encerra a aberta antes, e grava os dois). O `applyTo` é o único
     lugar que muda o estado, no gesto e ao refazer, e por isso os dois não
     têm como divergir.
-  - **A regra muda uma cópia** (passar a vez, atacar, a cena): o fato é o
+  - **A regra muda uma cópia** (passar a vez, atacar): o fato é o
     `GestureResult`, as partes da sessão que mudaram, com o nome do gesto.
 - **Cada aba do tabuleiro tem a sua linha do tempo**, com a sessão como dona.
   Abrir a aba grava a gênese (a aba aberta antes do diário a ganha no primeiro

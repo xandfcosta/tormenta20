@@ -70,7 +70,7 @@ func TestOffSceneTheTestAndTheSpellReachThePlayerAndTheBlastDoesNot(t *testing.T
 		t.Fatalf("em cena o jogador perdeu uma faixa: %+v", inScene.InformedRolls)
 	}
 
-	EndScene(st)
+	closedScene(st)
 
 	outside := RedactForPlayers(st)
 	if outside.LastSkillTest == nil {

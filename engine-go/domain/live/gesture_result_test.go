@@ -11,7 +11,7 @@ func richSession() *SessionRuntimeState {
 		{ID: "a", Label: "Kael", Initiative: 18, Type: "character", CharacterID: PtrInt64(1)},
 		{ID: "b", Label: "Ogro", Initiative: 12, Type: "npc"},
 	}
-	StartScene(st, SceneAction)
+	openedScene(st, SceneAction)
 	st.Round, st.TurnIndex = 1, 0
 	st.HazardClocks = []HazardClock{{ID: "h", Elapsed: 1}}
 	return st

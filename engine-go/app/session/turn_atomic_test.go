@@ -67,7 +67,7 @@ func TestTheTurnDoesNotPassWhenTheSheetWriteIsRefused(t *testing.T) {
 		{ID: "a", Label: "Arcanista", Type: "character", CharacterID: live.PtrInt64(14)},
 		{ID: "b", Label: "Goblin", Type: "npc"},
 	}
-	live.StartScene(stored, live.SceneAction)
+	sceneOpenedIn(stored, live.SceneAction)
 	double := struct {
 		snapshots *snapshotsDouble
 		effects   *turnEffectsDouble

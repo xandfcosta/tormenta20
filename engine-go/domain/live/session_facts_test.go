@@ -20,7 +20,7 @@ func TestTheQueueFactsReplayToTheSessionTheGesturesLeft(t *testing.T) {
 		{ID: "a", Label: "Kael", Initiative: 18, Type: "character", CharacterID: PtrInt64(1)},
 		{ID: "b", Label: "Ogro", Initiative: 12, Type: "npc"},
 	}
-	StartScene(before, SceneAction)
+	openedScene(before, SceneAction)
 	before.Round, before.TurnIndex = 2, 1
 
 	session := CloneState(before)
@@ -116,5 +116,26 @@ func appliedTo(st *SessionRuntimeState) func(SessionFact, error) error {
 			return err
 		}
 		return fact.applyTo(st)
+	}
+}
+
+// openedScene começa a cena como o gesto: decide os fatos e aplica. É a montagem de quase todo teste daqui; a
+// regra decide sobre este mesmo estado, então um fato recusado é defeito dela, e o pânico diz qual.
+func openedScene(st *SessionRuntimeState, kind SceneKind) {
+	for _, fact := range StartScene(st, kind) {
+		if err := fact.applyTo(st); err != nil {
+			panic(fmt.Sprintf("começar a cena %q: %v", kind, err))
+		}
+	}
+}
+
+// closedScene encerra a cena como o gesto; fora de cena não há o que encerrar.
+func closedScene(st *SessionRuntimeState) {
+	closed, open := EndScene(st)
+	if !open {
+		return
+	}
+	if err := closed.applyTo(st); err != nil {
+		panic(fmt.Sprintf("encerrar a cena: %v", err))
 	}
 }

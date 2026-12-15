@@ -85,7 +85,7 @@ func TestANestedGestureReusesTheOpenTransaction(t *testing.T) {
 		{ID: "a", Label: "Arcanista", Type: "character", CharacterID: live.PtrInt64(14)},
 		{ID: "b", Label: "Goblin", Type: "npc"},
 	}
-	live.StartScene(stored, live.SceneAction)
+	sceneOpenedIn(stored, live.SceneAction)
 	storeSessionAsIs(t, queries, sessionID, stored)
 
 	store := NewStore(snapshots, gestureTx, func() string { return "id" }, nil, effects, &events.Bus{})

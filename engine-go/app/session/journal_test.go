@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -27,7 +28,7 @@ func journaledStore(t *testing.T) (*Store, *sql.DB, *sqlcgen.Queries, int64, int
 		{ID: "a", Label: "Kael", Initiative: 18, Type: "character", CharacterID: live.PtrInt64(1)},
 		{ID: "b", Label: "Ogro", Initiative: 12, Type: "npc"},
 	}
-	live.StartScene(before, live.SceneAction)
+	sceneOpenedIn(before, live.SceneAction)
 	before.Round, before.TurnIndex = 2, 1
 	storeSessionAsIs(t, queries, sessionID, before)
 	gestureTx := journal.NewGestureTx(database, queries)
@@ -83,18 +84,11 @@ func TestTheRuleGesturesLeaveTheirResultsAndReplayToTheStoredSession(t *testing.
 	store, database, queries, sessionID, ownerID := journaledStore(t)
 	ctx := journal.WithActor(context.Background(), ownerID)
 	steps := map[string]func() error{
-		"end-scene": func() error { _, err := store.EndScene(ctx, sessionID); return err },
-		"start-scene": func() error {
-			_, err := store.StartScene(ctx, sessionID, live.SceneAction)
-			return err
-		},
-		"mark-unarmed-miss": func() error {
-			_, err := store.MarkUnarmedMiss(ctx, sessionID, "a", "b")
-			return err
-		},
-		"next-turn": func() error { _, err := store.NextTurn(ctx, sessionID); return err },
+		"next-turn":      func() error { _, err := store.NextTurn(ctx, sessionID); return err },
+		"previous-turn":  func() error { _, err := store.PreviousTurn(ctx, sessionID); return err },
+		"restart-combat": func() error { _, err := store.RestartCombat(ctx, sessionID); return err },
 	}
-	order := []string{"end-scene", "start-scene", "mark-unarmed-miss", "next-turn"}
+	order := []string{"next-turn", "previous-turn", "restart-combat"}
 	for _, gesture := range order {
 		if err := steps[gesture](); err != nil {
 			t.Fatalf("%s: %v", gesture, err)
@@ -165,6 +159,15 @@ func TestADecidedFactThatChangesNothingWritesNothing(t *testing.T) {
 	}
 	if updatedAt != "marca" {
 		t.Errorf("o remendo igual regravou a sessão (updatedAt %q)", updatedAt)
+	}
+}
+
+// sceneOpenedIn começa a cena no estado de montagem como o gesto: decide os fatos e aplica.
+func sceneOpenedIn(st *live.SessionRuntimeState, kind live.SceneKind) {
+	for _, fact := range live.StartScene(st, kind) {
+		if err := live.ApplySessionFact(st, fact); err != nil {
+			panic(fmt.Sprintf("começar a cena %q: %v", kind, err))
+		}
 	}
 }
 

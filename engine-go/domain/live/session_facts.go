@@ -197,6 +197,13 @@ var sessionFactDecoders = map[string]func(payload []byte) (SessionFact, error){
 
 	EntryMarked{}.FactKind():   decodeSessionFact[EntryMarked],
 	EntryUnmarked{}.FactKind(): decodeSessionFact[EntryUnmarked],
+
+	SceneOpened{}.FactKind():       decodeSessionFact[SceneOpened],
+	SceneClosed{}.FactKind():       decodeSessionFact[SceneClosed],
+	UnarmedMissMarked{}.FactKind(): decodeSessionFact[UnarmedMissMarked],
+	UntilHitCleared{}.FactKind():   decodeSessionFact[UntilHitCleared],
+	ManaStolenMarked{}.FactKind():  decodeSessionFact[ManaStolenMarked],
+	BannerFolded{}.FactKind():      decodeSessionFact[BannerFolded],
 }
 
 func decodeSessionFact[F SessionFact](payload []byte) (SessionFact, error) {

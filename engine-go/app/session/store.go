@@ -143,6 +143,15 @@ func decided(fact live.SessionFact, err error) ([]live.SessionFact, error) {
 	return []live.SessionFact{fact}, nil
 }
 
+// decidedIf é o `decided` da regra que pode não ter o que decidir — fora de cena o Até Acertar não conta —, e
+// aí o gesto não grava nada.
+func decidedIf(fact live.SessionFact, ok bool) ([]live.SessionFact, error) {
+	if !ok {
+		return nil, nil
+	}
+	return []live.SessionFact{fact}, nil
+}
+
 func (st *Store) AddInitiativeEntry(ctx context.Context, sessionID int64, e live.InitiativeEntry) (*live.SessionRuntimeState, error) {
 	return st.record(ctx, sessionID, events.CombatantJoined{SessionID: sessionID, EntryID: e.ID},
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
@@ -322,40 +331,48 @@ func (st *Store) RestartCombat(ctx context.Context, sessionID int64) (*live.Sess
 }
 
 func (st *Store) StartScene(ctx context.Context, sessionID int64, kind live.SceneKind) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, "start-scene", events.SceneStarted{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) error { live.StartScene(s, kind); return nil })
+	return st.record(ctx, sessionID, events.SceneStarted{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) { return live.StartScene(s, kind), nil })
 }
 
 // MarkUnarmedMiss soma um erro desarmado do Até Acertar (p76) contra o oponente.
 func (st *Store) MarkUnarmedMiss(ctx context.Context, sessionID int64, attacker, target string) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, "mark-unarmed-miss", events.UntilHitChanged{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) error { live.MarkUnarmedMiss(s, attacker, target); return nil })
+	return st.record(ctx, sessionID, events.UntilHitChanged{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return decidedIf(live.MarkUnarmedMiss(s, attacker, target))
+		})
 }
 
 // ClearUntilHit apaga os erros do lutador: ele acertou um ataque (p76).
 func (st *Store) ClearUntilHit(ctx context.Context, sessionID int64, attacker string) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, "clear-until-hit", events.UntilHitChanged{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) error { live.ClearUntilHit(s, attacker); return nil })
+	return st.record(ctx, sessionID, events.UntilHitChanged{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return decidedIf(live.ClearUntilHit(s, attacker))
+		})
 }
 
 // MarkManaStolen marca o Roubo de Mana de `thief` contra `target` na cena, e diz se ele era
 // novo: a segunda vez contra a mesma criatura não rouba nada (p74).
 func (st *Store) MarkManaStolen(ctx context.Context, sessionID int64, thief, target string) (bool, error) {
 	fresh := false
-	_, err := st.apply(ctx, sessionID, "mark-mana-stolen", events.ManaStolen{SessionID: sessionID}, func(s *live.SessionRuntimeState) error {
-		fresh = live.MarkManaStolen(s, thief, target)
-		return nil
-	})
+	_, err := st.record(ctx, sessionID, events.ManaStolen{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			stolen, ok := live.MarkManaStolen(s, thief, target)
+			fresh = ok
+			return decidedIf(stolen, ok)
+		})
 	return fresh, err
 }
 
 // DismissBanner recolhe a faixa do Estandarte do cavaleiro até o fim da cena.
 func (st *Store) DismissBanner(ctx context.Context, sessionID, knightID int64) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, "dismiss-banner", events.BannerDismissed{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) error { return live.DismissBanner(s, knightID) })
+	return st.record(ctx, sessionID, events.BannerDismissed{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return decided(live.DismissBanner(s, knightID))
+		})
 }
 
 func (st *Store) EndScene(ctx context.Context, sessionID int64) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, "end-scene", events.SceneEnded{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) error { live.EndScene(s); return nil })
+	return st.record(ctx, sessionID, events.SceneEnded{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) { return decidedIf(live.EndScene(s)) })
 }

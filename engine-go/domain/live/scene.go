@@ -134,31 +134,28 @@ func (st *SessionRuntimeState) InScene() bool { return st.Scene != nil }
 // CountsRounds diz se a cena em curso mede tempo em rodadas.
 func (st *SessionRuntimeState) CountsRounds() bool { return st.Scene.CountsRounds() }
 
-// StartScene abre uma cena do tipo pedido.
+// StartScene decide abrir uma cena do tipo pedido.
 //
 // COM UMA CENA EM CURSO, ela INTERROMPE — e isso não é um erro, é o livro:
 // "uma cena pode ser interrompida para dar lugar a outra… se os personagens
 // estão discutindo na corte e de repente são atacados, a cena da discussão
 // acaba e uma nova cena começa — um combate" (p252).
-func StartScene(st *SessionRuntimeState, kind SceneKind) {
-	if st.InScene() {
-		EndScene(st)
+func StartScene(st *SessionRuntimeState, kind SceneKind) []SessionFact {
+	var facts []SessionFact
+	if closed, open := EndScene(st); open {
+		facts = append(facts, closed)
 	}
-	st.ScenesSoFar++
-	st.Scene = &Scene{Kind: kind, Number: st.ScenesSoFar, StandardLeft: true, MovementLeft: true}
+	return append(facts, SceneOpened{Kind: kind, Number: st.ScenesSoFar + 1})
 }
 
-// EndScene encerra a cena em curso e devolve o combate ao começo — mas GUARDA a
-// fila.
+// EndScene decide encerrar a cena em curso, o que devolve o combate ao começo — mas GUARDA a
+// fila. Fora de cena não há o que encerrar, e o segundo valor é falso.
 //
 // Encerrar não é recomeçar o combate, e essa é a diferença entre os dois: quem
 // esvazia a fila é o recomeçar. O mestre que encerra a briga do castelo não pode
 // pagar oito goblins digitados de novo para recomeçá-la.
-func EndScene(st *SessionRuntimeState) {
-	st.Scene = nil
-	st.Round = 0
-	st.TurnIndex = -1
-	st.TurnsTaken = 0
+func EndScene(st *SessionRuntimeState) (SceneClosed, bool) {
+	return SceneClosed{}, st.InScene()
 }
 
 // TurnUpkeep é o que a manutenção das sustentadas cobrou ao entrar nesta vez.
@@ -279,31 +276,23 @@ func GivesOncePerRoundBack(st *SessionRuntimeState, entryID, key string) {
 	}
 }
 
-// DismissBanner recolhe a faixa do Estandarte do cavaleiro até o fim da cena. Fora de
+// DismissBanner decide recolher a faixa do Estandarte do cavaleiro até o fim da cena. Fora de
 // cena não há faixa, e recolher o que não existe é recusa.
-func DismissBanner(s *SessionRuntimeState, knightID int64) error {
+func DismissBanner(s *SessionRuntimeState, knightID int64) (BannerFolded, error) {
 	if !s.InScene() {
-		return errors.New("não há cena aberta, e a faixa do Estandarte só existe nela")
+		return BannerFolded{}, errors.New("não há cena aberta, e a faixa do Estandarte só existe nela")
 	}
-	if !slices.Contains(s.Scene.BannersDone, knightID) {
-		s.Scene.BannersDone = append(s.Scene.BannersDone, knightID)
-	}
-	return nil
+	return BannerFolded{KnightID: knightID}, nil
 }
 
-// MarkManaStolen marca o Roubo de Mana do ladino `thief` contra o alvo `target` nesta cena, e
-// diz se ele ainda não tinha sido usado — o livro o limita a uma vez por cena contra a mesma
+// MarkManaStolen decide a marca do Roubo de Mana do ladino `thief` contra o alvo `target` nesta cena,
+// e o segundo valor diz se ele ainda não tinha sido usado — o livro o limita a uma vez por cena contra a mesma
 // criatura (p74). Fora de cena não há marca, e o roubo também não vale.
-func MarkManaStolen(s *SessionRuntimeState, thief, target string) bool {
-	if !s.InScene() {
-		return false
+func MarkManaStolen(s *SessionRuntimeState, thief, target string) (ManaStolenMarked, bool) {
+	if !s.InScene() || slices.Contains(s.Scene.ManaStolen, thief+"|"+target) {
+		return ManaStolenMarked{}, false
 	}
-	key := thief + "|" + target
-	if slices.Contains(s.Scene.ManaStolen, key) {
-		return false
-	}
-	s.Scene.ManaStolen = append(s.Scene.ManaStolen, key)
-	return true
+	return ManaStolenMarked{Thief: thief, Target: target}, true
 }
 
 // UntilHitMark são os erros desarmados de um lutador (`Attacker`, linha da fila) contra um
@@ -314,28 +303,26 @@ type UntilHitMark struct {
 	Misses   int    `json:"misses"`
 }
 
-// MarkUnarmedMiss soma um erro desarmado do lutador contra o oponente. Fora de cena não marca: o
-// bônus termina no fim da cena (p76).
-func MarkUnarmedMiss(s *SessionRuntimeState, attacker, target string) {
+// MarkUnarmedMiss decide somar um erro desarmado do lutador contra o oponente. Fora de cena não marca: o
+// bônus termina no fim da cena (p76), e o segundo valor é falso.
+func MarkUnarmedMiss(s *SessionRuntimeState, attacker, target string) (UnarmedMissMarked, bool) {
 	if !s.InScene() {
-		return
+		return UnarmedMissMarked{}, false
 	}
-	for i := range s.Scene.UntilHit {
-		if m := &s.Scene.UntilHit[i]; m.Attacker == attacker && m.Target == target {
-			m.Misses++
-			return
-		}
+	misses := 1
+	if i := slices.IndexFunc(s.Scene.UntilHit, sameUntilHit(attacker, target)); i >= 0 {
+		misses = s.Scene.UntilHit[i].Misses + 1
 	}
-	s.Scene.UntilHit = append(s.Scene.UntilHit, UntilHitMark{Attacker: attacker, Target: target, Misses: 1})
+	return UnarmedMissMarked{Attacker: attacker, Target: target, Misses: misses}, true
 }
 
-// ClearUntilHit apaga os erros do lutador contra todo oponente: o bônus termina quando ele
-// "acertar um ataque" (p76), qualquer um.
-func ClearUntilHit(s *SessionRuntimeState, attacker string) {
-	if !s.InScene() {
-		return
+// ClearUntilHit decide apagar os erros do lutador contra todo oponente: o bônus termina quando ele
+// "acertar um ataque" (p76), qualquer um. Sem erro marcado não há o que apagar, e o segundo valor é falso.
+func ClearUntilHit(s *SessionRuntimeState, attacker string) (UntilHitCleared, bool) {
+	if !s.InScene() || !slices.ContainsFunc(s.Scene.UntilHit, func(m UntilHitMark) bool { return m.Attacker == attacker }) {
+		return UntilHitCleared{}, false
 	}
-	s.Scene.UntilHit = slices.DeleteFunc(s.Scene.UntilHit, func(m UntilHitMark) bool { return m.Attacker == attacker })
+	return UntilHitCleared{Attacker: attacker}, true
 }
 
 // UntilHitMisses são os erros desarmados do lutador contra o oponente nesta cena.

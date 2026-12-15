@@ -20,7 +20,7 @@ func TestTheQueueMarkGesturesLeaveGameFactsThatReplayToTheStoredSession(t *testi
 		{ID: "a", Label: "Kael", Initiative: 18, Type: "character", CharacterID: live.PtrInt64(1)},
 		{ID: "b", Label: "Ogro", Initiative: 12, Type: "npc"},
 	}
-	live.StartScene(cast, live.SceneAction)
+	sceneOpenedIn(cast, live.SceneAction)
 	cast.Markable = &live.QueueMark{
 		Source: "Flecha Ácida", Who: "Kael", At: "inicio",
 		Parts: []live.QueueMarkPart{{Dice: "2d4", Kind: "ácido"}}, Counted: true, TurnsLeft: 2,

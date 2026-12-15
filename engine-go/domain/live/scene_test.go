@@ -11,7 +11,7 @@ import "testing"
 
 func TestOnlyTheActionSceneCountsRounds(t *testing.T) {
 	st := EmptyRuntimeState()
-	StartScene(st, SceneRoleplay)
+	openedScene(st, SceneRoleplay)
 	if !st.InScene() {
 		t.Fatal("uma cena de interpretação É uma cena")
 	}
@@ -23,7 +23,7 @@ func TestOnlyTheActionSceneCountsRounds(t *testing.T) {
 			st.TurnIndex, st.Round)
 	}
 
-	StartScene(st, SceneAction)
+	openedScene(st, SceneAction)
 	if !st.CountsRounds() {
 		t.Errorf("a cena de AÇÃO mede tempo em rodadas")
 	}
@@ -34,16 +34,16 @@ func TestOnlyTheActionSceneCountsRounds(t *testing.T) {
 // então ela tem no máximo UMA.
 func TestEachSceneIsNumberedInSequence(t *testing.T) {
 	st := EmptyRuntimeState()
-	StartScene(st, SceneRoleplay)
+	openedScene(st, SceneRoleplay)
 	if st.Scene.Number != 1 {
 		t.Errorf("a primeira cena da sessão é a 1, e veio %d", st.Scene.Number)
 	}
-	EndScene(st)
-	StartScene(st, SceneAction)
+	closedScene(st)
+	openedScene(st, SceneAction)
 	if st.Scene.Number != 2 {
 		t.Errorf("a cena depois da primeira é a 2, e veio %d", st.Scene.Number)
 	}
-	EndScene(st)
+	closedScene(st)
 	if st.InScene() {
 		t.Error("encerrada, não há cena em curso")
 	}
@@ -59,8 +59,8 @@ func TestEachSceneIsNumberedInSequence(t *testing.T) {
 // Começar uma cena com outra em curso é isso, e não um erro: a anterior acaba.
 func TestStartingASceneInterruptsTheOneInPlay(t *testing.T) {
 	st := EmptyRuntimeState()
-	StartScene(st, SceneRoleplay)
-	StartScene(st, SceneAction)
+	openedScene(st, SceneRoleplay)
+	openedScene(st, SceneAction)
 	if st.Scene.Kind != SceneAction || st.Scene.Number != 2 {
 		t.Errorf("a corte virou combate: cena 2, de ação — e veio %+v", st.Scene)
 	}
@@ -72,9 +72,9 @@ func TestStartingASceneInterruptsTheOneInPlay(t *testing.T) {
 func TestEndingASceneKeepsTheQueue(t *testing.T) {
 	st := EmptyRuntimeState()
 	st.Initiative = []InitiativeEntry{{ID: "a", Label: "Arwen"}}
-	StartScene(st, SceneAction)
+	openedScene(st, SceneAction)
 	st.Round, st.TurnIndex, st.TurnsTaken = 3, 0, 7
-	EndScene(st)
+	closedScene(st)
 	if len(st.Initiative) != 1 {
 		t.Error("encerrar não esvazia a fila — quem esvazia é o recomeçar do combate")
 	}

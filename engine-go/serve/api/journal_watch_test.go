@@ -105,9 +105,16 @@ var factCoverage = map[string]map[string][]string{
 	// A marca na fila: idem.
 	"entry-marked":   {"sessions": nil},
 	"entry-unmarked": {"sessions": nil},
-	"board-genesis":  {"open_boards": nil},
-	"board-result":   {"open_boards": nil},
-	"board-closed":   {"open_boards": nil},
+	// A cena e as marcas dela: idem.
+	"scene-opened":        {"sessions": nil},
+	"scene-closed":        {"sessions": nil},
+	"unarmed-miss-marked": {"sessions": nil},
+	"until-hit-cleared":   {"sessions": nil},
+	"mana-stolen-marked":  {"sessions": nil},
+	"banner-folded":       {"sessions": nil},
+	"board-genesis":       {"open_boards": nil},
+	"board-result":        {"open_boards": nil},
+	"board-closed":        {"open_boards": nil},
 	// A ficha: a gênese não grava nada, e todo fato carimba a versão da ficha (`characters.updatedAt`).
 	"character-genesis":   {},
 	"condition-marked":    {"character_active_conditions": nil, "characters": {"updatedAt"}},
