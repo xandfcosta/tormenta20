@@ -65,7 +65,7 @@ func TestNoRouteRecordsASheetFactOutsideAGesture(t *testing.T) {
 	}
 	for _, path := range portsReaching(target, func(name string) bool { return name == opener }) {
 		t.Errorf("a porta chega ao fato da ficha sem passar pelo gesto (journal.GestureTx.Do), e o fato seria recusado:\n    %s\n"+
-			"Abra o gesto na porta, pelo `GestureTx().Do` dela (ou a unidade da sessão), ou no caso de uso que ela "+
+			"Abra o gesto na porta, pelo `GestureTx().Do` dela, ou no caso de uso que ela "+
 			"chama.", strings.Join(path, "\n    -> "))
 	}
 }

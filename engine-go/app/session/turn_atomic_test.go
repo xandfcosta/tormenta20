@@ -48,27 +48,11 @@ func (d *turnEffectsDouble) ConstitutionOf(context.Context, int64) (int, error) 
 
 func (d *turnEffectsDouble) StabilizeBleeding(context.Context, int64) error { return nil }
 
-// unitsDouble é a unidade de trabalho de mentira, e o que ela imita é o que
-// importa: DESFAZER tudo quando o trabalho devolve erro.
-type unitsDouble struct {
-	snapshots *snapshotsDouble
-	effects   *turnEffectsDouble
-	opened    int
-}
-
-func (d *unitsDouble) Do(ctx context.Context, work func(context.Context, Unit) error) error {
-	d.opened++
-	before := live.CloneState(d.snapshots.stored)
-	unit := Unit{Snapshots: d.snapshots, TurnEffects: d.effects}
-	if err := work(WithUnit(ctx, unit), unit); err != nil {
-		d.snapshots.stored = before // o rollback da transação de verdade
-		return err
-	}
-	return nil
-}
-
-func storeWithUnit(d *unitsDouble) *Store {
-	return NewStore(d.snapshots, d, func() string { return "id" }, nil, d.effects, &events.Bus{})
+// storeWithEffects é o store sobre o retrato e a ficha de mentira, com o gesto aberto de verdade num banco de
+// bancada.
+func storeWithEffects(t *testing.T, snapshots *snapshotsDouble, effects *turnEffectsDouble) *Store {
+	t.Helper()
+	return NewStore(snapshots, benchGestureTx(t), func() string { return "id" }, nil, effects, &events.Bus{})
 }
 
 // A VEZ NÃO PASSA QUANDO A FICHA NÃO PODE SER GRAVADA (ALE-373).
@@ -84,11 +68,11 @@ func TestTheTurnDoesNotPassWhenTheSheetWriteIsRefused(t *testing.T) {
 		{ID: "b", Label: "Goblin", Type: "npc"},
 	}
 	live.StartScene(stored, live.SceneAction)
-	double := &unitsDouble{
-		snapshots: &snapshotsDouble{stored: stored},
-		effects:   &turnEffectsDouble{},
-	}
-	store := storeWithUnit(double)
+	double := struct {
+		snapshots *snapshotsDouble
+		effects   *turnEffectsDouble
+	}{&snapshotsDouble{stored: stored}, &turnEffectsDouble{}}
+	store := storeWithEffects(t, double.snapshots, double.effects)
 
 	// O CONTROLE: com a ficha aceitando, a vez passa e o efeito expira.
 	if _, err := store.NextTurn(context.Background(), 7); err != nil {
@@ -111,28 +95,5 @@ func TestTheTurnDoesNotPassWhenTheSheetWriteIsRefused(t *testing.T) {
 	}
 	if double.snapshots.stored.Round != 1 {
 		t.Errorf("a rodada virou %d, e nada podia ter acontecido", double.snapshots.stored.Round)
-	}
-}
-
-// UMA UNIDADE DENTRO DE OUTRA É O IMPASSE DA ALE-371 de volta: a segunda
-// transação pega outra conexão e espera a primeira, que espera ela. O `Do` tem
-// de REUSAR a unidade que já está aberta.
-func TestAGestureOpensExactlyOneUnit(t *testing.T) {
-	stored := live.EmptyRuntimeState()
-	stored.Initiative = []live.InitiativeEntry{
-		{ID: "a", Label: "Arcanista", Type: "character", CharacterID: live.PtrInt64(14)},
-	}
-	live.StartScene(stored, live.SceneAction)
-	double := &unitsDouble{
-		snapshots: &snapshotsDouble{stored: stored},
-		effects:   &turnEffectsDouble{},
-	}
-	store := storeWithUnit(double)
-
-	if _, err := store.NextTurn(context.Background(), 7); err != nil {
-		t.Fatalf("passar a vez: %v", err)
-	}
-	if double.opened != 1 {
-		t.Errorf("o giro abriu %d unidades, e um gesto é UMA transação", double.opened)
 	}
 }

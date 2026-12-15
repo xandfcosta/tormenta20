@@ -23,7 +23,7 @@ import (
 // ELA DEVOLVE ERRO: sem conseguir ler o banco não sabemos nada, e "não há ninguém na fila" é pior que
 // recusar (ALE-373, decisão do dono).
 func (st *Store) State(ctx context.Context, sessionID int64) (*live.SessionRuntimeState, error) {
-	return st.snapshotsFor(ctx).Read(ctx, sessionID)
+	return st.snapshots.Read(ctx, sessionID)
 }
 
 // SessionDeleted esquece a numeração de uma sessão que deixou de existir. É a única memória que

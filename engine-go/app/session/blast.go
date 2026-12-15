@@ -20,8 +20,8 @@ import (
 // do encanto, e não "falta ação".
 func (st *Store) FireBlast(ctx context.Context, sessionID int64, blast live.BlastRoll) (*live.SessionRuntimeState, error) {
 	moved := &blast.CharacterID
-	clone, err := st.unitGesture(ctx, sessionID, "fire-blast",
-		func(inUnit context.Context, u Unit, s *live.SessionRuntimeState) error {
+	clone, err := st.resultGesture(ctx, sessionID, "fire-blast",
+		func(inGesture context.Context, s *live.SessionRuntimeState) error {
 			if err := live.RecordRoll(s, blast); err != nil {
 				return err
 			}
@@ -36,10 +36,10 @@ func (st *Store) FireBlast(ctx context.Context, sessionID int64, blast live.Blas
 					}
 				}
 			}
-			if err := spendsOnTheBlast(inUnit, u, s, blast); err != nil {
+			if err := st.spendsOnTheBlast(inGesture, s, blast); err != nil {
 				return err
 			}
-			return stampTheSheet(inUnit, u, moved)
+			return st.stampTheSheet(inGesture, moved)
 		})
 	if err != nil {
 		return nil, err
@@ -51,15 +51,15 @@ func (st *Store) FireBlast(ctx context.Context, sessionID int64, blast live.Blas
 
 // spendsOnTheBlast tira o PM do disparo da ficha de quem dispara, e a linha da fila acompanha. Sem recibo: o
 // disparo não tem cancelamento — ele aconteceu, e o mestre aplica ou não o que ele causa.
-func spendsOnTheBlast(ctx context.Context, u Unit, s *live.SessionRuntimeState, blast live.BlastRoll) error {
-	pools, err := u.Sheet.PoolsOf(ctx, []int64{blast.CharacterID})
+func (st *Store) spendsOnTheBlast(ctx context.Context, s *live.SessionRuntimeState, blast live.BlastRoll) error {
+	pools, err := st.sheet.PoolsOf(ctx, []int64{blast.CharacterID})
 	if err != nil {
 		return fmt.Errorf("ler o PM de %s: %w", blast.Who, err)
 	}
 	if available := pools[blast.CharacterID].ManaAvailable(); int64(blast.PM) > available {
 		return fmt.Errorf("a %s pede %d PM, e sobram %d", strings.ToLower(blast.Name), blast.PM, available)
 	}
-	hp, mp, err := u.Sheet.SpendMana(ctx, blast.CharacterID, blast.PM)
+	hp, mp, err := st.sheet.SpendMana(ctx, blast.CharacterID, blast.PM)
 	if err != nil {
 		return fmt.Errorf("cobrar o PM da %s: %w", strings.ToLower(blast.Name), err)
 	}

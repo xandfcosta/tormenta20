@@ -27,7 +27,7 @@ import (
 // para não ter. O erro desfaz os dois, e por isso o estado não volta junto dele.
 func (st *Store) sheetAndMirror(ctx context.Context, work func(context.Context) (*live.SessionRuntimeState, error)) (*live.SessionRuntimeState, error) {
 	var state *live.SessionRuntimeState
-	if err := st.units.Do(ctx, func(ctx context.Context, _ Unit) (err error) {
+	if err := st.gestureTx.Do(ctx, "gravar a ficha e espelhá-la na fila", func(ctx context.Context) (err error) {
 		state, err = work(ctx)
 		return err
 	}); err != nil {

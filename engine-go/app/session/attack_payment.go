@@ -24,16 +24,16 @@ import (
 // Ninguém perde PV aqui.
 func (st *Store) ProposeAttack(ctx context.Context, sessionID int64, attack live.PendingAttack) (*live.SessionRuntimeState, error) {
 	var moved *int64
-	clone, err := st.unitGesture(ctx, sessionID, "propose-attack",
-		func(inUnit context.Context, u Unit, s *live.SessionRuntimeState) error {
+	clone, err := st.resultGesture(ctx, sessionID, "propose-attack",
+		func(inGesture context.Context, s *live.SessionRuntimeState) error {
 			if err := live.ProposeAttack(s, attack); err != nil {
 				return err
 			}
-			if err := paysForTheProposal(inUnit, u, s); err != nil {
+			if err := st.paysForTheProposal(inGesture, s); err != nil {
 				return err
 			}
 			moved = s.PendingAttack.Paid.CharacterID
-			return stampTheSheet(inUnit, u, moved)
+			return st.stampTheSheet(inGesture, moved)
 		})
 	if err != nil {
 		return nil, err
@@ -47,17 +47,17 @@ func (st *Store) ProposeAttack(ctx context.Context, sessionID int64, attack live
 // mesma transação. Trocados em dois passos, dois toques com PM para um só listariam dois.
 func (st *Store) RerollAttack(ctx context.Context, sessionID int64, attack live.PendingAttack) (*live.SessionRuntimeState, error) {
 	var moved *int64
-	clone, err := st.unitGesture(ctx, sessionID, "reroll-attack",
-		func(inUnit context.Context, u Unit, s *live.SessionRuntimeState) error {
+	clone, err := st.resultGesture(ctx, sessionID, "reroll-attack",
+		func(inGesture context.Context, s *live.SessionRuntimeState) error {
 			if err := live.ReplaceAttackRoll(s, attack); err != nil {
 				return err
 			}
 			moved = attackerCharacterOf(s)
 			paid := attack.Rerolls[len(attack.Rerolls)-1]
-			if err := spendsOnTheAttack(inUnit, u, s, moved, paid.PM); err != nil {
+			if err := st.spendsOnTheAttack(inGesture, s, moved, paid.PM); err != nil {
 				return err
 			}
-			return stampTheSheet(inUnit, u, moved)
+			return st.stampTheSheet(inGesture, moved)
 		})
 	if err != nil {
 		return nil, err
@@ -68,7 +68,7 @@ func (st *Store) RerollAttack(ctx context.Context, sessionID int64, attack live.
 }
 
 // paysForTheProposal cobra a ação, de quem ataca SE ele está na vez, e o PM do impulso.
-func paysForTheProposal(ctx context.Context, u Unit, s *live.SessionRuntimeState) error {
+func (st *Store) paysForTheProposal(ctx context.Context, s *live.SessionRuntimeState) error {
 	attack := s.PendingAttack
 	paid := &live.AttackPaid{CharacterID: attackerCharacterOf(s), Round: s.Round}
 	attack.Paid = paid
@@ -95,21 +95,21 @@ func paysForTheProposal(ctx context.Context, u Unit, s *live.SessionRuntimeState
 		paid.Movement = before.MovementLeft && !s.Scene.MovementLeft
 		paid.ExtraMovement = before.ExtraMovementLeft && !s.Scene.ExtraMovementLeft
 	}
-	if err := spendsOnTheAttack(ctx, u, s, paid.CharacterID, attack.BoostPM); err != nil {
+	if err := st.spendsOnTheAttack(ctx, s, paid.CharacterID, attack.BoostPM); err != nil {
 		return err
 	}
-	return losesTheBoostHitPoints(ctx, u, s, paid)
+	return st.losesTheBoostHitPoints(ctx, s, paid)
 }
 
 // losesTheBoostHitPoints tira de quem ataca o PV que o gasto cobra — o 1d8 da Tumular, "você perde 1d8
 // pontos de vida" (p336) —, pela ordem de toda perda: os temporários saem primeiro (p106), e quem chega a 0
 // cai (p236). O recibo de onde cada ponto saiu fica na proposta, para o cancelamento devolver.
-func losesTheBoostHitPoints(ctx context.Context, u Unit, s *live.SessionRuntimeState, paid *live.AttackPaid) error {
+func (st *Store) losesTheBoostHitPoints(ctx context.Context, s *live.SessionRuntimeState, paid *live.AttackPaid) error {
 	attack := s.PendingAttack
 	if attack.BoostHitPoints <= 0 || paid.CharacterID == nil {
 		return nil
 	}
-	hp, mp, receipt, err := u.Sheet.LoseHitPointsKeepingReceipt(ctx, *paid.CharacterID, attack.BoostHitPoints)
+	hp, mp, receipt, err := st.sheet.LoseHitPointsKeepingReceipt(ctx, *paid.CharacterID, attack.BoostHitPoints)
 	if err != nil {
 		return fmt.Errorf("tirar o PV do gasto do golpe: %w", err)
 	}
@@ -206,11 +206,11 @@ func paidInThisTurn(s *live.SessionRuntimeState, attack live.PendingAttack) bool
 // spendsOnTheAttack cobra PM de quem ataca e espelha na fila. Ele confere sob a trava: o
 // poço tem piso em zero, e sem isto o gasto que a ficha deixou de poder pagar sairia de
 // graça.
-func spendsOnTheAttack(ctx context.Context, u Unit, s *live.SessionRuntimeState, characterID *int64, pm int) error {
+func (st *Store) spendsOnTheAttack(ctx context.Context, s *live.SessionRuntimeState, characterID *int64, pm int) error {
 	if pm <= 0 || characterID == nil {
 		return nil
 	}
-	pools, err := u.Sheet.PoolsOf(ctx, []int64{*characterID})
+	pools, err := st.sheet.PoolsOf(ctx, []int64{*characterID})
 	if err != nil {
 		return fmt.Errorf("ler o PM de quem ataca: %w", err)
 	}
@@ -218,7 +218,7 @@ func spendsOnTheAttack(ctx context.Context, u Unit, s *live.SessionRuntimeState,
 	if available := pool.ManaAvailable(); int64(pm) > available {
 		return fmt.Errorf("o golpe pede %d PM, e sobram %d", pm, available)
 	}
-	hp, mp, receipt, err := u.Sheet.SpendManaKeepingReceipt(ctx, *characterID, pm)
+	hp, mp, receipt, err := st.sheet.SpendManaKeepingReceipt(ctx, *characterID, pm)
 	if err != nil {
 		return fmt.Errorf("cobrar o PM do golpe: %w", err)
 	}
@@ -242,14 +242,14 @@ func attackerIsOnTurn(s *live.SessionRuntimeState, attack live.PendingAttack) bo
 // CancelAttack descarta o provisório sem ferir ninguém, e o que ele pagou volta.
 func (st *Store) CancelAttack(ctx context.Context, sessionID int64, who live.Attacker) (*live.SessionRuntimeState, error) {
 	var moved *int64
-	clone, err := st.unitGesture(ctx, sessionID, "cancel-attack",
-		func(inUnit context.Context, u Unit, s *live.SessionRuntimeState) error {
+	clone, err := st.resultGesture(ctx, sessionID, "cancel-attack",
+		func(inGesture context.Context, s *live.SessionRuntimeState) error {
 			open := s.PendingAttack
 			if err := live.CancelAttack(s, who); err != nil {
 				return err
 			}
 			var err error
-			moved, err = givesTheProposalBack(inUnit, u, s, open)
+			moved, err = st.givesTheProposalBack(inGesture, s, open)
 			return err
 		})
 	if err != nil {
@@ -263,25 +263,25 @@ func (st *Store) CancelAttack(ctx context.Context, sessionID int64, who live.Att
 // givesTheProposalBack desfaz o que a proposta pagou, e devolve a ficha que mudou. O golpe
 // que sai da mesa sem resposta não aconteceu: a ação, o PM e a dose voltam. O ataque encerrado (o erro, a manobra decidida) já
 // aconteceu, e fechar a leitura dele não devolve nada.
-func givesTheProposalBack(ctx context.Context, u Unit, s *live.SessionRuntimeState, open *live.PendingAttack) (*int64, error) {
+func (st *Store) givesTheProposalBack(ctx context.Context, s *live.SessionRuntimeState, open *live.PendingAttack) (*int64, error) {
 	if open == nil || open.Settled() {
 		return nil, nil
 	}
 	givesTheTurnBack(s, *open)
 	live.GivesOncePerRoundBack(s, open.AttackerEntryID, open.BoostPowerID)
-	if err := returnsTheDose(ctx, u, open.Dose); err != nil {
+	if err := st.returnsTheDose(ctx, open.Dose); err != nil {
 		return nil, err
 	}
-	if err := givesTheManaBack(ctx, u, s, *open); err != nil {
+	if err := st.givesTheManaBack(ctx, s, *open); err != nil {
 		return nil, err
 	}
-	if err := givesTheHitPointsBack(ctx, u, s, *open); err != nil {
+	if err := st.givesTheHitPointsBack(ctx, s, *open); err != nil {
 		return nil, err
 	}
 	if open.Paid == nil {
 		return nil, nil
 	}
-	return open.Paid.CharacterID, stampTheSheet(ctx, u, open.Paid.CharacterID)
+	return open.Paid.CharacterID, st.stampTheSheet(ctx, open.Paid.CharacterID)
 }
 
 // givesTheTurnBack devolve as ações só ao turno de onde elas saíram. Na vez de outra
@@ -304,11 +304,11 @@ func givesTheTurnBack(s *live.SessionRuntimeState, open live.PendingAttack) {
 
 // givesTheHitPointsBack devolve o PV que o gasto tirou (a Tumular), pelo recibo: o que saiu da poça
 // temporária volta para ela, e não ao PV comum, onde viraria ponto que não expira.
-func givesTheHitPointsBack(ctx context.Context, u Unit, s *live.SessionRuntimeState, open live.PendingAttack) error {
+func (st *Store) givesTheHitPointsBack(ctx context.Context, s *live.SessionRuntimeState, open live.PendingAttack) error {
 	if open.Paid == nil || open.Paid.CharacterID == nil || len(open.Paid.HitPoints) == 0 {
 		return nil
 	}
-	hp, mp, err := u.Sheet.GiveHitPointsBack(ctx, *open.Paid.CharacterID, open.Paid.HitPoints)
+	hp, mp, err := st.sheet.GiveHitPointsBack(ctx, *open.Paid.CharacterID, open.Paid.HitPoints)
 	// A FICHA APAGADA não tem para onde receber, e isso não pode prender o golpe na mesa.
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil
@@ -324,12 +324,12 @@ func givesTheHitPointsBack(ctx context.Context, u Unit, s *live.SessionRuntimeSt
 
 // givesTheManaBack desfaz cada recibo: o PM do impulso e dos "rolar de novo" volta de onde
 // saiu, ao poço ou à poça temporária.
-func givesTheManaBack(ctx context.Context, u Unit, s *live.SessionRuntimeState, open live.PendingAttack) error {
+func (st *Store) givesTheManaBack(ctx context.Context, s *live.SessionRuntimeState, open live.PendingAttack) error {
 	if open.Paid == nil || open.Paid.CharacterID == nil {
 		return nil
 	}
 	for _, receipt := range open.Paid.Mana {
-		hp, mp, err := u.Sheet.GiveManaBack(ctx, *open.Paid.CharacterID, receipt)
+		hp, mp, err := st.sheet.GiveManaBack(ctx, *open.Paid.CharacterID, receipt)
 		// A FICHA APAGADA não tem para onde receber, e isso não pode prender o golpe na mesa.
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil

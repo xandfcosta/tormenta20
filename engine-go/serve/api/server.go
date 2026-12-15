@@ -73,10 +73,6 @@ type Server struct {
 	// detector das gravações sem evento (`write_watch_test.go`) vigia todo pedido, inclusive o que um teste
 	// manda direto ao roteador. Em produção fica nulo, e o roteador nem o pendura.
 	watchRequests func(http.Handler) http.Handler
-	// units abre a unidade de trabalho de um gesto: uma transação para a fila, a
-	// ficha e o TABULEIRO juntos (ALE-373, ALE-376). O servidor a guarda porque
-	// mais de um caso de uso a pede.
-	units session.Units
 }
 
 // Aqui moravam o contador `inBackground` e o `WaitForBackground`, que faziam o
@@ -241,10 +237,6 @@ func newServer(cfg config.Config, database *sql.DB, q *sqlcgen.Queries, catalogs
 			piecesOf(ctx, characterID)
 		})
 	}}
-	// A UNIDADE DE TRABALHO de um gesto da mesa (ALE-373) entrega as mesmas portas da ficha.
-	units := session.NewUnits(gestureTx, func(func(func())) (live.SheetVitals, live.SheetTurnEffects) {
-		return fromSheet, fromSheet
-	})
 	srv = &Server{
 		liveStreamsClosing: make(chan struct{}),
 		revision:           buildRevision(),
@@ -254,8 +246,7 @@ func newServer(cfg config.Config, database *sql.DB, q *sqlcgen.Queries, catalogs
 		// Lido UMA vez, no boot: o dígito do endereço vem do `os.Stat`, e
 		// refazê-lo por requisição seria ir ao disco para responder um cabeçalho.
 		book:     openServedBook(cfg),
-		sessions: session.NewStore(session.NewSnapshots(gestureTx), units, live.NewUUID, fromSheet, fromSheet, bus),
-		units:    units,
+		sessions: session.NewStore(session.NewSnapshots(gestureTx), gestureTx, live.NewUUID, fromSheet, fromSheet, bus),
 		boards:   boards.NewStore(gestureTx, boards.NewSnapshots, live.NewUUID, bus),
 		bus:      bus,
 		presence: live.NewPresenceRegistry(),
@@ -286,7 +277,7 @@ func (s *Server) primeCatalogs(catalogs *engine.Catalogs) {
 // boardGestures são os gestos que escrevem no tabuleiro E na fila, e que por
 // isso abrem a unidade de trabalho (ALE-376).
 func (s *Server) boardGestures() boards.Gestures {
-	return boards.NewGestures(s.boards, s.sessions, s.units, session.NewAccess(s.gestureTx))
+	return boards.NewGestures(s.boards, s.sessions, s.gestureTx, session.NewAccess(s.gestureTx))
 }
 
 // combatRoster diz quem está por trás de uma linha da fila — a ficha, o verbete ou o bloco —, e é montado AQUI só:

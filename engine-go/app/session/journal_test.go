@@ -32,11 +32,9 @@ func journaledStore(t *testing.T) (*Store, *sql.DB, *sqlcgen.Queries, int64, int
 	storeSessionAsIs(t, queries, sessionID, before)
 	gestureTx := journal.NewGestureTx(database, queries)
 	snapshots := NewSnapshots(gestureTx)
-	units := NewUnits(gestureTx,
-		func(func(func())) (live.SheetVitals, live.SheetTurnEffects) { return nil, nil })
 	drawn := 0
 	newID := func() string { drawn++; return "sorteado-" + string(rune('0'+drawn)) }
-	return NewStore(snapshots, units, newID, nil, nil, &events.Bus{}), database, queries, sessionID, ownerID
+	return NewStore(snapshots, gestureTx, newID, nil, nil, &events.Bus{}), database, queries, sessionID, ownerID
 }
 
 // OS GESTOS DA FILA DEIXAM UMA LINHA DO TEMPO QUE REFAZ A SESSÃO GRAVADA.

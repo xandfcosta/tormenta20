@@ -234,8 +234,8 @@ são conta (`sheet → números`, com o oráculo como rede); o `engine/` fica fo
   faz o fluxo redesenhar de novo.
 - **Os pisos, por gateway**: o comando da Mesa publica `SessionChanged` (no
   `respondGm`), como o da ficha publica `CharacterChanged`; a porta da ficha
-  dentro da unidade de trabalho (`sheetVitals`) avisa a ficha gravada DEPOIS do
-  commit (`Unit.AfterCommit`). Os atos próprios continuam; o piso é o que cobre
+  que a Mesa usa (`sheetVitals`) avisa a ficha gravada DEPOIS do commit
+  (`journal.AfterCommit`). Os atos próprios continuam; o piso é o que cobre
   o gesto esquecido.
 - **A leitura não escreve**: o `LoadView` refaz o espelho de PV e PM da fila
   numa cópia (`RefreshCharacterVitals`), sem gravar — a ficha é a autoridade,
@@ -257,7 +257,7 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   servidor com o banco e injetado em todo caso de uso que grava, no lugar
   do par banco + caderno: o `Do` abre o gesto (ou reusa o aberto), e o
   `Queries` e o `Conn` dão o caderno e a conexão dele, ou os soltos fora de
-  gesto. A ficha, a sessão (`Units.Do`), o tabuleiro e a campanha o reusam.
+  gesto. A ficha, a sessão, o tabuleiro e a campanha o reusam.
   O comando da ficha, o da Mesa e o das campanhas abrem o gesto na borda,
   pelo `GestureTx()` da porta; quem abriu faz o commit. Em vários commits, a ação que tropeça no meio
   deixaria a ficha gravada e a fila sem o espelho.
@@ -273,10 +273,10 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
     `busy_timeout`.
 - **A projeção só se escreve junto com o fato que a explica, no mesmo
   commit.** Todo gesto da sessão passa pelo `SessionSnapshots.Record`, dentro
-  da unidade (`Units.Do`): o `decide` diz os fatos contra a sessão lida, e o
-  `Record` os aplica e grava as duas coisas. O que o `decide` escrever na
-  ficha vai pela unidade, nunca por outra conexão (o porquê está no
-  comentário do `Record`). Gesto que não mudou nada não grava nada.
+  do gesto da Mesa (`Store.lockedGesture`): o `decide` diz os fatos contra a
+  sessão lida, e o `Record` os aplica e grava as duas coisas. O que o
+  `decide` escrever na ficha vai pela transação do gesto, nunca por outra
+  conexão (o porquê está no comentário do `Record`). Gesto que não mudou nada não grava nada.
 - **O fato carrega o RESULTADO**, e o `applyTo` só atribui. Os gestos da fila
   têm fatos próprios, com o id sorteado e o rótulo numerado; os de regra
   (passar a vez, atacar, a cena) rodam a regra numa cópia, e o fato é o

@@ -15,7 +15,7 @@ import (
 // deixam o servidor meio feito quando o segundo falha: o PM cobrado sem o poder na faixa, a peça pousada sem a
 // ação gasta.
 //
-// QUEM COMEÇA O GESTO ABRE A TRANSAÇÃO, e ela vai no contexto: o `character.Plays`, o `session.Units.Do`, o
+// QUEM COMEÇA O GESTO ABRE A TRANSAÇÃO, e ela vai no contexto: o `character.Plays`, o store da sessão, o
 // store do tabuleiro, as contas e a campanha passam todos pelo `inGesture`, e o segundo a chegar REUSA a
 // aberta. Abrir a segunda pediria outra conexão do pool, e o SQLite tem um escritor só: ela esperaria a primeira
 // até o `busy_timeout`.

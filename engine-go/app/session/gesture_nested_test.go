@@ -19,14 +19,14 @@ import (
 
 func TestMain(m *testing.M) { os.Exit(testdb.Run(m)) }
 
-// nestingEffects é a ficha que, ao ser escrita pelo giro da vez, abre OUTRA
-// unidade de trabalho com o contexto que recebeu. É o gesto que chama o gesto —
-// a forma que a ALE-374 veio proteger.
+// nestingEffects é a ficha que, ao ser escrita pelo giro da vez, abre OUTRO gesto com o contexto que recebeu.
+// É o gesto que chama o gesto — a forma que a ALE-374 veio proteger.
 type nestingEffects struct {
-	units     Units
+	gestureTx journal.GestureTx
+	snapshots SessionSnapshots
 	sessionID int64
-	// nested conta quantas vezes a segunda unidade foi aberta, para o caso não
-	// passar verde sobre um caminho que nunca rodou.
+	// nested conta quantas vezes o segundo gesto foi aberto, para o caso não passar verde sobre um caminho que
+	// nunca rodou.
 	nested int
 }
 
@@ -36,14 +36,14 @@ func (n *nestingEffects) SustainedOf(context.Context, int64) ([]live.SustainedEf
 
 func (n *nestingEffects) EndSustained(context.Context, int64, string) error { return nil }
 
-// ExpireTurnEffects ESCREVE por dentro de uma unidade nova. Com a rede armada,
+// ExpireTurnEffects ESCREVE por dentro de um gesto novo. Com a rede armada,
 // o `Do` reconhece o gesto que o contexto carrega e reusa a transação; sem
 // ela, este `Do` pede a segunda conexão do pool e espera a primeira — que
 // espera este retorno. Quem desempata é o `busy_timeout`.
 func (n *nestingEffects) ExpireTurnEffects(ctx context.Context, _ int64) error {
 	n.nested++
-	return n.units.Do(ctx, func(ctx context.Context, u Unit) error {
-		_, err := u.Snapshots.Record(ctx, n.sessionID, resultOf("nested",
+	return n.gestureTx.Do(ctx, "o gesto de dentro", func(ctx context.Context) error {
+		_, err := n.snapshots.Record(ctx, n.sessionID, resultOf("nested",
 			func(s *live.SessionRuntimeState) error { s.ScenesSoFar++; return nil }))
 		return err
 	})
@@ -74,14 +74,11 @@ func (n *nestingEffects) StabilizeBleeding(context.Context, int64) error { retur
 // `busy_timeout` e volta com `database is locked (5) (SQLITE_BUSY)`. Um dublê
 // de transação não tem como imitar essa espera, que é justamente o sintoma que
 // alguém vai ver na mesa.
-func TestANestedUnitReusesTheOpenTransaction(t *testing.T) {
+func TestANestedGestureReusesTheOpenTransaction(t *testing.T) {
 	database, queries, sessionID := benchWithASession(t)
-	effects := &nestingEffects{sessionID: sessionID}
-	units := NewUnits(journal.NewGestureTx(database, queries),
-		func(func(func())) (live.SheetVitals, live.SheetTurnEffects) {
-			return nil, effects
-		})
-	effects.units = units
+	gestureTx := journal.NewGestureTx(database, queries)
+	snapshots := NewSnapshots(gestureTx)
+	effects := &nestingEffects{gestureTx: gestureTx, snapshots: snapshots, sessionID: sessionID}
 
 	stored := live.EmptyRuntimeState()
 	stored.Initiative = []live.InitiativeEntry{
@@ -90,9 +87,8 @@ func TestANestedUnitReusesTheOpenTransaction(t *testing.T) {
 	}
 	live.StartScene(stored, live.SceneAction)
 	storeSessionAsIs(t, queries, sessionID, stored)
-	snapshots := NewSnapshots(journal.NewGestureTx(database, queries))
 
-	store := NewStore(snapshots, units, func() string { return "id" }, nil, effects, &events.Bus{})
+	store := NewStore(snapshots, gestureTx, func() string { return "id" }, nil, effects, &events.Bus{})
 
 	started := time.Now()
 	_, err := store.NextTurn(t.Context(), sessionID)
@@ -114,9 +110,6 @@ func TestANestedUnitReusesTheOpenTransaction(t *testing.T) {
 	}
 }
 
-// benchWithASession monta um banco de verdade com uma sessão gravável: o
-// retrato tem chave estrangeira até o dono, então a linha da mesa precisa da
-// campanha, e a campanha precisa da conta.
 // storeSessionAsIs grava a sessão direto na coluna, como ela estava antes de existir o diário: a montagem do
 // caso, e não um gesto, e por isso sem fato.
 func storeSessionAsIs(t *testing.T, queries *sqlcgen.Queries, sessionID int64, state *live.SessionRuntimeState) {
@@ -132,6 +125,21 @@ func storeSessionAsIs(t *testing.T, queries *sqlcgen.Queries, sessionID int64, s
 	}
 }
 
+// benchGestureTx é a transação do gesto sobre um banco de bancada vazio, para os casos que guardam a sessão num
+// retrato de mentira: o gesto abre e fecha de verdade, e o retrato não passa pelo banco.
+func benchGestureTx(t *testing.T) journal.GestureTx {
+	t.Helper()
+	database, err := db.Open(testdb.Fresh(t))
+	if err != nil {
+		t.Fatalf("abrir o banco da bancada: %v", err)
+	}
+	t.Cleanup(func() { _ = database.Close() })
+	return journal.NewGestureTx(database, sqlcgen.New(database))
+}
+
+// benchWithASession monta um banco de verdade com uma sessão gravável: o
+// retrato tem chave estrangeira até o dono, então a linha da mesa precisa da
+// campanha, e a campanha precisa da conta.
 func benchWithASession(t *testing.T) (*sql.DB, *sqlcgen.Queries, int64) {
 	t.Helper()
 	database, err := db.Open(testdb.Fresh(t))

@@ -30,8 +30,8 @@ type SessionSnapshots interface {
 	// Record lê a sessão, deixa `decide` decidir os fatos contra ela, aplica-os e grava a projeção e os
 	// fatos. Sem fato, não grava nada: o gesto não mudou a sessão.
 	//
-	// Ele SÓ se chama de dentro da unidade (`Units.Do`), que é quem põe as duas gravações no mesmo commit. E
-	// o `decide` só pode escrever POR ELA: o do `NextTurn` expira efeitos, paga manutenção e abre o teste de
+	// Ele SÓ se chama de dentro do gesto da Mesa (`Store.lockedGesture`), que é quem põe as duas gravações no
+	// mesmo commit. E o `decide` só pode escrever pela transação dele: o do `NextTurn` expira efeitos, paga manutenção e abre o teste de
 	// sangramento na ficha, e a ficha escrita por outra conexão bate na trava da transação aberta e espera o
 	// `busy_timeout` inteiro (o tempo da falha segue o limite, medido).
 	//

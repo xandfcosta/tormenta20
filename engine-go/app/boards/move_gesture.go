@@ -6,6 +6,7 @@ import (
 	"t20engine/app/session"
 	"t20engine/domain/board"
 	"t20engine/domain/engine"
+	"t20engine/infra/journal"
 )
 
 // OS GESTOS QUE ATRAVESSAM O TABULEIRO E A FILA (ALE-376).
@@ -33,7 +34,8 @@ import (
 type Gestures struct {
 	boards   *Store
 	sessions *session.Store
-	units    session.Units
+	// gestureTx abre o gesto que grava o tabuleiro e a fila juntos.
+	gestureTx journal.GestureTx
 	// access é a TRAVA da sessão. Ela entra porque o `RestartCombat` é gesto do
 	// MESTRE e a conferência é do caso de uso — a cena decide o que desenhar, e
 	// quem decide se o gesto pode é quem o executa.
@@ -41,9 +43,9 @@ type Gestures struct {
 }
 
 func NewGestures(
-	boards *Store, sessions *session.Store, units session.Units, access session.Access,
+	boards *Store, sessions *session.Store, gestureTx journal.GestureTx, access session.Access,
 ) Gestures {
-	return Gestures{boards: boards, sessions: sessions, units: units, access: access}
+	return Gestures{boards: boards, sessions: sessions, gestureTx: gestureTx, access: access}
 }
 
 // ConfirmMove faz a peça pousar E cobra a ação do turno, na MESMA transação.
@@ -71,29 +73,29 @@ func (g Gestures) ConfirmMove(
 	ctx context.Context, sessionID int64, boardID string, who board.Mover,
 ) (*board.BoardState, error) {
 	var landed *board.BoardState
-	err := g.units.Do(ctx, func(inUnit context.Context, _ session.Unit) error {
-		state, err := g.sessions.State(inUnit, sessionID)
+	err := g.gestureTx.Do(ctx, "mover a peça e cobrar a ação", func(inGesture context.Context) error {
+		state, err := g.sessions.State(inGesture, sessionID)
 		if err != nil {
 			return err
 		}
-		moved, err := g.boards.Get(inUnit, sessionID, boardID)
+		moved, err := g.boards.Get(inGesture, sessionID, boardID)
 		if err != nil {
 			return err
 		}
 		onTurn := board.MovedTokenIsOnTurn(state, moved)
 		if onTurn {
-			if err := g.sessions.ActionFits(inUnit, sessionID, engine.ActionMovement); err != nil {
+			if err := g.sessions.ActionFits(inGesture, sessionID, engine.ActionMovement); err != nil {
 				return err
 			}
 		}
 		// Versão ZERO: o `CommitMove` só compara quando ela é positiva, e quem
 		// confirma acabou de ver a cena que o servidor desenhou. A trava contra
 		// a mesa ter mudado é a REVALIDAÇÃO da vez, que o `CommitMove` refaz.
-		landed, err = g.boards.CommitMove(inUnit, sessionID, boardID, state, 0, who)
+		landed, err = g.boards.CommitMove(inGesture, sessionID, boardID, state, 0, who)
 		if err != nil || !onTurn {
 			return err
 		}
-		_, err = g.sessions.SpendAction(inUnit, sessionID, engine.ActionMovement)
+		_, err = g.sessions.SpendAction(inGesture, sessionID, engine.ActionMovement)
 		return err
 	})
 	if err != nil {

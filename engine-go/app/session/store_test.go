@@ -49,15 +49,6 @@ func (d *snapshotsDouble) Record(_ context.Context, _ int64,
 	return live.DetachedState(draft), nil
 }
 
-// unitsOver é a unidade sem transação do dublê: o gesto que fala em fatos só
-// corre dentro de uma unidade, e aqui ela entrega o retrato de mentira.
-type unitsOver struct{ snapshots SessionSnapshots }
-
-func (u unitsOver) Do(ctx context.Context, work func(context.Context, Unit) error) error {
-	unit := Unit{Snapshots: u.snapshots, AfterCommit: func(install func()) { install() }}
-	return work(WithUnit(ctx, unit), unit)
-}
-
 // stateOf lê a mesa e FALHA ALTO quando a leitura é recusada.
 func stateOf(t *testing.T, store *Store, sessionID int64) *live.SessionRuntimeState {
 	t.Helper()
@@ -68,8 +59,11 @@ func stateOf(t *testing.T, store *Store, sessionID int64) *live.SessionRuntimeSt
 	return state
 }
 
-func storeWithDouble(d *snapshotsDouble) *Store {
-	return NewStore(d, unitsOver{d}, func() string { return "id" }, nil, nil, &events.Bus{})
+// storeWithDouble é o store sobre o retrato de mentira: o gesto abre e fecha de verdade, num banco de bancada,
+// e a sessão mora no dublê.
+func storeWithDouble(t *testing.T, d *snapshotsDouble) *Store {
+	t.Helper()
+	return NewStore(d, benchGestureTx(t), func() string { return "id" }, nil, nil, &events.Bus{})
 }
 
 // A GRAVAÇÃO QUE FALHA RECUSA O COMANDO E NÃO DEIXA RASTRO NA MESA.
@@ -79,7 +73,7 @@ func storeWithDouble(d *snapshotsDouble) *Store {
 // que a mesa lê e o disco a recusava em silêncio.
 func TestAWriteThatFailsRefusesTheCommandAndLeavesTheTableAsItWas(t *testing.T) {
 	double := &snapshotsDouble{stored: live.EmptyRuntimeState()}
-	store := storeWithDouble(double)
+	store := storeWithDouble(t, double)
 
 	// O CONTROLE: com o retrato aceitando, a mesma chamada entra na fila.
 	if _, err := store.AddInitiativeEntry(context.Background(), 7, live.InitiativeEntry{Label: "Ogro", Type: "npc"}); err != nil {
@@ -107,7 +101,7 @@ func TestAWriteThatFailsRefusesTheCommandAndLeavesTheTableAsItWas(t *testing.T) 
 // a mesa agora" para uma mudança é o retrato.
 func TestEveryMutationStartsFromTheStoredTable(t *testing.T) {
 	double := &snapshotsDouble{stored: live.EmptyRuntimeState()}
-	store := storeWithDouble(double)
+	store := storeWithDouble(t, double)
 
 	for range 3 {
 		if _, err := store.AddInitiativeEntry(context.Background(), 7, live.InitiativeEntry{Label: "NPC", Type: "npc"}); err != nil {

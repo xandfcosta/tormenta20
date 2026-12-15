@@ -225,7 +225,7 @@ func (st *Store) characterMoment(ctx context.Context, characterID int64, onTurn 
 func (st *Store) Aim(
 	ctx context.Context, sessionID, characterID int64, attackerEntry, targetEntry, alsoSwitches string,
 ) (*live.SessionRuntimeState, error) {
-	clone, err := st.unitGesture(ctx, sessionID, "aim", func(ctx context.Context, u Unit, s *live.SessionRuntimeState) error {
+	clone, err := st.resultGesture(ctx, sessionID, "aim", func(ctx context.Context, s *live.SessionRuntimeState) error {
 		if s.TurnIndex < 0 || s.TurnIndex >= len(s.Initiative) || s.Initiative[s.TurnIndex].ID != attackerEntry {
 			return fmt.Errorf("só quem está na vez mira")
 		}
@@ -241,7 +241,7 @@ func (st *Store) Aim(
 		if alsoSwitches == "" {
 			return nil
 		}
-		return u.InTx.AddCharacterConditional(ctx, sqlcgen.AddCharacterConditionalParams{
+		return st.gestureTx.Queries(ctx).AddCharacterConditional(ctx, sqlcgen.AddCharacterConditionalParams{
 			Characterid: characterID, Conditionalid: alsoSwitches,
 		})
 	})
