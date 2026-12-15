@@ -4,7 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"log/slog"
+	"fmt"
 	"slices"
 
 	"t20engine/app"
@@ -41,13 +41,13 @@ func (s Scene) grantedOffers(ctx context.Context, campaignID int64) (map[int64][
 	return out, nil
 }
 
-// dropWhatIsNoLongerLent tira o que a ficha podia escolher antes e não pode mais. A regra já mudou, então
-// a falha aqui não desfaz o gesto: ela vai para o log, e a ficha mostra o poder como de outro deus.
-func (s Scene) dropWhatIsNoLongerLent(ctx context.Context, who app.Caller, campaignID int64, before map[int64][]string) {
+// dropWhatIsNoLongerLent tira o que a ficha podia escolher antes e não pode mais. Roda dentro do gesto da
+// regra, e a falha o desfaz inteiro: a regra mudada com o poder ainda na ficha deixaria a ficha mostrando
+// um poder de outro deus.
+func (s Scene) dropWhatIsNoLongerLent(ctx context.Context, who app.Caller, campaignID int64, before map[int64][]string) error {
 	after, err := s.grantedOffers(ctx, campaignID)
 	if err != nil {
-		slog.Error("ler as fichas depois da regra da mesa", "campaign", campaignID, "error", err)
-		return
+		return fmt.Errorf("ler as fichas da mesa %d depois da regra: %w", campaignID, err)
 	}
 	lost := map[int64][]string{}
 	for characterID, offered := range before {
@@ -57,11 +57,12 @@ func (s Scene) dropWhatIsNoLongerLent(ctx context.Context, who app.Caller, campa
 		}
 	}
 	if len(lost) == 0 {
-		return
+		return nil
 	}
 	if err := s.life.DropGrantedPowers(ctx, who, campaignID, lost); err != nil {
-		slog.Error("tirar os poderes que a regra deixou de emprestar", "campaign", campaignID, "error", err)
+		return fmt.Errorf("tirar os poderes que a regra deixou de emprestar na mesa %d: %w", campaignID, err)
 	}
+	return nil
 }
 
 // grantedOffersOfTheOwner fotografa o antes, só para o dono da mesa: quem não é dono é recusado pelo

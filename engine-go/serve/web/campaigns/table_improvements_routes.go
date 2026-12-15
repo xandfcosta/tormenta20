@@ -93,7 +93,9 @@ func (s Scene) handleTableImprovementSave(w http.ResponseWriter, r *http.Request
 		}
 		// A melhoria nova não está em item nenhum, e não muda ficha nenhuma.
 		if draft.ID != "" {
-			s.wakeTableSheets(ctx, id)
+			if err := s.wakeTableSheets(ctx, id); err != nil {
+				return err
+			}
 		}
 		return nil
 	})
@@ -119,7 +121,9 @@ func (s Scene) handleTableImprovementRemove(w http.ResponseWriter, r *http.Reque
 		if err := s.life.RemoveTableImprovement(ctx, who, id, chi.URLParam(r, "melhoria")); err != nil && !errors.As(err, &refusal) {
 			return err
 		}
-		s.wakeTableSheets(ctx, id)
+		if err := s.wakeTableSheets(ctx, id); err != nil {
+			return err
+		}
 		return nil
 	}); err != nil {
 		refuse(w, err)

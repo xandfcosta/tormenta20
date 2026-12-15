@@ -403,3 +403,28 @@ func TestAWeaponRuleIgnoresTheLimit(t *testing.T) {
 		}
 	}
 }
+
+// Carimbar as fichas é parte do gesto de ligar a regra, e não um aviso de depois: se o carimbo falha, a regra
+// não liga. Ligada sem o carimbo, a ficha aberta na Mesa seguiria com a conta velha, sem nada que a fizesse
+// reler.
+func TestARuleWhoseSheetsCannotBeStampedDoesNotTurnOn(t *testing.T) {
+	f := newSceneFixture(t)
+	savesRule(t, f, espadaDaCasa)
+	rule, _, _ := theOnlyRule(t, f)
+	if _, err := f.s.db.ExecContext(context.Background(), `CREATE TRIGGER stamp_refused BEFORE UPDATE OF updatedAt
+		ON characters BEGIN SELECT RAISE(ABORT, 'carimbo recusado pelo teste'); END`); err != nil {
+		t.Fatal(err)
+	}
+
+	rec := f.requests(t, f.gm, http.MethodPost, rulesURL(f, "/"+rule+"/ligar"), "")
+
+	var enabled int
+	if err := f.s.db.QueryRowContext(context.Background(),
+		"SELECT enabled FROM campaign_rules WHERE id = ?", rule).Scan(&enabled); err != nil {
+		t.Fatal(err)
+	}
+	if rec.Code != http.StatusInternalServerError || enabled != 0 {
+		t.Errorf("o carimbo das fichas falhou, e a regra devia ficar desligada com o pedido recusado; "+
+			"veio a resposta %d e a regra com enabled=%d", rec.Code, enabled)
+	}
+}

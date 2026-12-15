@@ -463,7 +463,9 @@ func (s Scene) handleToggleRule(w http.ResponseWriter, r *http.Request) {
 		if err := s.life.SaveIgnoredRules(ctx, who, id, normalized); err != nil {
 			return err
 		}
-		s.wakeTableSheets(ctx, id)
+		if err := s.wakeTableSheets(ctx, id); err != nil {
+			return err
+		}
 		return nil
 	}); err != nil {
 		_ = sse.MarshalAndPatchSignals(map[string]string{"rule_error": ui.NoticeInternal})

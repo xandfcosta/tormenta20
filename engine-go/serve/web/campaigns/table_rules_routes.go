@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"net/http"
 	"slices"
 	"strconv"
@@ -52,17 +51,18 @@ func (s Scene) patchRuleEditor(w http.ResponseWriter, r *http.Request, id int64,
 	_ = sse.PatchElements(fragment)
 }
 
-// wakeTableSheets faz a ficha aberta na mesa acompanhar a regra. A regra já está gravada, então a falha
-// aqui não vira recusa: a ficha fica velha até recarregar, e o log diz por quê.
-func (s Scene) wakeTableSheets(ctx context.Context, campaignID int64) {
+// wakeTableSheets faz a ficha aberta na mesa acompanhar a regra. O carimbo sai no commit da regra, e a falha
+// desfaz o gesto: a regra gravada sem ele deixaria a ficha aberta com a conta velha, sem nada que a fizesse
+// reler.
+func (s Scene) wakeTableSheets(ctx context.Context, campaignID int64) error {
 	stamped, err := s.life.StampTableSheets(ctx, campaignID)
 	if err != nil {
-		slog.Error("carimbar as fichas depois da regra da mesa", "campaign", campaignID, "error", err)
-		return
+		return fmt.Errorf("carimbar as fichas da mesa %d depois da regra: %w", campaignID, err)
 	}
 	for _, characterID := range stamped {
 		s.deps.CharacterChanged(ctx, characterID)
 	}
+	return nil
 }
 
 // handleTableRuleEditor abre o editor: a regra pedida, ou o rascunho em branco.
@@ -137,8 +137,10 @@ func (s Scene) handleTableRuleSave(w http.ResponseWriter, r *http.Request) {
 		}
 		// A regra nova nasce desligada, e não muda ficha nenhuma.
 		if draft.ID != "" {
-			s.dropWhatIsNoLongerLent(ctx, who, id, before)
-			s.wakeTableSheets(ctx, id)
+			if err := s.dropWhatIsNoLongerLent(ctx, who, id, before); err != nil {
+				return err
+			}
+			return s.wakeTableSheets(ctx, id)
 		}
 		return nil
 	})
@@ -172,9 +174,10 @@ func (s Scene) handleTableRuleFlip(w http.ResponseWriter, r *http.Request) {
 		if err := s.life.FlipTableRule(ctx, who, id, chi.URLParam(r, "regra")); err != nil && !errors.As(err, &refusal) {
 			return err
 		}
-		s.dropWhatIsNoLongerLent(ctx, who, id, before)
-		s.wakeTableSheets(ctx, id)
-		return nil
+		if err := s.dropWhatIsNoLongerLent(ctx, who, id, before); err != nil {
+			return err
+		}
+		return s.wakeTableSheets(ctx, id)
 	}); err != nil {
 		refuse(w, err)
 		return
@@ -208,9 +211,10 @@ func (s Scene) handleTableRuleRemove(w http.ResponseWriter, r *http.Request) {
 		if err := s.life.RemoveTableRule(ctx, who, id, chi.URLParam(r, "regra")); err != nil && !errors.As(err, &refusal) {
 			return err
 		}
-		s.dropWhatIsNoLongerLent(ctx, who, id, before)
-		s.wakeTableSheets(ctx, id)
-		return nil
+		if err := s.dropWhatIsNoLongerLent(ctx, who, id, before); err != nil {
+			return err
+		}
+		return s.wakeTableSheets(ctx, id)
 	}); err != nil {
 		refuse(w, err)
 		return
