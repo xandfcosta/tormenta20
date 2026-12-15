@@ -259,9 +259,9 @@ func (s Scene) sheetCommand(
 		// prova que nada mudou, mais a frase. A API JSON continua respondendo os
 		// status dela; esta rota desenha página.
 		//
-		// O COMANDO INTEIRO É UM GESTO, numa transação só: as linhas que ele grava viram UM fato na linha do
-		// tempo do herói, no mesmo commit (ver "O diário" em docs/infra.md). A recusa desfaz o que o comando
-		// já tinha gravado.
+		// O COMANDO INTEIRO É UM GESTO, numa transação só: o que ele grava sai no mesmo commit que os fatos da
+		// linha do tempo do personagem (ver "O diário" em docs/infra.md). A recusa desfaz o que o comando já
+		// tinha gravado.
 		refusal := ""
 		if err := s.deps.GestureTx().Do(r.Context(), "o comando da ficha", func(ctx context.Context) error {
 			return mutate(s, r.WithContext(ctx), row, signals)

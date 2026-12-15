@@ -119,12 +119,6 @@ func (s *Server) CloseLiveStreams() {
 //
 // A busca é por sessão VIVA e só as que têm o personagem na fila: avisar mesa
 // que não o tem mandaria todo cliente da casa refazer busca a cada ficha salva.
-//
-// ELE É DO `sheetRules` E MORA NO ARQUIVO DO `Server`, e isso é decisão: ele é
-// metade do mecanismo de serialização de escrita por personagem — a trava, o
-// middleware e o id vêm logo abaixo e são do `Server`. Partir por RECEPTOR
-// partiria em dois arquivos que ninguém lê junto o mecanismo, que é a coisa com
-// uma razão para mudar.
 func (sr sheetRules) characterChanged(ctx context.Context, characterID int64) {
 	// O AVISO PARA AS CENAS DO SERVIDOR é por PERSONAGEM e não por sessão: quem
 	// escuta é o stream da Mesa de quem tem essa ficha aberta, e a busca por

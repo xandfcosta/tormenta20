@@ -5,7 +5,7 @@ import (
 	"t20engine/infra/journal"
 )
 
-// Plays são os GESTOS de um herói que já existe: conjurar, beber uma dose,
+// Plays são os GESTOS de um personagem que já existe: conjurar, beber uma dose,
 // subir uma classe de nível e ligar um efeito.
 //
 // Cada um deles faz a mesma sequência, e é ela que define a camada: pergunta a
@@ -13,12 +13,12 @@ import (
 // devolve o que mudou. A cena recebe o resultado e redesenha; ela não sabe em
 // que ordem nada disso acontece, nem quais tabelas foram tocadas.
 //
-// TODO GESTO GRAVA NUMA TRANSAÇÃO, a do `Gesture`: é nela que o fato da ficha
-// e as tabelas que ele explica saem no mesmo commit (ver "O diário" em
-// docs/infra.md). Por isso toda consulta passa pelo `q(ctx)`, e não pelo
-// `queries` direto: o caderno solto grava por outra conexão, fora do fato, e
-// enquanto a transação do gesto segura a trava do escritor ele espera o
-// `busy_timeout` inteiro.
+// TODO GESTO GRAVA NUMA TRANSAÇÃO, a que o `inTx` abre sobre o `GestureTx` (ou
+// reusa, quando quem chama já abriu): é nela que o fato da ficha e as tabelas
+// que ele explica saem no mesmo commit (ver "O diário" em docs/infra.md). Por
+// isso toda consulta usa o caderno que o `inTx` entrega, e não um solto: o
+// solto grava por outra conexão, fora do fato, e enquanto a transação do gesto
+// segura a trava do escritor ele espera o `busy_timeout` inteiro.
 type Plays struct {
 	gestureTx journal.GestureTx
 	catalogs  *engine.Catalogs
