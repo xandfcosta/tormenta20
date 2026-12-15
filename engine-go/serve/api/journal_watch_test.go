@@ -120,6 +120,8 @@ var factCoverage = map[string]map[string][]string{
 	"one-action-turn-set":   {"sessions": nil},
 	"upkeep-paid":           {"sessions": nil},
 	"bleeding-check-opened": {"sessions": nil},
+	// Os vitais da linha: idem (a ficha muda por outro fato, o dela).
+	"entry-vitals-set": {"sessions": nil},
 	// A ação no turno: idem.
 	"turn-actions-spent":   {"sessions": nil},
 	"once-per-round-used":  {"sessions": nil},

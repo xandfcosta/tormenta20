@@ -251,6 +251,8 @@ var sessionFactDecoders = map[string]func(payload []byte) (SessionFact, error){
 	UpkeepPaid{}.FactKind():          decodeSessionFact[UpkeepPaid],
 	BleedingCheckOpened{}.FactKind(): decodeSessionFact[BleedingCheckOpened],
 
+	EntryVitalsSet{}.FactKind(): decodeSessionFact[EntryVitalsSet],
+
 	TurnActionsSpent{}.FactKind():   decodeSessionFact[TurnActionsSpent],
 	OncePerRoundUsed{}.FactKind():   decodeSessionFact[OncePerRoundUsed],
 	TargetAimed{}.FactKind():        decodeSessionFact[TargetAimed],

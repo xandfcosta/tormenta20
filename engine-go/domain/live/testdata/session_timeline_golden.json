@@ -15131,5 +15131,42 @@
       },
       "scenesSoFar": 1
     }
+  },
+  {
+    "kind": "entry-vitals-set",
+    "payload": {
+      "entryId": "k",
+      "hpCurrent": 7,
+      "mpCurrent": 3
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "k",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1,
+          "hpCurrent": 7,
+          "mpCurrent": 3
+        }
+      ],
+      "round": 1,
+      "turnIndex": 0,
+      "turnsTaken": 1,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": false,
+        "movementLeft": true,
+        "oncePerRoundUsed": [
+          "k|furia"
+        ],
+        "aimedBy": "k",
+        "aimedAt": "k",
+        "extraMovementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1
+    }
   }
 ]

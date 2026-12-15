@@ -208,17 +208,7 @@ func (f UpkeepPaid) applyTo(st *SessionRuntimeState) error {
 	}); err != nil {
 		return err
 	}
-	if f.HpCurrent == nil && f.MpCurrent == nil {
-		return nil
-	}
-	queue := slices.Clone(st.Initiative)
-	if f.HpCurrent != nil {
-		queue[at].HpCurrent = PtrInt64(*f.HpCurrent)
-	}
-	if f.MpCurrent != nil {
-		queue[at].MpCurrent = PtrInt64(*f.MpCurrent)
-	}
-	st.Initiative = queue
+	setVitalsAt(st, at, f.HpCurrent, f.MpCurrent)
 	return nil
 }
 
