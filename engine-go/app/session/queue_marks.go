@@ -17,7 +17,7 @@ import (
 func (st *Store) MarkEntry(ctx context.Context, sessionID int64, entryID string) (*live.SessionRuntimeState, error) {
 	return st.record(ctx, sessionID, events.CombatantChanged{SessionID: sessionID, EntryID: entryID},
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			return decided(live.MarkEntry(s, entryID))
+			return live.MarkEntry(s, entryID)
 		})
 }
 
@@ -25,7 +25,7 @@ func (st *Store) MarkEntry(ctx context.Context, sessionID int64, entryID string)
 func (st *Store) UnmarkEntry(ctx context.Context, sessionID int64, entryID, source string) (*live.SessionRuntimeState, error) {
 	return st.record(ctx, sessionID, events.CombatantChanged{SessionID: sessionID, EntryID: entryID},
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			return decided(live.UnmarkEntry(s, entryID, source))
+			return live.UnmarkEntry(s, entryID, source)
 		})
 }
 

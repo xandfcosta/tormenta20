@@ -174,14 +174,10 @@ func restoreTurn(st *SessionRuntimeState, id string) {
 	}
 }
 
-// AddEntry acrescenta um combatente: decide a entrada (ver `NewEntryJoined`) e a
+// AddEntry acrescenta um combatente: decide a entrada (ver `JoinQueue`) e a
 // aplica. Falha quando a fila está cheia.
 func AddEntry(st *SessionRuntimeState, input InitiativeEntry, newID func() string) error {
-	joined, err := NewEntryJoined(st, input, newID)
-	if err != nil {
-		return err
-	}
-	return joined.applyTo(st)
+	return appliedTo(st)(JoinQueue(st, input, newID))
 }
 
 // numberedLabel numera o REPETIDO na fila: o segundo Ogro entra como "Ogro 2".
@@ -219,23 +215,19 @@ func numberedLabel(st *SessionRuntimeState, label string) string {
 }
 
 // UpsertCharacterEntry põe o personagem na fila ou rerrola a iniciativa dele
-// (ver `CharacterEntryFact`).
+// (ver `JoinQueueAsCharacter`).
 func UpsertCharacterEntry(st *SessionRuntimeState, input InitiativeEntry, newID func() string) error {
-	fact, err := CharacterEntryFact(st, input, newID)
-	if err != nil {
-		return err
-	}
-	return fact.applyTo(st)
+	return appliedTo(st)(JoinQueueAsCharacter(st, input, newID))
 }
 
-// UpdateEntry aplica um patch parcial numa linha (ver `EntryPatched`).
+// UpdateEntry decide e aplica um patch parcial numa linha (ver `PatchEntry`).
 func UpdateEntry(st *SessionRuntimeState, entryID string, patch EntryPatch) error {
-	return EntryPatched{EntryID: entryID, Patch: patch}.applyTo(st)
+	return appliedTo(st)(PatchEntry(st, entryID, patch))
 }
 
-// RemoveEntry tira uma linha da fila (ver `EntryLeft`).
+// RemoveEntry decide e aplica a saída de uma linha da fila (ver `LeaveQueue`).
 func RemoveEntry(st *SessionRuntimeState, entryID string) error {
-	return EntryLeft{EntryID: entryID}.applyTo(st)
+	return appliedTo(st)(LeaveQueue(st, entryID))
 }
 
 // AdvanceTurn passa a vez, dando a volta no índice 0 e somando uma rodada. Do

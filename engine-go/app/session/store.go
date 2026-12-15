@@ -134,51 +134,31 @@ func resultOf(gesture string, change func(*live.SessionRuntimeState) error) func
 	}
 }
 
-// decided é o fato que a regra decidiu, na forma que o `record` grava: a regra do `live` confere e devolve UM fato,
-// e a recusa dela volta sem fato nenhum.
-func decided(fact live.SessionFact, err error) ([]live.SessionFact, error) {
-	if err != nil {
-		return nil, err
-	}
-	return []live.SessionFact{fact}, nil
-}
-
-// decidedIf é o `decided` da regra que pode não ter o que decidir — fora de cena o Até Acertar não conta —, e
-// aí o gesto não grava nada.
-func decidedIf(fact live.SessionFact, ok bool) ([]live.SessionFact, error) {
-	if !ok {
-		return nil, nil
-	}
-	return []live.SessionFact{fact}, nil
-}
-
 func (st *Store) AddInitiativeEntry(ctx context.Context, sessionID int64, e live.InitiativeEntry) (*live.SessionRuntimeState, error) {
 	return st.record(ctx, sessionID, events.CombatantJoined{SessionID: sessionID, EntryID: e.ID},
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			joined, err := live.NewEntryJoined(s, e, st.newID)
-			return []live.SessionFact{joined}, err
+			return live.JoinQueue(s, e, st.newID)
 		})
 }
 
 func (st *Store) UpsertInitiativeEntry(ctx context.Context, sessionID int64, e live.InitiativeEntry) (*live.SessionRuntimeState, error) {
 	return st.record(ctx, sessionID, events.CombatantJoined{SessionID: sessionID, EntryID: e.ID},
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			fact, err := live.CharacterEntryFact(s, e, st.newID)
-			return []live.SessionFact{fact}, err
+			return live.JoinQueueAsCharacter(s, e, st.newID)
 		})
 }
 
 func (st *Store) UpdateInitiativeEntry(ctx context.Context, sessionID int64, entryID string, patch live.EntryPatch) (*live.SessionRuntimeState, error) {
 	return st.record(ctx, sessionID, events.CombatantChanged{SessionID: sessionID, EntryID: entryID},
-		func(*live.SessionRuntimeState) ([]live.SessionFact, error) {
-			return []live.SessionFact{live.EntryPatched{EntryID: entryID, Patch: patch}}, nil
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return live.PatchEntry(s, entryID, patch)
 		})
 }
 
 func (st *Store) RemoveInitiativeEntry(ctx context.Context, sessionID int64, entryID string) (*live.SessionRuntimeState, error) {
 	return st.record(ctx, sessionID, events.CombatantLeft{SessionID: sessionID, EntryID: entryID},
-		func(*live.SessionRuntimeState) ([]live.SessionFact, error) {
-			return []live.SessionFact{live.EntryLeft{EntryID: entryID}}, nil
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return live.LeaveQueue(s, entryID)
 		})
 }
 
@@ -332,14 +312,14 @@ func (st *Store) RestartCombat(ctx context.Context, sessionID int64) (*live.Sess
 
 func (st *Store) StartScene(ctx context.Context, sessionID int64, kind live.SceneKind) (*live.SessionRuntimeState, error) {
 	return st.record(ctx, sessionID, events.SceneStarted{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) { return live.StartScene(s, kind), nil })
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) { return live.StartScene(s, kind) })
 }
 
 // MarkUnarmedMiss soma um erro desarmado do Até Acertar (p76) contra o oponente.
 func (st *Store) MarkUnarmedMiss(ctx context.Context, sessionID int64, attacker, target string) (*live.SessionRuntimeState, error) {
 	return st.record(ctx, sessionID, events.UntilHitChanged{SessionID: sessionID},
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			return decidedIf(live.MarkUnarmedMiss(s, attacker, target))
+			return live.MarkUnarmedMiss(s, attacker, target)
 		})
 }
 
@@ -347,7 +327,7 @@ func (st *Store) MarkUnarmedMiss(ctx context.Context, sessionID int64, attacker,
 func (st *Store) ClearUntilHit(ctx context.Context, sessionID int64, attacker string) (*live.SessionRuntimeState, error) {
 	return st.record(ctx, sessionID, events.UntilHitChanged{SessionID: sessionID},
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			return decidedIf(live.ClearUntilHit(s, attacker))
+			return live.ClearUntilHit(s, attacker)
 		})
 }
 
@@ -357,9 +337,9 @@ func (st *Store) MarkManaStolen(ctx context.Context, sessionID int64, thief, tar
 	fresh := false
 	_, err := st.record(ctx, sessionID, events.ManaStolen{SessionID: sessionID},
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			stolen, ok := live.MarkManaStolen(s, thief, target)
-			fresh = ok
-			return decidedIf(stolen, ok)
+			facts, err := live.MarkManaStolen(s, thief, target)
+			fresh = len(facts) > 0
+			return facts, err
 		})
 	return fresh, err
 }
@@ -368,11 +348,11 @@ func (st *Store) MarkManaStolen(ctx context.Context, sessionID int64, thief, tar
 func (st *Store) DismissBanner(ctx context.Context, sessionID, knightID int64) (*live.SessionRuntimeState, error) {
 	return st.record(ctx, sessionID, events.BannerDismissed{SessionID: sessionID},
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			return decided(live.DismissBanner(s, knightID))
+			return live.DismissBanner(s, knightID)
 		})
 }
 
 func (st *Store) EndScene(ctx context.Context, sessionID int64) (*live.SessionRuntimeState, error) {
 	return st.record(ctx, sessionID, events.SceneEnded{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) { return decidedIf(live.EndScene(s)) })
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) { return live.EndScene(s) })
 }

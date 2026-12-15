@@ -28,7 +28,7 @@ func (st *Store) OpenComplexHazard(
 	}
 	return st.record(ctx, sessionID, events.SessionChanged{SessionID: sessionID},
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			return decided(live.OpenComplexHazard(s, clock, counts))
+			return live.OpenComplexHazard(s, clock, counts)
 		})
 }
 
@@ -36,7 +36,7 @@ func (st *Store) OpenComplexHazard(
 func (st *Store) AdjustHazardClock(ctx context.Context, sessionID int64, clockID string, rounds int) (*live.SessionRuntimeState, error) {
 	return st.record(ctx, sessionID, events.SessionChanged{SessionID: sessionID},
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			return decided(live.AdjustHazardClock(s, clockID, rounds))
+			return live.AdjustHazardClock(s, clockID, rounds)
 		})
 }
 
@@ -44,7 +44,7 @@ func (st *Store) AdjustHazardClock(ctx context.Context, sessionID int64, clockID
 func (st *Store) CloseComplexHazard(ctx context.Context, sessionID int64, clockID string) (*live.SessionRuntimeState, error) {
 	return st.record(ctx, sessionID, events.SessionChanged{SessionID: sessionID},
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			return decided(live.CloseComplexHazard(s, clockID))
+			return live.CloseComplexHazard(s, clockID)
 		})
 }
 

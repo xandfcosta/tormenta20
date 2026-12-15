@@ -11,7 +11,7 @@ import "testing"
 
 func TestOnlyTheActionSceneCountsRounds(t *testing.T) {
 	st := EmptyRuntimeState()
-	openedScene(st, SceneRoleplay)
+	must(appliedTo(st)(StartScene(st, SceneRoleplay)))
 	if !st.InScene() {
 		t.Fatal("uma cena de interpretação É uma cena")
 	}
@@ -23,7 +23,7 @@ func TestOnlyTheActionSceneCountsRounds(t *testing.T) {
 			st.TurnIndex, st.Round)
 	}
 
-	openedScene(st, SceneAction)
+	must(appliedTo(st)(StartScene(st, SceneAction)))
 	if !st.CountsRounds() {
 		t.Errorf("a cena de AÇÃO mede tempo em rodadas")
 	}
@@ -34,16 +34,16 @@ func TestOnlyTheActionSceneCountsRounds(t *testing.T) {
 // então ela tem no máximo UMA.
 func TestEachSceneIsNumberedInSequence(t *testing.T) {
 	st := EmptyRuntimeState()
-	openedScene(st, SceneRoleplay)
+	must(appliedTo(st)(StartScene(st, SceneRoleplay)))
 	if st.Scene.Number != 1 {
 		t.Errorf("a primeira cena da sessão é a 1, e veio %d", st.Scene.Number)
 	}
-	closedScene(st)
-	openedScene(st, SceneAction)
+	must(appliedTo(st)(EndScene(st)))
+	must(appliedTo(st)(StartScene(st, SceneAction)))
 	if st.Scene.Number != 2 {
 		t.Errorf("a cena depois da primeira é a 2, e veio %d", st.Scene.Number)
 	}
-	closedScene(st)
+	must(appliedTo(st)(EndScene(st)))
 	if st.InScene() {
 		t.Error("encerrada, não há cena em curso")
 	}
@@ -59,8 +59,8 @@ func TestEachSceneIsNumberedInSequence(t *testing.T) {
 // Começar uma cena com outra em curso é isso, e não um erro: a anterior acaba.
 func TestStartingASceneInterruptsTheOneInPlay(t *testing.T) {
 	st := EmptyRuntimeState()
-	openedScene(st, SceneRoleplay)
-	openedScene(st, SceneAction)
+	must(appliedTo(st)(StartScene(st, SceneRoleplay)))
+	must(appliedTo(st)(StartScene(st, SceneAction)))
 	if st.Scene.Kind != SceneAction || st.Scene.Number != 2 {
 		t.Errorf("a corte virou combate: cena 2, de ação — e veio %+v", st.Scene)
 	}
@@ -72,9 +72,9 @@ func TestStartingASceneInterruptsTheOneInPlay(t *testing.T) {
 func TestEndingASceneKeepsTheQueue(t *testing.T) {
 	st := EmptyRuntimeState()
 	st.Initiative = []InitiativeEntry{{ID: "a", Label: "Arwen"}}
-	openedScene(st, SceneAction)
+	must(appliedTo(st)(StartScene(st, SceneAction)))
 	st.Round, st.TurnIndex, st.TurnsTaken = 3, 0, 7
-	closedScene(st)
+	must(appliedTo(st)(EndScene(st)))
 	if len(st.Initiative) != 1 {
 		t.Error("encerrar não esvazia a fila — quem esvazia é o recomeçar do combate")
 	}

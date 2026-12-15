@@ -15,7 +15,7 @@ func aQueue(t *testing.T) *SessionRuntimeState {
 		{ID: "ogro", Label: "Ogro", Type: "npc", Initiative: 9,
 			HpCurrent: PtrInt64(30), HpMax: PtrInt64(30)},
 	}
-	openedScene(st, SceneAction)
+	must(appliedTo(st)(StartScene(st, SceneAction)))
 	st.TurnIndex = 0
 	return st
 }

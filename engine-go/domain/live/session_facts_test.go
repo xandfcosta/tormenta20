@@ -20,30 +20,32 @@ func TestTheQueueFactsReplayToTheSessionTheGesturesLeft(t *testing.T) {
 		{ID: "a", Label: "Kael", Initiative: 18, Type: "character", CharacterID: PtrInt64(1)},
 		{ID: "b", Label: "Ogro", Initiative: 12, Type: "npc"},
 	}
-	openedScene(before, SceneAction)
+	must(appliedTo(before)(StartScene(before, SceneAction)))
 	before.Round, before.TurnIndex = 2, 1
 
 	session := CloneState(before)
 	timeline := []SessionFact{SessionGenesis{State: *CloneState(before)}}
-	record := func(fact SessionFact, err error) {
+	record := func(facts []SessionFact, err error) {
 		t.Helper()
 		if err != nil {
 			t.Fatalf("decidir o fato: %v", err)
 		}
-		if err := ApplySessionFact(session, fact); err != nil {
-			t.Fatalf("aplicar o fato %s: %v", fact.FactKind(), err)
+		for _, fact := range facts {
+			if err := ApplySessionFact(session, fact); err != nil {
+				t.Fatalf("aplicar o fato %s: %v", fact.FactKind(), err)
+			}
 		}
-		timeline = append(timeline, fact)
+		timeline = append(timeline, facts...)
 	}
 	drawn := 0
 	newID := func() string { drawn++; return fmt.Sprintf("sorteado-%d", drawn) }
 
-	record(NewEntryJoined(session, InitiativeEntry{Label: "Ogro", Initiative: 15, Type: "npc"}, newID))
-	record(CharacterEntryFact(session, InitiativeEntry{Label: "Kael", Initiative: 9, Type: "character", CharacterID: PtrInt64(1)}, newID))
-	record(CharacterEntryFact(session, InitiativeEntry{Label: "Lin", Initiative: 11, Type: "character", CharacterID: PtrInt64(2)}, newID))
+	record(JoinQueue(session, InitiativeEntry{Label: "Ogro", Initiative: 15, Type: "npc"}, newID))
+	record(JoinQueueAsCharacter(session, InitiativeEntry{Label: "Kael", Initiative: 9, Type: "character", CharacterID: PtrInt64(1)}, newID))
+	record(JoinQueueAsCharacter(session, InitiativeEntry{Label: "Lin", Initiative: 11, Type: "character", CharacterID: PtrInt64(2)}, newID))
 	hp := int64(3)
-	record(EntryPatched{EntryID: "b", Patch: EntryPatch{HpCurrent: &hp}}, nil)
-	record(EntryLeft{EntryID: "a"}, nil)
+	record(PatchEntry(session, "b", EntryPatch{HpCurrent: &hp}))
+	record(LeaveQueue(session, "a"))
 
 	// O CONTROLE: sem as decisões acontecerem, a comparação abaixo passaria
 	// com uma linha do tempo que não testou nada.
@@ -107,35 +109,10 @@ func TestTheDeliveryOrderStaysOutOfTheStoredSession(t *testing.T) {
 	}
 }
 
-// appliedTo decide e aplica, como o gesto faz: a regra devolve o fato, e o estado só muda pelo `applyTo` dele.
-//
-//	err := appliedTo(st)(MarkExtendedTest(st, "t", "", ExtendedSuccess))
-func appliedTo(st *SessionRuntimeState) func(SessionFact, error) error {
-	return func(fact SessionFact, err error) error {
-		if err != nil {
-			return err
-		}
-		return fact.applyTo(st)
-	}
-}
-
-// openedScene começa a cena como o gesto: decide os fatos e aplica. É a montagem de quase todo teste daqui; a
-// regra decide sobre este mesmo estado, então um fato recusado é defeito dela, e o pânico diz qual.
-func openedScene(st *SessionRuntimeState, kind SceneKind) {
-	for _, fact := range StartScene(st, kind) {
-		if err := fact.applyTo(st); err != nil {
-			panic(fmt.Sprintf("começar a cena %q: %v", kind, err))
-		}
-	}
-}
-
-// closedScene encerra a cena como o gesto; fora de cena não há o que encerrar.
-func closedScene(st *SessionRuntimeState) {
-	closed, open := EndScene(st)
-	if !open {
-		return
-	}
-	if err := closed.applyTo(st); err != nil {
-		panic(fmt.Sprintf("encerrar a cena: %v", err))
+// must é a montagem que não pode falhar: a regra decide sobre o mesmo estado em que o fato se aplica, então a recusa
+// é defeito dela, e o pânico diz qual.
+func must(err error) {
+	if err != nil {
+		panic(err)
 	}
 }

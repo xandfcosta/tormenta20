@@ -16,7 +16,7 @@ func (st *Store) OpenExtendedTest(ctx context.Context, sessionID int64, name str
 	id := st.newID()
 	return st.record(ctx, sessionID, events.SessionChanged{SessionID: sessionID},
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			return decided(live.OpenExtendedTest(s, id, name, required, each))
+			return live.OpenExtendedTest(s, id, name, required, each)
 		})
 }
 
@@ -24,7 +24,7 @@ func (st *Store) OpenExtendedTest(ctx context.Context, sessionID int64, name str
 func (st *Store) MarkExtendedTest(ctx context.Context, sessionID int64, testID, entryID, kind string) (*live.SessionRuntimeState, error) {
 	return st.record(ctx, sessionID, events.SessionChanged{SessionID: sessionID},
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			return decided(live.MarkExtendedTest(s, testID, entryID, kind))
+			return live.MarkExtendedTest(s, testID, entryID, kind)
 		})
 }
 
@@ -32,7 +32,7 @@ func (st *Store) MarkExtendedTest(ctx context.Context, sessionID int64, testID, 
 func (st *Store) UndoExtendedMark(ctx context.Context, sessionID int64) (*live.SessionRuntimeState, error) {
 	return st.record(ctx, sessionID, events.SessionChanged{SessionID: sessionID},
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			return decided(live.UndoExtendedMark(s))
+			return live.UndoExtendedMark(s)
 		})
 }
 
@@ -40,6 +40,6 @@ func (st *Store) UndoExtendedMark(ctx context.Context, sessionID int64) (*live.S
 func (st *Store) CloseExtendedTest(ctx context.Context, sessionID int64, testID string) (*live.SessionRuntimeState, error) {
 	return st.record(ctx, sessionID, events.SessionChanged{SessionID: sessionID},
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			return decided(live.CloseExtendedTest(s, testID))
+			return live.CloseExtendedTest(s, testID)
 		})
 }

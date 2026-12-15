@@ -26,6 +26,24 @@ type SessionFact interface {
 	applyTo(st *SessionRuntimeState) error
 }
 
+// appliedTo aplica, em ordem, os fatos que uma regra decidiu, como o gesto faz: o estado só muda pelo `applyTo`
+// deles. A recusa da regra volta sem mudar nada.
+//
+//	err := appliedTo(st)(MarkExtendedTest(st, "t", "", ExtendedSuccess))
+func appliedTo(st *SessionRuntimeState) func([]SessionFact, error) error {
+	return func(facts []SessionFact, err error) error {
+		if err != nil {
+			return err
+		}
+		for _, fact := range facts {
+			if err := fact.applyTo(st); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+}
+
 // ApplySessionFact muda o estado pelo fato — no gesto, logo depois de decidi-lo,
 // e no replay.
 func ApplySessionFact(st *SessionRuntimeState, fact SessionFact) error {
@@ -52,15 +70,17 @@ type EntryJoined struct {
 
 func (EntryJoined) FactKind() string { return "entry-joined" }
 
-// NewEntryJoined decide a entrada: recusa a fila cheia, numera o rótulo
+// JoinQueue decide a entrada: recusa a fila cheia, numera o rótulo
 // repetido e sorteia o id.
-func NewEntryJoined(st *SessionRuntimeState, input InitiativeEntry, newID func() string) (EntryJoined, error) {
+//
+// Fato: `EntryJoined`.
+func JoinQueue(st *SessionRuntimeState, input InitiativeEntry, newID func() string) ([]SessionFact, error) {
 	if len(st.Initiative) >= InitiativeMaxEntries {
-		return EntryJoined{}, fmt.Errorf("Initiative tracker is full (max %d entries)", InitiativeMaxEntries)
+		return nil, fmt.Errorf("Initiative tracker is full (max %d entries)", InitiativeMaxEntries)
 	}
 	input.Label = numberedLabel(st, input.Label)
 	input.ID = newID()
-	return EntryJoined{Entry: input}, nil
+	return []SessionFact{EntryJoined{Entry: input}}, nil
 }
 
 // applyTo acrescenta, reordena e preserva quem está na vez.
@@ -72,23 +92,31 @@ func (f EntryJoined) applyTo(st *SessionRuntimeState) error {
 	return nil
 }
 
-// CharacterEntryFact decide o que é pôr um personagem na fila: a entrada, ou —
+// JoinQueueAsCharacter decide o que é pôr um personagem na fila: a entrada, ou —
 // se ele já está nela — só a iniciativa nova, que é a rerrolagem, mantendo os
 // PV e PM do meio do combate.
-func CharacterEntryFact(st *SessionRuntimeState, input InitiativeEntry, newID func() string) (SessionFact, error) {
+//
+// Fato: `EntryPatched` (a rerrolagem) ou `EntryJoined`.
+func JoinQueueAsCharacter(st *SessionRuntimeState, input InitiativeEntry, newID func() string) ([]SessionFact, error) {
 	if input.CharacterID != nil {
 		for _, entry := range st.Initiative {
 			if entry.CharacterID != nil && *entry.CharacterID == *input.CharacterID {
 				initiative := input.Initiative
-				return EntryPatched{EntryID: entry.ID, Patch: EntryPatch{Initiative: &initiative}}, nil
+				return []SessionFact{EntryPatched{EntryID: entry.ID, Patch: EntryPatch{Initiative: &initiative}}}, nil
 			}
 		}
 	}
-	joined, err := NewEntryJoined(st, input, newID)
-	if err != nil {
-		return nil, err
+	return JoinQueue(st, input, newID)
+}
+
+// PatchEntry decide o remendo parcial numa linha da fila. A linha tem de estar nela.
+//
+// Fato: `EntryPatched`.
+func PatchEntry(st *SessionRuntimeState, entryID string, patch EntryPatch) ([]SessionFact, error) {
+	if FindEntryIndex(st, entryID) < 0 {
+		return nil, fmt.Errorf("a linha %q não está na fila", entryID)
 	}
-	return joined, nil
+	return []SessionFact{EntryPatched{EntryID: entryID, Patch: patch}}, nil
 }
 
 // EntryPatched é o remendo parcial numa linha da fila.
@@ -146,6 +174,16 @@ func (f EntryPatched) applyTo(st *SessionRuntimeState) error {
 		restoreTurn(st, onTurn)
 	}
 	return nil
+}
+
+// LeaveQueue decide a saída da linha da fila. A linha tem de estar nela.
+//
+// Fato: `EntryLeft`.
+func LeaveQueue(st *SessionRuntimeState, entryID string) ([]SessionFact, error) {
+	if FindEntryIndex(st, entryID) < 0 {
+		return nil, fmt.Errorf("a linha %q não está na fila", entryID)
+	}
+	return []SessionFact{EntryLeft{EntryID: entryID}}, nil
 }
 
 // EntryLeft é a linha que saiu da fila.

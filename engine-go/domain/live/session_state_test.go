@@ -33,7 +33,7 @@ func itoa(n int) string {
 // é fora de cena, que é o estado de uma sessão recém-aberta.
 func cenaEmCurso() *SessionRuntimeState {
 	st := EmptyRuntimeState()
-	openedScene(st, SceneAction)
+	must(appliedTo(st)(StartScene(st, SceneAction)))
 	return st
 }
 
@@ -601,7 +601,7 @@ func TestOffSceneTheTrackerDoesNotReachTheTable(t *testing.T) {
 		t.Fatalf("em cena o jogador perdeu a fila: %+v", inScene)
 	}
 
-	closedScene(st)
+	must(appliedTo(st)(EndScene(st)))
 
 	outside := RedactForPlayers(st)
 	if len(outside.Initiative) != 0 {
@@ -635,7 +635,7 @@ func TestWithoutASceneTheTurnDoesNotAdvance(t *testing.T) {
 		t.Fatalf("avançou fora de cena: %+v", st)
 	}
 	// E anda assim que a cena começa, pelo mesmo clique.
-	openedScene(st, SceneAction)
+	must(appliedTo(st)(StartScene(st, SceneAction)))
 	AdvanceTurn(st)
 	if st.TurnIndex != 0 || st.Round != 1 {
 		t.Fatalf("em cena o avanço parou de funcionar: %+v", st)

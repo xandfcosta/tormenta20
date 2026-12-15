@@ -285,11 +285,12 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   não reescreve o passado. Há duas formas:
   - **A regra DECIDE o fato** (a fila, com o id sorteado e o rótulo numerado;
     o teste estendido; o perigo complexo aberto; a marca na fila; a cena e as
-    marcas dela): ela confere e devolve o fato com nome de jogo, sem mudar o
-    estado, e o `Store` o grava pelo `record`. A regra que pode não ter o que
-    decidir (fora de cena o Até Acertar não conta) diz isso num segundo valor,
-    e a que decide mais de um devolve a lista (começar a cena com outra aberta
-    encerra a aberta antes, e grava os dois). O `applyTo` é o único
+    marcas dela): ela confere e devolve a LISTA de fatos com nome de jogo, sem
+    mudar o estado, e o `Store` a passa direto ao `record`. Toda regra tem essa
+    forma: a lista vazia é "não há o que decidir" (fora de cena o Até Acertar
+    não conta), e a de dois fatos é o gesto que diz duas coisas (começar a cena
+    com outra aberta encerra a aberta antes). O fato que a regra decide está
+    no comentário dela, e não na assinatura. O `applyTo` é o único
     lugar que muda o estado, no gesto e ao refazer, e por isso os dois não
     têm como divergir.
   - **A regra muda uma cópia** (passar a vez, atacar): o fato é o

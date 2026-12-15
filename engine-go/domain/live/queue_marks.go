@@ -75,29 +75,33 @@ type DueRoll struct {
 
 // MarkEntry decide a marca da última magia conjurada que deixa marca (`Markable`) na linha. A mesma magia marcada de
 // novo troca a marca antiga: é a conjuração nova, com os aumentos dela.
-func MarkEntry(st *SessionRuntimeState, entryID string) (EntryMarked, error) {
+//
+// Fato: `EntryMarked`.
+func MarkEntry(st *SessionRuntimeState, entryID string) ([]SessionFact, error) {
 	if st.Markable == nil {
-		return EntryMarked{}, fmt.Errorf("nenhuma magia conjurada nesta sessão deixa marca na criatura atingida")
+		return nil, fmt.Errorf("nenhuma magia conjurada nesta sessão deixa marca na criatura atingida")
 	}
 	if findEntry(st, entryID) == nil {
-		return EntryMarked{}, fmt.Errorf("a linha %q não está na fila", entryID)
+		return nil, fmt.Errorf("a linha %q não está na fila", entryID)
 	}
 	mark := *st.Markable
 	mark.Parts = slices.Clone(mark.Parts)
 	mark.Bonuses = slices.Clone(mark.Bonuses)
-	return EntryMarked{EntryID: entryID, Mark: mark}, nil
+	return []SessionFact{EntryMarked{EntryID: entryID, Mark: mark}}, nil
 }
 
 // UnmarkEntry decide tirar da linha a marca que veio desta origem.
-func UnmarkEntry(st *SessionRuntimeState, entryID, source string) (EntryUnmarked, error) {
+//
+// Fato: `EntryUnmarked`.
+func UnmarkEntry(st *SessionRuntimeState, entryID, source string) ([]SessionFact, error) {
 	entry := findEntry(st, entryID)
 	if entry == nil {
-		return EntryUnmarked{}, fmt.Errorf("a linha %q não está na fila", entryID)
+		return nil, fmt.Errorf("a linha %q não está na fila", entryID)
 	}
 	if !slices.ContainsFunc(entry.Marks, func(m QueueMark) bool { return m.Source == source }) {
-		return EntryUnmarked{}, fmt.Errorf("%s não está marcado com %s", entry.Label, source)
+		return nil, fmt.Errorf("%s não está marcado com %s", entry.Label, source)
 	}
-	return EntryUnmarked{EntryID: entryID, Source: source}, nil
+	return []SessionFact{EntryUnmarked{EntryID: entryID, Source: source}}, nil
 }
 
 // countTheMarksOfTheTurn gasta um turno de cada marca contada de quem acabou de entrar na vez, e tira a que já
