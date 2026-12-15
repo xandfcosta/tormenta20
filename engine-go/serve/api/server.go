@@ -51,13 +51,13 @@ type Server struct {
 	cfg     config.Config
 	db      *sql.DB
 	queries *sqlcgen.Queries
-	// gestures é a transação do gesto, uma para o servidor inteiro: todo caso de uso que grava a recebe.
-	gestures journal.Gestures
-	catalogs *engine.Catalogs       // nulo só na bancada que o desliga de propósito
-	sessions *session.Store         // a fila e a cena de cada sessão, em memória
-	boards   *boards.Store          // os tabuleiros táticos vivos por sessão
-	presence *live.PresenceRegistry // quem está online em cada sala
-	sse      *live.SSEHub           // os leitores SSE por sessão e papel
+	// gestureTx é a transação do gesto, uma para o servidor inteiro: todo caso de uso que grava a recebe.
+	gestureTx journal.GestureTx
+	catalogs  *engine.Catalogs       // nulo só na bancada que o desliga de propósito
+	sessions  *session.Store         // a fila e a cena de cada sessão, em memória
+	boards    *boards.Store          // os tabuleiros táticos vivos por sessão
+	presence  *live.PresenceRegistry // quem está online em cada sala
+	sse       *live.SSEHub           // os leitores SSE por sessão e papel
 	// bus é o barramento: o que acontece numa mesa vira notícia tipada, e quem
 	// desenha cena escuta.
 	bus  *events.Bus
@@ -173,7 +173,7 @@ func (sr sheetRules) remeasurePieces(ctx context.Context, characterID int64) {
 	if len(sessions) == 0 {
 		return
 	}
-	movement, err := boards.MovementOf(ctx, journal.QueriesOf(ctx, sr.queries), sr.catalogs, characterID)
+	movement, err := boards.MovementOf(ctx, sr.gestureTx.Queries(ctx), sr.catalogs, characterID)
 	if err != nil {
 		slog.Warn("tabuleiro: ficha não medida para as peças", "character_id", characterID, "err", err)
 		return
@@ -226,8 +226,10 @@ func newServer(cfg config.Config, database *sql.DB, q *sqlcgen.Queries, catalogs
 	// mesma conexão, e o que as separa é o motivo de mudar, não o número de
 	// structs.
 	engineOfNow := func() *engine.Catalogs { return srv.catalogs }
+	// A TRANSAÇÃO DO GESTO, uma para o servidor inteiro: todo caso de uso que grava a recebe.
+	gestureTx := journal.NewGestureTx(database, q)
 	// A FICHA GRAVADA AVISA: fora da transação, na hora; dentro dela, depois do commit (`touched`).
-	fromSheet := sheetVitals{q: q, catalogs: engineOfNow, touched: func(_ context.Context, characterID int64) {
+	fromSheet := sheetVitals{gestureTx: gestureTx, catalogs: engineOfNow, touched: func(_ context.Context, characterID int64) {
 		bus.Publish(events.CharacterChanged{CharacterID: characterID})
 	}}
 	// E A UNIDADE MEDE AS PEÇAS de novo, depois do commit: a vez que passa derruba o voo sustentado que
@@ -242,9 +244,9 @@ func newServer(cfg config.Config, database *sql.DB, q *sqlcgen.Queries, catalogs
 	}
 	// A UNIDADE DE TRABALHO de um gesto da mesa (ALE-373). O contorno dela é do
 	// caso de uso; daqui vai só o que o hospedeiro sabe: como montar as portas
-	// da ficha a partir de um caderno de consultas.
-	units := session.NewUnits(database, q, func(inTx *sqlcgen.Queries, afterCommit func(func())) (live.SheetVitals, live.SheetTurnEffects) {
-		ports := sheetVitals{q: inTx, catalogs: engineOfNow, touched: func(ctx context.Context, characterID int64) {
+	// da ficha.
+	units := session.NewUnits(gestureTx, func(afterCommit func(func())) (live.SheetVitals, live.SheetTurnEffects) {
+		ports := sheetVitals{gestureTx: gestureTx, catalogs: engineOfNow, touched: func(ctx context.Context, characterID int64) {
 			afterCommit(func() {
 				bus.Publish(events.CharacterChanged{CharacterID: characterID})
 				piecesOf(ctx, characterID)
@@ -256,14 +258,14 @@ func newServer(cfg config.Config, database *sql.DB, q *sqlcgen.Queries, catalogs
 		liveStreamsClosing: make(chan struct{}),
 		revision:           buildRevision(),
 		cfg:                cfg, db: database, queries: q, catalogs: catalogs, backupWhen: backupWhen,
-		gestures: journal.NewGestures(database, q),
-		log:      slog.Default(),
+		gestureTx: gestureTx,
+		log:       slog.Default(),
 		// Lido UMA vez, no boot: o dígito do endereço vem do `os.Stat`, e
 		// refazê-lo por requisição seria ir ao disco para responder um cabeçalho.
 		book:     openServedBook(cfg),
-		sessions: session.NewStore(session.NewSnapshots(q), units, live.NewUUID, fromSheet, fromSheet, bus),
+		sessions: session.NewStore(session.NewSnapshots(gestureTx), units, live.NewUUID, fromSheet, fromSheet, bus),
 		units:    units,
-		boards:   boards.NewStore(database, boards.NewSnapshots, q, live.NewUUID, bus),
+		boards:   boards.NewStore(gestureTx, boards.NewSnapshots, live.NewUUID, bus),
 		bus:      bus,
 		presence: live.NewPresenceRegistry(),
 		sse:      live.NewSSEHub(),
@@ -293,13 +295,13 @@ func (s *Server) primeCatalogs(catalogs *engine.Catalogs) {
 // boardGestures são os gestos que escrevem no tabuleiro E na fila, e que por
 // isso abrem a unidade de trabalho (ALE-376).
 func (s *Server) boardGestures() boards.Gestures {
-	return boards.NewGestures(s.boards, s.sessions, s.units, session.NewAccess(s.queries))
+	return boards.NewGestures(s.boards, s.sessions, s.units, session.NewAccess(s.gestureTx))
 }
 
 // combatRoster diz quem está por trás de uma linha da fila — a ficha, o verbete ou o bloco —, e é montado AQUI só:
 // o golpe e a Mesa (a imunidade às condições) leem a natureza do mesmo leitor.
 func (s *Server) combatRoster() combat.Roster {
-	return combat.NewRoster(s.queries, s.catalogs)
+	return combat.NewRoster(s.gestureTx, s.catalogs)
 }
 
 // combatStrike é o caso de uso de ATACAR.
@@ -331,18 +333,18 @@ func (s *Server) rollDie(faces int) (int, error) {
 // de nada — ela existe abaixo daqui, e quem a usa (esta casa e a cena) a importa
 // direto.
 func (s *Server) initiativeQueue() initiative.Queue {
-	return initiative.NewQueue(s.queries, s.catalogs, s.sessions)
+	return initiative.NewQueue(s.gestureTx, s.catalogs, s.sessions)
 }
 
 // characterBirths é o caso de uso do nascimento, montado com o que o servidor
 // tem — inclusive o `*sql.DB`, porque aqui a TRANSAÇÃO é do caso de uso.
 func (s *Server) characterBirths() character.Births {
-	return character.NewBirths(s.gestures, s.catalogs)
+	return character.NewBirths(s.gestureTx, s.catalogs)
 }
 
 // characterPlays são os gestos da ficha em jogo, montados com o mesmo trio.
 func (s *Server) characterPlays() character.Plays {
-	return character.NewPlays(s.gestures, s.catalogs, s.rollDie)
+	return character.NewPlays(s.gestureTx, s.catalogs, s.rollDie)
 }
 
 // sessionAccess é a TRAVA de quem alcança campanha e sessão, montada com o que
@@ -351,43 +353,43 @@ func (s *Server) characterPlays() character.Plays {
 // campaignCast é o ELENCO de NPCs de uma campanha, montado com a mesma TRAVA
 // que os outros gestos da campanha usam.
 func (s *Server) campaignCast() campaign.Cast {
-	return campaign.NewCast(s.queries, s.sessionAccess(), s.bus)
+	return campaign.NewCast(s.gestureTx, s.sessionAccess(), s.bus)
 }
 
 // campaignDirectory é o acervo de campanhas: quais existem para quem pede.
 func (s *Server) campaignDirectory() campaign.Directory {
-	return campaign.NewDirectory(s.queries)
+	return campaign.NewDirectory(s.gestureTx)
 }
 
 // campaignLifecycle é o ciclo de uma campanha: abrir, renomear, cunhar convite,
 // escolher as regras opcionais. Ele recebe a TRAVA e autoriza sozinho.
 func (s *Server) campaignLifecycle() campaign.Lifecycle {
-	return campaign.NewLifecycle(s.db, s.queries, s.sessionAccess(), s.sessionLifecycle(), s.bus)
+	return campaign.NewLifecycle(s.gestureTx, s.sessionAccess(), s.sessionLifecycle(), s.bus)
 }
 
 // campaignSeating senta alguém à mesa: as travas, a cópia do herói e o membro.
 func (s *Server) campaignSeating() campaign.Seating {
-	return campaign.NewSeating(s.db, s.queries, s.bus)
+	return campaign.NewSeating(s.gestureTx, s.bus)
 }
 
 func (s *Server) sessionAccess() session.Access {
-	return session.NewAccess(s.queries)
+	return session.NewAccess(s.gestureTx)
 }
 
 func (s *Server) restParty() rest.Party {
-	return rest.NewParty(s.queries, s.sessions, s.catalogs, s.characterPlays(), s.bus)
+	return rest.NewParty(s.gestureTx, s.sessions, s.catalogs, s.characterPlays(), s.bus)
 }
 
 // sessionLifecycle é o ciclo com TODOS os mapas por sessão do processo: a fila
 // (que ele já tem), os tabuleiros, e a memória efêmera da Mesa. Um mapa que fique
 // fora desta lista sobrevive à sessão que o continha (ALE-377).
 func (s *Server) sessionLifecycle() session.Lifecycle {
-	return session.NewLifecycle(s.db, s.queries, s.sessions, s.bus, s.tableMemory)
+	return session.NewLifecycle(s.gestureTx, s.sessions, s.bus, s.tableMemory)
 }
 
 // sceneCore é montado por chamada e não guardado num campo: são três ponteiros
 // copiados, e um campo daria ao `*Server` mais uma coisa para manter
 // consistente com ele mesmo.
 func (s *Server) sceneCore() sceneCore {
-	return sceneCore{gestures: s.gestures, catalogs: s.catalogs, book: s.book.address, backupWhen: s.backupWhen}
+	return sceneCore{gestureTx: s.gestureTx, catalogs: s.catalogs, book: s.book.address, backupWhen: s.backupWhen}
 }

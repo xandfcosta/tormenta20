@@ -74,7 +74,7 @@ type serverInfo struct {
 // depois que as quatro responderam, então não há estado "carregando" para
 // desenhar.
 func (s Scene) loadAdmin(ctx context.Context, meID int64) (adminView, error) {
-	rows, err := s.deps.Gestures().Queries(ctx).ListUsersWithCounts(ctx)
+	rows, err := s.deps.GestureTx().Queries(ctx).ListUsersWithCounts(ctx)
 	if err != nil {
 		return adminView{}, err
 	}
@@ -92,7 +92,7 @@ func (s Scene) loadAdmin(ctx context.Context, meID int64) (adminView, error) {
 		})
 	}
 
-	invites, err := s.deps.Gestures().Queries(ctx).ListOpenAccountInvites(ctx, dbvalue.NowISO())
+	invites, err := s.deps.GestureTx().Queries(ctx).ListOpenAccountInvites(ctx, dbvalue.NowISO())
 	if err != nil {
 		return adminView{}, err
 	}
@@ -108,7 +108,7 @@ func (s Scene) loadAdmin(ctx context.Context, meID int64) (adminView, error) {
 		})
 	}
 
-	count, err := s.deps.Gestures().Queries(ctx).TableCounts(ctx)
+	count, err := s.deps.GestureTx().Queries(ctx).TableCounts(ctx)
 	if err != nil {
 		return adminView{}, err
 	}

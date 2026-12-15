@@ -224,7 +224,7 @@ func (p Plays) UsePower(
 	if scope == "" && spec.Grant == nil && hpPaid == nil {
 		// Sem limite COBRADO, sem concessão e sem PV não há contador nem efeito, e sobra
 		// uma escrita só: a transação seria um bloqueio que ninguém pediu.
-		return nil, chargeMp(ctx, p.gestures.Queries(ctx), p.catalogs, row, cost)
+		return nil, chargeMp(ctx, p.gestureTx.Queries(ctx), p.catalogs, row, cost)
 	}
 	if err := p.inTx(ctx, "usar o poder "+spec.ID, func(ctx context.Context, q *sqlcgen.Queries) error {
 		if err := chargeMp(ctx, q, p.catalogs, row, cost); err != nil {
@@ -302,7 +302,7 @@ func chargeMp(
 // falha: um "abrir a transação" sem o gesto não diz qual dos três estourou. O corpo recebe o contexto DO GESTO
 // porque o de fora não o carrega: o fato da ficha gravado por ele sairia fora da transação.
 func (p Plays) inTx(ctx context.Context, which string, body func(context.Context, *sqlcgen.Queries) error) error {
-	return p.gestures.Do(ctx, which, func(ctx context.Context) error { return body(ctx, p.gestures.Queries(ctx)) })
+	return p.gestureTx.Do(ctx, which, func(ctx context.Context) error { return body(ctx, p.gestureTx.Queries(ctx)) })
 }
 
 // stanceOfFlag acha a ativação da postura pela flag que ela acende.
@@ -347,7 +347,7 @@ func (p Plays) grantedEffectIDs(
 	if len(fromFlag) == 0 {
 		return nil, nil
 	}
-	effects, err := p.gestures.Queries(ctx).ListActiveEffectsByCharacter(ctx, row.ID)
+	effects, err := p.gestureTx.Queries(ctx).ListActiveEffectsByCharacter(ctx, row.ID)
 	if err != nil {
 		return nil, fmt.Errorf("ler os efeitos da ficha %d: %w", row.ID, err)
 	}
@@ -442,7 +442,7 @@ func (p Plays) OpenTheImpulsiveGuard(ctx context.Context, characterID int64) err
 
 // writeTheGuard grava uma guarda aberta, que a volta da vez de quem a abriu expira.
 func (p Plays) writeTheGuard(ctx context.Context, characterID int64, effectID string, mods []engine.Modifier) error {
-	if _, err := p.gestures.Queries(ctx).UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
+	if _, err := p.gestureTx.Queries(ctx).UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
 		Characterid: characterID, Source: "rule", Catalogid: effectID,
 		Scope: engine.OwnTurnScope(), Modifiers: sheet.ModifiersColumn(mods), Createdat: dbvalue.NowISO(),
 	}); err != nil {

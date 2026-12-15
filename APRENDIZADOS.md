@@ -1137,9 +1137,11 @@ na `main` antes da mudança: um em cada sete pedidos que gravam saía em dois
 ou mais commits, e o confirmar do ataque chegava a oito. O dono decidiu pelo
 princípio, "uma ação, um commit": vários commits numa ação deixam o servidor
 inconsistente quando um tropeça no meio. Hoje há um caminho só, o
-`journal.InGesture`, que se marca fechado depois do commit; a unidade da
-sessão, o tabuleiro, a ficha e a campanha o reusam. Ver "O diário" no
-`engine-go/docs/infra.md`.
+`journal.GestureTx`, que se marca fechado depois do commit; a unidade da
+sessão, o tabuleiro, a ficha e a campanha o reusam. Na revisão seguinte o
+dono foi além: o par banco + caderno, que cada pacote carregava para abrir
+o gesto e pedir à mão o caderno dele, virou esse valor só, injetado. Ver "O
+diário" no `engine-go/docs/infra.md`.
 
 ### A ficha no diário pelas linhas gravadas foi desfeita (2026-12)
 

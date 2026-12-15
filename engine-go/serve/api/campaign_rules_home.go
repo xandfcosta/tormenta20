@@ -1,8 +1,6 @@
 package api
 
-import (
-	"t20engine/infra/db/sqlcgen"
-)
+import "t20engine/infra/journal"
 
 // O QUE SOBROU DAS REGRAS DE CAMPANHA (ALE-348).
 //
@@ -18,9 +16,9 @@ import (
 // `sqlcgen.Campaign`, e um receptor `c` aqui faz o compilador reclamar de
 // `c.Ownerid` num tipo que não tem dono.
 type campaignRules struct {
-	queries *sqlcgen.Queries
+	gestureTx journal.GestureTx
 }
 
 func (s *Server) campaignRules() campaignRules {
-	return campaignRules{queries: s.queries}
+	return campaignRules{gestureTx: s.gestureTx}
 }

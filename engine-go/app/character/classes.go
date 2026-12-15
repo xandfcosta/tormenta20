@@ -21,7 +21,7 @@ func (p Plays) EnterClass(ctx context.Context, row sqlcgen.Character, class stri
 	if !slices.ContainsFunc(classes, func(c book.Class) bool { return c.Name == class }) {
 		return fmt.Errorf("%s não é uma classe do livro", class)
 	}
-	dto, err := sheet.Load(ctx, p.gestures.Queries(ctx), p.catalogs, row)
+	dto, err := sheet.Load(ctx, p.gestureTx.Queries(ctx), p.catalogs, row)
 	if err != nil {
 		return err
 	}
@@ -54,13 +54,13 @@ func (p Plays) EnterClass(ctx context.Context, row sqlcgen.Character, class stri
 	}
 	projected := dto
 	projected.Classes = append(slices.Clone(dto.Classes), sheet.ClassDTO{ClassName: class, Level: 1})
-	return sheet.FollowMaximumChange(ctx, p.gestures.Queries(ctx), dto, projected)
+	return sheet.FollowMaximumChange(ctx, p.gestureTx.Queries(ctx), dto, projected)
 }
 
 // LeaveClass tira da ficha uma classe que está no 1º nível. Quem diz se ela pode sair é o
 // `sheet.ClassCanLeave`.
 func (p Plays) LeaveClass(ctx context.Context, row sqlcgen.Character, class string) error {
-	dto, err := sheet.Load(ctx, p.gestures.Queries(ctx), p.catalogs, row)
+	dto, err := sheet.Load(ctx, p.gestureTx.Queries(ctx), p.catalogs, row)
 	if err != nil {
 		return err
 	}

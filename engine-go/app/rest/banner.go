@@ -9,7 +9,6 @@ import (
 	"t20engine/domain/book"
 	"t20engine/domain/live"
 	"t20engine/domain/sheet"
-	"t20engine/infra/journal"
 )
 
 // GiveBanner entrega o Estandarte (p54) do cavaleiro a UM aliado que o mestre diz que
@@ -47,22 +46,22 @@ func (p Party) GiveBanner(
 	if spec == nil || spec.Grant == nil {
 		return nil, fmt.Errorf("o Estandarte não está no catálogo")
 	}
-	knightRow, err := journal.QueriesOf(ctx, p.queries).GetCharacter(ctx, knightID)
+	knightRow, err := p.gestureTx.Queries(ctx).GetCharacter(ctx, knightID)
 	if err != nil {
 		return nil, fmt.Errorf("ler o cavaleiro %d: %w", knightID, err)
 	}
-	knight, err := sheet.Load(ctx, journal.QueriesOf(ctx, p.queries), p.scopes.catalogs, knightRow)
+	knight, err := sheet.Load(ctx, p.gestureTx.Queries(ctx), p.scopes.catalogs, knightRow)
 	if err != nil {
 		return nil, fmt.Errorf("montar a ficha de %s: %w", knightRow.Name, err)
 	}
 	if !sheet.OwnsActivation(knight, *spec) {
 		return nil, fmt.Errorf("%s não tem o Estandarte: %w", knightRow.Name, app.ErrRefused)
 	}
-	allyRow, err := journal.QueriesOf(ctx, p.queries).GetCharacter(ctx, allyID)
+	allyRow, err := p.gestureTx.Queries(ctx).GetCharacter(ctx, allyID)
 	if err != nil {
 		return nil, fmt.Errorf("ler o aliado %d: %w", allyID, err)
 	}
-	ally, err := sheet.Load(ctx, journal.QueriesOf(ctx, p.queries), p.scopes.catalogs, allyRow)
+	ally, err := sheet.Load(ctx, p.gestureTx.Queries(ctx), p.scopes.catalogs, allyRow)
 	if err != nil {
 		return nil, fmt.Errorf("montar a ficha de %s: %w", allyRow.Name, err)
 	}

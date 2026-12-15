@@ -11,7 +11,6 @@ import (
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/journal"
 )
 
@@ -23,12 +22,12 @@ import (
 // `Combatant` — juntar as três aqui é o que impede o `if` de procedência de
 // aparecer espalhado por quem usa.
 type Roster struct {
-	queries  *sqlcgen.Queries
-	catalogs *engine.Catalogs
+	gestureTx journal.GestureTx
+	catalogs  *engine.Catalogs
 }
 
-func NewRoster(q *sqlcgen.Queries, catalogs *engine.Catalogs) Roster {
-	return Roster{queries: q, catalogs: catalogs}
+func NewRoster(gestureTx journal.GestureTx, catalogs *engine.Catalogs) Roster {
+	return Roster{gestureTx: gestureTx, catalogs: catalogs}
 }
 
 // A CAMPANHA entra porque o bloco de criatura é DELA, e o id do bloco veio do
@@ -58,11 +57,11 @@ func (r Roster) fromSheet(ctx context.Context, e live.InitiativeEntry) (Combatan
 	if r.catalogs == nil {
 		return Combatant{}, fmt.Errorf("o catálogo de regras não está carregado")
 	}
-	row, err := journal.QueriesOf(ctx, r.queries).GetCharacter(ctx, *e.CharacterID)
+	row, err := r.gestureTx.Queries(ctx).GetCharacter(ctx, *e.CharacterID)
 	if err != nil {
 		return Combatant{}, fmt.Errorf("carregar o personagem %d: %w", *e.CharacterID, err)
 	}
-	dto, err := sheet.Load(ctx, journal.QueriesOf(ctx, r.queries), r.catalogs, row)
+	dto, err := sheet.Load(ctx, r.gestureTx.Queries(ctx), r.catalogs, row)
 	if err != nil {
 		return Combatant{}, fmt.Errorf("montar a ficha de %s: %w", e.Label, err)
 	}
@@ -134,7 +133,7 @@ func stanceFlagsOf(dto sheet.CharacterDTO) []string {
 func (r Roster) fromBlock(
 	ctx context.Context, campaignID int64, e live.InitiativeEntry,
 ) (Combatant, error) {
-	row, err := journal.QueriesOf(ctx, r.queries).GetCampaignCreature(ctx, *e.CreatureID)
+	row, err := r.gestureTx.Queries(ctx).GetCampaignCreature(ctx, *e.CreatureID)
 	if err != nil {
 		return Combatant{}, fmt.Errorf("carregar o bloco de %s: %w", e.Label, err)
 	}

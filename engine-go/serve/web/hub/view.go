@@ -82,7 +82,7 @@ func (s Scene) loadHub(ctx context.Context, eu Viewer) (hubView, error) {
 // "Nenhuma linha" é resposta NORMAL e não erro: quase sempre não há partida
 // rolando.
 func (s Scene) liveSession(ctx context.Context, userID int64) (*hubLiveSession, error) {
-	row, err := s.deps.Gestures().Queries(ctx).FirstLiveSessionForUser(ctx, userID)
+	row, err := s.deps.GestureTx().Queries(ctx).FirstLiveSessionForUser(ctx, userID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}

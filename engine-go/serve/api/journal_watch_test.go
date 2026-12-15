@@ -12,7 +12,6 @@ import (
 	"testing"
 
 	"t20engine/infra/db"
-	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/journal"
 )
 
@@ -328,12 +327,12 @@ func TestEveryProjectionWriteCommitsWithItsFact(t *testing.T) {
 	errInner := errors.New("o gesto de dentro falhou")
 	innerFact := func(fails bool) []string {
 		watch.begin()
-		err := journal.InGesture(ctx, f.s.db, f.s.queries, "sonda", func(ctx context.Context, _ *sqlcgen.Queries) error {
-			if _, err := journal.ConnOf(ctx, f.s.db).ExecContext(ctx, project, sessionID); err != nil {
+		err := f.s.gestureTx.Do(ctx, "sonda", func(ctx context.Context) error {
+			if _, err := f.s.gestureTx.Conn(ctx).ExecContext(ctx, project, sessionID); err != nil {
 				return err
 			}
-			inner := journal.InGesture(ctx, f.s.db, f.s.queries, "sonda de dentro", func(ctx context.Context, _ *sqlcgen.Queries) error {
-				if _, err := journal.ConnOf(ctx, f.s.db).ExecContext(ctx, fact, sessionID, "gesture-result"); err != nil {
+			inner := f.s.gestureTx.Do(ctx, "sonda de dentro", func(ctx context.Context) error {
+				if _, err := f.s.gestureTx.Conn(ctx).ExecContext(ctx, fact, sessionID, "gesture-result"); err != nil {
 					return err
 				}
 				if fails {

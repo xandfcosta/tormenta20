@@ -165,7 +165,7 @@ func (s *Server) handleDeleteCampaign(w http.ResponseWriter, r *http.Request) {
 // Quem ainda precisa do número usa o `statusForAccess`, que é o que ele sempre
 // foi: tradução de transporte, no lugar onde o transporte mora.
 
-func (rules campaignRules) access() session.Access { return session.NewAccess(rules.queries) }
+func (rules campaignRules) access() session.Access { return session.NewAccess(rules.gestureTx) }
 
 // callerOf traduz o usuário do hospedeiro na forma que o caso de uso recebe: um
 // id e se administra, e nada mais.

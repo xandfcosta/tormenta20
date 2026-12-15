@@ -2,7 +2,6 @@ package session
 
 import (
 	"context"
-	"database/sql"
 
 	"t20engine/domain/live"
 	"t20engine/infra/db/sqlcgen"
@@ -68,13 +67,13 @@ type Unit struct {
 //
 // O erro do trabalho DESFAZ o que ele gravou: é isso que faz o gesto ser
 // tudo-ou-nada. Aninhado, ele volta ao ponto de retorno dele, e o resto é de
-// quem abriu o gesto (`journal.InGesture`).
+// quem abriu o gesto (`journal.GestureTx.Do`).
 type Units interface {
 	Do(ctx context.Context, work func(context.Context, Unit) error) error
 }
 
-// SheetPorts é como o HOSPEDEIRO monta as portas da ficha a partir de um
-// caderno de consultas — o dele, ou o ligado a uma transação.
+// SheetPorts é como o HOSPEDEIRO monta as portas da ficha da unidade. O caderno elas pedem à transação do
+// gesto, que é a da unidade enquanto ela está aberta.
 //
 // Ela existe porque as duas metades desta fatia moram em lados diferentes: o
 // ADAPTADOR da ficha é do hospedeiro, que conhece o `sheet` e o catálogo; o
@@ -84,23 +83,22 @@ type Units interface {
 //
 // O `afterCommit` é o mesmo do `Unit.AfterCommit`: o adaptador que grava uma ficha registra ali o aviso dela
 // (o `CharacterChanged`), para a Mesa só saber da ficha nova depois que o disco a aceitou.
-type SheetPorts func(q *sqlcgen.Queries, afterCommit func(install func())) (live.SheetVitals, live.SheetTurnEffects)
+type SheetPorts func(afterCommit func(install func())) (live.SheetVitals, live.SheetTurnEffects)
 
 // NewUnits monta a unidade de trabalho sobre o banco deste app.
-func NewUnits(database *sql.DB, q *sqlcgen.Queries, ports SheetPorts) Units {
-	return storedUnits{db: database, q: q, ports: ports}
+func NewUnits(gestureTx journal.GestureTx, ports SheetPorts) Units {
+	return storedUnits{gestureTx: gestureTx, ports: ports}
 }
 
 type storedUnits struct {
-	db    *sql.DB
-	q     *sqlcgen.Queries
-	ports SheetPorts
+	gestureTx journal.GestureTx
+	ports     SheetPorts
 }
 
 // unitKey marca no contexto a unidade do gesto, para o store ler pelo retrato dela.
 type unitKey struct{}
 
-// Do monta a unidade sobre a transação do gesto (`journal.InGesture`) e desfaz tudo se o trabalho devolver
+// Do monta a unidade sobre a transação do gesto (`journal.GestureTx`) e desfaz tudo se o trabalho devolver
 // erro. A transação é a do gesto inteiro: quem começou na ficha ou no tabuleiro já a abriu, e a unidade a
 // REUSA em vez de pedir a segunda conexão do pool, que é o impasse com o `busy_timeout` da ALE-371. O
 // `TestANestedUnitReusesTheOpenTransaction` prova a reentrância, e falha LENTO de propósito: sem ela a espera
@@ -112,11 +110,12 @@ type unitKey struct{}
 // O trabalho recebe o contexto DE DENTRO, que carrega a transação e a unidade: é por ele que o que o trabalho
 // chama acha as duas.
 func (u storedUnits) Do(ctx context.Context, work func(context.Context, Unit) error) error {
-	return journal.InGesture(ctx, u.db, u.q, "gravar o gesto da mesa", func(ctx context.Context, inTx *sqlcgen.Queries) error {
+	return u.gestureTx.Do(ctx, "gravar o gesto da mesa", func(ctx context.Context) error {
+		inTx := u.gestureTx.Queries(ctx)
 		afterCommit := func(install func()) { journal.AfterCommit(ctx, install) }
-		sheetPort, turnPort := u.ports(inTx, afterCommit)
+		sheetPort, turnPort := u.ports(afterCommit)
 		unit := Unit{
-			Snapshots: NewSnapshots(inTx), Sheet: sheetPort, TurnEffects: turnPort, InTx: inTx,
+			Snapshots: NewSnapshots(u.gestureTx), Sheet: sheetPort, TurnEffects: turnPort, InTx: inTx,
 			AfterCommit: afterCommit,
 		}
 		return work(WithUnit(ctx, unit), unit)

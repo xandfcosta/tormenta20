@@ -125,7 +125,7 @@ func TestTheHandmadePoolLastsUntilTheEndOfTheDay(t *testing.T) {
 	if strings.Contains(screen, "manual.temp-hp") {
 		t.Error("a aba Efeitos escreve a chave crua da poça")
 	}
-	scopes := rest.NewScopes(f.s.queries, f.s.catalogs)
+	scopes := rest.NewScopes(f.s.gestureTx, f.s.catalogs)
 	if err := scopes.EndScene(context.Background(), app.Caller{ID: f.player}, id); err != nil {
 		t.Fatalf("encerrar a cena: %v", err)
 	}

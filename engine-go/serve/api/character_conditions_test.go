@@ -11,8 +11,6 @@ import (
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/sqlcgen"
-	"t20engine/infra/journal"
 )
 
 // A validação de condições tinha uma CÓPIA da tabela do livro escrita à mão na
@@ -147,7 +145,7 @@ func TestTheConditionListTakesOutWhatIsLeftOut(t *testing.T) {
 // da ficha se grava.
 func markConditions(t *testing.T, s *Server, characterID int64, mark ...string) error {
 	t.Helper()
-	return journal.InGesture(t.Context(), s.db, s.queries, "preparar o caso", func(ctx context.Context, q *sqlcgen.Queries) error {
-		return sheet.ChangeConditions(ctx, q, characterID, mark, nil)
+	return s.gestureTx.Do(t.Context(), "preparar o caso", func(ctx context.Context) error {
+		return sheet.ChangeConditions(ctx, s.gestureTx.Queries(ctx), characterID, mark, nil)
 	})
 }

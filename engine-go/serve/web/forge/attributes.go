@@ -59,7 +59,7 @@ func (s Scene) attributeRowsOf(ctx context.Context, answers forgeAnswers) ([]att
 	if race := raceBySlug(answers.Race); race != nil {
 		dto.Races = []sheet.RaceDTO{{Race: race.ID}}
 	}
-	ruleset, err := sheet.RulesetFor(ctx, s.deps.Gestures().Queries(ctx), s.deps.Catalogs(), sql.NullInt64{})
+	ruleset, err := sheet.RulesetFor(ctx, s.deps.GestureTx().Queries(ctx), s.deps.Catalogs(), sql.NullInt64{})
 	if err != nil {
 		return nil, nil, fmt.Errorf("o mundo da forja: %w", err)
 	}

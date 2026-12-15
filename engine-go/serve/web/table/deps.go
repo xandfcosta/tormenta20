@@ -37,10 +37,10 @@ import (
 //
 // O `*sql.DB` NÃO atravessa: cena que compõe SQL é cena com o banco dentro.
 type Deps interface {
-	// Gestures é a transação do gesto: o comando abre o gesto por ela (`Do`), e a leitura pede a ela o caderno
+	// GestureTx é a transação do gesto: o comando abre o gesto por ela (`Do`), e a leitura pede a ela o caderno
 	// (`Queries`), que é o do gesto aberto quando há um — o que se lê no meio do gesto tem de ver o que ele acabou
 	// de gravar — e o solto fora de gesto. O `*sql.DB` continua sem atravessar.
-	Gestures() journal.Gestures
+	GestureTx() journal.GestureTx
 	// Catalogs é o motor primado, para computar a ficha de quem senta à mesa.
 	Catalogs() *engine.Catalogs
 	// Boards são os tabuleiros vivos por sessão; Sessions é a fila e a cena.

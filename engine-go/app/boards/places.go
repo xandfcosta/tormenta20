@@ -31,17 +31,17 @@ func (bs *Store) Archive(ctx context.Context, campaignID int64, state *board.Boa
 		return err
 	}
 	now := time.Now().UTC().Format(time.RFC3339)
-	existing, err := bs.queries(ctx).FindCampaignPlaceByName(ctx, sqlcgen.FindCampaignPlaceByNameParams{
+	existing, err := bs.gestureTx.Queries(ctx).FindCampaignPlaceByName(ctx, sqlcgen.FindCampaignPlaceByNameParams{
 		Campaignid: campaignID,
 		Name:       state.Place,
 	})
 	if err == nil {
-		_, err = bs.queries(ctx).UpdateCampaignPlace(ctx, sqlcgen.UpdateCampaignPlaceParams{
+		_, err = bs.gestureTx.Queries(ctx).UpdateCampaignPlace(ctx, sqlcgen.UpdateCampaignPlaceParams{
 			State: string(blob), Updatedat: now, ID: existing.ID,
 		})
 		return bs.placesChanged(ctx, err, campaignID)
 	}
-	_, err = bs.queries(ctx).SaveCampaignPlace(ctx, sqlcgen.SaveCampaignPlaceParams{
+	_, err = bs.gestureTx.Queries(ctx).SaveCampaignPlace(ctx, sqlcgen.SaveCampaignPlaceParams{
 		Campaignid: campaignID,
 		Name:       state.Place,
 		State:      string(blob),
@@ -62,7 +62,7 @@ func (bs *Store) placesChanged(ctx context.Context, err error, campaignID int64)
 
 // Places lista os lugares da crônica, sem as cenas.
 func (bs *Store) Places(ctx context.Context, campaignID int64) []board.Place {
-	rows, err := bs.queries(ctx).ListCampaignPlaces(ctx, campaignID)
+	rows, err := bs.gestureTx.Queries(ctx).ListCampaignPlaces(ctx, campaignID)
 	if err != nil {
 		log.Printf("campaign %d: falha ao listar lugares (%v)", campaignID, err)
 		return []board.Place{}
@@ -96,7 +96,7 @@ func (bs *Store) OpenPlace(ctx context.Context, campaignID, sessionID, placeID i
 }
 
 func (bs *Store) openPlaceLocked(ctx context.Context, campaignID, sessionID, placeID int64) (*board.BoardState, error) {
-	row, err := bs.queries(ctx).GetCampaignPlace(ctx, placeID)
+	row, err := bs.gestureTx.Queries(ctx).GetCampaignPlace(ctx, placeID)
 	if err != nil {
 		return nil, err
 	}
@@ -163,7 +163,7 @@ func storedScene(blob, name string) (*board.BoardState, error) {
 // desenhar um menu seria pagar caro por um número, mas para EDITAR é a cena que
 // se precisa.
 func (bs *Store) PlaceScene(ctx context.Context, campaignID, placeID int64) (*board.BoardState, error) {
-	row, err := bs.queries(ctx).GetCampaignPlace(ctx, placeID)
+	row, err := bs.gestureTx.Queries(ctx).GetCampaignPlace(ctx, placeID)
 	if err != nil {
 		return nil, err
 	}
@@ -194,7 +194,7 @@ func (bs *Store) PlaceScene(ctx context.Context, campaignID, placeID int64) (*bo
 // as puras não sabem de nenhum dos dois. Sem ela o lixo só apareceria quando a
 // cena chegasse à mesa.
 func (bs *Store) SavePlaceScene(ctx context.Context, campaignID, placeID int64, scene *board.BoardState) error {
-	row, err := bs.queries(ctx).GetCampaignPlace(ctx, placeID)
+	row, err := bs.gestureTx.Queries(ctx).GetCampaignPlace(ctx, placeID)
 	if err != nil {
 		return err
 	}
@@ -209,7 +209,7 @@ func (bs *Store) SavePlaceScene(ctx context.Context, campaignID, placeID int64, 
 	if err != nil {
 		return err
 	}
-	_, err = bs.queries(ctx).UpdateCampaignPlace(ctx, sqlcgen.UpdateCampaignPlaceParams{
+	_, err = bs.gestureTx.Queries(ctx).UpdateCampaignPlace(ctx, sqlcgen.UpdateCampaignPlaceParams{
 		State: string(blob), Updatedat: time.Now().UTC().Format(time.RFC3339), ID: placeID,
 	})
 	return bs.placesChanged(ctx, err, campaignID)
@@ -273,14 +273,14 @@ func countTokens(state string) int {
 // mestre apagaria o lugar de OUTRA mesa mandando um id que não é dele. É a
 // mesma regra de posse que as rotas de personagem aplicam.
 func (bs *Store) RemovePlace(ctx context.Context, campaignID, placeID int64) error {
-	row, err := bs.queries(ctx).GetCampaignPlace(ctx, placeID)
+	row, err := bs.gestureTx.Queries(ctx).GetCampaignPlace(ctx, placeID)
 	if err != nil {
 		return err
 	}
 	if row.Campaignid != campaignID {
 		return errPlaceFromAnotherCampaign
 	}
-	return bs.placesChanged(ctx, bs.queries(ctx).DeleteCampaignPlace(ctx, placeID), campaignID)
+	return bs.placesChanged(ctx, bs.gestureTx.Queries(ctx).DeleteCampaignPlace(ctx, placeID), campaignID)
 }
 
 var errPlaceFromAnotherCampaign = errors.New("este lugar é de outra crônica")

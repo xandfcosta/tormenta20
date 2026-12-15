@@ -16,11 +16,11 @@ const ManaTheftPowerID = "class.ladino.roubo-de-mana"
 //
 //	p.HasPower(ctx, characterID, ManaTheftPowerID)
 func (p Plays) HasPower(ctx context.Context, characterID int64, powerID string) (bool, error) {
-	row, err := p.gestures.Queries(ctx).GetCharacter(ctx, characterID)
+	row, err := p.gestureTx.Queries(ctx).GetCharacter(ctx, characterID)
 	if err != nil {
 		return false, fmt.Errorf("ler o personagem %d: %w", characterID, err)
 	}
-	dto, err := sheet.Load(ctx, p.gestures.Queries(ctx), p.catalogs, row)
+	dto, err := sheet.Load(ctx, p.gestureTx.Queries(ctx), p.catalogs, row)
 	if err != nil {
 		return false, fmt.Errorf("montar a ficha de %s: %w", row.Name, err)
 	}
@@ -51,11 +51,11 @@ func (p Plays) StealMana(ctx context.Context, thief, victim int64, dice int) err
 	if victim == 0 {
 		return nil
 	}
-	row, err := p.gestures.Queries(ctx).GetCharacter(ctx, victim)
+	row, err := p.gestureTx.Queries(ctx).GetCharacter(ctx, victim)
 	if err != nil {
 		return fmt.Errorf("ler o alvo %d do Roubo de Mana: %w", victim, err)
 	}
-	if _, err := sheet.ApplyToPools(ctx, p.gestures.Queries(ctx), p.catalogs, row, func(pools sheet.Pools) (sheet.Pools, error) {
+	if _, err := sheet.ApplyToPools(ctx, p.gestureTx.Queries(ctx), p.catalogs, row, func(pools sheet.Pools) (sheet.Pools, error) {
 		pools.MpCurrent = max(0, pools.MpCurrent-int64(dice))
 		return pools, nil
 	}); err != nil {
@@ -66,7 +66,7 @@ func (p Plays) StealMana(ctx context.Context, thief, victim int64, dice int) err
 
 // manaTheftPool é quanto a reserva do Roubo de Mana do ladino tem agora, zero sem ela.
 func (p Plays) manaTheftPool(ctx context.Context, thief int64) (int, error) {
-	effects, err := p.gestures.Queries(ctx).ListActiveEffectsByCharacter(ctx, thief)
+	effects, err := p.gestureTx.Queries(ctx).ListActiveEffectsByCharacter(ctx, thief)
 	if err != nil {
 		return 0, fmt.Errorf("ler as reservas do personagem %d: %w", thief, err)
 	}

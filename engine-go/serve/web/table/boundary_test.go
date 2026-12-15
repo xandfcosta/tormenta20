@@ -79,7 +79,7 @@ var permitidos = map[string]bool{
 	"t20engine/domain/live":      true, // a fila, a cena e a presença, pela porta
 	"t20engine/domain/book":      true, // o catálogo tipado do bestiário e das condições
 	"t20engine/domain/creature":  true, // o bloco de criatura que o NPC edita
-	"t20engine/infra/db/sqlcgen": true, // as linhas do banco, pelo caderno do `Gestures` da porta
+	"t20engine/infra/db/sqlcgen": true, // as linhas do banco, pelo caderno do `GestureTx` da porta
 	// A transação do gesto, pela `Deps`: a cena só NOMEIA o tipo para declará-lo na porta, e quem monta o
 	// entrega. Ela está abaixo de todas as cenas, então não há ciclo a desviar.
 	"t20engine/infra/journal":     true,

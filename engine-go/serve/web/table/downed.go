@@ -43,7 +43,7 @@ func (s Scene) sheetConditionsOf(ctx context.Context, ids []int64) map[int64][]s
 	if len(ids) == 0 {
 		return conditions
 	}
-	rows, err := s.deps.Gestures().Queries(ctx).ListActiveConditionsByCharacters(ctx, ids)
+	rows, err := s.deps.GestureTx().Queries(ctx).ListActiveConditionsByCharacters(ctx, ids)
 	if err != nil {
 		return conditions
 	}

@@ -44,15 +44,14 @@ var (
 
 // Seating é sentar alguém à mesa: as travas, a cópia e o membro.
 type Seating struct {
-	db      *sql.DB
-	queries *sqlcgen.Queries
+	gestureTx journal.GestureTx
 	// bus avisa quem tem a Mesa aberta de que o Grupo cresceu: a cópia é ficha
 	// nova, que o fluxo de ninguém assinava.
 	bus *events.Bus
 }
 
-func NewSeating(db *sql.DB, q *sqlcgen.Queries, bus *events.Bus) Seating {
-	return Seating{db: db, queries: q, bus: bus}
+func NewSeating(gestureTx journal.GestureTx, bus *events.Bus) Seating {
+	return Seating{gestureTx: gestureTx, bus: bus}
 }
 
 // Seat aplica as travas e faz o instantâneo.
@@ -67,7 +66,7 @@ func NewSeating(db *sql.DB, q *sqlcgen.Queries, bus *events.Bus) Seating {
 func (s Seating) Seat(
 	ctx context.Context, requester, campaignID, heroID int64, invite string,
 ) error {
-	c, err := journal.QueriesOf(ctx, s.queries).GetCampaign(ctx, campaignID)
+	c, err := s.gestureTx.Queries(ctx).GetCampaign(ctx, campaignID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrNoSuchCampaign
 	}
@@ -81,7 +80,7 @@ func (s Seating) Seat(
 		}
 	}
 
-	owner, err := journal.QueriesOf(ctx, s.queries).GetCharacterOwner(ctx, heroID)
+	owner, err := s.gestureTx.Queries(ctx).GetCharacterOwner(ctx, heroID)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && owner != requester) {
 		return ErrNotYourHero
 	}
@@ -93,7 +92,7 @@ func (s Seating) Seat(
 	// com `_`, e erro de banco virava `false`, que significa "pode entrar".
 	// Checagem de autorização ou de unicidade NUNCA descarta erro: na dúvida,
 	// NEGA.
-	hasHero, err := journal.QueriesOf(ctx, s.queries).HasPlayerPc(ctx, sqlcgen.HasPlayerPcParams{
+	hasHero, err := s.gestureTx.Queries(ctx).HasPlayerPc(ctx, sqlcgen.HasPlayerPcParams{
 		Campaignid: campaignID, Ownerid: requester,
 	})
 	if err != nil {
@@ -106,7 +105,7 @@ func (s Seating) Seat(
 	// Modelo de INSTANTÂNEO: o personagem do elenco é um molde, e a mesa guarda
 	// uma CÓPIA dele. A deduplicação é por "este molde já foi copiado aqui" e
 	// não por participação do molde — o molde nunca é membro.
-	hasCopy, err := s.hasCopyOf(ctx, s.db, heroID, campaignID)
+	hasCopy, err := s.hasCopyOf(ctx, s.gestureTx.Conn(ctx), heroID, campaignID)
 	if err != nil {
 		return fmt.Errorf("conferir a cópia de %d na campanha %d: %w", heroID, campaignID, err)
 	}
@@ -136,8 +135,9 @@ func (s Seating) Seat(
 // escrever, a mesa pode ter mudado.
 func (s Seating) seat(ctx context.Context, heroID, campaignID int64) error {
 	var copyID int64
-	err := journal.InGesture(ctx, s.db, s.queries, "sentar à mesa", func(ctx context.Context, q *sqlcgen.Queries) error {
-		conn := journal.ConnOf(ctx, s.db)
+	err := s.gestureTx.Do(ctx, "sentar à mesa", func(ctx context.Context) error {
+		q := s.gestureTx.Queries(ctx)
+		conn := s.gestureTx.Conn(ctx)
 		hasCopy, err := s.hasCopyOf(ctx, conn, heroID, campaignID)
 		if err != nil {
 			return fmt.Errorf("reconferir a cópia de %d na campanha %d: %w", heroID, campaignID, err)

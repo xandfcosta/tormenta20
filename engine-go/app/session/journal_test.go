@@ -30,9 +30,10 @@ func journaledStore(t *testing.T) (*Store, *sql.DB, *sqlcgen.Queries, int64, int
 	live.StartScene(before, live.SceneAction)
 	before.Round, before.TurnIndex = 2, 1
 	storeSessionAsIs(t, queries, sessionID, before)
-	snapshots := NewSnapshots(queries)
-	units := NewUnits(database, queries,
-		func(*sqlcgen.Queries, func(func())) (live.SheetVitals, live.SheetTurnEffects) { return nil, nil })
+	gestureTx := journal.NewGestureTx(database, queries)
+	snapshots := NewSnapshots(gestureTx)
+	units := NewUnits(gestureTx,
+		func(func(func())) (live.SheetVitals, live.SheetTurnEffects) { return nil, nil })
 	drawn := 0
 	newID := func() string { drawn++; return "sorteado-" + string(rune('0'+drawn)) }
 	return NewStore(snapshots, units, newID, nil, nil, &events.Bus{}), database, queries, sessionID, ownerID
@@ -170,7 +171,7 @@ func timelineReplaysToTheStoredSession(t *testing.T, queries *sqlcgen.Queries, s
 	if err != nil {
 		t.Fatalf("refazer a linha do tempo: %v", err)
 	}
-	stored, err := NewSnapshots(queries).Read(ctx, sessionID)
+	stored, err := readingSnapshots(queries).Read(ctx, sessionID)
 	if err != nil {
 		t.Fatalf("ler a sessão gravada: %v", err)
 	}
@@ -198,7 +199,7 @@ func TestTheFactAndTheProjectionAreWrittenTogetherOrNotAtAll(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			store, database, queries, sessionID, ownerID := journaledStore(t)
 			ctx := journal.WithActor(context.Background(), ownerID)
-			before, err := NewSnapshots(queries).Read(ctx, sessionID)
+			before, err := readingSnapshots(queries).Read(ctx, sessionID)
 			if err != nil {
 				t.Fatalf("ler a sessão: %v", err)
 			}
@@ -218,7 +219,7 @@ func TestTheFactAndTheProjectionAreWrittenTogetherOrNotAtAll(t *testing.T) {
 			if len(recorded) != 0 {
 				t.Errorf("ficaram %d fatos no diário de um gesto que não aconteceu", len(recorded))
 			}
-			after, err := NewSnapshots(queries).Read(ctx, sessionID)
+			after, err := readingSnapshots(queries).Read(ctx, sessionID)
 			if err != nil {
 				t.Fatalf("ler a sessão: %v", err)
 			}
@@ -227,4 +228,10 @@ func TestTheFactAndTheProjectionAreWrittenTogetherOrNotAtAll(t *testing.T) {
 			}
 		})
 	}
+}
+
+// readingSnapshots é o retrato só para LER, fora de gesto: sem gesto aberto o retrato pede o caderno solto, e o
+// banco, que só abre um gesto, não é alcançado.
+func readingSnapshots(queries *sqlcgen.Queries) SessionSnapshots {
+	return NewSnapshots(journal.NewGestureTx(nil, queries))
 }

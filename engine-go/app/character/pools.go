@@ -14,7 +14,7 @@ import (
 // TOTAL em vez de um passo, e por isso não drena PV temporários: drenar é regra
 // de pancada, e isto aqui não é uma pancada.
 func (p Plays) SetHpTo(ctx context.Context, c sqlcgen.Character, current int64) error {
-	_, err := sheet.ApplyToPools(ctx, p.gestures.Queries(ctx), p.catalogs, c,
+	_, err := sheet.ApplyToPools(ctx, p.gestureTx.Queries(ctx), p.catalogs, c,
 		func(pools sheet.Pools) (sheet.Pools, error) {
 			pools.HpCurrent = current
 			return pools, nil

@@ -52,7 +52,7 @@ func (bs *Store) RemeasureCharacter(ctx context.Context, sessionID, characterID 
 // personagem, lidas do banco numa consulta. Não pede trava nenhuma: quem pergunta pode estar dentro
 // da trava da sessão (o aviso de depois do commit).
 func (bs *Store) SessionsWithPieceOf(ctx context.Context, characterID int64) ([]int64, error) {
-	rows, err := bs.queries(ctx).ListLiveOpenBoards(ctx)
+	rows, err := bs.gestureTx.Queries(ctx).ListLiveOpenBoards(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("ler os tabuleiros abertos: %w", err)
 	}

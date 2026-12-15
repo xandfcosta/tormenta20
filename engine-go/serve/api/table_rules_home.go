@@ -9,8 +9,8 @@ import (
 	"t20engine/app/session"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
-	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/events"
+	"t20engine/infra/journal"
 )
 
 // AS REGRAS DA MESA AO VIVO, com casa própria: a iniciativa, o descanso, quem se
@@ -33,14 +33,14 @@ import (
 // às duas: quem pode entrar nesta sessão é regra de campanha, e o painel da
 // ficha embutida é regra de ficha.
 type tableRules struct {
-	db       *sql.DB
-	queries  *sqlcgen.Queries
-	catalogs *engine.Catalogs
-	boards   *boards.Store
-	sessions *session.Store
-	presence *live.PresenceRegistry
-	sse      *live.SSEHub
-	bus      *events.Bus
+	db        *sql.DB
+	gestureTx journal.GestureTx
+	catalogs  *engine.Catalogs
+	boards    *boards.Store
+	sessions  *session.Store
+	presence  *live.PresenceRegistry
+	sse       *live.SSEHub
+	bus       *events.Bus
 	// liveStreamsClosing fecha quando o processo vai encerrar.
 	liveStreamsClosing <-chan struct{}
 	revision           func() string
@@ -62,8 +62,8 @@ type tableRules struct {
 
 func (s *Server) tableRules() tableRules {
 	return tableRules{
-		db:      s.db,
-		queries: s.queries, catalogs: s.catalogs,
+		db:        s.db,
+		gestureTx: s.gestureTx, catalogs: s.catalogs,
 		boards: s.boards, sessions: s.sessions, presence: s.presence,
 		sse: s.sse, bus: s.bus, liveStreamsClosing: s.liveStreamsClosing, revision: func() string { return s.revision },
 		campaign: s.campaignRules(), sheet: s.sheetRules(),

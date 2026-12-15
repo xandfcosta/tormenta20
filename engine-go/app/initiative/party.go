@@ -28,21 +28,21 @@ import (
 func (r Roster) Combatant(
 	ctx context.Context, who app.Caller, campaignID, characterID int64,
 ) (Combatant, error) {
-	sheet, err := journal.QueriesOf(ctx, r.queries).GetCharacter(ctx, characterID)
+	sheet, err := r.gestureTx.Queries(ctx).GetCharacter(ctx, characterID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Combatant{}, fmt.Errorf("o personagem %d não existe: %w", characterID, app.ErrNotFound)
 	}
 	if err != nil {
 		return Combatant{}, fmt.Errorf("carregar o personagem %d: %w", characterID, err)
 	}
-	campaign, err := journal.QueriesOf(ctx, r.queries).GetCampaign(ctx, campaignID)
+	campaign, err := r.gestureTx.Queries(ctx).GetCampaign(ctx, campaignID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Combatant{}, fmt.Errorf("a campanha %d não existe: %w", campaignID, app.ErrNotFound)
 	}
 	if err != nil {
 		return Combatant{}, fmt.Errorf("carregar a campanha %d: %w", campaignID, err)
 	}
-	member, err := journal.QueriesOf(ctx, r.queries).IsCharacterMember(ctx, sqlcgen.IsCharacterMemberParams{
+	member, err := r.gestureTx.Queries(ctx).IsCharacterMember(ctx, sqlcgen.IsCharacterMemberParams{
 		Campaignid: campaignID, Characterid: characterID,
 	})
 	if err != nil {
@@ -74,7 +74,7 @@ func (r Roster) Combatant(
 // as espelha — mas elas saem, e ler a regra pelo espelho é o hábito que faria a
 // saída delas quebrar a fila em silêncio (ALE-355).
 func (r Roster) onePool(ctx context.Context, characterID int64) (sheet.Pools, error) {
-	pools, err := sheet.PoolsForCharacters(ctx, journal.QueriesOf(ctx, r.queries), r.catalogs, []int64{characterID})
+	pools, err := sheet.PoolsForCharacters(ctx, r.gestureTx.Queries(ctx), r.catalogs, []int64{characterID})
 	if err != nil {
 		return sheet.Pools{}, fmt.Errorf("derivar o poço do personagem %d: %w", characterID, err)
 	}
@@ -95,7 +95,7 @@ func (r Roster) onePool(ctx context.Context, characterID int64) (sheet.Pools, er
 // campanha, e a coluna `role` foi substituída pelo `ownerId` na ALE-287.
 // Filtrar aqui esconderia da fila o bardo que o mestre também joga.
 func (r Roster) PartyCombatants(ctx context.Context, campaignID int64) ([]Combatant, error) {
-	rows, err := journal.QueriesOf(ctx, r.queries).ListMembers(ctx, campaignID)
+	rows, err := r.gestureTx.Queries(ctx).ListMembers(ctx, campaignID)
 	if err != nil {
 		return nil, fmt.Errorf("listar os membros da campanha %d: %w", campaignID, err)
 	}
@@ -106,7 +106,7 @@ func (r Roster) PartyCombatants(ctx context.Context, campaignID int64) ([]Combat
 	// Os poços do grupo INTEIRO de uma vez: o `ListMembers` traz as quatro
 	// colunas espelhadas, e usá-las seria ler pelo espelho a regra que já tem
 	// dono.
-	pools, err := sheet.PoolsForCharacters(ctx, journal.QueriesOf(ctx, r.queries), r.catalogs, ids)
+	pools, err := sheet.PoolsForCharacters(ctx, r.gestureTx.Queries(ctx), r.catalogs, ids)
 	if err != nil {
 		return nil, fmt.Errorf("derivar os poços da campanha %d: %w", campaignID, err)
 	}
@@ -128,8 +128,8 @@ type Queue struct {
 	sessions *session.Store
 }
 
-func NewQueue(q *sqlcgen.Queries, catalogs *engine.Catalogs, sessions *session.Store) Queue {
-	return Queue{roster: NewRoster(q, catalogs), sessions: sessions}
+func NewQueue(gestureTx journal.GestureTx, catalogs *engine.Catalogs, sessions *session.Store) Queue {
+	return Queue{roster: NewRoster(gestureTx, catalogs), sessions: sessions}
 }
 
 // Roster é o montador de linhas, exposto para quem precisa só dele.

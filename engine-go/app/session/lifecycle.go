@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+
 	"t20engine/infra/events"
 	"t20engine/infra/journal"
 
@@ -35,8 +36,7 @@ type MemoryOfASession interface {
 }
 
 type Lifecycle struct {
-	db      *sql.DB
-	queries *sqlcgen.Queries
+	gestureTx journal.GestureTx
 	// sessions é a fila, e ela tem campo próprio além de estar em `memories`:
 	// os outros métodos do ciclo LEEM dela, e a porta só sabe esquecer.
 	sessions *Store
@@ -49,10 +49,10 @@ type Lifecycle struct {
 // NewLifecycle monta o ciclo. As `memories` são os OUTROS mapas por sessão — a
 // fila entra sozinha, porque ela já está aqui.
 func NewLifecycle(
-	db *sql.DB, q *sqlcgen.Queries, sessions *Store, bus *events.Bus, memories ...MemoryOfASession,
+	gestureTx journal.GestureTx, sessions *Store, bus *events.Bus, memories ...MemoryOfASession,
 ) Lifecycle {
 	return Lifecycle{
-		db: db, queries: q, sessions: sessions, access: NewAccess(q), bus: bus,
+		gestureTx: gestureTx, sessions: sessions, access: NewAccess(gestureTx), bus: bus,
 		memories: append([]MemoryOfASession{sessions}, memories...),
 	}
 }
@@ -84,15 +84,15 @@ func (l Lifecycle) SetStatus(
 		// Clicar duas vezes não escreve nada, e não é erro. O estado volta
 		// mesmo assim: quem clicou merece ver a tela que já era a certa.
 	case live.StatusStartsFresh:
-		_, err = journal.QueriesOf(ctx, l.queries).StartSessionFresh(ctx, sqlcgen.StartSessionFreshParams{
+		_, err = l.gestureTx.Queries(ctx).StartSessionFresh(ctx, sqlcgen.StartSessionFreshParams{
 			StartedAt: sql.NullString{String: now, Valid: true}, UpdatedAt: now, ID: sessionID,
 		})
 	case live.StatusReopens:
-		_, err = journal.QueriesOf(ctx, l.queries).ReopenSession(ctx, sqlcgen.ReopenSessionParams{
+		_, err = l.gestureTx.Queries(ctx).ReopenSession(ctx, sqlcgen.ReopenSessionParams{
 			UpdatedAt: now, ID: sessionID,
 		})
 	case live.StatusEnds:
-		_, err = journal.QueriesOf(ctx, l.queries).EndSession(ctx, sqlcgen.EndSessionParams{
+		_, err = l.gestureTx.Queries(ctx).EndSession(ctx, sqlcgen.EndSessionParams{
 			EndedAt: sql.NullString{String: now, Valid: true}, UpdatedAt: now, ID: sessionID,
 		})
 	}
@@ -122,7 +122,7 @@ func (l Lifecycle) Rename(
 	if title != "" {
 		value = title
 	}
-	if _, err := l.db.ExecContext(ctx,
+	if _, err := l.gestureTx.Conn(ctx).ExecContext(ctx,
 		"UPDATE sessions SET title = ?, updatedAt = ? WHERE id = ?",
 		value, dbvalue.NowISO(), sessionID,
 	); err != nil {
@@ -151,7 +151,7 @@ func (l Lifecycle) SaveNotes(
 	if text != "" {
 		value = text
 	}
-	if _, err := l.db.ExecContext(ctx,
+	if _, err := l.gestureTx.Conn(ctx).ExecContext(ctx,
 		"UPDATE sessions SET notes = ?, updatedAt = ? WHERE id = ?",
 		value, dbvalue.NowISO(), sessionID,
 	); err != nil {
@@ -174,7 +174,7 @@ func (l Lifecycle) Delete(ctx context.Context, who app.Caller, campaignID, sessi
 	if _, err := l.access.GM(ctx, who, campaignID, sessionID); err != nil {
 		return err
 	}
-	if err := journal.QueriesOf(ctx, l.queries).DeleteSession(ctx, sessionID); err != nil {
+	if err := l.gestureTx.Queries(ctx).DeleteSession(ctx, sessionID); err != nil {
 		return fmt.Errorf("apagar a sessão %d: %w", sessionID, err)
 	}
 	l.ForgetSession(sessionID)

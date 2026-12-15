@@ -92,7 +92,7 @@ func (m meetingSnapshots) Read(ctx context.Context, sessionID int64) ([]*board.B
 // montada uma vez e guarda o store que recebeu, então o `primeCatalogs` a remonta sobre o novo.
 func withMeetingReads(f sceneFixture) *readsMeet {
 	meet := &readsMeet{}
-	f.s.boards = boards.NewStore(f.s.db, meet.over, f.s.queries, live.NewUUID, f.s.bus)
+	f.s.boards = boards.NewStore(f.s.gestureTx, meet.over, live.NewUUID, f.s.bus)
 	f.s.primeCatalogs(f.s.catalogs)
 	return meet
 }

@@ -34,7 +34,7 @@ func AttackRerollOffersFor(dto sheet.CharacterDTO, melee bool, weaponID string) 
 func (p Plays) AttackRerollOffer(
 	ctx context.Context, row sqlcgen.Character, melee bool, weaponID, key string,
 ) (book.SkillSpendOffer, error) {
-	dto, err := sheet.Load(ctx, p.gestures.Queries(ctx), p.catalogs, row)
+	dto, err := sheet.Load(ctx, p.gestureTx.Queries(ctx), p.catalogs, row)
 	if err != nil {
 		return book.SkillSpendOffer{}, fmt.Errorf("carregar a ficha de %s: %w", row.Name, err)
 	}

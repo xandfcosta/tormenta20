@@ -123,7 +123,7 @@ type liveSession struct {
 }
 
 func (s Scene) liveSessions(ctx context.Context, userID int64) (map[int64]liveSession, error) {
-	rows, err := s.deps.Gestures().Queries(ctx).LiveSessionsForUser(ctx, userID)
+	rows, err := s.deps.GestureTx().Queries(ctx).LiveSessionsForUser(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -136,7 +136,7 @@ func (s Scene) liveSessions(ctx context.Context, userID int64) (map[int64]liveSe
 
 // tallies é a contagem de heróis e sessões de cada campanha, numa consulta só.
 func (s Scene) tallies(ctx context.Context) (map[int64]campaignTally, error) {
-	rows, err := s.deps.Gestures().Queries(ctx).CampaignTallies(ctx)
+	rows, err := s.deps.GestureTx().Queries(ctx).CampaignTallies(ctx)
 	if err != nil {
 		return nil, err
 	}

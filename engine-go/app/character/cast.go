@@ -32,7 +32,7 @@ func (p Plays) LearnSpell(ctx context.Context, dto sheet.CharacterDTO, catalogSp
 	if refusal := sheet.CasterOf(dto).Spell(catalogSpellID).AboveTheCircle; refusal != "" {
 		return errors.New(refusal)
 	}
-	if _, err := p.gestures.Queries(ctx).CreateSpell(ctx, sqlcgen.CreateSpellParams{
+	if _, err := p.gestureTx.Queries(ctx).CreateSpell(ctx, sqlcgen.CreateSpellParams{
 		Characterid: dto.ID, Catalogspellid: catalogSpellID,
 		Prepared: 0, Learnedat: dbvalue.NowISO(),
 	}); err != nil {
@@ -43,7 +43,7 @@ func (p Plays) LearnSpell(ctx context.Context, dto sheet.CharacterDTO, catalogSp
 
 // ForgetSpell tira a magia do grimório.
 func (p Plays) ForgetSpell(ctx context.Context, characterID int64, catalogSpellID string) error {
-	if _, err := p.gestures.Queries(ctx).DeleteSpell(ctx, sqlcgen.DeleteSpellParams{
+	if _, err := p.gestureTx.Queries(ctx).DeleteSpell(ctx, sqlcgen.DeleteSpellParams{
 		Characterid: characterID, Catalogspellid: catalogSpellID,
 	}); err != nil {
 		return fmt.Errorf("esquecer %q na ficha %d: %w", catalogSpellID, characterID, err)
@@ -59,7 +59,7 @@ func (p Plays) ForgetSpell(ctx context.Context, characterID int64, catalogSpellI
 // (`MemorizeRefusal`): só o mago memoriza, e até metade do que conhece.
 // Desmemorizar sempre se pode.
 func (p Plays) ToggleMemorized(ctx context.Context, dto sheet.CharacterDTO, catalogSpellID string) error {
-	all, err := p.gestures.Queries(ctx).ListSpellsByCharacter(ctx, dto.ID)
+	all, err := p.gestureTx.Queries(ctx).ListSpellsByCharacter(ctx, dto.ID)
 	if err != nil {
 		return fmt.Errorf("ler o grimório da ficha %d: %w", dto.ID, err)
 	}
@@ -74,7 +74,7 @@ func (p Plays) ToggleMemorized(ctx context.Context, dto sheet.CharacterDTO, cata
 			}
 			after = 1
 		}
-		if _, err := p.gestures.Queries(ctx).SetSpellPreparedByCatalog(ctx, sqlcgen.SetSpellPreparedByCatalogParams{
+		if _, err := p.gestureTx.Queries(ctx).SetSpellPreparedByCatalog(ctx, sqlcgen.SetSpellPreparedByCatalogParams{
 			Prepared: after, CharacterId: dto.ID, CatalogSpellId: catalogSpellID,
 		}); err != nil {
 			return fmt.Errorf("gravar a memorização de %q: %w", catalogSpellID, err)
@@ -176,7 +176,7 @@ func (p Plays) Cast(
 	// magia**), e os dardos da Lança Ígnea abrem a linha de cena com as cargas contadas.
 	acts, charges := onSheet.Actions(augments) != nil, onSheet.Charges(augments)
 	if !ritual && !sustains && !turns && !acts {
-		if err := sheet.SpendLoadedMana(ctx, p.gestures.Queries(ctx), &dto, totalPm); err != nil {
+		if err := sheet.SpendLoadedMana(ctx, p.gestureTx.Queries(ctx), &dto, totalPm); err != nil {
 			return SpellCast{}, err
 		}
 		return cast, nil
@@ -184,8 +184,8 @@ func (p Plays) Cast(
 	// O RITUAL e A SUSTENTADA valem para esta conjuração: é aqui e não no gesto porque ela pode ser recusada
 	// acima, e a recusa não gasta o interruptor nem abre a manutenção. E saem na mesma transação que o PM: se
 	// a segunda escrita falhasse com o PM já cobrado, a tela diria erro, e tentar de novo cobraria outra vez.
-	err = p.gestures.Do(ctx, spell.Name, func(ctx context.Context) error {
-		q := p.gestures.Queries(ctx)
+	err = p.gestureTx.Do(ctx, spell.Name, func(ctx context.Context) error {
+		q := p.gestureTx.Queries(ctx)
 		if err := sheet.SpendLoadedMana(ctx, q, &dto, totalPm); err != nil {
 			return err
 		}

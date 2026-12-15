@@ -12,6 +12,7 @@ import (
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/db/testdb"
+	"t20engine/infra/journal"
 )
 
 func TestMain(m *testing.M) { os.Exit(testdb.Run(m)) }
@@ -28,7 +29,7 @@ func TestAnInviteRevokedDuringTheSignUpBarsTheAccount(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = database.Close() })
 	q := sqlcgen.New(database)
-	gate := NewGate(database, q, config.Config{})
+	gate := NewGate(journal.NewGestureTx(database, q), config.Config{})
 
 	now := dbvalue.NowISO()
 	master, err := q.CreateUser(ctx, sqlcgen.CreateUserParams{

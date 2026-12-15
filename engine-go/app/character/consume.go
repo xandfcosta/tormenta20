@@ -48,7 +48,7 @@ type ConsumedItem struct {
 func (p Plays) Consume(
 	ctx context.Context, row sqlcgen.Character, itemID int64, hpRolled, mpRolled *int64,
 ) (ConsumedItem, error) {
-	dto, err := sheet.Load(ctx, p.gestures.Queries(ctx), p.catalogs, row)
+	dto, err := sheet.Load(ctx, p.gestureTx.Queries(ctx), p.catalogs, row)
 	if err != nil {
 		return ConsumedItem{}, err
 	}
@@ -90,8 +90,8 @@ func (p Plays) Consume(
 	removed := false
 	newQty := item.Quantity - 1
 	var pools sheet.Pools
-	err = p.gestures.Do(ctx, "o consumo de "+cat.Name, func(ctx context.Context) error {
-		q := p.gestures.Queries(ctx)
+	err = p.gestureTx.Do(ctx, "o consumo de "+cat.Name, func(ctx context.Context) error {
+		q := p.gestureTx.Queries(ctx)
 		now := dbvalue.NowISO()
 		if wantsEffectRow(spec) {
 			eff, err := q.CreateActiveEffect(ctx, sqlcgen.CreateActiveEffectParams{

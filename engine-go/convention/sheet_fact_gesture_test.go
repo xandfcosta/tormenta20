@@ -16,25 +16,25 @@ import (
 
 // NENHUMA ROTA GRAVA FATO DA FICHA FORA DE UM GESTO.
 //
-// O fato da ficha só se grava dentro do `journal.InGesture`, porque a gênese lê a ficha inteira pela transação
-// dele; fora, o `domain/sheet` recusa. A recusa é em tempo de execução, e a suíte só a alcança pelos caminhos
+// O fato da ficha só se grava dentro do gesto (`journal.GestureTx.Do`), porque a gênese lê a ficha inteira
+// pela transação dele; fora, o `domain/sheet` recusa. A recusa é em tempo de execução, e a suíte só a alcança pelos caminhos
 // que algum teste exercita: uma rota sem gesto que leve o PV a zero viraria 500 na mesa, com a suíte verde.
 //
 // Por isso este guarda lê o GRAFO DE CHAMADAS do servidor (VTA, sobre o CHA), e não o texto: o gesto é aberto
-// por quem chama, às vezes três funções acima, e o corpo chega ao `InGesture` como valor de função, que nenhum
+// por quem chama, às vezes três funções acima, e o corpo chega ao abridor como valor de função, que nenhum
 // `grep` segue. Ele procura, do `recordCharacterFacts` para trás, as portas — o `main` e todo método que recebe
-// um `http.ResponseWriter` — que chegam lá sem atravessar o `InGesture`. Toda família nova de fato da ficha
+// um `http.ResponseWriter` — que chegam lá sem atravessar o abridor do gesto. Toda família nova de fato da ficha
 // grava por aquela função, e entra aqui sem ninguém lembrar dela.
 //
-// O abridor é o `InGesture` EXATO, e não o pacote `journal`: o `AfterCommit` roda DEPOIS do commit, fora da
-// transação, e o pacote inteiro o esconderia.
+// O abridor é o `inGesture` EXATO, por onde todo `GestureTx.Do` passa, e não o pacote `journal`: o
+// `AfterCommit` roda DEPOIS do commit, fora da transação, e o pacote inteiro o esconderia.
 //
 // O VTA superestima arestas, então um zero aqui é robusto; o custo é que um caminho acusado pode não existir em
 // produção. Quem decide é a leitura do caminho, que a falha imprime.
 func TestNoRouteRecordsASheetFactOutsideAGesture(t *testing.T) {
 	const (
 		recorder = "t20engine/domain/sheet.recordCharacterFacts"
-		opener   = "t20engine/infra/journal.InGesture"
+		opener   = "t20engine/infra/journal.inGesture"
 	)
 	root, err := filepath.Abs("..")
 	if err != nil {
@@ -64,7 +64,7 @@ func TestNoRouteRecordsASheetFactOutsideAGesture(t *testing.T) {
 		t.Fatalf("nenhuma porta do servidor chega ao %s nem pelo gesto: o grafo não está medindo as rotas", recorder)
 	}
 	for _, path := range portsReaching(target, func(name string) bool { return name == opener }) {
-		t.Errorf("a porta chega ao fato da ficha sem passar pelo journal.InGesture, e o fato seria recusado:\n    %s\n"+
+		t.Errorf("a porta chega ao fato da ficha sem passar pelo gesto (journal.GestureTx.Do), e o fato seria recusado:\n    %s\n"+
 			"Abra o gesto na porta (o `Plays.Gesture`, o `Lifecycle.Gesture`, a unidade da sessão) ou no caso de uso "+
 			"que ela chama.", strings.Join(path, "\n    -> "))
 	}

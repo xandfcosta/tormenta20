@@ -16,12 +16,12 @@ import (
 
 // Births cria heróis e mantém os poços deles de acordo com o motor.
 type Births struct {
-	gestures journal.Gestures
-	catalogs *engine.Catalogs
+	gestureTx journal.GestureTx
+	catalogs  *engine.Catalogs
 }
 
-func NewBirths(gestures journal.Gestures, catalogs *engine.Catalogs) Births {
-	return Births{gestures: gestures, catalogs: catalogs}
+func NewBirths(gestureTx journal.GestureTx, catalogs *engine.Catalogs) Births {
+	return Births{gestureTx: gestureTx, catalogs: catalogs}
 }
 
 // Create escreve a ficha e TODAS as relações dela num gesto só: um erro ao gravar o quinto item desfaz tudo, em
@@ -31,8 +31,8 @@ func (b Births) Create(
 	totalLevel int64, proficiencies []string, trained map[string]bool,
 ) (int64, error) {
 	var id int64
-	err := b.gestures.Do(ctx, "fazer nascer o personagem", func(ctx context.Context) error {
-		q := b.gestures.Queries(ctx)
+	err := b.gestureTx.Do(ctx, "fazer nascer o personagem", func(ctx context.Context) error {
+		q := b.gestureTx.Queries(ctx)
 		now := dbvalue.NowISO()
 
 		born, err := q.CreateCharacter(ctx, sqlcgen.CreateCharacterParams{

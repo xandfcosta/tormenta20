@@ -51,7 +51,7 @@ func newGestureBench(t *testing.T) gestureBench {
 
 // rename grava o nome do personagem pela conexão do gesto aberto.
 func (b gestureBench) rename(ctx context.Context, name string) error {
-	_, err := ConnOf(ctx, b.database).ExecContext(ctx, `UPDATE characters SET name = ? WHERE id = ?`, name, b.character)
+	_, err := connOf(ctx, b.database).ExecContext(ctx, `UPDATE characters SET name = ? WHERE id = ?`, name, b.character)
 	return err
 }
 
@@ -70,12 +70,12 @@ func (b gestureBench) nameOf(t *testing.T) string {
 func TestTheSecondGestureReusesTheOpenTransaction(t *testing.T) {
 	b := newGestureBench(t)
 	started := time.Now()
-	err := InGesture(t.Context(), b.database, b.q, "de fora", func(ctx context.Context, q *sqlcgen.Queries) error {
+	err := inGesture(t.Context(), b.database, b.q, "de fora", func(ctx context.Context, q *sqlcgen.Queries) error {
 		if err := b.rename(ctx, "Primeiro"); err != nil {
 			return err
 		}
-		return InGesture(ctx, b.database, b.q, "de dentro", func(ctx context.Context, _ *sqlcgen.Queries) error {
-			_, err := ConnOf(ctx, b.database).ExecContext(ctx,
+		return inGesture(ctx, b.database, b.q, "de dentro", func(ctx context.Context, _ *sqlcgen.Queries) error {
+			_, err := connOf(ctx, b.database).ExecContext(ctx,
 				`INSERT INTO character_stances (characterId, flag) VALUES (?, 'defensiva')`, b.character)
 			return err
 		})
@@ -98,12 +98,12 @@ func TestAFailedInnerGestureUndoesOnlyItself(t *testing.T) {
 	b := newGestureBench(t)
 	var announced []string
 	refused := errors.New("recusado")
-	err := InGesture(t.Context(), b.database, b.q, "de fora", func(ctx context.Context, _ *sqlcgen.Queries) error {
+	err := inGesture(t.Context(), b.database, b.q, "de fora", func(ctx context.Context, _ *sqlcgen.Queries) error {
 		if err := b.rename(ctx, "Pousou"); err != nil {
 			return err
 		}
 		AfterCommit(ctx, func() { announced = append(announced, "de fora") })
-		inner := InGesture(ctx, b.database, b.q, "de dentro", func(ctx context.Context, _ *sqlcgen.Queries) error {
+		inner := inGesture(ctx, b.database, b.q, "de dentro", func(ctx context.Context, _ *sqlcgen.Queries) error {
 			if err := b.rename(ctx, "Desfeito"); err != nil {
 				return err
 			}
@@ -131,7 +131,7 @@ func TestAFailedInnerGestureUndoesOnlyItself(t *testing.T) {
 func TestTheAfterCommitWaitsForTheCommit(t *testing.T) {
 	b := newGestureBench(t)
 	ran := false
-	err := InGesture(t.Context(), b.database, b.q, "gravar", func(ctx context.Context, _ *sqlcgen.Queries) error {
+	err := inGesture(t.Context(), b.database, b.q, "gravar", func(ctx context.Context, _ *sqlcgen.Queries) error {
 		AfterCommit(ctx, func() { ran = true })
 		if ran {
 			t.Error("o aviso rodou antes do commit")
@@ -144,7 +144,7 @@ func TestTheAfterCommitWaitsForTheCommit(t *testing.T) {
 
 	ran = false
 	failed := errors.New("falhou")
-	if err := InGesture(t.Context(), b.database, b.q, "falhar", func(ctx context.Context, _ *sqlcgen.Queries) error {
+	if err := inGesture(t.Context(), b.database, b.q, "falhar", func(ctx context.Context, _ *sqlcgen.Queries) error {
 		AfterCommit(ctx, func() { ran = true })
 		return failed
 	}); !errors.Is(err, failed) {
@@ -160,7 +160,7 @@ func TestTheAfterCommitWaitsForTheCommit(t *testing.T) {
 func TestAClosedGestureOpensANewOne(t *testing.T) {
 	b := newGestureBench(t)
 	var closed context.Context
-	if err := InGesture(t.Context(), b.database, b.q, "primeiro", func(ctx context.Context, _ *sqlcgen.Queries) error {
+	if err := inGesture(t.Context(), b.database, b.q, "primeiro", func(ctx context.Context, _ *sqlcgen.Queries) error {
 		closed = ctx
 		return b.rename(ctx, "Primeiro")
 	}); err != nil {
@@ -169,7 +169,7 @@ func TestAClosedGestureOpensANewOne(t *testing.T) {
 	if !Committed(closed) {
 		t.Fatal("o contexto do gesto que fez o commit ainda diz que o gesto está aberto")
 	}
-	if err := InGesture(closed, b.database, b.q, "depois", func(ctx context.Context, _ *sqlcgen.Queries) error {
+	if err := inGesture(closed, b.database, b.q, "depois", func(ctx context.Context, _ *sqlcgen.Queries) error {
 		return b.rename(ctx, "Depois")
 	}); err != nil {
 		t.Fatalf("gravar depois do commit pelo contexto do gesto fechado falhou: %v", err)

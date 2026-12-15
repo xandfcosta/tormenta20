@@ -13,7 +13,6 @@ import (
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
-	"t20engine/infra/journal"
 )
 
 // O QUE O GERADOR DA SEED PEDE DA CASA.
@@ -107,7 +106,7 @@ func (sd Seeder) CreateCharacter(
 // Character devolve a ficha carregada, para o gerador ler o PV máximo que o
 // motor calculou e os itens que a criação materializou.
 func (sd Seeder) Character(ctx context.Context, id int64) (sheet.CharacterDTO, error) {
-	row, err := journal.QueriesOf(ctx, sd.queries).GetCharacter(ctx, id)
+	row, err := sd.queries.GetCharacter(ctx, id)
 	if err != nil {
 		return sheet.CharacterDTO{}, err
 	}
@@ -120,7 +119,7 @@ func (sd Seeder) LearnSpell(ctx context.Context, id int64, catalog string, prepa
 	if prepared {
 		preparedAt = 1
 	}
-	_, err := journal.QueriesOf(ctx, sd.queries).CreateSpell(ctx, sqlcgen.CreateSpellParams{
+	_, err := sd.queries.CreateSpell(ctx, sqlcgen.CreateSpellParams{
 		Characterid: id, Catalogspellid: catalog,
 		Prepared: preparedAt, Learnedat: dbvalue.NowISO(),
 	})
@@ -129,7 +128,7 @@ func (sd Seeder) LearnSpell(ctx context.Context, id int64, catalog string, prepa
 
 // SetHp deixa a barra danificada, para o elenco de teste ter ficha machucada.
 func (sd Seeder) SetHp(ctx context.Context, id, current int64) error {
-	row, err := journal.QueriesOf(ctx, sd.queries).GetCharacter(ctx, id)
+	row, err := sd.queries.GetCharacter(ctx, id)
 	if err != nil {
 		return err
 	}
@@ -144,7 +143,7 @@ func (sd Seeder) EnchantItem(ctx context.Context, itemID int64, enchants []strin
 
 // ToggleItemMadeByOwner marca a arma "feita por mim" (p69), pelo caso de uso da folha do item.
 func (sd Seeder) ToggleItemMadeByOwner(ctx context.Context, itemID int64) error {
-	item, err := journal.QueriesOf(ctx, sd.queries).GetItem(ctx, itemID)
+	item, err := sd.queries.GetItem(ctx, itemID)
 	if err != nil {
 		return fmt.Errorf("ler o item %d: %w", itemID, err)
 	}
@@ -169,7 +168,7 @@ func (sd Seeder) ChooseRaceVariants(ctx context.Context, id int64, variants []st
 
 // ChooseItemGod grava o deus do símbolo sagrado, pelo caso de uso da Mochila.
 func (sd Seeder) ChooseItemGod(ctx context.Context, itemID int64, god string) error {
-	item, err := journal.QueriesOf(ctx, sd.queries).GetItem(ctx, itemID)
+	item, err := sd.queries.GetItem(ctx, itemID)
 	if err != nil {
 		return fmt.Errorf("ler o item %d: %w", itemID, err)
 	}
@@ -178,7 +177,7 @@ func (sd Seeder) ChooseItemGod(ctx context.Context, itemID int64, god string) er
 
 // ChooseImprovementSpell grava a magia que a melhoria pede (o Harmonizado, p165), pelo caso de uso da Mochila.
 func (sd Seeder) ChooseImprovementSpell(ctx context.Context, itemID int64, improvement, spell string) error {
-	item, err := journal.QueriesOf(ctx, sd.queries).GetItem(ctx, itemID)
+	item, err := sd.queries.GetItem(ctx, itemID)
 	if err != nil {
 		return fmt.Errorf("ler o item %d: %w", itemID, err)
 	}
@@ -187,7 +186,7 @@ func (sd Seeder) ChooseImprovementSpell(ctx context.Context, itemID int64, impro
 
 // ChooseImprovementAbility grava a habilidade que a arma Harmonizada corta (p165), pelo caso de uso da Mochila.
 func (sd Seeder) ChooseImprovementAbility(ctx context.Context, itemID int64, improvement, ability string) error {
-	item, err := journal.QueriesOf(ctx, sd.queries).GetItem(ctx, itemID)
+	item, err := sd.queries.GetItem(ctx, itemID)
 	if err != nil {
 		return fmt.Errorf("ler o item %d: %w", itemID, err)
 	}
@@ -207,7 +206,7 @@ func (sd Seeder) SaveItemOverlays(ctx context.Context, itemID int64, improvement
 
 // ConsumeItem gasta uma unidade do item, para o elenco ter efeito de cena ligado.
 func (sd Seeder) ConsumeItem(ctx context.Context, id, itemID int64) error {
-	row, err := journal.QueriesOf(ctx, sd.queries).GetCharacter(ctx, id)
+	row, err := sd.queries.GetCharacter(ctx, id)
 	if err != nil {
 		return err
 	}

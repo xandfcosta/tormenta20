@@ -14,6 +14,7 @@ import (
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/db/testdb"
 	"t20engine/infra/events"
+	"t20engine/infra/journal"
 )
 
 func TestMain(m *testing.M) { os.Exit(testdb.Run(m)) }
@@ -62,7 +63,7 @@ func (n *nestingEffects) StabilizeBleeding(context.Context, int64) error { retur
 
 // UM GESTO QUE CHAMA OUTRO GESTO TERMINA, EM VEZ DE ESPERAR O `busy_timeout`.
 //
-// A rede é o gesto viajar no contexto (`journal.InGesture`): o `Do` aninhado
+// A rede é o gesto viajar no contexto (`journal.GestureTx`): o `Do` aninhado
 // reconhece o gesto aberto e reusa a transação dele. Sem
 // isso, a segunda transação pega outra conexão do pool e pede a trava de
 // escrita que a primeira segura — e a primeira só solta quando este trabalho
@@ -76,8 +77,8 @@ func (n *nestingEffects) StabilizeBleeding(context.Context, int64) error { retur
 func TestANestedUnitReusesTheOpenTransaction(t *testing.T) {
 	database, queries, sessionID := benchWithASession(t)
 	effects := &nestingEffects{sessionID: sessionID}
-	units := NewUnits(database, queries,
-		func(q *sqlcgen.Queries, _ func(func())) (live.SheetVitals, live.SheetTurnEffects) {
+	units := NewUnits(journal.NewGestureTx(database, queries),
+		func(func(func())) (live.SheetVitals, live.SheetTurnEffects) {
 			return nil, effects
 		})
 	effects.units = units
@@ -89,7 +90,7 @@ func TestANestedUnitReusesTheOpenTransaction(t *testing.T) {
 	}
 	live.StartScene(stored, live.SceneAction)
 	storeSessionAsIs(t, queries, sessionID, stored)
-	snapshots := NewSnapshots(queries)
+	snapshots := NewSnapshots(journal.NewGestureTx(database, queries))
 
 	store := NewStore(snapshots, units, func() string { return "id" }, nil, effects, &events.Bus{})
 
@@ -100,7 +101,7 @@ func TestANestedUnitReusesTheOpenTransaction(t *testing.T) {
 	if err != nil {
 		t.Fatalf("o gesto aninhado não terminou depois de %s: %v\n"+
 			"a espera é a marca do impasse: o contexto que desce do gesto tem de levá-lo, "+
-			"para o `Do` de dentro REUSAR a transação aberta (`journal.InGesture`)", elapsed, err)
+			"para o `Do` de dentro REUSAR a transação aberta (`journal.GestureTx`)", elapsed, err)
 	}
 	// O CONTROLE: sem esta contagem, um caminho que nunca chamasse a porta
 	// passaria verde sem ter aninhado nada.

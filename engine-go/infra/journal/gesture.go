@@ -16,7 +16,7 @@ import (
 // ação gasta.
 //
 // QUEM COMEÇA O GESTO ABRE A TRANSAÇÃO, e ela vai no contexto: o `character.Plays`, o `session.Units.Do`, o
-// store do tabuleiro, as contas e a campanha passam todos pelo `InGesture`, e o segundo a chegar REUSA a
+// store do tabuleiro, as contas e a campanha passam todos pelo `inGesture`, e o segundo a chegar REUSA a
 // aberta. Abrir a segunda pediria outra conexão do pool, e o SQLite tem um escritor só: ela esperaria a primeira
 // até o `busy_timeout`.
 //
@@ -45,7 +45,7 @@ func openGestureOf(ctx context.Context) *openGesture {
 	return nil
 }
 
-// InGesture faz `work` na transação do gesto: abre uma quando o contexto não carrega nenhuma, e reusa a
+// inGesture faz `work` na transação do gesto: abre uma quando o contexto não carrega nenhuma, e reusa a
 // aberta quando carrega. Quem abriu fecha: faz o commit e então roda os avisos de
 // `AfterCommit`. O erro de `work` desfaz o que ELE gravou e sobe como veio, porque é nele que a
 // recusa de regra chega à tela; o `which` nomeia o gesto só na falha de abrir ou fechar.
@@ -54,10 +54,10 @@ func openGestureOf(ctx context.Context) *openGesture {
 // (ALE-373) mesmo quando roda dentro de um comando maior. O que fazer com o resto é de quem abriu — o comando
 // da Mesa que põe quatro na fila e tropeça no quinto faz o commit dos quatro.
 //
-//	err := journal.InGesture(ctx, database, queries, "passar a vez", func(ctx context.Context, q *sqlcgen.Queries) error {
+//	err := journal.inGesture(ctx, database, queries, "passar a vez", func(ctx context.Context, q *sqlcgen.Queries) error {
 //		return q.SetSessionRuntime(ctx, …)
 //	})
-func InGesture(ctx context.Context, database *sql.DB, q *sqlcgen.Queries, which string,
+func inGesture(ctx context.Context, database *sql.DB, q *sqlcgen.Queries, which string,
 	work func(context.Context, *sqlcgen.Queries) error) error {
 	if g := openGestureOf(ctx); g != nil {
 		return g.nested(ctx, which, work)
@@ -84,8 +84,8 @@ func InGesture(ctx context.Context, database *sql.DB, q *sqlcgen.Queries, which 
 	return nil
 }
 
-// QueriesOf é o caderno do gesto aberto, ou `q` fora de gesto (a leitura de quem só desenha).
-func QueriesOf(ctx context.Context, q *sqlcgen.Queries) *sqlcgen.Queries {
+// queriesOf é o caderno do gesto aberto, ou `q` fora de gesto (a leitura de quem só desenha).
+func queriesOf(ctx context.Context, q *sqlcgen.Queries) *sqlcgen.Queries {
 	if g := openGestureOf(ctx); g != nil {
 		return g.q
 	}
@@ -101,8 +101,8 @@ func OpenTx(ctx context.Context) (sqlcgen.DBTX, bool) {
 	return nil, false
 }
 
-// ConnOf é a conexão do gesto aberto, ou `database` fora de gesto: para o SQL que o caderno não tem.
-func ConnOf(ctx context.Context, database *sql.DB) sqlcgen.DBTX {
+// connOf é a conexão do gesto aberto, ou `database` fora de gesto: para o SQL que o caderno não tem.
+func connOf(ctx context.Context, database *sql.DB) sqlcgen.DBTX {
 	if g := openGestureOf(ctx); g != nil {
 		return g.tx
 	}

@@ -24,7 +24,7 @@ import (
 func TestTheCombatRefusesACreatureBlockFromAnotherCampaign(t *testing.T) {
 	s := newTestServer(t)
 	ctx := context.Background()
-	roster := combat.NewRoster(s.queries, s.catalogs)
+	roster := combat.NewRoster(s.gestureTx, s.catalogs)
 
 	strangerCampaign := seedCampaign(t, s, seedUser(t, s, "vizinho@t.com"))
 	block, err := s.queries.CreateCampaignCreature(ctx, sqlcgen.CreateCampaignCreatureParams{

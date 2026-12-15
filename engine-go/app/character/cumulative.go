@@ -53,11 +53,11 @@ func (p Plays) BumpCumulativeBonus(
 	if len(fired) == 0 {
 		return nil
 	}
-	row, err := p.gestures.Queries(ctx).GetCharacter(ctx, characterID)
+	row, err := p.gestureTx.Queries(ctx).GetCharacter(ctx, characterID)
 	if err != nil {
 		return fmt.Errorf("carregar o personagem %d para subir o bônus cumulativo: %w", characterID, err)
 	}
-	dto, err := sheet.Load(ctx, p.gestures.Queries(ctx), p.catalogs, row)
+	dto, err := sheet.Load(ctx, p.gestureTx.Queries(ctx), p.catalogs, row)
 	if err != nil {
 		return fmt.Errorf("montar a ficha %d para subir o bônus cumulativo: %w", characterID, err)
 	}
@@ -147,7 +147,7 @@ func (p Plays) raiseOne(ctx context.Context, dto sheet.CharacterDTO, spec book.A
 			Gained: nextGained,
 		})
 	}
-	if _, err := p.gestures.Queries(ctx).UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
+	if _, err := p.gestureTx.Queries(ctx).UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
 		Characterid: dto.ID, Source: "power", Catalogid: spec.ID, Scope: "scene",
 		Modifiers: sheet.StoredModifiersJSON(mods), Createdat: dbvalue.NowISO(),
 	}); err != nil {
@@ -166,7 +166,7 @@ func (p Plays) raiseOne(ctx context.Context, dto sheet.CharacterDTO, spec book.A
 func (p Plays) cumulativeNow(
 	ctx context.Context, characterID int64, catalogID string,
 ) (amount, gained int, err error) {
-	effects, err := p.gestures.Queries(ctx).ListActiveEffectsByCharacter(ctx, characterID)
+	effects, err := p.gestureTx.Queries(ctx).ListActiveEffectsByCharacter(ctx, characterID)
 	if err != nil {
 		return 0, 0, fmt.Errorf("ler os efeitos da ficha %d: %w", characterID, err)
 	}

@@ -7,7 +7,6 @@ import (
 	"t20engine/app"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
-	"t20engine/infra/journal"
 )
 
 // ErrCannotDeleteSelf é a conta de quem pede.
@@ -35,7 +34,8 @@ func (r Roster) Delete(ctx context.Context, requester, accountID int64) (int64, 
 		return 0, ErrCannotDeleteSelf
 	}
 	var moved int64
-	err := journal.InGesture(ctx, r.gate.db, r.gate.queries, "apagar a conta", func(ctx context.Context, q *sqlcgen.Queries) error {
+	err := r.gate.gestureTx.Do(ctx, "apagar a conta", func(ctx context.Context) error {
+		q := r.gate.gestureTx.Queries(ctx)
 		transferred, err := q.TransferCampaigns(ctx, sqlcgen.TransferCampaignsParams{
 			NewOwnerId: requester, UpdatedAt: dbvalue.NowISO(), OldOwnerId: accountID,
 		})

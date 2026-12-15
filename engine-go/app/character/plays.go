@@ -20,8 +20,8 @@ import (
 // enquanto a transação do gesto segura a trava do escritor ele espera o
 // `busy_timeout` inteiro.
 type Plays struct {
-	gestures journal.Gestures
-	catalogs *engine.Catalogs
+	gestureTx journal.GestureTx
+	catalogs  *engine.Catalogs
 	// rollDie é o DADO, injetado e não escolhido aqui — a mesma razão do
 	// `combat.NewStrike`: é o que torna a regra testável, e em produção ele é o
 	// `engine.RollDie`, com aleatoriedade criptográfica.
@@ -33,8 +33,8 @@ type Plays struct {
 }
 
 func NewPlays(
-	gestures journal.Gestures, catalogs *engine.Catalogs,
+	gestureTx journal.GestureTx, catalogs *engine.Catalogs,
 	rollDie func(faces int) (int, error),
 ) Plays {
-	return Plays{gestures: gestures, catalogs: catalogs, rollDie: rollDie}
+	return Plays{gestureTx: gestureTx, catalogs: catalogs, rollDie: rollDie}
 }

@@ -243,7 +243,7 @@ func sheetVersion(s Scene, ctx context.Context, view View) string {
 	if view.GM != nil || view.Eu == nil {
 		return ""
 	}
-	row, err := s.deps.Gestures().Queries(ctx).GetCharacter(ctx, view.Eu.CharacterID)
+	row, err := s.deps.GestureTx().Queries(ctx).GetCharacter(ctx, view.Eu.CharacterID)
 	if err != nil {
 		return ""
 	}

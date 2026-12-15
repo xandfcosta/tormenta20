@@ -35,10 +35,10 @@ type Deps interface {
 	//
 	// Ler não decide nada, e por isso o caderno fica: quem desenha precisa do
 	// que o banco tem. Quem varre é o `convention.TestNoSceneWritesSql`.
-	// Gestures é a transação do gesto: o comando abre o gesto por ela (`Do`), e a leitura pede a ela o caderno
+	// GestureTx é a transação do gesto: o comando abre o gesto por ela (`Do`), e a leitura pede a ela o caderno
 	// (`Queries`), que é o do gesto aberto quando há um — o que se lê no meio do gesto tem de ver o que ele acabou
 	// de gravar — e o solto fora de gesto. O `*sql.DB` continua sem atravessar.
-	Gestures() journal.Gestures
+	GestureTx() journal.GestureTx
 	CurrentUserID(r *http.Request) int64
 	// RequesterIsAdmin olha a REQUISIÇÃO. O hospedeiro já tem um `IsAdmin`, que
 	// olha a configuração e recebe um e-mail — dois nomes porque são duas

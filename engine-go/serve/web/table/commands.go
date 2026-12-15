@@ -625,7 +625,7 @@ func (s Scene) respondGm(
 // Se o próprio commit falhar, nada pousou, e o último argumento apaga o estado que o comando devolveu.
 func (s Scene) landsInOneCommit(r *http.Request, command func(*http.Request) error, nothingLanded func()) error {
 	var refused error
-	if err := s.deps.Gestures().Do(r.Context(), "o comando da mesa", func(ctx context.Context) error {
+	if err := s.deps.GestureTx().Do(r.Context(), "o comando da mesa", func(ctx context.Context) error {
 		refused = command(r.WithContext(ctx))
 		return nil
 	}); err != nil {

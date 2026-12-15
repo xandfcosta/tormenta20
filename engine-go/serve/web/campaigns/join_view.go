@@ -55,7 +55,7 @@ func (s Scene) LoadJoin(ctx context.Context, euID int64, token string) (joinView
 		// Convite morto NÃO é erro da página: é uma resposta, e a carta diz
 		// isso em voz alta para a pessoa pedir outro link em vez de ficar
 		// olhando um botão que não envia (ALE-80).
-		c, err := s.deps.Gestures().Queries(ctx).GetCampaignByToken(ctx, sql.NullString{String: token, Valid: true})
+		c, err := s.deps.GestureTx().Queries(ctx).GetCampaignByToken(ctx, sql.NullString{String: token, Valid: true})
 		switch {
 		case err == nil:
 			v.InviteValid, v.CampaignName, v.CampaignID = true, c.Name, c.ID

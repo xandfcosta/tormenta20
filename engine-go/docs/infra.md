@@ -252,12 +252,14 @@ sem dependências, de todos porque não é de ninguém.
 Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
 **linha do tempo**, **gênese** e **projeção**.
 
-- **Uma ação, um commit.** O gesto abre UMA transação (`journal.InGesture`),
-  que viaja no contexto: a ficha (`character.Plays.Gesture`), a sessão
-  (`Units.Do`), o tabuleiro e a campanha (`Lifecycle.Gesture`) a reusam, e
-  leem e gravam pelo caderno dela (`journal.QueriesOf`, `journal.ConnOf`). O
-  comando da ficha e o da Mesa abrem o gesto na borda, pela porta do caso de
-  uso; quem abriu faz o commit. Em vários commits, a ação que tropeça no meio
+- **Uma ação, um commit.** O gesto abre UMA transação, que viaja no
+  contexto. Quem a abre é o `journal.GestureTx`, um valor só, montado no
+  servidor com o banco e injetado em todo caso de uso que grava, no lugar
+  do par banco + caderno: o `Do` abre o gesto (ou reusa o aberto), e o
+  `Queries` e o `Conn` dão o caderno e a conexão dele, ou os soltos fora de
+  gesto. A ficha, a sessão (`Units.Do`), o tabuleiro e a campanha o reusam.
+  O comando da ficha, o da Mesa e o das campanhas abrem o gesto na borda,
+  pelo `GestureTx()` da porta; quem abriu faz o commit. Em vários commits, a ação que tropeça no meio
   deixaria a ficha gravada e a fila sem o espelho.
   - O gesto de dentro é tudo-ou-nada por um `SAVEPOINT`: o erro dele desfaz só
     o que ele gravou, e o de fora decide o resto. O comando da Mesa faz o

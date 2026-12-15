@@ -8,9 +8,10 @@ import (
 	"log/slog"
 	"slices"
 	"strconv"
+	"time"
+
 	"t20engine/infra/events"
 	"t20engine/infra/journal"
-	"time"
 
 	"t20engine/app"
 	"t20engine/domain/book"
@@ -45,7 +46,7 @@ const TableImprovementGone = "Esta melhoria não existe mais: ela foi apagada de
 
 // TableImprovements são as melhorias da campanha, na ordem em que nasceram.
 func (l Lifecycle) TableImprovements(ctx context.Context, campaignID int64) ([]StoredTableImprovement, error) {
-	rows, err := journal.QueriesOf(ctx, l.queries).ListCampaignImprovements(ctx, campaignID)
+	rows, err := l.gestureTx.Queries(ctx).ListCampaignImprovements(ctx, campaignID)
 	if err != nil {
 		return nil, fmt.Errorf("ler as melhorias da campanha %d: %w", campaignID, err)
 	}
@@ -66,7 +67,7 @@ func (l Lifecycle) TableImprovements(ctx context.Context, campaignID int64) ([]S
 
 // TableImprovementUses diz em quantos itens da mesa cada melhoria está.
 func (l Lifecycle) TableImprovementUses(ctx context.Context, campaignID int64) (map[string]int, error) {
-	rows, err := journal.QueriesOf(ctx, l.queries).ListCampaignItemsWithImprovements(ctx, campaignID)
+	rows, err := l.gestureTx.Queries(ctx).ListCampaignItemsWithImprovements(ctx, campaignID)
 	if err != nil {
 		return nil, fmt.Errorf("ler os itens da campanha %d: %w", campaignID, err)
 	}
@@ -99,7 +100,7 @@ func (l Lifecycle) SaveTableImprovement(ctx context.Context, who app.Caller, cam
 		return fmt.Errorf("escrever o efeito da melhoria %q: %w", draft.Name, err)
 	}
 	if draft.ID == "" {
-		if err := journal.QueriesOf(ctx, l.queries).InsertCampaignImprovement(ctx, sqlcgen.InsertCampaignImprovementParams{
+		if err := l.gestureTx.Queries(ctx).InsertCampaignImprovement(ctx, sqlcgen.InsertCampaignImprovementParams{
 			ID: engine.TableImprovementPrefix + strconv.FormatInt(time.Now().UnixNano(), 36), Campaignid: campaignID,
 			Characterid: character, Name: draft.Name, Family: draft.Family, Effect: string(effect), Updatedat: dbvalue.NowISO(),
 		}); err != nil {
@@ -108,7 +109,7 @@ func (l Lifecycle) SaveTableImprovement(ctx context.Context, who app.Caller, cam
 		journal.Publish(ctx, l.bus, events.TableImprovementChanged{CampaignID: campaignID})
 		return nil
 	}
-	changed, err := journal.QueriesOf(ctx, l.queries).RewriteCampaignImprovement(ctx, sqlcgen.RewriteCampaignImprovementParams{
+	changed, err := l.gestureTx.Queries(ctx).RewriteCampaignImprovement(ctx, sqlcgen.RewriteCampaignImprovementParams{
 		Characterid: character, Name: draft.Name, Family: draft.Family, Effect: string(effect),
 		Updatedat: dbvalue.NowISO(), ID: draft.ID, Campaignid: campaignID,
 	})
@@ -121,7 +122,8 @@ func (l Lifecycle) RemoveTableImprovement(ctx context.Context, who app.Caller, c
 	if _, err := l.access.OwnedCampaign(ctx, who, campaignID); err != nil {
 		return err
 	}
-	err := journal.InGesture(ctx, l.db, l.queries, "tirar a melhoria da mesa", func(ctx context.Context, q *sqlcgen.Queries) error {
+	err := l.gestureTx.Do(ctx, "tirar a melhoria da mesa", func(ctx context.Context) error {
+		q := l.gestureTx.Queries(ctx)
 		rows, err := q.ListCampaignItemsWithImprovements(ctx, campaignID)
 		if err != nil {
 			return fmt.Errorf("ler os itens da campanha %d: %w", campaignID, err)

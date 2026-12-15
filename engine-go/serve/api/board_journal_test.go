@@ -153,9 +153,9 @@ func TestTheBoardSnapshotsRecipeReachesTheWrite(t *testing.T) {
 	f := newSceneFixture(t)
 	opened := f.seedOpenBoard(t, "stone")
 	records := 0
-	store := boards.NewStore(f.s.db, func(q *sqlcgen.Queries) boards.BoardSnapshots {
+	store := boards.NewStore(f.s.gestureTx, func(q *sqlcgen.Queries) boards.BoardSnapshots {
 		return countingRecords{BoardSnapshots: boards.NewSnapshots(q), records: &records}
-	}, f.s.queries, live.NewUUID, &events.Bus{})
+	}, live.NewUUID, &events.Bus{})
 	if _, err := store.AddToken(context.Background(), f.sessionID, opened.ID, board.BoardToken{Label: "Ogro"}); err != nil {
 		t.Fatalf("pôr a peça: %v", err)
 	}

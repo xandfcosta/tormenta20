@@ -19,7 +19,7 @@ import (
 // ainda é o CASO DE USO: gravar o texto da campanha não atravessa mais esta
 // porta — ele é `campaign.Lifecycle`, e o SQL mora lá, inteiro e visível.
 //
-// O caderno (o `Queries` do `Gestures`) continua permitido porque três das quatro telas leem e escrevem as
+// O caderno (o `Queries` do `GestureTx`) continua permitido porque três das quatro telas leem e escrevem as
 // próprias tabelas — é a concessão da forja e da administração —, e o sinal de
 // que ela está no lugar é nenhum handler tocar banco fora dele.
 //
@@ -49,7 +49,7 @@ var permitidos = map[string]bool{
 	"t20engine/domain/board":     true,
 	"t20engine/app/session":      true,
 	"t20engine/domain/campaign":  true, // as REGRAS: nome, descrição, regras opcionais
-	"t20engine/infra/db/sqlcgen": true, // as linhas do banco, pelo caderno do `Gestures` da porta
+	"t20engine/infra/db/sqlcgen": true, // as linhas do banco, pelo caderno do `GestureTx` da porta
 	// A transação do gesto, pela `Deps`: a cena só NOMEIA o tipo para declará-lo na porta, e quem monta o
 	// entrega. Ela está abaixo de todas as cenas, então não há ciclo a desviar.
 	"t20engine/infra/journal":        true,

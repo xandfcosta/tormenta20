@@ -37,8 +37,8 @@ import (
 // do `NewServer`: um ponteiro copiado na montagem seria o motor de antes, que é
 // a mesma armadilha que aquele método documenta para a cena da Mesa.
 type sheetVitals struct {
-	q        *sqlcgen.Queries
-	catalogs func() *engine.Catalogs
+	gestureTx journal.GestureTx
+	catalogs  func() *engine.Catalogs
 	// touched avisa que a ficha foi gravada — o `CharacterChanged` dela, publicado na hora ou depois do
 	// commit da unidade, conforme quem montou o adaptador. Todo método que grava a ficha chama o `touch`.
 	touched func(ctx context.Context, characterID int64)
@@ -62,7 +62,7 @@ func (v sheetVitals) ApplyDelta(
 	defer v.touch(ctx, charID)
 	return v.applyRule(ctx, charID, func(p sheet.Pools) (sheet.Pools, error) {
 		if hpDelta != nil && *hpDelta < 0 {
-			plan, err := sheet.DrainTempHpAndHit(ctx, journal.QueriesOf(ctx, v.q), charID, p.HpCurrent, int(-*hpDelta))
+			plan, err := sheet.DrainTempHpAndHit(ctx, v.gestureTx.Queries(ctx), charID, p.HpCurrent, int(-*hpDelta))
 			if err != nil {
 				return p, err
 			}
@@ -90,11 +90,11 @@ func (v sheetVitals) SpendMana(
 	ctx context.Context, charID int64, amount int,
 ) (*int64, *int64, error) {
 	defer v.touch(ctx, charID)
-	row, err := journal.QueriesOf(ctx, v.q).GetCharacter(ctx, charID)
+	row, err := v.gestureTx.Queries(ctx).GetCharacter(ctx, charID)
 	if err != nil {
 		return nil, nil, err
 	}
-	pools, err := sheet.SpendMana(ctx, journal.QueriesOf(ctx, v.q), v.catalogs(), row, amount)
+	pools, err := sheet.SpendMana(ctx, v.gestureTx.Queries(ctx), v.catalogs(), row, amount)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -107,11 +107,11 @@ func (v sheetVitals) SpendManaKeepingReceipt(
 	ctx context.Context, charID int64, amount int,
 ) (*int64, *int64, json.RawMessage, error) {
 	defer v.touch(ctx, charID)
-	row, err := journal.QueriesOf(ctx, v.q).GetCharacter(ctx, charID)
+	row, err := v.gestureTx.Queries(ctx).GetCharacter(ctx, charID)
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	pools, receipt, err := sheet.SpendManaKeepingReceipt(ctx, journal.QueriesOf(ctx, v.q), v.catalogs(), row, amount)
+	pools, receipt, err := sheet.SpendManaKeepingReceipt(ctx, v.gestureTx.Queries(ctx), v.catalogs(), row, amount)
 	if err != nil {
 		return nil, nil, nil, err
 	}
@@ -127,7 +127,7 @@ func (v sheetVitals) GiveManaBack(
 	ctx context.Context, charID int64, written json.RawMessage,
 ) (*int64, *int64, error) {
 	defer v.touch(ctx, charID)
-	row, err := journal.QueriesOf(ctx, v.q).GetCharacter(ctx, charID)
+	row, err := v.gestureTx.Queries(ctx).GetCharacter(ctx, charID)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -135,7 +135,7 @@ func (v sheetVitals) GiveManaBack(
 	if err := json.Unmarshal(written, &receipt); err != nil {
 		return nil, nil, fmt.Errorf("ler o recibo do PM: %w", err)
 	}
-	pools, err := sheet.GiveManaBack(ctx, journal.QueriesOf(ctx, v.q), v.catalogs(), row, receipt)
+	pools, err := sheet.GiveManaBack(ctx, v.gestureTx.Queries(ctx), v.catalogs(), row, receipt)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -148,11 +148,11 @@ func (v sheetVitals) LoseHitPointsKeepingReceipt(
 	ctx context.Context, charID int64, amount int,
 ) (*int64, *int64, json.RawMessage, error) {
 	defer v.touch(ctx, charID)
-	row, err := journal.QueriesOf(ctx, v.q).GetCharacter(ctx, charID)
+	row, err := v.gestureTx.Queries(ctx).GetCharacter(ctx, charID)
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	pools, receipt, err := sheet.LoseHitPointsKeepingReceipt(ctx, journal.QueriesOf(ctx, v.q), v.catalogs(), row, amount)
+	pools, receipt, err := sheet.LoseHitPointsKeepingReceipt(ctx, v.gestureTx.Queries(ctx), v.catalogs(), row, amount)
 	if err != nil {
 		return nil, nil, nil, err
 	}
@@ -168,7 +168,7 @@ func (v sheetVitals) GiveHitPointsBack(
 	ctx context.Context, charID int64, written json.RawMessage,
 ) (*int64, *int64, error) {
 	defer v.touch(ctx, charID)
-	row, err := journal.QueriesOf(ctx, v.q).GetCharacter(ctx, charID)
+	row, err := v.gestureTx.Queries(ctx).GetCharacter(ctx, charID)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -176,7 +176,7 @@ func (v sheetVitals) GiveHitPointsBack(
 	if err := json.Unmarshal(written, &receipt); err != nil {
 		return nil, nil, fmt.Errorf("ler o recibo do PV: %w", err)
 	}
-	pools, err := sheet.GiveHitPointsBack(ctx, journal.QueriesOf(ctx, v.q), v.catalogs(), row, receipt)
+	pools, err := sheet.GiveHitPointsBack(ctx, v.gestureTx.Queries(ctx), v.catalogs(), row, receipt)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -207,11 +207,11 @@ func (v sheetVitals) ApplyAbsolute(
 func (v sheetVitals) applyRule(
 	ctx context.Context, charID int64, rule sheet.PoolRule,
 ) (*int64, *int64, error) {
-	row, err := journal.QueriesOf(ctx, v.q).GetCharacter(ctx, charID)
+	row, err := v.gestureTx.Queries(ctx).GetCharacter(ctx, charID)
 	if err != nil {
 		return nil, nil, err
 	}
-	pools, err := sheet.ApplyToPools(ctx, journal.QueriesOf(ctx, v.q), v.catalogs(), row, rule)
+	pools, err := sheet.ApplyToPools(ctx, v.gestureTx.Queries(ctx), v.catalogs(), row, rule)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -226,7 +226,7 @@ func (v sheetVitals) applyRule(
 func (v sheetVitals) PoolsOf(
 	ctx context.Context, charIDs []int64,
 ) (map[int64]live.VitalPool, error) {
-	pools, err := sheet.PoolsForCharacters(ctx, journal.QueriesOf(ctx, v.q), v.catalogs(), charIDs)
+	pools, err := sheet.PoolsForCharacters(ctx, v.gestureTx.Queries(ctx), v.catalogs(), charIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -249,7 +249,7 @@ func (v sheetVitals) PoolsOf(
 // novo — a ordem em que serão pagos quando o mana não cobrir todos. A magia só aplicada aqui é paga por quem a
 // conjurou.
 func (v sheetVitals) SustainedOf(ctx context.Context, charID int64) ([]live.SustainedEffect, error) {
-	effects, err := sheet.LoadActiveEffects(ctx, journal.QueriesOf(ctx, v.q), charID)
+	effects, err := sheet.LoadActiveEffects(ctx, v.gestureTx.Queries(ctx), charID)
 	if err != nil {
 		return nil, err
 	}
@@ -268,7 +268,7 @@ func (v sheetVitals) SustainedOf(ctx context.Context, charID int64) ([]live.Sust
 // EndSustained derruba o efeito que não foi pago.
 func (v sheetVitals) EndSustained(ctx context.Context, charID int64, catalogID string) error {
 	defer v.touch(ctx, charID)
-	return journal.QueriesOf(ctx, v.q).DeleteEffectsByCatalog(ctx, sqlcgen.DeleteEffectsByCatalogParams{
+	return v.gestureTx.Queries(ctx).DeleteEffectsByCatalog(ctx, sqlcgen.DeleteEffectsByCatalogParams{
 		Characterid: charID, Catalogid: catalogID,
 	})
 }
@@ -276,7 +276,7 @@ func (v sheetVitals) EndSustained(ctx context.Context, charID int64, catalogID s
 // ExpireTurnEffects derruba o que durava a vez que acabou.
 func (v sheetVitals) ExpireTurnEffects(ctx context.Context, charID int64) error {
 	defer v.touch(ctx, charID)
-	if err := journal.QueriesOf(ctx, v.q).DeleteEffectsByScope(ctx, sqlcgen.DeleteEffectsByScopeParams{
+	if err := v.gestureTx.Queries(ctx).DeleteEffectsByScope(ctx, sqlcgen.DeleteEffectsByScopeParams{
 		Characterid: charID, Scope: engine.TurnScope(),
 	}); err != nil {
 		return err
@@ -287,7 +287,7 @@ func (v sheetVitals) ExpireTurnEffects(ctx context.Context, charID int64) error 
 // turnSwitchesOff desliga os interruptores de poder geral que acabam neste momento (p233).
 func (v sheetVitals) turnSwitchesOff(ctx context.Context, charID int64, end string) error {
 	for _, key := range v.catalogs().SwitchesEndingAt(end) {
-		if err := journal.QueriesOf(ctx, v.q).RemoveCharacterConditional(ctx, sqlcgen.RemoveCharacterConditionalParams{
+		if err := v.gestureTx.Queries(ctx).RemoveCharacterConditional(ctx, sqlcgen.RemoveCharacterConditionalParams{
 			Characterid: charID, Conditionalid: key,
 		}); err != nil {
 			return fmt.Errorf("desligar %s da ficha %d: %w", key, charID, err)
@@ -298,7 +298,7 @@ func (v sheetVitals) turnSwitchesOff(ctx context.Context, charID int64, end stri
 
 func (v sheetVitals) ExpireOwnTurnEffects(ctx context.Context, charID int64) error {
 	defer v.touch(ctx, charID)
-	if err := journal.QueriesOf(ctx, v.q).DeleteEffectsByScope(ctx, sqlcgen.DeleteEffectsByScopeParams{
+	if err := v.gestureTx.Queries(ctx).DeleteEffectsByScope(ctx, sqlcgen.DeleteEffectsByScopeParams{
 		Characterid: charID, Scope: engine.OwnTurnScope(),
 	}); err != nil {
 		return err
@@ -308,11 +308,11 @@ func (v sheetVitals) ExpireOwnTurnEffects(ctx context.Context, charID int64) err
 
 // GainsFirstTurnMovement pergunta ao acervo da ficha por Reflexos de Combate (p129).
 func (v sheetVitals) GainsFirstTurnMovement(ctx context.Context, charID int64) (bool, error) {
-	row, err := journal.QueriesOf(ctx, v.q).GetCharacter(ctx, charID)
+	row, err := v.gestureTx.Queries(ctx).GetCharacter(ctx, charID)
 	if err != nil {
 		return false, err
 	}
-	dto, err := sheet.Load(ctx, journal.QueriesOf(ctx, v.q), v.catalogs(), row)
+	dto, err := sheet.Load(ctx, v.gestureTx.Queries(ctx), v.catalogs(), row)
 	if err != nil {
 		return false, err
 	}
@@ -323,16 +323,16 @@ func (v sheetVitals) GainsFirstTurnMovement(ctx context.Context, charID int64) (
 
 // ConditionsOf lê as condições ligadas na ficha.
 func (v sheetVitals) ConditionsOf(ctx context.Context, charID int64) ([]string, error) {
-	return journal.QueriesOf(ctx, v.q).ListCharacterActiveConditions(ctx, charID)
+	return v.gestureTx.Queries(ctx).ListCharacterActiveConditions(ctx, charID)
 }
 
 // ConstitutionOf computa a ficha e devolve o total de Constituição.
 func (v sheetVitals) ConstitutionOf(ctx context.Context, charID int64) (int, error) {
-	row, err := journal.QueriesOf(ctx, v.q).GetCharacter(ctx, charID)
+	row, err := v.gestureTx.Queries(ctx).GetCharacter(ctx, charID)
 	if err != nil {
 		return 0, err
 	}
-	computed, err := sheet.LoadAndCompute(ctx, journal.QueriesOf(ctx, v.q), v.catalogs(), row)
+	computed, err := sheet.LoadAndCompute(ctx, v.gestureTx.Queries(ctx), v.catalogs(), row)
 	if err != nil {
 		return 0, err
 	}
@@ -348,7 +348,7 @@ func (v sheetVitals) StabilizeBleeding(ctx context.Context, charID int64) error 
 	defer v.touch(ctx, charID)
 	// Tirar uma condição é um DELETE, sem ler a lista: lida e regravada, ela perdia a condição que entrasse
 	// entre a leitura e a escrita, e este gesto não tem transação.
-	return sheet.ChangeConditions(ctx, journal.QueriesOf(ctx, v.q), charID, nil, []string{engine.ConditionBleeding})
+	return sheet.ChangeConditions(ctx, v.gestureTx.Queries(ctx), charID, nil, []string{engine.ConditionBleeding})
 }
 
 // spellLabel é o nome que a MESA lê. Sem verbete, o id serve: um extrato que

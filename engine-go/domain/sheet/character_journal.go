@@ -21,7 +21,7 @@ func recordCharacterFacts(ctx context.Context, q *sqlcgen.Queries, characterID i
 	}
 	conn, open := journal.OpenTx(ctx)
 	if !open {
-		return fmt.Errorf("o fato %s da ficha %d pede um gesto aberto (journal.InGesture)", facts[0].FactKind(),
+		return fmt.Errorf("o fato %s da ficha %d pede um gesto aberto (journal.GestureTx.Do)", facts[0].FactKind(),
 			characterID)
 	}
 	genesis := func() (journal.Fact, error) {

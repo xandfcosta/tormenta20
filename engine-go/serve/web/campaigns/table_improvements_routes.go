@@ -87,7 +87,7 @@ func (s Scene) handleTableImprovementSave(w http.ResponseWriter, r *http.Request
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	err = s.deps.Gestures().Do(r.Context(), "gravar a melhoria da mesa", func(ctx context.Context) error {
+	err = s.deps.GestureTx().Do(r.Context(), "gravar a melhoria da mesa", func(ctx context.Context) error {
 		if err := s.life.SaveTableImprovement(ctx, who, id, draft.toSave()); err != nil {
 			return err
 		}
@@ -114,7 +114,7 @@ func (s Scene) handleTableImprovementRemove(w http.ResponseWriter, r *http.Reque
 	if !ok {
 		return
 	}
-	if err := s.deps.Gestures().Do(r.Context(), "excluir a melhoria da mesa", func(ctx context.Context) error {
+	if err := s.deps.GestureTx().Do(r.Context(), "excluir a melhoria da mesa", func(ctx context.Context) error {
 		var refusal campaign.TableRuleRefusal
 		if err := s.life.RemoveTableImprovement(ctx, who, id, chi.URLParam(r, "melhoria")); err != nil && !errors.As(err, &refusal) {
 			return err

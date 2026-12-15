@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+
 	"t20engine/infra/events"
 	"t20engine/infra/journal"
 
@@ -35,14 +36,14 @@ import (
 // quatro gestos, e devolve recusa TIPADA: quem traduz para frase é a cena, que
 // é o que o `serve/web/table/session.go` já faz com os outros casos de uso.
 type Cast struct {
-	queries *sqlcgen.Queries
-	access  session.Access
+	gestureTx journal.GestureTx
+	access    session.Access
 	// bus leva o ato do elenco à Mesa do mestre (`events.CastChanged`).
 	bus *events.Bus
 }
 
-func NewCast(q *sqlcgen.Queries, lock session.Access, bus *events.Bus) Cast {
-	return Cast{queries: q, access: lock, bus: bus}
+func NewCast(gestureTx journal.GestureTx, lock session.Access, bus *events.Bus) Cast {
+	return Cast{gestureTx: gestureTx, access: lock, bus: bus}
 }
 
 // Save grava um NPC NOVO no elenco e devolve o id dele.
@@ -62,7 +63,7 @@ func (c Cast) Save(
 		return 0, err
 	}
 	now := dbvalue.NowISO()
-	row, err := journal.QueriesOf(ctx, c.queries).CreateCampaignCreature(ctx, sqlcgen.CreateCampaignCreatureParams{
+	row, err := c.gestureTx.Queries(ctx).CreateCampaignCreature(ctx, sqlcgen.CreateCampaignCreatureParams{
 		Campaignid: campaignID, Name: name, Block: blob, Createdat: now, Updatedat: now,
 	})
 	if err != nil {
@@ -83,7 +84,7 @@ func (c Cast) Update(
 	if err != nil {
 		return err
 	}
-	if _, err := journal.QueriesOf(ctx, c.queries).UpdateCampaignCreature(ctx, sqlcgen.UpdateCampaignCreatureParams{
+	if _, err := c.gestureTx.Queries(ctx).UpdateCampaignCreature(ctx, sqlcgen.UpdateCampaignCreatureParams{
 		ID: npcID, Name: name, Block: blob, Updatedat: dbvalue.NowISO(),
 	}); err != nil {
 		return fmt.Errorf("atualizar o npc %d da campanha %d: %w", npcID, campaignID, err)
@@ -102,7 +103,7 @@ func (c Cast) Erase(ctx context.Context, who app.Caller, campaignID, npcID int64
 	if err != nil {
 		return "", err
 	}
-	if err := journal.QueriesOf(ctx, c.queries).DeleteCampaignCreature(ctx, npcID); err != nil {
+	if err := c.gestureTx.Queries(ctx).DeleteCampaignCreature(ctx, npcID); err != nil {
 		return "", fmt.Errorf("apagar o npc %d da campanha %d: %w", npcID, campaignID, err)
 	}
 	journal.Publish(ctx, c.bus, events.CastChanged{CampaignID: campaignID})
@@ -120,7 +121,7 @@ func (c Cast) Block(
 	if _, err := c.access.OwnedCampaign(ctx, who, campaignID); err != nil {
 		return sqlcgen.CampaignCreature{}, block, err
 	}
-	row, err := journal.QueriesOf(ctx, c.queries).GetCampaignCreature(ctx, npcID)
+	row, err := c.gestureTx.Queries(ctx).GetCampaignCreature(ctx, npcID)
 	if err != nil {
 		return sqlcgen.CampaignCreature{}, block, fmt.Errorf(
 			"o npc %d não existe: %w", npcID, app.ErrNotFound)
@@ -138,7 +139,7 @@ func (c Cast) Block(
 // List devolve o elenco inteiro, cru. Quem monta o resumo da tela é a cena — o
 // que ela desenha de cada NPC é decisão de apresentação.
 func (c Cast) List(ctx context.Context, campaignID int64) ([]sqlcgen.CampaignCreature, error) {
-	rows, err := journal.QueriesOf(ctx, c.queries).ListCampaignCreatures(ctx, campaignID)
+	rows, err := c.gestureTx.Queries(ctx).ListCampaignCreatures(ctx, campaignID)
 	if err != nil {
 		return nil, fmt.Errorf("listar o elenco da campanha %d: %w", campaignID, err)
 	}
@@ -163,7 +164,7 @@ func (c Cast) CloneBlock(
 		return 0, err
 	}
 	now := dbvalue.NowISO()
-	dup, err := journal.QueriesOf(ctx, c.queries).CreateCampaignCreature(ctx, sqlcgen.CreateCampaignCreatureParams{
+	dup, err := c.gestureTx.Queries(ctx).CreateCampaignCreature(ctx, sqlcgen.CreateCampaignCreatureParams{
 		Campaignid: campaignID, Name: name, Block: origin.Block,
 		Createdat: now, Updatedat: now,
 	})

@@ -47,7 +47,7 @@ func TestTheAugmentedDurationReachesTheAppliedSpell(t *testing.T) {
 	if got := spellRowsOf(t, s, arcanist, "velocidade"); len(got) != 1 || got[0] != "scene" {
 		t.Errorf("a Velocidade de cena ficou nas linhas %v; want uma, de cena", got)
 	}
-	if upkeep, err := (sheetVitals{q: s.queries}).SustainedOf(ctx, arcanist); err != nil || len(upkeep) != 0 {
+	if upkeep, err := (sheetVitals{gestureTx: s.gestureTx}).SustainedOf(ctx, arcanist); err != nil || len(upkeep) != 0 {
 		t.Errorf("a Velocidade de cena cobra manutenção: %v (%v)", upkeep, err)
 	}
 
@@ -79,7 +79,7 @@ func TestTheAllyWhoReceivesASustainedSpellDoesNotSustainIt(t *testing.T) {
 			t.Fatalf("o aliado aplicar %s respondeu %d: %s", path, rec.Code, sceneRefusal(rec.Body))
 		}
 	}
-	upkeep, err := (sheetVitals{q: f.s.queries}).SustainedOf(context.Background(), ally)
+	upkeep, err := (sheetVitals{gestureTx: f.s.gestureTx}).SustainedOf(context.Background(), ally)
 	if err != nil || len(upkeep) != 0 {
 		t.Errorf("o aliado paga a manutenção de %v (%v); quem paga é quem conjurou", upkeep, err)
 	}

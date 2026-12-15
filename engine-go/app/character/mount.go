@@ -34,7 +34,7 @@ func (p Plays) Mount(ctx context.Context, row sqlcgen.Character, dto sheet.Chara
 		}
 		presence = sql.NullInt64{Int64: dto.ActiveEffects[at].ID, Valid: true}
 	}
-	if err := p.gestures.Queries(ctx).SaveCharacterMount(ctx, sqlcgen.SaveCharacterMountParams{
+	if err := p.gestureTx.Queries(ctx).SaveCharacterMount(ctx, sqlcgen.SaveCharacterMountParams{
 		Characterid: row.ID, Partner: key, Presenceeffectid: presence,
 	}); err != nil {
 		return fmt.Errorf("montar %d em %q: %w", row.ID, key, err)
@@ -44,7 +44,7 @@ func (p Plays) Mount(ctx context.Context, row sqlcgen.Character, dto sheet.Chara
 
 // Dismount tira o personagem da montaria. A pé, não há o que desfazer, e a ficha fica como está.
 func (p Plays) Dismount(ctx context.Context, row sqlcgen.Character) error {
-	if err := p.gestures.Queries(ctx).ClearCharacterMount(ctx, row.ID); err != nil {
+	if err := p.gestureTx.Queries(ctx).ClearCharacterMount(ctx, row.ID); err != nil {
 		return fmt.Errorf("desmontar %d: %w", row.ID, err)
 	}
 	return nil

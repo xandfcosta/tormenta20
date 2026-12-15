@@ -2,7 +2,6 @@ package boards
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"sync"
@@ -48,46 +47,36 @@ type Store struct {
 	// publicação sai de fora da trava.
 	bus   *events.Bus
 	newID func() string
-	// db abre a transação do gesto que chega sem uma, para a aba e o fato dela entrarem no mesmo commit.
-	db *sql.DB
+	// gestureTx abre a transação do gesto que chega sem uma, para a aba e o fato dela entrarem no mesmo commit, e
+	// dá o caderno: o do ACERVO DE LUGARES — o `campaign_places` e o rascunho, que moram em `places.go` e
+	// `place_draft.go` — e o de onde sai o retrato, solto ou na transação.
+	//
+	// O acervo não passa pela porta do retrato: ele é outra tabela e outro assunto (arquivar uma cena, listar os
+	// lugares de uma campanha), e passá-lo por ela faria a porta crescer para caber o que ela não descreve.
+	gestureTx journal.GestureTx
 	// snapshotsOf monta o RETRATO do tabuleiro sobre um caderno de consultas: o solto, para a leitura fora de
 	// transação, e o da transação do gesto. Uma receita e não um retrato pronto,
 	// para o dublê de um teste ver a leitura E a gravação.
 	snapshotsOf func(*sqlcgen.Queries) BoardSnapshots
-	// q é o caderno de consultas do ACERVO DE LUGARES — o `campaign_places` e o rascunho, que moram em
-	// `places.go` e `place_draft.go` —, e o de onde sai o retrato, solto ou na transação.
-	//
-	// O acervo não passa pela porta do retrato: ele é outra tabela e outro assunto (arquivar uma cena, listar os
-	// lugares de uma campanha), e passá-lo por ela faria a porta crescer para caber o que ela não descreve.
-	q *sqlcgen.Queries
 }
 
-func NewStore(db *sql.DB, snapshotsOf func(*sqlcgen.Queries) BoardSnapshots, q *sqlcgen.Queries, newID func() string, bus *events.Bus) *Store {
-	return &Store{
-		db:          db,
-		bus:         bus,
-		newID:       newID,
-		snapshotsOf: snapshotsOf,
-		q:           q,
-	}
+func NewStore(gestureTx journal.GestureTx, snapshotsOf func(*sqlcgen.Queries) BoardSnapshots, newID func() string, bus *events.Bus) *Store {
+	return &Store{gestureTx: gestureTx, bus: bus, newID: newID, snapshotsOf: snapshotsOf}
 }
 
 // snapshotsFor é o retrato do gesto aberto, e o do caderno solto fora de gesto (quem só desenha). É ele que
 // faz o gesto que atravessa tabuleiro e fila gravar os dois na mesma transação (ALE-376), e o gesto que já fez
 // o commit cair no caderno solto sozinho: o aviso de depois do commit roda com o contexto dele.
 func (bs *Store) snapshotsFor(ctx context.Context) BoardSnapshots {
-	return bs.snapshotsOf(bs.queries(ctx))
+	return bs.snapshotsOf(bs.gestureTx.Queries(ctx))
 }
-
-// queries é o caderno do gesto aberto, e o solto fora de gesto.
-func (bs *Store) queries(ctx context.Context) *sqlcgen.Queries { return journal.QueriesOf(ctx, bs.q) }
 
 // locked faz `body` na transação do gesto e, DENTRO dela, sob a trava do store. A trava guarda a ORDEM
 // entre dois gestos no mesmo tabuleiro (sem ela, os dois liam a mesma versão e o segundo apagava o
 // primeiro), e vem depois da transação, nunca antes: o gesto que começou na ficha ou na fila já segura o
 // escritor do SQLite, e tomar a trava antes de pedi-lo faria quem a segura esperar quem segura o escritor.
 func (bs *Store) locked(ctx context.Context, which string, body func(context.Context) error) error {
-	return journal.InGesture(ctx, bs.db, bs.q, which, func(ctx context.Context, _ *sqlcgen.Queries) error {
+	return bs.gestureTx.Do(ctx, which, func(ctx context.Context) error {
 		bs.Mu.Lock()
 		defer bs.Mu.Unlock()
 		return body(ctx)
@@ -142,7 +131,7 @@ func (bs *Store) DefaultBoardID(ctx context.Context, sessionID int64) (string, e
 // OpenBoardIDs são os ids dos tabuleiros abertos, na ordem das abas, sem ler os tabuleiros: é o que a
 // escolha da aba e a aba padrão perguntam, e a pergunta vem a cada gesto e a cada desenho.
 func (bs *Store) OpenBoardIDs(ctx context.Context, sessionID int64) ([]string, error) {
-	ids, err := bs.queries(ctx).ListOpenBoardIDs(ctx, sessionID)
+	ids, err := bs.gestureTx.Queries(ctx).ListOpenBoardIDs(ctx, sessionID)
 	if err != nil {
 		return nil, fmt.Errorf("ler as abas da sessão %d: %w", sessionID, err)
 	}

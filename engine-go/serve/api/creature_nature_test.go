@@ -17,7 +17,7 @@ import (
 func TestTheRosterReadsTheNatureOfTheLine(t *testing.T) {
 	f := newSceneFixture(t)
 	ctx := context.Background()
-	roster := combat.NewRoster(f.s.queries, f.s.catalogs)
+	roster := combat.NewRoster(f.s.gestureTx, f.s.catalogs)
 
 	for _, c := range []struct {
 		monster  string

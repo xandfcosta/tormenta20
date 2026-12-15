@@ -27,8 +27,8 @@ type Viewer struct {
 
 // Deps é o que o hub pede de quem o hospeda.
 type Deps interface {
-	// Gestures dá o caderno (`Queries`): o hub lê as campanhas e a sessão viva.
-	Gestures() journal.Gestures
+	// GestureTx dá o caderno (`Queries`): o hub lê as campanhas e a sessão viva.
+	GestureTx() journal.GestureTx
 	// CurrentViewer é quem está pedindo, já traduzido para a língua desta cena.
 	CurrentViewer(r *http.Request) Viewer
 	// SignOutCookies são os cookies que o logout apaga: a sessão, e o backup que o admin tenha aberto —

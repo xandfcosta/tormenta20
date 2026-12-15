@@ -25,7 +25,7 @@ import (
 //
 // @example GrantSceneStartPools(ctx, row) // 1, nil — o cavaleiro com a Armadura da Honra
 func (p Plays) GrantSceneStartPools(ctx context.Context, row sqlcgen.Character) (int, error) {
-	dto, err := sheet.Load(ctx, p.gestures.Queries(ctx), p.catalogs, row)
+	dto, err := sheet.Load(ctx, p.gestureTx.Queries(ctx), p.catalogs, row)
 	if err != nil {
 		return 0, fmt.Errorf("montar a ficha %d para o início da cena: %w", row.ID, err)
 	}
