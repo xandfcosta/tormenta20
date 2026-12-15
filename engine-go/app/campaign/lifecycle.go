@@ -7,6 +7,7 @@ import (
 	"log"
 	"strings"
 
+	"t20engine/domain/engine"
 	"t20engine/infra/events"
 	"t20engine/infra/journal"
 
@@ -42,14 +43,18 @@ type Lifecycle struct {
 	gestureTx journal.GestureTx
 	access    session.Access
 	sessions  SessionsForgotten
+	// catalogs é o catálogo de AGORA, perguntado a cada gesto e não guardado: ele pode ser trocado depois de o
+	// ciclo nascer. A regra da mesa o pede para ler o que cada ficha escolhe sob o próprio deus.
+	catalogs func() *engine.Catalogs
 	// bus leva o ATO da campanha a quem está na Mesa: o fluxo dela só se redesenha quando um evento avisa.
 	bus *events.Bus
 }
 
 func NewLifecycle(
-	gestureTx journal.GestureTx, lock session.Access, sessions SessionsForgotten, bus *events.Bus,
+	gestureTx journal.GestureTx, lock session.Access, sessions SessionsForgotten,
+	catalogs func() *engine.Catalogs, bus *events.Bus,
 ) Lifecycle {
-	return Lifecycle{gestureTx: gestureTx, access: lock, sessions: sessions, bus: bus}
+	return Lifecycle{gestureTx: gestureTx, access: lock, sessions: sessions, catalogs: catalogs, bus: bus}
 }
 
 // announced publica o ato quando a gravação deu certo, e devolve o erro dela. A Mesa só se redesenha
@@ -176,7 +181,9 @@ func (l Lifecycle) IgnoredRules(ctx context.Context, campaignID int64) []string 
 	return ignored
 }
 
-// SaveIgnoredRules troca o conjunto INTEIRO: limpa e reinsere.
+// SaveIgnoredRules troca o conjunto INTEIRO, limpa e reinsere, e carimba as fichas da mesa no mesmo gesto:
+// a carga muda a CONTA de cada uma sem tocar na linha dela, e o carimbo é o que faz a ficha aberta na Mesa se
+// reler. Devolve as fichas carimbadas, para quem chama avisá-las.
 //
 // Substituição e não delta de propósito — o conjunto é pequeno e fechado, e
 // mandar o estado final faz a operação ser idempotente. Um delta reenviado
@@ -184,7 +191,23 @@ func (l Lifecycle) IgnoredRules(ctx context.Context, campaignID int64) []string 
 // conexão ruim produz.
 func (l Lifecycle) SaveIgnoredRules(
 	ctx context.Context, who app.Caller, campaignID int64, rules []string,
-) error {
+) ([]int64, error) {
+	var stamped []int64
+	err := l.gestureTx.Do(ctx, "ligar a regra opcional", func(ctx context.Context) error {
+		if err := l.replaceIgnoredRules(ctx, who, campaignID, rules); err != nil {
+			return err
+		}
+		var err error
+		stamped, err = l.stampTableSheets(ctx, campaignID)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return stamped, nil
+}
+
+func (l Lifecycle) replaceIgnoredRules(ctx context.Context, who app.Caller, campaignID int64, rules []string) error {
 	if _, err := l.access.OwnedCampaign(ctx, who, campaignID); err != nil {
 		return err
 	}

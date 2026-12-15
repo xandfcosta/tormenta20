@@ -62,8 +62,9 @@ func (f rulesFixture) Join(t *testing.T, campaignID int64) {
 // guarda próprio na cena.
 func (f rulesFixture) putRules(t *testing.T, campaignID int64, rules ...string) error {
 	t.Helper()
-	return f.s.campaignLifecycle().SaveIgnoredRules(
+	_, err := f.s.campaignLifecycle().SaveIgnoredRules(
 		context.Background(), app.Caller{IsAdmin: true}, campaignID, rules)
+	return err
 }
 
 // cargaIgnorada pergunta ao CARREGAMENTO da ficha, e não à tabela: é o que o

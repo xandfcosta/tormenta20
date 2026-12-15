@@ -1,7 +1,6 @@
 package campaigns
 
 import (
-	"context"
 	"errors"
 	"net/http"
 	"slices"
@@ -87,18 +86,7 @@ func (s Scene) handleTableImprovementSave(w http.ResponseWriter, r *http.Request
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	err = s.deps.GestureTx().Do(r.Context(), "gravar a melhoria da mesa", func(ctx context.Context) error {
-		if err := s.life.SaveTableImprovement(ctx, who, id, draft.toSave()); err != nil {
-			return err
-		}
-		// A melhoria nova não está em item nenhum, e não muda ficha nenhuma.
-		if draft.ID != "" {
-			if err := s.wakeTableSheets(ctx, id); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
+	stamped, err := s.life.SaveTableImprovement(r.Context(), who, id, draft.toSave())
 	var refusal campaign.TableRuleRefusal
 	if errors.As(err, &refusal) {
 		s.patchImprovementEditor(w, r, id, draft, nil, refusal.Reason)
@@ -108,6 +96,7 @@ func (s Scene) handleTableImprovementSave(w http.ResponseWriter, r *http.Request
 		refuse(w, err)
 		return
 	}
+	s.tellTheSheets(r.Context(), stamped)
 	_ = datastar.NewSSE(w, r).Redirect(routes.CampaignTab(id, "regras"))
 }
 
@@ -116,18 +105,12 @@ func (s Scene) handleTableImprovementRemove(w http.ResponseWriter, r *http.Reque
 	if !ok {
 		return
 	}
-	if err := s.deps.GestureTx().Do(r.Context(), "excluir a melhoria da mesa", func(ctx context.Context) error {
-		var refusal campaign.TableRuleRefusal
-		if err := s.life.RemoveTableImprovement(ctx, who, id, chi.URLParam(r, "melhoria")); err != nil && !errors.As(err, &refusal) {
-			return err
-		}
-		if err := s.wakeTableSheets(ctx, id); err != nil {
-			return err
-		}
-		return nil
-	}); err != nil {
+	stamped, err := s.life.RemoveTableImprovement(r.Context(), who, id, chi.URLParam(r, "melhoria"))
+	var refusal campaign.TableRuleRefusal
+	if err != nil && !errors.As(err, &refusal) {
 		refuse(w, err)
 		return
 	}
+	s.tellTheSheets(r.Context(), stamped)
 	_ = datastar.NewSSE(w, r).Redirect(routes.CampaignTab(id, "regras"))
 }

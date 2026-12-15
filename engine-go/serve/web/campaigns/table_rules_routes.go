@@ -51,18 +51,12 @@ func (s Scene) patchRuleEditor(w http.ResponseWriter, r *http.Request, id int64,
 	_ = sse.PatchElements(fragment)
 }
 
-// wakeTableSheets faz a ficha aberta na mesa acompanhar a regra. O carimbo sai no commit da regra, e a falha
-// desfaz o gesto: a regra gravada sem ele deixaria a ficha aberta com a conta velha, sem nada que a fizesse
-// reler.
-func (s Scene) wakeTableSheets(ctx context.Context, campaignID int64) error {
-	stamped, err := s.life.StampTableSheets(ctx, campaignID)
-	if err != nil {
-		return fmt.Errorf("carimbar as fichas da mesa %d depois da regra: %w", campaignID, err)
-	}
+// tellTheSheets avisa as fichas que o gesto da regra carimbou, para a ficha aberta na Mesa acompanhar a conta
+// nova. O carimbo já saiu no commit do gesto; o aviso é da cena porque depende do barramento do processo.
+func (s Scene) tellTheSheets(ctx context.Context, stamped []int64) {
 	for _, characterID := range stamped {
 		s.deps.CharacterChanged(ctx, characterID)
 	}
-	return nil
 }
 
 // handleTableRuleEditor abre o editor: a regra pedida, ou o rascunho em branco.
@@ -124,26 +118,7 @@ func (s Scene) handleTableRuleSave(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	before, err := s.grantedOffersOfTheOwner(r.Context(), who, id)
-	if err != nil {
-		httpio.RecordCause(w, err)
-		http.Error(w, ui.NoticeInternal, http.StatusInternalServerError)
-		return
-	}
-	// Gravar a regra, tirar o que ela deixou de emprestar e carimbar as fichas é UM gesto, num commit só.
-	err = s.deps.GestureTx().Do(r.Context(), "gravar a regra da mesa", func(ctx context.Context) error {
-		if err := s.life.SaveTableRule(ctx, who, id, draft.toSave()); err != nil {
-			return err
-		}
-		// A regra nova nasce desligada, e não muda ficha nenhuma.
-		if draft.ID != "" {
-			if err := s.dropWhatIsNoLongerLent(ctx, who, id, before); err != nil {
-				return err
-			}
-			return s.wakeTableSheets(ctx, id)
-		}
-		return nil
-	})
+	stamped, err := s.life.SaveTableRule(r.Context(), who, id, draft.toSave())
 	var refusal campaign.TableRuleRefusal
 	if errors.As(err, &refusal) {
 		s.patchRuleEditor(w, r, id, draft, nil, refusal.Reason)
@@ -153,6 +128,7 @@ func (s Scene) handleTableRuleSave(w http.ResponseWriter, r *http.Request) {
 		refuse(w, err)
 		return
 	}
+	s.tellTheSheets(r.Context(), stamped)
 	_ = datastar.NewSSE(w, r).Redirect(routes.CampaignTab(id, "regras"))
 }
 
@@ -162,26 +138,14 @@ func (s Scene) handleTableRuleFlip(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	before, err := s.grantedOffersOfTheOwner(r.Context(), who, id)
-	if err != nil {
-		httpio.RecordCause(w, err)
-		http.Error(w, ui.NoticeInternal, http.StatusInternalServerError)
-		return
-	}
 	// A regra que sumiu não é erro aqui: a lista redesenhada já diz, e devolve o interruptor ao lugar.
-	if err := s.deps.GestureTx().Do(r.Context(), "ligar a regra da mesa", func(ctx context.Context) error {
-		var refusal campaign.TableRuleRefusal
-		if err := s.life.FlipTableRule(ctx, who, id, chi.URLParam(r, "regra")); err != nil && !errors.As(err, &refusal) {
-			return err
-		}
-		if err := s.dropWhatIsNoLongerLent(ctx, who, id, before); err != nil {
-			return err
-		}
-		return s.wakeTableSheets(ctx, id)
-	}); err != nil {
+	stamped, err := s.life.FlipTableRule(r.Context(), who, id, chi.URLParam(r, "regra"))
+	var refusal campaign.TableRuleRefusal
+	if err != nil && !errors.As(err, &refusal) {
 		refuse(w, err)
 		return
 	}
+	s.tellTheSheets(r.Context(), stamped)
 	rows, err := s.tableRulesOf(r.Context(), id, true, 0)
 	if err != nil {
 		httpio.RecordCause(w, err)
@@ -200,25 +164,13 @@ func (s Scene) handleTableRuleRemove(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	before, err := s.grantedOffersOfTheOwner(r.Context(), who, id)
-	if err != nil {
-		httpio.RecordCause(w, err)
-		http.Error(w, ui.NoticeInternal, http.StatusInternalServerError)
-		return
-	}
-	if err := s.deps.GestureTx().Do(r.Context(), "excluir a regra da mesa", func(ctx context.Context) error {
-		var refusal campaign.TableRuleRefusal
-		if err := s.life.RemoveTableRule(ctx, who, id, chi.URLParam(r, "regra")); err != nil && !errors.As(err, &refusal) {
-			return err
-		}
-		if err := s.dropWhatIsNoLongerLent(ctx, who, id, before); err != nil {
-			return err
-		}
-		return s.wakeTableSheets(ctx, id)
-	}); err != nil {
+	stamped, err := s.life.RemoveTableRule(r.Context(), who, id, chi.URLParam(r, "regra"))
+	var refusal campaign.TableRuleRefusal
+	if err != nil && !errors.As(err, &refusal) {
 		refuse(w, err)
 		return
 	}
+	s.tellTheSheets(r.Context(), stamped)
 	_ = datastar.NewSSE(w, r).Redirect(routes.CampaignTab(id, "regras"))
 }
 
