@@ -5,10 +5,11 @@ import (
 	"fmt"
 	"math"
 	"strconv"
+	"time"
+
 	"t20engine/infra/db/dbvalue"
 	"t20engine/serve/web/routes"
 	"t20engine/serve/web/ui"
-	"time"
 )
 
 // A tela de ADMINISTRAÇÃO como dado: contas, convites e o estado do servidor.
@@ -73,7 +74,7 @@ type serverInfo struct {
 // depois que as quatro responderam, então não há estado "carregando" para
 // desenhar.
 func (s Scene) loadAdmin(ctx context.Context, meID int64) (adminView, error) {
-	rows, err := s.deps.Queries().ListUsersWithCounts(ctx)
+	rows, err := s.deps.Gestures().Queries(ctx).ListUsersWithCounts(ctx)
 	if err != nil {
 		return adminView{}, err
 	}
@@ -91,7 +92,7 @@ func (s Scene) loadAdmin(ctx context.Context, meID int64) (adminView, error) {
 		})
 	}
 
-	invites, err := s.deps.Queries().ListOpenAccountInvites(ctx, dbvalue.NowISO())
+	invites, err := s.deps.Gestures().Queries(ctx).ListOpenAccountInvites(ctx, dbvalue.NowISO())
 	if err != nil {
 		return adminView{}, err
 	}
@@ -107,7 +108,7 @@ func (s Scene) loadAdmin(ctx context.Context, meID int64) (adminView, error) {
 		})
 	}
 
-	count, err := s.deps.Queries().TableCounts(ctx)
+	count, err := s.deps.Gestures().Queries(ctx).TableCounts(ctx)
 	if err != nil {
 		return adminView{}, err
 	}

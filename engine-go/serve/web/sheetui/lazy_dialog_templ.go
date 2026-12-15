@@ -5,10 +5,12 @@ package sheetui
 
 //lint:file-ignore SA4006 This context is only used if a nested component is present.
 
-import "github.com/a-h/templ"
-import templruntime "github.com/a-h/templ/runtime"
+import (
+	"github.com/a-h/templ"
+	templruntime "github.com/a-h/templ/runtime"
 
-import "t20engine/serve/web/ds"
+	"t20engine/serve/web/ds"
+)
 
 // sheetLazyDialog é o `sheetDialog` do diálogo PESADO, cujo corpo só se desenha aberto (`lazyBody`).
 func sheetLazyDialog(v View, id, title string, foot templ.Component) templ.Component {

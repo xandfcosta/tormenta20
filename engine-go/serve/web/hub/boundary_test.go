@@ -34,6 +34,9 @@ var permitidos = map[string]bool{
 	"t20engine/serve/web/ds":     true, // o kit do sistema novo (ALE-525)
 	"t20engine/serve/web/routes": true, // o endereço do convite que esta cena entrega
 	"t20engine/infra/db/sqlcgen": true, // as linhas do banco
+	// A transação do gesto, pela `Deps`: a cena só NOMEIA o tipo para declará-lo na porta, e quem monta o
+	// entrega. Ela está abaixo de todas as cenas, então não há ciclo a desviar.
+	"t20engine/infra/journal": true,
 }
 
 func TestTheSceneDoesNotImportItsHost(t *testing.T) {

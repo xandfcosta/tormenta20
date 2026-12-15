@@ -100,7 +100,7 @@ func (p Plays) ActOnSpell(ctx context.Context, dto sheet.CharacterDTO, asked Spe
 	ends := asked.Action.Ends
 	if charges, counted := asked.Charges(); counted {
 		left := charges - 1
-		if err := p.q(ctx).SetEffectCharges(ctx, sqlcgen.SetEffectChargesParams{Effectid: asked.Effect.ID, Remaining: int64(left)}); err != nil {
+		if err := p.gestures.Queries(ctx).SetEffectCharges(ctx, sqlcgen.SetEffectChargesParams{Effectid: asked.Effect.ID, Remaining: int64(left)}); err != nil {
 			return SpellCast{}, fmt.Errorf("gastar uma carga de %s: %w", asked.Spell.Spell.Name, err)
 		}
 		ends = ends || left <= 0

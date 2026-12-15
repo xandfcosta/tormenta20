@@ -18,7 +18,7 @@ import (
 // dentro, e o remédio é um método que nomeia a pergunta (`SaveItemOverlays`,
 // `SaveChoices`).
 //
-// O `Queries` continua permitido — as sete abas leem e escrevem a mesma linha de
+// O caderno (o `Queries` do `Gestures`) continua permitido — as sete abas leem e escrevem a mesma linha de
 // personagem, e é a concessão da forja, da administração e das campanhas. O
 // sinal de que ela está no lugar é nenhum handler daqui tocar banco fora dele.
 //
@@ -34,7 +34,10 @@ var permitidos = map[string]bool{
 	"t20engine/app/character":    true,
 	"t20engine/domain/book":      true, // o catálogo TIPADO: poder, origem, deus, condição, ativação
 	"t20engine/domain/catalog":   true, // ver a nota abaixo — só o teste dos rótulos
-	"t20engine/infra/db/sqlcgen": true, // as linhas do banco, pelo `Queries` da porta
+	"t20engine/infra/db/sqlcgen": true, // as linhas do banco, pelo caderno do `Gestures` da porta
+	// A transação do gesto, pela `Deps`: a cena só NOMEIA o tipo para declará-lo na porta, e quem monta o
+	// entrega. Ela está abaixo de todas as cenas, então não há ciclo a desviar.
+	"t20engine/infra/journal":    true,
 	"t20engine/domain/engine":    true, // os tipos computados que os painéis desenham
 	"t20engine/infra/db/dbvalue": true,
 	"t20engine/infra/events":     true, // o barramento, para o fluxo da ficha solta saber que ela mudou

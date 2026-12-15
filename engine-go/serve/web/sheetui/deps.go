@@ -12,6 +12,7 @@ import (
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/events"
+	"t20engine/infra/journal"
 	"t20engine/serve/web/ui"
 )
 
@@ -33,13 +34,10 @@ import (
 // e esta cena a lê em vinte arquivos — com o mesmo nome, cada um precisaria de
 // um apelido no import.
 type Deps interface {
-	// Queries é o banco. As sete abas leem e escrevem a mesma linha de
-	// personagem — é a concessão da forja e da administração, e o sinal de que
-	// ela está no lugar é nenhum handler daqui montar SQL.
-	Queries() *sqlcgen.Queries
-	// QueriesOf é o caderno do gesto aberto no contexto, e o solto fora de gesto: o comando que grava e depois
-	// relê a ficha tem de ler pela transação do gesto, que a outra conexão ainda não vê.
-	QueriesOf(ctx context.Context) *sqlcgen.Queries
+	// Gestures é a transação do gesto: o comando abre o gesto por ela (`Do`), e a leitura pede a ela o caderno
+	// (`Queries`), que é o do gesto aberto quando há um — o que se lê no meio do gesto tem de ver o que ele acabou
+	// de gravar — e o solto fora de gesto. O `*sql.DB` continua sem atravessar.
+	Gestures() journal.Gestures
 	// Catalogs é o motor primado, para computar a ficha.
 	Catalogs() *engine.Catalogs
 	// CurrentUserID é quem está pedindo, pelo ID e não pelo usuário inteiro.
@@ -177,6 +175,3 @@ type ActionStrike struct {
 	// `engine.ChargeReckless`); vazio é golpe parado.
 	Charge string
 }
-
-// queriesFor é o caderno que o comando lê: o do gesto aberto, quando há um (ver `Deps.QueriesOf`).
-func (s Scene) queriesFor(ctx context.Context) *sqlcgen.Queries { return s.deps.QueriesOf(ctx) }

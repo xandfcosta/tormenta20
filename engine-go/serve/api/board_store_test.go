@@ -9,14 +9,15 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"testing"
+	"time"
+
 	"t20engine/app"
 	"t20engine/app/boards"
 	"t20engine/domain/board"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/infra/events"
-	"testing"
-	"time"
 )
 
 // O tabuleiro sobrevive ao reinício do servidor: a memória é a verdade da

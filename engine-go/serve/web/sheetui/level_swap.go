@@ -73,7 +73,7 @@ func (s Scene) settlePickEffects(
 			}
 		}
 	}
-	fresh, err := s.queriesFor(r.Context()).GetCharacter(r.Context(), row.ID)
+	fresh, err := s.deps.Gestures().Queries(r.Context()).GetCharacter(r.Context(), row.ID)
 	if err != nil {
 		return err
 	}

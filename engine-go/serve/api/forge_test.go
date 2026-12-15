@@ -7,8 +7,9 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
-	"t20engine/domain/book"
 	"testing"
+
+	"t20engine/domain/book"
 )
 
 // A FORJA CURTA.

@@ -24,7 +24,7 @@ func paladinWithCharisma(t *testing.T, level int64) (sceneFixture, int64) {
 	f := sceneFixture{s: s, gm: seedUser(t, s, "mestre@t.com"), player: seedUser(t, s, "jogador@t.com")}
 	f.campaignID = seedCampaign(t, s, f.gm)
 	f.sessionID = seedSession(t, s, f.campaignID)
-	id, err := f.s.sceneCore().Queries().CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
+	id, err := f.s.queries.CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
 		OwnerId: f.player, Name: "Devota", Origin: "batedor", Level: level,
 		Strength: 3, Dexterity: 1, Constitution: 2, Intelligence: 0, Wisdom: 1, Charisma: 3,
 		Size: "Médio", Displacement: 9,

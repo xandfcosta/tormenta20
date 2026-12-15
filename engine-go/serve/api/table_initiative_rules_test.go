@@ -3,8 +3,9 @@ package api
 import (
 	"context"
 	"errors"
-	"t20engine/app"
 	"testing"
+
+	"t20engine/app"
 
 	"t20engine/domain/live"
 	"t20engine/infra/db/sqlcgen"

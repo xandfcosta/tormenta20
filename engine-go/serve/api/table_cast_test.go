@@ -4,8 +4,9 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"t20engine/serve/web/table"
 	"testing"
+
+	"t20engine/serve/web/table"
 )
 
 // O ELENCO (ALE-269, superfície 6a) — os guardas.

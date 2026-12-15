@@ -6,9 +6,10 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"testing"
+
 	"t20engine/domain/book"
 	"t20engine/infra/db/sqlcgen"
-	"testing"
 )
 
 // levelUpDialog é o diálogo que o `+` abre. Ele só existe na página quando há o que escolher.

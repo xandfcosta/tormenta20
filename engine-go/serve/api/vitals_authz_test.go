@@ -5,11 +5,12 @@ import (
 	"database/sql"
 	"errors"
 	"strings"
+	"testing"
+
 	"t20engine/app"
 	"t20engine/domain/live"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
-	"testing"
 )
 
 // A fronteira de quem pode mexer no PV de quem vive no gateway de socket, e nunca

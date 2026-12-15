@@ -123,7 +123,7 @@ func (st Scene) creatureTarget(c commandCtx, entry live.InitiativeEntry) engine.
 // as duas telas é o aviso de ficha mexida: a Mesa redesenha a linha e a ficha
 // aberta do jogador redesenha a aba Efeitos.
 func toggleSheetCondition(st Scene, c commandCtx, characterID int64, id string) (*live.SessionRuntimeState, error) {
-	row, err := st.deps.QueriesOf(c.R.Context()).GetCharacter(c.R.Context(), characterID)
+	row, err := st.deps.Gestures().Queries(c.R.Context()).GetCharacter(c.R.Context(), characterID)
 	if err != nil {
 		return nil, fmt.Errorf("ler a ficha %d: %w", characterID, err)
 	}
@@ -133,7 +133,7 @@ func toggleSheetCondition(st Scene, c commandCtx, characterID int64, id string) 
 		return nil, err
 	}
 	st.deps.CharacterChanged(c.R.Context(), characterID)
-	after, err := st.deps.QueriesOf(c.R.Context()).ListCharacterActiveConditions(c.R.Context(), characterID)
+	after, err := st.deps.Gestures().Queries(c.R.Context()).ListCharacterActiveConditions(c.R.Context(), characterID)
 	if err != nil {
 		return nil, fmt.Errorf("reler as condições da ficha %d: %w", characterID, err)
 	}

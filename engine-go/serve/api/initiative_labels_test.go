@@ -1,8 +1,9 @@
 package api
 
 import (
-	"t20engine/domain/live"
 	"testing"
+
+	"t20engine/domain/live"
 )
 
 // O REPETIDO NA FILA GANHA NÚMERO.

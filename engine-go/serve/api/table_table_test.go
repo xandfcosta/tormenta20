@@ -8,9 +8,10 @@ import (
 	"net/http/httptest"
 	"regexp"
 	"strings"
+	"testing"
+
 	"t20engine/domain/live"
 	"t20engine/infra/events"
-	"testing"
 )
 
 // hiddenHpAsANumber é o PV máximo do ogro como NÚMERO INTEIRO. Procurar o texto "130"

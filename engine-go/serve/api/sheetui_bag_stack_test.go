@@ -22,7 +22,7 @@ func addToBag(t *testing.T, f sceneFixture, id int64, catalogID string) string {
 // bagLinesOf são as linhas da mochila com este nome.
 func bagLinesOf(t *testing.T, f sceneFixture, id int64, name string) []sqlcgen.ListItemsByCharacterRow {
 	t.Helper()
-	items, err := f.s.sceneCore().Queries().ListItemsByCharacter(context.Background(), id)
+	items, err := f.s.queries.ListItemsByCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("listar os itens: %v", err)
 	}
@@ -149,7 +149,7 @@ func TestALineThatIsNoLongerPlainDoesNotReceiveTheSum(t *testing.T) {
 				t.Fatalf("adicionar de novo foi recusado: %q", refusal)
 			}
 
-			items, err := f.s.sceneCore().Queries().ListItemsByCharacter(context.Background(), id)
+			items, err := f.s.queries.ListItemsByCharacter(context.Background(), id)
 			if err != nil {
 				t.Fatalf("listar os itens: %v", err)
 			}

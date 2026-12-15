@@ -34,7 +34,7 @@ func (p Plays) TouchVital(
 	if which != "pv" && which != "pm" {
 		return fmt.Errorf("vital %q não existe: são 'pv' e 'pm'", which)
 	}
-	_, err := sheet.ApplyToPools(ctx, p.q(ctx), p.catalogs, row,
+	_, err := sheet.ApplyToPools(ctx, p.gestures.Queries(ctx), p.catalogs, row,
 		func(pools sheet.Pools) (sheet.Pools, error) {
 			if which == "pv" {
 				pools.HpCurrent += int64(step)
@@ -184,7 +184,7 @@ func (p Plays) ReplaceConditions(ctx context.Context, row sqlcgen.Character, con
 // `sheet.ErrSheetWithoutRules`, e não uma falha do gesto.
 func (p Plays) conditionTarget(ctx context.Context, row sqlcgen.Character) (engine.ConditionTarget, error) {
 	who := engine.ConditionTarget{Name: row.Name}
-	races, err := p.q(ctx).ListRacesByCharacter(ctx, row.ID)
+	races, err := p.gestures.Queries(ctx).ListRacesByCharacter(ctx, row.ID)
 	if err != nil {
 		return who, fmt.Errorf("ler a raça da ficha %d: %w", row.ID, err)
 	}
@@ -192,7 +192,7 @@ func (p Plays) conditionTarget(ctx context.Context, row sqlcgen.Character) (engi
 		nature := book.CharacterNature(races[0], int(row.Intelligence))
 		who.Immunities = engine.ImmunitiesOfCreature(nature.Kind, nature.Intelligence)
 	}
-	dto, err := sheet.Load(ctx, p.q(ctx), p.catalogs, row)
+	dto, err := sheet.Load(ctx, p.gestures.Queries(ctx), p.catalogs, row)
 	if err != nil {
 		return who, fmt.Errorf("montar a ficha %d: %w", row.ID, err)
 	}
@@ -215,11 +215,11 @@ func (p Plays) conditionTarget(ctx context.Context, row sqlcgen.Character) (engi
 // escrita de propósito — separá-las daria ao `app/` um método que apaga efeito
 // de qualquer ficha.
 func (p Plays) EndAppliedEffect(ctx context.Context, characterID, effectID int64) error {
-	meta, err := p.q(ctx).GetActiveEffectMeta(ctx, effectID)
+	meta, err := p.gestures.Queries(ctx).GetActiveEffectMeta(ctx, effectID)
 	if err != nil || meta.Characterid != characterID {
 		return fmt.Errorf("o efeito %d não é desta ficha", effectID)
 	}
-	if err := p.q(ctx).DeleteEffectByID(ctx, effectID); err != nil {
+	if err := p.gestures.Queries(ctx).DeleteEffectByID(ctx, effectID); err != nil {
 		return fmt.Errorf("encerrar o efeito %d: %w", effectID, err)
 	}
 	return nil
@@ -262,7 +262,7 @@ func (p Plays) ToggleSituational(
 		}
 	}
 	characterID := dto.ID
-	current, err := p.q(ctx).ListCharacterConditionals(ctx, characterID)
+	current, err := p.gestures.Queries(ctx).ListCharacterConditionals(ctx, characterID)
 	if err != nil {
 		return fmt.Errorf("ler os condicionais da ficha %d: %w", characterID, err)
 	}
@@ -311,7 +311,7 @@ func (p Plays) turnTheSituationalOn(
 	offer book.DegreeOffer, sold bool, steps int,
 ) error {
 	if !sold {
-		if err := p.q(ctx).AddCharacterConditional(ctx, sqlcgen.AddCharacterConditionalParams{
+		if err := p.gestures.Queries(ctx).AddCharacterConditional(ctx, sqlcgen.AddCharacterConditionalParams{
 			Characterid: characterID, Conditionalid: key,
 		}); err != nil {
 			return fmt.Errorf("ligar o condicional %q: %w", key, err)
@@ -343,7 +343,7 @@ func (p Plays) turnTheSituationalOff(
 	ctx context.Context, characterID int64, key string, offer book.DegreeOffer, sold bool,
 ) error {
 	if !sold {
-		if err := p.q(ctx).RemoveCharacterConditional(ctx, sqlcgen.RemoveCharacterConditionalParams{
+		if err := p.gestures.Queries(ctx).RemoveCharacterConditional(ctx, sqlcgen.RemoveCharacterConditionalParams{
 			Characterid: characterID, Conditionalid: key,
 		}); err != nil {
 			return fmt.Errorf("desligar o condicional %q: %w", key, err)

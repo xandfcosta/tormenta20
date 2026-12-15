@@ -4,8 +4,9 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
-	"t20engine/domain/book"
 	"testing"
+
+	"t20engine/domain/book"
 )
 
 // Os guardas dos CATÁLOGOS (ALE-258).

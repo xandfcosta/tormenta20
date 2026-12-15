@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
 	"t20engine/infra/httpio"
 
 	"t20engine/app"
@@ -458,7 +459,7 @@ func (s Scene) handleToggleRule(w http.ResponseWriter, r *http.Request) {
 	}
 	// A carga muda a CONTA de cada ficha da campanha sem tocar na linha dela, como a regra da mesa: o
 	// carimbo é o que faz a ficha aberta na Mesa se reler, e ele sai no mesmo commit que a regra.
-	if err := s.life.Gesture(r.Context(), "ligar a regra opcional", func(ctx context.Context) error {
+	if err := s.deps.Gestures().Do(r.Context(), "ligar a regra opcional", func(ctx context.Context) error {
 		if err := s.life.SaveIgnoredRules(ctx, who, id, normalized); err != nil {
 			return err
 		}

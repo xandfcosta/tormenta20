@@ -9,11 +9,12 @@ import (
 	"net/http/httptest"
 	"strconv"
 	"strings"
+	"testing"
+	"time"
+
 	"t20engine/domain/board"
 	"t20engine/infra/events"
 	"t20engine/serve/web/table"
-	"testing"
-	"time"
 )
 
 func (f sceneFixture) seedOpenBoard(t *testing.T, terrain string) *board.BoardState {

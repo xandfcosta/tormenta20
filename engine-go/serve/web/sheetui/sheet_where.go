@@ -20,11 +20,11 @@ func (s Scene) tableOf(ctx context.Context, row sqlcgen.Character) (*sheetTable,
 	if !row.CampaignId.Valid {
 		return nil, nil
 	}
-	campaign, err := s.queriesFor(ctx).GetCampaign(ctx, row.CampaignId.Int64)
+	campaign, err := s.deps.Gestures().Queries(ctx).GetCampaign(ctx, row.CampaignId.Int64)
 	if err != nil {
 		return nil, fmt.Errorf("a mesa %d da ficha %d: %w", row.CampaignId.Int64, row.ID, err)
 	}
-	live, err := s.queriesFor(ctx).HasLiveSessionForCharacter(ctx, row.ID)
+	live, err := s.deps.Gestures().Queries(ctx).HasLiveSessionForCharacter(ctx, row.ID)
 	if err != nil {
 		return nil, err
 	}

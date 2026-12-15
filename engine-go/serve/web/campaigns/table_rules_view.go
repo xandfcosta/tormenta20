@@ -61,7 +61,7 @@ func (s Scene) tableRulesOf(ctx context.Context, campaignID int64, isGM bool, eu
 
 // seatsOf são os nomes da mesa, e quais personagens são de quem está olhando.
 func (s Scene) seatsOf(ctx context.Context, campaignID, euID int64) (names map[int64]string, mine map[int64]bool, err error) {
-	members, err := s.deps.QueriesOf(ctx).ListMembers(ctx, campaignID)
+	members, err := s.deps.Gestures().Queries(ctx).ListMembers(ctx, campaignID)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -301,7 +301,7 @@ func (s Scene) ruleEditorOf(ctx context.Context, campaignID int64, draft ruleDra
 	for _, expertise := range book.Expertises() {
 		v.Skills = append(v.Skills, book.RuleOption{ID: expertise.Name, Name: expertise.Name})
 	}
-	members, err := s.deps.QueriesOf(ctx).ListMembers(ctx, campaignID)
+	members, err := s.deps.Gestures().Queries(ctx).ListMembers(ctx, campaignID)
 	if err != nil {
 		return v, err
 	}
@@ -312,14 +312,14 @@ func (s Scene) ruleEditorOf(ctx context.Context, campaignID int64, draft ruleDra
 	for _, member := range members {
 		name := memberName(member.Charname, member.Characterid)
 		v.Characters = append(v.Characters, book.RuleOption{ID: strconv.FormatInt(member.Characterid, 10), Name: name})
-		row, err := s.deps.QueriesOf(ctx).GetCharacter(ctx, member.Characterid)
+		row, err := s.deps.Gestures().Queries(ctx).GetCharacter(ctx, member.Characterid)
 		if err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
 				continue
 			}
 			return v, err
 		}
-		dto, err := sheet.Load(ctx, s.deps.QueriesOf(ctx), s.deps.Catalogs(), row)
+		dto, err := sheet.Load(ctx, s.deps.Gestures().Queries(ctx), s.deps.Catalogs(), row)
 		if err != nil {
 			return v, err
 		}

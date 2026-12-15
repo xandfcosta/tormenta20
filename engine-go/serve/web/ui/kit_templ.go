@@ -5,8 +5,10 @@ package ui
 
 //lint:file-ignore SA4006 This context is only used if a nested component is present.
 
-import "github.com/a-h/templ"
-import templruntime "github.com/a-h/templ/runtime"
+import (
+	"github.com/a-h/templ"
+	templruntime "github.com/a-h/templ/runtime"
+)
 
 // O kit de peças da casa: um componente por peça, com as classes escritas UMA
 // vez. Token inventado à mão em cinco telas diverge em silêncio, e ninguém

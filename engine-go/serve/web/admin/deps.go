@@ -8,7 +8,7 @@ import (
 	"github.com/a-h/templ"
 
 	"t20engine/app/accounts"
-	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 	"t20engine/serve/web/ui"
 )
 
@@ -21,9 +21,9 @@ import (
 // `backupDTO`, por exemplo, teria feito esta tela depender da forma do JSON da
 // API de backup, que não tem nada a ver com ela.
 type Deps interface {
-	// Queries é o banco: os jogadores com as contagens, os convites abertos, e
-	// o total de linhas de cada tabela.
-	Queries() *sqlcgen.Queries
+	// Gestures dá o caderno (`Queries`): os jogadores com as contagens, os convites abertos, e o total de
+	// linhas de cada tabela.
+	Gestures() journal.Gestures
 	// WritePage é a montagem da casca (ver `web/ui`).
 	WritePage(w http.ResponseWriter, r *http.Request, status int, p ui.Page, body templ.Component)
 	// CurrentUserID serve para não oferecer o botão de apagar na própria linha.

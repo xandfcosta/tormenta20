@@ -5,10 +5,11 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"testing"
+
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
-	"testing"
 )
 
 func seedPericia(t *testing.T, s *Server, id int64, name, attribute string, trained bool) {
@@ -17,7 +18,7 @@ func seedPericia(t *testing.T, s *Server, id int64, name, attribute string, trai
 	if trained {
 		training = 1
 	}
-	_, err := s.sceneCore().Queries().CreateExpertise(context.Background(), sqlcgen.CreateExpertiseParams{
+	_, err := s.queries.CreateExpertise(context.Background(), sqlcgen.CreateExpertiseParams{
 		Characterid: id, Name: name, Attribute: attribute, Trained: training, Custom: 0,
 	})
 	if err != nil {
@@ -32,7 +33,7 @@ func seedEfeitoCondicional(t *testing.T, s *Server, id int64, howMuch int) {
 	mods := fmt.Sprintf(
 		`[{"target":{"k":"attack","scope":"all"},"amount":%d,"bonusType":"untyped",`+
 			`"condition":{"c":"context","note":"enquanto estiver em Fúria"}}]`, howMuch)
-	_, err := s.sceneCore().Queries().CreateActiveEffect(context.Background(), sqlcgen.CreateActiveEffectParams{
+	_, err := s.queries.CreateActiveEffect(context.Background(), sqlcgen.CreateActiveEffectParams{
 		Characterid: id, Catalogid: "furia", Scope: "scene",
 		Modifiers: mods, Createdat: dbvalue.NowISO(),
 	})
@@ -43,7 +44,7 @@ func seedEfeitoCondicional(t *testing.T, s *Server, id int64, howMuch int) {
 func fighterFixture(t *testing.T) (sceneFixture, int64) {
 	t.Helper()
 	f := newSceneFixture(t)
-	id, err := f.s.sceneCore().Queries().CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
+	id, err := f.s.queries.CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
 		OwnerId: f.player, Name: "Combatente", Origin: "soldado", Level: 3,
 		Strength: 4, Dexterity: 2, Constitution: 3, Intelligence: 0, Wisdom: 1, Charisma: 0,
 		Size: "Médio", Displacement: 9,
@@ -168,7 +169,7 @@ func TestActiveConditionalsEnterTheAttack(t *testing.T) {
 // condicionais, que é a conclusão errada.
 func ligaOCondicional(t *testing.T, f sceneFixture, id int64) {
 	t.Helper()
-	row, err := f.s.sceneCore().Queries().GetCharacter(context.Background(), id)
+	row, err := f.s.queries.GetCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler o personagem: %v", err)
 	}
@@ -185,7 +186,7 @@ func ligaOCondicional(t *testing.T, f sceneFixture, id int64) {
 		t.Fatalf("o motor ofereceu %d condicionais e o caso precisa de exatamente 1: "+
 			"o efeito semeado não virou um opt-in, e ligar nada mediria o vazio", len(offered))
 	}
-	err = f.s.sceneCore().Queries().AddCharacterConditional(context.Background(), sqlcgen.AddCharacterConditionalParams{
+	err = f.s.queries.AddCharacterConditional(context.Background(), sqlcgen.AddCharacterConditionalParams{
 		Characterid: id, Conditionalid: offered[0].Term,
 	})
 	if err != nil {

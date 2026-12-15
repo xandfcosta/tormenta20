@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"errors"
 	"sync"
+	"testing"
+
 	"t20engine/app"
 	"t20engine/app/initiative"
 	"t20engine/domain/book"
@@ -13,7 +15,6 @@ import (
 	"t20engine/infra/config"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/events"
-	"testing"
 
 	"t20engine/infra/db"
 	"t20engine/infra/db/sqlcgen"

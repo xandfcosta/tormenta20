@@ -1,8 +1,9 @@
 package master
 
 import (
-	"t20engine/serve/web/bookui"
 	"testing"
+
+	"t20engine/serve/web/bookui"
 )
 
 // O guarda dos três catálogos DO PERSONAGEM (ALE-264).

@@ -7,10 +7,11 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"testing"
+
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/serve/web/campaigns"
-	"testing"
 )
 
 // Os guardas da CRÔNICA.

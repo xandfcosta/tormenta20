@@ -5,10 +5,12 @@ package sheetui
 
 //lint:file-ignore SA4006 This context is only used if a nested component is present.
 
-import "github.com/a-h/templ"
-import templruntime "github.com/a-h/templ/runtime"
+import (
+	"github.com/a-h/templ"
+	templruntime "github.com/a-h/templ/runtime"
 
-import "t20engine/serve/web/ds"
+	"t20engine/serve/web/ds"
+)
 
 // tempestadeCombat é a aba Combate da ficha: os atributos (só no
 // celular — no desktop eles já estão na coluna), Defesa e os dois ataques, as

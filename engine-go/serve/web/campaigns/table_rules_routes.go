@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+
 	"t20engine/infra/httpio"
 
 	"github.com/go-chi/chi/v5"
@@ -130,7 +131,7 @@ func (s Scene) handleTableRuleSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Gravar a regra, tirar o que ela deixou de emprestar e carimbar as fichas é UM gesto, num commit só.
-	err = s.life.Gesture(r.Context(), "gravar a regra da mesa", func(ctx context.Context) error {
+	err = s.deps.Gestures().Do(r.Context(), "gravar a regra da mesa", func(ctx context.Context) error {
 		if err := s.life.SaveTableRule(ctx, who, id, draft.toSave()); err != nil {
 			return err
 		}
@@ -166,7 +167,7 @@ func (s Scene) handleTableRuleFlip(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// A regra que sumiu não é erro aqui: a lista redesenhada já diz, e devolve o interruptor ao lugar.
-	if err := s.life.Gesture(r.Context(), "ligar a regra da mesa", func(ctx context.Context) error {
+	if err := s.deps.Gestures().Do(r.Context(), "ligar a regra da mesa", func(ctx context.Context) error {
 		var refusal campaign.TableRuleRefusal
 		if err := s.life.FlipTableRule(ctx, who, id, chi.URLParam(r, "regra")); err != nil && !errors.As(err, &refusal) {
 			return err
@@ -202,7 +203,7 @@ func (s Scene) handleTableRuleRemove(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, ui.NoticeInternal, http.StatusInternalServerError)
 		return
 	}
-	if err := s.life.Gesture(r.Context(), "excluir a regra da mesa", func(ctx context.Context) error {
+	if err := s.deps.Gestures().Do(r.Context(), "excluir a regra da mesa", func(ctx context.Context) error {
 		var refusal campaign.TableRuleRefusal
 		if err := s.life.RemoveTableRule(ctx, who, id, chi.URLParam(r, "regra")); err != nil && !errors.As(err, &refusal) {
 			return err

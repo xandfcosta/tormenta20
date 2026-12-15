@@ -5,8 +5,9 @@ import (
 	"encoding/json"
 	"strings"
 	"sync"
-	"t20engine/domain/live"
 	"testing"
+
+	"t20engine/domain/live"
 )
 
 // O QUADRO QUE DESCE TEM DE SEGUIR A ORDEM DA MUTAÇÃO.

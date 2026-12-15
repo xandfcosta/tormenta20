@@ -4,8 +4,9 @@ import (
 	"context"
 	"net/http"
 	"strings"
-	"t20engine/domain/board"
 	"testing"
+
+	"t20engine/domain/board"
 )
 
 func mapMarkers(t *testing.T, f sceneFixture) []board.BoardMarker {

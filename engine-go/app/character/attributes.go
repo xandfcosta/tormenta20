@@ -26,7 +26,7 @@ func (p Plays) SetAttribute(ctx context.Context, row sqlcgen.Character, key stri
 		"intelligence": row.Intelligence, "wisdom": row.Wisdom, "charisma": row.Charisma,
 	}
 	spread[key] = int64(value)
-	dto, err := sheet.Load(ctx, p.q(ctx), p.catalogs, row)
+	dto, err := sheet.Load(ctx, p.gestures.Queries(ctx), p.catalogs, row)
 	if err != nil {
 		return err
 	}
@@ -39,7 +39,7 @@ func (p Plays) SetAttribute(ctx context.Context, row sqlcgen.Character, key stri
 			return refused
 		}
 	}
-	if err := p.q(ctx).SetCharacterAttributes(ctx, sqlcgen.SetCharacterAttributesParams{
+	if err := p.gestures.Queries(ctx).SetCharacterAttributes(ctx, sqlcgen.SetCharacterAttributesParams{
 		Strength: spread["strength"], Dexterity: spread["dexterity"], Constitution: spread["constitution"],
 		Intelligence: spread["intelligence"], Wisdom: spread["wisdom"], Charisma: spread["charisma"],
 		UpdatedAt: dbvalue.NowISO(), ID: row.ID,
@@ -48,5 +48,5 @@ func (p Plays) SetAttribute(ctx context.Context, row sqlcgen.Character, key stri
 	}
 	projected := dto
 	withSpread(&projected)
-	return sheet.FollowMaximumChange(ctx, p.q(ctx), dto, projected)
+	return sheet.FollowMaximumChange(ctx, p.gestures.Queries(ctx), dto, projected)
 }

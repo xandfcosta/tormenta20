@@ -5,10 +5,12 @@ package ds
 
 //lint:file-ignore SA4006 This context is only used if a nested component is present.
 
-import "github.com/a-h/templ"
-import templruntime "github.com/a-h/templ/runtime"
+import (
+	"github.com/a-h/templ"
+	templruntime "github.com/a-h/templ/runtime"
 
-import "t20engine/serve/web/ui"
+	"t20engine/serve/web/ui"
+)
 
 // OS CAMPOS do kit: o de texto, o de senha e o de busca.
 

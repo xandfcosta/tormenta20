@@ -31,7 +31,7 @@ import (
 func (p Plays) ToggleTraining(ctx context.Context, characterID int64, name string) error {
 	// O estado ATUAL vem da lista e não do `GetExpertiseMeta`, que devolve só o
 	// id e o `custom` — inverter exige saber o que está lá.
-	all, err := p.q(ctx).ListExpertisesByCharacter(ctx, characterID)
+	all, err := p.gestures.Queries(ctx).ListExpertisesByCharacter(ctx, characterID)
 	if err != nil {
 		return fmt.Errorf("ler as perícias da ficha %d: %w", characterID, err)
 	}
@@ -40,7 +40,7 @@ func (p Plays) ToggleTraining(ctx context.Context, characterID int64, name strin
 			continue
 		}
 		after := e.Trained == 0
-		if _, err := p.q(ctx).UpdateExpertise(ctx, sqlcgen.UpdateExpertiseParams{
+		if _, err := p.gestures.Queries(ctx).UpdateExpertise(ctx, sqlcgen.UpdateExpertiseParams{
 			Trained: dbvalue.NullBool(&after), CharacterId: characterID, Name: name,
 		}); err != nil {
 			return fmt.Errorf("gravar o treino de %q: %w", name, err)
@@ -55,7 +55,7 @@ func (p Plays) SwapAttribute(ctx context.Context, characterID int64, name, attri
 	if !engine.IsAttributeKey(attribute) {
 		return fmt.Errorf("%q não é um atributo: são %v", attribute, engine.AttributeKeys)
 	}
-	if _, err := p.q(ctx).UpdateExpertise(ctx, sqlcgen.UpdateExpertiseParams{
+	if _, err := p.gestures.Queries(ctx).UpdateExpertise(ctx, sqlcgen.UpdateExpertiseParams{
 		Attribute: dbvalue.NullString(&attribute), CharacterId: characterID, Name: name,
 	}); err != nil {
 		return fmt.Errorf("a perícia %q não é desta ficha", name)
@@ -69,7 +69,7 @@ func (p Plays) SwapAttribute(ctx context.Context, characterID int64, name, attri
 // na interface deixaria a regra sem fronteira, e quem montasse o `@post` à mão
 // apagaria a Fortitude.
 func (p Plays) RemoveCraft(ctx context.Context, characterID int64, name string) error {
-	meta, err := p.q(ctx).GetExpertiseMeta(ctx, sqlcgen.GetExpertiseMetaParams{
+	meta, err := p.gestures.Queries(ctx).GetExpertiseMeta(ctx, sqlcgen.GetExpertiseMetaParams{
 		Characterid: characterID, Name: name,
 	})
 	if err != nil {
@@ -82,7 +82,7 @@ func (p Plays) RemoveCraft(ctx context.Context, characterID int64, name string) 
 	if meta.Custom == 0 {
 		return fmt.Errorf("%q é uma perícia do livro e não se remove da ficha", name)
 	}
-	if err := p.q(ctx).DeleteExpertiseByID(ctx, meta.ID); err != nil {
+	if err := p.gestures.Queries(ctx).DeleteExpertiseByID(ctx, meta.ID); err != nil {
 		return fmt.Errorf("apagar o ofício %q: %w", name, err)
 	}
 	return nil
@@ -115,7 +115,7 @@ func (p Plays) AddCraft(ctx context.Context, characterID int64, name, attribute 
 	if !engine.IsAttributeKey(attribute) {
 		return fmt.Errorf("%q não é um atributo: são %v", attribute, engine.AttributeKeys)
 	}
-	_, err := p.q(ctx).CreateExpertise(ctx, sqlcgen.CreateExpertiseParams{
+	_, err := p.gestures.Queries(ctx).CreateExpertise(ctx, sqlcgen.CreateExpertiseParams{
 		Characterid: characterID, Name: name, Attribute: attribute, Trained: 1, Custom: 1,
 	})
 	if db.IsUniqueViolation(err) {
@@ -156,7 +156,7 @@ func (p Plays) SaveProficiencies(ctx context.Context, characterID int64, categor
 	if len(unknown) > 0 {
 		return fmt.Errorf("proficiência fora do catálogo: %v", unknown)
 	}
-	if err := p.q(ctx).SetProficiencies(ctx, sqlcgen.SetProficienciesParams{
+	if err := p.gestures.Queries(ctx).SetProficiencies(ctx, sqlcgen.SetProficienciesParams{
 		Proficiencies: sheet.MarshalStrings(&noRepeat),
 		UpdatedAt:     dbvalue.NowISO(),
 		ID:            characterID,

@@ -87,7 +87,7 @@ func primalFormFits(dto sheet.CharacterDTO, shape engine.WildShape) error {
 
 // LeaveWildShape volta o druida ao normal: "cada transformação dura pelo tempo que você quiser" (p63).
 func (p Plays) LeaveWildShape(ctx context.Context, row sqlcgen.Character) error {
-	if err := p.q(ctx).ClearCharacterWildShape(ctx, row.ID); err != nil {
+	if err := p.gestures.Queries(ctx).ClearCharacterWildShape(ctx, row.ID); err != nil {
 		return fmt.Errorf("voltar %d ao normal: %w", row.ID, err)
 	}
 	return nil

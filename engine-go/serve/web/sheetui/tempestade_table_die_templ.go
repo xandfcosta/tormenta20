@@ -5,8 +5,10 @@ package sheetui
 
 //lint:file-ignore SA4006 This context is only used if a nested component is present.
 
-import "github.com/a-h/templ"
-import templruntime "github.com/a-h/templ/runtime"
+import (
+	"github.com/a-h/templ"
+	templruntime "github.com/a-h/templ/runtime"
+)
 
 // tableDieField é o campo do "ou rolei" (ver `tableDieInput`). O sinal dele é declarado como texto vazio no
 // `<body>` da ficha, para o campo nascer mostrando o exemplo, e não um 0 (ver `tableDie`).

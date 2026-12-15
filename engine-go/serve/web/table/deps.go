@@ -3,6 +3,7 @@ package table
 import (
 	"context"
 	"net/http"
+
 	"t20engine/app/boards"
 	"t20engine/domain/sheet"
 
@@ -18,8 +19,8 @@ import (
 	"t20engine/domain/board"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
-	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/events"
+	"t20engine/infra/journal"
 	"t20engine/serve/web/bookui"
 	"t20engine/serve/web/sheetui"
 	"t20engine/serve/web/ui"
@@ -36,11 +37,10 @@ import (
 //
 // O `*sql.DB` NÃO atravessa: cena que compõe SQL é cena com o banco dentro.
 type Deps interface {
-	// Queries é o banco, pelas consultas geradas.
-	Queries() *sqlcgen.Queries
-	// QueriesOf é o caderno do gesto aberto no contexto, e o solto fora de gesto: o comando da Mesa que grava e
-	// depois relê tem de ler pela transação do gesto, que a outra conexão ainda não vê.
-	QueriesOf(ctx context.Context) *sqlcgen.Queries
+	// Gestures é a transação do gesto: o comando abre o gesto por ela (`Do`), e a leitura pede a ela o caderno
+	// (`Queries`), que é o do gesto aberto quando há um — o que se lê no meio do gesto tem de ver o que ele acabou
+	// de gravar — e o solto fora de gesto. O `*sql.DB` continua sem atravessar.
+	Gestures() journal.Gestures
 	// Catalogs é o motor primado, para computar a ficha de quem senta à mesa.
 	Catalogs() *engine.Catalogs
 	// Boards são os tabuleiros vivos por sessão; Sessions é a fila e a cena.

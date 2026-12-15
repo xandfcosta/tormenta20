@@ -153,9 +153,9 @@ func (p Plays) deliveryImprovementsFit(ctx context.Context, characterID int64, c
 
 // characterRuleset é o livro com as emendas da mesa do personagem: é nele que moram as melhorias da mesa.
 func (p Plays) characterRuleset(ctx context.Context, characterID int64) (*engine.Ruleset, error) {
-	row, err := p.q(ctx).GetCharacter(ctx, characterID)
+	row, err := p.gestures.Queries(ctx).GetCharacter(ctx, characterID)
 	if err != nil {
 		return nil, fmt.Errorf("ler o personagem %d: %w", characterID, err)
 	}
-	return sheet.RulesetFor(ctx, p.q(ctx), p.catalogs, row.CampaignId)
+	return sheet.RulesetFor(ctx, p.gestures.Queries(ctx), p.catalogs, row.CampaignId)
 }

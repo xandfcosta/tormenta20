@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"sync"
+
 	"t20engine/app/boards"
 	"t20engine/app/campaign"
 	"t20engine/app/character"
@@ -46,10 +47,12 @@ type Server struct {
 
 	// log recebe o que um handler não pode responder ao cliente: a causa de um
 	// 500. É campo, e não o `slog` global, para o teste ler o que foi registrado.
-	log      *slog.Logger
-	cfg      config.Config
-	db       *sql.DB
-	queries  *sqlcgen.Queries
+	log     *slog.Logger
+	cfg     config.Config
+	db      *sql.DB
+	queries *sqlcgen.Queries
+	// gestures é a transação do gesto, uma para o servidor inteiro: todo caso de uso que grava a recebe.
+	gestures journal.Gestures
 	catalogs *engine.Catalogs       // nulo só na bancada que o desliga de propósito
 	sessions *session.Store         // a fila e a cena de cada sessão, em memória
 	boards   *boards.Store          // os tabuleiros táticos vivos por sessão
@@ -253,7 +256,8 @@ func newServer(cfg config.Config, database *sql.DB, q *sqlcgen.Queries, catalogs
 		liveStreamsClosing: make(chan struct{}),
 		revision:           buildRevision(),
 		cfg:                cfg, db: database, queries: q, catalogs: catalogs, backupWhen: backupWhen,
-		log: slog.Default(),
+		gestures: journal.NewGestures(database, q),
+		log:      slog.Default(),
 		// Lido UMA vez, no boot: o dígito do endereço vem do `os.Stat`, e
 		// refazê-lo por requisição seria ir ao disco para responder um cabeçalho.
 		book:     openServedBook(cfg),
@@ -333,12 +337,12 @@ func (s *Server) initiativeQueue() initiative.Queue {
 // characterBirths é o caso de uso do nascimento, montado com o que o servidor
 // tem — inclusive o `*sql.DB`, porque aqui a TRANSAÇÃO é do caso de uso.
 func (s *Server) characterBirths() character.Births {
-	return character.NewBirths(s.db, s.queries, s.catalogs)
+	return character.NewBirths(s.gestures, s.catalogs)
 }
 
 // characterPlays são os gestos da ficha em jogo, montados com o mesmo trio.
 func (s *Server) characterPlays() character.Plays {
-	return character.NewPlays(s.db, s.queries, s.catalogs, s.rollDie)
+	return character.NewPlays(s.gestures, s.catalogs, s.rollDie)
 }
 
 // sessionAccess é a TRAVA de quem alcança campanha e sessão, montada com o que
@@ -385,5 +389,5 @@ func (s *Server) sessionLifecycle() session.Lifecycle {
 // copiados, e um campo daria ao `*Server` mais uma coisa para manter
 // consistente com ele mesmo.
 func (s *Server) sceneCore() sceneCore {
-	return sceneCore{queries: s.queries, catalogs: s.catalogs, book: s.book.address, backupWhen: s.backupWhen}
+	return sceneCore{gestures: s.gestures, catalogs: s.catalogs, book: s.book.address, backupWhen: s.backupWhen}
 }

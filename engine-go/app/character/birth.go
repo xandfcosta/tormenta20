@@ -16,27 +16,23 @@ import (
 
 // Births cria heróis e mantém os poços deles de acordo com o motor.
 type Births struct {
-	db       *sql.DB
-	queries  *sqlcgen.Queries
+	gestures journal.Gestures
 	catalogs *engine.Catalogs
 }
 
-func NewBirths(db *sql.DB, q *sqlcgen.Queries, catalogs *engine.Catalogs) Births {
-	return Births{db: db, queries: q, catalogs: catalogs}
+func NewBirths(gestures journal.Gestures, catalogs *engine.Catalogs) Births {
+	return Births{gestures: gestures, catalogs: catalogs}
 }
 
-// Create escreve a ficha e TODAS as relações dela numa transação só.
-//
-// O `defer Rollback` antes do primeiro `INSERT` é o que garante que uma falha no
-// meio não deixe meia ficha: depois do `Commit` ele vira no-op, e antes dele
-// desfaz tudo. Sem essa linha, um erro ao gravar o quinto item deixaria um herói
-// sem perícias no banco — e ele abriria na tela, quebrado, sem nada acusando.
+// Create escreve a ficha e TODAS as relações dela num gesto só: um erro ao gravar o quinto item desfaz tudo, em
+// vez de deixar no banco um personagem sem perícias, que abriria na tela quebrado sem nada acusando.
 func (b Births) Create(
 	ctx context.Context, ownerID int64, name string, body sheet.CreateBody,
 	totalLevel int64, proficiencies []string, trained map[string]bool,
 ) (int64, error) {
 	var id int64
-	err := journal.InGesture(ctx, b.db, b.queries, "fazer nascer o personagem", func(ctx context.Context, q *sqlcgen.Queries) error {
+	err := b.gestures.Do(ctx, "fazer nascer o personagem", func(ctx context.Context) error {
+		q := b.gestures.Queries(ctx)
 		now := dbvalue.NowISO()
 
 		born, err := q.CreateCharacter(ctx, sqlcgen.CreateCharacterParams{

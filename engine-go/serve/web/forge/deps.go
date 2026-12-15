@@ -2,21 +2,22 @@ package forge
 
 import (
 	"net/http"
+
 	"t20engine/app/character"
+	"t20engine/infra/journal"
 
 	"github.com/a-h/templ"
 
 	"t20engine/domain/engine"
-	"t20engine/infra/db/sqlcgen"
 	"t20engine/serve/web/bookui"
 	"t20engine/serve/web/ui"
 )
 
 // A PORTA da forja — a cena que faz um herói nascer.
 type Deps interface {
-	// Queries é o banco. A forja lê o personagem que está sendo forjado e grava
-	// os atributos distribuídos.
-	Queries() *sqlcgen.Queries
+	// Gestures dá o caderno (`Queries`): a forja lê o personagem que está sendo forjado e grava os atributos
+	// distribuídos.
+	Gestures() journal.Gestures
 	// Catalogs é o motor primado, para computar a ficha do herói recém-nascido.
 	Catalogs() *engine.Catalogs
 	// WritePage é a montagem da casca (ver `web/ui`).

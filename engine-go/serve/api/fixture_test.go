@@ -7,11 +7,12 @@ import (
 	"net/http/httptest"
 	"strconv"
 	"strings"
+	"testing"
+
 	"t20engine/app/character"
 	"t20engine/app/session"
 	"t20engine/domain/live"
 	"t20engine/domain/sheet"
-	"testing"
 
 	"t20engine/infra/db/sqlcgen"
 )

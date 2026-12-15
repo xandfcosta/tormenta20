@@ -2,6 +2,7 @@ package table
 
 import (
 	"context"
+
 	"t20engine/app"
 	"t20engine/app/boards"
 	"t20engine/domain/markdown"
@@ -13,6 +14,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+
 	"t20engine/domain/board"
 	"t20engine/domain/live"
 
@@ -493,7 +495,7 @@ func (s Scene) LoadView(ctx context.Context, userID int64, campaignID, sessionID
 func (s Scene) tableRoster(
 	ctx context.Context, userID, campaignID int64, sheets *tableSheets,
 ) ([]Member, map[int64]bool, *tableMe) {
-	rows, err := s.deps.QueriesOf(ctx).ListMembers(ctx, campaignID)
+	rows, err := s.deps.Gestures().Queries(ctx).ListMembers(ctx, campaignID)
 	if err != nil {
 		// Roster indisponível não derruba a fila: a iniciativa é o assunto da
 		// tela, e o Grupo é o cartão ao lado.
@@ -510,7 +512,7 @@ func (s Scene) tableRoster(
 	for i, m := range rows {
 		ids[i] = m.Characterid
 	}
-	pools, err := sheet.PoolsForCharacters(ctx, s.deps.QueriesOf(ctx), s.deps.Catalogs(), ids)
+	pools, err := sheet.PoolsForCharacters(ctx, s.deps.Gestures().Queries(ctx), s.deps.Catalogs(), ids)
 	if err != nil {
 		log.Printf("mesa: derivar os poços do grupo falhou (%v)", err)
 		pools = map[int64]sheet.Pools{}
@@ -557,7 +559,7 @@ func (s Scene) tempPoolsOf(ctx context.Context, ids []int64) tempReserves {
 	if len(ids) == 0 {
 		return empty
 	}
-	rows, err := s.deps.QueriesOf(ctx).ListActiveEffectsByCharacters(ctx, ids)
+	rows, err := s.deps.Gestures().Queries(ctx).ListActiveEffectsByCharacters(ctx, ids)
 	if err != nil {
 		return empty
 	}
@@ -589,7 +591,7 @@ type tempReserves struct {
 
 // tableClasses monta "Guerreiro 3 / Ladino 2".
 func (s Scene) tableClasses(ctx context.Context, characterID int64) string {
-	classes, err := s.deps.QueriesOf(ctx).ListClassesByCharacter(ctx, characterID)
+	classes, err := s.deps.Gestures().Queries(ctx).ListClassesByCharacter(ctx, characterID)
 	if err != nil || len(classes) == 0 {
 		return ""
 	}
@@ -608,13 +610,13 @@ func (s Scene) tableClasses(ctx context.Context, characterID int64) string {
 // Roster indisponível não derruba a cena: a presença é enfeite ao lado dos
 // nomes, e a fila é o assunto da tela.
 func (s Scene) membrosEPresenca(ctx context.Context, campaignID, sessionID int64) ([]live.TableMember, []int64) {
-	rows, err := s.deps.QueriesOf(ctx).ListMembers(ctx, campaignID)
+	rows, err := s.deps.Gestures().Queries(ctx).ListMembers(ctx, campaignID)
 	if err != nil {
 		return nil, nil
 	}
 	members := make([]live.TableMember, 0, len(rows))
 	for _, m := range rows {
-		owner, err := s.deps.QueriesOf(ctx).GetCharacterOwner(ctx, m.Characterid)
+		owner, err := s.deps.Gestures().Queries(ctx).GetCharacterOwner(ctx, m.Characterid)
 		if err != nil {
 			continue
 		}

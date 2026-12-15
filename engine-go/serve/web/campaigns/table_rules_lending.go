@@ -17,20 +17,20 @@ import (
 
 // grantedOffers são, por ficha da mesa, os poderes concedidos que ela escolhe hoje sob o próprio deus.
 func (s Scene) grantedOffers(ctx context.Context, campaignID int64) (map[int64][]string, error) {
-	members, err := s.deps.QueriesOf(ctx).ListMembers(ctx, campaignID)
+	members, err := s.deps.Gestures().Queries(ctx).ListMembers(ctx, campaignID)
 	if err != nil {
 		return nil, err
 	}
 	out := map[int64][]string{}
 	for _, member := range members {
-		row, err := s.deps.QueriesOf(ctx).GetCharacter(ctx, member.Characterid)
+		row, err := s.deps.Gestures().Queries(ctx).GetCharacter(ctx, member.Characterid)
 		if errors.Is(err, sql.ErrNoRows) {
 			continue
 		}
 		if err != nil {
 			return nil, err
 		}
-		dto, err := sheet.Load(ctx, s.deps.QueriesOf(ctx), s.deps.Catalogs(), row)
+		dto, err := sheet.Load(ctx, s.deps.Gestures().Queries(ctx), s.deps.Catalogs(), row)
 		if err != nil {
 			return nil, err
 		}

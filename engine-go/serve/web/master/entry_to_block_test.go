@@ -4,9 +4,10 @@ import (
 	"encoding/json"
 	"os"
 	"reflect"
+	"testing"
+
 	"t20engine/domain/book"
 	"t20engine/domain/creature"
-	"testing"
 )
 
 // O ORÁCULO DA CÓPIA DO VERBETE, e hoje ele é LINHA DE BASE: acusa qualquer

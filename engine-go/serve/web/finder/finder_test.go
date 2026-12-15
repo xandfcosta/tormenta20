@@ -3,10 +3,11 @@ package finder
 import (
 	"net/url"
 	"strings"
+	"testing"
+
 	"t20engine/domain/search"
 	"t20engine/serve/web/routes"
 	"t20engine/serve/web/ui"
-	"testing"
 )
 
 // OS GUARDAS DA REGRA DE BUSCA, no pacote onde a regra mora.

@@ -33,7 +33,7 @@ func rerollsAttack(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
 	if attacker == nil || attacker.CharacterID == nil {
 		return nil, errors.New("quem atacou não tem ficha de onde pagar o rolar de novo")
 	}
-	row, err := st.deps.QueriesOf(ctx).GetCharacter(ctx, *attacker.CharacterID)
+	row, err := st.deps.Gestures().Queries(ctx).GetCharacter(ctx, *attacker.CharacterID)
 	if err != nil {
 		return nil, fmt.Errorf("a ficha de %s não existe mais", attacker.Label)
 	}

@@ -5,11 +5,13 @@ import (
 	"t20engine/domain/live"
 
 	"context"
+
 	"t20engine/app/boards"
 
 	"strings"
-	"t20engine/infra/events"
 	"testing"
+
+	"t20engine/infra/events"
 )
 
 /*

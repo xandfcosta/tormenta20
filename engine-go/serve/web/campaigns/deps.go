@@ -11,7 +11,7 @@ import (
 	"t20engine/app/session"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 	"t20engine/serve/web/ui"
 )
 
@@ -33,12 +33,12 @@ type Deps interface {
 	// uma entrada que não existe mais — ela servia só para a cena orquestrar a
 	// ordem de apagar, e essa ordem é do caso de uso (ALE-359).
 	//
-	// Ler não decide nada, e por isso o `Queries` fica: quem desenha precisa do
+	// Ler não decide nada, e por isso o caderno fica: quem desenha precisa do
 	// que o banco tem. Quem varre é o `convention.TestNoSceneWritesSql`.
-	Queries() *sqlcgen.Queries
-	// QueriesOf é o caderno do gesto aberto no contexto, e o solto fora de gesto: o que se lê no meio do gesto
-	// da regra da mesa tem de ver o que ele acabou de gravar.
-	QueriesOf(ctx context.Context) *sqlcgen.Queries
+	// Gestures é a transação do gesto: o comando abre o gesto por ela (`Do`), e a leitura pede a ela o caderno
+	// (`Queries`), que é o do gesto aberto quando há um — o que se lê no meio do gesto tem de ver o que ele acabou
+	// de gravar — e o solto fora de gesto. O `*sql.DB` continua sem atravessar.
+	Gestures() journal.Gestures
 	CurrentUserID(r *http.Request) int64
 	// RequesterIsAdmin olha a REQUISIÇÃO. O hospedeiro já tem um `IsAdmin`, que
 	// olha a configuração e recebe um e-mail — dois nomes porque são duas

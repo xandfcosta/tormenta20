@@ -9,8 +9,9 @@ import (
 	"os"
 	"slices"
 	"strings"
-	"t20engine/domain/sheet"
 	"testing"
+
+	"t20engine/domain/sheet"
 )
 
 // OS PODERES CONCEDIDOS. Quem se torna devoto recebe um (p96), e clérigo (p57), druida (p61) e paladino

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 
@@ -262,7 +263,7 @@ func (s Scene) sheetCommand(
 		// tempo do herói, no mesmo commit (ver "O diário" em docs/infra.md). A recusa desfaz o que o comando
 		// já tinha gravado.
 		refusal := ""
-		if err := s.plays.Gesture(r.Context(), "o comando da ficha", func(ctx context.Context) error {
+		if err := s.deps.Gestures().Do(r.Context(), "o comando da ficha", func(ctx context.Context) error {
 			return mutate(s, r.WithContext(ctx), row, signals)
 		}); err != nil {
 			refusal = err.Error()

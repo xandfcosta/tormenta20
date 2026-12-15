@@ -6,8 +6,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
-	"t20engine/domain/book"
 	"testing"
+
+	"t20engine/domain/book"
 )
 
 // O bestiário do livro lido pelo servidor.

@@ -92,12 +92,12 @@ func saveChoiceBlobs(
 // tem como fazer isto: a conta precisa do catálogo, que não mora em SQL. Refazer é seguro, e
 // é o que leva uma correção do catálogo às automáticas guardadas.
 func (p Plays) SyncAllLevelChoices(ctx context.Context) error {
-	ids, err := p.q(ctx).ListCharacterIDs(ctx)
+	ids, err := p.gestures.Queries(ctx).ListCharacterIDs(ctx)
 	if err != nil {
 		return fmt.Errorf("listar as fichas: %w", err)
 	}
 	for _, id := range ids {
-		row, err := p.q(ctx).GetCharacter(ctx, id)
+		row, err := p.gestures.Queries(ctx).GetCharacter(ctx, id)
 		if err != nil {
 			return fmt.Errorf("ler a ficha %d: %w", id, err)
 		}

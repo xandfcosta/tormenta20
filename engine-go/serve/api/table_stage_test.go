@@ -2,8 +2,9 @@ package api
 
 import (
 	"strings"
-	"t20engine/serve/web/table"
 	"testing"
+
+	"t20engine/serve/web/table"
 )
 
 // gmRegionNames são os ids que o stream remenda na mesa do MESTRE. A lista é a

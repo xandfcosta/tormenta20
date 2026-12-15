@@ -5,10 +5,12 @@ package sheetui
 
 //lint:file-ignore SA4006 This context is only used if a nested component is present.
 
-import "github.com/a-h/templ"
-import templruntime "github.com/a-h/templ/runtime"
+import (
+	"github.com/a-h/templ"
+	templruntime "github.com/a-h/templ/runtime"
 
-import "t20engine/serve/web/ds"
+	"t20engine/serve/web/ds"
+)
 
 // O IMPULSO DE PM NO ATAQUE das Ações do jogador (ALE-473, mockup
 // `paridade.html`): embaixo da linha do ataque, porque na coluna da direita ele

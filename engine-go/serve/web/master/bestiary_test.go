@@ -3,9 +3,10 @@ package master
 import (
 	"slices"
 	"strings"
+	"testing"
+
 	"t20engine/domain/book"
 	"t20engine/serve/web/routes"
-	"testing"
 )
 
 // O bestiário do livro lido pelo servidor.

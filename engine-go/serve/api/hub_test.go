@@ -6,9 +6,10 @@ import (
 	"net/http/httptest"
 	"regexp"
 	"strings"
+	"testing"
+
 	"t20engine/infra/db/dbvalue"
 	"t20engine/serve/web/routes"
-	"testing"
 
 	"golang.org/x/net/html"
 

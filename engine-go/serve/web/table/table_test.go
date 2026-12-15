@@ -2,9 +2,10 @@ package table
 
 import (
 	"strings"
+	"testing"
+
 	"t20engine/domain/live"
 	"t20engine/serve/web/ui"
-	"testing"
 )
 
 // O guarda que justifica o app reusar `stateForRole` em vez de montar a

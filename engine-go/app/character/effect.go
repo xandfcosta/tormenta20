@@ -42,7 +42,7 @@ func (p Plays) ApplySpellBuff(ctx context.Context, characterID int64, spellID, d
 		}
 		scope = asked.Stored()
 	}
-	if _, err := writeSpellEffect(ctx, p.q(ctx), characterID, spellID, spellEffectWrite{
+	if _, err := writeSpellEffect(ctx, p.gestures.Queries(ctx), characterID, spellID, spellEffectWrite{
 		Scope: scope, Modifiers: engine.ModifiersFromBook(spell.Buff.Modifiers),
 	}); err != nil {
 		return err
@@ -65,7 +65,7 @@ func (p Plays) ApplySpellBuff(ctx context.Context, characterID int64, spellID, d
 func (p Plays) ApplyTempHpPool(
 	ctx context.Context, characterID int64, source, catalogID, scope string, howMuch int, note string,
 ) (sheet.EffectDTO, error) {
-	eff, err := p.q(ctx).UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
+	eff, err := p.gestures.Queries(ctx).UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
 		Characterid: characterID, Source: source, Catalogid: catalogID, Scope: scope,
 		Modifiers: sheet.TempPoolColumn(sheet.TempHpTarget, howMuch, note),
 		Createdat: dbvalue.NowISO(),
@@ -86,7 +86,7 @@ func (p Plays) ApplyTempPool(
 	if grant.Kind != book.GrantTempMP {
 		return p.ApplyTempHpPool(ctx, characterID, source, catalogID, grant.Scope, howMuch, "PV temporários")
 	}
-	eff, err := p.q(ctx).UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
+	eff, err := p.gestures.Queries(ctx).UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
 		Characterid: characterID, Source: source, Catalogid: catalogID, Scope: grant.Scope,
 		Modifiers: sheet.TempPoolColumn(sheet.TempMpTarget, howMuch, "PM temporários"),
 		Createdat: dbvalue.NowISO(),
@@ -103,7 +103,7 @@ func (p Plays) GrantAmount(ctx context.Context, row sqlcgen.Character, grant boo
 	if p.catalogs == nil {
 		return 0, false
 	}
-	computed, err := sheet.LoadAndCompute(ctx, p.q(ctx), p.catalogs, row)
+	computed, err := sheet.LoadAndCompute(ctx, p.gestures.Queries(ctx), p.catalogs, row)
 	if err != nil {
 		return 0, false
 	}
@@ -125,7 +125,7 @@ func (p Plays) TempHpAmount(ctx context.Context, row sqlcgen.Character, attribut
 	if p.catalogs == nil {
 		return 0, false
 	}
-	computed, err := sheet.LoadAndCompute(ctx, p.q(ctx), p.catalogs, row)
+	computed, err := sheet.LoadAndCompute(ctx, p.gestures.Queries(ctx), p.catalogs, row)
 	if err != nil {
 		return 0, false
 	}

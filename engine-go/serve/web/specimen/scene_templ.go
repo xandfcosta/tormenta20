@@ -5,10 +5,12 @@ package specimen
 
 //lint:file-ignore SA4006 This context is only used if a nested component is present.
 
-import "github.com/a-h/templ"
-import templruntime "github.com/a-h/templ/runtime"
+import (
+	"github.com/a-h/templ"
+	templruntime "github.com/a-h/templ/runtime"
 
-import "t20engine/serve/web/ds"
+	"t20engine/serve/web/ds"
+)
 
 // A FOLHA VIVA desenha o kit inteiro uma vez, no modo que o seletor escolhe, dividido
 // em seções: cada peça com o nome, quando usar e a amostra.

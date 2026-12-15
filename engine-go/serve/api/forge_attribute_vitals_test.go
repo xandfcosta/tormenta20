@@ -3,8 +3,9 @@ package api
 import (
 	"net/http"
 	"strconv"
-	"t20engine/domain/sheet"
 	"testing"
+
+	"t20engine/domain/sheet"
 )
 
 // fereOHeroi grava o dano DIRETO no banco: é o arranjo do caso, não o código

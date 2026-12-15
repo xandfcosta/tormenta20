@@ -2,8 +2,9 @@ package api
 
 import (
 	"context"
-	"t20engine/app/boards"
 	"testing"
+
+	"t20engine/app/boards"
 
 	"t20engine/domain/live"
 	"t20engine/infra/events"

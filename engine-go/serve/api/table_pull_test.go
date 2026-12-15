@@ -4,8 +4,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
-	"t20engine/serve/web/table"
 	"testing"
+
+	"t20engine/serve/web/table"
 
 	"github.com/starfederation/datastar-go/datastar"
 )

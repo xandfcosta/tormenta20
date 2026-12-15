@@ -8,10 +8,11 @@ import (
 	"net/http/httptest"
 	"regexp"
 	"strings"
-	"t20engine/domain/board"
-	"t20engine/domain/live"
 	"testing"
 	"time"
+
+	"t20engine/domain/board"
+	"t20engine/domain/live"
 )
 
 // O QUE MUDA SÓ EM MEMÓRIA CHEGA PELO EVENTO, e não pelo relógio.

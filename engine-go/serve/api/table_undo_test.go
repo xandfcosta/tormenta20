@@ -4,8 +4,9 @@ import (
 	"context"
 	"net/http"
 	"strings"
-	"t20engine/domain/engine"
 	"testing"
+
+	"t20engine/domain/engine"
 )
 
 func boardStops(t *testing.T, f sceneFixture) []engine.Square {
