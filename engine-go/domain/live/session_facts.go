@@ -190,6 +190,10 @@ var sessionFactDecoders = map[string]func(payload []byte) (SessionFact, error){
 	ExtendedTestMarked{}.FactKind(): decodeSessionFact[ExtendedTestMarked],
 	ExtendedMarkUndone{}.FactKind(): decodeSessionFact[ExtendedMarkUndone],
 	ExtendedTestClosed{}.FactKind(): decodeSessionFact[ExtendedTestClosed],
+
+	ComplexHazardOpened{}.FactKind(): decodeSessionFact[ComplexHazardOpened],
+	HazardClockAdjusted{}.FactKind(): decodeSessionFact[HazardClockAdjusted],
+	ComplexHazardClosed{}.FactKind(): decodeSessionFact[ComplexHazardClosed],
 }
 
 func decodeSessionFact[F SessionFact](payload []byte) (SessionFact, error) {

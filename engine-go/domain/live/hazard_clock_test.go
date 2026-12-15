@@ -16,7 +16,7 @@ func openRoom(t *testing.T, st *SessionRuntimeState) {
 		{Test: ExtendedTest{ID: "porta", Name: "Derrubar Porta", Required: 3, NoFailureLimit: true}},
 		{Test: ExtendedTest{ID: "paredes", Name: "Segurar Paredes", NoFailureLimit: true, ClockStep: &ExtendedClockStep{Every: 2, Rounds: 1}}},
 	}
-	if err := OpenComplexHazard(st, clock, tests); err != nil {
+	if err := appliedTo(st)(OpenComplexHazard(st, clock, tests)); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -51,7 +51,7 @@ func TestTheClockCountsTheQueueRoundsAndWhatTheWallsGive(t *testing.T) {
 		t.Errorf("voltar a vez para a rodada 1 deixou o relógio em %d; want 4", clock())
 	}
 	// O AJUSTE DO MESTRE.
-	if err := AdjustHazardClock(st, "sala", -1); err != nil || clock() != 3 {
+	if err := appliedTo(st)(AdjustHazardClock(st, "sala", -1)); err != nil || clock() != 3 {
 		t.Errorf("tirar uma rodada à mão deu %v e %d; want 3", err, clock())
 	}
 	// A PORTA não tem falha total: o livro só conta os três sucessos.
@@ -79,7 +79,7 @@ func TestTheAvalancheCountsEachOneAndForeseesTheZone(t *testing.T) {
 	bands := []ExtendedBand{{UpTo: 2, Says: "16d6 e soterrado"}, {UpTo: 4, Says: "8d6"}, {Says: "ileso"}}
 	run := ExtendedTest{ID: "correr", Name: "Correr ou Carregar Outro", NoFailureLimit: true,
 		Accepts: []string{ExtendedSuccess, ExtendedDouble}, Bands: bands}
-	if err := OpenComplexHazard(st, HazardClock{ID: "av", Hazard: "Avalanche", Rounds: 5, Foresees: "No fim da 5ª rodada."}, []ComplexCount{{Test: run, Each: true}}); err != nil {
+	if err := appliedTo(st)(OpenComplexHazard(st, HazardClock{ID: "av", Hazard: "Avalanche", Rounds: 5, Foresees: "No fim da 5ª rodada."}, []ComplexCount{{Test: run, Each: true}})); err != nil {
 		t.Fatal(err)
 	}
 	if who := st.ExtendedTestByID("correr").Who; len(who) != 2 {
@@ -129,7 +129,7 @@ func TestUndoTakesTheLastMarkOfAnyTestAndCloseTakesTheHazardWithItsTests(t *test
 	if porta, ritual := st.ExtendedTestByID("porta").TallyOf(""), st.ExtendedTestByID("ritual").TallyOf(""); porta.Successes != 1 || ritual.Successes != 1 {
 		t.Errorf("desfazer deixou a porta com %d e o ritual com %d; want a última marca, a da porta, tirada", porta.Successes, ritual.Successes)
 	}
-	if err := CloseComplexHazard(st, "sala"); err != nil {
+	if err := appliedTo(st)(CloseComplexHazard(st, "sala")); err != nil {
 		t.Fatal(err)
 	}
 	if len(st.HazardClocks) != 0 || len(st.ExtendedTests) != 1 || st.ExtendedTests[0].ID != "ritual" {
