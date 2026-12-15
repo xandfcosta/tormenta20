@@ -203,10 +203,10 @@ func (st *Store) NextTurn(ctx context.Context, sessionID int64) (*live.SessionRu
 // sangramento de quem entrou fecha a lista, e o aviso sai DEPOIS de a transação fechar — anunciar antes seria
 // contar à mesa um turno que o disco ainda pode recusar.
 //
-// O CONTEXTO QUE DESCE DAQUI CARREGA O GESTO (ALE-374), pelo `recordReadingTheSheet`.
+// O CONTEXTO QUE DESCE DAQUI CARREGA O GESTO (ALE-374), pelo `recordWithTheSheet`.
 func (st *Store) turnGesture(ctx context.Context, sessionID int64,
 	steps func(context.Context, *draftDecisions) error) (*live.SessionRuntimeState, error) {
-	return st.recordReadingTheSheet(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID},
+	return st.recordWithTheSheet(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID},
 		func(inGesture context.Context, s *live.SessionRuntimeState) ([]live.SessionFact, error) {
 			d := draftOf(s)
 			if err := steps(inGesture, d); err != nil {
@@ -262,14 +262,14 @@ func (st *Store) resultGesture(
 // Publica fora da trava, como o `apply`.
 func (st *Store) record(ctx context.Context, sessionID int64, ev events.Event,
 	decide func(*live.SessionRuntimeState) ([]live.SessionFact, error)) (*live.SessionRuntimeState, error) {
-	return st.recordReadingTheSheet(ctx, sessionID, ev,
+	return st.recordWithTheSheet(ctx, sessionID, ev,
 		func(_ context.Context, s *live.SessionRuntimeState) ([]live.SessionFact, error) { return decide(s) })
 }
 
-// recordReadingTheSheet é o `record` cuja decisão lê ou escreve a ficha: ela recebe o contexto QUE CARREGA O
+// recordWithTheSheet é o `record` cuja decisão lê ou escreve a ficha: ela recebe o contexto QUE CARREGA O
 // GESTO, e quem abrir um `Do` lá de dentro reusa a transação em vez de pedir a segunda conexão do pool — que é o
 // impasse de `SQLITE_BUSY` depois do `busy_timeout` inteiro.
-func (st *Store) recordReadingTheSheet(ctx context.Context, sessionID int64, ev events.Event,
+func (st *Store) recordWithTheSheet(ctx context.Context, sessionID int64, ev events.Event,
 	decide func(context.Context, *live.SessionRuntimeState) ([]live.SessionFact, error)) (*live.SessionRuntimeState, error) {
 	clone, err := st.lockedGesture(ctx, sessionID, func(inGesture context.Context) (*live.SessionRuntimeState, error) {
 		return st.snapshots.Record(inGesture, sessionID, func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
@@ -330,7 +330,7 @@ func (st *Store) PreviousTurn(ctx context.Context, sessionID int64) (*live.Sessi
 // A proposta de ataque sem resposta some junto, e ela não aconteceu: o que ela pagou volta.
 func (st *Store) RestartCombat(ctx context.Context, sessionID int64) (*live.SessionRuntimeState, error) {
 	var moved *int64
-	clone, err := st.recordReadingTheSheet(ctx, sessionID, events.InitiativeReset{SessionID: sessionID},
+	clone, err := st.recordWithTheSheet(ctx, sessionID, events.InitiativeReset{SessionID: sessionID},
 		func(inGesture context.Context, s *live.SessionRuntimeState) ([]live.SessionFact, error) {
 			// A DEVOLUÇÃO MEXE NUMA CÓPIA DESCARTADA: o que ela devolve à fila sai junto com a fila; o que fica é o
 			// que ela devolve à ficha.
