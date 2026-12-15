@@ -19,7 +19,12 @@ type ExtendedTestOpened struct {
 
 func (ExtendedTestOpened) FactKind() string { return "extended-test-opened" }
 
+// applyTo recusa o id de um teste já aberto, além da regra (decisão do dono): a linha do tempo nunca tem dois testes
+// com o mesmo endereço.
 func (f ExtendedTestOpened) applyTo(st *SessionRuntimeState) error {
+	if st.ExtendedTestByID(f.Test.ID) != nil {
+		return fmt.Errorf("o teste estendido %q já está aberto, e um teste novo precisa de um id novo", f.Test.ID)
+	}
 	st.ExtendedTests = append(slices.Clone(st.ExtendedTests), f.Test)
 	return nil
 }

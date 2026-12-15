@@ -17,7 +17,16 @@ type ComplexHazardOpened struct {
 
 func (ComplexHazardOpened) FactKind() string { return "complex-hazard-opened" }
 
+// applyTo recusa o id de um relógio ou de um teste já aberto, além da regra (ver `ExtendedTestOpened.applyTo`).
 func (f ComplexHazardOpened) applyTo(st *SessionRuntimeState) error {
+	if st.HazardClockByID(f.Clock.ID) != nil {
+		return fmt.Errorf("o perigo %q já está aberto, e um perigo novo precisa de um id novo", f.Clock.ID)
+	}
+	for _, t := range f.Tests {
+		if st.ExtendedTestByID(t.ID) != nil {
+			return fmt.Errorf("o teste estendido %q de %s já está aberto, e um teste novo precisa de um id novo", t.ID, f.Clock.Hazard)
+		}
+	}
 	st.ExtendedTests = append(slices.Clone(st.ExtendedTests), f.Tests...)
 	st.HazardClocks = append(slices.Clone(st.HazardClocks), f.Clock)
 	return nil
