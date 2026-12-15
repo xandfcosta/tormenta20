@@ -39,21 +39,6 @@ func turnSpending(s *live.SessionRuntimeState, cost engine.ActionCost) ([]live.S
 	return live.SpendTurnActions(s, left.Standard, left.Movement, left.ExtraMovement)
 }
 
-// chargeTurn cobra o custo DENTRO de uma mutação, aplicando o que o `turnSpending` decidiu: é a ponte da
-// rajada, que ainda muda o estado direto.
-func chargeTurn(s *live.SessionRuntimeState, cost engine.ActionCost) error {
-	facts, err := turnSpending(s, cost)
-	if err != nil {
-		return err
-	}
-	for _, fact := range facts {
-		if err := live.ApplySessionFact(s, fact); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
 // ActionFits diz se o custo CABERIA no turno, sem cobrar nada.
 //
 // Existe para quem precisa RECUSAR o gesto antes de aplicá-lo. Cobrar depois de

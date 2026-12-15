@@ -17022,5 +17022,474 @@
         ]
       }
     }
+  },
+  {
+    "kind": "skill-test-rolled",
+    "payload": {
+      "roll": {
+        "who": "Kael",
+        "skill": "Percepção",
+        "roll": 0,
+        "modifier": 0,
+        "total": 17,
+        "byUserId": 0
+      }
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "k",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1,
+          "hpCurrent": 7,
+          "mpCurrent": 3
+        },
+        {
+          "id": "o",
+          "label": "Ogro",
+          "initiative": 9,
+          "type": "npc"
+        }
+      ],
+      "round": 1,
+      "turnIndex": 0,
+      "turnsTaken": 1,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": false,
+        "movementLeft": true,
+        "extraStrikeEntry": "k",
+        "aimedBy": "k",
+        "aimedAt": "k",
+        "extraMovementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1,
+      "pendingAttack": {
+        "attackerEntryId": "k",
+        "targetEntryId": "o",
+        "weapon": "Trespassar",
+        "roll": 15,
+        "total": 23,
+        "defense": 0,
+        "followUpOf": {
+          "powerId": "trespassar",
+          "name": "Trespassar",
+          "maneuver": "",
+          "on": "hit",
+          "when": ""
+        },
+        "paid": {
+          "characterId": 1,
+          "scene": 1,
+          "round": 1
+        },
+        "hit": false,
+        "critical": false,
+        "rawDamage": 0,
+        "absorbed": 0,
+        "damage": 0,
+        "maneuver": {
+          "kind": "",
+          "opposedRoll": 0,
+          "opposed": 0,
+          "margin": 0
+        },
+        "byUserId": 1,
+        "rerolls": [
+          {
+            "name": "Sortudo",
+            "pm": 3,
+            "discarded": 0
+          }
+        ]
+      },
+      "lastSkillTest": {
+        "who": "Kael",
+        "skill": "Percepção",
+        "roll": 0,
+        "modifier": 0,
+        "total": 17,
+        "byUserId": 0
+      }
+    }
+  },
+  {
+    "kind": "spell-cast-rolled",
+    "payload": {
+      "roll": {
+        "who": "Kael",
+        "spell": "Teia",
+        "range": "",
+        "lingering": {
+          "spell": "Teia",
+          "who": "",
+          "at": "",
+          "parts": null
+        },
+        "characterId": 0,
+        "byUserId": 0
+      }
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "k",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1,
+          "hpCurrent": 7,
+          "mpCurrent": 3
+        },
+        {
+          "id": "o",
+          "label": "Ogro",
+          "initiative": 9,
+          "type": "npc"
+        }
+      ],
+      "round": 1,
+      "turnIndex": 0,
+      "turnsTaken": 1,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": false,
+        "movementLeft": true,
+        "extraStrikeEntry": "k",
+        "aimedBy": "k",
+        "aimedAt": "k",
+        "extraMovementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1,
+      "pendingAttack": {
+        "attackerEntryId": "k",
+        "targetEntryId": "o",
+        "weapon": "Trespassar",
+        "roll": 15,
+        "total": 23,
+        "defense": 0,
+        "followUpOf": {
+          "powerId": "trespassar",
+          "name": "Trespassar",
+          "maneuver": "",
+          "on": "hit",
+          "when": ""
+        },
+        "paid": {
+          "characterId": 1,
+          "scene": 1,
+          "round": 1
+        },
+        "hit": false,
+        "critical": false,
+        "rawDamage": 0,
+        "absorbed": 0,
+        "damage": 0,
+        "maneuver": {
+          "kind": "",
+          "opposedRoll": 0,
+          "opposed": 0,
+          "margin": 0
+        },
+        "byUserId": 1,
+        "rerolls": [
+          {
+            "name": "Sortudo",
+            "pm": 3,
+            "discarded": 0
+          }
+        ]
+      },
+      "lastSkillTest": {
+        "who": "Kael",
+        "skill": "Percepção",
+        "roll": 0,
+        "modifier": 0,
+        "total": 17,
+        "byUserId": 0
+      },
+      "lastSpellCast": {
+        "who": "Kael",
+        "spell": "Teia",
+        "range": "",
+        "lingering": {
+          "spell": "Teia",
+          "who": "",
+          "at": "",
+          "parts": null
+        },
+        "characterId": 0,
+        "byUserId": 0
+      },
+      "markable": {
+        "spell": "Teia",
+        "who": "Kael",
+        "at": "",
+        "parts": null
+      }
+    }
+  },
+  {
+    "kind": "hazard-rolled",
+    "payload": {
+      "roll": {
+        "hazard": "Fosso",
+        "kind": "armadilha",
+        "bookPage": 300
+      }
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "k",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1,
+          "hpCurrent": 7,
+          "mpCurrent": 3
+        },
+        {
+          "id": "o",
+          "label": "Ogro",
+          "initiative": 9,
+          "type": "npc"
+        }
+      ],
+      "round": 1,
+      "turnIndex": 0,
+      "turnsTaken": 1,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": false,
+        "movementLeft": true,
+        "extraStrikeEntry": "k",
+        "aimedBy": "k",
+        "aimedAt": "k",
+        "extraMovementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1,
+      "pendingAttack": {
+        "attackerEntryId": "k",
+        "targetEntryId": "o",
+        "weapon": "Trespassar",
+        "roll": 15,
+        "total": 23,
+        "defense": 0,
+        "followUpOf": {
+          "powerId": "trespassar",
+          "name": "Trespassar",
+          "maneuver": "",
+          "on": "hit",
+          "when": ""
+        },
+        "paid": {
+          "characterId": 1,
+          "scene": 1,
+          "round": 1
+        },
+        "hit": false,
+        "critical": false,
+        "rawDamage": 0,
+        "absorbed": 0,
+        "damage": 0,
+        "maneuver": {
+          "kind": "",
+          "opposedRoll": 0,
+          "opposed": 0,
+          "margin": 0
+        },
+        "byUserId": 1,
+        "rerolls": [
+          {
+            "name": "Sortudo",
+            "pm": 3,
+            "discarded": 0
+          }
+        ]
+      },
+      "lastSkillTest": {
+        "who": "Kael",
+        "skill": "Percepção",
+        "roll": 0,
+        "modifier": 0,
+        "total": 17,
+        "byUserId": 0
+      },
+      "lastSpellCast": {
+        "who": "Kael",
+        "spell": "Teia",
+        "range": "",
+        "lingering": {
+          "spell": "Teia",
+          "who": "",
+          "at": "",
+          "parts": null
+        },
+        "characterId": 0,
+        "byUserId": 0
+      },
+      "lastHazard": {
+        "hazard": "Fosso",
+        "kind": "armadilha",
+        "bookPage": 300
+      },
+      "markable": {
+        "spell": "Teia",
+        "who": "Kael",
+        "at": "",
+        "parts": null
+      }
+    }
+  },
+  {
+    "kind": "blast-fired",
+    "payload": {
+      "roll": {
+        "who": "Kael",
+        "weapon": "",
+        "name": "Bola de fogo",
+        "attackerEntryId": "k",
+        "targetEntryId": "o",
+        "dice": "",
+        "total": 0,
+        "damageType": "",
+        "range": "",
+        "save": "",
+        "dc": 0,
+        "onSave": "",
+        "boostId": "",
+        "pm": 2,
+        "characterId": 1,
+        "byUserId": 0
+      }
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "k",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1,
+          "hpCurrent": 7,
+          "mpCurrent": 3
+        },
+        {
+          "id": "o",
+          "label": "Ogro",
+          "initiative": 9,
+          "type": "npc"
+        }
+      ],
+      "round": 1,
+      "turnIndex": 0,
+      "turnsTaken": 1,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": false,
+        "movementLeft": true,
+        "extraStrikeEntry": "k",
+        "aimedBy": "k",
+        "aimedAt": "k",
+        "extraMovementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1,
+      "pendingAttack": {
+        "attackerEntryId": "k",
+        "targetEntryId": "o",
+        "weapon": "Trespassar",
+        "roll": 15,
+        "total": 23,
+        "defense": 0,
+        "followUpOf": {
+          "powerId": "trespassar",
+          "name": "Trespassar",
+          "maneuver": "",
+          "on": "hit",
+          "when": ""
+        },
+        "paid": {
+          "characterId": 1,
+          "scene": 1,
+          "round": 1
+        },
+        "hit": false,
+        "critical": false,
+        "rawDamage": 0,
+        "absorbed": 0,
+        "damage": 0,
+        "maneuver": {
+          "kind": "",
+          "opposedRoll": 0,
+          "opposed": 0,
+          "margin": 0
+        },
+        "byUserId": 1,
+        "rerolls": [
+          {
+            "name": "Sortudo",
+            "pm": 3,
+            "discarded": 0
+          }
+        ]
+      },
+      "lastSkillTest": {
+        "who": "Kael",
+        "skill": "Percepção",
+        "roll": 0,
+        "modifier": 0,
+        "total": 17,
+        "byUserId": 0
+      },
+      "lastBlast": {
+        "who": "Kael",
+        "weapon": "",
+        "name": "Bola de fogo",
+        "attackerEntryId": "k",
+        "targetEntryId": "o",
+        "dice": "",
+        "total": 0,
+        "damageType": "",
+        "range": "",
+        "save": "",
+        "dc": 0,
+        "onSave": "",
+        "boostId": "",
+        "pm": 2,
+        "characterId": 1,
+        "byUserId": 0
+      },
+      "lastSpellCast": {
+        "who": "Kael",
+        "spell": "Teia",
+        "range": "",
+        "lingering": {
+          "spell": "Teia",
+          "who": "",
+          "at": "",
+          "parts": null
+        },
+        "characterId": 0,
+        "byUserId": 0
+      },
+      "lastHazard": {
+        "hazard": "Fosso",
+        "kind": "armadilha",
+        "bookPage": 300
+      },
+      "markable": {
+        "spell": "Teia",
+        "who": "Kael",
+        "at": "",
+        "parts": null
+      }
+    }
   }
 ]

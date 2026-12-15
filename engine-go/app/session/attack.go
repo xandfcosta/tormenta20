@@ -30,8 +30,8 @@ import (
 func (st *Store) RecordRoll(
 	ctx context.Context, sessionID int64, roll live.InformedRoll,
 ) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, "record-roll", events.AttackRolled{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) error { return live.RecordRoll(s, roll) })
+	return st.record(ctx, sessionID, events.AttackRolled{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) { return live.RecordRoll(s, roll) })
 }
 
 // CommitAttack aplica o dano do provisório e o tira da mesa.

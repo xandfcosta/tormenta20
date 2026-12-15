@@ -108,9 +108,20 @@ type SpellCastPart struct {
 	Maximized bool `json:"maximized,omitempty"`
 }
 
-// recordIn guarda a magia conjurada no lugar da anterior, e a marca dela, se deixa uma, no lugar da última marca
-// que o mestre podia pôr.
-func (cast SpellCastRoll) recordIn(st *SessionRuntimeState) error {
+func (cast SpellCastRoll) recorded(*SessionRuntimeState) (SessionFact, error) {
+	return SpellCastRolled{Roll: cast}, nil
+}
+
+// SpellCastRolled é a magia conjurada, guardada no lugar da anterior, e a marca dela, se deixa uma, no lugar da
+// última marca que o mestre podia pôr.
+type SpellCastRolled struct {
+	Roll SpellCastRoll `json:"roll"`
+}
+
+func (SpellCastRolled) FactKind() string { return "spell-cast-rolled" }
+
+func (f SpellCastRolled) applyTo(st *SessionRuntimeState) error {
+	cast := f.Roll
 	st.LastSpellCast = &cast
 	if cast.Lingering != nil {
 		mark := *cast.Lingering

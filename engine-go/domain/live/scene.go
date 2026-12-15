@@ -248,17 +248,6 @@ func (s *Scene) IsFirstTurn(entryID string, round int) bool {
 	return !slices.Contains(s.TurnsBegun, entryID) || round == 1
 }
 
-// UsesOncePerRound registra o gasto `key` de `entryID` nesta rodada dele, e diz se ele ainda cabia. O que
-// conta como "uma vez por rodada" é de quem chama; aqui mora só o registro e a rodada de quem gastou.
-//
-// Ela decide e aplica pelo `UseOncePerRound`, para a rajada, que ainda muda o estado direto.
-func UsesOncePerRound(st *SessionRuntimeState, entryID, key string) bool {
-	if UsedOncePerRound(st, entryID, key) {
-		return false
-	}
-	return appliedTo(st)(UseOncePerRound(st, entryID, key)) == nil
-}
-
 // UsedOncePerRound diz se o gasto `key` de `entryID` já foi registrado nesta rodada dele, sem registrar: é a
 // pergunta de quem recusa antes de rolar.
 func UsedOncePerRound(st *SessionRuntimeState, entryID, key string) bool {

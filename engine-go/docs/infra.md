@@ -285,7 +285,7 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   não reescreve o passado. Há duas formas:
   - **A regra DECIDE o fato** (a fila, com o id sorteado e o rótulo numerado;
     o teste estendido; o perigo complexo aberto; a marca na fila; a cena e as
-    marcas dela; a vez; a ação no turno; o golpe, o que ele paga e o que o cancelamento devolve): ela confere e devolve a LISTA de fatos com nome de jogo, sem
+    marcas dela; a vez; a ação no turno; o golpe, o que ele paga e o que o cancelamento devolve; as rolagens informadas e a rajada): ela confere e devolve a LISTA de fatos com nome de jogo, sem
     mudar o estado, e o `Store` a passa direto ao `record`. Toda regra tem essa
     forma: a lista vazia é "não há o que decidir" (fora de cena o Até Acertar
     não conta), e a de dois fatos é o gesto que diz duas coisas (começar a cena
@@ -298,7 +298,7 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
     a camada de aplicação faz, e passa o resultado à regra. O `applyTo` é o único
     lugar que muda o estado, no gesto e ao refazer, e por isso os dois não
     têm como divergir.
-  - **A regra muda uma cópia** (a rajada, as rolagens informadas, os vitais): o fato é o
+  - **A regra muda uma cópia** (os vitais, o dado do sangramento): o fato é o
     `GestureResult`, as partes da sessão que mudaram, com o nome do gesto.
 - **Cada aba do tabuleiro tem a sua linha do tempo**, com a sessão como dona.
   Abrir a aba grava a gênese (a aba aberta antes do diário a ganha no primeiro

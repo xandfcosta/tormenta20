@@ -73,12 +73,24 @@ type SkillTestPaid struct {
 	PM    int    `json:"pm"`
 }
 
-// recordIn guarda o teste rolado no lugar do anterior.
+// recorded decide guardar o teste rolado no lugar do anterior.
 //
 // SEM VALIDAÇÃO DE FILA, ao contrário do `ProposeAttack`: quem rola um teste não
 // precisa estar em combate, e exigir linha na fila proibiria o teste de
 // Percepção que abre a cena.
-func (roll SkillTestRoll) recordIn(st *SessionRuntimeState) error {
+func (roll SkillTestRoll) recorded(*SessionRuntimeState) (SessionFact, error) {
+	return SkillTestRolled{Roll: roll}, nil
+}
+
+// SkillTestRolled é o teste rolado, guardado no lugar do anterior.
+type SkillTestRolled struct {
+	Roll SkillTestRoll `json:"roll"`
+}
+
+func (SkillTestRolled) FactKind() string { return "skill-test-rolled" }
+
+func (f SkillTestRolled) applyTo(st *SessionRuntimeState) error {
+	roll := f.Roll
 	st.LastSkillTest = &roll
 	return nil
 }
