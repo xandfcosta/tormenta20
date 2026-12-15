@@ -20,6 +20,8 @@ const (
 	RowPatch
 	// RowDelete apaga a linha, se ela existir.
 	RowDelete
+	// RowDeleteWhere apaga todas as linhas que têm os valores pedidos em algumas colunas: os encantos do item 5.
+	RowDeleteWhere
 )
 
 // RowChange é uma mudança numa linha de uma tabela da ficha, dita como DADO. O fato da ficha a decide, e duas
@@ -30,7 +32,8 @@ const (
 type RowChange struct {
 	Op    RowOp
 	Table string
-	// Key são as colunas da chave primária, com os valores da linha.
+	// Key são as colunas da chave primária, com os valores da linha; no RowDeleteWhere, as colunas que escolhem as
+	// linhas a apagar.
 	Key map[string]any
 	// Columns é a linha inteira, chave incluída, no RowPut; as colunas que mudam no RowPatch; nada no RowDelete.
 	Columns map[string]any
@@ -55,6 +58,14 @@ func PatchRow(table string, key, columns map[string]any) RowChange {
 // DeleteRow apaga a linha de `table` que tem a chave `key`.
 func DeleteRow(table string, key map[string]any) RowChange {
 	return RowChange{Op: RowDelete, Table: table, Key: key}
+}
+
+// DeleteRowsWhere apaga as linhas de `table` que têm os valores de `match`. É o apagar de quem sai com o que pende
+// dele, cada tabela dita no fato, na ordem dos netos para o pai.
+//
+//	db.DeleteRowsWhere("character_item_doses", map[string]any{"itemId": 5})
+func DeleteRowsWhere(table string, match map[string]any) RowChange {
+	return RowChange{Op: RowDeleteWhere, Table: table, Key: match}
 }
 
 // WriteCharacterRows aplica as mudanças às tabelas da ficha, por `conn` (a transação do gesto). As tabelas e as
@@ -87,7 +98,17 @@ func WriteCharacterRows(ctx context.Context, conn sqlcgen.DBTX, changes ...RowCh
 
 func writeRow(ctx context.Context, conn sqlcgen.DBTX, shape sheetShape, change RowChange) error {
 	keyColumns := slices.Sorted(maps.Keys(change.Key))
-	if !slices.Equal(keyColumns, slices.Sorted(slices.Values(shape.key))) {
+	if change.Op == RowDeleteWhere {
+		if len(keyColumns) == 0 {
+			return fmt.Errorf("o apagar por chave parcial em %s veio sem coluna nenhuma, e apagaria a tabela inteira",
+				shape.table)
+		}
+		for _, column := range keyColumns {
+			if !slices.Contains(shape.columns, column) {
+				return fmt.Errorf("a coluna %s não existe em %s, que tem %v", column, shape.table, shape.columns)
+			}
+		}
+	} else if !slices.Equal(keyColumns, slices.Sorted(slices.Values(shape.key))) {
 		return fmt.Errorf("a chave %v não é a de %s, que é %v", keyColumns, shape.table, shape.key)
 	}
 	columns := slices.Sorted(maps.Keys(change.Columns))
@@ -96,7 +117,7 @@ func writeRow(ctx context.Context, conn sqlcgen.DBTX, shape sheetShape, change R
 			return fmt.Errorf("a coluna %s não existe em %s, que tem %v", column, shape.table, shape.columns)
 		}
 	}
-	where, whereArgs := keyClause(keyColumns, change.Key)
+	where, whereArgs := keyClause("", keyColumns, change.Key)
 	switch change.Op {
 	case RowPut:
 		if missing := slices.DeleteFunc(slices.Clone(shape.columns), func(c string) bool {
@@ -134,8 +155,8 @@ func writeRow(ctx context.Context, conn sqlcgen.DBTX, shape sheetShape, change R
 			return fmt.Errorf("trocar %v na linha %v de %s alcançou %d linhas (%v), e devia alcançar uma", columns,
 				change.Key, shape.table, n, err)
 		}
-	case RowDelete:
-		if err := refuseTheCascade(ctx, conn, shape, change.Key); err != nil {
+	case RowDelete, RowDeleteWhere:
+		if err := refuseTheCascade(ctx, conn, shape, keyColumns, change.Key); err != nil {
 			return err
 		}
 		if _, err := conn.ExecContext(ctx, fmt.Sprintf("DELETE FROM %s WHERE %s", shape.table, where),
@@ -143,65 +164,87 @@ func writeRow(ctx context.Context, conn sqlcgen.DBTX, shape sheetShape, change R
 			return fmt.Errorf("apagar a linha %v de %s: %w", change.Key, shape.table, err)
 		}
 	default:
-		return fmt.Errorf("a mudança %d da linha %v de %s não é RowPut, RowPatch nem RowDelete", change.Op, change.Key,
-			shape.table)
+		return fmt.Errorf("a mudança %d da linha %v de %s não é RowPut, RowPatch, RowDelete nem RowDeleteWhere",
+			change.Op, change.Key, shape.table)
 	}
 	return nil
 }
 
-// refuseTheCascade recusa apagar a linha para a qual outra aponta por chave estrangeira: o banco levaria a outra
-// junto (ou a deixaria órfã), e a ficha refeita, que só conhece a lista do fato, não. O fato que apaga o pai
+// refuseTheCascade recusa apagar as linhas para as quais outra aponta por chave estrangeira: o banco levaria a
+// outra junto (ou a deixaria órfã), e a ficha refeita, que só conhece a lista do fato, não. O fato que apaga o pai
 // apaga antes os filhos, e quem aponta vem do esquema, como as colunas.
-func refuseTheCascade(ctx context.Context, conn sqlcgen.DBTX, shape sheetShape, key map[string]any) error {
-	rows, err := conn.QueryContext(ctx, `SELECT m.name, f."from", COALESCE(f."to", '') FROM sqlite_master m,
-		pragma_foreign_key_list(m.name) f WHERE m.type = 'table' AND f."table" = ? ORDER BY m.name`, shape.table)
+//
+// A conta é pelas linhas que o apagar ALCANÇA, e não pela chave dele: é assim que ela vale para o apagar por chave
+// parcial e para o filho que aponta por chave composta (a escolha do encanto aponta para item e encanto juntos).
+func refuseTheCascade(ctx context.Context, conn sqlcgen.DBTX, shape sheetShape, keyColumns []string,
+	key map[string]any,
+) error {
+	rows, err := conn.QueryContext(ctx, `SELECT m.name, f.id, f."from", COALESCE(f."to", '') FROM sqlite_master m,
+		pragma_foreign_key_list(m.name) f WHERE m.type = 'table' AND f."table" = ? ORDER BY m.name, f.id, f.seq`,
+		shape.table)
 	if err != nil {
 		return fmt.Errorf("ler quem aponta para %s: %w", shape.table, err)
 	}
-	type pointer struct{ table, from, to string }
+	// Uma chave estrangeira composta vem numa linha por coluna, com o mesmo id.
+	type pointer struct {
+		table    string
+		id       int
+		from, to []string
+	}
 	var pointers []pointer
 	for rows.Next() {
-		var p pointer
-		if err := rows.Scan(&p.table, &p.from, &p.to); err != nil {
+		var table, from, to string
+		var id int
+		if err := rows.Scan(&table, &id, &from, &to); err != nil {
 			rows.Close()
 			return err
 		}
-		pointers = append(pointers, p)
+		if n := len(pointers); n == 0 || pointers[n-1].table != table || pointers[n-1].id != id {
+			pointers = append(pointers, pointer{table: table, id: id})
+		}
+		pointers[len(pointers)-1].from = append(pointers[len(pointers)-1].from, from)
+		pointers[len(pointers)-1].to = append(pointers[len(pointers)-1].to, to)
 	}
 	rows.Close()
 	// A leitura que para no meio deixaria passar o apagar que cascateia.
 	if err := rows.Err(); err != nil {
 		return fmt.Errorf("ler quem aponta para %s: %w", shape.table, err)
 	}
+	where, whereArgs := keyClause("parent.", keyColumns, key)
 	for _, p := range pointers {
-		// A chave estrangeira sem coluna de destino aponta para a chave primária, que aqui é de uma coluna só.
-		target := p.to
-		if target == "" && len(shape.key) == 1 {
-			target = shape.key[0]
-		}
-		value, inKey := key[target]
-		if !inKey {
-			return fmt.Errorf("%s.%s aponta para %s.%s, que não é a chave do apagar (%v)", p.table, p.from,
-				shape.table, target, key)
+		joins := make([]string, len(p.from))
+		for i, from := range p.from {
+			// A chave estrangeira sem coluna de destino aponta para a chave primária, que aqui é de uma coluna só.
+			target := p.to[i]
+			if target == "" && len(shape.key) == 1 {
+				target = shape.key[0]
+			}
+			if target == "" {
+				return fmt.Errorf("%s.%s aponta para a chave composta de %s sem dizer a coluna", p.table, from,
+					shape.table)
+			}
+			joins[i] = "child." + from + " = parent." + target
 		}
 		var children int
-		if err := conn.QueryRowContext(ctx, fmt.Sprintf("SELECT COUNT(*) FROM %s WHERE %s = ?", p.table, p.from),
-			value).Scan(&children); err != nil {
+		if err := conn.QueryRowContext(ctx, fmt.Sprintf(
+			"SELECT COUNT(*) FROM %s child WHERE EXISTS (SELECT 1 FROM %s parent WHERE %s AND %s)",
+			p.table, shape.table, where, strings.Join(joins, " AND ")), whereArgs...).Scan(&children); err != nil {
 			return fmt.Errorf("contar as linhas de %s que apontam para %s %v: %w", p.table, shape.table, key, err)
 		}
 		if children > 0 {
-			return fmt.Errorf("apagar a linha %v de %s levaria junto %d linhas de %s (%s), e a ficha refeita não "+
-				"as apagaria: o fato apaga essas linhas antes", key, shape.table, children, p.table, p.from)
+			return fmt.Errorf("apagar as linhas %v de %s levaria junto %d linhas de %s (%s), e a ficha refeita não "+
+				"as apagaria: o fato apaga essas linhas antes", key, shape.table, children, p.table,
+				strings.Join(p.from, ", "))
 		}
 	}
 	return nil
 }
 
-func keyClause(keyColumns []string, key map[string]any) (string, []any) {
+func keyClause(alias string, keyColumns []string, key map[string]any) (string, []any) {
 	terms := make([]string, len(keyColumns))
 	args := make([]any, len(keyColumns))
 	for i, column := range keyColumns {
-		terms[i] = column + " = ?"
+		terms[i] = alias + column + " = ?"
 		args[i] = key[column]
 	}
 	return strings.Join(terms, " AND "), args

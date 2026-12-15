@@ -105,3 +105,61 @@ func TestTheRowDeleteRefusesToTakeRowsThatPointAtIt(t *testing.T) {
 		t.Fatalf("sobraram %d efeitos (%v)", left, err)
 	}
 }
+
+// O APAGAR POR CHAVE PARCIAL LEVA TODAS AS LINHAS QUE ELE ALCANÇA, E SÓ ELAS, e recusa como o apagar de uma linha
+// a que tem filhos — também quando o filho aponta por chave composta, como a escolha do encanto aponta para o
+// encanto (item e encanto). É assim que o item sai com o que pende dele, cada tabela dita no fato.
+func TestTheRowsDeletedByAPartialKeyGoTogetherAndRefuseTheirChildren(t *testing.T) {
+	ctx := context.Background()
+	database, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "sheet.db")+"?_pragma=foreign_keys(1)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = database.Close() })
+	for _, statement := range []string{
+		`CREATE TABLE character_items (id INTEGER PRIMARY KEY, characterId INTEGER NOT NULL, name TEXT NOT NULL)`,
+		`CREATE TABLE character_item_enchants (itemId INTEGER NOT NULL REFERENCES character_items(id) ON DELETE CASCADE,
+			enchantId TEXT NOT NULL, PRIMARY KEY (itemId, enchantId))`,
+		`CREATE TABLE character_item_enchant_choices (itemId INTEGER NOT NULL, enchantId TEXT NOT NULL,
+			choice TEXT NOT NULL, PRIMARY KEY (itemId, enchantId),
+			FOREIGN KEY (itemId, enchantId) REFERENCES character_item_enchants(itemId, enchantId) ON DELETE CASCADE)`,
+		`INSERT INTO character_items (id, characterId, name) VALUES (5, 1, 'Espada'), (6, 1, 'Machado')`,
+		`INSERT INTO character_item_enchants (itemId, enchantId) VALUES (5, 'anticriatura'), (5, 'formidavel'),
+			(6, 'formidavel')`,
+		`INSERT INTO character_item_enchant_choices (itemId, enchantId, choice) VALUES (5, 'anticriatura', 'morto-vivo')`,
+	} {
+		if _, err := database.ExecContext(ctx, statement); err != nil {
+			t.Fatal(err)
+		}
+	}
+	count := func(table string) int {
+		t.Helper()
+		var n int
+		if err := database.QueryRowContext(ctx, "SELECT COUNT(*) FROM "+table).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+
+	enchantsOfFive := DeleteRowsWhere("character_item_enchants", map[string]any{"itemId": 5})
+	err = WriteCharacterRows(ctx, database, enchantsOfFive)
+	if err == nil || !strings.Contains(err.Error(), "character_item_enchant_choices") {
+		t.Fatalf("apagar os encantos do item 5 levaria a escolha da Anticriatura, e deu %v", err)
+	}
+	for refusal, change := range map[string]RowChange{
+		"não existe em":      DeleteRowsWhere("character_item_enchants", map[string]any{"item": 5}),
+		"sem coluna nenhuma": DeleteRowsWhere("character_item_enchants", map[string]any{}),
+	} {
+		if err := WriteCharacterRows(ctx, database, change); err == nil || !strings.Contains(err.Error(), refusal) {
+			t.Errorf("a mudança %+v devia ser recusada com %q, e deu %v", change, refusal, err)
+		}
+	}
+	if err := WriteCharacterRows(ctx, database,
+		DeleteRowsWhere("character_item_enchant_choices", map[string]any{"itemId": 5}), enchantsOfFive,
+		DeleteRow("character_items", map[string]any{"id": 5})); err != nil {
+		t.Fatalf("os netos, os filhos e o item, nessa ordem, saem sem erro: %v", err)
+	}
+	if items, enchants := count("character_items"), count("character_item_enchants"); items != 1 || enchants != 1 {
+		t.Fatalf("o item 6 e o encanto dele deviam ficar: sobraram %d itens e %d encantos", items, enchants)
+	}
+}

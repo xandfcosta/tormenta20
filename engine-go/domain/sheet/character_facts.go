@@ -244,9 +244,24 @@ func (s *CharacterState) apply(change db.RowChange) error {
 		s.put(change.Table, key, canonicalRow(row))
 	case db.RowDelete:
 		delete(s.Rows[change.Table], key)
+	case db.RowDeleteWhere:
+		for rowKey, stored := range s.Rows[change.Table] {
+			var row map[string]any
+			if err := json.Unmarshal([]byte(stored), &row); err != nil {
+				return fmt.Errorf("ler a linha %s de %s na ficha refeita: %w", rowKey, change.Table, err)
+			}
+			matches := true
+			for column, value := range change.Key {
+				// Pela forma em JSON, para o 5 do fato casar com o 5 lido da linha.
+				matches = matches && canonicalRow(map[string]any{"v": value}) == canonicalRow(map[string]any{"v": row[column]})
+			}
+			if matches {
+				delete(s.Rows[change.Table], rowKey)
+			}
+		}
 	default:
-		return fmt.Errorf("a mudança %d da linha %s de %s não é RowPut, RowPatch nem RowDelete", change.Op, key,
-			change.Table)
+		return fmt.Errorf("a mudança %d da linha %s de %s não é RowPut, RowPatch, RowDelete nem RowDeleteWhere",
+			change.Op, key, change.Table)
 	}
 	return nil
 }
