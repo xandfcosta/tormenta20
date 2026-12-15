@@ -222,62 +222,53 @@ func (st *Store) givesTheProposalBack(ctx context.Context, d *draftDecisions, op
 	if err := d.take(live.GiveOncePerRoundBack(d.draft, open.AttackerEntryID, open.BoostPowerID)); err != nil {
 		return nil, err
 	}
+	moved, back, err := st.givesTheSheetBack(ctx, open)
+	if err != nil || back == nil || live.FindEntryIndex(d.draft, open.AttackerEntryID) < 0 {
+		return moved, err
+	}
+	return moved, d.take(flooredVitals(d.draft, open.AttackerEntryID, back.hp, back.mp))
+}
+
+// returnedVitals são o PV e o PM como a ficha os deixou depois de receber de volta, para a fila espelhar.
+type returnedVitals struct{ hp, mp *int64 }
+
+// givesTheSheetBack desfaz o que a proposta pagou NA FICHA: a dose, o PM e o PV, cada um pelo recibo — o que
+// saiu da poça temporária volta para ela, e não ao poço, onde viraria ponto que não expira. Devolve a ficha que
+// mudou e os vitais como ela os deixou, nil quando ela não recebeu nada. O recomeço do combate só quer esta
+// metade: a sessão dele recomeça inteira, e o que a devolução diria à fila sairia junto com a fila.
+func (st *Store) givesTheSheetBack(ctx context.Context, open *live.PendingAttack) (*int64, *returnedVitals, error) {
+	if open == nil || open.Settled() {
+		return nil, nil, nil
+	}
 	if err := st.returnsTheDose(ctx, open.Dose); err != nil {
-		return nil, err
-	}
-	if err := st.givesTheManaBack(ctx, d, *open); err != nil {
-		return nil, err
-	}
-	if err := st.givesTheHitPointsBack(ctx, d, *open); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if open.Paid == nil {
-		return nil, nil
+		return nil, nil, nil
 	}
-	return open.Paid.CharacterID, st.stampTheSheet(ctx, open.Paid.CharacterID)
-}
-
-// givesTheHitPointsBack devolve o PV que o gasto tirou (a Tumular), pelo recibo: o que saiu da poça
-// temporária volta para ela, e não ao PV comum, onde viraria ponto que não expira.
-func (st *Store) givesTheHitPointsBack(ctx context.Context, d *draftDecisions, open live.PendingAttack) error {
-	if open.Paid == nil || open.Paid.CharacterID == nil || len(open.Paid.HitPoints) == 0 {
-		return nil
-	}
-	hp, mp, err := st.sheet.GiveHitPointsBack(ctx, *open.Paid.CharacterID, open.Paid.HitPoints)
-	// A FICHA APAGADA não tem para onde receber, e isso não pode prender o golpe na mesa.
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil
-	}
-	if err != nil {
-		return fmt.Errorf("devolver o PV do golpe cancelado: %w", err)
-	}
-	if live.FindEntryIndex(d.draft, open.AttackerEntryID) < 0 {
-		return nil
-	}
-	return d.take(flooredVitals(d.draft, open.AttackerEntryID, hp, mp))
-}
-
-// givesTheManaBack desfaz cada recibo: o PM do impulso e dos "rolar de novo" volta de onde
-// saiu, ao poço ou à poça temporária.
-func (st *Store) givesTheManaBack(ctx context.Context, d *draftDecisions, open live.PendingAttack) error {
-	if open.Paid == nil || open.Paid.CharacterID == nil {
-		return nil
-	}
-	for _, receipt := range open.Paid.Mana {
-		hp, mp, err := st.sheet.GiveManaBack(ctx, *open.Paid.CharacterID, receipt)
-		// A FICHA APAGADA não tem para onde receber, e isso não pode prender o golpe na mesa.
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil
+	var back *returnedVitals
+	if who := open.Paid.CharacterID; who != nil {
+		for _, receipt := range open.Paid.Mana {
+			hp, mp, err := st.sheet.GiveManaBack(ctx, *who, receipt)
+			// A FICHA APAGADA não tem para onde receber, e isso não pode prender o golpe na mesa.
+			if errors.Is(err, sql.ErrNoRows) {
+				break
+			}
+			if err != nil {
+				return nil, nil, fmt.Errorf("devolver o PM do golpe cancelado: %w", err)
+			}
+			back = &returnedVitals{hp, mp}
 		}
-		if err != nil {
-			return fmt.Errorf("devolver o PM do golpe cancelado: %w", err)
-		}
-		if live.FindEntryIndex(d.draft, open.AttackerEntryID) < 0 {
-			continue
-		}
-		if err := d.take(flooredVitals(d.draft, open.AttackerEntryID, hp, mp)); err != nil {
-			return err
+		if len(open.Paid.HitPoints) > 0 {
+			hp, mp, err := st.sheet.GiveHitPointsBack(ctx, *who, open.Paid.HitPoints)
+			switch {
+			case errors.Is(err, sql.ErrNoRows):
+			case err != nil:
+				return nil, nil, fmt.Errorf("devolver o PV do golpe cancelado: %w", err)
+			default:
+				back = &returnedVitals{hp, mp}
+			}
 		}
 	}
-	return nil
+	return open.Paid.CharacterID, back, st.stampTheSheet(ctx, open.Paid.CharacterID)
 }

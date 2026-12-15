@@ -282,10 +282,9 @@ func (st *Store) RestartCombat(ctx context.Context, sessionID int64) (*live.Sess
 	var moved *int64
 	clone, err := st.recordWithTheSheet(ctx, sessionID, events.InitiativeReset{SessionID: sessionID},
 		func(inGesture context.Context, s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			// A DEVOLUÇÃO MEXE NUMA CÓPIA DESCARTADA: o que ela devolve à fila sai junto com a fila; o que fica é o
-			// que ela devolve à ficha.
+			// SÓ A FICHA RECEBE DE VOLTA: a sessão recomeça inteira, e o que a devolução diria à fila sairia junto.
 			var err error
-			if moved, err = st.givesTheProposalBack(inGesture, draftOf(s), s.PendingAttack); err != nil {
+			if moved, _, err = st.givesTheSheetBack(inGesture, s.PendingAttack); err != nil {
 				return nil, err
 			}
 			return live.RestartCombat(s)
