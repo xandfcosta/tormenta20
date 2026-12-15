@@ -106,3 +106,15 @@ func TestTheDeliveryOrderStaysOutOfTheStoredSession(t *testing.T) {
 		t.Errorf("a gênese gravou a ordem de entrega: %s", stored)
 	}
 }
+
+// appliedTo decide e aplica, como o gesto faz: a regra devolve o fato, e o estado só muda pelo `applyTo` dele.
+//
+//	err := appliedTo(st)(MarkExtendedTest(st, "t", "", ExtendedSuccess))
+func appliedTo(st *SessionRuntimeState) func(SessionFact, error) error {
+	return func(fact SessionFact, err error) error {
+		if err != nil {
+			return err
+		}
+		return fact.applyTo(st)
+	}
+}

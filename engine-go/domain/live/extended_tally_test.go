@@ -8,18 +8,6 @@ import (
 // O TESTE ESTENDIDO (ver GLOSSARY, **teste estendido**): o contador que o mestre abre e alimenta. O app soma o que
 // ele marca e diz o que o livro prevê (p222); não compara rolagem com CD nem decide sozinho.
 
-// appliedTo decide e aplica, como o gesto faz: a regra devolve o fato, e o estado só muda pelo `applyTo` dele.
-//
-//	err := appliedTo(st)(MarkExtendedTest(st, "t", "", ExtendedSuccess))
-func appliedTo(st *SessionRuntimeState) func(SessionFact, error) error {
-	return func(fact SessionFact, err error) error {
-		if err != nil {
-			return err
-		}
-		return fact.applyTo(st)
-	}
-}
-
 func markAll(t *testing.T, st *SessionRuntimeState, entryID string, kinds ...string) {
 	t.Helper()
 	markOn(t, st, "t", entryID, kinds...)
