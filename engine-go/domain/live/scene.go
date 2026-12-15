@@ -151,8 +151,8 @@ func StartScene(st *SessionRuntimeState, kind SceneKind) {
 // EndScene encerra a cena em curso e devolve o combate ao começo — mas GUARDA a
 // fila.
 //
-// Encerrar não é reiniciar, e essa é a única diferença entre os dois: quem
-// esvazia é o ResetInitiative. O mestre que encerra a briga do castelo não pode
+// Encerrar não é recomeçar o combate, e essa é a diferença entre os dois: quem
+// esvazia a fila é o recomeçar. O mestre que encerra a briga do castelo não pode
 // pagar oito goblins digitados de novo para recomeçá-la.
 func EndScene(st *SessionRuntimeState) {
 	st.Scene = nil

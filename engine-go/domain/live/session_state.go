@@ -379,18 +379,6 @@ func StateForViewer(role string, st *SessionRuntimeState, own map[int64]bool) *S
 	return redactForViewer(st, own)
 }
 
-// ResetInitiative esvazia a fila e desliga a CENA junto: reiniciar é voltar ao
-// ponto de partida, e o ponto de partida é fora de cena com a fila vazia. Deixar
-// a cena ligada aqui produziria o estado "em cena, ninguém na fila" sem ninguém
-// ter pedido por ele.
-func ResetInitiative(st *SessionRuntimeState) {
-	st.Initiative = []InitiativeEntry{}
-	st.Round = 0
-	st.TurnIndex = -1
-	st.TurnsTaken = 0
-	st.Scene = nil
-}
-
 func PtrInt64(v int64) *int64 { return &v }
 
 func DerefOr(p *int64, def int64) int64 {

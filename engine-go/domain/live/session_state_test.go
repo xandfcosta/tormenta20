@@ -410,16 +410,6 @@ func TestStateForRole(t *testing.T) {
 	}
 }
 
-func TestResetInitiative(t *testing.T) {
-	st := EmptyRuntimeState()
-	_ = AddEntry(st, npc("A", 1), counter())
-	st.TurnIndex, st.Round = 0, 3
-	ResetInitiative(st)
-	if len(st.Initiative) != 0 || st.Round != 0 || st.TurnIndex != -1 {
-		t.Errorf("Reset gave %+v, want empty/0/-1", st)
-	}
-}
-
 func TestPatchAndDeltaVitals(t *testing.T) {
 	mk := func() (*SessionRuntimeState, string) {
 		st := EmptyRuntimeState()
@@ -547,22 +537,6 @@ func TestTurnsTakenComesBackWithRewind(t *testing.T) {
 	}
 }
 
-// Reiniciar apaga o combate, e o contador vai junto — senão a rodada 1 do
-// combate seguinte nasceria dizendo "turno 14".
-func TestResetClearsTheTurns(t *testing.T) {
-	st := cenaEmCurso()
-	id := counter()
-	_ = AddEntry(st, npc("A", 30), id)
-	AdvanceTurn(st)
-	AdvanceTurn(st)
-
-	ResetInitiative(st)
-
-	if st.TurnsTaken != 0 {
-		t.Fatalf("Reset: turnsTaken=%d, want 0", st.TurnsTaken)
-	}
-}
-
 // A cópia do estado é o que vai para o socket e para o banco. Um `CloneState`
 // que liste os campos um a um perde o campo NOVO em silêncio, com tudo
 // compilando.
@@ -645,39 +619,6 @@ func TestOffSceneTheTrackerDoesNotReachTheTable(t *testing.T) {
 	// E o MESTRE continua com a fila inteira — encerrar não é apagar.
 	if forGM := StateForRole("gm", st); len(forGM.Initiative) != 2 {
 		t.Errorf("o mestre perdeu a fila ao encerrar: %+v", forGM.Initiative)
-	}
-}
-
-// Encerrar GUARDA a fila e zera a vez; quem esvazia é o reiniciar. Essa é a
-// única diferença entre os dois botões do ciclo, então ela é a asserção.
-func TestEndingKeepsTheTrackerAndRestartingEmptiesIt(t *testing.T) {
-	builds := func() *SessionRuntimeState {
-		st := cenaEmCurso()
-		id := counter()
-		_ = AddEntry(st, npc("Goblin", 18), id)
-		_ = AddEntry(st, npc("Ogro", 9), id)
-		AdvanceTurn(st)
-		AdvanceTurn(st)
-		return st
-	}
-
-	ended := builds()
-	EndScene(ended)
-	if len(ended.Initiative) != 2 {
-		t.Errorf("encerrar apagou a fila: %+v", ended.Initiative)
-	}
-	if ended.InScene() || ended.Round != 0 || ended.TurnIndex != -1 || ended.TurnsTaken != 0 {
-		t.Errorf("encerrar não voltou o combate ao começo: %+v", ended)
-	}
-
-	restarted := builds()
-	ResetInitiative(restarted)
-	if len(restarted.Initiative) != 0 {
-		t.Errorf("reiniciar deixou combatente na fila: %+v", restarted.Initiative)
-	}
-	// Reiniciar volta ao PONTO DE PARTIDA, e o ponto de partida é fora de cena.
-	if restarted.InScene() {
-		t.Error("reiniciar deixou a cena ligada, criando 'em cena com fila vazia' sem ninguém pedir")
 	}
 }
 

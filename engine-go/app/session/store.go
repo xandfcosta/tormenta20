@@ -321,11 +321,6 @@ func (st *Store) RestartCombat(ctx context.Context, sessionID int64) (*live.Sess
 	return clone, nil
 }
 
-func (st *Store) Reset(ctx context.Context, sessionID int64) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, "reset", events.InitiativeReset{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) error { live.ResetInitiative(s); return nil })
-}
-
 func (st *Store) StartScene(ctx context.Context, sessionID int64, kind live.SceneKind) (*live.SessionRuntimeState, error) {
 	return st.apply(ctx, sessionID, "start-scene", events.SceneStarted{SessionID: sessionID},
 		func(s *live.SessionRuntimeState) error { live.StartScene(s, kind); return nil })

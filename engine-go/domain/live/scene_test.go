@@ -76,7 +76,7 @@ func TestEndingASceneKeepsTheQueue(t *testing.T) {
 	st.Round, st.TurnIndex, st.TurnsTaken = 3, 0, 7
 	EndScene(st)
 	if len(st.Initiative) != 1 {
-		t.Error("encerrar não esvazia a fila — quem esvazia é o ResetInitiative")
+		t.Error("encerrar não esvazia a fila — quem esvazia é o recomeçar do combate")
 	}
 	if st.Round != 0 || st.TurnIndex != -1 || st.TurnsTaken != 0 {
 		t.Errorf("encerrada, a contagem volta ao começo, e veio %d/%d/%d",
