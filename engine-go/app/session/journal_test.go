@@ -79,23 +79,6 @@ func TestTheQueueGesturesLeaveATimelineThatReplaysToTheStoredSession(t *testing.
 	}
 }
 
-// OS GESTOS DE REGRA DEIXAM O RESULTADO DELES, e a linha do tempo refaz a sessão sem chamar a regra de novo.
-func TestTheRuleGesturesLeaveTheirResultsAndReplayToTheStoredSession(t *testing.T) {
-	store, database, queries, sessionID, ownerID := journaledStore(t)
-	ctx := journal.WithActor(context.Background(), ownerID)
-	// Fixar os PV do Ogro duas vezes: dois gestos de regra, cada um com o seu resultado.
-	for _, hp := range []int64{5, 3} {
-		if _, err := store.PatchVitals(ctx, sessionID, "b", &hp, nil); err != nil {
-			t.Fatalf("fixar os PV do Ogro em %d: %v", hp, err)
-		}
-	}
-	order := []string{"patch-vitals", "patch-vitals"}
-	_, gestures := timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database, queries), sessionID, ownerID)
-	if got, want := strings.Join(gestures, ", "), strings.Join(order, ", "); got != want {
-		t.Errorf("o diário nomeia os gestos %s, e eles foram %s", got, want)
-	}
-}
-
 // O GESTO QUE NÃO MUDA NADA NÃO GRAVA NADA: nem fato, nem a sessão. Gravar a sessão sem fato quebraria a regra
 // que o guarda do commit cobra, e o guarda só a vê quando uma rota faz esse gesto numa sessão que já tem diário.
 func TestAGestureThatChangesNothingWritesNothing(t *testing.T) {

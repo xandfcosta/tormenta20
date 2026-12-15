@@ -72,18 +72,16 @@ func (st *Store) RollBleedingD20(ctx context.Context, sessionID int64, d20 int) 
 				return nil, fmt.Errorf("estabilizar %s: %w", check.Label, err)
 			}
 		}
-		return st.apply(ctx, sessionID, "roll-bleeding-d20", events.TurnAdvanced{SessionID: sessionID}, func(s *live.SessionRuntimeState) error {
+		return st.record(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID}, func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
 			c := s.Scene.PendingBleeding(false)
 			if c == nil || c.CharacterID != check.CharacterID {
-				return fmt.Errorf("%w (a vez mudou)", ErrNoBleedingCheck)
+				return nil, fmt.Errorf("%w (a vez mudou)", ErrNoBleedingCheck)
 			}
-			c.Roll, c.Total = d20, total
+			outcome := ""
 			if passed {
-				c.Outcome = fmt.Sprintf("%s estabilizou (%d + %d = %d contra %d)", c.Label, d20, con, total, engine.BleedingCheckDC)
-				return nil
+				outcome = fmt.Sprintf("%s estabilizou (%d + %d = %d contra %d)", c.Label, d20, con, total, engine.BleedingCheckDC)
 			}
-			c.AwaitingD6 = true
-			return nil
+			return live.RollBleedingCheck(s, check.CharacterID, d20, total, outcome)
 		})
 	})
 }
@@ -111,14 +109,12 @@ func (st *Store) RollBleedingD6(ctx context.Context, sessionID int64, d6 int) (*
 			return nil, fmt.Errorf("tirar o d6 de %s: %w", check.Label, err)
 		}
 		after := st.hitPointsOf(ctx, check.CharacterID)
-		return st.apply(ctx, sessionID, "roll-bleeding-d6", events.TurnAdvanced{SessionID: sessionID}, func(s *live.SessionRuntimeState) error {
+		return st.record(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID}, func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
 			c := s.Scene.PendingBleeding(true)
 			if c == nil || c.CharacterID != check.CharacterID {
-				return fmt.Errorf("%w (a vez mudou)", ErrNoBleedingCheck)
+				return nil, fmt.Errorf("%w (a vez mudou)", ErrNoBleedingCheck)
 			}
-			c.AwaitingD6 = false
-			c.Outcome = fmt.Sprintf("%s perdeu %d PV (%d → %d)", c.Label, d6, before, after)
-			return nil
+			return live.RollBleedingDamage(s, check.CharacterID, fmt.Sprintf("%s perdeu %d PV (%d → %d)", c.Label, d6, before, after))
 		})
 	})
 }

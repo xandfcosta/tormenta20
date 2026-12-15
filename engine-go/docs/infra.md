@@ -282,11 +282,11 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   conexão (o porquê está no comentário do `Record`). Gesto que não mudou nada não grava nada.
 - **O fato carrega o RESULTADO**, e o `applyTo` só atribui. A regra roda uma
   vez, no gesto: refazer a linha do tempo não a chama, e mudar a regra amanhã
-  não reescreve o passado. Há duas formas:
-  - **A regra DECIDE o fato** (a fila, com o id sorteado e o rótulo numerado;
-    o teste estendido; o perigo complexo aberto; a marca na fila; a cena e as
-    marcas dela; a vez; a ação no turno; o golpe, o que ele paga e o que o cancelamento devolve; as rolagens informadas e a rajada): ela confere e devolve a LISTA de fatos com nome de jogo, sem
-    mudar o estado, e o `Store` a passa direto ao `record`. Toda regra tem essa
+  não reescreve o passado.
+  - **A regra DECIDE o fato**, com nome de jogo (a fila, com o id sorteado e o
+    rótulo numerado; a cena; a vez; o golpe e o que o cancelamento devolve; os
+    vitais, com o valor a que a linha chegou): ela confere e devolve a LISTA de
+    fatos, sem mudar o estado, e o `Store` a passa direto ao `record`. Toda regra tem essa
     forma: a lista vazia é "não há o que decidir" (fora de cena o Até Acertar
     não conta), e a de dois fatos é o gesto que diz duas coisas (começar a cena
     com outra aberta encerra a aberta antes). O fato que a regra decide está
@@ -298,8 +298,6 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
     a camada de aplicação faz, e passa o resultado à regra. O `applyTo` é o único
     lugar que muda o estado, no gesto e ao refazer, e por isso os dois não
     têm como divergir.
-  - **A regra muda uma cópia** (os vitais, o dado do sangramento): o fato é o
-    `GestureResult`, as partes da sessão que mudaram, com o nome do gesto.
 - **Cada aba do tabuleiro tem a sua linha do tempo**, com a sessão como dona.
   Abrir a aba grava a gênese (a aba aberta antes do diário a ganha no primeiro
   gesto); cada gesto grava o `BoardResult`, com as peças mudadas; fechar

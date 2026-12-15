@@ -49,3 +49,71 @@ func (s *Scene) PendingBleeding(awaitingD6 bool) *BleedingCheck {
 	}
 	return s.Bleeding
 }
+
+// BleedingCheckRolled é o d20 do teste de quem sangra, com a soma da Constituição: a frase do resultado quando ele
+// estabilizou, e vazia quando falhou e falta o d6.
+type BleedingCheckRolled struct {
+	CharacterID int64  `json:"characterId"`
+	Roll        int    `json:"roll"`
+	Total       int    `json:"total"`
+	Outcome     string `json:"outcome,omitempty"`
+}
+
+func (BleedingCheckRolled) FactKind() string { return "bleeding-check-rolled" }
+
+func (f BleedingCheckRolled) applyTo(st *SessionRuntimeState) error {
+	return changedBleeding(st, false, f.CharacterID, func(check *BleedingCheck) {
+		check.Roll, check.Total, check.Outcome = f.Roll, f.Total, f.Outcome
+		check.AwaitingD6 = f.Outcome == ""
+	})
+}
+
+// RollBleedingCheck decide o d20 do teste de `characterID`, que tem de estar esperando por ele. `outcome` é a frase
+// de quem estabilizou, e vazia na falha, que pede o d6.
+//
+// Fato: `BleedingCheckRolled`.
+func RollBleedingCheck(st *SessionRuntimeState, characterID int64, roll, total int, outcome string) ([]SessionFact, error) {
+	if c := st.Scene.PendingBleeding(false); c == nil || c.CharacterID != characterID {
+		return nil, fmt.Errorf("o personagem %d não tem o d20 do sangramento esperando", characterID)
+	}
+	return []SessionFact{BleedingCheckRolled{CharacterID: characterID, Roll: roll, Total: total, Outcome: outcome}}, nil
+}
+
+// BleedingDamageRolled é o d6 da falha tirado do PV, com a frase do resultado, que encerra o teste.
+type BleedingDamageRolled struct {
+	CharacterID int64  `json:"characterId"`
+	Outcome     string `json:"outcome"`
+}
+
+func (BleedingDamageRolled) FactKind() string { return "bleeding-damage-rolled" }
+
+func (f BleedingDamageRolled) applyTo(st *SessionRuntimeState) error {
+	return changedBleeding(st, true, f.CharacterID, func(check *BleedingCheck) {
+		check.AwaitingD6, check.Outcome = false, f.Outcome
+	})
+}
+
+// RollBleedingDamage decide o fim do teste de `characterID` depois do d6, que tem de estar esperando por ele. O PV
+// sai pelo caminho de toda pancada, no fato dos vitais.
+//
+// Fato: `BleedingDamageRolled`.
+func RollBleedingDamage(st *SessionRuntimeState, characterID int64, outcome string) ([]SessionFact, error) {
+	if c := st.Scene.PendingBleeding(true); c == nil || c.CharacterID != characterID {
+		return nil, fmt.Errorf("o personagem %d não tem o d6 do sangramento esperando", characterID)
+	}
+	return []SessionFact{BleedingDamageRolled{CharacterID: characterID, Outcome: outcome}}, nil
+}
+
+// changedBleeding muda uma cópia do teste de sangramento que espera o passo pedido, de `characterID`.
+func changedBleeding(st *SessionRuntimeState, awaitingD6 bool, characterID int64, change func(*BleedingCheck)) error {
+	return changedScene(st, "o teste de sangramento", func(scene *Scene) error {
+		pending := scene.PendingBleeding(awaitingD6)
+		if pending == nil || pending.CharacterID != characterID {
+			return fmt.Errorf("o personagem %d não tem o passo do sangramento esperando", characterID)
+		}
+		check := *pending
+		change(&check)
+		scene.Bleeding = &check
+		return nil
+	})
+}
