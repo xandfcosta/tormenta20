@@ -120,9 +120,14 @@ var factCoverage = map[string]map[string][]string{
 	"one-action-turn-set":   {"sessions": nil},
 	"upkeep-paid":           {"sessions": nil},
 	"bleeding-check-opened": {"sessions": nil},
-	"board-genesis":         {"open_boards": nil},
-	"board-result":          {"open_boards": nil},
-	"board-closed":          {"open_boards": nil},
+	// A ação no turno: idem.
+	"turn-actions-spent":   {"sessions": nil},
+	"once-per-round-used":  {"sessions": nil},
+	"target-aimed":         {"sessions": nil},
+	"extra-movement-given": {"sessions": nil},
+	"board-genesis":        {"open_boards": nil},
+	"board-result":         {"open_boards": nil},
+	"board-closed":         {"open_boards": nil},
 	// A ficha: a gênese não grava nada, e todo fato carimba a versão da ficha (`characters.updatedAt`).
 	"character-genesis":   {},
 	"condition-marked":    {"character_active_conditions": nil, "characters": {"updatedAt"}},

@@ -250,6 +250,11 @@ var sessionFactDecoders = map[string]func(payload []byte) (SessionFact, error){
 	OneActionTurnSet{}.FactKind():    decodeSessionFact[OneActionTurnSet],
 	UpkeepPaid{}.FactKind():          decodeSessionFact[UpkeepPaid],
 	BleedingCheckOpened{}.FactKind(): decodeSessionFact[BleedingCheckOpened],
+
+	TurnActionsSpent{}.FactKind():   decodeSessionFact[TurnActionsSpent],
+	OncePerRoundUsed{}.FactKind():   decodeSessionFact[OncePerRoundUsed],
+	TargetAimed{}.FactKind():        decodeSessionFact[TargetAimed],
+	ExtraMovementGiven{}.FactKind(): decodeSessionFact[ExtraMovementGiven],
 }
 
 func decodeSessionFact[F SessionFact](payload []byte) (SessionFact, error) {

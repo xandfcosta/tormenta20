@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/events"
@@ -84,13 +83,13 @@ func TestTheQueueGesturesLeaveATimelineThatReplaysToTheStoredSession(t *testing.
 func TestTheRuleGesturesLeaveTheirResultsAndReplayToTheStoredSession(t *testing.T) {
 	store, database, queries, sessionID, ownerID := journaledStore(t)
 	ctx := journal.WithActor(context.Background(), ownerID)
-	// Gastar a padrão e depois o movimento: dois gestos de regra, cada um com o seu resultado.
-	for _, cost := range []engine.ActionCost{engine.ActionStandard, engine.ActionMovement} {
-		if _, err := store.SpendAction(ctx, sessionID, cost); err != nil {
-			t.Fatalf("gastar a ação %s: %v", cost, err)
+	// Fixar os PV do Ogro duas vezes: dois gestos de regra, cada um com o seu resultado.
+	for _, hp := range []int64{5, 3} {
+		if _, err := store.PatchVitals(ctx, sessionID, "b", &hp, nil); err != nil {
+			t.Fatalf("fixar os PV do Ogro em %d: %v", hp, err)
 		}
 	}
-	order := []string{"spend-action", "spend-action"}
+	order := []string{"patch-vitals", "patch-vitals"}
 	_, gestures := timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database, queries), sessionID, ownerID)
 	if got, want := strings.Join(gestures, ", "), strings.Join(order, ", "); got != want {
 		t.Errorf("o diário nomeia os gestos %s, e eles foram %s", got, want)

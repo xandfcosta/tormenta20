@@ -14918,5 +14918,218 @@
       "turnIndex": -1,
       "turnsTaken": 0
     }
+  },
+  {
+    "kind": "scene-opened",
+    "payload": {
+      "kind": "acao",
+      "number": 1
+    },
+    "after": {
+      "initiative": [],
+      "round": 0,
+      "turnIndex": -1,
+      "turnsTaken": 0,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": true,
+        "movementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1
+    }
+  },
+  {
+    "kind": "entry-joined",
+    "payload": {
+      "entry": {
+        "id": "k",
+        "label": "Kael",
+        "initiative": 18,
+        "type": "character",
+        "characterId": 1
+      }
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "k",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1
+        }
+      ],
+      "round": 0,
+      "turnIndex": -1,
+      "turnsTaken": 0,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": true,
+        "movementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1
+    }
+  },
+  {
+    "kind": "turn-passed",
+    "payload": {
+      "round": 1,
+      "turnIndex": 0,
+      "turnsTaken": 1,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": true,
+        "movementLeft": true,
+        "number": 1
+      },
+      "marksOf": "k"
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "k",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1
+        }
+      ],
+      "round": 1,
+      "turnIndex": 0,
+      "turnsTaken": 1,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": true,
+        "movementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1
+    }
+  },
+  {
+    "kind": "turn-actions-spent",
+    "payload": {
+      "standardLeft": false,
+      "movementLeft": true,
+      "extraMovementLeft": false
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "k",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1
+        }
+      ],
+      "round": 1,
+      "turnIndex": 0,
+      "turnsTaken": 1,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": false,
+        "movementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1
+    }
+  },
+  {
+    "kind": "once-per-round-used",
+    "payload": {
+      "entryId": "k",
+      "key": "furia"
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "k",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1
+        }
+      ],
+      "round": 1,
+      "turnIndex": 0,
+      "turnsTaken": 1,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": false,
+        "movementLeft": true,
+        "oncePerRoundUsed": [
+          "k|furia"
+        ],
+        "number": 1
+      },
+      "scenesSoFar": 1
+    }
+  },
+  {
+    "kind": "target-aimed",
+    "payload": {
+      "by": "k",
+      "at": "k"
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "k",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1
+        }
+      ],
+      "round": 1,
+      "turnIndex": 0,
+      "turnsTaken": 1,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": false,
+        "movementLeft": true,
+        "oncePerRoundUsed": [
+          "k|furia"
+        ],
+        "aimedBy": "k",
+        "aimedAt": "k",
+        "number": 1
+      },
+      "scenesSoFar": 1
+    }
+  },
+  {
+    "kind": "extra-movement-given",
+    "payload": {},
+    "after": {
+      "initiative": [
+        {
+          "id": "k",
+          "label": "Kael",
+          "initiative": 18,
+          "type": "character",
+          "characterId": 1
+        }
+      ],
+      "round": 1,
+      "turnIndex": 0,
+      "turnsTaken": 1,
+      "scene": {
+        "kind": "acao",
+        "standardLeft": false,
+        "movementLeft": true,
+        "oncePerRoundUsed": [
+          "k|furia"
+        ],
+        "aimedBy": "k",
+        "aimedAt": "k",
+        "extraMovementLeft": true,
+        "number": 1
+      },
+      "scenesSoFar": 1
+    }
   }
 ]

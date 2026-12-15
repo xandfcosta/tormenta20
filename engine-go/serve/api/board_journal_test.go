@@ -95,7 +95,7 @@ func TestTheSessionAndItsTabsShareOneTimelineInGestureOrder(t *testing.T) {
 		t.Fatal(err)
 	}
 	order := []string{"board-result:add-token", "scene-opened:", "turn-passed:",
-		"board-result:propose-next-stop", "board-result:commit-move", "gesture-result:spend-action"}
+		"board-result:propose-next-stop", "board-result:commit-move", "turn-actions-spent:"}
 	at := -1
 	for _, step := range order {
 		next := slices.Index(gestures[at+1:], step)
@@ -106,7 +106,7 @@ func TestTheSessionAndItsTabsShareOneTimelineInGestureOrder(t *testing.T) {
 		at += next + 1
 	}
 	commit := slices.Index(gestures, "board-result:commit-move")
-	if gestures[commit+1] != "gesture-result:spend-action" {
+	if gestures[commit+1] != "turn-actions-spent:" {
 		t.Errorf("o mover grava a aba e a fila no mesmo commit, e os dois fatos deviam sair colados; depois da "+
 			"peça veio %s", gestures[commit+1])
 	}

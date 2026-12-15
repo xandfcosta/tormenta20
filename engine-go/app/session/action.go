@@ -4,13 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/events"
-	"t20engine/infra/journal"
 )
 
 // A ECONOMIA DE AÇÃO, ligada: o regime GUARDA o que sobrou do turno e o motor
@@ -27,19 +25,32 @@ import (
 // não há turno, e um gesto que fosse recusado ali estaria cobrando uma regra
 // que o livro não aplica (p252).
 func (st *Store) SpendAction(ctx context.Context, sessionID int64, cost engine.ActionCost) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, "spend-action", events.TurnAdvanced{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) error { return chargeTurn(s, cost) })
+	return st.record(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) { return turnSpending(s, cost) })
 }
 
-// chargeTurn tira o custo do turno em curso, DENTRO de uma mutação — é o passo
-// que o `SpendAction` e a proposta de ataque compartilham.
-func chargeTurn(s *live.SessionRuntimeState, cost engine.ActionCost) error {
+// turnSpending decide o que sobra do turno em curso depois do custo: a conta é do motor (`spendsFromTurn`), e o
+// fato é da regra. É o passo que os gestos da ação e a proposta de ataque compartilham.
+func turnSpending(s *live.SessionRuntimeState, cost engine.ActionCost) ([]live.SessionFact, error) {
 	left, charges, err := spendsFromTurn(s, cost)
 	if err != nil || !charges {
+		return nil, err
+	}
+	return live.SpendTurnActions(s, left.Standard, left.Movement, left.ExtraMovement)
+}
+
+// chargeTurn cobra o custo DENTRO de uma mutação, aplicando o que o `turnSpending` decidiu: é para o ataque e a
+// rajada, que ainda mudam o estado direto.
+func chargeTurn(s *live.SessionRuntimeState, cost engine.ActionCost) error {
+	facts, err := turnSpending(s, cost)
+	if err != nil {
 		return err
 	}
-	s.Scene.StandardLeft, s.Scene.MovementLeft = left.Standard, left.Movement
-	s.Scene.ExtraMovementLeft = left.ExtraMovement
+	for _, fact := range facts {
+		if err := live.ApplySessionFact(s, fact); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
@@ -157,12 +168,22 @@ func (st *Store) SpendCharacterActionOnce(ctx context.Context, characterID int64
 	if err != nil || !inScene {
 		return err
 	}
-	_, err = st.apply(ctx, sessionID, "spend-character-action-once", events.TurnAdvanced{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) error {
-			if onceKey != "" && isOnTurn(s, characterID) && !live.UsesOncePerRound(s, s.Initiative[s.TurnIndex].ID, onceKey) {
-				return errors.New(refusal)
+	_, err = st.record(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			d := draftOf(s)
+			if onceKey != "" && isOnTurn(s, characterID) {
+				onTurn := s.EntryOnTurn().ID
+				if live.UsedOncePerRound(s, onTurn, onceKey) {
+					return nil, errors.New(refusal)
+				}
+				if err := d.take(live.UseOncePerRound(d.draft, onTurn, onceKey)); err != nil {
+					return nil, err
+				}
 			}
-			return chargeTurn(s, cost)
+			if err := d.take(turnSpending(d.draft, cost)); err != nil {
+				return nil, err
+			}
+			return d.facts, nil
 		})
 	return err
 }
@@ -225,30 +246,32 @@ func (st *Store) characterMoment(ctx context.Context, characterID int64, onTurn 
 func (st *Store) Aim(
 	ctx context.Context, sessionID, characterID int64, attackerEntry, targetEntry, alsoSwitches string,
 ) (*live.SessionRuntimeState, error) {
-	clone, err := st.resultGesture(ctx, sessionID, "aim", func(ctx context.Context, s *live.SessionRuntimeState) error {
-		if s.TurnIndex < 0 || s.TurnIndex >= len(s.Initiative) || s.Initiative[s.TurnIndex].ID != attackerEntry {
-			return fmt.Errorf("só quem está na vez mira")
-		}
-		if !slices.ContainsFunc(s.Initiative, func(entry live.InitiativeEntry) bool { return entry.ID == targetEntry }) {
-			return fmt.Errorf("o alvo %q saiu da fila: escolha outro na barra", targetEntry)
-		}
-		if err := chargeTurn(s, engine.ActionMovement); err != nil {
-			return err
-		}
-		if s.Scene != nil {
-			s.Scene.AimedBy, s.Scene.AimedAt = attackerEntry, targetEntry
-		}
-		if alsoSwitches == "" {
-			return nil
-		}
-		return st.gestureTx.Queries(ctx).AddCharacterConditional(ctx, sqlcgen.AddCharacterConditionalParams{
-			Characterid: characterID, Conditionalid: alsoSwitches,
+	clone, err := st.recordWithTheSheet(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID},
+		func(ctx context.Context, s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			// A MIRA SE CONFERE ANTES DA COBRANÇA: quem tenta mirar fora da vez ouve isso, e não "não sobrou ação".
+			aimed, err := live.AimAt(s, attackerEntry, targetEntry)
+			if err != nil {
+				return nil, err
+			}
+			d := draftOf(s)
+			if err := d.take(turnSpending(d.draft, engine.ActionMovement)); err != nil {
+				return nil, err
+			}
+			if err := d.take(aimed, nil); err != nil {
+				return nil, err
+			}
+			if alsoSwitches != "" {
+				if err := st.gestureTx.Queries(ctx).AddCharacterConditional(ctx, sqlcgen.AddCharacterConditionalParams{
+					Characterid: characterID, Conditionalid: alsoSwitches,
+				}); err != nil {
+					return nil, err
+				}
+			}
+			return d.facts, nil
 		})
-	})
 	if err != nil {
 		return nil, err
 	}
-	journal.Publish(ctx, st.bus, events.TurnAdvanced{SessionID: sessionID})
 	st.wakeTheSheet(ctx, &characterID)
 	return clone, nil
 }
@@ -275,13 +298,16 @@ func (st *Store) GiveCharacterMovement(ctx context.Context, characterID int64) e
 	if err != nil || !inScene {
 		return err
 	}
-	_, err = st.apply(ctx, sessionID, "give-character-movement", events.TurnAdvanced{SessionID: sessionID}, func(s *live.SessionRuntimeState) error {
-		if err := movementFits(s, characterID); err != nil {
-			return err
-		}
-		s.Scene.ExtraMovementLeft = s.Scene.ExtraMovementLeft || isOnTurn(s, characterID)
-		return nil
-	})
+	_, err = st.record(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			if err := movementFits(s, characterID); err != nil {
+				return nil, err
+			}
+			if !isOnTurn(s, characterID) {
+				return nil, nil
+			}
+			return live.GiveExtraMovement(s)
+		})
 	return err
 }
 
