@@ -118,9 +118,7 @@ func (s Scopes) EndDay(ctx context.Context, who app.Caller, characterID int64) e
 		if err := s.clearScenePlay(ctx, characterID); err != nil {
 			return err
 		}
-		if err := s.gestureTx.Queries(ctx).ClearCharacterPowerUsesByScope(ctx, sqlcgen.ClearCharacterPowerUsesByScopeParams{
-			Characterid: characterID, Scope: "day",
-		}); err != nil {
+		if err := sheet.ResetPowerUses(ctx, s.gestureTx.Queries(ctx), characterID, "day"); err != nil {
 			return fmt.Errorf("zerar os usos de dia do personagem %d: %w", characterID, err)
 		}
 		return nil
@@ -144,18 +142,15 @@ func (s Scopes) clearScenePlay(ctx context.Context, characterID int64) error {
 		return fmt.Errorf("expirar os efeitos até a próxima vez do personagem %d: %w", characterID, err)
 	}
 	// Os interruptores que dependem da vez têm a mesma rede: fora de combate não há vez que os desligue.
-	for _, end := range []string{engine.SwitchEndsTurn, engine.SwitchEndsOwnTurn} {
-		for _, key := range s.catalogs.SwitchesEndingAt(end) {
-			if err := s.gestureTx.Queries(ctx).RemoveCharacterConditional(ctx, sqlcgen.RemoveCharacterConditionalParams{
-				Characterid: characterID, Conditionalid: key,
-			}); err != nil {
-				return fmt.Errorf("desligar %s do personagem %d: %w", key, characterID, err)
-			}
-		}
+	ends := []string{engine.SwitchEndsTurn, engine.SwitchEndsOwnTurn}
+	var switches []string
+	for _, end := range ends {
+		switches = append(switches, s.catalogs.SwitchesEndingAt(end)...)
 	}
-	if err := s.gestureTx.Queries(ctx).ClearCharacterPowerUsesByScope(ctx, sqlcgen.ClearCharacterPowerUsesByScopeParams{
-		Characterid: characterID, Scope: "scene",
-	}); err != nil {
+	if err := sheet.ExpireSwitches(ctx, s.gestureTx.Queries(ctx), characterID, ends, switches); err != nil {
+		return fmt.Errorf("desligar os interruptores de vez do personagem %d: %w", characterID, err)
+	}
+	if err := sheet.ResetPowerUses(ctx, s.gestureTx.Queries(ctx), characterID, "scene"); err != nil {
 		return fmt.Errorf("zerar os usos de cena do personagem %d: %w", characterID, err)
 	}
 	return s.dropStancesAndTheirSwitches(ctx, characterID)
@@ -173,22 +168,11 @@ func (s Scopes) clearScenePlay(ctx context.Context, characterID int64) error {
 // A chave sai POR POSTURA e não por um `DELETE … LIKE 'flag:%'`: a mesma tabela
 // guarda os situacionais que o jogador ligou à mão, e uma varredura por prefixo
 // apagaria o que ela não veio apagar no dia em que um condicional de flag não
-// vier de postura.
+// vier de postura. O fato das posturas derrubadas (`sheet.StancesDropped`) leva
+// as duas.
 func (s Scopes) dropStancesAndTheirSwitches(ctx context.Context, characterID int64) error {
-	stances, err := s.gestureTx.Queries(ctx).ListCharacterStances(ctx, characterID)
-	if err != nil {
-		return fmt.Errorf("ler as posturas do personagem %d: %w", characterID, err)
-	}
-	if err := s.gestureTx.Queries(ctx).ClearCharacterStances(ctx, characterID); err != nil {
+	if err := sheet.DropStances(ctx, s.gestureTx.Queries(ctx), characterID); err != nil {
 		return fmt.Errorf("baixar as posturas do personagem %d: %w", characterID, err)
-	}
-	for _, stance := range stances {
-		if err := s.gestureTx.Queries(ctx).RemoveCharacterConditional(ctx, sqlcgen.RemoveCharacterConditionalParams{
-			Characterid: characterID, Conditionalid: engine.FlagGroupID(stance.Flag),
-		}); err != nil {
-			return fmt.Errorf("desligar a postura %q do personagem %d: %w",
-				stance.Flag, characterID, err)
-		}
 	}
 	return nil
 }

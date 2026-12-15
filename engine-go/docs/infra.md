@@ -329,7 +329,9 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   `domain/sheet/effect_write.go`, e o fato que ABRE um efeito decide o id
   dele (`db.NextID`). O efeito que sai leva junto as cargas e os
   aprimoramentos, e, se mantinha a montaria chamada, o desmontar vira fato
-  antes dele. Os gestos da ficha que ainda
+  antes dele. Os interruptores, os usos de poder e as posturas passam pelos do
+  `domain/sheet/play_write.go`, e o fato é só o que muda: a duração que acaba
+  desliga os interruptores que estavam ligados, e não a lista do catálogo. Os gestos da ficha que ainda
   gravam as tabelas direto estão na linha de base do guarda abaixo, e saem
   dela família a família.
 - **As linhas do tempo da sessão e das abas são uma só quando lidas juntas**:

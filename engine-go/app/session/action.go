@@ -4,10 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"t20engine/domain/sheet"
 
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
-	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/events"
 )
 
@@ -243,9 +243,7 @@ func (st *Store) Aim(
 				return nil, err
 			}
 			if alsoSwitches != "" {
-				if err := st.gestureTx.Queries(ctx).AddCharacterConditional(ctx, sqlcgen.AddCharacterConditionalParams{
-					Characterid: characterID, Conditionalid: alsoSwitches,
-				}); err != nil {
+				if err := sheet.TurnSwitchOn(ctx, st.gestureTx.Queries(ctx), characterID, alsoSwitches); err != nil {
 					return nil, err
 				}
 			}

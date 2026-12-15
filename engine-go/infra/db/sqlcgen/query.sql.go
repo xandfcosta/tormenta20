@@ -130,27 +130,6 @@ func (q *Queries) AppendFact(ctx context.Context, arg AppendFactParams) error {
 	return err
 }
 
-const bumpCharacterPowerUse = `-- name: BumpCharacterPowerUse :exec
-INSERT INTO character_power_uses (characterId, powerId, scope, used)
-VALUES (?, ?, ?, 1)
-ON CONFLICT (characterId, powerId, scope)
-DO UPDATE SET used = used + 1
-`
-
-type BumpCharacterPowerUseParams struct {
-	Characterid int64  `json:"characterid"`
-	Powerid     string `json:"powerid"`
-	Scope       string `json:"scope"`
-}
-
-// O upsert SOMA em vez de escrever o total: quem chama diz "gastei mais um",
-// nunca "agora sao tres". Mandar o total deixaria dois cliques rapidos gravarem
-// o mesmo numero e perderem um uso.
-func (q *Queries) BumpCharacterPowerUse(ctx context.Context, arg BumpCharacterPowerUseParams) error {
-	_, err := q.exec(ctx, q.bumpCharacterPowerUseStmt, bumpCharacterPowerUse, arg.Characterid, arg.Powerid, arg.Scope)
-	return err
-}
-
 const callerCharacterInCampaign = `-- name: CallerCharacterInCampaign :one
 SELECT ch.id, ch.name, ch.level FROM campaign_members m
 JOIN characters ch ON ch.id = m.characterId
@@ -213,53 +192,12 @@ func (q *Queries) CampaignTallies(ctx context.Context) ([]CampaignTalliesRow, er
 	return items, nil
 }
 
-const clearCharacterConditionals = `-- name: ClearCharacterConditionals :exec
-DELETE FROM character_conditionals WHERE characterId = ?
-`
-
-func (q *Queries) ClearCharacterConditionals(ctx context.Context, characterid int64) error {
-	_, err := q.exec(ctx, q.clearCharacterConditionalsStmt, clearCharacterConditionals, characterid)
-	return err
-}
-
 const clearCharacterGrantedPowers = `-- name: ClearCharacterGrantedPowers :exec
 DELETE FROM character_granted_powers WHERE characterId = ?
 `
 
 func (q *Queries) ClearCharacterGrantedPowers(ctx context.Context, characterid int64) error {
 	_, err := q.exec(ctx, q.clearCharacterGrantedPowersStmt, clearCharacterGrantedPowers, characterid)
-	return err
-}
-
-const clearCharacterPowerUses = `-- name: ClearCharacterPowerUses :exec
-DELETE FROM character_power_uses WHERE characterId = ?
-`
-
-func (q *Queries) ClearCharacterPowerUses(ctx context.Context, characterid int64) error {
-	_, err := q.exec(ctx, q.clearCharacterPowerUsesStmt, clearCharacterPowerUses, characterid)
-	return err
-}
-
-const clearCharacterPowerUsesByScope = `-- name: ClearCharacterPowerUsesByScope :exec
-DELETE FROM character_power_uses WHERE characterId = ? AND scope = ?
-`
-
-type ClearCharacterPowerUsesByScopeParams struct {
-	Characterid int64  `json:"characterid"`
-	Scope       string `json:"scope"`
-}
-
-func (q *Queries) ClearCharacterPowerUsesByScope(ctx context.Context, arg ClearCharacterPowerUsesByScopeParams) error {
-	_, err := q.exec(ctx, q.clearCharacterPowerUsesByScopeStmt, clearCharacterPowerUsesByScope, arg.Characterid, arg.Scope)
-	return err
-}
-
-const clearCharacterStances = `-- name: ClearCharacterStances :exec
-DELETE FROM character_stances WHERE characterId = ?
-`
-
-func (q *Queries) ClearCharacterStances(ctx context.Context, characterid int64) error {
-	_, err := q.exec(ctx, q.clearCharacterStancesStmt, clearCharacterStances, characterid)
 	return err
 }
 
@@ -3158,6 +3096,9 @@ type ListCharacterStancesRow struct {
 	Pmpaid int64  `json:"pmpaid"`
 }
 
+// O upsert SOMA em vez de escrever o total: quem chama diz "gastei mais um",
+// nunca "agora sao tres". Mandar o total deixaria dois cliques rapidos gravarem
+// o mesmo numero e perderem um uso.
 func (q *Queries) ListCharacterStances(ctx context.Context, characterid int64) ([]ListCharacterStancesRow, error) {
 	rows, err := q.query(ctx, q.listCharacterStancesStmt, listCharacterStances, characterid)
 	if err != nil {
@@ -4615,34 +4556,6 @@ func (q *Queries) RecordAccountInviteUse(ctx context.Context, arg RecordAccountI
 	return err
 }
 
-const removeCharacterConditional = `-- name: RemoveCharacterConditional :exec
-DELETE FROM character_conditionals WHERE characterId = ? AND conditionalId = ?
-`
-
-type RemoveCharacterConditionalParams struct {
-	Characterid   int64  `json:"characterid"`
-	Conditionalid string `json:"conditionalid"`
-}
-
-func (q *Queries) RemoveCharacterConditional(ctx context.Context, arg RemoveCharacterConditionalParams) error {
-	_, err := q.exec(ctx, q.removeCharacterConditionalStmt, removeCharacterConditional, arg.Characterid, arg.Conditionalid)
-	return err
-}
-
-const removeCharacterStance = `-- name: RemoveCharacterStance :exec
-DELETE FROM character_stances WHERE characterId = ? AND flag = ?
-`
-
-type RemoveCharacterStanceParams struct {
-	Characterid int64  `json:"characterid"`
-	Flag        string `json:"flag"`
-}
-
-func (q *Queries) RemoveCharacterStance(ctx context.Context, arg RemoveCharacterStanceParams) error {
-	_, err := q.exec(ctx, q.removeCharacterStanceStmt, removeCharacterStance, arg.Characterid, arg.Flag)
-	return err
-}
-
 const reopenSession = `-- name: ReopenSession :one
 UPDATE sessions SET status = 'active', endedAt = NULL, updatedAt = ?1
 WHERE id = ?2 RETURNING id, campaignid, title, sessionnumber, notes, status, startedat, endedat, createdat, updatedat, runtimestate
@@ -5549,28 +5462,4 @@ func (q *Queries) UpsertActiveEffect(ctx context.Context, arg UpsertActiveEffect
 		&i.Createdat,
 	)
 	return i, err
-}
-
-const upsertCharacterStance = `-- name: UpsertCharacterStance :exec
-INSERT INTO character_stances (characterId, flag, steps, pmPaid)
-VALUES (?, ?, ?, ?)
-ON CONFLICT (characterId, flag)
-DO UPDATE SET steps = excluded.steps, pmPaid = excluded.pmPaid
-`
-
-type UpsertCharacterStanceParams struct {
-	Characterid int64  `json:"characterid"`
-	Flag        string `json:"flag"`
-	Steps       int64  `json:"steps"`
-	Pmpaid      int64  `json:"pmpaid"`
-}
-
-func (q *Queries) UpsertCharacterStance(ctx context.Context, arg UpsertCharacterStanceParams) error {
-	_, err := q.exec(ctx, q.upsertCharacterStanceStmt, upsertCharacterStance,
-		arg.Characterid,
-		arg.Flag,
-		arg.Steps,
-		arg.Pmpaid,
-	)
-	return err
 }

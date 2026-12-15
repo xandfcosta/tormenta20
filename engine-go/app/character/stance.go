@@ -71,12 +71,7 @@ func (p Plays) EnterStance(
 		if err := chargeMp(ctx, q, p.catalogs, row, cost); err != nil {
 			return err
 		}
-		if err := q.UpsertCharacterStance(ctx, sqlcgen.UpsertCharacterStanceParams{
-			Characterid: row.ID, Flag: flag, Steps: int64(steps), Pmpaid: int64(cost),
-		}); err != nil {
-			return fmt.Errorf("registrar o pagamento da postura: %w", err)
-		}
-		// UMA CHAVE, a do GRUPO. A Fúria mexe em ataque, dano, Defesa e testes de
+		// UMA CHAVE, a do GRUPO, que o fato da postura liga junto com ela. A Fúria mexe em ataque, dano, Defesa e testes de
 		// Vontade, e metade ligada é uma ficha que soma metade de uma regra do
 		// livro — aqui isso deixou de ser possível de representar.
 		//
@@ -84,10 +79,8 @@ func (p Plays) EnterStance(
 		// instante de entrar. Isso tinha um segundo defeito além do tamanho: sair
 		// recalculava o conjunto, então uma ficha que subisse de nível DENTRO da
 		// postura deixava condicional ligado para trás.
-		if err := q.AddCharacterConditional(ctx, sqlcgen.AddCharacterConditionalParams{
-			Characterid: row.ID, Conditionalid: engine.FlagGroupID(flag),
-		}); err != nil {
-			return fmt.Errorf("ligar a postura %q: %w", flag, err)
+		if err := sheet.EnterStance(ctx, q, row.ID, flag, int64(steps), int64(cost)); err != nil {
+			return fmt.Errorf("entrar na postura %q: %w", flag, err)
 		}
 		return writeStanceDegrees(ctx, q, row.ID, *spec, flag, steps, func(id string) bool { return sheet.OwnsPower(dto, id) })
 	}); err != nil {
@@ -151,18 +144,11 @@ func (p Plays) EndStance(
 		return err
 	}
 	return p.inTx(ctx, "encerrar a postura "+flag, func(ctx context.Context, q *sqlcgen.Queries) error {
-		if err := q.RemoveCharacterStance(ctx, sqlcgen.RemoveCharacterStanceParams{
-			Characterid: row.ID, Flag: flag,
-		}); err != nil {
-			return fmt.Errorf("apagar a postura: %w", err)
+		if err := sheet.LeaveStance(ctx, q, row.ID, flag); err != nil {
+			return fmt.Errorf("encerrar a postura %q: %w", flag, err)
 		}
 		if err := sheet.EndEffects(ctx, q, row.ID, granted...); err != nil {
 			return fmt.Errorf("apagar os efeitos concedidos %v: %w", granted, err)
-		}
-		if err := q.RemoveCharacterConditional(ctx, sqlcgen.RemoveCharacterConditionalParams{
-			Characterid: row.ID, Conditionalid: engine.FlagGroupID(flag),
-		}); err != nil {
-			return fmt.Errorf("desligar a postura %q: %w", flag, err)
 		}
 		return nil
 	})
@@ -233,9 +219,7 @@ func (p Plays) UsePower(
 			}
 		}
 		if scope != "" {
-			if err := q.BumpCharacterPowerUse(ctx, sqlcgen.BumpCharacterPowerUseParams{
-				Characterid: row.ID, Powerid: spec.ID, Scope: scope,
-			}); err != nil {
+			if err := sheet.UsePower(ctx, q, row.ID, spec.ID, scope); err != nil {
 				return fmt.Errorf("somar o uso de %q: %w", spec.ID, err)
 			}
 		}
@@ -392,7 +376,7 @@ func (p Plays) applyStanceGrants(
 // dropsTheOtherStances encerra as posturas do MESMO GRUPO que estejam em pé.
 //
 // Ela lê o que está aceso na ficha e não a lista inteira do grupo: encerrar uma
-// postura que não está em pé é escrita à toa, e a `RemoveCharacterStance` não
+// postura que não está em pé é leitura à toa, e o `sheet.LeaveStance` não
 // reclamaria — o gesto ficaria caro e calado.
 func (p Plays) dropsTheOtherStances(
 	ctx context.Context, row sqlcgen.Character, dto sheet.CharacterDTO, entrando book.Activation,

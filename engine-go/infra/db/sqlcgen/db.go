@@ -45,29 +45,14 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.appendFactStmt, err = db.PrepareContext(ctx, appendFact); err != nil {
 		return nil, fmt.Errorf("error preparing query AppendFact: %w", err)
 	}
-	if q.bumpCharacterPowerUseStmt, err = db.PrepareContext(ctx, bumpCharacterPowerUse); err != nil {
-		return nil, fmt.Errorf("error preparing query BumpCharacterPowerUse: %w", err)
-	}
 	if q.callerCharacterInCampaignStmt, err = db.PrepareContext(ctx, callerCharacterInCampaign); err != nil {
 		return nil, fmt.Errorf("error preparing query CallerCharacterInCampaign: %w", err)
 	}
 	if q.campaignTalliesStmt, err = db.PrepareContext(ctx, campaignTallies); err != nil {
 		return nil, fmt.Errorf("error preparing query CampaignTallies: %w", err)
 	}
-	if q.clearCharacterConditionalsStmt, err = db.PrepareContext(ctx, clearCharacterConditionals); err != nil {
-		return nil, fmt.Errorf("error preparing query ClearCharacterConditionals: %w", err)
-	}
 	if q.clearCharacterGrantedPowersStmt, err = db.PrepareContext(ctx, clearCharacterGrantedPowers); err != nil {
 		return nil, fmt.Errorf("error preparing query ClearCharacterGrantedPowers: %w", err)
-	}
-	if q.clearCharacterPowerUsesStmt, err = db.PrepareContext(ctx, clearCharacterPowerUses); err != nil {
-		return nil, fmt.Errorf("error preparing query ClearCharacterPowerUses: %w", err)
-	}
-	if q.clearCharacterPowerUsesByScopeStmt, err = db.PrepareContext(ctx, clearCharacterPowerUsesByScope); err != nil {
-		return nil, fmt.Errorf("error preparing query ClearCharacterPowerUsesByScope: %w", err)
-	}
-	if q.clearCharacterStancesStmt, err = db.PrepareContext(ctx, clearCharacterStances); err != nil {
-		return nil, fmt.Errorf("error preparing query ClearCharacterStances: %w", err)
 	}
 	if q.clearCharacterWildShapeStmt, err = db.PrepareContext(ctx, clearCharacterWildShape); err != nil {
 		return nil, fmt.Errorf("error preparing query ClearCharacterWildShape: %w", err)
@@ -498,12 +483,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.recordAccountInviteUseStmt, err = db.PrepareContext(ctx, recordAccountInviteUse); err != nil {
 		return nil, fmt.Errorf("error preparing query RecordAccountInviteUse: %w", err)
 	}
-	if q.removeCharacterConditionalStmt, err = db.PrepareContext(ctx, removeCharacterConditional); err != nil {
-		return nil, fmt.Errorf("error preparing query RemoveCharacterConditional: %w", err)
-	}
-	if q.removeCharacterStanceStmt, err = db.PrepareContext(ctx, removeCharacterStance); err != nil {
-		return nil, fmt.Errorf("error preparing query RemoveCharacterStance: %w", err)
-	}
 	if q.reopenSessionStmt, err = db.PrepareContext(ctx, reopenSession); err != nil {
 		return nil, fmt.Errorf("error preparing query ReopenSession: %w", err)
 	}
@@ -624,9 +603,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.upsertActiveEffectStmt, err = db.PrepareContext(ctx, upsertActiveEffect); err != nil {
 		return nil, fmt.Errorf("error preparing query UpsertActiveEffect: %w", err)
 	}
-	if q.upsertCharacterStanceStmt, err = db.PrepareContext(ctx, upsertCharacterStance); err != nil {
-		return nil, fmt.Errorf("error preparing query UpsertCharacterStance: %w", err)
-	}
 	return &q, nil
 }
 
@@ -667,11 +643,6 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing appendFactStmt: %w", cerr)
 		}
 	}
-	if q.bumpCharacterPowerUseStmt != nil {
-		if cerr := q.bumpCharacterPowerUseStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing bumpCharacterPowerUseStmt: %w", cerr)
-		}
-	}
 	if q.callerCharacterInCampaignStmt != nil {
 		if cerr := q.callerCharacterInCampaignStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing callerCharacterInCampaignStmt: %w", cerr)
@@ -682,29 +653,9 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing campaignTalliesStmt: %w", cerr)
 		}
 	}
-	if q.clearCharacterConditionalsStmt != nil {
-		if cerr := q.clearCharacterConditionalsStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing clearCharacterConditionalsStmt: %w", cerr)
-		}
-	}
 	if q.clearCharacterGrantedPowersStmt != nil {
 		if cerr := q.clearCharacterGrantedPowersStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing clearCharacterGrantedPowersStmt: %w", cerr)
-		}
-	}
-	if q.clearCharacterPowerUsesStmt != nil {
-		if cerr := q.clearCharacterPowerUsesStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing clearCharacterPowerUsesStmt: %w", cerr)
-		}
-	}
-	if q.clearCharacterPowerUsesByScopeStmt != nil {
-		if cerr := q.clearCharacterPowerUsesByScopeStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing clearCharacterPowerUsesByScopeStmt: %w", cerr)
-		}
-	}
-	if q.clearCharacterStancesStmt != nil {
-		if cerr := q.clearCharacterStancesStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing clearCharacterStancesStmt: %w", cerr)
 		}
 	}
 	if q.clearCharacterWildShapeStmt != nil {
@@ -1422,16 +1373,6 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing recordAccountInviteUseStmt: %w", cerr)
 		}
 	}
-	if q.removeCharacterConditionalStmt != nil {
-		if cerr := q.removeCharacterConditionalStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing removeCharacterConditionalStmt: %w", cerr)
-		}
-	}
-	if q.removeCharacterStanceStmt != nil {
-		if cerr := q.removeCharacterStanceStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing removeCharacterStanceStmt: %w", cerr)
-		}
-	}
 	if q.reopenSessionStmt != nil {
 		if cerr := q.reopenSessionStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing reopenSessionStmt: %w", cerr)
@@ -1632,11 +1573,6 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing upsertActiveEffectStmt: %w", cerr)
 		}
 	}
-	if q.upsertCharacterStanceStmt != nil {
-		if cerr := q.upsertCharacterStanceStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing upsertCharacterStanceStmt: %w", cerr)
-		}
-	}
 	return err
 }
 
@@ -1683,14 +1619,9 @@ type Queries struct {
 	addItemEnchantStmt                    *sql.Stmt
 	addItemEnchantChoiceStmt              *sql.Stmt
 	appendFactStmt                        *sql.Stmt
-	bumpCharacterPowerUseStmt             *sql.Stmt
 	callerCharacterInCampaignStmt         *sql.Stmt
 	campaignTalliesStmt                   *sql.Stmt
-	clearCharacterConditionalsStmt        *sql.Stmt
 	clearCharacterGrantedPowersStmt       *sql.Stmt
-	clearCharacterPowerUsesStmt           *sql.Stmt
-	clearCharacterPowerUsesByScopeStmt    *sql.Stmt
-	clearCharacterStancesStmt             *sql.Stmt
 	clearCharacterWildShapeStmt           *sql.Stmt
 	clearCharacterWildShapePrimalStmt     *sql.Stmt
 	clearIgnoredRulesForCampaignStmt      *sql.Stmt
@@ -1834,8 +1765,6 @@ type Queries struct {
 	oversizedWeaponsOfCharacterStmt       *sql.Stmt
 	oversizedWeaponsOfCharactersStmt      *sql.Stmt
 	recordAccountInviteUseStmt            *sql.Stmt
-	removeCharacterConditionalStmt        *sql.Stmt
-	removeCharacterStanceStmt             *sql.Stmt
 	reopenSessionStmt                     *sql.Stmt
 	resetSessionTrackerStmt               *sql.Stmt
 	returnItemDoseStmt                    *sql.Stmt
@@ -1876,7 +1805,6 @@ type Queries struct {
 	updateExpertiseStmt                   *sql.Stmt
 	updateUserPasswordStmt                *sql.Stmt
 	upsertActiveEffectStmt                *sql.Stmt
-	upsertCharacterStanceStmt             *sql.Stmt
 }
 
 func (q *Queries) WithTx(tx *sql.Tx) *Queries {
@@ -1890,14 +1818,9 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		addItemEnchantStmt:                    q.addItemEnchantStmt,
 		addItemEnchantChoiceStmt:              q.addItemEnchantChoiceStmt,
 		appendFactStmt:                        q.appendFactStmt,
-		bumpCharacterPowerUseStmt:             q.bumpCharacterPowerUseStmt,
 		callerCharacterInCampaignStmt:         q.callerCharacterInCampaignStmt,
 		campaignTalliesStmt:                   q.campaignTalliesStmt,
-		clearCharacterConditionalsStmt:        q.clearCharacterConditionalsStmt,
 		clearCharacterGrantedPowersStmt:       q.clearCharacterGrantedPowersStmt,
-		clearCharacterPowerUsesStmt:           q.clearCharacterPowerUsesStmt,
-		clearCharacterPowerUsesByScopeStmt:    q.clearCharacterPowerUsesByScopeStmt,
-		clearCharacterStancesStmt:             q.clearCharacterStancesStmt,
 		clearCharacterWildShapeStmt:           q.clearCharacterWildShapeStmt,
 		clearCharacterWildShapePrimalStmt:     q.clearCharacterWildShapePrimalStmt,
 		clearIgnoredRulesForCampaignStmt:      q.clearIgnoredRulesForCampaignStmt,
@@ -2041,8 +1964,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		oversizedWeaponsOfCharacterStmt:       q.oversizedWeaponsOfCharacterStmt,
 		oversizedWeaponsOfCharactersStmt:      q.oversizedWeaponsOfCharactersStmt,
 		recordAccountInviteUseStmt:            q.recordAccountInviteUseStmt,
-		removeCharacterConditionalStmt:        q.removeCharacterConditionalStmt,
-		removeCharacterStanceStmt:             q.removeCharacterStanceStmt,
 		reopenSessionStmt:                     q.reopenSessionStmt,
 		resetSessionTrackerStmt:               q.resetSessionTrackerStmt,
 		returnItemDoseStmt:                    q.returnItemDoseStmt,
@@ -2083,6 +2004,5 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		updateExpertiseStmt:                   q.updateExpertiseStmt,
 		updateUserPasswordStmt:                q.updateUserPasswordStmt,
 		upsertActiveEffectStmt:                q.upsertActiveEffectStmt,
-		upsertCharacterStanceStmt:             q.upsertCharacterStanceStmt,
 	}
 }

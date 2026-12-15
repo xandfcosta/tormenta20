@@ -151,6 +151,14 @@ var characterFactDecoders = map[string]func(json.RawMessage) (any, error){
 	EffectsExpired{}.FactKind():    decodeInto[EffectsExpired],
 	Mounted{}.FactKind():           decodeInto[Mounted],
 	Dismounted{}.FactKind():        decodeInto[Dismounted],
+	SwitchTurnedOn{}.FactKind():    decodeInto[SwitchTurnedOn],
+	SwitchTurnedOff{}.FactKind():   decodeInto[SwitchTurnedOff],
+	SwitchesExpired{}.FactKind():   decodeInto[SwitchesExpired],
+	PowerUsed{}.FactKind():         decodeInto[PowerUsed],
+	PowerUsesReset{}.FactKind():    decodeInto[PowerUsesReset],
+	StanceEntered{}.FactKind():     decodeInto[StanceEntered],
+	StanceLeft{}.FactKind():        decodeInto[StanceLeft],
+	StancesDropped{}.FactKind():    decodeInto[StancesDropped],
 }
 
 func decodeInto[F any](payload json.RawMessage) (any, error) {

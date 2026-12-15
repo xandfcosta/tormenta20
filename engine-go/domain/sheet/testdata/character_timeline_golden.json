@@ -765,5 +765,441 @@
         }
       ]
     }
+  },
+  {
+    "kind": "switch-turned-on",
+    "recordedAt": "2026-12-01T12:00:00.000Z",
+    "payload": {
+      "switch": "ritual"
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_conditionals": [
+        {
+          "characterId": 7,
+          "conditionalId": "ritual"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T12:00:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "switch-turned-on",
+    "recordedAt": "2026-12-01T12:01:00.000Z",
+    "payload": {
+      "switch": "desarmado"
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_conditionals": [
+        {
+          "characterId": 7,
+          "conditionalId": "desarmado"
+        },
+        {
+          "characterId": 7,
+          "conditionalId": "ritual"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T12:01:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "switch-turned-off",
+    "recordedAt": "2026-12-01T12:02:00.000Z",
+    "payload": {
+      "switch": "ritual"
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_conditionals": [
+        {
+          "characterId": 7,
+          "conditionalId": "desarmado"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T12:02:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "switches-expired",
+    "recordedAt": "2026-12-01T12:03:00.000Z",
+    "payload": {
+      "ends": [
+        "turn"
+      ],
+      "switches": [
+        "desarmado"
+      ]
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T12:03:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "power-used",
+    "recordedAt": "2026-12-01T12:04:00.000Z",
+    "payload": {
+      "powerId": "class.barbaro.furia",
+      "scope": "scene",
+      "used": 2
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_power_uses": [
+        {
+          "characterId": 7,
+          "powerId": "class.barbaro.furia",
+          "scope": "scene",
+          "used": 2
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T12:04:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "stance-entered",
+    "recordedAt": "2026-12-01T12:05:00.000Z",
+    "payload": {
+      "flag": "furia",
+      "steps": 1,
+      "pmPaid": 2
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_conditionals": [
+        {
+          "characterId": 7,
+          "conditionalId": "flag:furia"
+        }
+      ],
+      "character_power_uses": [
+        {
+          "characterId": 7,
+          "powerId": "class.barbaro.furia",
+          "scope": "scene",
+          "used": 2
+        }
+      ],
+      "character_stances": [
+        {
+          "characterId": 7,
+          "flag": "furia",
+          "pmPaid": 2,
+          "steps": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T12:05:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "stance-left",
+    "recordedAt": "2026-12-01T12:06:00.000Z",
+    "payload": {
+      "flag": "furia"
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_power_uses": [
+        {
+          "characterId": 7,
+          "powerId": "class.barbaro.furia",
+          "scope": "scene",
+          "used": 2
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T12:06:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "stance-entered",
+    "recordedAt": "2026-12-01T12:07:00.000Z",
+    "payload": {
+      "flag": "guarda",
+      "steps": 0,
+      "pmPaid": 0
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_conditionals": [
+        {
+          "characterId": 7,
+          "conditionalId": "flag:guarda"
+        }
+      ],
+      "character_power_uses": [
+        {
+          "characterId": 7,
+          "powerId": "class.barbaro.furia",
+          "scope": "scene",
+          "used": 2
+        }
+      ],
+      "character_stances": [
+        {
+          "characterId": 7,
+          "flag": "guarda",
+          "pmPaid": 0,
+          "steps": 0
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T12:07:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "stances-dropped",
+    "recordedAt": "2026-12-01T12:08:00.000Z",
+    "payload": {
+      "flags": [
+        "guarda"
+      ]
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_power_uses": [
+        {
+          "characterId": 7,
+          "powerId": "class.barbaro.furia",
+          "scope": "scene",
+          "used": 2
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T12:08:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "power-uses-reset",
+    "recordedAt": "2026-12-01T12:08:00.000Z",
+    "payload": {
+      "scope": "scene",
+      "powerIds": [
+        "class.barbaro.furia"
+      ]
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T12:08:00.000Z"
+        }
+      ]
+    }
   }
 ]

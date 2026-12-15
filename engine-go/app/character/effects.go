@@ -309,17 +309,13 @@ func (p Plays) turnTheSituationalOn(
 	offer book.DegreeOffer, sold bool, steps int,
 ) error {
 	if !sold {
-		if err := p.gestureTx.Queries(ctx).AddCharacterConditional(ctx, sqlcgen.AddCharacterConditionalParams{
-			Characterid: characterID, Conditionalid: key,
-		}); err != nil {
+		if err := sheet.TurnSwitchOn(ctx, p.gestureTx.Queries(ctx), characterID, key); err != nil {
 			return fmt.Errorf("ligar o condicional %q: %w", key, err)
 		}
 		return nil
 	}
 	return p.inTx(ctx, "ligar o situacional "+key, func(ctx context.Context, q *sqlcgen.Queries) error {
-		if err := q.AddCharacterConditional(ctx, sqlcgen.AddCharacterConditionalParams{
-			Characterid: characterID, Conditionalid: key,
-		}); err != nil {
+		if err := sheet.TurnSwitchOn(ctx, q, characterID, key); err != nil {
 			return fmt.Errorf("ligar o condicional %q: %w", key, err)
 		}
 		// O DEGRAU ANTERIOR SAI PRIMEIRO, e é o que faz DESCER funcionar: o
@@ -339,17 +335,13 @@ func (p Plays) turnTheSituationalOff(
 	ctx context.Context, characterID int64, key string, offer book.DegreeOffer, sold bool,
 ) error {
 	if !sold {
-		if err := p.gestureTx.Queries(ctx).RemoveCharacterConditional(ctx, sqlcgen.RemoveCharacterConditionalParams{
-			Characterid: characterID, Conditionalid: key,
-		}); err != nil {
+		if err := sheet.TurnSwitchOff(ctx, p.gestureTx.Queries(ctx), characterID, key); err != nil {
 			return fmt.Errorf("desligar o condicional %q: %w", key, err)
 		}
 		return nil
 	}
 	return p.inTx(ctx, "desligar o situacional "+key, func(ctx context.Context, q *sqlcgen.Queries) error {
-		if err := q.RemoveCharacterConditional(ctx, sqlcgen.RemoveCharacterConditionalParams{
-			Characterid: characterID, Conditionalid: key,
-		}); err != nil {
+		if err := sheet.TurnSwitchOff(ctx, q, characterID, key); err != nil {
 			return fmt.Errorf("desligar o condicional %q: %w", key, err)
 		}
 		return sheet.EndEffectsOf(ctx, q, characterID, offer.PowerID)

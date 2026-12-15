@@ -167,6 +167,14 @@ var factCoverage = map[string]map[string][]string{
 	"effects-expired":     {"active_effects": nil, "effect_cast_augments": nil, "effect_charges": nil, "characters": {"updatedAt"}},
 	"mounted":             {"character_riding": nil, "characters": {"updatedAt"}},
 	"dismounted":          {"character_riding": nil, "characters": {"updatedAt"}},
+	"switch-turned-on":    {"character_conditionals": nil, "characters": {"updatedAt"}},
+	"switch-turned-off":   {"character_conditionals": nil, "characters": {"updatedAt"}},
+	"switches-expired":    {"character_conditionals": nil, "characters": {"updatedAt"}},
+	"power-used":          {"character_power_uses": nil, "characters": {"updatedAt"}},
+	"power-uses-reset":    {"character_power_uses": nil, "characters": {"updatedAt"}},
+	"stance-entered":      {"character_stances": nil, "character_conditionals": nil, "characters": {"updatedAt"}},
+	"stance-left":         {"character_stances": nil, "character_conditionals": nil, "characters": {"updatedAt"}},
+	"stances-dropped":     {"character_stances": nil, "character_conditionals": nil, "characters": {"updatedAt"}},
 }
 
 // projectionWrite é uma linha gravada numa projeção: as colunas que mudaram, ou nenhuma quando a linha nasceu

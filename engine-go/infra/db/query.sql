@@ -719,12 +719,6 @@ WHERE characterId = ? ORDER BY conditionalId;
 INSERT INTO character_conditionals (characterId, conditionalId)
 VALUES (?, ?) ON CONFLICT DO NOTHING;
 
--- name: RemoveCharacterConditional :exec
-DELETE FROM character_conditionals WHERE characterId = ? AND conditionalId = ?;
-
--- name: ClearCharacterConditionals :exec
-DELETE FROM character_conditionals WHERE characterId = ?;
-
 -- name: ListCharacterPowerUses :many
 SELECT powerId, scope, used FROM character_power_uses
 WHERE characterId = ? ORDER BY powerId, scope;
@@ -732,33 +726,9 @@ WHERE characterId = ? ORDER BY powerId, scope;
 -- O upsert SOMA em vez de escrever o total: quem chama diz "gastei mais um",
 -- nunca "agora sao tres". Mandar o total deixaria dois cliques rapidos gravarem
 -- o mesmo numero e perderem um uso.
--- name: BumpCharacterPowerUse :exec
-INSERT INTO character_power_uses (characterId, powerId, scope, used)
-VALUES (?, ?, ?, 1)
-ON CONFLICT (characterId, powerId, scope)
-DO UPDATE SET used = used + 1;
-
--- name: ClearCharacterPowerUsesByScope :exec
-DELETE FROM character_power_uses WHERE characterId = ? AND scope = ?;
-
--- name: ClearCharacterPowerUses :exec
-DELETE FROM character_power_uses WHERE characterId = ?;
-
 -- name: ListCharacterStances :many
 SELECT flag, steps, pmPaid FROM character_stances
 WHERE characterId = ? ORDER BY flag;
-
--- name: UpsertCharacterStance :exec
-INSERT INTO character_stances (characterId, flag, steps, pmPaid)
-VALUES (?, ?, ?, ?)
-ON CONFLICT (characterId, flag)
-DO UPDATE SET steps = excluded.steps, pmPaid = excluded.pmPaid;
-
--- name: RemoveCharacterStance :exec
-DELETE FROM character_stances WHERE characterId = ? AND flag = ?;
-
--- name: ClearCharacterStances :exec
-DELETE FROM character_stances WHERE characterId = ?;
 
 -- name: GetCharacterWildShape :many
 -- :many e nao :one para a ausencia ser lista vazia, e nao erro: fora da forma e o caso comum.

@@ -190,9 +190,7 @@ func (p Plays) Cast(
 			return err
 		}
 		if ritual {
-			if err := q.RemoveCharacterConditional(ctx, sqlcgen.RemoveCharacterConditionalParams{
-				Characterid: dto.ID, Conditionalid: sheet.RitualSwitch,
-			}); err != nil {
+			if err := sheet.TurnSwitchOff(ctx, q, dto.ID, sheet.RitualSwitch); err != nil {
 				return fmt.Errorf("desligar o ritual da ficha %d: %w", dto.ID, err)
 			}
 		}

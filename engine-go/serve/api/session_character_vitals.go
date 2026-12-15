@@ -10,7 +10,6 @@ import (
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/journal"
 )
 
@@ -282,12 +281,9 @@ func (v sheetVitals) ExpireTurnEffects(ctx context.Context, charID int64) error 
 
 // turnSwitchesOff desliga os interruptores de poder geral que acabam neste momento (p233).
 func (v sheetVitals) turnSwitchesOff(ctx context.Context, charID int64, end string) error {
-	for _, key := range v.catalogs().SwitchesEndingAt(end) {
-		if err := v.gestureTx.Queries(ctx).RemoveCharacterConditional(ctx, sqlcgen.RemoveCharacterConditionalParams{
-			Characterid: charID, Conditionalid: key,
-		}); err != nil {
-			return fmt.Errorf("desligar %s da ficha %d: %w", key, charID, err)
-		}
+	if err := sheet.ExpireSwitches(ctx, v.gestureTx.Queries(ctx), charID, []string{end},
+		v.catalogs().SwitchesEndingAt(end)); err != nil {
+		return fmt.Errorf("desligar os interruptores que acabam em %s da ficha %d: %w", end, charID, err)
 	}
 	return nil
 }
