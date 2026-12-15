@@ -284,7 +284,7 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   vez, no gesto: refazer a linha do tempo não a chama, e mudar a regra amanhã
   não reescreve o passado. Há duas formas:
   - **A regra DECIDE o fato** (a fila, com o id sorteado e o rótulo numerado;
-    o teste estendido; o perigo complexo aberto): ela confere e devolve o fato com nome de jogo, sem
+    o teste estendido; o perigo complexo aberto; a marca na fila): ela confere e devolve o fato com nome de jogo, sem
     mudar o estado, e o `Store` o grava pelo `record`. O `applyTo` é o único
     lugar que muda o estado, no gesto e ao refazer, e por isso os dois não
     têm como divergir.

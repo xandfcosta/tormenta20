@@ -43,7 +43,7 @@ func TestTheHazardThatLastsBecomesTheMarkTheMasterPuts(t *testing.T) {
 	if st.Markable == nil || st.Markable.Source != "Gás Venenoso" || st.Markable.Who != "" || st.Markable.TurnsLeft != 4 {
 		t.Fatalf("o gás disparado deixou a marca %+v; want a do Gás Venenoso, sem conjurador, por mais 4 turnos", st.Markable)
 	}
-	if err := MarkEntry(st, "ogro"); err != nil {
+	if err := appliedTo(st)(MarkEntry(st, "ogro")); err != nil {
 		t.Fatal(err)
 	}
 	if marks := st.Initiative[0].Marks; len(marks) != 1 || marks[0].Source != "Gás Venenoso" {

@@ -102,9 +102,12 @@ var factCoverage = map[string]map[string][]string{
 	"complex-hazard-opened": {"sessions": nil},
 	"hazard-clock-adjusted": {"sessions": nil},
 	"complex-hazard-closed": {"sessions": nil},
-	"board-genesis":         {"open_boards": nil},
-	"board-result":          {"open_boards": nil},
-	"board-closed":          {"open_boards": nil},
+	// A marca na fila: idem.
+	"entry-marked":   {"sessions": nil},
+	"entry-unmarked": {"sessions": nil},
+	"board-genesis":  {"open_boards": nil},
+	"board-result":   {"open_boards": nil},
+	"board-closed":   {"open_boards": nil},
 	// A ficha: a gênese não grava nada, e todo fato carimba a versão da ficha (`characters.updatedAt`).
 	"character-genesis":   {},
 	"condition-marked":    {"character_active_conditions": nil, "characters": {"updatedAt"}},

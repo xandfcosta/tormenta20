@@ -6272,5 +6272,1615 @@
         }
       ]
     }
+  },
+  {
+    "kind": "entry-marked",
+    "payload": {
+      "entryId": "v1",
+      "mark": {
+        "spell": "Flecha Ácida",
+        "who": "Kael",
+        "at": "inicio",
+        "parts": [
+          {
+            "dice": "2d4",
+            "kind": "ácido"
+          }
+        ],
+        "counted": true,
+        "turnsLeft": 2
+      }
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "v1",
+          "label": "v2",
+          "initiative": 3,
+          "type": "v4",
+          "characterId": 5,
+          "monsterId": "v6",
+          "creatureId": 7,
+          "conditions": [
+            "v8"
+          ],
+          "hpHidden": true,
+          "mpHidden": true,
+          "hpCurrent": 9,
+          "hpMax": 10,
+          "mpCurrent": 11,
+          "mpMax": 12,
+          "marks": [
+            {
+              "spell": "v13",
+              "who": "v14",
+              "at": "v15",
+              "parts": [
+                {
+                  "dice": "v16",
+                  "kind": "v17",
+                  "note": "v18"
+                }
+              ],
+              "bonuses": [
+                {
+                  "name": "v19",
+                  "amount": 20,
+                  "kind": "v21",
+                  "note": "v22"
+                }
+              ],
+              "save": "v23",
+              "dc": 24,
+              "counted": true,
+              "turnsLeft": 25,
+              "countedAt": 26,
+              "burning": true
+            },
+            {
+              "spell": "Flecha Ácida",
+              "who": "Kael",
+              "at": "inicio",
+              "parts": [
+                {
+                  "dice": "2d4",
+                  "kind": "ácido"
+                }
+              ],
+              "counted": true,
+              "turnsLeft": 2
+            }
+          ]
+        }
+      ],
+      "round": 4,
+      "turnIndex": 0,
+      "turnsTaken": 5,
+      "scenesSoFar": 27,
+      "pendingAttack": {
+        "attackerEntryId": "v28",
+        "targetEntryId": "v29",
+        "targetTokenId": "v30",
+        "targetLabel": "v31",
+        "weapon": "v32",
+        "roll": 33,
+        "total": 34,
+        "defense": 35,
+        "nonLethal": 36,
+        "boostPowerId": "v37",
+        "boostPm": 38,
+        "boostAddOn": "v39",
+        "ignoredReduction": 40,
+        "boostHitPoints": 41,
+        "boostAgainst": {
+          "chosen": "v42",
+          "targetKind": "v43",
+          "targetRace": "v44"
+        },
+        "charge": "v45",
+        "opensExtra": true,
+        "naturalSource": "v46",
+        "extraOf": "v47",
+        "extraLimit": 48,
+        "extraLimb": "v49",
+        "extraLimbLimit": 50,
+        "opensStyle": "v51",
+        "styleItem": 52,
+        "fullAction": true,
+        "extraIsStyle": true,
+        "extraOtherWeapon": true,
+        "opensUnarmed": true,
+        "extraNeedsUnarmed": true,
+        "impulsiveGuard": true,
+        "followUps": [
+          {
+            "powerId": "v53",
+            "name": "v54",
+            "maneuver": "v55",
+            "on": "v56",
+            "when": "v57",
+            "pm": 58
+          }
+        ],
+        "followUpOf": {
+          "powerId": "v59",
+          "name": "v60",
+          "maneuver": "v61",
+          "on": "v62",
+          "when": "v63",
+          "pm": 64
+        },
+        "paid": {
+          "characterId": 65,
+          "scene": 66,
+          "round": 67,
+          "standard": true,
+          "movement": true,
+          "extraMovement": true,
+          "mana": [
+            "v68"
+          ],
+          "hitPoints": "v69"
+        },
+        "attackerStances": [
+          "v70"
+        ],
+        "targetStances": [
+          "v71"
+        ],
+        "dose": {
+          "itemId": 72,
+          "catalogId": "v73",
+          "name": "v74",
+          "effect": "v75",
+          "spent": true
+        },
+        "situations": [
+          "v76"
+        ],
+        "attackerSituations": [
+          "v77"
+        ],
+        "hit": true,
+        "critical": true,
+        "critRange": 78,
+        "critMult": 79,
+        "ruling": "v80",
+        "damageToRoll": {
+          "dice": [
+            {
+              "count": 81,
+              "faces": 82,
+              "type": "v83"
+            }
+          ],
+          "bonus": 84,
+          "lines": [
+            {
+              "id": "v85",
+              "label": "v86",
+              "source": "v87",
+              "dice": [
+                {
+                  "count": 0,
+                  "faces": 0
+                }
+              ],
+              "bonus": 88
+            }
+          ],
+          "line": "v89"
+        },
+        "damageRolled": true,
+        "rerollsLowDice": true,
+        "damageRerolledFrom": [
+          90
+        ],
+        "extraDice": [
+          {
+            "dice": [
+              91
+            ],
+            "faces": 92,
+            "type": "v93"
+          }
+        ],
+        "melee": true,
+        "unarmed": true,
+        "sneakDice": 94,
+        "dice": [
+          95
+        ],
+        "faces": 96,
+        "rawDamage": 97,
+        "announces": [
+          {
+            "condition": "v98",
+            "note": "v99",
+            "effect": "v100"
+          }
+        ],
+        "criticalExtra": 101,
+        "critExtraIgnoreChance": 102,
+        "absorbed": 103,
+        "damage": 104,
+        "taken": [
+          {
+            "label": "v105",
+            "amount": 106
+          }
+        ],
+        "maneuver": {
+          "kind": "v107",
+          "opposedRoll": 108,
+          "opposed": 109,
+          "margin": 110,
+          "conditionOnAWin": "v111"
+        },
+        "hand": true,
+        "byUserId": 112,
+        "rerolls": [
+          {
+            "name": "v113",
+            "pm": 114,
+            "discarded": 115,
+            "bonus": 116,
+            "natural": true
+          }
+        ],
+        "weaponId": "v117",
+        "frozen": "v118"
+      },
+      "lastSkillTest": {
+        "who": "v119",
+        "skill": "v120",
+        "roll": 121,
+        "modifier": 122,
+        "total": 123,
+        "natural20": true,
+        "natural1": true,
+        "byHand": true,
+        "byUserId": 124,
+        "spends": [
+          {
+            "name": "v125",
+            "bonus": 126,
+            "pm": 127
+          }
+        ],
+        "usedSkill": "v128",
+        "rolls": [
+          129
+        ],
+        "characterId": 130,
+        "rerolls": [
+          {
+            "name": "v131",
+            "pm": 132,
+            "discarded": 133,
+            "bonus": 134,
+            "natural": true
+          }
+        ]
+      },
+      "lastBlast": {
+        "who": "v135",
+        "weapon": "v136",
+        "name": "v137",
+        "attackerEntryId": "v138",
+        "targetEntryId": "v139",
+        "dice": "v140",
+        "rolls": [
+          141
+        ],
+        "total": 142,
+        "byHand": true,
+        "damageType": "v143",
+        "range": "v144",
+        "save": "v145",
+        "dc": 146,
+        "onSave": "v147",
+        "boostId": "v148",
+        "pm": 149,
+        "characterId": 150,
+        "byUserId": 151
+      },
+      "lastSpellCast": {
+        "who": "v152",
+        "spell": "v153",
+        "parts": [
+          {
+            "dice": "v154",
+            "kind": "v155",
+            "note": "v156",
+            "rolls": [
+              157
+            ],
+            "total": 158,
+            "byHand": true,
+            "maximized": true
+          }
+        ],
+        "bonuses": [
+          {
+            "name": "v159",
+            "amount": 160,
+            "kind": "v161",
+            "note": "v162"
+          }
+        ],
+        "vitalShare": 163,
+        "byText": true,
+        "save": "v164",
+        "dc": 165,
+        "range": "v166",
+        "kind": "v167",
+        "moment": "v168",
+        "option": "v169",
+        "charges": 170,
+        "target": "v171",
+        "condition": "v172",
+        "lingering": {
+          "spell": "v173",
+          "who": "v174",
+          "at": "v175",
+          "parts": [
+            {
+              "dice": "v176",
+              "kind": "v177",
+              "note": "v178"
+            }
+          ],
+          "bonuses": [
+            {
+              "name": "v179",
+              "amount": 180,
+              "kind": "v181",
+              "note": "v182"
+            }
+          ],
+          "save": "v183",
+          "dc": 184,
+          "counted": true,
+          "turnsLeft": 185,
+          "countedAt": 186,
+          "burning": true
+        },
+        "characterId": 187,
+        "byUserId": 188
+      },
+      "lastHazard": {
+        "hazard": "v189",
+        "kind": "v190",
+        "bookPage": 191,
+        "exposure": "v192",
+        "parts": [
+          {
+            "dice": "v193",
+            "kind": "v194",
+            "note": "v195",
+            "rolls": [
+              196
+            ],
+            "total": 197,
+            "byHand": true,
+            "maximized": true
+          }
+        ],
+        "save": "v198",
+        "dc": 199,
+        "rounds": 200,
+        "roundsDice": "v201",
+        "roundsRolls": [
+          202
+        ],
+        "lingers": true,
+        "description": "v203",
+        "lingering": {
+          "spell": "v204",
+          "who": "v205",
+          "at": "v206",
+          "parts": [
+            {
+              "dice": "v207",
+              "kind": "v208",
+              "note": "v209"
+            }
+          ],
+          "bonuses": [
+            {
+              "name": "v210",
+              "amount": 211,
+              "kind": "v212",
+              "note": "v213"
+            }
+          ],
+          "save": "v214",
+          "dc": 215,
+          "counted": true,
+          "turnsLeft": 216,
+          "countedAt": 217,
+          "burning": true
+        }
+      },
+      "markable": {
+        "spell": "v218",
+        "who": "v219",
+        "at": "v220",
+        "parts": [
+          {
+            "dice": "v221",
+            "kind": "v222",
+            "note": "v223"
+          }
+        ],
+        "bonuses": [
+          {
+            "name": "v224",
+            "amount": 225,
+            "kind": "v226",
+            "note": "v227"
+          }
+        ],
+        "save": "v228",
+        "dc": 229,
+        "counted": true,
+        "turnsLeft": 230,
+        "countedAt": 231,
+        "burning": true
+      },
+      "extendedTests": [
+        {
+          "id": "v232",
+          "hazard": "v233",
+          "name": "v234",
+          "action": "v235",
+          "required": 236,
+          "noFailureLimit": true,
+          "accepts": [
+            "v237"
+          ],
+          "clockStep": {
+            "every": 238,
+            "rounds": 239
+          },
+          "bands": [
+            {
+              "upTo": 240,
+              "says": "v241"
+            }
+          ],
+          "who": [
+            {
+              "entryId": "v242",
+              "label": "v243"
+            }
+          ],
+          "marks": [
+            {
+              "entryId": "v244",
+              "kind": "v245",
+              "seq": 246
+            }
+          ]
+        }
+      ],
+      "extendedSeq": 301,
+      "extendedTest": {
+        "id": "v248",
+        "hazard": "v249",
+        "name": "v250",
+        "action": "v251",
+        "required": 252,
+        "noFailureLimit": true,
+        "accepts": [
+          "v253"
+        ],
+        "clockStep": {
+          "every": 254,
+          "rounds": 255
+        },
+        "bands": [
+          {
+            "upTo": 256,
+            "says": "v257"
+          }
+        ],
+        "who": [
+          {
+            "entryId": "v258",
+            "label": "v259"
+          }
+        ],
+        "marks": [
+          {
+            "entryId": "v260",
+            "kind": "v261",
+            "seq": 262
+          }
+        ]
+      },
+      "hazardClocks": [
+        {
+          "id": "v263",
+          "hazard": "v264",
+          "nd": 265.5,
+          "objective": "v266",
+          "foresees": "v267",
+          "rounds": 268,
+          "dice": "v269",
+          "rolls": [
+            270
+          ],
+          "elapsed": 271,
+          "adjust": 272
+        }
+      ]
+    }
+  },
+  {
+    "kind": "entry-marked",
+    "payload": {
+      "entryId": "v1",
+      "mark": {
+        "spell": "Flecha Ácida",
+        "who": "Kael",
+        "at": "inicio",
+        "parts": [
+          {
+            "dice": "4d4",
+            "kind": "ácido"
+          }
+        ],
+        "counted": true,
+        "turnsLeft": 2
+      }
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "v1",
+          "label": "v2",
+          "initiative": 3,
+          "type": "v4",
+          "characterId": 5,
+          "monsterId": "v6",
+          "creatureId": 7,
+          "conditions": [
+            "v8"
+          ],
+          "hpHidden": true,
+          "mpHidden": true,
+          "hpCurrent": 9,
+          "hpMax": 10,
+          "mpCurrent": 11,
+          "mpMax": 12,
+          "marks": [
+            {
+              "spell": "v13",
+              "who": "v14",
+              "at": "v15",
+              "parts": [
+                {
+                  "dice": "v16",
+                  "kind": "v17",
+                  "note": "v18"
+                }
+              ],
+              "bonuses": [
+                {
+                  "name": "v19",
+                  "amount": 20,
+                  "kind": "v21",
+                  "note": "v22"
+                }
+              ],
+              "save": "v23",
+              "dc": 24,
+              "counted": true,
+              "turnsLeft": 25,
+              "countedAt": 26,
+              "burning": true
+            },
+            {
+              "spell": "Flecha Ácida",
+              "who": "Kael",
+              "at": "inicio",
+              "parts": [
+                {
+                  "dice": "4d4",
+                  "kind": "ácido"
+                }
+              ],
+              "counted": true,
+              "turnsLeft": 2
+            }
+          ]
+        }
+      ],
+      "round": 4,
+      "turnIndex": 0,
+      "turnsTaken": 5,
+      "scenesSoFar": 27,
+      "pendingAttack": {
+        "attackerEntryId": "v28",
+        "targetEntryId": "v29",
+        "targetTokenId": "v30",
+        "targetLabel": "v31",
+        "weapon": "v32",
+        "roll": 33,
+        "total": 34,
+        "defense": 35,
+        "nonLethal": 36,
+        "boostPowerId": "v37",
+        "boostPm": 38,
+        "boostAddOn": "v39",
+        "ignoredReduction": 40,
+        "boostHitPoints": 41,
+        "boostAgainst": {
+          "chosen": "v42",
+          "targetKind": "v43",
+          "targetRace": "v44"
+        },
+        "charge": "v45",
+        "opensExtra": true,
+        "naturalSource": "v46",
+        "extraOf": "v47",
+        "extraLimit": 48,
+        "extraLimb": "v49",
+        "extraLimbLimit": 50,
+        "opensStyle": "v51",
+        "styleItem": 52,
+        "fullAction": true,
+        "extraIsStyle": true,
+        "extraOtherWeapon": true,
+        "opensUnarmed": true,
+        "extraNeedsUnarmed": true,
+        "impulsiveGuard": true,
+        "followUps": [
+          {
+            "powerId": "v53",
+            "name": "v54",
+            "maneuver": "v55",
+            "on": "v56",
+            "when": "v57",
+            "pm": 58
+          }
+        ],
+        "followUpOf": {
+          "powerId": "v59",
+          "name": "v60",
+          "maneuver": "v61",
+          "on": "v62",
+          "when": "v63",
+          "pm": 64
+        },
+        "paid": {
+          "characterId": 65,
+          "scene": 66,
+          "round": 67,
+          "standard": true,
+          "movement": true,
+          "extraMovement": true,
+          "mana": [
+            "v68"
+          ],
+          "hitPoints": "v69"
+        },
+        "attackerStances": [
+          "v70"
+        ],
+        "targetStances": [
+          "v71"
+        ],
+        "dose": {
+          "itemId": 72,
+          "catalogId": "v73",
+          "name": "v74",
+          "effect": "v75",
+          "spent": true
+        },
+        "situations": [
+          "v76"
+        ],
+        "attackerSituations": [
+          "v77"
+        ],
+        "hit": true,
+        "critical": true,
+        "critRange": 78,
+        "critMult": 79,
+        "ruling": "v80",
+        "damageToRoll": {
+          "dice": [
+            {
+              "count": 81,
+              "faces": 82,
+              "type": "v83"
+            }
+          ],
+          "bonus": 84,
+          "lines": [
+            {
+              "id": "v85",
+              "label": "v86",
+              "source": "v87",
+              "dice": [
+                {
+                  "count": 0,
+                  "faces": 0
+                }
+              ],
+              "bonus": 88
+            }
+          ],
+          "line": "v89"
+        },
+        "damageRolled": true,
+        "rerollsLowDice": true,
+        "damageRerolledFrom": [
+          90
+        ],
+        "extraDice": [
+          {
+            "dice": [
+              91
+            ],
+            "faces": 92,
+            "type": "v93"
+          }
+        ],
+        "melee": true,
+        "unarmed": true,
+        "sneakDice": 94,
+        "dice": [
+          95
+        ],
+        "faces": 96,
+        "rawDamage": 97,
+        "announces": [
+          {
+            "condition": "v98",
+            "note": "v99",
+            "effect": "v100"
+          }
+        ],
+        "criticalExtra": 101,
+        "critExtraIgnoreChance": 102,
+        "absorbed": 103,
+        "damage": 104,
+        "taken": [
+          {
+            "label": "v105",
+            "amount": 106
+          }
+        ],
+        "maneuver": {
+          "kind": "v107",
+          "opposedRoll": 108,
+          "opposed": 109,
+          "margin": 110,
+          "conditionOnAWin": "v111"
+        },
+        "hand": true,
+        "byUserId": 112,
+        "rerolls": [
+          {
+            "name": "v113",
+            "pm": 114,
+            "discarded": 115,
+            "bonus": 116,
+            "natural": true
+          }
+        ],
+        "weaponId": "v117",
+        "frozen": "v118"
+      },
+      "lastSkillTest": {
+        "who": "v119",
+        "skill": "v120",
+        "roll": 121,
+        "modifier": 122,
+        "total": 123,
+        "natural20": true,
+        "natural1": true,
+        "byHand": true,
+        "byUserId": 124,
+        "spends": [
+          {
+            "name": "v125",
+            "bonus": 126,
+            "pm": 127
+          }
+        ],
+        "usedSkill": "v128",
+        "rolls": [
+          129
+        ],
+        "characterId": 130,
+        "rerolls": [
+          {
+            "name": "v131",
+            "pm": 132,
+            "discarded": 133,
+            "bonus": 134,
+            "natural": true
+          }
+        ]
+      },
+      "lastBlast": {
+        "who": "v135",
+        "weapon": "v136",
+        "name": "v137",
+        "attackerEntryId": "v138",
+        "targetEntryId": "v139",
+        "dice": "v140",
+        "rolls": [
+          141
+        ],
+        "total": 142,
+        "byHand": true,
+        "damageType": "v143",
+        "range": "v144",
+        "save": "v145",
+        "dc": 146,
+        "onSave": "v147",
+        "boostId": "v148",
+        "pm": 149,
+        "characterId": 150,
+        "byUserId": 151
+      },
+      "lastSpellCast": {
+        "who": "v152",
+        "spell": "v153",
+        "parts": [
+          {
+            "dice": "v154",
+            "kind": "v155",
+            "note": "v156",
+            "rolls": [
+              157
+            ],
+            "total": 158,
+            "byHand": true,
+            "maximized": true
+          }
+        ],
+        "bonuses": [
+          {
+            "name": "v159",
+            "amount": 160,
+            "kind": "v161",
+            "note": "v162"
+          }
+        ],
+        "vitalShare": 163,
+        "byText": true,
+        "save": "v164",
+        "dc": 165,
+        "range": "v166",
+        "kind": "v167",
+        "moment": "v168",
+        "option": "v169",
+        "charges": 170,
+        "target": "v171",
+        "condition": "v172",
+        "lingering": {
+          "spell": "v173",
+          "who": "v174",
+          "at": "v175",
+          "parts": [
+            {
+              "dice": "v176",
+              "kind": "v177",
+              "note": "v178"
+            }
+          ],
+          "bonuses": [
+            {
+              "name": "v179",
+              "amount": 180,
+              "kind": "v181",
+              "note": "v182"
+            }
+          ],
+          "save": "v183",
+          "dc": 184,
+          "counted": true,
+          "turnsLeft": 185,
+          "countedAt": 186,
+          "burning": true
+        },
+        "characterId": 187,
+        "byUserId": 188
+      },
+      "lastHazard": {
+        "hazard": "v189",
+        "kind": "v190",
+        "bookPage": 191,
+        "exposure": "v192",
+        "parts": [
+          {
+            "dice": "v193",
+            "kind": "v194",
+            "note": "v195",
+            "rolls": [
+              196
+            ],
+            "total": 197,
+            "byHand": true,
+            "maximized": true
+          }
+        ],
+        "save": "v198",
+        "dc": 199,
+        "rounds": 200,
+        "roundsDice": "v201",
+        "roundsRolls": [
+          202
+        ],
+        "lingers": true,
+        "description": "v203",
+        "lingering": {
+          "spell": "v204",
+          "who": "v205",
+          "at": "v206",
+          "parts": [
+            {
+              "dice": "v207",
+              "kind": "v208",
+              "note": "v209"
+            }
+          ],
+          "bonuses": [
+            {
+              "name": "v210",
+              "amount": 211,
+              "kind": "v212",
+              "note": "v213"
+            }
+          ],
+          "save": "v214",
+          "dc": 215,
+          "counted": true,
+          "turnsLeft": 216,
+          "countedAt": 217,
+          "burning": true
+        }
+      },
+      "markable": {
+        "spell": "v218",
+        "who": "v219",
+        "at": "v220",
+        "parts": [
+          {
+            "dice": "v221",
+            "kind": "v222",
+            "note": "v223"
+          }
+        ],
+        "bonuses": [
+          {
+            "name": "v224",
+            "amount": 225,
+            "kind": "v226",
+            "note": "v227"
+          }
+        ],
+        "save": "v228",
+        "dc": 229,
+        "counted": true,
+        "turnsLeft": 230,
+        "countedAt": 231,
+        "burning": true
+      },
+      "extendedTests": [
+        {
+          "id": "v232",
+          "hazard": "v233",
+          "name": "v234",
+          "action": "v235",
+          "required": 236,
+          "noFailureLimit": true,
+          "accepts": [
+            "v237"
+          ],
+          "clockStep": {
+            "every": 238,
+            "rounds": 239
+          },
+          "bands": [
+            {
+              "upTo": 240,
+              "says": "v241"
+            }
+          ],
+          "who": [
+            {
+              "entryId": "v242",
+              "label": "v243"
+            }
+          ],
+          "marks": [
+            {
+              "entryId": "v244",
+              "kind": "v245",
+              "seq": 246
+            }
+          ]
+        }
+      ],
+      "extendedSeq": 301,
+      "extendedTest": {
+        "id": "v248",
+        "hazard": "v249",
+        "name": "v250",
+        "action": "v251",
+        "required": 252,
+        "noFailureLimit": true,
+        "accepts": [
+          "v253"
+        ],
+        "clockStep": {
+          "every": 254,
+          "rounds": 255
+        },
+        "bands": [
+          {
+            "upTo": 256,
+            "says": "v257"
+          }
+        ],
+        "who": [
+          {
+            "entryId": "v258",
+            "label": "v259"
+          }
+        ],
+        "marks": [
+          {
+            "entryId": "v260",
+            "kind": "v261",
+            "seq": 262
+          }
+        ]
+      },
+      "hazardClocks": [
+        {
+          "id": "v263",
+          "hazard": "v264",
+          "nd": 265.5,
+          "objective": "v266",
+          "foresees": "v267",
+          "rounds": 268,
+          "dice": "v269",
+          "rolls": [
+            270
+          ],
+          "elapsed": 271,
+          "adjust": 272
+        }
+      ]
+    }
+  },
+  {
+    "kind": "entry-unmarked",
+    "payload": {
+      "entryId": "v1",
+      "source": "Flecha Ácida"
+    },
+    "after": {
+      "initiative": [
+        {
+          "id": "v1",
+          "label": "v2",
+          "initiative": 3,
+          "type": "v4",
+          "characterId": 5,
+          "monsterId": "v6",
+          "creatureId": 7,
+          "conditions": [
+            "v8"
+          ],
+          "hpHidden": true,
+          "mpHidden": true,
+          "hpCurrent": 9,
+          "hpMax": 10,
+          "mpCurrent": 11,
+          "mpMax": 12,
+          "marks": [
+            {
+              "spell": "v13",
+              "who": "v14",
+              "at": "v15",
+              "parts": [
+                {
+                  "dice": "v16",
+                  "kind": "v17",
+                  "note": "v18"
+                }
+              ],
+              "bonuses": [
+                {
+                  "name": "v19",
+                  "amount": 20,
+                  "kind": "v21",
+                  "note": "v22"
+                }
+              ],
+              "save": "v23",
+              "dc": 24,
+              "counted": true,
+              "turnsLeft": 25,
+              "countedAt": 26,
+              "burning": true
+            }
+          ]
+        }
+      ],
+      "round": 4,
+      "turnIndex": 0,
+      "turnsTaken": 5,
+      "scenesSoFar": 27,
+      "pendingAttack": {
+        "attackerEntryId": "v28",
+        "targetEntryId": "v29",
+        "targetTokenId": "v30",
+        "targetLabel": "v31",
+        "weapon": "v32",
+        "roll": 33,
+        "total": 34,
+        "defense": 35,
+        "nonLethal": 36,
+        "boostPowerId": "v37",
+        "boostPm": 38,
+        "boostAddOn": "v39",
+        "ignoredReduction": 40,
+        "boostHitPoints": 41,
+        "boostAgainst": {
+          "chosen": "v42",
+          "targetKind": "v43",
+          "targetRace": "v44"
+        },
+        "charge": "v45",
+        "opensExtra": true,
+        "naturalSource": "v46",
+        "extraOf": "v47",
+        "extraLimit": 48,
+        "extraLimb": "v49",
+        "extraLimbLimit": 50,
+        "opensStyle": "v51",
+        "styleItem": 52,
+        "fullAction": true,
+        "extraIsStyle": true,
+        "extraOtherWeapon": true,
+        "opensUnarmed": true,
+        "extraNeedsUnarmed": true,
+        "impulsiveGuard": true,
+        "followUps": [
+          {
+            "powerId": "v53",
+            "name": "v54",
+            "maneuver": "v55",
+            "on": "v56",
+            "when": "v57",
+            "pm": 58
+          }
+        ],
+        "followUpOf": {
+          "powerId": "v59",
+          "name": "v60",
+          "maneuver": "v61",
+          "on": "v62",
+          "when": "v63",
+          "pm": 64
+        },
+        "paid": {
+          "characterId": 65,
+          "scene": 66,
+          "round": 67,
+          "standard": true,
+          "movement": true,
+          "extraMovement": true,
+          "mana": [
+            "v68"
+          ],
+          "hitPoints": "v69"
+        },
+        "attackerStances": [
+          "v70"
+        ],
+        "targetStances": [
+          "v71"
+        ],
+        "dose": {
+          "itemId": 72,
+          "catalogId": "v73",
+          "name": "v74",
+          "effect": "v75",
+          "spent": true
+        },
+        "situations": [
+          "v76"
+        ],
+        "attackerSituations": [
+          "v77"
+        ],
+        "hit": true,
+        "critical": true,
+        "critRange": 78,
+        "critMult": 79,
+        "ruling": "v80",
+        "damageToRoll": {
+          "dice": [
+            {
+              "count": 81,
+              "faces": 82,
+              "type": "v83"
+            }
+          ],
+          "bonus": 84,
+          "lines": [
+            {
+              "id": "v85",
+              "label": "v86",
+              "source": "v87",
+              "dice": [
+                {
+                  "count": 0,
+                  "faces": 0
+                }
+              ],
+              "bonus": 88
+            }
+          ],
+          "line": "v89"
+        },
+        "damageRolled": true,
+        "rerollsLowDice": true,
+        "damageRerolledFrom": [
+          90
+        ],
+        "extraDice": [
+          {
+            "dice": [
+              91
+            ],
+            "faces": 92,
+            "type": "v93"
+          }
+        ],
+        "melee": true,
+        "unarmed": true,
+        "sneakDice": 94,
+        "dice": [
+          95
+        ],
+        "faces": 96,
+        "rawDamage": 97,
+        "announces": [
+          {
+            "condition": "v98",
+            "note": "v99",
+            "effect": "v100"
+          }
+        ],
+        "criticalExtra": 101,
+        "critExtraIgnoreChance": 102,
+        "absorbed": 103,
+        "damage": 104,
+        "taken": [
+          {
+            "label": "v105",
+            "amount": 106
+          }
+        ],
+        "maneuver": {
+          "kind": "v107",
+          "opposedRoll": 108,
+          "opposed": 109,
+          "margin": 110,
+          "conditionOnAWin": "v111"
+        },
+        "hand": true,
+        "byUserId": 112,
+        "rerolls": [
+          {
+            "name": "v113",
+            "pm": 114,
+            "discarded": 115,
+            "bonus": 116,
+            "natural": true
+          }
+        ],
+        "weaponId": "v117",
+        "frozen": "v118"
+      },
+      "lastSkillTest": {
+        "who": "v119",
+        "skill": "v120",
+        "roll": 121,
+        "modifier": 122,
+        "total": 123,
+        "natural20": true,
+        "natural1": true,
+        "byHand": true,
+        "byUserId": 124,
+        "spends": [
+          {
+            "name": "v125",
+            "bonus": 126,
+            "pm": 127
+          }
+        ],
+        "usedSkill": "v128",
+        "rolls": [
+          129
+        ],
+        "characterId": 130,
+        "rerolls": [
+          {
+            "name": "v131",
+            "pm": 132,
+            "discarded": 133,
+            "bonus": 134,
+            "natural": true
+          }
+        ]
+      },
+      "lastBlast": {
+        "who": "v135",
+        "weapon": "v136",
+        "name": "v137",
+        "attackerEntryId": "v138",
+        "targetEntryId": "v139",
+        "dice": "v140",
+        "rolls": [
+          141
+        ],
+        "total": 142,
+        "byHand": true,
+        "damageType": "v143",
+        "range": "v144",
+        "save": "v145",
+        "dc": 146,
+        "onSave": "v147",
+        "boostId": "v148",
+        "pm": 149,
+        "characterId": 150,
+        "byUserId": 151
+      },
+      "lastSpellCast": {
+        "who": "v152",
+        "spell": "v153",
+        "parts": [
+          {
+            "dice": "v154",
+            "kind": "v155",
+            "note": "v156",
+            "rolls": [
+              157
+            ],
+            "total": 158,
+            "byHand": true,
+            "maximized": true
+          }
+        ],
+        "bonuses": [
+          {
+            "name": "v159",
+            "amount": 160,
+            "kind": "v161",
+            "note": "v162"
+          }
+        ],
+        "vitalShare": 163,
+        "byText": true,
+        "save": "v164",
+        "dc": 165,
+        "range": "v166",
+        "kind": "v167",
+        "moment": "v168",
+        "option": "v169",
+        "charges": 170,
+        "target": "v171",
+        "condition": "v172",
+        "lingering": {
+          "spell": "v173",
+          "who": "v174",
+          "at": "v175",
+          "parts": [
+            {
+              "dice": "v176",
+              "kind": "v177",
+              "note": "v178"
+            }
+          ],
+          "bonuses": [
+            {
+              "name": "v179",
+              "amount": 180,
+              "kind": "v181",
+              "note": "v182"
+            }
+          ],
+          "save": "v183",
+          "dc": 184,
+          "counted": true,
+          "turnsLeft": 185,
+          "countedAt": 186,
+          "burning": true
+        },
+        "characterId": 187,
+        "byUserId": 188
+      },
+      "lastHazard": {
+        "hazard": "v189",
+        "kind": "v190",
+        "bookPage": 191,
+        "exposure": "v192",
+        "parts": [
+          {
+            "dice": "v193",
+            "kind": "v194",
+            "note": "v195",
+            "rolls": [
+              196
+            ],
+            "total": 197,
+            "byHand": true,
+            "maximized": true
+          }
+        ],
+        "save": "v198",
+        "dc": 199,
+        "rounds": 200,
+        "roundsDice": "v201",
+        "roundsRolls": [
+          202
+        ],
+        "lingers": true,
+        "description": "v203",
+        "lingering": {
+          "spell": "v204",
+          "who": "v205",
+          "at": "v206",
+          "parts": [
+            {
+              "dice": "v207",
+              "kind": "v208",
+              "note": "v209"
+            }
+          ],
+          "bonuses": [
+            {
+              "name": "v210",
+              "amount": 211,
+              "kind": "v212",
+              "note": "v213"
+            }
+          ],
+          "save": "v214",
+          "dc": 215,
+          "counted": true,
+          "turnsLeft": 216,
+          "countedAt": 217,
+          "burning": true
+        }
+      },
+      "markable": {
+        "spell": "v218",
+        "who": "v219",
+        "at": "v220",
+        "parts": [
+          {
+            "dice": "v221",
+            "kind": "v222",
+            "note": "v223"
+          }
+        ],
+        "bonuses": [
+          {
+            "name": "v224",
+            "amount": 225,
+            "kind": "v226",
+            "note": "v227"
+          }
+        ],
+        "save": "v228",
+        "dc": 229,
+        "counted": true,
+        "turnsLeft": 230,
+        "countedAt": 231,
+        "burning": true
+      },
+      "extendedTests": [
+        {
+          "id": "v232",
+          "hazard": "v233",
+          "name": "v234",
+          "action": "v235",
+          "required": 236,
+          "noFailureLimit": true,
+          "accepts": [
+            "v237"
+          ],
+          "clockStep": {
+            "every": 238,
+            "rounds": 239
+          },
+          "bands": [
+            {
+              "upTo": 240,
+              "says": "v241"
+            }
+          ],
+          "who": [
+            {
+              "entryId": "v242",
+              "label": "v243"
+            }
+          ],
+          "marks": [
+            {
+              "entryId": "v244",
+              "kind": "v245",
+              "seq": 246
+            }
+          ]
+        }
+      ],
+      "extendedSeq": 301,
+      "extendedTest": {
+        "id": "v248",
+        "hazard": "v249",
+        "name": "v250",
+        "action": "v251",
+        "required": 252,
+        "noFailureLimit": true,
+        "accepts": [
+          "v253"
+        ],
+        "clockStep": {
+          "every": 254,
+          "rounds": 255
+        },
+        "bands": [
+          {
+            "upTo": 256,
+            "says": "v257"
+          }
+        ],
+        "who": [
+          {
+            "entryId": "v258",
+            "label": "v259"
+          }
+        ],
+        "marks": [
+          {
+            "entryId": "v260",
+            "kind": "v261",
+            "seq": 262
+          }
+        ]
+      },
+      "hazardClocks": [
+        {
+          "id": "v263",
+          "hazard": "v264",
+          "nd": 265.5,
+          "objective": "v266",
+          "foresees": "v267",
+          "rounds": 268,
+          "dice": "v269",
+          "rolls": [
+            270
+          ],
+          "elapsed": 271,
+          "adjust": 272
+        }
+      ]
+    }
   }
 ]

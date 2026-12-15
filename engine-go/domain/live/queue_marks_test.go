@@ -33,11 +33,11 @@ func dueOf(t *testing.T, st *SessionRuntimeState) []DueRoll {
 // deixa marca, ela rola na vez DELE com o dado já aumentado, e a Flecha Ácida conta os dois turnos e sai sozinha.
 func TestTheMarkRollsOnTheMarkedCreaturesTurnAndCountsItsTurns(t *testing.T) {
 	st := combatWithAnOgre()
-	if err := MarkEntry(st, "ogro"); err == nil {
+	if err := appliedTo(st)(MarkEntry(st, "ogro")); err == nil {
 		t.Fatal("marcar sem magia que deixe marca passou")
 	}
 	st.Markable = acidArrow()
-	if err := MarkEntry(st, "ogro"); err != nil {
+	if err := appliedTo(st)(MarkEntry(st, "ogro")); err != nil {
 		t.Fatalf("marcar o ogro: %v", err)
 	}
 	if due := dueOf(t, st); len(due) != 0 {
@@ -60,10 +60,10 @@ func TestTheMarkRollsOnTheMarkedCreaturesTurnAndCountsItsTurns(t *testing.T) {
 	}
 
 	t.Run("o mestre tira a marca", func(t *testing.T) {
-		if err := MarkEntry(st, "ogro"); err != nil {
+		if err := appliedTo(st)(MarkEntry(st, "ogro")); err != nil {
 			t.Fatalf("marcar de novo: %v", err)
 		}
-		if err := UnmarkEntry(st, "ogro", "Flecha Ácida"); err != nil {
+		if err := appliedTo(st)(UnmarkEntry(st, "ogro", "Flecha Ácida")); err != nil {
 			t.Fatalf("tirar a marca: %v", err)
 		}
 		if marks := st.Initiative[1].Marks; len(marks) != 0 {
@@ -102,7 +102,7 @@ func TestTheBurningConditionRollsAndTheLanceReplacesItsDie(t *testing.T) {
 func TestRewindingTheTurnDoesNotSpendAnotherTurnOfTheMark(t *testing.T) {
 	st := combatWithAnOgre()
 	st.Markable = acidArrow()
-	if err := MarkEntry(st, "ogro"); err != nil {
+	if err := appliedTo(st)(MarkEntry(st, "ogro")); err != nil {
 		t.Fatalf("marcar o ogro: %v", err)
 	}
 	AdvanceTurn(st) // a vez do ogro: 2 → 1
