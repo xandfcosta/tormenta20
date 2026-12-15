@@ -767,10 +767,10 @@
     }
   },
   {
-    "kind": "switch-turned-on",
+    "kind": "conditional-turned-on",
     "recordedAt": "2026-12-01T12:00:00.000Z",
     "payload": {
-      "switch": "ritual"
+      "conditional": "ritual"
     },
     "after": {
       "active_effects": [
@@ -806,10 +806,10 @@
     }
   },
   {
-    "kind": "switch-turned-on",
+    "kind": "conditional-turned-on",
     "recordedAt": "2026-12-01T12:01:00.000Z",
     "payload": {
-      "switch": "desarmado"
+      "conditional": "desarmado"
     },
     "after": {
       "active_effects": [
@@ -849,10 +849,10 @@
     }
   },
   {
-    "kind": "switch-turned-off",
+    "kind": "conditional-turned-off",
     "recordedAt": "2026-12-01T12:02:00.000Z",
     "payload": {
-      "switch": "ritual"
+      "conditional": "ritual"
     },
     "after": {
       "active_effects": [
@@ -888,13 +888,13 @@
     }
   },
   {
-    "kind": "switches-expired",
+    "kind": "conditionals-expired",
     "recordedAt": "2026-12-01T12:03:00.000Z",
     "payload": {
       "ends": [
         "turn"
       ],
-      "switches": [
+      "conditionals": [
         "desarmado"
       ]
     },

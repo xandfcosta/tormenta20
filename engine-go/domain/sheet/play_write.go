@@ -9,34 +9,34 @@ import (
 	"t20engine/infra/db/sqlcgen"
 )
 
-// OS GESTOS DOS INTERRUPTORES, DOS USOS E DAS POSTURAS decidem aqui o fato, lendo a ficha pela transação do
+// OS GESTOS DOS SITUACIONAIS, DOS USOS E DAS POSTURAS decidem aqui o fato, lendo a ficha pela transação do
 // gesto. O fato é só o que muda: ligar o que já está ligado e desligar o que não está não aconteceram no jogo.
 
-// TurnSwitchOn liga o interruptor `key` na ficha.
+// TurnConditionalOn liga o situacional `key` na ficha.
 //
-//	sheet.TurnSwitchOn(ctx, q, id, engine.FlagGroupID("estilo-de-duas-armas"))
-func TurnSwitchOn(ctx context.Context, q *sqlcgen.Queries, characterID int64, key string) error {
-	on, err := switchesOn(ctx, q, characterID)
+//	sheet.TurnConditionalOn(ctx, q, id, engine.FlagGroupID("estilo-de-duas-armas"))
+func TurnConditionalOn(ctx context.Context, q *sqlcgen.Queries, characterID int64, key string) error {
+	on, err := conditionalsOn(ctx, q, characterID)
 	if err != nil || slices.Contains(on, key) {
 		return err
 	}
-	return recordCharacterFacts(ctx, q, characterID, SwitchTurnedOn{Switch: key})
+	return recordCharacterFacts(ctx, q, characterID, ConditionalTurnedOn{Conditional: key})
 }
 
-// TurnSwitchOff desliga o interruptor `key` da ficha.
-func TurnSwitchOff(ctx context.Context, q *sqlcgen.Queries, characterID int64, key string) error {
-	on, err := switchesOn(ctx, q, characterID)
+// TurnConditionalOff desliga o situacional `key` da ficha.
+func TurnConditionalOff(ctx context.Context, q *sqlcgen.Queries, characterID int64, key string) error {
+	on, err := conditionalsOn(ctx, q, characterID)
 	if err != nil || !slices.Contains(on, key) {
 		return err
 	}
-	return recordCharacterFacts(ctx, q, characterID, SwitchTurnedOff{Switch: key})
+	return recordCharacterFacts(ctx, q, characterID, ConditionalTurnedOff{Conditional: key})
 }
 
-// ExpireSwitches desliga, dos interruptores `keys`, os que estão ligados, porque as durações `ends` acabaram.
+// ExpireConditionals desliga, dos situacionais `keys`, os que estão ligados, porque as durações `ends` acabaram.
 //
-//	sheet.ExpireSwitches(ctx, q, id, []string{engine.SwitchEndsTurn}, catalogs.SwitchesEndingAt(engine.SwitchEndsTurn))
-func ExpireSwitches(ctx context.Context, q *sqlcgen.Queries, characterID int64, ends, keys []string) error {
-	on, err := switchesOn(ctx, q, characterID)
+//	sheet.ExpireConditionals(ctx, q, id, []string{engine.SwitchEndsTurn}, catalogs.SwitchesEndingAt(engine.SwitchEndsTurn))
+func ExpireConditionals(ctx context.Context, q *sqlcgen.Queries, characterID int64, ends, keys []string) error {
+	on, err := conditionalsOn(ctx, q, characterID)
 	if err != nil {
 		return err
 	}
@@ -49,13 +49,13 @@ func ExpireSwitches(ctx context.Context, q *sqlcgen.Queries, characterID int64, 
 	if len(gone) == 0 {
 		return nil
 	}
-	return recordCharacterFacts(ctx, q, characterID, SwitchesExpired{Ends: ends, Switches: gone})
+	return recordCharacterFacts(ctx, q, characterID, ConditionalsExpired{Ends: ends, Conditionals: gone})
 }
 
-func switchesOn(ctx context.Context, q *sqlcgen.Queries, characterID int64) ([]string, error) {
+func conditionalsOn(ctx context.Context, q *sqlcgen.Queries, characterID int64) ([]string, error) {
 	on, err := q.ListCharacterConditionals(ctx, characterID)
 	if err != nil {
-		return nil, fmt.Errorf("ler os interruptores da ficha %d: %w", characterID, err)
+		return nil, fmt.Errorf("ler os situacionais da ficha %d: %w", characterID, err)
 	}
 	return on, nil
 }
@@ -93,19 +93,19 @@ func ResetPowerUses(ctx context.Context, q *sqlcgen.Queries, characterID int64, 
 	return recordCharacterFacts(ctx, q, characterID, PowerUsesReset{Scope: scope, PowerIDs: powers})
 }
 
-// EnterStance põe a postura em pé, com os degraus e o PM pago, e liga o interruptor dela.
+// EnterStance põe a postura em pé, com os degraus e o PM pago, e liga o situacional dela.
 func EnterStance(ctx context.Context, q *sqlcgen.Queries, characterID int64, flag string, steps, pmPaid int64) error {
 	return recordCharacterFacts(ctx, q, characterID, StanceEntered{Flag: flag, Steps: steps, PmPaid: pmPaid})
 }
 
-// LeaveStance encerra a postura e desliga o interruptor dela. A postura que não está em pé, com o interruptor
+// LeaveStance encerra a postura e desliga o situacional dela. A postura que não está em pé, com o situacional
 // desligado, não tem o que encerrar.
 func LeaveStance(ctx context.Context, q *sqlcgen.Queries, characterID int64, flag string) error {
 	standing, err := standingStances(ctx, q, characterID)
 	if err != nil {
 		return err
 	}
-	on, err := switchesOn(ctx, q, characterID)
+	on, err := conditionalsOn(ctx, q, characterID)
 	if err != nil {
 		return err
 	}
@@ -115,7 +115,7 @@ func LeaveStance(ctx context.Context, q *sqlcgen.Queries, characterID int64, fla
 	return recordCharacterFacts(ctx, q, characterID, StanceLeft{Flag: flag})
 }
 
-// DropStances derruba as posturas em pé, com os interruptores delas: o fim da cena e o descanso.
+// DropStances derruba as posturas em pé, com os situacionais delas: o fim da cena e o descanso.
 func DropStances(ctx context.Context, q *sqlcgen.Queries, characterID int64) error {
 	standing, err := standingStances(ctx, q, characterID)
 	if err != nil || len(standing) == 0 {

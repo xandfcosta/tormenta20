@@ -147,8 +147,8 @@ func (s Scopes) clearScenePlay(ctx context.Context, characterID int64) error {
 	for _, end := range ends {
 		switches = append(switches, s.catalogs.SwitchesEndingAt(end)...)
 	}
-	if err := sheet.ExpireSwitches(ctx, s.gestureTx.Queries(ctx), characterID, ends, switches); err != nil {
-		return fmt.Errorf("desligar os interruptores de vez do personagem %d: %w", characterID, err)
+	if err := sheet.ExpireConditionals(ctx, s.gestureTx.Queries(ctx), characterID, ends, switches); err != nil {
+		return fmt.Errorf("desligar os situacionais de vez do personagem %d: %w", characterID, err)
 	}
 	if err := sheet.ResetPowerUses(ctx, s.gestureTx.Queries(ctx), characterID, "scene"); err != nil {
 		return fmt.Errorf("zerar os usos de cena do personagem %d: %w", characterID, err)

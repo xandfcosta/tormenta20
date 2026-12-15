@@ -243,7 +243,7 @@ func (st *Store) Aim(
 				return nil, err
 			}
 			if alsoSwitches != "" {
-				if err := sheet.TurnSwitchOn(ctx, st.gestureTx.Queries(ctx), characterID, alsoSwitches); err != nil {
+				if err := sheet.TurnConditionalOn(ctx, st.gestureTx.Queries(ctx), characterID, alsoSwitches); err != nil {
 					return nil, err
 				}
 			}

@@ -281,9 +281,9 @@ func (v sheetVitals) ExpireTurnEffects(ctx context.Context, charID int64) error 
 
 // turnSwitchesOff desliga os interruptores de poder geral que acabam neste momento (p233).
 func (v sheetVitals) turnSwitchesOff(ctx context.Context, charID int64, end string) error {
-	if err := sheet.ExpireSwitches(ctx, v.gestureTx.Queries(ctx), charID, []string{end},
+	if err := sheet.ExpireConditionals(ctx, v.gestureTx.Queries(ctx), charID, []string{end},
 		v.catalogs().SwitchesEndingAt(end)); err != nil {
-		return fmt.Errorf("desligar os interruptores que acabam em %s da ficha %d: %w", end, charID, err)
+		return fmt.Errorf("desligar os situacionais que acabam em %s da ficha %d: %w", end, charID, err)
 	}
 	return nil
 }

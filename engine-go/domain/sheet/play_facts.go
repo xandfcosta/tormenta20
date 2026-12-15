@@ -5,54 +5,54 @@ import (
 	"t20engine/infra/db"
 )
 
-// OS FATOS DO QUE A FICHA LIGA E CONTA: os interruptores (os condicionais: o situacional, a declaração, o ritual),
-// os usos de poder com limite, e as posturas. A postura leva o interruptor dela, porque um não existe sem o outro.
+// OS FATOS DO QUE A FICHA LIGA E CONTA: os situacionais (o que o jogador liga, a declaração de usar, o ritual),
+// os usos de poder com limite, e as posturas. A postura leva o situacional dela, porque um não existe sem o outro.
 
-// SwitchTurnedOn é um interruptor ligado na ficha.
-type SwitchTurnedOn struct {
-	Switch string `json:"switch"`
+// ConditionalTurnedOn é um situacional ligado na ficha.
+type ConditionalTurnedOn struct {
+	Conditional string `json:"conditional"`
 }
 
-func (SwitchTurnedOn) FactKind() string { return "switch-turned-on" }
+func (ConditionalTurnedOn) FactKind() string { return "conditional-turned-on" }
 
-func (f SwitchTurnedOn) rowChanges(id int64) []db.RowChange {
-	return []db.RowChange{switchRow(id, f.Switch)}
+func (f ConditionalTurnedOn) rowChanges(id int64) []db.RowChange {
+	return []db.RowChange{conditionalRow(id, f.Conditional)}
 }
 
-// SwitchTurnedOff é um interruptor que alguém desligou: o jogador, a conjuração que gasta o ritual.
-type SwitchTurnedOff struct {
-	Switch string `json:"switch"`
+// ConditionalTurnedOff é um situacional que alguém desligou: o jogador, a conjuração que gasta o ritual.
+type ConditionalTurnedOff struct {
+	Conditional string `json:"conditional"`
 }
 
-func (SwitchTurnedOff) FactKind() string { return "switch-turned-off" }
+func (ConditionalTurnedOff) FactKind() string { return "conditional-turned-off" }
 
-func (f SwitchTurnedOff) rowChanges(id int64) []db.RowChange {
-	return []db.RowChange{switchGone(id, f.Switch)}
+func (f ConditionalTurnedOff) rowChanges(id int64) []db.RowChange {
+	return []db.RowChange{conditionalGone(id, f.Conditional)}
 }
 
-// SwitchesExpired são os interruptores cuja duração acabou — o fim da vez, a própria vez de volta, a cena —, com
+// ConditionalsExpired são os situacionais cuja duração acabou — o fim da vez, a própria vez de volta, a cena —, com
 // as durações que acabaram.
-type SwitchesExpired struct {
-	Ends     []string `json:"ends"`
-	Switches []string `json:"switches"`
+type ConditionalsExpired struct {
+	Ends         []string `json:"ends"`
+	Conditionals []string `json:"conditionals"`
 }
 
-func (SwitchesExpired) FactKind() string { return "switches-expired" }
+func (ConditionalsExpired) FactKind() string { return "conditionals-expired" }
 
-func (f SwitchesExpired) rowChanges(id int64) []db.RowChange {
-	changes := make([]db.RowChange, 0, len(f.Switches))
-	for _, key := range f.Switches {
-		changes = append(changes, switchGone(id, key))
+func (f ConditionalsExpired) rowChanges(id int64) []db.RowChange {
+	changes := make([]db.RowChange, 0, len(f.Conditionals))
+	for _, key := range f.Conditionals {
+		changes = append(changes, conditionalGone(id, key))
 	}
 	return changes
 }
 
-func switchRow(id int64, key string) db.RowChange {
+func conditionalRow(id int64, key string) db.RowChange {
 	return db.PutRow("character_conditionals", map[string]any{"characterId": id, "conditionalId": key},
 		"characterId", "conditionalId")
 }
 
-func switchGone(id int64, key string) db.RowChange {
+func conditionalGone(id int64, key string) db.RowChange {
 	return db.DeleteRow("character_conditionals", map[string]any{"characterId": id, "conditionalId": key})
 }
 
@@ -89,7 +89,7 @@ func (f PowerUsesReset) rowChanges(id int64) []db.RowChange {
 }
 
 // StanceEntered é a postura em pé, com os degraus escolhidos e o PM pago para entrar — o que sair não devolve —,
-// e o interruptor dela ligado.
+// e o situacional dela ligado.
 type StanceEntered struct {
 	Flag   string `json:"flag"`
 	Steps  int64  `json:"steps"`
@@ -102,11 +102,11 @@ func (f StanceEntered) rowChanges(id int64) []db.RowChange {
 	return []db.RowChange{
 		db.PutRow("character_stances",
 			map[string]any{"characterId": id, "flag": f.Flag, "steps": f.Steps, "pmPaid": f.PmPaid}, "characterId", "flag"),
-		switchRow(id, engine.FlagGroupID(f.Flag)),
+		conditionalRow(id, engine.FlagGroupID(f.Flag)),
 	}
 }
 
-// StanceLeft é a postura que o personagem encerrou, com o interruptor dela.
+// StanceLeft é a postura que o personagem encerrou, com o situacional dela.
 type StanceLeft struct {
 	Flag string `json:"flag"`
 }
@@ -115,7 +115,7 @@ func (StanceLeft) FactKind() string { return "stance-left" }
 
 func (f StanceLeft) rowChanges(id int64) []db.RowChange { return stancesGone(id, []string{f.Flag}) }
 
-// StancesDropped são as posturas que o fim da cena ou o descanso derrubou, com os interruptores delas.
+// StancesDropped são as posturas que o fim da cena ou o descanso derrubou, com os situacionais delas.
 type StancesDropped struct {
 	Flags []string `json:"flags"`
 }
@@ -129,7 +129,7 @@ func stancesGone(id int64, flags []string) []db.RowChange {
 	for _, flag := range flags {
 		changes = append(changes,
 			db.DeleteRow("character_stances", map[string]any{"characterId": id, "flag": flag}),
-			switchGone(id, engine.FlagGroupID(flag)))
+			conditionalGone(id, engine.FlagGroupID(flag)))
 	}
 	return changes
 }
