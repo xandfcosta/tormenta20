@@ -4565,18 +4565,6 @@ func (q *Queries) MarkOversizedWeapon(ctx context.Context, itemid int64) error {
 	return err
 }
 
-const nextActiveEffectID = `-- name: NextActiveEffectID :one
-SELECT CAST(COALESCE(MAX(id), 0) + 1 AS INTEGER) FROM active_effects
-`
-
-// The id a recreated pool takes when its receipt predates the id it had.
-func (q *Queries) NextActiveEffectID(ctx context.Context) (int64, error) {
-	row := q.queryRow(ctx, q.nextActiveEffectIDStmt, nextActiveEffectID)
-	var column_1 int64
-	err := row.Scan(&column_1)
-	return column_1, err
-}
-
 const oversizedWeaponsOfCharacter = `-- name: OversizedWeaponsOfCharacter :many
 SELECT o.itemId
 FROM character_oversized_weapons o

@@ -140,10 +140,6 @@ INSERT INTO active_effects (id, characterId, source, catalogId, scope, modifiers
 VALUES (?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (id) DO UPDATE SET modifiers = excluded.modifiers, source = excluded.source;
 
--- name: NextActiveEffectID :one
--- The id a recreated pool takes when its receipt predates the id it had.
-SELECT CAST(COALESCE(MAX(id), 0) + 1 AS INTEGER) FROM active_effects;
-
 -- name: UpdateActiveEffect :exec
 -- The one row a spell leaves on a sheet takes the duration of the latest gesture,
 -- and the modifiers it brings (see writeSpellEffect).

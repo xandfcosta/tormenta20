@@ -60,37 +60,9 @@ func TestTheTempPoolsChangeWithAFactAndTheEmptiedOneComesBackAsItWas(t *testing.
 		t.Errorf("as poças devolvidas não voltaram como eram:\nantes:  %+v\ndepois: %+v", effects, back)
 	}
 
-	// O RECIBO DE ANTES DO ID: o golpe pendente na hora do deploy guarda a poça sem o id dela, e ela volta no id
-	// seguinte ao maior.
-	inGesture("perder 8 PV de novo", func(ctx context.Context) (err error) {
-		_, _, hpReceipt, err = vitals.LoseHitPointsKeepingReceipt(ctx, f.charID, 8)
-		return err
-	})
-	var old map[string]any
-	if err := json.Unmarshal(hpReceipt, &old); err != nil {
-		t.Fatal(err)
-	}
-	for _, pool := range old["temp"].([]any) {
-		delete(pool.(map[string]any), "effectId")
-		delete(pool.(map[string]any), "createdAt")
-	}
-	oldReceipt, _ := json.Marshal(old)
-	inGesture("devolver os PV pelo recibo antigo", func(ctx context.Context) error {
-		_, _, err := vitals.GiveHitPointsBack(ctx, f.charID, oldReceipt)
-		return err
-	})
-	again, err := f.s.queries.ListActiveEffectsByCharacter(t.Context(), f.charID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if ids := []int64{again[0].ID, again[1].ID}; !slices.Equal(ids, []int64{2, 3}) {
-		t.Errorf("a poça do recibo antigo voltou nos ids %v; o PM fica no 2, e o PV volta no 3, o seguinte ao maior", ids)
-	}
-
 	kinds := characterTimelineReplaysToTheStoredSheet(t, f, func(int64, string) {})
 	want := []string{"character-genesis", "damage-set", "temp-pools-drained", "temp-pool-restored", "damage-set",
-		"temp-pools-drained", "temp-pool-restored", "damage-set", "temp-pools-drained", "temp-pool-restored",
-		"damage-set"}
+		"temp-pools-drained", "temp-pool-restored"}
 	if !slices.Equal(kinds, want) {
 		t.Fatalf("a linha do tempo tem\n%v\nwant\n%v", kinds, want)
 	}

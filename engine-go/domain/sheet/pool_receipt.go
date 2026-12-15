@@ -24,11 +24,10 @@ type PoolReceipt struct {
 }
 
 // DrainedPool é o que saiu de uma poça, com a linha como ela estava, porque a poça que esvazia é apagada, e ela
-// volta como era: os campos, o id e o createdAt dela. O recibo gravado antes de ele guardar o id volta no id
-// seguinte ao maior, com o carimbo de agora.
+// volta como era: os campos, o id e o createdAt dela.
 type DrainedPool struct {
-	EffectID  int64  `json:"effectId,omitempty"`
-	CreatedAt string `json:"createdAt,omitempty"`
+	EffectID  int64  `json:"effectId"`
+	CreatedAt string `json:"createdAt"`
 	Source    string `json:"source"`
 	CatalogID string `json:"catalogId"`
 	Scope     string `json:"scope"`
@@ -121,11 +120,8 @@ func restoreTempPool(
 	case at >= 0:
 		pool.ID, pool.Source, pool.CreatedAt = effects[at].ID, effects[at].Source, effects[at].Createdat
 	case pool.ID == 0:
-		next, err := q.NextActiveEffectID(ctx)
-		if err != nil {
-			return fmt.Errorf("achar o id da poça de %s que volta: %w", drained.CatalogID, err)
-		}
-		pool.ID, pool.CreatedAt = next, dbvalue.NowISO()
+		return fmt.Errorf("o recibo da poça %s (%s) não diz o id que ela tinha, e ela não tem onde voltar",
+			drained.CatalogID, drained.Scope)
 	}
 	return recordCharacterFacts(ctx, q, characterID, TempPoolRestored{Pool: pool, At: dbvalue.NowISO()})
 }

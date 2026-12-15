@@ -504,9 +504,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.markOversizedWeaponStmt, err = db.PrepareContext(ctx, markOversizedWeapon); err != nil {
 		return nil, fmt.Errorf("error preparing query MarkOversizedWeapon: %w", err)
 	}
-	if q.nextActiveEffectIDStmt, err = db.PrepareContext(ctx, nextActiveEffectID); err != nil {
-		return nil, fmt.Errorf("error preparing query NextActiveEffectID: %w", err)
-	}
 	if q.oversizedWeaponsOfCharacterStmt, err = db.PrepareContext(ctx, oversizedWeaponsOfCharacter); err != nil {
 		return nil, fmt.Errorf("error preparing query OversizedWeaponsOfCharacter: %w", err)
 	}
@@ -1474,11 +1471,6 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing markOversizedWeaponStmt: %w", cerr)
 		}
 	}
-	if q.nextActiveEffectIDStmt != nil {
-		if cerr := q.nextActiveEffectIDStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing nextActiveEffectIDStmt: %w", cerr)
-		}
-	}
 	if q.oversizedWeaponsOfCharacterStmt != nil {
 		if cerr := q.oversizedWeaponsOfCharacterStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing oversizedWeaponsOfCharacterStmt: %w", cerr)
@@ -1948,7 +1940,6 @@ type Queries struct {
 	liveSessionsForUserStmt               *sql.Stmt
 	markItemMadeByOwnerStmt               *sql.Stmt
 	markOversizedWeaponStmt               *sql.Stmt
-	nextActiveEffectIDStmt                *sql.Stmt
 	oversizedWeaponsOfCharacterStmt       *sql.Stmt
 	oversizedWeaponsOfCharactersStmt      *sql.Stmt
 	recordAccountInviteUseStmt            *sql.Stmt
@@ -2169,7 +2160,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		liveSessionsForUserStmt:               q.liveSessionsForUserStmt,
 		markItemMadeByOwnerStmt:               q.markItemMadeByOwnerStmt,
 		markOversizedWeaponStmt:               q.markOversizedWeaponStmt,
-		nextActiveEffectIDStmt:                q.nextActiveEffectIDStmt,
 		oversizedWeaponsOfCharacterStmt:       q.oversizedWeaponsOfCharacterStmt,
 		oversizedWeaponsOfCharactersStmt:      q.oversizedWeaponsOfCharactersStmt,
 		recordAccountInviteUseStmt:            q.recordAccountInviteUseStmt,
