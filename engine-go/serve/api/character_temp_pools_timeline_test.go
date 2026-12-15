@@ -61,8 +61,8 @@ func TestTheTempPoolsChangeWithAFactAndTheEmptiedOneComesBackAsItWas(t *testing.
 	}
 
 	kinds := characterTimelineReplaysToTheStoredSheet(t, f, func(int64, string) {})
-	want := []string{"character-genesis", "damage-set", "temp-pools-drained", "temp-pool-restored", "damage-set",
-		"temp-pools-drained", "temp-pool-restored"}
+	want := []string{"character-genesis", "effect-applied", "effect-applied", "damage-set", "temp-pools-drained",
+		"temp-pool-restored", "damage-set", "temp-pools-drained", "temp-pool-restored"}
 	if !slices.Equal(kinds, want) {
 		t.Fatalf("a linha do tempo tem\n%v\nwant\n%v", kinds, want)
 	}

@@ -1,6 +1,7 @@
 package character
 
 import (
+	"context"
 	"os"
 	"reflect"
 	"testing"
@@ -11,12 +12,14 @@ import (
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/db/testdb"
+	"t20engine/infra/journal"
 )
 
 func TestMain(m *testing.M) { os.Exit(testdb.Run(m)) }
 
-// sheetWithoutEffects é uma ficha gravada num banco virgem, pronta para receber efeitos.
-func sheetWithoutEffects(t *testing.T) (*sqlcgen.Queries, int64) {
+// sheetWithoutEffects é uma ficha gravada num banco virgem, pronta para receber efeitos, e o gesto desse banco: o
+// fato do efeito só se grava dentro de um.
+func sheetWithoutEffects(t *testing.T) (*sqlcgen.Queries, journal.GestureTx, int64) {
 	t.Helper()
 	database, err := db.Open(testdb.Fresh(t))
 	if err != nil {
@@ -39,7 +42,7 @@ func sheetWithoutEffects(t *testing.T) (*sqlcgen.Queries, int64) {
 	if err != nil {
 		t.Fatalf("criar a ficha: %v", err)
 	}
-	return q, id
+	return q, journal.NewGestureTx(database, q), id
 }
 
 // effectsOf são as linhas em vigor da ficha como a ficha as lê.
@@ -61,10 +64,13 @@ var hasteBonus = []engine.Modifier{{
 // duração, os modificadores gravados ficam quando ele não traz nenhum, e a linha que o Conjurar tocou é a que a
 // ficha sustenta. A ordem dos gestos não importa; o que importa é o que cada um pede.
 func TestTheSpellEffectIsOneRowPerSpell(t *testing.T) {
-	q, id := sheetWithoutEffects(t)
+	q, gestureTx, id := sheetWithoutEffects(t)
 	write := func(spellID string, w spellEffectWrite) {
 		t.Helper()
-		if _, err := writeSpellEffect(t.Context(), q, id, spellID, w); err != nil {
+		if err := gestureTx.Do(t.Context(), "gravar "+spellID, func(ctx context.Context) error {
+			_, err := writeSpellEffect(ctx, gestureTx.Queries(ctx), id, spellID, w)
+			return err
+		}); err != nil {
 			t.Fatalf("gravar %s %+v: %v", spellID, w, err)
 		}
 	}

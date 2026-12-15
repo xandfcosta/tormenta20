@@ -7,7 +7,6 @@ import (
 
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -21,6 +20,8 @@ type spellEffectWrite struct {
 	// ficha sustenta a linha (`EffectDTO.Sustaining`), e o que o dado da vez e a ação da magia leem.
 	Cast     bool
 	Augments []sheet.AugmentPick
+	// Charges são as cargas com que a conjuração abre a magia que as conta; zero na que não conta.
+	Charges int
 }
 
 // writeSpellEffect é a ÚNICA escrita do efeito de uma magia numa ficha, e devolve o id da linha.
@@ -50,41 +51,37 @@ func writeSpellEffect(
 			break
 		}
 	}
-	var effectID int64
-	if found == nil {
-		opened, err := q.UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
-			Characterid: characterID, Source: "spell", Catalogid: spellID, Scope: w.Scope,
-			Modifiers: sheet.ModifiersColumn(w.Modifiers), Createdat: dbvalue.NowISO(),
-		})
-		if err != nil {
-			return 0, fmt.Errorf("abrir %q (%s) na ficha %d: %w", spellID, w.Scope, characterID, err)
+	applied := sheet.EffectApplied{Effect: sheet.EffectRow{
+		Source: "spell", CatalogID: spellID, Scope: w.Scope, Modifiers: sheet.ModifiersColumn(w.Modifiers),
+	}}
+	if found != nil {
+		applied.Effect = sheet.EffectRow{
+			ID: found.ID, Source: found.Source, CatalogID: found.Catalogid, Scope: w.Scope, Modifiers: found.Modifiers,
+			CreatedAt: found.Createdat,
 		}
-		effectID = opened.ID
-	} else {
-		modifiers := found.Modifiers
 		if w.Modifiers != nil {
-			modifiers = sheet.ModifiersColumn(w.Modifiers)
+			applied.Effect.Modifiers = sheet.ModifiersColumn(w.Modifiers)
 		}
-		if err := q.UpdateActiveEffect(ctx, sqlcgen.UpdateActiveEffectParams{
-			Scope: w.Scope, Modifiers: modifiers, ID: found.ID,
-		}); err != nil {
-			return 0, fmt.Errorf("gravar %q (%s) na ficha %d: %w", spellID, w.Scope, characterID, err)
+	}
+	if w.Cast {
+		augments := w.Augments
+		if augments == nil {
+			augments = []sheet.AugmentPick{}
 		}
-		effectID = found.ID
+		written, err := json.Marshal(augments)
+		if err != nil {
+			return 0, err
+		}
+		picked := string(written)
+		applied.Augments = &picked
 	}
-	if !w.Cast {
-		return effectID, nil
+	if w.Charges > 0 {
+		charges := int64(w.Charges)
+		applied.Charges = &charges
 	}
-	augments := w.Augments
-	if augments == nil {
-		augments = []sheet.AugmentPick{}
-	}
-	written, err := json.Marshal(augments)
+	row, err := sheet.RecordEffect(ctx, q, characterID, applied)
 	if err != nil {
-		return 0, err
+		return 0, fmt.Errorf("gravar %q (%s) na ficha %d: %w", spellID, w.Scope, characterID, err)
 	}
-	if err := q.SaveEffectCastAugments(ctx, sqlcgen.SaveEffectCastAugmentsParams{Effectid: effectID, Augments: string(written)}); err != nil {
-		return 0, fmt.Errorf("gravar a conjuração do efeito %d: %w", effectID, err)
-	}
-	return effectID, nil
+	return row.ID, nil
 }

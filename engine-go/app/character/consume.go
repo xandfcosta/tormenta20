@@ -11,8 +11,6 @@ import (
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db"
-	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -92,22 +90,18 @@ func (p Plays) Consume(
 	var pools sheet.Pools
 	err = p.gestureTx.Do(ctx, "o consumo de "+cat.Name, func(ctx context.Context) error {
 		q := p.gestureTx.Queries(ctx)
-		now := dbvalue.NowISO()
 		if wantsEffectRow(spec) {
-			eff, err := q.CreateActiveEffect(ctx, sqlcgen.CreateActiveEffectParams{
-				Characterid: row.ID, Catalogid: cat.ID, Scope: spec.Scope,
-				Modifiers: sheet.ModifiersColumn(engine.ModifiersFromBook(spec.Modifiers)), Createdat: now,
+			eff, err := sheet.OpenEffect(ctx, q, row.ID, sheet.EffectLine{
+				Source: "consumable", CatalogID: cat.ID, Scope: spec.Scope,
+				Modifiers: sheet.ModifiersColumn(engine.ModifiersFromBook(spec.Modifiers)),
 			})
-			if db.IsUniqueViolation(err) {
+			if errors.Is(err, sheet.ErrEffectAlreadyOpen) {
 				return ErrDailyPortion
 			}
 			if err != nil {
 				return fmt.Errorf("gravar o efeito de %q: %w", cat.Name, err)
 			}
-			effect = &sheet.EffectDTO{
-				ID: eff.ID, CatalogID: eff.Catalogid, Scope: eff.Scope,
-				Modifiers: sheet.StoredModifiersOf(eff.Modifiers), CreatedAt: eff.Createdat,
-			}
+			effect = &eff
 		}
 
 		if item.Quantity > 1 {

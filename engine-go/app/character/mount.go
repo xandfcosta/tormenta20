@@ -2,7 +2,6 @@ package character
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"slices"
@@ -24,19 +23,17 @@ func (p Plays) Mount(ctx context.Context, row sqlcgen.Character, dto sheet.Chara
 	if refusal := world.MountRefusal(ec, key); refusal != "" {
 		return errors.New(refusal)
 	}
-	// A montaria CHAMADA sai com o efeito que a chamou, e o "montado" vai junto, em cascata no banco: o fim da cena,
-	// o descanso e o Tirar não precisam lembrar de desmontar.
-	var presence sql.NullInt64
+	// A montaria CHAMADA sai com o efeito que a chamou, e quem tira o efeito grava o desmontar junto: o fim da cena,
+	// o descanso e o Tirar não precisam lembrar dele.
+	var presence *int64
 	if called := world.MountPresence(ec, key); called != "" {
 		at := slices.IndexFunc(dto.ActiveEffects, func(e sheet.EffectDTO) bool { return e.CatalogID == called })
 		if at < 0 {
 			return fmt.Errorf("a montaria %q é chamada por %q, e a ficha %d não tem o efeito dela", key, called, row.ID)
 		}
-		presence = sql.NullInt64{Int64: dto.ActiveEffects[at].ID, Valid: true}
+		presence = &dto.ActiveEffects[at].ID
 	}
-	if err := p.gestureTx.Queries(ctx).SaveCharacterMount(ctx, sqlcgen.SaveCharacterMountParams{
-		Characterid: row.ID, Partner: key, Presenceeffectid: presence,
-	}); err != nil {
+	if err := sheet.Mount(ctx, p.gestureTx.Queries(ctx), row.ID, key, presence); err != nil {
 		return fmt.Errorf("montar %d em %q: %w", row.ID, key, err)
 	}
 	return nil
@@ -44,7 +41,7 @@ func (p Plays) Mount(ctx context.Context, row sqlcgen.Character, dto sheet.Chara
 
 // Dismount tira o personagem da montaria. A pé, não há o que desfazer, e a ficha fica como está.
 func (p Plays) Dismount(ctx context.Context, row sqlcgen.Character) error {
-	if err := p.gestureTx.Queries(ctx).ClearCharacterMount(ctx, row.ID); err != nil {
+	if err := sheet.Dismount(ctx, p.gestureTx.Queries(ctx), row.ID); err != nil {
 		return fmt.Errorf("desmontar %d: %w", row.ID, err)
 	}
 	return nil

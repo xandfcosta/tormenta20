@@ -231,15 +231,6 @@ func (q *Queries) ClearCharacterGrantedPowers(ctx context.Context, characterid i
 	return err
 }
 
-const clearCharacterMount = `-- name: ClearCharacterMount :exec
-DELETE FROM character_riding WHERE characterId = ?
-`
-
-func (q *Queries) ClearCharacterMount(ctx context.Context, characterid int64) error {
-	_, err := q.exec(ctx, q.clearCharacterMountStmt, clearCharacterMount, characterid)
-	return err
-}
-
 const clearCharacterPowerUses = `-- name: ClearCharacterPowerUses :exec
 DELETE FROM character_power_uses WHERE characterId = ?
 `
@@ -914,20 +905,6 @@ func (q *Queries) DeleteEffectByID(ctx context.Context, id int64) error {
 	return err
 }
 
-const deleteEffectsByCatalog = `-- name: DeleteEffectsByCatalog :exec
-DELETE FROM active_effects WHERE characterId = ? AND catalogId = ?
-`
-
-type DeleteEffectsByCatalogParams struct {
-	Characterid int64  `json:"characterid"`
-	Catalogid   string `json:"catalogid"`
-}
-
-func (q *Queries) DeleteEffectsByCatalog(ctx context.Context, arg DeleteEffectsByCatalogParams) error {
-	_, err := q.exec(ctx, q.deleteEffectsByCatalogStmt, deleteEffectsByCatalog, arg.Characterid, arg.Catalogid)
-	return err
-}
-
 const deleteEffectsByScope = `-- name: DeleteEffectsByScope :exec
 DELETE FROM active_effects WHERE characterId = ? AND scope = ?
 `
@@ -1007,15 +984,6 @@ type DeleteOpenBoardParams struct {
 
 func (q *Queries) DeleteOpenBoard(ctx context.Context, arg DeleteOpenBoardParams) error {
 	_, err := q.exec(ctx, q.deleteOpenBoardStmt, deleteOpenBoard, arg.Sessionid, arg.Boardid)
-	return err
-}
-
-const deleteSceneAndDayEffects = `-- name: DeleteSceneAndDayEffects :exec
-DELETE FROM active_effects WHERE characterId = ? AND scope IN ('scene', 'day')
-`
-
-func (q *Queries) DeleteSceneAndDayEffects(ctx context.Context, characterid int64) error {
-	_, err := q.exec(ctx, q.deleteSceneAndDayEffectsStmt, deleteSceneAndDayEffects, characterid)
 	return err
 }
 
@@ -1579,6 +1547,36 @@ func (q *Queries) GetCharacterMount(ctx context.Context, characterid int64) ([]s
 			return nil, err
 		}
 		items = append(items, partner)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getCharacterMountPresence = `-- name: GetCharacterMountPresence :many
+SELECT presenceEffectId FROM character_riding
+WHERE characterId = ? AND presenceEffectId IS NOT NULL
+`
+
+// The effect that keeps a called mount, when it has one: ending that effect
+// dismounts the character, and the fact says so.
+func (q *Queries) GetCharacterMountPresence(ctx context.Context, characterid int64) ([]sql.NullInt64, error) {
+	rows, err := q.query(ctx, q.getCharacterMountPresenceStmt, getCharacterMountPresence, characterid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []sql.NullInt64{}
+	for rows.Next() {
+		var presenceeffectid sql.NullInt64
+		if err := rows.Scan(&presenceeffectid); err != nil {
+			return nil, err
+		}
+		items = append(items, presenceeffectid)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err
@@ -4837,24 +4835,6 @@ func (q *Queries) SaveCampaignPlace(ctx context.Context, arg SaveCampaignPlacePa
 	return i, err
 }
 
-const saveCharacterMount = `-- name: SaveCharacterMount :exec
-INSERT INTO character_riding (characterId, partner, presenceEffectId) VALUES (?, ?, ?)
-ON CONFLICT (characterId) DO UPDATE SET partner = excluded.partner, presenceEffectId = excluded.presenceEffectId
-`
-
-type SaveCharacterMountParams struct {
-	Characterid      int64         `json:"characterid"`
-	Partner          string        `json:"partner"`
-	Presenceeffectid sql.NullInt64 `json:"presenceeffectid"`
-}
-
-// presenceEffectId e o efeito que sustenta a montaria chamada, ou NULL na que
-// esta sempre la: apagar o efeito apaga o montado, em cascata.
-func (q *Queries) SaveCharacterMount(ctx context.Context, arg SaveCharacterMountParams) error {
-	_, err := q.exec(ctx, q.saveCharacterMountStmt, saveCharacterMount, arg.Characterid, arg.Partner, arg.Presenceeffectid)
-	return err
-}
-
 const saveCharacterWildShape = `-- name: SaveCharacterWildShape :exec
 INSERT INTO character_wild_shape (characterId, form, tier, damageType, movement, pmPaid)
 VALUES (?, ?, ?, ?, ?, ?)
@@ -5054,23 +5034,6 @@ type SetCharacterTibarParams struct {
 
 func (q *Queries) SetCharacterTibar(ctx context.Context, arg SetCharacterTibarParams) error {
 	_, err := q.exec(ctx, q.setCharacterTibarStmt, setCharacterTibar, arg.Tibar, arg.UpdatedAt, arg.ID)
-	return err
-}
-
-const setEffectCharges = `-- name: SetEffectCharges :exec
-INSERT INTO effect_charges (effectId, remaining) VALUES (?, ?)
-ON CONFLICT (effectId) DO UPDATE SET remaining = excluded.remaining
-`
-
-type SetEffectChargesParams struct {
-	Effectid  int64 `json:"effectid"`
-	Remaining int64 `json:"remaining"`
-}
-
-// The charges a spell in effect still has (see the 00039 migration): casting sets them,
-// and each one spent writes what is left.
-func (q *Queries) SetEffectCharges(ctx context.Context, arg SetEffectChargesParams) error {
-	_, err := q.exec(ctx, q.setEffectChargesStmt, setEffectCharges, arg.Effectid, arg.Remaining)
 	return err
 }
 
@@ -5430,24 +5393,6 @@ func (q *Queries) UnmarkOversizedWeapon(ctx context.Context, itemid int64) (int6
 		return 0, err
 	}
 	return result.RowsAffected()
-}
-
-const updateActiveEffect = `-- name: UpdateActiveEffect :exec
-UPDATE active_effects SET scope = ?1, modifiers = ?2
-WHERE id = ?3
-`
-
-type UpdateActiveEffectParams struct {
-	Scope     string `json:"scope"`
-	Modifiers string `json:"modifiers"`
-	ID        int64  `json:"id"`
-}
-
-// The one row a spell leaves on a sheet takes the duration of the latest gesture,
-// and the modifiers it brings (see writeSpellEffect).
-func (q *Queries) UpdateActiveEffect(ctx context.Context, arg UpdateActiveEffectParams) error {
-	_, err := q.exec(ctx, q.updateActiveEffectStmt, updateActiveEffect, arg.Scope, arg.Modifiers, arg.ID)
-	return err
 }
 
 const updateCampaignCreature = `-- name: UpdateCampaignCreature :one

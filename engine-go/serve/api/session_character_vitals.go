@@ -268,17 +268,13 @@ func (v sheetVitals) SustainedOf(ctx context.Context, charID int64) ([]live.Sust
 // EndSustained derruba o efeito que não foi pago.
 func (v sheetVitals) EndSustained(ctx context.Context, charID int64, catalogID string) error {
 	defer v.touch(ctx, charID)
-	return v.gestureTx.Queries(ctx).DeleteEffectsByCatalog(ctx, sqlcgen.DeleteEffectsByCatalogParams{
-		Characterid: charID, Catalogid: catalogID,
-	})
+	return sheet.EndEffectsOf(ctx, v.gestureTx.Queries(ctx), charID, catalogID)
 }
 
 // ExpireTurnEffects derruba o que durava a vez que acabou.
 func (v sheetVitals) ExpireTurnEffects(ctx context.Context, charID int64) error {
 	defer v.touch(ctx, charID)
-	if err := v.gestureTx.Queries(ctx).DeleteEffectsByScope(ctx, sqlcgen.DeleteEffectsByScopeParams{
-		Characterid: charID, Scope: engine.TurnScope(),
-	}); err != nil {
+	if err := sheet.ExpireEffects(ctx, v.gestureTx.Queries(ctx), charID, engine.TurnScope()); err != nil {
 		return err
 	}
 	return v.turnSwitchesOff(ctx, charID, engine.SwitchEndsTurn)
@@ -298,9 +294,7 @@ func (v sheetVitals) turnSwitchesOff(ctx context.Context, charID int64, end stri
 
 func (v sheetVitals) ExpireOwnTurnEffects(ctx context.Context, charID int64) error {
 	defer v.touch(ctx, charID)
-	if err := v.gestureTx.Queries(ctx).DeleteEffectsByScope(ctx, sqlcgen.DeleteEffectsByScopeParams{
-		Characterid: charID, Scope: engine.OwnTurnScope(),
-	}); err != nil {
+	if err := sheet.ExpireEffects(ctx, v.gestureTx.Queries(ctx), charID, engine.OwnTurnScope()); err != nil {
 		return err
 	}
 	return v.turnSwitchesOff(ctx, charID, engine.SwitchEndsOwnTurn)

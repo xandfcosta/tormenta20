@@ -31,7 +31,7 @@ func (p Plays) SacrificeThePartner(ctx context.Context, row sqlcgen.Character, d
 		if err := p.loseHitPoints(ctx, q, row, damage/2); err != nil {
 			return err
 		}
-		if err := q.DeleteEffectsByCatalog(ctx, sqlcgen.DeleteEffectsByCatalogParams{Characterid: row.ID, Catalogid: calledBy}); err != nil {
+		if err := sheet.EndEffectsOf(ctx, q, row.ID, calledBy); err != nil {
 			return fmt.Errorf("tirar o efeito de %q da ficha %d: %w", calledBy, row.ID, err)
 		}
 		return nil

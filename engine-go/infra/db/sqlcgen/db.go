@@ -60,9 +60,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.clearCharacterGrantedPowersStmt, err = db.PrepareContext(ctx, clearCharacterGrantedPowers); err != nil {
 		return nil, fmt.Errorf("error preparing query ClearCharacterGrantedPowers: %w", err)
 	}
-	if q.clearCharacterMountStmt, err = db.PrepareContext(ctx, clearCharacterMount); err != nil {
-		return nil, fmt.Errorf("error preparing query ClearCharacterMount: %w", err)
-	}
 	if q.clearCharacterPowerUsesStmt, err = db.PrepareContext(ctx, clearCharacterPowerUses); err != nil {
 		return nil, fmt.Errorf("error preparing query ClearCharacterPowerUses: %w", err)
 	}
@@ -147,9 +144,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.deleteEffectByIDStmt, err = db.PrepareContext(ctx, deleteEffectByID); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteEffectByID: %w", err)
 	}
-	if q.deleteEffectsByCatalogStmt, err = db.PrepareContext(ctx, deleteEffectsByCatalog); err != nil {
-		return nil, fmt.Errorf("error preparing query DeleteEffectsByCatalog: %w", err)
-	}
 	if q.deleteEffectsByScopeStmt, err = db.PrepareContext(ctx, deleteEffectsByScope); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteEffectsByScope: %w", err)
 	}
@@ -170,9 +164,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.deleteOpenBoardStmt, err = db.PrepareContext(ctx, deleteOpenBoard); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteOpenBoard: %w", err)
-	}
-	if q.deleteSceneAndDayEffectsStmt, err = db.PrepareContext(ctx, deleteSceneAndDayEffects); err != nil {
-		return nil, fmt.Errorf("error preparing query DeleteSceneAndDayEffects: %w", err)
 	}
 	if q.deleteSessionStmt, err = db.PrepareContext(ctx, deleteSession); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteSession: %w", err)
@@ -245,6 +236,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.getCharacterMountStmt, err = db.PrepareContext(ctx, getCharacterMount); err != nil {
 		return nil, fmt.Errorf("error preparing query GetCharacterMount: %w", err)
+	}
+	if q.getCharacterMountPresenceStmt, err = db.PrepareContext(ctx, getCharacterMountPresence); err != nil {
+		return nil, fmt.Errorf("error preparing query GetCharacterMountPresence: %w", err)
 	}
 	if q.getCharacterOwnerStmt, err = db.PrepareContext(ctx, getCharacterOwner); err != nil {
 		return nil, fmt.Errorf("error preparing query GetCharacterOwner: %w", err)
@@ -534,9 +528,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.saveCampaignPlaceStmt, err = db.PrepareContext(ctx, saveCampaignPlace); err != nil {
 		return nil, fmt.Errorf("error preparing query SaveCampaignPlace: %w", err)
 	}
-	if q.saveCharacterMountStmt, err = db.PrepareContext(ctx, saveCharacterMount); err != nil {
-		return nil, fmt.Errorf("error preparing query SaveCharacterMount: %w", err)
-	}
 	if q.saveCharacterWildShapeStmt, err = db.PrepareContext(ctx, saveCharacterWildShape); err != nil {
 		return nil, fmt.Errorf("error preparing query SaveCharacterWildShape: %w", err)
 	}
@@ -560,9 +551,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.setCharacterTibarStmt, err = db.PrepareContext(ctx, setCharacterTibar); err != nil {
 		return nil, fmt.Errorf("error preparing query SetCharacterTibar: %w", err)
-	}
-	if q.setEffectChargesStmt, err = db.PrepareContext(ctx, setEffectCharges); err != nil {
-		return nil, fmt.Errorf("error preparing query SetEffectCharges: %w", err)
 	}
 	if q.setImprovementChoiceStmt, err = db.PrepareContext(ctx, setImprovementChoice); err != nil {
 		return nil, fmt.Errorf("error preparing query SetImprovementChoice: %w", err)
@@ -620,9 +608,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.unmarkOversizedWeaponStmt, err = db.PrepareContext(ctx, unmarkOversizedWeapon); err != nil {
 		return nil, fmt.Errorf("error preparing query UnmarkOversizedWeapon: %w", err)
-	}
-	if q.updateActiveEffectStmt, err = db.PrepareContext(ctx, updateActiveEffect); err != nil {
-		return nil, fmt.Errorf("error preparing query UpdateActiveEffect: %w", err)
 	}
 	if q.updateCampaignCreatureStmt, err = db.PrepareContext(ctx, updateCampaignCreature); err != nil {
 		return nil, fmt.Errorf("error preparing query UpdateCampaignCreature: %w", err)
@@ -705,11 +690,6 @@ func (q *Queries) Close() error {
 	if q.clearCharacterGrantedPowersStmt != nil {
 		if cerr := q.clearCharacterGrantedPowersStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing clearCharacterGrantedPowersStmt: %w", cerr)
-		}
-	}
-	if q.clearCharacterMountStmt != nil {
-		if cerr := q.clearCharacterMountStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing clearCharacterMountStmt: %w", cerr)
 		}
 	}
 	if q.clearCharacterPowerUsesStmt != nil {
@@ -852,11 +832,6 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing deleteEffectByIDStmt: %w", cerr)
 		}
 	}
-	if q.deleteEffectsByCatalogStmt != nil {
-		if cerr := q.deleteEffectsByCatalogStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing deleteEffectsByCatalogStmt: %w", cerr)
-		}
-	}
 	if q.deleteEffectsByScopeStmt != nil {
 		if cerr := q.deleteEffectsByScopeStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing deleteEffectsByScopeStmt: %w", cerr)
@@ -890,11 +865,6 @@ func (q *Queries) Close() error {
 	if q.deleteOpenBoardStmt != nil {
 		if cerr := q.deleteOpenBoardStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing deleteOpenBoardStmt: %w", cerr)
-		}
-	}
-	if q.deleteSceneAndDayEffectsStmt != nil {
-		if cerr := q.deleteSceneAndDayEffectsStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing deleteSceneAndDayEffectsStmt: %w", cerr)
 		}
 	}
 	if q.deleteSessionStmt != nil {
@@ -1015,6 +985,11 @@ func (q *Queries) Close() error {
 	if q.getCharacterMountStmt != nil {
 		if cerr := q.getCharacterMountStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing getCharacterMountStmt: %w", cerr)
+		}
+	}
+	if q.getCharacterMountPresenceStmt != nil {
+		if cerr := q.getCharacterMountPresenceStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing getCharacterMountPresenceStmt: %w", cerr)
 		}
 	}
 	if q.getCharacterOwnerStmt != nil {
@@ -1497,11 +1472,6 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing saveCampaignPlaceStmt: %w", cerr)
 		}
 	}
-	if q.saveCharacterMountStmt != nil {
-		if cerr := q.saveCharacterMountStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing saveCharacterMountStmt: %w", cerr)
-		}
-	}
 	if q.saveCharacterWildShapeStmt != nil {
 		if cerr := q.saveCharacterWildShapeStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing saveCharacterWildShapeStmt: %w", cerr)
@@ -1540,11 +1510,6 @@ func (q *Queries) Close() error {
 	if q.setCharacterTibarStmt != nil {
 		if cerr := q.setCharacterTibarStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing setCharacterTibarStmt: %w", cerr)
-		}
-	}
-	if q.setEffectChargesStmt != nil {
-		if cerr := q.setEffectChargesStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing setEffectChargesStmt: %w", cerr)
 		}
 	}
 	if q.setImprovementChoiceStmt != nil {
@@ -1642,11 +1607,6 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing unmarkOversizedWeaponStmt: %w", cerr)
 		}
 	}
-	if q.updateActiveEffectStmt != nil {
-		if cerr := q.updateActiveEffectStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing updateActiveEffectStmt: %w", cerr)
-		}
-	}
 	if q.updateCampaignCreatureStmt != nil {
 		if cerr := q.updateCampaignCreatureStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing updateCampaignCreatureStmt: %w", cerr)
@@ -1728,7 +1688,6 @@ type Queries struct {
 	campaignTalliesStmt                   *sql.Stmt
 	clearCharacterConditionalsStmt        *sql.Stmt
 	clearCharacterGrantedPowersStmt       *sql.Stmt
-	clearCharacterMountStmt               *sql.Stmt
 	clearCharacterPowerUsesStmt           *sql.Stmt
 	clearCharacterPowerUsesByScopeStmt    *sql.Stmt
 	clearCharacterStancesStmt             *sql.Stmt
@@ -1757,7 +1716,6 @@ type Queries struct {
 	deleteCampaignCreatureStmt            *sql.Stmt
 	deleteCampaignPlaceStmt               *sql.Stmt
 	deleteEffectByIDStmt                  *sql.Stmt
-	deleteEffectsByCatalogStmt            *sql.Stmt
 	deleteEffectsByScopeStmt              *sql.Stmt
 	deleteExpertiseByIDStmt               *sql.Stmt
 	deleteItemStmt                        *sql.Stmt
@@ -1765,7 +1723,6 @@ type Queries struct {
 	deleteLevelChoiceStmt                 *sql.Stmt
 	deleteMemberStmt                      *sql.Stmt
 	deleteOpenBoardStmt                   *sql.Stmt
-	deleteSceneAndDayEffectsStmt          *sql.Stmt
 	deleteSessionStmt                     *sql.Stmt
 	deleteSpellStmt                       *sql.Stmt
 	deleteUserStmt                        *sql.Stmt
@@ -1790,6 +1747,7 @@ type Queries struct {
 	getCharacterStmt                      *sql.Stmt
 	getCharacterDamageStmt                *sql.Stmt
 	getCharacterMountStmt                 *sql.Stmt
+	getCharacterMountPresenceStmt         *sql.Stmt
 	getCharacterOwnerStmt                 *sql.Stmt
 	getCharacterWildShapeStmt             *sql.Stmt
 	getCharacterWildShapePrimalStmt       *sql.Stmt
@@ -1886,7 +1844,6 @@ type Queries struct {
 	rewriteCampaignImprovementStmt        *sql.Stmt
 	rewriteCampaignRuleStmt               *sql.Stmt
 	saveCampaignPlaceStmt                 *sql.Stmt
-	saveCharacterMountStmt                *sql.Stmt
 	saveCharacterWildShapeStmt            *sql.Stmt
 	saveCharacterWildShapePrimalStmt      *sql.Stmt
 	saveEffectCastAugmentsStmt            *sql.Stmt
@@ -1895,7 +1852,6 @@ type Queries struct {
 	setCharacterChoicesStmt               *sql.Stmt
 	setCharacterLevelStmt                 *sql.Stmt
 	setCharacterTibarStmt                 *sql.Stmt
-	setEffectChargesStmt                  *sql.Stmt
 	setImprovementChoiceStmt              *sql.Stmt
 	setInviteTokenStmt                    *sql.Stmt
 	setItemChoiceStmt                     *sql.Stmt
@@ -1915,7 +1871,6 @@ type Queries struct {
 	transferCampaignsStmt                 *sql.Stmt
 	unmarkItemMadeByOwnerStmt             *sql.Stmt
 	unmarkOversizedWeaponStmt             *sql.Stmt
-	updateActiveEffectStmt                *sql.Stmt
 	updateCampaignCreatureStmt            *sql.Stmt
 	updateCampaignPlaceStmt               *sql.Stmt
 	updateExpertiseStmt                   *sql.Stmt
@@ -1940,7 +1895,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		campaignTalliesStmt:                   q.campaignTalliesStmt,
 		clearCharacterConditionalsStmt:        q.clearCharacterConditionalsStmt,
 		clearCharacterGrantedPowersStmt:       q.clearCharacterGrantedPowersStmt,
-		clearCharacterMountStmt:               q.clearCharacterMountStmt,
 		clearCharacterPowerUsesStmt:           q.clearCharacterPowerUsesStmt,
 		clearCharacterPowerUsesByScopeStmt:    q.clearCharacterPowerUsesByScopeStmt,
 		clearCharacterStancesStmt:             q.clearCharacterStancesStmt,
@@ -1969,7 +1923,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		deleteCampaignCreatureStmt:            q.deleteCampaignCreatureStmt,
 		deleteCampaignPlaceStmt:               q.deleteCampaignPlaceStmt,
 		deleteEffectByIDStmt:                  q.deleteEffectByIDStmt,
-		deleteEffectsByCatalogStmt:            q.deleteEffectsByCatalogStmt,
 		deleteEffectsByScopeStmt:              q.deleteEffectsByScopeStmt,
 		deleteExpertiseByIDStmt:               q.deleteExpertiseByIDStmt,
 		deleteItemStmt:                        q.deleteItemStmt,
@@ -1977,7 +1930,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		deleteLevelChoiceStmt:                 q.deleteLevelChoiceStmt,
 		deleteMemberStmt:                      q.deleteMemberStmt,
 		deleteOpenBoardStmt:                   q.deleteOpenBoardStmt,
-		deleteSceneAndDayEffectsStmt:          q.deleteSceneAndDayEffectsStmt,
 		deleteSessionStmt:                     q.deleteSessionStmt,
 		deleteSpellStmt:                       q.deleteSpellStmt,
 		deleteUserStmt:                        q.deleteUserStmt,
@@ -2002,6 +1954,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		getCharacterStmt:                      q.getCharacterStmt,
 		getCharacterDamageStmt:                q.getCharacterDamageStmt,
 		getCharacterMountStmt:                 q.getCharacterMountStmt,
+		getCharacterMountPresenceStmt:         q.getCharacterMountPresenceStmt,
 		getCharacterOwnerStmt:                 q.getCharacterOwnerStmt,
 		getCharacterWildShapeStmt:             q.getCharacterWildShapeStmt,
 		getCharacterWildShapePrimalStmt:       q.getCharacterWildShapePrimalStmt,
@@ -2098,7 +2051,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		rewriteCampaignImprovementStmt:        q.rewriteCampaignImprovementStmt,
 		rewriteCampaignRuleStmt:               q.rewriteCampaignRuleStmt,
 		saveCampaignPlaceStmt:                 q.saveCampaignPlaceStmt,
-		saveCharacterMountStmt:                q.saveCharacterMountStmt,
 		saveCharacterWildShapeStmt:            q.saveCharacterWildShapeStmt,
 		saveCharacterWildShapePrimalStmt:      q.saveCharacterWildShapePrimalStmt,
 		saveEffectCastAugmentsStmt:            q.saveEffectCastAugmentsStmt,
@@ -2107,7 +2059,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		setCharacterChoicesStmt:               q.setCharacterChoicesStmt,
 		setCharacterLevelStmt:                 q.setCharacterLevelStmt,
 		setCharacterTibarStmt:                 q.setCharacterTibarStmt,
-		setEffectChargesStmt:                  q.setEffectChargesStmt,
 		setImprovementChoiceStmt:              q.setImprovementChoiceStmt,
 		setInviteTokenStmt:                    q.setInviteTokenStmt,
 		setItemChoiceStmt:                     q.setItemChoiceStmt,
@@ -2127,7 +2078,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		transferCampaignsStmt:                 q.transferCampaignsStmt,
 		unmarkItemMadeByOwnerStmt:             q.unmarkItemMadeByOwnerStmt,
 		unmarkOversizedWeaponStmt:             q.unmarkOversizedWeaponStmt,
-		updateActiveEffectStmt:                q.updateActiveEffectStmt,
 		updateCampaignCreatureStmt:            q.updateCampaignCreatureStmt,
 		updateCampaignPlaceStmt:               q.updateCampaignPlaceStmt,
 		updateExpertiseStmt:                   q.updateExpertiseStmt,

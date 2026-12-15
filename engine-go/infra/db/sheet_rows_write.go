@@ -221,3 +221,22 @@ func onConflict(columns, keyColumns []string) string {
 	}
 	return "DO UPDATE SET " + strings.Join(sets, ", ")
 }
+
+// NextID é o id que a próxima linha de `table` ganharia do AUTOINCREMENT. O fato que ABRE uma linha decide o id
+// dela, como decide o resto, para a ficha refeita não depender do banco para saber onde a linha mora.
+//
+// É o maior entre a sequência e o maior id da tabela: a sequência não volta atrás quando a última linha sai, e é
+// isso que impede o id de um efeito encerrado de ser dado a outro.
+func NextID(ctx context.Context, conn sqlcgen.DBTX, table string) (int64, error) {
+	if !IsSheetTable(table) {
+		return 0, fmt.Errorf("a tabela %s não é da ficha, e o NextID só decide id de linha da ficha", table)
+	}
+	var next int64
+	err := conn.QueryRowContext(ctx, fmt.Sprintf(`SELECT MAX(
+		COALESCE((SELECT seq FROM sqlite_sequence WHERE name = ?), 0),
+		COALESCE((SELECT MAX(id) FROM %s), 0)) + 1`, table), table).Scan(&next)
+	if err != nil {
+		return 0, fmt.Errorf("achar o próximo id de %s: %w", table, err)
+	}
+	return next, nil
+}

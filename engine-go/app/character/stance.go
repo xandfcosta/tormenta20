@@ -7,7 +7,6 @@ import (
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -128,9 +127,9 @@ func writeStanceDegrees(
 	if len(mods) == 0 {
 		return nil
 	}
-	if _, err := q.UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
-		Characterid: characterID, Source: "power", Catalogid: spec.ID, Scope: "scene",
-		Modifiers: sheet.ModifiersColumn(mods), Createdat: dbvalue.NowISO(),
+	if _, err := sheet.ApplyEffect(ctx, q, characterID, sheet.EffectLine{
+		Source: "power", CatalogID: spec.ID, Scope: "scene",
+		Modifiers: sheet.ModifiersColumn(mods),
 	}); err != nil {
 		return fmt.Errorf("gravar os %d degraus de %q: %w", steps, spec.ID, err)
 	}
@@ -157,10 +156,8 @@ func (p Plays) EndStance(
 		}); err != nil {
 			return fmt.Errorf("apagar a postura: %w", err)
 		}
-		for _, id := range granted {
-			if err := q.DeleteEffectByID(ctx, id); err != nil {
-				return fmt.Errorf("apagar o efeito concedido %d: %w", id, err)
-			}
+		if err := sheet.EndEffects(ctx, q, row.ID, granted...); err != nil {
+			return fmt.Errorf("apagar os efeitos concedidos %v: %w", granted, err)
 		}
 		if err := q.RemoveCharacterConditional(ctx, sqlcgen.RemoveCharacterConditionalParams{
 			Characterid: row.ID, Conditionalid: engine.FlagGroupID(flag),
@@ -268,9 +265,9 @@ func writeGrantedEffect(
 	if !writes {
 		return nil
 	}
-	if _, err := q.UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
-		Characterid: characterID, Source: "power", Catalogid: spec.ID,
-		Scope: spec.Grant.Scope, Modifiers: sheet.ModifiersColumn(written), Createdat: dbvalue.NowISO(),
+	if _, err := sheet.ApplyEffect(ctx, q, characterID, sheet.EffectLine{
+		Source: "power", CatalogID: spec.ID, Scope: spec.Grant.Scope,
+		Modifiers: sheet.ModifiersColumn(written),
 	}); err != nil {
 		return fmt.Errorf("gravar a concessão de %q: %w", spec.ID, err)
 	}
@@ -442,9 +439,9 @@ func (p Plays) OpenTheImpulsiveGuard(ctx context.Context, characterID int64) err
 
 // writeTheGuard grava uma guarda aberta, que a volta da vez de quem a abriu expira.
 func (p Plays) writeTheGuard(ctx context.Context, characterID int64, effectID string, mods []engine.Modifier) error {
-	if _, err := p.gestureTx.Queries(ctx).UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
-		Characterid: characterID, Source: "rule", Catalogid: effectID,
-		Scope: engine.OwnTurnScope(), Modifiers: sheet.ModifiersColumn(mods), Createdat: dbvalue.NowISO(),
+	if _, err := sheet.ApplyEffect(ctx, p.gestureTx.Queries(ctx), characterID, sheet.EffectLine{
+		Source: "rule", CatalogID: effectID, Scope: engine.OwnTurnScope(),
+		Modifiers: sheet.ModifiersColumn(mods),
 	}); err != nil {
 		return fmt.Errorf("gravar a guarda aberta do personagem %d: %w", characterID, err)
 	}

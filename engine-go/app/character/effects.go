@@ -10,7 +10,6 @@ import (
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -91,10 +90,9 @@ func (p Plays) TouchTempVital(ctx context.Context, row sqlcgen.Character, which 
 				amount += pool.Amount
 			}
 		}
-		if _, err := q.UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
-			Characterid: row.ID, Source: "rule", Catalogid: catalogID, Scope: "day",
+		if _, err := sheet.ApplyEffect(ctx, q, row.ID, sheet.EffectLine{
+			Source: "rule", CatalogID: catalogID, Scope: "day",
 			Modifiers: sheet.TempPoolColumn(target, amount, ""),
-			Createdat: dbvalue.NowISO(),
 		}); err != nil {
 			return fmt.Errorf("gravar %d temporários de %s: %w", amount, which, err)
 		}
@@ -210,7 +208,7 @@ func (p Plays) conditionTarget(ctx context.Context, row sqlcgen.Character) (engi
 // EndAppliedEffect encerra um efeito em curso.
 //
 // A POSSE é conferida AQUI, e a consulta não a confere por nós: o
-// `DeleteEffectByID` apaga por id e mais nada, então sem esta leitura um pedido
+// `sheet.EndEffects` apaga por id e mais nada, então sem esta leitura um pedido
 // montado à mão encerraria o efeito de OUTRO personagem. Ela desceu junto com a
 // escrita de propósito — separá-las daria ao `app/` um método que apaga efeito
 // de qualquer ficha.
@@ -219,7 +217,7 @@ func (p Plays) EndAppliedEffect(ctx context.Context, characterID, effectID int64
 	if err != nil || meta.Characterid != characterID {
 		return fmt.Errorf("o efeito %d não é desta ficha", effectID)
 	}
-	if err := p.gestureTx.Queries(ctx).DeleteEffectByID(ctx, effectID); err != nil {
+	if err := sheet.EndEffects(ctx, p.gestureTx.Queries(ctx), characterID, effectID); err != nil {
 		return fmt.Errorf("encerrar o efeito %d: %w", effectID, err)
 	}
 	return nil
@@ -329,9 +327,7 @@ func (p Plays) turnTheSituationalOn(
 		// reescreve a linha — mas escolher ZERO não escreve nada, e sem este
 		// apagar o +10 de antes ficava na ficha com o seletor dizendo +2.
 		// Visto na tela (ALE-454).
-		if err := q.DeleteEffectsByCatalog(ctx, sqlcgen.DeleteEffectsByCatalogParams{
-			Characterid: characterID, Catalogid: offer.PowerID,
-		}); err != nil {
+		if err := sheet.EndEffectsOf(ctx, q, characterID, offer.PowerID); err != nil {
 			return fmt.Errorf("tirar o degrau anterior de %q: %w", offer.PowerID, err)
 		}
 		return writeDegrees(ctx, q, characterID, offer, steps)
@@ -356,9 +352,7 @@ func (p Plays) turnTheSituationalOff(
 		}); err != nil {
 			return fmt.Errorf("desligar o condicional %q: %w", key, err)
 		}
-		return q.DeleteEffectsByCatalog(ctx, sqlcgen.DeleteEffectsByCatalogParams{
-			Characterid: characterID, Catalogid: offer.PowerID,
-		})
+		return sheet.EndEffectsOf(ctx, q, characterID, offer.PowerID)
 	})
 }
 
@@ -378,9 +372,9 @@ func writeDegrees(
 	if len(mods) == 0 {
 		return nil
 	}
-	if _, err := q.UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
-		Characterid: characterID, Source: "power", Catalogid: offer.PowerID, Scope: "scene",
-		Modifiers: sheet.ModifiersColumn(mods), Createdat: dbvalue.NowISO(),
+	if _, err := sheet.ApplyEffect(ctx, q, characterID, sheet.EffectLine{
+		Source: "power", CatalogID: offer.PowerID, Scope: "scene",
+		Modifiers: sheet.ModifiersColumn(mods),
 	}); err != nil {
 		return fmt.Errorf("gravar os %d degraus de %q: %w", steps, offer.PowerID, err)
 	}

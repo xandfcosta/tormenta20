@@ -90,16 +90,19 @@ func (s Scopes) Access() Access { return s.access }
 // Os três juntos, e é isso que a ALE-220 consertou: o encerrar da SESSÃO não
 // limpava efeito nenhum, e a bênção de duração "cena" sobrevivia à cena. Hoje
 // existe um caminho só, e o da sessão chega aqui uma ficha por vez.
+//
+// As escritas saem num gesto, num commit só: a cena encerrada pela metade deixaria a postura de pé sem o efeito
+// dela, e o fato da ficha só se grava dentro de um.
 func (s Scopes) EndScene(ctx context.Context, who app.Caller, characterID int64) error {
 	if _, err := s.access.Character(ctx, who, characterID); err != nil {
 		return err
 	}
-	if err := s.gestureTx.Queries(ctx).DeleteEffectsByScope(ctx, sqlcgen.DeleteEffectsByScopeParams{
-		Characterid: characterID, Scope: "scene",
-	}); err != nil {
-		return fmt.Errorf("expirar os efeitos de cena do personagem %d: %w", characterID, err)
-	}
-	return s.clearScenePlay(ctx, characterID)
+	return s.gestureTx.Do(ctx, "encerrar a cena", func(ctx context.Context) error {
+		if err := sheet.ExpireEffects(ctx, s.gestureTx.Queries(ctx), characterID, "scene"); err != nil {
+			return fmt.Errorf("expirar os efeitos de cena do personagem %d: %w", characterID, err)
+		}
+		return s.clearScenePlay(ctx, characterID)
+	})
 }
 
 // EndDay expira a cena E o dia. É o descanso do livro, e por isso leva os dois
@@ -108,18 +111,20 @@ func (s Scopes) EndDay(ctx context.Context, who app.Caller, characterID int64) e
 	if _, err := s.access.Character(ctx, who, characterID); err != nil {
 		return err
 	}
-	if err := s.gestureTx.Queries(ctx).DeleteSceneAndDayEffects(ctx, characterID); err != nil {
-		return fmt.Errorf("expirar os efeitos de dia do personagem %d: %w", characterID, err)
-	}
-	if err := s.clearScenePlay(ctx, characterID); err != nil {
-		return err
-	}
-	if err := s.gestureTx.Queries(ctx).ClearCharacterPowerUsesByScope(ctx, sqlcgen.ClearCharacterPowerUsesByScopeParams{
-		Characterid: characterID, Scope: "day",
-	}); err != nil {
-		return fmt.Errorf("zerar os usos de dia do personagem %d: %w", characterID, err)
-	}
-	return nil
+	return s.gestureTx.Do(ctx, "encerrar o dia", func(ctx context.Context) error {
+		if err := sheet.ExpireEffects(ctx, s.gestureTx.Queries(ctx), characterID, "scene", "day"); err != nil {
+			return fmt.Errorf("expirar os efeitos de dia do personagem %d: %w", characterID, err)
+		}
+		if err := s.clearScenePlay(ctx, characterID); err != nil {
+			return err
+		}
+		if err := s.gestureTx.Queries(ctx).ClearCharacterPowerUsesByScope(ctx, sqlcgen.ClearCharacterPowerUsesByScopeParams{
+			Characterid: characterID, Scope: "day",
+		}); err != nil {
+			return fmt.Errorf("zerar os usos de dia do personagem %d: %w", characterID, err)
+		}
+		return nil
+	})
 }
 
 // clearScenePlay leva os usos "1/cena", as posturas e o que durava UMA VEZ.
@@ -130,16 +135,12 @@ func (s Scopes) EndDay(ctx context.Context, who app.Caller, characterID int64) e
 // própria cena, que é o defeito que a ALE-220 já consertou para a duração
 // "cena".
 func (s Scopes) clearScenePlay(ctx context.Context, characterID int64) error {
-	if err := s.gestureTx.Queries(ctx).DeleteEffectsByScope(ctx, sqlcgen.DeleteEffectsByScopeParams{
-		Characterid: characterID, Scope: engine.TurnScope(),
-	}); err != nil {
+	if err := sheet.ExpireEffects(ctx, s.gestureTx.Queries(ctx), characterID, engine.TurnScope()); err != nil {
 		return fmt.Errorf("expirar os efeitos de turno do personagem %d: %w", characterID, err)
 	}
 	// E O QUE DURAVA ATÉ A PRÓXIMA VEZ (a guarda aberta da investida, p235):
 	// fora de combate não há próxima vez, e a cena é a rede embaixo dela.
-	if err := s.gestureTx.Queries(ctx).DeleteEffectsByScope(ctx, sqlcgen.DeleteEffectsByScopeParams{
-		Characterid: characterID, Scope: engine.OwnTurnScope(),
-	}); err != nil {
+	if err := sheet.ExpireEffects(ctx, s.gestureTx.Queries(ctx), characterID, engine.OwnTurnScope()); err != nil {
 		return fmt.Errorf("expirar os efeitos até a próxima vez do personagem %d: %w", characterID, err)
 	}
 	// Os interruptores que dependem da vez têm a mesma rede: fora de combate não há vez que os desligue.

@@ -126,12 +126,6 @@ VALUES (?, ?, ?, ?, ?, ?)
 ON CONFLICT (characterId, catalogId, scope) DO UPDATE SET modifiers = excluded.modifiers, source = excluded.source
 RETURNING id, catalogId, scope, modifiers, createdAt;
 
--- name: UpdateActiveEffect :exec
--- The one row a spell leaves on a sheet takes the duration of the latest gesture,
--- and the modifiers it brings (see writeSpellEffect).
-UPDATE active_effects SET scope = sqlc.arg('scope'), modifiers = sqlc.arg('modifiers')
-WHERE id = sqlc.arg('id');
-
 -- name: SaveEffectCastAugments :exec
 -- The augments chosen when casting the spell whose row this is (see the 00038 migration);
 -- the row marks the cast of this sheet, and casting again replaces them.
@@ -143,12 +137,6 @@ SELECT c.effectId, c.augments FROM effect_cast_augments c
 JOIN active_effects e ON e.id = c.effectId
 WHERE e.characterId = ? ORDER BY c.effectId ASC;
 
--- name: SetEffectCharges :exec
--- The charges a spell in effect still has (see the 00039 migration): casting sets them,
--- and each one spent writes what is left.
-INSERT INTO effect_charges (effectId, remaining) VALUES (?, ?)
-ON CONFLICT (effectId) DO UPDATE SET remaining = excluded.remaining;
-
 -- name: ListEffectChargesByCharacter :many
 SELECT c.effectId, c.remaining FROM effect_charges c
 JOIN active_effects e ON e.id = c.effectId
@@ -157,14 +145,8 @@ WHERE e.characterId = ? ORDER BY c.effectId ASC;
 -- name: ListEffectIdsByCatalog :many
 SELECT id FROM active_effects WHERE characterId = ? AND catalogId = ?;
 
--- name: DeleteEffectsByCatalog :exec
-DELETE FROM active_effects WHERE characterId = ? AND catalogId = ?;
-
 -- name: DeleteEffectsByScope :exec
 DELETE FROM active_effects WHERE characterId = ? AND scope = ?;
-
--- name: DeleteSceneAndDayEffects :exec
-DELETE FROM active_effects WHERE characterId = ? AND scope IN ('scene', 'day');
 
 -- name: ListEquippedItems :many
 SELECT id, equipped FROM character_items WHERE characterId = ? AND equipped IS NOT NULL;
@@ -809,14 +791,11 @@ DELETE FROM character_wild_shape_primal WHERE characterId = ?;
 -- :many pela razao da forma selvagem: a pe nao ha linha, e isso e o caso comum.
 SELECT partner FROM character_riding WHERE characterId = ?;
 
--- name: SaveCharacterMount :exec
--- presenceEffectId e o efeito que sustenta a montaria chamada, ou NULL na que
--- esta sempre la: apagar o efeito apaga o montado, em cascata.
-INSERT INTO character_riding (characterId, partner, presenceEffectId) VALUES (?, ?, ?)
-ON CONFLICT (characterId) DO UPDATE SET partner = excluded.partner, presenceEffectId = excluded.presenceEffectId;
-
--- name: ClearCharacterMount :exec
-DELETE FROM character_riding WHERE characterId = ?;
+-- name: GetCharacterMountPresence :many
+-- The effect that keeps a called mount, when it has one: ending that effect
+-- dismounts the character, and the fact says so.
+SELECT presenceEffectId FROM character_riding
+WHERE characterId = ? AND presenceEffectId IS NOT NULL;
 
 -- name: ListCampaignItemPatches :many
 -- A emenda de catalogo de UMA campanha: o mundo dela.

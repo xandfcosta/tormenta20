@@ -111,7 +111,7 @@ func restoreTempPool(
 			}
 		}
 	}
-	pool := PoolRow{
+	pool := EffectRow{
 		ID: drained.EffectID, Source: drained.Source, CatalogID: drained.CatalogID, Scope: drained.Scope,
 		Modifiers: StoredModifiersJSON(withTempAmount(target, mods, current+drained.Amount)), CreatedAt: drained.CreatedAt,
 	}

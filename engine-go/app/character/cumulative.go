@@ -8,8 +8,6 @@ import (
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/dbvalue"
-	"t20engine/infra/db/sqlcgen"
 )
 
 // O BÔNUS CUMULATIVO DE CENA (p42).
@@ -22,7 +20,7 @@ import (
 // já funciona. O efeito carrega os próprios modificadores em JSON, então o +N
 // chega ao ataque e ao dano pelo mesmo cano que uma poção; o `UNIQUE
 // (characterId, catalogId, scope)` faz do incremento um upsert; a aba Efeitos
-// já desenha o que está em curso; e o `DeleteEffectsByScope('scene')` do
+// já desenha o que está em curso; e o `sheet.ExpireEffects(…, "scene")` do
 // encerrar cena já o varre. Uma coluna nova teria de reaprender as quatro
 // coisas.
 
@@ -147,9 +145,9 @@ func (p Plays) raiseOne(ctx context.Context, dto sheet.CharacterDTO, spec book.A
 			Gained: nextGained,
 		})
 	}
-	if _, err := p.gestureTx.Queries(ctx).UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
-		Characterid: dto.ID, Source: "power", Catalogid: spec.ID, Scope: "scene",
-		Modifiers: sheet.StoredModifiersJSON(mods), Createdat: dbvalue.NowISO(),
+	if _, err := sheet.ApplyEffect(ctx, p.gestureTx.Queries(ctx), dto.ID, sheet.EffectLine{
+		Source: "power", CatalogID: spec.ID, Scope: "scene",
+		Modifiers: sheet.StoredModifiersJSON(mods),
 	}); err != nil {
 		return fmt.Errorf("gravar o bônus cumulativo de %q em +%d: %w", spec.ID, amount+step, err)
 	}

@@ -325,7 +325,11 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   Mesa gravam o `damage-set` pelo mesmo lugar, sem que nenhum dos dois o nomeie.
   As poças temporárias têm o par delas: o dreno (`WriteDrain`) grava o que
   sobrou e o que esvaziou, e a perda desfeita devolve a poça como era, com o id
-  que tinha. Os gestos da ficha que ainda
+  que tinha. Os efeitos ativos passam pelos decisores do
+  `domain/sheet/effect_write.go`, e o fato que ABRE um efeito decide o id
+  dele (`db.NextID`). O efeito que sai leva junto as cargas e os
+  aprimoramentos, e, se mantinha a montaria chamada, o desmontar vira fato
+  antes dele. Os gestos da ficha que ainda
   gravam as tabelas direto estão na linha de base do guarda abaixo, e saem
   dela família a família.
 - **As linhas do tempo da sessão e das abas são uma só quando lidas juntas**:

@@ -121,28 +121,12 @@ func (f TempPoolsDrained) rowChanges(int64) []db.RowChange {
 // TempPoolRestored é a poça de uma perda desfeita, com a linha inteira como ficou: a que ainda existia, com o que
 // voltou somado, ou a que esvaziara, de volta com o id e o createdAt que tinha.
 type TempPoolRestored struct {
-	Pool PoolRow `json:"pool"`
-}
-
-// PoolRow é a linha de uma poça temporária nos efeitos ativos.
-type PoolRow struct {
-	ID        int64  `json:"id"`
-	Source    string `json:"source"`
-	CatalogID string `json:"catalogId"`
-	Scope     string `json:"scope"`
-	Modifiers string `json:"modifiers"`
-	CreatedAt string `json:"createdAt"`
+	Pool EffectRow `json:"pool"`
 }
 
 func (TempPoolRestored) FactKind() string { return "temp-pool-restored" }
 
-func (f TempPoolRestored) rowChanges(id int64) []db.RowChange {
-	p := f.Pool
-	return []db.RowChange{db.PutRow("active_effects", map[string]any{
-		"id": p.ID, "characterId": id, "source": p.Source, "catalogId": p.CatalogID, "scope": p.Scope,
-		"modifiers": p.Modifiers, "createdAt": p.CreatedAt,
-	}, "id")}
-}
+func (f TempPoolRestored) rowChanges(id int64) []db.RowChange { return []db.RowChange{f.Pool.put(id)} }
 
 // rowChangesOf é tudo o que o fato muda na ficha do personagem `id`: as linhas dele e a versão da ficha, com o
 // carimbo do envelope. É a lista que as duas aplicações leem.
@@ -161,6 +145,12 @@ var characterFactDecoders = map[string]func(json.RawMessage) (any, error){
 	DamageSet{}.FactKind():         decodeInto[DamageSet],
 	TempPoolsDrained{}.FactKind():  decodeInto[TempPoolsDrained],
 	TempPoolRestored{}.FactKind():  decodeInto[TempPoolRestored],
+	EffectApplied{}.FactKind():     decodeInto[EffectApplied],
+	EffectChargesSet{}.FactKind():  decodeInto[EffectChargesSet],
+	EffectsEnded{}.FactKind():      decodeInto[EffectsEnded],
+	EffectsExpired{}.FactKind():    decodeInto[EffectsExpired],
+	Mounted{}.FactKind():           decodeInto[Mounted],
+	Dismounted{}.FactKind():        decodeInto[Dismounted],
 }
 
 func decodeInto[F any](payload json.RawMessage) (any, error) {

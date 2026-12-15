@@ -201,16 +201,10 @@ func (p Plays) Cast(
 			if !sustains {
 				scope = engine.Duration{Kind: engine.DurationScene}.Stored()
 			}
-			effectID, err := writeSpellEffect(ctx, q, dto.ID, catalogSpellID, spellEffectWrite{
-				Scope: scope, Cast: true, Augments: augments,
-			})
-			if err != nil {
+			if _, err := writeSpellEffect(ctx, q, dto.ID, catalogSpellID, spellEffectWrite{
+				Scope: scope, Cast: true, Augments: augments, Charges: charges,
+			}); err != nil {
 				return err
-			}
-			if charges > 0 {
-				if err := q.SetEffectCharges(ctx, sqlcgen.SetEffectChargesParams{Effectid: effectID, Remaining: int64(charges)}); err != nil {
-					return fmt.Errorf("gravar as cargas de %s: %w", spell.Name, err)
-				}
 			}
 		}
 		return nil
