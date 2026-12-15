@@ -315,7 +315,10 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   Os fatos moram em `domain/sheet/character_facts.go`, e a projeção deles é o
   único código que grava o que eles dizem. O dano nasce no funil dos poços
   (`savePools`), por onde passa todo PV e PM da ficha: o gesto da ficha e o da
-  Mesa gravam o `damage-set` pelo mesmo lugar, sem que nenhum dos dois o nomeie. Os gestos da ficha que ainda
+  Mesa gravam o `damage-set` pelo mesmo lugar, sem que nenhum dos dois o nomeie.
+  As poças temporárias têm o par delas: o dreno (`WriteDrain`) grava o que
+  sobrou e o que esvaziou, e a perda desfeita devolve a poça como era, com o id
+  que tinha. Os gestos da ficha que ainda
   gravam as tabelas direto estão na linha de base do guarda abaixo, e saem
   dela família a família.
 - **As linhas do tempo da sessão e das abas são uma só quando lidas juntas**:

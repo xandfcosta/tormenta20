@@ -68,6 +68,20 @@ func projectCharacterFact(ctx context.Context, q *sqlcgen.Queries, characterID i
 			return err
 		}
 		at = f.At
+	case TempPoolsDrained:
+		if err := writeDrain(ctx, q, f); err != nil {
+			return err
+		}
+		at = f.At
+	case TempPoolRestored:
+		p := f.Pool
+		if err := q.RestoreActiveEffect(ctx, sqlcgen.RestoreActiveEffectParams{
+			ID: p.ID, Characterid: characterID, Source: p.Source, Catalogid: p.CatalogID, Scope: p.Scope,
+			Modifiers: p.Modifiers, Createdat: p.CreatedAt,
+		}); err != nil {
+			return fmt.Errorf("devolver a poça %s da ficha %d: %w", p.CatalogID, characterID, err)
+		}
+		at = f.At
 	default:
 		return fmt.Errorf("o fato %s não tem projeção na ficha", fact.FactKind())
 	}

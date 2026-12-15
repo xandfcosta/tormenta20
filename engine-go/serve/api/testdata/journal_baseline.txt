@@ -23,7 +23,6 @@ POST /campanhas/{id}/regras-da-mesa/{id}/ligar grava character_granted_powers.li
 POST /campanhas/{id}/regras-da-mesa/{id}/ligar grava characters.linha sem um fato no mesmo commit
 POST /campanhas/{id}/regras-da-mesa/regra-que-sumiu/excluir grava characters.linha sem um fato no mesmo commit
 POST /campanhas/{id}/regras-da-mesa/regra-que-sumiu/ligar grava characters.linha sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/ataque/cancelar grava active_effects.linha sem um fato no mesmo commit
 POST /campanhas/{id}/sessoes/{id}/ataque/cancelar grava character_item_doses.linha sem um fato no mesmo commit
 POST /campanhas/{id}/sessoes/{id}/ataque/cancelar grava characters.linha sem um fato no mesmo commit
 POST /campanhas/{id}/sessoes/{id}/ataque/confirmar grava active_effects.linha sem um fato no mesmo commit
@@ -32,7 +31,6 @@ POST /campanhas/{id}/sessoes/{id}/ataque/julgar/acertou grava characters.linha s
 POST /campanhas/{id}/sessoes/{id}/ataque/julgar/critico grava character_item_doses.linha sem um fato no mesmo commit
 POST /campanhas/{id}/sessoes/{id}/ataque/julgar/critico grava characters.linha sem um fato no mesmo commit
 POST /campanhas/{id}/sessoes/{id}/ataque/julgar/errou grava active_effects.linha sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/ataque/rolar-de-novo/sortudo grava active_effects.linha sem um fato no mesmo commit
 POST /campanhas/{id}/sessoes/{id}/cena/encerrar grava active_effects.linha sem um fato no mesmo commit
 POST /campanhas/{id}/sessoes/{id}/cena/iniciar/acao grava active_effects.linha sem um fato no mesmo commit
 POST /campanhas/{id}/sessoes/{id}/descanso/cena grava active_effects.linha sem um fato no mesmo commit
@@ -45,7 +43,6 @@ POST /campanhas/{id}/sessoes/{id}/iniciativa/{id}/manobra/desarmar grava charact
 POST /campanhas/{id}/sessoes/{id}/iniciativa/{id}/manobra/empurrar grava characters.linha sem um fato no mesmo commit
 POST /campanhas/{id}/sessoes/{id}/iniciativa/proxima-vez grava active_effects.linha sem um fato no mesmo commit
 POST /campanhas/{id}/sessoes/{id}/tabuleiro/pecas/{id}/atacar grava characters.linha sem um fato no mesmo commit
-POST /personagens/{id}/acoes/atacar/{id} grava active_effects.linha sem um fato no mesmo commit
 POST /personagens/{id}/acoes/atacar/{id} grava characters.linha sem um fato no mesmo commit
 POST /personagens/{id}/acoes/atacar/{id}/outro-uso grava characters.linha sem um fato no mesmo commit
 POST /personagens/{id}/acoes/ataque-extra/{id} grava characters.linha sem um fato no mesmo commit
@@ -176,7 +173,6 @@ POST /personagens/{id}/magias/conjura/furia-do-panteao grava effect_cast_augment
 POST /personagens/{id}/magias/conjura/lanca-ignea-de-aleph grava active_effects.linha sem um fato no mesmo commit
 POST /personagens/{id}/magias/conjura/lanca-ignea-de-aleph grava effect_cast_augments.linha sem um fato no mesmo commit
 POST /personagens/{id}/magias/conjura/lanca-ignea-de-aleph grava effect_charges.linha sem um fato no mesmo commit
-POST /personagens/{id}/magias/conjura/luz grava active_effects.linha sem um fato no mesmo commit
 POST /personagens/{id}/magias/conjura/luz grava character_conditionals.linha sem um fato no mesmo commit
 POST /personagens/{id}/magias/conjura/manto-do-cruzado grava active_effects.linha sem um fato no mesmo commit
 POST /personagens/{id}/magias/conjura/manto-do-cruzado grava effect_cast_augments.linha sem um fato no mesmo commit
@@ -440,12 +436,8 @@ POST /personagens/{id}/poderes/usa/race.dahllan.armadura-de-allihanna grava acti
 POST /personagens/{id}/poderes/usa/silfide-asas-de-borboleta grava active_effects.linha sem um fato no mesmo commit
 POST /personagens/{id}/proficiencias/alterna/armas-exoticas grava characters.linha sem um fato no mesmo commit
 POST /personagens/{id}/proficiencias/padrao grava characters.linha sem um fato no mesmo commit
-POST /personagens/{id}/vitais/pm/gasto/{id} grava active_effects.linha sem um fato no mesmo commit
-POST /personagens/{id}/vitais/pm/temporarios/-9 grava active_effects.linha sem um fato no mesmo commit
 POST /personagens/{id}/vitais/pm/temporarios/{id} grava active_effects.linha sem um fato no mesmo commit
-POST /personagens/{id}/vitais/pv/gasto/{id} grava active_effects.linha sem um fato no mesmo commit
 POST /personagens/{id}/vitais/pv/sacrificio/deus.tenebra.zumbificar/{id} grava active_effects.linha sem um fato no mesmo commit
-POST /personagens/{id}/vitais/pv/temporarios/-4 grava active_effects.linha sem um fato no mesmo commit
 POST /personagens/{id}/vitais/pv/temporarios/{id} grava active_effects.linha sem um fato no mesmo commit
 POST /personagens/nova grava character_expertises.linha sem um fato no mesmo commit
 POST /personagens/nova grava character_items.linha sem um fato no mesmo commit

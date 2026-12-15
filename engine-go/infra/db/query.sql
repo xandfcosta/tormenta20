@@ -133,6 +133,17 @@ VALUES (?, ?, ?, ?, ?, ?)
 ON CONFLICT (characterId, catalogId, scope) DO UPDATE SET modifiers = excluded.modifiers, source = excluded.source
 RETURNING id, catalogId, scope, modifiers, createdAt;
 
+-- name: RestoreActiveEffect :exec
+-- The temp pool a refund gives back, as the fact says it is: the one that still
+-- exists keeps its row, and the emptied one comes back with the id it had.
+INSERT INTO active_effects (id, characterId, source, catalogId, scope, modifiers, createdAt)
+VALUES (?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (id) DO UPDATE SET modifiers = excluded.modifiers, source = excluded.source;
+
+-- name: NextActiveEffectID :one
+-- The id a recreated pool takes when its receipt predates the id it had.
+SELECT CAST(COALESCE(MAX(id), 0) + 1 AS INTEGER) FROM active_effects;
+
 -- name: UpdateActiveEffect :exec
 -- The one row a spell leaves on a sheet takes the duration of the latest gesture,
 -- and the modifiers it brings (see writeSpellEffect).

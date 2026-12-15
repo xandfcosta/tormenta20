@@ -58,6 +58,41 @@ type DamageSet struct {
 
 func (DamageSet) FactKind() string { return "damage-set" }
 
+// TempPoolsDrained é o que uma perda fez com as poças temporárias, que pagam primeiro (p106): as que sobraram,
+// com os modificadores como ficaram, e as que esvaziaram, que saem da ficha.
+type TempPoolsDrained struct {
+	Rewritten []RewrittenPool `json:"rewritten,omitempty"`
+	Emptied   []int64         `json:"emptied,omitempty"`
+	At        string          `json:"at"`
+}
+
+// RewrittenPool é uma poça que sobrou de uma perda, com os modificadores como ficaram.
+type RewrittenPool struct {
+	EffectID  int64  `json:"effectId"`
+	Modifiers string `json:"modifiers"`
+}
+
+func (TempPoolsDrained) FactKind() string { return "temp-pools-drained" }
+
+// TempPoolRestored é a poça de uma perda desfeita, com a linha inteira como ficou: a que ainda existia, com o que
+// voltou somado, ou a que esvaziara, de volta com o id e o createdAt que tinha.
+type TempPoolRestored struct {
+	Pool PoolRow `json:"pool"`
+	At   string  `json:"at"`
+}
+
+// PoolRow é a linha de uma poça temporária nos efeitos ativos.
+type PoolRow struct {
+	ID        int64  `json:"id"`
+	Source    string `json:"source"`
+	CatalogID string `json:"catalogId"`
+	Scope     string `json:"scope"`
+	Modifiers string `json:"modifiers"`
+	CreatedAt string `json:"createdAt"`
+}
+
+func (TempPoolRestored) FactKind() string { return "temp-pool-restored" }
+
 // characterFactDecoders lê o fato gravado pelo `kind`. Todo `kind` da ficha mora aqui, e o ouro cobra um passo
 // de cada um (`TestEveryCharacterFactKindIsInTheGoldenTimeline`).
 var characterFactDecoders = map[string]func(json.RawMessage) (any, error){
@@ -66,6 +101,8 @@ var characterFactDecoders = map[string]func(json.RawMessage) (any, error){
 	ConditionCleared{}.FactKind():  decodeInto[ConditionCleared],
 	WildShapeReverted{}.FactKind(): decodeInto[WildShapeReverted],
 	DamageSet{}.FactKind():         decodeInto[DamageSet],
+	TempPoolsDrained{}.FactKind():  decodeInto[TempPoolsDrained],
+	TempPoolRestored{}.FactKind():  decodeInto[TempPoolRestored],
 }
 
 func decodeInto[F any](payload json.RawMessage) (any, error) {
@@ -137,6 +174,23 @@ func ApplyCharacterFact(state *CharacterState, fact any) error {
 				canonicalRow(map[string]any{"characterId": state.ID, "amount": f.NonLethal}))
 		}
 		return state.stamp(f.At)
+	case TempPoolsDrained:
+		for _, pool := range f.Rewritten {
+			if err := state.rewriteEffect(pool.EffectID, pool.Modifiers); err != nil {
+				return err
+			}
+		}
+		for _, id := range f.Emptied {
+			delete(state.Rows["active_effects"], canonicalRow(map[string]any{"id": id}))
+		}
+		return state.stamp(f.At)
+	case TempPoolRestored:
+		p := f.Pool
+		state.put("active_effects", canonicalRow(map[string]any{"id": p.ID}), canonicalRow(map[string]any{
+			"id": p.ID, "characterId": state.ID, "source": p.Source, "catalogId": p.CatalogID, "scope": p.Scope,
+			"modifiers": p.Modifiers, "createdAt": p.CreatedAt,
+		}))
+		return state.stamp(f.At)
 	}
 	return fmt.Errorf("o fato %T não é da ficha", fact)
 }
@@ -146,6 +200,18 @@ func (s *CharacterState) put(table, key, row string) {
 		s.Rows[table] = map[string]string{}
 	}
 	s.Rows[table][key] = row
+}
+
+// rewriteEffect troca os modificadores da linha `id` dos efeitos ativos, e mantém o resto dela.
+func (s *CharacterState) rewriteEffect(id int64, modifiers string) error {
+	key := canonicalRow(map[string]any{"id": id})
+	var row map[string]any
+	if err := json.Unmarshal([]byte(s.Rows["active_effects"][key]), &row); err != nil {
+		return fmt.Errorf("ler a poça %d na ficha refeita: %w", id, err)
+	}
+	row["modifiers"] = modifiers
+	s.put("active_effects", key, canonicalRow(row))
+	return nil
 }
 
 // idFromGenesis acha o personagem na linha de `characters` da gênese: é por ele que os fatos seguintes montam a

@@ -225,5 +225,135 @@
         }
       ]
     }
+  },
+  {
+    "kind": "temp-pool-restored",
+    "payload": {
+      "pool": {
+        "id": 31,
+        "source": "rule",
+        "catalogId": "manual.temp-hp",
+        "scope": "day",
+        "modifiers": "[{\"target\":{\"k\":\"tempHp\"},\"amount\":5,\"bonusType\":\"untyped\"}]",
+        "createdAt": "2026-12-01T09:00:00.000Z"
+      },
+      "at": "2026-12-01T10:40:00.000Z"
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-hp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "id": 31,
+          "modifiers": "[{\"target\":{\"k\":\"tempHp\"},\"amount\":5,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T10:40:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "temp-pool-restored",
+    "payload": {
+      "pool": {
+        "id": 32,
+        "source": "rule",
+        "catalogId": "manual.temp-mp",
+        "scope": "day",
+        "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":4,\"bonusType\":\"untyped\"}]",
+        "createdAt": "2026-12-01T09:01:00.000Z"
+      },
+      "at": "2026-12-01T10:41:00.000Z"
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-hp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "id": 31,
+          "modifiers": "[{\"target\":{\"k\":\"tempHp\"},\"amount\":5,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        },
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":4,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T10:41:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "temp-pools-drained",
+    "payload": {
+      "rewritten": [
+        {
+          "effectId": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]"
+        }
+      ],
+      "emptied": [
+        31
+      ],
+      "at": "2026-12-01T10:45:00.000Z"
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T10:45:00.000Z"
+        }
+      ]
+    }
   }
 ]

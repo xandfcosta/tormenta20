@@ -83,7 +83,7 @@ func (p Plays) TouchTempVital(ctx context.Context, row sqlcgen.Character, which 
 		pools := sheet.ParseTempPools(target, effects)
 		if step < 0 {
 			plan := sheet.PlanDrain(target, pools, -step)
-			return sheet.WriteDrain(ctx, q, plan.Updates, plan.DeleteIDs)
+			return sheet.WriteDrain(ctx, q, row.ID, plan.Updates, plan.DeleteIDs)
 		}
 		amount := step
 		for _, pool := range pools {

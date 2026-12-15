@@ -4565,6 +4565,18 @@ func (q *Queries) MarkOversizedWeapon(ctx context.Context, itemid int64) error {
 	return err
 }
 
+const nextActiveEffectID = `-- name: NextActiveEffectID :one
+SELECT CAST(COALESCE(MAX(id), 0) + 1 AS INTEGER) FROM active_effects
+`
+
+// The id a recreated pool takes when its receipt predates the id it had.
+func (q *Queries) NextActiveEffectID(ctx context.Context) (int64, error) {
+	row := q.queryRow(ctx, q.nextActiveEffectIDStmt, nextActiveEffectID)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const oversizedWeaponsOfCharacter = `-- name: OversizedWeaponsOfCharacter :many
 SELECT o.itemId
 FROM character_oversized_weapons o
@@ -4734,6 +4746,37 @@ type ResetSessionTrackerParams struct {
 
 func (q *Queries) ResetSessionTracker(ctx context.Context, arg ResetSessionTrackerParams) error {
 	_, err := q.exec(ctx, q.resetSessionTrackerStmt, resetSessionTracker, arg.RuntimeState, arg.UpdatedAt, arg.ID)
+	return err
+}
+
+const restoreActiveEffect = `-- name: RestoreActiveEffect :exec
+INSERT INTO active_effects (id, characterId, source, catalogId, scope, modifiers, createdAt)
+VALUES (?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (id) DO UPDATE SET modifiers = excluded.modifiers, source = excluded.source
+`
+
+type RestoreActiveEffectParams struct {
+	ID          int64  `json:"id"`
+	Characterid int64  `json:"characterid"`
+	Source      string `json:"source"`
+	Catalogid   string `json:"catalogid"`
+	Scope       string `json:"scope"`
+	Modifiers   string `json:"modifiers"`
+	Createdat   string `json:"createdat"`
+}
+
+// The temp pool a refund gives back, as the fact says it is: the one that still
+// exists keeps its row, and the emptied one comes back with the id it had.
+func (q *Queries) RestoreActiveEffect(ctx context.Context, arg RestoreActiveEffectParams) error {
+	_, err := q.exec(ctx, q.restoreActiveEffectStmt, restoreActiveEffect,
+		arg.ID,
+		arg.Characterid,
+		arg.Source,
+		arg.Catalogid,
+		arg.Scope,
+		arg.Modifiers,
+		arg.Createdat,
+	)
 	return err
 }
 

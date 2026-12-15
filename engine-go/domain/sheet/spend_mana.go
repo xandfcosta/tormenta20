@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"t20engine/domain/engine"
+	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -64,7 +65,7 @@ func SpendManaKeepingReceipt(
 		return pools, receipt, fmt.Errorf("cobrar %d PM da ficha %d: %w", amount, row.ID, err)
 	}
 	pools.TempMp = int64(plan.TempMpRemaining)
-	return pools, receipt, WriteDrain(ctx, q, plan.Updates, plan.DeleteIDs)
+	return pools, receipt, WriteDrain(ctx, q, row.ID, plan.Updates, plan.DeleteIDs)
 }
 
 // SpendLoadedMana é o MESMO funil para quem já tem o agregado na mão.
@@ -90,7 +91,7 @@ func SpendLoadedMana(
 	}); err != nil {
 		return fmt.Errorf("cobrar %d PM da ficha %d: %w", amount, dto.ID, err)
 	}
-	if err := WriteDrain(ctx, q, plan.Updates, plan.DeleteIDs); err != nil {
+	if err := WriteDrain(ctx, q, dto.ID, plan.Updates, plan.DeleteIDs); err != nil {
 		return err
 	}
 	// O AGREGADO EM MÃOS FICA EM DIA: quem chamou por aqui continua usando o
@@ -117,26 +118,38 @@ func DrainTempHpAndHit(
 	// O LAÇO DE ESCREVER É DO DOMÍNIO: o dano de PV e o gasto de PM produzem o
 	// mesmo par de listas, e uma segunda cópia dele divergiria no dia em que
 	// uma das duas ganhasse um passo.
-	return plan, WriteDrain(ctx, q, plan.Updates, plan.DeleteIDs)
+	return plan, WriteDrain(ctx, q, characterID, plan.Updates, plan.DeleteIDs)
 }
 
-// WriteDrain grava o que um plano fez com as poças — as reescritas e as que
-// esvaziaram.
+// WriteDrain grava o que um plano fez com as poças — as reescritas e as que esvaziaram — com o fato delas
+// (`TempPoolsDrained`); quem escreve nas tabelas é a projeção (`writeDrain`).
 //
 // UM lugar para os dois vitais: o dano de PV e o gasto de PM produzem o mesmo
 // par de listas, e a segunda cópia do laço divergiria no dia em que uma delas
 // ganhasse um passo.
 func WriteDrain(
-	ctx context.Context, q *sqlcgen.Queries, updates []EffectModifierWrite, deleteIDs []int64,
+	ctx context.Context, q *sqlcgen.Queries, characterID int64, updates []EffectModifierWrite, deleteIDs []int64,
 ) error {
+	if len(updates) == 0 && len(deleteIDs) == 0 {
+		return nil
+	}
+	drained := TempPoolsDrained{Emptied: deleteIDs, At: dbvalue.NowISO()}
 	for _, u := range updates {
+		drained.Rewritten = append(drained.Rewritten, RewrittenPool{EffectID: u.EffectID, Modifiers: StoredModifiersJSON(u.Modifiers)})
+	}
+	return recordCharacterFacts(ctx, q, characterID, drained)
+}
+
+// writeDrain é a projeção do `TempPoolsDrained`.
+func writeDrain(ctx context.Context, q *sqlcgen.Queries, drained TempPoolsDrained) error {
+	for _, pool := range drained.Rewritten {
 		if err := q.UpdateEffectModifiers(ctx, sqlcgen.UpdateEffectModifiersParams{
-			Modifiers: StoredModifiersJSON(u.Modifiers), ID: u.EffectID,
+			Modifiers: pool.Modifiers, ID: pool.EffectID,
 		}); err != nil {
-			return fmt.Errorf("reescrever a poça do efeito %d: %w", u.EffectID, err)
+			return fmt.Errorf("reescrever a poça do efeito %d: %w", pool.EffectID, err)
 		}
 	}
-	for _, id := range deleteIDs {
+	for _, id := range drained.Emptied {
 		if err := q.DeleteEffectByID(ctx, id); err != nil {
 			return fmt.Errorf("apagar a poça vazia do efeito %d: %w", id, err)
 		}
