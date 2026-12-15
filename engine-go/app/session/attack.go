@@ -83,14 +83,9 @@ func (st *Store) CommitAttack(ctx context.Context, sessionID int64, who live.Att
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
 			// Conferido DE NOVO sob a trava: entre a leitura lá em cima e esta
 			// linha, outro pedido pode ter cancelado o mesmo provisório.
-			d := draftOf(s)
-			if err := d.take(live.ClearCommittedAttack(d.draft, who)); err != nil {
-				return nil, err
-			}
-			if err := d.take(live.WhatTheRulingOpens(d.draft, *s.PendingAttack)); err != nil {
-				return nil, err
-			}
-			return d.facts, nil
+			return decidedWithWhatItOpens(s, func(draft *live.SessionRuntimeState) ([]live.SessionFact, error) {
+				return live.ClearCommittedAttack(draft, who)
+			})
 		})
 }
 
@@ -109,14 +104,9 @@ func (st *Store) RuleAttack(
 	}
 	return st.record(ctx, sessionID, events.AttackSettled{SessionID: sessionID},
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			d := draftOf(s)
-			if err := d.take(live.RuleAttack(d.draft, who, ruling, nil)); err != nil {
-				return nil, err
-			}
-			if err := d.take(live.WhatTheRulingOpens(d.draft, *d.draft.PendingAttack)); err != nil {
-				return nil, err
-			}
-			return d.facts, nil
+			return decidedWithWhatItOpens(s, func(draft *live.SessionRuntimeState) ([]live.SessionFact, error) {
+				return live.RuleAttack(draft, who, ruling, nil)
+			})
 		})
 }
 
@@ -158,13 +148,29 @@ func (st *Store) RerollAttackDamage(
 func (st *Store) RuleManeuver(ctx context.Context, sessionID int64, who live.Attacker, ruling string) (*live.SessionRuntimeState, error) {
 	return st.record(ctx, sessionID, events.AttackSettled{SessionID: sessionID},
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			d := draftOf(s)
-			if err := d.take(live.RuleManeuver(d.draft, who, ruling)); err != nil {
-				return nil, err
-			}
-			if err := d.take(live.WhatTheRulingOpens(d.draft, *d.draft.PendingAttack)); err != nil {
-				return nil, err
-			}
-			return d.facts, nil
+			return decidedWithWhatItOpens(s, func(draft *live.SessionRuntimeState) ([]live.SessionFact, error) {
+				return live.RuleManeuver(draft, who, ruling)
+			})
 		})
+}
+
+// decidedWithWhatItOpens decide numa cópia o gesto que encerra a decisão sobre o golpe — o erro, o Sucesso ou a
+// Falha da manobra, o ✓ — e, em seguida, o que essa decisão abre na vez (`live.WhatTheRulingOpens`). As três portas
+// passam por aqui para nenhuma esquecer a segunda metade. O ✓ tira o golpe da mesa: o que ele abre se lê do golpe
+// que estava lá.
+func decidedWithWhatItOpens(
+	s *live.SessionRuntimeState, decide func(*live.SessionRuntimeState) ([]live.SessionFact, error),
+) ([]live.SessionFact, error) {
+	d := draftOf(s)
+	if err := d.take(decide(d.draft)); err != nil {
+		return nil, err
+	}
+	decided := d.draft.PendingAttack
+	if decided == nil {
+		decided = s.PendingAttack
+	}
+	if err := d.take(live.WhatTheRulingOpens(d.draft, *decided)); err != nil {
+		return nil, err
+	}
+	return d.facts, nil
 }
