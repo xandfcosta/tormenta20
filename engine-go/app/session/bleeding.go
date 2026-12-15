@@ -27,11 +27,8 @@ func (st *Store) openBleedingCheck(ctx context.Context, s *live.SessionRuntimeSt
 	if !s.Scene.CountsRounds() || st.turnEffects == nil {
 		return nil, nil
 	}
-	if s.TurnIndex < 0 || s.TurnIndex >= len(s.Initiative) {
-		return nil, nil
-	}
-	entry := s.Initiative[s.TurnIndex]
-	if entry.CharacterID == nil {
+	entry := s.EntryOnTurn()
+	if entry == nil || entry.CharacterID == nil {
 		return nil, nil
 	}
 	// A LEITURA QUE FALHA RECUSA A VEZ (ALE-373): sem as condições não dá para

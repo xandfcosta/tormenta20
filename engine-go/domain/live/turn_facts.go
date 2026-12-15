@@ -154,7 +154,7 @@ func (f FirstTurnBegun) applyTo(st *SessionRuntimeState) error {
 //
 // Fato: `FirstTurnBegun`.
 func BeginFirstTurn(st *SessionRuntimeState, extraMovement bool) ([]SessionFact, error) {
-	entry := entryOnTurn(st)
+	entry := st.EntryOnTurn()
 	if !st.CountsRounds() || entry == nil || !st.Scene.IsFirstTurn(entry.ID, st.Round) {
 		return nil, nil
 	}
@@ -264,7 +264,7 @@ func (f BleedingCheckOpened) applyTo(st *SessionRuntimeState) error {
 //
 // Fato: `BleedingCheckOpened`.
 func OpenBleedingCheck(st *SessionRuntimeState) ([]SessionFact, error) {
-	entry := entryOnTurn(st)
+	entry := st.EntryOnTurn()
 	if entry == nil || entry.CharacterID == nil {
 		return nil, errors.New("o teste de sangramento é de um personagem na vez, e não há um")
 	}

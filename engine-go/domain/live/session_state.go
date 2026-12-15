@@ -164,8 +164,8 @@ func turnEntryID(st *SessionRuntimeState) string {
 	return st.Initiative[st.TurnIndex].ID
 }
 
-// entryOnTurn é a linha de quem está na vez, ou nil quando não há ninguém. Ela aponta para a fila, e é só para ler.
-func entryOnTurn(st *SessionRuntimeState) *InitiativeEntry {
+// EntryOnTurn é a linha de quem está na vez, ou nil quando não há ninguém. Ela aponta para a fila, e é só para ler.
+func (st *SessionRuntimeState) EntryOnTurn() *InitiativeEntry {
 	if st.TurnIndex < 0 || st.TurnIndex >= len(st.Initiative) {
 		return nil
 	}

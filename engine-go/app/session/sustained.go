@@ -28,11 +28,8 @@ func (st *Store) payUpkeep(ctx context.Context, s *live.SessionRuntimeState) ([]
 	if !s.Scene.CountsRounds() || st.turnEffects == nil {
 		return nil, nil
 	}
-	if s.TurnIndex < 0 || s.TurnIndex >= len(s.Initiative) {
-		return nil, nil
-	}
-	entry := s.Initiative[s.TurnIndex]
-	if entry.CharacterID == nil {
+	entry := s.EntryOnTurn()
+	if entry == nil || entry.CharacterID == nil {
 		return nil, nil
 	}
 	effects, err := st.turnEffects.SustainedOf(ctx, *entry.CharacterID)
@@ -144,11 +141,8 @@ func (st *Store) expireOwnTurnEffects(ctx context.Context, s *live.SessionRuntim
 	if !s.Scene.CountsRounds() || st.turnEffects == nil {
 		return nil
 	}
-	if s.TurnIndex < 0 || s.TurnIndex >= len(s.Initiative) {
-		return nil
-	}
-	entry := s.Initiative[s.TurnIndex]
-	if entry.CharacterID == nil {
+	entry := s.EntryOnTurn()
+	if entry == nil || entry.CharacterID == nil {
 		return nil
 	}
 	if err := st.turnEffects.ExpireOwnTurnEffects(ctx, *entry.CharacterID); err != nil {
@@ -161,11 +155,11 @@ func (st *Store) expireOwnTurnEffects(ctx context.Context, s *live.SessionRuntim
 // do combate com Reflexos de Combate (p129). A pergunta sobre o poder vai à ficha,
 // e a fila só guarda a resposta deste turno.
 func (st *Store) grantFirstTurnMovement(ctx context.Context, s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-	if !s.Scene.CountsRounds() || st.turnEffects == nil || s.TurnIndex < 0 || s.TurnIndex >= len(s.Initiative) {
+	if !s.Scene.CountsRounds() || st.turnEffects == nil {
 		return nil, nil
 	}
-	entry := s.Initiative[s.TurnIndex]
-	if entry.CharacterID == nil || !s.Scene.IsFirstTurn(entry.ID, s.Round) {
+	entry := s.EntryOnTurn()
+	if entry == nil || entry.CharacterID == nil || !s.Scene.IsFirstTurn(entry.ID, s.Round) {
 		return nil, nil
 	}
 	gains, err := st.turnEffects.GainsFirstTurnMovement(ctx, *entry.CharacterID)
@@ -179,10 +173,11 @@ func (st *Store) grantFirstTurnMovement(ctx context.Context, s *live.SessionRunt
 // do enjoado (p394). Da ficha para o personagem, e da linha da fila para o NPC, que ficha não tem. Lida
 // ao entrar e não a cada cobrança: o livro conta "por rodada", e marcar no meio do turno vale no próximo.
 func (st *Store) limitsTheSickenedTurn(ctx context.Context, s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-	if !s.Scene.CountsRounds() || s.TurnIndex < 0 || s.TurnIndex >= len(s.Initiative) {
+	entry := s.EntryOnTurn()
+	if !s.Scene.CountsRounds() || entry == nil {
 		return nil, nil
 	}
-	conditions, err := conditionsOfEntry(ctx, st.turnEffects, s.Initiative[s.TurnIndex])
+	conditions, err := conditionsOfEntry(ctx, st.turnEffects, *entry)
 	if err != nil {
 		return nil, err
 	}
