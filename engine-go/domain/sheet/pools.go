@@ -81,14 +81,14 @@ func ApplyToPools(
 func ApplyToLoadedPools(
 	ctx context.Context, q *sqlcgen.Queries, dto *CharacterDTO, rule PoolRule,
 ) (Pools, error) {
-	naoLetal, err := storedNonLethal(ctx, q, dto.ID)
+	nonLethal, err := storedNonLethal(ctx, q, dto.ID)
 	if err != nil {
 		return Pools{}, err
 	}
 	before := Pools{
 		HpMax: dto.HpMax, HpCurrent: dto.HpCurrent,
 		MpMax: dto.MpMax, MpCurrent: dto.MpCurrent,
-		TempMp: int64(dto.TempMp()), NonLethal: naoLetal,
+		TempMp: int64(dto.TempMp()), NonLethal: nonLethal,
 	}
 	after, err := rule(before)
 	if err != nil {
@@ -107,7 +107,7 @@ func ApplyToLoadedPools(
 	after.NonLethal = nonLethalAfter(before, after)
 	dto.HpMax, dto.HpCurrent = after.HpMax, after.HpCurrent
 	dto.MpMax, dto.MpCurrent = after.MpMax, after.MpCurrent
-	if err := savePools(ctx, q, dto.ID, after); err != nil {
+	if err := savePools(ctx, q, dto.ID, nonLethal, after); err != nil {
 		return after, err
 	}
 	return after, followTheHitPoints(ctx, q, dto, before.HpCurrent, after.HpCurrent, after.NonLethal)
@@ -250,7 +250,7 @@ func WithinHitPoints(value, ceiling int64) int64 {
 // 00015, e sem o carimbo uma pancada do mestre deixaria de acender a versão: o
 // jogador ficaria com o PV de antes na tela, sem erro em lugar nenhum (ALE-355).
 // Hoje ele é o `At` do fato, que a projeção de todo fato da ficha grava.
-func savePools(ctx context.Context, q *sqlcgen.Queries, id int64, p Pools) error {
+func savePools(ctx context.Context, q *sqlcgen.Queries, id, nonLethalBefore int64, p Pools) error {
 	// O dano pode passar do máximo — é o PV negativo —, e o funil já prendeu o
 	// atual ao limiar; preso de novo aqui, contra zero, ele voltaria a mentir.
 	set := DamageSet{
@@ -262,11 +262,7 @@ func savePools(ctx context.Context, q *sqlcgen.Queries, id int64, p Pools) error
 	if err != nil {
 		return err
 	}
-	nonLethal, err := storedNonLethal(ctx, q, id)
-	if err != nil {
-		return err
-	}
-	if saved.Hpdamage == set.HpDamage && saved.Mpspent == set.MpSpent && nonLethal == set.NonLethal {
+	if saved.Hpdamage == set.HpDamage && saved.Mpspent == set.MpSpent && nonLethalBefore == set.NonLethal {
 		return nil
 	}
 	set.At = dbvalue.NowISO()
