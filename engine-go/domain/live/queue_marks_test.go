@@ -45,7 +45,7 @@ func TestTheMarkRollsOnTheMarkedCreaturesTurnAndCountsItsTurns(t *testing.T) {
 	}
 
 	for turn, want := range []int{1, 1, 0} {
-		AdvanceTurn(st) // a vez do ogro
+		must(appliedTo(st)(PassTurn(st))) // a vez do ogro
 		due := dueOf(t, st)
 		if len(due) != want {
 			t.Fatalf("no %dº turno do ogro, %d dado(s) na vez: %+v; want %d", turn+1, len(due), due, want)
@@ -53,7 +53,7 @@ func TestTheMarkRollsOnTheMarkedCreaturesTurnAndCountsItsTurns(t *testing.T) {
 		if want == 1 && (due[0].Source != "Flecha Ácida" || due[0].Who != "Arcanista" || due[0].Parts[0].Dice != "3d6") {
 			t.Errorf("no %dº turno do ogro, a vez rola %+v; want o muco de 3d6 da Flecha do Arcanista", turn+1, due[0])
 		}
-		AdvanceTurn(st) // a vez do arcanista
+		must(appliedTo(st)(PassTurn(st))) // a vez do arcanista
 	}
 	if marks := st.Initiative[1].Marks; len(marks) != 0 {
 		t.Errorf("depois dos dois turnos, o ogro ainda está marcado: %+v", marks)
@@ -105,14 +105,14 @@ func TestRewindingTheTurnDoesNotSpendAnotherTurnOfTheMark(t *testing.T) {
 	if err := appliedTo(st)(MarkEntry(st, "ogro")); err != nil {
 		t.Fatalf("marcar o ogro: %v", err)
 	}
-	AdvanceTurn(st) // a vez do ogro: 2 → 1
-	RewindTurn(st)  // volta ao arcanista
-	AdvanceTurn(st) // a vez do ogro de novo, o mesmo turno
+	must(appliedTo(st)(PassTurn(st)))     // a vez do ogro: 2 → 1
+	must(appliedTo(st)(TakeTurnBack(st))) // volta ao arcanista
+	must(appliedTo(st)(PassTurn(st)))     // a vez do ogro de novo, o mesmo turno
 	if left := st.Initiative[1].Marks[0].TurnsLeft; left != 1 {
 		t.Fatalf("depois de voltar e passar, a Flecha tem %d turno(s); want 1, o mesmo turno do ogro", left)
 	}
-	AdvanceTurn(st)
-	AdvanceTurn(st) // o segundo turno do ogro: o último do muco
+	must(appliedTo(st)(PassTurn(st)))
+	must(appliedTo(st)(PassTurn(st))) // o segundo turno do ogro: o último do muco
 	if due := dueOf(t, st); len(due) != 1 || !due[0].Last {
 		t.Errorf("no segundo turno do ogro, a vez rola %+v; want o último muco", due)
 	}

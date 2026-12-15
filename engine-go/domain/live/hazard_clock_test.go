@@ -41,12 +41,12 @@ func TestTheClockCountsTheQueueRoundsAndWhatTheWallsGive(t *testing.T) {
 		t.Errorf("dois sucessos nas paredes deixaram o relógio em %d; want 4", clock())
 	}
 	// A RODADA DA FILA virando gasta uma; voltar a vez através da virada a devolve.
-	AdvanceTurn(st)
-	AdvanceTurn(st)
+	must(appliedTo(st)(PassTurn(st)))
+	must(appliedTo(st)(PassTurn(st)))
 	if st.Round != 2 || clock() != 3 {
 		t.Fatalf("na rodada %d o relógio está em %d; want 3 na rodada 2", st.Round, clock())
 	}
-	RewindTurn(st)
+	must(appliedTo(st)(TakeTurnBack(st)))
 	if clock() != 4 {
 		t.Errorf("voltar a vez para a rodada 1 deixou o relógio em %d; want 4", clock())
 	}
@@ -67,7 +67,7 @@ func TestTheClockStandsStillOutsideTheActionScene(t *testing.T) {
 	st.Initiative = []InitiativeEntry{{ID: "a", Label: "Anão"}}
 	st.TurnIndex, st.Round = 0, 1
 	openRoom(t, st)
-	AdvanceTurn(st)
+	must(appliedTo(st)(PassTurn(st)))
 	if got := st.OpenTallies()[0].Remaining; got != 3 {
 		t.Errorf("fora de cena de ação a vez passou e o relógio foi a %d; want 3, só à mão", got)
 	}

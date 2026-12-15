@@ -23,31 +23,30 @@ var ErrNoBleedingCheck = errors.New("não há teste de sangramento esperando est
 // O ERRO é engolido pela razão que o `payUpkeep` explica: uma mesa travada no
 // turno de alguém é pior que um teste que não abriu, e o mestre pode tirar o
 // Sangrando à mão.
-func (st *Store) openBleedingCheck(ctx context.Context, s *live.SessionRuntimeState) error {
+func (st *Store) openBleedingCheck(ctx context.Context, s *live.SessionRuntimeState) ([]live.SessionFact, error) {
 	if !s.Scene.CountsRounds() || st.turnEffects == nil {
-		return nil
+		return nil, nil
 	}
 	if s.TurnIndex < 0 || s.TurnIndex >= len(s.Initiative) {
-		return nil
+		return nil, nil
 	}
 	entry := s.Initiative[s.TurnIndex]
 	if entry.CharacterID == nil {
-		return nil
+		return nil, nil
 	}
 	// A LEITURA QUE FALHA RECUSA A VEZ (ALE-373): sem as condições não dá para
 	// saber se alguém entra na vez sangrando, e passar a vez assim mesmo é
 	// afirmar que ninguém estava.
 	conditions, err := st.turnEffects.ConditionsOf(ctx, *entry.CharacterID)
 	if err != nil {
-		return fmt.Errorf("ler as condições de %s: %w", entry.Label, err)
+		return nil, fmt.Errorf("ler as condições de %s: %w", entry.Label, err)
 	}
 	for _, c := range conditions {
 		if c == engine.ConditionBleeding {
-			s.Scene.Bleeding = &live.BleedingCheck{EntryID: entry.ID, CharacterID: *entry.CharacterID, Label: entry.Label}
-			return nil
+			return live.OpenBleedingCheck(s)
 		}
 	}
-	return nil
+	return nil, nil
 }
 
 // RollBleedingD20 recebe o d20 do teste: alcançar 15 com a Constituição

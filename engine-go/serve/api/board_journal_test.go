@@ -94,7 +94,7 @@ func TestTheSessionAndItsTabsShareOneTimelineInGestureOrder(t *testing.T) {
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
 	}
-	order := []string{"board-result:add-token", "scene-opened:", "gesture-result:next-turn",
+	order := []string{"board-result:add-token", "scene-opened:", "turn-passed:",
 		"board-result:propose-next-stop", "board-result:commit-move", "gesture-result:spend-action"}
 	at := -1
 	for _, step := range order {

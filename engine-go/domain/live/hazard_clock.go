@@ -143,7 +143,7 @@ func CloseComplexHazard(st *SessionRuntimeState, id string) ([]SessionFact, erro
 }
 
 // tickHazardClocks gasta (ou devolve, ao voltar a vez) uma rodada de cada relógio aberto: é a rodada da fila que
-// virou. Só a cena de ação vira rodada (`AdvanceTurn`), e por isso fora dela o relógio fica parado sem trava aqui.
+// virou. Só a cena de ação vira rodada (`PassTurn`), e por isso fora dela o relógio fica parado sem trava aqui.
 func tickHazardClocks(st *SessionRuntimeState, rounds int) {
 	if len(st.HazardClocks) == 0 {
 		return

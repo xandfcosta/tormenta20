@@ -164,6 +164,14 @@ func turnEntryID(st *SessionRuntimeState) string {
 	return st.Initiative[st.TurnIndex].ID
 }
 
+// entryOnTurn é a linha de quem está na vez, ou nil quando não há ninguém. Ela aponta para a fila, e é só para ler.
+func entryOnTurn(st *SessionRuntimeState) *InitiativeEntry {
+	if st.TurnIndex < 0 || st.TurnIndex >= len(st.Initiative) {
+		return nil
+	}
+	return &st.Initiative[st.TurnIndex]
+}
+
 // restoreTurn devolve o turnIndex à linha que estava na vez antes da reordenação.
 func restoreTurn(st *SessionRuntimeState, id string) {
 	if id == "" {
@@ -230,12 +238,6 @@ func RemoveEntry(st *SessionRuntimeState, entryID string) error {
 	return appliedTo(st)(LeaveQueue(st, entryID))
 }
 
-// AdvanceTurn passa a vez, dando a volta no índice 0 e somando uma rodada. Do
-// pré-combate (turnIndex -1) ele põe o primeiro na vez sem somar rodada.
-//
-// Sem CENA não avança. A guarda não é defensiva: ela é o que dá ao estado uma
-// direção única — turno só existe dentro de cena —, e é dela que o
-// `parseRuntimeBlob` tira o direito de deduzir a cena de um turno em curso.
 // CloneState copia o estado para o broadcast: as entradas vão por VALOR e a
 // fatia é recriada. Os vitais `*int64` são compartilhados mas nunca mutados no
 // lugar (patch e delta sempre atribuem ponteiro novo), então o instantâneo é

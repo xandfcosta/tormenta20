@@ -76,8 +76,8 @@ de uma linha não vira caso de uso por mudar de pasta.
 - **O `domain/board` tem ZERO toques de persistência** (o `boundary_test.go`
   proíbe o `sqlcgen`); quem carrega, chama a regra e grava é o `app/boards`.
 - **O que sobra em `domain/` é regra PÚBLICA**: as mutações dos stores
-  (`AddToken`, `AdvanceTurn`, `PatchEntryVitals`…) recebem e devolvem estado,
-  sem travar nem gravar.
+  (`AddToken`, `PassTurn`, `PatchEntryVitals`…) recebem o estado e devolvem o
+  estado ou os fatos que decidiram, sem travar nem gravar.
 - **As recusas são TIPADAS** (`ErrNotFound`, `ErrForbidden`, `ErrRefused`),
   nunca número de HTTP, que prenderia o caso de uso a um transporte.
 - **A TRANSAÇÃO é daqui, sempre**: é o contorno do gesto (ou as campanhas mudam

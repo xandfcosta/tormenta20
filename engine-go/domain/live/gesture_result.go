@@ -41,8 +41,8 @@ func (f GestureResult) applyTo(st *SessionRuntimeState) error {
 // nada mudou, e aí não há fato a gravar.
 //
 //	after := live.DetachedState(before)
-//	live.AdvanceTurn(after)
-//	fact, changed, err := live.DiffSession("next-turn", before, after)
+//	err := live.PatchEntryVitals(after, entryID, hp, mp, 0)
+//	fact, changed, err := live.DiffSession("patch-vitals", before, after)
 func DiffSession(gesture string, before, after *SessionRuntimeState) (GestureResult, bool, error) {
 	changed, err := sessionShape.Diff(before, after)
 	if err != nil || len(changed) == 0 {

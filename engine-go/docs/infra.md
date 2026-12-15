@@ -290,10 +290,14 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
     forma: a lista vazia é "não há o que decidir" (fora de cena o Até Acertar
     não conta), e a de dois fatos é o gesto que diz duas coisas (começar a cena
     com outra aberta encerra a aberta antes). O fato que a regra decide está
-    no comentário dela, e não na assinatura. O `applyTo` é o único
+    no comentário dela, e não na assinatura. O gesto de VÁRIOS passos (passar
+    a vez: o fim da vez, o avanço, o primeiro turno, o enjoado, a manutenção,
+    o sangramento) decide numa cópia (`draftDecisions`): cada passo lê o que
+    os anteriores decidiram, e o `Record` aplica a lista de novo no estado de
+    verdade. O `applyTo` é o único
     lugar que muda o estado, no gesto e ao refazer, e por isso os dois não
     têm como divergir.
-  - **A regra muda uma cópia** (passar a vez, atacar): o fato é o
+  - **A regra muda uma cópia** (gastar ação, atacar): o fato é o
     `GestureResult`, as partes da sessão que mudaram, com o nome do gesto.
 - **Cada aba do tabuleiro tem a sua linha do tempo**, com a sessão como dona.
   Abrir a aba grava a gênese (a aba aberta antes do diário a ganha no primeiro

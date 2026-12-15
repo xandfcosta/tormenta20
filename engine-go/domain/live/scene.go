@@ -185,7 +185,7 @@ type TurnUpkeep struct {
 
 // RefreshTurn devolve o turno inteiro a quem acabou de entrar nele.
 //
-// Ela é chamada pelo `AdvanceTurn` e pelo irmão que volta: um turno que começa
+// Ela é chamada pelo `advanceTurn` e pelo irmão que volta: um turno que começa
 // com a ação já gasta seria o turno de outra pessoa.
 func RefreshTurn(st *SessionRuntimeState) {
 	if st.Scene == nil {
@@ -241,15 +241,11 @@ func (s *Scene) actionsLeft() string {
 	return "sem ação"
 }
 
-// BeginsFirstTurn registra que a linha entrou na vez e diz se este é o primeiro
-// turno dela no combate. Voltar a vez para a primeira rodada também conta: o turno
-// devolvido é o mesmo, e tem de voltar como era.
-func (s *Scene) BeginsFirstTurn(entryID string, round int) bool {
-	if slices.Contains(s.TurnsBegun, entryID) {
-		return round == 1
-	}
-	s.TurnsBegun = append(s.TurnsBegun, entryID)
-	return true
+// IsFirstTurn diz se este é o primeiro turno da linha no combate. Voltar a vez para a primeira rodada também
+// conta: o turno devolvido é o mesmo, e tem de voltar como era. Quem registra que a linha começou é o
+// `FirstTurnBegun`.
+func (s *Scene) IsFirstTurn(entryID string, round int) bool {
+	return !slices.Contains(s.TurnsBegun, entryID) || round == 1
 }
 
 // UsesOncePerRound registra o gasto `key` de `entryID` nesta rodada dele, e diz se ele ainda cabia. O que

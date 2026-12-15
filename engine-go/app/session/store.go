@@ -177,48 +177,72 @@ func (st *Store) RemoveInitiativeEntry(ctx context.Context, sessionID int64, ent
 // afirmar que não havia nada — decisão do dono, e é o princípio que sustenta a
 // fatia inteira: sem o banco não temos certeza de nada.
 func (st *Store) NextTurn(ctx context.Context, sessionID int64) (*live.SessionRuntimeState, error) {
-	return st.turnGesture(ctx, sessionID, "next-turn", func(ctx context.Context, s *live.SessionRuntimeState) error {
+	return st.turnGesture(ctx, sessionID, func(ctx context.Context, d *draftDecisions) error {
 		// O FIM DA VEZ vem ANTES do começo da próxima: o que durava a vez que
 		// acaba tem de sair antes de alguém entrar na sua.
-		if err := st.expireTurnEffects(ctx, s); err != nil {
+		if err := st.expireTurnEffects(ctx, d.draft); err != nil {
 			return err
 		}
-		live.AdvanceTurn(s)
-		if err := st.expireOwnTurnEffects(ctx, s); err != nil {
+		if err := d.take(live.PassTurn(d.draft)); err != nil {
 			return err
 		}
-		if err := st.grantFirstTurnMovement(ctx, s); err != nil {
+		if err := st.expireOwnTurnEffects(ctx, d.draft); err != nil {
 			return err
 		}
-		if err := st.limitsTheSickenedTurn(ctx, s); err != nil {
+		if err := d.take(st.grantFirstTurnMovement(ctx, d.draft)); err != nil {
 			return err
 		}
-		return st.payUpkeep(ctx, s)
+		if err := d.take(st.limitsTheSickenedTurn(ctx, d.draft)); err != nil {
+			return err
+		}
+		return d.take(st.payUpkeep(ctx, d.draft))
 	})
 }
 
-// turnGesture é o corpo comum de quem gira a vez: abre o gesto, muta o retrato dentro dele e só publica
-// DEPOIS de a transação fechar — anunciar antes seria contar à mesa um turno que o disco ainda pode recusar.
+// turnGesture é o corpo comum de quem gira a vez: os passos decidem numa cópia (`draftDecisions`), o teste de
+// sangramento de quem entrou fecha a lista, e o aviso sai DEPOIS de a transação fechar — anunciar antes seria
+// contar à mesa um turno que o disco ainda pode recusar.
 //
-// O CONTEXTO QUE DESCE DAQUI CARREGA O GESTO (ALE-374): quem for chamado lá de dentro e abrir um `Do` REUSA
-// a transação aberta em vez de pedir a segunda conexão do pool — que é o impasse da ALE-371, `SQLITE_BUSY`
-// depois do `busy_timeout` inteiro.
-func (st *Store) turnGesture(
-	ctx context.Context, sessionID int64, gesture string,
-	change func(context.Context, *live.SessionRuntimeState) error,
-) (*live.SessionRuntimeState, error) {
-	clone, err := st.resultGesture(ctx, sessionID, gesture,
-		func(inGesture context.Context, s *live.SessionRuntimeState) error {
-			if err := change(inGesture, s); err != nil {
-				return err
+// O CONTEXTO QUE DESCE DAQUI CARREGA O GESTO (ALE-374), pelo `recordReadingTheSheet`.
+func (st *Store) turnGesture(ctx context.Context, sessionID int64,
+	steps func(context.Context, *draftDecisions) error) (*live.SessionRuntimeState, error) {
+	return st.recordReadingTheSheet(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID},
+		func(inGesture context.Context, s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			d := draftOf(s)
+			if err := steps(inGesture, d); err != nil {
+				return nil, err
 			}
-			return st.openBleedingCheck(inGesture, s)
+			if err := d.take(st.openBleedingCheck(inGesture, d.draft)); err != nil {
+				return nil, err
+			}
+			return d.facts, nil
 		})
+}
+
+// draftDecisions é a sessão que um gesto de VÁRIOS passos decide numa cópia (decisão do dono): cada passo lê o que
+// os anteriores decidiram, e a lista vai inteira ao `Record`, que a aplica de novo no estado de verdade. A regra
+// não muda o estado que recebe; sem a cópia, o passo seguinte leria a sessão de antes do gesto.
+type draftDecisions struct {
+	draft *live.SessionRuntimeState
+	facts []live.SessionFact
+}
+
+func draftOf(s *live.SessionRuntimeState) *draftDecisions {
+	return &draftDecisions{draft: live.DetachedState(s)}
+}
+
+// take aplica na cópia os fatos que um passo decidiu, e os guarda para o `Record`.
+func (d *draftDecisions) take(facts []live.SessionFact, err error) error {
 	if err != nil {
-		return nil, err
+		return err
 	}
-	journal.Publish(ctx, st.bus, events.TurnAdvanced{SessionID: sessionID})
-	return clone, nil
+	for _, fact := range facts {
+		if err := live.ApplySessionFact(d.draft, fact); err != nil {
+			return err
+		}
+	}
+	d.facts = append(d.facts, facts...)
+	return nil
 }
 
 // resultGesture muda a mesa e o que mais o gesto gravar na MESMA transação, e o resultado na mesa vira fato no
@@ -238,8 +262,19 @@ func (st *Store) resultGesture(
 // Publica fora da trava, como o `apply`.
 func (st *Store) record(ctx context.Context, sessionID int64, ev events.Event,
 	decide func(*live.SessionRuntimeState) ([]live.SessionFact, error)) (*live.SessionRuntimeState, error) {
+	return st.recordReadingTheSheet(ctx, sessionID, ev,
+		func(_ context.Context, s *live.SessionRuntimeState) ([]live.SessionFact, error) { return decide(s) })
+}
+
+// recordReadingTheSheet é o `record` cuja decisão lê ou escreve a ficha: ela recebe o contexto QUE CARREGA O
+// GESTO, e quem abrir um `Do` lá de dentro reusa a transação em vez de pedir a segunda conexão do pool — que é o
+// impasse de `SQLITE_BUSY` depois do `busy_timeout` inteiro.
+func (st *Store) recordReadingTheSheet(ctx context.Context, sessionID int64, ev events.Event,
+	decide func(context.Context, *live.SessionRuntimeState) ([]live.SessionFact, error)) (*live.SessionRuntimeState, error) {
 	clone, err := st.lockedGesture(ctx, sessionID, func(inGesture context.Context) (*live.SessionRuntimeState, error) {
-		return st.snapshots.Record(inGesture, sessionID, decide)
+		return st.snapshots.Record(inGesture, sessionID, func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return decide(inGesture, s)
+		})
 	})
 	if err != nil {
 		return nil, err
@@ -277,12 +312,14 @@ func (st *Store) lockedGesture(ctx context.Context, sessionID int64,
 // recebe o turno como o deixou, mas o efeito que a vez passada derrubou não
 // ressuscita: isso exigiria guardar tudo o que foi derrubado, e voltar é conserto de mesa.
 func (st *Store) PreviousTurn(ctx context.Context, sessionID int64) (*live.SessionRuntimeState, error) {
-	return st.turnGesture(ctx, sessionID, "previous-turn", func(ctx context.Context, s *live.SessionRuntimeState) error {
-		live.RewindTurn(s)
-		if err := st.grantFirstTurnMovement(ctx, s); err != nil {
+	return st.turnGesture(ctx, sessionID, func(ctx context.Context, d *draftDecisions) error {
+		if err := d.take(live.TakeTurnBack(d.draft)); err != nil {
 			return err
 		}
-		return st.limitsTheSickenedTurn(ctx, s)
+		if err := d.take(st.grantFirstTurnMovement(ctx, d.draft)); err != nil {
+			return err
+		}
+		return d.take(st.limitsTheSickenedTurn(ctx, d.draft))
 	})
 }
 
@@ -293,19 +330,19 @@ func (st *Store) PreviousTurn(ctx context.Context, sessionID int64) (*live.Sessi
 // A proposta de ataque sem resposta some junto, e ela não aconteceu: o que ela pagou volta.
 func (st *Store) RestartCombat(ctx context.Context, sessionID int64) (*live.SessionRuntimeState, error) {
 	var moved *int64
-	clone, err := st.resultGesture(ctx, sessionID, "restart-combat",
-		func(inGesture context.Context, s *live.SessionRuntimeState) error {
+	clone, err := st.recordReadingTheSheet(ctx, sessionID, events.InitiativeReset{SessionID: sessionID},
+		func(inGesture context.Context, s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			// A DEVOLUÇÃO MEXE NUMA CÓPIA DESCARTADA: o que ela devolve à fila sai junto com a fila; o que fica é o
+			// que ela devolve à ficha.
 			var err error
-			if moved, err = st.givesTheProposalBack(inGesture, s, s.PendingAttack); err != nil {
-				return err
+			if moved, err = st.givesTheProposalBack(inGesture, live.DetachedState(s), s.PendingAttack); err != nil {
+				return nil, err
 			}
-			*s = *live.EmptyRuntimeState()
-			return nil
+			return live.RestartCombat(s)
 		})
 	if err != nil {
 		return nil, err
 	}
-	journal.Publish(ctx, st.bus, events.InitiativeReset{SessionID: sessionID})
 	st.wakeTheSheet(ctx, moved)
 	return clone, nil
 }

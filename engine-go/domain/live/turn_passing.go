@@ -4,25 +4,9 @@ import "slices"
 
 // A VEZ PASSANDO, para a frente e para trás.
 
-// AS MUTAÇÕES DA FILA SÃO PÚBLICAS, e isso é a fronteira e não conveniência
-// (ALE-344).
-//
-// Elas eram privadas porque o único chamador morava no mesmo pacote: o STORE.
-// Com ele em `app/session`, onde a orquestração pertence, o que sobra aqui é a
-// regra — e a regra de um pacote de domínio existe para ser chamada de fora.
-// O `domain/board` sempre foi assim: o `AddToken` e os irmãos dele já eram
-// públicos, e a assimetria entre os dois era acidente de história.
-//
-// O que elas NÃO fazem continua sendo o que as define: nenhuma trava, nenhuma
-// gravação, nenhum aviso. Recebem o estado, mudam o estado.
-func AdvanceTurn(st *SessionRuntimeState) {
-	// SÓ A CENA DE AÇÃO tem vez a passar (p252): numa conversa na corte não há
-	// rodada, e "passar o turno" não quer dizer nada. Antes a condição era "a
-	// cena está ligada", que era a mesma coisa só porque a única cena que o app
-	// sabia abrir era o combate.
-	if !st.CountsRounds() || len(st.Initiative) == 0 {
-		return
-	}
+// advanceTurn é a MECÂNICA de passar a vez, e não a regra pública: a regra é o `PassTurn`, que a roda numa cópia
+// e devolve o resultado como fato. Ela supõe a cena de ação e a fila com gente, que o `PassTurn` confere.
+func advanceTurn(st *SessionRuntimeState) {
 	dropTheSettledAttack(st)
 	if st.TurnIndex < 0 {
 		st.TurnIndex = 0
@@ -54,14 +38,11 @@ func dropTheSettledAttack(st *SessionRuntimeState) {
 	}
 }
 
-// RewindTurn desfaz um "Próximo turno". Cruzar a virada de volta devolve a
+// rewindTurn é a mecânica de desfazer um "Próximo turno", que o `TakeTurnBack` roda numa cópia. Cruzar a virada de volta devolve a
 // rodada; desfazer o primeiro turno devolve ao pré-combate (turnIndex -1) sem
 // zerar a rodada, porque a rodada 1 JÁ começou e voltar não desfaz isso. Quem
 // volta encontra o turno como o deixou (`takesTheTurnBack`).
-func RewindTurn(st *SessionRuntimeState) {
-	if len(st.Initiative) == 0 || st.TurnIndex < 0 {
-		return
-	}
+func rewindTurn(st *SessionRuntimeState) {
 	dropTheSettledAttack(st)
 	// Desfazer um turno desconta um turno: o contador é o que JÁ aconteceu, e
 	// voltar diz que não aconteceu.
