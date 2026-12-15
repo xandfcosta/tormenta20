@@ -39,8 +39,8 @@ import (
 type sheetVitals struct {
 	gestureTx journal.GestureTx
 	catalogs  func() *engine.Catalogs
-	// touched avisa que a ficha foi gravada — o `CharacterChanged` dela, publicado na hora ou depois do
-	// commit da unidade, conforme quem montou o adaptador. Todo método que grava a ficha chama o `touch`.
+	// touched avisa que a ficha foi gravada — o `CharacterChanged` dela, pelo `journal.AfterCommit`: depois
+	// do commit dentro de um gesto, na hora fora dele. Todo método que grava a ficha chama o `touched`.
 	touched func(ctx context.Context, characterID int64)
 }
 

@@ -145,9 +145,9 @@ type characterChangedNotice struct {
 // ligado, a condição posta e o voo sustentado que cai na virada da vez mudam o deslocamento no
 // meio da cena (ALE-654). A ficha só é computada quando há peça dela em algum tabuleiro.
 //
-// QUEM RESPONDE ONDE HÁ PEÇA É O STORE DOS TABULEIROS, e não o da sessão: o aviso da unidade de
-// trabalho sai depois do commit mas DENTRO da trava da sessão, e perguntar a ela ali era pedir a
-// mesma trava duas vezes — o impasse que a primeira versão teve.
+// QUEM RESPONDE ONDE HÁ PEÇA É O STORE DOS TABULEIROS, que guarda as peças. Pela Mesa este método roda
+// no aviso de depois do commit, e ali a trava da sessão já está SOLTA: o `lockedGesture` a solta antes de
+// a transação fechar. Quem mudar essa ordem faz o aviso pedir de novo a trava que o gesto segura.
 //
 // Falha em LOG, e não no gesto: a ficha já foi gravada, e recusar o interruptor porque o mapa não
 // acompanhou desfaria uma coisa certa por causa de outra.
@@ -269,7 +269,7 @@ func (s *Server) primeCatalogs(catalogs *engine.Catalogs) {
 }
 
 // boardGestures são os gestos que escrevem no tabuleiro E na fila, e que por
-// isso abrem a unidade de trabalho (ALE-376).
+// isso abrem o gesto, uma transação para os dois (ALE-376).
 func (s *Server) boardGestures() boards.Gestures {
 	return boards.NewGestures(s.boards, s.sessions, s.gestureTx, session.NewAccess(s.gestureTx))
 }
