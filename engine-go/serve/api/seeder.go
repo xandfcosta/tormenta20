@@ -207,6 +207,11 @@ func (sd Seeder) SaveItemOverlays(ctx context.Context, itemID int64, improvement
 }
 
 // ConsumeItem gasta uma unidade do item, para o elenco ter efeito de cena ligado.
+// RecordMissingGeneses grava a gênese de toda ficha sem linha do tempo, pelo caso de uso do boot.
+func (sd Seeder) RecordMissingGeneses(ctx context.Context) error {
+	return sd.plays.RecordMissingGeneses(ctx)
+}
+
 func (sd Seeder) ConsumeItem(ctx context.Context, id, itemID int64) error {
 	row, err := sd.queries.GetCharacter(ctx, id)
 	if err != nil {

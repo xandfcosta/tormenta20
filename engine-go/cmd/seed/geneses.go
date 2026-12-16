@@ -5,19 +5,16 @@ import (
 	"database/sql"
 	"fmt"
 	"slices"
-
-	"t20engine/domain/sheet"
-	"t20engine/infra/db/sqlcgen"
-	"t20engine/infra/journal"
 )
 
 // recordSeedGeneses troca a história que o gerador gravou por uma gênese por ficha, montada do que o despejo leva:
-// a semente é dado de ANTES do diário, como as fichas de produção que ganham a gênese no boot. Os fatos do gerador
-// não serviriam, porque ele grava parte da ficha por fora do fato, e a ficha refeita não bateria com a despejada.
+// a semente é dado de ANTES do diário, como as fichas de produção que ganham a gênese no boot — e pelo mesmo caso
+// de uso. Os fatos do gerador não serviriam, porque ele grava parte da ficha por fora do fato, e a ficha refeita
+// não bateria com a despejada.
 //
 // As tabelas da ficha que o despejo não leva são esvaziadas ANTES da gênese: o conteúdo delas não chega ao
 // `seed.sql` de qualquer jeito, e a gênese que as levasse refaria uma ficha diferente da carregada.
-func recordSeedGeneses(database *sql.DB) error {
+func recordSeedGeneses(square casaDaSeed, database *sql.DB) error {
 	ctx := context.Background()
 	if _, err := database.ExecContext(ctx, `DELETE FROM facts`); err != nil {
 		return fmt.Errorf("apagar os fatos do gerador: %w", err)
@@ -46,18 +43,5 @@ func recordSeedGeneses(database *sql.DB) error {
 			return fmt.Errorf("esvaziar %s, que o despejo não leva: %w", table, err)
 		}
 	}
-	q := sqlcgen.New(database)
-	ids, err := q.ListCharacterIDsWithoutTimeline(ctx)
-	if err != nil {
-		return err
-	}
-	gestureTx := journal.NewGestureTx(database, q)
-	for _, id := range ids {
-		if err := gestureTx.Do(ctx, "gravar a gênese da semente", func(ctx context.Context) error {
-			return sheet.RecordGenesis(ctx, gestureTx.Queries(ctx), id)
-		}); err != nil {
-			return err
-		}
-	}
-	return nil
+	return square.RecordMissingGeneses(ctx)
 }
