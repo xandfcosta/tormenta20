@@ -1,12 +1,16 @@
 package sheet
 
 import (
+	"bytes"
 	"cmp"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"maps"
+	"reflect"
 	"slices"
+	"strings"
 
 	"t20engine/infra/db"
 	"t20engine/infra/db/sqlcgen"
@@ -93,20 +97,63 @@ func (s CharacterState) portrait() CharacterPortrait {
 	return CharacterPortrait{Rows: rows}
 }
 
-// rowsOf lê as linhas de `table` na ficha refeita no tipo que o sqlc gera para ela, em ordem de chave. A coluna do
-// banco (`characterId`) casa com a etiqueta do sqlc (`characterid`) porque o `encoding/json` aceita a grafia sem
-// distinguir maiúscula.
+// rowsOf lê as linhas de `table` na ficha refeita no tipo que o sqlc gera para ela, em ordem da chave em TEXTO: o
+// acessor que depende da ordem do id a refaz.
 func rowsOf[Row any](s CharacterState, table string) ([]Row, error) {
 	keys := slices.Sorted(maps.Keys(s.Rows[table]))
 	rows := make([]Row, 0, len(keys))
 	for _, key := range keys {
 		var row Row
-		if err := json.Unmarshal([]byte(s.Rows[table][key]), &row); err != nil {
+		if err := decodeRow(s.Rows[table][key], &row); err != nil {
 			return nil, fmt.Errorf("ler a linha %s de %s na ficha refeita %d: %w", key, table, s.ID, err)
 		}
 		rows = append(rows, row)
 	}
 	return rows, nil
+}
+
+// decodeRow põe a linha canônica (`{"characterId": 7, "level": null}`) na struct do sqlc. A coluna casa com a
+// etiqueta sem distinguir maiúscula (`characterId` com `characterid`), como no `encoding/json`. O que o
+// `encoding/json` não faz sozinho é a coluna que pode ser nula (`sql.NullInt64`, `sql.NullString`): ela recebe o
+// valor pelo `Scan` dela, como o banco o entregaria, e o nulo do JSON vira o nulo dela.
+func decodeRow(raw string, out any) error {
+	var columns map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(raw), &columns); err != nil {
+		return err
+	}
+	byName := make(map[string]json.RawMessage, len(columns))
+	for name, value := range columns {
+		byName[strings.ToLower(name)] = value
+	}
+	target := reflect.ValueOf(out).Elem()
+	for i := range target.NumField() {
+		name, _, _ := strings.Cut(target.Type().Field(i).Tag.Get("json"), ",")
+		value, present := byName[strings.ToLower(name)]
+		if !present {
+			continue
+		}
+		field := target.Field(i).Addr().Interface()
+		scanner, nullable := field.(sql.Scanner)
+		if !nullable {
+			if err := json.Unmarshal(value, field); err != nil {
+				return fmt.Errorf("a coluna %s (%s): %w", name, value, err)
+			}
+			continue
+		}
+		decoder := json.NewDecoder(bytes.NewReader(value))
+		decoder.UseNumber()
+		var plain any
+		if err := decoder.Decode(&plain); err != nil {
+			return fmt.Errorf("a coluna %s (%s): %w", name, value, err)
+		}
+		if number, isNumber := plain.(json.Number); isNumber {
+			plain = number.String()
+		}
+		if err := scanner.Scan(plain); err != nil {
+			return fmt.Errorf("a coluna %s (%s): %w", name, value, err)
+		}
+	}
+	return nil
 }
 
 // WildShapes é a forma selvagem em que o druida está: nenhuma linha fora da forma.
@@ -130,4 +177,11 @@ func (s CharacterState) GrantedPowers() ([]sqlcgen.CharacterGrantedPower, error)
 	powers, err := rowsOf[sqlcgen.CharacterGrantedPower](s, "character_granted_powers")
 	slices.SortFunc(powers, func(a, b sqlcgen.CharacterGrantedPower) int { return cmp.Compare(a.ID, b.ID) })
 	return powers, err
+}
+
+// LevelChoices são as escolhas de nível da ficha, na ordem do id, como a ficha as lê.
+func (s CharacterState) LevelChoices() ([]sqlcgen.CharacterLevelChoice, error) {
+	choices, err := rowsOf[sqlcgen.CharacterLevelChoice](s, "character_level_choices")
+	slices.SortFunc(choices, func(a, b sqlcgen.CharacterLevelChoice) int { return cmp.Compare(a.ID, b.ID) })
+	return choices, err
 }

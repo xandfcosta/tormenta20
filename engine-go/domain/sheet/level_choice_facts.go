@@ -167,16 +167,24 @@ func EnterClass(ctx context.Context, q *sqlcgen.Queries, characterID int64, clas
 
 // LeaveClass tira a classe `class`, que está no 1º nível, e põe a ficha no nível `level`.
 func LeaveClass(ctx context.Context, q *sqlcgen.Queries, characterID int64, class string, level int64) error {
-	last, err := lastClassRows(ctx, q, characterID, class, 1)
+	state, err := loadCharacterState(ctx, q, characterID)
 	if err != nil {
 		return err
 	}
-	return recordCharacterFacts(ctx, q, characterID, ClassLeft{Class: class, RowID: last[0], Level: level})
+	last, err := lastClassRows(state, class, 1)
+	if err != nil {
+		return err
+	}
+	return state.record(ctx, q, ClassLeft{Class: class, RowID: last[0], Level: level})
 }
 
 // SetClassLevel leva a classe `class` do nível `from` ao `to` — os níveis que saem são os últimos —, e a ficha ao
 // nível `level`.
 func SetClassLevel(ctx context.Context, q *sqlcgen.Queries, characterID int64, class string, from, to, level int64) error {
+	state, err := loadCharacterState(ctx, q, characterID)
+	if err != nil {
+		return err
+	}
 	fact := ClassLevelSet{Class: class, Level: level}
 	if to > from {
 		added := make([]LevelChoiceDTO, to-from)
@@ -190,13 +198,13 @@ func SetClassLevel(ctx context.Context, q *sqlcgen.Queries, characterID int64, c
 		fact.Added = rows
 	}
 	if to < from {
-		removed, err := lastClassRows(ctx, q, characterID, class, from-to)
+		removed, err := lastClassRows(state, class, from-to)
 		if err != nil {
 			return err
 		}
 		fact.RemovedIDs = removed
 	}
-	return recordCharacterFacts(ctx, q, characterID, fact)
+	return state.record(ctx, q, fact)
 }
 
 // LowerLevel tira o último nível planejado pelo `LastLevelOf`.
@@ -282,11 +290,12 @@ func newLevelRows(ctx context.Context, characterID int64, choices []LevelChoiceD
 
 // lastClassRows são as `n` últimas linhas da classe: a de nível mais alto primeiro, a sem nível antes de todas, e
 // no empate a mais nova.
-func lastClassRows(ctx context.Context, q *sqlcgen.Queries, characterID int64, class string, n int64) ([]int64, error) {
-	rows, err := q.ListLevelChoicesByCharacter(ctx, characterID)
+func lastClassRows(state CharacterState, class string, n int64) ([]int64, error) {
+	rows, err := state.LevelChoices()
 	if err != nil {
-		return nil, fmt.Errorf("ler as escolhas da ficha %d: %w", characterID, err)
+		return nil, err
 	}
+	characterID := state.ID
 	var levels []LevelChoiceDTO
 	for _, choice := range LevelChoicesFrom(rows) {
 		if choice.Kind == LevelKindClass && choice.Ref == class {
