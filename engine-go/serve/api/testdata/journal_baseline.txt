@@ -1,3 +1,0 @@
-# A DÍVIDA do event sourcing (TestEveryProjectionWriteCommitsWithItsFact, journal_watch_test.go): os
-# pedidos que ainda gravam a projeção sem o fato no mesmo commit. Esta lista só encolhe, e a branch do
-# event sourcing entra na main com ela vazia.

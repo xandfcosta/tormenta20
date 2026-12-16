@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"maps"
+	"os"
 	"reflect"
 	"slices"
 	"strings"
@@ -22,11 +24,10 @@ import (
 // (`writeWatch.observe`) e julga o COMMIT, e não o pedido: um fato gravado num
 // commit e a projeção em outro dão uma linha do tempo que mente entre os dois.
 //
-// O QUE ELE COBRE HOJE é o `journaledProjections`, e cresce a cada fatia do
-// event sourcing. E não basta um fato qualquer no commit: o `factCoverage` diz o
-// que a aplicação de cada tipo grava, e só isso ele absolve. A linha de base
-// são os pedidos que ainda gravam a projeção sem fato — os gestos que ainda não
-// falam em fatos —, e ela só encolhe.
+// O QUE ELE COBRE é o `journaledProjections`. E não basta um fato qualquer no
+// commit: o `factCoverage` diz o que a aplicação de cada tipo grava, e só isso
+// ele absolve. Não há linha de base: o pedido que grava a projeção sem fato
+// reprova pelo nome da rota.
 
 // journaledProjection é a coluna que é projeção do diário numa tabela (vazia: a linha inteira), e se a linha
 // NASCER ou MORRER também pede fato.
@@ -351,19 +352,24 @@ func recordJournalViolation(v string) {
 	journalViolationsM.Unlock()
 }
 
-// journalBaseline é a DÍVIDA do event sourcing: os pedidos que ainda gravam a
-// projeção sem o fato. Só encolhe, e a branch entra na `main` com ela vazia.
-const journalBaseline = "testdata/journal_baseline.txt"
-
-// reportJournalWatch reprova a suíte com o que gravou a projeção sem fato, pelo mesmo juiz do
-// `reportWriteWatch`. A violação já é a chave: ela não leva detalhe que mude de rodada para rodada.
+// reportJournalWatch reprova a suíte com o que gravou a projeção sem fato, com a rota e a tabela de cada caso. Não
+// há linha de base: todo gesto grava pelo fato, e a dívida que voltar é vermelho, não linha num arquivo. Por isso
+// ele julga também a suíte filtrada (`-run`), que acusa o que exercitou.
 func reportJournalWatch(code int) int {
 	journalViolationsM.Lock()
 	defer journalViolationsM.Unlock()
-	return judgeBaseline(code, journalViolations, func(v string) string { return v }, journalBaseline,
-		"TestEveryProjectionWriteCommitsWithItsFact",
-		"pedidos gravaram a projeção sem o fato no mesmo commit, e a linha do tempo deixaria de "+
-			"refazer a sessão (ver o cabeçalho de journal_watch_test.go)")
+	if len(journalViolations) == 0 {
+		return code
+	}
+	found := slices.Sorted(maps.Keys(journalViolations))
+	fmt.Fprintf(os.Stderr, "\n--- FAIL: TestEveryProjectionWriteCommitsWithItsFact\n")
+	fmt.Fprintf(os.Stderr, "    %d pedidos gravaram a projeção sem o fato no mesmo commit, e a linha do tempo deixaria "+
+		"de refazer a sessão ou a ficha: grave pelo decisor do fato (ver o cabeçalho de journal_watch_test.go):\n",
+		len(found))
+	for _, v := range found {
+		fmt.Fprintf(os.Stderr, "    %s\n", v)
+	}
+	return 1
 }
 
 // O GUARDA acusa o que veio medir: a projeção gravada sem fato, e a gravada com
