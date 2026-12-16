@@ -41,14 +41,13 @@ func (p Plays) LoadDose(ctx context.Context, characterID, doseItemID, weaponItem
 			return fmt.Errorf("a %s guarda %d doses, e %s já tem %d",
 				sheet.AlchemicalInjectionName, sheet.MaxDoses, weapon.Name, held)
 		}
-		err = q.AddItemDose(ctx, sqlcgen.AddItemDoseParams{Itemid: weapon.ID, Catalogid: dose.Catalogid.String})
-		if err != nil {
+		if err := sheet.LoadDose(ctx, q, weapon.ID, dose.Catalogid.String); err != nil {
 			return fmt.Errorf("carregar %s em %s: %w", dose.Name, weapon.Name, err)
 		}
 		if dose.Quantity > 1 {
-			return q.SetItemQuantity(ctx, sqlcgen.SetItemQuantityParams{Quantity: dose.Quantity - 1, ID: dose.ID})
+			return sheet.SetItemQuantity(ctx, q, dose.ID, dose.Quantity-1)
 		}
-		return q.DeleteItem(ctx, dose.ID)
+		return sheet.RemoveItem(ctx, q, dose.ID)
 	})
 }
 

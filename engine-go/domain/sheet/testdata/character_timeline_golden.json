@@ -1201,5 +1201,916 @@
         }
       ]
     }
+  },
+  {
+    "kind": "item-added",
+    "recordedAt": "2026-12-02T10:01:00.000Z",
+    "payload": {
+      "item": {
+        "id": 100,
+        "catalogId": "espada-longa",
+        "name": "Espada longa",
+        "quantity": 1,
+        "slots": 1,
+        "improvements": [],
+        "createdAt": "2026-12-02T10:00:00.000Z"
+      }
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_items": [
+        {
+          "catalogId": "espada-longa",
+          "characterId": 7,
+          "createdAt": "2026-12-02T10:00:00.000Z",
+          "equipped": null,
+          "id": 100,
+          "improvements": "[]",
+          "material": null,
+          "name": "Espada longa",
+          "quantity": 1,
+          "slots": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-02T10:01:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "item-quantity-set",
+    "recordedAt": "2026-12-02T10:02:00.000Z",
+    "payload": {
+      "itemId": 100,
+      "quantity": 2
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_items": [
+        {
+          "catalogId": "espada-longa",
+          "characterId": 7,
+          "createdAt": "2026-12-02T10:00:00.000Z",
+          "equipped": null,
+          "id": 100,
+          "improvements": "[]",
+          "material": null,
+          "name": "Espada longa",
+          "quantity": 2,
+          "slots": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-02T10:02:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "item-edited",
+    "recordedAt": "2026-12-02T10:03:00.000Z",
+    "payload": {
+      "itemId": 100,
+      "name": "Lâmina do avô",
+      "quantity": 1,
+      "slots": 1
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_items": [
+        {
+          "catalogId": "espada-longa",
+          "characterId": 7,
+          "createdAt": "2026-12-02T10:00:00.000Z",
+          "equipped": null,
+          "id": 100,
+          "improvements": "[]",
+          "material": null,
+          "name": "Lâmina do avô",
+          "quantity": 1,
+          "slots": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-02T10:03:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "item-equipped",
+    "recordedAt": "2026-12-02T10:04:00.000Z",
+    "payload": {
+      "itemId": 100,
+      "place": "wielded"
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_items": [
+        {
+          "catalogId": "espada-longa",
+          "characterId": 7,
+          "createdAt": "2026-12-02T10:00:00.000Z",
+          "equipped": "wielded",
+          "id": 100,
+          "improvements": "[]",
+          "material": null,
+          "name": "Lâmina do avô",
+          "quantity": 1,
+          "slots": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-02T10:04:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "item-improved",
+    "recordedAt": "2026-12-02T10:05:00.000Z",
+    "payload": {
+      "itemId": 100,
+      "improvements": [
+        "melhoria-injecao-alquimica",
+        "melhoria-harmonizada-arma"
+      ],
+      "material": "mitral"
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_items": [
+        {
+          "catalogId": "espada-longa",
+          "characterId": 7,
+          "createdAt": "2026-12-02T10:00:00.000Z",
+          "equipped": "wielded",
+          "id": 100,
+          "improvements": "[\"melhoria-injecao-alquimica\",\"melhoria-harmonizada-arma\"]",
+          "material": "mitral",
+          "name": "Lâmina do avô",
+          "quantity": 1,
+          "slots": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-02T10:05:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "improvement-choice-set",
+    "recordedAt": "2026-12-02T10:06:00.000Z",
+    "payload": {
+      "itemId": 100,
+      "improvementId": "melhoria-harmonizada-arma",
+      "choice": "encanto-tumular"
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_item_improvement_choices": [
+        {
+          "choice": "encanto-tumular",
+          "improvementId": "melhoria-harmonizada-arma",
+          "itemId": 100
+        }
+      ],
+      "character_items": [
+        {
+          "catalogId": "espada-longa",
+          "characterId": 7,
+          "createdAt": "2026-12-02T10:00:00.000Z",
+          "equipped": "wielded",
+          "id": 100,
+          "improvements": "[\"melhoria-injecao-alquimica\",\"melhoria-harmonizada-arma\"]",
+          "material": "mitral",
+          "name": "Lâmina do avô",
+          "quantity": 1,
+          "slots": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-02T10:06:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "dose-loaded",
+    "recordedAt": "2026-12-02T10:07:00.000Z",
+    "payload": {
+      "itemId": 100,
+      "doseId": 1,
+      "catalogId": "oleo-de-veneno"
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_item_doses": [
+        {
+          "catalogId": "oleo-de-veneno",
+          "id": 1,
+          "itemId": 100
+        }
+      ],
+      "character_item_improvement_choices": [
+        {
+          "choice": "encanto-tumular",
+          "improvementId": "melhoria-harmonizada-arma",
+          "itemId": 100
+        }
+      ],
+      "character_items": [
+        {
+          "catalogId": "espada-longa",
+          "characterId": 7,
+          "createdAt": "2026-12-02T10:00:00.000Z",
+          "equipped": "wielded",
+          "id": 100,
+          "improvements": "[\"melhoria-injecao-alquimica\",\"melhoria-harmonizada-arma\"]",
+          "material": "mitral",
+          "name": "Lâmina do avô",
+          "quantity": 1,
+          "slots": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-02T10:07:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "dose-spent",
+    "recordedAt": "2026-12-02T10:08:00.000Z",
+    "payload": {
+      "itemId": 100,
+      "doseId": 1
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_item_improvement_choices": [
+        {
+          "choice": "encanto-tumular",
+          "improvementId": "melhoria-harmonizada-arma",
+          "itemId": 100
+        }
+      ],
+      "character_items": [
+        {
+          "catalogId": "espada-longa",
+          "characterId": 7,
+          "createdAt": "2026-12-02T10:00:00.000Z",
+          "equipped": "wielded",
+          "id": 100,
+          "improvements": "[\"melhoria-injecao-alquimica\",\"melhoria-harmonizada-arma\"]",
+          "material": "mitral",
+          "name": "Lâmina do avô",
+          "quantity": 1,
+          "slots": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-02T10:08:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "dose-returned",
+    "recordedAt": "2026-12-02T10:09:00.000Z",
+    "payload": {
+      "itemId": 100,
+      "doseId": 2,
+      "catalogId": "oleo-de-veneno"
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_item_doses": [
+        {
+          "catalogId": "oleo-de-veneno",
+          "id": 2,
+          "itemId": 100
+        }
+      ],
+      "character_item_improvement_choices": [
+        {
+          "choice": "encanto-tumular",
+          "improvementId": "melhoria-harmonizada-arma",
+          "itemId": 100
+        }
+      ],
+      "character_items": [
+        {
+          "catalogId": "espada-longa",
+          "characterId": 7,
+          "createdAt": "2026-12-02T10:00:00.000Z",
+          "equipped": "wielded",
+          "id": 100,
+          "improvements": "[\"melhoria-injecao-alquimica\",\"melhoria-harmonizada-arma\"]",
+          "material": "mitral",
+          "name": "Lâmina do avô",
+          "quantity": 1,
+          "slots": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-02T10:09:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "item-improved",
+    "recordedAt": "2026-12-02T10:10:00.000Z",
+    "payload": {
+      "itemId": 100,
+      "improvements": [
+        "melhoria-injecao-alquimica"
+      ],
+      "material": "mitral",
+      "droppedChoices": [
+        "melhoria-harmonizada-arma"
+      ]
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_item_doses": [
+        {
+          "catalogId": "oleo-de-veneno",
+          "id": 2,
+          "itemId": 100
+        }
+      ],
+      "character_items": [
+        {
+          "catalogId": "espada-longa",
+          "characterId": 7,
+          "createdAt": "2026-12-02T10:00:00.000Z",
+          "equipped": "wielded",
+          "id": 100,
+          "improvements": "[\"melhoria-injecao-alquimica\"]",
+          "material": "mitral",
+          "name": "Lâmina do avô",
+          "quantity": 1,
+          "slots": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-02T10:10:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "item-enchanted",
+    "recordedAt": "2026-12-02T10:11:00.000Z",
+    "payload": {
+      "itemId": 100,
+      "enchants": [
+        "anticriatura",
+        "formidavel"
+      ],
+      "choices": {
+        "anticriatura": "morto-vivo"
+      }
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_item_doses": [
+        {
+          "catalogId": "oleo-de-veneno",
+          "id": 2,
+          "itemId": 100
+        }
+      ],
+      "character_item_enchant_choices": [
+        {
+          "choice": "morto-vivo",
+          "enchantId": "anticriatura",
+          "itemId": 100
+        }
+      ],
+      "character_item_enchants": [
+        {
+          "enchantId": "anticriatura",
+          "itemId": 100
+        },
+        {
+          "enchantId": "formidavel",
+          "itemId": 100
+        }
+      ],
+      "character_items": [
+        {
+          "catalogId": "espada-longa",
+          "characterId": 7,
+          "createdAt": "2026-12-02T10:00:00.000Z",
+          "equipped": "wielded",
+          "id": 100,
+          "improvements": "[\"melhoria-injecao-alquimica\"]",
+          "material": "mitral",
+          "name": "Lâmina do avô",
+          "quantity": 1,
+          "slots": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-02T10:11:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "item-resized",
+    "recordedAt": "2026-12-02T10:12:00.000Z",
+    "payload": {
+      "itemId": 100,
+      "oversized": true,
+      "slots": 2
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_item_doses": [
+        {
+          "catalogId": "oleo-de-veneno",
+          "id": 2,
+          "itemId": 100
+        }
+      ],
+      "character_item_enchant_choices": [
+        {
+          "choice": "morto-vivo",
+          "enchantId": "anticriatura",
+          "itemId": 100
+        }
+      ],
+      "character_item_enchants": [
+        {
+          "enchantId": "anticriatura",
+          "itemId": 100
+        },
+        {
+          "enchantId": "formidavel",
+          "itemId": 100
+        }
+      ],
+      "character_items": [
+        {
+          "catalogId": "espada-longa",
+          "characterId": 7,
+          "createdAt": "2026-12-02T10:00:00.000Z",
+          "equipped": "wielded",
+          "id": 100,
+          "improvements": "[\"melhoria-injecao-alquimica\"]",
+          "material": "mitral",
+          "name": "Lâmina do avô",
+          "quantity": 1,
+          "slots": 2
+        }
+      ],
+      "character_oversized_weapons": [
+        {
+          "itemId": 100
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-02T10:12:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "item-choice-set",
+    "recordedAt": "2026-12-02T10:13:00.000Z",
+    "payload": {
+      "itemId": 100,
+      "choice": "khalmyr"
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_item_choices": [
+        {
+          "choice": "khalmyr",
+          "itemId": 100
+        }
+      ],
+      "character_item_doses": [
+        {
+          "catalogId": "oleo-de-veneno",
+          "id": 2,
+          "itemId": 100
+        }
+      ],
+      "character_item_enchant_choices": [
+        {
+          "choice": "morto-vivo",
+          "enchantId": "anticriatura",
+          "itemId": 100
+        }
+      ],
+      "character_item_enchants": [
+        {
+          "enchantId": "anticriatura",
+          "itemId": 100
+        },
+        {
+          "enchantId": "formidavel",
+          "itemId": 100
+        }
+      ],
+      "character_items": [
+        {
+          "catalogId": "espada-longa",
+          "characterId": 7,
+          "createdAt": "2026-12-02T10:00:00.000Z",
+          "equipped": "wielded",
+          "id": 100,
+          "improvements": "[\"melhoria-injecao-alquimica\"]",
+          "material": "mitral",
+          "name": "Lâmina do avô",
+          "quantity": 1,
+          "slots": 2
+        }
+      ],
+      "character_oversized_weapons": [
+        {
+          "itemId": 100
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-02T10:13:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "item-made-by-owner",
+    "recordedAt": "2026-12-02T10:14:00.000Z",
+    "payload": {
+      "itemId": 100,
+      "made": true
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_item_choices": [
+        {
+          "choice": "khalmyr",
+          "itemId": 100
+        }
+      ],
+      "character_item_doses": [
+        {
+          "catalogId": "oleo-de-veneno",
+          "id": 2,
+          "itemId": 100
+        }
+      ],
+      "character_item_enchant_choices": [
+        {
+          "choice": "morto-vivo",
+          "enchantId": "anticriatura",
+          "itemId": 100
+        }
+      ],
+      "character_item_enchants": [
+        {
+          "enchantId": "anticriatura",
+          "itemId": 100
+        },
+        {
+          "enchantId": "formidavel",
+          "itemId": 100
+        }
+      ],
+      "character_item_made_by_owner": [
+        {
+          "itemId": 100
+        }
+      ],
+      "character_items": [
+        {
+          "catalogId": "espada-longa",
+          "characterId": 7,
+          "createdAt": "2026-12-02T10:00:00.000Z",
+          "equipped": "wielded",
+          "id": 100,
+          "improvements": "[\"melhoria-injecao-alquimica\"]",
+          "material": "mitral",
+          "name": "Lâmina do avô",
+          "quantity": 1,
+          "slots": 2
+        }
+      ],
+      "character_oversized_weapons": [
+        {
+          "itemId": 100
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-02T10:14:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "item-removed",
+    "recordedAt": "2026-12-02T10:15:00.000Z",
+    "payload": {
+      "itemId": 100
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-02T10:15:00.000Z"
+        }
+      ]
+    }
   }
 ]

@@ -21,7 +21,9 @@ func (p Plays) ChooseItemSchool(ctx context.Context, item sqlcgen.GetItemRow, sc
 	if !slices.ContainsFunc(book.SpellSchools(), func(s book.SpellSchool) bool { return s.ID == school }) {
 		return fmt.Errorf("%q não é uma escola de magia; esperava uma das oito escolas, como \"evocacao\"", school)
 	}
-	if err := p.gestureTx.Queries(ctx).SetItemChoice(ctx, sqlcgen.SetItemChoiceParams{Itemid: item.ID, Choice: school}); err != nil {
+	if err := p.inTx(ctx, "gravar a escolha do item", func(ctx context.Context, q *sqlcgen.Queries) error {
+		return sheet.SetItemChoice(ctx, q, item.ID, school)
+	}); err != nil {
 		return fmt.Errorf("gravar a escola do item %d: %w", item.ID, err)
 	}
 	return nil
@@ -39,7 +41,9 @@ func (p Plays) ChooseItemGod(ctx context.Context, item sqlcgen.GetItemRow, god s
 	if !slices.ContainsFunc(book.CatalogGods(), func(g book.God) bool { return g.ID == god }) {
 		return fmt.Errorf("%q não é um deus do Panteão; esperava o id de um dos vinte, como \"wynna\"", god)
 	}
-	if err := p.gestureTx.Queries(ctx).SetItemChoice(ctx, sqlcgen.SetItemChoiceParams{Itemid: item.ID, Choice: god}); err != nil {
+	if err := p.inTx(ctx, "gravar a escolha do item", func(ctx context.Context, q *sqlcgen.Queries) error {
+		return sheet.SetItemChoice(ctx, q, item.ID, god)
+	}); err != nil {
 		return fmt.Errorf("gravar o deus do item %d: %w", item.ID, err)
 	}
 	return nil
@@ -64,7 +68,9 @@ func (p Plays) ChooseItemPartner(ctx context.Context, item sqlcgen.GetItemRow, k
 		return fmt.Errorf("o %s não é parceiro do tipo %q; esperava um dos tipos dele, como %q",
 			entry.Name, kind, entry.Partner.Types[0].Type)
 	}
-	if err := p.gestureTx.Queries(ctx).SetItemChoice(ctx, sqlcgen.SetItemChoiceParams{Itemid: item.ID, Choice: kind}); err != nil {
+	if err := p.inTx(ctx, "gravar a escolha do item", func(ctx context.Context, q *sqlcgen.Queries) error {
+		return sheet.SetItemChoice(ctx, q, item.ID, kind)
+	}); err != nil {
 		return fmt.Errorf("gravar o tipo de parceiro do item %d: %w", item.ID, err)
 	}
 	return nil
@@ -88,8 +94,8 @@ func (p Plays) ChooseImprovementSpell(ctx context.Context, item sqlcgen.GetItemR
 	if _, found := book.SpellByID(spell); !found {
 		return fmt.Errorf("%q não é uma magia do livro; esperava o id de uma delas, como \"bola-de-fogo\"", spell)
 	}
-	err := p.gestureTx.Queries(ctx).SetImprovementChoice(ctx, sqlcgen.SetImprovementChoiceParams{
-		Itemid: item.ID, Improvementid: improvement, Choice: spell,
+	err := p.inTx(ctx, "gravar a escolha da melhoria", func(ctx context.Context, q *sqlcgen.Queries) error {
+		return sheet.SetImprovementChoice(ctx, q, item.ID, improvement, spell)
 	})
 	if err != nil {
 		return fmt.Errorf("gravar a magia da melhoria %s do item %d: %w", improvement, item.ID, err)
@@ -120,8 +126,8 @@ func (p Plays) ChooseImprovementAbility(ctx context.Context, item sqlcgen.GetIte
 		return fmt.Errorf("%q não é uma habilidade que se paga no ataque com %s; esperava um poder como %q, ou o "+
 			"encanto desta arma que se paga no golpe", power, item.Name, "class.paladino.golpe-divino-1d8")
 	}
-	err = p.gestureTx.Queries(ctx).SetImprovementChoice(ctx, sqlcgen.SetImprovementChoiceParams{
-		Itemid: item.ID, Improvementid: improvement, Choice: power,
+	err = p.inTx(ctx, "gravar a escolha da melhoria", func(ctx context.Context, q *sqlcgen.Queries) error {
+		return sheet.SetImprovementChoice(ctx, q, item.ID, improvement, power)
 	})
 	if err != nil {
 		return fmt.Errorf("gravar a habilidade da melhoria %s do item %d: %w", improvement, item.ID, err)
@@ -148,20 +154,9 @@ func (p Plays) paidOnAttackWith(ctx context.Context, item sqlcgen.GetItemRow, po
 //
 //	plays.ToggleItemMadeByOwner(ctx, espada)
 func (p Plays) ToggleItemMadeByOwner(ctx context.Context, item sqlcgen.GetItemRow) error {
-	marked, err := p.gestureTx.Queries(ctx).ItemsMadeByOwnerOfCharacter(ctx, item.Characterid)
-	if err != nil {
-		return fmt.Errorf("ler as marcas de feita por mim da ficha %d: %w", item.Characterid, err)
-	}
-	if slices.Contains(marked, item.ID) {
-		if err := p.gestureTx.Queries(ctx).UnmarkItemMadeByOwner(ctx, item.ID); err != nil {
-			return fmt.Errorf("tirar a marca de feita por mim do item %d: %w", item.ID, err)
-		}
-		return nil
-	}
-	if err := p.gestureTx.Queries(ctx).MarkItemMadeByOwner(ctx, item.ID); err != nil {
-		return fmt.Errorf("marcar o item %d como feito por quem o tem: %w", item.ID, err)
-	}
-	return nil
+	return p.inTx(ctx, "marcar o item como feito por quem o tem", func(ctx context.Context, q *sqlcgen.Queries) error {
+		return sheet.ToggleItemMadeByOwner(ctx, q, item.ID)
+	})
 }
 
 // itemEntryOf é o verbete do livro de um item da mochila, ou nil no item próprio.

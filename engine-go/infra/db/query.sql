@@ -82,12 +82,6 @@ RETURNING id, catalogId, name, quantity, slots, equipped, improvements, material
 SELECT id, characterId, catalogId, name, quantity, slots, equipped, improvements, material
 FROM character_items WHERE id = ? LIMIT 1;
 
--- name: DeleteItem :exec
-DELETE FROM character_items WHERE id = ?;
-
--- name: SetItemQuantity :exec
-UPDATE character_items SET quantity = sqlc.arg('quantity') WHERE id = sqlc.arg('id');
-
 -- name: CreateActiveEffect :one
 INSERT INTO active_effects (characterId, catalogId, scope, modifiers, createdAt)
 VALUES (?, ?, ?, ?, ?)
@@ -828,15 +822,6 @@ LEFT JOIN character_item_enchant_choices c ON c.itemId = e.itemId AND c.enchantI
 WHERE i.characterId = ?
 ORDER BY e.itemId, e.enchantId;
 
--- name: ClearItemEnchants :exec
-DELETE FROM character_item_enchants WHERE itemId = ?;
-
--- name: AddItemEnchant :exec
-INSERT INTO character_item_enchants (itemId, enchantId) VALUES (?, ?);
-
--- name: AddItemEnchantChoice :exec
-INSERT INTO character_item_enchant_choices (itemId, enchantId, choice) VALUES (?, ?, ?);
-
 -- name: EnchantsOfCharacters :many
 -- O irmao em lote do `EnchantsOfCharacter`, para o caminho que monta N fichas.
 SELECT i.characterId, e.itemId, e.enchantId, c.choice
@@ -861,11 +846,6 @@ FROM character_item_choices c
 JOIN character_items i ON i.id = c.itemId
 WHERE i.characterId IN (sqlc.slice('ids'));
 
--- name: SetItemChoice :exec
--- Trocar e regravar: a escolha do item e uma so.
-INSERT INTO character_item_choices (itemId, choice) VALUES (?, ?)
-ON CONFLICT(itemId) DO UPDATE SET choice = excluded.choice;
-
 -- name: ItemsMadeByOwnerOfCharacter :many
 -- Os itens com a marca "feita por mim" (o Ferreiro e o Cano Raiado, p69), por ficha.
 SELECT m.itemId
@@ -879,13 +859,6 @@ SELECT i.characterId, m.itemId
 FROM character_item_made_by_owner m
 JOIN character_items i ON i.id = m.itemId
 WHERE i.characterId IN (sqlc.slice('ids'));
-
--- name: MarkItemMadeByOwner :exec
-INSERT INTO character_item_made_by_owner (itemId) VALUES (?)
-ON CONFLICT(itemId) DO NOTHING;
-
--- name: UnmarkItemMadeByOwner :exec
-DELETE FROM character_item_made_by_owner WHERE itemId = ?;
 
 -- name: ImprovementChoicesOfCharacter :many
 -- A escolha que a melhoria pede (a magia do Harmonizado), em lote por ficha,
@@ -904,14 +877,6 @@ WHERE i.characterId IN (sqlc.slice('ids'));
 
 -- name: ImprovementChoicesOfItem :many
 SELECT improvementId FROM character_item_improvement_choices WHERE itemId = ?;
-
--- name: SetImprovementChoice :exec
--- Trocar e regravar: a melhoria pede uma escolha so.
-INSERT INTO character_item_improvement_choices (itemId, improvementId, choice) VALUES (?, ?, ?)
-ON CONFLICT(itemId, improvementId) DO UPDATE SET choice = excluded.choice;
-
--- name: DropImprovementChoice :exec
-DELETE FROM character_item_improvement_choices WHERE itemId = ? AND improvementId = ?;
 
 -- name: GetNonLethalDamage :one
 -- Ausencia de linha quer dizer ZERO, como no `character_damage`: so quem levou
@@ -941,15 +906,6 @@ FROM character_oversized_weapons o
 JOIN character_items i ON i.id = o.itemId
 WHERE i.characterId IN (sqlc.slice('ids'));
 
--- name: MarkOversizedWeapon :exec
-INSERT INTO character_oversized_weapons (itemId) VALUES (?);
-
--- name: UnmarkOversizedWeapon :execrows
-DELETE FROM character_oversized_weapons WHERE itemId = ?;
-
--- name: SetItemSlots :exec
-UPDATE character_items SET slots = ? WHERE id = ?;
-
 -- name: DosesOfCharacter :many
 SELECT d.itemId, d.catalogId
 FROM character_item_doses d
@@ -957,31 +913,12 @@ JOIN character_items i ON i.id = d.itemId
 WHERE i.characterId = ?
 ORDER BY d.id;
 
+-- name: DosesOfItem :many
+-- As doses de uma arma com o id de cada uma, na ordem em que entraram: o golpe gasta a mais antiga.
+SELECT id, catalogId FROM character_item_doses WHERE itemId = ? ORDER BY id;
+
 -- name: CountItemDoses :one
 SELECT COUNT(*) FROM character_item_doses WHERE itemId = ?;
-
--- name: AddItemDose :exec
-INSERT INTO character_item_doses (itemId, catalogId) VALUES (?, ?);
-
--- name: SpendItemDose :execrows
--- Duas doses iguais sao a mesma coisa: sai a mais antiga.
-DELETE FROM character_item_doses WHERE id = (
-  SELECT MIN(oldest.id) FROM character_item_doses oldest
-  WHERE oldest.itemId = sqlc.arg('itemId') AND oldest.catalogId = sqlc.arg('catalogId')
-);
-
--- name: ReturnItemDose :exec
--- A arma pode ter saido da ficha, ou perdido a melhoria, depois do golpe: entao nao ha
--- para onde a dose voltar, e cancelar o ataque continua valendo.
-INSERT INTO character_item_doses (itemId, catalogId)
-SELECT i.id, sqlc.arg('catalogId') FROM character_items i
-WHERE i.id = sqlc.arg('itemId') AND instr(i.improvements, sqlc.arg('improvement')) > 0;
-
--- name: ClearItemDoses :exec
-DELETE FROM character_item_doses WHERE itemId = ?;
-
--- name: SetItemOverlays :exec
-UPDATE character_items SET improvements = ?, material = ? WHERE id = ?;
 
 -- name: ListCampaignImprovements :many
 -- As melhorias da mesa, na ordem em que nasceram: o id vem do relogio.

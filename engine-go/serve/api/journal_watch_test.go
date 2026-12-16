@@ -175,6 +175,20 @@ var factCoverage = map[string]map[string][]string{
 	"stance-entered":         {"character_stances": nil, "character_conditionals": nil, "characters": {"updatedAt"}},
 	"stance-left":            {"character_stances": nil, "character_conditionals": nil, "characters": {"updatedAt"}},
 	"stances-dropped":        {"character_stances": nil, "character_conditionals": nil, "characters": {"updatedAt"}},
+	"item-added":             {"character_items": nil, "characters": {"updatedAt"}},
+	"item-quantity-set":      {"character_items": {"quantity"}, "characters": {"updatedAt"}},
+	"item-edited":            {"character_items": {"name", "quantity", "slots"}, "characters": {"updatedAt"}},
+	"item-equipped":          {"character_items": {"equipped"}, "characters": {"updatedAt"}},
+	"item-improved":          {"character_items": {"improvements", "material"}, "character_item_improvement_choices": nil, "character_item_doses": nil, "characters": {"updatedAt"}},
+	"item-enchanted":         {"character_item_enchants": nil, "character_item_enchant_choices": nil, "characters": {"updatedAt"}},
+	"item-resized":           {"character_items": {"slots"}, "character_oversized_weapons": nil, "characters": {"updatedAt"}},
+	"item-choice-set":        {"character_item_choices": nil, "characters": {"updatedAt"}},
+	"improvement-choice-set": {"character_item_improvement_choices": nil, "characters": {"updatedAt"}},
+	"item-made-by-owner":     {"character_item_made_by_owner": nil, "characters": {"updatedAt"}},
+	"dose-loaded":            {"character_item_doses": nil, "characters": {"updatedAt"}},
+	"dose-spent":             {"character_item_doses": nil, "characters": {"updatedAt"}},
+	"dose-returned":          {"character_item_doses": nil, "characters": {"updatedAt"}},
+	"item-removed":           {"character_items": nil, "character_item_enchants": nil, "character_item_enchant_choices": nil, "character_item_choices": nil, "character_item_improvement_choices": nil, "character_item_doses": nil, "character_oversized_weapons": nil, "character_item_made_by_owner": nil, "characters": {"updatedAt"}},
 }
 
 // projectionWrite é uma linha gravada numa projeção: as colunas que mudaram, ou nenhuma quando a linha nasceu

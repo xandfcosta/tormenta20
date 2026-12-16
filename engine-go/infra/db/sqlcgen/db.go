@@ -33,15 +33,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.addClassLevelStmt, err = db.PrepareContext(ctx, addClassLevel); err != nil {
 		return nil, fmt.Errorf("error preparing query AddClassLevel: %w", err)
 	}
-	if q.addItemDoseStmt, err = db.PrepareContext(ctx, addItemDose); err != nil {
-		return nil, fmt.Errorf("error preparing query AddItemDose: %w", err)
-	}
-	if q.addItemEnchantStmt, err = db.PrepareContext(ctx, addItemEnchant); err != nil {
-		return nil, fmt.Errorf("error preparing query AddItemEnchant: %w", err)
-	}
-	if q.addItemEnchantChoiceStmt, err = db.PrepareContext(ctx, addItemEnchantChoice); err != nil {
-		return nil, fmt.Errorf("error preparing query AddItemEnchantChoice: %w", err)
-	}
 	if q.appendFactStmt, err = db.PrepareContext(ctx, appendFact); err != nil {
 		return nil, fmt.Errorf("error preparing query AppendFact: %w", err)
 	}
@@ -62,12 +53,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.clearIgnoredRulesForCampaignStmt, err = db.PrepareContext(ctx, clearIgnoredRulesForCampaign); err != nil {
 		return nil, fmt.Errorf("error preparing query ClearIgnoredRulesForCampaign: %w", err)
-	}
-	if q.clearItemDosesStmt, err = db.PrepareContext(ctx, clearItemDoses); err != nil {
-		return nil, fmt.Errorf("error preparing query ClearItemDoses: %w", err)
-	}
-	if q.clearItemEnchantsStmt, err = db.PrepareContext(ctx, clearItemEnchants); err != nil {
-		return nil, fmt.Errorf("error preparing query ClearItemEnchants: %w", err)
 	}
 	if q.countItemDosesStmt, err = db.PrepareContext(ctx, countItemDoses); err != nil {
 		return nil, fmt.Errorf("error preparing query CountItemDoses: %w", err)
@@ -135,9 +120,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.deleteExpertiseByIDStmt, err = db.PrepareContext(ctx, deleteExpertiseByID); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteExpertiseByID: %w", err)
 	}
-	if q.deleteItemStmt, err = db.PrepareContext(ctx, deleteItem); err != nil {
-		return nil, fmt.Errorf("error preparing query DeleteItem: %w", err)
-	}
 	if q.deleteLastClassLevelStmt, err = db.PrepareContext(ctx, deleteLastClassLevel); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteLastClassLevel: %w", err)
 	}
@@ -162,14 +144,14 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.dosesOfCharacterStmt, err = db.PrepareContext(ctx, dosesOfCharacter); err != nil {
 		return nil, fmt.Errorf("error preparing query DosesOfCharacter: %w", err)
 	}
+	if q.dosesOfItemStmt, err = db.PrepareContext(ctx, dosesOfItem); err != nil {
+		return nil, fmt.Errorf("error preparing query DosesOfItem: %w", err)
+	}
 	if q.dropCampaignImprovementStmt, err = db.PrepareContext(ctx, dropCampaignImprovement); err != nil {
 		return nil, fmt.Errorf("error preparing query DropCampaignImprovement: %w", err)
 	}
 	if q.dropCampaignRuleStmt, err = db.PrepareContext(ctx, dropCampaignRule); err != nil {
 		return nil, fmt.Errorf("error preparing query DropCampaignRule: %w", err)
-	}
-	if q.dropImprovementChoiceStmt, err = db.PrepareContext(ctx, dropImprovementChoice); err != nil {
-		return nil, fmt.Errorf("error preparing query DropImprovementChoice: %w", err)
 	}
 	if q.enchantsOfCharacterStmt, err = db.PrepareContext(ctx, enchantsOfCharacter); err != nil {
 		return nil, fmt.Errorf("error preparing query EnchantsOfCharacter: %w", err)
@@ -468,12 +450,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.liveSessionsForUserStmt, err = db.PrepareContext(ctx, liveSessionsForUser); err != nil {
 		return nil, fmt.Errorf("error preparing query LiveSessionsForUser: %w", err)
 	}
-	if q.markItemMadeByOwnerStmt, err = db.PrepareContext(ctx, markItemMadeByOwner); err != nil {
-		return nil, fmt.Errorf("error preparing query MarkItemMadeByOwner: %w", err)
-	}
-	if q.markOversizedWeaponStmt, err = db.PrepareContext(ctx, markOversizedWeapon); err != nil {
-		return nil, fmt.Errorf("error preparing query MarkOversizedWeapon: %w", err)
-	}
 	if q.oversizedWeaponsOfCharacterStmt, err = db.PrepareContext(ctx, oversizedWeaponsOfCharacter); err != nil {
 		return nil, fmt.Errorf("error preparing query OversizedWeaponsOfCharacter: %w", err)
 	}
@@ -488,9 +464,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.resetSessionTrackerStmt, err = db.PrepareContext(ctx, resetSessionTracker); err != nil {
 		return nil, fmt.Errorf("error preparing query ResetSessionTracker: %w", err)
-	}
-	if q.returnItemDoseStmt, err = db.PrepareContext(ctx, returnItemDose); err != nil {
-		return nil, fmt.Errorf("error preparing query ReturnItemDose: %w", err)
 	}
 	if q.revokeAccountInviteStmt, err = db.PrepareContext(ctx, revokeAccountInvite); err != nil {
 		return nil, fmt.Errorf("error preparing query RevokeAccountInvite: %w", err)
@@ -531,23 +504,8 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.setCharacterTibarStmt, err = db.PrepareContext(ctx, setCharacterTibar); err != nil {
 		return nil, fmt.Errorf("error preparing query SetCharacterTibar: %w", err)
 	}
-	if q.setImprovementChoiceStmt, err = db.PrepareContext(ctx, setImprovementChoice); err != nil {
-		return nil, fmt.Errorf("error preparing query SetImprovementChoice: %w", err)
-	}
 	if q.setInviteTokenStmt, err = db.PrepareContext(ctx, setInviteToken); err != nil {
 		return nil, fmt.Errorf("error preparing query SetInviteToken: %w", err)
-	}
-	if q.setItemChoiceStmt, err = db.PrepareContext(ctx, setItemChoice); err != nil {
-		return nil, fmt.Errorf("error preparing query SetItemChoice: %w", err)
-	}
-	if q.setItemOverlaysStmt, err = db.PrepareContext(ctx, setItemOverlays); err != nil {
-		return nil, fmt.Errorf("error preparing query SetItemOverlays: %w", err)
-	}
-	if q.setItemQuantityStmt, err = db.PrepareContext(ctx, setItemQuantity); err != nil {
-		return nil, fmt.Errorf("error preparing query SetItemQuantity: %w", err)
-	}
-	if q.setItemSlotsStmt, err = db.PrepareContext(ctx, setItemSlots); err != nil {
-		return nil, fmt.Errorf("error preparing query SetItemSlots: %w", err)
 	}
 	if q.setLevelChoiceLevelStmt, err = db.PrepareContext(ctx, setLevelChoiceLevel); err != nil {
 		return nil, fmt.Errorf("error preparing query SetLevelChoiceLevel: %w", err)
@@ -557,9 +515,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.setSpellPreparedByCatalogStmt, err = db.PrepareContext(ctx, setSpellPreparedByCatalog); err != nil {
 		return nil, fmt.Errorf("error preparing query SetSpellPreparedByCatalog: %w", err)
-	}
-	if q.spendItemDoseStmt, err = db.PrepareContext(ctx, spendItemDose); err != nil {
-		return nil, fmt.Errorf("error preparing query SpendItemDose: %w", err)
 	}
 	if q.spendPasswordResetStmt, err = db.PrepareContext(ctx, spendPasswordReset); err != nil {
 		return nil, fmt.Errorf("error preparing query SpendPasswordReset: %w", err)
@@ -581,12 +536,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.transferCampaignsStmt, err = db.PrepareContext(ctx, transferCampaigns); err != nil {
 		return nil, fmt.Errorf("error preparing query TransferCampaigns: %w", err)
-	}
-	if q.unmarkItemMadeByOwnerStmt, err = db.PrepareContext(ctx, unmarkItemMadeByOwner); err != nil {
-		return nil, fmt.Errorf("error preparing query UnmarkItemMadeByOwner: %w", err)
-	}
-	if q.unmarkOversizedWeaponStmt, err = db.PrepareContext(ctx, unmarkOversizedWeapon); err != nil {
-		return nil, fmt.Errorf("error preparing query UnmarkOversizedWeapon: %w", err)
 	}
 	if q.updateCampaignCreatureStmt, err = db.PrepareContext(ctx, updateCampaignCreature); err != nil {
 		return nil, fmt.Errorf("error preparing query UpdateCampaignCreature: %w", err)
@@ -623,21 +572,6 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing addClassLevelStmt: %w", cerr)
 		}
 	}
-	if q.addItemDoseStmt != nil {
-		if cerr := q.addItemDoseStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing addItemDoseStmt: %w", cerr)
-		}
-	}
-	if q.addItemEnchantStmt != nil {
-		if cerr := q.addItemEnchantStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing addItemEnchantStmt: %w", cerr)
-		}
-	}
-	if q.addItemEnchantChoiceStmt != nil {
-		if cerr := q.addItemEnchantChoiceStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing addItemEnchantChoiceStmt: %w", cerr)
-		}
-	}
 	if q.appendFactStmt != nil {
 		if cerr := q.appendFactStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing appendFactStmt: %w", cerr)
@@ -671,16 +605,6 @@ func (q *Queries) Close() error {
 	if q.clearIgnoredRulesForCampaignStmt != nil {
 		if cerr := q.clearIgnoredRulesForCampaignStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing clearIgnoredRulesForCampaignStmt: %w", cerr)
-		}
-	}
-	if q.clearItemDosesStmt != nil {
-		if cerr := q.clearItemDosesStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing clearItemDosesStmt: %w", cerr)
-		}
-	}
-	if q.clearItemEnchantsStmt != nil {
-		if cerr := q.clearItemEnchantsStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing clearItemEnchantsStmt: %w", cerr)
 		}
 	}
 	if q.countItemDosesStmt != nil {
@@ -793,11 +717,6 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing deleteExpertiseByIDStmt: %w", cerr)
 		}
 	}
-	if q.deleteItemStmt != nil {
-		if cerr := q.deleteItemStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing deleteItemStmt: %w", cerr)
-		}
-	}
 	if q.deleteLastClassLevelStmt != nil {
 		if cerr := q.deleteLastClassLevelStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing deleteLastClassLevelStmt: %w", cerr)
@@ -838,6 +757,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing dosesOfCharacterStmt: %w", cerr)
 		}
 	}
+	if q.dosesOfItemStmt != nil {
+		if cerr := q.dosesOfItemStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing dosesOfItemStmt: %w", cerr)
+		}
+	}
 	if q.dropCampaignImprovementStmt != nil {
 		if cerr := q.dropCampaignImprovementStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing dropCampaignImprovementStmt: %w", cerr)
@@ -846,11 +770,6 @@ func (q *Queries) Close() error {
 	if q.dropCampaignRuleStmt != nil {
 		if cerr := q.dropCampaignRuleStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing dropCampaignRuleStmt: %w", cerr)
-		}
-	}
-	if q.dropImprovementChoiceStmt != nil {
-		if cerr := q.dropImprovementChoiceStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing dropImprovementChoiceStmt: %w", cerr)
 		}
 	}
 	if q.enchantsOfCharacterStmt != nil {
@@ -1348,16 +1267,6 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing liveSessionsForUserStmt: %w", cerr)
 		}
 	}
-	if q.markItemMadeByOwnerStmt != nil {
-		if cerr := q.markItemMadeByOwnerStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing markItemMadeByOwnerStmt: %w", cerr)
-		}
-	}
-	if q.markOversizedWeaponStmt != nil {
-		if cerr := q.markOversizedWeaponStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing markOversizedWeaponStmt: %w", cerr)
-		}
-	}
 	if q.oversizedWeaponsOfCharacterStmt != nil {
 		if cerr := q.oversizedWeaponsOfCharacterStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing oversizedWeaponsOfCharacterStmt: %w", cerr)
@@ -1381,11 +1290,6 @@ func (q *Queries) Close() error {
 	if q.resetSessionTrackerStmt != nil {
 		if cerr := q.resetSessionTrackerStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing resetSessionTrackerStmt: %w", cerr)
-		}
-	}
-	if q.returnItemDoseStmt != nil {
-		if cerr := q.returnItemDoseStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing returnItemDoseStmt: %w", cerr)
 		}
 	}
 	if q.revokeAccountInviteStmt != nil {
@@ -1453,34 +1357,9 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing setCharacterTibarStmt: %w", cerr)
 		}
 	}
-	if q.setImprovementChoiceStmt != nil {
-		if cerr := q.setImprovementChoiceStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing setImprovementChoiceStmt: %w", cerr)
-		}
-	}
 	if q.setInviteTokenStmt != nil {
 		if cerr := q.setInviteTokenStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing setInviteTokenStmt: %w", cerr)
-		}
-	}
-	if q.setItemChoiceStmt != nil {
-		if cerr := q.setItemChoiceStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing setItemChoiceStmt: %w", cerr)
-		}
-	}
-	if q.setItemOverlaysStmt != nil {
-		if cerr := q.setItemOverlaysStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing setItemOverlaysStmt: %w", cerr)
-		}
-	}
-	if q.setItemQuantityStmt != nil {
-		if cerr := q.setItemQuantityStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing setItemQuantityStmt: %w", cerr)
-		}
-	}
-	if q.setItemSlotsStmt != nil {
-		if cerr := q.setItemSlotsStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing setItemSlotsStmt: %w", cerr)
 		}
 	}
 	if q.setLevelChoiceLevelStmt != nil {
@@ -1496,11 +1375,6 @@ func (q *Queries) Close() error {
 	if q.setSpellPreparedByCatalogStmt != nil {
 		if cerr := q.setSpellPreparedByCatalogStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing setSpellPreparedByCatalogStmt: %w", cerr)
-		}
-	}
-	if q.spendItemDoseStmt != nil {
-		if cerr := q.spendItemDoseStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing spendItemDoseStmt: %w", cerr)
 		}
 	}
 	if q.spendPasswordResetStmt != nil {
@@ -1536,16 +1410,6 @@ func (q *Queries) Close() error {
 	if q.transferCampaignsStmt != nil {
 		if cerr := q.transferCampaignsStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing transferCampaignsStmt: %w", cerr)
-		}
-	}
-	if q.unmarkItemMadeByOwnerStmt != nil {
-		if cerr := q.unmarkItemMadeByOwnerStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing unmarkItemMadeByOwnerStmt: %w", cerr)
-		}
-	}
-	if q.unmarkOversizedWeaponStmt != nil {
-		if cerr := q.unmarkOversizedWeaponStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing unmarkOversizedWeaponStmt: %w", cerr)
 		}
 	}
 	if q.updateCampaignCreatureStmt != nil {
@@ -1615,9 +1479,6 @@ type Queries struct {
 	addCharacterConditionalStmt           *sql.Stmt
 	addCharacterGrantedPowerStmt          *sql.Stmt
 	addClassLevelStmt                     *sql.Stmt
-	addItemDoseStmt                       *sql.Stmt
-	addItemEnchantStmt                    *sql.Stmt
-	addItemEnchantChoiceStmt              *sql.Stmt
 	appendFactStmt                        *sql.Stmt
 	callerCharacterInCampaignStmt         *sql.Stmt
 	campaignTalliesStmt                   *sql.Stmt
@@ -1625,8 +1486,6 @@ type Queries struct {
 	clearCharacterWildShapeStmt           *sql.Stmt
 	clearCharacterWildShapePrimalStmt     *sql.Stmt
 	clearIgnoredRulesForCampaignStmt      *sql.Stmt
-	clearItemDosesStmt                    *sql.Stmt
-	clearItemEnchantsStmt                 *sql.Stmt
 	countItemDosesStmt                    *sql.Stmt
 	createAccountInviteStmt               *sql.Stmt
 	createActiveEffectStmt                *sql.Stmt
@@ -1649,7 +1508,6 @@ type Queries struct {
 	deleteEffectByIDStmt                  *sql.Stmt
 	deleteEffectsByScopeStmt              *sql.Stmt
 	deleteExpertiseByIDStmt               *sql.Stmt
-	deleteItemStmt                        *sql.Stmt
 	deleteLastClassLevelStmt              *sql.Stmt
 	deleteLevelChoiceStmt                 *sql.Stmt
 	deleteMemberStmt                      *sql.Stmt
@@ -1658,9 +1516,9 @@ type Queries struct {
 	deleteSpellStmt                       *sql.Stmt
 	deleteUserStmt                        *sql.Stmt
 	dosesOfCharacterStmt                  *sql.Stmt
+	dosesOfItemStmt                       *sql.Stmt
 	dropCampaignImprovementStmt           *sql.Stmt
 	dropCampaignRuleStmt                  *sql.Stmt
-	dropImprovementChoiceStmt             *sql.Stmt
 	enchantsOfCharacterStmt               *sql.Stmt
 	enchantsOfCharactersStmt              *sql.Stmt
 	enchantsOfItemStmt                    *sql.Stmt
@@ -1760,14 +1618,11 @@ type Queries struct {
 	listUsersByIDsStmt                    *sql.Stmt
 	listUsersWithCountsStmt               *sql.Stmt
 	liveSessionsForUserStmt               *sql.Stmt
-	markItemMadeByOwnerStmt               *sql.Stmt
-	markOversizedWeaponStmt               *sql.Stmt
 	oversizedWeaponsOfCharacterStmt       *sql.Stmt
 	oversizedWeaponsOfCharactersStmt      *sql.Stmt
 	recordAccountInviteUseStmt            *sql.Stmt
 	reopenSessionStmt                     *sql.Stmt
 	resetSessionTrackerStmt               *sql.Stmt
-	returnItemDoseStmt                    *sql.Stmt
 	revokeAccountInviteStmt               *sql.Stmt
 	revokeOpenAccountInvitesStmt          *sql.Stmt
 	rewriteCampaignImprovementStmt        *sql.Stmt
@@ -1781,16 +1636,10 @@ type Queries struct {
 	setCharacterChoicesStmt               *sql.Stmt
 	setCharacterLevelStmt                 *sql.Stmt
 	setCharacterTibarStmt                 *sql.Stmt
-	setImprovementChoiceStmt              *sql.Stmt
 	setInviteTokenStmt                    *sql.Stmt
-	setItemChoiceStmt                     *sql.Stmt
-	setItemOverlaysStmt                   *sql.Stmt
-	setItemQuantityStmt                   *sql.Stmt
-	setItemSlotsStmt                      *sql.Stmt
 	setLevelChoiceLevelStmt               *sql.Stmt
 	setProficienciesStmt                  *sql.Stmt
 	setSpellPreparedByCatalogStmt         *sql.Stmt
-	spendItemDoseStmt                     *sql.Stmt
 	spendPasswordResetStmt                *sql.Stmt
 	startSessionFreshStmt                 *sql.Stmt
 	tableCountsStmt                       *sql.Stmt
@@ -1798,8 +1647,6 @@ type Queries struct {
 	timelineHeadStmt                      *sql.Stmt
 	touchCharacterStmt                    *sql.Stmt
 	transferCampaignsStmt                 *sql.Stmt
-	unmarkItemMadeByOwnerStmt             *sql.Stmt
-	unmarkOversizedWeaponStmt             *sql.Stmt
 	updateCampaignCreatureStmt            *sql.Stmt
 	updateCampaignPlaceStmt               *sql.Stmt
 	updateExpertiseStmt                   *sql.Stmt
@@ -1814,9 +1661,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		addCharacterConditionalStmt:           q.addCharacterConditionalStmt,
 		addCharacterGrantedPowerStmt:          q.addCharacterGrantedPowerStmt,
 		addClassLevelStmt:                     q.addClassLevelStmt,
-		addItemDoseStmt:                       q.addItemDoseStmt,
-		addItemEnchantStmt:                    q.addItemEnchantStmt,
-		addItemEnchantChoiceStmt:              q.addItemEnchantChoiceStmt,
 		appendFactStmt:                        q.appendFactStmt,
 		callerCharacterInCampaignStmt:         q.callerCharacterInCampaignStmt,
 		campaignTalliesStmt:                   q.campaignTalliesStmt,
@@ -1824,8 +1668,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		clearCharacterWildShapeStmt:           q.clearCharacterWildShapeStmt,
 		clearCharacterWildShapePrimalStmt:     q.clearCharacterWildShapePrimalStmt,
 		clearIgnoredRulesForCampaignStmt:      q.clearIgnoredRulesForCampaignStmt,
-		clearItemDosesStmt:                    q.clearItemDosesStmt,
-		clearItemEnchantsStmt:                 q.clearItemEnchantsStmt,
 		countItemDosesStmt:                    q.countItemDosesStmt,
 		createAccountInviteStmt:               q.createAccountInviteStmt,
 		createActiveEffectStmt:                q.createActiveEffectStmt,
@@ -1848,7 +1690,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		deleteEffectByIDStmt:                  q.deleteEffectByIDStmt,
 		deleteEffectsByScopeStmt:              q.deleteEffectsByScopeStmt,
 		deleteExpertiseByIDStmt:               q.deleteExpertiseByIDStmt,
-		deleteItemStmt:                        q.deleteItemStmt,
 		deleteLastClassLevelStmt:              q.deleteLastClassLevelStmt,
 		deleteLevelChoiceStmt:                 q.deleteLevelChoiceStmt,
 		deleteMemberStmt:                      q.deleteMemberStmt,
@@ -1857,9 +1698,9 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		deleteSpellStmt:                       q.deleteSpellStmt,
 		deleteUserStmt:                        q.deleteUserStmt,
 		dosesOfCharacterStmt:                  q.dosesOfCharacterStmt,
+		dosesOfItemStmt:                       q.dosesOfItemStmt,
 		dropCampaignImprovementStmt:           q.dropCampaignImprovementStmt,
 		dropCampaignRuleStmt:                  q.dropCampaignRuleStmt,
-		dropImprovementChoiceStmt:             q.dropImprovementChoiceStmt,
 		enchantsOfCharacterStmt:               q.enchantsOfCharacterStmt,
 		enchantsOfCharactersStmt:              q.enchantsOfCharactersStmt,
 		enchantsOfItemStmt:                    q.enchantsOfItemStmt,
@@ -1959,14 +1800,11 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		listUsersByIDsStmt:                    q.listUsersByIDsStmt,
 		listUsersWithCountsStmt:               q.listUsersWithCountsStmt,
 		liveSessionsForUserStmt:               q.liveSessionsForUserStmt,
-		markItemMadeByOwnerStmt:               q.markItemMadeByOwnerStmt,
-		markOversizedWeaponStmt:               q.markOversizedWeaponStmt,
 		oversizedWeaponsOfCharacterStmt:       q.oversizedWeaponsOfCharacterStmt,
 		oversizedWeaponsOfCharactersStmt:      q.oversizedWeaponsOfCharactersStmt,
 		recordAccountInviteUseStmt:            q.recordAccountInviteUseStmt,
 		reopenSessionStmt:                     q.reopenSessionStmt,
 		resetSessionTrackerStmt:               q.resetSessionTrackerStmt,
-		returnItemDoseStmt:                    q.returnItemDoseStmt,
 		revokeAccountInviteStmt:               q.revokeAccountInviteStmt,
 		revokeOpenAccountInvitesStmt:          q.revokeOpenAccountInvitesStmt,
 		rewriteCampaignImprovementStmt:        q.rewriteCampaignImprovementStmt,
@@ -1980,16 +1818,10 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		setCharacterChoicesStmt:               q.setCharacterChoicesStmt,
 		setCharacterLevelStmt:                 q.setCharacterLevelStmt,
 		setCharacterTibarStmt:                 q.setCharacterTibarStmt,
-		setImprovementChoiceStmt:              q.setImprovementChoiceStmt,
 		setInviteTokenStmt:                    q.setInviteTokenStmt,
-		setItemChoiceStmt:                     q.setItemChoiceStmt,
-		setItemOverlaysStmt:                   q.setItemOverlaysStmt,
-		setItemQuantityStmt:                   q.setItemQuantityStmt,
-		setItemSlotsStmt:                      q.setItemSlotsStmt,
 		setLevelChoiceLevelStmt:               q.setLevelChoiceLevelStmt,
 		setProficienciesStmt:                  q.setProficienciesStmt,
 		setSpellPreparedByCatalogStmt:         q.setSpellPreparedByCatalogStmt,
-		spendItemDoseStmt:                     q.spendItemDoseStmt,
 		spendPasswordResetStmt:                q.spendPasswordResetStmt,
 		startSessionFreshStmt:                 q.startSessionFreshStmt,
 		tableCountsStmt:                       q.tableCountsStmt,
@@ -1997,8 +1829,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		timelineHeadStmt:                      q.timelineHeadStmt,
 		touchCharacterStmt:                    q.touchCharacterStmt,
 		transferCampaignsStmt:                 q.transferCampaignsStmt,
-		unmarkItemMadeByOwnerStmt:             q.unmarkItemMadeByOwnerStmt,
-		unmarkOversizedWeaponStmt:             q.unmarkOversizedWeaponStmt,
 		updateCampaignCreatureStmt:            q.updateCampaignCreatureStmt,
 		updateCampaignPlaceStmt:               q.updateCampaignPlaceStmt,
 		updateExpertiseStmt:                   q.updateExpertiseStmt,

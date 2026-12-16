@@ -105,11 +105,11 @@ func (p Plays) Consume(
 		}
 
 		if item.Quantity > 1 {
-			if err := q.SetItemQuantity(ctx, sqlcgen.SetItemQuantityParams{Quantity: newQty, ID: itemID}); err != nil {
+			if err := sheet.SetItemQuantity(ctx, q, itemID, newQty); err != nil {
 				return fmt.Errorf("dar baixa em uma unidade de %q: %w", cat.Name, err)
 			}
 		} else {
-			if err := q.DeleteItem(ctx, itemID); err != nil {
+			if err := sheet.RemoveItem(ctx, q, itemID); err != nil {
 				return fmt.Errorf("tirar %q da mochila: %w", cat.Name, err)
 			}
 			removed, newQty = true, 0

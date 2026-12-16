@@ -54,49 +54,6 @@ func (q *Queries) AddClassLevel(ctx context.Context, arg AddClassLevelParams) er
 	return err
 }
 
-const addItemDose = `-- name: AddItemDose :exec
-INSERT INTO character_item_doses (itemId, catalogId) VALUES (?, ?)
-`
-
-type AddItemDoseParams struct {
-	Itemid    int64  `json:"itemid"`
-	Catalogid string `json:"catalogid"`
-}
-
-func (q *Queries) AddItemDose(ctx context.Context, arg AddItemDoseParams) error {
-	_, err := q.exec(ctx, q.addItemDoseStmt, addItemDose, arg.Itemid, arg.Catalogid)
-	return err
-}
-
-const addItemEnchant = `-- name: AddItemEnchant :exec
-INSERT INTO character_item_enchants (itemId, enchantId) VALUES (?, ?)
-`
-
-type AddItemEnchantParams struct {
-	Itemid    int64  `json:"itemid"`
-	Enchantid string `json:"enchantid"`
-}
-
-func (q *Queries) AddItemEnchant(ctx context.Context, arg AddItemEnchantParams) error {
-	_, err := q.exec(ctx, q.addItemEnchantStmt, addItemEnchant, arg.Itemid, arg.Enchantid)
-	return err
-}
-
-const addItemEnchantChoice = `-- name: AddItemEnchantChoice :exec
-INSERT INTO character_item_enchant_choices (itemId, enchantId, choice) VALUES (?, ?, ?)
-`
-
-type AddItemEnchantChoiceParams struct {
-	Itemid    int64  `json:"itemid"`
-	Enchantid string `json:"enchantid"`
-	Choice    string `json:"choice"`
-}
-
-func (q *Queries) AddItemEnchantChoice(ctx context.Context, arg AddItemEnchantChoiceParams) error {
-	_, err := q.exec(ctx, q.addItemEnchantChoiceStmt, addItemEnchantChoice, arg.Itemid, arg.Enchantid, arg.Choice)
-	return err
-}
-
 const appendFact = `-- name: AppendFact :exec
 
 INSERT INTO facts (timeline, position, kind, payload, actorId, recordedAt, sessionId, characterId)
@@ -225,24 +182,6 @@ DELETE FROM campaign_ignored_rules WHERE campaignId = ?
 
 func (q *Queries) ClearIgnoredRulesForCampaign(ctx context.Context, campaignid int64) error {
 	_, err := q.exec(ctx, q.clearIgnoredRulesForCampaignStmt, clearIgnoredRulesForCampaign, campaignid)
-	return err
-}
-
-const clearItemDoses = `-- name: ClearItemDoses :exec
-DELETE FROM character_item_doses WHERE itemId = ?
-`
-
-func (q *Queries) ClearItemDoses(ctx context.Context, itemid int64) error {
-	_, err := q.exec(ctx, q.clearItemDosesStmt, clearItemDoses, itemid)
-	return err
-}
-
-const clearItemEnchants = `-- name: ClearItemEnchants :exec
-DELETE FROM character_item_enchants WHERE itemId = ?
-`
-
-func (q *Queries) ClearItemEnchants(ctx context.Context, itemid int64) error {
-	_, err := q.exec(ctx, q.clearItemEnchantsStmt, clearItemEnchants, itemid)
 	return err
 }
 
@@ -866,15 +805,6 @@ func (q *Queries) DeleteExpertiseByID(ctx context.Context, id int64) error {
 	return err
 }
 
-const deleteItem = `-- name: DeleteItem :exec
-DELETE FROM character_items WHERE id = ?
-`
-
-func (q *Queries) DeleteItem(ctx context.Context, id int64) error {
-	_, err := q.exec(ctx, q.deleteItemStmt, deleteItem, id)
-	return err
-}
-
 const deleteLastClassLevel = `-- name: DeleteLastClassLevel :exec
 DELETE FROM character_level_choices WHERE id = (
   SELECT last.id FROM character_level_choices last
@@ -996,6 +926,39 @@ func (q *Queries) DosesOfCharacter(ctx context.Context, characterid int64) ([]Do
 	return items, nil
 }
 
+const dosesOfItem = `-- name: DosesOfItem :many
+SELECT id, catalogId FROM character_item_doses WHERE itemId = ? ORDER BY id
+`
+
+type DosesOfItemRow struct {
+	ID        int64  `json:"id"`
+	Catalogid string `json:"catalogid"`
+}
+
+// As doses de uma arma com o id de cada uma, na ordem em que entraram: o golpe gasta a mais antiga.
+func (q *Queries) DosesOfItem(ctx context.Context, itemid int64) ([]DosesOfItemRow, error) {
+	rows, err := q.query(ctx, q.dosesOfItemStmt, dosesOfItem, itemid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DosesOfItemRow{}
+	for rows.Next() {
+		var i DosesOfItemRow
+		if err := rows.Scan(&i.ID, &i.Catalogid); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const dropCampaignImprovement = `-- name: DropCampaignImprovement :execrows
 DELETE FROM campaign_improvements WHERE id = ? AND campaignId = ?
 `
@@ -1028,20 +991,6 @@ func (q *Queries) DropCampaignRule(ctx context.Context, arg DropCampaignRulePara
 		return 0, err
 	}
 	return result.RowsAffected()
-}
-
-const dropImprovementChoice = `-- name: DropImprovementChoice :exec
-DELETE FROM character_item_improvement_choices WHERE itemId = ? AND improvementId = ?
-`
-
-type DropImprovementChoiceParams struct {
-	Itemid        int64  `json:"itemid"`
-	Improvementid string `json:"improvementid"`
-}
-
-func (q *Queries) DropImprovementChoice(ctx context.Context, arg DropImprovementChoiceParams) error {
-	_, err := q.exec(ctx, q.dropImprovementChoiceStmt, dropImprovementChoice, arg.Itemid, arg.Improvementid)
-	return err
 }
 
 const enchantsOfCharacter = `-- name: EnchantsOfCharacter :many
@@ -4452,25 +4401,6 @@ func (q *Queries) LiveSessionsForUser(ctx context.Context, userid int64) ([]Live
 	return items, nil
 }
 
-const markItemMadeByOwner = `-- name: MarkItemMadeByOwner :exec
-INSERT INTO character_item_made_by_owner (itemId) VALUES (?)
-ON CONFLICT(itemId) DO NOTHING
-`
-
-func (q *Queries) MarkItemMadeByOwner(ctx context.Context, itemid int64) error {
-	_, err := q.exec(ctx, q.markItemMadeByOwnerStmt, markItemMadeByOwner, itemid)
-	return err
-}
-
-const markOversizedWeapon = `-- name: MarkOversizedWeapon :exec
-INSERT INTO character_oversized_weapons (itemId) VALUES (?)
-`
-
-func (q *Queries) MarkOversizedWeapon(ctx context.Context, itemid int64) error {
-	_, err := q.exec(ctx, q.markOversizedWeaponStmt, markOversizedWeapon, itemid)
-	return err
-}
-
 const oversizedWeaponsOfCharacter = `-- name: OversizedWeaponsOfCharacter :many
 SELECT o.itemId
 FROM character_oversized_weapons o
@@ -4598,25 +4528,6 @@ type ResetSessionTrackerParams struct {
 
 func (q *Queries) ResetSessionTracker(ctx context.Context, arg ResetSessionTrackerParams) error {
 	_, err := q.exec(ctx, q.resetSessionTrackerStmt, resetSessionTracker, arg.RuntimeState, arg.UpdatedAt, arg.ID)
-	return err
-}
-
-const returnItemDose = `-- name: ReturnItemDose :exec
-INSERT INTO character_item_doses (itemId, catalogId)
-SELECT i.id, ?1 FROM character_items i
-WHERE i.id = ?2 AND instr(i.improvements, ?3) > 0
-`
-
-type ReturnItemDoseParams struct {
-	CatalogId   string `json:"catalogId"`
-	ItemId      int64  `json:"itemId"`
-	Improvement string `json:"improvement"`
-}
-
-// A arma pode ter saido da ficha, ou perdido a melhoria, depois do golpe: entao nao ha
-// para onde a dose voltar, e cancelar o ataque continua valendo.
-func (q *Queries) ReturnItemDose(ctx context.Context, arg ReturnItemDoseParams) error {
-	_, err := q.exec(ctx, q.returnItemDoseStmt, returnItemDose, arg.CatalogId, arg.ItemId, arg.Improvement)
 	return err
 }
 
@@ -4950,23 +4861,6 @@ func (q *Queries) SetCharacterTibar(ctx context.Context, arg SetCharacterTibarPa
 	return err
 }
 
-const setImprovementChoice = `-- name: SetImprovementChoice :exec
-INSERT INTO character_item_improvement_choices (itemId, improvementId, choice) VALUES (?, ?, ?)
-ON CONFLICT(itemId, improvementId) DO UPDATE SET choice = excluded.choice
-`
-
-type SetImprovementChoiceParams struct {
-	Itemid        int64  `json:"itemid"`
-	Improvementid string `json:"improvementid"`
-	Choice        string `json:"choice"`
-}
-
-// Trocar e regravar: a melhoria pede uma escolha so.
-func (q *Queries) SetImprovementChoice(ctx context.Context, arg SetImprovementChoiceParams) error {
-	_, err := q.exec(ctx, q.setImprovementChoiceStmt, setImprovementChoice, arg.Itemid, arg.Improvementid, arg.Choice)
-	return err
-}
-
 const setInviteToken = `-- name: SetInviteToken :one
 UPDATE campaigns SET inviteToken = ?1, updatedAt = ?2
 WHERE id = ?3
@@ -4989,65 +4883,6 @@ func (q *Queries) SetInviteToken(ctx context.Context, arg SetInviteTokenParams) 
 	var i SetInviteTokenRow
 	err := row.Scan(&i.ID, &i.Invitetoken)
 	return i, err
-}
-
-const setItemChoice = `-- name: SetItemChoice :exec
-INSERT INTO character_item_choices (itemId, choice) VALUES (?, ?)
-ON CONFLICT(itemId) DO UPDATE SET choice = excluded.choice
-`
-
-type SetItemChoiceParams struct {
-	Itemid int64  `json:"itemid"`
-	Choice string `json:"choice"`
-}
-
-// Trocar e regravar: a escolha do item e uma so.
-func (q *Queries) SetItemChoice(ctx context.Context, arg SetItemChoiceParams) error {
-	_, err := q.exec(ctx, q.setItemChoiceStmt, setItemChoice, arg.Itemid, arg.Choice)
-	return err
-}
-
-const setItemOverlays = `-- name: SetItemOverlays :exec
-UPDATE character_items SET improvements = ?, material = ? WHERE id = ?
-`
-
-type SetItemOverlaysParams struct {
-	Improvements string         `json:"improvements"`
-	Material     sql.NullString `json:"material"`
-	ID           int64          `json:"id"`
-}
-
-func (q *Queries) SetItemOverlays(ctx context.Context, arg SetItemOverlaysParams) error {
-	_, err := q.exec(ctx, q.setItemOverlaysStmt, setItemOverlays, arg.Improvements, arg.Material, arg.ID)
-	return err
-}
-
-const setItemQuantity = `-- name: SetItemQuantity :exec
-UPDATE character_items SET quantity = ?1 WHERE id = ?2
-`
-
-type SetItemQuantityParams struct {
-	Quantity int64 `json:"quantity"`
-	ID       int64 `json:"id"`
-}
-
-func (q *Queries) SetItemQuantity(ctx context.Context, arg SetItemQuantityParams) error {
-	_, err := q.exec(ctx, q.setItemQuantityStmt, setItemQuantity, arg.Quantity, arg.ID)
-	return err
-}
-
-const setItemSlots = `-- name: SetItemSlots :exec
-UPDATE character_items SET slots = ? WHERE id = ?
-`
-
-type SetItemSlotsParams struct {
-	Slots float64 `json:"slots"`
-	ID    int64   `json:"id"`
-}
-
-func (q *Queries) SetItemSlots(ctx context.Context, arg SetItemSlotsParams) error {
-	_, err := q.exec(ctx, q.setItemSlotsStmt, setItemSlots, arg.Slots, arg.ID)
-	return err
 }
 
 const setLevelChoiceLevel = `-- name: SetLevelChoiceLevel :exec
@@ -5103,27 +4938,6 @@ func (q *Queries) SetSpellPreparedByCatalog(ctx context.Context, arg SetSpellPre
 		&i.Learnedat,
 	)
 	return i, err
-}
-
-const spendItemDose = `-- name: SpendItemDose :execrows
-DELETE FROM character_item_doses WHERE id = (
-  SELECT MIN(oldest.id) FROM character_item_doses oldest
-  WHERE oldest.itemId = ?1 AND oldest.catalogId = ?2
-)
-`
-
-type SpendItemDoseParams struct {
-	ItemId    int64  `json:"itemId"`
-	CatalogId string `json:"catalogId"`
-}
-
-// Duas doses iguais sao a mesma coisa: sai a mais antiga.
-func (q *Queries) SpendItemDose(ctx context.Context, arg SpendItemDoseParams) (int64, error) {
-	result, err := q.exec(ctx, q.spendItemDoseStmt, spendItemDose, arg.ItemId, arg.CatalogId)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected()
 }
 
 const spendPasswordReset = `-- name: SpendPasswordReset :execrows
@@ -5281,27 +5095,6 @@ type TransferCampaignsParams struct {
 // survives the player leaving the table.
 func (q *Queries) TransferCampaigns(ctx context.Context, arg TransferCampaignsParams) (int64, error) {
 	result, err := q.exec(ctx, q.transferCampaignsStmt, transferCampaigns, arg.NewOwnerId, arg.UpdatedAt, arg.OldOwnerId)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected()
-}
-
-const unmarkItemMadeByOwner = `-- name: UnmarkItemMadeByOwner :exec
-DELETE FROM character_item_made_by_owner WHERE itemId = ?
-`
-
-func (q *Queries) UnmarkItemMadeByOwner(ctx context.Context, itemid int64) error {
-	_, err := q.exec(ctx, q.unmarkItemMadeByOwnerStmt, unmarkItemMadeByOwner, itemid)
-	return err
-}
-
-const unmarkOversizedWeapon = `-- name: UnmarkOversizedWeapon :execrows
-DELETE FROM character_oversized_weapons WHERE itemId = ?
-`
-
-func (q *Queries) UnmarkOversizedWeapon(ctx context.Context, itemid int64) (int64, error) {
-	result, err := q.exec(ctx, q.unmarkOversizedWeaponStmt, unmarkOversizedWeapon, itemid)
 	if err != nil {
 		return 0, err
 	}

@@ -7,10 +7,8 @@ import (
 	"fmt"
 	"slices"
 
-	"t20engine/infra/db"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
-	"t20engine/infra/journal"
 )
 
 // OS GESTOS DOS EFEITOS ATIVOS decidem aqui o fato, lendo a ficha pela transação do gesto, e a mudança de linha
@@ -70,12 +68,8 @@ func applyEffect(
 // nova, e ganha o próximo id da tabela; sem createdAt, ganha a hora de agora.
 func RecordEffect(ctx context.Context, q *sqlcgen.Queries, characterID int64, applied EffectApplied) (EffectRow, error) {
 	if applied.Effect.ID == 0 {
-		conn, open := journal.OpenTx(ctx)
-		if !open {
-			return EffectRow{}, fmt.Errorf("abrir o efeito %s na ficha %d pede um gesto aberto", applied.Effect.CatalogID,
-				characterID)
-		}
-		next, err := db.NextID(ctx, conn, "active_effects")
+		next, err := nextSheetID(ctx, "active_effects",
+			fmt.Sprintf("abrir o efeito %s na ficha %d", applied.Effect.CatalogID, characterID))
 		if err != nil {
 			return EffectRow{}, err
 		}

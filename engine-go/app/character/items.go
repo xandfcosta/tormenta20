@@ -2,29 +2,15 @@ package character
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
-	"slices"
 
 	"t20engine/domain/book"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 )
 
-// AS ESCRITAS DA MOCHILA.
-//
-// # Por que `UPDATE` escrito à mão, e não uma consulta gerada
-//
-// As duas escritas que sobraram não têm query no sqlc, e esta camada É onde uma escrita
-// sem consulta gerada pode morar — foi por não haver este lugar que elas viviam
-// no `serve/api`, montadas por um construtor genérico de `SET`. O conserto
-// definitivo é escrever a consulta no `query.sql` e regerar; até lá o SQL está
-// aqui, inteiro e visível, que é a mesma decisão que o `session.Rename` e o
-// `session.SaveNotes` tomaram na ALE-344.
-//
-// **Nenhuma delas toca carimbo**: `character_items` não tem coluna `updatedAt`.
-// A ficha tem, e é por isso que o `choices.go` ao lado carimba e este não.
+// AS ESCRITAS DA MOCHILA. Aqui mora a regra do livro — o que cabe em qual item, o que soma na
+// pilha —, e a escrita é o fato que os decisores do `domain/sheet/item_write.go` gravam.
 
 // AddCatalogItem põe na mochila um item do Capítulo 3.
 //
@@ -50,14 +36,8 @@ func (p Plays) AddCatalogItem(ctx context.Context, characterID int64, catalogID 
 				return err
 			}
 		}
-		if _, err := q.CreateItem(ctx, sqlcgen.CreateItemParams{
-			Characterid:  characterID,
-			Catalogid:    sql.NullString{String: catalog.ID, Valid: true},
-			Name:         catalog.Name,
-			Quantity:     1,
-			Slots:        catalog.Slots,
-			Improvements: "[]",
-			Createdat:    dbvalue.NowISO(),
+		if _, err := sheet.AddItem(ctx, q, characterID, sheet.ItemRow{
+			CatalogID: &catalog.ID, Name: catalog.Name, Quantity: 1, Slots: catalog.Slots,
 		}); err != nil {
 			return fmt.Errorf("pôr %q na mochila de %d: %w", catalog.Name, characterID, err)
 		}
@@ -94,7 +74,7 @@ func addOneToPlainLine(ctx context.Context, q *sqlcgen.Queries, characterID int6
 		if total > sheet.MaxItemQuantity {
 			return false, stackPastCeiling{name: catalog.Name, total: total}
 		}
-		if err := q.SetItemQuantity(ctx, sqlcgen.SetItemQuantityParams{Quantity: total, ID: line.ID}); err != nil {
+		if err := sheet.SetItemQuantity(ctx, q, line.ID, total); err != nil {
 			return false, fmt.Errorf("somar %q na linha %d: %w", catalog.Name, line.ID, err)
 		}
 		return true, nil
@@ -108,9 +88,8 @@ func addOneToPlainLine(ctx context.Context, q *sqlcgen.Queries, characterID int6
 func (p Plays) AddCustomItem(
 	ctx context.Context, characterID int64, name string, amount int64, spaces float64,
 ) error {
-	if _, err := p.gestureTx.Queries(ctx).CreateItem(ctx, sqlcgen.CreateItemParams{
-		Characterid: characterID, Name: name, Quantity: amount, Slots: spaces,
-		Improvements: "[]", Createdat: dbvalue.NowISO(),
+	if _, err := sheet.AddItem(ctx, p.gestureTx.Queries(ctx), characterID, sheet.ItemRow{
+		Name: name, Quantity: amount, Slots: spaces,
 	}); err != nil {
 		return fmt.Errorf("criar %q na mochila de %d: %w", name, characterID, err)
 	}
@@ -122,7 +101,7 @@ func (p Plays) AddCustomItem(
 // A POSSE não é conferida aqui, e é a mesma decisão do resto do `Plays`: quem
 // chama já leu a linha e sabe de quem ela é. Ver o `doc.go`.
 func (p Plays) RemoveItem(ctx context.Context, itemID int64) error {
-	if err := p.gestureTx.Queries(ctx).DeleteItem(ctx, itemID); err != nil {
+	if err := sheet.RemoveItem(ctx, p.gestureTx.Queries(ctx), itemID); err != nil {
 		return fmt.Errorf("tirar o item %d da ficha: %w", itemID, err)
 	}
 	return nil
@@ -141,10 +120,7 @@ func (p Plays) FollowMaximumChange(ctx context.Context, dto, projected sheet.Cha
 func (p Plays) SaveCustomItem(
 	ctx context.Context, itemID int64, name string, amount int64, spaces float64,
 ) error {
-	if _, err := p.gestureTx.Conn(ctx).ExecContext(ctx,
-		"UPDATE character_items SET name = ?, quantity = ?, slots = ? WHERE id = ?",
-		name, amount, spaces, itemID,
-	); err != nil {
+	if err := sheet.EditItem(ctx, p.gestureTx.Queries(ctx), itemID, name, amount, spaces); err != nil {
 		return fmt.Errorf("gravar o item %d (%q): %w", itemID, name, err)
 	}
 	return nil
@@ -159,13 +135,7 @@ func (p Plays) SaveCustomItem(
 // `sql.NullString` — um tipo do `database/sql` viajando por uma fronteira que
 // existe justamente para o banco não atravessar.
 func (p Plays) SaveEquipped(ctx context.Context, itemID int64, place string) error {
-	var column any // nil vira NULL, que é o item guardado na mochila
-	if place != "" {
-		column = place
-	}
-	if _, err := p.gestureTx.Conn(ctx).ExecContext(ctx,
-		"UPDATE character_items SET equipped = ? WHERE id = ?", column, itemID,
-	); err != nil {
+	if err := sheet.EquipItem(ctx, p.gestureTx.Queries(ctx), itemID, place); err != nil {
 		return fmt.Errorf("gravar o lugar %q do item %d: %w", place, itemID, err)
 	}
 	return nil
@@ -173,39 +143,16 @@ func (p Plays) SaveEquipped(ctx context.Context, itemID int64, place string) err
 
 // SaveItemOverlays grava a melhoria e o material escolhidos.
 //
-// A cena manda a LISTA e o nome do material; a serialização em JSON e a
-// tradução de material vazio para NULL são daqui.
+// A cena manda a LISTA e o nome do material, e o vazio é sem material. A escolha da
+// melhoria que saiu, e as doses quando sai a Injeção Alquímica, vão no fato.
 func (p Plays) SaveItemOverlays(
 	ctx context.Context, itemID int64, improvements []string, material string,
 ) error {
 	return p.inTx(ctx, "gravar as melhorias", func(ctx context.Context, q *sqlcgen.Queries) error {
-		err := q.SetItemOverlays(ctx, sqlcgen.SetItemOverlaysParams{
-			Improvements: sheet.MarshalStrings(&improvements),
-			Material:     sql.NullString{String: material, Valid: material != ""},
-			ID:           itemID,
-		})
-		if err != nil {
+		if err := sheet.ImproveItem(ctx, q, itemID, improvements, material); err != nil {
 			return fmt.Errorf("gravar as melhorias do item %d: %w", itemID, err)
 		}
-		// A escolha da melhoria vai com ela: a melhoria mora num JSON, e a chave estrangeira não a alcança.
-		chosen, err := q.ImprovementChoicesOfItem(ctx, itemID)
-		if err != nil {
-			return fmt.Errorf("ler as escolhas das melhorias do item %d: %w", itemID, err)
-		}
-		for _, improvement := range chosen {
-			if slices.Contains(improvements, improvement) {
-				continue
-			}
-			err := q.DropImprovementChoice(ctx, sqlcgen.DropImprovementChoiceParams{Itemid: itemID, Improvementid: improvement})
-			if err != nil {
-				return fmt.Errorf("apagar a escolha da melhoria %s do item %d: %w", improvement, itemID, err)
-			}
-		}
-		if slices.Contains(improvements, sheet.AlchemicalInjection) {
-			return nil
-		}
-		// Sem a melhoria na arma, as doses não têm onde estar (decisão do dono).
-		return q.ClearItemDoses(ctx, itemID)
+		return nil
 	})
 }
 
@@ -240,35 +187,11 @@ func (p Plays) EnchantItem(ctx context.Context, itemID int64, enchants []string,
 	if err := book.FitsEnchantChoices(enchants, choices); err != nil {
 		return err
 	}
-	// GRAVAR É APAGAR E REESCREVER: quem chama manda o conjunto inteiro, como
-	// manda a lista de melhorias, e um diff aqui teria de reimplementar o que o
-	// `DELETE` + `INSERT` já faz — sobre um conjunto de no máximo três (p334).
-	//
-	// EM TRANSAÇÃO porque são até quatro escritas: sem ela, um `INSERT` que
-	// falhasse no meio deixaria a arma com o conjunto pela METADE, e o `DELETE`
-	// já teria levado os encantos que ela tinha. O estado perdido não é
-	// recuperável — ninguém sabe o que estava lá antes.
+	// GRAVAR É TROCAR O CONJUNTO: quem chama manda o conjunto inteiro, como manda
+	// a lista de melhorias, e o fato leva o conjunto — um diff aqui não teria o
+	// que ganhar sobre um conjunto de no máximo três (p334).
 	return p.inTx(ctx, fmt.Sprintf("encantar o item %d", itemID), func(ctx context.Context, q *sqlcgen.Queries) error {
-		if err := q.ClearItemEnchants(ctx, itemID); err != nil {
-			return err
-		}
-		for _, id := range enchants {
-			if err := q.AddItemEnchant(ctx, sqlcgen.AddItemEnchantParams{
-				Itemid: itemID, Enchantid: id,
-			}); err != nil {
-				return err
-			}
-			chosen, chooses := choices[id]
-			if !chooses {
-				continue
-			}
-			if err := q.AddItemEnchantChoice(ctx, sqlcgen.AddItemEnchantChoiceParams{
-				Itemid: itemID, Enchantid: id, Choice: chosen,
-			}); err != nil {
-				return err
-			}
-		}
-		return nil
+		return sheet.EnchantItem(ctx, q, itemID, enchants, choices)
 	})
 }
 
@@ -290,16 +213,6 @@ func (p Plays) ToggleOversizedWeapon(ctx context.Context, itemID int64) error {
 		if catalog == nil || catalog.Weapon == nil {
 			return fmt.Errorf("%s não é uma arma do livro, e só arma tem categoria de tamanho", row.Name)
 		}
-		removed, err := q.UnmarkOversizedWeapon(ctx, itemID)
-		if err != nil {
-			return err
-		}
-		slots := row.Slots + 1
-		if removed > 0 {
-			slots = max(row.Slots-1, 0.5)
-		} else if err := q.MarkOversizedWeapon(ctx, itemID); err != nil {
-			return err
-		}
-		return q.SetItemSlots(ctx, sqlcgen.SetItemSlotsParams{Slots: slots, ID: itemID})
+		return sheet.ToggleOversizedItem(ctx, q, itemID)
 	})
 }

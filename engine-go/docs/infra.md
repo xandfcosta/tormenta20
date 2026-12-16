@@ -332,7 +332,10 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   aprimoramentos, e, se mantinha a montaria chamada, o desmontar vira fato
   antes dele. Os situacionais, os usos de poder e as posturas passam pelos do
   `domain/sheet/play_write.go`, e o fato é só o que muda: a duração que acaba
-  desliga os situacionais que estavam ligados, e não a lista do catálogo. Os gestos da ficha que ainda
+  desliga os situacionais que estavam ligados, e não a lista do catálogo. A
+  mochila passa pelos do `domain/sheet/item_write.go`, que leem o item para
+  saber de que ficha é o fato; o item que sai apaga, no próprio fato, o que
+  pende dele, por chave parcial. Os gestos da ficha que ainda
   gravam as tabelas direto estão na linha de base do guarda abaixo, e saem
   dela família a família.
 - **As linhas do tempo da sessão e das abas são uma só quando lidas juntas**:

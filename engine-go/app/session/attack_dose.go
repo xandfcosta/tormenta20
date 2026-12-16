@@ -33,18 +33,17 @@ func (st *Store) withTheDoseSpent(
 			if dose == nil {
 				return d.facts, nil
 			}
-			spent, err := st.gestureTx.Queries(inGesture).SpendItemDose(inGesture, sqlcgen.SpendItemDoseParams{ItemId: dose.ItemID, CatalogId: dose.CatalogID})
+			spent, err := sheet.SpendDose(inGesture, st.gestureTx.Queries(inGesture), dose.ItemID, dose.CatalogID)
 			if err != nil {
 				return nil, err
 			}
-			if err := d.take(live.SpendAttackDose(d.draft, spent > 0)); err != nil {
+			if err := d.take(live.SpendAttackDose(d.draft, spent)); err != nil {
 				return nil, err
 			}
-			if spent == 0 {
-				return d.facts, nil
+			if spent {
+				moved = attackerCharacterOf(s)
 			}
-			moved = attackerCharacterOf(s)
-			return d.facts, st.stampTheSheet(inGesture, moved)
+			return d.facts, nil
 		})
 	if err != nil {
 		return nil, err
@@ -58,9 +57,7 @@ func (st *Store) returnsTheDose(ctx context.Context, dose *live.AttackDose) erro
 	if dose == nil || !dose.Spent {
 		return nil
 	}
-	return st.gestureTx.Queries(ctx).ReturnItemDose(ctx, sqlcgen.ReturnItemDoseParams{
-		CatalogId: dose.CatalogID, ItemId: dose.ItemID, Improvement: sheet.AlchemicalInjection,
-	})
+	return sheet.ReturnDose(ctx, st.gestureTx.Queries(ctx), dose.ItemID, dose.CatalogID)
 }
 
 func attackerCharacterOf(s *live.SessionRuntimeState) *int64 {

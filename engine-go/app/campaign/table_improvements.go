@@ -185,9 +185,7 @@ func (rb Rulebook) removeTableImprovement(ctx context.Context, who app.Caller, c
 				continue
 			}
 			kept := slices.DeleteFunc(ids, func(id string) bool { return id == improvementID })
-			if err := q.SetItemOverlays(ctx, sqlcgen.SetItemOverlaysParams{
-				Improvements: sheet.MarshalStrings(&kept), Material: row.Material, ID: row.ID,
-			}); err != nil {
+			if err := sheet.ImproveItem(ctx, q, row.ID, kept, row.Material.String); err != nil {
 				return fmt.Errorf("tirar a melhoria %q do item %d: %w", improvementID, row.ID, err)
 			}
 		}
