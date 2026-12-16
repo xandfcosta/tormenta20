@@ -21,7 +21,7 @@ func (p Plays) ChooseItemSchool(ctx context.Context, item sqlcgen.GetItemRow, sc
 	if !slices.ContainsFunc(book.SpellSchools(), func(s book.SpellSchool) bool { return s.ID == school }) {
 		return fmt.Errorf("%q não é uma escola de magia; esperava uma das oito escolas, como \"evocacao\"", school)
 	}
-	if err := p.inTx(ctx, "gravar a escolha do item", func(ctx context.Context, q *sqlcgen.Queries) error {
+	if err := p.inTx(ctx, "gravar a escola do item", func(ctx context.Context, q *sqlcgen.Queries) error {
 		return sheet.SetItemChoice(ctx, q, item.ID, school)
 	}); err != nil {
 		return fmt.Errorf("gravar a escola do item %d: %w", item.ID, err)
@@ -41,7 +41,7 @@ func (p Plays) ChooseItemGod(ctx context.Context, item sqlcgen.GetItemRow, god s
 	if !slices.ContainsFunc(book.CatalogGods(), func(g book.God) bool { return g.ID == god }) {
 		return fmt.Errorf("%q não é um deus do Panteão; esperava o id de um dos vinte, como \"wynna\"", god)
 	}
-	if err := p.inTx(ctx, "gravar a escolha do item", func(ctx context.Context, q *sqlcgen.Queries) error {
+	if err := p.inTx(ctx, "gravar o deus do item", func(ctx context.Context, q *sqlcgen.Queries) error {
 		return sheet.SetItemChoice(ctx, q, item.ID, god)
 	}); err != nil {
 		return fmt.Errorf("gravar o deus do item %d: %w", item.ID, err)
@@ -68,7 +68,7 @@ func (p Plays) ChooseItemPartner(ctx context.Context, item sqlcgen.GetItemRow, k
 		return fmt.Errorf("o %s não é parceiro do tipo %q; esperava um dos tipos dele, como %q",
 			entry.Name, kind, entry.Partner.Types[0].Type)
 	}
-	if err := p.inTx(ctx, "gravar a escolha do item", func(ctx context.Context, q *sqlcgen.Queries) error {
+	if err := p.inTx(ctx, "gravar o tipo de parceiro do item", func(ctx context.Context, q *sqlcgen.Queries) error {
 		return sheet.SetItemChoice(ctx, q, item.ID, kind)
 	}); err != nil {
 		return fmt.Errorf("gravar o tipo de parceiro do item %d: %w", item.ID, err)
@@ -94,7 +94,7 @@ func (p Plays) ChooseImprovementSpell(ctx context.Context, item sqlcgen.GetItemR
 	if _, found := book.SpellByID(spell); !found {
 		return fmt.Errorf("%q não é uma magia do livro; esperava o id de uma delas, como \"bola-de-fogo\"", spell)
 	}
-	err := p.inTx(ctx, "gravar a escolha da melhoria", func(ctx context.Context, q *sqlcgen.Queries) error {
+	err := p.inTx(ctx, "gravar a magia da melhoria", func(ctx context.Context, q *sqlcgen.Queries) error {
 		return sheet.SetImprovementChoice(ctx, q, item.ID, improvement, spell)
 	})
 	if err != nil {
@@ -126,7 +126,7 @@ func (p Plays) ChooseImprovementAbility(ctx context.Context, item sqlcgen.GetIte
 		return fmt.Errorf("%q não é uma habilidade que se paga no ataque com %s; esperava um poder como %q, ou o "+
 			"encanto desta arma que se paga no golpe", power, item.Name, "class.paladino.golpe-divino-1d8")
 	}
-	err = p.inTx(ctx, "gravar a escolha da melhoria", func(ctx context.Context, q *sqlcgen.Queries) error {
+	err = p.inTx(ctx, "gravar a habilidade da melhoria", func(ctx context.Context, q *sqlcgen.Queries) error {
 		return sheet.SetImprovementChoice(ctx, q, item.ID, improvement, power)
 	})
 	if err != nil {
