@@ -192,9 +192,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.getCharacterWildShapePrimalStmt, err = db.PrepareContext(ctx, getCharacterWildShapePrimal); err != nil {
 		return nil, fmt.Errorf("error preparing query GetCharacterWildShapePrimal: %w", err)
 	}
-	if q.getExpertiseMetaStmt, err = db.PrepareContext(ctx, getExpertiseMeta); err != nil {
-		return nil, fmt.Errorf("error preparing query GetExpertiseMeta: %w", err)
-	}
 	if q.getItemStmt, err = db.PrepareContext(ctx, getItem); err != nil {
 		return nil, fmt.Errorf("error preparing query GetItem: %w", err)
 	}
@@ -790,11 +787,6 @@ func (q *Queries) Close() error {
 	if q.getCharacterWildShapePrimalStmt != nil {
 		if cerr := q.getCharacterWildShapePrimalStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing getCharacterWildShapePrimalStmt: %w", cerr)
-		}
-	}
-	if q.getExpertiseMetaStmt != nil {
-		if cerr := q.getExpertiseMetaStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing getExpertiseMetaStmt: %w", cerr)
 		}
 	}
 	if q.getItemStmt != nil {
@@ -1412,7 +1404,6 @@ type Queries struct {
 	getCharacterOwnerStmt                 *sql.Stmt
 	getCharacterWildShapeStmt             *sql.Stmt
 	getCharacterWildShapePrimalStmt       *sql.Stmt
-	getExpertiseMetaStmt                  *sql.Stmt
 	getItemStmt                           *sql.Stmt
 	getMemberOwnersStmt                   *sql.Stmt
 	getNonLethalDamageStmt                *sql.Stmt
@@ -1579,7 +1570,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		getCharacterOwnerStmt:                 q.getCharacterOwnerStmt,
 		getCharacterWildShapeStmt:             q.getCharacterWildShapeStmt,
 		getCharacterWildShapePrimalStmt:       q.getCharacterWildShapePrimalStmt,
-		getExpertiseMetaStmt:                  q.getExpertiseMetaStmt,
 		getItemStmt:                           q.getItemStmt,
 		getMemberOwnersStmt:                   q.getMemberOwnersStmt,
 		getNonLethalDamageStmt:                q.getNonLethalDamageStmt,

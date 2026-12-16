@@ -24,6 +24,7 @@ func seedPericia(t *testing.T, s *Server, id int64, name, attribute string, trai
 	if err != nil {
 		t.Fatalf("semear a perícia %q: %v", name, err)
 	}
+	restartStartedTimelineOf(t, s, id)
 }
 
 // seedEfeitoCondicional põe um efeito de cena que soma no ataque só quando o

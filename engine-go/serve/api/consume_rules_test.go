@@ -27,6 +27,7 @@ func seedConsumable(t *testing.T, s *Server, charID int64, catalogID, name strin
 	if err != nil {
 		t.Fatalf("semear item %q: %v", name, err)
 	}
+	restartStartedTimelineOf(t, s, charID)
 	return it.ID
 }
 

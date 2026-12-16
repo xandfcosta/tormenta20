@@ -117,3 +117,8 @@ func (s CharacterState) WildShapes() ([]sqlcgen.CharacterWildShape, error) {
 func (s CharacterState) Spells() ([]sqlcgen.CharacterSpell, error) {
 	return rowsOf[sqlcgen.CharacterSpell](s, "character_spells")
 }
+
+// Expertises são as perícias da ficha, as do livro e as inventadas.
+func (s CharacterState) Expertises() ([]sqlcgen.CharacterExpertise, error) {
+	return rowsOf[sqlcgen.CharacterExpertise](s, "character_expertises")
+}

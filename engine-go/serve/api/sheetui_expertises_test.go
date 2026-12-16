@@ -20,6 +20,7 @@ func seedOficio(t *testing.T, s *Server, id int64, name, attribute string) {
 	if err != nil {
 		t.Fatalf("semear o ofício %q: %v", name, err)
 	}
+	restartStartedTimelineOf(t, s, id)
 }
 func expertiseFixture(t *testing.T) (sceneFixture, int64) {
 	t.Helper()
