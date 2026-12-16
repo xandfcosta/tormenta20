@@ -241,3 +241,17 @@ func (s CharacterState) ActiveEffects() ([]sqlcgen.ActiveEffect, error) {
 func (s CharacterState) Riding() ([]sqlcgen.CharacterRiding, error) {
 	return rowsOf[sqlcgen.CharacterRiding](s, "character_riding")
 }
+
+// item é a linha do item `itemID` na ficha refeita; o que não está nela recusa.
+func (s CharacterState) item(itemID int64) (sqlcgen.CharacterItem, error) {
+	items, err := rowsOf[sqlcgen.CharacterItem](s, "character_items")
+	if err != nil {
+		return sqlcgen.CharacterItem{}, err
+	}
+	for _, item := range items {
+		if item.ID == itemID {
+			return item, nil
+		}
+	}
+	return sqlcgen.CharacterItem{}, fmt.Errorf("o item %d não está na ficha refeita %d", itemID, s.ID)
+}
