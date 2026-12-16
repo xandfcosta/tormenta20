@@ -160,7 +160,7 @@ var factCoverage = map[string]map[string][]string{
 	"character-copied":         {},
 	"condition-marked":         {"character_active_conditions": nil, "characters": {"updatedAt"}},
 	"condition-cleared":        {"character_active_conditions": nil, "characters": {"updatedAt"}},
-	"wild-shape-reverted":      {"character_wild_shape": nil, "characters": {"updatedAt"}},
+	"wild-shape-reverted":      {"character_wild_shape": nil, "character_wild_shape_primal": nil, "characters": {"updatedAt"}},
 	"damage-set":               {"character_damage": nil, "character_nonlethal_damage": nil, "characters": {"updatedAt"}},
 	"temp-pools-drained":       {"active_effects": nil, "characters": {"updatedAt"}},
 	"temp-pool-restored":       {"active_effects": nil, "characters": {"updatedAt"}},

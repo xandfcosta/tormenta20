@@ -85,13 +85,23 @@ func (f ConditionCleared) rowChanges(id int64) []db.RowChange {
 		map[string]any{"characterId": id, "conditionId": f.Condition})}
 }
 
-// WildShapeReverted é a forma selvagem desfeita: o druida que cai inconsciente volta à forma dele (p62-63).
+// WildShapeReverted é a forma selvagem desfeita: o druida que cai inconsciente volta à forma dele (p62-63). A
+// segunda forma da Forma Primal sai antes da primeira, que a levaria pela chave estrangeira.
 type WildShapeReverted struct{}
 
 func (WildShapeReverted) FactKind() string { return "wild-shape-reverted" }
 
 func (WildShapeReverted) rowChanges(id int64) []db.RowChange {
-	return []db.RowChange{db.DeleteRow("character_wild_shape", map[string]any{"characterId": id})}
+	return wildShapeUndone(id)
+}
+
+// wildShapeUndone apaga a forma selvagem e a segunda forma dela. O apagar da segunda é por chave parcial, para
+// valer também sem ela.
+func wildShapeUndone(id int64) []db.RowChange {
+	return []db.RowChange{
+		db.DeleteRowsWhere("character_wild_shape_primal", map[string]any{"characterId": id}),
+		db.DeleteRow("character_wild_shape", map[string]any{"characterId": id}),
+	}
 }
 
 // DamageSet é o dano da ficha como ficou depois que o PV ou o PM mudou, pelo funil (`ApplyToLoadedPools`): o PV
