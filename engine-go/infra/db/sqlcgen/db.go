@@ -45,12 +45,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.clearCharacterGrantedPowersStmt, err = db.PrepareContext(ctx, clearCharacterGrantedPowers); err != nil {
 		return nil, fmt.Errorf("error preparing query ClearCharacterGrantedPowers: %w", err)
 	}
-	if q.clearCharacterWildShapeStmt, err = db.PrepareContext(ctx, clearCharacterWildShape); err != nil {
-		return nil, fmt.Errorf("error preparing query ClearCharacterWildShape: %w", err)
-	}
-	if q.clearCharacterWildShapePrimalStmt, err = db.PrepareContext(ctx, clearCharacterWildShapePrimal); err != nil {
-		return nil, fmt.Errorf("error preparing query ClearCharacterWildShapePrimal: %w", err)
-	}
 	if q.clearIgnoredRulesForCampaignStmt, err = db.PrepareContext(ctx, clearIgnoredRulesForCampaign); err != nil {
 		return nil, fmt.Errorf("error preparing query ClearIgnoredRulesForCampaign: %w", err)
 	}
@@ -474,12 +468,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.saveCampaignPlaceStmt, err = db.PrepareContext(ctx, saveCampaignPlace); err != nil {
 		return nil, fmt.Errorf("error preparing query SaveCampaignPlace: %w", err)
 	}
-	if q.saveCharacterWildShapeStmt, err = db.PrepareContext(ctx, saveCharacterWildShape); err != nil {
-		return nil, fmt.Errorf("error preparing query SaveCharacterWildShape: %w", err)
-	}
-	if q.saveCharacterWildShapePrimalStmt, err = db.PrepareContext(ctx, saveCharacterWildShapePrimal); err != nil {
-		return nil, fmt.Errorf("error preparing query SaveCharacterWildShapePrimal: %w", err)
-	}
 	if q.saveEffectCastAugmentsStmt, err = db.PrepareContext(ctx, saveEffectCastAugments); err != nil {
 		return nil, fmt.Errorf("error preparing query SaveEffectCastAugments: %w", err)
 	}
@@ -578,16 +566,6 @@ func (q *Queries) Close() error {
 	if q.clearCharacterGrantedPowersStmt != nil {
 		if cerr := q.clearCharacterGrantedPowersStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing clearCharacterGrantedPowersStmt: %w", cerr)
-		}
-	}
-	if q.clearCharacterWildShapeStmt != nil {
-		if cerr := q.clearCharacterWildShapeStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing clearCharacterWildShapeStmt: %w", cerr)
-		}
-	}
-	if q.clearCharacterWildShapePrimalStmt != nil {
-		if cerr := q.clearCharacterWildShapePrimalStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing clearCharacterWildShapePrimalStmt: %w", cerr)
 		}
 	}
 	if q.clearIgnoredRulesForCampaignStmt != nil {
@@ -1295,16 +1273,6 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing saveCampaignPlaceStmt: %w", cerr)
 		}
 	}
-	if q.saveCharacterWildShapeStmt != nil {
-		if cerr := q.saveCharacterWildShapeStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing saveCharacterWildShapeStmt: %w", cerr)
-		}
-	}
-	if q.saveCharacterWildShapePrimalStmt != nil {
-		if cerr := q.saveCharacterWildShapePrimalStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing saveCharacterWildShapePrimalStmt: %w", cerr)
-		}
-	}
 	if q.saveEffectCastAugmentsStmt != nil {
 		if cerr := q.saveEffectCastAugmentsStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing saveEffectCastAugmentsStmt: %w", cerr)
@@ -1451,8 +1419,6 @@ type Queries struct {
 	callerCharacterInCampaignStmt         *sql.Stmt
 	campaignTalliesStmt                   *sql.Stmt
 	clearCharacterGrantedPowersStmt       *sql.Stmt
-	clearCharacterWildShapeStmt           *sql.Stmt
-	clearCharacterWildShapePrimalStmt     *sql.Stmt
 	clearIgnoredRulesForCampaignStmt      *sql.Stmt
 	countItemDosesStmt                    *sql.Stmt
 	createAccountInviteStmt               *sql.Stmt
@@ -1594,8 +1560,6 @@ type Queries struct {
 	rewriteCampaignImprovementStmt        *sql.Stmt
 	rewriteCampaignRuleStmt               *sql.Stmt
 	saveCampaignPlaceStmt                 *sql.Stmt
-	saveCharacterWildShapeStmt            *sql.Stmt
-	saveCharacterWildShapePrimalStmt      *sql.Stmt
 	saveEffectCastAugmentsStmt            *sql.Stmt
 	saveOpenBoardStmt                     *sql.Stmt
 	setCharacterAttributesStmt            *sql.Stmt
@@ -1629,8 +1593,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		callerCharacterInCampaignStmt:         q.callerCharacterInCampaignStmt,
 		campaignTalliesStmt:                   q.campaignTalliesStmt,
 		clearCharacterGrantedPowersStmt:       q.clearCharacterGrantedPowersStmt,
-		clearCharacterWildShapeStmt:           q.clearCharacterWildShapeStmt,
-		clearCharacterWildShapePrimalStmt:     q.clearCharacterWildShapePrimalStmt,
 		clearIgnoredRulesForCampaignStmt:      q.clearIgnoredRulesForCampaignStmt,
 		countItemDosesStmt:                    q.countItemDosesStmt,
 		createAccountInviteStmt:               q.createAccountInviteStmt,
@@ -1772,8 +1734,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		rewriteCampaignImprovementStmt:        q.rewriteCampaignImprovementStmt,
 		rewriteCampaignRuleStmt:               q.rewriteCampaignRuleStmt,
 		saveCampaignPlaceStmt:                 q.saveCampaignPlaceStmt,
-		saveCharacterWildShapeStmt:            q.saveCharacterWildShapeStmt,
-		saveCharacterWildShapePrimalStmt:      q.saveCharacterWildShapePrimalStmt,
 		saveEffectCastAugmentsStmt:            q.saveEffectCastAugmentsStmt,
 		saveOpenBoardStmt:                     q.saveOpenBoardStmt,
 		setCharacterAttributesStmt:            q.setCharacterAttributesStmt,

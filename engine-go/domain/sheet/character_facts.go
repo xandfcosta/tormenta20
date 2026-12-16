@@ -85,25 +85,6 @@ func (f ConditionCleared) rowChanges(id int64) []db.RowChange {
 		map[string]any{"characterId": id, "conditionId": f.Condition})}
 }
 
-// WildShapeReverted é a forma selvagem desfeita: o druida que cai inconsciente volta à forma dele (p62-63). A
-// segunda forma da Forma Primal sai antes da primeira, que a levaria pela chave estrangeira.
-type WildShapeReverted struct{}
-
-func (WildShapeReverted) FactKind() string { return "wild-shape-reverted" }
-
-func (WildShapeReverted) rowChanges(id int64) []db.RowChange {
-	return wildShapeUndone(id)
-}
-
-// wildShapeUndone apaga a forma selvagem e a segunda forma dela. O apagar da segunda é por chave parcial, para
-// valer também sem ela.
-func wildShapeUndone(id int64) []db.RowChange {
-	return []db.RowChange{
-		db.DeleteRowsWhere("character_wild_shape_primal", map[string]any{"characterId": id}),
-		db.DeleteRow("character_wild_shape", map[string]any{"characterId": id}),
-	}
-}
-
 // DamageSet é o dano da ficha como ficou depois que o PV ou o PM mudou, pelo funil (`ApplyToLoadedPools`): o PV
 // perdido, o PM gasto e quanto do dano é não letal (p236). Zero é ficha intacta, sem linha.
 type DamageSet struct {
@@ -212,6 +193,8 @@ var characterFactDecoders = map[string]func(json.RawMessage) (any, error){
 	DoseSpent{}.FactKind():              decodeInto[DoseSpent],
 	DoseReturned{}.FactKind():           decodeInto[DoseReturned],
 	ItemRemoved{}.FactKind():            decodeInto[ItemRemoved],
+	WildShapeTaken{}.FactKind():         decodeInto[WildShapeTaken],
+	WildShapeLeft{}.FactKind():          decodeInto[WildShapeLeft],
 	SpellLearned{}.FactKind():           decodeInto[SpellLearned],
 	SpellForgotten{}.FactKind():         decodeInto[SpellForgotten],
 	SpellMemorized{}.FactKind():         decodeInto[SpellMemorized],

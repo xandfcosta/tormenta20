@@ -46,7 +46,6 @@ POST /personagens/{id}/classes/Ladino/entra grava characters.linha sem um fato n
 POST /personagens/{id}/classes/Paladino/entra grava character_level_choices.linha sem um fato no mesmo commit
 POST /personagens/{id}/classes/Paladino/entra grava characters.linha sem um fato no mesmo commit
 POST /personagens/{id}/dinheiro grava characters.linha sem um fato no mesmo commit
-POST /personagens/{id}/efeitos/forma-selvagem grava character_wild_shape.linha sem um fato no mesmo commit
 POST /personagens/{id}/escolhas/{id}/libera grava character_level_choices.linha sem um fato no mesmo commit
 POST /personagens/{id}/escolhas/{id}/libera grava characters.linha sem um fato no mesmo commit
 POST /personagens/{id}/escolhas/{id}/troca/class.barbaro.alma-de-bronze grava character_level_choices.linha sem um fato no mesmo commit
@@ -193,8 +192,6 @@ POST /personagens/{id}/poderes/escolhe/class.ladino.assassinar grava character_l
 POST /personagens/{id}/poderes/escolhe/class.ladino.assassinar grava characters.linha sem um fato no mesmo commit
 POST /personagens/{id}/poderes/escolhe/class.lutador.confianca-dos-ringues grava character_level_choices.linha sem um fato no mesmo commit
 POST /personagens/{id}/poderes/escolhe/class.lutador.confianca-dos-ringues grava characters.linha sem um fato no mesmo commit
-POST /personagens/{id}/poderes/forma-selvagem grava character_wild_shape.linha sem um fato no mesmo commit
-POST /personagens/{id}/poderes/forma-selvagem grava character_wild_shape_primal.linha sem um fato no mesmo commit
 POST /personagens/{id}/poderes/origem/origin-amigo-animais-unique grava character_level_choices.linha sem um fato no mesmo commit
 POST /personagens/{id}/poderes/origem/origin-amigo-animais-unique grava characters.linha sem um fato no mesmo commit
 POST /personagens/{id}/poderes/origem/origin-batedor-pericia-furtividade grava character_level_choices.linha sem um fato no mesmo commit

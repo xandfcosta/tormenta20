@@ -43,21 +43,7 @@ func (p Plays) TakeWildShape(ctx context.Context, row sqlcgen.Character, dto she
 		if err := chargeMp(ctx, q, p.catalogs, row, cost); err != nil {
 			return err
 		}
-		if err := q.SaveCharacterWildShape(ctx, sqlcgen.SaveCharacterWildShapeParams{
-			Characterid: row.ID, Form: string(shape.Form), Tier: string(shape.Tier),
-			Damagetype: shape.DamageType, Movement: string(shape.Movement), Pmpaid: int64(cost),
-		}); err != nil {
-			return err
-		}
-		// A SEGUNDA FORMA é linha à parte, e a transformação nova a regrava ou a apaga: trocar de fera
-		// primal para uma forma só não pode deixar a segunda de antes valendo.
-		if shape.Second == "" {
-			return q.ClearCharacterWildShapePrimal(ctx, row.ID)
-		}
-		return q.SaveCharacterWildShapePrimal(ctx, sqlcgen.SaveCharacterWildShapePrimalParams{
-			Characterid: row.ID, Secondform: string(shape.Second),
-			Weaponfrom: string(shape.WeaponFrom), Sizefrom: string(shape.SizeFrom),
-		})
+		return sheet.TakeWildShape(ctx, q, row.ID, shape, int64(cost))
 	})
 }
 
@@ -87,7 +73,7 @@ func primalFormFits(dto sheet.CharacterDTO, shape engine.WildShape) error {
 
 // LeaveWildShape volta o druida ao normal: "cada transformação dura pelo tempo que você quiser" (p63).
 func (p Plays) LeaveWildShape(ctx context.Context, row sqlcgen.Character) error {
-	if err := p.gestureTx.Queries(ctx).ClearCharacterWildShape(ctx, row.ID); err != nil {
+	if err := sheet.LeaveWildShape(ctx, p.gestureTx.Queries(ctx), row.ID); err != nil {
 		return fmt.Errorf("voltar %d ao normal: %w", row.ID, err)
 	}
 	return nil

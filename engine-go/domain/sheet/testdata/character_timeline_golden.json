@@ -2575,5 +2575,324 @@
         }
       ]
     }
+  },
+  {
+    "kind": "wild-shape-taken",
+    "recordedAt": "2026-12-05T10:00:00.000Z",
+    "payload": {
+      "form": "felino",
+      "tier": "basica",
+      "damageType": "corte",
+      "pmPaid": 3,
+      "second": "urso",
+      "weaponFrom": "urso"
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "character_wild_shape": [
+        {
+          "characterId": 10,
+          "damageType": "corte",
+          "form": "felino",
+          "movement": "",
+          "pmPaid": 3,
+          "tier": "basica"
+        }
+      ],
+      "character_wild_shape_primal": [
+        {
+          "characterId": 10,
+          "secondForm": "urso",
+          "sizeFrom": "",
+          "weaponFrom": "urso"
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-05T10:00:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "wild-shape-taken",
+    "recordedAt": "2026-12-05T10:01:00.000Z",
+    "payload": {
+      "form": "lobo",
+      "tier": "basica",
+      "damageType": "perfuracao",
+      "pmPaid": 3
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "character_wild_shape": [
+        {
+          "characterId": 10,
+          "damageType": "perfuracao",
+          "form": "lobo",
+          "movement": "",
+          "pmPaid": 3,
+          "tier": "basica"
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-05T10:01:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "wild-shape-taken",
+    "recordedAt": "2026-12-05T10:02:00.000Z",
+    "payload": {
+      "form": "felino",
+      "tier": "basica",
+      "damageType": "corte",
+      "pmPaid": 3,
+      "second": "urso"
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "character_wild_shape": [
+        {
+          "characterId": 10,
+          "damageType": "corte",
+          "form": "felino",
+          "movement": "",
+          "pmPaid": 3,
+          "tier": "basica"
+        }
+      ],
+      "character_wild_shape_primal": [
+        {
+          "characterId": 10,
+          "secondForm": "urso",
+          "sizeFrom": "",
+          "weaponFrom": ""
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-05T10:02:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "wild-shape-reverted",
+    "recordedAt": "2026-12-05T10:03:00.000Z",
+    "payload": {},
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-05T10:03:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "wild-shape-taken",
+    "recordedAt": "2026-12-05T10:04:00.000Z",
+    "payload": {
+      "form": "lobo",
+      "tier": "basica",
+      "damageType": "impacto",
+      "pmPaid": 3
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "character_wild_shape": [
+        {
+          "characterId": 10,
+          "damageType": "impacto",
+          "form": "lobo",
+          "movement": "",
+          "pmPaid": 3,
+          "tier": "basica"
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-05T10:04:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "wild-shape-left",
+    "recordedAt": "2026-12-05T10:05:00.000Z",
+    "payload": {},
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-05T10:05:00.000Z"
+        }
+      ]
+    }
   }
 ]

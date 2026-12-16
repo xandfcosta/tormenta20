@@ -706,28 +706,9 @@ WHERE characterId = ? ORDER BY flag;
 -- :many e nao :one para a ausencia ser lista vazia, e nao erro: fora da forma e o caso comum.
 SELECT form, tier, damageType, movement, pmPaid FROM character_wild_shape WHERE characterId = ?;
 
--- name: SaveCharacterWildShape :exec
-INSERT INTO character_wild_shape (characterId, form, tier, damageType, movement, pmPaid)
-VALUES (?, ?, ?, ?, ?, ?)
-ON CONFLICT (characterId)
-DO UPDATE SET form = excluded.form, tier = excluded.tier, damageType = excluded.damageType,
-  movement = excluded.movement, pmPaid = excluded.pmPaid;
-
--- name: ClearCharacterWildShape :exec
-DELETE FROM character_wild_shape WHERE characterId = ?;
-
 -- name: GetCharacterWildShapePrimal :many
 -- :many pela razao da forma: sem Forma Primal nao ha linha, e isso e o caso comum.
 SELECT secondForm, weaponFrom, sizeFrom FROM character_wild_shape_primal WHERE characterId = ?;
-
--- name: SaveCharacterWildShapePrimal :exec
-INSERT INTO character_wild_shape_primal (characterId, secondForm, weaponFrom, sizeFrom)
-VALUES (?, ?, ?, ?)
-ON CONFLICT (characterId)
-DO UPDATE SET secondForm = excluded.secondForm, weaponFrom = excluded.weaponFrom, sizeFrom = excluded.sizeFrom;
-
--- name: ClearCharacterWildShapePrimal :exec
-DELETE FROM character_wild_shape_primal WHERE characterId = ?;
 
 -- name: GetCharacterMount :many
 -- :many pela razao da forma selvagem: a pe nao ha linha, e isso e o caso comum.

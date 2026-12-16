@@ -158,24 +158,6 @@ func (q *Queries) ClearCharacterGrantedPowers(ctx context.Context, characterid i
 	return err
 }
 
-const clearCharacterWildShape = `-- name: ClearCharacterWildShape :exec
-DELETE FROM character_wild_shape WHERE characterId = ?
-`
-
-func (q *Queries) ClearCharacterWildShape(ctx context.Context, characterid int64) error {
-	_, err := q.exec(ctx, q.clearCharacterWildShapeStmt, clearCharacterWildShape, characterid)
-	return err
-}
-
-const clearCharacterWildShapePrimal = `-- name: ClearCharacterWildShapePrimal :exec
-DELETE FROM character_wild_shape_primal WHERE characterId = ?
-`
-
-func (q *Queries) ClearCharacterWildShapePrimal(ctx context.Context, characterid int64) error {
-	_, err := q.exec(ctx, q.clearCharacterWildShapePrimalStmt, clearCharacterWildShapePrimal, characterid)
-	return err
-}
-
 const clearIgnoredRulesForCampaign = `-- name: ClearIgnoredRulesForCampaign :exec
 DELETE FROM campaign_ignored_rules WHERE campaignId = ?
 `
@@ -4628,59 +4610,6 @@ func (q *Queries) SaveCampaignPlace(ctx context.Context, arg SaveCampaignPlacePa
 		&i.Updatedat,
 	)
 	return i, err
-}
-
-const saveCharacterWildShape = `-- name: SaveCharacterWildShape :exec
-INSERT INTO character_wild_shape (characterId, form, tier, damageType, movement, pmPaid)
-VALUES (?, ?, ?, ?, ?, ?)
-ON CONFLICT (characterId)
-DO UPDATE SET form = excluded.form, tier = excluded.tier, damageType = excluded.damageType,
-  movement = excluded.movement, pmPaid = excluded.pmPaid
-`
-
-type SaveCharacterWildShapeParams struct {
-	Characterid int64  `json:"characterid"`
-	Form        string `json:"form"`
-	Tier        string `json:"tier"`
-	Damagetype  string `json:"damagetype"`
-	Movement    string `json:"movement"`
-	Pmpaid      int64  `json:"pmpaid"`
-}
-
-func (q *Queries) SaveCharacterWildShape(ctx context.Context, arg SaveCharacterWildShapeParams) error {
-	_, err := q.exec(ctx, q.saveCharacterWildShapeStmt, saveCharacterWildShape,
-		arg.Characterid,
-		arg.Form,
-		arg.Tier,
-		arg.Damagetype,
-		arg.Movement,
-		arg.Pmpaid,
-	)
-	return err
-}
-
-const saveCharacterWildShapePrimal = `-- name: SaveCharacterWildShapePrimal :exec
-INSERT INTO character_wild_shape_primal (characterId, secondForm, weaponFrom, sizeFrom)
-VALUES (?, ?, ?, ?)
-ON CONFLICT (characterId)
-DO UPDATE SET secondForm = excluded.secondForm, weaponFrom = excluded.weaponFrom, sizeFrom = excluded.sizeFrom
-`
-
-type SaveCharacterWildShapePrimalParams struct {
-	Characterid int64  `json:"characterid"`
-	Secondform  string `json:"secondform"`
-	Weaponfrom  string `json:"weaponfrom"`
-	Sizefrom    string `json:"sizefrom"`
-}
-
-func (q *Queries) SaveCharacterWildShapePrimal(ctx context.Context, arg SaveCharacterWildShapePrimalParams) error {
-	_, err := q.exec(ctx, q.saveCharacterWildShapePrimalStmt, saveCharacterWildShapePrimal,
-		arg.Characterid,
-		arg.Secondform,
-		arg.Weaponfrom,
-		arg.Sizefrom,
-	)
-	return err
 }
 
 const saveEffectCastAugments = `-- name: SaveEffectCastAugments :exec
