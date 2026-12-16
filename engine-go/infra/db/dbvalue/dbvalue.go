@@ -19,30 +19,16 @@ func NullToPtr(ns sql.NullString) *string {
 	return &ns.String
 }
 
-// NullString e NullBool são o caminho de VOLTA do `NullToPtr`: um ponteiro que
-// pode ser nulo virando a coluna anulável que o sqlc espera.
+// NullString é o caminho de VOLTA do `NullToPtr`: um ponteiro que pode ser nulo
+// virando a coluna anulável que o sqlc espera.
 //
 // A ida e a volta moram juntas porque separá-las é a forma que as faz
 // divergirem.
-//
-// NullBool grava BOOLEANO em coluna INTEIRA, que é como o SQLite guarda um
-// `trained`.
 func NullString(s *string) sql.NullString {
 	if s == nil {
 		return sql.NullString{}
 	}
 	return sql.NullString{String: *s, Valid: true}
-}
-
-func NullBool(p *bool) sql.NullInt64 {
-	if p == nil {
-		return sql.NullInt64{}
-	}
-	var n int64
-	if *p {
-		n = 1
-	}
-	return sql.NullInt64{Int64: n, Valid: true}
 }
 
 // IsoLayout é o carimbo que as colunas de tempo guardam: texto, em UTC, com

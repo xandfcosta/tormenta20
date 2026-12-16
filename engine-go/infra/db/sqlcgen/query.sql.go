@@ -796,15 +796,6 @@ func (q *Queries) DeleteEffectsByScope(ctx context.Context, arg DeleteEffectsByS
 	return err
 }
 
-const deleteExpertiseByID = `-- name: DeleteExpertiseByID :exec
-DELETE FROM character_expertises WHERE id = ?
-`
-
-func (q *Queries) DeleteExpertiseByID(ctx context.Context, id int64) error {
-	_, err := q.exec(ctx, q.deleteExpertiseByIDStmt, deleteExpertiseByID, id)
-	return err
-}
-
 const deleteLastClassLevel = `-- name: DeleteLastClassLevel :exec
 DELETE FROM character_level_choices WHERE id = (
   SELECT last.id FROM character_level_choices last
@@ -862,23 +853,6 @@ DELETE FROM sessions WHERE id = ?
 func (q *Queries) DeleteSession(ctx context.Context, id int64) error {
 	_, err := q.exec(ctx, q.deleteSessionStmt, deleteSession, id)
 	return err
-}
-
-const deleteSpell = `-- name: DeleteSpell :execrows
-DELETE FROM character_spells WHERE characterId = ? AND catalogSpellId = ?
-`
-
-type DeleteSpellParams struct {
-	Characterid    int64  `json:"characterid"`
-	Catalogspellid string `json:"catalogspellid"`
-}
-
-func (q *Queries) DeleteSpell(ctx context.Context, arg DeleteSpellParams) (int64, error) {
-	result, err := q.exec(ctx, q.deleteSpellStmt, deleteSpell, arg.Characterid, arg.Catalogspellid)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected()
 }
 
 const deleteUser = `-- name: DeleteUser :exec
@@ -2842,14 +2816,10 @@ func (q *Queries) ListCampaignsForUser(ctx context.Context, userid int64) ([]Cam
 }
 
 const listCharacterActiveConditions = `-- name: ListCharacterActiveConditions :many
-
 SELECT conditionId FROM character_active_conditions
 WHERE characterId = ? ORDER BY conditionId
 `
 
-// The book CONDITIONS of a sheet (p394-395), one row each. Not to be confused
-// with character_conditionals, the PLAYER opt-in (C6 in GLOSSARY.md). The only
-// writer is sheet.ChangeConditions, which marks and unmarks one row at a time.
 func (q *Queries) ListCharacterActiveConditions(ctx context.Context, characterid int64) ([]string, error) {
 	rows, err := q.query(ctx, q.listCharacterActiveConditionsStmt, listCharacterActiveConditions, characterid)
 	if err != nil {
@@ -4915,31 +4885,6 @@ func (q *Queries) SetProficiencies(ctx context.Context, arg SetProficienciesPara
 	return err
 }
 
-const setSpellPreparedByCatalog = `-- name: SetSpellPreparedByCatalog :one
-UPDATE character_spells SET prepared = ?1
-WHERE characterId = ?2 AND catalogSpellId = ?3
-RETURNING id, characterId, catalogSpellId, prepared, learnedAt
-`
-
-type SetSpellPreparedByCatalogParams struct {
-	Prepared       int64  `json:"prepared"`
-	CharacterId    int64  `json:"characterId"`
-	CatalogSpellId string `json:"catalogSpellId"`
-}
-
-func (q *Queries) SetSpellPreparedByCatalog(ctx context.Context, arg SetSpellPreparedByCatalogParams) (CharacterSpell, error) {
-	row := q.queryRow(ctx, q.setSpellPreparedByCatalogStmt, setSpellPreparedByCatalog, arg.Prepared, arg.CharacterId, arg.CatalogSpellId)
-	var i CharacterSpell
-	err := row.Scan(
-		&i.ID,
-		&i.Characterid,
-		&i.Catalogspellid,
-		&i.Prepared,
-		&i.Learnedat,
-	)
-	return i, err
-}
-
 const spendPasswordReset = `-- name: SpendPasswordReset :execrows
 UPDATE password_resets SET usedAt = ? WHERE id = ? AND usedAt IS NULL
 `
@@ -5155,45 +5100,6 @@ func (q *Queries) UpdateCampaignPlace(ctx context.Context, arg UpdateCampaignPla
 		&i.State,
 		&i.Createdat,
 		&i.Updatedat,
-	)
-	return i, err
-}
-
-const updateExpertise = `-- name: UpdateExpertise :one
-UPDATE character_expertises
-SET attribute = COALESCE(?1, attribute),
-    trained = COALESCE(?2, trained)
-WHERE characterId = ?3 AND name = ?4
-RETURNING name, attribute, trained, custom
-`
-
-type UpdateExpertiseParams struct {
-	Attribute   sql.NullString `json:"attribute"`
-	Trained     sql.NullInt64  `json:"trained"`
-	CharacterId int64          `json:"characterId"`
-	Name        string         `json:"name"`
-}
-
-type UpdateExpertiseRow struct {
-	Name      string `json:"name"`
-	Attribute string `json:"attribute"`
-	Trained   int64  `json:"trained"`
-	Custom    int64  `json:"custom"`
-}
-
-func (q *Queries) UpdateExpertise(ctx context.Context, arg UpdateExpertiseParams) (UpdateExpertiseRow, error) {
-	row := q.queryRow(ctx, q.updateExpertiseStmt, updateExpertise,
-		arg.Attribute,
-		arg.Trained,
-		arg.CharacterId,
-		arg.Name,
-	)
-	var i UpdateExpertiseRow
-	err := row.Scan(
-		&i.Name,
-		&i.Attribute,
-		&i.Trained,
-		&i.Custom,
 	)
 	return i, err
 }

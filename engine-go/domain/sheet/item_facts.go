@@ -256,6 +256,14 @@ func itemPatch(itemID int64, columns map[string]any) db.RowChange {
 	return db.PatchRow("character_items", map[string]any{"id": itemID}, columns)
 }
 
+// boolColumn é o sim ou não como a coluna INTEGER o guarda.
+func boolColumn(yes bool) int64 {
+	if yes {
+		return 1
+	}
+	return 0
+}
+
 // nullable é o texto opcional como a coluna o guarda: o nil vira NULL.
 func nullable(value *string) any {
 	if value == nil {

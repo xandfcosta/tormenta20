@@ -8,8 +8,6 @@ import (
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/dbvalue"
-	"t20engine/infra/db/sqlcgen"
 )
 
 // AS TRÊS ESCRITAS DO GRIMÓRIO — aprender, esquecer e alternar a memorização.
@@ -32,10 +30,7 @@ func (p Plays) LearnSpell(ctx context.Context, dto sheet.CharacterDTO, catalogSp
 	if refusal := sheet.CasterOf(dto).Spell(catalogSpellID).AboveTheCircle; refusal != "" {
 		return errors.New(refusal)
 	}
-	if _, err := p.gestureTx.Queries(ctx).CreateSpell(ctx, sqlcgen.CreateSpellParams{
-		Characterid: dto.ID, Catalogspellid: catalogSpellID,
-		Prepared: 0, Learnedat: dbvalue.NowISO(),
-	}); err != nil {
+	if _, err := sheet.LearnSpell(ctx, p.gestureTx.Queries(ctx), dto.ID, catalogSpellID); err != nil {
 		return fmt.Errorf("aprender %q na ficha %d: %w", catalogSpellID, dto.ID, err)
 	}
 	return nil
@@ -43,9 +38,7 @@ func (p Plays) LearnSpell(ctx context.Context, dto sheet.CharacterDTO, catalogSp
 
 // ForgetSpell tira a magia do grimório.
 func (p Plays) ForgetSpell(ctx context.Context, characterID int64, catalogSpellID string) error {
-	if _, err := p.gestureTx.Queries(ctx).DeleteSpell(ctx, sqlcgen.DeleteSpellParams{
-		Characterid: characterID, Catalogspellid: catalogSpellID,
-	}); err != nil {
+	if err := sheet.ForgetSpell(ctx, p.gestureTx.Queries(ctx), characterID, catalogSpellID); err != nil {
 		return fmt.Errorf("esquecer %q na ficha %d: %w", catalogSpellID, characterID, err)
 	}
 	return nil
@@ -67,16 +60,13 @@ func (p Plays) ToggleMemorized(ctx context.Context, dto sheet.CharacterDTO, cata
 		if m.Catalogspellid != catalogSpellID {
 			continue
 		}
-		after := int64(0)
-		if m.Prepared == 0 {
+		memorize := m.Prepared == 0
+		if memorize {
 			if refusal := sheet.CasterOf(dto).MemorizeRefusal(catalogSpellID); refusal != "" {
 				return errors.New(refusal)
 			}
-			after = 1
 		}
-		if _, err := p.gestureTx.Queries(ctx).SetSpellPreparedByCatalog(ctx, sqlcgen.SetSpellPreparedByCatalogParams{
-			Prepared: after, CharacterId: dto.ID, CatalogSpellId: catalogSpellID,
-		}); err != nil {
+		if err := sheet.SetSpellMemorized(ctx, p.gestureTx.Queries(ctx), dto.ID, m.ID, memorize); err != nil {
 			return fmt.Errorf("gravar a memorização de %q: %w", catalogSpellID, err)
 		}
 		return nil

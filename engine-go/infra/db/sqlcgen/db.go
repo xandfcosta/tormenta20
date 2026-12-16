@@ -117,9 +117,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.deleteEffectsByScopeStmt, err = db.PrepareContext(ctx, deleteEffectsByScope); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteEffectsByScope: %w", err)
 	}
-	if q.deleteExpertiseByIDStmt, err = db.PrepareContext(ctx, deleteExpertiseByID); err != nil {
-		return nil, fmt.Errorf("error preparing query DeleteExpertiseByID: %w", err)
-	}
 	if q.deleteLastClassLevelStmt, err = db.PrepareContext(ctx, deleteLastClassLevel); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteLastClassLevel: %w", err)
 	}
@@ -134,9 +131,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.deleteSessionStmt, err = db.PrepareContext(ctx, deleteSession); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteSession: %w", err)
-	}
-	if q.deleteSpellStmt, err = db.PrepareContext(ctx, deleteSpell); err != nil {
-		return nil, fmt.Errorf("error preparing query DeleteSpell: %w", err)
 	}
 	if q.deleteUserStmt, err = db.PrepareContext(ctx, deleteUser); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteUser: %w", err)
@@ -513,9 +507,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.setProficienciesStmt, err = db.PrepareContext(ctx, setProficiencies); err != nil {
 		return nil, fmt.Errorf("error preparing query SetProficiencies: %w", err)
 	}
-	if q.setSpellPreparedByCatalogStmt, err = db.PrepareContext(ctx, setSpellPreparedByCatalog); err != nil {
-		return nil, fmt.Errorf("error preparing query SetSpellPreparedByCatalog: %w", err)
-	}
 	if q.spendPasswordResetStmt, err = db.PrepareContext(ctx, spendPasswordReset); err != nil {
 		return nil, fmt.Errorf("error preparing query SpendPasswordReset: %w", err)
 	}
@@ -542,9 +533,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.updateCampaignPlaceStmt, err = db.PrepareContext(ctx, updateCampaignPlace); err != nil {
 		return nil, fmt.Errorf("error preparing query UpdateCampaignPlace: %w", err)
-	}
-	if q.updateExpertiseStmt, err = db.PrepareContext(ctx, updateExpertise); err != nil {
-		return nil, fmt.Errorf("error preparing query UpdateExpertise: %w", err)
 	}
 	if q.updateUserPasswordStmt, err = db.PrepareContext(ctx, updateUserPassword); err != nil {
 		return nil, fmt.Errorf("error preparing query UpdateUserPassword: %w", err)
@@ -712,11 +700,6 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing deleteEffectsByScopeStmt: %w", cerr)
 		}
 	}
-	if q.deleteExpertiseByIDStmt != nil {
-		if cerr := q.deleteExpertiseByIDStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing deleteExpertiseByIDStmt: %w", cerr)
-		}
-	}
 	if q.deleteLastClassLevelStmt != nil {
 		if cerr := q.deleteLastClassLevelStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing deleteLastClassLevelStmt: %w", cerr)
@@ -740,11 +723,6 @@ func (q *Queries) Close() error {
 	if q.deleteSessionStmt != nil {
 		if cerr := q.deleteSessionStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing deleteSessionStmt: %w", cerr)
-		}
-	}
-	if q.deleteSpellStmt != nil {
-		if cerr := q.deleteSpellStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing deleteSpellStmt: %w", cerr)
 		}
 	}
 	if q.deleteUserStmt != nil {
@@ -1372,11 +1350,6 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing setProficienciesStmt: %w", cerr)
 		}
 	}
-	if q.setSpellPreparedByCatalogStmt != nil {
-		if cerr := q.setSpellPreparedByCatalogStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing setSpellPreparedByCatalogStmt: %w", cerr)
-		}
-	}
 	if q.spendPasswordResetStmt != nil {
 		if cerr := q.spendPasswordResetStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing spendPasswordResetStmt: %w", cerr)
@@ -1420,11 +1393,6 @@ func (q *Queries) Close() error {
 	if q.updateCampaignPlaceStmt != nil {
 		if cerr := q.updateCampaignPlaceStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing updateCampaignPlaceStmt: %w", cerr)
-		}
-	}
-	if q.updateExpertiseStmt != nil {
-		if cerr := q.updateExpertiseStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing updateExpertiseStmt: %w", cerr)
 		}
 	}
 	if q.updateUserPasswordStmt != nil {
@@ -1507,13 +1475,11 @@ type Queries struct {
 	deleteCampaignPlaceStmt               *sql.Stmt
 	deleteEffectByIDStmt                  *sql.Stmt
 	deleteEffectsByScopeStmt              *sql.Stmt
-	deleteExpertiseByIDStmt               *sql.Stmt
 	deleteLastClassLevelStmt              *sql.Stmt
 	deleteLevelChoiceStmt                 *sql.Stmt
 	deleteMemberStmt                      *sql.Stmt
 	deleteOpenBoardStmt                   *sql.Stmt
 	deleteSessionStmt                     *sql.Stmt
-	deleteSpellStmt                       *sql.Stmt
 	deleteUserStmt                        *sql.Stmt
 	dosesOfCharacterStmt                  *sql.Stmt
 	dosesOfItemStmt                       *sql.Stmt
@@ -1639,7 +1605,6 @@ type Queries struct {
 	setInviteTokenStmt                    *sql.Stmt
 	setLevelChoiceLevelStmt               *sql.Stmt
 	setProficienciesStmt                  *sql.Stmt
-	setSpellPreparedByCatalogStmt         *sql.Stmt
 	spendPasswordResetStmt                *sql.Stmt
 	startSessionFreshStmt                 *sql.Stmt
 	tableCountsStmt                       *sql.Stmt
@@ -1649,7 +1614,6 @@ type Queries struct {
 	transferCampaignsStmt                 *sql.Stmt
 	updateCampaignCreatureStmt            *sql.Stmt
 	updateCampaignPlaceStmt               *sql.Stmt
-	updateExpertiseStmt                   *sql.Stmt
 	updateUserPasswordStmt                *sql.Stmt
 	upsertActiveEffectStmt                *sql.Stmt
 }
@@ -1689,13 +1653,11 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		deleteCampaignPlaceStmt:               q.deleteCampaignPlaceStmt,
 		deleteEffectByIDStmt:                  q.deleteEffectByIDStmt,
 		deleteEffectsByScopeStmt:              q.deleteEffectsByScopeStmt,
-		deleteExpertiseByIDStmt:               q.deleteExpertiseByIDStmt,
 		deleteLastClassLevelStmt:              q.deleteLastClassLevelStmt,
 		deleteLevelChoiceStmt:                 q.deleteLevelChoiceStmt,
 		deleteMemberStmt:                      q.deleteMemberStmt,
 		deleteOpenBoardStmt:                   q.deleteOpenBoardStmt,
 		deleteSessionStmt:                     q.deleteSessionStmt,
-		deleteSpellStmt:                       q.deleteSpellStmt,
 		deleteUserStmt:                        q.deleteUserStmt,
 		dosesOfCharacterStmt:                  q.dosesOfCharacterStmt,
 		dosesOfItemStmt:                       q.dosesOfItemStmt,
@@ -1821,7 +1783,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		setInviteTokenStmt:                    q.setInviteTokenStmt,
 		setLevelChoiceLevelStmt:               q.setLevelChoiceLevelStmt,
 		setProficienciesStmt:                  q.setProficienciesStmt,
-		setSpellPreparedByCatalogStmt:         q.setSpellPreparedByCatalogStmt,
 		spendPasswordResetStmt:                q.spendPasswordResetStmt,
 		startSessionFreshStmt:                 q.startSessionFreshStmt,
 		tableCountsStmt:                       q.tableCountsStmt,
@@ -1831,7 +1792,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		transferCampaignsStmt:                 q.transferCampaignsStmt,
 		updateCampaignCreatureStmt:            q.updateCampaignCreatureStmt,
 		updateCampaignPlaceStmt:               q.updateCampaignPlaceStmt,
-		updateExpertiseStmt:                   q.updateExpertiseStmt,
 		updateUserPasswordStmt:                q.updateUserPasswordStmt,
 		upsertActiveEffectStmt:                q.upsertActiveEffectStmt,
 	}

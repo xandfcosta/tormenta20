@@ -39,10 +39,7 @@ func (p Plays) ToggleTraining(ctx context.Context, characterID int64, name strin
 		if e.Name != name {
 			continue
 		}
-		after := e.Trained == 0
-		if _, err := p.gestureTx.Queries(ctx).UpdateExpertise(ctx, sqlcgen.UpdateExpertiseParams{
-			Trained: dbvalue.NullBool(&after), CharacterId: characterID, Name: name,
-		}); err != nil {
+		if err := sheet.SetExpertiseTraining(ctx, p.gestureTx.Queries(ctx), characterID, name, e.Trained == 0); err != nil {
 			return fmt.Errorf("gravar o treino de %q: %w", name, err)
 		}
 		return nil
@@ -55,12 +52,7 @@ func (p Plays) SwapAttribute(ctx context.Context, characterID int64, name, attri
 	if !engine.IsAttributeKey(attribute) {
 		return fmt.Errorf("%q não é um atributo: são %v", attribute, engine.AttributeKeys)
 	}
-	if _, err := p.gestureTx.Queries(ctx).UpdateExpertise(ctx, sqlcgen.UpdateExpertiseParams{
-		Attribute: dbvalue.NullString(&attribute), CharacterId: characterID, Name: name,
-	}); err != nil {
-		return fmt.Errorf("a perícia %q não é desta ficha", name)
-	}
-	return nil
+	return sheet.SetExpertiseAttribute(ctx, p.gestureTx.Queries(ctx), characterID, name, attribute)
 }
 
 // RemoveCraft apaga uma perícia INVENTADA pelo jogador.
@@ -82,7 +74,7 @@ func (p Plays) RemoveCraft(ctx context.Context, characterID int64, name string) 
 	if meta.Custom == 0 {
 		return fmt.Errorf("%q é uma perícia do livro e não se remove da ficha", name)
 	}
-	if err := p.gestureTx.Queries(ctx).DeleteExpertiseByID(ctx, meta.ID); err != nil {
+	if err := sheet.RemoveCustomExpertise(ctx, p.gestureTx.Queries(ctx), characterID, name); err != nil {
 		return fmt.Errorf("apagar o ofício %q: %w", name, err)
 	}
 	return nil
@@ -115,8 +107,8 @@ func (p Plays) AddCraft(ctx context.Context, characterID int64, name, attribute 
 	if !engine.IsAttributeKey(attribute) {
 		return fmt.Errorf("%q não é um atributo: são %v", attribute, engine.AttributeKeys)
 	}
-	_, err := p.gestureTx.Queries(ctx).CreateExpertise(ctx, sqlcgen.CreateExpertiseParams{
-		Characterid: characterID, Name: name, Attribute: attribute, Trained: 1, Custom: 1,
+	err := p.inTx(ctx, "inventar a perícia", func(ctx context.Context, q *sqlcgen.Queries) error {
+		return sheet.AddCustomExpertise(ctx, q, characterID, name, attribute)
 	})
 	if db.IsUniqueViolation(err) {
 		return fmt.Errorf("esta ficha já tem %q", name)

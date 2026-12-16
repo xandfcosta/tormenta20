@@ -335,7 +335,11 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   desliga os situacionais que estavam ligados, e não a lista do catálogo. A
   mochila passa pelos do `domain/sheet/item_write.go`, que leem o item para
   saber de que ficha é o fato; o item que sai apaga, no próprio fato, o que
-  pende dele, por chave parcial. Os gestos da ficha que ainda
+  pende dele, por chave parcial. O grimório e as perícias passam pelos do
+  `domain/sheet/spellbook_facts.go` e do `expertise_facts.go`: a magia e a
+  perícia são achadas pelo nome do livro, e o fato leva o id da linha. A
+  perícia inventada de nome repetido é o banco quem recusa, pela chave única,
+  quando o fato é gravado. Os gestos da ficha que ainda
   gravam as tabelas direto estão na linha de base do guarda abaixo, e saem
   dela família a família.
 - **As linhas do tempo da sessão e das abas são uma só quando lidas juntas**:

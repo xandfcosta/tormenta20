@@ -150,18 +150,6 @@ INSERT INTO character_spells (characterId, catalogSpellId, prepared, learnedAt)
 VALUES (?, ?, ?, ?)
 RETURNING id, characterId, catalogSpellId, prepared, learnedAt;
 
--- name: SetSpellPreparedByCatalog :one
-UPDATE character_spells SET prepared = sqlc.arg('prepared')
-WHERE characterId = sqlc.arg('characterId') AND catalogSpellId = sqlc.arg('catalogSpellId')
-RETURNING id, characterId, catalogSpellId, prepared, learnedAt;
-
--- name: DeleteSpell :execrows
-DELETE FROM character_spells WHERE characterId = ? AND catalogSpellId = ?;
-
--- The book CONDITIONS of a sheet (p394-395), one row each. Not to be confused
--- with character_conditionals, the PLAYER opt-in (C6 in GLOSSARY.md). The only
--- writer is sheet.ChangeConditions, which marks and unmarks one row at a time.
-
 -- name: ListCharacterActiveConditions :many
 SELECT conditionId FROM character_active_conditions
 WHERE characterId = ? ORDER BY conditionId;
@@ -180,16 +168,6 @@ SELECT id, custom FROM character_expertises WHERE characterId = ? AND name = ? L
 INSERT INTO character_expertises (characterId, name, attribute, trained, custom)
 VALUES (?, ?, ?, ?, ?)
 RETURNING name, attribute, trained, custom;
-
--- name: UpdateExpertise :one
-UPDATE character_expertises
-SET attribute = COALESCE(sqlc.narg('attribute'), attribute),
-    trained = COALESCE(sqlc.narg('trained'), trained)
-WHERE characterId = sqlc.arg('characterId') AND name = sqlc.arg('name')
-RETURNING name, attribute, trained, custom;
-
--- name: DeleteExpertiseByID :exec
-DELETE FROM character_expertises WHERE id = ?;
 
 -- name: DeleteEffectByID :exec
 DELETE FROM active_effects WHERE id = ?;
