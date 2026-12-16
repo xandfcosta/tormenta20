@@ -103,7 +103,7 @@ func (rb Rulebook) dropGrantedPowers(ctx context.Context, who app.Caller, campai
 		if len(kept) == len(held) {
 			continue
 		}
-		if err := sheet.SaveTableChoices(ctx, rb.gestureTx.Queries(ctx), characterID, sheet.TableChoices{GrantedPowers: &kept}); err != nil {
+		if err := sheet.SetGrantedPowers(ctx, rb.gestureTx.Queries(ctx), characterID, kept); err != nil {
 			return fmt.Errorf("tirar os poderes %v da ficha %d: %w", powers, characterID, err)
 		}
 	}

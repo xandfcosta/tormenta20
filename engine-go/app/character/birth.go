@@ -57,7 +57,7 @@ func (b Births) Create(
 				return fmt.Errorf("gravar a raça %q: %w", race, err)
 			}
 		}
-		// Os poderes concedidos entram direto, e não pelo SaveTableChoices: o fato dele começaria a linha do tempo
+		// Os poderes concedidos entram direto, e não pelo SetGrantedPowers: o fato dele começaria a linha do tempo
 		// antes do nascimento, que só se grava como o primeiro.
 		if body.GodPowers != nil {
 			for _, power := range *body.GodPowers {

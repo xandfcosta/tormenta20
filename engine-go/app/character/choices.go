@@ -25,8 +25,10 @@ type ChoiceWrite struct {
 	PowerChoices         *string
 	SecondaryRaceChoices *string
 	God                  *string
-	// As escolhas que moram em tabela própria vão inteiras para o `sheet.SaveTableChoices`.
-	sheet.TableChoices
+	// GrantedPowers são os poderes concedidos, pelo id do catálogo e na ordem da
+	// escolha, que o motor e o acervo da tela seguem; nulo é escolha que não
+	// muda, e vazio é escolha que fica vazia.
+	GrantedPowers *[]string
 }
 
 // SaveChoices grava só as escolhas que MUDARAM.
@@ -69,8 +71,10 @@ func (p Plays) SaveChoices(ctx context.Context, id int64, choices ChoiceWrite) e
 		}); err != nil {
 			return fmt.Errorf("gravar as escolhas da ficha %d: %w", id, err)
 		}
-		if err := sheet.SaveTableChoices(ctx, tx, id, choices.TableChoices); err != nil {
-			return err
+		if choices.GrantedPowers != nil {
+			if err := sheet.SetGrantedPowers(ctx, tx, id, *choices.GrantedPowers); err != nil {
+				return err
+			}
 		}
 		return saveChoiceBlobs(ctx, tx, p.catalogs, row, choices.ClassPowers, choices.PowerChoices)
 	})
