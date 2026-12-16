@@ -361,7 +361,10 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
 - **A gênese é preguiçosa**: a primeira gravação de uma linha do tempo leva
   antes o estado inteiro dela (`journal.Append`). Nenhuma migração preenche o
   diário. A aba aberta depois do diário é a exceção natural: abrir é a
-  primeira gravação dela.
+  primeira gravação dela. A ficha também: o nascimento e a cópia ao entrar na
+  campanha gravam o fato deles (`sheet.RecordBirth`, `sheet.RecordCopy`), com
+  a ficha inteira lida de volta no mesmo gesto, e a preguiçosa fica para a
+  ficha que nasceu antes do diário.
 - **Quem fez sai da borda**: o `withUser` do `serve/api` põe a conta no
   contexto do pedido e, pelo `journal.WithActor`, no do diário. O caso de uso
   não recebe a conta por parâmetro. Trabalho de fundo grava fato sem autor.

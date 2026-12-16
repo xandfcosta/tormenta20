@@ -26,12 +26,40 @@ type characterFact interface {
 }
 
 // CharacterGenesis é a ficha do personagem como estava quando a linha do tempo dele começou: todas as linhas das
-// tabelas da ficha.
+// tabelas da ficha. É a da ficha que nasceu antes do diário, gravada no primeiro fato dela.
 type CharacterGenesis struct {
 	Rows []db.CharacterRow `json:"rows"`
 }
 
 func (CharacterGenesis) FactKind() string { return "character-genesis" }
+
+// CharacterBorn é a ficha que acabou de nascer, inteira, lida de volta no gesto que a criou. No replay, é gênese.
+type CharacterBorn struct {
+	Rows []db.CharacterRow `json:"rows"`
+}
+
+func (CharacterBorn) FactKind() string { return "character-born" }
+
+// CharacterCopied é a ficha copiada ao entrar na campanha, inteira, lida de volta no gesto que a copiou. A linha de
+// `characters` diz de qual ela veio (`sourceCharacterId`). No replay, é gênese.
+type CharacterCopied struct {
+	Rows []db.CharacterRow `json:"rows"`
+}
+
+func (CharacterCopied) FactKind() string { return "character-copied" }
+
+// startingRows são as linhas do fato que começa a linha do tempo, e nada no fato que não a começa.
+func startingRows(fact any) ([]db.CharacterRow, bool) {
+	switch start := fact.(type) {
+	case CharacterGenesis:
+		return start.Rows, true
+	case CharacterBorn:
+		return start.Rows, true
+	case CharacterCopied:
+		return start.Rows, true
+	}
+	return nil, false
+}
 
 // ConditionMarked é uma condição do livro posta na ficha (p394-395).
 type ConditionMarked struct {
@@ -138,6 +166,8 @@ func rowChangesOf(fact characterFact, id int64, recordedAt string) []db.RowChang
 // characterFactDecoders lê o fato gravado pelo `kind`. Todo `kind` da ficha mora aqui, e o ouro cobra um passo
 // de cada um (`TestEveryCharacterFactKindIsInTheGoldenTimeline`).
 var characterFactDecoders = map[string]func(json.RawMessage) (any, error){
+	CharacterBorn{}.FactKind():        decodeInto[CharacterBorn],
+	CharacterCopied{}.FactKind():      decodeInto[CharacterCopied],
 	CharacterGenesis{}.FactKind():     decodeInto[CharacterGenesis],
 	ConditionMarked{}.FactKind():      decodeInto[ConditionMarked],
 	ConditionCleared{}.FactKind():     decodeInto[ConditionCleared],
@@ -205,9 +235,9 @@ type CharacterState struct {
 // ApplyCharacterFact aplica à ficha refeita um fato gravado em `recordedAt`, pelas mesmas mudanças de linha que a
 // projeção grava nas tabelas (`rowChangesOf`).
 func ApplyCharacterFact(state *CharacterState, fact any, recordedAt string) error {
-	if genesis, ok := fact.(CharacterGenesis); ok {
+	if rows, starts := startingRows(fact); starts {
 		state.Rows = map[string]map[string]string{}
-		for _, row := range genesis.Rows {
+		for _, row := range rows {
 			key, err := canonicalJSON(row.Key)
 			if err != nil {
 				return err

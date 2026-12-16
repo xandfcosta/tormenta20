@@ -2112,5 +2112,97 @@
         }
       ]
     }
+  },
+  {
+    "kind": "character-born",
+    "recordedAt": "2026-12-03T10:00:00.000Z",
+    "payload": {
+      "rows": [
+        {
+          "table": "characters",
+          "key": {
+            "id": 9
+          },
+          "row": {
+            "id": 9,
+            "name": "Lin",
+            "updatedAt": "2026-12-03T10:00:00.000Z"
+          }
+        },
+        {
+          "table": "character_races",
+          "key": {
+            "characterId": 9,
+            "race": "humano"
+          },
+          "row": {
+            "characterId": 9,
+            "race": "humano"
+          }
+        }
+      ]
+    },
+    "after": {
+      "character_races": [
+        {
+          "characterId": 9,
+          "race": "humano"
+        }
+      ],
+      "characters": [
+        {
+          "id": 9,
+          "name": "Lin",
+          "updatedAt": "2026-12-03T10:00:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "character-copied",
+    "recordedAt": "2026-12-03T10:01:00.000Z",
+    "payload": {
+      "rows": [
+        {
+          "table": "characters",
+          "key": {
+            "id": 10
+          },
+          "row": {
+            "id": 10,
+            "name": "Lin",
+            "sourceCharacterId": 9,
+            "updatedAt": "2026-12-03T10:01:00.000Z"
+          }
+        },
+        {
+          "table": "character_races",
+          "key": {
+            "characterId": 10,
+            "race": "humano"
+          },
+          "row": {
+            "characterId": 10,
+            "race": "humano"
+          }
+        }
+      ]
+    },
+    "after": {
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-03T10:01:00.000Z"
+        }
+      ]
+    }
   }
 ]

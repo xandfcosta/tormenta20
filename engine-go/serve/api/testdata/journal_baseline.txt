@@ -1,16 +1,6 @@
 # A DÍVIDA do event sourcing (TestEveryProjectionWriteCommitsWithItsFact, journal_watch_test.go): os
 # pedidos que ainda gravam a projeção sem o fato no mesmo commit. Esta lista só encolhe, e a branch do
 # event sourcing entra na main com ela vazia.
-POST /campanhas/entrar grava character_expertises.linha sem um fato no mesmo commit
-POST /campanhas/entrar grava character_item_choices.linha sem um fato no mesmo commit
-POST /campanhas/entrar grava character_item_enchant_choices.linha sem um fato no mesmo commit
-POST /campanhas/entrar grava character_item_enchants.linha sem um fato no mesmo commit
-POST /campanhas/entrar grava character_item_improvement_choices.linha sem um fato no mesmo commit
-POST /campanhas/entrar grava character_item_made_by_owner.linha sem um fato no mesmo commit
-POST /campanhas/entrar grava character_items.linha sem um fato no mesmo commit
-POST /campanhas/entrar grava character_level_choices.linha sem um fato no mesmo commit
-POST /campanhas/entrar grava character_oversized_weapons.linha sem um fato no mesmo commit
-POST /campanhas/entrar grava characters.linha sem um fato no mesmo commit
 POST /campanhas/{id}/melhorias-da-mesa/gravar grava characters.linha sem um fato no mesmo commit
 POST /campanhas/{id}/melhorias-da-mesa/{id}/excluir grava characters.linha sem um fato no mesmo commit
 POST /campanhas/{id}/regras/carga grava characters.linha sem um fato no mesmo commit
@@ -312,8 +302,3 @@ POST /personagens/{id}/poderes/renda/class.cavaleiro.titulo grava characters.lin
 POST /personagens/{id}/poderes/renda/class.nobre.titulo grava characters.linha sem um fato no mesmo commit
 POST /personagens/{id}/proficiencias/alterna/armas-exoticas grava characters.linha sem um fato no mesmo commit
 POST /personagens/{id}/proficiencias/padrao grava characters.linha sem um fato no mesmo commit
-POST /personagens/nova grava character_expertises.linha sem um fato no mesmo commit
-POST /personagens/nova grava character_items.linha sem um fato no mesmo commit
-POST /personagens/nova grava character_level_choices.linha sem um fato no mesmo commit
-POST /personagens/nova grava character_races.linha sem um fato no mesmo commit
-POST /personagens/nova grava characters.linha sem um fato no mesmo commit

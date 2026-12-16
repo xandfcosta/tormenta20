@@ -96,7 +96,7 @@ func (b Births) Create(
 		if err := saveChoiceBlobs(ctx, q, b.catalogs, row, &classPowers, &powerChoices); err != nil {
 			return err
 		}
-		return nil
+		return sheet.RecordBirth(ctx, q, id)
 	})
 	if err != nil {
 		return 0, err

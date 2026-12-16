@@ -43,3 +43,32 @@ func recordCharacterFacts(ctx context.Context, q *sqlcgen.Queries, characterID i
 	}
 	return nil
 }
+
+// RecordBirth grava o nascimento da ficha: o gesto que a criou já escreveu as tabelas, e o fato leva a ficha
+// inteira lida de volta pela mesma transação. É o primeiro fato da linha do tempo dela: o id acabou de nascer, e
+// não há linha do tempo antes dele.
+func RecordBirth(ctx context.Context, q *sqlcgen.Queries, characterID int64) error {
+	return recordTheStart(ctx, q, characterID, func(rows []db.CharacterRow) journal.Fact { return CharacterBorn{Rows: rows} })
+}
+
+// RecordCopy grava a cópia da ficha que entrou na campanha, como o RecordBirth grava o nascimento.
+func RecordCopy(ctx context.Context, q *sqlcgen.Queries, characterID int64) error {
+	return recordTheStart(ctx, q, characterID, func(rows []db.CharacterRow) journal.Fact { return CharacterCopied{Rows: rows} })
+}
+
+func recordTheStart(
+	ctx context.Context, q *sqlcgen.Queries, characterID int64, start func([]db.CharacterRow) journal.Fact,
+) error {
+	conn, open := journal.OpenTx(ctx)
+	if !open {
+		return fmt.Errorf("começar a linha do tempo da ficha %d pede um gesto aberto (journal.GestureTx.Do)", characterID)
+	}
+	rows, err := db.CharacterRows(ctx, conn, characterID)
+	if err != nil {
+		return err
+	}
+	_, err = journal.Append(ctx, q, journal.CharacterTimeline(characterID), func() (journal.Fact, error) {
+		return start(rows), nil
+	})
+	return err
+}

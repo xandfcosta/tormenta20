@@ -153,8 +153,11 @@ var factCoverage = map[string]map[string][]string{
 	"board-genesis":        {"open_boards": nil},
 	"board-result":         {"open_boards": nil},
 	"board-closed":         {"open_boards": nil},
-	// A ficha: a gênese não grava nada, e todo fato carimba a versão da ficha (`characters.updatedAt`).
+	// A ficha: a gênese não grava nada, e todo fato carimba a versão da ficha (`characters.updatedAt`). O nascimento
+	// e a cópia cobrem a ficha inteira (`wholeSheetKinds`).
 	"character-genesis":      {},
+	"character-born":         {},
+	"character-copied":       {},
 	"condition-marked":       {"character_active_conditions": nil, "characters": {"updatedAt"}},
 	"condition-cleared":      {"character_active_conditions": nil, "characters": {"updatedAt"}},
 	"wild-shape-reverted":    {"character_wild_shape": nil, "characters": {"updatedAt"}},
@@ -237,6 +240,12 @@ func (c *unjournaledCommit) see(table string, columns []string, before, after []
 	c.writes = append(c.writes, write)
 }
 
+// wholeSheetKinds são os fatos que levam a ficha inteira lida de volta no gesto que a escreveu: o nascimento e a
+// cópia cobrem toda gravação em tabela da ficha do mesmo commit. A gênese preguiçosa NÃO está aqui: ela aparece no
+// primeiro fato de qualquer gesto sobre ficha sem linha do tempo, e cobrir tudo esconderia a gravação crua ao lado
+// dela.
+var wholeSheetKinds = []string{"character-born", "character-copied"}
+
 // covered diz se um fato do commit cobre a gravação: a tabela, e cada coluna que mudou.
 func (c *unjournaledCommit) covered(write projectionWrite) bool {
 	for _, column := range append([]string{""}, write.changed...) {
@@ -251,6 +260,9 @@ func (c *unjournaledCommit) covered(write projectionWrite) bool {
 // `wholeRow` é a linha que nasceu ou morreu, que só o fato da linha inteira cobre.
 func (c *unjournaledCommit) coveredColumn(table, column string, wholeRow bool) bool {
 	for kind := range c.kinds {
+		if slices.Contains(wholeSheetKinds, kind) && db.IsSheetTable(table) {
+			return true
+		}
 		columns, writes := factCoverage[kind][table]
 		if !writes {
 			continue

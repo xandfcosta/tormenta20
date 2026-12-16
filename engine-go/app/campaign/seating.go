@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"t20engine/domain/sheet"
 
 	"t20engine/app"
 	"t20engine/infra/db/dbvalue"
@@ -133,20 +134,23 @@ func (s Seating) Seat(
 //
 // É a mesma forma do commit de movimento no tabuleiro: entre decidir e
 // escrever, a mesa pode ter mudado.
-func (s Seating) seat(ctx context.Context, heroID, campaignID int64) error {
+func (s Seating) seat(ctx context.Context, characterID, campaignID int64) error {
 	var copyID int64
 	err := s.gestureTx.Do(ctx, "sentar à mesa", func(ctx context.Context) error {
 		q := s.gestureTx.Queries(ctx)
 		conn := s.gestureTx.Conn(ctx)
-		hasCopy, err := s.hasCopyOf(ctx, conn, heroID, campaignID)
+		hasCopy, err := s.hasCopyOf(ctx, conn, characterID, campaignID)
 		if err != nil {
-			return fmt.Errorf("reconferir a cópia de %d na campanha %d: %w", heroID, campaignID, err)
+			return fmt.Errorf("reconferir a cópia de %d na campanha %d: %w", characterID, campaignID, err)
 		}
 		if hasCopy {
 			return ErrHeroAlreadyThere
 		}
-		copyID, err = cloneCharacterTx(ctx, conn, heroID, campaignID)
+		copyID, err = cloneCharacterTx(ctx, conn, characterID, campaignID)
 		if err != nil {
+			return err
+		}
+		if err := sheet.RecordCopy(ctx, q, copyID); err != nil {
 			return err
 		}
 		if _, err := q.CreateMember(ctx, sqlcgen.CreateMemberParams{
