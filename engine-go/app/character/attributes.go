@@ -38,7 +38,7 @@ func (p Plays) SetAttribute(ctx context.Context, row sqlcgen.Character, key stri
 			return refused
 		}
 	}
-	if err := sheet.SetAttributes(ctx, p.gestureTx.Queries(ctx), row, sheet.AttributesSet{
+	if err := sheet.SetAttributes(ctx, p.gestureTx.Queries(ctx), row.ID, sheet.AttributesSet{
 		Strength: spread["strength"], Dexterity: spread["dexterity"], Constitution: spread["constitution"],
 		Intelligence: spread["intelligence"], Wisdom: spread["wisdom"], Charisma: spread["charisma"],
 	}); err != nil {

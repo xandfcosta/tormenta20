@@ -44,6 +44,7 @@ func saveHand(t *testing.T, f sceneFixture, id int64, blob string) {
 	if err != nil {
 		t.Fatalf("gravar %q: %v", blob, err)
 	}
+	restartStartedTimelineOf(t, f.s, id)
 }
 
 // A TABELA DO LIVRO CHEGA NA TELA, e a linha diz DE ONDE vem.

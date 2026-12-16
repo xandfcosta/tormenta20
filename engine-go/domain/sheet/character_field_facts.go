@@ -2,6 +2,7 @@ package sheet
 
 import (
 	"context"
+	"fmt"
 	"slices"
 
 	"t20engine/infra/db"
@@ -92,24 +93,30 @@ func AttributesOf(row sqlcgen.Character) AttributesSet {
 		Intelligence: row.Intelligence, Wisdom: row.Wisdom, Charisma: row.Charisma}
 }
 
-// SetAttributes grava os atributos `attrs` da ficha `row`.
-func SetAttributes(ctx context.Context, q *sqlcgen.Queries, row sqlcgen.Character, attrs AttributesSet) error {
-	if attrs == AttributesOf(row) {
-		return nil
+// SetAttributes grava os atributos `attrs` da ficha, quando diferem dos da ficha refeita.
+func SetAttributes(ctx context.Context, q *sqlcgen.Queries, characterID int64, attrs AttributesSet) error {
+	state, row, err := characterRowOf(ctx, q, characterID)
+	if err != nil || attrs == AttributesOf(row) {
+		return err
 	}
-	return recordCharacterFacts(ctx, q, row.ID, attrs)
+	return state.record(ctx, q, attrs)
 }
 
-// SetTibar grava o dinheiro `tibar` da ficha `row`.
-func SetTibar(ctx context.Context, q *sqlcgen.Queries, row sqlcgen.Character, tibar float64) error {
-	if tibar == row.Tibar {
-		return nil
+// SetTibar grava o dinheiro `tibar` da ficha, quando difere do da ficha refeita.
+func SetTibar(ctx context.Context, q *sqlcgen.Queries, characterID int64, tibar float64) error {
+	state, row, err := characterRowOf(ctx, q, characterID)
+	if err != nil || tibar == row.Tibar {
+		return err
 	}
-	return recordCharacterFacts(ctx, q, row.ID, TibarSet{Tibar: tibar})
+	return state.record(ctx, q, TibarSet{Tibar: tibar})
 }
 
-// SetProficiencies grava as categorias de proficiência `categories` da ficha `row`, sem repetidas e na ordem dada.
-func SetProficiencies(ctx context.Context, q *sqlcgen.Queries, row sqlcgen.Character, categories []string) error {
+// SetProficiencies grava as categorias de proficiência `categories` da ficha, sem repetidas e na ordem dada.
+func SetProficiencies(ctx context.Context, q *sqlcgen.Queries, characterID int64, categories []string) error {
+	state, row, err := characterRowOf(ctx, q, characterID)
+	if err != nil {
+		return err
+	}
 	noRepeat := []string{}
 	for _, category := range categories {
 		if !slices.Contains(noRepeat, category) {
@@ -119,11 +126,15 @@ func SetProficiencies(ctx context.Context, q *sqlcgen.Queries, row sqlcgen.Chara
 	if MarshalStrings(&noRepeat) == row.Proficiencies {
 		return nil
 	}
-	return recordCharacterFacts(ctx, q, row.ID, ProficienciesSet{Proficiencies: noRepeat})
+	return state.record(ctx, q, ProficienciesSet{Proficiencies: noRepeat})
 }
 
-// SetSheetChoices grava as escolhas em coluna de `choices` que diferem das da ficha `row`.
-func SetSheetChoices(ctx context.Context, q *sqlcgen.Queries, row sqlcgen.Character, choices SheetChoicesSet) error {
+// SetSheetChoices grava as escolhas em coluna de `choices` que diferem das da ficha refeita.
+func SetSheetChoices(ctx context.Context, q *sqlcgen.Queries, characterID int64, choices SheetChoicesSet) error {
+	state, row, err := characterRowOf(ctx, q, characterID)
+	if err != nil {
+		return err
+	}
 	changed := SheetChoicesSet{
 		OriginChoices:        changedChoice(choices.OriginChoices, row.Originchoices),
 		ClassChoices:         changedChoice(choices.ClassChoices, row.Classchoices),
@@ -139,7 +150,24 @@ func SetSheetChoices(ctx context.Context, q *sqlcgen.Queries, row sqlcgen.Charac
 	if changed == (SheetChoicesSet{}) {
 		return nil
 	}
-	return recordCharacterFacts(ctx, q, row.ID, changed)
+	return state.record(ctx, q, changed)
+}
+
+// characterRowOf é a ficha refeita e a linha de `characters` dela, que os campos da ficha comparam.
+func characterRowOf(ctx context.Context, q *sqlcgen.Queries, characterID int64) (CharacterState, sqlcgen.Character, error) {
+	state, err := loadCharacterState(ctx, q, characterID)
+	if err != nil {
+		return CharacterState{}, sqlcgen.Character{}, err
+	}
+	rows, err := rowsOf[sqlcgen.Character](state, "characters")
+	if err != nil {
+		return CharacterState{}, sqlcgen.Character{}, err
+	}
+	if len(rows) != 1 {
+		return CharacterState{}, sqlcgen.Character{}, fmt.Errorf("a ficha refeita %d tem %d linhas em characters, e "+
+			"não uma", characterID, len(rows))
+	}
+	return state, rows[0], nil
 }
 
 // changedChoice é a escolha pedida, quando ela difere da gravada; a ausente ou igual não muda nada.

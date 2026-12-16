@@ -105,5 +105,5 @@ func (p Plays) SaveProficiencies(ctx context.Context, characterID int64, categor
 	if err != nil {
 		return fmt.Errorf("ler a ficha %d: %w", characterID, err)
 	}
-	return sheet.SetProficiencies(ctx, p.gestureTx.Queries(ctx), row, categories)
+	return sheet.SetProficiencies(ctx, p.gestureTx.Queries(ctx), row.ID, categories)
 }
