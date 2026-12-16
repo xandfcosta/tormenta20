@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"fmt"
 	"maps"
 	"net/http"
@@ -46,6 +47,17 @@ func TestTheCharacterTimelineReplaysToTheStoredSheet(t *testing.T) {
 // characterTimelineReplaysToTheStoredSheet aplica a linha do tempo do personagem da gênese em diante e a compara
 // com as tabelas da ficha, na forma canônica da gênese. Devolve os kinds, e confere quem fez cada fato pela
 // função que recebe.
+// playerGestureOf abre, a cada chamada, um gesto com o jogador da fixture como ator, e reprova com o nome do passo
+// que falhou: é como os testes de linha do tempo da ficha gravam cada decisão.
+func playerGestureOf(t *testing.T, f sceneFixture) func(what string, work func(context.Context) error) {
+	return func(what string, work func(context.Context) error) {
+		t.Helper()
+		if err := f.s.gestureTx.Do(journal.WithActor(t.Context(), f.player), what, work); err != nil {
+			t.Fatalf("%s: %v", what, err)
+		}
+	}
+}
+
 func characterTimelineReplaysToTheStoredSheet(t *testing.T, f sceneFixture, actorIs func(actor int64, kind string)) []string {
 	t.Helper()
 	recorded, err := journal.TimelineOf(t.Context(), f.s.queries, journal.CharacterTimeline(f.charID))

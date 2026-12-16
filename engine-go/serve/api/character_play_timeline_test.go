@@ -8,7 +8,6 @@ import (
 
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
-	"t20engine/infra/journal"
 )
 
 // OS SITUACIONAIS, OS USOS E AS POSTURAS MUDAM COM FATO, e só o que muda vira fato. Ligar o que já está ligado
@@ -18,12 +17,7 @@ import (
 func TestTheConditionalsUsesAndStancesChangeWithAFact(t *testing.T) {
 	f := newSceneFixture(t)
 	inTx := f.s.gestureTx.Queries
-	inGesture := func(what string, work func(context.Context) error) {
-		t.Helper()
-		if err := f.s.gestureTx.Do(journal.WithActor(t.Context(), f.player), what, work); err != nil {
-			t.Fatalf("%s: %v", what, err)
-		}
-	}
+	inGesture := playerGestureOf(t, f)
 	id := f.charID
 	inGesture("ligar o ritual", func(ctx context.Context) error { return sheet.TurnConditionalOn(ctx, inTx(ctx), id, "ritual") })
 	inGesture("ligar de novo", func(ctx context.Context) error { return sheet.TurnConditionalOn(ctx, inTx(ctx), id, "ritual") })

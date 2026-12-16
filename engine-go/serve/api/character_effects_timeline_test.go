@@ -19,12 +19,7 @@ import (
 func TestTheActiveEffectsChangeWithAFactAndTheEndedPresenceDismounts(t *testing.T) {
 	f := newSceneFixture(t)
 	inTx := f.s.gestureTx.Queries
-	inGesture := func(what string, work func(context.Context) error) {
-		t.Helper()
-		if err := f.s.gestureTx.Do(journal.WithActor(t.Context(), f.player), what, work); err != nil {
-			t.Fatalf("%s: %v", what, err)
-		}
-	}
+	inGesture := playerGestureOf(t, f)
 	fury := sheet.EffectLine{Source: "power", CatalogID: "class.cavaleiro.montaria", Scope: "scene", Modifiers: "[]"}
 	var presence, again sheet.EffectDTO
 	inGesture("chamar a montaria", func(ctx context.Context) (err error) {

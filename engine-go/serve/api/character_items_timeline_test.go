@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"t20engine/domain/sheet"
-	"t20engine/infra/journal"
 )
 
 // A MOCHILA MUDA COM FATO, um por decisão, e a linha do tempo refaz as tabelas do item e do que pende dele. O item
@@ -15,12 +14,7 @@ import (
 func TestTheBagChangesWithAFactAndTheRemovedItemTakesWhatHangsOnIt(t *testing.T) {
 	f := newSceneFixture(t)
 	inTx := f.s.gestureTx.Queries
-	inGesture := func(what string, work func(context.Context) error) {
-		t.Helper()
-		if err := f.s.gestureTx.Do(journal.WithActor(t.Context(), f.player), what, work); err != nil {
-			t.Fatalf("%s: %v", what, err)
-		}
-	}
+	inGesture := playerGestureOf(t, f)
 	id := f.charID
 	sword, oil := "espada-longa", "oleo-de-veneno"
 	var weapon, flask sheet.ItemRow

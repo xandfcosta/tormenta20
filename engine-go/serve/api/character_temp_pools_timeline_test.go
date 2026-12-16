@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"t20engine/domain/engine"
-	"t20engine/infra/journal"
 )
 
 // AS POÇAS TEMPORÁRIAS MUDAM COM FATO, e a que esvaziou volta como era. O PV temporário paga a perda primeiro
@@ -28,12 +27,7 @@ func TestTheTempPoolsChangeWithAFactAndTheEmptiedOneComesBackAsItWas(t *testing.
 		t.Fatalf("as duas poças da montagem: %v, %v", effects, err)
 	}
 	vitals := sheetVitals{gestureTx: f.s.gestureTx, catalogs: func() *engine.Catalogs { return f.s.catalogs }}
-	inGesture := func(what string, work func(context.Context) error) {
-		t.Helper()
-		if err := f.s.gestureTx.Do(journal.WithActor(t.Context(), f.player), what, work); err != nil {
-			t.Fatalf("%s: %v", what, err)
-		}
-	}
+	inGesture := playerGestureOf(t, f)
 	var hpReceipt, mpReceipt json.RawMessage
 	inGesture("perder 8 PV", func(ctx context.Context) (err error) {
 		_, _, hpReceipt, err = vitals.LoseHitPointsKeepingReceipt(ctx, f.charID, 8)
