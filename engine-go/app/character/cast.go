@@ -30,10 +30,8 @@ func (p Plays) LearnSpell(ctx context.Context, dto sheet.CharacterDTO, catalogSp
 	if refusal := sheet.CasterOf(dto).Spell(catalogSpellID).AboveTheCircle; refusal != "" {
 		return errors.New(refusal)
 	}
-	if _, err := sheet.LearnSpell(ctx, p.gestureTx.Queries(ctx), dto.ID, catalogSpellID); err != nil {
-		return fmt.Errorf("aprender %q na ficha %d: %w", catalogSpellID, dto.ID, err)
-	}
-	return nil
+	_, err := sheet.LearnSpell(ctx, p.gestureTx.Queries(ctx), dto.ID, catalogSpellID)
+	return err
 }
 
 // ForgetSpell tira a magia do grimório.
