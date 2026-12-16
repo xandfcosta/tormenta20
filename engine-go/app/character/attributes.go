@@ -7,7 +7,6 @@ import (
 
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -39,12 +38,11 @@ func (p Plays) SetAttribute(ctx context.Context, row sqlcgen.Character, key stri
 			return refused
 		}
 	}
-	if err := p.gestureTx.Queries(ctx).SetCharacterAttributes(ctx, sqlcgen.SetCharacterAttributesParams{
+	if err := sheet.SetAttributes(ctx, p.gestureTx.Queries(ctx), row, sheet.AttributesSet{
 		Strength: spread["strength"], Dexterity: spread["dexterity"], Constitution: spread["constitution"],
 		Intelligence: spread["intelligence"], Wisdom: spread["wisdom"], Charisma: spread["charisma"],
-		UpdatedAt: dbvalue.NowISO(), ID: row.ID,
 	}); err != nil {
-		return fmt.Errorf("gravar os atributos da ficha %d: %w", row.ID, err)
+		return err
 	}
 	projected := dto
 	withSpread(&projected)

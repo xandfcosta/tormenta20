@@ -462,15 +462,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.saveOpenBoardStmt, err = db.PrepareContext(ctx, saveOpenBoard); err != nil {
 		return nil, fmt.Errorf("error preparing query SaveOpenBoard: %w", err)
 	}
-	if q.setCharacterAttributesStmt, err = db.PrepareContext(ctx, setCharacterAttributes); err != nil {
-		return nil, fmt.Errorf("error preparing query SetCharacterAttributes: %w", err)
-	}
-	if q.setCharacterChoicesStmt, err = db.PrepareContext(ctx, setCharacterChoices); err != nil {
-		return nil, fmt.Errorf("error preparing query SetCharacterChoices: %w", err)
-	}
-	if q.setCharacterTibarStmt, err = db.PrepareContext(ctx, setCharacterTibar); err != nil {
-		return nil, fmt.Errorf("error preparing query SetCharacterTibar: %w", err)
-	}
 	if q.setInviteTokenStmt, err = db.PrepareContext(ctx, setInviteToken); err != nil {
 		return nil, fmt.Errorf("error preparing query SetInviteToken: %w", err)
 	}
@@ -1245,21 +1236,6 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing saveOpenBoardStmt: %w", cerr)
 		}
 	}
-	if q.setCharacterAttributesStmt != nil {
-		if cerr := q.setCharacterAttributesStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing setCharacterAttributesStmt: %w", cerr)
-		}
-	}
-	if q.setCharacterChoicesStmt != nil {
-		if cerr := q.setCharacterChoicesStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing setCharacterChoicesStmt: %w", cerr)
-		}
-	}
-	if q.setCharacterTibarStmt != nil {
-		if cerr := q.setCharacterTibarStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing setCharacterTibarStmt: %w", cerr)
-		}
-	}
 	if q.setInviteTokenStmt != nil {
 		if cerr := q.setInviteTokenStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing setInviteTokenStmt: %w", cerr)
@@ -1510,9 +1486,6 @@ type Queries struct {
 	saveCampaignPlaceStmt                 *sql.Stmt
 	saveEffectCastAugmentsStmt            *sql.Stmt
 	saveOpenBoardStmt                     *sql.Stmt
-	setCharacterAttributesStmt            *sql.Stmt
-	setCharacterChoicesStmt               *sql.Stmt
-	setCharacterTibarStmt                 *sql.Stmt
 	setInviteTokenStmt                    *sql.Stmt
 	setProficienciesStmt                  *sql.Stmt
 	spendPasswordResetStmt                *sql.Stmt
@@ -1678,9 +1651,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		saveCampaignPlaceStmt:                 q.saveCampaignPlaceStmt,
 		saveEffectCastAugmentsStmt:            q.saveEffectCastAugmentsStmt,
 		saveOpenBoardStmt:                     q.saveOpenBoardStmt,
-		setCharacterAttributesStmt:            q.setCharacterAttributesStmt,
-		setCharacterChoicesStmt:               q.setCharacterChoicesStmt,
-		setCharacterTibarStmt:                 q.setCharacterTibarStmt,
 		setInviteTokenStmt:                    q.setInviteTokenStmt,
 		setProficienciesStmt:                  q.setProficienciesStmt,
 		spendPasswordResetStmt:                q.spendPasswordResetStmt,

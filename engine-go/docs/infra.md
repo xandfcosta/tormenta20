@@ -348,9 +348,10 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   `domain/sheet/level_choice_facts.go`: o gesto grava o fato dele, com as
   linhas e o nível da ficha, e a situação das escolhas (`PlaceLevelChoices`),
   que roda depois de todo gesto e no boot, grava o dela só quando muda a
-  ficha. Os gestos da ficha que ainda
-  gravam as tabelas direto estão na linha de base do guarda abaixo, e saem
-  dela família a família.
+  ficha. Os campos da ficha passam pelos do
+  `domain/sheet/character_field_facts.go`, que recebem a linha que o gesto já
+  leu e gravam só o que mudou. Todo gesto da ficha grava as tabelas pelo
+  fato; o nascimento e a cópia, pelo fato da ficha inteira.
 - **As linhas do tempo da sessão e das abas são uma só quando lidas juntas**:
   os fatos da sessão por `sessionId`, na ordem do `id`. O `id` é um contador do
   banco inteiro, e o SQLite grava uma transação por vez, então a ordem dele é

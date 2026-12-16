@@ -6,7 +6,6 @@ import (
 
 	"t20engine/domain/sheet"
 
-	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -60,16 +59,12 @@ func (p Plays) SaveChoices(ctx context.Context, id int64, choices ChoiceWrite) e
 		if err != nil {
 			return fmt.Errorf("ler a ficha %d: %w", id, err)
 		}
-		if err := tx.SetCharacterChoices(ctx, sqlcgen.SetCharacterChoicesParams{
-			OriginChoices:        dbvalue.NullString(choices.OriginChoices),
-			ClassChoices:         dbvalue.NullString(choices.ClassChoices),
-			RaceAbilityChoices:   dbvalue.NullString(choices.RaceAbilityChoices),
-			RaceAttributeChoices: dbvalue.NullString(choices.RaceAttributeChoices),
-			SecondaryRaceChoices: dbvalue.NullString(choices.SecondaryRaceChoices),
-			God:                  dbvalue.NullString(choices.God),
-			UpdatedAt:            dbvalue.NowISO(), ID: id,
+		if err := sheet.SetSheetChoices(ctx, tx, row, sheet.SheetChoicesSet{
+			OriginChoices: choices.OriginChoices, ClassChoices: choices.ClassChoices,
+			RaceAbilityChoices: choices.RaceAbilityChoices, RaceAttributeChoices: choices.RaceAttributeChoices,
+			SecondaryRaceChoices: choices.SecondaryRaceChoices, God: choices.God,
 		}); err != nil {
-			return fmt.Errorf("gravar as escolhas da ficha %d: %w", id, err)
+			return err
 		}
 		if choices.GrantedPowers != nil {
 			if err := sheet.SetGrantedPowers(ctx, tx, id, *choices.GrantedPowers); err != nil {

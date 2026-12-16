@@ -8,7 +8,6 @@ import (
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db"
-	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -94,26 +93,17 @@ func (p Plays) AddCraft(ctx context.Context, characterID int64, name, attribute 
 // a mensagem NOMEIA as desconhecidas — quem vai lê-la é quem mexeu no código.
 func (p Plays) SaveProficiencies(ctx context.Context, characterID int64, categories []string) error {
 	var unknown []string
-	seen := map[string]bool{}
-	noRepeat := []string{}
 	for _, cat := range categories {
 		if !book.IsProficiencyCategory(cat) {
 			unknown = append(unknown, cat)
-		}
-		if !seen[cat] {
-			seen[cat] = true
-			noRepeat = append(noRepeat, cat)
 		}
 	}
 	if len(unknown) > 0 {
 		return fmt.Errorf("proficiência fora do catálogo: %v", unknown)
 	}
-	if err := p.gestureTx.Queries(ctx).SetProficiencies(ctx, sqlcgen.SetProficienciesParams{
-		Proficiencies: sheet.MarshalStrings(&noRepeat),
-		UpdatedAt:     dbvalue.NowISO(),
-		ID:            characterID,
-	}); err != nil {
-		return fmt.Errorf("gravar as proficiências da ficha %d: %w", characterID, err)
+	row, err := p.gestureTx.Queries(ctx).GetCharacter(ctx, characterID)
+	if err != nil {
+		return fmt.Errorf("ler a ficha %d: %w", characterID, err)
 	}
-	return nil
+	return sheet.SetProficiencies(ctx, p.gestureTx.Queries(ctx), row, categories)
 }

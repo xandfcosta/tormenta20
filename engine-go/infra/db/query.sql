@@ -180,20 +180,6 @@ DELETE FROM active_effects WHERE id = ?;
 -- 00015 and the stamp had to stay (ALE-355).
 UPDATE characters SET updatedAt = sqlc.arg('updatedAt') WHERE id = sqlc.arg('id');
 
--- name: SetCharacterAttributes :exec
--- The six base attributes, written together: point-buy (book p17) is one
--- spread and not six numbers, so a partial write would be a spread nobody chose.
-UPDATE characters
-SET strength = sqlc.arg('strength'), dexterity = sqlc.arg('dexterity'),
-    constitution = sqlc.arg('constitution'), intelligence = sqlc.arg('intelligence'),
-    wisdom = sqlc.arg('wisdom'), charisma = sqlc.arg('charisma'),
-    updatedAt = sqlc.arg('updatedAt')
-WHERE id = sqlc.arg('id');
-
--- name: SetCharacterTibar :exec
-UPDATE characters SET tibar = sqlc.arg('tibar'), updatedAt = sqlc.arg('updatedAt')
-WHERE id = sqlc.arg('id');
-
 -- name: SetProficiencies :exec
 UPDATE characters SET proficiencies = sqlc.arg('proficiencies'), updatedAt = sqlc.arg('updatedAt')
 WHERE id = sqlc.arg('id');
@@ -233,17 +219,6 @@ INSERT OR IGNORE INTO character_granted_powers (characterId, powerId) VALUES (?,
 -- the PM (Bencao do Mana).
 SELECT characterId, powerId FROM character_granted_powers
 WHERE characterId IN (sqlc.slice('ids')) ORDER BY characterId, id;
-
--- name: SetCharacterChoices :exec
-UPDATE characters SET
-  originChoices        = COALESCE(sqlc.narg('originChoices'), originChoices),
-  classChoices         = COALESCE(sqlc.narg('classChoices'), classChoices),
-  raceAbilityChoices   = COALESCE(sqlc.narg('raceAbilityChoices'), raceAbilityChoices),
-  raceAttributeChoices = COALESCE(sqlc.narg('raceAttributeChoices'), raceAttributeChoices),
-  secondaryRaceChoices = COALESCE(sqlc.narg('secondaryRaceChoices'), secondaryRaceChoices),
-  god                  = COALESCE(sqlc.narg('god'), god),
-  updatedAt            = sqlc.arg('updatedAt')
-WHERE id = sqlc.arg('id');
 
 -- name: ListLevelChoicesByCharacter :many
 SELECT * FROM character_level_choices WHERE characterId = ? ORDER BY id ASC;
