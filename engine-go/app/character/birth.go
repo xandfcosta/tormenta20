@@ -100,11 +100,13 @@ func (b Births) Create(
 		if err != nil {
 			return fmt.Errorf("reler a ficha %d: %w", id, err)
 		}
-		classPowers, powerChoices := sheet.MarshalStrings(body.ClassPowers), compactOr(body.PowerChoices, "{}")
-		if err := saveChoiceBlobs(ctx, q, b.catalogs, row, &classPowers, &powerChoices); err != nil {
+		// A ficha NASCE antes das escolhas de poder: o nascimento é o primeiro fato da linha do tempo, e as
+		// escolhas, que gravam o fato delas e o da situação, vêm depois dele no mesmo gesto.
+		if err := sheet.RecordBirth(ctx, q, id); err != nil {
 			return err
 		}
-		return sheet.RecordBirth(ctx, q, id)
+		classPowers, powerChoices := sheet.MarshalStrings(body.ClassPowers), compactOr(body.PowerChoices, "{}")
+		return saveChoiceBlobs(ctx, q, b.catalogs, row, &classPowers, &powerChoices)
 	})
 	if err != nil {
 		return 0, err

@@ -3011,5 +3011,629 @@
         }
       ]
     }
+  },
+  {
+    "kind": "class-entered",
+    "recordedAt": "2026-12-06T10:00:00.000Z",
+    "payload": {
+      "class": "Guerreiro",
+      "row": {
+        "id": 70,
+        "kind": "class",
+        "ref": "Guerreiro"
+      },
+      "level": 1
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_granted_powers": [
+        {
+          "characterId": 10,
+          "id": 62,
+          "powerId": "espada-justiceira"
+        }
+      ],
+      "character_level_choices": [
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 70,
+          "kind": "class",
+          "level": null,
+          "pick": "",
+          "ref": "Guerreiro"
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "level": 1,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-06T10:00:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "class-level-set",
+    "recordedAt": "2026-12-06T10:01:00.000Z",
+    "payload": {
+      "class": "Guerreiro",
+      "added": [
+        {
+          "id": 71,
+          "kind": "class",
+          "ref": "Guerreiro"
+        }
+      ],
+      "level": 2
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_granted_powers": [
+        {
+          "characterId": 10,
+          "id": 62,
+          "powerId": "espada-justiceira"
+        }
+      ],
+      "character_level_choices": [
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 70,
+          "kind": "class",
+          "level": null,
+          "pick": "",
+          "ref": "Guerreiro"
+        },
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 71,
+          "kind": "class",
+          "level": null,
+          "pick": "",
+          "ref": "Guerreiro"
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "level": 2,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-06T10:01:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "level-choices-placed",
+    "recordedAt": "2026-12-06T10:02:00.000Z",
+    "payload": {
+      "created": [
+        {
+          "id": 72,
+          "level": 1,
+          "kind": "automatic",
+          "ref": "class.guerreiro.ataque-especial"
+        }
+      ],
+      "placed": [
+        {
+          "id": 70,
+          "level": 1
+        },
+        {
+          "id": 71,
+          "level": 2
+        }
+      ]
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_granted_powers": [
+        {
+          "characterId": 10,
+          "id": 62,
+          "powerId": "espada-justiceira"
+        }
+      ],
+      "character_level_choices": [
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 70,
+          "kind": "class",
+          "level": 1,
+          "pick": "",
+          "ref": "Guerreiro"
+        },
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 71,
+          "kind": "class",
+          "level": 2,
+          "pick": "",
+          "ref": "Guerreiro"
+        },
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 72,
+          "kind": "automatic",
+          "level": 1,
+          "pick": "",
+          "ref": "class.guerreiro.ataque-especial"
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "level": 2,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-06T10:02:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "power-choices-set",
+    "recordedAt": "2026-12-06T10:03:00.000Z",
+    "payload": {
+      "added": [
+        {
+          "id": 73,
+          "kind": "pick",
+          "ref": "class.guerreiro.poder",
+          "pick": "strength"
+        }
+      ]
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_granted_powers": [
+        {
+          "characterId": 10,
+          "id": 62,
+          "powerId": "espada-justiceira"
+        }
+      ],
+      "character_level_choices": [
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 70,
+          "kind": "class",
+          "level": 1,
+          "pick": "",
+          "ref": "Guerreiro"
+        },
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 71,
+          "kind": "class",
+          "level": 2,
+          "pick": "",
+          "ref": "Guerreiro"
+        },
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 72,
+          "kind": "automatic",
+          "level": 1,
+          "pick": "",
+          "ref": "class.guerreiro.ataque-especial"
+        },
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 73,
+          "kind": "pick",
+          "level": null,
+          "pick": "strength",
+          "ref": "class.guerreiro.poder"
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "level": 2,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-06T10:03:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "level-choice-swapped",
+    "recordedAt": "2026-12-06T10:04:00.000Z",
+    "payload": {
+      "removedIds": [
+        73
+      ],
+      "added": [
+        {
+          "id": 74,
+          "level": 2,
+          "kind": "pick",
+          "ref": "class.guerreiro.poder",
+          "pick": "dexterity"
+        }
+      ]
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_granted_powers": [
+        {
+          "characterId": 10,
+          "id": 62,
+          "powerId": "espada-justiceira"
+        }
+      ],
+      "character_level_choices": [
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 70,
+          "kind": "class",
+          "level": 1,
+          "pick": "",
+          "ref": "Guerreiro"
+        },
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 71,
+          "kind": "class",
+          "level": 2,
+          "pick": "",
+          "ref": "Guerreiro"
+        },
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 72,
+          "kind": "automatic",
+          "level": 1,
+          "pick": "",
+          "ref": "class.guerreiro.ataque-especial"
+        },
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 74,
+          "kind": "pick",
+          "level": 2,
+          "pick": "dexterity",
+          "ref": "class.guerreiro.poder"
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "level": 2,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-06T10:04:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "level-lowered",
+    "recordedAt": "2026-12-06T10:05:00.000Z",
+    "payload": {
+      "removedIds": [
+        74,
+        71
+      ],
+      "level": 1
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_granted_powers": [
+        {
+          "characterId": 10,
+          "id": 62,
+          "powerId": "espada-justiceira"
+        }
+      ],
+      "character_level_choices": [
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 70,
+          "kind": "class",
+          "level": 1,
+          "pick": "",
+          "ref": "Guerreiro"
+        },
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 72,
+          "kind": "automatic",
+          "level": 1,
+          "pick": "",
+          "ref": "class.guerreiro.ataque-especial"
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "level": 1,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-06T10:05:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "class-left",
+    "recordedAt": "2026-12-06T10:06:00.000Z",
+    "payload": {
+      "class": "Guerreiro",
+      "rowId": 70,
+      "level": 0
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_granted_powers": [
+        {
+          "characterId": 10,
+          "id": 62,
+          "powerId": "espada-justiceira"
+        }
+      ],
+      "character_level_choices": [
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 72,
+          "kind": "automatic",
+          "level": 1,
+          "pick": "",
+          "ref": "class.guerreiro.ataque-especial"
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "level": 0,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-06T10:06:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "level-choices-placed",
+    "recordedAt": "2026-12-06T10:07:00.000Z",
+    "payload": {
+      "removedIds": [
+        72
+      ]
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_granted_powers": [
+        {
+          "characterId": 10,
+          "id": 62,
+          "powerId": "espada-justiceira"
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "level": 0,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-06T10:07:00.000Z"
+        }
+      ]
+    }
   }
 ]

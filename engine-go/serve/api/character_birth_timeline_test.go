@@ -11,7 +11,8 @@ import (
 
 // A FICHA COMEÇA A LINHA DO TEMPO ONDE NASCE. O nascimento e a cópia ao entrar na campanha gravam todas as tabelas
 // da ficha, e o fato do mesmo commit leva a ficha inteira, lida de volta: a nascida e a copiada começam por ele, e
-// a linha do tempo refaz as tabelas sem precisar da gênese preguiçosa do primeiro fato seguinte.
+// a linha do tempo refaz as tabelas sem precisar da gênese preguiçosa do primeiro fato seguinte. Na nascida, as
+// escolhas de nível vêm DEPOIS do nascimento, no mesmo gesto, com os fatos delas.
 func TestTheSheetStartsItsTimelineWhereItIsBornOrCopied(t *testing.T) {
 	s := newTestServer(t)
 	ctx := context.Background()
@@ -28,8 +29,8 @@ func TestTheSheetStartsItsTimelineWhereItIsBornOrCopied(t *testing.T) {
 		t.Fatalf("fazer nascer: %v", err)
 	}
 	kinds := characterTimelineReplaysToTheStoredSheet(t, sceneFixture{s: s, charID: born}, func(int64, string) {})
-	if !slices.Equal(kinds, []string{"character-born"}) {
-		t.Fatalf("a ficha nascida começa por %v, e devia começar pelo nascimento", kinds)
+	if !slices.Equal(kinds, []string{"character-born", "level-choices-placed"}) {
+		t.Fatalf("a ficha nascida tem %v, e devia começar pelo nascimento, seguido da situação das escolhas", kinds)
 	}
 
 	campaignID, err := s.campaignLifecycle().Open(ctx, gm, "Mesa Nova", "")

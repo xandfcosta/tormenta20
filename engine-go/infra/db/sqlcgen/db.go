@@ -69,9 +69,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.createItemStmt, err = db.PrepareContext(ctx, createItem); err != nil {
 		return nil, fmt.Errorf("error preparing query CreateItem: %w", err)
 	}
-	if q.createLevelChoiceStmt, err = db.PrepareContext(ctx, createLevelChoice); err != nil {
-		return nil, fmt.Errorf("error preparing query CreateLevelChoice: %w", err)
-	}
 	if q.createMemberStmt, err = db.PrepareContext(ctx, createMember); err != nil {
 		return nil, fmt.Errorf("error preparing query CreateMember: %w", err)
 	}
@@ -107,12 +104,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.deleteEffectsByScopeStmt, err = db.PrepareContext(ctx, deleteEffectsByScope); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteEffectsByScope: %w", err)
-	}
-	if q.deleteLastClassLevelStmt, err = db.PrepareContext(ctx, deleteLastClassLevel); err != nil {
-		return nil, fmt.Errorf("error preparing query DeleteLastClassLevel: %w", err)
-	}
-	if q.deleteLevelChoiceStmt, err = db.PrepareContext(ctx, deleteLevelChoice); err != nil {
-		return nil, fmt.Errorf("error preparing query DeleteLevelChoice: %w", err)
 	}
 	if q.deleteMemberStmt, err = db.PrepareContext(ctx, deleteMember); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteMember: %w", err)
@@ -477,17 +468,11 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.setCharacterChoicesStmt, err = db.PrepareContext(ctx, setCharacterChoices); err != nil {
 		return nil, fmt.Errorf("error preparing query SetCharacterChoices: %w", err)
 	}
-	if q.setCharacterLevelStmt, err = db.PrepareContext(ctx, setCharacterLevel); err != nil {
-		return nil, fmt.Errorf("error preparing query SetCharacterLevel: %w", err)
-	}
 	if q.setCharacterTibarStmt, err = db.PrepareContext(ctx, setCharacterTibar); err != nil {
 		return nil, fmt.Errorf("error preparing query SetCharacterTibar: %w", err)
 	}
 	if q.setInviteTokenStmt, err = db.PrepareContext(ctx, setInviteToken); err != nil {
 		return nil, fmt.Errorf("error preparing query SetInviteToken: %w", err)
-	}
-	if q.setLevelChoiceLevelStmt, err = db.PrepareContext(ctx, setLevelChoiceLevel); err != nil {
-		return nil, fmt.Errorf("error preparing query SetLevelChoiceLevel: %w", err)
 	}
 	if q.setProficienciesStmt, err = db.PrepareContext(ctx, setProficiencies); err != nil {
 		return nil, fmt.Errorf("error preparing query SetProficiencies: %w", err)
@@ -605,11 +590,6 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing createItemStmt: %w", cerr)
 		}
 	}
-	if q.createLevelChoiceStmt != nil {
-		if cerr := q.createLevelChoiceStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing createLevelChoiceStmt: %w", cerr)
-		}
-	}
 	if q.createMemberStmt != nil {
 		if cerr := q.createMemberStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing createMemberStmt: %w", cerr)
@@ -668,16 +648,6 @@ func (q *Queries) Close() error {
 	if q.deleteEffectsByScopeStmt != nil {
 		if cerr := q.deleteEffectsByScopeStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing deleteEffectsByScopeStmt: %w", cerr)
-		}
-	}
-	if q.deleteLastClassLevelStmt != nil {
-		if cerr := q.deleteLastClassLevelStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing deleteLastClassLevelStmt: %w", cerr)
-		}
-	}
-	if q.deleteLevelChoiceStmt != nil {
-		if cerr := q.deleteLevelChoiceStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing deleteLevelChoiceStmt: %w", cerr)
 		}
 	}
 	if q.deleteMemberStmt != nil {
@@ -1285,11 +1255,6 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing setCharacterChoicesStmt: %w", cerr)
 		}
 	}
-	if q.setCharacterLevelStmt != nil {
-		if cerr := q.setCharacterLevelStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing setCharacterLevelStmt: %w", cerr)
-		}
-	}
 	if q.setCharacterTibarStmt != nil {
 		if cerr := q.setCharacterTibarStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing setCharacterTibarStmt: %w", cerr)
@@ -1298,11 +1263,6 @@ func (q *Queries) Close() error {
 	if q.setInviteTokenStmt != nil {
 		if cerr := q.setInviteTokenStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing setInviteTokenStmt: %w", cerr)
-		}
-	}
-	if q.setLevelChoiceLevelStmt != nil {
-		if cerr := q.setLevelChoiceLevelStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing setLevelChoiceLevelStmt: %w", cerr)
 		}
 	}
 	if q.setProficienciesStmt != nil {
@@ -1419,7 +1379,6 @@ type Queries struct {
 	createCharacterStmt                   *sql.Stmt
 	createExpertiseStmt                   *sql.Stmt
 	createItemStmt                        *sql.Stmt
-	createLevelChoiceStmt                 *sql.Stmt
 	createMemberStmt                      *sql.Stmt
 	createNextSessionStmt                 *sql.Stmt
 	createPasswordResetStmt               *sql.Stmt
@@ -1432,8 +1391,6 @@ type Queries struct {
 	deleteCampaignPlaceStmt               *sql.Stmt
 	deleteEffectByIDStmt                  *sql.Stmt
 	deleteEffectsByScopeStmt              *sql.Stmt
-	deleteLastClassLevelStmt              *sql.Stmt
-	deleteLevelChoiceStmt                 *sql.Stmt
 	deleteMemberStmt                      *sql.Stmt
 	deleteOpenBoardStmt                   *sql.Stmt
 	deleteSessionStmt                     *sql.Stmt
@@ -1555,10 +1512,8 @@ type Queries struct {
 	saveOpenBoardStmt                     *sql.Stmt
 	setCharacterAttributesStmt            *sql.Stmt
 	setCharacterChoicesStmt               *sql.Stmt
-	setCharacterLevelStmt                 *sql.Stmt
 	setCharacterTibarStmt                 *sql.Stmt
 	setInviteTokenStmt                    *sql.Stmt
-	setLevelChoiceLevelStmt               *sql.Stmt
 	setProficienciesStmt                  *sql.Stmt
 	spendPasswordResetStmt                *sql.Stmt
 	startSessionFreshStmt                 *sql.Stmt
@@ -1592,7 +1547,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		createCharacterStmt:                   q.createCharacterStmt,
 		createExpertiseStmt:                   q.createExpertiseStmt,
 		createItemStmt:                        q.createItemStmt,
-		createLevelChoiceStmt:                 q.createLevelChoiceStmt,
 		createMemberStmt:                      q.createMemberStmt,
 		createNextSessionStmt:                 q.createNextSessionStmt,
 		createPasswordResetStmt:               q.createPasswordResetStmt,
@@ -1605,8 +1559,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		deleteCampaignPlaceStmt:               q.deleteCampaignPlaceStmt,
 		deleteEffectByIDStmt:                  q.deleteEffectByIDStmt,
 		deleteEffectsByScopeStmt:              q.deleteEffectsByScopeStmt,
-		deleteLastClassLevelStmt:              q.deleteLastClassLevelStmt,
-		deleteLevelChoiceStmt:                 q.deleteLevelChoiceStmt,
 		deleteMemberStmt:                      q.deleteMemberStmt,
 		deleteOpenBoardStmt:                   q.deleteOpenBoardStmt,
 		deleteSessionStmt:                     q.deleteSessionStmt,
@@ -1728,10 +1680,8 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		saveOpenBoardStmt:                     q.saveOpenBoardStmt,
 		setCharacterAttributesStmt:            q.setCharacterAttributesStmt,
 		setCharacterChoicesStmt:               q.setCharacterChoicesStmt,
-		setCharacterLevelStmt:                 q.setCharacterLevelStmt,
 		setCharacterTibarStmt:                 q.setCharacterTibarStmt,
 		setInviteTokenStmt:                    q.setInviteTokenStmt,
-		setLevelChoiceLevelStmt:               q.setLevelChoiceLevelStmt,
 		setProficienciesStmt:                  q.setProficienciesStmt,
 		spendPasswordResetStmt:                q.spendPasswordResetStmt,
 		startSessionFreshStmt:                 q.startSessionFreshStmt,

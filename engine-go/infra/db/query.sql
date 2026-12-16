@@ -180,10 +180,6 @@ DELETE FROM active_effects WHERE id = ?;
 -- 00015 and the stamp had to stay (ALE-355).
 UPDATE characters SET updatedAt = sqlc.arg('updatedAt') WHERE id = sqlc.arg('id');
 
--- name: SetCharacterLevel :exec
-UPDATE characters SET level = sqlc.arg('level'), updatedAt = sqlc.arg('updatedAt')
-WHERE id = sqlc.arg('id');
-
 -- name: SetCharacterAttributes :exec
 -- The six base attributes, written together: point-buy (book p17) is one
 -- spread and not six numbers, so a partial write would be a spread nobody chose.
@@ -255,28 +251,11 @@ SELECT * FROM character_level_choices WHERE characterId = ? ORDER BY id ASC;
 -- name: ListLevelChoicesByCharacters :many
 SELECT * FROM character_level_choices WHERE characterId IN (sqlc.slice('ids')) ORDER BY id ASC;
 
--- name: CreateLevelChoice :exec
-INSERT INTO character_level_choices (characterId, level, kind, ref, pick, estimated)
-VALUES (?, ?, ?, ?, ?, ?);
-
--- name: SetLevelChoiceLevel :exec
-UPDATE character_level_choices SET level = ? WHERE id = ?;
-
--- name: DeleteLevelChoice :exec
-DELETE FROM character_level_choices WHERE id = ?;
-
 -- name: ListCharacterIDs :many
 SELECT id FROM characters ORDER BY id ASC;
 
 -- name: AddClassLevel :exec
 INSERT INTO character_level_choices (characterId, kind, ref) VALUES (?, 'class', ?);
-
--- name: DeleteLastClassLevel :exec
-DELETE FROM character_level_choices WHERE id = (
-  SELECT last.id FROM character_level_choices last
-  WHERE last.characterId = ? AND last.kind = 'class' AND last.ref = ?
-  ORDER BY COALESCE(last.level, 1000000) DESC, last.id DESC LIMIT 1
-);
 
 -- name: GetActiveEffectMeta :one
 SELECT id, characterId FROM active_effects WHERE id = ? LIMIT 1;

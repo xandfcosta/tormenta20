@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -54,20 +53,8 @@ func (p Plays) LevelClass(
 		return fmt.Errorf("as classes somariam o nível %d, e o 20º é o último (p35)", total)
 	}
 	return p.inTx(ctx, "mudar o nível de "+class, func(ctx context.Context, q *sqlcgen.Queries) error {
-		for ; currentLevel < level; currentLevel++ {
-			if err := q.AddClassLevel(ctx, sqlcgen.AddClassLevelParams{Characterid: row.ID, Ref: class}); err != nil {
-				return fmt.Errorf("gravar um nível de %s: %w", class, err)
-			}
-		}
-		for ; currentLevel > level; currentLevel-- {
-			if err := q.DeleteLastClassLevel(ctx, sqlcgen.DeleteLastClassLevelParams{Characterid: row.ID, Ref: class}); err != nil {
-				return fmt.Errorf("tirar um nível de %s: %w", class, err)
-			}
-		}
-		if err := q.SetCharacterLevel(ctx, sqlcgen.SetCharacterLevelParams{
-			Level: total, UpdatedAt: dbvalue.NowISO(), ID: row.ID,
-		}); err != nil {
-			return fmt.Errorf("gravar o nível %d da ficha %d: %w", total, row.ID, err)
+		if err := sheet.SetClassLevel(ctx, q, row.ID, class, currentLevel, level, total); err != nil {
+			return err
 		}
 		return syncLevelChoices(ctx, q, p.catalogs, row)
 	})

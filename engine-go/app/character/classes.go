@@ -7,7 +7,6 @@ import (
 
 	"t20engine/domain/book"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -39,12 +38,7 @@ func (p Plays) EnterClass(ctx context.Context, row sqlcgen.Character, class stri
 		return err
 	}
 	err = p.inTx(ctx, "entrar em "+class, func(ctx context.Context, q *sqlcgen.Queries) error {
-		if err := q.AddClassLevel(ctx, sqlcgen.AddClassLevelParams{Characterid: row.ID, Ref: class}); err != nil {
-			return fmt.Errorf("gravar a classe %s: %w", class, err)
-		}
-		if err := q.SetCharacterLevel(ctx, sqlcgen.SetCharacterLevelParams{
-			Level: total + 1, UpdatedAt: dbvalue.NowISO(), ID: row.ID,
-		}); err != nil {
+		if err := sheet.EnterClass(ctx, q, row.ID, class, total+1); err != nil {
 			return err
 		}
 		return syncLevelChoices(ctx, q, p.catalogs, row)
@@ -89,12 +83,7 @@ func (p Plays) LeaveClass(ctx context.Context, row sqlcgen.Character, class stri
 		}
 	}
 	return p.inTx(ctx, "tirar "+class, func(ctx context.Context, q *sqlcgen.Queries) error {
-		if err := q.DeleteLastClassLevel(ctx, sqlcgen.DeleteLastClassLevelParams{Characterid: row.ID, Ref: class}); err != nil {
-			return fmt.Errorf("apagar a classe %s: %w", class, err)
-		}
-		if err := q.SetCharacterLevel(ctx, sqlcgen.SetCharacterLevelParams{
-			Level: total - 1, UpdatedAt: dbvalue.NowISO(), ID: row.ID,
-		}); err != nil {
+		if err := sheet.LeaveClass(ctx, q, row.ID, class, total-1); err != nil {
 			return err
 		}
 		return syncLevelChoices(ctx, q, p.catalogs, row)

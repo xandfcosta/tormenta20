@@ -480,32 +480,6 @@ func (q *Queries) CreateItem(ctx context.Context, arg CreateItemParams) (CreateI
 	return i, err
 }
 
-const createLevelChoice = `-- name: CreateLevelChoice :exec
-INSERT INTO character_level_choices (characterId, level, kind, ref, pick, estimated)
-VALUES (?, ?, ?, ?, ?, ?)
-`
-
-type CreateLevelChoiceParams struct {
-	Characterid int64         `json:"characterid"`
-	Level       sql.NullInt64 `json:"level"`
-	Kind        string        `json:"kind"`
-	Ref         string        `json:"ref"`
-	Pick        string        `json:"pick"`
-	Estimated   int64         `json:"estimated"`
-}
-
-func (q *Queries) CreateLevelChoice(ctx context.Context, arg CreateLevelChoiceParams) error {
-	_, err := q.exec(ctx, q.createLevelChoiceStmt, createLevelChoice,
-		arg.Characterid,
-		arg.Level,
-		arg.Kind,
-		arg.Ref,
-		arg.Pick,
-		arg.Estimated,
-	)
-	return err
-}
-
 const createMember = `-- name: CreateMember :one
 INSERT INTO campaign_members (campaignId, characterId, addedAt) VALUES (?, ?, ?) RETURNING id, campaignid, characterid, addedat
 `
@@ -766,33 +740,6 @@ type DeleteEffectsByScopeParams struct {
 
 func (q *Queries) DeleteEffectsByScope(ctx context.Context, arg DeleteEffectsByScopeParams) error {
 	_, err := q.exec(ctx, q.deleteEffectsByScopeStmt, deleteEffectsByScope, arg.Characterid, arg.Scope)
-	return err
-}
-
-const deleteLastClassLevel = `-- name: DeleteLastClassLevel :exec
-DELETE FROM character_level_choices WHERE id = (
-  SELECT last.id FROM character_level_choices last
-  WHERE last.characterId = ? AND last.kind = 'class' AND last.ref = ?
-  ORDER BY COALESCE(last.level, 1000000) DESC, last.id DESC LIMIT 1
-)
-`
-
-type DeleteLastClassLevelParams struct {
-	Characterid int64  `json:"characterid"`
-	Ref         string `json:"ref"`
-}
-
-func (q *Queries) DeleteLastClassLevel(ctx context.Context, arg DeleteLastClassLevelParams) error {
-	_, err := q.exec(ctx, q.deleteLastClassLevelStmt, deleteLastClassLevel, arg.Characterid, arg.Ref)
-	return err
-}
-
-const deleteLevelChoice = `-- name: DeleteLevelChoice :exec
-DELETE FROM character_level_choices WHERE id = ?
-`
-
-func (q *Queries) DeleteLevelChoice(ctx context.Context, id int64) error {
-	_, err := q.exec(ctx, q.deleteLevelChoiceStmt, deleteLevelChoice, id)
 	return err
 }
 
@@ -4720,22 +4667,6 @@ func (q *Queries) SetCharacterChoices(ctx context.Context, arg SetCharacterChoic
 	return err
 }
 
-const setCharacterLevel = `-- name: SetCharacterLevel :exec
-UPDATE characters SET level = ?1, updatedAt = ?2
-WHERE id = ?3
-`
-
-type SetCharacterLevelParams struct {
-	Level     int64  `json:"level"`
-	UpdatedAt string `json:"updatedAt"`
-	ID        int64  `json:"id"`
-}
-
-func (q *Queries) SetCharacterLevel(ctx context.Context, arg SetCharacterLevelParams) error {
-	_, err := q.exec(ctx, q.setCharacterLevelStmt, setCharacterLevel, arg.Level, arg.UpdatedAt, arg.ID)
-	return err
-}
-
 const setCharacterTibar = `-- name: SetCharacterTibar :exec
 UPDATE characters SET tibar = ?1, updatedAt = ?2
 WHERE id = ?3
@@ -4774,20 +4705,6 @@ func (q *Queries) SetInviteToken(ctx context.Context, arg SetInviteTokenParams) 
 	var i SetInviteTokenRow
 	err := row.Scan(&i.ID, &i.Invitetoken)
 	return i, err
-}
-
-const setLevelChoiceLevel = `-- name: SetLevelChoiceLevel :exec
-UPDATE character_level_choices SET level = ? WHERE id = ?
-`
-
-type SetLevelChoiceLevelParams struct {
-	Level sql.NullInt64 `json:"level"`
-	ID    int64         `json:"id"`
-}
-
-func (q *Queries) SetLevelChoiceLevel(ctx context.Context, arg SetLevelChoiceLevelParams) error {
-	_, err := q.exec(ctx, q.setLevelChoiceLevelStmt, setLevelChoiceLevel, arg.Level, arg.ID)
-	return err
 }
 
 const setProficiencies = `-- name: SetProficiencies :exec

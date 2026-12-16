@@ -344,7 +344,11 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   `domain/sheet/wild_shape_facts.go`, e a forma desfeita, pelo jogador ou
   pela inconsciência, apaga a segunda forma antes da primeira. Os poderes
   concedidos mudam como conjunto (`SetGrantedPowers`), e o conjunto igual ao
-  gravado não é fato. Os gestos da ficha que ainda
+  gravado não é fato. As escolhas de nível passam pelos do
+  `domain/sheet/level_choice_facts.go`: o gesto grava o fato dele, com as
+  linhas e o nível da ficha, e a situação das escolhas (`PlaceLevelChoices`),
+  que roda depois de todo gesto e no boot, grava o dela só quando muda a
+  ficha. Os gestos da ficha que ainda
   gravam as tabelas direto estão na linha de base do guarda abaixo, e saem
   dela família a família.
 - **As linhas do tempo da sessão e das abas são uma só quando lidas juntas**:
