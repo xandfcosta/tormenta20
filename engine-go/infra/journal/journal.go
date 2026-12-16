@@ -76,9 +76,9 @@ func actorOf(ctx context.Context) sql.NullInt64 {
 // Devolve o carimbo do envelope, o `recordedAt` dos fatos gravados: a projeção
 // que guarda a hora do fato usa este, que é o que refazer lê do diário.
 func Append(ctx context.Context, q *sqlcgen.Queries, timeline Timeline, genesis func() (Fact, error), facts ...Fact) (string, error) {
-	head, err := q.TimelineHead(ctx, timeline.name)
+	head, err := FactsIn(ctx, q, timeline)
 	if err != nil {
-		return "", fmt.Errorf("ler o fim da linha do tempo %s: %w", timeline.name, err)
+		return "", err
 	}
 	if head == 0 {
 		first, err := genesis()
@@ -108,6 +108,17 @@ func Append(ctx context.Context, q *sqlcgen.Queries, timeline Timeline, genesis 
 		}
 	}
 	return now, nil
+}
+
+// FactsIn é quantos fatos a linha do tempo já tem: zero é a que ainda não começou.
+//
+//	n, err := journal.FactsIn(ctx, q, journal.CharacterTimeline(7))
+func FactsIn(ctx context.Context, q *sqlcgen.Queries, timeline Timeline) (int64, error) {
+	head, err := q.TimelineHead(ctx, timeline.name)
+	if err != nil {
+		return 0, fmt.Errorf("ler o fim da linha do tempo %s: %w", timeline.name, err)
+	}
+	return head, nil
 }
 
 // Recorded é um fato como o diário o guarda.

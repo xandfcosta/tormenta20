@@ -45,8 +45,8 @@ func recordCharacterFacts(ctx context.Context, q *sqlcgen.Queries, characterID i
 }
 
 // RecordBirth grava o nascimento da ficha: o gesto que a criou já escreveu as tabelas, e o fato leva a ficha
-// inteira lida de volta pela mesma transação. É o primeiro fato da linha do tempo dela: o id acabou de nascer, e
-// não há linha do tempo antes dele.
+// inteira lida de volta pela mesma transação. É o primeiro fato da linha do tempo dela, e sobre a ficha que já tem
+// algum ele recusa: o Append gravaria a gênese só na linha vazia, e o nascimento sumiria sem ninguém saber.
 func RecordBirth(ctx context.Context, q *sqlcgen.Queries, characterID int64) error {
 	return recordTheStart(ctx, q, characterID, func(rows []db.CharacterRow) journal.Fact { return CharacterBorn{Rows: rows} })
 }
@@ -62,6 +62,14 @@ func recordTheStart(
 	conn, open := journal.OpenTx(ctx)
 	if !open {
 		return fmt.Errorf("começar a linha do tempo da ficha %d pede um gesto aberto (journal.GestureTx.Do)", characterID)
+	}
+	recorded, err := journal.FactsIn(ctx, q, journal.CharacterTimeline(characterID))
+	if err != nil {
+		return err
+	}
+	if recorded != 0 {
+		return fmt.Errorf("a ficha %d já tem %d fatos, e o nascimento ou a cópia só se grava como o primeiro",
+			characterID, recorded)
 	}
 	rows, err := db.CharacterRows(ctx, conn, characterID)
 	if err != nil {

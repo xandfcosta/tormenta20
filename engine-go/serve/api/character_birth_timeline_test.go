@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"slices"
+	"strings"
 	"testing"
 
 	"t20engine/domain/sheet"
@@ -46,5 +47,22 @@ func TestTheSheetStartsItsTimelineWhereItIsBornOrCopied(t *testing.T) {
 	kinds = characterTimelineReplaysToTheStoredSheet(t, sceneFixture{s: s, charID: copied}, func(int64, string) {})
 	if !slices.Equal(kinds, []string{"character-copied"}) {
 		t.Fatalf("a cópia começa por %v, e devia começar pela cópia", kinds)
+	}
+}
+
+// O NASCIMENTO É O PRIMEIRO FATO, ou não é gravado com recusa: a ficha que já tem linha do tempo (aqui, a gênese
+// preguiçosa de um fato anterior) não ganharia o character-born em silêncio, e o gesto falha dizendo quantos fatos
+// ela já tem.
+func TestTheBirthRefusesASheetThatAlreadyHasATimeline(t *testing.T) {
+	f := newSceneFixture(t)
+	inGesture := playerGestureOf(t, f)
+	inGesture("ligar o ritual", func(ctx context.Context) error {
+		return sheet.TurnConditionalOn(ctx, f.s.gestureTx.Queries(ctx), f.charID, "ritual")
+	})
+	err := f.s.gestureTx.Do(t.Context(), "nascer de novo", func(ctx context.Context) error {
+		return sheet.RecordBirth(ctx, f.s.gestureTx.Queries(ctx), f.charID)
+	})
+	if err == nil || !strings.Contains(err.Error(), "já tem 2 fatos") {
+		t.Fatalf("o nascimento sobre uma linha do tempo começada devia recusar, e deu %v", err)
 	}
 }
