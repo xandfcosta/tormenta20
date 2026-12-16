@@ -72,6 +72,9 @@ func loadCharacterState(ctx context.Context, q *sqlcgen.Queries, characterID int
 // record grava os fatos que o decisor tirou deste estado. A linha do tempo tem de estar onde o estado parou: se
 // outro fato entrou no meio, a decisão foi tomada sobre uma ficha que já não existe, e o gesto recusa.
 func (s CharacterState) record(ctx context.Context, q *sqlcgen.Queries, facts ...characterFact) error {
+	if len(facts) == 0 {
+		return nil
+	}
 	head, err := journal.FactsIn(ctx, q, journal.CharacterTimeline(s.ID))
 	if err != nil {
 		return err
@@ -184,4 +187,14 @@ func (s CharacterState) LevelChoices() ([]sqlcgen.CharacterLevelChoice, error) {
 	choices, err := rowsOf[sqlcgen.CharacterLevelChoice](s, "character_level_choices")
 	slices.SortFunc(choices, func(a, b sqlcgen.CharacterLevelChoice) int { return cmp.Compare(a.ID, b.ID) })
 	return choices, err
+}
+
+// ActiveConditions são as condições do livro postas na ficha, pelo id do catálogo.
+func (s CharacterState) ActiveConditions() ([]string, error) {
+	rows, err := rowsOf[sqlcgen.CharacterActiveCondition](s, "character_active_conditions")
+	conditions := make([]string, len(rows))
+	for i, row := range rows {
+		conditions[i] = row.Conditionid
+	}
+	return conditions, err
 }
