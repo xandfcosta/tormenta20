@@ -230,6 +230,7 @@ func boostingBarbarian(t *testing.T, mana int64) (sceneFixture, int64, string) {
 		"INSERT OR REPLACE INTO character_damage (characterId, hpDamage, mpSpent) VALUES (?, 0, ?)", barbaro, spent); err != nil {
 		t.Fatalf("gastar o PM da bancada: %v", err)
 	}
+	restartStartedTimelineOf(t, f.s, barbaro)
 	if got := mpOf(t, f.s, barbaro); got != mana {
 		t.Fatalf("a bancada pediu %d PM, e a ficha tem %d", mana, got)
 	}
@@ -521,6 +522,7 @@ func seedTempMana(t *testing.T, f sceneFixture, id int64, amount int) {
 		id, modifiers, dbvalue.NowISO()); err != nil {
 		t.Fatalf("semear a poça: %v", err)
 	}
+	restartStartedTimelineOf(t, f.s, id)
 }
 
 func tempManaOf(t *testing.T, f sceneFixture, id int64) int {
@@ -562,6 +564,7 @@ func TestTheTemporaryPoolComesBackWithThePoolFull(t *testing.T) {
 		"UPDATE character_damage SET mpSpent = 0 WHERE characterId = ?", barbaro); err != nil {
 		t.Fatalf("encher o poço: %v", err)
 	}
+	restartTimelineOf(t, f.s, barbaro)
 	seedTempMana(t, f, barbaro, 2)
 	proposesWithTheBoost(t, f, barbaro, goblin)
 	gmCancels(t, f)

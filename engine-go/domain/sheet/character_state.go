@@ -255,3 +255,21 @@ func (s CharacterState) item(itemID int64) (sqlcgen.CharacterItem, error) {
 	}
 	return sqlcgen.CharacterItem{}, fmt.Errorf("o item %d não está na ficha refeita %d", itemID, s.ID)
 }
+
+// damage é o dano gravado; a linha ausente é um par de zeros, que é o que "intacto" quer dizer.
+func (s CharacterState) damage() (sqlcgen.CharacterDamage, error) {
+	rows, err := rowsOf[sqlcgen.CharacterDamage](s, "character_damage")
+	if err != nil || len(rows) == 0 {
+		return sqlcgen.CharacterDamage{}, err
+	}
+	return rows[0], nil
+}
+
+// nonLethal é a parcela não letal do dano; a linha ausente é zero, como no dano.
+func (s CharacterState) nonLethal() (int64, error) {
+	rows, err := rowsOf[sqlcgen.CharacterNonlethalDamage](s, "character_nonlethal_damage")
+	if err != nil || len(rows) == 0 {
+		return 0, err
+	}
+	return rows[0].Amount, nil
+}

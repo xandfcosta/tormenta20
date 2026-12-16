@@ -2,8 +2,6 @@ package sheet
 
 import (
 	"context"
-	"database/sql"
-	"errors"
 	"fmt"
 	"slices"
 
@@ -80,7 +78,11 @@ func ApplyToPools(
 func ApplyToLoadedPools(
 	ctx context.Context, q *sqlcgen.Queries, dto *CharacterDTO, rule PoolRule,
 ) (Pools, error) {
-	nonLethal, err := storedNonLethal(ctx, q, dto.ID)
+	state, err := loadCharacterState(ctx, q, dto.ID)
+	if err != nil {
+		return Pools{}, err
+	}
+	nonLethal, err := state.nonLethal()
 	if err != nil {
 		return Pools{}, err
 	}
@@ -174,7 +176,11 @@ func FollowMaximumChange(ctx context.Context, q *sqlcgen.Queries, dto, projected
 	if maxAfter == dto.HpMax {
 		return nil
 	}
-	nonLethal, err := storedNonLethal(ctx, q, dto.ID)
+	state, err := loadCharacterState(ctx, q, dto.ID)
+	if err != nil {
+		return err
+	}
+	nonLethal, err := state.nonLethal()
 	if err != nil {
 		return err
 	}
@@ -257,29 +263,21 @@ func savePools(ctx context.Context, q *sqlcgen.Queries, id, nonLethalBefore int6
 		MpSpent:   WithinPool(p.MpMax-p.MpCurrent, p.MpMax),
 		NonLethal: max(p.NonLethal, 0),
 	}
-	saved, err := storedDamage(ctx, q, id)
+	// A ficha se refaz AQUI, depois da regra, e não junto da parcela não letal de antes: a regra pode ter gravado
+	// fato no meio (a poça que paga primeiro esvazia com o fato dela), e decidir sobre a ficha de antes da regra
+	// é o que o `record` recusa.
+	state, err := loadCharacterState(ctx, q, id)
+	if err != nil {
+		return err
+	}
+	saved, err := state.damage()
 	if err != nil {
 		return err
 	}
 	if saved.Hpdamage == set.HpDamage && saved.Mpspent == set.MpSpent && nonLethalBefore == set.NonLethal {
 		return nil
 	}
-	return recordCharacterFacts(ctx, q, id, set)
-}
-
-// storedDamage lê o dano gravado. Linha ausente é um par de zeros, que é o que
-// "intacto" quer dizer.
-func storedDamage(
-	ctx context.Context, q *sqlcgen.Queries, id int64,
-) (sqlcgen.GetCharacterDamageRow, error) {
-	damage, err := q.GetCharacterDamage(ctx, id)
-	if errors.Is(err, sql.ErrNoRows) {
-		return sqlcgen.GetCharacterDamageRow{}, nil
-	}
-	if err != nil {
-		return damage, fmt.Errorf("reler o dano da ficha %d: %w", id, err)
-	}
-	return damage, nil
+	return state.record(ctx, q, set)
 }
 
 // nonLethalAfter resolve a parcela não letal depois do gesto.
@@ -301,19 +299,6 @@ func nonLethalAfter(before, after Pools) int64 {
 	// faixa dele", e o `TestNoSecondSpellingOfTheVitalClamp` o reprova por
 	// nome. A faixa da parcela é 0 até o dano total.
 	return WithinPool(after.NonLethal, WithinPool(after.HpMax-after.HpCurrent, after.HpMax))
-}
-
-// storedNonLethal lê a parcela gravada. Ausência de linha é ZERO, como no
-// `character_damage`.
-func storedNonLethal(ctx context.Context, q *sqlcgen.Queries, id int64) (int64, error) {
-	amount, err := q.GetNonLethalDamage(ctx, id)
-	if errors.Is(err, sql.ErrNoRows) {
-		return 0, nil
-	}
-	if err != nil {
-		return 0, fmt.Errorf("ler o dano não letal da ficha %d: %w", id, err)
-	}
-	return amount, nil
 }
 
 // ManaAvailable é quanto de PM este poço pode pagar agora: o poço mais a poça.

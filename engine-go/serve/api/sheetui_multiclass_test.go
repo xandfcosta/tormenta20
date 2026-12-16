@@ -249,4 +249,5 @@ func learn(t *testing.T, f sceneFixture, id int64, spell string) {
 	}); err != nil {
 		t.Fatalf("aprender %s: %v", spell, err)
 	}
+	restartStartedTimelineOf(t, f.s, id)
 }

@@ -37,6 +37,7 @@ func learnPrepared(t *testing.T, s *Server, characterID int64, spellID string) {
 	}); err != nil {
 		t.Fatalf("aprender %s: %v", spellID, err)
 	}
+	restartStartedTimelineOf(t, s, characterID)
 }
 
 func TestCastingASustainedSpellOpensItsUpkeep(t *testing.T) {

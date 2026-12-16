@@ -19,6 +19,7 @@ func mago(t *testing.T, spells ...string) (sceneFixture, int64) {
 		`UPDATE characters SET classChoices = '{"Arcanista":{"caminho":"mago"}}' WHERE id = ?`, id); err != nil {
 		t.Fatalf("pôr a arcanista no caminho mago: %v", err)
 	}
+	restartStartedTimelineOf(t, f.s, id)
 	for _, spell := range spells {
 		learn(t, f, id, spell)
 	}
