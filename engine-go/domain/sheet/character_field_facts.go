@@ -68,20 +68,15 @@ func (SheetChoicesSet) FactKind() string { return "sheet-choices-set" }
 
 func (f SheetChoicesSet) rowChanges(id int64) []db.RowChange {
 	columns := map[string]any{}
-	for column, field := range f.fields() {
-		if *field != nil {
-			columns[column] = **field
+	for column, value := range map[string]*string{
+		"originChoices": f.OriginChoices, "classChoices": f.ClassChoices, "raceAbilityChoices": f.RaceAbilityChoices,
+		"raceAttributeChoices": f.RaceAttributeChoices, "secondaryRaceChoices": f.SecondaryRaceChoices, "god": f.God,
+	} {
+		if value != nil {
+			columns[column] = *value
 		}
 	}
 	return []db.RowChange{characterPatch(id, columns)}
-}
-
-// fields são os campos do fato pelo nome da coluna, para ler e para preencher.
-func (f *SheetChoicesSet) fields() map[string]**string {
-	return map[string]**string{
-		"originChoices": &f.OriginChoices, "classChoices": &f.ClassChoices, "raceAbilityChoices": &f.RaceAbilityChoices,
-		"raceAttributeChoices": &f.RaceAttributeChoices, "secondaryRaceChoices": &f.SecondaryRaceChoices, "god": &f.God,
-	}
 }
 
 func characterPatch(id int64, columns map[string]any) db.RowChange {
@@ -129,28 +124,28 @@ func SetProficiencies(ctx context.Context, q *sqlcgen.Queries, row sqlcgen.Chara
 
 // SetSheetChoices grava as escolhas em coluna de `choices` que diferem das da ficha `row`.
 func SetSheetChoices(ctx context.Context, q *sqlcgen.Queries, row sqlcgen.Character, choices SheetChoicesSet) error {
-	stored := map[string]string{
-		"originChoices": row.Originchoices, "classChoices": row.Classchoices, "raceAbilityChoices": row.Raceabilitychoices,
-		"raceAttributeChoices": row.Raceattributechoices, "secondaryRaceChoices": row.Secondaryracechoices,
+	changed := SheetChoicesSet{
+		OriginChoices:        changedChoice(choices.OriginChoices, row.Originchoices),
+		ClassChoices:         changedChoice(choices.ClassChoices, row.Classchoices),
+		RaceAbilityChoices:   changedChoice(choices.RaceAbilityChoices, row.Raceabilitychoices),
+		RaceAttributeChoices: changedChoice(choices.RaceAttributeChoices, row.Raceattributechoices),
+		SecondaryRaceChoices: changedChoice(choices.SecondaryRaceChoices, row.Secondaryracechoices),
+		God:                  changedChoice(choices.God, row.God.String),
 	}
-	changed := SheetChoicesSet{}
-	changedFields := changed.fields()
-	for column, field := range choices.fields() {
-		value := *field
-		if value == nil {
-			continue
-		}
-		if column == "god" {
-			if row.God.Valid && row.God.String == *value {
-				continue
-			}
-		} else if stored[column] == *value {
-			continue
-		}
-		*changedFields[column] = value
+	// O deus nulo e o vazio são coisas diferentes na coluna: o vazio pedido sobre o nulo gravado é mudança.
+	if choices.God != nil && !row.God.Valid {
+		changed.God = choices.God
 	}
 	if changed == (SheetChoicesSet{}) {
 		return nil
 	}
 	return recordCharacterFacts(ctx, q, row.ID, changed)
+}
+
+// changedChoice é a escolha pedida, quando ela difere da gravada; a ausente ou igual não muda nada.
+func changedChoice(asked *string, stored string) *string {
+	if asked == nil || *asked == stored {
+		return nil
+	}
+	return asked
 }
