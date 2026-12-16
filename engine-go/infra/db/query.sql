@@ -162,7 +162,7 @@ SELECT characterId, conditionId FROM character_active_conditions
 WHERE characterId IN (sqlc.slice('ids')) ORDER BY characterId, conditionId;
 
 -- name: GetExpertiseMeta :one
-SELECT id, custom FROM character_expertises WHERE characterId = ? AND name = ? LIMIT 1;
+SELECT id, custom, trained FROM character_expertises WHERE characterId = ? AND name = ? LIMIT 1;
 
 -- name: CreateExpertise :one
 INSERT INTO character_expertises (characterId, name, attribute, trained, custom)

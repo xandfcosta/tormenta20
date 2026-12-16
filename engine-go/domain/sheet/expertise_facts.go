@@ -11,8 +11,8 @@ import (
 )
 
 // OS FATOS DAS PERÍCIAS: o treino, o atributo, e a perícia inventada que entra e sai. A perícia é achada pelo nome,
-// e o fato leva o id da linha. A regra — as do livro não se apagam, o nome inventado não é o de uma do livro — fica
-// com quem chama.
+// e o fato leva o id da linha. O decisor lê a linha e decide o que muda — o treino invertido, a recusa de apagar
+// uma do livro —; o nome inventado que é o de uma do livro, e o atributo que não existe, quem recusa é quem chama.
 
 // ExpertiseTrainingSet é a perícia treinada, ou destreinada.
 type ExpertiseTrainingSet struct {
@@ -65,13 +65,18 @@ func (f CustomExpertiseRemoved) rowChanges(int64) []db.RowChange {
 	return []db.RowChange{db.DeleteRow("character_expertises", map[string]any{"id": f.ExpertiseID})}
 }
 
-// SetExpertiseTraining grava o treino da perícia `name`.
-func SetExpertiseTraining(ctx context.Context, q *sqlcgen.Queries, characterID int64, name string, trained bool) error {
+// ToggleExpertiseTraining liga ou desliga o treino da perícia `name`, a partir do que está gravado. Recebe a
+// PERÍCIA e não o estado desejado: mandar "treinada" perde para o clique repetido e para a segunda aba aberta na
+// mesma ficha.
+//
+//	err := sheet.ToggleExpertiseTraining(ctx, q, characterID, "Iniciativa")
+func ToggleExpertiseTraining(ctx context.Context, q *sqlcgen.Queries, characterID int64, name string) error {
 	expertise, err := expertiseOf(ctx, q, characterID, name)
 	if err != nil {
 		return err
 	}
-	return recordCharacterFacts(ctx, q, characterID, ExpertiseTrainingSet{ExpertiseID: expertise.ID, Trained: trained})
+	return recordCharacterFacts(ctx, q, characterID,
+		ExpertiseTrainingSet{ExpertiseID: expertise.ID, Trained: expertise.Trained == 0})
 }
 
 // SetExpertiseAttribute repõe a perícia `name` no atributo `attribute`.
@@ -95,11 +100,19 @@ func AddCustomExpertise(ctx context.Context, q *sqlcgen.Queries, characterID int
 		CustomExpertiseAdded{ExpertiseID: next, Name: name, Attribute: attribute})
 }
 
-// RemoveCustomExpertise tira da ficha a perícia `name`. Quem chama confere que ela é inventada.
+// RemoveCustomExpertise tira da ficha a perícia inventada `name`. As do livro não se apagam, e a recusa é daqui e
+// não da tela: travar só na interface deixaria quem montasse o `@post` à mão apagar a Fortitude.
+//
+// A COLUNA decide, e não a lista das 29: `custom` é o que o banco guarda sobre esta linha, enquanto a lista é uma
+// opinião do código sobre o nome. No dia em que uma perícia nova entrar no livro, a coluna continua certa e a lista
+// fica velha.
 func RemoveCustomExpertise(ctx context.Context, q *sqlcgen.Queries, characterID int64, name string) error {
 	expertise, err := expertiseOf(ctx, q, characterID, name)
 	if err != nil {
 		return err
+	}
+	if expertise.Custom == 0 {
+		return fmt.Errorf("%q é uma perícia do livro e não se remove da ficha", name)
 	}
 	return recordCharacterFacts(ctx, q, characterID, CustomExpertiseRemoved{ExpertiseID: expertise.ID})
 }

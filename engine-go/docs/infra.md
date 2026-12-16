@@ -337,7 +337,8 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   saber de que ficha é o fato; o item que sai apaga, no próprio fato, o que
   pende dele, por chave parcial. O grimório e as perícias passam pelos do
   `domain/sheet/spellbook_facts.go` e do `expertise_facts.go`: a magia e a
-  perícia são achadas pelo nome do livro, e o fato leva o id da linha. A
+  perícia são achadas pelo nome, e o fato leva o id da linha; o decisor lê a
+  linha e decide o treino invertido e a recusa de apagar a perícia do livro. A
   perícia inventada de nome repetido é o banco quem recusa, pela chave única,
   quando o fato é gravado. Os gestos da ficha que ainda
   gravam as tabelas direto estão na linha de base do guarda abaixo, e saem

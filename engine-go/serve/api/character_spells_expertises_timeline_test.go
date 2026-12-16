@@ -10,7 +10,8 @@ import (
 )
 
 // O GRIMÓRIO E AS PERÍCIAS MUDAM COM FATO, um por decisão, e a linha do tempo refaz as tabelas. Esquecer o que não
-// se sabe não aconteceu; aprender o que já se sabe e inventar a perícia com nome repetido recusam.
+// se sabe não aconteceu; aprender o que já se sabe, trocar o atributo da perícia que a ficha não tem e apagar uma
+// do livro recusam.
 func TestTheSpellbookAndTheExpertisesChangeWithAFact(t *testing.T) {
 	f := newSceneFixture(t)
 	inGesture := playerGestureOf(t, f)
@@ -33,7 +34,7 @@ func TestTheSpellbookAndTheExpertisesChangeWithAFact(t *testing.T) {
 		{"esquecer a luz", func(ctx context.Context) error { return sheet.ForgetSpell(ctx, inTx(ctx), id, "luz") }},
 		{"esquecer de novo", func(ctx context.Context) error { return sheet.ForgetSpell(ctx, inTx(ctx), id, "luz") }},
 		{"treinar a iniciativa", func(ctx context.Context) error {
-			return sheet.SetExpertiseTraining(ctx, inTx(ctx), id, "Iniciativa", true)
+			return sheet.ToggleExpertiseTraining(ctx, inTx(ctx), id, "Iniciativa")
 		}},
 		{"trocar o atributo", func(ctx context.Context) error {
 			return sheet.SetExpertiseAttribute(ctx, inTx(ctx), id, "Iniciativa", "wisdom")
@@ -52,6 +53,9 @@ func TestTheSpellbookAndTheExpertisesChangeWithAFact(t *testing.T) {
 		"já está no grimório": func(ctx context.Context) error {
 			_, err := sheet.LearnSpell(ctx, inTx(ctx), id, "bola-de-fogo")
 			return err
+		},
+		"é uma perícia do livro": func(ctx context.Context) error {
+			return sheet.RemoveCustomExpertise(ctx, inTx(ctx), id, "Iniciativa")
 		},
 		"não é desta ficha": func(ctx context.Context) error {
 			return sheet.SetExpertiseAttribute(ctx, inTx(ctx), id, "Navegação", "wisdom")

@@ -1536,7 +1536,7 @@ func (q *Queries) GetCharacterWildShapePrimal(ctx context.Context, characterid i
 }
 
 const getExpertiseMeta = `-- name: GetExpertiseMeta :one
-SELECT id, custom FROM character_expertises WHERE characterId = ? AND name = ? LIMIT 1
+SELECT id, custom, trained FROM character_expertises WHERE characterId = ? AND name = ? LIMIT 1
 `
 
 type GetExpertiseMetaParams struct {
@@ -1545,14 +1545,15 @@ type GetExpertiseMetaParams struct {
 }
 
 type GetExpertiseMetaRow struct {
-	ID     int64 `json:"id"`
-	Custom int64 `json:"custom"`
+	ID      int64 `json:"id"`
+	Custom  int64 `json:"custom"`
+	Trained int64 `json:"trained"`
 }
 
 func (q *Queries) GetExpertiseMeta(ctx context.Context, arg GetExpertiseMetaParams) (GetExpertiseMetaRow, error) {
 	row := q.queryRow(ctx, q.getExpertiseMetaStmt, getExpertiseMeta, arg.Characterid, arg.Name)
 	var i GetExpertiseMetaRow
-	err := row.Scan(&i.ID, &i.Custom)
+	err := row.Scan(&i.ID, &i.Custom, &i.Trained)
 	return i, err
 }
 
