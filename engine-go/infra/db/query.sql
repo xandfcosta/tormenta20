@@ -876,3 +876,14 @@ SELECT CAST(COALESCE(MAX(position), 0) AS INTEGER) AS head FROM facts WHERE time
 
 -- name: TimelineFacts :many
 SELECT position, kind, payload, actorId, recordedAt FROM facts WHERE timeline = ? ORDER BY position;
+
+-- name: TimelineFactsFromLastStart :many
+-- From the last fact whose kind carries the whole state (the start or a
+-- portrait), or from position 1 when none is there. The inner read walks the
+-- unique (timeline, position) index backwards and stops at the first match.
+SELECT t.position, t.kind, t.payload, t.actorId, t.recordedAt FROM facts t
+WHERE t.timeline = sqlc.arg(timeline) AND t.position >= COALESCE((
+  SELECT f.position FROM facts f
+  WHERE f.timeline = sqlc.arg(timeline) AND f.kind IN (sqlc.slice(starts))
+  ORDER BY f.position DESC LIMIT 1), 1)
+ORDER BY t.position;

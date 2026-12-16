@@ -57,6 +57,8 @@ func startingRows(fact any) ([]db.CharacterRow, bool) {
 		return start.Rows, true
 	case CharacterCopied:
 		return start.Rows, true
+	case CharacterPortrait:
+		return start.Rows, true
 	}
 	return nil, false
 }
@@ -160,6 +162,7 @@ var characterFactDecoders = map[string]func(json.RawMessage) (any, error){
 	CharacterBorn{}.FactKind():          decodeInto[CharacterBorn],
 	CharacterCopied{}.FactKind():        decodeInto[CharacterCopied],
 	CharacterGenesis{}.FactKind():       decodeInto[CharacterGenesis],
+	CharacterPortrait{}.FactKind():      decodeInto[CharacterPortrait],
 	ConditionMarked{}.FactKind():        decodeInto[ConditionMarked],
 	ConditionCleared{}.FactKind():       decodeInto[ConditionCleared],
 	WildShapeReverted{}.FactKind():      decodeInto[WildShapeReverted],
@@ -238,10 +241,12 @@ func DecodeCharacterFact(kind string, payload json.RawMessage) (any, error) {
 
 // CharacterState é a ficha refeita da linha do tempo: as linhas de cada tabela, pela chave. A chave e a linha
 // estão na forma CANÔNICA do JSON (as colunas em ordem alfabética), para a ficha refeita e a lida do banco se
-// compararem pelo conteúdo, e não pela ordem em que alguém escreveu as colunas.
+// compararem pelo conteúdo, e não pela ordem em que alguém escreveu as colunas. `Position` é o último fato que o
+// decisor aplicou (`loadCharacterState`); quem refaz por outro caminho não precisa dela.
 type CharacterState struct {
-	ID   int64
-	Rows map[string]map[string]string
+	ID       int64
+	Position int64
+	Rows     map[string]map[string]string
 }
 
 // ApplyCharacterFact aplica à ficha refeita um fato gravado em `recordedAt`, pelas mesmas mudanças de linha que a

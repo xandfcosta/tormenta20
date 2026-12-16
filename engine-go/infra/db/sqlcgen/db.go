@@ -483,6 +483,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.timelineFactsStmt, err = db.PrepareContext(ctx, timelineFacts); err != nil {
 		return nil, fmt.Errorf("error preparing query TimelineFacts: %w", err)
 	}
+	if q.timelineFactsFromLastStartStmt, err = db.PrepareContext(ctx, timelineFactsFromLastStart); err != nil {
+		return nil, fmt.Errorf("error preparing query TimelineFactsFromLastStart: %w", err)
+	}
 	if q.timelineHeadStmt, err = db.PrepareContext(ctx, timelineHead); err != nil {
 		return nil, fmt.Errorf("error preparing query TimelineHead: %w", err)
 	}
@@ -1274,6 +1277,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing timelineFactsStmt: %w", cerr)
 		}
 	}
+	if q.timelineFactsFromLastStartStmt != nil {
+		if cerr := q.timelineFactsFromLastStartStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing timelineFactsFromLastStartStmt: %w", cerr)
+		}
+	}
 	if q.timelineHeadStmt != nil {
 		if cerr := q.timelineHeadStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing timelineHeadStmt: %w", cerr)
@@ -1501,6 +1509,7 @@ type Queries struct {
 	startSessionFreshStmt                 *sql.Stmt
 	tableCountsStmt                       *sql.Stmt
 	timelineFactsStmt                     *sql.Stmt
+	timelineFactsFromLastStartStmt        *sql.Stmt
 	timelineHeadStmt                      *sql.Stmt
 	touchCharacterStmt                    *sql.Stmt
 	transferCampaignsStmt                 *sql.Stmt
@@ -1667,6 +1676,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		startSessionFreshStmt:                 q.startSessionFreshStmt,
 		tableCountsStmt:                       q.tableCountsStmt,
 		timelineFactsStmt:                     q.timelineFactsStmt,
+		timelineFactsFromLastStartStmt:        q.timelineFactsFromLastStartStmt,
 		timelineHeadStmt:                      q.timelineHeadStmt,
 		touchCharacterStmt:                    q.touchCharacterStmt,
 		transferCampaignsStmt:                 q.transferCampaignsStmt,

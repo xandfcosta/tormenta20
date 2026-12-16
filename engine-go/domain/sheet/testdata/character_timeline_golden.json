@@ -3936,5 +3936,50 @@
         }
       ]
     }
+  },
+  {
+    "kind": "character-portrait",
+    "recordedAt": "2026-12-16T12:00:00.000Z",
+    "payload": {
+      "rows": [
+        {
+          "table": "character_active_conditions",
+          "key": {
+            "characterId": 7,
+            "conditionId": "abalado"
+          },
+          "row": {
+            "characterId": 7,
+            "conditionId": "abalado"
+          }
+        },
+        {
+          "table": "characters",
+          "key": {
+            "id": 7
+          },
+          "row": {
+            "id": 7,
+            "name": "Kael",
+            "updatedAt": "2026-12-16T11:59:00.000Z"
+          }
+        }
+      ]
+    },
+    "after": {
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "abalado"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-16T11:59:00.000Z"
+        }
+      ]
+    }
   }
 ]

@@ -136,6 +136,28 @@ func TimelineOf(ctx context.Context, q *sqlcgen.Queries, timeline Timeline) ([]R
 	if err != nil {
 		return nil, fmt.Errorf("ler a linha do tempo %s: %w", timeline.name, err)
 	}
+	return recordedFrom(rows), nil
+}
+
+// TimelineFromLastStart é a linha do tempo a partir do último fato de um dos `starts` — os que trazem o estado
+// inteiro —, e inteira quando nenhum está lá. É por ela que o estado se refaz sem ler a linha desde o começo.
+//
+//	recorded, err := journal.TimelineFromLastStart(ctx, q, journal.CharacterTimeline(7), "character-genesis", "character-portrait")
+func TimelineFromLastStart(ctx context.Context, q *sqlcgen.Queries, timeline Timeline, starts ...string) ([]Recorded, error) {
+	rows, err := q.TimelineFactsFromLastStart(ctx, sqlcgen.TimelineFactsFromLastStartParams{
+		Timeline: timeline.name, Starts: starts,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("ler a linha do tempo %s a partir do último de %v: %w", timeline.name, starts, err)
+	}
+	whole := make([]sqlcgen.TimelineFactsRow, len(rows))
+	for i, row := range rows {
+		whole[i] = sqlcgen.TimelineFactsRow(row)
+	}
+	return recordedFrom(whole), nil
+}
+
+func recordedFrom(rows []sqlcgen.TimelineFactsRow) []Recorded {
 	recorded := make([]Recorded, 0, len(rows))
 	for _, row := range rows {
 		recorded = append(recorded, Recorded{
@@ -143,5 +165,5 @@ func TimelineOf(ctx context.Context, q *sqlcgen.Queries, timeline Timeline) ([]R
 			ActorID: row.Actorid.Int64, RecordedAt: row.Recordedat,
 		})
 	}
-	return recorded, nil
+	return recorded
 }

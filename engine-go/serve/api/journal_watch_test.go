@@ -154,9 +154,10 @@ var factCoverage = map[string]map[string][]string{
 	"board-genesis":        {"open_boards": nil},
 	"board-result":         {"open_boards": nil},
 	"board-closed":         {"open_boards": nil},
-	// A ficha: a gênese não grava nada, e todo fato carimba a versão da ficha (`characters.updatedAt`). O nascimento
-	// e a cópia cobrem a ficha inteira (`wholeSheetKinds`).
+	// A ficha: a gênese e o retrato não gravam nada, e todo fato carimba a versão da ficha (`characters.updatedAt`).
+	// O nascimento e a cópia cobrem a ficha inteira (`wholeSheetKinds`).
 	"character-genesis":        {},
+	"character-portrait":       {},
 	"character-born":           {},
 	"character-copied":         {},
 	"condition-marked":         {"character_active_conditions": nil, "characters": {"updatedAt"}},

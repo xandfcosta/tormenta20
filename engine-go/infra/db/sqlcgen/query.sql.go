@@ -4773,6 +4773,71 @@ func (q *Queries) TimelineFacts(ctx context.Context, timeline string) ([]Timelin
 	return items, nil
 }
 
+const timelineFactsFromLastStart = `-- name: TimelineFactsFromLastStart :many
+SELECT t.position, t.kind, t.payload, t.actorId, t.recordedAt FROM facts t
+WHERE t.timeline = ?1 AND t.position >= COALESCE((
+  SELECT f.position FROM facts f
+  WHERE f.timeline = ?1 AND f.kind IN (/*SLICE:starts*/?)
+  ORDER BY f.position DESC LIMIT 1), 1)
+ORDER BY t.position
+`
+
+type TimelineFactsFromLastStartParams struct {
+	Timeline string   `json:"timeline"`
+	Starts   []string `json:"starts"`
+}
+
+type TimelineFactsFromLastStartRow struct {
+	Position   int64         `json:"position"`
+	Kind       string        `json:"kind"`
+	Payload    string        `json:"payload"`
+	Actorid    sql.NullInt64 `json:"actorid"`
+	Recordedat string        `json:"recordedat"`
+}
+
+// From the last fact whose kind carries the whole state (the start or a
+// portrait), or from position 1 when none is there. The inner read walks the
+// unique (timeline, position) index backwards and stops at the first match.
+func (q *Queries) TimelineFactsFromLastStart(ctx context.Context, arg TimelineFactsFromLastStartParams) ([]TimelineFactsFromLastStartRow, error) {
+	query := timelineFactsFromLastStart
+	var queryParams []interface{}
+	queryParams = append(queryParams, arg.Timeline)
+	if len(arg.Starts) > 0 {
+		for _, v := range arg.Starts {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:starts*/?", strings.Repeat(",?", len(arg.Starts))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:starts*/?", "NULL", 1)
+	}
+	rows, err := q.query(ctx, nil, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TimelineFactsFromLastStartRow{}
+	for rows.Next() {
+		var i TimelineFactsFromLastStartRow
+		if err := rows.Scan(
+			&i.Position,
+			&i.Kind,
+			&i.Payload,
+			&i.Actorid,
+			&i.Recordedat,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const timelineHead = `-- name: TimelineHead :one
 SELECT CAST(COALESCE(MAX(position), 0) AS INTEGER) AS head FROM facts WHERE timeline = ?
 `
