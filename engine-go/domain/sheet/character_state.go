@@ -230,11 +230,24 @@ func (s CharacterState) StandingStances() ([]string, error) {
 	return flags, err
 }
 
-// ActiveEffects são os efeitos ativos da ficha, na ordem do id.
-func (s CharacterState) ActiveEffects() ([]sqlcgen.ActiveEffect, error) {
-	effects, err := rowsOf[sqlcgen.ActiveEffect](s, "active_effects")
-	slices.SortFunc(effects, func(a, b sqlcgen.ActiveEffect) int { return cmp.Compare(a.ID, b.ID) })
+// ActiveEffects são os efeitos ativos da ficha, na ordem do id, na forma que as poças e os decisores dos efeitos
+// leem.
+func (s CharacterState) ActiveEffects() ([]sqlcgen.ListActiveEffectsByCharacterRow, error) {
+	effects, err := rowsOf[sqlcgen.ListActiveEffectsByCharacterRow](s, "active_effects")
+	slices.SortFunc(effects, func(a, b sqlcgen.ListActiveEffectsByCharacterRow) int { return cmp.Compare(a.ID, b.ID) })
 	return effects, err
+}
+
+// activeEffectsOf são os efeitos ativos da ficha refeita do personagem: as poças temporárias que o gasto e a
+// perda drenam, e que o desfazer devolve.
+func activeEffectsOf(
+	ctx context.Context, q *sqlcgen.Queries, characterID int64,
+) ([]sqlcgen.ListActiveEffectsByCharacterRow, error) {
+	state, err := loadCharacterState(ctx, q, characterID)
+	if err != nil {
+		return nil, err
+	}
+	return state.ActiveEffects()
 }
 
 // Riding é a montaria em que o personagem está: nenhuma linha a pé.

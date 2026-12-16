@@ -59,7 +59,7 @@ func receiptOf(target string, effects []sqlcgen.ListActiveEffectsByCharacterRow,
 func GiveManaBack(
 	ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, row sqlcgen.Character, receipt PoolReceipt,
 ) (Pools, error) {
-	effects, err := q.ListActiveEffectsByCharacter(ctx, row.ID)
+	effects, err := activeEffectsOf(ctx, q, row.ID)
 	if err != nil {
 		return Pools{}, fmt.Errorf("ler as poças de PM da ficha %d: %w", row.ID, err)
 	}
@@ -133,7 +133,7 @@ func restoreTempPool(
 func LoseHitPointsKeepingReceipt(
 	ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, row sqlcgen.Character, amount int,
 ) (Pools, PoolReceipt, error) {
-	effects, err := q.ListActiveEffectsByCharacter(ctx, row.ID)
+	effects, err := activeEffectsOf(ctx, q, row.ID)
 	if err != nil {
 		return Pools{}, PoolReceipt{}, fmt.Errorf("ler as poças de PV da ficha %d: %w", row.ID, err)
 	}
@@ -158,7 +158,7 @@ func LoseHitPointsKeepingReceipt(
 func GiveHitPointsBack(
 	ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, row sqlcgen.Character, receipt PoolReceipt,
 ) (Pools, error) {
-	effects, err := q.ListActiveEffectsByCharacter(ctx, row.ID)
+	effects, err := activeEffectsOf(ctx, q, row.ID)
 	if err != nil {
 		return Pools{}, fmt.Errorf("ler as poças de PV da ficha %d: %w", row.ID, err)
 	}

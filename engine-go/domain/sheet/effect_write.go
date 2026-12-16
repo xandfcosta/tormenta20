@@ -50,7 +50,7 @@ func applyEffect(
 		return EffectDTO{}, err
 	}
 	row := EffectRow{Source: line.Source, CatalogID: line.CatalogID, Scope: line.Scope, Modifiers: line.Modifiers}
-	if at := slices.IndexFunc(effects, func(e sqlcgen.ActiveEffect) bool {
+	if at := slices.IndexFunc(effects, func(e sqlcgen.ListActiveEffectsByCharacterRow) bool {
 		return e.Catalogid == line.CatalogID && e.Scope == line.Scope
 	}); at >= 0 {
 		if !rewrite {
@@ -144,7 +144,7 @@ func effectsOfThisSheet(ctx context.Context, q *sqlcgen.Queries, state Character
 	}
 	var present []int64
 	for _, effectID := range ids {
-		if slices.ContainsFunc(effects, func(e sqlcgen.ActiveEffect) bool { return e.ID == effectID }) {
+		if slices.ContainsFunc(effects, func(e sqlcgen.ListActiveEffectsByCharacterRow) bool { return e.ID == effectID }) {
 			present = append(present, effectID)
 			continue
 		}
@@ -166,7 +166,7 @@ func EndEffectsOf(ctx context.Context, q *sqlcgen.Queries, characterID int64, ca
 	if err != nil {
 		return err
 	}
-	ids, err := effectIDsWhere(state, func(e sqlcgen.ActiveEffect) bool { return e.Catalogid == catalogID })
+	ids, err := effectIDsWhere(state, func(e sqlcgen.ListActiveEffectsByCharacterRow) bool { return e.Catalogid == catalogID })
 	if err != nil {
 		return err
 	}
@@ -181,14 +181,14 @@ func ExpireEffects(ctx context.Context, q *sqlcgen.Queries, characterID int64, s
 	if err != nil {
 		return err
 	}
-	ids, err := effectIDsWhere(state, func(e sqlcgen.ActiveEffect) bool { return slices.Contains(scopes, e.Scope) })
+	ids, err := effectIDsWhere(state, func(e sqlcgen.ListActiveEffectsByCharacterRow) bool { return slices.Contains(scopes, e.Scope) })
 	if err != nil || len(ids) == 0 {
 		return err
 	}
 	return endingEffects(ctx, q, state, ids, EffectsExpired{Scopes: scopes, IDs: ids})
 }
 
-func effectIDsWhere(state CharacterState, keep func(sqlcgen.ActiveEffect) bool) ([]int64, error) {
+func effectIDsWhere(state CharacterState, keep func(sqlcgen.ListActiveEffectsByCharacterRow) bool) ([]int64, error) {
 	effects, err := state.ActiveEffects()
 	if err != nil {
 		return nil, err
