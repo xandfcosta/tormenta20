@@ -156,25 +156,27 @@ func (st *SessionRuntimeState) ExtendedTestByID(id string) *ExtendedTest {
 	return nil
 }
 
-// OpenExtendedTest abre um teste estendido avulso com o id dado. `each` dá uma contagem a cada linha da fila de agora.
-func OpenExtendedTest(st *SessionRuntimeState, id, name string, required int, each bool) error {
+// OpenExtendedTest decide o teste estendido avulso que se abre com o id dado. `each` dá uma contagem a cada linha
+// da fila de agora.
+//
+// Fato: `ExtendedTestOpened`.
+func OpenExtendedTest(st *SessionRuntimeState, id, name string, required int, each bool) ([]SessionFact, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
-		return fmt.Errorf("diga o que é o teste estendido (\"Escalar um paredão\")")
+		return nil, fmt.Errorf("diga o que é o teste estendido (\"Escalar um paredão\")")
 	}
 	if required < 1 {
-		return fmt.Errorf("os sucessos exigidos são %d; o livro pede 3, 5 ou 7 (p223)", required)
+		return nil, fmt.Errorf("os sucessos exigidos são %d; o livro pede 3, 5 ou 7 (p223)", required)
 	}
 	test := ExtendedTest{ID: id, Name: name, Required: required}
 	if each {
 		who, err := queueWho(st)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		test.Who = who
 	}
-	st.ExtendedTests = append(slices.Clone(st.ExtendedTests), test)
-	return nil
+	return []SessionFact{ExtendedTestOpened{Test: test}}, nil
 }
 
 // queueWho é a fila de agora, como as contagens de cada um a guardam.
@@ -189,44 +191,44 @@ func queueWho(st *SessionRuntimeState) ([]ExtendedWho, error) {
 	return who, nil
 }
 
-// MarkExtendedTest põe a marca do mestre na contagem da linha (ou na do grupo, com o id vazio) do teste `testID`. A
-// contagem que já chegou a um desfecho não recebe mais marca: o que vem depois é do mestre.
-func MarkExtendedTest(st *SessionRuntimeState, testID, entryID, kind string) error {
+// MarkExtendedTest decide a marca do mestre na contagem da linha (ou na do grupo, com o id vazio) do teste `testID`,
+// com o número dela na ordem de todas as marcas. A contagem que já chegou a um desfecho não recebe mais marca: o que
+// vem depois é do mestre.
+//
+// Fato: `ExtendedTestMarked`.
+func MarkExtendedTest(st *SessionRuntimeState, testID, entryID, kind string) ([]SessionFact, error) {
 	t := st.ExtendedTestByID(testID)
 	if t == nil {
-		return fmt.Errorf("o teste estendido %q não está aberto", testID)
+		return nil, fmt.Errorf("o teste estendido %q não está aberto", testID)
 	}
 	if kind != ExtendedSuccess && kind != ExtendedDouble && kind != ExtendedFailure {
-		return fmt.Errorf("a marca %q não existe: é %q, %q ou %q", kind, ExtendedSuccess, ExtendedDouble, ExtendedFailure)
+		return nil, fmt.Errorf("a marca %q não existe: é %q, %q ou %q", kind, ExtendedSuccess, ExtendedDouble, ExtendedFailure)
 	}
 	if !t.accepts(kind) {
 		said := make([]string, 0, len(t.Accepts))
 		for _, a := range t.Accepts {
 			said = append(said, markSaid[a])
 		}
-		return fmt.Errorf("%s não conta %s: aceita %s", t.Name, markSaid[kind], strings.Join(said, " e "))
+		return nil, fmt.Errorf("%s não conta %s: aceita %s", t.Name, markSaid[kind], strings.Join(said, " e "))
 	}
 	whose := "do grupo"
 	if len(t.Who) == 0 && entryID != "" {
-		return fmt.Errorf("%s é do grupo, e a marca veio para a linha %q", t.Name, entryID)
+		return nil, fmt.Errorf("%s é do grupo, e a marca veio para a linha %q", t.Name, entryID)
 	}
 	if len(t.Who) > 0 {
 		i := slices.IndexFunc(t.Who, func(w ExtendedWho) bool { return w.EntryID == entryID })
 		if i < 0 {
-			return fmt.Errorf("%s conta cada um da fila de quando abriu, e a linha %q não estava nela", t.Name, entryID)
+			return nil, fmt.Errorf("%s conta cada um da fila de quando abriu, e a linha %q não estava nela", t.Name, entryID)
 		}
 		whose = "de " + t.Who[i].Label
 	}
 	switch t.TallyOf(entryID).Outcome {
 	case ExtendedReached:
-		return fmt.Errorf("a contagem %s em %s já chegou ao exigido", whose, t.Name)
+		return nil, fmt.Errorf("a contagem %s em %s já chegou ao exigido", whose, t.Name)
 	case ExtendedTotalFailure:
-		return fmt.Errorf("a contagem %s em %s já chegou à falha total", whose, t.Name)
+		return nil, fmt.Errorf("a contagem %s em %s já chegou à falha total", whose, t.Name)
 	}
-	st.ExtendedSeq++
-	mark := ExtendedMark{EntryID: entryID, Kind: kind, Seq: st.ExtendedSeq}
-	replaceTest(st, testID, func(next *ExtendedTest) { next.Marks = append(slices.Clone(next.Marks), mark) })
-	return nil
+	return []SessionFact{ExtendedTestMarked{ExtendedTestID: testID, Mark: ExtendedMark{EntryID: entryID, Kind: kind, Seq: st.ExtendedSeq + 1}}}, nil
 }
 
 // replaceTest troca o teste por uma cópia mudada, numa fatia nova (ver `ExtendedTest`).
@@ -240,9 +242,11 @@ func replaceTest(st *SessionRuntimeState, testID string, change func(*ExtendedTe
 	st.ExtendedTests = tests
 }
 
-// UndoExtendedMark tira a última marca de todos os testes abertos: o toque errado no meio da cena não vira um
-// sucesso que ninguém tira, em qualquer contagem que ele tenha caído.
-func UndoExtendedMark(st *SessionRuntimeState) error {
+// UndoExtendedMark decide tirar a última marca de todos os testes abertos: o toque errado no meio da cena não vira
+// um sucesso que ninguém tira, em qualquer contagem que ele tenha caído.
+//
+// Fato: `ExtendedMarkUndone`.
+func UndoExtendedMark(st *SessionRuntimeState) ([]SessionFact, error) {
 	lastTest, lastMark, lastSeq := "", -1, -1
 	for _, t := range st.ExtendedTests {
 		for i, m := range t.Marks {
@@ -252,21 +256,19 @@ func UndoExtendedMark(st *SessionRuntimeState) error {
 		}
 	}
 	if lastMark < 0 {
-		return fmt.Errorf("não há marca para desfazer")
+		return nil, fmt.Errorf("não há marca para desfazer")
 	}
-	replaceTest(st, lastTest, func(next *ExtendedTest) {
-		next.Marks = slices.Delete(slices.Clone(next.Marks), lastMark, lastMark+1)
-	})
-	return nil
+	return []SessionFact{ExtendedMarkUndone{ExtendedTestID: lastTest, Index: lastMark}}, nil
 }
 
-// CloseExtendedTest encerra o teste estendido `testID`.
-func CloseExtendedTest(st *SessionRuntimeState, testID string) error {
+// CloseExtendedTest decide encerrar o teste estendido `testID`.
+//
+// Fato: `ExtendedTestClosed`.
+func CloseExtendedTest(st *SessionRuntimeState, testID string) ([]SessionFact, error) {
 	if st.ExtendedTestByID(testID) == nil {
-		return fmt.Errorf("o teste estendido %q não está aberto", testID)
+		return nil, fmt.Errorf("o teste estendido %q não está aberto", testID)
 	}
-	st.ExtendedTests = slices.DeleteFunc(slices.Clone(st.ExtendedTests), func(t ExtendedTest) bool { return t.ID == testID })
-	return nil
+	return []SessionFact{ExtendedTestClosed{ExtendedTestID: testID}}, nil
 }
 
 // AdoptLegacyExtendedTest põe na lista o teste único que uma sessão gravada antes da lista guardava

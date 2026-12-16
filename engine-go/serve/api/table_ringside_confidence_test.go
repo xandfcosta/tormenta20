@@ -40,6 +40,7 @@ func fighterAgainstTheGoblin(t *testing.T, withThePower bool) (sceneFixture, int
 	seedMember(t, s, campaignID, id)
 	f := sceneFixture{s: s, gm: gm, player: player,
 		campaignID: campaignID, sessionID: sessionID, charID: id}
+	recordGenesisOf(t, s, id)
 	if withThePower {
 		if refused := powerCommand(t, f, id, "escolhe/class.lutador.confianca-dos-ringues", ""); refused != "" {
 			t.Fatalf("escolher a Confiança dos Ringues: %s", refused)

@@ -6,6 +6,7 @@ import (
 
 	"t20engine/infra/config"
 	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 )
 
 // DUAS GARANTIAS DA SESSÃO, e as duas vieram do `serve/api` junto com a regra
@@ -15,7 +16,7 @@ import (
 // portao monta um portão SEM banco. Assinar e conferir não tocam em `queries`
 // nem em `db`, e é por isso que este caso não paga uma migração.
 func portao(secret string) Gate {
-	return NewGate(nil, nil, config.Config{
+	return NewGate(journal.GestureTx{}, config.Config{
 		JWTSecret: secret, JWTExpiresIn: "7d", CookieName: "t20_session",
 	})
 }

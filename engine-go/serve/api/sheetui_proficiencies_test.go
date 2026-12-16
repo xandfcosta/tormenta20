@@ -7,11 +7,12 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"testing"
+
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/serve/web/sheetui"
-	"testing"
 
 	"github.com/go-chi/chi/v5"
 )
@@ -27,7 +28,7 @@ func guerreiro(t *testing.T) (sceneFixture, int64) {
 // saved lê o blob da coluna, que é a única fonte da verdade do painel.
 func saved(t *testing.T, f sceneFixture, id int64) map[string]bool {
 	t.Helper()
-	row, err := f.s.sceneCore().Queries().GetCharacter(context.Background(), id)
+	row, err := f.s.queries.GetCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler o personagem: %v", err)
 	}
@@ -37,7 +38,7 @@ func saved(t *testing.T, f sceneFixture, id int64) map[string]bool {
 // saveHand põe um estado que só um ajuste manual produziria.
 func saveHand(t *testing.T, f sceneFixture, id int64, blob string) {
 	t.Helper()
-	err := f.s.sceneCore().Queries().SetProficiencies(context.Background(), sqlcgen.SetProficienciesParams{
+	err := f.s.queries.SetProficiencies(context.Background(), sqlcgen.SetProficienciesParams{
 		Proficiencies: blob, UpdatedAt: dbvalue.NowISO(), ID: id,
 	})
 	if err != nil {

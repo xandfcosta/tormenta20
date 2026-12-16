@@ -7,6 +7,7 @@ import (
 
 	"t20engine/domain/live"
 	"t20engine/infra/events"
+	"t20engine/infra/journal"
 )
 
 // Store é a mesa viva de cada sessão: ela mora em `Session.runtimeState`, e se lê e se grava SEMPRE
@@ -30,21 +31,21 @@ type Store struct {
 	// snapshots é o RETRATO no banco, e é ele a fonte da verdade: toda mutação
 	// passa por ele antes de existir para alguém (ALE-371).
 	//
-	// É o retrato SOLTO, para o gesto que só mexe na fila. O gesto que também
-	// escreve na FICHA usa o da unidade (ver `unit.go`).
+	// Ele lê pela transação do gesto aberto, que o contexto carrega, e pelo caderno solto fora de gesto.
 	snapshots SessionSnapshots
-	// units abre a unidade de trabalho de um gesto: uma transação para a fila e
-	// a ficha juntas (ALE-373).
-	units Units
+	// gestureTx abre o gesto da Mesa: uma transação para a fila, a ficha e o tabuleiro juntos. Passar a vez
+	// é UMA mudança que atravessa dois donos de dado — a fila e a ficha (o efeito que durava a vez, o mana da
+	// manutenção) —, e cada um gravado por conta deixaria a vez passada com o efeito ligado na ficha de alguém.
+	gestureTx journal.GestureTx
 	// bus é por onde as mutações desta sessão viram notícia.
 	//
-	// Quem publica é o `apply`, DEPOIS de soltar a trava, e o evento diz o que
+	// Quem publica é o `record`, DEPOIS de soltar a trava, e o evento diz o que
 	// aconteceu em vez de só tocar o sino.
 	//
 	// Ponteiro e não valor porque ele é COMPARTILHADO com o tabuleiro e com o
 	// servidor: um barramento por store devolveria a quem escuta o trabalho de
 	// juntar as peças de novo. Nulo EXPLODE, e é para explodir: quem monta um store
-	// à mão sem barramento descobre no primeiro `apply`, e não numa tela que não
+	// à mão sem barramento descobre no primeiro `record`, e não numa tela que não
 	// atualiza.
 	bus *events.Bus
 }
@@ -52,7 +53,7 @@ type Store struct {
 // NewStore recebe a PORTA da ficha por parâmetro — injetada e não
 // importada, que é o que impede o regime de conhecer as regras da ficha.
 func NewStore(
-	snapshots SessionSnapshots, units Units, newID func() string,
+	snapshots SessionSnapshots, gestureTx journal.GestureTx, newID func() string,
 	sheet live.SheetVitals, turnEffects live.SheetTurnEffects, bus *events.Bus,
 ) *Store {
 	return &Store{
@@ -61,26 +62,9 @@ func NewStore(
 		sheet:       sheet,
 		turnEffects: turnEffects,
 		snapshots:   snapshots,
-		units:       units,
+		gestureTx:   gestureTx,
 		bus:         bus,
 	}
-}
-
-// snapshotsFor devolve o retrato que ESTE gesto tem de usar: o da unidade
-// aberta, quando o contexto carrega uma, e o do store no resto das vezes.
-//
-// Sem isto o `WithUnit` era meia rede (ALE-376). Ele já fazia um `Do` aninhado
-// REUSAR a transação, mas o store seguia gravando pelo retrato do construtor —
-// que é outra conexão do pool. O gesto que abria a unidade e chamava um método
-// de store lá de dentro batia na própria trava e esperava o `busy_timeout`
-// inteiro, que foi como este caso apareceu: 14s num teste de 0,1s.
-//
-// É a MESMA forma que o `boards.Store.snapshotsFor` usa, e pela mesma razão.
-func (st *Store) snapshotsFor(ctx context.Context) SessionSnapshots {
-	if open, ok := ctx.Value(unitKey{}).(Unit); ok && open.Snapshots != nil {
-		return open.Snapshots
-	}
-	return st.snapshots
 }
 
 // nextSeqLocked devolve a ordem da próxima mutação desta sessão. Chamada SEMPRE
@@ -113,67 +97,32 @@ func (st *Store) LiveSessionsWithCharacter(ctx context.Context, characterID int6
 	return sessions
 }
 
-// apply roda uma mutação pura sob a trava, publica o evento e devolve o
-// instantâneo para o broadcast.
-//
-// O EVENTO É PARÂMETRO OBRIGATÓRIO, e é isso que substitui uma promessa por uma
-// garantia: não dá para mutar sem dizer O QUE aconteceu, e o compilador cobra.
-//
-// A publicação sai FORA da trava. O barramento é folha e poderia ser chamado de
-// dentro (ver `events.Bus.Publish`), mas quem acorda agora sabe o que houve e
-// pode ler o estado na hora — publicar sob a trava faria esse leitor esperar
-// pelo escritor no exato instante em que foi acordado para ler.
-func (st *Store) apply(ctx context.Context, sessionID int64, ev events.Event, fn func(*live.SessionRuntimeState) error) (*live.SessionRuntimeState, error) {
-	clone, err := st.applyLocked(ctx, sessionID, fn)
-	if err != nil {
-		return nil, err
-	}
-	st.bus.Publish(ev)
-	return clone, nil
-}
-
-// applyLocked é a parte que precisa da trava: mutar e tirar o retrato.
-//
-// A `seq` nasce AQUI DENTRO e não na publicação: ela numera as mutações para o
-// hub reconhecer quadro atrasado, e decidir a sequência e entregar têm de ser
-// atômicos.
-func (st *Store) applyLocked(ctx context.Context, sessionID int64, fn func(*live.SessionRuntimeState) error) (*live.SessionRuntimeState, error) {
-	st.Mu.Lock()
-	defer st.Mu.Unlock()
-	// A GRAVAÇÃO É A MUTAÇÃO (ALE-371): o `Mutate` lê o retrato, deixa a regra
-	// mudá-lo e grava, tudo numa transação. O que não gravou não aconteceu, e o
-	// erro sobe para quem clicou.
-	//
-	// A trava continua aqui, e agora ela guarda uma coisa só: a ORDEM. A `seq`
-	// numera as mutações para o hub reconhecer quadro atrasado, e numerar fora
-	// da ordem em que o banco as aceitou entregaria à tela o quadro velho por
-	// último.
-	saved, err := st.snapshotsFor(ctx).Mutate(ctx, sessionID, fn)
-	if err != nil {
-		return nil, err
-	}
-	saved.Seq = st.nextSeqLocked(sessionID)
-	return saved, nil
-}
-
 func (st *Store) AddInitiativeEntry(ctx context.Context, sessionID int64, e live.InitiativeEntry) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, events.CombatantJoined{SessionID: sessionID, EntryID: e.ID},
-		func(s *live.SessionRuntimeState) error { return live.AddEntry(s, e, st.newID) })
+	return st.record(ctx, sessionID, events.CombatantJoined{SessionID: sessionID, EntryID: e.ID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return live.JoinQueue(s, e, st.newID)
+		})
 }
 
 func (st *Store) UpsertInitiativeEntry(ctx context.Context, sessionID int64, e live.InitiativeEntry) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, events.CombatantJoined{SessionID: sessionID, EntryID: e.ID},
-		func(s *live.SessionRuntimeState) error { return live.UpsertCharacterEntry(s, e, st.newID) })
+	return st.record(ctx, sessionID, events.CombatantJoined{SessionID: sessionID, EntryID: e.ID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return live.JoinQueueAsCharacter(s, e, st.newID)
+		})
 }
 
 func (st *Store) UpdateInitiativeEntry(ctx context.Context, sessionID int64, entryID string, patch live.EntryPatch) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, events.CombatantChanged{SessionID: sessionID, EntryID: entryID},
-		func(s *live.SessionRuntimeState) error { return live.UpdateEntry(s, entryID, patch) })
+	return st.record(ctx, sessionID, events.CombatantChanged{SessionID: sessionID, EntryID: entryID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return live.PatchEntry(s, entryID, patch)
+		})
 }
 
 func (st *Store) RemoveInitiativeEntry(ctx context.Context, sessionID int64, entryID string) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, events.CombatantLeft{SessionID: sessionID, EntryID: entryID},
-		func(s *live.SessionRuntimeState) error { return live.RemoveEntry(s, entryID) })
+	return st.record(ctx, sessionID, events.CombatantLeft{SessionID: sessionID, EntryID: entryID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return live.LeaveQueue(s, entryID)
+		})
 }
 
 // NextTurn passa a vez, e é UM gesto: a fila, os efeitos que acabam com a vez,
@@ -191,66 +140,111 @@ func (st *Store) RemoveInitiativeEntry(ctx context.Context, sessionID int64, ent
 // afirmar que não havia nada — decisão do dono, e é o princípio que sustenta a
 // fatia inteira: sem o banco não temos certeza de nada.
 func (st *Store) NextTurn(ctx context.Context, sessionID int64) (*live.SessionRuntimeState, error) {
-	return st.turnGesture(ctx, sessionID, func(ctx context.Context, u Unit, s *live.SessionRuntimeState) error {
+	return st.turnGesture(ctx, sessionID, func(ctx context.Context, d *draftDecisions) error {
 		// O FIM DA VEZ vem ANTES do começo da próxima: o que durava a vez que
 		// acaba tem de sair antes de alguém entrar na sua.
-		if err := st.expireTurnEffects(ctx, u, s); err != nil {
+		if err := st.expireTurnEffects(ctx, d.draft); err != nil {
 			return err
 		}
-		live.AdvanceTurn(s)
-		if err := st.expireOwnTurnEffects(ctx, u, s); err != nil {
+		if err := d.take(live.PassTurn(d.draft)); err != nil {
 			return err
 		}
-		if err := grantFirstTurnMovement(ctx, u, s); err != nil {
+		if err := st.expireOwnTurnEffects(ctx, d.draft); err != nil {
 			return err
 		}
-		if err := limitsTheSickenedTurn(ctx, u, s); err != nil {
+		if err := d.take(st.grantFirstTurnMovement(ctx, d.draft)); err != nil {
 			return err
 		}
-		return st.payUpkeep(ctx, u, s)
+		if err := d.take(st.limitsTheSickenedTurn(ctx, d.draft)); err != nil {
+			return err
+		}
+		return d.take(st.payUpkeep(ctx, d.draft))
 	})
 }
 
-// turnGesture é o corpo comum de quem gira a vez: abre a unidade, muta o
-// retrato dentro dela e só publica DEPOIS de a transação fechar — anunciar
-// antes seria contar à mesa um turno que o disco ainda pode recusar.
+// turnGesture é o corpo comum de quem gira a vez: os passos decidem numa cópia (`draftDecisions`), o teste de
+// sangramento de quem entrou fecha a lista, e o aviso sai DEPOIS de a transação fechar — anunciar antes seria
+// contar à mesa um turno que o disco ainda pode recusar.
 //
-// O CONTEXTO QUE DESCE DAQUI CARREGA A UNIDADE (ALE-374), e é isso que arma a
-// rede do `Units.Do`: quem for chamado lá de dentro e abrir um `Do` REUSA a
-// transação aberta em vez de pedir a segunda conexão do pool — que é o impasse
-// da ALE-371, `SQLITE_BUSY` depois do `busy_timeout` inteiro. Sem esta linha a
-// reentrância existe escrita e nunca dispara, porque nenhum contexto carrega
-// unidade nenhuma.
-func (st *Store) turnGesture(
-	ctx context.Context, sessionID int64,
-	change func(context.Context, Unit, *live.SessionRuntimeState) error,
-) (*live.SessionRuntimeState, error) {
-	clone, err := st.unitGesture(ctx, sessionID,
-		func(inUnit context.Context, u Unit, s *live.SessionRuntimeState) error {
-			if err := change(inUnit, u, s); err != nil {
-				return err
+// O CONTEXTO QUE DESCE DAQUI CARREGA O GESTO (ALE-374), pelo `recordWithTheSheet`.
+func (st *Store) turnGesture(ctx context.Context, sessionID int64,
+	steps func(context.Context, *draftDecisions) error) (*live.SessionRuntimeState, error) {
+	return st.recordWithTheSheet(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID},
+		func(inGesture context.Context, s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			d := draftOf(s)
+			if err := steps(inGesture, d); err != nil {
+				return nil, err
 			}
-			return st.openBleedingCheck(inUnit, u, s)
+			if err := d.take(st.openBleedingCheck(inGesture, d.draft)); err != nil {
+				return nil, err
+			}
+			return d.facts, nil
 		})
+}
+
+// draftDecisions é a sessão que um gesto de VÁRIOS passos decide numa cópia (decisão do dono): cada passo lê o que
+// os anteriores decidiram, e a lista vai inteira ao `Record`, que a aplica de novo no estado de verdade. A regra
+// não muda o estado que recebe; sem a cópia, o passo seguinte leria a sessão de antes do gesto.
+type draftDecisions struct {
+	draft *live.SessionRuntimeState
+	facts []live.SessionFact
+}
+
+func draftOf(s *live.SessionRuntimeState) *draftDecisions {
+	return &draftDecisions{draft: live.DetachedState(s)}
+}
+
+// take aplica na cópia os fatos que um passo decidiu, e os guarda para o `Record`.
+func (d *draftDecisions) take(facts []live.SessionFact, err error) error {
+	if err := live.AppliedTo(d.draft)(facts, err); err != nil {
+		return err
+	}
+	d.facts = append(d.facts, facts...)
+	return nil
+}
+
+// record é o gesto da sessão: a decisão sai como fatos, e a projeção e os fatos entram no mesmo commit (ver
+// `SessionSnapshots.Record`).
+//
+// O EVENTO É PARÂMETRO OBRIGATÓRIO: não dá para mudar a sessão sem dizer O QUE aconteceu, e o compilador cobra.
+// A publicação sai FORA da trava. O barramento é folha e poderia ser chamado de dentro (ver `events.Bus.Publish`),
+// mas quem acorda agora sabe o que houve e pode ler o estado na hora — publicar sob a trava faria esse leitor
+// esperar pelo escritor no exato instante em que foi acordado para ler.
+func (st *Store) record(ctx context.Context, sessionID int64, ev events.Event,
+	decide func(*live.SessionRuntimeState) ([]live.SessionFact, error)) (*live.SessionRuntimeState, error) {
+	return st.recordWithTheSheet(ctx, sessionID, ev,
+		func(_ context.Context, s *live.SessionRuntimeState) ([]live.SessionFact, error) { return decide(s) })
+}
+
+// recordWithTheSheet é o `record` cuja decisão lê ou escreve a ficha: ela recebe o contexto QUE CARREGA O
+// GESTO, e quem abrir um `Do` lá de dentro reusa a transação em vez de pedir a segunda conexão do pool — que é o
+// impasse de `SQLITE_BUSY` depois do `busy_timeout` inteiro.
+func (st *Store) recordWithTheSheet(ctx context.Context, sessionID int64, ev events.Event,
+	decide func(context.Context, *live.SessionRuntimeState) ([]live.SessionFact, error)) (*live.SessionRuntimeState, error) {
+	clone, err := st.lockedGesture(ctx, sessionID, func(inGesture context.Context) (*live.SessionRuntimeState, error) {
+		return st.snapshots.Record(inGesture, sessionID, func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return decide(inGesture, s)
+		})
+	})
 	if err != nil {
 		return nil, err
 	}
-	st.bus.Publish(events.TurnAdvanced{SessionID: sessionID})
+	journal.Publish(ctx, st.bus, ev)
 	return clone, nil
 }
 
-// unitGesture muda a mesa e o que mais o gesto gravar na MESMA transação.
-func (st *Store) unitGesture(
-	ctx context.Context, sessionID int64,
-	change func(context.Context, Unit, *live.SessionRuntimeState) error,
-) (*live.SessionRuntimeState, error) {
-	st.Mu.Lock()
-	defer st.Mu.Unlock()
+// lockedGesture abre o gesto da Mesa (ou reusa o aberto), toma a trava da sessão e numera o retrato que o
+// trabalho gravou. O erro do trabalho desfaz o que ele gravou, e é isso que faz o gesto ser tudo-ou-nada;
+// aninhado, ele volta ao ponto de retorno dele, e o resto é de quem abriu o gesto.
+func (st *Store) lockedGesture(ctx context.Context, sessionID int64,
+	write func(context.Context) (*live.SessionRuntimeState, error)) (*live.SessionRuntimeState, error) {
 	var clone *live.SessionRuntimeState
-	err := st.units.Do(ctx, func(u Unit) error {
-		inUnit := WithUnit(ctx, u)
-		saved, err := u.Snapshots.Mutate(inUnit, sessionID,
-			func(s *live.SessionRuntimeState) error { return change(inUnit, u, s) })
+	err := st.gestureTx.Do(ctx, "gravar o gesto da mesa", func(ctx context.Context) error {
+		// A TRAVA DENTRO DA TRANSAÇÃO, e nunca antes: o gesto que começou na ficha já segura o escritor do
+		// SQLite, e tomar a trava antes de pedi-lo faria quem a segura esperar quem segura o escritor.
+		st.Mu.Lock()
+		defer st.Mu.Unlock()
+		saved, err := write(ctx)
 		if err != nil {
 			return err
 		}
@@ -264,92 +258,87 @@ func (st *Store) unitGesture(
 	return clone, nil
 }
 
-// PreviousTurn volta a vez. Ele também é gesto de turno — a mesma unidade. Quem volta
+// PreviousTurn volta a vez. Ele também é gesto de turno — o mesmo gesto. Quem volta
 // recebe o turno como o deixou, mas o efeito que a vez passada derrubou não
 // ressuscita: isso exigiria guardar tudo o que foi derrubado, e voltar é conserto de mesa.
 func (st *Store) PreviousTurn(ctx context.Context, sessionID int64) (*live.SessionRuntimeState, error) {
-	return st.turnGesture(ctx, sessionID, func(ctx context.Context, u Unit, s *live.SessionRuntimeState) error {
-		live.RewindTurn(s)
-		if err := grantFirstTurnMovement(ctx, u, s); err != nil {
+	return st.turnGesture(ctx, sessionID, func(ctx context.Context, d *draftDecisions) error {
+		if err := d.take(live.TakeTurnBack(d.draft)); err != nil {
 			return err
 		}
-		return limitsTheSickenedTurn(ctx, u, s)
+		if err := d.take(st.grantFirstTurnMovement(ctx, d.draft)); err != nil {
+			return err
+		}
+		return d.take(st.limitsTheSickenedTurn(ctx, d.draft))
 	})
 }
 
-// RestartCombat esvazia a fila e os turnos, pelo caminho das MUTAÇÕES.
-//
-// Ele escrevia direto na coluna (`queries.ResetSessionTracker`) e depois dava
-// `Forget` no cache, e o comentário do `Lifecycle` explicava por que as duas
-// metades eram obrigatórias. Passando pelo `apply`, as duas somem: o `Mutate`
-// grava e o store instala o estado novo no cache — não há cache velho a
-// esquecer (ALE-377).
-//
-// E o que isso compra de verdade é a UNIDADE: o `apply` usa o
-// `snapshotsFor(ctx)`, então um gesto que abra a transação leva o esvaziamento
-// junto. Escrevendo pelo caderno cru, o mesmo gesto bateria na própria trava e
-// esperaria o `busy_timeout` (ALE-371).
+// RestartCombat esvazia a fila e os turnos, pelo caminho dos GESTOS: escrito direto na coluna, ele não
+// deixaria fato no diário, e um gesto que já abriu a transação (o do mapa, que desamarra as peças) bateria na
+// própria trava e esperaria o `busy_timeout`.
 //
 // A proposta de ataque sem resposta some junto, e ela não aconteceu: o que ela pagou volta.
 func (st *Store) RestartCombat(ctx context.Context, sessionID int64) (*live.SessionRuntimeState, error) {
 	var moved *int64
-	clone, err := st.unitGesture(ctx, sessionID,
-		func(inUnit context.Context, u Unit, s *live.SessionRuntimeState) error {
+	clone, err := st.recordWithTheSheet(ctx, sessionID, events.InitiativeReset{SessionID: sessionID},
+		func(inGesture context.Context, s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			// SÓ A FICHA RECEBE DE VOLTA: a sessão recomeça inteira, e o que a devolução diria à fila sairia junto.
 			var err error
-			if moved, err = givesTheProposalBack(inUnit, u, s, s.PendingAttack); err != nil {
-				return err
+			if moved, _, err = st.givesTheSheetBack(inGesture, s.PendingAttack); err != nil {
+				return nil, err
 			}
-			*s = *live.EmptyRuntimeState()
-			return nil
+			return live.RestartCombat(s)
 		})
 	if err != nil {
 		return nil, err
 	}
-	st.bus.Publish(events.InitiativeReset{SessionID: sessionID})
-	st.wakeTheSheet(moved)
+	st.wakeTheSheet(ctx, moved)
 	return clone, nil
 }
 
-func (st *Store) Reset(ctx context.Context, sessionID int64) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, events.InitiativeReset{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) error { live.ResetInitiative(s); return nil })
-}
-
 func (st *Store) StartScene(ctx context.Context, sessionID int64, kind live.SceneKind) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, events.SceneStarted{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) error { live.StartScene(s, kind); return nil })
+	return st.record(ctx, sessionID, events.SceneStarted{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) { return live.StartScene(s, kind) })
 }
 
 // MarkUnarmedMiss soma um erro desarmado do Até Acertar (p76) contra o oponente.
 func (st *Store) MarkUnarmedMiss(ctx context.Context, sessionID int64, attacker, target string) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, events.UntilHitChanged{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) error { live.MarkUnarmedMiss(s, attacker, target); return nil })
+	return st.record(ctx, sessionID, events.UntilHitChanged{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return live.MarkUnarmedMiss(s, attacker, target)
+		})
 }
 
 // ClearUntilHit apaga os erros do lutador: ele acertou um ataque (p76).
 func (st *Store) ClearUntilHit(ctx context.Context, sessionID int64, attacker string) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, events.UntilHitChanged{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) error { live.ClearUntilHit(s, attacker); return nil })
+	return st.record(ctx, sessionID, events.UntilHitChanged{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return live.ClearUntilHit(s, attacker)
+		})
 }
 
 // MarkManaStolen marca o Roubo de Mana de `thief` contra `target` na cena, e diz se ele era
 // novo: a segunda vez contra a mesma criatura não rouba nada (p74).
 func (st *Store) MarkManaStolen(ctx context.Context, sessionID int64, thief, target string) (bool, error) {
 	fresh := false
-	_, err := st.apply(ctx, sessionID, events.ManaStolen{SessionID: sessionID}, func(s *live.SessionRuntimeState) error {
-		fresh = live.MarkManaStolen(s, thief, target)
-		return nil
-	})
+	_, err := st.record(ctx, sessionID, events.ManaStolen{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			facts, err := live.MarkManaStolen(s, thief, target)
+			fresh = len(facts) > 0
+			return facts, err
+		})
 	return fresh, err
 }
 
 // DismissBanner recolhe a faixa do Estandarte do cavaleiro até o fim da cena.
 func (st *Store) DismissBanner(ctx context.Context, sessionID, knightID int64) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, events.BannerDismissed{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) error { return live.DismissBanner(s, knightID) })
+	return st.record(ctx, sessionID, events.BannerDismissed{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return live.DismissBanner(s, knightID)
+		})
 }
 
 func (st *Store) EndScene(ctx context.Context, sessionID int64) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, events.SceneEnded{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) error { live.EndScene(s); return nil })
+	return st.record(ctx, sessionID, events.SceneEnded{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) { return live.EndScene(s) })
 }

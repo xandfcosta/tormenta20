@@ -7,9 +7,10 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strconv"
+	"testing"
+
 	"t20engine/domain/engine"
 	"t20engine/infra/db/dbvalue"
-	"testing"
 
 	"t20engine/infra/db/sqlcgen"
 

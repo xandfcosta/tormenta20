@@ -3,9 +3,10 @@ package master
 import (
 	"regexp"
 	"strings"
+	"testing"
+
 	"t20engine/domain/book"
 	"t20engine/serve/web/bookui"
-	"testing"
 )
 
 // Os guardas dos CATÁLOGOS.

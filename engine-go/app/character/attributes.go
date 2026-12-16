@@ -7,7 +7,6 @@ import (
 
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -26,7 +25,7 @@ func (p Plays) SetAttribute(ctx context.Context, row sqlcgen.Character, key stri
 		"intelligence": row.Intelligence, "wisdom": row.Wisdom, "charisma": row.Charisma,
 	}
 	spread[key] = int64(value)
-	dto, err := sheet.Load(ctx, p.queries, p.catalogs, row)
+	dto, err := sheet.Load(ctx, p.gestureTx.Queries(ctx), p.catalogs, row)
 	if err != nil {
 		return err
 	}
@@ -39,14 +38,13 @@ func (p Plays) SetAttribute(ctx context.Context, row sqlcgen.Character, key stri
 			return refused
 		}
 	}
-	if err := p.queries.SetCharacterAttributes(ctx, sqlcgen.SetCharacterAttributesParams{
+	if err := sheet.SetAttributes(ctx, p.gestureTx.Queries(ctx), row, sheet.AttributesSet{
 		Strength: spread["strength"], Dexterity: spread["dexterity"], Constitution: spread["constitution"],
 		Intelligence: spread["intelligence"], Wisdom: spread["wisdom"], Charisma: spread["charisma"],
-		UpdatedAt: dbvalue.NowISO(), ID: row.ID,
 	}); err != nil {
-		return fmt.Errorf("gravar os atributos da ficha %d: %w", row.ID, err)
+		return err
 	}
 	projected := dto
 	withSpread(&projected)
-	return sheet.FollowMaximumChange(ctx, p.queries, dto, projected)
+	return sheet.FollowMaximumChange(ctx, p.gestureTx.Queries(ctx), dto, projected)
 }

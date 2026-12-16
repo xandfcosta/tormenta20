@@ -44,11 +44,11 @@ func TestTheAnticreatureKindIsChosenWhenTheWeaponIsEnchanted(t *testing.T) {
 func chosenKindOnTheSheet(t *testing.T, f sceneFixture, characterID int64, weapon string) string {
 	t.Helper()
 	ctx := context.Background()
-	row, err := f.s.sceneCore().Queries().GetCharacter(ctx, characterID)
+	row, err := f.s.queries.GetCharacter(ctx, characterID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	dto, err := sheet.Load(ctx, f.s.sceneCore().Queries(), f.s.catalogs, row)
+	dto, err := sheet.Load(ctx, f.s.queries, f.s.catalogs, row)
 	if err != nil {
 		t.Fatal(err)
 	}

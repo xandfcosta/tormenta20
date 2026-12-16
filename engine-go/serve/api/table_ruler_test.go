@@ -4,8 +4,9 @@ import (
 	"context"
 	"net/http"
 	"strings"
-	"t20engine/domain/board"
 	"testing"
+
+	"t20engine/domain/board"
 )
 
 // O guarda que mais importa desta superfície.

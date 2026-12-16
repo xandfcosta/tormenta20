@@ -34,15 +34,27 @@ type BlastRoll struct {
 	ByUserID    int64  `json:"byUserId"`
 }
 
-// recordIn guarda o disparo no lugar do anterior. O alvo tem de estar na fila: a bola de fogo é "contra um
-// alvo", e a faixa o nomeia.
-func (blast BlastRoll) recordIn(st *SessionRuntimeState) error {
+// recorded decide guardar o disparo no lugar do anterior. O alvo tem de estar na fila: a bola de fogo é "contra
+// um alvo", e a faixa o nomeia.
+func (blast BlastRoll) recorded(st *SessionRuntimeState) (SessionFact, error) {
 	if FindEntryIndex(st, blast.TargetEntryID) < 0 {
-		return fmt.Errorf("o alvo %q não está na fila", blast.TargetEntryID)
+		return nil, fmt.Errorf("o alvo %q não está na fila", blast.TargetEntryID)
 	}
 	if blast.TargetEntryID == blast.AttackerEntryID {
-		return fmt.Errorf("a bola de fogo de %s é contra outro alvo da fila", blast.Who)
+		return nil, fmt.Errorf("a bola de fogo de %s é contra outro alvo da fila", blast.Who)
 	}
+	return BlastFired{Roll: blast}, nil
+}
+
+// BlastFired é o disparo do encanto guardado no lugar do anterior.
+type BlastFired struct {
+	Roll BlastRoll `json:"roll"`
+}
+
+func (BlastFired) FactKind() string { return "blast-fired" }
+
+func (f BlastFired) applyTo(st *SessionRuntimeState) error {
+	blast := f.Roll
 	st.LastBlast = &blast
 	return nil
 }

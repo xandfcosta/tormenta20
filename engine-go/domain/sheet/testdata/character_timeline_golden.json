@@ -1,0 +1,3940 @@
+[
+  {
+    "kind": "character-genesis",
+    "payload": {
+      "rows": [
+        {
+          "table": "characters",
+          "key": {
+            "id": 7
+          },
+          "row": {
+            "id": 7,
+            "name": "Kael",
+            "updatedAt": "2026-12-01T10:00:00.000Z"
+          }
+        },
+        {
+          "table": "character_wild_shape",
+          "key": {
+            "characterId": 7
+          },
+          "row": {
+            "characterId": 7,
+            "form": "feroz",
+            "tier": "normal",
+            "damageType": "corte",
+            "movement": "",
+            "pmPaid": 3
+          }
+        }
+      ]
+    },
+    "after": {
+      "character_wild_shape": [
+        {
+          "characterId": 7,
+          "damageType": "corte",
+          "form": "feroz",
+          "movement": "",
+          "pmPaid": 3,
+          "tier": "normal"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T10:00:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "condition-marked",
+    "recordedAt": "2026-12-01T10:05:00.000Z",
+    "payload": {
+      "condition": "atordoado"
+    },
+    "after": {
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "atordoado"
+        }
+      ],
+      "character_wild_shape": [
+        {
+          "characterId": 7,
+          "damageType": "corte",
+          "form": "feroz",
+          "movement": "",
+          "pmPaid": 3,
+          "tier": "normal"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T10:05:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "condition-marked",
+    "recordedAt": "2026-12-01T10:06:00.000Z",
+    "payload": {
+      "condition": "inconsciente"
+    },
+    "after": {
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "atordoado"
+        },
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_wild_shape": [
+        {
+          "characterId": 7,
+          "damageType": "corte",
+          "form": "feroz",
+          "movement": "",
+          "pmPaid": 3,
+          "tier": "normal"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T10:06:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "wild-shape-reverted",
+    "recordedAt": "2026-12-01T10:06:00.000Z",
+    "payload": {},
+    "after": {
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "atordoado"
+        },
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T10:06:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "condition-cleared",
+    "recordedAt": "2026-12-01T10:07:00.000Z",
+    "payload": {
+      "condition": "atordoado"
+    },
+    "after": {
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T10:07:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "damage-set",
+    "recordedAt": "2026-12-01T10:30:00.000Z",
+    "payload": {
+      "hpDamage": 4,
+      "mpSpent": 2,
+      "nonLethal": 1
+    },
+    "after": {
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_damage": [
+        {
+          "characterId": 7,
+          "hpDamage": 4,
+          "mpSpent": 2
+        }
+      ],
+      "character_nonlethal_damage": [
+        {
+          "amount": 1,
+          "characterId": 7
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T10:30:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "damage-set",
+    "recordedAt": "2026-12-01T10:35:00.000Z",
+    "payload": {
+      "hpDamage": 0,
+      "mpSpent": 0,
+      "nonLethal": 0
+    },
+    "after": {
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T10:35:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "temp-pool-restored",
+    "recordedAt": "2026-12-01T10:40:00.000Z",
+    "payload": {
+      "pool": {
+        "id": 31,
+        "source": "rule",
+        "catalogId": "manual.temp-hp",
+        "scope": "day",
+        "modifiers": "[{\"target\":{\"k\":\"tempHp\"},\"amount\":5,\"bonusType\":\"untyped\"}]",
+        "createdAt": "2026-12-01T09:00:00.000Z"
+      }
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-hp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "id": 31,
+          "modifiers": "[{\"target\":{\"k\":\"tempHp\"},\"amount\":5,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T10:40:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "temp-pool-restored",
+    "recordedAt": "2026-12-01T10:41:00.000Z",
+    "payload": {
+      "pool": {
+        "id": 32,
+        "source": "rule",
+        "catalogId": "manual.temp-mp",
+        "scope": "day",
+        "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":4,\"bonusType\":\"untyped\"}]",
+        "createdAt": "2026-12-01T09:01:00.000Z"
+      }
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-hp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "id": 31,
+          "modifiers": "[{\"target\":{\"k\":\"tempHp\"},\"amount\":5,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        },
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":4,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T10:41:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "temp-pools-drained",
+    "recordedAt": "2026-12-01T10:45:00.000Z",
+    "payload": {
+      "rewritten": [
+        {
+          "effectId": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]"
+        }
+      ],
+      "emptied": [
+        31
+      ]
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T10:45:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "effect-applied",
+    "recordedAt": "2026-12-01T11:00:00.000Z",
+    "payload": {
+      "effect": {
+        "id": 40,
+        "source": "power",
+        "catalogId": "class.paladino.caminho-montaria-sagrada",
+        "scope": "scene",
+        "modifiers": "[]",
+        "createdAt": "2026-12-01T11:00:00.000Z"
+      }
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        },
+        {
+          "catalogId": "class.paladino.caminho-montaria-sagrada",
+          "characterId": 7,
+          "createdAt": "2026-12-01T11:00:00.000Z",
+          "id": 40,
+          "modifiers": "[]",
+          "scope": "scene",
+          "source": "power"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T11:00:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "effect-applied",
+    "recordedAt": "2026-12-01T11:01:00.000Z",
+    "payload": {
+      "effect": {
+        "id": 41,
+        "source": "spell",
+        "catalogId": "lanca-ignea-de-aleph",
+        "scope": "sustained",
+        "modifiers": "[]",
+        "createdAt": "2026-12-01T11:01:00.000Z"
+      },
+      "augments": "[]",
+      "charges": 3
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        },
+        {
+          "catalogId": "class.paladino.caminho-montaria-sagrada",
+          "characterId": 7,
+          "createdAt": "2026-12-01T11:00:00.000Z",
+          "id": 40,
+          "modifiers": "[]",
+          "scope": "scene",
+          "source": "power"
+        },
+        {
+          "catalogId": "lanca-ignea-de-aleph",
+          "characterId": 7,
+          "createdAt": "2026-12-01T11:01:00.000Z",
+          "id": 41,
+          "modifiers": "[]",
+          "scope": "sustained",
+          "source": "spell"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T11:01:00.000Z"
+        }
+      ],
+      "effect_cast_augments": [
+        {
+          "augments": "[]",
+          "effectId": 41
+        }
+      ],
+      "effect_charges": [
+        {
+          "effectId": 41,
+          "remaining": 3
+        }
+      ]
+    }
+  },
+  {
+    "kind": "effect-charges-set",
+    "recordedAt": "2026-12-01T11:02:00.000Z",
+    "payload": {
+      "effectId": 41,
+      "remaining": 2
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        },
+        {
+          "catalogId": "class.paladino.caminho-montaria-sagrada",
+          "characterId": 7,
+          "createdAt": "2026-12-01T11:00:00.000Z",
+          "id": 40,
+          "modifiers": "[]",
+          "scope": "scene",
+          "source": "power"
+        },
+        {
+          "catalogId": "lanca-ignea-de-aleph",
+          "characterId": 7,
+          "createdAt": "2026-12-01T11:01:00.000Z",
+          "id": 41,
+          "modifiers": "[]",
+          "scope": "sustained",
+          "source": "spell"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T11:02:00.000Z"
+        }
+      ],
+      "effect_cast_augments": [
+        {
+          "augments": "[]",
+          "effectId": 41
+        }
+      ],
+      "effect_charges": [
+        {
+          "effectId": 41,
+          "remaining": 2
+        }
+      ]
+    }
+  },
+  {
+    "kind": "mounted",
+    "recordedAt": "2026-12-01T11:03:00.000Z",
+    "payload": {
+      "partner": "cavalo",
+      "presenceEffectId": 40
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        },
+        {
+          "catalogId": "class.paladino.caminho-montaria-sagrada",
+          "characterId": 7,
+          "createdAt": "2026-12-01T11:00:00.000Z",
+          "id": 40,
+          "modifiers": "[]",
+          "scope": "scene",
+          "source": "power"
+        },
+        {
+          "catalogId": "lanca-ignea-de-aleph",
+          "characterId": 7,
+          "createdAt": "2026-12-01T11:01:00.000Z",
+          "id": 41,
+          "modifiers": "[]",
+          "scope": "sustained",
+          "source": "spell"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_riding": [
+        {
+          "characterId": 7,
+          "partner": "cavalo",
+          "presenceEffectId": 40
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T11:03:00.000Z"
+        }
+      ],
+      "effect_cast_augments": [
+        {
+          "augments": "[]",
+          "effectId": 41
+        }
+      ],
+      "effect_charges": [
+        {
+          "effectId": 41,
+          "remaining": 2
+        }
+      ]
+    }
+  },
+  {
+    "kind": "dismounted",
+    "recordedAt": "2026-12-01T11:04:00.000Z",
+    "payload": {},
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        },
+        {
+          "catalogId": "class.paladino.caminho-montaria-sagrada",
+          "characterId": 7,
+          "createdAt": "2026-12-01T11:00:00.000Z",
+          "id": 40,
+          "modifiers": "[]",
+          "scope": "scene",
+          "source": "power"
+        },
+        {
+          "catalogId": "lanca-ignea-de-aleph",
+          "characterId": 7,
+          "createdAt": "2026-12-01T11:01:00.000Z",
+          "id": 41,
+          "modifiers": "[]",
+          "scope": "sustained",
+          "source": "spell"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T11:04:00.000Z"
+        }
+      ],
+      "effect_cast_augments": [
+        {
+          "augments": "[]",
+          "effectId": 41
+        }
+      ],
+      "effect_charges": [
+        {
+          "effectId": 41,
+          "remaining": 2
+        }
+      ]
+    }
+  },
+  {
+    "kind": "effects-ended",
+    "recordedAt": "2026-12-01T11:04:00.000Z",
+    "payload": {
+      "ids": [
+        40
+      ]
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        },
+        {
+          "catalogId": "lanca-ignea-de-aleph",
+          "characterId": 7,
+          "createdAt": "2026-12-01T11:01:00.000Z",
+          "id": 41,
+          "modifiers": "[]",
+          "scope": "sustained",
+          "source": "spell"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T11:04:00.000Z"
+        }
+      ],
+      "effect_cast_augments": [
+        {
+          "augments": "[]",
+          "effectId": 41
+        }
+      ],
+      "effect_charges": [
+        {
+          "effectId": 41,
+          "remaining": 2
+        }
+      ]
+    }
+  },
+  {
+    "kind": "effects-expired",
+    "recordedAt": "2026-12-01T11:05:00.000Z",
+    "payload": {
+      "scopes": [
+        "sustained"
+      ],
+      "ids": [
+        41
+      ]
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T11:05:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "conditional-turned-on",
+    "recordedAt": "2026-12-01T12:00:00.000Z",
+    "payload": {
+      "conditional": "ritual"
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_conditionals": [
+        {
+          "characterId": 7,
+          "conditionalId": "ritual"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T12:00:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "conditional-turned-on",
+    "recordedAt": "2026-12-01T12:01:00.000Z",
+    "payload": {
+      "conditional": "desarmado"
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_conditionals": [
+        {
+          "characterId": 7,
+          "conditionalId": "desarmado"
+        },
+        {
+          "characterId": 7,
+          "conditionalId": "ritual"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T12:01:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "conditional-turned-off",
+    "recordedAt": "2026-12-01T12:02:00.000Z",
+    "payload": {
+      "conditional": "ritual"
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_conditionals": [
+        {
+          "characterId": 7,
+          "conditionalId": "desarmado"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T12:02:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "conditionals-expired",
+    "recordedAt": "2026-12-01T12:03:00.000Z",
+    "payload": {
+      "ends": [
+        "turn"
+      ],
+      "conditionals": [
+        "desarmado"
+      ]
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T12:03:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "power-used",
+    "recordedAt": "2026-12-01T12:04:00.000Z",
+    "payload": {
+      "powerId": "class.barbaro.furia",
+      "scope": "scene",
+      "used": 2
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_power_uses": [
+        {
+          "characterId": 7,
+          "powerId": "class.barbaro.furia",
+          "scope": "scene",
+          "used": 2
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T12:04:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "stance-entered",
+    "recordedAt": "2026-12-01T12:05:00.000Z",
+    "payload": {
+      "flag": "furia",
+      "steps": 1,
+      "pmPaid": 2
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_conditionals": [
+        {
+          "characterId": 7,
+          "conditionalId": "flag:furia"
+        }
+      ],
+      "character_power_uses": [
+        {
+          "characterId": 7,
+          "powerId": "class.barbaro.furia",
+          "scope": "scene",
+          "used": 2
+        }
+      ],
+      "character_stances": [
+        {
+          "characterId": 7,
+          "flag": "furia",
+          "pmPaid": 2,
+          "steps": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T12:05:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "stance-left",
+    "recordedAt": "2026-12-01T12:06:00.000Z",
+    "payload": {
+      "flag": "furia"
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_power_uses": [
+        {
+          "characterId": 7,
+          "powerId": "class.barbaro.furia",
+          "scope": "scene",
+          "used": 2
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T12:06:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "stance-entered",
+    "recordedAt": "2026-12-01T12:07:00.000Z",
+    "payload": {
+      "flag": "guarda",
+      "steps": 0,
+      "pmPaid": 0
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_conditionals": [
+        {
+          "characterId": 7,
+          "conditionalId": "flag:guarda"
+        }
+      ],
+      "character_power_uses": [
+        {
+          "characterId": 7,
+          "powerId": "class.barbaro.furia",
+          "scope": "scene",
+          "used": 2
+        }
+      ],
+      "character_stances": [
+        {
+          "characterId": 7,
+          "flag": "guarda",
+          "pmPaid": 0,
+          "steps": 0
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T12:07:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "stances-dropped",
+    "recordedAt": "2026-12-01T12:08:00.000Z",
+    "payload": {
+      "flags": [
+        "guarda"
+      ]
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_power_uses": [
+        {
+          "characterId": 7,
+          "powerId": "class.barbaro.furia",
+          "scope": "scene",
+          "used": 2
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T12:08:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "power-uses-reset",
+    "recordedAt": "2026-12-01T12:08:00.000Z",
+    "payload": {
+      "scope": "scene",
+      "powerIds": [
+        "class.barbaro.furia"
+      ]
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-01T12:08:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "item-added",
+    "recordedAt": "2026-12-02T10:01:00.000Z",
+    "payload": {
+      "item": {
+        "id": 100,
+        "catalogId": "espada-longa",
+        "name": "Espada longa",
+        "quantity": 1,
+        "slots": 1,
+        "improvements": [],
+        "createdAt": "2026-12-02T10:00:00.000Z"
+      }
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_items": [
+        {
+          "catalogId": "espada-longa",
+          "characterId": 7,
+          "createdAt": "2026-12-02T10:00:00.000Z",
+          "equipped": null,
+          "id": 100,
+          "improvements": "[]",
+          "material": null,
+          "name": "Espada longa",
+          "quantity": 1,
+          "slots": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-02T10:01:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "item-quantity-set",
+    "recordedAt": "2026-12-02T10:02:00.000Z",
+    "payload": {
+      "itemId": 100,
+      "quantity": 2
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_items": [
+        {
+          "catalogId": "espada-longa",
+          "characterId": 7,
+          "createdAt": "2026-12-02T10:00:00.000Z",
+          "equipped": null,
+          "id": 100,
+          "improvements": "[]",
+          "material": null,
+          "name": "Espada longa",
+          "quantity": 2,
+          "slots": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-02T10:02:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "item-edited",
+    "recordedAt": "2026-12-02T10:03:00.000Z",
+    "payload": {
+      "itemId": 100,
+      "name": "Lâmina do avô",
+      "quantity": 1,
+      "slots": 1
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_items": [
+        {
+          "catalogId": "espada-longa",
+          "characterId": 7,
+          "createdAt": "2026-12-02T10:00:00.000Z",
+          "equipped": null,
+          "id": 100,
+          "improvements": "[]",
+          "material": null,
+          "name": "Lâmina do avô",
+          "quantity": 1,
+          "slots": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-02T10:03:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "item-equipped",
+    "recordedAt": "2026-12-02T10:04:00.000Z",
+    "payload": {
+      "itemId": 100,
+      "place": "wielded"
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_items": [
+        {
+          "catalogId": "espada-longa",
+          "characterId": 7,
+          "createdAt": "2026-12-02T10:00:00.000Z",
+          "equipped": "wielded",
+          "id": 100,
+          "improvements": "[]",
+          "material": null,
+          "name": "Lâmina do avô",
+          "quantity": 1,
+          "slots": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-02T10:04:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "item-improved",
+    "recordedAt": "2026-12-02T10:05:00.000Z",
+    "payload": {
+      "itemId": 100,
+      "improvements": [
+        "melhoria-injecao-alquimica",
+        "melhoria-harmonizada-arma"
+      ],
+      "material": "mitral"
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_items": [
+        {
+          "catalogId": "espada-longa",
+          "characterId": 7,
+          "createdAt": "2026-12-02T10:00:00.000Z",
+          "equipped": "wielded",
+          "id": 100,
+          "improvements": "[\"melhoria-injecao-alquimica\",\"melhoria-harmonizada-arma\"]",
+          "material": "mitral",
+          "name": "Lâmina do avô",
+          "quantity": 1,
+          "slots": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-02T10:05:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "improvement-choice-set",
+    "recordedAt": "2026-12-02T10:06:00.000Z",
+    "payload": {
+      "itemId": 100,
+      "improvementId": "melhoria-harmonizada-arma",
+      "choice": "encanto-tumular"
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_item_improvement_choices": [
+        {
+          "choice": "encanto-tumular",
+          "improvementId": "melhoria-harmonizada-arma",
+          "itemId": 100
+        }
+      ],
+      "character_items": [
+        {
+          "catalogId": "espada-longa",
+          "characterId": 7,
+          "createdAt": "2026-12-02T10:00:00.000Z",
+          "equipped": "wielded",
+          "id": 100,
+          "improvements": "[\"melhoria-injecao-alquimica\",\"melhoria-harmonizada-arma\"]",
+          "material": "mitral",
+          "name": "Lâmina do avô",
+          "quantity": 1,
+          "slots": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-02T10:06:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "dose-loaded",
+    "recordedAt": "2026-12-02T10:07:00.000Z",
+    "payload": {
+      "itemId": 100,
+      "doseId": 1,
+      "catalogId": "oleo-de-veneno"
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_item_doses": [
+        {
+          "catalogId": "oleo-de-veneno",
+          "id": 1,
+          "itemId": 100
+        }
+      ],
+      "character_item_improvement_choices": [
+        {
+          "choice": "encanto-tumular",
+          "improvementId": "melhoria-harmonizada-arma",
+          "itemId": 100
+        }
+      ],
+      "character_items": [
+        {
+          "catalogId": "espada-longa",
+          "characterId": 7,
+          "createdAt": "2026-12-02T10:00:00.000Z",
+          "equipped": "wielded",
+          "id": 100,
+          "improvements": "[\"melhoria-injecao-alquimica\",\"melhoria-harmonizada-arma\"]",
+          "material": "mitral",
+          "name": "Lâmina do avô",
+          "quantity": 1,
+          "slots": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-02T10:07:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "dose-spent",
+    "recordedAt": "2026-12-02T10:08:00.000Z",
+    "payload": {
+      "itemId": 100,
+      "doseId": 1
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_item_improvement_choices": [
+        {
+          "choice": "encanto-tumular",
+          "improvementId": "melhoria-harmonizada-arma",
+          "itemId": 100
+        }
+      ],
+      "character_items": [
+        {
+          "catalogId": "espada-longa",
+          "characterId": 7,
+          "createdAt": "2026-12-02T10:00:00.000Z",
+          "equipped": "wielded",
+          "id": 100,
+          "improvements": "[\"melhoria-injecao-alquimica\",\"melhoria-harmonizada-arma\"]",
+          "material": "mitral",
+          "name": "Lâmina do avô",
+          "quantity": 1,
+          "slots": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-02T10:08:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "dose-returned",
+    "recordedAt": "2026-12-02T10:09:00.000Z",
+    "payload": {
+      "itemId": 100,
+      "doseId": 2,
+      "catalogId": "oleo-de-veneno"
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_item_doses": [
+        {
+          "catalogId": "oleo-de-veneno",
+          "id": 2,
+          "itemId": 100
+        }
+      ],
+      "character_item_improvement_choices": [
+        {
+          "choice": "encanto-tumular",
+          "improvementId": "melhoria-harmonizada-arma",
+          "itemId": 100
+        }
+      ],
+      "character_items": [
+        {
+          "catalogId": "espada-longa",
+          "characterId": 7,
+          "createdAt": "2026-12-02T10:00:00.000Z",
+          "equipped": "wielded",
+          "id": 100,
+          "improvements": "[\"melhoria-injecao-alquimica\",\"melhoria-harmonizada-arma\"]",
+          "material": "mitral",
+          "name": "Lâmina do avô",
+          "quantity": 1,
+          "slots": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-02T10:09:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "item-improved",
+    "recordedAt": "2026-12-02T10:10:00.000Z",
+    "payload": {
+      "itemId": 100,
+      "improvements": [
+        "melhoria-injecao-alquimica"
+      ],
+      "material": "mitral",
+      "droppedChoices": [
+        "melhoria-harmonizada-arma"
+      ]
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_item_doses": [
+        {
+          "catalogId": "oleo-de-veneno",
+          "id": 2,
+          "itemId": 100
+        }
+      ],
+      "character_items": [
+        {
+          "catalogId": "espada-longa",
+          "characterId": 7,
+          "createdAt": "2026-12-02T10:00:00.000Z",
+          "equipped": "wielded",
+          "id": 100,
+          "improvements": "[\"melhoria-injecao-alquimica\"]",
+          "material": "mitral",
+          "name": "Lâmina do avô",
+          "quantity": 1,
+          "slots": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-02T10:10:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "item-enchanted",
+    "recordedAt": "2026-12-02T10:11:00.000Z",
+    "payload": {
+      "itemId": 100,
+      "enchants": [
+        "anticriatura",
+        "formidavel"
+      ],
+      "choices": {
+        "anticriatura": "morto-vivo"
+      }
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_item_doses": [
+        {
+          "catalogId": "oleo-de-veneno",
+          "id": 2,
+          "itemId": 100
+        }
+      ],
+      "character_item_enchant_choices": [
+        {
+          "choice": "morto-vivo",
+          "enchantId": "anticriatura",
+          "itemId": 100
+        }
+      ],
+      "character_item_enchants": [
+        {
+          "enchantId": "anticriatura",
+          "itemId": 100
+        },
+        {
+          "enchantId": "formidavel",
+          "itemId": 100
+        }
+      ],
+      "character_items": [
+        {
+          "catalogId": "espada-longa",
+          "characterId": 7,
+          "createdAt": "2026-12-02T10:00:00.000Z",
+          "equipped": "wielded",
+          "id": 100,
+          "improvements": "[\"melhoria-injecao-alquimica\"]",
+          "material": "mitral",
+          "name": "Lâmina do avô",
+          "quantity": 1,
+          "slots": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-02T10:11:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "item-resized",
+    "recordedAt": "2026-12-02T10:12:00.000Z",
+    "payload": {
+      "itemId": 100,
+      "oversized": true,
+      "slots": 2
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_item_doses": [
+        {
+          "catalogId": "oleo-de-veneno",
+          "id": 2,
+          "itemId": 100
+        }
+      ],
+      "character_item_enchant_choices": [
+        {
+          "choice": "morto-vivo",
+          "enchantId": "anticriatura",
+          "itemId": 100
+        }
+      ],
+      "character_item_enchants": [
+        {
+          "enchantId": "anticriatura",
+          "itemId": 100
+        },
+        {
+          "enchantId": "formidavel",
+          "itemId": 100
+        }
+      ],
+      "character_items": [
+        {
+          "catalogId": "espada-longa",
+          "characterId": 7,
+          "createdAt": "2026-12-02T10:00:00.000Z",
+          "equipped": "wielded",
+          "id": 100,
+          "improvements": "[\"melhoria-injecao-alquimica\"]",
+          "material": "mitral",
+          "name": "Lâmina do avô",
+          "quantity": 1,
+          "slots": 2
+        }
+      ],
+      "character_oversized_weapons": [
+        {
+          "itemId": 100
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-02T10:12:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "item-choice-set",
+    "recordedAt": "2026-12-02T10:13:00.000Z",
+    "payload": {
+      "itemId": 100,
+      "choice": "khalmyr"
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_item_choices": [
+        {
+          "choice": "khalmyr",
+          "itemId": 100
+        }
+      ],
+      "character_item_doses": [
+        {
+          "catalogId": "oleo-de-veneno",
+          "id": 2,
+          "itemId": 100
+        }
+      ],
+      "character_item_enchant_choices": [
+        {
+          "choice": "morto-vivo",
+          "enchantId": "anticriatura",
+          "itemId": 100
+        }
+      ],
+      "character_item_enchants": [
+        {
+          "enchantId": "anticriatura",
+          "itemId": 100
+        },
+        {
+          "enchantId": "formidavel",
+          "itemId": 100
+        }
+      ],
+      "character_items": [
+        {
+          "catalogId": "espada-longa",
+          "characterId": 7,
+          "createdAt": "2026-12-02T10:00:00.000Z",
+          "equipped": "wielded",
+          "id": 100,
+          "improvements": "[\"melhoria-injecao-alquimica\"]",
+          "material": "mitral",
+          "name": "Lâmina do avô",
+          "quantity": 1,
+          "slots": 2
+        }
+      ],
+      "character_oversized_weapons": [
+        {
+          "itemId": 100
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-02T10:13:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "item-made-by-owner",
+    "recordedAt": "2026-12-02T10:14:00.000Z",
+    "payload": {
+      "itemId": 100,
+      "made": true
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "character_item_choices": [
+        {
+          "choice": "khalmyr",
+          "itemId": 100
+        }
+      ],
+      "character_item_doses": [
+        {
+          "catalogId": "oleo-de-veneno",
+          "id": 2,
+          "itemId": 100
+        }
+      ],
+      "character_item_enchant_choices": [
+        {
+          "choice": "morto-vivo",
+          "enchantId": "anticriatura",
+          "itemId": 100
+        }
+      ],
+      "character_item_enchants": [
+        {
+          "enchantId": "anticriatura",
+          "itemId": 100
+        },
+        {
+          "enchantId": "formidavel",
+          "itemId": 100
+        }
+      ],
+      "character_item_made_by_owner": [
+        {
+          "itemId": 100
+        }
+      ],
+      "character_items": [
+        {
+          "catalogId": "espada-longa",
+          "characterId": 7,
+          "createdAt": "2026-12-02T10:00:00.000Z",
+          "equipped": "wielded",
+          "id": 100,
+          "improvements": "[\"melhoria-injecao-alquimica\"]",
+          "material": "mitral",
+          "name": "Lâmina do avô",
+          "quantity": 1,
+          "slots": 2
+        }
+      ],
+      "character_oversized_weapons": [
+        {
+          "itemId": 100
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-02T10:14:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "item-removed",
+    "recordedAt": "2026-12-02T10:15:00.000Z",
+    "payload": {
+      "itemId": 100
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "manual.temp-mp",
+          "characterId": 7,
+          "createdAt": "2026-12-01T09:01:00.000Z",
+          "id": 32,
+          "modifiers": "[{\"target\":{\"k\":\"tempMp\"},\"amount\":1,\"bonusType\":\"untyped\"}]",
+          "scope": "day",
+          "source": "rule"
+        }
+      ],
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "inconsciente"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-02T10:15:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "character-born",
+    "recordedAt": "2026-12-03T10:00:00.000Z",
+    "payload": {
+      "rows": [
+        {
+          "table": "characters",
+          "key": {
+            "id": 9
+          },
+          "row": {
+            "id": 9,
+            "name": "Lin",
+            "updatedAt": "2026-12-03T10:00:00.000Z"
+          }
+        },
+        {
+          "table": "character_races",
+          "key": {
+            "characterId": 9,
+            "race": "humano"
+          },
+          "row": {
+            "characterId": 9,
+            "race": "humano"
+          }
+        }
+      ]
+    },
+    "after": {
+      "character_races": [
+        {
+          "characterId": 9,
+          "race": "humano"
+        }
+      ],
+      "characters": [
+        {
+          "id": 9,
+          "name": "Lin",
+          "updatedAt": "2026-12-03T10:00:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "character-copied",
+    "recordedAt": "2026-12-03T10:01:00.000Z",
+    "payload": {
+      "rows": [
+        {
+          "table": "characters",
+          "key": {
+            "id": 10
+          },
+          "row": {
+            "id": 10,
+            "name": "Lin",
+            "sourceCharacterId": 9,
+            "updatedAt": "2026-12-03T10:01:00.000Z"
+          }
+        },
+        {
+          "table": "character_races",
+          "key": {
+            "characterId": 10,
+            "race": "humano"
+          },
+          "row": {
+            "characterId": 10,
+            "race": "humano"
+          }
+        }
+      ]
+    },
+    "after": {
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-03T10:01:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "spell-learned",
+    "recordedAt": "2026-12-04T10:00:30.000Z",
+    "payload": {
+      "spellId": 40,
+      "catalogId": "bola-de-fogo",
+      "learnedAt": "2026-12-04T10:00:00.000Z"
+    },
+    "after": {
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 0
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-04T10:00:30.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "spell-learned",
+    "recordedAt": "2026-12-04T10:01:30.000Z",
+    "payload": {
+      "spellId": 41,
+      "catalogId": "luz",
+      "learnedAt": "2026-12-04T10:01:00.000Z"
+    },
+    "after": {
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 0
+        },
+        {
+          "catalogSpellId": "luz",
+          "characterId": 10,
+          "id": 41,
+          "learnedAt": "2026-12-04T10:01:00.000Z",
+          "prepared": 0
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-04T10:01:30.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "spell-memorized",
+    "recordedAt": "2026-12-04T10:02:30.000Z",
+    "payload": {
+      "spellId": 40,
+      "memorized": true
+    },
+    "after": {
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        },
+        {
+          "catalogSpellId": "luz",
+          "characterId": 10,
+          "id": 41,
+          "learnedAt": "2026-12-04T10:01:00.000Z",
+          "prepared": 0
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-04T10:02:30.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "spell-forgotten",
+    "recordedAt": "2026-12-04T10:03:30.000Z",
+    "payload": {
+      "spellId": 41
+    },
+    "after": {
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-04T10:03:30.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "custom-expertise-added",
+    "recordedAt": "2026-12-04T10:04:30.000Z",
+    "payload": {
+      "expertiseId": 50,
+      "name": "Ferreiro",
+      "attribute": "strength"
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "strength",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 1
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-04T10:04:30.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "expertise-training-set",
+    "recordedAt": "2026-12-04T10:05:30.000Z",
+    "payload": {
+      "expertiseId": 50,
+      "trained": false
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "strength",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-04T10:05:30.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "expertise-attribute-set",
+    "recordedAt": "2026-12-04T10:06:30.000Z",
+    "payload": {
+      "expertiseId": 50,
+      "attribute": "dexterity"
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-04T10:06:30.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "custom-expertise-added",
+    "recordedAt": "2026-12-04T10:07:30.000Z",
+    "payload": {
+      "expertiseId": 51,
+      "name": "Marinheiro",
+      "attribute": "wisdom"
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        },
+        {
+          "attribute": "wisdom",
+          "characterId": 10,
+          "custom": 1,
+          "id": 51,
+          "name": "Marinheiro",
+          "trained": 1
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-04T10:07:30.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "custom-expertise-removed",
+    "recordedAt": "2026-12-04T10:08:30.000Z",
+    "payload": {
+      "expertiseId": 51
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-04T10:08:30.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "wild-shape-taken",
+    "recordedAt": "2026-12-05T10:00:00.000Z",
+    "payload": {
+      "form": "felino",
+      "tier": "basica",
+      "damageType": "corte",
+      "pmPaid": 3,
+      "second": "urso",
+      "weaponFrom": "urso"
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "character_wild_shape": [
+        {
+          "characterId": 10,
+          "damageType": "corte",
+          "form": "felino",
+          "movement": "",
+          "pmPaid": 3,
+          "tier": "basica"
+        }
+      ],
+      "character_wild_shape_primal": [
+        {
+          "characterId": 10,
+          "secondForm": "urso",
+          "sizeFrom": "",
+          "weaponFrom": "urso"
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-05T10:00:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "wild-shape-taken",
+    "recordedAt": "2026-12-05T10:01:00.000Z",
+    "payload": {
+      "form": "lobo",
+      "tier": "basica",
+      "damageType": "perfuracao",
+      "pmPaid": 3
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "character_wild_shape": [
+        {
+          "characterId": 10,
+          "damageType": "perfuracao",
+          "form": "lobo",
+          "movement": "",
+          "pmPaid": 3,
+          "tier": "basica"
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-05T10:01:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "wild-shape-taken",
+    "recordedAt": "2026-12-05T10:02:00.000Z",
+    "payload": {
+      "form": "felino",
+      "tier": "basica",
+      "damageType": "corte",
+      "pmPaid": 3,
+      "second": "urso"
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "character_wild_shape": [
+        {
+          "characterId": 10,
+          "damageType": "corte",
+          "form": "felino",
+          "movement": "",
+          "pmPaid": 3,
+          "tier": "basica"
+        }
+      ],
+      "character_wild_shape_primal": [
+        {
+          "characterId": 10,
+          "secondForm": "urso",
+          "sizeFrom": "",
+          "weaponFrom": ""
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-05T10:02:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "wild-shape-reverted",
+    "recordedAt": "2026-12-05T10:03:00.000Z",
+    "payload": {},
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-05T10:03:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "wild-shape-taken",
+    "recordedAt": "2026-12-05T10:04:00.000Z",
+    "payload": {
+      "form": "lobo",
+      "tier": "basica",
+      "damageType": "impacto",
+      "pmPaid": 3
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "character_wild_shape": [
+        {
+          "characterId": 10,
+          "damageType": "impacto",
+          "form": "lobo",
+          "movement": "",
+          "pmPaid": 3,
+          "tier": "basica"
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-05T10:04:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "wild-shape-left",
+    "recordedAt": "2026-12-05T10:05:00.000Z",
+    "payload": {},
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-05T10:05:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "granted-powers-set",
+    "recordedAt": "2026-12-05T10:06:00.000Z",
+    "payload": {
+      "powers": [
+        {
+          "id": 60,
+          "powerId": "dom-da-verdade"
+        },
+        {
+          "id": 61,
+          "powerId": "coragem-total"
+        }
+      ]
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_granted_powers": [
+        {
+          "characterId": 10,
+          "id": 60,
+          "powerId": "dom-da-verdade"
+        },
+        {
+          "characterId": 10,
+          "id": 61,
+          "powerId": "coragem-total"
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-05T10:06:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "granted-powers-set",
+    "recordedAt": "2026-12-05T10:07:00.000Z",
+    "payload": {
+      "powers": [
+        {
+          "id": 62,
+          "powerId": "espada-justiceira"
+        }
+      ]
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_granted_powers": [
+        {
+          "characterId": 10,
+          "id": 62,
+          "powerId": "espada-justiceira"
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-05T10:07:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "class-entered",
+    "recordedAt": "2026-12-06T10:00:00.000Z",
+    "payload": {
+      "class": "Guerreiro",
+      "row": {
+        "id": 70,
+        "kind": "class",
+        "ref": "Guerreiro"
+      },
+      "level": 1
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_granted_powers": [
+        {
+          "characterId": 10,
+          "id": 62,
+          "powerId": "espada-justiceira"
+        }
+      ],
+      "character_level_choices": [
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 70,
+          "kind": "class",
+          "level": null,
+          "pick": "",
+          "ref": "Guerreiro"
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "level": 1,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-06T10:00:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "class-level-set",
+    "recordedAt": "2026-12-06T10:01:00.000Z",
+    "payload": {
+      "class": "Guerreiro",
+      "added": [
+        {
+          "id": 71,
+          "kind": "class",
+          "ref": "Guerreiro"
+        }
+      ],
+      "level": 2
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_granted_powers": [
+        {
+          "characterId": 10,
+          "id": 62,
+          "powerId": "espada-justiceira"
+        }
+      ],
+      "character_level_choices": [
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 70,
+          "kind": "class",
+          "level": null,
+          "pick": "",
+          "ref": "Guerreiro"
+        },
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 71,
+          "kind": "class",
+          "level": null,
+          "pick": "",
+          "ref": "Guerreiro"
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "level": 2,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-06T10:01:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "level-choices-placed",
+    "recordedAt": "2026-12-06T10:02:00.000Z",
+    "payload": {
+      "created": [
+        {
+          "id": 72,
+          "level": 1,
+          "kind": "automatic",
+          "ref": "class.guerreiro.ataque-especial"
+        }
+      ],
+      "placed": [
+        {
+          "id": 70,
+          "level": 1
+        },
+        {
+          "id": 71,
+          "level": 2
+        }
+      ]
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_granted_powers": [
+        {
+          "characterId": 10,
+          "id": 62,
+          "powerId": "espada-justiceira"
+        }
+      ],
+      "character_level_choices": [
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 70,
+          "kind": "class",
+          "level": 1,
+          "pick": "",
+          "ref": "Guerreiro"
+        },
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 71,
+          "kind": "class",
+          "level": 2,
+          "pick": "",
+          "ref": "Guerreiro"
+        },
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 72,
+          "kind": "automatic",
+          "level": 1,
+          "pick": "",
+          "ref": "class.guerreiro.ataque-especial"
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "level": 2,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-06T10:02:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "power-choices-set",
+    "recordedAt": "2026-12-06T10:03:00.000Z",
+    "payload": {
+      "added": [
+        {
+          "id": 73,
+          "kind": "pick",
+          "ref": "class.guerreiro.poder",
+          "pick": "strength"
+        }
+      ]
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_granted_powers": [
+        {
+          "characterId": 10,
+          "id": 62,
+          "powerId": "espada-justiceira"
+        }
+      ],
+      "character_level_choices": [
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 70,
+          "kind": "class",
+          "level": 1,
+          "pick": "",
+          "ref": "Guerreiro"
+        },
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 71,
+          "kind": "class",
+          "level": 2,
+          "pick": "",
+          "ref": "Guerreiro"
+        },
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 72,
+          "kind": "automatic",
+          "level": 1,
+          "pick": "",
+          "ref": "class.guerreiro.ataque-especial"
+        },
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 73,
+          "kind": "pick",
+          "level": null,
+          "pick": "strength",
+          "ref": "class.guerreiro.poder"
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "level": 2,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-06T10:03:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "level-choice-swapped",
+    "recordedAt": "2026-12-06T10:04:00.000Z",
+    "payload": {
+      "removedIds": [
+        73
+      ],
+      "added": [
+        {
+          "id": 74,
+          "level": 2,
+          "kind": "pick",
+          "ref": "class.guerreiro.poder",
+          "pick": "dexterity"
+        }
+      ]
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_granted_powers": [
+        {
+          "characterId": 10,
+          "id": 62,
+          "powerId": "espada-justiceira"
+        }
+      ],
+      "character_level_choices": [
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 70,
+          "kind": "class",
+          "level": 1,
+          "pick": "",
+          "ref": "Guerreiro"
+        },
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 71,
+          "kind": "class",
+          "level": 2,
+          "pick": "",
+          "ref": "Guerreiro"
+        },
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 72,
+          "kind": "automatic",
+          "level": 1,
+          "pick": "",
+          "ref": "class.guerreiro.ataque-especial"
+        },
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 74,
+          "kind": "pick",
+          "level": 2,
+          "pick": "dexterity",
+          "ref": "class.guerreiro.poder"
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "level": 2,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-06T10:04:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "level-lowered",
+    "recordedAt": "2026-12-06T10:05:00.000Z",
+    "payload": {
+      "removedIds": [
+        74,
+        71
+      ],
+      "level": 1
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_granted_powers": [
+        {
+          "characterId": 10,
+          "id": 62,
+          "powerId": "espada-justiceira"
+        }
+      ],
+      "character_level_choices": [
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 70,
+          "kind": "class",
+          "level": 1,
+          "pick": "",
+          "ref": "Guerreiro"
+        },
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 72,
+          "kind": "automatic",
+          "level": 1,
+          "pick": "",
+          "ref": "class.guerreiro.ataque-especial"
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "level": 1,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-06T10:05:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "class-left",
+    "recordedAt": "2026-12-06T10:06:00.000Z",
+    "payload": {
+      "class": "Guerreiro",
+      "rowId": 70,
+      "level": 0
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_granted_powers": [
+        {
+          "characterId": 10,
+          "id": 62,
+          "powerId": "espada-justiceira"
+        }
+      ],
+      "character_level_choices": [
+        {
+          "characterId": 10,
+          "estimated": 0,
+          "id": 72,
+          "kind": "automatic",
+          "level": 1,
+          "pick": "",
+          "ref": "class.guerreiro.ataque-especial"
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "level": 0,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-06T10:06:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "level-choices-placed",
+    "recordedAt": "2026-12-06T10:07:00.000Z",
+    "payload": {
+      "removedIds": [
+        72
+      ]
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_granted_powers": [
+        {
+          "characterId": 10,
+          "id": 62,
+          "powerId": "espada-justiceira"
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "characters": [
+        {
+          "id": 10,
+          "level": 0,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "updatedAt": "2026-12-06T10:07:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "attributes-set",
+    "recordedAt": "2026-12-07T10:00:00.000Z",
+    "payload": {
+      "strength": 3,
+      "dexterity": 2,
+      "constitution": 1,
+      "intelligence": 0,
+      "wisdom": 1,
+      "charisma": -1
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_granted_powers": [
+        {
+          "characterId": 10,
+          "id": 62,
+          "powerId": "espada-justiceira"
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "characters": [
+        {
+          "charisma": -1,
+          "constitution": 1,
+          "dexterity": 2,
+          "id": 10,
+          "intelligence": 0,
+          "level": 0,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "strength": 3,
+          "updatedAt": "2026-12-07T10:00:00.000Z",
+          "wisdom": 1
+        }
+      ]
+    }
+  },
+  {
+    "kind": "tibar-set",
+    "recordedAt": "2026-12-07T10:01:00.000Z",
+    "payload": {
+      "tibar": 125.5
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_granted_powers": [
+        {
+          "characterId": 10,
+          "id": 62,
+          "powerId": "espada-justiceira"
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "characters": [
+        {
+          "charisma": -1,
+          "constitution": 1,
+          "dexterity": 2,
+          "id": 10,
+          "intelligence": 0,
+          "level": 0,
+          "name": "Lin",
+          "sourceCharacterId": 9,
+          "strength": 3,
+          "tibar": 125.5,
+          "updatedAt": "2026-12-07T10:01:00.000Z",
+          "wisdom": 1
+        }
+      ]
+    }
+  },
+  {
+    "kind": "proficiencies-set",
+    "recordedAt": "2026-12-07T10:02:00.000Z",
+    "payload": {
+      "proficiencies": [
+        "escudos",
+        "armaduras-pesadas"
+      ]
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_granted_powers": [
+        {
+          "characterId": 10,
+          "id": 62,
+          "powerId": "espada-justiceira"
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "characters": [
+        {
+          "charisma": -1,
+          "constitution": 1,
+          "dexterity": 2,
+          "id": 10,
+          "intelligence": 0,
+          "level": 0,
+          "name": "Lin",
+          "proficiencies": "[\"escudos\",\"armaduras-pesadas\"]",
+          "sourceCharacterId": 9,
+          "strength": 3,
+          "tibar": 125.5,
+          "updatedAt": "2026-12-07T10:02:00.000Z",
+          "wisdom": 1
+        }
+      ]
+    }
+  },
+  {
+    "kind": "sheet-choices-set",
+    "recordedAt": "2026-12-07T10:03:00.000Z",
+    "payload": {
+      "god": "khalmyr",
+      "originChoices": "[\"a\"]"
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_granted_powers": [
+        {
+          "characterId": 10,
+          "id": 62,
+          "powerId": "espada-justiceira"
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "characters": [
+        {
+          "charisma": -1,
+          "constitution": 1,
+          "dexterity": 2,
+          "god": "khalmyr",
+          "id": 10,
+          "intelligence": 0,
+          "level": 0,
+          "name": "Lin",
+          "originChoices": "[\"a\"]",
+          "proficiencies": "[\"escudos\",\"armaduras-pesadas\"]",
+          "sourceCharacterId": 9,
+          "strength": 3,
+          "tibar": 125.5,
+          "updatedAt": "2026-12-07T10:03:00.000Z",
+          "wisdom": 1
+        }
+      ]
+    }
+  },
+  {
+    "kind": "sheet-choices-set",
+    "recordedAt": "2026-12-07T10:04:00.000Z",
+    "payload": {
+      "classChoices": "{}"
+    },
+    "after": {
+      "character_expertises": [
+        {
+          "attribute": "dexterity",
+          "characterId": 10,
+          "custom": 1,
+          "id": 50,
+          "name": "Ferreiro",
+          "trained": 0
+        }
+      ],
+      "character_granted_powers": [
+        {
+          "characterId": 10,
+          "id": 62,
+          "powerId": "espada-justiceira"
+        }
+      ],
+      "character_races": [
+        {
+          "characterId": 10,
+          "race": "humano"
+        }
+      ],
+      "character_spells": [
+        {
+          "catalogSpellId": "bola-de-fogo",
+          "characterId": 10,
+          "id": 40,
+          "learnedAt": "2026-12-04T10:00:00.000Z",
+          "prepared": 1
+        }
+      ],
+      "characters": [
+        {
+          "charisma": -1,
+          "classChoices": "{}",
+          "constitution": 1,
+          "dexterity": 2,
+          "god": "khalmyr",
+          "id": 10,
+          "intelligence": 0,
+          "level": 0,
+          "name": "Lin",
+          "originChoices": "[\"a\"]",
+          "proficiencies": "[\"escudos\",\"armaduras-pesadas\"]",
+          "sourceCharacterId": 9,
+          "strength": 3,
+          "tibar": 125.5,
+          "updatedAt": "2026-12-07T10:04:00.000Z",
+          "wisdom": 1
+        }
+      ]
+    }
+  }
+]

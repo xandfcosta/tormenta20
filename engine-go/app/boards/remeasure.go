@@ -23,11 +23,6 @@ func (bs *Store) RemeasureCharacter(ctx context.Context, sessionID, characterID 
 	if movement.Squares <= 0 {
 		return nil
 	}
-	// A GRAVAÇÃO É DO STORE, e nunca da unidade que o contexto carrega: quem chama é o aviso de que
-	// a ficha mudou, que pode sair DEPOIS do commit de uma unidade cujo contexto ainda leva o
-	// escritor dela — e gravar por uma transação fechada falha. Zerar a chave devolve o
-	// `snapshotsFor` ao escritor do store.
-	ctx = context.WithValue(ctx, snapshotsKey{}, BoardSnapshots(nil))
 	open, err := bs.OpenBoards(ctx, sessionID)
 	if err != nil {
 		return err
@@ -57,7 +52,7 @@ func (bs *Store) RemeasureCharacter(ctx context.Context, sessionID, characterID 
 // personagem, lidas do banco numa consulta. Não pede trava nenhuma: quem pergunta pode estar dentro
 // da trava da sessão (o aviso de depois do commit).
 func (bs *Store) SessionsWithPieceOf(ctx context.Context, characterID int64) ([]int64, error) {
-	rows, err := bs.q.ListLiveOpenBoards(ctx)
+	rows, err := bs.gestureTx.Queries(ctx).ListLiveOpenBoards(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("ler os tabuleiros abertos: %w", err)
 	}

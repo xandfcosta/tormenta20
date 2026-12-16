@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -25,10 +24,5 @@ func (p Plays) ChangeMoney(
 	if refusal != "" {
 		return fmt.Errorf("%s", refusal)
 	}
-	if err := p.queries.SetCharacterTibar(ctx, sqlcgen.SetCharacterTibarParams{
-		Tibar: balance, UpdatedAt: dbvalue.NowISO(), ID: row.ID,
-	}); err != nil {
-		return fmt.Errorf("gravar o dinheiro da ficha %d: %w", row.ID, err)
-	}
-	return nil
+	return sheet.SetTibar(ctx, p.gestureTx.Queries(ctx), row, balance)
 }

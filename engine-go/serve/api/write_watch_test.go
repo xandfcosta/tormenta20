@@ -16,6 +16,7 @@ import (
 	sqlite3 "modernc.org/sqlite/lib"
 
 	"t20engine/infra/events"
+	"t20engine/infra/journal"
 )
 
 // TODA GRAVAÇÃO QUE A MESA MOSTRA PUBLICA O EVENTO DELA (ALE-639).
@@ -54,6 +55,9 @@ type writeWatch struct {
 	// desde que o primeiro abriu: aí a gravação e o evento não dizem de quem são, e a janela não é julgada.
 	inFlight   int
 	overlapped bool
+	// unjournaled são as tabelas de projeção que um commit da janela gravou sem fato
+	// (ver journal_watch_test.go).
+	unjournaled []string
 }
 
 var (
@@ -71,6 +75,7 @@ var unseenTables = map[string]string{
 	"account_invite_uses":  "o convite de cadastro",
 	"goose_db_version":     "as migrações",
 	"sqlite_sequence":      "o contador interno do SQLite",
+	"facts":                "o diário: quem acorda a Mesa é o evento do gesto, e o fato só se grava junto",
 	"campaign_items":       "a emenda do catálogo: muda o livro da campanha, e a ficha recalcula ao ser lida",
 }
 
@@ -102,11 +107,23 @@ func newWriteWatch(t *testing.T, path string) *writeWatch {
 
 // observe pendura os ganchos numa conexão do pool. A linha gravada fica PENDENTE na conexão até a
 // transação dela fechar: o commit a conta, e o rollback a esquece — o ritual que falha e desfaz a cobrança
-// gravou e voltou atrás, e não mudou nada que a Mesa mostre.
+// gravou e voltou atrás, e não mudou nada que a Mesa mostre. O ponto de retorno desfeito esquece o que se
+// gravou depois dele, pela mesma razão (ver savepoint_watch_test.go).
 func (w *writeWatch) observe(conn sqlite.HookRegisterer) {
-	var pending []tableWrite
-	unknown := map[string]bool{}
+	var txLog connectionLog
 	conn.RegisterPreUpdateHook(func(data sqlite.SQLitePreUpdateData) {
+		// A TABELA TEMPORÁRIA não é do app: é por ela que chega o aviso do ponto de retorno (ver
+		// savepoint_watch_test.go).
+		if data.DatabaseName == "temp" {
+			// O `New` escreve no próprio elemento da fatia, e não através de um ponteiro passado nele.
+			step := make([]any, 1)
+			if data.TableName == savepointMarks && data.Op == sqlite3.SQLITE_INSERT && data.New(step...) == nil {
+				if value, ok := step[0].(int64); ok {
+					txLog.step(journal.SavepointStep(value))
+				}
+			}
+			return
+		}
 		columns := w.columns[data.TableName]
 		values := make([]any, len(columns))
 		if data.Op == sqlite3.SQLITE_DELETE {
@@ -116,43 +133,53 @@ func (w *writeWatch) observe(conn sqlite.HookRegisterer) {
 		}
 		// A REGRAVAÇÃO IGUAL não é mudança: o `UPDATE` que põe na linha o que ela já tinha não muda nada que
 		// a Mesa mostre, e não deve evento a ninguém.
+		var before []any
 		if data.Op == sqlite3.SQLITE_UPDATE {
-			before := make([]any, len(columns))
+			before = make([]any, len(columns))
 			_ = data.Old(before...)
 			if reflect.DeepEqual(before, values) {
 				return
 			}
 		}
-		row := map[string]int64{}
-		for i, column := range columns {
-			if id, ok := values[i].(int64); ok {
-				row[column] = id
-			}
-		}
-		write, seen := targetOf(data.TableName, row, columns)
-		switch {
-		case !seen:
-		case write.table == "":
-			unknown[data.TableName] = true
-		default:
-			pending = append(pending, write)
-		}
+		txLog.rows = append(txLog.rows, observedRow{
+			table: data.TableName, columns: columns, before: before, values: values,
+			died: data.Op == sqlite3.SQLITE_DELETE,
+		})
 	})
 	conn.RegisterCommitHook(func() int32 {
+		var pending []tableWrite
+		var commit unjournaledCommit
+		unknown := map[string]bool{}
+		for _, row := range txLog.rows {
+			commit.see(row.table, row.columns, row.before, row.values, row.died)
+			ids := map[string]int64{}
+			for i, column := range row.columns {
+				if id, ok := row.values[i].(int64); ok {
+					ids[column] = id
+				}
+			}
+			write, seen := targetOf(row.table, ids, row.columns)
+			switch {
+			case !seen:
+			case write.table == "":
+				unknown[row.table] = true
+			default:
+				pending = append(pending, write)
+			}
+		}
+		txLog = connectionLog{}
 		w.mu.Lock()
+		defer w.mu.Unlock()
 		if w.inFlight > 0 {
 			w.writes = append(w.writes, pending...)
+			w.unjournaled = append(w.unjournaled, commit.unjournaled()...)
 			for table := range unknown {
 				w.unknown[table] = true
 			}
 		}
-		w.mu.Unlock()
-		pending, unknown = nil, map[string]bool{}
 		return 0
 	})
-	conn.RegisterRollbackHook(func() {
-		pending, unknown = nil, map[string]bool{}
-	})
+	conn.RegisterRollbackHook(func() { txLog = connectionLog{} })
 }
 
 // targetOf diz que alvo a linha gravada toca. `seen` falso é a tabela que a Mesa não mostra; `seen`
@@ -208,9 +235,13 @@ func (w *writeWatch) everyRequest(next http.Handler) http.Handler {
 			return
 		}
 		w.begin()
-		next.ServeHTTP(rw, r)
-		for _, violation := range w.check(r.Method, r.URL.Path) {
+		next.ServeHTTP(rw, r.WithContext(journal.WithSavepointObserver(r.Context(), w.markSavepoint)))
+		unannounced, unjournaled := w.check(r.Method, r.URL.Path)
+		for _, violation := range unannounced {
 			recordViolation(violation)
+		}
+		for _, violation := range unjournaled {
+			recordJournalViolation(violation)
 		}
 	})
 }
@@ -228,7 +259,7 @@ func (w *writeWatch) begin() {
 	w.inFlight++
 	alone := w.inFlight == 1
 	if alone {
-		w.writes, w.overlapped = nil, false
+		w.writes, w.unjournaled, w.overlapped = nil, nil, false
 	} else {
 		w.overlapped = true
 	}
@@ -250,11 +281,14 @@ func (w *writeWatch) drain() []events.Target {
 	}
 }
 
-// numberInPath troca os ids do endereço por `{n}`, para a mesma rota contar uma vez.
-var numberInPath = regexp.MustCompile(`/(\d+|[0-9a-f]{8}-[0-9a-f-]{27}|[a-z-]+-dmv[0-9a-z]+)(/|$)`)
+// numberInPath troca os ids do endereço por `{n}`, para a mesma rota contar uma vez. Os ids da regra e da
+// melhoria da mesa são o RELÓGIO em base 36 depois do prefixo, e casam pelo prefixo: casar pelo começo do
+// relógio (já foi `dmv`) deixava de casar quando ele virava, e a mesma rota passava a contar uma vez por id.
+var numberInPath = regexp.MustCompile(`/(\d+|[0-9a-f]{8}-[0-9a-f-]{27}|(?:regra|melhoria-da-mesa)-[0-9a-z]+)(/|$)`)
 
-// check fecha a janela e devolve o que gravou sem avisar.
-func (w *writeWatch) check(method, path string) []string {
+// check fecha a janela e devolve o que gravou sem avisar e, à parte, a projeção gravada sem fato (ver
+// journal_watch_test.go): cada guarda tem a própria linha de base.
+func (w *writeWatch) check(method, path string) (unannounced, unjournaled []string) {
 	published := w.drain()
 	w.mu.Lock()
 	w.inFlight--
@@ -263,13 +297,13 @@ func (w *writeWatch) check(method, path string) []string {
 	// perde cobertura por isso: os mesmos gestos passam em série pelos outros testes.
 	if w.overlapped {
 		if w.inFlight == 0 {
-			w.writes, w.unknown = nil, map[string]bool{}
+			w.writes, w.unknown, w.unjournaled = nil, map[string]bool{}, nil
 		}
 		w.mu.Unlock()
-		return nil
+		return nil, nil
 	}
-	writes, unknown := w.writes, w.unknown
-	w.writes, w.unknown = nil, map[string]bool{}
+	writes, unknown, projections := w.writes, w.unknown, w.unjournaled
+	w.writes, w.unknown, w.unjournaled = nil, map[string]bool{}, nil
 	w.mu.Unlock()
 	var violations []string
 	route := method + " " + numberInPath.ReplaceAllString(numberInPath.ReplaceAllString(strings.SplitN(path, "?", 2)[0], "/{id}$2"), "/{id}$2")
@@ -284,7 +318,7 @@ func (w *writeWatch) check(method, path string) []string {
 		violations = append(violations, fmt.Sprintf("%s grava em %s sem publicar o evento do alvo dela (%s; publicou %s)",
 			route, write.table, write.describe(), describeTargets(published)))
 	}
-	return violations
+	return violations, unjournaledViolations(route, projections)
 }
 
 func (w tableWrite) describe() string {
@@ -337,13 +371,24 @@ func violationKey(v string) string {
 func reportWriteWatch(code int) int {
 	watchViolationsM.Lock()
 	defer watchViolationsM.Unlock()
-	// A suíte FILTRADA (`-run`) não exercita tudo: ela não pode dizer que um par da base saiu. Só a
-	// rodada inteira julga a linha de base.
+	return judgeBaseline(code, watchViolations, violationKey, writeWatchBaseline,
+		"TestEveryWriteTheTableShowsPublishesItsEvent",
+		"gravações que a Mesa mostra não publicaram o evento delas, e a tela de quem está "+
+			"na Mesa ficaria parada (ver o cabeçalho de write_watch_test.go)")
+}
+
+// judgeBaseline confronta as violações de uma rodada com a linha de base de um guarda: reprova a violação
+// NOVA e a linha da base que deixou de violar, porque a base só encolhe. `keyOf` tira da violação o detalhe
+// que muda de rodada para rodada, e a chave é o que a base guarda.
+//
+// A suíte FILTRADA (`-run`) não exercita tudo: ela não pode dizer que um par da base saiu. Só a rodada
+// inteira julga a linha de base.
+func judgeBaseline(code int, violations map[string]bool, keyOf func(string) string, path, test, freshMeaning string) int {
 	if filtered() {
 		return code
 	}
 	baseline := map[string]bool{}
-	if raw, err := os.ReadFile(writeWatchBaseline); err == nil {
+	if raw, err := os.ReadFile(path); err == nil {
 		for _, line := range strings.Split(string(raw), "\n") {
 			if line = strings.TrimSpace(line); line != "" && !strings.HasPrefix(line, "#") {
 				baseline[line] = true
@@ -352,8 +397,8 @@ func reportWriteWatch(code int) int {
 	}
 	var fresh, stale []string
 	violated := map[string]bool{}
-	for v := range watchViolations {
-		key := violationKey(v)
+	for v := range violations {
+		key := keyOf(v)
 		violated[key] = true
 		if !baseline[key] {
 			fresh = append(fresh, v)
@@ -369,17 +414,16 @@ func reportWriteWatch(code int) int {
 	}
 	sort.Strings(fresh)
 	sort.Strings(stale)
-	fmt.Fprintf(os.Stderr, "\n--- FAIL: TestEveryWriteTheTableShowsPublishesItsEvent\n")
+	fmt.Fprintf(os.Stderr, "\n--- FAIL: %s\n", test)
 	if len(fresh) > 0 {
-		fmt.Fprintf(os.Stderr, "    %d gravações que a Mesa mostra não publicaram o evento delas, e a tela de quem está "+
-			"na Mesa ficaria parada (ver o cabeçalho de write_watch_test.go):\n", len(fresh))
+		fmt.Fprintf(os.Stderr, "    %d %s:\n", len(fresh), freshMeaning)
 		for _, v := range fresh {
 			fmt.Fprintf(os.Stderr, "    %s\n", v)
 		}
 	}
 	if len(stale) > 0 {
 		fmt.Fprintf(os.Stderr, "    %d linhas de %s deixaram de violar: tire-as de lá (a base só encolhe):\n",
-			len(stale), writeWatchBaseline)
+			len(stale), path)
 		for _, v := range stale {
 			fmt.Fprintf(os.Stderr, "    %s\n", v)
 		}
@@ -430,14 +474,14 @@ func TestEveryWriteTheTableShowsPublishesItsEvent(t *testing.T) {
 
 	watch.begin()
 	write()
-	if got := watch.check("POST", "/sonda"); len(got) != 1 || !strings.Contains(got[0], "grava em characters") {
+	if got, _ := watch.check("POST", "/sonda"); len(got) != 1 || !strings.Contains(got[0], "grava em characters") {
 		t.Errorf("a ficha gravada sem evento deu %q; o detector devia acusá-la", got)
 	}
 
 	watch.begin()
 	write()
 	f.s.bus.Publish(events.CharacterChanged{CharacterID: f.charID})
-	if got := watch.check("POST", "/sonda"); len(got) != 0 {
+	if got, _ := watch.check("POST", "/sonda"); len(got) != 0 {
 		t.Errorf("a ficha gravada COM o evento dela foi acusada: %q", got)
 	}
 
@@ -445,17 +489,17 @@ func TestEveryWriteTheTableShowsPublishesItsEvent(t *testing.T) {
 	watch.begin()
 	watch.begin()
 	write()
-	if got := watch.check("POST", "/sonda"); len(got) != 0 {
+	if got, _ := watch.check("POST", "/sonda"); len(got) != 0 {
 		t.Errorf("a janela que se sobrepôs a outra foi julgada, e a gravação pode ser da outra: %q", got)
 	}
-	if got := watch.check("POST", "/sonda"); len(got) != 0 {
+	if got, _ := watch.check("POST", "/sonda"); len(got) != 0 {
 		t.Errorf("a última janela de uma sobreposição foi julgada: %q", got)
 	}
 
 	// Acabada a sobreposição, o pedido sozinho volta a ser julgado.
 	watch.begin()
 	write()
-	if got := watch.check("POST", "/sonda"); len(got) != 1 {
+	if got, _ := watch.check("POST", "/sonda"); len(got) != 1 {
 		t.Errorf("depois da sobreposição, a ficha gravada sem evento deu %q; o detector devia acusá-la", got)
 	}
 }

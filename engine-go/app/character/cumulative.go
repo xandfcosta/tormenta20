@@ -8,8 +8,6 @@ import (
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/dbvalue"
-	"t20engine/infra/db/sqlcgen"
 )
 
 // O BÔNUS CUMULATIVO DE CENA (p42).
@@ -22,7 +20,7 @@ import (
 // já funciona. O efeito carrega os próprios modificadores em JSON, então o +N
 // chega ao ataque e ao dano pelo mesmo cano que uma poção; o `UNIQUE
 // (characterId, catalogId, scope)` faz do incremento um upsert; a aba Efeitos
-// já desenha o que está em curso; e o `DeleteEffectsByScope('scene')` do
+// já desenha o que está em curso; e o `sheet.ExpireEffects(…, "scene")` do
 // encerrar cena já o varre. Uma coluna nova teria de reaprender as quatro
 // coisas.
 
@@ -53,11 +51,11 @@ func (p Plays) BumpCumulativeBonus(
 	if len(fired) == 0 {
 		return nil
 	}
-	row, err := p.queries.GetCharacter(ctx, characterID)
+	row, err := p.gestureTx.Queries(ctx).GetCharacter(ctx, characterID)
 	if err != nil {
 		return fmt.Errorf("carregar o personagem %d para subir o bônus cumulativo: %w", characterID, err)
 	}
-	dto, err := sheet.Load(ctx, p.queries, p.catalogs, row)
+	dto, err := sheet.Load(ctx, p.gestureTx.Queries(ctx), p.catalogs, row)
 	if err != nil {
 		return fmt.Errorf("montar a ficha %d para subir o bônus cumulativo: %w", characterID, err)
 	}
@@ -147,9 +145,9 @@ func (p Plays) raiseOne(ctx context.Context, dto sheet.CharacterDTO, spec book.A
 			Gained: nextGained,
 		})
 	}
-	if _, err := p.queries.UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
-		Characterid: dto.ID, Source: "power", Catalogid: spec.ID, Scope: "scene",
-		Modifiers: sheet.StoredModifiersJSON(mods), Createdat: dbvalue.NowISO(),
+	if _, err := sheet.ApplyEffect(ctx, p.gestureTx.Queries(ctx), dto.ID, sheet.EffectLine{
+		Source: "power", CatalogID: spec.ID, Scope: "scene",
+		Modifiers: sheet.StoredModifiersJSON(mods),
 	}); err != nil {
 		return fmt.Errorf("gravar o bônus cumulativo de %q em +%d: %w", spec.ID, amount+step, err)
 	}
@@ -166,7 +164,7 @@ func (p Plays) raiseOne(ctx context.Context, dto sheet.CharacterDTO, spec book.A
 func (p Plays) cumulativeNow(
 	ctx context.Context, characterID int64, catalogID string,
 ) (amount, gained int, err error) {
-	effects, err := p.queries.ListActiveEffectsByCharacter(ctx, characterID)
+	effects, err := p.gestureTx.Queries(ctx).ListActiveEffectsByCharacter(ctx, characterID)
 	if err != nil {
 		return 0, 0, fmt.Errorf("ler os efeitos da ficha %d: %w", characterID, err)
 	}

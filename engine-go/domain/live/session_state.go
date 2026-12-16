@@ -1,12 +1,13 @@
 package live
 
 import (
-	"fmt"
 	"sort"
 	"strings"
 
 	"golang.org/x/text/collate"
 	"golang.org/x/text/language"
+
+	"t20engine/infra/parts"
 )
 
 // InitiativeMaxEntries é o teto de combatentes numa fila só: guarda contra um
@@ -62,11 +63,11 @@ type InitiativeEntry struct {
 // e depois do Reset). É a forma persistida em `Session.runtimeState` e a que sai
 // no evento `session-state`.
 type SessionRuntimeState struct {
-	// Seq é a ORDEM da mutação que produziu este instantâneo. Não exportado de
-	// propósito: é metadado de transporte e não pode entrar no fio. O
-	// `encoding/json` ignora campo não exportado, e o `CloneState` o carrega de
-	// graça porque copia a struct inteira.
-	Seq        uint64
+	// Seq é a ORDEM da mutação que produziu este instantâneo. É metadado de
+	// transporte, e fica fora do JSON: não vai ao fio, não se grava na sessão e
+	// não entra na gênese. Exportado só porque quem o carimba é o store, de fora
+	// do pacote; o `CloneState` o carrega de graça porque copia a struct inteira.
+	Seq        uint64            `json:"-"`
 	Initiative []InitiativeEntry `json:"initiative"`
 	Round      int               `json:"round"`
 	TurnIndex  int               `json:"turnIndex"`
@@ -165,6 +166,14 @@ func turnEntryID(st *SessionRuntimeState) string {
 	return st.Initiative[st.TurnIndex].ID
 }
 
+// EntryOnTurn é a linha de quem está na vez, ou nil quando não há ninguém. Ela aponta para a fila, e é só para ler.
+func (st *SessionRuntimeState) EntryOnTurn() *InitiativeEntry {
+	if st.TurnIndex < 0 || st.TurnIndex >= len(st.Initiative) {
+		return nil
+	}
+	return &st.Initiative[st.TurnIndex]
+}
+
 // restoreTurn devolve o turnIndex à linha que estava na vez antes da reordenação.
 func restoreTurn(st *SessionRuntimeState, id string) {
 	if id == "" {
@@ -175,19 +184,10 @@ func restoreTurn(st *SessionRuntimeState, id string) {
 	}
 }
 
-// AddEntry acrescenta um combatente (o id sai do `newID`), reordena e preserva
-// quem está na vez. Falha quando a fila está cheia.
+// AddEntry acrescenta um combatente: decide a entrada (ver `JoinQueue`) e a
+// aplica. Falha quando a fila está cheia.
 func AddEntry(st *SessionRuntimeState, input InitiativeEntry, newID func() string) error {
-	if len(st.Initiative) >= InitiativeMaxEntries {
-		return fmt.Errorf("Initiative tracker is full (max %d entries)", InitiativeMaxEntries)
-	}
-	onTurn := turnEntryID(st)
-	input.Label = numberedLabel(st, input.Label)
-	input.ID = newID()
-	st.Initiative = append(st.Initiative, input)
-	sortInitiative(st)
-	restoreTurn(st, onTurn)
-	return nil
+	return AppliedTo(st)(JoinQueue(st, input, newID))
 }
 
 // numberedLabel numera o REPETIDO na fila: o segundo Ogro entra como "Ogro 2".
@@ -224,108 +224,22 @@ func numberedLabel(st *SessionRuntimeState, label string) string {
 	return NextInstanceLabelAmong(used, label)
 }
 
-// UpsertCharacterEntry acrescenta a linha do personagem ou — se ele já está na
-// fila — atualiza só a iniciativa dele, que é a rerrolagem, mantendo os PV/PM do
-// meio do combate.
+// UpsertCharacterEntry põe o personagem na fila ou rerrola a iniciativa dele
+// (ver `JoinQueueAsCharacter`).
 func UpsertCharacterEntry(st *SessionRuntimeState, input InitiativeEntry, newID func() string) error {
-	idx := -1
-	if input.CharacterID != nil {
-		for i := range st.Initiative {
-			if st.Initiative[i].CharacterID != nil && *st.Initiative[i].CharacterID == *input.CharacterID {
-				idx = i
-				break
-			}
-		}
-	}
-	if idx < 0 {
-		return AddEntry(st, input, newID)
-	}
-	onTurn := turnEntryID(st)
-	st.Initiative[idx].Initiative = input.Initiative
-	sortInitiative(st)
-	restoreTurn(st, onTurn)
-	return nil
+	return AppliedTo(st)(JoinQueueAsCharacter(st, input, newID))
 }
 
-// UpdateEntry aplica um patch parcial numa linha. Só reordena (preservando quem
-// está na vez) quando a iniciativa muda.
+// UpdateEntry decide e aplica um patch parcial numa linha (ver `PatchEntry`).
 func UpdateEntry(st *SessionRuntimeState, entryID string, patch EntryPatch) error {
-	idx := FindEntryIndex(st, entryID)
-	if idx < 0 {
-		return fmt.Errorf("Entry %s not found", entryID)
-	}
-	e := &st.Initiative[idx]
-	if patch.Label != nil {
-		e.Label = *patch.Label
-	}
-	if patch.Type != nil {
-		e.Type = *patch.Type
-	}
-	if patch.CharacterID != nil {
-		e.CharacterID = patch.CharacterID
-	}
-	if patch.HpCurrent != nil {
-		e.HpCurrent = patch.HpCurrent
-	}
-	if patch.HpMax != nil {
-		e.HpMax = patch.HpMax
-	}
-	if patch.MpCurrent != nil {
-		e.MpCurrent = patch.MpCurrent
-	}
-	if patch.MpMax != nil {
-		e.MpMax = patch.MpMax
-	}
-	if patch.MpHidden != nil {
-		e.MpHidden = patch.MpHidden
-	}
-	if patch.HpHidden != nil {
-		e.HpHidden = patch.HpHidden
-	}
-	if patch.CreatureID != nil {
-		e.CreatureID = patch.CreatureID
-	}
-	if patch.Conditions != nil {
-		e.Conditions = *patch.Conditions
-	}
-	if patch.Initiative != nil {
-		e.Initiative = *patch.Initiative
-		onTurn := turnEntryID(st)
-		sortInitiative(st)
-		restoreTurn(st, onTurn)
-	}
-	return nil
+	return AppliedTo(st)(PatchEntry(st, entryID, patch))
 }
 
-// RemoveEntry tira uma linha e conserta o turnIndex: desloca para a esquerda
-// quando sai alguém antes da vez, e vira a rodada quando quem estava na vez era
-// o último.
+// RemoveEntry decide e aplica a saída de uma linha da fila (ver `LeaveQueue`).
 func RemoveEntry(st *SessionRuntimeState, entryID string) error {
-	idx := FindEntryIndex(st, entryID)
-	if idx < 0 {
-		return fmt.Errorf("Entry %s not found", entryID)
-	}
-	st.Initiative = append(st.Initiative[:idx], st.Initiative[idx+1:]...)
-	if len(st.Initiative) == 0 {
-		st.TurnIndex = -1
-		return nil
-	}
-	if idx < st.TurnIndex {
-		st.TurnIndex--
-	} else if idx == st.TurnIndex && st.TurnIndex >= len(st.Initiative) {
-		st.TurnIndex = 0
-		st.Round++
-		tickHazardClocks(st, +1)
-	}
-	return nil
+	return AppliedTo(st)(LeaveQueue(st, entryID))
 }
 
-// AdvanceTurn passa a vez, dando a volta no índice 0 e somando uma rodada. Do
-// pré-combate (turnIndex -1) ele põe o primeiro na vez sem somar rodada.
-//
-// Sem CENA não avança. A guarda não é defensiva: ela é o que dá ao estado uma
-// direção única — turno só existe dentro de cena —, e é dela que o
-// `parseRuntimeBlob` tira o direito de deduzir a cena de um turno em curso.
 // CloneState copia o estado para o broadcast: as entradas vão por VALOR e a
 // fatia é recriada. Os vitais `*int64` são compartilhados mas nunca mutados no
 // lugar (patch e delta sempre atribuem ponteiro novo), então o instantâneo é
@@ -334,6 +248,14 @@ func RemoveEntry(st *SessionRuntimeState, entryID string) error {
 // Por VALOR e não campo a campo: listar campos é uma lista que envelhece, e o
 // campo novo que ficasse de fora continuaria compilando e passaria a zerar o
 // valor em silêncio — na cópia que vai para o fio e para o banco.
+// FillEmptyQueue põe a fila vazia como `[]`, e não `nil`: o JSON gravado, o do fluxo e o do diário dizem
+// `"initiative":[]` do mesmo jeito, e o gesto que não mudou nada não regrava a sessão.
+func (st *SessionRuntimeState) FillEmptyQueue() {
+	if st.Initiative == nil {
+		st.Initiative = []InitiativeEntry{}
+	}
+}
+
 func CloneState(s *SessionRuntimeState) *SessionRuntimeState {
 	out := *s
 	out.Initiative = make([]InitiativeEntry, len(s.Initiative))
@@ -453,18 +375,6 @@ func StateForViewer(role string, st *SessionRuntimeState, own map[int64]bool) *S
 	return redactForViewer(st, own)
 }
 
-// ResetInitiative esvazia a fila e desliga a CENA junto: reiniciar é voltar ao
-// ponto de partida, e o ponto de partida é fora de cena com a fila vazia. Deixar
-// a cena ligada aqui produziria o estado "em cena, ninguém na fila" sem ninguém
-// ter pedido por ele.
-func ResetInitiative(st *SessionRuntimeState) {
-	st.Initiative = []InitiativeEntry{}
-	st.Round = 0
-	st.TurnIndex = -1
-	st.TurnsTaken = 0
-	st.Scene = nil
-}
-
 func PtrInt64(v int64) *int64 { return &v }
 
 func DerefOr(p *int64, def int64) int64 {
@@ -472,4 +382,14 @@ func DerefOr(p *int64, def int64) int64 {
 		return def
 	}
 	return *p
+}
+
+// DetachedState é uma cópia que não divide NADA com o original. O `CloneState` copia só a fila, e a cena, o
+// ataque pendente e as listas continuam apontando para o mesmo lugar: mudar a cópia mudaria o original, e a
+// gênese que o diário grava.
+func DetachedState(st *SessionRuntimeState) *SessionRuntimeState {
+	out := parts.Detached(st)
+	out.FillEmptyQueue()
+	out.Seq = st.Seq
+	return out
 }

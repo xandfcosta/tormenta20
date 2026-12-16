@@ -2,8 +2,6 @@ package character
 
 import (
 	"context"
-	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -11,7 +9,6 @@ import (
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -63,28 +60,19 @@ func (p Plays) DeliverItem(ctx context.Context, characterID int64, d Delivery) (
 	if err := p.deliveryImprovementsFit(ctx, characterID, *catalog, d.Improvements); err != nil {
 		return "", err
 	}
-	improvements, err := json.Marshal(append([]string{}, d.Improvements...))
-	if err != nil {
-		return "", fmt.Errorf("escrever as melhorias de %q: %w", name, err)
-	}
 	// O espólio do livro sem nome nem melhoria é a mesma linha que o jogador poria, e soma na que já
 	// existe como a dele soma; o renomeado ou melhorado é uma peça só.
 	plain := name == catalog.Name && len(d.Improvements) == 0 && catalog.StacksInTheBag()
-	err = p.inTx(ctx, "entregar "+name, func(q *sqlcgen.Queries) error {
+	err := p.inTx(ctx, "entregar "+name, func(ctx context.Context, q *sqlcgen.Queries) error {
 		if plain {
 			summed, err := addOneToPlainLine(ctx, q, characterID, *catalog)
 			if err != nil || summed {
 				return err
 			}
 		}
-		if _, err := q.CreateItem(ctx, sqlcgen.CreateItemParams{
-			Characterid:  characterID,
-			Catalogid:    sql.NullString{String: catalog.ID, Valid: true},
-			Name:         name,
-			Quantity:     1,
-			Slots:        catalog.Slots,
-			Improvements: string(improvements),
-			Createdat:    dbvalue.NowISO(),
+		if _, err := sheet.AddItem(ctx, q, characterID, sheet.ItemRow{
+			CatalogID: &catalog.ID, Name: name, Quantity: 1, Slots: catalog.Slots,
+			Improvements: append([]string{}, d.Improvements...),
 		}); err != nil {
 			return fmt.Errorf("entregar %q a %d: %w", name, characterID, err)
 		}
@@ -153,9 +141,9 @@ func (p Plays) deliveryImprovementsFit(ctx context.Context, characterID int64, c
 
 // characterRuleset é o livro com as emendas da mesa do personagem: é nele que moram as melhorias da mesa.
 func (p Plays) characterRuleset(ctx context.Context, characterID int64) (*engine.Ruleset, error) {
-	row, err := p.queries.GetCharacter(ctx, characterID)
+	row, err := p.gestureTx.Queries(ctx).GetCharacter(ctx, characterID)
 	if err != nil {
 		return nil, fmt.Errorf("ler o personagem %d: %w", characterID, err)
 	}
-	return sheet.RulesetFor(ctx, p.queries, p.catalogs, row.CampaignId)
+	return sheet.RulesetFor(ctx, p.gestureTx.Queries(ctx), p.catalogs, row.CampaignId)
 }

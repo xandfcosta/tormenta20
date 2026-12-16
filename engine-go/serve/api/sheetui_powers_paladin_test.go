@@ -24,7 +24,7 @@ func paladinWithCharisma(t *testing.T, level int64) (sceneFixture, int64) {
 	f := sceneFixture{s: s, gm: seedUser(t, s, "mestre@t.com"), player: seedUser(t, s, "jogador@t.com")}
 	f.campaignID = seedCampaign(t, s, f.gm)
 	f.sessionID = seedSession(t, s, f.campaignID)
-	id, err := f.s.sceneCore().Queries().CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
+	id, err := f.s.queries.CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
 		OwnerId: f.player, Name: "Devota", Origin: "batedor", Level: level,
 		Strength: 3, Dexterity: 1, Constitution: 2, Intelligence: 0, Wisdom: 1, Charisma: 3,
 		Size: "Médio", Displacement: 9,
@@ -35,12 +35,13 @@ func paladinWithCharisma(t *testing.T, level int64) (sceneFixture, int64) {
 		t.Fatalf("semear a paladina: %v", err)
 	}
 	seedClasse(t, f.s, id, "Paladino", level)
+	seedMember(t, f.s, f.campaignID, id)
+	f.charID = id
+	recordGenesisOf(t, f.s, id)
 	arrangePools(t, f.s, id, func(pools sheet.Pools) (sheet.Pools, error) {
 		pools.HpCurrent, pools.MpCurrent = pools.HpMax, pools.MpMax
 		return pools, nil
 	})
-	seedMember(t, f.s, f.campaignID, id)
-	f.charID = id
 	return f, id
 }
 

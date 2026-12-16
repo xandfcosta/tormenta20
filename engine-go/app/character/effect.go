@@ -9,7 +9,6 @@ import (
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -42,12 +41,12 @@ func (p Plays) ApplySpellBuff(ctx context.Context, characterID int64, spellID, d
 		}
 		scope = asked.Stored()
 	}
-	if _, err := writeSpellEffect(ctx, p.queries, characterID, spellID, spellEffectWrite{
-		Scope: scope, Modifiers: engine.ModifiersFromBook(spell.Buff.Modifiers),
-	}); err != nil {
+	return p.inTx(ctx, "aplicar "+spell.Name, func(ctx context.Context, q *sqlcgen.Queries) error {
+		_, err := writeSpellEffect(ctx, q, characterID, spellID, spellEffectWrite{
+			Scope: scope, Modifiers: engine.ModifiersFromBook(spell.Buff.Modifiers),
+		})
 		return err
-	}
-	return nil
+	})
 }
 
 // ApplyTempHpPool liga uma reserva de PV temporários.
@@ -65,15 +64,14 @@ func (p Plays) ApplySpellBuff(ctx context.Context, characterID int64, spellID, d
 func (p Plays) ApplyTempHpPool(
 	ctx context.Context, characterID int64, source, catalogID, scope string, howMuch int, note string,
 ) (sheet.EffectDTO, error) {
-	eff, err := p.queries.UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
-		Characterid: characterID, Source: source, Catalogid: catalogID, Scope: scope,
+	eff, err := sheet.ApplyEffect(ctx, p.gestureTx.Queries(ctx), characterID, sheet.EffectLine{
+		Source: source, CatalogID: catalogID, Scope: scope,
 		Modifiers: sheet.TempPoolColumn(sheet.TempHpTarget, howMuch, note),
-		Createdat: dbvalue.NowISO(),
 	})
 	if err != nil {
 		return sheet.EffectDTO{}, fmt.Errorf("gravar a poça de %d PV temporários de %q: %w", howMuch, catalogID, err)
 	}
-	return effectFrom(eff), nil
+	return eff, nil
 }
 
 // ApplyTempPool liga a reserva que a concessão dá — de PV ou de PM, pelo `Kind` dela —
@@ -86,15 +84,14 @@ func (p Plays) ApplyTempPool(
 	if grant.Kind != book.GrantTempMP {
 		return p.ApplyTempHpPool(ctx, characterID, source, catalogID, grant.Scope, howMuch, "PV temporários")
 	}
-	eff, err := p.queries.UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
-		Characterid: characterID, Source: source, Catalogid: catalogID, Scope: grant.Scope,
+	eff, err := sheet.ApplyEffect(ctx, p.gestureTx.Queries(ctx), characterID, sheet.EffectLine{
+		Source: source, CatalogID: catalogID, Scope: grant.Scope,
 		Modifiers: sheet.TempPoolColumn(sheet.TempMpTarget, howMuch, "PM temporários"),
-		Createdat: dbvalue.NowISO(),
 	})
 	if err != nil {
 		return sheet.EffectDTO{}, fmt.Errorf("gravar a poça de %d PM temporários de %q: %w", howMuch, catalogID, err)
 	}
-	return effectFrom(eff), nil
+	return eff, nil
 }
 
 // GrantAmount é quanto a concessão dá a esta ficha, pela conta do verbete
@@ -103,7 +100,7 @@ func (p Plays) GrantAmount(ctx context.Context, row sqlcgen.Character, grant boo
 	if p.catalogs == nil {
 		return 0, false
 	}
-	computed, err := sheet.LoadAndCompute(ctx, p.queries, p.catalogs, row)
+	computed, err := sheet.LoadAndCompute(ctx, p.gestureTx.Queries(ctx), p.catalogs, row)
 	if err != nil {
 		return 0, false
 	}
@@ -125,7 +122,7 @@ func (p Plays) TempHpAmount(ctx context.Context, row sqlcgen.Character, attribut
 	if p.catalogs == nil {
 		return 0, false
 	}
-	computed, err := sheet.LoadAndCompute(ctx, p.queries, p.catalogs, row)
+	computed, err := sheet.LoadAndCompute(ctx, p.gestureTx.Queries(ctx), p.catalogs, row)
 	if err != nil {
 		return 0, false
 	}
@@ -134,11 +131,4 @@ func (p Plays) TempHpAmount(ctx context.Context, row sqlcgen.Character, attribut
 		return 0, false
 	}
 	return int(row.Level) + attr.Total, true
-}
-
-func effectFrom(e sqlcgen.UpsertActiveEffectRow) sheet.EffectDTO {
-	return sheet.EffectDTO{
-		ID: e.ID, CatalogID: e.Catalogid, Scope: e.Scope,
-		Modifiers: sheet.StoredModifiersOf(e.Modifiers), CreatedAt: e.Createdat,
-	}
 }

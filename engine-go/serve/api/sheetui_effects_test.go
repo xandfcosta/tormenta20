@@ -6,11 +6,12 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
+	"testing"
+
 	"t20engine/app/character"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
-	"testing"
 )
 
 func effectScreen(t *testing.T, f sceneFixture, id int64) string {
@@ -28,7 +29,7 @@ func effect(t *testing.T, f sceneFixture, id int64, path string) *responseRecord
 
 func conditions(t *testing.T, f sceneFixture, id int64) []string {
 	t.Helper()
-	got, err := f.s.sceneCore().Queries().ListCharacterActiveConditions(context.Background(), id)
+	got, err := f.s.queries.ListCharacterActiveConditions(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler as condições do personagem: %v", err)
 	}
@@ -100,7 +101,7 @@ func TestTheSheetDoesNotMarkOverloadedByHand(t *testing.T) {
 	if got := conditions(t, f, id); len(got) != 0 {
 		t.Fatalf("a recusa gravou assim mesmo: %v", got)
 	}
-	if err := sheet.ChangeConditions(t.Context(), f.s.sceneCore().Queries(), id, []string{"sobrecarregado"}, nil); err != nil {
+	if err := markConditions(t, f.s, id, []string{"sobrecarregado"}...); err != nil {
 		t.Fatalf("gravar a marca antiga: %v", err)
 	}
 	if refusal := sceneRefusal(effect(t, f, id, "condicao/sobrecarregado").Body); refusal != "" {
@@ -120,7 +121,7 @@ func TestTheSheetDoesNotMarkOverloadedByHand(t *testing.T) {
 func TestAnEffectFromAnotherSheetCannotBeEnded(t *testing.T) {
 	f, mine := fighterFixture(t)
 	other := seedCharacterAtLevel(t, f.s, f.player, "Vizinho", "Guerreiro", 1, 0, 0)
-	foreign, err := f.s.sceneCore().Queries().CreateActiveEffect(context.Background(), sqlcgen.CreateActiveEffectParams{
+	foreign, err := f.s.queries.CreateActiveEffect(context.Background(), sqlcgen.CreateActiveEffectParams{
 		Characterid: other, Catalogid: "armadura-arcana", Scope: "scene",
 		Modifiers: "[]", Createdat: dbvalue.NowISO(),
 	})
@@ -132,7 +133,7 @@ func TestAnEffectFromAnotherSheetCannotBeEnded(t *testing.T) {
 	if refusal := sceneRefusal(rec.Body); refusal == "" {
 		t.Error("encerrei o efeito de outro personagem pela minha ficha")
 	}
-	if _, err := f.s.sceneCore().Queries().GetActiveEffectMeta(context.Background(), foreign.ID); err != nil {
+	if _, err := f.s.queries.GetActiveEffectMeta(context.Background(), foreign.ID); err != nil {
 		t.Error("o efeito alheio foi apagado assim mesmo")
 	}
 }
@@ -346,11 +347,11 @@ func TestThePlayerCannotEnterAStanceThroughTheSituationalSwitch(t *testing.T) {
 func offeredSituationalKey(t *testing.T, f sceneFixture, id int64) string {
 	t.Helper()
 	ctx := context.Background()
-	row, err := f.s.sceneCore().Queries().GetCharacter(ctx, id)
+	row, err := f.s.queries.GetCharacter(ctx, id)
 	if err != nil {
 		t.Fatalf("ler a linha da ficha %d: %v", id, err)
 	}
-	dto, err := sheet.Load(ctx, f.s.sceneCore().Queries(), f.s.catalogs, row)
+	dto, err := sheet.Load(ctx, f.s.queries, f.s.catalogs, row)
 	if err != nil {
 		t.Fatalf("montar a ficha %d: %v", id, err)
 	}

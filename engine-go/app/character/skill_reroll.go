@@ -48,7 +48,7 @@ func rerollOffersOf(dto sheet.CharacterDTO, target book.SkillSpendTarget) []book
 func (p Plays) RerollSkillTest(
 	ctx context.Context, row sqlcgen.Character, test live.SkillTestRoll, key string, d20 *int,
 ) (live.SkillTestRoll, error) {
-	dto, err := sheet.Load(ctx, p.queries, p.catalogs, row)
+	dto, err := sheet.Load(ctx, p.gestureTx.Queries(ctx), p.catalogs, row)
 	if err != nil {
 		return test, fmt.Errorf("carregar a ficha de %s: %w", row.Name, err)
 	}
@@ -84,7 +84,7 @@ func (p Plays) RerollSkillTest(
 	test.ByHand = d20 != nil
 	test.Rerolls = append(slices.Clone(test.Rerolls), reroll)
 	if offer.PM > 0 {
-		if err := p.inTx(ctx, "pagar o rolar de novo de "+skill, func(q *sqlcgen.Queries) error {
+		if err := p.inTx(ctx, "pagar o rolar de novo de "+skill, func(ctx context.Context, q *sqlcgen.Queries) error {
 			return chargeMp(ctx, q, p.catalogs, row, offer.PM)
 		}); err != nil {
 			return test, err

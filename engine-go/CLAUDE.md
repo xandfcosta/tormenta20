@@ -54,6 +54,9 @@ engine-go/
 │   ├── httpio/   a borda HTTP: responder, ler corpo, comprimir
 │   ├── wire/     a fronteira SEM transporte — é o que o domain alcança
 │   ├── events/   o barramento tipado
+│   ├── journal/  o diário (grava os fatos de uma linha do tempo e os lê de volta) e a
+│   │             transação do gesto; está aqui para a ficha, no `domain`, gravar o fato dela
+│   ├── parts/    o que mudou entre dois estados, para o fato de resultado do diário
 │   └── secret/   o sorteio do token que alguém recebe por link
 ├── convention/ os guardas que não são de pacote nenhum
 ├── parity/     os oráculos de ficha
@@ -73,8 +76,8 @@ de uma linha não vira caso de uso por mudar de pasta.
 - **O `domain/board` tem ZERO toques de persistência** (o `boundary_test.go`
   proíbe o `sqlcgen`); quem carrega, chama a regra e grava é o `app/boards`.
 - **O que sobra em `domain/` é regra PÚBLICA**: as mutações dos stores
-  (`AddToken`, `AdvanceTurn`, `PatchEntryVitals`…) recebem e devolvem estado,
-  sem travar nem gravar.
+  (`AddToken`, `PassTurn`, `SetEntryVitals`…) recebem o estado e devolvem o
+  estado ou os fatos que decidiram, sem travar nem gravar.
 - **As recusas são TIPADAS** (`ErrNotFound`, `ErrForbidden`, `ErrRefused`),
   nunca número de HTTP, que prenderia o caso de uso a um transporte.
 - **A TRANSAÇÃO é daqui, sempre**: é o contorno do gesto (ou as campanhas mudam

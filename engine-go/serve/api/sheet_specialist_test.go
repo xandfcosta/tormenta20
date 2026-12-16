@@ -43,6 +43,7 @@ func specialist(t *testing.T, intelligence int64) (sceneFixture, int64) {
 	seedPericia(t, f.s, id, "Acrobacia", "dexterity", true)
 	seedPericia(t, f.s, id, "Diplomacia", "charisma", false)
 	f.charID = id
+	recordGenesisOf(t, f.s, id)
 	return f, id
 }
 

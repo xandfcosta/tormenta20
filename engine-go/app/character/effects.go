@@ -10,7 +10,6 @@ import (
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -34,7 +33,7 @@ func (p Plays) TouchVital(
 	if which != "pv" && which != "pm" {
 		return fmt.Errorf("vital %q não existe: são 'pv' e 'pm'", which)
 	}
-	_, err := sheet.ApplyToPools(ctx, p.queries, p.catalogs, row,
+	_, err := sheet.ApplyToPools(ctx, p.gestureTx.Queries(ctx), p.catalogs, row,
 		func(pools sheet.Pools) (sheet.Pools, error) {
 			if which == "pv" {
 				pools.HpCurrent += int64(step)
@@ -49,7 +48,7 @@ func (p Plays) TouchVital(
 // SpendVital é o "Dano" e o "Gastar" do diálogo: um gasto de verdade, que a poça temporária
 // paga primeiro (p106). O `TouchVital` é a correção do número, e não passa por ela.
 func (p Plays) SpendVital(ctx context.Context, row sqlcgen.Character, which string, amount int) error {
-	return p.inTx(ctx, "gastar "+which, func(q *sqlcgen.Queries) error {
+	return p.inTx(ctx, "gastar "+which, func(ctx context.Context, q *sqlcgen.Queries) error {
 		switch which {
 		case "pv":
 			return p.loseHitPoints(ctx, q, row, amount)
@@ -75,7 +74,7 @@ func (p Plays) TouchTempVital(ctx context.Context, row sqlcgen.Character, which 
 	default:
 		return fmt.Errorf("vital %q não existe: são 'pv' e 'pm'", which)
 	}
-	return p.inTx(ctx, "mexer nos temporários", func(q *sqlcgen.Queries) error {
+	return p.inTx(ctx, "mexer nos temporários", func(ctx context.Context, q *sqlcgen.Queries) error {
 		effects, err := q.ListActiveEffectsByCharacter(ctx, row.ID)
 		if err != nil {
 			return fmt.Errorf("ler as poças da ficha %d: %w", row.ID, err)
@@ -83,7 +82,7 @@ func (p Plays) TouchTempVital(ctx context.Context, row sqlcgen.Character, which 
 		pools := sheet.ParseTempPools(target, effects)
 		if step < 0 {
 			plan := sheet.PlanDrain(target, pools, -step)
-			return sheet.WriteDrain(ctx, q, plan.Updates, plan.DeleteIDs)
+			return sheet.WriteDrain(ctx, q, row.ID, plan.Updates, plan.DeleteIDs)
 		}
 		amount := step
 		for _, pool := range pools {
@@ -91,10 +90,9 @@ func (p Plays) TouchTempVital(ctx context.Context, row sqlcgen.Character, which 
 				amount += pool.Amount
 			}
 		}
-		if _, err := q.UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
-			Characterid: row.ID, Source: "rule", Catalogid: catalogID, Scope: "day",
+		if _, err := sheet.ApplyEffect(ctx, q, row.ID, sheet.EffectLine{
+			Source: "rule", CatalogID: catalogID, Scope: "day",
 			Modifiers: sheet.TempPoolColumn(target, amount, ""),
-			Createdat: dbvalue.NowISO(),
 		}); err != nil {
 			return fmt.Errorf("gravar %d temporários de %s: %w", amount, which, err)
 		}
@@ -119,7 +117,7 @@ func (p Plays) ToggleBookCondition(
 	// A LEITURA MORA NA TRANSAÇÃO: lida fora, dois toques juntos decidiam sobre a mesma lista, e um deles se
 	// perdia. A transação também segura a Inconsciente e a forma selvagem que ela reverte (ver
 	// `sheet.ChangeConditions`): a condição gravada sem a forma revertida seria a metade do gesto.
-	return p.inTx(ctx, "marcar a condição "+condition, func(q *sqlcgen.Queries) error {
+	return p.inTx(ctx, "marcar a condição "+condition, func(ctx context.Context, q *sqlcgen.Queries) error {
 		before, err := q.ListCharacterActiveConditions(ctx, row.ID)
 		if err != nil {
 			return fmt.Errorf("ler as condições da ficha %d: %w", row.ID, err)
@@ -146,7 +144,7 @@ func (p Plays) ToggleBookCondition(
 //
 // @example plays.ReplaceConditions(ctx, row, []string{}) // limpa a ficha
 func (p Plays) ReplaceConditions(ctx context.Context, row sqlcgen.Character, conditions []string) error {
-	return p.inTx(ctx, "trocar as condições", func(q *sqlcgen.Queries) error {
+	return p.inTx(ctx, "trocar as condições", func(ctx context.Context, q *sqlcgen.Queries) error {
 		before, err := q.ListCharacterActiveConditions(ctx, row.ID)
 		if err != nil {
 			return fmt.Errorf("ler as condições da ficha %d: %w", row.ID, err)
@@ -184,7 +182,7 @@ func (p Plays) ReplaceConditions(ctx context.Context, row sqlcgen.Character, con
 // `sheet.ErrSheetWithoutRules`, e não uma falha do gesto.
 func (p Plays) conditionTarget(ctx context.Context, row sqlcgen.Character) (engine.ConditionTarget, error) {
 	who := engine.ConditionTarget{Name: row.Name}
-	races, err := p.queries.ListRacesByCharacter(ctx, row.ID)
+	races, err := p.gestureTx.Queries(ctx).ListRacesByCharacter(ctx, row.ID)
 	if err != nil {
 		return who, fmt.Errorf("ler a raça da ficha %d: %w", row.ID, err)
 	}
@@ -192,7 +190,7 @@ func (p Plays) conditionTarget(ctx context.Context, row sqlcgen.Character) (engi
 		nature := book.CharacterNature(races[0], int(row.Intelligence))
 		who.Immunities = engine.ImmunitiesOfCreature(nature.Kind, nature.Intelligence)
 	}
-	dto, err := sheet.Load(ctx, p.queries, p.catalogs, row)
+	dto, err := sheet.Load(ctx, p.gestureTx.Queries(ctx), p.catalogs, row)
 	if err != nil {
 		return who, fmt.Errorf("montar a ficha %d: %w", row.ID, err)
 	}
@@ -210,16 +208,16 @@ func (p Plays) conditionTarget(ctx context.Context, row sqlcgen.Character) (engi
 // EndAppliedEffect encerra um efeito em curso.
 //
 // A POSSE é conferida AQUI, e a consulta não a confere por nós: o
-// `DeleteEffectByID` apaga por id e mais nada, então sem esta leitura um pedido
+// `sheet.EndEffects` apaga por id e mais nada, então sem esta leitura um pedido
 // montado à mão encerraria o efeito de OUTRO personagem. Ela desceu junto com a
 // escrita de propósito — separá-las daria ao `app/` um método que apaga efeito
 // de qualquer ficha.
 func (p Plays) EndAppliedEffect(ctx context.Context, characterID, effectID int64) error {
-	meta, err := p.queries.GetActiveEffectMeta(ctx, effectID)
+	meta, err := p.gestureTx.Queries(ctx).GetActiveEffectMeta(ctx, effectID)
 	if err != nil || meta.Characterid != characterID {
 		return fmt.Errorf("o efeito %d não é desta ficha", effectID)
 	}
-	if err := p.queries.DeleteEffectByID(ctx, effectID); err != nil {
+	if err := sheet.EndEffects(ctx, p.gestureTx.Queries(ctx), characterID, effectID); err != nil {
 		return fmt.Errorf("encerrar o efeito %d: %w", effectID, err)
 	}
 	return nil
@@ -262,7 +260,7 @@ func (p Plays) ToggleSituational(
 		}
 	}
 	characterID := dto.ID
-	current, err := p.queries.ListCharacterConditionals(ctx, characterID)
+	current, err := p.gestureTx.Queries(ctx).ListCharacterConditionals(ctx, characterID)
 	if err != nil {
 		return fmt.Errorf("ler os condicionais da ficha %d: %w", characterID, err)
 	}
@@ -311,17 +309,13 @@ func (p Plays) turnTheSituationalOn(
 	offer book.DegreeOffer, sold bool, steps int,
 ) error {
 	if !sold {
-		if err := p.queries.AddCharacterConditional(ctx, sqlcgen.AddCharacterConditionalParams{
-			Characterid: characterID, Conditionalid: key,
-		}); err != nil {
+		if err := sheet.TurnConditionalOn(ctx, p.gestureTx.Queries(ctx), characterID, key); err != nil {
 			return fmt.Errorf("ligar o condicional %q: %w", key, err)
 		}
 		return nil
 	}
-	return p.inTx(ctx, "ligar o situacional "+key, func(q *sqlcgen.Queries) error {
-		if err := q.AddCharacterConditional(ctx, sqlcgen.AddCharacterConditionalParams{
-			Characterid: characterID, Conditionalid: key,
-		}); err != nil {
+	return p.inTx(ctx, "ligar o situacional "+key, func(ctx context.Context, q *sqlcgen.Queries) error {
+		if err := sheet.TurnConditionalOn(ctx, q, characterID, key); err != nil {
 			return fmt.Errorf("ligar o condicional %q: %w", key, err)
 		}
 		// O DEGRAU ANTERIOR SAI PRIMEIRO, e é o que faz DESCER funcionar: o
@@ -329,9 +323,7 @@ func (p Plays) turnTheSituationalOn(
 		// reescreve a linha — mas escolher ZERO não escreve nada, e sem este
 		// apagar o +10 de antes ficava na ficha com o seletor dizendo +2.
 		// Visto na tela (ALE-454).
-		if err := q.DeleteEffectsByCatalog(ctx, sqlcgen.DeleteEffectsByCatalogParams{
-			Characterid: characterID, Catalogid: offer.PowerID,
-		}); err != nil {
+		if err := sheet.EndEffectsOf(ctx, q, characterID, offer.PowerID); err != nil {
 			return fmt.Errorf("tirar o degrau anterior de %q: %w", offer.PowerID, err)
 		}
 		return writeDegrees(ctx, q, characterID, offer, steps)
@@ -343,22 +335,16 @@ func (p Plays) turnTheSituationalOff(
 	ctx context.Context, characterID int64, key string, offer book.DegreeOffer, sold bool,
 ) error {
 	if !sold {
-		if err := p.queries.RemoveCharacterConditional(ctx, sqlcgen.RemoveCharacterConditionalParams{
-			Characterid: characterID, Conditionalid: key,
-		}); err != nil {
+		if err := sheet.TurnConditionalOff(ctx, p.gestureTx.Queries(ctx), characterID, key); err != nil {
 			return fmt.Errorf("desligar o condicional %q: %w", key, err)
 		}
 		return nil
 	}
-	return p.inTx(ctx, "desligar o situacional "+key, func(q *sqlcgen.Queries) error {
-		if err := q.RemoveCharacterConditional(ctx, sqlcgen.RemoveCharacterConditionalParams{
-			Characterid: characterID, Conditionalid: key,
-		}); err != nil {
+	return p.inTx(ctx, "desligar o situacional "+key, func(ctx context.Context, q *sqlcgen.Queries) error {
+		if err := sheet.TurnConditionalOff(ctx, q, characterID, key); err != nil {
 			return fmt.Errorf("desligar o condicional %q: %w", key, err)
 		}
-		return q.DeleteEffectsByCatalog(ctx, sqlcgen.DeleteEffectsByCatalogParams{
-			Characterid: characterID, Catalogid: offer.PowerID,
-		})
+		return sheet.EndEffectsOf(ctx, q, characterID, offer.PowerID)
 	})
 }
 
@@ -378,9 +364,9 @@ func writeDegrees(
 	if len(mods) == 0 {
 		return nil
 	}
-	if _, err := q.UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
-		Characterid: characterID, Source: "power", Catalogid: offer.PowerID, Scope: "scene",
-		Modifiers: sheet.ModifiersColumn(mods), Createdat: dbvalue.NowISO(),
+	if _, err := sheet.ApplyEffect(ctx, q, characterID, sheet.EffectLine{
+		Source: "power", CatalogID: offer.PowerID, Scope: "scene",
+		Modifiers: sheet.ModifiersColumn(mods),
 	}); err != nil {
 		return fmt.Errorf("gravar os %d degraus de %q: %w", steps, offer.PowerID, err)
 	}

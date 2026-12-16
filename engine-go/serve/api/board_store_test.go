@@ -9,14 +9,15 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"testing"
+	"time"
+
 	"t20engine/app"
 	"t20engine/app/boards"
 	"t20engine/domain/board"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/infra/events"
-	"testing"
-	"time"
 )
 
 // O tabuleiro sobrevive ao reinício do servidor: a memória é a verdade da
@@ -34,7 +35,7 @@ func TestBoardPersistsAndComesBack(t *testing.T) {
 	}
 
 	// Um servidor novo sobre o MESMO banco: é o reinício, sem fingir.
-	cold := boards.NewStore(boards.NewSnapshots(s.queries), s.queries, live.NewUUID, &events.Bus{})
+	cold := boards.NewStore(s.gestureTx, boards.NewSnapshots, live.NewUUID, &events.Bus{})
 	returned := boardRead(cold.Get(ctx, sid, defaultTab))
 
 	if returned == nil {
@@ -81,7 +82,7 @@ func TestClosingBoardErasesItFromDiskToo(t *testing.T) {
 	if b := boardRead(s.boards.Get(ctx, sid, defaultTab)); b != nil {
 		t.Error("o tabuleiro encerrado continua na memória")
 	}
-	if b := boardRead(boards.NewStore(boards.NewSnapshots(s.queries), s.queries, live.NewUUID, &events.Bus{}).Get(ctx, sid, defaultTab)); b != nil {
+	if b := boardRead(boards.NewStore(s.gestureTx, boards.NewSnapshots, live.NewUUID, &events.Bus{}).Get(ctx, sid, defaultTab)); b != nil {
 		t.Error("o tabuleiro encerrado voltou do banco no próximo reinício")
 	}
 }
@@ -148,7 +149,7 @@ func TestBothBoardsComeBackFromTheDatabaseInOrder(t *testing.T) {
 	}
 
 	// Um servidor novo sobre o MESMO banco: é o reinício, sem fingir.
-	cold := boards.NewStore(boards.NewSnapshots(s.queries), s.queries, live.NewUUID, &events.Bus{})
+	cold := boards.NewStore(s.gestureTx, boards.NewSnapshots, live.NewUUID, &events.Bus{})
 	returned := boardsRead(cold.OpenBoards(ctx, sid))
 
 	if len(returned) != 2 {
@@ -300,7 +301,7 @@ func TestATransientReadFailureIsRetried(t *testing.T) {
 
 	// Um servidor frio sobre o mesmo banco, e a leitura falha: é o disco
 	// piscando no primeiro acesso à sessão.
-	cold := boards.NewStore(boards.NewSnapshots(s.queries), s.queries, live.NewUUID, &events.Bus{})
+	cold := boards.NewStore(s.gestureTx, boards.NewSnapshots, live.NewUUID, &events.Bus{})
 	if _, err := s.db.Exec("ALTER TABLE open_boards RENAME TO open_boards_escondida"); err != nil {
 		t.Fatalf("esconder a tabela: %v", err)
 	}
@@ -561,6 +562,12 @@ func TestAPartyRestWithAStaleMirrorDoesNotCount(t *testing.T) {
 	done, total, err := s.restParty().RestForTheDay(ctx, who, campaignID, sid, "normal")
 	if err != nil || total != 1 || done != 1 {
 		t.Fatalf("o controle falhou: done=%d total=%d err=%v", done, total, err)
+	}
+	// O segundo descanso tem de MUDAR a fila: descansado de novo sem ter perdido nada, o espelho não muda,
+	// a sessão não se grava, e o gatilho abaixo nunca dispararia.
+	hurt := int64(-3)
+	if _, err := s.sessions.DeltaCharacterVitals(ctx, sid, hero, &hurt, nil, 0); err != nil {
+		t.Fatalf("ferir o herói: %v", err)
 	}
 
 	if _, err := s.db.Exec(`CREATE TRIGGER o_disco_recusa BEFORE UPDATE ON sessions

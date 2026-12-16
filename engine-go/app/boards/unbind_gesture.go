@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"t20engine/app"
-	"t20engine/app/session"
 	"t20engine/domain/board"
 	"t20engine/domain/live"
 )
@@ -31,13 +30,12 @@ func (g Gestures) RemoveFromQueue(
 	ctx context.Context, sessionID int64, entryID string,
 ) (*live.SessionRuntimeState, error) {
 	var out *live.SessionRuntimeState
-	err := g.units.Do(ctx, func(u session.Unit) error {
-		inUnit := g.inUnit(ctx, u)
-		queue, err := g.sessions.RemoveInitiativeEntry(inUnit, sessionID, entryID)
+	err := g.gestureTx.Do(ctx, "tirar da fila e soltar a peça", func(inGesture context.Context) error {
+		queue, err := g.sessions.RemoveInitiativeEntry(inGesture, sessionID, entryID)
 		if err != nil {
 			return err
 		}
-		if err := g.unbindOrphans(inUnit, sessionID, queue); err != nil {
+		if err := g.unbindOrphans(inGesture, sessionID, queue); err != nil {
 			return err
 		}
 		out = queue
@@ -62,13 +60,12 @@ func (g Gestures) RestartCombat(
 		return nil, err
 	}
 	var out *live.SessionRuntimeState
-	err := g.units.Do(ctx, func(u session.Unit) error {
-		inUnit := g.inUnit(ctx, u)
-		queue, err := g.sessions.RestartCombat(inUnit, sessionID)
+	err := g.gestureTx.Do(ctx, "recomeçar o combate", func(inGesture context.Context) error {
+		queue, err := g.sessions.RestartCombat(inGesture, sessionID)
 		if err != nil {
 			return err
 		}
-		if err := g.unbindOrphans(inUnit, sessionID, queue); err != nil {
+		if err := g.unbindOrphans(inGesture, sessionID, queue); err != nil {
 			return err
 		}
 		out = queue

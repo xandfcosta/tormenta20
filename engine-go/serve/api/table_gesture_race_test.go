@@ -12,6 +12,7 @@ import (
 	"t20engine/app/boards"
 	"t20engine/domain/board"
 	"t20engine/domain/live"
+	"t20engine/infra/db/sqlcgen"
 )
 
 // DOIS GESTOS AO MESMO TEMPO decidem sobre o tabuleiro que cada um leu.
@@ -30,10 +31,9 @@ import (
 // racingGesture marca, no contexto do pedido, que a leitura vem de um dos dois gestos.
 type racingGesture struct{}
 
-// readsMeet é o retrato do tabuleiro que faz a primeira leitura de CADA gesto se encontrar: a
-// primeira volta só quando a segunda também já voltou.
+// readsMeet é o encontro das leituras do tabuleiro: a primeira leitura de CADA gesto volta só quando a
+// segunda também já voltou. O estado mora aqui, uma vez; o retrato de cada caderno o divide (`over`).
 type readsMeet struct {
-	boards.BoardSnapshots
 	mu      sync.Mutex
 	armed   bool
 	waiting chan struct{}
@@ -49,10 +49,22 @@ func (r *readsMeet) arm() {
 	r.armed = true
 }
 
-func (r *readsMeet) Read(ctx context.Context, sessionID int64) ([]*board.BoardState, error) {
+// over é a receita do retrato que o store recebe: o de verdade sobre o caderno, com a leitura passando pelo
+// encontro.
+func (r *readsMeet) over(q *sqlcgen.Queries) boards.BoardSnapshots {
+	return meetingSnapshots{BoardSnapshots: boards.NewSnapshots(q), meet: r}
+}
+
+type meetingSnapshots struct {
+	boards.BoardSnapshots
+	meet *readsMeet
+}
+
+func (m meetingSnapshots) Read(ctx context.Context, sessionID int64) ([]*board.BoardState, error) {
+	r := m.meet
 	// LER ANTES DE ESPERAR: o encontro garante que as duas leituras já VOLTARAM antes de qualquer
 	// gravação. Esperando antes de ler, um gesto acordava depois de o outro gravar e lia a versão nova.
-	open, err := r.BoardSnapshots.Read(ctx, sessionID)
+	open, err := m.BoardSnapshots.Read(ctx, sessionID)
 	r.mu.Lock()
 	switch {
 	case !r.armed || ctx.Value(racingGesture{}) == nil:
@@ -79,8 +91,8 @@ func (r *readsMeet) Read(ctx context.Context, sessionID int64) ([]*board.BoardSt
 // withMeetingReads troca o store dos tabuleiros por um que lê pelo `readsMeet`. A cena da Mesa é
 // montada uma vez e guarda o store que recebeu, então o `primeCatalogs` a remonta sobre o novo.
 func withMeetingReads(f sceneFixture) *readsMeet {
-	meet := &readsMeet{BoardSnapshots: boards.NewSnapshots(f.s.queries)}
-	f.s.boards = boards.NewStore(meet, f.s.queries, live.NewUUID, f.s.bus)
+	meet := &readsMeet{}
+	f.s.boards = boards.NewStore(f.s.gestureTx, meet.over, live.NewUUID, f.s.bus)
 	f.s.primeCatalogs(f.s.catalogs)
 	return meet
 }

@@ -14,9 +14,9 @@ import (
 // dependências dela por construtor.
 
 func (sr sheetRules) LoadCharacter(ctx context.Context, c sqlcgen.Character) (sheet.CharacterDTO, error) {
-	return sheet.Load(ctx, sr.queries, sr.catalogs, c)
+	return sheet.Load(ctx, sr.gestureTx.Queries(ctx), sr.catalogs, c)
 }
 
 func (sr sheetRules) ComputeSheet(ctx context.Context, row sqlcgen.Character) (engine.ComputedSheet, error) {
-	return sheet.LoadAndCompute(ctx, sr.queries, sr.catalogs, row)
+	return sheet.LoadAndCompute(ctx, sr.gestureTx.Queries(ctx), sr.catalogs, row)
 }

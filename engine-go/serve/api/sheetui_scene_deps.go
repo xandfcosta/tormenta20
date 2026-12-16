@@ -93,7 +93,7 @@ func (h sheetHost) SpendSpellActionOnTurn(
 func (h sheetHost) PublishSkillTest(
 	ctx context.Context, characterID int64, skill string, test engine.SkillTest, byHand bool,
 ) error {
-	row, err := h.rules.queries.GetCharacter(ctx, characterID)
+	row, err := h.rules.gestureTx.Queries(ctx).GetCharacter(ctx, characterID)
 	if err != nil {
 		return fmt.Errorf("carregar o personagem %d para publicar o teste: %w", characterID, err)
 	}
@@ -115,7 +115,7 @@ func (h sheetHost) PublishSkillTest(
 // PublishSpellCast põe a magia conjurada na mesa onde este personagem está, com o nome de quem conjurou, pela
 // razão do `PublishSkillTest`.
 func (h sheetHost) PublishSpellCast(ctx context.Context, characterID int64, cast character.SpellCast) error {
-	row, err := h.rules.queries.GetCharacter(ctx, characterID)
+	row, err := h.rules.gestureTx.Queries(ctx).GetCharacter(ctx, characterID)
 	if err != nil {
 		return fmt.Errorf("carregar o personagem %d para publicar a magia: %w", characterID, err)
 	}
@@ -161,7 +161,7 @@ func (h sheetHost) publishRoll(ctx context.Context, characterID int64, roll live
 func (h sheetHost) ProposeStrikeOnTable(
 	ctx context.Context, characterID int64, strike sheetui.ActionStrike,
 ) error {
-	row, err := h.rules.queries.GetCharacter(ctx, characterID)
+	row, err := h.rules.gestureTx.Queries(ctx).GetCharacter(ctx, characterID)
 	if err != nil {
 		return fmt.Errorf("carregar o personagem %d para rolar o ataque: %w", characterID, err)
 	}
@@ -203,7 +203,7 @@ func (h sheetHost) ProposeStrikeOnTable(
 func (h sheetHost) FireBlastOnTable(
 	ctx context.Context, characterID int64, targetEntryID string, blast character.Blast,
 ) error {
-	row, err := h.rules.queries.GetCharacter(ctx, characterID)
+	row, err := h.rules.gestureTx.Queries(ctx).GetCharacter(ctx, characterID)
 	if err != nil {
 		return fmt.Errorf("carregar o personagem %d para a %s: %w", characterID, blast.Name, err)
 	}
@@ -302,7 +302,7 @@ func (h sheetHost) liveSessionsOf(ctx context.Context, characterID int64) []int6
 
 // liveTablesOf é a mesma varredura, devolvendo as duas coordenadas.
 func (h sheetHost) liveTablesOf(ctx context.Context, characterID int64) []liveTable {
-	campaigns, err := h.rules.queries.ListCampaignsForCharacter(ctx, characterID)
+	campaigns, err := h.rules.gestureTx.Queries(ctx).ListCampaignsForCharacter(ctx, characterID)
 	if err != nil {
 		return nil
 	}
@@ -316,7 +316,7 @@ func (h sheetHost) liveTablesOf(ctx context.Context, characterID int64) []liveTa
 		// Passou despercebido porque na bancada a campanha e a linha de elenco
 		// eram as duas a de número 1; quem pegou foi o banco de desenvolvimento,
 		// onde um jogador está em duas campanhas.
-		sessions, err := h.rules.queries.ListSessions(ctx, c.Campaignid)
+		sessions, err := h.rules.gestureTx.Queries(ctx).ListSessions(ctx, c.Campaignid)
 		if err != nil {
 			continue
 		}

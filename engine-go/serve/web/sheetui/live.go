@@ -47,7 +47,7 @@ func (s Scene) sheetLive(w http.ResponseWriter, r *http.Request) {
 			// para o Datastar, que não reconectaria depois do deploy.
 			panic(http.ErrAbortHandler)
 		case <-sub.C:
-			row, err := s.deps.Queries().GetCharacter(r.Context(), id)
+			row, err := s.deps.GestureTx().Queries(r.Context()).GetCharacter(r.Context(), id)
 			if err != nil {
 				continue
 			}
@@ -76,7 +76,7 @@ func standaloneRefetch(v View) string {
 // Alcança o DONO, e o MESTRE da campanha da cópia, que abre e edita a ficha do jogador pelo "Ficha" da fila
 // (decisão do dono). O rascunho continua só do jogador: ele não tem campanha, e não há mestre a perguntar.
 func (s Scene) reachableCharacter(ctx context.Context, id, userID int64) (sqlcgen.Character, int, error) {
-	row, err := s.deps.Queries().GetCharacter(ctx, id)
+	row, err := s.deps.GestureTx().Queries(ctx).GetCharacter(ctx, id)
 	if err != nil {
 		return sqlcgen.Character{}, http.StatusNotFound, fmt.Errorf("personagem %d não existe", id)
 	}
@@ -84,7 +84,7 @@ func (s Scene) reachableCharacter(ctx context.Context, id, userID int64) (sqlcge
 		return row, http.StatusOK, nil
 	}
 	if row.CampaignId.Valid {
-		campaign, err := s.deps.Queries().GetCampaign(ctx, row.CampaignId.Int64)
+		campaign, err := s.deps.GestureTx().Queries(ctx).GetCampaign(ctx, row.CampaignId.Int64)
 		if err == nil && campaign.Ownerid == userID {
 			return row, http.StatusOK, nil
 		}
@@ -98,6 +98,6 @@ func (s Scene) mastersTheCharacter(ctx context.Context, row sqlcgen.Character, u
 	if !row.CampaignId.Valid {
 		return false
 	}
-	campaign, err := s.deps.Queries().GetCampaign(ctx, row.CampaignId.Int64)
+	campaign, err := s.deps.GestureTx().Queries(ctx).GetCampaign(ctx, row.CampaignId.Int64)
 	return err == nil && campaign.Ownerid == userID
 }

@@ -18,11 +18,11 @@ import (
 //	p.RecoverOnTriggers(ctx, characterID, "criticalOrDrop")
 func (p Plays) RecoverOnTriggers(ctx context.Context, characterID int64, triggers ...string) error {
 	var owned []book.Activation
-	row, err := p.queries.GetCharacter(ctx, characterID)
+	row, err := p.gestureTx.Queries(ctx).GetCharacter(ctx, characterID)
 	if err != nil {
 		return fmt.Errorf("carregar o personagem %d para recuperar PM: %w", characterID, err)
 	}
-	dto, err := sheet.Load(ctx, p.queries, p.catalogs, row)
+	dto, err := sheet.Load(ctx, p.gestureTx.Queries(ctx), p.catalogs, row)
 	if err != nil {
 		return fmt.Errorf("montar a ficha %d para recuperar PM: %w", characterID, err)
 	}
@@ -38,7 +38,7 @@ func (p Plays) RecoverOnTriggers(ctx context.Context, characterID int64, trigger
 	for _, spec := range owned {
 		gain += spec.Recovers.Amount
 	}
-	if _, err := sheet.ApplyToPools(ctx, p.queries, p.catalogs, row, func(pools sheet.Pools) (sheet.Pools, error) {
+	if _, err := sheet.ApplyToPools(ctx, p.gestureTx.Queries(ctx), p.catalogs, row, func(pools sheet.Pools) (sheet.Pools, error) {
 		pools.MpCurrent = min(pools.MpMax, pools.MpCurrent+int64(gain))
 		return pools, nil
 	}); err != nil {

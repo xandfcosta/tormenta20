@@ -24,23 +24,20 @@ import (
 // não havia nada a cobrar. O banco é a fonte da verdade — sem ele não temos
 // certeza de nada, e uma mesa que segue jogando sobre uma incerteza é pior que
 // uma mesa parada, porque ninguém fica sabendo (decisão do dono).
-func (st *Store) payUpkeep(ctx context.Context, u Unit, s *live.SessionRuntimeState) error {
-	if !s.Scene.CountsRounds() || u.TurnEffects == nil {
-		return nil
+func (st *Store) payUpkeep(ctx context.Context, s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+	if !s.Scene.CountsRounds() || st.turnEffects == nil {
+		return nil, nil
 	}
-	if s.TurnIndex < 0 || s.TurnIndex >= len(s.Initiative) {
-		return nil
+	entry := s.EntryOnTurn()
+	if entry == nil || entry.CharacterID == nil {
+		return nil, nil
 	}
-	entry := s.Initiative[s.TurnIndex]
-	if entry.CharacterID == nil {
-		return nil
-	}
-	effects, err := u.TurnEffects.SustainedOf(ctx, *entry.CharacterID)
+	effects, err := st.turnEffects.SustainedOf(ctx, *entry.CharacterID)
 	if err != nil {
-		return fmt.Errorf("ler as sustentadas de %s: %w", entry.Label, err)
+		return nil, fmt.Errorf("ler as sustentadas de %s: %w", entry.Label, err)
 	}
 	if len(effects) == 0 {
-		return nil
+		return nil, nil
 	}
 	ids := make([]string, 0, len(effects))
 	name := make(map[string]string, len(effects))
@@ -54,9 +51,9 @@ func (st *Store) payUpkeep(ctx context.Context, u Unit, s *live.SessionRuntimeSt
 	// acabado de entrar na fila tem `MpCurrent` nulo até a primeira operação de
 	// vitais. Ler dali derrubaria a Velocidade de quem está com o mana cheio, e
 	// o teste que prende isto começou vermelho exatamente assim.
-	pools, err := u.Sheet.PoolsOf(ctx, []int64{*entry.CharacterID})
+	pools, err := st.sheet.PoolsOf(ctx, []int64{*entry.CharacterID})
 	if err != nil {
-		return fmt.Errorf("ler o mana de %s: %w", entry.Label, err)
+		return nil, fmt.Errorf("ler o mana de %s: %w", entry.Label, err)
 	}
 	pool := pools[*entry.CharacterID]
 	// O MANA DISPONÍVEL, e não só o poço: a poça temporária paga a manutenção
@@ -69,31 +66,31 @@ func (st *Store) payUpkeep(ctx context.Context, u Unit, s *live.SessionRuntimeSt
 	// quem sabe é o motor.
 	upkeep := engine.PaySustained(ids, mana, engine.MomentFor(true, pool.HpCurrent, nil))
 	for _, id := range upkeep.Dropped {
-		if err := u.TurnEffects.EndSustained(ctx, *entry.CharacterID, id); err != nil {
-			return fmt.Errorf("derrubar %s de %s: %w", name[id], entry.Label, err)
+		if err := st.turnEffects.EndSustained(ctx, *entry.CharacterID, id); err != nil {
+			return nil, fmt.Errorf("derrubar %s de %s: %w", name[id], entry.Label, err)
 		}
 	}
-	s.Scene.Upkeep = &live.TurnUpkeep{
+	extract := live.TurnUpkeep{
 		Paid: labelsOf(upkeep.Paid, name), Dropped: labelsOf(upkeep.Dropped, name), Cost: upkeep.Cost,
 		MpBefore: mana, MpAfter: mana - upkeep.Cost, Unconscious: upkeep.Unconscious,
 	}
 	if upkeep.Cost == 0 {
-		return nil
+		return live.PayUpkeep(s, entry.ID, extract, nil, nil, 0)
 	}
 	// O MANA SAI AQUI DENTRO, na mesma transação e na mesma mutação.
 	//
 	// Ele saía depois, por um `DeltaVitals` de fora: chamá-lo daqui tomaria o
-	// mesmo cadeado e travaria a sessão contra si mesma. Com a unidade não há
+	// mesmo cadeado e travaria a sessão contra si mesma. Dentro do gesto não há
 	// segundo cadeado nem segunda transação — a ficha é escrita pela porta da
-	// unidade e a linha espelha o resultado, tudo antes de o retrato ser
-	// gravado (ALE-373).
+	// ficha, na transação do gesto, e a linha espelha o resultado, tudo antes de
+	// o retrato ser gravado (ALE-373).
 	// PELO `SpendMana` e não por um `ApplyDelta` negativo: manutenção é GASTO, e
 	// gasto come a poça temporária antes do poço. O `ApplyDelta` é a correção.
-	hp, mp, err := u.Sheet.SpendMana(ctx, *entry.CharacterID, upkeep.Cost)
+	hp, mp, err := st.sheet.SpendMana(ctx, *entry.CharacterID, upkeep.Cost)
 	if err != nil {
-		return fmt.Errorf("cobrar a manutenção de %s: %w", entry.Label, err)
+		return nil, fmt.Errorf("cobrar a manutenção de %s: %w", entry.Label, err)
 	}
-	return live.PatchEntryVitals(s, entry.ID, hp, mp, hpFloorOf(s, entry.ID))
+	return live.PayUpkeep(s, entry.ID, extract, hp, mp, hpFloorOf(s, entry.ID))
 }
 
 // labelsOf troca os ids pelos nomes que a mesa lê.
@@ -120,15 +117,15 @@ func labelsOf(ids []string, name map[string]string) []string {
 // O erro SOBE e desfaz a vez (ALE-373): um efeito que devia ter acabado e
 // continua ligado na ficha é pior que um clique recusado, porque a mesa segue
 // jogando sem saber.
-func (st *Store) expireTurnEffects(ctx context.Context, u Unit, s *live.SessionRuntimeState) error {
-	if !s.Scene.CountsRounds() || u.TurnEffects == nil {
+func (st *Store) expireTurnEffects(ctx context.Context, s *live.SessionRuntimeState) error {
+	if !s.Scene.CountsRounds() || st.turnEffects == nil {
 		return nil
 	}
 	for _, entry := range s.Initiative {
 		if entry.CharacterID == nil {
 			continue
 		}
-		if err := u.TurnEffects.ExpireTurnEffects(ctx, *entry.CharacterID); err != nil {
+		if err := st.turnEffects.ExpireTurnEffects(ctx, *entry.CharacterID); err != nil {
 			return fmt.Errorf("expirar os efeitos de vez de %s: %w", entry.Label, err)
 		}
 	}
@@ -140,18 +137,15 @@ func (st *Store) expireTurnEffects(ctx context.Context, u Unit, s *live.SessionR
 //
 // Só dele, e é a diferença para o `expireTurnEffects`: a penalidade da
 // investida tem de valer nas vezes dos outros, que é quando eles atacam.
-func (st *Store) expireOwnTurnEffects(ctx context.Context, u Unit, s *live.SessionRuntimeState) error {
-	if !s.Scene.CountsRounds() || u.TurnEffects == nil {
+func (st *Store) expireOwnTurnEffects(ctx context.Context, s *live.SessionRuntimeState) error {
+	if !s.Scene.CountsRounds() || st.turnEffects == nil {
 		return nil
 	}
-	if s.TurnIndex < 0 || s.TurnIndex >= len(s.Initiative) {
+	entry := s.EntryOnTurn()
+	if entry == nil || entry.CharacterID == nil {
 		return nil
 	}
-	entry := s.Initiative[s.TurnIndex]
-	if entry.CharacterID == nil {
-		return nil
-	}
-	if err := u.TurnEffects.ExpireOwnTurnEffects(ctx, *entry.CharacterID); err != nil {
+	if err := st.turnEffects.ExpireOwnTurnEffects(ctx, *entry.CharacterID); err != nil {
 		return fmt.Errorf("expirar o que durava até a vez de %s: %w", entry.Label, err)
 	}
 	return nil
@@ -160,33 +154,32 @@ func (st *Store) expireOwnTurnEffects(ctx context.Context, u Unit, s *live.Sessi
 // grantFirstTurnMovement dá a ação de movimento extra a quem entra no primeiro turno
 // do combate com Reflexos de Combate (p129). A pergunta sobre o poder vai à ficha,
 // e a fila só guarda a resposta deste turno.
-func grantFirstTurnMovement(ctx context.Context, u Unit, s *live.SessionRuntimeState) error {
-	if !s.Scene.CountsRounds() || u.TurnEffects == nil || s.TurnIndex < 0 || s.TurnIndex >= len(s.Initiative) {
-		return nil
+func (st *Store) grantFirstTurnMovement(ctx context.Context, s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+	if !s.Scene.CountsRounds() || st.turnEffects == nil {
+		return nil, nil
 	}
-	entry := s.Initiative[s.TurnIndex]
-	if entry.CharacterID == nil || !s.Scene.BeginsFirstTurn(entry.ID, s.Round) {
-		return nil
+	entry := s.EntryOnTurn()
+	if entry == nil || entry.CharacterID == nil || !s.Scene.IsFirstTurn(entry.ID, s.Round) {
+		return nil, nil
 	}
-	gains, err := u.TurnEffects.GainsFirstTurnMovement(ctx, *entry.CharacterID)
+	gains, err := st.turnEffects.GainsFirstTurnMovement(ctx, *entry.CharacterID)
 	if err != nil {
-		return fmt.Errorf("ler o primeiro turno de %s: %w", entry.Label, err)
+		return nil, fmt.Errorf("ler o primeiro turno de %s: %w", entry.Label, err)
 	}
-	s.Scene.ExtraMovementLeft = gains
-	return nil
+	return live.BeginFirstTurn(s, gains)
 }
 
 // limitsTheSickenedTurn lê as condições de quem ACABOU DE ENTRAR na vez e marca o turno de uma ação só
 // do enjoado (p394). Da ficha para o personagem, e da linha da fila para o NPC, que ficha não tem. Lida
 // ao entrar e não a cada cobrança: o livro conta "por rodada", e marcar no meio do turno vale no próximo.
-func limitsTheSickenedTurn(ctx context.Context, u Unit, s *live.SessionRuntimeState) error {
-	if !s.Scene.CountsRounds() || s.TurnIndex < 0 || s.TurnIndex >= len(s.Initiative) {
-		return nil
+func (st *Store) limitsTheSickenedTurn(ctx context.Context, s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+	entry := s.EntryOnTurn()
+	if !s.Scene.CountsRounds() || entry == nil {
+		return nil, nil
 	}
-	conditions, err := conditionsOfEntry(ctx, u.TurnEffects, s.Initiative[s.TurnIndex])
+	conditions, err := conditionsOfEntry(ctx, st.turnEffects, *entry)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	s.Scene.OneActionOnly = engine.OneActionTurn(conditions)
-	return nil
+	return live.SetOneActionTurn(s, engine.OneActionTurn(conditions))
 }

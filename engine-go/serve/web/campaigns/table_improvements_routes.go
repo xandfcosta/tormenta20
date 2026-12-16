@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+
 	"t20engine/infra/httpio"
 
 	"github.com/go-chi/chi/v5"
@@ -42,7 +43,7 @@ func (s Scene) handleTableImprovementEditor(w http.ResponseWriter, r *http.Reque
 	}
 	draft := blankImprovementDraft()
 	if wanted := r.URL.Query().Get("melhoria"); wanted != "" {
-		improvements, err := s.life.TableImprovements(r.Context(), id)
+		improvements, err := s.rules.TableImprovements(r.Context(), id)
 		if err != nil {
 			httpio.RecordCause(w, err)
 			http.Error(w, ui.NoticeInternal, http.StatusInternalServerError)
@@ -85,7 +86,7 @@ func (s Scene) handleTableImprovementSave(w http.ResponseWriter, r *http.Request
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	err = s.life.SaveTableImprovement(r.Context(), who, id, draft.toSave())
+	stamped, err := s.rules.SaveTableImprovement(r.Context(), who, id, draft.toSave())
 	var refusal campaign.TableRuleRefusal
 	if errors.As(err, &refusal) {
 		s.patchImprovementEditor(w, r, id, draft, nil, refusal.Reason)
@@ -95,10 +96,7 @@ func (s Scene) handleTableImprovementSave(w http.ResponseWriter, r *http.Request
 		refuse(w, err)
 		return
 	}
-	// A melhoria nova não está em item nenhum, e não muda ficha nenhuma.
-	if draft.ID != "" {
-		s.wakeTableSheets(r.Context(), id)
-	}
+	s.tellTheSheets(r.Context(), stamped)
 	_ = datastar.NewSSE(w, r).Redirect(routes.CampaignTab(id, "regras"))
 }
 
@@ -107,11 +105,12 @@ func (s Scene) handleTableImprovementRemove(w http.ResponseWriter, r *http.Reque
 	if !ok {
 		return
 	}
+	stamped, err := s.rules.RemoveTableImprovement(r.Context(), who, id, chi.URLParam(r, "melhoria"))
 	var refusal campaign.TableRuleRefusal
-	if err := s.life.RemoveTableImprovement(r.Context(), who, id, chi.URLParam(r, "melhoria")); err != nil && !errors.As(err, &refusal) {
+	if err != nil && !errors.As(err, &refusal) {
 		refuse(w, err)
 		return
 	}
-	s.wakeTableSheets(r.Context(), id)
+	s.tellTheSheets(r.Context(), stamped)
 	_ = datastar.NewSSE(w, r).Redirect(routes.CampaignTab(id, "regras"))
 }

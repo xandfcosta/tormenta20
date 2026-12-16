@@ -6,7 +6,6 @@ import (
 	"slices"
 
 	"t20engine/domain/engine"
-	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -23,9 +22,11 @@ type PoolReceipt struct {
 	Temp     []DrainedPool `json:"temp,omitempty"`
 }
 
-// DrainedPool é o que saiu de uma poça. Modifiers é a linha como ela estava, porque a
-// poça que esvazia é apagada, e ela volta com os campos dela.
+// DrainedPool é o que saiu de uma poça, com a linha como ela estava, porque a poça que esvazia é apagada, e ela
+// volta como era: os campos, o id e o createdAt dela.
 type DrainedPool struct {
+	EffectID  int64  `json:"effectId"`
+	CreatedAt string `json:"createdAt"`
 	Source    string `json:"source"`
 	CatalogID string `json:"catalogId"`
 	Scope     string `json:"scope"`
@@ -45,7 +46,7 @@ func receiptOf(target string, effects []sqlcgen.ListActiveEffectsByCharacterRow,
 		row := effects[at]
 		before := TempPoolAmount(target, StoredModifiersOf(row.Modifiers))
 		receipt.Temp = append(receipt.Temp, DrainedPool{
-			Source: row.Source, CatalogID: row.Catalogid, Scope: row.Scope,
+			EffectID: row.ID, CreatedAt: row.Createdat, Source: row.Source, CatalogID: row.Catalogid, Scope: row.Scope,
 			Amount: before - drained.NewAmount, Modifiers: row.Modifiers,
 		})
 	}
@@ -110,22 +111,18 @@ func restoreTempPool(
 			}
 		}
 	}
-	modifiers := StoredModifiersJSON(withTempAmount(target, mods, current+drained.Amount))
-	if at >= 0 {
-		if err := q.UpdateEffectModifiers(ctx, sqlcgen.UpdateEffectModifiersParams{
-			Modifiers: modifiers, ID: effects[at].ID,
-		}); err != nil {
-			return fmt.Errorf("devolver a poça de %s: %w", drained.CatalogID, err)
-		}
-		return nil
+	pool := EffectRow{
+		ID: drained.EffectID, Source: drained.Source, CatalogID: drained.CatalogID, Scope: drained.Scope,
+		Modifiers: StoredModifiersJSON(withTempAmount(target, mods, current+drained.Amount)), CreatedAt: drained.CreatedAt,
 	}
-	if _, err := q.UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
-		Characterid: characterID, Source: drained.Source, Catalogid: drained.CatalogID, Scope: drained.Scope,
-		Modifiers: modifiers, Createdat: dbvalue.NowISO(),
-	}); err != nil {
-		return fmt.Errorf("recriar a poça de %s: %w", drained.CatalogID, err)
+	switch {
+	case at >= 0:
+		pool.ID, pool.Source, pool.CreatedAt = effects[at].ID, effects[at].Source, effects[at].Createdat
+	case pool.ID == 0:
+		return fmt.Errorf("o recibo da poça %s (%s) não diz o id que ela tinha, e ela não tem onde voltar",
+			drained.CatalogID, drained.Scope)
 	}
-	return nil
+	return recordCharacterFacts(ctx, q, characterID, TempPoolRestored{Pool: pool})
 }
 
 // LoseHitPointsKeepingReceipt tira `amount` de PV pela ordem do livro — os temporários primeiro, o maior
@@ -154,7 +151,7 @@ func LoseHitPointsKeepingReceipt(
 	if err != nil {
 		return pools, receipt, fmt.Errorf("tirar %d PV da ficha %d: %w", amount, row.ID, err)
 	}
-	return pools, receipt, WriteDrain(ctx, q, plan.Updates, plan.DeleteIDs)
+	return pools, receipt, WriteDrain(ctx, q, row.ID, plan.Updates, plan.DeleteIDs)
 }
 
 // GiveHitPointsBack desfaz a perda do recibo: o PV recebe o que pagou, e cada poça temporária o dela.

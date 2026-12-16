@@ -2,6 +2,7 @@ package main
 
 import (
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"strconv"
 	"strings"
@@ -68,6 +69,10 @@ var dumpTables = []string{
 	// Depois de `campaigns`, que é o pai dele pela FK (ALE-292).
 	"campaign_places",
 	"active_effects",
+	// Por último, pelas FKs de `sessions` e `characters`: a gênese de cada ficha da semente (`recordSeedGeneses`).
+	// Sem ela, a ficha carregada do `seed.sql` não teria linha do tempo, e o primeiro gesto sobre ela recusaria até
+	// o próximo boot gravar a gênese — o e2e carrega a semente com o servidor já de pé.
+	"facts",
 }
 
 // dump renders the seeded DB as an idempotent SQL script: reset the data tables
@@ -125,6 +130,12 @@ func dumpTable(b *strings.Builder, database *sql.DB, table string) error {
 			switch {
 			case cols[i] == "passwordHash":
 				lits[i] = quote(devPasswordHash)
+			case table == "facts" && cols[i] == "payload":
+				payload, err := seedTimestampsIn(v)
+				if err != nil {
+					return fmt.Errorf("normalizar o fato %d do despejo: %w", rowN+1, err)
+				}
+				lits[i] = quote(payload)
 			case v != nil &&
 				strings.HasSuffix(cols[i], "At") &&
 				!chronicleDateTables[table]:
@@ -171,4 +182,45 @@ func sqlLiteral(v any) string {
 
 func quote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", "''") + "'"
+}
+
+// seedTimestampsIn põe o `seedTimestamp` em todo campo `*At` do payload de um fato, a mesma regra das colunas: a
+// gênese leva as linhas da ficha, com os carimbos do relógio que as gravou, e a linha do despejo e a do fato têm de
+// dizer o mesmo para a linha do tempo refazer a ficha. O `UseNumber` guarda os números como vieram.
+func seedTimestampsIn(raw any) (string, error) {
+	var text string
+	switch v := raw.(type) {
+	case string:
+		text = v
+	case []byte:
+		text = string(v)
+	default:
+		return "", fmt.Errorf("o payload é %T, e o esperado é texto JSON", raw)
+	}
+	decoder := json.NewDecoder(strings.NewReader(text))
+	decoder.UseNumber()
+	var payload any
+	if err := decoder.Decode(&payload); err != nil {
+		return "", fmt.Errorf("ler o payload %.60q: %w", text, err)
+	}
+	normalized, err := json.Marshal(withSeedTimestamps(payload))
+	return string(normalized), err
+}
+
+func withSeedTimestamps(node any) any {
+	switch v := node.(type) {
+	case map[string]any:
+		for key, child := range v {
+			if _, isText := child.(string); isText && strings.HasSuffix(key, "At") {
+				v[key] = seedTimestamp
+				continue
+			}
+			v[key] = withSeedTimestamps(child)
+		}
+	case []any:
+		for i, child := range v {
+			v[i] = withSeedTimestamps(child)
+		}
+	}
+	return node
 }

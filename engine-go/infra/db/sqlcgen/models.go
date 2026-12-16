@@ -301,6 +301,18 @@ type EffectCharge struct {
 	Remaining int64 `json:"remaining"`
 }
 
+type Fact struct {
+	ID          int64         `json:"id"`
+	Timeline    string        `json:"timeline"`
+	Position    int64         `json:"position"`
+	Kind        string        `json:"kind"`
+	Payload     string        `json:"payload"`
+	Actorid     sql.NullInt64 `json:"actorid"`
+	Recordedat  string        `json:"recordedat"`
+	Sessionid   sql.NullInt64 `json:"sessionid"`
+	Characterid sql.NullInt64 `json:"characterid"`
+}
+
 type OpenBoard struct {
 	Sessionid int64  `json:"sessionid"`
 	Boardid   string `json:"boardid"`

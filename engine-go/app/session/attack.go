@@ -30,8 +30,8 @@ import (
 func (st *Store) RecordRoll(
 	ctx context.Context, sessionID int64, roll live.InformedRoll,
 ) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, events.AttackRolled{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) error { return live.RecordRoll(s, roll) })
+	return st.record(ctx, sessionID, events.AttackRolled{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) { return live.RecordRoll(s, roll) })
 }
 
 // CommitAttack aplica o dano do provisório e o tira da mesa.
@@ -79,17 +79,13 @@ func (st *Store) CommitAttack(ctx context.Context, sessionID int64, who live.Att
 	// O que o livro prevê continua chegando à mesa: o provisório leva o
 	// `ConditionOnAWin`, a faixa o mostra, e o mestre marca a condição no gesto
 	// que já existe para isso. O conhecimento não sumiu; mudou de dono.
-	return st.apply(ctx, sessionID, events.AttackSettled{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) error {
+	return st.record(ctx, sessionID, events.AttackSettled{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
 			// Conferido DE NOVO sob a trava: entre a leitura lá em cima e esta
 			// linha, outro pedido pode ter cancelado o mesmo provisório.
-			settled, err := live.AttackToCommit(s, who)
-			if err != nil {
-				return err
-			}
-			opensWhatTheRulingOpens(s, settled)
-			live.ClearPendingAttack(s)
-			return nil
+			return decidedWithWhatItOpens(s, func(draft *live.SessionRuntimeState) ([]live.SessionFact, error) {
+				return live.ClearCommittedAttack(draft, who)
+			})
 		})
 }
 
@@ -104,16 +100,13 @@ func (st *Store) RuleAttack(
 	ctx context.Context, sessionID int64, who live.Attacker, ruling string, toRoll *live.DamageToRoll,
 ) (*live.SessionRuntimeState, error) {
 	if ruling != live.RulingMiss {
-		return st.withTheDoseSpent(ctx, sessionID,
-			func(s *live.SessionRuntimeState) error { return live.RuleAttack(s, who, ruling, toRoll) })
+		return st.withTheDoseSpent(ctx, sessionID, who, ruling, toRoll)
 	}
-	return st.apply(ctx, sessionID, events.AttackSettled{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) error {
-			if err := live.RuleAttack(s, who, ruling, nil); err != nil {
-				return err
-			}
-			opensWhatTheRulingOpens(s, *s.PendingAttack)
-			return nil
+	return st.record(ctx, sessionID, events.AttackSettled{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return decidedWithWhatItOpens(s, func(draft *live.SessionRuntimeState) ([]live.SessionFact, error) {
+				return live.RuleAttack(draft, who, ruling, nil)
+			})
 		})
 }
 
@@ -122,22 +115,62 @@ func (st *Store) RuleAttack(
 func (st *Store) RecordAttackDamage(
 	ctx context.Context, sessionID int64, who live.Attacker, rolled live.PendingAttack,
 ) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, events.AttackRolled{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) error { return live.RecordAttackDamage(s, who, rolled) })
+	return st.record(ctx, sessionID, events.AttackRolled{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return live.RecordAttackDamage(s, who, rolled)
+		})
 }
 
 // ChooseDamageLine marca a linha do dano que quem atacou vai rolar (a Arma Improvisada, a Chave, p76).
 func (st *Store) ChooseDamageLine(
 	ctx context.Context, sessionID int64, who live.Attacker, line string,
 ) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, events.AttackRolled{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) error { return live.ChooseDamageLine(s, who, line) })
+	return st.record(ctx, sessionID, events.AttackRolled{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return live.ChooseDamageLine(s, who, line)
+		})
 }
 
 // RerollAttackDamage troca o dano rolado pelo rolado de novo (o Destruidor, p41, p65). Também não tira PV.
 func (st *Store) RerollAttackDamage(
 	ctx context.Context, sessionID int64, who live.Attacker, rerolled live.PendingAttack,
 ) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, events.AttackRolled{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) error { return live.RerollAttackDamage(s, who, rerolled) })
+	return st.record(ctx, sessionID, events.AttackRolled{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return live.RerollAttackDamage(s, who, rerolled)
+		})
+}
+
+// RuleManeuver guarda o Sucesso ou a Falha da manobra e a encerra: ela não rola dano, e a decisão é o fim dela.
+// A Falha mantém a ação gasta, como o erro do golpe. A manobra decidida FICA na mesa para quem a propôs ler a
+// decisão (decisão do dono), como o erro do golpe: ela está encerrada (`Settled`), não trava o próximo ataque, e
+// sai quando a vez muda ou quando quem a propôs a fecha. O ✕ do mestre é o cancelamento ANTES da decisão.
+func (st *Store) RuleManeuver(ctx context.Context, sessionID int64, who live.Attacker, ruling string) (*live.SessionRuntimeState, error) {
+	return st.record(ctx, sessionID, events.AttackSettled{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return decidedWithWhatItOpens(s, func(draft *live.SessionRuntimeState) ([]live.SessionFact, error) {
+				return live.RuleManeuver(draft, who, ruling)
+			})
+		})
+}
+
+// decidedWithWhatItOpens decide numa cópia o gesto que encerra a decisão sobre o golpe — o erro, o Sucesso ou a
+// Falha da manobra, o ✓ — e, em seguida, o que essa decisão abre na vez (`live.WhatTheRulingOpens`). As três portas
+// passam por aqui para nenhuma esquecer a segunda metade. O ✓ tira o golpe da mesa: o que ele abre se lê do golpe
+// que estava lá.
+func decidedWithWhatItOpens(
+	s *live.SessionRuntimeState, decide func(*live.SessionRuntimeState) ([]live.SessionFact, error),
+) ([]live.SessionFact, error) {
+	d := draftOf(s)
+	if err := d.take(decide(d.draft)); err != nil {
+		return nil, err
+	}
+	decided := d.draft.PendingAttack
+	if decided == nil {
+		decided = s.PendingAttack
+	}
+	if err := d.take(live.WhatTheRulingOpens(d.draft, *decided)); err != nil {
+		return nil, err
+	}
+	return d.facts, nil
 }

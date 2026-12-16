@@ -1,0 +1,67 @@
+package api
+
+import (
+	"context"
+	"slices"
+	"testing"
+
+	"t20engine/domain/engine"
+	"t20engine/domain/sheet"
+	"t20engine/infra/db/sqlcgen"
+)
+
+// O DRUIDA NA FORMA PRIMAL QUE CAI INCONSCIENTE volta à forma dele (p62-63) com as duas formas desfeitas: o fato
+// apaga a segunda antes da primeira, porque a chave estrangeira a levaria junto e a ficha refeita não.
+func TestThePrimalDruidFallingUnconsciousLosesBothForms(t *testing.T) {
+	f := newSceneFixture(t)
+	q := sqlcgen.New(f.s.db)
+	ctx := context.Background()
+	inGesture := playerGestureOf(t, f)
+	inGesture("assumir a forma primal", func(ctx context.Context) error {
+		return sheet.TakeWildShape(ctx, f.s.gestureTx.Queries(ctx), f.charID,
+			engine.WildShape{Form: "felino", Tier: "basica", DamageType: "corte", Second: "urso"}, 3)
+	})
+	inGesture("cair inconsciente", func(ctx context.Context) error {
+		return sheet.ChangeConditions(ctx, f.s.gestureTx.Queries(ctx), f.charID, []string{"inconsciente"}, nil)
+	})
+	if shape, _ := q.GetCharacterWildShape(ctx, f.charID); len(shape) > 0 {
+		t.Errorf("a forma selvagem ficou depois da inconsciência: %v", shape)
+	}
+	kinds := characterTimelineReplaysToTheStoredSheet(t, f, func(int64, string) {})
+	if !slices.Contains(kinds, "wild-shape-reverted") {
+		t.Fatalf("a linha do tempo não tem a forma desfeita: %v", kinds)
+	}
+}
+
+// A FORMA ASSUMIDA, TROCADA E DESFEITA muda com fato: a forma nova sem segunda forma apaga a de antes, e voltar ao
+// normal fora da forma não aconteceu.
+func TestTheWildShapeIsTakenAndLeftWithAFact(t *testing.T) {
+	f := newSceneFixture(t)
+	inGesture := playerGestureOf(t, f)
+	take := func(shape engine.WildShape) func(context.Context) error {
+		return func(ctx context.Context) error {
+			return sheet.TakeWildShape(ctx, f.s.gestureTx.Queries(ctx), f.charID, shape, 3)
+		}
+	}
+	leave := func(ctx context.Context) error {
+		return sheet.LeaveWildShape(ctx, f.s.gestureTx.Queries(ctx), f.charID)
+	}
+	inGesture("assumir a primal", take(engine.WildShape{Form: "felino", Tier: "basica", DamageType: "corte",
+		Second: "urso", WeaponFrom: "urso"}))
+	inGesture("trocar para uma forma só", take(engine.WildShape{Form: "lobo", Tier: "basica", DamageType: "perfuracao"}))
+	q := sqlcgen.New(f.s.db)
+	if shape, _ := q.GetCharacterWildShape(context.Background(), f.charID); len(shape) != 1 || shape[0].Form != "lobo" {
+		t.Errorf("a forma gravada devia ser o lobo, e é %v", shape)
+	}
+	if primal, _ := q.GetCharacterWildShapePrimal(context.Background(), f.charID); len(primal) > 0 {
+		t.Errorf("a forma só, sem segunda forma, deixou a segunda de antes valendo: %v", primal)
+	}
+	inGesture("voltar ao normal", leave)
+	inGesture("voltar de novo", leave)
+
+	kinds := characterTimelineReplaysToTheStoredSheet(t, f, func(int64, string) {})
+	want := []string{"character-genesis", "wild-shape-taken", "wild-shape-taken", "wild-shape-left"}
+	if !slices.Equal(kinds, want) {
+		t.Fatalf("a linha do tempo tem\n%v\nwant\n%v", kinds, want)
+	}
+}

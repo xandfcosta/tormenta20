@@ -5,8 +5,9 @@ import (
 	"html"
 	"net/http"
 	"strings"
-	"t20engine/serve/web/table"
 	"testing"
+
+	"t20engine/serve/web/table"
 )
 
 // O zoom é comportamento de NAVEGADOR — `--quadrado` muda e a cena inteira

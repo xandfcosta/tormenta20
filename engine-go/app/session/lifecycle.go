@@ -4,7 +4,9 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+
 	"t20engine/infra/events"
+	"t20engine/infra/journal"
 
 	"t20engine/app"
 	"t20engine/domain/live"
@@ -34,8 +36,7 @@ type MemoryOfASession interface {
 }
 
 type Lifecycle struct {
-	db      *sql.DB
-	queries *sqlcgen.Queries
+	gestureTx journal.GestureTx
 	// sessions é a fila, e ela tem campo próprio além de estar em `memories`:
 	// os outros métodos do ciclo LEEM dela, e a porta só sabe esquecer.
 	sessions *Store
@@ -48,10 +49,10 @@ type Lifecycle struct {
 // NewLifecycle monta o ciclo. As `memories` são os OUTROS mapas por sessão — a
 // fila entra sozinha, porque ela já está aqui.
 func NewLifecycle(
-	db *sql.DB, q *sqlcgen.Queries, sessions *Store, bus *events.Bus, memories ...MemoryOfASession,
+	gestureTx journal.GestureTx, sessions *Store, bus *events.Bus, memories ...MemoryOfASession,
 ) Lifecycle {
 	return Lifecycle{
-		db: db, queries: q, sessions: sessions, access: NewAccess(q), bus: bus,
+		gestureTx: gestureTx, sessions: sessions, access: NewAccess(gestureTx), bus: bus,
 		memories: append([]MemoryOfASession{sessions}, memories...),
 	}
 }
@@ -83,15 +84,15 @@ func (l Lifecycle) SetStatus(
 		// Clicar duas vezes não escreve nada, e não é erro. O estado volta
 		// mesmo assim: quem clicou merece ver a tela que já era a certa.
 	case live.StatusStartsFresh:
-		_, err = l.queries.StartSessionFresh(ctx, sqlcgen.StartSessionFreshParams{
+		_, err = l.gestureTx.Queries(ctx).StartSessionFresh(ctx, sqlcgen.StartSessionFreshParams{
 			StartedAt: sql.NullString{String: now, Valid: true}, UpdatedAt: now, ID: sessionID,
 		})
 	case live.StatusReopens:
-		_, err = l.queries.ReopenSession(ctx, sqlcgen.ReopenSessionParams{
+		_, err = l.gestureTx.Queries(ctx).ReopenSession(ctx, sqlcgen.ReopenSessionParams{
 			UpdatedAt: now, ID: sessionID,
 		})
 	case live.StatusEnds:
-		_, err = l.queries.EndSession(ctx, sqlcgen.EndSessionParams{
+		_, err = l.gestureTx.Queries(ctx).EndSession(ctx, sqlcgen.EndSessionParams{
 			EndedAt: sql.NullString{String: now, Valid: true}, UpdatedAt: now, ID: sessionID,
 		})
 	}
@@ -121,7 +122,7 @@ func (l Lifecycle) Rename(
 	if title != "" {
 		value = title
 	}
-	if _, err := l.db.ExecContext(ctx,
+	if _, err := l.gestureTx.Conn(ctx).ExecContext(ctx,
 		"UPDATE sessions SET title = ?, updatedAt = ? WHERE id = ?",
 		value, dbvalue.NowISO(), sessionID,
 	); err != nil {
@@ -150,33 +151,13 @@ func (l Lifecycle) SaveNotes(
 	if text != "" {
 		value = text
 	}
-	if _, err := l.db.ExecContext(ctx,
+	if _, err := l.gestureTx.Conn(ctx).ExecContext(ctx,
 		"UPDATE sessions SET notes = ?, updatedAt = ? WHERE id = ?",
 		value, dbvalue.NowISO(), sessionID,
 	); err != nil {
 		return fmt.Errorf("gravar as notas da sessão %d: %w", sessionID, err)
 	}
 	return nil
-}
-
-// RestartCombat esvazia a fila e os turnos SEM tirar a partida do ar: grava a linha limpa e devolve a
-// mesa relida dela. A mesa se lê sempre do banco, então não há cópia em memória a derrubar.
-func (l Lifecycle) RestartCombat(
-	ctx context.Context, who app.Caller, campaignID, sessionID int64,
-) (*live.SessionRuntimeState, error) {
-	if _, err := l.access.GM(ctx, who, campaignID, sessionID); err != nil {
-		return nil, err
-	}
-	if err := l.queries.ResetSessionTracker(ctx, sqlcgen.ResetSessionTrackerParams{
-		RuntimeState: live.EmptyTrackerJSON, UpdatedAt: dbvalue.NowISO(), ID: sessionID,
-	}); err != nil {
-		return nil, fmt.Errorf("limpar a fila da sessão %d: %w", sessionID, err)
-	}
-	state, err := l.sessions.State(ctx, sessionID)
-	if err != nil {
-		return nil, fmt.Errorf("reler a fila da sessão %d: %w", sessionID, err)
-	}
-	return state, nil
 }
 
 // Delete apaga a sessão e TUDO que ela deixou em memória.
@@ -193,11 +174,11 @@ func (l Lifecycle) Delete(ctx context.Context, who app.Caller, campaignID, sessi
 	if _, err := l.access.GM(ctx, who, campaignID, sessionID); err != nil {
 		return err
 	}
-	if err := l.queries.DeleteSession(ctx, sessionID); err != nil {
+	if err := l.gestureTx.Queries(ctx).DeleteSession(ctx, sessionID); err != nil {
 		return fmt.Errorf("apagar a sessão %d: %w", sessionID, err)
 	}
 	l.ForgetSession(sessionID)
-	l.bus.Publish(events.SessionDeleted{SessionID: sessionID})
+	journal.Publish(ctx, l.bus, events.SessionDeleted{SessionID: sessionID})
 	return nil
 }
 

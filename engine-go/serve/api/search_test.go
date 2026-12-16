@@ -1,8 +1,9 @@
 package api
 
 import (
-	"t20engine/domain/search"
 	"testing"
+
+	"t20engine/domain/search"
 )
 
 // A regra da busca, portada do `match-sorter`.

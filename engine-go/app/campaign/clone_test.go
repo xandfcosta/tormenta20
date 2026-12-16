@@ -30,6 +30,7 @@ var notCloned = map[string]string{
 	"character_conditionals":      "estado de jogo: as situações ligadas são da cena",
 	"character_active_conditions": "estado de jogo: a cópia nasce sem condição",
 	"character_power_uses":        "estado de jogo: a cópia nasce com os usos inteiros",
+	"facts":                       "o diário: a cópia é outro herói, e a linha do tempo dela começa na gênese do primeiro gesto",
 	"character_stances":           "estado de jogo: a cópia nasce sem postura",
 	"character_wild_shape":        "estado de jogo: a cópia nasce na forma dela",
 	"character_wild_shape_primal": "estado de jogo: a segunda forma da Forma Primal sai com a forma",

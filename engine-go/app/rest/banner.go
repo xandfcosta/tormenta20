@@ -46,22 +46,22 @@ func (p Party) GiveBanner(
 	if spec == nil || spec.Grant == nil {
 		return nil, fmt.Errorf("o Estandarte não está no catálogo")
 	}
-	knightRow, err := p.queries.GetCharacter(ctx, knightID)
+	knightRow, err := p.gestureTx.Queries(ctx).GetCharacter(ctx, knightID)
 	if err != nil {
 		return nil, fmt.Errorf("ler o cavaleiro %d: %w", knightID, err)
 	}
-	knight, err := sheet.Load(ctx, p.queries, p.scopes.catalogs, knightRow)
+	knight, err := sheet.Load(ctx, p.gestureTx.Queries(ctx), p.scopes.catalogs, knightRow)
 	if err != nil {
 		return nil, fmt.Errorf("montar a ficha de %s: %w", knightRow.Name, err)
 	}
 	if !sheet.OwnsActivation(knight, *spec) {
 		return nil, fmt.Errorf("%s não tem o Estandarte: %w", knightRow.Name, app.ErrRefused)
 	}
-	allyRow, err := p.queries.GetCharacter(ctx, allyID)
+	allyRow, err := p.gestureTx.Queries(ctx).GetCharacter(ctx, allyID)
 	if err != nil {
 		return nil, fmt.Errorf("ler o aliado %d: %w", allyID, err)
 	}
-	ally, err := sheet.Load(ctx, p.queries, p.scopes.catalogs, allyRow)
+	ally, err := sheet.Load(ctx, p.gestureTx.Queries(ctx), p.scopes.catalogs, allyRow)
 	if err != nil {
 		return nil, fmt.Errorf("montar a ficha de %s: %w", allyRow.Name, err)
 	}
@@ -75,7 +75,7 @@ func (p Party) GiveBanner(
 	if _, err := p.plays.ApplyTempPool(ctx, allyID, "power", book.BannerPowerID, *spec.Grant, howMuch); err != nil {
 		return nil, err
 	}
-	p.sheetTouched(allyID)
+	p.sheetTouched(ctx, allyID)
 	return state, nil
 }
 

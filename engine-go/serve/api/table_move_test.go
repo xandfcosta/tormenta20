@@ -4,8 +4,9 @@ import (
 	"context"
 	"net/http"
 	"strings"
-	"t20engine/domain/board"
 	"testing"
+
+	"t20engine/domain/board"
 )
 
 func (f sceneFixture) onBoard(t *testing.T) string {

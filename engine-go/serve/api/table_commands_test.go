@@ -4,9 +4,10 @@ import (
 	"context"
 	"net/http"
 	"strings"
+	"testing"
+
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
-	"testing"
 )
 
 // Esconder o botão do jogador é UX; a trava é o servidor. Este teste posta na

@@ -6,9 +6,10 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"testing"
+
 	"t20engine/domain/creature"
 	"t20engine/infra/db/sqlcgen"
-	"testing"
 )
 
 // Os guardas do EDITOR DE BLOCO (ALE-269).

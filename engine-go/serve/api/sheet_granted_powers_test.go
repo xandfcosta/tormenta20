@@ -9,8 +9,9 @@ import (
 	"os"
 	"slices"
 	"strings"
-	"t20engine/domain/sheet"
 	"testing"
+
+	"t20engine/domain/sheet"
 )
 
 // OS PODERES CONCEDIDOS. Quem se torna devoto recebe um (p96), e clérigo (p57), druida (p61) e paladino
@@ -33,7 +34,10 @@ func storedGrantedPowers(t *testing.T, f sceneFixture, id int64) []string {
 // grantPowers semeia os poderes concedidos da ficha pelo id do catálogo, trocando os que ela tinha.
 func grantPowers(t *testing.T, f sceneFixture, id int64, ids ...string) {
 	t.Helper()
-	if err := sheet.SaveTableChoices(context.Background(), f.s.queries, id, sheet.TableChoices{GrantedPowers: &ids}); err != nil {
+	err := f.s.gestureTx.Do(context.Background(), "semear os poderes concedidos", func(ctx context.Context) error {
+		return sheet.SetGrantedPowers(ctx, f.s.gestureTx.Queries(ctx), id, ids)
+	})
+	if err != nil {
 		t.Fatalf("semear os poderes concedidos: %v", err)
 	}
 }

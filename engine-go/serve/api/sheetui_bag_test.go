@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"testing"
+
+	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
-	"testing"
 
 	"golang.org/x/net/html"
 )
@@ -96,7 +98,7 @@ func stowedOf(t *testing.T, screen string) string {
 // itemSemeia põe um item na ficha e devolve o id.
 func itemSemeia(t *testing.T, f sceneFixture, id int64, catalog, name string, equipped string) int64 {
 	t.Helper()
-	item, err := f.s.sceneCore().Queries().CreateItem(context.Background(), sqlcgen.CreateItemParams{
+	item, err := f.s.queries.CreateItem(context.Background(), sqlcgen.CreateItemParams{
 		Characterid: id, Catalogid: sql.NullString{String: catalog, Valid: catalog != ""},
 		Name: name, Quantity: 1, Slots: 1,
 		Equipped:     sql.NullString{String: equipped, Valid: equipped != ""},
@@ -124,7 +126,7 @@ func cardInStrip(t *testing.T, screen, name string) bool {
 // aconteceu no banco.
 func equipped(t *testing.T, f sceneFixture, itemID int64) string {
 	t.Helper()
-	item, err := f.s.sceneCore().Queries().GetItem(context.Background(), itemID)
+	item, err := f.s.queries.GetItem(context.Background(), itemID)
 	if err != nil {
 		t.Fatalf("ler o item %d: %v", itemID, err)
 	}
@@ -354,11 +356,7 @@ func TestAnItemFromAnotherSheetCannotBeMoved(t *testing.T) {
 // O DINHEIRO: os três modos, o piso e o arredondamento.
 func TestMoneyIsReceivedSpentAndCorrected(t *testing.T) {
 	f, id := fighterFixture(t)
-	if err := f.s.sceneCore().Queries().SetCharacterTibar(context.Background(), sqlcgen.SetCharacterTibarParams{
-		Tibar: 35.7, UpdatedAt: dbvalue.NowISO(), ID: id,
-	}); err != nil {
-		t.Fatalf("semear o dinheiro: %v", err)
-	}
+	seedTibar(t, f, id, 35.7)
 
 	// GASTAR 0,3 sobre 35,7. Este par é escolhido, e não qualquer um: em ponto
 	// flutuante ele dá 35,400000000000006, e é ESSE número que iria para o
@@ -374,11 +372,7 @@ func TestMoneyIsReceivedSpentAndCorrected(t *testing.T) {
 
 	// E RECEBER tem a mesma armadilha do outro lado: 0,1 + 0,2 dá
 	// 0,30000000000000004.
-	if err := f.s.sceneCore().Queries().SetCharacterTibar(context.Background(), sqlcgen.SetCharacterTibarParams{
-		Tibar: 0.1, UpdatedAt: dbvalue.NowISO(), ID: id,
-	}); err != nil {
-		t.Fatalf("semear o dinheiro: %v", err)
-	}
+	seedTibar(t, f, id, 0.1)
 	if refusal := money(t, f, id, "receber", 0.2); refusal != "" {
 		t.Fatalf("receber foi recusado: %q", refusal)
 	}
@@ -400,11 +394,7 @@ func TestMoneyIsReceivedSpentAndCorrected(t *testing.T) {
 // mochila em vez de ocupar. Por isso o piso é zero, e não um aviso.
 func TestMoneyNeverGoesNegative(t *testing.T) {
 	f, id := fighterFixture(t)
-	if err := f.s.sceneCore().Queries().SetCharacterTibar(context.Background(), sqlcgen.SetCharacterTibarParams{
-		Tibar: 50, UpdatedAt: dbvalue.NowISO(), ID: id,
-	}); err != nil {
-		t.Fatalf("semear o dinheiro: %v", err)
-	}
+	seedTibar(t, f, id, 50)
 
 	refusal := money(t, f, id, "gastar", 80)
 	if !strings.Contains(refusal, "50") {
@@ -424,7 +414,7 @@ func money(t *testing.T, f sceneFixture, id int64, mode string, value float64) s
 
 func tibar(t *testing.T, f sceneFixture, id int64) float64 {
 	t.Helper()
-	row, err := f.s.sceneCore().Queries().GetCharacter(context.Background(), id)
+	row, err := f.s.queries.GetCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler o personagem: %v", err)
 	}
@@ -454,5 +444,20 @@ func TestTheGridFiltersBySearchAndByCategory(t *testing.T) {
 	}
 	if strings.Contains(stowedOf(t, withChip), "Bálsamo restaurador") {
 		t.Error("o chip de armas deixou passar um consumível")
+	}
+}
+
+// seedTibar semeia o dinheiro da ficha pelo decisor, num gesto, como o gesto do dinheiro o grava.
+func seedTibar(t *testing.T, f sceneFixture, id int64, tibar float64) {
+	t.Helper()
+	err := f.s.gestureTx.Do(context.Background(), "semear o dinheiro", func(ctx context.Context) error {
+		row, err := f.s.gestureTx.Queries(ctx).GetCharacter(ctx, id)
+		if err != nil {
+			return err
+		}
+		return sheet.SetTibar(ctx, f.s.gestureTx.Queries(ctx), row, tibar)
+	})
+	if err != nil {
+		t.Fatalf("semear o dinheiro: %v", err)
 	}
 }

@@ -1101,3 +1101,60 @@ a data (`backupWhen`), e os dois são sempre opostos. O dono recusou pelo teste
 da deleção: os três lugares que perguntam continuariam perguntando, e o campo a
 menos só trocaria uma nulidade explícita por uma regra implícita no
 construtor.
+
+### O formato próprio da história do diário foi recusado (2026-12)
+
+A revisão da fatia 2 do event sourcing apontou que os fatos de resultado
+(`GestureResult`, que não existe mais: a sessão passou a gravar só fato de jogo) guardavam as partes da sessão com os nomes do JSON da coluna
+`sessions.runtimeState`: renomear um campo da sessão faria os fatos antigos
+pararem de refazer. A candidata era dar à história um formato próprio (nomes
+fixos, um espelho completo dos tipos, ou tradutores na leitura). A premissa
+dela, a de que o JSON também ia à tela, era falsa: a tela vem do templ, pela
+struct, e o quadro `session-state` do `SSEHub` não tem ouvinte. O dono chegou a
+escolher o espelho completo e o trocou ao liberar a migração de dados em
+produção, com backup antes: o renome já exigia migrar a coluna, e os fatos
+entram na mesma migração. Quem cobra é o
+`TestEverySessionPartIsInTheGoldenTimeline`. Não se reabre sem um motivo para
+o formato gravado e o da história mudarem SEPARADOS.
+
+### Um só jeito de abrir a transação do gesto: recusado, e depois adotado (2026-12)
+
+A revisão da fatia do tabuleiro no event sourcing apontou que a sessão abre a
+transação do gesto pelo `session.Units.Do` e o tabuleiro pelo `recordInTx`
+dele, que não existe mais. Os dois existiam porque o `Units.Do` é reentrante: ele reusa a unidade
+que o contexto carrega, e o aviso de depois do commit (o que leva a mudança da
+ficha à velocidade da peça, `RemeasureCharacter`) roda com o contexto do gesto
+que acabou, carregando a unidade já commitada. Pelo `Units.Do`, o tabuleiro
+gravaria numa transação fechada; pela chave própria, o remedir a zera à mão.
+A candidata era a unidade se marcar fechada depois do commit, para um só
+caminho servir aos dois. O dono a recusou na fatia do tabuleiro, que não
+criou a armadilha e não ganharia nada com ela.
+
+Na fatia da ficha ela voltou por outro lado. O gesto da ficha que passava
+pela sessão abria uma segunda transação com a do comando ainda aberta, e o
+SQLite, com um escritor só, a fazia esperar o `busy_timeout` inteiro. Medido
+na `main` antes da mudança: um em cada sete pedidos que gravam saía em dois
+ou mais commits, e o confirmar do ataque chegava a oito. O dono decidiu pelo
+princípio, "uma ação, um commit": vários commits numa ação deixam o servidor
+inconsistente quando um tropeça no meio. Hoje há um caminho só, o
+`journal.GestureTx`, que se marca fechado depois do commit; a unidade da
+sessão, o tabuleiro, a ficha e a campanha o reusam. Na revisão seguinte o
+dono foi além: o par banco + caderno, que cada pacote carregava para abrir
+o gesto e pedir à mão o caderno dele, virou esse valor só, injetado. Ver "O
+diário" no `engine-go/docs/infra.md`.
+
+### A ficha no diário pelas linhas gravadas foi desfeita (2026-12)
+
+A primeira fatia da ficha no event sourcing pôs um gatilho em cada tabela da
+ficha, copiando a linha gravada, com o antes e o depois, para uma tabela de
+espera; no commit, a espera virava um fato por personagem ("estas linhas
+mudaram"). O dono a derrubou perguntando para que servia a espera: ela só
+existia porque o fato era ADIVINHADO depois, das linhas que o código já tinha
+gravado. Isso é captura de mudanças de dados, e não event sourcing: lá o banco
+continua sendo a fonte e o fato fala em linhas de tabela; aqui o gesto DECIDE
+o fato, com o nome do jogo ("Kael equipou a espada longa"), e as tabelas são a
+projeção dele. A espera ainda vazava: o que se grava fora de um gesto (a
+semente pelo `sqlite3`, uma migração de dados) ficava nela, e o gesto seguinte
+o assumia como dele (medido: 3.271 linhas de 64 personagens depois da semente). Não
+se reabre: gatilho, gancho de conexão ou diff de estado dão o mesmo fato de
+linha, só por outro caminho.

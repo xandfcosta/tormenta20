@@ -32,7 +32,7 @@ import (
 // A lista de queries de escrita sai do `query.sql`, lendo qual verbo cada uma
 // usa. Enumerar à mão aqui teria o defeito de sempre: uma query nova nasceria
 // fora da varredura, em silêncio. É a mesma forma do
-// `TestEveryVitalQueryIsKnownToTheFunnelGuard`.
+// `TestNoQueryWritesTheVitalStateBesideItsFact`.
 //
 // # O que ele NÃO proíbe
 //

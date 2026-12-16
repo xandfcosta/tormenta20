@@ -366,7 +366,7 @@ func TestThePrimordialFangsNeedToBeAwakened(t *testing.T) {
 	if refusal := extraStrike(t, f, id, fangs, goblin); refusal != "" {
 		t.Errorf("as Presas têm o ataque extra: %q", refusal)
 	}
-	if err := rest.NewScopes(f.s.queries, f.s.catalogs).EndScene(context.Background(), app.Caller{ID: f.player}, id); err != nil {
+	if err := rest.NewScopes(f.s.gestureTx, f.s.catalogs).EndScene(context.Background(), app.Caller{ID: f.player}, id); err != nil {
 		t.Fatalf("encerrar a cena: %v", err)
 	}
 	if strings.Contains(sheetTab(t, f, id, "combat"), "Mordida") {

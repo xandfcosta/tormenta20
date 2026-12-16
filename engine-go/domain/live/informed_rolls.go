@@ -4,8 +4,8 @@ package live
 // conjurada e o perigo disparado. A mesa as guarda para INFORMAR, e não há o que confirmar nem cancelar — é isso que as separa do
 // `PendingAttack`, que tem os verbos do mestre.
 //
-// Faixa nova entra aqui: o campo em `InformedRolls`, a decisão em `outOfScene`, o `recordIn` do tipo, ao lado
-// dele, e, se ela é só do mestre, a linha no `redactForViewer` que a tira do jogador. A faixa da mesa que a desenha é do `serve/web/table`.
+// Faixa nova entra aqui: o campo em `InformedRolls`, a decisão em `outOfScene`, o `recorded` do tipo e o fato
+// dele, ao lado, e, se ela é só do mestre, a linha no `redactForViewer` que a tira do jogador. A faixa da mesa que a desenha é do `serve/web/table`.
 
 // InformedRolls é a ÚLTIMA rolagem de cada tipo — no máximo uma, e a nova substitui a anterior do MESMO tipo.
 //
@@ -24,16 +24,22 @@ type InformedRolls struct {
 }
 
 // InformedRoll é uma rolagem que a mesa informa. O método é privado de propósito: só os tipos deste pacote sabem
-// em que campo do estado se guardam, e um tipo de fora não teria onde morar.
+// que fato os guarda, e um tipo de fora não teria onde morar.
 type InformedRoll interface {
-	recordIn(st *SessionRuntimeState) error
+	recorded(st *SessionRuntimeState) (SessionFact, error)
 }
 
-// RecordRoll guarda a rolagem, substituindo a anterior do mesmo tipo.
+// RecordRoll decide guardar a rolagem, substituindo a anterior do mesmo tipo.
 //
-//	err := live.RecordRoll(st, live.SpellCastRoll{Who: "Arwen", Source: "Bola de Fogo"})
-func RecordRoll(st *SessionRuntimeState, roll InformedRoll) error {
-	return roll.recordIn(st)
+//	facts, err := live.RecordRoll(st, live.SpellCastRoll{Who: "Arwen", Source: "Bola de Fogo"})
+//
+// Fato: `SkillTestRolled`, `BlastFired`, `SpellCastRolled`, `HazardRolled`.
+func RecordRoll(st *SessionRuntimeState, roll InformedRoll) ([]SessionFact, error) {
+	fact, err := roll.recorded(st)
+	if err != nil {
+		return nil, err
+	}
+	return []SessionFact{fact}, nil
 }
 
 // outOfScene é o que atravessa para o jogador FORA de cena, onde ele não recebe a fila.

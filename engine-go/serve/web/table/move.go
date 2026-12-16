@@ -3,6 +3,7 @@ package table
 import (
 	"fmt"
 	"net/http"
+
 	"t20engine/app"
 
 	"github.com/go-chi/chi/v5"
@@ -165,15 +166,19 @@ func (s Scene) boardCommand(
 			s.respondGm(w, r, sessionID, err, signals)
 			return
 		}
-		state, err := mutate(s, commandCtx{
-			R: r, User: userID, CampaignID: campaignID, SessionID: sessionID,
-			// A ABA de quem clicou, resolvida aqui e uma vez só: é ela que diz em
-			// QUAL tabuleiro o gesto acontece. Resolver dentro de cada mutação seria
-			// a mesma pergunta escrita vinte vezes, e a vigésima primeira é a que
-			// esquece.
-			BoardID: aba,
-			Signals: signals,
-		})
+		var state *board.BoardState
+		err = s.landsInOneCommit(r, func(r *http.Request) (err error) {
+			state, err = mutate(s, commandCtx{
+				R: r, User: userID, CampaignID: campaignID, SessionID: sessionID,
+				// A ABA de quem clicou, resolvida aqui e uma vez só: é ela que diz em
+				// QUAL tabuleiro o gesto acontece. Resolver dentro de cada mutação seria
+				// a mesma pergunta escrita vinte vezes, e a vigésima primeira é a que
+				// esquece.
+				BoardID: aba,
+				Signals: signals,
+			})
+			return err
+		}, func() { state = nil })
 		if state != nil {
 			s.deps.PublishBoardState(r.Context(), sessionID, state)
 		}

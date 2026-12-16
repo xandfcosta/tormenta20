@@ -3,11 +3,13 @@ package table
 import (
 	"context"
 	"log/slog"
+
 	"t20engine/domain/live"
 	"t20engine/serve/web/ui"
 
 	"crypto/sha256"
 	"net/http"
+
 	"t20engine/infra/events"
 	"t20engine/serve/web/sheetui"
 
@@ -241,7 +243,7 @@ func sheetVersion(s Scene, ctx context.Context, view View) string {
 	if view.GM != nil || view.Eu == nil {
 		return ""
 	}
-	row, err := s.deps.Queries().GetCharacter(ctx, view.Eu.CharacterID)
+	row, err := s.deps.GestureTx().Queries(ctx).GetCharacter(ctx, view.Eu.CharacterID)
 	if err != nil {
 		return ""
 	}

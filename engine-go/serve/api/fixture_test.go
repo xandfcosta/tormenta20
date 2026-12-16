@@ -7,11 +7,12 @@ import (
 	"net/http/httptest"
 	"strconv"
 	"strings"
+	"testing"
+
 	"t20engine/app/character"
 	"t20engine/app/session"
 	"t20engine/domain/live"
 	"t20engine/domain/sheet"
-	"testing"
 
 	"t20engine/infra/db/sqlcgen"
 )
@@ -48,6 +49,7 @@ func newSceneFixture(t *testing.T) sceneFixture {
 	}); err != nil {
 		t.Fatalf("semear perícia: %v", err)
 	}
+	restartTimelineOf(t, s, charID)
 	return sceneFixture{s: s, gm: gm, player: player, campaignID: campaignID, sessionID: sessionID, charID: charID}
 }
 
@@ -170,6 +172,30 @@ func seedClasse(t *testing.T, s *Server, characterID int64, name string, level i
 			t.Fatalf("seed classe %q: %v", name, err)
 		}
 	}
+}
+
+// recordGenesisOf grava a gênese da ficha semeada crua, como o boot grava a da ficha de antes do diário: a semente
+// escreve as tabelas direto, e o primeiro fato dela só se grava depois. Quem semeia chama depois da última escrita
+// crua, para a linha do tempo refazer a ficha inteira.
+func recordGenesisOf(t *testing.T, s *Server, characterID int64) {
+	t.Helper()
+	err := s.gestureTx.Do(context.Background(), "gravar a gênese", func(ctx context.Context) error {
+		return sheet.RecordGenesis(ctx, s.gestureTx.Queries(ctx), characterID)
+	})
+	if err != nil {
+		t.Fatalf("gravar a gênese da ficha %d: %v", characterID, err)
+	}
+}
+
+// restartTimelineOf recomeça a linha do tempo da ficha pela gênese dela como está agora: a montagem do caso, crua
+// ou por gesto, fica antes do diário. Quem arranja a ficha por fora DEPOIS da gênese chama isto antes de agir, senão
+// a ficha refeita da linha do tempo não teria o que foi arranjado.
+func restartTimelineOf(t *testing.T, s *Server, characterID int64) {
+	t.Helper()
+	if _, err := s.db.Exec(`DELETE FROM facts WHERE characterId = ?`, characterID); err != nil {
+		t.Fatalf("tirar do diário a montagem da ficha %d: %v", characterID, err)
+	}
+	recordGenesisOf(t, s, characterID)
 }
 
 // stateOf lê a mesa e FALHA ALTO quando o banco recusa: um teste que seguisse

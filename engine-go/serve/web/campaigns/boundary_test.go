@@ -19,7 +19,7 @@ import (
 // ainda é o CASO DE USO: gravar o texto da campanha não atravessa mais esta
 // porta — ele é `campaign.Lifecycle`, e o SQL mora lá, inteiro e visível.
 //
-// O `Queries` continua permitido porque três das quatro telas leem e escrevem as
+// O caderno (o `Queries` do `GestureTx`) continua permitido porque três das quatro telas leem e escrevem as
 // próprias tabelas — é a concessão da forja e da administração —, e o sinal de
 // que ela está no lugar é nenhum handler tocar banco fora dele.
 //
@@ -46,10 +46,13 @@ var permitidos = map[string]bool{
 	// O `domain/board` é o CATÁLOGO das aparências de um lugar, lido e nunca
 	// copiado: uma lista escrita na cena ofereceria um chão que o servidor não
 	// conhece no dia em que a sexta nascer.
-	"t20engine/domain/board":         true,
-	"t20engine/app/session":          true,
-	"t20engine/domain/campaign":      true, // as REGRAS: nome, descrição, regras opcionais
-	"t20engine/infra/db/sqlcgen":     true, // as linhas do banco, pelo `Queries` da porta
+	"t20engine/domain/board":     true,
+	"t20engine/app/session":      true,
+	"t20engine/domain/campaign":  true, // as REGRAS: nome, descrição, regras opcionais
+	"t20engine/infra/db/sqlcgen": true, // as linhas do banco, pelo caderno do `GestureTx` da porta
+	// A transação do gesto, pela `Deps`: a cena só NOMEIA o tipo para declará-lo na porta, e quem monta o
+	// entrega. Ela está abaixo de todas as cenas, então não há ciclo a desviar.
+	"t20engine/infra/journal":        true,
 	"t20engine/infra/wire":           true,
 	"t20engine/infra/httpio":         true, // a causa de um 500 vai para o log (`httpio.RecordCause`), não para a tela
 	"t20engine/domain/search":        true, // o casamento da busca da lista

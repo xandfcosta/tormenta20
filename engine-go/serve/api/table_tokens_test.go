@@ -4,9 +4,10 @@ import (
 	"context"
 	"net/http"
 	"strings"
+	"testing"
+
 	"t20engine/domain/board"
 	"t20engine/serve/web/table"
-	"testing"
 )
 
 func sceneIds(t *testing.T, f sceneFixture) (sheet, npc string) {

@@ -8,7 +8,6 @@ import (
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/sqlcgen"
 )
 
 // O USAR DE UMA DECLARAÇÃO — ou o gesto da Forma Ágil, que não tem poder próprio — liga a flag dela, e o
@@ -52,9 +51,7 @@ func (p Plays) declare(ctx context.Context, dto sheet.CharacterDTO, name, flag s
 	if !OffersTheDeclaration(dto, flag) {
 		return fmt.Errorf("%s: a ficha não tem o que declarar agora (%s)", name, whyNothingToDeclare(flag))
 	}
-	if err := p.queries.AddCharacterConditional(ctx, sqlcgen.AddCharacterConditionalParams{
-		Characterid: dto.ID, Conditionalid: engine.FlagGroupID(flag),
-	}); err != nil {
+	if err := sheet.TurnConditionalOn(ctx, p.gestureTx.Queries(ctx), dto.ID, engine.FlagGroupID(flag)); err != nil {
 		return fmt.Errorf("declarar %s na ficha %d: %w", name, dto.ID, err)
 	}
 	return nil
@@ -78,9 +75,7 @@ func (p Plays) EndDeclaration(ctx context.Context, dto sheet.CharacterDTO, flag 
 	if !book.IsDeclaredFlag(flag) {
 		return fmt.Errorf("%q não é uma declaração de usar; esperava a flag de um poder como o Estilo de Duas Armas", flag)
 	}
-	if err := p.queries.RemoveCharacterConditional(ctx, sqlcgen.RemoveCharacterConditionalParams{
-		Characterid: dto.ID, Conditionalid: engine.FlagGroupID(flag),
-	}); err != nil {
+	if err := sheet.TurnConditionalOff(ctx, p.gestureTx.Queries(ctx), dto.ID, engine.FlagGroupID(flag)); err != nil {
 		return fmt.Errorf("encerrar %q na ficha %d: %w", flag, dto.ID, err)
 	}
 	return nil

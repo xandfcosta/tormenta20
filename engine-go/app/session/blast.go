@@ -19,48 +19,51 @@ import (
 // do encanto, e não "falta ação".
 func (st *Store) FireBlast(ctx context.Context, sessionID int64, blast live.BlastRoll) (*live.SessionRuntimeState, error) {
 	moved := &blast.CharacterID
-	clone, err := st.unitGesture(ctx, sessionID,
-		func(inUnit context.Context, u Unit, s *live.SessionRuntimeState) error {
-			if err := live.RecordRoll(s, blast); err != nil {
-				return err
+	clone, err := st.recordWithTheSheet(ctx, sessionID, events.AttackRolled{SessionID: sessionID},
+		func(inGesture context.Context, s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			d := draftOf(s)
+			if err := d.take(live.RecordRoll(d.draft, blast)); err != nil {
+				return nil, err
 			}
-			if s.CountsRounds() {
-				if !live.UsesOncePerRound(s, blast.AttackerEntryID, blast.BoostID) {
-					return fmt.Errorf("a %s é uma vez por rodada (p335), e %s já a disparou nesta: espere a próxima vez",
+			if d.draft.CountsRounds() {
+				if live.UsedOncePerRound(d.draft, blast.AttackerEntryID, blast.BoostID) {
+					return nil, fmt.Errorf("a %s é uma vez por rodada (p335), e %s já a disparou nesta: espere a próxima vez",
 						strings.ToLower(blast.Name), blast.Who)
 				}
-				if s.TurnIndex >= 0 && s.TurnIndex < len(s.Initiative) && s.Initiative[s.TurnIndex].ID == blast.AttackerEntryID {
-					if err := chargeTurn(s, engine.ActionStandard); err != nil {
-						return fmt.Errorf("a %s é em vez do ataque, e a ação padrão dele já não cabe nesta vez: %w", strings.ToLower(blast.Name), err)
+				if err := d.take(live.UseOncePerRound(d.draft, blast.AttackerEntryID, blast.BoostID)); err != nil {
+					return nil, err
+				}
+				if onTurn := d.draft.EntryOnTurn(); onTurn != nil && onTurn.ID == blast.AttackerEntryID {
+					if err := d.take(turnSpending(d.draft, engine.ActionStandard)); err != nil {
+						return nil, fmt.Errorf("a %s é em vez do ataque, e a ação padrão dele já não cabe nesta vez: %w", strings.ToLower(blast.Name), err)
 					}
 				}
 			}
-			if err := spendsOnTheBlast(inUnit, u, s, blast); err != nil {
-				return err
+			if err := st.spendsOnTheBlast(inGesture, d, blast); err != nil {
+				return nil, err
 			}
-			return stampTheSheet(inUnit, u, moved)
+			return d.facts, st.stampTheSheet(inGesture, moved)
 		})
 	if err != nil {
 		return nil, err
 	}
-	st.bus.Publish(events.AttackRolled{SessionID: sessionID})
-	st.wakeTheSheet(moved)
+	st.wakeTheSheet(ctx, moved)
 	return clone, nil
 }
 
 // spendsOnTheBlast tira o PM do disparo da ficha de quem dispara, e a linha da fila acompanha. Sem recibo: o
 // disparo não tem cancelamento — ele aconteceu, e o mestre aplica ou não o que ele causa.
-func spendsOnTheBlast(ctx context.Context, u Unit, s *live.SessionRuntimeState, blast live.BlastRoll) error {
-	pools, err := u.Sheet.PoolsOf(ctx, []int64{blast.CharacterID})
+func (st *Store) spendsOnTheBlast(ctx context.Context, d *draftDecisions, blast live.BlastRoll) error {
+	pools, err := st.sheet.PoolsOf(ctx, []int64{blast.CharacterID})
 	if err != nil {
 		return fmt.Errorf("ler o PM de %s: %w", blast.Who, err)
 	}
 	if available := pools[blast.CharacterID].ManaAvailable(); int64(blast.PM) > available {
 		return fmt.Errorf("a %s pede %d PM, e sobram %d", strings.ToLower(blast.Name), blast.PM, available)
 	}
-	hp, mp, err := u.Sheet.SpendMana(ctx, blast.CharacterID, blast.PM)
+	hp, mp, err := st.sheet.SpendMana(ctx, blast.CharacterID, blast.PM)
 	if err != nil {
 		return fmt.Errorf("cobrar o PM da %s: %w", strings.ToLower(blast.Name), err)
 	}
-	return live.PatchEntryVitals(s, blast.AttackerEntryID, hp, mp, hpFloorOf(s, blast.AttackerEntryID))
+	return d.take(flooredVitals(d.draft, blast.AttackerEntryID, hp, mp))
 }

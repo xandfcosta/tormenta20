@@ -93,7 +93,7 @@ func TestThePreyMarkSpendsTheMovementAction(t *testing.T) {
 func hunterFixture(t *testing.T, level int64) (sceneFixture, int64) {
 	t.Helper()
 	f := newSceneFixture(t)
-	id, err := f.s.sceneCore().Queries().CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
+	id, err := f.s.queries.CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
 		OwnerId: f.player, Name: "Caçadora", Origin: "batedor", Level: level,
 		Strength: 3, Dexterity: 3, Constitution: 2, Intelligence: 0, Wisdom: 2, Charisma: 0,
 		Size: "Médio", Displacement: 9,
@@ -104,12 +104,13 @@ func hunterFixture(t *testing.T, level int64) (sceneFixture, int64) {
 		t.Fatalf("semear a caçadora: %v", err)
 	}
 	seedClasse(t, f.s, id, "Caçador", level)
+	seedPericia(t, f.s, id, "Luta", "strength", true)
+	seedMember(t, f.s, f.campaignID, id)
+	recordGenesisOf(t, f.s, id)
 	arrangePools(t, f.s, id, func(pools sheet.Pools) (sheet.Pools, error) {
 		pools.HpCurrent, pools.MpCurrent = pools.HpMax, pools.MpMax
 		return pools, nil
 	})
-	seedPericia(t, f.s, id, "Luta", "strength", true)
-	seedMember(t, f.s, f.campaignID, id)
 	return f, id
 }
 
@@ -147,7 +148,7 @@ func preyMarkSwitch(t *testing.T, f sceneFixture, id int64) string {
 func loadedCharacter(t *testing.T, f sceneFixture, id int64) (sheet.CharacterDTO, engine.Character) {
 	t.Helper()
 	ctx := context.Background()
-	row, err := f.s.sceneCore().Queries().GetCharacter(ctx, id)
+	row, err := f.s.queries.GetCharacter(ctx, id)
 	if err != nil {
 		t.Fatalf("ler o personagem %d: %v", id, err)
 	}

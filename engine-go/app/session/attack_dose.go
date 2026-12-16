@@ -8,6 +8,7 @@ import (
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/events"
+	"t20engine/infra/journal"
 )
 
 // A DOSE DA INJEÇÃO ALQUÍMICA NO GOLPE (p165), e são duas decisões do dono: ela sai
@@ -19,46 +20,44 @@ import (
 // withTheDoseSpent grava a decisão de acerto e tira a dose da arma. Se ela já não
 // estiver lá, o golpe segue sem dose: o acerto é do mestre, e não depende dela.
 func (st *Store) withTheDoseSpent(
-	ctx context.Context, sessionID int64, rule func(*live.SessionRuntimeState) error,
+	ctx context.Context, sessionID int64, who live.Attacker, ruling string, toRoll *live.DamageToRoll,
 ) (*live.SessionRuntimeState, error) {
 	var moved *int64
-	clone, err := st.unitGesture(ctx, sessionID,
-		func(inUnit context.Context, u Unit, s *live.SessionRuntimeState) error {
-			if err := rule(s); err != nil {
-				return err
+	clone, err := st.recordWithTheSheet(ctx, sessionID, events.AttackRolled{SessionID: sessionID},
+		func(inGesture context.Context, s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			d := draftOf(s)
+			if err := d.take(live.RuleAttack(d.draft, who, ruling, toRoll)); err != nil {
+				return nil, err
 			}
 			dose := s.PendingAttack.Dose
 			if dose == nil {
-				return nil
+				return d.facts, nil
 			}
-			spent, err := u.InTx.SpendItemDose(inUnit, sqlcgen.SpendItemDoseParams{ItemId: dose.ItemID, CatalogId: dose.CatalogID})
+			spent, err := sheet.SpendDose(inGesture, st.gestureTx.Queries(inGesture), dose.ItemID, dose.CatalogID)
 			if err != nil {
-				return err
+				return nil, err
 			}
-			if spent == 0 {
-				s.PendingAttack.Dose = nil
-				return nil
+			if err := d.take(live.SpendAttackDose(d.draft, spent)); err != nil {
+				return nil, err
 			}
-			dose.Spent = true
-			moved = attackerCharacterOf(s)
-			return stampTheSheet(inUnit, u, moved)
+			if spent {
+				moved = attackerCharacterOf(s)
+			}
+			return d.facts, nil
 		})
 	if err != nil {
 		return nil, err
 	}
-	st.bus.Publish(events.AttackRolled{SessionID: sessionID})
-	st.wakeTheSheet(moved)
+	st.wakeTheSheet(ctx, moved)
 	return clone, nil
 }
 
 // returnsTheDose devolve à arma a dose que o acerto gastou.
-func returnsTheDose(ctx context.Context, u Unit, dose *live.AttackDose) error {
+func (st *Store) returnsTheDose(ctx context.Context, dose *live.AttackDose) error {
 	if dose == nil || !dose.Spent {
 		return nil
 	}
-	return u.InTx.ReturnItemDose(ctx, sqlcgen.ReturnItemDoseParams{
-		CatalogId: dose.CatalogID, ItemId: dose.ItemID, Improvement: sheet.AlchemicalInjection,
-	})
+	return sheet.ReturnDose(ctx, st.gestureTx.Queries(ctx), dose.ItemID, dose.CatalogID)
 }
 
 func attackerCharacterOf(s *live.SessionRuntimeState) *int64 {
@@ -72,15 +71,15 @@ func attackerCharacterOf(s *live.SessionRuntimeState) *int64 {
 // stampTheSheet e wakeTheSheet são o que faz a linha da arma, nas Ações, redesenhar: o
 // gesto veio da mesa, então não passa pelo aviso do `sheetCommand`, e a mesa do
 // jogador repede a ficha quando o carimbo dela muda.
-func stampTheSheet(ctx context.Context, u Unit, characterID *int64) error {
+func (st *Store) stampTheSheet(ctx context.Context, characterID *int64) error {
 	if characterID == nil {
 		return nil
 	}
-	return u.InTx.TouchCharacter(ctx, sqlcgen.TouchCharacterParams{UpdatedAt: dbvalue.NowISO(), ID: *characterID})
+	return st.gestureTx.Queries(ctx).TouchCharacter(ctx, sqlcgen.TouchCharacterParams{UpdatedAt: dbvalue.NowISO(), ID: *characterID})
 }
 
-func (st *Store) wakeTheSheet(characterID *int64) {
+func (st *Store) wakeTheSheet(ctx context.Context, characterID *int64) {
 	if characterID != nil {
-		st.bus.Publish(events.CharacterChanged{CharacterID: *characterID})
+		journal.Publish(ctx, st.bus, events.CharacterChanged{CharacterID: *characterID})
 	}
 }

@@ -45,6 +45,9 @@ var permitidos = map[string]bool{
 	"t20engine/serve/web/bookui": true, // o selo que aponta a página do livro
 	"t20engine/domain/search":    true, // a dobra de acento da busca das folhas
 	"t20engine/infra/db/sqlcgen": true, // as linhas do banco
+	// A transação do gesto, pela `Deps`: a cena só NOMEIA o tipo para declará-lo na porta, e quem monta o
+	// entrega. Ela está abaixo de todas as cenas, então não há ciclo a desviar.
+	"t20engine/infra/journal":    true,
 	"t20engine/infra/db/dbvalue": true,
 	"t20engine/infra/wire":       true,
 	"t20engine/infra/httpio":     true, // a causa de um 500 vai para o log (`httpio.RecordCause`), não para a tela

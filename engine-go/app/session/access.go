@@ -8,6 +8,7 @@ import (
 
 	"t20engine/app"
 	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 )
 
 // Access é a TRAVA: a sessão existe, é desta campanha, e quem pede é o quê.
@@ -15,10 +16,10 @@ import (
 // Ela é o passo que todo gesto do ciclo faz primeiro, e é por isso que mora
 // aqui e não na cena: autorização é metade do que faz um caso de uso valer.
 type Access struct {
-	queries *sqlcgen.Queries
+	gestureTx journal.GestureTx
 }
 
-func NewAccess(q *sqlcgen.Queries) Access { return Access{queries: q} }
+func NewAccess(gestureTx journal.GestureTx) Access { return Access{gestureTx: gestureTx} }
 
 // RoleIn diz o papel de quem pede numa campanha JÁ CARREGADA.
 //
@@ -49,7 +50,7 @@ func (a Access) RoleIn(ctx context.Context, who app.Caller, c sqlcgen.Campaign) 
 }
 
 func (a Access) isMember(ctx context.Context, who app.Caller, campaignID int64) (bool, error) {
-	member, err := a.queries.IsCampaignMember(ctx, sqlcgen.IsCampaignMemberParams{
+	member, err := a.gestureTx.Queries(ctx).IsCampaignMember(ctx, sqlcgen.IsCampaignMemberParams{
 		Campaignid: campaignID, Ownerid: who.ID,
 	})
 	if err != nil {
@@ -60,7 +61,7 @@ func (a Access) isMember(ctx context.Context, who app.Caller, campaignID int64) 
 
 // RoleInCampaign carrega a campanha e devolve o papel.
 func (a Access) RoleInCampaign(ctx context.Context, who app.Caller, campaignID int64) (string, error) {
-	c, err := a.queries.GetCampaign(ctx, campaignID)
+	c, err := a.gestureTx.Queries(ctx).GetCampaign(ctx, campaignID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", fmt.Errorf("a campanha %d não existe: %w", campaignID, app.ErrNotFound)
 	}
@@ -78,7 +79,7 @@ func (a Access) RoleInCampaign(ctx context.Context, who app.Caller, campaignID i
 func (a Access) OwnedCampaign(
 	ctx context.Context, who app.Caller, campaignID int64,
 ) (sqlcgen.Campaign, error) {
-	c, err := a.queries.GetCampaign(ctx, campaignID)
+	c, err := a.gestureTx.Queries(ctx).GetCampaign(ctx, campaignID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return c, fmt.Errorf("a campanha %d não existe: %w", campaignID, app.ErrNotFound)
 	}
@@ -112,7 +113,7 @@ func (a Access) Session(
 	if err != nil {
 		return sqlcgen.Session{}, "", err
 	}
-	sess, err := a.queries.GetSession(ctx, sessionID)
+	sess, err := a.gestureTx.Queries(ctx).GetSession(ctx, sessionID)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && sess.Campaignid != campaignID) {
 		return sqlcgen.Session{}, "", fmt.Errorf(
 			"a sessão %d não é da campanha %d: %w", sessionID, campaignID, app.ErrNotFound)

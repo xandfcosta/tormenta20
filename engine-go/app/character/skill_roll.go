@@ -29,7 +29,7 @@ import (
 func (p Plays) RollExpertise(
 	ctx context.Context, row sqlcgen.Character, name string, d20 *int, spends []book.SkillSpendChoice,
 ) (engine.SkillTest, error) {
-	dto, err := sheet.Load(ctx, p.queries, p.catalogs, row)
+	dto, err := sheet.Load(ctx, p.gestureTx.Queries(ctx), p.catalogs, row)
 	if err != nil {
 		return engine.SkillTest{}, fmt.Errorf("carregar a ficha de %s: %w", row.Name, err)
 	}
@@ -93,7 +93,7 @@ func (p Plays) RollExpertise(
 	// O PM SAI AO ROLAR (decisão do dono): o teste de perícia não tem
 	// confirmação do mestre, e o número com o bônus já é o que aconteceu.
 	if paid.PM > 0 {
-		if err := p.inTx(ctx, "pagar o teste de "+name, func(q *sqlcgen.Queries) error {
+		if err := p.inTx(ctx, "pagar o teste de "+name, func(ctx context.Context, q *sqlcgen.Queries) error {
 			return chargeMp(ctx, q, p.catalogs, row, paid.PM)
 		}); err != nil {
 			return engine.SkillTest{}, err

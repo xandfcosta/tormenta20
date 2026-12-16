@@ -73,35 +73,35 @@ type DueRoll struct {
 	Last bool
 }
 
-// MarkEntry põe na linha a marca da última magia conjurada que deixa marca (`Markable`). A mesma magia marcada de
+// MarkEntry decide a marca da última magia conjurada que deixa marca (`Markable`) na linha. A mesma magia marcada de
 // novo troca a marca antiga: é a conjuração nova, com os aumentos dela.
-func MarkEntry(st *SessionRuntimeState, entryID string) error {
+//
+// Fato: `EntryMarked`.
+func MarkEntry(st *SessionRuntimeState, entryID string) ([]SessionFact, error) {
 	if st.Markable == nil {
-		return fmt.Errorf("nenhuma magia conjurada nesta sessão deixa marca na criatura atingida")
+		return nil, fmt.Errorf("nenhuma magia conjurada nesta sessão deixa marca na criatura atingida")
 	}
-	entry := findEntry(st, entryID)
-	if entry == nil {
-		return fmt.Errorf("a linha %q não está na fila", entryID)
+	if findEntry(st, entryID) == nil {
+		return nil, fmt.Errorf("a linha %q não está na fila", entryID)
 	}
 	mark := *st.Markable
 	mark.Parts = slices.Clone(mark.Parts)
-	entry.Marks = slices.DeleteFunc(entry.Marks, func(m QueueMark) bool { return m.Source == mark.Source })
-	entry.Marks = append(entry.Marks, mark)
-	return nil
+	mark.Bonuses = slices.Clone(mark.Bonuses)
+	return []SessionFact{EntryMarked{EntryID: entryID, Mark: mark}}, nil
 }
 
-// UnmarkEntry tira da linha a marca que veio desta origem.
-func UnmarkEntry(st *SessionRuntimeState, entryID, source string) error {
+// UnmarkEntry decide tirar da linha a marca que veio desta origem.
+//
+// Fato: `EntryUnmarked`.
+func UnmarkEntry(st *SessionRuntimeState, entryID, source string) ([]SessionFact, error) {
 	entry := findEntry(st, entryID)
 	if entry == nil {
-		return fmt.Errorf("a linha %q não está na fila", entryID)
+		return nil, fmt.Errorf("a linha %q não está na fila", entryID)
 	}
-	before := len(entry.Marks)
-	entry.Marks = slices.DeleteFunc(entry.Marks, func(m QueueMark) bool { return m.Source == source })
-	if len(entry.Marks) == before {
-		return fmt.Errorf("%s não está marcado com %s", entry.Label, source)
+	if !slices.ContainsFunc(entry.Marks, func(m QueueMark) bool { return m.Source == source }) {
+		return nil, fmt.Errorf("%s não está marcado com %s", entry.Label, source)
 	}
-	return nil
+	return []SessionFact{EntryUnmarked{EntryID: entryID, Source: source}}, nil
 }
 
 // countTheMarksOfTheTurn gasta um turno de cada marca contada de quem acabou de entrar na vez, e tira a que já

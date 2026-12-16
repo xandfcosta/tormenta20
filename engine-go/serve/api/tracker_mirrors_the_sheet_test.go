@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"net/http"
 	"testing"
+
+	"t20engine/infra/events"
 )
 
 // A FILA ESPELHA A FICHA TAMBÉM QUANDO O GESTO VEM DA FICHA.
@@ -89,4 +91,41 @@ func queueHp(t *testing.T, f sceneFixture, entryID string) int64 {
 	}
 	t.Fatalf("a linha %s sumiu da fila", entryID)
 	return 0
+}
+
+// O AVISO DA FICHA GRAVADA PELA MESA SAI DEPOIS DO COMMIT.
+//
+// Quem acorda com o `CharacterChanged` relê a ficha por outra conexão, e antes do commit leria o PV de antes:
+// a tela do jogador acreditaria no número velho, sem nada mais que a fizesse reler.
+func TestTheSheetWrittenByTheTableIsAnnouncedOnlyAfterTheCommit(t *testing.T) {
+	f := newSceneFixture(t)
+	subscription, stop := f.s.bus.Subscribe(events.OfCharacter(f.charID))
+	defer stop()
+	announced := func() bool {
+		select {
+		case <-subscription.C:
+			return true
+		default:
+			return false
+		}
+	}
+	hit := int64(-1)
+
+	var early bool
+	if err := f.s.gestureTx.Do(context.Background(), "ferir pela mesa", func(ctx context.Context) error {
+		if _, err := f.s.sessions.DeltaCharacterVitals(ctx, f.sessionID, f.charID, &hit, nil, 0); err != nil {
+			return err
+		}
+		early = announced()
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	if early {
+		t.Error("a ficha gravada pela Mesa foi anunciada com o gesto ainda aberto: quem relê veria o PV de antes")
+	}
+	if !announced() {
+		t.Error("a ficha gravada pela Mesa não foi anunciada depois do commit: a tela do jogador seguiria velha")
+	}
 }

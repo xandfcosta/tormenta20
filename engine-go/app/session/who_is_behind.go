@@ -1,8 +1,10 @@
 package session
 
-import "context"
+import (
+	"context"
 
-import "t20engine/domain/live"
+	"t20engine/domain/live"
+)
 
 // Quem está ATRÁS de um combatente: a ficha, ou ninguém.
 //

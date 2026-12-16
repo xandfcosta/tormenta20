@@ -94,59 +94,56 @@ type ComplexCount struct {
 	Each bool
 }
 
-// OpenComplexHazard abre o perigo complexo: o relógio e os testes que a ficha monta, todos com o id do perigo.
-func OpenComplexHazard(st *SessionRuntimeState, clock HazardClock, counts []ComplexCount) error {
+// OpenComplexHazard decide o perigo complexo que se abre: o relógio e os testes que a ficha monta, todos com o id do
+// perigo, e a fila de agora na contagem de cada um.
+//
+// Fato: `ComplexHazardOpened`.
+func OpenComplexHazard(st *SessionRuntimeState, clock HazardClock, counts []ComplexCount) ([]SessionFact, error) {
 	if clock.ID == "" || st.HazardClockByID(clock.ID) != nil {
-		return fmt.Errorf("o perigo aberto precisa de um id novo, e veio %q", clock.ID)
+		return nil, fmt.Errorf("o perigo aberto precisa de um id novo, e veio %q", clock.ID)
 	}
 	if len(counts) == 0 {
-		return fmt.Errorf("%s não tem contagem para abrir", clock.Hazard)
+		return nil, fmt.Errorf("%s não tem contagem para abrir", clock.Hazard)
 	}
-	opened := slices.Clone(st.ExtendedTests)
+	tests := make([]ExtendedTest, 0, len(counts))
 	for _, c := range counts {
 		t := c.Test
 		t.Hazard = clock.ID
 		if c.Each {
 			who, err := queueWho(st)
 			if err != nil {
-				return fmt.Errorf("%s conta cada um da fila: %w", clock.Hazard, err)
+				return nil, fmt.Errorf("%s conta cada um da fila: %w", clock.Hazard, err)
 			}
 			t.Who = who
 		}
-		opened = append(opened, t)
+		tests = append(tests, t)
 	}
-	st.ExtendedTests = opened
-	st.HazardClocks = append(slices.Clone(st.HazardClocks), clock)
-	return nil
+	return []SessionFact{ComplexHazardOpened{Clock: clock, Tests: tests}}, nil
 }
 
-// AdjustHazardClock soma ao relógio do perigo as rodadas que o mestre diz (+1, −1).
-func AdjustHazardClock(st *SessionRuntimeState, id string, rounds int) error {
-	if st.HazardClockByID(id) == nil {
-		return fmt.Errorf("o perigo %q não está aberto", id)
+// AdjustHazardClock decide o ajuste que o mestre diz (+1, −1) no relógio do perigo: o fato leva o ajuste que resulta.
+//
+// Fato: `HazardClockAdjusted`.
+func AdjustHazardClock(st *SessionRuntimeState, id string, rounds int) ([]SessionFact, error) {
+	clock := st.HazardClockByID(id)
+	if clock == nil {
+		return nil, fmt.Errorf("o perigo %q não está aberto", id)
 	}
-	clocks := slices.Clone(st.HazardClocks)
-	for i := range clocks {
-		if clocks[i].ID == id {
-			clocks[i].Adjust += rounds
-		}
-	}
-	st.HazardClocks = clocks
-	return nil
+	return []SessionFact{HazardClockAdjusted{ClockID: id, Adjust: clock.Adjust + rounds}}, nil
 }
 
-// CloseComplexHazard encerra o perigo aberto, com os testes dele.
-func CloseComplexHazard(st *SessionRuntimeState, id string) error {
+// CloseComplexHazard decide encerrar o perigo aberto, com os testes dele.
+//
+// Fato: `ComplexHazardClosed`.
+func CloseComplexHazard(st *SessionRuntimeState, id string) ([]SessionFact, error) {
 	if st.HazardClockByID(id) == nil {
-		return fmt.Errorf("o perigo %q não está aberto", id)
+		return nil, fmt.Errorf("o perigo %q não está aberto", id)
 	}
-	st.HazardClocks = slices.DeleteFunc(slices.Clone(st.HazardClocks), func(c HazardClock) bool { return c.ID == id })
-	st.ExtendedTests = slices.DeleteFunc(slices.Clone(st.ExtendedTests), func(t ExtendedTest) bool { return t.Hazard == id })
-	return nil
+	return []SessionFact{ComplexHazardClosed{ClockID: id}}, nil
 }
 
 // tickHazardClocks gasta (ou devolve, ao voltar a vez) uma rodada de cada relógio aberto: é a rodada da fila que
-// virou. Só a cena de ação vira rodada (`AdvanceTurn`), e por isso fora dela o relógio fica parado sem trava aqui.
+// virou. Só a cena de ação vira rodada (`PassTurn`), e por isso fora dela o relógio fica parado sem trava aqui.
 func tickHazardClocks(st *SessionRuntimeState, rounds int) {
 	if len(st.HazardClocks) == 0 {
 		return

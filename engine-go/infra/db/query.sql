@@ -82,12 +82,6 @@ RETURNING id, catalogId, name, quantity, slots, equipped, improvements, material
 SELECT id, characterId, catalogId, name, quantity, slots, equipped, improvements, material
 FROM character_items WHERE id = ? LIMIT 1;
 
--- name: DeleteItem :exec
-DELETE FROM character_items WHERE id = ?;
-
--- name: SetItemQuantity :exec
-UPDATE character_items SET quantity = sqlc.arg('quantity') WHERE id = sqlc.arg('id');
-
 -- name: CreateActiveEffect :one
 INSERT INTO active_effects (characterId, catalogId, scope, modifiers, createdAt)
 VALUES (?, ?, ?, ?, ?)
@@ -99,13 +93,6 @@ SELECT hpDamage, mpSpent FROM character_damage WHERE characterId = ?;
 
 -- name: ListCharacterDamage :many
 SELECT characterId, hpDamage, mpSpent FROM character_damage WHERE characterId IN (sqlc.slice('ids'));
-
--- name: SaveCharacterDamage :exec
-INSERT INTO character_damage (characterId, hpDamage, mpSpent) VALUES (?, ?, ?)
-ON CONFLICT (characterId) DO UPDATE SET hpDamage = excluded.hpDamage, mpSpent = excluded.mpSpent;
-
--- name: ClearCharacterDamage :exec
-DELETE FROM character_damage WHERE characterId = ?;
 
 -- name: ListCharactersByIDs :many
 SELECT * FROM characters WHERE id IN (sqlc.slice('ids'));
@@ -133,12 +120,6 @@ VALUES (?, ?, ?, ?, ?, ?)
 ON CONFLICT (characterId, catalogId, scope) DO UPDATE SET modifiers = excluded.modifiers, source = excluded.source
 RETURNING id, catalogId, scope, modifiers, createdAt;
 
--- name: UpdateActiveEffect :exec
--- The one row a spell leaves on a sheet takes the duration of the latest gesture,
--- and the modifiers it brings (see writeSpellEffect).
-UPDATE active_effects SET scope = sqlc.arg('scope'), modifiers = sqlc.arg('modifiers')
-WHERE id = sqlc.arg('id');
-
 -- name: SaveEffectCastAugments :exec
 -- The augments chosen when casting the spell whose row this is (see the 00038 migration);
 -- the row marks the cast of this sheet, and casting again replaces them.
@@ -150,12 +131,6 @@ SELECT c.effectId, c.augments FROM effect_cast_augments c
 JOIN active_effects e ON e.id = c.effectId
 WHERE e.characterId = ? ORDER BY c.effectId ASC;
 
--- name: SetEffectCharges :exec
--- The charges a spell in effect still has (see the 00039 migration): casting sets them,
--- and each one spent writes what is left.
-INSERT INTO effect_charges (effectId, remaining) VALUES (?, ?)
-ON CONFLICT (effectId) DO UPDATE SET remaining = excluded.remaining;
-
 -- name: ListEffectChargesByCharacter :many
 SELECT c.effectId, c.remaining FROM effect_charges c
 JOIN active_effects e ON e.id = c.effectId
@@ -164,14 +139,8 @@ WHERE e.characterId = ? ORDER BY c.effectId ASC;
 -- name: ListEffectIdsByCatalog :many
 SELECT id FROM active_effects WHERE characterId = ? AND catalogId = ?;
 
--- name: DeleteEffectsByCatalog :exec
-DELETE FROM active_effects WHERE characterId = ? AND catalogId = ?;
-
 -- name: DeleteEffectsByScope :exec
 DELETE FROM active_effects WHERE characterId = ? AND scope = ?;
-
--- name: DeleteSceneAndDayEffects :exec
-DELETE FROM active_effects WHERE characterId = ? AND scope IN ('scene', 'day');
 
 -- name: ListEquippedItems :many
 SELECT id, equipped FROM character_items WHERE characterId = ? AND equipped IS NOT NULL;
@@ -181,28 +150,9 @@ INSERT INTO character_spells (characterId, catalogSpellId, prepared, learnedAt)
 VALUES (?, ?, ?, ?)
 RETURNING id, characterId, catalogSpellId, prepared, learnedAt;
 
--- name: SetSpellPreparedByCatalog :one
-UPDATE character_spells SET prepared = sqlc.arg('prepared')
-WHERE characterId = sqlc.arg('characterId') AND catalogSpellId = sqlc.arg('catalogSpellId')
-RETURNING id, characterId, catalogSpellId, prepared, learnedAt;
-
--- name: DeleteSpell :execrows
-DELETE FROM character_spells WHERE characterId = ? AND catalogSpellId = ?;
-
--- The book CONDITIONS of a sheet (p394-395), one row each. Not to be confused
--- with character_conditionals, the PLAYER opt-in (C6 in GLOSSARY.md). The only
--- writer is sheet.ChangeConditions, which marks and unmarks one row at a time.
-
 -- name: ListCharacterActiveConditions :many
 SELECT conditionId FROM character_active_conditions
 WHERE characterId = ? ORDER BY conditionId;
-
--- name: AddCharacterActiveCondition :exec
-INSERT INTO character_active_conditions (characterId, conditionId)
-VALUES (?, ?) ON CONFLICT DO NOTHING;
-
--- name: RemoveCharacterActiveCondition :exec
-DELETE FROM character_active_conditions WHERE characterId = ? AND conditionId = ?;
 
 -- name: ListActiveConditionsByCharacters :many
 -- The batch read of the conditions: the downed word on the table queue reads
@@ -212,25 +162,12 @@ SELECT characterId, conditionId FROM character_active_conditions
 WHERE characterId IN (sqlc.slice('ids')) ORDER BY characterId, conditionId;
 
 -- name: GetExpertiseMeta :one
-SELECT id, custom FROM character_expertises WHERE characterId = ? AND name = ? LIMIT 1;
+SELECT id, custom, trained FROM character_expertises WHERE characterId = ? AND name = ? LIMIT 1;
 
 -- name: CreateExpertise :one
 INSERT INTO character_expertises (characterId, name, attribute, trained, custom)
 VALUES (?, ?, ?, ?, ?)
 RETURNING name, attribute, trained, custom;
-
--- name: UpdateExpertise :one
-UPDATE character_expertises
-SET attribute = COALESCE(sqlc.narg('attribute'), attribute),
-    trained = COALESCE(sqlc.narg('trained'), trained)
-WHERE characterId = sqlc.arg('characterId') AND name = sqlc.arg('name')
-RETURNING name, attribute, trained, custom;
-
--- name: DeleteExpertiseByID :exec
-DELETE FROM character_expertises WHERE id = ?;
-
--- name: UpdateEffectModifiers :exec
-UPDATE active_effects SET modifiers = sqlc.arg('modifiers') WHERE id = sqlc.arg('id');
 
 -- name: DeleteEffectByID :exec
 DELETE FROM active_effects WHERE id = ?;
@@ -242,24 +179,6 @@ DELETE FROM active_effects WHERE id = ?;
 -- It used to ride along on the vital columns' UPDATE; those columns left in
 -- 00015 and the stamp had to stay (ALE-355).
 UPDATE characters SET updatedAt = sqlc.arg('updatedAt') WHERE id = sqlc.arg('id');
-
--- name: SetCharacterLevel :exec
-UPDATE characters SET level = sqlc.arg('level'), updatedAt = sqlc.arg('updatedAt')
-WHERE id = sqlc.arg('id');
-
--- name: SetCharacterAttributes :exec
--- The six base attributes, written together: point-buy (book p17) is one
--- spread and not six numbers, so a partial write would be a spread nobody chose.
-UPDATE characters
-SET strength = sqlc.arg('strength'), dexterity = sqlc.arg('dexterity'),
-    constitution = sqlc.arg('constitution'), intelligence = sqlc.arg('intelligence'),
-    wisdom = sqlc.arg('wisdom'), charisma = sqlc.arg('charisma'),
-    updatedAt = sqlc.arg('updatedAt')
-WHERE id = sqlc.arg('id');
-
--- name: SetCharacterTibar :exec
-UPDATE characters SET tibar = sqlc.arg('tibar'), updatedAt = sqlc.arg('updatedAt')
-WHERE id = sqlc.arg('id');
 
 -- name: SetProficiencies :exec
 UPDATE characters SET proficiencies = sqlc.arg('proficiencies'), updatedAt = sqlc.arg('updatedAt')
@@ -295,25 +214,11 @@ SELECT powerId FROM character_granted_powers WHERE characterId = ? ORDER BY id;
 -- name: AddCharacterGrantedPower :exec
 INSERT OR IGNORE INTO character_granted_powers (characterId, powerId) VALUES (?, ?);
 
--- name: ClearCharacterGrantedPowers :exec
-DELETE FROM character_granted_powers WHERE characterId = ?;
-
 -- name: ListGrantedPowersByCharacters :many
 -- The batch read: the party pools need them, because a granted power can move
 -- the PM (Bencao do Mana).
 SELECT characterId, powerId FROM character_granted_powers
 WHERE characterId IN (sqlc.slice('ids')) ORDER BY characterId, id;
-
--- name: SetCharacterChoices :exec
-UPDATE characters SET
-  originChoices        = COALESCE(sqlc.narg('originChoices'), originChoices),
-  classChoices         = COALESCE(sqlc.narg('classChoices'), classChoices),
-  raceAbilityChoices   = COALESCE(sqlc.narg('raceAbilityChoices'), raceAbilityChoices),
-  raceAttributeChoices = COALESCE(sqlc.narg('raceAttributeChoices'), raceAttributeChoices),
-  secondaryRaceChoices = COALESCE(sqlc.narg('secondaryRaceChoices'), secondaryRaceChoices),
-  god                  = COALESCE(sqlc.narg('god'), god),
-  updatedAt            = sqlc.arg('updatedAt')
-WHERE id = sqlc.arg('id');
 
 -- name: ListLevelChoicesByCharacter :many
 SELECT * FROM character_level_choices WHERE characterId = ? ORDER BY id ASC;
@@ -321,28 +226,16 @@ SELECT * FROM character_level_choices WHERE characterId = ? ORDER BY id ASC;
 -- name: ListLevelChoicesByCharacters :many
 SELECT * FROM character_level_choices WHERE characterId IN (sqlc.slice('ids')) ORDER BY id ASC;
 
--- name: CreateLevelChoice :exec
-INSERT INTO character_level_choices (characterId, level, kind, ref, pick, estimated)
-VALUES (?, ?, ?, ?, ?, ?);
-
--- name: SetLevelChoiceLevel :exec
-UPDATE character_level_choices SET level = ? WHERE id = ?;
-
--- name: DeleteLevelChoice :exec
-DELETE FROM character_level_choices WHERE id = ?;
+-- name: ListCharacterIDsWithoutTimeline :many
+SELECT id FROM characters
+WHERE id NOT IN (SELECT characterId FROM facts WHERE characterId IS NOT NULL)
+ORDER BY id ASC;
 
 -- name: ListCharacterIDs :many
 SELECT id FROM characters ORDER BY id ASC;
 
 -- name: AddClassLevel :exec
 INSERT INTO character_level_choices (characterId, kind, ref) VALUES (?, 'class', ?);
-
--- name: DeleteLastClassLevel :exec
-DELETE FROM character_level_choices WHERE id = (
-  SELECT last.id FROM character_level_choices last
-  WHERE last.characterId = ? AND last.kind = 'class' AND last.ref = ?
-  ORDER BY COALESCE(last.level, 1000000) DESC, last.id DESC LIMIT 1
-);
 
 -- name: GetActiveEffectMeta :one
 SELECT id, characterId FROM active_effects WHERE id = ? LIMIT 1;
@@ -754,12 +647,6 @@ WHERE characterId = ? ORDER BY conditionalId;
 INSERT INTO character_conditionals (characterId, conditionalId)
 VALUES (?, ?) ON CONFLICT DO NOTHING;
 
--- name: RemoveCharacterConditional :exec
-DELETE FROM character_conditionals WHERE characterId = ? AND conditionalId = ?;
-
--- name: ClearCharacterConditionals :exec
-DELETE FROM character_conditionals WHERE characterId = ?;
-
 -- name: ListCharacterPowerUses :many
 SELECT powerId, scope, used FROM character_power_uses
 WHERE characterId = ? ORDER BY powerId, scope;
@@ -767,73 +654,27 @@ WHERE characterId = ? ORDER BY powerId, scope;
 -- O upsert SOMA em vez de escrever o total: quem chama diz "gastei mais um",
 -- nunca "agora sao tres". Mandar o total deixaria dois cliques rapidos gravarem
 -- o mesmo numero e perderem um uso.
--- name: BumpCharacterPowerUse :exec
-INSERT INTO character_power_uses (characterId, powerId, scope, used)
-VALUES (?, ?, ?, 1)
-ON CONFLICT (characterId, powerId, scope)
-DO UPDATE SET used = used + 1;
-
--- name: ClearCharacterPowerUsesByScope :exec
-DELETE FROM character_power_uses WHERE characterId = ? AND scope = ?;
-
--- name: ClearCharacterPowerUses :exec
-DELETE FROM character_power_uses WHERE characterId = ?;
-
 -- name: ListCharacterStances :many
 SELECT flag, steps, pmPaid FROM character_stances
 WHERE characterId = ? ORDER BY flag;
-
--- name: UpsertCharacterStance :exec
-INSERT INTO character_stances (characterId, flag, steps, pmPaid)
-VALUES (?, ?, ?, ?)
-ON CONFLICT (characterId, flag)
-DO UPDATE SET steps = excluded.steps, pmPaid = excluded.pmPaid;
-
--- name: RemoveCharacterStance :exec
-DELETE FROM character_stances WHERE characterId = ? AND flag = ?;
-
--- name: ClearCharacterStances :exec
-DELETE FROM character_stances WHERE characterId = ?;
 
 -- name: GetCharacterWildShape :many
 -- :many e nao :one para a ausencia ser lista vazia, e nao erro: fora da forma e o caso comum.
 SELECT form, tier, damageType, movement, pmPaid FROM character_wild_shape WHERE characterId = ?;
 
--- name: SaveCharacterWildShape :exec
-INSERT INTO character_wild_shape (characterId, form, tier, damageType, movement, pmPaid)
-VALUES (?, ?, ?, ?, ?, ?)
-ON CONFLICT (characterId)
-DO UPDATE SET form = excluded.form, tier = excluded.tier, damageType = excluded.damageType,
-  movement = excluded.movement, pmPaid = excluded.pmPaid;
-
--- name: ClearCharacterWildShape :exec
-DELETE FROM character_wild_shape WHERE characterId = ?;
-
 -- name: GetCharacterWildShapePrimal :many
 -- :many pela razao da forma: sem Forma Primal nao ha linha, e isso e o caso comum.
 SELECT secondForm, weaponFrom, sizeFrom FROM character_wild_shape_primal WHERE characterId = ?;
-
--- name: SaveCharacterWildShapePrimal :exec
-INSERT INTO character_wild_shape_primal (characterId, secondForm, weaponFrom, sizeFrom)
-VALUES (?, ?, ?, ?)
-ON CONFLICT (characterId)
-DO UPDATE SET secondForm = excluded.secondForm, weaponFrom = excluded.weaponFrom, sizeFrom = excluded.sizeFrom;
-
--- name: ClearCharacterWildShapePrimal :exec
-DELETE FROM character_wild_shape_primal WHERE characterId = ?;
 
 -- name: GetCharacterMount :many
 -- :many pela razao da forma selvagem: a pe nao ha linha, e isso e o caso comum.
 SELECT partner FROM character_riding WHERE characterId = ?;
 
--- name: SaveCharacterMount :exec
--- presenceEffectId e o efeito que sustenta a montaria chamada, ou NULL na que
--- esta sempre la: apagar o efeito apaga o montado, em cascata.
-INSERT INTO character_riding (characterId, partner, presenceEffectId) VALUES (?, ?, ?)
-ON CONFLICT (characterId) DO UPDATE SET partner = excluded.partner, presenceEffectId = excluded.presenceEffectId;
-
--- name: ClearCharacterMount :exec
-DELETE FROM character_riding WHERE characterId = ?;
+-- name: GetCharacterMountPresence :many
+-- The effect that keeps a called mount, when it has one: ending that effect
+-- dismounts the character, and the fact says so.
+SELECT presenceEffectId FROM character_riding
+WHERE characterId = ? AND presenceEffectId IS NOT NULL;
 
 -- name: ListCampaignItemPatches :many
 -- A emenda de catalogo de UMA campanha: o mundo dela.
@@ -896,15 +737,6 @@ LEFT JOIN character_item_enchant_choices c ON c.itemId = e.itemId AND c.enchantI
 WHERE i.characterId = ?
 ORDER BY e.itemId, e.enchantId;
 
--- name: ClearItemEnchants :exec
-DELETE FROM character_item_enchants WHERE itemId = ?;
-
--- name: AddItemEnchant :exec
-INSERT INTO character_item_enchants (itemId, enchantId) VALUES (?, ?);
-
--- name: AddItemEnchantChoice :exec
-INSERT INTO character_item_enchant_choices (itemId, enchantId, choice) VALUES (?, ?, ?);
-
 -- name: EnchantsOfCharacters :many
 -- O irmao em lote do `EnchantsOfCharacter`, para o caminho que monta N fichas.
 SELECT i.characterId, e.itemId, e.enchantId, c.choice
@@ -929,11 +761,6 @@ FROM character_item_choices c
 JOIN character_items i ON i.id = c.itemId
 WHERE i.characterId IN (sqlc.slice('ids'));
 
--- name: SetItemChoice :exec
--- Trocar e regravar: a escolha do item e uma so.
-INSERT INTO character_item_choices (itemId, choice) VALUES (?, ?)
-ON CONFLICT(itemId) DO UPDATE SET choice = excluded.choice;
-
 -- name: ItemsMadeByOwnerOfCharacter :many
 -- Os itens com a marca "feita por mim" (o Ferreiro e o Cano Raiado, p69), por ficha.
 SELECT m.itemId
@@ -947,13 +774,6 @@ SELECT i.characterId, m.itemId
 FROM character_item_made_by_owner m
 JOIN character_items i ON i.id = m.itemId
 WHERE i.characterId IN (sqlc.slice('ids'));
-
--- name: MarkItemMadeByOwner :exec
-INSERT INTO character_item_made_by_owner (itemId) VALUES (?)
-ON CONFLICT(itemId) DO NOTHING;
-
--- name: UnmarkItemMadeByOwner :exec
-DELETE FROM character_item_made_by_owner WHERE itemId = ?;
 
 -- name: ImprovementChoicesOfCharacter :many
 -- A escolha que a melhoria pede (a magia do Harmonizado), em lote por ficha,
@@ -973,14 +793,6 @@ WHERE i.characterId IN (sqlc.slice('ids'));
 -- name: ImprovementChoicesOfItem :many
 SELECT improvementId FROM character_item_improvement_choices WHERE itemId = ?;
 
--- name: SetImprovementChoice :exec
--- Trocar e regravar: a melhoria pede uma escolha so.
-INSERT INTO character_item_improvement_choices (itemId, improvementId, choice) VALUES (?, ?, ?)
-ON CONFLICT(itemId, improvementId) DO UPDATE SET choice = excluded.choice;
-
--- name: DropImprovementChoice :exec
-DELETE FROM character_item_improvement_choices WHERE itemId = ? AND improvementId = ?;
-
 -- name: GetNonLethalDamage :one
 -- Ausencia de linha quer dizer ZERO, como no `character_damage`: so quem levou
 -- dano nao letal ganha registro.
@@ -988,13 +800,6 @@ SELECT amount FROM character_nonlethal_damage WHERE characterId = ?;
 
 -- name: ListNonLethalDamage :many
 SELECT characterId, amount FROM character_nonlethal_damage WHERE characterId IN (sqlc.slice('ids'));
-
--- name: SaveNonLethalDamage :exec
-INSERT INTO character_nonlethal_damage (characterId, amount) VALUES (?, ?)
-ON CONFLICT (characterId) DO UPDATE SET amount = excluded.amount;
-
--- name: ClearNonLethalDamage :exec
-DELETE FROM character_nonlethal_damage WHERE characterId = ?;
 
 -- name: CampaignTallies :many
 -- ALE-526: the list card counts the heroes and the sessions of every campaign
@@ -1016,15 +821,6 @@ FROM character_oversized_weapons o
 JOIN character_items i ON i.id = o.itemId
 WHERE i.characterId IN (sqlc.slice('ids'));
 
--- name: MarkOversizedWeapon :exec
-INSERT INTO character_oversized_weapons (itemId) VALUES (?);
-
--- name: UnmarkOversizedWeapon :execrows
-DELETE FROM character_oversized_weapons WHERE itemId = ?;
-
--- name: SetItemSlots :exec
-UPDATE character_items SET slots = ? WHERE id = ?;
-
 -- name: DosesOfCharacter :many
 SELECT d.itemId, d.catalogId
 FROM character_item_doses d
@@ -1032,31 +828,12 @@ JOIN character_items i ON i.id = d.itemId
 WHERE i.characterId = ?
 ORDER BY d.id;
 
+-- name: DosesOfItem :many
+-- As doses de uma arma com o id de cada uma, na ordem em que entraram: o golpe gasta a mais antiga.
+SELECT id, catalogId FROM character_item_doses WHERE itemId = ? ORDER BY id;
+
 -- name: CountItemDoses :one
 SELECT COUNT(*) FROM character_item_doses WHERE itemId = ?;
-
--- name: AddItemDose :exec
-INSERT INTO character_item_doses (itemId, catalogId) VALUES (?, ?);
-
--- name: SpendItemDose :execrows
--- Duas doses iguais sao a mesma coisa: sai a mais antiga.
-DELETE FROM character_item_doses WHERE id = (
-  SELECT MIN(oldest.id) FROM character_item_doses oldest
-  WHERE oldest.itemId = sqlc.arg('itemId') AND oldest.catalogId = sqlc.arg('catalogId')
-);
-
--- name: ReturnItemDose :exec
--- A arma pode ter saido da ficha, ou perdido a melhoria, depois do golpe: entao nao ha
--- para onde a dose voltar, e cancelar o ataque continua valendo.
-INSERT INTO character_item_doses (itemId, catalogId)
-SELECT i.id, sqlc.arg('catalogId') FROM character_items i
-WHERE i.id = sqlc.arg('itemId') AND instr(i.improvements, sqlc.arg('improvement')) > 0;
-
--- name: ClearItemDoses :exec
-DELETE FROM character_item_doses WHERE itemId = ?;
-
--- name: SetItemOverlays :exec
-UPDATE character_items SET improvements = ?, material = ? WHERE id = ?;
 
 -- name: ListCampaignImprovements :many
 -- As melhorias da mesa, na ordem em que nasceram: o id vem do relogio.
@@ -1086,3 +863,16 @@ WHERE m.campaignId = ? AND ci.improvements <> '[]';
 SELECT * FROM characters
 WHERE ownerId = ? AND sourceCharacterId IS NOT NULL
 ORDER BY id;
+
+-- facts: o diario (ver a migracao 00045)
+
+-- name: AppendFact :exec
+INSERT INTO facts (timeline, position, kind, payload, actorId, recordedAt, sessionId, characterId)
+VALUES (sqlc.arg('timeline'), sqlc.arg('position'), sqlc.arg('kind'), sqlc.arg('payload'),
+        sqlc.narg('actorId'), sqlc.arg('recordedAt'), sqlc.narg('sessionId'), sqlc.narg('characterId'));
+
+-- name: TimelineHead :one
+SELECT CAST(COALESCE(MAX(position), 0) AS INTEGER) AS head FROM facts WHERE timeline = ?;
+
+-- name: TimelineFacts :many
+SELECT position, kind, payload, actorId, recordedAt FROM facts WHERE timeline = ? ORDER BY position;

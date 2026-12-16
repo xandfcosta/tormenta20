@@ -136,7 +136,7 @@ func TestALeavingClientDoesNotHalfCloseABoard(t *testing.T) {
 	if len(open) != 1 {
 		t.Errorf("a memória ficou com %d abas depois de um fechar RECUSADO, e era 1", len(open))
 	}
-	after := boards.NewStore(boards.NewSnapshots(s.queries), s.queries, s.boards.NewID, s.bus)
+	after := boards.NewStore(s.gestureTx, boards.NewSnapshots, s.boards.NewID, s.bus)
 	reread := boardsRead(after.OpenBoards(context.Background(), session))
 	if len(reread) != 1 {
 		t.Errorf("o banco ficou com %d abas depois de um fechar RECUSADO, e era 1", len(reread))

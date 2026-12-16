@@ -2,9 +2,10 @@ package admin
 
 import (
 	"strings"
-	"t20engine/serve/web/ui"
 	"testing"
 	"time"
+
+	"t20engine/serve/web/ui"
 )
 
 // OS GUARDAS DA REGRA DA TELA DE ADMINISTRAÇÃO.

@@ -3,9 +3,9 @@ package character
 import (
 	"context"
 	"fmt"
+
 	"t20engine/domain/sheet"
 
-	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -24,8 +24,10 @@ type ChoiceWrite struct {
 	PowerChoices         *string
 	SecondaryRaceChoices *string
 	God                  *string
-	// As escolhas que moram em tabela própria vão inteiras para o `sheet.SaveTableChoices`.
-	sheet.TableChoices
+	// GrantedPowers são os poderes concedidos, pelo id do catálogo e na ordem da
+	// escolha, que o motor e o acervo da tela seguem; nulo é escolha que não
+	// muda, e vazio é escolha que fica vazia.
+	GrantedPowers *[]string
 }
 
 // SaveChoices grava só as escolhas que MUDARAM.
@@ -52,24 +54,22 @@ func (p Plays) SaveChoices(ctx context.Context, id int64, choices ChoiceWrite) e
 	if choices == (ChoiceWrite{}) {
 		return nil
 	}
-	return p.inTx(ctx, "gravar as escolhas", func(tx *sqlcgen.Queries) error {
+	return p.inTx(ctx, "gravar as escolhas", func(ctx context.Context, tx *sqlcgen.Queries) error {
 		row, err := tx.GetCharacter(ctx, id)
 		if err != nil {
 			return fmt.Errorf("ler a ficha %d: %w", id, err)
 		}
-		if err := tx.SetCharacterChoices(ctx, sqlcgen.SetCharacterChoicesParams{
-			OriginChoices:        dbvalue.NullString(choices.OriginChoices),
-			ClassChoices:         dbvalue.NullString(choices.ClassChoices),
-			RaceAbilityChoices:   dbvalue.NullString(choices.RaceAbilityChoices),
-			RaceAttributeChoices: dbvalue.NullString(choices.RaceAttributeChoices),
-			SecondaryRaceChoices: dbvalue.NullString(choices.SecondaryRaceChoices),
-			God:                  dbvalue.NullString(choices.God),
-			UpdatedAt:            dbvalue.NowISO(), ID: id,
+		if err := sheet.SetSheetChoices(ctx, tx, row, sheet.SheetChoicesSet{
+			OriginChoices: choices.OriginChoices, ClassChoices: choices.ClassChoices,
+			RaceAbilityChoices: choices.RaceAbilityChoices, RaceAttributeChoices: choices.RaceAttributeChoices,
+			SecondaryRaceChoices: choices.SecondaryRaceChoices, God: choices.God,
 		}); err != nil {
-			return fmt.Errorf("gravar as escolhas da ficha %d: %w", id, err)
-		}
-		if err := sheet.SaveTableChoices(ctx, tx, id, choices.TableChoices); err != nil {
 			return err
+		}
+		if choices.GrantedPowers != nil {
+			if err := sheet.SetGrantedPowers(ctx, tx, id, *choices.GrantedPowers); err != nil {
+				return err
+			}
 		}
 		return saveChoiceBlobs(ctx, tx, p.catalogs, row, choices.ClassPowers, choices.PowerChoices)
 	})

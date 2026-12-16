@@ -18,9 +18,9 @@ import (
 //
 //   - CANCELAMENTO deixa de existir. O cliente fecha a aba e o servidor segue
 //     lendo e gravando por ele.
-//   - A REDE CONTRA TRANSAÇÃO ANINHADA fica desligada. O `session.Units.Do` é
-//     reentrante quando o contexto CARREGA a unidade aberta (`session.WithUnit`),
-//     e um contexto recém-inventado não carrega nada — então o `Do` de dentro
+//   - A REDE CONTRA TRANSAÇÃO ANINHADA fica desligada. O `journal.GestureTx.Do` é
+//     reentrante quando o contexto CARREGA o gesto aberto, e um contexto
+//     recém-inventado não carrega nada — então o `Do` de dentro
 //     pede a segunda conexão do pool e trava contra a trava de escrita da
 //     primeira, que espera este trabalho retornar. É o impasse da ALE-371:
 //     `database is locked (5) (SQLITE_BUSY)` depois do `busy_timeout` inteiro.
@@ -81,7 +81,7 @@ func TestNoGestureInventsItsOwnContext(t *testing.T) {
 				t.Errorf("%s:%d inventa um contexto (`%s`) no meio de um gesto.\n"+
 					"Receba o da requisição por parâmetro — as cenas já têm `r.Context()`\n"+
 					"e os comandos da Mesa, `c.R.Context()`. Sem ele o gesto não cancela,\n"+
-					"e o `Units.Do` de dentro abre a SEGUNDA transação em vez de reusar a\n"+
+					"e o `GestureTx.Do` de dentro abre a SEGUNDA transação em vez de reusar a\n"+
 					"aberta: `SQLITE_BUSY` depois do `busy_timeout` inteiro (ALE-371).",
 					rel, set.Position(call.Pos()).Line, site)
 				return true

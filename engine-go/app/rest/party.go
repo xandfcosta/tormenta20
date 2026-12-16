@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 	"log"
+
 	"t20engine/infra/events"
+	"t20engine/infra/journal"
 
 	"t20engine/app"
 	"t20engine/app/character"
@@ -12,7 +14,6 @@ import (
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/sqlcgen"
 )
 
 // Party são os mesmos gestos, aplicados ao GRUPO INTEIRO pelo mestre.
@@ -24,10 +25,10 @@ import (
 // com duas de cinco fichas de fora. Best-effort é sobre continuar apesar da
 // falha, não sobre escondê-la.
 type Party struct {
-	queries  *sqlcgen.Queries
-	sessions *session.Store
-	scopes   Scopes
-	access   session.Access
+	gestureTx journal.GestureTx
+	sessions  *session.Store
+	scopes    Scopes
+	access    session.Access
 	// plays entra por fora porque ele precisa do `*sql.DB` para as transações
 	// dele, e este pacote não tem — quem monta os dois é o `serve/api`.
 	plays character.Plays
@@ -36,19 +37,19 @@ type Party struct {
 }
 
 func NewParty(
-	q *sqlcgen.Queries, sessions *session.Store, catalogs *engine.Catalogs, plays character.Plays, bus *events.Bus,
+	gestureTx journal.GestureTx, sessions *session.Store, catalogs *engine.Catalogs, plays character.Plays, bus *events.Bus,
 ) Party {
 	return Party{
-		queries: q, sessions: sessions,
-		scopes: NewScopes(q, catalogs), access: session.NewAccess(q), plays: plays, bus: bus,
+		gestureTx: gestureTx, sessions: sessions,
+		scopes: NewScopes(gestureTx, catalogs), access: session.NewAccess(gestureTx), plays: plays, bus: bus,
 	}
 }
 
 // sheetTouched avisa que o gesto do grupo passou pela ficha `characterID` — a ficha aberta e a Mesa só
 // se redesenham no evento. Também na ficha cuja parte falhou: o gesto pode ter pousado pela metade, e o
 // fluxo que acordar à toa compara a versão e não manda nada.
-func (p Party) sheetTouched(characterID int64) {
-	p.bus.Publish(events.CharacterChanged{CharacterID: characterID})
+func (p Party) sheetTouched(ctx context.Context, characterID int64) {
+	journal.Publish(ctx, p.bus, events.CharacterChanged{CharacterID: characterID})
 }
 
 // StartScene é o gesto "Iniciar cena" INTEIRO: a cena abre E o grupo recebe o
@@ -87,7 +88,7 @@ func (p Party) grantsWhatBeginsWithTheScene(ctx context.Context, campaignID, ses
 		return
 	}
 	for _, id := range sheets {
-		row, err := p.queries.GetCharacter(ctx, id)
+		row, err := p.gestureTx.Queries(ctx).GetCharacter(ctx, id)
 		if err != nil {
 			log.Printf("sessão %d: carregar o personagem %d no início da cena falhou (%v)", sessionID, id, err)
 			continue
@@ -96,7 +97,7 @@ func (p Party) grantsWhatBeginsWithTheScene(ctx context.Context, campaignID, ses
 			log.Printf("sessão %d: a concessão de início de cena do personagem %d falhou (%v)",
 				sessionID, id, err)
 		}
-		p.sheetTouched(id)
+		p.sheetTouched(ctx, id)
 	}
 }
 
@@ -159,7 +160,7 @@ func (p Party) RestForTheDay(
 		if p.restOne(ctx, who, sessionID, id, condition) {
 			done++
 		}
-		p.sheetTouched(id)
+		p.sheetTouched(ctx, id)
 	}
 	return done, len(sheets), nil
 }
@@ -175,7 +176,7 @@ func (p Party) expireScene(
 	}
 	for _, id := range sheets {
 		err := p.scopes.EndScene(ctx, who, id)
-		p.sheetTouched(id)
+		p.sheetTouched(ctx, id)
 		if err != nil {
 			log.Printf("campanha %d: encerrar a cena do personagem %d falhou (%v)", campaignID, id, err)
 			continue
@@ -246,7 +247,7 @@ func (p Party) mirrorToTracker(ctx context.Context, sessionID, characterID int64
 // mesas, os NPCs dele não são membros da campanha, e a coluna `role` foi
 // substituída pelo `ownerId` na ALE-287.
 func (p Party) memberCharacterIDs(ctx context.Context, campaignID int64) ([]int64, error) {
-	rows, err := p.queries.ListMembers(ctx, campaignID)
+	rows, err := p.gestureTx.Queries(ctx).ListMembers(ctx, campaignID)
 	if err != nil {
 		return nil, fmt.Errorf("listar os membros da campanha %d: %w", campaignID, err)
 	}

@@ -22,21 +22,39 @@ import (
 // O resto do `store.go` é a FILA e a CENA: quem entra, de quem é a vez, que
 // cena está no ar. Aquilo não pergunta pela ficha em lugar nenhum.
 
+// sheetAndMirror faz a escrita na FICHA e o espelho na FILA num gesto só: uma ação, um commit. Em dois, a
+// ficha gravada e a fila que tropeçasse no espelho ficariam divergindo — a divergência que este arquivo existe
+// para não ter. O erro desfaz os dois, e por isso o estado não volta junto dele.
+func (st *Store) sheetAndMirror(ctx context.Context, work func(context.Context) (*live.SessionRuntimeState, error)) (*live.SessionRuntimeState, error) {
+	var state *live.SessionRuntimeState
+	if err := st.gestureTx.Do(ctx, "gravar a ficha e espelhá-la na fila", func(ctx context.Context) (err error) {
+		state, err = work(ctx)
+		return err
+	}); err != nil {
+		return nil, err
+	}
+	return state, nil
+}
+
 // PatchVitals fixa os vitais de uma entrada. Mesma regra do delta sobre quem é a
 // fonte; valor absoluto NÃO drena pool temporário, porque é uma afirmação sobre
 // o total e não uma pancada.
 func (st *Store) PatchVitals(ctx context.Context, sessionID int64, entryID string, hpCurrent, mpCurrent *int64) (*live.SessionRuntimeState, error) {
-	charID := st.CharacterIDOf(ctx, sessionID, entryID)
-	if charID == nil {
-		return st.apply(ctx, sessionID, vitalsEvent(sessionID, entryID, nil),
-			patchEntryVitals(entryID, hpCurrent, mpCurrent))
-	}
-	hp, mp, err := st.sheet.ApplyAbsolute(ctx, *charID, hpCurrent, mpCurrent)
-	if err != nil {
-		return nil, err
-	}
-	return st.apply(ctx, sessionID, vitalsEvent(sessionID, entryID, charID),
-		patchEntryVitals(entryID, hp, mp))
+	return st.sheetAndMirror(ctx, func(ctx context.Context) (*live.SessionRuntimeState, error) {
+		charID := st.CharacterIDOf(ctx, sessionID, entryID)
+		if charID == nil {
+			return st.record(ctx, sessionID, vitalsEvent(sessionID, entryID, nil), func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+				return flooredVitals(s, entryID, hpCurrent, mpCurrent)
+			})
+		}
+		hp, mp, err := st.sheet.ApplyAbsolute(ctx, *charID, hpCurrent, mpCurrent)
+		if err != nil {
+			return nil, err
+		}
+		return st.record(ctx, sessionID, vitalsEvent(sessionID, entryID, charID), func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return flooredVitals(s, entryID, hp, mp)
+		})
+	})
 }
 
 // DeltaCharacterVitals move os vitais de um PERSONAGEM, esteja ele na fila ou
@@ -53,19 +71,22 @@ func (st *Store) PatchVitals(ctx context.Context, sessionID int64, entryID strin
 // como está é a resposta certa, e não um erro, porque "não está na fila" é o
 // caso comum aqui e não uma falha.
 func (st *Store) DeltaCharacterVitals(ctx context.Context, sessionID, characterID int64, hpDelta, mpDelta *int64, nonLethal int64) (*live.SessionRuntimeState, error) {
-	hp, mp, err := st.sheet.ApplyDelta(ctx, characterID, hpDelta, mpDelta, nonLethal)
-	if err != nil {
-		return nil, err
-	}
-	entryID, err := st.entryIDForCharacter(ctx, sessionID, characterID)
-	if err != nil {
-		return nil, err
-	}
-	if entryID == "" {
-		return st.State(ctx, sessionID)
-	}
-	return st.apply(ctx, sessionID, vitalsEvent(sessionID, entryID, &characterID),
-		patchEntryVitals(entryID, hp, mp))
+	return st.sheetAndMirror(ctx, func(ctx context.Context) (*live.SessionRuntimeState, error) {
+		hp, mp, err := st.sheet.ApplyDelta(ctx, characterID, hpDelta, mpDelta, nonLethal)
+		if err != nil {
+			return nil, err
+		}
+		entryID, err := st.entryIDForCharacter(ctx, sessionID, characterID)
+		if err != nil {
+			return nil, err
+		}
+		if entryID == "" {
+			return st.State(ctx, sessionID)
+		}
+		return st.record(ctx, sessionID, vitalsEvent(sessionID, entryID, &characterID), func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return flooredVitals(s, entryID, hp, mp)
+		})
+	})
 }
 
 // entryIDForCharacter é o inverso do `CharacterIDOf`, e devolve "" para quem não
@@ -92,17 +113,22 @@ func (st *Store) entryIDForCharacter(ctx context.Context, sessionID, characterID
 // temporários, como o endpoint de dano) e a entrada espelha o resultado. NPC não
 // tem ficha — ali o rastreador é o registro.
 func (st *Store) DeltaVitals(ctx context.Context, sessionID int64, entryID string, hpDelta, mpDelta *int64, nonLethal int64) (*live.SessionRuntimeState, error) {
-	charID := st.CharacterIDOf(ctx, sessionID, entryID)
-	if charID == nil {
-		return st.apply(ctx, sessionID, vitalsEvent(sessionID, entryID, nil),
-			deltaEntryVitals(entryID, hpDelta, mpDelta))
-	}
-	hp, mp, err := st.sheet.ApplyDelta(ctx, *charID, hpDelta, mpDelta, nonLethal)
-	if err != nil {
-		return nil, err
-	}
-	return st.apply(ctx, sessionID, vitalsEvent(sessionID, entryID, charID),
-		patchEntryVitals(entryID, hp, mp))
+	return st.sheetAndMirror(ctx, func(ctx context.Context) (*live.SessionRuntimeState, error) {
+		charID := st.CharacterIDOf(ctx, sessionID, entryID)
+		if charID == nil {
+			return st.record(ctx, sessionID, vitalsEvent(sessionID, entryID, nil),
+				func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+					return live.ShiftEntryVitals(s, entryID, hpDelta, mpDelta, hpFloorOf(s, entryID))
+				})
+		}
+		hp, mp, err := st.sheet.ApplyDelta(ctx, *charID, hpDelta, mpDelta, nonLethal)
+		if err != nil {
+			return nil, err
+		}
+		return st.record(ctx, sessionID, vitalsEvent(sessionID, entryID, charID), func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return flooredVitals(s, entryID, hp, mp)
+		})
+	})
 }
 
 // RefreshCharacterVitals repergunta o POÇO INTEIRO — máximo e atual — de toda

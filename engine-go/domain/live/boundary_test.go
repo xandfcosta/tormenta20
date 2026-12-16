@@ -50,6 +50,9 @@ var permitidos = map[string]bool{
 	// depender dele não cria fronteira errada nenhuma — que é exatamente a
 	// justificativa da `platform`, por outro caminho.
 	"t20engine/infra/events": true,
+	// A MÁQUINA DO FATO DE RESULTADO compara e escreve campos pelo JSON, e não conhece regra nenhuma. Entra
+	// pela mesma razão do vocabulário: o `TestThePartsMachineImportsNothing` a mantém folha.
+	"t20engine/infra/parts": true,
 }
 
 func TestTheLiveRuntimeDoesNotKnowTheOtherContexts(t *testing.T) {

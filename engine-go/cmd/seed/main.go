@@ -160,6 +160,8 @@ type casaDaSeed interface {
 	ChooseImprovementSpell(ctx context.Context, itemID int64, improvement, spell string) error
 	// ChooseImprovementAbility grava a habilidade da arma Harmonizada, pelo mesmo gesto da Mochila.
 	ChooseImprovementAbility(ctx context.Context, itemID int64, improvement, ability string) error
+	// RecordMissingGeneses grava a gênese de toda ficha sem linha do tempo, pelo MESMO caso de uso do boot.
+	RecordMissingGeneses(ctx context.Context) error
 }
 
 // standardTrained são as perícias que todo personagem não-simples treina, para a
@@ -208,6 +210,9 @@ func main() {
 	}
 	if err := seedCampaignCopy(database); err != nil {
 		log.Fatalf("copy: %v", err)
+	}
+	if err := recordSeedGeneses(square, database); err != nil {
+		log.Fatalf("gênese da semente: %v", err)
 	}
 	script, err := dump(database)
 	if err != nil {

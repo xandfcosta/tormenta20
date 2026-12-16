@@ -5,10 +5,11 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"testing"
+
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
-	"testing"
 )
 
 func arcanista(t *testing.T) (sceneFixture, int64) { return arcanistaDeNivel(t, 9) }
@@ -19,7 +20,7 @@ func arcanista(t *testing.T) (sceneFixture, int64) { return arcanistaDeNivel(t, 
 func arcanistaDeNivel(t *testing.T, level int64) (sceneFixture, int64) {
 	t.Helper()
 	f := newSceneFixture(t)
-	id, err := f.s.sceneCore().Queries().CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
+	id, err := f.s.queries.CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
 		OwnerId: f.player, Name: "Conjuradora", Origin: "charlatao", Level: level,
 		Strength: 0, Dexterity: 2, Constitution: 2, Intelligence: 4, Wisdom: 1, Charisma: 1,
 		Size: "Médio", Displacement: 9,
@@ -34,11 +35,12 @@ func arcanistaDeNivel(t *testing.T, level int64) (sceneFixture, int64) {
 	// O poço vem do catálogo e a ficha nasce CHEIA: sem esta passada pelo funil
 	// as quatro colunas ficariam com o que o INSERT inventou, e a tela leria um
 	// número que o agregado não confirma (ALE-355).
+	seedMember(t, f.s, f.campaignID, id)
+	recordGenesisOf(t, f.s, id)
 	arrangePools(t, f.s, id, func(pools sheet.Pools) (sheet.Pools, error) {
 		pools.HpCurrent, pools.MpCurrent = pools.HpMax, pools.MpMax
 		return pools, nil
 	})
-	seedMember(t, f.s, f.campaignID, id)
 	return f, id
 }
 
@@ -62,7 +64,7 @@ func spellRefusal(t *testing.T, f sceneFixture, id int64, path string) string {
 
 func spellbook(t *testing.T, f sceneFixture, id int64) map[string]bool {
 	t.Helper()
-	rows, err := f.s.sceneCore().Queries().ListSpellsByCharacter(context.Background(), id)
+	rows, err := f.s.queries.ListSpellsByCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler o grimório: %v", err)
 	}
@@ -203,7 +205,7 @@ func TestWhoDoesNotCastDoesNotGetTheCatalog(t *testing.T) {
 // e sem este bloco o jogador do bárbaro não teria onde ler o efeito dela.
 func TestASpellGrantedByAPowerShowsForWhoDoesNotCast(t *testing.T) {
 	f := newSceneFixture(t)
-	id, err := f.s.sceneCore().Queries().CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
+	id, err := f.s.queries.CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
 		OwnerId: f.player, Name: "Totemista", Origin: "batedor", Level: 3,
 		Strength: 4, Dexterity: 1, Constitution: 3, Intelligence: 0, Wisdom: 1, Charisma: 0,
 		Size: "Médio", Displacement: 9,
@@ -214,8 +216,9 @@ func TestASpellGrantedByAPowerShowsForWhoDoesNotCast(t *testing.T) {
 	if err != nil {
 		t.Fatalf("semear o totemista: %v", err)
 	}
-	seedPowerChoices(t, f.s, id, "[]", `{"class.barbaro.totem-espiritual":["corvo"]}`)
 	seedClasse(t, f.s, id, "Bárbaro", 3)
+	recordGenesisOf(t, f.s, id)
+	seedPowerChoices(t, f.s, id, "[]", `{"class.barbaro.totem-espiritual":["corvo"]}`)
 
 	screen := spellScreen(t, f, id)
 	if !strings.Contains(screen, "Visão Mística") {

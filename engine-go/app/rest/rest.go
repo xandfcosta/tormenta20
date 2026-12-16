@@ -32,6 +32,7 @@ import (
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 )
 
 // Access é a porta de entrada de UM personagem: o dono passa, o mestre de uma
@@ -40,14 +41,14 @@ import (
 // O admin entra pela mesma porta do dono e do mestre: uma mesa que ele
 // administra inclui as fichas que estão nela (ALE-120).
 type Access struct {
-	queries *sqlcgen.Queries
+	gestureTx journal.GestureTx
 }
 
-func NewAccess(q *sqlcgen.Queries) Access { return Access{queries: q} }
+func NewAccess(gestureTx journal.GestureTx) Access { return Access{gestureTx: gestureTx} }
 
 // Character carrega a ficha e cobra a trava.
 func (a Access) Character(ctx context.Context, who app.Caller, id int64) (sqlcgen.Character, error) {
-	row, err := a.queries.GetCharacter(ctx, id)
+	row, err := a.gestureTx.Queries(ctx).GetCharacter(ctx, id)
 	if errors.Is(err, sql.ErrNoRows) {
 		return row, fmt.Errorf("o personagem %d não existe: %w", id, app.ErrNotFound)
 	}
@@ -57,7 +58,7 @@ func (a Access) Character(ctx context.Context, who app.Caller, id int64) (sqlcge
 	if row.Ownerid == who.ID || who.IsAdmin {
 		return row, nil
 	}
-	gm, err := a.queries.IsCampaignGmForCharacter(ctx, sqlcgen.IsCampaignGmForCharacterParams{
+	gm, err := a.gestureTx.Queries(ctx).IsCampaignGmForCharacter(ctx, sqlcgen.IsCampaignGmForCharacterParams{
 		Characterid: id, Ownerid: who.ID,
 	})
 	if err != nil {
@@ -71,13 +72,13 @@ func (a Access) Character(ctx context.Context, who app.Caller, id int64) (sqlcge
 
 // Scopes são os gestos por FICHA: o que acaba quando a cena ou o dia acaba.
 type Scopes struct {
-	queries  *sqlcgen.Queries
-	catalogs *engine.Catalogs
-	access   Access
+	gestureTx journal.GestureTx
+	catalogs  *engine.Catalogs
+	access    Access
 }
 
-func NewScopes(q *sqlcgen.Queries, catalogs *engine.Catalogs) Scopes {
-	return Scopes{queries: q, catalogs: catalogs, access: NewAccess(q)}
+func NewScopes(gestureTx journal.GestureTx, catalogs *engine.Catalogs) Scopes {
+	return Scopes{gestureTx: gestureTx, catalogs: catalogs, access: NewAccess(gestureTx)}
 }
 
 // Access é a trava deste pacote, exposta para quem precisa só dela.
@@ -89,16 +90,19 @@ func (s Scopes) Access() Access { return s.access }
 // Os três juntos, e é isso que a ALE-220 consertou: o encerrar da SESSÃO não
 // limpava efeito nenhum, e a bênção de duração "cena" sobrevivia à cena. Hoje
 // existe um caminho só, e o da sessão chega aqui uma ficha por vez.
+//
+// As escritas saem num gesto, num commit só: a cena encerrada pela metade deixaria a postura de pé sem o efeito
+// dela, e o fato da ficha só se grava dentro de um.
 func (s Scopes) EndScene(ctx context.Context, who app.Caller, characterID int64) error {
 	if _, err := s.access.Character(ctx, who, characterID); err != nil {
 		return err
 	}
-	if err := s.queries.DeleteEffectsByScope(ctx, sqlcgen.DeleteEffectsByScopeParams{
-		Characterid: characterID, Scope: "scene",
-	}); err != nil {
-		return fmt.Errorf("expirar os efeitos de cena do personagem %d: %w", characterID, err)
-	}
-	return s.clearScenePlay(ctx, characterID)
+	return s.gestureTx.Do(ctx, "encerrar a cena", func(ctx context.Context) error {
+		if err := sheet.ExpireEffects(ctx, s.gestureTx.Queries(ctx), characterID, "scene"); err != nil {
+			return fmt.Errorf("expirar os efeitos de cena do personagem %d: %w", characterID, err)
+		}
+		return s.clearScenePlay(ctx, characterID)
+	})
 }
 
 // EndDay expira a cena E o dia. É o descanso do livro, e por isso leva os dois
@@ -107,18 +111,18 @@ func (s Scopes) EndDay(ctx context.Context, who app.Caller, characterID int64) e
 	if _, err := s.access.Character(ctx, who, characterID); err != nil {
 		return err
 	}
-	if err := s.queries.DeleteSceneAndDayEffects(ctx, characterID); err != nil {
-		return fmt.Errorf("expirar os efeitos de dia do personagem %d: %w", characterID, err)
-	}
-	if err := s.clearScenePlay(ctx, characterID); err != nil {
-		return err
-	}
-	if err := s.queries.ClearCharacterPowerUsesByScope(ctx, sqlcgen.ClearCharacterPowerUsesByScopeParams{
-		Characterid: characterID, Scope: "day",
-	}); err != nil {
-		return fmt.Errorf("zerar os usos de dia do personagem %d: %w", characterID, err)
-	}
-	return nil
+	return s.gestureTx.Do(ctx, "encerrar o dia", func(ctx context.Context) error {
+		if err := sheet.ExpireEffects(ctx, s.gestureTx.Queries(ctx), characterID, "scene", "day"); err != nil {
+			return fmt.Errorf("expirar os efeitos de dia do personagem %d: %w", characterID, err)
+		}
+		if err := s.clearScenePlay(ctx, characterID); err != nil {
+			return err
+		}
+		if err := sheet.ResetPowerUses(ctx, s.gestureTx.Queries(ctx), characterID, "day"); err != nil {
+			return fmt.Errorf("zerar os usos de dia do personagem %d: %w", characterID, err)
+		}
+		return nil
+	})
 }
 
 // clearScenePlay leva os usos "1/cena", as posturas e o que durava UMA VEZ.
@@ -129,31 +133,20 @@ func (s Scopes) EndDay(ctx context.Context, who app.Caller, characterID int64) e
 // própria cena, que é o defeito que a ALE-220 já consertou para a duração
 // "cena".
 func (s Scopes) clearScenePlay(ctx context.Context, characterID int64) error {
-	if err := s.queries.DeleteEffectsByScope(ctx, sqlcgen.DeleteEffectsByScopeParams{
-		Characterid: characterID, Scope: engine.TurnScope(),
-	}); err != nil {
+	if err := sheet.ExpireEffects(ctx, s.gestureTx.Queries(ctx), characterID, engine.TurnScope()); err != nil {
 		return fmt.Errorf("expirar os efeitos de turno do personagem %d: %w", characterID, err)
 	}
 	// E O QUE DURAVA ATÉ A PRÓXIMA VEZ (a guarda aberta da investida, p235):
 	// fora de combate não há próxima vez, e a cena é a rede embaixo dela.
-	if err := s.queries.DeleteEffectsByScope(ctx, sqlcgen.DeleteEffectsByScopeParams{
-		Characterid: characterID, Scope: engine.OwnTurnScope(),
-	}); err != nil {
+	if err := sheet.ExpireEffects(ctx, s.gestureTx.Queries(ctx), characterID, engine.OwnTurnScope()); err != nil {
 		return fmt.Errorf("expirar os efeitos até a próxima vez do personagem %d: %w", characterID, err)
 	}
 	// Os interruptores que dependem da vez têm a mesma rede: fora de combate não há vez que os desligue.
-	for _, end := range []string{engine.SwitchEndsTurn, engine.SwitchEndsOwnTurn} {
-		for _, key := range s.catalogs.SwitchesEndingAt(end) {
-			if err := s.queries.RemoveCharacterConditional(ctx, sqlcgen.RemoveCharacterConditionalParams{
-				Characterid: characterID, Conditionalid: key,
-			}); err != nil {
-				return fmt.Errorf("desligar %s do personagem %d: %w", key, characterID, err)
-			}
-		}
+	if err := sheet.ExpireConditionals(ctx, s.gestureTx.Queries(ctx), characterID, s.catalogs,
+		engine.SwitchEndsTurn, engine.SwitchEndsOwnTurn); err != nil {
+		return fmt.Errorf("desligar os situacionais de vez do personagem %d: %w", characterID, err)
 	}
-	if err := s.queries.ClearCharacterPowerUsesByScope(ctx, sqlcgen.ClearCharacterPowerUsesByScopeParams{
-		Characterid: characterID, Scope: "scene",
-	}); err != nil {
+	if err := sheet.ResetPowerUses(ctx, s.gestureTx.Queries(ctx), characterID, "scene"); err != nil {
 		return fmt.Errorf("zerar os usos de cena do personagem %d: %w", characterID, err)
 	}
 	return s.dropStancesAndTheirSwitches(ctx, characterID)
@@ -171,22 +164,11 @@ func (s Scopes) clearScenePlay(ctx context.Context, characterID int64) error {
 // A chave sai POR POSTURA e não por um `DELETE … LIKE 'flag:%'`: a mesma tabela
 // guarda os situacionais que o jogador ligou à mão, e uma varredura por prefixo
 // apagaria o que ela não veio apagar no dia em que um condicional de flag não
-// vier de postura.
+// vier de postura. O fato das posturas derrubadas (`sheet.StancesDropped`) leva
+// as duas.
 func (s Scopes) dropStancesAndTheirSwitches(ctx context.Context, characterID int64) error {
-	stances, err := s.queries.ListCharacterStances(ctx, characterID)
-	if err != nil {
-		return fmt.Errorf("ler as posturas do personagem %d: %w", characterID, err)
-	}
-	if err := s.queries.ClearCharacterStances(ctx, characterID); err != nil {
+	if err := sheet.DropStances(ctx, s.gestureTx.Queries(ctx), characterID); err != nil {
 		return fmt.Errorf("baixar as posturas do personagem %d: %w", characterID, err)
-	}
-	for _, stance := range stances {
-		if err := s.queries.RemoveCharacterConditional(ctx, sqlcgen.RemoveCharacterConditionalParams{
-			Characterid: characterID, Conditionalid: engine.FlagGroupID(stance.Flag),
-		}); err != nil {
-			return fmt.Errorf("desligar a postura %q do personagem %d: %w",
-				stance.Flag, characterID, err)
-		}
 	}
 	return nil
 }
@@ -211,7 +193,7 @@ func (s Scopes) NightRest(
 	// uma fração do máximo, e com o máximo velho um personagem que subiu de nível
 	// recuperaria pelo teto de ontem.
 	var after sheet.RestedVitals
-	if _, err := sheet.ApplyToPools(ctx, s.queries, s.catalogs, row,
+	if _, err := sheet.ApplyToPools(ctx, s.gestureTx.Queries(ctx), s.catalogs, row,
 		func(pools sheet.Pools) (sheet.Pools, error) {
 			after = sheet.AfterNightRest(row.Level, condition, traits,
 				sheet.RestedVitals{HpCurrent: pools.HpCurrent, MpCurrent: pools.MpCurrent},
@@ -230,7 +212,7 @@ func (s Scopes) NightRest(
 // O ERRO SOBE: sem a ficha computada não dá para saber se o goblin recupera o
 // nível inteiro, e descansar assim mesmo é afirmar que ele não tem nada.
 func (s Scopes) restTraitsOf(ctx context.Context, row sqlcgen.Character) (sheet.RestTraits, error) {
-	dto, err := sheet.Load(ctx, s.queries, s.catalogs, row)
+	dto, err := sheet.Load(ctx, s.gestureTx.Queries(ctx), s.catalogs, row)
 	if err != nil {
 		return sheet.RestTraits{}, fmt.Errorf("montar a ficha %d para o descanso: %w", row.ID, err)
 	}

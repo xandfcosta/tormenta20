@@ -5,8 +5,9 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
-	"t20engine/domain/sheet"
 	"testing"
+
+	"t20engine/domain/sheet"
 )
 
 // p35: "não ganha as perícias treinadas ou proficiências da nova classe". Restaurar o padrão

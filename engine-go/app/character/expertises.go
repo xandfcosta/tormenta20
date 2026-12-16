@@ -8,46 +8,21 @@ import (
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db"
-	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 )
 
 // AS PERÍCIAS E AS PROFICIÊNCIAS DA FICHA.
 //
-// Os cinco gestos daqui têm a mesma forma, e é ela que os traz para esta
-// camada: LEEM o que está gravado, DECIDEM, e gravam. A decisão não é
-// encanamento em nenhum deles — alternar treino precisa saber o estado atual,
-// remover um ofício precisa saber se a linha é do livro, e criar um precisa
-// saber se o nome está livre.
-//
-// Até a ALE-350 eles moravam em dois lugares ao mesmo tempo: a regra do nome e
-// a das proficiências no `serve/api`, e o `INSERT`/`UPDATE` na cena, logo
-// depois. As duas metades andavam juntas por hábito.
+// Daqui saem os gestos. O que depende da linha gravada — o treino invertido, a
+// recusa de apagar uma perícia do livro — é decidido pelos decisores do
+// `domain/sheet` (`expertise_facts.go`), junto do fato. Aqui fica a regra que
+// não lê a ficha: o nome inventado que é o de uma do livro, o atributo que não
+// existe, e as proficiências.
 
-// ToggleTraining liga ou desliga o treino de UMA perícia.
-//
-// Recebe a PERÍCIA e não o estado desejado: mandar "treinada" perde para o
-// clique repetido e para a segunda aba aberta no mesmo personagem.
+// ToggleTraining liga ou desliga o treino de UMA perícia; quem lê o estado e
+// inverte é o decisor (`sheet.ToggleExpertiseTraining`).
 func (p Plays) ToggleTraining(ctx context.Context, characterID int64, name string) error {
-	// O estado ATUAL vem da lista e não do `GetExpertiseMeta`, que devolve só o
-	// id e o `custom` — inverter exige saber o que está lá.
-	all, err := p.queries.ListExpertisesByCharacter(ctx, characterID)
-	if err != nil {
-		return fmt.Errorf("ler as perícias da ficha %d: %w", characterID, err)
-	}
-	for _, e := range all {
-		if e.Name != name {
-			continue
-		}
-		after := e.Trained == 0
-		if _, err := p.queries.UpdateExpertise(ctx, sqlcgen.UpdateExpertiseParams{
-			Trained: dbvalue.NullBool(&after), CharacterId: characterID, Name: name,
-		}); err != nil {
-			return fmt.Errorf("gravar o treino de %q: %w", name, err)
-		}
-		return nil
-	}
-	return fmt.Errorf("a perícia %q não é desta ficha", name)
+	return sheet.ToggleExpertiseTraining(ctx, p.gestureTx.Queries(ctx), characterID, name)
 }
 
 // SwapAttribute repõe a perícia em outro atributo.
@@ -55,37 +30,13 @@ func (p Plays) SwapAttribute(ctx context.Context, characterID int64, name, attri
 	if !engine.IsAttributeKey(attribute) {
 		return fmt.Errorf("%q não é um atributo: são %v", attribute, engine.AttributeKeys)
 	}
-	if _, err := p.queries.UpdateExpertise(ctx, sqlcgen.UpdateExpertiseParams{
-		Attribute: dbvalue.NullString(&attribute), CharacterId: characterID, Name: name,
-	}); err != nil {
-		return fmt.Errorf("a perícia %q não é desta ficha", name)
-	}
-	return nil
+	return sheet.SetExpertiseAttribute(ctx, p.gestureTx.Queries(ctx), characterID, name, attribute)
 }
 
-// RemoveCraft apaga uma perícia INVENTADA pelo jogador.
-//
-// As do livro não se apagam, e a recusa é do SERVIDOR e não da tela: travar só
-// na interface deixaria a regra sem fronteira, e quem montasse o `@post` à mão
-// apagaria a Fortitude.
+// RemoveCraft apaga uma perícia INVENTADA pelo jogador; a do livro, o decisor
+// recusa (`sheet.RemoveCustomExpertise`).
 func (p Plays) RemoveCraft(ctx context.Context, characterID int64, name string) error {
-	meta, err := p.queries.GetExpertiseMeta(ctx, sqlcgen.GetExpertiseMetaParams{
-		Characterid: characterID, Name: name,
-	})
-	if err != nil {
-		return fmt.Errorf("a perícia %q não é desta ficha", name)
-	}
-	// A COLUNA decide, e não a lista das 29: `custom` é o que o banco guarda
-	// sobre esta linha, enquanto a lista é uma opinião do código sobre o nome. As
-	// duas concordam hoje; no dia em que uma perícia nova entrar no livro, a
-	// coluna continua certa e a lista fica velha.
-	if meta.Custom == 0 {
-		return fmt.Errorf("%q é uma perícia do livro e não se remove da ficha", name)
-	}
-	if err := p.queries.DeleteExpertiseByID(ctx, meta.ID); err != nil {
-		return fmt.Errorf("apagar o ofício %q: %w", name, err)
-	}
-	return nil
+	return sheet.RemoveCustomExpertise(ctx, p.gestureTx.Queries(ctx), characterID, name)
 }
 
 // AddCraft acrescenta uma perícia que o livro não tem — o saber de um ferreiro,
@@ -115,8 +66,8 @@ func (p Plays) AddCraft(ctx context.Context, characterID int64, name, attribute 
 	if !engine.IsAttributeKey(attribute) {
 		return fmt.Errorf("%q não é um atributo: são %v", attribute, engine.AttributeKeys)
 	}
-	_, err := p.queries.CreateExpertise(ctx, sqlcgen.CreateExpertiseParams{
-		Characterid: characterID, Name: name, Attribute: attribute, Trained: 1, Custom: 1,
+	err := p.inTx(ctx, "inventar a perícia", func(ctx context.Context, q *sqlcgen.Queries) error {
+		return sheet.AddCustomExpertise(ctx, q, characterID, name, attribute)
 	})
 	if db.IsUniqueViolation(err) {
 		return fmt.Errorf("esta ficha já tem %q", name)
@@ -142,26 +93,17 @@ func (p Plays) AddCraft(ctx context.Context, characterID int64, name, attribute 
 // a mensagem NOMEIA as desconhecidas — quem vai lê-la é quem mexeu no código.
 func (p Plays) SaveProficiencies(ctx context.Context, characterID int64, categories []string) error {
 	var unknown []string
-	seen := map[string]bool{}
-	noRepeat := []string{}
 	for _, cat := range categories {
 		if !book.IsProficiencyCategory(cat) {
 			unknown = append(unknown, cat)
-		}
-		if !seen[cat] {
-			seen[cat] = true
-			noRepeat = append(noRepeat, cat)
 		}
 	}
 	if len(unknown) > 0 {
 		return fmt.Errorf("proficiência fora do catálogo: %v", unknown)
 	}
-	if err := p.queries.SetProficiencies(ctx, sqlcgen.SetProficienciesParams{
-		Proficiencies: sheet.MarshalStrings(&noRepeat),
-		UpdatedAt:     dbvalue.NowISO(),
-		ID:            characterID,
-	}); err != nil {
-		return fmt.Errorf("gravar as proficiências da ficha %d: %w", characterID, err)
+	row, err := p.gestureTx.Queries(ctx).GetCharacter(ctx, characterID)
+	if err != nil {
+		return fmt.Errorf("ler a ficha %d: %w", characterID, err)
 	}
-	return nil
+	return sheet.SetProficiencies(ctx, p.gestureTx.Queries(ctx), row, categories)
 }

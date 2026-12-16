@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
 	"t20engine/infra/httpio"
 
 	"t20engine/app"
@@ -436,7 +437,7 @@ func (s Scene) handleToggleRule(w http.ResponseWriter, r *http.Request) {
 	rule := chi.URLParam(r, "regra")
 	sse := datastar.NewSSE(w, r)
 
-	current := s.life.IgnoredRules(r.Context(), id)
+	current := s.rules.IgnoredRules(r.Context(), id)
 	var desired []string
 	if slices.Contains(current, rule) {
 		// Estava DESLIGADA: religar é tirá-la do conjunto de exceções.
@@ -455,13 +456,13 @@ func (s Scene) handleToggleRule(w http.ResponseWriter, r *http.Request) {
 		_ = sse.MarshalAndPatchSignals(map[string]string{"rule_error": msg})
 		return
 	}
-	if err := s.life.SaveIgnoredRules(r.Context(), who, id, normalized); err != nil {
+	// A carga muda a CONTA de cada ficha da campanha, e o caso de uso as carimba no mesmo commit.
+	stamped, err := s.rules.SaveIgnoredRules(r.Context(), who, id, normalized)
+	if err != nil {
 		_ = sse.MarshalAndPatchSignals(map[string]string{"rule_error": ui.NoticeInternal})
 		return
 	}
-	// A carga muda a CONTA de cada ficha da campanha sem tocar na linha dela, como a regra da mesa: o
-	// carimbo é o que faz a ficha aberta na Mesa se reler.
-	s.wakeTableSheets(r.Context(), id)
+	s.tellTheSheets(r.Context(), stamped)
 
 	v, err := s.LoadOne(r.Context(), who.ID, who.IsAdmin, id, "regras")
 	if err != nil {

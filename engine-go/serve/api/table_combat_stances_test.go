@@ -76,6 +76,7 @@ func knightOnTurn(t *testing.T) (sceneFixture, int64, string, string) {
 	}); err != nil {
 		t.Fatalf("semear Reflexos: %v", err)
 	}
+	recordGenesisOf(t, s, id)
 	for _, power := range []string{
 		"class.cavaleiro.postura-foco-de-batalha",
 		"class.cavaleiro.postura-muralha-intransponivel",
@@ -283,6 +284,7 @@ func TestTheBattleFocusCountsByTheStanceAtTheProposal(t *testing.T) {
 		}
 		seedClasse(t, f.s, other, "Guerreiro", 1)
 		seedMember(t, f.s, f.campaignID, other)
+		recordGenesisOf(t, f.s, other)
 		if _, err := f.s.sessions.AddInitiativeEntry(context.Background(), f.sessionID, sheetCombatant("Atacante", 1, other)); err != nil {
 			t.Fatalf("pôr quem ataca na fila: %v", err)
 		}

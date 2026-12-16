@@ -7,7 +7,6 @@ import (
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -68,16 +67,11 @@ func (p Plays) EnterStance(
 		return err
 	}
 
-	if err := p.inTx(ctx, "entrar na postura "+flag, func(q *sqlcgen.Queries) error {
+	if err := p.inTx(ctx, "entrar na postura "+flag, func(ctx context.Context, q *sqlcgen.Queries) error {
 		if err := chargeMp(ctx, q, p.catalogs, row, cost); err != nil {
 			return err
 		}
-		if err := q.UpsertCharacterStance(ctx, sqlcgen.UpsertCharacterStanceParams{
-			Characterid: row.ID, Flag: flag, Steps: int64(steps), Pmpaid: int64(cost),
-		}); err != nil {
-			return fmt.Errorf("registrar o pagamento da postura: %w", err)
-		}
-		// UMA CHAVE, a do GRUPO. A Fúria mexe em ataque, dano, Defesa e testes de
+		// UMA CHAVE, a do GRUPO, que o fato da postura liga junto com ela. A Fúria mexe em ataque, dano, Defesa e testes de
 		// Vontade, e metade ligada é uma ficha que soma metade de uma regra do
 		// livro — aqui isso deixou de ser possível de representar.
 		//
@@ -85,10 +79,8 @@ func (p Plays) EnterStance(
 		// instante de entrar. Isso tinha um segundo defeito além do tamanho: sair
 		// recalculava o conjunto, então uma ficha que subisse de nível DENTRO da
 		// postura deixava condicional ligado para trás.
-		if err := q.AddCharacterConditional(ctx, sqlcgen.AddCharacterConditionalParams{
-			Characterid: row.ID, Conditionalid: engine.FlagGroupID(flag),
-		}); err != nil {
-			return fmt.Errorf("ligar a postura %q: %w", flag, err)
+		if err := sheet.EnterStance(ctx, q, row.ID, flag, int64(steps), int64(cost)); err != nil {
+			return fmt.Errorf("entrar na postura %q: %w", flag, err)
 		}
 		return writeStanceDegrees(ctx, q, row.ID, *spec, flag, steps, func(id string) bool { return sheet.OwnsPower(dto, id) })
 	}); err != nil {
@@ -128,9 +120,9 @@ func writeStanceDegrees(
 	if len(mods) == 0 {
 		return nil
 	}
-	if _, err := q.UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
-		Characterid: characterID, Source: "power", Catalogid: spec.ID, Scope: "scene",
-		Modifiers: sheet.ModifiersColumn(mods), Createdat: dbvalue.NowISO(),
+	if _, err := sheet.ApplyEffect(ctx, q, characterID, sheet.EffectLine{
+		Source: "power", CatalogID: spec.ID, Scope: "scene",
+		Modifiers: sheet.ModifiersColumn(mods),
 	}); err != nil {
 		return fmt.Errorf("gravar os %d degraus de %q: %w", steps, spec.ID, err)
 	}
@@ -151,21 +143,12 @@ func (p Plays) EndStance(
 	if err != nil {
 		return err
 	}
-	return p.inTx(ctx, "encerrar a postura "+flag, func(q *sqlcgen.Queries) error {
-		if err := q.RemoveCharacterStance(ctx, sqlcgen.RemoveCharacterStanceParams{
-			Characterid: row.ID, Flag: flag,
-		}); err != nil {
-			return fmt.Errorf("apagar a postura: %w", err)
+	return p.inTx(ctx, "encerrar a postura "+flag, func(ctx context.Context, q *sqlcgen.Queries) error {
+		if err := sheet.LeaveStance(ctx, q, row.ID, flag); err != nil {
+			return fmt.Errorf("encerrar a postura %q: %w", flag, err)
 		}
-		for _, id := range granted {
-			if err := q.DeleteEffectByID(ctx, id); err != nil {
-				return fmt.Errorf("apagar o efeito concedido %d: %w", id, err)
-			}
-		}
-		if err := q.RemoveCharacterConditional(ctx, sqlcgen.RemoveCharacterConditionalParams{
-			Characterid: row.ID, Conditionalid: engine.FlagGroupID(flag),
-		}); err != nil {
-			return fmt.Errorf("desligar a postura %q: %w", flag, err)
+		if err := sheet.EndEffects(ctx, q, row.ID, granted...); err != nil {
+			return fmt.Errorf("apagar os efeitos concedidos %v: %w", granted, err)
 		}
 		return nil
 	})
@@ -224,9 +207,9 @@ func (p Plays) UsePower(
 	if scope == "" && spec.Grant == nil && hpPaid == nil {
 		// Sem limite COBRADO, sem concessão e sem PV não há contador nem efeito, e sobra
 		// uma escrita só: a transação seria um bloqueio que ninguém pediu.
-		return nil, chargeMp(ctx, p.queries, p.catalogs, row, cost)
+		return nil, chargeMp(ctx, p.gestureTx.Queries(ctx), p.catalogs, row, cost)
 	}
-	if err := p.inTx(ctx, "usar o poder "+spec.ID, func(q *sqlcgen.Queries) error {
+	if err := p.inTx(ctx, "usar o poder "+spec.ID, func(ctx context.Context, q *sqlcgen.Queries) error {
 		if err := chargeMp(ctx, q, p.catalogs, row, cost); err != nil {
 			return err
 		}
@@ -236,9 +219,7 @@ func (p Plays) UsePower(
 			}
 		}
 		if scope != "" {
-			if err := q.BumpCharacterPowerUse(ctx, sqlcgen.BumpCharacterPowerUseParams{
-				Characterid: row.ID, Powerid: spec.ID, Scope: scope,
-			}); err != nil {
+			if err := sheet.UsePower(ctx, q, row.ID, spec.ID, scope); err != nil {
 				return fmt.Errorf("somar o uso de %q: %w", spec.ID, err)
 			}
 		}
@@ -268,9 +249,9 @@ func writeGrantedEffect(
 	if !writes {
 		return nil
 	}
-	if _, err := q.UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
-		Characterid: characterID, Source: "power", Catalogid: spec.ID,
-		Scope: spec.Grant.Scope, Modifiers: sheet.ModifiersColumn(written), Createdat: dbvalue.NowISO(),
+	if _, err := sheet.ApplyEffect(ctx, q, characterID, sheet.EffectLine{
+		Source: "power", CatalogID: spec.ID, Scope: spec.Grant.Scope,
+		Modifiers: sheet.ModifiersColumn(written),
 	}); err != nil {
 		return fmt.Errorf("gravar a concessão de %q: %w", spec.ID, err)
 	}
@@ -298,21 +279,11 @@ func chargeMp(
 	return err
 }
 
-// inTx roda o corpo numa transação, e o `which` entra na mensagem de falha: um
-// "abrir a transação" sem o gesto não diz qual dos três estourou.
-func (p Plays) inTx(ctx context.Context, which string, body func(*sqlcgen.Queries) error) error {
-	tx, err := p.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("abrir a transação de %s: %w", which, err)
-	}
-	defer func() { _ = tx.Rollback() }()
-	if err := body(p.queries.WithTx(tx)); err != nil {
-		return err
-	}
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("fechar a transação de %s: %w", which, err)
-	}
-	return nil
+// inTx roda o corpo na transação do gesto, com o contexto e o caderno dela, e o `which` entra na mensagem de
+// falha: um "abrir a transação" sem o gesto não diz qual dos três estourou. O corpo recebe o contexto DO GESTO
+// porque o de fora não o carrega: o fato da ficha gravado por ele sairia fora da transação.
+func (p Plays) inTx(ctx context.Context, which string, body func(context.Context, *sqlcgen.Queries) error) error {
+	return p.gestureTx.Do(ctx, which, func(ctx context.Context) error { return body(ctx, p.gestureTx.Queries(ctx)) })
 }
 
 // stanceOfFlag acha a ativação da postura pela flag que ela acende.
@@ -357,7 +328,7 @@ func (p Plays) grantedEffectIDs(
 	if len(fromFlag) == 0 {
 		return nil, nil
 	}
-	effects, err := p.queries.ListActiveEffectsByCharacter(ctx, row.ID)
+	effects, err := p.gestureTx.Queries(ctx).ListActiveEffectsByCharacter(ctx, row.ID)
 	if err != nil {
 		return nil, fmt.Errorf("ler os efeitos da ficha %d: %w", row.ID, err)
 	}
@@ -405,7 +376,7 @@ func (p Plays) applyStanceGrants(
 // dropsTheOtherStances encerra as posturas do MESMO GRUPO que estejam em pé.
 //
 // Ela lê o que está aceso na ficha e não a lista inteira do grupo: encerrar uma
-// postura que não está em pé é escrita à toa, e a `RemoveCharacterStance` não
+// postura que não está em pé é leitura à toa, e o `sheet.LeaveStance` não
 // reclamaria — o gesto ficaria caro e calado.
 func (p Plays) dropsTheOtherStances(
 	ctx context.Context, row sqlcgen.Character, dto sheet.CharacterDTO, entrando book.Activation,
@@ -452,9 +423,9 @@ func (p Plays) OpenTheImpulsiveGuard(ctx context.Context, characterID int64) err
 
 // writeTheGuard grava uma guarda aberta, que a volta da vez de quem a abriu expira.
 func (p Plays) writeTheGuard(ctx context.Context, characterID int64, effectID string, mods []engine.Modifier) error {
-	if _, err := p.queries.UpsertActiveEffect(ctx, sqlcgen.UpsertActiveEffectParams{
-		Characterid: characterID, Source: "rule", Catalogid: effectID,
-		Scope: engine.OwnTurnScope(), Modifiers: sheet.ModifiersColumn(mods), Createdat: dbvalue.NowISO(),
+	if _, err := sheet.ApplyEffect(ctx, p.gestureTx.Queries(ctx), characterID, sheet.EffectLine{
+		Source: "rule", CatalogID: effectID, Scope: engine.OwnTurnScope(),
+		Modifiers: sheet.ModifiersColumn(mods),
 	}); err != nil {
 		return fmt.Errorf("gravar a guarda aberta do personagem %d: %w", characterID, err)
 	}

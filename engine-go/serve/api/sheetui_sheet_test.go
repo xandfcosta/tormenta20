@@ -5,8 +5,9 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
-	"t20engine/serve/web/sheetui"
 	"testing"
+
+	"t20engine/serve/web/sheetui"
 )
 
 // Os guardas da FICHA em Datastar (ALE-272, fatia 1).
@@ -68,11 +69,11 @@ func TestTheLevelStepRaisesTheClassAndNotOnlyTheTotal(t *testing.T) {
 		t.Fatalf("subir de nível deu %d: %s", rec.Code, rec.Body.String())
 	}
 
-	after, err := f.s.sceneCore().Queries().GetCharacter(ctx, id)
+	after, err := f.s.queries.GetCharacter(ctx, id)
 	if err != nil {
 		t.Fatalf("reler: %v", err)
 	}
-	classes, err := f.s.sceneCore().Queries().ListClassesByCharacter(ctx, id)
+	classes, err := f.s.queries.ListClassesByCharacter(ctx, id)
 	if err != nil {
 		t.Fatalf("ler as classes: %v", err)
 	}

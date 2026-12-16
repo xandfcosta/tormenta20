@@ -2,9 +2,10 @@ package campaign
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
+
 	"t20engine/infra/db/dbvalue"
+	"t20engine/infra/db/sqlcgen"
 )
 
 // copiedItemPairs liga cada item da cópia ao original, pela posição na mochila. A cópia
@@ -25,7 +26,7 @@ const copiedItemPairs = `(
 // cópia órfã — e a cópia órfã é pior que nada, porque a deduplicação passa a
 // responder "já está na mesa" e o herói fica impedido de entrar PARA SEMPRE,
 // sem membro nenhum para remover.
-func cloneCharacterTx(ctx context.Context, tx *sql.Tx, sourceID, campaignID int64) (int64, error) {
+func cloneCharacterTx(ctx context.Context, tx sqlcgen.DBTX, sourceID, campaignID int64) (int64, error) {
 	now := dbvalue.NowISO()
 
 	res, err := tx.ExecContext(ctx, `

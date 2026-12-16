@@ -5,7 +5,6 @@ import (
 
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
-	"t20engine/domain/sheet"
 )
 
 // ENJOADO (p394): "só pode realizar uma ação padrão ou de movimento (não ambas)
@@ -13,7 +12,7 @@ import (
 // condição é lida ao ENTRAR na vez, da ficha.
 func TestTheSickenedCharacterHasOneActionOnTheTurn(t *testing.T) {
 	f := newSceneFixture(t)
-	if err := sheet.ChangeConditions(t.Context(), f.s.queries, f.charID, []string{"enjoado"}, nil); err != nil {
+	if err := markConditions(t, f.s, f.charID, []string{"enjoado"}...); err != nil {
 		t.Fatalf("marcar enjoado: %v", err)
 	}
 	startCombatWithSomeoneElseOnTurn(t, f)
@@ -63,7 +62,7 @@ func TestTheSickenedCreatureHasOneActionOnTheTurn(t *testing.T) {
 // Voltar a vez devolve ao enjoado o turno de UMA ação, e não um turno cheio.
 func TestRewindingToTheSickenedTurnKeepsOneAction(t *testing.T) {
 	f := newSceneFixture(t)
-	if err := sheet.ChangeConditions(t.Context(), f.s.queries, f.charID, []string{"enjoado"}, nil); err != nil {
+	if err := markConditions(t, f.s, f.charID, []string{"enjoado"}...); err != nil {
 		t.Fatalf("marcar enjoado: %v", err)
 	}
 	startCombatWithSomeoneElseOnTurn(t, f)

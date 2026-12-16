@@ -36,6 +36,11 @@ var permitidos = map[string]bool{
 	// preço é pequeno porque quase todas já importam `book` direto — mas ele é
 	// real, e a próxima entrada nesta lista merece a mesma conta.
 	"t20engine/domain/book": true,
+	// O DIÁRIO DA FICHA (decisão do dono): quem decide a condição é o `ChangeConditions`, e é ele quem grava o
+	// fato dela, na transação do gesto; a gênese lê a ficha inteira pelas tabelas, pelo `db`. Os dois são infra,
+	// e nenhum conhece contexto nem tela.
+	"t20engine/infra/journal": true,
+	"t20engine/infra/db":      true,
 }
 
 func TestTheSheetDoesNotReachTheContexts(t *testing.T) {

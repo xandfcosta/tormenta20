@@ -17,7 +17,7 @@ import (
 //
 //	err := plays.LoadDose(ctx, 13, 40, 41)
 func (p Plays) LoadDose(ctx context.Context, characterID, doseItemID, weaponItemID int64) error {
-	return p.inTx(ctx, "carregar a dose", func(q *sqlcgen.Queries) error {
+	return p.inTx(ctx, "carregar a dose", func(ctx context.Context, q *sqlcgen.Queries) error {
 		dose, err := itemOfCharacter(ctx, q, characterID, doseItemID)
 		if err != nil {
 			return err
@@ -41,14 +41,13 @@ func (p Plays) LoadDose(ctx context.Context, characterID, doseItemID, weaponItem
 			return fmt.Errorf("a %s guarda %d doses, e %s já tem %d",
 				sheet.AlchemicalInjectionName, sheet.MaxDoses, weapon.Name, held)
 		}
-		err = q.AddItemDose(ctx, sqlcgen.AddItemDoseParams{Itemid: weapon.ID, Catalogid: dose.Catalogid.String})
-		if err != nil {
+		if err := sheet.LoadDose(ctx, q, weapon.ID, dose.Catalogid.String); err != nil {
 			return fmt.Errorf("carregar %s em %s: %w", dose.Name, weapon.Name, err)
 		}
 		if dose.Quantity > 1 {
-			return q.SetItemQuantity(ctx, sqlcgen.SetItemQuantityParams{Quantity: dose.Quantity - 1, ID: dose.ID})
+			return sheet.SetItemQuantity(ctx, q, dose.ID, dose.Quantity-1)
 		}
-		return q.DeleteItem(ctx, dose.ID)
+		return sheet.RemoveItem(ctx, q, dose.ID)
 	})
 }
 

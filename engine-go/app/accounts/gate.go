@@ -17,6 +17,7 @@ import (
 	"t20engine/infra/db"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 	"t20engine/infra/secret"
 	"t20engine/infra/wire"
 )
@@ -56,13 +57,12 @@ const sessionTTL = 7 * 24 * time.Hour
 
 // Gate é a PORTA: entrar, cadastrar-se, e a sessão que sai disso.
 type Gate struct {
-	db      *sql.DB
-	queries *sqlcgen.Queries
-	cfg     config.Config
+	gestureTx journal.GestureTx
+	cfg       config.Config
 }
 
-func NewGate(db *sql.DB, q *sqlcgen.Queries, cfg config.Config) Gate {
-	return Gate{db: db, queries: q, cfg: cfg}
+func NewGate(gestureTx journal.GestureTx, cfg config.Config) Gate {
+	return Gate{gestureTx: gestureTx, cfg: cfg}
 }
 
 // SessionTTL é quanto dura a sessão, para quem monta o biscoito.
@@ -79,7 +79,7 @@ func (g Gate) SessionTTL() time.Duration { return sessionTTL }
 // com e-mail desconhecido seria o próximo degrau: hoje ela não roda, e isso é
 // um oráculo de tempo.
 func (g Gate) Authenticate(ctx context.Context, email, password string) (sqlcgen.User, error) {
-	user, err := g.queries.GetUserByEmail(ctx, wire.NormalizeEmail(email))
+	user, err := g.gestureTx.Queries(ctx).GetUserByEmail(ctx, wire.NormalizeEmail(email))
 	if err != nil {
 		return sqlcgen.User{}, ErrBadCredentials
 	}
@@ -131,28 +131,27 @@ func (g Gate) RotateInvite(ctx context.Context, createdBy int64) (sqlcgen.Accoun
 	if err != nil {
 		return sqlcgen.AccountInviteLink{}, err
 	}
-	tx, err := g.db.BeginTx(ctx, nil)
-	if err != nil {
-		return sqlcgen.AccountInviteLink{}, fmt.Errorf("abrir a transação do convite: %w", err)
-	}
-	defer func() { _ = tx.Rollback() }()
-
-	q := g.queries.WithTx(tx)
-	now := time.Now()
-	if err := q.RevokeOpenAccountInvites(ctx, sql.NullString{String: dbvalue.IsoAt(now), Valid: true}); err != nil {
-		return sqlcgen.AccountInviteLink{}, fmt.Errorf("derrubar os convites abertos: %w", err)
-	}
-	invite, err := q.CreateAccountInvite(ctx, sqlcgen.CreateAccountInviteParams{
-		Token:     token,
-		Createdby: createdBy,
-		Createdat: dbvalue.IsoAt(now),
-		Expiresat: dbvalue.IsoAt(now.Add(accountInviteTTL)),
+	var invite sqlcgen.AccountInviteLink
+	err = g.gestureTx.Do(ctx, "cunhar o convite", func(ctx context.Context) error {
+		q := g.gestureTx.Queries(ctx)
+		now := time.Now()
+		if err := q.RevokeOpenAccountInvites(ctx, sql.NullString{String: dbvalue.IsoAt(now), Valid: true}); err != nil {
+			return fmt.Errorf("derrubar os convites abertos: %w", err)
+		}
+		created, err := q.CreateAccountInvite(ctx, sqlcgen.CreateAccountInviteParams{
+			Token:     token,
+			Createdby: createdBy,
+			Createdat: dbvalue.IsoAt(now),
+			Expiresat: dbvalue.IsoAt(now.Add(accountInviteTTL)),
+		})
+		if err != nil {
+			return fmt.Errorf("cunhar o convite: %w", err)
+		}
+		invite = created
+		return nil
 	})
 	if err != nil {
-		return sqlcgen.AccountInviteLink{}, fmt.Errorf("cunhar o convite: %w", err)
-	}
-	if err := tx.Commit(); err != nil {
-		return sqlcgen.AccountInviteLink{}, fmt.Errorf("fechar a transação do convite: %w", err)
+		return sqlcgen.AccountInviteLink{}, err
 	}
 	return invite, nil
 }
@@ -163,7 +162,7 @@ func (g Gate) RotateInvite(ctx context.Context, createdBy int64) (sqlcgen.Accoun
 // só entre os convites anteriores à regra de um link por vez, e a administração
 // lista todos para revogar.
 func (g Gate) OpenInviteToken(ctx context.Context) (string, error) {
-	open, err := g.queries.ListOpenAccountInvites(ctx, dbvalue.NowISO())
+	open, err := g.gestureTx.Queries(ctx).ListOpenAccountInvites(ctx, dbvalue.NowISO())
 	if err != nil {
 		return "", fmt.Errorf("ler os convites abertos: %w", err)
 	}
@@ -179,7 +178,7 @@ var ErrInviteNotOpen = errors.New("o convite não está mais aberto")
 // RevokeInvite derruba um convite aberto: quem já recebeu o link deixa de conseguir
 // entrar por ele. A linha fica, porque ela sustenta o registro de quem entrou.
 func (g Gate) RevokeInvite(ctx context.Context, id int64) error {
-	revoked, err := g.queries.RevokeAccountInvite(ctx, sqlcgen.RevokeAccountInviteParams{
+	revoked, err := g.gestureTx.Queries(ctx).RevokeAccountInvite(ctx, sqlcgen.RevokeAccountInviteParams{
 		Now: sql.NullString{String: dbvalue.NowISO(), Valid: true}, ID: id,
 	})
 	if err != nil {
@@ -212,7 +211,7 @@ func (g Gate) registrationInvite(
 // usableInvite carrega um convite que ainda abre conta: ele existe, ninguém o
 // revogou, e não venceu.
 func (g Gate) usableInvite(ctx context.Context, token string) (sqlcgen.AccountInviteLink, bool) {
-	return usableInviteIn(ctx, g.queries, token)
+	return usableInviteIn(ctx, g.gestureTx.Queries(ctx), token)
 }
 
 // usableInviteIn é a mesma pergunta feita por quem a faz: o portão, fora de transação, ou a transação do
@@ -244,34 +243,33 @@ func usableInviteIn(ctx context.Context, q *sqlcgen.Queries, token string) (sqlc
 func (g Gate) createUser(
 	ctx context.Context, params sqlcgen.CreateUserParams, invite *sqlcgen.AccountInviteLink,
 ) (sqlcgen.User, error) {
-	tx, err := g.db.BeginTx(ctx, nil)
-	if err != nil {
-		return sqlcgen.User{}, fmt.Errorf("abrir a transação do cadastro: %w", err)
-	}
-	defer func() { _ = tx.Rollback() }()
-
-	q := g.queries.WithTx(tx)
-	if invite != nil {
-		if _, stillOpen := usableInviteIn(ctx, q, invite.Token); !stillOpen {
-			return sqlcgen.User{}, ErrBadInvite
+	var user sqlcgen.User
+	err := g.gestureTx.Do(ctx, "cadastrar a conta", func(ctx context.Context) error {
+		q := g.gestureTx.Queries(ctx)
+		if invite != nil {
+			if _, stillOpen := usableInviteIn(ctx, q, invite.Token); !stillOpen {
+				return ErrBadInvite
+			}
 		}
-	}
-	user, err := q.CreateUser(ctx, params)
-	if db.IsUniqueViolation(err) {
-		return sqlcgen.User{}, ErrEmailTaken
-	}
-	if err != nil {
-		return sqlcgen.User{}, fmt.Errorf("gravar a conta de %q: %w", params.Email, err)
-	}
-	if invite != nil {
-		if err := q.RecordAccountInviteUse(ctx, sqlcgen.RecordAccountInviteUseParams{
-			Linkid: invite.ID, Userid: user.ID, Usedat: dbvalue.NowISO(),
-		}); err != nil {
-			return sqlcgen.User{}, fmt.Errorf("registrar a entrada pelo convite %d: %w", invite.ID, err)
+		created, err := q.CreateUser(ctx, params)
+		if db.IsUniqueViolation(err) {
+			return ErrEmailTaken
 		}
-	}
-	if err := tx.Commit(); err != nil {
-		return sqlcgen.User{}, fmt.Errorf("fechar a transação do cadastro: %w", err)
+		if err != nil {
+			return fmt.Errorf("gravar a conta de %q: %w", params.Email, err)
+		}
+		user = created
+		if invite != nil {
+			if err := q.RecordAccountInviteUse(ctx, sqlcgen.RecordAccountInviteUseParams{
+				Linkid: invite.ID, Userid: created.ID, Usedat: dbvalue.NowISO(),
+			}); err != nil {
+				return fmt.Errorf("registrar a entrada pelo convite %d: %w", invite.ID, err)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return sqlcgen.User{}, err
 	}
 	return user, nil
 }

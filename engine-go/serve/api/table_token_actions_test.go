@@ -5,12 +5,13 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"testing"
+
 	"t20engine/domain/board"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/serve/web/table"
-	"testing"
 )
 
 func mapToken(t *testing.T, f sceneFixture, label string, x, y int) string {

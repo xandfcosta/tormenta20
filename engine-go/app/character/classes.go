@@ -7,7 +7,6 @@ import (
 
 	"t20engine/domain/book"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -21,7 +20,7 @@ func (p Plays) EnterClass(ctx context.Context, row sqlcgen.Character, class stri
 	if !slices.ContainsFunc(classes, func(c book.Class) bool { return c.Name == class }) {
 		return fmt.Errorf("%s não é uma classe do livro", class)
 	}
-	dto, err := sheet.Load(ctx, p.queries, p.catalogs, row)
+	dto, err := sheet.Load(ctx, p.gestureTx.Queries(ctx), p.catalogs, row)
 	if err != nil {
 		return err
 	}
@@ -38,29 +37,24 @@ func (p Plays) EnterClass(ctx context.Context, row sqlcgen.Character, class stri
 	if err := sheet.EnteringClassKeepsTheDevotion(dto, class); err != nil {
 		return err
 	}
-	err = p.inTx(ctx, "entrar em "+class, func(q *sqlcgen.Queries) error {
-		if err := q.AddClassLevel(ctx, sqlcgen.AddClassLevelParams{Characterid: row.ID, Ref: class}); err != nil {
-			return fmt.Errorf("gravar a classe %s: %w", class, err)
-		}
-		if err := q.SetCharacterLevel(ctx, sqlcgen.SetCharacterLevelParams{
-			Level: total + 1, UpdatedAt: dbvalue.NowISO(), ID: row.ID,
-		}); err != nil {
+	err = p.inTx(ctx, "entrar em "+class, func(ctx context.Context, q *sqlcgen.Queries) error {
+		if err := sheet.EnterClass(ctx, q, row.ID, class, total+1); err != nil {
 			return err
 		}
-		return syncLevelChoices(ctx, q, p.catalogs, row)
+		return sheet.PlaceLevelChoices(ctx, q, p.catalogs, row)
 	})
 	if err != nil {
 		return err
 	}
 	projected := dto
 	projected.Classes = append(slices.Clone(dto.Classes), sheet.ClassDTO{ClassName: class, Level: 1})
-	return sheet.FollowMaximumChange(ctx, p.queries, dto, projected)
+	return sheet.FollowMaximumChange(ctx, p.gestureTx.Queries(ctx), dto, projected)
 }
 
 // LeaveClass tira da ficha uma classe que está no 1º nível. Quem diz se ela pode sair é o
 // `sheet.ClassCanLeave`.
 func (p Plays) LeaveClass(ctx context.Context, row sqlcgen.Character, class string) error {
-	dto, err := sheet.Load(ctx, p.queries, p.catalogs, row)
+	dto, err := sheet.Load(ctx, p.gestureTx.Queries(ctx), p.catalogs, row)
 	if err != nil {
 		return err
 	}
@@ -88,15 +82,10 @@ func (p Plays) LeaveClass(ctx context.Context, row sqlcgen.Character, class stri
 			return fmt.Errorf("não dá para tirar %s: a magia %s veio dela", class, spell.Spell.Name)
 		}
 	}
-	return p.inTx(ctx, "tirar "+class, func(q *sqlcgen.Queries) error {
-		if err := q.DeleteLastClassLevel(ctx, sqlcgen.DeleteLastClassLevelParams{Characterid: row.ID, Ref: class}); err != nil {
-			return fmt.Errorf("apagar a classe %s: %w", class, err)
-		}
-		if err := q.SetCharacterLevel(ctx, sqlcgen.SetCharacterLevelParams{
-			Level: total - 1, UpdatedAt: dbvalue.NowISO(), ID: row.ID,
-		}); err != nil {
+	return p.inTx(ctx, "tirar "+class, func(ctx context.Context, q *sqlcgen.Queries) error {
+		if err := sheet.LeaveClass(ctx, q, row.ID, class, total-1); err != nil {
 			return err
 		}
-		return syncLevelChoices(ctx, q, p.catalogs, row)
+		return sheet.PlaceLevelChoices(ctx, q, p.catalogs, row)
 	})
 }

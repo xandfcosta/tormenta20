@@ -63,7 +63,7 @@ func TestACommandTheDiskRefusesComesBackRefused(t *testing.T) {
 	f := newSceneFixture(t)
 	f.scene(t)
 	f.seedOpenBoard(t, "stone")
-	sheet, _ := sceneIds(t, f)
+	sheet, npc := sceneIds(t, f)
 	ctx := context.Background()
 
 	// O CONTROLE primeiro: com o disco saudável o gesto passa e a peça entra.
@@ -81,7 +81,9 @@ func TestACommandTheDiskRefusesComesBackRefused(t *testing.T) {
 	// funcionando, que é como ele fica invisível.
 	refusesBoardWrites(t, f.s.db)
 
-	body := f.posts(t, f.gm, f.tableUrl()+"/tabuleiro/pecas", `{"map_selection":"`+sheet+`"}`)
+	// O GESTO RECUSADO PÕE OUTRA PEÇA, e não a mesma ficha de novo: pôr no mapa quem já está nele não muda a aba,
+	// e o gesto que não muda nada não grava — não haveria gravação para o disco recusar.
+	body := f.posts(t, f.gm, f.tableUrl()+"/tabuleiro/pecas", `{"map_selection":"`+npc+`"}`)
 
 	if !strings.Contains(body, "open_boards") {
 		t.Errorf("a gravação falhou e a cena não disse nada ao mestre.\ncorpo: %s", primeiros(body, 400))

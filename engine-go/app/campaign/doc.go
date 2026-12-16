@@ -1,5 +1,6 @@
 // Package campaign são os CASOS DE USO de uma campanha: quem a vê, quem a
-// abre, quem senta à mesa dela e o ELENCO de NPCs que o mestre prepara.
+// abre, quem senta à mesa dela, as REGRAS dela (o `Rulebook`) e o ELENCO de
+// NPCs que o mestre prepara.
 //
 // # Por que `campaign` e não `campaigns`
 //

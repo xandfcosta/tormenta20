@@ -42,7 +42,7 @@ func (p Plays) FireArcaneBolt(ctx context.Context, dto sheet.CharacterDTO, eleme
 	}
 	cast.Bonuses = sheet.SpellRollPowersOf(dto, computed).CastBonuses(parts)
 	if element != "" {
-		if err := sheet.SpendLoadedMana(ctx, p.queries, &dto, sheet.ArcaneBoltElementPM); err != nil {
+		if err := sheet.SpendLoadedMana(ctx, p.gestureTx.Queries(ctx), &dto, sheet.ArcaneBoltElementPM); err != nil {
 			return SpellCast{}, err
 		}
 	}

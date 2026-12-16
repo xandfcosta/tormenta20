@@ -4,8 +4,9 @@ import (
 	"context"
 	"net/http"
 	"strings"
-	"t20engine/serve/web/table"
 	"testing"
+
+	"t20engine/serve/web/table"
 )
 
 // A borracha limpa a CASA INTEIRA.

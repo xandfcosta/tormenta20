@@ -11,6 +11,8 @@ import (
 	"strings"
 	"sync"
 
+	"t20engine/infra/db/sqlcgen"
+
 	"github.com/starfederation/datastar-go/datastar"
 
 	"t20engine/infra/config"
@@ -91,7 +93,7 @@ func (v *backupViews) acquire(name string) (*backupView, error) {
 	}
 	cfg := v.live.cfg
 	cfg.DatabasePath = filepath.Join(dir, name)
-	app := newServer(cfg, database, v.live.catalogs, admin.BackupWhen(listed.CreatedAt))
+	app := newServer(cfg, database, sqlcgen.New(database), v.live.catalogs, admin.BackupWhen(listed.CreatedAt))
 	view := &backupView{app: app, router: app.WebRouter(), dir: dir, inFlight: 1}
 	v.open[name] = view
 	return view, nil

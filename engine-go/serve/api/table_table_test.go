@@ -8,9 +8,10 @@ import (
 	"net/http/httptest"
 	"regexp"
 	"strings"
+	"testing"
+
 	"t20engine/domain/live"
 	"t20engine/infra/events"
-	"testing"
 )
 
 // hiddenHpAsANumber é o PV máximo do ogro como NÚMERO INTEIRO. Procurar o texto "130"
@@ -201,10 +202,10 @@ func TestTheTableStreamCompresses(t *testing.T) {
 }
 
 // O aviso do store — o passo (b). O que este teste afirma é a INVARIANTE que
-// torna o aviso confiável: `apply` é o funil das treze mutações da fila, então
+// torna o aviso confiável: `record` é o funil das mutações da sessão, então
 // nenhuma delas pode escapar sem virar notícia.
 //
-// Não é este teste que segura a invariante: o `apply` recebe o EVENTO por
+// Não é este teste que segura a invariante: o `record` recebe o EVENTO por
 // parâmetro, então uma mutação sem notícia não compila. O que sobrou aqui para
 // medir é que a notícia certa chega a quem escuta — que abrir a cena publique `SceneStarted`, e não um sino genérico que
 // serviria igualmente para o encerramento.

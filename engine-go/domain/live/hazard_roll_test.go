@@ -21,7 +21,7 @@ func TestTheFiredHazardReachesOnlyTheMaster(t *testing.T) {
 		if inScene {
 			st.Scene = &Scene{Kind: SceneAction}
 		}
-		if err := RecordRoll(st, firedGas()); err != nil {
+		if err := AppliedTo(st)(RecordRoll(st, firedGas())); err != nil {
 			t.Fatal(err)
 		}
 		if st.LastHazard == nil || st.LastHazard.Hazard != "Gás Venenoso" {
@@ -37,13 +37,13 @@ func TestTheFiredHazardReachesOnlyTheMaster(t *testing.T) {
 func TestTheHazardThatLastsBecomesTheMarkTheMasterPuts(t *testing.T) {
 	st := EmptyRuntimeState()
 	st.Initiative = []InitiativeEntry{{ID: "ogro", Label: "Ogro", Type: "npc"}}
-	if err := RecordRoll(st, firedGas()); err != nil {
+	if err := AppliedTo(st)(RecordRoll(st, firedGas())); err != nil {
 		t.Fatal(err)
 	}
 	if st.Markable == nil || st.Markable.Source != "Gás Venenoso" || st.Markable.Who != "" || st.Markable.TurnsLeft != 4 {
 		t.Fatalf("o gás disparado deixou a marca %+v; want a do Gás Venenoso, sem conjurador, por mais 4 turnos", st.Markable)
 	}
-	if err := MarkEntry(st, "ogro"); err != nil {
+	if err := AppliedTo(st)(MarkEntry(st, "ogro")); err != nil {
 		t.Fatal(err)
 	}
 	if marks := st.Initiative[0].Marks; len(marks) != 1 || marks[0].Source != "Gás Venenoso" {
@@ -53,7 +53,7 @@ func TestTheHazardThatLastsBecomesTheMarkTheMasterPuts(t *testing.T) {
 	// A ARMADILHA QUE NÃO DURA não toca a marca: a última magia que deixa marca continua a que o mestre pode pôr.
 	st.Markable = &QueueMark{Source: "Flecha Ácida", Who: "Arwen"}
 	pit := HazardRoll{Hazard: "Fosso Camuflado", Kind: "armadilha"}
-	if err := RecordRoll(st, pit); err != nil {
+	if err := AppliedTo(st)(RecordRoll(st, pit)); err != nil {
 		t.Fatal(err)
 	}
 	if st.Markable.Source != "Flecha Ácida" {

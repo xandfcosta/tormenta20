@@ -11,6 +11,7 @@ import (
 	"t20engine/domain/live"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/events"
+	"t20engine/infra/journal"
 )
 
 // errNoBoard é a resposta a "mexa no tabuleiro" quando a sessão não tem um. É
@@ -46,38 +47,40 @@ type Store struct {
 	// publicação sai de fora da trava.
 	bus   *events.Bus
 	newID func() string
-	// snapshots é o RETRATO do tabuleiro no banco, e é ele a fonte da verdade:
-	// toda mutação passa por ele antes de existir para alguém (ALE-375).
-	snapshots BoardSnapshots
-	// q é o caderno de consultas do ACERVO DE LUGARES — o `campaign_places` e o
-	// rascunho, que moram em `places.go` e `place_draft.go`.
+	// gestureTx abre a transação do gesto que chega sem uma, para a aba e o fato dela entrarem no mesmo commit, e
+	// dá o caderno: o do ACERVO DE LUGARES — o `campaign_places` e o rascunho, que moram em `places.go` e
+	// `place_draft.go` — e o de onde sai o retrato, solto ou na transação.
 	//
-	// Ele NÃO grava tabuleiro, e é por isso que convive com o retrato acima: o
-	// acervo é outra tabela e outro assunto (arquivar uma cena, listar os
-	// lugares de uma campanha), e passá-lo pela porta do retrato faria a porta
-	// crescer para caber o que ela não descreve.
-	q *sqlcgen.Queries
+	// O acervo não passa pela porta do retrato: ele é outra tabela e outro assunto (arquivar uma cena, listar os
+	// lugares de uma campanha), e passá-lo por ela faria a porta crescer para caber o que ela não descreve.
+	gestureTx journal.GestureTx
+	// snapshotsOf monta o RETRATO do tabuleiro sobre um caderno de consultas: o solto, para a leitura fora de
+	// transação, e o da transação do gesto. Uma receita e não um retrato pronto,
+	// para o dublê de um teste ver a leitura E a gravação.
+	snapshotsOf func(*sqlcgen.Queries) BoardSnapshots
 }
 
-func NewStore(snapshots BoardSnapshots, q *sqlcgen.Queries, newID func() string, bus *events.Bus) *Store {
-	return &Store{
-		bus:       bus,
-		newID:     newID,
-		snapshots: snapshots,
-		q:         q,
-	}
+func NewStore(gestureTx journal.GestureTx, snapshotsOf func(*sqlcgen.Queries) BoardSnapshots, newID func() string, bus *events.Bus) *Store {
+	return &Store{gestureTx: gestureTx, bus: bus, newID: newID, snapshotsOf: snapshotsOf}
 }
 
-// snapshotsFor devolve o retrato que ESTE gesto tem de usar: o da transação
-// aberta, quando o contexto carrega um, e o do store no resto das vezes.
-//
-// O do contexto GANHA por construção, e é o que faz um gesto que atravessa
-// tabuleiro e fila gravar os dois na mesma transação (ALE-376).
+// snapshotsFor é o retrato do gesto aberto, e o do caderno solto fora de gesto (quem só desenha). É ele que
+// faz o gesto que atravessa tabuleiro e fila gravar os dois na mesma transação (ALE-376), e o gesto que já fez
+// o commit cair no caderno solto sozinho: o aviso de depois do commit roda com o contexto dele.
 func (bs *Store) snapshotsFor(ctx context.Context) BoardSnapshots {
-	if inTx, ok := ctx.Value(snapshotsKey{}).(BoardSnapshots); ok && inTx != nil {
-		return inTx
-	}
-	return bs.snapshots
+	return bs.snapshotsOf(bs.gestureTx.Queries(ctx))
+}
+
+// locked faz `body` na transação do gesto e, DENTRO dela, sob a trava do store. A trava guarda a ORDEM
+// entre dois gestos no mesmo tabuleiro (sem ela, os dois liam a mesma versão e o segundo apagava o
+// primeiro), e vem depois da transação, nunca antes: o gesto que começou na ficha ou na fila já segura o
+// escritor do SQLite, e tomar a trava antes de pedi-lo faria quem a segura esperar quem segura o escritor.
+func (bs *Store) locked(ctx context.Context, which string, body func(context.Context) error) error {
+	return bs.gestureTx.Do(ctx, which, func(ctx context.Context) error {
+		bs.Mu.Lock()
+		defer bs.Mu.Unlock()
+		return body(ctx)
+	})
 }
 
 // Get devolve UM tabuleiro da sessão (nil quando não há), lido do banco.
@@ -128,7 +131,7 @@ func (bs *Store) DefaultBoardID(ctx context.Context, sessionID int64) (string, e
 // OpenBoardIDs são os ids dos tabuleiros abertos, na ordem das abas, sem ler os tabuleiros: é o que a
 // escolha da aba e a aba padrão perguntam, e a pergunta vem a cada gesto e a cada desenho.
 func (bs *Store) OpenBoardIDs(ctx context.Context, sessionID int64) ([]string, error) {
-	ids, err := bs.q.ListOpenBoardIDs(ctx, sessionID)
+	ids, err := bs.gestureTx.Queries(ctx).ListOpenBoardIDs(ctx, sessionID)
 	if err != nil {
 		return nil, fmt.Errorf("ler as abas da sessão %d: %w", sessionID, err)
 	}
@@ -181,25 +184,27 @@ func (bs *Store) Open(ctx context.Context, sessionID int64, place, terrain strin
 	if err != nil {
 		return nil, err
 	}
-	bs.bus.Publish(events.BoardOpened{SessionID: sessionID})
+	journal.Publish(ctx, bs.bus, events.BoardOpened{SessionID: sessionID})
 	return b, nil
 }
 
 func (bs *Store) openLocked(ctx context.Context, sessionID int64, place, terrain string) (*board.BoardState, error) {
-	bs.Mu.Lock()
-	defer bs.Mu.Unlock()
-	open, err := bs.snapshotsFor(ctx).Read(ctx, sessionID)
+	var b *board.BoardState
+	err := bs.locked(ctx, "abrir um tabuleiro", func(ctx context.Context) error {
+		open, err := bs.snapshotsFor(ctx).Read(ctx, sessionID)
+		if err != nil {
+			return err
+		}
+		if len(open) >= openBoardsCeiling {
+			return fmt.Errorf(
+				"esta sessão já tem %d tabuleiros abertos (teto %d): feche um antes de abrir outro",
+				len(open), openBoardsCeiling)
+		}
+		b = board.NewBoard(bs.newID(), place, terrain)
+		b.Seq = nextSeq(open)
+		return bs.snapshotsFor(ctx).Open(ctx, sessionID, b)
+	})
 	if err != nil {
-		return nil, err
-	}
-	if len(open) >= openBoardsCeiling {
-		return nil, fmt.Errorf(
-			"esta sessão já tem %d tabuleiros abertos (teto %d): feche um antes de abrir outro",
-			len(open), openBoardsCeiling)
-	}
-	b := board.NewBoard(bs.newID(), place, terrain)
-	b.Seq = nextSeq(open)
-	if err := bs.snapshotsFor(ctx).Save(ctx, sessionID, b); err != nil {
 		return nil, err
 	}
 	return b, nil
@@ -209,13 +214,13 @@ func (bs *Store) openLocked(ctx context.Context, sessionID int64, place, terrain
 // instantâneo para o broadcast. Recusa quando aquele tabuleiro não existe: mexer
 // no que não existe é erro de quem chamou, não um tabuleiro criado por acidente.
 func (bs *Store) apply(
-	ctx context.Context, sessionID int64, boardID string, fn func(*board.BoardState) error,
+	ctx context.Context, sessionID int64, boardID, gesture string, fn func(*board.BoardState) error,
 ) (*board.BoardState, error) {
-	b, err := bs.applyLocked(ctx, sessionID, boardID, fn)
+	b, err := bs.applyLocked(ctx, sessionID, boardID, gesture, fn)
 	if err != nil {
 		return nil, err
 	}
-	bs.bus.Publish(events.BoardChanged{SessionID: sessionID})
+	journal.Publish(ctx, bs.bus, events.BoardChanged{SessionID: sessionID})
 	return b, nil
 }
 
@@ -223,24 +228,27 @@ func (bs *Store) apply(
 // recusa não chega a existir para ninguém (ALE-375). A trava guarda a ORDEM entre dois gestos no
 // mesmo tabuleiro — sem ela, os dois liam a mesma versão e o segundo apagava o primeiro.
 func (bs *Store) applyLocked(
-	ctx context.Context, sessionID int64, boardID string, fn func(*board.BoardState) error,
+	ctx context.Context, sessionID int64, boardID, gesture string, fn func(*board.BoardState) error,
 ) (*board.BoardState, error) {
-	bs.Mu.Lock()
-	defer bs.Mu.Unlock()
-	open, err := bs.snapshotsFor(ctx).Read(ctx, sessionID)
+	var draft *board.BoardState
+	err := bs.locked(ctx, "gravar o tabuleiro", func(ctx context.Context) error {
+		open, err := bs.snapshotsFor(ctx).Read(ctx, sessionID)
+		if err != nil {
+			return err
+		}
+		draft = FindBoard(open, boardID)
+		if draft == nil {
+			return errNoBoard
+		}
+		before := board.DetachedBoard(draft)
+		if err := fn(draft); err != nil {
+			return err
+		}
+		// A GRAVAÇÃO É A MUTAÇÃO (ALE-375): o que não gravou não aconteceu, e o erro
+		// sobe para quem clicou em vez de acender uma tarja que ninguém lê.
+		return bs.snapshotsFor(ctx).Record(ctx, sessionID, gesture, before, draft)
+	})
 	if err != nil {
-		return nil, err
-	}
-	draft := FindBoard(open, boardID)
-	if draft == nil {
-		return nil, errNoBoard
-	}
-	if err := fn(draft); err != nil {
-		return nil, err
-	}
-	// A GRAVAÇÃO É A MUTAÇÃO (ALE-375): o que não gravou não aconteceu, e o erro
-	// sobe para quem clicou em vez de acender uma tarja que ninguém lê.
-	if err := bs.snapshotsFor(ctx).Save(ctx, sessionID, draft); err != nil {
 		return nil, err
 	}
 	return draft, nil
@@ -250,7 +258,7 @@ func (bs *Store) applyLocked(
 // declarada: o gesto de criar peça POSICIONA — o modo liga, o clique numa casa
 // diz onde, e a coordenada viaja no caminho.
 func (bs *Store) AddToken(ctx context.Context, sessionID int64, boardID string, t board.BoardToken) (*board.BoardState, error) {
-	return bs.apply(ctx, sessionID, boardID, func(b *board.BoardState) error {
+	return bs.apply(ctx, sessionID, boardID, "add-token", func(b *board.BoardState) error {
 		return board.AddToken(b, t, bs.newID)
 	})
 }
@@ -265,7 +273,7 @@ func (bs *Store) AddToken(ctx context.Context, sessionID int64, boardID string, 
 func (bs *Store) DamageObject(
 	ctx context.Context, sessionID int64, boardID, tokenID string, amount int,
 ) (*board.BoardState, error) {
-	return bs.apply(ctx, sessionID, boardID, func(b *board.BoardState) error {
+	return bs.apply(ctx, sessionID, boardID, "damage-object", func(b *board.BoardState) error {
 		return board.DamageObject(b, tokenID, amount)
 	})
 }
@@ -275,7 +283,7 @@ func (bs *Store) DamageObject(
 func (bs *Store) UnbindTokens(
 	ctx context.Context, sessionID int64, boardID string, queue *live.SessionRuntimeState,
 ) (*board.BoardState, error) {
-	return bs.apply(ctx, sessionID, boardID, func(b *board.BoardState) error {
+	return bs.apply(ctx, sessionID, boardID, "unbind-tokens", func(b *board.BoardState) error {
 		board.UnbindOrphanTokens(b, queue)
 		return nil
 	})
@@ -288,20 +296,20 @@ func (bs *Store) UnbindTokens(
 // decisão está escrita. Ele chega PRONTO porque a linha nova mora no
 // `session.Store`, e este store não o conhece.
 func (bs *Store) DuplicateToken(ctx context.Context, sessionID int64, boardID, tokenID string, loop *live.InitiativeEntry) (*board.BoardState, error) {
-	return bs.apply(ctx, sessionID, boardID, func(b *board.BoardState) error {
+	return bs.apply(ctx, sessionID, boardID, "duplicate-token", func(b *board.BoardState) error {
 		return board.DuplicateToken(b, tokenID, loop, bs.newID)
 	})
 }
 
 // board.PasteToken põe a cópia NESTE tabuleiro, e a original pode ser de outro.
 func (bs *Store) PasteToken(ctx context.Context, sessionID int64, boardID string, template board.BoardToken, loop *live.InitiativeEntry, x, y int) (*board.BoardState, error) {
-	return bs.apply(ctx, sessionID, boardID, func(b *board.BoardState) error {
+	return bs.apply(ctx, sessionID, boardID, "paste-token", func(b *board.BoardState) error {
 		return board.PasteToken(b, template, loop, x, y, bs.newID)
 	})
 }
 
 func (bs *Store) UpdateToken(ctx context.Context, sessionID int64, boardID, tokenID string, patch board.TokenPatch) (*board.BoardState, error) {
-	return bs.apply(ctx, sessionID, boardID, func(b *board.BoardState) error { return board.UpdateToken(b, tokenID, patch) })
+	return bs.apply(ctx, sessionID, boardID, "update-token", func(b *board.BoardState) error { return board.UpdateToken(b, tokenID, patch) })
 }
 
 // board.ClearSquare é a BORRACHA: tira todo terreno de um quadrado.
@@ -316,7 +324,7 @@ func (bs *Store) ClearSquare(ctx context.Context, sessionID int64, boardID strin
 // faria a mesa receber dez quadros para um gesto só, e cada um deles com metade
 // do traço desenhada.
 func (bs *Store) ClearStroke(ctx context.Context, sessionID int64, boardID string, trait []engine.Square) (*board.BoardState, error) {
-	return bs.apply(ctx, sessionID, boardID, func(b *board.BoardState) error {
+	return bs.apply(ctx, sessionID, boardID, "clear-stroke", func(b *board.BoardState) error {
 		for _, square := range trait {
 			board.ClearSquare(b, square)
 		}
@@ -326,11 +334,11 @@ func (bs *Store) ClearStroke(ctx context.Context, sessionID int64, boardID strin
 
 // board.ReturnToken desfaz o último pouso.
 func (bs *Store) ReturnToken(ctx context.Context, sessionID int64, boardID, tokenID string) (*board.BoardState, error) {
-	return bs.apply(ctx, sessionID, boardID, func(b *board.BoardState) error { return board.ReturnToken(b, tokenID) })
+	return bs.apply(ctx, sessionID, boardID, "return-token", func(b *board.BoardState) error { return board.ReturnToken(b, tokenID) })
 }
 
 func (bs *Store) UpdateMarker(ctx context.Context, sessionID int64, boardID, markerID string, patch board.MarkerPatch) (*board.BoardState, error) {
-	return bs.apply(ctx, sessionID, boardID, func(b *board.BoardState) error { return board.UpdateMarker(b, markerID, patch) })
+	return bs.apply(ctx, sessionID, boardID, "update-marker", func(b *board.BoardState) error { return board.UpdateMarker(b, markerID, patch) })
 }
 
 func (bs *Store) PaintTerrain(
@@ -343,7 +351,7 @@ func (bs *Store) PaintTerrain(
 func (bs *Store) PaintStroke(
 	ctx context.Context, sessionID int64, boardID string, trait []engine.Square, species board.TerrainKind, on bool,
 ) (*board.BoardState, error) {
-	return bs.apply(ctx, sessionID, boardID, func(b *board.BoardState) error {
+	return bs.apply(ctx, sessionID, boardID, "paint-stroke", func(b *board.BoardState) error {
 		for _, square := range trait {
 			board.PaintTerrain(b, square, species, on)
 		}
@@ -354,7 +362,7 @@ func (bs *Store) PaintStroke(
 func (bs *Store) Populate(
 	ctx context.Context, sessionID int64, boardID string, st *live.SessionRuntimeState, chosen board.EntrySelection,
 ) (*board.BoardState, error) {
-	return bs.apply(ctx, sessionID, boardID, func(b *board.BoardState) error {
+	return bs.apply(ctx, sessionID, boardID, "populate", func(b *board.BoardState) error {
 		board.PopulateBoard(b, st, bs.newID, chosen)
 		return nil
 	})
@@ -364,7 +372,7 @@ func (bs *Store) Populate(
 // broadcast só: um `board.UpdateToken` por peça faria a mesa receber seis tabuleiros
 // seguidos ao trazer o grupo.
 func (bs *Store) SetSpeeds(ctx context.Context, sessionID int64, boardID string, speeds map[string]board.TokenMovement) (*board.BoardState, error) {
-	return bs.apply(ctx, sessionID, boardID, func(b *board.BoardState) error {
+	return bs.apply(ctx, sessionID, boardID, "set-speeds", func(b *board.BoardState) error {
 		for i := range b.Tokens {
 			if movement, ok := speeds[b.Tokens[i].ID]; ok && movement.Squares > 0 {
 				b.Tokens[i].SpeedSquares = movement.Squares
@@ -395,11 +403,11 @@ func (bs *Store) SetSpeeds(ctx context.Context, sessionID int64, boardID string,
 // morto, e com um comentário dizendo que a armadura vestida valia por ele.
 
 func (bs *Store) CommitMove(ctx context.Context, sessionID int64, boardID string, st *live.SessionRuntimeState, version int64, by board.Mover) (*board.BoardState, error) {
-	return bs.apply(ctx, sessionID, boardID, func(b *board.BoardState) error { return board.CommitMove(b, st, version, by) })
+	return bs.apply(ctx, sessionID, boardID, "commit-move", func(b *board.BoardState) error { return board.CommitMove(b, st, version, by) })
 }
 
 func (bs *Store) CancelMove(ctx context.Context, sessionID int64, boardID string, by board.Mover) (*board.BoardState, error) {
-	return bs.apply(ctx, sessionID, boardID, func(b *board.BoardState) error { return board.CancelMove(b, by) })
+	return bs.apply(ctx, sessionID, boardID, "cancel-move", func(b *board.BoardState) error { return board.CancelMove(b, by) })
 }
 
 // SetCurtain fecha ou abre a CORTINA. Devolve `changed` falso quando o estado
@@ -411,7 +419,7 @@ func (bs *Store) CancelMove(ctx context.Context, sessionID int64, boardID string
 // mestre monta a taverna com a cortina fechada enquanto a mesa olha a cripta.
 func (bs *Store) SetCurtain(ctx context.Context, sessionID int64, boardID string, closed bool) (*board.BoardState, bool, error) {
 	var changed bool
-	b, err := bs.apply(ctx, sessionID, boardID, func(b *board.BoardState) error {
+	b, err := bs.apply(ctx, sessionID, boardID, "set-curtain", func(b *board.BoardState) error {
 		changed = b.Curtained != closed
 		if !changed {
 			return nil
@@ -440,7 +448,7 @@ func (bs *Store) SetCurtain(ctx context.Context, sessionID int64, boardID string
 func (bs *Store) MoveGroup(
 	ctx context.Context, sessionID int64, boardID string, ids []string, dx, dy int,
 ) (*board.BoardState, error) {
-	return bs.apply(ctx, sessionID, boardID, func(b *board.BoardState) error {
+	return bs.apply(ctx, sessionID, boardID, "move-group", func(b *board.BoardState) error {
 		return board.MoveGroup(b, ids, dx, dy)
 	})
 }

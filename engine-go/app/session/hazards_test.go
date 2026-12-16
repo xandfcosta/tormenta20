@@ -16,7 +16,7 @@ func threes(int) (int, error) { return 3, nil }
 
 func firedOn(t *testing.T, hazardID, exposureID string) *live.SessionRuntimeState {
 	t.Helper()
-	store := storeWithDouble(&snapshotsDouble{stored: live.EmptyRuntimeState()})
+	store := storeWithDouble(t, &snapshotsDouble{stored: live.EmptyRuntimeState()})
 	state, err := store.FireHazard(context.Background(), 7, hazardID, exposureID, threes)
 	if err != nil {
 		t.Fatalf("disparar %s %s: %v", hazardID, exposureID, err)
@@ -79,7 +79,7 @@ func TestTheExposureRollsNothingNowAndLeavesTheMarkOfEachRound(t *testing.T) {
 }
 
 func TestWhatIsNotFiredIsRefusedSayingWhy(t *testing.T) {
-	store := storeWithDouble(&snapshotsDouble{stored: live.EmptyRuntimeState()})
+	store := storeWithDouble(t, &snapshotsDouble{stored: live.EmptyRuntimeState()})
 	for _, c := range []struct{ hazard, exposure, says string }{
 		{"nao-existe", "", "não está no catálogo"},
 		{"variola", "", "não se dispara"},

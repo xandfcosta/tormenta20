@@ -11,7 +11,7 @@ import (
 	"t20engine/app/session"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 	"t20engine/serve/web/ui"
 )
 
@@ -33,9 +33,12 @@ type Deps interface {
 	// uma entrada que não existe mais — ela servia só para a cena orquestrar a
 	// ordem de apagar, e essa ordem é do caso de uso (ALE-359).
 	//
-	// Ler não decide nada, e por isso o `Queries` fica: quem desenha precisa do
+	// Ler não decide nada, e por isso o caderno fica: quem desenha precisa do
 	// que o banco tem. Quem varre é o `convention.TestNoSceneWritesSql`.
-	Queries() *sqlcgen.Queries
+	// GestureTx é a transação do gesto: o comando abre o gesto por ela (`Do`), e a leitura pede a ela o caderno
+	// (`Queries`), que é o do gesto aberto quando há um — o que se lê no meio do gesto tem de ver o que ele acabou
+	// de gravar — e o solto fora de gesto. O `*sql.DB` continua sem atravessar.
+	GestureTx() journal.GestureTx
 	CurrentUserID(r *http.Request) int64
 	// RequesterIsAdmin olha a REQUISIÇÃO. O hospedeiro já tem um `IsAdmin`, que
 	// olha a configuração e recebe um e-mail — dois nomes porque são duas
@@ -96,11 +99,14 @@ type Scene struct {
 	// adaptador cumpria traduzindo um DTO com tag `json:` — a forma de um fio
 	// que esta tela não fala.
 	collection campaign.Directory
-	// life é o CICLO da campanha: abrir, renomear, cunhar convite, escolher as
-	// regras opcionais. Ele AUTORIZA sozinho, e é isso que tirou da cena uma
-	// segunda trava — que discordava da primeira e barrava o administrador
-	// (ALE-348).
+	// life é o CICLO da campanha: abrir, renomear, cunhar convite, excluir. Ele
+	// AUTORIZA sozinho, e é isso que tirou da cena uma segunda trava — que
+	// discordava da primeira e barrava o administrador (ALE-348).
 	life campaign.Lifecycle
+	// rules são as REGRAS DA CAMPANHA: as opcionais, as da mesa e as melhorias da
+	// mesa. Cada gravação carimba as fichas no próprio gesto e devolve as
+	// carimbadas, que a cena avisa (`tellTheSheets`).
+	rules campaign.Rulebook
 	// seats senta alguém à mesa: as sete travas, a cópia do herói e o membro,
 	// numa transação. As recusas dele são SENTINELAS que esta cena lê para
 	// escolher a frase — ela podia lê-las porque o `app/` está abaixo dela, e
@@ -118,10 +124,10 @@ type Scene struct {
 
 func New(
 	d Deps, lock session.Access, collection campaign.Directory,
-	life campaign.Lifecycle, seats campaign.Seating, places *boards.Store,
+	life campaign.Lifecycle, rules campaign.Rulebook, seats campaign.Seating, places *boards.Store,
 ) Scene {
 	return Scene{
 		deps: d, access: lock, collection: collection,
-		life: life, seats: seats, places: places,
+		life: life, rules: rules, seats: seats, places: places,
 	}
 }

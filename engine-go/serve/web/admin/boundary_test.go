@@ -30,6 +30,9 @@ var permitidos = map[string]bool{
 	"t20engine/serve/web/ds":     true, // o kit do Tempestade
 	"t20engine/serve/web/routes": true, // os endereços que esta cena entrega em link
 	"t20engine/infra/db/sqlcgen": true, // as linhas do banco
+	// A transação do gesto, pela `Deps`: a cena só NOMEIA o tipo para declará-lo na porta, e quem monta o
+	// entrega. Ela está abaixo de todas as cenas, então não há ciclo a desviar.
+	"t20engine/infra/journal":    true,
 	"t20engine/infra/db/dbvalue": true,
 }
 

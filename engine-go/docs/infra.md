@@ -35,6 +35,15 @@ comentário e seção `Down` não mudam nada.
   que ainda citam a coluna.
 - **Derrubar tabela é seguro para o boot**: o guarda de schema lê o `DROP`.
 
+## As consultas saem preparadas no processo de verdade
+
+O sqlc gera o `Prepare` (`emit_prepared_queries`), e o `cmd/api` sobe pelo
+`api.NewPreparedServer`: o SQLite compila cada consulta uma vez, e não a cada
+chamada. Os testes e a cópia de um backup montam pelo `api.NewServer`, sem
+preparar, porque preparar todas custa milissegundos por servidor e a suíte
+monta um servidor por caso. Quem garante que nenhuma consulta quebra a subida
+é o `TestEveryQueryPreparesAgainstTheMigratedSchema`; o e2e sobe o `cmd/api`.
+
 ## O que o servidor RENDERIZA sai comprimido na hora
 
 Cena renderizada só existe na requisição, o `net/http` não comprime sozinho, e
@@ -179,11 +188,12 @@ que nasce desligado**: o `go test ./...` não acusa, só o e2e de dois clientes.
 ## O barramento de eventos: o que acontece na mesa é TIPADO
 
 O `events.Bus` entrega, dentro do processo, O QUÊ mudou numa mesa, não só QUE
-mudou. **Não é event sourcing: o banco é o estado.** As regras são conta
-(`sheet → números`, com o oráculo como rede); o `engine/` fica fora.
+mudou. **O evento não é o fato**: ele acorda quem está olhando e carrega só
+ids, e o que fica gravado é o fato do diário (ver a seção seguinte). As regras
+são conta (`sheet → números`, com o oráculo como rede); o `engine/` fica fora.
 
-- **Nomear o evento é obrigação de COMPILAÇÃO**: o `apply` dos dois stores
-  recebe o evento por parâmetro.
+- **Nomear o evento é obrigação de COMPILAÇÃO**: o `record` da sessão e o
+  `apply` do tabuleiro recebem o evento por parâmetro.
 - **Publicar acontece FORA da trava**, senão quem acorda para ler espera o
   escritor. Com `defer Unlock`, o corpo vira `…Locked` e um invólucro publica.
 - **A fila cheia DESCARTA e CONTA** (`queueSize`, `Subscription.Dropped`):
@@ -224,8 +234,8 @@ mudou. **Não é event sourcing: o banco é o estado.** As regras são conta
   faz o fluxo redesenhar de novo.
 - **Os pisos, por gateway**: o comando da Mesa publica `SessionChanged` (no
   `respondGm`), como o da ficha publica `CharacterChanged`; a porta da ficha
-  dentro da unidade de trabalho (`sheetVitals`) avisa a ficha gravada DEPOIS do
-  commit (`Unit.AfterCommit`). Os atos próprios continuam; o piso é o que cobre
+  que a Mesa usa (`sheetVitals`) avisa a ficha gravada DEPOIS do commit
+  (`journal.AfterCommit`). Os atos próprios continuam; o piso é o que cobre
   o gesto esquecido.
 - **A leitura não escreve**: o `LoadView` refaz o espelho de PV e PM da fila
   numa cópia (`RefreshCharacterVitals`), sem gravar — a ficha é a autoridade,
@@ -237,3 +247,161 @@ A PORTA não serve aqui: ela só casa com tipos do consumidor, um vocabulário p
 contexto. O que legitima o compartilhamento é ser *shared kernel* — pequeno,
 sem dependências, de todos porque não é de ninguém.
 
+## O diário: a sessão e cada aba do tabuleiro têm a sua linha do tempo
+
+Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
+**linha do tempo**, **gênese** e **projeção**.
+
+- **Uma ação, um commit.** O gesto abre UMA transação, que viaja no
+  contexto. Quem a abre é o `journal.GestureTx`, um valor só, montado no
+  servidor com o banco e injetado em todo caso de uso que grava, no lugar
+  do par banco + caderno: o `Do` abre o gesto (ou reusa o aberto), e o
+  `Queries` e o `Conn` dão o caderno e a conexão dele, ou os soltos fora de
+  gesto. A ficha, a sessão, o tabuleiro e a campanha o reusam.
+  Quem desenha o gesto é o caso de uso, que abre o próprio; a cena só abre
+  na borda o comando da ficha e o da Mesa, um invólucro por pedido que junta
+  num commit os casos de uso que um comando chama (o
+  `TestNoPresentationLayerOpensATransaction` reprova qualquer outro). Quem
+  abriu faz o commit. Em vários commits, a ação que tropeça no meio deixaria
+  a ficha gravada e a fila sem o espelho.
+  - O gesto de dentro é tudo-ou-nada por um `SAVEPOINT`: o erro dele desfaz só
+    o que ele gravou, e o de fora decide o resto. O comando da Mesa faz o
+    commit do que pousou (o porquê está no `landsInOneCommit`); o da ficha
+    desfaz tudo, porque a recusa vem antes de qualquer coisa pousar.
+  - O aviso sai DEPOIS do commit (`journal.AfterCommit`, `journal.Publish`):
+    quem acorda relê o banco por outra conexão, que antes do commit vê o
+    estado velho. O aviso do gesto desfeito não sai.
+  - A trava em memória de um store (`st.Mu`, `bs.Mu`) se toma DENTRO do gesto,
+    nunca antes: na ordem inversa, dois gestos se esperam até o
+    `busy_timeout`.
+- **A projeção só se escreve junto com o fato que a explica, no mesmo
+  commit.** Todo gesto da sessão passa pelo `SessionSnapshots.Record`, dentro
+  do gesto da Mesa (`Store.lockedGesture`): o `decide` diz os fatos contra a
+  sessão lida, e o `Record` os aplica e grava as duas coisas. O que o
+  `decide` escrever na ficha vai pela transação do gesto, nunca por outra
+  conexão (o porquê está no comentário do `Record`). Gesto que não mudou nada não grava nada.
+- **O fato carrega o RESULTADO**, e o `applyTo` só atribui. A regra roda uma
+  vez, no gesto: refazer a linha do tempo não a chama, e mudar a regra amanhã
+  não reescreve o passado.
+  - **A regra DECIDE o fato**, com nome de jogo (a fila, com o id sorteado e o
+    rótulo numerado; a cena; a vez; o golpe e o que o cancelamento devolve; os
+    vitais, com o valor a que a linha chegou): ela confere e devolve a LISTA de
+    fatos, sem mudar o estado, e o `Store` a passa direto ao `record`. Toda regra tem essa
+    forma: a lista vazia é "não há o que decidir" (fora de cena o Até Acertar
+    não conta), e a de dois fatos é o gesto que diz duas coisas (começar a cena
+    com outra aberta encerra a aberta antes). O fato que a regra decide está
+    no comentário dela, e não na assinatura. O gesto de VÁRIOS passos (passar
+    a vez: o fim da vez, o avanço, o primeiro turno, o enjoado, a manutenção,
+    o sangramento) decide numa cópia (`draftDecisions`): cada passo lê o que
+    os anteriores decidiram, e o `Record` aplica a lista de novo no estado de
+    verdade. A conta que é do motor (o que sobra do turno depois de um gasto)
+    a camada de aplicação faz, e passa o resultado à regra. O `applyTo` é o único
+    lugar que muda o estado, no gesto e ao refazer, e por isso os dois não
+    têm como divergir.
+- **Cada aba do tabuleiro tem a sua linha do tempo**, com a sessão como dona.
+  Abrir a aba grava a gênese (a aba aberta antes do diário a ganha no primeiro
+  gesto); cada gesto grava o `BoardResult`, com as peças mudadas; fechar
+  grava o `board-closed`, que encerra a linha. A porta é o `BoardSnapshots`
+  (`Open`, `Record`, `Close`), e o store a chama dentro do gesto.
+- **Cada personagem tem a sua linha do tempo**, com ele como dono
+  (`journal.CharacterTimeline`). O fato da ficha nasce do GESTO, com o nome
+  do jogo (a condição marcada, a forma selvagem desfeita, o dano como ficou), e as tabelas são a
+  projeção dele; ele não se tira das linhas que o gesto gravou (o porquê está
+  no APRENDIZADOS.md). A gênese é a ficha inteira, linha a linha, lida das
+  tabelas pela transação do gesto (`db.CharacterRows`), e o fato da
+  ficha só se grava DENTRO de um gesto: fora dele, o `domain/sheet` recusa,
+  e o `TestNoRouteRecordsASheetFactOutsideAGesture` acusa pelo grafo de
+  chamadas a rota que chegaria lá sem gesto.
+  Os fatos moram em `domain/sheet/character_facts.go`, e cada um diz UMA VEZ,
+  como dado, o que muda nas linhas (`db.RowChange`: pôr a linha inteira,
+  trocar colunas, apagar a linha, ou apagar as que têm um valor, como as doses
+  de um item). A mesma lista é gravada nas tabelas
+  (`db.WriteCharacterRows`, que as conhece pelo esquema, como a gênese) e
+  aplicada à ficha refeita (`ApplyCharacterFact`), e por isso as duas não têm
+  como divergir. O apagar que a chave estrangeira levaria adiante é recusado:
+  o fato que apaga um efeito ou um item apaga antes as linhas que apontam
+  para ele, também as que apontam por chave composta. A versão da ficha, `characters.updatedAt`, é o carimbo do
+  envelope (`recordedAt`), e não um campo do fato. O dano nasce no funil dos poços
+  (`savePools`), por onde passa todo PV e PM da ficha: o gesto da ficha e o da
+  Mesa gravam o `damage-set` pelo mesmo lugar, sem que nenhum dos dois o nomeie.
+  As poças temporárias têm o par delas: o dreno (`WriteDrain`) grava o que
+  sobrou e o que esvaziou, e a perda desfeita devolve a poça como era, com o id
+  que tinha. Os efeitos ativos passam pelos decisores do
+  `domain/sheet/effect_write.go`, e o fato que ABRE um efeito decide o id
+  dele (`db.NextID`). O efeito que sai leva junto as cargas e os
+  aprimoramentos, e, se mantinha a montaria chamada, o desmontar vira fato
+  antes dele. Os situacionais, os usos de poder e as posturas passam pelos do
+  `domain/sheet/play_write.go`, e o fato é só o que muda: a duração que acaba
+  desliga os situacionais que estavam ligados, e não a lista do catálogo. A
+  mochila passa pelos do `domain/sheet/item_write.go`, que leem o item para
+  saber de que ficha é o fato; o item que sai apaga, no próprio fato, o que
+  pende dele, por chave parcial. O grimório e as perícias passam pelos do
+  `domain/sheet/spellbook_facts.go` e do `expertise_facts.go`: a magia e a
+  perícia são achadas pelo nome, e o fato leva o id da linha; o decisor lê a
+  linha e decide o treino invertido e a recusa de apagar a perícia do livro. A
+  perícia inventada de nome repetido é o banco quem recusa, pela chave única,
+  quando o fato é gravado. A forma selvagem passa pelos do
+  `domain/sheet/wild_shape_facts.go`, e a forma desfeita, pelo jogador ou
+  pela inconsciência, apaga a segunda forma antes da primeira. Os poderes
+  concedidos mudam como conjunto (`SetGrantedPowers`), e o conjunto igual ao
+  gravado não é fato. As escolhas de nível passam pelos do
+  `domain/sheet/level_choice_facts.go`: o gesto grava o fato dele, com as
+  linhas e o nível da ficha, e a situação das escolhas (`PlaceLevelChoices`),
+  que roda depois de todo gesto e no boot, grava o dela só quando muda a
+  ficha. Os campos da ficha passam pelos do
+  `domain/sheet/character_field_facts.go`, que recebem a linha que o gesto já
+  leu e gravam só o que mudou. Todo gesto da ficha grava as tabelas pelo
+  fato; o nascimento e a cópia, pelo fato da ficha inteira.
+- **As linhas do tempo da sessão e das abas são uma só quando lidas juntas**:
+  os fatos da sessão por `sessionId`, na ordem do `id`. O `id` é um contador do
+  banco inteiro, e o SQLite grava uma transação por vez, então a ordem dele é
+  a dos commits.
+- **O que o `applyTo` de um fato faz é contrato.** O fato de ontem é refeito
+  com o código de hoje: mudar o efeito dele muda a história de toda sessão.
+  Comportamento novo ganha `kind` novo, e o `kind` velho continua sendo lido.
+  Quem cobra são as linhas do tempo de ouro, a da sessão
+  (`domain/live/testdata/`), a do tabuleiro (`domain/board/testdata/`) e a da
+  ficha (`domain/sheet/testdata/`), com um passo por `kind` e o estado que ele
+  deixava: os passos só se acrescentam.
+- **O nome de uma parte é o do JSON da coluna**, e a história não tem formato
+  próprio (o porquê está no APRENDIZADOS.md). Renomear um campo da sessão ou
+  do tabuleiro, de cima ou de dentro, vem com uma migração que reescreve a
+  coluna (`sessions.runtimeState`, `open_boards.state`) e o payload dos
+  `facts`, com backup do banco de produção antes; o passo do ouro muda no
+  mesmo commit. Cada ouro tem um passo com toda parte preenchida, e os
+  guardas das partes (`TestEverySessionPartIsInTheGoldenTimeline`,
+  `TestEveryBoardPartIsInTheGoldenTimeline`) reprovam a parte que ficar sem
+  passo. A máquina das partes é o `infra/parts`.
+- **A gênese da sessão é preguiçosa**: a primeira gravação dela leva antes o
+  estado inteiro (`journal.Append`). A aba aberta depois do diário é a exceção
+  natural: abrir é a primeira gravação dela.
+- **A ficha começa por um fato explícito**: o nascimento e a cópia ao entrar
+  na campanha gravam o fato deles (`sheet.RecordBirth`, `sheet.RecordCopy`),
+  com a ficha inteira lida de volta no mesmo gesto, e a ficha de antes do
+  diário ganha a gênese no boot (`character.RecordMissingGeneses`, antes da
+  situação das escolhas de nível, que grava fato). Por isso o fato sobre a
+  ficha sem linha do tempo recusa: ela escapou dos três, e uma gênese gravada
+  ali a esconderia. Na bancada, a ficha semeada crua ganha a gênese pelo
+  `recordGenesisOf` depois da última escrita crua.
+- **Quem fez sai da borda**: o `withUser` do `serve/api` põe a conta no
+  contexto do pedido e, pelo `journal.WithActor`, no do diário. O caso de uso
+  não recebe a conta por parâmetro. Trabalho de fundo grava fato sem autor.
+- **Apagar a sessão apaga a história dela**: o dono do fato é uma coluna com
+  chave estrangeira em cascata, e não só o nome da linha do tempo.
+- **Quem cobra é o `TestEveryProjectionWriteCommitsWithItsFact`**, pendurado
+  no mesmo gancho do detector de gravação sem evento: ele julga o COMMIT, e
+  acusa a projeção gravada sem fato, com o fato em outro commit ou com um fato
+  que não a grava. O `factCoverage` diz, por tipo de fato, as tabelas e as
+  colunas que a aplicação dele grava, e o tipo que não está lá é acusado pelo
+  nome. O que o ponto de retorno de um gesto aninhado desfez não conta: o
+  `journal` avisa cada passo dele ao observador do pedido
+  (`journal.WithSavepointObserver`), e o guarda esquece o que se gravou
+  depois do ponto desfeito. O carimbo puro da ficha — a escrita de
+  `characters` que só muda o `updatedAt`, feita pela regra da mesa que muda
+  a conta ou pelo ataque que a mesa paga, para a ficha aberta se repedir —
+  é aviso de versão, e não dado, e não pede fato. Não há linha de base: o
+  pedido que grava a projeção sem fato reprova pelo nome da rota, também na
+  suíte filtrada. As projeções que ele cobre estão no `journaledProjections`,
+  e uma projeção nova entra lá com os gestos dela já gravando o fato. A aba e a ficha contam
+  também ao nascer e ao morrer; a sessão, só ao mudar. O commit em que a
+  ficha só morre, junto do personagem, não deve fato.

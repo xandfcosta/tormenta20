@@ -2,8 +2,9 @@ package bookui
 
 import (
 	"strings"
-	"t20engine/serve/web/ui"
 	"testing"
+
+	"t20engine/serve/web/ui"
 )
 
 // O ENDEREÇO DO LEITOR, provado onde ele é montado. Servir o PDF de verdade por

@@ -15,14 +15,18 @@ import (
 
 // MarkEntry põe na linha a marca da última magia conjurada que deixa marca.
 func (st *Store) MarkEntry(ctx context.Context, sessionID int64, entryID string) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, events.CombatantChanged{SessionID: sessionID, EntryID: entryID},
-		func(s *live.SessionRuntimeState) error { return live.MarkEntry(s, entryID) })
+	return st.record(ctx, sessionID, events.CombatantChanged{SessionID: sessionID, EntryID: entryID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return live.MarkEntry(s, entryID)
+		})
 }
 
 // UnmarkEntry tira da linha a marca que veio desta origem.
 func (st *Store) UnmarkEntry(ctx context.Context, sessionID int64, entryID, source string) (*live.SessionRuntimeState, error) {
-	return st.apply(ctx, sessionID, events.CombatantChanged{SessionID: sessionID, EntryID: entryID},
-		func(s *live.SessionRuntimeState) error { return live.UnmarkEntry(s, entryID, source) })
+	return st.record(ctx, sessionID, events.CombatantChanged{SessionID: sessionID, EntryID: entryID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return live.UnmarkEntry(s, entryID, source)
+		})
 }
 
 // DueRollsOf são os dados que se rolam na vez da linha (`live.DueRolls`), com as condições de onde elas moram: as
@@ -70,10 +74,11 @@ func (st *Store) RollDue(
 	if err != nil {
 		return nil, err
 	}
-	if state.TurnIndex < 0 || state.TurnIndex >= len(state.Initiative) || state.Initiative[state.TurnIndex].ID != entryID {
+	onTurn := state.EntryOnTurn()
+	if onTurn == nil || onTurn.ID != entryID {
 		return nil, fmt.Errorf("o dado da marca se rola na vez de quem está marcado, e a vez não é da linha %q", entryID)
 	}
-	entry := state.Initiative[state.TurnIndex]
+	entry := *onTurn
 	due, err := st.DueRollsOf(ctx, entry)
 	if err != nil {
 		return nil, err

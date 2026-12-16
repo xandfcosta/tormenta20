@@ -4,14 +4,16 @@ import (
 	"context"
 	"encoding/json"
 	"path/filepath"
+	"testing"
+
 	"t20engine/domain/sheet"
 	"t20engine/infra/config"
 	"t20engine/infra/db/dbvalue"
-	"testing"
 
 	"t20engine/domain/book"
 	"t20engine/infra/db"
 	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 )
 
 // Custo em PM de uma magia — a composição inteira, pelo HTTP, com o motor real.
@@ -63,6 +65,7 @@ func seedCasterWithPowers(t *testing.T, s *Server, ownerID int64, className stri
 	if err != nil {
 		t.Fatalf("semear personagem: %v", err)
 	}
+	recordGenesisOf(t, s, id)
 	seedPowerChoices(t, s, id, classPowers, "{}")
 	seedClasse(t, s, id, className, int64(classLevel))
 	if _, err := s.queries.CreateSpell(ctx, sqlcgen.CreateSpellParams{
@@ -107,8 +110,12 @@ func castSpell(t *testing.T, s *Server, userID, characterID int64, spellID, body
 	}
 	// Sem `httptest.NewRequest`: a regra recebe CONTEXTO, e montar um pedido só
 	// para entregá-lo era o sintoma que a ALE-347 veio tirar.
-	_, err = s.characterPlays().Cast(context.Background(), dto, spellID, payload.Augments, nil, nil)
-	return err
+	// O gesto é o da rota: a conjuração cobra o PM pelo funil, que grava o fato do dano.
+	return s.gestureTx.Do(journal.WithActor(context.Background(), userID), "conjurar",
+		func(ctx context.Context) error {
+			_, err := s.characterPlays().Cast(ctx, dto, spellID, payload.Augments, nil, nil)
+			return err
+		})
 }
 
 func mpOf(t *testing.T, s *Server, characterID int64) int64 {

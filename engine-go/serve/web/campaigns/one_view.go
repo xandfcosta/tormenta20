@@ -8,12 +8,13 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
+
 	"t20engine/app"
 	"t20engine/domain/board"
 	"t20engine/infra/wire"
 	"t20engine/serve/web/routes"
 	"t20engine/serve/web/ui"
-	"time"
 
 	"t20engine/infra/db/sqlcgen"
 )
@@ -184,7 +185,7 @@ func (v oneView) AbaAtiva() string {
 }
 
 func (s Scene) LoadOne(ctx context.Context, euID int64, admin bool, id int64, aba string) (oneView, error) {
-	c, err := s.deps.Queries().GetCampaign(ctx, id)
+	c, err := s.deps.GestureTx().Queries(ctx).GetCampaign(ctx, id)
 	if errors.Is(err, sql.ErrNoRows) {
 		return oneView{}, errNoSuchCampaign
 	}
@@ -203,7 +204,7 @@ func (s Scene) LoadOne(ctx context.Context, euID int64, admin bool, id int64, ab
 		ID: c.ID, Name: c.Name, Description: c.Description.String,
 		IsGM:         role == "gm",
 		CreatedAt:    shortDate(c.Createdat),
-		IgnoredRules: s.life.IgnoredRules(ctx, c.ID),
+		IgnoredRules: s.rules.IgnoredRules(ctx, c.ID),
 		Errors:       wire.FieldErrorMap{},
 	}
 	// O nome do DONO só aparece para o admin que MESTRA uma campanha que não é
@@ -240,7 +241,7 @@ func (s Scene) LoadOne(ctx context.Context, euID int64, admin bool, id int64, ab
 		}
 	}
 
-	members, err := s.deps.Queries().ListMembers(ctx, id)
+	members, err := s.deps.GestureTx().Queries(ctx).ListMembers(ctx, id)
 	if err != nil {
 		return oneView{}, err
 	}
@@ -283,7 +284,7 @@ func (s Scene) LoadOne(ctx context.Context, euID int64, admin bool, id int64, ab
 		}
 	}
 
-	sessions, err := s.deps.Queries().ListSessions(ctx, id)
+	sessions, err := s.deps.GestureTx().Queries(ctx).ListSessions(ctx, id)
 	if err != nil {
 		return oneView{}, err
 	}
@@ -323,7 +324,7 @@ func (s Scene) classesOf(ctx context.Context, members []sqlcgen.ListMembersRow) 
 	for _, m := range members {
 		ids = append(ids, m.Characterid)
 	}
-	rows, err := s.deps.Queries().ListClassesByCharacters(ctx, ids)
+	rows, err := s.deps.GestureTx().Queries(ctx).ListClassesByCharacters(ctx, ids)
 	if err != nil {
 		return nil, err
 	}

@@ -1,10 +1,12 @@
 package sheetui
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/url"
 	"strconv"
+
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 
@@ -256,8 +258,14 @@ func (s Scene) sheetCommand(
 		// para quem joga. Ela sobe com a cena inteira redesenhada, que é o que
 		// prova que nada mudou, mais a frase. A API JSON continua respondendo os
 		// status dela; esta rota desenha página.
+		//
+		// O COMANDO INTEIRO É UM GESTO, numa transação só: o que ele grava sai no mesmo commit que os fatos da
+		// linha do tempo do personagem (ver "O diário" em docs/infra.md). A recusa desfaz o que o comando já
+		// tinha gravado.
 		refusal := ""
-		if err := mutate(s, r, row, signals); err != nil {
+		if err := s.deps.GestureTx().Do(r.Context(), "o comando da ficha", func(ctx context.Context) error {
+			return mutate(s, r.WithContext(ctx), row, signals)
+		}); err != nil {
 			refusal = err.Error()
 		} else {
 			// A FICHA MUDOU, e quem avisa é o GATEWAY e não cada comando: são

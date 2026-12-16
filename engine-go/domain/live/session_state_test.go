@@ -33,7 +33,7 @@ func itoa(n int) string {
 // é fora de cena, que é o estado de uma sessão recém-aberta.
 func cenaEmCurso() *SessionRuntimeState {
 	st := EmptyRuntimeState()
-	StartScene(st, SceneAction)
+	must(AppliedTo(st)(StartScene(st, SceneAction)))
 	return st
 }
 
@@ -216,27 +216,27 @@ func TestRemoveEntryTurnBookkeeping(t *testing.T) {
 	})
 }
 
-func TestAdvanceTurn(t *testing.T) {
+func TestPassTurn(t *testing.T) {
 	st := cenaEmCurso()
 	id := counter()
 	_ = AddEntry(st, npc("A", 30), id)
 	_ = AddEntry(st, npc("B", 20), id) // order A,B
 
-	AdvanceTurn(st) // from -1 → first, round becomes 1
+	must(AppliedTo(st)(PassTurn(st))) // from -1 → first, round becomes 1
 	if st.TurnIndex != 0 || st.Round != 1 {
 		t.Fatalf("first advance: turnIndex=%d round=%d, want 0/1", st.TurnIndex, st.Round)
 	}
-	AdvanceTurn(st) // → index 1
+	must(AppliedTo(st)(PassTurn(st))) // → index 1
 	if st.TurnIndex != 1 || st.Round != 1 {
 		t.Fatalf("second: turnIndex=%d round=%d, want 1/1", st.TurnIndex, st.Round)
 	}
-	AdvanceTurn(st) // wrap → index 0, round 2
+	must(AppliedTo(st)(PassTurn(st))) // wrap → index 0, round 2
 	if st.TurnIndex != 0 || st.Round != 2 {
 		t.Fatalf("wrap: turnIndex=%d round=%d, want 0/2", st.TurnIndex, st.Round)
 	}
 
 	empty := cenaEmCurso()
-	AdvanceTurn(empty)
+	must(AppliedTo(empty)(PassTurn(empty)))
 	if empty.TurnIndex != -1 {
 		t.Errorf("advance on empty must be a no-op, got %d", empty.TurnIndex)
 	}
@@ -246,25 +246,25 @@ func TestAdvanceTurn(t *testing.T) {
 // hoje o único conserto é dar a volta na iniciativa inteira — passando por todo
 // mundo de novo, o que também empurra a rodada. Voltar tem de desfazer, e isso
 // inclui a RODADA quando o passo cruza a virada.
-func TestRewindTurn(t *testing.T) {
+func TestTakeTurnBack(t *testing.T) {
 	st := cenaEmCurso()
 	id := counter()
 	_ = AddEntry(st, npc("A", 30), id)
 	_ = AddEntry(st, npc("B", 20), id)
 
-	AdvanceTurn(st) // A, rodada 1
-	AdvanceTurn(st) // B
-	RewindTurn(st)
+	must(AppliedTo(st)(PassTurn(st))) // A, rodada 1
+	must(AppliedTo(st)(PassTurn(st))) // B
+	must(AppliedTo(st)(TakeTurnBack(st)))
 	if st.TurnIndex != 0 || st.Round != 1 {
 		t.Fatalf("voltar um: turnIndex=%d round=%d, queria 0/1", st.TurnIndex, st.Round)
 	}
 
-	AdvanceTurn(st) // B
-	AdvanceTurn(st) // volta para A, rodada 2
+	must(AppliedTo(st)(PassTurn(st))) // B
+	must(AppliedTo(st)(PassTurn(st))) // volta para A, rodada 2
 	if st.TurnIndex != 0 || st.Round != 2 {
 		t.Fatalf("preparo: turnIndex=%d round=%d, queria 0/2", st.TurnIndex, st.Round)
 	}
-	RewindTurn(st) // cruza a virada de volta: último da rodada 1
+	must(AppliedTo(st)(TakeTurnBack(st))) // cruza a virada de volta: último da rodada 1
 	if st.TurnIndex != 1 || st.Round != 1 {
 		t.Errorf("voltar cruzando a virada: turnIndex=%d round=%d, queria 1/1", st.TurnIndex, st.Round)
 	}
@@ -272,19 +272,19 @@ func TestRewindTurn(t *testing.T) {
 	// Antes do combate começar não há o que desfazer, e a rodada não pode ir a 0.
 	start := cenaEmCurso()
 	_ = AddEntry(start, npc("A", 30), counter())
-	RewindTurn(start)
+	must(AppliedTo(start)(TakeTurnBack(start)))
 	if start.TurnIndex != -1 || start.Round != 0 {
 		t.Errorf("voltar antes do primeiro turno: turnIndex=%d round=%d, queria -1/0", start.TurnIndex, start.Round)
 	}
 
-	AdvanceTurn(start) // primeiro turno, rodada 1
-	RewindTurn(start)  // desfaz o primeiro: volta ao pré-combate
+	must(AppliedTo(start)(PassTurn(start)))     // primeiro turno, rodada 1
+	must(AppliedTo(start)(TakeTurnBack(start))) // desfaz o primeiro: volta ao pré-combate
 	if start.TurnIndex != -1 || start.Round != 1 {
 		t.Errorf("desfazer o primeiro turno: turnIndex=%d round=%d, queria -1/1", start.TurnIndex, start.Round)
 	}
 
 	empty := cenaEmCurso()
-	RewindTurn(empty)
+	must(AppliedTo(empty)(TakeTurnBack(empty)))
 	if empty.TurnIndex != -1 {
 		t.Errorf("voltar sem combatente é no-op, got %d", empty.TurnIndex)
 	}
@@ -410,16 +410,6 @@ func TestStateForRole(t *testing.T) {
 	}
 }
 
-func TestResetInitiative(t *testing.T) {
-	st := EmptyRuntimeState()
-	_ = AddEntry(st, npc("A", 1), counter())
-	st.TurnIndex, st.Round = 0, 3
-	ResetInitiative(st)
-	if len(st.Initiative) != 0 || st.Round != 0 || st.TurnIndex != -1 {
-		t.Errorf("Reset gave %+v, want empty/0/-1", st)
-	}
-}
-
 func TestPatchAndDeltaVitals(t *testing.T) {
 	mk := func() (*SessionRuntimeState, string) {
 		st := EmptyRuntimeState()
@@ -434,18 +424,18 @@ func TestPatchAndDeltaVitals(t *testing.T) {
 	t.Run("patch clamps to max and floor", func(t *testing.T) {
 		st, id := mk()
 		over := int64(99)
-		_ = PatchEntryVitals(st, id, &over, nil, -10)
+		_ = AppliedTo(st)(SetEntryVitals(st, id, &over, nil, -10))
 		if *st.Initiative[0].HpCurrent != 10 {
 			t.Errorf("hp=%d, want 10 (clamped to max)", *st.Initiative[0].HpCurrent)
 		}
 		// O PV desce abaixo de zero (p236): -5 fica -5, e -30 para no piso.
 		neg := int64(-5)
-		_ = PatchEntryVitals(st, id, &neg, nil, -10)
+		_ = AppliedTo(st)(SetEntryVitals(st, id, &neg, nil, -10))
 		if *st.Initiative[0].HpCurrent != -5 {
 			t.Errorf("hp=%d, want -5 (o PV desce abaixo de zero)", *st.Initiative[0].HpCurrent)
 		}
 		deep := int64(-30)
-		_ = PatchEntryVitals(st, id, &deep, nil, -10)
+		_ = AppliedTo(st)(SetEntryVitals(st, id, &deep, nil, -10))
 		if *st.Initiative[0].HpCurrent != -10 {
 			t.Errorf("hp=%d, want -10 (o piso é o limiar da morte)", *st.Initiative[0].HpCurrent)
 		}
@@ -453,18 +443,18 @@ func TestPatchAndDeltaVitals(t *testing.T) {
 	t.Run("delta from current, clamped", func(t *testing.T) {
 		st, id := mk()
 		d := int64(-20)
-		_ = DeltaEntryVitals(st, id, &d, nil, -10)
+		_ = AppliedTo(st)(ShiftEntryVitals(st, id, &d, nil, -10))
 		if *st.Initiative[0].HpCurrent != -10 {
 			t.Errorf("hp=%d, want -10 (8 - 20 para no piso)", *st.Initiative[0].HpCurrent)
 		}
 		// o PM não desce abaixo de zero
 		down := int64(-50)
-		_ = DeltaEntryVitals(st, id, nil, &down, -10)
+		_ = AppliedTo(st)(ShiftEntryVitals(st, id, nil, &down, -10))
 		if *st.Initiative[0].MpCurrent != 0 {
 			t.Errorf("mp=%d, want 0 (o PM tem piso em zero)", *st.Initiative[0].MpCurrent)
 		}
 		up := int64(100)
-		_ = DeltaEntryVitals(st, id, nil, &up, -10)
+		_ = AppliedTo(st)(ShiftEntryVitals(st, id, nil, &up, -10))
 		if *st.Initiative[0].MpCurrent != 6 {
 			t.Errorf("mp=%d, want 6 (clamped)", *st.Initiative[0].MpCurrent)
 		}
@@ -477,7 +467,7 @@ func TestPatchAndDeltaVitals(t *testing.T) {
 		st.Initiative = []InitiativeEntry{e}
 		st.Initiative[0].ID = "e1"
 		d := int64(3)
-		_ = DeltaEntryVitals(st, "e1", &d, nil, -10)
+		_ = AppliedTo(st)(ShiftEntryVitals(st, "e1", &d, nil, -10))
 		if st.Initiative[0].HpCurrent == nil || *st.Initiative[0].HpCurrent != 3 {
 			t.Errorf("hp=%v, want 3 (0 + 3)", st.Initiative[0].HpCurrent)
 		}
@@ -485,7 +475,7 @@ func TestPatchAndDeltaVitals(t *testing.T) {
 	t.Run("not found", func(t *testing.T) {
 		st, _ := mk()
 		v := int64(1)
-		if err := PatchEntryVitals(st, "missing", &v, nil, -10); err == nil {
+		if err := AppliedTo(st)(SetEntryVitals(st, "missing", &v, nil, -10)); err == nil {
 			t.Error("expected not-found error")
 		}
 	})
@@ -501,10 +491,10 @@ func TestTurnsTakenSurvivesTheListChanging(t *testing.T) {
 	_ = AddEntry(st, npc("B", 20), id)
 	_ = AddEntry(st, npc("C", 10), id)
 
-	AdvanceTurn(st) // A
-	AdvanceTurn(st) // B
-	AdvanceTurn(st) // C
-	AdvanceTurn(st) // volta em A, rodada 2
+	must(AppliedTo(st)(PassTurn(st))) // A
+	must(AppliedTo(st)(PassTurn(st))) // B
+	must(AppliedTo(st)(PassTurn(st))) // C
+	must(AppliedTo(st)(PassTurn(st))) // volta em A, rodada 2
 	if st.TurnsTaken != 4 || st.Round != 2 {
 		t.Fatalf("quatro turnos: turnsTaken=%d round=%d, want 4/2", st.TurnsTaken, st.Round)
 	}
@@ -519,7 +509,7 @@ func TestTurnsTakenSurvivesTheListChanging(t *testing.T) {
 		t.Fatalf("remover não conta turno: turnsTaken=%d, want 4", st.TurnsTaken)
 	}
 
-	AdvanceTurn(st)
+	must(AppliedTo(st)(PassTurn(st)))
 	if st.TurnsTaken != 5 {
 		t.Fatalf("depois da remoção: turnsTaken=%d, want 5", st.TurnsTaken)
 	}
@@ -533,33 +523,17 @@ func TestTurnsTakenComesBackWithRewind(t *testing.T) {
 	_ = AddEntry(st, npc("A", 30), id)
 	_ = AddEntry(st, npc("B", 20), id)
 
-	AdvanceTurn(st)
-	AdvanceTurn(st)
-	RewindTurn(st)
+	must(AppliedTo(st)(PassTurn(st)))
+	must(AppliedTo(st)(PassTurn(st)))
+	must(AppliedTo(st)(TakeTurnBack(st)))
 	if st.TurnsTaken != 1 {
 		t.Fatalf("depois de voltar: turnsTaken=%d, want 1", st.TurnsTaken)
 	}
 
-	RewindTurn(st) // volta ao pré-combate
-	RewindTurn(st) // no-op: não há turno para desfazer
+	must(AppliedTo(st)(TakeTurnBack(st))) // volta ao pré-combate
+	must(AppliedTo(st)(TakeTurnBack(st))) // no-op: não há turno para desfazer
 	if st.TurnsTaken != 0 || st.TurnIndex != -1 {
 		t.Fatalf("pré-combate: turnsTaken=%d turnIndex=%d, want 0/-1", st.TurnsTaken, st.TurnIndex)
-	}
-}
-
-// Reiniciar apaga o combate, e o contador vai junto — senão a rodada 1 do
-// combate seguinte nasceria dizendo "turno 14".
-func TestResetClearsTheTurns(t *testing.T) {
-	st := cenaEmCurso()
-	id := counter()
-	_ = AddEntry(st, npc("A", 30), id)
-	AdvanceTurn(st)
-	AdvanceTurn(st)
-
-	ResetInitiative(st)
-
-	if st.TurnsTaken != 0 {
-		t.Fatalf("Reset: turnsTaken=%d, want 0", st.TurnsTaken)
 	}
 }
 
@@ -573,8 +547,8 @@ func TestCloneStatePreservesEveryField(t *testing.T) {
 	id := counter()
 	_ = AddEntry(st, npc("A", 30), id)
 	_ = AddEntry(st, npc("B", 20), id)
-	AdvanceTurn(st)
-	AdvanceTurn(st)
+	must(AppliedTo(st)(PassTurn(st)))
+	must(AppliedTo(st)(PassTurn(st)))
 
 	dup := CloneState(st)
 
@@ -620,14 +594,14 @@ func TestOffSceneTheTrackerDoesNotReachTheTable(t *testing.T) {
 	id := counter()
 	_ = AddEntry(st, npc("Ogro", 20), id)
 	_ = AddEntry(st, charEntry("Arcanista", 15, 7), id)
-	AdvanceTurn(st)
+	must(AppliedTo(st)(PassTurn(st)))
 
 	// Em cena, a mesa vê tudo o que sempre viu.
 	if inScene := RedactForPlayers(st); len(inScene.Initiative) != 2 || inScene.Round != 1 {
 		t.Fatalf("em cena o jogador perdeu a fila: %+v", inScene)
 	}
 
-	EndScene(st)
+	must(AppliedTo(st)(EndScene(st)))
 
 	outside := RedactForPlayers(st)
 	if len(outside.Initiative) != 0 {
@@ -648,39 +622,6 @@ func TestOffSceneTheTrackerDoesNotReachTheTable(t *testing.T) {
 	}
 }
 
-// Encerrar GUARDA a fila e zera a vez; quem esvazia é o reiniciar. Essa é a
-// única diferença entre os dois botões do ciclo, então ela é a asserção.
-func TestEndingKeepsTheTrackerAndRestartingEmptiesIt(t *testing.T) {
-	builds := func() *SessionRuntimeState {
-		st := cenaEmCurso()
-		id := counter()
-		_ = AddEntry(st, npc("Goblin", 18), id)
-		_ = AddEntry(st, npc("Ogro", 9), id)
-		AdvanceTurn(st)
-		AdvanceTurn(st)
-		return st
-	}
-
-	ended := builds()
-	EndScene(ended)
-	if len(ended.Initiative) != 2 {
-		t.Errorf("encerrar apagou a fila: %+v", ended.Initiative)
-	}
-	if ended.InScene() || ended.Round != 0 || ended.TurnIndex != -1 || ended.TurnsTaken != 0 {
-		t.Errorf("encerrar não voltou o combate ao começo: %+v", ended)
-	}
-
-	restarted := builds()
-	ResetInitiative(restarted)
-	if len(restarted.Initiative) != 0 {
-		t.Errorf("reiniciar deixou combatente na fila: %+v", restarted.Initiative)
-	}
-	// Reiniciar volta ao PONTO DE PARTIDA, e o ponto de partida é fora de cena.
-	if restarted.InScene() {
-		t.Error("reiniciar deixou a cena ligada, criando 'em cena com fila vazia' sem ninguém pedir")
-	}
-}
-
 // Sem cena o turno não anda. É a guarda que dá direção única ao estado — turno
 // só existe dentro de cena —, e é dela que `parseRuntimeBlob` tira o direito de
 // deduzir a cena de um turno em curso.
@@ -688,14 +629,14 @@ func TestWithoutASceneTheTurnDoesNotAdvance(t *testing.T) {
 	st := EmptyRuntimeState()
 	_ = AddEntry(st, npc("Ogro", 20), counter())
 
-	AdvanceTurn(st)
+	must(AppliedTo(st)(PassTurn(st)))
 
 	if st.TurnIndex != -1 || st.Round != 0 || st.TurnsTaken != 0 {
 		t.Fatalf("avançou fora de cena: %+v", st)
 	}
 	// E anda assim que a cena começa, pelo mesmo clique.
-	StartScene(st, SceneAction)
-	AdvanceTurn(st)
+	must(AppliedTo(st)(StartScene(st, SceneAction)))
+	must(AppliedTo(st)(PassTurn(st)))
 	if st.TurnIndex != 0 || st.Round != 1 {
 		t.Fatalf("em cena o avanço parou de funcionar: %+v", st)
 	}

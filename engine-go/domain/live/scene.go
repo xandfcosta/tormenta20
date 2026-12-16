@@ -134,31 +134,35 @@ func (st *SessionRuntimeState) InScene() bool { return st.Scene != nil }
 // CountsRounds diz se a cena em curso mede tempo em rodadas.
 func (st *SessionRuntimeState) CountsRounds() bool { return st.Scene.CountsRounds() }
 
-// StartScene abre uma cena do tipo pedido.
+// StartScene decide abrir uma cena do tipo pedido.
 //
 // COM UMA CENA EM CURSO, ela INTERROMPE — e isso não é um erro, é o livro:
 // "uma cena pode ser interrompida para dar lugar a outra… se os personagens
 // estão discutindo na corte e de repente são atacados, a cena da discussão
 // acaba e uma nova cena começa — um combate" (p252).
-func StartScene(st *SessionRuntimeState, kind SceneKind) {
-	if st.InScene() {
-		EndScene(st)
+//
+// Fato: `SceneClosed`, se havia cena aberta, e `SceneOpened`.
+func StartScene(st *SessionRuntimeState, kind SceneKind) ([]SessionFact, error) {
+	facts, err := EndScene(st)
+	if err != nil {
+		return nil, err
 	}
-	st.ScenesSoFar++
-	st.Scene = &Scene{Kind: kind, Number: st.ScenesSoFar, StandardLeft: true, MovementLeft: true}
+	return append(facts, SceneOpened{Kind: kind, Number: st.ScenesSoFar + 1}), nil
 }
 
-// EndScene encerra a cena em curso e devolve o combate ao começo — mas GUARDA a
-// fila.
+// EndScene decide encerrar a cena em curso, o que devolve o combate ao começo — mas GUARDA a
+// fila. Fora de cena não há o que encerrar, e a lista vem vazia.
 //
-// Encerrar não é reiniciar, e essa é a única diferença entre os dois: quem
-// esvazia é o ResetInitiative. O mestre que encerra a briga do castelo não pode
+// Encerrar não é recomeçar o combate, e essa é a diferença entre os dois: quem
+// esvazia a fila é o recomeçar. O mestre que encerra a briga do castelo não pode
 // pagar oito goblins digitados de novo para recomeçá-la.
-func EndScene(st *SessionRuntimeState) {
-	st.Scene = nil
-	st.Round = 0
-	st.TurnIndex = -1
-	st.TurnsTaken = 0
+//
+// Fato: `SceneClosed`.
+func EndScene(st *SessionRuntimeState) ([]SessionFact, error) {
+	if !st.InScene() {
+		return nil, nil
+	}
+	return []SessionFact{SceneClosed{}}, nil
 }
 
 // TurnUpkeep é o que a manutenção das sustentadas cobrou ao entrar nesta vez.
@@ -181,7 +185,7 @@ type TurnUpkeep struct {
 
 // RefreshTurn devolve o turno inteiro a quem acabou de entrar nele.
 //
-// Ela é chamada pelo `AdvanceTurn` e pelo irmão que volta: um turno que começa
+// Ela é chamada pelo `advanceTurn` e pelo irmão que volta: um turno que começa
 // com a ação já gasta seria o turno de outra pessoa.
 func RefreshTurn(st *SessionRuntimeState) {
 	if st.Scene == nil {
@@ -237,29 +241,11 @@ func (s *Scene) actionsLeft() string {
 	return "sem ação"
 }
 
-// BeginsFirstTurn registra que a linha entrou na vez e diz se este é o primeiro
-// turno dela no combate. Voltar a vez para a primeira rodada também conta: o turno
-// devolvido é o mesmo, e tem de voltar como era.
-func (s *Scene) BeginsFirstTurn(entryID string, round int) bool {
-	if slices.Contains(s.TurnsBegun, entryID) {
-		return round == 1
-	}
-	s.TurnsBegun = append(s.TurnsBegun, entryID)
-	return true
-}
-
-// UsesOncePerRound registra o gasto `key` de `entryID` nesta rodada dele, e diz se ele ainda cabia. O que
-// conta como "uma vez por rodada" é de quem chama; aqui mora só o registro e a rodada de quem gastou.
-func UsesOncePerRound(st *SessionRuntimeState, entryID, key string) bool {
-	if st.Scene == nil {
-		return true
-	}
-	used := entryID + "|" + key
-	if slices.Contains(st.Scene.OncePerRoundUsed, used) {
-		return false
-	}
-	st.Scene.OncePerRoundUsed = append(st.Scene.OncePerRoundUsed, used)
-	return true
+// IsFirstTurn diz se este é o primeiro turno da linha no combate. Voltar a vez para a primeira rodada também
+// conta: o turno devolvido é o mesmo, e tem de voltar como era. Quem registra que a linha começou é o
+// `FirstTurnBegun`.
+func (s *Scene) IsFirstTurn(entryID string, round int) bool {
+	return !slices.Contains(s.TurnsBegun, entryID) || round == 1
 }
 
 // UsedOncePerRound diz se o gasto `key` de `entryID` já foi registrado nesta rodada dele, sem registrar: é a
@@ -268,42 +254,31 @@ func UsedOncePerRound(st *SessionRuntimeState, entryID, key string) bool {
 	return st.Scene != nil && slices.Contains(st.Scene.OncePerRoundUsed, entryID+"|"+key)
 }
 
-// GivesOncePerRoundBack desfaz o registro: o golpe cancelado não gastou a vez da rodada.
-func GivesOncePerRoundBack(st *SessionRuntimeState, entryID, key string) {
-	if st.Scene == nil {
-		return
-	}
-	used := entryID + "|" + key
-	if at := slices.Index(st.Scene.OncePerRoundUsed, used); at >= 0 {
-		st.Scene.OncePerRoundUsed = slices.Delete(slices.Clone(st.Scene.OncePerRoundUsed), at, at+1)
-	}
-}
-
-// DismissBanner recolhe a faixa do Estandarte do cavaleiro até o fim da cena. Fora de
+// DismissBanner decide recolher a faixa do Estandarte do cavaleiro até o fim da cena. A já recolhida não tem
+// o que recolher, e a lista vem vazia. Fora de
 // cena não há faixa, e recolher o que não existe é recusa.
-func DismissBanner(s *SessionRuntimeState, knightID int64) error {
+//
+// Fato: `BannerFolded`.
+func DismissBanner(s *SessionRuntimeState, knightID int64) ([]SessionFact, error) {
 	if !s.InScene() {
-		return errors.New("não há cena aberta, e a faixa do Estandarte só existe nela")
+		return nil, errors.New("não há cena aberta, e a faixa do Estandarte só existe nela")
 	}
-	if !slices.Contains(s.Scene.BannersDone, knightID) {
-		s.Scene.BannersDone = append(s.Scene.BannersDone, knightID)
+	if slices.Contains(s.Scene.BannersDone, knightID) {
+		return nil, nil
 	}
-	return nil
+	return []SessionFact{BannerFolded{KnightID: knightID}}, nil
 }
 
-// MarkManaStolen marca o Roubo de Mana do ladino `thief` contra o alvo `target` nesta cena, e
-// diz se ele ainda não tinha sido usado — o livro o limita a uma vez por cena contra a mesma
+// MarkManaStolen decide a marca do Roubo de Mana do ladino `thief` contra o alvo `target` nesta cena,
+// e a lista vem vazia quando ele já tinha sido usado — o livro o limita a uma vez por cena contra a mesma
 // criatura (p74). Fora de cena não há marca, e o roubo também não vale.
-func MarkManaStolen(s *SessionRuntimeState, thief, target string) bool {
-	if !s.InScene() {
-		return false
+//
+// Fato: `ManaStolenMarked`.
+func MarkManaStolen(s *SessionRuntimeState, thief, target string) ([]SessionFact, error) {
+	if !s.InScene() || slices.Contains(s.Scene.ManaStolen, thief+"|"+target) {
+		return nil, nil
 	}
-	key := thief + "|" + target
-	if slices.Contains(s.Scene.ManaStolen, key) {
-		return false
-	}
-	s.Scene.ManaStolen = append(s.Scene.ManaStolen, key)
-	return true
+	return []SessionFact{ManaStolenMarked{Thief: thief, Target: target}}, nil
 }
 
 // UntilHitMark são os erros desarmados de um lutador (`Attacker`, linha da fila) contra um
@@ -314,28 +289,30 @@ type UntilHitMark struct {
 	Misses   int    `json:"misses"`
 }
 
-// MarkUnarmedMiss soma um erro desarmado do lutador contra o oponente. Fora de cena não marca: o
-// bônus termina no fim da cena (p76).
-func MarkUnarmedMiss(s *SessionRuntimeState, attacker, target string) {
+// MarkUnarmedMiss decide somar um erro desarmado do lutador contra o oponente. Fora de cena não marca: o
+// bônus termina no fim da cena (p76), e a lista vem vazia.
+//
+// Fato: `UnarmedMissMarked`.
+func MarkUnarmedMiss(s *SessionRuntimeState, attacker, target string) ([]SessionFact, error) {
 	if !s.InScene() {
-		return
+		return nil, nil
 	}
-	for i := range s.Scene.UntilHit {
-		if m := &s.Scene.UntilHit[i]; m.Attacker == attacker && m.Target == target {
-			m.Misses++
-			return
-		}
+	misses := 1
+	if i := slices.IndexFunc(s.Scene.UntilHit, sameUntilHit(attacker, target)); i >= 0 {
+		misses = s.Scene.UntilHit[i].Misses + 1
 	}
-	s.Scene.UntilHit = append(s.Scene.UntilHit, UntilHitMark{Attacker: attacker, Target: target, Misses: 1})
+	return []SessionFact{UnarmedMissMarked{Attacker: attacker, Target: target, Misses: misses}}, nil
 }
 
-// ClearUntilHit apaga os erros do lutador contra todo oponente: o bônus termina quando ele
-// "acertar um ataque" (p76), qualquer um.
-func ClearUntilHit(s *SessionRuntimeState, attacker string) {
-	if !s.InScene() {
-		return
+// ClearUntilHit decide apagar os erros do lutador contra todo oponente: o bônus termina quando ele
+// "acertar um ataque" (p76), qualquer um. Sem erro marcado não há o que apagar, e a lista vem vazia.
+//
+// Fato: `UntilHitCleared`.
+func ClearUntilHit(s *SessionRuntimeState, attacker string) ([]SessionFact, error) {
+	if !s.InScene() || !slices.ContainsFunc(s.Scene.UntilHit, func(m UntilHitMark) bool { return m.Attacker == attacker }) {
+		return nil, nil
 	}
-	s.Scene.UntilHit = slices.DeleteFunc(s.Scene.UntilHit, func(m UntilHitMark) bool { return m.Attacker == attacker })
+	return []SessionFact{UntilHitCleared{Attacker: attacker}}, nil
 }
 
 // UntilHitMisses são os erros desarmados do lutador contra o oponente nesta cena.

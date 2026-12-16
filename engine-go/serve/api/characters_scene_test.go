@@ -5,11 +5,12 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"testing"
+
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/serve/web/characters"
 	"t20engine/serve/web/ui"
-	"testing"
 )
 
 // Os guardas da cena de PERSONAGENS: a Defesa saindo da mesma conta da ficha, a

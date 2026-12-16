@@ -6,9 +6,10 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"testing"
+
 	"t20engine/domain/board"
 	"t20engine/domain/engine"
-	"testing"
 )
 
 // Os guardas do GESTO CONTÍNUO do pincel.

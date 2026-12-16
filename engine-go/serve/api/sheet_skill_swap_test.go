@@ -33,6 +33,7 @@ func swapperAtTheTable(t *testing.T, class, origin, originChoices string) (scene
 	seedPericia(t, f.s, id, "Investigação", "intelligence", true)
 	seedPericia(t, f.s, id, "Percepção", "wisdom", false)
 	f.charID = id
+	recordGenesisOf(t, f.s, id)
 	return f, id
 }
 

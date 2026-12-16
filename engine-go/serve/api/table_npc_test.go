@@ -4,9 +4,10 @@ import (
 	"encoding/json"
 	"strconv"
 	"strings"
+	"testing"
+
 	"t20engine/domain/creature"
 	"t20engine/infra/db/sqlcgen"
-	"testing"
 )
 
 func TestStoringTheEntryCreatesTheGmBlock(t *testing.T) {

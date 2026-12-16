@@ -253,7 +253,7 @@ func TestARepeatedDistributionIsRefused(t *testing.T) {
 	if refusal := powerCommand(t, f, id, "atributos", body); !strings.Contains(refusal, "distintos") {
 		t.Errorf("três vezes o mesmo atributo foi aceito: %q", refusal)
 	}
-	row, err := f.s.sceneCore().Queries().GetCharacter(context.Background(), id)
+	row, err := f.s.queries.GetCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler o personagem: %v", err)
 	}
@@ -288,7 +288,7 @@ func TestWritingOneChoiceDoesNotEraseTheOthers(t *testing.T) {
 		t.Fatalf("a distribuição foi recusada: %q", refusal)
 	}
 
-	row, err := f.s.sceneCore().Queries().GetCharacter(context.Background(), id)
+	row, err := f.s.queries.GetCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler o personagem: %v", err)
 	}

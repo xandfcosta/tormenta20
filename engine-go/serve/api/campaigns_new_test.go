@@ -5,8 +5,9 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
-	"t20engine/domain/campaign"
 	"testing"
+
+	"t20engine/domain/campaign"
 )
 
 // Os guardas da FOLHA EM BRANCO (ALE-246).

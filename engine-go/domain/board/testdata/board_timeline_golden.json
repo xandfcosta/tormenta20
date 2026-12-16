@@ -1,0 +1,679 @@
+[
+  {
+    "kind": "board-genesis",
+    "payload": {
+      "board": {
+        "id": "aba-1",
+        "version": 1,
+        "curtained": false,
+        "place": "Taverna do Javali",
+        "terrain": "taverna",
+        "tokens": []
+      },
+      "seq": 2
+    },
+    "after": {
+      "id": "aba-1",
+      "version": 1,
+      "curtained": false,
+      "place": "Taverna do Javali",
+      "terrain": "taverna",
+      "tokens": []
+    }
+  },
+  {
+    "kind": "board-result",
+    "payload": {
+      "gesture": "add-token",
+      "parts": {
+        "tokens": [
+          {
+            "id": "p1",
+            "label": "Ogro",
+            "x": 2,
+            "y": 2,
+            "footprint": 1,
+            "kind": "creature"
+          },
+          {
+            "id": "p2",
+            "label": "Kara",
+            "x": 5,
+            "y": 1,
+            "footprint": 1,
+            "kind": "character"
+          }
+        ],
+        "version": 3
+      }
+    },
+    "after": {
+      "id": "aba-1",
+      "version": 3,
+      "curtained": false,
+      "place": "Taverna do Javali",
+      "terrain": "taverna",
+      "tokens": [
+        {
+          "id": "p1",
+          "label": "Ogro",
+          "x": 2,
+          "y": 2,
+          "footprint": 1,
+          "kind": "creature"
+        },
+        {
+          "id": "p2",
+          "label": "Kara",
+          "x": 5,
+          "y": 1,
+          "footprint": 1,
+          "kind": "character"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "board-result",
+    "payload": {
+      "gesture": "move-token",
+      "parts": {
+        "changedTokens": {
+          "p2": {
+            "id": "p2",
+            "label": "Kara",
+            "x": 6,
+            "y": 1,
+            "footprint": 1,
+            "kind": "character"
+          }
+        },
+        "version": 4
+      }
+    },
+    "after": {
+      "id": "aba-1",
+      "version": 4,
+      "curtained": false,
+      "place": "Taverna do Javali",
+      "terrain": "taverna",
+      "tokens": [
+        {
+          "id": "p1",
+          "label": "Ogro",
+          "x": 2,
+          "y": 2,
+          "footprint": 1,
+          "kind": "creature"
+        },
+        {
+          "id": "p2",
+          "label": "Kara",
+          "x": 6,
+          "y": 1,
+          "footprint": 1,
+          "kind": "character"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "board-result",
+    "payload": {
+      "gesture": "paint-terrain",
+      "parts": {
+        "difficult": [
+          {
+            "x": 1,
+            "y": 1
+          }
+        ],
+        "version": 5
+      }
+    },
+    "after": {
+      "id": "aba-1",
+      "version": 5,
+      "curtained": false,
+      "place": "Taverna do Javali",
+      "terrain": "taverna",
+      "tokens": [
+        {
+          "id": "p1",
+          "label": "Ogro",
+          "x": 2,
+          "y": 2,
+          "footprint": 1,
+          "kind": "creature"
+        },
+        {
+          "id": "p2",
+          "label": "Kara",
+          "x": 6,
+          "y": 1,
+          "footprint": 1,
+          "kind": "character"
+        }
+      ],
+      "difficult": [
+        {
+          "x": 1,
+          "y": 1
+        }
+      ]
+    }
+  },
+  {
+    "kind": "board-result",
+    "payload": {
+      "gesture": "every-part",
+      "parts": {
+        "concealment": [
+          {
+            "x": 108,
+            "y": 109
+          }
+        ],
+        "cover": [
+          {
+            "x": 106,
+            "y": 107
+          }
+        ],
+        "curtained": true,
+        "difficult": [
+          {
+            "x": 104,
+            "y": 105
+          }
+        ],
+        "elevated": [
+          {
+            "x": 110,
+            "y": 111
+          }
+        ],
+        "markers": [
+          {
+            "id": "vi",
+            "x": 113,
+            "y": 114,
+            "text": "vl",
+            "color": "vm",
+            "hidden": true
+          }
+        ],
+        "pending": {
+          "tokenId": "vn",
+          "path": [
+            {
+              "x": 118,
+              "y": 119
+            }
+          ],
+          "cost": 120,
+          "diagonals": 121,
+          "difficult": 122,
+          "budget": 123,
+          "mode": "vu",
+          "byUserId": 125,
+          "stops": [
+            {
+              "x": 126,
+              "y": 127
+            }
+          ]
+        },
+        "place": "vy",
+        "terrain": "vz",
+        "version": 9
+      }
+    },
+    "after": {
+      "id": "aba-1",
+      "version": 9,
+      "curtained": true,
+      "place": "vy",
+      "terrain": "vz",
+      "tokens": [
+        {
+          "id": "p1",
+          "label": "Ogro",
+          "x": 2,
+          "y": 2,
+          "footprint": 1,
+          "kind": "creature"
+        },
+        {
+          "id": "p2",
+          "label": "Kara",
+          "x": 6,
+          "y": 1,
+          "footprint": 1,
+          "kind": "character"
+        }
+      ],
+      "difficult": [
+        {
+          "x": 104,
+          "y": 105
+        }
+      ],
+      "cover": [
+        {
+          "x": 106,
+          "y": 107
+        }
+      ],
+      "concealment": [
+        {
+          "x": 108,
+          "y": 109
+        }
+      ],
+      "elevated": [
+        {
+          "x": 110,
+          "y": 111
+        }
+      ],
+      "markers": [
+        {
+          "id": "vi",
+          "x": 113,
+          "y": 114,
+          "text": "vl",
+          "color": "vm",
+          "hidden": true
+        }
+      ],
+      "pending": {
+        "tokenId": "vn",
+        "path": [
+          {
+            "x": 118,
+            "y": 119
+          }
+        ],
+        "cost": 120,
+        "diagonals": 121,
+        "difficult": 122,
+        "budget": 123,
+        "mode": "vu",
+        "byUserId": 125,
+        "stops": [
+          {
+            "x": 126,
+            "y": 127
+          }
+        ]
+      }
+    }
+  },
+  {
+    "kind": "board-result",
+    "payload": {
+      "gesture": "every-token-field",
+      "parts": {
+        "changedTokens": {
+          "p2": {
+            "id": "p2",
+            "label": "vt",
+            "x": 202,
+            "y": 203,
+            "footprint": 204,
+            "kind": "vx",
+            "entryId": "vy",
+            "characterId": 207,
+            "hidden": true,
+            "speedSquares": 208,
+            "otherModes": [
+              {
+                "kind": "vb",
+                "squares": 210
+              }
+            ],
+            "ignoresDifficult": true,
+            "deOndeVeio": {
+              "x": 211,
+              "y": 212
+            },
+            "size": "vf",
+            "material": "vg",
+            "hpMax": 215,
+            "hpCurrent": 216,
+            "moving": true
+          }
+        },
+        "version": 10
+      }
+    },
+    "after": {
+      "id": "aba-1",
+      "version": 10,
+      "curtained": true,
+      "place": "vy",
+      "terrain": "vz",
+      "tokens": [
+        {
+          "id": "p1",
+          "label": "Ogro",
+          "x": 2,
+          "y": 2,
+          "footprint": 1,
+          "kind": "creature"
+        },
+        {
+          "id": "p2",
+          "label": "vt",
+          "x": 202,
+          "y": 203,
+          "footprint": 204,
+          "kind": "vx",
+          "entryId": "vy",
+          "characterId": 207,
+          "hidden": true,
+          "speedSquares": 208,
+          "otherModes": [
+            {
+              "kind": "vb",
+              "squares": 210
+            }
+          ],
+          "ignoresDifficult": true,
+          "deOndeVeio": {
+            "x": 211,
+            "y": 212
+          },
+          "size": "vf",
+          "material": "vg",
+          "hpMax": 215,
+          "hpCurrent": 216,
+          "moving": true
+        }
+      ],
+      "difficult": [
+        {
+          "x": 104,
+          "y": 105
+        }
+      ],
+      "cover": [
+        {
+          "x": 106,
+          "y": 107
+        }
+      ],
+      "concealment": [
+        {
+          "x": 108,
+          "y": 109
+        }
+      ],
+      "elevated": [
+        {
+          "x": 110,
+          "y": 111
+        }
+      ],
+      "markers": [
+        {
+          "id": "vi",
+          "x": 113,
+          "y": 114,
+          "text": "vl",
+          "color": "vm",
+          "hidden": true
+        }
+      ],
+      "pending": {
+        "tokenId": "vn",
+        "path": [
+          {
+            "x": 118,
+            "y": 119
+          }
+        ],
+        "cost": 120,
+        "diagonals": 121,
+        "difficult": 122,
+        "budget": 123,
+        "mode": "vu",
+        "byUserId": 125,
+        "stops": [
+          {
+            "x": 126,
+            "y": 127
+          }
+        ]
+      }
+    }
+  },
+  {
+    "kind": "board-result",
+    "payload": {
+      "gesture": "remove-token",
+      "parts": {
+        "tokens": [
+          {
+            "id": "p2",
+            "label": "vt",
+            "x": 202,
+            "y": 203,
+            "footprint": 204,
+            "kind": "vx",
+            "entryId": "vy",
+            "characterId": 207,
+            "hidden": true,
+            "speedSquares": 208,
+            "otherModes": [
+              {
+                "kind": "vb",
+                "squares": 210
+              }
+            ],
+            "ignoresDifficult": true,
+            "deOndeVeio": {
+              "x": 211,
+              "y": 212
+            },
+            "size": "vf",
+            "material": "vg",
+            "hpMax": 215,
+            "hpCurrent": 216,
+            "moving": true
+          }
+        ],
+        "version": 12
+      }
+    },
+    "after": {
+      "id": "aba-1",
+      "version": 12,
+      "curtained": true,
+      "place": "vy",
+      "terrain": "vz",
+      "tokens": [
+        {
+          "id": "p2",
+          "label": "vt",
+          "x": 202,
+          "y": 203,
+          "footprint": 204,
+          "kind": "vx",
+          "entryId": "vy",
+          "characterId": 207,
+          "hidden": true,
+          "speedSquares": 208,
+          "otherModes": [
+            {
+              "kind": "vb",
+              "squares": 210
+            }
+          ],
+          "ignoresDifficult": true,
+          "deOndeVeio": {
+            "x": 211,
+            "y": 212
+          },
+          "size": "vf",
+          "material": "vg",
+          "hpMax": 215,
+          "hpCurrent": 216,
+          "moving": true
+        }
+      ],
+      "difficult": [
+        {
+          "x": 104,
+          "y": 105
+        }
+      ],
+      "cover": [
+        {
+          "x": 106,
+          "y": 107
+        }
+      ],
+      "concealment": [
+        {
+          "x": 108,
+          "y": 109
+        }
+      ],
+      "elevated": [
+        {
+          "x": 110,
+          "y": 111
+        }
+      ],
+      "markers": [
+        {
+          "id": "vi",
+          "x": 113,
+          "y": 114,
+          "text": "vl",
+          "color": "vm",
+          "hidden": true
+        }
+      ],
+      "pending": {
+        "tokenId": "vn",
+        "path": [
+          {
+            "x": 118,
+            "y": 119
+          }
+        ],
+        "cost": 120,
+        "diagonals": 121,
+        "difficult": 122,
+        "budget": 123,
+        "mode": "vu",
+        "byUserId": 125,
+        "stops": [
+          {
+            "x": 126,
+            "y": 127
+          }
+        ]
+      }
+    }
+  },
+  {
+    "kind": "board-closed",
+    "payload": {},
+    "after": {
+      "id": "aba-1",
+      "version": 12,
+      "curtained": true,
+      "place": "vy",
+      "terrain": "vz",
+      "tokens": [
+        {
+          "id": "p2",
+          "label": "vt",
+          "x": 202,
+          "y": 203,
+          "footprint": 204,
+          "kind": "vx",
+          "entryId": "vy",
+          "characterId": 207,
+          "hidden": true,
+          "speedSquares": 208,
+          "otherModes": [
+            {
+              "kind": "vb",
+              "squares": 210
+            }
+          ],
+          "ignoresDifficult": true,
+          "deOndeVeio": {
+            "x": 211,
+            "y": 212
+          },
+          "size": "vf",
+          "material": "vg",
+          "hpMax": 215,
+          "hpCurrent": 216,
+          "moving": true
+        }
+      ],
+      "difficult": [
+        {
+          "x": 104,
+          "y": 105
+        }
+      ],
+      "cover": [
+        {
+          "x": 106,
+          "y": 107
+        }
+      ],
+      "concealment": [
+        {
+          "x": 108,
+          "y": 109
+        }
+      ],
+      "elevated": [
+        {
+          "x": 110,
+          "y": 111
+        }
+      ],
+      "markers": [
+        {
+          "id": "vi",
+          "x": 113,
+          "y": 114,
+          "text": "vl",
+          "color": "vm",
+          "hidden": true
+        }
+      ],
+      "pending": {
+        "tokenId": "vn",
+        "path": [
+          {
+            "x": 118,
+            "y": 119
+          }
+        ],
+        "cost": 120,
+        "diagonals": 121,
+        "difficult": 122,
+        "budget": 123,
+        "mode": "vu",
+        "byUserId": 125,
+        "stops": [
+          {
+            "x": 126,
+            "y": 127
+          }
+        ]
+      }
+    }
+  }
+]

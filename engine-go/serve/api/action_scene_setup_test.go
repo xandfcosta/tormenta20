@@ -1,8 +1,9 @@
 package api
 
 import (
-	"t20engine/domain/live"
 	"testing"
+
+	"t20engine/domain/live"
 )
 
 // actionSceneWithTheGoblinFirst põe a cena de ação no ar com um Goblin do

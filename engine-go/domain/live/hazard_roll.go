@@ -35,9 +35,21 @@ type HazardRoll struct {
 	Lingering *QueueMark `json:"lingering,omitempty"`
 }
 
-// recordIn guarda o perigo no lugar do anterior, e a marca dele, se deixa uma, no lugar da última que o mestre
-// podia pôr. O perigo que não deixa marca não toca a `Markable`: a magia de antes continua marcável.
-func (h HazardRoll) recordIn(st *SessionRuntimeState) error {
+func (h HazardRoll) recorded(*SessionRuntimeState) (SessionFact, error) {
+	return HazardRolled{Roll: h}, nil
+}
+
+// HazardRolled é o perigo disparado, guardado no lugar do anterior, e a marca dele, se deixa uma, no lugar da
+// última que o mestre podia pôr. O perigo que não deixa marca não toca a `Markable`: a magia de antes continua
+// marcável.
+type HazardRolled struct {
+	Roll HazardRoll `json:"roll"`
+}
+
+func (HazardRolled) FactKind() string { return "hazard-rolled" }
+
+func (f HazardRolled) applyTo(st *SessionRuntimeState) error {
+	h := f.Roll
 	st.LastHazard = &h
 	if h.Lingering != nil {
 		mark := *h.Lingering

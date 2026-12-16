@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"t20engine/app/session"
 	"t20engine/domain/board"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
@@ -58,18 +57,17 @@ type CopyRequest struct {
 // Copy duplica ou cola a peça, com a linha da fila que ela pedir.
 func (g Gestures) Copy(ctx context.Context, req CopyRequest) (*board.BoardState, error) {
 	var out *board.BoardState
-	err := g.units.Do(ctx, func(u session.Unit) error {
-		inUnit := g.inUnit(ctx, u)
-		bond, err := g.lineForCopy(inUnit, req)
+	err := g.gestureTx.Do(ctx, "copiar a peça e a linha da fila", func(inGesture context.Context) error {
+		bond, err := g.lineForCopy(inGesture, req)
 		if err != nil {
 			return err
 		}
 		if req.Destination != nil {
-			out, err = g.boards.PasteToken(inUnit, req.SessionID, req.BoardID,
+			out, err = g.boards.PasteToken(inGesture, req.SessionID, req.BoardID,
 				req.Template, bond, req.Destination.X, req.Destination.Y)
 			return err
 		}
-		out, err = g.boards.DuplicateToken(inUnit, req.SessionID, req.BoardID, req.Template.ID, bond)
+		out, err = g.boards.DuplicateToken(inGesture, req.SessionID, req.BoardID, req.Template.ID, bond)
 		return err
 	})
 	if err != nil {

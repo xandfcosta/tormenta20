@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -10,6 +11,7 @@ import (
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
+	"t20engine/infra/events"
 )
 
 // A validação de condições tinha uma CÓPIA da tabela do livro escrita à mão na
@@ -84,7 +86,7 @@ func TestTheConditionListAsksWhoCanReceiveWhatEnters(t *testing.T) {
 		t.Fatalf("a recusa gravou assim mesmo: %v", got)
 	}
 
-	if err := sheet.ChangeConditions(t.Context(), f.s.queries, f.charID, []string{"envenenado"}, nil); err != nil {
+	if err := markConditions(t, f.s, f.charID, []string{"envenenado"}...); err != nil {
 		t.Fatalf("gravar a marca antiga: %v", err)
 	}
 	rec = authed(t, f.s, f.player, http.MethodPatch, path, `{"activeConditions":["envenenado","caido"]}`)
@@ -122,7 +124,7 @@ func TestMarkingAConditionStampsTheSheet(t *testing.T) {
 func TestTheConditionListTakesOutWhatIsLeftOut(t *testing.T) {
 	f := newSceneFixture(t)
 	path := "/personagens/" + id64(f.charID) + "/conditions"
-	if err := sheet.ChangeConditions(t.Context(), f.s.queries, f.charID, []string{"abalado", "caido"}, nil); err != nil {
+	if err := markConditions(t, f.s, f.charID, []string{"abalado", "caido"}...); err != nil {
 		t.Fatalf("marcar as duas: %v", err)
 	}
 
@@ -137,5 +139,48 @@ func TestTheConditionListTakesOutWhatIsLeftOut(t *testing.T) {
 	}
 	if got := conditions(t, f, f.charID); len(got) != 0 {
 		t.Errorf("a lista vazia deixou %v na ficha", got)
+	}
+}
+
+// markConditions põe as condições na ficha como um gesto do app as poria: na transação do gesto, que é onde o fato
+// da ficha se grava.
+func markConditions(t *testing.T, s *Server, characterID int64, mark ...string) error {
+	t.Helper()
+	return s.gestureTx.Do(t.Context(), "preparar o caso", func(ctx context.Context) error {
+		return sheet.ChangeConditions(ctx, s.gestureTx.Queries(ctx), characterID, mark, nil)
+	})
+}
+
+// A CONDIÇÃO MARCADA NA FICHA AVISA A MESA AO VIVO, UMA VEZ.
+//
+// O motor deriva Defesa e perícias da condição, então uma marcada sem aviso faz o jogador e o mestre verem
+// números diferentes do mesmo personagem. Quem avisa é o gateway dos comandos da ficha, por todos eles; um
+// comando que avisasse também por conta própria faria toda tela que escuta refazer a ficha duas vezes.
+func TestAConditionMarkedOnTheSheetTellsTheLiveTableOnce(t *testing.T) {
+	f := newSceneFixture(t)
+	subscription, stop := f.s.bus.Subscribe(events.OfCharacter(f.charID))
+	defer stop()
+
+	rec := f.requests(t, f.player, http.MethodPost,
+		fmt.Sprintf("/personagens/%d/efeitos/condicao/%s", f.charID, "abalado"), "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("marcar abalado pela ficha deu %d: %s", rec.Code, rec.Body.String())
+	}
+
+	notices := 0
+	for {
+		select {
+		case ev := <-subscription.C:
+			if changed, ok := ev.(events.CharacterChanged); ok && changed.CharacterID == f.charID {
+				notices++
+			}
+			continue
+		default:
+		}
+		break
+	}
+	if notices != 1 {
+		t.Errorf("marcar a condição avisou a ficha %d vez(es), quer 1: sem aviso a Mesa segue com a Defesa velha, "+
+			"e em dobro toda tela que escuta refaz a ficha duas vezes", notices)
 	}
 }

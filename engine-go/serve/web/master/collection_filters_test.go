@@ -1,9 +1,10 @@
 package master
 
 import (
+	"testing"
+
 	"t20engine/domain/book"
 	"t20engine/serve/web/bookui"
-	"testing"
 )
 
 // O guarda dos FILTROS de cada catálogo.

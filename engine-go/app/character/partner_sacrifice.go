@@ -27,11 +27,11 @@ func (p Plays) SacrificeThePartner(ctx context.Context, row sqlcgen.Character, d
 	if partner, called := engine.PartnerCalledBy(partners, calledBy); !called || !partner.Sacrificable() {
 		return errors.New("não há parceiro presente para sacrificar")
 	}
-	return p.inTx(ctx, "sacrificar o parceiro", func(q *sqlcgen.Queries) error {
+	return p.inTx(ctx, "sacrificar o parceiro", func(ctx context.Context, q *sqlcgen.Queries) error {
 		if err := p.loseHitPoints(ctx, q, row, damage/2); err != nil {
 			return err
 		}
-		if err := q.DeleteEffectsByCatalog(ctx, sqlcgen.DeleteEffectsByCatalogParams{Characterid: row.ID, Catalogid: calledBy}); err != nil {
+		if err := sheet.EndEffectsOf(ctx, q, row.ID, calledBy); err != nil {
 			return fmt.Errorf("tirar o efeito de %q da ficha %d: %w", calledBy, row.ID, err)
 		}
 		return nil

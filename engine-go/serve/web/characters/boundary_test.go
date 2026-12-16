@@ -14,7 +14,7 @@ import (
 // tentação daqui tem nome e endereço: **o BANCO**.
 //
 // O cartão do herói mostra a Defesa, que vem do motor sobre a ficha computada, e
-// o caminho curto para qualquer campo novo é pedir o `Queries()` — que a forja
+// o caminho curto para qualquer campo novo é pedir o caderno (`GestureTx`) — que a forja
 // pede, e legitimamente, porque ela GRAVA. Esta cena não grava nada: ela faz uma
 // pergunta (`CharacterList`) e desenha a resposta. Pedir o banco aqui a faria
 // montar consulta, e no dia em que a lista precisar de um filtro novo a decisão

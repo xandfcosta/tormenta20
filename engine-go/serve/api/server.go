@@ -3,9 +3,11 @@ package api
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"sync"
+
 	"t20engine/app/boards"
 	"t20engine/app/campaign"
 	"t20engine/app/character"
@@ -18,6 +20,7 @@ import (
 	"t20engine/infra/config"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/events"
+	"t20engine/infra/journal"
 	"t20engine/serve/web/table"
 )
 
@@ -44,15 +47,17 @@ type Server struct {
 
 	// log recebe o que um handler não pode responder ao cliente: a causa de um
 	// 500. É campo, e não o `slog` global, para o teste ler o que foi registrado.
-	log      *slog.Logger
-	cfg      config.Config
-	db       *sql.DB
-	queries  *sqlcgen.Queries
-	catalogs *engine.Catalogs       // nulo só na bancada que o desliga de propósito
-	sessions *session.Store         // a fila e a cena de cada sessão, em memória
-	boards   *boards.Store          // os tabuleiros táticos vivos por sessão
-	presence *live.PresenceRegistry // quem está online em cada sala
-	sse      *live.SSEHub           // os leitores SSE por sessão e papel
+	log     *slog.Logger
+	cfg     config.Config
+	db      *sql.DB
+	queries *sqlcgen.Queries
+	// gestureTx é a transação do gesto, uma para o servidor inteiro: todo caso de uso que grava a recebe.
+	gestureTx journal.GestureTx
+	catalogs  *engine.Catalogs       // nulo só na bancada que o desliga de propósito
+	sessions  *session.Store         // a fila e a cena de cada sessão, em memória
+	boards    *boards.Store          // os tabuleiros táticos vivos por sessão
+	presence  *live.PresenceRegistry // quem está online em cada sala
+	sse       *live.SSEHub           // os leitores SSE por sessão e papel
 	// bus é o barramento: o que acontece numa mesa vira notícia tipada, e quem
 	// desenha cena escuta.
 	bus  *events.Bus
@@ -68,10 +73,6 @@ type Server struct {
 	// detector das gravações sem evento (`write_watch_test.go`) vigia todo pedido, inclusive o que um teste
 	// manda direto ao roteador. Em produção fica nulo, e o roteador nem o pendura.
 	watchRequests func(http.Handler) http.Handler
-	// units abre a unidade de trabalho de um gesto: uma transação para a fila, a
-	// ficha e o TABULEIRO juntos (ALE-373, ALE-376). O servidor a guarda porque
-	// mais de um caso de uso a pede.
-	units session.Units
 }
 
 // Aqui moravam o contador `inBackground` e o `WaitForBackground`, que faziam o
@@ -88,6 +89,11 @@ type Server struct {
 // é pior de ler — o `t.TempDir()` falha com "directory not empty", porque o
 // SQLite recria `-wal`/`-shm` depois do `RemoveAll`, e a mensagem fala da
 // LIMPEZA e não do defeito. Trabalho novo em goroutine traz o contador de volta.
+
+// RecordMissingGeneses grava a gênese das fichas de antes do diário. Ver `character.RecordMissingGeneses`.
+func (s *Server) RecordMissingGeneses(ctx context.Context) error {
+	return s.characterPlays().RecordMissingGeneses(ctx)
+}
 
 // SyncLevelChoices situa as escolhas por nível de toda ficha. Ver `character.SyncAllLevelChoices`.
 func (s *Server) SyncLevelChoices(ctx context.Context) error {
@@ -118,22 +124,21 @@ func (s *Server) CloseLiveStreams() {
 //
 // A busca é por sessão VIVA e só as que têm o personagem na fila: avisar mesa
 // que não o tem mandaria todo cliente da casa refazer busca a cada ficha salva.
-//
-// ELE É DO `sheetRules` E MORA NO ARQUIVO DO `Server`, e isso é decisão: ele é
-// metade do mecanismo de serialização de escrita por personagem — a trava, o
-// middleware e o id vêm logo abaixo e são do `Server`. Partir por RECEPTOR
-// partiria em dois arquivos que ninguém lê junto o mecanismo, que é a coisa com
-// uma razão para mudar.
 func (sr sheetRules) characterChanged(ctx context.Context, characterID int64) {
 	// O AVISO PARA AS CENAS DO SERVIDOR é por PERSONAGEM e não por sessão: quem
 	// escuta é o stream da Mesa de quem tem essa ficha aberta, e a busca por
 	// sessão viva abaixo responde outra pergunta — a do hub SSE, que fala com a
 	// sala inteira.
-	sr.bus.Publish(events.CharacterChanged{CharacterID: characterID})
-	for _, sessionID := range sr.sessions.LiveSessionsWithCharacter(ctx, characterID) {
-		sr.sse.Emit(sessionID, "", "character-changed", characterChangedNotice{CharacterID: characterID})
-	}
-	sr.remeasurePieces(ctx, characterID)
+	//
+	// O aviso sai DEPOIS DO COMMIT: o comando da ficha e o da Mesa avisam de dentro do gesto, e quem acorda relê
+	// o banco por outra conexão, que antes do commit ainda vê a ficha velha.
+	journal.AfterCommit(ctx, func() {
+		sr.bus.Publish(events.CharacterChanged{CharacterID: characterID})
+		for _, sessionID := range sr.sessions.LiveSessionsWithCharacter(ctx, characterID) {
+			sr.sse.Emit(sessionID, "", "character-changed", characterChangedNotice{CharacterID: characterID})
+		}
+		sr.remeasurePieces(ctx, characterID)
+	})
 }
 
 // characterChangedNotice é o aviso `character-changed` que vai pelo SSE da sala.
@@ -145,9 +150,9 @@ type characterChangedNotice struct {
 // ligado, a condição posta e o voo sustentado que cai na virada da vez mudam o deslocamento no
 // meio da cena (ALE-654). A ficha só é computada quando há peça dela em algum tabuleiro.
 //
-// QUEM RESPONDE ONDE HÁ PEÇA É O STORE DOS TABULEIROS, e não o da sessão: o aviso da unidade de
-// trabalho sai depois do commit mas DENTRO da trava da sessão, e perguntar a ela ali era pedir a
-// mesma trava duas vezes — o impasse que a primeira versão teve.
+// QUEM RESPONDE ONDE HÁ PEÇA É O STORE DOS TABULEIROS, que guarda as peças. Pela Mesa este método roda
+// no aviso de depois do commit, e ali a trava da sessão já está SOLTA: o `lockedGesture` a solta antes de
+// a transação fechar. Quem mudar essa ordem faz o aviso pedir de novo a trava que o gesto segura.
 //
 // Falha em LOG, e não no gesto: a ficha já foi gravada, e recusar o interruptor porque o mapa não
 // acompanhou desfaria uma coisa certa por causa de outra.
@@ -163,7 +168,7 @@ func (sr sheetRules) remeasurePieces(ctx context.Context, characterID int64) {
 	if len(sessions) == 0 {
 		return
 	}
-	movement, err := boards.MovementOf(ctx, sr.queries, sr.catalogs, characterID)
+	movement, err := boards.MovementOf(ctx, sr.gestureTx.Queries(ctx), sr.catalogs, characterID)
 	if err != nil {
 		slog.Warn("tabuleiro: ficha não medida para as peças", "character_id", characterID, "err", err)
 		return
@@ -178,7 +183,25 @@ func (sr sheetRules) remeasurePieces(ctx context.Context, characterID int64) {
 // NewServer monta o servidor. O banco já chega aberto e migrado pelo `db.Open`;
 // `catalogs` pode ser nulo, e quem depende de regra confere.
 func NewServer(cfg config.Config, database *sql.DB, catalogs *engine.Catalogs) *Server {
-	srv := newServer(cfg, database, catalogs, "")
+	return withBackups(newServer(cfg, database, sqlcgen.New(database), catalogs, ""))
+}
+
+// NewPreparedServer é o `NewServer` do processo de verdade: as consultas saem PREPARADAS, e o SQLite deixa de
+// compilar o SQL a cada chamada — os quatro comandos de um gesto da sessão numa transação foram de ~140 µs
+// para ~80 µs (medido no NVMe). Preparar as 213 consultas custa ~6 ms, e por isso os testes, que montam um
+// servidor por caso, ficam no `NewServer`: pagariam isso milhares de vezes. Que toda consulta prepara contra o
+// esquema migrado prova o `TestEveryQueryPreparesAgainstTheMigratedSchema`, e o e2e sobe este caminho.
+//
+//	srv, err := api.NewPreparedServer(ctx, cfg, database, primeCatalogs())
+func NewPreparedServer(ctx context.Context, cfg config.Config, database *sql.DB, catalogs *engine.Catalogs) (*Server, error) {
+	q, err := sqlcgen.Prepare(ctx, database)
+	if err != nil {
+		return nil, fmt.Errorf("preparar as consultas do banco %s: %w", cfg.DatabasePath, err)
+	}
+	return withBackups(newServer(cfg, database, q, catalogs, "")), nil
+}
+
+func withBackups(srv *Server) *Server {
 	srv.backups = newBackupViews(srv)
 	return srv
 }
@@ -186,8 +209,7 @@ func NewServer(cfg config.Config, database *sql.DB, catalogs *engine.Catalogs) *
 // newServer monta o app sobre um banco. `backupWhen` não vazio é o app sobre um BACKUP aberto para
 // consulta (ver `backupViews`): ele entra aqui, e não depois, porque a cena da Mesa copia o núcleo das
 // cenas ao ser montada, logo abaixo, e a faixa do backup sai desse núcleo.
-func newServer(cfg config.Config, database *sql.DB, catalogs *engine.Catalogs, backupWhen string) *Server {
-	q := sqlcgen.New(database)
+func newServer(cfg config.Config, database *sql.DB, q *sqlcgen.Queries, catalogs *engine.Catalogs, backupWhen string) *Server {
 	// UM barramento para os dois stores e para o servidor: um por store faria
 	// quem escuta juntar as peças de novo.
 	bus := &events.Bus{}
@@ -199,43 +221,32 @@ func newServer(cfg config.Config, database *sql.DB, catalogs *engine.Catalogs, b
 	// mesma conexão, e o que as separa é o motivo de mudar, não o número de
 	// structs.
 	engineOfNow := func() *engine.Catalogs { return srv.catalogs }
-	// A FICHA GRAVADA AVISA: fora da transação, na hora; dentro dela, depois do commit (`touched`).
-	fromSheet := sheetVitals{q: q, catalogs: engineOfNow, touched: func(_ context.Context, characterID int64) {
-		bus.Publish(events.CharacterChanged{CharacterID: characterID})
-	}}
-	// E A UNIDADE MEDE AS PEÇAS de novo, depois do commit: a vez que passa derruba o voo sustentado que
-	// ninguém pagou (ALE-654), e essa gravação não passa pelo funil da cena (`characterChanged`).
-	//
-	// SÓ A UNIDADE, e não o `fromSheet`: ele roda dentro do fluxo do store da sessão, e medir ali
-	// grava o tabuleiro por OUTRA conexão enquanto a da sessão pode segurar a trava do escritor do
-	// SQLite — o aviso do jogador atrasou até o `busy_timeout` e o `TestTheOptionalRuleReachesTheOpenSheet`
-	// mediu. Os gestos da cena já passam pelo funil; a queda do sustentado sai pela unidade.
+	// A TRANSAÇÃO DO GESTO, uma para o servidor inteiro: todo caso de uso que grava a recebe.
+	gestureTx := journal.NewGestureTx(database, q)
+	// A FICHA GRAVADA PELA MESA AVISA DEPOIS DO COMMIT, e mede as peças de novo: quem acorda relê o banco por
+	// outra conexão, e antes do commit leria a ficha velha. O `journal.AfterCommit` roda na hora quando não há
+	// gesto aberto. A remedição é a da vez que passa e derruba o voo sustentado que ninguém pagou (ALE-654),
+	// gravação que não passa pelo funil da cena (`characterChanged`).
 	piecesOf := func(ctx context.Context, characterID int64) {
 		srv.sheetRules().remeasurePieces(ctx, characterID)
 	}
-	// A UNIDADE DE TRABALHO de um gesto da mesa (ALE-373). O contorno dela é do
-	// caso de uso; daqui vai só o que o hospedeiro sabe: como montar as portas
-	// da ficha a partir de um caderno de consultas.
-	units := session.NewUnits(database, q, func(inTx *sqlcgen.Queries, afterCommit func(func())) (live.SheetVitals, live.SheetTurnEffects) {
-		ports := sheetVitals{q: inTx, catalogs: engineOfNow, touched: func(ctx context.Context, characterID int64) {
-			afterCommit(func() {
-				bus.Publish(events.CharacterChanged{CharacterID: characterID})
-				piecesOf(ctx, characterID)
-			})
-		}}
-		return ports, ports
-	})
+	fromSheet := sheetVitals{gestureTx: gestureTx, catalogs: engineOfNow, touched: func(ctx context.Context, characterID int64) {
+		journal.AfterCommit(ctx, func() {
+			bus.Publish(events.CharacterChanged{CharacterID: characterID})
+			piecesOf(ctx, characterID)
+		})
+	}}
 	srv = &Server{
 		liveStreamsClosing: make(chan struct{}),
 		revision:           buildRevision(),
 		cfg:                cfg, db: database, queries: q, catalogs: catalogs, backupWhen: backupWhen,
-		log: slog.Default(),
+		gestureTx: gestureTx,
+		log:       slog.Default(),
 		// Lido UMA vez, no boot: o dígito do endereço vem do `os.Stat`, e
 		// refazê-lo por requisição seria ir ao disco para responder um cabeçalho.
 		book:     openServedBook(cfg),
-		sessions: session.NewStore(session.NewSnapshots(q), units, live.NewUUID, fromSheet, fromSheet, bus),
-		units:    units,
-		boards:   boards.NewStore(boards.NewSnapshots(q), q, live.NewUUID, bus),
+		sessions: session.NewStore(session.NewSnapshots(gestureTx), gestureTx, live.NewUUID, fromSheet, fromSheet, bus),
+		boards:   boards.NewStore(gestureTx, boards.NewSnapshots, live.NewUUID, bus),
 		bus:      bus,
 		presence: live.NewPresenceRegistry(),
 		sse:      live.NewSSEHub(),
@@ -263,15 +274,15 @@ func (s *Server) primeCatalogs(catalogs *engine.Catalogs) {
 }
 
 // boardGestures são os gestos que escrevem no tabuleiro E na fila, e que por
-// isso abrem a unidade de trabalho (ALE-376).
+// isso abrem o gesto, uma transação para os dois (ALE-376).
 func (s *Server) boardGestures() boards.Gestures {
-	return boards.NewGestures(s.boards, s.sessions, s.units, session.NewAccess(s.queries))
+	return boards.NewGestures(s.boards, s.sessions, s.gestureTx, session.NewAccess(s.gestureTx))
 }
 
 // combatRoster diz quem está por trás de uma linha da fila — a ficha, o verbete ou o bloco —, e é montado AQUI só:
 // o golpe e a Mesa (a imunidade às condições) leem a natureza do mesmo leitor.
 func (s *Server) combatRoster() combat.Roster {
-	return combat.NewRoster(s.queries, s.catalogs)
+	return combat.NewRoster(s.gestureTx, s.catalogs)
 }
 
 // combatStrike é o caso de uso de ATACAR.
@@ -303,18 +314,18 @@ func (s *Server) rollDie(faces int) (int, error) {
 // de nada — ela existe abaixo daqui, e quem a usa (esta casa e a cena) a importa
 // direto.
 func (s *Server) initiativeQueue() initiative.Queue {
-	return initiative.NewQueue(s.queries, s.catalogs, s.sessions)
+	return initiative.NewQueue(s.gestureTx, s.catalogs, s.sessions)
 }
 
 // characterBirths é o caso de uso do nascimento, montado com o que o servidor
 // tem — inclusive o `*sql.DB`, porque aqui a TRANSAÇÃO é do caso de uso.
 func (s *Server) characterBirths() character.Births {
-	return character.NewBirths(s.db, s.queries, s.catalogs)
+	return character.NewBirths(s.gestureTx, s.catalogs)
 }
 
 // characterPlays são os gestos da ficha em jogo, montados com o mesmo trio.
 func (s *Server) characterPlays() character.Plays {
-	return character.NewPlays(s.db, s.queries, s.catalogs, s.rollDie)
+	return character.NewPlays(s.gestureTx, s.catalogs, s.rollDie)
 }
 
 // sessionAccess é a TRAVA de quem alcança campanha e sessão, montada com o que
@@ -323,43 +334,48 @@ func (s *Server) characterPlays() character.Plays {
 // campaignCast é o ELENCO de NPCs de uma campanha, montado com a mesma TRAVA
 // que os outros gestos da campanha usam.
 func (s *Server) campaignCast() campaign.Cast {
-	return campaign.NewCast(s.queries, s.sessionAccess(), s.bus)
+	return campaign.NewCast(s.gestureTx, s.sessionAccess(), s.bus)
 }
 
 // campaignDirectory é o acervo de campanhas: quais existem para quem pede.
 func (s *Server) campaignDirectory() campaign.Directory {
-	return campaign.NewDirectory(s.queries)
+	return campaign.NewDirectory(s.gestureTx)
 }
 
-// campaignLifecycle é o ciclo de uma campanha: abrir, renomear, cunhar convite,
-// escolher as regras opcionais. Ele recebe a TRAVA e autoriza sozinho.
+// campaignLifecycle é o ciclo de uma campanha: abrir, renomear, cunhar convite, excluir.
+// Ele recebe a TRAVA e autoriza sozinho.
 func (s *Server) campaignLifecycle() campaign.Lifecycle {
-	return campaign.NewLifecycle(s.db, s.queries, s.sessionAccess(), s.sessionLifecycle(), s.bus)
+	return campaign.NewLifecycle(s.gestureTx, s.sessionAccess(), s.sessionLifecycle(), s.bus)
+}
+
+// campaignRulebook são as regras da campanha: as opcionais, as da mesa e as melhorias da mesa.
+func (s *Server) campaignRulebook() campaign.Rulebook {
+	return campaign.NewRulebook(s.gestureTx, s.sessionAccess(), func() *engine.Catalogs { return s.catalogs }, s.bus)
 }
 
 // campaignSeating senta alguém à mesa: as travas, a cópia do herói e o membro.
 func (s *Server) campaignSeating() campaign.Seating {
-	return campaign.NewSeating(s.db, s.queries, s.bus)
+	return campaign.NewSeating(s.gestureTx, s.bus)
 }
 
 func (s *Server) sessionAccess() session.Access {
-	return session.NewAccess(s.queries)
+	return session.NewAccess(s.gestureTx)
 }
 
 func (s *Server) restParty() rest.Party {
-	return rest.NewParty(s.queries, s.sessions, s.catalogs, s.characterPlays(), s.bus)
+	return rest.NewParty(s.gestureTx, s.sessions, s.catalogs, s.characterPlays(), s.bus)
 }
 
 // sessionLifecycle é o ciclo com TODOS os mapas por sessão do processo: a fila
 // (que ele já tem), os tabuleiros, e a memória efêmera da Mesa. Um mapa que fique
 // fora desta lista sobrevive à sessão que o continha (ALE-377).
 func (s *Server) sessionLifecycle() session.Lifecycle {
-	return session.NewLifecycle(s.db, s.queries, s.sessions, s.bus, s.tableMemory)
+	return session.NewLifecycle(s.gestureTx, s.sessions, s.bus, s.tableMemory)
 }
 
 // sceneCore é montado por chamada e não guardado num campo: são três ponteiros
 // copiados, e um campo daria ao `*Server` mais uma coisa para manter
 // consistente com ele mesmo.
 func (s *Server) sceneCore() sceneCore {
-	return sceneCore{queries: s.queries, catalogs: s.catalogs, book: s.book.address, backupWhen: s.backupWhen}
+	return sceneCore{gestureTx: s.gestureTx, catalogs: s.catalogs, book: s.book.address, backupWhen: s.backupWhen}
 }

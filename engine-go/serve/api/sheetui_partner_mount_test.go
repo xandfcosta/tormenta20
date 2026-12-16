@@ -19,12 +19,12 @@ func TestTheMountThatLeavesTakesTheRiderOff(t *testing.T) {
 		end  func(t *testing.T, f sceneFixture, id int64)
 	}{
 		{"do fim da cena", func(t *testing.T, f sceneFixture, id int64) {
-			if err := rest.NewScopes(f.s.queries, f.s.catalogs).EndScene(context.Background(), app.Caller{ID: f.player}, id); err != nil {
+			if err := rest.NewScopes(f.s.gestureTx, f.s.catalogs).EndScene(context.Background(), app.Caller{ID: f.player}, id); err != nil {
 				t.Fatalf("encerrar a cena: %v", err)
 			}
 		}},
 		{"do descanso", func(t *testing.T, f sceneFixture, id int64) {
-			if err := rest.NewScopes(f.s.queries, f.s.catalogs).EndDay(context.Background(), app.Caller{ID: f.player}, id); err != nil {
+			if err := rest.NewScopes(f.s.gestureTx, f.s.catalogs).EndDay(context.Background(), app.Caller{ID: f.player}, id); err != nil {
 				t.Fatalf("encerrar o dia: %v", err)
 			}
 		}},
@@ -89,7 +89,7 @@ func TestTheMountThatStaysKeepsTheRider(t *testing.T) {
 		if refusal := powerCommand(t, f, id, "monta/"+sacredMountCall+":cavalo", ""); refusal != "" {
 			t.Fatalf("montar a montaria mundana foi recusado: %q", refusal)
 		}
-		if err := rest.NewScopes(f.s.queries, f.s.catalogs).EndScene(context.Background(), app.Caller{ID: f.player}, id); err != nil {
+		if err := rest.NewScopes(f.s.gestureTx, f.s.catalogs).EndScene(context.Background(), app.Caller{ID: f.player}, id); err != nil {
 			t.Fatalf("encerrar a cena: %v", err)
 		}
 		if !riding(t, f, id) {

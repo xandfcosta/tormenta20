@@ -79,6 +79,7 @@ func barbarianAtTheTable(t *testing.T, level int64) (sceneFixture, int64) {
 	}); err != nil {
 		t.Fatalf("empunhar o machado: %v", err)
 	}
+	recordGenesisOf(t, s, id)
 	// O BRADO É ESCOLHIDO, e pelo gesto da ficha e não por um `UPDATE`: ele é um
 	// poder de bárbaro de vaga, e gravar a coluna à mão montaria uma ficha que o
 	// app não sabe produzir.

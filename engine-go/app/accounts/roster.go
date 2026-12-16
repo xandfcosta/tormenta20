@@ -33,24 +33,23 @@ func (r Roster) Delete(ctx context.Context, requester, accountID int64) (int64, 
 	if accountID == requester {
 		return 0, ErrCannotDeleteSelf
 	}
-	tx, err := r.gate.db.BeginTx(ctx, nil)
-	if err != nil {
-		return 0, fmt.Errorf("abrir a transação da exclusão: %w", err)
-	}
-	defer func() { _ = tx.Rollback() }()
-
-	q := r.gate.queries.WithTx(tx)
-	moved, err := q.TransferCampaigns(ctx, sqlcgen.TransferCampaignsParams{
-		NewOwnerId: requester, UpdatedAt: dbvalue.NowISO(), OldOwnerId: accountID,
+	var moved int64
+	err := r.gate.gestureTx.Do(ctx, "apagar a conta", func(ctx context.Context) error {
+		q := r.gate.gestureTx.Queries(ctx)
+		transferred, err := q.TransferCampaigns(ctx, sqlcgen.TransferCampaignsParams{
+			NewOwnerId: requester, UpdatedAt: dbvalue.NowISO(), OldOwnerId: accountID,
+		})
+		if err != nil {
+			return fmt.Errorf("passar as campanhas da conta %d para %d: %w", accountID, requester, err)
+		}
+		moved = transferred
+		if err := q.DeleteUser(ctx, accountID); err != nil {
+			return fmt.Errorf("apagar a conta %d: %w", accountID, err)
+		}
+		return nil
 	})
 	if err != nil {
-		return 0, fmt.Errorf("passar as campanhas da conta %d para %d: %w", accountID, requester, err)
-	}
-	if err := q.DeleteUser(ctx, accountID); err != nil {
-		return 0, fmt.Errorf("apagar a conta %d: %w", accountID, err)
-	}
-	if err := tx.Commit(); err != nil {
-		return 0, fmt.Errorf("fechar a transação da exclusão: %w", err)
+		return 0, err
 	}
 	return moved, nil
 }

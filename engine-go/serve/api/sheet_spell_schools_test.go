@@ -38,6 +38,7 @@ func schoolCaster(t *testing.T, class string) (sceneFixture, int64) {
 	}
 	seedClasse(t, s, id, class, 1)
 	seedMember(t, s, campaignID, id)
+	recordGenesisOf(t, s, id)
 	return sceneFixture{s: s, gm: gm, player: player,
 		campaignID: campaignID, sessionID: sessionID, charID: id}, id
 }

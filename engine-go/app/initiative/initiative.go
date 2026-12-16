@@ -23,7 +23,7 @@ import (
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 )
 
 // Combatant é quem entra na fila com ficha atrás: nome e vitais vivos.
@@ -61,12 +61,12 @@ type EntryRequest struct {
 
 // Roster monta as linhas da fila.
 type Roster struct {
-	queries  *sqlcgen.Queries
-	catalogs *engine.Catalogs
+	gestureTx journal.GestureTx
+	catalogs  *engine.Catalogs
 }
 
-func NewRoster(q *sqlcgen.Queries, catalogs *engine.Catalogs) Roster {
-	return Roster{queries: q, catalogs: catalogs}
+func NewRoster(gestureTx journal.GestureTx, catalogs *engine.Catalogs) Roster {
+	return Roster{gestureTx: gestureTx, catalogs: catalogs}
 }
 
 // Bonus é o bônus de Iniciativa da ficha, pelo motor.
@@ -77,11 +77,11 @@ func (r Roster) Bonus(ctx context.Context, characterID int64) (int64, error) {
 	if r.catalogs == nil {
 		return 0, fmt.Errorf("o catálogo de regras não está carregado")
 	}
-	row, err := r.queries.GetCharacter(ctx, characterID)
+	row, err := r.gestureTx.Queries(ctx).GetCharacter(ctx, characterID)
 	if err != nil {
 		return 0, fmt.Errorf("carregar o personagem %d: %w", characterID, err)
 	}
-	character, err := sheet.LoadAndCompute(ctx, r.queries, r.catalogs, row)
+	character, err := sheet.LoadAndCompute(ctx, r.gestureTx.Queries(ctx), r.catalogs, row)
 	if err != nil {
 		return 0, fmt.Errorf("computar a ficha do personagem %d: %w", characterID, err)
 	}

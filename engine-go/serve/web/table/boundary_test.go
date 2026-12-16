@@ -75,11 +75,14 @@ var permitidos = map[string]bool{
 	// (ALE-344): ele está ABAIXO desta cena e do `serve/api`, então não há ciclo
 	// para desviar — e por isso não há interface. Cinco entradas da porta saíram
 	// com ele. A direção continua legal: quem importa é quem desenha depois.
-	"t20engine/app/session":       true,
-	"t20engine/domain/live":       true, // a fila, a cena e a presença, pela porta
-	"t20engine/domain/book":       true, // o catálogo tipado do bestiário e das condições
-	"t20engine/domain/creature":   true, // o bloco de criatura que o NPC edita
-	"t20engine/infra/db/sqlcgen":  true, // as linhas do banco, pelo `Queries` da porta
+	"t20engine/app/session":      true,
+	"t20engine/domain/live":      true, // a fila, a cena e a presença, pela porta
+	"t20engine/domain/book":      true, // o catálogo tipado do bestiário e das condições
+	"t20engine/domain/creature":  true, // o bloco de criatura que o NPC edita
+	"t20engine/infra/db/sqlcgen": true, // as linhas do banco, pelo caderno do `GestureTx` da porta
+	// A transação do gesto, pela `Deps`: a cena só NOMEIA o tipo para declará-lo na porta, e quem monta o
+	// entrega. Ela está abaixo de todas as cenas, então não há ciclo a desviar.
+	"t20engine/infra/journal":     true,
 	"t20engine/domain/engine":     true, // a medição de área e a ficha computada
 	"t20engine/domain/sheet":      true, // o `LoadAndCompute` que dá a Defesa do Grupo
 	"t20engine/infra/events":      true, // o barramento, para o stream saber o que houve

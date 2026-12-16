@@ -3,9 +3,10 @@ package api
 import (
 	"net/http"
 	"strconv"
-	"t20engine/infra/events"
 	"testing"
 	"time"
+
+	"t20engine/infra/events"
 )
 
 func TestSheetCommandNotifiesListeners(t *testing.T) {

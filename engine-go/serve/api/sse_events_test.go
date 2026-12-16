@@ -5,9 +5,10 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
-	"t20engine/domain/live"
 	"testing"
 	"time"
+
+	"t20engine/domain/live"
 )
 
 // O ENDPOINT SSE de ponta a ponta.
