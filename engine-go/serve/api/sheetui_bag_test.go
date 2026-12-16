@@ -107,6 +107,7 @@ func itemSemeia(t *testing.T, f sceneFixture, id int64, catalog, name string, eq
 	if err != nil {
 		t.Fatalf("semear o item %q: %v", name, err)
 	}
+	restartStartedTimelineOf(t, f.s, id)
 	return item.ID
 }
 

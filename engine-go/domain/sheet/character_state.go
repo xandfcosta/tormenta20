@@ -112,3 +112,8 @@ func rowsOf[Row any](s CharacterState, table string) ([]Row, error) {
 func (s CharacterState) WildShapes() ([]sqlcgen.CharacterWildShape, error) {
 	return rowsOf[sqlcgen.CharacterWildShape](s, "character_wild_shape")
 }
+
+// Spells é o grimório: as magias que o personagem conhece.
+func (s CharacterState) Spells() ([]sqlcgen.CharacterSpell, error) {
+	return rowsOf[sqlcgen.CharacterSpell](s, "character_spells")
+}
