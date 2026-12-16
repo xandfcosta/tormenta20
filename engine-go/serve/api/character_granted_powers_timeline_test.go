@@ -34,3 +34,19 @@ func TestTheGrantedPowersChangeAsASetWithAFact(t *testing.T) {
 		t.Fatalf("a linha do tempo tem\n%v\nwant\n%v", kinds, want)
 	}
 }
+
+// O CONJUNTO IGUAL CONTINUA IGUAL quando os ids cruzam uma casa decimal: a ficha refeita guarda a linha pela chave
+// em texto, que poria o id 10 antes do 9, e a ordem lida tem de ser a da concessão.
+func TestTheSameGrantedPowersAcrossADigitAreNotAFact(t *testing.T) {
+	f := newSceneFixture(t)
+	inGesture := playerGestureOf(t, f)
+	powers := []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"}
+	set := func(ctx context.Context) error {
+		return sheet.SetGrantedPowers(ctx, f.s.gestureTx.Queries(ctx), f.charID, powers)
+	}
+	inGesture("conceder doze", set)
+	inGesture("os mesmos doze", set)
+	if kinds := timelineKindsOf(t, f); !slices.Equal(kinds, []string{"character-genesis", "granted-powers-set"}) {
+		t.Fatalf("conceder os mesmos doze virou fato de novo, então a ordem lida não é a da concessão: %v", kinds)
+	}
+}

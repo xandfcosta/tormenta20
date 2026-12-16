@@ -1,6 +1,7 @@
 package sheet
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -121,4 +122,12 @@ func (s CharacterState) Spells() ([]sqlcgen.CharacterSpell, error) {
 // Expertises são as perícias da ficha, as do livro e as inventadas.
 func (s CharacterState) Expertises() ([]sqlcgen.CharacterExpertise, error) {
 	return rowsOf[sqlcgen.CharacterExpertise](s, "character_expertises")
+}
+
+// GrantedPowers são os poderes concedidos da ficha, na ordem em que foram concedidos (a do id): a chave em texto
+// poria o 10 antes do 9.
+func (s CharacterState) GrantedPowers() ([]sqlcgen.CharacterGrantedPower, error) {
+	powers, err := rowsOf[sqlcgen.CharacterGrantedPower](s, "character_granted_powers")
+	slices.SortFunc(powers, func(a, b sqlcgen.CharacterGrantedPower) int { return cmp.Compare(a.ID, b.ID) })
+	return powers, err
 }

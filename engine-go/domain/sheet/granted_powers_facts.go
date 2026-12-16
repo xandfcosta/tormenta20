@@ -48,9 +48,17 @@ func SetGrantedPowers(ctx context.Context, q *sqlcgen.Queries, characterID int64
 			chosen = append(chosen, power)
 		}
 	}
-	held, err := q.ListCharacterGrantedPowers(ctx, characterID)
+	state, err := loadCharacterState(ctx, q, characterID)
 	if err != nil {
-		return fmt.Errorf("ler os poderes concedidos da ficha %d: %w", characterID, err)
+		return err
+	}
+	granted, err := state.GrantedPowers()
+	if err != nil {
+		return err
+	}
+	held := make([]string, len(granted))
+	for i, power := range granted {
+		held[i] = power.Powerid
 	}
 	if slices.Equal(held, chosen) {
 		return nil
@@ -63,5 +71,5 @@ func SetGrantedPowers(ctx context.Context, q *sqlcgen.Queries, characterID int64
 	for i, power := range chosen {
 		fact.Powers = append(fact.Powers, GrantedPower{ID: next + int64(i), PowerID: power})
 	}
-	return recordCharacterFacts(ctx, q, characterID, fact)
+	return state.record(ctx, q, fact)
 }
