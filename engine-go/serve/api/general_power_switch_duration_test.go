@@ -25,6 +25,7 @@ func turnSwitchOn(t *testing.T, s *Server, id int64, flag string) {
 	}); err != nil {
 		t.Fatalf("ligar %s: %v", flag, err)
 	}
+	restartStartedTimelineOf(t, s, id)
 }
 
 // A vez que passa desliga o que valia só nela. O que vale "até o próximo turno" só sai quando a vez volta

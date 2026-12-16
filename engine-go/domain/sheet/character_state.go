@@ -198,3 +198,34 @@ func (s CharacterState) ActiveConditions() ([]string, error) {
 	}
 	return conditions, err
 }
+
+// ConditionalsOn são os situacionais ligados na ficha, em ordem da chave deles.
+func (s CharacterState) ConditionalsOn() ([]string, error) {
+	rows, err := rowsOf[sqlcgen.CharacterConditional](s, "character_conditionals")
+	on := make([]string, len(rows))
+	for i, row := range rows {
+		on[i] = row.Conditionalid
+	}
+	slices.Sort(on)
+	return on, err
+}
+
+// PowerUses são as contas de uso dos poderes, por poder e duração.
+func (s CharacterState) PowerUses() ([]sqlcgen.CharacterPowerUse, error) {
+	uses, err := rowsOf[sqlcgen.CharacterPowerUse](s, "character_power_uses")
+	slices.SortFunc(uses, func(a, b sqlcgen.CharacterPowerUse) int {
+		return cmp.Or(cmp.Compare(a.Powerid, b.Powerid), cmp.Compare(a.Scope, b.Scope))
+	})
+	return uses, err
+}
+
+// StandingStances são as posturas em pé, pela bandeira, em ordem dela.
+func (s CharacterState) StandingStances() ([]string, error) {
+	rows, err := rowsOf[sqlcgen.CharacterStance](s, "character_stances")
+	flags := make([]string, len(rows))
+	for i, row := range rows {
+		flags[i] = row.Flag
+	}
+	slices.Sort(flags)
+	return flags, err
+}
