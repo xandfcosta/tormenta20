@@ -57,8 +57,16 @@ func (b Births) Create(
 				return fmt.Errorf("gravar a raça %q: %w", race, err)
 			}
 		}
-		if err := sheet.SaveTableChoices(ctx, q, id, sheet.TableChoices{GrantedPowers: body.GodPowers}); err != nil {
-			return err
+		// Os poderes concedidos entram direto, e não pelo SaveTableChoices: o fato dele começaria a linha do tempo
+		// antes do nascimento, que só se grava como o primeiro.
+		if body.GodPowers != nil {
+			for _, power := range *body.GodPowers {
+				if err := q.AddCharacterGrantedPower(ctx, sqlcgen.AddCharacterGrantedPowerParams{
+					Characterid: id, Powerid: power,
+				}); err != nil {
+					return fmt.Errorf("gravar o poder concedido %q: %w", power, err)
+				}
+			}
 		}
 		for _, c := range body.Classes {
 			for range c.Level {

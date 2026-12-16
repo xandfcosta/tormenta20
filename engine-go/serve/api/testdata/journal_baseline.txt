@@ -4,11 +4,8 @@
 POST /campanhas/{id}/melhorias-da-mesa/gravar grava characters.linha sem um fato no mesmo commit
 POST /campanhas/{id}/melhorias-da-mesa/{id}/excluir grava characters.linha sem um fato no mesmo commit
 POST /campanhas/{id}/regras/carga grava characters.linha sem um fato no mesmo commit
-POST /campanhas/{id}/regras-da-mesa/gravar grava character_granted_powers.linha sem um fato no mesmo commit
 POST /campanhas/{id}/regras-da-mesa/gravar grava characters.linha sem um fato no mesmo commit
-POST /campanhas/{id}/regras-da-mesa/{id}/excluir grava character_granted_powers.linha sem um fato no mesmo commit
 POST /campanhas/{id}/regras-da-mesa/{id}/excluir grava characters.linha sem um fato no mesmo commit
-POST /campanhas/{id}/regras-da-mesa/{id}/ligar grava character_granted_powers.linha sem um fato no mesmo commit
 POST /campanhas/{id}/regras-da-mesa/{id}/ligar grava characters.linha sem um fato no mesmo commit
 POST /campanhas/{id}/regras-da-mesa/regra-que-sumiu/excluir grava characters.linha sem um fato no mesmo commit
 POST /campanhas/{id}/regras-da-mesa/regra-que-sumiu/ligar grava characters.linha sem um fato no mesmo commit
@@ -91,7 +88,6 @@ POST /personagens/{id}/poderes/devocao/bem grava character_level_choices.linha s
 POST /personagens/{id}/poderes/devocao/bem grava characters.linha sem um fato no mesmo commit
 POST /personagens/{id}/poderes/devocao/khalmyr grava character_level_choices.linha sem um fato no mesmo commit
 POST /personagens/{id}/poderes/devocao/khalmyr grava characters.linha sem um fato no mesmo commit
-POST /personagens/{id}/poderes/devocao/nenhum grava character_granted_powers.linha sem um fato no mesmo commit
 POST /personagens/{id}/poderes/devocao/nenhum grava characters.linha sem um fato no mesmo commit
 POST /personagens/{id}/poderes/devocao/panteao grava character_level_choices.linha sem um fato no mesmo commit
 POST /personagens/{id}/poderes/devocao/panteao grava characters.linha sem um fato no mesmo commit
@@ -99,7 +95,6 @@ POST /personagens/{id}/poderes/devocao/tauron grava character_level_choices.linh
 POST /personagens/{id}/poderes/devocao/tauron grava characters.linha sem um fato no mesmo commit
 POST /personagens/{id}/poderes/devocao/tenebra grava character_level_choices.linha sem um fato no mesmo commit
 POST /personagens/{id}/poderes/devocao/tenebra grava characters.linha sem um fato no mesmo commit
-POST /personagens/{id}/poderes/devocao/valkaria grava character_granted_powers.linha sem um fato no mesmo commit
 POST /personagens/{id}/poderes/devocao/valkaria grava characters.linha sem um fato no mesmo commit
 POST /personagens/{id}/poderes/devocao/wynna grava characters.linha sem um fato no mesmo commit
 POST /personagens/{id}/poderes/escolha/class.arcanista.especialista-em-escola/ilusao grava character_level_choices.linha sem um fato no mesmo commit
@@ -205,16 +200,6 @@ POST /personagens/{id}/poderes/origem/origin-capanga-poder-poder-de-combate-esco
 POST /personagens/{id}/poderes/origem/origin-capanga-poder-poder-de-combate-escolha/poder/bloqueio-com-escudo grava characters.linha sem um fato no mesmo commit
 POST /personagens/{id}/poderes/origem/origin-soldado-pericia-fortitude grava character_level_choices.linha sem um fato no mesmo commit
 POST /personagens/{id}/poderes/origem/origin-soldado-pericia-fortitude grava characters.linha sem um fato no mesmo commit
-POST /personagens/{id}/poderes/poder-concedido/coragem-total grava character_granted_powers.linha sem um fato no mesmo commit
-POST /personagens/{id}/poderes/poder-concedido/coragem-total grava characters.linha sem um fato no mesmo commit
-POST /personagens/{id}/poderes/poder-concedido/dom-da-verdade grava character_granted_powers.linha sem um fato no mesmo commit
-POST /personagens/{id}/poderes/poder-concedido/dom-da-verdade grava characters.linha sem um fato no mesmo commit
-POST /personagens/{id}/poderes/poder-concedido/espada-justiceira grava character_granted_powers.linha sem um fato no mesmo commit
-POST /personagens/{id}/poderes/poder-concedido/espada-justiceira grava characters.linha sem um fato no mesmo commit
-POST /personagens/{id}/poderes/poder-concedido/sangue-de-ferro grava character_granted_powers.linha sem um fato no mesmo commit
-POST /personagens/{id}/poderes/poder-concedido/sangue-de-ferro grava characters.linha sem um fato no mesmo commit
-POST /personagens/{id}/poderes/poder-concedido/zumbificar grava character_granted_powers.linha sem um fato no mesmo commit
-POST /personagens/{id}/poderes/poder-concedido/zumbificar grava characters.linha sem um fato no mesmo commit
 POST /personagens/{id}/poderes/raca/humano-versatil/Adestramento grava character_level_choices.linha sem um fato no mesmo commit
 POST /personagens/{id}/poderes/raca/humano-versatil/Adestramento grava characters.linha sem um fato no mesmo commit
 POST /personagens/{id}/poderes/raca/humano-versatil/Atletismo grava characters.linha sem um fato no mesmo commit

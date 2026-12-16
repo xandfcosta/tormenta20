@@ -232,9 +232,6 @@ SELECT powerId FROM character_granted_powers WHERE characterId = ? ORDER BY id;
 -- name: AddCharacterGrantedPower :exec
 INSERT OR IGNORE INTO character_granted_powers (characterId, powerId) VALUES (?, ?);
 
--- name: ClearCharacterGrantedPowers :exec
-DELETE FROM character_granted_powers WHERE characterId = ?;
-
 -- name: ListGrantedPowersByCharacters :many
 -- The batch read: the party pools need them, because a granted power can move
 -- the PM (Bencao do Mana).

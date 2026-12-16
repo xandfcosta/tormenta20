@@ -149,15 +149,6 @@ func (q *Queries) CampaignTallies(ctx context.Context) ([]CampaignTalliesRow, er
 	return items, nil
 }
 
-const clearCharacterGrantedPowers = `-- name: ClearCharacterGrantedPowers :exec
-DELETE FROM character_granted_powers WHERE characterId = ?
-`
-
-func (q *Queries) ClearCharacterGrantedPowers(ctx context.Context, characterid int64) error {
-	_, err := q.exec(ctx, q.clearCharacterGrantedPowersStmt, clearCharacterGrantedPowers, characterid)
-	return err
-}
-
 const clearIgnoredRulesForCampaign = `-- name: ClearIgnoredRulesForCampaign :exec
 DELETE FROM campaign_ignored_rules WHERE campaignId = ?
 `

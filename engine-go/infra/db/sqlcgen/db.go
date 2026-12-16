@@ -42,9 +42,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.campaignTalliesStmt, err = db.PrepareContext(ctx, campaignTallies); err != nil {
 		return nil, fmt.Errorf("error preparing query CampaignTallies: %w", err)
 	}
-	if q.clearCharacterGrantedPowersStmt, err = db.PrepareContext(ctx, clearCharacterGrantedPowers); err != nil {
-		return nil, fmt.Errorf("error preparing query ClearCharacterGrantedPowers: %w", err)
-	}
 	if q.clearIgnoredRulesForCampaignStmt, err = db.PrepareContext(ctx, clearIgnoredRulesForCampaign); err != nil {
 		return nil, fmt.Errorf("error preparing query ClearIgnoredRulesForCampaign: %w", err)
 	}
@@ -561,11 +558,6 @@ func (q *Queries) Close() error {
 	if q.campaignTalliesStmt != nil {
 		if cerr := q.campaignTalliesStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing campaignTalliesStmt: %w", cerr)
-		}
-	}
-	if q.clearCharacterGrantedPowersStmt != nil {
-		if cerr := q.clearCharacterGrantedPowersStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing clearCharacterGrantedPowersStmt: %w", cerr)
 		}
 	}
 	if q.clearIgnoredRulesForCampaignStmt != nil {
@@ -1418,7 +1410,6 @@ type Queries struct {
 	appendFactStmt                        *sql.Stmt
 	callerCharacterInCampaignStmt         *sql.Stmt
 	campaignTalliesStmt                   *sql.Stmt
-	clearCharacterGrantedPowersStmt       *sql.Stmt
 	clearIgnoredRulesForCampaignStmt      *sql.Stmt
 	countItemDosesStmt                    *sql.Stmt
 	createAccountInviteStmt               *sql.Stmt
@@ -1592,7 +1583,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		appendFactStmt:                        q.appendFactStmt,
 		callerCharacterInCampaignStmt:         q.callerCharacterInCampaignStmt,
 		campaignTalliesStmt:                   q.campaignTalliesStmt,
-		clearCharacterGrantedPowersStmt:       q.clearCharacterGrantedPowersStmt,
 		clearIgnoredRulesForCampaignStmt:      q.clearIgnoredRulesForCampaignStmt,
 		countItemDosesStmt:                    q.countItemDosesStmt,
 		createAccountInviteStmt:               q.createAccountInviteStmt,

@@ -274,7 +274,9 @@ func TestTheCopyKeepsTheGrantedPowers(t *testing.T) {
 	campaignID := seedCampaign(t, s, owner)
 	draftID := seedCharacterAtLevel(t, s, owner, "Devota", "Clérigo", 1, 0, 0)
 	chosen := []string{"dom-da-verdade", "coragem-total"}
-	if err := sheet.SaveTableChoices(ctx, s.queries, draftID, sheet.TableChoices{GrantedPowers: &chosen}); err != nil {
+	if err := s.gestureTx.Do(ctx, "escolher os poderes concedidos", func(ctx context.Context) error {
+		return sheet.SetGrantedPowers(ctx, s.gestureTx.Queries(ctx), draftID, chosen)
+	}); err != nil {
 		t.Fatal(err)
 	}
 

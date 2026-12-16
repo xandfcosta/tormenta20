@@ -193,6 +193,7 @@ var factCoverage = map[string]map[string][]string{
 	"dose-returned":            {"character_item_doses": nil, "characters": {"updatedAt"}},
 	"wild-shape-taken":         {"character_wild_shape": nil, "character_wild_shape_primal": nil, "characters": {"updatedAt"}},
 	"wild-shape-left":          {"character_wild_shape": nil, "character_wild_shape_primal": nil, "characters": {"updatedAt"}},
+	"granted-powers-set":       {"character_granted_powers": nil, "characters": {"updatedAt"}},
 	"spell-learned":            {"character_spells": nil, "characters": {"updatedAt"}},
 	"spell-forgotten":          {"character_spells": nil, "characters": {"updatedAt"}},
 	"spell-memorized":          {"character_spells": {"prepared"}, "characters": {"updatedAt"}},
