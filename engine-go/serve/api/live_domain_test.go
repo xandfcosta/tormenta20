@@ -424,6 +424,7 @@ func seedEffect(t *testing.T, s *Server, charID int64, catalogID, scope string) 
 	}); err != nil {
 		t.Fatalf("seed effect %q/%q: %v", catalogID, scope, err)
 	}
+	restartStartedTimelineOf(t, s, charID)
 }
 
 func effectScopes(t *testing.T, s *Server, charID int64) []string {

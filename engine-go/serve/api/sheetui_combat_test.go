@@ -41,6 +41,7 @@ func seedEfeitoCondicional(t *testing.T, s *Server, id int64, howMuch int) {
 	if err != nil {
 		t.Fatalf("semear o efeito condicional: %v", err)
 	}
+	restartStartedTimelineOf(t, s, id)
 }
 func fighterFixture(t *testing.T) (sceneFixture, int64) {
 	t.Helper()
