@@ -226,8 +226,9 @@ func SetPowerChoices(ctx context.Context, q *sqlcgen.Queries, characterID int64,
 }
 
 // PlaceLevelChoices acerta as escolhas com o `PlanLevelRows`: cria as automáticas que faltam, apaga as que
-// sobram e põe cada escolha no nível dela. Roda depois de todo gesto que muda classe, nível ou escolha, e no boot;
-// a ficha que já está situada não ganha fato.
+// sobram e põe cada escolha no nível dela. Roda na transação de todo gesto que muda classe, nível ou escolha, e no
+// boot, que a re-situa em toda ficha: a conta precisa do catálogo, que não mora em SQL, e é ela que leva uma
+// correção do catálogo às automáticas guardadas. A ficha que já está situada não ganha fato.
 func PlaceLevelChoices(ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, row sqlcgen.Character) error {
 	dto, err := Load(ctx, q, cat, row)
 	if err != nil {

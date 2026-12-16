@@ -13,7 +13,7 @@ func (p Plays) ApplyLevelSwap(ctx context.Context, row sqlcgen.Character, swap s
 		if err := sheet.ApplyLevelSwap(ctx, q, row.ID, swap); err != nil {
 			return err
 		}
-		return syncLevelChoices(ctx, q, p.catalogs, row)
+		return sheet.PlaceLevelChoices(ctx, q, p.catalogs, row)
 	})
 }
 
@@ -23,6 +23,6 @@ func (p Plays) LowerLastLevel(ctx context.Context, row sqlcgen.Character, loss s
 		if err := sheet.LowerLevel(ctx, q, row.ID, loss); err != nil {
 			return err
 		}
-		return syncLevelChoices(ctx, q, p.catalogs, row)
+		return sheet.PlaceLevelChoices(ctx, q, p.catalogs, row)
 	})
 }

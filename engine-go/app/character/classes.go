@@ -41,7 +41,7 @@ func (p Plays) EnterClass(ctx context.Context, row sqlcgen.Character, class stri
 		if err := sheet.EnterClass(ctx, q, row.ID, class, total+1); err != nil {
 			return err
 		}
-		return syncLevelChoices(ctx, q, p.catalogs, row)
+		return sheet.PlaceLevelChoices(ctx, q, p.catalogs, row)
 	})
 	if err != nil {
 		return err
@@ -86,6 +86,6 @@ func (p Plays) LeaveClass(ctx context.Context, row sqlcgen.Character, class stri
 		if err := sheet.LeaveClass(ctx, q, row.ID, class, total-1); err != nil {
 			return err
 		}
-		return syncLevelChoices(ctx, q, p.catalogs, row)
+		return sheet.PlaceLevelChoices(ctx, q, p.catalogs, row)
 	})
 }

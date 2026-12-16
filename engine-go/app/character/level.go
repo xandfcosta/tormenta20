@@ -56,6 +56,6 @@ func (p Plays) LevelClass(
 		if err := sheet.SetClassLevel(ctx, q, row.ID, class, currentLevel, level, total); err != nil {
 			return err
 		}
-		return syncLevelChoices(ctx, q, p.catalogs, row)
+		return sheet.PlaceLevelChoices(ctx, q, p.catalogs, row)
 	})
 }
