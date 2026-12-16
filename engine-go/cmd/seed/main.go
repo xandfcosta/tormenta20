@@ -209,6 +209,9 @@ func main() {
 	if err := seedCampaignCopy(database); err != nil {
 		log.Fatalf("copy: %v", err)
 	}
+	if err := recordSeedGeneses(database); err != nil {
+		log.Fatalf("gênese da semente: %v", err)
+	}
 	script, err := dump(database)
 	if err != nil {
 		log.Fatalf("dump: %v", err)

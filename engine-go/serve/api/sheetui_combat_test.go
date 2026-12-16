@@ -55,16 +55,17 @@ func fighterFixture(t *testing.T) (sceneFixture, int64) {
 		t.Fatalf("semear o combatente: %v", err)
 	}
 	seedClasse(t, f.s, id, "Guerreiro", 3)
-	arrangePools(t, f.s, id, func(pools sheet.Pools) (sheet.Pools, error) {
-		pools.HpCurrent, pools.MpCurrent = pools.HpMax, pools.MpMax
-		return pools, nil
-	})
 	seedPericia(t, f.s, id, "Luta", "strength", true)
 	seedPericia(t, f.s, id, "Pontaria", "dexterity", false)
 	seedPericia(t, f.s, id, "Fortitude", "constitution", false)
 	seedPericia(t, f.s, id, "Reflexos", "dexterity", false)
 	seedPericia(t, f.s, id, "Vontade", "wisdom", false)
 	seedMember(t, f.s, f.campaignID, id)
+	recordGenesisOf(t, f.s, id)
+	arrangePools(t, f.s, id, func(pools sheet.Pools) (sheet.Pools, error) {
+		pools.HpCurrent, pools.MpCurrent = pools.HpMax, pools.MpMax
+		return pools, nil
+	})
 	return f, id
 }
 

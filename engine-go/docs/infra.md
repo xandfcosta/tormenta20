@@ -308,7 +308,7 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   do jogo (a condição marcada, a forma selvagem desfeita, o dano como ficou), e as tabelas são a
   projeção dele; ele não se tira das linhas que o gesto gravou (o porquê está
   no APRENDIZADOS.md). A gênese é a ficha inteira, linha a linha, lida das
-  tabelas pela transação do gesto (`db.CharacterRows`), e por isso o fato da
+  tabelas pela transação do gesto (`db.CharacterRows`), e o fato da
   ficha só se grava DENTRO de um gesto: fora dele, o `domain/sheet` recusa,
   e o `TestNoRouteRecordsASheetFactOutsideAGesture` acusa pelo grafo de
   chamadas a rota que chegaria lá sem gesto.
@@ -372,13 +372,17 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   guardas das partes (`TestEverySessionPartIsInTheGoldenTimeline`,
   `TestEveryBoardPartIsInTheGoldenTimeline`) reprovam a parte que ficar sem
   passo. A máquina das partes é o `infra/parts`.
-- **A gênese é preguiçosa**: a primeira gravação de uma linha do tempo leva
-  antes o estado inteiro dela (`journal.Append`). Nenhuma migração preenche o
-  diário. A aba aberta depois do diário é a exceção natural: abrir é a
-  primeira gravação dela. A ficha também: o nascimento e a cópia ao entrar na
-  campanha gravam o fato deles (`sheet.RecordBirth`, `sheet.RecordCopy`), com
-  a ficha inteira lida de volta no mesmo gesto, e a preguiçosa fica para a
-  ficha que nasceu antes do diário.
+- **A gênese da sessão é preguiçosa**: a primeira gravação dela leva antes o
+  estado inteiro (`journal.Append`). A aba aberta depois do diário é a exceção
+  natural: abrir é a primeira gravação dela.
+- **A ficha começa por um fato explícito**: o nascimento e a cópia ao entrar
+  na campanha gravam o fato deles (`sheet.RecordBirth`, `sheet.RecordCopy`),
+  com a ficha inteira lida de volta no mesmo gesto, e a ficha de antes do
+  diário ganha a gênese no boot (`character.RecordMissingGeneses`, antes da
+  situação das escolhas de nível, que grava fato). Por isso o fato sobre a
+  ficha sem linha do tempo recusa: ela escapou dos três, e uma gênese gravada
+  ali a esconderia. Na bancada, a ficha semeada crua ganha a gênese pelo
+  `recordGenesisOf` depois da última escrita crua.
 - **Quem fez sai da borda**: o `withUser` do `serve/api` põe a conta no
   contexto do pedido e, pelo `journal.WithActor`, no do diário. O caso de uso
   não recebe a conta por parâmetro. Trabalho de fundo grava fato sem autor.

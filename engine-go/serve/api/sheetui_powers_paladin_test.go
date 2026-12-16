@@ -35,12 +35,13 @@ func paladinWithCharisma(t *testing.T, level int64) (sceneFixture, int64) {
 		t.Fatalf("semear a paladina: %v", err)
 	}
 	seedClasse(t, f.s, id, "Paladino", level)
+	seedMember(t, f.s, f.campaignID, id)
+	f.charID = id
+	recordGenesisOf(t, f.s, id)
 	arrangePools(t, f.s, id, func(pools sheet.Pools) (sheet.Pools, error) {
 		pools.HpCurrent, pools.MpCurrent = pools.HpMax, pools.MpMax
 		return pools, nil
 	})
-	seedMember(t, f.s, f.campaignID, id)
-	f.charID = id
 	return f, id
 }
 

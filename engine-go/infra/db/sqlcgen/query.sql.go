@@ -2891,6 +2891,35 @@ func (q *Queries) ListCharacterIDs(ctx context.Context) ([]int64, error) {
 	return items, nil
 }
 
+const listCharacterIDsWithoutTimeline = `-- name: ListCharacterIDsWithoutTimeline :many
+SELECT id FROM characters
+WHERE id NOT IN (SELECT characterId FROM facts WHERE characterId IS NOT NULL)
+ORDER BY id ASC
+`
+
+func (q *Queries) ListCharacterIDsWithoutTimeline(ctx context.Context) ([]int64, error) {
+	rows, err := q.query(ctx, q.listCharacterIDsWithoutTimelineStmt, listCharacterIDsWithoutTimeline)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listCharacterPowerUses = `-- name: ListCharacterPowerUses :many
 SELECT powerId, scope, used FROM character_power_uses
 WHERE characterId = ? ORDER BY powerId, scope

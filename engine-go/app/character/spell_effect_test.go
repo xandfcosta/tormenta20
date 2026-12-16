@@ -42,7 +42,14 @@ func sheetWithoutEffects(t *testing.T) (*sqlcgen.Queries, journal.GestureTx, int
 	if err != nil {
 		t.Fatalf("criar a ficha: %v", err)
 	}
-	return q, journal.NewGestureTx(database, q), id
+	gestureTx := journal.NewGestureTx(database, q)
+	// A ficha criada crua é a de antes do diário: ela ganha a gênese, como o boot a grava.
+	if err := gestureTx.Do(t.Context(), "gravar a gênese", func(ctx context.Context) error {
+		return sheet.RecordGenesis(ctx, gestureTx.Queries(ctx), id)
+	}); err != nil {
+		t.Fatalf("gravar a gênese da ficha %d: %v", id, err)
+	}
+	return q, gestureTx, id
 }
 
 // effectsOf são as linhas em vigor da ficha como a ficha as lê.

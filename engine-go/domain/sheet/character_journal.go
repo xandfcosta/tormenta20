@@ -10,11 +10,11 @@ import (
 )
 
 // recordCharacterFacts grava os fatos na linha do tempo do personagem e as mudanças de linha deles nas tabelas da
-// ficha, na transação do gesto: o fato e a projeção que ele explica saem no mesmo commit. A primeira vez, a
-// gênese leva a ficha inteira como estava, lida pela mesma transação.
+// ficha, na transação do gesto: o fato e a projeção que ele explica saem no mesmo commit. Fora de gesto ela recusa,
+// porque o fato sairia num commit e a ficha em outro.
 //
-// Fora de gesto ela recusa: sem a transação, a gênese leria por outra conexão, e o fato sairia num commit e a
-// ficha em outro.
+// A ficha sem linha do tempo também recusa: toda ficha começa pelo nascimento, pela cópia ou, se é de antes do
+// diário, pela gênese que o boot grava. Uma gênese gravada aqui esconderia a ficha que escapou desses três.
 func recordCharacterFacts(ctx context.Context, q *sqlcgen.Queries, characterID int64, facts ...characterFact) error {
 	if len(facts) == 0 {
 		return nil
@@ -24,15 +24,15 @@ func recordCharacterFacts(ctx context.Context, q *sqlcgen.Queries, characterID i
 		return fmt.Errorf("o fato %s da ficha %d pede um gesto aberto (journal.GestureTx.Do)", facts[0].FactKind(),
 			characterID)
 	}
-	genesis := func() (journal.Fact, error) {
-		rows, err := db.CharacterRows(ctx, conn, characterID)
-		return CharacterGenesis{Rows: rows}, err
+	noTimeline := func() (journal.Fact, error) {
+		return nil, fmt.Errorf("a ficha %d não tem linha do tempo, e o fato %s só se grava depois do nascimento, da "+
+			"cópia ou da gênese do boot", characterID, facts[0].FactKind())
 	}
 	recorded := make([]journal.Fact, len(facts))
 	for i, fact := range facts {
 		recorded[i] = fact
 	}
-	recordedAt, err := journal.Append(ctx, q, journal.CharacterTimeline(characterID), genesis, recorded...)
+	recordedAt, err := journal.Append(ctx, q, journal.CharacterTimeline(characterID), noTimeline, recorded...)
 	if err != nil {
 		return err
 	}
@@ -49,6 +49,13 @@ func recordCharacterFacts(ctx context.Context, q *sqlcgen.Queries, characterID i
 // algum ele recusa: o Append gravaria a gênese só na linha vazia, e o nascimento sumiria sem ninguém saber.
 func RecordBirth(ctx context.Context, q *sqlcgen.Queries, characterID int64) error {
 	return recordTheStart(ctx, q, characterID, func(rows []db.CharacterRow) journal.Fact { return CharacterBorn{Rows: rows} })
+}
+
+// RecordGenesis grava a gênese da ficha que existia antes do diário: a ficha inteira como está, lida pela
+// transação do gesto. Quem a chama é o boot (`character.RecordMissingGeneses`), uma vez por ficha sem linha do
+// tempo; as que nascem ou são copiadas começam pelo fato delas.
+func RecordGenesis(ctx context.Context, q *sqlcgen.Queries, characterID int64) error {
+	return recordTheStart(ctx, q, characterID, func(rows []db.CharacterRow) journal.Fact { return CharacterGenesis{Rows: rows} })
 }
 
 // RecordCopy grava a cópia da ficha que entrou na campanha, como o RecordBirth grava o nascimento.
@@ -68,7 +75,7 @@ func recordTheStart(
 		return err
 	}
 	if recorded != 0 {
-		return fmt.Errorf("a ficha %d já tem %d fatos, e o nascimento ou a cópia só se grava como o primeiro",
+		return fmt.Errorf("a ficha %d já tem %d fatos, e o nascimento, a cópia ou a gênese só se grava como o primeiro",
 			characterID, recorded)
 	}
 	rows, err := db.CharacterRows(ctx, conn, characterID)

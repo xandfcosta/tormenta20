@@ -53,11 +53,12 @@ func classCharacterWithMpSpent(t *testing.T, class string, level, pmSpent int64)
 		t.Fatalf("semear o bárbaro: %v", err)
 	}
 	seedClasse(t, f.s, id, class, level)
+	seedMember(t, f.s, f.campaignID, id)
+	recordGenesisOf(t, f.s, id)
 	arrangePools(t, f.s, id, func(pools sheet.Pools) (sheet.Pools, error) {
 		pools.HpCurrent, pools.MpCurrent = pools.HpMax, pools.MpMax-pmSpent
 		return pools, nil
 	})
-	seedMember(t, f.s, f.campaignID, id)
 	return f, id
 }
 

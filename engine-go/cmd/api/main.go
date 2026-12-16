@@ -47,6 +47,10 @@ func main() {
 	if err != nil {
 		log.Fatalf("db: %v", err)
 	}
+	// A ficha de antes do diário ganha a gênese, e só depois a situação das escolhas, que grava fato, roda.
+	if err := srv.RecordMissingGeneses(context.Background()); err != nil {
+		log.Fatalf("gênese das fichas: %v", err)
+	}
 	// Situa as escolhas por nível de toda ficha: a migração não tem o catálogo para isso.
 	if err := srv.SyncLevelChoices(context.Background()); err != nil {
 		log.Fatalf("escolhas por nível: %v", err)

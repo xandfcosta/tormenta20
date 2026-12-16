@@ -55,6 +55,7 @@ func bardWithInstrumentOnTurn(t *testing.T, item, wear string) (sceneFixture, in
 	}); err != nil {
 		t.Fatalf("pôr %s na mochila: %v", item, err)
 	}
+	recordGenesisOf(t, s, id)
 	if refused := powerCommand(t, f, id, "escolhe/class.bardo.musica-balada-fascinante", ""); refused != "" {
 		t.Fatalf("escolher a Balada Fascinante: %s", refused)
 	}

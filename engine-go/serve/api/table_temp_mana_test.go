@@ -90,6 +90,7 @@ func bardOnTurn(t *testing.T) (sceneFixture, int64, string, string) {
 	// A CADEIA DE PRÉ-REQUISITO, pelos gestos da ficha: o Golpe Mágico exige a
 	// Esgrima Mágica, e gravar a coluna à mão montaria uma ficha que o app não
 	// sabe produzir.
+	recordGenesisOf(t, s, id)
 	for _, power := range []string{"class.bardo.esgrima-magica", "class.bardo.golpe-magico"} {
 		if refused := powerCommand(t, f, id, "escolhe/"+power, ""); refused != "" {
 			t.Fatalf("escolher %s: %s", power, refused)

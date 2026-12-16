@@ -25,6 +25,25 @@ func saveChoiceBlobs(
 	return sheet.PlaceLevelChoices(ctx, q, cat, row)
 }
 
+// RecordMissingGeneses grava a gênese de toda ficha que ainda não tem linha do
+// tempo — as de antes do diário. Roda no boot, ANTES da situação das escolhas,
+// que grava fato e pede a linha do tempo começada; a ficha que já tem uma não é
+// tocada, então rodar de novo não grava nada.
+func (p Plays) RecordMissingGeneses(ctx context.Context) error {
+	ids, err := p.gestureTx.Queries(ctx).ListCharacterIDsWithoutTimeline(ctx)
+	if err != nil {
+		return fmt.Errorf("listar as fichas sem linha do tempo: %w", err)
+	}
+	for _, id := range ids {
+		if err := p.inTx(ctx, "gravar a gênese", func(ctx context.Context, q *sqlcgen.Queries) error {
+			return sheet.RecordGenesis(ctx, q, id)
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // SyncAllLevelChoices situa as escolhas de toda ficha. Roda no boot, porque a migração não
 // tem como fazer isto: a conta precisa do catálogo, que não mora em SQL. Refazer é seguro, e
 // é o que leva uma correção do catálogo às automáticas guardadas.

@@ -324,6 +324,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.listCharacterIDsStmt, err = db.PrepareContext(ctx, listCharacterIDs); err != nil {
 		return nil, fmt.Errorf("error preparing query ListCharacterIDs: %w", err)
 	}
+	if q.listCharacterIDsWithoutTimelineStmt, err = db.PrepareContext(ctx, listCharacterIDsWithoutTimeline); err != nil {
+		return nil, fmt.Errorf("error preparing query ListCharacterIDsWithoutTimeline: %w", err)
+	}
 	if q.listCharacterPowerUsesStmt, err = db.PrepareContext(ctx, listCharacterPowerUses); err != nil {
 		return nil, fmt.Errorf("error preparing query ListCharacterPowerUses: %w", err)
 	}
@@ -1006,6 +1009,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing listCharacterIDsStmt: %w", cerr)
 		}
 	}
+	if q.listCharacterIDsWithoutTimelineStmt != nil {
+		if cerr := q.listCharacterIDsWithoutTimelineStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listCharacterIDsWithoutTimelineStmt: %w", cerr)
+		}
+	}
 	if q.listCharacterPowerUsesStmt != nil {
 		if cerr := q.listCharacterPowerUsesStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listCharacterPowerUsesStmt: %w", cerr)
@@ -1440,6 +1448,7 @@ type Queries struct {
 	listCharacterDamageStmt               *sql.Stmt
 	listCharacterGrantedPowersStmt        *sql.Stmt
 	listCharacterIDsStmt                  *sql.Stmt
+	listCharacterIDsWithoutTimelineStmt   *sql.Stmt
 	listCharacterPowerUsesStmt            *sql.Stmt
 	listCharacterStancesStmt              *sql.Stmt
 	listCharactersByIDsStmt               *sql.Stmt
@@ -1605,6 +1614,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		listCharacterDamageStmt:               q.listCharacterDamageStmt,
 		listCharacterGrantedPowersStmt:        q.listCharacterGrantedPowersStmt,
 		listCharacterIDsStmt:                  q.listCharacterIDsStmt,
+		listCharacterIDsWithoutTimelineStmt:   q.listCharacterIDsWithoutTimelineStmt,
 		listCharacterPowerUsesStmt:            q.listCharacterPowerUsesStmt,
 		listCharacterStancesStmt:              q.listCharacterStancesStmt,
 		listCharactersByIDsStmt:               q.listCharactersByIDsStmt,

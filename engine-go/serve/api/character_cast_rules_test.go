@@ -65,6 +65,7 @@ func seedCasterWithPowers(t *testing.T, s *Server, ownerID int64, className stri
 	if err != nil {
 		t.Fatalf("semear personagem: %v", err)
 	}
+	recordGenesisOf(t, s, id)
 	seedPowerChoices(t, s, id, classPowers, "{}")
 	seedClasse(t, s, id, className, int64(classLevel))
 	if _, err := s.queries.CreateSpell(ctx, sqlcgen.CreateSpellParams{

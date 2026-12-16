@@ -26,6 +26,7 @@ func TestTheCharacterTimelineReplaysToTheStoredSheet(t *testing.T) {
 		VALUES (?, 'feroz', 'normal', 'corte')`, f.charID); err != nil {
 		t.Fatal(err)
 	}
+	restartTimelineOf(t, f.s, f.charID)
 	for _, condition := range []string{"atordoado", "inconsciente", "atordoado"} {
 		if rec := f.requests(t, f.player, http.MethodPost,
 			fmt.Sprintf("/personagens/%d/efeitos/condicao/%s", f.charID, condition), ""); rec.Code != http.StatusOK {
@@ -34,6 +35,9 @@ func TestTheCharacterTimelineReplaysToTheStoredSheet(t *testing.T) {
 	}
 
 	kinds := characterTimelineReplaysToTheStoredSheet(t, f, func(actor int64, kind string) {
+		if kind == "character-genesis" {
+			return
+		}
 		if actor != f.player {
 			t.Errorf("o fato %s diz que quem fez foi a conta %d, e foi o jogador %d", kind, actor, f.player)
 		}

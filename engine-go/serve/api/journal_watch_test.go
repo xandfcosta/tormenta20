@@ -268,9 +268,8 @@ func (c *unjournaledCommit) see(table string, columns []string, before, after []
 }
 
 // wholeSheetKinds são os fatos que levam a ficha inteira lida de volta no gesto que a escreveu: o nascimento e a
-// cópia cobrem toda gravação em tabela da ficha do mesmo commit. A gênese preguiçosa NÃO está aqui: ela aparece no
-// primeiro fato de qualquer gesto sobre ficha sem linha do tempo, e cobrir tudo esconderia a gravação crua ao lado
-// dela.
+// cópia cobrem toda gravação em tabela da ficha do mesmo commit. A gênese NÃO está aqui: ela é gravada sozinha, no
+// boot ou na semente, e cobrir tudo esconderia a gravação crua que viesse ao lado dela.
 var wholeSheetKinds = []string{"character-born", "character-copied"}
 
 // covered diz se um fato do commit cobre a gravação: a tabela, e cada coluna que mudou.

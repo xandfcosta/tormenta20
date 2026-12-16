@@ -35,11 +35,12 @@ func arcanistaDeNivel(t *testing.T, level int64) (sceneFixture, int64) {
 	// O poço vem do catálogo e a ficha nasce CHEIA: sem esta passada pelo funil
 	// as quatro colunas ficariam com o que o INSERT inventou, e a tela leria um
 	// número que o agregado não confirma (ALE-355).
+	seedMember(t, f.s, f.campaignID, id)
+	recordGenesisOf(t, f.s, id)
 	arrangePools(t, f.s, id, func(pools sheet.Pools) (sheet.Pools, error) {
 		pools.HpCurrent, pools.MpCurrent = pools.HpMax, pools.MpMax
 		return pools, nil
 	})
-	seedMember(t, f.s, f.campaignID, id)
 	return f, id
 }
 
@@ -215,8 +216,9 @@ func TestASpellGrantedByAPowerShowsForWhoDoesNotCast(t *testing.T) {
 	if err != nil {
 		t.Fatalf("semear o totemista: %v", err)
 	}
-	seedPowerChoices(t, f.s, id, "[]", `{"class.barbaro.totem-espiritual":["corvo"]}`)
 	seedClasse(t, f.s, id, "Bárbaro", 3)
+	recordGenesisOf(t, f.s, id)
+	seedPowerChoices(t, f.s, id, "[]", `{"class.barbaro.totem-espiritual":["corvo"]}`)
 
 	screen := spellScreen(t, f, id)
 	if !strings.Contains(screen, "Visão Mística") {

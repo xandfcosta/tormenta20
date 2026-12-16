@@ -169,6 +169,7 @@ func seedCharacterAtLevel(
 		t.Fatalf("seed character %q: %v", name, err)
 	}
 	seedClasse(t, s, id, class, level)
+	recordGenesisOf(t, s, id)
 	if hpDamage > 0 || mpSpent > 0 {
 		arrangePools(t, s, id, func(p sheet.Pools) (sheet.Pools, error) {
 			p.HpCurrent, p.MpCurrent = p.HpMax-hpDamage, p.MpMax-mpSpent
@@ -205,14 +206,18 @@ func poolsOf(t *testing.T, s *Server, id int64) sheet.Pools {
 // cobra isso desta bancada com a mesma régua que cobra do resto.
 //
 // A MONTAGEM FICA ANTES DO DIÁRIO. O funil grava o dano com o fato dele, e por isso roda num gesto, como na
-// produção; a linha do tempo que a montagem abriu sai em seguida, e a gênese do primeiro gesto do caso leva a
-// ficha como ficou. Sem isso, cada caso começaria com a história da própria montagem, e o que ele grava DEPOIS
-// dela, por fora do diário, divergiria da ficha refeita.
+// produção, sobre a ficha que já tem a gênese; a linha do tempo sai em seguida, e uma gênese nova leva a ficha
+// como ficou. Sem isso, cada caso começaria com a história da própria montagem.
 func arrangePools(t *testing.T, s *Server, id int64, rule sheet.PoolRule) sheet.Pools {
 	t.Helper()
 	row, err := s.queries.GetCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler a ficha %d para arranjar os poços: %v", id, err)
+	}
+	if recorded, err := journal.FactsIn(context.Background(), s.queries, journal.CharacterTimeline(id)); err != nil {
+		t.Fatal(err)
+	} else if recorded == 0 {
+		recordGenesisOf(t, s, id)
 	}
 	var pools sheet.Pools
 	ctx := journal.WithActor(context.Background(), row.Ownerid)
@@ -222,9 +227,7 @@ func arrangePools(t *testing.T, s *Server, id int64, rule sheet.PoolRule) sheet.
 	}); err != nil {
 		t.Fatalf("arranjar os poços da ficha %d: %v", id, err)
 	}
-	if _, err := s.db.Exec(`DELETE FROM facts WHERE characterId = ?`, id); err != nil {
-		t.Fatalf("tirar do diário a montagem da ficha %d: %v", id, err)
-	}
+	restartTimelineOf(t, s, id)
 	return pools
 }
 

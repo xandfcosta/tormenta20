@@ -35,6 +35,7 @@ func spenderAtTheTable(t *testing.T, class string, level, charisma int64) (scene
 	seedPericia(t, f.s, id, "Diplomacia", "charisma", false)
 	seedPericia(t, f.s, id, "Misticismo", "intelligence", false)
 	f.charID = id
+	recordGenesisOf(t, f.s, id)
 	return f, id
 }
 

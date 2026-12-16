@@ -90,6 +90,11 @@ type Server struct {
 // SQLite recria `-wal`/`-shm` depois do `RemoveAll`, e a mensagem fala da
 // LIMPEZA e não do defeito. Trabalho novo em goroutine traz o contador de volta.
 
+// RecordMissingGeneses grava a gênese das fichas de antes do diário. Ver `character.RecordMissingGeneses`.
+func (s *Server) RecordMissingGeneses(ctx context.Context) error {
+	return s.characterPlays().RecordMissingGeneses(ctx)
+}
+
 // SyncLevelChoices situa as escolhas por nível de toda ficha. Ver `character.SyncAllLevelChoices`.
 func (s *Server) SyncLevelChoices(ctx context.Context) error {
 	return s.characterPlays().SyncAllLevelChoices(ctx)

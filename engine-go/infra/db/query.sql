@@ -226,6 +226,11 @@ SELECT * FROM character_level_choices WHERE characterId = ? ORDER BY id ASC;
 -- name: ListLevelChoicesByCharacters :many
 SELECT * FROM character_level_choices WHERE characterId IN (sqlc.slice('ids')) ORDER BY id ASC;
 
+-- name: ListCharacterIDsWithoutTimeline :many
+SELECT id FROM characters
+WHERE id NOT IN (SELECT characterId FROM facts WHERE characterId IS NOT NULL)
+ORDER BY id ASC;
+
 -- name: ListCharacterIDs :many
 SELECT id FROM characters ORDER BY id ASC;
 

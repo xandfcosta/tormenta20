@@ -51,6 +51,7 @@ func focusedAtTheTable(t *testing.T, origin, originChoices string) (sceneFixture
 	// pré-requisito.
 	seedPericia(t, f.s, id, "Luta", "strength", true)
 	f.charID = id
+	recordGenesisOf(t, f.s, id)
 	return f, id
 }
 

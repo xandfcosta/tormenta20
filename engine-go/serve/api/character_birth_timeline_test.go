@@ -11,7 +11,7 @@ import (
 
 // A FICHA COMEÇA A LINHA DO TEMPO ONDE NASCE. O nascimento e a cópia ao entrar na campanha gravam todas as tabelas
 // da ficha, e o fato do mesmo commit leva a ficha inteira, lida de volta: a nascida e a copiada começam por ele, e
-// a linha do tempo refaz as tabelas sem precisar da gênese preguiçosa do primeiro fato seguinte. Na nascida, as
+// a linha do tempo refaz as tabelas sem precisar de outra gênese. Na nascida, as
 // escolhas de nível vêm DEPOIS do nascimento, no mesmo gesto, com os fatos delas.
 func TestTheSheetStartsItsTimelineWhereItIsBornOrCopied(t *testing.T) {
 	s := newTestServer(t)
@@ -51,9 +51,9 @@ func TestTheSheetStartsItsTimelineWhereItIsBornOrCopied(t *testing.T) {
 	}
 }
 
-// O NASCIMENTO É O PRIMEIRO FATO, ou não é gravado com recusa: a ficha que já tem linha do tempo (aqui, a gênese
-// preguiçosa de um fato anterior) não ganharia o character-born em silêncio, e o gesto falha dizendo quantos fatos
-// ela já tem.
+// O NASCIMENTO É O PRIMEIRO FATO, ou não é gravado com recusa: a ficha que já tem linha do tempo (aqui, a da
+// semente, com a gênese) não ganharia o character-born em silêncio, e o gesto falha dizendo quantos fatos ela já
+// tem.
 func TestTheBirthRefusesASheetThatAlreadyHasATimeline(t *testing.T) {
 	f := newSceneFixture(t)
 	inGesture := playerGestureOf(t, f)
