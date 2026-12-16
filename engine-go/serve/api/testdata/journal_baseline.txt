@@ -1,31 +1,6 @@
 # A DÍVIDA do event sourcing (TestEveryProjectionWriteCommitsWithItsFact, journal_watch_test.go): os
 # pedidos que ainda gravam a projeção sem o fato no mesmo commit. Esta lista só encolhe, e a branch do
 # event sourcing entra na main com ela vazia.
-POST /campanhas/{id}/melhorias-da-mesa/gravar grava characters.linha sem um fato no mesmo commit
-POST /campanhas/{id}/melhorias-da-mesa/{id}/excluir grava characters.linha sem um fato no mesmo commit
-POST /campanhas/{id}/regras/carga grava characters.linha sem um fato no mesmo commit
-POST /campanhas/{id}/regras-da-mesa/gravar grava characters.linha sem um fato no mesmo commit
-POST /campanhas/{id}/regras-da-mesa/{id}/excluir grava characters.linha sem um fato no mesmo commit
-POST /campanhas/{id}/regras-da-mesa/{id}/ligar grava characters.linha sem um fato no mesmo commit
-POST /campanhas/{id}/regras-da-mesa/regra-que-sumiu/excluir grava characters.linha sem um fato no mesmo commit
-POST /campanhas/{id}/regras-da-mesa/regra-que-sumiu/ligar grava characters.linha sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/ataque/cancelar grava characters.linha sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/iniciativa/{id}/atacar grava characters.linha sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/iniciativa/{id}/atacar/trocando grava characters.linha sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/iniciativa/{id}/manobra/derrubar grava characters.linha sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/iniciativa/{id}/manobra/desarmar grava characters.linha sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/iniciativa/{id}/manobra/empurrar grava characters.linha sem um fato no mesmo commit
-POST /campanhas/{id}/sessoes/{id}/tabuleiro/pecas/{id}/atacar grava characters.linha sem um fato no mesmo commit
-POST /personagens/{id}/acoes/atacar/{id} grava characters.linha sem um fato no mesmo commit
-POST /personagens/{id}/acoes/atacar/{id}/outro-uso grava characters.linha sem um fato no mesmo commit
-POST /personagens/{id}/acoes/ataque-extra/{id} grava characters.linha sem um fato no mesmo commit
-POST /personagens/{id}/acoes/ataque-extra/{id}/outro-uso grava characters.linha sem um fato no mesmo commit
-POST /personagens/{id}/acoes/investida/{id} grava characters.linha sem um fato no mesmo commit
-POST /personagens/{id}/acoes/investida-imprudente/{id} grava characters.linha sem um fato no mesmo commit
-POST /personagens/{id}/acoes/magia/{id}/{id} grava characters.linha sem um fato no mesmo commit
-POST /personagens/{id}/acoes/manobra/agarrar/em-seguida/class.ladino.mao-na-boca grava characters.linha sem um fato no mesmo commit
-POST /personagens/{id}/acoes/manobra/agarrar grava characters.linha sem um fato no mesmo commit
-POST /personagens/{id}/acoes/manobra/derrubar grava characters.linha sem um fato no mesmo commit
 POST /personagens/{id}/atributos/constitution/-1 grava characters.linha sem um fato no mesmo commit
 POST /personagens/{id}/atributos/constitution/-2 grava characters.linha sem um fato no mesmo commit
 POST /personagens/{id}/atributos/constitution/{id} grava characters.linha sem um fato no mesmo commit

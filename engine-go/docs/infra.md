@@ -391,7 +391,10 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   nome. O que o ponto de retorno de um gesto aninhado desfez não conta: o
   `journal` avisa cada passo dele ao observador do pedido
   (`journal.WithSavepointObserver`), e o guarda esquece o que se gravou
-  depois do ponto desfeito. A linha de
+  depois do ponto desfeito. O carimbo puro da ficha — a escrita de
+  `characters` que só muda o `updatedAt`, feita pela regra da mesa que muda
+  a conta ou pelo ataque que a mesa paga, para a ficha aberta se repedir —
+  é aviso de versão, e não dado, e não pede fato. A linha de
   base (`serve/api/testdata/journal_baseline.txt`) são os gestos que ainda não
   falam em fatos; ela só encolhe, e o event sourcing entra na `main` com ela
   vazia. As projeções que ele cobre estão no `journaledProjections`, e uma

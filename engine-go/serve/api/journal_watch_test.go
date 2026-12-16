@@ -254,6 +254,11 @@ func (c *unjournaledCommit) see(table string, columns []string, before, after []
 			write.changed = append(write.changed, columns[i])
 		}
 	}
+	// O CARIMBO PURO é aviso de versão, e não dado: a ficha aberta se repede quando ele muda, e nenhuma coluna
+	// dela mudou. A ficha refeita da linha do tempo fica com o carimbo do último fato.
+	if table == "characters" && slices.Equal(write.changed, []string{"updatedAt"}) {
+		return
+	}
 	c.writes = append(c.writes, write)
 }
 
