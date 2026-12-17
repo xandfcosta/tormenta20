@@ -10,28 +10,22 @@ import (
 	"t20engine/infra/db/sqlcgen"
 )
 
-// AS POSTURAS, e por que elas são os únicos gestos da ficha com TRANSAÇÃO.
+// AS POSTURAS.
 //
-// Entrar em Fúria não é uma escrita: o PM sai, o pagamento é registrado, e os
-// condicionais da postura sobem. O registro do pagamento existe para SAIR não
-// devolver PM — é para isso que a tabela `character_stances` serve —, e sem o
-// contorno as três podiam ficar pela metade: PM cobrado e postura sem os
-// condicionais dela, ou postura em pé sem registro de quanto foi pago.
+// Entrar em Fúria não é uma escrita: a irmã do grupo cai, o PM sai, o pagamento é registrado, os condicionais da
+// postura sobem e as CONCESSÕES dela (a reserva de PV temporários da Alma de Bronze, p41) se aplicam. O registro
+// do pagamento existe para SAIR não devolver PM — é para isso que a tabela `character_stances` serve.
 //
-// # O que fica FORA da transação, e é decisão e não esquecimento
-//
-// As CONCESSÕES (a reserva de PV temporários da Alma de Bronze, p41) são
-// aplicadas depois do commit, de propósito: uma concessão que falha NÃO derruba
-// a postura que a pessoa acabou de pagar. O erro sobe como recusa, a postura
-// fica em pé com o que já aplicou, e é esse o estado que a tela mostra. A regra
-// já estava escrita nas concessões da cena antes de haver transação — trazê-la
-// para dentro seria mudá-la de contrabando (ALE-351).
+// TUDO NUM GESTO SÓ: o comando abre a transação do gesto, e cada `inTx` daqui reusa a aberta. O que falha no meio
+// desfaz a entrada inteira — a concessão que falha leva junto o PM e a postura —, porque uma ação é um commit
+// (ver "O diário" em docs/infra.md). Houve uma regra contrária, a da concessão aplicada depois do commit para não
+// derrubar a postura paga; ela valia enquanto cada escrita tinha a sua transação, e caiu com o gesto único.
 
 // EnterStance entra numa postura com os degraus escolhidos.
 //
-// A `dto` atravessa porque a decisão precisa da ficha COMPUTADA — o teto de
-// degraus sai do nível NA CLASSE, e os condicionais da postura saem do motor. Quem
-// já a montou para desenhar a tela não a computa de novo.
+// A `dto` atravessa porque o comando já a montou para cobrar a ação do turno, e ela é a ficha refeita da linha do
+// tempo, a mesma que os escritores conferem: o teto de degraus sai do nível NA CLASSE, e a irmã a derrubar sai das
+// posturas em pé dela.
 func (p Plays) EnterStance(
 	ctx context.Context, row sqlcgen.Character, dto sheet.CharacterDTO, powerID string, steps int,
 ) error {
@@ -55,11 +49,9 @@ func (p Plays) EnterStance(
 	// UMA POSTURA POR VEZ, no grupo dela — *"você só pode manter uma postura
 	// por vez"* (p54).
 	//
-	// A anterior cai ANTES e FORA da transação de entrar, e as duas coisas são
-	// decisão. Fora porque o `EndStance` abre a transação dele, e aninhar duas
-	// no mesmo gesto é o abraço mortal que o `boards.Store` descreve. Antes
-	// porque a ordem inversa deixaria as duas em pé no intervalo, e é
-	// exatamente esse intervalo que a regra proíbe.
+	// A anterior cai ANTES de a nova subir, no mesmo gesto: a ordem inversa
+	// deixaria as duas em pé no intervalo, e é exatamente esse intervalo que a
+	// regra proíbe.
 	//
 	// SEM COBRAR NADA pela saída: o livro cobra para ASSUMIR, e trocar de
 	// postura é um gesto só.
@@ -105,7 +97,7 @@ func (p Plays) EnterStance(
 // temporários —, e ele vem com o escopo de cena, a aba Efeitos e a expiração de
 // graça.
 //
-// DENTRO DA TRANSAÇÃO, ao contrário das concessões: o degrau é exatamente o que
+// NO MESMO GESTO que a cobrança: o degrau é exatamente o que
 // o PM extra comprou. Um commit que cobrasse o PM e perdesse o bônus é o defeito
 // que esta função existe para consertar.
 //
@@ -132,10 +124,9 @@ func writeStanceDegrees(
 // EndStance encerra a postura e leva junto o que ela tinha ligado.
 //
 // A reserva de PV temporários dura "enquanto a Fúria durar" (p41), e deixá-la
-// para trás daria PV que a postura encerrada continua pagando. Aqui as três
-// escritas ficam DENTRO do contorno — ao contrário de entrar, onde a concessão
-// que falha não pode derrubar o que foi pago, sair não tem o que preservar: a
-// postura encerrada pela metade é a ficha somando o que não existe mais.
+// para trás daria PV que a postura encerrada continua pagando. As escritas vão
+// no mesmo gesto: a postura encerrada pela metade é a ficha somando o que não
+// existe mais.
 func (p Plays) EndStance(
 	ctx context.Context, row sqlcgen.Character, dto sheet.CharacterDTO, powerID string,
 ) error {
