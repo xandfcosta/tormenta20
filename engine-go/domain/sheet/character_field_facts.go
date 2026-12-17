@@ -98,7 +98,7 @@ func SetAttributes(ctx context.Context, q *sqlcgen.Queries, characterID int64, a
 	if err != nil || attrs == AttributesOf(row) {
 		return err
 	}
-	return state.record(ctx, q, attrs)
+	return recordCharacterFacts(ctx, q, state.ID, attrs)
 }
 
 // SetTibar grava o dinheiro `tibar` da ficha, quando difere do da ficha refeita.
@@ -107,7 +107,7 @@ func SetTibar(ctx context.Context, q *sqlcgen.Queries, characterID int64, tibar 
 	if err != nil || tibar == row.Tibar {
 		return err
 	}
-	return state.record(ctx, q, TibarSet{Tibar: tibar})
+	return recordCharacterFacts(ctx, q, state.ID, TibarSet{Tibar: tibar})
 }
 
 // SetProficiencies grava as categorias de proficiência `categories` da ficha, sem repetidas e na ordem dada.
@@ -125,7 +125,7 @@ func SetProficiencies(ctx context.Context, q *sqlcgen.Queries, characterID int64
 	if MarshalStrings(&noRepeat) == row.Proficiencies {
 		return nil
 	}
-	return state.record(ctx, q, ProficienciesSet{Proficiencies: noRepeat})
+	return recordCharacterFacts(ctx, q, state.ID, ProficienciesSet{Proficiencies: noRepeat})
 }
 
 // SetSheetChoices grava as escolhas em coluna de `choices` que diferem das da ficha refeita.
@@ -149,7 +149,7 @@ func SetSheetChoices(ctx context.Context, q *sqlcgen.Queries, characterID int64,
 	if changed == (SheetChoicesSet{}) {
 		return nil
 	}
-	return state.record(ctx, q, changed)
+	return recordCharacterFacts(ctx, q, state.ID, changed)
 }
 
 // characterRowOf é a ficha refeita e a linha de `characters` dela, que os campos da ficha comparam.

@@ -175,7 +175,7 @@ func LeaveClass(ctx context.Context, q *sqlcgen.Queries, characterID int64, clas
 	if err != nil {
 		return err
 	}
-	return state.record(ctx, q, ClassLeft{Class: class, RowID: last[0], Level: level})
+	return recordCharacterFacts(ctx, q, state.ID, ClassLeft{Class: class, RowID: last[0], Level: level})
 }
 
 // SetClassLevel leva a classe `class` do nível `from` ao `to` — os níveis que saem são os últimos —, e a ficha ao
@@ -204,7 +204,7 @@ func SetClassLevel(ctx context.Context, q *sqlcgen.Queries, characterID int64, c
 		}
 		fact.RemovedIDs = removed
 	}
-	return state.record(ctx, q, fact)
+	return recordCharacterFacts(ctx, q, state.ID, fact)
 }
 
 // LowerLevel tira o último nível planejado pelo `LastLevelOf`.
@@ -268,7 +268,7 @@ func PlaceLevelChoices(ctx context.Context, q *sqlcgen.Queries, cat *engine.Cata
 	if len(fact.Created) == 0 && len(fact.Placed) == 0 && len(fact.RemovedIDs) == 0 {
 		return nil
 	}
-	return state.record(ctx, q, fact)
+	return recordCharacterFacts(ctx, q, state.ID, fact)
 }
 
 // newLevelRows dá às escolhas novas os ids que elas ganham, em sequência.

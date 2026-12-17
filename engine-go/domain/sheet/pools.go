@@ -277,7 +277,7 @@ func savePools(ctx context.Context, q *sqlcgen.Queries, id, nonLethalBefore int6
 	if saved.Hpdamage == set.HpDamage && saved.Mpspent == set.MpSpent && nonLethalBefore == set.NonLethal {
 		return nil
 	}
-	return state.record(ctx, q, set)
+	return recordCharacterFacts(ctx, q, state.ID, set)
 }
 
 // nonLethalAfter resolve a parcela não letal depois do gesto.

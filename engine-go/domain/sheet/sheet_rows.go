@@ -193,7 +193,7 @@ func LoadRebuilt(ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, 
 }
 
 // rebuiltSheetOf é a ficha refeita e o agregado montado dela, para o decisor que decide pelo agregado e grava
-// pela mesma ficha refeita (`CharacterState.record`).
+// pela mesma ficha refeita (`recordCharacterFacts`).
 func rebuiltSheetOf(
 	ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, characterID int64,
 ) (*CharacterState, CharacterDTO, error) {

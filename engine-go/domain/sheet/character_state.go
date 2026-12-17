@@ -79,11 +79,6 @@ func loadCharacterState(ctx context.Context, q *sqlcgen.Queries, characterID int
 	return state, nil
 }
 
-// record grava os fatos que o decisor tirou desta ficha, e a ficha os recebe também.
-func (s *CharacterState) record(ctx context.Context, q *sqlcgen.Queries, facts ...characterFact) error {
-	return recordCharacterFacts(ctx, q, s.ID, facts...)
-}
-
 // follow aplica à ficha os fatos que o gesto acabou de gravar, para o resto do gesto decidir sobre ela.
 func (s *CharacterState) follow(recordedAt string, facts ...journal.Fact) error {
 	for _, fact := range facts {

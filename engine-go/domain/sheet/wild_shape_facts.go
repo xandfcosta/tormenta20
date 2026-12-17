@@ -91,5 +91,5 @@ func LeaveWildShape(ctx context.Context, q *sqlcgen.Queries, characterID int64) 
 	if err != nil || len(shape) == 0 {
 		return err
 	}
-	return state.record(ctx, q, WildShapeLeft{})
+	return recordCharacterFacts(ctx, q, state.ID, WildShapeLeft{})
 }

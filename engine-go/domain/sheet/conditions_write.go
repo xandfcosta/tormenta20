@@ -64,5 +64,5 @@ func ChangeConditions(ctx context.Context, q *sqlcgen.Queries, characterID int64
 			facts = append(facts, WildShapeReverted{})
 		}
 	}
-	return state.record(ctx, q, facts...)
+	return recordCharacterFacts(ctx, q, state.ID, facts...)
 }

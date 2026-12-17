@@ -62,7 +62,7 @@ func applyEffect(
 	if err != nil {
 		return EffectDTO{}, err
 	}
-	if err := state.record(ctx, q, applied); err != nil {
+	if err := recordCharacterFacts(ctx, q, state.ID, applied); err != nil {
 		return EffectDTO{}, err
 	}
 	row = applied.Effect
@@ -112,7 +112,7 @@ func SetEffectCharges(ctx context.Context, q *sqlcgen.Queries, characterID, effe
 		return fmt.Errorf("o efeito %d não está na ficha %d, e as cargas dele não se gravam por ela", effectID,
 			characterID)
 	}
-	return state.record(ctx, q, EffectChargesSet{EffectID: effectID, Remaining: remaining})
+	return recordCharacterFacts(ctx, q, state.ID, EffectChargesSet{EffectID: effectID, Remaining: remaining})
 }
 
 // EndEffects tira os efeitos da ficha. A montaria chamada por um deles vai junto, e o desmontar vira fato antes.
@@ -211,7 +211,7 @@ func endingEffects(ctx context.Context, q *sqlcgen.Queries, state *CharacterStat
 	if len(riding) > 0 && riding[0].Presenceeffectid.Valid && slices.Contains(ids, riding[0].Presenceeffectid.Int64) {
 		facts = []characterFact{Dismounted{}, gone}
 	}
-	return state.record(ctx, q, facts...)
+	return recordCharacterFacts(ctx, q, state.ID, facts...)
 }
 
 // Mount põe o personagem no parceiro; `presence` é o efeito que mantém a montaria chamada, nil na que está
@@ -230,5 +230,5 @@ func Dismount(ctx context.Context, q *sqlcgen.Queries, characterID int64) error 
 	if err != nil || len(riding) == 0 {
 		return err
 	}
-	return state.record(ctx, q, Dismounted{})
+	return recordCharacterFacts(ctx, q, state.ID, Dismounted{})
 }

@@ -23,7 +23,7 @@ func TurnConditionalOn(ctx context.Context, q *sqlcgen.Queries, characterID int6
 	if err != nil || slices.Contains(on, key) {
 		return err
 	}
-	return state.record(ctx, q, ConditionalTurnedOn{Conditional: key})
+	return recordCharacterFacts(ctx, q, state.ID, ConditionalTurnedOn{Conditional: key})
 }
 
 // TurnConditionalOff desliga o situacional `key` da ficha.
@@ -36,7 +36,7 @@ func TurnConditionalOff(ctx context.Context, q *sqlcgen.Queries, characterID int
 	if err != nil || !slices.Contains(on, key) {
 		return err
 	}
-	return state.record(ctx, q, ConditionalTurnedOff{Conditional: key})
+	return recordCharacterFacts(ctx, q, state.ID, ConditionalTurnedOff{Conditional: key})
 }
 
 // ExpireConditionals desliga os situacionais ligados que o catálogo diz acabarem nas durações `ends`: o fim da vez,
@@ -65,7 +65,7 @@ func ExpireConditionals(
 	if len(gone) == 0 {
 		return nil
 	}
-	return state.record(ctx, q, ConditionalsExpired{Ends: ends, Conditionals: gone})
+	return recordCharacterFacts(ctx, q, state.ID, ConditionalsExpired{Ends: ends, Conditionals: gone})
 }
 
 // UsePower conta um uso do poder na duração `scope`.
@@ -84,7 +84,7 @@ func UsePower(ctx context.Context, q *sqlcgen.Queries, characterID int64, powerI
 			used = u.Used + 1
 		}
 	}
-	return state.record(ctx, q, PowerUsed{PowerID: powerID, Scope: scope, Used: used})
+	return recordCharacterFacts(ctx, q, state.ID, PowerUsed{PowerID: powerID, Scope: scope, Used: used})
 }
 
 // ResetPowerUses zera as contas de uso da duração `scope`, que acabou.
@@ -106,7 +106,7 @@ func ResetPowerUses(ctx context.Context, q *sqlcgen.Queries, characterID int64, 
 	if len(powers) == 0 {
 		return nil
 	}
-	return state.record(ctx, q, PowerUsesReset{Scope: scope, PowerIDs: powers})
+	return recordCharacterFacts(ctx, q, state.ID, PowerUsesReset{Scope: scope, PowerIDs: powers})
 }
 
 // EnterStance põe a postura em pé, com os degraus e o PM pago, e liga o situacional dela.
@@ -132,7 +132,7 @@ func LeaveStance(ctx context.Context, q *sqlcgen.Queries, characterID int64, fla
 	if !slices.Contains(standing, flag) && !slices.Contains(on, engine.FlagGroupID(flag)) {
 		return nil
 	}
-	return state.record(ctx, q, StanceLeft{Flag: flag})
+	return recordCharacterFacts(ctx, q, state.ID, StanceLeft{Flag: flag})
 }
 
 // DropStances derruba as posturas em pé, com os situacionais delas: o fim da cena e o descanso.
@@ -145,5 +145,5 @@ func DropStances(ctx context.Context, q *sqlcgen.Queries, characterID int64) err
 	if err != nil || len(standing) == 0 {
 		return err
 	}
-	return state.record(ctx, q, StancesDropped{Flags: standing})
+	return recordCharacterFacts(ctx, q, state.ID, StancesDropped{Flags: standing})
 }

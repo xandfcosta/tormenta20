@@ -99,5 +99,5 @@ func recordGrantedPowers(ctx context.Context, q *sqlcgen.Queries, state *Charact
 	for i, power := range chosen {
 		fact.Powers = append(fact.Powers, GrantedPower{ID: next + int64(i), PowerID: power})
 	}
-	return state.record(ctx, q, fact)
+	return recordCharacterFacts(ctx, q, state.ID, fact)
 }

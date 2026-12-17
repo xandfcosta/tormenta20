@@ -72,7 +72,7 @@ func ImproveItem(ctx context.Context, q *sqlcgen.Queries, itemID int64, improvem
 			dropped = append(dropped, choice.Improvementid)
 		}
 	}
-	return state.record(ctx, q, ItemImproved{
+	return recordCharacterFacts(ctx, q, state.ID, ItemImproved{
 		ItemID: itemID, Improvements: improvements, Material: optional(material), DroppedChoices: dropped,
 	})
 }
@@ -101,7 +101,7 @@ func ToggleOversizedItem(ctx context.Context, q *sqlcgen.Queries, itemID int64) 
 	if slices.ContainsFunc(marked, func(m sqlcgen.CharacterOversizedWeapon) bool { return m.Itemid == itemID }) {
 		resized = ItemResized{ItemID: itemID, Oversized: false, Slots: max(item.Slots-1, 0.5)}
 	}
-	return state.record(ctx, q, resized)
+	return recordCharacterFacts(ctx, q, state.ID, resized)
 }
 
 // SetItemChoice grava a escolha que o item pede.
@@ -125,7 +125,7 @@ func ToggleItemMadeByOwner(ctx context.Context, q *sqlcgen.Queries, itemID int64
 		return err
 	}
 	made := slices.ContainsFunc(marked, func(m sqlcgen.CharacterItemMadeByOwner) bool { return m.Itemid == itemID })
-	return state.record(ctx, q, ItemMadeByOwner{ItemID: itemID, Made: !made})
+	return recordCharacterFacts(ctx, q, state.ID, ItemMadeByOwner{ItemID: itemID, Made: !made})
 }
 
 // LoadDose põe na arma uma dose do preparado `catalogID`. O preparado sai da mochila pelo fato dele.
@@ -155,7 +155,7 @@ func SpendDose(ctx context.Context, q *sqlcgen.Queries, weaponID int64, catalogI
 	slices.SortFunc(doses, func(a, b sqlcgen.CharacterItemDose) int { return cmp.Compare(a.ID, b.ID) })
 	for _, dose := range doses {
 		if dose.Itemid == weaponID && dose.Catalogid == catalogID {
-			return true, state.record(ctx, q, DoseSpent{ItemID: weaponID, DoseID: dose.ID})
+			return true, recordCharacterFacts(ctx, q, state.ID, DoseSpent{ItemID: weaponID, DoseID: dose.ID})
 		}
 	}
 	return false, nil
@@ -180,7 +180,7 @@ func ReturnDose(ctx context.Context, q *sqlcgen.Queries, weaponID int64, catalog
 	if err != nil {
 		return err
 	}
-	return state.record(ctx, q, DoseReturned{ItemID: weaponID, DoseID: next, CatalogID: catalogID})
+	return recordCharacterFacts(ctx, q, state.ID, DoseReturned{ItemID: weaponID, DoseID: next, CatalogID: catalogID})
 }
 
 // RemoveItem tira o item da ficha, com o que pende dele.
