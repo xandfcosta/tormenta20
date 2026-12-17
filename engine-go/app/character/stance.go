@@ -375,12 +375,8 @@ func (p Plays) dropsTheOtherStances(
 	if group == "" {
 		return nil
 	}
-	standing := map[string]bool{}
-	for _, s := range dto.Stances {
-		standing[s.PowerID] = true
-	}
 	for _, sibling := range book.StanceSiblings(group, entering.ID) {
-		if !standing[sibling.ID] {
+		if _, standing := dto.StanceOn(sibling.ID); !standing {
 			continue
 		}
 		if err := p.EndStance(ctx, row, dto, sibling.ID); err != nil {
