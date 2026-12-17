@@ -33,7 +33,7 @@ engine-go/
 │   ├── book/     o catálogo tipado
 │   ├── sheet/  board/  live/   o domínio COM estado
 │   └── campaign/ account/ creature/ search/ markdown/
-├── app/        O QUE UM GESTO FAZ, do pedido à gravação
+├── app/        O QUE UM COMANDO FAZ, do pedido à gravação
 │   ├── session/    o ciclo da sessão, a trava de acesso e o STORE da fila
 │   ├── boards/     o store dos tabuleiros abertos, com as abas e os lugares
 │   ├── initiative/ quem entra na fila, e com que números
@@ -55,7 +55,7 @@ engine-go/
 │   ├── wire/     a fronteira SEM transporte — é o que o domain alcança
 │   ├── events/   o barramento tipado
 │   ├── journal/  o diário (grava os fatos de uma linha do tempo e os lê de volta) e a
-│   │             transação do gesto; está aqui para a ficha, no `domain`, gravar o fato dela
+│   │             transação do comando; está aqui para a ficha, no `domain`, gravar o fato dela
 │   ├── parts/    o que mudou entre dois estados, para o fato de resultado do diário
 │   └── secret/   o sorteio do token que alguém recebe por link
 ├── convention/ os guardas que não são de pacote nenhum
@@ -70,8 +70,20 @@ lista. **Entrada nova numa lista de permitidos é decisão, argumentada na linha
 
 ### O `app/`, e o que ele NÃO é
 
-**Entra aqui o gesto INTEIRO — quem pode, o que decide, o que grava.** Repasse
+**Entra aqui o comando INTEIRO — quem pode, o que decide, o que grava.** Repasse
 de uma linha não vira caso de uso por mudar de pasta.
+
+**O padrão de comando, leitura e fato é dos ADRs**, e código novo segue os
+quatro:
+
+- o comando roda numa transação, é tudo-ou-nada e publica o evento depois do
+  commit ([0002](../adr/0002-comando-numa-transacao-publica-evento-depois-do-commit.md));
+- a leitura sai do pool só de leitura, com uma consulta por necessidade
+  ([0003](../adr/0003-leitura-num-pool-so-de-leitura.md));
+- o estado do jogo se projeta dos fatos, e o comando decide sobre a linha do
+  tempo refeita ([0004](../adr/0004-o-estado-do-jogo-se-projeta-dos-fatos.md));
+- comando e leitura moram em dois tipos por assunto, com a forma de nome de
+  cada peça ([0005](../adr/0005-nomes-de-comando-leitura-fato-e-evento.md)).
 
 - **O `domain/board` tem ZERO toques de persistência** (o `boundary_test.go`
   proíbe o `sqlcgen`); quem carrega, chama a regra e grava é o `app/boards`.
