@@ -124,14 +124,14 @@ func liveStances(t *testing.T, f sceneFixture, id int64) []string {
 func TestAssumingACombatStanceDropsThePreviousOne(t *testing.T) {
 	f, cavaleiro, _, _ := knightOnTurn(t)
 
-	if refused := assumes(t, f, cavaleiro, "postura-muralha"); refused != "" {
+	if refused := assumes(t, f, cavaleiro, "class.cavaleiro.postura-muralha-intransponivel"); refused != "" {
 		t.Fatalf("assumir a Muralha: %s", refused)
 	}
 	if live := liveStances(t, f, cavaleiro); len(live) != 1 || live[0] != "Muralha Intransponível" {
 		t.Fatalf("depois da primeira, as posturas em pé são %v", live)
 	}
 	// A SEGUNDA DERRUBA A PRIMEIRA, e é a fatia inteira numa asserção.
-	if refused := assumes(t, f, cavaleiro, "postura-torre"); refused != "" {
+	if refused := assumes(t, f, cavaleiro, "class.cavaleiro.postura-torre-inabalavel"); refused != "" {
 		t.Fatalf("assumir a Torre: %s", refused)
 	}
 	if live := liveStances(t, f, cavaleiro); len(live) != 1 || live[0] != "Torre Inabalável" {
@@ -147,7 +147,7 @@ func TestAssumingACombatStanceDropsThePreviousOne(t *testing.T) {
 // passou despercebido porque a Fúria não o expunha.
 func TestAssumingACombatStanceCostsTheMovementAction(t *testing.T) {
 	f, cavaleiro, _, _ := knightOnTurn(t)
-	if refused := assumes(t, f, cavaleiro, "postura-muralha"); refused != "" {
+	if refused := assumes(t, f, cavaleiro, "class.cavaleiro.postura-muralha-intransponivel"); refused != "" {
 		t.Fatalf("assumir a Muralha: %s", refused)
 	}
 	cena := stateOf(t, f.s.sessions, f.sessionID).Scene
@@ -162,14 +162,14 @@ func TestAssumingACombatStanceCostsTheMovementAction(t *testing.T) {
 	// por uma ação de movimento"* (p233), e a troca é de mão única. Esperar
 	// recusa aqui seria afirmar uma regra que o livro não tem — foi o que a
 	// primeira versão deste caso fez, e o motor estava certo.
-	if refused := assumes(t, f, cavaleiro, "postura-torre"); refused != "" {
+	if refused := assumes(t, f, cavaleiro, "class.cavaleiro.postura-torre-inabalavel"); refused != "" {
 		t.Fatalf("a segunda postura tinha de sair pela troca da p233, e veio %q", refused)
 	}
 	if cena := stateOf(t, f.s.sessions, f.sessionID).Scene; cena.StandardLeft {
 		t.Error("a segunda postura não cobrou a ação padrão pela troca da p233")
 	}
 	// A TERCEIRA não sai: o turno acabou.
-	if refused := assumes(t, f, cavaleiro, "postura-foco-de-batalha"); !strings.Contains(refused, "não sobrou ação") {
+	if refused := assumes(t, f, cavaleiro, "class.cavaleiro.postura-foco-de-batalha"); !strings.Contains(refused, "não sobrou ação") {
 		t.Errorf("a terceira postura tinha de ser recusada por falta de ação, e veio %q", refused)
 	}
 }
@@ -193,7 +193,7 @@ func TestTheUnshakableTowerStopsTheKnightButDoesNotRaiseDefence(t *testing.T) {
 		t.Fatalf("a bancada já começou sem deslocamento: o caso não mede nada")
 	}
 
-	if refused := assumes(t, f, cavaleiro, "postura-torre"); refused != "" {
+	if refused := assumes(t, f, cavaleiro, "class.cavaleiro.postura-torre-inabalavel"); refused != "" {
 		t.Fatalf("assumir a Torre: %s", refused)
 	}
 	if desloc := strideOnTheActionsSurface(t, f); desloc != "0m" {
@@ -212,7 +212,7 @@ func TestTheImpassableWallRaisesDefenceAndReflexes(t *testing.T) {
 	defesaAntes := defenceOnTheSheet(t, f, cavaleiro)
 	reflexosAntes := reflexesOnTheSheet(t, f, cavaleiro)
 
-	if refused := assumes(t, f, cavaleiro, "postura-muralha"); refused != "" {
+	if refused := assumes(t, f, cavaleiro, "class.cavaleiro.postura-muralha-intransponivel"); refused != "" {
 		t.Fatalf("assumir a Muralha: %s", refused)
 	}
 	if defesaDepois := defenceOnTheSheet(t, f, cavaleiro); defesaDepois != defesaAntes+1 {
@@ -231,7 +231,7 @@ func TestTheImpassableWallRaisesDefenceAndReflexes(t *testing.T) {
 // APANHA.
 func TestTheBattleFocusFillsThePoolWhenTheKnightIsAttacked(t *testing.T) {
 	f, cavaleiro, alvo, goblin := knightOnTurn(t)
-	if refused := assumes(t, f, cavaleiro, "postura-foco-de-batalha"); refused != "" {
+	if refused := assumes(t, f, cavaleiro, "class.cavaleiro.postura-foco-de-batalha"); refused != "" {
 		t.Fatalf("assumir o Foco de Batalha: %s", refused)
 	}
 	_, antes := manaOnTheSheet(t, f, cavaleiro)
@@ -328,7 +328,7 @@ func TestTheBattleFocusCountsByTheStanceAtTheProposal(t *testing.T) {
 // passaria despercebido quando não fossem.
 func TestNoBattleFocusPointGoesToTheAttacker(t *testing.T) {
 	f, cavaleiro, alvo, goblin := knightOnTurn(t)
-	if refused := assumes(t, f, cavaleiro, "postura-foco-de-batalha"); refused != "" {
+	if refused := assumes(t, f, cavaleiro, "class.cavaleiro.postura-foco-de-batalha"); refused != "" {
 		t.Fatalf("assumir o Foco de Batalha: %s", refused)
 	}
 	_, antes := manaOnTheSheet(t, f, cavaleiro)
@@ -341,7 +341,7 @@ func TestNoBattleFocusPointGoesToTheAttacker(t *testing.T) {
 }
 
 // battleFocus é a flag da postura do Foco de Batalha (p54).
-const battleFocus = "postura-foco-de-batalha"
+const battleFocus = "class.cavaleiro.postura-foco-de-batalha"
 
 // theGameMasterConfirmsAMissAgainst semeia um golpe e o mestre diz que ERROU. As posturas
 // valem para os dois lados na proposta: o caso de quem ataca precisa delas tanto quanto o

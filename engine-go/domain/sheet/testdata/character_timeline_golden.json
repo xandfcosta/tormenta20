@@ -972,7 +972,7 @@
     "kind": "stance-entered",
     "recordedAt": "2026-12-01T12:05:00.000Z",
     "payload": {
-      "flag": "furia",
+      "flag": "class.barbaro.furia",
       "steps": 1,
       "pmPaid": 2
     },
@@ -997,7 +997,7 @@
       "character_conditionals": [
         {
           "characterId": 7,
-          "conditionalId": "flag:furia"
+          "conditionalId": "flag:class.barbaro.furia"
         }
       ],
       "character_power_uses": [
@@ -1011,7 +1011,7 @@
       "character_stances": [
         {
           "characterId": 7,
-          "flag": "furia",
+          "flag": "class.barbaro.furia",
           "pmPaid": 2,
           "steps": 1
         }
@@ -1029,7 +1029,7 @@
     "kind": "stance-left",
     "recordedAt": "2026-12-01T12:06:00.000Z",
     "payload": {
-      "flag": "furia"
+      "flag": "class.barbaro.furia"
     },
     "after": {
       "active_effects": [

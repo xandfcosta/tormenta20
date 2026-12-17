@@ -330,7 +330,7 @@ func TestTurningTheChipOnMovesTheNumberOnTheSameScreen(t *testing.T) {
 	antes := ataqueDoCartao(t, superficieDeAcoes(t, acoesDaMesa(t, f)))
 
 	rec := f.requests(t, f.player, http.MethodPost,
-		fmt.Sprintf("/personagens/%d/poderes/postura/furia/entra?embutida=1", id),
+		fmt.Sprintf("/personagens/%d/poderes/postura/class.barbaro.furia/entra?embutida=1", id),
 		`{"stance_degrees":0}`)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("entrar em Fúria deu %d", rec.Code)
@@ -387,7 +387,7 @@ func TestTheStanceThatScalesAsksForTheDegreeOnTheActionsSurface(t *testing.T) {
 
 	painel := superficieDeAcoes(t, acoesDaMesa(t, f))
 	padrao := entre(t, painel, "Ação padrão", "Ação de movimento")
-	if strings.Contains(padrao, "/poderes/postura/furia/entra") {
+	if strings.Contains(padrao, "/poderes/postura/class.barbaro.furia/entra") {
 		t.Errorf("o chip da Fúria entra direto pelo degrau zero — o bárbaro de 6º "+
 			"tem um degrau para escolher, e escolhê-lo depois custa a entrada "+
 			"inteira de novo:\n%s", recorte(padrao))
@@ -422,7 +422,7 @@ func TestTheStanceWithNoDegreeToPickStillEntersInOneTouch(t *testing.T) {
 
 	padrao := entre(t, superficieDeAcoes(t, acoesDaMesa(t, f)),
 		"Ação padrão", "Ação de movimento")
-	if !strings.Contains(padrao, "/poderes/postura/furia/entra") {
+	if !strings.Contains(padrao, "/poderes/postura/class.barbaro.furia/entra") {
 		t.Errorf("o chip da Fúria do bárbaro de 5º deixou de entrar num toque, e ele "+
 			"não tem degrau nenhum para escolher:\n%s", recorte(padrao))
 	}
@@ -452,7 +452,7 @@ func TestTheStanceWithNoDegreeToPickStillEntersInOneTouch(t *testing.T) {
 // contador e a do livro ("Fúria +3", Tab. 1-6).
 func TestTheRunningStanceSaysTheBonusItIsGiving(t *testing.T) {
 	f, id := barbarianAtTheTable(t, 6)
-	if refusal := powerCommand(t, f, id, "postura/furia/entra", `{"stance_degrees":1}`); refusal != "" {
+	if refusal := powerCommand(t, f, id, "postura/class.barbaro.furia/entra", `{"stance_degrees":1}`); refusal != "" {
 		t.Fatalf("entrar em Fúria foi recusado: %q", refusal)
 	}
 

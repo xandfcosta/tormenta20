@@ -92,7 +92,7 @@ func TestTheDraftGivesBackOnlyWhatTheServerMoved(t *testing.T) {
 
 // A prévia não conta quem não tem a postura: "Alcança hoje" é sobre esta mesa.
 func TestThePreviewAsksWhoHasTheStance(t *testing.T) {
-	furia := strings.Replace(espadaDaCasa, `"table_rule_kind_1":"item","table_rule_value_1":"espada-longa"`, `"table_rule_kind_1":"stance","table_rule_value_1":"furia"`, 1)
+	furia := strings.Replace(espadaDaCasa, `"table_rule_kind_1":"item","table_rule_value_1":"espada-longa"`, `"table_rule_kind_1":"stance","table_rule_value_1":"class.barbaro.furia"`, 1)
 
 	f, id := fighterFixture(t)
 	inCampaign(t, f, id)

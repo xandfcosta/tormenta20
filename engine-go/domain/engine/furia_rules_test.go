@@ -50,7 +50,7 @@ func TestFuryGivesAttackAndDamageAndNotResistances(t *testing.T) {
 		},
 	}
 	efeitos := resolveInWorld(world.ActiveItemsFor(ch), nil)
-	emFuria := resolveInWorld(world.ActiveItemsFor(ch), map[string]bool{FlagGroupID("furia"): true})
+	emFuria := resolveInWorld(world.ActiveItemsFor(ch), map[string]bool{FlagGroupID("class.barbaro.furia"): true})
 
 	subiu := func(alvo ModifierTarget) int {
 		return StatFor(emFuria, alvo).Total - StatFor(efeitos, alvo).Total

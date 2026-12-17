@@ -42,7 +42,7 @@ var classPowersPart04 = []ClassPower{
 				Target:    ModifierTarget{Kind: "damage", Scope: "all"},
 				Amount:    1,
 				BonusType: "morale",
-				Condition: &ModifierCondition{Kind: "flagOn", Flag: "inspiracao", Label: "Sob Inspiração"},
+				Condition: &ModifierCondition{Kind: "flagOn", Flag: "class.bardo.inspiracao", Label: "Sob Inspiração"},
 			},
 		},
 		Unmodeled: "o bônus no dano dos ALIADOS: é a Inspiração deles, que a mesa aplica, como a das perícias",

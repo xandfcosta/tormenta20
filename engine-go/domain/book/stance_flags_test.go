@@ -213,16 +213,48 @@ func TestEveryActiveEffectGrantCarriesItsModifiers(t *testing.T) {
 // alguém escolhe o degrau, e ele é escrito AQUI À MÃO de propósito: derivá-lo
 // do catálogo seria perguntar ao código sob teste quanto ele acha que vale.
 func TestTheStanceBonusIsTheNumberTheBookNamesItBy(t *testing.T) {
-	if bonus := StanceBaseBonus("furia"); bonus != 2 {
+	if bonus := StanceBaseBonus("class.barbaro.furia"); bonus != 2 {
 		t.Errorf("a Fúria do degrau zero dá +%d, e a p41 dá +2 em ataque e dano", bonus)
 	}
-	if bonus := StanceBaseBonus("inspiracao"); bonus != 1 {
+	if bonus := StanceBaseBonus("class.bardo.inspiracao"); bonus != 1 {
 		t.Errorf("a Inspiração do degrau zero dá +%d, e a p44 dá +1 em testes de perícia", bonus)
 	}
 	// E A POSTURA QUE NÃO MOVE NÚMERO NÃO TEM BÔNUS: a Torre Inabalável (p55) é
 	// regra que o mestre arbitra, e um "+0" na tela prometeria uma conta que não
 	// existe.
-	if bonus := StanceBaseBonus("postura-torre"); bonus != 0 {
+	if bonus := StanceBaseBonus("class.cavaleiro.postura-torre-inabalavel"); bonus != 0 {
 		t.Errorf("a Torre Inabalável anuncia +%d e não mexe em número nenhum", bonus)
+	}
+}
+
+// A FLAG DA POSTURA É O ID DO PODER QUE A CONCEDE.
+//
+// A postura é um PODER que se paga, e a flag é o que o motor pergunta para somar o que ela dá. Com dois nomes, a
+// flag derivada dos modificadores podia mudar calada e deixar para trás o recibo, o situacional, os silêncios e os
+// fatos gravados com o nome velho; com um só, quem pergunta "em fúria?" pergunta pelo poder. As outras flags
+// (declaração, interruptor da situação, passiva, item) seguem nome de CONDIÇÃO, porque várias fontes as acendem.
+func TestEveryStanceFlagIsItsPowerID(t *testing.T) {
+	stances := StancesFromCatalog()
+	measured := 0
+	for _, a := range Activations() {
+		if a.Kind != "stance" {
+			continue
+		}
+		measured++
+		stance, found := stances[a.ID]
+		if !found {
+			t.Errorf("a postura %s não acende a flag %q: declare `Flag: %q` na ativação dela, e troque a flag dos "+
+				"modificadores que a perguntam pelo mesmo ID", a.ID, a.ID, a.ID)
+			continue
+		}
+		if stance.ID != a.ID {
+			t.Errorf("a flag %q é de %s, e a postura dona dela é %s", a.ID, stance.ID, a.ID)
+		}
+	}
+	if measured == 0 {
+		t.Fatal("nenhuma postura no catálogo: o guarda não mediu nada")
+	}
+	if len(stances) != measured {
+		t.Errorf("o catálogo tem %d posturas e %d flags de postura: duas posturas dividem uma flag", measured, len(stances))
 	}
 }

@@ -77,7 +77,7 @@ func TestTheElvenLuteMakesInspirationAMovementAction(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			f, bard := bardWithInstrumentOnTurn(t, "alaude-elfico", c.wear)
-			if refused := assumes(t, f, bard, "inspiracao"); refused != "" {
+			if refused := assumes(t, f, bard, "class.bardo.inspiracao"); refused != "" {
 				t.Fatalf("entrar na Inspiração: %s", refused)
 			}
 			scene := stateOf(t, f.s.sessions, f.sessionID).Scene

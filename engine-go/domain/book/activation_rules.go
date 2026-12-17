@@ -68,6 +68,15 @@ func ActivationPm(spec Activation) int {
 
 // ── a DECISÃO de usar ────────────────────────────────────────────────────────
 
+// requiredFlagName é como a recusa escreve a flag que falta: o nome da postura, quando a flag é de uma (ela é o
+// ID do poder, que não é texto de tela), e a própria flag quando não é.
+func requiredFlagName(flag string) string {
+	if stance, isStance := StancesFromCatalog()[flag]; isStance {
+		return stance.Name
+	}
+	return flag
+}
+
 // UseDecision é a DECISÃO DE USAR: se `spec` pode ser usado AGORA desta forma (os degraus e o alvo do gesto), por
 // que não, e o PREÇO DO USO (ver `UsePrice`). A recusa vazia quer dizer que pode. É a decisão inteira — o
 // instantâneo, o degrau e a entrada na postura passam por ela, e a tela pergunta a mesma coisa que o gesto.
@@ -76,7 +85,7 @@ func ActivationPm(spec Activation) int {
 // "requer Fúria" aparece antes de "PM insuficiente" num poder que precisa das
 // duas coisas — e é a que a pessoa pode resolver primeiro.
 //
-//	price, refusal := book.UseDecision(frenesi, contexto, book.Use{}) // 2, "requer furia" fora da Fúria
+//	price, refusal := book.UseDecision(frenesi, contexto, book.Use{}) // 2, "requer Fúria" fora da Fúria
 func UseDecision(spec Activation, context UseContext, use Use) (int, string) {
 	price := UsePrice(spec, context.Cost, use)
 	if CostIsVariable(spec) {
@@ -86,7 +95,7 @@ func UseDecision(spec Activation, context UseContext, use Use) (int, string) {
 		return price, "não tem um aliado como alvo"
 	}
 	if spec.RequiresFlag != "" && !context.Flags[spec.RequiresFlag] {
-		return price, "requer " + spec.RequiresFlag
+		return price, "requer " + requiredFlagName(spec.RequiresFlag)
 	}
 	switch ChargedScope(spec) {
 	case "scene":

@@ -15,11 +15,11 @@ func TestTheStanceStepsReachOnlyTheModifiersOfOwnedPowers(t *testing.T) {
 			return false
 		}
 	}
-	plain := StanceDegreeModifiers("inspiracao", 2, owns("class.bardo.inspiracao"))
+	plain := StanceDegreeModifiers("class.bardo.inspiracao", 2, owns("class.bardo.inspiracao"))
 	if len(plain) != 1 || plain[0].Target.K != "expertiseAll" || plain[0].Amount != 3 {
 		t.Errorf("o degrau da Inspiração sem a Marcial é +3 nas perícias, e veio %+v", plain)
 	}
-	martial := StanceDegreeModifiers("inspiracao", 2, owns("class.bardo.inspiracao", "class.bardo.inspiracao-marcial"))
+	martial := StanceDegreeModifiers("class.bardo.inspiracao", 2, owns("class.bardo.inspiracao", "class.bardo.inspiracao-marcial"))
 	damage := false
 	for _, m := range martial {
 		damage = damage || (m.Target.K == "damage" && m.Amount == 3)
@@ -27,7 +27,7 @@ func TestTheStanceStepsReachOnlyTheModifiersOfOwnedPowers(t *testing.T) {
 	if len(martial) != 2 || !damage {
 		t.Errorf("o degrau da Inspiração com a Marcial é +3 nas perícias e no dano, e veio %+v", martial)
 	}
-	if targets := StanceTargets("inspiracao", owns("class.bardo.inspiracao")); len(targets) != 1 {
+	if targets := StanceTargets("class.bardo.inspiracao", owns("class.bardo.inspiracao")); len(targets) != 1 {
 		t.Errorf("o chip da Inspiração sem a Marcial move só as perícias, e diz %+v", targets)
 	}
 }

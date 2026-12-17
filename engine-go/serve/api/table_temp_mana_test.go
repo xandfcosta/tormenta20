@@ -100,7 +100,7 @@ func bardOnTurn(t *testing.T) (sceneFixture, int64, string, string) {
 	// que assumir postura cobra do turno, a ordem da bancada importa: entra na
 	// postura na vez dele, e só DEPOIS a vez passa para o Goblin.
 	f.actionSceneWithTheGoblinFirst(t, "Trovador", f.charID, 2)
-	if refused := powerCommand(t, f, id, "postura/inspiracao/entra", ""); refused != "" {
+	if refused := powerCommand(t, f, id, "postura/class.bardo.inspiracao/entra", ""); refused != "" {
 		t.Fatalf("entrar em Inspiração: %s", refused)
 	}
 	if rec := f.requests(t, f.gm, http.MethodPost, f.tableUrl()+"/iniciativa/proxima-vez", ""); rec.Code != http.StatusOK {
@@ -148,7 +148,7 @@ func theGameMasterConfirmsAMeleeHit(t *testing.T, f sceneFixture, attacker, targ
 		AttackerEntryID: attacker, TargetEntryID: target, TargetLabel: "Goblin",
 		Weapon: "Espada curta", Roll: 14, Total: 19, Defense: 13,
 		Hit: true, Critical: false, Melee: true, RawDamage: 1, Damage: 1,
-		Ruling: live.RulingHit, DamageRolled: true, AttackerStances: []string{"inspiracao"},
+		Ruling: live.RulingHit, DamageRolled: true, AttackerStances: []string{"class.bardo.inspiracao"},
 	}); err != nil {
 		t.Fatalf("semear o provisório: %v", err)
 	}
@@ -196,7 +196,7 @@ func TestNoRangedHitFillsTheBardsPool(t *testing.T) {
 		AttackerEntryID: atacante, TargetEntryID: goblin, TargetLabel: "Goblin",
 		Weapon: "Arco curto", Roll: 14, Total: 19, Defense: 13,
 		Hit: true, Critical: false, Melee: false, RawDamage: 1, Damage: 1,
-		Ruling: live.RulingHit, DamageRolled: true, AttackerStances: []string{"inspiracao"},
+		Ruling: live.RulingHit, DamageRolled: true, AttackerStances: []string{"class.bardo.inspiracao"},
 	}); err != nil {
 		t.Fatalf("semear o provisório: %v", err)
 	}

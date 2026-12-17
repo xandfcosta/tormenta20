@@ -24,17 +24,17 @@ func TestStancesComeFromTheCatalogWithThePowerFlag(t *testing.T) {
 		t.Fatalf("o catálogo ofereceu %d posturas, e são pelo menos 2 (Fúria e Inspiração): "+
 			"a leitura do `kind: stance` parou de casar", len(stances))
 	}
-	fury, found := stances["furia"]
+	fury, found := stances["class.barbaro.furia"]
 	if !found {
-		t.Fatalf("a flag `furia` não saiu do catálogo; saíram %v", chavesDe(stances))
+		t.Fatalf("a flag `class.barbaro.furia` não saiu do catálogo; saíram %v", chavesDe(stances))
 	}
 	// Os números são do LIVRO e escritos à mão: 2 PM, e a p41 — que é onde o
 	// texto da Fúria está, e não a p40 de abertura do capítulo do bárbaro.
 	if fury.Name != "Fúria" || fury.PM != 2 || fury.Page != 41 {
 		t.Errorf("a Fúria saiu como %+v, quer {Fúria 2 PM p41}", fury)
 	}
-	if _, present := stances["inspiracao"]; !present {
-		t.Error("a flag `inspiracao` não saiu do catálogo")
+	if _, present := stances["class.bardo.inspiracao"]; !present {
+		t.Error("a flag `class.bardo.inspiracao` não saiu do catálogo")
 	}
 }
 
@@ -53,7 +53,7 @@ func chavesDe(m map[string]book.Stance) []string {
 // seria cobrado em lugar nenhum, porque quem cobra é o gesto do outro painel.
 func TestAStanceDoesNotShowInTheConditionalList(t *testing.T) {
 	offered := []engine.ConditionalEffect{
-		{Source: "Fúria", Note: "Em Fúria", Amount: 2, BonusType: "morale", Flag: "furia",
+		{Source: "Fúria", Note: "Em Fúria", Amount: 2, BonusType: "morale", Flag: "class.barbaro.furia",
 			Target: engine.ModifierTarget{K: "attack", Scope: "all"}},
 		{Source: "Botas do Bosque", Note: "em terreno de floresta", Amount: 2, BonusType: "untyped",
 			Target: engine.ModifierTarget{K: "expertise", Name: "Furtividade"}},

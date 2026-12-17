@@ -51,8 +51,8 @@ func TestTheTermAddressKeepsItsExactShape(t *testing.T) {
 // tem. Se ela deixasse de valer, ligar um grupo poderia ligar um termo
 // qualquer — e o contrário.
 func TestTheTermAndGroupKeysCannotCollide(t *testing.T) {
-	const gravado = "flag:furia"
-	if got := FlagGroupID("furia"); got != gravado {
+	const gravado = "flag:class.barbaro.furia"
+	if got := FlagGroupID("class.barbaro.furia"); got != gravado {
 		t.Fatalf("a fórmula do FlagGroupID mudou: %q, gravado %q", got, gravado)
 	}
 
@@ -60,13 +60,13 @@ func TestTheTermAndGroupKeysCannotCollide(t *testing.T) {
 	if !strings.Contains(termo, "::") {
 		t.Errorf("o endereço de termo %q não tem `::` — é ele que o separa do grupo", termo)
 	}
-	if strings.Contains(FlagGroupID("furia"), "::") {
+	if strings.Contains(FlagGroupID("class.barbaro.furia"), "::") {
 		t.Error("o endereço de grupo ganhou `::` e passou a poder colidir com um termo")
 	}
 	// E o controle: uma FONTE cujo nome contivesse o prefixo do grupo não pode
 	// produzir um endereço que se pareça com um.
-	if FlagGroupID("furia") == TermID("flag:furia", Modifier{}) {
-		t.Error("uma fonte chamada `flag:furia` produziu o endereço do grupo dela")
+	if FlagGroupID("class.barbaro.furia") == TermID("flag:class.barbaro.furia", Modifier{}) {
+		t.Error("uma fonte chamada `flag:class.barbaro.furia` produziu o endereço do grupo dela")
 	}
 }
 
@@ -80,9 +80,9 @@ func TestTheTermAndGroupKeysCannotCollide(t *testing.T) {
 //
 // # Por que isto não era um defeito VIVO, e passou a poder ser
 //
-// As únicas flags do livro são `furia` e `inspiracao`, e as duas são POSTURAS —
-// que a tela de situacionais exclui de propósito, porque o interruptor delas
-// mora nos Poderes. Medido no catálogo: nenhum outro grupo de flag existe.
+// Quando este guarda nasceu, as únicas flags do livro eram as da Fúria e da
+// Inspiração, e as duas são POSTURAS — que a tela de situacionais exclui de
+// propósito, porque o interruptor delas mora nos Poderes.
 //
 // O que mudou é a emenda de campanha: um mestre que conceda um item com dois
 // modificadores `flagOn` cai exatamente neste caminho. A fatia que abriu a porta

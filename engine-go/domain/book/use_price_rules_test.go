@@ -76,8 +76,8 @@ func TestTheUseDecisionAnswersTheWholeUse(t *testing.T) {
 		{"a Cura com 1 degrau dentro do teto", healing, UseContext{CurrentPM: 5, MaxSteps: 1}, Use{Steps: 1}, 2, ""},
 		{"a Cura com 2 degraus acima do teto de 1", healing, UseContext{CurrentPM: 5, MaxSteps: 1}, Use{Steps: 2}, 3, "o teto permite até 1 degrau"},
 		{"a Cura com 1 degrau e 1 PM", healing, UseContext{CurrentPM: 1, MaxSteps: 1}, Use{Steps: 1}, 2, "PM insuficiente"},
-		{"o Frenesi fora da Fúria", frenzy, UseContext{CurrentPM: 5}, Use{}, 2, "requer furia"},
-		{"o Frenesi na Fúria", frenzy, UseContext{CurrentPM: 5, Flags: map[string]bool{"furia": true}}, Use{}, 2, ""},
+		{"o Frenesi fora da Fúria", frenzy, UseContext{CurrentPM: 5}, Use{}, 2, "requer Fúria"},
+		{"o Frenesi na Fúria", frenzy, UseContext{CurrentPM: 5, Flags: map[string]bool{"class.barbaro.furia": true}}, Use{}, 2, ""},
 	} {
 		price, refusal := UseDecision(c.spec, c.context, c.use)
 		if price != c.price || refusal != c.refusal {

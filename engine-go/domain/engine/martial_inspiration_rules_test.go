@@ -6,7 +6,7 @@ import "testing"
 // rolagens de dano (além de testes de perícia)". O bônus é o da Inspiração, e só de quem tem a Marcial.
 func TestTheMartialInspirationAddsTheInspirationToDamage(t *testing.T) {
 	world := BookRuleset(primeBook(t))
-	on := map[string]bool{FlagGroupID("inspiracao"): true}
+	on := map[string]bool{FlagGroupID("class.bardo.inspiracao"): true}
 	damage := func(ch Character, active map[string]bool) int {
 		return wieldedCards(world.ComputeWeaponCards(ch, active))[0].DamageBonus
 	}

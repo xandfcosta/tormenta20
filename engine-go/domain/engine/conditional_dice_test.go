@@ -113,7 +113,7 @@ func TestSwitchingSomethingOnDoesNotEraseAnotherEnchantsDice(t *testing.T) {
 			base.ExtraDamage, base.Announced, base.CriticalBonus)
 	}
 
-	ligado := resolveInWorld(items, map[string]bool{FlagGroupID("postura-torre"): true})
+	ligado := resolveInWorld(items, map[string]bool{FlagGroupID("class.cavaleiro.postura-torre-inabalavel"): true})
 	if len(ligado.ExtraDamage) != 1 {
 		t.Errorf("ligar a postura apagou o dado da Flamejante: %+v", ligado.ExtraDamage)
 	}

@@ -16,7 +16,7 @@ import (
 
 func stanceDialog(t *testing.T, page string) string {
 	t.Helper()
-	dialog := regexp.MustCompile(`(?s)<dialog[^>]*id="effect-stance-furia".*?</dialog>`).FindString(page)
+	dialog := regexp.MustCompile(`(?s)<dialog[^>]*id="effect-stance-class\.barbaro\.furia".*?</dialog>`).FindString(page)
 	if dialog == "" {
 		t.Fatal("a ficha não desenhou a descrição da Fúria em vigor")
 	}

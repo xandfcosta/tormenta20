@@ -413,7 +413,7 @@
           "bonusType": "morale",
           "condition": {
             "c": "flagOn",
-            "flag": "inspiracao",
+            "flag": "class.bardo.inspiracao",
             "label": "Sob Inspiração"
           }
         }
@@ -541,7 +541,7 @@
         }
       },
       {
-        "term": "class.bardo.inspiracao::expertiseAll::::flagOn///inspiracao",
+        "term": "class.bardo.inspiracao::expertiseAll::::flagOn///class.bardo.inspiracao",
         "sourceId": "class.bardo.inspiracao",
         "source": "Inspiração",
         "bonusType": "morale",
@@ -550,7 +550,7 @@
         "target": {
           "k": "expertiseAll"
         },
-        "flag": "inspiracao"
+        "flag": "class.bardo.inspiracao"
       }
     ]
   },
@@ -1096,7 +1096,7 @@
     "autoFailExpertises": []
   },
   "activeConditionals": [
-    "class.bardo.inspiracao::expertiseAll::::flagOn///inspiracao",
+    "class.bardo.inspiracao::expertiseAll::::flagOn///class.bardo.inspiracao",
     "lefou::resistance::::against//lefeu e a Tormenta/"
   ],
   "sheetWithConditionals": {

@@ -34,7 +34,7 @@ func TestADraftPlaysLikeACopy(t *testing.T) {
 		"/magias/conjura/luz",
 		"/itens/1/usa",
 		"/poderes/usa/furia",
-		"/poderes/postura/furia/entra",
+		"/poderes/postura/class.barbaro.furia/entra",
 	} {
 		if refusal := sheetPost(t, f, id, path, ""); strings.Contains(refusal, "rascunho") {
 			t.Errorf("%s foi recusado por ser rascunho: %q", path, refusal)
@@ -78,7 +78,7 @@ func TestADraftUsesPowersAndPaysForThem(t *testing.T) {
 		t.Errorf("o poder cobrou %d PM, quer 1", spent)
 	}
 	before = pm(t, f, id)
-	if refusal := powerCommand(t, f, id, "postura/furia/entra", `{"stance_degrees":0}`); refusal != "" {
+	if refusal := powerCommand(t, f, id, "postura/class.barbaro.furia/entra", `{"stance_degrees":0}`); refusal != "" {
 		t.Fatalf("entrar na Fúria no rascunho foi recusado: %q", refusal)
 	}
 	if pm(t, f, id) >= before {

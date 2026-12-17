@@ -340,7 +340,7 @@ func TestEnteringTheStanceChargesTheStepsAndRecordsThePayment(t *testing.T) {
 	f, id := barbaro(t, 11)
 
 	before := pm(t, f, id)
-	if refusal := powerCommand(t, f, id, "postura/furia/entra", `{"stance_degrees":2}`); refusal != "" {
+	if refusal := powerCommand(t, f, id, "postura/class.barbaro.furia/entra", `{"stance_degrees":2}`); refusal != "" {
 		t.Fatalf("entrar foi recusado: %q", refusal)
 	}
 	// O que se prende é o CUSTO e não o saldo: base 2 + dois degraus de 1 PM.
@@ -368,7 +368,7 @@ func TestAStanceAboveTheStepCeilingIsRefused(t *testing.T) {
 	f, id := barbaro(t, 6)
 
 	before := pm(t, f, id)
-	refusal := powerCommand(t, f, id, "postura/furia/entra", `{"stance_degrees":3}`)
+	refusal := powerCommand(t, f, id, "postura/class.barbaro.furia/entra", `{"stance_degrees":3}`)
 	// POR SUFIXO e não por `Contains`: "até 1 degrau" casa dentro de "até 1
 	// degraus", e a recusa é frase que uma pessoa lê.
 	if !strings.HasSuffix(refusal, "até 1 degrau") {
@@ -394,7 +394,7 @@ func TestNobodyEntersAStanceThatIsNotTheirs(t *testing.T) {
 	f, id := barbaro(t, 5)
 
 	before := pm(t, f, id)
-	refusal := powerCommand(t, f, id, "postura/inspiracao/entra", `{"stance_degrees":0}`)
+	refusal := powerCommand(t, f, id, "postura/class.bardo.inspiracao/entra", `{"stance_degrees":0}`)
 	if !strings.Contains(refusal, "não tem este poder") {
 		t.Errorf("a recusa não diz que o poder não é dele: %q", refusal)
 	}
@@ -410,7 +410,7 @@ func TestNobodyEntersAStanceThatIsNotTheirs(t *testing.T) {
 	}
 	// CONTROLE: a postura DELE continua entrando — sem isto, uma recusa que
 	// barrasse toda postura passaria verde aqui.
-	if refusal := powerCommand(t, f, id, "postura/furia/entra", `{"stance_degrees":0}`); refusal != "" {
+	if refusal := powerCommand(t, f, id, "postura/class.barbaro.furia/entra", `{"stance_degrees":0}`); refusal != "" {
 		t.Fatalf("a Fúria do próprio bárbaro foi recusada: %q", refusal)
 	}
 }
@@ -474,7 +474,7 @@ func TestWithoutMpNeitherThePowerNorTheStanceGoesThrough(t *testing.T) {
 	if !strings.Contains(use, "PM insuficiente") {
 		t.Errorf("o poder saiu com o bolso vazio: %q", use)
 	}
-	enter := powerCommand(t, f, id, "postura/furia/entra", `{"stance_degrees":0}`)
+	enter := powerCommand(t, f, id, "postura/class.barbaro.furia/entra", `{"stance_degrees":0}`)
 	if !strings.Contains(enter, "PM insuficiente") {
 		t.Errorf("a postura abriu com o bolso vazio: %q", enter)
 	}
@@ -502,12 +502,12 @@ func TestWithoutMpNeitherThePowerNorTheStanceGoesThrough(t *testing.T) {
 // ENCERRAR não devolve PM — é o que a tabela de posturas existe para lembrar.
 func TestEndingTheStanceGivesNoMpBack(t *testing.T) {
 	f, id := barbaro(t, 5)
-	if refusal := powerCommand(t, f, id, "postura/furia/entra", `{"stance_degrees":0}`); refusal != "" {
+	if refusal := powerCommand(t, f, id, "postura/class.barbaro.furia/entra", `{"stance_degrees":0}`); refusal != "" {
 		t.Fatalf("entrar foi recusado: %q", refusal)
 	}
 	before := pm(t, f, id)
 
-	target := fmt.Sprintf("/personagens/%d/efeitos/postura/furia?tab=abilities", id)
+	target := fmt.Sprintf("/personagens/%d/efeitos/postura/class.barbaro.furia?tab=abilities", id)
 	if refusal := sceneRefusal(f.requests(t, f.player, http.MethodPost, target, "").Body.String()); refusal != "" {
 		t.Fatalf("encerrar foi recusado: %q", refusal)
 	}
@@ -591,7 +591,7 @@ func TestTheStanceGrantComesAndGoesWithIt(t *testing.T) {
 	// `TestTheStanceGrantSkipsWhoNeverChoseThePower`, logo abaixo.
 	choiceCom(t, f, id, `["class.barbaro.alma-de-bronze"]`, `[]`)
 
-	if refusal := powerCommand(t, f, id, "postura/furia/entra", `{"stance_degrees":0}`); refusal != "" {
+	if refusal := powerCommand(t, f, id, "postura/class.barbaro.furia/entra", `{"stance_degrees":0}`); refusal != "" {
 		t.Fatalf("entrar foi recusado: %q", refusal)
 	}
 	effectList := effects(t, f, id)
@@ -599,7 +599,7 @@ func TestTheStanceGrantComesAndGoesWithIt(t *testing.T) {
 		t.Fatalf("a Alma de Bronze não virou efeito ao entrar na Fúria: %v", effectList)
 	}
 
-	target := fmt.Sprintf("/personagens/%d/efeitos/postura/furia?tab=abilities", id)
+	target := fmt.Sprintf("/personagens/%d/efeitos/postura/class.barbaro.furia?tab=abilities", id)
 	f.requests(t, f.player, http.MethodPost, target, "")
 	if gotEffects := effects(t, f, id); gotEffects["class.barbaro.alma-de-bronze"] {
 		t.Error("a reserva de PV temporários sobreviveu ao fim da postura")
@@ -620,7 +620,7 @@ func TestTheStanceGrantSkipsWhoNeverChoseThePower(t *testing.T) {
 	f, id := barbaro(t, 5)
 
 	before := pm(t, f, id)
-	if refusal := powerCommand(t, f, id, "postura/furia/entra", `{"stance_degrees":0}`); refusal != "" {
+	if refusal := powerCommand(t, f, id, "postura/class.barbaro.furia/entra", `{"stance_degrees":0}`); refusal != "" {
 		t.Fatalf("entrar foi recusado: %q", refusal)
 	}
 	if after := pm(t, f, id); before-after != 2 {
@@ -689,7 +689,7 @@ func TestEnteringTheStanceMovesEveryNumberTheRuleGives(t *testing.T) {
 	f, id := barbaro(t, 10)
 
 	before := combatNumbersOf(t, f, id)
-	if refusal := powerCommand(t, f, id, "postura/furia/entra", `{"stance_degrees":0}`); refusal != "" {
+	if refusal := powerCommand(t, f, id, "postura/class.barbaro.furia/entra", `{"stance_degrees":0}`); refusal != "" {
 		t.Fatalf("entrar na Fúria foi recusado: %q", refusal)
 	}
 	during := combatNumbersOf(t, f, id)
@@ -711,7 +711,7 @@ func TestEnteringTheStanceMovesEveryNumberTheRuleGives(t *testing.T) {
 	// endereço errado aqui responde 404, o Datastar descarta o remendo e a recusa
 	// volta VAZIA — o caso leria isso como sucesso. Quem o denunciou foi a
 	// asserção abaixo, e é por isso que ela compara a ficha INTEIRA de volta.
-	endTarget := fmt.Sprintf("/personagens/%d/efeitos/postura/furia?tab=abilities", id)
+	endTarget := fmt.Sprintf("/personagens/%d/efeitos/postura/class.barbaro.furia?tab=abilities", id)
 	resp := f.requests(t, f.player, http.MethodPost, endTarget, "")
 	if resp.Code != http.StatusOK {
 		t.Fatalf("encerrar a Fúria respondeu %d — o endereço não existe no roteador", resp.Code)
@@ -736,7 +736,7 @@ func TestThePaidDegreeRaisesTheStanceBonus(t *testing.T) {
 	f, id := barbaro(t, 10)
 
 	before := combatNumbersOf(t, f, id)
-	if refusal := powerCommand(t, f, id, "postura/furia/entra", `{"stance_degrees":1}`); refusal != "" {
+	if refusal := powerCommand(t, f, id, "postura/class.barbaro.furia/entra", `{"stance_degrees":1}`); refusal != "" {
 		t.Fatalf("entrar na Fúria com um degrau foi recusado: %q", refusal)
 	}
 
@@ -751,7 +751,7 @@ func TestThePaidDegreeRaisesTheStanceBonus(t *testing.T) {
 	// E ELE SAI COM A POSTURA. O degrau é um efeito ativo à parte, com a chave
 	// do poder da postura: se o encerrar não o levasse, o bárbaro ficaria com o
 	// +3 fora da fúria — e a asserção que pega isso é a ficha INTEIRA de volta.
-	endTarget := fmt.Sprintf("/personagens/%d/efeitos/postura/furia?tab=abilities", id)
+	endTarget := fmt.Sprintf("/personagens/%d/efeitos/postura/class.barbaro.furia?tab=abilities", id)
 	if refusal := sceneRefusal(f.requests(t, f.player, http.MethodPost, endTarget, "").Body.String()); refusal != "" {
 		t.Fatalf("encerrar a Fúria foi recusado: %q", refusal)
 	}
@@ -835,7 +835,7 @@ func TestTheEndOfTheSceneTakesTheWholeStance(t *testing.T) {
 	f, id := barbaro(t, 10)
 
 	before := combatNumbersOf(t, f, id)
-	if refusal := powerCommand(t, f, id, "postura/furia/entra", `{"stance_degrees":1}`); refusal != "" {
+	if refusal := powerCommand(t, f, id, "postura/class.barbaro.furia/entra", `{"stance_degrees":1}`); refusal != "" {
 		t.Fatalf("entrar na Fúria foi recusado: %q", refusal)
 	}
 	// O CONTROLE: sem ele, uma Fúria que nunca entrou passaria verde no fim.
@@ -874,7 +874,7 @@ func TestTheEndOfTheSceneTakesTheWholeStance(t *testing.T) {
 // Pego no passo de OLHAR, e não por teste — por isso ele existe agora.
 func TestTheStanceAndItsDegreeDoNotShareAName(t *testing.T) {
 	f, id := barbaro(t, 10)
-	if refusal := powerCommand(t, f, id, "postura/furia/entra", `{"stance_degrees":1}`); refusal != "" {
+	if refusal := powerCommand(t, f, id, "postura/class.barbaro.furia/entra", `{"stance_degrees":1}`); refusal != "" {
 		t.Fatalf("entrar na Fúria com um degrau foi recusado: %q", refusal)
 	}
 

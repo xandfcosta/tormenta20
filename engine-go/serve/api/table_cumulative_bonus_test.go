@@ -52,7 +52,7 @@ func ragingBarbarianWithTheBloodPower(t *testing.T) (sceneFixture, int64, string
 	if refused := powerCommand(t, f, barbaro, "escolhe/class.barbaro.sangue-dos-inimigos", ""); refused != "" {
 		t.Fatalf("escolher a Sangue dos Inimigos: %s", refused)
 	}
-	if refused := powerCommand(t, f, barbaro, "postura/furia/entra", ""); refused != "" {
+	if refused := powerCommand(t, f, barbaro, "postura/class.barbaro.furia/entra", ""); refused != "" {
 		t.Fatalf("entrar em fúria: %s", refused)
 	}
 	// O CONTROLE DA BANCADA: a fúria está MESMO acesa. Sem ele, um gesto que
@@ -75,13 +75,13 @@ func ragingBarbarianWithTheBloodPower(t *testing.T) (sceneFixture, int64, string
 //
 // A rota é a dos EFEITOS e não a dos poderes — `/efeitos/postura/{flag}` —, e
 // escrevê-la por extenso aqui é deliberado: a primeira versão deste arquivo
-// montava `"../efeitos/postura/furia"` em cima do helper dos poderes, o
+// montava `"../efeitos/postura/class.barbaro.furia"` em cima do helper dos poderes, o
 // caminho não casava rota nenhuma, a fúria nunca terminava, e DOIS casos
 // afirmavam o contrário do que mediam.
 func endsTheRage(t *testing.T, f sceneFixture, barbaro int64) {
 	t.Helper()
 	rec := f.requests(t, f.player, http.MethodPost,
-		fmt.Sprintf("/personagens/%d/efeitos/postura/furia?embutida=1", barbaro), "")
+		fmt.Sprintf("/personagens/%d/efeitos/postura/class.barbaro.furia?embutida=1", barbaro), "")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("encerrar a fúria deu %d", rec.Code)
 	}
@@ -120,7 +120,7 @@ func attackOnTheActionsSurface(t *testing.T, f sceneFixture) int {
 // CONFIRMADO, não quando é proposto — um provisório cancelado não aconteceu.
 func theGameMasterConfirmsACriticalHit(t *testing.T, f sceneFixture, attacker, target string) {
 	t.Helper()
-	confirmsACriticalProposedWith(t, f, attacker, target, "furia")
+	confirmsACriticalProposedWith(t, f, attacker, target, "class.barbaro.furia")
 }
 
 // confirmsACriticalProposedWith é o mesmo crítico, com as posturas do retrato da proposta.
@@ -225,7 +225,7 @@ func TestLeavingTheStanceTakesTheCumulativeBonusWithIt(t *testing.T) {
 	if rec := f.requests(t, f.gm, http.MethodPost, f.tableUrl()+"/iniciativa/proxima-vez", ""); rec.Code != http.StatusOK {
 		t.Fatalf("girar a vez deu %d", rec.Code)
 	}
-	if refused := powerCommand(t, f, barbaro, "postura/furia/entra", ""); refused != "" {
+	if refused := powerCommand(t, f, barbaro, "postura/class.barbaro.furia/entra", ""); refused != "" {
 		t.Fatalf("voltar à fúria: %s", refused)
 	}
 	if got := attackOnTheActionsSurface(t, f); got != furiosoESemBonus {
@@ -240,7 +240,7 @@ func TestLeavingTheStanceTakesTheCumulativeBonusWithIt(t *testing.T) {
 // em todos os casos acima.
 func TestNoCumulativeBonusReachesACharacterWithoutThePower(t *testing.T) {
 	f, barbaro, goblin := barbarianOnTurn(t)
-	if refused := powerCommand(t, f, barbaro, "postura/furia/entra", ""); refused != "" {
+	if refused := powerCommand(t, f, barbaro, "postura/class.barbaro.furia/entra", ""); refused != "" {
 		t.Fatalf("entrar em fúria: %s", refused)
 	}
 	attacker := entryLabeled(t, stateOf(t, f.s.sessions, f.sessionID), "Furioso")
@@ -263,7 +263,7 @@ func theGameMasterConfirmsAPlainHit(t *testing.T, f sceneFixture, attacker, targ
 		AttackerEntryID: attacker, TargetEntryID: target, TargetLabel: "Bicho",
 		Weapon: "Machado de batalha", Roll: 11, Total: 19, Defense: 13,
 		Hit: true, Critical: false, RawDamage: damage, Damage: damage,
-		Ruling: live.RulingHit, DamageRolled: true, AttackerStances: []string{"furia"},
+		Ruling: live.RulingHit, DamageRolled: true, AttackerStances: []string{"class.barbaro.furia"},
 	}); err != nil {
 		t.Fatalf("semear o provisório: %v", err)
 	}

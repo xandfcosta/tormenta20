@@ -172,8 +172,8 @@ func TestTheEditorRefusesWhatIsWrong(t *testing.T) {
 		{"soma zero", strings.Replace(espadaDaCasa, `"table_rule_amount":2`, `"table_rule_amount":0`, 1), "zero"},
 		{"perícia que não existe", strings.Replace(strings.Replace(espadaDaCasa, `"attack"`, `"expertise"`, 1), `"table_rule_amount"`, `"table_rule_skill":"Sorte","table_rule_amount"`, 1), "Sorte"},
 		{"personagem de fora da mesa", strings.Replace(espadaDaCasa, `"table_rule_scope":"mesa"`, `"table_rule_scope":"um","table_rule_character":"99999"`, 1), "99999"},
-		{"PV com postura", strings.Replace(strings.Replace(espadaDaCasa, `"attack"`, `"maxPv"`, 1), `"table_rule_kind_1":"item","table_rule_value_1":"espada-longa"`, `"table_rule_kind_1":"stance","table_rule_value_1":"furia"`, 1), "postura"},
-		{"duas posturas", strings.Replace(espadaDaCasa, `"table_rule_count":1,`, `"table_rule_count":3,"table_rule_kind_2":"stance","table_rule_value_2":"furia","table_rule_kind_3":"stance","table_rule_value_3":"postura-muralha",`, 1), "postura"},
+		{"PV com postura", strings.Replace(strings.Replace(espadaDaCasa, `"attack"`, `"maxPv"`, 1), `"table_rule_kind_1":"item","table_rule_value_1":"espada-longa"`, `"table_rule_kind_1":"stance","table_rule_value_1":"class.barbaro.furia"`, 1), "postura"},
+		{"duas posturas", strings.Replace(espadaDaCasa, `"table_rule_count":1,`, `"table_rule_count":3,"table_rule_kind_2":"stance","table_rule_value_2":"class.barbaro.furia","table_rule_kind_3":"stance","table_rule_value_3":"class.cavaleiro.postura-muralha-intransponivel",`, 1), "postura"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
