@@ -14,11 +14,8 @@ import (
 // O que eles prendem é o que separa este painel de uma lista bonita: a condição
 // MOVE os números, a mesa é avisada, e a fronteira de cada gesto é do servidor.
 
-// AS POSTURAS SAEM DO CATÁLOGO, e a flag vem do PODER de mesmo id.
-//
-// Derivar a flag do último pedaço do id acerta as duas de hoje e erra calado na
-// terceira — por isso ela sai do `condition.flag` dos modificadores do poder.
-func TestStancesComeFromTheCatalogWithThePowerFlag(t *testing.T) {
+// AS POSTURAS SAEM DO CATÁLOGO, pelo ID do poder que concede cada uma.
+func TestStancesComeFromTheCatalogByThePowerID(t *testing.T) {
 	stances := book.StancesFromCatalog()
 	if len(stances) < 2 {
 		t.Fatalf("o catálogo ofereceu %d posturas, e são pelo menos 2 (Fúria e Inspiração): "+
@@ -26,7 +23,7 @@ func TestStancesComeFromTheCatalogWithThePowerFlag(t *testing.T) {
 	}
 	fury, found := stances["class.barbaro.furia"]
 	if !found {
-		t.Fatalf("a flag `class.barbaro.furia` não saiu do catálogo; saíram %v", chavesDe(stances))
+		t.Fatalf("a Fúria (`class.barbaro.furia`) não saiu do catálogo; saíram %v", chavesDe(stances))
 	}
 	// Os números são do LIVRO e escritos à mão: 2 PM, e a p41 — que é onde o
 	// texto da Fúria está, e não a p40 de abertura do capítulo do bárbaro.
@@ -34,7 +31,7 @@ func TestStancesComeFromTheCatalogWithThePowerFlag(t *testing.T) {
 		t.Errorf("a Fúria saiu como %+v, quer {Fúria 2 PM p41}", fury)
 	}
 	if _, present := stances["class.bardo.inspiracao"]; !present {
-		t.Error("a flag `class.bardo.inspiracao` não saiu do catálogo")
+		t.Error("a Inspiração (`class.bardo.inspiracao`) não saiu do catálogo")
 	}
 }
 

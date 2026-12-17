@@ -19,20 +19,6 @@ import (
 // mesma forma do `items.go` da forja e do improviso do trilho do mestre, e vêm
 // para cá pela mesma regra: **o destino de uma função é a DEPENDÊNCIA dela.**
 
-// ClassPowerFlags mapeia id do poder → flag que os modificadores dele ligam.
-func ClassPowerFlags() map[string]string {
-	findings := map[string]string{}
-	for _, p := range ClassPowersWithModifiers() {
-		for _, m := range p.Modifiers {
-			if m.Condition != nil && m.Condition.C == "flagOn" && m.Condition.Flag != "" {
-				findings[p.ID] = m.Condition.Flag
-				break
-			}
-		}
-	}
-	return findings
-}
-
 // PowerModifiers é um poder de classe com os modificadores dele, que é tudo o
 // que as duas perguntas deste arquivo precisam.
 type PowerModifiers struct {

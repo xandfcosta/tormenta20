@@ -51,7 +51,6 @@ var activationsPart04 = []Activation{
 		Action:      "movimento",
 		PMCost:      PMCost{Fixed: 2},
 		Uses:        nil,
-		Flag:        "class.cavaleiro.postura-ariete-implacavel",
 		StanceGroup: "postura-de-combate",
 	},
 	{
@@ -61,7 +60,6 @@ var activationsPart04 = []Activation{
 		Action:      "movimento",
 		PMCost:      PMCost{Fixed: 2},
 		Uses:        nil,
-		Flag:        "class.cavaleiro.postura-castigo-de-ferro",
 		StanceGroup: "postura-de-combate",
 	},
 	{
@@ -77,7 +75,6 @@ var activationsPart04 = []Activation{
 			CapPer:  "level",
 			Targets: []ModifierTarget{{Kind: "tempMp"}},
 		},
-		Flag:        "class.cavaleiro.postura-foco-de-batalha",
 		StanceGroup: "postura-de-combate",
 	},
 	{
@@ -87,7 +84,6 @@ var activationsPart04 = []Activation{
 		Action:      "movimento",
 		PMCost:      PMCost{Fixed: 2},
 		Uses:        nil,
-		Flag:        "class.cavaleiro.postura-muralha-intransponivel",
 		StanceGroup: "postura-de-combate",
 	},
 	{
@@ -97,7 +93,6 @@ var activationsPart04 = []Activation{
 		Action:      "movimento",
 		PMCost:      PMCost{Fixed: 2},
 		Uses:        nil,
-		Flag:        "class.cavaleiro.postura-provocacao-petulante",
 		StanceGroup: "postura-de-combate",
 	},
 	{
@@ -107,7 +102,6 @@ var activationsPart04 = []Activation{
 		Action:      "movimento",
 		PMCost:      PMCost{Fixed: 2},
 		Uses:        nil,
-		Flag:        "class.cavaleiro.postura-torre-inabalavel",
 		StanceGroup: "postura-de-combate",
 	},
 	{

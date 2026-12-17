@@ -57,8 +57,7 @@ var (
 //
 // A flag sai do PRIMEIRO modificador condicionado do verbete, e não de um campo
 // próprio: a flag do degrau e a que os modificadores usam têm de ser a MESMA, e
-// um segundo campo seria a segunda verdade que diverge. É a mesma derivação que
-// o `ClassPowerFlags` faz.
+// um segundo campo seria a segunda verdade que diverge.
 //
 // @example DegreesByFlag()["baluarte"].Degrees.StepAmount // 2
 func DegreesByFlag() map[string]DegreeOffer {

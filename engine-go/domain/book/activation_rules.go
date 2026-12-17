@@ -361,8 +361,8 @@ const BannerPowerID = "class.cavaleiro.estandarte"
 // (a Armadura da Honra, p53) ou de PM (o Estandarte, p54).
 //
 // Elas são PASSIVAS com concessão: não há gesto que as dispare, e o que as
-// separa das outras concessões é justamente isso — a da postura espera a flag
-// acender, a do poder instantâneo espera o uso, e esta espera a cena começar.
+// separa das outras concessões é justamente isso — a da postura espera ela ser assumida,
+// a do poder instantâneo espera o uso, e esta espera a cena começar.
 func SceneStartGrants() []Activation {
 	outside := []Activation{}
 	for _, spec := range Activations() {

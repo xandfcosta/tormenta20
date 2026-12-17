@@ -85,11 +85,11 @@ func cumulativesInTheAir(dto sheet.CharacterDTO, atProposal, triggers []string) 
 		if spec.Cumulative == nil || !slices.Contains(triggers, spec.Cumulative.On) {
 			continue
 		}
-		// O Foco de Batalha é a própria postura: ele não pede a flag de outra, e acumula
+		// O Foco de Batalha é a própria postura: ele não pede outra postura, e acumula
 		// pela dele.
 		stance := spec.RequiresFlag
-		if stance == "" {
-			stance = spec.Flag
+		if stance == "" && spec.Kind == "stance" {
+			stance = spec.ID
 		}
 		if stance != "" && !slices.Contains(atProposal, stance) {
 			continue

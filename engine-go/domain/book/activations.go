@@ -45,21 +45,11 @@ type Activation struct {
 	// IncomePerLevel é a renda por nível na classe que o gesto Receber soma ao dinheiro (o Título, p55 e p80), zero
 	// quando o poder não tem renda. A conta com o nível é do `character.IncomeOf`.
 	IncomePerLevel int `json:"incomePerLevel,omitempty"`
-	// Flag é a que ESTA postura acende, e ela é DECLARADA.
+	// Flag é o interruptor que USAR liga, no instantâneo que concede `switch`: a declaração do Estilo de Duas
+	// Armas (p125).
 	//
-	// Antes ela era derivada dos modificadores do poder de mesmo id, e a razão
-	// era boa: a flag do catálogo e a que os modificadores usam têm de ser a
-	// MESMA, e derivar tornava a divergência impossível. O que quebrou a
-	// derivação foram as Posturas de Combate do cavaleiro (p54): três das seis
-	// não têm modificador NENHUM — o que elas fazem é do mestre —, então não há
-	// de onde derivar, e sem flag elas nem seriam reconhecidas como postura.
-	//
-	// A segurança que a derivação dava não se perdeu: ela desceu para o
-	// `TestEveryDeclaredStanceFlagMatchesItsModifiers`, que prende as duas ao
-	// mesmo valor quando há modificador.
-	//
-	// No instantâneo que concede `switch`, ela é a flag que USAR liga: a
-	// declaração do Estilo de Duas Armas (p125).
+	// A postura não declara: o interruptor dela é o próprio ID (ver `StancesFromCatalog`), e o
+	// `TestEveryStanceModifierAsksForItsStanceID` cobra que os modificadores perguntem por ele.
 	Flag string `json:"flag"`
 	// StanceGroup é o conjunto de posturas MUTUAMENTE EXCLUSIVAS a que esta
 	// pertence — *"você só pode manter uma postura por vez"* (p54).

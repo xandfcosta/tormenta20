@@ -95,8 +95,8 @@ func RuleOptions(kind string) []RuleOption {
 			out = append(out, RuleOption{power.ID, power.Name})
 		}
 	case engine.RuleOnStance:
-		for flag, stance := range StancesFromCatalog() {
-			out = append(out, RuleOption{flag, stance.Name})
+		for powerID, stance := range StancesFromCatalog() {
+			out = append(out, RuleOption{powerID, stance.Name})
 		}
 	}
 	sort.Slice(out, func(a, b int) bool {
@@ -349,13 +349,14 @@ func WrittenList(names []string) string {
 	return strings.Join(names[:len(names)-1], ", ") + " e " + names[len(names)-1]
 }
 
-// RuleConditionsForReach troca a postura pelo poder que a dá, para a pergunta "quem esta regra
-// alcança hoje": a condição guarda a flag, que toda ficha pode ligar, e só o poder diz quem a tem.
+// RuleConditionsForReach troca a condição de postura pela de poder, para a pergunta "quem esta regra alcança
+// hoje": estar na postura é momento, e quem a pode assumir é quem tem o poder. O valor fica, porque o ID da postura
+// é o do poder.
 func RuleConditionsForReach(when []engine.RuleCondition) []engine.RuleCondition {
 	out := slices.Clone(when)
 	for i, condition := range out {
-		if stance, known := StancesFromCatalog()[condition.Value]; condition.Kind == engine.RuleOnStance && known {
-			out[i] = engine.RuleCondition{Kind: engine.RuleOnPower, Value: stance.ID}
+		if _, known := StancesFromCatalog()[condition.Value]; condition.Kind == engine.RuleOnStance && known {
+			out[i].Kind = engine.RuleOnPower
 		}
 	}
 	return out
