@@ -9,20 +9,14 @@ import (
 	"t20engine/infra/journal"
 )
 
-// recordCharacterFacts grava os fatos na linha do tempo do personagem e as mudanças de linha deles nas tabelas da
-// ficha, na transação do gesto: o fato e a projeção que ele explica saem no mesmo commit. Fora de gesto ela recusa,
-// porque o fato sairia num commit e a ficha em outro.
+// recordCharacterFacts grava os fatos que um decisor tirou da ficha. Fora de gesto ela recusa, porque o fato sairia
+// num commit e a ficha em outro.
 //
 // A ficha sem linha do tempo também recusa: toda ficha começa pelo nascimento, pela cópia ou, se é de antes do
 // diário, pela gênese que o boot grava. Uma gênese gravada aqui esconderia a ficha que escapou desses três.
 func recordCharacterFacts(ctx context.Context, q *sqlcgen.Queries, characterID int64, facts ...characterFact) error {
 	if len(facts) == 0 {
 		return nil
-	}
-	conn, open := journal.OpenTx(ctx)
-	if !open {
-		return fmt.Errorf("o fato %s da ficha %d pede um gesto aberto (journal.GestureTx.Do)", facts[0].FactKind(),
-			characterID)
 	}
 	noTimeline := func() (journal.Fact, error) {
 		return nil, fmt.Errorf("a ficha %d não tem linha do tempo, e o fato %s só se grava depois do nascimento, da "+
@@ -32,9 +26,30 @@ func recordCharacterFacts(ctx context.Context, q *sqlcgen.Queries, characterID i
 	for i, fact := range facts {
 		recorded[i] = fact
 	}
+	return appendToSheet(ctx, q, characterID, noTimeline, recorded...)
+}
+
+// appendToSheet é a ÚNICA gravação na linha do tempo da ficha, e é por ser a única que a ficha que o gesto guardou
+// continua sendo a linha do tempo: ela grava os fatos, projeta nas tabelas os que mudam linhas, aplica cada um à
+// ficha guardada e, ao cruzar um múltiplo do `portraitEvery`, grava o retrato. O que a linha do tempo vazia ganha
+// antes dos fatos vem por parâmetro, como no `journal.Append`: o começo da ficha, ou a recusa de quem pede a linha
+// começada.
+//
+// O fato de ficha inteira não se projeta: as tabelas já são ele.
+func appendToSheet(
+	ctx context.Context, q *sqlcgen.Queries, characterID int64, onEmpty func() (journal.Fact, error),
+	facts ...journal.Fact,
+) error {
+	conn, open := journal.OpenTx(ctx)
+	if !open {
+		what := "o começo"
+		if len(facts) > 0 {
+			what = "o fato " + facts[0].FactKind()
+		}
+		return fmt.Errorf("%s da ficha %d pede um gesto aberto (journal.GestureTx.Do)", what, characterID)
+	}
 	timeline := journal.CharacterTimeline(characterID)
-	// A ficha que o gesto guarda recebe cada fato que se grava, e é dela que sai o retrato: sem ela guardada, a
-	// posição vem do banco, e o retrato refaz a ficha depois de gravar.
+	// Sem a ficha guardada, a posição vem do banco, e o retrato refaz a ficha depois de gravar.
 	state, kept := journal.KeptInGesture[*CharacterState](ctx, rebuiltSheetKey(characterID))
 	before := int64(0)
 	if kept {
@@ -45,17 +60,21 @@ func recordCharacterFacts(ctx context.Context, q *sqlcgen.Queries, characterID i
 			return err
 		}
 	}
-	recordedAt, err := journal.Append(ctx, q, timeline, noTimeline, recorded...)
+	recordedAt, err := journal.Append(ctx, q, timeline, onEmpty, facts...)
 	if err != nil {
 		return err
 	}
 	for _, fact := range facts {
-		if err := db.WriteCharacterRows(ctx, conn, rowChangesOf(fact, characterID, recordedAt)...); err != nil {
+		changed, projects := fact.(characterFact)
+		if !projects {
+			continue
+		}
+		if err := db.WriteCharacterRows(ctx, conn, rowChangesOf(changed, characterID, recordedAt)...); err != nil {
 			return fmt.Errorf("projetar o fato %s na ficha %d: %w", fact.FactKind(), characterID, err)
 		}
 	}
 	if kept {
-		if err := state.follow(recordedAt, recorded...); err != nil {
+		if err := state.follow(recordedAt, facts...); err != nil {
 			return err
 		}
 	}
@@ -67,7 +86,7 @@ func recordCharacterFacts(ctx context.Context, q *sqlcgen.Queries, characterID i
 		return err
 	}
 	portrait := state.portrait()
-	if recordedAt, err = journal.Append(ctx, q, timeline, noTimeline, portrait); err != nil {
+	if recordedAt, err = journal.Append(ctx, q, timeline, onEmpty, portrait); err != nil {
 		return err
 	}
 	return state.follow(recordedAt, portrait)
@@ -107,11 +126,10 @@ func RecordMigration(ctx context.Context, q *sqlcgen.Queries, characterID int64)
 	if err != nil {
 		return err
 	}
-	_, err = journal.Append(ctx, q, journal.CharacterTimeline(characterID), func() (journal.Fact, error) {
+	return appendToSheet(ctx, q, characterID, func() (journal.Fact, error) {
 		return nil, fmt.Errorf("a ficha %d foi marcada como migrada e não tem linha do tempo: a gênese do boot "+
 			"roda antes da migração da ficha", characterID)
 	}, CharacterMigrated{Rows: rows})
-	return err
 }
 
 // RecordCopy grava a cópia da ficha que entrou na campanha, como o RecordBirth grava o nascimento.
@@ -138,8 +156,5 @@ func recordTheStart(
 	if err != nil {
 		return err
 	}
-	_, err = journal.Append(ctx, q, journal.CharacterTimeline(characterID), func() (journal.Fact, error) {
-		return start(rows), nil
-	})
-	return err
+	return appendToSheet(ctx, q, characterID, func() (journal.Fact, error) { return start(rows), nil })
 }
