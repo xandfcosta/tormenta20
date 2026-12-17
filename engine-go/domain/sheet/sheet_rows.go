@@ -54,14 +54,8 @@ type sheetRows struct {
 // tableRowsOf lê das tabelas as linhas da ficha `c`.
 func tableRowsOf(ctx context.Context, q *sqlcgen.Queries, c sqlcgen.Character) (sheetRows, error) {
 	rows := sheetRows{Character: c}
-	var err error
-	read := func(what string, step func() error) {
-		if err == nil {
-			if stepErr := step(); stepErr != nil {
-				err = fmt.Errorf("ler %s da ficha %d: %w", what, c.ID, stepErr)
-			}
-		}
-	}
+	steps := rowSteps{verb: "ler", characterID: c.ID}
+	read := steps.read
 	id := c.ID
 	read("as escolhas de nível", func() (e error) { rows.LevelChoices, e = q.ListLevelChoicesByCharacter(ctx, id); return })
 	read("as raças", func() (e error) { rows.Races, e = q.ListRacesByCharacter(ctx, id); return })
@@ -102,7 +96,24 @@ func tableRowsOf(ctx context.Context, q *sqlcgen.Queries, c sqlcgen.Character) (
 		rows.Damage = sqlcgen.CharacterDamage{Characterid: id, Hpdamage: damage.Hpdamage, Mpspent: damage.Mpspent}
 		return e
 	})
-	return rows, err
+	return rows, steps.err
+}
+
+// rowSteps roda as leituras das linhas em ordem e para na primeira que falha, dizendo qual foi: os dois
+// produtores leem uma lista atrás da outra, e cada `if err != nil` repetido esconderia a lista.
+type rowSteps struct {
+	verb        string
+	characterID int64
+	err         error
+}
+
+func (r *rowSteps) read(what string, step func() error) {
+	if r.err != nil {
+		return
+	}
+	if err := step(); err != nil {
+		r.err = fmt.Errorf("%s %s da ficha %d: %w", r.verb, what, r.characterID, err)
+	}
 }
 
 // classesOf são as classes da ficha e o nível de cada uma, contados nas escolhas de nível de classe. A ordem é a
@@ -177,14 +188,8 @@ func (s CharacterState) sheetRows() (sheetRows, error) {
 		Races: []string{}, GrantedPowers: []string{}, Enchants: []sqlcgen.EnchantsOfCharacterRow{},
 		Oversized: []int64{}, MadeByOwner: []int64{}, Doses: []sqlcgen.DosesOfCharacterRow{}, Mount: []string{},
 	}
-	var err error
-	read := func(what string, step func() error) {
-		if err == nil {
-			if stepErr := step(); stepErr != nil {
-				err = fmt.Errorf("refazer %s da ficha %d: %w", what, s.ID, stepErr)
-			}
-		}
-	}
+	steps := rowSteps{verb: "refazer", characterID: s.ID}
+	read := steps.read
 	read("a linha da ficha", func() (e error) { rows.Character, e = s.character(); return })
 	read("as escolhas de nível", func() (e error) { rows.LevelChoices, e = s.LevelChoices(); return })
 	read("as raças", func() error {
@@ -325,7 +330,7 @@ func (s CharacterState) sheetRows() (sheetRows, error) {
 		})
 	}
 	read("o dano", func() (e error) { rows.Damage, e = s.damage(); return })
-	return rows, err
+	return rows, steps.err
 }
 
 // sortedRowsOf são as linhas de `table` na ordem de `order` (nenhuma reordenação quando ela é nula).
