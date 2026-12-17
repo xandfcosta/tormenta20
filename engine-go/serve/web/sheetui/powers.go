@@ -108,7 +108,7 @@ type powerRow struct {
 
 // stanceState é o que a tela precisa saber de uma postura.
 type stanceState struct {
-	Flag string
+	PowerID string
 	// Active diz se ela está EM CURSO — o que troca o botão de Ativar para
 	// Encerrar.
 	Active bool
@@ -229,18 +229,17 @@ func powerRowFor(
 	return row
 }
 
-// stanceStateFor resolve a flag, os degraus do nível e se ela está em curso.
+// stanceStateFor resolve a postura, os degraus do nível e se ela está em curso; nil quando a ativação não é postura.
 func stanceStateFor(
 	dto sheet.CharacterDTO, spec book.Activation, stances map[string]int, gate character.UseGate,
 ) *stanceState {
-	flag := stanceFlag(spec)
-	if flag == "" {
+	if _, isStance := book.StancesFromCatalog()[spec.ID]; !isStance {
 		return nil
 	}
-	steps, active := stances[flag]
+	steps, active := stances[spec.ID]
 	state := &stanceState{
-		Flag: flag, Active: active, Bonus: book.StanceBonusInEffect(flag, steps),
-		BasePm: book.UsePrice(spec, gate.CostRules(), book.Use{}), BaseBonus: book.StanceBaseBonus(flag),
+		PowerID: spec.ID, Active: active, Bonus: book.StanceBonusInEffect(spec.ID, steps),
+		BasePm: book.UsePrice(spec, gate.CostRules(), book.Use{}), BaseBonus: book.StanceBaseBonus(spec.ID),
 		BonusNote: stanceBonusNote(dto, spec.ID),
 	}
 	if spec.Scaling != nil {
@@ -250,19 +249,6 @@ func stanceStateFor(
 	}
 	state.Prices = book.UsePrices(spec, gate.CostRules(), state.MaxSteps, false)
 	return state
-}
-
-// stanceFlag acha a flag que a postura acende.
-//
-// Ela sai do CATÁLOGO — a postura não declara a própria flag, e derivá-la do id
-// acertaria as duas de hoje e erraria calado na terceira.
-func stanceFlag(spec book.Activation) string {
-	for flag, stance := range book.StancesFromCatalog() {
-		if stance.Name == spec.Name {
-			return flag
-		}
-	}
-	return ""
 }
 
 // limitBadge é o que a TELA escreve do limite: "1/cena", "1/dia", "1/rodada", ou "".
@@ -290,12 +276,12 @@ func limitBadge(spec book.Activation) string {
 // cada uma pagou.
 //
 // Os degraus vêm junto porque a tela diz o bônus EM CURSO, e ele é base mais
-// degraus: a presença da flag responde "está em pé?", e o valor responde "em
+// degraus: a presença do ID responde "está em pé?", e o valor responde "em
 // pé valendo quanto?". Um `map[string]bool` responderia só a primeira.
 func paidStances(dto sheet.CharacterDTO) map[string]int {
 	outside := map[string]int{}
 	for _, p := range dto.Stances {
-		outside[p.Flag] = int(p.Steps)
+		outside[p.PowerID] = int(p.Steps)
 	}
 	return outside
 }

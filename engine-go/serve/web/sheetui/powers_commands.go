@@ -90,7 +90,7 @@ func receiveTheIncome(s Scene, r *http.Request, row sqlcgen.Character, _ Signals
 // gesto — a decisão, o PM, o registro do pagamento e os condicionais — é do
 // caso de uso, numa transação (ver o `app/character/stance.go`).
 func enterStance(s Scene, r *http.Request, row sqlcgen.Character, signals Signals) error {
-	flag := chi.URLParam(r, "flag")
+	powerID := chi.URLParam(r, "poder")
 	// ASSUMIR UMA POSTURA CUSTA DO TURNO, e quanto é da postura: livre na Fúria
 	// (p40), padrão na Inspiração (p44), MOVIMENTO nas Posturas de Combate
 	// (p54). Até as Posturas chegarem, as duas que existiam eram livre e
@@ -105,7 +105,7 @@ func enterStance(s Scene, r *http.Request, row sqlcgen.Character, signals Signal
 	if err != nil {
 		return err
 	}
-	cost := stanceActionCost(flag, dto)
+	cost := stanceActionCost(powerID, dto)
 	if err := s.deps.ActionFitsOnTurn(r.Context(), row.ID, cost); err != nil {
 		return err
 	}
@@ -113,7 +113,7 @@ func enterStance(s Scene, r *http.Request, row sqlcgen.Character, signals Signal
 	if signals.PowerSteps != nil {
 		steps = int(*signals.PowerSteps)
 	}
-	if err := s.plays.EnterStance(r.Context(), row, dto, flag, steps); err != nil {
+	if err := s.plays.EnterStance(r.Context(), row, dto, powerID, steps); err != nil {
 		return err
 	}
 	return s.deps.SpendActionOnTurn(r.Context(), row.ID, cost)
@@ -121,11 +121,11 @@ func enterStance(s Scene, r *http.Request, row sqlcgen.Character, signals Signal
 
 // stanceActionCost é o que ASSUMIR aquela postura custa do turno a esta ficha.
 //
-// Postura desconhecida cai em LIVRE, que não cobra nada: quem recusa a flag
+// Postura desconhecida cai em LIVRE, que não cobra nada: quem recusa a postura
 // que não existe é o `EnterStance`, com a frase dele, e recusar aqui daria
 // duas mensagens para o mesmo não.
-func stanceActionCost(flag string, dto sheet.CharacterDTO) engine.ActionCost {
-	stance, found := book.StancesFromCatalog()[flag]
+func stanceActionCost(powerID string, dto sheet.CharacterDTO) engine.ActionCost {
+	stance, found := book.StancesFromCatalog()[powerID]
 	if !found {
 		return engine.ActionFree
 	}

@@ -65,7 +65,7 @@ func endStance(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error
 	if err != nil {
 		return err
 	}
-	return s.plays.EndStance(r.Context(), row, dto, chi.URLParam(r, "flag"))
+	return s.plays.EndStance(r.Context(), row, dto, chi.URLParam(r, "poder"))
 }
 
 // declares liga uma declaração pela flag: o gesto da Forma Ágil, que mora no card da Forma Selvagem e não

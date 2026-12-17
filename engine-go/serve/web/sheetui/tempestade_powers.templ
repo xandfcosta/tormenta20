@@ -127,7 +127,7 @@ templ powerGesture(v View, row powerRow) {
 templ useGesture(v View, row powerRow) {
 	if row.Stance != nil {
 		if row.Stance.Active {
-			@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "aria-label": "Encerrar " + row.Name, "data-on:click": sheetPost(v, "/efeitos/postura/"+row.Stance.Flag)}) {
+			@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "aria-label": "Encerrar " + row.Name, "data-on:click": sheetPost(v, "/efeitos/postura/"+row.Stance.PowerID)}) {
 				Encerrar
 			}
 		} else if row.Stance.MaxSteps > 0 {
@@ -135,7 +135,7 @@ templ useGesture(v View, row powerRow) {
 				Ativar
 			}
 		} else {
-			@ds.Button(ds.ButtonSecondary, powerGestureAttrs(row, "Ativar "+row.Name, templ.Attributes{"data-on:click": "$stance_degrees = 0; " + sheetPost(v, "/poderes/postura/"+row.Stance.Flag+"/entra")})) {
+			@ds.Button(ds.ButtonSecondary, powerGestureAttrs(row, "Ativar "+row.Name, templ.Attributes{"data-on:click": "$stance_degrees = 0; " + sheetPost(v, "/poderes/postura/"+row.Stance.PowerID+"/entra")})) {
 				{ "Ativar · " + strconv.Itoa(row.Stance.BasePm) + " PM" }
 			}
 		}
@@ -261,7 +261,7 @@ templ useStepsDialog(v View, row powerRow, id string) {
 // stanceStepsDialog escolhe quantos degraus pagar ao entrar na postura. O custo
 // é PRÉVIA, e quem cobra é o servidor.
 templ stanceStepsDialog(v View, row powerRow, id string) {
-	@sheetDialog(v, id, row.Name, stepsConfirm(id, "Ativar", "Confirmar "+row.Name, sheetPost(v, "/poderes/postura/"+row.Stance.Flag+"/entra"))) {
+	@sheetDialog(v, id, row.Name, stepsConfirm(id, "Ativar", "Confirmar "+row.Name, sheetPost(v, "/poderes/postura/"+row.Stance.PowerID+"/entra"))) {
 		if says := degreeRateSays(row); says != "" {
 			<p class="ds-help">{ says }</p>
 		}

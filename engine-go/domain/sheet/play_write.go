@@ -110,13 +110,13 @@ func ResetPowerUses(ctx context.Context, q *sqlcgen.Queries, characterID int64, 
 }
 
 // EnterStance põe a postura em pé, com os degraus e o PM pago, e liga o situacional dela.
-func EnterStance(ctx context.Context, q *sqlcgen.Queries, characterID int64, flag string, steps, pmPaid int64) error {
-	return recordCharacterFacts(ctx, q, characterID, StanceEntered{Flag: flag, Steps: steps, PmPaid: pmPaid})
+func EnterStance(ctx context.Context, q *sqlcgen.Queries, characterID int64, powerID string, steps, pmPaid int64) error {
+	return recordCharacterFacts(ctx, q, characterID, StanceEntered{PowerID: powerID, Steps: steps, PmPaid: pmPaid})
 }
 
 // LeaveStance encerra a postura e desliga o situacional dela. A postura que não está em pé, com o situacional
 // desligado, não tem o que encerrar.
-func LeaveStance(ctx context.Context, q *sqlcgen.Queries, characterID int64, flag string) error {
+func LeaveStance(ctx context.Context, q *sqlcgen.Queries, characterID int64, powerID string) error {
 	state, err := loadCharacterState(ctx, q, characterID)
 	if err != nil {
 		return err
@@ -129,10 +129,10 @@ func LeaveStance(ctx context.Context, q *sqlcgen.Queries, characterID int64, fla
 	if err != nil {
 		return err
 	}
-	if !slices.Contains(standing, flag) && !slices.Contains(on, engine.FlagGroupID(flag)) {
+	if !slices.Contains(standing, powerID) && !slices.Contains(on, engine.FlagGroupID(powerID)) {
 		return nil
 	}
-	return recordCharacterFacts(ctx, q, state.ID, StanceLeft{Flag: flag})
+	return recordCharacterFacts(ctx, q, state.ID, StanceLeft{PowerID: powerID})
 }
 
 // DropStances derruba as posturas em pé, com os situacionais delas: o fim da cena e o descanso.
@@ -145,5 +145,5 @@ func DropStances(ctx context.Context, q *sqlcgen.Queries, characterID int64) err
 	if err != nil || len(standing) == 0 {
 		return err
 	}
-	return recordCharacterFacts(ctx, q, state.ID, StancesDropped{Flags: standing})
+	return recordCharacterFacts(ctx, q, state.ID, StancesDropped{PowerIDs: standing})
 }

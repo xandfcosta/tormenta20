@@ -25,8 +25,8 @@ import (
 //  4. SITUAÇÃO — o opt-in de contexto (terreno, tipo de alvo, item caseiro).
 //
 // As posturas saem do CATÁLOGO e não de uma tabela escrita aqui: elas estão no
-// `activations.json` como `"kind": "stance"`, e a FLAG de cada uma sai do poder
-// de mesmo id, lendo o `condition.flag` dos modificadores dele.
+// `activations.json` como `"kind": "stance"`, cada uma pelo ID do poder que a
+// concede.
 
 // effectsPanel é a aba Efeitos pronta para desenhar.
 type effectsPanel struct {
@@ -71,8 +71,8 @@ type pickerOption struct {
 }
 
 type stanceRow struct {
-	Flag string
-	Name string
+	PowerID string
+	Name    string
 	// Paid é "2 PM" — o que foi cobrado para entrar. Ele fica visível porque
 	// encerrar não devolve nada, e a pessoa merece saber o que gastou.
 	Paid string
@@ -153,7 +153,7 @@ type alwaysOnRow struct {
 
 // ── as posturas, lidas do catálogo ───────────────────────────────────────────
 
-// book.Stance é a postura de cada flag: `class.barbaro.furia` → Fúria, 2 PM, p40.
+// book.Stance é a postura de cada ID: `class.barbaro.furia` → Fúria, 2 PM, p40.
 // ── a montagem ───────────────────────────────────────────────────────────────
 
 // effectsPanelOf computa a aba Efeitos de um personagem.
@@ -229,11 +229,11 @@ func stanceRowsOf(dto sheet.CharacterDTO) []stanceRow {
 	fromBook := book.StancesFromCatalog()
 	rows := []stanceRow{}
 	for _, s := range dto.Stances {
-		name := s.Flag
-		if posture, known := fromBook[s.Flag]; known {
+		name := s.PowerID
+		if posture, known := fromBook[s.PowerID]; known {
 			name = posture.Name
 		}
-		row := stanceRow{Flag: s.Flag, Name: name, Command: s.Flag}
+		row := stanceRow{PowerID: s.PowerID, Name: name, Command: s.PowerID}
 		if s.PmPaid > 0 {
 			row.Paid = strconv.FormatInt(s.PmPaid, 10) + " PM"
 		}
@@ -241,7 +241,7 @@ func stanceRowsOf(dto sheet.CharacterDTO) []stanceRow {
 		// são números DIFERENTES — "+1" de um degrau pago é uma Fúria +3 —, então
 		// as duas grafias na mesma tela eram um conceito com duas caras: aqui
 		// "Fúria +1", no contador de entrar "+3", e no ataque o +3 somado.
-		if bonus := book.StanceBonusInEffect(s.Flag, int(s.Steps)); bonus > 0 && book.StanceScales(s.Flag) {
+		if bonus := book.StanceBonusInEffect(s.PowerID, int(s.Steps)); bonus > 0 && book.StanceScales(s.PowerID) {
 			row.Bonus = book.WithSign(bonus)
 		}
 		rows = append(rows, row)

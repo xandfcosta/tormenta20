@@ -648,8 +648,8 @@ WHERE characterId = ? ORDER BY powerId, scope;
 -- nunca "agora sao tres". Mandar o total deixaria dois cliques rapidos gravarem
 -- o mesmo numero e perderem um uso.
 -- name: ListCharacterStances :many
-SELECT flag, steps, pmPaid FROM character_stances
-WHERE characterId = ? ORDER BY flag;
+SELECT powerId, steps, pmPaid FROM character_stances
+WHERE characterId = ? ORDER BY powerId;
 
 -- name: GetCharacterWildShape :many
 -- :many e nao :one para a ausencia ser lista vazia, e nao erro: fora da forma e o caso comum.

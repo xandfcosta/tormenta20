@@ -54,10 +54,8 @@ func TestEveryStanceDegreeRidesANonStackingBonus(t *testing.T) {
 			continue
 		}
 		measured++
-		flag := StancesFromCatalog()
-		stance, found := flagOfStance(flag, a.ID)
-		if !found {
-			t.Errorf("%s escala em degraus e não acende flag nenhuma — "+
+		if _, found := StancesFromCatalog()[a.ID]; !found {
+			t.Errorf("%s escala em degraus e não está entre as posturas do catálogo — "+
 				"o degrau pago não tem onde se aplicar", a.ID)
 			continue
 		}
@@ -65,7 +63,7 @@ func TestEveryStanceDegreeRidesANonStackingBonus(t *testing.T) {
 			t.Errorf("%s tem degraus E bônus cumulativo, e os dois gravam o efeito "+
 				"com a chave %q: um apagaria o outro", a.ID, a.ID)
 		}
-		base := StanceBase(stance)
+		base := StanceBase(a.ID)
 		if len(base) == 0 {
 			t.Errorf("%s escala em degraus e não move número nenhum — "+
 				"o PM extra não compraria nada", a.ID)
@@ -85,22 +83,12 @@ func TestEveryStanceDegreeRidesANonStackingBonus(t *testing.T) {
 	}
 }
 
-// flagOfStance acha a flag que aquela ativação acende, pelo id dela.
-func flagOfStance(byFlag map[string]Stance, activationID string) (string, bool) {
-	for flag, s := range byFlag {
-		if s.ID == activationID {
-			return flag, true
-		}
-	}
-	return "", false
-}
-
 // TODA CONCESSÃO DO CATÁLOGO TEM QUEM A APLIQUE, e as espécies são TRÊS.
 //
 // Cada uma espera um gatilho diferente, e é o par (gatilho, espécie) que diz
 // quem aplica:
 //
-//   - a POSTURA (`requiresFlag` + `temp-hp`) espera a flag acender, e sai no
+//   - a POSTURA (`requiresFlag` + `temp-hp`) espera a postura ser assumida, e sai no
 //     `applyStanceGrants`;
 //   - o PODER DE USAR (`instant` + `active-effect`) espera o uso, e sai no
 //     `writeGrantedEffect`;

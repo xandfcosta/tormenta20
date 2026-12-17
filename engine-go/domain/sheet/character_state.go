@@ -218,14 +218,14 @@ func (s *CharacterState) PowerUses() ([]sqlcgen.CharacterPowerUse, error) {
 	return rowsOf[sqlcgen.CharacterPowerUse](s, "character_power_uses")
 }
 
-// StandingStances são as posturas em pé, pela bandeira, em ordem dela.
+// StandingStances são as posturas em pé, pelo ID, em ordem dele.
 func (s *CharacterState) StandingStances() ([]string, error) {
 	rows, err := rowsOf[sqlcgen.CharacterStance](s, "character_stances")
-	flags := make([]string, len(rows))
+	ids := make([]string, len(rows))
 	for i, row := range rows {
-		flags[i] = row.Flag
+		ids[i] = row.Powerid
 	}
-	return flags, err
+	return ids, err
 }
 
 // ActiveEffects são os efeitos ativos da ficha, na ordem do id, na forma que as poças e os decisores dos efeitos

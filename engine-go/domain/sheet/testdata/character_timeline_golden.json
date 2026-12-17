@@ -972,9 +972,9 @@
     "kind": "stance-entered",
     "recordedAt": "2026-12-01T12:05:00.000Z",
     "payload": {
-      "flag": "class.barbaro.furia",
       "steps": 1,
-      "pmPaid": 2
+      "pmPaid": 2,
+      "powerId": "class.barbaro.furia"
     },
     "after": {
       "active_effects": [
@@ -1011,8 +1011,8 @@
       "character_stances": [
         {
           "characterId": 7,
-          "flag": "class.barbaro.furia",
           "pmPaid": 2,
+          "powerId": "class.barbaro.furia",
           "steps": 1
         }
       ],
@@ -1029,7 +1029,7 @@
     "kind": "stance-left",
     "recordedAt": "2026-12-01T12:06:00.000Z",
     "payload": {
-      "flag": "class.barbaro.furia"
+      "powerId": "class.barbaro.furia"
     },
     "after": {
       "active_effects": [
@@ -1070,9 +1070,9 @@
     "kind": "stance-entered",
     "recordedAt": "2026-12-01T12:07:00.000Z",
     "payload": {
-      "flag": "guarda",
       "steps": 0,
-      "pmPaid": 0
+      "pmPaid": 0,
+      "powerId": "guarda"
     },
     "after": {
       "active_effects": [
@@ -1109,8 +1109,8 @@
       "character_stances": [
         {
           "characterId": 7,
-          "flag": "guarda",
           "pmPaid": 0,
+          "powerId": "guarda",
           "steps": 0
         }
       ],
@@ -1127,7 +1127,7 @@
     "kind": "stances-dropped",
     "recordedAt": "2026-12-01T12:08:00.000Z",
     "payload": {
-      "flags": [
+      "powerIds": [
         "guarda"
       ]
     },

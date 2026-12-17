@@ -386,7 +386,7 @@ func (p Plays) dropsTheOtherStances(
 	}
 	acesas := map[string]bool{}
 	for _, s := range dto.Stances {
-		acesas[s.Flag] = true
+		acesas[s.PowerID] = true
 	}
 	for _, sibling := range book.StanceSiblings(group, entrando.ID) {
 		if !acesas[sibling.ID] {

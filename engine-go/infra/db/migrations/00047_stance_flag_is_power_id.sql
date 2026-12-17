@@ -16,6 +16,9 @@
 -- livre (o bloco do NPC) fica de fora. O ID novo contem o nome velho depois de
 -- um ponto e seguido de hifen, e nenhuma das formas acima casa com ele de novo.
 --
+-- O nome segue o valor: a coluna do recibo e as chaves dos fatos de postura
+-- que guardavam a flag passam a se chamar powerId (powerIds na lista).
+--
 -- As fichas tocadas ficam marcadas (pending_character_migrations), e o boot
 -- grava a ficha como ficou: a regra de toda migracao de dados da ficha.
 -- +goose Up
@@ -115,6 +118,29 @@ UPDATE campaign_grants SET modifiers = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(R
 UPDATE campaign_improvements SET effect = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(effect, '"postura-torre"', '"class.cavaleiro.postura-torre-inabalavel"'), '"flag:postura-torre"', '"flag:class.cavaleiro.postura-torre-inabalavel"'), '/postura-torre::', '/class.cavaleiro.postura-torre-inabalavel::'), '/postura-torre+', '/class.cavaleiro.postura-torre-inabalavel+'), '/postura-torre"', '/class.cavaleiro.postura-torre-inabalavel"'), '+postura-torre::', '+class.cavaleiro.postura-torre-inabalavel::'), '+postura-torre+', '+class.cavaleiro.postura-torre-inabalavel+'), '+postura-torre"', '+class.cavaleiro.postura-torre-inabalavel"') WHERE instr(effect, 'postura-torre') > 0;
 UPDATE character_conditionals SET conditionalId = CASE WHEN conditionalId = 'flag:postura-torre' THEN 'flag:class.cavaleiro.postura-torre-inabalavel' WHEN conditionalId LIKE '%/postura-torre' OR conditionalId LIKE '%+postura-torre' THEN substr(REPLACE(REPLACE(REPLACE(REPLACE(conditionalId, '/postura-torre::', '/class.cavaleiro.postura-torre-inabalavel::'), '/postura-torre+', '/class.cavaleiro.postura-torre-inabalavel+'), '+postura-torre::', '+class.cavaleiro.postura-torre-inabalavel::'), '+postura-torre+', '+class.cavaleiro.postura-torre-inabalavel+'), 1, length(REPLACE(REPLACE(REPLACE(REPLACE(conditionalId, '/postura-torre::', '/class.cavaleiro.postura-torre-inabalavel::'), '/postura-torre+', '/class.cavaleiro.postura-torre-inabalavel+'), '+postura-torre::', '+class.cavaleiro.postura-torre-inabalavel::'), '+postura-torre+', '+class.cavaleiro.postura-torre-inabalavel+')) - 13) || 'class.cavaleiro.postura-torre-inabalavel' ELSE REPLACE(REPLACE(REPLACE(REPLACE(conditionalId, '/postura-torre::', '/class.cavaleiro.postura-torre-inabalavel::'), '/postura-torre+', '/class.cavaleiro.postura-torre-inabalavel+'), '+postura-torre::', '+class.cavaleiro.postura-torre-inabalavel::'), '+postura-torre+', '+class.cavaleiro.postura-torre-inabalavel+') END WHERE instr(conditionalId, 'postura-torre') > 0;
 UPDATE campaign_silences SET term = CASE WHEN term = 'flag:postura-torre' THEN 'flag:class.cavaleiro.postura-torre-inabalavel' WHEN term LIKE '%/postura-torre' OR term LIKE '%+postura-torre' THEN substr(REPLACE(REPLACE(REPLACE(REPLACE(term, '/postura-torre::', '/class.cavaleiro.postura-torre-inabalavel::'), '/postura-torre+', '/class.cavaleiro.postura-torre-inabalavel+'), '+postura-torre::', '+class.cavaleiro.postura-torre-inabalavel::'), '+postura-torre+', '+class.cavaleiro.postura-torre-inabalavel+'), 1, length(REPLACE(REPLACE(REPLACE(REPLACE(term, '/postura-torre::', '/class.cavaleiro.postura-torre-inabalavel::'), '/postura-torre+', '/class.cavaleiro.postura-torre-inabalavel+'), '+postura-torre::', '+class.cavaleiro.postura-torre-inabalavel::'), '+postura-torre+', '+class.cavaleiro.postura-torre-inabalavel+')) - 13) || 'class.cavaleiro.postura-torre-inabalavel' ELSE REPLACE(REPLACE(REPLACE(REPLACE(term, '/postura-torre::', '/class.cavaleiro.postura-torre-inabalavel::'), '/postura-torre+', '/class.cavaleiro.postura-torre-inabalavel+'), '+postura-torre::', '+class.cavaleiro.postura-torre-inabalavel::'), '+postura-torre+', '+class.cavaleiro.postura-torre-inabalavel+') END WHERE instr(term, 'postura-torre') > 0;
+
+-- O nome da coluna e das chaves dos fatos segue o valor.
+ALTER TABLE character_stances RENAME COLUMN flag TO powerId;
+
+UPDATE facts SET payload = json_set(json_remove(payload, '$.flag'), '$.powerId', json_extract(payload, '$.flag'))
+WHERE kind IN ('stance-entered', 'stance-left') AND json_type(payload, '$.flag') IS NOT NULL;
+
+UPDATE facts SET payload = json_set(json_remove(payload, '$.flags'), '$.powerIds', json(json_extract(payload, '$.flags')))
+WHERE kind = 'stances-dropped' AND json_type(payload, '$.flags') IS NOT NULL;
+
+-- A linha do recibo dentro dos fatos que trazem a ficha inteira (a genese, o
+-- nascimento, a copia, o retrato e a migracao), na mesma ordem.
+UPDATE facts SET payload = json_set(payload, '$.rows', (
+  SELECT json_group_array(json(renamed)) FROM (
+    SELECT CASE WHEN json_extract(r.value, '$.table') = 'character_stances'
+      THEN json_set(json_remove(r.value, '$.key.flag', '$.row.flag'),
+        '$.key.powerId', json_extract(r.value, '$.key.flag'),
+        '$.row.powerId', json_extract(r.value, '$.row.flag'))
+      ELSE r.value END AS renamed
+    FROM json_each(payload, '$.rows') AS r ORDER BY r.key)))
+WHERE characterId IS NOT NULL AND json_type(payload, '$.rows') = 'array'
+  AND instr(payload, '"character_stances"') > 0;
+
 
 -- As fichas tocadas, pelo nome novo nas tabelas dela.
 INSERT OR IGNORE INTO pending_character_migrations (characterId)

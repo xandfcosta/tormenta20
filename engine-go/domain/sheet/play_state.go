@@ -22,7 +22,7 @@ type PowerUseDTO struct {
 // StanceDTO é o que foi PAGO para entrar numa postura — não se ela está ligada.
 // Quem diz isso é o situacional de mesmo nome, na lista `conditionals`.
 type StanceDTO struct {
-	Flag   string `json:"flag"`
-	Steps  int64  `json:"steps"`
-	PmPaid int64  `json:"pmPaid"`
+	PowerID string `json:"powerId"`
+	Steps   int64  `json:"steps"`
+	PmPaid  int64  `json:"pmPaid"`
 }

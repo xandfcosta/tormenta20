@@ -270,7 +270,7 @@ type CharacterSpell struct {
 
 type CharacterStance struct {
 	Characterid int64  `json:"characterid"`
-	Flag        string `json:"flag"`
+	Powerid     string `json:"powerid"`
 	Steps       int64  `json:"steps"`
 	Pmpaid      int64  `json:"pmpaid"`
 }

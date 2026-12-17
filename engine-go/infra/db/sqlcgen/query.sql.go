@@ -2942,14 +2942,14 @@ func (q *Queries) ListCharacterPowerUses(ctx context.Context, characterid int64)
 }
 
 const listCharacterStances = `-- name: ListCharacterStances :many
-SELECT flag, steps, pmPaid FROM character_stances
-WHERE characterId = ? ORDER BY flag
+SELECT powerId, steps, pmPaid FROM character_stances
+WHERE characterId = ? ORDER BY powerId
 `
 
 type ListCharacterStancesRow struct {
-	Flag   string `json:"flag"`
-	Steps  int64  `json:"steps"`
-	Pmpaid int64  `json:"pmpaid"`
+	Powerid string `json:"powerid"`
+	Steps   int64  `json:"steps"`
+	Pmpaid  int64  `json:"pmpaid"`
 }
 
 // O upsert SOMA em vez de escrever o total: quem chama diz "gastei mais um",
@@ -2964,7 +2964,7 @@ func (q *Queries) ListCharacterStances(ctx context.Context, characterid int64) (
 	items := []ListCharacterStancesRow{}
 	for rows.Next() {
 		var i ListCharacterStancesRow
-		if err := rows.Scan(&i.Flag, &i.Steps, &i.Pmpaid); err != nil {
+		if err := rows.Scan(&i.Powerid, &i.Steps, &i.Pmpaid); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

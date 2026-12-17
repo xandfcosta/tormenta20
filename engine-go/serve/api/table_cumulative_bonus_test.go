@@ -73,7 +73,7 @@ func ragingBarbarianWithTheBloodPower(t *testing.T) (sceneFixture, int64, string
 
 // endsTheRage encerra a postura pela rota de verdade.
 //
-// A rota é a dos EFEITOS e não a dos poderes — `/efeitos/postura/{flag}` —, e
+// A rota é a dos EFEITOS e não a dos poderes — `/efeitos/postura/{poder}` —, e
 // escrevê-la por extenso aqui é deliberado: a primeira versão deste arquivo
 // montava `"../efeitos/postura/class.barbaro.furia"` em cima do helper dos poderes, o
 // caminho não casava rota nenhuma, a fúria nunca terminava, e DOIS casos

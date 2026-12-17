@@ -59,7 +59,7 @@ func TestThePlayStateOfTheRebuiltSheetIsTheOneOnTheTables(t *testing.T) {
 		`INSERT INTO character_active_conditions (characterId, conditionId) VALUES (?1, 'fatigado'), (?1, 'abalado')`,
 		`INSERT INTO character_power_uses (characterId, powerId, scope, used)
 		 VALUES (?1, 'z', 'day', 1), (?1, 'a', 'scene', 2), (?1, 'a', 'day', 3)`,
-		`INSERT INTO character_stances (characterId, flag, steps, pmPaid) VALUES (?1, 'z', 1, 2), (?1, 'a', 0, 1)`,
+		`INSERT INTO character_stances (characterId, powerId, steps, pmPaid) VALUES (?1, 'z', 1, 2), (?1, 'a', 0, 1)`,
 		`INSERT INTO character_riding (characterId, partner) VALUES (?1, 'cavalo')`,
 		`INSERT INTO character_wild_shape (characterId, form, tier, damageType, movement, pmPaid)
 		 VALUES (?1, 'feroz', 'normal', 'corte', '', 3)`,

@@ -232,7 +232,7 @@ func TestNoSheetWriteAcceptsAStranger(t *testing.T) {
 		"cond":   "caido",
 		"magia":  "armadura-arcana",
 		"efeito": "1",
-		"flag":   "class.barbaro.furia",
+		"flag":   "estilo-de-duas-armas",
 		// Os da Mochila.
 		"item":     "1",
 		"slot":     "vested",

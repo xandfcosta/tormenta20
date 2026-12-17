@@ -255,7 +255,7 @@ func withPlayState(rows sheetRows, dto *CharacterDTO) {
 		dto.PowerUses = append(dto.PowerUses, PowerUseDTO{PowerID: u.Powerid, Scope: u.Scope, Used: u.Used})
 	}
 	for _, st := range rows.Stances {
-		dto.Stances = append(dto.Stances, StanceDTO{Flag: st.Flag, Steps: st.Steps, PmPaid: st.Pmpaid})
+		dto.Stances = append(dto.Stances, StanceDTO{PowerID: st.Powerid, Steps: st.Steps, PmPaid: st.Pmpaid})
 	}
 	for _, partner := range rows.Mount {
 		dto.Mount = partner

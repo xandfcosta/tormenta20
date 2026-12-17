@@ -91,9 +91,9 @@ func (f PowerUsesReset) rowChanges(id int64) []db.RowChange {
 // StanceEntered é a postura em pé, com os degraus escolhidos e o PM pago para entrar — o que sair não devolve —,
 // e o situacional dela ligado.
 type StanceEntered struct {
-	Flag   string `json:"flag"`
-	Steps  int64  `json:"steps"`
-	PmPaid int64  `json:"pmPaid"`
+	PowerID string `json:"powerId"`
+	Steps   int64  `json:"steps"`
+	PmPaid  int64  `json:"pmPaid"`
 }
 
 func (StanceEntered) FactKind() string { return "stance-entered" }
@@ -101,35 +101,36 @@ func (StanceEntered) FactKind() string { return "stance-entered" }
 func (f StanceEntered) rowChanges(id int64) []db.RowChange {
 	return []db.RowChange{
 		db.PutRow("character_stances",
-			map[string]any{"characterId": id, "flag": f.Flag, "steps": f.Steps, "pmPaid": f.PmPaid}, "characterId", "flag"),
-		conditionalRow(id, engine.FlagGroupID(f.Flag)),
+			map[string]any{"characterId": id, "powerId": f.PowerID, "steps": f.Steps, "pmPaid": f.PmPaid},
+			"characterId", "powerId"),
+		conditionalRow(id, engine.FlagGroupID(f.PowerID)),
 	}
 }
 
 // StanceLeft é a postura que o personagem encerrou, com o situacional dela.
 type StanceLeft struct {
-	Flag string `json:"flag"`
+	PowerID string `json:"powerId"`
 }
 
 func (StanceLeft) FactKind() string { return "stance-left" }
 
-func (f StanceLeft) rowChanges(id int64) []db.RowChange { return stancesGone(id, []string{f.Flag}) }
+func (f StanceLeft) rowChanges(id int64) []db.RowChange { return stancesGone(id, []string{f.PowerID}) }
 
 // StancesDropped são as posturas que o fim da cena ou o descanso derrubou, com os situacionais delas.
 type StancesDropped struct {
-	Flags []string `json:"flags"`
+	PowerIDs []string `json:"powerIds"`
 }
 
 func (StancesDropped) FactKind() string { return "stances-dropped" }
 
-func (f StancesDropped) rowChanges(id int64) []db.RowChange { return stancesGone(id, f.Flags) }
+func (f StancesDropped) rowChanges(id int64) []db.RowChange { return stancesGone(id, f.PowerIDs) }
 
-func stancesGone(id int64, flags []string) []db.RowChange {
+func stancesGone(id int64, powerIDs []string) []db.RowChange {
 	var changes []db.RowChange
-	for _, flag := range flags {
+	for _, powerID := range powerIDs {
 		changes = append(changes,
-			db.DeleteRow("character_stances", map[string]any{"characterId": id, "flag": flag}),
-			conditionalGone(id, engine.FlagGroupID(flag)))
+			db.DeleteRow("character_stances", map[string]any{"characterId": id, "powerId": powerID}),
+			conditionalGone(id, engine.FlagGroupID(powerID)))
 	}
 	return changes
 }

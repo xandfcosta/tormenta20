@@ -93,9 +93,9 @@ func knightOnTurn(t *testing.T) (sceneFixture, int64, string, string) {
 }
 
 // assumes entra numa postura pela rota da ficha, e devolve a recusa.
-func assumes(t *testing.T, f sceneFixture, id int64, flag string) string {
+func assumes(t *testing.T, f sceneFixture, id int64, powerID string) string {
 	t.Helper()
-	return powerCommand(t, f, id, "postura/"+flag+"/entra", "")
+	return powerCommand(t, f, id, "postura/"+powerID+"/entra", "")
 }
 
 // liveStances são as posturas em pé, lidas da aba Efeitos.
@@ -340,7 +340,7 @@ func TestNoBattleFocusPointGoesToTheAttacker(t *testing.T) {
 	}
 }
 
-// battleFocus é a flag da postura do Foco de Batalha (p54).
+// battleFocus é o ID da postura do Foco de Batalha (p54).
 const battleFocus = "class.cavaleiro.postura-foco-de-batalha"
 
 // theGameMasterConfirmsAMissAgainst semeia um golpe e o mestre diz que ERROU. As posturas
