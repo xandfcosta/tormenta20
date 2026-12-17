@@ -321,8 +321,8 @@ func (p Plays) grantedEffectIDs(
 	// postura. É a mesma chave que o bônus cumulativo usa, e as duas nunca
 	// coincidem no mesmo poder — quem mantém isso verdade é o
 	// `TestEveryStanceDegreeRidesANonStackingBonus`.
-	if stance, found := book.StancesFromCatalog()[powerID]; found {
-		fromStance[stance.ID] = true
+	if _, found := book.StancesFromCatalog()[powerID]; found {
+		fromStance[powerID] = true
 	}
 	if len(fromStance) == 0 {
 		return nil, nil
@@ -378,18 +378,18 @@ func (p Plays) applyStanceGrants(
 // postura que não está em pé é leitura à toa, e o `sheet.LeaveStance` não
 // reclamaria — o gesto ficaria caro e calado.
 func (p Plays) dropsTheOtherStances(
-	ctx context.Context, row sqlcgen.Character, dto sheet.CharacterDTO, entrando book.Activation,
+	ctx context.Context, row sqlcgen.Character, dto sheet.CharacterDTO, entering book.Activation,
 ) error {
-	group := entrando.StanceGroup
+	group := entering.StanceGroup
 	if group == "" {
 		return nil
 	}
-	acesas := map[string]bool{}
+	standing := map[string]bool{}
 	for _, s := range dto.Stances {
-		acesas[s.PowerID] = true
+		standing[s.PowerID] = true
 	}
-	for _, sibling := range book.StanceSiblings(group, entrando.ID) {
-		if !acesas[sibling.ID] {
+	for _, sibling := range book.StanceSiblings(group, entering.ID) {
+		if !standing[sibling.ID] {
 			continue
 		}
 		if err := p.EndStance(ctx, row, dto, sibling.ID); err != nil {
