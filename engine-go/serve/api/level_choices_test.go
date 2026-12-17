@@ -103,6 +103,9 @@ func TestTheBootSituatesMigratedChoicesAndKeepsThemEstimated(t *testing.T) {
 	); err != nil {
 		t.Fatalf("simular a migração: %v", err)
 	}
+	// A escrita crua não chega à ficha refeita, que é o que a situação lê: o caso recomeça a linha do tempo das
+	// tabelas para a migração simulada valer.
+	restartTimelineOf(t, f.s, id)
 	if err := f.s.SyncLevelChoices(ctx); err != nil {
 		t.Fatalf("situar: %v", err)
 	}

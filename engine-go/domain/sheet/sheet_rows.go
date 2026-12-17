@@ -146,15 +146,25 @@ func classesOf(levelChoices []sqlcgen.CharacterLevelChoice) []ClassDTO {
 //
 //	dto, err := sheet.LoadRebuilt(ctx, q, catalogs, characterID)
 func LoadRebuilt(ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, characterID int64) (CharacterDTO, error) {
+	_, dto, err := rebuiltSheetOf(ctx, q, cat, characterID)
+	return dto, err
+}
+
+// rebuiltSheetOf é a ficha refeita e o agregado montado dela, para o decisor que decide pelo agregado e grava
+// pela posição da mesma ficha refeita (`CharacterState.record`).
+func rebuiltSheetOf(
+	ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, characterID int64,
+) (CharacterState, CharacterDTO, error) {
 	state, err := loadCharacterState(ctx, q, characterID)
 	if err != nil {
-		return CharacterDTO{}, err
+		return CharacterState{}, CharacterDTO{}, err
 	}
 	rows, err := state.sheetRows()
 	if err != nil {
-		return CharacterDTO{}, err
+		return CharacterState{}, CharacterDTO{}, err
 	}
-	return assembled(ctx, q, cat, rows)
+	dto, err := assembled(ctx, q, cat, rows)
+	return state, dto, err
 }
 
 // sheetRows são as linhas da ficha refeita, na ordem em que as consultas do `tableRowsOf` as devolvem: a ficha

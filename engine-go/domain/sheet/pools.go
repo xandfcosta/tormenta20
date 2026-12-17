@@ -53,14 +53,15 @@ type PoolRule func(Pools) (Pools, error)
 // cena redesenha a barra, o rastreador da mesa copia o número, a poção responde
 // quanto curou.
 //
-// Ela carrega a ficha inteira porque o máximo depende do agregado — classes,
-// raça, poderes e os atributos já somados pelos itens. Não há atalho a partir da
-// linha crua: era justamente esse atalho que produzia a segunda verdade.
+// Ela carrega a ficha inteira, refeita da linha do tempo, porque o máximo
+// depende do agregado — classes, raça, poderes e os atributos já somados pelos
+// itens. Não há atalho a partir da linha crua: era justamente esse atalho que
+// produzia a segunda verdade.
 func ApplyToPools(
 	ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs,
 	c sqlcgen.Character, rule PoolRule,
 ) (Pools, error) {
-	dto, err := Load(ctx, q, cat, c)
+	dto, err := LoadRebuilt(ctx, q, cat, c.ID)
 	if err != nil {
 		return Pools{}, fmt.Errorf("carregar a ficha %d para mexer nos poços: %w", c.ID, err)
 	}
