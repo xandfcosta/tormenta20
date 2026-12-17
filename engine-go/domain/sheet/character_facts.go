@@ -59,6 +59,8 @@ func startingRows(fact any) ([]db.CharacterRow, bool) {
 		return start.Rows, true
 	case CharacterPortrait:
 		return start.Rows, true
+	case CharacterMigrated:
+		return start.Rows, true
 	}
 	return nil, false
 }
@@ -163,6 +165,7 @@ var characterFactDecoders = map[string]func(json.RawMessage) (any, error){
 	CharacterCopied{}.FactKind():        decodeInto[CharacterCopied],
 	CharacterGenesis{}.FactKind():       decodeInto[CharacterGenesis],
 	CharacterPortrait{}.FactKind():      decodeInto[CharacterPortrait],
+	CharacterMigrated{}.FactKind():      decodeInto[CharacterMigrated],
 	ConditionMarked{}.FactKind():        decodeInto[ConditionMarked],
 	ConditionCleared{}.FactKind():       decodeInto[ConditionCleared],
 	WildShapeReverted{}.FactKind():      decodeInto[WildShapeReverted],

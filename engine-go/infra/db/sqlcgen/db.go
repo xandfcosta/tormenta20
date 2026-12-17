@@ -111,6 +111,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.deleteOpenBoardStmt, err = db.PrepareContext(ctx, deleteOpenBoard); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteOpenBoard: %w", err)
 	}
+	if q.deletePendingCharacterMigrationStmt, err = db.PrepareContext(ctx, deletePendingCharacterMigration); err != nil {
+		return nil, fmt.Errorf("error preparing query DeletePendingCharacterMigration: %w", err)
+	}
 	if q.deleteSessionStmt, err = db.PrepareContext(ctx, deleteSession); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteSession: %w", err)
 	}
@@ -399,6 +402,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.listOpenBoardsOfCampaignStmt, err = db.PrepareContext(ctx, listOpenBoardsOfCampaign); err != nil {
 		return nil, fmt.Errorf("error preparing query ListOpenBoardsOfCampaign: %w", err)
 	}
+	if q.listPendingCharacterMigrationsStmt, err = db.PrepareContext(ctx, listPendingCharacterMigrations); err != nil {
+		return nil, fmt.Errorf("error preparing query ListPendingCharacterMigrations: %w", err)
+	}
 	if q.listRacesByCharacterStmt, err = db.PrepareContext(ctx, listRacesByCharacter); err != nil {
 		return nil, fmt.Errorf("error preparing query ListRacesByCharacter: %w", err)
 	}
@@ -646,6 +652,11 @@ func (q *Queries) Close() error {
 	if q.deleteOpenBoardStmt != nil {
 		if cerr := q.deleteOpenBoardStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing deleteOpenBoardStmt: %w", cerr)
+		}
+	}
+	if q.deletePendingCharacterMigrationStmt != nil {
+		if cerr := q.deletePendingCharacterMigrationStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing deletePendingCharacterMigrationStmt: %w", cerr)
 		}
 	}
 	if q.deleteSessionStmt != nil {
@@ -1128,6 +1139,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing listOpenBoardsOfCampaignStmt: %w", cerr)
 		}
 	}
+	if q.listPendingCharacterMigrationsStmt != nil {
+		if cerr := q.listPendingCharacterMigrationsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listPendingCharacterMigrationsStmt: %w", cerr)
+		}
+	}
 	if q.listRacesByCharacterStmt != nil {
 		if cerr := q.listRacesByCharacterStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listRacesByCharacterStmt: %w", cerr)
@@ -1361,6 +1377,7 @@ type Queries struct {
 	deleteEffectsByScopeStmt              *sql.Stmt
 	deleteMemberStmt                      *sql.Stmt
 	deleteOpenBoardStmt                   *sql.Stmt
+	deletePendingCharacterMigrationStmt   *sql.Stmt
 	deleteSessionStmt                     *sql.Stmt
 	deleteUserStmt                        *sql.Stmt
 	dosesOfCharacterStmt                  *sql.Stmt
@@ -1457,6 +1474,7 @@ type Queries struct {
 	listOpenBoardIDsStmt                  *sql.Stmt
 	listOpenBoardsStmt                    *sql.Stmt
 	listOpenBoardsOfCampaignStmt          *sql.Stmt
+	listPendingCharacterMigrationsStmt    *sql.Stmt
 	listRacesByCharacterStmt              *sql.Stmt
 	listRacesByCharactersStmt             *sql.Stmt
 	listSessionsStmt                      *sql.Stmt
@@ -1525,6 +1543,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		deleteEffectsByScopeStmt:              q.deleteEffectsByScopeStmt,
 		deleteMemberStmt:                      q.deleteMemberStmt,
 		deleteOpenBoardStmt:                   q.deleteOpenBoardStmt,
+		deletePendingCharacterMigrationStmt:   q.deletePendingCharacterMigrationStmt,
 		deleteSessionStmt:                     q.deleteSessionStmt,
 		deleteUserStmt:                        q.deleteUserStmt,
 		dosesOfCharacterStmt:                  q.dosesOfCharacterStmt,
@@ -1621,6 +1640,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		listOpenBoardIDsStmt:                  q.listOpenBoardIDsStmt,
 		listOpenBoardsStmt:                    q.listOpenBoardsStmt,
 		listOpenBoardsOfCampaignStmt:          q.listOpenBoardsOfCampaignStmt,
+		listPendingCharacterMigrationsStmt:    q.listPendingCharacterMigrationsStmt,
 		listRacesByCharacterStmt:              q.listRacesByCharacterStmt,
 		listRacesByCharactersStmt:             q.listRacesByCharactersStmt,
 		listSessionsStmt:                      q.listSessionsStmt,

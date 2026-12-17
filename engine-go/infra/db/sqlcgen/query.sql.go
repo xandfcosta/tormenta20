@@ -766,6 +766,15 @@ func (q *Queries) DeleteOpenBoard(ctx context.Context, arg DeleteOpenBoardParams
 	return err
 }
 
+const deletePendingCharacterMigration = `-- name: DeletePendingCharacterMigration :exec
+DELETE FROM pending_character_migrations WHERE characterId = ?
+`
+
+func (q *Queries) DeletePendingCharacterMigration(ctx context.Context, characterid int64) error {
+	_, err := q.exec(ctx, q.deletePendingCharacterMigrationStmt, deletePendingCharacterMigration, characterid)
+	return err
+}
+
 const deleteSession = `-- name: DeleteSession :exec
 DELETE FROM sessions WHERE id = ?
 `
@@ -3906,6 +3915,33 @@ func (q *Queries) ListOpenBoardsOfCampaign(ctx context.Context, campaignid int64
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPendingCharacterMigrations = `-- name: ListPendingCharacterMigrations :many
+SELECT characterId FROM pending_character_migrations ORDER BY characterId ASC
+`
+
+func (q *Queries) ListPendingCharacterMigrations(ctx context.Context) ([]int64, error) {
+	rows, err := q.query(ctx, q.listPendingCharacterMigrationsStmt, listPendingCharacterMigrations)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var characterid int64
+		if err := rows.Scan(&characterid); err != nil {
+			return nil, err
+		}
+		items = append(items, characterid)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err

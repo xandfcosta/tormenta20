@@ -218,6 +218,12 @@ SELECT id FROM characters
 WHERE id NOT IN (SELECT characterId FROM facts WHERE characterId IS NOT NULL)
 ORDER BY id ASC;
 
+-- name: ListPendingCharacterMigrations :many
+SELECT characterId FROM pending_character_migrations ORDER BY characterId ASC;
+
+-- name: DeletePendingCharacterMigration :exec
+DELETE FROM pending_character_migrations WHERE characterId = ?;
+
 -- name: ListCharacterIDs :many
 SELECT id FROM characters ORDER BY id ASC;
 

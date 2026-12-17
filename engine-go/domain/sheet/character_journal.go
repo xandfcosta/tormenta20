@@ -87,6 +87,33 @@ func RecordGenesis(ctx context.Context, q *sqlcgen.Queries, characterID int64) e
 	return recordTheStart(ctx, q, characterID, func(rows []db.CharacterRow) journal.Fact { return CharacterGenesis{Rows: rows} })
 }
 
+// CharacterMigrated é a ficha inteira como uma migração de dados a deixou, lida das tabelas e gravada no meio da
+// linha do tempo (ver GLOSSARY, **migração da ficha**). Não muda nada nas tabelas: ela é o que as tabelas já têm.
+type CharacterMigrated struct {
+	Rows []db.CharacterRow `json:"rows"`
+}
+
+func (CharacterMigrated) FactKind() string { return "character-migrated" }
+
+// RecordMigration grava a ficha como a migração de dados a deixou, lida pela transação do gesto. Quem a chama é o
+// boot (`character.RecordPendingMigrations`), uma vez por ficha que a migração marcou; a ficha tem de ter linha do
+// tempo, e a do boot que a começa (`RecordMissingGeneses`) roda antes.
+func RecordMigration(ctx context.Context, q *sqlcgen.Queries, characterID int64) error {
+	conn, open := journal.OpenTx(ctx)
+	if !open {
+		return fmt.Errorf("gravar a migração da ficha %d pede um gesto aberto (journal.GestureTx.Do)", characterID)
+	}
+	rows, err := db.CharacterRows(ctx, conn, characterID)
+	if err != nil {
+		return err
+	}
+	_, err = journal.Append(ctx, q, journal.CharacterTimeline(characterID), func() (journal.Fact, error) {
+		return nil, fmt.Errorf("a ficha %d foi marcada como migrada e não tem linha do tempo: a gênese do boot "+
+			"roda antes da migração da ficha", characterID)
+	}, CharacterMigrated{Rows: rows})
+	return err
+}
+
 // RecordCopy grava a cópia da ficha que entrou na campanha, como o RecordBirth grava o nascimento.
 func RecordCopy(ctx context.Context, q *sqlcgen.Queries, characterID int64) error {
 	return recordTheStart(ctx, q, characterID, func(rows []db.CharacterRow) journal.Fact { return CharacterCopied{Rows: rows} })

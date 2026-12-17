@@ -40,7 +40,7 @@ func (CharacterPortrait) FactKind() string { return "character-portrait" }
 // wholeSheetFactKinds são os fatos que trazem a ficha inteira: refazer a ficha começa no último deles.
 var wholeSheetFactKinds = []string{
 	CharacterGenesis{}.FactKind(), CharacterBorn{}.FactKind(), CharacterCopied{}.FactKind(),
-	CharacterPortrait{}.FactKind(),
+	CharacterPortrait{}.FactKind(), CharacterMigrated{}.FactKind(),
 }
 
 // rebuiltSheetKey é a chave da ficha refeita que o gesto guarda (`journal.KeepInGesture`).

@@ -3981,5 +3981,35 @@
         }
       ]
     }
+  },
+  {
+    "kind": "character-migrated",
+    "recordedAt": "2026-12-17T12:00:00.000Z",
+    "payload": {
+      "rows": [
+        {
+          "table": "characters",
+          "key": {
+            "id": 7
+          },
+          "row": {
+            "id": 7,
+            "name": "Kael",
+            "tibar": 40,
+            "updatedAt": "2026-12-17T11:59:00.000Z"
+          }
+        }
+      ]
+    },
+    "after": {
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "tibar": 40,
+          "updatedAt": "2026-12-17T11:59:00.000Z"
+        }
+      ]
+    }
   }
 ]

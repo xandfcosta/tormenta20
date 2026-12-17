@@ -331,6 +331,10 @@ type PasswordReset struct {
 	Usedat    sql.NullString `json:"usedat"`
 }
 
+type PendingCharacterMigration struct {
+	Characterid int64 `json:"characterid"`
+}
+
 type Session struct {
 	ID            int64          `json:"id"`
 	Campaignid    int64          `json:"campaignid"`

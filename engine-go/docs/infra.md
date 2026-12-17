@@ -371,6 +371,16 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   mesma ficha é o `TestTheRebuiltSheetIsTheSheetTheScreenDraws`, sobre a
   semente, e o `TestThePlayStateOfTheRebuiltSheetIsTheOneOnTheTables`, sobre
   o estado de jogo, que a semente não tem.
+- **Migração de dados que muda linhas da ficha MARCA cada ficha que tocou**,
+  inserindo o id em `pending_character_migrations` na mesma migração. A
+  escrita da migração vai às tabelas, e o decisor lê a ficha refeita: sem a
+  marca, ele decidiria sobre a ficha de antes da migração enquanto a tela
+  mostra a de depois. O boot grava, para cada marcada, a ficha inteira como
+  ficou (`character-migrated`, pelo `character.RecordPendingMigrations`),
+  depois da gênese e antes de qualquer decisor, e apaga a marca no mesmo
+  gesto. Migração que só cria tabela vazia não marca nada. A que preenche
+  dado existente marca, e a que acrescenta coluna com `DEFAULT` diferente do
+  zero também: a ficha refeita, que não tem a coluna, a lê como o zero do Go.
 - **As linhas do tempo da sessão e das abas são uma só quando lidas juntas**:
   os fatos da sessão por `sessionId`, na ordem do `id`. O `id` é um contador do
   banco inteiro, e o SQLite grava uma transação por vez, então a ordem dele é
