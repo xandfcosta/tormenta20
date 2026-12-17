@@ -117,6 +117,9 @@ jobs:
             exit 1
           fi
 
+      - name: Relative links in the markdown
+        run: node scripts/check-md-links.mjs
+
       - name: Go engine tests
         run: go test ./...
         working-directory: engine-go
