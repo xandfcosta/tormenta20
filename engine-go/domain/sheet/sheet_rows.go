@@ -7,7 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 
+	"t20engine/domain/engine"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -137,4 +139,193 @@ func classesOf(levelChoices []sqlcgen.CharacterLevelChoice) []ClassDTO {
 		classes = append(classes, e.class)
 	}
 	return classes
+}
+
+// LoadRebuilt monta o agregado da ficha `characterID` a partir da ficha refeita da linha do tempo, que é o que o
+// gesto decide: a montagem é a mesma do `Load`, e só as linhas vêm de outro produtor.
+//
+//	dto, err := sheet.LoadRebuilt(ctx, q, catalogs, characterID)
+func LoadRebuilt(ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, characterID int64) (CharacterDTO, error) {
+	state, err := loadCharacterState(ctx, q, characterID)
+	if err != nil {
+		return CharacterDTO{}, err
+	}
+	rows, err := state.sheetRows()
+	if err != nil {
+		return CharacterDTO{}, err
+	}
+	return assembled(ctx, q, cat, rows)
+}
+
+// sheetRows são as linhas da ficha refeita, na ordem em que as consultas do `tableRowsOf` as devolvem: a ficha
+// refeita guarda as linhas pela chave em TEXTO, e cada lista se reordena aqui.
+//
+// A lista vazia sai VAZIA, e não nula, como a do sqlc (`emit_empty_slices`): a montagem passa algumas adiante
+// sem tocar, e o JSON da ficha distingue `[]` de `null`.
+func (s CharacterState) sheetRows() (sheetRows, error) {
+	rows := sheetRows{
+		Races: []string{}, GrantedPowers: []string{}, Enchants: []sqlcgen.EnchantsOfCharacterRow{},
+		Oversized: []int64{}, MadeByOwner: []int64{}, Doses: []sqlcgen.DosesOfCharacterRow{}, Mount: []string{},
+	}
+	var err error
+	read := func(what string, step func() error) {
+		if err == nil {
+			if stepErr := step(); stepErr != nil {
+				err = fmt.Errorf("refazer %s da ficha %d: %w", what, s.ID, stepErr)
+			}
+		}
+	}
+	read("a linha da ficha", func() (e error) { rows.Character, e = s.character(); return })
+	read("as escolhas de nível", func() (e error) { rows.LevelChoices, e = s.LevelChoices(); return })
+	read("as raças", func() error {
+		races, e := rowsOf[sqlcgen.CharacterRace](s, "character_races")
+		slices.SortFunc(races, func(a, b sqlcgen.CharacterRace) int { return cmp.Compare(a.ID, b.ID) })
+		for _, race := range races {
+			rows.Races = append(rows.Races, race.Race)
+		}
+		return e
+	})
+	read("os poderes concedidos", func() error {
+		powers, e := s.GrantedPowers()
+		for _, power := range powers {
+			rows.GrantedPowers = append(rows.GrantedPowers, power.Powerid)
+		}
+		return e
+	})
+	read("as perícias", func() (e error) {
+		rows.Expertises, e = sortedRowsOf(s, "character_expertises", func(a, b sqlcgen.ListExpertisesByCharacterRow) int {
+			return strings.Compare(a.Name, b.Name)
+		})
+		return
+	})
+	read("os itens", func() (e error) {
+		rows.Items, e = sortedRowsOf(s, "character_items", func(a, b sqlcgen.ListItemsByCharacterRow) int {
+			return cmp.Compare(a.ID, b.ID)
+		})
+		return
+	})
+	read("os encantos", func() error {
+		enchants, e := rowsOf[sqlcgen.CharacterItemEnchant](s, "character_item_enchants")
+		if e != nil {
+			return e
+		}
+		choices, e := rowsOf[sqlcgen.CharacterItemEnchantChoice](s, "character_item_enchant_choices")
+		for _, enchant := range enchants {
+			row := sqlcgen.EnchantsOfCharacterRow{Itemid: enchant.Itemid, Enchantid: enchant.Enchantid}
+			for _, choice := range choices {
+				if choice.Itemid == enchant.Itemid && choice.Enchantid == enchant.Enchantid {
+					row.Choice = sql.NullString{String: choice.Choice, Valid: true}
+				}
+			}
+			rows.Enchants = append(rows.Enchants, row)
+		}
+		slices.SortFunc(rows.Enchants, func(a, b sqlcgen.EnchantsOfCharacterRow) int {
+			return cmp.Or(cmp.Compare(a.Itemid, b.Itemid), strings.Compare(a.Enchantid, b.Enchantid))
+		})
+		return e
+	})
+	read("as armas maiores", func() error {
+		oversized, e := rowsOf[sqlcgen.CharacterOversizedWeapon](s, "character_oversized_weapons")
+		for _, row := range oversized {
+			rows.Oversized = append(rows.Oversized, row.Itemid)
+		}
+		return e
+	})
+	read("as escolhas dos itens", func() (e error) {
+		rows.ItemChoices, e = sortedRowsOf[sqlcgen.CharacterItemChoice](s, "character_item_choices", nil)
+		return
+	})
+	read("as escolhas das melhorias", func() (e error) {
+		rows.ImprovementChoices, e = sortedRowsOf[sqlcgen.CharacterItemImprovementChoice](
+			s, "character_item_improvement_choices", nil)
+		return
+	})
+	read("os itens feitos pelo dono", func() error {
+		made, e := rowsOf[sqlcgen.CharacterItemMadeByOwner](s, "character_item_made_by_owner")
+		for _, row := range made {
+			rows.MadeByOwner = append(rows.MadeByOwner, row.Itemid)
+		}
+		return e
+	})
+	read("as doses", func() error {
+		doses, e := rowsOf[sqlcgen.CharacterItemDose](s, "character_item_doses")
+		slices.SortFunc(doses, func(a, b sqlcgen.CharacterItemDose) int { return cmp.Compare(a.ID, b.ID) })
+		for _, dose := range doses {
+			rows.Doses = append(rows.Doses, sqlcgen.DosesOfCharacterRow{Itemid: dose.Itemid, Catalogid: dose.Catalogid})
+		}
+		return e
+	})
+	read("as magias", func() (e error) {
+		rows.Spells, e = sortedRowsOf(s, "character_spells", func(a, b sqlcgen.ListSpellsByCharacterRow) int {
+			return cmp.Or(strings.Compare(a.Learnedat, b.Learnedat), cmp.Compare(a.ID, b.ID))
+		})
+		return
+	})
+	read("os efeitos", func() (e error) {
+		rows.Effects, e = s.ActiveEffects()
+		return
+	})
+	read("as conjurações dos efeitos", func() (e error) {
+		// Sem reordenar, e as cargas também não: a montagem as lê por efeito, num mapa.
+		rows.CastAugments, e = rowsOf[sqlcgen.EffectCastAugment](s, "effect_cast_augments")
+		return
+	})
+	read("as cargas dos efeitos", func() (e error) {
+		rows.Charges, e = rowsOf[sqlcgen.EffectCharge](s, "effect_charges")
+		return
+	})
+	read("os situacionais", func() error {
+		on, e := s.ConditionalsOn()
+		rows.Conditionals = append([]string{}, on...)
+		return e
+	})
+	read("as condições", func() error {
+		conditions, e := s.ActiveConditions()
+		rows.Conditions = append([]string{}, conditions...)
+		slices.Sort(rows.Conditions)
+		return e
+	})
+	read("os usos de poder", func() (e error) {
+		rows.PowerUses, e = sortedRowsOf(s, "character_power_uses", func(a, b sqlcgen.ListCharacterPowerUsesRow) int {
+			return cmp.Or(strings.Compare(a.Powerid, b.Powerid), strings.Compare(a.Scope, b.Scope))
+		})
+		return
+	})
+	read("as posturas", func() (e error) {
+		rows.Stances, e = sortedRowsOf(s, "character_stances", func(a, b sqlcgen.ListCharacterStancesRow) int {
+			return strings.Compare(a.Flag, b.Flag)
+		})
+		return
+	})
+	read("a montaria", func() error {
+		riding, e := s.Riding()
+		for _, row := range riding {
+			rows.Mount = append(rows.Mount, row.Partner)
+		}
+		return e
+	})
+	read("a forma selvagem", func() (e error) {
+		rows.WildShape, e = sortedRowsOf[sqlcgen.GetCharacterWildShapeRow](s, "character_wild_shape", nil)
+		return
+	})
+	if len(rows.WildShape) > 0 {
+		read("a forma primal", func() (e error) {
+			rows.Primal, e = sortedRowsOf[sqlcgen.GetCharacterWildShapePrimalRow](s, "character_wild_shape_primal", nil)
+			return
+		})
+	}
+	read("o dano", func() (e error) { rows.Damage, e = s.damage(); return })
+	return rows, err
+}
+
+// sortedRowsOf são as linhas de `table` na ordem de `order` (nenhuma reordenação quando ela é nula).
+func sortedRowsOf[Row any](s CharacterState, table string, order func(a, b Row) int) ([]Row, error) {
+	rows, err := rowsOf[Row](s, table)
+	if err != nil {
+		return nil, err
+	}
+	if order != nil {
+		slices.SortFunc(rows, order)
+	}
+	return rows, nil
 }

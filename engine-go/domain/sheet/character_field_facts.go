@@ -2,7 +2,6 @@ package sheet
 
 import (
 	"context"
-	"fmt"
 	"slices"
 
 	"t20engine/infra/db"
@@ -159,15 +158,8 @@ func characterRowOf(ctx context.Context, q *sqlcgen.Queries, characterID int64) 
 	if err != nil {
 		return CharacterState{}, sqlcgen.Character{}, err
 	}
-	rows, err := rowsOf[sqlcgen.Character](state, "characters")
-	if err != nil {
-		return CharacterState{}, sqlcgen.Character{}, err
-	}
-	if len(rows) != 1 {
-		return CharacterState{}, sqlcgen.Character{}, fmt.Errorf("a ficha refeita %d tem %d linhas em characters, e "+
-			"não uma", characterID, len(rows))
-	}
-	return state, rows[0], nil
+	row, err := state.character()
+	return state, row, err
 }
 
 // changedChoice é a escolha pedida, quando ela difere da gravada; a ausente ou igual não muda nada.

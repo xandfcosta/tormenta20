@@ -286,3 +286,15 @@ func (s CharacterState) nonLethal() (int64, error) {
 	}
 	return rows[0].Amount, nil
 }
+
+// character é a linha de `characters` da ficha refeita; a ficha refeita sem ela, ou com duas, recusa.
+func (s CharacterState) character() (sqlcgen.Character, error) {
+	rows, err := rowsOf[sqlcgen.Character](s, "characters")
+	if err != nil {
+		return sqlcgen.Character{}, err
+	}
+	if len(rows) != 1 {
+		return sqlcgen.Character{}, fmt.Errorf("a ficha refeita %d tem %d linhas em characters, e não uma", s.ID, len(rows))
+	}
+	return rows[0], nil
+}
