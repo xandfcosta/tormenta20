@@ -322,16 +322,13 @@ func (s *CharacterState) sheetRows() (sheetRows, error) {
 	})
 	read("os situacionais", func() (e error) { rows.Conditionals, e = s.ConditionalsOn(); return })
 	read("as condições", func() (e error) { rows.Conditions, e = s.ActiveConditions(); return })
+	// Os usos e as posturas saem na ordem da chave, que é a do `ORDER BY` da consulta deles.
 	read("os usos de poder", func() (e error) {
-		rows.PowerUses, e = sortedRowsOf(s, "character_power_uses", func(a, b sqlcgen.ListCharacterPowerUsesRow) int {
-			return cmp.Or(strings.Compare(a.Powerid, b.Powerid), strings.Compare(a.Scope, b.Scope))
-		})
+		rows.PowerUses, e = rowsOf[sqlcgen.ListCharacterPowerUsesRow](s, "character_power_uses")
 		return
 	})
 	read("as posturas", func() (e error) {
-		rows.Stances, e = sortedRowsOf(s, "character_stances", func(a, b sqlcgen.ListCharacterStancesRow) int {
-			return strings.Compare(a.Flag, b.Flag)
-		})
+		rows.Stances, e = rowsOf[sqlcgen.ListCharacterStancesRow](s, "character_stances")
 		return
 	})
 	read("a montaria", func() error {

@@ -193,14 +193,13 @@ func (s *CharacterState) LevelChoices() ([]sqlcgen.CharacterLevelChoice, error) 
 	return choices, err
 }
 
-// ActiveConditions são as condições do livro postas na ficha, pelo id do catálogo, em ordem dele.
+// ActiveConditions são as condições do livro postas na ficha, pelo id do catálogo, em ordem dele (a da chave).
 func (s *CharacterState) ActiveConditions() ([]string, error) {
 	rows, err := rowsOf[sqlcgen.CharacterActiveCondition](s, "character_active_conditions")
 	conditions := make([]string, len(rows))
 	for i, row := range rows {
 		conditions[i] = row.Conditionid
 	}
-	slices.Sort(conditions)
 	return conditions, err
 }
 
@@ -211,17 +210,12 @@ func (s *CharacterState) ConditionalsOn() ([]string, error) {
 	for i, row := range rows {
 		on[i] = row.Conditionalid
 	}
-	slices.Sort(on)
 	return on, err
 }
 
-// PowerUses são as contas de uso dos poderes, por poder e duração.
+// PowerUses são as contas de uso dos poderes, por poder e duração (a ordem da chave).
 func (s *CharacterState) PowerUses() ([]sqlcgen.CharacterPowerUse, error) {
-	uses, err := rowsOf[sqlcgen.CharacterPowerUse](s, "character_power_uses")
-	slices.SortFunc(uses, func(a, b sqlcgen.CharacterPowerUse) int {
-		return cmp.Or(cmp.Compare(a.Powerid, b.Powerid), cmp.Compare(a.Scope, b.Scope))
-	})
-	return uses, err
+	return rowsOf[sqlcgen.CharacterPowerUse](s, "character_power_uses")
 }
 
 // StandingStances são as posturas em pé, pela bandeira, em ordem dela.
@@ -231,7 +225,6 @@ func (s *CharacterState) StandingStances() ([]string, error) {
 	for i, row := range rows {
 		flags[i] = row.Flag
 	}
-	slices.Sort(flags)
 	return flags, err
 }
 
