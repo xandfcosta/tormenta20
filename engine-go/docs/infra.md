@@ -385,6 +385,10 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   gesto. Migração que só cria tabela vazia não marca nada. A que preenche
   dado existente marca, e a que acrescenta coluna com `DEFAULT` diferente do
   zero também: a ficha refeita, que não tem a coluna, a lê como o zero do Go.
+  A que renomeia um valor que os fatos também carregam (a flag da postura
+  virou o ID do poder) reescreve o `payload` deles E marca: a reescrita
+  mantém a história legível com o nome novo, e a marca garante que a ficha
+  refeita seja a das tabelas mesmo onde a reescrita de texto não alcançou.
 - **As linhas do tempo da sessão e das abas são uma só quando lidas juntas**:
   os fatos da sessão por `sessionId`, na ordem do `id`. O `id` é um contador do
   banco inteiro, e o SQLite grava uma transação por vez, então a ordem dele é
