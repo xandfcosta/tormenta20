@@ -208,10 +208,12 @@ func arquivosParaCitacao(t *testing.T) []string {
 	// de Go que já cobre a parte barata — é a regra "e2e é o menor conjunto
 	// possível" escrita caso a caso. Uma citação podre ali faz o próximo autor
 	// procurar uma garantia que não existe e escrever um e2e a mais. A raiz do
-	// repositório entra só pelos `.md` dela.
+	// repositório entra pelos `.md` dela, pelos ADRs e pelo `docs/`: o ADR cita o
+	// nome que a decisão fixou, e o nome que sumiu desmente a decisão; o `docs/`
+	// é guia como os outros.
 	return trackedFiles(t,
 		":(glob)engine-go/**/*.go", ":(glob)engine-go/**/*.md", ":(glob)engine-go/**/*.ts",
-		":(glob)*.md",
+		":(glob)*.md", ":(glob)adr/*.md", ":(glob)docs/**/*.md",
 		":(glob)e2e/**/*.go", ":(glob)e2e/**/*.md", ":(glob)e2e/**/*.ts",
 	)
 }

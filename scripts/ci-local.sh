@@ -106,6 +106,7 @@ if [ -n "$UNFORMATTED" ]; then
 else
   echo "ok      gofmt"
 fi
+run_step "links dos .md" node scripts/check-md-links.mjs
 run_step "go vet" bash -c 'cd engine-go && go vet ./...'
 run_step "deadcode" ./engine-go/scripts/deadcode.sh
 run_step "sem uso" ./engine-go/scripts/unused.sh

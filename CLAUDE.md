@@ -11,9 +11,11 @@ rodando. Um processo serve tudo, direto na máquina e em HTTP, comprimindo em
 gzip ele mesmo — sem contêiner e sem nada na frente. Em dev é o
 `pnpm dev` do `engine-go/`, sobre o `data/t20-dev.db` semeado.
 
-Houve uma SPA em SolidJS (`frontend/`) e um motor compilado para WASM que rodava
-no navegador. Os dois saíram: as cenas são renderizadas no servidor,
-e a regra tem um lugar só.
+As cenas são renderizadas no servidor, e a regra tem um lugar só: a SPA e o
+motor em WASM saíram ([ADR 0006](adr/0006-cenas-renderizadas-no-servidor.md)).
+
+As decisões de arquitetura, com o porquê e os caminhos não tomados, moram em
+[`adr/`](adr/README.md). Este guia carrega a regra e aponta para elas.
 
 ## O fluxo de um escopo
 
@@ -61,18 +63,9 @@ que ele compra com esse atrito é tempo de interpretação.
 o vencedor e aplica os efeitos em cada um. Quem diz quem venceu, e o que isso
 causa, é o mestre — na voz.
 
-Isto cortou fatias que o livro descreve e que seriam fiéis a ele: o TESTE
-OPOSTO e o AJUDAR da p220-221. Os dois pressupõem um turno dentro do sistema com
-embate de dados e um vencedor anunciado, e é exatamente essa a linha. Ficaram
-fora de escopo de propósito, e não se reabrem achando que foram esquecidos.
-
-O TESTE ESTENDIDO da p222-223 saiu pela mesma razão e voltou por decisão do
-dono, na forma que não cruza a linha: ele é um CONTADOR que o mestre abre e
-alimenta. O jogador rola a perícia como em qualquer teste, sem CD nem veredito;
-o MESTRE marca cada resultado — sucesso, sucesso que conta dois, ou falha —, e o
-app só soma e mostra, às duas sessões, quanto falta e o que o livro prevê ao
-chegar lá. O app não compara a rolagem com uma CD, não marca sozinho e não
-aplica a falha total: o que o desfecho causa é o mestre quem diz.
+Isto cortou fatias fiéis ao livro: o TESTE OPOSTO e o AJUDAR ficam fora, e o
+TESTE ESTENDIDO é um contador que o MESTRE alimenta. Não se reabrem achando que
+foram esquecidos ([ADR 0007](adr/0007-teste-oposto-e-ajudar-fora-teste-estendido-como-contador.md)).
 
 ### A fronteira não é "rolar"; é "julgar"
 
@@ -204,25 +197,18 @@ e o que vale delas aqui é isto:
 - **Candidata que volta não é pergunta de novo.** A mesma candidata em duas
   revisões quer dizer que cada fatia está pagando por ela: ela sai do fim do PR
   e vai ao dono como decisão, antes da próxima fatia — fazer agora, ou recusar.
-- **Candidata recusada por um motivo que vale guardar** vai para o
-  [APRENDIZADOS.md](APRENDIZADOS.md), para a próxima revisão não sugeri-la de
-  novo.
+- **Candidata recusada por um motivo que vale guardar** vira ADR, quando o
+  motivo é de arquitetura, ou vai para o [APRENDIZADOS.md](APRENDIZADOS.md),
+  quando é caso — para a próxima revisão não sugeri-la de novo.
 
 ## Estilo de código
 
 - **Uma função se divide quando tem mais de uma RAZÃO PARA MUDAR, nunca por
-  contagem de linhas.** Aqui morava "funções de 4 a 20 linhas", e ela foi tirada
-  por atrapalhar mais do que ajudava: uma tarefa que é uma coisa só, picada em
-  dez funções para caber no teto, obriga quem lê a remontar a sequência saltando
-  pelo arquivo — e cada nome inventado no caminho é um nome a mais que não
-  identifica nada. Um passo a passo linear e longo se lê de cima para baixo;
-  cinco chamadas com nome genérico, não.
-- **Arquivos abaixo de 500 linhas** — este teto fica, e por outro motivo: arquivo
-  é unidade de RESPONSABILIDADE e de conflito de merge, não de leitura. Ele tem
-  CATRACA (`TestNoNewFileGoesOverTheLineCeiling`): arquivo novo acima do teto
-  reprova com o nome dele, e a dívida antiga mora numa linha de base que **só
-  pode encolher**. Arquivo baselinado que encolheu sai da lista, e não sair
-  também reprova.
+  contagem de linhas**; um passo a passo linear e longo se lê de cima para baixo
+  ([ADR 0008](adr/0008-funcao-se-divide-por-razao-para-mudar.md)).
+- **Arquivos abaixo de 500 linhas**, com catraca
+  (`TestNoNewFileGoesOverTheLineCeiling`): a linha de base **só pode encolher**
+  (mesmo ADR).
 - **Extrair é certo quando o pedaço tem sentido sozinho**: quando ele tem OUTRO
   chamador, outro motivo para mudar, ou quando dar nome a ele explica o que o
   corpo não explicava. Picar por picar produz módulo RASO — ver o teste da
@@ -258,9 +244,8 @@ e o que vale delas aqui é isto:
   refeita por quem chegar depois achando que foi descuido. Um cabeçalho de
   guarda longo se justifica assim — o que ele protege é o ESCOPO da varredura.
 - **A DECISÃO mora aqui; o CASO mora no [APRENDIZADOS.md](APRENDIZADOS.md).**
-  Não cite issue do Linear para explicar o porquê: o Linear tem limite de issues,
-  elas são apagadas, e a citação vira ponteiro morto. Quem quiser a história tem
-  onde buscá-la, e ela deixa de custar contexto a cada leitura do arquivo.
+  Não cite issue do Linear para explicar o porquê
+  ([ADR 0011](adr/0011-comentario-sem-citacao-de-issue-nem-guarda-de-tamanho.md)).
 - **Explique na MENSAGEM DE FALHA antes do cabeçalho.** Um guarda que falha
   dizendo o nome do caso e o que fazer entrega a explicação no instante em que
   ela importa; o cabeçalho só alcança quem já foi abrir o arquivo.
@@ -275,9 +260,8 @@ e o que vale delas aqui é isto:
 - Docstring em função pública: intenção e um exemplo de uso.
 
 **Comentário não se preserva por preservar: ele se RELÊ**, como a seção
-"Documentação" exige dos `.md`. E **não existe guarda de tamanho de comentário,
-e não deve existir**: ele reprovaria os cabeçalhos de guarda, que são os
-melhores comentários do repositório.
+"Documentação" exige dos `.md`. **Não existe guarda de tamanho de comentário**
+(mesmo ADR).
 
 ## Testes
 
@@ -350,10 +334,8 @@ domínio e infraestrutura.
 - **Português:** comentário, docstring, `.md`, mensagem de commit, tudo que
   aparece na tela, e o texto de erro que um humano vai ler.
 
-**A ROTA é a exceção da fronteira, e fica em PORTUGUÊS** (decisão do
-dono): o endereço é a única parte da fronteira que **o cliente VÊ**. Duas
-ressalva: `/health` e `/static/*` ficam em inglês — são a sonda de saúde e a
-pasta dos estáticos, convenção que ferramenta de fora reconhece.
+**A ROTA é a exceção da fronteira, e fica em PORTUGUÊS**, menos `/health` e
+`/static/*` ([ADR 0009](adr/0009-a-rota-e-em-portugues.md)).
 
 Os quatro casos que ficavam de fora da lista, e cada um já foi decidido por
 palpite pelo menos uma vez:
@@ -387,25 +369,11 @@ chamadores.
 também — um nome de teste não tem chamador, então ele é o mais barato de todos
 para sair certo na primeira vez.
 
-### Isto NÃO tem guarda, e é decisão do dono
+### Isto NÃO tem guarda
 
-Houve guardas de idioma — para declaração de topo, nome local, nome de teste e
-nome de arquivo —, e **eles foram apagados**.
-
-A razão é o que eles mediam. Idioma não é uma propriedade que um `map[string]bool`
-decida: os três primeiros perguntavam "esta palavra está numa lista de palavras
-portuguesas que eu conheço?", e a resposta era não para quase toda palavra
-portuguesa que ainda não tinha mordido alguém. Uma lista de PROIBIDOS subconta em
-silêncio — é a armadilha que "O INSTRUMENTO MENTE", em [docs/testing.md](docs/testing.md), já nomeia —, e aqui
-ela subcontava sem nem ter um denominador para denunciar a subcontagem.
-
-O de nome de arquivo invertia o erro: como lista de PERMITIDOS, reprovava toda
-palavra INGLESA que ele ainda não conhecesse, e cada uma custava uma linha numa
-lista que ninguém lê.
-
-**A regra continua valendo inteira; o que mudou é quem a cobra.** Ela se confere
-no OLHO, na revisão, como a composição de uma tela — e pela mesma razão: a
-máquina julga LIMIAR e LIGAÇÃO, e "isto é português?" não é nenhum dos dois.
+**A regra de idioma se confere no OLHO, na revisão**, como a composição de uma
+tela; os guardas de idioma foram apagados e não voltam
+([ADR 0010](adr/0010-idioma-se-confere-no-olho-sem-guarda.md)).
 
 O conceito continua sendo o do livro — o que muda é a grafia. `sheet`, e não
 `characterData`: a tradução é do TERMO do glossário, não uma oportunidade de
@@ -465,33 +433,30 @@ relê a linha. Quando a quantidade importa, o `.md` diz a pergunta (o `grep`, o
 teste) e o código responde.
 
 **Planejamento não vira `.md`**: fase, roadmap e plano de migração são issue no
-Linear (org ALE, projeto Tormenta20). Um `.md` descreve o que o sistema **faz** —
+Linear (org ALE, projeto Tormenta20). O ADR registra a decisão tomada, não a
+ordem em que se vai fazer. Um `.md` descreve o que o sistema **faz** —
 plano executado vira mentira e fica, descrição executada vira verdade e fica
 certa.
 
-### Regra que tem GUARDA não precisa de história
+### A regra, a decisão e o caso moram em lugares diferentes
 
-Um guia carrega a REGRA e o GATILHO: o que fazer, e quando. O CASO que a produziu
+Um guia carrega a REGRA e o GATILHO: o que fazer, e quando. A DECISÃO — o
+porquê, o que custa, os caminhos não tomados — mora num ADR, em
+[`adr/`](adr/README.md), e o guia aponta para ela. O CASO que ensinou a lição
 mora no [APRENDIZADOS.md](APRENDIZADOS.md), que não custa contexto toda sessão e
-é revisado periodicamente com o dono.
+é revisado periodicamente com o dono
+([ADR 0001](adr/0001-decisoes-de-arquitetura-moram-em-adr.md)).
 
-**Procedência só paga quando as duas coisas valem ao mesmo tempo:** a regra não
-tem guarda, **e** sem o mecanismo ela lê como arbitrária e vai ser derrubada pelo
-próximo. "Sinal em `snake_case`" sozinho parece gosto; com o mecanismo — *o
-parser de HTML minuscula o nome do atributo e o Datastar liga um sinal novo* —
-vira física, e ninguém discute física.
+**O mecanismo cabe no guia quando as duas coisas valem ao mesmo tempo:** a
+regra não tem guarda, **e** sem o mecanismo ela lê como arbitrária e vai ser
+derrubada pelo próximo. "Sinal em `snake_case`" sozinho parece gosto; com o
+mecanismo — *o parser de HTML minuscula o nome do atributo e o Datastar liga um
+sinal novo* — vira física, e ninguém discute física. É uma oração, não a
+história.
 
-Fora disso, a narrativa cobra caro em dois lugares. Ela faz o arquivo **crescer
-monotonicamente**, porque tirar história parece apagar lição — um guia assim só
-tem uma direção. E ela **apodrece**: duas passagens deste arquivo viraram mentira
-sem ninguém mexer nelas, e uma delas era justamente a que explicava por que duas
-grafias conviviam depois de a varredura já ter rodado.
-
-> O corte da narrativa troca legibilidade por memorabilidade, e essa troca tem
-> um risco que vale saber: **uma lição de uma linha pode não disparar
-> reconhecimento no momento em que você está dentro da armadilha** — que é
-> quando ela vale. Se acontecer, o conserto não é restaurar a narrativa: é
-> escrever o guarda que torna a lição desnecessária.
+Narrativa no guia o faz crescer monotonicamente e apodrece. Se uma lição de uma
+linha não disparar reconhecimento dentro da armadilha, o conserto não é
+restaurar a narrativa: é escrever o guarda que torna a lição desnecessária.
 
 ## Referência
 
@@ -504,5 +469,7 @@ grafias conviviam depois de a varredura já ter rodado.
 Estes arquivos não carregam sozinhos: abra o do assunto antes de escrever.
 
 - **Testes e medições:** [docs/testing.md](docs/testing.md), que também rege o `e2e/`.
+- **Decisões de arquitetura:** [adr/](adr/README.md) — o porquê de cada regra
+  que aponta para lá, e o padrão de comando, leitura e fato.
 - **`engine-go/`** (Go): [engine-go/CLAUDE.md](engine-go/CLAUDE.md) é o índice, com o mapa
   das pastas e o que ler para cada assunto em `engine-go/docs/`.

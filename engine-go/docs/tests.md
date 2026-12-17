@@ -77,8 +77,8 @@ diretório em que mora se varresse `.`, ou que é da família das CITAÇÕES
   diz o que o `git log` esconde; os guardas de citação pedem que entre em
   `tombstones`, `arquivosAusentesDePROPOSITO` ou `simbolosAusentesDePROPOSITO`.
 
-**Idioma não é guarda de pacote nenhum** — ver "Isto NÃO tem guarda, e é decisão
-do dono" na [raiz](../../CLAUDE.md). Nome PRÓPRIO do livro não é prosa:
+**Idioma não é guarda de pacote nenhum** — ver o
+[ADR 0010](../../adr/0010-idioma-se-confere-no-olho-sem-guarda.md). Nome PRÓPRIO do livro não é prosa:
 `TestBolaDeFogoWorkedExample` é o nome da magia.
 
 ## Código órfão, bancada mentirosa, e raciocínio envelhecido
