@@ -126,7 +126,7 @@ func RemoveCustomExpertise(ctx context.Context, q *sqlcgen.Queries, characterID 
 }
 
 // expertiseOf é a perícia `name` da ficha refeita; a que não é desta ficha recusa.
-func expertiseOf(state CharacterState, name string) (sqlcgen.CharacterExpertise, error) {
+func expertiseOf(state *CharacterState, name string) (sqlcgen.CharacterExpertise, error) {
 	expertises, err := state.Expertises()
 	if err != nil {
 		return sqlcgen.CharacterExpertise{}, err

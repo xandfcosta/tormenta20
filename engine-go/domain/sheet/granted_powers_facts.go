@@ -69,14 +69,14 @@ func DropGrantedPowers(ctx context.Context, q *sqlcgen.Queries, characterID int6
 }
 
 // grantedPowersOf é a ficha refeita e os poderes concedidos dela, na ordem da concessão.
-func grantedPowersOf(ctx context.Context, q *sqlcgen.Queries, characterID int64) (CharacterState, []string, error) {
+func grantedPowersOf(ctx context.Context, q *sqlcgen.Queries, characterID int64) (*CharacterState, []string, error) {
 	state, err := loadCharacterState(ctx, q, characterID)
 	if err != nil {
-		return CharacterState{}, nil, err
+		return nil, nil, err
 	}
 	granted, err := state.GrantedPowers()
 	if err != nil {
-		return CharacterState{}, nil, err
+		return nil, nil, err
 	}
 	held := make([]string, len(granted))
 	for i, power := range granted {
@@ -86,7 +86,7 @@ func grantedPowersOf(ctx context.Context, q *sqlcgen.Queries, characterID int64)
 }
 
 // recordGrantedPowers grava os poderes `chosen` no lugar dos `held`; o conjunto igual, na mesma ordem, não é fato.
-func recordGrantedPowers(ctx context.Context, q *sqlcgen.Queries, state CharacterState, held, chosen []string) error {
+func recordGrantedPowers(ctx context.Context, q *sqlcgen.Queries, state *CharacterState, held, chosen []string) error {
 	if slices.Equal(held, chosen) {
 		return nil
 	}

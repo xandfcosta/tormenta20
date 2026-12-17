@@ -91,7 +91,7 @@ func SetSpellMemorized(ctx context.Context, q *sqlcgen.Queries, characterID, spe
 }
 
 // knownSpellID é o id da magia no grimório, e zero quando ela não está lá.
-func knownSpellID(state CharacterState, catalogID string) (int64, error) {
+func knownSpellID(state *CharacterState, catalogID string) (int64, error) {
 	spells, err := state.Spells()
 	if err != nil {
 		return 0, err

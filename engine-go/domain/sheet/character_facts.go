@@ -241,8 +241,9 @@ func DecodeCharacterFact(kind string, payload json.RawMessage) (any, error) {
 
 // CharacterState é a ficha refeita da linha do tempo: as linhas de cada tabela, pela chave. A chave e a linha
 // estão na forma CANÔNICA do JSON (as colunas em ordem alfabética), para a ficha refeita e a lida do banco se
-// compararem pelo conteúdo, e não pela ordem em que alguém escreveu as colunas. `Position` é o último fato que o
-// decisor aplicou (`loadCharacterState`); quem refaz por outro caminho não precisa dela.
+// compararem pelo conteúdo, e não pela ordem em que alguém escreveu as colunas. `Position` é o último fato que a
+// ficha do gesto já tem (`loadCharacterState`, `follow`): é por ela que o retrato sabe quando sai. Quem refaz por
+// outro caminho não precisa dela.
 type CharacterState struct {
 	ID       int64
 	Position int64

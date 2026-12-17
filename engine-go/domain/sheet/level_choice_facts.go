@@ -290,7 +290,7 @@ func newLevelRows(ctx context.Context, characterID int64, choices []LevelChoiceD
 
 // lastClassRows são as `n` últimas linhas da classe: a de nível mais alto primeiro, a sem nível antes de todas, e
 // no empate a mais nova.
-func lastClassRows(state CharacterState, class string, n int64) ([]int64, error) {
+func lastClassRows(state *CharacterState, class string, n int64) ([]int64, error) {
 	rows, err := state.LevelChoices()
 	if err != nil {
 		return nil, err

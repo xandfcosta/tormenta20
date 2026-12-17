@@ -193,17 +193,17 @@ func LoadRebuilt(ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, 
 }
 
 // rebuiltSheetOf é a ficha refeita e o agregado montado dela, para o decisor que decide pelo agregado e grava
-// pela posição da mesma ficha refeita (`CharacterState.record`).
+// pela mesma ficha refeita (`CharacterState.record`).
 func rebuiltSheetOf(
 	ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, characterID int64,
-) (CharacterState, CharacterDTO, error) {
+) (*CharacterState, CharacterDTO, error) {
 	state, err := loadCharacterState(ctx, q, characterID)
 	if err != nil {
-		return CharacterState{}, CharacterDTO{}, err
+		return nil, CharacterDTO{}, err
 	}
 	rows, err := state.sheetRows()
 	if err != nil {
-		return CharacterState{}, CharacterDTO{}, err
+		return nil, CharacterDTO{}, err
 	}
 	dto, err := assembled(ctx, q, cat, rows)
 	return state, dto, err
@@ -214,7 +214,7 @@ func rebuiltSheetOf(
 //
 // A lista vazia sai VAZIA, e não nula, como a do sqlc (`emit_empty_slices`): a montagem passa algumas adiante
 // sem tocar, e o JSON da ficha distingue `[]` de `null`.
-func (s CharacterState) sheetRows() (sheetRows, error) {
+func (s *CharacterState) sheetRows() (sheetRows, error) {
 	rows := sheetRows{
 		Races: []string{}, GrantedPowers: []string{}, Enchants: []sqlcgen.EnchantsOfCharacterRow{},
 		Oversized: []int64{}, MadeByOwner: []int64{}, Doses: []sqlcgen.DosesOfCharacterRow{}, Mount: []string{},
@@ -356,7 +356,7 @@ func (s CharacterState) sheetRows() (sheetRows, error) {
 }
 
 // sortedRowsOf são as linhas de `table` na ordem de `order` (nenhuma reordenação quando ela é nula).
-func sortedRowsOf[Row any](s CharacterState, table string, order func(a, b Row) int) ([]Row, error) {
+func sortedRowsOf[Row any](s *CharacterState, table string, order func(a, b Row) int) ([]Row, error) {
 	rows, err := rowsOf[Row](s, table)
 	if err != nil {
 		return nil, err

@@ -33,9 +33,17 @@ func recordCharacterFacts(ctx context.Context, q *sqlcgen.Queries, characterID i
 		recorded[i] = fact
 	}
 	timeline := journal.CharacterTimeline(characterID)
-	before, err := journal.FactsIn(ctx, q, timeline)
-	if err != nil {
-		return err
+	// A ficha que o gesto guarda recebe cada fato que se grava, e é dela que sai o retrato: sem ela guardada, a
+	// posição vem do banco, e o retrato refaz a ficha depois de gravar.
+	state, kept := journal.KeptInGesture[*CharacterState](ctx, rebuiltSheetKey(characterID))
+	before := int64(0)
+	if kept {
+		before = state.Position
+	} else {
+		var err error
+		if before, err = journal.FactsIn(ctx, q, timeline); err != nil {
+			return err
+		}
 	}
 	recordedAt, err := journal.Append(ctx, q, timeline, noTimeline, recorded...)
 	if err != nil {
@@ -46,16 +54,23 @@ func recordCharacterFacts(ctx context.Context, q *sqlcgen.Queries, characterID i
 			return fmt.Errorf("projetar o fato %s na ficha %d: %w", fact.FactKind(), characterID, err)
 		}
 	}
+	if kept {
+		if err := state.follow(recordedAt, recorded...); err != nil {
+			return err
+		}
+	}
 	if (before+int64(len(facts)))/portraitEvery == before/portraitEvery {
 		return nil
 	}
 	// O retrato sai da ficha REFEITA, e não das tabelas: uma gravação por fora da projeção não entra na história.
-	state, err := loadCharacterState(ctx, q, characterID)
-	if err != nil {
+	if state, err = loadCharacterState(ctx, q, characterID); err != nil {
 		return err
 	}
-	_, err = journal.Append(ctx, q, timeline, noTimeline, state.portrait())
-	return err
+	portrait := state.portrait()
+	if recordedAt, err = journal.Append(ctx, q, timeline, noTimeline, portrait); err != nil {
+		return err
+	}
+	return state.follow(recordedAt, portrait)
 }
 
 // RecordBirth grava o nascimento da ficha: o gesto que a criou já escreveu as tabelas, e o fato leva a ficha

@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"testing"
 
@@ -79,4 +80,54 @@ func timelineKindsOf(t *testing.T, f sceneFixture) []string {
 		kinds = append(kinds, fact.Kind)
 	}
 	return kinds
+}
+
+// O GESTO REFAZ A FICHA UMA VEZ: o gesto é uma transação, e todo decisor dele age sobre a ficha que o gesto já
+// refez. Refeita a ficha, o caso estraga a linha do tempo DENTRO da mesma transação; o decisor seguinte só grava se
+// não a ler de novo.
+func TestTheGestureRebuildsTheSheetOnce(t *testing.T) {
+	f := newSceneFixture(t)
+	inGesture := playerGestureOf(t, f)
+	inGesture("gastar o dinheiro", func(ctx context.Context) error {
+		q := f.s.gestureTx.Queries(ctx)
+		if _, err := sheet.LoadRebuilt(ctx, q, f.s.catalogs, f.charID); err != nil {
+			return err
+		}
+		conn, _ := journal.OpenTx(ctx)
+		if _, err := conn.ExecContext(ctx, `UPDATE facts SET payload = 'ilegível' WHERE characterId = ?`, f.charID); err != nil {
+			return err
+		}
+		return sheet.SetTibar(ctx, q, f.charID, 77)
+	})
+}
+
+// O GESTO DE DENTRO DESFEITO LEVA A FICHA QUE O GESTO GUARDAVA: o ponto de retorno desfaz os fatos no banco, e a
+// ficha que o gesto refez ainda os tinha. O decisor seguinte refaz a ficha do banco, sem o dinheiro desfeito.
+func TestAnUndoneNestedGestureDropsTheSheetTheGestureKept(t *testing.T) {
+	f := newSceneFixture(t)
+	inGesture := playerGestureOf(t, f)
+	inGesture("o comando que tropeça", func(ctx context.Context) error {
+		q := f.s.gestureTx.Queries(ctx)
+		before, err := sheet.LoadRebuilt(ctx, q, f.s.catalogs, f.charID)
+		if err != nil {
+			return err
+		}
+		undone := f.s.gestureTx.Do(ctx, "o gesto de dentro", func(ctx context.Context) error {
+			if err := sheet.SetTibar(ctx, f.s.gestureTx.Queries(ctx), f.charID, before.Tibar+77); err != nil {
+				return err
+			}
+			return errors.New("tropeçou")
+		})
+		if undone == nil {
+			t.Fatal("o gesto de dentro devia ter falhado")
+		}
+		after, err := sheet.LoadRebuilt(ctx, q, f.s.catalogs, f.charID)
+		if err != nil {
+			return err
+		}
+		if after.Tibar != before.Tibar {
+			t.Errorf("o gesto de dentro foi desfeito, e a ficha ainda tem T$ %v (antes, %v)", after.Tibar, before.Tibar)
+		}
+		return nil
+	})
 }

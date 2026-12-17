@@ -126,7 +126,7 @@ func EndEffects(ctx context.Context, q *sqlcgen.Queries, characterID int64, ids 
 	return endEffects(ctx, q, state, ids)
 }
 
-func endEffects(ctx context.Context, q *sqlcgen.Queries, state CharacterState, ids []int64) error {
+func endEffects(ctx context.Context, q *sqlcgen.Queries, state *CharacterState, ids []int64) error {
 	present, err := effectsOfThisSheet(ctx, q, state, ids)
 	if err != nil || len(present) == 0 {
 		return err
@@ -137,7 +137,7 @@ func endEffects(ctx context.Context, q *sqlcgen.Queries, state CharacterState, i
 // effectsOfThisSheet devolve os ids que estão na ficha refeita, na ordem pedida, sem os que já saíram; o id de
 // outra ficha é erro, com o id e a dona dele. Saber de QUEM é o efeito que não está aqui é a única leitura das
 // tabelas: a dona dele é outra linha do tempo, que esta ficha refeita não tem como saber.
-func effectsOfThisSheet(ctx context.Context, q *sqlcgen.Queries, state CharacterState, ids []int64) ([]int64, error) {
+func effectsOfThisSheet(ctx context.Context, q *sqlcgen.Queries, state *CharacterState, ids []int64) ([]int64, error) {
 	effects, err := state.ActiveEffects()
 	if err != nil {
 		return nil, err
@@ -188,7 +188,7 @@ func ExpireEffects(ctx context.Context, q *sqlcgen.Queries, characterID int64, s
 	return endingEffects(ctx, q, state, ids, EffectsExpired{Scopes: scopes, IDs: ids})
 }
 
-func effectIDsWhere(state CharacterState, keep func(sqlcgen.ListActiveEffectsByCharacterRow) bool) ([]int64, error) {
+func effectIDsWhere(state *CharacterState, keep func(sqlcgen.ListActiveEffectsByCharacterRow) bool) ([]int64, error) {
 	effects, err := state.ActiveEffects()
 	if err != nil {
 		return nil, err
@@ -202,7 +202,7 @@ func effectIDsWhere(state CharacterState, keep func(sqlcgen.ListActiveEffectsByC
 	return ids, nil
 }
 
-func endingEffects(ctx context.Context, q *sqlcgen.Queries, state CharacterState, ids []int64, gone characterFact) error {
+func endingEffects(ctx context.Context, q *sqlcgen.Queries, state *CharacterState, ids []int64, gone characterFact) error {
 	riding, err := state.Riding()
 	if err != nil {
 		return err

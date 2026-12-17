@@ -153,10 +153,10 @@ func SetSheetChoices(ctx context.Context, q *sqlcgen.Queries, characterID int64,
 }
 
 // characterRowOf é a ficha refeita e a linha de `characters` dela, que os campos da ficha comparam.
-func characterRowOf(ctx context.Context, q *sqlcgen.Queries, characterID int64) (CharacterState, sqlcgen.Character, error) {
+func characterRowOf(ctx context.Context, q *sqlcgen.Queries, characterID int64) (*CharacterState, sqlcgen.Character, error) {
 	state, err := loadCharacterState(ctx, q, characterID)
 	if err != nil {
-		return CharacterState{}, sqlcgen.Character{}, err
+		return nil, sqlcgen.Character{}, err
 	}
 	row, err := state.character()
 	return state, row, err

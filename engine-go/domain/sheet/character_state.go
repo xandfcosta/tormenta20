@@ -43,52 +43,61 @@ var wholeSheetFactKinds = []string{
 	CharacterPortrait{}.FactKind(),
 }
 
-// loadCharacterState refaz a ficha do personagem a partir do último fato que a traz inteira, lendo pela transação
-// do gesto. O estado vale para UM `record`: depois dele, a linha do tempo andou e o estado ficou para trás.
-func loadCharacterState(ctx context.Context, q *sqlcgen.Queries, characterID int64) (CharacterState, error) {
+// rebuiltSheetKey é a chave da ficha refeita que o gesto guarda (`journal.KeepInGesture`).
+type rebuiltSheetKey int64
+
+// loadCharacterState é a ficha do personagem refeita da linha do tempo, uma vez por gesto: o gesto é uma
+// transação, e todo decisor dele age sobre a ficha que o primeiro refez, que o `recordCharacterFacts` mantém em dia
+// a cada fato gravado. Quem garante que ela é a atual é a transação, que põe um gesto atrás do outro.
+//
+// Refazer parte do último fato que traz a ficha inteira e aplica os que vieram depois, pela transação do gesto.
+func loadCharacterState(ctx context.Context, q *sqlcgen.Queries, characterID int64) (*CharacterState, error) {
+	if state, kept := journal.KeptInGesture[*CharacterState](ctx, rebuiltSheetKey(characterID)); kept {
+		return state, nil
+	}
 	recorded, err := journal.TimelineFromLastStart(ctx, q, journal.CharacterTimeline(characterID), wholeSheetFactKinds...)
 	if err != nil {
-		return CharacterState{}, err
+		return nil, err
 	}
 	if len(recorded) == 0 {
-		return CharacterState{}, fmt.Errorf("a ficha %d não tem linha do tempo para o decisor refazer; ela começa no "+
+		return nil, fmt.Errorf("a ficha %d não tem linha do tempo para o decisor refazer; ela começa no "+
 			"nascimento, na cópia ou na gênese do boot", characterID)
 	}
-	state := CharacterState{}
+	state := &CharacterState{}
 	for _, fact := range recorded {
 		decoded, err := DecodeCharacterFact(fact.Kind, fact.Payload)
 		if err != nil {
-			return CharacterState{}, fmt.Errorf("refazer a ficha %d: %w", characterID, err)
+			return nil, fmt.Errorf("refazer a ficha %d: %w", characterID, err)
 		}
-		if err := ApplyCharacterFact(&state, decoded, fact.RecordedAt); err != nil {
-			return CharacterState{}, fmt.Errorf("refazer a ficha %d no fato %d (%s): %w", characterID, fact.Position,
+		if err := ApplyCharacterFact(state, decoded, fact.RecordedAt); err != nil {
+			return nil, fmt.Errorf("refazer a ficha %d no fato %d (%s): %w", characterID, fact.Position,
 				fact.Kind, err)
 		}
 		state.Position = fact.Position
 	}
+	journal.KeepInGesture(ctx, rebuiltSheetKey(characterID), state)
 	return state, nil
 }
 
-// record grava os fatos que o decisor tirou deste estado. A linha do tempo tem de estar onde o estado parou: se
-// outro fato entrou no meio, a decisão foi tomada sobre uma ficha que já não existe, e o gesto recusa.
-func (s CharacterState) record(ctx context.Context, q *sqlcgen.Queries, facts ...characterFact) error {
-	if len(facts) == 0 {
-		return nil
-	}
-	head, err := journal.FactsIn(ctx, q, journal.CharacterTimeline(s.ID))
-	if err != nil {
-		return err
-	}
-	if head != s.Position {
-		return fmt.Errorf("a ficha %d foi refeita até o fato %d, e a linha do tempo já está no %d: o fato %s foi "+
-			"decidido sobre uma ficha que mudou depois", s.ID, s.Position, head, facts[0].FactKind())
-	}
+// record grava os fatos que o decisor tirou desta ficha, e a ficha os recebe também.
+func (s *CharacterState) record(ctx context.Context, q *sqlcgen.Queries, facts ...characterFact) error {
 	return recordCharacterFacts(ctx, q, s.ID, facts...)
+}
+
+// follow aplica à ficha os fatos que o gesto acabou de gravar, para o resto do gesto decidir sobre ela.
+func (s *CharacterState) follow(recordedAt string, facts ...journal.Fact) error {
+	for _, fact := range facts {
+		if err := ApplyCharacterFact(s, fact, recordedAt); err != nil {
+			return fmt.Errorf("seguir o fato %s na ficha %d: %w", fact.FactKind(), s.ID, err)
+		}
+		s.Position++
+	}
+	return nil
 }
 
 // portrait é a ficha refeita como retrato: as linhas na forma canônica em que o estado as guarda, em ordem de
 // tabela e de chave, para o mesmo estado dar sempre o mesmo retrato.
-func (s CharacterState) portrait() CharacterPortrait {
+func (s *CharacterState) portrait() CharacterPortrait {
 	var rows []db.CharacterRow
 	for _, table := range slices.Sorted(maps.Keys(s.Rows)) {
 		for _, key := range slices.Sorted(maps.Keys(s.Rows[table])) {
@@ -102,7 +111,7 @@ func (s CharacterState) portrait() CharacterPortrait {
 
 // rowsOf lê as linhas de `table` na ficha refeita no tipo que o sqlc gera para ela, em ordem da chave em TEXTO: o
 // acessor que depende da ordem do id a refaz.
-func rowsOf[Row any](s CharacterState, table string) ([]Row, error) {
+func rowsOf[Row any](s *CharacterState, table string) ([]Row, error) {
 	keys := slices.Sorted(maps.Keys(s.Rows[table]))
 	rows := make([]Row, 0, len(keys))
 	for _, key := range keys {
@@ -160,37 +169,37 @@ func decodeRow(raw string, out any) error {
 }
 
 // WildShapes é a forma selvagem em que o druida está: nenhuma linha fora da forma.
-func (s CharacterState) WildShapes() ([]sqlcgen.CharacterWildShape, error) {
+func (s *CharacterState) WildShapes() ([]sqlcgen.CharacterWildShape, error) {
 	return rowsOf[sqlcgen.CharacterWildShape](s, "character_wild_shape")
 }
 
 // Spells é o grimório: as magias que o personagem conhece.
-func (s CharacterState) Spells() ([]sqlcgen.CharacterSpell, error) {
+func (s *CharacterState) Spells() ([]sqlcgen.CharacterSpell, error) {
 	return rowsOf[sqlcgen.CharacterSpell](s, "character_spells")
 }
 
 // Expertises são as perícias da ficha, as do livro e as inventadas.
-func (s CharacterState) Expertises() ([]sqlcgen.CharacterExpertise, error) {
+func (s *CharacterState) Expertises() ([]sqlcgen.CharacterExpertise, error) {
 	return rowsOf[sqlcgen.CharacterExpertise](s, "character_expertises")
 }
 
 // GrantedPowers são os poderes concedidos da ficha, na ordem em que foram concedidos (a do id): a chave em texto
 // poria o 10 antes do 9.
-func (s CharacterState) GrantedPowers() ([]sqlcgen.CharacterGrantedPower, error) {
+func (s *CharacterState) GrantedPowers() ([]sqlcgen.CharacterGrantedPower, error) {
 	powers, err := rowsOf[sqlcgen.CharacterGrantedPower](s, "character_granted_powers")
 	slices.SortFunc(powers, func(a, b sqlcgen.CharacterGrantedPower) int { return cmp.Compare(a.ID, b.ID) })
 	return powers, err
 }
 
 // LevelChoices são as escolhas de nível da ficha, na ordem do id, como a ficha as lê.
-func (s CharacterState) LevelChoices() ([]sqlcgen.CharacterLevelChoice, error) {
+func (s *CharacterState) LevelChoices() ([]sqlcgen.CharacterLevelChoice, error) {
 	choices, err := rowsOf[sqlcgen.CharacterLevelChoice](s, "character_level_choices")
 	slices.SortFunc(choices, func(a, b sqlcgen.CharacterLevelChoice) int { return cmp.Compare(a.ID, b.ID) })
 	return choices, err
 }
 
 // ActiveConditions são as condições do livro postas na ficha, pelo id do catálogo, em ordem dele.
-func (s CharacterState) ActiveConditions() ([]string, error) {
+func (s *CharacterState) ActiveConditions() ([]string, error) {
 	rows, err := rowsOf[sqlcgen.CharacterActiveCondition](s, "character_active_conditions")
 	conditions := make([]string, len(rows))
 	for i, row := range rows {
@@ -201,7 +210,7 @@ func (s CharacterState) ActiveConditions() ([]string, error) {
 }
 
 // ConditionalsOn são os situacionais ligados na ficha, em ordem da chave deles.
-func (s CharacterState) ConditionalsOn() ([]string, error) {
+func (s *CharacterState) ConditionalsOn() ([]string, error) {
 	rows, err := rowsOf[sqlcgen.CharacterConditional](s, "character_conditionals")
 	on := make([]string, len(rows))
 	for i, row := range rows {
@@ -212,7 +221,7 @@ func (s CharacterState) ConditionalsOn() ([]string, error) {
 }
 
 // PowerUses são as contas de uso dos poderes, por poder e duração.
-func (s CharacterState) PowerUses() ([]sqlcgen.CharacterPowerUse, error) {
+func (s *CharacterState) PowerUses() ([]sqlcgen.CharacterPowerUse, error) {
 	uses, err := rowsOf[sqlcgen.CharacterPowerUse](s, "character_power_uses")
 	slices.SortFunc(uses, func(a, b sqlcgen.CharacterPowerUse) int {
 		return cmp.Or(cmp.Compare(a.Powerid, b.Powerid), cmp.Compare(a.Scope, b.Scope))
@@ -221,7 +230,7 @@ func (s CharacterState) PowerUses() ([]sqlcgen.CharacterPowerUse, error) {
 }
 
 // StandingStances são as posturas em pé, pela bandeira, em ordem dela.
-func (s CharacterState) StandingStances() ([]string, error) {
+func (s *CharacterState) StandingStances() ([]string, error) {
 	rows, err := rowsOf[sqlcgen.CharacterStance](s, "character_stances")
 	flags := make([]string, len(rows))
 	for i, row := range rows {
@@ -233,7 +242,7 @@ func (s CharacterState) StandingStances() ([]string, error) {
 
 // ActiveEffects são os efeitos ativos da ficha, na ordem do id, na forma que as poças e os decisores dos efeitos
 // leem.
-func (s CharacterState) ActiveEffects() ([]sqlcgen.ListActiveEffectsByCharacterRow, error) {
+func (s *CharacterState) ActiveEffects() ([]sqlcgen.ListActiveEffectsByCharacterRow, error) {
 	effects, err := rowsOf[sqlcgen.ListActiveEffectsByCharacterRow](s, "active_effects")
 	slices.SortFunc(effects, func(a, b sqlcgen.ListActiveEffectsByCharacterRow) int { return cmp.Compare(a.ID, b.ID) })
 	return effects, err
@@ -252,12 +261,12 @@ func activeEffectsOf(
 }
 
 // Riding é a montaria em que o personagem está: nenhuma linha a pé.
-func (s CharacterState) Riding() ([]sqlcgen.CharacterRiding, error) {
+func (s *CharacterState) Riding() ([]sqlcgen.CharacterRiding, error) {
 	return rowsOf[sqlcgen.CharacterRiding](s, "character_riding")
 }
 
 // item é a linha do item `itemID` na ficha refeita; o que não está nela recusa.
-func (s CharacterState) item(itemID int64) (sqlcgen.CharacterItem, error) {
+func (s *CharacterState) item(itemID int64) (sqlcgen.CharacterItem, error) {
 	items, err := rowsOf[sqlcgen.CharacterItem](s, "character_items")
 	if err != nil {
 		return sqlcgen.CharacterItem{}, err
@@ -271,7 +280,7 @@ func (s CharacterState) item(itemID int64) (sqlcgen.CharacterItem, error) {
 }
 
 // damage é o dano gravado; a linha ausente é um par de zeros, que é o que "intacto" quer dizer.
-func (s CharacterState) damage() (sqlcgen.CharacterDamage, error) {
+func (s *CharacterState) damage() (sqlcgen.CharacterDamage, error) {
 	rows, err := rowsOf[sqlcgen.CharacterDamage](s, "character_damage")
 	if err != nil || len(rows) == 0 {
 		return sqlcgen.CharacterDamage{}, err
@@ -280,7 +289,7 @@ func (s CharacterState) damage() (sqlcgen.CharacterDamage, error) {
 }
 
 // nonLethal é a parcela não letal do dano; a linha ausente é zero, como no dano.
-func (s CharacterState) nonLethal() (int64, error) {
+func (s *CharacterState) nonLethal() (int64, error) {
 	rows, err := rowsOf[sqlcgen.CharacterNonlethalDamage](s, "character_nonlethal_damage")
 	if err != nil || len(rows) == 0 {
 		return 0, err
@@ -289,7 +298,7 @@ func (s CharacterState) nonLethal() (int64, error) {
 }
 
 // character é a linha de `characters` da ficha refeita; a ficha refeita sem ela, ou com duas, recusa.
-func (s CharacterState) character() (sqlcgen.Character, error) {
+func (s *CharacterState) character() (sqlcgen.Character, error) {
 	rows, err := rowsOf[sqlcgen.Character](s, "characters")
 	if err != nil {
 		return sqlcgen.Character{}, err

@@ -353,11 +353,14 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   refeita e gravam só o que mudou. Todo gesto da ficha grava as tabelas pelo
   fato; o nascimento e a cópia, pelo fato da ficha inteira.
 - **O decisor da ficha decide sobre a ficha REFEITA, e a tela lê as
-  tabelas.** O decisor refaz a ficha da linha do tempo a partir do último
-  fato de ficha inteira — o retrato, a gênese, o nascimento ou a cópia
-  (`loadCharacterState`) — e grava pela posição dela (`CharacterState.record`):
-  se a linha do tempo andou depois de refeita, o fato recusa, em vez de valer
-  sobre uma ficha que mudou. A gravação que cruza um múltiplo do
+  tabelas.** O gesto é uma transação, e refaz a ficha UMA vez: o primeiro
+  decisor a refaz da linha do tempo a partir do último fato de ficha inteira
+  — o retrato, a gênese, o nascimento ou a cópia (`loadCharacterState`) —, e
+  o gesto aberto a guarda (`journal.KeepInGesture`). Todo decisor seguinte
+  age sobre ela, e cada fato gravado também se aplica a ela (`follow`). Quem
+  garante que ela é a atual é a transação, que põe um gesto atrás do outro;
+  o gesto de dentro desfeito pelo ponto de retorno esvazia o que o gesto
+  guardava, e o decisor seguinte refaz a ficha do banco. A gravação que cruza um múltiplo do
   `portraitEvery` acrescenta o retrato, para refazer não ler a linha desde o
   começo. O gesto do `app/` monta o agregado pelo `sheet.LoadRebuilt`, e a
   tela, pelo `sheet.Load`: os dois montam pelo mesmo `assembled`, e só o

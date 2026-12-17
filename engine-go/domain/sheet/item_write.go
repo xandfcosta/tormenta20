@@ -201,13 +201,13 @@ func recordItemFact(ctx context.Context, q *sqlcgen.Queries, itemID int64, fact 
 }
 
 // itemSheetOf é a ficha refeita do dono do item; o item que não está em ficha nenhuma recusa.
-func itemSheetOf(ctx context.Context, q *sqlcgen.Queries, itemID int64) (CharacterState, error) {
+func itemSheetOf(ctx context.Context, q *sqlcgen.Queries, itemID int64) (*CharacterState, error) {
 	owner, found, err := itemOwnerOf(ctx, q, itemID)
 	if err != nil {
-		return CharacterState{}, err
+		return nil, err
 	}
 	if !found {
-		return CharacterState{}, fmt.Errorf("o item %d não está em ficha nenhuma", itemID)
+		return nil, fmt.Errorf("o item %d não está em ficha nenhuma", itemID)
 	}
 	return loadCharacterState(ctx, q, owner)
 }
