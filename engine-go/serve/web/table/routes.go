@@ -591,7 +591,7 @@ type tempReserves struct {
 
 // tableClasses monta "Guerreiro 3 / Ladino 2".
 func (s Scene) tableClasses(ctx context.Context, characterID int64) string {
-	classes, err := s.deps.GestureTx().Queries(ctx).ListClassesByCharacter(ctx, characterID)
+	classes, err := sheet.ClassesOf(ctx, s.deps.GestureTx().Queries(ctx), characterID)
 	if err != nil || len(classes) == 0 {
 		return ""
 	}
@@ -600,7 +600,7 @@ func (s Scene) tableClasses(ctx context.Context, characterID int64) string {
 		if i > 0 {
 			out += " / "
 		}
-		out += c.Classname + " " + strconv.FormatInt(c.Level, 10)
+		out += c.ClassName + " " + strconv.FormatInt(c.Level, 10)
 	}
 	return out
 }

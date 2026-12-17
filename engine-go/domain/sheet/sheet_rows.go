@@ -116,6 +116,37 @@ func (r *rowSteps) read(what string, step func() error) {
 	}
 }
 
+// ClassesOf são as classes da ficha `characterID` e o nível de cada uma, lidas das tabelas: o que a tela que só
+// mostra "Guerreiro 3 / Ladino 2" pede, sem montar a ficha inteira. A conta é a do agregado (`classesOf`).
+//
+//	classes, err := sheet.ClassesOf(ctx, q, characterID)
+func ClassesOf(ctx context.Context, q *sqlcgen.Queries, characterID int64) ([]ClassDTO, error) {
+	levelChoices, err := q.ListLevelChoicesByCharacter(ctx, characterID)
+	if err != nil {
+		return nil, fmt.Errorf("ler as escolhas de nível da ficha %d: %w", characterID, err)
+	}
+	return classesOf(levelChoices), nil
+}
+
+// ClassesOfMany são as classes de cada ficha pedida, numa leitura só, para a tela que lista um grupo.
+//
+//	classes, err := sheet.ClassesOfMany(ctx, q, ids)
+func ClassesOfMany(ctx context.Context, q *sqlcgen.Queries, characterIDs []int64) (map[int64][]ClassDTO, error) {
+	levelChoices, err := q.ListLevelChoicesByCharacters(ctx, characterIDs)
+	if err != nil {
+		return nil, fmt.Errorf("ler as escolhas de nível de %d fichas: %w", len(characterIDs), err)
+	}
+	choicesByCharacter := map[int64][]sqlcgen.CharacterLevelChoice{}
+	for _, row := range levelChoices {
+		choicesByCharacter[row.Characterid] = append(choicesByCharacter[row.Characterid], row)
+	}
+	classes := make(map[int64][]ClassDTO, len(choicesByCharacter))
+	for id, choices := range choicesByCharacter {
+		classes[id] = classesOf(choices)
+	}
+	return classes, nil
+}
+
 // classesOf são as classes da ficha e o nível de cada uma, contados nas escolhas de nível de classe. A ordem é a
 // da entrada na classe: o menor nível em que ela aparece, e o menor id no empate (a escolha sem nível, de antes
 // das escolhas por nível, vai por último).

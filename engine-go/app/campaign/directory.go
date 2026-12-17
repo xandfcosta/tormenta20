@@ -120,13 +120,11 @@ func (d Directory) characterOf(ctx context.Context, campaignID, requester int64)
 	if err != nil {
 		return nil
 	}
-	classes, _ := d.gestureTx.Queries(ctx).ListClassesByCharacter(ctx, row.ID)
+	classes, _ := sheet.ClassesOf(ctx, d.gestureTx.Queries(ctx), row.ID)
 	hero := &SeenCharacter{
 		ID: row.ID, Name: row.Name, Level: row.Level, Classes: []sheet.ClassDTO{},
 	}
-	for _, c := range classes {
-		hero.Classes = append(hero.Classes, sheet.ClassDTO{ClassName: c.Classname, Level: c.Level})
-	}
+	hero.Classes = append(hero.Classes, classes...)
 	return hero
 }
 

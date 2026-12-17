@@ -336,12 +336,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.listCharactersByOwnerStmt, err = db.PrepareContext(ctx, listCharactersByOwner); err != nil {
 		return nil, fmt.Errorf("error preparing query ListCharactersByOwner: %w", err)
 	}
-	if q.listClassesByCharacterStmt, err = db.PrepareContext(ctx, listClassesByCharacter); err != nil {
-		return nil, fmt.Errorf("error preparing query ListClassesByCharacter: %w", err)
-	}
-	if q.listClassesByCharactersStmt, err = db.PrepareContext(ctx, listClassesByCharacters); err != nil {
-		return nil, fmt.Errorf("error preparing query ListClassesByCharacters: %w", err)
-	}
 	if q.listEffectCastAugmentsByCharacterStmt, err = db.PrepareContext(ctx, listEffectCastAugmentsByCharacter); err != nil {
 		return nil, fmt.Errorf("error preparing query ListEffectCastAugmentsByCharacter: %w", err)
 	}
@@ -1029,16 +1023,6 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing listCharactersByOwnerStmt: %w", cerr)
 		}
 	}
-	if q.listClassesByCharacterStmt != nil {
-		if cerr := q.listClassesByCharacterStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing listClassesByCharacterStmt: %w", cerr)
-		}
-	}
-	if q.listClassesByCharactersStmt != nil {
-		if cerr := q.listClassesByCharactersStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing listClassesByCharactersStmt: %w", cerr)
-		}
-	}
 	if q.listEffectCastAugmentsByCharacterStmt != nil {
 		if cerr := q.listEffectCastAugmentsByCharacterStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listEffectCastAugmentsByCharacterStmt: %w", cerr)
@@ -1452,8 +1436,6 @@ type Queries struct {
 	listCharacterStancesStmt              *sql.Stmt
 	listCharactersByIDsStmt               *sql.Stmt
 	listCharactersByOwnerStmt             *sql.Stmt
-	listClassesByCharacterStmt            *sql.Stmt
-	listClassesByCharactersStmt           *sql.Stmt
 	listEffectCastAugmentsByCharacterStmt *sql.Stmt
 	listEffectChargesByCharacterStmt      *sql.Stmt
 	listEffectIdsByCatalogStmt            *sql.Stmt
@@ -1618,8 +1600,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		listCharacterStancesStmt:              q.listCharacterStancesStmt,
 		listCharactersByIDsStmt:               q.listCharactersByIDsStmt,
 		listCharactersByOwnerStmt:             q.listCharactersByOwnerStmt,
-		listClassesByCharacterStmt:            q.listClassesByCharacterStmt,
-		listClassesByCharactersStmt:           q.listClassesByCharactersStmt,
 		listEffectCastAugmentsByCharacterStmt: q.listEffectCastAugmentsByCharacterStmt,
 		listEffectChargesByCharacterStmt:      q.listEffectChargesByCharacterStmt,
 		listEffectIdsByCatalogStmt:            q.listEffectIdsByCatalogStmt,

@@ -117,12 +117,15 @@ func partialSheetsForPools(
 	if err != nil {
 		return nil, fmt.Errorf("ler as escolhas de %d fichas: %w", len(ids), err)
 	}
-	rowsByCharacter := map[int64][]LevelChoiceDTO{}
+	choicesByCharacter := map[int64][]sqlcgen.CharacterLevelChoice{}
 	for _, row := range levelChoices {
-		rowsByCharacter[row.Characterid] = append(rowsByCharacter[row.Characterid], levelChoiceFrom(row))
+		choicesByCharacter[row.Characterid] = append(choicesByCharacter[row.Characterid], row)
 	}
+	// As CLASSES saem das mesmas escolhas, pela conta do agregado (`classesOf`), e não de uma consulta a mais.
 	for id, dto := range partials {
-		partials[id] = WithLevelChoices(dto, rowsByCharacter[id])
+		dto = WithLevelChoices(dto, LevelChoicesFrom(choicesByCharacter[id]))
+		dto.Classes = classesOf(choicesByCharacter[id])
+		partials[id] = dto
 	}
 
 	// Os PODERES CONCEDIDOS entram no poço: a Bênção do Mana soma PM. Eles moram em tabela própria, e sem
@@ -145,16 +148,6 @@ func partialSheetsForPools(
 		dto := partials[r.Characterid]
 		dto.Races = append(dto.Races, RaceDTO{Race: r.Race})
 		partials[r.Characterid] = dto
-	}
-
-	classes, err := q.ListClassesByCharacters(ctx, ids)
-	if err != nil {
-		return nil, fmt.Errorf("ler as classes de %d fichas: %w", len(ids), err)
-	}
-	for _, cl := range classes {
-		dto := partials[cl.Characterid]
-		dto.Classes = append(dto.Classes, ClassDTO{ClassName: cl.Classname, Level: cl.Level})
-		partials[cl.Characterid] = dto
 	}
 
 	items, err := q.ListItemsByCharacters(ctx, ids)

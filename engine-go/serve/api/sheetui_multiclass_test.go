@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"t20engine/domain/book"
+	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -29,13 +30,13 @@ func stepClass(t *testing.T, f sceneFixture, id int64, class string, step int) s
 
 func classesOfTheSheet(t *testing.T, f sceneFixture, id int64) map[string]int64 {
 	t.Helper()
-	rows, err := f.s.queries.ListClassesByCharacter(context.Background(), id)
+	rows, err := sheet.ClassesOf(context.Background(), f.s.queries, id)
 	if err != nil {
 		t.Fatalf("listar as classes: %v", err)
 	}
 	out := map[string]int64{}
 	for _, row := range rows {
-		out[row.Classname] = row.Level
+		out[row.ClassName] = row.Level
 	}
 	return out
 }

@@ -45,11 +45,6 @@ SELECT EXISTS (
 -- name: ListRacesByCharacter :many
 SELECT race FROM character_races WHERE characterId = ? ORDER BY id ASC;
 
--- name: ListClassesByCharacter :many
-SELECT CAST(ref AS TEXT) AS className, COUNT(*) AS level FROM character_level_choices
-WHERE characterId = ? AND kind = 'class'
-GROUP BY ref ORDER BY MIN(COALESCE(level, 1000000)), MIN(id);
-
 -- name: ListExpertisesByCharacter :many
 SELECT name, attribute, trained, custom FROM character_expertises WHERE characterId = ? ORDER BY name ASC;
 
@@ -104,11 +99,6 @@ SELECT * FROM characters WHERE id IN (sqlc.slice('ids'));
 -- PV. See partialSheetsForPools.
 SELECT characterId, race FROM character_races
 WHERE characterId IN (sqlc.slice('ids')) ORDER BY id ASC;
-
--- name: ListClassesByCharacters :many
-SELECT characterId, CAST(ref AS TEXT) AS className, COUNT(*) AS level FROM character_level_choices
-WHERE characterId IN (sqlc.slice('ids')) AND kind = 'class'
-GROUP BY characterId, ref ORDER BY characterId, MIN(COALESCE(level, 1000000)), MIN(id);
 
 -- name: ListItemsByCharacters :many
 SELECT characterId, id, catalogId, name, quantity, slots, equipped, improvements, material
