@@ -27,8 +27,8 @@ var arquivosAusentesDePROPOSITO = map[string]bool{
 
 	// OS QUATRO GUARDAS DE IDIOMA, apagados por decisão do dono: eles
 	// perguntavam "esta palavra está na minha lista?", e uma lista de proibidos
-	// subconta em silêncio. Ver a seção "Isto NÃO tem guarda" do CLAUDE.md da
-	// raiz — a regra de idioma continua valendo, e quem a cobra é o olho.
+	// subconta em silêncio. Ver o `adr/0010-idioma-se-confere-no-olho-sem-guarda.md`
+	// — a regra de idioma continua valendo, e quem a cobra é o olho.
 	"test_names_test.go":          true,
 	"identifier_language_test.go": true,
 	"local_name_language_test.go": true,
