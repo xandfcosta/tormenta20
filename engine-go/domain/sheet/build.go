@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"slices"
 
@@ -24,120 +23,78 @@ import (
 // da ficha de TODOS de uma vez, e passar pelo caminho completo faria cada herói
 // ser lido do banco DUAS vezes.
 
-// loadCharacter anexa as seis relações à linha do personagem, em ordem estável:
-// raças, classes, itens e efeitos por id, perícias por nome, magias por
-// `learnedAt`.
+// Load monta o agregado da ficha `c` a partir das TABELAS, que é o que a tela lê. A montagem é a do `assembled`.
+//
+//	dto, err := sheet.Load(ctx, q, catalogs, row)
 func Load(
 	ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, c sqlcgen.Character,
 ) (CharacterDTO, error) {
+	rows, err := tableRowsOf(ctx, q, c)
+	if err != nil {
+		return CharacterScalarsFrom(c), err
+	}
+	return assembled(ctx, q, cat, rows)
+}
+
+// assembled monta o agregado a partir das linhas da ficha, em ordem estável: raças, classes, itens e efeitos por
+// id, perícias por nome, magias por `learnedAt`. As linhas da campanha (as regras opcionais e o mundo) não são da
+// ficha, e se leem das tabelas pelas duas portas.
+func assembled(ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, rows sheetRows) (CharacterDTO, error) {
+	c := rows.Character
 	dto := CharacterScalarsFrom(c)
-
-	levelChoices, err := q.ListLevelChoicesByCharacter(ctx, c.ID)
-	if err != nil {
-		return dto, err
-	}
-	dto = WithLevelChoices(dto, LevelChoicesFrom(levelChoices))
-
-	races, err := q.ListRacesByCharacter(ctx, c.ID)
-	if err != nil {
-		return dto, err
-	}
-	for _, race := range races {
+	dto = WithLevelChoices(dto, LevelChoicesFrom(rows.LevelChoices))
+	for _, race := range rows.Races {
 		dto.Races = append(dto.Races, RaceDTO{Race: race})
 	}
-
-	granted, err := q.ListCharacterGrantedPowers(ctx, c.ID)
-	if err != nil {
-		return dto, err
+	if rows.GrantedPowers != nil {
+		dto.GodPowers = rows.GrantedPowers
 	}
-	if granted != nil {
-		dto.GodPowers = granted
-	}
-
-	classes, err := q.ListClassesByCharacter(ctx, c.ID)
-	if err != nil {
-		return dto, err
-	}
-	for _, cl := range classes {
-		dto.Classes = append(dto.Classes, ClassDTO{ClassName: cl.Classname, Level: cl.Level})
-	}
-
-	exps, err := q.ListExpertisesByCharacter(ctx, c.ID)
-	if err != nil {
-		return dto, err
-	}
-	for _, e := range exps {
+	dto.Classes = classesOf(rows.LevelChoices)
+	for _, e := range rows.Expertises {
 		dto.Expertises = append(dto.Expertises, ExpertiseDTO{
 			Name: e.Name, Attribute: e.Attribute, Trained: e.Trained != 0, Custom: e.Custom != 0,
 		})
 	}
 
-	items, err := q.ListItemsByCharacter(ctx, c.ID)
-	if err != nil {
-		return dto, err
-	}
 	// EM LOTE, e não uma consulta por arma: a mochila é desenhada inteira, e
 	// perguntar por item seria N+1 num laço que já existe.
-	enchants, choices, err := enchantsByItem(ctx, q, c.ID)
-	if err != nil {
-		return dto, err
-	}
-	oversized, err := q.OversizedWeaponsOfCharacter(ctx, c.ID)
-	if err != nil {
-		return dto, err
-	}
-	itemChoices, err := q.ItemChoicesOfCharacter(ctx, c.ID)
-	if err != nil {
-		return dto, err
+	enchants, choices := map[int64][]string{}, overlayChoices{}
+	for _, row := range rows.Enchants {
+		enchants[row.Itemid] = append(enchants[row.Itemid], row.Enchantid)
+		choices.add(row.Itemid, row.Enchantid, row.Choice)
 	}
 	choiceOf := map[int64]string{}
-	for _, row := range itemChoices {
+	for _, row := range rows.ItemChoices {
 		choiceOf[row.Itemid] = row.Choice
 	}
-	improvementRows, err := q.ImprovementChoicesOfCharacter(ctx, c.ID)
-	if err != nil {
-		return dto, err
-	}
-	madeRows, err := q.ItemsMadeByOwnerOfCharacter(ctx, c.ID)
-	if err != nil {
-		return dto, err
-	}
 	madeByOwner := map[int64]bool{}
-	for _, id := range madeRows {
+	for _, id := range rows.MadeByOwner {
 		madeByOwner[id] = true
 	}
 	improvementChoices := overlayChoices{}
-	for _, row := range improvementRows {
+	for _, row := range rows.ImprovementChoices {
 		improvementChoices.add(row.Itemid, row.Improvementid, sql.NullString{String: row.Choice, Valid: true})
 	}
-	doses, err := q.DosesOfCharacter(ctx, c.ID)
-	if err != nil {
-		return dto, err
-	}
 	dosesByItem := map[int64][]string{}
-	for _, dose := range doses {
+	for _, dose := range rows.Doses {
 		dosesByItem[dose.Itemid] = append(dosesByItem[dose.Itemid], dose.Catalogid)
 	}
-	for _, it := range items {
+	for _, it := range rows.Items {
 		dto.Items = append(dto.Items, ItemDTO{
 			ID: it.ID, CatalogID: dbvalue.NullToPtr(it.Catalogid), Name: it.Name,
 			Quantity: it.Quantity, Slots: it.Slots, Equipped: dbvalue.NullToPtr(it.Equipped),
 			Improvements: it.Improvements, Material: dbvalue.NullToPtr(it.Material),
 			Enchants: enchants[it.ID], EnchantChoices: choices[it.ID], Choice: choiceOf[it.ID],
 			ImprovementChoices: improvementChoices[it.ID], MadeByOwner: madeByOwner[it.ID],
-			Oversized: slices.Contains(oversized, it.ID), Doses: dosesByItem[it.ID],
+			Oversized: slices.Contains(rows.Oversized, it.ID), Doses: dosesByItem[it.ID],
 		})
 	}
 
-	if dto.ActiveEffects, err = LoadActiveEffects(ctx, q, c.ID); err != nil {
+	var err error
+	if dto.ActiveEffects, err = effectsFrom(rows.Effects, rows.CastAugments, rows.Charges); err != nil {
 		return dto, err
 	}
-
-	spells, err := q.ListSpellsByCharacter(ctx, c.ID)
-	if err != nil {
-		return dto, err
-	}
-	for _, sp := range spells {
+	for _, sp := range rows.Spells {
 		dto.Spells = append(dto.Spells, SpellDTO{
 			ID: sp.ID, CatalogSpellID: sp.Catalogspellid, Prepared: sp.Prepared != 0, LearnedAt: sp.Learnedat,
 		})
@@ -162,22 +119,15 @@ func Load(
 	}
 	dto.Ruleset = world.HeldBy(c.ID)
 
-	// O estado de JOGO vem junto e nao por rota propria: separado, a ficha abriria
-	// com a Furia desligada e a ligaria um instante depois, piscando os numeros
+	// O estado de JOGO vem junto e não por rota própria: separado, a ficha abriria
+	// com a Fúria desligada e a ligaria um instante depois, piscando os números
 	// que ela muda.
-	//
-	// Este DERRUBA a carga em caso de falha e o de cima nao, e a diferenca e
-	// deliberada: sem o estado de jogo a ficha mente sobre o que esta ligado,
-	// enquanto sem as regras opcionais ela cai no padrao do livro, que e o lado
-	// seguro. Uma regra a mais nunca inventa numero; uma postura a menos sim.
-	if err := LoadPlayState(ctx, q, c.ID, &dto); err != nil {
-		return dto, err
-	}
+	withPlayState(rows, &dto)
 
 	// OS POÇOS SÃO DERIVADOS, e é o último passo de propósito: eles dependem do
 	// agregado inteiro — classes, raça, poderes, e os atributos já somados pelos
 	// itens que as linhas acima carregaram.
-	if err := withDerivedPools(ctx, q, &dto); err != nil {
+	if err := withDerivedPools(&dto, rows.Damage); err != nil {
 		return dto, err
 	}
 	return dto, nil
@@ -213,7 +163,7 @@ func Load(
 // coluna velha — a segunda verdade que esta mudança existe para apagar. O
 // `cmd/api` já se recusa a subir sem catálogo; aqui a recusa é a mesma, dita
 // para quem montar um agregado sem ele.
-func withDerivedPools(ctx context.Context, q *sqlcgen.Queries, dto *CharacterDTO) error {
+func withDerivedPools(dto *CharacterDTO, damage sqlcgen.CharacterDamage) error {
 	if dto.Ruleset == nil {
 		return fmt.Errorf("sem o mundo resolvido não há poço a derivar para a ficha %d", dto.ID)
 	}
@@ -222,14 +172,6 @@ func withDerivedPools(ctx context.Context, q *sqlcgen.Queries, dto *CharacterDTO
 		return fmt.Errorf("montar o personagem do motor (%d): %w", dto.ID, err)
 	}
 	pools := dto.Ruleset.VitalsForCharacter(ec)
-
-	// AUSÊNCIA de linha quer dizer INTACTO: só quem apanhou tem registro (00014).
-	var damage sqlcgen.GetCharacterDamageRow
-	if row, err := q.GetCharacterDamage(ctx, dto.ID); err == nil {
-		damage = row
-	} else if !errors.Is(err, sql.ErrNoRows) {
-		return fmt.Errorf("ler o dano da ficha %d: %w", dto.ID, err)
-	}
 
 	dto.HpMax, dto.MpMax = int64(pools.PvMax), int64(pools.PmMax)
 	// O `WithinHitPoints` e não uma conta própria: `máximo − dano` preso entre o
@@ -299,56 +241,26 @@ func Compute(dto CharacterDTO) (engine.ComputedSheet, error) {
 	return dto.Ruleset.ComputeSheet(ec, ToStringSet(dto.Conditionals)), nil
 }
 
-// LoadPlayState anexa o estado de jogo ao DTO da ficha: as condições do livro, os situacionais, os usos de
-// poder e as posturas.
+// withPlayState anexa o estado de jogo ao DTO da ficha: as condições do livro, os situacionais, os usos de
+// poder, as posturas, a montaria e a forma selvagem.
 //
 // Vai JUNTO com a ficha em vez de num endpoint próprio porque a tela precisa dele
-// inteiro para desenhar o primeiro quadro: separados, a ficha abriria com a Fúria
-// desligada e a ligaria um instante depois, piscando os números que ela muda.
-func LoadPlayState(ctx context.Context, q *sqlcgen.Queries, id int64, dto *CharacterDTO) error {
-	conditionals, err := q.ListCharacterConditionals(ctx, id)
-	if err != nil {
-		return err
+// inteiro para desenhar o primeiro quadro.
+func withPlayState(rows sheetRows, dto *CharacterDTO) {
+	dto.Conditionals = rows.Conditionals
+	if rows.Conditions != nil {
+		dto.ActiveConditions = rows.Conditions
 	}
-	dto.Conditionals = conditionals
-
-	conditions, err := q.ListCharacterActiveConditions(ctx, id)
-	if err != nil {
-		return err
-	}
-	if conditions != nil {
-		dto.ActiveConditions = conditions
-	}
-
-	uses, err := q.ListCharacterPowerUses(ctx, id)
-	if err != nil {
-		return err
-	}
-	for _, u := range uses {
+	for _, u := range rows.PowerUses {
 		dto.PowerUses = append(dto.PowerUses, PowerUseDTO{PowerID: u.Powerid, Scope: u.Scope, Used: u.Used})
 	}
-
-	stances, err := q.ListCharacterStances(ctx, id)
-	if err != nil {
-		return err
-	}
-	for _, st := range stances {
+	for _, st := range rows.Stances {
 		dto.Stances = append(dto.Stances, StanceDTO{Flag: st.Flag, Steps: st.Steps, PmPaid: st.Pmpaid})
 	}
-
-	mounts, err := q.GetCharacterMount(ctx, id)
-	if err != nil {
-		return err
-	}
-	for _, partner := range mounts {
+	for _, partner := range rows.Mount {
 		dto.Mount = partner
 	}
-
-	shapes, err := q.GetCharacterWildShape(ctx, id)
-	if err != nil {
-		return err
-	}
-	for _, shape := range shapes {
+	for _, shape := range rows.WildShape {
 		dto.WildShape = &engine.WildShape{
 			Form: engine.WildForm(shape.Form), Tier: engine.WildTier(shape.Tier),
 			DamageType: shape.Damagetype, Movement: engine.WildMovement(shape.Movement),
@@ -356,37 +268,12 @@ func LoadPlayState(ctx context.Context, q *sqlcgen.Queries, id int64, dto *Chara
 		dto.WildShapePaid = shape.Pmpaid
 	}
 	if dto.WildShape == nil {
-		return nil
+		return
 	}
-	primal, err := q.GetCharacterWildShapePrimal(ctx, id)
-	if err != nil {
-		return err
-	}
-	for _, row := range primal {
+	for _, row := range rows.Primal {
 		dto.WildShape.Second = engine.WildForm(row.Secondform)
 		dto.WildShape.WeaponFrom, dto.WildShape.SizeFrom = engine.WildForm(row.Weaponfrom), engine.WildForm(row.Sizefrom)
 	}
-	return nil
-}
-
-// enchantsByItem agrupa por arma os encantos de um personagem, e as escolhas que eles pediram.
-//
-// Devolve mapa e não lista para o laço dos itens ler em O(1): a mochila de um
-// personagem de nível alto tem dezenas de linhas, e procurar na lista a cada
-// uma seria quadrático no que a tela desenha a cada clique.
-func enchantsByItem(
-	ctx context.Context, q *sqlcgen.Queries, charID int64,
-) (map[int64][]string, overlayChoices, error) {
-	rows, err := q.EnchantsOfCharacter(ctx, charID)
-	if err != nil {
-		return nil, nil, err
-	}
-	enchants, choices := map[int64][]string{}, overlayChoices{}
-	for _, row := range rows {
-		enchants[row.Itemid] = append(enchants[row.Itemid], row.Enchantid)
-		choices.add(row.Itemid, row.Enchantid, row.Choice)
-	}
-	return enchants, choices, nil
 }
 
 // overlayChoices são as escolhas das sobreposições, por item e por sobreposição: a do encanto (o tipo da
@@ -416,6 +303,18 @@ func LoadActiveEffects(ctx context.Context, q *sqlcgen.Queries, characterID int6
 	if err != nil {
 		return nil, err
 	}
+	charges, err := q.ListEffectChargesByCharacter(ctx, characterID)
+	if err != nil {
+		return nil, err
+	}
+	return effectsFrom(effects, castAugments, charges)
+}
+
+// effectsFrom junta a cada efeito a conjuração que o abriu e as cargas que restam.
+func effectsFrom(
+	effects []sqlcgen.ListActiveEffectsByCharacterRow, castAugments []sqlcgen.EffectCastAugment,
+	charges []sqlcgen.EffectCharge,
+) ([]EffectDTO, error) {
 	picksOf := make(map[int64][]AugmentPick, len(castAugments))
 	for _, row := range castAugments {
 		picks := []AugmentPick{}
@@ -423,10 +322,6 @@ func LoadActiveEffects(ctx context.Context, q *sqlcgen.Queries, characterID int6
 			return nil, fmt.Errorf("ler os aprimoramentos da conjuração do efeito %d: %w", row.Effectid, err)
 		}
 		picksOf[row.Effectid] = picks
-	}
-	charges, err := q.ListEffectChargesByCharacter(ctx, characterID)
-	if err != nil {
-		return nil, err
 	}
 	chargesOf := make(map[int64]int, len(charges))
 	for _, row := range charges {
