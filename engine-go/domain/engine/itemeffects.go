@@ -820,5 +820,5 @@ func StatFor(effects ItemEffects, target ModifierTarget) AggregatedStat {
 // O prefixo é o que impede as duas famílias de chave de colidirem na mesma
 // coluna: endereço de termo sempre tem `::`, e endereço de grupo nunca tem.
 //
-// @example engine.FlagGroupID("furia") // "flag:furia"
+// @example engine.FlagGroupID("class.barbaro.furia") // "flag:class.barbaro.furia"
 func FlagGroupID(flag string) string { return "flag:" + flag }

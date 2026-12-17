@@ -36,7 +36,11 @@ var (
 // `activation_rules.go`: quem decide entrar numa postura é o caso de uso, e ele
 // não alcança o `serve/web`.
 //
-// A FLAG DECLARADA VENCE, e a derivada é o recuo.
+// A FLAG DECLARADA VENCE, e a derivada é o recuo. De onde quer que venha, a
+// flag de uma postura É o ID do poder que a concede, e o
+// `TestEveryStanceFlagIsItsPowerID` cobra: ela fica gravada no recibo, no
+// situacional, no silêncio do mestre e nos fatos, e um nome à parte do ID
+// podia mudar calado e deixá-los órfãos.
 //
 // A derivação lê o `condition.flag` dos modificadores do poder de mesmo id, e
 // ela existe porque a flag do catálogo e a que os modificadores usam têm de ser

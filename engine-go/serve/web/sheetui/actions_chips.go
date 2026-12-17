@@ -209,7 +209,7 @@ func stanceChips(power powerRow, owns func(powerID string) bool) []actionChip {
 // que pergunta abre a sobreposição de hoje; na sessão do jogador, quem abre o
 // diálogo do kit é o `commandfor` (`Dialog`).
 //
-//	chipCommand(v, chip) // "$stance_degrees = 0; @post('/personagens/7/poderes/postura/furia/entra?tab=…&embutida=1')"
+//	chipCommand(v, chip) // "$stance_degrees = 0; @post('/personagens/7/poderes/postura/class.barbaro.furia/entra?tab=…&embutida=1')"
 func chipCommand(v View, chip actionChip) string {
 	if chip.Asks {
 		return chip.Before + "$detail = '" + chip.Detail + "'"

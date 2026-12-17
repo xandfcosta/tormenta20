@@ -153,7 +153,7 @@ type alwaysOnRow struct {
 
 // ── as posturas, lidas do catálogo ───────────────────────────────────────────
 
-// book.Stance é a postura de cada flag: `furia` → Fúria, 2 PM, p40.
+// book.Stance é a postura de cada flag: `class.barbaro.furia` → Fúria, 2 PM, p40.
 // ── a montagem ───────────────────────────────────────────────────────────────
 
 // effectsPanelOf computa a aba Efeitos de um personagem.
