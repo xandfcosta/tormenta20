@@ -118,11 +118,7 @@ func (CharacterMigrated) FactKind() string { return "character-migrated" }
 // boot (`character.RecordPendingMigrations`), uma vez por ficha que a migração marcou; a ficha tem de ter linha do
 // tempo, e a do boot que a começa (`RecordMissingGeneses`) roda antes.
 func RecordMigration(ctx context.Context, q *sqlcgen.Queries, characterID int64) error {
-	conn, open := journal.OpenTx(ctx)
-	if !open {
-		return fmt.Errorf("gravar a migração da ficha %d pede um gesto aberto (journal.GestureTx.Do)", characterID)
-	}
-	rows, err := db.CharacterRows(ctx, conn, characterID)
+	rows, err := wholeSheetOf(ctx, characterID, "a migração")
 	if err != nil {
 		return err
 	}
@@ -140,10 +136,6 @@ func RecordCopy(ctx context.Context, q *sqlcgen.Queries, characterID int64) erro
 func recordTheStart(
 	ctx context.Context, q *sqlcgen.Queries, characterID int64, start func([]db.CharacterRow) journal.Fact,
 ) error {
-	conn, open := journal.OpenTx(ctx)
-	if !open {
-		return fmt.Errorf("começar a linha do tempo da ficha %d pede um gesto aberto (journal.GestureTx.Do)", characterID)
-	}
 	recorded, err := journal.FactsIn(ctx, q, journal.CharacterTimeline(characterID))
 	if err != nil {
 		return err
@@ -152,9 +144,20 @@ func recordTheStart(
 		return fmt.Errorf("a ficha %d já tem %d fatos, e o nascimento, a cópia ou a gênese só se grava como o primeiro",
 			characterID, recorded)
 	}
-	rows, err := db.CharacterRows(ctx, conn, characterID)
+	rows, err := wholeSheetOf(ctx, characterID, "o começo")
 	if err != nil {
 		return err
 	}
 	return appendToSheet(ctx, q, characterID, func() (journal.Fact, error) { return start(rows), nil })
+}
+
+// wholeSheetOf é a ficha inteira lida das tabelas pela transação do gesto, para o fato que a leva inteira: o começo
+// da linha do tempo e a migração. Os dois diferem só no que exigem da linha do tempo, e é isso que cada um diz ao
+// funil.
+func wholeSheetOf(ctx context.Context, characterID int64, what string) ([]db.CharacterRow, error) {
+	conn, open := journal.OpenTx(ctx)
+	if !open {
+		return nil, fmt.Errorf("%s da ficha %d pede um gesto aberto (journal.GestureTx.Do)", what, characterID)
+	}
+	return db.CharacterRows(ctx, conn, characterID)
 }
