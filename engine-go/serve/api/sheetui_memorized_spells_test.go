@@ -19,6 +19,7 @@ func mago(t *testing.T, spells ...string) (sceneFixture, int64) {
 		`UPDATE characters SET classChoices = '{"Arcanista":{"caminho":"mago"}}' WHERE id = ?`, id); err != nil {
 		t.Fatalf("pôr a arcanista no caminho mago: %v", err)
 	}
+	restartStartedTimelineOf(t, f.s, id)
 	for _, spell := range spells {
 		learn(t, f, id, spell)
 	}
@@ -71,6 +72,7 @@ func TestTheMagoKeepsTheMemorizedSpellsAboveTheLimit(t *testing.T) {
 		`UPDATE character_spells SET prepared = 1 WHERE characterId = ? AND catalogSpellId != 'seta-infalivel-de-talude'`, id); err != nil {
 		t.Fatalf("memorizar três de quatro à mão: %v", err)
 	}
+	restartStartedTimelineOf(t, f.s, id)
 	if refusal := spellRefusal(t, f, id, "conjura/luz"); refusal != "" {
 		t.Errorf("conjurar a Luz memorizada acima do limite foi recusado: %q", refusal)
 	}

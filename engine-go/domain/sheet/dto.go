@@ -211,7 +211,7 @@ func CharacterScalarsFrom(c sqlcgen.Character) CharacterDTO {
 		ActiveEffects: []EffectDTO{},
 		Spells:        []SpellDTO{},
 		Conditionals:  []string{},
-		// As condições não vêm da linha: moram em character_active_conditions, e o `LoadPlayState` as lê.
+		// As condições não vêm da linha: moram em character_active_conditions, e o `withPlayState` as põe na ficha.
 		ActiveConditions: []string{},
 		// Os poderes concedidos também moram em tabela própria, e o `Load` os lê.
 		GodPowers: []string{},

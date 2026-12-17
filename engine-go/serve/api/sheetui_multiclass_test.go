@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"t20engine/domain/book"
+	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -29,13 +30,13 @@ func stepClass(t *testing.T, f sceneFixture, id int64, class string, step int) s
 
 func classesOfTheSheet(t *testing.T, f sceneFixture, id int64) map[string]int64 {
 	t.Helper()
-	rows, err := f.s.queries.ListClassesByCharacter(context.Background(), id)
+	rows, err := sheet.ClassesOf(context.Background(), f.s.queries, id)
 	if err != nil {
 		t.Fatalf("listar as classes: %v", err)
 	}
 	out := map[string]int64{}
 	for _, row := range rows {
-		out[row.Classname] = row.Level
+		out[row.ClassName] = row.Level
 	}
 	return out
 }
@@ -206,6 +207,7 @@ func TestAClassWithSomethingChosenCannotLeave(t *testing.T) {
 			if _, err := f.s.db.ExecContext(context.Background(), c.write, id); err != nil {
 				t.Fatalf("gravar a escolha: %v", err)
 			}
+			restartStartedTimelineOf(t, f.s, id)
 			if refusal := stepClass(t, f, id, c.class, -1); !strings.Contains(refusal, c.wants) {
 				t.Errorf("a recusa não citou %q: %q", c.wants, refusal)
 			}
@@ -249,4 +251,5 @@ func learn(t *testing.T, f sceneFixture, id int64, spell string) {
 	}); err != nil {
 		t.Fatalf("aprender %s: %v", spell, err)
 	}
+	restartStartedTimelineOf(t, f.s, id)
 }

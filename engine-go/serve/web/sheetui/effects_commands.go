@@ -44,7 +44,7 @@ func rollTurnFromSheet(s Scene, r *http.Request, row sqlcgen.Character, signals 
 	if err != nil {
 		return fmt.Errorf("o efeito %q não é um número", chi.URLParam(r, "efeito"))
 	}
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}
@@ -61,17 +61,17 @@ func rollTurnFromSheet(s Scene, r *http.Request, row sqlcgen.Character, signals 
 // ela concedeu — as três numa transação, no caso de uso. Entrar continua sendo
 // dos Poderes, onde o PM é cobrado; aqui não há como pagar nada.
 func endStance(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}
-	return s.plays.EndStance(r.Context(), row, dto, chi.URLParam(r, "flag"))
+	return s.plays.EndStance(r.Context(), row, dto, chi.URLParam(r, "poder"))
 }
 
 // declares liga uma declaração pela flag: o gesto da Forma Ágil, que mora no card da Forma Selvagem e não
 // num poder com Usar. Não cobra a vez: a ação é a do agredir que vem depois.
 func declares(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}
@@ -81,7 +81,7 @@ func declares(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error 
 // endDeclaration desfaz o Usar de uma declaração — o Estilo de Duas Armas usado por engano. Usar é dos
 // Poderes e das Ações; aqui só se desfaz.
 func endDeclaration(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}
@@ -96,7 +96,7 @@ func toggleSituational(s Scene, r *http.Request, row sqlcgen.Character, signals 
 	}
 	// O AGREGADO vai junto porque quem decide se a chave vale é o caso de uso, e
 	// ele precisa saber o que ESTA ficha oferece — a tela esconder não basta.
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}
@@ -120,7 +120,7 @@ func setSituationalDegrees(s Scene, r *http.Request, row sqlcgen.Character, sign
 	if signals.ConditionalDegrees != nil {
 		degrees = *signals.ConditionalDegrees
 	}
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}

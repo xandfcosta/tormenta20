@@ -135,11 +135,11 @@ func activeEffects(v View) []activeEffect {
 	for _, s := range v.Effects.Stances {
 		effect := activeEffect{
 			Kind: "stance", Name: s.Name, Remove: sheetPost(v, "/efeitos/postura/"+s.Command),
-			Dialog: "effect-stance-" + s.Flag, Meta: stanceMeta(s),
+			Dialog: "effect-stance-" + s.PowerID, Meta: stanceMeta(s),
 		}
 		// O TEXTO DA POSTURA é o do poder que a concede: a postura em curso só
 		// sabe o que foi pago e o que ela dá.
-		if power, ok := stancePower(v, s.Flag); ok {
+		if power, ok := stancePower(v, s.PowerID); ok {
 			effect.Meta = withPage(effect.Meta, power.Page)
 			effect.Text = power.Detail
 		}
@@ -217,10 +217,10 @@ func declaredText(v View, flag string) string {
 	return ""
 }
 
-// stancePower acha o poder que concede a postura, pela flag dela.
-func stancePower(v View, flag string) (powerRow, bool) {
+// stancePower acha o poder que concede a postura, pelo ID dela.
+func stancePower(v View, powerID string) (powerRow, bool) {
 	for _, row := range v.Powers.Actions {
-		if row.Stance != nil && row.Stance.Flag == flag {
+		if row.Stance != nil && row.Stance.PowerID == powerID {
 			return row, true
 		}
 	}

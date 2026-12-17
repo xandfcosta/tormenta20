@@ -61,7 +61,7 @@ func (r Roster) fromSheet(ctx context.Context, e live.InitiativeEntry) (Combatan
 	if err != nil {
 		return Combatant{}, fmt.Errorf("carregar o personagem %d: %w", *e.CharacterID, err)
 	}
-	dto, err := sheet.Load(ctx, r.gestureTx.Queries(ctx), r.catalogs, row)
+	dto, err := sheet.LoadRebuilt(ctx, r.gestureTx.Queries(ctx), r.catalogs, row.ID)
 	if err != nil {
 		return Combatant{}, fmt.Errorf("montar a ficha de %s: %w", e.Label, err)
 	}
@@ -108,7 +108,7 @@ func (r Roster) fromSheet(ctx context.Context, e live.InitiativeEntry) (Combatan
 		StrikesImpulsively: sheet.OwnsPower(dto, engine.ImpulsiveStrikePowerID),
 		UntilHit:           sheet.OwnsPower(dto, engine.UntilHitPowerID),
 		FollowUps:          dto.Ruleset.FollowUpManeuvers(ec, sheet.ToStringSet(dto.Conditionals)),
-		Stances:            stanceFlagsOf(dto),
+		Stances:            stanceIDsOf(dto),
 	}, nil
 }
 
@@ -120,12 +120,13 @@ func primaryRace(dto sheet.CharacterDTO) string {
 	return dto.Races[0].Race
 }
 
-func stanceFlagsOf(dto sheet.CharacterDTO) []string {
-	flags := make([]string, 0, len(dto.Stances))
+// stanceIDsOf são as posturas em pé do combatente, pelo ID.
+func stanceIDsOf(dto sheet.CharacterDTO) []string {
+	ids := make([]string, 0, len(dto.Stances))
 	for _, stance := range dto.Stances {
-		flags = append(flags, stance.Flag)
+		ids = append(ids, stance.PowerID)
 	}
-	return flags
+	return ids
 }
 
 // fromBlock: o NPC que o mestre escreveu. Ele não empunha arma do catálogo — o

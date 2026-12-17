@@ -424,9 +424,10 @@ func TestPartyRestCountsWhoActuallyRested(t *testing.T) {
 		t.Fatalf("descanso saudável deu done=%d total=%d err=%v", done, total, err)
 	}
 
-	// O disco pisca no meio do descanso do grupo.
-	if _, err := s.db.Exec("DROP TABLE active_effects"); err != nil {
-		t.Fatalf("derrubar a tabela: %v", err)
+	// A linha do tempo da ficha fica ilegível no meio do descanso do grupo: o decisor refaz a ficha dela, e não
+	// das tabelas, então é ali que a falha tem de estar para a ficha falhar.
+	if _, err := s.db.Exec("UPDATE facts SET payload = 'ilegível' WHERE characterId = ?", hero); err != nil {
+		t.Fatalf("estragar a linha do tempo: %v", err)
 	}
 	done, total, err = s.restParty().ExpireScene(ctx, who, campaignID, sid)
 

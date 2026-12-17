@@ -1,49 +1,11 @@
 package book
 
 import (
+	"strings"
 	"testing"
 
 	"t20engine/domain/engine"
 )
-
-// A FLAG DECLARADA E A DOS MODIFICADORES SÃO A MESMA.
-//
-// A `Activation.Flag` passou a ser declarada porque três das seis Posturas de
-// Combate (p54) não têm modificador de onde derivá-la. O preço disso é que
-// agora existem DOIS lugares dizendo qual flag a postura acende — e duas
-// grafias de um conceito é o que o GLOSSARY proíbe.
-//
-// O defeito que elas produzem é calado nos DOIS sentidos: com a declarada
-// errada, a postura acende uma flag que modificador nenhum escuta e o
-// personagem paga 2 PM por nada; com os modificadores errados, o número muda
-// sozinho e ninguém consegue desligá-lo.
-//
-// DENOMINADOR: ele diz quantas olhou. Com zero posturas declaradas, "nenhuma
-// divergiu" e "não mediu nada" são a mesma cor.
-func TestEveryDeclaredStanceFlagMatchesItsModifiers(t *testing.T) {
-	flags := ClassPowerFlags()
-	measured := 0
-	for _, a := range Activations() {
-		if a.Kind != "stance" || a.Flag == "" {
-			continue
-		}
-		measured++
-		doPoder, temModificador := flags[a.ID]
-		if !temModificador {
-			// SEM MODIFICADOR NÃO HÁ O QUE CASAR, e é o caso que fez a
-			// declaração existir: a Castigo de Ferro e a Provocação Petulante
-			// não mexem em número nenhum — o que elas fazem é do mestre.
-			continue
-		}
-		if doPoder != a.Flag {
-			t.Errorf("%s declara a flag %q e os modificadores dele usam %q",
-				a.ID, a.Flag, doPoder)
-		}
-	}
-	if measured == 0 {
-		t.Fatal("nenhuma postura declara flag — o guarda não mediu nada")
-	}
-}
 
 // TODA POSTURA DE UM GRUPO CONHECE AS IRMÃS, e o grupo tem mais de uma.
 //
@@ -92,10 +54,8 @@ func TestEveryStanceDegreeRidesANonStackingBonus(t *testing.T) {
 			continue
 		}
 		measured++
-		flag := StancesFromCatalog()
-		stance, found := flagOfStance(flag, a.ID)
-		if !found {
-			t.Errorf("%s escala em degraus e não acende flag nenhuma — "+
+		if _, found := StancesFromCatalog()[a.ID]; !found {
+			t.Errorf("%s escala em degraus e não está entre as posturas do catálogo — "+
 				"o degrau pago não tem onde se aplicar", a.ID)
 			continue
 		}
@@ -103,7 +63,7 @@ func TestEveryStanceDegreeRidesANonStackingBonus(t *testing.T) {
 			t.Errorf("%s tem degraus E bônus cumulativo, e os dois gravam o efeito "+
 				"com a chave %q: um apagaria o outro", a.ID, a.ID)
 		}
-		base := StanceBase(stance)
+		base := StanceBase(a.ID)
 		if len(base) == 0 {
 			t.Errorf("%s escala em degraus e não move número nenhum — "+
 				"o PM extra não compraria nada", a.ID)
@@ -123,22 +83,12 @@ func TestEveryStanceDegreeRidesANonStackingBonus(t *testing.T) {
 	}
 }
 
-// flagOfStance acha a flag que aquela ativação acende, pelo id dela.
-func flagOfStance(byFlag map[string]Stance, activationID string) (string, bool) {
-	for flag, s := range byFlag {
-		if s.ID == activationID {
-			return flag, true
-		}
-	}
-	return "", false
-}
-
 // TODA CONCESSÃO DO CATÁLOGO TEM QUEM A APLIQUE, e as espécies são TRÊS.
 //
 // Cada uma espera um gatilho diferente, e é o par (gatilho, espécie) que diz
 // quem aplica:
 //
-//   - a POSTURA (`requiresFlag` + `temp-hp`) espera a flag acender, e sai no
+//   - a POSTURA (`requiresFlag` + `temp-hp`) espera a postura ser assumida, e sai no
 //     `applyStanceGrants`;
 //   - o PODER DE USAR (`instant` + `active-effect`) espera o uso, e sai no
 //     `writeGrantedEffect`;
@@ -213,16 +163,75 @@ func TestEveryActiveEffectGrantCarriesItsModifiers(t *testing.T) {
 // alguém escolhe o degrau, e ele é escrito AQUI À MÃO de propósito: derivá-lo
 // do catálogo seria perguntar ao código sob teste quanto ele acha que vale.
 func TestTheStanceBonusIsTheNumberTheBookNamesItBy(t *testing.T) {
-	if bonus := StanceBaseBonus("furia"); bonus != 2 {
+	if bonus := StanceBaseBonus("class.barbaro.furia"); bonus != 2 {
 		t.Errorf("a Fúria do degrau zero dá +%d, e a p41 dá +2 em ataque e dano", bonus)
 	}
-	if bonus := StanceBaseBonus("inspiracao"); bonus != 1 {
+	if bonus := StanceBaseBonus("class.bardo.inspiracao"); bonus != 1 {
 		t.Errorf("a Inspiração do degrau zero dá +%d, e a p44 dá +1 em testes de perícia", bonus)
 	}
 	// E A POSTURA QUE NÃO MOVE NÚMERO NÃO TEM BÔNUS: a Torre Inabalável (p55) é
 	// regra que o mestre arbitra, e um "+0" na tela prometeria uma conta que não
 	// existe.
-	if bonus := StanceBaseBonus("postura-torre"); bonus != 0 {
+	if bonus := StanceBaseBonus("class.cavaleiro.postura-torre-inabalavel"); bonus != 0 {
 		t.Errorf("a Torre Inabalável anuncia +%d e não mexe em número nenhum", bonus)
+	}
+}
+
+// O INTERRUPTOR DA POSTURA É O ID DELA.
+//
+// A postura não declara flag: o `StancesFromCatalog` a indexa pelo ID do poder, e o modificador que vale nela
+// pergunta `flagOn` por esse ID. Um ID digitado errado no modificador não acusa nada sozinho: o bônus nunca liga, e
+// quem entra na postura paga PM por nada. Por isso o guarda varre os modificadores de TODO poder, o da postura e os
+// que a pedem de fora (a Inspiração Marcial), e os `RequiresFlag` das ativações: interruptor com cara de ID de poder
+// (tem ponto) tem de ser de uma postura, e o poder de uma postura só pergunta pelo ID dela. Os interruptores que
+// não são postura (a declaração, a situação, o item) têm nome de condição, sem ponto.
+func TestEveryStanceModifierAsksForItsStanceID(t *testing.T) {
+	stances := StancesFromCatalog()
+	if len(stances) == 0 {
+		t.Fatal("nenhuma postura no catálogo: o guarda não mediu nada")
+	}
+	askedForAStance := 0
+	askedByItsStance := map[string]bool{}
+	checkSwitch := func(where, flag string) {
+		if !strings.Contains(flag, ".") {
+			return
+		}
+		askedForAStance++
+		if _, known := stances[flag]; !known {
+			t.Errorf("%s pergunta pelo interruptor %q, que tem cara de ID de poder e não é de postura nenhuma: "+
+				"confira o ID da postura no catálogo", where, flag)
+		}
+	}
+	for _, p := range append(ClassPowersWithModifiers(), GeneralPowersWithModifiers()...) {
+		_, isStance := stances[p.ID]
+		for _, m := range p.Modifiers {
+			if m.Condition == nil || m.Condition.C != "flagOn" {
+				continue
+			}
+			for _, flag := range m.Condition.AllFlags() {
+				checkSwitch("o poder "+p.ID, flag)
+				if isStance && flag != p.ID {
+					t.Errorf("o poder da postura %s pergunta pelo interruptor %q, e o dela é o próprio ID", p.ID, flag)
+				}
+				if isStance && flag == p.ID {
+					askedByItsStance[p.ID] = true
+				}
+			}
+		}
+	}
+	for _, a := range Activations() {
+		if a.RequiresFlag != "" {
+			checkSwitch("a ativação "+a.ID, a.RequiresFlag)
+		}
+	}
+	// DENOMINADOR: a Fúria e a Inspiração movem número pelo próprio interruptor, e sem elas medidas o guarda
+	// estaria olhando para o lugar errado.
+	for _, id := range []string{"class.barbaro.furia", "class.bardo.inspiracao"} {
+		if !askedByItsStance[id] {
+			t.Errorf("nenhum modificador de %s pergunta pelo ID dela: o guarda não mediu a postura que mais move número", id)
+		}
+	}
+	if askedForAStance == 0 {
+		t.Fatal("nenhum interruptor com cara de ID de poder: o guarda não mediu nada")
 	}
 }

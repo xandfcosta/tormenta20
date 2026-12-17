@@ -17,7 +17,7 @@ func TestTheBrokenConditionChargesOneMoreToEnterTheRage(t *testing.T) {
 			}
 		}
 		before := mpOf(t, f.s, id)
-		rage := f.requests(t, f.player, http.MethodPost, fmt.Sprintf("/personagens/%d/poderes/postura/furia/entra?tab=abilities", id), "")
+		rage := f.requests(t, f.player, http.MethodPost, fmt.Sprintf("/personagens/%d/poderes/postura/class.barbaro.furia/entra?tab=abilities", id), "")
 		if refusal := sceneRefusal(rage.Body.String()); rage.Code != http.StatusOK || refusal != "" {
 			t.Fatalf("entrar na Fúria (Alquebrado: %v): status %d, recusa %q", broken, rage.Code, refusal)
 		}

@@ -349,9 +349,50 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   linhas e o nível da ficha, e a situação das escolhas (`PlaceLevelChoices`),
   que roda depois de todo gesto e no boot, grava o dela só quando muda a
   ficha. Os campos da ficha passam pelos do
-  `domain/sheet/character_field_facts.go`, que recebem a linha que o gesto já
-  leu e gravam só o que mudou. Todo gesto da ficha grava as tabelas pelo
+  `domain/sheet/character_field_facts.go`, que comparam com a linha da ficha
+  refeita e gravam só o que mudou. Todo gesto da ficha grava as tabelas pelo
   fato; o nascimento e a cópia, pelo fato da ficha inteira.
+- **O decisor da ficha decide sobre a ficha REFEITA, e a tela lê as
+  tabelas.** O gesto é uma transação, e refaz a ficha UMA vez: o primeiro
+  decisor a refaz da linha do tempo a partir do último fato de ficha inteira
+  — o retrato, a gênese, o nascimento, a cópia ou a migração
+  (`loadCharacterState`) —, e o gesto aberto a guarda
+  (`journal.KeepInGesture`). Todo decisor seguinte age sobre ela, e cada fato
+  gravado também se aplica a ela: toda gravação na linha do tempo da ficha —
+  os fatos dos decisores, o retrato, o começo e a migração — passa por um
+  funil só (`appendToSheet`), e é por ser o único que a ficha guardada
+  continua sendo a linha do tempo. Quem garante que ela é a atual é a
+  transação, que põe um gesto atrás do outro;
+  o gesto de dentro desfeito pelo ponto de retorno esvazia o que o gesto
+  guardava, e o decisor seguinte refaz a ficha do banco. A gravação que
+  cruza um múltiplo do `portraitEvery` acrescenta o retrato, para refazer não
+  ler a linha desde o começo. O gesto monta o agregado pelo
+  `sheet.LoadRebuilt` — o do `app/` e o comando da folha, que o monta para
+  cobrar a ação do turno e o entrega ao caso de uso —, e a página, pelo
+  `sheet.Load`: os dois montam pelo mesmo `assembled`, e só o
+  produtor das linhas difere (`tableRowsOf` ou a ficha refeita). Na folha, só a
+  página chama o `LoadCharacter`, e o `TestNoSheetCommandDecidesOnTheTables`
+  cobra. Dentro do
+  decisor, das tabelas só se lê o índice — de que ficha é o item
+  (`itemOwnerOf`), e se o efeito pedido é de outra ficha — e o que não é da
+  ficha, como as regras da campanha. Quem cobra que as duas portas montam a
+  mesma ficha é o `TestTheRebuiltSheetIsTheSheetTheScreenDraws`, sobre a
+  semente, e o `TestThePlayStateOfTheRebuiltSheetIsTheOneOnTheTables`, sobre
+  o estado de jogo, que a semente não tem.
+- **Migração de dados que muda linhas da ficha MARCA cada ficha que tocou**,
+  inserindo o id em `pending_character_migrations` na mesma migração. A
+  escrita da migração vai às tabelas, e o decisor lê a ficha refeita: sem a
+  marca, ele decidiria sobre a ficha de antes da migração enquanto a tela
+  mostra a de depois. O boot grava, para cada marcada, a ficha inteira como
+  ficou (`character-migrated`, pelo `character.RecordPendingMigrations`),
+  depois da gênese e antes de qualquer decisor, e apaga a marca no mesmo
+  gesto. Migração que só cria tabela vazia não marca nada. A que preenche
+  dado existente marca, e a que acrescenta coluna com `DEFAULT` diferente do
+  zero também: a ficha refeita, que não tem a coluna, a lê como o zero do Go.
+  A que renomeia um valor que os fatos também carregam (a flag da postura
+  virou o ID do poder) reescreve o `payload` deles E marca: a reescrita
+  mantém a história legível com o nome novo, e a marca garante que a ficha
+  refeita seja a das tabelas mesmo onde a reescrita de texto não alcançou.
 - **As linhas do tempo da sessão e das abas são uma só quando lidas juntas**:
   os fatos da sessão por `sessionId`, na ordem do `id`. O `id` é um contador do
   banco inteiro, e o SQLite grava uma transação por vez, então a ordem dele é
@@ -382,7 +423,9 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   situação das escolhas de nível, que grava fato). Por isso o fato sobre a
   ficha sem linha do tempo recusa: ela escapou dos três, e uma gênese gravada
   ali a esconderia. Na bancada, a ficha semeada crua ganha a gênese pelo
-  `recordGenesisOf` depois da última escrita crua.
+  `recordGenesisOf` depois da última escrita crua, e a escrita crua DEPOIS
+  da gênese recomeça a linha do tempo (`restartStartedTimelineOf`): sem isso,
+  o decisor, que lê a ficha refeita, não a vê.
 - **Quem fez sai da borda**: o `withUser` do `serve/api` põe a conta no
   contexto do pedido e, pelo `journal.WithActor`, no do diário. O caso de uso
   não recebe a conta por parâmetro. Trabalho de fundo grava fato sem autor.

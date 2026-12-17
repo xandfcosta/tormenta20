@@ -34,6 +34,10 @@ type openGesture struct {
 	closed bool
 	// savepoints conta os gestos de dentro em curso, para cada um ter o nome do próprio ponto de retorno.
 	savepoints int
+	// kept é o que o gesto já montou e reusa até o commit, como a ficha refeita da linha do tempo
+	// (`KeepInGesture`). O gesto de dentro desfeito o esvazia: o que ele guardava podia ter o que o ponto de
+	// retorno desfez.
+	kept map[any]any
 }
 
 type openGestureKey struct{}
@@ -82,6 +86,36 @@ func inGesture(ctx context.Context, database *sql.DB, q *sqlcgen.Queries, which 
 		install()
 	}
 	return nil
+}
+
+// KeepInGesture guarda `value` em `key` até o fim do gesto aberto, para o resto do gesto o reusar em vez de
+// montá-lo de novo: o gesto é uma transação, e o que se montou nele continua valendo até o commit. Fora de gesto,
+// não guarda nada. A chave é um tipo próprio de quem guarda, para dois pacotes não se pisarem.
+//
+//	journal.KeepInGesture(ctx, rebuiltSheetKey(7), state)
+func KeepInGesture(ctx context.Context, key, value any) {
+	g := openGestureOf(ctx)
+	if g == nil {
+		return
+	}
+	if g.kept == nil {
+		g.kept = map[any]any{}
+	}
+	g.kept[key] = value
+}
+
+// KeptInGesture é o que o gesto aberto guardou em `key`, e falso quando não guardou nada ali, quando o gesto de
+// dentro desfeito o esvaziou, ou fora de gesto.
+//
+//	state, kept := journal.KeptInGesture[*CharacterState](ctx, rebuiltSheetKey(7))
+func KeptInGesture[T any](ctx context.Context, key any) (T, bool) {
+	var none T
+	g := openGestureOf(ctx)
+	if g == nil {
+		return none, false
+	}
+	value, kept := g.kept[key].(T)
+	return value, kept
 }
 
 // queriesOf é o caderno do gesto aberto, ou `q` fora de gesto (a leitura de quem só desenha).
@@ -147,6 +181,7 @@ func (g *openGesture) nested(ctx context.Context, which string, work func(contex
 	queued := len(g.after)
 	if err := work(ctx, g.q); err != nil {
 		g.after = g.after[:queued]
+		g.kept = nil
 		if _, undo := g.tx.ExecContext(ctx, "ROLLBACK TO "+point); undo != nil {
 			return errors.Join(err, fmt.Errorf("desfazer %s: %w", which, undo))
 		}

@@ -24,6 +24,7 @@ func seedPericia(t *testing.T, s *Server, id int64, name, attribute string, trai
 	if err != nil {
 		t.Fatalf("semear a perícia %q: %v", name, err)
 	}
+	restartStartedTimelineOf(t, s, id)
 }
 
 // seedEfeitoCondicional põe um efeito de cena que soma no ataque só quando o
@@ -40,6 +41,7 @@ func seedEfeitoCondicional(t *testing.T, s *Server, id int64, howMuch int) {
 	if err != nil {
 		t.Fatalf("semear o efeito condicional: %v", err)
 	}
+	restartStartedTimelineOf(t, s, id)
 }
 func fighterFixture(t *testing.T) (sceneFixture, int64) {
 	t.Helper()
@@ -193,6 +195,7 @@ func ligaOCondicional(t *testing.T, f sceneFixture, id int64) {
 	if err != nil {
 		t.Fatalf("ligar o condicional: %v", err)
 	}
+	restartStartedTimelineOf(t, f.s, id)
 }
 
 // A REDUÇÃO POR TIPO CHEGA NA TELA, e com o tipo escrito (ALE-410, p229).

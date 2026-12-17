@@ -47,7 +47,7 @@ func (p Plays) RemoveCraft(ctx context.Context, characterID int64, name string) 
 //
 // # O nome repetido é decidido pelo BANCO, e não por uma leitura antes
 //
-// Havia uma conferência (`GetExpertiseMeta`) e, depois dela, o `INSERT` — em
+// Havia uma conferência (a perícia lida pelo nome) e, depois dela, o `INSERT` — em
 // pacotes diferentes. A `UNIQUE (characterId, name)` já responde a mesma
 // pergunta sem janela nenhuma entre a resposta e a escrita, então o que sobra é
 // TRADUZIR a violação na frase que o jogador lê. Uma ida ao banco em vez de
@@ -105,5 +105,5 @@ func (p Plays) SaveProficiencies(ctx context.Context, characterID int64, categor
 	if err != nil {
 		return fmt.Errorf("ler a ficha %d: %w", characterID, err)
 	}
-	return sheet.SetProficiencies(ctx, p.gestureTx.Queries(ctx), row, categories)
+	return sheet.SetProficiencies(ctx, p.gestureTx.Queries(ctx), row.ID, categories)
 }

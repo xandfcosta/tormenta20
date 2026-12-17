@@ -59,7 +59,7 @@ func (p Plays) SaveChoices(ctx context.Context, id int64, choices ChoiceWrite) e
 		if err != nil {
 			return fmt.Errorf("ler a ficha %d: %w", id, err)
 		}
-		if err := sheet.SetSheetChoices(ctx, tx, row, sheet.SheetChoicesSet{
+		if err := sheet.SetSheetChoices(ctx, tx, row.ID, sheet.SheetChoicesSet{
 			OriginChoices: choices.OriginChoices, ClassChoices: choices.ClassChoices,
 			RaceAbilityChoices: choices.RaceAbilityChoices, RaceAttributeChoices: choices.RaceAttributeChoices,
 			SecondaryRaceChoices: choices.SecondaryRaceChoices, God: choices.God,

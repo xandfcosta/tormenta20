@@ -270,6 +270,7 @@ func seedMember(t *testing.T, s *Server, campaignID, characterID int64) {
 		`UPDATE characters SET campaignId = COALESCE(campaignId, ?) WHERE id = ?`, campaignID, characterID); err != nil {
 		t.Fatalf("seed member: %v", err)
 	}
+	restartStartedTimelineOf(t, s, characterID)
 }
 
 // O PAPEL NUMA CAMPANHA: o dono mestra, o membro joga, e o resto não entra.
@@ -424,6 +425,7 @@ func seedEffect(t *testing.T, s *Server, charID int64, catalogID, scope string) 
 	}); err != nil {
 		t.Fatalf("seed effect %q/%q: %v", catalogID, scope, err)
 	}
+	restartStartedTimelineOf(t, s, charID)
 }
 
 func effectScopes(t *testing.T, s *Server, charID int64) []string {

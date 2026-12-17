@@ -9,7 +9,7 @@ var activationsPart01 = []Activation{
 		Action:       "passivo",
 		PMCost:       PMCost{Fixed: 0},
 		Uses:         nil,
-		RequiresFlag: "furia",
+		RequiresFlag: "class.barbaro.furia",
 		Grant:        &ActivationGrant{Kind: "temp-hp", Scope: "scene", Attribute: "strength"},
 	},
 	{
@@ -51,7 +51,7 @@ var activationsPart01 = []Activation{
 		Action:       "passivo",
 		PMCost:       PMCost{Fixed: 0},
 		Uses:         nil,
-		RequiresFlag: "furia",
+		RequiresFlag: "class.barbaro.furia",
 	},
 	{
 		ID:     "class.barbaro.esquiva-sobrenatural",
@@ -76,7 +76,7 @@ var activationsPart01 = []Activation{
 		Action:       "livre",
 		PMCost:       PMCost{Fixed: 2},
 		Uses:         ptr("rodada"),
-		RequiresFlag: "furia",
+		RequiresFlag: "class.barbaro.furia",
 	},
 	{
 		ID:     "class.barbaro.furia-da-savana",
@@ -93,7 +93,7 @@ var activationsPart01 = []Activation{
 		Action:       "livre",
 		PMCost:       PMCost{Fixed: 1},
 		Uses:         nil,
-		RequiresFlag: "furia",
+		RequiresFlag: "class.barbaro.furia",
 	},
 	{
 		ID:     "class.barbaro.golpe-poderoso",
@@ -142,7 +142,7 @@ var activationsPart01 = []Activation{
 		Action:       "passivo",
 		PMCost:       PMCost{Fixed: 0},
 		Uses:         nil,
-		RequiresFlag: "furia",
+		RequiresFlag: "class.barbaro.furia",
 		Cumulative: &CumulativeGrant{
 			On:      "criticalOrDrop",
 			Amount:  1,
@@ -181,7 +181,7 @@ var activationsPart01 = []Activation{
 		Action:       "passivo",
 		PMCost:       PMCost{Fixed: 0},
 		Uses:         nil,
-		RequiresFlag: "inspiracao",
+		RequiresFlag: "class.bardo.inspiracao",
 	},
 	{
 		ID:     "class.bardo.aumentar-repertorio",
@@ -223,7 +223,7 @@ var activationsPart01 = []Activation{
 		Action:       "passivo",
 		PMCost:       PMCost{Fixed: 0},
 		Uses:         nil,
-		RequiresFlag: "inspiracao",
+		RequiresFlag: "class.bardo.inspiracao",
 	},
 	{
 		ID:     "class.bardo.estrelato",
@@ -248,7 +248,7 @@ var activationsPart01 = []Activation{
 		Action:       "livre",
 		PMCost:       PMCost{Fixed: 1},
 		Uses:         nil,
-		RequiresFlag: "inspiracao",
+		RequiresFlag: "class.bardo.inspiracao",
 	},
 	{
 		ID:           "class.bardo.golpe-magico",
@@ -257,7 +257,7 @@ var activationsPart01 = []Activation{
 		Action:       "passivo",
 		PMCost:       PMCost{Fixed: 0},
 		Uses:         nil,
-		RequiresFlag: "inspiracao",
+		RequiresFlag: "class.bardo.inspiracao",
 		Cumulative: &CumulativeGrant{
 			On:      "meleeHit",
 			Amount:  2,

@@ -55,7 +55,11 @@ func (f SpellMemorized) rowChanges(int64) []db.RowChange {
 //
 //	id, err := sheet.LearnSpell(ctx, q, characterID, "bola-de-fogo")
 func LearnSpell(ctx context.Context, q *sqlcgen.Queries, characterID int64, catalogID string) (int64, error) {
-	if known, err := knownSpellID(ctx, q, characterID, catalogID); err != nil || known != 0 {
+	state, err := loadCharacterState(ctx, q, characterID)
+	if err != nil {
+		return 0, err
+	}
+	if known, err := knownSpellID(state, catalogID); err != nil || known != 0 {
 		if err == nil {
 			err = fmt.Errorf("a magia %q já está no grimório da ficha %d", catalogID, characterID)
 		}
@@ -65,17 +69,20 @@ func LearnSpell(ctx context.Context, q *sqlcgen.Queries, characterID int64, cata
 	if err != nil {
 		return 0, err
 	}
-	return next, recordCharacterFacts(ctx, q, characterID,
-		SpellLearned{SpellID: next, CatalogID: catalogID, LearnedAt: dbvalue.NowISO()})
+	return next, recordCharacterFacts(ctx, q, state.ID, SpellLearned{SpellID: next, CatalogID: catalogID, LearnedAt: dbvalue.NowISO()})
 }
 
 // ForgetSpell tira a magia `catalogID` do grimório. A que não está lá não tem o que esquecer.
 func ForgetSpell(ctx context.Context, q *sqlcgen.Queries, characterID int64, catalogID string) error {
-	known, err := knownSpellID(ctx, q, characterID, catalogID)
+	state, err := loadCharacterState(ctx, q, characterID)
+	if err != nil {
+		return err
+	}
+	known, err := knownSpellID(state, catalogID)
 	if err != nil || known == 0 {
 		return err
 	}
-	return recordCharacterFacts(ctx, q, characterID, SpellForgotten{SpellID: known})
+	return recordCharacterFacts(ctx, q, state.ID, SpellForgotten{SpellID: known})
 }
 
 // SetSpellMemorized grava a magia `spellID` do grimório como memorizada, ou não.
@@ -84,10 +91,10 @@ func SetSpellMemorized(ctx context.Context, q *sqlcgen.Queries, characterID, spe
 }
 
 // knownSpellID é o id da magia no grimório, e zero quando ela não está lá.
-func knownSpellID(ctx context.Context, q *sqlcgen.Queries, characterID int64, catalogID string) (int64, error) {
-	spells, err := q.ListSpellsByCharacter(ctx, characterID)
+func knownSpellID(state *CharacterState, catalogID string) (int64, error) {
+	spells, err := state.Spells()
 	if err != nil {
-		return 0, fmt.Errorf("ler o grimório da ficha %d: %w", characterID, err)
+		return 0, err
 	}
 	for _, spell := range spells {
 		if spell.Catalogspellid == catalogID {

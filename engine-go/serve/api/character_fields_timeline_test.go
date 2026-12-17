@@ -27,21 +27,21 @@ func TestTheSheetFieldsChangeWithAFact(t *testing.T) {
 	inGesture("mudar a força", func(ctx context.Context) error {
 		attrs := sheet.AttributesOf(row(ctx))
 		attrs.Strength = 4
-		return sheet.SetAttributes(ctx, q(ctx), row(ctx), attrs)
+		return sheet.SetAttributes(ctx, q(ctx), f.charID, attrs)
 	})
 	inGesture("a mesma força", func(ctx context.Context) error {
-		return sheet.SetAttributes(ctx, q(ctx), row(ctx), sheet.AttributesOf(row(ctx)))
+		return sheet.SetAttributes(ctx, q(ctx), f.charID, sheet.AttributesOf(row(ctx)))
 	})
-	inGesture("receber dinheiro", func(ctx context.Context) error { return sheet.SetTibar(ctx, q(ctx), row(ctx), 250) })
-	inGesture("o mesmo dinheiro", func(ctx context.Context) error { return sheet.SetTibar(ctx, q(ctx), row(ctx), 250) })
+	inGesture("receber dinheiro", func(ctx context.Context) error { return sheet.SetTibar(ctx, q(ctx), f.charID, 250) })
+	inGesture("o mesmo dinheiro", func(ctx context.Context) error { return sheet.SetTibar(ctx, q(ctx), f.charID, 250) })
 	inGesture("proficiências", func(ctx context.Context) error {
-		return sheet.SetProficiencies(ctx, q(ctx), row(ctx), []string{"escudos"})
+		return sheet.SetProficiencies(ctx, q(ctx), f.charID, []string{"escudos"})
 	})
 	inGesture("devoção e origem", func(ctx context.Context) error {
-		return sheet.SetSheetChoices(ctx, q(ctx), row(ctx), sheet.SheetChoicesSet{God: &khalmyr, OriginChoices: &origin})
+		return sheet.SetSheetChoices(ctx, q(ctx), f.charID, sheet.SheetChoicesSet{God: &khalmyr, OriginChoices: &origin})
 	})
 	inGesture("a mesma devoção", func(ctx context.Context) error {
-		return sheet.SetSheetChoices(ctx, q(ctx), row(ctx), sheet.SheetChoicesSet{God: &khalmyr})
+		return sheet.SetSheetChoices(ctx, q(ctx), f.charID, sheet.SheetChoicesSet{God: &khalmyr})
 	})
 	stored := row(context.Background())
 	if stored.Strength != 4 || stored.Tibar != 250 || stored.God.String != "khalmyr" || stored.Originchoices != origin {

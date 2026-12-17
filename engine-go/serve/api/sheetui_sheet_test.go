@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"t20engine/domain/sheet"
 	"t20engine/serve/web/sheetui"
 )
 
@@ -73,7 +74,7 @@ func TestTheLevelStepRaisesTheClassAndNotOnlyTheTotal(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reler: %v", err)
 	}
-	classes, err := f.s.queries.ListClassesByCharacter(ctx, id)
+	classes, err := sheet.ClassesOf(ctx, f.s.queries, id)
 	if err != nil {
 		t.Fatalf("ler as classes: %v", err)
 	}

@@ -55,7 +55,7 @@ func (p Plays) BumpCumulativeBonus(
 	if err != nil {
 		return fmt.Errorf("carregar o personagem %d para subir o bônus cumulativo: %w", characterID, err)
 	}
-	dto, err := sheet.Load(ctx, p.gestureTx.Queries(ctx), p.catalogs, row)
+	dto, err := sheet.LoadRebuilt(ctx, p.gestureTx.Queries(ctx), p.catalogs, row.ID)
 	if err != nil {
 		return fmt.Errorf("montar a ficha %d para subir o bônus cumulativo: %w", characterID, err)
 	}
@@ -85,11 +85,11 @@ func cumulativesInTheAir(dto sheet.CharacterDTO, atProposal, triggers []string) 
 		if spec.Cumulative == nil || !slices.Contains(triggers, spec.Cumulative.On) {
 			continue
 		}
-		// O Foco de Batalha é a própria postura: ele não pede a flag de outra, e acumula
+		// O Foco de Batalha é a própria postura: ele não pede outra postura, e acumula
 		// pela dele.
 		stance := spec.RequiresFlag
-		if stance == "" {
-			stance = spec.Flag
+		if stance == "" && spec.Kind == "stance" {
+			stance = spec.ID
 		}
 		if stance != "" && !slices.Contains(atProposal, stance) {
 			continue

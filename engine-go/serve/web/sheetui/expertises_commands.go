@@ -124,7 +124,7 @@ func criaOOficio(s Scene, r *http.Request, row sqlcgen.Character, signals Signal
 // — a decisão de qual categoria entra e qual sai é do `proficiencySwap`, ao
 // lado do resto da apresentação desta aba.
 func toggleProficiency(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}
@@ -137,7 +137,7 @@ func toggleProficiency(s Scene, r *http.Request, row sqlcgen.Character, _ Signal
 
 // restoresDefaultClass joga fora os ajustes manuais.
 func restoresDefaultClass(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}

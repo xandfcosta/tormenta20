@@ -25,7 +25,7 @@ func (p Plays) SetAttribute(ctx context.Context, row sqlcgen.Character, key stri
 		"intelligence": row.Intelligence, "wisdom": row.Wisdom, "charisma": row.Charisma,
 	}
 	spread[key] = int64(value)
-	dto, err := sheet.Load(ctx, p.gestureTx.Queries(ctx), p.catalogs, row)
+	dto, err := sheet.LoadRebuilt(ctx, p.gestureTx.Queries(ctx), p.catalogs, row.ID)
 	if err != nil {
 		return err
 	}
@@ -38,7 +38,7 @@ func (p Plays) SetAttribute(ctx context.Context, row sqlcgen.Character, key stri
 			return refused
 		}
 	}
-	if err := sheet.SetAttributes(ctx, p.gestureTx.Queries(ctx), row, sheet.AttributesSet{
+	if err := sheet.SetAttributes(ctx, p.gestureTx.Queries(ctx), row.ID, sheet.AttributesSet{
 		Strength: spread["strength"], Dexterity: spread["dexterity"], Constitution: spread["constitution"],
 		Intelligence: spread["intelligence"], Wisdom: spread["wisdom"], Charisma: spread["charisma"],
 	}); err != nil {

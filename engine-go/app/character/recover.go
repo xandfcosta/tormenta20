@@ -22,7 +22,7 @@ func (p Plays) RecoverOnTriggers(ctx context.Context, characterID int64, trigger
 	if err != nil {
 		return fmt.Errorf("carregar o personagem %d para recuperar PM: %w", characterID, err)
 	}
-	dto, err := sheet.Load(ctx, p.gestureTx.Queries(ctx), p.catalogs, row)
+	dto, err := sheet.LoadRebuilt(ctx, p.gestureTx.Queries(ctx), p.catalogs, row.ID)
 	if err != nil {
 		return fmt.Errorf("montar a ficha %d para recuperar PM: %w", characterID, err)
 	}

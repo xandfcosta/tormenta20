@@ -58,7 +58,7 @@ func arcaneBoltRow(dto sheet.CharacterDTO, computed engine.ComputedSheet) (actio
 // firesArcaneBolt dispara o Raio Arcano: confere a ação padrão da vez ANTES, dispara e cobra o PM do Elemental,
 // cobra a ação, e põe o raio na faixa da magia da mesa.
 func firesArcaneBolt(s Scene, r *http.Request, row sqlcgen.Character, signals Signals) error {
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}

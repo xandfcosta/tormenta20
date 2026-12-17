@@ -179,18 +179,18 @@ func stanceChips(power powerRow, owns func(powerID string) bool) []actionChip {
 			// encerrar desfaz um PM que não volta, e quem decide precisa saber o
 			// que vai perder. Era preciso ir à aba Efeitos para descobrir.
 			Bonus:     bonusInEffect(stance),
-			Moves:     numbersMovedBy(book.StanceTargets(stance.Flag, owns)),
+			Moves:     numbersMovedBy(book.StanceTargets(stance.PowerID, owns)),
 			GroupCost: stanceGroupCost(power),
-			Path:      "/efeitos/postura/" + stance.Flag,
+			Path:      "/efeitos/postura/" + stance.PowerID,
 		}}
 	}
 	chip := actionChip{
 		Label: power.Name,
 		Cost:  strconv.Itoa(stance.BasePm) + " PM",
 		Can:   power.Can, Why: power.Why,
-		Moves:     numbersMovedBy(book.StanceTargets(stance.Flag, owns)),
+		Moves:     numbersMovedBy(book.StanceTargets(stance.PowerID, owns)),
 		GroupCost: stanceGroupCost(power),
-		Before:    "$stance_degrees = 0; ", Path: "/poderes/postura/" + stance.Flag + "/entra",
+		Before:    "$stance_degrees = 0; ", Path: "/poderes/postura/" + stance.PowerID + "/entra",
 	}
 	if stance.MaxSteps > 0 {
 		// O `+` é a mesma grafia do crachá da linha ("POSTURA · 2+ PM"), e aqui
@@ -198,7 +198,7 @@ func stanceChips(power powerRow, owns func(powerID string) bool) []actionChip {
 		// que anuncia 2 PM e abre um diálogo que cobra 3 é um preço que muda
 		// depois do toque.
 		chip.Cost = strconv.Itoa(stance.BasePm) + "+ PM"
-		chip.Path, chip.Detail, chip.Dialog = "", "postura-"+stance.Flag, actionsDialogID(stanceDialogID(power))
+		chip.Path, chip.Detail, chip.Dialog = "", "postura-"+stance.PowerID, actionsDialogID(stanceDialogID(power))
 		chip.Asks = true
 	}
 	return []actionChip{chip}
@@ -209,7 +209,7 @@ func stanceChips(power powerRow, owns func(powerID string) bool) []actionChip {
 // que pergunta abre a sobreposição de hoje; na sessão do jogador, quem abre o
 // diálogo do kit é o `commandfor` (`Dialog`).
 //
-//	chipCommand(v, chip) // "$stance_degrees = 0; @post('/personagens/7/poderes/postura/furia/entra?tab=…&embutida=1')"
+//	chipCommand(v, chip) // "$stance_degrees = 0; @post('/personagens/7/poderes/postura/class.barbaro.furia/entra?tab=…&embutida=1')"
 func chipCommand(v View, chip actionChip) string {
 	if chip.Asks {
 		return chip.Before + "$detail = '" + chip.Detail + "'"
@@ -232,7 +232,7 @@ func actionsDialogID(id string) string {
 // Intransponível ficava ao lado de um rótulo de 38 caracteres, competindo com o
 // nome por uma informação que a aba Combate já dá na Defesa.
 func bonusInEffect(stance *stanceState) string {
-	if stance.Bonus <= 0 || !book.StanceScales(stance.Flag) {
+	if stance.Bonus <= 0 || !book.StanceScales(stance.PowerID) {
 		return ""
 	}
 	return book.WithSign(stance.Bonus)

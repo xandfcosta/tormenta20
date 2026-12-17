@@ -22,6 +22,7 @@ func raceSheet(t *testing.T, f sceneFixture, race string) (int64, engine.Compute
 	if err := f.s.queries.CreateRace(context.Background(), sqlcgen.CreateRaceParams{Characterid: id, Race: race}); err != nil {
 		t.Fatalf("pôr a raça %q: %v", race, err)
 	}
+	restartStartedTimelineOf(t, f.s, id)
 	return id, computedOf(t, f, id)
 }
 

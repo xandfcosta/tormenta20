@@ -108,7 +108,7 @@ type powerRow struct {
 
 // stanceState é o que a tela precisa saber de uma postura.
 type stanceState struct {
-	Flag string
+	PowerID string
 	// Active diz se ela está EM CURSO — o que troca o botão de Ativar para
 	// Encerrar.
 	Active bool
@@ -155,11 +155,10 @@ func (s Scene) powersPanelOf(dto sheet.CharacterDTO, query string) powersPanel {
 // poder e o estado de jogo dele.
 func (s Scene) powerRowsOf(dto sheet.CharacterDTO) []powerRow {
 	gate := character.UseGateOf(dto)
-	stances := paidStances(dto)
 	partners := partnerLinesByHome(partnersOf(dto))
 	rows := []powerRow{}
 	for _, power := range ownedPowersOf(dto) {
-		row := powerRowFor(dto, power, gate, stances)
+		row := powerRowFor(dto, power, gate)
 		row.Partners = partners[power.ID]
 		rows = append(rows, row)
 	}
@@ -167,7 +166,7 @@ func (s Scene) powerRowsOf(dto sheet.CharacterDTO) []powerRow {
 }
 
 func powerRowFor(
-	dto sheet.CharacterDTO, power ownedPower, gate character.UseGate, stances map[string]int,
+	dto sheet.CharacterDTO, power ownedPower, gate character.UseGate,
 ) powerRow {
 	row := powerRow{
 		ID: power.ID, Name: power.Name, Source: shortSource(power.Source),
@@ -208,7 +207,7 @@ func powerRowFor(
 	// "2+ PM" é sobre ESTE personagem, e quem sabe se ele tem degrau a comprar é
 	// o estado da postura.
 	if spec.Kind == "stance" {
-		row.Stance = stanceStateFor(dto, *spec, stances, gate)
+		row.Stance = stanceStateFor(dto, *spec, gate)
 	}
 	row.Degrees = useDegreesFor(dto, *spec, gate)
 	row.Ally = allyUseFor(*spec, gate)
@@ -229,18 +228,18 @@ func powerRowFor(
 	return row
 }
 
-// stanceStateFor resolve a flag, os degraus do nível e se ela está em curso.
+// stanceStateFor resolve a postura, os degraus do nível e se ela está em curso; nil quando a ativação não é postura.
 func stanceStateFor(
-	dto sheet.CharacterDTO, spec book.Activation, stances map[string]int, gate character.UseGate,
+	dto sheet.CharacterDTO, spec book.Activation, gate character.UseGate,
 ) *stanceState {
-	flag := stanceFlag(spec)
-	if flag == "" {
+	if _, isStance := book.StancesFromCatalog()[spec.ID]; !isStance {
 		return nil
 	}
-	steps, active := stances[flag]
+	paid, active := dto.StanceOn(spec.ID)
+	steps := int(paid.Steps)
 	state := &stanceState{
-		Flag: flag, Active: active, Bonus: book.StanceBonusInEffect(flag, steps),
-		BasePm: book.UsePrice(spec, gate.CostRules(), book.Use{}), BaseBonus: book.StanceBaseBonus(flag),
+		PowerID: spec.ID, Active: active, Bonus: book.StanceBonusInEffect(spec.ID, steps),
+		BasePm: book.UsePrice(spec, gate.CostRules(), book.Use{}), BaseBonus: book.StanceBaseBonus(spec.ID),
 		BonusNote: stanceBonusNote(dto, spec.ID),
 	}
 	if spec.Scaling != nil {
@@ -250,19 +249,6 @@ func stanceStateFor(
 	}
 	state.Prices = book.UsePrices(spec, gate.CostRules(), state.MaxSteps, false)
 	return state
-}
-
-// stanceFlag acha a flag que a postura acende.
-//
-// Ela sai do CATÁLOGO — a postura não declara a própria flag, e derivá-la do id
-// acertaria as duas de hoje e erraria calado na terceira.
-func stanceFlag(spec book.Activation) string {
-	for flag, stance := range book.StancesFromCatalog() {
-		if stance.Name == spec.Name {
-			return flag
-		}
-	}
-	return ""
 }
 
 // limitBadge é o que a TELA escreve do limite: "1/cena", "1/dia", "1/rodada", ou "".
@@ -284,20 +270,6 @@ func limitBadge(spec book.Activation) string {
 		return "1/rodada"
 	}
 	return ""
-}
-
-// paidStances são as posturas com pagamento registrado, e com QUANTOS DEGRAUS
-// cada uma pagou.
-//
-// Os degraus vêm junto porque a tela diz o bônus EM CURSO, e ele é base mais
-// degraus: a presença da flag responde "está em pé?", e o valor responde "em
-// pé valendo quanto?". Um `map[string]bool` responderia só a primeira.
-func paidStances(dto sheet.CharacterDTO) map[string]int {
-	outside := map[string]int{}
-	for _, p := range dto.Stances {
-		outside[p.Flag] = int(p.Steps)
-	}
-	return outside
 }
 
 // stanceRepeatedSem junta os DEGRAUS numa linha só.

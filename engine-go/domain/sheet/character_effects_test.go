@@ -21,7 +21,7 @@ func TestTheCharacterEffectsCarryTheConditionsAndTheSwitches(t *testing.T) {
 	}
 	broken := CharacterDTO{
 		Classes: []ClassDTO{{ClassName: "Bardo", Level: 20}}, ActiveConditions: []string{"alquebrado"},
-		Conditionals: []string{engine.FlagGroupID("inspiracao")}, Ruleset: engine.BookRuleset(catalogs),
+		Conditionals: []string{engine.FlagGroupID("class.bardo.inspiracao")}, Ruleset: engine.BookRuleset(catalogs),
 	}
 	effects, ec, err := CharacterEffects(broken)
 	if err != nil {

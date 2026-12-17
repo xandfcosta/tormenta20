@@ -73,6 +73,7 @@ func seedConditionalDefenseEffect(t *testing.T, s *Server, id int64, howMuch int
 		}); err != nil {
 		t.Fatalf("semear o efeito condicional de defesa: %v", err)
 	}
+	restartStartedTimelineOf(t, s, id)
 }
 
 // As duas telas escrevem a Defesa de formas diferentes, e cada uma tem o seu

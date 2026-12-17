@@ -227,8 +227,8 @@ func TestTheEditorRefusesConditionsTheEffectIgnores(t *testing.T) {
 	cases := []struct{ name, signals, says string }{
 		{"poderes com item", `{"table_rule_name":"A","table_rule_scope":"mesa","table_rule_count":1,"table_rule_kind_1":"item","table_rule_value_1":"medalhao-de-prata","table_rule_effect":"powers-of","table_rule_god":"arsenal"}`, "Escolhe poderes de"},
 		{"poderes vestido", `{"table_rule_name":"A","table_rule_scope":"mesa","table_rule_count":1,"table_rule_kind_1":"vested","table_rule_value_1":"","table_rule_effect":"powers-of","table_rule_god":"arsenal"}`, "Escolhe poderes de"},
-		{"poderes com postura", `{"table_rule_name":"A","table_rule_scope":"mesa","table_rule_count":1,"table_rule_kind_1":"stance","table_rule_value_1":"furia","table_rule_effect":"powers-of","table_rule_god":"arsenal"}`, "Escolhe poderes de"},
-		{"empunhado com postura", `{"table_rule_name":"A","table_rule_scope":"mesa","table_rule_count":2,"table_rule_kind_1":"item","table_rule_value_1":"cajado-arcano","table_rule_kind_2":"stance","table_rule_value_2":"furia","table_rule_effect":"wielded"}`, "Vale como empunhado"},
+		{"poderes com postura", `{"table_rule_name":"A","table_rule_scope":"mesa","table_rule_count":1,"table_rule_kind_1":"stance","table_rule_value_1":"class.barbaro.furia","table_rule_effect":"powers-of","table_rule_god":"arsenal"}`, "Escolhe poderes de"},
+		{"empunhado com postura", `{"table_rule_name":"A","table_rule_scope":"mesa","table_rule_count":2,"table_rule_kind_1":"item","table_rule_value_1":"cajado-arcano","table_rule_kind_2":"stance","table_rule_value_2":"class.barbaro.furia","table_rule_effect":"wielded"}`, "Vale como empunhado"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

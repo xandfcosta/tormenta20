@@ -33,6 +33,7 @@ func TestTheSpellAboveTheCircleIsNeitherLearnedNorCast(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("gravar o Desintegrar no grimório: %v", err)
 	}
+	restartStartedTimelineOf(t, f.s, f.charID)
 	before := mpOf(t, f.s, f.charID)
 	if refusal := castFromTheSheet(t, f, "desintegrar"); !strings.Contains(refusal, "círculo") {
 		t.Errorf("conjurar o Desintegrar foi %q; want a recusa pelo círculo", refusal)

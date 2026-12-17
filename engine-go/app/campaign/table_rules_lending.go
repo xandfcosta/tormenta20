@@ -34,7 +34,7 @@ func (rb Rulebook) grantedOffers(ctx context.Context, campaignID int64) (map[int
 		if err != nil {
 			return nil, fmt.Errorf("ler a ficha %d da mesa %d: %w", member.Characterid, campaignID, err)
 		}
-		dto, err := sheet.Load(ctx, q, rb.catalogs(), row)
+		dto, err := sheet.LoadRebuilt(ctx, q, rb.catalogs(), row.ID)
 		if err != nil {
 			return nil, fmt.Errorf("carregar a ficha %d da mesa %d: %w", member.Characterid, campaignID, err)
 		}
@@ -95,15 +95,7 @@ func (rb Rulebook) dropGrantedPowers(ctx context.Context, who app.Caller, campai
 		if err := rb.characterSitsAt(ctx, campaignID, characterID); err != nil {
 			return err
 		}
-		held, err := rb.gestureTx.Queries(ctx).ListCharacterGrantedPowers(ctx, characterID)
-		if err != nil {
-			return fmt.Errorf("ler os poderes concedidos da ficha %d: %w", characterID, err)
-		}
-		kept := slices.DeleteFunc(slices.Clone(held), func(power string) bool { return slices.Contains(powers, power) })
-		if len(kept) == len(held) {
-			continue
-		}
-		if err := sheet.SetGrantedPowers(ctx, rb.gestureTx.Queries(ctx), characterID, kept); err != nil {
+		if err := sheet.DropGrantedPowers(ctx, rb.gestureTx.Queries(ctx), characterID, powers); err != nil {
 			return fmt.Errorf("tirar os poderes %v da ficha %d: %w", powers, characterID, err)
 		}
 	}

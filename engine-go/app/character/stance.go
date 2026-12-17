@@ -10,34 +10,28 @@ import (
 	"t20engine/infra/db/sqlcgen"
 )
 
-// AS POSTURAS, e por que elas são os únicos gestos da ficha com TRANSAÇÃO.
+// AS POSTURAS.
 //
-// Entrar em Fúria não é uma escrita: o PM sai, o pagamento é registrado, e os
-// condicionais da flag sobem. O registro do pagamento existe para SAIR não
-// devolver PM — é para isso que a tabela `character_stances` serve —, e sem o
-// contorno as três podiam ficar pela metade: PM cobrado e postura sem os
-// condicionais dela, ou postura em pé sem registro de quanto foi pago.
+// Entrar em Fúria não é uma escrita: a irmã do grupo cai, o PM sai, o pagamento é registrado, os condicionais da
+// postura sobem e as CONCESSÕES dela (a reserva de PV temporários da Alma de Bronze, p41) se aplicam. O registro
+// do pagamento existe para SAIR não devolver PM — é para isso que a tabela `character_stances` serve.
 //
-// # O que fica FORA da transação, e é decisão e não esquecimento
-//
-// As CONCESSÕES (a reserva de PV temporários da Alma de Bronze, p41) são
-// aplicadas depois do commit, de propósito: uma concessão que falha NÃO derruba
-// a postura que a pessoa acabou de pagar. O erro sobe como recusa, a postura
-// fica em pé com o que já aplicou, e é esse o estado que a tela mostra. A regra
-// já estava escrita nas concessões da cena antes de haver transação — trazê-la
-// para dentro seria mudá-la de contrabando (ALE-351).
+// TUDO NUM GESTO SÓ: o comando abre a transação do gesto, e cada `inTx` daqui reusa a aberta. O que falha no meio
+// desfaz a entrada inteira — a concessão que falha leva junto o PM e a postura —, porque uma ação é um commit
+// (ver "O diário" em docs/infra.md). Houve uma regra contrária, a da concessão aplicada depois do commit para não
+// derrubar a postura paga; ela valia enquanto cada escrita tinha a sua transação, e caiu com o gesto único.
 
 // EnterStance entra numa postura com os degraus escolhidos.
 //
-// A `dto` atravessa porque a decisão precisa da ficha COMPUTADA — o teto de
-// degraus sai do nível NA CLASSE, e os condicionais da flag saem do motor. Quem
-// já a montou para desenhar a tela não a computa de novo.
+// A `dto` atravessa porque o comando já a montou para cobrar a ação do turno, e ela é a ficha refeita da linha do
+// tempo, a mesma que os escritores conferem: o teto de degraus sai do nível NA CLASSE, e a irmã a derrubar sai das
+// posturas em pé dela.
 func (p Plays) EnterStance(
-	ctx context.Context, row sqlcgen.Character, dto sheet.CharacterDTO, flag string, steps int,
+	ctx context.Context, row sqlcgen.Character, dto sheet.CharacterDTO, powerID string, steps int,
 ) error {
-	spec := stanceOfFlag(flag)
+	spec := stanceActivation(powerID)
 	if spec == nil {
-		return fmt.Errorf("%q não é uma postura do livro", flag)
+		return fmt.Errorf("%q não é uma postura do livro", powerID)
 	}
 	// SÓ ASSUME A POSTURA QUEM A TEM. O teto de degraus já se lia do nível NA
 	// CLASSE (p40) e dá ZERO para quem não tem o poder, então um bárbaro entrava
@@ -55,11 +49,9 @@ func (p Plays) EnterStance(
 	// UMA POSTURA POR VEZ, no grupo dela — *"você só pode manter uma postura
 	// por vez"* (p54).
 	//
-	// A anterior cai ANTES e FORA da transação de entrar, e as duas coisas são
-	// decisão. Fora porque o `EndStance` abre a transação dele, e aninhar duas
-	// no mesmo gesto é o abraço mortal que o `boards.Store` descreve. Antes
-	// porque a ordem inversa deixaria as duas em pé no intervalo, e é
-	// exatamente esse intervalo que a regra proíbe.
+	// A anterior cai ANTES de a nova subir, no mesmo gesto: a ordem inversa
+	// deixaria as duas em pé no intervalo, e é exatamente esse intervalo que a
+	// regra proíbe.
 	//
 	// SEM COBRAR NADA pela saída: o livro cobra para ASSUMIR, e trocar de
 	// postura é um gesto só.
@@ -67,7 +59,7 @@ func (p Plays) EnterStance(
 		return err
 	}
 
-	if err := p.inTx(ctx, "entrar na postura "+flag, func(ctx context.Context, q *sqlcgen.Queries) error {
+	if err := p.inTx(ctx, "entrar na postura "+powerID, func(ctx context.Context, q *sqlcgen.Queries) error {
 		if err := chargeMp(ctx, q, p.catalogs, row, cost); err != nil {
 			return err
 		}
@@ -79,14 +71,14 @@ func (p Plays) EnterStance(
 		// instante de entrar. Isso tinha um segundo defeito além do tamanho: sair
 		// recalculava o conjunto, então uma ficha que subisse de nível DENTRO da
 		// postura deixava condicional ligado para trás.
-		if err := sheet.EnterStance(ctx, q, row.ID, flag, int64(steps), int64(cost)); err != nil {
-			return fmt.Errorf("entrar na postura %q: %w", flag, err)
+		if err := sheet.EnterStance(ctx, q, row.ID, powerID, int64(steps), int64(cost)); err != nil {
+			return fmt.Errorf("entrar na postura %q: %w", powerID, err)
 		}
-		return writeStanceDegrees(ctx, q, row.ID, *spec, flag, steps, func(id string) bool { return sheet.OwnsPower(dto, id) })
+		return writeStanceDegrees(ctx, q, row.ID, *spec, powerID, steps, func(id string) bool { return sheet.OwnsPower(dto, id) })
 	}); err != nil {
 		return err
 	}
-	return p.applyStanceGrants(ctx, row, dto, flag)
+	return p.applyStanceGrants(ctx, row, dto, powerID)
 }
 
 // writeStanceDegrees grava o que os degraus PAGOS valem, num efeito ativo com a
@@ -105,7 +97,7 @@ func (p Plays) EnterStance(
 // temporários —, e ele vem com o escopo de cena, a aba Efeitos e a expiração de
 // graça.
 //
-// DENTRO DA TRANSAÇÃO, ao contrário das concessões: o degrau é exatamente o que
+// NO MESMO GESTO que a cobrança: o degrau é exatamente o que
 // o PM extra comprou. Um commit que cobrasse o PM e perdesse o bônus é o defeito
 // que esta função existe para consertar.
 //
@@ -114,9 +106,9 @@ func (p Plays) EnterStance(
 // precisar lembrar.
 func writeStanceDegrees(
 	ctx context.Context, q *sqlcgen.Queries, characterID int64,
-	spec book.Activation, flag string, steps int, owns func(powerID string) bool,
+	spec book.Activation, powerID string, steps int, owns func(powerID string) bool,
 ) error {
-	mods := book.StanceDegreeModifiers(flag, steps, owns)
+	mods := book.StanceDegreeModifiers(powerID, steps, owns)
 	if len(mods) == 0 {
 		return nil
 	}
@@ -132,20 +124,19 @@ func writeStanceDegrees(
 // EndStance encerra a postura e leva junto o que ela tinha ligado.
 //
 // A reserva de PV temporários dura "enquanto a Fúria durar" (p41), e deixá-la
-// para trás daria PV que a postura encerrada continua pagando. Aqui as três
-// escritas ficam DENTRO do contorno — ao contrário de entrar, onde a concessão
-// que falha não pode derrubar o que foi pago, sair não tem o que preservar: a
-// postura encerrada pela metade é a ficha somando o que não existe mais.
+// para trás daria PV que a postura encerrada continua pagando. As escritas vão
+// no mesmo gesto: a postura encerrada pela metade é a ficha somando o que não
+// existe mais.
 func (p Plays) EndStance(
-	ctx context.Context, row sqlcgen.Character, dto sheet.CharacterDTO, flag string,
+	ctx context.Context, row sqlcgen.Character, dto sheet.CharacterDTO, powerID string,
 ) error {
-	granted, err := p.grantedEffectIDs(ctx, row, flag)
+	granted, err := p.grantedEffectIDs(ctx, row, powerID)
 	if err != nil {
 		return err
 	}
-	return p.inTx(ctx, "encerrar a postura "+flag, func(ctx context.Context, q *sqlcgen.Queries) error {
-		if err := sheet.LeaveStance(ctx, q, row.ID, flag); err != nil {
-			return fmt.Errorf("encerrar a postura %q: %w", flag, err)
+	return p.inTx(ctx, "encerrar a postura "+powerID, func(ctx context.Context, q *sqlcgen.Queries) error {
+		if err := sheet.LeaveStance(ctx, q, row.ID, powerID); err != nil {
+			return fmt.Errorf("encerrar a postura %q: %w", powerID, err)
 		}
 		if err := sheet.EndEffects(ctx, q, row.ID, granted...); err != nil {
 			return fmt.Errorf("apagar os efeitos concedidos %v: %w", granted, err)
@@ -286,46 +277,45 @@ func (p Plays) inTx(ctx context.Context, which string, body func(context.Context
 	return p.gestureTx.Do(ctx, which, func(ctx context.Context) error { return body(ctx, p.gestureTx.Queries(ctx)) })
 }
 
-// stanceOfFlag acha a ativação da postura pela flag que ela acende.
-func stanceOfFlag(flag string) *book.Activation {
-	stance, found := book.StancesFromCatalog()[flag]
-	if !found {
+// stanceActivation acha a ativação da postura pelo ID dela.
+func stanceActivation(powerID string) *book.Activation {
+	if _, found := book.StancesFromCatalog()[powerID]; !found {
 		return nil
 	}
-	return book.ActivationOf("", stance.Name)
+	return book.ActivationOf(powerID, "")
 }
 
-// grantedEffectIDs são os efeitos em curso que vieram das concessões da flag.
+// grantedEffectIDs são os efeitos em curso que vieram das concessões da postura.
 //
 // A busca é pelo id do PODER na coluna `catalogId` do efeito — é assim que o
 // efeito guarda de onde veio, e é o que permite encerrar sem lembrar de nada
 // entre uma requisição e outra.
 func (p Plays) grantedEffectIDs(
-	ctx context.Context, row sqlcgen.Character, flag string,
+	ctx context.Context, row sqlcgen.Character, powerID string,
 ) ([]int64, error) {
 	// SEM PERGUNTAR A POSSE, ao contrário da aplicação: quem desescolheu o poder
 	// com a postura em pé ainda tem a poça gravada, e filtrar aqui a deixaria
 	// para trás — PV temporários de uma fúria encerrada.
-	fromFlag := map[string]bool{}
-	for _, spec := range book.FlagGrants(flag) {
-		fromFlag[spec.ID] = true
+	fromStance := map[string]bool{}
+	for _, spec := range book.FlagGrants(powerID) {
+		fromStance[spec.ID] = true
 	}
 	// E O QUE A POSTURA ACUMULOU sai com ela (decisão do dono, p42): o bônus
 	// cumulativo da Sangue dos Inimigos é escrito pelo mesmo tipo de efeito e
 	// com o id do mesmo poder, então ele morre pelo mesmo caminho — o que falta
 	// é esta lista saber que ele existe. Sem a linha, o bárbaro sairia da fúria
 	// carregando o +N dela.
-	for _, spec := range book.FlagCumulatives(flag) {
-		fromFlag[spec.ID] = true
+	for _, spec := range book.FlagCumulatives(powerID) {
+		fromStance[spec.ID] = true
 	}
 	// E OS DEGRAUS PAGOS, que moram num efeito de chave igual à do PODER da
 	// postura. É a mesma chave que o bônus cumulativo usa, e as duas nunca
 	// coincidem no mesmo poder — quem mantém isso verdade é o
 	// `TestEveryStanceDegreeRidesANonStackingBonus`.
-	if stance, found := book.StancesFromCatalog()[flag]; found {
-		fromFlag[stance.ID] = true
+	if _, found := book.StancesFromCatalog()[powerID]; found {
+		fromStance[powerID] = true
 	}
-	if len(fromFlag) == 0 {
+	if len(fromStance) == 0 {
 		return nil, nil
 	}
 	effects, err := p.gestureTx.Queries(ctx).ListActiveEffectsByCharacter(ctx, row.ID)
@@ -334,14 +324,14 @@ func (p Plays) grantedEffectIDs(
 	}
 	outside := []int64{}
 	for _, e := range effects {
-		if fromFlag[e.Catalogid] {
+		if fromStance[e.Catalogid] {
 			outside = append(outside, e.ID)
 		}
 	}
 	return outside, nil
 }
 
-// applyStanceGrants liga o que a flag concede A QUEM TEM O PODER, DEPOIS do
+// applyStanceGrants liga o que a postura concede A QUEM TEM O PODER, DEPOIS do
 // commit — ver o cabeçalho do arquivo.
 //
 // A POSSE É PERGUNTADA AQUI, e não na `FlagGrants`: aquela lista o que a FLAG
@@ -352,9 +342,9 @@ func (p Plays) grantedEffectIDs(
 // Mesma pergunta e mesma forma do bônus cumulativo, três arquivos ao lado
 // (`cumulative.go`): sem a posse, todo bárbaro acumularia.
 func (p Plays) applyStanceGrants(
-	ctx context.Context, row sqlcgen.Character, dto sheet.CharacterDTO, flag string,
+	ctx context.Context, row sqlcgen.Character, dto sheet.CharacterDTO, powerID string,
 ) error {
-	for _, spec := range book.FlagGrants(flag) {
+	for _, spec := range book.FlagGrants(powerID) {
 		if spec.Grant.Kind != book.GrantTempHP {
 			continue
 		}
@@ -379,21 +369,17 @@ func (p Plays) applyStanceGrants(
 // postura que não está em pé é leitura à toa, e o `sheet.LeaveStance` não
 // reclamaria — o gesto ficaria caro e calado.
 func (p Plays) dropsTheOtherStances(
-	ctx context.Context, row sqlcgen.Character, dto sheet.CharacterDTO, entrando book.Activation,
+	ctx context.Context, row sqlcgen.Character, dto sheet.CharacterDTO, entering book.Activation,
 ) error {
-	group := entrando.StanceGroup
+	group := entering.StanceGroup
 	if group == "" {
 		return nil
 	}
-	acesas := map[string]bool{}
-	for _, s := range dto.Stances {
-		acesas[s.Flag] = true
-	}
-	for _, sibling := range book.StanceSiblings(group, entrando.Flag) {
-		if !acesas[sibling.Flag] {
+	for _, sibling := range book.StanceSiblings(group, entering.ID) {
+		if _, standing := dto.StanceOn(sibling.ID); !standing {
 			continue
 		}
-		if err := p.EndStance(ctx, row, dto, sibling.Flag); err != nil {
+		if err := p.EndStance(ctx, row, dto, sibling.ID); err != nil {
 			return fmt.Errorf("trocar de postura: %w", err)
 		}
 	}

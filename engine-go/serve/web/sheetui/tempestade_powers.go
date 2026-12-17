@@ -20,7 +20,7 @@ func powerSheetID(row powerRow) string {
 
 // stanceDialogID e useStepsDialogID são os diálogos de degraus da ficha.
 func stanceDialogID(row powerRow) string {
-	return "stance-" + row.Stance.Flag
+	return "stance-" + row.Stance.PowerID
 }
 
 func useStepsDialogID(row powerRow) string {

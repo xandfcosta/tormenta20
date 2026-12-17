@@ -111,6 +111,7 @@ func setStrength(t *testing.T, f sceneFixture, strength int) {
 		"UPDATE characters SET strength = ? WHERE id = ?", strength, f.charID); err != nil {
 		t.Fatalf("mudar a Força: %v", err)
 	}
+	restartStartedTimelineOf(t, f.s, f.charID)
 }
 
 func TestChangingTheSheetAfterTheProposalDoesNotChangeTheDamage(t *testing.T) {

@@ -111,6 +111,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.deleteOpenBoardStmt, err = db.PrepareContext(ctx, deleteOpenBoard); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteOpenBoard: %w", err)
 	}
+	if q.deletePendingCharacterMigrationStmt, err = db.PrepareContext(ctx, deletePendingCharacterMigration); err != nil {
+		return nil, fmt.Errorf("error preparing query DeletePendingCharacterMigration: %w", err)
+	}
 	if q.deleteSessionStmt, err = db.PrepareContext(ctx, deleteSession); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteSession: %w", err)
 	}
@@ -191,9 +194,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.getCharacterWildShapePrimalStmt, err = db.PrepareContext(ctx, getCharacterWildShapePrimal); err != nil {
 		return nil, fmt.Errorf("error preparing query GetCharacterWildShapePrimal: %w", err)
-	}
-	if q.getExpertiseMetaStmt, err = db.PrepareContext(ctx, getExpertiseMeta); err != nil {
-		return nil, fmt.Errorf("error preparing query GetExpertiseMeta: %w", err)
 	}
 	if q.getItemStmt, err = db.PrepareContext(ctx, getItem); err != nil {
 		return nil, fmt.Errorf("error preparing query GetItem: %w", err)
@@ -339,12 +339,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.listCharactersByOwnerStmt, err = db.PrepareContext(ctx, listCharactersByOwner); err != nil {
 		return nil, fmt.Errorf("error preparing query ListCharactersByOwner: %w", err)
 	}
-	if q.listClassesByCharacterStmt, err = db.PrepareContext(ctx, listClassesByCharacter); err != nil {
-		return nil, fmt.Errorf("error preparing query ListClassesByCharacter: %w", err)
-	}
-	if q.listClassesByCharactersStmt, err = db.PrepareContext(ctx, listClassesByCharacters); err != nil {
-		return nil, fmt.Errorf("error preparing query ListClassesByCharacters: %w", err)
-	}
 	if q.listEffectCastAugmentsByCharacterStmt, err = db.PrepareContext(ctx, listEffectCastAugmentsByCharacter); err != nil {
 		return nil, fmt.Errorf("error preparing query ListEffectCastAugmentsByCharacter: %w", err)
 	}
@@ -407,6 +401,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.listOpenBoardsOfCampaignStmt, err = db.PrepareContext(ctx, listOpenBoardsOfCampaign); err != nil {
 		return nil, fmt.Errorf("error preparing query ListOpenBoardsOfCampaign: %w", err)
+	}
+	if q.listPendingCharacterMigrationsStmt, err = db.PrepareContext(ctx, listPendingCharacterMigrations); err != nil {
+		return nil, fmt.Errorf("error preparing query ListPendingCharacterMigrations: %w", err)
 	}
 	if q.listRacesByCharacterStmt, err = db.PrepareContext(ctx, listRacesByCharacter); err != nil {
 		return nil, fmt.Errorf("error preparing query ListRacesByCharacter: %w", err)
@@ -482,6 +479,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.timelineFactsStmt, err = db.PrepareContext(ctx, timelineFacts); err != nil {
 		return nil, fmt.Errorf("error preparing query TimelineFacts: %w", err)
+	}
+	if q.timelineFactsFromLastStartStmt, err = db.PrepareContext(ctx, timelineFactsFromLastStart); err != nil {
+		return nil, fmt.Errorf("error preparing query TimelineFactsFromLastStart: %w", err)
 	}
 	if q.timelineHeadStmt, err = db.PrepareContext(ctx, timelineHead); err != nil {
 		return nil, fmt.Errorf("error preparing query TimelineHead: %w", err)
@@ -654,6 +654,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing deleteOpenBoardStmt: %w", cerr)
 		}
 	}
+	if q.deletePendingCharacterMigrationStmt != nil {
+		if cerr := q.deletePendingCharacterMigrationStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing deletePendingCharacterMigrationStmt: %w", cerr)
+		}
+	}
 	if q.deleteSessionStmt != nil {
 		if cerr := q.deleteSessionStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing deleteSessionStmt: %w", cerr)
@@ -787,11 +792,6 @@ func (q *Queries) Close() error {
 	if q.getCharacterWildShapePrimalStmt != nil {
 		if cerr := q.getCharacterWildShapePrimalStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing getCharacterWildShapePrimalStmt: %w", cerr)
-		}
-	}
-	if q.getExpertiseMetaStmt != nil {
-		if cerr := q.getExpertiseMetaStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing getExpertiseMetaStmt: %w", cerr)
 		}
 	}
 	if q.getItemStmt != nil {
@@ -1034,16 +1034,6 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing listCharactersByOwnerStmt: %w", cerr)
 		}
 	}
-	if q.listClassesByCharacterStmt != nil {
-		if cerr := q.listClassesByCharacterStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing listClassesByCharacterStmt: %w", cerr)
-		}
-	}
-	if q.listClassesByCharactersStmt != nil {
-		if cerr := q.listClassesByCharactersStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing listClassesByCharactersStmt: %w", cerr)
-		}
-	}
 	if q.listEffectCastAugmentsByCharacterStmt != nil {
 		if cerr := q.listEffectCastAugmentsByCharacterStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listEffectCastAugmentsByCharacterStmt: %w", cerr)
@@ -1147,6 +1137,11 @@ func (q *Queries) Close() error {
 	if q.listOpenBoardsOfCampaignStmt != nil {
 		if cerr := q.listOpenBoardsOfCampaignStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listOpenBoardsOfCampaignStmt: %w", cerr)
+		}
+	}
+	if q.listPendingCharacterMigrationsStmt != nil {
+		if cerr := q.listPendingCharacterMigrationsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listPendingCharacterMigrationsStmt: %w", cerr)
 		}
 	}
 	if q.listRacesByCharacterStmt != nil {
@@ -1274,6 +1269,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing timelineFactsStmt: %w", cerr)
 		}
 	}
+	if q.timelineFactsFromLastStartStmt != nil {
+		if cerr := q.timelineFactsFromLastStartStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing timelineFactsFromLastStartStmt: %w", cerr)
+		}
+	}
 	if q.timelineHeadStmt != nil {
 		if cerr := q.timelineHeadStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing timelineHeadStmt: %w", cerr)
@@ -1377,6 +1377,7 @@ type Queries struct {
 	deleteEffectsByScopeStmt              *sql.Stmt
 	deleteMemberStmt                      *sql.Stmt
 	deleteOpenBoardStmt                   *sql.Stmt
+	deletePendingCharacterMigrationStmt   *sql.Stmt
 	deleteSessionStmt                     *sql.Stmt
 	deleteUserStmt                        *sql.Stmt
 	dosesOfCharacterStmt                  *sql.Stmt
@@ -1404,7 +1405,6 @@ type Queries struct {
 	getCharacterOwnerStmt                 *sql.Stmt
 	getCharacterWildShapeStmt             *sql.Stmt
 	getCharacterWildShapePrimalStmt       *sql.Stmt
-	getExpertiseMetaStmt                  *sql.Stmt
 	getItemStmt                           *sql.Stmt
 	getMemberOwnersStmt                   *sql.Stmt
 	getNonLethalDamageStmt                *sql.Stmt
@@ -1453,8 +1453,6 @@ type Queries struct {
 	listCharacterStancesStmt              *sql.Stmt
 	listCharactersByIDsStmt               *sql.Stmt
 	listCharactersByOwnerStmt             *sql.Stmt
-	listClassesByCharacterStmt            *sql.Stmt
-	listClassesByCharactersStmt           *sql.Stmt
 	listEffectCastAugmentsByCharacterStmt *sql.Stmt
 	listEffectChargesByCharacterStmt      *sql.Stmt
 	listEffectIdsByCatalogStmt            *sql.Stmt
@@ -1476,6 +1474,7 @@ type Queries struct {
 	listOpenBoardIDsStmt                  *sql.Stmt
 	listOpenBoardsStmt                    *sql.Stmt
 	listOpenBoardsOfCampaignStmt          *sql.Stmt
+	listPendingCharacterMigrationsStmt    *sql.Stmt
 	listRacesByCharacterStmt              *sql.Stmt
 	listRacesByCharactersStmt             *sql.Stmt
 	listSessionsStmt                      *sql.Stmt
@@ -1501,6 +1500,7 @@ type Queries struct {
 	startSessionFreshStmt                 *sql.Stmt
 	tableCountsStmt                       *sql.Stmt
 	timelineFactsStmt                     *sql.Stmt
+	timelineFactsFromLastStartStmt        *sql.Stmt
 	timelineHeadStmt                      *sql.Stmt
 	touchCharacterStmt                    *sql.Stmt
 	transferCampaignsStmt                 *sql.Stmt
@@ -1543,6 +1543,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		deleteEffectsByScopeStmt:              q.deleteEffectsByScopeStmt,
 		deleteMemberStmt:                      q.deleteMemberStmt,
 		deleteOpenBoardStmt:                   q.deleteOpenBoardStmt,
+		deletePendingCharacterMigrationStmt:   q.deletePendingCharacterMigrationStmt,
 		deleteSessionStmt:                     q.deleteSessionStmt,
 		deleteUserStmt:                        q.deleteUserStmt,
 		dosesOfCharacterStmt:                  q.dosesOfCharacterStmt,
@@ -1570,7 +1571,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		getCharacterOwnerStmt:                 q.getCharacterOwnerStmt,
 		getCharacterWildShapeStmt:             q.getCharacterWildShapeStmt,
 		getCharacterWildShapePrimalStmt:       q.getCharacterWildShapePrimalStmt,
-		getExpertiseMetaStmt:                  q.getExpertiseMetaStmt,
 		getItemStmt:                           q.getItemStmt,
 		getMemberOwnersStmt:                   q.getMemberOwnersStmt,
 		getNonLethalDamageStmt:                q.getNonLethalDamageStmt,
@@ -1619,8 +1619,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		listCharacterStancesStmt:              q.listCharacterStancesStmt,
 		listCharactersByIDsStmt:               q.listCharactersByIDsStmt,
 		listCharactersByOwnerStmt:             q.listCharactersByOwnerStmt,
-		listClassesByCharacterStmt:            q.listClassesByCharacterStmt,
-		listClassesByCharactersStmt:           q.listClassesByCharactersStmt,
 		listEffectCastAugmentsByCharacterStmt: q.listEffectCastAugmentsByCharacterStmt,
 		listEffectChargesByCharacterStmt:      q.listEffectChargesByCharacterStmt,
 		listEffectIdsByCatalogStmt:            q.listEffectIdsByCatalogStmt,
@@ -1642,6 +1640,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		listOpenBoardIDsStmt:                  q.listOpenBoardIDsStmt,
 		listOpenBoardsStmt:                    q.listOpenBoardsStmt,
 		listOpenBoardsOfCampaignStmt:          q.listOpenBoardsOfCampaignStmt,
+		listPendingCharacterMigrationsStmt:    q.listPendingCharacterMigrationsStmt,
 		listRacesByCharacterStmt:              q.listRacesByCharacterStmt,
 		listRacesByCharactersStmt:             q.listRacesByCharactersStmt,
 		listSessionsStmt:                      q.listSessionsStmt,
@@ -1667,6 +1666,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		startSessionFreshStmt:                 q.startSessionFreshStmt,
 		tableCountsStmt:                       q.tableCountsStmt,
 		timelineFactsStmt:                     q.timelineFactsStmt,
+		timelineFactsFromLastStartStmt:        q.timelineFactsFromLastStartStmt,
 		timelineHeadStmt:                      q.timelineHeadStmt,
 		touchCharacterStmt:                    q.touchCharacterStmt,
 		transferCampaignsStmt:                 q.transferCampaignsStmt,

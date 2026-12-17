@@ -167,7 +167,7 @@ var classPowersPart09 = []ClassPower{
 				BonusType: "untyped",
 				Condition: &ModifierCondition{
 					Kind:  "flagOn",
-					Flag:  "postura-muralha",
+					Flag:  "class.cavaleiro.postura-muralha-intransponivel",
 					Label: "Postura: Muralha Intransponível",
 				},
 			},
@@ -177,7 +177,7 @@ var classPowersPart09 = []ClassPower{
 				BonusType: "untyped",
 				Condition: &ModifierCondition{
 					Kind:  "flagOn",
-					Flag:  "postura-muralha",
+					Flag:  "class.cavaleiro.postura-muralha-intransponivel",
 					Label: "Postura: Muralha Intransponível",
 				},
 			},
@@ -203,8 +203,12 @@ var classPowersPart09 = []ClassPower{
 				Target:    ModifierTarget{Kind: "displacement"},
 				BonusType: "untyped",
 				Note:      "não pode se deslocar",
-				Condition: &ModifierCondition{Kind: "flagOn", Flag: "postura-torre", Label: "Postura: Torre Inabalável"},
-				Factor:    &ModifierFactor{Num: 0, Den: 1},
+				Condition: &ModifierCondition{
+					Kind:  "flagOn",
+					Flag:  "class.cavaleiro.postura-torre-inabalavel",
+					Label: "Postura: Torre Inabalável",
+				},
+				Factor: &ModifierFactor{Num: 0, Den: 1},
 			},
 		},
 	},

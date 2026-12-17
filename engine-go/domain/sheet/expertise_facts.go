@@ -2,8 +2,6 @@ package sheet
 
 import (
 	"context"
-	"database/sql"
-	"errors"
 	"fmt"
 
 	"t20engine/infra/db"
@@ -71,22 +69,28 @@ func (f CustomExpertiseRemoved) rowChanges(int64) []db.RowChange {
 //
 //	err := sheet.ToggleExpertiseTraining(ctx, q, characterID, "Iniciativa")
 func ToggleExpertiseTraining(ctx context.Context, q *sqlcgen.Queries, characterID int64, name string) error {
-	expertise, err := expertiseOf(ctx, q, characterID, name)
+	state, err := loadCharacterState(ctx, q, characterID)
 	if err != nil {
 		return err
 	}
-	return recordCharacterFacts(ctx, q, characterID,
-		ExpertiseTrainingSet{ExpertiseID: expertise.ID, Trained: expertise.Trained == 0})
+	expertise, err := expertiseOf(state, name)
+	if err != nil {
+		return err
+	}
+	return recordCharacterFacts(ctx, q, state.ID, ExpertiseTrainingSet{ExpertiseID: expertise.ID, Trained: expertise.Trained == 0})
 }
 
 // SetExpertiseAttribute repõe a perícia `name` no atributo `attribute`.
 func SetExpertiseAttribute(ctx context.Context, q *sqlcgen.Queries, characterID int64, name, attribute string) error {
-	expertise, err := expertiseOf(ctx, q, characterID, name)
+	state, err := loadCharacterState(ctx, q, characterID)
 	if err != nil {
 		return err
 	}
-	return recordCharacterFacts(ctx, q, characterID,
-		ExpertiseAttributeSet{ExpertiseID: expertise.ID, Attribute: attribute})
+	expertise, err := expertiseOf(state, name)
+	if err != nil {
+		return err
+	}
+	return recordCharacterFacts(ctx, q, state.ID, ExpertiseAttributeSet{ExpertiseID: expertise.ID, Attribute: attribute})
 }
 
 // AddCustomExpertise inventa a perícia `name` na ficha. O nome repetido é o banco quem recusa, pela chave única da
@@ -107,25 +111,32 @@ func AddCustomExpertise(ctx context.Context, q *sqlcgen.Queries, characterID int
 // opinião do código sobre o nome. No dia em que uma perícia nova entrar no livro, a coluna continua certa e a lista
 // fica velha.
 func RemoveCustomExpertise(ctx context.Context, q *sqlcgen.Queries, characterID int64, name string) error {
-	expertise, err := expertiseOf(ctx, q, characterID, name)
+	state, err := loadCharacterState(ctx, q, characterID)
+	if err != nil {
+		return err
+	}
+	expertise, err := expertiseOf(state, name)
 	if err != nil {
 		return err
 	}
 	if expertise.Custom == 0 {
 		return fmt.Errorf("%q é uma perícia do livro e não se remove da ficha", name)
 	}
-	return recordCharacterFacts(ctx, q, characterID, CustomExpertiseRemoved{ExpertiseID: expertise.ID})
+	return recordCharacterFacts(ctx, q, state.ID, CustomExpertiseRemoved{ExpertiseID: expertise.ID})
 }
 
-func expertiseOf(ctx context.Context, q *sqlcgen.Queries, characterID int64, name string) (sqlcgen.GetExpertiseMetaRow, error) {
-	expertise, err := q.GetExpertiseMeta(ctx, sqlcgen.GetExpertiseMetaParams{Characterid: characterID, Name: name})
-	if errors.Is(err, sql.ErrNoRows) {
-		return expertise, fmt.Errorf("a perícia %q não é desta ficha (%d)", name, characterID)
-	}
+// expertiseOf é a perícia `name` da ficha refeita; a que não é desta ficha recusa.
+func expertiseOf(state *CharacterState, name string) (sqlcgen.CharacterExpertise, error) {
+	expertises, err := state.Expertises()
 	if err != nil {
-		return expertise, fmt.Errorf("ler a perícia %q da ficha %d: %w", name, characterID, err)
+		return sqlcgen.CharacterExpertise{}, err
 	}
-	return expertise, nil
+	for _, expertise := range expertises {
+		if expertise.Name == name {
+			return expertise, nil
+		}
+	}
+	return sqlcgen.CharacterExpertise{}, fmt.Errorf("a perícia %q não é desta ficha (%d)", name, state.ID)
 }
 
 func expertisePatch(expertiseID int64, columns map[string]any) db.RowChange {

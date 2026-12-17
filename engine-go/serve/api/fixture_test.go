@@ -13,6 +13,7 @@ import (
 	"t20engine/app/session"
 	"t20engine/domain/live"
 	"t20engine/domain/sheet"
+	"t20engine/infra/journal"
 
 	"t20engine/infra/db/sqlcgen"
 )
@@ -172,6 +173,7 @@ func seedClasse(t *testing.T, s *Server, characterID int64, name string, level i
 			t.Fatalf("seed classe %q: %v", name, err)
 		}
 	}
+	restartStartedTimelineOf(t, s, characterID)
 }
 
 // recordGenesisOf grava a gênese da ficha semeada crua, como o boot grava a da ficha de antes do diário: a semente
@@ -184,6 +186,20 @@ func recordGenesisOf(t *testing.T, s *Server, characterID int64) {
 	})
 	if err != nil {
 		t.Fatalf("gravar a gênese da ficha %d: %v", characterID, err)
+	}
+}
+
+// restartStartedTimelineOf é o fim de toda bancada que grava a ficha crua: depois da gênese, a linha do tempo
+// recomeça pela ficha arranjada, porque o decisor decide pela ficha refeita, e não pelas tabelas; antes dela, não há
+// o que recomeçar, e a gênese que o caso gravar depois já leva o arranjo.
+func restartStartedTimelineOf(t *testing.T, s *Server, characterID int64) {
+	t.Helper()
+	started, err := journal.FactsIn(context.Background(), s.queries, journal.CharacterTimeline(characterID))
+	if err != nil {
+		t.Fatalf("ler a linha do tempo da ficha %d: %v", characterID, err)
+	}
+	if started > 0 {
+		restartTimelineOf(t, s, characterID)
 	}
 }
 

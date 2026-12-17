@@ -16,6 +16,7 @@ func TestThePowerTheOriginPickedIsOwnedForEverything(t *testing.T) {
 		`UPDATE characters SET origin = 'capanga', originChoices = '["origin-capanga-poder-poder-de-combate-escolha"]' WHERE id = ?`, id); err != nil {
 		t.Fatalf("semear a origem: %v", err)
 	}
+	restartStartedTimelineOf(t, f.s, id)
 	seedPowerChoices(t, f.s, id, "[]", `{"origin-capanga-poder-poder-de-combate-escolha":["bloqueio-com-escudo"]}`)
 
 	// NA LISTA DE AÇÕES da aba, e não em qualquer lugar da página: o catálogo do Escolher
@@ -51,6 +52,7 @@ func capangaBarbarian(t *testing.T) (sceneFixture, int64) {
 		`UPDATE characters SET origin = 'capanga', originChoices = '[]' WHERE id = ?`, id); err != nil {
 		t.Fatalf("semear a origem: %v", err)
 	}
+	restartStartedTimelineOf(t, f.s, id)
 	if refusal := powerCommand(t, f, id, "origem/"+capangaPick, ""); refusal != "" {
 		t.Fatalf("marcar o benefício da Capanga: %q", refusal)
 	}

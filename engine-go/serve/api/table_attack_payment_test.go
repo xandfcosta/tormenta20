@@ -184,10 +184,10 @@ func knightProposesAndAssumesStances(t *testing.T) (sceneFixture, int64) {
 	if refusal := rollsFromTheActions(t, f, knight, "atacar/0", goblin); refusal != "" {
 		t.Fatalf("propor foi recusado: %q", refusal)
 	}
-	if refusal := assumes(t, f, knight, "postura-muralha"); refusal != "" {
+	if refusal := assumes(t, f, knight, "class.cavaleiro.postura-muralha-intransponivel"); refusal != "" {
 		t.Fatalf("a primeira postura cabe no movimento, e veio %q", refusal)
 	}
-	if refusal := assumes(t, f, knight, "postura-torre"); !strings.Contains(refusal, "não sobrou ação") {
+	if refusal := assumes(t, f, knight, "class.cavaleiro.postura-torre-inabalavel"); !strings.Contains(refusal, "não sobrou ação") {
 		t.Fatalf("a padrão já foi paga, e a segunda postura devia ser recusada; veio %q", refusal)
 	}
 	return f, knight
@@ -230,6 +230,7 @@ func boostingBarbarian(t *testing.T, mana int64) (sceneFixture, int64, string) {
 		"INSERT OR REPLACE INTO character_damage (characterId, hpDamage, mpSpent) VALUES (?, 0, ?)", barbaro, spent); err != nil {
 		t.Fatalf("gastar o PM da bancada: %v", err)
 	}
+	restartStartedTimelineOf(t, f.s, barbaro)
 	if got := mpOf(t, f.s, barbaro); got != mana {
 		t.Fatalf("a bancada pediu %d PM, e a ficha tem %d", mana, got)
 	}
@@ -468,7 +469,7 @@ func barbarianWithTheBloodPower(t *testing.T) (sceneFixture, int64, string) {
 
 func TestTheCheckRaisesTheBonusOfTheStanceAtTheProposal(t *testing.T) {
 	f, barbaro, goblin := barbarianWithTheBloodPower(t)
-	if refusal := powerCommand(t, f, barbaro, "postura/furia/entra", ""); refusal != "" {
+	if refusal := powerCommand(t, f, barbaro, "postura/class.barbaro.furia/entra", ""); refusal != "" {
 		t.Fatalf("entrar em fúria: %s", refusal)
 	}
 	criticalOnTheTable(t, f, barbaro, goblin)
@@ -483,7 +484,7 @@ func TestTheCheckRaisesTheBonusOfTheStanceAtTheProposal(t *testing.T) {
 func TestARageStartedAfterTheProposalDoesNotRaiseTheBonus(t *testing.T) {
 	f, barbaro, goblin := barbarianWithTheBloodPower(t)
 	criticalOnTheTable(t, f, barbaro, goblin)
-	if refusal := powerCommand(t, f, barbaro, "postura/furia/entra", ""); refusal != "" {
+	if refusal := powerCommand(t, f, barbaro, "postura/class.barbaro.furia/entra", ""); refusal != "" {
 		t.Fatalf("entrar em fúria depois de propor: %s", refusal)
 	}
 	if refusal := gmRefusal(t, f, "/ataque/confirmar"); refusal != "" {
@@ -498,7 +499,7 @@ func TestARageStartedAfterTheProposalDoesNotRaiseTheBonus(t *testing.T) {
 // mesmo que a fúria tenha acabado antes do ✓.
 func TestARageEndedBeforeTheCheckStillRaisesTheBonus(t *testing.T) {
 	f, barbaro, goblin := barbarianWithTheBloodPower(t)
-	if refusal := powerCommand(t, f, barbaro, "postura/furia/entra", ""); refusal != "" {
+	if refusal := powerCommand(t, f, barbaro, "postura/class.barbaro.furia/entra", ""); refusal != "" {
 		t.Fatalf("entrar em fúria: %s", refusal)
 	}
 	criticalOnTheTable(t, f, barbaro, goblin)
@@ -521,6 +522,7 @@ func seedTempMana(t *testing.T, f sceneFixture, id int64, amount int) {
 		id, modifiers, dbvalue.NowISO()); err != nil {
 		t.Fatalf("semear a poça: %v", err)
 	}
+	restartStartedTimelineOf(t, f.s, id)
 }
 
 func tempManaOf(t *testing.T, f sceneFixture, id int64) int {
@@ -562,6 +564,7 @@ func TestTheTemporaryPoolComesBackWithThePoolFull(t *testing.T) {
 		"UPDATE character_damage SET mpSpent = 0 WHERE characterId = ?", barbaro); err != nil {
 		t.Fatalf("encher o poço: %v", err)
 	}
+	restartTimelineOf(t, f.s, barbaro)
 	seedTempMana(t, f, barbaro, 2)
 	proposesWithTheBoost(t, f, barbaro, goblin)
 	gmCancels(t, f)

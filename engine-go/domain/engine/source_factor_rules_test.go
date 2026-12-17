@@ -17,7 +17,7 @@ import (
 // gastos dão +10, e não o dobro do ataque inteiro.
 func TestTheTitanicFuryDoublesTheFuryParcelAndNothingElse(t *testing.T) {
 	world := BookRuleset(primeBook(t))
-	furiaLigada := map[string]bool{FlagGroupID("furia"): true}
+	furiaLigada := map[string]bool{FlagGroupID("class.barbaro.furia"): true}
 	ataqueDe := func(ch Character, ligados map[string]bool) int {
 		efeitos := resolveInWorld(world.ActiveItemsFor(ch), ligados)
 		return StatFor(efeitos, ModifierTarget{K: "attack", Scope: RageScope}).Total

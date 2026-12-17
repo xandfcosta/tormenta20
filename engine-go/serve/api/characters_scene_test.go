@@ -35,6 +35,7 @@ func seedRaca(t *testing.T, s *Server, characterID int64, race string) {
 	if err != nil {
 		t.Fatalf("seed raça %q: %v", race, err)
 	}
+	restartStartedTimelineOf(t, s, characterID)
 }
 
 // ── a Defesa ─────────────────────────────────────────────────────────────────

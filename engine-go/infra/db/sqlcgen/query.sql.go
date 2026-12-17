@@ -766,6 +766,15 @@ func (q *Queries) DeleteOpenBoard(ctx context.Context, arg DeleteOpenBoardParams
 	return err
 }
 
+const deletePendingCharacterMigration = `-- name: DeletePendingCharacterMigration :exec
+DELETE FROM pending_character_migrations WHERE characterId = ?
+`
+
+func (q *Queries) DeletePendingCharacterMigration(ctx context.Context, characterid int64) error {
+	_, err := q.exec(ctx, q.deletePendingCharacterMigrationStmt, deletePendingCharacterMigration, characterid)
+	return err
+}
+
 const deleteSession = `-- name: DeleteSession :exec
 DELETE FROM sessions WHERE id = ?
 `
@@ -1453,28 +1462,6 @@ func (q *Queries) GetCharacterWildShapePrimal(ctx context.Context, characterid i
 		return nil, err
 	}
 	return items, nil
-}
-
-const getExpertiseMeta = `-- name: GetExpertiseMeta :one
-SELECT id, custom, trained FROM character_expertises WHERE characterId = ? AND name = ? LIMIT 1
-`
-
-type GetExpertiseMetaParams struct {
-	Characterid int64  `json:"characterid"`
-	Name        string `json:"name"`
-}
-
-type GetExpertiseMetaRow struct {
-	ID      int64 `json:"id"`
-	Custom  int64 `json:"custom"`
-	Trained int64 `json:"trained"`
-}
-
-func (q *Queries) GetExpertiseMeta(ctx context.Context, arg GetExpertiseMetaParams) (GetExpertiseMetaRow, error) {
-	row := q.queryRow(ctx, q.getExpertiseMetaStmt, getExpertiseMeta, arg.Characterid, arg.Name)
-	var i GetExpertiseMetaRow
-	err := row.Scan(&i.ID, &i.Custom, &i.Trained)
-	return i, err
 }
 
 const getItem = `-- name: GetItem :one
@@ -2955,14 +2942,14 @@ func (q *Queries) ListCharacterPowerUses(ctx context.Context, characterid int64)
 }
 
 const listCharacterStances = `-- name: ListCharacterStances :many
-SELECT flag, steps, pmPaid FROM character_stances
-WHERE characterId = ? ORDER BY flag
+SELECT powerId, steps, pmPaid FROM character_stances
+WHERE characterId = ? ORDER BY powerId
 `
 
 type ListCharacterStancesRow struct {
-	Flag   string `json:"flag"`
-	Steps  int64  `json:"steps"`
-	Pmpaid int64  `json:"pmpaid"`
+	Powerid string `json:"powerid"`
+	Steps   int64  `json:"steps"`
+	Pmpaid  int64  `json:"pmpaid"`
 }
 
 // O upsert SOMA em vez de escrever o total: quem chama diz "gastei mais um",
@@ -2977,7 +2964,7 @@ func (q *Queries) ListCharacterStances(ctx context.Context, characterid int64) (
 	items := []ListCharacterStancesRow{}
 	for rows.Next() {
 		var i ListCharacterStancesRow
-		if err := rows.Scan(&i.Flag, &i.Steps, &i.Pmpaid); err != nil {
+		if err := rows.Scan(&i.Powerid, &i.Steps, &i.Pmpaid); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -3100,85 +3087,6 @@ func (q *Queries) ListCharactersByOwner(ctx context.Context, ownerid int64) ([]C
 			&i.SourceCharacterId,
 			&i.CampaignId,
 		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listClassesByCharacter = `-- name: ListClassesByCharacter :many
-SELECT CAST(ref AS TEXT) AS className, COUNT(*) AS level FROM character_level_choices
-WHERE characterId = ? AND kind = 'class'
-GROUP BY ref ORDER BY MIN(COALESCE(level, 1000000)), MIN(id)
-`
-
-type ListClassesByCharacterRow struct {
-	Classname string `json:"classname"`
-	Level     int64  `json:"level"`
-}
-
-func (q *Queries) ListClassesByCharacter(ctx context.Context, characterid int64) ([]ListClassesByCharacterRow, error) {
-	rows, err := q.query(ctx, q.listClassesByCharacterStmt, listClassesByCharacter, characterid)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListClassesByCharacterRow{}
-	for rows.Next() {
-		var i ListClassesByCharacterRow
-		if err := rows.Scan(&i.Classname, &i.Level); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listClassesByCharacters = `-- name: ListClassesByCharacters :many
-SELECT characterId, CAST(ref AS TEXT) AS className, COUNT(*) AS level FROM character_level_choices
-WHERE characterId IN (/*SLICE:ids*/?) AND kind = 'class'
-GROUP BY characterId, ref ORDER BY characterId, MIN(COALESCE(level, 1000000)), MIN(id)
-`
-
-type ListClassesByCharactersRow struct {
-	Characterid int64  `json:"characterid"`
-	Classname   string `json:"classname"`
-	Level       int64  `json:"level"`
-}
-
-func (q *Queries) ListClassesByCharacters(ctx context.Context, ids []int64) ([]ListClassesByCharactersRow, error) {
-	query := listClassesByCharacters
-	var queryParams []interface{}
-	if len(ids) > 0 {
-		for _, v := range ids {
-			queryParams = append(queryParams, v)
-		}
-		query = strings.Replace(query, "/*SLICE:ids*/?", strings.Repeat(",?", len(ids))[1:], 1)
-	} else {
-		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
-	}
-	rows, err := q.query(ctx, nil, query, queryParams...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListClassesByCharactersRow{}
-	for rows.Next() {
-		var i ListClassesByCharactersRow
-		if err := rows.Scan(&i.Characterid, &i.Classname, &i.Level); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -4017,6 +3925,33 @@ func (q *Queries) ListOpenBoardsOfCampaign(ctx context.Context, campaignid int64
 	return items, nil
 }
 
+const listPendingCharacterMigrations = `-- name: ListPendingCharacterMigrations :many
+SELECT characterId FROM pending_character_migrations ORDER BY characterId ASC
+`
+
+func (q *Queries) ListPendingCharacterMigrations(ctx context.Context) ([]int64, error) {
+	rows, err := q.query(ctx, q.listPendingCharacterMigrationsStmt, listPendingCharacterMigrations)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var characterid int64
+		if err := rows.Scan(&characterid); err != nil {
+			return nil, err
+		}
+		items = append(items, characterid)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRacesByCharacter = `-- name: ListRacesByCharacter :many
 SELECT race FROM character_races WHERE characterId = ? ORDER BY id ASC
 `
@@ -4753,6 +4688,71 @@ func (q *Queries) TimelineFacts(ctx context.Context, timeline string) ([]Timelin
 	items := []TimelineFactsRow{}
 	for rows.Next() {
 		var i TimelineFactsRow
+		if err := rows.Scan(
+			&i.Position,
+			&i.Kind,
+			&i.Payload,
+			&i.Actorid,
+			&i.Recordedat,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const timelineFactsFromLastStart = `-- name: TimelineFactsFromLastStart :many
+SELECT t.position, t.kind, t.payload, t.actorId, t.recordedAt FROM facts t
+WHERE t.timeline = ?1 AND t.position >= COALESCE((
+  SELECT f.position FROM facts f
+  WHERE f.timeline = ?1 AND f.kind IN (/*SLICE:starts*/?)
+  ORDER BY f.position DESC LIMIT 1), 1)
+ORDER BY t.position
+`
+
+type TimelineFactsFromLastStartParams struct {
+	Timeline string   `json:"timeline"`
+	Starts   []string `json:"starts"`
+}
+
+type TimelineFactsFromLastStartRow struct {
+	Position   int64         `json:"position"`
+	Kind       string        `json:"kind"`
+	Payload    string        `json:"payload"`
+	Actorid    sql.NullInt64 `json:"actorid"`
+	Recordedat string        `json:"recordedat"`
+}
+
+// From the last fact whose kind carries the whole state (the start or a
+// portrait), or from position 1 when none is there. The inner read walks the
+// unique (timeline, position) index backwards and stops at the first match.
+func (q *Queries) TimelineFactsFromLastStart(ctx context.Context, arg TimelineFactsFromLastStartParams) ([]TimelineFactsFromLastStartRow, error) {
+	query := timelineFactsFromLastStart
+	var queryParams []interface{}
+	queryParams = append(queryParams, arg.Timeline)
+	if len(arg.Starts) > 0 {
+		for _, v := range arg.Starts {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:starts*/?", strings.Repeat(",?", len(arg.Starts))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:starts*/?", "NULL", 1)
+	}
+	rows, err := q.query(ctx, nil, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TimelineFactsFromLastStartRow{}
+	for rows.Next() {
+		var i TimelineFactsFromLastStartRow
 		if err := rows.Scan(
 			&i.Position,
 			&i.Kind,

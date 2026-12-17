@@ -82,6 +82,7 @@ func seedFighterWithMedallion(t *testing.T, s *Server, characterID int64) {
 	}); err != nil {
 		t.Fatalf("semear o medalhão: %v", err)
 	}
+	restartStartedTimelineOf(t, s, characterID)
 }
 
 // seedCampaignAmendment escreve a emenda direto na tabela: a tela do mestre que

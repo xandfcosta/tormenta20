@@ -19,6 +19,7 @@ func inCampaign(t *testing.T, f sceneFixture, id int64) {
 	if _, err := f.s.db.ExecContext(context.Background(), "UPDATE characters SET campaignId = ? WHERE id = ?", f.campaignID, id); err != nil {
 		t.Fatalf("pôr a ficha na campanha: %v", err)
 	}
+	restartStartedTimelineOf(t, f.s, id)
 }
 
 // seedsRule grava a regra ligada na campanha da bancada, sem passar pelo editor.
@@ -205,11 +206,11 @@ func TestAStanceConditionFollowsTheStance(t *testing.T) {
 	inCampaign(t, f, id)
 	seedPericia(t, f.s, id, "Luta", "strength", false)
 	before := lutaOf(t, f.s, id)
-	seedsRule(t, f, "Em fúria", `[{"kind":"stance","value":"furia"}]`, `{"kind":"adds","target":{"k":"expertise","name":"Luta"},"amount":1}`)
+	seedsRule(t, f, "Em fúria", `[{"kind":"stance","value":"class.barbaro.furia"}]`, `{"kind":"adds","target":{"k":"expertise","name":"Luta"},"amount":1}`)
 	if got := lutaOf(t, f.s, id); got != before {
 		t.Fatalf("fora da fúria, a regra deu %+d, e era %+d", got, before)
 	}
-	if refusal := powerCommand(t, f, id, "postura/furia/entra", ""); refusal != "" {
+	if refusal := powerCommand(t, f, id, "postura/class.barbaro.furia/entra", ""); refusal != "" {
 		t.Fatalf("entrar em fúria: %s", refusal)
 	}
 	now := lutaOf(t, f.s, id)

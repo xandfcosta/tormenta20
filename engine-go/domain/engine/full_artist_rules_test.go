@@ -33,7 +33,7 @@ func fullArtist() Character {
 
 func TestTheFullArtistHalvesTheBardAbilitiesUnderInspiration(t *testing.T) {
 	world := BookRuleset(primeBook(t))
-	inspired := map[string]bool{FlagGroupID("inspiracao"): true}
+	inspired := map[string]bool{FlagGroupID("class.bardo.inspiracao"): true}
 	if got := world.EffectsOf(fullArtist(), inspired).AbilityCostRules().Factor("Bardo"); got != (Ratio{Num: 1, Den: 2}) {
 		t.Errorf("o bardo 20 sob a Inspiração corta as habilidades de bardo por %+v; want a metade", got)
 	}
@@ -47,7 +47,7 @@ func TestTheFullArtistHalvesTheBardAbilitiesUnderInspiration(t *testing.T) {
 
 func TestTheFullArtistHalvesTheSpellsCastAsBard(t *testing.T) {
 	world := BookRuleset(primeBook(t))
-	inspired := map[string]bool{FlagGroupID("inspiracao"): true}
+	inspired := map[string]bool{FlagGroupID("class.bardo.inspiracao"): true}
 	asBard := SpellAt{Tradition: "arcana", Classes: []string{"Bardo"}}
 	if got := world.SpellPmCostFor(fullArtist(), 6, 0, inspired, asBard); got != 3 {
 		t.Errorf("a magia de 6 PM lançada como bardo, sob a Inspiração, saiu por %d; want 3", got)

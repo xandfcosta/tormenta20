@@ -45,7 +45,7 @@ func SpendManaKeepingReceipt(
 	ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs,
 	row sqlcgen.Character, amount int,
 ) (Pools, PoolReceipt, error) {
-	effects, err := q.ListActiveEffectsByCharacter(ctx, row.ID)
+	effects, err := activeEffectsOf(ctx, q, row.ID)
 	if err != nil {
 		return Pools{}, PoolReceipt{}, fmt.Errorf("ler as poças de PM da ficha %d: %w", row.ID, err)
 	}
@@ -78,7 +78,7 @@ func SpendLoadedMana(
 	if amount <= 0 {
 		return nil
 	}
-	effects, err := q.ListActiveEffectsByCharacter(ctx, dto.ID)
+	effects, err := activeEffectsOf(ctx, q, dto.ID)
 	if err != nil {
 		return fmt.Errorf("ler as poças de PM da ficha %d: %w", dto.ID, err)
 	}
@@ -109,7 +109,7 @@ func SpendLoadedMana(
 func DrainTempHpAndHit(
 	ctx context.Context, q *sqlcgen.Queries, characterID int64, hpCurrent int64, amount int,
 ) (DamagePlan, error) {
-	effects, err := q.ListActiveEffectsByCharacter(ctx, characterID)
+	effects, err := activeEffectsOf(ctx, q, characterID)
 	if err != nil {
 		return DamagePlan{}, err
 	}

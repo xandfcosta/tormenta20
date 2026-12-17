@@ -22,7 +22,21 @@ type PowerUseDTO struct {
 // StanceDTO é o que foi PAGO para entrar numa postura — não se ela está ligada.
 // Quem diz isso é o situacional de mesmo nome, na lista `conditionals`.
 type StanceDTO struct {
-	Flag   string `json:"flag"`
-	Steps  int64  `json:"steps"`
-	PmPaid int64  `json:"pmPaid"`
+	PowerID string `json:"powerId"`
+	Steps   int64  `json:"steps"`
+	PmPaid  int64  `json:"pmPaid"`
+}
+
+// StanceOn é o recibo da postura `powerID`, e se ela está em pé: a presença responde "está em pé?", e os
+// `Steps` do recibo respondem "valendo quantos degraus?". A troca de postura e a aba Poderes perguntam aqui, em
+// vez de cada uma reindexar a lista por um mapa; a lista fica, porque a ordem dela é a da tela e a do JSON.
+//
+//	if stance, standing := dto.StanceOn("class.barbaro.furia"); standing { bonus(stance.Steps) }
+func (c CharacterDTO) StanceOn(powerID string) (StanceDTO, bool) {
+	for _, stance := range c.Stances {
+		if stance.PowerID == powerID {
+			return stance, true
+		}
+	}
+	return StanceDTO{}, false
 }

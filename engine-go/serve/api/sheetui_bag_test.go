@@ -107,6 +107,7 @@ func itemSemeia(t *testing.T, f sceneFixture, id int64, catalog, name string, eq
 	if err != nil {
 		t.Fatalf("semear o item %q: %v", name, err)
 	}
+	restartStartedTimelineOf(t, f.s, id)
 	return item.ID
 }
 
@@ -451,11 +452,7 @@ func TestTheGridFiltersBySearchAndByCategory(t *testing.T) {
 func seedTibar(t *testing.T, f sceneFixture, id int64, tibar float64) {
 	t.Helper()
 	err := f.s.gestureTx.Do(context.Background(), "semear o dinheiro", func(ctx context.Context) error {
-		row, err := f.s.gestureTx.Queries(ctx).GetCharacter(ctx, id)
-		if err != nil {
-			return err
-		}
-		return sheet.SetTibar(ctx, f.s.gestureTx.Queries(ctx), row, tibar)
+		return sheet.SetTibar(ctx, f.s.gestureTx.Queries(ctx), id, tibar)
 	})
 	if err != nil {
 		t.Fatalf("semear o dinheiro: %v", err)

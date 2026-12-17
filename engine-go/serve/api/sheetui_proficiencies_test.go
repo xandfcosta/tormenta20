@@ -44,6 +44,7 @@ func saveHand(t *testing.T, f sceneFixture, id int64, blob string) {
 	if err != nil {
 		t.Fatalf("gravar %q: %v", blob, err)
 	}
+	restartStartedTimelineOf(t, f.s, id)
 }
 
 // A TABELA DO LIVRO CHEGA NA TELA, e a linha diz DE ONDE vem.
@@ -231,7 +232,7 @@ func TestNoSheetWriteAcceptsAStranger(t *testing.T) {
 		"cond":   "caido",
 		"magia":  "armadura-arcana",
 		"efeito": "1",
-		"flag":   "furia",
+		"flag":   "estilo-de-duas-armas",
 		// Os da Mochila.
 		"item":     "1",
 		"slot":     "vested",

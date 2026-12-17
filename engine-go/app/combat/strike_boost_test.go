@@ -92,8 +92,8 @@ func TestTheBoostedCardRollsAndTheProvisionalCarriesTheCost(t *testing.T) {
 func TestTheProposalCarriesTheStancesOfBothSides(t *testing.T) {
 	table := aTable(t)
 	strike := NewStrike(sheetDouble{
-		"heroi": {EntryID: "heroi", Label: "Arwen", Weapons: []engine.WeaponCard{aLongsword()}, Stances: []string{"furia"}},
-		"ogro":  {EntryID: "ogro", Label: "Ogro", Defense: 10, Stances: []string{"postura-foco-de-batalha"}},
+		"heroi": {EntryID: "heroi", Label: "Arwen", Weapons: []engine.WeaponCard{aLongsword()}, Stances: []string{"class.barbaro.furia"}},
+		"ogro":  {EntryID: "ogro", Label: "Ogro", Defense: 10, Stances: []string{"class.cavaleiro.postura-foco-de-batalha"}},
 	}, table, semTabuleiro{}, fixedDie(4))
 
 	for _, maneuver := range []string{"", "derrubar"} {
@@ -104,7 +104,7 @@ func TestTheProposalCarriesTheStancesOfBothSides(t *testing.T) {
 		if err != nil {
 			t.Fatalf("propor %q: %v", maneuver, err)
 		}
-		if !slices.Equal(out.AttackerStances, []string{"furia"}) || !slices.Equal(out.TargetStances, []string{"postura-foco-de-batalha"}) {
+		if !slices.Equal(out.AttackerStances, []string{"class.barbaro.furia"}) || !slices.Equal(out.TargetStances, []string{"class.cavaleiro.postura-foco-de-batalha"}) {
 			t.Errorf("%q saiu com as posturas %v e %v", maneuver, out.AttackerStances, out.TargetStances)
 		}
 		table.state.PendingAttack = nil

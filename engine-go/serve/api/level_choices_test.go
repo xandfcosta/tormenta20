@@ -103,6 +103,14 @@ func TestTheBootSituatesMigratedChoicesAndKeepsThemEstimated(t *testing.T) {
 	); err != nil {
 		t.Fatalf("simular a migração: %v", err)
 	}
+	// A migração marca a ficha, e o boot grava como ela ficou antes de situar: é por aí que a ficha refeita, que é
+	// o que a situação lê, vê o que a migração escreveu.
+	if _, err := f.s.db.ExecContext(ctx, `INSERT INTO pending_character_migrations (characterId) VALUES (?)`, id); err != nil {
+		t.Fatalf("marcar a ficha migrada: %v", err)
+	}
+	if err := f.s.RecordPendingMigrations(ctx); err != nil {
+		t.Fatalf("gravar a ficha migrada: %v", err)
+	}
 	if err := f.s.SyncLevelChoices(ctx); err != nil {
 		t.Fatalf("situar: %v", err)
 	}

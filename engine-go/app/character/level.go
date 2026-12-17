@@ -32,7 +32,7 @@ import (
 func (p Plays) LevelClass(
 	ctx context.Context, row sqlcgen.Character, class string, level int64,
 ) error {
-	dto, err := sheet.Load(ctx, p.gestureTx.Queries(ctx), p.catalogs, row)
+	dto, err := sheet.LoadRebuilt(ctx, p.gestureTx.Queries(ctx), p.catalogs, row.ID)
 	if err != nil {
 		return err
 	}

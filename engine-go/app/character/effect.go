@@ -100,7 +100,11 @@ func (p Plays) GrantAmount(ctx context.Context, row sqlcgen.Character, grant boo
 	if p.catalogs == nil {
 		return 0, false
 	}
-	computed, err := sheet.LoadAndCompute(ctx, p.gestureTx.Queries(ctx), p.catalogs, row)
+	dto, err := sheet.LoadRebuilt(ctx, p.gestureTx.Queries(ctx), p.catalogs, row.ID)
+	if err != nil {
+		return 0, false
+	}
+	computed, err := sheet.Compute(dto)
 	if err != nil {
 		return 0, false
 	}
@@ -122,7 +126,11 @@ func (p Plays) TempHpAmount(ctx context.Context, row sqlcgen.Character, attribut
 	if p.catalogs == nil {
 		return 0, false
 	}
-	computed, err := sheet.LoadAndCompute(ctx, p.gestureTx.Queries(ctx), p.catalogs, row)
+	dto, err := sheet.LoadRebuilt(ctx, p.gestureTx.Queries(ctx), p.catalogs, row.ID)
+	if err != nil {
+		return 0, false
+	}
+	computed, err := sheet.Compute(dto)
 	if err != nil {
 		return 0, false
 	}

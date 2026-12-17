@@ -78,7 +78,7 @@ func Routes(r chi.Router, s Scene) {
 	r.Post("/personagens/{id}/efeitos/aplica/{magia}", s.sheetCommand(applySpellBuff))
 	r.Post("/personagens/{id}/efeitos/encerra/{efeito}", s.sheetCommand(endAppliedEffect))
 	r.Post("/personagens/{id}/efeitos/vez/{efeito}", s.sheetCommand(rollTurnFromSheet))
-	r.Post("/personagens/{id}/efeitos/postura/{flag}", s.sheetCommand(endStance))
+	r.Post("/personagens/{id}/efeitos/postura/{poder}", s.sheetCommand(endStance))
 	r.Post("/personagens/{id}/efeitos/declaracao/{flag}", s.sheetCommand(endDeclaration))
 	r.Post("/personagens/{id}/declara/{flag}", s.sheetCommand(declares))
 	r.Post("/personagens/{id}/efeitos/forma-selvagem", s.sheetCommand(leaveWildShape))
@@ -121,7 +121,7 @@ func Routes(r chi.Router, s Scene) {
 	// OS PODERES.
 	r.Post("/personagens/{id}/poderes/usa/{poder}", s.sheetCommand(usePower))
 	r.Post("/personagens/{id}/poderes/renda/{poder}", s.sheetCommand(receiveTheIncome))
-	r.Post("/personagens/{id}/poderes/postura/{flag}/entra", s.sheetCommand(enterStance))
+	r.Post("/personagens/{id}/poderes/postura/{poder}/entra", s.sheetCommand(enterStance))
 	r.Post("/personagens/{id}/poderes/forma-selvagem", s.sheetCommand(takeWildShape))
 	r.Post("/personagens/{id}/poderes/monta/{parceiro}", s.sheetCommand(mountsThePartner))
 	// AS ESCOLHAS do diálogo.
@@ -357,7 +357,7 @@ func sacrificesThePartner(s Scene, r *http.Request, row sqlcgen.Character, _ Sig
 	if err != nil {
 		return err
 	}
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}
@@ -451,7 +451,7 @@ func mudaONivel(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) erro
 	if err != nil {
 		return fmt.Errorf("classe %q não é um nome válido", chi.URLParam(r, "classe"))
 	}
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}

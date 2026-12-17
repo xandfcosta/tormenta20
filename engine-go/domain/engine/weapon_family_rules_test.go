@@ -40,7 +40,7 @@ func barbarian(powers string, ids ...string) Character {
 // Savana, "você aplica o bônus em ataque e dano também a armas de arremesso" (p42) — e só a elas.
 func TestTheFuryIsMeleeAndTheSavannaFuryReachesThrowing(t *testing.T) {
 	world := BookRuleset(primeBook(t))
-	rage := map[string]bool{FlagGroupID("furia"): true}
+	rage := map[string]bool{FlagGroupID("class.barbaro.furia"): true}
 	for _, c := range []struct {
 		why, powers, weapon string
 		thrown              bool
@@ -156,7 +156,7 @@ func TestTheSheetMeleeAttackCarriesTheFuryAndTheRangedDoesNot(t *testing.T) {
 	world := BookRuleset(primeBook(t))
 	ch := barbarian(`[]`, "machado-batalha")
 	calm := world.ComputeSheet(ch, nil)
-	furious := world.ComputeSheet(ch, map[string]bool{FlagGroupID("furia"): true})
+	furious := world.ComputeSheet(ch, map[string]bool{FlagGroupID("class.barbaro.furia"): true})
 	if got := furious.AttackMelee.Total - calm.AttackMelee.Total; got != 2 {
 		t.Errorf("a Fúria subiu o ataque corpo a corpo da ficha em %d; want 2", got)
 	}

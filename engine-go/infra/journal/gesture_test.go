@@ -76,7 +76,7 @@ func TestTheSecondGestureReusesTheOpenTransaction(t *testing.T) {
 		}
 		return inGesture(ctx, b.database, b.q, "de dentro", func(ctx context.Context, _ *sqlcgen.Queries) error {
 			_, err := connOf(ctx, b.database).ExecContext(ctx,
-				`INSERT INTO character_stances (characterId, flag) VALUES (?, 'defensiva')`, b.character)
+				`INSERT INTO character_stances (characterId, powerId) VALUES (?, 'defensiva')`, b.character)
 			return err
 		})
 	})

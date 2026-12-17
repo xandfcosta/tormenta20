@@ -40,7 +40,7 @@ func pickDevotion(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) er
 // perder um poder sem pedir.
 func pickGrantedPower(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
 	power := pathParam(r, "poder")
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}

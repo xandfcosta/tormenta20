@@ -26,11 +26,7 @@ func TestTheSheetFromBeforeTheJournalGetsItsGenesisAtBoot(t *testing.T) {
 		t.Fatal(err)
 	}
 	inGesture := func(ctx context.Context) error {
-		row, err := f.s.gestureTx.Queries(ctx).GetCharacter(ctx, id)
-		if err != nil {
-			return err
-		}
-		return sheet.SetTibar(ctx, f.s.gestureTx.Queries(ctx), row, 10)
+		return sheet.SetTibar(ctx, f.s.gestureTx.Queries(ctx), id, 10)
 	}
 	err = f.s.gestureTx.Do(ctx, "receber antes da gênese", inGesture)
 	if err == nil || !strings.Contains(err.Error(), "não tem linha do tempo") {

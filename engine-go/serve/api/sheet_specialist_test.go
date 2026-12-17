@@ -137,6 +137,7 @@ func TestTheSheetDoesNotLeaveTheSpecialistChoice(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("semear o ofício: %v", err)
 	}
+	restartStartedTimelineOf(t, f.s, id)
 	if refusal := sheetPost(t, f, id, fmt.Sprintf("/itens/%d/equipa/vested", earrings), ""); refusal != "" {
 		t.Fatalf("vestir os brincos: %q", refusal)
 	}

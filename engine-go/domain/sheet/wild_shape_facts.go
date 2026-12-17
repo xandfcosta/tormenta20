@@ -2,7 +2,6 @@ package sheet
 
 import (
 	"context"
-	"fmt"
 
 	"t20engine/domain/engine"
 	"t20engine/infra/db"
@@ -84,12 +83,13 @@ func TakeWildShape(ctx context.Context, q *sqlcgen.Queries, characterID int64, s
 
 // LeaveWildShape volta o druida ao normal. Fora da forma, não há o que desfazer.
 func LeaveWildShape(ctx context.Context, q *sqlcgen.Queries, characterID int64) error {
-	shape, err := q.GetCharacterWildShape(ctx, characterID)
+	state, err := loadCharacterState(ctx, q, characterID)
 	if err != nil {
-		return fmt.Errorf("ler a forma selvagem da ficha %d: %w", characterID, err)
+		return err
 	}
-	if len(shape) == 0 {
-		return nil
+	shape, err := state.WildShapes()
+	if err != nil || len(shape) == 0 {
+		return err
 	}
-	return recordCharacterFacts(ctx, q, characterID, WildShapeLeft{})
+	return recordCharacterFacts(ctx, q, state.ID, WildShapeLeft{})
 }

@@ -82,6 +82,7 @@ func TestUnarmedStyleSwitchesTheDamageTypeWithoutPenalty(t *testing.T) {
 	if _, err := f.s.db.ExecContext(t.Context(), "UPDATE character_items SET equipped = NULL WHERE characterId = ?", f.charID); err != nil {
 		t.Fatalf("guardar a espada: %v", err)
 	}
+	restartStartedTimelineOf(t, f.s, f.charID)
 	rollNu, totalNu, _, _ = propoeGolpe(t, f, goblin, "")
 	rollTrocado, totalTrocado, _, _ = propoeGolpe(t, f, goblin, "/trocando")
 	if totalTrocado-rollTrocado != totalNu-rollNu {

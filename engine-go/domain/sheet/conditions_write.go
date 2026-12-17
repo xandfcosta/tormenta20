@@ -2,7 +2,6 @@ package sheet
 
 import (
 	"context"
-	"fmt"
 	"slices"
 
 	"t20engine/domain/engine"
@@ -32,9 +31,13 @@ func ChangeConditions(ctx context.Context, q *sqlcgen.Queries, characterID int64
 	if len(mark) == 0 && len(unmark) == 0 {
 		return nil
 	}
-	current, err := q.ListCharacterActiveConditions(ctx, characterID)
+	state, err := loadCharacterState(ctx, q, characterID)
 	if err != nil {
-		return fmt.Errorf("ler as condições da ficha %d: %w", characterID, err)
+		return err
+	}
+	current, err := state.ActiveConditions()
+	if err != nil {
+		return err
 	}
 	// O FATO É SÓ O QUE MUDA: pôr a que já está e tirar a que não está não aconteceram no jogo.
 	var facts []characterFact
@@ -53,13 +56,13 @@ func ChangeConditions(ctx context.Context, q *sqlcgen.Queries, characterID int64
 		}
 	}
 	if engine.IsUnconscious(entered) {
-		shape, err := q.GetCharacterWildShape(ctx, characterID)
+		shape, err := state.WildShapes()
 		if err != nil {
-			return fmt.Errorf("ler a forma selvagem da ficha %d, que caiu inconsciente: %w", characterID, err)
+			return err
 		}
 		if len(shape) > 0 {
 			facts = append(facts, WildShapeReverted{})
 		}
 	}
-	return recordCharacterFacts(ctx, q, characterID, facts...)
+	return recordCharacterFacts(ctx, q, state.ID, facts...)
 }

@@ -181,7 +181,7 @@ func TestATempHpPoolDoesNotWipeTheOneAlreadyThere(t *testing.T) {
 	if rec := effect(t, f, id, "aplica/campo-de-forca"); rec.Code != http.StatusOK {
 		t.Fatalf("aplicar o Campo de Força devolveu %d", rec.Code)
 	}
-	if refusal := powerCommand(t, f, id, "postura/furia/entra", `{"stance_degrees":0}`); refusal != "" {
+	if refusal := powerCommand(t, f, id, "postura/class.barbaro.furia/entra", `{"stance_degrees":0}`); refusal != "" {
 		t.Fatalf("entrar na Fúria foi recusado: %q", refusal)
 	}
 
@@ -299,7 +299,7 @@ func TestTheBreakdownDoesNotEchoTheSourceName(t *testing.T) {
 // condicional que a ficha dele já oferece; a Fúria custa PM e se entra pelos
 // Poderes.
 //
-// MEDIDO antes do conserto: um POST com `{"conditional":"flag:furia"}` dava +3
+// MEDIDO antes do conserto: um POST com `{"conditional":"flag:class.barbaro.furia"}` dava +3
 // em ataque e dano, com o PM INTACTO e sem linha de postura gravada. A tela
 // nunca ofereceu esse interruptor — ela exclui as posturas da lista —, e é
 // exatamente por isso que o caso existe: esconder na tela é UX, e a fronteira é
@@ -314,7 +314,7 @@ func TestThePlayerCannotEnterAStanceThroughTheSituationalSwitch(t *testing.T) {
 	before := combatNumbersOf(t, f, id)
 
 	target := fmt.Sprintf("/personagens/%d/efeitos/situacao?tab=abilities", id)
-	resp := f.requests(t, f.player, http.MethodPost, target, `{"conditional":"flag:furia"}`)
+	resp := f.requests(t, f.player, http.MethodPost, target, `{"conditional":"flag:class.barbaro.furia"}`)
 	if resp.Code != http.StatusOK {
 		t.Fatalf("o comando respondeu %d — a cena tem de voltar 200 com a recusa dentro", resp.Code)
 	}

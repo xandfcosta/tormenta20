@@ -54,6 +54,7 @@ func TestShoutingOrdersPaysUpToTheCharisma(t *testing.T) {
 	if _, err := f.s.db.ExecContext(context.Background(), "UPDATE characters SET charisma = 3 WHERE id = ?", id); err != nil {
 		t.Fatal(err)
 	}
+	restartStartedTimelineOf(t, f.s, id)
 
 	before := pm(t, f, id)
 	if refusal := powerCommand(t, f, id, "usa/class.nobre.gritar-ordens", `{"stance_degrees":3}`); refusal == "" {

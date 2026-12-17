@@ -44,6 +44,27 @@ func (p Plays) RecordMissingGeneses(ctx context.Context) error {
 	return nil
 }
 
+// RecordPendingMigrations grava a ficha inteira de cada ficha que uma migração de dados marcou, como ela ficou, e
+// apaga a marca no mesmo gesto (ver GLOSSARY, **migração da ficha**). Roda no boot, DEPOIS da gênese das fichas sem
+// linha do tempo e ANTES da situação das escolhas, que decide sobre a ficha refeita; sem marca, não grava nada.
+func (p Plays) RecordPendingMigrations(ctx context.Context) error {
+	ids, err := p.gestureTx.Queries(ctx).ListPendingCharacterMigrations(ctx)
+	if err != nil {
+		return fmt.Errorf("listar as fichas migradas: %w", err)
+	}
+	for _, id := range ids {
+		if err := p.inTx(ctx, "gravar a migração da ficha", func(ctx context.Context, q *sqlcgen.Queries) error {
+			if err := sheet.RecordMigration(ctx, q, id); err != nil {
+				return err
+			}
+			return q.DeletePendingCharacterMigration(ctx, id)
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // SyncAllLevelChoices situa as escolhas de toda ficha. Roda no boot, porque a migração não
 // tem como fazer isto: a conta precisa do catálogo, que não mora em SQL. Refazer é seguro, e
 // é o que leva uma correção do catálogo às automáticas guardadas.

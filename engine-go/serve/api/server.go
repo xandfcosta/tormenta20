@@ -90,6 +90,12 @@ type Server struct {
 // SQLite recria `-wal`/`-shm` depois do `RemoveAll`, e a mensagem fala da
 // LIMPEZA e não do defeito. Trabalho novo em goroutine traz o contador de volta.
 
+// RecordPendingMigrations grava as fichas que uma migração de dados marcou. Ver
+// `character.RecordPendingMigrations`.
+func (s *Server) RecordPendingMigrations(ctx context.Context) error {
+	return s.characterPlays().RecordPendingMigrations(ctx)
+}
+
 // RecordMissingGeneses grava a gênese das fichas de antes do diário. Ver `character.RecordMissingGeneses`.
 func (s *Server) RecordMissingGeneses(ctx context.Context) error {
 	return s.characterPlays().RecordMissingGeneses(ctx)

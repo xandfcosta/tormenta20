@@ -27,6 +27,7 @@ func shapedCaster(t *testing.T, powers string, items ...string) (sceneFixture, i
 		"INSERT INTO character_wild_shape (characterId, form, tier, damageType, movement, pmPaid) VALUES (?, 'feroz', 'normal', 'corte', '', 3)", id); err != nil {
 		t.Fatalf("pôr o druida na forma: %v", err)
 	}
+	restartStartedTimelineOf(t, f.s, id)
 	return f, id
 }
 

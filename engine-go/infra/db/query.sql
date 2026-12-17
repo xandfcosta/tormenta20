@@ -45,11 +45,6 @@ SELECT EXISTS (
 -- name: ListRacesByCharacter :many
 SELECT race FROM character_races WHERE characterId = ? ORDER BY id ASC;
 
--- name: ListClassesByCharacter :many
-SELECT CAST(ref AS TEXT) AS className, COUNT(*) AS level FROM character_level_choices
-WHERE characterId = ? AND kind = 'class'
-GROUP BY ref ORDER BY MIN(COALESCE(level, 1000000)), MIN(id);
-
 -- name: ListExpertisesByCharacter :many
 SELECT name, attribute, trained, custom FROM character_expertises WHERE characterId = ? ORDER BY name ASC;
 
@@ -105,11 +100,6 @@ SELECT * FROM characters WHERE id IN (sqlc.slice('ids'));
 SELECT characterId, race FROM character_races
 WHERE characterId IN (sqlc.slice('ids')) ORDER BY id ASC;
 
--- name: ListClassesByCharacters :many
-SELECT characterId, CAST(ref AS TEXT) AS className, COUNT(*) AS level FROM character_level_choices
-WHERE characterId IN (sqlc.slice('ids')) AND kind = 'class'
-GROUP BY characterId, ref ORDER BY characterId, MIN(COALESCE(level, 1000000)), MIN(id);
-
 -- name: ListItemsByCharacters :many
 SELECT characterId, id, catalogId, name, quantity, slots, equipped, improvements, material
 FROM character_items WHERE characterId IN (sqlc.slice('ids')) ORDER BY id ASC;
@@ -160,9 +150,6 @@ WHERE characterId = ? ORDER BY conditionId;
 -- condition moves an attribute, the PV or the PM.
 SELECT characterId, conditionId FROM character_active_conditions
 WHERE characterId IN (sqlc.slice('ids')) ORDER BY characterId, conditionId;
-
--- name: GetExpertiseMeta :one
-SELECT id, custom, trained FROM character_expertises WHERE characterId = ? AND name = ? LIMIT 1;
 
 -- name: CreateExpertise :one
 INSERT INTO character_expertises (characterId, name, attribute, trained, custom)
@@ -230,6 +217,12 @@ SELECT * FROM character_level_choices WHERE characterId IN (sqlc.slice('ids')) O
 SELECT id FROM characters
 WHERE id NOT IN (SELECT characterId FROM facts WHERE characterId IS NOT NULL)
 ORDER BY id ASC;
+
+-- name: ListPendingCharacterMigrations :many
+SELECT characterId FROM pending_character_migrations ORDER BY characterId ASC;
+
+-- name: DeletePendingCharacterMigration :exec
+DELETE FROM pending_character_migrations WHERE characterId = ?;
 
 -- name: ListCharacterIDs :many
 SELECT id FROM characters ORDER BY id ASC;
@@ -655,8 +648,8 @@ WHERE characterId = ? ORDER BY powerId, scope;
 -- nunca "agora sao tres". Mandar o total deixaria dois cliques rapidos gravarem
 -- o mesmo numero e perderem um uso.
 -- name: ListCharacterStances :many
-SELECT flag, steps, pmPaid FROM character_stances
-WHERE characterId = ? ORDER BY flag;
+SELECT powerId, steps, pmPaid FROM character_stances
+WHERE characterId = ? ORDER BY powerId;
 
 -- name: GetCharacterWildShape :many
 -- :many e nao :one para a ausencia ser lista vazia, e nao erro: fora da forma e o caso comum.
@@ -876,3 +869,14 @@ SELECT CAST(COALESCE(MAX(position), 0) AS INTEGER) AS head FROM facts WHERE time
 
 -- name: TimelineFacts :many
 SELECT position, kind, payload, actorId, recordedAt FROM facts WHERE timeline = ? ORDER BY position;
+
+-- name: TimelineFactsFromLastStart :many
+-- From the last fact whose kind carries the whole state (the start or a
+-- portrait), or from position 1 when none is there. The inner read walks the
+-- unique (timeline, position) index backwards and stops at the first match.
+SELECT t.position, t.kind, t.payload, t.actorId, t.recordedAt FROM facts t
+WHERE t.timeline = sqlc.arg(timeline) AND t.position >= COALESCE((
+  SELECT f.position FROM facts f
+  WHERE f.timeline = sqlc.arg(timeline) AND f.kind IN (sqlc.slice(starts))
+  ORDER BY f.position DESC LIMIT 1), 1)
+ORDER BY t.position;

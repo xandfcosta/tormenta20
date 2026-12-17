@@ -618,7 +618,7 @@
           "bonusType": "morale",
           "condition": {
             "c": "flagOn",
-            "flag": "furia",
+            "flag": "class.barbaro.furia",
             "label": "Em Fúria"
           }
         },
@@ -631,7 +631,7 @@
           "bonusType": "morale",
           "condition": {
             "c": "flagOn",
-            "flag": "furia",
+            "flag": "class.barbaro.furia",
             "label": "Em Fúria"
           }
         }
@@ -1011,7 +1011,7 @@
         }
       },
       {
-        "term": "class.barbaro.furia::attack:rage::::flagOn///furia",
+        "term": "class.barbaro.furia::attack:rage::::flagOn///class.barbaro.furia",
         "sourceId": "class.barbaro.furia",
         "source": "Fúria",
         "bonusType": "morale",
@@ -1021,10 +1021,10 @@
           "k": "attack",
           "scope": "rage"
         },
-        "flag": "furia"
+        "flag": "class.barbaro.furia"
       },
       {
-        "term": "class.barbaro.furia::damage:rage::::flagOn///furia",
+        "term": "class.barbaro.furia::damage:rage::::flagOn///class.barbaro.furia",
         "sourceId": "class.barbaro.furia",
         "source": "Fúria",
         "bonusType": "morale",
@@ -1034,7 +1034,7 @@
           "k": "damage",
           "scope": "rage"
         },
-        "flag": "furia"
+        "flag": "class.barbaro.furia"
       }
     ]
   },
@@ -1625,8 +1625,8 @@
     "autoFailExpertises": []
   },
   "activeConditionals": [
-    "class.barbaro.furia::attack:rage::::flagOn///furia",
-    "class.barbaro.furia::damage:rage::::flagOn///furia",
+    "class.barbaro.furia::attack:rage::::flagOn///class.barbaro.furia",
+    "class.barbaro.furia::damage:rage::::flagOn///class.barbaro.furia",
     "lefou::resistance::::against//lefeu e a Tormenta/"
   ],
   "sheetWithConditionals": {

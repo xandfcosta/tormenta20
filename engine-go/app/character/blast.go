@@ -25,7 +25,7 @@ type Blast struct {
 //
 //	plays.RollsTheBlast(ctx, row, 7, nil) // a bola de fogo da espada (item 7), com os 6d6 rolados no app
 func (p Plays) RollsTheBlast(ctx context.Context, row sqlcgen.Character, itemID int64, fromTheTable *int) (Blast, error) {
-	dto, err := sheet.Load(ctx, p.gestureTx.Queries(ctx), p.catalogs, row)
+	dto, err := sheet.LoadRebuilt(ctx, p.gestureTx.Queries(ctx), p.catalogs, row.ID)
 	if err != nil {
 		return Blast{}, fmt.Errorf("carregar a ficha de %s: %w", row.Name, err)
 	}

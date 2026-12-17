@@ -190,7 +190,7 @@ func (p Plays) conditionTarget(ctx context.Context, row sqlcgen.Character) (engi
 		nature := book.CharacterNature(races[0], int(row.Intelligence))
 		who.Immunities = engine.ImmunitiesOfCreature(nature.Kind, nature.Intelligence)
 	}
-	dto, err := sheet.Load(ctx, p.gestureTx.Queries(ctx), p.catalogs, row)
+	dto, err := sheet.LoadRebuilt(ctx, p.gestureTx.Queries(ctx), p.catalogs, row.ID)
 	if err != nil {
 		return who, fmt.Errorf("montar a ficha %d: %w", row.ID, err)
 	}

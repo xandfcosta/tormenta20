@@ -22,7 +22,7 @@ func stoppedByTheTower() []Modifier {
 		Target:    ModifierTarget{K: "displacement"},
 		Factor:    &Ratio{Num: 0, Den: 1},
 		BonusType: "untyped",
-		Condition: &ModifierCondition{C: "flagOn", Flag: "postura-torre"},
+		Condition: &ModifierCondition{C: "flagOn", Flag: "class.cavaleiro.postura-torre-inabalavel"},
 	}}
 }
 
@@ -42,7 +42,7 @@ func TestTheFactorOfASwitchedOnConditionalMultiplies(t *testing.T) {
 		t.Fatalf("o condicional não saiu para o opt-in: %d", len(base.Conditional))
 	}
 
-	ligado := resolveInWorld(wornItemWith(stoppedByTheTower()), map[string]bool{FlagGroupID("postura-torre"): true})
+	ligado := resolveInWorld(wornItemWith(stoppedByTheTower()), map[string]bool{FlagGroupID("class.cavaleiro.postura-torre-inabalavel"): true})
 	factor, has := ligado.Factors[targetKey(ModifierTarget{K: "displacement"})]
 	if !has {
 		t.Fatal("a postura ligada não trouxe o fator: o deslocamento não é zerado")

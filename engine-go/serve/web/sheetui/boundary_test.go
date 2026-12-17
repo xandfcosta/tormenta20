@@ -58,7 +58,7 @@ var permitidos = map[string]bool{
 // O `catalog` está na lista, e a linha é entre LEITURA CRUA e ACESSOR TIPADO.
 //
 // `Resource(…)` não entra: quem lê o catálogo cru é o `domain/book`, e as
-// leituras que existiam aqui viraram `book.ClassPowerFlags`,
+// leituras que existiam aqui viraram `book.ClassPowersWithModifiers`,
 // `book.PowersThatTeachSpells` e `book.Activations`.
 //
 // A produção desta cena não o importa mais: a magia é o `book.Spell`. Quem fica

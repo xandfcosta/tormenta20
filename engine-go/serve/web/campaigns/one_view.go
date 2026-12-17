@@ -16,6 +16,7 @@ import (
 	"t20engine/serve/web/routes"
 	"t20engine/serve/web/ui"
 
+	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -324,13 +325,15 @@ func (s Scene) classesOf(ctx context.Context, members []sqlcgen.ListMembersRow) 
 	for _, m := range members {
 		ids = append(ids, m.Characterid)
 	}
-	rows, err := s.deps.GestureTx().Queries(ctx).ListClassesByCharacters(ctx, ids)
+	classes, err := sheet.ClassesOfMany(ctx, s.deps.GestureTx().Queries(ctx), ids)
 	if err != nil {
 		return nil, err
 	}
 	byHero := map[int64][]string{}
-	for _, c := range rows {
-		byHero[c.Characterid] = append(byHero[c.Characterid], c.Classname+" "+strconv.FormatInt(c.Level, 10))
+	for id, ofHero := range classes {
+		for _, c := range ofHero {
+			byHero[id] = append(byHero[id], c.ClassName+" "+strconv.FormatInt(c.Level, 10))
+		}
 	}
 	return byHero, nil
 }

@@ -972,9 +972,9 @@
     "kind": "stance-entered",
     "recordedAt": "2026-12-01T12:05:00.000Z",
     "payload": {
-      "flag": "furia",
       "steps": 1,
-      "pmPaid": 2
+      "pmPaid": 2,
+      "powerId": "class.barbaro.furia"
     },
     "after": {
       "active_effects": [
@@ -997,7 +997,7 @@
       "character_conditionals": [
         {
           "characterId": 7,
-          "conditionalId": "flag:furia"
+          "conditionalId": "flag:class.barbaro.furia"
         }
       ],
       "character_power_uses": [
@@ -1011,8 +1011,8 @@
       "character_stances": [
         {
           "characterId": 7,
-          "flag": "furia",
           "pmPaid": 2,
+          "powerId": "class.barbaro.furia",
           "steps": 1
         }
       ],
@@ -1029,7 +1029,7 @@
     "kind": "stance-left",
     "recordedAt": "2026-12-01T12:06:00.000Z",
     "payload": {
-      "flag": "furia"
+      "powerId": "class.barbaro.furia"
     },
     "after": {
       "active_effects": [
@@ -1070,9 +1070,9 @@
     "kind": "stance-entered",
     "recordedAt": "2026-12-01T12:07:00.000Z",
     "payload": {
-      "flag": "guarda",
       "steps": 0,
-      "pmPaid": 0
+      "pmPaid": 0,
+      "powerId": "guarda"
     },
     "after": {
       "active_effects": [
@@ -1109,8 +1109,8 @@
       "character_stances": [
         {
           "characterId": 7,
-          "flag": "guarda",
           "pmPaid": 0,
+          "powerId": "guarda",
           "steps": 0
         }
       ],
@@ -1127,7 +1127,7 @@
     "kind": "stances-dropped",
     "recordedAt": "2026-12-01T12:08:00.000Z",
     "payload": {
-      "flags": [
+      "powerIds": [
         "guarda"
       ]
     },
@@ -3933,6 +3933,81 @@
           "tibar": 125.5,
           "updatedAt": "2026-12-07T10:04:00.000Z",
           "wisdom": 1
+        }
+      ]
+    }
+  },
+  {
+    "kind": "character-portrait",
+    "recordedAt": "2026-12-16T12:00:00.000Z",
+    "payload": {
+      "rows": [
+        {
+          "table": "character_active_conditions",
+          "key": {
+            "characterId": 7,
+            "conditionId": "abalado"
+          },
+          "row": {
+            "characterId": 7,
+            "conditionId": "abalado"
+          }
+        },
+        {
+          "table": "characters",
+          "key": {
+            "id": 7
+          },
+          "row": {
+            "id": 7,
+            "name": "Kael",
+            "updatedAt": "2026-12-16T11:59:00.000Z"
+          }
+        }
+      ]
+    },
+    "after": {
+      "character_active_conditions": [
+        {
+          "characterId": 7,
+          "conditionId": "abalado"
+        }
+      ],
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "updatedAt": "2026-12-16T11:59:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "character-migrated",
+    "recordedAt": "2026-12-17T12:00:00.000Z",
+    "payload": {
+      "rows": [
+        {
+          "table": "characters",
+          "key": {
+            "id": 7
+          },
+          "row": {
+            "id": 7,
+            "name": "Kael",
+            "tibar": 40,
+            "updatedAt": "2026-12-17T11:59:00.000Z"
+          }
+        }
+      ]
+    },
+    "after": {
+      "characters": [
+        {
+          "id": 7,
+          "name": "Kael",
+          "tibar": 40,
+          "updatedAt": "2026-12-17T11:59:00.000Z"
         }
       ]
     }

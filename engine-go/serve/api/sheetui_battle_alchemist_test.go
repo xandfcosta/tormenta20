@@ -59,6 +59,7 @@ func asClass(t *testing.T, f sceneFixture, class string) {
 		"UPDATE character_level_choices SET ref = ? WHERE characterId = ? AND kind = 'class'", class, f.charID); err != nil {
 		t.Fatalf("fazer da ficha %s: %v", class, err)
 	}
+	restartStartedTimelineOf(t, f.s, f.charID)
 }
 
 func withIntelligence(t *testing.T, f sceneFixture, value int) {
@@ -67,6 +68,7 @@ func withIntelligence(t *testing.T, f sceneFixture, value int) {
 		"UPDATE characters SET intelligence = ? WHERE id = ?", value, f.charID); err != nil {
 		t.Fatalf("pôr a Inteligência: %v", err)
 	}
+	restartStartedTimelineOf(t, f.s, f.charID)
 }
 
 // Sem o poder, o dano do preparado não soma atributo nenhum: é o controle do caso acima.

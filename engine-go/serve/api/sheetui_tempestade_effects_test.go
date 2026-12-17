@@ -22,7 +22,7 @@ func effectsInPlay(t *testing.T) (sceneFixture, int64, string) {
 	if rec := effect(t, f, id, "condicao/caido"); rec.Code != http.StatusOK {
 		t.Fatalf("aplicar o Caído: status %d", rec.Code)
 	}
-	rage := f.requests(t, f.player, http.MethodPost, fmt.Sprintf("/personagens/%d/poderes/postura/furia/entra?tab=abilities", id), "")
+	rage := f.requests(t, f.player, http.MethodPost, fmt.Sprintf("/personagens/%d/poderes/postura/class.barbaro.furia/entra?tab=abilities", id), "")
 	if refusal := sceneRefusal(rage.Body.String()); rage.Code != http.StatusOK || refusal != "" {
 		t.Fatalf("entrar na Fúria: status %d, recusa %q", rage.Code, refusal)
 	}
@@ -47,7 +47,7 @@ func TestTheParallelEffectsTabShowsWhatIsInPlay(t *testing.T) {
 		"o Caído como crachá que abre a descrição": `commandfor="` + prone + `"`,
 		"o X do Caído":                 `data-on:click="[^"]*/efeitos/condicao/caido`,
 		"o gesto de aplicar condição":  `commandfor="condition-picker"`,
-		"o Encerrar da Fúria":          `aria-label="Encerrar Fúria"[^>]*data-on:click="[^"]*/efeitos/postura/furia`,
+		"o Encerrar da Fúria":          `aria-label="Encerrar Fúria"[^>]*data-on:click="[^"]*/efeitos/postura/class.barbaro.furia`,
 		"o interruptor da situação":    `<input[^>]*role="switch"[^>]*data-on:change="[^"]*/efeitos/situacao`,
 		"o gesto de aplicar uma magia": `commandfor="buff-picker"`,
 	} {

@@ -24,5 +24,5 @@ func (p Plays) ChangeMoney(
 	if refusal != "" {
 		return fmt.Errorf("%s", refusal)
 	}
-	return sheet.SetTibar(ctx, p.gestureTx.Queries(ctx), row, balance)
+	return sheet.SetTibar(ctx, p.gestureTx.Queries(ctx), row.ID, balance)
 }

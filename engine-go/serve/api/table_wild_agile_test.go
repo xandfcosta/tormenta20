@@ -31,6 +31,7 @@ func druidShapedOnTurn(t *testing.T, form string) (sceneFixture, int64, string) 
 			t.Fatalf("pôr o druida na forma %s: %v", form, err)
 		}
 	}
+	restartStartedTimelineOf(t, f.s, id)
 	return f, id, goblin
 }
 

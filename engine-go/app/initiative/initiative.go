@@ -77,11 +77,11 @@ func (r Roster) Bonus(ctx context.Context, characterID int64) (int64, error) {
 	if r.catalogs == nil {
 		return 0, fmt.Errorf("o catálogo de regras não está carregado")
 	}
-	row, err := r.gestureTx.Queries(ctx).GetCharacter(ctx, characterID)
+	dto, err := sheet.LoadRebuilt(ctx, r.gestureTx.Queries(ctx), r.catalogs, characterID)
 	if err != nil {
-		return 0, fmt.Errorf("carregar o personagem %d: %w", characterID, err)
+		return 0, fmt.Errorf("carregar a ficha do personagem %d: %w", characterID, err)
 	}
-	character, err := sheet.LoadAndCompute(ctx, r.gestureTx.Queries(ctx), r.catalogs, row)
+	character, err := sheet.Compute(dto)
 	if err != nil {
 		return 0, fmt.Errorf("computar a ficha do personagem %d: %w", characterID, err)
 	}

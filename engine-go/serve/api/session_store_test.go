@@ -325,6 +325,7 @@ func seedTempHpPool(t *testing.T, s *Server, charID int64, amount int) {
 	}); err != nil {
 		t.Fatalf("semear pool temporário: %v", err)
 	}
+	restartStartedTimelineOf(t, s, charID)
 }
 
 // Mutações concorrentes na mesma sessão não podem correr entre si (rode com
@@ -357,6 +358,7 @@ func seedSustained(t *testing.T, s *Server, charID int64, spellID string) {
 	}); err != nil {
 		t.Fatalf("semear sustentada: %v", err)
 	}
+	restartStartedTimelineOf(t, s, charID)
 }
 
 // ENTRAR NA VEZ PAGA 1 PM POR SUSTENTADA (T20 p227), e a que não for paga CAI.
@@ -521,6 +523,7 @@ func seedEffectWithScope(t *testing.T, s *Server, charID int64, catalogID, scope
 	}); err != nil {
 		t.Fatalf("semear o efeito %q de duração %q: %v", catalogID, scope, err)
 	}
+	restartStartedTimelineOf(t, s, charID)
 }
 
 // scopesOf devolve a duração de cada efeito que sobrou na ficha.

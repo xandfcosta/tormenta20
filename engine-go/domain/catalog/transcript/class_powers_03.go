@@ -344,7 +344,7 @@ var classPowersPart03 = []ClassPower{
 				Target:    ModifierTarget{Kind: "expertiseAll"},
 				Amount:    1,
 				BonusType: "morale",
-				Condition: &ModifierCondition{Kind: "flagOn", Flag: "inspiracao", Label: "Sob Inspiração"},
+				Condition: &ModifierCondition{Kind: "flagOn", Flag: "class.bardo.inspiracao", Label: "Sob Inspiração"},
 			},
 		},
 	},
@@ -418,7 +418,7 @@ var classPowersPart03 = []ClassPower{
 			{
 				Target:    ModifierTarget{Kind: "abilityPmCost", Name: "Bardo"},
 				BonusType: "untyped",
-				Condition: &ModifierCondition{Kind: "flagOn", Flag: "inspiracao", Label: "Sob Inspiração"},
+				Condition: &ModifierCondition{Kind: "flagOn", Flag: "class.bardo.inspiracao", Label: "Sob Inspiração"},
 				Factor:    &ModifierFactor{Num: 1, Den: 2},
 			},
 		},

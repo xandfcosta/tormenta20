@@ -51,6 +51,10 @@ func main() {
 	if err := srv.RecordMissingGeneses(context.Background()); err != nil {
 		log.Fatalf("gênese das fichas: %v", err)
 	}
+	// A ficha que uma migração de dados marcou ganha o fato de como ficou, antes de qualquer decisor a refazer.
+	if err := srv.RecordPendingMigrations(context.Background()); err != nil {
+		log.Fatalf("migração das fichas: %v", err)
+	}
 	// Situa as escolhas por nível de toda ficha: a migração não tem o catálogo para isso.
 	if err := srv.SyncLevelChoices(context.Background()); err != nil {
 		log.Fatalf("escolhas por nível: %v", err)

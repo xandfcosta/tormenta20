@@ -41,9 +41,13 @@ func OpenEffect(ctx context.Context, q *sqlcgen.Queries, characterID int64, line
 func applyEffect(
 	ctx context.Context, q *sqlcgen.Queries, characterID int64, line EffectLine, rewrite bool,
 ) (EffectDTO, error) {
-	effects, err := q.ListActiveEffectsByCharacter(ctx, characterID)
+	state, err := loadCharacterState(ctx, q, characterID)
 	if err != nil {
-		return EffectDTO{}, fmt.Errorf("ler os efeitos da ficha %d: %w", characterID, err)
+		return EffectDTO{}, err
+	}
+	effects, err := state.ActiveEffects()
+	if err != nil {
+		return EffectDTO{}, err
 	}
 	row := EffectRow{Source: line.Source, CatalogID: line.CatalogID, Scope: line.Scope, Modifiers: line.Modifiers}
 	if at := slices.IndexFunc(effects, func(e sqlcgen.ListActiveEffectsByCharacterRow) bool {
@@ -54,10 +58,14 @@ func applyEffect(
 		}
 		row.ID, row.CreatedAt = effects[at].ID, effects[at].Createdat
 	}
-	row, err = RecordEffect(ctx, q, characterID, EffectApplied{Effect: row})
+	applied, err := completeEffect(ctx, characterID, EffectApplied{Effect: row})
 	if err != nil {
 		return EffectDTO{}, err
 	}
+	if err := recordCharacterFacts(ctx, q, state.ID, applied); err != nil {
+		return EffectDTO{}, err
+	}
+	row = applied.Effect
 	return EffectDTO{
 		ID: row.ID, Source: row.Source, CatalogID: row.CatalogID, Scope: row.Scope,
 		Modifiers: StoredModifiersOf(row.Modifiers), CreatedAt: row.CreatedAt,
@@ -67,23 +75,36 @@ func applyEffect(
 // RecordEffect grava o efeito aplicado como o gesto o decidiu, e devolve a linha como ficou. A linha sem id é
 // nova, e ganha o próximo id da tabela; sem createdAt, ganha a hora de agora.
 func RecordEffect(ctx context.Context, q *sqlcgen.Queries, characterID int64, applied EffectApplied) (EffectRow, error) {
+	applied, err := completeEffect(ctx, characterID, applied)
+	if err != nil {
+		return EffectRow{}, err
+	}
+	return applied.Effect, recordCharacterFacts(ctx, q, characterID, applied)
+}
+
+// completeEffect dá ao efeito novo o id e a hora que ele ainda não tem.
+func completeEffect(ctx context.Context, characterID int64, applied EffectApplied) (EffectApplied, error) {
 	if applied.Effect.ID == 0 {
 		next, err := nextSheetID(ctx, "active_effects",
 			fmt.Sprintf("abrir o efeito %s na ficha %d", applied.Effect.CatalogID, characterID))
 		if err != nil {
-			return EffectRow{}, err
+			return applied, err
 		}
 		applied.Effect.ID = next
 	}
 	if applied.Effect.CreatedAt == "" {
 		applied.Effect.CreatedAt = dbvalue.NowISO()
 	}
-	return applied.Effect, recordCharacterFacts(ctx, q, characterID, applied)
+	return applied, nil
 }
 
 // SetEffectCharges grava as cargas que a magia em vigor ainda tem. O efeito tem de estar nesta ficha.
 func SetEffectCharges(ctx context.Context, q *sqlcgen.Queries, characterID, effectID, remaining int64) error {
-	present, err := effectsOfThisSheet(ctx, q, characterID, []int64{effectID})
+	state, err := loadCharacterState(ctx, q, characterID)
+	if err != nil {
+		return err
+	}
+	present, err := effectsOfThisSheet(ctx, q, state, []int64{effectID})
 	if err != nil {
 		return err
 	}
@@ -91,25 +112,42 @@ func SetEffectCharges(ctx context.Context, q *sqlcgen.Queries, characterID, effe
 		return fmt.Errorf("o efeito %d não está na ficha %d, e as cargas dele não se gravam por ela", effectID,
 			characterID)
 	}
-	return recordCharacterFacts(ctx, q, characterID, EffectChargesSet{EffectID: effectID, Remaining: remaining})
+	return recordCharacterFacts(ctx, q, state.ID, EffectChargesSet{EffectID: effectID, Remaining: remaining})
 }
 
 // EndEffects tira os efeitos da ficha. A montaria chamada por um deles vai junto, e o desmontar vira fato antes.
 // O efeito que já saiu não sai de novo, e o de outra ficha é recusado: a mudança de linha apaga pela chave do
 // efeito, e o fato sairia na linha do tempo errada.
 func EndEffects(ctx context.Context, q *sqlcgen.Queries, characterID int64, ids ...int64) error {
-	present, err := effectsOfThisSheet(ctx, q, characterID, ids)
+	state, err := loadCharacterState(ctx, q, characterID)
+	if err != nil {
+		return err
+	}
+	return endEffects(ctx, q, state, ids)
+}
+
+func endEffects(ctx context.Context, q *sqlcgen.Queries, state *CharacterState, ids []int64) error {
+	present, err := effectsOfThisSheet(ctx, q, state, ids)
 	if err != nil || len(present) == 0 {
 		return err
 	}
-	return endingEffects(ctx, q, characterID, present, EffectsEnded{IDs: present})
+	return endingEffects(ctx, q, state, present, EffectsEnded{IDs: present})
 }
 
-// effectsOfThisSheet devolve os ids que estão na ficha, na ordem pedida, sem os que já saíram; o id de outra
-// ficha é erro, com o id e a dona dele.
-func effectsOfThisSheet(ctx context.Context, q *sqlcgen.Queries, characterID int64, ids []int64) ([]int64, error) {
+// effectsOfThisSheet devolve os ids que estão na ficha refeita, na ordem pedida, sem os que já saíram; o id de
+// outra ficha é erro, com o id e a dona dele. Saber de QUEM é o efeito que não está aqui é a única leitura das
+// tabelas: a dona dele é outra linha do tempo, que esta ficha refeita não tem como saber.
+func effectsOfThisSheet(ctx context.Context, q *sqlcgen.Queries, state *CharacterState, ids []int64) ([]int64, error) {
+	effects, err := state.ActiveEffects()
+	if err != nil {
+		return nil, err
+	}
 	var present []int64
 	for _, effectID := range ids {
+		if slices.ContainsFunc(effects, func(e sqlcgen.ListActiveEffectsByCharacterRow) bool { return e.ID == effectID }) {
+			present = append(present, effectID)
+			continue
+		}
 		owner, err := q.GetActiveEffectMeta(ctx, effectID)
 		if errors.Is(err, sql.ErrNoRows) {
 			continue
@@ -117,44 +155,43 @@ func effectsOfThisSheet(ctx context.Context, q *sqlcgen.Queries, characterID int
 		if err != nil {
 			return nil, fmt.Errorf("ler o efeito %d: %w", effectID, err)
 		}
-		if owner.Characterid != characterID {
-			return nil, fmt.Errorf("o efeito %d é da ficha %d, e não da %d", effectID, owner.Characterid, characterID)
-		}
-		present = append(present, effectID)
+		return nil, fmt.Errorf("o efeito %d é da ficha %d, e não da %d", effectID, owner.Characterid, state.ID)
 	}
 	return present, nil
 }
 
 // EndEffectsOf tira da ficha os efeitos do verbete, em qualquer duração.
 func EndEffectsOf(ctx context.Context, q *sqlcgen.Queries, characterID int64, catalogID string) error {
-	ids, err := effectIDsWhere(ctx, q, characterID, func(e sqlcgen.ListActiveEffectsByCharacterRow) bool {
-		return e.Catalogid == catalogID
-	})
+	state, err := loadCharacterState(ctx, q, characterID)
 	if err != nil {
 		return err
 	}
-	return EndEffects(ctx, q, characterID, ids...)
+	ids, err := effectIDsWhere(state, func(e sqlcgen.ListActiveEffectsByCharacterRow) bool { return e.Catalogid == catalogID })
+	if err != nil {
+		return err
+	}
+	return endEffects(ctx, q, state, ids)
 }
 
 // ExpireEffects tira da ficha os efeitos cuja duração acabou: a vez, a cena, o dia.
 //
 //	sheet.ExpireEffects(ctx, q, id, "scene", "day") // o descanso
 func ExpireEffects(ctx context.Context, q *sqlcgen.Queries, characterID int64, scopes ...string) error {
-	ids, err := effectIDsWhere(ctx, q, characterID, func(e sqlcgen.ListActiveEffectsByCharacterRow) bool {
-		return slices.Contains(scopes, e.Scope)
-	})
+	state, err := loadCharacterState(ctx, q, characterID)
+	if err != nil {
+		return err
+	}
+	ids, err := effectIDsWhere(state, func(e sqlcgen.ListActiveEffectsByCharacterRow) bool { return slices.Contains(scopes, e.Scope) })
 	if err != nil || len(ids) == 0 {
 		return err
 	}
-	return endingEffects(ctx, q, characterID, ids, EffectsExpired{Scopes: scopes, IDs: ids})
+	return endingEffects(ctx, q, state, ids, EffectsExpired{Scopes: scopes, IDs: ids})
 }
 
-func effectIDsWhere(
-	ctx context.Context, q *sqlcgen.Queries, characterID int64, keep func(sqlcgen.ListActiveEffectsByCharacterRow) bool,
-) ([]int64, error) {
-	effects, err := q.ListActiveEffectsByCharacter(ctx, characterID)
+func effectIDsWhere(state *CharacterState, keep func(sqlcgen.ListActiveEffectsByCharacterRow) bool) ([]int64, error) {
+	effects, err := state.ActiveEffects()
 	if err != nil {
-		return nil, fmt.Errorf("ler os efeitos da ficha %d: %w", characterID, err)
+		return nil, err
 	}
 	var ids []int64
 	for _, e := range effects {
@@ -165,16 +202,16 @@ func effectIDsWhere(
 	return ids, nil
 }
 
-func endingEffects(ctx context.Context, q *sqlcgen.Queries, characterID int64, ids []int64, gone characterFact) error {
-	presences, err := q.GetCharacterMountPresence(ctx, characterID)
+func endingEffects(ctx context.Context, q *sqlcgen.Queries, state *CharacterState, ids []int64, gone characterFact) error {
+	riding, err := state.Riding()
 	if err != nil {
-		return fmt.Errorf("ler a montaria da ficha %d: %w", characterID, err)
+		return err
 	}
 	facts := []characterFact{gone}
-	if len(presences) > 0 && slices.Contains(ids, presences[0].Int64) {
+	if len(riding) > 0 && riding[0].Presenceeffectid.Valid && slices.Contains(ids, riding[0].Presenceeffectid.Int64) {
 		facts = []characterFact{Dismounted{}, gone}
 	}
-	return recordCharacterFacts(ctx, q, characterID, facts...)
+	return recordCharacterFacts(ctx, q, state.ID, facts...)
 }
 
 // Mount põe o personagem no parceiro; `presence` é o efeito que mantém a montaria chamada, nil na que está
@@ -185,12 +222,13 @@ func Mount(ctx context.Context, q *sqlcgen.Queries, characterID int64, partner s
 
 // Dismount põe o personagem a pé. A pé, não há o que desfazer, e não há fato.
 func Dismount(ctx context.Context, q *sqlcgen.Queries, characterID int64) error {
-	mounts, err := q.GetCharacterMount(ctx, characterID)
+	state, err := loadCharacterState(ctx, q, characterID)
 	if err != nil {
-		return fmt.Errorf("ler a montaria da ficha %d: %w", characterID, err)
+		return err
 	}
-	if len(mounts) == 0 {
-		return nil
+	riding, err := state.Riding()
+	if err != nil || len(riding) == 0 {
+		return err
 	}
-	return recordCharacterFacts(ctx, q, characterID, Dismounted{})
+	return recordCharacterFacts(ctx, q, state.ID, Dismounted{})
 }
