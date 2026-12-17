@@ -42,8 +42,11 @@ type Deps interface {
 	Catalogs() *engine.Catalogs
 	// CurrentUserID é quem está pedindo, pelo ID e não pelo usuário inteiro.
 	CurrentUserID(r *http.Request) int64
-	// LoadCharacter monta o agregado a partir da linha do banco.
+	// LoadCharacter monta o agregado pelas TABELAS, para a página desenhar. Só a página o chama: o comando decide,
+	// e decide pelo `LoadRebuilt` (ver o `TestNoSheetCommandDecidesOnTheTables`).
 	LoadCharacter(ctx context.Context, row sqlcgen.Character) (sheet.CharacterDTO, error)
+	// LoadRebuilt monta o agregado pela ficha refeita da linha do tempo, que é o que o comando decide.
+	LoadRebuilt(ctx context.Context, row sqlcgen.Character) (sheet.CharacterDTO, error)
 	// CharacterChanged avisa a MESA que esta ficha mexeu, e é chamada num lugar
 	// só — o funil dos comandos. Passam trinta mutações por ali, e a linha
 	// esquecida numa delas seria uma ficha que não atualiza só naquele gesto.

@@ -11,7 +11,7 @@ import (
 // antes e cobrada depois, como o `usePower`: a transformação ainda pode ser recusada pelo PM ou pela
 // escolha, e cobrar antes tiraria a ação por uma forma que não veio.
 func takeWildShape(s Scene, r *http.Request, row sqlcgen.Character, signals Signals) error {
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}

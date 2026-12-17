@@ -18,7 +18,7 @@ import (
 // magia vem do caminho, e os aprimoramentos vêm dos sinais do diálogo.
 
 func learnSpell(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}
@@ -30,7 +30,7 @@ func forgetSpell(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) err
 }
 
 func toggleMemorized(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}
@@ -55,7 +55,7 @@ func castSpellFromSheet(s Scene, r *http.Request, row sqlcgen.Character, signals
 	// recusada pelo grimório, pela memorização ou pelo PM — cobrar antes tiraria
 	// a padrão de alguém por uma magia que nunca saiu.
 	powerAugments := signals.powerAugments()
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}

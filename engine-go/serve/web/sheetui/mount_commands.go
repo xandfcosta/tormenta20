@@ -12,7 +12,7 @@ import (
 // mountsThePartner monta o parceiro da chave, na folha do poder que o dá. É ação de movimento (p261), perguntada
 // ao turno antes e cobrada depois, como a Forma Selvagem: a montaria ainda pode ser recusada pelo tamanho.
 func mountsThePartner(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}

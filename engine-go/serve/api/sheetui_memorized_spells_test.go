@@ -72,6 +72,7 @@ func TestTheMagoKeepsTheMemorizedSpellsAboveTheLimit(t *testing.T) {
 		`UPDATE character_spells SET prepared = 1 WHERE characterId = ? AND catalogSpellId != 'seta-infalivel-de-talude'`, id); err != nil {
 		t.Fatalf("memorizar três de quatro à mão: %v", err)
 	}
+	restartStartedTimelineOf(t, f.s, id)
 	if refusal := spellRefusal(t, f, id, "conjura/luz"); refusal != "" {
 		t.Errorf("conjurar a Luz memorizada acima do limite foi recusado: %q", refusal)
 	}

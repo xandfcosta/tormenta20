@@ -366,9 +366,13 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   o gesto de dentro desfeito pelo ponto de retorno esvazia o que o gesto
   guardava, e o decisor seguinte refaz a ficha do banco. A gravação que
   cruza um múltiplo do `portraitEvery` acrescenta o retrato, para refazer não
-  ler a linha desde o começo. O gesto do `app/` monta o agregado pelo
-  `sheet.LoadRebuilt`, e a tela, pelo `sheet.Load`: os dois montam pelo mesmo `assembled`, e só o
-  produtor das linhas difere (`tableRowsOf` ou a ficha refeita). Dentro do
+  ler a linha desde o começo. O gesto monta o agregado pelo
+  `sheet.LoadRebuilt` — o do `app/` e o comando da folha, que o monta para
+  cobrar a ação do turno e o entrega ao caso de uso —, e a página, pelo
+  `sheet.Load`: os dois montam pelo mesmo `assembled`, e só o
+  produtor das linhas difere (`tableRowsOf` ou a ficha refeita). Na folha, só a
+  página chama o `LoadCharacter`, e o `TestNoSheetCommandDecidesOnTheTables`
+  cobra. Dentro do
   decisor, das tabelas só se lê o índice — de que ficha é o item
   (`itemOwnerOf`), e se o efeito pedido é de outra ficha — e o que não é da
   ficha, como as regras da campanha. Quem cobra que as duas portas montam a

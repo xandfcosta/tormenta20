@@ -17,6 +17,7 @@ func TestTheScreenAndTheGestureReadTheSameFlags(t *testing.T) {
 		"INSERT INTO character_conditionals (characterId, conditionalId) VALUES (?, 'flag:class.barbaro.furia')", id); err != nil {
 		t.Fatalf("acender a Fúria no condicional: %v", err)
 	}
+	restartStartedTimelineOf(t, f.s, id)
 	if screen := sheetTab(t, f, id, "abilities"); strings.Contains(screen, "requer Fúria") {
 		t.Fatal("a tela recusou o Frenesi com a Fúria acesa; o teste precisa dela oferecendo")
 	}

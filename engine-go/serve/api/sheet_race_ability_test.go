@@ -93,6 +93,7 @@ func TestTheVanguardistPicksACraftTheSheetHas(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("semear o ofício: %v", err)
 	}
+	restartStartedTimelineOf(t, f.s, id)
 	if refusal := raceAbilityCommand(t, f, id, "kliren-vanguardista", "Ofício (alquimista)"); refusal != "" {
 		t.Fatalf("escolher o Ofício que a ficha tem: %q", refusal)
 	}

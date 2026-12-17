@@ -357,7 +357,7 @@ func sacrificesThePartner(s Scene, r *http.Request, row sqlcgen.Character, _ Sig
 	if err != nil {
 		return err
 	}
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}
@@ -451,7 +451,7 @@ func mudaONivel(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) erro
 	if err != nil {
 		return fmt.Errorf("classe %q não é um nome válido", chi.URLParam(r, "classe"))
 	}
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}

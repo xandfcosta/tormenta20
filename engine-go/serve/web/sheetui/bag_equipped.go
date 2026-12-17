@@ -169,7 +169,7 @@ func (s Scene) vestsByTableRule(r *http.Request, row sqlcgen.Character, itemID i
 	if slot != "vested" {
 		return false, nil
 	}
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return false, err
 	}

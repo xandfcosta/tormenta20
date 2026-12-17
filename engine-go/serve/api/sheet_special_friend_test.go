@@ -18,6 +18,7 @@ func TestTheSpecialFriendPetExpertiseIsPickedInTheChoices(t *testing.T) {
 		`UPDATE characters SET origin = 'amigo-dos-animais', originChoices = '["`+specialFriend+`"]' WHERE id = ?`, id); err != nil {
 		t.Fatalf("semear a origem: %v", err)
 	}
+	restartStartedTimelineOf(t, f.s, id)
 	page := sheetTabWith(t, f, id, "abilities", `{"sheet_dialog":"power-choices"}`)
 	_, step, ok := strings.Cut(page, `id="choice-step-origin-pick-`+specialFriend+`"`)
 	if !ok {

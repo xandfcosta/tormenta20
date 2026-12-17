@@ -43,6 +43,10 @@ func (h sheetHost) LoadCharacter(ctx context.Context, c sqlcgen.Character) (shee
 	return h.rules.LoadCharacter(ctx, c)
 }
 
+func (h sheetHost) LoadRebuilt(ctx context.Context, c sqlcgen.Character) (sheet.CharacterDTO, error) {
+	return h.rules.LoadRebuilt(ctx, c)
+}
+
 // CharacterChanged avisa a mesa e a ficha solta aberta que esta ficha mexeu.
 func (h sheetHost) CharacterChanged(ctx context.Context, characterID int64) {
 	h.rules.characterChanged(ctx, characterID)

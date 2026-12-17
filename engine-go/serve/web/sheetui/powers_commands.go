@@ -32,7 +32,7 @@ func usePower(s Scene, r *http.Request, row sqlcgen.Character, signals Signals) 
 	id := chi.URLParam(r, "poder")
 	// A FICHA VEM ANTES DO PREÇO: a ação do poder é a de quem o usa, e um item empunhado a muda
 	// (`book.ActivationHeld`).
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}
@@ -77,7 +77,7 @@ func usePower(s Scene, r *http.Request, row sqlcgen.Character, signals Signals) 
 
 // receiveTheIncome soma ao dinheiro a renda do poder; a conta e a posse são do caso de uso.
 func receiveTheIncome(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}
@@ -101,7 +101,7 @@ func enterStance(s Scene, r *http.Request, row sqlcgen.Character, signals Signal
 	// conjuração já tem escrita: entrar ainda pode ser recusado pelo PM ou
 	// pelos degraus, e cobrar antes tiraria o movimento de alguém por uma
 	// postura que não subiu.
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}
@@ -155,7 +155,7 @@ func activationCost(spec book.Activation, dto sheet.CharacterDTO) engine.ActionC
 // estado final é o servidor, que sabe o que está gravado.
 func pickPower(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
 	id := chi.URLParam(r, "poder")
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}
@@ -325,7 +325,7 @@ func pickRaceAttributes(s Scene, r *http.Request, row sqlcgen.Character, signals
 	if err != nil {
 		return err
 	}
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}
@@ -358,7 +358,7 @@ func pickRaceAscendencia(s Scene, r *http.Request, row sqlcgen.Character, _ Sign
 func (s Scene) saveTheChoices(
 	r *http.Request, row sqlcgen.Character, changes func(*sheet.CharacterDTO),
 ) error {
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}

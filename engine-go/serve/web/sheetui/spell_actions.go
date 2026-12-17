@@ -122,7 +122,7 @@ func actsOnSpell(s Scene, r *http.Request, row sqlcgen.Character, signals Signal
 	if err != nil {
 		return fmt.Errorf("a ação %q não é um número", chi.URLParam(r, "opcao"))
 	}
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}

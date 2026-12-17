@@ -96,7 +96,7 @@ func aimsAtTheTarget(s Scene, r *http.Request, row sqlcgen.Character, sig Signal
 	if err := s.deps.ActionFitsOnTurn(r.Context(), row.ID, engine.ActionMovement); err != nil {
 		return err
 	}
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}

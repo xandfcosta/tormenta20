@@ -21,7 +21,7 @@ func swapChoice(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) erro
 	if err != nil {
 		return fmt.Errorf("escolha %q não é um número", chi.URLParam(r, "escolha"))
 	}
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}
@@ -42,7 +42,7 @@ func freeChoice(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) erro
 	if err != nil {
 		return fmt.Errorf("escolha %q não é um número", chi.URLParam(r, "escolha"))
 	}
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}
@@ -73,11 +73,7 @@ func (s Scene) settlePickEffects(
 			}
 		}
 	}
-	fresh, err := s.deps.GestureTx().Queries(r.Context()).GetCharacter(r.Context(), row.ID)
-	if err != nil {
-		return err
-	}
-	after, err := s.deps.LoadCharacter(r.Context(), fresh)
+	after, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}

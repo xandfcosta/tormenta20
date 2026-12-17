@@ -79,6 +79,7 @@ func TestTheSylphPieceLosesItsFlightWhenTheUpkeepIsNotPaid(t *testing.T) {
 	if err := f.s.queries.CreateRace(context.Background(), sqlcgen.CreateRaceParams{Characterid: f.charID, Race: "silfide"}); err != nil {
 		t.Fatalf("pôr a raça: %v", err)
 	}
+	restartStartedTimelineOf(t, f.s, f.charID)
 	f.scene(t)
 	f.seedOpenBoard(t, "stone")
 	entry, _ := sceneIds(t, f)

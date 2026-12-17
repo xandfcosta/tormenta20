@@ -25,7 +25,7 @@ import (
 // mochila mostra o excesso no aviso. A pergunta usa a mesma ficha da aba, para a recusa
 // e a barra não discordarem do limite.
 func (s Scene) refusePastTheDouble(r *http.Request, row sqlcgen.Character, added float64) error {
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}
@@ -108,7 +108,7 @@ func removeItemFromSheet(s Scene, r *http.Request, row sqlcgen.Character, _ Sign
 func (s Scene) itemGesture(
 	r *http.Request, row sqlcgen.Character, change func(*sheet.CharacterDTO), persist func() error,
 ) error {
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}
@@ -199,7 +199,7 @@ func toggleOversizedWeapon(s Scene, r *http.Request, row sqlcgen.Character, _ Si
 	if err != nil {
 		return err
 	}
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}
@@ -331,7 +331,7 @@ func slotEquipEh(slot string) bool {
 
 // legRefusal confere a pata: a ficha arma as patas, e a arma é leve corpo a corpo (p137).
 func (s Scene) legRefusal(r *http.Request, row sqlcgen.Character, item sqlcgen.GetItemRow) error {
-	dto, err := s.deps.LoadCharacter(r.Context(), row)
+	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}
