@@ -25,7 +25,7 @@ func (p Plays) SetAttribute(ctx context.Context, row sqlcgen.Character, key stri
 		"intelligence": row.Intelligence, "wisdom": row.Wisdom, "charisma": row.Charisma,
 	}
 	spread[key] = int64(value)
-	dto, err := sheet.Load(ctx, p.gestureTx.Queries(ctx), p.catalogs, row)
+	dto, err := sheet.LoadRebuilt(ctx, p.gestureTx.Queries(ctx), p.catalogs, row.ID)
 	if err != nil {
 		return err
 	}

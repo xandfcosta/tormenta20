@@ -195,6 +195,7 @@ func ligaOCondicional(t *testing.T, f sceneFixture, id int64) {
 	if err != nil {
 		t.Fatalf("ligar o condicional: %v", err)
 	}
+	restartStartedTimelineOf(t, f.s, id)
 }
 
 // A REDUÇÃO POR TIPO CHEGA NA TELA, e com o tipo escrito (ALE-410, p229).

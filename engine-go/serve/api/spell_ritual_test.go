@@ -128,4 +128,5 @@ func seedsNoMana(t *testing.T, f sceneFixture) {
 		"INSERT OR REPLACE INTO character_damage (characterId, hpDamage, mpSpent) VALUES (?, 0, 999)", f.charID); err != nil {
 		t.Fatalf("zerar o PM: %v", err)
 	}
+	restartStartedTimelineOf(t, f.s, f.charID)
 }

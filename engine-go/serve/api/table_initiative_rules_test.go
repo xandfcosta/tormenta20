@@ -122,6 +122,7 @@ func newSelfInitiativeFixture(t *testing.T) selfInitiativeFixture {
 	}); err != nil {
 		t.Fatalf("semear perícia: %v", err)
 	}
+	restartStartedTimelineOf(t, s, charID)
 	// Intruso na MESMA mesa: recusar alguém de fora seria recusar pela membresia,
 	// e a regra que este teste mira é a POSSE do personagem.
 	intruderChar := seedCharacterAtLevel(t, s, intruder, "Colega", "Guerreiro", 3, 10, 4)

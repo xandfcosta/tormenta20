@@ -29,6 +29,7 @@ func withStrengthAndDexterity(t *testing.T, f sceneFixture, id, strength, dexter
 		"UPDATE characters SET strength = ?, dexterity = ? WHERE id = ?", strength, dexterity, id); err != nil {
 		t.Fatalf("pôr os atributos: %v", err)
 	}
+	restartStartedTimelineOf(t, f.s, id)
 }
 
 func TestDexterityReplacesStrengthInAthleticsWhenItIsHigher(t *testing.T) {

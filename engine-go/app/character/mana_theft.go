@@ -20,7 +20,7 @@ func (p Plays) HasPower(ctx context.Context, characterID int64, powerID string) 
 	if err != nil {
 		return false, fmt.Errorf("ler o personagem %d: %w", characterID, err)
 	}
-	dto, err := sheet.Load(ctx, p.gestureTx.Queries(ctx), p.catalogs, row)
+	dto, err := sheet.LoadRebuilt(ctx, p.gestureTx.Queries(ctx), p.catalogs, row.ID)
 	if err != nil {
 		return false, fmt.Errorf("montar a ficha de %s: %w", row.Name, err)
 	}

@@ -29,7 +29,7 @@ import (
 func (p Plays) RollExpertise(
 	ctx context.Context, row sqlcgen.Character, name string, d20 *int, spends []book.SkillSpendChoice,
 ) (engine.SkillTest, error) {
-	dto, err := sheet.Load(ctx, p.gestureTx.Queries(ctx), p.catalogs, row)
+	dto, err := sheet.LoadRebuilt(ctx, p.gestureTx.Queries(ctx), p.catalogs, row.ID)
 	if err != nil {
 		return engine.SkillTest{}, fmt.Errorf("carregar a ficha de %s: %w", row.Name, err)
 	}

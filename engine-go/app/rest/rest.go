@@ -212,7 +212,7 @@ func (s Scopes) NightRest(
 // O ERRO SOBE: sem a ficha computada não dá para saber se o goblin recupera o
 // nível inteiro, e descansar assim mesmo é afirmar que ele não tem nada.
 func (s Scopes) restTraitsOf(ctx context.Context, row sqlcgen.Character) (sheet.RestTraits, error) {
-	dto, err := sheet.Load(ctx, s.gestureTx.Queries(ctx), s.catalogs, row)
+	dto, err := sheet.LoadRebuilt(ctx, s.gestureTx.Queries(ctx), s.catalogs, row.ID)
 	if err != nil {
 		return sheet.RestTraits{}, fmt.Errorf("montar a ficha %d para o descanso: %w", row.ID, err)
 	}

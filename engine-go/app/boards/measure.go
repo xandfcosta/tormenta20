@@ -21,7 +21,11 @@ func MovementOf(ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, c
 	if err != nil {
 		return board.TokenMovement{}, err
 	}
-	character, err := sheet.LoadAndCompute(ctx, q, cat, row)
+	dto, err := sheet.LoadRebuilt(ctx, q, cat, row.ID)
+	if err != nil {
+		return board.TokenMovement{}, err
+	}
+	character, err := sheet.Compute(dto)
 	if err != nil {
 		return board.TokenMovement{}, err
 	}

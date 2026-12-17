@@ -35,6 +35,7 @@ func styleOnTurn(t *testing.T, power string, on bool, weapons ...string) (sceneF
 	if on {
 		turnsOnStyle(t, f, id, power)
 	}
+	restartStartedTimelineOf(t, f.s, id)
 	return f, id, goblin
 }
 

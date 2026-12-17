@@ -34,7 +34,7 @@ func (rb Rulebook) grantedOffers(ctx context.Context, campaignID int64) (map[int
 		if err != nil {
 			return nil, fmt.Errorf("ler a ficha %d da mesa %d: %w", member.Characterid, campaignID, err)
 		}
-		dto, err := sheet.Load(ctx, q, rb.catalogs(), row)
+		dto, err := sheet.LoadRebuilt(ctx, q, rb.catalogs(), row.ID)
 		if err != nil {
 			return nil, fmt.Errorf("carregar a ficha %d da mesa %d: %w", member.Characterid, campaignID, err)
 		}

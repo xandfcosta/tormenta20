@@ -61,7 +61,7 @@ func (r Roster) fromSheet(ctx context.Context, e live.InitiativeEntry) (Combatan
 	if err != nil {
 		return Combatant{}, fmt.Errorf("carregar o personagem %d: %w", *e.CharacterID, err)
 	}
-	dto, err := sheet.Load(ctx, r.gestureTx.Queries(ctx), r.catalogs, row)
+	dto, err := sheet.LoadRebuilt(ctx, r.gestureTx.Queries(ctx), r.catalogs, row.ID)
 	if err != nil {
 		return Combatant{}, fmt.Errorf("montar a ficha de %s: %w", e.Label, err)
 	}

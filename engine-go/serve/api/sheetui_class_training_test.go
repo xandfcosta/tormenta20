@@ -57,6 +57,7 @@ func setIntelligence(t *testing.T, f sceneFixture, id, value int64) {
 		`UPDATE characters SET intelligence = ? WHERE id = ?`, value, id); err != nil {
 		t.Fatalf("semear a Inteligência: %v", err)
 	}
+	restartStartedTimelineOf(t, f.s, id)
 }
 
 // O Bárbaro escolhe 4 perícias da lista dele (p40), e Fortitude e Luta já vêm.

@@ -19,6 +19,7 @@ func inCampaign(t *testing.T, f sceneFixture, id int64) {
 	if _, err := f.s.db.ExecContext(context.Background(), "UPDATE characters SET campaignId = ? WHERE id = ?", f.campaignID, id); err != nil {
 		t.Fatalf("pôr a ficha na campanha: %v", err)
 	}
+	restartStartedTimelineOf(t, f.s, id)
 }
 
 // seedsRule grava a regra ligada na campanha da bancada, sem passar pelo editor.

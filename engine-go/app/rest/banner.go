@@ -50,7 +50,7 @@ func (p Party) GiveBanner(
 	if err != nil {
 		return nil, fmt.Errorf("ler o cavaleiro %d: %w", knightID, err)
 	}
-	knight, err := sheet.Load(ctx, p.gestureTx.Queries(ctx), p.scopes.catalogs, knightRow)
+	knight, err := sheet.LoadRebuilt(ctx, p.gestureTx.Queries(ctx), p.scopes.catalogs, knightRow.ID)
 	if err != nil {
 		return nil, fmt.Errorf("montar a ficha de %s: %w", knightRow.Name, err)
 	}
@@ -61,7 +61,7 @@ func (p Party) GiveBanner(
 	if err != nil {
 		return nil, fmt.Errorf("ler o aliado %d: %w", allyID, err)
 	}
-	ally, err := sheet.Load(ctx, p.gestureTx.Queries(ctx), p.scopes.catalogs, allyRow)
+	ally, err := sheet.LoadRebuilt(ctx, p.gestureTx.Queries(ctx), p.scopes.catalogs, allyRow.ID)
 	if err != nil {
 		return nil, fmt.Errorf("montar a ficha de %s: %w", allyRow.Name, err)
 	}

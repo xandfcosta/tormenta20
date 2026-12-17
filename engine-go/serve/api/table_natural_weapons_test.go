@@ -339,6 +339,7 @@ func devotedToTheDragon(t *testing.T, f sceneFixture, id int64) {
 	if _, err := f.s.db.ExecContext(context.Background(), `UPDATE characters SET god = 'kallyadranoch' WHERE id = ?`, id); err != nil {
 		t.Fatalf("semear a devoção: %v", err)
 	}
+	restartStartedTimelineOf(t, f.s, id)
 	grantPowers(t, f, id, "presas-primordiais")
 }
 

@@ -68,5 +68,6 @@ func fieldMedic(t *testing.T, medic bool) (sceneFixture, int64) {
 		"UPDATE characters SET origin = 'curandeiro', originChoices = ?, wisdom = 3 WHERE id = ?", choices, id); err != nil {
 		t.Fatalf("fazer da ficha uma curandeira: %v", err)
 	}
+	restartStartedTimelineOf(t, f.s, id)
 	return f, id
 }

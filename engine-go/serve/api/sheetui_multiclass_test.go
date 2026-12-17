@@ -206,6 +206,7 @@ func TestAClassWithSomethingChosenCannotLeave(t *testing.T) {
 			if _, err := f.s.db.ExecContext(context.Background(), c.write, id); err != nil {
 				t.Fatalf("gravar a escolha: %v", err)
 			}
+			restartStartedTimelineOf(t, f.s, id)
 			if refusal := stepClass(t, f, id, c.class, -1); !strings.Contains(refusal, c.wants) {
 				t.Errorf("a recusa não citou %q: %q", c.wants, refusal)
 			}

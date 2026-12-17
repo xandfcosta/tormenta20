@@ -32,6 +32,7 @@ func barbarianWithASpear(t *testing.T) (sceneFixture, int64, string) {
 		`UPDATE characters SET proficiencies = '["armas-simples","armas-marciais"]' WHERE id = ?`, barbarian); err != nil {
 		t.Fatalf("dar as proficiências: %v", err)
 	}
+	restartStartedTimelineOf(t, f.s, barbarian)
 	return f, barbarian, goblin
 }
 
@@ -120,6 +121,7 @@ func TestTheJavelinOffersTheHitInsideItsOwnRow(t *testing.T) {
 		`UPDATE characters SET proficiencies = '["armas-simples","armas-marciais"]' WHERE id = ?`, barbarian); err != nil {
 		t.Fatalf("dar as proficiências: %v", err)
 	}
+	restartStartedTimelineOf(t, f.s, barbarian)
 	if standardActions := entre(t, acoesDaMesa(t, f), "Ação padrão", "Ação de movimento"); !strings.Contains(standardActions, "Bater +2") {
 		t.Errorf("a azagaia não oferece Bater +2:\n%s", recorte(standardActions))
 	}

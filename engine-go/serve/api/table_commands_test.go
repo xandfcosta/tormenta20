@@ -980,6 +980,7 @@ func charismaOf(t *testing.T, f sceneFixture, id int64, howMuch int64) {
 	); err != nil {
 		t.Fatalf("semear o Carisma: %v", err)
 	}
+	restartStartedTimelineOf(t, f.s, id)
 }
 
 // tempHpOf é o total de PV temporários que a ficha soma agora.

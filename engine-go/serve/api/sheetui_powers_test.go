@@ -128,6 +128,7 @@ func choiceCom(t *testing.T, f sceneFixture, id int64, powers, origin string) {
 	}
 	_, picks := storedChoices(t, f.s, id)
 	seedPowerChoices(t, f.s, id, powers, picks)
+	restartStartedTimelineOf(t, f.s, id)
 }
 
 // O PODER DO DEUS entra no acervo — ele é da ficha como qualquer outro.
@@ -248,6 +249,7 @@ func devoteOf(t *testing.T, f sceneFixture, id int64, god, power string) {
 		t.Fatalf("semear a devoção: %v", err)
 	}
 	grantPowers(t, f, id, power)
+	restartStartedTimelineOf(t, f.s, id)
 }
 
 // AS AÇÕES vêm em cima e ordenadas; as passivas ficam na outra seção.

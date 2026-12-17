@@ -25,6 +25,7 @@ func mountedPaladinIn(t *testing.T) (sceneFixture, int64) {
 		t.Fatalf("pôr o paladino no caminho da montaria: %v", err)
 	}
 	inCampaign(t, f, id)
+	restartStartedTimelineOf(t, f.s, id)
 	return f, id
 }
 

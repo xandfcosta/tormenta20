@@ -54,6 +54,7 @@ func capangaBarbarian(t *testing.T) (sceneFixture, int64) {
 	if refusal := powerCommand(t, f, id, "origem/"+capangaPick, ""); refusal != "" {
 		t.Fatalf("marcar o benefício da Capanga: %q", refusal)
 	}
+	restartStartedTimelineOf(t, f.s, id)
 	return f, id
 }
 
