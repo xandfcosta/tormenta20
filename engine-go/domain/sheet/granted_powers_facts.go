@@ -48,21 +48,49 @@ func SetGrantedPowers(ctx context.Context, q *sqlcgen.Queries, characterID int64
 			chosen = append(chosen, power)
 		}
 	}
-	state, err := loadCharacterState(ctx, q, characterID)
+	state, held, err := grantedPowersOf(ctx, q, characterID)
 	if err != nil {
 		return err
 	}
-	granted, err := state.GrantedPowers()
+	return recordGrantedPowers(ctx, q, state, held, chosen)
+}
+
+// DropGrantedPowers tira da ficha os poderes concedidos `powers` que ela tem, e os outros ficam na ordem da
+// concessão: é a regra da mesa que deixou de emprestar um poder. A ficha que não tem nenhum deles não ganha fato.
+//
+//	err := sheet.DropGrantedPowers(ctx, q, characterID, []string{"sangue-de-ferro"})
+func DropGrantedPowers(ctx context.Context, q *sqlcgen.Queries, characterID int64, powers []string) error {
+	state, held, err := grantedPowersOf(ctx, q, characterID)
 	if err != nil {
 		return err
+	}
+	kept := slices.DeleteFunc(slices.Clone(held), func(power string) bool { return slices.Contains(powers, power) })
+	return recordGrantedPowers(ctx, q, state, held, kept)
+}
+
+// grantedPowersOf é a ficha refeita e os poderes concedidos dela, na ordem da concessão.
+func grantedPowersOf(ctx context.Context, q *sqlcgen.Queries, characterID int64) (CharacterState, []string, error) {
+	state, err := loadCharacterState(ctx, q, characterID)
+	if err != nil {
+		return CharacterState{}, nil, err
+	}
+	granted, err := state.GrantedPowers()
+	if err != nil {
+		return CharacterState{}, nil, err
 	}
 	held := make([]string, len(granted))
 	for i, power := range granted {
 		held[i] = power.Powerid
 	}
+	return state, held, nil
+}
+
+// recordGrantedPowers grava os poderes `chosen` no lugar dos `held`; o conjunto igual, na mesma ordem, não é fato.
+func recordGrantedPowers(ctx context.Context, q *sqlcgen.Queries, state CharacterState, held, chosen []string) error {
 	if slices.Equal(held, chosen) {
 		return nil
 	}
+	characterID := state.ID
 	next, err := nextSheetID(ctx, "character_granted_powers", fmt.Sprintf("conceder %v à ficha %d", chosen, characterID))
 	if err != nil {
 		return err
