@@ -16,13 +16,9 @@ const ManaTheftPowerID = "class.ladino.roubo-de-mana"
 //
 //	p.HasPower(ctx, characterID, ManaTheftPowerID)
 func (p Plays) HasPower(ctx context.Context, characterID int64, powerID string) (bool, error) {
-	row, err := p.gestureTx.Queries(ctx).GetCharacter(ctx, characterID)
+	dto, err := sheet.LoadRebuilt(ctx, p.gestureTx.Queries(ctx), p.catalogs, characterID)
 	if err != nil {
-		return false, fmt.Errorf("ler o personagem %d: %w", characterID, err)
-	}
-	dto, err := sheet.LoadRebuilt(ctx, p.gestureTx.Queries(ctx), p.catalogs, row.ID)
-	if err != nil {
-		return false, fmt.Errorf("montar a ficha de %s: %w", row.Name, err)
+		return false, fmt.Errorf("montar a ficha %d: %w", characterID, err)
 	}
 	return sheet.OwnsPower(dto, powerID), nil
 }

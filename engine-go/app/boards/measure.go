@@ -17,11 +17,7 @@ import (
 //
 // Uso: `boards.MovementOf(ctx, q, cat, 7)` devolve o movimento da peça do personagem 7.
 func MovementOf(ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, characterID int64) (board.TokenMovement, error) {
-	row, err := q.GetCharacter(ctx, characterID)
-	if err != nil {
-		return board.TokenMovement{}, err
-	}
-	dto, err := sheet.LoadRebuilt(ctx, q, cat, row.ID)
+	dto, err := sheet.LoadRebuilt(ctx, q, cat, characterID)
 	if err != nil {
 		return board.TokenMovement{}, err
 	}
