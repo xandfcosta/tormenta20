@@ -42,11 +42,9 @@ func appendToSheet(
 ) error {
 	conn, open := journal.OpenTx(ctx)
 	if !open {
-		what := "o começo"
-		if len(facts) > 0 {
-			what = "o fato " + facts[0].FactKind()
-		}
-		return fmt.Errorf("%s da ficha %d pede um gesto aberto (journal.GestureTx.Do)", what, characterID)
+		// Sem fato não se chega aqui fora do gesto: o começo passa antes pelo `wholeSheetOf`, que já recusa.
+		return fmt.Errorf("o fato %s da ficha %d pede um gesto aberto (journal.GestureTx.Do)",
+			facts[0].FactKind(), characterID)
 	}
 	timeline := journal.CharacterTimeline(characterID)
 	// Sem a ficha guardada, a posição vem do banco, e o retrato refaz a ficha depois de gravar.
