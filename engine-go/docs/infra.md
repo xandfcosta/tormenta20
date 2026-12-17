@@ -356,15 +356,18 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   tabelas.** O gesto é uma transação, e refaz a ficha UMA vez: o primeiro
   decisor a refaz da linha do tempo a partir do último fato de ficha inteira
   — o retrato, a gênese, o nascimento, a cópia ou a migração
-  (`loadCharacterState`) —, e
-  o gesto aberto a guarda (`journal.KeepInGesture`). Todo decisor seguinte
-  age sobre ela, e cada fato gravado também se aplica a ela (`follow`). Quem
-  garante que ela é a atual é a transação, que põe um gesto atrás do outro;
+  (`loadCharacterState`) —, e o gesto aberto a guarda
+  (`journal.KeepInGesture`). Todo decisor seguinte age sobre ela, e cada fato
+  gravado também se aplica a ela: toda gravação na linha do tempo da ficha —
+  os fatos dos decisores, o retrato, o começo e a migração — passa por um
+  funil só (`appendToSheet`), e é por ser o único que a ficha guardada
+  continua sendo a linha do tempo. Quem garante que ela é a atual é a
+  transação, que põe um gesto atrás do outro;
   o gesto de dentro desfeito pelo ponto de retorno esvazia o que o gesto
   guardava, e o decisor seguinte refaz a ficha do banco. A gravação que
   cruza um múltiplo do `portraitEvery` acrescenta o retrato, para refazer não
-  ler a linha desde o começo. O gesto do `app/` monta o agregado pelo `sheet.LoadRebuilt`, e a
-  tela, pelo `sheet.Load`: os dois montam pelo mesmo `assembled`, e só o
+  ler a linha desde o começo. O gesto do `app/` monta o agregado pelo
+  `sheet.LoadRebuilt`, e a tela, pelo `sheet.Load`: os dois montam pelo mesmo `assembled`, e só o
   produtor das linhas difere (`tableRowsOf` ou a ficha refeita). Dentro do
   decisor, das tabelas só se lê o índice — de que ficha é o item
   (`itemOwnerOf`), e se o efeito pedido é de outra ficha — e o que não é da
