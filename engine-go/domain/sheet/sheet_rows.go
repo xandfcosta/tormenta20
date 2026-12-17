@@ -289,17 +289,8 @@ func (s CharacterState) sheetRows() (sheetRows, error) {
 		rows.Charges, e = rowsOf[sqlcgen.EffectCharge](s, "effect_charges")
 		return
 	})
-	read("os situacionais", func() error {
-		on, e := s.ConditionalsOn()
-		rows.Conditionals = append([]string{}, on...)
-		return e
-	})
-	read("as condições", func() error {
-		conditions, e := s.ActiveConditions()
-		rows.Conditions = append([]string{}, conditions...)
-		slices.Sort(rows.Conditions)
-		return e
-	})
+	read("os situacionais", func() (e error) { rows.Conditionals, e = s.ConditionalsOn(); return })
+	read("as condições", func() (e error) { rows.Conditions, e = s.ActiveConditions(); return })
 	read("os usos de poder", func() (e error) {
 		rows.PowerUses, e = sortedRowsOf(s, "character_power_uses", func(a, b sqlcgen.ListCharacterPowerUsesRow) int {
 			return cmp.Or(strings.Compare(a.Powerid, b.Powerid), strings.Compare(a.Scope, b.Scope))

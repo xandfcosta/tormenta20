@@ -189,13 +189,14 @@ func (s CharacterState) LevelChoices() ([]sqlcgen.CharacterLevelChoice, error) {
 	return choices, err
 }
 
-// ActiveConditions são as condições do livro postas na ficha, pelo id do catálogo.
+// ActiveConditions são as condições do livro postas na ficha, pelo id do catálogo, em ordem dele.
 func (s CharacterState) ActiveConditions() ([]string, error) {
 	rows, err := rowsOf[sqlcgen.CharacterActiveCondition](s, "character_active_conditions")
 	conditions := make([]string, len(rows))
 	for i, row := range rows {
 		conditions[i] = row.Conditionid
 	}
+	slices.Sort(conditions)
 	return conditions, err
 }
 
