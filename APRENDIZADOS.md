@@ -1158,3 +1158,16 @@ semente pelo `sqlite3`, uma migração de dados) ficava nela, e o gesto seguinte
 o assumia como dele (medido: 3.271 linhas de 64 personagens depois da semente). Não
 se reabre: gatilho, gancho de conexão ou diff de estado dão o mesmo fato de
 linha, só por outro caminho.
+
+### Uma leitura por tabela da ficha refeita foi recusada (2026-12)
+
+A revisão da fatia que pôs os decisores da ficha sobre a ficha refeita da
+linha do tempo apontou que os acessores do `CharacterState` (`PowerUses`,
+`StandingStances`, `ConditionalsOn`) e o `sheetRows` decodificam as mesmas
+tabelas em tipos diferentes, cada um com a ordem dele. A candidata era um
+leitor por tabela, de onde decisores e montagem lessem, com a regra de ordem
+num lugar só. O dono a recusou pelo desempenho: um leitor por tabela lê mais
+do que cada pergunta pede, e o jeito da casa é uma leitura ESPECÍFICA por
+necessidade, como a query do sqlc é uma por pergunta. Não se reabre pela
+repetição de tipos; só por uma ordem que divirja entre dois leitores da mesma
+tabela e chegue à tela.
