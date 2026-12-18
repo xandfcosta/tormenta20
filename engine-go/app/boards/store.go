@@ -61,6 +61,16 @@ func NewStore(gestureTx journal.GestureTx, snapshotsOf func(*sqlcgen.Queries) Bo
 	return &Store{gestureTx: gestureTx, bus: bus, newID: newID, snapshotsOf: snapshotsOf}
 }
 
+// NewID cunha um id de peça ou de marcador, com o mesmo cunho da mesa.
+//
+// Exposto para o RASCUNHO DE LUGAR (`campaign.Commands.EditPlace`): as mutações dele são as funções PURAS deste
+// pacote, e elas recebem o cunho de fora porque o servidor é quem numera — dois clientes duplicando ao mesmo tempo
+// não podem inventar o mesmo "Zumbi 3".
+//
+// Um cunho próprio do rascunho seria uma segunda política de identidade sobre as
+// mesmas peças, e elas se encontram: a cena montada lá vai para a mesa.
+func (bs *Store) NewID() string { return bs.newID() }
+
 // snapshotsFor é o retrato do gesto aberto, e o do pool de leitura fora de comando (quem só desenha). É ele que
 // faz o gesto que atravessa tabuleiro e fila gravar os dois na mesma transação (ALE-376), e o gesto que já fez
 // o commit cair no pool de leitura sozinho: o aviso de depois do commit roda com o contexto dele, e só relê.
