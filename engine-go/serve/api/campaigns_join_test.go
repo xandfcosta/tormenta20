@@ -58,6 +58,7 @@ func seedCampanha(t *testing.T, s *Server, owner int64, name, invite string) int
 			t.Fatalf("seed convite: %v", err)
 		}
 	}
+	restartCampaignTimelineOf(t, s, c.ID)
 	return c.ID
 }
 

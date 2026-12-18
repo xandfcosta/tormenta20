@@ -7,8 +7,6 @@ import (
 	"t20engine/app"
 	"t20engine/app/session"
 	"t20engine/domain/engine"
-	"t20engine/infra/db/dbvalue"
-	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/events"
 	"t20engine/infra/journal"
 )
@@ -56,7 +54,7 @@ func (rb Rulebook) IgnoredRules(ctx context.Context, campaignID int64) []string 
 	return ignored
 }
 
-// SaveIgnoredRules troca o conjunto INTEIRO, limpa e reinsere, e carimba as fichas da mesa no mesmo gesto:
+// SaveIgnoredRules troca o conjunto INTEIRO, e carimba as fichas da mesa no mesmo gesto:
 // a carga muda a CONTA de cada uma sem tocar na linha dela, e o carimbo é o que faz a ficha aberta na Mesa se
 // reler. Devolve as fichas carimbadas, para quem chama avisá-las.
 //
@@ -86,16 +84,9 @@ func (rb Rulebook) replaceIgnoredRules(ctx context.Context, who app.Caller, camp
 	if _, err := rb.access.OwnedCampaign(ctx, who, campaignID); err != nil {
 		return err
 	}
-	if err := rb.gestureTx.Queries(ctx).ClearIgnoredRulesForCampaign(ctx, campaignID); err != nil {
-		return fmt.Errorf("limpar as regras ignoradas da campanha %d: %w", campaignID, err)
-	}
-	now := dbvalue.NowISO()
-	for _, rule := range rules {
-		if err := rb.gestureTx.Queries(ctx).IgnoreRuleInCampaign(ctx, sqlcgen.IgnoreRuleInCampaignParams{
-			Campaignid: campaignID, Rule: rule, Updatedat: now,
-		}); err != nil {
-			return fmt.Errorf("desligar a regra %q na campanha %d: %w", rule, campaignID, err)
-		}
+	if err := recordCampaignFacts(ctx, rb.gestureTx.Queries(ctx), campaignID,
+		OptionalRulesSet{Ignored: rules}); err != nil {
+		return fmt.Errorf("desligar as regras %v na campanha %d: %w", rules, campaignID, err)
 	}
 	// A carga muda a ficha de cada um da campanha, e quem está com a Mesa aberta só sabe pelo evento.
 	journal.Publish(ctx, rb.bus, events.OptionalRulesChanged{CampaignID: campaignID})

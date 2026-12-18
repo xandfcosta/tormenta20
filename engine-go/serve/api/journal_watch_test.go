@@ -46,18 +46,18 @@ var journaledProjections = map[string]journaledProjection{
 	"open_boards": {column: "state", birthsAndDeaths: true},
 }
 
-// sheetProjection é a FICHA, que não é um JSON numa coluna: são as linhas de várias tabelas, e qualquer
-// coluna delas, nascendo ou morrendo, muda o personagem. A ficha que nasce também deve fato, como a aba.
-var sheetProjection = journaledProjection{birthsAndDeaths: true}
+// rowsProjection é a FICHA, que não é um JSON numa coluna: são as linhas de várias tabelas, e qualquer coluna
+// delas, nascendo ou morrendo, muda o personagem. A que nasce também deve fato, como a aba.
+var rowsProjection = journaledProjection{birthsAndDeaths: true}
 
-// projectionOf é a projeção do diário numa tabela. A ficha é a regra do `db.IsSheetTable`, a mesma que diz
+// projectionOf é a projeção do diário numa tabela. A ficha é a família de linhas `db.SheetRows`, a mesma que diz
 // as tabelas da gênese do personagem.
 func projectionOf(table string) (journaledProjection, bool) {
 	if projection, journaled := journaledProjections[table]; journaled {
 		return projection, true
 	}
 	if db.SheetRows.Owns(table) {
-		return sheetProjection, true
+		return rowsProjection, true
 	}
 	return journaledProjection{}, false
 }
@@ -155,7 +155,7 @@ var factCoverage = map[string]map[string][]string{
 	"board-result":         {"open_boards": nil},
 	"board-closed":         {"open_boards": nil},
 	// A ficha: a gênese e o retrato não gravam nada, e todo fato carimba a versão da ficha (`characters.updatedAt`).
-	// O nascimento e a cópia cobrem a ficha inteira (`wholeSheetKinds`).
+	// O nascimento e a cópia cobrem a ficha inteira (`wholeStateKinds`).
 	"character-genesis":        {},
 	"character-portrait":       {},
 	"character-born":           {},
@@ -215,6 +215,29 @@ var factCoverage = map[string]map[string][]string{
 	"custom-expertise-added":   {"character_expertises": nil, "characters": {"updatedAt"}},
 	"custom-expertise-removed": {"character_expertises": nil, "characters": {"updatedAt"}},
 	"item-removed":             {"character_items": nil, "character_item_enchants": nil, "character_item_enchant_choices": nil, "character_item_choices": nil, "character_item_improvement_choices": nil, "character_item_doses": nil, "character_oversized_weapons": nil, "character_item_made_by_owner": nil, "characters": {"updatedAt"}},
+	// A campanha: a gênese e o retrato não gravam nada, e a abertura cobre a campanha inteira
+	// (`wholeStateKinds`).
+	"campaign-genesis":            {},
+	"campaign-portrait":           {},
+	"campaign-opened":             {},
+	"campaign-renamed":            {"campaigns": {"name", "description", "updatedAt"}},
+	"invite-rotated":              {"campaigns": {"inviteToken", "updatedAt"}},
+	"campaign-handed-over":        {"campaigns": {"ownerId", "updatedAt"}},
+	"npc-added":                   {"campaign_creatures": nil},
+	"npc-rewritten":               {"campaign_creatures": {"name", "block", "updatedAt"}},
+	"npc-erased":                  {"campaign_creatures": nil},
+	"optional-rules-set":          {"campaign_ignored_rules": nil},
+	"table-rule-added":            {"campaign_rules": nil},
+	"table-rule-rewritten":        {"campaign_rules": {"characterId", "name", "conditions", "effect", "updatedAt"}},
+	"table-rule-flipped":          {"campaign_rules": {"enabled", "updatedAt"}},
+	"table-rule-removed":          {"campaign_rules": nil},
+	"table-improvement-added":     {"campaign_improvements": nil},
+	"table-improvement-rewritten": {"campaign_improvements": {"characterId", "name", "family", "effect", "updatedAt"}},
+	"table-improvement-removed":   {"campaign_improvements": nil},
+	"character-seated":            {"campaign_members": nil},
+	"place-created":               {"campaign_places": nil},
+	"place-scene-saved":           {"campaign_places": {"state", "updatedAt"}},
+	"place-removed":               {"campaign_places": nil},
 }
 
 // projectionWrite é uma linha gravada numa projeção: as colunas que mudaram, ou nenhuma quando a linha nasceu
@@ -228,12 +251,15 @@ type projectionWrite struct {
 // ele gravou.
 //
 // O PERSONAGEM APAGADO leva a linha do tempo dele na cascata, como a sessão apagada: o commit cuja ficha só
-// MORRE, e morre junto da linha de `characters`, não deve fato. Basta uma linha da ficha que nasce ou muda para ele dever de novo.
+// MORRE, e morre junto da linha de `characters`, não deve fato. Basta uma linha da ficha que nasce ou muda para ele
+// dever de novo. A CAMPANHA APAGADA, pela mesma razão, com a linha de `campaigns`.
 type unjournaledCommit struct {
 	writes        []projectionWrite
 	kinds         map[string]bool
 	characterDied bool
 	sheetLives    bool
+	campaignDied  bool
+	campaignLives bool
 }
 
 func (c *unjournaledCommit) see(table string, columns []string, before, after []any, died bool) {
@@ -250,6 +276,10 @@ func (c *unjournaledCommit) see(table string, columns []string, before, after []
 	if db.SheetRows.Owns(table) {
 		c.characterDied = c.characterDied || (died && table == "characters")
 		c.sheetLives = c.sheetLives || !died
+	}
+	if db.CampaignRows.Owns(table) {
+		c.campaignDied = c.campaignDied || (died && table == "campaigns")
+		c.campaignLives = c.campaignLives || !died
 	}
 	if !projectionChanged(table, columns, before, after) {
 		return
@@ -268,10 +298,13 @@ func (c *unjournaledCommit) see(table string, columns []string, before, after []
 	c.writes = append(c.writes, write)
 }
 
-// wholeSheetKinds são os fatos que levam a ficha inteira lida de volta no gesto que a escreveu: o nascimento e a
-// cópia cobrem toda gravação em tabela da ficha do mesmo commit. A gênese NÃO está aqui: ela é gravada sozinha, no
-// boot ou na semente, e cobrir tudo esconderia a gravação crua que viesse ao lado dela.
-var wholeSheetKinds = []string{"character-born", "character-copied"}
+// wholeStateKinds são os fatos que levam o estado inteiro lido de volta no comando que o escreveu: o nascimento e
+// a cópia cobrem toda gravação em tabela da ficha do mesmo commit, e a abertura, toda gravação em tabela da
+// campanha. A gênese NÃO está aqui: ela é gravada sozinha, no boot ou na semente, e cobrir tudo esconderia a
+// gravação crua que viesse ao lado dela.
+var wholeStateKinds = map[string]db.RowFamily{
+	"character-born": db.SheetRows, "character-copied": db.SheetRows, "campaign-opened": db.CampaignRows,
+}
 
 // covered diz se um fato do commit cobre a gravação: a tabela, e cada coluna que mudou.
 func (c *unjournaledCommit) covered(write projectionWrite) bool {
@@ -287,7 +320,7 @@ func (c *unjournaledCommit) covered(write projectionWrite) bool {
 // `wholeRow` é a linha que nasceu ou morreu, que só o fato da linha inteira cobre.
 func (c *unjournaledCommit) coveredColumn(table, column string, wholeRow bool) bool {
 	for kind := range c.kinds {
-		if slices.Contains(wholeSheetKinds, kind) && db.SheetRows.Owns(table) {
+		if family, whole := wholeStateKinds[kind]; whole && family.Owns(table) {
 			return true
 		}
 		columns, writes := factCoverage[kind][table]
@@ -305,6 +338,7 @@ func (c *unjournaledCommit) coveredColumn(table, column string, wholeRow bool) b
 // sabe o que grava.
 func (c *unjournaledCommit) unjournaled() []string {
 	heroGone := c.characterDied && !c.sheetLives
+	campaignGone := c.campaignDied && !c.campaignLives
 	var found []string
 	for kind := range c.kinds {
 		if _, known := factCoverage[kind]; !known {
@@ -312,7 +346,7 @@ func (c *unjournaledCommit) unjournaled() []string {
 		}
 	}
 	for _, write := range c.writes {
-		if heroGone && db.SheetRows.Owns(write.table) {
+		if heroGone && db.SheetRows.Owns(write.table) || campaignGone && db.CampaignRows.Owns(write.table) {
 			continue
 		}
 		if !c.covered(write) {

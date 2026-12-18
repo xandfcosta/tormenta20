@@ -88,6 +88,7 @@ func TestTheGmDoesNotReachAnotherCampaignsCast(t *testing.T) {
 	if err != nil {
 		t.Fatalf("semear o NPC alheio: %v", err)
 	}
+	restartCampaignTimelineOf(t, f.s, otherCampaign)
 
 	body := f.posts(t, f.gm,
 		f.tableUrl()+"/elenco/npc/"+strconv.FormatInt(foreign.ID, 10)+"/apagar", "{}")

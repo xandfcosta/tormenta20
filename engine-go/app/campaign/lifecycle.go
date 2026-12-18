@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"log"
 	"strings"
 
 	"t20engine/infra/events"
@@ -52,92 +51,77 @@ func NewLifecycle(
 	return Lifecycle{gestureTx: gestureTx, access: lock, sessions: sessions, bus: bus}
 }
 
-// Open abre uma mesa, e ela nasce COM link de convite.
+// Open abre uma campanha, e ela nasce COM link de convite, num comando só: a linha, o convite e o fato que a
+// abre (`CampaignOpened`), que leva a campanha inteira lida de volta. Sem o convite, a campanha não aceitaria
+// ninguém: o `Seat` recusa a que não tem token.
 //
-// O `CreateCampaign` gerado pelo sqlc NÃO escreve o `inviteToken`, e uma mesa
-// com a coluna nula não aceita ninguém: o `Seat` recusa já no
-// `!c.Invitetoken.Valid`, antes de olhar o que a pessoa digitou.
-//
-// Cunhar AQUI e não no `INSERT` é o que garante que os dois caminhos passem por
-// isto — a cena de campanhas e a rota JSON que o e2e usa como fixture. É um
-// `UPDATE` logo depois do `INSERT` e não uma coluna com `DEFAULT` porque o
-// token é aleatório de verdade (`crypto/rand`), e o SQLite não tem de onde
-// tirar isso.
-//
-// NÃO é transação: o pior caso é uma mesa sem link, e ele tem conserto pela
-// tela (`RotateInvite`). Abrir mesa não AUTORIZA nada — quem está autenticado
-// abre a própria.
+// O token é cunhado aqui, e não num `DEFAULT` da coluna, porque é aleatório de verdade (`crypto/rand`), e o SQLite
+// não tem de onde tirá-lo. Abrir não AUTORIZA nada: quem está autenticado abre a própria.
 func (l Lifecycle) Open(
 	ctx context.Context, owner int64, name, description string,
 ) (int64, error) {
-	now := dbvalue.NowISO()
-	c, err := l.gestureTx.QueriesOutsideCommand(ctx).CreateCampaign(ctx, sqlcgen.CreateCampaignParams{
-		Ownerid: owner, Name: name, Description: textOrNull(description),
-		Createdat: now, Updatedat: now,
-	})
+	token, err := secret.Token()
 	if err != nil {
-		return 0, fmt.Errorf("abrir a campanha %q de %d: %w", name, owner, err)
-	}
-	if _, err := l.mintInvite(ctx, c.ID); err != nil {
 		return 0, err
 	}
-	return c.ID, nil
+	var id int64
+	err = l.gestureTx.Do(ctx, "abrir a campanha", func(ctx context.Context) error {
+		q := l.gestureTx.Queries(ctx)
+		now := dbvalue.NowISO()
+		c, err := q.CreateCampaign(ctx, sqlcgen.CreateCampaignParams{
+			Ownerid: owner, Name: name, Description: textOrNull(description), Createdat: now, Updatedat: now,
+		})
+		if err != nil {
+			return fmt.Errorf("abrir a campanha %q de %d: %w", name, owner, err)
+		}
+		if _, err := q.SetInviteToken(ctx, sqlcgen.SetInviteTokenParams{
+			InviteToken: sql.NullString{String: token, Valid: true}, UpdatedAt: now, ID: c.ID,
+		}); err != nil {
+			return fmt.Errorf("cunhar o convite da campanha %d: %w", c.ID, err)
+		}
+		id = c.ID
+		return recordOpened(ctx, q, c.ID)
+	})
+	return id, err
 }
 
-// Rename grava o nome e a descrição.
-//
-// # Por que um `UPDATE` escrito à mão, e não uma consulta gerada
-//
-// Estas duas colunas não têm query no sqlc, e esta camada É onde uma escrita
-// sem consulta gerada pode morar — foi por não haver este lugar que ela vivia
-// no `serve/api`, montada por um construtor genérico de `SET`. Com esta fatia
-// aquele construtor perde o ÚLTIMO chamador. O conserto definitivo é escrever a
-// consulta no `query.sql` e regerar; até lá o SQL está aqui, inteiro e visível
-// — a mesma decisão que o `session.Rename` e o `character.SaveCustomItem`
-// tomaram.
+// Rename grava o nome e a descrição; a descrição vazia é a campanha sem descrição.
 func (l Lifecycle) Rename(
 	ctx context.Context, who app.Caller, campaignID int64, name, description string,
 ) error {
-	if _, err := l.access.OwnedCampaign(ctx, who, campaignID); err != nil {
-		return err
-	}
-	if _, err := l.gestureTx.ConnOutsideCommand(ctx).ExecContext(ctx,
-		"UPDATE campaigns SET name = ?, description = ?, updatedAt = ? WHERE id = ?",
-		name, nullOrText(description), dbvalue.NowISO(), campaignID,
-	); err != nil {
-		return fmt.Errorf("gravar o texto da campanha %d: %w", campaignID, err)
-	}
-	return nil
+	return l.gestureTx.Do(ctx, "renomear a campanha", func(ctx context.Context) error {
+		if _, err := l.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+			return err
+		}
+		var text *string
+		if t := textOrNull(description); t.Valid {
+			text = &t.String
+		}
+		return recordCampaignFacts(ctx, l.gestureTx.Queries(ctx), campaignID,
+			CampaignRenamed{Name: name, Description: text})
+	})
 }
 
 // RotateInvite cunha um link novo e INVALIDA o anterior.
 //
-// É o mesmo gesto para três coisas, e é por isso que ele tem um nome só: a mesa
-// que nasce, a mesa antiga que nunca teve link, e o mestre que quer cortar quem
-// já tem o link na mão.
-//
-// Cunhar link é DAR ACESSO à mesa, então a trava é a do dono e não a de membro.
+// É o mesmo comando para duas coisas, e é por isso que ele tem um nome só: a campanha antiga que nunca teve link, e
+// o mestre que quer cortar quem já tem o link na mão. Cunhar link é DAR ACESSO à campanha, então a trava é a do
+// dono e não a de membro.
 func (l Lifecycle) RotateInvite(
 	ctx context.Context, who app.Caller, campaignID int64,
 ) (string, error) {
-	if _, err := l.access.OwnedCampaign(ctx, who, campaignID); err != nil {
-		return "", err
-	}
-	return l.mintInvite(ctx, campaignID)
-}
-
-// mintInvite é a cunhagem sem trava, para o nascimento — que não tem dono a
-// conferir porque acabou de escolher um.
-func (l Lifecycle) mintInvite(ctx context.Context, campaignID int64) (string, error) {
 	token, err := secret.Token()
 	if err != nil {
 		return "", err
 	}
-	if _, err := l.gestureTx.QueriesOutsideCommand(ctx).SetInviteToken(ctx, sqlcgen.SetInviteTokenParams{
-		InviteToken: sql.NullString{String: token, Valid: true},
-		UpdatedAt:   dbvalue.NowISO(), ID: campaignID,
-	}); err != nil {
-		return "", fmt.Errorf("cunhar o convite da campanha %d: %w", campaignID, err)
+	err = l.gestureTx.Do(ctx, "cunhar o convite", func(ctx context.Context) error {
+		if _, err := l.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+			return err
+		}
+		return recordCampaignFacts(ctx, l.gestureTx.Queries(ctx), campaignID, InviteRotated{Token: token})
+	})
+	if err != nil {
+		return "", err
 	}
 	return token, nil
 }
@@ -166,44 +150,40 @@ func textOrNull(text string) sql.NullString {
 	return sql.NullString{}
 }
 
-// nullOrText é o mesmo para um `ExecContext`, que quer `nil` e não um
-// `sql.NullString` inválido.
-func nullOrText(text string) any {
-	if ns := textOrNull(text); ns.Valid {
-		return ns.String
-	}
-	return nil
-}
-
-// Delete apaga a campanha, e ESQUECE o estado em memória das sessões antes.
+// Delete apaga a campanha, e ESQUECE o estado em memória das sessões dela.
 //
-// # A ordem É o gesto
+// # A ordem É o comando
 //
-// Apagar a campanha leva as sessões por CASCATA, e depois disso não há mais como
-// perguntar quais eram. Invertida, a lista volta vazia, ninguém é esquecido, e o
-// que cada sessão deixou em memória (a numeração dos quadros, a lente, a aba
-// escolhida) fica pendurado numa sessão que não existe.
-//
-// Ela morava num handler, entre dois comentários que a explicavam — e uma
-// invariante de sequência que depende de quem chama lembrar dela é uma
-// invariante que se perde na segunda vez. Aqui ela não tem como ser esquecida
-// (ALE-359), e o `TestDeletingACampaignForgetsItsSessionsFirst` a prende.
-//
-// # Esquecer é MELHOR ESFORÇO, apagar não é
-//
-// Se a listagem das sessões falhar, o esquecimento não acontece e a linha é
-// apagada assim mesmo: o usuário pediu para apagar, e recusar por causa de um
-// mapa em memória seria trocar o gesto dele por um detalhe de processo. O preço
-// é estado obsoleto até o reinício, e ele está dito no log.
+// Apagar a campanha leva as sessões por CASCATA (e a linha do tempo dela junto), e depois disso não há mais como
+// perguntar quais eram. Por isso a lista sai no mesmo comando, ANTES de apagar; e o esquecimento vem DEPOIS do
+// commit, para a campanha que não chegou a sair não perder o que as sessões dela deixaram em memória (a numeração
+// dos quadros, a lente, a aba escolhida). O `TestDeletingACampaignForgetsItsSessionsFirst` prende a ordem.
 func (l Lifecycle) Delete(ctx context.Context, who app.Caller, campaignID int64) error {
-	if _, err := l.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+	var sessions []int64
+	err := l.gestureTx.Do(ctx, "apagar a campanha", func(ctx context.Context) error {
+		if _, err := l.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+			return err
+		}
+		q := l.gestureTx.Queries(ctx)
+		listed, err := q.ListSessions(ctx, campaignID)
+		if err != nil {
+			return fmt.Errorf("listar as sessões da campanha %d antes de apagar: %w", campaignID, err)
+		}
+		for _, sess := range listed {
+			sessions = append(sessions, sess.ID)
+		}
+		if err := q.DeleteCampaign(ctx, campaignID); err != nil {
+			return fmt.Errorf("apagar a campanha %d: %w", campaignID, err)
+		}
+		return nil
+	})
+	if err != nil {
 		return err
 	}
-	sessions := l.forgetSessionsInMemory(ctx, campaignID)
-	if err := l.gestureTx.QueriesOutsideCommand(ctx).DeleteCampaign(ctx, campaignID); err != nil {
-		return fmt.Errorf("apagar a campanha %d: %w", campaignID, err)
+	for _, sessionID := range sessions {
+		l.sessions.ForgetSession(sessionID)
 	}
-	// DEPOIS de apagar: quem acordar lê a ausência. As sessões saíram pela cascata, e cada uma avisa.
+	// Quem acordar lê a ausência. As sessões saíram pela cascata, e cada uma avisa.
 	for _, sessionID := range sessions {
 		journal.Publish(ctx, l.bus, events.SessionDeleted{SessionID: sessionID})
 	}
@@ -218,30 +198,19 @@ func (l Lifecycle) Delete(ctx context.Context, who app.Caller, campaignID int64)
 //
 // A trava é a do dono, a mesma de renomear: sessão é a agenda da mesa.
 func (l Lifecycle) NewSession(ctx context.Context, who app.Caller, campaignID int64, title string) (int64, error) {
-	if _, err := l.access.OwnedCampaign(ctx, who, campaignID); err != nil {
-		return 0, err
-	}
-	sess, err := l.gestureTx.QueriesOutsideCommand(ctx).CreateNextSession(ctx, sqlcgen.CreateNextSessionParams{
-		CampaignId: campaignID, Title: textOrNull(title), Now: dbvalue.NowISO(),
-	})
-	if err != nil {
-		return 0, fmt.Errorf("abrir a próxima sessão da campanha %d: %w", campaignID, err)
-	}
-	return sess.ID, nil
-}
-
-// forgetSessionsInMemory tira do mapa o estado vivo de toda sessão da campanha.
-func (l Lifecycle) forgetSessionsInMemory(ctx context.Context, campaignID int64) []int64 {
-	sessions, err := l.gestureTx.Queries(ctx).ListSessions(ctx, campaignID)
-	if err != nil {
-		log.Printf("campanha %d: não deu para listar as sessões antes de apagar (%v); "+
-			"o estado em memória delas fica até o reinício", campaignID, err)
+	var id int64
+	err := l.gestureTx.Do(ctx, "abrir a próxima sessão", func(ctx context.Context) error {
+		if _, err := l.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+			return err
+		}
+		sess, err := l.gestureTx.Queries(ctx).CreateNextSession(ctx, sqlcgen.CreateNextSessionParams{
+			CampaignId: campaignID, Title: textOrNull(title), Now: dbvalue.NowISO(),
+		})
+		if err != nil {
+			return fmt.Errorf("abrir a próxima sessão da campanha %d: %w", campaignID, err)
+		}
+		id = sess.ID
 		return nil
-	}
-	ids := make([]int64, 0, len(sessions))
-	for _, sess := range sessions {
-		l.sessions.ForgetSession(sess.ID)
-		ids = append(ids, sess.ID)
-	}
-	return ids
+	})
+	return id, err
 }

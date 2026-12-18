@@ -39,16 +39,10 @@ func TestNoWriteOutsideACommandOutgrowsItsBaseline(t *testing.T) {
 		"app/session/lifecycle.go:Lifecycle.SaveNotes": true,
 		"app/session/lifecycle.go:Lifecycle.Delete":    true,
 		// Os lugares da campanha, no store dos tabuleiros.
-		"app/boards/place_draft.go:Store.NewPlace":       true,
-		"app/boards/places.go:Store.Archive":             true,
-		"app/boards/places.go:Store.SavePlaceScene":      true,
-		"app/boards/places.go:Store.RemovePlace":         true,
-		"app/campaign/lifecycle.go:Lifecycle.Open":       true,
-		"app/campaign/lifecycle.go:Lifecycle.Rename":     true,
-		"app/campaign/lifecycle.go:Lifecycle.Delete":     true,
-		"app/campaign/lifecycle.go:Lifecycle.NewSession": true,
-		// A cunhagem do convite, que o `Open` e o `RotateInvite` chamam.
-		"app/campaign/lifecycle.go:Lifecycle.mintInvite": true,
+		"app/boards/place_draft.go:Store.NewPlace":  true,
+		"app/boards/places.go:Store.Archive":        true,
+		"app/boards/places.go:Store.SavePlaceScene": true,
+		"app/boards/places.go:Store.RemovePlace":    true,
 		// A rota JSON de criar sessão, que o e2e usa como montagem, grava sem caso de uso.
 		"serve/api/campaign_sessions.go:Server.handleCreateSession": true,
 		// O gerador da semente grava a magia aprendida direto, sem a regra de quem aprende.

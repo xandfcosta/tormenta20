@@ -267,11 +267,13 @@ func TestThePlayerReadsTheTableRulesAndTheirOwn(t *testing.T) {
 			"regra-"+name, f.campaignID, character, name, plusTwoAttack); err != nil {
 			t.Fatal(err)
 		}
+		restartCampaignTimelineOf(t, f.s, f.campaignID)
 	}
 	someoneElse := seedCharacterAtLevel(t, f.s, f.gm, "Heroína do mestre", "Guerreiro", 3, 0, 0)
 	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "INSERT INTO campaign_members (campaignId, characterId, addedAt) VALUES (?, ?, '2026-11-05T00:00:00.000Z')", f.campaignID, someoneElse); err != nil {
 		t.Fatal(err)
 	}
+	restartCampaignTimelineOf(t, f.s, f.campaignID)
 	insert("DaMesa", nil)
 	insert("Minha", f.charID)
 	insert("Alheia", someoneElse)

@@ -95,6 +95,7 @@ func seedCampaignAmendment(t *testing.T, s *Server, campaignID int64, itemID, ad
 		campaignID, itemID, adds, dbvalue.NowISO()); err != nil {
 		t.Fatalf("gravar a emenda de %q na campanha %d: %v", itemID, campaignID, err)
 	}
+	restartCampaignTimelineOf(t, s, campaignID)
 }
 
 // lutaOf computa a ficha INTEIRA pelo caminho de produção e devolve o total da
@@ -173,6 +174,7 @@ func openTheTable(t *testing.T, s *Server, campaignID int64, invite string) {
 		`UPDATE campaigns SET inviteToken = ? WHERE id = ?`, invite, campaignID); err != nil {
 		t.Fatalf("abrir a campanha %d com convite: %v", campaignID, err)
 	}
+	restartCampaignTimelineOf(t, s, campaignID)
 }
 
 // seatOwnHero cria o molde e o SENTA à mesa pelo caminho de produção, devolvendo
@@ -207,6 +209,7 @@ func seedCampaignGrant(
 		id, campaignID, characterID, label, modifiers, dbvalue.NowISO()); err != nil {
 		t.Fatalf("gravar a concessão %q: %v", id, err)
 	}
+	restartCampaignTimelineOf(t, s, campaignID)
 }
 
 // O MESTRE DESLIGA UM TERMO, E SÓ ELE (ALE-387).
@@ -303,4 +306,5 @@ func seedCampaignSilence(
 		campaignID, characterID, term, dbvalue.NowISO()); err != nil {
 		t.Fatalf("gravar o silêncio de %q: %v", term, err)
 	}
+	restartCampaignTimelineOf(t, s, campaignID)
 }

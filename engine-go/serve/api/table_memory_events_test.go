@@ -180,6 +180,7 @@ func TestAHeroSeatedWithTheTableOpenIsHeardByIt(t *testing.T) {
 		"UPDATE campaigns SET inviteToken = ? WHERE id = ?", "convite-aberto", f.campaignID); err != nil {
 		t.Fatalf("abrir o convite: %v", err)
 	}
+	restartCampaignTimelineOf(t, f.s, f.campaignID)
 	if err := f.s.campaignSeating().Seat(context.Background(), newcomer, f.campaignID, hero, "convite-aberto"); err != nil {
 		t.Fatalf("sentar o herói novo: %v", err)
 	}

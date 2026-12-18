@@ -69,5 +69,6 @@ func undeadBlock(t *testing.T, f sceneFixture) int64 {
 	if err != nil {
 		t.Fatalf("semear o bloco: %v", err)
 	}
+	restartCampaignTimelineOf(t, f.s, f.campaignID)
 	return row.ID
 }

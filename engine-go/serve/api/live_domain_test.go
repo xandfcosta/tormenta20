@@ -118,6 +118,7 @@ func seedCampaign(t *testing.T, s *Server, ownerID int64) int64 {
 	if err != nil {
 		t.Fatalf("seed campaign: %v", err)
 	}
+	recordCampaignGenesisOf(t, s, c.ID)
 	return c.ID
 }
 
@@ -271,6 +272,7 @@ func seedMember(t *testing.T, s *Server, campaignID, characterID int64) {
 		t.Fatalf("seed member: %v", err)
 	}
 	restartStartedTimelineOf(t, s, characterID)
+	restartCampaignTimelineOf(t, s, campaignID)
 }
 
 // O PAPEL NUMA CAMPANHA: o dono mestra, o membro joga, e o resto não entra.

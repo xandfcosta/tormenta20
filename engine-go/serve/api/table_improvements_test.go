@@ -397,6 +397,7 @@ func TestTheTabListsTheImprovements(t *testing.T) {
 	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "INSERT INTO campaign_members (campaignId, characterId, addedAt) VALUES (?, ?, '2026-11-05T00:00:00.000Z')", f.campaignID, someoneElse); err != nil {
 		t.Fatal(err)
 	}
+	restartCampaignTimelineOf(t, f.s, f.campaignID)
 	createsImprovement(t, f, improvementSignals("Da mesa", "apparel", "expertise", "Luta", 1))
 	createsImprovement(t, f, strings.Replace(improvementSignals("Alheia", "apparel", "expertise", "Luta", 1),
 		`"table_improvement_scope":"mesa"`, fmt.Sprintf(`"table_improvement_scope":"um","table_improvement_character":"%d"`, someoneElse), 1))

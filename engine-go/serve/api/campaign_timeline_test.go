@@ -4,9 +4,12 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
+	"net/http"
 	"slices"
 	"testing"
 
+	"t20engine/app"
 	"t20engine/app/campaign"
 	"t20engine/infra/db"
 	"t20engine/infra/db/dbvalue"
@@ -52,6 +55,28 @@ func assertCampaignRebuildsToItsTables(t *testing.T, s *Server, campaignID int64
 	return kinds
 }
 
+// recordCampaignGenesisOf grava a gênese da campanha semeada crua, como o boot grava a da campanha de antes do
+// diário.
+func recordCampaignGenesisOf(t *testing.T, s *Server, campaignID int64) {
+	t.Helper()
+	err := s.gestureTx.Do(context.Background(), "gravar a gênese da campanha", func(ctx context.Context) error {
+		return campaign.RecordCampaignGenesis(ctx, s.gestureTx.Queries(ctx), campaignID)
+	})
+	if err != nil {
+		t.Fatalf("gravar a gênese da campanha %d: %v", campaignID, err)
+	}
+}
+
+// restartCampaignTimelineOf recomeça a linha do tempo da campanha pela gênese dela como está agora: quem arranja a
+// campanha por fora, depois da gênese, chama isto antes de agir, senão a campanha refeita não teria o arranjo.
+func restartCampaignTimelineOf(t *testing.T, s *Server, campaignID int64) {
+	t.Helper()
+	if _, err := s.pools.Writes.Exec(`DELETE FROM facts WHERE campaignId = ?`, campaignID); err != nil {
+		t.Fatalf("tirar do diário a montagem da campanha %d: %v", campaignID, err)
+	}
+	recordCampaignGenesisOf(t, s, campaignID)
+}
+
 // A CAMPANHA DE ANTES DO DIÁRIO ganha a gênese no BOOT, uma vez, com tudo o que as tabelas dela têm — também o
 // silêncio, que não tem chave primária.
 func TestTheCampaignFromBeforeTheJournalGetsItsGenesisAtBoot(t *testing.T) {
@@ -65,6 +90,10 @@ func TestTheCampaignFromBeforeTheJournalGetsItsGenesisAtBoot(t *testing.T) {
 	}
 	seedCampaignSilence(t, f.s, f.campaignID, sql.NullInt64{}, "a")
 	seedCampaignSilence(t, f.s, f.campaignID, sql.NullInt64{}, "b")
+	// A bancada semeia a campanha já com a gênese; sem ela, a campanha é a de antes do diário.
+	if _, err := f.s.pools.Writes.Exec(`DELETE FROM facts WHERE campaignId = ?`, f.campaignID); err != nil {
+		t.Fatal(err)
+	}
 
 	for range 2 {
 		if err := f.s.RecordMissingGeneses(ctx); err != nil {
@@ -74,5 +103,55 @@ func TestTheCampaignFromBeforeTheJournalGetsItsGenesisAtBoot(t *testing.T) {
 	kinds := assertCampaignRebuildsToItsTables(t, f.s, f.campaignID)
 	if !slices.Equal(kinds, []string{"campaign-genesis"}) {
 		t.Fatalf("a linha do tempo da campanha antiga ficou %v", kinds)
+	}
+}
+
+// TODO COMANDO DA CAMPANHA GRAVA O FATO QUE EXPLICA O QUE ELE MUDOU: depois de renomear, cunhar o convite, mexer no
+// elenco, nas regras opcionais, nas regras e nas melhorias da mesa e sentar um personagem, a campanha refeita da
+// linha do tempo é a mesma das tabelas, e cada comando deixou o fato dele.
+func TestEveryCampaignCommandRecordsTheFactThatRebuildsIt(t *testing.T) {
+	f := newSceneFixture(t)
+	ctx := context.Background()
+	gm := app.Caller{ID: f.gm}
+	if err := f.s.campaignLifecycle().Rename(ctx, gm, f.campaignID, "Ruínas", "A mesa de sábado"); err != nil {
+		t.Fatal(err)
+	}
+	invite, err := f.s.campaignLifecycle().RotateInvite(ctx, gm, f.campaignID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cast := f.s.campaignCast()
+	npc, err := cast.Save(ctx, gm, f.campaignID, "Goblin", aBookBlock(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cast.Update(ctx, gm, f.campaignID, npc, "Goblin chefe", aBookBlock(t)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := cast.CloneBlock(ctx, gm, f.campaignID, npc, "Goblin sentinela"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := cast.Erase(ctx, gm, f.campaignID, npc); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.s.campaignRulebook().SaveIgnoredRules(ctx, gm, f.campaignID, []string{"carga"}); err != nil {
+		t.Fatal(err)
+	}
+	savesRule(t, f, `{"table_rule_name":"Tauron","table_rule_scope":"mesa","table_rule_count":1,"table_rule_kind_1":"devotion","table_rule_value_1":"tauron","table_rule_effect":"powers-of","table_rule_god":"arsenal"}`)
+	rule, _, _ := theOnlyRule(t, f)
+	savesRule(t, f, fmt.Sprintf(`{"table_rule_id":%q,"table_rule_name":"Tauron","table_rule_scope":"mesa","table_rule_count":1,"table_rule_kind_1":"devotion","table_rule_value_1":"tauron","table_rule_effect":"powers-of","table_rule_god":"khalmyr"}`, rule))
+	f.requests(t, f.gm, http.MethodPost, rulesURL(f, "/"+rule+"/ligar"), "")
+	f.requests(t, f.gm, http.MethodPost, rulesURL(f, "/"+rule+"/excluir"), "")
+	improvement := createsImprovement(t, f, improvementSignals("Runa", "apparel", "expertise", "Luta", 1))
+	f.requests(t, f.gm, http.MethodPost, improvementsURL(f, "/"+improvement+"/excluir"), "")
+	seatOwnHero(t, f.s, seedUser(t, f.s, "convidada@t.com"), f.campaignID, "Convidada", invite)
+
+	kinds := assertCampaignRebuildsToItsTables(t, f.s, f.campaignID)
+	for _, want := range []string{"campaign-renamed", "invite-rotated", "npc-added", "npc-rewritten", "npc-erased",
+		"optional-rules-set", "table-rule-added", "table-rule-rewritten", "table-rule-flipped", "table-rule-removed",
+		"table-improvement-added", "table-improvement-removed", "character-seated"} {
+		if !slices.Contains(kinds, want) {
+			t.Errorf("a linha do tempo da campanha não tem o fato %s: %v", want, kinds)
+		}
 	}
 }
