@@ -59,13 +59,13 @@ var (
 // NÃO recebe `app.Caller`: quem senta senta com o PRÓPRIO herói, e é isso que a
 // trava do dono do personagem confere. Um administrador não senta pela cara —
 // ele precisaria de um herói dele na mesa como qualquer um.
-func (s Commands) Seat(
+func (cmds Commands) Seat(
 	ctx context.Context, requester, campaignID, heroID int64, invite string,
 ) error {
 	var copyID int64
-	err := s.gestureTx.Do(ctx, "sentar à mesa", func(ctx context.Context) error {
-		q := s.gestureTx.Queries(ctx)
-		conn := s.gestureTx.Conn(ctx)
+	err := cmds.gestureTx.Do(ctx, "sentar à mesa", func(ctx context.Context) error {
+		q := cmds.gestureTx.Queries(ctx)
+		conn := cmds.gestureTx.Conn(ctx)
 		if _, err := q.GetCampaign(ctx, campaignID); errors.Is(err, sql.ErrNoRows) {
 			return ErrNoSuchCampaign
 		} else if err != nil {
@@ -109,7 +109,7 @@ func (s Commands) Seat(
 		// Modelo de INSTANTÂNEO: o personagem do elenco é um molde, e a mesa guarda
 		// uma CÓPIA dele. A deduplicação é por "este molde já foi copiado aqui" e
 		// não por participação do molde — o molde nunca é membro.
-		hasCopy, err := s.hasCopyOf(ctx, conn, heroID, campaignID)
+		hasCopy, err := cmds.hasCopyOf(ctx, conn, heroID, campaignID)
 		if err != nil {
 			return fmt.Errorf("conferir a cópia de %d na campanha %d: %w", heroID, campaignID, err)
 		}
@@ -131,12 +131,12 @@ func (s Commands) Seat(
 	if err != nil {
 		return err
 	}
-	journal.AfterCommit(ctx, func() { s.bus.Publish(events.MemberSeated{CampaignID: campaignID, CharacterID: copyID}) })
+	journal.AfterCommit(ctx, func() { cmds.bus.Publish(events.MemberSeated{CampaignID: campaignID, CharacterID: copyID}) })
 	return nil
 }
 
 // hasCopyOf diz se este molde já foi copiado para esta mesa.
-func (s Commands) hasCopyOf(ctx context.Context, q sqlcgen.DBTX, heroID, campaignID int64) (bool, error) {
+func (cmds Commands) hasCopyOf(ctx context.Context, q sqlcgen.DBTX, heroID, campaignID int64) (bool, error) {
 	var exists bool
 	err := q.QueryRowContext(ctx,
 		`SELECT EXISTS(SELECT 1 FROM characters WHERE sourceCharacterId = ? AND campaignId = ?)`,

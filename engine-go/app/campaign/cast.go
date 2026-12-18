@@ -41,50 +41,50 @@ import (
 // caminhos que criam NPC — copiar um verbete do bestiário e escrever do zero no
 // editor — faziam as duas na cena, cada um por sua conta. O que difere entre
 // eles é de onde o bloco VEM; o que é um bloco válido é uma regra só.
-func (c Commands) SaveNPC(
+func (cmds Commands) SaveNPC(
 	ctx context.Context, who app.Caller, campaignID int64, name string, block creature.Block,
 ) (int64, error) {
 	var id int64
-	err := c.gestureTx.Do(ctx, "guardar o npc", func(ctx context.Context) error {
-		if _, err := c.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+	err := cmds.gestureTx.Do(ctx, "guardar o npc", func(ctx context.Context) error {
+		if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
 			return err
 		}
 		blob, err := validBlockJSON(name, block)
 		if err != nil {
 			return err
 		}
-		if id, err = db.CampaignRows.NextID(ctx, c.gestureTx.Conn(ctx), "campaign_creatures"); err != nil {
+		if id, err = db.CampaignRows.NextID(ctx, cmds.gestureTx.Conn(ctx), "campaign_creatures"); err != nil {
 			return err
 		}
-		return recordCampaignFacts(ctx, c.gestureTx.Queries(ctx), campaignID,
+		return recordCampaignFacts(ctx, cmds.gestureTx.Queries(ctx), campaignID,
 			NPCAdded{ID: id, Name: name, Block: json.RawMessage(blob)})
 	})
 	if err != nil {
 		return 0, err
 	}
-	journal.Publish(ctx, c.bus, events.CastChanged{CampaignID: campaignID})
+	journal.Publish(ctx, cmds.bus, events.CastChanged{CampaignID: campaignID})
 	return id, nil
 }
 
 // RewriteNPC reescreve um NPC que já está no elenco.
-func (c Commands) RewriteNPC(
+func (cmds Commands) RewriteNPC(
 	ctx context.Context, who app.Caller, campaignID, npcID int64, name string, block creature.Block,
 ) error {
-	err := c.gestureTx.Do(ctx, "reescrever o npc", func(ctx context.Context) error {
-		if _, err := c.npcInCast(ctx, who, campaignID, npcID); err != nil {
+	err := cmds.gestureTx.Do(ctx, "reescrever o npc", func(ctx context.Context) error {
+		if _, err := cmds.npcInCast(ctx, who, campaignID, npcID); err != nil {
 			return err
 		}
 		blob, err := validBlockJSON(name, block)
 		if err != nil {
 			return err
 		}
-		return recordCampaignFacts(ctx, c.gestureTx.Queries(ctx), campaignID,
+		return recordCampaignFacts(ctx, cmds.gestureTx.Queries(ctx), campaignID,
 			NPCRewritten{ID: npcID, Name: name, Block: json.RawMessage(blob)})
 	})
 	if err != nil {
 		return err
 	}
-	journal.Publish(ctx, c.bus, events.CastChanged{CampaignID: campaignID})
+	journal.Publish(ctx, cmds.bus, events.CastChanged{CampaignID: campaignID})
 	return nil
 }
 
@@ -93,31 +93,31 @@ func (c Commands) RewriteNPC(
 // NÃO mexe na FILA, e a separação é do desenho: "ele não volta mais" e "ele saiu
 // desta cena" são duas perguntas, e juntá-las faria o mestre perder o combatente
 // em curso ao arrumar a preparação.
-func (c Commands) EraseNPC(ctx context.Context, who app.Caller, campaignID, npcID int64) (string, error) {
+func (cmds Commands) EraseNPC(ctx context.Context, who app.Caller, campaignID, npcID int64) (string, error) {
 	var name string
-	err := c.gestureTx.Do(ctx, "tirar o npc do elenco", func(ctx context.Context) error {
-		npc, err := c.npcInCast(ctx, who, campaignID, npcID)
+	err := cmds.gestureTx.Do(ctx, "tirar o npc do elenco", func(ctx context.Context) error {
+		npc, err := cmds.npcInCast(ctx, who, campaignID, npcID)
 		if err != nil {
 			return err
 		}
 		name = npc.Name
-		return recordCampaignFacts(ctx, c.gestureTx.Queries(ctx), campaignID, NPCErased{ID: npcID})
+		return recordCampaignFacts(ctx, cmds.gestureTx.Queries(ctx), campaignID, NPCErased{ID: npcID})
 	})
 	if err != nil {
 		return "", err
 	}
-	journal.Publish(ctx, c.bus, events.CastChanged{CampaignID: campaignID})
+	journal.Publish(ctx, cmds.bus, events.CastChanged{CampaignID: campaignID})
 	return name, nil
 }
 
 // npcInCast é o NPC na campanha REFEITA, com a trava do dono antes: o comando decide pelo elenco que a linha do
 // tempo diz, e não pelo da projeção. Quem recusa é ela; a projeção só escolhe QUAL recusa, a do NPC que não existe
 // ou a do NPC de outra campanha, que a cena escreve diferente.
-func (c Commands) npcInCast(ctx context.Context, who app.Caller, campaignID, npcID int64) (sqlcgen.CampaignCreature, error) {
-	if _, err := c.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+func (cmds Commands) npcInCast(ctx context.Context, who app.Caller, campaignID, npcID int64) (sqlcgen.CampaignCreature, error) {
+	if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
 		return sqlcgen.CampaignCreature{}, err
 	}
-	state, err := loadCampaignState(ctx, c.gestureTx.Queries(ctx), campaignID)
+	state, err := loadCampaignState(ctx, cmds.gestureTx.Queries(ctx), campaignID)
 	if err != nil {
 		return sqlcgen.CampaignCreature{}, err
 	}
@@ -128,7 +128,7 @@ func (c Commands) npcInCast(ctx context.Context, who app.Caller, campaignID, npc
 	if found {
 		return npc, nil
 	}
-	if _, err := c.gestureTx.Queries(ctx).GetCampaignCreature(ctx, npcID); err == nil {
+	if _, err := cmds.gestureTx.Queries(ctx).GetCampaignCreature(ctx, npcID); err == nil {
 		return sqlcgen.CampaignCreature{}, fmt.Errorf("o npc %d não é da campanha %d: %w", npcID, campaignID,
 			app.ErrForbidden)
 	}
@@ -139,14 +139,14 @@ func (c Commands) npcInCast(ctx context.Context, who app.Caller, campaignID, npc
 //
 // É o gargalo de leitura dos outros três: quem escreve passa por aqui primeiro,
 // e é isso que faz a conferência de campanha existir UMA vez.
-func (c Reads) NPCBlock(
+func (reads Reads) NPCBlock(
 	ctx context.Context, who app.Caller, campaignID, npcID int64,
 ) (sqlcgen.CampaignCreature, creature.Block, error) {
 	var block creature.Block
-	if _, err := c.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+	if _, err := reads.access.OwnedCampaign(ctx, who, campaignID); err != nil {
 		return sqlcgen.CampaignCreature{}, block, err
 	}
-	row, err := c.gestureTx.Queries(ctx).GetCampaignCreature(ctx, npcID)
+	row, err := reads.gestureTx.Queries(ctx).GetCampaignCreature(ctx, npcID)
 	if err != nil {
 		return sqlcgen.CampaignCreature{}, block, fmt.Errorf(
 			"o npc %d não existe: %w", npcID, app.ErrNotFound)
@@ -163,8 +163,8 @@ func (c Reads) NPCBlock(
 
 // Cast devolve o elenco inteiro, cru. Quem monta o resumo da tela é a cena — o
 // que ela desenha de cada NPC é decisão de apresentação.
-func (c Reads) Cast(ctx context.Context, campaignID int64) ([]sqlcgen.CampaignCreature, error) {
-	rows, err := c.gestureTx.Queries(ctx).ListCampaignCreatures(ctx, campaignID)
+func (reads Reads) Cast(ctx context.Context, campaignID int64) ([]sqlcgen.CampaignCreature, error) {
+	rows, err := reads.gestureTx.Queries(ctx).ListCampaignCreatures(ctx, campaignID)
 	if err != nil {
 		return nil, fmt.Errorf("listar o elenco da campanha %d: %w", campaignID, err)
 	}
@@ -181,25 +181,25 @@ func (c Reads) Cast(ctx context.Context, campaignID int64) ([]sqlcgen.CampaignCr
 // 30 PV ao chefe daria aos outros três zumbis também, porque o bloco é um MOLDE
 // que as linhas dividem. E é o BLOCO e não a ficha: clonar personagem exigiria
 // matricular a cópia na campanha, e todo membro aparece no painel do Grupo.
-func (c Commands) CloneNPC(
+func (cmds Commands) CloneNPC(
 	ctx context.Context, who app.Caller, campaignID, npcID int64, name string,
 ) (int64, error) {
 	var id int64
-	err := c.gestureTx.Do(ctx, "copiar o npc", func(ctx context.Context) error {
-		origin, err := c.npcInCast(ctx, who, campaignID, npcID)
+	err := cmds.gestureTx.Do(ctx, "copiar o npc", func(ctx context.Context) error {
+		origin, err := cmds.npcInCast(ctx, who, campaignID, npcID)
 		if err != nil {
 			return err
 		}
-		if id, err = db.CampaignRows.NextID(ctx, c.gestureTx.Conn(ctx), "campaign_creatures"); err != nil {
+		if id, err = db.CampaignRows.NextID(ctx, cmds.gestureTx.Conn(ctx), "campaign_creatures"); err != nil {
 			return err
 		}
-		return recordCampaignFacts(ctx, c.gestureTx.Queries(ctx), campaignID,
+		return recordCampaignFacts(ctx, cmds.gestureTx.Queries(ctx), campaignID,
 			NPCAdded{ID: id, Name: name, Block: json.RawMessage(origin.Block)})
 	})
 	if err != nil {
 		return 0, fmt.Errorf("copiar o npc %d da campanha %d: %w", npcID, campaignID, err)
 	}
-	journal.Publish(ctx, c.bus, events.CastChanged{CampaignID: campaignID})
+	journal.Publish(ctx, cmds.bus, events.CastChanged{CampaignID: campaignID})
 	return id, nil
 }
 

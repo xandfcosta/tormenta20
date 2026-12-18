@@ -13,8 +13,8 @@ import (
 // AS LEITURAS DO ACERVO: a lista de lugares, a cena de um deles e quais estão abertos numa mesa agora.
 
 // Places lista os lugares da campanha, sem as cenas.
-func (p Reads) Places(ctx context.Context, campaignID int64) []board.Place {
-	rows, err := p.gestureTx.Queries(ctx).ListCampaignPlaces(ctx, campaignID)
+func (reads Reads) Places(ctx context.Context, campaignID int64) []board.Place {
+	rows, err := reads.gestureTx.Queries(ctx).ListCampaignPlaces(ctx, campaignID)
 	if err != nil {
 		log.Printf("campaign %d: falha ao listar lugares (%v)", campaignID, err)
 		return []board.Place{}
@@ -38,8 +38,8 @@ func (p Reads) Places(ctx context.Context, campaignID int64) []board.Place {
 // por isso que existe esta segunda pergunta: baixar o acervo inteiro para
 // desenhar um menu seria pagar caro por um número, mas para EDITAR é a cena que
 // se precisa.
-func (p Reads) PlaceScene(ctx context.Context, campaignID, placeID int64) (*board.BoardState, error) {
-	row, err := p.placeIn(ctx, campaignID, placeID)
+func (reads Reads) PlaceScene(ctx context.Context, campaignID, placeID int64) (*board.BoardState, error) {
+	row, err := reads.placeIn(ctx, campaignID, placeID)
 	if err != nil {
 		return nil, err
 	}
@@ -66,8 +66,8 @@ func sceneOf(row sqlcgen.CampaignPlace) (*board.BoardState, error) {
 // As três decisões abaixo moram aqui e não em quem chama: copiadas, uma cena
 // reaberta por um caminho voltaria com o movimento proposto da semana passada e
 // a do outro não.
-func (p Reads) StoredScene(ctx context.Context, campaignID, placeID int64) (*board.BoardState, error) {
-	row, err := p.placeIn(ctx, campaignID, placeID)
+func (reads Reads) StoredScene(ctx context.Context, campaignID, placeID int64) (*board.BoardState, error) {
+	row, err := reads.placeIn(ctx, campaignID, placeID)
 	if err != nil {
 		return nil, err
 	}
@@ -91,8 +91,8 @@ func (p Reads) StoredScene(ctx context.Context, campaignID, placeID int64) (*boa
 }
 
 // placeIn é o lugar do acervo desta campanha; o de outra é recusado, porque o id vem do cliente.
-func (p Reads) placeIn(ctx context.Context, campaignID, placeID int64) (sqlcgen.CampaignPlace, error) {
-	row, err := p.gestureTx.Queries(ctx).GetCampaignPlace(ctx, placeID)
+func (reads Reads) placeIn(ctx context.Context, campaignID, placeID int64) (sqlcgen.CampaignPlace, error) {
+	row, err := reads.gestureTx.Queries(ctx).GetCampaignPlace(ctx, placeID)
 	if err != nil {
 		return sqlcgen.CampaignPlace{}, err
 	}
@@ -129,8 +129,8 @@ func countTokens(state string) int {
 // Pelo NOME e não pelo id, porque é o nome que identifica o lugar dentro da
 // campanha — é assim que o `Archive` decide se sobrescreve, e é a mesma conta
 // que o acervo já faz para escrever "nesta mesa agora".
-func (p Commands) refusesIfOnATable(ctx context.Context, campaignID int64, name string) error {
-	open, err := p.gestureTx.Queries(ctx).ListOpenBoardsOfCampaign(ctx, campaignID)
+func (cmds Commands) refusesIfOnATable(ctx context.Context, campaignID int64, name string) error {
+	open, err := cmds.gestureTx.Queries(ctx).ListOpenBoardsOfCampaign(ctx, campaignID)
 	if err != nil {
 		// RECUSA em vez de deixar passar: o que está em jogo é o trabalho do
 		// mestre, e o modo de falha do "deixa passar" é ele montar uma cripta
@@ -163,9 +163,9 @@ func (p Commands) refusesIfOnATable(ctx context.Context, campaignID int64, name 
 // lugar, e ela tem de dizer a mesma coisa que a trava vai aplicar. Duas
 // varreduras diferentes é a tela oferecendo "Montar" num lugar que o servidor
 // recusa — o clique que não faz nada e não diz nada.
-func (p Reads) PlacesOnATable(ctx context.Context, campaignID int64) map[string]int64 {
+func (reads Reads) PlacesOnATable(ctx context.Context, campaignID int64) map[string]int64 {
 	onTable := map[string]int64{}
-	open, err := p.gestureTx.Queries(ctx).ListOpenBoardsOfCampaign(ctx, campaignID)
+	open, err := reads.gestureTx.Queries(ctx).ListOpenBoardsOfCampaign(ctx, campaignID)
 	if err != nil {
 		// A LISTA SEGUE sem a marca, ao contrário da trava, e a assimetria é
 		// deliberada: aqui o custo do erro é oferecer um botão que o servidor

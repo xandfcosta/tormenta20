@@ -43,8 +43,8 @@ type TableImprovementDraft struct {
 const TableImprovementGone = "Esta melhoria não existe mais: ela foi apagada depois que esta tela abriu."
 
 // TableImprovements são as melhorias da campanha, na ordem em que nasceram.
-func (rb Reads) TableImprovements(ctx context.Context, campaignID int64) ([]StoredTableImprovement, error) {
-	rows, err := rb.gestureTx.Queries(ctx).ListCampaignImprovements(ctx, campaignID)
+func (reads Reads) TableImprovements(ctx context.Context, campaignID int64) ([]StoredTableImprovement, error) {
+	rows, err := reads.gestureTx.Queries(ctx).ListCampaignImprovements(ctx, campaignID)
 	if err != nil {
 		return nil, fmt.Errorf("ler as melhorias da campanha %d: %w", campaignID, err)
 	}
@@ -64,8 +64,8 @@ func (rb Reads) TableImprovements(ctx context.Context, campaignID int64) ([]Stor
 }
 
 // TableImprovementUses diz em quantos itens da mesa cada melhoria está.
-func (rb Reads) TableImprovementUses(ctx context.Context, campaignID int64) (map[string]int, error) {
-	rows, err := rb.gestureTx.Queries(ctx).ListCampaignItemsWithImprovements(ctx, campaignID)
+func (reads Reads) TableImprovementUses(ctx context.Context, campaignID int64) (map[string]int, error) {
+	rows, err := reads.gestureTx.Queries(ctx).ListCampaignItemsWithImprovements(ctx, campaignID)
 	if err != nil {
 		return nil, fmt.Errorf("ler os itens da campanha %d: %w", campaignID, err)
 	}
@@ -81,12 +81,12 @@ func (rb Reads) TableImprovementUses(ctx context.Context, campaignID int64) (map
 // SaveTableImprovement grava a melhoria nova, ou reescreve a que existe. Reescrita, ela muda a conta dos itens
 // que a usam: no mesmo gesto, carimba as fichas da mesa e devolve as carimbadas, para quem chama avisá-las. A
 // recusa desfaz o gesto inteiro.
-func (rb Commands) SaveTableImprovement(
+func (cmds Commands) SaveTableImprovement(
 	ctx context.Context, who app.Caller, campaignID int64, draft TableImprovementDraft,
 ) ([]int64, error) {
 	var stamped []int64
-	err := rb.gestureTx.Do(ctx, "gravar a melhoria da mesa", func(ctx context.Context) error {
-		if err := rb.saveTableImprovement(ctx, who, campaignID, draft); err != nil {
+	err := cmds.gestureTx.Do(ctx, "gravar a melhoria da mesa", func(ctx context.Context) error {
+		if err := cmds.saveTableImprovement(ctx, who, campaignID, draft); err != nil {
 			return err
 		}
 		// A melhoria nova não está em item nenhum, e não muda ficha nenhuma.
@@ -94,7 +94,7 @@ func (rb Commands) SaveTableImprovement(
 			return nil
 		}
 		var err error
-		stamped, err = rb.stampTableSheets(ctx, campaignID)
+		stamped, err = cmds.stampTableSheets(ctx, campaignID)
 		return err
 	})
 	if err != nil {
@@ -103,15 +103,15 @@ func (rb Commands) SaveTableImprovement(
 	return stamped, nil
 }
 
-func (rb Commands) saveTableImprovement(ctx context.Context, who app.Caller, campaignID int64, draft TableImprovementDraft) error {
-	if _, err := rb.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+func (cmds Commands) saveTableImprovement(ctx context.Context, who app.Caller, campaignID int64, draft TableImprovementDraft) error {
+	if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
 		return err
 	}
 	if err := book.TableImprovementProblem(draft.Name, draft.Family, draft.Effect); err != nil {
 		return TableRuleRefusal{Reason: err.Error()}
 	}
 	if draft.CharacterID != nil {
-		if err := rb.characterSitsAt(ctx, campaignID, *draft.CharacterID); err != nil {
+		if err := cmds.characterSitsAt(ctx, campaignID, *draft.CharacterID); err != nil {
 			return err
 		}
 	}
@@ -119,7 +119,7 @@ func (rb Commands) saveTableImprovement(ctx context.Context, who app.Caller, cam
 	if err != nil {
 		return fmt.Errorf("escrever o efeito da melhoria %q: %w", draft.Name, err)
 	}
-	q := rb.gestureTx.Queries(ctx)
+	q := cmds.gestureTx.Queries(ctx)
 	if draft.ID == "" {
 		if err := recordCampaignFacts(ctx, q, campaignID, TableImprovementAdded{
 			ID: engine.TableImprovementPrefix + strconv.FormatInt(time.Now().UnixNano(), 36), Name: draft.Name,
@@ -127,22 +127,22 @@ func (rb Commands) saveTableImprovement(ctx context.Context, who app.Caller, cam
 		}); err != nil {
 			return fmt.Errorf("gravar a melhoria %q: %w", draft.Name, err)
 		}
-		journal.Publish(ctx, rb.bus, events.TableImprovementChanged{CampaignID: campaignID})
+		journal.Publish(ctx, cmds.bus, events.TableImprovementChanged{CampaignID: campaignID})
 		return nil
 	}
-	err = rb.improvementExists(ctx, campaignID, draft.ID)
+	err = cmds.improvementExists(ctx, campaignID, draft.ID)
 	if err == nil {
 		err = recordCampaignFacts(ctx, q, campaignID, TableImprovementRewritten{
 			ID: draft.ID, Name: draft.Name, CharacterID: draft.CharacterID, Family: draft.Family, Effect: effect,
 		})
 	}
-	return rb.announced(ctx, err, events.TableImprovementChanged{CampaignID: campaignID})
+	return cmds.announced(ctx, err, events.TableImprovementChanged{CampaignID: campaignID})
 }
 
 // improvementExists recusa a melhoria que não está na campanha REFEITA: ela foi apagada em outra aba depois que
 // esta tela abriu.
-func (rb Commands) improvementExists(ctx context.Context, campaignID int64, improvementID string) error {
-	state, err := loadCampaignState(ctx, rb.gestureTx.Queries(ctx), campaignID)
+func (cmds Commands) improvementExists(ctx context.Context, campaignID int64, improvementID string) error {
+	state, err := loadCampaignState(ctx, cmds.gestureTx.Queries(ctx), campaignID)
 	if err != nil {
 		return err
 	}
@@ -155,13 +155,13 @@ func (rb Commands) improvementExists(ctx context.Context, campaignID int64, impr
 // RemoveTableImprovement tira a melhoria de todo item da mesa, apaga-a e carimba as fichas da mesa, num gesto
 // só, e devolve as carimbadas. A MELHORIA QUE SUMIU em outra aba não desfaz o carimbo: a recusa volta depois
 // do commit, como a da regra (ver `changeTableRule`).
-func (rb Commands) RemoveTableImprovement(
+func (cmds Commands) RemoveTableImprovement(
 	ctx context.Context, who app.Caller, campaignID int64, improvementID string,
 ) ([]int64, error) {
 	var stamped []int64
 	var gone error
-	err := rb.gestureTx.Do(ctx, "excluir a melhoria da mesa", func(ctx context.Context) error {
-		if err := rb.removeTableImprovement(ctx, who, campaignID, improvementID); err != nil {
+	err := cmds.gestureTx.Do(ctx, "excluir a melhoria da mesa", func(ctx context.Context) error {
+		if err := cmds.removeTableImprovement(ctx, who, campaignID, improvementID); err != nil {
 			var refusal TableRuleRefusal
 			if !errors.As(err, &refusal) {
 				return err
@@ -169,7 +169,7 @@ func (rb Commands) RemoveTableImprovement(
 			gone = err
 		}
 		var err error
-		stamped, err = rb.stampTableSheets(ctx, campaignID)
+		stamped, err = cmds.stampTableSheets(ctx, campaignID)
 		return err
 	})
 	if err != nil {
@@ -181,15 +181,15 @@ func (rb Commands) RemoveTableImprovement(
 // removeTableImprovement tira a melhoria dos itens e a apaga, num gesto aninhado: um "Aplicar" do jogador no
 // meio regravaria a lista velha do item. A melhoria que a campanha refeita não tem mais é recusada antes de tocar
 // em item nenhum, e a recusa desfaz só este gesto aninhado.
-func (rb Commands) removeTableImprovement(ctx context.Context, who app.Caller, campaignID int64, improvementID string) error {
-	if _, err := rb.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+func (cmds Commands) removeTableImprovement(ctx context.Context, who app.Caller, campaignID int64, improvementID string) error {
+	if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
 		return err
 	}
-	err := rb.gestureTx.Do(ctx, "tirar a melhoria da mesa", func(ctx context.Context) error {
-		if err := rb.improvementExists(ctx, campaignID, improvementID); err != nil {
+	err := cmds.gestureTx.Do(ctx, "tirar a melhoria da mesa", func(ctx context.Context) error {
+		if err := cmds.improvementExists(ctx, campaignID, improvementID); err != nil {
 			return err
 		}
-		q := rb.gestureTx.Queries(ctx)
+		q := cmds.gestureTx.Queries(ctx)
 		rows, err := q.ListCampaignItemsWithImprovements(ctx, campaignID)
 		if err != nil {
 			return fmt.Errorf("ler os itens da campanha %d: %w", campaignID, err)
@@ -209,7 +209,7 @@ func (rb Commands) removeTableImprovement(ctx context.Context, who app.Caller, c
 	if err != nil {
 		return err
 	}
-	journal.Publish(ctx, rb.bus, events.TableImprovementChanged{CampaignID: campaignID})
+	journal.Publish(ctx, cmds.bus, events.TableImprovementChanged{CampaignID: campaignID})
 	return nil
 }
 

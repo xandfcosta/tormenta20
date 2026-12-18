@@ -83,14 +83,14 @@ func appendToCampaign(
 
 // RecordMissingGeneses grava a gênese de toda campanha que ainda não tem linha do tempo — as de antes do diário —,
 // cada uma no seu comando. Roda no boot; a campanha que já tem uma não é tocada, então rodar de novo não grava nada.
-func (l Commands) RecordMissingGeneses(ctx context.Context) error {
-	ids, err := l.gestureTx.Queries(ctx).ListCampaignIDsWithoutTimeline(ctx)
+func (cmds Commands) RecordMissingGeneses(ctx context.Context) error {
+	ids, err := cmds.gestureTx.Queries(ctx).ListCampaignIDsWithoutTimeline(ctx)
 	if err != nil {
 		return fmt.Errorf("listar as campanhas sem linha do tempo: %w", err)
 	}
 	for _, id := range ids {
-		if err := l.gestureTx.Do(ctx, "gravar a gênese da campanha", func(ctx context.Context) error {
-			return RecordCampaignGenesis(ctx, l.gestureTx.Queries(ctx), id)
+		if err := cmds.gestureTx.Do(ctx, "gravar a gênese da campanha", func(ctx context.Context) error {
+			return RecordCampaignGenesis(ctx, cmds.gestureTx.Queries(ctx), id)
 		}); err != nil {
 			return err
 		}

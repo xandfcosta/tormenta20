@@ -41,10 +41,10 @@ type SessionsForgotten interface {
 // tempo de cada uma, e diz quantas mudaram de mão. Roda DENTRO do comando de quem chama — apagar a conta marca a
 // conta e passa as campanhas numa transação só, porque meia exclusão deixaria campanhas com um dono que não entra
 // mais.
-func (l Commands) HandOverCampaignsOf(ctx context.Context, fromOwner, toOwner int64) (int64, error) {
+func (cmds Commands) HandOverCampaignsOf(ctx context.Context, fromOwner, toOwner int64) (int64, error) {
 	var moved int64
-	err := l.gestureTx.Do(ctx, "passar as campanhas", func(ctx context.Context) error {
-		q := l.gestureTx.Queries(ctx)
+	err := cmds.gestureTx.Do(ctx, "passar as campanhas", func(ctx context.Context) error {
+		q := cmds.gestureTx.Queries(ctx)
 		ids, err := q.ListCampaignIDsOwnedBy(ctx, fromOwner)
 		if err != nil {
 			return fmt.Errorf("listar as campanhas da conta %d: %w", fromOwner, err)
@@ -66,7 +66,7 @@ func (l Commands) HandOverCampaignsOf(ctx context.Context, fromOwner, toOwner in
 //
 // O token é cunhado aqui, e não num `DEFAULT` da coluna, porque é aleatório de verdade (`crypto/rand`), e o SQLite
 // não tem de onde tirá-lo. Abrir não AUTORIZA nada: quem está autenticado abre a própria.
-func (l Commands) Open(
+func (cmds Commands) Open(
 	ctx context.Context, owner int64, name, description string,
 ) (int64, error) {
 	token, err := secret.Token()
@@ -74,8 +74,8 @@ func (l Commands) Open(
 		return 0, err
 	}
 	var id int64
-	err = l.gestureTx.Do(ctx, "abrir a campanha", func(ctx context.Context) error {
-		q := l.gestureTx.Queries(ctx)
+	err = cmds.gestureTx.Do(ctx, "abrir a campanha", func(ctx context.Context) error {
+		q := cmds.gestureTx.Queries(ctx)
 		now := dbvalue.NowISO()
 		c, err := q.CreateCampaign(ctx, sqlcgen.CreateCampaignParams{
 			Ownerid: owner, Name: name, Description: textOrNull(description), Createdat: now, Updatedat: now,
@@ -95,18 +95,18 @@ func (l Commands) Open(
 }
 
 // Rename grava o nome e a descrição; a descrição vazia é a campanha sem descrição.
-func (l Commands) Rename(
+func (cmds Commands) Rename(
 	ctx context.Context, who app.Caller, campaignID int64, name, description string,
 ) error {
-	return l.gestureTx.Do(ctx, "renomear a campanha", func(ctx context.Context) error {
-		if _, err := l.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+	return cmds.gestureTx.Do(ctx, "renomear a campanha", func(ctx context.Context) error {
+		if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
 			return err
 		}
 		var text *string
 		if t := textOrNull(description); t.Valid {
 			text = &t.String
 		}
-		return recordCampaignFacts(ctx, l.gestureTx.Queries(ctx), campaignID,
+		return recordCampaignFacts(ctx, cmds.gestureTx.Queries(ctx), campaignID,
 			CampaignRenamed{Name: name, Description: text})
 	})
 }
@@ -116,18 +116,18 @@ func (l Commands) Rename(
 // É o mesmo comando para duas coisas, e é por isso que ele tem um nome só: a campanha antiga que nunca teve link, e
 // o mestre que quer cortar quem já tem o link na mão. Cunhar link é DAR ACESSO à campanha, então a trava é a do
 // dono e não a de membro.
-func (l Commands) RotateInvite(
+func (cmds Commands) RotateInvite(
 	ctx context.Context, who app.Caller, campaignID int64,
 ) (string, error) {
 	token, err := secret.Token()
 	if err != nil {
 		return "", err
 	}
-	err = l.gestureTx.Do(ctx, "cunhar o convite", func(ctx context.Context) error {
-		if _, err := l.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+	err = cmds.gestureTx.Do(ctx, "cunhar o convite", func(ctx context.Context) error {
+		if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
 			return err
 		}
-		return recordCampaignFacts(ctx, l.gestureTx.Queries(ctx), campaignID, InviteRotated{Token: token})
+		return recordCampaignFacts(ctx, cmds.gestureTx.Queries(ctx), campaignID, InviteRotated{Token: token})
 	})
 	if err != nil {
 		return "", err
@@ -139,8 +139,8 @@ func (l Commands) RotateInvite(
 //
 // Vazio é estado NORMAL e não erro — campanhas antigas nasceram sem link, e o
 // que a tela faz com isso é oferecer o botão de gerar.
-func (l Reads) Invite(ctx context.Context, campaignID int64) string {
-	c, err := l.gestureTx.Queries(ctx).GetCampaign(ctx, campaignID)
+func (reads Reads) Invite(ctx context.Context, campaignID int64) string {
+	c, err := reads.gestureTx.Queries(ctx).GetCampaign(ctx, campaignID)
 	if err != nil || !c.Invitetoken.Valid {
 		return ""
 	}
@@ -167,13 +167,13 @@ func textOrNull(text string) sql.NullString {
 // perguntar quais eram. Por isso a lista sai no mesmo comando, ANTES de apagar; e o esquecimento vem DEPOIS do
 // commit, para a campanha que não chegou a sair não perder o que as sessões dela deixaram em memória (a numeração
 // dos quadros, a lente, a aba escolhida). O `TestDeletingACampaignForgetsItsSessionsFirst` prende a ordem.
-func (l Commands) Delete(ctx context.Context, who app.Caller, campaignID int64) error {
+func (cmds Commands) Delete(ctx context.Context, who app.Caller, campaignID int64) error {
 	var sessions []int64
-	err := l.gestureTx.Do(ctx, "apagar a campanha", func(ctx context.Context) error {
-		if _, err := l.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+	err := cmds.gestureTx.Do(ctx, "apagar a campanha", func(ctx context.Context) error {
+		if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
 			return err
 		}
-		q := l.gestureTx.Queries(ctx)
+		q := cmds.gestureTx.Queries(ctx)
 		listed, err := q.ListSessions(ctx, campaignID)
 		if err != nil {
 			return fmt.Errorf("listar as sessões da campanha %d antes de apagar: %w", campaignID, err)
@@ -190,13 +190,13 @@ func (l Commands) Delete(ctx context.Context, who app.Caller, campaignID int64) 
 		return err
 	}
 	for _, sessionID := range sessions {
-		l.sessions.ForgetSession(sessionID)
+		cmds.sessions.ForgetSession(sessionID)
 	}
 	// Quem acordar lê a ausência. As sessões saíram pela cascata, e cada uma avisa.
 	for _, sessionID := range sessions {
-		journal.Publish(ctx, l.bus, events.SessionDeleted{SessionID: sessionID})
+		journal.Publish(ctx, cmds.bus, events.SessionDeleted{SessionID: sessionID})
 	}
-	journal.Publish(ctx, l.bus, events.CampaignDeleted{CampaignID: campaignID})
+	journal.Publish(ctx, cmds.bus, events.CampaignDeleted{CampaignID: campaignID})
 	return nil
 }
 
@@ -205,16 +205,16 @@ func (l Commands) Delete(ctx context.Context, who app.Caller, campaignID int64) 
 // vem de quem pede.
 //
 // A trava é a do dono, a mesma de renomear: sessão é a agenda da mesa.
-func (l Commands) CreateNumberedSession(
+func (cmds Commands) CreateNumberedSession(
 	ctx context.Context, who app.Caller, campaignID, number int64, title, notes sql.NullString,
 ) (sqlcgen.Session, error) {
 	var created sqlcgen.Session
-	err := l.gestureTx.Do(ctx, "criar a sessão", func(ctx context.Context) (err error) {
-		if _, err := l.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+	err := cmds.gestureTx.Do(ctx, "criar a sessão", func(ctx context.Context) (err error) {
+		if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
 			return err
 		}
 		now := dbvalue.NowISO()
-		created, err = l.gestureTx.Queries(ctx).CreateSession(ctx, sqlcgen.CreateSessionParams{
+		created, err = cmds.gestureTx.Queries(ctx).CreateSession(ctx, sqlcgen.CreateSessionParams{
 			Campaignid: campaignID, Sessionnumber: number, Title: title, Notes: notes, Createdat: now, Updatedat: now,
 		})
 		if err != nil {
@@ -231,13 +231,13 @@ func (l Commands) CreateNumberedSession(
 // "Sessão N".
 //
 // A trava é a do dono, a mesma de renomear: sessão é a agenda da mesa.
-func (l Commands) NewSession(ctx context.Context, who app.Caller, campaignID int64, title string) (int64, error) {
+func (cmds Commands) NewSession(ctx context.Context, who app.Caller, campaignID int64, title string) (int64, error) {
 	var id int64
-	err := l.gestureTx.Do(ctx, "abrir a próxima sessão", func(ctx context.Context) error {
-		if _, err := l.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+	err := cmds.gestureTx.Do(ctx, "abrir a próxima sessão", func(ctx context.Context) error {
+		if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
 			return err
 		}
-		sess, err := l.gestureTx.Queries(ctx).CreateNextSession(ctx, sqlcgen.CreateNextSessionParams{
+		sess, err := cmds.gestureTx.Queries(ctx).CreateNextSession(ctx, sqlcgen.CreateNextSessionParams{
 			CampaignId: campaignID, Title: textOrNull(title), Now: dbvalue.NowISO(),
 		})
 		if err != nil {

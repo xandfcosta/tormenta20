@@ -18,9 +18,9 @@ import (
 // announced publica o ato quando a gravação deu certo, e devolve o erro dela. A Mesa só se redesenha
 // quando um evento avisa: a gravação que não publica deixa a tela parada (o
 // `TestEveryWriteTheTableShowsPublishesItsEvent` a acusa).
-func (rb Commands) announced(ctx context.Context, err error, ev events.Event) error {
+func (cmds Commands) announced(ctx context.Context, err error, ev events.Event) error {
 	if err == nil {
-		journal.Publish(ctx, rb.bus, ev)
+		journal.Publish(ctx, cmds.bus, ev)
 	}
 	return err
 }
@@ -29,8 +29,8 @@ func (rb Commands) announced(ctx context.Context, err error, ev events.Event) er
 //
 // Devolve fatia vazia e nunca nula: `null` e `[]` chegam diferentes no JSON e
 // quem lê teria de tratar os dois.
-func (rb Reads) IgnoredRules(ctx context.Context, campaignID int64) []string {
-	ignored, err := rb.gestureTx.Queries(ctx).ListIgnoredRulesForCampaign(ctx, campaignID)
+func (reads Reads) IgnoredRules(ctx context.Context, campaignID int64) []string {
+	ignored, err := reads.gestureTx.Queries(ctx).ListIgnoredRulesForCampaign(ctx, campaignID)
 	if err != nil || ignored == nil {
 		return []string{}
 	}
@@ -45,16 +45,16 @@ func (rb Reads) IgnoredRules(ctx context.Context, campaignID int64) []string {
 // mandar o estado final faz a operação ser idempotente. Um delta reenviado
 // alternaria a regra duas vezes, que é exatamente o que um clique repetido numa
 // conexão ruim produz.
-func (rb Commands) SaveIgnoredRules(
+func (cmds Commands) SaveIgnoredRules(
 	ctx context.Context, who app.Caller, campaignID int64, rules []string,
 ) ([]int64, error) {
 	var stamped []int64
-	err := rb.gestureTx.Do(ctx, "ligar a regra opcional", func(ctx context.Context) error {
-		if err := rb.replaceIgnoredRules(ctx, who, campaignID, rules); err != nil {
+	err := cmds.gestureTx.Do(ctx, "ligar a regra opcional", func(ctx context.Context) error {
+		if err := cmds.replaceIgnoredRules(ctx, who, campaignID, rules); err != nil {
 			return err
 		}
 		var err error
-		stamped, err = rb.stampTableSheets(ctx, campaignID)
+		stamped, err = cmds.stampTableSheets(ctx, campaignID)
 		return err
 	})
 	if err != nil {
@@ -63,15 +63,15 @@ func (rb Commands) SaveIgnoredRules(
 	return stamped, nil
 }
 
-func (rb Commands) replaceIgnoredRules(ctx context.Context, who app.Caller, campaignID int64, rules []string) error {
-	if _, err := rb.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+func (cmds Commands) replaceIgnoredRules(ctx context.Context, who app.Caller, campaignID int64, rules []string) error {
+	if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
 		return err
 	}
-	if err := recordCampaignFacts(ctx, rb.gestureTx.Queries(ctx), campaignID,
+	if err := recordCampaignFacts(ctx, cmds.gestureTx.Queries(ctx), campaignID,
 		OptionalRulesSet{Ignored: rules}); err != nil {
 		return fmt.Errorf("desligar as regras %v na campanha %d: %w", rules, campaignID, err)
 	}
 	// A carga muda a ficha de cada um da campanha, e quem está com a Mesa aberta só sabe pelo evento.
-	journal.Publish(ctx, rb.bus, events.OptionalRulesChanged{CampaignID: campaignID})
+	journal.Publish(ctx, cmds.bus, events.OptionalRulesChanged{CampaignID: campaignID})
 	return nil
 }
