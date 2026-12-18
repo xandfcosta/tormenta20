@@ -113,7 +113,7 @@ func (v *backupViews) release(view *backupView) {
 
 // hasAccount confere que a conta de quem pede existe no backup.
 func (view *backupView) hasAccount(ctx context.Context, userID int64) error {
-	_, err := view.app.reads.GetUserByID(ctx, userID)
+	_, err := view.app.gestureTx.Queries(ctx).GetUserByID(ctx, userID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return fmt.Errorf("conta %d: %w", userID, admin.ErrBackupWithoutYourAccount)
 	}

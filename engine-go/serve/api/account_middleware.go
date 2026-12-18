@@ -57,7 +57,7 @@ func (a accountRules) sessionUser(r *http.Request) (AuthUser, error) {
 	if err != nil {
 		return AuthUser{}, errNoSession
 	}
-	user, err := a.reads.GetUserByID(r.Context(), sub)
+	user, err := a.gestureTx.Queries(r.Context()).GetUserByID(r.Context(), sub)
 	if err != nil {
 		return AuthUser{}, errUserGone
 	}

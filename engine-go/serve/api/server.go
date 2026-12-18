@@ -52,9 +52,8 @@ type Server struct {
 	// pools são os dois lados do banco. O de escrita só sai cru para o backup do admin: o `VACUUM INTO` não é
 	// comando de jogo.
 	pools db.Pools
-	// reads é o caderno do pool de LEITURA: o que o servidor lê fora de comando, e que o SQLite recusa gravar.
-	reads *sqlcgen.Queries
-	// gestureTx é a transação do gesto, uma para o servidor inteiro: todo caso de uso que grava a recebe.
+	// gestureTx é a transação do comando, uma para o servidor inteiro: todo caso de uso que grava a recebe, e o
+	// que o servidor lê fora de comando pede a ela o caderno, que é o do pool de leitura.
 	gestureTx journal.GestureTx
 	catalogs  *engine.Catalogs       // nulo só na bancada que o desliga de propósito
 	sessions  *session.Store         // a fila e a cena de cada sessão, em memória
@@ -256,7 +255,7 @@ func newServer(
 	srv = &Server{
 		liveStreamsClosing: make(chan struct{}),
 		revision:           buildRevision(),
-		cfg:                cfg, pools: pools, reads: reads, catalogs: catalogs, backupWhen: backupWhen,
+		cfg:                cfg, pools: pools, catalogs: catalogs, backupWhen: backupWhen,
 		gestureTx: gestureTx,
 		log:       slog.Default(),
 		// Lido UMA vez, no boot: o dígito do endereço vem do `os.Stat`, e
