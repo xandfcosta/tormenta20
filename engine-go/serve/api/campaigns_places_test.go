@@ -26,7 +26,7 @@ func TestThePlacesTabListsTheArchiveAndOffersToBuild(t *testing.T) {
 	s := newTestServer(t)
 	owner := seedUser(t, s, "dono@t20.local")
 	campaign := seedCampanha(t, s, owner, "A Queda de Tauron", "")
-	crypt, err := s.boards.NewPlace(context.Background(), campaign, "Cripta de Thwor", "crypt")
+	crypt, err := s.campaignPlaces().NewPlace(context.Background(), campaign, "Cripta de Thwor", "crypt")
 	if err != nil {
 		t.Fatalf("criar o lugar: %v", err)
 	}
@@ -58,7 +58,7 @@ func TestThePlacesTabDoesNotExistForThePlayer(t *testing.T) {
 	campaign := seedCampanha(t, s, owner, "A Queda de Tauron", "")
 	hero := seedCharacterAtLevel(t, s, player, "Guerreiro", "Guerreiro", 1, 0, 5)
 	seedMember(t, s, campaign, hero)
-	if _, err := s.boards.NewPlace(context.Background(), campaign, "Cripta de Thwor", "crypt"); err != nil {
+	if _, err := s.campaignPlaces().NewPlace(context.Background(), campaign, "Cripta de Thwor", "crypt"); err != nil {
 		t.Fatalf("criar o lugar: %v", err)
 	}
 
@@ -91,7 +91,7 @@ func TestANewPlaceTakesTheMasterStraightToTheDraft(t *testing.T) {
 	if resp.Code != http.StatusSeeOther {
 		t.Fatalf("criar o lugar respondeu %d", resp.Code)
 	}
-	places := s.boards.Places(context.Background(), campaign)
+	places := s.campaignPlaces().Places(context.Background(), campaign)
 	if len(places) != 1 || places[0].Name != "Cripta de Thwor" {
 		t.Fatalf("o lugar não entrou no acervo: %+v", places)
 	}
@@ -99,7 +99,7 @@ func TestANewPlaceTakesTheMasterStraightToTheDraft(t *testing.T) {
 	if to := resp.Header().Get("Location"); to != destination {
 		t.Errorf("levou para %q em vez do rascunho (%s)", to, destination)
 	}
-	scene, _ := s.boards.PlaceScene(context.Background(), campaign, places[0].ID)
+	scene, _ := s.campaignPlaces().PlaceScene(context.Background(), campaign, places[0].ID)
 	if scene.Terrain != "crypt" {
 		t.Errorf("o chão escolhido não ficou: %q", scene.Terrain)
 	}
@@ -125,7 +125,7 @@ func TestAPlaceWithoutANameIsRefusedWithTheReasonInTheField(t *testing.T) {
 	if !strings.Contains(resp.Body.String(), "dê um nome ao lugar") {
 		t.Error("a recusa não voltou escrita no campo")
 	}
-	if places := s.boards.Places(context.Background(), campaign); len(places) != 0 {
+	if places := s.campaignPlaces().Places(context.Background(), campaign); len(places) != 0 {
 		t.Errorf("nasceu um lugar sem nome: %+v", places)
 	}
 }
@@ -144,7 +144,7 @@ func TestThePlaceOnATableOffersGoingToItInstead(t *testing.T) {
 	if _, err := s.boards.Open(ctx, session, "Taverna do Javali", "tavern"); err != nil {
 		t.Fatalf("abrir a taverna: %v", err)
 	}
-	if err := s.boards.Archive(ctx, campaign, boardRead(s.boards.Get(ctx, session, ""))); err != nil {
+	if err := s.campaignPlaces().Archive(ctx, campaign, boardRead(s.boards.Get(ctx, session, ""))); err != nil {
 		t.Fatalf("guardar a taverna: %v", err)
 	}
 
@@ -160,7 +160,7 @@ func TestThePlaceOnATableOffersGoingToItInstead(t *testing.T) {
 	// diálogo do lugar novo, que está sempre na página — a primeira versão desta
 	// asserção procurava a PALAVRA e teria passado por cima do defeito. O que
 	// distingue os dois é o link para o rascunho DAQUELE lugar.
-	tavern := placeNamed(t, s.boards.Places(ctx, campaign), "Taverna do Javali")
+	tavern := placeNamed(t, s.campaignPlaces().Places(ctx, campaign), "Taverna do Javali")
 	tavernDraft := "/campanhas/" + strconv.FormatInt(campaign, 10) +
 		"/lugares/" + strconv.FormatInt(tavern.ID, 10)
 	if strings.Contains(body, tavernDraft) {
@@ -171,7 +171,7 @@ func TestThePlaceOnATableOffersGoingToItInstead(t *testing.T) {
 	}
 	// CONTROLE: um lugar FORA da mesa, na mesma tela, ganha os dois gestos. Sem
 	// ele, uma aba que falhasse em desenhar as linhas passaria neste caso.
-	crypt, err := s.boards.NewPlace(ctx, campaign, "Cripta de Thwor", "crypt")
+	crypt, err := s.campaignPlaces().NewPlace(ctx, campaign, "Cripta de Thwor", "crypt")
 	if err != nil {
 		t.Fatalf("criar a cripta: %v", err)
 	}
@@ -191,7 +191,7 @@ func TestRemovingAPlaceReturnsToTheList(t *testing.T) {
 	s := newTestServer(t)
 	owner := seedUser(t, s, "dono@t20.local")
 	campaign := seedCampanha(t, s, owner, "A Queda de Tauron", "")
-	crypt, err := s.boards.NewPlace(context.Background(), campaign, "Cripta de Thwor", "crypt")
+	crypt, err := s.campaignPlaces().NewPlace(context.Background(), campaign, "Cripta de Thwor", "crypt")
 	if err != nil {
 		t.Fatalf("criar o lugar: %v", err)
 	}
@@ -205,7 +205,7 @@ func TestRemovingAPlaceReturnsToTheList(t *testing.T) {
 	if to := resp.Header().Get("Location"); to != placesTabUrl(campaign) {
 		t.Errorf("voltou para %q em vez da lista", to)
 	}
-	if places := s.boards.Places(context.Background(), campaign); len(places) != 0 {
+	if places := s.campaignPlaces().Places(context.Background(), campaign); len(places) != 0 {
 		t.Errorf("o lugar continuou no acervo: %+v", places)
 	}
 }
@@ -224,10 +224,10 @@ func TestTheArchiveIsNotReadOutsideItsTab(t *testing.T) {
 	s := newTestServer(t)
 	owner := seedUser(t, s, "dono@t20.local")
 	campaign := seedCampanha(t, s, owner, "A Queda de Tauron", "")
-	if _, err := s.boards.NewPlace(context.Background(), campaign, "Cripta de Thwor", "crypt"); err != nil {
+	if _, err := s.campaignPlaces().NewPlace(context.Background(), campaign, "Cripta de Thwor", "crypt"); err != nil {
 		t.Fatalf("criar o lugar: %v", err)
 	}
-	scene := campaigns.New(s.campaignsHost(), s.sessionAccess(), s.campaignDirectory(), s.campaignLifecycle(), s.campaignRulebook(), s.campaignSeating(), s.boards)
+	scene := campaigns.New(s.campaignsHost(), s.sessionAccess(), s.campaignDirectory(), s.campaignLifecycle(), s.campaignRulebook(), s.campaignSeating(), s.campaignPlaces())
 
 	vision, err := scene.LoadOne(context.Background(), owner, s.ehAdmin(t, owner), campaign, "")
 	if err != nil {

@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"t20engine/app"
+	"t20engine/domain/board"
 	"t20engine/app/campaign"
 	"t20engine/infra/db"
 	"t20engine/infra/db/dbvalue"
@@ -153,5 +154,41 @@ func TestEveryCampaignCommandRecordsTheFactThatRebuildsIt(t *testing.T) {
 		if !slices.Contains(kinds, want) {
 			t.Errorf("a linha do tempo da campanha não tem o fato %s: %v", want, kinds)
 		}
+	}
+}
+
+// O ACERVO DE LUGARES É DA CAMPANHA, e grava o fato dele: criar, montar no rascunho, guardar ao encerrar a aba e
+// apagar deixam a campanha refeita igual às tabelas.
+func TestThePlacesOfTheCampaignRecordTheFactThatRebuildsThem(t *testing.T) {
+	s, campaignID, sessionID := mesaComTaverna(t)
+	ctx := context.Background()
+	places := s.campaignPlaces()
+	crypt, err := places.NewPlace(ctx, campaignID, "Cripta", "stone")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := places.EditPlace(ctx, campaignID, crypt.ID, func(b *board.BoardState) error {
+		b.Tokens = append(b.Tokens, board.BoardToken{Label: "Zumbi", X: 1, Y: 1, Footprint: 1})
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err := places.Archive(ctx, campaignID, boardRead(s.boards.Get(ctx, sessionID, defaultTab))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := places.RemovePlace(ctx, campaignID, crypt.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	kinds := assertCampaignRebuildsToItsTables(t, s, campaignID)
+	for _, want := range []string{"place-created", "place-scene-saved", "place-removed"} {
+		if !slices.Contains(kinds, want) {
+			t.Errorf("a linha do tempo da campanha não tem o fato %s: %v", want, kinds)
+		}
+	}
+	if saved := places.Places(ctx, campaignID); len(saved) != 1 || saved[0].Name != "Taverna do Javali" {
+		t.Errorf("guardar a mesma cena duas vezes devia deixar UMA taverna no acervo, e ficou %+v", saved)
 	}
 }

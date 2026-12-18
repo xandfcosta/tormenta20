@@ -48,11 +48,8 @@ type Store struct {
 	bus   *events.Bus
 	newID func() string
 	// gestureTx abre a transação do gesto que chega sem uma, para a aba e o fato dela entrarem no mesmo commit, e
-	// dá o caderno: o do ACERVO DE LUGARES — o `campaign_places` e o rascunho, que moram em `places.go` e
-	// `place_draft.go` — e o de onde sai o retrato, o do pool de leitura ou o da transação.
-	//
-	// O acervo não passa pela porta do retrato: ele é outra tabela e outro assunto (arquivar uma cena, listar os
-	// lugares de uma campanha), e passá-lo por ela faria a porta crescer para caber o que ela não descreve.
+	// dá o caderno de onde sai o retrato, o do pool de leitura ou o da transação. O ACERVO DE LUGARES não mora
+	// aqui: ele é da campanha (`campaign.Places`), e o encerrar e o reabrir só recebem dele o arquivar e a cena.
 	gestureTx journal.GestureTx
 	// snapshotsOf monta o RETRATO do tabuleiro sobre um caderno de consultas: o do pool de leitura, para a
 	// leitura fora de comando, e o da transação do comando. Uma receita e não um retrato pronto,

@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"t20engine/app/boards"
+	"t20engine/app/campaign"
 	"t20engine/app/session"
 	"t20engine/domain/sheet"
 
@@ -47,8 +48,14 @@ func (s *Server) tableHost() tableHost {
 // Embrulhá-los método a método daria oitenta entradas na porta e nenhuma
 // fronteira a mais — é a mesma concessão do `Queries`, e ela tem o mesmo sinal
 // de estar no lugar.
-func (h tableHost) Boards() *boards.Store            { return h.rules.boards }
-func (h tableHost) Sessions() *session.Store         { return h.rules.sessions }
+func (h tableHost) Boards() *boards.Store    { return h.rules.boards }
+func (h tableHost) Sessions() *session.Store { return h.rules.sessions }
+
+// Places é o acervo de lugares da campanha, com o cunho de peça da mesa: a cena montada no rascunho vai para a
+// mesa, e duas políticas de identidade sobre as mesmas peças se encontrariam lá.
+func (h tableHost) Places() campaign.Places {
+	return campaign.NewPlaces(h.rules.gestureTx, h.rules.boards.NewID, h.rules.bus)
+}
 func (h tableHost) Presence() *live.PresenceRegistry { return h.rules.presence }
 func (h tableHost) SSE() *live.SSEHub                { return h.rules.sse }
 

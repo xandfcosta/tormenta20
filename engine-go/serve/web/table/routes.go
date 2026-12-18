@@ -442,7 +442,7 @@ func (s Scene) LoadView(ctx context.Context, userID int64, campaignID, sessionID
 	// O ACERVO é do mestre, pela mesma razão do rastreador: a mesa não escolhe
 	// onde joga. A trava é a view não ter o que desenhar, e não a tela esconder.
 	if role == "gm" {
-		view.Board.Collection = campaignCollection(s.deps.Boards().Places(ctx, campaignID), open)
+		view.Board.Collection = campaignCollection(s.deps.Places().Places(ctx, campaignID), open)
 	}
 	// AS NOTAS são do mestre e chegam JÁ EM ÁRVORE. Elas não entram no
 	// `tableViewOf` porque não vêm do estado ao vivo: moram na linha da sessão,

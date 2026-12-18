@@ -46,6 +46,8 @@ type Deps interface {
 	// Boards são os tabuleiros vivos por sessão; Sessions é a fila e a cena.
 	Boards() *boards.Store
 	Sessions() *session.Store
+	// Places é o acervo de lugares da campanha: a lista, o rascunho e a cena que o reabrir põe numa aba.
+	Places() campaign.Places
 	// Presence é quem está online na sala; SSE são os leitores por sessão e
 	// papel; Bus é o que aconteceu na mesa.
 	Presence() *live.PresenceRegistry

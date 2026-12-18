@@ -163,6 +163,11 @@ func (s *CampaignState) placeNamed(name string) (sqlcgen.CampaignPlace, bool, er
 	return sqlcgen.CampaignPlace{}, false, nil
 }
 
+// place é o lugar `id` do acervo; `false` quando ele não é desta campanha.
+func (s *CampaignState) place(id int64) (sqlcgen.CampaignPlace, bool, error) {
+	return db.RowOf[sqlcgen.CampaignPlace](&s.RowState, "campaign_places", map[string]any{"id": id})
+}
+
 // hasPlace diz se o lugar `id` é do acervo desta campanha.
 func (s *CampaignState) hasPlace(id int64) bool {
 	_, found := s.Rows["campaign_places"][rowKey(id)]

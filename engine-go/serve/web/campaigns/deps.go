@@ -6,7 +6,6 @@ import (
 
 	"github.com/a-h/templ"
 
-	"t20engine/app/boards"
 	"t20engine/app/campaign"
 	"t20engine/app/session"
 	"t20engine/domain/engine"
@@ -112,19 +111,14 @@ type Scene struct {
 	// escolher a frase — ela podia lê-las porque o `app/` está abaixo dela, e
 	// era isso que faltava quando elas moravam no hospedeiro (ALE-348).
 	seats campaign.Seating
-	// places é o acervo de cenas guardadas da campanha, e ele chega INTEIRO.
-	//
-	// Eram quatro entradas da porta, e a razão escrita para elas era que "o
-	// store é o vocabulário do domínio AO VIVO, e esta cena não é ao vivo". O
-	// argumento caiu com a ALE-344: o `boards.Store` deixou de ser domínio e
-	// virou CASO DE USO, e a Mesa já o recebe assim. Quatro perguntas que só
-	// repassavam viraram uma dependência que diz o que é (ALE-348).
-	places *boards.Store
+	// places é o acervo de lugares da campanha, e ele chega INTEIRO: é o caso de uso da campanha, e não uma
+	// porta de perguntas que só repassariam.
+	places campaign.Places
 }
 
 func New(
 	d Deps, lock session.Access, collection campaign.Directory,
-	life campaign.Lifecycle, rules campaign.Rulebook, seats campaign.Seating, places *boards.Store,
+	life campaign.Lifecycle, rules campaign.Rulebook, seats campaign.Seating, places campaign.Places,
 ) Scene {
 	return Scene{
 		deps: d, access: lock, collection: collection,

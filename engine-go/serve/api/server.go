@@ -374,6 +374,10 @@ func (s *Server) campaignRulebook() campaign.Rulebook {
 }
 
 // campaignSeating senta alguém à mesa: as travas, a cópia do herói e o membro.
+func (s *Server) campaignPlaces() campaign.Places {
+	return campaign.NewPlaces(s.gestureTx, s.boards.NewID, s.bus)
+}
+
 func (s *Server) campaignSeating() campaign.Seating {
 	return campaign.NewSeating(s.gestureTx, s.bus)
 }
