@@ -53,7 +53,7 @@ func NewResets(gate Gate) Resets { return Resets{gate: gate} }
 // para um id apagado só falharia no clique de quem o recebeu, e aí já teria sido
 // entregue.
 func (r Resets) Mint(ctx context.Context, accountID, createdBy int64) (sqlcgen.PasswordReset, error) {
-	if _, err := r.gate.gestureTx.Queries(ctx).GetUserByID(ctx, accountID); err != nil {
+	if _, err := r.gate.gestureTx.Queries(ctx).ActiveUserByID(ctx, accountID); err != nil {
 		return sqlcgen.PasswordReset{}, ErrUnknownAccount
 	}
 	token, err := secret.Token()
@@ -81,7 +81,7 @@ func (r Resets) OwnerOfLink(ctx context.Context, token string) (string, error) {
 	if !ok {
 		return "", ErrBadResetLink
 	}
-	user, err := r.gate.gestureTx.Queries(ctx).GetUserByID(ctx, link.Userid)
+	user, err := r.gate.gestureTx.Queries(ctx).ActiveUserByID(ctx, link.Userid)
 	if err != nil {
 		return "", ErrBadResetLink
 	}

@@ -18,7 +18,7 @@ import (
 func postaFolhaNova(t *testing.T, s *Server, userID int64, name, description string) *httptest.ResponseRecorder {
 	t.Helper()
 	form := url.Values{"name": {name}, "description": {description}}
-	u, err := s.fixtureWrites().GetUserByID(t.Context(), userID)
+	u, err := s.fixtureWrites().ActiveUserByID(t.Context(), userID)
 	if err != nil {
 		t.Fatalf("usuário: %v", err)
 	}

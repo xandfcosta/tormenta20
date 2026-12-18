@@ -67,7 +67,7 @@ func (f doorFixture) bate(t *testing.T, path string, form url.Values, cookie str
 
 func (f doorFixture) sessao(t *testing.T) string {
 	t.Helper()
-	user, err := f.s.fixtureWrites().GetUserByEmail(context.Background(), f.email)
+	user, err := f.s.fixtureWrites().ActiveUserByEmail(context.Background(), f.email)
 	if err != nil {
 		t.Fatalf("conta sumiu: %v", err)
 	}
@@ -218,7 +218,7 @@ func TestTheDoorRefusesPasswordsThatDoNotMatchOnTheServer(t *testing.T) {
 	if !strings.Contains(rec.Body.String(), "As senhas não conferem") {
 		t.Error("o typo passou sem aviso")
 	}
-	if _, err := f.s.fixtureWrites().GetUserByEmail(context.Background(), "dono@t20.local"); err == nil {
+	if _, err := f.s.fixtureWrites().ActiveUserByEmail(context.Background(), "dono@t20.local"); err == nil {
 		t.Fatal("criou a conta mesmo com as senhas diferentes")
 	}
 }
@@ -248,7 +248,7 @@ func TestTheDoorSaysValidationRefusalsInPortuguese(t *testing.T) {
 
 func (f doorFixture) seedResetLink(t *testing.T, validity time.Duration) string {
 	t.Helper()
-	user, err := f.s.fixtureWrites().GetUserByEmail(context.Background(), f.email)
+	user, err := f.s.fixtureWrites().ActiveUserByEmail(context.Background(), f.email)
 	if err != nil {
 		t.Fatalf("conta: %v", err)
 	}

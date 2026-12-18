@@ -291,6 +291,12 @@ type CharacterWildShapePrimal struct {
 	Sizefrom    string `json:"sizefrom"`
 }
 
+type DeletedAccount struct {
+	Userid    int64         `json:"userid"`
+	Deletedby sql.NullInt64 `json:"deletedby"`
+	Deletedat string        `json:"deletedat"`
+}
+
 type EffectCastAugment struct {
 	Effectid int64  `json:"effectid"`
 	Augments string `json:"augments"`

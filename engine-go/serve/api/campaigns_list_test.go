@@ -33,7 +33,7 @@ func novaCena(t *testing.T, admins ...string) cenaFixture {
 
 func (f cenaFixture) eu(t *testing.T) AuthUser {
 	t.Helper()
-	u, err := f.s.fixtureWrites().GetUserByID(context.Background(), f.owner)
+	u, err := f.s.fixtureWrites().ActiveUserByID(context.Background(), f.owner)
 	if err != nil {
 		t.Fatalf("usuário: %v", err)
 	}

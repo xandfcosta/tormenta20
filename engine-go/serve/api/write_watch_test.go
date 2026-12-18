@@ -73,6 +73,7 @@ var unseenTables = map[string]string{
 	"password_resets":      "a troca de senha",
 	"account_invite_links": "o convite de cadastro",
 	"account_invite_uses":  "o convite de cadastro",
+	"deleted_accounts":     "a marca da conta apagada",
 	"goose_db_version":     "as migrações",
 	"sqlite_sequence":      "o contador interno do SQLite",
 	"facts":                "o diário: quem acorda a Mesa é o evento do gesto, e o fato só se grava junto",

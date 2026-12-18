@@ -32,7 +32,7 @@ func hubFixture(t *testing.T, admins ...string) (*Server, int64) {
 // pedeHub manda um pedido pelo WebRouter com a sessão de `userID`.
 func pedeHub(t *testing.T, s *Server, userID int64, method, path string) *httptest.ResponseRecorder {
 	t.Helper()
-	user, err := s.fixtureWrites().GetUserByID(context.Background(), userID)
+	user, err := s.fixtureWrites().ActiveUserByID(context.Background(), userID)
 	if err != nil {
 		t.Fatalf("usuário: %v", err)
 	}

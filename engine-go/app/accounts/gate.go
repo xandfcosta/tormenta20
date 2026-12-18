@@ -79,7 +79,7 @@ func (g Gate) SessionTTL() time.Duration { return sessionTTL }
 // com e-mail desconhecido seria o próximo degrau: hoje ela não roda, e isso é
 // um oráculo de tempo.
 func (g Gate) Authenticate(ctx context.Context, email, password string) (sqlcgen.User, error) {
-	user, err := g.gestureTx.Queries(ctx).GetUserByEmail(ctx, wire.NormalizeEmail(email))
+	user, err := g.gestureTx.Queries(ctx).ActiveUserByEmail(ctx, wire.NormalizeEmail(email))
 	if err != nil {
 		return sqlcgen.User{}, ErrBadCredentials
 	}

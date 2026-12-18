@@ -43,14 +43,17 @@ templ playersPanel(v adminView) {
 							if j.IsMe {
 								@ds.Badge("você", true)
 							}
+							if j.Deleted {
+								@ds.Badge("apagada", false)
+							}
 						</div>
 						<div class="ds-row-meta">{ j.Email }</div>
 						<div class="ds-row-meta">{ j.Belongings }</div>
 					</div>
 					<div class="ds-admin-acts">
 						// Redefinir vale para TODA conta, inclusive a sua: o admin que esqueceu a
-						// própria senha usa a mesma porta. É só apagar que tem a guarda do `IsMe`,
-						// porque essa não tem volta.
+						// própria senha usa a mesma porta. É só apagar que tem a guarda do `IsMe`:
+						// apagada, a própria conta não entra mais para restaurar a si mesma.
 						//
 						// O `#reset-link` é LIMPO ao abrir, e isso não é zelo: sem limpar, gerar um
 						// link para a Ana, fechar e abrir a caixa da Bia mostra o link da ANA sob o
@@ -64,7 +67,12 @@ templ playersPanel(v adminView) {
 						// escape é para contexto de ATRIBUTO, não sabe que ali dentro há uma expressão,
 						// e um nome com aspas fecharia a string. O vermelho fica na confirmação: numa
 						// lista ele se repetiria em toda linha.
-						if !j.IsMe {
+						// Restaurar não pede confirmação: o pior caso é apagar de novo.
+						if j.Deleted {
+							@ds.IconButton(ds.ButtonGhost, "CornerUpLeft", "Restaurar a conta de "+j.Name, templ.Attributes{
+								"type": "button", "data-on:click": fmt.Sprintf("@post('/admin/usuarios/%d/restaurar')", j.ID),
+							})
+						} else if !j.IsMe {
 							@ds.IconButton(ds.ButtonGhost, "Trash2", "Apagar a conta de "+j.Name, templ.Attributes{
 								"type": "button", "data-id": fmt.Sprint(j.ID), "data-name": j.Name, "data-cost": j.Cost,
 								"data-on:click": "$target_id = el.dataset.id; $target_cost = el.dataset.cost; document.querySelector('#confirm .ds-dialog-title').textContent = 'Apagar a conta de ' + el.dataset.name + '?'; document.getElementById('confirm').showModal()",

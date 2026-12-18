@@ -61,7 +61,7 @@ func newSceneFixture(t *testing.T) sceneFixture {
 // token assina um JWT do usuário — o mesmo caminho do `authed` da casa.
 func (f sceneFixture) token(t *testing.T, userID int64) string {
 	t.Helper()
-	user, err := f.s.fixtureWrites().GetUserByID(context.Background(), userID)
+	user, err := f.s.fixtureWrites().ActiveUserByID(context.Background(), userID)
 	if err != nil {
 		t.Fatalf("usuário %d não existe: %v", userID, err)
 	}

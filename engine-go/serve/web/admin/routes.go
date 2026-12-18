@@ -65,6 +65,21 @@ func (s Scene) handleDeleteAccount(w http.ResponseWriter, r *http.Request) {
 	s.patchPanels(sse, r, playersPanel, serverPanel)
 }
 
+// handleRestoreAccount devolve a conta apagada e redesenha os mesmos dois painéis do apagar.
+func (s Scene) handleRestoreAccount(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	if err != nil {
+		http.Error(w, "id inválido", http.StatusBadRequest)
+		return
+	}
+	sse := datastar.NewSSE(w, r)
+	if err := s.roster.Restore(r.Context(), id); err != nil {
+		_ = sse.MarshalAndPatchSignals(map[string]string{"error": ui.NoticeInternal})
+		return
+	}
+	s.patchPanels(sse, r, playersPanel, serverPanel)
+}
+
 // deleteRefusal escolhe a frase que o dono lê.
 //
 // A recusa de apagar a PRÓPRIA conta é a única que vale ser dita com todas as
@@ -205,6 +220,7 @@ func inviteLinkOf(v adminView) templ.Component { return ds.InviteLink(openInvite
 func Routes(r chi.Router, s Scene) {
 	r.Get("/admin", s.handleAdmin)
 	r.Post("/admin/usuarios/{id}/apagar", s.handleDeleteAccount)
+	r.Post("/admin/usuarios/{id}/restaurar", s.handleRestoreAccount)
 	r.Post("/admin/backup", s.handleBackup)
 	r.Post("/admin/backup/{arquivo}/abrir", s.handleOpenBackup)
 	r.Get(routes.LeaveBackup, s.handleLeaveBackup)

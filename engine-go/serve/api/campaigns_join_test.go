@@ -27,7 +27,7 @@ import (
 
 func postaCarta(t *testing.T, s *Server, userID int64, form url.Values) *httptest.ResponseRecorder {
 	t.Helper()
-	u, err := s.fixtureWrites().GetUserByID(context.Background(), userID)
+	u, err := s.fixtureWrites().ActiveUserByID(context.Background(), userID)
 	if err != nil {
 		t.Fatalf("usuário: %v", err)
 	}
@@ -207,7 +207,7 @@ func TestADeadInviteBecomesASentenceAndNotABrokenPage(t *testing.T) {
 // mudar o que a lista mostra aqui também, senão o guarda mede outra coisa.
 func (s *Server) ehAdmin(t *testing.T, id int64) bool {
 	t.Helper()
-	u, err := s.fixtureWrites().GetUserByID(context.Background(), id)
+	u, err := s.fixtureWrites().ActiveUserByID(context.Background(), id)
 	if err != nil {
 		t.Fatalf("usuário: %v", err)
 	}

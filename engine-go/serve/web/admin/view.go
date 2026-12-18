@@ -48,6 +48,8 @@ type playerRow struct {
 	// EhEu trava o apagar da própria conta. A trava de verdade é do servidor;
 	// esta só evita oferecer um botão que responderia erro.
 	IsMe bool
+	// Deleted é a conta apagada: ela fica na lista, marcada, e o que oferece é restaurar.
+	Deleted bool
 }
 
 type inviteRow struct {
@@ -89,6 +91,7 @@ func (s Scene) loadAdmin(ctx context.Context, meID int64) (adminView, error) {
 			Belongings: belongings(s.deps.IsAdmin(u.Email), u.Campaigns, u.Characters),
 			Cost:       deletionCost(u.Campaigns, u.Characters),
 			IsMe:       u.ID == meID,
+			Deleted:    u.Deletedat != "",
 		})
 	}
 
@@ -160,15 +163,14 @@ func belongings(admin bool, campaigns, sheets int64) string {
 
 // deletionCost é o preço que o diálogo diz ANTES de confirmar.
 //
-// As campanhas passam para quem apaga e as fichas vão junto — é o que o
-// `accounts.Roster` faz, e a frase existe para o dono ler antes e não descobrir
-// depois.
+// A conta deixa de entrar, as fichas ficam onde estão e as campanhas passam para quem apaga — é o que o
+// `accounts.Roster` faz, e a frase existe para o dono ler antes e não descobrir depois.
 func deletionCost(campaigns, sheets int64) string {
-	f := ui.Plural(sheets, "ficha", "fichas")
+	f := ui.Plural(sheets, "ficha fica", "fichas ficam")
 	if campaigns == 0 {
-		return fmt.Sprintf("As %s vão junto. Não há campanhas para transferir.", f)
+		return fmt.Sprintf("A conta deixa de entrar, e %s nas mesas. Não há campanhas para transferir.", f)
 	}
-	return fmt.Sprintf("As %s vão junto, e %s para você.", f,
+	return fmt.Sprintf("A conta deixa de entrar, %s nas mesas, e %s para você.", f,
 		ui.Plural(campaigns, "campanha passa", "campanhas passam"))
 }
 

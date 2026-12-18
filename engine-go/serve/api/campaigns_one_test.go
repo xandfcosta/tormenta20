@@ -18,7 +18,7 @@ import (
 
 func pedeNaCronica(t *testing.T, s *Server, userID int64, method, path, body string) *httptest.ResponseRecorder {
 	t.Helper()
-	u, err := s.fixtureWrites().GetUserByID(context.Background(), userID)
+	u, err := s.fixtureWrites().ActiveUserByID(context.Background(), userID)
 	if err != nil {
 		t.Fatalf("usuário: %v", err)
 	}

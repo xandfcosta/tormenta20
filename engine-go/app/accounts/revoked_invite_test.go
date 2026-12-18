@@ -58,7 +58,7 @@ func TestAnInviteRevokedDuringTheSignUpBarsTheAccount(t *testing.T) {
 	if !errors.Is(err, ErrBadInvite) {
 		t.Errorf("a conta pelo convite revogado deu %v; want ErrBadInvite", err)
 	}
-	if _, err := q.GetUserByEmail(ctx, "jogador@t20.local"); !errors.Is(err, sql.ErrNoRows) {
+	if _, err := q.ActiveUserByEmail(ctx, "jogador@t20.local"); !errors.Is(err, sql.ErrNoRows) {
 		t.Errorf("a conta pelo convite revogado foi gravada (erro da leitura: %v)", err)
 	}
 }

@@ -9,11 +9,23 @@
 
 -- users / auth (B.2)
 
--- name: GetUserByEmail :one
-SELECT * FROM users WHERE email = ? LIMIT 1;
+-- The account that ENTERS: the deleted one keeps its row (and its email taken),
+-- and stops here. The admin screen and the restore read every account.
+-- name: ActiveUserByEmail :one
+SELECT u.* FROM users u
+WHERE u.email = ? AND NOT EXISTS (SELECT 1 FROM deleted_accounts d WHERE d.userId = u.id) LIMIT 1;
 
--- name: GetUserByID :one
-SELECT * FROM users WHERE id = ? LIMIT 1;
+-- name: ActiveUserByID :one
+SELECT u.* FROM users u
+WHERE u.id = ? AND NOT EXISTS (SELECT 1 FROM deleted_accounts d WHERE d.userId = u.id) LIMIT 1;
+
+-- The row existing is the mark; marking twice changes nothing.
+-- name: MarkAccountDeleted :execrows
+INSERT INTO deleted_accounts (userId, deletedBy, deletedAt) VALUES (?, ?, ?)
+ON CONFLICT (userId) DO NOTHING;
+
+-- name: RestoreAccount :execrows
+DELETE FROM deleted_accounts WHERE userId = ?;
 
 -- name: CreateUser :one
 INSERT INTO users (email, name, passwordHash, createdAt, updatedAt)
@@ -490,6 +502,7 @@ SELECT * FROM campaigns ORDER BY updatedAt DESC;
 
 -- name: ListUsersWithCounts :many
 SELECT u.id, u.email, u.name, u.createdAt,
+  COALESCE((SELECT d.deletedAt FROM deleted_accounts d WHERE d.userId = u.id), '') AS deletedAt,
   (SELECT COUNT(*) FROM campaigns c WHERE c.ownerId = u.id) AS campaigns,
   (SELECT COUNT(*) FROM characters ch WHERE ch.ownerId = u.id) AS characters
 FROM users u ORDER BY u.createdAt;
@@ -515,12 +528,10 @@ ORDER BY l.createdAt DESC, l.id DESC;
 UPDATE campaigns SET ownerId = sqlc.arg('newOwnerId'), updatedAt = sqlc.arg('updatedAt')
 WHERE ownerId = sqlc.arg('oldOwnerId');
 
--- name: DeleteUser :exec
-DELETE FROM users WHERE id = ?;
-
 -- name: TableCounts :one
 SELECT
-  (SELECT COUNT(*) FROM users) AS users,
+  (SELECT COUNT(*) FROM users u
+   WHERE NOT EXISTS (SELECT 1 FROM deleted_accounts d WHERE d.userId = u.id)) AS users,
   (SELECT COUNT(*) FROM campaigns) AS campaigns,
   (SELECT COUNT(*) FROM characters) AS characters;
 

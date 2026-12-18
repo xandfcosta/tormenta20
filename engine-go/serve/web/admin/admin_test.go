@@ -59,7 +59,11 @@ func TestHoldingsAndHowTheyRead(t *testing.T) {
 func TestTheDeleteCostNamesThePriceOfTheAccount(t *testing.T) {
 	withCampaigns := deletionCost(2, 3)
 	if !strings.Contains(withCampaigns, "3 fichas") || !strings.Contains(withCampaigns, "2 campanhas passam") {
-		t.Errorf("custo = %q — precisa dizer o que se perde E para onde vão as campanhas", withCampaigns)
+		t.Errorf("custo = %q — precisa dizer o que fica E para onde vão as campanhas", withCampaigns)
+	}
+	// Apagar marca a conta, e as fichas ficam nas mesas: o aviso que diz que elas vão junto assusta à toa.
+	if strings.Contains(withCampaigns, "vão junto") {
+		t.Errorf("custo = %q — as fichas não saem com a conta apagada", withCampaigns)
 	}
 	noCampaigns := deletionCost(0, 1)
 	if !strings.Contains(noCampaigns, "Não há campanhas para transferir") {
@@ -90,6 +94,25 @@ func TestThePanelDoesNotOfferDeletingYourOwnAccount(t *testing.T) {
 	}
 	if !strings.Contains(text, "Apagar a conta de Outro") {
 		t.Error("o painel deixou de oferecer apagar as outras contas")
+	}
+}
+
+// A CONTA APAGADA CONTINUA NA LISTA, marcada, e o que ela oferece é restaurar: apagar de novo seria recusado, e
+// sem a linha o dono não teria como devolver a conta.
+func TestTheDeletedAccountIsMarkedAndOffersToRestore(t *testing.T) {
+	view := adminView{Players: []playerRow{{ID: 2, Name: "Outro", Email: "outro@t.com", Deleted: true}}}
+	html, err := ui.RenderFragment(t.Context(), playersPanel(view))
+	if err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	if !strings.Contains(html, "apagada") {
+		t.Error("a conta apagada não está marcada na lista")
+	}
+	if !strings.Contains(html, "Restaurar a conta de Outro") {
+		t.Error("a conta apagada não oferece restaurar")
+	}
+	if strings.Contains(html, "Apagar a conta de Outro") {
+		t.Error("a conta apagada oferece apagar de novo, que o servidor recusaria")
 	}
 }
 

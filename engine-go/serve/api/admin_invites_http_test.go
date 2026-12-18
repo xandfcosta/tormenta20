@@ -67,7 +67,7 @@ func TestRegisterRequiresAnInvite(t *testing.T) {
 	if !errors.Is(err, accounts.ErrBadInvite) {
 		t.Fatalf("esperada recusa por convite, veio %v", err)
 	}
-	if _, err := s.fixtureWrites().GetUserByEmail(context.Background(), "invasor@t20.local"); err == nil {
+	if _, err := s.fixtureWrites().ActiveUserByEmail(context.Background(), "invasor@t20.local"); err == nil {
 		t.Error("a conta não podia ter sido criada")
 	}
 }
