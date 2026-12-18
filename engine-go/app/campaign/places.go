@@ -190,14 +190,6 @@ func (cmds Commands) EditPlace(
 	return scene, cmds.changed(ctx, nil, campaignID)
 }
 
-// SavePlaceScene grava a cena que o mestre montou, sem tocar na mesa.
-func (cmds Commands) SavePlaceScene(ctx context.Context, campaignID, placeID int64, scene *board.BoardState) error {
-	err := cmds.gestureTx.Do(ctx, "gravar o lugar", func(ctx context.Context) error {
-		return cmds.savePlaceScene(ctx, campaignID, placeID, scene)
-	})
-	return cmds.changed(ctx, err, campaignID)
-}
-
 // savePlaceScene é a gravação do acervo, dentro do comando de quem chama.
 //
 // A CONFERÊNCIA mora aqui porque este é o único lugar por onde o acervo é

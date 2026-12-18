@@ -247,7 +247,7 @@ uma decisão do dono antes do renome.
 **C1 — `cena` carrega quatro conceitos.**
 1. o estado da sessão (`live.Scene`, `session-scene-start/end`);
 2. a **duração de efeito** do livro (`scope: "scene"`, `DeleteEffectsByScope`);
-3. o mapa guardado de um LUGAR (`PlaceScene`/`SavePlaceScene` → guardam um `BoardState`);
+3. o mapa guardado de um LUGAR (`PlaceScene`/`EditPlace` → leem e gravam um `BoardState`);
 4. a casca visual da UI (`ui.Layout`, `scene-ds`, `scene-nav`).
 
 Consequência medida: `endScene` existe **três vezes** no pacote `api` —
@@ -258,7 +258,7 @@ continuam, e o renome ainda espera decisão do dono.
 > E menor de novo: o `board-place-scene` e o `parseScene` que este
 > item citava não existem mais — o comando saiu com a API JSON e o
 > parser ficou sem chamador desde então. O sentido 3 vive hoje só no
-> `PlaceScene`/`SavePlaceScene`, que é onde o mapa de um lugar é guardado.
+> `PlaceScene`/`EditPlace`, que é onde o mapa de um lugar é lido e gravado.
 >
 > A colisão ficou MENOR: o sentido 2 (a duração de efeito) ganhou nome
 > próprio na tela — **expirar efeitos de cena** —, então o gesto do mestre deixou

@@ -215,9 +215,8 @@ func placeNamed(t *testing.T, places []board.Place, name string) board.Place {
 }
 
 /*
-Montar o lugar sem pôr nada na mesa. As duas portas de baixo — ler a cena
-guardada e gravá-la — são o que o `EditPlace` usa para aplicar um gesto do
-rascunho.
+Montar o lugar sem pôr nada na mesa. A porta é o `EditPlace`: ele lê a cena
+guardada, aplica um gesto do rascunho e a grava, num comando só.
 */
 
 // A cena montada volta inteira na próxima vez que o mestre a abrir — e a peça
@@ -225,19 +224,20 @@ rascunho.
 func TestBuildingThePlaceStoresTheSceneWithAnIdForTheNewToken(t *testing.T) {
 	s, campaign, session := mesaComTaverna(t)
 	ctx := context.Background()
-	if err := s.campaignCommands().ArchivePlace(ctx, campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
-		t.Fatalf("guardar a taverna: %v", err)
+	crypt, err := s.campaignCommands().CreatePlace(ctx, campaign, "Cripta de Thwor", "crypt")
+	if err != nil {
+		t.Fatalf("criar a cripta: %v", err)
 	}
-	place := s.campaignReads().Places(ctx, campaign)[0]
 
-	built := &board.BoardState{Place: "nome que o cliente inventou", Tokens: []board.BoardToken{
-		{Label: "Necromante", X: 4, Y: 4, Footprint: 2},
-	}}
-	if err := s.campaignCommands().SavePlaceScene(ctx, campaign, place.ID, built); err != nil {
+	if _, err := s.campaignCommands().EditPlace(ctx, campaign, crypt.ID, func(b *board.BoardState) error {
+		b.Place = "nome que o cliente inventou"
+		b.Tokens = []board.BoardToken{{Label: "Necromante", X: 4, Y: 4, Footprint: 2}}
+		return nil
+	}); err != nil {
 		t.Fatalf("guardar a cena montada: %v", err)
 	}
 
-	back, err := s.campaignReads().PlaceScene(ctx, campaign, place.ID)
+	back, err := s.campaignReads().PlaceScene(ctx, campaign, crypt.ID)
 	if err != nil {
 		t.Fatalf("reabrir para montar: %v", err)
 	}
@@ -248,37 +248,12 @@ func TestBuildingThePlaceStoresTheSceneWithAnIdForTheNewToken(t *testing.T) {
 		t.Error("a peça nova voltou sem id: nada consegue selecioná-la depois")
 	}
 	// O NOME é da coluna: o rascunho não renomeia o lugar por baixo do pano.
-	if back.Place != "Taverna do Javali" {
+	if back.Place != "Cripta de Thwor" {
 		t.Errorf("o lugar passou a se chamar %q", back.Place)
 	}
 	// E a MESA não foi tocada: montar é preparação.
 	if onTable := boardRead(s.boards.Get(ctx, session, defaultTab)); onTable == nil || len(onTable.Tokens) != 1 {
 		t.Errorf("montar o lugar mexeu na cena que está na mesa: %+v", onTable)
-	}
-}
-
-// O estado chega do cliente, então o que ele afirma é conferido: uma peça em
-// table.Coordinate absurda estouraria a serialização e a tela de todo mundo quando a
-// cena chegasse à mesa — e o erro tem de dizer o valor ofensor.
-func TestASceneBuiltWithAnAbsurdCoordinateIsRefused(t *testing.T) {
-	s, campaign, session := mesaComTaverna(t)
-	ctx := context.Background()
-	if err := s.campaignCommands().ArchivePlace(ctx, campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
-		t.Fatalf("guardar a taverna: %v", err)
-	}
-	place := s.campaignReads().Places(ctx, campaign)[0]
-
-	absurd := &board.BoardState{Tokens: []board.BoardToken{{Label: "Fantasma", X: 9_000_000, Y: 0}}}
-	err := s.campaignCommands().SavePlaceScene(ctx, campaign, place.ID, absurd)
-
-	if err == nil {
-		t.Fatal("guardou uma peça fora do limite de sanidade")
-	}
-	if !strings.Contains(err.Error(), "9000000") {
-		t.Errorf("o erro não diz o valor ofensor: %v", err)
-	}
-	if after := s.campaignReads().Places(ctx, campaign)[0]; after.Tokens != 1 {
-		t.Errorf("a recusa mexeu no acervo: o lugar ficou com %d peças", after.Tokens)
 	}
 }
 
@@ -295,7 +270,7 @@ func TestAPlaceFromAnotherCampaignCannotBeBuilt(t *testing.T) {
 	if _, err := s.campaignReads().PlaceScene(ctx, campaign, foreign.ID); err == nil {
 		t.Error("leu a cena de outra crônica")
 	}
-	if err := s.campaignCommands().SavePlaceScene(ctx, campaign, foreign.ID, &board.BoardState{}); err == nil {
+	if _, err := s.campaignCommands().EditPlace(ctx, campaign, foreign.ID, func(*board.BoardState) error { return nil }); err == nil {
 		t.Error("escreveu na cena de outra crônica")
 	}
 }
@@ -352,7 +327,7 @@ func TestEditingThePlaceDraftChangesTheArchiveAndNotTheTable(t *testing.T) {
 	}
 }
 
-// A conferência do `SavePlaceScene` continua valendo pelo caminho do gesto: uma
+// A conferência da gravação do acervo vale pelo caminho do gesto: uma
 // mutação que produzisse coordenada absurda é recusada, e o acervo não muda.
 func TestAPlaceDraftGestureThatProducesAnAbsurdCoordinateIsRefused(t *testing.T) {
 	s, campaign, _ := mesaComTaverna(t)
