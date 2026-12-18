@@ -54,11 +54,10 @@ func (s *Server) handleCreateSession(w http.ResponseWriter, r *http.Request) {
 		httpio.WriteValidationError(w, wire.FieldErrorMap{"sessionNumber": {"sessionNumber must not be less than 1"}})
 		return
 	}
-	now := dbvalue.NowISO()
-	sess, err := s.gestureTx.QueriesOutsideCommand(r.Context()).CreateSession(r.Context(), sqlcgen.CreateSessionParams{
-		Campaignid: cid, Sessionnumber: *body.SessionNumber, Title: trimOrNull(body.Title), Notes: trimOrNull(body.Notes),
-		Createdat: now, Updatedat: now,
-	})
+	// A trava de cima responde ANTES da validação, e é ela que dá o número do HTTP; o comando confere de novo, na
+	// transação dele, como todo comando da campanha.
+	sess, err := s.campaignCommands().CreateNumberedSession(r.Context(), callerOf(currentUser(r)), cid,
+		*body.SessionNumber, trimOrNull(body.Title), trimOrNull(body.Notes))
 	if err != nil {
 		httpio.WriteServerError(w, "Could not create session", err)
 		return

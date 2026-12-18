@@ -200,6 +200,31 @@ func (l Commands) Delete(ctx context.Context, who app.Caller, campaignID int64) 
 	return nil
 }
 
+// CreateNumberedSession cria a sessão de número `number` da campanha, com o título e as notas que vierem. É o
+// que a rota JSON de criar sessão usa — o e2e monta o cenário por ela —, e ao contrário do `NewSession` o número
+// vem de quem pede.
+//
+// A trava é a do dono, a mesma de renomear: sessão é a agenda da mesa.
+func (l Commands) CreateNumberedSession(
+	ctx context.Context, who app.Caller, campaignID, number int64, title, notes sql.NullString,
+) (sqlcgen.Session, error) {
+	var created sqlcgen.Session
+	err := l.gestureTx.Do(ctx, "criar a sessão", func(ctx context.Context) (err error) {
+		if _, err := l.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+			return err
+		}
+		now := dbvalue.NowISO()
+		created, err = l.gestureTx.Queries(ctx).CreateSession(ctx, sqlcgen.CreateSessionParams{
+			Campaignid: campaignID, Sessionnumber: number, Title: title, Notes: notes, Createdat: now, Updatedat: now,
+		})
+		if err != nil {
+			return fmt.Errorf("criar a sessão %d da campanha %d: %w", number, campaignID, err)
+		}
+		return nil
+	})
+	return created, err
+}
+
 // NewSession abre a PRÓXIMA sessão da campanha, planejada: o número sai do
 // banco no mesmo comando que a insere, e quem a inicia é o mestre, na mesa dela.
 // O nome é opcional; sem ele a sessão nasce sem título, e a tela a chama de
