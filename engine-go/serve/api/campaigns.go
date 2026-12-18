@@ -58,7 +58,7 @@ func campaignScalars(c sqlcgen.Campaign) CampaignDTO {
 }
 
 func (s *Server) handleListCampaigns(w http.ResponseWriter, r *http.Request) {
-	seen, err := s.campaignDirectory().Visible(r.Context(), callerOf(currentUser(r)))
+	seen, err := s.campaignReads().Visible(r.Context(), callerOf(currentUser(r)))
 	if err != nil {
 		httpio.WriteServerError(w, "Could not list campaigns", err)
 		return
@@ -97,7 +97,7 @@ func campaignListJSON(seen []campaign.Seen) []campaignListDTO {
 	return outside
 }
 
-// A LISTA DE CAMPANHAS mora no `app/campaign` (`Directory.Visible`), inteira.
+// A LISTA DE CAMPANHAS mora no `app/campaign` (`Reads.Visible`), inteira.
 //
 // Eram QUATRO funções aqui, e todas deixaram de existir: a que montava a lista,
 // a do `where` que decide quem vê o quê, a que rotulava o dono e o rótulo de
@@ -120,7 +120,7 @@ func (s *Server) handleCreateCampaign(w http.ResponseWriter, r *http.Request) {
 		httpio.WriteValidationError(w, errs)
 		return
 	}
-	id, err := s.campaignLifecycle().Open(r.Context(), currentUser(r).ID, name, descriptionText)
+	id, err := s.campaignCommands().Open(r.Context(), currentUser(r).ID, name, descriptionText)
 	if err != nil {
 		httpio.WriteServerError(w, "Could not create campaign", err)
 		return
@@ -145,7 +145,7 @@ func (s *Server) handleDeleteCampaign(w http.ResponseWriter, r *http.Request) {
 	// sequência que a cena de campanhas também tinha, com o mesmo comentário
 	// explicando-a nos dois lugares. Duas cópias de uma ordem são duas
 	// oportunidades de inverter uma delas (ALE-359).
-	if err := s.campaignLifecycle().Delete(r.Context(), callerOf(currentUser(r)), id); err != nil {
+	if err := s.campaignCommands().Delete(r.Context(), callerOf(currentUser(r)), id); err != nil {
 		httpio.RecordCause(w, err)
 		httpio.WriteError(w, statusForAccess(err), "Could not delete campaign")
 		return

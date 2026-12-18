@@ -230,7 +230,7 @@ func nextSheetID(ctx context.Context, table, what string) (int64, error) {
 	if !open {
 		return 0, fmt.Errorf("%s pede um gesto aberto", what)
 	}
-	return db.NextID(ctx, conn, table)
+	return db.SheetRows.NextID(ctx, conn, table)
 }
 
 // optional é o texto que o vazio deixa sem valor: o lugar do corpo, o material.

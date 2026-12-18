@@ -16,8 +16,8 @@ import (
 //
 // Ela era de NOVE métodos, e sete deles eram conta e senha: autenticar,
 // cadastrar, classificar a recusa do cadastro, conferir o link de redefinição,
-// redefinir. Esses sete viraram DOIS casos de uso — `accounts.Gate` e
-// `accounts.Resets` —, e eles chegam por PARÂMETRO do `New`, não pela porta: o
+// redefinir. Esses sete viraram os comandos e as leituras das contas —
+// `accounts.Commands` e `accounts.Reads` —, e eles chegam por PARÂMETRO do `New`, não pela porta: o
 // `app/` está abaixo da cena, então lê-lo direto não fecha ciclo nenhum
 // (ALE-349).
 //
@@ -44,14 +44,14 @@ type Deps interface {
 // Uma struct e não a interface direta porque o Go não aceita interface como
 // RECEPTOR, e os handlers precisam ser métodos para as rotas ficarem legíveis.
 type Scene struct {
-	deps   Deps
-	gate   accounts.Gate
-	resets accounts.Resets
+	deps     Deps
+	accounts accounts.Commands
+	reads    accounts.Reads
 }
 
 // New recebe os casos de uso por PARÂMETRO e o hospedeiro pela porta. A
 // diferença não é estilo: o que chega por parâmetro é regra que outro transporte
 // também chama, o que chega pela porta é o que só este hospedeiro sabe fazer.
-func New(d Deps, gate accounts.Gate, resets accounts.Resets) Scene {
-	return Scene{deps: d, gate: gate, resets: resets}
+func New(d Deps, commands accounts.Commands, reads accounts.Reads) Scene {
+	return Scene{deps: d, accounts: commands, reads: reads}
 }

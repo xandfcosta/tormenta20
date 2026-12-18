@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"t20engine/app/accounts"
+	"t20engine/app/campaign"
 	"t20engine/app/character"
 	"t20engine/domain/account"
 	"t20engine/domain/book"
@@ -35,7 +36,7 @@ import (
 // sobre a regra que já existe — nenhuma linha de regra mora neste arquivo, e é
 // isso que mantém a promessa acima de pé.
 type Seeder struct {
-	gate accounts.Gate
+	accounts accounts.Commands
 	// births é o MESMO caso de uso que a forja usa — e é por isso que este
 	// gerador não monta uma requisição falsa para chamar a criação: ele é o
 	// segundo chamador que a porta da forja nomeava antes de haver camada.
@@ -43,14 +44,15 @@ type Seeder struct {
 	// plays é o mesmo caso de uso que a Mochila da ficha usa para beber uma
 	// poção — o segundo chamador de novo, e pela mesma razão do `births`.
 	plays     character.Plays
+	campaigns campaign.Commands
 	sheet     sheetRules
 	gestureTx journal.GestureTx
 }
 
 func (s *Server) Seeder() Seeder {
 	return Seeder{
-		gate: s.accountGate(), births: s.characterBirths(), plays: s.characterPlays(),
-		sheet: s.sheetRules(), gestureTx: s.gestureTx,
+		accounts: s.accountCommands(), births: s.characterBirths(), plays: s.characterPlays(),
+		campaigns: s.campaignCommands(), sheet: s.sheetRules(), gestureTx: s.gestureTx,
 	}
 }
 
@@ -61,7 +63,7 @@ func (s *Server) Seeder() Seeder {
 // próprio admin dele. Nada do papel chega ao `seed.sql` — ele é derivado do
 // ambiente a cada requisição e não tem coluna.
 func (sd Seeder) CreateAccount(ctx context.Context, email, name, password string) error {
-	_, err := sd.gate.Register(ctx, account.RegisterBody{
+	_, err := sd.accounts.Register(ctx, account.RegisterBody{
 		Email: email, Password: password, Name: &name,
 	})
 	return err
@@ -206,12 +208,16 @@ func (sd Seeder) SaveItemOverlays(ctx context.Context, itemID int64, improvement
 	return sd.plays.SaveItemOverlays(ctx, itemID, improvements, material)
 }
 
-// ConsumeItem gasta uma unidade do item, para o elenco ter efeito de cena ligado.
-// RecordMissingGeneses grava a gênese de toda ficha sem linha do tempo, pelo caso de uso do boot.
+// RecordMissingGeneses grava a gênese de toda ficha e de toda campanha sem linha do tempo, pelo caso de uso do
+// boot.
 func (sd Seeder) RecordMissingGeneses(ctx context.Context) error {
-	return sd.plays.RecordMissingGeneses(ctx)
+	if err := sd.plays.RecordMissingGeneses(ctx); err != nil {
+		return err
+	}
+	return sd.campaigns.RecordMissingGeneses(ctx)
 }
 
+// ConsumeItem gasta uma unidade do item, para o elenco ter efeito de cena ligado.
 func (sd Seeder) ConsumeItem(ctx context.Context, id, itemID int64) error {
 	row, err := sd.gestureTx.Queries(ctx).GetCharacter(ctx, id)
 	if err != nil {

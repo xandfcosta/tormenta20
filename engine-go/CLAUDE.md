@@ -35,11 +35,11 @@ engine-go/
 │   └── campaign/ account/ creature/ search/ markdown/
 ├── app/        O QUE UM COMANDO FAZ, do pedido à gravação
 │   ├── session/    o ciclo da sessão, a trava de acesso e o STORE da fila
-│   ├── boards/     o store dos tabuleiros abertos, com as abas e os lugares
+│   ├── boards/     o store dos tabuleiros abertos, com as abas
 │   ├── initiative/ quem entra na fila, e com que números
 │   ├── combat/     ataque e manobra: quem pode, o teste, a decisão e o dano
 │   ├── character/  o herói: nascer (`Births`) e jogar (`Plays`)
-│   ├── campaign/   a mesa: quem a vê, quem a abre, quem senta nela
+│   ├── campaign/   a campanha: quem a vê, quem a abre, quem senta nela, e o acervo de lugares
 │   ├── accounts/   a conta: entrar, cadastrar-se com convite, trocar a senha
 │   └── rest/       o que expira e o que recupera quando a cena ou o dia acaba
 ├── serve/      O QUE RESPONDE HTTP

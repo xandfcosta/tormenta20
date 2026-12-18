@@ -180,7 +180,8 @@ func TestAHeroSeatedWithTheTableOpenIsHeardByIt(t *testing.T) {
 		"UPDATE campaigns SET inviteToken = ? WHERE id = ?", "convite-aberto", f.campaignID); err != nil {
 		t.Fatalf("abrir o convite: %v", err)
 	}
-	if err := f.s.campaignSeating().Seat(context.Background(), newcomer, f.campaignID, hero, "convite-aberto"); err != nil {
+	restartCampaignTimelineOf(t, f.s, f.campaignID)
+	if err := f.s.campaignCommands().Seat(context.Background(), newcomer, f.campaignID, hero, "convite-aberto"); err != nil {
 		t.Fatalf("sentar o herói novo: %v", err)
 	}
 	table.waitsFor(t, eventReach, "o herói sentou com a Mesa aberta e o Grupo não o mostrou",

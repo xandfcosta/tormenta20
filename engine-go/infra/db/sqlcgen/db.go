@@ -24,6 +24,12 @@ func New(db DBTX) *Queries {
 func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	q := Queries{db: db}
 	var err error
+	if q.activeUserByEmailStmt, err = db.PrepareContext(ctx, activeUserByEmail); err != nil {
+		return nil, fmt.Errorf("error preparing query ActiveUserByEmail: %w", err)
+	}
+	if q.activeUserByIDStmt, err = db.PrepareContext(ctx, activeUserByID); err != nil {
+		return nil, fmt.Errorf("error preparing query ActiveUserByID: %w", err)
+	}
 	if q.addCharacterConditionalStmt, err = db.PrepareContext(ctx, addCharacterConditional); err != nil {
 		return nil, fmt.Errorf("error preparing query AddCharacterConditional: %w", err)
 	}
@@ -117,9 +123,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.deleteSessionStmt, err = db.PrepareContext(ctx, deleteSession); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteSession: %w", err)
 	}
-	if q.deleteUserStmt, err = db.PrepareContext(ctx, deleteUser); err != nil {
-		return nil, fmt.Errorf("error preparing query DeleteUser: %w", err)
-	}
 	if q.dosesOfCharacterStmt, err = db.PrepareContext(ctx, dosesOfCharacter); err != nil {
 		return nil, fmt.Errorf("error preparing query DosesOfCharacter: %w", err)
 	}
@@ -210,12 +213,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.getSessionStmt, err = db.PrepareContext(ctx, getSession); err != nil {
 		return nil, fmt.Errorf("error preparing query GetSession: %w", err)
 	}
-	if q.getUserByEmailStmt, err = db.PrepareContext(ctx, getUserByEmail); err != nil {
-		return nil, fmt.Errorf("error preparing query GetUserByEmail: %w", err)
-	}
-	if q.getUserByIDStmt, err = db.PrepareContext(ctx, getUserByID); err != nil {
-		return nil, fmt.Errorf("error preparing query GetUserByID: %w", err)
-	}
 	if q.hasLiveSessionForCharacterStmt, err = db.PrepareContext(ctx, hasLiveSessionForCharacter); err != nil {
 		return nil, fmt.Errorf("error preparing query HasLiveSessionForCharacter: %w", err)
 	}
@@ -284,6 +281,12 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.listCampaignGrantsStmt, err = db.PrepareContext(ctx, listCampaignGrants); err != nil {
 		return nil, fmt.Errorf("error preparing query ListCampaignGrants: %w", err)
+	}
+	if q.listCampaignIDsOwnedByStmt, err = db.PrepareContext(ctx, listCampaignIDsOwnedBy); err != nil {
+		return nil, fmt.Errorf("error preparing query ListCampaignIDsOwnedBy: %w", err)
+	}
+	if q.listCampaignIDsWithoutTimelineStmt, err = db.PrepareContext(ctx, listCampaignIDsWithoutTimeline); err != nil {
+		return nil, fmt.Errorf("error preparing query ListCampaignIDsWithoutTimeline: %w", err)
 	}
 	if q.listCampaignImprovementsStmt, err = db.PrepareContext(ctx, listCampaignImprovements); err != nil {
 		return nil, fmt.Errorf("error preparing query ListCampaignImprovements: %w", err)
@@ -426,6 +429,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.liveSessionsForUserStmt, err = db.PrepareContext(ctx, liveSessionsForUser); err != nil {
 		return nil, fmt.Errorf("error preparing query LiveSessionsForUser: %w", err)
 	}
+	if q.markAccountDeletedStmt, err = db.PrepareContext(ctx, markAccountDeleted); err != nil {
+		return nil, fmt.Errorf("error preparing query MarkAccountDeleted: %w", err)
+	}
 	if q.oversizedWeaponsOfCharacterStmt, err = db.PrepareContext(ctx, oversizedWeaponsOfCharacter); err != nil {
 		return nil, fmt.Errorf("error preparing query OversizedWeaponsOfCharacter: %w", err)
 	}
@@ -440,6 +446,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.resetSessionTrackerStmt, err = db.PrepareContext(ctx, resetSessionTracker); err != nil {
 		return nil, fmt.Errorf("error preparing query ResetSessionTracker: %w", err)
+	}
+	if q.restoreAccountStmt, err = db.PrepareContext(ctx, restoreAccount); err != nil {
+		return nil, fmt.Errorf("error preparing query RestoreAccount: %w", err)
 	}
 	if q.revokeAccountInviteStmt, err = db.PrepareContext(ctx, revokeAccountInvite); err != nil {
 		return nil, fmt.Errorf("error preparing query RevokeAccountInvite: %w", err)
@@ -489,9 +498,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.touchCharacterStmt, err = db.PrepareContext(ctx, touchCharacter); err != nil {
 		return nil, fmt.Errorf("error preparing query TouchCharacter: %w", err)
 	}
-	if q.transferCampaignsStmt, err = db.PrepareContext(ctx, transferCampaigns); err != nil {
-		return nil, fmt.Errorf("error preparing query TransferCampaigns: %w", err)
-	}
 	if q.updateCampaignCreatureStmt, err = db.PrepareContext(ctx, updateCampaignCreature); err != nil {
 		return nil, fmt.Errorf("error preparing query UpdateCampaignCreature: %w", err)
 	}
@@ -509,6 +515,16 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 
 func (q *Queries) Close() error {
 	var err error
+	if q.activeUserByEmailStmt != nil {
+		if cerr := q.activeUserByEmailStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing activeUserByEmailStmt: %w", cerr)
+		}
+	}
+	if q.activeUserByIDStmt != nil {
+		if cerr := q.activeUserByIDStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing activeUserByIDStmt: %w", cerr)
+		}
+	}
 	if q.addCharacterConditionalStmt != nil {
 		if cerr := q.addCharacterConditionalStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing addCharacterConditionalStmt: %w", cerr)
@@ -664,11 +680,6 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing deleteSessionStmt: %w", cerr)
 		}
 	}
-	if q.deleteUserStmt != nil {
-		if cerr := q.deleteUserStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing deleteUserStmt: %w", cerr)
-		}
-	}
 	if q.dosesOfCharacterStmt != nil {
 		if cerr := q.dosesOfCharacterStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing dosesOfCharacterStmt: %w", cerr)
@@ -819,16 +830,6 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing getSessionStmt: %w", cerr)
 		}
 	}
-	if q.getUserByEmailStmt != nil {
-		if cerr := q.getUserByEmailStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing getUserByEmailStmt: %w", cerr)
-		}
-	}
-	if q.getUserByIDStmt != nil {
-		if cerr := q.getUserByIDStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing getUserByIDStmt: %w", cerr)
-		}
-	}
 	if q.hasLiveSessionForCharacterStmt != nil {
 		if cerr := q.hasLiveSessionForCharacterStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing hasLiveSessionForCharacterStmt: %w", cerr)
@@ -942,6 +943,16 @@ func (q *Queries) Close() error {
 	if q.listCampaignGrantsStmt != nil {
 		if cerr := q.listCampaignGrantsStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listCampaignGrantsStmt: %w", cerr)
+		}
+	}
+	if q.listCampaignIDsOwnedByStmt != nil {
+		if cerr := q.listCampaignIDsOwnedByStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listCampaignIDsOwnedByStmt: %w", cerr)
+		}
+	}
+	if q.listCampaignIDsWithoutTimelineStmt != nil {
+		if cerr := q.listCampaignIDsWithoutTimelineStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listCampaignIDsWithoutTimelineStmt: %w", cerr)
 		}
 	}
 	if q.listCampaignImprovementsStmt != nil {
@@ -1179,6 +1190,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing liveSessionsForUserStmt: %w", cerr)
 		}
 	}
+	if q.markAccountDeletedStmt != nil {
+		if cerr := q.markAccountDeletedStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing markAccountDeletedStmt: %w", cerr)
+		}
+	}
 	if q.oversizedWeaponsOfCharacterStmt != nil {
 		if cerr := q.oversizedWeaponsOfCharacterStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing oversizedWeaponsOfCharacterStmt: %w", cerr)
@@ -1202,6 +1218,11 @@ func (q *Queries) Close() error {
 	if q.resetSessionTrackerStmt != nil {
 		if cerr := q.resetSessionTrackerStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing resetSessionTrackerStmt: %w", cerr)
+		}
+	}
+	if q.restoreAccountStmt != nil {
+		if cerr := q.restoreAccountStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing restoreAccountStmt: %w", cerr)
 		}
 	}
 	if q.revokeAccountInviteStmt != nil {
@@ -1284,11 +1305,6 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing touchCharacterStmt: %w", cerr)
 		}
 	}
-	if q.transferCampaignsStmt != nil {
-		if cerr := q.transferCampaignsStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing transferCampaignsStmt: %w", cerr)
-		}
-	}
 	if q.updateCampaignCreatureStmt != nil {
 		if cerr := q.updateCampaignCreatureStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing updateCampaignCreatureStmt: %w", cerr)
@@ -1348,6 +1364,8 @@ func (q *Queries) queryRow(ctx context.Context, stmt *sql.Stmt, query string, ar
 type Queries struct {
 	db                                    DBTX
 	tx                                    *sql.Tx
+	activeUserByEmailStmt                 *sql.Stmt
+	activeUserByIDStmt                    *sql.Stmt
 	addCharacterConditionalStmt           *sql.Stmt
 	addCharacterGrantedPowerStmt          *sql.Stmt
 	addClassLevelStmt                     *sql.Stmt
@@ -1379,7 +1397,6 @@ type Queries struct {
 	deleteOpenBoardStmt                   *sql.Stmt
 	deletePendingCharacterMigrationStmt   *sql.Stmt
 	deleteSessionStmt                     *sql.Stmt
-	deleteUserStmt                        *sql.Stmt
 	dosesOfCharacterStmt                  *sql.Stmt
 	dosesOfItemStmt                       *sql.Stmt
 	dropCampaignImprovementStmt           *sql.Stmt
@@ -1410,8 +1427,6 @@ type Queries struct {
 	getNonLethalDamageStmt                *sql.Stmt
 	getPasswordResetStmt                  *sql.Stmt
 	getSessionStmt                        *sql.Stmt
-	getUserByEmailStmt                    *sql.Stmt
-	getUserByIDStmt                       *sql.Stmt
 	hasLiveSessionForCharacterStmt        *sql.Stmt
 	hasPlayerPcStmt                       *sql.Stmt
 	ignoreRuleInCampaignStmt              *sql.Stmt
@@ -1435,6 +1450,8 @@ type Queries struct {
 	listCampaignCopiesOfOwnerStmt         *sql.Stmt
 	listCampaignCreaturesStmt             *sql.Stmt
 	listCampaignGrantsStmt                *sql.Stmt
+	listCampaignIDsOwnedByStmt            *sql.Stmt
+	listCampaignIDsWithoutTimelineStmt    *sql.Stmt
 	listCampaignImprovementsStmt          *sql.Stmt
 	listCampaignItemPatchesStmt           *sql.Stmt
 	listCampaignItemsWithImprovementsStmt *sql.Stmt
@@ -1482,11 +1499,13 @@ type Queries struct {
 	listUsersByIDsStmt                    *sql.Stmt
 	listUsersWithCountsStmt               *sql.Stmt
 	liveSessionsForUserStmt               *sql.Stmt
+	markAccountDeletedStmt                *sql.Stmt
 	oversizedWeaponsOfCharacterStmt       *sql.Stmt
 	oversizedWeaponsOfCharactersStmt      *sql.Stmt
 	recordAccountInviteUseStmt            *sql.Stmt
 	reopenSessionStmt                     *sql.Stmt
 	resetSessionTrackerStmt               *sql.Stmt
+	restoreAccountStmt                    *sql.Stmt
 	revokeAccountInviteStmt               *sql.Stmt
 	revokeOpenAccountInvitesStmt          *sql.Stmt
 	rewriteCampaignImprovementStmt        *sql.Stmt
@@ -1503,7 +1522,6 @@ type Queries struct {
 	timelineFactsFromLastStartStmt        *sql.Stmt
 	timelineHeadStmt                      *sql.Stmt
 	touchCharacterStmt                    *sql.Stmt
-	transferCampaignsStmt                 *sql.Stmt
 	updateCampaignCreatureStmt            *sql.Stmt
 	updateCampaignPlaceStmt               *sql.Stmt
 	updateUserPasswordStmt                *sql.Stmt
@@ -1514,6 +1532,8 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 	return &Queries{
 		db:                                    tx,
 		tx:                                    tx,
+		activeUserByEmailStmt:                 q.activeUserByEmailStmt,
+		activeUserByIDStmt:                    q.activeUserByIDStmt,
 		addCharacterConditionalStmt:           q.addCharacterConditionalStmt,
 		addCharacterGrantedPowerStmt:          q.addCharacterGrantedPowerStmt,
 		addClassLevelStmt:                     q.addClassLevelStmt,
@@ -1545,7 +1565,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		deleteOpenBoardStmt:                   q.deleteOpenBoardStmt,
 		deletePendingCharacterMigrationStmt:   q.deletePendingCharacterMigrationStmt,
 		deleteSessionStmt:                     q.deleteSessionStmt,
-		deleteUserStmt:                        q.deleteUserStmt,
 		dosesOfCharacterStmt:                  q.dosesOfCharacterStmt,
 		dosesOfItemStmt:                       q.dosesOfItemStmt,
 		dropCampaignImprovementStmt:           q.dropCampaignImprovementStmt,
@@ -1576,8 +1595,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		getNonLethalDamageStmt:                q.getNonLethalDamageStmt,
 		getPasswordResetStmt:                  q.getPasswordResetStmt,
 		getSessionStmt:                        q.getSessionStmt,
-		getUserByEmailStmt:                    q.getUserByEmailStmt,
-		getUserByIDStmt:                       q.getUserByIDStmt,
 		hasLiveSessionForCharacterStmt:        q.hasLiveSessionForCharacterStmt,
 		hasPlayerPcStmt:                       q.hasPlayerPcStmt,
 		ignoreRuleInCampaignStmt:              q.ignoreRuleInCampaignStmt,
@@ -1601,6 +1618,8 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		listCampaignCopiesOfOwnerStmt:         q.listCampaignCopiesOfOwnerStmt,
 		listCampaignCreaturesStmt:             q.listCampaignCreaturesStmt,
 		listCampaignGrantsStmt:                q.listCampaignGrantsStmt,
+		listCampaignIDsOwnedByStmt:            q.listCampaignIDsOwnedByStmt,
+		listCampaignIDsWithoutTimelineStmt:    q.listCampaignIDsWithoutTimelineStmt,
 		listCampaignImprovementsStmt:          q.listCampaignImprovementsStmt,
 		listCampaignItemPatchesStmt:           q.listCampaignItemPatchesStmt,
 		listCampaignItemsWithImprovementsStmt: q.listCampaignItemsWithImprovementsStmt,
@@ -1648,11 +1667,13 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		listUsersByIDsStmt:                    q.listUsersByIDsStmt,
 		listUsersWithCountsStmt:               q.listUsersWithCountsStmt,
 		liveSessionsForUserStmt:               q.liveSessionsForUserStmt,
+		markAccountDeletedStmt:                q.markAccountDeletedStmt,
 		oversizedWeaponsOfCharacterStmt:       q.oversizedWeaponsOfCharacterStmt,
 		oversizedWeaponsOfCharactersStmt:      q.oversizedWeaponsOfCharactersStmt,
 		recordAccountInviteUseStmt:            q.recordAccountInviteUseStmt,
 		reopenSessionStmt:                     q.reopenSessionStmt,
 		resetSessionTrackerStmt:               q.resetSessionTrackerStmt,
+		restoreAccountStmt:                    q.restoreAccountStmt,
 		revokeAccountInviteStmt:               q.revokeAccountInviteStmt,
 		revokeOpenAccountInvitesStmt:          q.revokeOpenAccountInvitesStmt,
 		rewriteCampaignImprovementStmt:        q.rewriteCampaignImprovementStmt,
@@ -1669,7 +1690,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		timelineFactsFromLastStartStmt:        q.timelineFactsFromLastStartStmt,
 		timelineHeadStmt:                      q.timelineHeadStmt,
 		touchCharacterStmt:                    q.touchCharacterStmt,
-		transferCampaignsStmt:                 q.transferCampaignsStmt,
 		updateCampaignCreatureStmt:            q.updateCampaignCreatureStmt,
 		updateCampaignPlaceStmt:               q.updateCampaignPlaceStmt,
 		updateUserPasswordStmt:                q.updateUserPasswordStmt,

@@ -83,7 +83,7 @@ func editItem(s Scene, r *http.Request, row sqlcgen.Character, signals Signals) 
 		return err
 	}
 	// A gravação é do CASO DE USO e não um SQL montado aqui: quem sabe o nome
-	// das colunas é ele. Mesma decisão que o `campaign.Lifecycle` tomou com o
+	// das colunas é ele. Mesma decisão que o `campaign.Commands` tomou com o
 	// texto da campanha.
 	added := float64(amount)*spaces - float64(item.Quantity)*item.Slots
 	if err := s.refusePastTheDouble(r, row, added); err != nil {

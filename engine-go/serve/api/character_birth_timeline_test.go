@@ -33,11 +33,11 @@ func TestTheSheetStartsItsTimelineWhereItIsBornOrCopied(t *testing.T) {
 		t.Fatalf("a ficha nascida tem %v, e devia começar pelo nascimento, seguido da situação das escolhas", kinds)
 	}
 
-	campaignID, err := s.campaignLifecycle().Open(ctx, gm, "Mesa Nova", "")
+	campaignID, err := s.campaignCommands().Open(ctx, gm, "Mesa Nova", "")
 	if err != nil {
 		t.Fatalf("abrir campanha: %v", err)
 	}
-	if err := s.campaignSeating().Seat(ctx, player, campaignID, born, s.campaignLifecycle().InviteOf(ctx, campaignID)); err != nil {
+	if err := s.campaignCommands().Seat(ctx, player, campaignID, born, s.campaignReads().Invite(ctx, campaignID)); err != nil {
 		t.Fatalf("sentar à mesa: %v", err)
 	}
 	var copied int64

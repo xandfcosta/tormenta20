@@ -15,7 +15,7 @@ import (
 // Quem os cumpre é o NÚCLEO mais o acervo de lugares, e não o `*Server`. O
 // `campaignRules` ainda está aqui por um método só — a faxina de memória de
 // apagar a campanha —, e o que ele já respondeu ("de quem é esta mesa" e "quem
-// pode entrar nela") virou `session.Access` e `campaign.Seating` na ALE-348.
+// pode entrar nela") virou `session.Access` e `campaign.Commands.Seat` na ALE-348.
 type campaignsHost struct {
 	sceneCore
 	rules campaignRules

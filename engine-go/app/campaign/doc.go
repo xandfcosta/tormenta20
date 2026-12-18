@@ -1,6 +1,7 @@
 // Package campaign são os CASOS DE USO de uma campanha: quem a vê, quem a
-// abre, quem senta à mesa dela, as REGRAS dela (o `Rulebook`) e o ELENCO de
-// NPCs que o mestre prepara.
+// abre, quem senta à mesa dela, as REGRAS dela, o ELENCO de NPCs que o mestre
+// prepara e o acervo de lugares — os comandos em `Commands`, as leituras em
+// `Reads` (ADR 0005).
 //
 // # Por que `campaign` e não `campaigns`
 //
@@ -27,7 +28,7 @@
 // duas cópias de uma regra de autorização divergem em silêncio, e o sintoma é
 // uma superfície deixando entrar quem a outra barra.
 //
-// O `Cast` chegou provando isso: a tabela `campaign_creatures` tinha DOIS donos
+// O elenco chegou provando isso: a tabela `campaign_creatures` tinha DOIS donos
 // — a cena da Mesa e o `app/initiative` —, e a trava de campanha estava escrita
 // nos dois, com um comentário na cena avisando contra exatamente isso. Quem
 // varre hoje é o `TestEveryCastGestureGoesThroughTheCampaignLock`, e ele se

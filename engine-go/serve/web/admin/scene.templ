@@ -32,49 +32,68 @@ templ adminScene(v adminView) {
 	</main>
 }
 
+// playersPanel são as contas: as ativas em Jogadores e as apagadas numa lista própria, com o restaurar. Cada
+// lista conta as linhas que mostra, e o Conteúdo do servidor conta as ativas — o mesmo número de Jogadores.
 templ playersPanel(v adminView) {
-	<section id="players-panel">
+	<section id="players-panel" class="ds-admin-stack">
 		@ds.List("Jogadores", ui.Int(len(v.Players))) {
 			for _, j := range v.Players {
-				<div class="ds-row">
-					<div>
-						<div class="ds-row-title">
-							{ j.Name }
-							if j.IsMe {
-								@ds.Badge("você", true)
-							}
-						</div>
-						<div class="ds-row-meta">{ j.Email }</div>
-						<div class="ds-row-meta">{ j.Belongings }</div>
-					</div>
-					<div class="ds-admin-acts">
-						// Redefinir vale para TODA conta, inclusive a sua: o admin que esqueceu a
-						// própria senha usa a mesma porta. É só apagar que tem a guarda do `IsMe`,
-						// porque essa não tem volta.
-						//
-						// O `#reset-link` é LIMPO ao abrir, e isso não é zelo: sem limpar, gerar um
-						// link para a Ana, fechar e abrir a caixa da Bia mostra o link da ANA sob o
-						// nome da BIA — um link de redefinição entregue à pessoa errada.
-						@ds.IconButton(ds.ButtonGhost, "KeyRound", "Redefinir a senha de "+j.Name, templ.Attributes{
-							"type": "button", "data-id": fmt.Sprint(j.ID), "data-name": j.Name,
-							"data-on:click": "$target_id = el.dataset.id; $target_name = el.dataset.name; $copied = false; document.getElementById('reset-link').innerHTML = ''; document.getElementById('reset').showModal()",
-						})
-						// O nome e o custo viajam em `data-*` e NUNCA dentro da expressão. Interpolar
-						// o nome num `data-on:click` seria injetar texto de usuário em JavaScript: o
-						// escape é para contexto de ATRIBUTO, não sabe que ali dentro há uma expressão,
-						// e um nome com aspas fecharia a string. O vermelho fica na confirmação: numa
-						// lista ele se repetiria em toda linha.
-						if !j.IsMe {
-							@ds.IconButton(ds.ButtonGhost, "Trash2", "Apagar a conta de "+j.Name, templ.Attributes{
-								"type": "button", "data-id": fmt.Sprint(j.ID), "data-name": j.Name, "data-cost": j.Cost,
-								"data-on:click": "$target_id = el.dataset.id; $target_cost = el.dataset.cost; document.querySelector('#confirm .ds-dialog-title').textContent = 'Apagar a conta de ' + el.dataset.name + '?'; document.getElementById('confirm').showModal()",
-							})
-						}
-					</div>
-				</div>
+				@playerLine(j)
+			}
+		}
+		if len(v.Deleted) > 0 {
+			@ds.List("Apagadas", ui.Int(len(v.Deleted))) {
+				for _, j := range v.Deleted {
+					@playerLine(j)
+				}
 			}
 		}
 	</section>
+}
+
+// playerLine é a linha de uma conta, ativa ou apagada: o que muda entre as duas é o que ela oferece.
+templ playerLine(j playerRow) {
+	<div class="ds-row">
+		<div>
+			<div class="ds-row-title">
+				{ j.Name }
+				if j.IsMe {
+					@ds.Badge("você", true)
+				}
+			</div>
+			<div class="ds-row-meta">{ j.Email }</div>
+			<div class="ds-row-meta">{ j.Belongings }</div>
+		</div>
+		<div class="ds-admin-acts">
+			// Redefinir vale para TODA conta, inclusive a sua: o admin que esqueceu a
+			// própria senha usa a mesma porta. É só apagar que tem a guarda do `IsMe`:
+			// apagada, a própria conta não entra mais para restaurar a si mesma.
+			//
+			// O `#reset-link` é LIMPO ao abrir, e isso não é zelo: sem limpar, gerar um
+			// link para a Ana, fechar e abrir a caixa da Bia mostra o link da ANA sob o
+			// nome da BIA — um link de redefinição entregue à pessoa errada.
+			@ds.IconButton(ds.ButtonGhost, "KeyRound", "Redefinir a senha de "+j.Name, templ.Attributes{
+				"type": "button", "data-id": fmt.Sprint(j.ID), "data-name": j.Name,
+				"data-on:click": "$target_id = el.dataset.id; $target_name = el.dataset.name; $copied = false; document.getElementById('reset-link').innerHTML = ''; document.getElementById('reset').showModal()",
+			})
+			// O nome e o custo viajam em `data-*` e NUNCA dentro da expressão. Interpolar
+			// o nome num `data-on:click` seria injetar texto de usuário em JavaScript: o
+			// escape é para contexto de ATRIBUTO, não sabe que ali dentro há uma expressão,
+			// e um nome com aspas fecharia a string. O vermelho fica na confirmação: numa
+			// lista ele se repetiria em toda linha.
+			// Restaurar não pede confirmação: o pior caso é apagar de novo.
+			if j.Deleted {
+				@ds.IconButton(ds.ButtonGhost, "CornerUpLeft", "Restaurar a conta de "+j.Name, templ.Attributes{
+					"type": "button", "data-on:click": fmt.Sprintf("@post('/admin/usuarios/%d/restaurar')", j.ID),
+				})
+			} else if !j.IsMe {
+				@ds.IconButton(ds.ButtonGhost, "Trash2", "Apagar a conta de "+j.Name, templ.Attributes{
+					"type": "button", "data-id": fmt.Sprint(j.ID), "data-name": j.Name, "data-cost": j.Cost,
+					"data-on:click": "$target_id = el.dataset.id; $target_cost = el.dataset.cost; document.querySelector('#confirm .ds-dialog-title').textContent = 'Apagar a conta de ' + el.dataset.name + '?'; document.getElementById('confirm').showModal()",
+				})
+			}
+		</div>
+	</div>
 }
 
 templ invitesPanel(v adminView) {

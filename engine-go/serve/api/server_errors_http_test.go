@@ -30,11 +30,11 @@ func TestACampaignThatFailsToOpenLogsTheCause(t *testing.T) {
 			var logged bytes.Buffer
 			s.log = slog.New(slog.NewJSONHandler(&logged, nil))
 			owner := seedUser(t, s, "mestre-do-log@t20.local")
-			user, err := s.fixtureWrites().GetUserByID(t.Context(), owner)
+			user, err := s.fixtureWrites().ActiveUserByID(t.Context(), owner)
 			if err != nil {
 				t.Fatalf("ler o usuário %d: %v", owner, err)
 			}
-			token, err := s.accountGate().SignSession(user)
+			token, err := s.accountReads().SignSession(user)
 			if err != nil {
 				t.Fatalf("assinar a sessão: %v", err)
 			}

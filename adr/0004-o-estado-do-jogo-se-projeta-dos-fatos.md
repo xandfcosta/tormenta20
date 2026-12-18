@@ -46,8 +46,9 @@ título e as notas da sessão não têm fato nenhum.
   do teste para o comando.
 - Refazer custa por fato aplicado; o retrato é o que limita esse custo, e o
   intervalo dele se mede, não se chuta.
-- Onde o código ainda não segue: só a ficha decide pela linha do tempo; a
-  campanha e as partes da sessão listadas acima ainda não têm fato.
+- Onde o código ainda não segue: a ficha e a campanha decidem pela linha do
+  tempo; a sessão e o tabuleiro decidem pela projeção, e o status, o título e
+  as notas da sessão ainda não têm fato.
 
 ## Caminhos não tomados
 

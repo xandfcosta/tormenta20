@@ -85,7 +85,7 @@ func (r Roster) onePool(ctx context.Context, characterID int64) (sheet.Pools, er
 // escreve `campaign_creatures`, que é acervo da CAMPANHA, e este é o pacote da
 // FILA. Ele carregava a segunda cópia da trava de campanha — a primeira estava
 // na cena da Mesa, com um comentário avisando contra exatamente isso. Hoje é o
-// `campaign.Cast.CloneBlock` (ALE-353).
+// `campaign.Commands.CloneNPC` (ALE-353).
 
 // PartyCombatants é todo personagem da campanha com os vitais vivos — o "pôr o
 // grupo na fila" de um clique do mestre.

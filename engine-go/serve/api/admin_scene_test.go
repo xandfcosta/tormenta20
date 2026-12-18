@@ -31,7 +31,7 @@ func TestTheResetLinkLastsTwentyFourHours(t *testing.T) {
 	owner := seedUser(t, s, "dono@t20.local")
 
 	before := time.Now()
-	reset, err := s.accountResets().Mint(context.Background(), owner, owner)
+	reset, err := s.accountCommands().MintReset(context.Background(), owner, owner)
 	if err != nil {
 		t.Fatalf("cunhar: %v", err)
 	}
@@ -52,7 +52,7 @@ func TestMintingForAMissingAccountSaysItIsMissing(t *testing.T) {
 	s := newTestServer(t)
 	owner := seedUser(t, s, "dono@t20.local")
 
-	_, err := s.accountResets().Mint(context.Background(), 999999, owner)
+	_, err := s.accountCommands().MintReset(context.Background(), 999999, owner)
 	if !errors.Is(err, accounts.ErrUnknownAccount) {
 		t.Errorf("erro = %v, queria errUsuarioInexistente", err)
 	}
@@ -121,11 +121,11 @@ func TestANonAdminDoesNotReachTheInviteRoute(t *testing.T) {
 // askScene bate no roteador do app, que é OUTRO que o `Router()` da API.
 func askScene(t *testing.T, s *Server, userID int64, method, path string) *httptest.ResponseRecorder {
 	t.Helper()
-	u, err := s.fixtureWrites().GetUserByID(context.Background(), userID)
+	u, err := s.fixtureWrites().ActiveUserByID(context.Background(), userID)
 	if err != nil {
 		t.Fatalf("usuário: %v", err)
 	}
-	token, err := s.accountGate().SignSession(u)
+	token, err := s.accountReads().SignSession(u)
 	if err != nil {
 		t.Fatalf("token: %v", err)
 	}

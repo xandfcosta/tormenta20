@@ -53,11 +53,11 @@ func (a accountRules) sessionUser(r *http.Request) (AuthUser, error) {
 	if token == "" {
 		return AuthUser{}, errNoSession
 	}
-	sub, err := a.gate.UserOfSession(token)
+	sub, err := a.reads.UserOfSession(token)
 	if err != nil {
 		return AuthUser{}, errNoSession
 	}
-	user, err := a.gestureTx.Queries(r.Context()).GetUserByID(r.Context(), sub)
+	user, err := a.gestureTx.Queries(r.Context()).ActiveUserByID(r.Context(), sub)
 	if err != nil {
 		return AuthUser{}, errUserGone
 	}

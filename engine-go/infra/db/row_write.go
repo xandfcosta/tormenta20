@@ -24,11 +24,11 @@ const (
 	RowDeleteWhere
 )
 
-// RowChange é uma mudança numa linha de uma tabela da ficha, dita como DADO. O fato da ficha a decide, e duas
-// coisas a aplicam sem conhecer fato nenhum: a projeção nas tabelas (`WriteCharacterRows`) e a ficha refeita em
-// memória. É por ela ser dado que as duas não têm como dizer coisas diferentes.
+// RowChange é uma mudança numa linha de uma tabela de uma família (`RowFamily`), dita como DADO. O fato a decide, e
+// duas coisas a aplicam sem conhecer fato nenhum: a projeção nas tabelas (`RowFamily.Write`) e o estado refeito em
+// memória (`RowState.Apply`). É por ela ser dado que as duas não têm como dizer coisas diferentes.
 //
-// As colunas vão pelo nome do esquema, como a gênese as lê (`CharacterRows`).
+// As colunas vão pelo nome do esquema, como a gênese as lê (`RowFamily.Rows`).
 type RowChange struct {
 	Op    RowOp
 	Table string
@@ -68,23 +68,24 @@ func DeleteRowsWhere(table string, match map[string]any) RowChange {
 	return RowChange{Op: RowDeleteWhere, Table: table, Key: match}
 }
 
-// WriteCharacterRows aplica as mudanças às tabelas da ficha, por `conn` (a transação do gesto). As tabelas e as
-// colunas vêm do ESQUEMA, como na gênese, e por isso tabela nova da ficha não pede código aqui.
+// Write aplica as mudanças às tabelas da família, por `conn` (a transação do comando). As tabelas e as colunas vêm
+// do ESQUEMA, como na gênese, e por isso tabela nova da família não pede código aqui.
 //
-// Ele recusa, com o nome do que está errado, a mudança que a ficha refeita aplicaria diferente: tabela que não é
-// da ficha, chave que não é a primária, coluna que não existe, e o RowPut sem a linha inteira, porque a coluna
-// esquecida ficaria com o padrão do banco e faltaria na ficha refeita. E recusa o RowPatch de uma linha que não
+// Ele recusa, com o nome do que está errado, a mudança que o estado refeito aplicaria diferente: tabela que não é
+// da família, chave que não é a primária, coluna que não existe, e o RowPut sem a linha inteira, porque a coluna
+// esquecida ficaria com o padrão do banco e faltaria no estado refeito. E recusa o RowPatch de uma linha que não
 // existe, que no banco não faria nada e na memória não teria o que trocar.
-func WriteCharacterRows(ctx context.Context, conn sqlcgen.DBTX, changes ...RowChange) error {
-	shapes := map[string]sheetShape{}
+func (f RowFamily) Write(ctx context.Context, conn sqlcgen.DBTX, changes ...RowChange) error {
+	shapes := map[string]rowShape{}
 	for _, change := range changes {
 		shape, known := shapes[change.Table]
 		if !known {
-			if !IsSheetTable(change.Table) {
-				return fmt.Errorf("a tabela %s não é da ficha, e a mudança de linha só grava as da ficha", change.Table)
+			if !f.owns(change.Table) {
+				return fmt.Errorf("a tabela %s não é da %s, e a mudança de linha dela só grava as da %s", change.Table,
+					f.name, f.name)
 			}
 			var err error
-			if shape, err = sheetShapeOf(ctx, conn, change.Table); err != nil {
+			if shape, err = f.shapeOf(ctx, conn, change.Table); err != nil {
 				return err
 			}
 			shapes[change.Table] = shape
@@ -96,7 +97,7 @@ func WriteCharacterRows(ctx context.Context, conn sqlcgen.DBTX, changes ...RowCh
 	return nil
 }
 
-func writeRow(ctx context.Context, conn sqlcgen.DBTX, shape sheetShape, change RowChange) error {
+func writeRow(ctx context.Context, conn sqlcgen.DBTX, shape rowShape, change RowChange) error {
 	keyColumns := slices.Sorted(maps.Keys(change.Key))
 	if change.Op == RowDeleteWhere {
 		if len(keyColumns) == 0 {
@@ -171,12 +172,12 @@ func writeRow(ctx context.Context, conn sqlcgen.DBTX, shape sheetShape, change R
 }
 
 // refuseTheCascade recusa apagar as linhas para as quais outra aponta por chave estrangeira: o banco levaria a
-// outra junto (ou a deixaria órfã), e a ficha refeita, que só conhece a lista do fato, não. O fato que apaga o pai
+// outra junto (ou a deixaria órfã), e o estado refeito, que só conhece a lista do fato, não. O fato que apaga o pai
 // apaga antes os filhos, e quem aponta vem do esquema, como as colunas.
 //
 // A conta é pelas linhas que o apagar ALCANÇA, e não pela chave dele: é assim que ela vale para o apagar por chave
 // parcial e para o filho que aponta por chave composta (a escolha do encanto aponta para item e encanto juntos).
-func refuseTheCascade(ctx context.Context, conn sqlcgen.DBTX, shape sheetShape, keyColumns []string,
+func refuseTheCascade(ctx context.Context, conn sqlcgen.DBTX, shape rowShape, keyColumns []string,
 	key map[string]any,
 ) error {
 	rows, err := conn.QueryContext(ctx, `SELECT m.name, f.id, f."from", COALESCE(f."to", '') FROM sqlite_master m,
@@ -232,7 +233,7 @@ func refuseTheCascade(ctx context.Context, conn sqlcgen.DBTX, shape sheetShape, 
 			return fmt.Errorf("contar as linhas de %s que apontam para %s %v: %w", p.table, shape.table, key, err)
 		}
 		if children > 0 {
-			return fmt.Errorf("apagar as linhas %v de %s levaria junto %d linhas de %s (%s), e a ficha refeita não "+
+			return fmt.Errorf("apagar as linhas %v de %s levaria junto %d linhas de %s (%s), e o estado refeito não "+
 				"as apagaria: o fato apaga essas linhas antes", key, shape.table, children, p.table,
 				strings.Join(p.from, ", "))
 		}
@@ -266,13 +267,14 @@ func onConflict(columns, keyColumns []string) string {
 }
 
 // NextID é o id que a próxima linha de `table` ganharia do AUTOINCREMENT. O fato que ABRE uma linha decide o id
-// dela, como decide o resto, para a ficha refeita não depender do banco para saber onde a linha mora.
+// dela, como decide o resto, para o estado refeito não depender do banco para saber onde a linha mora.
 //
 // É o maior entre a sequência e o maior id da tabela: a sequência não volta atrás quando a última linha sai, e é
 // isso que impede o id de um efeito encerrado de ser dado a outro.
-func NextID(ctx context.Context, conn sqlcgen.DBTX, table string) (int64, error) {
-	if !IsSheetTable(table) {
-		return 0, fmt.Errorf("a tabela %s não é da ficha, e o NextID só decide id de linha da ficha", table)
+func (f RowFamily) NextID(ctx context.Context, conn sqlcgen.DBTX, table string) (int64, error) {
+	if !f.owns(table) {
+		return 0, fmt.Errorf("a tabela %s não é da %s, e o NextID dela só decide id de linha da %s", table, f.name,
+			f.name)
 	}
 	var next int64
 	err := conn.QueryRowContext(ctx, fmt.Sprintf(`SELECT MAX(

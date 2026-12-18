@@ -33,7 +33,7 @@ func novaCena(t *testing.T, admins ...string) cenaFixture {
 
 func (f cenaFixture) eu(t *testing.T) AuthUser {
 	t.Helper()
-	u, err := f.s.fixtureWrites().GetUserByID(context.Background(), f.owner)
+	u, err := f.s.fixtureWrites().ActiveUserByID(context.Background(), f.owner)
 	if err != nil {
 		t.Fatalf("usuário: %v", err)
 	}
@@ -67,7 +67,7 @@ func TestTheSceneFiltersBySearchOverNameAndSynopsis(t *testing.T) {
 	f.campanha(t, "A Queda de Tauron", "")
 	f.campanha(t, "Segredos de Wynlla", "Uma trama sobre a Tormenta")
 
-	byName, err := campaigns.New(f.s.campaignsHost(), f.s.sessionAccess(), f.s.campaignDirectory(), f.s.campaignLifecycle(), f.s.campaignRulebook(), f.s.campaignSeating(), f.s.boards).LoadList(context.Background(), f.owner, f.s.ehAdmin(t, f.owner), "queda", "todas")
+	byName, err := campaigns.New(f.s.campaignsHost(), f.s.sessionAccess(), f.s.campaignCommands(), f.s.campaignReads()).LoadList(context.Background(), f.owner, f.s.ehAdmin(t, f.owner), "queda", "todas")
 	if err != nil {
 		t.Fatalf("carregar: %v", err)
 	}
@@ -75,7 +75,7 @@ func TestTheSceneFiltersBySearchOverNameAndSynopsis(t *testing.T) {
 		t.Errorf("busca por nome devolveu %d resultados", len(byName.Campaigns))
 	}
 
-	bySynopsis, err := campaigns.New(f.s.campaignsHost(), f.s.sessionAccess(), f.s.campaignDirectory(), f.s.campaignLifecycle(), f.s.campaignRulebook(), f.s.campaignSeating(), f.s.boards).LoadList(context.Background(), f.owner, f.s.ehAdmin(t, f.owner), "tormenta", "todas")
+	bySynopsis, err := campaigns.New(f.s.campaignsHost(), f.s.sessionAccess(), f.s.campaignCommands(), f.s.campaignReads()).LoadList(context.Background(), f.owner, f.s.ehAdmin(t, f.owner), "tormenta", "todas")
 	if err != nil {
 		t.Fatalf("carregar: %v", err)
 	}
@@ -88,7 +88,7 @@ func TestTheSceneFiltersBySearchOverNameAndSynopsis(t *testing.T) {
 // para limpar o filtro, a outra para criar a primeira.
 func TestTheSceneTellsAnEmptyListFromASearchWithNoResult(t *testing.T) {
 	empty := novaCena(t)
-	nothing, err := campaigns.New(empty.s.campaignsHost(), empty.s.sessionAccess(), empty.s.campaignDirectory(), empty.s.campaignLifecycle(), empty.s.campaignRulebook(), empty.s.campaignSeating(), empty.s.boards).LoadList(context.Background(), empty.eu(t).ID, empty.eu(t).IsAdmin, "", "todas")
+	nothing, err := campaigns.New(empty.s.campaignsHost(), empty.s.sessionAccess(), empty.s.campaignCommands(), empty.s.campaignReads()).LoadList(context.Background(), empty.eu(t).ID, empty.eu(t).IsAdmin, "", "todas")
 	if err != nil {
 		t.Fatalf("carregar: %v", err)
 	}
@@ -98,7 +98,7 @@ func TestTheSceneTellsAnEmptyListFromASearchWithNoResult(t *testing.T) {
 
 	f := novaCena(t)
 	f.campanha(t, "A Queda de Tauron", "")
-	noResult, err := campaigns.New(f.s.campaignsHost(), f.s.sessionAccess(), f.s.campaignDirectory(), f.s.campaignLifecycle(), f.s.campaignRulebook(), f.s.campaignSeating(), f.s.boards).LoadList(context.Background(), f.owner, f.s.ehAdmin(t, f.owner), "zzzzz", "todas")
+	noResult, err := campaigns.New(f.s.campaignsHost(), f.s.sessionAccess(), f.s.campaignCommands(), f.s.campaignReads()).LoadList(context.Background(), f.owner, f.s.ehAdmin(t, f.owner), "zzzzz", "todas")
 	if err != nil {
 		t.Fatalf("carregar: %v", err)
 	}
@@ -127,7 +127,7 @@ func TestALiveSessionGoesToTheRightCampaign(t *testing.T) {
 		t.Fatalf("iniciar: %v", err)
 	}
 
-	v, err := campaigns.New(f.s.campaignsHost(), f.s.sessionAccess(), f.s.campaignDirectory(), f.s.campaignLifecycle(), f.s.campaignRulebook(), f.s.campaignSeating(), f.s.boards).LoadList(context.Background(), f.owner, f.s.ehAdmin(t, f.owner), "", "todas")
+	v, err := campaigns.New(f.s.campaignsHost(), f.s.sessionAccess(), f.s.campaignCommands(), f.s.campaignReads()).LoadList(context.Background(), f.owner, f.s.ehAdmin(t, f.owner), "", "todas")
 	if err != nil {
 		t.Fatalf("carregar: %v", err)
 	}
@@ -152,7 +152,7 @@ func TestAnInvalidRoleInTheUrlDoesNotHideTheList(t *testing.T) {
 	f.campanha(t, "A Queda de Tauron", "")
 
 	for _, role := range []string{"", "mestre", "GM", "'; drop table"} {
-		v, err := campaigns.New(f.s.campaignsHost(), f.s.sessionAccess(), f.s.campaignDirectory(), f.s.campaignLifecycle(), f.s.campaignRulebook(), f.s.campaignSeating(), f.s.boards).LoadList(context.Background(), f.owner, f.s.ehAdmin(t, f.owner), "", role)
+		v, err := campaigns.New(f.s.campaignsHost(), f.s.sessionAccess(), f.s.campaignCommands(), f.s.campaignReads()).LoadList(context.Background(), f.owner, f.s.ehAdmin(t, f.owner), "", role)
 		if err != nil {
 			t.Fatalf("carregar: %v", err)
 		}
@@ -166,7 +166,7 @@ func TestTheRoleFilterSeparatesRunningFromPlaying(t *testing.T) {
 	f := novaCena(t)
 	f.campanha(t, "A Queda de Tauron", "")
 
-	mastering, err := campaigns.New(f.s.campaignsHost(), f.s.sessionAccess(), f.s.campaignDirectory(), f.s.campaignLifecycle(), f.s.campaignRulebook(), f.s.campaignSeating(), f.s.boards).LoadList(context.Background(), f.owner, f.s.ehAdmin(t, f.owner), "", "gm")
+	mastering, err := campaigns.New(f.s.campaignsHost(), f.s.sessionAccess(), f.s.campaignCommands(), f.s.campaignReads()).LoadList(context.Background(), f.owner, f.s.ehAdmin(t, f.owner), "", "gm")
 	if err != nil {
 		t.Fatalf("carregar: %v", err)
 	}
@@ -174,7 +174,7 @@ func TestTheRoleFilterSeparatesRunningFromPlaying(t *testing.T) {
 		t.Errorf("mestrando devolveu %d — o dono mestra a própria mesa", len(mastering.Campaigns))
 	}
 
-	playing, err := campaigns.New(f.s.campaignsHost(), f.s.sessionAccess(), f.s.campaignDirectory(), f.s.campaignLifecycle(), f.s.campaignRulebook(), f.s.campaignSeating(), f.s.boards).LoadList(context.Background(), f.owner, f.s.ehAdmin(t, f.owner), "", "player")
+	playing, err := campaigns.New(f.s.campaignsHost(), f.s.sessionAccess(), f.s.campaignCommands(), f.s.campaignReads()).LoadList(context.Background(), f.owner, f.s.ehAdmin(t, f.owner), "", "player")
 	if err != nil {
 		t.Fatalf("carregar: %v", err)
 	}
@@ -190,7 +190,7 @@ func TestTheRoleFilterSeparatesRunningFromPlaying(t *testing.T) {
 func TestTheSceneAnswersPageOrPatchDependingOnWhoAsks(t *testing.T) {
 	f := novaCena(t)
 	f.campanha(t, "A Queda de Tauron", "")
-	tok, err := f.s.accountGate().SignSession(sqlcgen.User{ID: f.owner, Email: "mestre@t20.local"})
+	tok, err := f.s.accountReads().SignSession(sqlcgen.User{ID: f.owner, Email: "mestre@t20.local"})
 	if err != nil {
 		t.Fatalf("assinar: %v", err)
 	}
@@ -226,7 +226,7 @@ func TestTheSearchSignalFiltersTheDrawnList(t *testing.T) {
 	f := novaCena(t)
 	f.campanha(t, "A Queda de Tauron", "")
 	f.campanha(t, "Segredos de Wynlla", "")
-	tok, err := f.s.accountGate().SignSession(sqlcgen.User{ID: f.owner, Email: "mestre@t20.local"})
+	tok, err := f.s.accountReads().SignSession(sqlcgen.User{ID: f.owner, Email: "mestre@t20.local"})
 	if err != nil {
 		t.Fatalf("assinar: %v", err)
 	}
@@ -267,7 +267,7 @@ func TestTheCampaignCardSaysWhatItHasAndWhichSessionIsLive(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("iniciar: %v", err)
 	}
-	tok, err := f.s.accountGate().SignSession(sqlcgen.User{ID: f.owner, Email: "mestre@t20.local"})
+	tok, err := f.s.accountReads().SignSession(sqlcgen.User{ID: f.owner, Email: "mestre@t20.local"})
 	if err != nil {
 		t.Fatalf("assinar: %v", err)
 	}

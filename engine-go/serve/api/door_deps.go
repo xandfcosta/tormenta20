@@ -15,7 +15,7 @@ import (
 // as recusas exportadas pelo caso de uso não sobrou tradução (ALE-349).
 //
 // O `Queries()` saiu junto: ele estava na porta para UMA leitura, o e-mail do
-// dono do link de redefinição, e essa leitura é do `accounts.Resets`.
+// dono do link de redefinição, e essa leitura é do `accounts.Reads`.
 type doorHost struct {
 	sceneCore
 	accounts accountRules
@@ -37,7 +37,7 @@ func (h doorHost) HasSession(r *http.Request) bool {
 }
 
 // IssueSession escreve o biscoito. Ele fica deste lado porque a política do
-// cookie é transporte; quem ASSINA a sessão é o `accounts.Gate`.
+// cookie é transporte; quem ASSINA a sessão é o `accounts.Reads`.
 func (h doorHost) IssueSession(w http.ResponseWriter, user sqlcgen.User) bool {
 	return h.accounts.issueSession(w, user)
 }

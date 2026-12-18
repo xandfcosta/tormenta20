@@ -270,15 +270,15 @@ func (s Scene) triesSaveDraft(c commandCtx) error {
 }
 
 // gravaOBloco escolhe entre nascer e reescrever, e nada mais: a validação, a
-// normalização e a trava de campanha são do `campaign.Cast`, que é onde o outro
+// normalização e a trava de campanha são do `campaign.Commands`, que é onde o outro
 // caminho de criação também passa (ALE-353).
 func (s Scene) gravaOBloco(c commandCtx, draft npcDraft, block creature.Block) error {
 	if draft.ID == 0 {
-		_, err := s.cast.Save(c.R.Context(), s.callerOf(c.R), c.CampaignID, draft.Name, block)
+		_, err := s.campaignCommands.SaveNPC(c.R.Context(), s.callerOf(c.R), c.CampaignID, draft.Name, block)
 		return castRefusal(err, strconv.Quote(draft.Name))
 	}
 	return castRefusal(
-		s.cast.Update(c.R.Context(), s.callerOf(c.R), c.CampaignID, draft.ID, draft.Name, block),
+		s.campaignCommands.RewriteNPC(c.R.Context(), s.callerOf(c.R), c.CampaignID, draft.ID, draft.Name, block),
 		strconv.Quote(draft.Name))
 }
 

@@ -19,7 +19,10 @@ import (
 
 // adminView é a tela inteira.
 type adminView struct {
+	// Players são as contas ativas; Deleted, as apagadas, que a tela lista à parte com o restaurar. Separadas
+	// AQUI, e não no template, para a contagem de cada lista ser a das linhas que ela mostra.
 	Players []playerRow
+	Deleted []playerRow
 	Invites []inviteRow
 	Machine serverInfo
 	Backups []backupRow
@@ -48,6 +51,8 @@ type playerRow struct {
 	// EhEu trava o apagar da própria conta. A trava de verdade é do servidor;
 	// esta só evita oferecer um botão que responderia erro.
 	IsMe bool
+	// Deleted é a conta apagada: ela vai para a lista das apagadas, e o que oferece é restaurar.
+	Deleted bool
 }
 
 type inviteRow struct {
@@ -79,17 +84,24 @@ func (s Scene) loadAdmin(ctx context.Context, meID int64) (adminView, error) {
 		return adminView{}, err
 	}
 	players := make([]playerRow, 0, len(rows))
+	var deleted []playerRow
 	for _, u := range rows {
 		name := u.Email
 		if u.Name.Valid && u.Name.String != "" {
 			name = u.Name.String
 		}
-		players = append(players, playerRow{
+		row := playerRow{
 			ID: u.ID, Name: name, Email: u.Email,
 			Belongings: belongings(s.deps.IsAdmin(u.Email), u.Campaigns, u.Characters),
 			Cost:       deletionCost(u.Campaigns, u.Characters),
 			IsMe:       u.ID == meID,
-		})
+			Deleted:    u.Deletedat != "",
+		}
+		if row.Deleted {
+			deleted = append(deleted, row)
+			continue
+		}
+		players = append(players, row)
 	}
 
 	invites, err := s.deps.GestureTx().Queries(ctx).ListOpenAccountInvites(ctx, dbvalue.NowISO())
@@ -125,7 +137,7 @@ func (s Scene) loadAdmin(ctx context.Context, meID int64) (adminView, error) {
 	}
 
 	return adminView{
-		Players: players, Invites: open, Machine: server,
+		Players: players, Deleted: deleted, Invites: open, Machine: server,
 		Backups: backups, BackupsKept: s.deps.BackupsKept(),
 	}, nil
 }
@@ -160,15 +172,14 @@ func belongings(admin bool, campaigns, sheets int64) string {
 
 // deletionCost é o preço que o diálogo diz ANTES de confirmar.
 //
-// As campanhas passam para quem apaga e as fichas vão junto — é o que o
-// `accounts.Roster` faz, e a frase existe para o dono ler antes e não descobrir
-// depois.
+// A conta deixa de entrar, as fichas ficam onde estão e as campanhas passam para quem apaga — é o que o
+// `accounts.Commands.Delete` faz, e a frase existe para o dono ler antes e não descobrir depois.
 func deletionCost(campaigns, sheets int64) string {
-	f := ui.Plural(sheets, "ficha", "fichas")
+	f := ui.Plural(sheets, "ficha fica", "fichas ficam")
 	if campaigns == 0 {
-		return fmt.Sprintf("As %s vão junto. Não há campanhas para transferir.", f)
+		return fmt.Sprintf("A conta deixa de entrar, e %s nas mesas. Não há campanhas para transferir.", f)
 	}
-	return fmt.Sprintf("As %s vão junto, e %s para você.", f,
+	return fmt.Sprintf("A conta deixa de entrar, %s nas mesas, e %s para você.", f,
 		ui.Plural(campaigns, "campanha passa", "campanhas passam"))
 }
 

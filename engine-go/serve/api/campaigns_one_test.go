@@ -18,11 +18,11 @@ import (
 
 func pedeNaCronica(t *testing.T, s *Server, userID int64, method, path, body string) *httptest.ResponseRecorder {
 	t.Helper()
-	u, err := s.fixtureWrites().GetUserByID(context.Background(), userID)
+	u, err := s.fixtureWrites().ActiveUserByID(context.Background(), userID)
 	if err != nil {
 		t.Fatalf("usuário: %v", err)
 	}
-	token, err := s.accountGate().SignSession(u)
+	token, err := s.accountReads().SignSession(u)
 	if err != nil {
 		t.Fatalf("token: %v", err)
 	}
@@ -48,7 +48,7 @@ func TestSessionsComeFromTheNewestToTheOldest(t *testing.T) {
 		seedSessao(t, s, campaign, int64(i))
 	}
 
-	v, err := campaigns.New(s.campaignsHost(), s.sessionAccess(), s.campaignDirectory(), s.campaignLifecycle(), s.campaignRulebook(), s.campaignSeating(), s.boards).LoadOne(context.Background(), owner, s.ehAdmin(t, owner), campaign, "")
+	v, err := campaigns.New(s.campaignsHost(), s.sessionAccess(), s.campaignCommands(), s.campaignReads()).LoadOne(context.Background(), owner, s.ehAdmin(t, owner), campaign, "")
 	if err != nil {
 		t.Fatalf("carregar: %v", err)
 	}
@@ -83,7 +83,7 @@ func TestTheGmComesFirstInTheCast(t *testing.T) {
 	seedMember(t, s, campaign, player)
 	seedMember(t, s, campaign, gm)
 
-	v, err := campaigns.New(s.campaignsHost(), s.sessionAccess(), s.campaignDirectory(), s.campaignLifecycle(), s.campaignRulebook(), s.campaignSeating(), s.boards).LoadOne(context.Background(), owner, s.ehAdmin(t, owner), campaign, "")
+	v, err := campaigns.New(s.campaignsHost(), s.sessionAccess(), s.campaignCommands(), s.campaignReads()).LoadOne(context.Background(), owner, s.ehAdmin(t, owner), campaign, "")
 	if err != nil {
 		t.Fatalf("carregar: %v", err)
 	}
@@ -108,7 +108,7 @@ func TestAPlayerAskingForConfigFallsBackToTheOverview(t *testing.T) {
 	hero := seedCharacterAtLevel(t, s, visitor, "Yrla", "Arcanista", 4, 4, 4)
 	seedMember(t, s, campaign, hero)
 
-	v, err := campaigns.New(s.campaignsHost(), s.sessionAccess(), s.campaignDirectory(), s.campaignLifecycle(), s.campaignRulebook(), s.campaignSeating(), s.boards).LoadOne(context.Background(), visitor, s.ehAdmin(t, visitor), campaign, "config")
+	v, err := campaigns.New(s.campaignsHost(), s.sessionAccess(), s.campaignCommands(), s.campaignReads()).LoadOne(context.Background(), visitor, s.ehAdmin(t, visitor), campaign, "config")
 	if err != nil {
 		t.Fatalf("carregar: %v", err)
 	}
@@ -182,7 +182,7 @@ func TestTheSwitchTogglesWhatIsInForceAndNotTheOpposite(t *testing.T) {
 	route := "/campanhas/" + strconv.FormatInt(campaign, 10) + "/regras/carga"
 
 	// Nasce EM VIGOR: nenhuma linha no banco significa "a regra vale".
-	v, _ := campaigns.New(s.campaignsHost(), s.sessionAccess(), s.campaignDirectory(), s.campaignLifecycle(), s.campaignRulebook(), s.campaignSeating(), s.boards).LoadOne(context.Background(), owner, s.ehAdmin(t, owner), campaign, "config")
+	v, _ := campaigns.New(s.campaignsHost(), s.sessionAccess(), s.campaignCommands(), s.campaignReads()).LoadOne(context.Background(), owner, s.ehAdmin(t, owner), campaign, "config")
 	if !v.RegraEmVigor("carga") {
 		t.Fatal("a regra nasceu desligada — o padrão do livro é ela valer")
 	}
@@ -190,7 +190,7 @@ func TestTheSwitchTogglesWhatIsInForceAndNotTheOpposite(t *testing.T) {
 	if rec := pedeNaCronica(t, s, owner, http.MethodPost, route, ""); rec.Code != http.StatusOK {
 		t.Fatalf("alternar respondeu %d", rec.Code)
 	}
-	v, _ = campaigns.New(s.campaignsHost(), s.sessionAccess(), s.campaignDirectory(), s.campaignLifecycle(), s.campaignRulebook(), s.campaignSeating(), s.boards).LoadOne(context.Background(), owner, s.ehAdmin(t, owner), campaign, "config")
+	v, _ = campaigns.New(s.campaignsHost(), s.sessionAccess(), s.campaignCommands(), s.campaignReads()).LoadOne(context.Background(), owner, s.ehAdmin(t, owner), campaign, "config")
 	if v.RegraEmVigor("carga") {
 		t.Error("a regra continua em vigor depois de alternada")
 	}
@@ -198,7 +198,7 @@ func TestTheSwitchTogglesWhatIsInForceAndNotTheOpposite(t *testing.T) {
 	if rec := pedeNaCronica(t, s, owner, http.MethodPost, route, ""); rec.Code != http.StatusOK {
 		t.Fatalf("alternar de volta respondeu %d", rec.Code)
 	}
-	v, _ = campaigns.New(s.campaignsHost(), s.sessionAccess(), s.campaignDirectory(), s.campaignLifecycle(), s.campaignRulebook(), s.campaignSeating(), s.boards).LoadOne(context.Background(), owner, s.ehAdmin(t, owner), campaign, "config")
+	v, _ = campaigns.New(s.campaignsHost(), s.sessionAccess(), s.campaignCommands(), s.campaignReads()).LoadOne(context.Background(), owner, s.ehAdmin(t, owner), campaign, "config")
 	if !v.RegraEmVigor("carga") {
 		t.Error("a regra não voltou a valer")
 	}

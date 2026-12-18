@@ -28,7 +28,7 @@ fronteira duas vezes.
 // draftPlace guarda um lugar no acervo e devolve o id dele.
 func (f sceneFixture) draftPlace(t *testing.T, name, chao string) int64 {
 	t.Helper()
-	place, err := f.s.tableHost().Boards().NewPlace(context.Background(), f.campaignID, name, chao)
+	place, err := f.s.campaignCommands().CreatePlace(context.Background(), f.campaignID, name, chao)
 	if err != nil {
 		t.Fatalf("criar o lugar %q: %v", name, err)
 	}
@@ -107,7 +107,7 @@ func TestADraftGestureChangesTheArchivedScene(t *testing.T) {
 
 	f.posts(t, f.gm, f.draftUrl(place)+"/tabuleiro/pecas/nova", `{"from":{"X":4,"Y":3},"new_token_name":"Porta da cripta","new_token_size":"Médio","new_token_look":"object"}`)
 
-	scene, err := f.s.tableHost().Boards().PlaceScene(context.Background(), f.campaignID, place)
+	scene, err := f.s.campaignReads().PlaceScene(context.Background(), f.campaignID, place)
 	if err != nil {
 		t.Fatalf("reabrir o rascunho: %v", err)
 	}
@@ -146,7 +146,7 @@ func TestAStrangerDoesNotReachThePlaceDraft(t *testing.T) {
 	if strings.Contains(gesture, "datastar") {
 		t.Errorf("o gesto do jogador foi atendido: %q", gesture)
 	}
-	scene, _ := f.s.tableHost().Boards().PlaceScene(context.Background(), f.campaignID, place)
+	scene, _ := f.s.campaignReads().PlaceScene(context.Background(), f.campaignID, place)
 	if len(scene.Tokens) != 0 {
 		t.Errorf("o jogador escreveu no acervo: %+v", scene.Tokens)
 	}
@@ -195,11 +195,11 @@ func TestTheDraftOfAPlaceOnALiveTableIsRefused(t *testing.T) {
 	// propósito: uma sessão encerrada guarda os tabuleiros dela e reabre com
 	// eles, então "está na mesa" é sobre o tabuleiro, não sobre a partida.
 	f.seedOpenBoard(t, "tavern")
-	if err := f.s.tableHost().Boards().Archive(context.Background(), f.campaignID,
+	if err := f.s.campaignCommands().ArchivePlace(context.Background(), f.campaignID,
 		boardRead(f.s.tableHost().Boards().Get(context.Background(), f.sessionID, defaultTab))); err != nil {
 		t.Fatalf("guardar a taverna: %v", err)
 	}
-	place := placeNamed(t, f.s.tableHost().Boards().Places(context.Background(), f.campaignID),
+	place := placeNamed(t, f.s.campaignReads().Places(context.Background(), f.campaignID),
 		"Taverna do Javali")
 
 	response := f.posts(t, f.gm, f.draftUrl(place.ID)+"/tabuleiro/pecas/nova", `{"from":{"X":4,"Y":3},"new_token_name":"Fantasma","new_token_size":"Médio","new_token_look":"object"}`)
@@ -207,7 +207,7 @@ func TestTheDraftOfAPlaceOnALiveTableIsRefused(t *testing.T) {
 	if !strings.Contains(response, "está aberto numa mesa agora") {
 		t.Errorf("a recusa não chegou à tela: %q", response)
 	}
-	scene, _ := f.s.tableHost().Boards().PlaceScene(context.Background(), f.campaignID, place.ID)
+	scene, _ := f.s.campaignReads().PlaceScene(context.Background(), f.campaignID, place.ID)
 	for _, token := range scene.Tokens {
 		if token.Label == "Fantasma" {
 			t.Error("o gesto passou por cima da trava e escreveu no acervo")
@@ -218,7 +218,7 @@ func TestTheDraftOfAPlaceOnALiveTableIsRefused(t *testing.T) {
 	// seria lida como "a trava funcionou".
 	other := f.draftPlace(t, "Cripta de Thwor", "crypt")
 	f.posts(t, f.gm, f.draftUrl(other)+"/tabuleiro/pecas/nova", `{"from":{"X":4,"Y":3},"new_token_name":"Porta","new_token_size":"Médio","new_token_look":"object"}`)
-	if livre, _ := f.s.tableHost().Boards().PlaceScene(context.Background(), f.campaignID, other); len(livre.Tokens) != 1 {
+	if livre, _ := f.s.campaignReads().PlaceScene(context.Background(), f.campaignID, other); len(livre.Tokens) != 1 {
 		t.Fatalf("o gesto foi recusado no lugar que NÃO está na mesa: %+v", livre.Tokens)
 	}
 }
@@ -234,7 +234,7 @@ func TestTheDraftMovesThePieceWithoutAProposal(t *testing.T) {
 	place := f.draftPlace(t, "Cripta de Thwor", "crypt")
 	// O ID vem do SERVIDOR e não do teste: o `AddToken` cunha um sempre, e
 	// escolher um aqui seria arranjar um dado que a produção nunca produz.
-	seeded, err := f.s.tableHost().Boards().EditPlace(context.Background(), f.campaignID, place,
+	seeded, err := f.s.campaignCommands().EditPlace(context.Background(), f.campaignID, place,
 		func(b *board.BoardState) error {
 			return board.AddToken(b, board.BoardToken{
 				Label: "Porta", X: 1, Y: 1, Footprint: 1,
@@ -247,7 +247,7 @@ func TestTheDraftMovesThePieceWithoutAProposal(t *testing.T) {
 
 	f.posts(t, f.gm, f.draftUrl(place)+"/tabuleiro/pecas/"+id+"/mover", `{"from":{"X":6,"Y":2}}`)
 
-	scene, _ := f.s.tableHost().Boards().PlaceScene(context.Background(), f.campaignID, place)
+	scene, _ := f.s.campaignReads().PlaceScene(context.Background(), f.campaignID, place)
 	token := board.FindToken(scene, id)
 	if token == nil {
 		t.Fatal("a peça sumiu do rascunho")
@@ -306,7 +306,7 @@ func TestTheRulerMeasuresInsideTheDraft(t *testing.T) {
 func TestTheDraftTemplateCountsTheHiddenTokenBecauseItIsTheMastersOwn(t *testing.T) {
 	f := newSceneFixture(t)
 	place := f.draftPlace(t, "Cripta de Thwor", "crypt")
-	if _, err := f.s.tableHost().Boards().EditPlace(context.Background(), f.campaignID, place,
+	if _, err := f.s.campaignCommands().EditPlace(context.Background(), f.campaignID, place,
 		func(b *board.BoardState) error {
 			return board.AddToken(b, board.BoardToken{
 				Label: "Assassino emboscado", X: 4, Y: 4, Footprint: 1, Hidden: true,
@@ -326,7 +326,7 @@ func TestTheDraftTemplateCountsTheHiddenTokenBecauseItIsTheMastersOwn(t *testing
 	}
 	// O ACERVO não muda: medir não é comandar, e um `EditPlace` aqui gravaria a
 	// cada movimento do dedo.
-	scene, _ := f.s.tableHost().Boards().PlaceScene(context.Background(), f.campaignID, place)
+	scene, _ := f.s.campaignReads().PlaceScene(context.Background(), f.campaignID, place)
 	if len(scene.Tokens) != 1 || scene.Tokens[0].X != 4 {
 		t.Errorf("medir mexeu no acervo: %+v", scene.Tokens)
 	}
@@ -358,7 +358,7 @@ func TestTheDraftConeWithoutAimAsksForIt(t *testing.T) {
 func TestAStrangerDoesNotMeasureThePlaceDraft(t *testing.T) {
 	f := newSceneFixture(t)
 	place := f.draftPlace(t, "Cripta de Thwor", "crypt")
-	if _, err := f.s.tableHost().Boards().EditPlace(context.Background(), f.campaignID, place,
+	if _, err := f.s.campaignCommands().EditPlace(context.Background(), f.campaignID, place,
 		func(b *board.BoardState) error {
 			return board.AddToken(b, board.BoardToken{
 				Label: "Assassino emboscado", X: 4, Y: 4, Footprint: 1, Hidden: true,
@@ -399,7 +399,7 @@ func TestAStrangerDoesNotMeasureThePlaceDraft(t *testing.T) {
 // draftScene lê o que ficou gravado no acervo.
 func (f sceneFixture) draftScene(t *testing.T, placeID int64) *board.BoardState {
 	t.Helper()
-	scene, err := f.s.tableHost().Boards().PlaceScene(context.Background(), f.campaignID, placeID)
+	scene, err := f.s.campaignReads().PlaceScene(context.Background(), f.campaignID, placeID)
 	if err != nil {
 		t.Fatalf("ler a cena do lugar %d: %v", placeID, err)
 	}

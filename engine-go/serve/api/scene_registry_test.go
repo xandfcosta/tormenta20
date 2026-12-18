@@ -41,11 +41,11 @@ func renderTheRegistry(t *testing.T) []registryPage {
 	}
 	tokens := map[string]string{}
 	for session, email := range map[string]string{"gm": "mestre@t20.local", "player": "jogador@t20.local"} {
-		user, err := s.fixtureWrites().GetUserByEmail(context.Background(), email)
+		user, err := s.fixtureWrites().ActiveUserByEmail(context.Background(), email)
 		if err != nil {
 			t.Fatalf("a semente não tem %s, a sessão %q do registro: %v", email, session, err)
 		}
-		if tokens[session], err = s.accountGate().SignSession(user); err != nil {
+		if tokens[session], err = s.accountReads().SignSession(user); err != nil {
 			t.Fatalf("assinar a sessão %q: %v", session, err)
 		}
 	}

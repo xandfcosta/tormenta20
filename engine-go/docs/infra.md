@@ -329,7 +329,7 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   do jogo (a condição marcada, a forma selvagem desfeita, o dano como ficou), e as tabelas são a
   projeção dele; ele não se tira das linhas que o gesto gravou (o porquê está
   no APRENDIZADOS.md). A gênese é a ficha inteira, linha a linha, lida das
-  tabelas pela transação do gesto (`db.CharacterRows`), e o fato da
+  tabelas pela transação do gesto (`db.SheetRows.Rows`), e o fato da
   ficha só se grava DENTRO de um gesto: fora dele, o `domain/sheet` recusa,
   e o `TestNoRouteRecordsASheetFactOutsideAGesture` acusa pelo grafo de
   chamadas a rota que chegaria lá sem gesto.
@@ -337,7 +337,7 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   como dado, o que muda nas linhas (`db.RowChange`: pôr a linha inteira,
   trocar colunas, apagar a linha, ou apagar as que têm um valor, como as doses
   de um item). A mesma lista é gravada nas tabelas
-  (`db.WriteCharacterRows`, que as conhece pelo esquema, como a gênese) e
+  (`db.SheetRows.Write`, que as conhece pelo esquema, como a gênese) e
   aplicada à ficha refeita (`ApplyCharacterFact`), e por isso as duas não têm
   como divergir. O apagar que a chave estrangeira levaria adiante é recusado:
   o fato que apaga um efeito ou um item apaga antes as linhas que apontam
@@ -373,6 +373,27 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   `domain/sheet/character_field_facts.go`, que comparam com a linha da ficha
   refeita e gravam só o que mudou. Todo gesto da ficha grava as tabelas pelo
   fato; o nascimento e a cópia, pelo fato da ficha inteira.
+- **Cada campanha tem a sua linha do tempo**, com ela como dona
+  (`journal.CampaignTimeline`), e a mesma máquina da ficha: os fatos moram em
+  `app/campaign/campaign_facts.go`, cada um diz UMA VEZ o que muda nas linhas
+  (`db.RowChange`), e a mesma lista é gravada nas tabelas e aplicada à
+  campanha refeita (`ApplyCampaignFact`). A máquina é a FAMÍLIA DE LINHAS
+  (`db.RowFamily`: `db.SheetRows` e `db.CampaignRows`), que conhece as tabelas
+  da família pelo esquema — a gênese, a gravação e o id da linha nova
+  (`NextID`); a tabela sem chave primária é chaveada pela linha inteira. O
+  comando refaz a campanha a partir do último fato de campanha inteira (a
+  gênese, a abertura ou o retrato) e a guarda no gesto (`loadCampaignState`);
+  o funil é o `appendToCampaign`, com retrato a cada `portraitEvery`. Quem
+  autoriza continua sendo o `session.Access`, dentro do comando; o que ele
+  DECIDE — o NPC existe, a regra existe, o personagem está sentado, qual
+  convite vale, qual lugar tem aquele nome — vem da campanha refeita. A
+  campanha começa pela abertura (`campaign-opened`), a de antes do diário
+  ganha a gênese no boot (`Commands.RecordMissingGeneses`), e na bancada a
+  escrita crua depois da gênese recomeça a linha do tempo
+  (`restartCampaignTimelineOf`). O token do convite mora no fato
+  ([ADR 0013](../../adr/0013-o-convite-da-campanha-mora-no-fato.md)), e o
+  acervo de lugares é da campanha, e não do tabuleiro: a aba recebe dele a
+  cena ao reabrir e o arquivar ao encerrar.
 - **O decisor da ficha decide sobre a ficha REFEITA, e a tela lê as
   tabelas.** O gesto é uma transação, e refaz a ficha UMA vez: o primeiro
   decisor a refaz da linha do tempo a partir do último fato de ficha inteira
@@ -422,8 +443,8 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   com o código de hoje: mudar o efeito dele muda a história de toda sessão.
   Comportamento novo ganha `kind` novo, e o `kind` velho continua sendo lido.
   Quem cobra são as linhas do tempo de ouro, a da sessão
-  (`domain/live/testdata/`), a do tabuleiro (`domain/board/testdata/`) e a da
-  ficha (`domain/sheet/testdata/`), com um passo por `kind` e o estado que ele
+  (`domain/live/testdata/`), a do tabuleiro (`domain/board/testdata/`), a da
+  ficha (`domain/sheet/testdata/`) e a da campanha (`app/campaign/testdata/`), com um passo por `kind` e o estado que ele
   deixava: os passos só se acrescentam.
 - **O nome de uma parte é o do JSON da coluna**, e a história não tem formato
   próprio (o porquê está no APRENDIZADOS.md). Renomear um campo da sessão ou
@@ -466,6 +487,8 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   é aviso de versão, e não dado, e não pede fato. Não há linha de base: o
   pedido que grava a projeção sem fato reprova pelo nome da rota, também na
   suíte filtrada. As projeções que ele cobre estão no `journaledProjections`,
-  e uma projeção nova entra lá com os gestos dela já gravando o fato. A aba e a ficha contam
-  também ao nascer e ao morrer; a sessão, só ao mudar. O commit em que a
-  ficha só morre, junto do personagem, não deve fato.
+  e uma projeção nova entra lá com os gestos dela já gravando o fato. A aba,
+  a ficha e a campanha contam também ao nascer e ao morrer; a sessão, só ao
+  mudar. O commit em que a ficha só morre, junto do personagem, não deve fato,
+  e o em que a campanha morre inteira também não: apagar a campanha apaga a
+  história dela pela cascata.

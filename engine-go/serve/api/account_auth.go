@@ -36,12 +36,12 @@ func (a accountRules) authUser(u sqlcgen.User) AuthUser {
 // token, e por isso o número vem do caso de uso; o que é `HttpOnly`, `Secure` e
 // `SameSite` é de quem responde HTTP, e por isso mora aqui.
 func (a accountRules) issueSession(w http.ResponseWriter, user sqlcgen.User) bool {
-	token, err := a.gate.SignSession(user)
+	token, err := a.reads.SignSession(user)
 	if err != nil {
 		httpio.WriteServerError(w, "Could not sign session", err)
 		return false
 	}
-	http.SetCookie(w, sessionCookie(a.cfg, token, int(a.gate.SessionTTL().Seconds())))
+	http.SetCookie(w, sessionCookie(a.cfg, token, int(a.reads.SessionTTL().Seconds())))
 	return true
 }
 

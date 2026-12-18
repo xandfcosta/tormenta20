@@ -17,7 +17,7 @@ import (
 // importa esta cena de volta para montar rota. O valor deste guarda é o RESTO, e
 // o que ele guarda hoje é o BCRYPT: hashear senha não é trabalho de quem desenha
 // o formulário, e o caminho inteiro da redefinição acontece do outro lado da
-// chamada (`accounts.Resets.Apply`).
+// chamada (`accounts.Commands.ApplyReset`).
 //
 // A lista é curta porque a porta é uma tela de formulário: ela não lê catálogo,
 // não computa ficha e não conhece o livro.

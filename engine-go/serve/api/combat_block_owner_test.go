@@ -35,6 +35,7 @@ func TestTheCombatRefusesACreatureBlockFromAnotherCampaign(t *testing.T) {
 	if err != nil {
 		t.Fatalf("semear o bloco alheio: %v", err)
 	}
+	restartCampaignTimelineOf(t, s, strangerCampaign)
 
 	mine := seedCampaign(t, s, seedUser(t, s, "mestre@t.com"))
 	line := linePointingAtBlock(t, s, seedSession(t, s, mine), block.ID)

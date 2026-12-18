@@ -119,10 +119,11 @@ type Scene struct {
 	party rest.Party
 	// queue é o CASO DE USO de quem entra na fila.
 	queue initiative.Queue
-	// cast é o CASO DE USO do elenco de NPCs da campanha. Ele é da CAMPANHA e
-	// não desta cena: o NPC preparado na quinta sobrevive à sessão de sábado, e
-	// a Mesa é uma entrada do gesto (ALE-353).
-	cast campaign.Cast
+	// campaignCommands e campaignReads são os da CAMPANHA, e não desta cena: o elenco de NPCs e o acervo de
+	// lugares. O NPC preparado na quinta sobrevive à sessão de sábado, e a Mesa é uma entrada do comando
+	// (ALE-353).
+	campaignCommands campaign.Commands
+	campaignReads    campaign.Reads
 	// plays são os GESTOS da ficha, e chegam como os outros casos de uso: a
 	// condição de um personagem marcada pela Mesa grava na ficha (ALE-368).
 	plays character.Plays
@@ -155,11 +156,11 @@ type Scene struct {
 
 func New(
 	d Deps, cycle session.Lifecycle, ephemeral *EphemeralTableState, group rest.Party,
-	queue initiative.Queue, cast campaign.Cast, plays character.Plays, strike combat.Strike,
+	queue initiative.Queue, campaignCommands campaign.Commands, campaignReads campaign.Reads, plays character.Plays, strike combat.Strike,
 	combatants combat.Combatants, gestures boards.Gestures,
 ) Scene {
 	return Scene{
-		deps: d, lifecycle: cycle, party: group, queue: queue, cast: cast, plays: plays, strike: strike,
+		deps: d, lifecycle: cycle, party: group, queue: queue, campaignCommands: campaignCommands, campaignReads: campaignReads, plays: plays, strike: strike,
 		combatants: combatants, gestures: gestures,
 		access: cycle.Access(),
 		lenses: ephemeral.lenses, chosenTabs: ephemeral.chosenTabs, displays: ephemeral.displays,

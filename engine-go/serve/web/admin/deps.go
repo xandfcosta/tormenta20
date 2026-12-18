@@ -73,12 +73,10 @@ type BackupFile struct {
 // deixou de fazer sentido: `accounts.ErrUnknownAccount` é valor exportado, e a
 // cena o lê com `errors.Is`.
 type Scene struct {
-	deps   Deps
-	gate   accounts.Gate
-	resets accounts.Resets
-	roster accounts.Roster
+	deps     Deps
+	accounts accounts.Commands
 }
 
-func New(d Deps, gate accounts.Gate, resets accounts.Resets, cast accounts.Roster) Scene {
-	return Scene{deps: d, gate: gate, resets: resets, roster: cast}
+func New(d Deps, commands accounts.Commands) Scene {
+	return Scene{deps: d, accounts: commands}
 }

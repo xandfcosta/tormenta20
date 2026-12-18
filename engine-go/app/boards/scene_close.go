@@ -10,7 +10,7 @@ import (
 )
 
 // Close encerra UM tabuleiro: a linha sai do banco. As posições não são guardadas — quem guarda a cena
-// para outro dia é o `Archive`, e o encerrar da mesa é o `EndScene`.
+// para outro dia é o `EndScene`, que a arquiva no acervo da campanha.
 //
 // O DELETE QUE FALHA RECUSA o gesto (ALE-375), e a aba continua onde estava: uma aba que sumisse da
 // tela com a linha viva no banco voltaria no próximo boot como um tabuleiro FANTASMA, com as peças de
@@ -25,18 +25,22 @@ func (bs *Store) Close(ctx context.Context, sessionID int64, boardID string) err
 }
 
 // EndScene ARQUIVA o tabuleiro no acervo da campanha e o tira da mesa, numa leitura só, e diz quantas
-// abas sobraram. Eram três leituras: a do arquivar, a do fechar e a de contar o que sobrou.
+// abas sobraram. Eram três leituras: a do arquivar, a do fechar e a de contar o que sobrou. Quem arquiva é o
+// acervo da campanha (`campaign.Commands.ArchivePlace`), dentro do mesmo comando.
 //
 // A falha ao ARQUIVAR não impede o encerrar: o mestre mandou tirar a cena da mesa, e recusar isso
 // porque o acervo falhou deixaria a mesa presa numa cena que já acabou. Ela fica no log.
-func (bs *Store) EndScene(ctx context.Context, campaignID, sessionID int64, boardID string) (left int, err error) {
-	archive := func(ctx context.Context, b *board.BoardState) {
-		if err := bs.Archive(ctx, campaignID, b); err != nil {
+func (bs *Store) EndScene(
+	ctx context.Context, campaignID, sessionID int64, boardID string,
+	archive func(context.Context, int64, *board.BoardState) error,
+) (left int, err error) {
+	archiveIt := func(ctx context.Context, b *board.BoardState) {
+		if err := archive(ctx, campaignID, b); err != nil {
 			slog.Warn("o lugar não foi arquivado ao encerrar a cena",
 				"campaign_id", campaignID, "session_id", sessionID, "board_id", b.ID, "err", err)
 		}
 	}
-	left, closed, err := bs.closeLocked(ctx, sessionID, boardID, archive)
+	left, closed, err := bs.closeLocked(ctx, sessionID, boardID, archiveIt)
 	if err != nil || !closed {
 		return left, err
 	}

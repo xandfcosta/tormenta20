@@ -7,22 +7,24 @@ import (
 	"slices"
 )
 
-// recordSeedGeneses troca a história que o gerador gravou por uma gênese por ficha, montada do que o despejo leva:
-// a semente é dado de ANTES do diário, como as fichas de produção que ganham a gênese no boot — e pelo mesmo caso
-// de uso. Os fatos do gerador não serviriam, porque ele grava parte da ficha por fora do fato, e a ficha refeita
-// não bateria com a despejada.
+// recordSeedGeneses troca a história que o gerador gravou por uma gênese por ficha e por campanha, montada do que o
+// despejo leva: a semente é dado de ANTES do diário, como as fichas e as campanhas de produção que ganham a gênese no
+// boot — e pelo mesmo caso de uso. Os fatos do gerador não serviriam, porque ele grava parte da ficha por fora do
+// fato, e a ficha refeita não bateria com a despejada.
 //
-// As tabelas da ficha que o despejo não leva são esvaziadas ANTES da gênese: o conteúdo delas não chega ao
-// `seed.sql` de qualquer jeito, e a gênese que as levasse refaria uma ficha diferente da carregada.
+// As tabelas da ficha e da campanha que o despejo não leva são esvaziadas ANTES da gênese: o conteúdo delas não
+// chega ao `seed.sql` de qualquer jeito, e a gênese que as levasse refaria uma ficha ou uma campanha diferente da
+// carregada.
 func recordSeedGeneses(square casaDaSeed, database *sql.DB) error {
 	ctx := context.Background()
 	if _, err := database.ExecContext(ctx, `DELETE FROM facts`); err != nil {
 		return fmt.Errorf("apagar os fatos do gerador: %w", err)
 	}
 	tables, err := database.QueryContext(ctx,
-		`SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'character\_%' ESCAPE '\' ORDER BY name`)
+		`SELECT name FROM sqlite_master WHERE type = 'table'
+		 AND (name LIKE 'character\_%' ESCAPE '\' OR name LIKE 'campaign\_%' ESCAPE '\') ORDER BY name`)
 	if err != nil {
-		return fmt.Errorf("listar as tabelas da ficha: %w", err)
+		return fmt.Errorf("listar as tabelas da ficha e da campanha: %w", err)
 	}
 	var undumped []string
 	for tables.Next() {

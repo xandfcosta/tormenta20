@@ -57,7 +57,7 @@ type myCharacter struct {
 
 // LoadList monta a cena.
 func (s Scene) LoadList(ctx context.Context, euID int64, admin bool, query, role string) (listView, error) {
-	list, err := s.collection.Visible(ctx, app.Caller{ID: euID, IsAdmin: admin})
+	list, err := s.reads.Visible(ctx, app.Caller{ID: euID, IsAdmin: admin})
 	if err != nil {
 		return listView{}, err
 	}

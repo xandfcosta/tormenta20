@@ -23,7 +23,7 @@ import (
 // para o elenco inteiro — e para as outras mesas do mesmo herói, que é a coisa
 // que o modelo de clone existe para impedir.
 //
-// O caminho é o de PRODUÇÃO: o clone nasce do `campaign.Seating`, e não de um
+// O caminho é o de PRODUÇÃO: o clone nasce do `campaign.Commands.Seat`, e não de um
 // INSERT que a bancada escreve. Um arranjo curto mediria o arranjo.
 func TestTheCampaignWorldReachesTheClonedSheetAndNotTheTemplate(t *testing.T) {
 	s := newTestServer(t)
@@ -34,7 +34,7 @@ func TestTheCampaignWorldReachesTheClonedSheetAndNotTheTemplate(t *testing.T) {
 	templateID := seedCharacter(t, s, owner, "Herói")
 	seedFighterWithMedallion(t, s, templateID)
 
-	if err := s.campaignSeating().Seat(ctx, owner, campaignID, templateID, ""); err != nil {
+	if err := s.campaignCommands().Seat(ctx, owner, campaignID, templateID, ""); err != nil {
 		t.Fatalf("sentar o herói à mesa: %v", err)
 	}
 	var clonedID int64
@@ -95,6 +95,7 @@ func seedCampaignAmendment(t *testing.T, s *Server, campaignID int64, itemID, ad
 		campaignID, itemID, adds, dbvalue.NowISO()); err != nil {
 		t.Fatalf("gravar a emenda de %q na campanha %d: %v", itemID, campaignID, err)
 	}
+	restartCampaignTimelineOf(t, s, campaignID)
 }
 
 // lutaOf computa a ficha INTEIRA pelo caminho de produção e devolve o total da
@@ -173,6 +174,7 @@ func openTheTable(t *testing.T, s *Server, campaignID int64, invite string) {
 		`UPDATE campaigns SET inviteToken = ? WHERE id = ?`, invite, campaignID); err != nil {
 		t.Fatalf("abrir a campanha %d com convite: %v", campaignID, err)
 	}
+	restartCampaignTimelineOf(t, s, campaignID)
 }
 
 // seatOwnHero cria o molde e o SENTA à mesa pelo caminho de produção, devolvendo
@@ -182,7 +184,7 @@ func seatOwnHero(t *testing.T, s *Server, ownerID, campaignID int64, name, invit
 	ctx := context.Background()
 	templateID := seedCharacter(t, s, ownerID, name)
 	seedFighterWithMedallion(t, s, templateID)
-	if err := s.campaignSeating().Seat(ctx, ownerID, campaignID, templateID, invite); err != nil {
+	if err := s.campaignCommands().Seat(ctx, ownerID, campaignID, templateID, invite); err != nil {
 		t.Fatalf("sentar %q à mesa: %v", name, err)
 	}
 	var clonedID int64
@@ -207,6 +209,7 @@ func seedCampaignGrant(
 		id, campaignID, characterID, label, modifiers, dbvalue.NowISO()); err != nil {
 		t.Fatalf("gravar a concessão %q: %v", id, err)
 	}
+	restartCampaignTimelineOf(t, s, campaignID)
 }
 
 // O MESTRE DESLIGA UM TERMO, E SÓ ELE (ALE-387).
@@ -303,4 +306,5 @@ func seedCampaignSilence(
 		campaignID, characterID, term, dbvalue.NowISO()); err != nil {
 		t.Fatalf("gravar o silêncio de %q: %v", term, err)
 	}
+	restartCampaignTimelineOf(t, s, campaignID)
 }

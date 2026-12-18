@@ -83,7 +83,7 @@ func characterTimelineReplaysToTheStoredSheet(t *testing.T, f sceneFixture, acto
 	}
 
 	// O banco passa pela mesma gênese, para as duas fichas se compararem na forma canônica dela.
-	stored, err := db.CharacterRows(t.Context(), f.s.pools.Writes, f.charID)
+	stored, err := db.SheetRows.Rows(t.Context(), f.s.pools.Writes, f.charID)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	"strings"
 	"testing"
 
 	"t20engine/app"
@@ -23,12 +24,12 @@ import (
 //
 // Ela existia em dois lugares antes da ALE-353: na cena da Mesa e no
 // `app/initiative`, com um comentário na cena avisando *"Duas cópias dariam duas
-// travas, e a que envelhecesse seria a de menos uso"*. Hoje é uma, no
-// `campaign.Cast`.
+// travas, e a que envelhecesse seria a de menos uso"*. Hoje é uma, nos
+// comandos e leituras do elenco da campanha.
 //
 // # Por que REFLEXÃO e não uma lista de quatro casos
 //
-// Porque a lista escrita à mão é o que envelhece. Um gesto NOVO no `Cast` — e
+// Porque a lista escrita à mão é o que envelhece. Um gesto NOVO no elenco — e
 // vão nascer, porque o elenco ainda vai ganhar importar e exportar — entraria
 // sem trava e sem nada acusar, que é o modo de falha desta família inteira.
 //
@@ -36,21 +37,21 @@ import (
 // recebe um `app.Caller` é um gesto autorizado**, e o caso o exercita com alguém
 // que não é dono da campanha. Um método que não receba `app.Caller` aparece no
 // relatório do denominador, para a decisão de deixá-lo de fora ser DITA e não
-// esquecida — é o caso do `List`, que é leitura e cuja porta é gateada pela
+// esquecida — é o caso do `Cast`, que é leitura e cuja porta é gateada pela
 // rota que a desenha.
 func TestEveryCastGestureGoesThroughTheCampaignLock(t *testing.T) {
 	s := newTestServer(t)
 	owner := seedUser(t, s, "dono@t.com")
 	intruder := seedUser(t, s, "intruso@t.com")
 	foreign := seedCampaign(t, s, owner)
-	cast := s.campaignCast()
+	commands, reads := s.campaignCommands(), s.campaignReads()
 
 	// Um NPC REAL na campanha alheia: sem ele, um gesto poderia recusar por
 	// "não existe" e o caso leria isso como se fosse a trava. Ele nasce num
 	// comando, como nasce pela Mesa: fora de um, gravar é erro.
 	var npcID int64
 	err := s.gestureTx.Do(context.Background(), "semear o npc", func(ctx context.Context) (err error) {
-		npcID, err = cast.Save(ctx, app.Caller{ID: owner}, foreign, "Ogro do dono", aBookBlock(t))
+		npcID, err = commands.SaveNPC(ctx, app.Caller{ID: owner}, foreign, "Ogro do dono", aBookBlock(t))
 		return err
 	})
 	if err != nil {
@@ -58,25 +59,25 @@ func TestEveryCastGestureGoesThroughTheCampaignLock(t *testing.T) {
 	}
 
 	gestures := map[string]func() error{
-		"Save": func() error {
-			_, e := cast.Save(context.Background(), app.Caller{ID: intruder}, foreign,
+		"SaveNPC": func() error {
+			_, e := commands.SaveNPC(context.Background(), app.Caller{ID: intruder}, foreign,
 				"Intruso", aBookBlock(t))
 			return e
 		},
-		"Update": func() error {
-			return cast.Update(context.Background(), app.Caller{ID: intruder}, foreign, npcID,
+		"RewriteNPC": func() error {
+			return commands.RewriteNPC(context.Background(), app.Caller{ID: intruder}, foreign, npcID,
 				"Renomeado pelo intruso", aBookBlock(t))
 		},
-		"Erase": func() error {
-			_, e := cast.Erase(context.Background(), app.Caller{ID: intruder}, foreign, npcID)
+		"EraseNPC": func() error {
+			_, e := commands.EraseNPC(context.Background(), app.Caller{ID: intruder}, foreign, npcID)
 			return e
 		},
-		"Block": func() error {
-			_, _, e := cast.Block(context.Background(), app.Caller{ID: intruder}, foreign, npcID)
+		"NPCBlock": func() error {
+			_, _, e := reads.NPCBlock(context.Background(), app.Caller{ID: intruder}, foreign, npcID)
 			return e
 		},
-		"CloneBlock": func() error {
-			_, e := cast.CloneBlock(context.Background(), app.Caller{ID: intruder}, foreign, npcID, "Cópia")
+		"CloneNPC": func() error {
+			_, e := commands.CloneNPC(context.Background(), app.Caller{ID: intruder}, foreign, npcID, "Cópia")
 			return e
 		},
 	}
@@ -85,7 +86,7 @@ func TestEveryCastGestureGoesThroughTheCampaignLock(t *testing.T) {
 	for _, name := range authorized {
 		exercises, hasCase := gestures[name]
 		if !hasCase {
-			t.Errorf("o gesto %q do `campaign.Cast` recebe um `app.Caller` e este caso não o "+
+			t.Errorf("o gesto %q do elenco recebe um `app.Caller` e este caso não o "+
 				"exercita.\nTodo gesto autorizado tem de ser recusado para quem não é dono "+
 				"da campanha — acrescente a linha no mapa acima.", name)
 			continue
@@ -96,16 +97,16 @@ func TestEveryCastGestureGoesThroughTheCampaignLock(t *testing.T) {
 		}
 	}
 
-	// O DENOMINADOR, e ele tem duas metades. A primeira: um `Cast` que perdesse
+	// O DENOMINADOR, e ele tem duas metades. A primeira: um elenco que perdesse
 	// os métodos daria zero gestos e o laço acima passaria sobre nada.
 	if len(authorized) < 5 {
-		t.Fatalf("a reflexão achou só %d gestos autorizados no `campaign.Cast` — "+
+		t.Fatalf("a reflexão achou só %d gestos autorizados no elenco — "+
 			"ou eles sumiram, ou o critério do `app.Caller` deixou de casar", len(authorized))
 	}
 	// A segunda: o que ficou de FORA aparece, para a decisão ser dita.
 	t.Logf("gestos autorizados: %v | sem `app.Caller` (leitura): %v", authorized, noCaller)
-	if len(noCaller) != 1 || noCaller[0] != "List" {
-		t.Errorf("o `campaign.Cast` tem %v sem `app.Caller`, e só o `List` devia estar aí.\n"+
+	if len(noCaller) != 1 || noCaller[0] != "Cast" {
+		t.Errorf("o elenco tem %v sem `app.Caller`, e só a leitura `Cast` devia estar aí.\n"+
 			"Um gesto que ESCREVE sem receber quem pede não tem como ser recusado.", noCaller)
 	}
 }
@@ -124,14 +125,20 @@ func aBookBlock(t *testing.T) creature.Block {
 	return master.CopyOfEntry(*v)
 }
 
-// gesturesTakingACaller separa os métodos exportados do `Cast` pelos que recebem
-// `app.Caller` — que é a marca de "este gesto é autorizado".
+// gesturesTakingACaller separa os métodos do ELENCO — os comandos e as leituras da campanha que falam de NPC —
+// pelos que recebem `app.Caller`, que é a marca de "este gesto é autorizado".
 func gesturesTakingACaller(t *testing.T) (withCaller, noCaller []string) {
 	t.Helper()
 	oCaller := reflect.TypeOf(app.Caller{})
-	kind := reflect.TypeOf(campaign.Cast{})
-	for i := 0; i < kind.NumMethod(); i++ {
-		m := kind.Method(i)
+	var methods []reflect.Method
+	for _, kind := range []reflect.Type{reflect.TypeOf(campaign.Commands{}), reflect.TypeOf(campaign.Reads{})} {
+		for i := 0; i < kind.NumMethod(); i++ {
+			if m := kind.Method(i); strings.Contains(m.Name, "NPC") || m.Name == "Cast" {
+				methods = append(methods, m)
+			}
+		}
+	}
+	for _, m := range methods {
 		asks := false
 		for a := 1; a < m.Type.NumIn(); a++ {
 			if m.Type.In(a) == oCaller {

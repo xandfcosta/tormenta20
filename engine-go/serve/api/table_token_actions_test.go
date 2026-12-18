@@ -521,6 +521,7 @@ func TestTheCopyWithItsOwnBlockClonesTheCreature(t *testing.T) {
 	if err != nil {
 		t.Fatalf("semear o bloco: %v", err)
 	}
+	restartCampaignTimelineOf(t, f.s, f.campaignID)
 	if _, err := f.s.sessions.StartScene(context.Background(), f.sessionID, live.SceneAction); err != nil {
 		t.Fatalf("iniciar cena: %v", err)
 	}

@@ -95,7 +95,7 @@ func TestADeletedCampaignLeavesNoBoardBehind(t *testing.T) {
 	// PELO CASO DE USO, e não pelos dois passos à mão: a ordem — esquecer antes
 	// de apagar — é dele, e um caso que a repetisse aqui seria uma terceira
 	// cópia dela (ALE-359).
-	if err := s.campaignLifecycle().Delete(ctx, app.Caller{ID: owner}, campaign); err != nil {
+	if err := s.campaignCommands().Delete(ctx, app.Caller{ID: owner}, campaign); err != nil {
 		t.Fatalf("apagar a campanha: %v", err)
 	}
 

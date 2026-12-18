@@ -165,7 +165,7 @@ func (l Lifecycle) SaveNotes(
 // A ORDEM importa numa direção só: esquecer ANTES deixaria uma janela em que a
 // sessão ainda responde e o estado em memória já não existe — uma requisição
 // nesse instante recriaria o que se acabou de apagar. É o contrário do
-// `campaign.Lifecycle.Delete`, e não por gosto: lá a CASCATA leva as sessões, e
+// `campaign.Commands.Delete`, e não por gosto: lá a CASCATA leva as sessões, e
 // depois dela não há mais como perguntar quais eram.
 //
 // O banco limpa o resto sozinho: `open_boards` sai por CASCATA com a sessão

@@ -116,7 +116,7 @@ type draftCtx struct {
 
 // draftPageOf monta a página inteira: a cena guardada, o tabuleiro e a moldura.
 func (s Scene) draftPageOf(ctx context.Context, c draftCtx) (draftView, error) {
-	scene, err := s.deps.Boards().PlaceScene(ctx, c.CampaignID, c.PlaceID)
+	scene, err := s.campaignReads.PlaceScene(ctx, c.CampaignID, c.PlaceID)
 	if err != nil {
 		return draftView{}, err
 	}

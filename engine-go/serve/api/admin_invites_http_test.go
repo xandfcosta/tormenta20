@@ -27,7 +27,7 @@ const adminEmail = "dono@t20.local"
 // registra chama a REGRA do cadastro, sem passar por transporte nenhum.
 func registra(t *testing.T, s *Server, email, token string) error {
 	t.Helper()
-	_, err := s.accountGate().Register(context.Background(),
+	_, err := s.accountCommands().Register(context.Background(),
 		account.RegisterBody{Email: email, Password: "senha-da-mesa", InviteToken: token})
 	return err
 }
@@ -35,7 +35,7 @@ func registra(t *testing.T, s *Server, email, token string) error {
 // inviteFrom cunha um convite pela REGRA e devolve o token.
 func inviteFrom(t *testing.T, s *Server, adminID int64) string {
 	t.Helper()
-	invite, err := s.accountGate().RotateInvite(context.Background(), adminID)
+	invite, err := s.accountCommands().RotateInvite(context.Background(), adminID)
 	if err != nil {
 		t.Fatalf("cunhar convite: %v", err)
 	}
@@ -67,7 +67,7 @@ func TestRegisterRequiresAnInvite(t *testing.T) {
 	if !errors.Is(err, accounts.ErrBadInvite) {
 		t.Fatalf("esperada recusa por convite, veio %v", err)
 	}
-	if _, err := s.fixtureWrites().GetUserByEmail(context.Background(), "invasor@t20.local"); err == nil {
+	if _, err := s.fixtureWrites().ActiveUserByEmail(context.Background(), "invasor@t20.local"); err == nil {
 		t.Error("a conta não podia ter sido criada")
 	}
 }
@@ -101,7 +101,7 @@ func TestEveryoneOpeningTheLinkTogetherGetsAnAccount(t *testing.T) {
 		go func() {
 			email := "corrida" + strconv.Itoa(i) + "@t20.local"
 			<-start
-			_, err := s.accountGate().Register(context.Background(),
+			_, err := s.accountCommands().Register(context.Background(),
 				account.RegisterBody{Email: email, Password: "senha-da-mesa", InviteToken: token})
 			errs <- err
 		}()

@@ -9,11 +9,23 @@
 
 -- users / auth (B.2)
 
--- name: GetUserByEmail :one
-SELECT * FROM users WHERE email = ? LIMIT 1;
+-- The account that ENTERS: the deleted one keeps its row (and its email taken),
+-- and stops here. The admin screen and the restore read every account.
+-- name: ActiveUserByEmail :one
+SELECT u.* FROM users u
+WHERE u.email = ? AND NOT EXISTS (SELECT 1 FROM deleted_accounts d WHERE d.userId = u.id) LIMIT 1;
 
--- name: GetUserByID :one
-SELECT * FROM users WHERE id = ? LIMIT 1;
+-- name: ActiveUserByID :one
+SELECT u.* FROM users u
+WHERE u.id = ? AND NOT EXISTS (SELECT 1 FROM deleted_accounts d WHERE d.userId = u.id) LIMIT 1;
+
+-- The row existing is the mark; marking twice changes nothing.
+-- name: MarkAccountDeleted :execrows
+INSERT INTO deleted_accounts (userId, deletedBy, deletedAt) VALUES (?, ?, ?)
+ON CONFLICT (userId) DO NOTHING;
+
+-- name: RestoreAccount :execrows
+DELETE FROM deleted_accounts WHERE userId = ?;
 
 -- name: CreateUser :one
 INSERT INTO users (email, name, passwordHash, createdAt, updatedAt)
@@ -216,6 +228,11 @@ SELECT * FROM character_level_choices WHERE characterId IN (sqlc.slice('ids')) O
 -- name: ListCharacterIDsWithoutTimeline :many
 SELECT id FROM characters
 WHERE id NOT IN (SELECT characterId FROM facts WHERE characterId IS NOT NULL)
+ORDER BY id ASC;
+
+-- name: ListCampaignIDsWithoutTimeline :many
+SELECT id FROM campaigns
+WHERE id NOT IN (SELECT campaignId FROM facts WHERE campaignId IS NOT NULL)
 ORDER BY id ASC;
 
 -- name: ListPendingCharacterMigrations :many
@@ -490,6 +507,7 @@ SELECT * FROM campaigns ORDER BY updatedAt DESC;
 
 -- name: ListUsersWithCounts :many
 SELECT u.id, u.email, u.name, u.createdAt,
+  COALESCE((SELECT d.deletedAt FROM deleted_accounts d WHERE d.userId = u.id), '') AS deletedAt,
   (SELECT COUNT(*) FROM campaigns c WHERE c.ownerId = u.id) AS campaigns,
   (SELECT COUNT(*) FROM characters ch WHERE ch.ownerId = u.id) AS characters
 FROM users u ORDER BY u.createdAt;
@@ -509,18 +527,15 @@ FROM account_invite_links l
 WHERE l.revokedAt IS NULL AND l.expiresAt > sqlc.arg('now')
 ORDER BY l.createdAt DESC, l.id DESC;
 
--- Deleting an account moves its mesas to the caller first, so the chronicle
--- survives the player leaving the table.
--- name: TransferCampaigns :execrows
-UPDATE campaigns SET ownerId = sqlc.arg('newOwnerId'), updatedAt = sqlc.arg('updatedAt')
-WHERE ownerId = sqlc.arg('oldOwnerId');
-
--- name: DeleteUser :exec
-DELETE FROM users WHERE id = ?;
+-- The campaigns an account masters: deleting it hands each one over to the
+-- admin who deleted it, one fact per campaign.
+-- name: ListCampaignIDsOwnedBy :many
+SELECT id FROM campaigns WHERE ownerId = ? ORDER BY id;
 
 -- name: TableCounts :one
 SELECT
-  (SELECT COUNT(*) FROM users) AS users,
+  (SELECT COUNT(*) FROM users u
+   WHERE NOT EXISTS (SELECT 1 FROM deleted_accounts d WHERE d.userId = u.id)) AS users,
   (SELECT COUNT(*) FROM campaigns) AS campaigns,
   (SELECT COUNT(*) FROM characters) AS characters;
 
@@ -860,9 +875,10 @@ ORDER BY id;
 -- facts: o diario (ver a migracao 00045)
 
 -- name: AppendFact :exec
-INSERT INTO facts (timeline, position, kind, payload, actorId, recordedAt, sessionId, characterId)
+INSERT INTO facts (timeline, position, kind, payload, actorId, recordedAt, sessionId, characterId, campaignId)
 VALUES (sqlc.arg('timeline'), sqlc.arg('position'), sqlc.arg('kind'), sqlc.arg('payload'),
-        sqlc.narg('actorId'), sqlc.arg('recordedAt'), sqlc.narg('sessionId'), sqlc.narg('characterId'));
+        sqlc.narg('actorId'), sqlc.arg('recordedAt'), sqlc.narg('sessionId'), sqlc.narg('characterId'),
+        sqlc.narg('campaignId'));
 
 -- name: TimelineHead :one
 SELECT CAST(COALESCE(MAX(position), 0) AS INTEGER) AS head FROM facts WHERE timeline = ?;

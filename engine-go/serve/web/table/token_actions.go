@@ -161,7 +161,7 @@ const (
 // foi para o `app/boards` na ALE-376, porque escrever nos dois donos de dado é
 // UM gesto e o contorno dele é a transação. O que sobra aqui é leitura de
 // requisição e o CLONE DO BLOCO, e o clone fica de fora da transação de
-// propósito: o `Cast` escreve pelo caderno dele, que é outra conexão do pool, e
+// propósito: o elenco (`campaign.Commands.CloneNPC`) escreve pelo caderno dele, que é outra conexão do pool, e
 // chamá-lo com a transação aberta bateria na própria trava (ALE-371).
 func (s Scene) copyRequestFor(
 	c commandCtx, mode string, template board.BoardToken,
@@ -204,7 +204,7 @@ func (s Scene) copyRequestFor(
 	if err != nil {
 		return req, err
 	}
-	newBlock, err := s.cast.CloneBlock(
+	newBlock, err := s.campaignCommands.CloneNPC(
 		c.R.Context(), s.callerOf(c.R), c.CampaignID, *row.CreatureID, copyName)
 	if err != nil {
 		return req, castRefusal(err, strconv.Quote(row.Label))

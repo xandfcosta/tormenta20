@@ -17,7 +17,7 @@ import (
 // A tentação tem nome: **o `s.db`**, porque o caminho curto para qualquer coluna
 // nova é pedir o banco cru de volta. A resposta certa é a PERGUNTA, e melhor
 // ainda é o CASO DE USO: gravar o texto da campanha não atravessa mais esta
-// porta — ele é `campaign.Lifecycle`, e o SQL mora lá, inteiro e visível.
+// porta — ele é `campaign.Commands`, e o SQL mora lá, inteiro e visível.
 //
 // O caderno (o `Queries` do `GestureTx`) continua permitido porque três das quatro telas leem e escrevem as
 // próprias tabelas — é a concessão da forja e da administração —, e o sinal de
@@ -103,7 +103,7 @@ func TestTheCampaignsSceneDoesNotImportItsHost(t *testing.T) {
 				"o `api`, é ciclo, porque ele importa esta cena para montar rota.\n"+
 				"Se a vontade for o banco cru para uma coluna nova, a resposta é outra: a\n"+
 				"porta cresce com a PERGUNTA, e encolhe quando a pergunta vira CASO DE\n"+
-				"USO (ver o `campaign.Lifecycle`). Ela nunca cresce com a tabela.",
+				"USO (ver o `campaign.Commands`). Ela nunca cresce com a tabela.",
 				name, path, path)
 		}
 	}

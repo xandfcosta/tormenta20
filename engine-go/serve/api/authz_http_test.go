@@ -21,11 +21,11 @@ import (
 // mandaria.
 func authed(t *testing.T, s *Server, UserID int64, method, path, body string) *httptest.ResponseRecorder {
 	t.Helper()
-	user, err := s.fixtureWrites().GetUserByID(context.Background(), UserID)
+	user, err := s.fixtureWrites().ActiveUserByID(context.Background(), UserID)
 	if err != nil {
 		t.Fatalf("usuário %d não existe: %v", UserID, err)
 	}
-	token, err := s.accountGate().SignSession(user)
+	token, err := s.accountReads().SignSession(user)
 	if err != nil {
 		t.Fatalf("assinar token: %v", err)
 	}
@@ -81,16 +81,18 @@ func TestRequireAuthRejectsMissingAndBrokenCredentials(t *testing.T) {
 	// sobrevive ao dono não pode autenticar.
 	t.Run("JWT válido de usuário deletado", func(t *testing.T) {
 		ghost := seedUser(t, s, "fantasma@t20.local")
-		user, err := s.fixtureWrites().GetUserByID(context.Background(), ghost)
+		user, err := s.fixtureWrites().ActiveUserByID(context.Background(), ghost)
 		if err != nil {
 			t.Fatalf("carregar usuário: %v", err)
 		}
-		token, err := s.accountGate().SignSession(user)
+		token, err := s.accountReads().SignSession(user)
 		if err != nil {
 			t.Fatalf("assinar: %v", err)
 		}
-		if _, err := s.pools.Writes.ExecContext(context.Background(), "DELETE FROM users WHERE id = ?", ghost); err != nil {
-			t.Fatalf("deletar usuário: %v", err)
+		// Pelo apagar da administração, que marca a conta e não a tira do banco.
+		admin := seedUser(t, s, "admin-do-fantasma@t20.local")
+		if _, err := s.accountCommands().Delete(context.Background(), admin, ghost); err != nil {
+			t.Fatalf("apagar a conta: %v", err)
 		}
 
 		rec := sendRaw(t, s, http.MethodGet, path, "", "Bearer "+token)

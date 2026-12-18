@@ -98,9 +98,13 @@ func (s *Server) RecordPendingMigrations(ctx context.Context) error {
 	return s.characterPlays().RecordPendingMigrations(ctx)
 }
 
-// RecordMissingGeneses grava a gênese das fichas de antes do diário. Ver `character.RecordMissingGeneses`.
+// RecordMissingGeneses grava a gênese das fichas e das campanhas de antes do diário. Ver
+// `character.RecordMissingGeneses` e `campaign.Commands.RecordMissingGeneses`.
 func (s *Server) RecordMissingGeneses(ctx context.Context) error {
-	return s.characterPlays().RecordMissingGeneses(ctx)
+	if err := s.characterPlays().RecordMissingGeneses(ctx); err != nil {
+		return err
+	}
+	return s.campaignCommands().RecordMissingGeneses(ctx)
 }
 
 // SyncLevelChoices situa as escolhas por nível de toda ficha. Ver `character.SyncAllLevelChoices`.
@@ -285,7 +289,7 @@ func (s *Server) primeCatalogs(catalogs *engine.Catalogs) {
 	s.catalogs = catalogs
 	s.tableScene = table.New(
 		s.tableHost(), s.sessionLifecycle(), s.tableMemory, s.restParty(),
-		s.initiativeQueue(), s.campaignCast(), s.characterPlays(), s.combatStrike(),
+		s.initiativeQueue(), s.campaignCommands(), s.campaignReads(), s.characterPlays(), s.combatStrike(),
 		s.combatRoster(), s.boardGestures())
 }
 
@@ -344,36 +348,21 @@ func (s *Server) characterPlays() character.Plays {
 	return character.NewPlays(s.gestureTx, s.catalogs, s.rollDie)
 }
 
-// sessionAccess é a TRAVA de quem alcança campanha e sessão, montada com o que
-// o servidor tem. Ela já era construída duas vezes — dentro do `Lifecycle` e
-// dentro do `campaignRules` —, e é barata: uma cópia de ponteiro.
-// campaignCast é o ELENCO de NPCs de uma campanha, montado com a mesma TRAVA
-// que os outros gestos da campanha usam.
-func (s *Server) campaignCast() campaign.Cast {
-	return campaign.NewCast(s.gestureTx, s.sessionAccess(), s.bus)
+// campaignCommands são os comandos da campanha — o ciclo, o elenco, as regras, sentar e o acervo de lugares —,
+// com a mesma TRAVA que os gestos da sessão usam, e o cunho de peça da mesa para o acervo.
+func (s *Server) campaignCommands() campaign.Commands {
+	return campaign.NewCommands(s.gestureTx, s.sessionAccess(), s.sessionLifecycle(),
+		func() *engine.Catalogs { return s.catalogs }, s.boards.NewID, s.bus)
 }
 
-// campaignDirectory é o acervo de campanhas: quais existem para quem pede.
-func (s *Server) campaignDirectory() campaign.Directory {
-	return campaign.NewDirectory(s.gestureTx)
+// campaignReads são as leituras da campanha: as campanhas que alguém alcança, o convite, o elenco, as regras e o
+// acervo de lugares.
+func (s *Server) campaignReads() campaign.Reads {
+	return campaign.NewReads(s.gestureTx, s.sessionAccess(), func() *engine.Catalogs { return s.catalogs })
 }
 
-// campaignLifecycle é o ciclo de uma campanha: abrir, renomear, cunhar convite, excluir.
-// Ele recebe a TRAVA e autoriza sozinho.
-func (s *Server) campaignLifecycle() campaign.Lifecycle {
-	return campaign.NewLifecycle(s.gestureTx, s.sessionAccess(), s.sessionLifecycle(), s.bus)
-}
-
-// campaignRulebook são as regras da campanha: as opcionais, as da mesa e as melhorias da mesa.
-func (s *Server) campaignRulebook() campaign.Rulebook {
-	return campaign.NewRulebook(s.gestureTx, s.sessionAccess(), func() *engine.Catalogs { return s.catalogs }, s.bus)
-}
-
-// campaignSeating senta alguém à mesa: as travas, a cópia do herói e o membro.
-func (s *Server) campaignSeating() campaign.Seating {
-	return campaign.NewSeating(s.gestureTx, s.bus)
-}
-
+// sessionAccess é a TRAVA de quem alcança campanha e sessão, montada com o que o servidor tem. É barata: uma cópia
+// de ponteiro.
 func (s *Server) sessionAccess() session.Access {
 	return session.NewAccess(s.gestureTx)
 }

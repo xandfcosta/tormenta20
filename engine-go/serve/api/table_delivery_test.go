@@ -40,6 +40,7 @@ func seedsImprovement(t *testing.T, f sceneFixture, id, name, family string, who
 		`{"kind":"adds","target":{"k":"expertise","name":"Luta"},"amount":1}`, dbvalue.NowISO()); err != nil {
 		t.Fatalf("gravar a melhoria %q: %v", name, err)
 	}
+	restartCampaignTimelineOf(t, f.s, f.campaignID)
 	return full
 }
 

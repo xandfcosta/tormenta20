@@ -9,7 +9,6 @@ import (
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
-	"t20engine/infra/journal"
 )
 
 // Seen é uma campanha COMO QUEM PEDE a vê: a linha dela, mais o papel de quem
@@ -48,13 +47,7 @@ type SeenCharacter struct {
 	Classes []sheet.ClassDTO
 }
 
-// Directory é o ACERVO de campanhas: quais existem para quem pede, e com que
-// papel.
-type Directory struct {
-	gestureTx journal.GestureTx
-}
-
-func NewDirectory(gestureTx journal.GestureTx) Directory { return Directory{gestureTx: gestureTx} }
+// O ACERVO de campanhas: quais existem para quem pede, e com que papel.
 
 // Visible são as campanhas que esta pessoa alcança: as dela, as em que joga —
 // e, para quem ADMINISTRA o servidor, todas.
@@ -62,12 +55,12 @@ func NewDirectory(gestureTx journal.GestureTx) Directory { return Directory{gest
 // A exceção do admin não é conveniência: sem ela, o dono do servidor só
 // alcançaria a mesa de outra pessoa digitando a URL, e o papel que ele recebe é
 // `gm` porque é com as ferramentas de mestre que ele vem consertar a mesa.
-func (d Directory) Visible(ctx context.Context, who app.Caller) ([]Seen, error) {
-	rows, err := d.visibleRows(ctx, who)
+func (reads Reads) Visible(ctx context.Context, who app.Caller) ([]Seen, error) {
+	rows, err := reads.visibleRows(ctx, who)
 	if err != nil {
 		return nil, err
 	}
-	owners := d.OwnerNames(ctx, rows, who.ID)
+	owners := reads.OwnerNames(ctx, rows, who.ID)
 	outside := make([]Seen, 0, len(rows))
 	for _, c := range rows {
 		view := Seen{
@@ -76,7 +69,7 @@ func (d Directory) Visible(ctx context.Context, who app.Caller) ([]Seen, error) 
 			CreatedAt:   c.Createdat, UpdatedAt: c.Updatedat,
 			Role: app.RolePlayer,
 		}
-		view.Character = d.characterOf(ctx, c.ID, who.ID)
+		view.Character = reads.characterOf(ctx, c.ID, who.ID)
 		switch {
 		case c.Ownerid == who.ID:
 			view.Role = app.RoleGM
@@ -94,15 +87,15 @@ func (d Directory) Visible(ctx context.Context, who app.Caller) ([]Seen, error) 
 }
 
 // visibleRows é o `where` da lista, e é ELE que decide quem vê o quê.
-func (d Directory) visibleRows(ctx context.Context, who app.Caller) ([]sqlcgen.Campaign, error) {
+func (reads Reads) visibleRows(ctx context.Context, who app.Caller) ([]sqlcgen.Campaign, error) {
 	if who.IsAdmin {
-		rows, err := d.gestureTx.Queries(ctx).ListAllCampaigns(ctx)
+		rows, err := reads.gestureTx.Queries(ctx).ListAllCampaigns(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("listar todas as campanhas para o admin %d: %w", who.ID, err)
 		}
 		return rows, nil
 	}
-	lines, err := d.gestureTx.Queries(ctx).ListCampaignsForUser(ctx, who.ID)
+	lines, err := reads.gestureTx.Queries(ctx).ListCampaignsForUser(ctx, who.ID)
 	if err != nil {
 		return nil, fmt.Errorf("listar as campanhas de %d: %w", who.ID, err)
 	}
@@ -113,14 +106,14 @@ func (d Directory) visibleRows(ctx context.Context, who app.Caller) ([]sqlcgen.C
 //
 // Sem herói não é erro: quem mestra não tem personagem na própria mesa, e é o
 // caso mais comum da lista.
-func (d Directory) characterOf(ctx context.Context, campaignID, requester int64) *SeenCharacter {
-	row, err := d.gestureTx.Queries(ctx).CallerCharacterInCampaign(ctx, sqlcgen.CallerCharacterInCampaignParams{
+func (reads Reads) characterOf(ctx context.Context, campaignID, requester int64) *SeenCharacter {
+	row, err := reads.gestureTx.Queries(ctx).CallerCharacterInCampaign(ctx, sqlcgen.CallerCharacterInCampaignParams{
 		Campaignid: campaignID, Ownerid: requester,
 	})
 	if err != nil {
 		return nil
 	}
-	classes, _ := sheet.ClassesOf(ctx, d.gestureTx.Queries(ctx), row.ID)
+	classes, _ := sheet.ClassesOf(ctx, reads.gestureTx.Queries(ctx), row.ID)
 	hero := &SeenCharacter{
 		ID: row.ID, Name: row.Name, Level: row.Level, Classes: []sheet.ClassDTO{},
 	}
@@ -133,7 +126,7 @@ func (d Directory) characterOf(ctx context.Context, campaignID, requester int64)
 // A lista é curta hoje, e um N+1 aqui cresceria com o servidor. Falha vira mapa
 // vazio: a lista sem o nome do dono ainda é a lista, e derrubá-la por causa de
 // um rótulo seria trocar a tela inteira por um detalhe dela.
-func (d Directory) OwnerNames(
+func (reads Reads) OwnerNames(
 	ctx context.Context, rows []sqlcgen.Campaign, requester int64,
 ) map[int64]string {
 	var ids []int64
@@ -146,7 +139,7 @@ func (d Directory) OwnerNames(
 	if len(ids) == 0 {
 		return names
 	}
-	owners, err := d.gestureTx.Queries(ctx).ListUsersByIDs(ctx, ids)
+	owners, err := reads.gestureTx.Queries(ctx).ListUsersByIDs(ctx, ids)
 	if err != nil {
 		return names
 	}

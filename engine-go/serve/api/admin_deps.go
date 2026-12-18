@@ -26,7 +26,7 @@ import (
 // Ele carrega o núcleo mais DUAS coisas: a configuração (é dela que saem o
 // ambiente, o caminho do banco e a política de backup) e o `*sql.DB`. O banco
 // continua aqui, mas por outra razão: era a TRANSAÇÃO de apagar conta que o
-// justificava, e ela virou `accounts.Roster` na ALE-349 — o que resta é o
+// justificava, e ela virou o `accounts.Commands.Delete` — o que resta é o
 // `VACUUM INTO` do backup, que precisa da conexão e não de transação nenhuma.
 //
 // E o `backupDatabase` é a única regra que sobrou deste lado, de propósito:

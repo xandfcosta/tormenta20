@@ -1,9 +1,6 @@
 # A DÍVIDA do TestEveryWriteTheTableShowsPublishesItsEvent (write_watch_test.go): os pares
 # "rota grava em tabela" que ainda gravam sem o evento do alvo. Esta lista só encolhe.
-POST /admin/usuarios/{id}/apagar grava em campaign_members
 POST /admin/usuarios/{id}/apagar grava em campaigns
-POST /admin/usuarios/{id}/apagar grava em character_level_choices
-POST /admin/usuarios/{id}/apagar grava em characters
 POST /campanhas/entrar grava em character_expertises
 POST /campanhas/entrar grava em character_item_choices
 POST /campanhas/entrar grava em character_item_enchant_choices

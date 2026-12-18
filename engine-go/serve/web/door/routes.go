@@ -71,7 +71,7 @@ func (s Scene) handleSignInSubmit(w http.ResponseWriter, r *http.Request) {
 		s.writeDoor(w, r, http.StatusBadRequest, signInPage(v))
 		return
 	}
-	user, err := s.gate.Authenticate(r.Context(), v.Email, password)
+	user, err := s.reads.Authenticate(r.Context(), v.Email, password)
 	if err != nil {
 		v.Notice = noticeBadCredentials
 		s.writeDoor(w, r, http.StatusUnauthorized, signInPage(v))
@@ -130,7 +130,7 @@ func (s Scene) handleSignUpSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user, err := s.gate.Register(r.Context(), body)
+	user, err := s.accounts.Register(r.Context(), body)
 	if err != nil {
 		notice, status := s.signUpRefusal(err)
 		httpio.RecordCause(w, err)
@@ -211,7 +211,7 @@ func (s Scene) handleResetSubmit(w http.ResponseWriter, r *http.Request) {
 // vezes.
 func (s Scene) linkView(r *http.Request, token string) resetView {
 	v := resetView{Token: token, Errors: wire.FieldErrorMap{}}
-	email, err := s.resets.OwnerOfLink(r.Context(), token)
+	email, err := s.reads.ResetOwner(r.Context(), token)
 	if err != nil {
 		return v
 	}
@@ -224,7 +224,7 @@ func (s Scene) linkView(r *http.Request, token string) resetView {
 // hash aqui obrigaria esta cena a carregar a constante de custo do bcrypt, que é
 // decisão de segurança do servidor e não de quem desenha o formulário.
 func (s Scene) saveNewPassword(r *http.Request, token, password string) bool {
-	return s.resets.Apply(r.Context(), token, password) == nil
+	return s.accounts.ApplyReset(r.Context(), token, password) == nil
 }
 
 // ── auxiliares da porta ──────────────────────────────────────────────────────

@@ -66,11 +66,11 @@ func TestTheDoorDoesNotDrawTheFinder(t *testing.T) {
 
 func askTheFinder(t *testing.T, s *Server, userID int64, signals string) string {
 	t.Helper()
-	u, err := s.fixtureWrites().GetUserByID(t.Context(), userID)
+	u, err := s.fixtureWrites().ActiveUserByID(t.Context(), userID)
 	if err != nil {
 		t.Fatalf("usuário: %v", err)
 	}
-	token, err := s.accountGate().SignSession(u)
+	token, err := s.accountReads().SignSession(u)
 	if err != nil {
 		t.Fatalf("token: %v", err)
 	}

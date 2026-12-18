@@ -20,7 +20,7 @@ func novaCenaDeHerois(t *testing.T) (*Server, AuthUser) {
 	t.Helper()
 	s := newTestServer(t)
 	owner := seedUser(t, s, "jogadora@t20.local")
-	u, err := s.fixtureWrites().GetUserByID(context.Background(), owner)
+	u, err := s.fixtureWrites().ActiveUserByID(context.Background(), owner)
 	if err != nil {
 		t.Fatalf("usuário: %v", err)
 	}

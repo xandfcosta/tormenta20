@@ -48,11 +48,8 @@ type Store struct {
 	bus   *events.Bus
 	newID func() string
 	// gestureTx abre a transação do gesto que chega sem uma, para a aba e o fato dela entrarem no mesmo commit, e
-	// dá o caderno: o do ACERVO DE LUGARES — o `campaign_places` e o rascunho, que moram em `places.go` e
-	// `place_draft.go` — e o de onde sai o retrato, o do pool de leitura ou o da transação.
-	//
-	// O acervo não passa pela porta do retrato: ele é outra tabela e outro assunto (arquivar uma cena, listar os
-	// lugares de uma campanha), e passá-lo por ela faria a porta crescer para caber o que ela não descreve.
+	// dá o caderno de onde sai o retrato, o do pool de leitura ou o da transação. O ACERVO DE LUGARES não mora
+	// aqui: ele é da campanha (`campaign.Commands` e `campaign.Reads`), e o encerrar e o reabrir só recebem dele o arquivar e a cena.
 	gestureTx journal.GestureTx
 	// snapshotsOf monta o RETRATO do tabuleiro sobre um caderno de consultas: o do pool de leitura, para a
 	// leitura fora de comando, e o da transação do comando. Uma receita e não um retrato pronto,
@@ -63,6 +60,16 @@ type Store struct {
 func NewStore(gestureTx journal.GestureTx, snapshotsOf func(*sqlcgen.Queries) BoardSnapshots, newID func() string, bus *events.Bus) *Store {
 	return &Store{gestureTx: gestureTx, bus: bus, newID: newID, snapshotsOf: snapshotsOf}
 }
+
+// NewID cunha um id de peça ou de marcador, com o mesmo cunho da mesa.
+//
+// Exposto para o RASCUNHO DE LUGAR (`campaign.Commands.EditPlace`): as mutações dele são as funções PURAS deste
+// pacote, e elas recebem o cunho de fora porque o servidor é quem numera — dois clientes duplicando ao mesmo tempo
+// não podem inventar o mesmo "Zumbi 3".
+//
+// Um cunho próprio do rascunho seria uma segunda política de identidade sobre as
+// mesmas peças, e elas se encontram: a cena montada lá vai para a mesa.
+func (bs *Store) NewID() string { return bs.newID() }
 
 // snapshotsFor é o retrato do gesto aberto, e o do pool de leitura fora de comando (quem só desenha). É ele que
 // faz o gesto que atravessa tabuleiro e fila gravar os dois na mesma transação (ALE-376), e o gesto que já fez

@@ -11,6 +11,57 @@ import (
 	"strings"
 )
 
+const activeUserByEmail = `-- name: ActiveUserByEmail :one
+
+
+SELECT u.id, u.email, u.name, u.passwordhash, u.createdat, u.updatedat FROM users u
+WHERE u.email = ? AND NOT EXISTS (SELECT 1 FROM deleted_accounts d WHERE d.userId = u.id) LIMIT 1
+`
+
+// Comments here are ASCII-ONLY on purpose: sqlc measures the query with byte
+// offsets and rune-counted comments, so one accented letter above a query
+// silently truncates the generated SQL by one character (ALE-120 lost the
+// "ULL" of an `IS NULL`, which still compiled).
+//
+// Queries compiled by sqlc into db/sqlcgen. One camelCase column set means the
+// generated json tags already match the wire contract (catalogSpellId).
+// Grouped by domain; grows per Fase B slice.
+// users / auth (B.2)
+// The account that ENTERS: the deleted one keeps its row (and its email taken),
+// and stops here. The admin screen and the restore read every account.
+func (q *Queries) ActiveUserByEmail(ctx context.Context, email string) (User, error) {
+	row := q.queryRow(ctx, q.activeUserByEmailStmt, activeUserByEmail, email)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Name,
+		&i.Passwordhash,
+		&i.Createdat,
+		&i.Updatedat,
+	)
+	return i, err
+}
+
+const activeUserByID = `-- name: ActiveUserByID :one
+SELECT u.id, u.email, u.name, u.passwordhash, u.createdat, u.updatedat FROM users u
+WHERE u.id = ? AND NOT EXISTS (SELECT 1 FROM deleted_accounts d WHERE d.userId = u.id) LIMIT 1
+`
+
+func (q *Queries) ActiveUserByID(ctx context.Context, id int64) (User, error) {
+	row := q.queryRow(ctx, q.activeUserByIDStmt, activeUserByID, id)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Name,
+		&i.Passwordhash,
+		&i.Createdat,
+		&i.Updatedat,
+	)
+	return i, err
+}
+
 const addCharacterConditional = `-- name: AddCharacterConditional :exec
 INSERT INTO character_conditionals (characterId, conditionalId)
 VALUES (?, ?) ON CONFLICT DO NOTHING
@@ -56,9 +107,10 @@ func (q *Queries) AddClassLevel(ctx context.Context, arg AddClassLevelParams) er
 
 const appendFact = `-- name: AppendFact :exec
 
-INSERT INTO facts (timeline, position, kind, payload, actorId, recordedAt, sessionId, characterId)
+INSERT INTO facts (timeline, position, kind, payload, actorId, recordedAt, sessionId, characterId, campaignId)
 VALUES (?1, ?2, ?3, ?4,
-        ?5, ?6, ?7, ?8)
+        ?5, ?6, ?7, ?8,
+        ?9)
 `
 
 type AppendFactParams struct {
@@ -70,6 +122,7 @@ type AppendFactParams struct {
 	RecordedAt  string        `json:"recordedAt"`
 	SessionId   sql.NullInt64 `json:"sessionId"`
 	CharacterId sql.NullInt64 `json:"characterId"`
+	CampaignId  sql.NullInt64 `json:"campaignId"`
 }
 
 // facts: o diario (ver a migracao 00045)
@@ -83,6 +136,7 @@ func (q *Queries) AppendFact(ctx context.Context, arg AppendFactParams) error {
 		arg.RecordedAt,
 		arg.SessionId,
 		arg.CharacterId,
+		arg.CampaignId,
 	)
 	return err
 }
@@ -781,15 +835,6 @@ DELETE FROM sessions WHERE id = ?
 
 func (q *Queries) DeleteSession(ctx context.Context, id int64) error {
 	_, err := q.exec(ctx, q.deleteSessionStmt, deleteSession, id)
-	return err
-}
-
-const deleteUser = `-- name: DeleteUser :exec
-DELETE FROM users WHERE id = ?
-`
-
-func (q *Queries) DeleteUser(ctx context.Context, id int64) error {
-	_, err := q.exec(ctx, q.deleteUserStmt, deleteUser, id)
 	return err
 }
 
@@ -1578,53 +1623,6 @@ func (q *Queries) GetSession(ctx context.Context, id int64) (Session, error) {
 	return i, err
 }
 
-const getUserByEmail = `-- name: GetUserByEmail :one
-
-
-SELECT id, email, name, passwordhash, createdat, updatedat FROM users WHERE email = ? LIMIT 1
-`
-
-// Comments here are ASCII-ONLY on purpose: sqlc measures the query with byte
-// offsets and rune-counted comments, so one accented letter above a query
-// silently truncates the generated SQL by one character (ALE-120 lost the
-// "ULL" of an `IS NULL`, which still compiled).
-//
-// Queries compiled by sqlc into db/sqlcgen. One camelCase column set means the
-// generated json tags already match the wire contract (catalogSpellId).
-// Grouped by domain; grows per Fase B slice.
-// users / auth (B.2)
-func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
-	row := q.queryRow(ctx, q.getUserByEmailStmt, getUserByEmail, email)
-	var i User
-	err := row.Scan(
-		&i.ID,
-		&i.Email,
-		&i.Name,
-		&i.Passwordhash,
-		&i.Createdat,
-		&i.Updatedat,
-	)
-	return i, err
-}
-
-const getUserByID = `-- name: GetUserByID :one
-SELECT id, email, name, passwordhash, createdat, updatedat FROM users WHERE id = ? LIMIT 1
-`
-
-func (q *Queries) GetUserByID(ctx context.Context, id int64) (User, error) {
-	row := q.queryRow(ctx, q.getUserByIDStmt, getUserByID, id)
-	var i User
-	err := row.Scan(
-		&i.ID,
-		&i.Email,
-		&i.Name,
-		&i.Passwordhash,
-		&i.Createdat,
-		&i.Updatedat,
-	)
-	return i, err
-}
-
 const hasLiveSessionForCharacter = `-- name: HasLiveSessionForCharacter :one
 SELECT EXISTS (
   SELECT 1 FROM campaign_members m
@@ -2389,6 +2387,64 @@ func (q *Queries) ListCampaignGrants(ctx context.Context, campaignid int64) ([]L
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listCampaignIDsOwnedBy = `-- name: ListCampaignIDsOwnedBy :many
+SELECT id FROM campaigns WHERE ownerId = ? ORDER BY id
+`
+
+// The campaigns an account masters: deleting it hands each one over to the
+// admin who deleted it, one fact per campaign.
+func (q *Queries) ListCampaignIDsOwnedBy(ctx context.Context, ownerid int64) ([]int64, error) {
+	rows, err := q.query(ctx, q.listCampaignIDsOwnedByStmt, listCampaignIDsOwnedBy, ownerid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listCampaignIDsWithoutTimeline = `-- name: ListCampaignIDsWithoutTimeline :many
+SELECT id FROM campaigns
+WHERE id NOT IN (SELECT campaignId FROM facts WHERE campaignId IS NOT NULL)
+ORDER BY id ASC
+`
+
+func (q *Queries) ListCampaignIDsWithoutTimeline(ctx context.Context) ([]int64, error) {
+	rows, err := q.query(ctx, q.listCampaignIDsWithoutTimelineStmt, listCampaignIDsWithoutTimeline)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err
@@ -4159,6 +4215,7 @@ func (q *Queries) ListUsersByIDs(ctx context.Context, ids []int64) ([]ListUsersB
 const listUsersWithCounts = `-- name: ListUsersWithCounts :many
 
 SELECT u.id, u.email, u.name, u.createdAt,
+  COALESCE((SELECT d.deletedAt FROM deleted_accounts d WHERE d.userId = u.id), '') AS deletedAt,
   (SELECT COUNT(*) FROM campaigns c WHERE c.ownerId = u.id) AS campaigns,
   (SELECT COUNT(*) FROM characters ch WHERE ch.ownerId = u.id) AS characters
 FROM users u ORDER BY u.createdAt
@@ -4169,6 +4226,7 @@ type ListUsersWithCountsRow struct {
 	Email      string         `json:"email"`
 	Name       sql.NullString `json:"name"`
 	Createdat  string         `json:"createdat"`
+	Deletedat  interface{}    `json:"deletedat"`
 	Campaigns  int64          `json:"campaigns"`
 	Characters int64          `json:"characters"`
 }
@@ -4188,6 +4246,7 @@ func (q *Queries) ListUsersWithCounts(ctx context.Context) ([]ListUsersWithCount
 			&i.Email,
 			&i.Name,
 			&i.Createdat,
+			&i.Deletedat,
 			&i.Campaigns,
 			&i.Characters,
 		); err != nil {
@@ -4254,6 +4313,26 @@ func (q *Queries) LiveSessionsForUser(ctx context.Context, userid int64) ([]Live
 		return nil, err
 	}
 	return items, nil
+}
+
+const markAccountDeleted = `-- name: MarkAccountDeleted :execrows
+INSERT INTO deleted_accounts (userId, deletedBy, deletedAt) VALUES (?, ?, ?)
+ON CONFLICT (userId) DO NOTHING
+`
+
+type MarkAccountDeletedParams struct {
+	Userid    int64         `json:"userid"`
+	Deletedby sql.NullInt64 `json:"deletedby"`
+	Deletedat string        `json:"deletedat"`
+}
+
+// The row existing is the mark; marking twice changes nothing.
+func (q *Queries) MarkAccountDeleted(ctx context.Context, arg MarkAccountDeletedParams) (int64, error) {
+	result, err := q.exec(ctx, q.markAccountDeletedStmt, markAccountDeleted, arg.Userid, arg.Deletedby, arg.Deletedat)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const oversizedWeaponsOfCharacter = `-- name: OversizedWeaponsOfCharacter :many
@@ -4384,6 +4463,18 @@ type ResetSessionTrackerParams struct {
 func (q *Queries) ResetSessionTracker(ctx context.Context, arg ResetSessionTrackerParams) error {
 	_, err := q.exec(ctx, q.resetSessionTrackerStmt, resetSessionTracker, arg.RuntimeState, arg.UpdatedAt, arg.ID)
 	return err
+}
+
+const restoreAccount = `-- name: RestoreAccount :execrows
+DELETE FROM deleted_accounts WHERE userId = ?
+`
+
+func (q *Queries) RestoreAccount(ctx context.Context, userid int64) (int64, error) {
+	result, err := q.exec(ctx, q.restoreAccountStmt, restoreAccount, userid)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const revokeAccountInvite = `-- name: RevokeAccountInvite :execrows
@@ -4649,7 +4740,8 @@ func (q *Queries) StartSessionFresh(ctx context.Context, arg StartSessionFreshPa
 
 const tableCounts = `-- name: TableCounts :one
 SELECT
-  (SELECT COUNT(*) FROM users) AS users,
+  (SELECT COUNT(*) FROM users u
+   WHERE NOT EXISTS (SELECT 1 FROM deleted_accounts d WHERE d.userId = u.id)) AS users,
   (SELECT COUNT(*) FROM campaigns) AS campaigns,
   (SELECT COUNT(*) FROM characters) AS characters
 `
@@ -4801,27 +4893,6 @@ type TouchCharacterParams struct {
 func (q *Queries) TouchCharacter(ctx context.Context, arg TouchCharacterParams) error {
 	_, err := q.exec(ctx, q.touchCharacterStmt, touchCharacter, arg.UpdatedAt, arg.ID)
 	return err
-}
-
-const transferCampaigns = `-- name: TransferCampaigns :execrows
-UPDATE campaigns SET ownerId = ?1, updatedAt = ?2
-WHERE ownerId = ?3
-`
-
-type TransferCampaignsParams struct {
-	NewOwnerId int64  `json:"newOwnerId"`
-	UpdatedAt  string `json:"updatedAt"`
-	OldOwnerId int64  `json:"oldOwnerId"`
-}
-
-// Deleting an account moves its mesas to the caller first, so the chronicle
-// survives the player leaving the table.
-func (q *Queries) TransferCampaigns(ctx context.Context, arg TransferCampaignsParams) (int64, error) {
-	result, err := q.exec(ctx, q.transferCampaignsStmt, transferCampaigns, arg.NewOwnerId, arg.UpdatedAt, arg.OldOwnerId)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected()
 }
 
 const updateCampaignCreature = `-- name: UpdateCampaignCreature :one

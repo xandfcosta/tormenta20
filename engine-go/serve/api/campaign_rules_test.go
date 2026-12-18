@@ -31,6 +31,7 @@ func seedsRule(t *testing.T, f sceneFixture, name, conditions, effect string) st
 		id, f.campaignID, name, conditions, effect, dbvalue.NowISO()); err != nil {
 		t.Fatalf("gravar a regra %q: %v", name, err)
 	}
+	restartCampaignTimelineOf(t, f.s, f.campaignID)
 	return id
 }
 

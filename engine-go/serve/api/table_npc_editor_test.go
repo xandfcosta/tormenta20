@@ -212,6 +212,7 @@ func TestTheEditorDoesNotReachAnotherCampaignsCast(t *testing.T) {
 	if err != nil {
 		t.Fatalf("semear o NPC vizinho: %v", err)
 	}
+	restartCampaignTimelineOf(t, f.s, neighbor)
 
 	response := f.posts(t, f.gm, f.tableUrl()+"/elenco/npc/rascunho/salvar",
 		bodyDraft(`"id":`+strconv.FormatInt(row.ID, 10)+`,"nome":"Sequestrado","conjura":false,"bloco":{`+minimalBlock+`}`))

@@ -3,15 +3,21 @@ package api
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"testing"
 	"time"
 
+	"golang.org/x/crypto/bcrypt"
 	_ "modernc.org/sqlite"
+
+	"t20engine/app/accounts"
+	"t20engine/domain/account"
 )
 
 // AS CONSEQUÊNCIAS das duas ações pesadas da administração: apagar uma conta
@@ -26,31 +32,89 @@ import (
 // A contagem do que cada conta possui é do `TestHoldingsAndHowTheyRead`, no
 // `web/admin`.
 
-func TestDeletingAnAccountMovesItsCampaignsToTheAdmin(t *testing.T) {
+// APAGAR UMA CONTA A MARCA, E NÃO A TIRA DO BANCO (decisão do dono): os personagens dela continuam nas mesas
+// de outros mestres, e as campanhas dela passam para quem apagou. A conta deixa de entrar; o e-mail continua
+// tomado, e restaurar a devolve como era, sem as campanhas que já mudaram de mão.
+func TestADeletedAccountStopsEnteringAndItsCharactersStayAtTheTables(t *testing.T) {
+	ctx := context.Background()
 	s := newTestServer(t, adminEmail)
 	admin := seedUser(t, s, adminEmail)
 	player := seedUser(t, s, "jogador@t20.local")
-	campaign := seedCampaign(t, s, player)
+	setPassword(t, s, player, "segredo-do-jogador")
+	ownCampaign := seedCampaign(t, s, player)
+	otherMaster := seedUser(t, s, "mestre@t20.local")
+	otherCampaign := seedCampaign(t, s, otherMaster)
+	hero := seedCharacter(t, s, player, "Herói da conta apagada")
+	seedMember(t, s, otherCampaign, hero)
 
-	// A REGRA direto, e não a rota: o que este caso prende é para onde vão as
-	// MESAS de quem some, que é decisão de produto e não de transporte.
-	moved, err := s.accountRoster().Delete(context.Background(), admin, player)
+	// A REGRA direto, e não a rota: o que este caso prende é o que sobra de quem some, que é decisão de produto e
+	// não de transporte.
+	moved, err := s.accountCommands().Delete(ctx, admin, player)
 	if err != nil {
 		t.Fatalf("apagar a conta falhou: %v", err)
 	}
 	if moved != 1 {
 		t.Errorf("mesas transferidas = %d, esperado 1", moved)
 	}
-	row, err := s.fixtureWrites().GetCampaign(context.Background(), campaign)
+	row, err := s.fixtureWrites().GetCampaign(ctx, ownCampaign)
 	if err != nil {
-		t.Fatalf("a mesa não podia ter sumido junto: %v", err)
+		t.Fatalf("a mesa da conta apagada não podia ter sumido: %v", err)
 	}
 	if row.Ownerid != admin {
 		t.Errorf("dono da mesa = %d, esperado o admin (%d)", row.Ownerid, admin)
 	}
-	if countUsers(t, s) != 1 {
-		t.Errorf("a conta tinha de ter sido apagada, restaram %d", countUsers(t, s))
+	// A PASSAGEM É FATO da campanha: refeita da linha do tempo, ela já tem o admin como dono.
+	if kinds := assertCampaignRebuildsToItsTables(t, s, ownCampaign); !slices.Contains(kinds, "campaign-handed-over") {
+		t.Errorf("a linha do tempo da campanha não tem a passagem ao admin: %v", kinds)
 	}
+	if seated := countRows(t, s, fmt.Sprintf(
+		"SELECT COUNT(*) FROM campaign_members WHERE campaignId = %d AND characterId = %d", otherCampaign, hero)); seated != 1 {
+		t.Errorf("o personagem da conta apagada saiu da mesa de outro mestre (%d assentos)", seated)
+	}
+	if countUsers(t, s) != 3 {
+		t.Errorf("a conta apagada saiu do banco: restaram %d contas, esperado 3", countUsers(t, s))
+	}
+	if _, err := s.accountReads().Authenticate(ctx, "jogador@t20.local", "segredo-do-jogador"); !errors.Is(err, accounts.ErrBadCredentials) {
+		t.Errorf("a conta apagada entrou (erro %v), e devia receber ErrBadCredentials", err)
+	}
+	if _, err := s.accountCommands().Register(ctx, account.RegisterBody{
+		Email: "jogador@t20.local", Password: "outra-senha", InviteToken: openInvite(t, s, admin),
+	}); !errors.Is(err, accounts.ErrEmailTaken) {
+		t.Errorf("o e-mail da conta apagada abriu outra conta (erro %v), e devia continuar tomado", err)
+	}
+
+	if err := s.accountCommands().Restore(ctx, player); err != nil {
+		t.Fatalf("restaurar a conta falhou: %v", err)
+	}
+	if _, err := s.accountReads().Authenticate(ctx, "jogador@t20.local", "segredo-do-jogador"); err != nil {
+		t.Errorf("a conta restaurada não entra: %v", err)
+	}
+	if row, _ := s.fixtureWrites().GetCampaign(ctx, ownCampaign); row.Ownerid != admin {
+		t.Errorf("restaurar devolveu a mesa ao jogador (dono %d), e ela já tinha mudado de mão", row.Ownerid)
+	}
+}
+
+// setPassword troca o hash da conta pelo de `password`, para o caso que precisa entrar com ela.
+func setPassword(t *testing.T, s *Server, userID int64, password string) {
+	t.Helper()
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.MinCost)
+	if err != nil {
+		t.Fatalf("gerar o hash: %v", err)
+	}
+	if _, err := s.pools.Writes.ExecContext(context.Background(),
+		"UPDATE users SET passwordHash = ? WHERE id = ?", string(hash), userID); err != nil {
+		t.Fatalf("gravar a senha da conta %d: %v", userID, err)
+	}
+}
+
+// openInvite é o token de um convite de conta aberto, gerado pelo admin.
+func openInvite(t *testing.T, s *Server, admin int64) string {
+	t.Helper()
+	invite, err := s.accountCommands().RotateInvite(context.Background(), admin)
+	if err != nil {
+		t.Fatalf("gerar o convite: %v", err)
+	}
+	return invite.Token
 }
 
 // O admin não apagar a si mesmo é do
@@ -136,7 +200,7 @@ func TestTheDeleteGestureRemovesTheAccount(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("apagar pela rota deu %d: %s", rec.Code, rec.Body.String())
 	}
-	if _, err := s.fixtureWrites().GetUserByID(context.Background(), player); err == nil {
+	if _, err := s.fixtureWrites().ActiveUserByID(context.Background(), player); err == nil {
 		t.Errorf("a conta %d continuou de pé depois do gesto de apagar", player)
 	}
 }

@@ -59,7 +59,11 @@ func TestHoldingsAndHowTheyRead(t *testing.T) {
 func TestTheDeleteCostNamesThePriceOfTheAccount(t *testing.T) {
 	withCampaigns := deletionCost(2, 3)
 	if !strings.Contains(withCampaigns, "3 fichas") || !strings.Contains(withCampaigns, "2 campanhas passam") {
-		t.Errorf("custo = %q — precisa dizer o que se perde E para onde vão as campanhas", withCampaigns)
+		t.Errorf("custo = %q — precisa dizer o que fica E para onde vão as campanhas", withCampaigns)
+	}
+	// Apagar marca a conta, e as fichas ficam nas mesas: o aviso que diz que elas vão junto assusta à toa.
+	if strings.Contains(withCampaigns, "vão junto") {
+		t.Errorf("custo = %q — as fichas não saem com a conta apagada", withCampaigns)
 	}
 	noCampaigns := deletionCost(0, 1)
 	if !strings.Contains(noCampaigns, "Não há campanhas para transferir") {
@@ -90,6 +94,41 @@ func TestThePanelDoesNotOfferDeletingYourOwnAccount(t *testing.T) {
 	}
 	if !strings.Contains(text, "Apagar a conta de Outro") {
 		t.Error("o painel deixou de oferecer apagar as outras contas")
+	}
+}
+
+// A CONTA APAGADA SAI DE JOGADORES e vai para a lista das apagadas (decisão do dono), e o que ela oferece é
+// restaurar: apagar de novo seria recusado, e sem a linha o dono não teria como devolver a conta. Cada lista conta
+// as linhas que mostra, para o número de Jogadores bater com o Conteúdo do servidor, que conta as ativas.
+func TestTheDeletedAccountGoesToItsOwnListAndOffersToRestore(t *testing.T) {
+	view := adminView{
+		Players: []playerRow{{ID: 1, Name: "Eu", Email: "eu@t.com", IsMe: true}},
+		Deleted: []playerRow{{ID: 2, Name: "Outro", Email: "outro@t.com", Deleted: true}},
+	}
+	html, err := ui.RenderFragment(t.Context(), playersPanel(view))
+	if err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	players, deleted, found := strings.Cut(html, "Apagadas")
+	if !found {
+		t.Fatalf("a conta apagada não está numa lista própria: %s", html)
+	}
+	if strings.Contains(players, "Outro") {
+		t.Error("a conta apagada continua em Jogadores")
+	}
+	if !strings.Contains(deleted, "Restaurar a conta de Outro") {
+		t.Error("a conta apagada não oferece restaurar")
+	}
+	if strings.Contains(deleted, "Apagar a conta de Outro") {
+		t.Error("a conta apagada oferece apagar de novo, que o servidor recusaria")
+	}
+
+	none, err := ui.RenderFragment(t.Context(), playersPanel(adminView{Players: view.Players}))
+	if err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	if strings.Contains(none, "Apagadas") {
+		t.Error("sem conta apagada, a lista das apagadas aparece vazia")
 	}
 }
 

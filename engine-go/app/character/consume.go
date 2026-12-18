@@ -38,7 +38,7 @@ type ConsumedItem struct {
 //
 // Ela tem dois chamadores, e é por isso que mora aqui: a Mochila da ficha e o
 // gerador da seed. Reescrita numa delas, daria DUAS respostas para "posso beber
-// esta poção?". É a mesma razão do `Cast`.
+// esta poção?". É a mesma razão do elenco de NPCs da campanha.
 //
 // A TRANSAÇÃO é o caso inteiro desta fatia: três escritas — o efeito, o item e
 // os poços — que ou acontecem juntas ou não acontecem. Consumo gravado pela metade é uma
