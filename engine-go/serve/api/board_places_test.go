@@ -46,7 +46,7 @@ func TestEndingArchivesTheSceneInsteadOfDestroyingIt(t *testing.T) {
 	s, campaign, session := mesaComTaverna(t)
 	ctx := context.Background()
 
-	if err := s.campaignCommands().ArchivePlace(ctx, campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
+	if err := s.campaignCommands().ArchivePlace(ctx, masterOf(t, s, campaign), campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
 		t.Fatalf("arquivar: %v", err)
 	}
 	if err := s.boards.Close(ctx, session, defaultTab); err != nil {
@@ -73,7 +73,7 @@ func TestEndingArchivesTheSceneInsteadOfDestroyingIt(t *testing.T) {
 func TestReopeningBringsTheTokensBackWhereTheyWere(t *testing.T) {
 	s, campaign, session := mesaComTaverna(t)
 	ctx := context.Background()
-	if err := s.campaignCommands().ArchivePlace(ctx, campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
+	if err := s.campaignCommands().ArchivePlace(ctx, masterOf(t, s, campaign), campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
 		t.Fatalf("arquivar: %v", err)
 	}
 	if err := s.boards.Close(ctx, session, defaultTab); err != nil {
@@ -103,13 +103,13 @@ func TestArchivingTwiceDoesNotStackTheSamePlace(t *testing.T) {
 	s, campaign, session := mesaComTaverna(t)
 	ctx := context.Background()
 
-	if err := s.campaignCommands().ArchivePlace(ctx, campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
+	if err := s.campaignCommands().ArchivePlace(ctx, masterOf(t, s, campaign), campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
 		t.Fatalf("arquivar: %v", err)
 	}
 	if _, err := s.boards.AddToken(ctx, session, defaultTab, board.BoardToken{Label: "Bandido", X: 9, Y: 9}); err != nil {
 		t.Fatalf("segunda peça: %v", err)
 	}
-	if err := s.campaignCommands().ArchivePlace(ctx, campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
+	if err := s.campaignCommands().ArchivePlace(ctx, masterOf(t, s, campaign), campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
 		t.Fatalf("arquivar de novo: %v", err)
 	}
 
@@ -130,7 +130,7 @@ func TestThePendingMoveDoesNotComeBackWithThePlace(t *testing.T) {
 	opened := boardRead(s.boards.Get(ctx, session, defaultTab))
 	opened.Pending = &board.PendingMove{TokenID: "t1", Cost: 3, Budget: 6}
 
-	if err := s.campaignCommands().ArchivePlace(ctx, campaign, opened); err != nil {
+	if err := s.campaignCommands().ArchivePlace(ctx, masterOf(t, s, campaign), campaign, opened); err != nil {
 		t.Fatalf("arquivar: %v", err)
 	}
 	if err := s.boards.Close(ctx, session, defaultTab); err != nil {
@@ -151,13 +151,13 @@ func TestThePendingMoveDoesNotComeBackWithThePlace(t *testing.T) {
 func TestAPlaceFromAnotherCampaignCannotBeDeleted(t *testing.T) {
 	s, campaign, session := mesaComTaverna(t)
 	ctx := context.Background()
-	if err := s.campaignCommands().ArchivePlace(ctx, campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
+	if err := s.campaignCommands().ArchivePlace(ctx, masterOf(t, s, campaign), campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
 		t.Fatalf("arquivar: %v", err)
 	}
 	saved := s.campaignReads().Places(ctx, campaign)[0]
 	other := seedCampaign(t, s, seedUser(t, s, "outro@t.com"))
 
-	if err := s.campaignCommands().RemovePlace(ctx, other, saved.ID); err == nil {
+	if err := s.campaignCommands().RemovePlace(ctx, masterOf(t, s, other), other, saved.ID); err == nil {
 		t.Fatal("apagou o lugar de outra crônica")
 	}
 	if len(s.campaignReads().Places(ctx, campaign)) != 1 {
@@ -180,7 +180,7 @@ func TestASceneFromAnotherCampaignCannotReachTheTableThroughOpenPlace(t *testing
 	s, campaign, session := mesaComTaverna(t)
 	ctx := context.Background()
 	neighbourCampaign := seedCampaign(t, s, seedUser(t, s, "vizinho-openplace@t.com"))
-	if err := s.campaignCommands().ArchivePlace(ctx, neighbourCampaign, &board.BoardState{Version: 1, Place: "Cripta alheia"}); err != nil {
+	if err := s.campaignCommands().ArchivePlace(ctx, masterOf(t, s, neighbourCampaign), neighbourCampaign, &board.BoardState{Version: 1, Place: "Cripta alheia"}); err != nil {
 		t.Fatalf("guardar a cena da outra mesa: %v", err)
 	}
 	theirPlace := s.campaignReads().Places(ctx, neighbourCampaign)[0]
@@ -194,7 +194,7 @@ func TestASceneFromAnotherCampaignCannotReachTheTableThroughOpenPlace(t *testing
 
 	// O CONTROLE, e sem ele o guarda não vale nada: um `OpenPlace` que recusasse
 	// TODO lugar passaria nas asserções acima. O da própria crônica tem de abrir.
-	if err := s.campaignCommands().ArchivePlace(ctx, campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
+	if err := s.campaignCommands().ArchivePlace(ctx, masterOf(t, s, campaign), campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
 		t.Fatalf("arquivar a taverna: %v", err)
 	}
 	myPlace := placeNamed(t, s.campaignReads().Places(ctx, campaign), "Taverna do Javali")
@@ -224,12 +224,12 @@ guardada, aplica um gesto do rascunho e a grava, num comando só.
 func TestBuildingThePlaceStoresTheSceneWithAnIdForTheNewToken(t *testing.T) {
 	s, campaign, session := mesaComTaverna(t)
 	ctx := context.Background()
-	crypt, err := s.campaignCommands().CreatePlace(ctx, campaign, "Cripta de Thwor", "crypt")
+	crypt, err := s.campaignCommands().CreatePlace(ctx, masterOf(t, s, campaign), campaign, "Cripta de Thwor", "crypt")
 	if err != nil {
 		t.Fatalf("criar a cripta: %v", err)
 	}
 
-	if _, err := s.campaignCommands().EditPlace(ctx, campaign, crypt.ID, func(b *board.BoardState) error {
+	if _, err := s.campaignCommands().EditPlace(ctx, masterOf(t, s, campaign), campaign, crypt.ID, func(b *board.BoardState) error {
 		b.Place = "nome que o cliente inventou"
 		b.Tokens = []board.BoardToken{{Label: "Necromante", X: 4, Y: 4, Footprint: 2}}
 		return nil
@@ -262,7 +262,7 @@ func TestAPlaceFromAnotherCampaignCannotBeBuilt(t *testing.T) {
 	s, campaign, _ := mesaComTaverna(t)
 	ctx := context.Background()
 	other := seedCampaign(t, s, seedUser(t, s, "vizinha@t.com"))
-	if err := s.campaignCommands().ArchivePlace(ctx, other, &board.BoardState{Version: 1, Place: "Cripta alheia"}); err != nil {
+	if err := s.campaignCommands().ArchivePlace(ctx, masterOf(t, s, other), other, &board.BoardState{Version: 1, Place: "Cripta alheia"}); err != nil {
 		t.Fatalf("guardar a cena da outra mesa: %v", err)
 	}
 	foreign := s.campaignReads().Places(ctx, other)[0]
@@ -270,7 +270,7 @@ func TestAPlaceFromAnotherCampaignCannotBeBuilt(t *testing.T) {
 	if _, err := s.campaignReads().PlaceScene(ctx, campaign, foreign.ID); err == nil {
 		t.Error("leu a cena de outra crônica")
 	}
-	if _, err := s.campaignCommands().EditPlace(ctx, campaign, foreign.ID, func(*board.BoardState) error { return nil }); err == nil {
+	if _, err := s.campaignCommands().EditPlace(ctx, masterOf(t, s, campaign), campaign, foreign.ID, func(*board.BoardState) error { return nil }); err == nil {
 		t.Error("escreveu na cena de outra crônica")
 	}
 }
@@ -293,12 +293,12 @@ cena guardada, aplica a MESMA função pura que a mesa aplica, e grava de volta.
 func TestEditingThePlaceDraftChangesTheArchiveAndNotTheTable(t *testing.T) {
 	s, campaign, session := mesaComTaverna(t)
 	ctx := context.Background()
-	crypt, err := s.campaignCommands().CreatePlace(ctx, campaign, "Cripta de Thwor", "crypt")
+	crypt, err := s.campaignCommands().CreatePlace(ctx, masterOf(t, s, campaign), campaign, "Cripta de Thwor", "crypt")
 	if err != nil {
 		t.Fatalf("criar a cripta: %v", err)
 	}
 
-	scene, err := s.campaignCommands().EditPlace(ctx, campaign, crypt.ID, func(b *board.BoardState) error {
+	scene, err := s.campaignCommands().EditPlace(ctx, masterOf(t, s, campaign), campaign, crypt.ID, func(b *board.BoardState) error {
 		return board.AddToken(b, board.BoardToken{
 			Label: "Necromante", X: 4, Y: 4, Footprint: 2,
 		}, s.boards.NewID)
@@ -332,17 +332,17 @@ func TestEditingThePlaceDraftChangesTheArchiveAndNotTheTable(t *testing.T) {
 func TestAPlaceDraftGestureThatProducesAnAbsurdCoordinateIsRefused(t *testing.T) {
 	s, campaign, _ := mesaComTaverna(t)
 	ctx := context.Background()
-	crypt, err := s.campaignCommands().CreatePlace(ctx, campaign, "Cripta de Thwor", "crypt")
+	crypt, err := s.campaignCommands().CreatePlace(ctx, masterOf(t, s, campaign), campaign, "Cripta de Thwor", "crypt")
 	if err != nil {
 		t.Fatalf("criar a cripta: %v", err)
 	}
-	if _, err := s.campaignCommands().EditPlace(ctx, campaign, crypt.ID, func(b *board.BoardState) error {
+	if _, err := s.campaignCommands().EditPlace(ctx, masterOf(t, s, campaign), campaign, crypt.ID, func(b *board.BoardState) error {
 		return board.AddToken(b, board.BoardToken{Label: "Porta", X: 3, Y: 3}, s.boards.NewID)
 	}); err != nil {
 		t.Fatalf("semear a peça: %v", err)
 	}
 
-	_, err = s.campaignCommands().EditPlace(ctx, campaign, crypt.ID, func(b *board.BoardState) error {
+	_, err = s.campaignCommands().EditPlace(ctx, masterOf(t, s, campaign), campaign, crypt.ID, func(b *board.BoardState) error {
 		b.Tokens[0].X = 9_000_000
 		return nil
 	})
@@ -366,12 +366,12 @@ func TestThePlaceOpenOnALiveTableRefusesTheDraft(t *testing.T) {
 	ctx := context.Background()
 	// A taverna vai para o acervo E CONTINUA na mesa — que é o estado normal de
 	// uma sessão em andamento, não um arranjo do teste.
-	if err := s.campaignCommands().ArchivePlace(ctx, campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
+	if err := s.campaignCommands().ArchivePlace(ctx, masterOf(t, s, campaign), campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
 		t.Fatalf("guardar a taverna: %v", err)
 	}
 	place := s.campaignReads().Places(ctx, campaign)[0]
 
-	_, err := s.campaignCommands().EditPlace(ctx, campaign, place.ID, func(b *board.BoardState) error {
+	_, err := s.campaignCommands().EditPlace(ctx, masterOf(t, s, campaign), campaign, place.ID, func(b *board.BoardState) error {
 		b.Tokens = nil
 		return nil
 	})
@@ -385,11 +385,11 @@ func TestThePlaceOpenOnALiveTableRefusesTheDraft(t *testing.T) {
 	// CONTROLE: outro lugar, na mesma campanha, é montado sem reclamação. Sem
 	// ele, uma recusa por qualquer outro motivo — id errado, campanha errada —
 	// passaria por "o guarda funcionou".
-	crypt, err := s.campaignCommands().CreatePlace(ctx, campaign, "Cripta de Thwor", "crypt")
+	crypt, err := s.campaignCommands().CreatePlace(ctx, masterOf(t, s, campaign), campaign, "Cripta de Thwor", "crypt")
 	if err != nil {
 		t.Fatalf("criar a cripta: %v", err)
 	}
-	if _, err := s.campaignCommands().EditPlace(ctx, campaign, crypt.ID, func(b *board.BoardState) error {
+	if _, err := s.campaignCommands().EditPlace(ctx, masterOf(t, s, campaign), campaign, crypt.ID, func(b *board.BoardState) error {
 		return nil
 	}); err != nil {
 		t.Fatalf("o lugar que NÃO está na mesa foi recusado: %v", err)
@@ -406,7 +406,7 @@ func TestThePlaceOpenOnALiveTableRefusesTheDraft(t *testing.T) {
 func TestThePlaceOpenBeforeARestartStillRefusesTheDraft(t *testing.T) {
 	s, campaign, session := mesaComTaverna(t)
 	ctx := context.Background()
-	if err := s.campaignCommands().ArchivePlace(ctx, campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
+	if err := s.campaignCommands().ArchivePlace(ctx, masterOf(t, s, campaign), campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
 		t.Fatalf("guardar a taverna: %v", err)
 	}
 	place := s.campaignReads().Places(ctx, campaign)[0]
@@ -414,7 +414,7 @@ func TestThePlaceOpenBeforeARestartStillRefusesTheDraft(t *testing.T) {
 	// já quer dizer que o disco sabe da taverna.
 
 	afterRestart := boards.NewStore(s.gestureTx, boards.NewSnapshots, s.boards.NewID, &events.Bus{})
-	_, err := s.campaignCommands().EditPlace(ctx, campaign, place.ID, func(b *board.BoardState) error {
+	_, err := s.campaignCommands().EditPlace(ctx, masterOf(t, s, campaign), campaign, place.ID, func(b *board.BoardState) error {
 		b.Tokens = nil
 		return nil
 	})
@@ -438,7 +438,7 @@ func TestANewPlaceIsBornEmptyWithTheChosenGround(t *testing.T) {
 	s, campaign, _ := mesaComTaverna(t)
 	ctx := context.Background()
 
-	place, err := s.campaignCommands().CreatePlace(ctx, campaign, "Cripta de Thwor", "crypt")
+	place, err := s.campaignCommands().CreatePlace(ctx, masterOf(t, s, campaign), campaign, "Cripta de Thwor", "crypt")
 	if err != nil {
 		t.Fatalf("criar o lugar: %v", err)
 	}
@@ -463,12 +463,12 @@ func TestANewPlaceIsBornEmptyWithTheChosenGround(t *testing.T) {
 func TestANewPlaceWithAnExistingNameOpensThatOne(t *testing.T) {
 	s, campaign, session := mesaComTaverna(t)
 	ctx := context.Background()
-	if err := s.campaignCommands().ArchivePlace(ctx, campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
+	if err := s.campaignCommands().ArchivePlace(ctx, masterOf(t, s, campaign), campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
 		t.Fatalf("guardar a taverna: %v", err)
 	}
 	saved := s.campaignReads().Places(ctx, campaign)[0]
 
-	place, err := s.campaignCommands().CreatePlace(ctx, campaign, "Taverna do Javali", "crypt")
+	place, err := s.campaignCommands().CreatePlace(ctx, masterOf(t, s, campaign), campaign, "Taverna do Javali", "crypt")
 	if err != nil {
 		t.Fatalf("pedir o lugar de nome repetido: %v", err)
 	}
@@ -494,7 +494,7 @@ func TestAPlaceRefusesAGroundTheStylesheetCannotPaint(t *testing.T) {
 	s, campaign, _ := mesaComTaverna(t)
 	ctx := context.Background()
 
-	place, err := s.campaignCommands().CreatePlace(ctx, campaign, "Cripta do guarda", "pedra")
+	place, err := s.campaignCommands().CreatePlace(ctx, masterOf(t, s, campaign), campaign, "Cripta do guarda", "pedra")
 	if err != nil {
 		t.Fatalf("criar o lugar: %v", err)
 	}
@@ -544,7 +544,7 @@ func TestTheQueueLinkDoesNotCrossIntoTheCampaignArchive(t *testing.T) {
 		t.Fatal("o controle falhou: a peça perdeu o vínculo na própria sessão")
 	}
 
-	if err := s.campaignCommands().ArchivePlace(ctx, campanha, viva); err != nil {
+	if err := s.campaignCommands().ArchivePlace(ctx, masterOf(t, s, campanha), campanha, viva); err != nil {
 		t.Fatalf("arquivar: %v", err)
 	}
 	// E O TABULEIRO VIVO NÃO PODE TER SIDO TOCADO pelo arquivamento: o mestre

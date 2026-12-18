@@ -12,6 +12,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	datastar "github.com/starfederation/datastar-go/datastar"
 
+	"t20engine/app"
 	"t20engine/domain/board"
 	"t20engine/domain/engine"
 )
@@ -254,7 +255,7 @@ func removeOLugar(st Scene, c commandCtx) (*board.BoardState, error) {
 		return nil, fmt.Errorf(
 			"%q está aberta numa aba: encerre a cena antes de apagá-la do acervo", name)
 	}
-	if err := st.campaignCommands.RemovePlace(c.R.Context(), c.CampaignID, id); err != nil {
+	if err := st.campaignCommands.RemovePlace(c.R.Context(), app.Caller{ID: c.User}, c.CampaignID, id); err != nil {
 		return nil, err
 	}
 	return st.deps.Boards().Get(c.R.Context(), c.SessionID, c.BoardID)
@@ -336,7 +337,10 @@ func openBoard(st Scene, c commandCtx) (*board.BoardState, error) {
 // O FECHAR QUE FALHA RECUSA (ALE-375): o DELETE mora dentro do gesto, e uma aba que sumisse da tela
 // com a linha viva no banco voltaria no próximo boot.
 func endBoard(st Scene, c commandCtx) (*board.BoardState, error) {
-	left, err := st.deps.Boards().EndScene(c.R.Context(), c.CampaignID, c.SessionID, c.BoardID, st.campaignCommands.ArchivePlace)
+	archive := func(ctx context.Context, campaignID int64, scene *board.BoardState) error {
+		return st.campaignCommands.ArchivePlace(ctx, app.Caller{ID: c.User}, campaignID, scene)
+	}
+	left, err := st.deps.Boards().EndScene(c.R.Context(), c.CampaignID, c.SessionID, c.BoardID, archive)
 	if err != nil {
 		return nil, err
 	}
