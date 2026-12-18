@@ -142,7 +142,7 @@ func (cmds Commands) saveTableImprovement(ctx context.Context, who app.Caller, c
 // improvementExists recusa a melhoria que não está na campanha REFEITA: ela foi apagada em outra aba depois que
 // esta tela abriu.
 func (cmds Commands) improvementExists(ctx context.Context, campaignID int64, improvementID string) error {
-	state, err := loadCampaignState(ctx, cmds.gestureTx.Queries(ctx), campaignID)
+	state, err := campaignRecorder.Load(ctx, cmds.gestureTx.Queries(ctx), campaignID)
 	if err != nil {
 		return err
 	}

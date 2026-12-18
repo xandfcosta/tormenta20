@@ -55,7 +55,7 @@ func (f SpellMemorized) rowChanges(int64) []db.RowChange {
 //
 //	id, err := sheet.LearnSpell(ctx, q, characterID, "bola-de-fogo")
 func LearnSpell(ctx context.Context, q *sqlcgen.Queries, characterID int64, catalogID string) (int64, error) {
-	state, err := loadCharacterState(ctx, q, characterID)
+	state, err := sheetRecorder.Load(ctx, q, characterID)
 	if err != nil {
 		return 0, err
 	}
@@ -74,7 +74,7 @@ func LearnSpell(ctx context.Context, q *sqlcgen.Queries, characterID int64, cata
 
 // ForgetSpell tira a magia `catalogID` do grimório. A que não está lá não tem o que esquecer.
 func ForgetSpell(ctx context.Context, q *sqlcgen.Queries, characterID int64, catalogID string) error {
-	state, err := loadCharacterState(ctx, q, characterID)
+	state, err := sheetRecorder.Load(ctx, q, characterID)
 	if err != nil {
 		return err
 	}

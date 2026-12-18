@@ -17,16 +17,35 @@ import (
 // A AUTORIZAÇÃO não: quem é o dono continua sendo perguntado ao `session.Access`, a trava única da campanha e da
 // sessão. Ela roda dentro da mesma transação, e a projeção que ela lê muda junto do fato.
 
-// portraitEvery é de quantos em quantos fatos a campanha ganha um retrato. É o mesmo intervalo da ficha: a
-// campanha muda bem menos, e o retrato dela, com as cenas dos lugares, é o maior dos dois.
-const portraitEvery = 50
+// campaignRecorder é o registro da linha do tempo da campanha (`journal.Recorder`): o que é só da campanha — como
+// ela começa, como se lê, se aplica e se projeta um fato dela — e o resto é o mesmo da ficha.
+var campaignRecorder = journal.Recorder[*CampaignState]{
+	What:       "a campanha",
+	StartedBy:  "a abertura ou a gênese do boot",
+	Timeline:   journal.CampaignTimeline,
+	StartKinds: wholeCampaignFactKinds,
+	New:        func() *CampaignState { return &CampaignState{} },
+	Decode:     DecodeCampaignFact,
+	Apply:      ApplyCampaignFact,
+	Project:    projectCampaignFact,
+	Portrait:   func(s *CampaignState) journal.Fact { return CampaignPortrait{Rows: s.Snapshot()} },
+}
 
-// CampaignState é a campanha refeita da linha do tempo. `Position` é o último fato que a campanha do comando já
-// tem: é por ela que o retrato sabe quando sai.
+// CampaignState é a campanha refeita da linha do tempo.
 type CampaignState struct {
-	ID       int64
-	Position int64
+	ID int64
 	db.RowState
+}
+
+// projectCampaignFact grava nas tabelas da campanha o fato que muda linhas, pela transação do comando.
+func projectCampaignFact(ctx context.Context, tx sqlcgen.DBTX, campaignID int64, fact journal.Fact,
+	recordedAt string,
+) error {
+	changed, projects := fact.(campaignFact)
+	if !projects {
+		return nil
+	}
+	return db.CampaignRows.Write(ctx, tx, changed.rowChanges(campaignID, recordedAt)...)
 }
 
 // ApplyCampaignFact aplica à campanha refeita um fato gravado em `recordedAt`, pelas mesmas mudanças de linha que
@@ -63,51 +82,6 @@ func (s *CampaignState) idFromStart() error {
 		return nil
 	}
 	return fmt.Errorf("o começo da campanha não tem a linha de campaigns")
-}
-
-// rebuiltCampaignKey é a chave da campanha refeita que o comando guarda (`journal.KeepInGesture`).
-type rebuiltCampaignKey int64
-
-// loadCampaignState é a campanha refeita da linha do tempo, uma vez por comando: todo decisor do comando age sobre
-// a que o primeiro refez, que o funil (`appendToCampaign`) mantém em dia a cada fato gravado.
-func loadCampaignState(ctx context.Context, q *sqlcgen.Queries, campaignID int64) (*CampaignState, error) {
-	if state, kept := journal.KeptInGesture[*CampaignState](ctx, rebuiltCampaignKey(campaignID)); kept {
-		return state, nil
-	}
-	recorded, err := journal.TimelineFromLastStart(ctx, q, journal.CampaignTimeline(campaignID),
-		wholeCampaignFactKinds...)
-	if err != nil {
-		return nil, err
-	}
-	if len(recorded) == 0 {
-		return nil, fmt.Errorf("a campanha %d não tem linha do tempo para o comando refazer; ela começa ao abrir, "+
-			"ou na gênese do boot", campaignID)
-	}
-	state := &CampaignState{}
-	for _, fact := range recorded {
-		decoded, err := DecodeCampaignFact(fact.Kind, fact.Payload)
-		if err != nil {
-			return nil, fmt.Errorf("refazer a campanha %d: %w", campaignID, err)
-		}
-		if err := ApplyCampaignFact(state, decoded, fact.RecordedAt); err != nil {
-			return nil, fmt.Errorf("refazer a campanha %d no fato %d (%s): %w", campaignID, fact.Position,
-				fact.Kind, err)
-		}
-		state.Position = fact.Position
-	}
-	journal.KeepInGesture(ctx, rebuiltCampaignKey(campaignID), state)
-	return state, nil
-}
-
-// follow aplica à campanha os fatos que o comando acabou de gravar, para o resto do comando decidir sobre ela.
-func (s *CampaignState) follow(recordedAt string, facts ...journal.Fact) error {
-	for _, fact := range facts {
-		if err := ApplyCampaignFact(s, fact, recordedAt); err != nil {
-			return fmt.Errorf("seguir o fato %s na campanha %d: %w", fact.FactKind(), s.ID, err)
-		}
-		s.Position++
-	}
-	return nil
 }
 
 // campaign é a linha da campanha: o dono e o convite que vale.

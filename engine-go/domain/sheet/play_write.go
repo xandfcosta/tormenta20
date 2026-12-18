@@ -15,7 +15,7 @@ import (
 //
 //	sheet.TurnConditionalOn(ctx, q, id, engine.FlagGroupID("estilo-de-duas-armas"))
 func TurnConditionalOn(ctx context.Context, q *sqlcgen.Queries, characterID int64, key string) error {
-	state, err := loadCharacterState(ctx, q, characterID)
+	state, err := sheetRecorder.Load(ctx, q, characterID)
 	if err != nil {
 		return err
 	}
@@ -28,7 +28,7 @@ func TurnConditionalOn(ctx context.Context, q *sqlcgen.Queries, characterID int6
 
 // TurnConditionalOff desliga o situacional `key` da ficha.
 func TurnConditionalOff(ctx context.Context, q *sqlcgen.Queries, characterID int64, key string) error {
-	state, err := loadCharacterState(ctx, q, characterID)
+	state, err := sheetRecorder.Load(ctx, q, characterID)
 	if err != nil {
 		return err
 	}
@@ -46,7 +46,7 @@ func TurnConditionalOff(ctx context.Context, q *sqlcgen.Queries, characterID int
 func ExpireConditionals(
 	ctx context.Context, q *sqlcgen.Queries, characterID int64, catalogs *engine.Catalogs, ends ...string,
 ) error {
-	state, err := loadCharacterState(ctx, q, characterID)
+	state, err := sheetRecorder.Load(ctx, q, characterID)
 	if err != nil {
 		return err
 	}
@@ -70,7 +70,7 @@ func ExpireConditionals(
 
 // UsePower conta um uso do poder na duração `scope`.
 func UsePower(ctx context.Context, q *sqlcgen.Queries, characterID int64, powerID, scope string) error {
-	state, err := loadCharacterState(ctx, q, characterID)
+	state, err := sheetRecorder.Load(ctx, q, characterID)
 	if err != nil {
 		return err
 	}
@@ -89,7 +89,7 @@ func UsePower(ctx context.Context, q *sqlcgen.Queries, characterID int64, powerI
 
 // ResetPowerUses zera as contas de uso da duração `scope`, que acabou.
 func ResetPowerUses(ctx context.Context, q *sqlcgen.Queries, characterID int64, scope string) error {
-	state, err := loadCharacterState(ctx, q, characterID)
+	state, err := sheetRecorder.Load(ctx, q, characterID)
 	if err != nil {
 		return err
 	}
@@ -117,7 +117,7 @@ func EnterStance(ctx context.Context, q *sqlcgen.Queries, characterID int64, pow
 // LeaveStance encerra a postura e desliga o situacional dela. A postura que não está em pé, com o situacional
 // desligado, não tem o que encerrar.
 func LeaveStance(ctx context.Context, q *sqlcgen.Queries, characterID int64, powerID string) error {
-	state, err := loadCharacterState(ctx, q, characterID)
+	state, err := sheetRecorder.Load(ctx, q, characterID)
 	if err != nil {
 		return err
 	}
@@ -137,7 +137,7 @@ func LeaveStance(ctx context.Context, q *sqlcgen.Queries, characterID int64, pow
 
 // DropStances derruba as posturas em pé, com os situacionais delas: o fim da cena e o descanso.
 func DropStances(ctx context.Context, q *sqlcgen.Queries, characterID int64) error {
-	state, err := loadCharacterState(ctx, q, characterID)
+	state, err := sheetRecorder.Load(ctx, q, characterID)
 	if err != nil {
 		return err
 	}

@@ -13,72 +13,11 @@ import (
 // fato sairia num commit e a projeção em outro; e a campanha sem linha do tempo também, porque toda campanha começa
 // ao abrir ou, se é de antes do diário, na gênese do boot.
 func recordCampaignFacts(ctx context.Context, q *sqlcgen.Queries, campaignID int64, facts ...campaignFact) error {
-	if len(facts) == 0 {
-		return nil
-	}
-	noTimeline := func() (journal.Fact, error) {
-		return nil, fmt.Errorf("a campanha %d não tem linha do tempo, e o fato %s só se grava depois de ela abrir "+
-			"ou da gênese do boot", campaignID, facts[0].FactKind())
-	}
 	recorded := make([]journal.Fact, len(facts))
 	for i, fact := range facts {
 		recorded[i] = fact
 	}
-	return appendToCampaign(ctx, q, campaignID, noTimeline, recorded...)
-}
-
-// appendToCampaign é a ÚNICA gravação na linha do tempo da campanha, como o funil da ficha: grava os fatos, projeta
-// nas tabelas os que mudam linhas, aplica cada um à campanha que o comando guardou e, ao cruzar um múltiplo do
-// `portraitEvery`, grava o retrato, que sai da campanha REFEITA e não das tabelas.
-func appendToCampaign(
-	ctx context.Context, q *sqlcgen.Queries, campaignID int64, onEmpty func() (journal.Fact, error),
-	facts ...journal.Fact,
-) error {
-	conn, open := journal.OpenTx(ctx)
-	if !open {
-		return fmt.Errorf("o fato %s da campanha %d pede um comando aberto (journal.GestureTx.Do)",
-			facts[0].FactKind(), campaignID)
-	}
-	timeline := journal.CampaignTimeline(campaignID)
-	state, kept := journal.KeptInGesture[*CampaignState](ctx, rebuiltCampaignKey(campaignID))
-	before := int64(0)
-	if kept {
-		before = state.Position
-	} else {
-		var err error
-		if before, err = journal.FactsIn(ctx, q, timeline); err != nil {
-			return err
-		}
-	}
-	recordedAt, err := journal.Append(ctx, q, timeline, onEmpty, facts...)
-	if err != nil {
-		return err
-	}
-	for _, fact := range facts {
-		changed, projects := fact.(campaignFact)
-		if !projects {
-			continue
-		}
-		if err := db.CampaignRows.Write(ctx, conn, changed.rowChanges(campaignID, recordedAt)...); err != nil {
-			return fmt.Errorf("projetar o fato %s na campanha %d: %w", fact.FactKind(), campaignID, err)
-		}
-	}
-	if kept {
-		if err := state.follow(recordedAt, facts...); err != nil {
-			return err
-		}
-	}
-	if (before+int64(len(facts)))/portraitEvery == before/portraitEvery {
-		return nil
-	}
-	if state, err = loadCampaignState(ctx, q, campaignID); err != nil {
-		return err
-	}
-	portrait := CampaignPortrait{Rows: state.Snapshot()}
-	if recordedAt, err = journal.Append(ctx, q, timeline, onEmpty, portrait); err != nil {
-		return err
-	}
-	return state.follow(recordedAt, portrait)
+	return campaignRecorder.Record(ctx, q, campaignID, recorded...)
 }
 
 // RecordMissingGeneses grava a gênese de toda campanha que ainda não tem linha do tempo — as de antes do diário —,
@@ -111,24 +50,20 @@ func RecordCampaignGenesis(ctx context.Context, q *sqlcgen.Queries, campaignID i
 	return recordTheStart(ctx, q, campaignID, func(rows []db.Row) journal.Fact { return CampaignGenesis{Rows: rows} })
 }
 
+// recordTheStart grava o primeiro fato da campanha, com a campanha inteira lida das tabelas pela transação do
+// comando.
 func recordTheStart(
 	ctx context.Context, q *sqlcgen.Queries, campaignID int64, start func([]db.Row) journal.Fact,
 ) error {
-	recorded, err := journal.FactsIn(ctx, q, journal.CampaignTimeline(campaignID))
-	if err != nil {
-		return err
-	}
-	if recorded != 0 {
-		return fmt.Errorf("a campanha %d já tem %d fatos, e a abertura ou a gênese só se grava como o primeiro",
-			campaignID, recorded)
-	}
-	conn, open := journal.OpenTx(ctx)
-	if !open {
-		return fmt.Errorf("o começo da campanha %d pede um comando aberto (journal.GestureTx.Do)", campaignID)
-	}
-	rows, err := db.CampaignRows.Rows(ctx, conn, campaignID)
-	if err != nil {
-		return err
-	}
-	return appendToCampaign(ctx, q, campaignID, func() (journal.Fact, error) { return start(rows), nil })
+	return campaignRecorder.Start(ctx, q, campaignID, func() (journal.Fact, error) {
+		conn, open := journal.OpenTx(ctx)
+		if !open {
+			return nil, fmt.Errorf("o começo da campanha %d pede um comando aberto (journal.GestureTx.Do)", campaignID)
+		}
+		rows, err := db.CampaignRows.Rows(ctx, conn, campaignID)
+		if err != nil {
+			return nil, err
+		}
+		return start(rows), nil
+	})
 }

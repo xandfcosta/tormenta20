@@ -167,7 +167,7 @@ func EnterClass(ctx context.Context, q *sqlcgen.Queries, characterID int64, clas
 
 // LeaveClass tira a classe `class`, que está no 1º nível, e põe a ficha no nível `level`.
 func LeaveClass(ctx context.Context, q *sqlcgen.Queries, characterID int64, class string, level int64) error {
-	state, err := loadCharacterState(ctx, q, characterID)
+	state, err := sheetRecorder.Load(ctx, q, characterID)
 	if err != nil {
 		return err
 	}
@@ -181,7 +181,7 @@ func LeaveClass(ctx context.Context, q *sqlcgen.Queries, characterID int64, clas
 // SetClassLevel leva a classe `class` do nível `from` ao `to` — os níveis que saem são os últimos —, e a ficha ao
 // nível `level`.
 func SetClassLevel(ctx context.Context, q *sqlcgen.Queries, characterID int64, class string, from, to, level int64) error {
-	state, err := loadCharacterState(ctx, q, characterID)
+	state, err := sheetRecorder.Load(ctx, q, characterID)
 	if err != nil {
 		return err
 	}

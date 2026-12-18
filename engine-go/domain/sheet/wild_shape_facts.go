@@ -83,7 +83,7 @@ func TakeWildShape(ctx context.Context, q *sqlcgen.Queries, characterID int64, s
 
 // LeaveWildShape volta o druida ao normal. Fora da forma, não há o que desfazer.
 func LeaveWildShape(ctx context.Context, q *sqlcgen.Queries, characterID int64) error {
-	state, err := loadCharacterState(ctx, q, characterID)
+	state, err := sheetRecorder.Load(ctx, q, characterID)
 	if err != nil {
 		return err
 	}

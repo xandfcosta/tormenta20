@@ -154,7 +154,7 @@ func (cmds Commands) RemoveTableRule(ctx context.Context, who app.Caller, campai
 // storedRule é a regra na campanha REFEITA; a que não está nela foi apagada em outra aba depois que esta tela
 // abriu, e a recusa diz isso.
 func (cmds Commands) storedRule(ctx context.Context, campaignID int64, ruleID string) (sqlcgen.CampaignRule, error) {
-	state, err := loadCampaignState(ctx, cmds.gestureTx.Queries(ctx), campaignID)
+	state, err := campaignRecorder.Load(ctx, cmds.gestureTx.Queries(ctx), campaignID)
 	if err != nil {
 		return sqlcgen.CampaignRule{}, err
 	}
@@ -213,7 +213,7 @@ func (cmds Commands) characterSitsAt(ctx context.Context, campaignID, characterI
 	if characterID == 0 {
 		return TableRuleRefusal{Reason: "Escolha o personagem a quem ela vale."}
 	}
-	state, err := loadCampaignState(ctx, cmds.gestureTx.Queries(ctx), campaignID)
+	state, err := campaignRecorder.Load(ctx, cmds.gestureTx.Queries(ctx), campaignID)
 	if err != nil {
 		return err
 	}

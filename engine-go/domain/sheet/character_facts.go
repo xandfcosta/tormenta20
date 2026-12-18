@@ -242,11 +242,9 @@ func DecodeCharacterFact(kind string, payload json.RawMessage) (any, error) {
 }
 
 // CharacterState é a ficha refeita da linha do tempo: as linhas de cada tabela, pela chave, como o `db.RowState`
-// as guarda. `Position` é o último fato que a ficha do gesto já tem (`loadCharacterState`, `follow`): é por ela que
-// o retrato sabe quando sai. Quem refaz por outro caminho não precisa dela.
+// as guarda.
 type CharacterState struct {
-	ID       int64
-	Position int64
+	ID int64
 	db.RowState
 }
 

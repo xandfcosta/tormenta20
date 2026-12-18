@@ -197,7 +197,7 @@ func LoadRebuilt(ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, 
 func rebuiltSheetOf(
 	ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, characterID int64,
 ) (*CharacterState, CharacterDTO, error) {
-	state, err := loadCharacterState(ctx, q, characterID)
+	state, err := sheetRecorder.Load(ctx, q, characterID)
 	if err != nil {
 		return nil, CharacterDTO{}, err
 	}

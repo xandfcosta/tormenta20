@@ -117,7 +117,7 @@ func (cmds Commands) npcInCast(ctx context.Context, who app.Caller, campaignID, 
 	if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
 		return sqlcgen.CampaignCreature{}, err
 	}
-	state, err := loadCampaignState(ctx, cmds.gestureTx.Queries(ctx), campaignID)
+	state, err := campaignRecorder.Load(ctx, cmds.gestureTx.Queries(ctx), campaignID)
 	if err != nil {
 		return sqlcgen.CampaignCreature{}, err
 	}

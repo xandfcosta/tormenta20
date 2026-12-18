@@ -53,7 +53,7 @@ func (cmds Commands) ArchivePlace(ctx context.Context, campaignID int64, state *
 	}
 	err = cmds.gestureTx.Do(ctx, "guardar o lugar", func(ctx context.Context) error {
 		q := cmds.gestureTx.Queries(ctx)
-		campaign, err := loadCampaignState(ctx, q, campaignID)
+		campaign, err := campaignRecorder.Load(ctx, q, campaignID)
 		if err != nil {
 			return err
 		}
@@ -116,7 +116,7 @@ func (cmds Commands) CreatePlace(ctx context.Context, campaignID int64, name, te
 	created := false
 	err = cmds.gestureTx.Do(ctx, "criar o lugar", func(ctx context.Context) error {
 		q := cmds.gestureTx.Queries(ctx)
-		campaign, err := loadCampaignState(ctx, q, campaignID)
+		campaign, err := campaignRecorder.Load(ctx, q, campaignID)
 		if err != nil {
 			return err
 		}
@@ -162,7 +162,7 @@ func (cmds Commands) EditPlace(
 ) (*board.BoardState, error) {
 	var scene *board.BoardState
 	err := cmds.gestureTx.Do(ctx, "montar o lugar", func(ctx context.Context) error {
-		campaign, err := loadCampaignState(ctx, cmds.gestureTx.Queries(ctx), campaignID)
+		campaign, err := campaignRecorder.Load(ctx, cmds.gestureTx.Queries(ctx), campaignID)
 		if err != nil {
 			return err
 		}
@@ -199,7 +199,7 @@ func (cmds Commands) EditPlace(
 // cena chegasse à mesa.
 func (cmds Commands) savePlaceScene(ctx context.Context, campaignID, placeID int64, scene *board.BoardState) error {
 	q := cmds.gestureTx.Queries(ctx)
-	campaign, err := loadCampaignState(ctx, q, campaignID)
+	campaign, err := campaignRecorder.Load(ctx, q, campaignID)
 	if err != nil {
 		return err
 	}
@@ -265,7 +265,7 @@ func sanitizeScene(scene *board.BoardState, newID func() string) error {
 func (cmds Commands) RemovePlace(ctx context.Context, campaignID, placeID int64) error {
 	err := cmds.gestureTx.Do(ctx, "apagar o lugar", func(ctx context.Context) error {
 		q := cmds.gestureTx.Queries(ctx)
-		campaign, err := loadCampaignState(ctx, q, campaignID)
+		campaign, err := campaignRecorder.Load(ctx, q, campaignID)
 		if err != nil {
 			return err
 		}

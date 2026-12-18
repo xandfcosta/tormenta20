@@ -144,7 +144,7 @@ func SpendDose(ctx context.Context, q *sqlcgen.Queries, weaponID int64, catalogI
 	if err != nil || !found {
 		return false, err
 	}
-	state, err := loadCharacterState(ctx, q, owner)
+	state, err := sheetRecorder.Load(ctx, q, owner)
 	if err != nil {
 		return false, err
 	}
@@ -168,7 +168,7 @@ func ReturnDose(ctx context.Context, q *sqlcgen.Queries, weaponID int64, catalog
 	if err != nil || !found {
 		return err
 	}
-	state, err := loadCharacterState(ctx, q, owner)
+	state, err := sheetRecorder.Load(ctx, q, owner)
 	if err != nil {
 		return err
 	}
@@ -209,7 +209,7 @@ func itemSheetOf(ctx context.Context, q *sqlcgen.Queries, itemID int64) (*Charac
 	if !found {
 		return nil, fmt.Errorf("o item %d não está em ficha nenhuma", itemID)
 	}
-	return loadCharacterState(ctx, q, owner)
+	return sheetRecorder.Load(ctx, q, owner)
 }
 
 // itemOwnerOf é a ficha de quem o item é, pelo índice das tabelas: é o que diz em que linha do tempo o fato mora.
