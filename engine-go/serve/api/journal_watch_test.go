@@ -46,17 +46,18 @@ var journaledProjections = map[string]journaledProjection{
 	"open_boards": {column: "state", birthsAndDeaths: true},
 }
 
-// rowsProjection é a FICHA, que não é um JSON numa coluna: são as linhas de várias tabelas, e qualquer coluna
-// delas, nascendo ou morrendo, muda o personagem. A que nasce também deve fato, como a aba.
+// rowsProjection é a FICHA e a CAMPANHA, que não são um JSON numa coluna: são as linhas de várias tabelas, e
+// qualquer coluna delas, nascendo ou morrendo, muda o personagem ou a campanha. A que nasce também deve fato, como
+// a aba.
 var rowsProjection = journaledProjection{birthsAndDeaths: true}
 
-// projectionOf é a projeção do diário numa tabela. A ficha é a família de linhas `db.SheetRows`, a mesma que diz
-// as tabelas da gênese do personagem.
+// projectionOf é a projeção do diário numa tabela. A ficha e a campanha são as famílias de linhas
+// (`db.SheetRows`, `db.CampaignRows`), as mesmas que dizem as tabelas da gênese de cada uma.
 func projectionOf(table string) (journaledProjection, bool) {
 	if projection, journaled := journaledProjections[table]; journaled {
 		return projection, true
 	}
-	if db.SheetRows.Owns(table) {
+	if db.SheetRows.Owns(table) || db.CampaignRows.Owns(table) {
 		return rowsProjection, true
 	}
 	return journaledProjection{}, false
