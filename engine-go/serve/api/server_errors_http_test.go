@@ -34,7 +34,7 @@ func TestACampaignThatFailsToOpenLogsTheCause(t *testing.T) {
 			if err != nil {
 				t.Fatalf("ler o usuário %d: %v", owner, err)
 			}
-			token, err := s.accountGate().SignSession(user)
+			token, err := s.accountReads().SignSession(user)
 			if err != nil {
 				t.Fatalf("assinar a sessão: %v", err)
 			}

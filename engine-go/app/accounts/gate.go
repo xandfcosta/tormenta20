@@ -55,14 +55,28 @@ const bcryptCost = 12
 
 const sessionTTL = 7 * 24 * time.Hour
 
-// Gate é a PORTA: entrar, cadastrar-se, e a sessão que sai disso.
-type Gate struct {
+// Commands são os comandos das contas: cadastrar, cunhar e derrubar convite, redefinir a senha, apagar e
+// restaurar. Cada um roda numa transação (`journal.GestureTx.Do`) e lê dentro dela o que decide.
+//
+// As contas não têm fato (ADR 0004): o hash da senha e o token do convite não se apagam do diário.
+type Commands struct {
 	gestureTx journal.GestureTx
 	cfg       config.Config
 }
 
-func NewGate(gestureTx journal.GestureTx, cfg config.Config) Gate {
-	return Gate{gestureTx: gestureTx, cfg: cfg}
+func NewCommands(gestureTx journal.GestureTx, cfg config.Config) Commands {
+	return Commands{gestureTx: gestureTx, cfg: cfg}
+}
+
+// Reads são as leituras das contas: entrar, o convite aberto, o dono do link de redefinição, e a sessão que sai de
+// entrar. Elas leem pelo pool de leitura, fora de comando.
+type Reads struct {
+	gestureTx journal.GestureTx
+	cfg       config.Config
+}
+
+func NewReads(gestureTx journal.GestureTx, cfg config.Config) Reads {
+	return Reads{gestureTx: gestureTx, cfg: cfg}
 }
 
 // SessionTTL é quanto dura a sessão, para quem monta o biscoito.
@@ -71,15 +85,15 @@ func NewGate(gestureTx journal.GestureTx, cfg config.Config) Gate {
 // responde HTTP —, mas quanto ele dura é a mesma decisão que assina o token.
 // Dois números separados divergiriam, e o sintoma seria uma sessão que o
 // navegador esquece antes de o servidor recusar.
-func (g Gate) SessionTTL() time.Duration { return sessionTTL }
+func (r Reads) SessionTTL() time.Duration { return sessionTTL }
 
 // Authenticate é a REGRA por trás do login.
 //
 // Os DOIS caminhos respondem o mesmo erro. Rodar a comparação do bcrypt mesmo
 // com e-mail desconhecido seria o próximo degrau: hoje ela não roda, e isso é
 // um oráculo de tempo.
-func (g Gate) Authenticate(ctx context.Context, email, password string) (sqlcgen.User, error) {
-	user, err := g.gestureTx.Queries(ctx).ActiveUserByEmail(ctx, wire.NormalizeEmail(email))
+func (r Reads) Authenticate(ctx context.Context, email, password string) (sqlcgen.User, error) {
+	user, err := r.gestureTx.Queries(ctx).ActiveUserByEmail(ctx, wire.NormalizeEmail(email))
 	if err != nil {
 		return sqlcgen.User{}, ErrBadCredentials
 	}
@@ -91,7 +105,7 @@ func (g Gate) Authenticate(ctx context.Context, email, password string) (sqlcgen
 
 // Register é a REGRA por trás do cadastro: resolve o convite que este endereço
 // tem de apresentar, gera o hash e escreve a linha.
-func (g Gate) Register(ctx context.Context, body account.RegisterBody) (sqlcgen.User, error) {
+func (c Commands) Register(ctx context.Context, body account.RegisterBody) (sqlcgen.User, error) {
 	// A NORMALIZAÇÃO é da regra, e não de quem a chama: uma garantia que mora no
 	// transporte é uma garantia que o próximo transporte esquece. O `IsAdmin` do
 	// `ADMIN_EMAILS` já compara normalizado, então um chamador que esquecesse a
@@ -99,7 +113,7 @@ func (g Gate) Register(ctx context.Context, body account.RegisterBody) (sqlcgen.
 	// com `dono@` e com direito a dispensar convite: dois administradores onde
 	// só cabe um. É idempotente para quem já normaliza.
 	body.Email = wire.NormalizeEmail(body.Email)
-	invite, err := g.registrationInvite(ctx, body.Email, body.InviteToken)
+	invite, err := c.registrationInvite(ctx, body.Email, body.InviteToken)
 	if err != nil {
 		return sqlcgen.User{}, err
 	}
@@ -108,7 +122,7 @@ func (g Gate) Register(ctx context.Context, body account.RegisterBody) (sqlcgen.
 		return sqlcgen.User{}, fmt.Errorf("gerar o hash da senha: %w", err)
 	}
 	now := dbvalue.NowISO()
-	return g.createUser(ctx, sqlcgen.CreateUserParams{
+	return c.createUser(ctx, sqlcgen.CreateUserParams{
 		Email:        body.Email,
 		Name:         dbvalue.NullString(body.Name),
 		Passwordhash: string(hash),
@@ -126,14 +140,14 @@ func (g Gate) Register(ctx context.Context, body account.RegisterBody) (sqlcgen.
 //
 // Derrubar é a metade que protege: o link serve para várias contas, então gerar
 // outro é como se corta quem ainda tem o endereço antigo na mão.
-func (g Gate) RotateInvite(ctx context.Context, createdBy int64) (sqlcgen.AccountInviteLink, error) {
+func (c Commands) RotateInvite(ctx context.Context, createdBy int64) (sqlcgen.AccountInviteLink, error) {
 	token, err := secret.Token()
 	if err != nil {
 		return sqlcgen.AccountInviteLink{}, err
 	}
 	var invite sqlcgen.AccountInviteLink
-	err = g.gestureTx.Do(ctx, "cunhar o convite", func(ctx context.Context) error {
-		q := g.gestureTx.Queries(ctx)
+	err = c.gestureTx.Do(ctx, "cunhar o convite", func(ctx context.Context) error {
+		q := c.gestureTx.Queries(ctx)
 		now := time.Now()
 		if err := q.RevokeOpenAccountInvites(ctx, sql.NullString{String: dbvalue.IsoAt(now), Valid: true}); err != nil {
 			return fmt.Errorf("derrubar os convites abertos: %w", err)
@@ -161,8 +175,8 @@ func (g Gate) RotateInvite(ctx context.Context, createdBy int64) (sqlcgen.Accoun
 // Vazio é estado NORMAL: o diálogo oferece gerar um. Pode haver mais de um aberto
 // só entre os convites anteriores à regra de um link por vez, e a administração
 // lista todos para revogar.
-func (g Gate) OpenInviteToken(ctx context.Context) (string, error) {
-	open, err := g.gestureTx.Queries(ctx).ListOpenAccountInvites(ctx, dbvalue.NowISO())
+func (r Reads) OpenInviteToken(ctx context.Context) (string, error) {
+	open, err := r.gestureTx.Queries(ctx).ListOpenAccountInvites(ctx, dbvalue.NowISO())
 	if err != nil {
 		return "", fmt.Errorf("ler os convites abertos: %w", err)
 	}
@@ -177,17 +191,19 @@ var ErrInviteNotOpen = errors.New("o convite não está mais aberto")
 
 // RevokeInvite derruba um convite aberto: quem já recebeu o link deixa de conseguir
 // entrar por ele. A linha fica, porque ela sustenta o registro de quem entrou.
-func (g Gate) RevokeInvite(ctx context.Context, id int64) error {
-	revoked, err := g.gestureTx.QueriesOutsideCommand(ctx).RevokeAccountInvite(ctx, sqlcgen.RevokeAccountInviteParams{
-		Now: sql.NullString{String: dbvalue.NowISO(), Valid: true}, ID: id,
+func (c Commands) RevokeInvite(ctx context.Context, id int64) error {
+	return c.gestureTx.Do(ctx, "revogar o convite", func(ctx context.Context) error {
+		revoked, err := c.gestureTx.Queries(ctx).RevokeAccountInvite(ctx, sqlcgen.RevokeAccountInviteParams{
+			Now: sql.NullString{String: dbvalue.NowISO(), Valid: true}, ID: id,
+		})
+		if err != nil {
+			return fmt.Errorf("revogar o convite %d: %w", id, err)
+		}
+		if revoked == 0 {
+			return ErrInviteNotOpen
+		}
+		return nil
 	})
-	if err != nil {
-		return err
-	}
-	if revoked == 0 {
-		return ErrInviteNotOpen
-	}
-	return nil
 }
 
 // registrationInvite resolve o convite que este cadastro tem de apresentar.
@@ -195,27 +211,22 @@ func (g Gate) RevokeInvite(ctx context.Context, id int64) error {
 // Os endereços do `ADMIN_EMAILS` são a exceção, e a única: o dono precisa
 // conseguir criar a própria conta numa máquina nova, e "quem se cadastra
 // primeiro ganha a coroa" entregaria isso a quem abrisse a página antes.
-func (g Gate) registrationInvite(
+func (c Commands) registrationInvite(
 	ctx context.Context, email, token string,
 ) (*sqlcgen.AccountInviteLink, error) {
-	if g.cfg.IsAdmin(email) {
+	if c.cfg.IsAdmin(email) {
 		return nil, nil
 	}
-	invite, ok := g.usableInvite(ctx, token)
+	invite, ok := usableInviteIn(ctx, c.gestureTx.Queries(ctx), token)
 	if !ok {
 		return nil, ErrBadInvite
 	}
 	return &invite, nil
 }
 
-// usableInvite carrega um convite que ainda abre conta: ele existe, ninguém o
-// revogou, e não venceu.
-func (g Gate) usableInvite(ctx context.Context, token string) (sqlcgen.AccountInviteLink, bool) {
-	return usableInviteIn(ctx, g.gestureTx.Queries(ctx), token)
-}
-
-// usableInviteIn é a mesma pergunta feita por quem a faz: o portão, fora de transação, ou a transação do
-// cadastro, que a refaz (ver `createUser`).
+// usableInviteIn carrega um convite que ainda abre conta: ele existe, ninguém o revogou, e não venceu. `q` é o
+// caderno de quem pergunta: a leitura de antes do bcrypt, ou a transação do cadastro, que a refaz (ver
+// `createUser`).
 func usableInviteIn(ctx context.Context, q *sqlcgen.Queries, token string) (sqlcgen.AccountInviteLink, bool) {
 	if token == "" {
 		return sqlcgen.AccountInviteLink{}, false
@@ -240,12 +251,12 @@ func usableInviteIn(ctx context.Context, q *sqlcgen.Queries, token string) (sqlc
 // conta nasceria pelo link revogado. Com o `_txlock=immediate`, a releitura e a gravação não se separam.
 //
 // `invite` é nulo quando um endereço de `ADMIN_EMAILS` cria a própria conta.
-func (g Gate) createUser(
+func (c Commands) createUser(
 	ctx context.Context, params sqlcgen.CreateUserParams, invite *sqlcgen.AccountInviteLink,
 ) (sqlcgen.User, error) {
 	var user sqlcgen.User
-	err := g.gestureTx.Do(ctx, "cadastrar a conta", func(ctx context.Context) error {
-		q := g.gestureTx.Queries(ctx)
+	err := c.gestureTx.Do(ctx, "cadastrar a conta", func(ctx context.Context) error {
+		q := c.gestureTx.Queries(ctx)
 		if invite != nil {
 			if _, stillOpen := usableInviteIn(ctx, q, invite.Token); !stillOpen {
 				return ErrBadInvite
@@ -282,14 +293,14 @@ func (g Gate) createUser(
 //
 // O `sub` é um NÚMERO e não uma string, que é a forma que o `UserOfSession`
 // espera.
-func (g Gate) SignSession(user sqlcgen.User) (string, error) {
+func (r Reads) SignSession(user sqlcgen.User) (string, error) {
 	claims := jwt.MapClaims{
 		"sub":   user.ID,
 		"email": user.Email,
 		"iat":   time.Now().Unix(),
-		"exp":   time.Now().Add(parseExpiry(g.cfg.JWTExpiresIn)).Unix(),
+		"exp":   time.Now().Add(parseExpiry(r.cfg.JWTExpiresIn)).Unix(),
 	}
-	signed, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte(g.cfg.JWTSecret))
+	signed, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte(r.cfg.JWTSecret))
 	if err != nil {
 		return "", fmt.Errorf("assinar a sessão de %d: %w", user.ID, err)
 	}
@@ -298,12 +309,12 @@ func (g Gate) SignSession(user sqlcgen.User) (string, error) {
 
 // UserOfSession confere a assinatura HS256 e a expiração, e devolve o id do
 // usuário (`sub`).
-func (g Gate) UserOfSession(token string) (int64, error) {
+func (r Reads) UserOfSession(token string) (int64, error) {
 	tok, err := jwt.Parse(token, func(t *jwt.Token) (any, error) {
 		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, errors.New("método de assinatura inesperado")
 		}
-		return []byte(g.cfg.JWTSecret), nil
+		return []byte(r.cfg.JWTSecret), nil
 	})
 	if err != nil || !tok.Valid {
 		return 0, fmt.Errorf("sessão inválida: %w", app.ErrForbidden)

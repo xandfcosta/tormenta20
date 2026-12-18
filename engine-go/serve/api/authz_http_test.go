@@ -25,7 +25,7 @@ func authed(t *testing.T, s *Server, UserID int64, method, path, body string) *h
 	if err != nil {
 		t.Fatalf("usuário %d não existe: %v", UserID, err)
 	}
-	token, err := s.accountGate().SignSession(user)
+	token, err := s.accountReads().SignSession(user)
 	if err != nil {
 		t.Fatalf("assinar token: %v", err)
 	}
@@ -85,13 +85,13 @@ func TestRequireAuthRejectsMissingAndBrokenCredentials(t *testing.T) {
 		if err != nil {
 			t.Fatalf("carregar usuário: %v", err)
 		}
-		token, err := s.accountGate().SignSession(user)
+		token, err := s.accountReads().SignSession(user)
 		if err != nil {
 			t.Fatalf("assinar: %v", err)
 		}
 		// Pelo apagar da administração, que marca a conta e não a tira do banco.
 		admin := seedUser(t, s, "admin-do-fantasma@t20.local")
-		if _, err := s.accountRoster().Delete(context.Background(), admin, ghost); err != nil {
+		if _, err := s.accountCommands().Delete(context.Background(), admin, ghost); err != nil {
 			t.Fatalf("apagar a conta: %v", err)
 		}
 

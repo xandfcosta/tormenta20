@@ -164,7 +164,7 @@ func belongings(admin bool, campaigns, sheets int64) string {
 // deletionCost é o preço que o diálogo diz ANTES de confirmar.
 //
 // A conta deixa de entrar, as fichas ficam onde estão e as campanhas passam para quem apaga — é o que o
-// `accounts.Roster` faz, e a frase existe para o dono ler antes e não descobrir depois.
+// `accounts.Commands.Delete` faz, e a frase existe para o dono ler antes e não descobrir depois.
 func deletionCost(campaigns, sheets int64) string {
 	f := ui.Plural(sheets, "ficha fica", "fichas ficam")
 	if campaigns == 0 {

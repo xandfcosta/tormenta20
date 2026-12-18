@@ -18,13 +18,6 @@ import (
 // os dois são a mesma pessoa.
 var ErrCannotDeleteSelf = fmt.Errorf("ninguém apaga a própria conta: %w", app.ErrRefused)
 
-// Roster é o ELENCO de contas do servidor visto por quem administra.
-type Roster struct {
-	gate Gate
-}
-
-func NewRoster(gate Gate) Roster { return Roster{gate: gate} }
-
 // Delete apaga a conta e passa as campanhas dela a quem apagou, numa transação só — meia exclusão deixaria mesas
 // com um dono que não entra mais.
 //
@@ -33,13 +26,13 @@ func NewRoster(gate Gate) Roster { return Roster{gate: gate} }
 // `ActiveUserByID`), o e-mail dela continua tomado, e o `Restore` a devolve.
 //
 // Devolve QUANTAS campanhas mudaram de mão, que é o número que a tela diz em voz alta antes de confirmar.
-func (r Roster) Delete(ctx context.Context, requester, accountID int64) (int64, error) {
+func (c Commands) Delete(ctx context.Context, requester, accountID int64) (int64, error) {
 	if accountID == requester {
 		return 0, ErrCannotDeleteSelf
 	}
 	var moved int64
-	err := r.gate.gestureTx.Do(ctx, "apagar a conta", func(ctx context.Context) error {
-		q := r.gate.gestureTx.Queries(ctx)
+	err := c.gestureTx.Do(ctx, "apagar a conta", func(ctx context.Context) error {
+		q := c.gestureTx.Queries(ctx)
 		now := dbvalue.NowISO()
 		marked, err := q.MarkAccountDeleted(ctx, sqlcgen.MarkAccountDeletedParams{
 			Userid: accountID, Deletedby: sql.NullInt64{Int64: requester, Valid: true}, Deletedat: now,
@@ -67,9 +60,9 @@ func (r Roster) Delete(ctx context.Context, requester, accountID int64) (int64, 
 
 // Restore devolve a conta apagada: ela volta a entrar, com as fichas que tinha. As campanhas que mudaram de mão
 // ao apagar ficam com quem as recebeu — restaurar não desfaz o que a mesa fez com elas desde então.
-func (r Roster) Restore(ctx context.Context, accountID int64) error {
-	return r.gate.gestureTx.Do(ctx, "restaurar a conta", func(ctx context.Context) error {
-		restored, err := r.gate.gestureTx.Queries(ctx).RestoreAccount(ctx, accountID)
+func (c Commands) Restore(ctx context.Context, accountID int64) error {
+	return c.gestureTx.Do(ctx, "restaurar a conta", func(ctx context.Context) error {
+		restored, err := c.gestureTx.Queries(ctx).RestoreAccount(ctx, accountID)
 		if err != nil {
 			return fmt.Errorf("restaurar a conta %d: %w", accountID, err)
 		}

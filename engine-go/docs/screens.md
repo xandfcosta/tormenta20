@@ -98,7 +98,7 @@ e o `app/` está abaixo dos dois. O `New` diz o que a cena faz:
 table.New(s.tableHost(), s.sessionLifecycle(), s.tableMemory, s.restParty(), s.initiativeQueue(), …)
 sheetui.New(s.sheetHost(), s.characterPlays())
 campaigns.New(s.campaignsHost(), s.sessionAccess(), s.campaignDirectory(), …)
-door.New(s.doorHost(), s.accountGate(), s.accountResets())
+door.New(s.doorHost(), s.accountCommands(), s.accountReads())
 ```
 
 Entrada que vira caso de uso SAI da `Deps`, sem adaptador.

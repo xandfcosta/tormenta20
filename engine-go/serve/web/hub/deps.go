@@ -46,13 +46,16 @@ type Deps interface {
 // Scene é o hub montado com as dependências dele.
 // Scene é o hub montado com as dependências dele.
 //
-// O `gate` chega por PARÂMETRO e não pela porta: cunhar o convite de conta é
+// As contas chegam por PARÂMETRO e não pela porta: cunhar o convite de conta é
 // caso de uso, e o `app/` está abaixo desta cena (ALE-349). Criar conta para
 // outra pessoa continua sendo ato da CASA e não desta tela — o que mudou é onde
 // a casa guarda a regra.
 type Scene struct {
-	deps Deps
-	gate accounts.Gate
+	deps     Deps
+	accounts accounts.Commands
+	reads    accounts.Reads
 }
 
-func New(d Deps, gate accounts.Gate) Scene { return Scene{deps: d, gate: gate} }
+func New(d Deps, commands accounts.Commands, reads accounts.Reads) Scene {
+	return Scene{deps: d, accounts: commands, reads: reads}
+}

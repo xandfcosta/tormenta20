@@ -54,7 +54,7 @@ func (s Scene) loadHub(ctx context.Context, eu Viewer) (hubView, error) {
 	}
 	invitePath := ""
 	if eu.IsAdmin {
-		token, err := s.gate.OpenInviteToken(ctx)
+		token, err := s.reads.OpenInviteToken(ctx)
 		if err != nil {
 			return hubView{}, err
 		}

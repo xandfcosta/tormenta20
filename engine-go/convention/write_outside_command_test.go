@@ -49,8 +49,6 @@ func TestNoWriteOutsideACommandOutgrowsItsBaseline(t *testing.T) {
 		"app/campaign/lifecycle.go:Lifecycle.NewSession": true,
 		// A cunhagem do convite, que o `Open` e o `RotateInvite` chamam.
 		"app/campaign/lifecycle.go:Lifecycle.mintInvite": true,
-		"app/accounts/reset.go:Resets.Mint":              true,
-		"app/accounts/gate.go:Gate.RevokeInvite":         true,
 		// A rota JSON de criar sessão, que o e2e usa como montagem, grava sem caso de uso.
 		"serve/api/campaign_sessions.go:Server.handleCreateSession": true,
 		// O gerador da semente grava a magia aprendida direto, sem a regra de quem aprende.

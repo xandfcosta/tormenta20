@@ -108,7 +108,7 @@ func TestThePageComesBackInTheChosenMode(t *testing.T) {
 	if err != nil {
 		t.Fatalf("usuário: %v", err)
 	}
-	session, err := s.accountGate().SignSession(user)
+	session, err := s.accountReads().SignSession(user)
 	if err != nil {
 		t.Fatalf("assinar: %v", err)
 	}
@@ -158,7 +158,7 @@ func TestTheColorModeSwitchMarksTheModeInForce(t *testing.T) {
 	pressed := regexp.MustCompile(`<button[^>]*value="([a-z]+)"[^>]*aria-pressed="true"|<button[^>]*aria-pressed="true"[^>]*value="([a-z]+)"`)
 	markedWith := func(mode string) []string {
 		req := httptest.NewRequest(http.MethodGet, "/sistema", nil)
-		session, err := s.accountGate().SignSession(mustUser(t, s, owner))
+		session, err := s.accountReads().SignSession(mustUser(t, s, owner))
 		if err != nil {
 			t.Fatalf("assinar: %v", err)
 		}

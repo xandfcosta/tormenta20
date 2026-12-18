@@ -36,7 +36,7 @@ func pedeHub(t *testing.T, s *Server, userID int64, method, path string) *httpte
 	if err != nil {
 		t.Fatalf("usuário: %v", err)
 	}
-	tok, err := s.accountGate().SignSession(user)
+	tok, err := s.accountReads().SignSession(user)
 	if err != nil {
 		t.Fatalf("assinar: %v", err)
 	}

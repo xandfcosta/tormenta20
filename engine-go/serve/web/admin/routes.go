@@ -56,9 +56,9 @@ func (s Scene) handleDeleteAccount(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sse := datastar.NewSSE(w, r)
-	// A REGRA mora no `accounts.Roster`: o app não ganha uma segunda versão de
+	// A REGRA mora no `accounts.Commands`: o app não ganha uma segunda versão de
 	// "não se apaga a própria conta".
-	if _, err := s.roster.Delete(r.Context(), s.deps.CurrentUserID(r), id); err != nil {
+	if _, err := s.accounts.Delete(r.Context(), s.deps.CurrentUserID(r), id); err != nil {
 		_ = sse.MarshalAndPatchSignals(map[string]string{"error": deleteRefusal(err)})
 		return
 	}
@@ -73,7 +73,7 @@ func (s Scene) handleRestoreAccount(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sse := datastar.NewSSE(w, r)
-	if err := s.roster.Restore(r.Context(), id); err != nil {
+	if err := s.accounts.Restore(r.Context(), id); err != nil {
 		_ = sse.MarshalAndPatchSignals(map[string]string{"error": ui.NoticeInternal})
 		return
 	}
@@ -137,7 +137,7 @@ func (s Scene) patchPanels(sse *datastar.ServerSentEventGenerator, r *http.Reque
 // com ele. Nada mais muda na tela: gerar um link não altera jogador, convite
 // nem servidor, então não há painel a remendar.
 //
-// A REGRA vem do `accounts.Resets`: o app não ganha uma segunda versão do
+// A REGRA vem do `accounts.Commands`: o app não ganha uma segunda versão do
 // prazo de 24h, que é como duas telas divergem sem ninguém notar.
 func (s Scene) handleMintReset(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
@@ -146,7 +146,7 @@ func (s Scene) handleMintReset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sse := datastar.NewSSE(w, r)
-	reset, err := s.resets.Mint(r.Context(), id, s.deps.CurrentUserID(r))
+	reset, err := s.accounts.MintReset(r.Context(), id, s.deps.CurrentUserID(r))
 	if errors.Is(err, accounts.ErrUnknownAccount) {
 		_ = sse.MarshalAndPatchSignals(map[string]string{"error": "Essa conta não existe mais."})
 		return
@@ -173,7 +173,7 @@ func (s Scene) handleMintReset(w http.ResponseWriter, r *http.Request) {
 // essa lista, e por isso lá basta o link — mesma regra, transportes diferentes.
 func (s Scene) handleMintInvite(w http.ResponseWriter, r *http.Request) {
 	sse := datastar.NewSSE(w, r)
-	invite, err := s.gate.RotateInvite(r.Context(), s.deps.CurrentUserID(r))
+	invite, err := s.accounts.RotateInvite(r.Context(), s.deps.CurrentUserID(r))
 	if err != nil {
 		_ = sse.MarshalAndPatchSignals(map[string]string{"error": ui.NoticeInternal})
 		return
@@ -188,7 +188,7 @@ func (s Scene) handleMintInvite(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleRevokeInvite derruba um convite aberto e devolve a lista sem ele. A REGRA de que
-// só o aberto se revoga mora no `accounts.Gate`.
+// só o aberto se revoga mora no `accounts.Commands`.
 func (s Scene) handleRevokeInvite(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	if err != nil {
@@ -196,7 +196,7 @@ func (s Scene) handleRevokeInvite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sse := datastar.NewSSE(w, r)
-	err = s.gate.RevokeInvite(r.Context(), id)
+	err = s.accounts.RevokeInvite(r.Context(), id)
 	if errors.Is(err, accounts.ErrInviteNotOpen) {
 		_ = sse.MarshalAndPatchSignals(map[string]string{"error": "Esse convite não está mais aberto."})
 		return

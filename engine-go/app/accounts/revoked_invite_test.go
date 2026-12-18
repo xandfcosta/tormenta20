@@ -29,7 +29,7 @@ func TestAnInviteRevokedDuringTheSignUpBarsTheAccount(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = pools.Close() })
 	q := sqlcgen.New(pools.Writes)
-	gate := NewGate(journal.NewGestureTx(pools), config.Config{})
+	commands := NewCommands(journal.NewGestureTx(pools), config.Config{})
 
 	now := dbvalue.NowISO()
 	master, err := q.CreateUser(ctx, sqlcgen.CreateUserParams{
@@ -38,21 +38,21 @@ func TestAnInviteRevokedDuringTheSignUpBarsTheAccount(t *testing.T) {
 	if err != nil {
 		t.Fatalf("criar o mestre: %v", err)
 	}
-	link, err := gate.RotateInvite(ctx, master.ID)
+	link, err := commands.RotateInvite(ctx, master.ID)
 	if err != nil {
 		t.Fatalf("gerar o convite: %v", err)
 	}
 	// O link estava valendo quando o cadastro o conferiu…
-	checked, ok := gate.usableInvite(ctx, link.Token)
+	checked, ok := usableInviteIn(ctx, commands.gestureTx.Queries(ctx), link.Token)
 	if !ok {
 		t.Fatalf("o controle já estava errado: o convite recém-gerado não abre conta")
 	}
 	// …e o mestre gerou outro antes de a conta ser gravada.
-	if _, err := gate.RotateInvite(ctx, master.ID); err != nil {
+	if _, err := commands.RotateInvite(ctx, master.ID); err != nil {
 		t.Fatalf("gerar o segundo convite: %v", err)
 	}
 
-	_, err = gate.createUser(ctx, sqlcgen.CreateUserParams{
+	_, err = commands.createUser(ctx, sqlcgen.CreateUserParams{
 		Email: "jogador@t20.local", Passwordhash: "x", Createdat: now, Updatedat: now,
 	}, &checked)
 	if !errors.Is(err, ErrBadInvite) {

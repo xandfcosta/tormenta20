@@ -48,7 +48,7 @@ func TestADeletedAccountStopsEnteringAndItsCharactersStayAtTheTables(t *testing.
 
 	// A REGRA direto, e não a rota: o que este caso prende é o que sobra de quem some, que é decisão de produto e
 	// não de transporte.
-	moved, err := s.accountRoster().Delete(ctx, admin, player)
+	moved, err := s.accountCommands().Delete(ctx, admin, player)
 	if err != nil {
 		t.Fatalf("apagar a conta falhou: %v", err)
 	}
@@ -69,19 +69,19 @@ func TestADeletedAccountStopsEnteringAndItsCharactersStayAtTheTables(t *testing.
 	if countUsers(t, s) != 3 {
 		t.Errorf("a conta apagada saiu do banco: restaram %d contas, esperado 3", countUsers(t, s))
 	}
-	if _, err := s.accountGate().Authenticate(ctx, "jogador@t20.local", "segredo-do-jogador"); !errors.Is(err, accounts.ErrBadCredentials) {
+	if _, err := s.accountReads().Authenticate(ctx, "jogador@t20.local", "segredo-do-jogador"); !errors.Is(err, accounts.ErrBadCredentials) {
 		t.Errorf("a conta apagada entrou (erro %v), e devia receber ErrBadCredentials", err)
 	}
-	if _, err := s.accountGate().Register(ctx, account.RegisterBody{
+	if _, err := s.accountCommands().Register(ctx, account.RegisterBody{
 		Email: "jogador@t20.local", Password: "outra-senha", InviteToken: openInvite(t, s, admin),
 	}); !errors.Is(err, accounts.ErrEmailTaken) {
 		t.Errorf("o e-mail da conta apagada abriu outra conta (erro %v), e devia continuar tomado", err)
 	}
 
-	if err := s.accountRoster().Restore(ctx, player); err != nil {
+	if err := s.accountCommands().Restore(ctx, player); err != nil {
 		t.Fatalf("restaurar a conta falhou: %v", err)
 	}
-	if _, err := s.accountGate().Authenticate(ctx, "jogador@t20.local", "segredo-do-jogador"); err != nil {
+	if _, err := s.accountReads().Authenticate(ctx, "jogador@t20.local", "segredo-do-jogador"); err != nil {
 		t.Errorf("a conta restaurada não entra: %v", err)
 	}
 	if row, _ := s.fixtureWrites().GetCampaign(ctx, ownCampaign); row.Ownerid != admin {
@@ -105,7 +105,7 @@ func setPassword(t *testing.T, s *Server, userID int64, password string) {
 // openInvite é o token de um convite de conta aberto, gerado pelo admin.
 func openInvite(t *testing.T, s *Server, admin int64) string {
 	t.Helper()
-	invite, err := s.accountGate().RotateInvite(context.Background(), admin)
+	invite, err := s.accountCommands().RotateInvite(context.Background(), admin)
 	if err != nil {
 		t.Fatalf("gerar o convite: %v", err)
 	}

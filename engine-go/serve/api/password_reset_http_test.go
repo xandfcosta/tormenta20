@@ -17,7 +17,7 @@ import (
 // `accounts.Resets`, e a administração cunha pelo mesmo `Mint`.
 func resetLinkFor(t *testing.T, s *Server, adminID, UserID int64) string {
 	t.Helper()
-	reset, err := s.accountResets().Mint(context.Background(), UserID, adminID)
+	reset, err := s.accountCommands().MintReset(context.Background(), UserID, adminID)
 	if err != nil {
 		t.Fatalf("gerar link: %v", err)
 	}
@@ -27,7 +27,7 @@ func resetLinkFor(t *testing.T, s *Server, adminID, UserID int64) string {
 // trocaASenha é o gesto que a PORTA faz: um token e uma senha nova.
 func trocaASenha(t *testing.T, s *Server, token, password string) bool {
 	t.Helper()
-	return s.accountResets().Apply(context.Background(), token, password) == nil
+	return s.accountCommands().ApplyReset(context.Background(), token, password) == nil
 }
 
 func passwordOf(t *testing.T, s *Server, UserID int64) string {
@@ -116,13 +116,13 @@ func TestResolvingAResetLinkNamesTheAccount(t *testing.T) {
 	player := seedUser(t, s, "jogador@t20.local")
 	token := resetLinkFor(t, s, admin, player)
 
-	// A PERGUNTA da porta, e não a rota JSON: `OwnerOfLink` é o que a cena chama
+	// A PERGUNTA da porta, e não a rota JSON: `ResetOwner` é o que a cena chama
 	// para escrever "você está trocando a senha de fulano" antes do formulário.
-	email, err := s.accountResets().OwnerOfLink(context.Background(), token)
+	email, err := s.accountReads().ResetOwner(context.Background(), token)
 	if err != nil || email != "jogador@t20.local" {
 		t.Errorf("dono do link = %q (erro=%v), esperado a conta do link", email, err)
 	}
-	if _, err := s.accountResets().OwnerOfLink(context.Background(), "nao-existe"); err == nil {
+	if _, err := s.accountReads().ResetOwner(context.Background(), "nao-existe"); err == nil {
 		t.Error("um link inventado devolveu dono")
 	}
 }

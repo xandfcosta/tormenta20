@@ -190,7 +190,7 @@ func TestTheRoleFilterSeparatesRunningFromPlaying(t *testing.T) {
 func TestTheSceneAnswersPageOrPatchDependingOnWhoAsks(t *testing.T) {
 	f := novaCena(t)
 	f.campanha(t, "A Queda de Tauron", "")
-	tok, err := f.s.accountGate().SignSession(sqlcgen.User{ID: f.owner, Email: "mestre@t20.local"})
+	tok, err := f.s.accountReads().SignSession(sqlcgen.User{ID: f.owner, Email: "mestre@t20.local"})
 	if err != nil {
 		t.Fatalf("assinar: %v", err)
 	}
@@ -226,7 +226,7 @@ func TestTheSearchSignalFiltersTheDrawnList(t *testing.T) {
 	f := novaCena(t)
 	f.campanha(t, "A Queda de Tauron", "")
 	f.campanha(t, "Segredos de Wynlla", "")
-	tok, err := f.s.accountGate().SignSession(sqlcgen.User{ID: f.owner, Email: "mestre@t20.local"})
+	tok, err := f.s.accountReads().SignSession(sqlcgen.User{ID: f.owner, Email: "mestre@t20.local"})
 	if err != nil {
 		t.Fatalf("assinar: %v", err)
 	}
@@ -267,7 +267,7 @@ func TestTheCampaignCardSaysWhatItHasAndWhichSessionIsLive(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("iniciar: %v", err)
 	}
-	tok, err := f.s.accountGate().SignSession(sqlcgen.User{ID: f.owner, Email: "mestre@t20.local"})
+	tok, err := f.s.accountReads().SignSession(sqlcgen.User{ID: f.owner, Email: "mestre@t20.local"})
 	if err != nil {
 		t.Fatalf("assinar: %v", err)
 	}

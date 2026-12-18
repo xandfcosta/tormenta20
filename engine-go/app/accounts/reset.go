@@ -13,6 +13,14 @@ import (
 	"t20engine/infra/secret"
 )
 
+// A REDEFINIÇÃO DE SENHA POR LINK.
+//
+// As duas pontas dela são ANÔNIMAS por necessidade: quem esqueceu a senha não
+// consegue autenticar para trocá-la. O que as protege é o token — de uso único,
+// vence em 24h, e não diz nada sobre a conta quando é inválido.
+//
+// O ADMINISTRADOR gera o link e nunca vê nem digita a senha de ninguém.
+
 // ErrBadResetLink cobre as TRÊS formas de um link de redefinição não servir:
 // desconhecido, vencido e já gasto — inclusive o gasto que só a transação
 // descobre.
@@ -21,7 +29,7 @@ import (
 // estranho se um token existe.
 var ErrBadResetLink = fmt.Errorf("este link não serve mais: %w", app.ErrForbidden)
 
-// ErrUnknownAccount é a conta que não existe mais.
+// ErrUnknownAccount é a conta que não existe mais, ou que foi apagada.
 //
 // Ela é separada do erro comum para quem CHAMA decidir o que dizer: a tela da
 // administração desenha um aviso, e uma rota JSON responderia 404. O caso de uso
@@ -34,79 +42,88 @@ var ErrUnknownAccount = fmt.Errorf("esta conta não existe: %w", app.ErrNotFound
 // estranho.
 const passwordResetTTL = 24 * time.Hour
 
-// Resets é a redefinição de senha por LINK.
+// MintReset cunha o link de uso único que o administrador entrega em mãos.
 //
-// As duas pontas dela são ANÔNIMAS por necessidade: quem esqueceu a senha não
-// consegue autenticar para trocá-la. O que as protege é o token — de uso único,
-// vence em 24h, e não diz nada sobre a conta quando é inválido.
-//
-// O ADMINISTRADOR gera o link e nunca vê nem digita a senha de ninguém.
-type Resets struct {
-	gate Gate
-}
-
-func NewResets(gate Gate) Resets { return Resets{gate: gate} }
-
-// Mint cunha o link de uso único que o administrador entrega em mãos.
-//
-// Ele confere que a conta existe ANTES de escrever a linha: um link apontando
-// para um id apagado só falharia no clique de quem o recebeu, e aí já teria sido
-// entregue.
-func (r Resets) Mint(ctx context.Context, accountID, createdBy int64) (sqlcgen.PasswordReset, error) {
-	if _, err := r.gate.gestureTx.Queries(ctx).ActiveUserByID(ctx, accountID); err != nil {
-		return sqlcgen.PasswordReset{}, ErrUnknownAccount
-	}
+// Ele confere que a conta entra ANTES de escrever a linha, na mesma transação: um link apontando para uma conta
+// apagada só falharia no clique de quem o recebeu, e aí já teria sido entregue.
+func (c Commands) MintReset(ctx context.Context, accountID, createdBy int64) (sqlcgen.PasswordReset, error) {
 	token, err := secret.Token()
 	if err != nil {
 		return sqlcgen.PasswordReset{}, err
 	}
-	now := time.Now()
-	return r.gate.gestureTx.QueriesOutsideCommand(ctx).CreatePasswordReset(ctx, sqlcgen.CreatePasswordResetParams{
-		Token:     token,
-		Userid:    accountID,
-		Createdby: createdBy,
-		Createdat: dbvalue.IsoAt(now),
-		Expiresat: dbvalue.IsoAt(now.Add(passwordResetTTL)),
+	var link sqlcgen.PasswordReset
+	err = c.gestureTx.Do(ctx, "cunhar o link de redefinição", func(ctx context.Context) error {
+		q := c.gestureTx.Queries(ctx)
+		if _, err := q.ActiveUserByID(ctx, accountID); err != nil {
+			return ErrUnknownAccount
+		}
+		now := time.Now()
+		link, err = q.CreatePasswordReset(ctx, sqlcgen.CreatePasswordResetParams{
+			Token:     token,
+			Userid:    accountID,
+			Createdby: createdBy,
+			Createdat: dbvalue.IsoAt(now),
+			Expiresat: dbvalue.IsoAt(now.Add(passwordResetTTL)),
+		})
+		if err != nil {
+			return fmt.Errorf("cunhar o link de redefinição da conta %d: %w", accountID, err)
+		}
+		return nil
 	})
+	if err != nil {
+		return sqlcgen.PasswordReset{}, err
+	}
+	return link, nil
 }
 
-// OwnerOfLink é de quem é a conta que este link redefine.
+// ResetOwner é de quem é a conta que este link redefine.
 //
 // Ela junta as duas perguntas que a tela faz — o link vale? de quem é? —
 // porque repartidas a cena carregaria a linha do banco no meio só para ter o id
 // do dono. O que interessa à tela é o E-MAIL, para quem clicou saber que está
 // mudando a conta certa.
-func (r Resets) OwnerOfLink(ctx context.Context, token string) (string, error) {
-	link, ok := r.usable(ctx, token)
+func (r Reads) ResetOwner(ctx context.Context, token string) (string, error) {
+	q := r.gestureTx.Queries(ctx)
+	link, ok := usableReset(ctx, q, token)
 	if !ok {
 		return "", ErrBadResetLink
 	}
-	user, err := r.gate.gestureTx.Queries(ctx).ActiveUserByID(ctx, link.Userid)
+	user, err := q.ActiveUserByID(ctx, link.Userid)
 	if err != nil {
 		return "", ErrBadResetLink
 	}
 	return user.Email, nil
 }
 
-// Apply troca a senha e GASTA o link na mesma transação.
+// ApplyReset troca a senha e GASTA o link na mesma transação.
 //
 // O gasto é CONDICIONAL: duas pessoas correndo o mesmo link não podem as duas
 // escolher a senha da conta. Quem perde recebe a mesma recusa de um link
 // vencido.
-func (r Resets) Apply(ctx context.Context, token, password string) error {
-	link, ok := r.usable(ctx, token)
-	if !ok {
+//
+// O link se confere duas vezes, e só a segunda decide: a primeira vem antes do bcrypt, que leva tempo, para o link
+// que não serve ser recusado sem pagar o hash; a de dentro da transação é a que vale, porque o link pode ter sido
+// gasto, e a conta apagada, nesse intervalo.
+func (c Commands) ApplyReset(ctx context.Context, token, password string) error {
+	if _, ok := usableReset(ctx, c.gestureTx.Queries(ctx), token); !ok {
 		return ErrBadResetLink
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcryptCost)
 	if err != nil {
 		return fmt.Errorf("gerar o hash da senha: %w", err)
 	}
-
-	err = r.gate.gestureTx.Do(ctx, "redefinir a senha", func(ctx context.Context) error {
-		q := r.gate.gestureTx.Queries(ctx)
+	return c.gestureTx.Do(ctx, "redefinir a senha", func(ctx context.Context) error {
+		q := c.gestureTx.Queries(ctx)
+		link, ok := usableReset(ctx, q, token)
+		if !ok {
+			return ErrBadResetLink
+		}
+		if _, err := q.ActiveUserByID(ctx, link.Userid); err != nil {
+			return ErrBadResetLink
+		}
+		now := dbvalue.NowISO()
 		spent, err := q.SpendPasswordReset(ctx, sqlcgen.SpendPasswordResetParams{
-			Usedat: dbvalue.NullString(&[]string{dbvalue.NowISO()}[0]), ID: link.ID,
+			Usedat: dbvalue.NullString(&now), ID: link.ID,
 		})
 		if err != nil {
 			return fmt.Errorf("gastar o link %d: %w", link.ID, err)
@@ -115,22 +132,21 @@ func (r Resets) Apply(ctx context.Context, token, password string) error {
 			return ErrBadResetLink
 		}
 		if err := q.UpdateUserPassword(ctx, sqlcgen.UpdateUserPasswordParams{
-			Passwordhash: string(hash), Updatedat: dbvalue.NowISO(), ID: link.Userid,
+			Passwordhash: string(hash), Updatedat: now, ID: link.Userid,
 		}); err != nil {
 			return fmt.Errorf("gravar a senha da conta %d: %w", link.Userid, err)
 		}
 		return nil
 	})
-	return err
 }
 
-// usable carrega um link que ainda pode ser gasto: ele existe, ninguém o usou, e
-// não venceu.
-func (r Resets) usable(ctx context.Context, token string) (sqlcgen.PasswordReset, bool) {
+// usableReset carrega um link que ainda pode ser gasto: ele existe, ninguém o usou, e não venceu. `q` é o caderno
+// de quem pergunta: a leitura, ou a transação do comando que a refaz.
+func usableReset(ctx context.Context, q *sqlcgen.Queries, token string) (sqlcgen.PasswordReset, bool) {
 	if token == "" {
 		return sqlcgen.PasswordReset{}, false
 	}
-	link, err := r.gate.gestureTx.Queries(ctx).GetPasswordReset(ctx, token)
+	link, err := q.GetPasswordReset(ctx, token)
 	if err != nil || link.Usedat.Valid {
 		return sqlcgen.PasswordReset{}, false
 	}

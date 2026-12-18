@@ -45,7 +45,7 @@ func renderTheRegistry(t *testing.T) []registryPage {
 		if err != nil {
 			t.Fatalf("a semente não tem %s, a sessão %q do registro: %v", email, session, err)
 		}
-		if tokens[session], err = s.accountGate().SignSession(user); err != nil {
+		if tokens[session], err = s.accountReads().SignSession(user); err != nil {
 			t.Fatalf("assinar a sessão %q: %v", session, err)
 		}
 	}
