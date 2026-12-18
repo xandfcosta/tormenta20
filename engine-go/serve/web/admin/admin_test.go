@@ -97,22 +97,38 @@ func TestThePanelDoesNotOfferDeletingYourOwnAccount(t *testing.T) {
 	}
 }
 
-// A CONTA APAGADA CONTINUA NA LISTA, marcada, e o que ela oferece é restaurar: apagar de novo seria recusado, e
-// sem a linha o dono não teria como devolver a conta.
-func TestTheDeletedAccountIsMarkedAndOffersToRestore(t *testing.T) {
-	view := adminView{Players: []playerRow{{ID: 2, Name: "Outro", Email: "outro@t.com", Deleted: true}}}
+// A CONTA APAGADA SAI DE JOGADORES e vai para a lista das apagadas (decisão do dono), e o que ela oferece é
+// restaurar: apagar de novo seria recusado, e sem a linha o dono não teria como devolver a conta. Cada lista conta
+// as linhas que mostra, para o número de Jogadores bater com o Conteúdo do servidor, que conta as ativas.
+func TestTheDeletedAccountGoesToItsOwnListAndOffersToRestore(t *testing.T) {
+	view := adminView{
+		Players: []playerRow{{ID: 1, Name: "Eu", Email: "eu@t.com", IsMe: true}},
+		Deleted: []playerRow{{ID: 2, Name: "Outro", Email: "outro@t.com", Deleted: true}},
+	}
 	html, err := ui.RenderFragment(t.Context(), playersPanel(view))
 	if err != nil {
 		t.Fatalf("render: %v", err)
 	}
-	if !strings.Contains(html, "apagada") {
-		t.Error("a conta apagada não está marcada na lista")
+	players, deleted, found := strings.Cut(html, "Apagadas")
+	if !found {
+		t.Fatalf("a conta apagada não está numa lista própria: %s", html)
 	}
-	if !strings.Contains(html, "Restaurar a conta de Outro") {
+	if strings.Contains(players, "Outro") {
+		t.Error("a conta apagada continua em Jogadores")
+	}
+	if !strings.Contains(deleted, "Restaurar a conta de Outro") {
 		t.Error("a conta apagada não oferece restaurar")
 	}
-	if strings.Contains(html, "Apagar a conta de Outro") {
+	if strings.Contains(deleted, "Apagar a conta de Outro") {
 		t.Error("a conta apagada oferece apagar de novo, que o servidor recusaria")
+	}
+
+	none, err := ui.RenderFragment(t.Context(), playersPanel(adminView{Players: view.Players}))
+	if err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	if strings.Contains(none, "Apagadas") {
+		t.Error("sem conta apagada, a lista das apagadas aparece vazia")
 	}
 }
 

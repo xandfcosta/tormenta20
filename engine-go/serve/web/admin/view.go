@@ -19,7 +19,10 @@ import (
 
 // adminView é a tela inteira.
 type adminView struct {
+	// Players são as contas ativas; Deleted, as apagadas, que a tela lista à parte com o restaurar. Separadas
+	// AQUI, e não no template, para a contagem de cada lista ser a das linhas que ela mostra.
 	Players []playerRow
+	Deleted []playerRow
 	Invites []inviteRow
 	Machine serverInfo
 	Backups []backupRow
@@ -48,7 +51,7 @@ type playerRow struct {
 	// EhEu trava o apagar da própria conta. A trava de verdade é do servidor;
 	// esta só evita oferecer um botão que responderia erro.
 	IsMe bool
-	// Deleted é a conta apagada: ela fica na lista, marcada, e o que oferece é restaurar.
+	// Deleted é a conta apagada: ela vai para a lista das apagadas, e o que oferece é restaurar.
 	Deleted bool
 }
 
@@ -81,18 +84,24 @@ func (s Scene) loadAdmin(ctx context.Context, meID int64) (adminView, error) {
 		return adminView{}, err
 	}
 	players := make([]playerRow, 0, len(rows))
+	var deleted []playerRow
 	for _, u := range rows {
 		name := u.Email
 		if u.Name.Valid && u.Name.String != "" {
 			name = u.Name.String
 		}
-		players = append(players, playerRow{
+		row := playerRow{
 			ID: u.ID, Name: name, Email: u.Email,
 			Belongings: belongings(s.deps.IsAdmin(u.Email), u.Campaigns, u.Characters),
 			Cost:       deletionCost(u.Campaigns, u.Characters),
 			IsMe:       u.ID == meID,
 			Deleted:    u.Deletedat != "",
-		})
+		}
+		if row.Deleted {
+			deleted = append(deleted, row)
+			continue
+		}
+		players = append(players, row)
 	}
 
 	invites, err := s.deps.GestureTx().Queries(ctx).ListOpenAccountInvites(ctx, dbvalue.NowISO())
@@ -128,7 +137,7 @@ func (s Scene) loadAdmin(ctx context.Context, meID int64) (adminView, error) {
 	}
 
 	return adminView{
-		Players: players, Invites: open, Machine: server,
+		Players: players, Deleted: deleted, Invites: open, Machine: server,
 		Backups: backups, BackupsKept: s.deps.BackupsKept(),
 	}, nil
 }

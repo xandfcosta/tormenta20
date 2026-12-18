@@ -4989,7 +4989,8 @@
     margin: 0 auto;
   }
   .ds-admin-grid,
-  .ds-admin-side {
+  .ds-admin-side,
+  .ds-admin-stack {
     display: grid;
     align-items: start;
     gap: 1.25rem;
