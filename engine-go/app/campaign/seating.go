@@ -71,7 +71,7 @@ func (cmds Commands) Seat(
 		} else if err != nil {
 			return fmt.Errorf("carregar a campanha %d: %w", campaignID, err)
 		}
-		state, err := loadCampaignState(ctx, q, campaignID)
+		state, err := campaignRecorder.Load(ctx, q, campaignID)
 		if err != nil {
 			return err
 		}
