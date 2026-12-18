@@ -163,22 +163,22 @@ func TestThePlacesOfTheCampaignRecordTheFactThatRebuildsThem(t *testing.T) {
 	s, campaignID, sessionID := mesaComTaverna(t)
 	ctx := context.Background()
 	places, saved := s.campaignCommands(), s.campaignReads()
-	crypt, err := places.CreatePlace(ctx, campaignID, "Cripta", "stone")
+	crypt, err := places.CreatePlace(ctx, masterOf(t, s, campaignID), campaignID, "Cripta", "stone")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := places.EditPlace(ctx, campaignID, crypt.ID, func(b *board.BoardState) error {
+	if _, err := places.EditPlace(ctx, masterOf(t, s, campaignID), campaignID, crypt.ID, func(b *board.BoardState) error {
 		b.Tokens = append(b.Tokens, board.BoardToken{Label: "Zumbi", X: 1, Y: 1, Footprint: 1})
 		return nil
 	}); err != nil {
 		t.Fatal(err)
 	}
 	for range 2 {
-		if err := places.ArchivePlace(ctx, campaignID, boardRead(s.boards.Get(ctx, sessionID, defaultTab))); err != nil {
+		if err := places.ArchivePlace(ctx, masterOf(t, s, campaignID), campaignID, boardRead(s.boards.Get(ctx, sessionID, defaultTab))); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := places.RemovePlace(ctx, campaignID, crypt.ID); err != nil {
+	if err := places.RemovePlace(ctx, masterOf(t, s, campaignID), campaignID, crypt.ID); err != nil {
 		t.Fatal(err)
 	}
 

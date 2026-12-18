@@ -28,7 +28,7 @@ fronteira duas vezes.
 // draftPlace guarda um lugar no acervo e devolve o id dele.
 func (f sceneFixture) draftPlace(t *testing.T, name, chao string) int64 {
 	t.Helper()
-	place, err := f.s.campaignCommands().CreatePlace(context.Background(), f.campaignID, name, chao)
+	place, err := f.s.campaignCommands().CreatePlace(context.Background(), masterOf(t, f.s, f.campaignID), f.campaignID, name, chao)
 	if err != nil {
 		t.Fatalf("criar o lugar %q: %v", name, err)
 	}
@@ -195,7 +195,7 @@ func TestTheDraftOfAPlaceOnALiveTableIsRefused(t *testing.T) {
 	// propósito: uma sessão encerrada guarda os tabuleiros dela e reabre com
 	// eles, então "está na mesa" é sobre o tabuleiro, não sobre a partida.
 	f.seedOpenBoard(t, "tavern")
-	if err := f.s.campaignCommands().ArchivePlace(context.Background(), f.campaignID,
+	if err := f.s.campaignCommands().ArchivePlace(context.Background(), masterOf(t, f.s, f.campaignID), f.campaignID,
 		boardRead(f.s.tableHost().Boards().Get(context.Background(), f.sessionID, defaultTab))); err != nil {
 		t.Fatalf("guardar a taverna: %v", err)
 	}
@@ -234,7 +234,7 @@ func TestTheDraftMovesThePieceWithoutAProposal(t *testing.T) {
 	place := f.draftPlace(t, "Cripta de Thwor", "crypt")
 	// O ID vem do SERVIDOR e não do teste: o `AddToken` cunha um sempre, e
 	// escolher um aqui seria arranjar um dado que a produção nunca produz.
-	seeded, err := f.s.campaignCommands().EditPlace(context.Background(), f.campaignID, place,
+	seeded, err := f.s.campaignCommands().EditPlace(context.Background(), masterOf(t, f.s, f.campaignID), f.campaignID, place,
 		func(b *board.BoardState) error {
 			return board.AddToken(b, board.BoardToken{
 				Label: "Porta", X: 1, Y: 1, Footprint: 1,
@@ -306,7 +306,7 @@ func TestTheRulerMeasuresInsideTheDraft(t *testing.T) {
 func TestTheDraftTemplateCountsTheHiddenTokenBecauseItIsTheMastersOwn(t *testing.T) {
 	f := newSceneFixture(t)
 	place := f.draftPlace(t, "Cripta de Thwor", "crypt")
-	if _, err := f.s.campaignCommands().EditPlace(context.Background(), f.campaignID, place,
+	if _, err := f.s.campaignCommands().EditPlace(context.Background(), masterOf(t, f.s, f.campaignID), f.campaignID, place,
 		func(b *board.BoardState) error {
 			return board.AddToken(b, board.BoardToken{
 				Label: "Assassino emboscado", X: 4, Y: 4, Footprint: 1, Hidden: true,
@@ -358,7 +358,7 @@ func TestTheDraftConeWithoutAimAsksForIt(t *testing.T) {
 func TestAStrangerDoesNotMeasureThePlaceDraft(t *testing.T) {
 	f := newSceneFixture(t)
 	place := f.draftPlace(t, "Cripta de Thwor", "crypt")
-	if _, err := f.s.campaignCommands().EditPlace(context.Background(), f.campaignID, place,
+	if _, err := f.s.campaignCommands().EditPlace(context.Background(), masterOf(t, f.s, f.campaignID), f.campaignID, place,
 		func(b *board.BoardState) error {
 			return board.AddToken(b, board.BoardToken{
 				Label: "Assassino emboscado", X: 4, Y: 4, Footprint: 1, Hidden: true,

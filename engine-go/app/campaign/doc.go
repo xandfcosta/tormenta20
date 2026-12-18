@@ -30,8 +30,10 @@
 //
 // O elenco chegou provando isso: a tabela `campaign_creatures` tinha DOIS donos
 // — a cena da Mesa e o `app/initiative` —, e a trava de campanha estava escrita
-// nos dois, com um comentário na cena avisando contra exatamente isso. Quem
-// varre hoje é o `TestEveryCastGestureGoesThroughTheCampaignLock`, e ele se
-// varre por REFLEXÃO: todo método que recebe um `app.Caller` é exercitado com
-// um intruso, então um gesto novo não nasce sem trava (ALE-353).
+// nos dois, com um comentário na cena avisando contra exatamente isso. Por isso
+// a trava mora no COMANDO, como o primeiro passo da transação dele, e não na
+// cena que o chama. Quem varre é o
+// `TestEveryCampaignCommandGoesThroughTheCampaignLock`, por REFLEXÃO: todo
+// comando exportado recebe um `app.Caller` e é exercitado com um intruso, e o
+// que não recebe só fica de fora com o motivo escrito.
 package campaign

@@ -536,7 +536,7 @@ func (s Scene) handleNewPlace(w http.ResponseWriter, r *http.Request) {
 		refuse(w, err)
 		return
 	}
-	place, err := s.commands.CreatePlace(r.Context(), id, r.PostFormValue("name"), r.PostFormValue("ground"))
+	place, err := s.commands.CreatePlace(r.Context(), who, id, r.PostFormValue("name"), r.PostFormValue("ground"))
 	placeID := place.ID
 	if err != nil {
 		// A RECUSA volta para a aba com a frase no campo, e não numa página de
@@ -567,7 +567,7 @@ func (s Scene) handleRemovePlace(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "id de lugar inválido", http.StatusBadRequest)
 		return
 	}
-	if err := s.commands.RemovePlace(r.Context(), id, placeID); err != nil {
+	if err := s.commands.RemovePlace(r.Context(), who, id, placeID); err != nil {
 		s.redrawPlacesWithError(w, r, id, err)
 		return
 	}

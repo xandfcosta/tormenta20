@@ -93,21 +93,23 @@ func (s Scene) draftGm(w http.ResponseWriter, r *http.Request) (draftCtx, bool) 
 	if !ok {
 		return draftCtx{}, false
 	}
-	userID := s.deps.CurrentUserID(r)
-	campaign, err := s.access.OwnedCampaign(r.Context(), app.Caller{ID: userID}, campaignID)
+	who := app.Caller{ID: s.deps.CurrentUserID(r)}
+	campaign, err := s.access.OwnedCampaign(r.Context(), who, campaignID)
 	status := statusOf(err)
 	if err != nil {
 		http.Error(w, err.Error(), status)
 		return draftCtx{}, false
 	}
 	return draftCtx{
-		R: r, CampaignID: campaignID, PlaceID: placeID, CampaignName: campaign.Name,
+		R: r, Who: who, CampaignID: campaignID, PlaceID: placeID, CampaignName: campaign.Name,
 	}, true
 }
 
 // draftCtx é o que todo gesto do rascunho recebe, já resolvido.
 type draftCtx struct {
-	R          *http.Request
+	R *http.Request
+	// Who é o mestre que pediu, para o comando do rascunho conferir o dono de novo dentro da transação.
+	Who        app.Caller
 	CampaignID int64
 	PlaceID    int64
 	// CampaignName é o nome da crônica, para o cabeçalho e o "voltar".

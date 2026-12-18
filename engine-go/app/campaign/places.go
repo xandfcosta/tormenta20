@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strings"
 
+	"t20engine/app"
 	"t20engine/domain/board"
 	"t20engine/infra/db"
 	"t20engine/infra/events"
@@ -21,6 +22,9 @@ import (
 // O NOME é a identidade do lugar dentro da campanha: encerrar uma aba sobrescreve o lugar de mesmo nome, e criar
 // um lugar com um nome que já existe devolve o que existe. Quem decide se o nome ou o id é desta campanha é a
 // campanha REFEITA da linha do tempo.
+//
+// Só o mestre da campanha grava, e a trava (`OwnedCampaign`) é o primeiro passo de cada comando, dentro da transação
+// dele: a cena que confere o dono antes de chamar decide a RESPOSTA, e não a gravação.
 
 // MaxPlaceNameLength é o teto do nome de um lugar, em LETRAS e não em bytes:
 // "Câmara Mortuária de Thwor" tem acento, e contar bytes cortaria um nome mais
@@ -40,7 +44,7 @@ var ErrPlaceFromAnotherCampaign = errors.New("este lugar é de outra crônica")
 //
 // Sobrescreve o lugar de MESMO NOME: quem reabre a taverna, move duas peças e encerra de novo espera uma taverna
 // — não uma pilha de tavernas quase iguais. É memória do que importa, não histórico de tudo.
-func (cmds Commands) ArchivePlace(ctx context.Context, campaignID int64, state *board.BoardState) error {
+func (cmds Commands) ArchivePlace(ctx context.Context, who app.Caller, campaignID int64, state *board.BoardState) error {
 	// O VÍNCULO COM A FILA FICA NA SESSÃO (ALE-377). Sobre uma CÓPIA, porque o
 	// que entra aqui é o tabuleiro VIVO da mesa: desamarrar o original tiraria
 	// as barras de PV da tela no instante em que o mestre arquiva.
@@ -52,6 +56,9 @@ func (cmds Commands) ArchivePlace(ctx context.Context, campaignID int64, state *
 		return err
 	}
 	err = cmds.gestureTx.Do(ctx, "guardar o lugar", func(ctx context.Context) error {
+		if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+			return err
+		}
 		q := cmds.gestureTx.Queries(ctx)
 		campaign, err := campaignRecorder.Load(ctx, q, campaignID)
 		if err != nil {
@@ -93,7 +100,9 @@ func (cmds Commands) changed(ctx context.Context, err error, campaignID int64) e
 // O `terrain` só vale para o lugar que NASCE: pedi-lo de novo sobre uma cena
 // montada repintaria o chão dela por baixo do pano, e quem quer trocar o chão
 // tem o comando do próprio rascunho para isso.
-func (cmds Commands) CreatePlace(ctx context.Context, campaignID int64, name, terrain string) (board.Place, error) {
+func (cmds Commands) CreatePlace(
+	ctx context.Context, who app.Caller, campaignID int64, name, terrain string,
+) (board.Place, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
 		return board.Place{}, errors.New("dê um nome ao lugar: é ele que identifica a cena no acervo, e é por ele que encerrar o tabuleiro reconhece qual lugar sobrescrever")
@@ -115,6 +124,9 @@ func (cmds Commands) CreatePlace(ctx context.Context, campaignID int64, name, te
 	var place board.Place
 	created := false
 	err = cmds.gestureTx.Do(ctx, "criar o lugar", func(ctx context.Context) error {
+		if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+			return err
+		}
 		q := cmds.gestureTx.Queries(ctx)
 		campaign, err := campaignRecorder.Load(ctx, q, campaignID)
 		if err != nil {
@@ -158,10 +170,13 @@ func (cmds Commands) CreatePlace(ctx context.Context, campaignID int64, name, te
 // `board.RemoveMarker`…) e grava de volta. A gravação passa pelo `sanitizeScene`, então a conferência dele vale
 // para toda mutação; uma recusa deixa o acervo INTACTO.
 func (cmds Commands) EditPlace(
-	ctx context.Context, campaignID, placeID int64, fn func(*board.BoardState) error,
+	ctx context.Context, who app.Caller, campaignID, placeID int64, fn func(*board.BoardState) error,
 ) (*board.BoardState, error) {
 	var scene *board.BoardState
 	err := cmds.gestureTx.Do(ctx, "montar o lugar", func(ctx context.Context) error {
+		if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+			return err
+		}
 		campaign, err := campaignRecorder.Load(ctx, cmds.gestureTx.Queries(ctx), campaignID)
 		if err != nil {
 			return err
@@ -262,8 +277,11 @@ func sanitizeScene(scene *board.BoardState, newID func() string) error {
 
 // RemovePlace apaga um lugar do acervo da campanha. O lugar que não está no acervo dela é recusado: o id vem do
 // cliente, e sem a checagem um mestre apagaria o lugar de OUTRA mesa mandando um id que não é dele.
-func (cmds Commands) RemovePlace(ctx context.Context, campaignID, placeID int64) error {
+func (cmds Commands) RemovePlace(ctx context.Context, who app.Caller, campaignID, placeID int64) error {
 	err := cmds.gestureTx.Do(ctx, "apagar o lugar", func(ctx context.Context) error {
+		if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+			return err
+		}
 		q := cmds.gestureTx.Queries(ctx)
 		campaign, err := campaignRecorder.Load(ctx, q, campaignID)
 		if err != nil {
