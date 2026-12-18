@@ -3,7 +3,6 @@ package sheet
 import (
 	"encoding/json"
 	"fmt"
-	"maps"
 
 	"t20engine/infra/db"
 	"t20engine/infra/journal"
@@ -15,7 +14,7 @@ import (
 // reescreve o passado.
 //
 // Cada fato diz UMA VEZ o que muda nas linhas (`rowChanges`), como dado, e as duas aplicações leem a mesma lista:
-// a projeção nas tabelas (`db.WriteCharacterRows`) e a ficha refeita (`ApplyCharacterFact`). A versão da ficha,
+// a projeção nas tabelas (`db.SheetRows.Write`) e a ficha refeita (`ApplyCharacterFact`). A versão da ficha,
 // `characters.updatedAt`, pela qual a Mesa e a ficha aberta se relêem, é o carimbo do ENVELOPE do fato
 // (`recordedAt`), e não um campo dele: refazer lê a hora do diário, e não pede a de hoje.
 
@@ -28,14 +27,14 @@ type characterFact interface {
 // CharacterGenesis é a ficha do personagem como estava quando a linha do tempo dele começou: todas as linhas das
 // tabelas da ficha. É a da ficha que nasceu antes do diário, gravada no primeiro fato dela.
 type CharacterGenesis struct {
-	Rows []db.CharacterRow `json:"rows"`
+	Rows []db.Row `json:"rows"`
 }
 
 func (CharacterGenesis) FactKind() string { return "character-genesis" }
 
 // CharacterBorn é a ficha que acabou de nascer, inteira, lida de volta no gesto que a criou. No replay, é gênese.
 type CharacterBorn struct {
-	Rows []db.CharacterRow `json:"rows"`
+	Rows []db.Row `json:"rows"`
 }
 
 func (CharacterBorn) FactKind() string { return "character-born" }
@@ -43,13 +42,13 @@ func (CharacterBorn) FactKind() string { return "character-born" }
 // CharacterCopied é a ficha copiada ao entrar na campanha, inteira, lida de volta no gesto que a copiou. A linha de
 // `characters` diz de qual ela veio (`sourceCharacterId`). No replay, é gênese.
 type CharacterCopied struct {
-	Rows []db.CharacterRow `json:"rows"`
+	Rows []db.Row `json:"rows"`
 }
 
 func (CharacterCopied) FactKind() string { return "character-copied" }
 
 // startingRows são as linhas do fato que começa a linha do tempo, e nada no fato que não a começa.
-func startingRows(fact any) ([]db.CharacterRow, bool) {
+func startingRows(fact any) ([]db.Row, bool) {
 	switch start := fact.(type) {
 	case CharacterGenesis:
 		return start.Rows, true
@@ -242,32 +241,21 @@ func DecodeCharacterFact(kind string, payload json.RawMessage) (any, error) {
 	return fact, nil
 }
 
-// CharacterState é a ficha refeita da linha do tempo: as linhas de cada tabela, pela chave. A chave e a linha
-// estão na forma CANÔNICA do JSON (as colunas em ordem alfabética), para a ficha refeita e a lida do banco se
-// compararem pelo conteúdo, e não pela ordem em que alguém escreveu as colunas. `Position` é o último fato que a
-// ficha do gesto já tem (`loadCharacterState`, `follow`): é por ela que o retrato sabe quando sai. Quem refaz por
-// outro caminho não precisa dela.
+// CharacterState é a ficha refeita da linha do tempo: as linhas de cada tabela, pela chave, como o `db.RowState`
+// as guarda. `Position` é o último fato que a ficha do gesto já tem (`loadCharacterState`, `follow`): é por ela que
+// o retrato sabe quando sai. Quem refaz por outro caminho não precisa dela.
 type CharacterState struct {
 	ID       int64
 	Position int64
-	Rows     map[string]map[string]string
+	db.RowState
 }
 
 // ApplyCharacterFact aplica à ficha refeita um fato gravado em `recordedAt`, pelas mesmas mudanças de linha que a
 // projeção grava nas tabelas (`rowChangesOf`).
 func ApplyCharacterFact(state *CharacterState, fact any, recordedAt string) error {
 	if rows, starts := startingRows(fact); starts {
-		state.Rows = map[string]map[string]string{}
-		for _, row := range rows {
-			key, err := canonicalJSON(row.Key)
-			if err != nil {
-				return err
-			}
-			body, err := canonicalJSON(row.Row)
-			if err != nil {
-				return err
-			}
-			state.put(row.Table, key, body)
+		if err := state.Start(rows); err != nil {
+			return err
 		}
 		return state.idFromGenesis()
 	}
@@ -276,57 +264,9 @@ func ApplyCharacterFact(state *CharacterState, fact any, recordedAt string) erro
 		return fmt.Errorf("o fato %T não é da ficha", fact)
 	}
 	for _, change := range rowChangesOf(changed, state.ID, recordedAt) {
-		if err := state.apply(change); err != nil {
+		if err := state.Apply(change); err != nil {
 			return fmt.Errorf("aplicar o fato %s: %w", changed.FactKind(), err)
 		}
-	}
-	return nil
-}
-
-func (s *CharacterState) put(table, key, row string) {
-	if s.Rows[table] == nil {
-		s.Rows[table] = map[string]string{}
-	}
-	s.Rows[table][key] = row
-}
-
-// apply é a mudança de linha na ficha refeita, como o `db.WriteCharacterRows` a faz nas tabelas.
-func (s *CharacterState) apply(change db.RowChange) error {
-	key := canonicalRow(change.Key)
-	switch change.Op {
-	case db.RowPut:
-		s.put(change.Table, key, canonicalRow(change.Columns))
-	case db.RowPatch:
-		stored, exists := s.Rows[change.Table][key]
-		if !exists {
-			return fmt.Errorf("a linha %s de %s não existe na ficha refeita", key, change.Table)
-		}
-		var row map[string]any
-		if err := json.Unmarshal([]byte(stored), &row); err != nil {
-			return fmt.Errorf("ler a linha %s de %s na ficha refeita: %w", key, change.Table, err)
-		}
-		maps.Copy(row, change.Columns)
-		s.put(change.Table, key, canonicalRow(row))
-	case db.RowDelete:
-		delete(s.Rows[change.Table], key)
-	case db.RowDeleteWhere:
-		for rowKey, stored := range s.Rows[change.Table] {
-			var row map[string]any
-			if err := json.Unmarshal([]byte(stored), &row); err != nil {
-				return fmt.Errorf("ler a linha %s de %s na ficha refeita: %w", rowKey, change.Table, err)
-			}
-			matches := true
-			for column, value := range change.Key {
-				// Pela forma em JSON, para o 5 do fato casar com o 5 lido da linha.
-				matches = matches && canonicalRow(map[string]any{"v": value}) == canonicalRow(map[string]any{"v": row[column]})
-			}
-			if matches {
-				delete(s.Rows[change.Table], rowKey)
-			}
-		}
-	default:
-		return fmt.Errorf("a mudança %d da linha %s de %s não é RowPut, RowPatch, RowDelete nem RowDeleteWhere",
-			change.Op, key, change.Table)
 	}
 	return nil
 }
@@ -345,22 +285,4 @@ func (s *CharacterState) idFromGenesis() error {
 		return nil
 	}
 	return fmt.Errorf("a gênese da ficha não tem a linha de characters")
-}
-
-// canonicalJSON reescreve um objeto JSON com as chaves em ordem alfabética, que é a forma do `json.Marshal` de
-// um mapa.
-func canonicalJSON(raw json.RawMessage) (string, error) {
-	var value map[string]any
-	if err := json.Unmarshal(raw, &value); err != nil {
-		return "", fmt.Errorf("ler a linha %s: %w", raw, err)
-	}
-	body, err := json.Marshal(value)
-	return string(body), err
-}
-
-// canonicalRow é a chave ou a linha de uma mudança, na forma do `canonicalJSON`. O mapa de texto e número não tem
-// o que falhar ao virar JSON.
-func canonicalRow(columns map[string]any) string {
-	body, _ := json.Marshal(columns)
-	return string(body)
 }

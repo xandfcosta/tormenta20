@@ -1,16 +1,10 @@
 package sheet
 
 import (
-	"bytes"
 	"cmp"
 	"context"
-	"database/sql"
-	"encoding/json"
 	"fmt"
-	"maps"
-	"reflect"
 	"slices"
-	"strings"
 
 	"t20engine/infra/db"
 	"t20engine/infra/db/sqlcgen"
@@ -32,7 +26,7 @@ const portraitEvery = 50
 // CharacterPortrait é a ficha inteira, gravada no MEIO da linha do tempo para refazer a ficha não ter de ler desde o
 // começo. Não muda nada nas tabelas: ela é a ficha que os fatos anteriores já deixaram.
 type CharacterPortrait struct {
-	Rows []db.CharacterRow `json:"rows"`
+	Rows []db.Row `json:"rows"`
 }
 
 func (CharacterPortrait) FactKind() string { return "character-portrait" }
@@ -90,77 +84,18 @@ func (s *CharacterState) follow(recordedAt string, facts ...journal.Fact) error 
 	return nil
 }
 
-// portrait é a ficha refeita como retrato: as linhas na forma canônica em que o estado as guarda, em ordem de
-// tabela e de chave, para o mesmo estado dar sempre o mesmo retrato.
+// portrait é a ficha refeita como retrato, na forma canônica em que o estado a guarda (`db.RowState.Snapshot`).
 func (s *CharacterState) portrait() CharacterPortrait {
-	var rows []db.CharacterRow
-	for _, table := range slices.Sorted(maps.Keys(s.Rows)) {
-		for _, key := range slices.Sorted(maps.Keys(s.Rows[table])) {
-			rows = append(rows, db.CharacterRow{
-				Table: table, Key: json.RawMessage(key), Row: json.RawMessage(s.Rows[table][key]),
-			})
-		}
-	}
-	return CharacterPortrait{Rows: rows}
+	return CharacterPortrait{Rows: s.Snapshot()}
 }
 
-// rowsOf lê as linhas de `table` na ficha refeita no tipo que o sqlc gera para ela, em ordem da chave em TEXTO: o
-// acessor que depende da ordem do id a refaz.
+// rowsOf lê as linhas de `table` na ficha refeita (`db.RowsOf`), dizendo de qual ficha na recusa.
 func rowsOf[Row any](s *CharacterState, table string) ([]Row, error) {
-	keys := slices.Sorted(maps.Keys(s.Rows[table]))
-	rows := make([]Row, 0, len(keys))
-	for _, key := range keys {
-		var row Row
-		if err := decodeRow(s.Rows[table][key], &row); err != nil {
-			return nil, fmt.Errorf("ler a linha %s de %s na ficha refeita %d: %w", key, table, s.ID, err)
-		}
-		rows = append(rows, row)
+	rows, err := db.RowsOf[Row](&s.RowState, table)
+	if err != nil {
+		return nil, fmt.Errorf("na ficha refeita %d: %w", s.ID, err)
 	}
 	return rows, nil
-}
-
-// decodeRow põe a linha canônica (`{"characterId": 7, "level": null}`) na struct do sqlc. A coluna casa com a
-// etiqueta sem distinguir maiúscula (`characterId` com `characterid`), como no `encoding/json`. O que o
-// `encoding/json` não faz sozinho é a coluna que pode ser nula (`sql.NullInt64`, `sql.NullString`): ela recebe o
-// valor pelo `Scan` dela, como o banco o entregaria, e o nulo do JSON vira o nulo dela.
-func decodeRow(raw string, out any) error {
-	var columns map[string]json.RawMessage
-	if err := json.Unmarshal([]byte(raw), &columns); err != nil {
-		return err
-	}
-	byName := make(map[string]json.RawMessage, len(columns))
-	for name, value := range columns {
-		byName[strings.ToLower(name)] = value
-	}
-	target := reflect.ValueOf(out).Elem()
-	for i := range target.NumField() {
-		name, _, _ := strings.Cut(target.Type().Field(i).Tag.Get("json"), ",")
-		value, present := byName[strings.ToLower(name)]
-		if !present {
-			continue
-		}
-		field := target.Field(i).Addr().Interface()
-		scanner, nullable := field.(sql.Scanner)
-		if !nullable {
-			if err := json.Unmarshal(value, field); err != nil {
-				return fmt.Errorf("a coluna %s (%s): %w", name, value, err)
-			}
-			continue
-		}
-		decoder := json.NewDecoder(bytes.NewReader(value))
-		decoder.UseNumber()
-		var plain any
-		if err := decoder.Decode(&plain); err != nil {
-			return fmt.Errorf("a coluna %s (%s): %w", name, value, err)
-		}
-		if number, isNumber := plain.(json.Number); isNumber {
-			plain = number.String()
-		}
-		if err := scanner.Scan(plain); err != nil {
-			return fmt.Errorf("a coluna %s (%s): %w", name, value, err)
-		}
-	}
-	return nil
 }
 
 // WildShapes é a forma selvagem em que o druida está: nenhuma linha fora da forma.

@@ -67,7 +67,7 @@ func appendToSheet(
 		if !projects {
 			continue
 		}
-		if err := db.WriteCharacterRows(ctx, conn, rowChangesOf(changed, characterID, recordedAt)...); err != nil {
+		if err := db.SheetRows.Write(ctx, conn, rowChangesOf(changed, characterID, recordedAt)...); err != nil {
 			return fmt.Errorf("projetar o fato %s na ficha %d: %w", fact.FactKind(), characterID, err)
 		}
 	}
@@ -94,20 +94,20 @@ func appendToSheet(
 // inteira lida de volta pela mesma transação. É o primeiro fato da linha do tempo dela, e sobre a ficha que já tem
 // algum ele recusa: o Append gravaria a gênese só na linha vazia, e o nascimento sumiria sem ninguém saber.
 func RecordBirth(ctx context.Context, q *sqlcgen.Queries, characterID int64) error {
-	return recordTheStart(ctx, q, characterID, func(rows []db.CharacterRow) journal.Fact { return CharacterBorn{Rows: rows} })
+	return recordTheStart(ctx, q, characterID, func(rows []db.Row) journal.Fact { return CharacterBorn{Rows: rows} })
 }
 
 // RecordGenesis grava a gênese da ficha que existia antes do diário: a ficha inteira como está, lida pela
 // transação do gesto. Quem a chama é o boot (`character.RecordMissingGeneses`), uma vez por ficha sem linha do
 // tempo; as que nascem ou são copiadas começam pelo fato delas.
 func RecordGenesis(ctx context.Context, q *sqlcgen.Queries, characterID int64) error {
-	return recordTheStart(ctx, q, characterID, func(rows []db.CharacterRow) journal.Fact { return CharacterGenesis{Rows: rows} })
+	return recordTheStart(ctx, q, characterID, func(rows []db.Row) journal.Fact { return CharacterGenesis{Rows: rows} })
 }
 
 // CharacterMigrated é a ficha inteira como uma migração de dados a deixou, lida das tabelas e gravada no meio da
 // linha do tempo (ver GLOSSARY, **migração da ficha**). Não muda nada nas tabelas: ela é o que as tabelas já têm.
 type CharacterMigrated struct {
-	Rows []db.CharacterRow `json:"rows"`
+	Rows []db.Row `json:"rows"`
 }
 
 func (CharacterMigrated) FactKind() string { return "character-migrated" }
@@ -128,11 +128,11 @@ func RecordMigration(ctx context.Context, q *sqlcgen.Queries, characterID int64)
 
 // RecordCopy grava a cópia da ficha que entrou na campanha, como o RecordBirth grava o nascimento.
 func RecordCopy(ctx context.Context, q *sqlcgen.Queries, characterID int64) error {
-	return recordTheStart(ctx, q, characterID, func(rows []db.CharacterRow) journal.Fact { return CharacterCopied{Rows: rows} })
+	return recordTheStart(ctx, q, characterID, func(rows []db.Row) journal.Fact { return CharacterCopied{Rows: rows} })
 }
 
 func recordTheStart(
-	ctx context.Context, q *sqlcgen.Queries, characterID int64, start func([]db.CharacterRow) journal.Fact,
+	ctx context.Context, q *sqlcgen.Queries, characterID int64, start func([]db.Row) journal.Fact,
 ) error {
 	recorded, err := journal.FactsIn(ctx, q, journal.CharacterTimeline(characterID))
 	if err != nil {
@@ -152,10 +152,10 @@ func recordTheStart(
 // wholeSheetOf é a ficha inteira lida das tabelas pela transação do gesto, para o fato que a leva inteira: o começo
 // da linha do tempo e a migração. Os dois diferem só no que exigem da linha do tempo, e é isso que cada um diz ao
 // funil.
-func wholeSheetOf(ctx context.Context, characterID int64, what string) ([]db.CharacterRow, error) {
+func wholeSheetOf(ctx context.Context, characterID int64, what string) ([]db.Row, error) {
 	conn, open := journal.OpenTx(ctx)
 	if !open {
 		return nil, fmt.Errorf("%s da ficha %d pede um gesto aberto (journal.GestureTx.Do)", what, characterID)
 	}
-	return db.CharacterRows(ctx, conn, characterID)
+	return db.SheetRows.Rows(ctx, conn, characterID)
 }

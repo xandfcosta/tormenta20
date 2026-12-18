@@ -329,7 +329,7 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   do jogo (a condição marcada, a forma selvagem desfeita, o dano como ficou), e as tabelas são a
   projeção dele; ele não se tira das linhas que o gesto gravou (o porquê está
   no APRENDIZADOS.md). A gênese é a ficha inteira, linha a linha, lida das
-  tabelas pela transação do gesto (`db.CharacterRows`), e o fato da
+  tabelas pela transação do gesto (`db.SheetRows.Rows`), e o fato da
   ficha só se grava DENTRO de um gesto: fora dele, o `domain/sheet` recusa,
   e o `TestNoRouteRecordsASheetFactOutsideAGesture` acusa pelo grafo de
   chamadas a rota que chegaria lá sem gesto.
@@ -337,7 +337,7 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   como dado, o que muda nas linhas (`db.RowChange`: pôr a linha inteira,
   trocar colunas, apagar a linha, ou apagar as que têm um valor, como as doses
   de um item). A mesma lista é gravada nas tabelas
-  (`db.WriteCharacterRows`, que as conhece pelo esquema, como a gênese) e
+  (`db.SheetRows.Write`, que as conhece pelo esquema, como a gênese) e
   aplicada à ficha refeita (`ApplyCharacterFact`), e por isso as duas não têm
   como divergir. O apagar que a chave estrangeira levaria adiante é recusado:
   o fato que apaga um efeito ou um item apaga antes as linhas que apontam

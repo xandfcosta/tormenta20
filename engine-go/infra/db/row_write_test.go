@@ -33,7 +33,7 @@ func TestTheRowChangesRefuseWhatTheReplayWouldApplyDifferently(t *testing.T) {
 	// O controle: as três formas, e a condição posta duas vezes continua uma linha.
 	condition := PutRow("character_active_conditions", map[string]any{"characterId": 1, "conditionId": "caido"},
 		"characterId", "conditionId")
-	if err := WriteCharacterRows(ctx, database, condition, condition,
+	if err := SheetRows.Write(ctx, database, condition, condition,
 		PatchRow("characters", map[string]any{"id": 1}, map[string]any{"updatedAt": "2026-12-01T10:00:00.000Z"}),
 		PutRow("characters", map[string]any{"id": 2, "name": "Lin", "updatedAt": "x"}, "id"),
 		DeleteRow("characters", map[string]any{"id": 2}),
@@ -59,7 +59,7 @@ func TestTheRowChangesRefuseWhatTheReplayWouldApplyDifferently(t *testing.T) {
 		"que é da chave": PatchRow("character_active_conditions",
 			map[string]any{"characterId": 1, "conditionId": "caido"}, map[string]any{"conditionId": "x"}),
 	} {
-		err := WriteCharacterRows(ctx, database, change)
+		err := SheetRows.Write(ctx, database, change)
 		if err == nil || !strings.Contains(err.Error(), refusal) {
 			t.Errorf("a mudança %+v devia ser recusada com %q, e deu %v", change, refusal, err)
 		}
@@ -91,11 +91,11 @@ func TestTheRowDeleteRefusesToTakeRowsThatPointAtIt(t *testing.T) {
 		}
 	}
 
-	err = WriteCharacterRows(ctx, database, DeleteRow("active_effects", map[string]any{"id": 5}))
+	err = SheetRows.Write(ctx, database, DeleteRow("active_effects", map[string]any{"id": 5}))
 	if err == nil || !strings.Contains(err.Error(), "effect_charges") {
 		t.Fatalf("apagar o efeito 5 levaria a carga dele, e deu %v", err)
 	}
-	if err := WriteCharacterRows(ctx, database, DeleteRow("active_effects", map[string]any{"id": 6}),
+	if err := SheetRows.Write(ctx, database, DeleteRow("active_effects", map[string]any{"id": 6}),
 		DeleteRow("effect_charges", map[string]any{"effectId": 5}),
 		DeleteRow("active_effects", map[string]any{"id": 5})); err != nil {
 		t.Fatalf("o efeito sem filhos, e o que teve os filhos apagados antes, saem sem erro: %v", err)
@@ -142,7 +142,7 @@ func TestTheRowsDeletedByAPartialKeyGoTogetherAndRefuseTheirChildren(t *testing.
 	}
 
 	enchantsOfFive := DeleteRowsWhere("character_item_enchants", map[string]any{"itemId": 5})
-	err = WriteCharacterRows(ctx, database, enchantsOfFive)
+	err = SheetRows.Write(ctx, database, enchantsOfFive)
 	if err == nil || !strings.Contains(err.Error(), "character_item_enchant_choices") {
 		t.Fatalf("apagar os encantos do item 5 levaria a escolha da Anticriatura, e deu %v", err)
 	}
@@ -150,11 +150,11 @@ func TestTheRowsDeletedByAPartialKeyGoTogetherAndRefuseTheirChildren(t *testing.
 		"não existe em":      DeleteRowsWhere("character_item_enchants", map[string]any{"item": 5}),
 		"sem coluna nenhuma": DeleteRowsWhere("character_item_enchants", map[string]any{}),
 	} {
-		if err := WriteCharacterRows(ctx, database, change); err == nil || !strings.Contains(err.Error(), refusal) {
+		if err := SheetRows.Write(ctx, database, change); err == nil || !strings.Contains(err.Error(), refusal) {
 			t.Errorf("a mudança %+v devia ser recusada com %q, e deu %v", change, refusal, err)
 		}
 	}
-	if err := WriteCharacterRows(ctx, database,
+	if err := SheetRows.Write(ctx, database,
 		DeleteRowsWhere("character_item_enchant_choices", map[string]any{"itemId": 5}), enchantsOfFive,
 		DeleteRow("character_items", map[string]any{"id": 5})); err != nil {
 		t.Fatalf("os netos, os filhos e o item, nessa ordem, saem sem erro: %v", err)

@@ -56,7 +56,7 @@ func projectionOf(table string) (journaledProjection, bool) {
 	if projection, journaled := journaledProjections[table]; journaled {
 		return projection, true
 	}
-	if db.IsSheetTable(table) {
+	if db.SheetRows.Owns(table) {
 		return sheetProjection, true
 	}
 	return journaledProjection{}, false
@@ -247,7 +247,7 @@ func (c *unjournaledCommit) see(table string, columns []string, before, after []
 			}
 		}
 	}
-	if db.IsSheetTable(table) {
+	if db.SheetRows.Owns(table) {
 		c.characterDied = c.characterDied || (died && table == "characters")
 		c.sheetLives = c.sheetLives || !died
 	}
@@ -287,7 +287,7 @@ func (c *unjournaledCommit) covered(write projectionWrite) bool {
 // `wholeRow` é a linha que nasceu ou morreu, que só o fato da linha inteira cobre.
 func (c *unjournaledCommit) coveredColumn(table, column string, wholeRow bool) bool {
 	for kind := range c.kinds {
-		if slices.Contains(wholeSheetKinds, kind) && db.IsSheetTable(table) {
+		if slices.Contains(wholeSheetKinds, kind) && db.SheetRows.Owns(table) {
 			return true
 		}
 		columns, writes := factCoverage[kind][table]
@@ -312,7 +312,7 @@ func (c *unjournaledCommit) unjournaled() []string {
 		}
 	}
 	for _, write := range c.writes {
-		if heroGone && db.IsSheetTable(write.table) {
+		if heroGone && db.SheetRows.Owns(write.table) {
 			continue
 		}
 		if !c.covered(write) {
