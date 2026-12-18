@@ -105,7 +105,7 @@ func recordOpened(ctx context.Context, q *sqlcgen.Queries, campaignID int64) err
 }
 
 // RecordCampaignGenesis grava a gênese da campanha que existia antes do diário: a campanha inteira como está, lida
-// pela transação do comando. Quem a chama é o boot (`Lifecycle.RecordMissingGeneses`), uma vez por campanha sem
+// pela transação do comando. Quem a chama é o boot (`Commands.RecordMissingGeneses`), uma vez por campanha sem
 // linha do tempo.
 func RecordCampaignGenesis(ctx context.Context, q *sqlcgen.Queries, campaignID int64) error {
 	return recordTheStart(ctx, q, campaignID, func(rows []db.Row) journal.Fact { return CampaignGenesis{Rows: rows} })

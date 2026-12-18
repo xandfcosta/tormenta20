@@ -43,7 +43,7 @@ var (
 	ErrHeroAlreadyThere = fmt.Errorf("personagem já está na campanha: %w", app.ErrRefused)
 )
 
-// Seating é sentar alguém à mesa: as travas, a cópia e o membro.
+// SENTAR alguém à mesa: as travas, a cópia e o membro.
 
 // Seat aplica as travas e faz o instantâneo, num comando só: a cópia do personagem, o fato dela
 // (`sheet.CharacterCopied`) e o membro (`CharacterSeated`). Em duas escritas separadas, um membro que falhasse

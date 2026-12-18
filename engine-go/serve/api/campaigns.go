@@ -97,7 +97,7 @@ func campaignListJSON(seen []campaign.Seen) []campaignListDTO {
 	return outside
 }
 
-// A LISTA DE CAMPANHAS mora no `app/campaign` (`Directory.Visible`), inteira.
+// A LISTA DE CAMPANHAS mora no `app/campaign` (`Reads.Visible`), inteira.
 //
 // Eram QUATRO funções aqui, e todas deixaram de existir: a que montava a lista,
 // a do `where` que decide quem vê o quê, a que rotulava o dono e o rótulo de

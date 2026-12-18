@@ -9,7 +9,7 @@ import (
 	"t20engine/infra/journal"
 )
 
-// Rulebook são as REGRAS DA CAMPANHA: as regras opcionais desligadas, as regras da mesa e as melhorias da
+// AS REGRAS DA CAMPANHA: as regras opcionais desligadas, as regras da mesa e as melhorias da
 // mesa — o que muda a conta das fichas de uma campanha sem tocar na linha delas (ver o GLOSSARY.md). Toda
 // gravação aqui carimba as fichas da campanha no mesmo gesto e devolve as carimbadas, e a regra que deixa de
 // emprestar um poder o tira da ficha no mesmo commit. Só o mestre da campanha grava: a trava é o

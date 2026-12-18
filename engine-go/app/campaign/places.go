@@ -13,7 +13,7 @@ import (
 	"t20engine/infra/journal"
 )
 
-// Places é o ACERVO de lugares da campanha: as cenas guardadas que o mestre monta fora da sessão e reabre numa
+// O ACERVO de lugares da campanha: as cenas guardadas que o mestre monta fora da sessão e reabre numa
 // aba. O lugar é da CAMPANHA, e não da sessão nem do tabuleiro, e por isso mora aqui e grava o fato dele
 // (`PlaceCreated`, `PlaceSceneSaved`, `PlaceRemoved`); o tabuleiro aberto numa aba é outra coisa, do
 // `app/boards`.
