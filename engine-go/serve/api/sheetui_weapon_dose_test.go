@@ -508,7 +508,7 @@ func TestTheCopyAtTheTableKeepsTheDoses(t *testing.T) {
 	if _, err := f.s.pools.Writes.ExecContext(ctx, "INSERT INTO character_item_doses (itemId, catalogId) VALUES (?, 'acido')", weapon); err != nil {
 		t.Fatalf("semear a dose: %v", err)
 	}
-	if err := f.s.campaignSeating().Seat(ctx, f.gm, f.campaignID, template, ""); err != nil {
+	if err := f.s.campaignCommands().Seat(ctx, f.gm, f.campaignID, template, ""); err != nil {
 		t.Fatalf("sentar à mesa: %v", err)
 	}
 	var doses int

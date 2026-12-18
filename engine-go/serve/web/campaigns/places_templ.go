@@ -24,7 +24,7 @@ import (
 // mesa AGORA", com a sessão rolando; aqui é "abra esta cena para eu montar",
 // numa quinta-feira sem ninguém conectado. O que elas compartilham é a única
 // coisa que não pode divergir — quem está numa mesa agora —, e essa conta é do
-// servidor, num lugar só (`campaign.Places.PlacesOnATable`).
+// servidor, num lugar só (`campaign.Reads.PlacesOnATable`).
 //
 // LISTA e não grade, pela mesma razão que a da Mesa: o que decide entre a
 // taverna e a cripta é o NOME, e nome é texto que se lê em coluna. Miniatura

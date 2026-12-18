@@ -13,7 +13,7 @@ func (f sceneFixture) savePlace(t *testing.T, name string) int64 {
 	if rec := f.requests(t, f.gm, http.MethodPost, f.tableUrl()+"/tabuleiro/encerrar", ""); rec.Code != http.StatusOK {
 		t.Fatalf("encerrar deu %d", rec.Code)
 	}
-	for _, l := range f.s.tableHost().Places().Places(context.Background(), f.campaignID) {
+	for _, l := range f.s.campaignReads().Places(context.Background(), f.campaignID) {
 		if l.Name == name {
 			return l.ID
 		}
@@ -81,7 +81,7 @@ func TestTheSceneOnTheTableCannotBeDeletedFromTheArchive(t *testing.T) {
 		t.Error("a recusa não diz o que fazer para conseguir apagar")
 	}
 	found := false
-	for _, l := range f.s.tableHost().Places().Places(context.Background(), f.campaignID) {
+	for _, l := range f.s.campaignReads().Places(context.Background(), f.campaignID) {
 		if l.ID == id {
 			found = true
 		}

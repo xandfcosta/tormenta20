@@ -99,7 +99,7 @@ func TestEndingTakesTheSceneOffTheTableAndStoresItInTheArchive(t *testing.T) {
 		t.Error("a cena continuou na mesa depois de encerrada")
 	}
 
-	places := f.s.tableHost().Places().Places(context.Background(), f.campaignID)
+	places := f.s.campaignReads().Places(context.Background(), f.campaignID)
 	found := false
 	for _, l := range places {
 		if l.Name == "Taverna do Javali" {
@@ -204,7 +204,7 @@ func TestReopeningAddsATabAndSwapsNothing(t *testing.T) {
 	}
 
 	tavern := int64(0)
-	for _, l := range f.s.tableHost().Places().Places(ctx, f.campaignID) {
+	for _, l := range f.s.campaignReads().Places(ctx, f.campaignID) {
 		if l.Name == "Taverna do Javali" {
 			tavern = l.ID
 		}
@@ -230,7 +230,7 @@ func TestReopeningAddsATabAndSwapsNothing(t *testing.T) {
 	}
 	// E ela NÃO foi arquivada, porque não foi tirada de lugar nenhum: a cripta
 	// no acervo com a cripta na mesa seriam duas verdades sobre a mesma cena.
-	for _, l := range f.s.tableHost().Places().Places(ctx, f.campaignID) {
+	for _, l := range f.s.campaignReads().Places(ctx, f.campaignID) {
 		if l.Name == "Cripta" {
 			t.Error("a cena que continua aberta foi arquivada: o acervo passou a ter uma cópia dela")
 		}
@@ -256,7 +256,7 @@ func TestDeletingAPlaceDoesNotTakeTheSceneOffTheTable(t *testing.T) {
 		`{"new_place":"Cripta","new_ground":"crypt"}`); rec.Code != http.StatusOK {
 		t.Fatalf("abrir a cripta deu %d", rec.Code)
 	}
-	saved := f.s.tableHost().Places().Places(context.Background(), f.campaignID)
+	saved := f.s.campaignReads().Places(context.Background(), f.campaignID)
 	if len(saved) == 0 {
 		t.Fatal("o acervo está vazio — o guarda não teria o que apagar")
 	}
@@ -279,7 +279,7 @@ func TestOnlyTheGmTouchesTheArchive(t *testing.T) {
 	if rec := f.requests(t, f.gm, "POST", f.tableUrl()+"/tabuleiro/encerrar", ""); rec.Code != http.StatusOK {
 		t.Fatalf("encerrar deu %d", rec.Code)
 	}
-	saved := f.s.tableHost().Places().Places(context.Background(), f.campaignID)
+	saved := f.s.campaignReads().Places(context.Background(), f.campaignID)
 	if len(saved) == 0 {
 		t.Fatal("o acervo está vazio — o guarda mediria uma rota sem alvo")
 	}
@@ -292,7 +292,7 @@ func TestOnlyTheGmTouchesTheArchive(t *testing.T) {
 			t.Errorf("o jogador conseguiu %s um lugar: %d", action, rec.Code)
 		}
 	}
-	if len(f.s.tableHost().Places().Places(context.Background(), f.campaignID)) != len(saved) {
+	if len(f.s.campaignReads().Places(context.Background(), f.campaignID)) != len(saved) {
 		t.Error("o acervo mudou de tamanho com o jogador mexendo nele")
 	}
 }

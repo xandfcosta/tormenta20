@@ -21,19 +21,6 @@ import (
 // O NOME é a identidade do lugar dentro da campanha: encerrar uma aba sobrescreve o lugar de mesmo nome, e criar
 // um lugar com um nome que já existe devolve o que existe. Quem decide se o nome ou o id é desta campanha é a
 // campanha REFEITA da linha do tempo.
-type Places struct {
-	gestureTx journal.GestureTx
-	// newID cunha o id da peça que chega ao acervo sem um, com o mesmo cunho da mesa: a cena montada aqui vai para
-	// a mesa, e duas políticas de identidade sobre as mesmas peças se encontrariam lá.
-	newID func() string
-	// bus leva a mudança do acervo a quem está na Mesa: o mestre desenha o acervo, e só se redesenha quando um
-	// evento avisa.
-	bus *events.Bus
-}
-
-func NewPlaces(gestureTx journal.GestureTx, newID func() string, bus *events.Bus) Places {
-	return Places{gestureTx: gestureTx, newID: newID, bus: bus}
-}
 
 // MaxPlaceNameLength é o teto do nome de um lugar, em LETRAS e não em bytes:
 // "Câmara Mortuária de Thwor" tem acento, e contar bytes cortaria um nome mais
@@ -49,11 +36,11 @@ const MaxPlaceNameLength = 60
 // conferência um mestre apagaria, montaria ou reabriria o lugar de OUTRA campanha.
 var ErrPlaceFromAnotherCampaign = errors.New("este lugar é de outra crônica")
 
-// Archive guarda a cena como lugar da campanha. Roda DENTRO do comando que encerra a aba (`boards.EndScene`).
+// ArchivePlace guarda a cena como lugar da campanha. Roda DENTRO do comando que encerra a aba (`boards.EndScene`).
 //
 // Sobrescreve o lugar de MESMO NOME: quem reabre a taverna, move duas peças e encerra de novo espera uma taverna
 // — não uma pilha de tavernas quase iguais. É memória do que importa, não histórico de tudo.
-func (p Places) Archive(ctx context.Context, campaignID int64, state *board.BoardState) error {
+func (p Commands) ArchivePlace(ctx context.Context, campaignID int64, state *board.BoardState) error {
 	// O VÍNCULO COM A FILA FICA NA SESSÃO (ALE-377). Sobre uma CÓPIA, porque o
 	// que entra aqui é o tabuleiro VIVO da mesa: desamarrar o original tiraria
 	// as barras de PV da tela no instante em que o mestre arquiva.
@@ -87,14 +74,14 @@ func (p Places) Archive(ctx context.Context, campaignID int64, state *board.Boar
 }
 
 // changed publica que o acervo da campanha mudou quando a gravação deu certo, e devolve o erro dela.
-func (p Places) changed(ctx context.Context, err error, campaignID int64) error {
+func (p Commands) changed(ctx context.Context, err error, campaignID int64) error {
 	if err == nil {
 		journal.Publish(ctx, p.bus, events.PlacesChanged{CampaignID: campaignID})
 	}
 	return err
 }
 
-// NewPlace devolve o lugar em que o mestre vai montar a cena, criando-o vazio
+// CreatePlace devolve o lugar em que o mestre vai montar a cena, criando-o vazio
 // quando ele ainda não existe.
 //
 // DEVOLVE O EXISTENTE em vez de recusar o nome repetido, e não é conveniência: o
@@ -106,7 +93,7 @@ func (p Places) changed(ctx context.Context, err error, campaignID int64) error 
 // O `terrain` só vale para o lugar que NASCE: pedi-lo de novo sobre uma cena
 // montada repintaria o chão dela por baixo do pano, e quem quer trocar o chão
 // tem o comando do próprio rascunho para isso.
-func (p Places) NewPlace(ctx context.Context, campaignID int64, name, terrain string) (board.Place, error) {
+func (p Commands) CreatePlace(ctx context.Context, campaignID int64, name, terrain string) (board.Place, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
 		return board.Place{}, errors.New("dê um nome ao lugar: é ele que identifica a cena no acervo, e é por ele que encerrar o tabuleiro reconhece qual lugar sobrescrever")
@@ -170,7 +157,7 @@ func (p Places) NewPlace(ctx context.Context, campaignID int64, name, terrain st
 // LÊ a cena guardada, aplica a MESMA função pura que a mesa aplica (`board.AddToken`, `board.PaintTerrain`,
 // `board.RemoveMarker`…) e grava de volta. A gravação passa pelo `sanitizeScene`, então a conferência dele vale
 // para toda mutação; uma recusa deixa o acervo INTACTO.
-func (p Places) EditPlace(
+func (p Commands) EditPlace(
 	ctx context.Context, campaignID, placeID int64, fn func(*board.BoardState) error,
 ) (*board.BoardState, error) {
 	var scene *board.BoardState
@@ -204,7 +191,7 @@ func (p Places) EditPlace(
 }
 
 // SavePlaceScene grava a cena que o mestre montou, sem tocar na mesa.
-func (p Places) SavePlaceScene(ctx context.Context, campaignID, placeID int64, scene *board.BoardState) error {
+func (p Commands) SavePlaceScene(ctx context.Context, campaignID, placeID int64, scene *board.BoardState) error {
 	err := p.gestureTx.Do(ctx, "gravar o lugar", func(ctx context.Context) error {
 		return p.savePlaceScene(ctx, campaignID, placeID, scene)
 	})
@@ -218,7 +205,7 @@ func (p Places) SavePlaceScene(ctx context.Context, campaignID, placeID int64, s
 // uma mutação pura que produza coordenada absurda ou estoure o teto de peças —
 // as puras não sabem de nenhum dos dois. Sem ela o lixo só apareceria quando a
 // cena chegasse à mesa.
-func (p Places) savePlaceScene(ctx context.Context, campaignID, placeID int64, scene *board.BoardState) error {
+func (p Commands) savePlaceScene(ctx context.Context, campaignID, placeID int64, scene *board.BoardState) error {
 	q := p.gestureTx.Queries(ctx)
 	campaign, err := loadCampaignState(ctx, q, campaignID)
 	if err != nil {
@@ -283,7 +270,7 @@ func sanitizeScene(scene *board.BoardState, newID func() string) error {
 
 // RemovePlace apaga um lugar do acervo da campanha. O lugar que não está no acervo dela é recusado: o id vem do
 // cliente, e sem a checagem um mestre apagaria o lugar de OUTRA mesa mandando um id que não é dele.
-func (p Places) RemovePlace(ctx context.Context, campaignID, placeID int64) error {
+func (p Commands) RemovePlace(ctx context.Context, campaignID, placeID int64) error {
 	err := p.gestureTx.Do(ctx, "apagar o lugar", func(ctx context.Context) error {
 		q := p.gestureTx.Queries(ctx)
 		campaign, err := loadCampaignState(ctx, q, campaignID)

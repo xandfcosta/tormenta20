@@ -26,7 +26,7 @@ func (bs *Store) Close(ctx context.Context, sessionID int64, boardID string) err
 
 // EndScene ARQUIVA o tabuleiro no acervo da campanha e o tira da mesa, numa leitura só, e diz quantas
 // abas sobraram. Eram três leituras: a do arquivar, a do fechar e a de contar o que sobrou. Quem arquiva é o
-// acervo da campanha (`campaign.Places.Archive`), dentro do mesmo comando.
+// acervo da campanha (`campaign.Commands.ArchivePlace`), dentro do mesmo comando.
 //
 // A falha ao ARQUIVAR não impede o encerrar: o mestre mandou tirar a cena da mesa, e recusar isso
 // porque o acervo falhou deixaria a mesa presa numa cena que já acabou. Ela fica no log.

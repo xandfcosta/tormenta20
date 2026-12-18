@@ -10,14 +10,13 @@ import (
 	"t20engine/infra/journal"
 
 	"t20engine/app"
-	"t20engine/app/session"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/secret"
 )
 
-// Lifecycle é o CICLO DE VIDA de uma campanha: abrir, renomear, cunhar o link
-// de convite, escolher quais regras opcionais valem e APAGAR.
+// O CICLO DE VIDA de uma campanha: abrir, renomear, cunhar o link de convite,
+// abrir a próxima sessão e APAGAR.
 //
 // Cada método faz a mesma sequência, e é ela que define a camada: AUTORIZA,
 // decide, grava. A trava é a MESMA do ciclo da sessão (`session.Access`), e não
@@ -26,6 +25,7 @@ import (
 // Irmão do `session.Lifecycle` de propósito, e com os mesmos verbos: uma
 // campanha e uma sessão são coisas diferentes com o mesmo formato de gesto, e
 // dois nomes para isso fariam quem lê procurar a diferença onde não há.
+
 // SessionsForgotten é o que apagar uma CAMPANHA precisa do ciclo da sessão, e é
 // UM método: tirar da memória o que uma sessão que deixou de existir deixou.
 //
@@ -37,25 +37,11 @@ type SessionsForgotten interface {
 	ForgetSession(sessionID int64)
 }
 
-type Lifecycle struct {
-	gestureTx journal.GestureTx
-	access    session.Access
-	sessions  SessionsForgotten
-	// bus leva o ATO da campanha a quem está na Mesa: o fluxo dela só se redesenha quando um evento avisa.
-	bus *events.Bus
-}
-
-func NewLifecycle(
-	gestureTx journal.GestureTx, lock session.Access, sessions SessionsForgotten, bus *events.Bus,
-) Lifecycle {
-	return Lifecycle{gestureTx: gestureTx, access: lock, sessions: sessions, bus: bus}
-}
-
-// HandOverCampaignsOf passa toda campanha que `fromOwner` mestra para `toOwner`, gravando a passagem na linha do
+// HandOverCampaignsOf passa toda campanha que uma conta mestra para outra, gravando a passagem na linha do
 // tempo de cada uma, e diz quantas mudaram de mão. Roda DENTRO do comando de quem chama — apagar a conta marca a
 // conta e passa as campanhas numa transação só, porque meia exclusão deixaria campanhas com um dono que não entra
 // mais.
-func (l Lifecycle) HandOverCampaignsOf(ctx context.Context, fromOwner, toOwner int64) (int64, error) {
+func (l Commands) HandOverCampaignsOf(ctx context.Context, fromOwner, toOwner int64) (int64, error) {
 	var moved int64
 	err := l.gestureTx.Do(ctx, "passar as campanhas", func(ctx context.Context) error {
 		q := l.gestureTx.Queries(ctx)
@@ -80,7 +66,7 @@ func (l Lifecycle) HandOverCampaignsOf(ctx context.Context, fromOwner, toOwner i
 //
 // O token é cunhado aqui, e não num `DEFAULT` da coluna, porque é aleatório de verdade (`crypto/rand`), e o SQLite
 // não tem de onde tirá-lo. Abrir não AUTORIZA nada: quem está autenticado abre a própria.
-func (l Lifecycle) Open(
+func (l Commands) Open(
 	ctx context.Context, owner int64, name, description string,
 ) (int64, error) {
 	token, err := secret.Token()
@@ -109,7 +95,7 @@ func (l Lifecycle) Open(
 }
 
 // Rename grava o nome e a descrição; a descrição vazia é a campanha sem descrição.
-func (l Lifecycle) Rename(
+func (l Commands) Rename(
 	ctx context.Context, who app.Caller, campaignID int64, name, description string,
 ) error {
 	return l.gestureTx.Do(ctx, "renomear a campanha", func(ctx context.Context) error {
@@ -130,7 +116,7 @@ func (l Lifecycle) Rename(
 // É o mesmo comando para duas coisas, e é por isso que ele tem um nome só: a campanha antiga que nunca teve link, e
 // o mestre que quer cortar quem já tem o link na mão. Cunhar link é DAR ACESSO à campanha, então a trava é a do
 // dono e não a de membro.
-func (l Lifecycle) RotateInvite(
+func (l Commands) RotateInvite(
 	ctx context.Context, who app.Caller, campaignID int64,
 ) (string, error) {
 	token, err := secret.Token()
@@ -149,11 +135,11 @@ func (l Lifecycle) RotateInvite(
 	return token, nil
 }
 
-// InviteOf é o link de uma mesa, ou "" quando ela não tem um.
+// Invite é o link de uma mesa, ou "" quando ela não tem um.
 //
 // Vazio é estado NORMAL e não erro — campanhas antigas nasceram sem link, e o
 // que a tela faz com isso é oferecer o botão de gerar.
-func (l Lifecycle) InviteOf(ctx context.Context, campaignID int64) string {
+func (l Reads) Invite(ctx context.Context, campaignID int64) string {
 	c, err := l.gestureTx.Queries(ctx).GetCampaign(ctx, campaignID)
 	if err != nil || !c.Invitetoken.Valid {
 		return ""
@@ -181,7 +167,7 @@ func textOrNull(text string) sql.NullString {
 // perguntar quais eram. Por isso a lista sai no mesmo comando, ANTES de apagar; e o esquecimento vem DEPOIS do
 // commit, para a campanha que não chegou a sair não perder o que as sessões dela deixaram em memória (a numeração
 // dos quadros, a lente, a aba escolhida). O `TestDeletingACampaignForgetsItsSessionsFirst` prende a ordem.
-func (l Lifecycle) Delete(ctx context.Context, who app.Caller, campaignID int64) error {
+func (l Commands) Delete(ctx context.Context, who app.Caller, campaignID int64) error {
 	var sessions []int64
 	err := l.gestureTx.Do(ctx, "apagar a campanha", func(ctx context.Context) error {
 		if _, err := l.access.OwnedCampaign(ctx, who, campaignID); err != nil {
@@ -220,7 +206,7 @@ func (l Lifecycle) Delete(ctx context.Context, who app.Caller, campaignID int64)
 // "Sessão N".
 //
 // A trava é a do dono, a mesma de renomear: sessão é a agenda da mesa.
-func (l Lifecycle) NewSession(ctx context.Context, who app.Caller, campaignID int64, title string) (int64, error) {
+func (l Commands) NewSession(ctx context.Context, who app.Caller, campaignID int64, title string) (int64, error) {
 	var id int64
 	err := l.gestureTx.Do(ctx, "abrir a próxima sessão", func(ctx context.Context) error {
 		if _, err := l.access.OwnedCampaign(ctx, who, campaignID); err != nil {

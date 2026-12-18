@@ -23,16 +23,16 @@ func TestACampaignBornOnScreenLetsAPlayerIn(t *testing.T) {
 	player := seedUser(t, s, "jogador@t20.local")
 	hero := seedCharacter(t, s, player, "Visitante")
 
-	id, err := s.campaignLifecycle().Open(context.Background(), gm, "Mesa Nova", "")
+	id, err := s.campaignCommands().Open(context.Background(), gm, "Mesa Nova", "")
 	if err != nil {
 		t.Fatalf("abrir campanha: %v", err)
 	}
 
-	invite := s.campaignLifecycle().InviteOf(context.Background(), id)
+	invite := s.campaignReads().Invite(context.Background(), id)
 	if len(invite) < 16 {
 		t.Fatalf("a mesa nasceu sem link de convite (%q) — sem ele ninguém entra", invite)
 	}
-	if err := s.campaignSeating().Seat(context.Background(), player, id, hero, invite); err != nil {
+	if err := s.campaignCommands().Seat(context.Background(), player, id, hero, invite); err != nil {
 		t.Fatalf("o jogador foi recusado (%v) com o link que a própria mesa cunhou", err)
 	}
 	if n := membersAtTable(t, s, id); n != 1 {
@@ -48,21 +48,21 @@ func TestALinkOnlyOpensItsOwnTable(t *testing.T) {
 	player := seedUser(t, s, "jogador@t20.local")
 	hero := seedCharacter(t, s, player, "Visitante")
 
-	mine, err := s.campaignLifecycle().Open(context.Background(), gm, "A minha", "")
+	mine, err := s.campaignCommands().Open(context.Background(), gm, "A minha", "")
 	if err != nil {
 		t.Fatalf("abrir: %v", err)
 	}
-	other, err := s.campaignLifecycle().Open(context.Background(), gm, "A outra", "")
+	other, err := s.campaignCommands().Open(context.Background(), gm, "A outra", "")
 	if err != nil {
 		t.Fatalf("abrir: %v", err)
 	}
 
-	myInvite := s.campaignLifecycle().InviteOf(context.Background(), mine)
-	otherInvite := s.campaignLifecycle().InviteOf(context.Background(), other)
+	myInvite := s.campaignReads().Invite(context.Background(), mine)
+	otherInvite := s.campaignReads().Invite(context.Background(), other)
 	if myInvite == otherInvite {
 		t.Fatal("duas mesas nasceram com o MESMO link")
 	}
-	if err := s.campaignSeating().Seat(context.Background(), player, mine, hero, otherInvite); err == nil {
+	if err := s.campaignCommands().Seat(context.Background(), player, mine, hero, otherInvite); err == nil {
 		t.Error("o link de uma mesa abriu a porta de OUTRA")
 	}
 }

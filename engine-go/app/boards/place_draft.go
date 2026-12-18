@@ -2,7 +2,7 @@ package boards
 
 // NewID cunha um id de peça ou de marcador, com o mesmo cunho da mesa.
 //
-// Exposto para o RASCUNHO DE LUGAR (`campaign.Places.EditPlace`): as mutações dele são as funções PURAS deste
+// Exposto para o RASCUNHO DE LUGAR (`campaign.Commands.EditPlace`): as mutações dele são as funções PURAS deste
 // pacote, e elas recebem o cunho de fora porque o servidor é quem numera — dois clientes duplicando ao mesmo tempo
 // não podem inventar o mesmo "Zumbi 3".
 //

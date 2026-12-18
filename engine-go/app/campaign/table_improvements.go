@@ -43,7 +43,7 @@ type TableImprovementDraft struct {
 const TableImprovementGone = "Esta melhoria não existe mais: ela foi apagada depois que esta tela abriu."
 
 // TableImprovements são as melhorias da campanha, na ordem em que nasceram.
-func (rb Rulebook) TableImprovements(ctx context.Context, campaignID int64) ([]StoredTableImprovement, error) {
+func (rb Reads) TableImprovements(ctx context.Context, campaignID int64) ([]StoredTableImprovement, error) {
 	rows, err := rb.gestureTx.Queries(ctx).ListCampaignImprovements(ctx, campaignID)
 	if err != nil {
 		return nil, fmt.Errorf("ler as melhorias da campanha %d: %w", campaignID, err)
@@ -64,7 +64,7 @@ func (rb Rulebook) TableImprovements(ctx context.Context, campaignID int64) ([]S
 }
 
 // TableImprovementUses diz em quantos itens da mesa cada melhoria está.
-func (rb Rulebook) TableImprovementUses(ctx context.Context, campaignID int64) (map[string]int, error) {
+func (rb Reads) TableImprovementUses(ctx context.Context, campaignID int64) (map[string]int, error) {
 	rows, err := rb.gestureTx.Queries(ctx).ListCampaignItemsWithImprovements(ctx, campaignID)
 	if err != nil {
 		return nil, fmt.Errorf("ler os itens da campanha %d: %w", campaignID, err)
@@ -81,7 +81,7 @@ func (rb Rulebook) TableImprovementUses(ctx context.Context, campaignID int64) (
 // SaveTableImprovement grava a melhoria nova, ou reescreve a que existe. Reescrita, ela muda a conta dos itens
 // que a usam: no mesmo gesto, carimba as fichas da mesa e devolve as carimbadas, para quem chama avisá-las. A
 // recusa desfaz o gesto inteiro.
-func (rb Rulebook) SaveTableImprovement(
+func (rb Commands) SaveTableImprovement(
 	ctx context.Context, who app.Caller, campaignID int64, draft TableImprovementDraft,
 ) ([]int64, error) {
 	var stamped []int64
@@ -103,7 +103,7 @@ func (rb Rulebook) SaveTableImprovement(
 	return stamped, nil
 }
 
-func (rb Rulebook) saveTableImprovement(ctx context.Context, who app.Caller, campaignID int64, draft TableImprovementDraft) error {
+func (rb Commands) saveTableImprovement(ctx context.Context, who app.Caller, campaignID int64, draft TableImprovementDraft) error {
 	if _, err := rb.access.OwnedCampaign(ctx, who, campaignID); err != nil {
 		return err
 	}
@@ -141,7 +141,7 @@ func (rb Rulebook) saveTableImprovement(ctx context.Context, who app.Caller, cam
 
 // improvementExists recusa a melhoria que não está na campanha REFEITA: ela foi apagada em outra aba depois que
 // esta tela abriu.
-func (rb Rulebook) improvementExists(ctx context.Context, campaignID int64, improvementID string) error {
+func (rb Commands) improvementExists(ctx context.Context, campaignID int64, improvementID string) error {
 	state, err := loadCampaignState(ctx, rb.gestureTx.Queries(ctx), campaignID)
 	if err != nil {
 		return err
@@ -155,7 +155,7 @@ func (rb Rulebook) improvementExists(ctx context.Context, campaignID int64, impr
 // RemoveTableImprovement tira a melhoria de todo item da mesa, apaga-a e carimba as fichas da mesa, num gesto
 // só, e devolve as carimbadas. A MELHORIA QUE SUMIU em outra aba não desfaz o carimbo: a recusa volta depois
 // do commit, como a da regra (ver `changeTableRule`).
-func (rb Rulebook) RemoveTableImprovement(
+func (rb Commands) RemoveTableImprovement(
 	ctx context.Context, who app.Caller, campaignID int64, improvementID string,
 ) ([]int64, error) {
 	var stamped []int64
@@ -181,7 +181,7 @@ func (rb Rulebook) RemoveTableImprovement(
 // removeTableImprovement tira a melhoria dos itens e a apaga, num gesto aninhado: um "Aplicar" do jogador no
 // meio regravaria a lista velha do item. A melhoria que a campanha refeita não tem mais é recusada antes de tocar
 // em item nenhum, e a recusa desfaz só este gesto aninhado.
-func (rb Rulebook) removeTableImprovement(ctx context.Context, who app.Caller, campaignID int64, improvementID string) error {
+func (rb Commands) removeTableImprovement(ctx context.Context, who app.Caller, campaignID int64, improvementID string) error {
 	if _, err := rb.access.OwnedCampaign(ctx, who, campaignID); err != nil {
 		return err
 	}

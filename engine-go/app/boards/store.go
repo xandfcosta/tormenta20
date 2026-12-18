@@ -49,7 +49,7 @@ type Store struct {
 	newID func() string
 	// gestureTx abre a transação do gesto que chega sem uma, para a aba e o fato dela entrarem no mesmo commit, e
 	// dá o caderno de onde sai o retrato, o do pool de leitura ou o da transação. O ACERVO DE LUGARES não mora
-	// aqui: ele é da campanha (`campaign.Places`), e o encerrar e o reabrir só recebem dele o arquivar e a cena.
+	// aqui: ele é da campanha (`campaign.Commands` e `campaign.Reads`), e o encerrar e o reabrir só recebem dele o arquivar e a cena.
 	gestureTx journal.GestureTx
 	// snapshotsOf monta o RETRATO do tabuleiro sobre um caderno de consultas: o do pool de leitura, para a
 	// leitura fora de comando, e o da transação do comando. Uma receita e não um retrato pronto,

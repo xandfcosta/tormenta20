@@ -23,7 +23,7 @@ import (
 // para o elenco inteiro — e para as outras mesas do mesmo herói, que é a coisa
 // que o modelo de clone existe para impedir.
 //
-// O caminho é o de PRODUÇÃO: o clone nasce do `campaign.Seating`, e não de um
+// O caminho é o de PRODUÇÃO: o clone nasce do `campaign.Commands.Seat`, e não de um
 // INSERT que a bancada escreve. Um arranjo curto mediria o arranjo.
 func TestTheCampaignWorldReachesTheClonedSheetAndNotTheTemplate(t *testing.T) {
 	s := newTestServer(t)
@@ -34,7 +34,7 @@ func TestTheCampaignWorldReachesTheClonedSheetAndNotTheTemplate(t *testing.T) {
 	templateID := seedCharacter(t, s, owner, "Herói")
 	seedFighterWithMedallion(t, s, templateID)
 
-	if err := s.campaignSeating().Seat(ctx, owner, campaignID, templateID, ""); err != nil {
+	if err := s.campaignCommands().Seat(ctx, owner, campaignID, templateID, ""); err != nil {
 		t.Fatalf("sentar o herói à mesa: %v", err)
 	}
 	var clonedID int64
@@ -184,7 +184,7 @@ func seatOwnHero(t *testing.T, s *Server, ownerID, campaignID int64, name, invit
 	ctx := context.Background()
 	templateID := seedCharacter(t, s, ownerID, name)
 	seedFighterWithMedallion(t, s, templateID)
-	if err := s.campaignSeating().Seat(ctx, ownerID, campaignID, templateID, invite); err != nil {
+	if err := s.campaignCommands().Seat(ctx, ownerID, campaignID, templateID, invite); err != nil {
 		t.Fatalf("sentar %q à mesa: %v", name, err)
 	}
 	var clonedID int64

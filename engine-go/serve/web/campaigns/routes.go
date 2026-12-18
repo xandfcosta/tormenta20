@@ -144,7 +144,7 @@ func (s Scene) handleNewPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	id, err := s.life.Open(r.Context(), s.deps.CurrentUserID(r), name, descriptionText)
+	id, err := s.commands.Open(r.Context(), s.deps.CurrentUserID(r), name, descriptionText)
 	if err != nil {
 		v.Notice = ui.NoticeInternal
 		httpio.RecordCause(w, err)
@@ -223,7 +223,7 @@ func (s Scene) handleJoinPost(w http.ResponseWriter, r *http.Request) {
 	}
 	v.ChosenID = heroID
 
-	if err := s.seats.Seat(r.Context(), s.deps.CurrentUserID(r), campaignID, heroID, token); err != nil {
+	if err := s.commands.Seat(r.Context(), s.deps.CurrentUserID(r), campaignID, heroID, token); err != nil {
 		v.Errors, v.Notice = joinRefusalPhrase(err)
 		s.writeJoinPage(w, r, http.StatusUnprocessableEntity, v)
 		return
@@ -323,7 +323,7 @@ func (s Scene) handleRotateInvite(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if _, err := s.life.RotateInvite(r.Context(), who, id); err != nil {
+	if _, err := s.commands.RotateInvite(r.Context(), who, id); err != nil {
 		refuse(w, err)
 		return
 	}
@@ -338,7 +338,7 @@ func (s Scene) handleNewSession(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	sessionID, err := s.life.NewSession(r.Context(), who, id, r.PostFormValue("title"))
+	sessionID, err := s.commands.NewSession(r.Context(), who, id, r.PostFormValue("title"))
 	if err != nil {
 		refuse(w, err)
 		return
@@ -385,7 +385,7 @@ func (s Scene) handleEdit(w http.ResponseWriter, r *http.Request) {
 	// cena com o banco dentro. O hospedeiro sabe que a coluna se chama
 	// `description`, que vazio é NULL e que a linha tem um `updatedAt` a tocar;
 	// a cena sabe que o mestre renomeou a mesa.
-	if err := s.life.Rename(r.Context(), who, id, name, descriptionText); err != nil {
+	if err := s.commands.Rename(r.Context(), who, id, name, descriptionText); err != nil {
 		refuse(w, err)
 		return
 	}
@@ -402,7 +402,7 @@ func (s Scene) handleDelete(w http.ResponseWriter, r *http.Request) {
 	// sessões tem de acontecer ANTES de a linha sumir, e essa sequência morava
 	// aqui entre dois comentários. Uma invariante que depende de quem chama
 	// lembrar dela se perde na segunda vez (ALE-359).
-	if err := s.life.Delete(r.Context(), who, id); err != nil {
+	if err := s.commands.Delete(r.Context(), who, id); err != nil {
 		refuse(w, err)
 		return
 	}
@@ -437,7 +437,7 @@ func (s Scene) handleToggleRule(w http.ResponseWriter, r *http.Request) {
 	rule := chi.URLParam(r, "regra")
 	sse := datastar.NewSSE(w, r)
 
-	current := s.rules.IgnoredRules(r.Context(), id)
+	current := s.reads.IgnoredRules(r.Context(), id)
 	var desired []string
 	if slices.Contains(current, rule) {
 		// Estava DESLIGADA: religar é tirá-la do conjunto de exceções.
@@ -457,7 +457,7 @@ func (s Scene) handleToggleRule(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// A carga muda a CONTA de cada ficha da campanha, e o caso de uso as carimba no mesmo commit.
-	stamped, err := s.rules.SaveIgnoredRules(r.Context(), who, id, normalized)
+	stamped, err := s.commands.SaveIgnoredRules(r.Context(), who, id, normalized)
 	if err != nil {
 		_ = sse.MarshalAndPatchSignals(map[string]string{"rule_error": ui.NoticeInternal})
 		return
@@ -524,7 +524,7 @@ func refuse(w http.ResponseWriter, err error) {
 // criar. É a mesma leitura do "reabrir" do acervo da Mesa, que também leva para
 // onde a cena está.
 //
-// Nome REPETIDO leva ao lugar que já existe, e é o `NewPlace` que decide: o nome
+// Nome REPETIDO leva ao lugar que já existe, e é o `CreatePlace` que decide: o nome
 // é a identidade do lugar dentro da campanha. A tela avisa disso antes, no
 // diálogo — a surpresa seria descobrir depois de montar meia cripta.
 func (s Scene) handleNewPlace(w http.ResponseWriter, r *http.Request) {
@@ -536,7 +536,7 @@ func (s Scene) handleNewPlace(w http.ResponseWriter, r *http.Request) {
 		refuse(w, err)
 		return
 	}
-	place, err := s.places.NewPlace(r.Context(), id, r.PostFormValue("name"), r.PostFormValue("ground"))
+	place, err := s.commands.CreatePlace(r.Context(), id, r.PostFormValue("name"), r.PostFormValue("ground"))
 	placeID := place.ID
 	if err != nil {
 		// A RECUSA volta para a aba com a frase no campo, e não numa página de
@@ -567,7 +567,7 @@ func (s Scene) handleRemovePlace(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "id de lugar inválido", http.StatusBadRequest)
 		return
 	}
-	if err := s.places.RemovePlace(r.Context(), id, placeID); err != nil {
+	if err := s.commands.RemovePlace(r.Context(), id, placeID); err != nil {
 		s.redrawPlacesWithError(w, r, id, err)
 		return
 	}

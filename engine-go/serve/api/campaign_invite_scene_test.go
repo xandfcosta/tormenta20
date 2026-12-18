@@ -48,9 +48,9 @@ func TestGeneratingANewLinkDropsTheOldOne(t *testing.T) {
 	gm := seedUser(t, s, "mestre@t20.local")
 	id := campanhaAberta(t, s, gm)
 
-	before := s.campaignLifecycle().InviteOf(context.Background(), id)
+	before := s.campaignReads().Invite(context.Background(), id)
 	rec := pedeNaCronica(t, s, gm, http.MethodPost, "/campanhas/"+strconv.FormatInt(id, 10)+"/convite", "")
-	after := s.campaignLifecycle().InviteOf(context.Background(), id)
+	after := s.campaignReads().Invite(context.Background(), id)
 
 	if rec.Code != http.StatusSeeOther {
 		t.Fatalf("gerar link: esperado 303, veio %d (%s)", rec.Code, rec.Body.String())
@@ -72,13 +72,13 @@ func TestOnlyTheOwnerRotatesTheLink(t *testing.T) {
 	stranger := seedUser(t, s, "estranho@t20.local")
 	id := campanhaAberta(t, s, gm)
 
-	before := s.campaignLifecycle().InviteOf(context.Background(), id)
+	before := s.campaignReads().Invite(context.Background(), id)
 	rec := pedeNaCronica(t, s, stranger, http.MethodPost, "/campanhas/"+strconv.FormatInt(id, 10)+"/convite", "")
 
 	if rec.Code != http.StatusForbidden {
 		t.Fatalf("um estranho recebeu %d ao gerar link da mesa alheia, esperado 403", rec.Code)
 	}
-	if after := s.campaignLifecycle().InviteOf(context.Background(), id); after != before {
+	if after := s.campaignReads().Invite(context.Background(), id); after != before {
 		t.Error("o link mudou mesmo com a recusa")
 	}
 }

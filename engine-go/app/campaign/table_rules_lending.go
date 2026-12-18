@@ -19,7 +19,7 @@ import (
 // depois.
 
 // grantedOffers são, por ficha da mesa, os poderes concedidos que ela escolhe hoje sob o próprio deus.
-func (rb Rulebook) grantedOffers(ctx context.Context, campaignID int64) (map[int64][]string, error) {
+func (rb Commands) grantedOffers(ctx context.Context, campaignID int64) (map[int64][]string, error) {
 	q := rb.gestureTx.Queries(ctx)
 	members, err := q.ListMembers(ctx, campaignID)
 	if err != nil {
@@ -47,7 +47,7 @@ func (rb Rulebook) grantedOffers(ctx context.Context, campaignID int64) (map[int
 
 // settleTableSheets faz as fichas da mesa acompanharem a regra que mudou: tira o que cada uma podia escolher
 // antes e não pode mais, e carimba todas. Devolve as carimbadas.
-func (rb Rulebook) settleTableSheets(
+func (rb Commands) settleTableSheets(
 	ctx context.Context, who app.Caller, campaignID int64, before map[int64][]string,
 ) ([]int64, error) {
 	after, err := rb.grantedOffers(ctx, campaignID)
@@ -69,7 +69,7 @@ func (rb Rulebook) settleTableSheets(
 
 // stampTableSheets carimba as fichas da mesa e diz quais são. A regra muda a conta delas sem tocar na
 // linha, e o carimbo é a versão que a mesa compara para reler a ficha aberta.
-func (rb Rulebook) stampTableSheets(ctx context.Context, campaignID int64) ([]int64, error) {
+func (rb Commands) stampTableSheets(ctx context.Context, campaignID int64) ([]int64, error) {
 	members, err := rb.gestureTx.Queries(ctx).ListMembers(ctx, campaignID)
 	if err != nil {
 		return nil, fmt.Errorf("ler a mesa %d: %w", campaignID, err)
@@ -87,7 +87,7 @@ func (rb Rulebook) stampTableSheets(ctx context.Context, campaignID int64) ([]in
 
 // dropGrantedPowers tira das fichas da mesa os poderes concedidos que uma regra deixou de emprestar,
 // depois de conferir o dono da mesa e o assento de cada ficha.
-func (rb Rulebook) dropGrantedPowers(ctx context.Context, who app.Caller, campaignID int64, lost map[int64][]string) error {
+func (rb Commands) dropGrantedPowers(ctx context.Context, who app.Caller, campaignID int64, lost map[int64][]string) error {
 	if _, err := rb.access.OwnedCampaign(ctx, who, campaignID); err != nil {
 		return err
 	}

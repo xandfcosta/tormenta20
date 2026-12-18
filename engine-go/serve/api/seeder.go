@@ -44,7 +44,7 @@ type Seeder struct {
 	// plays é o mesmo caso de uso que a Mochila da ficha usa para beber uma
 	// poção — o segundo chamador de novo, e pela mesma razão do `births`.
 	plays     character.Plays
-	campaigns campaign.Lifecycle
+	campaigns campaign.Commands
 	sheet     sheetRules
 	gestureTx journal.GestureTx
 }
@@ -52,7 +52,7 @@ type Seeder struct {
 func (s *Server) Seeder() Seeder {
 	return Seeder{
 		accounts: s.accountCommands(), births: s.characterBirths(), plays: s.characterPlays(),
-		campaigns: s.campaignLifecycle(), sheet: s.sheetRules(), gestureTx: s.gestureTx,
+		campaigns: s.campaignCommands(), sheet: s.sheetRules(), gestureTx: s.gestureTx,
 	}
 }
 

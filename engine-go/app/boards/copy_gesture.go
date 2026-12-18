@@ -35,7 +35,7 @@ const (
 //
 // O BLOCO DE CRIATURA já vem clonado quando o modo pedia — o `ClonedCreature`
 // carrega o id novo. Ele é clonado FORA desta transação de propósito, e a razão
-// é o impasse da ALE-371: o `Cast` escreve pelo caderno dele, que é outra
+// é o impasse da ALE-371: o elenco (`campaign.Commands.CloneNPC`) escreve pelo caderno dele, que é outra
 // conexão do pool, e chamá-lo com a transação aberta bateria na própria trava.
 //
 // O preço está dito: se o gesto for recusado depois, o bloco clonado fica no

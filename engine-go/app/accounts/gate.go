@@ -66,7 +66,7 @@ type Commands struct {
 }
 
 // CampaignsHandOver passa as campanhas de um dono a outro dentro do comando aberto, e diz quantas mudaram de mão.
-// É a campanha quem grava a passagem, na linha do tempo dela (`campaign.Lifecycle.HandOverCampaignsOf`); a conta
+// É a campanha quem grava a passagem, na linha do tempo dela (`campaign.Commands.HandOverCampaignsOf`); a conta
 // só pede, e não conhece a campanha.
 type CampaignsHandOver func(ctx context.Context, fromOwner, toOwner int64) (int64, error)
 

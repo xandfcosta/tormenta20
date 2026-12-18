@@ -13,11 +13,11 @@ import (
 // seatsACopy senta o rascunho numa campanha nova do mestre, e devolve a campanha e a cópia.
 func seatsACopy(t *testing.T, f sceneFixture, draft int64, name string) (campaignID, copyID int64) {
 	t.Helper()
-	campaignID, err := f.s.campaignLifecycle().Open(context.Background(), f.gm, name, "")
+	campaignID, err := f.s.campaignCommands().Open(context.Background(), f.gm, name, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := f.s.campaignSeating().Seat(context.Background(), f.player, campaignID, draft, f.s.campaignLifecycle().InviteOf(context.Background(), campaignID)); err != nil {
+	if err := f.s.campaignCommands().Seat(context.Background(), f.player, campaignID, draft, f.s.campaignReads().Invite(context.Background(), campaignID)); err != nil {
 		t.Fatalf("sentar o rascunho: %v", err)
 	}
 	if err := f.s.pools.Writes.QueryRowContext(context.Background(),

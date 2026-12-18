@@ -24,7 +24,7 @@ import (
 // PERGUNTAS em vez de montar SQL.
 //
 // A lista das campanhas era o outro caso, e deixou de ser: ela virou caso de uso
-// (`campaign.Directory`), e o tipo que a cena declarava para ela deixou de
+// (`campaign.Reads`), e o tipo que a cena declarava para ela deixou de
 // existir — quem chega por parâmetro já vem sem tag nenhuma (ALE-348).
 type Deps interface {
 	// Queries é o banco, e hoje esta cena só LÊ por ele — cinco consultas, zero
@@ -93,35 +93,17 @@ type Scene struct {
 	// HTTP, que a cena descartava com `_`. O nome `membros` ficou anos esperando
 	// alguém usá-lo (ALE-348).
 	access session.Access
-	// collection responde QUAIS campanhas esta pessoa vê, e com que papel. Ele
-	// entrou no lugar de duas entradas da porta (`List` e `OwnerNames`) que o
-	// adaptador cumpria traduzindo um DTO com tag `json:` — a forma de um fio
-	// que esta tela não fala.
-	collection campaign.Directory
-	// life é o CICLO da campanha: abrir, renomear, cunhar convite, excluir. Ele
-	// AUTORIZA sozinho, e é isso que tirou da cena uma segunda trava — que
-	// discordava da primeira e barrava o administrador (ALE-348).
-	life campaign.Lifecycle
-	// rules são as REGRAS DA CAMPANHA: as opcionais, as da mesa e as melhorias da
-	// mesa. Cada gravação carimba as fichas no próprio gesto e devolve as
-	// carimbadas, que a cena avisa (`tellTheSheets`).
-	rules campaign.Rulebook
-	// seats senta alguém à mesa: as sete travas, a cópia do herói e o membro,
-	// numa transação. As recusas dele são SENTINELAS que esta cena lê para
-	// escolher a frase — ela podia lê-las porque o `app/` está abaixo dela, e
-	// era isso que faltava quando elas moravam no hospedeiro (ALE-348).
-	seats campaign.Seating
-	// places é o acervo de lugares da campanha, e ele chega INTEIRO: é o caso de uso da campanha, e não uma
-	// porta de perguntas que só repassariam.
-	places campaign.Places
+	// commands são os COMANDOS da campanha: o ciclo, as regras, sentar e o acervo de lugares. Eles AUTORIZAM
+	// sozinhos, e é isso que tirou da cena uma segunda trava — que discordava da primeira e barrava o
+	// administrador (ALE-348). As recusas de sentar são SENTINELAS que esta cena lê para escolher a frase, e cada
+	// gravação de regra carimba as fichas no próprio comando e devolve as carimbadas, que a cena avisa
+	// (`tellTheSheets`).
+	commands campaign.Commands
+	// reads são as LEITURAS da campanha: QUAIS campanhas esta pessoa vê, e com que papel; o convite; as regras; e
+	// o acervo de lugares.
+	reads campaign.Reads
 }
 
-func New(
-	d Deps, lock session.Access, collection campaign.Directory,
-	life campaign.Lifecycle, rules campaign.Rulebook, seats campaign.Seating, places campaign.Places,
-) Scene {
-	return Scene{
-		deps: d, access: lock, collection: collection,
-		life: life, rules: rules, seats: seats, places: places,
-	}
+func New(d Deps, lock session.Access, commands campaign.Commands, reads campaign.Reads) Scene {
+	return Scene{deps: d, access: lock, commands: commands, reads: reads}
 }

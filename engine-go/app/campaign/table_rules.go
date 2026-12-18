@@ -46,7 +46,7 @@ type TableRuleRefusal struct{ Reason string }
 func (r TableRuleRefusal) Error() string { return r.Reason }
 
 // TableRules são as regras da campanha, na ordem em que nasceram.
-func (rb Rulebook) TableRules(ctx context.Context, campaignID int64) ([]StoredTableRule, error) {
+func (rb Reads) TableRules(ctx context.Context, campaignID int64) ([]StoredTableRule, error) {
 	rows, err := rb.gestureTx.Queries(ctx).ListCampaignRules(ctx, campaignID)
 	if err != nil {
 		return nil, fmt.Errorf("ler as regras da campanha %d: %w", campaignID, err)
@@ -69,7 +69,7 @@ func (rb Rulebook) TableRules(ctx context.Context, campaignID int64) ([]StoredTa
 // SaveTableRule grava a regra nova, que nasce desligada, ou reescreve a que existe. Reescrita, ela muda a conta
 // das fichas da mesa: no mesmo gesto, tira o poder que deixou de emprestar e carimba as fichas, e devolve as
 // carimbadas para quem chama avisá-las. A recusa (o rascunho torto, a regra que sumiu) desfaz o gesto inteiro.
-func (rb Rulebook) SaveTableRule(ctx context.Context, who app.Caller, campaignID int64, draft TableRuleDraft) ([]int64, error) {
+func (rb Commands) SaveTableRule(ctx context.Context, who app.Caller, campaignID int64, draft TableRuleDraft) ([]int64, error) {
 	var stamped []int64
 	err := rb.gestureTx.Do(ctx, "gravar a regra da mesa", func(ctx context.Context) error {
 		var err error
@@ -82,7 +82,7 @@ func (rb Rulebook) SaveTableRule(ctx context.Context, who app.Caller, campaignID
 	return stamped, nil
 }
 
-func (rb Rulebook) saveTableRule(ctx context.Context, who app.Caller, campaignID int64, draft TableRuleDraft) ([]int64, error) {
+func (rb Commands) saveTableRule(ctx context.Context, who app.Caller, campaignID int64, draft TableRuleDraft) ([]int64, error) {
 	if _, err := rb.access.OwnedCampaign(ctx, who, campaignID); err != nil {
 		return nil, err
 	}
@@ -129,7 +129,7 @@ func (rb Rulebook) saveTableRule(ctx context.Context, who app.Caller, campaignID
 
 // FlipTableRule liga a regra desligada, e desliga a ligada; no mesmo gesto tira o poder que ela deixou de
 // emprestar e carimba as fichas da mesa, e devolve as carimbadas (ver `changeTableRule`).
-func (rb Rulebook) FlipTableRule(ctx context.Context, who app.Caller, campaignID int64, ruleID string) ([]int64, error) {
+func (rb Commands) FlipTableRule(ctx context.Context, who app.Caller, campaignID int64, ruleID string) ([]int64, error) {
 	return rb.changeTableRule(ctx, who, campaignID, "ligar a regra da mesa", func(ctx context.Context) error {
 		rule, err := rb.storedRule(ctx, campaignID, ruleID)
 		if err != nil {
@@ -142,7 +142,7 @@ func (rb Rulebook) FlipTableRule(ctx context.Context, who app.Caller, campaignID
 
 // RemoveTableRule apaga a regra; no mesmo gesto tira o poder que ela emprestava e carimba as fichas da mesa, e
 // devolve as carimbadas (ver `changeTableRule`).
-func (rb Rulebook) RemoveTableRule(ctx context.Context, who app.Caller, campaignID int64, ruleID string) ([]int64, error) {
+func (rb Commands) RemoveTableRule(ctx context.Context, who app.Caller, campaignID int64, ruleID string) ([]int64, error) {
 	return rb.changeTableRule(ctx, who, campaignID, "excluir a regra da mesa", func(ctx context.Context) error {
 		if err := rb.ruleExists(ctx, campaignID, ruleID); err != nil {
 			return err
@@ -153,7 +153,7 @@ func (rb Rulebook) RemoveTableRule(ctx context.Context, who app.Caller, campaign
 
 // storedRule é a regra na campanha REFEITA; a que não está nela foi apagada em outra aba depois que esta tela
 // abriu, e a recusa diz isso.
-func (rb Rulebook) storedRule(ctx context.Context, campaignID int64, ruleID string) (sqlcgen.CampaignRule, error) {
+func (rb Commands) storedRule(ctx context.Context, campaignID int64, ruleID string) (sqlcgen.CampaignRule, error) {
 	state, err := loadCampaignState(ctx, rb.gestureTx.Queries(ctx), campaignID)
 	if err != nil {
 		return sqlcgen.CampaignRule{}, err
@@ -168,7 +168,7 @@ func (rb Rulebook) storedRule(ctx context.Context, campaignID int64, ruleID stri
 	return rule, nil
 }
 
-func (rb Rulebook) ruleExists(ctx context.Context, campaignID int64, ruleID string) error {
+func (rb Commands) ruleExists(ctx context.Context, campaignID int64, ruleID string) error {
 	_, err := rb.storedRule(ctx, campaignID, ruleID)
 	return err
 }
@@ -179,7 +179,7 @@ func (rb Rulebook) ruleExists(ctx context.Context, campaignID int64, ruleID stri
 // A REGRA QUE SUMIU em outra aba não desfaz o gesto: a recusa volta DEPOIS do commit, com as fichas
 // carimbadas, e a tela redesenha a lista sem ela. Devolvida de dentro do gesto, ela desfaria o carimbo de
 // fichas que podem ter mudado pela outra aba.
-func (rb Rulebook) changeTableRule(
+func (rb Commands) changeTableRule(
 	ctx context.Context, who app.Caller, campaignID int64, which string,
 	change func(context.Context) error,
 ) ([]int64, error) {
@@ -209,7 +209,7 @@ func (rb Rulebook) changeTableRule(
 	return stamped, gone
 }
 
-func (rb Rulebook) characterSitsAt(ctx context.Context, campaignID, characterID int64) error {
+func (rb Commands) characterSitsAt(ctx context.Context, campaignID, characterID int64) error {
 	if characterID == 0 {
 		return TableRuleRefusal{Reason: "Escolha o personagem a quem ela vale."}
 	}

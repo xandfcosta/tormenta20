@@ -163,7 +163,7 @@ func TestTheCardAlreadyCarriesTheTableName(t *testing.T) {
 	visitor := seedUser(t, s, "visitante@t20.local")
 	seedCampanha(t, s, owner, "A Queda de Tauron", "o-token-certo")
 
-	v, err := campaigns.New(s.campaignsHost(), s.sessionAccess(), s.campaignDirectory(), s.campaignLifecycle(), s.campaignRulebook(), s.campaignSeating(), s.campaignPlaces()).LoadJoin(context.Background(), visitor, "o-token-certo")
+	v, err := campaigns.New(s.campaignsHost(), s.sessionAccess(), s.campaignCommands(), s.campaignReads()).LoadJoin(context.Background(), visitor, "o-token-certo")
 	if err != nil {
 		t.Fatalf("carregar: %v", err)
 	}
@@ -181,7 +181,7 @@ func TestADeadInviteBecomesASentenceAndNotABrokenPage(t *testing.T) {
 	// o caso passaria sem medir a regra do convite.
 	seedCharacterAtLevel(t, s, visitor, "Yrla", "Arcanista", 4, 4, 4)
 
-	v, err := campaigns.New(s.campaignsHost(), s.sessionAccess(), s.campaignDirectory(), s.campaignLifecycle(), s.campaignRulebook(), s.campaignSeating(), s.campaignPlaces()).LoadJoin(context.Background(), visitor, "nao-existe")
+	v, err := campaigns.New(s.campaignsHost(), s.sessionAccess(), s.campaignCommands(), s.campaignReads()).LoadJoin(context.Background(), visitor, "nao-existe")
 	if err != nil {
 		t.Fatalf("convite morto derrubou a carta: %v", err)
 	}

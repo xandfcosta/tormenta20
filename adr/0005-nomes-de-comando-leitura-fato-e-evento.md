@@ -9,7 +9,9 @@ Os nomes não dizem de que lado do CQRS uma coisa está. No mesmo tipo do
 `app/boards`, `NewPlace` (que grava) mora ao lado de `Places` (que lê); no
 `app/campaign`, `Rename` mora ao lado de `InviteOf`. A ficha chama os
 comandos dela de `Plays`, e a leitura não tem forma: `Load`, `LoadRebuilt`,
-`LoadView`, `InviteOf`, `Places`.
+`LoadView`, `InviteOf`, `Places`. (Na campanha, `NewPlace` e `InviteOf` não
+existem mais: a divisão desta decisão os fez `campaign.Commands.CreatePlace` e
+`campaign.Reads.Invite`.)
 
 O vocabulário já estava quase todo assentado no glossário. Mas "gesto" é o nome
 corrente do comando sem ter linha lá, e "evento" e "fato" são coisas

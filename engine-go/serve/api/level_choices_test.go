@@ -62,7 +62,7 @@ func TestTheCampaignCopyCarriesTheLevelHistory(t *testing.T) {
 
 	ctx := context.Background()
 	campaign := seedCampaign(t, f.s, f.player)
-	if err := f.s.campaignSeating().Seat(ctx, f.player, campaign, id, ""); err != nil {
+	if err := f.s.campaignCommands().Seat(ctx, f.player, campaign, id, ""); err != nil {
 		t.Fatalf("sentar: %v", err)
 	}
 	var copyID int64

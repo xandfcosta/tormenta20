@@ -11,7 +11,7 @@ import (
 
 // OpenPlace põe a cena de um lugar guardado numa ABA NOVA, sem tocar no que já está na mesa. É o que "Reabrir"
 // faz: as duas cenas ficam abertas, cada uma na sua aba, e não há arquivamento preventivo porque nada é
-// substituído. A cena vem do acervo da campanha (`campaign.Places.StoredScene`), que confere que o lugar é dela.
+// substituído. A cena vem do acervo da campanha (`campaign.Reads.StoredScene`), que confere que o lugar é dela.
 func (bs *Store) OpenPlace(ctx context.Context, sessionID int64, scene *board.BoardState) (*board.BoardState, error) {
 	err := bs.locked(ctx, "reabrir o lugar", func(ctx context.Context) error {
 		// A LEITURA QUE FALHA RECUSA (ALE-375): sem saber quais abas já estão abertas, abrir mais uma

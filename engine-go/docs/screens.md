@@ -97,7 +97,7 @@ e o `app/` está abaixo dos dois. O `New` diz o que a cena faz:
 ```go
 table.New(s.tableHost(), s.sessionLifecycle(), s.tableMemory, s.restParty(), s.initiativeQueue(), …)
 sheetui.New(s.sheetHost(), s.characterPlays())
-campaigns.New(s.campaignsHost(), s.sessionAccess(), s.campaignDirectory(), …)
+campaigns.New(s.campaignsHost(), s.sessionAccess(), s.campaignCommands(), s.campaignReads())
 door.New(s.doorHost(), s.accountCommands(), s.accountReads())
 ```
 

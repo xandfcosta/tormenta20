@@ -133,7 +133,7 @@ func TestJoiningStillWorks(t *testing.T) {
 // Devolve ERRO em vez de status porque é a cena que traduz sentinela em FRASE.
 func (f memberFixture) addMember(t *testing.T, caller, campaignID, characterID int64) error {
 	t.Helper()
-	return f.s.campaignSeating().Seat(context.Background(), caller, campaignID, characterID, "")
+	return f.s.campaignCommands().Seat(context.Background(), caller, campaignID, characterID, "")
 }
 
 func membersOf(t *testing.T, s *Server, campaignID int64) int {
@@ -244,7 +244,7 @@ func TestTheCopyIsBornWithoutPlayState(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := s.campaignSeating().Seat(ctx, owner, campaignID, draftID, ""); err != nil {
+	if err := s.campaignCommands().Seat(ctx, owner, campaignID, draftID, ""); err != nil {
 		t.Fatalf("sentar: %v", err)
 	}
 	var copyID int64
@@ -280,7 +280,7 @@ func TestTheCopyKeepsTheGrantedPowers(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := s.campaignSeating().Seat(ctx, owner, campaignID, draftID, ""); err != nil {
+	if err := s.campaignCommands().Seat(ctx, owner, campaignID, draftID, ""); err != nil {
 		t.Fatalf("sentar: %v", err)
 	}
 	var copyID int64

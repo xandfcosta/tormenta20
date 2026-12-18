@@ -205,7 +205,7 @@ func (s Scene) LoadOne(ctx context.Context, euID int64, admin bool, id int64, ab
 		ID: c.ID, Name: c.Name, Description: c.Description.String,
 		IsGM:         role == "gm",
 		CreatedAt:    shortDate(c.Createdat),
-		IgnoredRules: s.rules.IgnoredRules(ctx, c.ID),
+		IgnoredRules: s.reads.IgnoredRules(ctx, c.ID),
 		Errors:       wire.FieldErrorMap{},
 	}
 	// O nome do DONO só aparece para o admin que MESTRA uma campanha que não é
@@ -213,7 +213,7 @@ func (s Scene) LoadOne(ctx context.Context, euID int64, admin bool, id int64, ab
 	// lê "Jogando", como qualquer jogador. A pergunta "sou admin?" chega por
 	// parâmetro e não pelo usuário inteiro: o tipo do usuário é do hospedeiro.
 	if admin && v.IsGM && c.Ownerid != euID {
-		v.OtherOwner = s.collection.OwnerNames(ctx, []sqlcgen.Campaign{c}, euID)[c.Ownerid]
+		v.OtherOwner = s.reads.OwnerNames(ctx, []sqlcgen.Campaign{c}, euID)[c.Ownerid]
 	}
 	v.Tabs = oneTabs(v.IsGM, aba)
 	// O LINK só é LIDO para quem mestra, e essa é a fronteira desta tela: a aba
@@ -221,7 +221,7 @@ func (s Scene) LoadOne(ctx context.Context, euID int64, admin bool, id int64, ab
 	// carregar é a regra. Um jogador que forjasse `?tab=config` receberia a
 	// visão geral (ver `oneTabs`), e mesmo assim o link não teria sido lido.
 	if v.IsGM {
-		if token := s.life.InviteOf(ctx, c.ID); token != "" {
+		if token := s.reads.Invite(ctx, c.ID); token != "" {
 			v.InviteLink = "/campanhas/entrar?token=" + url.QueryEscape(token)
 		}
 	}
@@ -391,8 +391,8 @@ func readableState(status string) string {
 // sobrescreve —, e uma cena aberta do zero com o nome de um lugar guardado É
 // aquele lugar, porque é a conta que o arquivamento fará quando ela fechar.
 func (s Scene) placesOf(ctx context.Context, campaignID int64) []PlaceRow {
-	onTable := s.places.PlacesOnATable(ctx, campaignID)
-	saved := s.places.Places(ctx, campaignID)
+	onTable := s.reads.PlacesOnATable(ctx, campaignID)
+	saved := s.reads.Places(ctx, campaignID)
 	outside := make([]PlaceRow, 0, len(saved))
 	for _, l := range saved {
 		outside = append(outside, PlaceRow{

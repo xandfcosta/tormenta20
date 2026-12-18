@@ -132,7 +132,7 @@ func (s Scene) handleDraftTemplate(w http.ResponseWriter, r *http.Request) {
 	// mestre pode ter apagado o lugar. O desenho sai de qualquer jeito; o que
 	// falta é a lista de quem ele pega, e "ninguém" é a resposta honesta para um
 	// mapa que não existe mais.
-	scene, err := s.deps.Places().PlaceScene(r.Context(), c.CampaignID, c.PlaceID)
+	scene, err := s.campaignReads.PlaceScene(r.Context(), c.CampaignID, c.PlaceID)
 	if err != nil {
 		scene = nil
 	}
@@ -178,7 +178,7 @@ func (s Scene) draftCommand(
 		// A leitura dos sinais vem ANTES do `NewSSE`, e a ordem é obrigatória: o
 		// `NewSSE` assume a resposta e fecha o corpo do pedido. A ordem inversa passa
 		// VERDE em teste de handler e falha no servidor de verdade.
-		_, err := s.deps.Places().EditPlace(r.Context(), c.CampaignID, c.PlaceID,
+		_, err := s.campaignCommands.EditPlace(r.Context(), c.CampaignID, c.PlaceID,
 			func(b *board.BoardState) error { return mutate(s, c, b) })
 
 		sse := datastar.NewSSE(w, r)

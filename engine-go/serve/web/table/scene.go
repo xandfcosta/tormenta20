@@ -215,7 +215,7 @@ func reopenPlace(st Scene, c commandCtx) (*board.BoardState, error) {
 	if err != nil {
 		return nil, err
 	}
-	stored, err := st.deps.Places().StoredScene(c.R.Context(), c.CampaignID, id)
+	stored, err := st.campaignReads.StoredScene(c.R.Context(), c.CampaignID, id)
 	if err != nil {
 		return nil, err
 	}
@@ -254,7 +254,7 @@ func removeOLugar(st Scene, c commandCtx) (*board.BoardState, error) {
 		return nil, fmt.Errorf(
 			"%q está aberta numa aba: encerre a cena antes de apagá-la do acervo", name)
 	}
-	if err := st.deps.Places().RemovePlace(c.R.Context(), c.CampaignID, id); err != nil {
+	if err := st.campaignCommands.RemovePlace(c.R.Context(), c.CampaignID, id); err != nil {
 		return nil, err
 	}
 	return st.deps.Boards().Get(c.R.Context(), c.SessionID, c.BoardID)
@@ -274,7 +274,7 @@ func removeOLugar(st Scene, c commandCtx) (*board.BoardState, error) {
 // nome de um lugar guardado é tratada como aquele lugar. É a mesma conta que o
 // arquivamento fará quando ela fechar.
 func (s Scene) placeTab(ctx context.Context, campaignID, sessionID, placeID int64) (name, boardID string, err error) {
-	for _, place := range s.deps.Places().Places(ctx, campaignID) {
+	for _, place := range s.campaignReads.Places(ctx, campaignID) {
 		if place.ID != placeID {
 			continue
 		}
@@ -336,7 +336,7 @@ func openBoard(st Scene, c commandCtx) (*board.BoardState, error) {
 // O FECHAR QUE FALHA RECUSA (ALE-375): o DELETE mora dentro do gesto, e uma aba que sumisse da tela
 // com a linha viva no banco voltaria no próximo boot.
 func endBoard(st Scene, c commandCtx) (*board.BoardState, error) {
-	left, err := st.deps.Boards().EndScene(c.R.Context(), c.CampaignID, c.SessionID, c.BoardID, st.deps.Places().Archive)
+	left, err := st.deps.Boards().EndScene(c.R.Context(), c.CampaignID, c.SessionID, c.BoardID, st.campaignCommands.ArchivePlace)
 	if err != nil {
 		return nil, err
 	}

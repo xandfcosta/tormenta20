@@ -44,16 +44,6 @@ var (
 )
 
 // Seating é sentar alguém à mesa: as travas, a cópia e o membro.
-type Seating struct {
-	gestureTx journal.GestureTx
-	// bus avisa quem tem a Mesa aberta de que o Grupo cresceu: a cópia é ficha
-	// nova, que o fluxo de ninguém assinava.
-	bus *events.Bus
-}
-
-func NewSeating(gestureTx journal.GestureTx, bus *events.Bus) Seating {
-	return Seating{gestureTx: gestureTx, bus: bus}
-}
 
 // Seat aplica as travas e faz o instantâneo, num comando só: a cópia do personagem, o fato dela
 // (`sheet.CharacterCopied`) e o membro (`CharacterSeated`). Em duas escritas separadas, um membro que falhasse
@@ -69,7 +59,7 @@ func NewSeating(gestureTx journal.GestureTx, bus *events.Bus) Seating {
 // NÃO recebe `app.Caller`: quem senta senta com o PRÓPRIO herói, e é isso que a
 // trava do dono do personagem confere. Um administrador não senta pela cara —
 // ele precisaria de um herói dele na mesa como qualquer um.
-func (s Seating) Seat(
+func (s Commands) Seat(
 	ctx context.Context, requester, campaignID, heroID int64, invite string,
 ) error {
 	var copyID int64
@@ -146,7 +136,7 @@ func (s Seating) Seat(
 }
 
 // hasCopyOf diz se este molde já foi copiado para esta mesa.
-func (s Seating) hasCopyOf(ctx context.Context, q sqlcgen.DBTX, heroID, campaignID int64) (bool, error) {
+func (s Commands) hasCopyOf(ctx context.Context, q sqlcgen.DBTX, heroID, campaignID int64) (bool, error) {
 	var exists bool
 	err := q.QueryRowContext(ctx,
 		`SELECT EXISTS(SELECT 1 FROM characters WHERE sourceCharacterId = ? AND campaignId = ?)`,

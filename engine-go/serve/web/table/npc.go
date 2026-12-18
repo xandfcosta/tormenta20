@@ -77,7 +77,7 @@ func saveEntryCast(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
 	// A CENA monta o bloco a partir do verbete; validar, normalizar e gravar são
 	// do caso de uso, porque o editor faz as mesmas três com um bloco de outra
 	// origem (ALE-353).
-	if _, err := st.cast.Save(
+	if _, err := st.campaignCommands.SaveNPC(
 		c.R.Context(), st.callerOf(c.R), c.CampaignID, name, master.CopyOfEntry(*v),
 	); err != nil {
 		return nil, castRefusal(err, name)
@@ -107,10 +107,10 @@ func (s Scene) campaignNpc(c commandCtx) (sqlcgen.CampaignCreature, creature.Blo
 // O editor precisa dele porque lá o id vem do RASCUNHO — o formulário sabe quem
 // está editando —, e a conferência de campanha tem de ser a MESMA. Duas cópias
 // dariam duas travas, e a que envelhecesse seria a de menos uso — hoje ela mora
-// no `campaign.Cast`, e isto aqui é só a tradução da recusa para FRASE, que é o
+// no `campaign.Commands`, e isto aqui é só a tradução da recusa para FRASE, que é o
 // que o Datastar precisa (ALE-353).
 func (s Scene) idCampaignNpc(c commandCtx, id int64) (sqlcgen.CampaignCreature, creature.Block, error) {
-	row, block, err := s.cast.Block(c.R.Context(), s.callerOf(c.R), c.CampaignID, id)
+	row, block, err := s.campaignReads.NPCBlock(c.R.Context(), s.callerOf(c.R), c.CampaignID, id)
 	if err != nil {
 		return sqlcgen.CampaignCreature{}, creature.Block{}, castRefusal(err, fmt.Sprintf("o npc %d", id))
 	}
@@ -191,7 +191,7 @@ func eraseNpc(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, err := st.cast.Erase(c.R.Context(), st.callerOf(c.R), c.CampaignID, row.ID); err != nil {
+	if _, err := st.campaignCommands.EraseNPC(c.R.Context(), st.callerOf(c.R), c.CampaignID, row.ID); err != nil {
 		return nil, castRefusal(err, strconv.Quote(row.Name))
 	}
 	return st.deps.Sessions().State(c.R.Context(), c.SessionID)
@@ -220,7 +220,7 @@ type castNpc struct {
 // perder o elenco inteiro por causa de um JSON estragado seria trocar um
 // problema pequeno por um grande — e o mestre precisa poder APAGAR o estragado.
 func (s Scene) CampaignCast(ctx context.Context, campaignID int64) []castNpc {
-	rows, err := s.cast.List(ctx, campaignID)
+	rows, err := s.campaignReads.Cast(ctx, campaignID)
 	if err != nil {
 		return nil
 	}

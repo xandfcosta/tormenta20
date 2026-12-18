@@ -10,7 +10,6 @@ import (
 	"t20engine/infra/journal"
 
 	"t20engine/app"
-	"t20engine/app/session"
 	"t20engine/domain/creature"
 	"t20engine/infra/db"
 	"t20engine/infra/db/sqlcgen"
@@ -35,24 +34,14 @@ import (
 // elenco é o material mais privado que um mestre tem. Aqui ela vale para os
 // quatro gestos, e devolve recusa TIPADA: quem traduz para frase é a cena, que
 // é o que o `serve/web/table/session.go` já faz com os outros casos de uso.
-type Cast struct {
-	gestureTx journal.GestureTx
-	access    session.Access
-	// bus leva o ato do elenco à Mesa do mestre (`events.CastChanged`).
-	bus *events.Bus
-}
 
-func NewCast(gestureTx journal.GestureTx, lock session.Access, bus *events.Bus) Cast {
-	return Cast{gestureTx: gestureTx, access: lock, bus: bus}
-}
-
-// Save grava um NPC NOVO no elenco e devolve o id dele.
+// SaveNPC grava um NPC NOVO no elenco e devolve o id dele.
 //
 // A VALIDAÇÃO e a NORMALIZAÇÃO ficam aqui, e não em quem monta o bloco: os dois
 // caminhos que criam NPC — copiar um verbete do bestiário e escrever do zero no
 // editor — faziam as duas na cena, cada um por sua conta. O que difere entre
 // eles é de onde o bloco VEM; o que é um bloco válido é uma regra só.
-func (c Cast) Save(
+func (c Commands) SaveNPC(
 	ctx context.Context, who app.Caller, campaignID int64, name string, block creature.Block,
 ) (int64, error) {
 	var id int64
@@ -77,8 +66,8 @@ func (c Cast) Save(
 	return id, nil
 }
 
-// Update reescreve um NPC que já está no elenco.
-func (c Cast) Update(
+// RewriteNPC reescreve um NPC que já está no elenco.
+func (c Commands) RewriteNPC(
 	ctx context.Context, who app.Caller, campaignID, npcID int64, name string, block creature.Block,
 ) error {
 	err := c.gestureTx.Do(ctx, "reescrever o npc", func(ctx context.Context) error {
@@ -99,12 +88,12 @@ func (c Cast) Update(
 	return nil
 }
 
-// Erase tira o NPC do elenco e devolve o nome dele.
+// EraseNPC tira o NPC do elenco e devolve o nome dele.
 //
 // NÃO mexe na FILA, e a separação é do desenho: "ele não volta mais" e "ele saiu
 // desta cena" são duas perguntas, e juntá-las faria o mestre perder o combatente
 // em curso ao arrumar a preparação.
-func (c Cast) Erase(ctx context.Context, who app.Caller, campaignID, npcID int64) (string, error) {
+func (c Commands) EraseNPC(ctx context.Context, who app.Caller, campaignID, npcID int64) (string, error) {
 	var name string
 	err := c.gestureTx.Do(ctx, "tirar o npc do elenco", func(ctx context.Context) error {
 		npc, err := c.npcInCast(ctx, who, campaignID, npcID)
@@ -124,7 +113,7 @@ func (c Cast) Erase(ctx context.Context, who app.Caller, campaignID, npcID int64
 // npcInCast é o NPC na campanha REFEITA, com a trava do dono antes: o comando decide pelo elenco que a linha do
 // tempo diz, e não pelo da projeção. Quem recusa é ela; a projeção só escolhe QUAL recusa, a do NPC que não existe
 // ou a do NPC de outra campanha, que a cena escreve diferente.
-func (c Cast) npcInCast(ctx context.Context, who app.Caller, campaignID, npcID int64) (sqlcgen.CampaignCreature, error) {
+func (c Commands) npcInCast(ctx context.Context, who app.Caller, campaignID, npcID int64) (sqlcgen.CampaignCreature, error) {
 	if _, err := c.access.OwnedCampaign(ctx, who, campaignID); err != nil {
 		return sqlcgen.CampaignCreature{}, err
 	}
@@ -146,11 +135,11 @@ func (c Cast) npcInCast(ctx context.Context, who app.Caller, campaignID, npcID i
 	return sqlcgen.CampaignCreature{}, fmt.Errorf("o npc %d não existe: %w", npcID, app.ErrNotFound)
 }
 
-// Block lê UM NPC do elenco, com a trava, e já devolve o bloco desserializado.
+// NPCBlock lê UM NPC do elenco, com a trava, e já devolve o bloco desserializado.
 //
 // É o gargalo de leitura dos outros três: quem escreve passa por aqui primeiro,
 // e é isso que faz a conferência de campanha existir UMA vez.
-func (c Cast) Block(
+func (c Reads) NPCBlock(
 	ctx context.Context, who app.Caller, campaignID, npcID int64,
 ) (sqlcgen.CampaignCreature, creature.Block, error) {
 	var block creature.Block
@@ -172,9 +161,9 @@ func (c Cast) Block(
 	return row, block, nil
 }
 
-// List devolve o elenco inteiro, cru. Quem monta o resumo da tela é a cena — o
+// Cast devolve o elenco inteiro, cru. Quem monta o resumo da tela é a cena — o
 // que ela desenha de cada NPC é decisão de apresentação.
-func (c Cast) List(ctx context.Context, campaignID int64) ([]sqlcgen.CampaignCreature, error) {
+func (c Reads) Cast(ctx context.Context, campaignID int64) ([]sqlcgen.CampaignCreature, error) {
 	rows, err := c.gestureTx.Queries(ctx).ListCampaignCreatures(ctx, campaignID)
 	if err != nil {
 		return nil, fmt.Errorf("listar o elenco da campanha %d: %w", campaignID, err)
@@ -182,7 +171,7 @@ func (c Cast) List(ctx context.Context, campaignID int64) ([]sqlcgen.CampaignCre
 	return rows, nil
 }
 
-// CloneBlock copia um NPC do elenco sob outro nome — o "chefe que ganha nome".
+// CloneNPC copia um NPC do elenco sob outro nome — o "chefe que ganha nome".
 //
 // Ele morava no `app/initiative`, que é o pacote da FILA: clonar é comando do
 // ACERVO, e a fila só era onde o mestre clicava. Era ele a segunda cópia da
@@ -192,7 +181,7 @@ func (c Cast) List(ctx context.Context, campaignID int64) ([]sqlcgen.CampaignCre
 // 30 PV ao chefe daria aos outros três zumbis também, porque o bloco é um MOLDE
 // que as linhas dividem. E é o BLOCO e não a ficha: clonar personagem exigiria
 // matricular a cópia na campanha, e todo membro aparece no painel do Grupo.
-func (c Cast) CloneBlock(
+func (c Commands) CloneNPC(
 	ctx context.Context, who app.Caller, campaignID, npcID int64, name string,
 ) (int64, error) {
 	var id int64

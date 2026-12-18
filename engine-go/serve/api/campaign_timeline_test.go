@@ -10,8 +10,8 @@ import (
 	"testing"
 
 	"t20engine/app"
-	"t20engine/domain/board"
 	"t20engine/app/campaign"
+	"t20engine/domain/board"
 	"t20engine/infra/db"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
@@ -114,28 +114,28 @@ func TestEveryCampaignCommandRecordsTheFactThatRebuildsIt(t *testing.T) {
 	f := newSceneFixture(t)
 	ctx := context.Background()
 	gm := app.Caller{ID: f.gm}
-	if err := f.s.campaignLifecycle().Rename(ctx, gm, f.campaignID, "Ruínas", "A mesa de sábado"); err != nil {
+	if err := f.s.campaignCommands().Rename(ctx, gm, f.campaignID, "Ruínas", "A mesa de sábado"); err != nil {
 		t.Fatal(err)
 	}
-	invite, err := f.s.campaignLifecycle().RotateInvite(ctx, gm, f.campaignID)
+	invite, err := f.s.campaignCommands().RotateInvite(ctx, gm, f.campaignID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	cast := f.s.campaignCast()
-	npc, err := cast.Save(ctx, gm, f.campaignID, "Goblin", aBookBlock(t))
+	cast := f.s.campaignCommands()
+	npc, err := cast.SaveNPC(ctx, gm, f.campaignID, "Goblin", aBookBlock(t))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := cast.Update(ctx, gm, f.campaignID, npc, "Goblin chefe", aBookBlock(t)); err != nil {
+	if err := cast.RewriteNPC(ctx, gm, f.campaignID, npc, "Goblin chefe", aBookBlock(t)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := cast.CloneBlock(ctx, gm, f.campaignID, npc, "Goblin sentinela"); err != nil {
+	if _, err := cast.CloneNPC(ctx, gm, f.campaignID, npc, "Goblin sentinela"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := cast.Erase(ctx, gm, f.campaignID, npc); err != nil {
+	if _, err := cast.EraseNPC(ctx, gm, f.campaignID, npc); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.s.campaignRulebook().SaveIgnoredRules(ctx, gm, f.campaignID, []string{"carga"}); err != nil {
+	if _, err := f.s.campaignCommands().SaveIgnoredRules(ctx, gm, f.campaignID, []string{"carga"}); err != nil {
 		t.Fatal(err)
 	}
 	savesRule(t, f, `{"table_rule_name":"Tauron","table_rule_scope":"mesa","table_rule_count":1,"table_rule_kind_1":"devotion","table_rule_value_1":"tauron","table_rule_effect":"powers-of","table_rule_god":"arsenal"}`)
@@ -162,8 +162,8 @@ func TestEveryCampaignCommandRecordsTheFactThatRebuildsIt(t *testing.T) {
 func TestThePlacesOfTheCampaignRecordTheFactThatRebuildsThem(t *testing.T) {
 	s, campaignID, sessionID := mesaComTaverna(t)
 	ctx := context.Background()
-	places := s.campaignPlaces()
-	crypt, err := places.NewPlace(ctx, campaignID, "Cripta", "stone")
+	places, saved := s.campaignCommands(), s.campaignReads()
+	crypt, err := places.CreatePlace(ctx, campaignID, "Cripta", "stone")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -174,7 +174,7 @@ func TestThePlacesOfTheCampaignRecordTheFactThatRebuildsThem(t *testing.T) {
 		t.Fatal(err)
 	}
 	for range 2 {
-		if err := places.Archive(ctx, campaignID, boardRead(s.boards.Get(ctx, sessionID, defaultTab))); err != nil {
+		if err := places.ArchivePlace(ctx, campaignID, boardRead(s.boards.Get(ctx, sessionID, defaultTab))); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -188,7 +188,7 @@ func TestThePlacesOfTheCampaignRecordTheFactThatRebuildsThem(t *testing.T) {
 			t.Errorf("a linha do tempo da campanha não tem o fato %s: %v", want, kinds)
 		}
 	}
-	if saved := places.Places(ctx, campaignID); len(saved) != 1 || saved[0].Name != "Taverna do Javali" {
+	if saved := saved.Places(ctx, campaignID); len(saved) != 1 || saved[0].Name != "Taverna do Javali" {
 		t.Errorf("guardar a mesma cena duas vezes devia deixar UMA taverna no acervo, e ficou %+v", saved)
 	}
 }
