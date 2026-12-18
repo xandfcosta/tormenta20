@@ -107,9 +107,10 @@ func (q *Queries) AddClassLevel(ctx context.Context, arg AddClassLevelParams) er
 
 const appendFact = `-- name: AppendFact :exec
 
-INSERT INTO facts (timeline, position, kind, payload, actorId, recordedAt, sessionId, characterId)
+INSERT INTO facts (timeline, position, kind, payload, actorId, recordedAt, sessionId, characterId, campaignId)
 VALUES (?1, ?2, ?3, ?4,
-        ?5, ?6, ?7, ?8)
+        ?5, ?6, ?7, ?8,
+        ?9)
 `
 
 type AppendFactParams struct {
@@ -121,6 +122,7 @@ type AppendFactParams struct {
 	RecordedAt  string        `json:"recordedAt"`
 	SessionId   sql.NullInt64 `json:"sessionId"`
 	CharacterId sql.NullInt64 `json:"characterId"`
+	CampaignId  sql.NullInt64 `json:"campaignId"`
 }
 
 // facts: o diario (ver a migracao 00045)
@@ -134,6 +136,7 @@ func (q *Queries) AppendFact(ctx context.Context, arg AppendFactParams) error {
 		arg.RecordedAt,
 		arg.SessionId,
 		arg.CharacterId,
+		arg.CampaignId,
 	)
 	return err
 }

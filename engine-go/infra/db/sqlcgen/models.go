@@ -317,6 +317,7 @@ type Fact struct {
 	Recordedat  string        `json:"recordedat"`
 	Sessionid   sql.NullInt64 `json:"sessionid"`
 	Characterid sql.NullInt64 `json:"characterid"`
+	Campaignid  sql.NullInt64 `json:"campaignid"`
 }
 
 type OpenBoard struct {

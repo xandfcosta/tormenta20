@@ -871,9 +871,10 @@ ORDER BY id;
 -- facts: o diario (ver a migracao 00045)
 
 -- name: AppendFact :exec
-INSERT INTO facts (timeline, position, kind, payload, actorId, recordedAt, sessionId, characterId)
+INSERT INTO facts (timeline, position, kind, payload, actorId, recordedAt, sessionId, characterId, campaignId)
 VALUES (sqlc.arg('timeline'), sqlc.arg('position'), sqlc.arg('kind'), sqlc.arg('payload'),
-        sqlc.narg('actorId'), sqlc.arg('recordedAt'), sqlc.narg('sessionId'), sqlc.narg('characterId'));
+        sqlc.narg('actorId'), sqlc.arg('recordedAt'), sqlc.narg('sessionId'), sqlc.narg('characterId'),
+        sqlc.narg('campaignId'));
 
 -- name: TimelineHead :one
 SELECT CAST(COALESCE(MAX(position), 0) AS INTEGER) AS head FROM facts WHERE timeline = ?;

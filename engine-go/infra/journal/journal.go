@@ -22,11 +22,13 @@ type Fact interface {
 }
 
 // Timeline é uma linha do tempo e a linha do banco que é dona dela. O dono é o
-// que leva a história junto quando a sessão ou o personagem são apagados.
+// que leva a história junto quando a sessão, o personagem ou a campanha são
+// apagados.
 type Timeline struct {
 	name        string
 	sessionID   int64
 	characterID int64
+	campaignID  int64
 }
 
 // SessionTimeline é a linha do tempo de uma sessão.
@@ -37,6 +39,11 @@ func SessionTimeline(sessionID int64) Timeline {
 // CharacterTimeline é a linha do tempo da ficha de um personagem. O dono é ele: apagá-lo leva a história junto.
 func CharacterTimeline(characterID int64) Timeline {
 	return Timeline{name: fmt.Sprintf("character/%d", characterID), characterID: characterID}
+}
+
+// CampaignTimeline é a linha do tempo de uma campanha. A dona é ela: apagá-la leva a história junto.
+func CampaignTimeline(campaignID int64) Timeline {
+	return Timeline{name: fmt.Sprintf("campaign/%d", campaignID), campaignID: campaignID}
 }
 
 // BoardTimeline é a linha do tempo de uma aba do tabuleiro. A dona é a sessão: apagá-la leva a história das abas
@@ -102,6 +109,7 @@ func Append(ctx context.Context, q *sqlcgen.Queries, timeline Timeline, genesis 
 			RecordedAt:  now,
 			SessionId:   sql.NullInt64{Int64: timeline.sessionID, Valid: timeline.sessionID != 0},
 			CharacterId: sql.NullInt64{Int64: timeline.characterID, Valid: timeline.characterID != 0},
+			CampaignId:  sql.NullInt64{Int64: timeline.campaignID, Valid: timeline.campaignID != 0},
 		}); err != nil {
 			return "", fmt.Errorf("gravar o fato %s na posição %d da linha do tempo %s: %w",
 				fact.FactKind(), head+int64(i)+1, timeline.name, err)
