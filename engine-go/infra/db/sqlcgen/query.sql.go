@@ -2397,6 +2397,35 @@ func (q *Queries) ListCampaignGrants(ctx context.Context, campaignid int64) ([]L
 	return items, nil
 }
 
+const listCampaignIDsWithoutTimeline = `-- name: ListCampaignIDsWithoutTimeline :many
+SELECT id FROM campaigns
+WHERE id NOT IN (SELECT campaignId FROM facts WHERE campaignId IS NOT NULL)
+ORDER BY id ASC
+`
+
+func (q *Queries) ListCampaignIDsWithoutTimeline(ctx context.Context) ([]int64, error) {
+	rows, err := q.query(ctx, q.listCampaignIDsWithoutTimelineStmt, listCampaignIDsWithoutTimeline)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listCampaignImprovements = `-- name: ListCampaignImprovements :many
 SELECT id, characterId, name, family, effect
 FROM campaign_improvements WHERE campaignId = ? ORDER BY id

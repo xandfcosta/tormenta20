@@ -1,0 +1,1248 @@
+[
+  {
+    "kind": "campaign-genesis",
+    "recordedAt": "2026-12-18T10:00:01.000Z",
+    "payload": {
+      "rows": [
+        {
+          "table": "campaigns",
+          "key": {
+            "id": 3
+          },
+          "row": {
+            "id": 3,
+            "ownerId": 1,
+            "name": "Ruínas",
+            "description": null,
+            "inviteToken": "velho",
+            "createdAt": "2026-12-01T10:00:00.000Z",
+            "updatedAt": "2026-12-01T10:00:00.000Z"
+          }
+        },
+        {
+          "table": "campaign_members",
+          "key": {
+            "id": 4
+          },
+          "row": {
+            "id": 4,
+            "campaignId": 3,
+            "characterId": 8,
+            "addedAt": "2026-12-01T10:00:00.000Z"
+          }
+        },
+        {
+          "table": "campaign_silences",
+          "key": {
+            "campaignId": 3,
+            "characterId": null,
+            "term": "x",
+            "updatedAt": "2026-12-01T10:00:00.000Z"
+          },
+          "row": {
+            "campaignId": 3,
+            "characterId": null,
+            "term": "x",
+            "updatedAt": "2026-12-01T10:00:00.000Z"
+          }
+        }
+      ]
+    },
+    "after": {
+      "campaign_members": [
+        {
+          "addedAt": "2026-12-01T10:00:00.000Z",
+          "campaignId": 3,
+          "characterId": 8,
+          "id": 4
+        }
+      ],
+      "campaign_silences": [
+        {
+          "campaignId": 3,
+          "characterId": null,
+          "term": "x",
+          "updatedAt": "2026-12-01T10:00:00.000Z"
+        }
+      ],
+      "campaigns": [
+        {
+          "createdAt": "2026-12-01T10:00:00.000Z",
+          "description": null,
+          "id": 3,
+          "inviteToken": "velho",
+          "name": "Ruínas",
+          "ownerId": 1,
+          "updatedAt": "2026-12-01T10:00:00.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "campaign-renamed",
+    "recordedAt": "2026-12-18T10:00:02.000Z",
+    "payload": {
+      "name": "Ruínas de Valkaria",
+      "description": "A mesa de sábado"
+    },
+    "after": {
+      "campaign_members": [
+        {
+          "addedAt": "2026-12-01T10:00:00.000Z",
+          "campaignId": 3,
+          "characterId": 8,
+          "id": 4
+        }
+      ],
+      "campaign_silences": [
+        {
+          "campaignId": 3,
+          "characterId": null,
+          "term": "x",
+          "updatedAt": "2026-12-01T10:00:00.000Z"
+        }
+      ],
+      "campaigns": [
+        {
+          "createdAt": "2026-12-01T10:00:00.000Z",
+          "description": "A mesa de sábado",
+          "id": 3,
+          "inviteToken": "velho",
+          "name": "Ruínas de Valkaria",
+          "ownerId": 1,
+          "updatedAt": "2026-12-18T10:00:02.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "invite-rotated",
+    "recordedAt": "2026-12-18T10:00:03.000Z",
+    "payload": {
+      "token": "novo"
+    },
+    "after": {
+      "campaign_members": [
+        {
+          "addedAt": "2026-12-01T10:00:00.000Z",
+          "campaignId": 3,
+          "characterId": 8,
+          "id": 4
+        }
+      ],
+      "campaign_silences": [
+        {
+          "campaignId": 3,
+          "characterId": null,
+          "term": "x",
+          "updatedAt": "2026-12-01T10:00:00.000Z"
+        }
+      ],
+      "campaigns": [
+        {
+          "createdAt": "2026-12-01T10:00:00.000Z",
+          "description": "A mesa de sábado",
+          "id": 3,
+          "inviteToken": "novo",
+          "name": "Ruínas de Valkaria",
+          "ownerId": 1,
+          "updatedAt": "2026-12-18T10:00:03.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "campaign-handed-over",
+    "recordedAt": "2026-12-18T10:00:04.000Z",
+    "payload": {
+      "ownerId": 2
+    },
+    "after": {
+      "campaign_members": [
+        {
+          "addedAt": "2026-12-01T10:00:00.000Z",
+          "campaignId": 3,
+          "characterId": 8,
+          "id": 4
+        }
+      ],
+      "campaign_silences": [
+        {
+          "campaignId": 3,
+          "characterId": null,
+          "term": "x",
+          "updatedAt": "2026-12-01T10:00:00.000Z"
+        }
+      ],
+      "campaigns": [
+        {
+          "createdAt": "2026-12-01T10:00:00.000Z",
+          "description": "A mesa de sábado",
+          "id": 3,
+          "inviteToken": "novo",
+          "name": "Ruínas de Valkaria",
+          "ownerId": 2,
+          "updatedAt": "2026-12-18T10:00:04.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "npc-added",
+    "recordedAt": "2026-12-18T10:00:05.000Z",
+    "payload": {
+      "id": 10,
+      "name": "Goblin",
+      "block": {
+        "nd": "1/4"
+      }
+    },
+    "after": {
+      "campaign_creatures": [
+        {
+          "block": "{\"nd\":\"1/4\"}",
+          "campaignId": 3,
+          "createdAt": "2026-12-18T10:00:05.000Z",
+          "id": 10,
+          "name": "Goblin",
+          "updatedAt": "2026-12-18T10:00:05.000Z"
+        }
+      ],
+      "campaign_members": [
+        {
+          "addedAt": "2026-12-01T10:00:00.000Z",
+          "campaignId": 3,
+          "characterId": 8,
+          "id": 4
+        }
+      ],
+      "campaign_silences": [
+        {
+          "campaignId": 3,
+          "characterId": null,
+          "term": "x",
+          "updatedAt": "2026-12-01T10:00:00.000Z"
+        }
+      ],
+      "campaigns": [
+        {
+          "createdAt": "2026-12-01T10:00:00.000Z",
+          "description": "A mesa de sábado",
+          "id": 3,
+          "inviteToken": "novo",
+          "name": "Ruínas de Valkaria",
+          "ownerId": 2,
+          "updatedAt": "2026-12-18T10:00:04.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "npc-rewritten",
+    "recordedAt": "2026-12-18T10:00:06.000Z",
+    "payload": {
+      "id": 10,
+      "name": "Goblin chefe",
+      "block": {
+        "nd": "1"
+      }
+    },
+    "after": {
+      "campaign_creatures": [
+        {
+          "block": "{\"nd\":\"1\"}",
+          "campaignId": 3,
+          "createdAt": "2026-12-18T10:00:05.000Z",
+          "id": 10,
+          "name": "Goblin chefe",
+          "updatedAt": "2026-12-18T10:00:06.000Z"
+        }
+      ],
+      "campaign_members": [
+        {
+          "addedAt": "2026-12-01T10:00:00.000Z",
+          "campaignId": 3,
+          "characterId": 8,
+          "id": 4
+        }
+      ],
+      "campaign_silences": [
+        {
+          "campaignId": 3,
+          "characterId": null,
+          "term": "x",
+          "updatedAt": "2026-12-01T10:00:00.000Z"
+        }
+      ],
+      "campaigns": [
+        {
+          "createdAt": "2026-12-01T10:00:00.000Z",
+          "description": "A mesa de sábado",
+          "id": 3,
+          "inviteToken": "novo",
+          "name": "Ruínas de Valkaria",
+          "ownerId": 2,
+          "updatedAt": "2026-12-18T10:00:04.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "optional-rules-set",
+    "recordedAt": "2026-12-18T10:00:07.000Z",
+    "payload": {
+      "ignored": [
+        "carga",
+        "municao"
+      ]
+    },
+    "after": {
+      "campaign_creatures": [
+        {
+          "block": "{\"nd\":\"1\"}",
+          "campaignId": 3,
+          "createdAt": "2026-12-18T10:00:05.000Z",
+          "id": 10,
+          "name": "Goblin chefe",
+          "updatedAt": "2026-12-18T10:00:06.000Z"
+        }
+      ],
+      "campaign_ignored_rules": [
+        {
+          "campaignId": 3,
+          "rule": "carga",
+          "updatedAt": "2026-12-18T10:00:07.000Z"
+        },
+        {
+          "campaignId": 3,
+          "rule": "municao",
+          "updatedAt": "2026-12-18T10:00:07.000Z"
+        }
+      ],
+      "campaign_members": [
+        {
+          "addedAt": "2026-12-01T10:00:00.000Z",
+          "campaignId": 3,
+          "characterId": 8,
+          "id": 4
+        }
+      ],
+      "campaign_silences": [
+        {
+          "campaignId": 3,
+          "characterId": null,
+          "term": "x",
+          "updatedAt": "2026-12-01T10:00:00.000Z"
+        }
+      ],
+      "campaigns": [
+        {
+          "createdAt": "2026-12-01T10:00:00.000Z",
+          "description": "A mesa de sábado",
+          "id": 3,
+          "inviteToken": "novo",
+          "name": "Ruínas de Valkaria",
+          "ownerId": 2,
+          "updatedAt": "2026-12-18T10:00:04.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "optional-rules-set",
+    "recordedAt": "2026-12-18T10:00:08.000Z",
+    "payload": {
+      "ignored": [
+        "carga"
+      ]
+    },
+    "after": {
+      "campaign_creatures": [
+        {
+          "block": "{\"nd\":\"1\"}",
+          "campaignId": 3,
+          "createdAt": "2026-12-18T10:00:05.000Z",
+          "id": 10,
+          "name": "Goblin chefe",
+          "updatedAt": "2026-12-18T10:00:06.000Z"
+        }
+      ],
+      "campaign_ignored_rules": [
+        {
+          "campaignId": 3,
+          "rule": "carga",
+          "updatedAt": "2026-12-18T10:00:08.000Z"
+        }
+      ],
+      "campaign_members": [
+        {
+          "addedAt": "2026-12-01T10:00:00.000Z",
+          "campaignId": 3,
+          "characterId": 8,
+          "id": 4
+        }
+      ],
+      "campaign_silences": [
+        {
+          "campaignId": 3,
+          "characterId": null,
+          "term": "x",
+          "updatedAt": "2026-12-01T10:00:00.000Z"
+        }
+      ],
+      "campaigns": [
+        {
+          "createdAt": "2026-12-01T10:00:00.000Z",
+          "description": "A mesa de sábado",
+          "id": 3,
+          "inviteToken": "novo",
+          "name": "Ruínas de Valkaria",
+          "ownerId": 2,
+          "updatedAt": "2026-12-18T10:00:04.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "table-rule-added",
+    "recordedAt": "2026-12-18T10:00:09.000Z",
+    "payload": {
+      "id": "regra-a",
+      "name": "Anões resistem",
+      "characterId": null,
+      "conditions": [
+        {
+          "kind": "race",
+          "value": "anao"
+        }
+      ],
+      "effect": {
+        "kind": "sum",
+        "target": "fortitude",
+        "amount": 1
+      }
+    },
+    "after": {
+      "campaign_creatures": [
+        {
+          "block": "{\"nd\":\"1\"}",
+          "campaignId": 3,
+          "createdAt": "2026-12-18T10:00:05.000Z",
+          "id": 10,
+          "name": "Goblin chefe",
+          "updatedAt": "2026-12-18T10:00:06.000Z"
+        }
+      ],
+      "campaign_ignored_rules": [
+        {
+          "campaignId": 3,
+          "rule": "carga",
+          "updatedAt": "2026-12-18T10:00:08.000Z"
+        }
+      ],
+      "campaign_members": [
+        {
+          "addedAt": "2026-12-01T10:00:00.000Z",
+          "campaignId": 3,
+          "characterId": 8,
+          "id": 4
+        }
+      ],
+      "campaign_rules": [
+        {
+          "campaignId": 3,
+          "characterId": null,
+          "conditions": "[{\"kind\":\"race\",\"value\":\"anao\"}]",
+          "effect": "{\"kind\":\"sum\",\"target\":\"fortitude\",\"amount\":1}",
+          "enabled": 0,
+          "id": "regra-a",
+          "name": "Anões resistem",
+          "updatedAt": "2026-12-18T10:00:09.000Z"
+        }
+      ],
+      "campaign_silences": [
+        {
+          "campaignId": 3,
+          "characterId": null,
+          "term": "x",
+          "updatedAt": "2026-12-01T10:00:00.000Z"
+        }
+      ],
+      "campaigns": [
+        {
+          "createdAt": "2026-12-01T10:00:00.000Z",
+          "description": "A mesa de sábado",
+          "id": 3,
+          "inviteToken": "novo",
+          "name": "Ruínas de Valkaria",
+          "ownerId": 2,
+          "updatedAt": "2026-12-18T10:00:04.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "table-rule-rewritten",
+    "recordedAt": "2026-12-18T10:00:10.000Z",
+    "payload": {
+      "id": "regra-a",
+      "name": "Anões resistem mais",
+      "characterId": 8,
+      "conditions": [
+        {
+          "kind": "race",
+          "value": "anao"
+        }
+      ],
+      "effect": {
+        "kind": "sum",
+        "target": "fortitude",
+        "amount": 2
+      }
+    },
+    "after": {
+      "campaign_creatures": [
+        {
+          "block": "{\"nd\":\"1\"}",
+          "campaignId": 3,
+          "createdAt": "2026-12-18T10:00:05.000Z",
+          "id": 10,
+          "name": "Goblin chefe",
+          "updatedAt": "2026-12-18T10:00:06.000Z"
+        }
+      ],
+      "campaign_ignored_rules": [
+        {
+          "campaignId": 3,
+          "rule": "carga",
+          "updatedAt": "2026-12-18T10:00:08.000Z"
+        }
+      ],
+      "campaign_members": [
+        {
+          "addedAt": "2026-12-01T10:00:00.000Z",
+          "campaignId": 3,
+          "characterId": 8,
+          "id": 4
+        }
+      ],
+      "campaign_rules": [
+        {
+          "campaignId": 3,
+          "characterId": 8,
+          "conditions": "[{\"kind\":\"race\",\"value\":\"anao\"}]",
+          "effect": "{\"kind\":\"sum\",\"target\":\"fortitude\",\"amount\":2}",
+          "enabled": 0,
+          "id": "regra-a",
+          "name": "Anões resistem mais",
+          "updatedAt": "2026-12-18T10:00:10.000Z"
+        }
+      ],
+      "campaign_silences": [
+        {
+          "campaignId": 3,
+          "characterId": null,
+          "term": "x",
+          "updatedAt": "2026-12-01T10:00:00.000Z"
+        }
+      ],
+      "campaigns": [
+        {
+          "createdAt": "2026-12-01T10:00:00.000Z",
+          "description": "A mesa de sábado",
+          "id": 3,
+          "inviteToken": "novo",
+          "name": "Ruínas de Valkaria",
+          "ownerId": 2,
+          "updatedAt": "2026-12-18T10:00:04.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "table-rule-flipped",
+    "recordedAt": "2026-12-18T10:00:11.000Z",
+    "payload": {
+      "id": "regra-a",
+      "enabled": true
+    },
+    "after": {
+      "campaign_creatures": [
+        {
+          "block": "{\"nd\":\"1\"}",
+          "campaignId": 3,
+          "createdAt": "2026-12-18T10:00:05.000Z",
+          "id": 10,
+          "name": "Goblin chefe",
+          "updatedAt": "2026-12-18T10:00:06.000Z"
+        }
+      ],
+      "campaign_ignored_rules": [
+        {
+          "campaignId": 3,
+          "rule": "carga",
+          "updatedAt": "2026-12-18T10:00:08.000Z"
+        }
+      ],
+      "campaign_members": [
+        {
+          "addedAt": "2026-12-01T10:00:00.000Z",
+          "campaignId": 3,
+          "characterId": 8,
+          "id": 4
+        }
+      ],
+      "campaign_rules": [
+        {
+          "campaignId": 3,
+          "characterId": 8,
+          "conditions": "[{\"kind\":\"race\",\"value\":\"anao\"}]",
+          "effect": "{\"kind\":\"sum\",\"target\":\"fortitude\",\"amount\":2}",
+          "enabled": 1,
+          "id": "regra-a",
+          "name": "Anões resistem mais",
+          "updatedAt": "2026-12-18T10:00:11.000Z"
+        }
+      ],
+      "campaign_silences": [
+        {
+          "campaignId": 3,
+          "characterId": null,
+          "term": "x",
+          "updatedAt": "2026-12-01T10:00:00.000Z"
+        }
+      ],
+      "campaigns": [
+        {
+          "createdAt": "2026-12-01T10:00:00.000Z",
+          "description": "A mesa de sábado",
+          "id": 3,
+          "inviteToken": "novo",
+          "name": "Ruínas de Valkaria",
+          "ownerId": 2,
+          "updatedAt": "2026-12-18T10:00:04.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "table-improvement-added",
+    "recordedAt": "2026-12-18T10:00:12.000Z",
+    "payload": {
+      "id": "mesa-x",
+      "name": "Runa",
+      "characterId": null,
+      "family": "weapon",
+      "effect": {
+        "amount": 1
+      }
+    },
+    "after": {
+      "campaign_creatures": [
+        {
+          "block": "{\"nd\":\"1\"}",
+          "campaignId": 3,
+          "createdAt": "2026-12-18T10:00:05.000Z",
+          "id": 10,
+          "name": "Goblin chefe",
+          "updatedAt": "2026-12-18T10:00:06.000Z"
+        }
+      ],
+      "campaign_ignored_rules": [
+        {
+          "campaignId": 3,
+          "rule": "carga",
+          "updatedAt": "2026-12-18T10:00:08.000Z"
+        }
+      ],
+      "campaign_improvements": [
+        {
+          "campaignId": 3,
+          "characterId": null,
+          "effect": "{\"amount\":1}",
+          "family": "weapon",
+          "id": "mesa-x",
+          "name": "Runa",
+          "updatedAt": "2026-12-18T10:00:12.000Z"
+        }
+      ],
+      "campaign_members": [
+        {
+          "addedAt": "2026-12-01T10:00:00.000Z",
+          "campaignId": 3,
+          "characterId": 8,
+          "id": 4
+        }
+      ],
+      "campaign_rules": [
+        {
+          "campaignId": 3,
+          "characterId": 8,
+          "conditions": "[{\"kind\":\"race\",\"value\":\"anao\"}]",
+          "effect": "{\"kind\":\"sum\",\"target\":\"fortitude\",\"amount\":2}",
+          "enabled": 1,
+          "id": "regra-a",
+          "name": "Anões resistem mais",
+          "updatedAt": "2026-12-18T10:00:11.000Z"
+        }
+      ],
+      "campaign_silences": [
+        {
+          "campaignId": 3,
+          "characterId": null,
+          "term": "x",
+          "updatedAt": "2026-12-01T10:00:00.000Z"
+        }
+      ],
+      "campaigns": [
+        {
+          "createdAt": "2026-12-01T10:00:00.000Z",
+          "description": "A mesa de sábado",
+          "id": 3,
+          "inviteToken": "novo",
+          "name": "Ruínas de Valkaria",
+          "ownerId": 2,
+          "updatedAt": "2026-12-18T10:00:04.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "table-improvement-rewritten",
+    "recordedAt": "2026-12-18T10:00:13.000Z",
+    "payload": {
+      "id": "mesa-x",
+      "name": "Runa antiga",
+      "characterId": 8,
+      "family": "weapon",
+      "effect": {
+        "amount": 2
+      }
+    },
+    "after": {
+      "campaign_creatures": [
+        {
+          "block": "{\"nd\":\"1\"}",
+          "campaignId": 3,
+          "createdAt": "2026-12-18T10:00:05.000Z",
+          "id": 10,
+          "name": "Goblin chefe",
+          "updatedAt": "2026-12-18T10:00:06.000Z"
+        }
+      ],
+      "campaign_ignored_rules": [
+        {
+          "campaignId": 3,
+          "rule": "carga",
+          "updatedAt": "2026-12-18T10:00:08.000Z"
+        }
+      ],
+      "campaign_improvements": [
+        {
+          "campaignId": 3,
+          "characterId": 8,
+          "effect": "{\"amount\":2}",
+          "family": "weapon",
+          "id": "mesa-x",
+          "name": "Runa antiga",
+          "updatedAt": "2026-12-18T10:00:13.000Z"
+        }
+      ],
+      "campaign_members": [
+        {
+          "addedAt": "2026-12-01T10:00:00.000Z",
+          "campaignId": 3,
+          "characterId": 8,
+          "id": 4
+        }
+      ],
+      "campaign_rules": [
+        {
+          "campaignId": 3,
+          "characterId": 8,
+          "conditions": "[{\"kind\":\"race\",\"value\":\"anao\"}]",
+          "effect": "{\"kind\":\"sum\",\"target\":\"fortitude\",\"amount\":2}",
+          "enabled": 1,
+          "id": "regra-a",
+          "name": "Anões resistem mais",
+          "updatedAt": "2026-12-18T10:00:11.000Z"
+        }
+      ],
+      "campaign_silences": [
+        {
+          "campaignId": 3,
+          "characterId": null,
+          "term": "x",
+          "updatedAt": "2026-12-01T10:00:00.000Z"
+        }
+      ],
+      "campaigns": [
+        {
+          "createdAt": "2026-12-01T10:00:00.000Z",
+          "description": "A mesa de sábado",
+          "id": 3,
+          "inviteToken": "novo",
+          "name": "Ruínas de Valkaria",
+          "ownerId": 2,
+          "updatedAt": "2026-12-18T10:00:04.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "character-seated",
+    "recordedAt": "2026-12-18T10:00:14.000Z",
+    "payload": {
+      "id": 5,
+      "characterId": 9
+    },
+    "after": {
+      "campaign_creatures": [
+        {
+          "block": "{\"nd\":\"1\"}",
+          "campaignId": 3,
+          "createdAt": "2026-12-18T10:00:05.000Z",
+          "id": 10,
+          "name": "Goblin chefe",
+          "updatedAt": "2026-12-18T10:00:06.000Z"
+        }
+      ],
+      "campaign_ignored_rules": [
+        {
+          "campaignId": 3,
+          "rule": "carga",
+          "updatedAt": "2026-12-18T10:00:08.000Z"
+        }
+      ],
+      "campaign_improvements": [
+        {
+          "campaignId": 3,
+          "characterId": 8,
+          "effect": "{\"amount\":2}",
+          "family": "weapon",
+          "id": "mesa-x",
+          "name": "Runa antiga",
+          "updatedAt": "2026-12-18T10:00:13.000Z"
+        }
+      ],
+      "campaign_members": [
+        {
+          "addedAt": "2026-12-01T10:00:00.000Z",
+          "campaignId": 3,
+          "characterId": 8,
+          "id": 4
+        },
+        {
+          "addedAt": "2026-12-18T10:00:14.000Z",
+          "campaignId": 3,
+          "characterId": 9,
+          "id": 5
+        }
+      ],
+      "campaign_rules": [
+        {
+          "campaignId": 3,
+          "characterId": 8,
+          "conditions": "[{\"kind\":\"race\",\"value\":\"anao\"}]",
+          "effect": "{\"kind\":\"sum\",\"target\":\"fortitude\",\"amount\":2}",
+          "enabled": 1,
+          "id": "regra-a",
+          "name": "Anões resistem mais",
+          "updatedAt": "2026-12-18T10:00:11.000Z"
+        }
+      ],
+      "campaign_silences": [
+        {
+          "campaignId": 3,
+          "characterId": null,
+          "term": "x",
+          "updatedAt": "2026-12-01T10:00:00.000Z"
+        }
+      ],
+      "campaigns": [
+        {
+          "createdAt": "2026-12-01T10:00:00.000Z",
+          "description": "A mesa de sábado",
+          "id": 3,
+          "inviteToken": "novo",
+          "name": "Ruínas de Valkaria",
+          "ownerId": 2,
+          "updatedAt": "2026-12-18T10:00:04.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "place-created",
+    "recordedAt": "2026-12-18T10:00:15.000Z",
+    "payload": {
+      "id": 6,
+      "name": "Taverna",
+      "scene": {
+        "place": "Taverna",
+        "tokens": []
+      }
+    },
+    "after": {
+      "campaign_creatures": [
+        {
+          "block": "{\"nd\":\"1\"}",
+          "campaignId": 3,
+          "createdAt": "2026-12-18T10:00:05.000Z",
+          "id": 10,
+          "name": "Goblin chefe",
+          "updatedAt": "2026-12-18T10:00:06.000Z"
+        }
+      ],
+      "campaign_ignored_rules": [
+        {
+          "campaignId": 3,
+          "rule": "carga",
+          "updatedAt": "2026-12-18T10:00:08.000Z"
+        }
+      ],
+      "campaign_improvements": [
+        {
+          "campaignId": 3,
+          "characterId": 8,
+          "effect": "{\"amount\":2}",
+          "family": "weapon",
+          "id": "mesa-x",
+          "name": "Runa antiga",
+          "updatedAt": "2026-12-18T10:00:13.000Z"
+        }
+      ],
+      "campaign_members": [
+        {
+          "addedAt": "2026-12-01T10:00:00.000Z",
+          "campaignId": 3,
+          "characterId": 8,
+          "id": 4
+        },
+        {
+          "addedAt": "2026-12-18T10:00:14.000Z",
+          "campaignId": 3,
+          "characterId": 9,
+          "id": 5
+        }
+      ],
+      "campaign_places": [
+        {
+          "campaignId": 3,
+          "createdAt": "2026-12-18T10:00:15.000Z",
+          "id": 6,
+          "name": "Taverna",
+          "state": "{\"place\":\"Taverna\",\"tokens\":[]}",
+          "updatedAt": "2026-12-18T10:00:15.000Z"
+        }
+      ],
+      "campaign_rules": [
+        {
+          "campaignId": 3,
+          "characterId": 8,
+          "conditions": "[{\"kind\":\"race\",\"value\":\"anao\"}]",
+          "effect": "{\"kind\":\"sum\",\"target\":\"fortitude\",\"amount\":2}",
+          "enabled": 1,
+          "id": "regra-a",
+          "name": "Anões resistem mais",
+          "updatedAt": "2026-12-18T10:00:11.000Z"
+        }
+      ],
+      "campaign_silences": [
+        {
+          "campaignId": 3,
+          "characterId": null,
+          "term": "x",
+          "updatedAt": "2026-12-01T10:00:00.000Z"
+        }
+      ],
+      "campaigns": [
+        {
+          "createdAt": "2026-12-01T10:00:00.000Z",
+          "description": "A mesa de sábado",
+          "id": 3,
+          "inviteToken": "novo",
+          "name": "Ruínas de Valkaria",
+          "ownerId": 2,
+          "updatedAt": "2026-12-18T10:00:04.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "place-scene-saved",
+    "recordedAt": "2026-12-18T10:00:16.000Z",
+    "payload": {
+      "id": 6,
+      "scene": {
+        "place": "Taverna",
+        "tokens": [
+          {
+            "id": "t1"
+          }
+        ]
+      }
+    },
+    "after": {
+      "campaign_creatures": [
+        {
+          "block": "{\"nd\":\"1\"}",
+          "campaignId": 3,
+          "createdAt": "2026-12-18T10:00:05.000Z",
+          "id": 10,
+          "name": "Goblin chefe",
+          "updatedAt": "2026-12-18T10:00:06.000Z"
+        }
+      ],
+      "campaign_ignored_rules": [
+        {
+          "campaignId": 3,
+          "rule": "carga",
+          "updatedAt": "2026-12-18T10:00:08.000Z"
+        }
+      ],
+      "campaign_improvements": [
+        {
+          "campaignId": 3,
+          "characterId": 8,
+          "effect": "{\"amount\":2}",
+          "family": "weapon",
+          "id": "mesa-x",
+          "name": "Runa antiga",
+          "updatedAt": "2026-12-18T10:00:13.000Z"
+        }
+      ],
+      "campaign_members": [
+        {
+          "addedAt": "2026-12-01T10:00:00.000Z",
+          "campaignId": 3,
+          "characterId": 8,
+          "id": 4
+        },
+        {
+          "addedAt": "2026-12-18T10:00:14.000Z",
+          "campaignId": 3,
+          "characterId": 9,
+          "id": 5
+        }
+      ],
+      "campaign_places": [
+        {
+          "campaignId": 3,
+          "createdAt": "2026-12-18T10:00:15.000Z",
+          "id": 6,
+          "name": "Taverna",
+          "state": "{\"place\":\"Taverna\",\"tokens\":[{\"id\":\"t1\"}]}",
+          "updatedAt": "2026-12-18T10:00:16.000Z"
+        }
+      ],
+      "campaign_rules": [
+        {
+          "campaignId": 3,
+          "characterId": 8,
+          "conditions": "[{\"kind\":\"race\",\"value\":\"anao\"}]",
+          "effect": "{\"kind\":\"sum\",\"target\":\"fortitude\",\"amount\":2}",
+          "enabled": 1,
+          "id": "regra-a",
+          "name": "Anões resistem mais",
+          "updatedAt": "2026-12-18T10:00:11.000Z"
+        }
+      ],
+      "campaign_silences": [
+        {
+          "campaignId": 3,
+          "characterId": null,
+          "term": "x",
+          "updatedAt": "2026-12-01T10:00:00.000Z"
+        }
+      ],
+      "campaigns": [
+        {
+          "createdAt": "2026-12-01T10:00:00.000Z",
+          "description": "A mesa de sábado",
+          "id": 3,
+          "inviteToken": "novo",
+          "name": "Ruínas de Valkaria",
+          "ownerId": 2,
+          "updatedAt": "2026-12-18T10:00:04.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "campaign-portrait",
+    "recordedAt": "2026-12-18T10:00:17.000Z",
+    "payload": {
+      "rows": [
+        {
+          "table": "campaigns",
+          "key": {
+            "id": 3
+          },
+          "row": {
+            "id": 3,
+            "ownerId": 2,
+            "name": "Ruínas de Valkaria",
+            "description": "A mesa de sábado",
+            "inviteToken": "novo",
+            "createdAt": "2026-12-01T10:00:00.000Z",
+            "updatedAt": "2026-12-18T10:00:04.000Z"
+          }
+        },
+        {
+          "table": "campaign_places",
+          "key": {
+            "id": 6
+          },
+          "row": {
+            "id": 6,
+            "campaignId": 3,
+            "name": "Taverna",
+            "state": "{\"place\":\"Taverna\",\"tokens\":[{\"id\":\"t1\"}]}",
+            "createdAt": "2026-12-18T10:00:15.000Z",
+            "updatedAt": "2026-12-18T10:00:16.000Z"
+          }
+        }
+      ]
+    },
+    "after": {
+      "campaign_places": [
+        {
+          "campaignId": 3,
+          "createdAt": "2026-12-18T10:00:15.000Z",
+          "id": 6,
+          "name": "Taverna",
+          "state": "{\"place\":\"Taverna\",\"tokens\":[{\"id\":\"t1\"}]}",
+          "updatedAt": "2026-12-18T10:00:16.000Z"
+        }
+      ],
+      "campaigns": [
+        {
+          "createdAt": "2026-12-01T10:00:00.000Z",
+          "description": "A mesa de sábado",
+          "id": 3,
+          "inviteToken": "novo",
+          "name": "Ruínas de Valkaria",
+          "ownerId": 2,
+          "updatedAt": "2026-12-18T10:00:04.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "place-removed",
+    "recordedAt": "2026-12-18T10:00:18.000Z",
+    "payload": {
+      "id": 6
+    },
+    "after": {
+      "campaigns": [
+        {
+          "createdAt": "2026-12-01T10:00:00.000Z",
+          "description": "A mesa de sábado",
+          "id": 3,
+          "inviteToken": "novo",
+          "name": "Ruínas de Valkaria",
+          "ownerId": 2,
+          "updatedAt": "2026-12-18T10:00:04.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "npc-erased",
+    "recordedAt": "2026-12-18T10:00:19.000Z",
+    "payload": {
+      "id": 10
+    },
+    "after": {
+      "campaigns": [
+        {
+          "createdAt": "2026-12-01T10:00:00.000Z",
+          "description": "A mesa de sábado",
+          "id": 3,
+          "inviteToken": "novo",
+          "name": "Ruínas de Valkaria",
+          "ownerId": 2,
+          "updatedAt": "2026-12-18T10:00:04.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "table-rule-removed",
+    "recordedAt": "2026-12-18T10:00:20.000Z",
+    "payload": {
+      "id": "regra-a"
+    },
+    "after": {
+      "campaigns": [
+        {
+          "createdAt": "2026-12-01T10:00:00.000Z",
+          "description": "A mesa de sábado",
+          "id": 3,
+          "inviteToken": "novo",
+          "name": "Ruínas de Valkaria",
+          "ownerId": 2,
+          "updatedAt": "2026-12-18T10:00:04.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "table-improvement-removed",
+    "recordedAt": "2026-12-18T10:00:21.000Z",
+    "payload": {
+      "id": "mesa-x"
+    },
+    "after": {
+      "campaigns": [
+        {
+          "createdAt": "2026-12-01T10:00:00.000Z",
+          "description": "A mesa de sábado",
+          "id": 3,
+          "inviteToken": "novo",
+          "name": "Ruínas de Valkaria",
+          "ownerId": 2,
+          "updatedAt": "2026-12-18T10:00:04.000Z"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "campaign-opened",
+    "recordedAt": "2026-12-18T10:00:22.000Z",
+    "payload": {
+      "rows": [
+        {
+          "table": "campaigns",
+          "key": {
+            "id": 3
+          },
+          "row": {
+            "id": 3,
+            "ownerId": 1,
+            "name": "Outra",
+            "description": null,
+            "inviteToken": "t",
+            "createdAt": "2026-12-18T11:00:00.000Z",
+            "updatedAt": "2026-12-18T11:00:00.000Z"
+          }
+        }
+      ]
+    },
+    "after": {
+      "campaigns": [
+        {
+          "createdAt": "2026-12-18T11:00:00.000Z",
+          "description": null,
+          "id": 3,
+          "inviteToken": "t",
+          "name": "Outra",
+          "ownerId": 1,
+          "updatedAt": "2026-12-18T11:00:00.000Z"
+        }
+      ]
+    }
+  }
+]

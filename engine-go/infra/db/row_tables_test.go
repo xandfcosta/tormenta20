@@ -111,3 +111,35 @@ func TestTheCampaignRowsAreTheCampaignAndItsTablesAndNothingElse(t *testing.T) {
 		t.Errorf("a gravação da ficha aceitou a tabela da campanha (erro %v)", err)
 	}
 }
+
+// A TABELA SEM CHAVE PRIMÁRIA tem a linha inteira como chave: duas linhas diferentes do mesmo dono são duas no
+// estado refeito, e não a mesma chave vazia, em que a segunda apagaria a primeira.
+func TestATableWithoutAPrimaryKeyIsKeyedByTheWholeRow(t *testing.T) {
+	ctx := context.Background()
+	database, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "campaign.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = database.Close() })
+	for _, statement := range []string{
+		`CREATE TABLE campaigns (id INTEGER PRIMARY KEY)`,
+		`CREATE TABLE campaign_silences (campaignId INTEGER NOT NULL, term TEXT NOT NULL)`,
+		`INSERT INTO campaigns VALUES (1)`,
+		`INSERT INTO campaign_silences VALUES (1, 'a'), (1, 'b')`,
+	} {
+		if _, err := database.ExecContext(ctx, statement); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rows, err := CampaignRows.Rows(ctx, database, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var state RowState
+	if err := state.Start(rows); err != nil {
+		t.Fatal(err)
+	}
+	if got := len(state.Rows["campaign_silences"]); got != 2 {
+		t.Errorf("o estado refeito tem %d silêncios (%v); want 2", got, state.Rows["campaign_silences"])
+	}
+}

@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"t20engine/app/accounts"
+	"t20engine/app/campaign"
 	"t20engine/app/character"
 	"t20engine/domain/account"
 	"t20engine/domain/book"
@@ -43,6 +44,7 @@ type Seeder struct {
 	// plays é o mesmo caso de uso que a Mochila da ficha usa para beber uma
 	// poção — o segundo chamador de novo, e pela mesma razão do `births`.
 	plays     character.Plays
+	campaigns campaign.Lifecycle
 	sheet     sheetRules
 	gestureTx journal.GestureTx
 }
@@ -50,7 +52,7 @@ type Seeder struct {
 func (s *Server) Seeder() Seeder {
 	return Seeder{
 		accounts: s.accountCommands(), births: s.characterBirths(), plays: s.characterPlays(),
-		sheet: s.sheetRules(), gestureTx: s.gestureTx,
+		campaigns: s.campaignLifecycle(), sheet: s.sheetRules(), gestureTx: s.gestureTx,
 	}
 }
 
@@ -206,12 +208,16 @@ func (sd Seeder) SaveItemOverlays(ctx context.Context, itemID int64, improvement
 	return sd.plays.SaveItemOverlays(ctx, itemID, improvements, material)
 }
 
-// ConsumeItem gasta uma unidade do item, para o elenco ter efeito de cena ligado.
-// RecordMissingGeneses grava a gênese de toda ficha sem linha do tempo, pelo caso de uso do boot.
+// RecordMissingGeneses grava a gênese de toda ficha e de toda campanha sem linha do tempo, pelo caso de uso do
+// boot.
 func (sd Seeder) RecordMissingGeneses(ctx context.Context) error {
-	return sd.plays.RecordMissingGeneses(ctx)
+	if err := sd.plays.RecordMissingGeneses(ctx); err != nil {
+		return err
+	}
+	return sd.campaigns.RecordMissingGeneses(ctx)
 }
 
+// ConsumeItem gasta uma unidade do item, para o elenco ter efeito de cena ligado.
 func (sd Seeder) ConsumeItem(ctx context.Context, id, itemID int64) error {
 	row, err := sd.gestureTx.Queries(ctx).GetCharacter(ctx, id)
 	if err != nil {

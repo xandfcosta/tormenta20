@@ -118,6 +118,22 @@ func RowsOf[R any](s *RowState, table string) ([]R, error) {
 	return rows, nil
 }
 
+// RowOf lê a linha de `table` com a chave `key` no estado refeito, no tipo que o sqlc gera para ela; `false` quando
+// ela não existe.
+//
+//	npc, found, err := db.RowOf[sqlcgen.CampaignCreature](&state.RowState, "campaign_creatures", map[string]any{"id": 7})
+func RowOf[R any](s *RowState, table string, key map[string]any) (R, bool, error) {
+	var row R
+	stored, found := s.Rows[table][canonicalRow(key)]
+	if !found {
+		return row, false, nil
+	}
+	if err := DecodeRow(stored, &row); err != nil {
+		return row, true, fmt.Errorf("ler a linha %s de %s no estado refeito: %w", canonicalRow(key), table, err)
+	}
+	return row, true, nil
+}
+
 // DecodeRow põe a linha canônica (`{"characterId": 7, "level": null}`) na struct do sqlc. A coluna casa com a
 // etiqueta sem distinguir maiúscula (`characterId` com `characterid`), como no `encoding/json`. O que o
 // `encoding/json` não faz sozinho é a coluna que pode ser nula (`sql.NullInt64`, `sql.NullString`): ela recebe o

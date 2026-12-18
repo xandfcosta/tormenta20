@@ -282,6 +282,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.listCampaignGrantsStmt, err = db.PrepareContext(ctx, listCampaignGrants); err != nil {
 		return nil, fmt.Errorf("error preparing query ListCampaignGrants: %w", err)
 	}
+	if q.listCampaignIDsWithoutTimelineStmt, err = db.PrepareContext(ctx, listCampaignIDsWithoutTimeline); err != nil {
+		return nil, fmt.Errorf("error preparing query ListCampaignIDsWithoutTimeline: %w", err)
+	}
 	if q.listCampaignImprovementsStmt, err = db.PrepareContext(ctx, listCampaignImprovements); err != nil {
 		return nil, fmt.Errorf("error preparing query ListCampaignImprovements: %w", err)
 	}
@@ -942,6 +945,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing listCampaignGrantsStmt: %w", cerr)
 		}
 	}
+	if q.listCampaignIDsWithoutTimelineStmt != nil {
+		if cerr := q.listCampaignIDsWithoutTimelineStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listCampaignIDsWithoutTimelineStmt: %w", cerr)
+		}
+	}
 	if q.listCampaignImprovementsStmt != nil {
 		if cerr := q.listCampaignImprovementsStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listCampaignImprovementsStmt: %w", cerr)
@@ -1442,6 +1450,7 @@ type Queries struct {
 	listCampaignCopiesOfOwnerStmt         *sql.Stmt
 	listCampaignCreaturesStmt             *sql.Stmt
 	listCampaignGrantsStmt                *sql.Stmt
+	listCampaignIDsWithoutTimelineStmt    *sql.Stmt
 	listCampaignImprovementsStmt          *sql.Stmt
 	listCampaignItemPatchesStmt           *sql.Stmt
 	listCampaignItemsWithImprovementsStmt *sql.Stmt
@@ -1609,6 +1618,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		listCampaignCopiesOfOwnerStmt:         q.listCampaignCopiesOfOwnerStmt,
 		listCampaignCreaturesStmt:             q.listCampaignCreaturesStmt,
 		listCampaignGrantsStmt:                q.listCampaignGrantsStmt,
+		listCampaignIDsWithoutTimelineStmt:    q.listCampaignIDsWithoutTimelineStmt,
 		listCampaignImprovementsStmt:          q.listCampaignImprovementsStmt,
 		listCampaignItemPatchesStmt:           q.listCampaignItemPatchesStmt,
 		listCampaignItemsWithImprovementsStmt: q.listCampaignItemsWithImprovementsStmt,
