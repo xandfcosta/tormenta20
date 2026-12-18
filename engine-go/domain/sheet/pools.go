@@ -79,7 +79,7 @@ func ApplyToPools(
 func ApplyToLoadedPools(
 	ctx context.Context, q *sqlcgen.Queries, dto *CharacterDTO, rule PoolRule,
 ) (Pools, error) {
-	state, err := loadCharacterState(ctx, q, dto.ID)
+	state, err := sheetRecorder.Load(ctx, q, dto.ID)
 	if err != nil {
 		return Pools{}, err
 	}
@@ -177,7 +177,7 @@ func FollowMaximumChange(ctx context.Context, q *sqlcgen.Queries, dto, projected
 	if maxAfter == dto.HpMax {
 		return nil
 	}
-	state, err := loadCharacterState(ctx, q, dto.ID)
+	state, err := sheetRecorder.Load(ctx, q, dto.ID)
 	if err != nil {
 		return err
 	}
@@ -266,7 +266,7 @@ func savePools(ctx context.Context, q *sqlcgen.Queries, id, nonLethalBefore int6
 	}
 	// O dano se lê AQUI, depois da regra, e não junto da parcela não letal de antes: a regra pode ter gravado
 	// fato no meio (a poça que paga primeiro esvazia com o fato dela), e a ficha do gesto já o seguiu.
-	state, err := loadCharacterState(ctx, q, id)
+	state, err := sheetRecorder.Load(ctx, q, id)
 	if err != nil {
 		return err
 	}

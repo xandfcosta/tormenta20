@@ -128,7 +128,7 @@ func (r Recorder[S]) Start(ctx context.Context, q *sqlcgen.Queries, id int64, fi
 	return r.append(ctx, q, id, func() (Fact, error) { return fact, nil }, nil)
 }
 
-// append grava os fatos, com o que a linha do tempo vazia ganha antes deles (`onEmpty`, como no `Append`), projeta
+// append grava os fatos, com o que a linha do tempo vazia ganha antes deles (como a gênese do `Append`), projeta
 // cada um, faz o estado guardado segui-los e, ao cruzar um múltiplo do `PortraitEvery`, grava o retrato.
 func (r Recorder[S]) append(
 	ctx context.Context, q *sqlcgen.Queries, id int64, onEmpty func() (Fact, error), facts []Fact,

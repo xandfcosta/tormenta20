@@ -19,10 +19,6 @@ import (
 // decide sobre uma cópia, e uma gravação por fora dela (ou um defeito no projetor) passaria a mandar no fato
 // seguinte. Lendo a linha do tempo, o que vale é o que o diário diz.
 
-// portraitEvery é de quantos em quantos fatos a ficha ganha um retrato: o decisor refaz a ficha lendo no máximo
-// isso de fatos depois do último. Medido na ficha mais pesada da semente, cada fato custa ~30 µs a refazer.
-const portraitEvery = 50
-
 // CharacterPortrait é a ficha inteira, gravada no MEIO da linha do tempo para refazer a ficha não ter de ler desde o
 // começo. Não muda nada nas tabelas: ela é a ficha que os fatos anteriores já deixaram.
 type CharacterPortrait struct {
@@ -37,51 +33,32 @@ var wholeSheetFactKinds = []string{
 	CharacterPortrait{}.FactKind(), CharacterMigrated{}.FactKind(),
 }
 
-// rebuiltSheetKey é a chave da ficha refeita que o gesto guarda (`journal.KeepInGesture`).
-type rebuiltSheetKey int64
-
-// loadCharacterState é a ficha do personagem refeita da linha do tempo, uma vez por gesto: o gesto é uma
-// transação, e todo decisor dele age sobre a ficha que o primeiro refez, que o `recordCharacterFacts` mantém em dia
-// a cada fato gravado. Quem garante que ela é a atual é a transação, que põe um gesto atrás do outro.
-//
-// Refazer parte do último fato que traz a ficha inteira e aplica os que vieram depois, pela transação do gesto.
-func loadCharacterState(ctx context.Context, q *sqlcgen.Queries, characterID int64) (*CharacterState, error) {
-	if state, kept := journal.KeptInGesture[*CharacterState](ctx, rebuiltSheetKey(characterID)); kept {
-		return state, nil
-	}
-	recorded, err := journal.TimelineFromLastStart(ctx, q, journal.CharacterTimeline(characterID), wholeSheetFactKinds...)
-	if err != nil {
-		return nil, err
-	}
-	if len(recorded) == 0 {
-		return nil, fmt.Errorf("a ficha %d não tem linha do tempo para o decisor refazer; ela começa no "+
-			"nascimento, na cópia ou na gênese do boot", characterID)
-	}
-	state := &CharacterState{}
-	for _, fact := range recorded {
-		decoded, err := DecodeCharacterFact(fact.Kind, fact.Payload)
-		if err != nil {
-			return nil, fmt.Errorf("refazer a ficha %d: %w", characterID, err)
-		}
-		if err := ApplyCharacterFact(state, decoded, fact.RecordedAt); err != nil {
-			return nil, fmt.Errorf("refazer a ficha %d no fato %d (%s): %w", characterID, fact.Position,
-				fact.Kind, err)
-		}
-		state.Position = fact.Position
-	}
-	journal.KeepInGesture(ctx, rebuiltSheetKey(characterID), state)
-	return state, nil
+// sheetRecorder é o registro da linha do tempo da ficha (`journal.Recorder`): o que é só da ficha — como ela
+// começa, como se lê, se aplica e se projeta um fato dela — e o resto é o mesmo da campanha. Todo decisor de um
+// gesto age sobre a ficha que o primeiro refez (`sheetRecorder.Load`), que o registro mantém em dia a cada fato
+// gravado; quem garante que ela é a atual é a transação, que põe um gesto atrás do outro.
+var sheetRecorder = journal.Recorder[*CharacterState]{
+	What:       "a ficha",
+	StartedBy:  "o nascimento, a cópia ou a gênese do boot",
+	Timeline:   journal.CharacterTimeline,
+	StartKinds: wholeSheetFactKinds,
+	New:        func() *CharacterState { return &CharacterState{} },
+	Decode:     DecodeCharacterFact,
+	Apply:      ApplyCharacterFact,
+	Project:    projectCharacterFact,
+	Portrait:   func(s *CharacterState) journal.Fact { return s.portrait() },
 }
 
-// follow aplica à ficha os fatos que o gesto acabou de gravar, para o resto do gesto decidir sobre ela.
-func (s *CharacterState) follow(recordedAt string, facts ...journal.Fact) error {
-	for _, fact := range facts {
-		if err := ApplyCharacterFact(s, fact, recordedAt); err != nil {
-			return fmt.Errorf("seguir o fato %s na ficha %d: %w", fact.FactKind(), s.ID, err)
-		}
-		s.Position++
+// projectCharacterFact grava nas tabelas da ficha o fato que muda linhas, pela transação do gesto. O fato de ficha
+// inteira não se projeta: as tabelas já são ele.
+func projectCharacterFact(ctx context.Context, tx sqlcgen.DBTX, characterID int64, fact journal.Fact,
+	recordedAt string,
+) error {
+	changed, projects := fact.(characterFact)
+	if !projects {
+		return nil
 	}
-	return nil
+	return db.SheetRows.Write(ctx, tx, rowChangesOf(changed, characterID, recordedAt)...)
 }
 
 // portrait é a ficha refeita como retrato, na forma canônica em que o estado a guarda (`db.RowState.Snapshot`).
@@ -176,7 +153,7 @@ func (s *CharacterState) ActiveEffects() ([]sqlcgen.ListActiveEffectsByCharacter
 func activeEffectsOf(
 	ctx context.Context, q *sqlcgen.Queries, characterID int64,
 ) ([]sqlcgen.ListActiveEffectsByCharacterRow, error) {
-	state, err := loadCharacterState(ctx, q, characterID)
+	state, err := sheetRecorder.Load(ctx, q, characterID)
 	if err != nil {
 		return nil, err
 	}

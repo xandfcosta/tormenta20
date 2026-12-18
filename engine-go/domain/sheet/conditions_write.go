@@ -31,7 +31,7 @@ func ChangeConditions(ctx context.Context, q *sqlcgen.Queries, characterID int64
 	if len(mark) == 0 && len(unmark) == 0 {
 		return nil
 	}
-	state, err := loadCharacterState(ctx, q, characterID)
+	state, err := sheetRecorder.Load(ctx, q, characterID)
 	if err != nil {
 		return err
 	}

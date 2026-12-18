@@ -41,7 +41,7 @@ func OpenEffect(ctx context.Context, q *sqlcgen.Queries, characterID int64, line
 func applyEffect(
 	ctx context.Context, q *sqlcgen.Queries, characterID int64, line EffectLine, rewrite bool,
 ) (EffectDTO, error) {
-	state, err := loadCharacterState(ctx, q, characterID)
+	state, err := sheetRecorder.Load(ctx, q, characterID)
 	if err != nil {
 		return EffectDTO{}, err
 	}
@@ -100,7 +100,7 @@ func completeEffect(ctx context.Context, characterID int64, applied EffectApplie
 
 // SetEffectCharges grava as cargas que a magia em vigor ainda tem. O efeito tem de estar nesta ficha.
 func SetEffectCharges(ctx context.Context, q *sqlcgen.Queries, characterID, effectID, remaining int64) error {
-	state, err := loadCharacterState(ctx, q, characterID)
+	state, err := sheetRecorder.Load(ctx, q, characterID)
 	if err != nil {
 		return err
 	}
@@ -119,7 +119,7 @@ func SetEffectCharges(ctx context.Context, q *sqlcgen.Queries, characterID, effe
 // O efeito que já saiu não sai de novo, e o de outra ficha é recusado: a mudança de linha apaga pela chave do
 // efeito, e o fato sairia na linha do tempo errada.
 func EndEffects(ctx context.Context, q *sqlcgen.Queries, characterID int64, ids ...int64) error {
-	state, err := loadCharacterState(ctx, q, characterID)
+	state, err := sheetRecorder.Load(ctx, q, characterID)
 	if err != nil {
 		return err
 	}
@@ -162,7 +162,7 @@ func effectsOfThisSheet(ctx context.Context, q *sqlcgen.Queries, state *Characte
 
 // EndEffectsOf tira da ficha os efeitos do verbete, em qualquer duração.
 func EndEffectsOf(ctx context.Context, q *sqlcgen.Queries, characterID int64, catalogID string) error {
-	state, err := loadCharacterState(ctx, q, characterID)
+	state, err := sheetRecorder.Load(ctx, q, characterID)
 	if err != nil {
 		return err
 	}
@@ -177,7 +177,7 @@ func EndEffectsOf(ctx context.Context, q *sqlcgen.Queries, characterID int64, ca
 //
 //	sheet.ExpireEffects(ctx, q, id, "scene", "day") // o descanso
 func ExpireEffects(ctx context.Context, q *sqlcgen.Queries, characterID int64, scopes ...string) error {
-	state, err := loadCharacterState(ctx, q, characterID)
+	state, err := sheetRecorder.Load(ctx, q, characterID)
 	if err != nil {
 		return err
 	}
@@ -222,7 +222,7 @@ func Mount(ctx context.Context, q *sqlcgen.Queries, characterID int64, partner s
 
 // Dismount põe o personagem a pé. A pé, não há o que desfazer, e não há fato.
 func Dismount(ctx context.Context, q *sqlcgen.Queries, characterID int64) error {
-	state, err := loadCharacterState(ctx, q, characterID)
+	state, err := sheetRecorder.Load(ctx, q, characterID)
 	if err != nil {
 		return err
 	}

@@ -92,7 +92,7 @@ func inGesture(ctx context.Context, database *sql.DB, q *sqlcgen.Queries, which 
 // montá-lo de novo: o gesto é uma transação, e o que se montou nele continua valendo até o commit. Fora de gesto,
 // não guarda nada. A chave é um tipo próprio de quem guarda, para dois pacotes não se pisarem.
 //
-//	journal.KeepInGesture(ctx, rebuiltSheetKey(7), state)
+//	journal.KeepInGesture(ctx, keptStateKey{"character/7"}, state)
 func KeepInGesture(ctx context.Context, key, value any) {
 	g := openGestureOf(ctx)
 	if g == nil {
@@ -107,7 +107,7 @@ func KeepInGesture(ctx context.Context, key, value any) {
 // KeptInGesture é o que o gesto aberto guardou em `key`, e falso quando não guardou nada ali, quando o gesto de
 // dentro desfeito o esvaziou, ou fora de gesto.
 //
-//	state, kept := journal.KeptInGesture[*CharacterState](ctx, rebuiltSheetKey(7))
+//	state, kept := journal.KeptInGesture[*keptState[*CharacterState]](ctx, keptStateKey{"character/7"})
 func KeptInGesture[T any](ctx context.Context, key any) (T, bool) {
 	var none T
 	g := openGestureOf(ctx)

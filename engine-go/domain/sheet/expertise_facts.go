@@ -69,7 +69,7 @@ func (f CustomExpertiseRemoved) rowChanges(int64) []db.RowChange {
 //
 //	err := sheet.ToggleExpertiseTraining(ctx, q, characterID, "Iniciativa")
 func ToggleExpertiseTraining(ctx context.Context, q *sqlcgen.Queries, characterID int64, name string) error {
-	state, err := loadCharacterState(ctx, q, characterID)
+	state, err := sheetRecorder.Load(ctx, q, characterID)
 	if err != nil {
 		return err
 	}
@@ -82,7 +82,7 @@ func ToggleExpertiseTraining(ctx context.Context, q *sqlcgen.Queries, characterI
 
 // SetExpertiseAttribute repõe a perícia `name` no atributo `attribute`.
 func SetExpertiseAttribute(ctx context.Context, q *sqlcgen.Queries, characterID int64, name, attribute string) error {
-	state, err := loadCharacterState(ctx, q, characterID)
+	state, err := sheetRecorder.Load(ctx, q, characterID)
 	if err != nil {
 		return err
 	}
@@ -111,7 +111,7 @@ func AddCustomExpertise(ctx context.Context, q *sqlcgen.Queries, characterID int
 // opinião do código sobre o nome. No dia em que uma perícia nova entrar no livro, a coluna continua certa e a lista
 // fica velha.
 func RemoveCustomExpertise(ctx context.Context, q *sqlcgen.Queries, characterID int64, name string) error {
-	state, err := loadCharacterState(ctx, q, characterID)
+	state, err := sheetRecorder.Load(ctx, q, characterID)
 	if err != nil {
 		return err
 	}

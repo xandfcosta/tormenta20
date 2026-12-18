@@ -382,8 +382,8 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   da família pelo esquema — a gênese, a gravação e o id da linha nova
   (`NextID`); a tabela sem chave primária é chaveada pela linha inteira. O
   comando refaz a campanha a partir do último fato de campanha inteira (a
-  gênese, a abertura ou o retrato) e a guarda no gesto (`loadCampaignState`);
-  o funil é o `appendToCampaign`, com retrato a cada `portraitEvery`. Quem
+  gênese, a abertura ou o retrato) e a guarda no gesto; quem refaz e grava é
+  o REGISTRO dela (`campaignRecorder`, abaixo). Quem
   autoriza continua sendo o `session.Access`, dentro do comando; o que ele
   DECIDE — o NPC existe, a regra existe, o personagem está sentado, qual
   convite vale, qual lugar tem aquele nome — vem da campanha refeita. A
@@ -394,21 +394,28 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   ([ADR 0013](../../adr/0013-o-convite-da-campanha-mora-no-fato.md)), e o
   acervo de lugares é da campanha, e não do tabuleiro: a aba recebe dele a
   cena ao reabrir e o arquivar ao encerrar.
+- **Toda dona grava e refaz a linha do tempo pelo mesmo REGISTRO**
+  (`journal.Recorder`; ver **registro** no GLOSSARY). A ficha
+  (`sheetRecorder`) e a campanha (`campaignRecorder`) só declaram o que é
+  delas — como começam, como se lê, se aplica e se projeta um fato, como se
+  retratam —, e o resto é um só, para as duas não divergirem no que
+  garantem. O caso do registro, sobre um estado de brinquedo, mora no
+  `infra/journal`; cada dona prova a dela pela linha do tempo de ouro.
 - **O decisor da ficha decide sobre a ficha REFEITA, e a tela lê as
   tabelas.** O gesto é uma transação, e refaz a ficha UMA vez: o primeiro
   decisor a refaz da linha do tempo a partir do último fato de ficha inteira
   — o retrato, a gênese, o nascimento, a cópia ou a migração
-  (`loadCharacterState`) —, e o gesto aberto a guarda
+  (`sheetRecorder.Load`) —, e o gesto aberto a guarda
   (`journal.KeepInGesture`). Todo decisor seguinte age sobre ela, e cada fato
   gravado também se aplica a ela: toda gravação na linha do tempo da ficha —
-  os fatos dos decisores, o retrato, o começo e a migração — passa por um
-  funil só (`appendToSheet`), e é por ser o único que a ficha guardada
-  continua sendo a linha do tempo. Quem garante que ela é a atual é a
-  transação, que põe um gesto atrás do outro;
+  os fatos dos decisores, o retrato, o começo e a migração — passa pelo
+  registro, e é por ser o único que a ficha guardada continua sendo a linha
+  do tempo. Quem garante que ela é a atual é a transação, que põe um gesto
+  atrás do outro;
   o gesto de dentro desfeito pelo ponto de retorno esvazia o que o gesto
   guardava, e o decisor seguinte refaz a ficha do banco. A gravação que
-  cruza um múltiplo do `portraitEvery` acrescenta o retrato, para refazer não
-  ler a linha desde o começo. O gesto monta o agregado pelo
+  cruza um múltiplo do `journal.PortraitEvery` acrescenta o retrato, para
+  refazer não ler a linha desde o começo. O gesto monta o agregado pelo
   `sheet.LoadRebuilt` — o do `app/` e o comando da folha, que o monta para
   cobrar a ação do turno e o entrega ao caso de uso —, e a página, pelo
   `sheet.Load`: os dois montam pelo mesmo `assembled`, e só o

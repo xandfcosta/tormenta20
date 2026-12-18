@@ -70,7 +70,7 @@ func DropGrantedPowers(ctx context.Context, q *sqlcgen.Queries, characterID int6
 
 // grantedPowersOf é a ficha refeita e os poderes concedidos dela, na ordem da concessão.
 func grantedPowersOf(ctx context.Context, q *sqlcgen.Queries, characterID int64) (*CharacterState, []string, error) {
-	state, err := loadCharacterState(ctx, q, characterID)
+	state, err := sheetRecorder.Load(ctx, q, characterID)
 	if err != nil {
 		return nil, nil, err
 	}
