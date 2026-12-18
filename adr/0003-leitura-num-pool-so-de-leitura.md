@@ -41,8 +41,9 @@ O dono já tinha decidido duas coisas sobre a forma da leitura:
 - O tipo de leituras de cada assunto recebe só este pool, e o de comandos só a
   transação (ver [0005](0005-nomes-de-comando-leitura-fato-e-evento.md)): o
   compilador separa os dois lados.
-- Onde o código ainda não segue: hoje existe um pool só, e as leituras o
-  dividem com os comandos.
+- Onde o código ainda não segue: o pool de leitura existe, e o
+  `journal.GestureTx` o entrega fora de comando; mas os tipos de leituras por
+  assunto ainda não, e a leitura chega pelos mesmos tipos que gravam.
 
 ## Caminhos não tomados
 
