@@ -527,11 +527,10 @@ FROM account_invite_links l
 WHERE l.revokedAt IS NULL AND l.expiresAt > sqlc.arg('now')
 ORDER BY l.createdAt DESC, l.id DESC;
 
--- Deleting an account moves its mesas to the caller first, so the chronicle
--- survives the player leaving the table.
--- name: TransferCampaigns :execrows
-UPDATE campaigns SET ownerId = sqlc.arg('newOwnerId'), updatedAt = sqlc.arg('updatedAt')
-WHERE ownerId = sqlc.arg('oldOwnerId');
+-- The campaigns an account masters: deleting it hands each one over to the
+-- admin who deleted it, one fact per campaign.
+-- name: ListCampaignIDsOwnedBy :many
+SELECT id FROM campaigns WHERE ownerId = ? ORDER BY id;
 
 -- name: TableCounts :one
 SELECT

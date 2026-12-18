@@ -32,10 +32,8 @@ func (c Commands) Delete(ctx context.Context, requester, accountID int64) (int64
 	}
 	var moved int64
 	err := c.gestureTx.Do(ctx, "apagar a conta", func(ctx context.Context) error {
-		q := c.gestureTx.Queries(ctx)
-		now := dbvalue.NowISO()
-		marked, err := q.MarkAccountDeleted(ctx, sqlcgen.MarkAccountDeletedParams{
-			Userid: accountID, Deletedby: sql.NullInt64{Int64: requester, Valid: true}, Deletedat: now,
+		marked, err := c.gestureTx.Queries(ctx).MarkAccountDeleted(ctx, sqlcgen.MarkAccountDeletedParams{
+			Userid: accountID, Deletedby: sql.NullInt64{Int64: requester, Valid: true}, Deletedat: dbvalue.NowISO(),
 		})
 		if err != nil {
 			return fmt.Errorf("marcar a conta %d como apagada: %w", accountID, err)
@@ -43,9 +41,7 @@ func (c Commands) Delete(ctx context.Context, requester, accountID int64) (int64
 		if marked == 0 {
 			return fmt.Errorf("a conta %d já estava apagada: %w", accountID, app.ErrRefused)
 		}
-		transferred, err := q.TransferCampaigns(ctx, sqlcgen.TransferCampaignsParams{
-			NewOwnerId: requester, UpdatedAt: now, OldOwnerId: accountID,
-		})
+		transferred, err := c.handOver(ctx, accountID, requester)
 		if err != nil {
 			return fmt.Errorf("passar as campanhas da conta %d para %d: %w", accountID, requester, err)
 		}

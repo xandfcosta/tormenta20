@@ -51,6 +51,29 @@ func NewLifecycle(
 	return Lifecycle{gestureTx: gestureTx, access: lock, sessions: sessions, bus: bus}
 }
 
+// HandOverCampaignsOf passa toda campanha que `fromOwner` mestra para `toOwner`, gravando a passagem na linha do
+// tempo de cada uma, e diz quantas mudaram de mão. Roda DENTRO do comando de quem chama — apagar a conta marca a
+// conta e passa as campanhas numa transação só, porque meia exclusão deixaria campanhas com um dono que não entra
+// mais.
+func (l Lifecycle) HandOverCampaignsOf(ctx context.Context, fromOwner, toOwner int64) (int64, error) {
+	var moved int64
+	err := l.gestureTx.Do(ctx, "passar as campanhas", func(ctx context.Context) error {
+		q := l.gestureTx.Queries(ctx)
+		ids, err := q.ListCampaignIDsOwnedBy(ctx, fromOwner)
+		if err != nil {
+			return fmt.Errorf("listar as campanhas da conta %d: %w", fromOwner, err)
+		}
+		for _, id := range ids {
+			if err := recordCampaignFacts(ctx, q, id, CampaignHandedOver{OwnerID: toOwner}); err != nil {
+				return fmt.Errorf("passar a campanha %d da conta %d para %d: %w", id, fromOwner, toOwner, err)
+			}
+		}
+		moved = int64(len(ids))
+		return nil
+	})
+	return moved, err
+}
+
 // Open abre uma campanha, e ela nasce COM link de convite, num comando só: a linha, o convite e o fato que a
 // abre (`CampaignOpened`), que leva a campanha inteira lida de volta. Sem o convite, a campanha não aceitaria
 // ninguém: o `Seat` recusa a que não tem token.

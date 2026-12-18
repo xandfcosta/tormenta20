@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"testing"
 	"time"
 
@@ -61,6 +62,10 @@ func TestADeletedAccountStopsEnteringAndItsCharactersStayAtTheTables(t *testing.
 	}
 	if row.Ownerid != admin {
 		t.Errorf("dono da mesa = %d, esperado o admin (%d)", row.Ownerid, admin)
+	}
+	// A PASSAGEM É FATO da campanha: refeita da linha do tempo, ela já tem o admin como dono.
+	if kinds := assertCampaignRebuildsToItsTables(t, s, ownCampaign); !slices.Contains(kinds, "campaign-handed-over") {
+		t.Errorf("a linha do tempo da campanha não tem a passagem ao admin: %v", kinds)
 	}
 	if seated := countRows(t, s, fmt.Sprintf(
 		"SELECT COUNT(*) FROM campaign_members WHERE campaignId = %d AND characterId = %d", otherCampaign, hero)); seated != 1 {

@@ -29,7 +29,7 @@ func (s *Server) accountRules() accountRules {
 
 // accountCommands são os comandos das contas: cadastrar, convidar, redefinir a senha, apagar e restaurar.
 func (s *Server) accountCommands() accounts.Commands {
-	return accounts.NewCommands(s.gestureTx, s.cfg)
+	return accounts.NewCommands(s.gestureTx, s.cfg, s.campaignLifecycle().HandOverCampaignsOf)
 }
 
 // accountReads são as leituras das contas: entrar, o convite aberto e o dono do link de redefinição.

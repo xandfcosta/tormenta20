@@ -2397,6 +2397,35 @@ func (q *Queries) ListCampaignGrants(ctx context.Context, campaignid int64) ([]L
 	return items, nil
 }
 
+const listCampaignIDsOwnedBy = `-- name: ListCampaignIDsOwnedBy :many
+SELECT id FROM campaigns WHERE ownerId = ? ORDER BY id
+`
+
+// The campaigns an account masters: deleting it hands each one over to the
+// admin who deleted it, one fact per campaign.
+func (q *Queries) ListCampaignIDsOwnedBy(ctx context.Context, ownerid int64) ([]int64, error) {
+	rows, err := q.query(ctx, q.listCampaignIDsOwnedByStmt, listCampaignIDsOwnedBy, ownerid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listCampaignIDsWithoutTimeline = `-- name: ListCampaignIDsWithoutTimeline :many
 SELECT id FROM campaigns
 WHERE id NOT IN (SELECT campaignId FROM facts WHERE campaignId IS NOT NULL)
@@ -4864,27 +4893,6 @@ type TouchCharacterParams struct {
 func (q *Queries) TouchCharacter(ctx context.Context, arg TouchCharacterParams) error {
 	_, err := q.exec(ctx, q.touchCharacterStmt, touchCharacter, arg.UpdatedAt, arg.ID)
 	return err
-}
-
-const transferCampaigns = `-- name: TransferCampaigns :execrows
-UPDATE campaigns SET ownerId = ?1, updatedAt = ?2
-WHERE ownerId = ?3
-`
-
-type TransferCampaignsParams struct {
-	NewOwnerId int64  `json:"newOwnerId"`
-	UpdatedAt  string `json:"updatedAt"`
-	OldOwnerId int64  `json:"oldOwnerId"`
-}
-
-// Deleting an account moves its mesas to the caller first, so the chronicle
-// survives the player leaving the table.
-func (q *Queries) TransferCampaigns(ctx context.Context, arg TransferCampaignsParams) (int64, error) {
-	result, err := q.exec(ctx, q.transferCampaignsStmt, transferCampaigns, arg.NewOwnerId, arg.UpdatedAt, arg.OldOwnerId)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected()
 }
 
 const updateCampaignCreature = `-- name: UpdateCampaignCreature :one

@@ -62,10 +62,16 @@ const sessionTTL = 7 * 24 * time.Hour
 type Commands struct {
 	gestureTx journal.GestureTx
 	cfg       config.Config
+	handOver  CampaignsHandOver
 }
 
-func NewCommands(gestureTx journal.GestureTx, cfg config.Config) Commands {
-	return Commands{gestureTx: gestureTx, cfg: cfg}
+// CampaignsHandOver passa as campanhas de um dono a outro dentro do comando aberto, e diz quantas mudaram de mão.
+// É a campanha quem grava a passagem, na linha do tempo dela (`campaign.Lifecycle.HandOverCampaignsOf`); a conta
+// só pede, e não conhece a campanha.
+type CampaignsHandOver func(ctx context.Context, fromOwner, toOwner int64) (int64, error)
+
+func NewCommands(gestureTx journal.GestureTx, cfg config.Config, handOver CampaignsHandOver) Commands {
+	return Commands{gestureTx: gestureTx, cfg: cfg, handOver: handOver}
 }
 
 // Reads são as leituras das contas: entrar, o convite aberto, o dono do link de redefinição, e a sessão que sai de

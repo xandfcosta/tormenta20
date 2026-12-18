@@ -282,6 +282,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.listCampaignGrantsStmt, err = db.PrepareContext(ctx, listCampaignGrants); err != nil {
 		return nil, fmt.Errorf("error preparing query ListCampaignGrants: %w", err)
 	}
+	if q.listCampaignIDsOwnedByStmt, err = db.PrepareContext(ctx, listCampaignIDsOwnedBy); err != nil {
+		return nil, fmt.Errorf("error preparing query ListCampaignIDsOwnedBy: %w", err)
+	}
 	if q.listCampaignIDsWithoutTimelineStmt, err = db.PrepareContext(ctx, listCampaignIDsWithoutTimeline); err != nil {
 		return nil, fmt.Errorf("error preparing query ListCampaignIDsWithoutTimeline: %w", err)
 	}
@@ -494,9 +497,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.touchCharacterStmt, err = db.PrepareContext(ctx, touchCharacter); err != nil {
 		return nil, fmt.Errorf("error preparing query TouchCharacter: %w", err)
-	}
-	if q.transferCampaignsStmt, err = db.PrepareContext(ctx, transferCampaigns); err != nil {
-		return nil, fmt.Errorf("error preparing query TransferCampaigns: %w", err)
 	}
 	if q.updateCampaignCreatureStmt, err = db.PrepareContext(ctx, updateCampaignCreature); err != nil {
 		return nil, fmt.Errorf("error preparing query UpdateCampaignCreature: %w", err)
@@ -945,6 +945,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing listCampaignGrantsStmt: %w", cerr)
 		}
 	}
+	if q.listCampaignIDsOwnedByStmt != nil {
+		if cerr := q.listCampaignIDsOwnedByStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listCampaignIDsOwnedByStmt: %w", cerr)
+		}
+	}
 	if q.listCampaignIDsWithoutTimelineStmt != nil {
 		if cerr := q.listCampaignIDsWithoutTimelineStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listCampaignIDsWithoutTimelineStmt: %w", cerr)
@@ -1300,11 +1305,6 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing touchCharacterStmt: %w", cerr)
 		}
 	}
-	if q.transferCampaignsStmt != nil {
-		if cerr := q.transferCampaignsStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing transferCampaignsStmt: %w", cerr)
-		}
-	}
 	if q.updateCampaignCreatureStmt != nil {
 		if cerr := q.updateCampaignCreatureStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing updateCampaignCreatureStmt: %w", cerr)
@@ -1450,6 +1450,7 @@ type Queries struct {
 	listCampaignCopiesOfOwnerStmt         *sql.Stmt
 	listCampaignCreaturesStmt             *sql.Stmt
 	listCampaignGrantsStmt                *sql.Stmt
+	listCampaignIDsOwnedByStmt            *sql.Stmt
 	listCampaignIDsWithoutTimelineStmt    *sql.Stmt
 	listCampaignImprovementsStmt          *sql.Stmt
 	listCampaignItemPatchesStmt           *sql.Stmt
@@ -1521,7 +1522,6 @@ type Queries struct {
 	timelineFactsFromLastStartStmt        *sql.Stmt
 	timelineHeadStmt                      *sql.Stmt
 	touchCharacterStmt                    *sql.Stmt
-	transferCampaignsStmt                 *sql.Stmt
 	updateCampaignCreatureStmt            *sql.Stmt
 	updateCampaignPlaceStmt               *sql.Stmt
 	updateUserPasswordStmt                *sql.Stmt
@@ -1618,6 +1618,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		listCampaignCopiesOfOwnerStmt:         q.listCampaignCopiesOfOwnerStmt,
 		listCampaignCreaturesStmt:             q.listCampaignCreaturesStmt,
 		listCampaignGrantsStmt:                q.listCampaignGrantsStmt,
+		listCampaignIDsOwnedByStmt:            q.listCampaignIDsOwnedByStmt,
 		listCampaignIDsWithoutTimelineStmt:    q.listCampaignIDsWithoutTimelineStmt,
 		listCampaignImprovementsStmt:          q.listCampaignImprovementsStmt,
 		listCampaignItemPatchesStmt:           q.listCampaignItemPatchesStmt,
@@ -1689,7 +1690,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		timelineFactsFromLastStartStmt:        q.timelineFactsFromLastStartStmt,
 		timelineHeadStmt:                      q.timelineHeadStmt,
 		touchCharacterStmt:                    q.touchCharacterStmt,
-		transferCampaignsStmt:                 q.transferCampaignsStmt,
 		updateCampaignCreatureStmt:            q.updateCampaignCreatureStmt,
 		updateCampaignPlaceStmt:               q.updateCampaignPlaceStmt,
 		updateUserPasswordStmt:                q.updateUserPasswordStmt,
