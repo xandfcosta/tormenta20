@@ -104,7 +104,7 @@ func TestTheColorModeNeverRedirectsOutsideTheApp(t *testing.T) {
 // é tratado como "sem escolha".
 func TestThePageComesBackInTheChosenMode(t *testing.T) {
 	s, owner := hubFixture(t)
-	user, err := s.queries.GetUserByID(context.Background(), owner)
+	user, err := s.fixtureWrites().GetUserByID(context.Background(), owner)
 	if err != nil {
 		t.Fatalf("usuário: %v", err)
 	}
@@ -184,7 +184,7 @@ func TestTheColorModeSwitchMarksTheModeInForce(t *testing.T) {
 
 func mustUser(t *testing.T, s *Server, id int64) sqlcgen.User {
 	t.Helper()
-	user, err := s.queries.GetUserByID(context.Background(), id)
+	user, err := s.fixtureWrites().GetUserByID(context.Background(), id)
 	if err != nil {
 		t.Fatalf("usuário: %v", err)
 	}

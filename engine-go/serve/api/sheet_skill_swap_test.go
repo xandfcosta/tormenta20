@@ -15,7 +15,7 @@ import (
 func swapperAtTheTable(t *testing.T, class, origin, originChoices string) (sceneFixture, int64) {
 	t.Helper()
 	f := umaMesaAoVivo(t)
-	id, err := f.s.queries.CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
+	id, err := f.s.fixtureWrites().CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
 		OwnerId: f.player, Name: "Trocadora", Origin: origin, Level: 5, Charisma: 3, Wisdom: 1,
 		Size: "Médio", Displacement: 9,
 		Proficiencies: "[]", RaceAttributeChoices: "{}", SecondaryRaceChoices: "[]",

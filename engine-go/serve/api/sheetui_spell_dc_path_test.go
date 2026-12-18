@@ -15,7 +15,7 @@ import (
 // Inteligência seriam 15.
 func TestTheSorcerersSpellRowSaysTheCharismaDC(t *testing.T) {
 	f := newSceneFixture(t)
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		`UPDATE characters SET classChoices = '{"Arcanista":{"caminho":"feiticeiro"}}', intelligence = 1, charisma = 4 WHERE id = ?`, f.charID); err != nil {
 		t.Fatalf("fazer da arcanista da bancada uma feiticeira: %v", err)
 	}

@@ -117,7 +117,7 @@ func newSelfInitiativeFixture(t *testing.T) selfInitiativeFixture {
 	campaignID := seedCampaign(t, s, gm)
 	charID := seedCharacterAtLevel(t, s, player, "Arcanista", "Arcanista", 8, 10, 5)
 	seedMember(t, s, campaignID, charID)
-	if _, err := s.queries.CreateExpertise(ctx, sqlcgen.CreateExpertiseParams{
+	if _, err := s.fixtureWrites().CreateExpertise(ctx, sqlcgen.CreateExpertiseParams{
 		Characterid: charID, Name: "Iniciativa", Attribute: "dexterity", Trained: 0, Custom: 0,
 	}); err != nil {
 		t.Fatalf("semear perícia: %v", err)
@@ -220,7 +220,7 @@ func newEndSceneFixture(t *testing.T) endSceneFixture {
 // fila zerada na tela e as bênçãos vivas na ficha.
 func TestEndingTheSceneDoesNotTurnItOffIfItDidNotReachTheSheets(t *testing.T) {
 	f := newEndSceneFixture(t)
-	if _, err := f.srv.db.Exec("DROP TABLE campaign_members"); err != nil {
+	if _, err := f.srv.pools.Writes.Exec("DROP TABLE campaign_members"); err != nil {
 		t.Fatalf("derrubar a tabela: %v", err)
 	}
 

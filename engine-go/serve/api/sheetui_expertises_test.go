@@ -14,7 +14,7 @@ import (
 
 func seedOficio(t *testing.T, s *Server, id int64, name, attribute string) {
 	t.Helper()
-	_, err := s.queries.CreateExpertise(context.Background(), sqlcgen.CreateExpertiseParams{
+	_, err := s.fixtureWrites().CreateExpertise(context.Background(), sqlcgen.CreateExpertiseParams{
 		Characterid: id, Name: name, Attribute: attribute, Trained: 1, Custom: 1,
 	})
 	if err != nil {
@@ -54,7 +54,7 @@ func expertiseAt(t *testing.T, f sceneFixture, id int64, path string) string {
 // training lê o que o BANCO guarda, que é a única fonte da verdade do gesto.
 func training(t *testing.T, f sceneFixture, id int64, name string) (trained bool, attribute string) {
 	t.Helper()
-	all, err := f.s.queries.ListExpertisesByCharacter(context.Background(), id)
+	all, err := f.s.fixtureWrites().ListExpertisesByCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler as perícias: %v", err)
 	}
@@ -224,7 +224,7 @@ func TestACraftIsBornTrainedAndOnlyItCanBeRemoved(t *testing.T) {
 	}
 
 	expertiseAt(t, f, id, "remover/Ferreiro")
-	all, _ := f.s.queries.ListExpertisesByCharacter(context.Background(), id)
+	all, _ := f.s.fixtureWrites().ListExpertisesByCharacter(context.Background(), id)
 	for _, e := range all {
 		if e.Name == "Ferreiro" {
 			t.Fatal("o ofício sobreviveu ao remover")
@@ -350,7 +350,7 @@ func TestTheEnchantExemptsOneExpertiseFromTheArmorPenaltyOnScreen(t *testing.T) 
 	// uma penalidade SEPARADA, em TODA perícia (p142), e ela não é a penalidade
 	// de armadura que o encanto isenta. Com ela no meio, os dois números do
 	// caso deixariam de dizer o que o Sombrio faz.
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		`UPDATE characters SET proficiencies = ? WHERE id = ?`,
 		`["armaduras-pesadas","escudos"]`, id,
 	); err != nil {

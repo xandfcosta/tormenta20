@@ -13,7 +13,7 @@ import (
 // iguais juntas, e leva à tela que muda só o livre.
 func TestTheAttributeDialogSeparatesTheFreeValueFromTheLevelOne(t *testing.T) {
 	f, id := barbaro(t, 5)
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		"UPDATE characters SET strength = 1 WHERE id = ?", id,
 	); err != nil {
 		t.Fatalf("gravar o valor livre: %v", err)

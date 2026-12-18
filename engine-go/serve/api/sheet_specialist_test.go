@@ -27,7 +27,7 @@ const specialistPath = "escolha/class.ladino.especialista/"
 func specialist(t *testing.T, intelligence int64) (sceneFixture, int64) {
 	t.Helper()
 	f := umaMesaAoVivo(t)
-	id, err := f.s.queries.CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
+	id, err := f.s.fixtureWrites().CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
 		OwnerId: f.player, Name: "Ladina", Origin: "soldado", Level: 7, Intelligence: intelligence,
 		Size: "Médio", Displacement: 9,
 		Proficiencies: "[]", RaceAttributeChoices: "{}", SecondaryRaceChoices: "[]",
@@ -132,7 +132,7 @@ func TestTheSpecialistDoublesTheTrainingForOnePm(t *testing.T) {
 func TestTheSheetDoesNotLeaveTheSpecialistChoice(t *testing.T) {
 	f, id := specialist(t, 1)
 	earrings := seedConsumable(t, f.s, id, "brincos-da-sagacidade", "Brincos da sagacidade", 1)
-	if _, err := f.s.queries.CreateExpertise(context.Background(), sqlcgen.CreateExpertiseParams{
+	if _, err := f.s.fixtureWrites().CreateExpertise(context.Background(), sqlcgen.CreateExpertiseParams{
 		Characterid: id, Name: "Ofício (alquimista)", Attribute: "intelligence", Trained: 1, Custom: 1,
 	}); err != nil {
 		t.Fatalf("semear o ofício: %v", err)
@@ -160,7 +160,7 @@ func TestTheSheetDoesNotLeaveTheSpecialistChoice(t *testing.T) {
 		t.Error("baixar a Inteligência no diálogo não foi recusado pelo Especialista")
 	}
 
-	row, err := f.s.queries.GetCharacter(context.Background(), id)
+	row, err := f.s.fixtureWrites().GetCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -242,7 +242,7 @@ func TestFreeingASpecialistSkillLetsTheIntelligenceGoDown(t *testing.T) {
 		t.Errorf("devia sair só a liberada, e ficou %s", picks)
 	}
 	f.requests(t, f.player, http.MethodPost, lower, "")
-	stored, err := f.s.queries.GetCharacter(context.Background(), id)
+	stored, err := f.s.fixtureWrites().GetCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatal(err)
 	}

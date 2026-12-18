@@ -281,7 +281,7 @@ func conditionEffectOf(id string) string {
 // sheetConditions lê as condições gravadas NA FICHA.
 func sheetConditions(t *testing.T, f sceneFixture, charID int64) []string {
 	t.Helper()
-	got, err := f.s.queries.ListCharacterActiveConditions(t.Context(), charID)
+	got, err := f.s.fixtureWrites().ListCharacterActiveConditions(t.Context(), charID)
 	if err != nil {
 		t.Fatalf("ler as condições da ficha %d: %v", charID, err)
 	}

@@ -20,7 +20,7 @@ func novaCenaDeHerois(t *testing.T) (*Server, AuthUser) {
 	t.Helper()
 	s := newTestServer(t)
 	owner := seedUser(t, s, "jogadora@t20.local")
-	u, err := s.queries.GetUserByID(context.Background(), owner)
+	u, err := s.fixtureWrites().GetUserByID(context.Background(), owner)
 	if err != nil {
 		t.Fatalf("usuário: %v", err)
 	}
@@ -29,7 +29,7 @@ func novaCenaDeHerois(t *testing.T) (*Server, AuthUser) {
 
 func seedRaca(t *testing.T, s *Server, characterID int64, race string) {
 	t.Helper()
-	err := s.queries.CreateRace(context.Background(), sqlcgen.CreateRaceParams{
+	err := s.fixtureWrites().CreateRace(context.Background(), sqlcgen.CreateRaceParams{
 		Characterid: characterID, Race: race,
 	})
 	if err != nil {
@@ -55,7 +55,7 @@ func TestTheCardDefenseIsTheSameAsTheSheetOne(t *testing.T) {
 		t.Fatalf("esperava 1 herói, veio %d", len(v.Heroes))
 	}
 
-	row, err := s.queries.GetCharacter(context.Background(), id)
+	row, err := s.fixtureWrites().GetCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("personagem: %v", err)
 	}

@@ -39,7 +39,7 @@ type adminHost struct {
 }
 
 func (s *Server) adminHost() adminHost {
-	return adminHost{sceneCore: s.sceneCore(), cfg: s.cfg, db: s.db, backups: s.backups}
+	return adminHost{sceneCore: s.sceneCore(), cfg: s.cfg, db: s.pools.Writes, backups: s.backups}
 }
 
 func (h adminHost) IsAdmin(email string) bool { return h.cfg.IsAdmin(email) }

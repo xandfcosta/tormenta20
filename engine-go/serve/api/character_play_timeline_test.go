@@ -37,7 +37,7 @@ func TestTheConditionalsUsesAndStancesChangeWithAFact(t *testing.T) {
 	inGesture("usar de novo", func(ctx context.Context) error {
 		return sheet.UsePower(ctx, inTx(ctx), id, "class.barbaro.furia", "scene")
 	})
-	uses, err := f.s.queries.ListCharacterPowerUses(t.Context(), id)
+	uses, err := f.s.fixtureWrites().ListCharacterPowerUses(t.Context(), id)
 	if err != nil || len(uses) != 1 || uses[0].Used != 2 {
 		t.Fatalf("dois usos de cena deviam contar 2: %+v (%v)", uses, err)
 	}
@@ -53,12 +53,12 @@ func TestTheConditionalsUsesAndStancesChangeWithAFact(t *testing.T) {
 		}
 		return sheet.ResetPowerUses(ctx, inTx(ctx), id, "scene")
 	})
-	if on, err := f.s.queries.ListCharacterConditionals(t.Context(), id); err != nil || len(on) != 0 {
+	if on, err := f.s.fixtureWrites().ListCharacterConditionals(t.Context(), id); err != nil || len(on) != 0 {
 		t.Fatalf("o fim da cena devia deixar todos os situacionais desligados: %v (%v)", on, err)
 	}
 
 	var payload string
-	if err := f.s.db.QueryRow(`SELECT payload FROM facts WHERE characterId = ? AND kind = 'conditionals-expired'`,
+	if err := f.s.pools.Writes.QueryRow(`SELECT payload FROM facts WHERE characterId = ? AND kind = 'conditionals-expired'`,
 		id).Scan(&payload); err != nil {
 		t.Fatalf("ler o fato do fim da vez: %v", err)
 	}

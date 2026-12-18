@@ -27,7 +27,7 @@ import (
 
 func postaCarta(t *testing.T, s *Server, userID int64, form url.Values) *httptest.ResponseRecorder {
 	t.Helper()
-	u, err := s.queries.GetUserByID(context.Background(), userID)
+	u, err := s.fixtureWrites().GetUserByID(context.Background(), userID)
 	if err != nil {
 		t.Fatalf("usuário: %v", err)
 	}
@@ -46,14 +46,14 @@ func postaCarta(t *testing.T, s *Server, userID int64, form url.Values) *httptes
 func seedCampanha(t *testing.T, s *Server, owner int64, name, invite string) int64 {
 	t.Helper()
 	now := dbvalue.NowISO()
-	c, err := s.queries.CreateCampaign(context.Background(), sqlcgen.CreateCampaignParams{
+	c, err := s.fixtureWrites().CreateCampaign(context.Background(), sqlcgen.CreateCampaignParams{
 		Ownerid: owner, Name: name, Createdat: now, Updatedat: now,
 	})
 	if err != nil {
 		t.Fatalf("seed campanha: %v", err)
 	}
 	if invite != "" {
-		if _, err := s.db.ExecContext(context.Background(),
+		if _, err := s.pools.Writes.ExecContext(context.Background(),
 			"UPDATE campaigns SET inviteToken = ? WHERE id = ?", invite, c.ID); err != nil {
 			t.Fatalf("seed convite: %v", err)
 		}
@@ -207,7 +207,7 @@ func TestADeadInviteBecomesASentenceAndNotABrokenPage(t *testing.T) {
 // mudar o que a lista mostra aqui também, senão o guarda mede outra coisa.
 func (s *Server) ehAdmin(t *testing.T, id int64) bool {
 	t.Helper()
-	u, err := s.queries.GetUserByID(context.Background(), id)
+	u, err := s.fixtureWrites().GetUserByID(context.Background(), id)
 	if err != nil {
 		t.Fatalf("usuário: %v", err)
 	}

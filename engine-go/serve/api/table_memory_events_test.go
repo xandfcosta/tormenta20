@@ -176,7 +176,7 @@ func TestAHeroSeatedWithTheTableOpenIsHeardByIt(t *testing.T) {
 
 	newcomer := seedUser(t, f.s, "recem-chegado@t20.local")
 	hero := seedCharacterAtLevel(t, f.s, newcomer, "Brisa Recém-Chegada", "Ladino", 3, 0, 0)
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		"UPDATE campaigns SET inviteToken = ? WHERE id = ?", "convite-aberto", f.campaignID); err != nil {
 		t.Fatalf("abrir o convite: %v", err)
 	}
@@ -198,7 +198,7 @@ func TestAHeroSeatedWithTheTableOpenIsHeardByIt(t *testing.T) {
 func memberCopyOf(t *testing.T, f sceneFixture, name string) int64 {
 	t.Helper()
 	var id int64
-	if err := f.s.db.QueryRowContext(context.Background(), `SELECT c.id FROM characters c
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(), `SELECT c.id FROM characters c
 		JOIN campaign_members m ON m.characterId = c.id WHERE m.campaignId = ? AND c.name = ?`,
 		f.campaignID, name).Scan(&id); err != nil {
 		t.Fatalf("achar a cópia de %q na campanha %d: %v", name, f.campaignID, err)

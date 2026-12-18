@@ -46,9 +46,13 @@ func TestEveryCastGestureGoesThroughTheCampaignLock(t *testing.T) {
 	cast := s.campaignCast()
 
 	// Um NPC REAL na campanha alheia: sem ele, um gesto poderia recusar por
-	// "não existe" e o caso leria isso como se fosse a trava.
-	npcID, err := cast.Save(context.Background(), app.Caller{ID: owner}, foreign,
-		"Ogro do dono", aBookBlock(t))
+	// "não existe" e o caso leria isso como se fosse a trava. Ele nasce num
+	// comando, como nasce pela Mesa: fora de um, gravar é erro.
+	var npcID int64
+	err := s.gestureTx.Do(context.Background(), "semear o npc", func(ctx context.Context) (err error) {
+		npcID, err = cast.Save(ctx, app.Caller{ID: owner}, foreign, "Ogro do dono", aBookBlock(t))
+		return err
+	})
 	if err != nil {
 		t.Fatalf("semear o npc da campanha alheia: %v", err)
 	}

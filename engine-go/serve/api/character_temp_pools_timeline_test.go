@@ -22,7 +22,7 @@ func TestTheTempPoolsChangeWithAFactAndTheEmptiedOneComesBackAsItWas(t *testing.
 			t.Fatalf("POST %s deu %d: %s", path, rec.Code, rec.Body.String())
 		}
 	}
-	effects, err := f.s.queries.ListActiveEffectsByCharacter(t.Context(), f.charID)
+	effects, err := f.s.fixtureWrites().ListActiveEffectsByCharacter(t.Context(), f.charID)
 	if err != nil || len(effects) != 2 {
 		t.Fatalf("as duas poças da montagem: %v, %v", effects, err)
 	}
@@ -46,7 +46,7 @@ func TestTheTempPoolsChangeWithAFactAndTheEmptiedOneComesBackAsItWas(t *testing.
 		return err
 	})
 
-	back, err := f.s.queries.ListActiveEffectsByCharacter(t.Context(), f.charID)
+	back, err := f.s.fixtureWrites().ListActiveEffectsByCharacter(t.Context(), f.charID)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -22,7 +22,7 @@ func TestTheGrantedPowersChangeAsASetWithAFact(t *testing.T) {
 	inGesture("escolher dois", set("dom-da-verdade", "coragem-total", "dom-da-verdade"))
 	inGesture("os mesmos de novo", set("dom-da-verdade", "coragem-total"))
 	inGesture("trocar a ordem e um", set("espada-justiceira", "dom-da-verdade"))
-	got, err := sqlcgen.New(f.s.db).ListCharacterGrantedPowers(context.Background(), f.charID)
+	got, err := sqlcgen.New(f.s.pools.Writes).ListCharacterGrantedPowers(context.Background(), f.charID)
 	if err != nil || !slices.Equal(got, []string{"espada-justiceira", "dom-da-verdade"}) {
 		t.Errorf("os poderes gravados são %v (%v), e deviam ser a última escolha na ordem dela", got, err)
 	}

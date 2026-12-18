@@ -21,7 +21,7 @@ import (
 // mandaria.
 func authed(t *testing.T, s *Server, UserID int64, method, path, body string) *httptest.ResponseRecorder {
 	t.Helper()
-	user, err := s.queries.GetUserByID(context.Background(), UserID)
+	user, err := s.fixtureWrites().GetUserByID(context.Background(), UserID)
 	if err != nil {
 		t.Fatalf("usuário %d não existe: %v", UserID, err)
 	}
@@ -81,7 +81,7 @@ func TestRequireAuthRejectsMissingAndBrokenCredentials(t *testing.T) {
 	// sobrevive ao dono não pode autenticar.
 	t.Run("JWT válido de usuário deletado", func(t *testing.T) {
 		ghost := seedUser(t, s, "fantasma@t20.local")
-		user, err := s.queries.GetUserByID(context.Background(), ghost)
+		user, err := s.fixtureWrites().GetUserByID(context.Background(), ghost)
 		if err != nil {
 			t.Fatalf("carregar usuário: %v", err)
 		}
@@ -89,7 +89,7 @@ func TestRequireAuthRejectsMissingAndBrokenCredentials(t *testing.T) {
 		if err != nil {
 			t.Fatalf("assinar: %v", err)
 		}
-		if _, err := s.db.ExecContext(context.Background(), "DELETE FROM users WHERE id = ?", ghost); err != nil {
+		if _, err := s.pools.Writes.ExecContext(context.Background(), "DELETE FROM users WHERE id = ?", ghost); err != nil {
 			t.Fatalf("deletar usuário: %v", err)
 		}
 

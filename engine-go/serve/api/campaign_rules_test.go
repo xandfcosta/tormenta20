@@ -16,7 +16,7 @@ import (
 // inCampaign põe a ficha numa campanha, que é o que dá a ela o mundo daquela mesa.
 func inCampaign(t *testing.T, f sceneFixture, id int64) {
 	t.Helper()
-	if _, err := f.s.db.ExecContext(context.Background(), "UPDATE characters SET campaignId = ? WHERE id = ?", f.campaignID, id); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE characters SET campaignId = ? WHERE id = ?", f.campaignID, id); err != nil {
 		t.Fatalf("pôr a ficha na campanha: %v", err)
 	}
 	restartStartedTimelineOf(t, f.s, id)
@@ -26,7 +26,7 @@ func inCampaign(t *testing.T, f sceneFixture, id int64) {
 func seedsRule(t *testing.T, f sceneFixture, name, conditions, effect string) string {
 	t.Helper()
 	id := "regra-" + strings.ReplaceAll(strings.ToLower(name), " ", "-")
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		`INSERT INTO campaign_rules (id, campaignId, name, enabled, conditions, effect, updatedAt) VALUES (?, ?, ?, 1, ?, ?, ?)`,
 		id, f.campaignID, name, conditions, effect, dbvalue.NowISO()); err != nil {
 		t.Fatalf("gravar a regra %q: %v", name, err)
@@ -62,7 +62,7 @@ func TestARuleThatIsOffChangesNothing(t *testing.T) {
 	itemSemeia(t, f, id, "espada-longa", "Espada longa", "wielded")
 	before := attackByWeapon(t, f, id)
 	rule := seedsRule(t, f, "Desligada", `[{"kind":"item","value":"espada-longa"}]`, plusTwoAttack)
-	if _, err := f.s.db.ExecContext(context.Background(), "UPDATE campaign_rules SET enabled = 0 WHERE id = ?", rule); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE campaign_rules SET enabled = 0 WHERE id = ?", rule); err != nil {
 		t.Fatalf("desligar a regra: %v", err)
 	}
 	if after := attackByWeapon(t, f, id); after["Espada longa"] != before["Espada longa"] {
@@ -82,16 +82,16 @@ func TestARuleStaysInItsCampaign(t *testing.T) {
 		t.Fatalf("o controle: na mesa dela, a regra dá +2, e veio %+d de %+d", after["Espada longa"], before["Espada longa"])
 	}
 	other := seedCampaign(t, f.s, f.gm)
-	if _, err := f.s.db.ExecContext(context.Background(), "UPDATE campaign_rules SET campaignId = ? WHERE id = ?", other, rule); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE campaign_rules SET campaignId = ? WHERE id = ?", other, rule); err != nil {
 		t.Fatalf("levar a regra: %v", err)
 	}
 	if after := attackByWeapon(t, f, id); after["Espada longa"] != before["Espada longa"] {
 		t.Errorf("a regra de outra mesa mudou esta ficha: %+d virou %+d", before["Espada longa"], after["Espada longa"])
 	}
-	if _, err := f.s.db.ExecContext(context.Background(), "UPDATE campaign_rules SET campaignId = ? WHERE id = ?", f.campaignID, rule); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE campaign_rules SET campaignId = ? WHERE id = ?", f.campaignID, rule); err != nil {
 		t.Fatalf("trazer a regra: %v", err)
 	}
-	if _, err := f.s.db.ExecContext(context.Background(), "UPDATE characters SET campaignId = NULL WHERE id = ?", id); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE characters SET campaignId = NULL WHERE id = ?", id); err != nil {
 		t.Fatalf("tirar a ficha da campanha: %v", err)
 	}
 	if after := attackByWeapon(t, f, id); after["Espada longa"] != before["Espada longa"] {
@@ -111,12 +111,12 @@ func TestItemConditionsLookAtTheSameItem(t *testing.T) {
 		t.Fatalf("sem a melhoria, a regra não vale: %+d virou %+d", plain["Espada longa"], after["Espada longa"])
 	}
 	line := bagLinesOf(t, f, id, "Espada longa")[0].ID
-	if _, err := f.s.db.ExecContext(context.Background(), `UPDATE character_items SET improvements = '["melhoria-certeira"]' WHERE id = ?`, line); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(), `UPDATE character_items SET improvements = '["melhoria-certeira"]' WHERE id = ?`, line); err != nil {
 		t.Fatalf("pôr a melhoria: %v", err)
 	}
 	// A Certeira também sobe o ataque, e o que se mede é o +2 da regra acima dela.
 	withImprovement := attackByWeapon(t, f, id)["Espada longa"]
-	if _, err := f.s.db.ExecContext(context.Background(), "UPDATE campaign_rules SET enabled = 0"); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE campaign_rules SET enabled = 0"); err != nil {
 		t.Fatalf("desligar: %v", err)
 	}
 	if without := attackByWeapon(t, f, id)["Espada longa"]; withImprovement != without+2 {
@@ -135,7 +135,7 @@ func TestAnItemRuleNeedsTheItemInUse(t *testing.T) {
 		t.Fatalf("o medalhão guardado deu %+d em Luta, e era %+d", got, before)
 	}
 	line := bagLinesOf(t, f, id, "Medalhão de prata")[0].ID
-	if _, err := f.s.db.ExecContext(context.Background(), `UPDATE character_items SET equipped = 'vested' WHERE id = ?`, line); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(), `UPDATE character_items SET equipped = 'vested' WHERE id = ?`, line); err != nil {
 		t.Fatalf("vestir: %v", err)
 	}
 	if got := lutaOf(t, f.s, id); got != before+1 {
@@ -153,7 +153,7 @@ func TestARuleCanReachOneCharacter(t *testing.T) {
 		t.Fatalf("sem seletor, a regra vale para a mesa: %+d, e era %+d", got, before)
 	}
 	other := seedCharacter(t, f.s, f.player, "Outro")
-	if _, err := f.s.db.ExecContext(context.Background(), "UPDATE campaign_rules SET characterId = ? WHERE id = ?", other, rule); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE campaign_rules SET characterId = ? WHERE id = ?", other, rule); err != nil {
 		t.Fatalf("apontar a regra: %v", err)
 	}
 	if got := lutaOf(t, f.s, id); got != before {
@@ -170,7 +170,7 @@ func TestCharacterConditions(t *testing.T) {
 		{"raça", `{"kind":"race","value":"minotauro"}`, func(t *testing.T, f sceneFixture, id int64) { seedRaca(t, f.s, id, "minotauro") }},
 		{"classe", `{"kind":"class","value":"Guerreiro"}`, func(t *testing.T, f sceneFixture, id int64) { seedClasse(t, f.s, id, "Guerreiro", 1) }},
 		{"devoção", `{"kind":"devotion","value":"arsenal"}`, func(t *testing.T, f sceneFixture, id int64) {
-			if _, err := f.s.db.ExecContext(context.Background(), `UPDATE characters SET god = 'arsenal' WHERE id = ?`, id); err != nil {
+			if _, err := f.s.pools.Writes.ExecContext(context.Background(), `UPDATE characters SET god = 'arsenal' WHERE id = ?`, id); err != nil {
 				t.Fatal(err)
 			}
 		}},
@@ -190,7 +190,7 @@ func TestCharacterConditions(t *testing.T) {
 			}
 			c.arrange(t, f, id)
 			now := lutaOf(t, f.s, id)
-			if _, err := f.s.db.ExecContext(context.Background(), "UPDATE campaign_rules SET enabled = 0"); err != nil {
+			if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE campaign_rules SET enabled = 0"); err != nil {
 				t.Fatal(err)
 			}
 			if without := lutaOf(t, f.s, id); now != without+1 {
@@ -214,7 +214,7 @@ func TestAStanceConditionFollowsTheStance(t *testing.T) {
 		t.Fatalf("entrar em fúria: %s", refusal)
 	}
 	now := lutaOf(t, f.s, id)
-	if _, err := f.s.db.ExecContext(context.Background(), "UPDATE campaign_rules SET enabled = 0"); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE campaign_rules SET enabled = 0"); err != nil {
 		t.Fatal(err)
 	}
 	if without := lutaOf(t, f.s, id); now != without+1 {
@@ -264,11 +264,11 @@ func ruleCard(t *testing.T, f sceneFixture, id int64) engine.WeaponCard {
 
 func ruleSheet(t *testing.T, f sceneFixture, id int64) engine.ComputedSheet {
 	t.Helper()
-	row, err := f.s.queries.GetCharacter(context.Background(), id)
+	row, err := f.s.fixtureWrites().GetCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatal(err)
 	}
-	computed, err := sheet.LoadAndCompute(context.Background(), f.s.queries, f.s.catalogs, row)
+	computed, err := sheet.LoadAndCompute(context.Background(), f.s.fixtureWrites(), f.s.catalogs, row)
 	if err != nil {
 		t.Fatal(err)
 	}

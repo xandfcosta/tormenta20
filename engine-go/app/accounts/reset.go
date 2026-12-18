@@ -61,7 +61,7 @@ func (r Resets) Mint(ctx context.Context, accountID, createdBy int64) (sqlcgen.P
 		return sqlcgen.PasswordReset{}, err
 	}
 	now := time.Now()
-	return r.gate.gestureTx.Queries(ctx).CreatePasswordReset(ctx, sqlcgen.CreatePasswordResetParams{
+	return r.gate.gestureTx.QueriesOutsideCommand(ctx).CreatePasswordReset(ctx, sqlcgen.CreatePasswordResetParams{
 		Token:     token,
 		Userid:    accountID,
 		Createdby: createdBy,

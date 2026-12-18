@@ -25,7 +25,7 @@ func TestOnlyTheKlirenInventorPaysOneForIngenuity(t *testing.T) {
 			asClass(t, f, "Inventor")
 			withIntelligence(t, f, 3)
 			if c.kliren {
-				if _, err := f.s.db.ExecContext(context.Background(),
+				if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 					"INSERT INTO character_races (characterId, race) VALUES (?, 'kliren')", f.charID); err != nil {
 					t.Fatalf("fazer da ficha kliren: %v", err)
 				}

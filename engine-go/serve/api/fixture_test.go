@@ -24,6 +24,10 @@ import (
 // prende aqui: um pacote de bancada que o importasse seria importado de volta
 // pelos testes dele, que é o ciclo que a divisão existe para evitar.
 
+// fixtureWrites é o caderno do pool de ESCRITA, para a bancada montar o cenário e conferir o que ficou gravado:
+// montar o cenário não é comando, e o servidor só guarda o caderno do pool de leitura, que recusa gravar.
+func (s *Server) fixtureWrites() *sqlcgen.Queries { return sqlcgen.New(s.pools.Writes) }
+
 type sceneFixture struct {
 	s          *Server
 	gm         int64
@@ -45,7 +49,7 @@ func newSceneFixture(t *testing.T) sceneFixture {
 	sessionID := seedSession(t, s, campaignID)
 	charID := seedCharacterAtLevel(t, s, player, "Arcanista", "Arcanista", 8, 10, 5)
 	seedMember(t, s, campaignID, charID)
-	if _, err := s.queries.CreateExpertise(context.Background(), sqlcgen.CreateExpertiseParams{
+	if _, err := s.fixtureWrites().CreateExpertise(context.Background(), sqlcgen.CreateExpertiseParams{
 		Characterid: charID, Name: "Iniciativa", Attribute: "dexterity", Trained: 0, Custom: 0,
 	}); err != nil {
 		t.Fatalf("semear perícia: %v", err)
@@ -57,7 +61,7 @@ func newSceneFixture(t *testing.T) sceneFixture {
 // token assina um JWT do usuário — o mesmo caminho do `authed` da casa.
 func (f sceneFixture) token(t *testing.T, userID int64) string {
 	t.Helper()
-	user, err := f.s.queries.GetUserByID(context.Background(), userID)
+	user, err := f.s.fixtureWrites().GetUserByID(context.Background(), userID)
 	if err != nil {
 		t.Fatalf("usuário %d não existe: %v", userID, err)
 	}
@@ -156,7 +160,7 @@ func seedPowerChoices(t *testing.T, s *Server, id int64, powers, choices string)
 // storedChoices devolve os poderes e as escolhas como a ficha os lê.
 func storedChoices(t *testing.T, s *Server, id int64) (string, string) {
 	t.Helper()
-	rows, err := s.queries.ListLevelChoicesByCharacter(context.Background(), id)
+	rows, err := s.fixtureWrites().ListLevelChoicesByCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler as escolhas da ficha %d: %v", id, err)
 	}
@@ -167,7 +171,7 @@ func storedChoices(t *testing.T, s *Server, id int64) (string, string) {
 func seedClasse(t *testing.T, s *Server, characterID int64, name string, level int64) {
 	t.Helper()
 	for range level {
-		if err := s.queries.AddClassLevel(context.Background(), sqlcgen.AddClassLevelParams{
+		if err := s.fixtureWrites().AddClassLevel(context.Background(), sqlcgen.AddClassLevelParams{
 			Characterid: characterID, Ref: name,
 		}); err != nil {
 			t.Fatalf("seed classe %q: %v", name, err)
@@ -194,7 +198,7 @@ func recordGenesisOf(t *testing.T, s *Server, characterID int64) {
 // o que recomeçar, e a gênese que o caso gravar depois já leva o arranjo.
 func restartStartedTimelineOf(t *testing.T, s *Server, characterID int64) {
 	t.Helper()
-	started, err := journal.FactsIn(context.Background(), s.queries, journal.CharacterTimeline(characterID))
+	started, err := journal.FactsIn(context.Background(), s.fixtureWrites(), journal.CharacterTimeline(characterID))
 	if err != nil {
 		t.Fatalf("ler a linha do tempo da ficha %d: %v", characterID, err)
 	}
@@ -208,7 +212,7 @@ func restartStartedTimelineOf(t *testing.T, s *Server, characterID int64) {
 // a ficha refeita da linha do tempo não teria o que foi arranjado.
 func restartTimelineOf(t *testing.T, s *Server, characterID int64) {
 	t.Helper()
-	if _, err := s.db.Exec(`DELETE FROM facts WHERE characterId = ?`, characterID); err != nil {
+	if _, err := s.pools.Writes.Exec(`DELETE FROM facts WHERE characterId = ?`, characterID); err != nil {
 		t.Fatalf("tirar do diário a montagem da ficha %d: %v", characterID, err)
 	}
 	recordGenesisOf(t, s, characterID)

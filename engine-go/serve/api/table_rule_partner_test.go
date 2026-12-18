@@ -20,7 +20,7 @@ func mountedPaladinIn(t *testing.T) (sceneFixture, int64) {
 	t.Helper()
 	f, id := classCharacterWithMpSpent(t, "Paladino", 5, 0)
 	seedPowerChoices(t, f.s, id, `["`+sacredMountCall+`"]`, `{"`+sacredMountCall+`":["cavalo"]}`)
-	if _, err := f.s.db.ExecContext(context.Background(), `UPDATE characters SET classChoices = ? WHERE id = ?`,
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(), `UPDATE characters SET classChoices = ? WHERE id = ?`,
 		`{"Paladino":{"caminho":"montaria-sagrada"}}`, id); err != nil {
 		t.Fatalf("pôr o paladino no caminho da montaria: %v", err)
 	}
@@ -68,7 +68,7 @@ func TestTheEditorWritesTheKeptPartner(t *testing.T) {
 	}
 	savesRule(t, f, signals)
 	var effect string
-	if err := f.s.db.QueryRowContext(context.Background(), "SELECT effect FROM campaign_rules").Scan(&effect); err != nil {
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(), "SELECT effect FROM campaign_rules").Scan(&effect); err != nil {
 		t.Fatalf("a regra não gravou: %v", err)
 	}
 	if !strings.Contains(effect, `"power":"`+sacredMountCall+`"`) || !strings.Contains(effect, `"kind":"partner-present"`) {

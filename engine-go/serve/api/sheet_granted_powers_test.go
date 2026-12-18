@@ -21,7 +21,7 @@ import (
 // storedGrantedPowers são os poderes concedidos da ficha, pelo id do catálogo e na ordem da escolha.
 func storedGrantedPowers(t *testing.T, f sceneFixture, id int64) []string {
 	t.Helper()
-	ids, err := f.s.queries.ListCharacterGrantedPowers(context.Background(), id)
+	ids, err := f.s.fixtureWrites().ListCharacterGrantedPowers(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler os poderes: %v", err)
 	}

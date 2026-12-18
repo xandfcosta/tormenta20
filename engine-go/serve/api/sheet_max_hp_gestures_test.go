@@ -29,7 +29,7 @@ func sheetGesture(t *testing.T, f sceneFixture, path string) {
 // activeConditionsOf são as condições que a ficha guarda, juntadas por vírgula para a mensagem de falha.
 func activeConditionsOf(t *testing.T, f sceneFixture, id int64) string {
 	t.Helper()
-	conditions, err := f.s.queries.ListCharacterActiveConditions(context.Background(), id)
+	conditions, err := f.s.fixtureWrites().ListCharacterActiveConditions(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler as condições da ficha: %v", err)
 	}

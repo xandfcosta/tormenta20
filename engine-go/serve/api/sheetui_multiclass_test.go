@@ -30,7 +30,7 @@ func stepClass(t *testing.T, f sceneFixture, id int64, class string, step int) s
 
 func classesOfTheSheet(t *testing.T, f sceneFixture, id int64) map[string]int64 {
 	t.Helper()
-	rows, err := sheet.ClassesOf(context.Background(), f.s.queries, id)
+	rows, err := sheet.ClassesOf(context.Background(), f.s.fixtureWrites(), id)
 	if err != nil {
 		t.Fatalf("listar as classes: %v", err)
 	}
@@ -46,11 +46,11 @@ func classesOfTheSheet(t *testing.T, f sceneFixture, id int64) map[string]int64 
 func TestEnteringAClassAddsALevelButNoSkillsNorProficiencies(t *testing.T) {
 	f, id := guerreiro(t)
 	before := poolsOf(t, f.s, id)
-	row, err := f.s.queries.GetCharacter(context.Background(), id)
+	row, err := f.s.fixtureWrites().GetCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ficha: %v", err)
 	}
-	skills, err := f.s.queries.ListExpertisesByCharacter(context.Background(), id)
+	skills, err := f.s.fixtureWrites().ListExpertisesByCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("perícias: %v", err)
 	}
@@ -63,7 +63,7 @@ func TestEnteringAClassAddsALevelButNoSkillsNorProficiencies(t *testing.T) {
 	if classes["Arcanista"] != 1 {
 		t.Errorf("a classe nova entrou com o nível %d, esperava 1", classes["Arcanista"])
 	}
-	after, err := f.s.queries.GetCharacter(context.Background(), id)
+	after, err := f.s.fixtureWrites().GetCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ficha: %v", err)
 	}
@@ -76,7 +76,7 @@ func TestEnteringAClassAddsALevelButNoSkillsNorProficiencies(t *testing.T) {
 	if after.Proficiencies != row.Proficiencies {
 		t.Errorf("a classe nova mexeu nas proficiências: %s → %s", row.Proficiencies, after.Proficiencies)
 	}
-	skillsAfter, err := f.s.queries.ListExpertisesByCharacter(context.Background(), id)
+	skillsAfter, err := f.s.fixtureWrites().ListExpertisesByCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("perícias: %v", err)
 	}
@@ -112,7 +112,7 @@ func TestEnteringAClassStopsAtLevelTwenty(t *testing.T) {
 // O `−` no 1º nível apaga a classe, e o personagem desce junto.
 func TestLoweringASecondClassAtLevelOneRemovesIt(t *testing.T) {
 	f, id := guerreiro(t)
-	row, err := f.s.queries.GetCharacter(context.Background(), id)
+	row, err := f.s.fixtureWrites().GetCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ficha: %v", err)
 	}
@@ -125,7 +125,7 @@ func TestLoweringASecondClassAtLevelOneRemovesIt(t *testing.T) {
 	if _, found := classesOfTheSheet(t, f, id)["Ladino"]; found {
 		t.Error("a classe continuou na ficha")
 	}
-	after, err := f.s.queries.GetCharacter(context.Background(), id)
+	after, err := f.s.fixtureWrites().GetCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ficha: %v", err)
 	}
@@ -204,7 +204,7 @@ func TestAClassWithSomethingChosenCannotLeave(t *testing.T) {
 			if refusal := enterClass(t, f, id, c.class); refusal != "" {
 				t.Fatalf("entrar: %q", refusal)
 			}
-			if _, err := f.s.db.ExecContext(context.Background(), c.write, id); err != nil {
+			if _, err := f.s.pools.Writes.ExecContext(context.Background(), c.write, id); err != nil {
 				t.Fatalf("gravar a escolha: %v", err)
 			}
 			restartStartedTimelineOf(t, f.s, id)
@@ -246,7 +246,7 @@ func TestAClassWithSomethingChosenCannotLeave(t *testing.T) {
 
 func learn(t *testing.T, f sceneFixture, id int64, spell string) {
 	t.Helper()
-	if _, err := f.s.queries.CreateSpell(context.Background(), sqlcgen.CreateSpellParams{
+	if _, err := f.s.fixtureWrites().CreateSpell(context.Background(), sqlcgen.CreateSpellParams{
 		Characterid: id, Catalogspellid: spell,
 	}); err != nil {
 		t.Fatalf("aprender %s: %v", spell, err)

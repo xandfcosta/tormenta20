@@ -32,7 +32,7 @@ func bardWithInstrumentOnTurn(t *testing.T, item, wear string) (sceneFixture, in
 	campaignID := seedCampaign(t, s, gm)
 	sessionID := seedSession(t, s, campaignID)
 
-	id, err := s.queries.CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
+	id, err := s.fixtureWrites().CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
 		OwnerId: player, Name: "Menestrel", Origin: "artista", Level: 5,
 		Strength: 0, Dexterity: 2, Constitution: 1, Intelligence: 1, Wisdom: 0, Charisma: 4,
 		Size: "Médio", Displacement: 9,
@@ -47,7 +47,7 @@ func bardWithInstrumentOnTurn(t *testing.T, item, wear string) (sceneFixture, in
 	f := sceneFixture{s: s, gm: gm, player: player,
 		campaignID: campaignID, sessionID: sessionID, charID: id}
 
-	if _, err := s.queries.CreateItem(context.Background(), sqlcgen.CreateItemParams{
+	if _, err := s.fixtureWrites().CreateItem(context.Background(), sqlcgen.CreateItemParams{
 		Characterid: id, Catalogid: sql.NullString{String: item, Valid: true},
 		Name: item, Quantity: 1, Slots: 1,
 		Equipped:     sql.NullString{String: wear, Valid: wear != ""},

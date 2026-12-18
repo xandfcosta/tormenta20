@@ -22,7 +22,7 @@ func TestACommandBeforeTheFirstPageActsOnTheStoredCombat(t *testing.T) {
 		`{"id":"b","label":"Goblin","initiative":12,"type":"npc"}],` +
 		`"round":1,"turnIndex":0,` +
 		`"scene":{"kind":"acao","number":1,"standardLeft":true,"movementLeft":true},"scenesSoFar":1}`
-	if err := f.s.queries.ResetSessionTracker(ctx, sqlcgen.ResetSessionTrackerParams{
+	if err := f.s.fixtureWrites().ResetSessionTracker(ctx, sqlcgen.ResetSessionTrackerParams{
 		RuntimeState: stored, UpdatedAt: dbvalue.NowISO(), ID: f.sessionID,
 	}); err != nil {
 		t.Fatalf("gravar o combate: %v", err)
@@ -52,7 +52,7 @@ func TestAReadBeforeTheFirstPageSeesTheStoredCombat(t *testing.T) {
 	ctx := context.Background()
 	stored := `{"initiative":[{"id":"a","label":"Ogro","initiative":19,"type":"npc"}],"round":1,"turnIndex":0,` +
 		`"scene":{"kind":"acao","number":1,"standardLeft":true,"movementLeft":true},"scenesSoFar":1}`
-	if err := f.s.queries.ResetSessionTracker(ctx, sqlcgen.ResetSessionTrackerParams{
+	if err := f.s.fixtureWrites().ResetSessionTracker(ctx, sqlcgen.ResetSessionTrackerParams{
 		RuntimeState: stored, UpdatedAt: dbvalue.NowISO(), ID: f.sessionID,
 	}); err != nil {
 		t.Fatalf("gravar o combate: %v", err)

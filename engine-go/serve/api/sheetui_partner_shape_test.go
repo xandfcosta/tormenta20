@@ -21,7 +21,7 @@ func shapingInventor(t *testing.T) (sceneFixture, int64) {
 	t.Helper()
 	f, id := classCharacterWithMpSpent(t, "Inventor", 7, 0)
 	seedPowerChoices(t, f.s, id, `["`+homunculusUse+`"]`, `{}`)
-	if _, err := f.s.queries.StartSessionFresh(context.Background(), sqlcgen.StartSessionFreshParams{
+	if _, err := f.s.fixtureWrites().StartSessionFresh(context.Background(), sqlcgen.StartSessionFreshParams{
 		StartedAt: sql.NullString{String: dbvalue.NowISO(), Valid: true},
 		UpdatedAt: dbvalue.NowISO(), ID: f.sessionID,
 	}); err != nil {

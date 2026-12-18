@@ -226,7 +226,7 @@ func boostingBarbarian(t *testing.T, mana int64) (sceneFixture, int64, string) {
 	seedClasse(t, f.s, barbaro, "Guerreiro", 5)
 	seedPowerChoices(t, f.s, barbaro, `["sortudo"]`, "{}")
 	spent := poolsOf(t, f.s, barbaro).MpMax - mana
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		"INSERT OR REPLACE INTO character_damage (characterId, hpDamage, mpSpent) VALUES (?, 0, ?)", barbaro, spent); err != nil {
 		t.Fatalf("gastar o PM da bancada: %v", err)
 	}
@@ -395,7 +395,7 @@ func TestRestartingTheCombatKeepsTheMissPaid(t *testing.T) {
 func TestCancellingAfterTheSheetIsGoneStillAnswers(t *testing.T) {
 	f, barbaro, goblin := boostingBarbarian(t, 5)
 	proposesWithTheBoost(t, f, barbaro, goblin)
-	if _, err := f.s.db.ExecContext(context.Background(), "DELETE FROM characters WHERE id = ?", barbaro); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "DELETE FROM characters WHERE id = ?", barbaro); err != nil {
 		t.Fatalf("apagar a ficha: %v", err)
 	}
 	if refusal := gmRefusal(t, f, "/ataque/cancelar"); refusal != "" {
@@ -437,7 +437,7 @@ func TestTheActionStaysSpentInTheNextScene(t *testing.T) {
 func bloodEffects(t *testing.T, f sceneFixture, barbaro int64) int {
 	t.Helper()
 	var lines int
-	if err := f.s.db.QueryRowContext(context.Background(),
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(),
 		"SELECT COUNT(*) FROM active_effects WHERE characterId = ? AND catalogId = 'class.barbaro.sangue-dos-inimigos'", barbaro).Scan(&lines); err != nil {
 		t.Fatalf("contar os efeitos: %v", err)
 	}
@@ -517,7 +517,7 @@ func TestARageEndedBeforeTheCheckStillRaisesTheBonus(t *testing.T) {
 func seedTempMana(t *testing.T, f sceneFixture, id int64, amount int) {
 	t.Helper()
 	modifiers := fmt.Sprintf(`[{"target":{"k":"tempMp"},"amount":%d,"bonusType":"untyped","note":"","gained":7}]`, amount)
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		"INSERT INTO active_effects (characterId, source, catalogId, scope, modifiers, createdAt) VALUES (?, 'power', 'poca.teste', 'scene', ?, ?)",
 		id, modifiers, dbvalue.NowISO()); err != nil {
 		t.Fatalf("semear a poça: %v", err)
@@ -560,7 +560,7 @@ func TestTheGMCancellingRestoresWhereTheManaCameFrom(t *testing.T) {
 func TestTheTemporaryPoolComesBackWithThePoolFull(t *testing.T) {
 	f, barbaro, goblin := boostingBarbarian(t, 0)
 	full := poolsOf(t, f.s, barbaro).MpMax
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		"UPDATE character_damage SET mpSpent = 0 WHERE characterId = ?", barbaro); err != nil {
 		t.Fatalf("encher o poço: %v", err)
 	}
@@ -572,7 +572,7 @@ func TestTheTemporaryPoolComesBackWithThePoolFull(t *testing.T) {
 		t.Errorf("poço %d, poça %d; want %d e 2", got, temp, full)
 	}
 	var modifiers string
-	if err := f.s.db.QueryRowContext(context.Background(),
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(),
 		"SELECT modifiers FROM active_effects WHERE characterId = ? AND catalogId = 'poca.teste' AND source = 'power'", barbaro).Scan(&modifiers); err != nil {
 		t.Fatalf("a poça não voltou com a procedência dela: %v", err)
 	}

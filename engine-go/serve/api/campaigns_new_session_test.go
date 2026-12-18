@@ -29,7 +29,7 @@ func TestNewSessionTakesTheNextNumberAndLandsOnItsTable(t *testing.T) {
 	if rec.Code != http.StatusSeeOther {
 		t.Fatalf("o Nova sessão respondeu %d, e o esperado era 303 para a mesa nova", rec.Code)
 	}
-	sessions, err := s.queries.ListSessions(context.Background(), campaign)
+	sessions, err := s.fixtureWrites().ListSessions(context.Background(), campaign)
 	if err != nil {
 		t.Fatalf("listar as sessões: %v", err)
 	}
@@ -65,7 +65,7 @@ func TestANewSessionWithoutANameHasNoTitle(t *testing.T) {
 	if rec.Code != http.StatusSeeOther {
 		t.Fatalf("o Nova sessão sem nome respondeu %d; o nome é opcional", rec.Code)
 	}
-	sessions, err := s.queries.ListSessions(context.Background(), campaign)
+	sessions, err := s.fixtureWrites().ListSessions(context.Background(), campaign)
 	if err != nil || len(sessions) != 1 {
 		t.Fatalf("esperava uma sessão, veio %d (%v)", len(sessions), err)
 	}
@@ -89,7 +89,7 @@ func TestThePlayerCannotCreateASession(t *testing.T) {
 	if rec.Code < 400 {
 		t.Errorf("o jogador criou uma sessão (%d); só o mestre cria", rec.Code)
 	}
-	sessions, err := s.queries.ListSessions(context.Background(), campaign)
+	sessions, err := s.fixtureWrites().ListSessions(context.Background(), campaign)
 	if err != nil {
 		t.Fatalf("listar as sessões: %v", err)
 	}

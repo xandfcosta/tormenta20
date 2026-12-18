@@ -128,7 +128,7 @@ func (s *Server) handleCreateCampaign(w http.ResponseWriter, r *http.Request) {
 	// RELÊ a linha em vez de montar a resposta com o que foi enviado: o caso de
 	// uso cunha o convite DEPOIS do `INSERT`, e a resposta tem de falar da mesa
 	// que existe e não da que foi pedida.
-	c, err := s.queries.GetCampaign(r.Context(), id)
+	c, err := s.gestureTx.Queries(r.Context()).GetCampaign(r.Context(), id)
 	if err != nil {
 		httpio.WriteServerError(w, "Could not create campaign", err)
 		return

@@ -34,7 +34,7 @@ func deliverySignals(item, name string, improvements ...string) string {
 func seedsImprovement(t *testing.T, f sceneFixture, id, name, family string, who int64) string {
 	t.Helper()
 	full := "melhoria-da-mesa-" + id
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		`INSERT INTO campaign_improvements (id, campaignId, characterId, name, family, effect, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?)`,
 		full, f.campaignID, sql.NullInt64{Int64: who, Valid: who != 0}, name, family,
 		`{"kind":"adds","target":{"k":"expertise","name":"Luta"},"amount":1}`, dbvalue.NowISO()); err != nil {
@@ -50,7 +50,7 @@ type deliveredRow struct {
 
 func deliveredItems(t *testing.T, f sceneFixture, characterID int64) []deliveredRow {
 	t.Helper()
-	rows, err := f.s.db.QueryContext(context.Background(),
+	rows, err := f.s.pools.Writes.QueryContext(context.Background(),
 		"SELECT COALESCE(catalogId, ''), name, improvements, equipped FROM character_items WHERE characterId = ? ORDER BY id", characterID)
 	if err != nil {
 		t.Fatal(err)
@@ -199,7 +199,7 @@ func TestTheDeliveryRefusesAStackPastTheCeiling(t *testing.T) {
 	f := newSceneFixture(t)
 	inCampaign(t, f, f.charID)
 	potion := book.ItemByID("pocao-de-compreensao")
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		`INSERT INTO character_items (characterId, catalogId, name, quantity, slots, improvements, createdAt) VALUES (?, ?, ?, ?, ?, '[]', ?)`,
 		f.charID, potion.ID, potion.Name, sheet.MaxItemQuantity, potion.Slots, dbvalue.NowISO()); err != nil {
 		t.Fatal(err)

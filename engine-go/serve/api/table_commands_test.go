@@ -144,7 +144,7 @@ func TestTheRefusedCommandReachesTheGm(t *testing.T) {
 	}
 	// A sabotagem: sem o roster não há como alcançar as fichas, e o gesto
 	// inteiro tem de recusar.
-	if _, err := f.s.db.Exec("DROP TABLE campaign_members"); err != nil {
+	if _, err := f.s.pools.Writes.Exec("DROP TABLE campaign_members"); err != nil {
 		t.Fatalf("derrubar a tabela: %v", err)
 	}
 
@@ -975,7 +975,7 @@ func TestStartingTheSceneGrantsWhatBeginsWithIt(t *testing.T) {
 // charismaOf põe o Carisma da ficha, que é o que dimensiona a poça.
 func charismaOf(t *testing.T, f sceneFixture, id int64, howMuch int64) {
 	t.Helper()
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		"UPDATE characters SET charisma = ? WHERE id = ?", howMuch, id,
 	); err != nil {
 		t.Fatalf("semear o Carisma: %v", err)

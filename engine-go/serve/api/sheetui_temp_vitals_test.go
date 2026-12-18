@@ -42,7 +42,7 @@ func TestAddingTemporaryPointsByHandFillsThePool(t *testing.T) {
 		t.Errorf("o temporário é parcela à parte (p106), e o poço mudou: %+v virou %+v", before, after)
 	}
 	var lines int
-	if err := f.s.db.QueryRowContext(context.Background(),
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(),
 		"SELECT COUNT(*) FROM active_effects WHERE characterId = ?", id).Scan(&lines); err != nil {
 		t.Fatalf("contar os efeitos: %v", err)
 	}
@@ -76,7 +76,7 @@ func TestTakingTemporaryPointsDrainsTheLargestPoolFirst(t *testing.T) {
 		t.Errorf("a ficha ficou com %d PV temporários, e são 3", got)
 	}
 	var byHand string
-	if err := f.s.db.QueryRowContext(context.Background(),
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(),
 		"SELECT modifiers FROM active_effects WHERE characterId = ? AND catalogId = 'manual.temp-hp'", id).Scan(&byHand); err != nil {
 		t.Fatalf("ler a poça feita à mão: %v", err)
 	}
@@ -109,7 +109,7 @@ func TestTheHandmadePoolLastsUntilTheEndOfTheDay(t *testing.T) {
 	f, id := barbaro(t, 5)
 	touchesTemp(t, f, id, "pv", 4)
 	var scope string
-	if err := f.s.db.QueryRowContext(context.Background(),
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(),
 		"SELECT scope FROM active_effects WHERE characterId = ? AND catalogId = 'manual.temp-hp'", id).Scan(&scope); err != nil {
 		t.Fatalf("ler a poça: %v", err)
 	}

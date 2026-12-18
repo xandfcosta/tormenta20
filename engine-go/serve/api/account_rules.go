@@ -3,7 +3,7 @@ package api
 import (
 	"t20engine/app/accounts"
 	"t20engine/infra/config"
-	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 )
 
 // O QUE SOBROU DAS REGRAS DE CONTA DESTE LADO: quem a REQUISIÇÃO carrega.
@@ -18,13 +18,13 @@ import (
 // no `AuthUser` que as telas leem. O `*sql.DB` saiu junto — nenhuma transação
 // começa mais deste lado.
 type accountRules struct {
-	cfg     config.Config
-	queries *sqlcgen.Queries
-	gate    accounts.Gate
+	cfg       config.Config
+	gestureTx journal.GestureTx
+	gate      accounts.Gate
 }
 
 func (s *Server) accountRules() accountRules {
-	return accountRules{cfg: s.cfg, queries: s.queries, gate: s.accountGate()}
+	return accountRules{cfg: s.cfg, gestureTx: s.gestureTx, gate: s.accountGate()}
 }
 
 // accountGate é a porta de entrar e cadastrar-se, e ela recebe o `*sql.DB`

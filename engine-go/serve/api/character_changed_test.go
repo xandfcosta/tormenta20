@@ -74,7 +74,7 @@ func TestOnlyTheLiveSessionsHoldingTheCharacter(t *testing.T) {
 	planned := sessionWithQueue(t, s, 4, false, live.InitiativeEntry{ID: "e", CharacterID: charIDOf(14)})
 	// A ENCERRADA não: ninguém mais está jogando nela.
 	ended := sessionWithQueue(t, s, 5, true, live.InitiativeEntry{ID: "f", CharacterID: charIDOf(14)})
-	if _, err := s.queries.EndSession(context.Background(), sqlcgen.EndSessionParams{
+	if _, err := s.fixtureWrites().EndSession(context.Background(), sqlcgen.EndSessionParams{
 		EndedAt: sql.NullString{String: dbvalue.NowISO(), Valid: true}, UpdatedAt: dbvalue.NowISO(), ID: ended,
 	}); err != nil {
 		t.Fatalf("encerrar a sessão: %v", err)
@@ -133,14 +133,14 @@ func sessionWithQueue(t *testing.T, s *Server, number int64, active bool, queue 
 	t.Helper()
 	ctx := context.Background()
 	campaign := seedCampaign(t, s, seedUser(t, s, fmt.Sprintf("mestre%d@t.com", number)))
-	sess, err := s.queries.CreateSession(ctx, sqlcgen.CreateSessionParams{
+	sess, err := s.fixtureWrites().CreateSession(ctx, sqlcgen.CreateSessionParams{
 		Campaignid: campaign, Sessionnumber: number, Createdat: dbvalue.NowISO(), Updatedat: dbvalue.NowISO(),
 	})
 	if err != nil {
 		t.Fatalf("criar a sessão %d: %v", number, err)
 	}
 	if active {
-		if _, err := s.queries.StartSessionFresh(ctx, sqlcgen.StartSessionFreshParams{
+		if _, err := s.fixtureWrites().StartSessionFresh(ctx, sqlcgen.StartSessionFreshParams{
 			StartedAt: sql.NullString{String: dbvalue.NowISO(), Valid: true}, UpdatedAt: dbvalue.NowISO(), ID: sess.ID,
 		}); err != nil {
 			t.Fatalf("começar a sessão %d: %v", number, err)
@@ -152,7 +152,7 @@ func sessionWithQueue(t *testing.T, s *Server, number int64, active bool, queue 
 	if err != nil {
 		t.Fatalf("serializar a fila: %v", err)
 	}
-	if err := s.queries.ResetSessionTracker(ctx, sqlcgen.ResetSessionTrackerParams{
+	if err := s.fixtureWrites().ResetSessionTracker(ctx, sqlcgen.ResetSessionTrackerParams{
 		RuntimeState: string(blob), UpdatedAt: dbvalue.NowISO(), ID: sess.ID,
 	}); err != nil {
 		t.Fatalf("gravar a fila da sessão %d: %v", number, err)

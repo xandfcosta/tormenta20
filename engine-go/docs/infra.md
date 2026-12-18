@@ -122,6 +122,26 @@ recusa escrita sobre snapshot mudado), com ele espera, relê e recebe a recusa
 certa. Custo: os escritores serializam, a leitura segue livre (WAL), e o
 `busy_timeout(5000)` cobre a espera.
 
+## Dois pools: a escrita só dentro do comando, a leitura num `query_only`
+
+O banco abre em dois pools sobre o mesmo arquivo (`db.OpenPools`): o de
+escrita, por onde passa a transação de cada comando, e o de leitura, com
+`query_only`, em que o SQLite recusa a gravação. A decisão é dos ADRs
+[0002](../../adr/0002-comando-numa-transacao-publica-evento-depois-do-commit.md)
+e [0003](../../adr/0003-leitura-num-pool-so-de-leitura.md).
+
+- **Fora de comando, o `GestureTx` dá o pool de leitura.** Gravar por ele é
+  `attempt to write a readonly database`, e não autocommit. Caso de uso que
+  grava abre o `Do`.
+- **O que ainda grava fora de comando pede o `QueriesOutsideCommand` ou o
+  `ConnOutsideCommand`**, que gravam em autocommit pelo pool de escrita. É
+  dívida, e o `TestNoWriteOutsideACommandOutgrowsItsBaseline` guarda a linha
+  de base, que só encolhe.
+- **A consulta preparada pertence ao pool em que nasceu**: o
+  `NewPreparedServer` prepara as consultas uma vez em cada pool.
+- **A bancada monta o cenário pelo pool de escrita** (`fixtureWrites`, no
+  `serve/api`): montar não é comando.
+
 ## Timeouts, encerramento e backup
 
 - **Nenhum `WriteTimeout`, de propósito** (há `ReadHeaderTimeout` de 5s e
@@ -254,10 +274,11 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
 
 - **Uma ação, um commit.** O gesto abre UMA transação, que viaja no
   contexto. Quem a abre é o `journal.GestureTx`, um valor só, montado no
-  servidor com o banco e injetado em todo caso de uso que grava, no lugar
-  do par banco + caderno: o `Do` abre o gesto (ou reusa o aberto), e o
-  `Queries` e o `Conn` dão o caderno e a conexão dele, ou os soltos fora de
-  gesto. A ficha, a sessão, o tabuleiro e a campanha o reusam.
+  servidor com os dois pools e injetado em todo caso de uso que grava, no
+  lugar do par banco + caderno: o `Do` abre o gesto (ou reusa o aberto), e o
+  `Queries` e o `Conn` dão o caderno e a conexão dele, ou os do pool de
+  leitura fora de comando (ver "Dois pools"). A ficha, a sessão, o tabuleiro
+  e a campanha o reusam.
   Quem desenha o gesto é o caso de uso, que abre o próprio; a cena só abre
   na borda o comando da ficha e o da Mesa, um invólucro por pedido que junta
   num commit os casos de uso que um comando chama (o

@@ -21,11 +21,11 @@ func TestTheRebuiltSheetIsTheSheetTheScreenDraws(t *testing.T) {
 
 	compared := 0
 	for _, c := range allCharacters(t, s) {
-		fromTables, err := sheet.Load(ctx, s.queries, s.catalogs, c)
+		fromTables, err := sheet.Load(ctx, s.fixtureWrites(), s.catalogs, c)
 		if err != nil {
 			t.Fatalf("carregar %q das tabelas: %v", c.Name, err)
 		}
-		rebuilt, err := sheet.LoadRebuilt(ctx, s.queries, s.catalogs, c.ID)
+		rebuilt, err := sheet.LoadRebuilt(ctx, s.fixtureWrites(), s.catalogs, c.ID)
 		if err != nil {
 			t.Fatalf("carregar %q da linha do tempo: %v", c.Name, err)
 		}
@@ -67,22 +67,22 @@ func TestThePlayStateOfTheRebuiltSheetIsTheOneOnTheTables(t *testing.T) {
 		 VALUES (?1, 'veloz', 'feroz', 'veloz')`,
 		`INSERT OR REPLACE INTO character_damage (characterId, hpDamage, mpSpent) VALUES (?1, 3, 1)`,
 	} {
-		if _, err := f.s.db.Exec(statement, id); err != nil {
+		if _, err := f.s.pools.Writes.Exec(statement, id); err != nil {
 			t.Fatalf("semear o estado de jogo: %v\n%s", err, statement)
 		}
 	}
 	restartTimelineOf(t, f.s, id)
 
 	ctx := context.Background()
-	row, err := f.s.queries.GetCharacter(ctx, id)
+	row, err := f.s.fixtureWrites().GetCharacter(ctx, id)
 	if err != nil {
 		t.Fatal(err)
 	}
-	fromTables, err := sheet.Load(ctx, f.s.queries, f.s.catalogs, row)
+	fromTables, err := sheet.Load(ctx, f.s.fixtureWrites(), f.s.catalogs, row)
 	if err != nil {
 		t.Fatal(err)
 	}
-	rebuilt, err := sheet.LoadRebuilt(ctx, f.s.queries, f.s.catalogs, id)
+	rebuilt, err := sheet.LoadRebuilt(ctx, f.s.fixtureWrites(), f.s.catalogs, id)
 	if err != nil {
 		t.Fatal(err)
 	}

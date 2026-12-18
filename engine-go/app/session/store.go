@@ -31,7 +31,7 @@ type Store struct {
 	// snapshots é o RETRATO no banco, e é ele a fonte da verdade: toda mutação
 	// passa por ele antes de existir para alguém (ALE-371).
 	//
-	// Ele lê pela transação do gesto aberto, que o contexto carrega, e pelo caderno solto fora de gesto.
+	// Ele lê pela transação do gesto aberto, que o contexto carrega, e pelo pool de leitura fora de comando.
 	snapshots SessionSnapshots
 	// gestureTx abre o gesto da Mesa: uma transação para a fila, a ficha e o tabuleiro juntos. Passar a vez
 	// é UMA mudança que atravessa dois donos de dado — a fila e a ficha (o efeito que durava a vez, o mana da

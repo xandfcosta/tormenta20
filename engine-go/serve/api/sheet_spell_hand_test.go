@@ -19,7 +19,7 @@ import (
 // mysticismOf é o total de Misticismo da ficha, computado.
 func mysticismOf(t *testing.T, f sceneFixture) int {
 	t.Helper()
-	row, err := f.s.queries.GetCharacter(context.Background(), f.charID)
+	row, err := f.s.fixtureWrites().GetCharacter(context.Background(), f.charID)
 	if err != nil {
 		t.Fatalf("ler a ficha: %v", err)
 	}
@@ -52,7 +52,7 @@ func TestTheMightyHandGrabsWithMysticismAndTheMovement(t *testing.T) {
 	mysticism := mysticismOf(t, f)
 
 	// A mesa desenha as Ações da PRIMEIRA ficha do jogador na campanha: o conjurador fica sendo a única.
-	if _, err := f.s.db.Exec(`DELETE FROM campaign_members WHERE campaignId = ? AND characterId != ?`, f.campaignID, f.charID); err != nil {
+	if _, err := f.s.pools.Writes.Exec(`DELETE FROM campaign_members WHERE campaignId = ? AND characterId != ?`, f.campaignID, f.charID); err != nil {
 		t.Fatalf("tirar a outra ficha do jogador da mesa: %v", err)
 	}
 	actions := entre(t, superficieDeAcoes(t, acoesDaMesa(t, f)), "Ação de movimento", `</section>`)

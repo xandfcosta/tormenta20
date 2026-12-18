@@ -36,12 +36,12 @@ func (bs *Store) Archive(ctx context.Context, campaignID int64, state *board.Boa
 		Name:       state.Place,
 	})
 	if err == nil {
-		_, err = bs.gestureTx.Queries(ctx).UpdateCampaignPlace(ctx, sqlcgen.UpdateCampaignPlaceParams{
+		_, err = bs.gestureTx.QueriesOutsideCommand(ctx).UpdateCampaignPlace(ctx, sqlcgen.UpdateCampaignPlaceParams{
 			State: string(blob), Updatedat: now, ID: existing.ID,
 		})
 		return bs.placesChanged(ctx, err, campaignID)
 	}
-	_, err = bs.gestureTx.Queries(ctx).SaveCampaignPlace(ctx, sqlcgen.SaveCampaignPlaceParams{
+	_, err = bs.gestureTx.QueriesOutsideCommand(ctx).SaveCampaignPlace(ctx, sqlcgen.SaveCampaignPlaceParams{
 		Campaignid: campaignID,
 		Name:       state.Place,
 		State:      string(blob),
@@ -209,7 +209,7 @@ func (bs *Store) SavePlaceScene(ctx context.Context, campaignID, placeID int64, 
 	if err != nil {
 		return err
 	}
-	_, err = bs.gestureTx.Queries(ctx).UpdateCampaignPlace(ctx, sqlcgen.UpdateCampaignPlaceParams{
+	_, err = bs.gestureTx.QueriesOutsideCommand(ctx).UpdateCampaignPlace(ctx, sqlcgen.UpdateCampaignPlaceParams{
 		State: string(blob), Updatedat: time.Now().UTC().Format(time.RFC3339), ID: placeID,
 	})
 	return bs.placesChanged(ctx, err, campaignID)
@@ -280,7 +280,7 @@ func (bs *Store) RemovePlace(ctx context.Context, campaignID, placeID int64) err
 	if row.Campaignid != campaignID {
 		return errPlaceFromAnotherCampaign
 	}
-	return bs.placesChanged(ctx, bs.gestureTx.Queries(ctx).DeleteCampaignPlace(ctx, placeID), campaignID)
+	return bs.placesChanged(ctx, bs.gestureTx.QueriesOutsideCommand(ctx).DeleteCampaignPlace(ctx, placeID), campaignID)
 }
 
 var errPlaceFromAnotherCampaign = errors.New("este lugar é de outra crônica")

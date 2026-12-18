@@ -30,7 +30,7 @@ func TestTheMountThatLeavesTakesTheRiderOff(t *testing.T) {
 		}},
 		{"do Tirar", func(t *testing.T, f sceneFixture, id int64) {
 			var effect int64
-			if err := f.s.db.QueryRowContext(context.Background(), `SELECT id FROM active_effects WHERE characterId = ? AND catalogId = ?`,
+			if err := f.s.pools.Writes.QueryRowContext(context.Background(), `SELECT id FROM active_effects WHERE characterId = ? AND catalogId = ?`,
 				id, sacredMountCall).Scan(&effect); err != nil {
 				t.Fatalf("achar o efeito da invocação: %v", err)
 			}

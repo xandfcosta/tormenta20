@@ -48,7 +48,7 @@ func newVitalsFixture(t *testing.T) vitalsFixture {
 	seedMember(t, s, campaignID, pcID)
 	seedMember(t, s, campaignID, otherID)
 
-	sess, err := s.queries.CreateSession(ctx, sqlcgen.CreateSessionParams{
+	sess, err := s.fixtureWrites().CreateSession(ctx, sqlcgen.CreateSessionParams{
 		Campaignid: campaignID, Sessionnumber: 1, Title: sql.NullString{String: "S1", Valid: true},
 		Createdat: dbvalue.NowISO(), Updatedat: dbvalue.NowISO(),
 	})
@@ -142,7 +142,7 @@ func TestSessionForCallerRejectsForeignSession(t *testing.T) {
 	myCampaign := seedCampaign(t, s, mine)
 	theirCampaign := seedCampaign(t, s, theirs)
 
-	foreign, err := s.queries.CreateSession(ctx, sqlcgen.CreateSessionParams{
+	foreign, err := s.fixtureWrites().CreateSession(ctx, sqlcgen.CreateSessionParams{
 		Campaignid: theirCampaign, Sessionnumber: 1, Title: sql.NullString{String: "Alheia", Valid: true},
 		Createdat: dbvalue.NowISO(), Updatedat: dbvalue.NowISO(),
 	})

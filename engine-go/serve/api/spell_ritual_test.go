@@ -27,7 +27,7 @@ func ritualCaster(t *testing.T, powers string) sceneFixture {
 func ritualIsOn(t *testing.T, f sceneFixture) bool {
 	t.Helper()
 	var count int
-	if err := f.s.db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM character_conditionals WHERE characterId = ? AND conditionalId = 'flag:ritual'", f.charID).Scan(&count); err != nil {
+	if err := f.s.pools.Writes.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM character_conditionals WHERE characterId = ? AND conditionalId = 'flag:ritual'", f.charID).Scan(&count); err != nil {
 		t.Fatal(err)
 	}
 	return count > 0
@@ -124,7 +124,7 @@ func TestTheRitualBillShowsUpOnlyWhileItIsOn(t *testing.T) {
 
 func seedsNoMana(t *testing.T, f sceneFixture) {
 	t.Helper()
-	if _, err := f.s.db.ExecContext(t.Context(),
+	if _, err := f.s.pools.Writes.ExecContext(t.Context(),
 		"INSERT OR REPLACE INTO character_damage (characterId, hpDamage, mpSpent) VALUES (?, 0, 999)", f.charID); err != nil {
 		t.Fatalf("zerar o PM: %v", err)
 	}

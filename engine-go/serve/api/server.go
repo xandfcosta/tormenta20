@@ -2,7 +2,6 @@ package api
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -18,6 +17,7 @@ import (
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/infra/config"
+	"t20engine/infra/db"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/events"
 	"t20engine/infra/journal"
@@ -47,11 +47,13 @@ type Server struct {
 
 	// log recebe o que um handler não pode responder ao cliente: a causa de um
 	// 500. É campo, e não o `slog` global, para o teste ler o que foi registrado.
-	log     *slog.Logger
-	cfg     config.Config
-	db      *sql.DB
-	queries *sqlcgen.Queries
-	// gestureTx é a transação do gesto, uma para o servidor inteiro: todo caso de uso que grava a recebe.
+	log *slog.Logger
+	cfg config.Config
+	// pools são os dois lados do banco. O de escrita só sai cru para o backup do admin: o `VACUUM INTO` não é
+	// comando de jogo.
+	pools db.Pools
+	// gestureTx é a transação do comando, uma para o servidor inteiro: todo caso de uso que grava a recebe, e o
+	// que o servidor lê fora de comando pede a ela o caderno, que é o do pool de leitura.
 	gestureTx journal.GestureTx
 	catalogs  *engine.Catalogs       // nulo só na bancada que o desliga de propósito
 	sessions  *session.Store         // a fila e a cena de cada sessão, em memória
@@ -186,10 +188,10 @@ func (sr sheetRules) remeasurePieces(ctx context.Context, characterID int64) {
 	}
 }
 
-// NewServer monta o servidor. O banco já chega aberto e migrado pelo `db.Open`;
+// NewServer monta o servidor. Os pools já chegam abertos, e o banco migrado, pelo `db.OpenPools`;
 // `catalogs` pode ser nulo, e quem depende de regra confere.
-func NewServer(cfg config.Config, database *sql.DB, catalogs *engine.Catalogs) *Server {
-	return withBackups(newServer(cfg, database, sqlcgen.New(database), catalogs, ""))
+func NewServer(cfg config.Config, pools db.Pools, catalogs *engine.Catalogs) *Server {
+	return withBackups(newServer(cfg, pools, sqlcgen.New(pools.Writes), sqlcgen.New(pools.Reads), catalogs, ""))
 }
 
 // NewPreparedServer é o `NewServer` do processo de verdade: as consultas saem PREPARADAS, e o SQLite deixa de
@@ -198,13 +200,19 @@ func NewServer(cfg config.Config, database *sql.DB, catalogs *engine.Catalogs) *
 // servidor por caso, ficam no `NewServer`: pagariam isso milhares de vezes. Que toda consulta prepara contra o
 // esquema migrado prova o `TestEveryQueryPreparesAgainstTheMigratedSchema`, e o e2e sobe este caminho.
 //
-//	srv, err := api.NewPreparedServer(ctx, cfg, database, primeCatalogs())
-func NewPreparedServer(ctx context.Context, cfg config.Config, database *sql.DB, catalogs *engine.Catalogs) (*Server, error) {
-	q, err := sqlcgen.Prepare(ctx, database)
+// As consultas se preparam UMA vez em cada pool, porque a preparada pertence ao pool em que nasceu.
+//
+//	srv, err := api.NewPreparedServer(ctx, cfg, pools, primeCatalogs())
+func NewPreparedServer(ctx context.Context, cfg config.Config, pools db.Pools, catalogs *engine.Catalogs) (*Server, error) {
+	writes, err := sqlcgen.Prepare(ctx, pools.Writes)
 	if err != nil {
-		return nil, fmt.Errorf("preparar as consultas do banco %s: %w", cfg.DatabasePath, err)
+		return nil, fmt.Errorf("preparar as consultas de escrita do banco %s: %w", cfg.DatabasePath, err)
 	}
-	return withBackups(newServer(cfg, database, q, catalogs, "")), nil
+	reads, err := sqlcgen.Prepare(ctx, pools.Reads)
+	if err != nil {
+		return nil, fmt.Errorf("preparar as consultas de leitura do banco %s: %w", cfg.DatabasePath, err)
+	}
+	return withBackups(newServer(cfg, pools, writes, reads, catalogs, "")), nil
 }
 
 func withBackups(srv *Server) *Server {
@@ -215,7 +223,9 @@ func withBackups(srv *Server) *Server {
 // newServer monta o app sobre um banco. `backupWhen` não vazio é o app sobre um BACKUP aberto para
 // consulta (ver `backupViews`): ele entra aqui, e não depois, porque a cena da Mesa copia o núcleo das
 // cenas ao ser montada, logo abaixo, e a faixa do backup sai desse núcleo.
-func newServer(cfg config.Config, database *sql.DB, q *sqlcgen.Queries, catalogs *engine.Catalogs, backupWhen string) *Server {
+func newServer(
+	cfg config.Config, pools db.Pools, writes, reads *sqlcgen.Queries, catalogs *engine.Catalogs, backupWhen string,
+) *Server {
 	// UM barramento para os dois stores e para o servidor: um por store faria
 	// quem escuta juntar as peças de novo.
 	bus := &events.Bus{}
@@ -227,8 +237,8 @@ func newServer(cfg config.Config, database *sql.DB, q *sqlcgen.Queries, catalogs
 	// mesma conexão, e o que as separa é o motivo de mudar, não o número de
 	// structs.
 	engineOfNow := func() *engine.Catalogs { return srv.catalogs }
-	// A TRANSAÇÃO DO GESTO, uma para o servidor inteiro: todo caso de uso que grava a recebe.
-	gestureTx := journal.NewGestureTx(database, q)
+	// A TRANSAÇÃO DO COMANDO, uma para o servidor inteiro: todo caso de uso que grava a recebe.
+	gestureTx := journal.NewPreparedGestureTx(pools, writes, reads)
 	// A FICHA GRAVADA PELA MESA AVISA DEPOIS DO COMMIT, e mede as peças de novo: quem acorda relê o banco por
 	// outra conexão, e antes do commit leria a ficha velha. O `journal.AfterCommit` roda na hora quando não há
 	// gesto aberto. A remedição é a da vez que passa e derruba o voo sustentado que ninguém pagou (ALE-654),
@@ -245,7 +255,7 @@ func newServer(cfg config.Config, database *sql.DB, q *sqlcgen.Queries, catalogs
 	srv = &Server{
 		liveStreamsClosing: make(chan struct{}),
 		revision:           buildRevision(),
-		cfg:                cfg, db: database, queries: q, catalogs: catalogs, backupWhen: backupWhen,
+		cfg:                cfg, pools: pools, catalogs: catalogs, backupWhen: backupWhen,
 		gestureTx: gestureTx,
 		log:       slog.Default(),
 		// Lido UMA vez, no boot: o dígito do endereço vem do `os.Stat`, e

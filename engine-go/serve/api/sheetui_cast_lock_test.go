@@ -12,7 +12,7 @@ import (
 // deixá-lo de pé para o servidor recusar ao tocar.
 func TestTheCastLockIsTheSameOnBothTabs(t *testing.T) {
 	f := newSceneFixture(t)
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		`UPDATE characters SET classChoices = '{"Arcanista":{"caminho":"mago"}}' WHERE id = ?`, f.charID); err != nil {
 		t.Fatalf("pôr a arcanista no caminho mago: %v", err)
 	}
@@ -21,7 +21,7 @@ func TestTheCastLockIsTheSameOnBothTabs(t *testing.T) {
 	for _, spell := range []string{"explosao-de-chamas", "luz", "desintegrar"} {
 		learn(t, f, f.charID, spell)
 	}
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		`UPDATE character_spells SET prepared = 1 WHERE characterId = ? AND catalogSpellId = 'explosao-de-chamas'`, f.charID); err != nil {
 		t.Fatalf("memorizar a Explosão de Chamas: %v", err)
 	}

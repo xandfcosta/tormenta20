@@ -48,7 +48,7 @@ func TestTheSilverMedallionCutsOnlyPersonalSpells(t *testing.T) {
 func TestTheSpellCutNoteLeavesOutTheCutThatLost(t *testing.T) {
 	f := newSceneFixture(t)
 	itemSemeia(t, f, f.charID, "medalhao-de-prata", "Medalhão de prata", "wielded")
-	if _, err := f.s.queries.CreateActiveEffect(context.Background(),
+	if _, err := f.s.fixtureWrites().CreateActiveEffect(context.Background(),
 		sqlcgen.CreateActiveEffectParams{
 			Characterid: f.charID, Catalogid: "corte-geral", Scope: "scene",
 			Modifiers: `[{"target":{"k":"pmCost"},"amount":-2,"bonusType":"untyped"}]`, Createdat: dbvalue.NowISO(),

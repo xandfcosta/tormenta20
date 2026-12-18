@@ -20,7 +20,7 @@ func osteon(t *testing.T) (sceneFixture, int64) {
 
 func trainedOn(t *testing.T, f sceneFixture, id int64, skill string) bool {
 	t.Helper()
-	rows, err := f.s.queries.ListExpertisesByCharacter(context.Background(), id)
+	rows, err := f.s.fixtureWrites().ListExpertisesByCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler as perícias: %v", err)
 	}

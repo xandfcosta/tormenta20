@@ -81,7 +81,7 @@ func TestTheGmDoesNotReachAnotherCampaignsCast(t *testing.T) {
 	f := newSceneFixture(t)
 	otherCampaign := seedCampaign(t, f.s, f.player)
 	now := "2026-01-01T00:00:00.000Z"
-	foreign, err := f.s.queries.CreateCampaignCreature(t.Context(), sqlcgen.CreateCampaignCreatureParams{
+	foreign, err := f.s.fixtureWrites().CreateCampaignCreature(t.Context(), sqlcgen.CreateCampaignCreatureParams{
 		Campaignid: otherCampaign, Name: "Segredo alheio", Block: `{"nd":1,"tipo":"humanoide","size":"medio","hp":10}`,
 		Createdat: now, Updatedat: now,
 	})
@@ -96,7 +96,7 @@ func TestTheGmDoesNotReachAnotherCampaignsCast(t *testing.T) {
 		t.Errorf("a recusa não veio: %s", firstRows(body, 5))
 	}
 	// O CONTROLE: recusar DEPOIS de apagar seria pior que não recusar.
-	if _, err := f.s.queries.GetCampaignCreature(t.Context(), foreign.ID); err != nil {
+	if _, err := f.s.fixtureWrites().GetCampaignCreature(t.Context(), foreign.ID); err != nil {
 		t.Error("o NPC da outra campanha foi apagado apesar da recusa")
 	}
 }
@@ -142,7 +142,7 @@ func TestThePlayerDoesNotTouchTheCampaignCast(t *testing.T) {
 
 func (f sceneFixture) dbCast(t *testing.T) []sqlcgen.CampaignCreature {
 	t.Helper()
-	rows, err := f.s.queries.ListCampaignCreatures(t.Context(), f.campaignID)
+	rows, err := f.s.fixtureWrites().ListCampaignCreatures(t.Context(), f.campaignID)
 	if err != nil {
 		t.Fatalf("ler o elenco: %v", err)
 	}

@@ -60,7 +60,7 @@ func TestTheCausticGestureAddsAcidDiceToTheBearersAttacks(t *testing.T) {
 // acidOnTheSword lê a carta da arma empunhada pelo caminho de produção.
 func acidOnTheSword(t *testing.T, f sceneFixture, id int64) []engine.ExtraDamage {
 	t.Helper()
-	row, err := f.s.queries.GetCharacter(context.Background(), id)
+	row, err := f.s.fixtureWrites().GetCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler o personagem: %v", err)
 	}

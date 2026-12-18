@@ -29,7 +29,7 @@ func TestTheHeroIsBornWithTheWrittenAttributes(t *testing.T) {
 	if want := "/personagens/" + strconv.FormatInt(id, 10); rec.Header().Get("Location") != want {
 		t.Errorf("o Forjar levou a %q, e não à ficha", rec.Header().Get("Location"))
 	}
-	row, err := f.s.queries.GetCharacter(context.Background(), id)
+	row, err := f.s.fixtureWrites().GetCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler o herói: %v", err)
 	}

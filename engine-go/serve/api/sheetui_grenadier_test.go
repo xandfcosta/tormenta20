@@ -37,7 +37,7 @@ func TestTheGrenadierUsesIntelligenceForTheAlchemicalDC(t *testing.T) {
 				powers = `["class.inventor.alquimista-iniciado","class.inventor.alquimista-de-batalha","class.inventor.granadeiro"]`
 			}
 			withPowers(t, f, powers, "{}")
-			if _, err := f.s.db.ExecContext(context.Background(),
+			if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 				"UPDATE characters SET intelligence = ?, dexterity = ? WHERE id = ?", c.intel, c.dex, f.charID); err != nil {
 				t.Fatalf("pôr os atributos: %v", err)
 			}

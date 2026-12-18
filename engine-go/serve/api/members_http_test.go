@@ -40,13 +40,13 @@ func newMemberFixture(t *testing.T) memberFixture {
 	pcID := seedCharacterAtLevel(t, s, player, "Herói", "Guerreiro", 3, 10, 4)
 	otherPc := seedCharacterAtLevel(t, s, otherOwner, "Vizinho", "Guerreiro", 3, 10, 4)
 
-	member, err := s.queries.CreateMember(ctx, sqlcgen.CreateMemberParams{
+	member, err := s.fixtureWrites().CreateMember(ctx, sqlcgen.CreateMemberParams{
 		Campaignid: campaignID, Characterid: pcID, Addedat: dbvalue.NowISO(),
 	})
 	if err != nil {
 		t.Fatalf("seed member: %v", err)
 	}
-	otherMember, err := s.queries.CreateMember(ctx, sqlcgen.CreateMemberParams{
+	otherMember, err := s.fixtureWrites().CreateMember(ctx, sqlcgen.CreateMemberParams{
 		Campaignid: otherCamp, Characterid: otherPc, Addedat: dbvalue.NowISO(),
 	})
 	if err != nil {
@@ -71,11 +71,11 @@ func TestADatabaseErrorClosesTheUniquenessGate(t *testing.T) {
 
 	// A checagem de unicidade não consegue responder. Antes disto, o erro virava
 	// "pode entrar" e o jogador ganhava um segundo PC na mesma mesa.
-	if _, err := f.s.db.Exec("ALTER TABLE campaign_members RENAME TO campaign_members_fora"); err != nil {
+	if _, err := f.s.pools.Writes.Exec("ALTER TABLE campaign_members RENAME TO campaign_members_fora"); err != nil {
 		t.Fatalf("esconder a tabela: %v", err)
 	}
 	err := f.addMember(t, f.owner, f.campaignID, otherHero)
-	if _, err := f.s.db.Exec("ALTER TABLE campaign_members_fora RENAME TO campaign_members"); err != nil {
+	if _, err := f.s.pools.Writes.Exec("ALTER TABLE campaign_members_fora RENAME TO campaign_members"); err != nil {
 		t.Fatalf("devolver a tabela: %v", err)
 	}
 
@@ -97,7 +97,7 @@ func TestAFailedJoinLeavesNoOrphanSnapshot(t *testing.T) {
 	copiesBefore := copiesOf(t, f.s, hero)
 
 	// A criação do membro falha DEPOIS de o clone já ter acontecido.
-	if _, err := f.s.db.Exec("DROP TABLE campaign_members"); err != nil {
+	if _, err := f.s.pools.Writes.Exec("DROP TABLE campaign_members"); err != nil {
 		t.Fatalf("derrubar a tabela: %v", err)
 	}
 	err := f.addMember(t, f.owner, f.campaignID, hero)
@@ -139,7 +139,7 @@ func (f memberFixture) addMember(t *testing.T, caller, campaignID, characterID i
 func membersOf(t *testing.T, s *Server, campaignID int64) int {
 	t.Helper()
 	var n int
-	if err := s.db.QueryRow(`SELECT count(*) FROM campaign_members WHERE campaignId = ?`, campaignID).Scan(&n); err != nil {
+	if err := s.pools.Writes.QueryRow(`SELECT count(*) FROM campaign_members WHERE campaignId = ?`, campaignID).Scan(&n); err != nil {
 		t.Fatalf("contar membros: %v", err)
 	}
 	return n
@@ -148,7 +148,7 @@ func membersOf(t *testing.T, s *Server, campaignID int64) int {
 func copiesOf(t *testing.T, s *Server, sourceID int64) int {
 	t.Helper()
 	var n int
-	if err := s.db.QueryRow(`SELECT count(*) FROM characters WHERE sourceCharacterId = ?`, sourceID).Scan(&n); err != nil {
+	if err := s.pools.Writes.QueryRow(`SELECT count(*) FROM characters WHERE sourceCharacterId = ?`, sourceID).Scan(&n); err != nil {
 		t.Fatalf("contar cópias: %v", err)
 	}
 	return n
@@ -236,10 +236,10 @@ func TestTheCopyIsBornWithoutPlayState(t *testing.T) {
 	owner := seedUser(t, s, "dono@t20.local")
 	campaignID := seedCampaign(t, s, owner)
 	draftID := seedCharacterAtLevel(t, s, owner, "Ferida", "Guerreiro", 3, 7, 2)
-	if _, err := s.db.ExecContext(ctx, `INSERT INTO character_active_conditions (characterId, conditionId) VALUES (?, 'caido')`, draftID); err != nil {
+	if _, err := s.pools.Writes.ExecContext(ctx, `INSERT INTO character_active_conditions (characterId, conditionId) VALUES (?, 'caido')`, draftID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.db.ExecContext(ctx, `INSERT INTO active_effects (characterId, source, catalogId, scope, modifiers, createdAt)
+	if _, err := s.pools.Writes.ExecContext(ctx, `INSERT INTO active_effects (characterId, source, catalogId, scope, modifiers, createdAt)
 		VALUES (?, 'spell', 'armadura-arcana', 'scene', '[]', '2026-11-01')`, draftID); err != nil {
 		t.Fatal(err)
 	}
@@ -248,14 +248,14 @@ func TestTheCopyIsBornWithoutPlayState(t *testing.T) {
 		t.Fatalf("sentar: %v", err)
 	}
 	var copyID int64
-	if err := s.db.QueryRowContext(ctx, `SELECT id FROM characters WHERE sourceCharacterId = ?`, draftID).Scan(&copyID); err != nil {
+	if err := s.pools.Writes.QueryRowContext(ctx, `SELECT id FROM characters WHERE sourceCharacterId = ?`, draftID).Scan(&copyID); err != nil {
 		t.Fatal(err)
 	}
 	if pools := poolsOf(t, s, copyID); pools.HpCurrent != pools.HpMax || pools.MpCurrent != pools.MpMax {
 		t.Errorf("a cópia nasceu com PV %d de %d e PM %d de %d", pools.HpCurrent, pools.HpMax, pools.MpCurrent, pools.MpMax)
 	}
 	var conditions, effects int
-	if err := s.db.QueryRowContext(ctx, `SELECT (SELECT COUNT(*) FROM character_active_conditions WHERE characterId = ?),
+	if err := s.pools.Writes.QueryRowContext(ctx, `SELECT (SELECT COUNT(*) FROM character_active_conditions WHERE characterId = ?),
 		(SELECT COUNT(*) FROM active_effects WHERE characterId = ?)`,
 		copyID, copyID).Scan(&conditions, &effects); err != nil {
 		t.Fatal(err)
@@ -284,10 +284,10 @@ func TestTheCopyKeepsTheGrantedPowers(t *testing.T) {
 		t.Fatalf("sentar: %v", err)
 	}
 	var copyID int64
-	if err := s.db.QueryRowContext(ctx, `SELECT id FROM characters WHERE sourceCharacterId = ?`, draftID).Scan(&copyID); err != nil {
+	if err := s.pools.Writes.QueryRowContext(ctx, `SELECT id FROM characters WHERE sourceCharacterId = ?`, draftID).Scan(&copyID); err != nil {
 		t.Fatal(err)
 	}
-	got, err := s.queries.ListCharacterGrantedPowers(ctx, copyID)
+	got, err := s.fixtureWrites().ListCharacterGrantedPowers(ctx, copyID)
 	if err != nil {
 		t.Fatal(err)
 	}

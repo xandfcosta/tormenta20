@@ -71,7 +71,7 @@ func (l Lifecycle) Open(
 	ctx context.Context, owner int64, name, description string,
 ) (int64, error) {
 	now := dbvalue.NowISO()
-	c, err := l.gestureTx.Queries(ctx).CreateCampaign(ctx, sqlcgen.CreateCampaignParams{
+	c, err := l.gestureTx.QueriesOutsideCommand(ctx).CreateCampaign(ctx, sqlcgen.CreateCampaignParams{
 		Ownerid: owner, Name: name, Description: textOrNull(description),
 		Createdat: now, Updatedat: now,
 	})
@@ -101,7 +101,7 @@ func (l Lifecycle) Rename(
 	if _, err := l.access.OwnedCampaign(ctx, who, campaignID); err != nil {
 		return err
 	}
-	if _, err := l.gestureTx.Conn(ctx).ExecContext(ctx,
+	if _, err := l.gestureTx.ConnOutsideCommand(ctx).ExecContext(ctx,
 		"UPDATE campaigns SET name = ?, description = ?, updatedAt = ? WHERE id = ?",
 		name, nullOrText(description), dbvalue.NowISO(), campaignID,
 	); err != nil {
@@ -133,7 +133,7 @@ func (l Lifecycle) mintInvite(ctx context.Context, campaignID int64) (string, er
 	if err != nil {
 		return "", err
 	}
-	if _, err := l.gestureTx.Queries(ctx).SetInviteToken(ctx, sqlcgen.SetInviteTokenParams{
+	if _, err := l.gestureTx.QueriesOutsideCommand(ctx).SetInviteToken(ctx, sqlcgen.SetInviteTokenParams{
 		InviteToken: sql.NullString{String: token, Valid: true},
 		UpdatedAt:   dbvalue.NowISO(), ID: campaignID,
 	}); err != nil {
@@ -200,7 +200,7 @@ func (l Lifecycle) Delete(ctx context.Context, who app.Caller, campaignID int64)
 		return err
 	}
 	sessions := l.forgetSessionsInMemory(ctx, campaignID)
-	if err := l.gestureTx.Queries(ctx).DeleteCampaign(ctx, campaignID); err != nil {
+	if err := l.gestureTx.QueriesOutsideCommand(ctx).DeleteCampaign(ctx, campaignID); err != nil {
 		return fmt.Errorf("apagar a campanha %d: %w", campaignID, err)
 	}
 	// DEPOIS de apagar: quem acordar lê a ausência. As sessões saíram pela cascata, e cada uma avisa.
@@ -221,7 +221,7 @@ func (l Lifecycle) NewSession(ctx context.Context, who app.Caller, campaignID in
 	if _, err := l.access.OwnedCampaign(ctx, who, campaignID); err != nil {
 		return 0, err
 	}
-	sess, err := l.gestureTx.Queries(ctx).CreateNextSession(ctx, sqlcgen.CreateNextSessionParams{
+	sess, err := l.gestureTx.QueriesOutsideCommand(ctx).CreateNextSession(ctx, sqlcgen.CreateNextSessionParams{
 		CampaignId: campaignID, Title: textOrNull(title), Now: dbvalue.NowISO(),
 	})
 	if err != nil {

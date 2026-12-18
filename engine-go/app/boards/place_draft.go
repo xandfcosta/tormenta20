@@ -204,7 +204,7 @@ func (bs *Store) NewPlace(ctx context.Context, campaignID int64, name, terrain s
 		return board.Place{}, err
 	}
 	now := time.Now().UTC().Format(time.RFC3339)
-	row, err := bs.gestureTx.Queries(ctx).SaveCampaignPlace(ctx, sqlcgen.SaveCampaignPlaceParams{
+	row, err := bs.gestureTx.QueriesOutsideCommand(ctx).SaveCampaignPlace(ctx, sqlcgen.SaveCampaignPlaceParams{
 		Campaignid: campaignID, Name: name, State: string(blob),
 		Createdat: now, Updatedat: now,
 	})

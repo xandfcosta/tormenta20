@@ -25,7 +25,7 @@ func athleticsOf(t *testing.T, sheet engine.ComputedSheet) engine.ExpertiseBreak
 
 func withStrengthAndDexterity(t *testing.T, f sceneFixture, id, strength, dexterity int64) {
 	t.Helper()
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		"UPDATE characters SET strength = ?, dexterity = ? WHERE id = ?", strength, dexterity, id); err != nil {
 		t.Fatalf("pôr os atributos: %v", err)
 	}
@@ -38,7 +38,7 @@ func TestDexterityReplacesStrengthInAthleticsWhenItIsHigher(t *testing.T) {
 		grant func(t *testing.T, f sceneFixture, id int64)
 	}{
 		{"Pequeno e Rechonchudo, hynne", func(t *testing.T, f sceneFixture, id int64) {
-			if err := f.s.queries.CreateRace(context.Background(), sqlcgen.CreateRaceParams{Characterid: id, Race: "hynne"}); err != nil {
+			if err := f.s.fixtureWrites().CreateRace(context.Background(), sqlcgen.CreateRaceParams{Characterid: id, Race: "hynne"}); err != nil {
 				t.Fatalf("pôr a raça: %v", err)
 			}
 		}},
@@ -51,7 +51,7 @@ func TestDexterityReplacesStrengthInAthleticsWhenItIsHigher(t *testing.T) {
 			f := newSceneFixture(t)
 			id := seedCharacterAtLevel(t, f.s, f.player, "Saltador", "Guerreiro", 1, 0, 0)
 			// A LINHA DA PERÍCIA, como a criação de ficha a grava: Atletismo é de Força (p114).
-			if _, err := f.s.queries.CreateExpertise(context.Background(), sqlcgen.CreateExpertiseParams{
+			if _, err := f.s.fixtureWrites().CreateExpertise(context.Background(), sqlcgen.CreateExpertiseParams{
 				Characterid: id, Name: "Atletismo", Attribute: "strength",
 			}); err != nil {
 				t.Fatalf("pôr o Atletismo: %v", err)

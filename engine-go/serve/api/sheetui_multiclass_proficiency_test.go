@@ -20,7 +20,7 @@ func TestRestoringTheDefaultProficienciesCountsOnlyTheFirstClass(t *testing.T) {
 	}
 	f.requests(t, f.player, http.MethodPost, fmt.Sprintf("/personagens/%d/proficiencias/padrao", id), "")
 
-	row, err := f.s.queries.GetCharacter(context.Background(), id)
+	row, err := f.s.fixtureWrites().GetCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ficha: %v", err)
 	}
@@ -44,7 +44,7 @@ func TestTheSeededMulticlassGetsOnlyTheFirstClassProficiencies(t *testing.T) {
 	if err != nil {
 		t.Fatalf("semear: %v", err)
 	}
-	row, err := f.s.queries.GetCharacter(context.Background(), id)
+	row, err := f.s.fixtureWrites().GetCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ficha: %v", err)
 	}

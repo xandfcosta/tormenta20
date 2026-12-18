@@ -16,7 +16,7 @@ import (
 // tocar na natação troca o modo do movimento proposto.
 func TestTheMermanPieceSwimsWhenTheCardSaysSo(t *testing.T) {
 	f := newSceneFixture(t)
-	if err := f.s.queries.CreateRace(context.Background(), sqlcgen.CreateRaceParams{Characterid: f.charID, Race: "sereia-tritao"}); err != nil {
+	if err := f.s.fixtureWrites().CreateRace(context.Background(), sqlcgen.CreateRaceParams{Characterid: f.charID, Race: "sereia-tritao"}); err != nil {
 		t.Fatalf("pôr a raça: %v", err)
 	}
 	restartStartedTimelineOf(t, f.s, f.charID)
@@ -76,7 +76,7 @@ func TestTheWalkingPieceHasNoMoveModeChoice(t *testing.T) {
 // avisa depois do commit, e esse aviso também mede a peça de novo.
 func TestTheSylphPieceLosesItsFlightWhenTheUpkeepIsNotPaid(t *testing.T) {
 	f := newSceneFixture(t)
-	if err := f.s.queries.CreateRace(context.Background(), sqlcgen.CreateRaceParams{Characterid: f.charID, Race: "silfide"}); err != nil {
+	if err := f.s.fixtureWrites().CreateRace(context.Background(), sqlcgen.CreateRaceParams{Characterid: f.charID, Race: "silfide"}); err != nil {
 		t.Fatalf("pôr a raça: %v", err)
 	}
 	restartStartedTimelineOf(t, f.s, f.charID)

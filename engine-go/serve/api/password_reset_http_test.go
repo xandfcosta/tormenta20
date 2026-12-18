@@ -32,7 +32,7 @@ func trocaASenha(t *testing.T, s *Server, token, password string) bool {
 
 func passwordOf(t *testing.T, s *Server, UserID int64) string {
 	t.Helper()
-	user, err := s.queries.GetUserByID(context.Background(), UserID)
+	user, err := s.fixtureWrites().GetUserByID(context.Background(), UserID)
 	if err != nil {
 		t.Fatalf("carregar usuário: %v", err)
 	}

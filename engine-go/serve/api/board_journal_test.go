@@ -19,7 +19,7 @@ import (
 // replayedTab refaz uma aba pela linha do tempo dela, e diz se ela continua aberta.
 func replayedTab(t *testing.T, f sceneFixture, boardID string) (*board.BoardState, bool) {
 	t.Helper()
-	recorded, err := journal.TimelineOf(context.Background(), f.s.queries, journal.BoardTimeline(f.sessionID, boardID))
+	recorded, err := journal.TimelineOf(context.Background(), f.s.fixtureWrites(), journal.BoardTimeline(f.sessionID, boardID))
 	if err != nil {
 		t.Fatalf("ler a linha do tempo da aba %s: %v", boardID, err)
 	}
@@ -72,7 +72,7 @@ func TestTheSessionAndItsTabsShareOneTimelineInGestureOrder(t *testing.T) {
 			got, replayed.Seq, want, moved.Seq)
 	}
 
-	rows, err := f.s.db.Query(`SELECT kind, payload FROM facts WHERE sessionId = ? ORDER BY id`, f.sessionID)
+	rows, err := f.s.pools.Writes.Query(`SELECT kind, payload FROM facts WHERE sessionId = ? ORDER BY id`, f.sessionID)
 	if err != nil {
 		t.Fatalf("ler a linha única da sessão: %v", err)
 	}

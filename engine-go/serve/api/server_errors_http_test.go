@@ -30,7 +30,7 @@ func TestACampaignThatFailsToOpenLogsTheCause(t *testing.T) {
 			var logged bytes.Buffer
 			s.log = slog.New(slog.NewJSONHandler(&logged, nil))
 			owner := seedUser(t, s, "mestre-do-log@t20.local")
-			user, err := s.queries.GetUserByID(t.Context(), owner)
+			user, err := s.fixtureWrites().GetUserByID(t.Context(), owner)
 			if err != nil {
 				t.Fatalf("ler o usuário %d: %v", owner, err)
 			}
@@ -38,7 +38,7 @@ func TestACampaignThatFailsToOpenLogsTheCause(t *testing.T) {
 			if err != nil {
 				t.Fatalf("assinar a sessão: %v", err)
 			}
-			if _, err := s.db.Exec("DROP TABLE campaigns"); err != nil {
+			if _, err := s.pools.Writes.Exec("DROP TABLE campaigns"); err != nil {
 				t.Fatalf("derrubar a tabela das campanhas: %v", err)
 			}
 

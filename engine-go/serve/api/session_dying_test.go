@@ -12,7 +12,7 @@ import (
 // conditionsOf lê as condições ligadas na ficha, em ordem, para comparar.
 func conditionsOf(t *testing.T, s *Server, charID int64) []string {
 	t.Helper()
-	got, err := s.queries.ListCharacterActiveConditions(context.Background(), charID)
+	got, err := s.fixtureWrites().ListCharacterActiveConditions(context.Background(), charID)
 	if err != nil {
 		t.Fatalf("ler as condições da ficha %d: %v", charID, err)
 	}

@@ -2,13 +2,13 @@ package session
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
 
 	"t20engine/domain/live"
+	"t20engine/infra/db"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/events"
 	"t20engine/infra/journal"
@@ -16,11 +16,11 @@ import (
 
 // journaledStore monta o store da sessão sobre um banco de verdade, com a
 // sessão já gravada ANTES do diário: é dela que a gênese preguiçosa parte.
-func journaledStore(t *testing.T) (*Store, *sql.DB, *sqlcgen.Queries, int64, int64) {
+func journaledStore(t *testing.T) (*Store, db.Pools, *sqlcgen.Queries, int64, int64) {
 	t.Helper()
 	database, queries, sessionID := benchWithASession(t)
 	var ownerID int64
-	if err := database.QueryRow(`SELECT id FROM users LIMIT 1`).Scan(&ownerID); err != nil {
+	if err := database.Writes.QueryRow(`SELECT id FROM users LIMIT 1`).Scan(&ownerID); err != nil {
 		t.Fatalf("ler o dono da mesa: %v", err)
 	}
 	before := live.EmptyRuntimeState()
@@ -31,7 +31,7 @@ func journaledStore(t *testing.T) (*Store, *sql.DB, *sqlcgen.Queries, int64, int
 	sceneOpenedIn(before, live.SceneAction)
 	before.Round, before.TurnIndex = 2, 1
 	storeSessionAsIs(t, queries, sessionID, before)
-	gestureTx := journal.NewGestureTx(database, queries)
+	gestureTx := journal.NewGestureTx(database)
 	snapshots := NewSnapshots(gestureTx)
 	drawn := 0
 	newID := func() string { drawn++; return "sorteado-" + string(rune('0'+drawn)) }
@@ -40,7 +40,7 @@ func journaledStore(t *testing.T) (*Store, *sql.DB, *sqlcgen.Queries, int64, int
 
 // OS GESTOS DA FILA DEIXAM UMA LINHA DO TEMPO QUE REFAZ A SESSÃO GRAVADA.
 func TestTheQueueGesturesLeaveATimelineThatReplaysToTheStoredSession(t *testing.T) {
-	store, database, queries, sessionID, ownerID := journaledStore(t)
+	store, database, _, sessionID, ownerID := journaledStore(t)
 	ctx := journal.WithActor(t.Context(), ownerID)
 
 	hp := int64(3)
@@ -72,7 +72,7 @@ func TestTheQueueGesturesLeaveATimelineThatReplaysToTheStoredSession(t *testing.
 		}
 	}
 
-	kinds := timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database, queries), sessionID, ownerID)
+	kinds := timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database), sessionID, ownerID)
 	wantKinds := "session-genesis, entry-joined, entry-patched, entry-joined, entry-patched, entry-left"
 	if got := strings.Join(kinds, ", "); got != wantKinds {
 		t.Fatalf("a linha do tempo tem %s, e os cinco gestos sobre uma sessão de antes do diário deixam %s", got, wantKinds)
@@ -87,7 +87,7 @@ func TestAGestureThatChangesNothingWritesNothing(t *testing.T) {
 	if _, err := store.EndScene(ctx, sessionID); err != nil {
 		t.Fatalf("o primeiro gesto, que abre o diário: %v", err)
 	}
-	if _, err := database.Exec(`UPDATE sessions SET updatedAt = 'marca' WHERE id = ?`, sessionID); err != nil {
+	if _, err := database.Writes.Exec(`UPDATE sessions SET updatedAt = 'marca' WHERE id = ?`, sessionID); err != nil {
 		t.Fatalf("marcar a sessão: %v", err)
 	}
 	before, _ := journal.TimelineOf(ctx, queries, journal.SessionTimeline(sessionID))
@@ -102,7 +102,7 @@ func TestAGestureThatChangesNothingWritesNothing(t *testing.T) {
 		t.Errorf("o gesto sem mudança deixou %d fatos no diário", len(after)-len(before))
 	}
 	var updatedAt string
-	if err := database.QueryRow(`SELECT updatedAt FROM sessions WHERE id = ?`, sessionID).Scan(&updatedAt); err != nil {
+	if err := database.Writes.QueryRow(`SELECT updatedAt FROM sessions WHERE id = ?`, sessionID).Scan(&updatedAt); err != nil {
 		t.Fatalf("ler a sessão: %v", err)
 	}
 	if updatedAt != "marca" {
@@ -119,7 +119,7 @@ func TestADecidedFactThatChangesNothingWritesNothing(t *testing.T) {
 	if _, err := store.UpdateInitiativeEntry(ctx, sessionID, "b", live.EntryPatch{HpCurrent: &hp}); err != nil {
 		t.Fatalf("o primeiro remendo, que abre o diário: %v", err)
 	}
-	if _, err := database.Exec(`UPDATE sessions SET updatedAt = 'marca' WHERE id = ?`, sessionID); err != nil {
+	if _, err := database.Writes.Exec(`UPDATE sessions SET updatedAt = 'marca' WHERE id = ?`, sessionID); err != nil {
 		t.Fatalf("marcar a sessão: %v", err)
 	}
 	before, _ := journal.TimelineOf(ctx, queries, journal.SessionTimeline(sessionID))
@@ -133,7 +133,7 @@ func TestADecidedFactThatChangesNothingWritesNothing(t *testing.T) {
 		t.Errorf("o remendo igual deixou %d fatos no diário", len(after)-len(before))
 	}
 	var updatedAt string
-	if err := database.QueryRow(`SELECT updatedAt FROM sessions WHERE id = ?`, sessionID).Scan(&updatedAt); err != nil {
+	if err := database.Writes.QueryRow(`SELECT updatedAt FROM sessions WHERE id = ?`, sessionID).Scan(&updatedAt); err != nil {
 		t.Fatalf("ler a sessão: %v", err)
 	}
 	if updatedAt != "marca" {
@@ -205,11 +205,11 @@ func TestTheFactAndTheProjectionAreWrittenTogetherOrNotAtAll(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			store, database, queries, sessionID, ownerID := journaledStore(t)
 			ctx := journal.WithActor(context.Background(), ownerID)
-			before, err := NewSnapshots(journal.NewGestureTx(database, queries)).Read(ctx, sessionID)
+			before, err := NewSnapshots(journal.NewGestureTx(database)).Read(ctx, sessionID)
 			if err != nil {
 				t.Fatalf("ler a sessão: %v", err)
 			}
-			if _, err := database.Exec(c.refusal); err != nil {
+			if _, err := database.Writes.Exec(c.refusal); err != nil {
 				t.Fatalf("armar a recusa: %v", err)
 			}
 
@@ -225,7 +225,7 @@ func TestTheFactAndTheProjectionAreWrittenTogetherOrNotAtAll(t *testing.T) {
 			if len(recorded) != 0 {
 				t.Errorf("ficaram %d fatos no diário de um gesto que não aconteceu", len(recorded))
 			}
-			after, err := NewSnapshots(journal.NewGestureTx(database, queries)).Read(ctx, sessionID)
+			after, err := NewSnapshots(journal.NewGestureTx(database)).Read(ctx, sessionID)
 			if err != nil {
 				t.Fatalf("ler a sessão: %v", err)
 			}

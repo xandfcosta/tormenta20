@@ -51,7 +51,7 @@ func TestShoutingOrdersPaysUpToTheCharisma(t *testing.T) {
 	f := newSceneFixture(t)
 	id := seedCharacterAtLevel(t, f.s, f.player, "Generala", "Nobre", 4, 0, 0)
 	seedMember(t, f.s, f.campaignID, id)
-	if _, err := f.s.db.ExecContext(context.Background(), "UPDATE characters SET charisma = 3 WHERE id = ?", id); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE characters SET charisma = 3 WHERE id = ?", id); err != nil {
 		t.Fatal(err)
 	}
 	restartStartedTimelineOf(t, f.s, id)

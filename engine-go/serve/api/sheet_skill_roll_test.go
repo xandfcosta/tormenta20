@@ -35,7 +35,7 @@ import (
 func umaMesaAoVivo(t *testing.T) sceneFixture {
 	t.Helper()
 	f := newSceneFixture(t)
-	if _, err := f.s.queries.StartSessionFresh(context.Background(), sqlcgen.StartSessionFreshParams{
+	if _, err := f.s.fixtureWrites().StartSessionFresh(context.Background(), sqlcgen.StartSessionFreshParams{
 		StartedAt: sql.NullString{String: dbvalue.NowISO(), Valid: true},
 		UpdatedAt: dbvalue.NowISO(), ID: f.sessionID,
 	}); err != nil {
@@ -222,7 +222,7 @@ func TestTheRolledTestReachesTheTableWhenTheMembershipIdIsNotTheCampaignId(t *te
 	segunda := seedCampaign(t, f.s, f.gm)
 	aoVivo := seedSession(t, f.s, segunda)
 	seedMember(t, f.s, segunda, f.charID)
-	if _, err := f.s.queries.StartSessionFresh(context.Background(), sqlcgen.StartSessionFreshParams{
+	if _, err := f.s.fixtureWrites().StartSessionFresh(context.Background(), sqlcgen.StartSessionFreshParams{
 		StartedAt: sql.NullString{String: dbvalue.NowISO(), Valid: true},
 		UpdatedAt: dbvalue.NowISO(), ID: aoVivo,
 	}); err != nil {
@@ -231,7 +231,7 @@ func TestTheRolledTestReachesTheTableWhenTheMembershipIdIsNotTheCampaignId(t *te
 
 	// O CONTROLE: se os dois ids coincidirem, ler o campo errado dá o número
 	// certo e o caso não mede nada — que é exatamente o que acontecia antes.
-	linhas, err := f.s.queries.ListCampaignsForCharacter(context.Background(), f.charID)
+	linhas, err := f.s.fixtureWrites().ListCampaignsForCharacter(context.Background(), f.charID)
 	if err != nil {
 		t.Fatalf("listar as campanhas do personagem: %v", err)
 	}

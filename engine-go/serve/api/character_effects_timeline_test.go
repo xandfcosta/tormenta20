@@ -52,7 +52,7 @@ func TestTheActiveEffectsChangeWithAFactAndTheEndedPresenceDismounts(t *testing.
 	inGesture("encerrar a montaria", func(ctx context.Context) error {
 		return sheet.EndEffects(ctx, inTx(ctx), f.charID, presence.ID)
 	})
-	if mounts, err := f.s.queries.GetCharacterMount(t.Context(), f.charID); err != nil || len(mounts) != 0 {
+	if mounts, err := f.s.fixtureWrites().GetCharacterMount(t.Context(), f.charID); err != nil || len(mounts) != 0 {
 		t.Fatalf("encerrar o efeito da montaria deixou o personagem montado em %v (%v)", mounts, err)
 	}
 	inGesture("a sustentação acaba", func(ctx context.Context) error {
@@ -122,7 +122,7 @@ func TestTheEffectDecidersRefuseAnotherSheetsEffectAndSkipTheGoneOne(t *testing.
 		}
 	}
 
-	if left, err := f.s.queries.ListActiveEffectsByCharacter(t.Context(), other); err != nil || len(left) != 1 {
+	if left, err := f.s.fixtureWrites().ListActiveEffectsByCharacter(t.Context(), other); err != nil || len(left) != 1 {
 		t.Fatalf("o efeito da outra ficha devia ficar: %v (%v)", left, err)
 	}
 	kinds := characterTimelineReplaysToTheStoredSheet(t, f, func(int64, string) {})

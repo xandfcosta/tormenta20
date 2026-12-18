@@ -20,7 +20,7 @@ import (
 
 func seedConsumable(t *testing.T, s *Server, charID int64, catalogID, name string, qty int64) int64 {
 	t.Helper()
-	it, err := s.queries.CreateItem(context.Background(), sqlcgen.CreateItemParams{
+	it, err := s.fixtureWrites().CreateItem(context.Background(), sqlcgen.CreateItemParams{
 		Characterid: charID, Catalogid: sql.NullString{String: catalogID, Valid: true},
 		Name: name, Quantity: qty, Slots: 0.5, Improvements: "[]", Createdat: dbvalue.NowISO(),
 	})
@@ -42,7 +42,7 @@ func seedConsumable(t *testing.T, s *Server, charID int64, catalogID, name strin
 // falso só para entregá-lo era o sintoma que a ALE-347 veio tirar.
 func consumeItem(t *testing.T, s *Server, charID, itemID int64, pv, pm *int64) (character.ConsumedItem, error) {
 	t.Helper()
-	row, err := s.queries.GetCharacter(context.Background(), charID)
+	row, err := s.fixtureWrites().GetCharacter(context.Background(), charID)
 	if err != nil {
 		t.Fatalf("ler personagem %d: %v", charID, err)
 	}
@@ -51,7 +51,7 @@ func consumeItem(t *testing.T, s *Server, charID, itemID int64, pv, pm *int64) (
 
 func itemQuantity(t *testing.T, s *Server, itemID int64) (int64, bool) {
 	t.Helper()
-	row, err := s.queries.GetItem(context.Background(), itemID)
+	row, err := s.fixtureWrites().GetItem(context.Background(), itemID)
 	if err == sql.ErrNoRows {
 		return 0, false
 	}

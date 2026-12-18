@@ -103,7 +103,7 @@ func TestTheConditionListAsksWhoCanReceiveWhatEnters(t *testing.T) {
 func TestMarkingAConditionStampsTheSheet(t *testing.T) {
 	f := newSceneFixture(t)
 	const old = "2020-01-01T00:00:00.000Z"
-	if _, err := f.s.db.ExecContext(t.Context(), "UPDATE characters SET updatedAt = ? WHERE id = ?", old, f.charID); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(t.Context(), "UPDATE characters SET updatedAt = ? WHERE id = ?", old, f.charID); err != nil {
 		t.Fatal(err)
 	}
 	if rec := f.requests(t, f.player, http.MethodPost,
@@ -111,7 +111,7 @@ func TestMarkingAConditionStampsTheSheet(t *testing.T) {
 		t.Fatalf("marcar pela ficha deu %d", rec.Code)
 	}
 	var stamp string
-	if err := f.s.db.QueryRowContext(t.Context(), "SELECT updatedAt FROM characters WHERE id = ?", f.charID).Scan(&stamp); err != nil {
+	if err := f.s.pools.Writes.QueryRowContext(t.Context(), "SELECT updatedAt FROM characters WHERE id = ?", f.charID).Scan(&stamp); err != nil {
 		t.Fatal(err)
 	}
 	if stamp == old {

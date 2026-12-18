@@ -41,7 +41,7 @@ func castWith(t *testing.T, f sceneFixture, spellID, signals string) (string, in
 
 func inTheGrimoire(t *testing.T, f sceneFixture, spellID string) bool {
 	t.Helper()
-	known, err := f.s.queries.ListSpellsByCharacter(context.Background(), f.charID)
+	known, err := f.s.fixtureWrites().ListSpellsByCharacter(context.Background(), f.charID)
 	if err != nil {
 		t.Fatalf("ler o grimório: %v", err)
 	}

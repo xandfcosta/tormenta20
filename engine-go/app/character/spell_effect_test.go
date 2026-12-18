@@ -21,12 +21,12 @@ func TestMain(m *testing.M) { os.Exit(testdb.Run(m)) }
 // fato do efeito só se grava dentro de um.
 func sheetWithoutEffects(t *testing.T) (*sqlcgen.Queries, journal.GestureTx, int64) {
 	t.Helper()
-	database, err := db.Open(testdb.Fresh(t))
+	pools, err := db.OpenPools(testdb.Fresh(t))
 	if err != nil {
 		t.Fatalf("abrir o banco: %v", err)
 	}
-	t.Cleanup(func() { _ = database.Close() })
-	q := sqlcgen.New(database)
+	t.Cleanup(func() { _ = pools.Close() })
+	q := sqlcgen.New(pools.Writes)
 	now := dbvalue.NowISO()
 	owner, err := q.CreateUser(t.Context(), sqlcgen.CreateUserParams{
 		Email: "efeito@t20.local", Passwordhash: "x", Createdat: now, Updatedat: now,
@@ -42,7 +42,7 @@ func sheetWithoutEffects(t *testing.T) (*sqlcgen.Queries, journal.GestureTx, int
 	if err != nil {
 		t.Fatalf("criar a ficha: %v", err)
 	}
-	gestureTx := journal.NewGestureTx(database, q)
+	gestureTx := journal.NewGestureTx(pools)
 	// A ficha criada crua é a de antes do diário: ela ganha a gênese, como o boot a grava.
 	if err := gestureTx.Do(t.Context(), "gravar a gênese", func(ctx context.Context) error {
 		return sheet.RecordGenesis(ctx, gestureTx.Queries(ctx), id)

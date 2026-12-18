@@ -98,13 +98,13 @@ func TestTheTitleSavesAndMayStayBlank(t *testing.T) {
 	ctx := context.Background()
 
 	f.requests(t, f.gm, http.MethodPatch, f.tableUrl(), `{"session_title":"A cripta do rio"}`)
-	sess, _ := f.s.queries.GetSession(ctx, f.sessionID)
+	sess, _ := f.s.fixtureWrites().GetSession(ctx, f.sessionID)
 	if !sess.Title.Valid || sess.Title.String != "A cripta do rio" {
 		t.Fatalf("o título não foi salvo: %+v", sess.Title)
 	}
 
 	f.requests(t, f.gm, http.MethodPatch, f.tableUrl(), `{"session_title":"   "}`)
-	sess, _ = f.s.queries.GetSession(ctx, f.sessionID)
+	sess, _ = f.s.fixtureWrites().GetSession(ctx, f.sessionID)
 	if sess.Title.Valid && strings.TrimSpace(sess.Title.String) != "" {
 		t.Errorf("o título em branco não virou nulo: %+v", sess.Title)
 	}
@@ -160,7 +160,7 @@ func TestDeletingErasesAndSendsTheGmToTheCampaign(t *testing.T) {
 	if !strings.Contains(rec.Body.String(), destination) {
 		t.Errorf("a resposta não manda o mestre para %q:\n%s", destination, rec.Body.String())
 	}
-	if _, err := f.s.queries.GetSession(ctx, f.sessionID); err == nil {
+	if _, err := f.s.fixtureWrites().GetSession(ctx, f.sessionID); err == nil {
 		t.Error("a sessão continua no banco depois de excluída")
 	}
 }

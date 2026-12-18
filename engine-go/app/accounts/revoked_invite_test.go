@@ -23,13 +23,13 @@ func TestMain(m *testing.M) { os.Exit(testdb.Run(m)) }
 // transação").
 func TestAnInviteRevokedDuringTheSignUpBarsTheAccount(t *testing.T) {
 	ctx := context.Background()
-	database, err := db.Open(testdb.Fresh(t))
+	pools, err := db.OpenPools(testdb.Fresh(t))
 	if err != nil {
 		t.Fatalf("abrir o banco: %v", err)
 	}
-	t.Cleanup(func() { _ = database.Close() })
-	q := sqlcgen.New(database)
-	gate := NewGate(journal.NewGestureTx(database, q), config.Config{})
+	t.Cleanup(func() { _ = pools.Close() })
+	q := sqlcgen.New(pools.Writes)
+	gate := NewGate(journal.NewGestureTx(pools), config.Config{})
 
 	now := dbvalue.NowISO()
 	master, err := q.CreateUser(ctx, sqlcgen.CreateUserParams{

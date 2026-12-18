@@ -13,7 +13,7 @@ import (
 
 func madeByOwner(t *testing.T, f sceneFixture, item int64) bool {
 	t.Helper()
-	ids, err := f.s.queries.ItemsMadeByOwnerOfCharacter(context.Background(), f.charID)
+	ids, err := f.s.fixtureWrites().ItemsMadeByOwnerOfCharacter(context.Background(), f.charID)
 	if err != nil {
 		t.Fatalf("ler as marcas: %v", err)
 	}

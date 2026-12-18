@@ -140,7 +140,7 @@ func TestTheWildShapeEndsWhenTheDruidIsPetrified(t *testing.T) {
 // valendo na ficha.
 func inTheWildShape(t *testing.T, f sceneFixture, id int64) bool {
 	t.Helper()
-	rows, err := f.s.queries.GetCharacterWildShape(t.Context(), id)
+	rows, err := f.s.fixtureWrites().GetCharacterWildShape(t.Context(), id)
 	if err != nil {
 		t.Fatalf("ler a forma de %d: %v", id, err)
 	}

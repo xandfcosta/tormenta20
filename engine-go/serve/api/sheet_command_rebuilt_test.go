@@ -19,7 +19,7 @@ func TestTheStanceSwapDropsTheSiblingTheTimelineHasStanding(t *testing.T) {
 	if refused := assumes(t, f, knight, "class.cavaleiro.postura-muralha-intransponivel"); refused != "" {
 		t.Fatalf("assumir a Muralha: %s", refused)
 	}
-	if _, err := f.s.db.Exec(`DELETE FROM character_stances WHERE characterId = ?`, knight); err != nil {
+	if _, err := f.s.pools.Writes.Exec(`DELETE FROM character_stances WHERE characterId = ?`, knight); err != nil {
 		t.Fatalf("estragar a tabela: %v", err)
 	}
 
@@ -27,7 +27,7 @@ func TestTheStanceSwapDropsTheSiblingTheTimelineHasStanding(t *testing.T) {
 		t.Fatalf("assumir a Torre: %s", refused)
 	}
 
-	rebuilt, err := sheet.LoadRebuilt(context.Background(), f.s.queries, f.s.catalogs, knight)
+	rebuilt, err := sheet.LoadRebuilt(context.Background(), f.s.fixtureWrites(), f.s.catalogs, knight)
 	if err != nil {
 		t.Fatalf("refazer a ficha: %v", err)
 	}
@@ -49,7 +49,7 @@ func TestTheStanceSwapDropsTheSiblingTheTimelineHasStanding(t *testing.T) {
 func TestAFailedStanceGrantUndoesTheWholeEntry(t *testing.T) {
 	f, id := barbaro(t, 5)
 	choiceCom(t, f, id, `["class.barbaro.alma-de-bronze"]`, `[]`)
-	if _, err := f.s.db.Exec(`CREATE TRIGGER refuse_bronze_soul BEFORE INSERT ON active_effects
+	if _, err := f.s.pools.Writes.Exec(`CREATE TRIGGER refuse_bronze_soul BEFORE INSERT ON active_effects
 		WHEN NEW.catalogId = 'class.barbaro.alma-de-bronze'
 		BEGIN SELECT RAISE(ABORT, 'a reserva da Alma de Bronze não grava'); END`); err != nil {
 		t.Fatalf("armar a falha: %v", err)
@@ -63,7 +63,7 @@ func TestAFailedStanceGrantUndoesTheWholeEntry(t *testing.T) {
 	if after := pm(t, f, id); after != before {
 		t.Errorf("o PM foi de %d para %d: a cobrança sobreviveu à concessão que falhou", before, after)
 	}
-	rebuilt, err := sheet.LoadRebuilt(context.Background(), f.s.queries, f.s.catalogs, id)
+	rebuilt, err := sheet.LoadRebuilt(context.Background(), f.s.fixtureWrites(), f.s.catalogs, id)
 	if err != nil {
 		t.Fatalf("refazer a ficha: %v", err)
 	}

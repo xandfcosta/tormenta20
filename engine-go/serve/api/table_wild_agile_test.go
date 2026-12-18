@@ -21,11 +21,11 @@ func druidShapedOnTurn(t *testing.T, form string) (sceneFixture, int64, string) 
 	f, id, goblin := barbarianOnTurn(t)
 	seedClasse(t, f.s, id, "Druida", 1)
 	seedPowerChoices(t, f.s, id, `["class.druida.forma-selvagem"]`, "{}")
-	if _, err := f.s.db.ExecContext(t.Context(), "DELETE FROM character_items WHERE characterId = ?", id); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(t.Context(), "DELETE FROM character_items WHERE characterId = ?", id); err != nil {
 		t.Fatalf("limpar as mãos: %v", err)
 	}
 	if form != "" {
-		if _, err := f.s.db.ExecContext(t.Context(),
+		if _, err := f.s.pools.Writes.ExecContext(t.Context(),
 			"INSERT INTO character_wild_shape (characterId, form, tier, damageType, movement, pmPaid) VALUES (?, ?, 'normal', 'corte', '', 3)",
 			id, form); err != nil {
 			t.Fatalf("pôr o druida na forma %s: %v", form, err)

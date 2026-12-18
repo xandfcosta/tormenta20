@@ -15,10 +15,10 @@ import (
 func TestTheBootRecordsTheSheetAMigrationLeft(t *testing.T) {
 	f := newSceneFixture(t)
 	ctx := context.Background()
-	if _, err := f.s.db.ExecContext(ctx, `UPDATE characters SET tibar = 321 WHERE id = ?`, f.charID); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(ctx, `UPDATE characters SET tibar = 321 WHERE id = ?`, f.charID); err != nil {
 		t.Fatalf("simular a migração: %v", err)
 	}
-	if _, err := f.s.db.ExecContext(ctx,
+	if _, err := f.s.pools.Writes.ExecContext(ctx,
 		`INSERT INTO pending_character_migrations (characterId) VALUES (?)`, f.charID); err != nil {
 		t.Fatalf("marcar a ficha migrada: %v", err)
 	}
@@ -42,7 +42,7 @@ func TestTheBootRecordsTheSheetAMigrationLeft(t *testing.T) {
 		t.Errorf("a linha do tempo não ganhou a migração: %v", kinds)
 	}
 	var marks int
-	if err := f.s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM pending_character_migrations`).Scan(&marks); err != nil {
+	if err := f.s.pools.Writes.QueryRowContext(ctx, `SELECT COUNT(*) FROM pending_character_migrations`).Scan(&marks); err != nil {
 		t.Fatal(err)
 	}
 	if marks != 0 {

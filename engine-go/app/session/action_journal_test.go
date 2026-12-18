@@ -11,7 +11,7 @@ import (
 // OS GESTOS DA AÇÃO DEIXAM UM FATO POR DECISÃO: o que sobrou do turno, a marca de uma vez por rodada, em quem a
 // vez mirou, o movimento a mais. O gasto que não tira nada (a ação livre) não grava nada.
 func TestTheActionGesturesLeaveOneFactPerDecisionThatReplaysToTheStoredSession(t *testing.T) {
-	store, database, queries, sessionID, ownerID := journaledStore(t)
+	store, database, _, sessionID, ownerID := journaledStore(t)
 	ctx := journal.WithActor(t.Context(), ownerID)
 
 	// A vez é do Ogro (linha b); o Kael (linha a, personagem 1) mira quando a vez volta a ele.
@@ -31,7 +31,7 @@ func TestTheActionGesturesLeaveOneFactPerDecisionThatReplaysToTheStoredSession(t
 		}
 	}
 
-	kinds := timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database, queries), sessionID, ownerID)
+	kinds := timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database), sessionID, ownerID)
 	want := strings.Join([]string{
 		"session-genesis", "turn-actions-spent",
 		"turn-passed",

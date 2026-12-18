@@ -18,7 +18,7 @@ import (
 func postaFolhaNova(t *testing.T, s *Server, userID int64, name, description string) *httptest.ResponseRecorder {
 	t.Helper()
 	form := url.Values{"name": {name}, "description": {description}}
-	u, err := s.queries.GetUserByID(t.Context(), userID)
+	u, err := s.fixtureWrites().GetUserByID(t.Context(), userID)
 	if err != nil {
 		t.Fatalf("usuário: %v", err)
 	}
@@ -76,7 +76,7 @@ func TestOpeningACampaignLandsOnItWithACleanHistoryView(t *testing.T) {
 	}
 
 	// E ela existe de verdade, com o nome aparado.
-	list, err := s.queries.ListCampaignsForUser(t.Context(), owner)
+	list, err := s.fixtureWrites().ListCampaignsForUser(t.Context(), owner)
 	if err != nil {
 		t.Fatalf("listar: %v", err)
 	}

@@ -42,7 +42,7 @@ func barbarianWithMpSpent(t *testing.T, level, pmSpent int64) (sceneFixture, int
 func classCharacterWithMpSpent(t *testing.T, class string, level, pmSpent int64) (sceneFixture, int64) {
 	t.Helper()
 	f := newSceneFixture(t)
-	id, err := f.s.queries.CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
+	id, err := f.s.fixtureWrites().CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
 		OwnerId: f.player, Name: "Furioso", Origin: "batedor", Level: level,
 		Strength: 4, Dexterity: 2, Constitution: 3, Intelligence: 0, Wisdom: 1, Charisma: 0,
 		Size: "Médio", Displacement: 9,
@@ -121,7 +121,7 @@ func TestTheCollectionJoinsTheProvenances(t *testing.T) {
 
 func choiceCom(t *testing.T, f sceneFixture, id int64, powers, origin string) {
 	t.Helper()
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		"UPDATE characters SET originChoices = ? WHERE id = ?", origin, id,
 	); err != nil {
 		t.Fatalf("semear as escolhas: %v", err)
@@ -245,7 +245,7 @@ func rowTitles(rows []actionRowOnScreen) []string {
 
 func devoteOf(t *testing.T, f sceneFixture, id int64, god, power string) {
 	t.Helper()
-	if _, err := f.s.db.ExecContext(context.Background(), "UPDATE characters SET god = ? WHERE id = ?", god, id); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE characters SET god = ? WHERE id = ?", god, id); err != nil {
 		t.Fatalf("semear a devoção: %v", err)
 	}
 	grantPowers(t, f, id, power)
@@ -350,7 +350,7 @@ func TestEnteringTheStanceChargesTheStepsAndRecordsThePayment(t *testing.T) {
 		t.Errorf("a entrada cobrou %d PM (%d → %d), quer 4: 2 de base + 2 degraus de 1",
 			before-after, before, after)
 	}
-	stances, err := f.s.queries.ListCharacterStances(context.Background(), id)
+	stances, err := f.s.fixtureWrites().ListCharacterStances(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler as posturas: %v", err)
 	}
@@ -401,7 +401,7 @@ func TestNobodyEntersAStanceThatIsNotTheirs(t *testing.T) {
 	if after := pm(t, f, id); after != before {
 		t.Errorf("a recusa cobrou assim mesmo: %d → %d", before, after)
 	}
-	stances, err := f.s.queries.ListCharacterStances(context.Background(), id)
+	stances, err := f.s.fixtureWrites().ListCharacterStances(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler as posturas: %v", err)
 	}
@@ -434,7 +434,7 @@ func TestNobodyUsesAPowerThatIsNotTheirs(t *testing.T) {
 	if after := pm(t, f, id); after != before {
 		t.Errorf("a recusa cobrou assim mesmo: %d → %d", before, after)
 	}
-	uses, err := f.s.queries.ListCharacterPowerUses(context.Background(), id)
+	uses, err := f.s.fixtureWrites().ListCharacterPowerUses(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler os usos: %v", err)
 	}
@@ -483,14 +483,14 @@ func TestWithoutMpNeitherThePowerNorTheStanceGoesThrough(t *testing.T) {
 	if pm := pm(t, f, id); pm != 0 {
 		t.Errorf("o PM saiu do zero: %d", pm)
 	}
-	uses, err := f.s.queries.ListCharacterPowerUses(context.Background(), id)
+	uses, err := f.s.fixtureWrites().ListCharacterPowerUses(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler os usos: %v", err)
 	}
 	if len(uses) != 0 {
 		t.Errorf("a recusa somou um uso assim mesmo: %+v", uses)
 	}
-	stances, err := f.s.queries.ListCharacterStances(context.Background(), id)
+	stances, err := f.s.fixtureWrites().ListCharacterStances(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler as posturas: %v", err)
 	}
@@ -514,7 +514,7 @@ func TestEndingTheStanceGivesNoMpBack(t *testing.T) {
 	if after := pm(t, f, id); after != before {
 		t.Errorf("encerrar devolveu PM: %d → %d", before, after)
 	}
-	stances, err := f.s.queries.ListCharacterStances(context.Background(), id)
+	stances, err := f.s.fixtureWrites().ListCharacterStances(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler as posturas: %v", err)
 	}
@@ -536,7 +536,7 @@ func TestUsingChargesTheMpAndCountsTheUse(t *testing.T) {
 	if before-after != 1 {
 		t.Errorf("o uso cobrou %d PM (%d → %d), quer 1", before-after, before, after)
 	}
-	uses, err := f.s.queries.ListCharacterPowerUses(context.Background(), id)
+	uses, err := f.s.fixtureWrites().ListCharacterPowerUses(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler os usos: %v", err)
 	}
@@ -627,7 +627,7 @@ func TestTheStanceGrantSkipsWhoNeverChoseThePower(t *testing.T) {
 		t.Fatalf("a Fúria cobrou %d PM (%d → %d), e a base dela é 2: sem a cobrança "+
 			"este caso não testemunha postura nenhuma", before-after, before, after)
 	}
-	stances, err := f.s.queries.ListCharacterStances(context.Background(), id)
+	stances, err := f.s.fixtureWrites().ListCharacterStances(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler as posturas: %v", err)
 	}
@@ -641,7 +641,7 @@ func TestTheStanceGrantSkipsWhoNeverChoseThePower(t *testing.T) {
 
 func effects(t *testing.T, f sceneFixture, id int64) map[string]bool {
 	t.Helper()
-	rows, err := f.s.queries.ListActiveEffectsByCharacter(context.Background(), id)
+	rows, err := f.s.fixtureWrites().ListActiveEffectsByCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler os efeitos: %v", err)
 	}
@@ -849,7 +849,7 @@ func TestTheEndOfTheSceneTakesTheWholeStance(t *testing.T) {
 		t.Fatalf("expirar a cena respondeu %d: %v", status, err)
 	}
 
-	stances, err := f.s.queries.ListCharacterStances(context.Background(), id)
+	stances, err := f.s.fixtureWrites().ListCharacterStances(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler as posturas: %v", err)
 	}

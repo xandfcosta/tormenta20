@@ -17,7 +17,7 @@ import (
 // keyAttributeOf é o total computado do atributo-chave de uma classe que conjura.
 func keyAttributeOf(t *testing.T, f sceneFixture, class string) int {
 	t.Helper()
-	row, err := f.s.queries.GetCharacter(context.Background(), f.charID)
+	row, err := f.s.fixtureWrites().GetCharacter(context.Background(), f.charID)
 	if err != nil {
 		t.Fatalf("ler a ficha: %v", err)
 	}
@@ -35,7 +35,7 @@ func keyAttributeOf(t *testing.T, f sceneFixture, class string) int {
 func TestTheBattleArcaneAddsItsPartToTheCast(t *testing.T) {
 	f := turnCasterAtTheTable(t, "Arcanista")
 	seedPowerChoices(t, f.s, f.charID, `["class.arcanista.arcano-de-batalha"]`, "{}")
-	if _, err := f.s.db.Exec(`UPDATE characters SET intelligence = 4 WHERE id = ?`, f.charID); err != nil {
+	if _, err := f.s.pools.Writes.Exec(`UPDATE characters SET intelligence = 4 WHERE id = ?`, f.charID); err != nil {
 		t.Fatalf("dar Inteligência ao Arcanista: %v", err)
 	}
 	restartStartedTimelineOf(t, f.s, f.charID)
@@ -113,7 +113,7 @@ func TestTheHolySpellTurnsTheDamageByTheGod(t *testing.T) {
 	seedPowerChoices(t, f.s, f.charID, `["class.clerigo.magia-sagrada-profana"]`, "{}")
 	godOf := func(god string) {
 		t.Helper()
-		if _, err := f.s.db.Exec(`UPDATE characters SET god = ? WHERE id = ?`, god, f.charID); err != nil {
+		if _, err := f.s.pools.Writes.Exec(`UPDATE characters SET god = ? WHERE id = ?`, god, f.charID); err != nil {
 			t.Fatalf("pôr o deus %s: %v", god, err)
 		}
 		restartStartedTimelineOf(t, f.s, f.charID)
@@ -157,12 +157,12 @@ func TestTheArcaneBoltFiresFromTheActionsTab(t *testing.T) {
 	f := turnCasterAtTheTable(t, "Arcanista")
 	seedPowerChoices(t, f.s, f.charID,
 		`["class.arcanista.raio-arcano","class.arcanista.raio-elemental","class.arcanista.arcano-de-batalha"]`, "{}")
-	if _, err := f.s.db.Exec(`UPDATE characters SET intelligence = 4 WHERE id = ?`, f.charID); err != nil {
+	if _, err := f.s.pools.Writes.Exec(`UPDATE characters SET intelligence = 4 WHERE id = ?`, f.charID); err != nil {
 		t.Fatalf("dar Inteligência ao Arcanista: %v", err)
 	}
 	restartStartedTimelineOf(t, f.s, f.charID)
 	// A mesa desenha as Ações da PRIMEIRA ficha do jogador na campanha: o conjurador fica sendo a única.
-	if _, err := f.s.db.Exec(`DELETE FROM campaign_members WHERE campaignId = ? AND characterId != ?`, f.campaignID, f.charID); err != nil {
+	if _, err := f.s.pools.Writes.Exec(`DELETE FROM campaign_members WHERE campaignId = ? AND characterId != ?`, f.campaignID, f.charID); err != nil {
 		t.Fatalf("tirar a outra ficha do jogador da mesa: %v", err)
 	}
 	onTurnInAnActionScene(t, f)

@@ -19,7 +19,7 @@ func raceAbilityCommand(t *testing.T, f sceneFixture, id int64, ability, option 
 
 func storedRaceAttributeChoices(t *testing.T, f sceneFixture, id int64) string {
 	t.Helper()
-	row, err := f.s.queries.GetCharacter(context.Background(), id)
+	row, err := f.s.fixtureWrites().GetCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler a ficha: %v", err)
 	}
@@ -88,7 +88,7 @@ func TestTheVanguardistPicksACraftTheSheetHas(t *testing.T) {
 	if refusal := raceAbilityCommand(t, f, id, "kliren-vanguardista", "Ofício (alquimista)"); !strings.Contains(refusal, "Ofício") {
 		t.Errorf("um Ofício que a ficha não tem foi aceito: %q", refusal)
 	}
-	if _, err := f.s.queries.CreateExpertise(context.Background(), sqlcgen.CreateExpertiseParams{
+	if _, err := f.s.fixtureWrites().CreateExpertise(context.Background(), sqlcgen.CreateExpertiseParams{
 		Characterid: id, Name: "Ofício (alquimista)", Attribute: "intelligence", Trained: 0, Custom: 1,
 	}); err != nil {
 		t.Fatalf("semear o ofício: %v", err)

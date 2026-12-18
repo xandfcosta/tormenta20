@@ -61,7 +61,7 @@ func bardOnTurn(t *testing.T) (sceneFixture, int64, string, string) {
 	campaignID := seedCampaign(t, s, gm)
 	sessionID := seedSession(t, s, campaignID)
 
-	id, err := s.queries.CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
+	id, err := s.fixtureWrites().CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
 		OwnerId: player, Name: "Trovador", Origin: "artista", Level: 6,
 		Strength: 2, Dexterity: 3, Constitution: 2, Intelligence: 1, Wisdom: 0, Charisma: 4,
 		Size: "Médio", Displacement: 9,
@@ -79,7 +79,7 @@ func bardOnTurn(t *testing.T) (sceneFixture, int64, string, string) {
 	// A ARMA CORPO A CORPO é o que faz o gatilho existir: o Golpe Mágico pede
 	// *"acertar um ataque corpo a corpo"* (p45), e com um arco na mão a poça
 	// nunca encheria.
-	if _, err := s.queries.CreateItem(context.Background(), sqlcgen.CreateItemParams{
+	if _, err := s.fixtureWrites().CreateItem(context.Background(), sqlcgen.CreateItemParams{
 		Characterid: id, Catalogid: sql.NullString{String: "espada-curta", Valid: true},
 		Name: "Espada curta", Quantity: 1, Slots: 1,
 		Equipped:     sql.NullString{String: "wielded", Valid: true},

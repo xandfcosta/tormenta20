@@ -54,7 +54,7 @@ func barbarianAtTheTable(t *testing.T, level int64) (sceneFixture, int64) {
 	campaignID := seedCampaign(t, s, gm)
 	sessionID := seedSession(t, s, campaignID)
 
-	id, err := s.queries.CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
+	id, err := s.fixtureWrites().CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
 		OwnerId: player, Name: "Furioso", Origin: "batedor", Level: level,
 		Strength: 4, Dexterity: 2, Constitution: 3, Intelligence: 0, Wisdom: 1, Charisma: 0,
 		Size: "Médio", Displacement: 9,
@@ -71,7 +71,7 @@ func barbarianAtTheTable(t *testing.T, level int64) (sceneFixture, int64) {
 		campaignID: campaignID, sessionID: sessionID, charID: id}
 	// A ARMA NA MÃO é o que faz a linha de Atacar existir: sem ela a aba Combate
 	// não desenha cartão nenhum, e a superfície mediria uma ficha de mãos vazias.
-	if _, err := s.queries.CreateItem(context.Background(), sqlcgen.CreateItemParams{
+	if _, err := s.fixtureWrites().CreateItem(context.Background(), sqlcgen.CreateItemParams{
 		Characterid: id, Catalogid: sql.NullString{String: "machado-batalha", Valid: true},
 		Name: "Machado de batalha", Quantity: 1, Slots: 1,
 		Equipped:     sql.NullString{String: "wielded", Valid: true},

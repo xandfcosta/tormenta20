@@ -70,7 +70,7 @@ func TestALinkOnlyOpensItsOwnTable(t *testing.T) {
 func membersAtTable(t *testing.T, s *Server, campaignID int64) int {
 	t.Helper()
 	var n int
-	if err := s.db.QueryRowContext(context.Background(),
+	if err := s.pools.Writes.QueryRowContext(context.Background(),
 		"SELECT COUNT(*) FROM campaign_members WHERE campaignId = ?", campaignID).Scan(&n); err != nil {
 		t.Fatalf("contar membros: %v", err)
 	}

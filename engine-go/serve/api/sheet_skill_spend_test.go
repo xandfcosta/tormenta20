@@ -21,7 +21,7 @@ import (
 func spenderAtTheTable(t *testing.T, class string, level, charisma int64) (sceneFixture, int64) {
 	t.Helper()
 	f := umaMesaAoVivo(t)
-	id, err := f.s.queries.CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
+	id, err := f.s.fixtureWrites().CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
 		OwnerId: f.player, Name: "Gastadora", Origin: "soldado", Level: level, Charisma: charisma,
 		Size: "Médio", Displacement: 9,
 		Proficiencies: "[]", RaceAttributeChoices: "{}", SecondaryRaceChoices: "[]",

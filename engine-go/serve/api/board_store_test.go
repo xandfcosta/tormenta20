@@ -263,7 +263,7 @@ func TestABoardWriteRefusedLeavesTheMapUntouched(t *testing.T) {
 	}
 	before := boardRead(s.boards.Get(ctx, sid, defaultTab))
 
-	refusesBoardWrites(t, s.db)
+	refusesBoardWrites(t, s.pools.Writes)
 
 	_, err := s.boards.AddToken(ctx, sid, defaultTab, board.BoardToken{Label: "Goblin", X: 9, Y: 9})
 
@@ -302,7 +302,7 @@ func TestATransientReadFailureIsRetried(t *testing.T) {
 	// Um servidor frio sobre o mesmo banco, e a leitura falha: é o disco
 	// piscando no primeiro acesso à sessão.
 	cold := boards.NewStore(s.gestureTx, boards.NewSnapshots, live.NewUUID, &events.Bus{})
-	if _, err := s.db.Exec("ALTER TABLE open_boards RENAME TO open_boards_escondida"); err != nil {
+	if _, err := s.pools.Writes.Exec("ALTER TABLE open_boards RENAME TO open_boards_escondida"); err != nil {
 		t.Fatalf("esconder a tabela: %v", err)
 	}
 	// A LEITURA QUE FALHA DIZ QUE FALHOU (ALE-375), e aqui ela devolvia um `nil`
@@ -318,7 +318,7 @@ func TestATransientReadFailureIsRetried(t *testing.T) {
 
 	// O disco volta. A próxima leitura tem de ACHAR o tabuleiro — se a falha
 	// tivesse sido cacheada, esta sessão ficaria sem tabuleiro para sempre.
-	if _, err := s.db.Exec("ALTER TABLE open_boards_escondida RENAME TO open_boards"); err != nil {
+	if _, err := s.pools.Writes.Exec("ALTER TABLE open_boards_escondida RENAME TO open_boards"); err != nil {
 		t.Fatalf("devolver a tabela: %v", err)
 	}
 	returned := boardRead(cold.Get(ctx, sid, defaultTab))
@@ -343,7 +343,7 @@ func TestClosingABoardTheDiskRefusesKeepsItOpen(t *testing.T) {
 	sid := seedSession(t, s, seedCampaign(t, s, seedUser(t, s, "gm@t.com")))
 	opensBoard(t, s, sid, "Cripta", "stone")
 
-	refusesBoardWrites(t, s.db)
+	refusesBoardWrites(t, s.pools.Writes)
 	err := s.boards.Close(ctx, sid, defaultTab)
 
 	if err == nil {
@@ -426,7 +426,7 @@ func TestPartyRestCountsWhoActuallyRested(t *testing.T) {
 
 	// A linha do tempo da ficha fica ilegível no meio do descanso do grupo: o decisor refaz a ficha dela, e não
 	// das tabelas, então é ali que a falha tem de estar para a ficha falhar.
-	if _, err := s.db.Exec("UPDATE facts SET payload = 'ilegível' WHERE characterId = ?", hero); err != nil {
+	if _, err := s.pools.Writes.Exec("UPDATE facts SET payload = 'ilegível' WHERE characterId = ?", hero); err != nil {
 		t.Fatalf("estragar a linha do tempo: %v", err)
 	}
 	done, total, err = s.restParty().ExpireScene(ctx, who, campaignID, sid)
@@ -571,7 +571,7 @@ func TestAPartyRestWithAStaleMirrorDoesNotCount(t *testing.T) {
 		t.Fatalf("ferir o herói: %v", err)
 	}
 
-	if _, err := s.db.Exec(`CREATE TRIGGER o_disco_recusa BEFORE UPDATE ON sessions
+	if _, err := s.pools.Writes.Exec(`CREATE TRIGGER o_disco_recusa BEFORE UPDATE ON sessions
 		BEGIN SELECT RAISE(ABORT, 'o disco recusou a gravação do retrato'); END;`); err != nil {
 		t.Fatalf("armar o gatilho: %v", err)
 	}

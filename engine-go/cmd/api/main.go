@@ -37,13 +37,13 @@ func main() {
 		log.Fatalf("config: %v", err)
 	}
 
-	database, err := db.Open(cfg.DatabasePath)
+	pools, err := db.OpenPools(cfg.DatabasePath)
 	if err != nil {
 		log.Fatalf("db: %v", err)
 	}
-	defer func() { _ = database.Close() }()
+	defer func() { _ = pools.Close() }()
 
-	srv, err := api.NewPreparedServer(context.Background(), cfg, database, primeCatalogs())
+	srv, err := api.NewPreparedServer(context.Background(), cfg, pools, primeCatalogs())
 	if err != nil {
 		log.Fatalf("db: %v", err)
 	}
@@ -66,7 +66,7 @@ func main() {
 
 	// Um sinal encerra a mesa com ordem, em vez de no meio de uma gravação: sem
 	// isto, um Ctrl-C durante um `VACUUM INTO` ou um persist do rastreador morre
-	// no meio, e o `defer database.Close()` acima NUNCA roda — o processo morre
+	// no meio, e o `defer pools.Close()` acima NUNCA roda — o processo morre
 	// por sinal antes de qualquer defer.
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -78,7 +78,7 @@ func main() {
 		log.Fatalf("listen: %v", err)
 	}
 	// Aqui morava um `srv.WaitForBackground()`, que esperava a gravação do
-	// tabuleiro em goroutine antes do `defer database.Close()`. Ela deixou de
+	// tabuleiro em goroutine antes do `defer pools.Close()`. Ela deixou de
 	// rodar em goroutine na ALE-375 — hoje o `Shutdown` do `net/http`, que espera
 	// as REQUISIÇÕES, já espera tudo que escreve.
 }

@@ -158,7 +158,7 @@ func TestTheActionsSurfaceOffersTheSpellAction(t *testing.T) {
 		t.Fatalf("conjurar a Mão Poderosa foi recusado: %q", refusal)
 	}
 	// A mesa desenha as Ações da PRIMEIRA ficha do jogador na campanha: o conjurador fica sendo a única.
-	if _, err := f.s.db.Exec(`DELETE FROM campaign_members WHERE campaignId = ? AND characterId != ?`, f.campaignID, f.charID); err != nil {
+	if _, err := f.s.pools.Writes.Exec(`DELETE FROM campaign_members WHERE campaignId = ? AND characterId != ?`, f.campaignID, f.charID); err != nil {
 		t.Fatalf("tirar a outra ficha do jogador da mesa: %v", err)
 	}
 	surface := superficieDeAcoes(t, acoesDaMesa(t, f))

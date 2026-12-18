@@ -38,7 +38,7 @@ func newDoor(t *testing.T, admins ...string) doorFixture {
 	if err != nil {
 		t.Fatalf("hash: %v", err)
 	}
-	if _, err := s.queries.CreateUser(context.Background(), sqlcgen.CreateUserParams{
+	if _, err := s.fixtureWrites().CreateUser(context.Background(), sqlcgen.CreateUserParams{
 		Email: f.email, Passwordhash: string(hash), Createdat: dbvalue.NowISO(), Updatedat: dbvalue.NowISO(),
 	}); err != nil {
 		t.Fatalf("semear conta: %v", err)
@@ -67,7 +67,7 @@ func (f doorFixture) bate(t *testing.T, path string, form url.Values, cookie str
 
 func (f doorFixture) sessao(t *testing.T) string {
 	t.Helper()
-	user, err := f.s.queries.GetUserByEmail(context.Background(), f.email)
+	user, err := f.s.fixtureWrites().GetUserByEmail(context.Background(), f.email)
 	if err != nil {
 		t.Fatalf("conta sumiu: %v", err)
 	}
@@ -218,7 +218,7 @@ func TestTheDoorRefusesPasswordsThatDoNotMatchOnTheServer(t *testing.T) {
 	if !strings.Contains(rec.Body.String(), "As senhas não conferem") {
 		t.Error("o typo passou sem aviso")
 	}
-	if _, err := f.s.queries.GetUserByEmail(context.Background(), "dono@t20.local"); err == nil {
+	if _, err := f.s.fixtureWrites().GetUserByEmail(context.Background(), "dono@t20.local"); err == nil {
 		t.Fatal("criou a conta mesmo com as senhas diferentes")
 	}
 }
@@ -248,12 +248,12 @@ func TestTheDoorSaysValidationRefusalsInPortuguese(t *testing.T) {
 
 func (f doorFixture) seedResetLink(t *testing.T, validity time.Duration) string {
 	t.Helper()
-	user, err := f.s.queries.GetUserByEmail(context.Background(), f.email)
+	user, err := f.s.fixtureWrites().GetUserByEmail(context.Background(), f.email)
 	if err != nil {
 		t.Fatalf("conta: %v", err)
 	}
 	now := time.Now()
-	reset, err := f.s.queries.CreatePasswordReset(context.Background(), sqlcgen.CreatePasswordResetParams{
+	reset, err := f.s.fixtureWrites().CreatePasswordReset(context.Background(), sqlcgen.CreatePasswordResetParams{
 		Token: seedToken(t), Userid: user.ID, Createdby: user.ID,
 		Createdat: dbvalue.IsoAt(now), Expiresat: dbvalue.IsoAt(now.Add(validity)),
 	})

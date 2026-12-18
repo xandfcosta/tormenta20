@@ -26,7 +26,7 @@ func schoolCaster(t *testing.T, class string) (sceneFixture, int64) {
 	player := seedUser(t, s, "jogador@t.com")
 	campaignID := seedCampaign(t, s, gm)
 	sessionID := seedSession(t, s, campaignID)
-	id, err := s.queries.CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
+	id, err := s.fixtureWrites().CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
 		OwnerId: player, Name: "Conjurador de escola", Origin: "artista", Level: 1,
 		Charisma: 3, Wisdom: 3,
 		Size: "Médio", Displacement: 9,

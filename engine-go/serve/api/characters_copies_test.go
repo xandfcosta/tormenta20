@@ -20,7 +20,7 @@ func seatsACopy(t *testing.T, f sceneFixture, draft int64, name string) (campaig
 	if err := f.s.campaignSeating().Seat(context.Background(), f.player, campaignID, draft, f.s.campaignLifecycle().InviteOf(context.Background(), campaignID)); err != nil {
 		t.Fatalf("sentar o rascunho: %v", err)
 	}
-	if err := f.s.db.QueryRowContext(context.Background(),
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(),
 		"SELECT id FROM characters WHERE sourceCharacterId = ? AND campaignId = ?", draft, campaignID).Scan(&copyID); err != nil {
 		t.Fatalf("achar a cópia: %v", err)
 	}
@@ -67,7 +67,7 @@ func TestACopyWithoutItsDraftStaysOnTheList(t *testing.T) {
 	f := newSceneFixture(t)
 	draft := seedCharacterAtLevel(t, f.s, f.player, "Vargas", "Guerreiro", 3, 0, 0)
 	seatsACopy(t, f, draft, "Clã do Machado Rubro")
-	if _, err := f.s.db.ExecContext(context.Background(), "DELETE FROM characters WHERE id = ?", draft); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "DELETE FROM characters WHERE id = ?", draft); err != nil {
 		t.Fatal(err)
 	}
 	page := castPage(t, f)

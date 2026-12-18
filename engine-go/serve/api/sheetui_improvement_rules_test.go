@@ -108,7 +108,7 @@ func TestSomeImprovementsOnlyFitSomeItems(t *testing.T) {
 func TestAnImprovementThatNoLongerFitsStaysInTheListToComeOff(t *testing.T) {
 	f, id := fighterFixture(t)
 	sword := itemSemeia(t, f, id, "espada-longa", "Espada longa", "")
-	if _, err := f.s.db.ExecContext(t.Context(), "UPDATE character_items SET improvements = ? WHERE id = ?", `["melhoria-mira-telescopica"]`, sword); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(t.Context(), "UPDATE character_items SET improvements = ? WHERE id = ?", `["melhoria-mira-telescopica"]`, sword); err != nil {
 		t.Fatal(err)
 	}
 	if dialog := improvementDialog(t, f, id, sword); !strings.Contains(dialog, `aria-label="Mira telescópica"`) {

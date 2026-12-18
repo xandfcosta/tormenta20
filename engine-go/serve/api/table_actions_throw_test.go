@@ -19,7 +19,7 @@ import (
 func barbarianWithASpear(t *testing.T) (sceneFixture, int64, string) {
 	t.Helper()
 	f, barbarian, goblin := barbarianOnTurn(t)
-	if _, err := f.s.queries.CreateItem(context.Background(), sqlcgen.CreateItemParams{
+	if _, err := f.s.fixtureWrites().CreateItem(context.Background(), sqlcgen.CreateItemParams{
 		Characterid: barbarian, Catalogid: sql.NullString{String: "lanca", Valid: true},
 		Name: "Lança", Quantity: 1, Slots: 1,
 		Equipped:     sql.NullString{String: "wielded2", Valid: true},
@@ -28,7 +28,7 @@ func barbarianWithASpear(t *testing.T) (sceneFixture, int64, string) {
 		t.Fatalf("empunhar a lança: %v", err)
 	}
 	// Com proficiência, para o −5 de cada arma não entrar na conta que se está lendo.
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		`UPDATE characters SET proficiencies = '["armas-simples","armas-marciais"]' WHERE id = ?`, barbarian); err != nil {
 		t.Fatalf("dar as proficiências: %v", err)
 	}
@@ -109,7 +109,7 @@ func TestTheSpearChargesUpClose(t *testing.T) {
 // A azagaia é o caso inverso (p146): o botão dela é Bater, com −5. Luta com Força 4 e nível 6 dá +7, menos 5.
 func TestTheJavelinOffersTheHitInsideItsOwnRow(t *testing.T) {
 	f, barbarian, goblin := barbarianOnTurn(t)
-	if _, err := f.s.queries.CreateItem(context.Background(), sqlcgen.CreateItemParams{
+	if _, err := f.s.fixtureWrites().CreateItem(context.Background(), sqlcgen.CreateItemParams{
 		Characterid: barbarian, Catalogid: sql.NullString{String: "azagaia", Valid: true},
 		Name: "Azagaia", Quantity: 1, Slots: 1,
 		Equipped:     sql.NullString{String: "wielded2", Valid: true},
@@ -117,7 +117,7 @@ func TestTheJavelinOffersTheHitInsideItsOwnRow(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("empunhar a azagaia: %v", err)
 	}
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		`UPDATE characters SET proficiencies = '["armas-simples","armas-marciais"]' WHERE id = ?`, barbarian); err != nil {
 		t.Fatalf("dar as proficiências: %v", err)
 	}

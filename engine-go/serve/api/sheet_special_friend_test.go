@@ -14,7 +14,7 @@ const specialFriend = "origin-amigo-animais-unique"
 
 func TestTheSpecialFriendPetExpertiseIsPickedInTheChoices(t *testing.T) {
 	f, id := barbaro(t, 5)
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		`UPDATE characters SET origin = 'amigo-dos-animais', originChoices = '["`+specialFriend+`"]' WHERE id = ?`, id); err != nil {
 		t.Fatalf("semear a origem: %v", err)
 	}

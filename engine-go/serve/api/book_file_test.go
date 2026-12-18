@@ -134,7 +134,7 @@ func TestWithoutConfigurationTheBookRouteGives404(t *testing.T) {
 
 func askForTheBook(t *testing.T, s *Server, userID int64, httpRange string) *httptest.ResponseRecorder {
 	t.Helper()
-	u, err := s.queries.GetUserByID(t.Context(), userID)
+	u, err := s.fixtureWrites().GetUserByID(t.Context(), userID)
 	if err != nil {
 		t.Fatalf("usuário: %v", err)
 	}

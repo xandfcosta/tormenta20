@@ -25,7 +25,7 @@ func styleOnTurn(t *testing.T, power string, on bool, weapons ...string) (sceneF
 	t.Helper()
 	f, id, goblin := barbarianOnTurn(t)
 	seedPowerChoices(t, f.s, id, `["`+power+`"]`, "{}")
-	if _, err := f.s.db.ExecContext(t.Context(), "DELETE FROM character_items WHERE characterId = ?", id); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(t.Context(), "DELETE FROM character_items WHERE characterId = ?", id); err != nil {
 		t.Fatalf("limpar as mãos: %v", err)
 	}
 	place := "wielded"

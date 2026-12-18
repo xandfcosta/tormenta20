@@ -791,7 +791,7 @@ func TestAMoveTheTurnCannotBeChargedForDoesNotHappen(t *testing.T) {
 		t.Fatalf("o controle falhou: a peça devia estar em (3,2) e está em %v", at)
 	}
 
-	if _, err := f.s.db.Exec(`CREATE TRIGGER a_fila_recusa BEFORE UPDATE ON sessions
+	if _, err := f.s.pools.Writes.Exec(`CREATE TRIGGER a_fila_recusa BEFORE UPDATE ON sessions
 		BEGIN SELECT RAISE(ABORT, 'o disco recusou a gravação da fila'); END;`); err != nil {
 		t.Fatalf("armar o gatilho: %v", err)
 	}

@@ -61,7 +61,7 @@ func TestTheMastersUndeadBlockRefusesPoisonAndFeelsFear(t *testing.T) {
 // undeadBlock semeia na campanha da bancada um bloco de morto-vivo com Inteligência 0.
 func undeadBlock(t *testing.T, f sceneFixture) int64 {
 	t.Helper()
-	row, err := f.s.queries.CreateCampaignCreature(context.Background(), sqlcgen.CreateCampaignCreatureParams{
+	row, err := f.s.fixtureWrites().CreateCampaignCreature(context.Background(), sqlcgen.CreateCampaignCreatureParams{
 		Campaignid: f.campaignID, Name: "Carniçal do Mestre",
 		Block:     `{"name":"Carniçal do Mestre","tipo":"morto-vivo","inteligencia":0,"defesa":14,"hp":30}`,
 		Createdat: dbvalue.NowISO(), Updatedat: dbvalue.NowISO(),

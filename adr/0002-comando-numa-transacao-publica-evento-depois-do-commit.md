@@ -59,7 +59,10 @@ quatro personagens na fila, tropeça no quinto, e os quatro ficam.
 - O evento continua só acordando: o fluxo relê o banco. Ele não carrega o
   estado, e não é o fato (ver [0004](0004-o-estado-do-jogo-se-projeta-dos-fatos.md)).
 - Onde o código ainda não segue: a campanha, as contas, a remedição das peças
-  e o comando da mesa, que é melhor-esforço sem ser declarado como lote.
+  e o comando da mesa, que é melhor-esforço sem ser declarado como lote. O que
+  ainda grava fora de comando pede a saída declarada do `journal.GestureTx`, e
+  a linha de base do `TestNoWriteOutsideACommandOutgrowsItsBaseline` só
+  encolhe.
 
 ## Caminhos não tomados
 

@@ -19,7 +19,7 @@ import (
 func raceSheet(t *testing.T, f sceneFixture, race string) (int64, engine.ComputedSheet) {
 	t.Helper()
 	id := seedCharacterAtLevel(t, f.s, f.player, "Viajante", "Guerreiro", 1, 0, 0)
-	if err := f.s.queries.CreateRace(context.Background(), sqlcgen.CreateRaceParams{Characterid: id, Race: race}); err != nil {
+	if err := f.s.fixtureWrites().CreateRace(context.Background(), sqlcgen.CreateRaceParams{Characterid: id, Race: race}); err != nil {
 		t.Fatalf("pôr a raça %q: %v", race, err)
 	}
 	restartStartedTimelineOf(t, f.s, id)
@@ -28,11 +28,11 @@ func raceSheet(t *testing.T, f sceneFixture, race string) (int64, engine.Compute
 
 func computedOf(t *testing.T, f sceneFixture, id int64) engine.ComputedSheet {
 	t.Helper()
-	row, err := f.s.queries.GetCharacter(context.Background(), id)
+	row, err := f.s.fixtureWrites().GetCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler a ficha %d: %v", id, err)
 	}
-	computed, err := sheet.LoadAndCompute(context.Background(), f.s.queries, f.s.catalogs, row)
+	computed, err := sheet.LoadAndCompute(context.Background(), f.s.fixtureWrites(), f.s.catalogs, row)
 	if err != nil {
 		t.Fatalf("computar a ficha %d: %v", id, err)
 	}

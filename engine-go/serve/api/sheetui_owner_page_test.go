@@ -30,7 +30,7 @@ func TestThePowerSheetShowsThePageOfThePowerTheSheetHas(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			f, id := classCharacterWithMpSpent(t, c.class, c.level, 0)
 			if c.race != "" {
-				if _, err := f.s.db.ExecContext(context.Background(),
+				if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 					"INSERT INTO character_races (characterId, race) VALUES (?, ?)", id, c.race); err != nil {
 					t.Fatalf("fazer da ficha %s: %v", c.race, err)
 				}

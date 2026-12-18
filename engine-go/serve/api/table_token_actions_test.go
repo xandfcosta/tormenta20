@@ -513,7 +513,7 @@ func TestThePasteWithItsOwnLineAlsoFillsTheQueue(t *testing.T) {
 func TestTheCopyWithItsOwnBlockClonesTheCreature(t *testing.T) {
 	f := newSceneFixture(t)
 	now := "2026-01-01T00:00:00Z"
-	block, err := f.s.queries.CreateCampaignCreature(context.Background(), sqlcgen.CreateCampaignCreatureParams{
+	block, err := f.s.fixtureWrites().CreateCampaignCreature(context.Background(), sqlcgen.CreateCampaignCreatureParams{
 		Campaignid: f.campaignID, Name: "Zumbi",
 		Block:     `{` + minimalBlock + `}`,
 		Createdat: now, Updatedat: now,
@@ -555,7 +555,7 @@ func TestTheCopyWithItsOwnBlockClonesTheCreature(t *testing.T) {
 	if *nova.CreatureID == block.ID {
 		t.Fatal("a linha nova aponta para o bloco da ORIGINAL — editar um mexeria no outro")
 	}
-	dup, err := f.s.queries.GetCampaignCreature(context.Background(), *nova.CreatureID)
+	dup, err := f.s.fixtureWrites().GetCampaignCreature(context.Background(), *nova.CreatureID)
 	if err != nil {
 		t.Fatalf("o bloco copiado não está no acervo: %v", err)
 	}
@@ -623,7 +623,7 @@ func TestDuplicatingWithAFailedBoardWriteLeavesNoOrphanLine(t *testing.T) {
 		t.Fatalf("o controle falhou: a fila foi de %d para %d", before, now)
 	}
 
-	if _, err := f.s.db.Exec(`CREATE TRIGGER o_tabuleiro_recusa BEFORE UPDATE ON open_boards
+	if _, err := f.s.pools.Writes.Exec(`CREATE TRIGGER o_tabuleiro_recusa BEFORE UPDATE ON open_boards
 		BEGIN SELECT RAISE(ABORT, 'o disco recusou a gravação do tabuleiro'); END;`); err != nil {
 		t.Fatalf("armar o gatilho: %v", err)
 	}

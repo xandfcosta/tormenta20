@@ -17,7 +17,7 @@ import (
 
 func theOnlyRule(t *testing.T, f sceneFixture) (id, name, conditions string) {
 	t.Helper()
-	if err := f.s.db.QueryRowContext(context.Background(),
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(),
 		"SELECT id, name, conditions FROM campaign_rules WHERE campaignId = ?", f.campaignID).Scan(&id, &name, &conditions); err != nil {
 		t.Fatalf("ler a regra: %v", err)
 	}
@@ -52,7 +52,7 @@ func TestAMarginOnAWeaponStaysOnIt(t *testing.T) {
 		t.Errorf("a adaga foi de %d a %d, e a regra nomeia a espada", before["Adaga"], after["Adaga"])
 	}
 
-	if _, err := f.s.db.ExecContext(context.Background(), "UPDATE campaign_rules SET conditions = '[]' WHERE id = ?", rule); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE campaign_rules SET conditions = '[]' WHERE id = ?", rule); err != nil {
 		t.Fatal(err)
 	}
 	everyone := marginByWeapon(t, f, id)
@@ -207,7 +207,7 @@ func TestAChangedRuleWakesTheSheetsAtTheTable(t *testing.T) {
 	id := f.charID
 	updatedAt := func() string {
 		var stamp string
-		if err := f.s.db.QueryRowContext(context.Background(), "SELECT updatedAt FROM characters WHERE id = ?", id).Scan(&stamp); err != nil {
+		if err := f.s.pools.Writes.QueryRowContext(context.Background(), "SELECT updatedAt FROM characters WHERE id = ?", id).Scan(&stamp); err != nil {
 			t.Fatal(err)
 		}
 		return stamp
@@ -223,7 +223,7 @@ func TestAChangedRuleWakesTheSheetsAtTheTable(t *testing.T) {
 		}
 	}
 	forget := func(stamp string) {
-		if _, err := f.s.db.ExecContext(context.Background(), "UPDATE characters SET updatedAt = ? WHERE id = ?", stamp, id); err != nil {
+		if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE characters SET updatedAt = ? WHERE id = ?", stamp, id); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -262,14 +262,14 @@ func TestAChangedRuleWakesTheSheetsAtTheTable(t *testing.T) {
 func TestThePlayerReadsTheTableRulesAndTheirOwn(t *testing.T) {
 	f := newSceneFixture(t)
 	insert := func(name string, character any) {
-		if _, err := f.s.db.ExecContext(context.Background(),
+		if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 			`INSERT INTO campaign_rules (id, campaignId, characterId, name, enabled, conditions, effect, updatedAt) VALUES (?, ?, ?, ?, 1, '[]', ?, '2026-11-05T00:00:00.000Z')`,
 			"regra-"+name, f.campaignID, character, name, plusTwoAttack); err != nil {
 			t.Fatal(err)
 		}
 	}
 	someoneElse := seedCharacterAtLevel(t, f.s, f.gm, "Heroína do mestre", "Guerreiro", 3, 0, 0)
-	if _, err := f.s.db.ExecContext(context.Background(), "INSERT INTO campaign_members (campaignId, characterId, addedAt) VALUES (?, ?, '2026-11-05T00:00:00.000Z')", f.campaignID, someoneElse); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "INSERT INTO campaign_members (campaignId, characterId, addedAt) VALUES (?, ?, '2026-11-05T00:00:00.000Z')", f.campaignID, someoneElse); err != nil {
 		t.Fatal(err)
 	}
 	insert("DaMesa", nil)
@@ -373,7 +373,7 @@ func TestTheLimitIsSavedWithTheRule(t *testing.T) {
 	byTheSword := strings.Replace(vested, `"table_rule_kind_1":"vested","table_rule_value_1":""`, `"table_rule_kind_1":"item","table_rule_value_1":"espada-longa"`, 1)
 	savesRule(t, f, strings.Replace(byTheSword, `"table_rule_name"`, fmt.Sprintf(`"table_rule_id":%q,"table_rule_name"`, rule), 1))
 	var effect string
-	if err := f.s.db.QueryRowContext(context.Background(), "SELECT effect FROM campaign_rules WHERE id = ?", rule).Scan(&effect); err != nil {
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(), "SELECT effect FROM campaign_rules WHERE id = ?", rule).Scan(&effect); err != nil {
 		t.Fatal(err)
 	}
 	if strings.Contains(effect, "limit") {
@@ -411,7 +411,7 @@ func TestARuleWhoseSheetsCannotBeStampedDoesNotTurnOn(t *testing.T) {
 	f := newSceneFixture(t)
 	savesRule(t, f, espadaDaCasa)
 	rule, _, _ := theOnlyRule(t, f)
-	if _, err := f.s.db.ExecContext(context.Background(), `CREATE TRIGGER stamp_refused BEFORE UPDATE OF updatedAt
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(), `CREATE TRIGGER stamp_refused BEFORE UPDATE OF updatedAt
 		ON characters BEGIN SELECT RAISE(ABORT, 'carimbo recusado pelo teste'); END`); err != nil {
 		t.Fatal(err)
 	}
@@ -419,7 +419,7 @@ func TestARuleWhoseSheetsCannotBeStampedDoesNotTurnOn(t *testing.T) {
 	rec := f.requests(t, f.gm, http.MethodPost, rulesURL(f, "/"+rule+"/ligar"), "")
 
 	var enabled int
-	if err := f.s.db.QueryRowContext(context.Background(),
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(),
 		"SELECT enabled FROM campaign_rules WHERE id = ?", rule).Scan(&enabled); err != nil {
 		t.Fatal(err)
 	}

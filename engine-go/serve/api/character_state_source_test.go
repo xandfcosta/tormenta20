@@ -20,7 +20,7 @@ func TestTheDeciderDecidesOverTheTimelineAndNotOverTheTables(t *testing.T) {
 		return sheet.TakeWildShape(ctx, f.s.gestureTx.Queries(ctx), f.charID,
 			engine.WildShape{Form: "lobo", Tier: "basica", DamageType: "perfuracao"}, 3)
 	})
-	if _, err := f.s.db.Exec(`DELETE FROM character_wild_shape WHERE characterId = ?`, f.charID); err != nil {
+	if _, err := f.s.pools.Writes.Exec(`DELETE FROM character_wild_shape WHERE characterId = ?`, f.charID); err != nil {
 		t.Fatal(err)
 	}
 	inGesture("voltar ao normal", func(ctx context.Context) error {
@@ -42,7 +42,7 @@ func TestTheDeciderStartsFromTheLastPortrait(t *testing.T) {
 				engine.WildShape{Form: "lobo", Tier: "basica", DamageType: "perfuracao"}, 3)
 		})
 	}
-	recorded, err := journal.TimelineOf(t.Context(), f.s.queries, journal.CharacterTimeline(f.charID))
+	recorded, err := journal.TimelineOf(t.Context(), f.s.fixtureWrites(), journal.CharacterTimeline(f.charID))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +57,7 @@ func TestTheDeciderStartsFromTheLastPortrait(t *testing.T) {
 	}
 	characterTimelineReplaysToTheStoredSheet(t, f, func(int64, string) {})
 
-	if _, err := f.s.db.Exec(`UPDATE facts SET payload = 'ilegível' WHERE characterId = ? AND position = 10`,
+	if _, err := f.s.pools.Writes.Exec(`UPDATE facts SET payload = 'ilegível' WHERE characterId = ? AND position = 10`,
 		f.charID); err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +71,7 @@ func TestTheDeciderStartsFromTheLastPortrait(t *testing.T) {
 
 func timelineKindsOf(t *testing.T, f sceneFixture) []string {
 	t.Helper()
-	recorded, err := journal.TimelineOf(t.Context(), f.s.queries, journal.CharacterTimeline(f.charID))
+	recorded, err := journal.TimelineOf(t.Context(), f.s.fixtureWrites(), journal.CharacterTimeline(f.charID))
 	if err != nil {
 		t.Fatal(err)
 	}

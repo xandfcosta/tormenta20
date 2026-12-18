@@ -26,7 +26,7 @@ func fighterAgainstTheGoblin(t *testing.T, withThePower bool) (sceneFixture, int
 	player := seedUser(t, s, "jogador@t.com")
 	campaignID := seedCampaign(t, s, gm)
 	sessionID := seedSession(t, s, campaignID)
-	id, err := s.queries.CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
+	id, err := s.fixtureWrites().CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
 		OwnerId: player, Name: "Pugilista", Origin: "guarda", Level: 8,
 		Strength: 4, Dexterity: 2, Constitution: 3, Intelligence: 0, Wisdom: 1, Charisma: 0,
 		Size: "Médio", Displacement: 9,

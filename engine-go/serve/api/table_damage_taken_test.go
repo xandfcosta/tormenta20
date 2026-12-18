@@ -70,7 +70,7 @@ func TestTheBlastBandTellsTheGMTheFireGolemIsImmune(t *testing.T) {
 	}
 	golem := seedCharacter(t, f.s, f.gm, "Fornalha")
 	seedRaca(t, f.s, golem, "golem")
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		`UPDATE characters SET raceAbilityChoices = '["golem-fonte-fogo"]' WHERE id = ?`, golem); err != nil {
 		t.Fatalf("escolher a fonte do fogo: %v", err)
 	}

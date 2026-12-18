@@ -18,11 +18,11 @@ const feudalAuthorityCall = "class.cavaleiro.autoridade-feudal"
 func loadedSheet(t *testing.T, f sceneFixture, id int64) (sheet.CharacterDTO, engine.Character) {
 	t.Helper()
 	ctx := context.Background()
-	row, err := f.s.queries.GetCharacter(ctx, id)
+	row, err := f.s.fixtureWrites().GetCharacter(ctx, id)
 	if err != nil {
 		t.Fatalf("ler a linha da ficha %d: %v", id, err)
 	}
-	dto, err := sheet.Load(ctx, f.s.queries, f.s.catalogs, row)
+	dto, err := sheet.Load(ctx, f.s.fixtureWrites(), f.s.catalogs, row)
 	if err != nil {
 		t.Fatalf("montar a ficha %d: %v", id, err)
 	}

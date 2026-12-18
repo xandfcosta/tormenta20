@@ -17,7 +17,7 @@ import (
 // sustainedEffectsOf são os efeitos sustentados da ficha, pelo id da magia, com os modificadores.
 func sustainedEffectsOf(t *testing.T, s *Server, characterID int64) map[string]string {
 	t.Helper()
-	rows, err := s.queries.ListActiveEffectsByCharacter(context.Background(), characterID)
+	rows, err := s.fixtureWrites().ListActiveEffectsByCharacter(context.Background(), characterID)
 	if err != nil {
 		t.Fatalf("listar efeitos da ficha %d: %v", characterID, err)
 	}
@@ -32,7 +32,7 @@ func sustainedEffectsOf(t *testing.T, s *Server, characterID int64) map[string]s
 
 func learnPrepared(t *testing.T, s *Server, characterID int64, spellID string) {
 	t.Helper()
-	if _, err := s.queries.CreateSpell(context.Background(), sqlcgen.CreateSpellParams{
+	if _, err := s.fixtureWrites().CreateSpell(context.Background(), sqlcgen.CreateSpellParams{
 		Characterid: characterID, Catalogspellid: spellID, Prepared: 1, Learnedat: dbvalue.NowISO(),
 	}); err != nil {
 		t.Fatalf("aprender %s: %v", spellID, err)
@@ -121,14 +121,14 @@ func TestTheAugmentThatSustainsTheSpellOpensItsUpkeep(t *testing.T) {
 func TestTheSecondSustainedSpellLocksTheCastOnBothTabs(t *testing.T) {
 	f := newSceneFixture(t)
 	// A Tempestade Divina que ESTA ficha conjurou: a marca da conjuração é o que a faz sustentada por ela.
-	storm, err := f.s.queries.UpsertActiveEffect(context.Background(), sqlcgen.UpsertActiveEffectParams{
+	storm, err := f.s.fixtureWrites().UpsertActiveEffect(context.Background(), sqlcgen.UpsertActiveEffectParams{
 		Characterid: f.charID, Source: "spell", Catalogid: "tempestade-divina", Scope: "sustained",
 		Modifiers: "[]", Createdat: dbvalue.NowISO(),
 	})
 	if err != nil {
 		t.Fatalf("pôr a Tempestade Divina de pé: %v", err)
 	}
-	if err := f.s.queries.SaveEffectCastAugments(context.Background(), sqlcgen.SaveEffectCastAugmentsParams{
+	if err := f.s.fixtureWrites().SaveEffectCastAugments(context.Background(), sqlcgen.SaveEffectCastAugmentsParams{
 		Effectid: storm.ID, Augments: "[]",
 	}); err != nil {
 		t.Fatalf("marcar a Tempestade Divina como conjurada aqui: %v", err)

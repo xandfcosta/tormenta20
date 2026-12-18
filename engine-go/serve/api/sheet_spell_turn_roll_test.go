@@ -28,7 +28,7 @@ func turnCasterAtTheTable(t *testing.T, class string) sceneFixture {
 // effectOf é a linha em vigor da magia na ficha carregada, com os aprimoramentos da conjuração.
 func effectOf(t *testing.T, f sceneFixture, spellID string) (sheet.EffectDTO, bool) {
 	t.Helper()
-	row, err := f.s.queries.GetCharacter(context.Background(), f.charID)
+	row, err := f.s.fixtureWrites().GetCharacter(context.Background(), f.charID)
 	if err != nil {
 		t.Fatalf("ler a ficha: %v", err)
 	}
@@ -111,7 +111,7 @@ func TestTheTurnRollRollsWithTheAugmentsOfTheCast(t *testing.T) {
 			t.Fatalf("encerrar o Ferver Sangue foi recusado: %q", refusal)
 		}
 		var left int
-		if err := f.s.db.QueryRow(`SELECT COUNT(*) FROM effect_cast_augments`).Scan(&left); err != nil || left != 0 {
+		if err := f.s.pools.Writes.QueryRow(`SELECT COUNT(*) FROM effect_cast_augments`).Scan(&left); err != nil || left != 0 {
 			t.Errorf("sobraram %d aprimoramentos de conjuração depois de encerrar (%v)", left, err)
 		}
 		gone := fmt.Sprintf("/personagens/%d/efeitos/vez/%d?tab=conditionals", f.charID, effect.ID)
