@@ -15,7 +15,7 @@ import (
 func mago(t *testing.T, spells ...string) (sceneFixture, int64) {
 	t.Helper()
 	f, id := arcanistaDeNivel(t, 9)
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		`UPDATE characters SET classChoices = '{"Arcanista":{"caminho":"mago"}}' WHERE id = ?`, id); err != nil {
 		t.Fatalf("pôr a arcanista no caminho mago: %v", err)
 	}
@@ -68,7 +68,7 @@ func TestTheMagoMemorizesHalfOfWhatSheKnows(t *testing.T) {
 // A MAGIA MEMORIZADA ACIMA DO LIMITE, gravada antes da regra, fica e se conjura; memorizar outra é recusado.
 func TestTheMagoKeepsTheMemorizedSpellsAboveTheLimit(t *testing.T) {
 	f, id := mago(t, "armadura-arcana", "explosao-de-chamas", "luz", "seta-infalivel-de-talude")
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		`UPDATE character_spells SET prepared = 1 WHERE characterId = ? AND catalogSpellId != 'seta-infalivel-de-talude'`, id); err != nil {
 		t.Fatalf("memorizar três de quatro à mão: %v", err)
 	}

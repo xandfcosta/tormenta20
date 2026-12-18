@@ -43,14 +43,14 @@ func TestTheBatchPoolsMatchTheOneByOnePools(t *testing.T) {
 	for i, c := range sheets {
 		ids[i] = c.ID
 	}
-	inBatch, err := sheet.PoolsForCharacters(ctx, s.queries, s.catalogs, ids)
+	inBatch, err := sheet.PoolsForCharacters(ctx, s.fixtureWrites(), s.catalogs, ids)
 	if err != nil {
 		t.Fatalf("poços em lote: %v", err)
 	}
 
 	compared := 0
 	for _, c := range sheets {
-		dto, err := sheet.Load(ctx, s.queries, s.catalogs, c)
+		dto, err := sheet.Load(ctx, s.fixtureWrites(), s.catalogs, c)
 		if err != nil {
 			t.Fatalf("carregar %q: %v", c.Name, err)
 		}
@@ -86,14 +86,14 @@ func applySeedFile(t *testing.T, s *Server) {
 	if err != nil {
 		t.Fatalf("ler o seed.sql: %v", err)
 	}
-	if _, err := s.db.Exec(string(raw)); err != nil {
+	if _, err := s.pools.Writes.Exec(string(raw)); err != nil {
 		t.Fatalf("aplicar o seed.sql: %v", err)
 	}
 }
 
 func allCharacters(t *testing.T, s *Server) []sqlcgen.Character {
 	t.Helper()
-	rows, err := s.db.Query(`SELECT id FROM characters ORDER BY id`)
+	rows, err := s.pools.Writes.Query(`SELECT id FROM characters ORDER BY id`)
 	if err != nil {
 		t.Fatalf("listar o elenco: %v", err)
 	}
@@ -108,7 +108,7 @@ func allCharacters(t *testing.T, s *Server) []sqlcgen.Character {
 	}
 	sheets := make([]sqlcgen.Character, 0, len(ids))
 	for _, id := range ids {
-		c, err := s.queries.GetCharacter(context.Background(), id)
+		c, err := s.fixtureWrites().GetCharacter(context.Background(), id)
 		if err != nil {
 			t.Fatalf("ler a ficha %d: %v", id, err)
 		}

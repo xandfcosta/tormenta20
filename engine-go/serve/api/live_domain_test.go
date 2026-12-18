@@ -33,7 +33,7 @@ func newTestServer(t *testing.T, adminEmails ...string) *Server {
 	path := bancoDeTeste(t)
 	// O DETECTOR das gravações sem evento (`write_watch_test.go`) pendura o gancho em cada conexão.
 	watch := newWriteWatch(t, path)
-	database, err := db.OpenObserved(path, watch.observe)
+	pools, err := db.OpenObservedPools(path, watch.observe)
 	if err != nil {
 		t.Fatalf("Open test db: %v", err)
 	}
@@ -43,7 +43,7 @@ func newTestServer(t *testing.T, adminEmails ...string) *Server {
 	// das escritas dos próprios casos, um por transação. Durabilidade é o que um
 	// banco de teste não tem o que proteger. Fica AQUI e não no `db.Open` porque
 	// em produção essa linha seria perda de dados do mestre.
-	if _, err := database.Exec("PRAGMA synchronous=OFF"); err != nil {
+	if _, err := pools.Writes.Exec("PRAGMA synchronous=OFF"); err != nil {
 		t.Fatalf("PRAGMA synchronous=OFF: %v", err)
 	}
 	// O `DatabasePath` carrega o arquivo que foi REALMENTE aberto: o
@@ -53,7 +53,7 @@ func newTestServer(t *testing.T, adminEmails ...string) *Server {
 		JWTSecret: "test-secret", CookieName: "t20_session",
 		AdminEmails: adminEmails, DatabasePath: path,
 	}
-	srv := NewServer(cfg, database, nil)
+	srv := NewServer(cfg, pools, nil)
 	spy, stopSpy := srv.bus.Subscribe(events.EverythingForTests())
 	watch.events = spy
 	srv.watchRequests = watch.everyRequest
@@ -70,7 +70,7 @@ func newTestServer(t *testing.T, adminEmails ...string) *Server {
 	// Só aparece sob CPU escassa — verde em 8 núcleos, vermelho em 2 —, e no caso
 	// que derruba uma tabela de propósito, porque ele GARANTE a falha de
 	// persistência que abre a janela.
-	t.Cleanup(func() { _ = database.Close() })
+	t.Cleanup(func() { _ = pools.Close() })
 	// O CATÁLOGO É O DE VERDADE, e não um vazio — nem nada.
 	//
 	// Catálogo vazio faz regra sumir do TESTE sem sumir da produção: um escudo
@@ -101,7 +101,7 @@ func primedCatalogs(t *testing.T) *engine.Catalogs {
 
 func seedUser(t *testing.T, s *Server, email string) int64 {
 	t.Helper()
-	u, err := s.queries.CreateUser(context.Background(), sqlcgen.CreateUserParams{
+	u, err := s.fixtureWrites().CreateUser(context.Background(), sqlcgen.CreateUserParams{
 		Email: email, Passwordhash: "x", Createdat: dbvalue.NowISO(), Updatedat: dbvalue.NowISO(),
 	})
 	if err != nil {
@@ -112,7 +112,7 @@ func seedUser(t *testing.T, s *Server, email string) int64 {
 
 func seedCampaign(t *testing.T, s *Server, ownerID int64) int64 {
 	t.Helper()
-	c, err := s.queries.CreateCampaign(context.Background(), sqlcgen.CreateCampaignParams{
+	c, err := s.fixtureWrites().CreateCampaign(context.Background(), sqlcgen.CreateCampaignParams{
 		Ownerid: ownerID, Name: "Mesa", Createdat: dbvalue.NowISO(), Updatedat: dbvalue.NowISO(),
 	})
 	if err != nil {
@@ -159,7 +159,7 @@ func seedCharacterAtLevel(
 	t *testing.T, s *Server, ownerID int64, name, class string, level, hpDamage, mpSpent int64,
 ) int64 {
 	t.Helper()
-	id, err := s.queries.CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
+	id, err := s.fixtureWrites().CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
 		OwnerId: ownerID, Name: name, Origin: "soldado", Level: level,
 		Size: "Médio", Displacement: 9,
 		Proficiencies: "[]", RaceAttributeChoices: "{}", SecondaryRaceChoices: "[]",
@@ -186,7 +186,7 @@ func seedCharacterAtLevel(
 // perguntar o mesmo que a cena pergunta (ALE-355).
 func poolsOf(t *testing.T, s *Server, id int64) sheet.Pools {
 	t.Helper()
-	pools, err := sheet.PoolsForCharacters(context.Background(), s.queries, s.catalogs, []int64{id})
+	pools, err := sheet.PoolsForCharacters(context.Background(), s.fixtureWrites(), s.catalogs, []int64{id})
 	if err != nil {
 		t.Fatalf("derivar o poço da ficha %d: %v", id, err)
 	}
@@ -210,11 +210,11 @@ func poolsOf(t *testing.T, s *Server, id int64) sheet.Pools {
 // como ficou. Sem isso, cada caso começaria com a história da própria montagem.
 func arrangePools(t *testing.T, s *Server, id int64, rule sheet.PoolRule) sheet.Pools {
 	t.Helper()
-	row, err := s.queries.GetCharacter(context.Background(), id)
+	row, err := s.fixtureWrites().GetCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler a ficha %d para arranjar os poços: %v", id, err)
 	}
-	if recorded, err := journal.FactsIn(context.Background(), s.queries, journal.CharacterTimeline(id)); err != nil {
+	if recorded, err := journal.FactsIn(context.Background(), s.fixtureWrites(), journal.CharacterTimeline(id)); err != nil {
 		t.Fatal(err)
 	} else if recorded == 0 {
 		recordGenesisOf(t, s, id)
@@ -260,13 +260,13 @@ func bookPools(t *testing.T, s *Server, class string, level int64) seededPools {
 // o jeito de dizer isso a um teste é semear o personagem com o dono certo.
 func seedMember(t *testing.T, s *Server, campaignID, characterID int64) {
 	t.Helper()
-	if _, err := s.queries.CreateMember(context.Background(), sqlcgen.CreateMemberParams{
+	if _, err := s.fixtureWrites().CreateMember(context.Background(), sqlcgen.CreateMemberParams{
 		Campaignid: campaignID, Characterid: characterID, Addedat: dbvalue.NowISO(),
 	}); err != nil {
 		t.Fatalf("seed member: %v", err)
 	}
 	// É o `campaignId` que separa a ficha de campanha do rascunho.
-	if _, err := s.db.ExecContext(context.Background(),
+	if _, err := s.pools.Writes.ExecContext(context.Background(),
 		`UPDATE characters SET campaignId = COALESCE(campaignId, ?) WHERE id = ?`, campaignID, characterID); err != nil {
 		t.Fatalf("seed member: %v", err)
 	}
@@ -385,7 +385,7 @@ func TestSessionForCaller(t *testing.T) {
 	gm := seedUser(t, s, "gm@t.com")
 	stranger := seedUser(t, s, "x@t.com")
 	campaignID := seedCampaign(t, s, gm)
-	sess, err := s.queries.CreateSession(ctx, sqlcgen.CreateSessionParams{
+	sess, err := s.fixtureWrites().CreateSession(ctx, sqlcgen.CreateSessionParams{
 		Campaignid: campaignID, Sessionnumber: 1, Title: sql.NullString{String: "S1", Valid: true},
 		Createdat: dbvalue.NowISO(), Updatedat: dbvalue.NowISO(),
 	})
@@ -420,7 +420,7 @@ func TestSessionForCaller(t *testing.T) {
 
 func seedEffect(t *testing.T, s *Server, charID int64, catalogID, scope string) {
 	t.Helper()
-	if _, err := s.queries.CreateActiveEffect(context.Background(), sqlcgen.CreateActiveEffectParams{
+	if _, err := s.fixtureWrites().CreateActiveEffect(context.Background(), sqlcgen.CreateActiveEffectParams{
 		Characterid: charID, Catalogid: catalogID, Scope: scope, Modifiers: "[]", Createdat: dbvalue.NowISO(),
 	}); err != nil {
 		t.Fatalf("seed effect %q/%q: %v", catalogID, scope, err)
@@ -430,7 +430,7 @@ func seedEffect(t *testing.T, s *Server, charID int64, catalogID, scope string) 
 
 func effectScopes(t *testing.T, s *Server, charID int64) []string {
 	t.Helper()
-	rows, err := s.queries.ListActiveEffectsByCharacter(context.Background(), charID)
+	rows, err := s.fixtureWrites().ListActiveEffectsByCharacter(context.Background(), charID)
 	if err != nil {
 		t.Fatalf("list effects: %v", err)
 	}

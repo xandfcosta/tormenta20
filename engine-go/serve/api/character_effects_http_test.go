@@ -71,7 +71,7 @@ func seedLiveSession(t *testing.T, s *Server, gmID, charID int64) int64 {
 	campaign := seedCampaign(t, s, gmID)
 	seedMember(t, s, campaign, charID)
 	sid := seedSession(t, s, campaign)
-	if _, err := s.queries.StartSessionFresh(context.Background(), sqlcgen.StartSessionFreshParams{
+	if _, err := s.fixtureWrites().StartSessionFresh(context.Background(), sqlcgen.StartSessionFreshParams{
 		StartedAt: sql.NullString{String: dbvalue.NowISO(), Valid: true}, UpdatedAt: dbvalue.NowISO(), ID: sid,
 	}); err != nil {
 		t.Fatalf("start session: %v", err)
@@ -203,7 +203,7 @@ func TestEndSceneRouteRefusedWithNoRunningSession(t *testing.T) {
 	campaign := seedCampaign(t, s, gmID)
 	seedMember(t, s, campaign, char)
 	sid := seedSession(t, s, campaign)
-	if _, err := s.queries.EndSession(context.Background(), sqlcgen.EndSessionParams{
+	if _, err := s.fixtureWrites().EndSession(context.Background(), sqlcgen.EndSessionParams{
 		EndedAt: sql.NullString{String: dbvalue.NowISO(), Valid: true}, UpdatedAt: dbvalue.NowISO(), ID: sid,
 	}); err != nil {
 		t.Fatalf("end session: %v", err)

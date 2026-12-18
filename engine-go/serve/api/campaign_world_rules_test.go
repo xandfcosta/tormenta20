@@ -38,7 +38,7 @@ func TestTheCampaignWorldReachesTheClonedSheetAndNotTheTemplate(t *testing.T) {
 		t.Fatalf("sentar o herói à mesa: %v", err)
 	}
 	var clonedID int64
-	if err := s.db.QueryRowContext(ctx,
+	if err := s.pools.Writes.QueryRowContext(ctx,
 		`SELECT id FROM characters WHERE sourceCharacterId = ? AND campaignId = ?`,
 		templateID, campaignID).Scan(&clonedID); err != nil {
 		t.Fatalf("achar a cópia do herói na mesa: %v", err)
@@ -68,12 +68,12 @@ func TestTheCampaignWorldReachesTheClonedSheetAndNotTheTemplate(t *testing.T) {
 func seedFighterWithMedallion(t *testing.T, s *Server, characterID int64) {
 	t.Helper()
 	ctx := context.Background()
-	if _, err := s.queries.CreateExpertise(ctx, sqlcgen.CreateExpertiseParams{
+	if _, err := s.fixtureWrites().CreateExpertise(ctx, sqlcgen.CreateExpertiseParams{
 		Characterid: characterID, Name: "Luta", Attribute: "strength", Trained: 1,
 	}); err != nil {
 		t.Fatalf("semear a perícia Luta: %v", err)
 	}
-	if _, err := s.queries.CreateItem(ctx, sqlcgen.CreateItemParams{
+	if _, err := s.fixtureWrites().CreateItem(ctx, sqlcgen.CreateItemParams{
 		Characterid: characterID,
 		Catalogid:   sql.NullString{String: "medalhao-de-prata", Valid: true},
 		Name:        "Medalhão de prata", Quantity: 1, Slots: 0,
@@ -90,7 +90,7 @@ func seedFighterWithMedallion(t *testing.T, s *Server, characterID int64) {
 // escrevendo o que a produção não escreve.
 func seedCampaignAmendment(t *testing.T, s *Server, campaignID int64, itemID, adds string) {
 	t.Helper()
-	if _, err := s.db.ExecContext(context.Background(),
+	if _, err := s.pools.Writes.ExecContext(context.Background(),
 		`INSERT INTO campaign_items (campaignId, itemId, adds, updatedAt) VALUES (?, ?, ?, ?)`,
 		campaignID, itemID, adds, dbvalue.NowISO()); err != nil {
 		t.Fatalf("gravar a emenda de %q na campanha %d: %v", itemID, campaignID, err)
@@ -102,11 +102,11 @@ func seedCampaignAmendment(t *testing.T, s *Server, campaignID int64, itemID, ad
 func lutaOf(t *testing.T, s *Server, characterID int64) int {
 	t.Helper()
 	ctx := context.Background()
-	row, err := s.queries.GetCharacter(ctx, characterID)
+	row, err := s.fixtureWrites().GetCharacter(ctx, characterID)
 	if err != nil {
 		t.Fatalf("ler a linha da ficha %d: %v", characterID, err)
 	}
-	computed, err := sheet.LoadAndCompute(ctx, s.queries, s.catalogs, row)
+	computed, err := sheet.LoadAndCompute(ctx, s.fixtureWrites(), s.catalogs, row)
 	if err != nil {
 		t.Fatalf("computar a ficha %d: %v", characterID, err)
 	}
@@ -169,7 +169,7 @@ func TestACampaignGrantScopedToOneHeroDoesNotReachTheOther(t *testing.T) {
 // exige de quem não é o dono.
 func openTheTable(t *testing.T, s *Server, campaignID int64, invite string) {
 	t.Helper()
-	if _, err := s.db.ExecContext(context.Background(),
+	if _, err := s.pools.Writes.ExecContext(context.Background(),
 		`UPDATE campaigns SET inviteToken = ? WHERE id = ?`, invite, campaignID); err != nil {
 		t.Fatalf("abrir a campanha %d com convite: %v", campaignID, err)
 	}
@@ -186,7 +186,7 @@ func seatOwnHero(t *testing.T, s *Server, ownerID, campaignID int64, name, invit
 		t.Fatalf("sentar %q à mesa: %v", name, err)
 	}
 	var clonedID int64
-	if err := s.db.QueryRowContext(ctx,
+	if err := s.pools.Writes.QueryRowContext(ctx,
 		`SELECT id FROM characters WHERE sourceCharacterId = ? AND campaignId = ?`,
 		templateID, campaignID).Scan(&clonedID); err != nil {
 		t.Fatalf("achar a cópia de %q na mesa: %v", name, err)
@@ -201,7 +201,7 @@ func seedCampaignGrant(
 	characterID sql.NullInt64, label, modifiers string,
 ) {
 	t.Helper()
-	if _, err := s.db.ExecContext(context.Background(),
+	if _, err := s.pools.Writes.ExecContext(context.Background(),
 		`INSERT INTO campaign_grants (id, campaignId, characterId, label, modifiers, updatedAt)
 		 VALUES (?, ?, ?, ?, ?, ?)`,
 		id, campaignID, characterID, label, modifiers, dbvalue.NowISO()); err != nil {
@@ -267,11 +267,11 @@ func TestACampaignSilenceRemovesOneTermFromOneHero(t *testing.T) {
 func heroKeepsTheMedallionsBookTerm(t *testing.T, s *Server, characterID int64) bool {
 	t.Helper()
 	ctx := context.Background()
-	row, err := s.queries.GetCharacter(ctx, characterID)
+	row, err := s.fixtureWrites().GetCharacter(ctx, characterID)
 	if err != nil {
 		t.Fatalf("ler a linha da ficha %d: %v", characterID, err)
 	}
-	dto, err := sheet.Load(ctx, s.queries, s.catalogs, row)
+	dto, err := sheet.Load(ctx, s.fixtureWrites(), s.catalogs, row)
 	if err != nil {
 		t.Fatalf("montar a ficha %d: %v", characterID, err)
 	}
@@ -298,7 +298,7 @@ func seedCampaignSilence(
 	t *testing.T, s *Server, campaignID int64, characterID sql.NullInt64, term string,
 ) {
 	t.Helper()
-	if _, err := s.db.ExecContext(context.Background(),
+	if _, err := s.pools.Writes.ExecContext(context.Background(),
 		`INSERT INTO campaign_silences (campaignId, characterId, term, updatedAt) VALUES (?, ?, ?, ?)`,
 		campaignID, characterID, term, dbvalue.NowISO()); err != nil {
 		t.Fatalf("gravar o silêncio de %q: %v", term, err)

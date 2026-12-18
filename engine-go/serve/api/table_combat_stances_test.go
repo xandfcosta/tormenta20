@@ -44,7 +44,7 @@ func knightOnTurn(t *testing.T) (sceneFixture, int64, string, string) {
 	campaignID := seedCampaign(t, s, gm)
 	sessionID := seedSession(t, s, campaignID)
 
-	id, err := s.queries.CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
+	id, err := s.fixtureWrites().CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
 		OwnerId: player, Name: "Postural", Origin: "guarda", Level: 6,
 		Strength: 3, Dexterity: 1, Constitution: 4, Intelligence: 0, Wisdom: 1, Charisma: 2,
 		Size: "Médio", Displacement: 9,
@@ -60,7 +60,7 @@ func knightOnTurn(t *testing.T) (sceneFixture, int64, string, string) {
 		campaignID: campaignID, sessionID: sessionID, charID: id}
 
 	// O ESCUDO é pré-requisito da Muralha Intransponível (p54).
-	if _, err := s.queries.CreateItem(context.Background(), sqlcgen.CreateItemParams{
+	if _, err := s.fixtureWrites().CreateItem(context.Background(), sqlcgen.CreateItemParams{
 		Characterid: id, Catalogid: sql.NullString{String: "escudo-pesado", Valid: true},
 		Name: "Escudo pesado", Quantity: 1, Slots: 1,
 		Equipped:     sql.NullString{String: "wielded", Valid: true},
@@ -71,7 +71,7 @@ func knightOnTurn(t *testing.T) (sceneFixture, int64, string, string) {
 	// A LINHA DE REFLEXOS existe para o bônus ter onde pousar: a ficha calcula
 	// a resistência a partir da perícia, e sem a linha o ladrilho fica em +0 —
 	// a Muralha somaria +1 em algo que não está na ficha.
-	if _, err := s.queries.CreateExpertise(context.Background(), sqlcgen.CreateExpertiseParams{
+	if _, err := s.fixtureWrites().CreateExpertise(context.Background(), sqlcgen.CreateExpertiseParams{
 		Characterid: id, Name: "Reflexos", Attribute: "dexterity", Trained: 0, Custom: 0,
 	}); err != nil {
 		t.Fatalf("semear Reflexos: %v", err)
@@ -272,7 +272,7 @@ func TestTheBattleFocusCountsByTheStanceAtTheProposal(t *testing.T) {
 	knightWithAnAttacker := func(t *testing.T) (sceneFixture, int64, string) {
 		t.Helper()
 		f, cavaleiro, alvo, _ := knightOnTurn(t)
-		other, err := f.s.queries.CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
+		other, err := f.s.fixtureWrites().CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
 			OwnerId: f.player, Name: "Atacante", Origin: "guarda", Level: 1,
 			Strength: 3, Dexterity: 1, Constitution: 1, Intelligence: 0, Wisdom: 0, Charisma: 0,
 			Size: "Médio", Displacement: 9,

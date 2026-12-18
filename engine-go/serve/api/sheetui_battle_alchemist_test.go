@@ -55,7 +55,7 @@ func battleAlchemist(t *testing.T, f sceneFixture) {
 // tem a classe.
 func asClass(t *testing.T, f sceneFixture, class string) {
 	t.Helper()
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		"UPDATE character_level_choices SET ref = ? WHERE characterId = ? AND kind = 'class'", class, f.charID); err != nil {
 		t.Fatalf("fazer da ficha %s: %v", class, err)
 	}
@@ -64,7 +64,7 @@ func asClass(t *testing.T, f sceneFixture, class string) {
 
 func withIntelligence(t *testing.T, f sceneFixture, value int) {
 	t.Helper()
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		"UPDATE characters SET intelligence = ? WHERE id = ?", value, f.charID); err != nil {
 		t.Fatalf("pôr a Inteligência: %v", err)
 	}

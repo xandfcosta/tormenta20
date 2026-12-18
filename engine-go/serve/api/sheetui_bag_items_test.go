@@ -56,7 +56,7 @@ func TestAnInventedItemDoesNotEnterThroughTheCatalog(t *testing.T) {
 	if refusal := bagCommand(t, f, id, "itens/adiciona/espada-de-luz"); refusal == "" {
 		t.Error("um item que não existe no livro foi aceito")
 	}
-	items, err := f.s.queries.ListItemsByCharacter(context.Background(), id)
+	items, err := f.s.fixtureWrites().ListItemsByCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("listar: %v", err)
 	}
@@ -78,7 +78,7 @@ func TestTheMasterOnlyItemDoesNotEnterThroughTheSheet(t *testing.T) {
 			if !strings.Contains(refusal, "entrega do mestre") {
 				t.Errorf("o jogador pôs %q na mochila pela ficha; a recusa veio %q", id, refusal)
 			}
-			items, err := f.s.queries.ListItemsByCharacter(context.Background(), character)
+			items, err := f.s.fixtureWrites().ListItemsByCharacter(context.Background(), character)
 			if err != nil {
 				t.Fatalf("listar: %v", err)
 			}
@@ -110,7 +110,7 @@ func TestTheImprovementsDialogOnlyOffersWhatFits(t *testing.T) {
 
 func sheetNameItem(t *testing.T, f sceneFixture, id int64, name string) sqlcgen.ListItemsByCharacterRow {
 	t.Helper()
-	items, err := f.s.queries.ListItemsByCharacter(context.Background(), id)
+	items, err := f.s.fixtureWrites().ListItemsByCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("listar os itens: %v", err)
 	}
@@ -188,7 +188,7 @@ func TestEditingAndRemovingAnItem(t *testing.T) {
 	if refusal := bagCommand(t, f, id, fmt.Sprintf("itens/%d/remover", item)); refusal != "" {
 		t.Fatalf("remover foi recusado: %q", refusal)
 	}
-	items, err := f.s.queries.ListItemsByCharacter(context.Background(), id)
+	items, err := f.s.fixtureWrites().ListItemsByCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("listar: %v", err)
 	}
@@ -211,7 +211,7 @@ func TestUsingSpendsTheItemAndAppliesTheTableRoll(t *testing.T) {
 		t.Errorf("o PV ficou %d, quer 17 (10 + os 7 que a mesa rolou)", pool.HpCurrent)
 	}
 	// O ITEM FOI GASTO: era um só, então a linha sai da ficha.
-	items, err := f.s.queries.ListItemsByCharacter(context.Background(), id)
+	items, err := f.s.fixtureWrites().ListItemsByCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("listar: %v", err)
 	}
@@ -243,7 +243,7 @@ func TestWhatIsNotConsumableCannotBeUsed(t *testing.T) {
 	if refusal := use(t, f, id, item, "{}"); !strings.Contains(refusal, "consumível") {
 		t.Errorf("a recusa não diz o motivo: %q", refusal)
 	}
-	if _, err := f.s.queries.GetItem(context.Background(), item); err != nil {
+	if _, err := f.s.fixtureWrites().GetItem(context.Background(), item); err != nil {
 		t.Error("a espada foi consumida assim mesmo")
 	}
 }
@@ -324,7 +324,7 @@ func improvements(t *testing.T, f sceneFixture, id, item int64, body string) str
 
 func itemImprovements(t *testing.T, f sceneFixture, item int64) string {
 	t.Helper()
-	row, err := f.s.queries.GetItem(context.Background(), item)
+	row, err := f.s.fixtureWrites().GetItem(context.Background(), item)
 	if err != nil {
 		t.Fatalf("ler o item: %v", err)
 	}
@@ -502,7 +502,7 @@ func TestTheHandCardNamesTheEnchantsOfTheWeapon(t *testing.T) {
 
 func itemEnchants(t *testing.T, f sceneFixture, item int64) []string {
 	t.Helper()
-	ids, err := f.s.queries.EnchantsOfItem(context.Background(), item)
+	ids, err := f.s.fixtureWrites().EnchantsOfItem(context.Background(), item)
 	if err != nil {
 		t.Fatalf("ler os encantos do item: %v", err)
 	}

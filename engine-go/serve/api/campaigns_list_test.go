@@ -33,7 +33,7 @@ func novaCena(t *testing.T, admins ...string) cenaFixture {
 
 func (f cenaFixture) eu(t *testing.T) AuthUser {
 	t.Helper()
-	u, err := f.s.queries.GetUserByID(context.Background(), f.owner)
+	u, err := f.s.fixtureWrites().GetUserByID(context.Background(), f.owner)
 	if err != nil {
 		t.Fatalf("usuário: %v", err)
 	}
@@ -44,14 +44,14 @@ func (f cenaFixture) eu(t *testing.T) AuthUser {
 
 func (f cenaFixture) campanha(t *testing.T, name, synopsis string) int64 {
 	t.Helper()
-	c, err := f.s.queries.CreateCampaign(context.Background(), sqlcgen.CreateCampaignParams{
+	c, err := f.s.fixtureWrites().CreateCampaign(context.Background(), sqlcgen.CreateCampaignParams{
 		Ownerid: f.owner, Name: name, Createdat: dbvalue.NowISO(), Updatedat: dbvalue.NowISO(),
 	})
 	if err != nil {
 		t.Fatalf("criar campanha: %v", err)
 	}
 	if synopsis != "" {
-		if _, err := f.s.db.ExecContext(context.Background(),
+		if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 			`UPDATE campaigns SET description = ? WHERE id = ?`, synopsis, c.ID); err != nil {
 			t.Fatalf("sinopse: %v", err)
 		}
@@ -121,7 +121,7 @@ func TestALiveSessionGoesToTheRightCampaign(t *testing.T) {
 	stoppedSession := seedSession(t, f.s, stop)
 	liveSession := seedSession(t, f.s, scrolling)
 	_ = stoppedSession
-	if _, err := f.s.queries.StartSessionFresh(context.Background(), sqlcgen.StartSessionFreshParams{
+	if _, err := f.s.fixtureWrites().StartSessionFresh(context.Background(), sqlcgen.StartSessionFreshParams{
 		UpdatedAt: dbvalue.NowISO(), ID: liveSession,
 	}); err != nil {
 		t.Fatalf("iniciar: %v", err)
@@ -262,7 +262,7 @@ func TestTheCampaignCardSaysWhatItHasAndWhichSessionIsLive(t *testing.T) {
 	live := f.campanha(t, "Segredos de Wynlla", "")
 	seedSession(t, f.s, quiet)
 	running := seedSession(t, f.s, live)
-	if _, err := f.s.queries.StartSessionFresh(context.Background(), sqlcgen.StartSessionFreshParams{
+	if _, err := f.s.fixtureWrites().StartSessionFresh(context.Background(), sqlcgen.StartSessionFreshParams{
 		UpdatedAt: dbvalue.NowISO(), ID: running,
 	}); err != nil {
 		t.Fatalf("iniciar: %v", err)

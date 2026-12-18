@@ -32,7 +32,7 @@ func createsImprovement(t *testing.T, f sceneFixture, signals string) string {
 		t.Fatalf("gravar a melhoria deu %d: %s", rec.Code, rec.Body.String())
 	}
 	var id string
-	if err := f.s.db.QueryRowContext(context.Background(),
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(),
 		"SELECT id FROM campaign_improvements WHERE campaignId = ? ORDER BY id DESC LIMIT 1", f.campaignID).Scan(&id); err != nil {
 		t.Fatalf("ler a melhoria: %v", err)
 	}
@@ -81,7 +81,7 @@ func damageByWeapon(t *testing.T, f sceneFixture, id int64) map[string]int {
 func improvementsOnItem(t *testing.T, f sceneFixture, item int64) string {
 	t.Helper()
 	var stored string
-	if err := f.s.db.QueryRowContext(context.Background(), "SELECT improvements FROM character_items WHERE id = ?", item).Scan(&stored); err != nil {
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(), "SELECT improvements FROM character_items WHERE id = ?", item).Scan(&stored); err != nil {
 		t.Fatal(err)
 	}
 	return stored
@@ -89,7 +89,7 @@ func improvementsOnItem(t *testing.T, f sceneFixture, item int64) string {
 
 func improvementCount(t *testing.T, f sceneFixture) (total int) {
 	t.Helper()
-	if err := f.s.db.QueryRowContext(context.Background(), "SELECT COUNT(*) FROM campaign_improvements WHERE campaignId = ?", f.campaignID).Scan(&total); err != nil {
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(), "SELECT COUNT(*) FROM campaign_improvements WHERE campaignId = ?", f.campaignID).Scan(&total); err != nil {
 		t.Fatal(err)
 	}
 	return total
@@ -111,7 +111,7 @@ func TestAnImprovementOnTheItemCountsWhileItIsInUse(t *testing.T) {
 		t.Errorf("com o item na mochila, Luta foi de %+d a %+d", before, got)
 	}
 	for _, place := range []string{"wielded", "vested"} {
-		if _, err := f.s.db.ExecContext(context.Background(), "UPDATE character_items SET equipped = ? WHERE id = ?", place, item); err != nil {
+		if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE character_items SET equipped = ? WHERE id = ?", place, item); err != nil {
 			t.Fatal(err)
 		}
 		if got := lutaOf(t, f.s, id); got != before+1 {
@@ -145,7 +145,7 @@ func TestAnImprovementAddsToEveryTarget(t *testing.T) {
 			if got := c.read(t, f, id); got != before+3 {
 				t.Errorf("foi de %d a %d, e a melhoria dá +3", before, got)
 			}
-			if _, err := f.s.db.ExecContext(context.Background(), "UPDATE character_items SET equipped = NULL WHERE id = ?", item); err != nil {
+			if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE character_items SET equipped = NULL WHERE id = ?", item); err != nil {
 				t.Fatal(err)
 			}
 			if got := c.read(t, f, id); got != before {
@@ -213,7 +213,7 @@ func TestOneCharacterImprovementIsOnlyTheirs(t *testing.T) {
 	f, id := fighterFixture(t)
 	inCampaign(t, f, id)
 	item := itemSemeia(t, f, id, "medalhao-de-prata", "Medalhão de prata", "vested")
-	if _, err := f.s.db.ExecContext(context.Background(), "UPDATE characters SET campaignId = ? WHERE id = ?", f.campaignID, f.charID); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE characters SET campaignId = ? WHERE id = ?", f.campaignID, f.charID); err != nil {
 		t.Fatal(err)
 	}
 	signals := strings.Replace(improvementSignals("Só do outro", "apparel", "expertise", "Luta", 1),
@@ -240,7 +240,7 @@ func TestAnImprovementStaysInItsCampaign(t *testing.T) {
 		t.Fatalf("o controle: na mesa dela, Luta sobe 1, e foi de %+d a %+d", before, got)
 	}
 	other := seedCampaign(t, f.s, f.gm)
-	if _, err := f.s.db.ExecContext(context.Background(), "UPDATE campaign_improvements SET campaignId = ? WHERE id = ?", other, improvement); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE campaign_improvements SET campaignId = ? WHERE id = ?", other, improvement); err != nil {
 		t.Fatal(err)
 	}
 	if got := lutaOf(t, f.s, id); got != before {
@@ -260,7 +260,7 @@ func TestAnImprovementAlreadyOnTheItemCanStillComeOff(t *testing.T) {
 	item := itemSemeia(t, f, id, "medalhao-de-prata", "Medalhão de prata", "vested")
 	improvement := createsImprovement(t, f, improvementSignals("Insígnia", "apparel", "expertise", "Luta", 1))
 	placesImprovements(t, f, f.player, id, item, improvement)
-	if _, err := f.s.db.ExecContext(context.Background(), "UPDATE campaign_improvements SET characterId = ? WHERE id = ?", f.charID, improvement); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE campaign_improvements SET characterId = ? WHERE id = ?", f.charID, improvement); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(improvementDialog(t, f, id, item), "Insígnia") {
@@ -394,7 +394,7 @@ func TestAChangedImprovementWakesTheSheets(t *testing.T) {
 func TestTheTabListsTheImprovements(t *testing.T) {
 	f := newSceneFixture(t)
 	someoneElse := seedCharacterAtLevel(t, f.s, f.gm, "Heroína do mestre", "Guerreiro", 3, 0, 0)
-	if _, err := f.s.db.ExecContext(context.Background(), "INSERT INTO campaign_members (campaignId, characterId, addedAt) VALUES (?, ?, '2026-11-05T00:00:00.000Z')", f.campaignID, someoneElse); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "INSERT INTO campaign_members (campaignId, characterId, addedAt) VALUES (?, ?, '2026-11-05T00:00:00.000Z')", f.campaignID, someoneElse); err != nil {
 		t.Fatal(err)
 	}
 	createsImprovement(t, f, improvementSignals("Da mesa", "apparel", "expertise", "Luta", 1))
@@ -566,7 +566,7 @@ func TestATwistedItemDoesNotTakeTheTabDown(t *testing.T) {
 	f := newSceneFixture(t)
 	createsImprovement(t, f, improvementSignals("Insígnia", "apparel", "expertise", "Luta", 1))
 	item := itemSemeia(t, f, f.charID, "medalhao-de-prata", "Medalhão de prata", "vested")
-	if _, err := f.s.db.ExecContext(context.Background(), "UPDATE character_items SET improvements = 'torto' WHERE id = ?", item); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE character_items SET improvements = 'torto' WHERE id = ?", item); err != nil {
 		t.Fatal(err)
 	}
 	if page := rulesTab(t, f, f.gm); !strings.Contains(page, "Insígnia") {
@@ -594,7 +594,7 @@ func TestAnImprovementCountsOnlyWhileTheGMSaysSo(t *testing.T) {
 		t.Fatalf("o controle: a melhoria dele dá +1 em PV, e foi de %d a %d", beforeHP, got)
 	}
 	setTo := func(column string, value any) {
-		if _, err := f.s.db.ExecContext(context.Background(), "UPDATE campaign_improvements SET "+column+" = ?", value); err != nil {
+		if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE campaign_improvements SET "+column+" = ?", value); err != nil {
 			t.Fatal(err)
 		}
 	}

@@ -16,9 +16,8 @@ import (
 // TODO GESTO GRAVA NUMA TRANSAÇÃO, a que o `inTx` abre sobre o `GestureTx` (ou
 // reusa, quando quem chama já abriu): é nela que o fato da ficha e as tabelas
 // que ele explica saem no mesmo commit (ver "O diário" em docs/infra.md). Por
-// isso toda consulta usa o caderno que o `inTx` entrega, e não um solto: o
-// solto grava por outra conexão, fora do fato, e enquanto a transação do gesto
-// segura a trava do escritor ele espera o `busy_timeout` inteiro.
+// isso toda consulta usa o caderno que o `inTx` entrega: fora da transação, o
+// caderno é o do pool de leitura, e o SQLite recusa a gravação.
 type Plays struct {
 	gestureTx journal.GestureTx
 	catalogs  *engine.Catalogs

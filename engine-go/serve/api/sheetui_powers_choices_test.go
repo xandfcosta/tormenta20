@@ -82,7 +82,7 @@ func TestTheOnlyOriginPowerIsStillAChoice(t *testing.T) {
 // que a pessoa não tem como resolver, para sempre.
 func TestAnOriginWithoutBenefitsDoesNotDemandTwo(t *testing.T) {
 	f, id := barbaro(t, 1)
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		"UPDATE characters SET origin = ? WHERE id = ?", "amnesico", id,
 	); err != nil {
 		t.Fatalf("trocar a origem: %v", err)
@@ -253,7 +253,7 @@ func TestARepeatedDistributionIsRefused(t *testing.T) {
 	if refusal := powerCommand(t, f, id, "atributos", body); !strings.Contains(refusal, "distintos") {
 		t.Errorf("três vezes o mesmo atributo foi aceito: %q", refusal)
 	}
-	row, err := f.s.queries.GetCharacter(context.Background(), id)
+	row, err := f.s.fixtureWrites().GetCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler o personagem: %v", err)
 	}
@@ -288,7 +288,7 @@ func TestWritingOneChoiceDoesNotEraseTheOthers(t *testing.T) {
 		t.Fatalf("a distribuição foi recusada: %q", refusal)
 	}
 
-	row, err := f.s.queries.GetCharacter(context.Background(), id)
+	row, err := f.s.fixtureWrites().GetCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler o personagem: %v", err)
 	}

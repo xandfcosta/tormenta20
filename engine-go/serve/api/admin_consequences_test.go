@@ -41,7 +41,7 @@ func TestDeletingAnAccountMovesItsCampaignsToTheAdmin(t *testing.T) {
 	if moved != 1 {
 		t.Errorf("mesas transferidas = %d, esperado 1", moved)
 	}
-	row, err := s.queries.GetCampaign(context.Background(), campaign)
+	row, err := s.fixtureWrites().GetCampaign(context.Background(), campaign)
 	if err != nil {
 		t.Fatalf("a mesa não podia ter sumido junto: %v", err)
 	}
@@ -136,7 +136,7 @@ func TestTheDeleteGestureRemovesTheAccount(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("apagar pela rota deu %d: %s", rec.Code, rec.Body.String())
 	}
-	if _, err := s.queries.GetUserByID(context.Background(), player); err == nil {
+	if _, err := s.fixtureWrites().GetUserByID(context.Background(), player); err == nil {
 		t.Errorf("a conta %d continuou de pé depois do gesto de apagar", player)
 	}
 }

@@ -12,7 +12,7 @@ import (
 func TestTheSuraggelSeesTheAbilityOfItsAncestry(t *testing.T) {
 	f, id := barbaro(t, 3)
 	seedRaca(t, f.s, id, "suraggel")
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		`UPDATE characters SET raceAttributeChoices = '{"ascendencia":"aggelus"}' WHERE id = ?`, id); err != nil {
 		t.Fatal(err)
 	}
@@ -34,7 +34,7 @@ func TestTheSuraggelSeesTheAbilityOfItsAncestry(t *testing.T) {
 func TestTheAncestryPickedOnTheSheetReachesIt(t *testing.T) {
 	f, id := barbaro(t, 3)
 	seedRaca(t, f.s, id, "suraggel")
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		`UPDATE characters SET raceAttributeChoices = '{"floatingPicks":["wisdom"]}' WHERE id = ?`, id); err != nil {
 		t.Fatal(err)
 	}
@@ -45,7 +45,7 @@ func TestTheAncestryPickedOnTheSheetReachesIt(t *testing.T) {
 		t.Error("o suraggel que escolheu aggelus não tem a Luz Sagrada")
 	}
 	var blob string
-	if err := f.s.db.QueryRowContext(context.Background(),
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(),
 		`SELECT raceAttributeChoices FROM characters WHERE id = ?`, id).Scan(&blob); err != nil {
 		t.Fatal(err)
 	}

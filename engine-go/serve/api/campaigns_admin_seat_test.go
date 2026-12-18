@@ -47,7 +47,7 @@ func TestTheAdminSeatedAsAPlayerIsAPlayer(t *testing.T) {
 			t.Errorf("%s: o admin que joga nesta mesa recebeu %d; só o dono escreve (403)", write.name, rec.Code)
 		}
 	}
-	c, _ := s.queries.GetCampaign(context.Background(), campaign)
+	c, _ := s.fixtureWrites().GetCampaign(context.Background(), campaign)
 	if c.Name != "A Queda de Tauron" {
 		t.Errorf("o admin-jogador renomeou a campanha para %q", c.Name)
 	}

@@ -41,7 +41,7 @@ func TestTheSheetStartsItsTimelineWhereItIsBornOrCopied(t *testing.T) {
 		t.Fatalf("sentar à mesa: %v", err)
 	}
 	var copied int64
-	if err := s.db.QueryRowContext(ctx, `SELECT characterId FROM campaign_members WHERE campaignId = ?`,
+	if err := s.pools.Writes.QueryRowContext(ctx, `SELECT characterId FROM campaign_members WHERE campaignId = ?`,
 		campaignID).Scan(&copied); err != nil {
 		t.Fatalf("achar a cópia: %v", err)
 	}

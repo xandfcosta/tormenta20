@@ -67,7 +67,7 @@ func TestRegisterRequiresAnInvite(t *testing.T) {
 	if !errors.Is(err, accounts.ErrBadInvite) {
 		t.Fatalf("esperada recusa por convite, veio %v", err)
 	}
-	if _, err := s.queries.GetUserByEmail(context.Background(), "invasor@t20.local"); err == nil {
+	if _, err := s.fixtureWrites().GetUserByEmail(context.Background(), "invasor@t20.local"); err == nil {
 		t.Error("a conta não podia ter sido criada")
 	}
 }
@@ -144,7 +144,7 @@ func TestExpiredInviteIsRejected(t *testing.T) {
 	s := newTestServer(t, adminEmail)
 	admin := seedUser(t, s, adminEmail)
 	past := time.Now().Add(-time.Minute)
-	invite, err := s.queries.CreateAccountInvite(context.Background(), sqlcgen.CreateAccountInviteParams{
+	invite, err := s.fixtureWrites().CreateAccountInvite(context.Background(), sqlcgen.CreateAccountInviteParams{
 		Token: "convite-vencido", Createdby: admin, Createdat: dbvalue.IsoAt(past), Expiresat: dbvalue.IsoAt(past),
 	})
 	if err != nil {
@@ -203,7 +203,7 @@ func countUsers(t *testing.T, s *Server) int {
 func countRows(t *testing.T, s *Server, query string) int {
 	t.Helper()
 	var count int
-	if err := s.db.QueryRowContext(context.Background(), query).Scan(&count); err != nil {
+	if err := s.pools.Writes.QueryRowContext(context.Background(), query).Scan(&count); err != nil {
 		t.Fatalf("contar (%s): %v", query, err)
 	}
 	return count

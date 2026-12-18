@@ -49,13 +49,13 @@ type Store struct {
 	newID func() string
 	// gestureTx abre a transação do gesto que chega sem uma, para a aba e o fato dela entrarem no mesmo commit, e
 	// dá o caderno: o do ACERVO DE LUGARES — o `campaign_places` e o rascunho, que moram em `places.go` e
-	// `place_draft.go` — e o de onde sai o retrato, solto ou na transação.
+	// `place_draft.go` — e o de onde sai o retrato, o do pool de leitura ou o da transação.
 	//
 	// O acervo não passa pela porta do retrato: ele é outra tabela e outro assunto (arquivar uma cena, listar os
 	// lugares de uma campanha), e passá-lo por ela faria a porta crescer para caber o que ela não descreve.
 	gestureTx journal.GestureTx
-	// snapshotsOf monta o RETRATO do tabuleiro sobre um caderno de consultas: o solto, para a leitura fora de
-	// transação, e o da transação do gesto. Uma receita e não um retrato pronto,
+	// snapshotsOf monta o RETRATO do tabuleiro sobre um caderno de consultas: o do pool de leitura, para a
+	// leitura fora de comando, e o da transação do comando. Uma receita e não um retrato pronto,
 	// para o dublê de um teste ver a leitura E a gravação.
 	snapshotsOf func(*sqlcgen.Queries) BoardSnapshots
 }
@@ -64,9 +64,9 @@ func NewStore(gestureTx journal.GestureTx, snapshotsOf func(*sqlcgen.Queries) Bo
 	return &Store{gestureTx: gestureTx, bus: bus, newID: newID, snapshotsOf: snapshotsOf}
 }
 
-// snapshotsFor é o retrato do gesto aberto, e o do caderno solto fora de gesto (quem só desenha). É ele que
+// snapshotsFor é o retrato do gesto aberto, e o do pool de leitura fora de comando (quem só desenha). É ele que
 // faz o gesto que atravessa tabuleiro e fila gravar os dois na mesma transação (ALE-376), e o gesto que já fez
-// o commit cair no caderno solto sozinho: o aviso de depois do commit roda com o contexto dele.
+// o commit cair no pool de leitura sozinho: o aviso de depois do commit roda com o contexto dele, e só relê.
 func (bs *Store) snapshotsFor(ctx context.Context) BoardSnapshots {
 	return bs.snapshotsOf(bs.gestureTx.Queries(ctx))
 }

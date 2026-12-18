@@ -22,7 +22,7 @@ func TestMarkingAWeaponAsOversizedKeepsTheMarkAndTheExtraSlot(t *testing.T) {
 	item := itemSemeia(t, f, f.charID, "adaga", "Adaga", "wielded")
 	slotsOf := func() float64 {
 		t.Helper()
-		row, err := f.s.queries.GetItem(context.Background(), item)
+		row, err := f.s.fixtureWrites().GetItem(context.Background(), item)
 		if err != nil {
 			t.Fatalf("ler o item: %v", err)
 		}
@@ -87,7 +87,7 @@ func cloneForCampaignTest(t *testing.T, f sceneFixture) int64 {
 		t.Fatalf("entrar na mesa respondeu %d: %s", rec.Code, rec.Body.String())
 	}
 	var copied int64
-	if err := f.s.db.QueryRowContext(context.Background(),
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(),
 		`SELECT id FROM characters WHERE sourceCharacterId = ? AND campaignId = ?`, f.charID, table).Scan(&copied); err != nil {
 		t.Fatalf("a cópia não nasceu na mesa: %v", err)
 	}
@@ -106,7 +106,7 @@ func TestTheCampaignCopyKeepsTheOversizedMark(t *testing.T) {
 	copied := cloneForCampaignTest(t, f)
 
 	var catalog string
-	if err := f.s.db.QueryRowContext(context.Background(), `
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(), `
 		SELECT i.catalogId FROM character_oversized_weapons o
 		JOIN character_items i ON i.id = o.itemId WHERE i.characterId = ?`, copied).Scan(&catalog); err != nil {
 		t.Fatalf("a cópia não trouxe a marca: %v", err)

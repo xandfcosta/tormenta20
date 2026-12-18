@@ -121,7 +121,7 @@ func TestANonAdminDoesNotReachTheInviteRoute(t *testing.T) {
 // askScene bate no roteador do app, que é OUTRO que o `Router()` da API.
 func askScene(t *testing.T, s *Server, userID int64, method, path string) *httptest.ResponseRecorder {
 	t.Helper()
-	u, err := s.queries.GetUserByID(context.Background(), userID)
+	u, err := s.fixtureWrites().GetUserByID(context.Background(), userID)
 	if err != nil {
 		t.Fatalf("usuário: %v", err)
 	}
@@ -154,7 +154,7 @@ func TestTheAdminWearsTheNewSystem(t *testing.T) {
 // revokeAddress é a rota de revogar o convite daquele token.
 func revokeAddress(t *testing.T, s *Server, token string) string {
 	t.Helper()
-	invite, err := s.queries.GetAccountInvite(context.Background(), token)
+	invite, err := s.fixtureWrites().GetAccountInvite(context.Background(), token)
 	if err != nil {
 		t.Fatalf("achar o convite: %v", err)
 	}

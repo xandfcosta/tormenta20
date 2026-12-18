@@ -111,7 +111,7 @@ func TestAStunnedCharacterDoesNotAttack(t *testing.T) {
 // sozinha passaria verde com o encanto inerte.
 func TestTheAttackBannerSaysTheConditionTheBookForesees(t *testing.T) {
 	f, goblin := attackOnTurn(t)
-	itens, err := f.s.queries.ListItemsByCharacter(context.Background(), f.charID)
+	itens, err := f.s.fixtureWrites().ListItemsByCharacter(context.Background(), f.charID)
 	if err != nil {
 		t.Fatalf("ler os itens: %v", err)
 	}

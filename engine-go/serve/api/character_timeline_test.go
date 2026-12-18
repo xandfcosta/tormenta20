@@ -22,7 +22,7 @@ import (
 func TestTheCharacterTimelineReplaysToTheStoredSheet(t *testing.T) {
 	f := newSceneFixture(t)
 	// A forma selvagem gravada ANTES do diário é parte da gênese, e é ela que o Inconsciente desfaz.
-	if _, err := f.s.db.ExecContext(t.Context(), `INSERT INTO character_wild_shape (characterId, form, tier, damageType)
+	if _, err := f.s.pools.Writes.ExecContext(t.Context(), `INSERT INTO character_wild_shape (characterId, form, tier, damageType)
 		VALUES (?, 'feroz', 'normal', 'corte')`, f.charID); err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +64,7 @@ func playerGestureOf(t *testing.T, f sceneFixture) func(what string, work func(c
 
 func characterTimelineReplaysToTheStoredSheet(t *testing.T, f sceneFixture, actorIs func(actor int64, kind string)) []string {
 	t.Helper()
-	recorded, err := journal.TimelineOf(t.Context(), f.s.queries, journal.CharacterTimeline(f.charID))
+	recorded, err := journal.TimelineOf(t.Context(), f.s.fixtureWrites(), journal.CharacterTimeline(f.charID))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +83,7 @@ func characterTimelineReplaysToTheStoredSheet(t *testing.T, f sceneFixture, acto
 	}
 
 	// O banco passa pela mesma gênese, para as duas fichas se compararem na forma canônica dela.
-	stored, err := db.CharacterRows(t.Context(), f.s.db, f.charID)
+	stored, err := db.CharacterRows(t.Context(), f.s.pools.Writes, f.charID)
 	if err != nil {
 		t.Fatal(err)
 	}

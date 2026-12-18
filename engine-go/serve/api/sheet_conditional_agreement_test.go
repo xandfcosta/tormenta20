@@ -66,7 +66,7 @@ func seedConditionalDefenseEffect(t *testing.T, s *Server, id int64, howMuch int
 	mods := fmt.Sprintf(
 		`[{"target":{"k":"defense"},"amount":%d,"bonusType":"untyped",`+
 			`"condition":{"c":"context","note":"enquanto estiver em Fúria"}}]`, howMuch)
-	if _, err := s.queries.CreateActiveEffect(context.Background(),
+	if _, err := s.fixtureWrites().CreateActiveEffect(context.Background(),
 		sqlcgen.CreateActiveEffectParams{
 			Characterid: id, Catalogid: "furia", Scope: "scene",
 			Modifiers: mods, Createdat: dbvalue.NowISO(),

@@ -55,7 +55,7 @@ func (s *Server) handleCreateSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	now := dbvalue.NowISO()
-	sess, err := s.queries.CreateSession(r.Context(), sqlcgen.CreateSessionParams{
+	sess, err := s.gestureTx.QueriesOutsideCommand(r.Context()).CreateSession(r.Context(), sqlcgen.CreateSessionParams{
 		Campaignid: cid, Sessionnumber: *body.SessionNumber, Title: trimOrNull(body.Title), Notes: trimOrNull(body.Notes),
 		Createdat: now, Updatedat: now,
 	})

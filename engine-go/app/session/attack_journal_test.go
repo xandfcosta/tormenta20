@@ -14,7 +14,7 @@ import (
 // um golpe cancelado, o golpe de agredir que vai até o ✓, o ataque extra que ele abre (cancelado), a manobra da
 // mão de uma magia, que cobra o movimento, e a manobra em seguida que ela abre (cancelada).
 func TestTheAttackGesturesLeaveOneFactPerGestureThatReplaysToTheStoredSession(t *testing.T) {
-	store, database, queries, sessionID, ownerID := journaledStore(t)
+	store, database, _, sessionID, ownerID := journaledStore(t)
 	ctx := journal.WithActor(t.Context(), ownerID)
 	gm := live.Attacker{UserID: ownerID, Role: "gm"}
 
@@ -89,7 +89,7 @@ func TestTheAttackGesturesLeaveOneFactPerGestureThatReplaysToTheStoredSession(t 
 		}
 	}
 
-	kinds := timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database, queries), sessionID, ownerID)
+	kinds := timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database), sessionID, ownerID)
 	want := strings.Join([]string{
 		"session-genesis",
 		"attack-proposed", "turn-actions-spent", "attack-paid",

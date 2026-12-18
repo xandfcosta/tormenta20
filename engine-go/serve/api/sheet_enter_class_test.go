@@ -74,7 +74,7 @@ func TestEnteringAClassThatDoesNotServeTheGodIsRefused(t *testing.T) {
 // storedClassesOf são os níveis de classe gravados da ficha, um por linha, na ordem: "Guerreiro, Guerreiro, …".
 func storedClassesOf(t *testing.T, f sceneFixture, id int64) string {
 	t.Helper()
-	rows, err := f.s.db.Query(`SELECT ref FROM character_level_choices WHERE characterId = ? AND kind = 'class' ORDER BY id`, id)
+	rows, err := f.s.pools.Writes.Query(`SELECT ref FROM character_level_choices WHERE characterId = ? AND kind = 'class' ORDER BY id`, id)
 	if err != nil {
 		t.Fatalf("ler as classes: %v", err)
 	}

@@ -10,7 +10,7 @@ import (
 // OS GESTOS DO PERIGO COMPLEXO DEIXAM FATOS DE JOGO: abrir, ajustar o relógio e encerrar, cada um com o próprio
 // nome na linha do tempo. A regra decide o fato, e a linha do tempo refeita dá a sessão gravada.
 func TestTheComplexHazardGesturesLeaveGameFactsThatReplayToTheStoredSession(t *testing.T) {
-	store, database, queries, sessionID, ownerID := journaledStore(t)
+	store, database, _, sessionID, ownerID := journaledStore(t)
 	ctx := journal.WithActor(t.Context(), ownerID)
 
 	opened, err := store.OpenComplexHazard(ctx, sessionID, "sala-esmagadora", "", threes)
@@ -32,7 +32,7 @@ func TestTheComplexHazardGesturesLeaveGameFactsThatReplayToTheStoredSession(t *t
 		t.Fatalf("encerrar o perigo: %v", err)
 	}
 
-	kinds := timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database, queries), sessionID, ownerID)
+	kinds := timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database), sessionID, ownerID)
 	want := "session-genesis, complex-hazard-opened, hazard-clock-adjusted, hazard-clock-adjusted, complex-hazard-closed"
 	if got := strings.Join(kinds, ", "); got != want {
 		t.Errorf("a linha do tempo tem %s\nwant %s", got, want)

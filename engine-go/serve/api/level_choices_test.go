@@ -9,7 +9,7 @@ import (
 
 func levelRows(t *testing.T, f sceneFixture, id int64) []sheet.LevelChoiceDTO {
 	t.Helper()
-	rows, err := f.s.queries.ListLevelChoicesByCharacter(context.Background(), id)
+	rows, err := f.s.fixtureWrites().ListLevelChoicesByCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler as escolhas: %v", err)
 	}
@@ -66,7 +66,7 @@ func TestTheCampaignCopyCarriesTheLevelHistory(t *testing.T) {
 		t.Fatalf("sentar: %v", err)
 	}
 	var copyID int64
-	if err := f.s.db.QueryRowContext(ctx,
+	if err := f.s.pools.Writes.QueryRowContext(ctx,
 		`SELECT id FROM characters WHERE sourceCharacterId = ? AND campaignId = ?`, id, campaign,
 	).Scan(&copyID); err != nil {
 		t.Fatalf("achar a cópia: %v", err)
@@ -96,7 +96,7 @@ func TestTheCampaignCopyCarriesTheLevelHistory(t *testing.T) {
 func TestTheBootSituatesMigratedChoicesAndKeepsThemEstimated(t *testing.T) {
 	f, id := barbaro(t, 3)
 	ctx := context.Background()
-	if _, err := f.s.db.ExecContext(ctx,
+	if _, err := f.s.pools.Writes.ExecContext(ctx,
 		`INSERT INTO character_level_choices (characterId, kind, ref, pick, estimated)
 		 VALUES (?, 'power', 'class.barbaro.aumento-de-atributo', '', 1),
 		        (?, 'pick', 'class.barbaro.aumento-de-atributo', 'strength', 1)`, id, id,
@@ -105,7 +105,7 @@ func TestTheBootSituatesMigratedChoicesAndKeepsThemEstimated(t *testing.T) {
 	}
 	// A migração marca a ficha, e o boot grava como ela ficou antes de situar: é por aí que a ficha refeita, que é
 	// o que a situação lê, vê o que a migração escreveu.
-	if _, err := f.s.db.ExecContext(ctx, `INSERT INTO pending_character_migrations (characterId) VALUES (?)`, id); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(ctx, `INSERT INTO pending_character_migrations (characterId) VALUES (?)`, id); err != nil {
 		t.Fatalf("marcar a ficha migrada: %v", err)
 	}
 	if err := f.s.RecordPendingMigrations(ctx); err != nil {

@@ -28,7 +28,7 @@ func TestTheSpellAboveTheCircleIsNeitherLearnedNorCast(t *testing.T) {
 	learnSpell(t, f, "bola-de-fogo")
 
 	// A magia que JÁ está no grimório, gravada antes da regra, fica, e conjurar recusa.
-	if _, err := f.s.queries.CreateSpell(context.Background(), sqlcgen.CreateSpellParams{
+	if _, err := f.s.fixtureWrites().CreateSpell(context.Background(), sqlcgen.CreateSpellParams{
 		Characterid: f.charID, Catalogspellid: "desintegrar",
 	}); err != nil {
 		t.Fatalf("gravar o Desintegrar no grimório: %v", err)
@@ -89,7 +89,7 @@ func TestTheSpellsTabLocksWhatTheCircleRefusesAndWarnsWhatTheListLeavesOut(t *te
 		t.Error("o Curar Ferimentos está trancado; a lista só avisa, porque um poder pode ensinar a magia")
 	}
 
-	if _, err := f.s.queries.CreateSpell(context.Background(), sqlcgen.CreateSpellParams{
+	if _, err := f.s.fixtureWrites().CreateSpell(context.Background(), sqlcgen.CreateSpellParams{
 		Characterid: f.charID, Catalogspellid: "desintegrar",
 	}); err != nil {
 		t.Fatalf("gravar o Desintegrar no grimório: %v", err)

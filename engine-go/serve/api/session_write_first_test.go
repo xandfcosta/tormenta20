@@ -28,7 +28,7 @@ func TestAMutationIsAlreadyInTheDatabaseWhenItReturns(t *testing.T) {
 		t.Fatalf("pôr o ogro na fila: %v", err)
 	}
 
-	row, err := f.s.queries.GetSession(ctx, f.sessionID)
+	row, err := f.s.fixtureWrites().GetSession(ctx, f.sessionID)
 	if err != nil {
 		t.Fatalf("reler a sessão: %v", err)
 	}

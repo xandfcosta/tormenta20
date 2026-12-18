@@ -23,11 +23,11 @@ import (
 
 func ignoresDifficultTerrain(t *testing.T, f sceneFixture, id int64) bool {
 	t.Helper()
-	row, err := f.s.queries.GetCharacter(context.Background(), id)
+	row, err := f.s.fixtureWrites().GetCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler a ficha %d: %v", id, err)
 	}
-	computed, err := sheet.LoadAndCompute(context.Background(), f.s.queries, f.s.catalogs, row)
+	computed, err := sheet.LoadAndCompute(context.Background(), f.s.fixtureWrites(), f.s.catalogs, row)
 	if err != nil {
 		t.Fatalf("computar a ficha %d: %v", id, err)
 	}
@@ -64,7 +64,7 @@ func TestTheTerrainPowersIgnoreDifficultTerrainOnlyWhereTheBookSays(t *testing.T
 			f := newSceneFixture(t)
 			id := seedCharacterAtLevel(t, f.s, f.player, "Andarilho", c.class, c.level, 0, 0)
 			if c.origin != "" {
-				if _, err := f.s.db.ExecContext(context.Background(), "UPDATE characters SET origin = ? WHERE id = ?", c.origin, id); err != nil {
+				if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE characters SET origin = ? WHERE id = ?", c.origin, id); err != nil {
 					t.Fatalf("pôr a origem: %v", err)
 				}
 				choiceCom(t, f, id, `[]`, c.pick)

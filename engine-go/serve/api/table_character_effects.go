@@ -50,7 +50,7 @@ func (s *Server) assertGmAtLiveTable(w http.ResponseWriter, r *http.Request, id 
 		httpio.WriteError(w, status, err.Error())
 		return false
 	}
-	gm, err := s.queries.IsGmAtLiveTableForCharacter(r.Context(), sqlcgen.IsGmAtLiveTableForCharacterParams{
+	gm, err := s.reads.IsGmAtLiveTableForCharacter(r.Context(), sqlcgen.IsGmAtLiveTableForCharacterParams{
 		CharacterId: id, OwnerId: user.ID,
 	})
 	if err != nil {

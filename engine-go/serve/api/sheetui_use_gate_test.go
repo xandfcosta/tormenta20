@@ -13,7 +13,7 @@ import (
 func TestTheScreenAndTheGestureReadTheSameFlags(t *testing.T) {
 	f, id := barbarianWithMpSpent(t, 6, 0)
 	seedPowerChoices(t, f.s, id, `["class.barbaro.frenesi"]`, "{}")
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		"INSERT INTO character_conditionals (characterId, conditionalId) VALUES (?, 'flag:class.barbaro.furia')", id); err != nil {
 		t.Fatalf("acender a Fúria no condicional: %v", err)
 	}

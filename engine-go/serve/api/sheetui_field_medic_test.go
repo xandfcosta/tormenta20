@@ -64,7 +64,7 @@ func fieldMedic(t *testing.T, medic bool) (sceneFixture, int64) {
 	if medic {
 		choices = `["origin-curandeiro-unique"]`
 	}
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		"UPDATE characters SET origin = 'curandeiro', originChoices = ?, wisdom = 3 WHERE id = ?", choices, id); err != nil {
 		t.Fatalf("fazer da ficha uma curandeira: %v", err)
 	}

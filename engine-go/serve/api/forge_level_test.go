@@ -36,11 +36,11 @@ func forgedHero(t *testing.T, f sceneFixture, change func(url.Values)) int64 {
 func forgedSheet(t *testing.T, f sceneFixture, id int64) sheet.CharacterDTO {
 	t.Helper()
 	ctx := context.Background()
-	row, err := f.s.queries.GetCharacter(ctx, id)
+	row, err := f.s.fixtureWrites().GetCharacter(ctx, id)
 	if err != nil {
 		t.Fatalf("ler a ficha %d: %v", id, err)
 	}
-	dto, err := sheet.Load(ctx, f.s.queries, f.s.catalogs, row)
+	dto, err := sheet.Load(ctx, f.s.fixtureWrites(), f.s.catalogs, row)
 	if err != nil {
 		t.Fatalf("carregar a ficha %d: %v", id, err)
 	}

@@ -18,7 +18,7 @@ import (
 
 func pedeNaCronica(t *testing.T, s *Server, userID int64, method, path, body string) *httptest.ResponseRecorder {
 	t.Helper()
-	u, err := s.queries.GetUserByID(context.Background(), userID)
+	u, err := s.fixtureWrites().GetUserByID(context.Background(), userID)
 	if err != nil {
 		t.Fatalf("usuário: %v", err)
 	}
@@ -138,7 +138,7 @@ func TestTheCampaignActionsBelongToTheGm(t *testing.T) {
 		}
 	}
 	// E a campanha continua intacta depois das três tentativas.
-	c, err := s.queries.GetCampaign(context.Background(), campaign)
+	c, err := s.fixtureWrites().GetCampaign(context.Background(), campaign)
 	if err != nil || c.Name != "Mesa" {
 		t.Errorf("a campanha mudou: %+v (%v)", c, err)
 	}
@@ -167,7 +167,7 @@ func TestTheSignUpRefusalGivesBackTheTypedText(t *testing.T) {
 		t.Error("a recusa não diz o que houve")
 	}
 	// E nada foi gravado.
-	c, _ := s.queries.GetCampaign(context.Background(), campaign)
+	c, _ := s.fixtureWrites().GetCampaign(context.Background(), campaign)
 	if c.Name != "Nome antigo" {
 		t.Errorf("o nome mudou para %q apesar da recusa", c.Name)
 	}
@@ -207,7 +207,7 @@ func TestTheSwitchTogglesWhatIsInForceAndNotTheOpposite(t *testing.T) {
 func seedSessao(t *testing.T, s *Server, campaignID, number int64) int64 {
 	t.Helper()
 	now := dbvalue.NowISO()
-	sess, err := s.queries.CreateSession(context.Background(), sqlcgen.CreateSessionParams{
+	sess, err := s.fixtureWrites().CreateSession(context.Background(), sqlcgen.CreateSessionParams{
 		Campaignid: campaignID, Sessionnumber: number,
 		Createdat: now, Updatedat: now,
 	})
@@ -246,7 +246,7 @@ func TestTheAdminEditsSomeoneElsesCampaignAndAPlayerStillCannot(t *testing.T) {
 	if rec := pedeNaCronica(t, s, admin, http.MethodPost, edit, "name=Consertada"); rec.Code == http.StatusForbidden {
 		t.Error("o admin levou 403 ao salvar a mesa que a própria cena o deixa abrir como mestre")
 	}
-	if c, _ := s.queries.GetCampaign(context.Background(), campaign); c.Name != "Consertada" {
+	if c, _ := s.fixtureWrites().GetCampaign(context.Background(), campaign); c.Name != "Consertada" {
 		t.Errorf("o nome ficou em %q — a edição do admin não chegou ao banco", c.Name)
 	}
 

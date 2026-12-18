@@ -118,7 +118,7 @@ func TestTheImpulsiveStrikeAddsADieAndOpensTheGuard(t *testing.T) {
 		t.Fatalf("o ✓ foi recusado: %q", refusal)
 	}
 	var guards int
-	if err := f.s.db.QueryRowContext(context.Background(),
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(),
 		"SELECT COUNT(*) FROM active_effects WHERE characterId = ? AND catalogId = 'rule.golpe-imprudente'", id).Scan(&guards); err != nil {
 		t.Fatal(err)
 	}

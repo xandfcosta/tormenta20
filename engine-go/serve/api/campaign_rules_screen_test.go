@@ -37,7 +37,7 @@ func savesRule(t *testing.T, f sceneFixture, signals string) string {
 
 func ruleCount(t *testing.T, f sceneFixture) (total, enabled int) {
 	t.Helper()
-	if err := f.s.db.QueryRowContext(context.Background(),
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(),
 		"SELECT COUNT(*), COALESCE(SUM(enabled), 0) FROM campaign_rules WHERE campaignId = ?", f.campaignID).Scan(&total, &enabled); err != nil {
 		t.Fatalf("contar as regras: %v", err)
 	}
@@ -69,7 +69,7 @@ func TestTheSwitchTurnsTheRuleOnAndTheSheetFollows(t *testing.T) {
 		t.Fatalf("desligada, a regra mudou o ataque: %+d, e era %+d", got, before)
 	}
 	var rule string
-	if err := f.s.db.QueryRowContext(context.Background(), "SELECT id FROM campaign_rules WHERE campaignId = ?", f.campaignID).Scan(&rule); err != nil {
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(), "SELECT id FROM campaign_rules WHERE campaignId = ?", f.campaignID).Scan(&rule); err != nil {
 		t.Fatal(err)
 	}
 	if rec := f.requests(t, f.gm, http.MethodPost, rulesURL(f, "/"+rule+"/ligar"), ""); rec.Code != http.StatusOK {
@@ -92,7 +92,7 @@ func TestThePlayerOnlyReadsTheRulesThatAreOn(t *testing.T) {
 	if page := rulesTab(t, f, f.player); strings.Contains(page, "Espada da casa") {
 		t.Error("a regra desligada do mestre aparece para o jogador")
 	}
-	if _, err := f.s.db.ExecContext(context.Background(), "UPDATE campaign_rules SET enabled = 1"); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE campaign_rules SET enabled = 1"); err != nil {
 		t.Fatal(err)
 	}
 	page := rulesTab(t, f, f.player)
@@ -121,7 +121,7 @@ func TestARuleOfAnotherCampaignIsOutOfReach(t *testing.T) {
 	f := newSceneFixture(t)
 	savesRule(t, f, espadaDaCasa)
 	var rule string
-	if err := f.s.db.QueryRowContext(context.Background(), "SELECT id FROM campaign_rules").Scan(&rule); err != nil {
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(), "SELECT id FROM campaign_rules").Scan(&rule); err != nil {
 		t.Fatal(err)
 	}
 	other := seedCampaign(t, f.s, f.gm)
@@ -136,7 +136,7 @@ func TestARuleSavedAgainReplacesIt(t *testing.T) {
 	f := newSceneFixture(t)
 	savesRule(t, f, espadaDaCasa)
 	var rule string
-	if err := f.s.db.QueryRowContext(context.Background(), "SELECT id FROM campaign_rules").Scan(&rule); err != nil {
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(), "SELECT id FROM campaign_rules").Scan(&rule); err != nil {
 		t.Fatal(err)
 	}
 	edited := strings.Replace(espadaDaCasa, `"table_rule_amount":2`, fmt.Sprintf(`"table_rule_amount":3,"table_rule_id":%q`, rule), 1)
@@ -153,7 +153,7 @@ func TestARuleCanBeRemoved(t *testing.T) {
 	f := newSceneFixture(t)
 	savesRule(t, f, espadaDaCasa)
 	var rule string
-	if err := f.s.db.QueryRowContext(context.Background(), "SELECT id FROM campaign_rules").Scan(&rule); err != nil {
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(), "SELECT id FROM campaign_rules").Scan(&rule); err != nil {
 		t.Fatal(err)
 	}
 	f.requests(t, f.gm, http.MethodPost, rulesURL(f, "/"+rule+"/excluir"), "")
@@ -196,7 +196,7 @@ func TestThePreviewSaysWhoTheRuleReaches(t *testing.T) {
 	saveHand(t, f, id, `["armas-simples","armas-marciais"]`)
 	itemSemeia(t, f, id, "espada-longa", "Espada longa", "wielded")
 	var name string
-	if err := f.s.db.QueryRowContext(context.Background(), "SELECT name FROM characters WHERE id = ?", id).Scan(&name); err != nil {
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(), "SELECT name FROM characters WHERE id = ?", id).Scan(&name); err != nil {
 		t.Fatal(err)
 	}
 	body := f.requests(t, f.gm, http.MethodPost, rulesURL(f, "/rascunho"), espadaDaCasa).Body.String()
@@ -260,7 +260,7 @@ func TestEveryTargetAddsToItsNumber(t *testing.T) {
 		if got := poolsOf(t, f.s, id).HpMax; got != before {
 			t.Fatalf("sem a devoção, o PV foi de %d a %d", before, got)
 		}
-		if _, err := f.s.db.ExecContext(context.Background(), `UPDATE characters SET god = 'arsenal' WHERE id = ?`, id); err != nil {
+		if _, err := f.s.pools.Writes.ExecContext(context.Background(), `UPDATE characters SET god = 'arsenal' WHERE id = ?`, id); err != nil {
 			t.Fatal(err)
 		}
 		if got := poolsOf(t, f.s, id).HpMax; got != before+3 {

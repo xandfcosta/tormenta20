@@ -20,7 +20,7 @@ func grantedPath(power string) string { return "poder-concedido/" + url.PathEsca
 func storedDevotion(t *testing.T, f sceneFixture, id int64) (string, string) {
 	t.Helper()
 	var god sql.NullString
-	if err := f.s.db.QueryRowContext(context.Background(),
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(),
 		`SELECT god FROM characters WHERE id = ?`, id).Scan(&god); err != nil {
 		t.Fatal(err)
 	}
@@ -89,7 +89,7 @@ func TestTheGodSettlesThePendingDevotion(t *testing.T) {
 	if step := choiceStepTitled(t, powerScreen(t, f, id), "Devoção"); step.Tag != "falta 1" {
 		t.Errorf("o clérigo sem deus devia ter a pendência, e o passo diz %q", step.Tag)
 	}
-	if _, err := f.s.db.ExecContext(context.Background(), `UPDATE characters SET god = 'lena' WHERE id = ?`, id); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(), `UPDATE characters SET god = 'lena' WHERE id = ?`, id); err != nil {
 		t.Fatal(err)
 	}
 	screen := powerScreen(t, f, id)
@@ -154,7 +154,7 @@ func TestTheMigrationMovesTheDevoteeToTheGod(t *testing.T) {
 		both:    `UPDATE characters SET god = 'Lena', classChoices = '{"Clérigo":{"devoto":"khalmyr"}}' WHERE id = ?`,
 		named:   `UPDATE characters SET god = 'Lin-Wu' WHERE id = ?`,
 	} {
-		if _, err := f.s.db.ExecContext(ctx, statement, id); err != nil {
+		if _, err := f.s.pools.Writes.ExecContext(ctx, statement, id); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -163,13 +163,13 @@ func TestTheMigrationMovesTheDevoteeToTheGod(t *testing.T) {
 		t.Fatal(err)
 	}
 	up, _, _ := strings.Cut(string(raw), "-- +goose Down")
-	if _, err := f.s.db.ExecContext(ctx, up); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(ctx, up); err != nil {
 		t.Fatalf("rodar a migração: %v", err)
 	}
 	for id, want := range map[int64]string{devotee: "khalmyr", both: "lena", named: "lin-wu"} {
 		var god sql.NullString
 		var choices string
-		if err := f.s.db.QueryRowContext(ctx, `SELECT god, classChoices FROM characters WHERE id = ?`, id).Scan(&god, &choices); err != nil {
+		if err := f.s.pools.Writes.QueryRowContext(ctx, `SELECT god, classChoices FROM characters WHERE id = ?`, id).Scan(&god, &choices); err != nil {
 			t.Fatal(err)
 		}
 		if god.String != want {
@@ -194,7 +194,7 @@ func TestLeavingTheClassKeepsTheGod(t *testing.T) {
 		t.Fatalf("a devoção não prende a classe: %q", refusal)
 	}
 	var god string
-	if err := f.s.db.QueryRowContext(context.Background(),
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(),
 		"SELECT god FROM characters WHERE id = ?", id,
 	).Scan(&god); err != nil {
 		t.Fatalf("ler o deus: %v", err)

@@ -33,7 +33,7 @@ const skillFocusPath = "escolha/foco-em-pericia/"
 func focusedAtTheTable(t *testing.T, origin, originChoices string) (sceneFixture, int64) {
 	t.Helper()
 	f := umaMesaAoVivo(t)
-	id, err := f.s.queries.CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
+	id, err := f.s.fixtureWrites().CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
 		OwnerId: f.player, Name: "Focada", Origin: origin, Level: 5,
 		Size: "Médio", Displacement: 9,
 		Proficiencies: "[]", RaceAttributeChoices: "{}", SecondaryRaceChoices: "[]",

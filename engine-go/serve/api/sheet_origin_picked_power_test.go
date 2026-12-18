@@ -12,7 +12,7 @@ import (
 // pergunta a essa lista, recusava com "o personagem não tem este poder".
 func TestThePowerTheOriginPickedIsOwnedForEverything(t *testing.T) {
 	f, id := barbaro(t, 5)
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		`UPDATE characters SET origin = 'capanga', originChoices = '["origin-capanga-poder-poder-de-combate-escolha"]' WHERE id = ?`, id); err != nil {
 		t.Fatalf("semear a origem: %v", err)
 	}
@@ -48,7 +48,7 @@ const capangaPick = "origin-capanga-poder-poder-de-combate-escolha"
 func capangaBarbarian(t *testing.T) (sceneFixture, int64) {
 	t.Helper()
 	f, id := barbaro(t, 5)
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		`UPDATE characters SET origin = 'capanga', originChoices = '[]' WHERE id = ?`, id); err != nil {
 		t.Fatalf("semear a origem: %v", err)
 	}

@@ -107,7 +107,7 @@ func damageAfter(t *testing.T, change func(sceneFixture)) *live.DamageToRoll {
 
 func setStrength(t *testing.T, f sceneFixture, strength int) {
 	t.Helper()
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		"UPDATE characters SET strength = ? WHERE id = ?", strength, f.charID); err != nil {
 		t.Fatalf("mudar a Força: %v", err)
 	}
@@ -148,7 +148,7 @@ func TestTheRolledDamageUsesTheProposedNumbers(t *testing.T) {
 
 func TestPuttingTheWeaponAwayDoesNotChangeTheProposal(t *testing.T) {
 	toRoll := damageAfter(t, func(f sceneFixture) {
-		if _, err := f.s.db.ExecContext(context.Background(),
+		if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 			"UPDATE character_items SET equipped = NULL WHERE characterId = ?", f.charID); err != nil {
 			t.Fatalf("guardar a arma: %v", err)
 		}

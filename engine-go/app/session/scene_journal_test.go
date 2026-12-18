@@ -12,7 +12,7 @@ import (
 // a cena. Começar com uma cena aberta encerra a aberta antes, e a linha do tempo diz as duas coisas (decisão do
 // dono). O gesto que não muda nada — o segundo roubo contra a mesma criatura — não grava nada.
 func TestTheSceneGesturesLeaveGameFactsThatReplayToTheStoredSession(t *testing.T) {
-	store, database, queries, sessionID, ownerID := journaledStore(t)
+	store, database, _, sessionID, ownerID := journaledStore(t)
 	ctx := journal.WithActor(t.Context(), ownerID)
 
 	steps := []func() error{
@@ -43,7 +43,7 @@ func TestTheSceneGesturesLeaveGameFactsThatReplayToTheStoredSession(t *testing.T
 		}
 	}
 
-	kinds := timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database, queries), sessionID, ownerID)
+	kinds := timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database), sessionID, ownerID)
 	want := "session-genesis, unarmed-miss-marked, unarmed-miss-marked, until-hit-cleared, mana-stolen-marked, " +
 		"banner-folded, scene-closed, scene-opened, scene-closed"
 	if got := strings.Join(kinds, ", "); got != want {

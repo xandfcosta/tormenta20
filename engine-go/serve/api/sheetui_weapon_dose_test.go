@@ -69,7 +69,7 @@ func loaded(t *testing.T, f sceneFixture, weapon int64, catalog, name string) {
 // dosesIn são as doses gravadas na arma, da mais antiga para a mais nova.
 func dosesIn(t *testing.T, f sceneFixture, weapon int64) []string {
 	t.Helper()
-	rows, err := f.s.db.QueryContext(context.Background(),
+	rows, err := f.s.pools.Writes.QueryContext(context.Background(),
 		"SELECT catalogId FROM character_item_doses WHERE itemId = ? ORDER BY id", weapon)
 	if err != nil {
 		t.Fatalf("ler as doses da arma %d: %v", weapon, err)
@@ -469,7 +469,7 @@ func TestTheStripShowsWhatTheDoseDoes(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.catalog, func(t *testing.T) {
 			f, goblin := doseAttackOnTurn(t)
-			if _, err := f.s.db.ExecContext(context.Background(),
+			if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 				"UPDATE characters SET "+c.attribute+" = 3 WHERE id = ?", f.charID); err != nil {
 				t.Fatalf("pôr o atributo: %v", err)
 			}
@@ -505,14 +505,14 @@ func TestTheCopyAtTheTableKeepsTheDoses(t *testing.T) {
 	ctx := context.Background()
 	template := seedCharacter(t, f.s, f.gm, "Molde")
 	weapon := itemSemeia(t, f, template, "espada-longa", "Espada longa", "wielded")
-	if _, err := f.s.db.ExecContext(ctx, "INSERT INTO character_item_doses (itemId, catalogId) VALUES (?, 'acido')", weapon); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(ctx, "INSERT INTO character_item_doses (itemId, catalogId) VALUES (?, 'acido')", weapon); err != nil {
 		t.Fatalf("semear a dose: %v", err)
 	}
 	if err := f.s.campaignSeating().Seat(ctx, f.gm, f.campaignID, template, ""); err != nil {
 		t.Fatalf("sentar à mesa: %v", err)
 	}
 	var doses int
-	if err := f.s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM character_item_doses d
+	if err := f.s.pools.Writes.QueryRowContext(ctx, `SELECT COUNT(*) FROM character_item_doses d
 		JOIN character_items i ON i.id = d.itemId
 		JOIN characters c ON c.id = i.characterId
 		WHERE c.sourceCharacterId = ? AND d.catalogId = 'acido'`, template).Scan(&doses); err != nil {
@@ -656,19 +656,19 @@ func TestMovingTheDoseWakesTheAttackersSheet(t *testing.T) {
 	stamped := func(gesture string) {
 		t.Helper()
 		var stamp string
-		if err := f.s.db.QueryRowContext(context.Background(),
+		if err := f.s.pools.Writes.QueryRowContext(context.Background(),
 			"SELECT updatedAt FROM characters WHERE id = ?", f.charID).Scan(&stamp); err != nil {
 			t.Fatalf("ler o carimbo: %v", err)
 		}
 		if stamp == old {
 			t.Errorf("%s mexeu na dose e não carimbou a ficha", gesture)
 		}
-		if _, err := f.s.db.ExecContext(context.Background(),
+		if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 			"UPDATE characters SET updatedAt = ? WHERE id = ?", old, f.charID); err != nil {
 			t.Fatalf("envelhecer o carimbo: %v", err)
 		}
 	}
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		"UPDATE characters SET updatedAt = ? WHERE id = ?", old, f.charID); err != nil {
 		t.Fatalf("envelhecer o carimbo: %v", err)
 	}

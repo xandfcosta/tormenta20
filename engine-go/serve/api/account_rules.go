@@ -18,13 +18,13 @@ import (
 // no `AuthUser` que as telas leem. O `*sql.DB` saiu junto — nenhuma transação
 // começa mais deste lado.
 type accountRules struct {
-	cfg     config.Config
-	queries *sqlcgen.Queries
-	gate    accounts.Gate
+	cfg   config.Config
+	reads *sqlcgen.Queries
+	gate  accounts.Gate
 }
 
 func (s *Server) accountRules() accountRules {
-	return accountRules{cfg: s.cfg, queries: s.queries, gate: s.accountGate()}
+	return accountRules{cfg: s.cfg, reads: s.reads, gate: s.accountGate()}
 }
 
 // accountGate é a porta de entrar e cadastrar-se, e ela recebe o `*sql.DB`

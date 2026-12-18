@@ -159,7 +159,7 @@ func TestTheForeignKeyStillBitesWhenTheBoardOutlivesTheSession(t *testing.T) {
 
 	// Apaga a sessão SEM avisar os stores — que é exatamente o que a produção
 	// fazia antes desta issue.
-	if err := s.queries.DeleteSession(ctx, session); err != nil {
+	if err := s.fixtureWrites().DeleteSession(ctx, session); err != nil {
 		t.Fatalf("apagar a sessão: %v", err)
 	}
 

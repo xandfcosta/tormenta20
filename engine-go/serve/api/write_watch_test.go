@@ -467,7 +467,7 @@ func TestEveryWriteTheTableShowsPublishesItsEvent(t *testing.T) {
 	watch := watchOf(f.s)
 	write := func() {
 		t.Helper()
-		if _, err := f.s.db.Exec("UPDATE characters SET name = name || '!' WHERE id = ?", f.charID); err != nil {
+		if _, err := f.s.pools.Writes.Exec("UPDATE characters SET name = name || '!' WHERE id = ?", f.charID); err != nil {
 			t.Fatalf("gravar a ficha %d: %v", f.charID, err)
 		}
 	}

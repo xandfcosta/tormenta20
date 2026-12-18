@@ -13,7 +13,7 @@ import (
 // spellRowsOf são as linhas em vigor da magia na ficha, pela duração gravada.
 func spellRowsOf(t *testing.T, s *Server, characterID int64, spellID string) []string {
 	t.Helper()
-	rows, err := s.queries.ListActiveEffectsByCharacter(context.Background(), characterID)
+	rows, err := s.fixtureWrites().ListActiveEffectsByCharacter(context.Background(), characterID)
 	if err != nil {
 		t.Fatalf("listar efeitos da ficha %d: %v", characterID, err)
 	}

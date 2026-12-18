@@ -178,7 +178,7 @@ var ErrInviteNotOpen = errors.New("o convite não está mais aberto")
 // RevokeInvite derruba um convite aberto: quem já recebeu o link deixa de conseguir
 // entrar por ele. A linha fica, porque ela sustenta o registro de quem entrou.
 func (g Gate) RevokeInvite(ctx context.Context, id int64) error {
-	revoked, err := g.gestureTx.Queries(ctx).RevokeAccountInvite(ctx, sqlcgen.RevokeAccountInviteParams{
+	revoked, err := g.gestureTx.QueriesOutsideCommand(ctx).RevokeAccountInvite(ctx, sqlcgen.RevokeAccountInviteParams{
 		Now: sql.NullString{String: dbvalue.NowISO(), Valid: true}, ID: id,
 	})
 	if err != nil {

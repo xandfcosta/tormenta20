@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"t20engine/app/campaign"
-	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/db"
 	"t20engine/infra/events"
 	"t20engine/infra/journal"
 )
@@ -397,7 +397,8 @@ func nullable(s string) any {
 // seedCampaignCopy senta um rascunho numa mesa pelo caso de uso de verdade, para a semente ter uma CÓPIA
 // de campanha: o elenco da semente senta sem copiar, e sem esta a linha "Nas mesas" da lista de
 // personagens só existiria depois de alguém entrar numa mesa à mão.
-func seedCampaignCopy(database *sql.DB) error {
+func seedCampaignCopy(pools db.Pools) error {
+	database := pools.Writes
 	heroID, err := characterID(database, "jogador@t20.local", "Aprendiz Nv1 Simples")
 	if err != nil {
 		return fmt.Errorf("a cópia de campanha: %w", err)
@@ -408,7 +409,7 @@ func seedCampaignCopy(database *sql.DB) error {
 		return fmt.Errorf("a mesa da cópia de campanha: %w", err)
 	}
 	// Um barramento sem ouvinte: a semente não tem Mesa aberta para avisar.
-	seats := campaign.NewSeating(journal.NewGestureTx(database, sqlcgen.New(database)), &events.Bus{})
+	seats := campaign.NewSeating(journal.NewGestureTx(pools), &events.Bus{})
 	if err := seats.Seat(context.Background(), ownerID, campaignID, heroID, "seedtoken-02"); err != nil {
 		return fmt.Errorf("sentar o rascunho %d na mesa %d: %w", heroID, campaignID, err)
 	}

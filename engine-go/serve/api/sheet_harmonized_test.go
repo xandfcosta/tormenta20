@@ -38,7 +38,7 @@ func storedImprovementChoice(t *testing.T, f sceneFixture, item int64) string {
 func storedChoiceOf(t *testing.T, f sceneFixture, item int64, improvement string) string {
 	t.Helper()
 	var choice sql.NullString
-	if err := f.s.db.QueryRowContext(context.Background(),
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(),
 		"SELECT choice FROM character_item_improvement_choices WHERE itemId = ? AND improvementId = ?",
 		item, improvement).Scan(&choice); err != nil && err != sql.ErrNoRows {
 		t.Fatalf("ler a escolha da melhoria %s do item %d: %v", improvement, item, err)

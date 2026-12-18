@@ -45,7 +45,7 @@ func newRulesFixture(t *testing.T) rulesFixture {
 
 func (f rulesFixture) Join(t *testing.T, campaignID int64) {
 	t.Helper()
-	if _, err := f.s.queries.CreateMember(context.Background(), sqlcgen.CreateMemberParams{
+	if _, err := f.s.fixtureWrites().CreateMember(context.Background(), sqlcgen.CreateMemberParams{
 		Campaignid: campaignID, Characterid: f.pc, Addedat: dbvalue.NowISO(),
 	}); err != nil {
 		t.Fatalf("entrar na campanha %d: %v", campaignID, err)
@@ -71,7 +71,7 @@ func (f rulesFixture) putRules(t *testing.T, campaignID int64, rules ...string) 
 // motor recebe, e é onde um defeito de resolução aparece.
 func (f rulesFixture) cargaIgnorada(t *testing.T) bool {
 	t.Helper()
-	row, err := f.s.queries.GetCharacter(context.Background(), f.pc)
+	row, err := f.s.fixtureWrites().GetCharacter(context.Background(), f.pc)
 	if err != nil {
 		t.Fatalf("ler ficha: %v", err)
 	}

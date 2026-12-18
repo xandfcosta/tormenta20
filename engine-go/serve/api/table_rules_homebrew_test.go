@@ -35,7 +35,7 @@ func runsTheHomebrewMigration(t *testing.T, f sceneFixture) {
 		t.Fatal(err)
 	}
 	up, _, _ := strings.Cut(string(raw), "-- +goose Down")
-	if _, err := f.s.db.ExecContext(context.Background(), up); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(), up); err != nil {
 		t.Fatalf("rodar a migração: %v", err)
 	}
 }
@@ -46,7 +46,7 @@ func TestTheHomebrewComesBackAsTwoRulesThatStartOff(t *testing.T) {
 	saveHand(t, f, id, `["armas-simples","armas-marciais","armas-exoticas"]`)
 	itemSemeia(t, f, id, "medalhao-de-prata", "Medalhão de prata", "vested")
 	axe := itemSemeia(t, f, id, "machado-taurico", "Machado táurico", "wielded")
-	if _, err := f.s.db.ExecContext(context.Background(), `UPDATE character_items SET improvements = '["melhoria-equilibrada"]' WHERE id = ?`, axe); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(), `UPDATE character_items SET improvements = '["melhoria-equilibrada"]' WHERE id = ?`, axe); err != nil {
 		t.Fatal(err)
 	}
 	other := seedCampaign(t, f.s, f.gm)
@@ -55,14 +55,14 @@ func TestTheHomebrewComesBackAsTwoRulesThatStartOff(t *testing.T) {
 	runsTheHomebrewMigration(t, f)
 
 	var total, enabled, elsewhere int
-	if err := f.s.db.QueryRowContext(context.Background(),
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(),
 		"SELECT COUNT(*), COALESCE(SUM(enabled), 0) FROM campaign_rules WHERE campaignId = ?", f.campaignID).Scan(&total, &enabled); err != nil {
 		t.Fatal(err)
 	}
 	if total != 2 || enabled != 0 {
 		t.Fatalf("a campanha que usa os dois devia ganhar 2 regras desligadas, e ganhou %d, %d ligadas", total, enabled)
 	}
-	if err := f.s.db.QueryRowContext(context.Background(), "SELECT COUNT(*) FROM campaign_rules WHERE campaignId = ?", other).Scan(&elsewhere); err != nil {
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(), "SELECT COUNT(*) FROM campaign_rules WHERE campaignId = ?", other).Scan(&elsewhere); err != nil {
 		t.Fatal(err)
 	}
 	if elsewhere != 0 {
@@ -72,7 +72,7 @@ func TestTheHomebrewComesBackAsTwoRulesThatStartOff(t *testing.T) {
 		t.Errorf("desligada, a regra do medalhão mudou o corte de custo: de %d a %d", plainCut, got)
 	}
 
-	if _, err := f.s.db.ExecContext(context.Background(), "UPDATE campaign_rules SET enabled = 1"); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE campaign_rules SET enabled = 1"); err != nil {
 		t.Fatal(err)
 	}
 	if got := medallionCutOf(t, f, id); got != plainCut+1 {
@@ -89,10 +89,10 @@ func TestWithoutTheRuleTheMedallionIsTheBooks(t *testing.T) {
 	inCampaign(t, f, id)
 	medal := itemSemeia(t, f, id, "medalhao-de-prata", "Medalhão de prata", "")
 	base := medallionCutOf(t, f, id)
-	if _, err := f.s.db.ExecContext(context.Background(), "UPDATE character_items SET equipped = 'vested' WHERE id = ?", medal); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE character_items SET equipped = 'vested' WHERE id = ?", medal); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		"INSERT INTO character_conditionals (characterId, conditionalId) VALUES (?, 'flag:homebrew-vestido-medalhao-de-prata')", id); err != nil {
 		t.Fatal(err)
 	}
@@ -111,17 +111,17 @@ func TestTheMigrationSkipsTheCampaignThatAlreadyHasTheRule(t *testing.T) {
 	inCampaign(t, f, id)
 	itemSemeia(t, f, id, "medalhao-de-prata", "Medalhão de prata", "vested")
 	axe := itemSemeia(t, f, id, "machado-taurico", "Machado táurico", "wielded")
-	if _, err := f.s.db.ExecContext(context.Background(), `UPDATE character_items SET improvements = '["melhoria-equilibrada"]' WHERE id = ?`, axe); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(), `UPDATE character_items SET improvements = '["melhoria-equilibrada"]' WHERE id = ?`, axe); err != nil {
 		t.Fatal(err)
 	}
 	seedsRule(t, f, "Minha Equilibrada", `[{"kind":"trait","value":"desbalanceada"},{"kind":"improvement","value":"melhoria-equilibrada"}]`, `{"kind":"adds","target":{"k":"attack"},"amount":2}`)
 	runsTheHomebrewMigration(t, f)
 	var equilibrada, medallion int
-	if err := f.s.db.QueryRowContext(context.Background(),
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(),
 		"SELECT COUNT(*) FROM campaign_rules WHERE campaignId = ? AND conditions LIKE '%melhoria-equilibrada%'", f.campaignID).Scan(&equilibrada); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.s.db.QueryRowContext(context.Background(),
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(),
 		"SELECT COUNT(*) FROM campaign_rules WHERE campaignId = ? AND conditions LIKE '%medalhao-de-prata%'", f.campaignID).Scan(&medallion); err != nil {
 		t.Fatal(err)
 	}

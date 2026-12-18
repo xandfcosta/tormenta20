@@ -189,7 +189,8 @@ func main() {
 	if err := validateCatalogRefs(sf); err != nil {
 		log.Fatalf("%v", err)
 	}
-	square, database, cleanup := freshServer(seedEmails(sf))
+	square, pools, cleanup := freshServer(seedEmails(sf))
+	database := pools.Writes
 	defer cleanup()
 	total, seeded := 0, 0
 	for _, u := range sf.Users {
@@ -208,7 +209,7 @@ func main() {
 	if err := seedChronicles(database); err != nil {
 		log.Fatalf("chronicles: %v", err)
 	}
-	if err := seedCampaignCopy(database); err != nil {
+	if err := seedCampaignCopy(pools); err != nil {
 		log.Fatalf("copy: %v", err)
 	}
 	if err := recordSeedGeneses(square, database); err != nil {
@@ -238,16 +239,16 @@ func seedEmails(sf seedFile) []string {
 }
 
 // freshServer sobe o app de verdade sobre um SQLite migrado descartável e
-// devolve a PORTA dele mais o banco (para as crônicas e para o despejo).
-func freshServer(adminEmails []string) (casaDaSeed, *sql.DB, func()) {
+// devolve a PORTA dele mais os pools do banco (o de escrita, para as crônicas e para o despejo).
+func freshServer(adminEmails []string) (casaDaSeed, db.Pools, func()) {
 	dir, err := os.MkdirTemp("", "seedgen")
 	if err != nil {
 		log.Fatalf("tempdir: %v", err)
 	}
 	dbPath := filepath.Join(dir, "seed.db")
-	database, err := db.Open(dbPath)
+	pools, err := db.OpenPools(dbPath)
 	if err != nil {
-		log.Fatalf("db.Open: %v", err)
+		log.Fatalf("db.OpenPools: %v", err)
 	}
 	cfg, err := config.LoadConfig()
 	if err != nil {
@@ -262,12 +263,12 @@ func freshServer(adminEmails []string) (casaDaSeed, *sql.DB, func()) {
 	if err != nil {
 		log.Fatalf("prime catalogs: %v", err)
 	}
-	srv := api.NewServer(cfg, database, catalogs)
+	srv := api.NewServer(cfg, pools, catalogs)
 	cleanup := func() {
-		_ = database.Close()
+		_ = pools.Close()
 		_ = os.RemoveAll(dir)
 	}
-	return srv.Seeder(), database, cleanup
+	return srv.Seeder(), pools, cleanup
 }
 
 // ── semeando pelas REGRAS ──────────────────────────────────────────────────────

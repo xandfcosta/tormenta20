@@ -14,7 +14,7 @@ import (
 // apaga a segunda antes da primeira, porque a chave estrangeira a levaria junto e a ficha refeita não.
 func TestThePrimalDruidFallingUnconsciousLosesBothForms(t *testing.T) {
 	f := newSceneFixture(t)
-	q := sqlcgen.New(f.s.db)
+	q := sqlcgen.New(f.s.pools.Writes)
 	ctx := context.Background()
 	inGesture := playerGestureOf(t, f)
 	inGesture("assumir a forma primal", func(ctx context.Context) error {
@@ -49,7 +49,7 @@ func TestTheWildShapeIsTakenAndLeftWithAFact(t *testing.T) {
 	inGesture("assumir a primal", take(engine.WildShape{Form: "felino", Tier: "basica", DamageType: "corte",
 		Second: "urso", WeaponFrom: "urso"}))
 	inGesture("trocar para uma forma só", take(engine.WildShape{Form: "lobo", Tier: "basica", DamageType: "perfuracao"}))
-	q := sqlcgen.New(f.s.db)
+	q := sqlcgen.New(f.s.pools.Writes)
 	if shape, _ := q.GetCharacterWildShape(context.Background(), f.charID); len(shape) != 1 || shape[0].Form != "lobo" {
 		t.Errorf("a forma gravada devia ser o lobo, e é %v", shape)
 	}

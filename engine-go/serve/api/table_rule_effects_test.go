@@ -33,7 +33,7 @@ func TestAWieldedRuleKeepsTheBonusOfTheVestedItem(t *testing.T) {
 	inCampaign(t, f, id)
 	staff := itemSemeia(t, f, id, "cajado-arcano", "Cajado arcano", "")
 	before := pmLimitOf(t, f, id)
-	if _, err := f.s.db.ExecContext(context.Background(), "UPDATE character_items SET equipped = 'vested' WHERE id = ?", staff); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE character_items SET equipped = 'vested' WHERE id = ?", staff); err != nil {
 		t.Fatal(err)
 	}
 	if got := pmLimitOf(t, f, id); got != before {
@@ -167,7 +167,7 @@ func TestTheEditorWritesTheNewEffects(t *testing.T) {
 		t.Fatalf("a regra de poderes não gravou: %d", total)
 	}
 	var effect string
-	if err := f.s.db.QueryRowContext(context.Background(), "SELECT effect FROM campaign_rules").Scan(&effect); err != nil {
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(), "SELECT effect FROM campaign_rules").Scan(&effect); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(effect, `"god":"arsenal"`) || !strings.Contains(effect, `"kind":"powers-of"`) {
@@ -278,7 +278,7 @@ func TestALentPowerLeavesWhenTheRuleStopsLending(t *testing.T) {
 			f := newSceneFixture(t)
 			id := devotedTo(t, f, "Guerreiro", "tauron")
 			inCampaign(t, f, id)
-			if _, err := f.s.db.ExecContext(context.Background(), "INSERT OR IGNORE INTO campaign_members (campaignId, characterId, addedAt) VALUES (?, ?, '2026-11-05T00:00:00.000Z')", f.campaignID, id); err != nil {
+			if _, err := f.s.pools.Writes.ExecContext(context.Background(), "INSERT OR IGNORE INTO campaign_members (campaignId, characterId, addedAt) VALUES (?, ?, '2026-11-05T00:00:00.000Z')", f.campaignID, id); err != nil {
 				t.Fatal(err)
 			}
 			savesRule(t, f, `{"table_rule_name":"Tauron","table_rule_scope":"mesa","table_rule_count":1,"table_rule_kind_1":"devotion","table_rule_value_1":"tauron","table_rule_effect":"powers-of","table_rule_god":"arsenal"}`)

@@ -22,7 +22,7 @@ func addToBag(t *testing.T, f sceneFixture, id int64, catalogID string) string {
 // bagLinesOf são as linhas da mochila com este nome.
 func bagLinesOf(t *testing.T, f sceneFixture, id int64, name string) []sqlcgen.ListItemsByCharacterRow {
 	t.Helper()
-	items, err := f.s.queries.ListItemsByCharacter(context.Background(), id)
+	items, err := f.s.fixtureWrites().ListItemsByCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("listar os itens: %v", err)
 	}
@@ -141,7 +141,7 @@ func TestALineThatIsNoLongerPlainDoesNotReceiveTheSum(t *testing.T) {
 			if refusal := addToBag(t, f, id, "bandana"); refusal != "" {
 				t.Fatalf("adicionar foi recusado: %q", refusal)
 			}
-			if _, err := f.s.db.ExecContext(context.Background(), change, id); err != nil {
+			if _, err := f.s.pools.Writes.ExecContext(context.Background(), change, id); err != nil {
 				t.Fatalf("mudar a linha: %v", err)
 			}
 
@@ -149,7 +149,7 @@ func TestALineThatIsNoLongerPlainDoesNotReceiveTheSum(t *testing.T) {
 				t.Fatalf("adicionar de novo foi recusado: %q", refusal)
 			}
 
-			items, err := f.s.queries.ListItemsByCharacter(context.Background(), id)
+			items, err := f.s.fixtureWrites().ListItemsByCharacter(context.Background(), id)
 			if err != nil {
 				t.Fatalf("listar os itens: %v", err)
 			}
@@ -169,7 +169,7 @@ func TestTheSumGoesToTheFirstPlainLine(t *testing.T) {
 	if refusal := addToBag(t, f, id, "bandana"); refusal != "" {
 		t.Fatalf("adicionar foi recusado: %q", refusal)
 	}
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		`INSERT INTO character_items (characterId, catalogId, name, quantity, slots, improvements, createdAt)
 		 SELECT characterId, catalogId, name, quantity, slots, improvements, createdAt FROM character_items WHERE characterId = ?`, id); err != nil {
 		t.Fatalf("semear a linha repetida: %v", err)
@@ -190,7 +190,7 @@ func TestTheSumDoesNotPassTheQuantityCeiling(t *testing.T) {
 	if refusal := addToBag(t, f, id, "traje-viajante"); refusal != "" {
 		t.Fatalf("adicionar foi recusado: %q", refusal)
 	}
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		`UPDATE character_items SET quantity = 9999 WHERE characterId = ?`, id); err != nil {
 		t.Fatalf("semear a quantidade: %v", err)
 	}

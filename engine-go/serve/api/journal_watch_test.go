@@ -384,7 +384,7 @@ func TestEveryProjectionWriteCommitsWithItsFact(t *testing.T) {
 		VALUES ('session/' || ?1, (SELECT COALESCE(MAX(position), 0) + 1 FROM facts WHERE timeline = 'session/' || ?1), ?2, '{}', '2026-12-14', ?1)`
 
 	watch.begin()
-	if _, err := f.s.db.Exec(project, sessionID); err != nil {
+	if _, err := f.s.pools.Writes.Exec(project, sessionID); err != nil {
 		t.Fatalf("gravar a sessão: %v", err)
 	}
 	if _, got := watch.check("POST", "/sonda"); len(got) == 0 {
@@ -392,10 +392,10 @@ func TestEveryProjectionWriteCommitsWithItsFact(t *testing.T) {
 	}
 
 	watch.begin()
-	if _, err := f.s.db.Exec(fact, sessionID, "turn-passed"); err != nil {
+	if _, err := f.s.pools.Writes.Exec(fact, sessionID, "turn-passed"); err != nil {
 		t.Fatalf("gravar o fato: %v", err)
 	}
-	if _, err := f.s.db.Exec(project, sessionID); err != nil {
+	if _, err := f.s.pools.Writes.Exec(project, sessionID); err != nil {
 		t.Fatalf("gravar a sessão: %v", err)
 	}
 	if _, got := watch.check("POST", "/sonda"); len(got) == 0 {
@@ -403,7 +403,7 @@ func TestEveryProjectionWriteCommitsWithItsFact(t *testing.T) {
 	}
 
 	watch.begin()
-	if _, err := f.s.db.Exec(`INSERT INTO open_boards (sessionId, boardId, state, openSeq, updatedAt)
+	if _, err := f.s.pools.Writes.Exec(`INSERT INTO open_boards (sessionId, boardId, state, openSeq, updatedAt)
 		VALUES (?, 'sonda', '{}', 99, '2026-12-14')`, sessionID); err != nil {
 		t.Fatalf("abrir a aba: %v", err)
 	}
@@ -411,7 +411,7 @@ func TestEveryProjectionWriteCommitsWithItsFact(t *testing.T) {
 		t.Errorf("a aba aberta sem fato deu %q; o guarda devia acusá-la", got)
 	}
 	watch.begin()
-	if _, err := f.s.db.Exec(`DELETE FROM open_boards WHERE sessionId = ? AND boardId = 'sonda'`, sessionID); err != nil {
+	if _, err := f.s.pools.Writes.Exec(`DELETE FROM open_boards WHERE sessionId = ? AND boardId = 'sonda'`, sessionID); err != nil {
 		t.Fatalf("fechar a aba: %v", err)
 	}
 	if _, got := watch.check("POST", "/sonda"); len(got) == 0 {
@@ -419,7 +419,7 @@ func TestEveryProjectionWriteCommitsWithItsFact(t *testing.T) {
 	}
 
 	watch.begin()
-	tx, err := f.s.db.Begin()
+	tx, err := f.s.pools.Writes.Begin()
 	if err != nil {
 		t.Fatalf("abrir a transação: %v", err)
 	}
@@ -495,7 +495,7 @@ func TestEveryProjectionWriteCommitsWithItsFact(t *testing.T) {
 func oneCommit(t *testing.T, f sceneFixture, watch *writeWatch, body func(*sql.Tx)) []string {
 	t.Helper()
 	watch.begin()
-	tx, err := f.s.db.Begin()
+	tx, err := f.s.pools.Writes.Begin()
 	if err != nil {
 		t.Fatalf("abrir a transação: %v", err)
 	}

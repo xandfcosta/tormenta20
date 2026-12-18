@@ -11,7 +11,7 @@ import (
 
 func switchesOn(t *testing.T, s *Server, id int64) []string {
 	t.Helper()
-	on, err := s.queries.ListCharacterConditionals(context.Background(), id)
+	on, err := s.fixtureWrites().ListCharacterConditionals(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler os interruptores: %v", err)
 	}
@@ -20,7 +20,7 @@ func switchesOn(t *testing.T, s *Server, id int64) []string {
 
 func turnSwitchOn(t *testing.T, s *Server, id int64, flag string) {
 	t.Helper()
-	if err := s.queries.AddCharacterConditional(context.Background(), sqlcgen.AddCharacterConditionalParams{
+	if err := s.fixtureWrites().AddCharacterConditional(context.Background(), sqlcgen.AddCharacterConditionalParams{
 		Characterid: id, Conditionalid: engine.FlagGroupID(flag),
 	}); err != nil {
 		t.Fatalf("ligar %s: %v", flag, err)

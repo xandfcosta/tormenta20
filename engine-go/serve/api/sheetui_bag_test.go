@@ -98,7 +98,7 @@ func stowedOf(t *testing.T, screen string) string {
 // itemSemeia põe um item na ficha e devolve o id.
 func itemSemeia(t *testing.T, f sceneFixture, id int64, catalog, name string, equipped string) int64 {
 	t.Helper()
-	item, err := f.s.queries.CreateItem(context.Background(), sqlcgen.CreateItemParams{
+	item, err := f.s.fixtureWrites().CreateItem(context.Background(), sqlcgen.CreateItemParams{
 		Characterid: id, Catalogid: sql.NullString{String: catalog, Valid: catalog != ""},
 		Name: name, Quantity: 1, Slots: 1,
 		Equipped:     sql.NullString{String: equipped, Valid: equipped != ""},
@@ -127,7 +127,7 @@ func cardInStrip(t *testing.T, screen, name string) bool {
 // aconteceu no banco.
 func equipped(t *testing.T, f sceneFixture, itemID int64) string {
 	t.Helper()
-	item, err := f.s.queries.GetItem(context.Background(), itemID)
+	item, err := f.s.fixtureWrites().GetItem(context.Background(), itemID)
 	if err != nil {
 		t.Fatalf("ler o item %d: %v", itemID, err)
 	}
@@ -415,7 +415,7 @@ func money(t *testing.T, f sceneFixture, id int64, mode string, value float64) s
 
 func tibar(t *testing.T, f sceneFixture, id int64) float64 {
 	t.Helper()
-	row, err := f.s.queries.GetCharacter(context.Background(), id)
+	row, err := f.s.fixtureWrites().GetCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler o personagem: %v", err)
 	}

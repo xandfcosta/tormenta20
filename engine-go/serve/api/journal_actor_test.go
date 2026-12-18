@@ -20,7 +20,7 @@ func TestTheJournalRecordsWhoMadeTheGesture(t *testing.T) {
 	f.scene(t)
 
 	timeline := journal.SessionTimeline(f.sessionID)
-	queries := sqlcgen.New(f.s.db)
+	queries := sqlcgen.New(f.s.pools.Writes)
 	// A cena da bancada já grava fatos, chamando o store sem pedido e sem autor:
 	// só os fatos DEPOIS do pedido são dele.
 	before, err := journal.TimelineOf(context.Background(), queries, timeline)

@@ -17,7 +17,7 @@ import (
 func TestTheSheetFromBeforeTheJournalGetsItsGenesisAtBoot(t *testing.T) {
 	f := newSceneFixture(t)
 	ctx := context.Background()
-	id, err := f.s.queries.CreateCharacter(ctx, sqlcgen.CreateCharacterParams{
+	id, err := f.s.fixtureWrites().CreateCharacter(ctx, sqlcgen.CreateCharacterParams{
 		OwnerId: f.player, Name: "Antiga", Origin: "soldado", Level: 1, Size: "Médio", Displacement: 9,
 		Proficiencies: "[]", RaceAttributeChoices: "{}", SecondaryRaceChoices: "[]", OriginChoices: "[]",
 		ClassChoices: "{}", CreatedAt: dbvalue.NowISO(), UpdatedAt: dbvalue.NowISO(),
@@ -41,7 +41,7 @@ func TestTheSheetFromBeforeTheJournalGetsItsGenesisAtBoot(t *testing.T) {
 	if err := f.s.gestureTx.Do(ctx, "receber depois da gênese", inGesture); err != nil {
 		t.Fatalf("depois do boot, o gesto devia passar: %v", err)
 	}
-	recorded, err := journal.TimelineOf(ctx, f.s.queries, journal.CharacterTimeline(id))
+	recorded, err := journal.TimelineOf(ctx, f.s.fixtureWrites(), journal.CharacterTimeline(id))
 	if err != nil {
 		t.Fatal(err)
 	}

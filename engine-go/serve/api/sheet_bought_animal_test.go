@@ -54,7 +54,7 @@ func TestTheHuntingDogSheetChoosesWhatItServes(t *testing.T) {
 	}
 
 	seedPericia(t, f.s, id, "Adestramento", "charisma", true)
-	if err := f.s.queries.CreateRace(context.Background(), sqlcgen.CreateRaceParams{Characterid: id, Race: "hynne"}); err != nil {
+	if err := f.s.fixtureWrites().CreateRace(context.Background(), sqlcgen.CreateRaceParams{Characterid: id, Race: "hynne"}); err != nil {
 		t.Fatalf("semear o hynne: %v", err)
 	}
 	sheet := itemSheetOfBag(t, f, id, dog)

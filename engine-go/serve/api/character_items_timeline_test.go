@@ -77,14 +77,14 @@ func TestTheBagChangesWithAFactAndTheRemovedItemTakesWhatHangsOnIt(t *testing.T)
 	for _, step := range steps {
 		inGesture(step.what, step.work)
 	}
-	choices, err := f.s.queries.ImprovementChoicesOfItem(t.Context(), weapon.ID)
+	choices, err := f.s.fixtureWrites().ImprovementChoicesOfItem(t.Context(), weapon.ID)
 	if err != nil || len(choices) != 0 {
 		t.Fatalf("tirar a harmonizada devia levar a escolha dela: %v (%v)", choices, err)
 	}
 	inGesture("sem a injeção", func(ctx context.Context) error {
 		return sheet.ImproveItem(ctx, inTx(ctx), weapon.ID, nil, "")
 	})
-	if doses, err := f.s.queries.DosesOfItem(t.Context(), weapon.ID); err != nil || len(doses) != 0 {
+	if doses, err := f.s.fixtureWrites().DosesOfItem(t.Context(), weapon.ID); err != nil || len(doses) != 0 {
 		t.Fatalf("sem a Injeção Alquímica, as doses não têm onde estar: %v (%v)", doses, err)
 	}
 	inGesture("tirar a espada", func(ctx context.Context) error { return sheet.RemoveItem(ctx, inTx(ctx), weapon.ID) })

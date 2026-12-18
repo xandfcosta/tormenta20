@@ -84,15 +84,15 @@ func (l Lifecycle) SetStatus(
 		// Clicar duas vezes não escreve nada, e não é erro. O estado volta
 		// mesmo assim: quem clicou merece ver a tela que já era a certa.
 	case live.StatusStartsFresh:
-		_, err = l.gestureTx.Queries(ctx).StartSessionFresh(ctx, sqlcgen.StartSessionFreshParams{
+		_, err = l.gestureTx.QueriesOutsideCommand(ctx).StartSessionFresh(ctx, sqlcgen.StartSessionFreshParams{
 			StartedAt: sql.NullString{String: now, Valid: true}, UpdatedAt: now, ID: sessionID,
 		})
 	case live.StatusReopens:
-		_, err = l.gestureTx.Queries(ctx).ReopenSession(ctx, sqlcgen.ReopenSessionParams{
+		_, err = l.gestureTx.QueriesOutsideCommand(ctx).ReopenSession(ctx, sqlcgen.ReopenSessionParams{
 			UpdatedAt: now, ID: sessionID,
 		})
 	case live.StatusEnds:
-		_, err = l.gestureTx.Queries(ctx).EndSession(ctx, sqlcgen.EndSessionParams{
+		_, err = l.gestureTx.QueriesOutsideCommand(ctx).EndSession(ctx, sqlcgen.EndSessionParams{
 			EndedAt: sql.NullString{String: now, Valid: true}, UpdatedAt: now, ID: sessionID,
 		})
 	}
@@ -122,7 +122,7 @@ func (l Lifecycle) Rename(
 	if title != "" {
 		value = title
 	}
-	if _, err := l.gestureTx.Conn(ctx).ExecContext(ctx,
+	if _, err := l.gestureTx.ConnOutsideCommand(ctx).ExecContext(ctx,
 		"UPDATE sessions SET title = ?, updatedAt = ? WHERE id = ?",
 		value, dbvalue.NowISO(), sessionID,
 	); err != nil {
@@ -151,7 +151,7 @@ func (l Lifecycle) SaveNotes(
 	if text != "" {
 		value = text
 	}
-	if _, err := l.gestureTx.Conn(ctx).ExecContext(ctx,
+	if _, err := l.gestureTx.ConnOutsideCommand(ctx).ExecContext(ctx,
 		"UPDATE sessions SET notes = ?, updatedAt = ? WHERE id = ?",
 		value, dbvalue.NowISO(), sessionID,
 	); err != nil {
@@ -174,7 +174,7 @@ func (l Lifecycle) Delete(ctx context.Context, who app.Caller, campaignID, sessi
 	if _, err := l.access.GM(ctx, who, campaignID, sessionID); err != nil {
 		return err
 	}
-	if err := l.gestureTx.Queries(ctx).DeleteSession(ctx, sessionID); err != nil {
+	if err := l.gestureTx.QueriesOutsideCommand(ctx).DeleteSession(ctx, sessionID); err != nil {
 		return fmt.Errorf("apagar a sessão %d: %w", sessionID, err)
 	}
 	l.ForgetSession(sessionID)

@@ -16,7 +16,7 @@ import (
 
 func seedSession(t *testing.T, s *Server, campaignID int64) int64 {
 	t.Helper()
-	sess, err := s.queries.CreateSession(context.Background(), sqlcgen.CreateSessionParams{
+	sess, err := s.fixtureWrites().CreateSession(context.Background(), sqlcgen.CreateSessionParams{
 		Campaignid: campaignID, Sessionnumber: 1, Title: sql.NullString{String: "S", Valid: true},
 		Createdat: dbvalue.NowISO(), Updatedat: dbvalue.NowISO(),
 	})
@@ -63,7 +63,7 @@ func TestStoreHydrateFromBlob(t *testing.T) {
 	ctx := context.Background()
 	sid := seedSession(t, s, seedCampaign(t, s, seedUser(t, s, "gm@t.com")))
 	blob := `{"initiative":[{"id":"x","label":"Boss","initiative":9,"type":"npc"}],"round":2,"turnIndex":0}`
-	if err := s.queries.ResetSessionTracker(ctx, sqlcgen.ResetSessionTrackerParams{
+	if err := s.fixtureWrites().ResetSessionTracker(ctx, sqlcgen.ResetSessionTrackerParams{
 		RuntimeState: blob, UpdatedAt: dbvalue.NowISO(), ID: sid,
 	}); err != nil {
 		t.Fatalf("seed blob: %v", err)
@@ -91,7 +91,7 @@ func TestABlobWithoutATurnInventsNoScene(t *testing.T) {
 	ctx := context.Background()
 	sid := seedSession(t, s, seedCampaign(t, s, seedUser(t, s, "gm@t.com")))
 	blob := `{"initiative":[{"id":"x","label":"Boss","initiative":9,"type":"npc"}],"round":0,"turnIndex":-1}`
-	if err := s.queries.ResetSessionTracker(ctx, sqlcgen.ResetSessionTrackerParams{
+	if err := s.fixtureWrites().ResetSessionTracker(ctx, sqlcgen.ResetSessionTrackerParams{
 		RuntimeState: blob, UpdatedAt: dbvalue.NowISO(), ID: sid,
 	}); err != nil {
 		t.Fatalf("seed blob: %v", err)
@@ -231,7 +231,7 @@ func TestAMutationThatCannotBeWrittenIsRefusedAndLeavesNoTrace(t *testing.T) {
 		t.Fatalf("o controle falhou: pôr o ogro na fila deu %v", err)
 	}
 
-	_ = s.db.Close() // o disco some no meio da sessão
+	_ = s.pools.Close() // o disco some no meio da sessão
 
 	if _, err := store.AddInitiativeEntry(context.Background(), sid, npc("Goblin", 12)); err == nil {
 		t.Error("a gravação falhou e o comando passou: a mesa veria uma linha que o banco não tem")
@@ -309,7 +309,7 @@ func TestTrackerDamageDrainsTemporaryPoolsFirst(t *testing.T) {
 	if pool := poolsOf(t, s, charID); pool.HpCurrent != 17 {
 		t.Errorf("PV = %d, esperado 17 (o pool de 5 absorveu antes)", pool.HpCurrent)
 	}
-	rows, _ := s.queries.ListActiveEffectsByCharacter(ctx, charID)
+	rows, _ := s.fixtureWrites().ListActiveEffectsByCharacter(ctx, charID)
 	if len(sheet.ParseTempHpPools(rows)) != 0 {
 		t.Errorf("o pool tinha de ter sido gasto, sobrou %+v", sheet.ParseTempHpPools(rows))
 	}
@@ -319,7 +319,7 @@ func TestTrackerDamageDrainsTemporaryPoolsFirst(t *testing.T) {
 func seedTempHpPool(t *testing.T, s *Server, charID int64, amount int) {
 	t.Helper()
 	mods := fmt.Sprintf(`[{"target":{"k":"tempHp"},"amount":%d,"bonusType":"untyped"}]`, amount)
-	if _, err := s.queries.CreateActiveEffect(context.Background(), sqlcgen.CreateActiveEffectParams{
+	if _, err := s.fixtureWrites().CreateActiveEffect(context.Background(), sqlcgen.CreateActiveEffectParams{
 		Characterid: charID, Catalogid: "armadura-arcana", Scope: "scene",
 		Modifiers: mods, Createdat: dbvalue.NowISO(),
 	}); err != nil {
@@ -352,7 +352,7 @@ func TestStoreConcurrentMutations(t *testing.T) {
 // seedSustained liga um efeito que cobra mana por turno, como Velocidade deixa.
 func seedSustained(t *testing.T, s *Server, charID int64, spellID string) {
 	t.Helper()
-	if _, err := s.queries.CreateActiveEffect(context.Background(), sqlcgen.CreateActiveEffectParams{
+	if _, err := s.fixtureWrites().CreateActiveEffect(context.Background(), sqlcgen.CreateActiveEffectParams{
 		Characterid: charID, Catalogid: spellID, Scope: "sustained",
 		Modifiers: "[]", Createdat: dbvalue.NowISO(),
 	}); err != nil {
@@ -444,7 +444,7 @@ func TestWithoutManaTheSustainedAbilityEnds(t *testing.T) {
 	if statement == nil || len(statement.Dropped) != 1 || statement.Dropped[0] != "Velocidade" {
 		t.Fatalf("o extrato diz %+v, quero Velocidade caída", statement)
 	}
-	effects, err := s.queries.ListActiveEffectsByCharacter(ctx, charID)
+	effects, err := s.fixtureWrites().ListActiveEffectsByCharacter(ctx, charID)
 	if err != nil {
 		t.Fatalf("listar efeitos: %v", err)
 	}
@@ -517,7 +517,7 @@ func TestFallingToZeroHitPointsEndsTheSustainedAbilities(t *testing.T) {
 // banco — o que se está medindo é a EXPIRAÇÃO, e não a conjuração.
 func seedEffectWithScope(t *testing.T, s *Server, charID int64, catalogID, scope string) {
 	t.Helper()
-	if _, err := s.queries.CreateActiveEffect(context.Background(), sqlcgen.CreateActiveEffectParams{
+	if _, err := s.fixtureWrites().CreateActiveEffect(context.Background(), sqlcgen.CreateActiveEffectParams{
 		Characterid: charID, Catalogid: catalogID, Scope: scope,
 		Modifiers: "[]", Createdat: dbvalue.NowISO(),
 	}); err != nil {
@@ -529,7 +529,7 @@ func seedEffectWithScope(t *testing.T, s *Server, charID int64, catalogID, scope
 // scopesOf devolve a duração de cada efeito que sobrou na ficha.
 func scopesOf(t *testing.T, s *Server, charID int64) []string {
 	t.Helper()
-	rows, err := s.queries.ListActiveEffectsByCharacter(context.Background(), charID)
+	rows, err := s.fixtureWrites().ListActiveEffectsByCharacter(context.Background(), charID)
 	if err != nil {
 		t.Fatalf("listar efeitos: %v", err)
 	}

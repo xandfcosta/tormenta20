@@ -53,7 +53,7 @@ func trainExpertise(t *testing.T, f sceneFixture, id int64, name string) {
 
 func setIntelligence(t *testing.T, f sceneFixture, id, value int64) {
 	t.Helper()
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		`UPDATE characters SET intelligence = ? WHERE id = ?`, value, id); err != nil {
 		t.Fatalf("semear a Inteligência: %v", err)
 	}
@@ -177,7 +177,7 @@ func TestAnExpertiseTrainedByTheOriginIsNotOffered(t *testing.T) {
 	f := newSceneFixture(t)
 	id := seedCharacterAtLevel(t, f.s, f.player, "Korg", "Bárbaro", 1, 0, 0)
 	seedExpertiseRows(t, f, id)
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		`UPDATE characters SET originChoices = '["origin-soldado-pericia-pontaria"]' WHERE id = ?`, id); err != nil {
 		t.Fatalf("semear o benefício da origem: %v", err)
 	}
@@ -270,7 +270,7 @@ func TestAnExpertiseOfTheOriginMarkedByHandDoesNotCount(t *testing.T) {
 	f := newSceneFixture(t)
 	id := seedCharacterAtLevel(t, f.s, f.player, "Korg", "Bárbaro", 1, 0, 0)
 	seedExpertiseRows(t, f, id)
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		`UPDATE characters SET originChoices = '["origin-soldado-pericia-pontaria"]' WHERE id = ?`, id); err != nil {
 		t.Fatalf("semear o benefício da origem: %v", err)
 	}
@@ -287,7 +287,7 @@ func TestTheOriginTrainingBothOptionsClosesTheChoice(t *testing.T) {
 	f := newSceneFixture(t)
 	id := seedCharacterAtLevel(t, f.s, f.player, "Lia", "Guerreiro", 1, 0, 0)
 	seedExpertiseRows(t, f, id)
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		`UPDATE characters SET originChoices = '["origin-soldado-pericia-luta","origin-soldado-pericia-pontaria"]' WHERE id = ?`, id); err != nil {
 		t.Fatalf("semear os benefícios da origem: %v", err)
 	}

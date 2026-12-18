@@ -63,7 +63,7 @@ func TestTheBootPlacementRecordsAFactOnlyWhereItChangedTheSheet(t *testing.T) {
 	f := newSceneFixture(t)
 	id := seedCharacterAtLevel(t, f.s, f.player, "Recruta", "Bárbaro", 2, 0, 0)
 	timeline := func() []string {
-		recorded, err := journal.TimelineOf(t.Context(), f.s.queries, journal.CharacterTimeline(id))
+		recorded, err := journal.TimelineOf(t.Context(), f.s.fixtureWrites(), journal.CharacterTimeline(id))
 		if err != nil {
 			t.Fatal(err)
 		}

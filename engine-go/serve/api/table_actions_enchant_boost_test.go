@@ -108,7 +108,7 @@ func TestTheTomblikeBoostTakesHitPointsAndTheCancelGivesThemBack(t *testing.T) {
 func TestTheEnchantBoostIsOncePerRound(t *testing.T) {
 	f, id, goblin := styleOnTurn(t, "disparo-rapido", true, "arco-curto")
 	var bow int64
-	if err := f.s.db.QueryRowContext(context.Background(),
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(),
 		"SELECT id FROM character_items WHERE characterId = ?", id).Scan(&bow); err != nil {
 		t.Fatalf("achar o arco: %v", err)
 	}
@@ -162,7 +162,7 @@ func TestTheTomblikeHitPointsComeBackToTheTemporaryPool(t *testing.T) {
 	seedTempHpPool(t, f.s, barbaro, 20)
 	tempHp := func() int {
 		t.Helper()
-		rows, err := f.s.queries.ListActiveEffectsByCharacter(context.Background(), barbaro)
+		rows, err := f.s.fixtureWrites().ListActiveEffectsByCharacter(context.Background(), barbaro)
 		if err != nil {
 			t.Fatalf("ler as poças: %v", err)
 		}

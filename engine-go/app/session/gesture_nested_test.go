@@ -2,7 +2,6 @@ package session
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"os"
 	"testing"
@@ -77,7 +76,7 @@ func (n *nestingEffects) StabilizeBleeding(context.Context, int64) error { retur
 // alguém vai ver na mesa.
 func TestANestedGestureReusesTheOpenTransaction(t *testing.T) {
 	database, queries, sessionID := benchWithASession(t)
-	gestureTx := journal.NewGestureTx(database, queries)
+	gestureTx := journal.NewGestureTx(database)
 	snapshots := NewSnapshots(gestureTx)
 	effects := &nestingEffects{gestureTx: gestureTx, snapshots: snapshots, sessionID: sessionID}
 
@@ -130,25 +129,25 @@ func storeSessionAsIs(t *testing.T, queries *sqlcgen.Queries, sessionID int64, s
 // retrato de mentira: o gesto abre e fecha de verdade, e o retrato não passa pelo banco.
 func benchGestureTx(t *testing.T) journal.GestureTx {
 	t.Helper()
-	database, err := db.Open(testdb.Fresh(t))
+	pools, err := db.OpenPools(testdb.Fresh(t))
 	if err != nil {
 		t.Fatalf("abrir o banco da bancada: %v", err)
 	}
-	t.Cleanup(func() { _ = database.Close() })
-	return journal.NewGestureTx(database, sqlcgen.New(database))
+	t.Cleanup(func() { _ = pools.Close() })
+	return journal.NewGestureTx(pools)
 }
 
 // benchWithASession monta um banco de verdade com uma sessão gravável: o
 // retrato tem chave estrangeira até o dono, então a linha da mesa precisa da
 // campanha, e a campanha precisa da conta.
-func benchWithASession(t *testing.T) (*sql.DB, *sqlcgen.Queries, int64) {
+func benchWithASession(t *testing.T) (db.Pools, *sqlcgen.Queries, int64) {
 	t.Helper()
-	database, err := db.Open(testdb.Fresh(t))
+	pools, err := db.OpenPools(testdb.Fresh(t))
 	if err != nil {
 		t.Fatalf("abrir o banco da bancada: %v", err)
 	}
-	t.Cleanup(func() { _ = database.Close() })
-	queries := sqlcgen.New(database)
+	t.Cleanup(func() { _ = pools.Close() })
+	queries := sqlcgen.New(pools.Writes)
 	now := dbvalue.NowISO()
 	owner, err := queries.CreateUser(t.Context(), sqlcgen.CreateUserParams{
 		Email: "mestre@t20.local", Passwordhash: "x", Createdat: now, Updatedat: now,
@@ -168,5 +167,5 @@ func benchWithASession(t *testing.T) (*sql.DB, *sqlcgen.Queries, int64) {
 	if err != nil {
 		t.Fatalf("criar a sessão: %v", err)
 	}
-	return database, queries, session.ID
+	return pools, queries, session.ID
 }

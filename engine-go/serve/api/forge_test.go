@@ -213,7 +213,7 @@ func TestTheHeroIsBornDressedAndWithAPurse(t *testing.T) {
 	destination := rec.Header().Get("Location")
 
 	id := oIDDoDestino(t, destination)
-	row, err := f.s.queries.GetCharacter(context.Background(), id)
+	row, err := f.s.fixtureWrites().GetCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("o herói não foi gravado: %v", err)
 	}
@@ -241,7 +241,7 @@ func TestTheHeroIsBornDressedAndWithAPurse(t *testing.T) {
 		t.Errorf("PV %d/%d, esperado 19/19", pool.HpCurrent, pool.HpMax)
 	}
 
-	items, err := f.s.queries.ListItemsByCharacter(context.Background(), id)
+	items, err := f.s.fixtureWrites().ListItemsByCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("itens: %v", err)
 	}
@@ -272,7 +272,7 @@ func TestTheHeroIsBornWithWhatTheClassTrainsAndUses(t *testing.T) {
 	rec := postaAForja(t, f, f.player, "/personagens/nova", aFolhaPreenchida())
 	id := oIDDoDestino(t, rec.Header().Get("Location"))
 
-	row, err := f.s.queries.GetCharacter(context.Background(), id)
+	row, err := f.s.fixtureWrites().GetCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("herói: %v", err)
 	}
@@ -282,7 +282,7 @@ func TestTheHeroIsBornWithWhatTheClassTrainsAndUses(t *testing.T) {
 		}
 	}
 
-	expertises, err := f.s.queries.ListExpertisesByCharacter(context.Background(), id)
+	expertises, err := f.s.fixtureWrites().ListExpertisesByCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("perícias: %v", err)
 	}
@@ -321,7 +321,7 @@ func oIDDoDestino(t *testing.T, destination string) int64 {
 
 func quantosHerois(t *testing.T, f sceneFixture) int {
 	t.Helper()
-	list, err := f.s.queries.ListCharactersByOwner(context.Background(), f.player)
+	list, err := f.s.fixtureWrites().ListCharactersByOwner(context.Background(), f.player)
 	if err != nil {
 		t.Fatalf("listar heróis: %v", err)
 	}

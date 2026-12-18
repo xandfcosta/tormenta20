@@ -19,7 +19,7 @@ func TestTheCampaignCopyKeepsTheEnchantsOnTheirWeapon(t *testing.T) {
 	copied := cloneForCampaignTest(t, f)
 
 	var name, enchant string
-	if err := f.s.db.QueryRowContext(context.Background(), `
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(), `
 		SELECT i.name, e.enchantId FROM character_item_enchants e
 		JOIN character_items i ON i.id = e.itemId WHERE i.characterId = ?`, copied).Scan(&name, &enchant); err != nil {
 		t.Fatalf("a cópia não trouxe o encanto: %v", err)

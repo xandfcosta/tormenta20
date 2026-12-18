@@ -253,7 +253,7 @@ func TestTheExtraAttackNeedsTheMana(t *testing.T) {
 	horns := naturalIndex(t, f, "Chifres")
 	rollsFromTheActions(t, f, id, "atacar/0", goblin)
 	gmRules(t, f, "errou")
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		"INSERT OR REPLACE INTO character_damage (characterId, hpDamage, mpSpent) VALUES (?, 0, ?)", id, poolsOf(t, f.s, id).MpMax); err != nil {
 		t.Fatalf("gastar o PM: %v", err)
 	}
@@ -336,7 +336,7 @@ func TestTwoNaturalWeaponsHaveTheirOwnExtra(t *testing.T) {
 
 func devotedToTheDragon(t *testing.T, f sceneFixture, id int64) {
 	t.Helper()
-	if _, err := f.s.db.ExecContext(context.Background(), `UPDATE characters SET god = 'kallyadranoch' WHERE id = ?`, id); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(), `UPDATE characters SET god = 'kallyadranoch' WHERE id = ?`, id); err != nil {
 		t.Fatalf("semear a devoção: %v", err)
 	}
 	restartStartedTimelineOf(t, f.s, id)
@@ -407,7 +407,7 @@ func TestABorrowedAbilityBringsItsNaturalWeapon(t *testing.T) {
 // O poder escolhido pela origem também é da ficha: ela já paga o Carisma dele (p137).
 func TestAnOriginPowerBringsItsNaturalWeapon(t *testing.T) {
 	f, id, _ := barbarianOnTurn(t)
-	if _, err := f.s.db.ExecContext(context.Background(),
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
 		`UPDATE characters SET originChoices = '["origin-assistente-poder-poder-da-tormenta-escolha"]' WHERE id = ?`, id); err != nil {
 		t.Fatalf("semear a origem: %v", err)
 	}

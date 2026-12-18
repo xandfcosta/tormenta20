@@ -70,11 +70,11 @@ func TestTheLevelStepRaisesTheClassAndNotOnlyTheTotal(t *testing.T) {
 		t.Fatalf("subir de nível deu %d: %s", rec.Code, rec.Body.String())
 	}
 
-	after, err := f.s.queries.GetCharacter(ctx, id)
+	after, err := f.s.fixtureWrites().GetCharacter(ctx, id)
 	if err != nil {
 		t.Fatalf("reler: %v", err)
 	}
-	classes, err := sheet.ClassesOf(ctx, f.s.queries, id)
+	classes, err := sheet.ClassesOf(ctx, f.s.fixtureWrites(), id)
 	if err != nil {
 		t.Fatalf("ler as classes: %v", err)
 	}

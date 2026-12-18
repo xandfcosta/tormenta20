@@ -45,7 +45,7 @@ func newBackupBench(t *testing.T) backupBench {
 
 func renameCampaign(t *testing.T, s *Server, id int64, name string) {
 	t.Helper()
-	if _, err := s.db.Exec(`UPDATE campaigns SET name = ? WHERE id = ?`, name, id); err != nil {
+	if _, err := s.pools.Writes.Exec(`UPDATE campaigns SET name = ? WHERE id = ?`, name, id); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -116,7 +116,7 @@ func TestAGestureOverTheBackupIsRefusedAndNothingIsWritten(t *testing.T) {
 		t.Errorf("fora do Datastar, o gesto sobre o backup deu %d; want 403", plain.Code)
 	}
 	var name string
-	if err := b.s.db.QueryRow(`SELECT name FROM campaigns WHERE id = ?`, b.campaign).Scan(&name); err != nil || name != "Depois" {
+	if err := b.s.pools.Writes.QueryRow(`SELECT name FROM campaigns WHERE id = ?`, b.campaign).Scan(&name); err != nil || name != "Depois" {
 		t.Errorf("a produção mudou: a campanha se chama %q (%v)", name, err)
 	}
 	if got := usersInDatabase(t, filepath.Join(b.s.cfg.BackupDir, b.backup)); got != 2 {

@@ -46,7 +46,7 @@ func TestTheBenchSeedsThePoolsTheBookGives(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.class, func(t *testing.T) {
 			id := seedCharacterAtLevel(t, s, owner, "Herói", tc.class, tc.level, tc.hpDamage, tc.mpSpent)
-			row, err := s.queries.GetCharacter(context.Background(), id)
+			row, err := s.fixtureWrites().GetCharacter(context.Background(), id)
 			if err != nil {
 				t.Fatalf("reler o personagem: %v", err)
 			}
@@ -68,7 +68,7 @@ func TestTheBenchSeedsThePoolsTheBookGives(t *testing.T) {
 
 			// E a CLASSE existe, porque personagem sem classe é impossível nas
 			// regras — e sem ela o poço do livro é zero.
-			dto, err := sheet.Load(context.Background(), s.queries, s.catalogs, row)
+			dto, err := sheet.Load(context.Background(), s.fixtureWrites(), s.catalogs, row)
 			if err != nil {
 				t.Fatalf("carregar o agregado: %v", err)
 			}

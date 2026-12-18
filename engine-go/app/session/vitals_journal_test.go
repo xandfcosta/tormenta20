@@ -28,9 +28,9 @@ func (*vitalsSheetDouble) ApplyDelta(_ context.Context, _ int64, hp, mp *int64, 
 // chegou (`entry-vitals-set`), seja da linha do NPC, seja do espelho da ficha; o d20 do sangramento grava o teste,
 // e o d6 grava o PV pelo caminho de toda pancada e o fim do teste.
 func TestTheVitalsAndTheBleedingDiceLeaveOneFactPerDecisionThatReplaysToTheStoredSession(t *testing.T) {
-	_, database, queries, sessionID, ownerID := journaledStore(t)
+	_, database, _, sessionID, ownerID := journaledStore(t)
 	sheet := &vitalsSheetDouble{}
-	gestureTx := journal.NewGestureTx(database, queries)
+	gestureTx := journal.NewGestureTx(database)
 	store := NewStore(NewSnapshots(gestureTx), gestureTx, func() string { return "id" }, sheet, sheet, &events.Bus{})
 	ctx := journal.WithActor(t.Context(), ownerID)
 

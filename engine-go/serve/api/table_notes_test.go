@@ -110,7 +110,7 @@ func TestAnOutOfRangeLineDoesNotBringTheHandlerDown(t *testing.T) {
 // existe. Ler a resposta do próprio handler seria perguntar ao acusado.
 func (f sceneFixture) dbNote(t *testing.T) string {
 	t.Helper()
-	sess, err := f.s.queries.GetSession(t.Context(), f.sessionID)
+	sess, err := f.s.fixtureWrites().GetSession(t.Context(), f.sessionID)
 	if err != nil {
 		t.Fatalf("ler a sessão %d: %v", f.sessionID, err)
 	}

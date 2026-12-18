@@ -46,11 +46,11 @@ func marksThePrey(t *testing.T, f sceneFixture, id int64, body string) {
 
 func perceptionOf(t *testing.T, f sceneFixture, id int64) int {
 	t.Helper()
-	row, err := f.s.queries.GetCharacter(context.Background(), id)
+	row, err := f.s.fixtureWrites().GetCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler a ficha %d: %v", id, err)
 	}
-	computed, err := sheet.LoadAndCompute(context.Background(), f.s.queries, f.s.catalogs, row)
+	computed, err := sheet.LoadAndCompute(context.Background(), f.s.fixtureWrites(), f.s.catalogs, row)
 	if err != nil {
 		t.Fatalf("computar a ficha %d: %v", id, err)
 	}

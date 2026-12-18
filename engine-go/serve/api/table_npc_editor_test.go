@@ -29,7 +29,7 @@ func dbNpc(t *testing.T, f sceneFixture, name string) creature.Block {
 		if npc.Name != name {
 			continue
 		}
-		rows, err := f.s.queries.ListCampaignCreatures(context.Background(), f.campaignID)
+		rows, err := f.s.fixtureWrites().ListCampaignCreatures(context.Background(), f.campaignID)
 		if err != nil {
 			t.Fatalf("ler o elenco: %v", err)
 		}
@@ -204,7 +204,7 @@ func TestTheEditorDoesNotReachAnotherCampaignsCast(t *testing.T) {
 	// Um NPC guardado numa campanha VIZINHA do mesmo mestre.
 	neighbor := seedCampaign(t, f.s, f.gm)
 	now := "2026-01-01T00:00:00Z"
-	row, err := f.s.queries.CreateCampaignCreature(context.Background(), sqlcgen.CreateCampaignCreatureParams{
+	row, err := f.s.fixtureWrites().CreateCampaignCreature(context.Background(), sqlcgen.CreateCampaignCreatureParams{
 		Campaignid: neighbor, Name: "Vilão da vizinha",
 		Block:     `{` + minimalBlock + `}`,
 		Createdat: now, Updatedat: now,
@@ -219,7 +219,7 @@ func TestTheEditorDoesNotReachAnotherCampaignsCast(t *testing.T) {
 	if !strings.Contains(response, "não é desta campanha") {
 		t.Errorf("o editor aceitou reescrever o elenco da vizinha:\n%s", response)
 	}
-	after, err := f.s.queries.GetCampaignCreature(context.Background(), row.ID)
+	after, err := f.s.fixtureWrites().GetCampaignCreature(context.Background(), row.ID)
 	if err != nil {
 		t.Fatalf("reler o NPC vizinho: %v", err)
 	}

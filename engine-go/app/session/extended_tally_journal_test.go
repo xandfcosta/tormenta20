@@ -12,7 +12,7 @@ import (
 // próprio nome na linha do tempo, e não o resultado genérico das partes. A regra decide o fato, e a linha do
 // tempo refeita dá a sessão gravada.
 func TestTheExtendedTestGesturesLeaveGameFactsThatReplayToTheStoredSession(t *testing.T) {
-	store, database, queries, sessionID, ownerID := journaledStore(t)
+	store, database, _, sessionID, ownerID := journaledStore(t)
 	ctx := journal.WithActor(t.Context(), ownerID)
 
 	opened, err := store.OpenExtendedTest(ctx, sessionID, "Escalar o paredão", 3, true)
@@ -47,7 +47,7 @@ func TestTheExtendedTestGesturesLeaveGameFactsThatReplayToTheStoredSession(t *te
 		t.Fatalf("encerrar o teste: %v", err)
 	}
 
-	kinds := timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database, queries), sessionID, ownerID)
+	kinds := timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database), sessionID, ownerID)
 	want := "session-genesis, extended-test-opened, extended-test-marked, extended-test-marked, extended-mark-undone, extended-test-closed"
 	if got := strings.Join(kinds, ", "); got != want {
 		t.Errorf("a linha do tempo tem %s\nwant %s", got, want)

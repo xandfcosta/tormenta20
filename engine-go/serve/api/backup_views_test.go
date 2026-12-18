@@ -22,7 +22,7 @@ func TestABackupClosedMidRequestLastsUntilTheRequestEnds(t *testing.T) {
 		t.Error("o backup fechado continua na lista dos abertos")
 	}
 	var name string
-	if err := view.app.db.QueryRow(`SELECT name FROM campaigns WHERE id = ?`, b.campaign).Scan(&name); err != nil {
+	if err := view.app.pools.Reads.QueryRow(`SELECT name FROM campaigns WHERE id = ?`, b.campaign).Scan(&name); err != nil {
 		t.Fatalf("o pedido em andamento perdeu o banco do backup no Sair: %v", err)
 	}
 	if _, err := os.Stat(view.dir); err != nil {
@@ -45,7 +45,7 @@ func TestOnlyAMissingAccountReadsAsMissingFromTheBackup(t *testing.T) {
 	if err := view.hasAccount(context.Background(), 9999); !errors.Is(err, admin.ErrBackupWithoutYourAccount) {
 		t.Errorf("a conta 9999 não existe no backup, e o erro foi %v", err)
 	}
-	_ = view.app.db.Close()
+	_ = view.app.pools.Close()
 	if err := view.hasAccount(context.Background(), b.admin); err == nil || errors.Is(err, admin.ErrBackupWithoutYourAccount) {
 		t.Errorf("com o banco fechado, o erro tinha de ser a falha, e não a conta ausente: %v", err)
 	}

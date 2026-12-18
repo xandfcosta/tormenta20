@@ -27,7 +27,7 @@ func TestTheCombatRefusesACreatureBlockFromAnotherCampaign(t *testing.T) {
 	roster := combat.NewRoster(s.gestureTx, s.catalogs)
 
 	strangerCampaign := seedCampaign(t, s, seedUser(t, s, "vizinho@t.com"))
-	block, err := s.queries.CreateCampaignCreature(ctx, sqlcgen.CreateCampaignCreatureParams{
+	block, err := s.fixtureWrites().CreateCampaignCreature(ctx, sqlcgen.CreateCampaignCreatureParams{
 		Campaignid: strangerCampaign, Name: "Segredo do Vizinho",
 		Block:     `{"name":"Segredo do Vizinho","defesa":77,"hp":30}`,
 		Createdat: dbvalue.NowISO(), Updatedat: dbvalue.NowISO(),

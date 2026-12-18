@@ -13,9 +13,9 @@ import (
 // deixa também o que ele cobra: a vez da rodada e o PM, que a linha na fila espelha. O Kael dispara fora da vez
 // dele, e por isso não paga a ação padrão.
 func TestTheInformedRollsLeaveOneFactPerKindThatReplaysToTheStoredSession(t *testing.T) {
-	_, database, queries, sessionID, ownerID := journaledStore(t)
+	_, database, _, sessionID, ownerID := journaledStore(t)
 	sheet := &turnSheetDouble{}
-	gestureTx := journal.NewGestureTx(database, queries)
+	gestureTx := journal.NewGestureTx(database)
 	store := NewStore(NewSnapshots(gestureTx), gestureTx, func() string { return "id" }, sheet, sheet, &events.Bus{})
 	ctx := journal.WithActor(t.Context(), ownerID)
 

@@ -32,16 +32,16 @@ import (
 
 func newCastServer(t *testing.T) *Server {
 	t.Helper()
-	database, err := db.Open(filepath.Join(t.TempDir(), "cast.db"))
+	pools, err := db.OpenPools(filepath.Join(t.TempDir(), "cast.db"))
 	if err != nil {
 		t.Fatalf("abrir banco: %v", err)
 	}
-	t.Cleanup(func() { _ = database.Close() })
+	t.Cleanup(func() { _ = pools.Close() })
 	catalogs, err := book.EngineCatalogs()
 	if err != nil {
 		t.Fatalf("primar catálogos: %v", err)
 	}
-	return NewServer(config.Config{JWTSecret: "test-secret", CookieName: "t20_session"}, database, catalogs)
+	return NewServer(config.Config{JWTSecret: "test-secret", CookieName: "t20_session"}, pools, catalogs)
 }
 
 // seedCaster insere um conjurador com o nível de classe, os PM e uma magia
@@ -56,7 +56,7 @@ func seedCaster(t *testing.T, s *Server, ownerID int64, className string, classL
 func seedCasterWithPowers(t *testing.T, s *Server, ownerID int64, className string, classLevel, mpCurrent int, spellID, classPowers string) int64 {
 	t.Helper()
 	ctx := context.Background()
-	id, err := s.queries.CreateCharacter(ctx, sqlcgen.CreateCharacterParams{
+	id, err := s.fixtureWrites().CreateCharacter(ctx, sqlcgen.CreateCharacterParams{
 		OwnerId: ownerID, Name: "Conjurador", Origin: "estudioso", Level: int64(classLevel),
 		Intelligence: 4, Size: "Médio", Displacement: 9,
 		Proficiencies: "[]", RaceAttributeChoices: "{}", SecondaryRaceChoices: "[]",
@@ -68,7 +68,7 @@ func seedCasterWithPowers(t *testing.T, s *Server, ownerID int64, className stri
 	recordGenesisOf(t, s, id)
 	seedPowerChoices(t, s, id, classPowers, "{}")
 	seedClasse(t, s, id, className, int64(classLevel))
-	if _, err := s.queries.CreateSpell(ctx, sqlcgen.CreateSpellParams{
+	if _, err := s.fixtureWrites().CreateSpell(ctx, sqlcgen.CreateSpellParams{
 		Characterid: id, Catalogspellid: spellID, Prepared: 1, Learnedat: dbvalue.NowISO(),
 	}); err != nil {
 		t.Fatalf("semear magia: %v", err)
@@ -100,7 +100,7 @@ func castSpell(t *testing.T, s *Server, userID, characterID int64, spellID, body
 	if err := json.Unmarshal([]byte(body), &payload); err != nil {
 		t.Fatalf("corpo do caso inválido: %v", err)
 	}
-	row, err := s.queries.GetCharacter(context.Background(), characterID)
+	row, err := s.fixtureWrites().GetCharacter(context.Background(), characterID)
 	if err != nil {
 		t.Fatalf("ler personagem %d: %v", characterID, err)
 	}
@@ -276,7 +276,7 @@ func TestPmCostReductionIsAppliedAndFloored(t *testing.T) {
 	// O piso da p226: a redução nunca leva o custo abaixo de 1 PM. Uma magia de
 	// 1º círculo custa 1, e −2 não a torna gratuita.
 	t.Run("o piso de 1 PM segura a redução", func(t *testing.T) {
-		if _, err := s.queries.CreateSpell(context.Background(), sqlcgen.CreateSpellParams{
+		if _, err := s.fixtureWrites().CreateSpell(context.Background(), sqlcgen.CreateSpellParams{
 			Characterid: char, Catalogspellid: "luz", Prepared: 1, Learnedat: dbvalue.NowISO(),
 		}); err != nil {
 			t.Fatalf("semear magia: %v", err)

@@ -7,7 +7,7 @@ import "testing"
 func TestARitualThatFailsToEndChargesNothing(t *testing.T) {
 	f := ritualCaster(t, `["celebrar-ritual"]`)
 	learnSpell(t, f, "luz")
-	if _, err := f.s.db.ExecContext(t.Context(),
+	if _, err := f.s.pools.Writes.ExecContext(t.Context(),
 		`CREATE TRIGGER falha BEFORE DELETE ON character_conditionals BEGIN SELECT RAISE(ABORT, 'o disco recusou'); END`); err != nil {
 		t.Fatal(err)
 	}

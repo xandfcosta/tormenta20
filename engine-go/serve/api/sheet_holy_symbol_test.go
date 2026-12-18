@@ -32,7 +32,7 @@ func clericOf(t *testing.T, level int64, powers string) sceneFixture {
 func storedItemChoice(t *testing.T, f sceneFixture, item int64) string {
 	t.Helper()
 	var choice sql.NullString
-	if err := f.s.db.QueryRowContext(context.Background(),
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(),
 		"SELECT choice FROM character_item_choices WHERE itemId = ?", item).Scan(&choice); err != nil && err != sql.ErrNoRows {
 		t.Fatalf("ler a escolha do item %d: %v", item, err)
 	}

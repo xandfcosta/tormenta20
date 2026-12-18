@@ -28,7 +28,7 @@ func TestTheOptionalRuleReachesTheOpenSheet(t *testing.T) {
 	f := newSceneFixture(t)
 	srv := liveServer(t, f)
 	versionOf := func() string {
-		row, err := f.s.queries.GetCharacter(context.Background(), f.charID)
+		row, err := f.s.fixtureWrites().GetCharacter(context.Background(), f.charID)
 		if err != nil {
 			t.Fatalf("ler a ficha %d: %v", f.charID, err)
 		}
@@ -66,7 +66,7 @@ func TestTheTableThatOpensAfterTheSheetChangedAnnouncesIt(t *testing.T) {
 	f := newSceneFixture(t)
 	srv := liveServer(t, f)
 	stamp := dbvalue.IsoAt(time.Now().Add(time.Hour))
-	if err := f.s.queries.TouchCharacter(context.Background(), sqlcgen.TouchCharacterParams{UpdatedAt: stamp, ID: f.charID}); err != nil {
+	if err := f.s.fixtureWrites().TouchCharacter(context.Background(), sqlcgen.TouchCharacterParams{UpdatedAt: stamp, ID: f.charID}); err != nil {
 		t.Fatalf("carimbar a ficha %d: %v", f.charID, err)
 	}
 

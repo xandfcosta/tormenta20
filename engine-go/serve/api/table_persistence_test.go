@@ -41,7 +41,7 @@ func TestACommandFromTheTableReachesTheDisk(t *testing.T) {
 	// logo depois do comando era uma corrida, então este guarda sondava o disco
 	// por até dois segundos. Hoje o comando só responde depois de gravar.
 	var rows int
-	if err := f.s.db.QueryRowContext(context.Background(),
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(),
 		"SELECT COUNT(*) FROM open_boards WHERE sessionId = ?", f.sessionID).Scan(&rows); err != nil {
 		t.Fatalf("consultar o disco: %v", err)
 	}
@@ -79,7 +79,7 @@ func TestACommandTheDiskRefusesComesBackRefused(t *testing.T) {
 	// servem: sem tabuleiro aberto não há o que gravar, e fechar o `*sql.DB` ou derrubar a tabela mata a
 	// LEITURA junto — a página nem renderiza. O defeito de verdade é escrita falhando com leitura
 	// funcionando, que é como ele fica invisível.
-	refusesBoardWrites(t, f.s.db)
+	refusesBoardWrites(t, f.s.pools.Writes)
 
 	// O GESTO RECUSADO PÕE OUTRA PEÇA, e não a mesma ficha de novo: pôr no mapa quem já está nele não muda a aba,
 	// e o gesto que não muda nada não grava — não haveria gravação para o disco recusar.

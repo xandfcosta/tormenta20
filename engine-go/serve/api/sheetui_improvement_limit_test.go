@@ -70,7 +70,7 @@ func TestTheTableImprovementTakesOneOfTheFour(t *testing.T) {
 func itemMaterial(t *testing.T, f sceneFixture, item int64) string {
 	t.Helper()
 	var material sql.NullString
-	if err := f.s.db.QueryRowContext(context.Background(), "SELECT material FROM character_items WHERE id = ?", item).Scan(&material); err != nil {
+	if err := f.s.pools.Writes.QueryRowContext(context.Background(), "SELECT material FROM character_items WHERE id = ?", item).Scan(&material); err != nil {
 		t.Fatalf("ler o material: %v", err)
 	}
 	return material.String

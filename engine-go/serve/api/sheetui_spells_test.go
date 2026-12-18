@@ -20,7 +20,7 @@ func arcanista(t *testing.T) (sceneFixture, int64) { return arcanistaDeNivel(t, 
 func arcanistaDeNivel(t *testing.T, level int64) (sceneFixture, int64) {
 	t.Helper()
 	f := newSceneFixture(t)
-	id, err := f.s.queries.CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
+	id, err := f.s.fixtureWrites().CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
 		OwnerId: f.player, Name: "Conjuradora", Origin: "charlatao", Level: level,
 		Strength: 0, Dexterity: 2, Constitution: 2, Intelligence: 4, Wisdom: 1, Charisma: 1,
 		Size: "Médio", Displacement: 9,
@@ -64,7 +64,7 @@ func spellRefusal(t *testing.T, f sceneFixture, id int64, path string) string {
 
 func spellbook(t *testing.T, f sceneFixture, id int64) map[string]bool {
 	t.Helper()
-	rows, err := f.s.queries.ListSpellsByCharacter(context.Background(), id)
+	rows, err := f.s.fixtureWrites().ListSpellsByCharacter(context.Background(), id)
 	if err != nil {
 		t.Fatalf("ler o grimório: %v", err)
 	}
@@ -205,7 +205,7 @@ func TestWhoDoesNotCastDoesNotGetTheCatalog(t *testing.T) {
 // e sem este bloco o jogador do bárbaro não teria onde ler o efeito dela.
 func TestASpellGrantedByAPowerShowsForWhoDoesNotCast(t *testing.T) {
 	f := newSceneFixture(t)
-	id, err := f.s.queries.CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
+	id, err := f.s.fixtureWrites().CreateCharacter(context.Background(), sqlcgen.CreateCharacterParams{
 		OwnerId: f.player, Name: "Totemista", Origin: "batedor", Level: 3,
 		Strength: 4, Dexterity: 1, Constitution: 3, Intelligence: 0, Wisdom: 1, Charisma: 0,
 		Size: "Médio", Displacement: 9,

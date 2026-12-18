@@ -56,15 +56,15 @@ func TestAnOverlayStaysOnItsWeapon(t *testing.T) {
 			before := cardsByWeapon(t, f, id)
 			switch {
 			case c.enchant:
-				if _, err := f.s.db.ExecContext(context.Background(), "INSERT INTO character_item_enchants (itemId, enchantId) VALUES (?, ?)", sword, c.overlay); err != nil {
+				if _, err := f.s.pools.Writes.ExecContext(context.Background(), "INSERT INTO character_item_enchants (itemId, enchantId) VALUES (?, ?)", sword, c.overlay); err != nil {
 					t.Fatal(err)
 				}
 			case c.overlay == "material-mitral":
-				if _, err := f.s.db.ExecContext(context.Background(), "UPDATE character_items SET material = ? WHERE id = ?", c.overlay, sword); err != nil {
+				if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE character_items SET material = ? WHERE id = ?", c.overlay, sword); err != nil {
 					t.Fatal(err)
 				}
 			default:
-				if _, err := f.s.db.ExecContext(context.Background(), "UPDATE character_items SET improvements = ? WHERE id = ?", `["`+c.overlay+`"]`, sword); err != nil {
+				if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE character_items SET improvements = ? WHERE id = ?", `["`+c.overlay+`"]`, sword); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -84,7 +84,7 @@ func TestAnOverlayStaysOnItsWeapon(t *testing.T) {
 // O dado de energia do encanto (Flamejante: +1d6 de fogo) é da arma encantada.
 func TestAnEnergyDieStaysOnItsWeapon(t *testing.T) {
 	f, id, sword := swordAndDagger(t)
-	if _, err := f.s.db.ExecContext(context.Background(), "INSERT INTO character_item_enchants (itemId, enchantId) VALUES (?, 'encanto-flamejante')", sword); err != nil {
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "INSERT INTO character_item_enchants (itemId, enchantId) VALUES (?, 'encanto-flamejante')", sword); err != nil {
 		t.Fatal(err)
 	}
 	cards := cardsByWeapon(t, f, id)

@@ -46,9 +46,9 @@ func (*turnSheetDouble) SpendMana(_ context.Context, _ int64, amount int) (*int6
 // OS GESTOS DA VEZ DEIXAM UM FATO POR DECISÃO (decisão do dono): passar a vez é o `turn-passed`, e cada passo
 // que lê a ficha e muda a sessão deixa o seu — o primeiro turno, o enjoado, a manutenção, o sangramento.
 func TestTheTurnGesturesLeaveOneFactPerDecisionThatReplaysToTheStoredSession(t *testing.T) {
-	_, database, queries, sessionID, ownerID := journaledStore(t)
+	_, database, _, sessionID, ownerID := journaledStore(t)
 	sheet := &turnSheetDouble{}
-	gestureTx := journal.NewGestureTx(database, queries)
+	gestureTx := journal.NewGestureTx(database)
 	store := NewStore(NewSnapshots(gestureTx), gestureTx, func() string { return "id" }, sheet, sheet, &events.Bus{})
 	ctx := journal.WithActor(t.Context(), ownerID)
 	if _, err := store.UpdateInitiativeEntry(ctx, sessionID, "b",

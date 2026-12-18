@@ -31,7 +31,7 @@ func TestTheExpertisesPageDoesNotRebuildThePowersPerSkill(t *testing.T) {
 	f := newSceneFixture(t)
 	id := seedCharacterAtLevel(t, f.s, f.player, "Lia", "Paladino", 20, 0, 0)
 	for _, e := range book.Expertises() {
-		if _, err := f.s.queries.CreateExpertise(context.Background(), sqlcgen.CreateExpertiseParams{
+		if _, err := f.s.fixtureWrites().CreateExpertise(context.Background(), sqlcgen.CreateExpertiseParams{
 			Characterid: id, Name: e.Name, Attribute: e.Attribute,
 		}); err != nil {
 			t.Fatalf("semear a perícia %s: %v", e.Name, err)

@@ -44,7 +44,7 @@ func TestEveryDoorLeadsToTheSessionScene(t *testing.T) {
 	s, owner := hubFixture(t)
 	campaign := seedCampaign(t, s, owner)
 	session := seedSession(t, s, campaign)
-	if _, err := s.queries.StartSessionFresh(context.Background(), sqlcgen.StartSessionFreshParams{
+	if _, err := s.fixtureWrites().StartSessionFresh(context.Background(), sqlcgen.StartSessionFreshParams{
 		UpdatedAt: dbvalue.NowISO(), ID: session,
 	}); err != nil {
 		t.Fatalf("iniciar sessão: %v", err)

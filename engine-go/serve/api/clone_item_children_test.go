@@ -25,7 +25,7 @@ func TestTheCampaignCopyKeepsTheItemDecisions(t *testing.T) {
 		`INSERT INTO character_item_improvement_choices (itemId, improvementId, choice) VALUES (?, 'harmonizada', 'arma-magica')`,
 		`INSERT INTO character_item_made_by_owner (itemId) VALUES (?)`,
 	} {
-		if _, err := f.s.db.ExecContext(ctx, seed, item); err != nil {
+		if _, err := f.s.pools.Writes.ExecContext(ctx, seed, item); err != nil {
 			t.Fatalf("semear %q: %v", seed, err)
 		}
 	}
@@ -43,7 +43,7 @@ func TestTheCampaignCopyKeepsTheItemDecisions(t *testing.T) {
 			JOIN character_items i ON i.id = m.itemId WHERE i.characterId = ?`, "adaga"},
 	} {
 		var got string
-		if err := f.s.db.QueryRowContext(ctx, c.query, copied).Scan(&got); err != nil {
+		if err := f.s.pools.Writes.QueryRowContext(ctx, c.query, copied).Scan(&got); err != nil {
 			t.Errorf("a cópia não trouxe %s: %v", c.what, err)
 			continue
 		}

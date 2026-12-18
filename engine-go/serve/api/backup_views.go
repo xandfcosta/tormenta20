@@ -93,7 +93,8 @@ func (v *backupViews) acquire(name string) (*backupView, error) {
 	}
 	cfg := v.live.cfg
 	cfg.DatabasePath = filepath.Join(dir, name)
-	app := newServer(cfg, database, sqlcgen.New(database), v.live.catalogs, admin.BackupWhen(listed.CreatedAt))
+	queries := sqlcgen.New(database)
+	app := newServer(cfg, db.SamePool(database), queries, queries, v.live.catalogs, admin.BackupWhen(listed.CreatedAt))
 	view := &backupView{app: app, router: app.WebRouter(), dir: dir, inFlight: 1}
 	v.open[name] = view
 	return view, nil
@@ -112,7 +113,7 @@ func (v *backupViews) release(view *backupView) {
 
 // hasAccount confere que a conta de quem pede existe no backup.
 func (view *backupView) hasAccount(ctx context.Context, userID int64) error {
-	_, err := view.app.queries.GetUserByID(ctx, userID)
+	_, err := view.app.reads.GetUserByID(ctx, userID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return fmt.Errorf("conta %d: %w", userID, admin.ErrBackupWithoutYourAccount)
 	}
@@ -166,7 +167,7 @@ func (v *backupViews) markClosed(view *backupView) bool {
 }
 
 func (view *backupView) dispose() {
-	_ = view.app.db.Close()
+	_ = view.app.pools.Close()
 	_ = os.RemoveAll(view.dir)
 }
 
