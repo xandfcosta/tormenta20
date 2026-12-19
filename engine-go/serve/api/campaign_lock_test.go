@@ -17,7 +17,7 @@ import (
 	"t20engine/serve/web/master"
 )
 
-// TODO COMANDO DA CAMPANHA PASSA PELA TRAVA DE CAMPANHA, dentro da transação dele.
+// TODO COMANDO DA CAMPANHA PASSA PELA TRAVA DE CAMPANHA, antes da transação dele (ADR 0014).
 //
 // # O que a trava protege
 //
@@ -173,7 +173,7 @@ func TestEveryCampaignCommandGoesThroughTheCampaignLock(t *testing.T) {
 // commandsWithoutACaller são os comandos da campanha que não recebem quem pede, e quem os autoriza.
 var commandsWithoutACaller = map[string]string{
 	"RecordMissingGeneses": "o boot, que não tem conta",
-	"HandOverCampaignsOf":  "a exclusão de conta, que só o admin faz (accounts.Commands.Delete)",
+	"HandOverCampaigns":    "a exclusão de conta, que só o admin faz (accounts.Commands.Delete)",
 	"Open":                 "ninguém: quem abre a campanha é o dono dela",
 	"Seat":                 "o convite da campanha, que o comando confere",
 }

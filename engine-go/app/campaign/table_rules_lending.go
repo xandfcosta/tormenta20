@@ -2,102 +2,55 @@ package campaign
 
 import (
 	"context"
-	"database/sql"
-	"errors"
 	"fmt"
-	"slices"
 
-	"t20engine/app"
-	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/events"
 )
 
-// O PODER QUE A REGRA EMPRESTAVA SAI DA FICHA quando ela deixa de emprestar (decisão do dono). Só esse: o
-// poder de outro deus que a ficha já guardava fica, porque não foi a regra que o deu. Por isso o gesto da regra
-// fotografa o que cada ficha podia escolher ANTES da mudança, dentro da mesma transação, e compara com o
-// depois.
+// A REGRA E A MELHORIA SÃO PASSOS DA CONTA, e não escrita na ficha. O poder que a regra deixou de emprestar e a
+// melhoria que o mestre apagou ficam guardados na ficha e param de somar: o motor só soma o concedido que a ficha
+// pode ter agora (`engine.Ruleset`), e a melhoria fora da mesa soma zero. Por isso o comando da campanha grava só o
+// fato dela, e a ficha recalculada diz o resto (ADR 0014). O que ele grava junto é o CARIMBO das fichas da mesa:
+// a regra muda a conta delas sem tocar na linha, e o carimbo é a versão que a mesa compara para reler a ficha
+// aberta.
 
-// grantedOffers são, por ficha da mesa, os poderes concedidos que ela escolhe hoje sob o próprio deus.
-func (cmds Commands) grantedOffers(ctx context.Context, campaignID int64) (map[int64][]string, error) {
-	q := cmds.gestureTx.Queries(ctx)
-	members, err := q.ListMembers(ctx, campaignID)
-	if err != nil {
-		return nil, fmt.Errorf("ler a mesa %d: %w", campaignID, err)
-	}
-	out := map[int64][]string{}
-	for _, member := range members {
-		row, err := q.GetCharacter(ctx, member.Characterid)
-		if errors.Is(err, sql.ErrNoRows) {
-			continue
-		}
-		if err != nil {
-			return nil, fmt.Errorf("ler a ficha %d da mesa %d: %w", member.Characterid, campaignID, err)
-		}
-		dto, err := sheet.LoadRebuilt(ctx, q, cmds.catalogs(), row.ID)
-		if err != nil {
-			return nil, fmt.Errorf("carregar a ficha %d da mesa %d: %w", member.Characterid, campaignID, err)
-		}
-		if dto.God != nil && *dto.God != "" {
-			out[member.Characterid] = sheet.GrantedPowerIDs(dto, *dto.God)
-		}
-	}
-	return out, nil
-}
-
-// settleTableSheets faz as fichas da mesa acompanharem a regra que mudou: tira o que cada uma podia escolher
-// antes e não pode mais, e carimba todas. Devolve as carimbadas.
-func (cmds Commands) settleTableSheets(
-	ctx context.Context, who app.Caller, campaignID int64, before map[int64][]string,
-) ([]int64, error) {
-	after, err := cmds.grantedOffers(ctx, campaignID)
-	if err != nil {
-		return nil, err
-	}
-	lost := map[int64][]string{}
-	for characterID, offered := range before {
-		gone := slices.DeleteFunc(slices.Clone(offered), func(power string) bool { return slices.Contains(after[characterID], power) })
-		if len(gone) > 0 {
-			lost[characterID] = gone
-		}
-	}
-	if err := cmds.dropGrantedPowers(ctx, who, campaignID, lost); err != nil {
-		return nil, fmt.Errorf("tirar os poderes que a regra deixou de emprestar na mesa %d: %w", campaignID, err)
-	}
-	return cmds.stampTableSheets(ctx, campaignID)
-}
-
-// stampTableSheets carimba as fichas da mesa e diz quais são. A regra muda a conta delas sem tocar na
-// linha, e o carimbo é a versão que a mesa compara para reler a ficha aberta.
-func (cmds Commands) stampTableSheets(ctx context.Context, campaignID int64) ([]int64, error) {
+// tableSheets são as fichas da mesa, lidas antes da transação que as carimba.
+func (cmds Commands) tableSheets(ctx context.Context, campaignID int64) ([]int64, error) {
 	members, err := cmds.gestureTx.Queries(ctx).ListMembers(ctx, campaignID)
 	if err != nil {
 		return nil, fmt.Errorf("ler a mesa %d: %w", campaignID, err)
 	}
-	stamp := dbvalue.NowISO()
-	stamped := make([]int64, 0, len(members))
+	sheets := make([]int64, 0, len(members))
 	for _, member := range members {
-		if err := cmds.gestureTx.Queries(ctx).TouchCharacter(ctx, sqlcgen.TouchCharacterParams{UpdatedAt: stamp, ID: member.Characterid}); err != nil {
-			return stamped, fmt.Errorf("carimbar a ficha %d: %w", member.Characterid, err)
-		}
-		stamped = append(stamped, member.Characterid)
+		sheets = append(sheets, member.Characterid)
 	}
-	return stamped, nil
+	return sheets, nil
 }
 
-// dropGrantedPowers tira das fichas da mesa os poderes concedidos que uma regra deixou de emprestar,
-// depois de conferir o dono da mesa e o assento de cada ficha.
-func (cmds Commands) dropGrantedPowers(ctx context.Context, who app.Caller, campaignID int64, lost map[int64][]string) error {
-	if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
-		return err
-	}
-	for characterID, powers := range lost {
-		if err := cmds.characterSitsAt(ctx, campaignID, characterID); err != nil {
-			return err
-		}
-		if err := sheet.DropGrantedPowers(ctx, cmds.gestureTx.Queries(ctx), characterID, powers); err != nil {
-			return fmt.Errorf("tirar os poderes %v da ficha %d: %w", powers, characterID, err)
+// stampSheets carimba as fichas, dentro do comando de quem chama.
+func (cmds Commands) stampSheets(ctx context.Context, sheets []int64) error {
+	stamp := dbvalue.NowISO()
+	for _, characterID := range sheets {
+		if err := cmds.gestureTx.Queries(ctx).TouchCharacter(ctx,
+			sqlcgen.TouchCharacterParams{UpdatedAt: stamp, ID: characterID}); err != nil {
+			return fmt.Errorf("carimbar a ficha %d: %w", characterID, err)
 		}
 	}
 	return nil
+}
+
+// recordAndStamp grava os fatos da campanha e carimba as fichas da mesa num commit só, e publica o evento depois
+// dele. É a transação inteira dos comandos de regra: o que decide veio antes.
+func (cmds Commands) recordAndStamp(
+	ctx context.Context, which string, campaignID int64, sheets []int64, changed events.Event, facts ...campaignFact,
+) error {
+	err := cmds.gestureTx.Do(ctx, which, func(ctx context.Context) error {
+		if err := recordCampaignFacts(ctx, cmds.gestureTx.Queries(ctx), campaignID, facts...); err != nil {
+			return err
+		}
+		return cmds.stampSheets(ctx, sheets)
+	})
+	return cmds.announced(ctx, err, changed)
 }

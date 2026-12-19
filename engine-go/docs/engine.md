@@ -543,6 +543,12 @@ Mente Criminosa não são).
 O poder concedido do devoto é FONTE da coleta (`godPowerActiveItems`) e chega a
 qualquer alvo; o `vitalGrantMods` continua somando PV e PM, sem duplicar.
 
+**Soma só o concedido que a ficha pode ter agora** (`grantedPowersInForce`): o
+do deus dela, e o da lista que uma regra ligada da mesa empresta. O guardado
+fora disso — a regra que deixou de emprestar, o de outro deus de uma ficha
+antiga — fica na ficha e não soma; é o que deixa o comando da regra gravar só o
+fato da campanha ([ADR 0014](../../adr/0014-a-transacao-so-grava.md)).
+
 **O símbolo sagrado é de um deus, e só vale para o devoto dele** (p157). O deus é a escolha do item
 (`CharacterItem.Choice`), e o modificador que depende dele traz `FromChoice: god`: o `chosenByTheItem`
 o deixa passar quando o deus do item é o da ficha, e o tira quando não é ou quando ainda não há deus. Não

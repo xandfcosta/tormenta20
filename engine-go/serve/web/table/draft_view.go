@@ -108,7 +108,7 @@ func (s Scene) draftGm(w http.ResponseWriter, r *http.Request) (draftCtx, bool) 
 // draftCtx é o que todo gesto do rascunho recebe, já resolvido.
 type draftCtx struct {
 	R *http.Request
-	// Who é o mestre que pediu, para o comando do rascunho conferir o dono de novo dentro da transação.
+	// Who é o mestre que pediu, para o comando do rascunho conferir o dono de novo.
 	Who        app.Caller
 	CampaignID int64
 	PlaceID    int64

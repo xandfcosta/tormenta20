@@ -3,20 +3,16 @@ package campaign
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"log/slog"
-	"slices"
 	"strconv"
 	"time"
 
 	"t20engine/infra/events"
-	"t20engine/infra/journal"
 
 	"t20engine/app"
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
-	"t20engine/domain/sheet"
 )
 
 // AS MELHORIAS DA MESA: só o mestre escreve. Quem as coloca no item é o jogador, pela ficha.
@@ -79,64 +75,51 @@ func (reads Reads) TableImprovementUses(ctx context.Context, campaignID int64) (
 }
 
 // SaveTableImprovement grava a melhoria nova, ou reescreve a que existe. Reescrita, ela muda a conta dos itens
-// que a usam: no mesmo gesto, carimba as fichas da mesa e devolve as carimbadas, para quem chama avisá-las. A
-// recusa desfaz o gesto inteiro.
+// que a usam, e o mesmo commit carimba as fichas da mesa; devolve as carimbadas, para quem chama avisá-las. A
+// trava, o rascunho torto e a melhoria que sumiu recusam antes da transação, que só grava (ADR 0014).
 func (cmds Commands) SaveTableImprovement(
 	ctx context.Context, who app.Caller, campaignID int64, draft TableImprovementDraft,
 ) ([]int64, error) {
-	var stamped []int64
-	err := cmds.gestureTx.Do(ctx, "gravar a melhoria da mesa", func(ctx context.Context) error {
-		if err := cmds.saveTableImprovement(ctx, who, campaignID, draft); err != nil {
-			return err
-		}
-		// A melhoria nova não está em item nenhum, e não muda ficha nenhuma.
-		if draft.ID == "" {
-			return nil
-		}
-		var err error
-		stamped, err = cmds.stampTableSheets(ctx, campaignID)
-		return err
-	})
-	if err != nil {
+	if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
 		return nil, err
 	}
-	return stamped, nil
-}
-
-func (cmds Commands) saveTableImprovement(ctx context.Context, who app.Caller, campaignID int64, draft TableImprovementDraft) error {
-	if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
-		return err
-	}
 	if err := book.TableImprovementProblem(draft.Name, draft.Family, draft.Effect); err != nil {
-		return TableRuleRefusal{Reason: err.Error()}
+		return nil, TableRuleRefusal{Reason: err.Error()}
 	}
 	if draft.CharacterID != nil {
 		if err := cmds.characterSitsAt(ctx, campaignID, *draft.CharacterID); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	effect, err := json.Marshal(draft.Effect)
 	if err != nil {
-		return fmt.Errorf("escrever o efeito da melhoria %q: %w", draft.Name, err)
+		return nil, fmt.Errorf("escrever o efeito da melhoria %q: %w", draft.Name, err)
 	}
-	q := cmds.gestureTx.Queries(ctx)
+	changed := events.TableImprovementChanged{CampaignID: campaignID}
+	// A melhoria nova não está em item nenhum, e não muda ficha nenhuma.
 	if draft.ID == "" {
-		if err := recordCampaignFacts(ctx, q, campaignID, TableImprovementAdded{
+		if err := cmds.recordAndStamp(ctx, "gravar a melhoria da mesa", campaignID, nil, changed, TableImprovementAdded{
 			ID: engine.TableImprovementPrefix + strconv.FormatInt(time.Now().UnixNano(), 36), Name: draft.Name,
 			CharacterID: draft.CharacterID, Family: draft.Family, Effect: effect,
 		}); err != nil {
-			return fmt.Errorf("gravar a melhoria %q: %w", draft.Name, err)
+			return nil, fmt.Errorf("gravar a melhoria %q: %w", draft.Name, err)
 		}
-		journal.Publish(ctx, cmds.bus, events.TableImprovementChanged{CampaignID: campaignID})
-		return nil
+		return nil, nil
 	}
-	err = cmds.improvementExists(ctx, campaignID, draft.ID)
-	if err == nil {
-		err = recordCampaignFacts(ctx, q, campaignID, TableImprovementRewritten{
+	if err := cmds.improvementExists(ctx, campaignID, draft.ID); err != nil {
+		return nil, err
+	}
+	sheets, err := cmds.tableSheets(ctx, campaignID)
+	if err != nil {
+		return nil, err
+	}
+	if err := cmds.recordAndStamp(ctx, "gravar a melhoria da mesa", campaignID, sheets, changed,
+		TableImprovementRewritten{
 			ID: draft.ID, Name: draft.Name, CharacterID: draft.CharacterID, Family: draft.Family, Effect: effect,
-		})
+		}); err != nil {
+		return nil, err
 	}
-	return cmds.announced(ctx, err, events.TableImprovementChanged{CampaignID: campaignID})
+	return sheets, nil
 }
 
 // improvementExists recusa a melhoria que não está na campanha REFEITA: ela foi apagada em outra aba depois que
@@ -152,65 +135,29 @@ func (cmds Commands) improvementExists(ctx context.Context, campaignID int64, im
 	return nil
 }
 
-// RemoveTableImprovement tira a melhoria de todo item da mesa, apaga-a e carimba as fichas da mesa, num gesto
-// só, e devolve as carimbadas. A MELHORIA QUE SUMIU em outra aba não desfaz o carimbo: a recusa volta depois
-// do commit, como a da regra (ver `changeTableRule`).
+// RemoveTableImprovement apaga a melhoria e carimba as fichas da mesa no mesmo commit, e devolve as carimbadas.
+//
+// O ITEM CONTINUA COM O ID DELA: a melhoria fora da mesa soma zero (`engine.Ruleset`), então apagar não precisa
+// reescrever item nenhum — e reescrever pediria ler a lista de cada item, que um "Aplicar" do jogador mudaria no
+// meio. A lista do item se limpa quando o jogador a grava de novo, porque a tela só oferece as que existem.
 func (cmds Commands) RemoveTableImprovement(
 	ctx context.Context, who app.Caller, campaignID int64, improvementID string,
 ) ([]int64, error) {
-	var stamped []int64
-	var gone error
-	err := cmds.gestureTx.Do(ctx, "excluir a melhoria da mesa", func(ctx context.Context) error {
-		if err := cmds.removeTableImprovement(ctx, who, campaignID, improvementID); err != nil {
-			var refusal TableRuleRefusal
-			if !errors.As(err, &refusal) {
-				return err
-			}
-			gone = err
-		}
-		var err error
-		stamped, err = cmds.stampTableSheets(ctx, campaignID)
-		return err
-	})
+	if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+		return nil, err
+	}
+	if err := cmds.improvementExists(ctx, campaignID, improvementID); err != nil {
+		return nil, err
+	}
+	sheets, err := cmds.tableSheets(ctx, campaignID)
 	if err != nil {
 		return nil, err
 	}
-	return stamped, gone
-}
-
-// removeTableImprovement tira a melhoria dos itens e a apaga, num gesto aninhado: um "Aplicar" do jogador no
-// meio regravaria a lista velha do item. A melhoria que a campanha refeita não tem mais é recusada antes de tocar
-// em item nenhum, e a recusa desfaz só este gesto aninhado.
-func (cmds Commands) removeTableImprovement(ctx context.Context, who app.Caller, campaignID int64, improvementID string) error {
-	if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
-		return err
+	if err := cmds.recordAndStamp(ctx, "excluir a melhoria da mesa", campaignID, sheets,
+		events.TableImprovementChanged{CampaignID: campaignID}, TableImprovementRemoved{ID: improvementID}); err != nil {
+		return nil, err
 	}
-	err := cmds.gestureTx.Do(ctx, "tirar a melhoria da mesa", func(ctx context.Context) error {
-		if err := cmds.improvementExists(ctx, campaignID, improvementID); err != nil {
-			return err
-		}
-		q := cmds.gestureTx.Queries(ctx)
-		rows, err := q.ListCampaignItemsWithImprovements(ctx, campaignID)
-		if err != nil {
-			return fmt.Errorf("ler os itens da campanha %d: %w", campaignID, err)
-		}
-		for _, row := range rows {
-			ids := improvementIDsOf(row.ID, row.Improvements)
-			if !slices.Contains(ids, improvementID) {
-				continue
-			}
-			kept := slices.DeleteFunc(ids, func(id string) bool { return id == improvementID })
-			if err := sheet.ImproveItem(ctx, q, row.ID, kept, row.Material.String); err != nil {
-				return fmt.Errorf("tirar a melhoria %q do item %d: %w", improvementID, row.ID, err)
-			}
-		}
-		return recordCampaignFacts(ctx, q, campaignID, TableImprovementRemoved{ID: improvementID})
-	})
-	if err != nil {
-		return err
-	}
-	journal.Publish(ctx, cmds.bus, events.TableImprovementChanged{CampaignID: campaignID})
-	return nil
+	return sheets, nil
 }
 
 // improvementIDsOf lê a lista do item. A ilegível conta como vazia, pela razão do `bookOverlays`: uma

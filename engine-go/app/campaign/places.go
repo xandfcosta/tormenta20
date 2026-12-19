@@ -10,6 +10,7 @@ import (
 	"t20engine/app"
 	"t20engine/domain/board"
 	"t20engine/infra/db"
+	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/events"
 	"t20engine/infra/journal"
 )
@@ -23,8 +24,9 @@ import (
 // um lugar com um nome que já existe devolve o que existe. Quem decide se o nome ou o id é desta campanha é a
 // campanha REFEITA da linha do tempo.
 //
-// Só o mestre da campanha grava, e a trava (`OwnedCampaign`) é o primeiro passo de cada comando, dentro da transação
-// dele: a cena que confere o dono antes de chamar decide a RESPOSTA, e não a gravação.
+// Só o mestre da campanha grava, e a trava (`OwnedCampaign`) é o primeiro passo de cada comando; depois vêm a
+// validação e a decisão sobre a campanha refeita, e a transação só grava (ADR 0014). A cena que confere o dono
+// antes de chamar decide a RESPOSTA, e não a gravação.
 
 // MaxPlaceNameLength é o teto do nome de um lugar, em LETRAS e não em bytes:
 // "Câmara Mortuária de Thwor" tem acento, e contar bytes cortaria um nome mais
@@ -51,23 +53,23 @@ func (cmds Commands) ArchivePlace(ctx context.Context, who app.Caller, campaignI
 	archived := *state
 	archived.Tokens = append([]board.BoardToken(nil), state.Tokens...)
 	board.UnbindOrphanTokens(&archived, nil)
+	if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+		return err
+	}
 	scene, err := json.Marshal(&archived)
 	if err != nil {
 		return err
 	}
+	campaign, err := campaignRecorder.Load(ctx, cmds.gestureTx.Queries(ctx), campaignID)
+	if err != nil {
+		return err
+	}
+	existing, found, err := campaign.placeNamed(state.Place)
+	if err != nil {
+		return err
+	}
 	err = cmds.gestureTx.Do(ctx, "guardar o lugar", func(ctx context.Context) error {
-		if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
-			return err
-		}
 		q := cmds.gestureTx.Queries(ctx)
-		campaign, err := campaignRecorder.Load(ctx, q, campaignID)
-		if err != nil {
-			return err
-		}
-		existing, found, err := campaign.placeNamed(state.Place)
-		if err != nil {
-			return err
-		}
 		if found {
 			return recordCampaignFacts(ctx, q, campaignID, PlaceSceneSaved{ID: existing.ID, Scene: scene})
 		}
@@ -103,6 +105,9 @@ func (cmds Commands) changed(ctx context.Context, err error, campaignID int64) e
 func (cmds Commands) CreatePlace(
 	ctx context.Context, who app.Caller, campaignID int64, name, terrain string,
 ) (board.Place, error) {
+	if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+		return board.Place{}, err
+	}
 	name = strings.TrimSpace(name)
 	if name == "" {
 		return board.Place{}, errors.New("dê um nome ao lugar: é ele que identifica a cena no acervo, e é por ele que encerrar o tabuleiro reconhece qual lugar sobrescrever")
@@ -121,48 +126,39 @@ func (cmds Commands) CreatePlace(
 	if err != nil {
 		return board.Place{}, err
 	}
-	var place board.Place
-	created := false
-	err = cmds.gestureTx.Do(ctx, "criar o lugar", func(ctx context.Context) error {
-		if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
-			return err
-		}
-		q := cmds.gestureTx.Queries(ctx)
-		campaign, err := campaignRecorder.Load(ctx, q, campaignID)
-		if err != nil {
-			return err
-		}
-		existing, found, err := campaign.placeNamed(name)
-		if err != nil {
-			return err
-		}
-		if found {
-			place = board.Place{ID: existing.ID, Name: existing.Name, Tokens: countTokens(existing.State),
-				UpdatedAt: existing.Updatedat}
-			return nil
-		}
-		id, err := db.CampaignRows.NextID(ctx, cmds.gestureTx.Conn(ctx), "campaign_places")
-		if err != nil {
-			return err
-		}
-		if err := recordCampaignFacts(ctx, q, campaignID, PlaceCreated{ID: id, Name: name, Scene: scene}); err != nil {
-			return err
-		}
-		row, err := q.GetCampaignPlace(ctx, id)
-		if err != nil {
-			return err
-		}
-		place, created = board.Place{ID: row.ID, Name: row.Name, Tokens: 0, UpdatedAt: row.Updatedat}, true
-		return nil
-	})
-	if err != nil || !created {
-		return place, err
+	campaign, err := campaignRecorder.Load(ctx, cmds.gestureTx.Queries(ctx), campaignID)
+	if err != nil {
+		return board.Place{}, err
 	}
-	return place, cmds.changed(ctx, nil, campaignID)
+	existing, found, err := campaign.placeNamed(name)
+	if err != nil {
+		return board.Place{}, err
+	}
+	if found {
+		return board.Place{ID: existing.ID, Name: existing.Name, Tokens: countTokens(existing.State),
+			UpdatedAt: existing.Updatedat}, nil
+	}
+	var id int64
+	err = cmds.gestureTx.Do(ctx, "criar o lugar", func(ctx context.Context) (err error) {
+		if id, err = db.CampaignRows.NextID(ctx, cmds.gestureTx.Conn(ctx), "campaign_places"); err != nil {
+			return err
+		}
+		return recordCampaignFacts(ctx, cmds.gestureTx.Queries(ctx), campaignID,
+			PlaceCreated{ID: id, Name: name, Scene: scene})
+	})
+	if err != nil {
+		return board.Place{}, err
+	}
+	// O carimbo é o que a transação gravou, lido depois dela.
+	row, err := cmds.gestureTx.Queries(ctx).GetCampaignPlace(ctx, id)
+	if err != nil {
+		return board.Place{}, err
+	}
+	return board.Place{ID: row.ID, Name: row.Name, Tokens: 0, UpdatedAt: row.Updatedat}, cmds.changed(ctx, nil, campaignID)
 }
 
-// EditPlace roda uma mutação sobre a cena guardada de um lugar, num comando só: lê a cena, recusa o lugar que
-// está aberto numa mesa, aplica a mutação e grava.
+// EditPlace roda uma mutação sobre a cena guardada de um lugar: lê a cena, recusa o lugar que está aberto numa
+// mesa e aplica a mutação antes da transação, e a transação só grava a cena montada.
 //
 // O RASCUNHO DE LUGAR é montar a próxima cena FORA da sessão — preparar a sessão de sábado na quinta-feira, sem
 // ninguém conectado. Não há um estado dele em memória, porque não há o que guardar entre dois comandos: cada um
@@ -172,32 +168,37 @@ func (cmds Commands) CreatePlace(
 func (cmds Commands) EditPlace(
 	ctx context.Context, who app.Caller, campaignID, placeID int64, fn func(*board.BoardState) error,
 ) (*board.BoardState, error) {
-	var scene *board.BoardState
-	err := cmds.gestureTx.Do(ctx, "montar o lugar", func(ctx context.Context) error {
-		if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
-			return err
-		}
-		campaign, err := campaignRecorder.Load(ctx, cmds.gestureTx.Queries(ctx), campaignID)
-		if err != nil {
-			return err
-		}
-		row, found, err := campaign.place(placeID)
-		if err != nil {
-			return err
-		}
-		if !found {
-			return ErrPlaceFromAnotherCampaign
-		}
-		if scene, err = sceneOf(row); err != nil {
-			return err
-		}
-		if err := cmds.refusesIfOnATable(ctx, campaignID, scene.Place); err != nil {
-			return err
-		}
-		if err := fn(scene); err != nil {
-			return err
-		}
-		return cmds.savePlaceScene(ctx, campaignID, placeID, scene)
+	if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+		return nil, err
+	}
+	campaign, err := campaignRecorder.Load(ctx, cmds.gestureTx.Queries(ctx), campaignID)
+	if err != nil {
+		return nil, err
+	}
+	row, found, err := campaign.place(placeID)
+	if err != nil {
+		return nil, err
+	}
+	if !found {
+		return nil, ErrPlaceFromAnotherCampaign
+	}
+	scene, err := sceneOf(row)
+	if err != nil {
+		return nil, err
+	}
+	if err := cmds.refusesIfOnATable(ctx, campaignID, scene.Place); err != nil {
+		return nil, err
+	}
+	if err := fn(scene); err != nil {
+		return nil, err
+	}
+	blob, err := placeSceneBlob(row, scene, cmds.newID)
+	if err != nil {
+		return nil, err
+	}
+	err = cmds.gestureTx.Do(ctx, "montar o lugar", func(ctx context.Context) error {
+		return recordCampaignFacts(ctx, cmds.gestureTx.Queries(ctx), campaignID,
+			PlaceSceneSaved{ID: placeID, Scene: blob})
 	})
 	if err != nil {
 		return nil, err
@@ -205,35 +206,18 @@ func (cmds Commands) EditPlace(
 	return scene, cmds.changed(ctx, nil, campaignID)
 }
 
-// savePlaceScene é a gravação do acervo, dentro do comando de quem chama.
+// placeSceneBlob é a cena montada como o acervo a grava: conferida, com o nome do lugar, serializada.
 //
-// A CONFERÊNCIA mora aqui porque este é o único lugar por onde o acervo é
-// escrito. Ela não é a fronteira contra um cliente quebrado: é o guarda contra
-// uma mutação pura que produza coordenada absurda ou estoure o teto de peças —
-// as puras não sabem de nenhum dos dois. Sem ela o lixo só apareceria quando a
-// cena chegasse à mesa.
-func (cmds Commands) savePlaceScene(ctx context.Context, campaignID, placeID int64, scene *board.BoardState) error {
-	q := cmds.gestureTx.Queries(ctx)
-	campaign, err := campaignRecorder.Load(ctx, q, campaignID)
-	if err != nil {
-		return err
-	}
-	row, found, err := campaign.place(placeID)
-	if err != nil {
-		return err
-	}
-	if !found {
-		return ErrPlaceFromAnotherCampaign
-	}
-	if err := sanitizeScene(scene, cmds.newID); err != nil {
-		return err
+// A CONFERÊNCIA mora aqui porque este é o único caminho por onde uma cena montada chega ao acervo. Ela não é a
+// fronteira contra um cliente quebrado: é o guarda contra uma mutação pura que produza coordenada absurda ou
+// estoure o teto de peças — as puras não sabem de nenhum dos dois. Sem ela o lixo só apareceria quando a cena
+// chegasse à mesa. O NOME é o da coluna: o rascunho não renomeia o lugar por baixo do pano.
+func placeSceneBlob(row sqlcgen.CampaignPlace, scene *board.BoardState, newID func() string) ([]byte, error) {
+	if err := sanitizeScene(scene, newID); err != nil {
+		return nil, err
 	}
 	scene.Place = row.Name
-	blob, err := json.Marshal(scene)
-	if err != nil {
-		return err
-	}
-	return recordCampaignFacts(ctx, q, campaignID, PlaceSceneSaved{ID: placeID, Scene: blob})
+	return json.Marshal(scene)
 }
 
 // sanitizeScene aplica à cena que chegou do cliente as MESMAS regras que o
@@ -278,19 +262,18 @@ func sanitizeScene(scene *board.BoardState, newID func() string) error {
 // RemovePlace apaga um lugar do acervo da campanha. O lugar que não está no acervo dela é recusado: o id vem do
 // cliente, e sem a checagem um mestre apagaria o lugar de OUTRA mesa mandando um id que não é dele.
 func (cmds Commands) RemovePlace(ctx context.Context, who app.Caller, campaignID, placeID int64) error {
-	err := cmds.gestureTx.Do(ctx, "apagar o lugar", func(ctx context.Context) error {
-		if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
-			return err
-		}
-		q := cmds.gestureTx.Queries(ctx)
-		campaign, err := campaignRecorder.Load(ctx, q, campaignID)
-		if err != nil {
-			return err
-		}
-		if !campaign.hasPlace(placeID) {
-			return ErrPlaceFromAnotherCampaign
-		}
-		return recordCampaignFacts(ctx, q, campaignID, PlaceRemoved{ID: placeID})
+	if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+		return err
+	}
+	campaign, err := campaignRecorder.Load(ctx, cmds.gestureTx.Queries(ctx), campaignID)
+	if err != nil {
+		return err
+	}
+	if !campaign.hasPlace(placeID) {
+		return ErrPlaceFromAnotherCampaign
+	}
+	err = cmds.gestureTx.Do(ctx, "apagar o lugar", func(ctx context.Context) error {
+		return recordCampaignFacts(ctx, cmds.gestureTx.Queries(ctx), campaignID, PlaceRemoved{ID: placeID})
 	})
 	return cmds.changed(ctx, err, campaignID)
 }

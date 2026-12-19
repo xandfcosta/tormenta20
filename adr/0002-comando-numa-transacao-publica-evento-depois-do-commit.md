@@ -1,6 +1,6 @@
 # 0002 — Todo comando roda numa transação, é tudo-ou-nada, e publica o evento depois do commit
 
-- **Status:** Aceita
+- **Status:** Aceita; o item 3 foi substituído pela [0014](0014-a-transacao-so-grava.md)
 - **Data:** 2026-12-17
 
 ## Contexto

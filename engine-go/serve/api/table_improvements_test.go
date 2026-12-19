@@ -332,8 +332,9 @@ func TestTheImprovementEditorRefusesWhatIsWrong(t *testing.T) {
 	}
 }
 
-// Excluir tira a melhoria de todo item da mesa, e o diálogo diz de quantos antes.
-func TestRemovingAnImprovementTakesItOffEveryItem(t *testing.T) {
+// Excluir apaga a melhoria da mesa, e o diálogo diz de quantos itens antes. O item continua guardando o id dela,
+// e ela para de somar nele: a melhoria fora da mesa soma zero, e a conta da ficha é que diz o que vale (ADR 0014).
+func TestRemovingAnImprovementStopsItCountingOnEveryItem(t *testing.T) {
 	f, id := fighterFixture(t)
 	inCampaign(t, f, id)
 	before := lutaOf(t, f.s, id)
@@ -347,12 +348,8 @@ func TestRemovingAnImprovementTakesItOffEveryItem(t *testing.T) {
 		t.Errorf("a confirmação devia dizer em quantos itens ela está: %q", body[:min(400, len(body))])
 	}
 	f.requests(t, f.gm, http.MethodPost, improvementsURL(f, "/"+improvement+"/excluir"), "")
-	stored := improvementsOnItem(t, f, item)
-	if strings.Contains(stored, improvement) {
-		t.Errorf("a melhoria excluída ficou no item: %s", stored)
-	}
-	if !strings.Contains(stored, keeps) {
-		t.Errorf("excluir levou a outra melhoria junto: %s", stored)
+	if stored := improvementsOnItem(t, f, item); !strings.Contains(stored, improvement) || !strings.Contains(stored, keeps) {
+		t.Errorf("excluir reescreveu o item, e a melhoria apagada só devia parar de somar: %s", stored)
 	}
 	if got := lutaOf(t, f.s, id); got != before+1 {
 		t.Errorf("sobra uma melhoria de +1: Luta está em %+d, e era %+d", got, before)
@@ -421,7 +418,7 @@ func TestTheTabListsTheImprovements(t *testing.T) {
 
 // A LINHA DO MESTRE diz onde a melhoria cabe e em quantos itens ela está, e o
 // diálogo do jogador a separa das do livro com o "da mesa". É o que o mestre lê
-// antes de excluir: a confirmação repete o "em 1 item" (`TestRemovingAnImprovementTakesItOffEveryItem`).
+// antes de excluir: a confirmação repete o "em 1 item" (`TestRemovingAnImprovementStopsItCountingOnEveryItem`).
 func TestTheImprovementRowSaysWhereItFitsAndHowManyCarryIt(t *testing.T) {
 	f, id := fighterFixture(t)
 	inCampaign(t, f, id)

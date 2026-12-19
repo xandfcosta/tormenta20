@@ -1,0 +1,83 @@
+# 0014 — A transação só grava: conferir, validar e decidir vêm antes dela
+
+- **Status:** Aceita
+- **Data:** 2026-12-19
+
+## Contexto
+
+O item 3 do [0002](0002-comando-numa-transacao-publica-evento-depois-do-commit.md)
+mandava ler DENTRO da transação tudo o que decide: a checagem de dono, a de
+unicidade, o estado refeito. A transação abre com `_txlock=immediate`, então ela
+pega a trava de escrita do SQLite no `BEGIN`, e todo outro escritor espera. Tudo
+o que se lia lá dentro — a campanha refeita da linha do tempo, a ficha de cada
+membro, a lista de itens — segurava a trava pelo tempo da leitura.
+
+A decisão do dono foi outra: validação antes da transação, e a transação aberta
+no momento em que se vai mutar dados.
+
+## Decisão
+
+1. **A ordem de um comando é: a trava, a validação, a decisão, e só então a
+   transação.** A trava é a do dono (`session.Access`). A validação é o
+   rascunho torto. A decisão sai do estado refeito (`journal.Recorder.Load`) e
+   da projeção. Tudo isso é lido antes do `BEGIN`, pelo pool de leitura.
+2. **A transação só grava**: o fato, a projeção dele, o id novo e o carimbo.
+   Ela não relê o que já foi decidido. O que mora no registro faz parte da
+   gravação: o `Record` conta a posição da linha do tempo, e o `NextID` lê o
+   maior id.
+3. **A corrida que importa se fecha NA ESCRITA**, e não numa releitura:
+   - por restrição do banco, como o índice único da cópia do herói, que vira
+     "já está na mesa";
+   - ou por escrita condicional, que devolve as linhas afetadas, como o uso do
+     convite que só se grava pelo convite aberto e o gasto do link de
+     redefinição.
+
+   Zero linhas, ou a violação da restrição, é a recusa, e ela desfaz o comando.
+4. **A regra e a melhoria da mesa são passos da CONTA, e não escrita na
+   ficha.** Elas mudam o mundo da campanha, e não precisam reescrever ficha
+   nenhuma:
+   - o poder concedido que a regra deixou de emprestar fica guardado na ficha
+     e para de somar, porque o motor só soma o concedido que a ficha pode ter
+     agora;
+   - a melhoria apagada continua no item e soma zero.
+
+   O comando grava o fato da campanha e carimba as fichas da mesa, e a ficha
+   recalculada diz o resto.
+
+O guarda é o `TestNoCampaignOrAccountCommandReadsInsideItsTransaction`. Ele
+acusa, dentro de um `GestureTx.Do` de `app/campaign` e `app/accounts`, a trava,
+o estado refeito, o SELECT do sqlc e o SQL cru que lê. Ele segue os ajudantes do
+mesmo pacote.
+
+## Consequências
+
+- **Risco aceito: decidir sobre estado velho.** Dois pedidos simultâneos
+  decidem sobre o mesmo estado. Pode haver dois lugares com o mesmo nome, ou
+  dois heróis DIFERENTES da mesma pessoa sentados na mesa em duas abas, porque
+  "um herói por pessoa" junta duas tabelas e nenhum índice o diz. Também a
+  campanha passada a outro dono entre a trava e a gravação ainda grava em nome
+  do dono antigo. Onde o risco não é aceitável, ele se fecha na escrita (item
+  3), e não voltando a ler dentro da transação.
+- **A regra que volta devolve o poder.** Desligar e religar a regra traz o
+  poder escolhido de volta, sem o jogador escolher de novo.
+- **A ficha antiga deixa de somar o poder de outro deus.** Esse é o poder que
+  ela ainda guarda de antes de a troca de deus tirá-lo. Ele continua guardado,
+  e o passo da devoção o mostra como "de outro deus" para sair.
+- A lista do item guarda o id da melhoria apagada até o jogador gravar o item
+  de novo. A tela só oferece as que existem, então ela sai nessa gravação.
+- A ficha, a mesa e o tabuleiro ainda leem dentro da transação. Cada um adota
+  esta regra na fatia dele, e então entra no guarda.
+
+## Caminhos não tomados
+
+- **Reler dentro da transação** (o item 3 do 0002): segura a trava de escrita
+  pelo tempo da leitura, e cada comando paga por isso mesmo sem corrida.
+- **Duas transações para a regra da mesa**: gravar a regra, e numa segunda tirar
+  o poder da ficha. Uma falha entre as duas deixaria o poder na ficha, e a
+  segunda precisaria da foto do "antes", que um evento que só acorda não
+  carrega.
+- **O evento carregando o "antes"**: o evento só acorda (0002), e a fila do
+  barramento descarta evento quando enche.
+- **Um fato de diferença na ficha para tirar a melhoria do item**: resolve a
+  escrita sem ler a lista, mas cria um fato que só existiria para limpar o que
+  já não soma.

@@ -65,10 +65,14 @@ type Commands struct {
 	handOver  CampaignsHandOver
 }
 
-// CampaignsHandOver passa as campanhas de um dono a outro dentro do comando aberto, e diz quantas mudaram de mão.
-// É a campanha quem grava a passagem, na linha do tempo dela (`campaign.Commands.HandOverCampaignsOf`); a conta
-// só pede, e não conhece a campanha.
-type CampaignsHandOver func(ctx context.Context, fromOwner, toOwner int64) (int64, error)
+// CampaignsHandOver é como a conta pede à campanha que passe as campanhas de um dono a outro: quais são, lido antes
+// da transação (`campaign.Reads.CampaignsOwnedBy`), e a passagem, gravada dentro do comando aberto
+// (`campaign.Commands.HandOverCampaigns`). É a campanha quem grava, na linha do tempo dela; a conta só pede, e não
+// conhece a campanha.
+type CampaignsHandOver struct {
+	OwnedBy func(ctx context.Context, owner int64) ([]int64, error)
+	Give    func(ctx context.Context, campaignIDs []int64, toOwner int64) error
+}
 
 func NewCommands(gestureTx journal.GestureTx, cfg config.Config, handOver CampaignsHandOver) Commands {
 	return Commands{gestureTx: gestureTx, cfg: cfg, handOver: handOver}
@@ -231,7 +235,7 @@ func (c Commands) registrationInvite(
 }
 
 // usableInviteIn carrega um convite que ainda abre conta: ele existe, ninguém o revogou, e não venceu. `q` é o
-// caderno de quem pergunta: a leitura de antes do bcrypt, ou a transação do cadastro, que a refaz (ver
+// caderno de quem pergunta, sempre o de leitura: dentro do cadastro quem confere de novo é a gravação do uso (ver
 // `createUser`).
 func usableInviteIn(ctx context.Context, q *sqlcgen.Queries, token string) (sqlcgen.AccountInviteLink, bool) {
 	if token == "" {
@@ -252,9 +256,10 @@ func usableInviteIn(ctx context.Context, q *sqlcgen.Queries, token string) (sqlc
 // onde ela entrou na MESMA transação: conta e registro existem juntos ou não
 // existem.
 //
-// O CONVITE SE CONFERE DE NOVO AQUI DENTRO. A primeira checagem vem antes do bcrypt, que leva tempo, e fora da
-// transação: o mestre que gera outro link nesse intervalo derruba o que o jogador tem na mão, e sem a segunda a
-// conta nasceria pelo link revogado. Com o `_txlock=immediate`, a releitura e a gravação não se separam.
+// O CONVITE SE CONFERE DE NOVO NA GRAVAÇÃO DO USO. A primeira checagem vem antes do bcrypt, que leva tempo, e fora
+// da transação: o mestre que gera outro link nesse intervalo derruba o que o jogador tem na mão, e sem a segunda a
+// conta nasceria pelo link revogado. A segunda não é uma releitura — a transação só grava (ADR 0014) —, e sim o
+// próprio `RecordAccountInviteUse`, que só insere pelo convite aberto e não vencido: zero linhas desfaz a conta.
 //
 // `invite` é nulo quando um endereço de `ADMIN_EMAILS` cria a própria conta.
 func (c Commands) createUser(
@@ -263,11 +268,6 @@ func (c Commands) createUser(
 	var user sqlcgen.User
 	err := c.gestureTx.Do(ctx, "cadastrar a conta", func(ctx context.Context) error {
 		q := c.gestureTx.Queries(ctx)
-		if invite != nil {
-			if _, stillOpen := usableInviteIn(ctx, q, invite.Token); !stillOpen {
-				return ErrBadInvite
-			}
-		}
 		created, err := q.CreateUser(ctx, params)
 		if db.IsUniqueViolation(err) {
 			return ErrEmailTaken
@@ -277,10 +277,14 @@ func (c Commands) createUser(
 		}
 		user = created
 		if invite != nil {
-			if err := q.RecordAccountInviteUse(ctx, sqlcgen.RecordAccountInviteUseParams{
-				Linkid: invite.ID, Userid: created.ID, Usedat: dbvalue.NowISO(),
-			}); err != nil {
+			recorded, err := q.RecordAccountInviteUse(ctx, sqlcgen.RecordAccountInviteUseParams{
+				LinkID: invite.ID, UserID: created.ID, UsedAt: dbvalue.NowISO(),
+			})
+			if err != nil {
 				return fmt.Errorf("registrar a entrada pelo convite %d: %w", invite.ID, err)
+			}
+			if recorded == 0 {
+				return ErrBadInvite
 			}
 		}
 		return nil
