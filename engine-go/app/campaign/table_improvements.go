@@ -80,14 +80,15 @@ func (reads Reads) TableImprovementUses(ctx context.Context, campaignID int64) (
 func (cmds Commands) SaveTableImprovement(
 	ctx context.Context, who app.Caller, campaignID int64, draft TableImprovementDraft,
 ) ([]int64, error) {
-	if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+	campaign, err := cmds.ownedCampaign(ctx, who, campaignID)
+	if err != nil {
 		return nil, err
 	}
 	if err := book.TableImprovementProblem(draft.Name, draft.Family, draft.Effect); err != nil {
 		return nil, TableRuleRefusal{Reason: err.Error()}
 	}
 	if draft.CharacterID != nil {
-		if err := cmds.characterSitsAt(ctx, campaignID, *draft.CharacterID); err != nil {
+		if err := campaign.characterSitsAt(*draft.CharacterID); err != nil {
 			return nil, err
 		}
 	}
@@ -106,7 +107,7 @@ func (cmds Commands) SaveTableImprovement(
 		}
 		return nil, nil
 	}
-	if err := cmds.improvementExists(ctx, campaignID, draft.ID); err != nil {
+	if err := campaign.improvementExists(draft.ID); err != nil {
 		return nil, err
 	}
 	sheets, err := cmds.tableSheets(ctx, campaignID)
@@ -124,12 +125,8 @@ func (cmds Commands) SaveTableImprovement(
 
 // improvementExists recusa a melhoria que não está na campanha REFEITA: ela foi apagada em outra aba depois que
 // esta tela abriu.
-func (cmds Commands) improvementExists(ctx context.Context, campaignID int64, improvementID string) error {
-	state, err := campaignRecorder.Load(ctx, cmds.gestureTx.Queries(ctx), campaignID)
-	if err != nil {
-		return err
-	}
-	if !state.hasTableImprovement(improvementID) {
+func (s *CampaignState) improvementExists(improvementID string) error {
+	if !s.hasTableImprovement(improvementID) {
 		return TableRuleRefusal{Reason: TableImprovementGone}
 	}
 	return nil
@@ -143,10 +140,11 @@ func (cmds Commands) improvementExists(ctx context.Context, campaignID int64, im
 func (cmds Commands) RemoveTableImprovement(
 	ctx context.Context, who app.Caller, campaignID int64, improvementID string,
 ) ([]int64, error) {
-	if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+	campaign, err := cmds.ownedCampaign(ctx, who, campaignID)
+	if err != nil {
 		return nil, err
 	}
-	if err := cmds.improvementExists(ctx, campaignID, improvementID); err != nil {
+	if err := campaign.improvementExists(improvementID); err != nil {
 		return nil, err
 	}
 	sheets, err := cmds.tableSheets(ctx, campaignID)

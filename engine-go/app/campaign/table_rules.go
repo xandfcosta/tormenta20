@@ -15,7 +15,7 @@ import (
 	"t20engine/infra/db/sqlcgen"
 )
 
-// AS REGRAS DA MESA: o mestre escreve e liga, e todo gesto passa pelo `OwnedCampaign`.
+// AS REGRAS DA MESA: o mestre escreve e liga, e todo gesto passa pelo `ownedCampaign`.
 
 // StoredTableRule é uma regra como a aba a desenha.
 type StoredTableRule struct {
@@ -69,14 +69,15 @@ func (reads Reads) TableRules(ctx context.Context, campaignID int64) ([]StoredTa
 // das fichas da mesa, e o mesmo commit as carimba; devolve as carimbadas para quem chama avisá-las. A trava, o
 // rascunho torto e a regra que sumiu recusam antes da transação, que só grava (ADR 0014).
 func (cmds Commands) SaveTableRule(ctx context.Context, who app.Caller, campaignID int64, draft TableRuleDraft) ([]int64, error) {
-	if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+	campaign, err := cmds.ownedCampaign(ctx, who, campaignID)
+	if err != nil {
 		return nil, err
 	}
 	if err := book.TableRuleProblem(draft.Name, draft.When, draft.Effect); err != nil {
 		return nil, TableRuleRefusal{Reason: err.Error()}
 	}
 	if draft.CharacterID != nil {
-		if err := cmds.characterSitsAt(ctx, campaignID, *draft.CharacterID); err != nil {
+		if err := campaign.characterSitsAt(*draft.CharacterID); err != nil {
 			return nil, err
 		}
 	}
@@ -96,7 +97,7 @@ func (cmds Commands) SaveTableRule(ctx context.Context, who app.Caller, campaign
 			Effect: effect,
 		})
 	}
-	if _, err := cmds.storedRule(ctx, campaignID, draft.ID); err != nil {
+	if _, err := campaign.storedRule(draft.ID); err != nil {
 		return nil, err
 	}
 	return cmds.changeTableRule(ctx, "gravar a regra da mesa", campaignID, TableRuleRewritten{
@@ -107,10 +108,11 @@ func (cmds Commands) SaveTableRule(ctx context.Context, who app.Caller, campaign
 // FlipTableRule liga a regra desligada, e desliga a ligada, e carimba as fichas da mesa no mesmo commit; devolve
 // as carimbadas.
 func (cmds Commands) FlipTableRule(ctx context.Context, who app.Caller, campaignID int64, ruleID string) ([]int64, error) {
-	if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+	campaign, err := cmds.ownedCampaign(ctx, who, campaignID)
+	if err != nil {
 		return nil, err
 	}
-	rule, err := cmds.storedRule(ctx, campaignID, ruleID)
+	rule, err := campaign.storedRule(ruleID)
 	if err != nil {
 		return nil, err
 	}
@@ -120,10 +122,11 @@ func (cmds Commands) FlipTableRule(ctx context.Context, who app.Caller, campaign
 
 // RemoveTableRule apaga a regra e carimba as fichas da mesa no mesmo commit; devolve as carimbadas.
 func (cmds Commands) RemoveTableRule(ctx context.Context, who app.Caller, campaignID int64, ruleID string) ([]int64, error) {
-	if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+	campaign, err := cmds.ownedCampaign(ctx, who, campaignID)
+	if err != nil {
 		return nil, err
 	}
-	if _, err := cmds.storedRule(ctx, campaignID, ruleID); err != nil {
+	if _, err := campaign.storedRule(ruleID); err != nil {
 		return nil, err
 	}
 	return cmds.changeTableRule(ctx, "excluir a regra da mesa", campaignID, TableRuleRemoved{ID: ruleID})
@@ -131,12 +134,8 @@ func (cmds Commands) RemoveTableRule(ctx context.Context, who app.Caller, campai
 
 // storedRule é a regra na campanha REFEITA; a que não está nela foi apagada em outra aba depois que esta tela
 // abriu, e a recusa diz isso.
-func (cmds Commands) storedRule(ctx context.Context, campaignID int64, ruleID string) (sqlcgen.CampaignRule, error) {
-	state, err := campaignRecorder.Load(ctx, cmds.gestureTx.Queries(ctx), campaignID)
-	if err != nil {
-		return sqlcgen.CampaignRule{}, err
-	}
-	rule, found, err := state.tableRule(ruleID)
+func (s *CampaignState) storedRule(ruleID string) (sqlcgen.CampaignRule, error) {
+	rule, found, err := s.tableRule(ruleID)
 	if err != nil {
 		return sqlcgen.CampaignRule{}, err
 	}
@@ -159,15 +158,11 @@ func (cmds Commands) changeTableRule(ctx context.Context, which string, campaign
 	return sheets, nil
 }
 
-func (cmds Commands) characterSitsAt(ctx context.Context, campaignID, characterID int64) error {
+func (s *CampaignState) characterSitsAt(characterID int64) error {
 	if characterID == 0 {
 		return TableRuleRefusal{Reason: "Escolha o personagem a quem ela vale."}
 	}
-	state, err := campaignRecorder.Load(ctx, cmds.gestureTx.Queries(ctx), campaignID)
-	if err != nil {
-		return err
-	}
-	seated, err := state.seats(characterID)
+	seated, err := s.seats(characterID)
 	if err != nil {
 		return err
 	}

@@ -13,7 +13,7 @@ import (
 // mesa — o que muda a conta das fichas de uma campanha sem tocar na linha delas (ver o GLOSSARY.md). Toda
 // gravação aqui carimba as fichas da campanha no mesmo commit e devolve as carimbadas; o poder que a regra deixa
 // de emprestar fica na ficha e para de somar (ver `tableSheets`). Só o mestre da campanha grava: a trava é o
-// `OwnedCampaign`, a mesma do ciclo, e ela e toda recusa vêm antes da transação (ADR 0014).
+// `ownedCampaign`, a mesma do ciclo, e ela e toda recusa vêm antes da transação (ADR 0014).
 
 // announced publica o ato quando a gravação deu certo, e devolve o erro dela. A Mesa só se redesenha
 // quando um evento avisa: a gravação que não publica deixa a tela parada (o
@@ -48,7 +48,7 @@ func (reads Reads) IgnoredRules(ctx context.Context, campaignID int64) []string 
 func (cmds Commands) SaveIgnoredRules(
 	ctx context.Context, who app.Caller, campaignID int64, rules []string,
 ) ([]int64, error) {
-	if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+	if _, err := cmds.ownedCampaign(ctx, who, campaignID); err != nil {
 		return nil, err
 	}
 	sheets, err := cmds.tableSheets(ctx, campaignID)

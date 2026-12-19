@@ -100,7 +100,7 @@ func (cmds Commands) Open(
 func (cmds Commands) Rename(
 	ctx context.Context, who app.Caller, campaignID int64, name, description string,
 ) error {
-	if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+	if _, err := cmds.ownedCampaign(ctx, who, campaignID); err != nil {
 		return err
 	}
 	var text *string
@@ -121,7 +121,7 @@ func (cmds Commands) Rename(
 func (cmds Commands) RotateInvite(
 	ctx context.Context, who app.Caller, campaignID int64,
 ) (string, error) {
-	if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+	if _, err := cmds.ownedCampaign(ctx, who, campaignID); err != nil {
 		return "", err
 	}
 	token, err := secret.Token()
@@ -172,7 +172,7 @@ func textOrNull(text string) sql.NullString {
 // lista e o apagar sai pela cascata sem ser esquecida: é o risco que a decisão aceitou. O
 // `TestDeletingACampaignForgetsItsSessionsFirst` prende a ordem.
 func (cmds Commands) Delete(ctx context.Context, who app.Caller, campaignID int64) error {
-	if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+	if _, err := cmds.ownedCampaign(ctx, who, campaignID); err != nil {
 		return err
 	}
 	listed, err := cmds.gestureTx.Queries(ctx).ListSessions(ctx, campaignID)
@@ -211,7 +211,7 @@ func (cmds Commands) Delete(ctx context.Context, who app.Caller, campaignID int6
 func (cmds Commands) CreateNumberedSession(
 	ctx context.Context, who app.Caller, campaignID, number int64, title, notes sql.NullString,
 ) (sqlcgen.Session, error) {
-	if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+	if _, err := cmds.ownedCampaign(ctx, who, campaignID); err != nil {
 		return sqlcgen.Session{}, err
 	}
 	var created sqlcgen.Session
@@ -235,7 +235,7 @@ func (cmds Commands) CreateNumberedSession(
 //
 // A trava é a do dono, a mesma de renomear: sessão é a agenda da mesa.
 func (cmds Commands) NewSession(ctx context.Context, who app.Caller, campaignID int64, title string) (int64, error) {
-	if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+	if _, err := cmds.ownedCampaign(ctx, who, campaignID); err != nil {
 		return 0, err
 	}
 	var id int64

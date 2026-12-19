@@ -3,8 +3,11 @@ package campaign
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 
+	"t20engine/app"
+	"t20engine/app/session"
 	"t20engine/infra/db"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/journal"
@@ -14,8 +17,9 @@ import (
 // existe, se a regra existe, se o personagem está sentado, qual convite vale. As tabelas são a projeção, para a
 // leitura desenhar a campanha.
 //
-// A AUTORIZAÇÃO não: quem é o dono continua sendo perguntado ao `session.Access`, a trava única da campanha e da
-// sessão. Ela roda dentro da mesma transação, e a projeção que ela lê muda junto do fato.
+// A AUTORIZAÇÃO TAMBÉM: o comando confere o dono nessa mesma campanha refeita (`ownedCampaign`), e não na projeção,
+// para a trava e a decisão olharem o mesmo estado. A REGRA da trava é uma só, a do `session.OwnerRefusal`, que a
+// tela aplica à projeção para decidir a resposta.
 
 // campaignRecorder é o registro da linha do tempo da campanha (`journal.Recorder`): o que é só da campanha — como
 // ela começa, como se lê, se aplica e se projeta um fato dela — e o resto é o mesmo da ficha.
@@ -35,6 +39,28 @@ var campaignRecorder = journal.Recorder[*CampaignState]{
 type CampaignState struct {
 	ID int64
 	db.RowState
+}
+
+// ownedCampaign é a campanha refeita, com a trava do dono conferida nela: o primeiro passo de todo comando da
+// campanha que recebe quem pede, antes da transação (ADR 0014). A campanha sem linha do tempo não existe.
+func (cmds Commands) ownedCampaign(ctx context.Context, who app.Caller, campaignID int64) (*CampaignState, error) {
+	q := cmds.gestureTx.Queries(ctx)
+	state, err := campaignRecorder.Load(ctx, q, campaignID)
+	if errors.Is(err, journal.ErrNoTimeline) {
+		return nil, fmt.Errorf("a campanha %d não existe: %w", campaignID, app.ErrNotFound)
+	}
+	if err != nil {
+		return nil, err
+	}
+	c, err := state.campaign()
+	if err != nil {
+		return nil, err
+	}
+	seated := func() (bool, error) { return state.hasSeatOf(ctx, q, who.ID) }
+	if err := session.OwnerRefusal(campaignID, c.Ownerid, who, seated); err != nil {
+		return nil, err
+	}
+	return state, nil
 }
 
 // projectCampaignFact grava nas tabelas da campanha o fato que muda linhas, pela transação do comando.
@@ -117,6 +143,25 @@ func (s *CampaignState) seats(characterID int64) (bool, error) {
 	}
 	for _, member := range members {
 		if member.Characterid == characterID {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// hasSeatOf diz se a pessoa tem personagem sentado nesta campanha. Quem senta vem da campanha refeita; de quem é
+// cada personagem, da ficha, que não é desta linha do tempo.
+func (s *CampaignState) hasSeatOf(ctx context.Context, q *sqlcgen.Queries, userID int64) (bool, error) {
+	members, err := db.RowsOf[sqlcgen.CampaignMember](&s.RowState, "campaign_members")
+	if err != nil {
+		return false, err
+	}
+	for _, member := range members {
+		owner, err := q.GetCharacterOwner(ctx, member.Characterid)
+		if err != nil {
+			return false, fmt.Errorf("ler o dono do personagem %d da campanha %d: %w", member.Characterid, s.ID, err)
+		}
+		if owner == userID {
 			return true, nil
 		}
 	}

@@ -86,19 +86,28 @@ func (a Access) OwnedCampaign(
 	if err != nil {
 		return c, fmt.Errorf("carregar a campanha %d: %w", campaignID, err)
 	}
-	if c.Ownerid == who.ID {
-		return c, nil
+	return c, OwnerRefusal(campaignID, c.Ownerid, who, func() (bool, error) { return a.isMember(ctx, who, campaignID) })
+}
+
+// OwnerRefusal é a regra da trava do dono, sem dizer de onde vêm o dono e o assento: o `OwnedCampaign` os lê na
+// projeção, para a tela decidir a resposta, e o comando da campanha os lê na campanha refeita, sobre a qual ele
+// decide. Uma regra só, para as duas leituras não divergirem. `seated` só é perguntado ao admin que não é o dono.
+//
+//	err := session.OwnerRefusal(7, campaign.Ownerid, who, seated) // nil, ou app.ErrForbidden
+func OwnerRefusal(campaignID, ownerID int64, who app.Caller, seated func() (bool, error)) error {
+	if ownerID == who.ID {
+		return nil
 	}
 	if who.IsAdmin {
-		seated, err := a.isMember(ctx, who, campaignID)
+		isSeated, err := seated()
 		if err != nil {
-			return c, err
+			return err
 		}
-		if !seated {
-			return c, nil
+		if !isSeated {
+			return nil
 		}
 	}
-	return c, fmt.Errorf("a campanha %d é de outra pessoa: %w", campaignID, app.ErrForbidden)
+	return fmt.Errorf("a campanha %d é de outra pessoa: %w", campaignID, app.ErrForbidden)
 }
 
 // Session resolve o papel E a linha da sessão, conferindo que ela é DESTA

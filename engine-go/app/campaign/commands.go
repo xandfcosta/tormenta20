@@ -12,8 +12,8 @@ import (
 // lugares. Cada um roda numa transação (`journal.GestureTx.Do`), decide sobre a campanha refeita da linha do tempo
 // e grava o fato que explica o que mudou (ADR 0004 e ADR 0005).
 //
-// Quem autoriza é o `session.Access` — a mesma trava do ciclo da sessão —, dentro da mesma transação; a recusa é
-// TIPADA, e quem a traduz em frase é a cena.
+// Quem autoriza é o próprio comando, na campanha refeita (`ownedCampaign`), pela regra do `session.OwnerRefusal` —
+// a mesma que a tela aplica —, antes da transação; a recusa é TIPADA, e quem a traduz em frase é a cena.
 type Commands struct {
 	gestureTx journal.GestureTx
 	access    session.Access
