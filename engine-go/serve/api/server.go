@@ -349,10 +349,9 @@ func (s *Server) characterPlays() character.Plays {
 }
 
 // campaignCommands são os comandos da campanha — o ciclo, o elenco, as regras, sentar e o acervo de lugares —,
-// com a mesma TRAVA que os gestos da sessão usam, e o cunho de peça da mesa para o acervo.
+// que conferem o dono pela mesma REGRA que os gestos da sessão usam, e o cunho de peça da mesa para o acervo.
 func (s *Server) campaignCommands() campaign.Commands {
-	return campaign.NewCommands(s.gestureTx, s.sessionAccess(), s.sessionLifecycle(),
-		func() *engine.Catalogs { return s.catalogs }, s.boards.NewID, s.bus)
+	return campaign.NewCommands(s.gestureTx, s.sessionLifecycle(), s.boards.NewID, s.bus)
 }
 
 // campaignReads são as leituras da campanha: as campanhas que alguém alcança, o convite, o elenco, as regras e o

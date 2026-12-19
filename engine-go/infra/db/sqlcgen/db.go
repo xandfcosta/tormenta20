@@ -438,6 +438,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.oversizedWeaponsOfCharactersStmt, err = db.PrepareContext(ctx, oversizedWeaponsOfCharacters); err != nil {
 		return nil, fmt.Errorf("error preparing query OversizedWeaponsOfCharacters: %w", err)
 	}
+	if q.ownsAnyCharacterStmt, err = db.PrepareContext(ctx, ownsAnyCharacter); err != nil {
+		return nil, fmt.Errorf("error preparing query OwnsAnyCharacter: %w", err)
+	}
 	if q.recordAccountInviteUseStmt, err = db.PrepareContext(ctx, recordAccountInviteUse); err != nil {
 		return nil, fmt.Errorf("error preparing query RecordAccountInviteUse: %w", err)
 	}
@@ -1205,6 +1208,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing oversizedWeaponsOfCharactersStmt: %w", cerr)
 		}
 	}
+	if q.ownsAnyCharacterStmt != nil {
+		if cerr := q.ownsAnyCharacterStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing ownsAnyCharacterStmt: %w", cerr)
+		}
+	}
 	if q.recordAccountInviteUseStmt != nil {
 		if cerr := q.recordAccountInviteUseStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing recordAccountInviteUseStmt: %w", cerr)
@@ -1502,6 +1510,7 @@ type Queries struct {
 	markAccountDeletedStmt                *sql.Stmt
 	oversizedWeaponsOfCharacterStmt       *sql.Stmt
 	oversizedWeaponsOfCharactersStmt      *sql.Stmt
+	ownsAnyCharacterStmt                  *sql.Stmt
 	recordAccountInviteUseStmt            *sql.Stmt
 	reopenSessionStmt                     *sql.Stmt
 	resetSessionTrackerStmt               *sql.Stmt
@@ -1670,6 +1679,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		markAccountDeletedStmt:                q.markAccountDeletedStmt,
 		oversizedWeaponsOfCharacterStmt:       q.oversizedWeaponsOfCharacterStmt,
 		oversizedWeaponsOfCharactersStmt:      q.oversizedWeaponsOfCharactersStmt,
+		ownsAnyCharacterStmt:                  q.ownsAnyCharacterStmt,
 		recordAccountInviteUseStmt:            q.recordAccountInviteUseStmt,
 		reopenSessionStmt:                     q.reopenSessionStmt,
 		resetSessionTrackerStmt:               q.resetSessionTrackerStmt,

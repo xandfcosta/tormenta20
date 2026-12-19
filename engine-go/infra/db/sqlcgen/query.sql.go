@@ -4405,6 +4405,37 @@ func (q *Queries) OversizedWeaponsOfCharacters(ctx context.Context, ids []int64)
 	return items, nil
 }
 
+const ownsAnyCharacter = `-- name: OwnsAnyCharacter :one
+SELECT EXISTS (
+  SELECT 1 FROM characters WHERE ownerId = ?1 AND id IN (/*SLICE:character_ids*/?)
+) AS owns
+`
+
+type OwnsAnyCharacterParams struct {
+	OwnerID      int64   `json:"owner_id"`
+	CharacterIds []int64 `json:"character_ids"`
+}
+
+// O assento do admin pela campanha refeita: os personagens sentados vem dela, e
+// esta consulta so diz se algum deles e da pessoa.
+func (q *Queries) OwnsAnyCharacter(ctx context.Context, arg OwnsAnyCharacterParams) (bool, error) {
+	query := ownsAnyCharacter
+	var queryParams []interface{}
+	queryParams = append(queryParams, arg.OwnerID)
+	if len(arg.CharacterIds) > 0 {
+		for _, v := range arg.CharacterIds {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:character_ids*/?", strings.Repeat(",?", len(arg.CharacterIds))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:character_ids*/?", "NULL", 1)
+	}
+	row := q.queryRow(ctx, nil, query, queryParams...)
+	var owns bool
+	err := row.Scan(&owns)
+	return owns, err
+}
+
 const recordAccountInviteUse = `-- name: RecordAccountInviteUse :execrows
 INSERT INTO account_invite_uses (linkId, userId, usedAt)
 SELECT l.id, ?1, ?2 FROM account_invite_links AS l

@@ -24,9 +24,11 @@
 //
 // O `domain/campaign` é a REGRA pura — o que é um nome válido, quais regras
 // opcionais existem. Aqui mora a ORQUESTRAÇÃO: autorizar, ler, decidir, gravar.
-// A trava é a mesma do ciclo da sessão (`session.Access`), e não uma segunda:
-// duas cópias de uma regra de autorização divergem em silêncio, e o sintoma é
-// uma superfície deixando entrar quem a outra barra.
+// A REGRA da trava é a mesma do ciclo da sessão (`session.OwnerRefusal`), e não
+// uma segunda: duas cópias de uma regra de autorização divergem em silêncio, e o
+// sintoma é uma superfície deixando entrar quem a outra barra. O que muda é de
+// onde vêm o dono e o assento: a tela os lê na projeção, e o comando, na
+// campanha refeita sobre a qual decide (`ownedCampaign`).
 //
 // O elenco chegou provando isso: a tabela `campaign_creatures` tinha DOIS donos
 // — a cena da Mesa e o `app/initiative` —, e a trava de campanha estava escrita

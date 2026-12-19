@@ -3,6 +3,7 @@ package journal
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"t20engine/infra/db/sqlcgen"
@@ -58,9 +59,14 @@ type keptState[S any] struct {
 	position int64
 }
 
-// Load é o estado da dona refeito da linha do tempo, uma vez por comando: todo decisor do comando age sobre o que o
-// primeiro refez, que o `Record` mantém em dia a cada fato gravado. Quem garante que ele é o atual é a transação,
-// que põe um comando atrás do outro.
+// ErrNoTimeline é a dona sem linha do tempo para refazer. Para a campanha, é a que não existe: apagá-la leva a
+// linha do tempo junto, e toda campanha viva começa pela abertura ou pela gênese do boot.
+var ErrNoTimeline = errors.New("sem linha do tempo")
+
+// Load é o estado da dona refeito da linha do tempo. Dentro de um comando, uma vez: todo decisor do comando age sobre
+// o que o primeiro refez, que o `Record` mantém em dia a cada fato gravado. Fora de um, cada chamada refaz pelo pool
+// de leitura — é onde decide o comando que confere antes da transação (ADR 0014). A dona sem linha do tempo volta
+// como `ErrNoTimeline`.
 func (r Recorder[S]) Load(ctx context.Context, q *sqlcgen.Queries, id int64) (S, error) {
 	kept, err := r.load(ctx, q, id)
 	if err != nil {
@@ -80,7 +86,8 @@ func (r Recorder[S]) load(ctx context.Context, q *sqlcgen.Queries, id int64) (*k
 		return nil, err
 	}
 	if len(recorded) == 0 {
-		return nil, fmt.Errorf("%s %d não tem linha do tempo para refazer; ela começa por %s", r.What, id, r.StartedBy)
+		return nil, fmt.Errorf("%s %d não tem linha do tempo para refazer; ela começa por %s: %w", r.What, id,
+			r.StartedBy, ErrNoTimeline)
 	}
 	kept := &keptState[S]{state: r.New()}
 	for _, fact := range recorded {

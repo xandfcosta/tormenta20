@@ -44,7 +44,7 @@ import (
 func (cmds Commands) SaveNPC(
 	ctx context.Context, who app.Caller, campaignID int64, name string, block creature.Block,
 ) (int64, error) {
-	if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+	if _, err := cmds.ownedCampaign(ctx, who, campaignID); err != nil {
 		return 0, err
 	}
 	blob, err := validBlockJSON(name, block)
@@ -70,14 +70,15 @@ func (cmds Commands) SaveNPC(
 func (cmds Commands) RewriteNPC(
 	ctx context.Context, who app.Caller, campaignID, npcID int64, name string, block creature.Block,
 ) error {
-	if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+	campaign, err := cmds.ownedCampaign(ctx, who, campaignID)
+	if err != nil {
 		return err
 	}
 	blob, err := validBlockJSON(name, block)
 	if err != nil {
 		return err
 	}
-	if _, err := cmds.npcInCast(ctx, campaignID, npcID); err != nil {
+	if _, err := cmds.npcInCast(ctx, campaign, npcID); err != nil {
 		return err
 	}
 	err = cmds.gestureTx.Do(ctx, "reescrever o npc", func(ctx context.Context) error {
@@ -97,10 +98,11 @@ func (cmds Commands) RewriteNPC(
 // desta cena" são duas perguntas, e juntá-las faria o mestre perder o combatente
 // em curso ao arrumar a preparação.
 func (cmds Commands) EraseNPC(ctx context.Context, who app.Caller, campaignID, npcID int64) (string, error) {
-	if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+	campaign, err := cmds.ownedCampaign(ctx, who, campaignID)
+	if err != nil {
 		return "", err
 	}
-	npc, err := cmds.npcInCast(ctx, campaignID, npcID)
+	npc, err := cmds.npcInCast(ctx, campaign, npcID)
 	if err != nil {
 		return "", err
 	}
@@ -117,12 +119,8 @@ func (cmds Commands) EraseNPC(ctx context.Context, who app.Caller, campaignID, n
 // npcInCast é o NPC na campanha REFEITA, lido antes da transação e depois da trava do dono, que é de quem chama:
 // o comando decide pelo elenco que a linha do tempo diz, e não pelo da projeção. Quem recusa é ela; a projeção só
 // escolhe QUAL recusa, a do NPC que não existe ou a do NPC de outra campanha, que a cena escreve diferente.
-func (cmds Commands) npcInCast(ctx context.Context, campaignID, npcID int64) (sqlcgen.CampaignCreature, error) {
-	state, err := campaignRecorder.Load(ctx, cmds.gestureTx.Queries(ctx), campaignID)
-	if err != nil {
-		return sqlcgen.CampaignCreature{}, err
-	}
-	npc, found, err := state.npc(npcID)
+func (cmds Commands) npcInCast(ctx context.Context, campaign *CampaignState, npcID int64) (sqlcgen.CampaignCreature, error) {
+	npc, found, err := campaign.npc(npcID)
 	if err != nil {
 		return sqlcgen.CampaignCreature{}, err
 	}
@@ -130,7 +128,7 @@ func (cmds Commands) npcInCast(ctx context.Context, campaignID, npcID int64) (sq
 		return npc, nil
 	}
 	if _, err := cmds.gestureTx.Queries(ctx).GetCampaignCreature(ctx, npcID); err == nil {
-		return sqlcgen.CampaignCreature{}, fmt.Errorf("o npc %d não é da campanha %d: %w", npcID, campaignID,
+		return sqlcgen.CampaignCreature{}, fmt.Errorf("o npc %d não é da campanha %d: %w", npcID, campaign.ID,
 			app.ErrForbidden)
 	}
 	return sqlcgen.CampaignCreature{}, fmt.Errorf("o npc %d não existe: %w", npcID, app.ErrNotFound)
@@ -185,10 +183,11 @@ func (reads Reads) Cast(ctx context.Context, campaignID int64) ([]sqlcgen.Campai
 func (cmds Commands) CloneNPC(
 	ctx context.Context, who app.Caller, campaignID, npcID int64, name string,
 ) (int64, error) {
-	if _, err := cmds.access.OwnedCampaign(ctx, who, campaignID); err != nil {
+	campaign, err := cmds.ownedCampaign(ctx, who, campaignID)
+	if err != nil {
 		return 0, fmt.Errorf("copiar o npc %d da campanha %d: %w", npcID, campaignID, err)
 	}
-	origin, err := cmds.npcInCast(ctx, campaignID, npcID)
+	origin, err := cmds.npcInCast(ctx, campaign, npcID)
 	if err != nil {
 		return 0, fmt.Errorf("copiar o npc %d da campanha %d: %w", npcID, campaignID, err)
 	}
