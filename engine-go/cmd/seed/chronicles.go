@@ -6,7 +6,6 @@ import (
 	"fmt"
 
 	"t20engine/app/campaign"
-	"t20engine/app/session"
 	"t20engine/infra/db"
 	"t20engine/infra/events"
 	"t20engine/infra/journal"
@@ -411,7 +410,7 @@ func seedCampaignCopy(pools db.Pools) error {
 	}
 	// Um barramento sem ouvinte: a semente não tem Mesa aberta para avisar.
 	gestureTx := journal.NewGestureTx(pools)
-	seats := campaign.NewCommands(gestureTx, session.NewAccess(gestureTx), nil, nil, nil, &events.Bus{})
+	seats := campaign.NewCommands(gestureTx, nil, nil, &events.Bus{})
 	// SENTAR DECIDE SOBRE A CAMPANHA REFEITA, e as campanhas da semente nascem por SQL, sem linha do tempo. A gênese
 	// daqui é provisória: o `recordSeedGeneses` apaga os fatos do gerador e grava a de cada campanha do despejo.
 	if err := seats.RecordMissingGeneses(context.Background()); err != nil {

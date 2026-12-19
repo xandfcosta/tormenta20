@@ -16,11 +16,7 @@ import (
 // a mesma que a tela aplica —, antes da transação; a recusa é TIPADA, e quem a traduz em frase é a cena.
 type Commands struct {
 	gestureTx journal.GestureTx
-	access    session.Access
 	sessions  SessionsForgotten
-	// catalogs é o catálogo de AGORA, perguntado a cada comando e não guardado: ele pode ser trocado depois de as
-	// regras nascerem. A regra da mesa o pede para ler o que cada ficha escolhe sob o próprio deus.
-	catalogs func() *engine.Catalogs
 	// newID cunha o id da peça que chega ao acervo sem um, com o mesmo cunho da mesa: a cena montada no rascunho vai
 	// para a mesa, e duas políticas de identidade sobre as mesmas peças se encontrariam lá.
 	newID func() string
@@ -28,11 +24,8 @@ type Commands struct {
 	bus *events.Bus
 }
 
-func NewCommands(
-	gestureTx journal.GestureTx, lock session.Access, sessions SessionsForgotten,
-	catalogs func() *engine.Catalogs, newID func() string, bus *events.Bus,
-) Commands {
-	return Commands{gestureTx: gestureTx, access: lock, sessions: sessions, catalogs: catalogs, newID: newID, bus: bus}
+func NewCommands(gestureTx journal.GestureTx, sessions SessionsForgotten, newID func() string, bus *events.Bus) Commands {
+	return Commands{gestureTx: gestureTx, sessions: sessions, newID: newID, bus: bus}
 }
 
 // Reads são as leituras da campanha: as campanhas que alguém alcança, o convite, o elenco, as regras e o acervo
