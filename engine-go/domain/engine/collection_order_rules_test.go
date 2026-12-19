@@ -103,6 +103,7 @@ func TestTheSilenceRunsAfterEverythingItCanSilence(t *testing.T) {
 func everyCollectorCharacter() Character {
 	wielded := "wielded"
 	axe := "machado-taurico"
+	dragonGod := "kallyadranoch" // quem dá Escamas Dracônicas (p133)
 	return Character{
 		ID: 7, Origin: "batedor", Level: 10,
 		Races: []CharacterRace{{Race: "anao"}},
@@ -117,7 +118,7 @@ func everyCollectorCharacter() Character {
 		// Escamas Dracônicas porque ela TEM modificador: a fonte da devoção só
 		// nasce quando o poder concede alguma coisa, então um poder sem
 		// modificador deixaria o caso medindo nove fontes de novo, em silêncio.
-		GodPowers: []string{"escamas-draconicas"},
+		GodPowers: []string{"escamas-draconicas"}, God: &dragonGod,
 		// `vitalidade` é poder GERAL e `pele-corrompida` é da TORMENTA: os dois
 		// entram pela mesma coluna e saem por coletores diferentes.
 		ClassPowers:          `["class.barbaro.golpe-poderoso","class.druida.companheiro-animal","vitalidade","pele-corrompida"]`,

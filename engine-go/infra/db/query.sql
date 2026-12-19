@@ -497,8 +497,12 @@ RETURNING *;
 -- name: GetAccountInvite :one
 SELECT * FROM account_invite_links WHERE token = ? LIMIT 1;
 
--- name: RecordAccountInviteUse :exec
-INSERT INTO account_invite_uses (linkId, userId, usedAt) VALUES (?, ?, ?);
+-- O uso so se grava pelo convite que ainda abre conta: quem decide se o link revogado ou vencido no meio do
+-- cadastro passa e o INSERT, e nao uma releitura dentro da transacao. Zero linhas e a recusa.
+-- name: RecordAccountInviteUse :execrows
+INSERT INTO account_invite_uses (linkId, userId, usedAt)
+SELECT l.id, @user_id, @used_at FROM account_invite_links AS l
+WHERE l.id = @link_id AND l.revokedAt IS NULL AND l.expiresAt > @used_at;
 
 -- name: ListAllCampaigns :many
 SELECT * FROM campaigns ORDER BY updatedAt DESC;

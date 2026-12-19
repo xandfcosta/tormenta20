@@ -45,7 +45,7 @@ func TestTheGodPowerReachesTheSheet(t *testing.T) {
 
 	comPoder := func(poder string) ItemEffects {
 		return resolveInWorld(world.ActiveItemsFor(
-			Character{Level: 1, GodPowers: []string{poder}, Expertises: pericias}), nil)
+			Character{Level: 1, GodPowers: []string{poder}, God: godGranting(t, poder), Expertises: pericias}), nil)
 	}
 	subiu := func(efeitos ItemEffects, alvo ModifierTarget) int {
 		return StatFor(efeitos, alvo).Total - StatFor(semDevocao, alvo).Total
@@ -86,12 +86,17 @@ func TestTheGodPowerReachesTheSheet(t *testing.T) {
 }
 
 // Clérigo, druida e paladino recebem dois (p57, p61, p82), e os dois chegam à ficha: um à Defesa e o outro
-// ao PM não se confundem.
+// ao PM não se confundem. Nenhum deus dá os dois, e por isso a mesa empresta a lista de Wynna ao devoto de
+// Kallyadranoch: a Bênção do Mana entra pela regra, e as Escamas pelo deus.
 func TestBothGrantedPowersReachTheSheet(t *testing.T) {
-	world := BookRuleset(primeBook(t))
+	lendsWynna := TableRule{ID: "r1", Name: "Kallyadranoch empresta Wynna", Applies: EveryoneIn(),
+		Effect: RuleEffect{Kind: RuleBorrowsPowers, God: "wynna"}}
+	world := RulesetOf(primeBook(t), Amendments{Rules: []TableRule{lendsWynna}})
 	cleric := []CharacterClass{{ClassName: "Clérigo", Level: 1}}
-	bare := Character{Level: 1, Classes: cleric}
-	both := Character{Level: 1, Classes: cleric, GodPowers: []string{"escamas-draconicas", "bencao-do-mana"}}
+	dragon := "kallyadranoch"
+	bare := Character{Level: 1, Classes: cleric, God: &dragon}
+	both := Character{Level: 1, Classes: cleric, GodPowers: []string{"escamas-draconicas", "bencao-do-mana"},
+		God: &dragon}
 	defense := ModifierTarget{K: "defense"}
 	before := StatFor(resolveInWorld(world.ActiveItemsFor(bare), nil), defense).Total
 	after := StatFor(resolveInWorld(world.ActiveItemsFor(both), nil), defense).Total

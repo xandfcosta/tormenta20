@@ -35,7 +35,7 @@ func (r *Ruleset) VitalContextFor(ch Character) VitalContext {
 		RaceAncestry:       parseRaceAttributeChoices(ch.RaceAttributeChoices).ancestry,
 		PowerIDs:           parseChoiceSet(ch.ClassPowers).list,
 		ClassChoices:       parseClassChoices(ch.ClassChoices),
-		GodPowers:          ch.GodPowers,
+		GodPowers:          r.grantedPowerIDsInForce(ch),
 		Origin:             ch.Origin,
 		OriginChoices:      parseChoiceSet(ch.OriginChoices).list,
 		AttrTotals:         attrTotals,

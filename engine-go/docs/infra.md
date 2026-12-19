@@ -114,13 +114,16 @@ restaurado) **não sobe**, de propósito.
 
 ## Transação pega a trava no BEGIN (`_txlock=immediate`)
 
-**A conexão abre com `_txlock=immediate`**, e não `DEFERRED`. Unicidade
-decidida no CÓDIGO (pergunta, depois escreve) perde para dois pedidos
-simultâneos. **Refazer a checagem DENTRO da transação** torna o resultado
-correto; o `immediate` o torna honesto: sem ele o perdedor leva 500 (o SQLite
-recusa escrita sobre snapshot mudado), com ele espera, relê e recebe a recusa
-certa. Custo: os escritores serializam, a leitura segue livre (WAL), e o
+**A conexão abre com `_txlock=immediate`**, e não `DEFERRED`: sem ele o
+segundo escritor leva 500 (o SQLite recusa escrita sobre snapshot mudado), com
+ele espera. Custo: os escritores serializam, a leitura segue livre (WAL), e o
 `busy_timeout(5000)` cobre a espera.
+
+**A transação só grava** ([ADR 0014](../../adr/0014-a-transacao-so-grava.md)):
+a trava, a validação e a decisão são lidas antes do `BEGIN`, e a corrida que
+importa se fecha NA ESCRITA, por um índice único ou por uma escrita condicional
+que devolve as linhas afetadas. Zero linhas é a recusa. Reler dentro da
+transação seguraria a trava de escrita pelo tempo da leitura.
 
 ## Dois pools: a escrita só dentro do comando, a leitura num `query_only`
 

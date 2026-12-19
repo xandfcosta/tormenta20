@@ -29,7 +29,7 @@ func TestAnInviteRevokedDuringTheSignUpBarsTheAccount(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = pools.Close() })
 	q := sqlcgen.New(pools.Writes)
-	commands := NewCommands(journal.NewGestureTx(pools), config.Config{}, nil)
+	commands := NewCommands(journal.NewGestureTx(pools), config.Config{}, CampaignsHandOver{})
 
 	now := dbvalue.NowISO()
 	master, err := q.CreateUser(ctx, sqlcgen.CreateUserParams{

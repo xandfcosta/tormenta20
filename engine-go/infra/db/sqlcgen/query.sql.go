@@ -4405,19 +4405,26 @@ func (q *Queries) OversizedWeaponsOfCharacters(ctx context.Context, ids []int64)
 	return items, nil
 }
 
-const recordAccountInviteUse = `-- name: RecordAccountInviteUse :exec
-INSERT INTO account_invite_uses (linkId, userId, usedAt) VALUES (?, ?, ?)
+const recordAccountInviteUse = `-- name: RecordAccountInviteUse :execrows
+INSERT INTO account_invite_uses (linkId, userId, usedAt)
+SELECT l.id, ?1, ?2 FROM account_invite_links AS l
+WHERE l.id = ?3 AND l.revokedAt IS NULL AND l.expiresAt > ?2
 `
 
 type RecordAccountInviteUseParams struct {
-	Linkid int64  `json:"linkid"`
-	Userid int64  `json:"userid"`
-	Usedat string `json:"usedat"`
+	UserID int64  `json:"user_id"`
+	UsedAt string `json:"used_at"`
+	LinkID int64  `json:"link_id"`
 }
 
-func (q *Queries) RecordAccountInviteUse(ctx context.Context, arg RecordAccountInviteUseParams) error {
-	_, err := q.exec(ctx, q.recordAccountInviteUseStmt, recordAccountInviteUse, arg.Linkid, arg.Userid, arg.Usedat)
-	return err
+// O uso so se grava pelo convite que ainda abre conta: quem decide se o link revogado ou vencido no meio do
+// cadastro passa e o INSERT, e nao uma releitura dentro da transacao. Zero linhas e a recusa.
+func (q *Queries) RecordAccountInviteUse(ctx context.Context, arg RecordAccountInviteUseParams) (int64, error) {
+	result, err := q.exec(ctx, q.recordAccountInviteUseStmt, recordAccountInviteUse, arg.UserID, arg.UsedAt, arg.LinkID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const reopenSession = `-- name: ReopenSession :one

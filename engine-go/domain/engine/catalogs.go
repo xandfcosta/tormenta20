@@ -252,8 +252,11 @@ type GrantedPower struct {
 	// ID já existia no catálogo e ninguém o lia. Ele entrou quando a devoção
 	// virou fonte do coletor (ALE-397): toda fonte precisa de um `SourceID`
 	// estável, e derivá-lo do nome criaria uma segunda grafia do mesmo id.
-	ID            string         `json:"id"`
-	Name          string         `json:"name"`
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	// Gods são os deuses que dão o poder: ele soma na ficha que serve a um deles, ou que uma regra ligada deixa
+	// escolher da lista de um deles (`grantedPowersInForce`).
+	Gods          []string       `json:"gods"`
 	Modifiers     []Modifier     `json:"modifiers"`
 	NaturalWeapon *NaturalWeapon `json:"naturalWeapon"`
 	// Partner é o parceiro que o poder concedido dá: o cadáver do Zumbificar (p136).

@@ -44,21 +44,20 @@ const passwordResetTTL = 24 * time.Hour
 
 // MintReset cunha o link de uso único que o administrador entrega em mãos.
 //
-// Ele confere que a conta entra ANTES de escrever a linha, na mesma transação: um link apontando para uma conta
-// apagada só falharia no clique de quem o recebeu, e aí já teria sido entregue.
+// Ele confere que a conta entra ANTES de abrir a transação, que só escreve a linha: um link apontando para uma
+// conta apagada só falharia no clique de quem o recebeu, e aí já teria sido entregue.
 func (c Commands) MintReset(ctx context.Context, accountID, createdBy int64) (sqlcgen.PasswordReset, error) {
+	if _, err := c.gestureTx.Queries(ctx).ActiveUserByID(ctx, accountID); err != nil {
+		return sqlcgen.PasswordReset{}, ErrUnknownAccount
+	}
 	token, err := secret.Token()
 	if err != nil {
 		return sqlcgen.PasswordReset{}, err
 	}
 	var link sqlcgen.PasswordReset
 	err = c.gestureTx.Do(ctx, "cunhar o link de redefinição", func(ctx context.Context) error {
-		q := c.gestureTx.Queries(ctx)
-		if _, err := q.ActiveUserByID(ctx, accountID); err != nil {
-			return ErrUnknownAccount
-		}
 		now := time.Now()
-		link, err = q.CreatePasswordReset(ctx, sqlcgen.CreatePasswordResetParams{
+		link, err = c.gestureTx.Queries(ctx).CreatePasswordReset(ctx, sqlcgen.CreatePasswordResetParams{
 			Token:     token,
 			Userid:    accountID,
 			Createdby: createdBy,
@@ -101,11 +100,16 @@ func (r Reads) ResetOwner(ctx context.Context, token string) (string, error) {
 // escolher a senha da conta. Quem perde recebe a mesma recusa de um link
 // vencido.
 //
-// O link se confere duas vezes, e só a segunda decide: a primeira vem antes do bcrypt, que leva tempo, para o link
-// que não serve ser recusado sem pagar o hash; a de dentro da transação é a que vale, porque o link pode ter sido
-// gasto, e a conta apagada, nesse intervalo.
+// O link e a conta se conferem antes da transação, e antes do bcrypt, que leva tempo: o link que não serve é recusado
+// sem pagar o hash. Quem decide a corrida é o gasto condicional, dentro da transação, que só grava (ADR 0014); a
+// conta apagada entre a conferência e a gravação recebe a senha nova e continua sem entrar.
 func (c Commands) ApplyReset(ctx context.Context, token, password string) error {
-	if _, ok := usableReset(ctx, c.gestureTx.Queries(ctx), token); !ok {
+	q := c.gestureTx.Queries(ctx)
+	link, ok := usableReset(ctx, q, token)
+	if !ok {
+		return ErrBadResetLink
+	}
+	if _, err := q.ActiveUserByID(ctx, link.Userid); err != nil {
 		return ErrBadResetLink
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcryptCost)
@@ -114,13 +118,6 @@ func (c Commands) ApplyReset(ctx context.Context, token, password string) error 
 	}
 	return c.gestureTx.Do(ctx, "redefinir a senha", func(ctx context.Context) error {
 		q := c.gestureTx.Queries(ctx)
-		link, ok := usableReset(ctx, q, token)
-		if !ok {
-			return ErrBadResetLink
-		}
-		if _, err := q.ActiveUserByID(ctx, link.Userid); err != nil {
-			return ErrBadResetLink
-		}
 		now := dbvalue.NowISO()
 		spent, err := q.SpendPasswordReset(ctx, sqlcgen.SpendPasswordResetParams{
 			Usedat: dbvalue.NullString(&now), ID: link.ID,
@@ -140,8 +137,8 @@ func (c Commands) ApplyReset(ctx context.Context, token, password string) error 
 	})
 }
 
-// usableReset carrega um link que ainda pode ser gasto: ele existe, ninguém o usou, e não venceu. `q` é o caderno
-// de quem pergunta: a leitura, ou a transação do comando que a refaz.
+// usableReset carrega um link que ainda pode ser gasto: ele existe, ninguém o usou, e não venceu. `q` é o caderno de
+// leitura: dentro do comando quem decide é o gasto condicional (`SpendPasswordReset`).
 func usableReset(ctx context.Context, q *sqlcgen.Queries, token string) (sqlcgen.PasswordReset, bool) {
 	if token == "" {
 		return sqlcgen.PasswordReset{}, false

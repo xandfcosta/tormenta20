@@ -256,9 +256,10 @@ func TestTheWieldedRuleRefusesAnItemThatIsNotHeld(t *testing.T) {
 	}
 }
 
-// Quando a regra deixa de emprestar, o poder que só ela dava sai da ficha (decisão do dono). O de outro
-// deus que a ficha já guardava de antes fica, porque não foi a regra que o deu.
-func TestALentPowerLeavesWhenTheRuleStopsLending(t *testing.T) {
+// Quando a regra deixa de emprestar, o poder que só ela dava fica guardado na ficha e para de somar: ele passa a
+// ser de outro deus, como o que a ficha já guardava de antes. Nada se apaga, e ele volta se a regra voltar
+// (ADR 0014).
+func TestALentPowerStopsCountingWhenTheRuleStopsLending(t *testing.T) {
 	gestures := []struct {
 		name string
 		does func(t *testing.T, f sceneFixture, rule string)
@@ -290,8 +291,11 @@ func TestALentPowerLeavesWhenTheRuleStopsLending(t *testing.T) {
 			}
 			grantPowers(t, f, id, "sangue-de-ferro", "dom-da-verdade")
 			g.does(t, f, rule)
-			if got := storedGrantedPowers(t, f, id); !slices.Equal(got, []string{"dom-da-verdade"}) {
-				t.Errorf("a regra deixou de emprestar Sangue de Ferro, e a ficha guarda %v", got)
+			if got := storedGrantedPowers(t, f, id); !slices.Equal(got, []string{"sangue-de-ferro", "dom-da-verdade"}) {
+				t.Errorf("a regra deixou de emprestar, e a ficha devia guardar a escolha do jogador; guarda %v", got)
+			}
+			if screen := powerScreen(t, f, id); !strings.Contains(screen, "Sangue de Ferro é de outro deus") {
+				t.Error("a regra deixou de emprestar Sangue de Ferro, e o passo não diz que ele é de outro deus")
 			}
 		})
 	}

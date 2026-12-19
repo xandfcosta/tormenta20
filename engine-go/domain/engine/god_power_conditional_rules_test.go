@@ -54,7 +54,7 @@ func TestTheConditionalGodPowersOfferTheirSwitch(t *testing.T) {
 		{"sangue-ofidico", ModifierTarget{K: "resistance"}, 5, "p135"},
 	} {
 		desligado := resolveInWorld(world.ActiveItemsFor(
-			Character{Level: 1, GodPowers: []string{caso.poder}}), nil)
+			Character{Level: 1, GodPowers: []string{caso.poder}, God: godGranting(t, caso.poder)}), nil)
 
 		if got := StatFor(desligado, caso.alvo).Total; got != 0 {
 			t.Errorf("%s: %s vale %d com o interruptor DESLIGADO, e o livro o dá só "+
@@ -75,7 +75,7 @@ func TestTheConditionalGodPowersOfferTheirSwitch(t *testing.T) {
 		}
 
 		ligado := resolveInWorld(world.ActiveItemsFor(
-			Character{Level: 1, GodPowers: []string{caso.poder}}), ligados)
+			Character{Level: 1, GodPowers: []string{caso.poder}, God: godGranting(t, caso.poder)}), ligados)
 		if got := StatFor(ligado, caso.alvo).Total; got != caso.quero {
 			t.Errorf("%s: %s deu %d com o interruptor ligado e o livro dá +%d (%s)",
 				caso.poder, caso.alvo.K, got, caso.quero, caso.pagina)

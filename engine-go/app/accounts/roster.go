@@ -30,8 +30,11 @@ func (c Commands) Delete(ctx context.Context, requester, accountID int64) (int64
 	if accountID == requester {
 		return 0, ErrCannotDeleteSelf
 	}
-	var moved int64
-	err := c.gestureTx.Do(ctx, "apagar a conta", func(ctx context.Context) error {
+	campaigns, err := c.handOver.OwnedBy(ctx, accountID)
+	if err != nil {
+		return 0, err
+	}
+	err = c.gestureTx.Do(ctx, "apagar a conta", func(ctx context.Context) error {
 		marked, err := c.gestureTx.Queries(ctx).MarkAccountDeleted(ctx, sqlcgen.MarkAccountDeletedParams{
 			Userid: accountID, Deletedby: sql.NullInt64{Int64: requester, Valid: true}, Deletedat: dbvalue.NowISO(),
 		})
@@ -41,17 +44,15 @@ func (c Commands) Delete(ctx context.Context, requester, accountID int64) (int64
 		if marked == 0 {
 			return fmt.Errorf("a conta %d já estava apagada: %w", accountID, app.ErrRefused)
 		}
-		transferred, err := c.handOver(ctx, accountID, requester)
-		if err != nil {
+		if err := c.handOver.Give(ctx, campaigns, requester); err != nil {
 			return fmt.Errorf("passar as campanhas da conta %d para %d: %w", accountID, requester, err)
 		}
-		moved = transferred
 		return nil
 	})
 	if err != nil {
 		return 0, err
 	}
-	return moved, nil
+	return int64(len(campaigns)), nil
 }
 
 // Restore devolve a conta apagada: ela volta a entrar, com as fichas que tinha. As campanhas que mudaram de mão
