@@ -56,9 +56,8 @@ func (r *Ruleset) naturalWeaponsOf(ch Character, evenAsleep bool) []ownedNatural
 		out = append(out, r.raceWeaponsOf(ch)...)
 	}
 	out = append(out, r.tormentaWeaponsOf(ch)...)
-	for _, id := range ch.GodPowers {
-		power := r.grantedPowerByID(id)
-		if power == nil || power.NaturalWeapon == nil {
+	for _, power := range r.grantedPowersInForce(ch) {
+		if power.NaturalWeapon == nil {
 			continue
 		}
 		if power.NaturalWeapon.AwakenedByUse && !evenAsleep && !usedThisScene(ch, power.ID) {

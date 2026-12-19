@@ -287,8 +287,8 @@ func (r *Ruleset) partnerSources(ch Character, owned []classPowerAtLevel) []part
 		}
 	}
 	// O poder CONCEDIDO conta o nível do personagem, como o geral: não há classe que o conceda.
-	for _, id := range ch.GodPowers {
-		if power := r.grantedPowerByID(id); power != nil && power.Partner != nil {
+	for _, power := range r.grantedPowersInForce(ch) {
+		if power.Partner != nil {
 			out = append(out, partnerSource{id: power.ID, name: power.Name, grant: power.Partner, level: ch.Level, pickedIsTheType: true, granted: true})
 		}
 	}

@@ -1,6 +1,10 @@
 package engine
 
-import "t20engine/domain/catalog/transcript"
+import (
+	"slices"
+
+	"t20engine/domain/catalog/transcript"
+)
 
 // grantedPowersFromBook são os poderes concedidos do livro na forma do motor, que lê deles só o que soma na ficha.
 func grantedPowersFromBook() []GrantedPower {
@@ -9,6 +13,7 @@ func grantedPowersFromBook() []GrantedPower {
 		out[i] = GrantedPower{
 			ID:            p.ID,
 			Name:          p.Name,
+			Gods:          slices.Clone(p.Gods),
 			Modifiers:     ModifiersFromBook(p.Modifiers),
 			NaturalWeapon: CopyOf(p.NaturalWeapon),
 			Partner:       partnerGrantFromBook(p.Partner),

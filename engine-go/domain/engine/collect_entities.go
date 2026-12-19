@@ -290,12 +290,11 @@ func (r *Ruleset) chosenGeneralPowers(ch Character) orderedSet {
 // Escamas Dracônicas não mudavam a Defesa de ninguém.
 //
 // Quantos cabem na ficha é de quem os escolhe (p96; dois para clérigo, druida e
-// paladino): aqui conta todo poder guardado.
+// paladino): aqui conta todo poder guardado que a ficha pode ter agora (`grantedPowersInForce`).
 func (r *Ruleset) godPowerActiveItems(ch Character) []ActiveItem {
 	var items []ActiveItem
-	for _, id := range ch.GodPowers {
-		power := r.grantedPowerByID(id)
-		if power == nil || len(power.Modifiers) == 0 {
+	for _, power := range r.grantedPowersInForce(ch) {
+		if len(power.Modifiers) == 0 {
 			continue
 		}
 		items = append(items, ActiveItem{

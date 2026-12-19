@@ -3,6 +3,7 @@ package engine
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 )
 
 // O MUNDO DE UMA CAMPANHA (ALE-387).
@@ -212,6 +213,38 @@ func (r *Ruleset) generalPowerByUid(uid string) *GeneralPower {
 
 func (r *Ruleset) grantedPowerByID(id string) *GrantedPower {
 	return r.book.grantedPowerByID(id)
+}
+
+// grantedPowersInForce são os poderes concedidos guardados que SOMAM: os que o deus da ficha dá, e os da lista que
+// uma regra ligada da mesa empresta (`BorrowedGods`). O guardado fora disso — a regra que deixou de emprestar, ou o
+// poder de outro deus numa ficha de antes de a troca de deus tirá-lo — fica na ficha e não soma. Por isso a regra
+// que muda não apaga escolha nenhuma: a ficha recalculada já diz o que vale, e a escolha volta a somar se a regra
+// voltar.
+//
+// O `OwnsPower`, que a CONDIÇÃO de regra pergunta, lê o guardado e não este: este pergunta às regras, e uma
+// condição que perguntasse a este perguntaria à própria regra.
+func (r *Ruleset) grantedPowersInForce(ch Character) []*GrantedPower {
+	if len(ch.GodPowers) == 0 || ch.God == nil || *ch.God == "" {
+		return nil
+	}
+	gods := append([]string{*ch.God}, r.BorrowedGods(ch)...)
+	var out []*GrantedPower
+	for _, id := range ch.GodPowers {
+		power := r.grantedPowerByID(id)
+		if power != nil && slices.ContainsFunc(power.Gods, func(god string) bool { return slices.Contains(gods, god) }) {
+			out = append(out, power)
+		}
+	}
+	return out
+}
+
+// grantedPowerIDsInForce são os ids de `grantedPowersInForce`, para o PV e o PM, que perguntam pelo id.
+func (r *Ruleset) grantedPowerIDsInForce(ch Character) []string {
+	ids := []string{}
+	for _, power := range r.grantedPowersInForce(ch) {
+		ids = append(ids, power.ID)
+	}
+	return ids
 }
 
 func (r *Ruleset) getOrigin(id string) *OriginDefinition { return r.book.getOrigin(id) }
