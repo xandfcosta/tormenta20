@@ -156,16 +156,15 @@ func (s *CampaignState) hasSeatOf(ctx context.Context, q *sqlcgen.Queries, userI
 	if err != nil {
 		return false, err
 	}
+	sitting := make([]int64, 0, len(members))
 	for _, member := range members {
-		owner, err := q.GetCharacterOwner(ctx, member.Characterid)
-		if err != nil {
-			return false, fmt.Errorf("ler o dono do personagem %d da campanha %d: %w", member.Characterid, s.ID, err)
-		}
-		if owner == userID {
-			return true, nil
-		}
+		sitting = append(sitting, member.Characterid)
 	}
-	return false, nil
+	owns, err := q.OwnsAnyCharacter(ctx, sqlcgen.OwnsAnyCharacterParams{OwnerID: userID, CharacterIds: sitting})
+	if err != nil {
+		return false, fmt.Errorf("conferir se %d tem personagem sentado na campanha %d: %w", userID, s.ID, err)
+	}
+	return owns, nil
 }
 
 // placeNamed é o lugar do acervo com este nome; `false` quando não há.

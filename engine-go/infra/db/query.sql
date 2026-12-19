@@ -268,6 +268,13 @@ ORDER BY c.updatedAt DESC;
 -- name: GetCampaign :one
 SELECT * FROM campaigns WHERE id = ? LIMIT 1;
 
+-- O assento do admin pela campanha refeita: os personagens sentados vem dela, e
+-- esta consulta so diz se algum deles e da pessoa.
+-- name: OwnsAnyCharacter :one
+SELECT EXISTS (
+  SELECT 1 FROM characters WHERE ownerId = @owner_id AND id IN (sqlc.slice('character_ids'))
+) AS owns;
+
 -- name: IsCampaignMember :one
 SELECT EXISTS (
   SELECT 1 FROM campaign_members m JOIN characters ch ON ch.id = m.characterId
