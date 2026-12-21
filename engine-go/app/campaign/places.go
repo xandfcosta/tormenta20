@@ -122,11 +122,13 @@ func (cmds Commands) CreatePlace(
 			return err
 		}
 		named, found, err := campaign.placeNamed(name)
-		if err != nil || found {
-			existing = &named
+		if err != nil {
 			return err
 		}
-		existing = nil
+		if found {
+			existing = &named
+			return nil
+		}
 		return cmds.gestureTx.Do(ctx, "criar o lugar", func(ctx context.Context) (err error) {
 			if id, err = db.CampaignRows.NextID(ctx, cmds.gestureTx.Conn(ctx), "campaign_places"); err != nil {
 				return err
