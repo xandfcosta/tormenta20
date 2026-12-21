@@ -36,7 +36,8 @@ var wholeSheetFactKinds = []string{
 // sheetRecorder é o registro da linha do tempo da ficha (`journal.Recorder`): o que é só da ficha — como ela
 // começa, como se lê, se aplica e se projeta um fato dela — e o resto é o mesmo da campanha. Todo decisor de um
 // gesto age sobre a ficha que o primeiro refez (`sheetRecorder.Load`), que o registro mantém em dia a cada fato
-// gravado; quem garante que ela é a atual é a transação, que põe um gesto atrás do outro.
+// gravado; quem garante que ela é a atual é a transação, que põe um gesto atrás do outro, e a gravação confere a
+// posição que ela viu (ADR 0015) para o dia em que a decisão sair da transação.
 var sheetRecorder = journal.Recorder[*CharacterState]{
 	What:       "a ficha",
 	StartedBy:  "o nascimento, a cópia ou a gênese do boot",

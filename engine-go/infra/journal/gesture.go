@@ -107,7 +107,7 @@ func KeepInGesture(ctx context.Context, key, value any) {
 // KeptInGesture é o que o gesto aberto guardou em `key`, e falso quando não guardou nada ali, quando o gesto de
 // dentro desfeito o esvaziou, ou fora de gesto.
 //
-//	state, kept := journal.KeptInGesture[*keptState[*CharacterState]](ctx, keptStateKey{"character/7"})
+//	state, kept := journal.KeptInGesture[*CharacterState](ctx, keptStateKey{"character/7"})
 func KeptInGesture[T any](ctx context.Context, key any) (T, bool) {
 	var none T
 	g := openGestureOf(ctx)

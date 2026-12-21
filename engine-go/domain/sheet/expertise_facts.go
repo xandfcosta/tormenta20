@@ -77,7 +77,7 @@ func ToggleExpertiseTraining(ctx context.Context, q *sqlcgen.Queries, characterI
 	if err != nil {
 		return err
 	}
-	return recordCharacterFacts(ctx, q, state.ID, ExpertiseTrainingSet{ExpertiseID: expertise.ID, Trained: expertise.Trained == 0})
+	return recordCharacterFacts(ctx, q, state, ExpertiseTrainingSet{ExpertiseID: expertise.ID, Trained: expertise.Trained == 0})
 }
 
 // SetExpertiseAttribute repõe a perícia `name` no atributo `attribute`.
@@ -90,7 +90,7 @@ func SetExpertiseAttribute(ctx context.Context, q *sqlcgen.Queries, characterID 
 	if err != nil {
 		return err
 	}
-	return recordCharacterFacts(ctx, q, state.ID, ExpertiseAttributeSet{ExpertiseID: expertise.ID, Attribute: attribute})
+	return recordCharacterFacts(ctx, q, state, ExpertiseAttributeSet{ExpertiseID: expertise.ID, Attribute: attribute})
 }
 
 // AddCustomExpertise inventa a perícia `name` na ficha. O nome repetido é o banco quem recusa, pela chave única da
@@ -100,7 +100,7 @@ func AddCustomExpertise(ctx context.Context, q *sqlcgen.Queries, characterID int
 	if err != nil {
 		return err
 	}
-	return recordCharacterFacts(ctx, q, characterID,
+	return recordCharacterFactsWithoutReading(ctx, q, characterID,
 		CustomExpertiseAdded{ExpertiseID: next, Name: name, Attribute: attribute})
 }
 
@@ -122,7 +122,7 @@ func RemoveCustomExpertise(ctx context.Context, q *sqlcgen.Queries, characterID 
 	if expertise.Custom == 0 {
 		return fmt.Errorf("%q é uma perícia do livro e não se remove da ficha", name)
 	}
-	return recordCharacterFacts(ctx, q, state.ID, CustomExpertiseRemoved{ExpertiseID: expertise.ID})
+	return recordCharacterFacts(ctx, q, state, CustomExpertiseRemoved{ExpertiseID: expertise.ID})
 }
 
 // expertiseOf é a perícia `name` da ficha refeita; a que não é desta ficha recusa.

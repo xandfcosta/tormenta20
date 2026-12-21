@@ -80,10 +80,18 @@ func (reads Reads) TableImprovementUses(ctx context.Context, campaignID int64) (
 func (cmds Commands) SaveTableImprovement(
 	ctx context.Context, who app.Caller, campaignID int64, draft TableImprovementDraft,
 ) ([]int64, error) {
-	campaign, err := cmds.ownedCampaign(ctx, who, campaignID)
-	if err != nil {
-		return nil, err
-	}
+	var sheets []int64
+	err := cmds.decideOnCampaign(ctx, who, campaignID, func(campaign *CampaignState) (err error) {
+		sheets, err = cmds.saveTableImprovement(ctx, campaign, draft)
+		return err
+	})
+	return sheets, err
+}
+
+// saveTableImprovement é a decisão do `SaveTableImprovement` sobre a campanha refeita, e a gravação dela.
+func (cmds Commands) saveTableImprovement(
+	ctx context.Context, campaign *CampaignState, draft TableImprovementDraft,
+) ([]int64, error) {
 	if err := book.TableImprovementProblem(draft.Name, draft.Family, draft.Effect); err != nil {
 		return nil, TableRuleRefusal{Reason: err.Error()}
 	}
@@ -96,10 +104,10 @@ func (cmds Commands) SaveTableImprovement(
 	if err != nil {
 		return nil, fmt.Errorf("escrever o efeito da melhoria %q: %w", draft.Name, err)
 	}
-	changed := events.TableImprovementChanged{CampaignID: campaignID}
+	changed := events.TableImprovementChanged{CampaignID: campaign.ID}
 	// A melhoria nova não está em item nenhum, e não muda ficha nenhuma.
 	if draft.ID == "" {
-		if err := cmds.recordAndStamp(ctx, "gravar a melhoria da mesa", campaignID, nil, changed, TableImprovementAdded{
+		if err := cmds.recordAndStamp(ctx, "gravar a melhoria da mesa", campaign, nil, changed, TableImprovementAdded{
 			ID: engine.TableImprovementPrefix + strconv.FormatInt(time.Now().UnixNano(), 36), Name: draft.Name,
 			CharacterID: draft.CharacterID, Family: draft.Family, Effect: effect,
 		}); err != nil {
@@ -110,11 +118,11 @@ func (cmds Commands) SaveTableImprovement(
 	if err := campaign.improvementExists(draft.ID); err != nil {
 		return nil, err
 	}
-	sheets, err := cmds.tableSheets(ctx, campaignID)
+	sheets, err := cmds.tableSheets(ctx, campaign.ID)
 	if err != nil {
 		return nil, err
 	}
-	if err := cmds.recordAndStamp(ctx, "gravar a melhoria da mesa", campaignID, sheets, changed,
+	if err := cmds.recordAndStamp(ctx, "gravar a melhoria da mesa", campaign, sheets, changed,
 		TableImprovementRewritten{
 			ID: draft.ID, Name: draft.Name, CharacterID: draft.CharacterID, Family: draft.Family, Effect: effect,
 		}); err != nil {
@@ -140,19 +148,18 @@ func (s *CampaignState) improvementExists(improvementID string) error {
 func (cmds Commands) RemoveTableImprovement(
 	ctx context.Context, who app.Caller, campaignID int64, improvementID string,
 ) ([]int64, error) {
-	campaign, err := cmds.ownedCampaign(ctx, who, campaignID)
+	var sheets []int64
+	err := cmds.decideOnCampaign(ctx, who, campaignID, func(campaign *CampaignState) (err error) {
+		if err := campaign.improvementExists(improvementID); err != nil {
+			return err
+		}
+		if sheets, err = cmds.tableSheets(ctx, campaignID); err != nil {
+			return err
+		}
+		return cmds.recordAndStamp(ctx, "excluir a melhoria da mesa", campaign, sheets,
+			events.TableImprovementChanged{CampaignID: campaignID}, TableImprovementRemoved{ID: improvementID})
+	})
 	if err != nil {
-		return nil, err
-	}
-	if err := campaign.improvementExists(improvementID); err != nil {
-		return nil, err
-	}
-	sheets, err := cmds.tableSheets(ctx, campaignID)
-	if err != nil {
-		return nil, err
-	}
-	if err := cmds.recordAndStamp(ctx, "excluir a melhoria da mesa", campaignID, sheets,
-		events.TableImprovementChanged{CampaignID: campaignID}, TableImprovementRemoved{ID: improvementID}); err != nil {
 		return nil, err
 	}
 	return sheets, nil

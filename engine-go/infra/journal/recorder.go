@@ -19,6 +19,8 @@ const PortraitEvery = 50
 // e é por ser um só que a ficha e a campanha não divergem no que garantem:
 //
 //   - o fato e a projeção entram no mesmo comando, e fora de comando o registro recusa;
+//   - a gravação recebe o estado sobre o qual o comando decidiu, e recusa se a linha do tempo andou desde a
+//     posição que ele viu (`ErrTimelineMoved`); o fato que não depende do que a dona tem se grava sem leitura;
 //   - o estado que o comando refez segue cada fato gravado, e o segundo decisor do comando decide sobre ele;
 //   - ao cruzar um múltiplo do `PortraitEvery`, o retrato sai do estado REFEITO, e não da projeção: uma gravação por
 //     fora da projeção não entra na história;
@@ -28,8 +30,8 @@ const PortraitEvery = 50
 //
 //	var sheetRecorder = journal.Recorder[*CharacterState]{What: "a ficha", Timeline: journal.CharacterTimeline, ...}
 //	state, err := sheetRecorder.Load(ctx, q, characterID)
-//	err = sheetRecorder.Record(ctx, q, characterID, fact)
-type Recorder[S any] struct {
+//	err = sheetRecorder.Record(ctx, q, state, fact)
+type Recorder[S Rebuilt] struct {
 	// What nomeia a dona nas recusas ("a ficha"), e StartedBy diz como ela começa ("o nascimento, a cópia ou a
 	// gênese do boot"): a recusa diz o que faltou.
 	What, StartedBy string
@@ -50,14 +52,54 @@ type Recorder[S any] struct {
 	Portrait func(state S) Fact
 }
 
+// Seen é a POSIÇÃO VISTA (ver GLOSSARY): de que dona é o estado refeito e até que fato da linha do tempo dela ele
+// já tem. O estado da dona a EMBUTE, e é por ela que a gravação sabe se a linha andou desde a decisão.
+//
+// Ela mora no estado, e não num valor que o comando carrega ao lado, porque o estado já viaja do decisor até a
+// gravação: um segundo valor seria um segundo parâmetro a esquecer, ou a trocar pelo de outra dona.
+type Seen struct {
+	id       int64
+	position int64
+	rebuilt  bool
+}
+
+func (s *Seen) seen() *Seen { return s }
+
+// Rebuilt é o estado de uma dona que o registro refaz: o que embute `Seen`. O método é fechado do pacote, então só
+// o que embute o `Seen` o cumpre.
+type Rebuilt interface{ seen() *Seen }
+
+// ErrTimelineMoved é a linha do tempo que andou entre a decisão e a gravação: o comando decidiu sobre uma dona que
+// não existe mais. Quem decidiu fora da transação refaz e decide de novo (`RetryWhenTimelineMoved`).
+var ErrTimelineMoved = errors.New("a linha do tempo andou desde a decisão")
+
+// MovedTimelineAttempts é quantas vezes o comando decide antes de desistir. A colisão pede duas abas gravando a
+// mesma dona no mesmo instante: a segunda tentativa já a resolve, e a terceira cobre a rara de três.
+const MovedTimelineAttempts = 3
+
+// RetryWhenTimelineMoved repete `attempt` — refazer, decidir e gravar — enquanto a gravação recusar por
+// `ErrTimelineMoved`, até `MovedTimelineAttempts` vezes. Ela não reabre nada: a tentativa refaz a dona fora da
+// transação, e é por isso que só serve ao comando que decide antes dela (ADR 0014). Dentro de um comando aberto a
+// linha não anda — a trava de escrita é dele —, e a repetição nunca dispara.
+//
+//	err := journal.RetryWhenTimelineMoved(func() error {
+//		state, err := recorder.Load(ctx, reads, id)
+//		…
+//		return gestureTx.Do(ctx, "renomear", func(ctx context.Context) error { return recorder.Record(ctx, q, state, fact) })
+//	})
+func RetryWhenTimelineMoved(attempt func() error) error {
+	var err error
+	for range MovedTimelineAttempts {
+		if err = attempt(); !errors.Is(err, ErrTimelineMoved) {
+			return err
+		}
+	}
+	return fmt.Errorf("a decisão perdeu %d vezes para outra gravação na mesma linha do tempo: %w",
+		MovedTimelineAttempts, err)
+}
+
 // keptStateKey é a chave do estado que o comando guarda: o nome da linha do tempo, que é único entre as donas.
 type keptStateKey struct{ timeline string }
-
-// keptState é o estado refeito e o último fato que ele já tem: é pela posição que o retrato sabe quando sai.
-type keptState[S any] struct {
-	state    S
-	position int64
-}
 
 // ErrNoTimeline é a dona sem linha do tempo para refazer. Para a campanha, é a que não existe: apagá-la leva a
 // linha do tempo junto, e toda campanha viva começa pela abertura ou pela gênese do boot.
@@ -68,49 +110,64 @@ var ErrNoTimeline = errors.New("sem linha do tempo")
 // de leitura — é onde decide o comando que confere antes da transação (ADR 0014). A dona sem linha do tempo volta
 // como `ErrNoTimeline`.
 func (r Recorder[S]) Load(ctx context.Context, q *sqlcgen.Queries, id int64) (S, error) {
-	kept, err := r.load(ctx, q, id)
-	if err != nil {
-		var none S
-		return none, err
-	}
-	return kept.state, nil
-}
-
-func (r Recorder[S]) load(ctx context.Context, q *sqlcgen.Queries, id int64) (*keptState[S], error) {
+	var none S
 	timeline := r.Timeline(id)
-	if kept, found := KeptInGesture[*keptState[S]](ctx, keptStateKey{timeline.name}); found {
+	if kept, found := KeptInGesture[S](ctx, keptStateKey{timeline.name}); found {
 		return kept, nil
 	}
 	recorded, err := TimelineFromLastStart(ctx, q, timeline, r.StartKinds...)
 	if err != nil {
-		return nil, err
+		return none, err
 	}
 	if len(recorded) == 0 {
-		return nil, fmt.Errorf("%s %d não tem linha do tempo para refazer; ela começa por %s: %w", r.What, id,
+		return none, fmt.Errorf("%s %d não tem linha do tempo para refazer; ela começa por %s: %w", r.What, id,
 			r.StartedBy, ErrNoTimeline)
 	}
-	kept := &keptState[S]{state: r.New()}
+	state := r.New()
+	seen := state.seen()
 	for _, fact := range recorded {
 		decoded, err := r.Decode(fact.Kind, fact.Payload)
 		if err != nil {
-			return nil, fmt.Errorf("refazer %s %d: %w", r.What, id, err)
+			return none, fmt.Errorf("refazer %s %d: %w", r.What, id, err)
 		}
-		if err := r.Apply(kept.state, decoded, fact.RecordedAt); err != nil {
-			return nil, fmt.Errorf("refazer %s %d no fato %d (%s): %w", r.What, id, fact.Position, fact.Kind, err)
+		if err := r.Apply(state, decoded, fact.RecordedAt); err != nil {
+			return none, fmt.Errorf("refazer %s %d no fato %d (%s): %w", r.What, id, fact.Position, fact.Kind, err)
 		}
-		kept.position = fact.Position
+		seen.position = fact.Position
 	}
-	KeepInGesture(ctx, keptStateKey{timeline.name}, kept)
-	return kept, nil
+	seen.id, seen.rebuilt = id, true
+	KeepInGesture(ctx, keptStateKey{timeline.name}, state)
+	return state, nil
 }
 
-// Record grava os fatos que um decisor tirou da dona. A dona sem linha do tempo recusa: toda dona começa pelo fato
-// de começo (`Start`), e uma gênese gravada aqui esconderia a que escapou dele.
-func (r Recorder[S]) Record(ctx context.Context, q *sqlcgen.Queries, id int64, facts ...Fact) error {
+// Record grava os fatos que um decisor tirou de `decidedOn`, a dona como o `Load` a refez. Se a linha do tempo
+// andou desde a posição que ela viu, a decisão foi sobre uma dona que não existe mais, e a gravação recusa com
+// `ErrTimelineMoved` sem gravar nada. O estado segue os fatos gravados, e uma segunda gravação sobre ele no mesmo
+// comando é a mesma decisão continuando, e não a linha andando.
+func (r Recorder[S]) Record(ctx context.Context, q *sqlcgen.Queries, decidedOn S, facts ...Fact) error {
+	seen := decidedOn.seen()
+	if !seen.rebuilt {
+		return fmt.Errorf("o estado de %s não foi refeito pelo registro, e não diz que posição da linha do tempo viu",
+			r.What)
+	}
 	if len(facts) == 0 {
 		return nil
 	}
-	return r.append(ctx, q, id, func() (Fact, error) {
+	return r.append(ctx, q, seen.id, &decidedOn, func() (Fact, error) {
+		return nil, fmt.Errorf("%s %d não tem linha do tempo, e o fato %s só se grava depois de %s", r.What, seen.id,
+			facts[0].FactKind(), r.StartedBy)
+	}, facts)
+}
+
+// RecordWithoutReading grava o fato que não depende do que a dona tem — a passagem de campanhas, a migração, "a
+// Força passa a ser 14" —, sem conferir posição: não houve decisão sobre a dona para ficar velha. A dona sem linha
+// do tempo recusa: toda dona começa pelo fato de começo (`Start`), e uma gênese gravada aqui esconderia a que
+// escapou dele.
+func (r Recorder[S]) RecordWithoutReading(ctx context.Context, q *sqlcgen.Queries, id int64, facts ...Fact) error {
+	if len(facts) == 0 {
+		return nil
+	}
+	return r.append(ctx, q, id, nil, func() (Fact, error) {
 		return nil, fmt.Errorf("%s %d não tem linha do tempo, e o fato %s só se grava depois de %s", r.What, id,
 			facts[0].FactKind(), r.StartedBy)
 	}, facts)
@@ -132,13 +189,18 @@ func (r Recorder[S]) Start(ctx context.Context, q *sqlcgen.Queries, id int64, fi
 	if err != nil {
 		return err
 	}
-	return r.append(ctx, q, id, func() (Fact, error) { return fact, nil }, nil)
+	return r.append(ctx, q, id, nil, func() (Fact, error) { return fact, nil }, nil)
 }
 
 // append grava os fatos, com o que a linha do tempo vazia ganha antes deles (como a gênese do `Append`), projeta
-// cada um, faz o estado guardado segui-los e, ao cruzar um múltiplo do `PortraitEvery`, grava o retrato.
+// cada um, faz o estado do comando segui-los e, ao cruzar um múltiplo do `PortraitEvery`, grava o retrato.
+//
+// `decidedOn` é o estado sobre o qual o comando decidiu, ou nulo na gravação sem leitura. A posição dele se confere
+// contra a da linha do tempo DENTRO da transação, que já segura a trava de escrita: entre a conferência e o `Append`
+// ninguém grava. A decisão tomada fora do comando passa a ser o estado dele, para o resto do comando decidir sobre o
+// que ela já tem.
 func (r Recorder[S]) append(
-	ctx context.Context, q *sqlcgen.Queries, id int64, onEmpty func() (Fact, error), facts []Fact,
+	ctx context.Context, q *sqlcgen.Queries, id int64, decidedOn *S, onEmpty func() (Fact, error), facts []Fact,
 ) error {
 	conn, open := OpenTx(ctx)
 	if !open {
@@ -146,15 +208,34 @@ func (r Recorder[S]) append(
 			r.What, id)
 	}
 	timeline := r.Timeline(id)
-	kept, isKept := KeptInGesture[*keptState[S]](ctx, keptStateKey{timeline.name})
+	kept, isKept := KeptInGesture[S](ctx, keptStateKey{timeline.name})
 	before := int64(0)
 	if isKept {
-		before = kept.position
+		before = kept.seen().position
 	} else {
 		var err error
 		if before, err = FactsIn(ctx, q, timeline); err != nil {
 			return err
 		}
+	}
+	if decidedOn != nil {
+		decided := *decidedOn
+		if saw := decided.seen().position; saw != before {
+			return fmt.Errorf("%s %d estava no fato %d quando o comando decidiu, e está no %d: %w", r.What, id, saw,
+				before, ErrTimelineMoved)
+		}
+		if !isKept {
+			KeepInGesture(ctx, keptStateKey{timeline.name}, decided)
+			kept, isKept = decided, true
+		}
+	}
+	// Seguem os fatos o estado do comando e, quando a decisão é outro objeto com a mesma posição, ela também.
+	var following []S
+	if isKept {
+		following = append(following, kept)
+	}
+	if decidedOn != nil && (*decidedOn).seen() != kept.seen() {
+		following = append(following, *decidedOn)
 	}
 	recordedAt, err := Append(ctx, q, timeline, onEmpty, facts...)
 	if err != nil {
@@ -165,31 +246,32 @@ func (r Recorder[S]) append(
 			return fmt.Errorf("projetar o fato %s (%s %d): %w", fact.FactKind(), r.What, id, err)
 		}
 	}
-	if isKept {
-		if err := r.follow(kept, id, recordedAt, facts); err != nil {
+	for _, state := range following {
+		if err := r.follow(state, id, recordedAt, facts); err != nil {
 			return err
 		}
 	}
 	if (before+int64(len(facts)))/PortraitEvery == before/PortraitEvery {
 		return nil
 	}
-	if kept, err = r.load(ctx, q, id); err != nil {
+	state, err := r.Load(ctx, q, id)
+	if err != nil {
 		return err
 	}
-	portrait := r.Portrait(kept.state)
+	portrait := r.Portrait(state)
 	if recordedAt, err = Append(ctx, q, timeline, onEmpty, portrait); err != nil {
 		return err
 	}
-	return r.follow(kept, id, recordedAt, []Fact{portrait})
+	return r.follow(state, id, recordedAt, []Fact{portrait})
 }
 
-// follow aplica ao estado guardado os fatos que o comando acabou de gravar, para o resto do comando decidir sobre ele.
-func (r Recorder[S]) follow(kept *keptState[S], id int64, recordedAt string, facts []Fact) error {
+// follow aplica ao estado os fatos que o comando acabou de gravar, para o resto do comando decidir sobre ele.
+func (r Recorder[S]) follow(state S, id int64, recordedAt string, facts []Fact) error {
 	for _, fact := range facts {
-		if err := r.Apply(kept.state, fact, recordedAt); err != nil {
+		if err := r.Apply(state, fact, recordedAt); err != nil {
 			return fmt.Errorf("seguir o fato %s (%s %d): %w", fact.FactKind(), r.What, id, err)
 		}
-		kept.position++
+		state.seen().position++
 	}
 	return nil
 }

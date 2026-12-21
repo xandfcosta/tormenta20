@@ -35,14 +35,46 @@ var campaignRecorder = journal.Recorder[*CampaignState]{
 	Portrait:   func(s *CampaignState) journal.Fact { return CampaignPortrait{Rows: s.Snapshot()} },
 }
 
-// CampaignState é a campanha refeita da linha do tempo.
+// CampaignState é a campanha refeita da linha do tempo, com a posição dela que já tem (`journal.Seen`), que a
+// gravação confere.
 type CampaignState struct {
 	ID int64
 	db.RowState
+	journal.Seen
+}
+
+// decideOnCampaign é o comando da campanha que grava na linha do tempo dela: refaz a campanha, confere o dono nela
+// (`ownedCampaign`) e a entrega a `decide`, que decide e grava sobre ela. Se a linha do tempo andou entre a decisão e
+// a gravação, a decisão foi sobre uma campanha que não existe mais, e tudo se refaz (`RetryWhenTimelineMoved`): a
+// segunda tentativa decide sobre o que a outra aba gravou — o lugar de mesmo nome já existe, o herói já está na
+// mesa, a campanha já é de outro dono. Esgotadas as tentativas, a recusa é da regra, e quem pede tenta de novo.
+//
+// O aviso do comando fica FORA de `decide`: ele sai uma vez, depois da tentativa que gravou.
+func (cmds Commands) decideOnCampaign(
+	ctx context.Context, who app.Caller, campaignID int64, decide func(campaign *CampaignState) error,
+) error {
+	err := journal.RetryWhenTimelineMoved(func() error {
+		campaign, err := cmds.ownedCampaign(ctx, who, campaignID)
+		if err != nil {
+			return err
+		}
+		return decide(campaign)
+	})
+	return refusedWhenItKeptMoving(campaignID, err)
+}
+
+// refusedWhenItKeptMoving faz da linha do tempo que não parou de andar uma recusa da regra, que a tela sabe dizer.
+func refusedWhenItKeptMoving(campaignID int64, err error) error {
+	if errors.Is(err, journal.ErrTimelineMoved) {
+		return fmt.Errorf("a campanha %d não parou de mudar enquanto o pedido decidia; tente de novo: %w: %w",
+			campaignID, err, app.ErrRefused)
+	}
+	return err
 }
 
 // ownedCampaign é a campanha refeita, com a trava do dono conferida nela: o primeiro passo de todo comando da
-// campanha que recebe quem pede, antes da transação (ADR 0014). A campanha sem linha do tempo não existe.
+// campanha que recebe quem pede, antes da transação (ADR 0014). A campanha sem linha do tempo não existe. O comando
+// que grava na linha do tempo a recebe pelo `decideOnCampaign`, que refaz e decide de novo quando ela anda.
 func (cmds Commands) ownedCampaign(ctx context.Context, who app.Caller, campaignID int64) (*CampaignState, error) {
 	q := cmds.gestureTx.Queries(ctx)
 	state, err := campaignRecorder.Load(ctx, q, campaignID)

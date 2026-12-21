@@ -162,7 +162,7 @@ func EnterClass(ctx context.Context, q *sqlcgen.Queries, characterID int64, clas
 	if err != nil {
 		return err
 	}
-	return recordCharacterFacts(ctx, q, characterID, ClassEntered{Class: class, Row: rows[0], Level: level})
+	return recordOnTheCommandSheet(ctx, q, characterID, ClassEntered{Class: class, Row: rows[0], Level: level})
 }
 
 // LeaveClass tira a classe `class`, que está no 1º nível, e põe a ficha no nível `level`.
@@ -175,7 +175,7 @@ func LeaveClass(ctx context.Context, q *sqlcgen.Queries, characterID int64, clas
 	if err != nil {
 		return err
 	}
-	return recordCharacterFacts(ctx, q, state.ID, ClassLeft{Class: class, RowID: last[0], Level: level})
+	return recordCharacterFacts(ctx, q, state, ClassLeft{Class: class, RowID: last[0], Level: level})
 }
 
 // SetClassLevel leva a classe `class` do nível `from` ao `to` — os níveis que saem são os últimos —, e a ficha ao
@@ -204,12 +204,12 @@ func SetClassLevel(ctx context.Context, q *sqlcgen.Queries, characterID int64, c
 		}
 		fact.RemovedIDs = removed
 	}
-	return recordCharacterFacts(ctx, q, state.ID, fact)
+	return recordCharacterFacts(ctx, q, state, fact)
 }
 
 // LowerLevel tira o último nível planejado pelo `LastLevelOf`.
 func LowerLevel(ctx context.Context, q *sqlcgen.Queries, characterID int64, loss LastLevelLoss) error {
-	return recordCharacterFacts(ctx, q, characterID, LevelLowered{RemovedIDs: loss.RemoveIDs, Level: loss.Level - 1})
+	return recordOnTheCommandSheet(ctx, q, characterID, LevelLowered{RemovedIDs: loss.RemoveIDs, Level: loss.Level - 1})
 }
 
 // ApplyLevelSwap grava a troca planejada pelo `SwapLevelChoice`.
@@ -218,7 +218,7 @@ func ApplyLevelSwap(ctx context.Context, q *sqlcgen.Queries, characterID int64, 
 	if err != nil {
 		return err
 	}
-	return recordCharacterFacts(ctx, q, characterID, LevelChoiceSwapped{RemovedIDs: swap.RemoveIDs, Added: added})
+	return recordOnTheCommandSheet(ctx, q, characterID, LevelChoiceSwapped{RemovedIDs: swap.RemoveIDs, Added: added})
 }
 
 // SetPowerChoices grava as escolhas de poder que o `DiffChoiceBlobs` achou mudadas. Nada mudado não é fato.
@@ -230,7 +230,7 @@ func SetPowerChoices(ctx context.Context, q *sqlcgen.Queries, characterID int64,
 	if err != nil {
 		return err
 	}
-	return recordCharacterFacts(ctx, q, characterID, PowerChoicesSet{RemovedIDs: diff.RemoveIDs, Added: added})
+	return recordOnTheCommandSheet(ctx, q, characterID, PowerChoicesSet{RemovedIDs: diff.RemoveIDs, Added: added})
 }
 
 // PlaceLevelChoices acerta as escolhas com o `PlanLevelRows`: cria as automáticas que faltam, apaga as que
@@ -268,7 +268,7 @@ func PlaceLevelChoices(ctx context.Context, q *sqlcgen.Queries, cat *engine.Cata
 	if len(fact.Created) == 0 && len(fact.Placed) == 0 && len(fact.RemovedIDs) == 0 {
 		return nil
 	}
-	return recordCharacterFacts(ctx, q, state.ID, fact)
+	return recordCharacterFacts(ctx, q, state, fact)
 }
 
 // newLevelRows dá às escolhas novas os ids que elas ganham, em sequência.

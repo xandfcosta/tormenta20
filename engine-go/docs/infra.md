@@ -125,6 +125,13 @@ importa se fecha NA ESCRITA, por um índice único ou por uma escrita condiciona
 que devolve as linhas afetadas. Zero linhas é a recusa. Reler dentro da
 transação seguraria a trava de escrita pelo tempo da leitura.
 
+**A gravação confere a posição vista** ([ADR 0015](../../adr/0015-a-gravacao-confere-a-posicao-vista.md)):
+o `Recorder.Record` recebe o estado sobre o qual o comando decidiu, e recusa
+com `journal.ErrTimelineMoved` se a linha do tempo andou desde a posição que
+ele viu. O comando que decidiu fora da transação refaz e decide de novo
+(`journal.RetryWhenTimelineMoved`; na campanha, pelo `decideOnCampaign`). O
+fato que não depende do que a dona tem se grava pela `RecordWithoutReading`.
+
 ## Dois pools: a escrita só dentro do comando, a leitura num `query_only`
 
 O banco abre em dois pools sobre o mesmo arquivo (`db.OpenPools`): o de
@@ -386,9 +393,10 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   (`NextID`); a tabela sem chave primária é chaveada pela linha inteira. O
   comando refaz a campanha a partir do último fato de campanha inteira (a
   gênese, a abertura ou o retrato) e a guarda no gesto; quem refaz e grava é
-  o REGISTRO dela (`campaignRecorder`, abaixo). Quem
-  autoriza continua sendo o `session.Access`, dentro do comando; o que ele
-  DECIDE — o NPC existe, a regra existe, o personagem está sentado, qual
+  o REGISTRO dela (`campaignRecorder`, abaixo). O comando confere o dono
+  nessa mesma campanha refeita, antes da transação, pela regra do
+  `session.OwnerRefusal`, e a recebe pelo `decideOnCampaign`, que decide de
+  novo quando a linha do tempo anda; o que ele DECIDE — o NPC existe, a regra existe, o personagem está sentado, qual
   convite vale, qual lugar tem aquele nome — vem da campanha refeita. A
   campanha começa pela abertura (`campaign-opened`), a de antes do diário
   ganha a gênese no boot (`Commands.RecordMissingGeneses`), e na bancada a
@@ -414,7 +422,8 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   os fatos dos decisores, o retrato, o começo e a migração — passa pelo
   registro, e é por ser o único que a ficha guardada continua sendo a linha
   do tempo. Quem garante que ela é a atual é a transação, que põe um gesto
-  atrás do outro;
+  atrás do outro, e a gravação confere a posição que ela viu, para o dia em
+  que a decisão da ficha sair da transação;
   o gesto de dentro desfeito pelo ponto de retorno esvazia o que o gesto
   guardava, e o decisor seguinte refaz a ficha do banco. A gravação que
   cruza um múltiplo do `journal.PortraitEvery` acrescenta o retrato, para

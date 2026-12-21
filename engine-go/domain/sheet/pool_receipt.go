@@ -122,7 +122,7 @@ func restoreTempPool(
 		return fmt.Errorf("o recibo da poça %s (%s) não diz o id que ela tinha, e ela não tem onde voltar",
 			drained.CatalogID, drained.Scope)
 	}
-	return recordCharacterFacts(ctx, q, characterID, TempPoolRestored{Pool: pool})
+	return recordOnTheCommandSheet(ctx, q, characterID, TempPoolRestored{Pool: pool})
 }
 
 // LoseHitPointsKeepingReceipt tira `amount` de PV pela ordem do livro — os temporários primeiro, o maior

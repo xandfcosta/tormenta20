@@ -136,7 +136,7 @@ func WriteDrain(
 	for _, u := range updates {
 		drained.Rewritten = append(drained.Rewritten, RewrittenPool{EffectID: u.EffectID, Modifiers: StoredModifiersJSON(u.Modifiers)})
 	}
-	return recordCharacterFacts(ctx, q, characterID, drained)
+	return recordOnTheCommandSheet(ctx, q, characterID, drained)
 }
 
 // effectsAfterDrain devolve a lista de efeitos do agregado como ela ficou.

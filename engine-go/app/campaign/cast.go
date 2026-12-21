@@ -44,20 +44,19 @@ import (
 func (cmds Commands) SaveNPC(
 	ctx context.Context, who app.Caller, campaignID int64, name string, block creature.Block,
 ) (int64, error) {
-	if _, err := cmds.ownedCampaign(ctx, who, campaignID); err != nil {
-		return 0, err
-	}
-	blob, err := validBlockJSON(name, block)
-	if err != nil {
-		return 0, err
-	}
 	var id int64
-	err = cmds.gestureTx.Do(ctx, "guardar o npc", func(ctx context.Context) (err error) {
-		if id, err = db.CampaignRows.NextID(ctx, cmds.gestureTx.Conn(ctx), "campaign_creatures"); err != nil {
+	err := cmds.decideOnCampaign(ctx, who, campaignID, func(campaign *CampaignState) error {
+		blob, err := validBlockJSON(name, block)
+		if err != nil {
 			return err
 		}
-		return recordCampaignFacts(ctx, cmds.gestureTx.Queries(ctx), campaignID,
-			NPCAdded{ID: id, Name: name, Block: json.RawMessage(blob)})
+		return cmds.gestureTx.Do(ctx, "guardar o npc", func(ctx context.Context) (err error) {
+			if id, err = db.CampaignRows.NextID(ctx, cmds.gestureTx.Conn(ctx), "campaign_creatures"); err != nil {
+				return err
+			}
+			return recordCampaignFacts(ctx, cmds.gestureTx.Queries(ctx), campaign,
+				NPCAdded{ID: id, Name: name, Block: json.RawMessage(blob)})
+		})
 	})
 	if err != nil {
 		return 0, err
@@ -70,20 +69,18 @@ func (cmds Commands) SaveNPC(
 func (cmds Commands) RewriteNPC(
 	ctx context.Context, who app.Caller, campaignID, npcID int64, name string, block creature.Block,
 ) error {
-	campaign, err := cmds.ownedCampaign(ctx, who, campaignID)
-	if err != nil {
-		return err
-	}
-	blob, err := validBlockJSON(name, block)
-	if err != nil {
-		return err
-	}
-	if _, err := cmds.npcInCast(ctx, campaign, npcID); err != nil {
-		return err
-	}
-	err = cmds.gestureTx.Do(ctx, "reescrever o npc", func(ctx context.Context) error {
-		return recordCampaignFacts(ctx, cmds.gestureTx.Queries(ctx), campaignID,
-			NPCRewritten{ID: npcID, Name: name, Block: json.RawMessage(blob)})
+	err := cmds.decideOnCampaign(ctx, who, campaignID, func(campaign *CampaignState) error {
+		blob, err := validBlockJSON(name, block)
+		if err != nil {
+			return err
+		}
+		if _, err := cmds.npcInCast(ctx, campaign, npcID); err != nil {
+			return err
+		}
+		return cmds.gestureTx.Do(ctx, "reescrever o npc", func(ctx context.Context) error {
+			return recordCampaignFacts(ctx, cmds.gestureTx.Queries(ctx), campaign,
+				NPCRewritten{ID: npcID, Name: name, Block: json.RawMessage(blob)})
+		})
 	})
 	if err != nil {
 		return err
@@ -98,16 +95,14 @@ func (cmds Commands) RewriteNPC(
 // desta cena" são duas perguntas, e juntá-las faria o mestre perder o combatente
 // em curso ao arrumar a preparação.
 func (cmds Commands) EraseNPC(ctx context.Context, who app.Caller, campaignID, npcID int64) (string, error) {
-	campaign, err := cmds.ownedCampaign(ctx, who, campaignID)
-	if err != nil {
-		return "", err
-	}
-	npc, err := cmds.npcInCast(ctx, campaign, npcID)
-	if err != nil {
-		return "", err
-	}
-	err = cmds.gestureTx.Do(ctx, "tirar o npc do elenco", func(ctx context.Context) error {
-		return recordCampaignFacts(ctx, cmds.gestureTx.Queries(ctx), campaignID, NPCErased{ID: npcID})
+	var npc sqlcgen.CampaignCreature
+	err := cmds.decideOnCampaign(ctx, who, campaignID, func(campaign *CampaignState) (err error) {
+		if npc, err = cmds.npcInCast(ctx, campaign, npcID); err != nil {
+			return err
+		}
+		return cmds.gestureTx.Do(ctx, "tirar o npc do elenco", func(ctx context.Context) error {
+			return recordCampaignFacts(ctx, cmds.gestureTx.Queries(ctx), campaign, NPCErased{ID: npcID})
+		})
 	})
 	if err != nil {
 		return "", err
@@ -183,21 +178,19 @@ func (reads Reads) Cast(ctx context.Context, campaignID int64) ([]sqlcgen.Campai
 func (cmds Commands) CloneNPC(
 	ctx context.Context, who app.Caller, campaignID, npcID int64, name string,
 ) (int64, error) {
-	campaign, err := cmds.ownedCampaign(ctx, who, campaignID)
-	if err != nil {
-		return 0, fmt.Errorf("copiar o npc %d da campanha %d: %w", npcID, campaignID, err)
-	}
-	origin, err := cmds.npcInCast(ctx, campaign, npcID)
-	if err != nil {
-		return 0, fmt.Errorf("copiar o npc %d da campanha %d: %w", npcID, campaignID, err)
-	}
 	var id int64
-	err = cmds.gestureTx.Do(ctx, "copiar o npc", func(ctx context.Context) (err error) {
-		if id, err = db.CampaignRows.NextID(ctx, cmds.gestureTx.Conn(ctx), "campaign_creatures"); err != nil {
+	err := cmds.decideOnCampaign(ctx, who, campaignID, func(campaign *CampaignState) error {
+		origin, err := cmds.npcInCast(ctx, campaign, npcID)
+		if err != nil {
 			return err
 		}
-		return recordCampaignFacts(ctx, cmds.gestureTx.Queries(ctx), campaignID,
-			NPCAdded{ID: id, Name: name, Block: json.RawMessage(origin.Block)})
+		return cmds.gestureTx.Do(ctx, "copiar o npc", func(ctx context.Context) (err error) {
+			if id, err = db.CampaignRows.NextID(ctx, cmds.gestureTx.Conn(ctx), "campaign_creatures"); err != nil {
+				return err
+			}
+			return recordCampaignFacts(ctx, cmds.gestureTx.Queries(ctx), campaign,
+				NPCAdded{ID: id, Name: name, Block: json.RawMessage(origin.Block)})
+		})
 	})
 	if err != nil {
 		return 0, fmt.Errorf("copiar o npc %d da campanha %d: %w", npcID, campaignID, err)

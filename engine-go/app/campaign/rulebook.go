@@ -48,16 +48,16 @@ func (reads Reads) IgnoredRules(ctx context.Context, campaignID int64) []string 
 func (cmds Commands) SaveIgnoredRules(
 	ctx context.Context, who app.Caller, campaignID int64, rules []string,
 ) ([]int64, error) {
-	if _, err := cmds.ownedCampaign(ctx, who, campaignID); err != nil {
-		return nil, err
-	}
-	sheets, err := cmds.tableSheets(ctx, campaignID)
+	var sheets []int64
+	err := cmds.decideOnCampaign(ctx, who, campaignID, func(campaign *CampaignState) (err error) {
+		if sheets, err = cmds.tableSheets(ctx, campaignID); err != nil {
+			return err
+		}
+		// A carga muda a ficha de cada um da campanha, e quem está com a Mesa aberta só sabe pelo evento.
+		return cmds.recordAndStamp(ctx, "ligar a regra opcional", campaign, sheets,
+			events.OptionalRulesChanged{CampaignID: campaignID}, OptionalRulesSet{Ignored: rules})
+	})
 	if err != nil {
-		return nil, err
-	}
-	// A carga muda a ficha de cada um da campanha, e quem está com a Mesa aberta só sabe pelo evento.
-	if err := cmds.recordAndStamp(ctx, "ligar a regra opcional", campaignID, sheets,
-		events.OptionalRulesChanged{CampaignID: campaignID}, OptionalRulesSet{Ignored: rules}); err != nil {
 		return nil, fmt.Errorf("desligar as regras %v na campanha %d: %w", rules, campaignID, err)
 	}
 	return sheets, nil

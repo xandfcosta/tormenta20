@@ -242,10 +242,11 @@ func DecodeCharacterFact(kind string, payload json.RawMessage) (any, error) {
 }
 
 // CharacterState é a ficha refeita da linha do tempo: as linhas de cada tabela, pela chave, como o `db.RowState`
-// as guarda.
+// as guarda, e a posição da linha do tempo que ela já tem (`journal.Seen`), que a gravação confere.
 type CharacterState struct {
 	ID int64
 	db.RowState
+	journal.Seen
 }
 
 // ApplyCharacterFact aplica à ficha refeita um fato gravado em `recordedAt`, pelas mesmas mudanças de linha que a

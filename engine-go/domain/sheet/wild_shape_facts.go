@@ -74,7 +74,7 @@ func wildShapeUndone(id int64) []db.RowChange {
 //
 //	err := sheet.TakeWildShape(ctx, q, characterID, engine.WildShape{Form: "lobo", Tier: "basica", DamageType: "corte"}, 3)
 func TakeWildShape(ctx context.Context, q *sqlcgen.Queries, characterID int64, shape engine.WildShape, pmPaid int64) error {
-	return recordCharacterFacts(ctx, q, characterID, WildShapeTaken{
+	return recordCharacterFactsWithoutReading(ctx, q, characterID, WildShapeTaken{
 		Form: string(shape.Form), Tier: string(shape.Tier), DamageType: shape.DamageType,
 		Movement: string(shape.Movement), PmPaid: pmPaid, Second: string(shape.Second),
 		WeaponFrom: string(shape.WeaponFrom), SizeFrom: string(shape.SizeFrom),
@@ -91,5 +91,5 @@ func LeaveWildShape(ctx context.Context, q *sqlcgen.Queries, characterID int64) 
 	if err != nil || len(shape) == 0 {
 		return err
 	}
-	return recordCharacterFacts(ctx, q, state.ID, WildShapeLeft{})
+	return recordCharacterFacts(ctx, q, state, WildShapeLeft{})
 }

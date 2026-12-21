@@ -23,7 +23,7 @@ func TurnConditionalOn(ctx context.Context, q *sqlcgen.Queries, characterID int6
 	if err != nil || slices.Contains(on, key) {
 		return err
 	}
-	return recordCharacterFacts(ctx, q, state.ID, ConditionalTurnedOn{Conditional: key})
+	return recordCharacterFacts(ctx, q, state, ConditionalTurnedOn{Conditional: key})
 }
 
 // TurnConditionalOff desliga o situacional `key` da ficha.
@@ -36,7 +36,7 @@ func TurnConditionalOff(ctx context.Context, q *sqlcgen.Queries, characterID int
 	if err != nil || !slices.Contains(on, key) {
 		return err
 	}
-	return recordCharacterFacts(ctx, q, state.ID, ConditionalTurnedOff{Conditional: key})
+	return recordCharacterFacts(ctx, q, state, ConditionalTurnedOff{Conditional: key})
 }
 
 // ExpireConditionals desliga os situacionais ligados que o catálogo diz acabarem nas durações `ends`: o fim da vez,
@@ -65,7 +65,7 @@ func ExpireConditionals(
 	if len(gone) == 0 {
 		return nil
 	}
-	return recordCharacterFacts(ctx, q, state.ID, ConditionalsExpired{Ends: ends, Conditionals: gone})
+	return recordCharacterFacts(ctx, q, state, ConditionalsExpired{Ends: ends, Conditionals: gone})
 }
 
 // UsePower conta um uso do poder na duração `scope`.
@@ -84,7 +84,7 @@ func UsePower(ctx context.Context, q *sqlcgen.Queries, characterID int64, powerI
 			used = u.Used + 1
 		}
 	}
-	return recordCharacterFacts(ctx, q, state.ID, PowerUsed{PowerID: powerID, Scope: scope, Used: used})
+	return recordCharacterFacts(ctx, q, state, PowerUsed{PowerID: powerID, Scope: scope, Used: used})
 }
 
 // ResetPowerUses zera as contas de uso da duração `scope`, que acabou.
@@ -106,12 +106,12 @@ func ResetPowerUses(ctx context.Context, q *sqlcgen.Queries, characterID int64, 
 	if len(powers) == 0 {
 		return nil
 	}
-	return recordCharacterFacts(ctx, q, state.ID, PowerUsesReset{Scope: scope, PowerIDs: powers})
+	return recordCharacterFacts(ctx, q, state, PowerUsesReset{Scope: scope, PowerIDs: powers})
 }
 
 // EnterStance põe a postura em pé, com os degraus e o PM pago, e liga o situacional dela.
 func EnterStance(ctx context.Context, q *sqlcgen.Queries, characterID int64, powerID string, steps, pmPaid int64) error {
-	return recordCharacterFacts(ctx, q, characterID, StanceEntered{PowerID: powerID, Steps: steps, PmPaid: pmPaid})
+	return recordCharacterFactsWithoutReading(ctx, q, characterID, StanceEntered{PowerID: powerID, Steps: steps, PmPaid: pmPaid})
 }
 
 // LeaveStance encerra a postura e desliga o situacional dela. A postura que não está em pé, com o situacional
@@ -132,7 +132,7 @@ func LeaveStance(ctx context.Context, q *sqlcgen.Queries, characterID int64, pow
 	if !slices.Contains(standing, powerID) && !slices.Contains(on, engine.FlagGroupID(powerID)) {
 		return nil
 	}
-	return recordCharacterFacts(ctx, q, state.ID, StanceLeft{PowerID: powerID})
+	return recordCharacterFacts(ctx, q, state, StanceLeft{PowerID: powerID})
 }
 
 // DropStances derruba as posturas em pé, com os situacionais delas: o fim da cena e o descanso.
@@ -145,5 +145,5 @@ func DropStances(ctx context.Context, q *sqlcgen.Queries, characterID int64) err
 	if err != nil || len(standing) == 0 {
 		return err
 	}
-	return recordCharacterFacts(ctx, q, state.ID, StancesDropped{PowerIDs: standing})
+	return recordCharacterFacts(ctx, q, state, StancesDropped{PowerIDs: standing})
 }

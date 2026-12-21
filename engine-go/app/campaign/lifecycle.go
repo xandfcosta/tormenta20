@@ -54,7 +54,7 @@ func (cmds Commands) HandOverCampaigns(ctx context.Context, campaignIDs []int64,
 	return cmds.gestureTx.Do(ctx, "passar as campanhas", func(ctx context.Context) error {
 		q := cmds.gestureTx.Queries(ctx)
 		for _, id := range campaignIDs {
-			if err := recordCampaignFacts(ctx, q, id, CampaignHandedOver{OwnerID: toOwner}); err != nil {
+			if err := recordCampaignFactsWithoutReading(ctx, q, id, CampaignHandedOver{OwnerID: toOwner}); err != nil {
 				return fmt.Errorf("passar a campanha %d para %d: %w", id, toOwner, err)
 			}
 		}
@@ -100,16 +100,15 @@ func (cmds Commands) Open(
 func (cmds Commands) Rename(
 	ctx context.Context, who app.Caller, campaignID int64, name, description string,
 ) error {
-	if _, err := cmds.ownedCampaign(ctx, who, campaignID); err != nil {
-		return err
-	}
 	var text *string
 	if t := textOrNull(description); t.Valid {
 		text = &t.String
 	}
-	return cmds.gestureTx.Do(ctx, "renomear a campanha", func(ctx context.Context) error {
-		return recordCampaignFacts(ctx, cmds.gestureTx.Queries(ctx), campaignID,
-			CampaignRenamed{Name: name, Description: text})
+	return cmds.decideOnCampaign(ctx, who, campaignID, func(campaign *CampaignState) error {
+		return cmds.gestureTx.Do(ctx, "renomear a campanha", func(ctx context.Context) error {
+			return recordCampaignFacts(ctx, cmds.gestureTx.Queries(ctx), campaign,
+				CampaignRenamed{Name: name, Description: text})
+		})
 	})
 }
 
@@ -121,15 +120,14 @@ func (cmds Commands) Rename(
 func (cmds Commands) RotateInvite(
 	ctx context.Context, who app.Caller, campaignID int64,
 ) (string, error) {
-	if _, err := cmds.ownedCampaign(ctx, who, campaignID); err != nil {
-		return "", err
-	}
-	token, err := secret.Token()
-	if err != nil {
-		return "", err
-	}
-	err = cmds.gestureTx.Do(ctx, "cunhar o convite", func(ctx context.Context) error {
-		return recordCampaignFacts(ctx, cmds.gestureTx.Queries(ctx), campaignID, InviteRotated{Token: token})
+	var token string
+	err := cmds.decideOnCampaign(ctx, who, campaignID, func(campaign *CampaignState) (err error) {
+		if token, err = secret.Token(); err != nil {
+			return err
+		}
+		return cmds.gestureTx.Do(ctx, "cunhar o convite", func(ctx context.Context) error {
+			return recordCampaignFacts(ctx, cmds.gestureTx.Queries(ctx), campaign, InviteRotated{Token: token})
+		})
 	})
 	if err != nil {
 		return "", err
