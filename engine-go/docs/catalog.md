@@ -47,9 +47,8 @@ serializa para quem lê JSON (`transcript.ResourceJSON`).
   melhoria, porque o tomo harmonizado pede duas.
 
 **O que a CAMPANHA acrescenta não mora no livro**, que é compilado, enquanto a
-mesa autora em tempo de execução: a `emenda de catálogo` vive em
-`campaign_items` e ACRESCENTA modificador, nunca substitui — ver o
-[GLOSSARY.md](../../GLOSSARY.md).
+mesa autora em tempo de execução: a **emenda** vive nas tabelas da campanha e
+ACRESCENTA, nunca substitui — ver o [GLOSSARY.md](../../GLOSSARY.md).
 
 **O mundo é um TIPO.** `engine.Catalogs` é o LIVRO e só consulta verbete;
 computar ficha pede `engine.Ruleset`, o livro sob as emendas de UMA mesa —
@@ -60,19 +59,17 @@ e personagem chegariam misturados e a procedência morreria: `sheet.RulesetFor`
 resolve UMA vez e o resultado viaja em `CharacterDTO.Ruleset` (`json:"-"`); o
 lote da mesa (`sheet.RulesetsFor`) consulta uma vez por campanha DISTINTA.
 
-### As cinco espécies de emenda, e por que não são uma lista só
+### As espécies de emenda, e por que não são uma lista só
 
 | espécie | tabela | o que muda | escopo |
 |---|---|---|---|
-| **verbete** | `campaign_items` | o que uma COISA é | a campanha inteira |
-| **concessão** | `campaign_grants` | quem TEM as coisas | seletor |
-| **silêncio** | `campaign_silences` | o que esta mesa NÃO aplica | seletor |
 | **regra da mesa** | `campaign_rules` | o que soma, o que vale como empunhado, de que deus se escolhem poderes e que parceiro chamado fica sempre presente, quando as condições valem | seletor |
 | **melhoria da mesa** | `campaign_improvements` | o que se coloca num item | seletor |
 
 Respondem a perguntas diferentes; uma tabela com `kind` as forçaria a uma forma
-só. A de verbete não tem escopo: item que significa uma coisa para você e outra
-para o vizinho são dois mundos. O **seletor** (`engine.Selector`) é `everyone`
+só. Toda espécie é escrita pelo mestre, numa tela: a emenda de verbete, a
+concessão e o silêncio nasceram no motor sem tela nem comando, e saíram — a
+regra da mesa faz o que as duas primeiras faziam. O **seletor** (`engine.Selector`) é `everyone`
 ou `character` (id do CLONE na campanha); espécie desconhecida não alcança
 ninguém, e **o id ZERO nunca casa** — senão o `Character{}` dos fixtures poria a
 emenda de uma mesa no oráculo.
@@ -88,22 +85,18 @@ nele, a raça é UMA fonte (`raceActiveItems` junta tudo num `ActiveItem` com o
 `race.ID`), e o benefício de origem repetido em várias origens conta uma vez
 (`getOriginBenefit` lê o primeiro que casa).
 
-O opt-in (`character_conditionals`) e o silêncio gravam o mesmo `TermID`.
+O opt-in (`character_conditionals`) grava o `TermID`.
 **Mudar a forma do endereço é migração**: linha velha não casa, e o situacional
 fica desligado para sempre — por isso categoria e peça só entram quando existem.
 
 ### JOGADOR NÃO MUDA REGRA — isso é do mestre (decisão do dono)
 
 Vale para toda tela que vier. O jogador alterna o OPT-IN de um condicional que a
-ficha já oferece; emenda, concessão e silêncio são do mestre. **Quem cobra é o
+ficha já oferece; a regra e a melhoria da mesa são do mestre. **Quem cobra é o
 servidor**: POST à mão com interruptor que a tela não oferece é recusado pelo
 caso de uso. A lista de PERMITIDOS tem UM dono (`character.SituationalGroupsOf`)
 — a cena desenha dela, o caso de uso recusa fora dela —, e as posturas ficam de
 fora porque custam PM.
-
-**`character_conditionals` não é `campaign_silences`**: o opt-in nasce DESLIGADO
-e é do dono da ficha; o silêncio nasce LIGADO e é do mestre. Uma tabela só
-juntaria duas permissões de escrita.
 
 ### O interruptor de GRUPO tem endereço próprio
 
@@ -327,7 +320,7 @@ catálogo do motor guardam as tags JSON e o `orderedInts` guarda o
 `UnmarshalJSON`, mesmo sem nenhum recurso chegar ao motor por JSON: eles servem
 ao oráculo e ao `TestNoCatalogReaderDropsAFieldSilently`, que casa as structs
 pelas chaves. O JSON do `Modifier` não sai por outro motivo: é a forma que o
-banco grava e relê (`active_effects` e `campaign_grants`).
+banco grava e relê (`active_effects`).
 
 **O `book` também lê o livro em Go, e não importa mais o `catalog`.** Cada
 leitor mora num arquivo `transcript_<recurso>.go` do `book`, e o que o motor

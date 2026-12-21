@@ -39,9 +39,7 @@ var notCloned = map[string]string{
 	// A CAMPANHA aponta para a ficha da mesa, e não o contrário: são da campanha, e o
 	// rascunho não tem campanha.
 	"campaign_members":      "da campanha: quem cria o membro é a entrada na mesa",
-	"campaign_grants":       "da campanha: o mestre concede à cópia, já na mesa",
 	"campaign_improvements": "da campanha: o mestre concede à cópia, já na mesa",
-	"campaign_silences":     "da campanha: o mestre silencia na mesa",
 	"campaign_rules":        "da campanha: a regra da mesa é do mestre, e nasce na mesa (ALE-612)",
 }
 

@@ -2,7 +2,6 @@ package api
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -78,8 +77,7 @@ func restartCampaignTimelineOf(t *testing.T, s *Server, campaignID int64) {
 	recordCampaignGenesisOf(t, s, campaignID)
 }
 
-// A CAMPANHA DE ANTES DO DIÁRIO ganha a gênese no BOOT, uma vez, com tudo o que as tabelas dela têm — também o
-// silêncio, que não tem chave primária.
+// A CAMPANHA DE ANTES DO DIÁRIO ganha a gênese no BOOT, uma vez, com tudo o que as tabelas dela têm.
 func TestTheCampaignFromBeforeTheJournalGetsItsGenesisAtBoot(t *testing.T) {
 	f := newSceneFixture(t)
 	ctx := context.Background()
@@ -89,8 +87,6 @@ func TestTheCampaignFromBeforeTheJournalGetsItsGenesisAtBoot(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	seedCampaignSilence(t, f.s, f.campaignID, sql.NullInt64{}, "a")
-	seedCampaignSilence(t, f.s, f.campaignID, sql.NullInt64{}, "b")
 	// A bancada semeia a campanha já com a gênese; sem ela, a campanha é a de antes do diário.
 	if _, err := f.s.pools.Writes.Exec(`DELETE FROM facts WHERE campaignId = ?`, f.campaignID); err != nil {
 		t.Fatal(err)
