@@ -23,7 +23,7 @@ func TestTheAdminSeatedAsAPlayerIsAPlayer(t *testing.T) {
 	s := newTestServer(t, "admin@t20.local")
 	owner := seedUser(t, s, "dono@t20.local")
 	admin := seedUser(t, s, "admin@t20.local")
-	campaign := seedCampanha(t, s, owner, "A Queda de Tauron", "")
+	campaign := seedCampanha(t, s, owner, "A Queda de Tauron")
 	hero := seedCharacterAtLevel(t, s, admin, "Bardo", "Bardo", 1, 0, 5)
 	seedMember(t, s, campaign, hero)
 

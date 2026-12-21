@@ -21,7 +21,7 @@ func newSessionUrl(campaign int64) string {
 func TestNewSessionTakesTheNextNumberAndLandsOnItsTable(t *testing.T) {
 	s := newTestServer(t)
 	owner := seedUser(t, s, "dono@t20.local")
-	campaign := seedCampanha(t, s, owner, "A Queda de Tauron", "")
+	campaign := seedCampanha(t, s, owner, "A Queda de Tauron")
 	seedSession(t, s, campaign) // a sessão 1
 
 	rec := pedeNaCronica(t, s, owner, http.MethodPost, newSessionUrl(campaign), "title=+A+ca%C3%A7ada+ao+Bicho-pap%C3%A3o+")
@@ -58,7 +58,7 @@ func TestNewSessionTakesTheNextNumberAndLandsOnItsTable(t *testing.T) {
 func TestANewSessionWithoutANameHasNoTitle(t *testing.T) {
 	s := newTestServer(t)
 	owner := seedUser(t, s, "dono@t20.local")
-	campaign := seedCampanha(t, s, owner, "A Queda de Tauron", "")
+	campaign := seedCampanha(t, s, owner, "A Queda de Tauron")
 
 	rec := pedeNaCronica(t, s, owner, http.MethodPost, newSessionUrl(campaign), "title=+++")
 
@@ -80,7 +80,7 @@ func TestThePlayerCannotCreateASession(t *testing.T) {
 	s := newTestServer(t)
 	owner := seedUser(t, s, "dono@t20.local")
 	player := seedUser(t, s, "jogador@t20.local")
-	campaign := seedCampanha(t, s, owner, "A Queda de Tauron", "")
+	campaign := seedCampanha(t, s, owner, "A Queda de Tauron")
 	hero := seedCharacterAtLevel(t, s, player, "Guerreiro", "Guerreiro", 1, 0, 5)
 	seedMember(t, s, campaign, hero)
 

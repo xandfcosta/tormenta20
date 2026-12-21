@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"t20engine/app/campaign"
 	"t20engine/domain/sheet"
 	"t20engine/infra/events"
 )
@@ -52,9 +53,7 @@ func TestAMarginOnAWeaponStaysOnIt(t *testing.T) {
 		t.Errorf("a adaga foi de %d a %d, e a regra nomeia a espada", before["Adaga"], after["Adaga"])
 	}
 
-	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE campaign_rules SET conditions = '[]' WHERE id = ?", rule); err != nil {
-		t.Fatal(err)
-	}
+	rewritesTableRule(t, f.s, f.campaignID, rule, func(draft *campaign.TableRuleDraft) { draft.When = nil })
 	everyone := marginByWeapon(t, f, id)
 	if everyone["Espada longa"] != before["Espada longa"]-2 || everyone["Adaga"] != before["Adaga"]-2 {
 		t.Errorf("sem item, a regra alarga as duas: de %v a %v", before, everyone)
@@ -139,7 +138,7 @@ func TestOneCharacterAsksWhichOne(t *testing.T) {
 // Abrir só para ler não troca a condição: o valor que saiu do catálogo fica, e gravar o recusa.
 func TestOpeningARuleKeepsAValueGoneFromTheBook(t *testing.T) {
 	f := newSceneFixture(t)
-	rule := seedsRule(t, f, "Velha", `[{"kind":"item","value":"espada-que-saiu"}]`, plusTwoAttack)
+	rule := seedsRuleNoCommandWrites(t, f, "Velha", `[{"kind":"item","value":"espada-que-saiu"}]`, plusTwoAttack)
 	body := f.requests(t, f.gm, http.MethodPost, rulesURL(f, "/editor?regra="+rule), "").Body.String()
 	if !strings.Contains(body, "espada-que-saiu") {
 		t.Fatalf("abrir trocou o valor: %q", body[:min(400, len(body))])
@@ -261,22 +260,11 @@ func TestAChangedRuleWakesTheSheetsAtTheTable(t *testing.T) {
 // O jogador lê as regras da mesa inteira e as do personagem dele. As de outra pessoa são da outra pessoa.
 func TestThePlayerReadsTheTableRulesAndTheirOwn(t *testing.T) {
 	f := newSceneFixture(t)
-	insert := func(name string, character any) {
-		if _, err := f.s.pools.Writes.ExecContext(context.Background(),
-			`INSERT INTO campaign_rules (id, campaignId, characterId, name, enabled, conditions, effect, updatedAt) VALUES (?, ?, ?, ?, 1, '[]', ?, '2026-11-05T00:00:00.000Z')`,
-			"regra-"+name, f.campaignID, character, name, plusTwoAttack); err != nil {
-			t.Fatal(err)
-		}
-		restartCampaignTimelineOf(t, f.s, f.campaignID)
-	}
 	someoneElse := seedCharacterAtLevel(t, f.s, f.gm, "Heroína do mestre", "Guerreiro", 3, 0, 0)
-	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "INSERT INTO campaign_members (campaignId, characterId, addedAt) VALUES (?, ?, '2026-11-05T00:00:00.000Z')", f.campaignID, someoneElse); err != nil {
-		t.Fatal(err)
-	}
-	restartCampaignTimelineOf(t, f.s, f.campaignID)
-	insert("DaMesa", nil)
-	insert("Minha", f.charID)
-	insert("Alheia", someoneElse)
+	seedMember(t, f.s, f.campaignID, someoneElse)
+	seedTableRule(t, f.s, f.campaignID, nil, "DaMesa", `[]`, plusTwoAttack)
+	seedTableRule(t, f.s, f.campaignID, &f.charID, "Minha", `[]`, plusTwoAttack)
+	seedTableRule(t, f.s, f.campaignID, &someoneElse, "Alheia", `[]`, plusTwoAttack)
 
 	page := rulesTab(t, f, f.player)
 	for _, want := range []string{"DaMesa", "Minha"} {

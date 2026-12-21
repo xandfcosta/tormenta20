@@ -9,6 +9,7 @@ import (
 
 	"golang.org/x/net/html"
 
+	"t20engine/app/campaign"
 	"t20engine/domain/sheet"
 	"t20engine/infra/events"
 )
@@ -239,17 +240,16 @@ func TestAnImprovementStaysInItsCampaign(t *testing.T) {
 	if got := lutaOf(t, f.s, id); got != before+1 {
 		t.Fatalf("o controle: na mesa dela, Luta sobe 1, e foi de %+d a %+d", before, got)
 	}
+	placesImprovements(t, f, f.player, id, item)
 	other := seedCampaign(t, f.s, f.gm)
-	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE campaign_improvements SET campaignId = ? WHERE id = ?", other, improvement); err != nil {
-		t.Fatal(err)
+	foreign := seedTableImprovement(t, f.s, other, nil, "Insígnia de fora", "apparel",
+		`{"kind":"adds","target":{"k":"expertise","name":"Luta"},"amount":1}`)
+	placesImprovements(t, f, f.player, id, item, foreign)
+	if strings.Contains(improvementsOnItem(t, f, item), foreign) {
+		t.Error("o servidor gravou a melhoria de outra mesa")
 	}
 	if got := lutaOf(t, f.s, id); got != before {
 		t.Errorf("a melhoria de outra mesa somou nesta ficha: %+d, e era %+d", got, before)
-	}
-	placesImprovements(t, f, f.player, id, item)
-	placesImprovements(t, f, f.player, id, item, improvement)
-	if strings.Contains(improvementsOnItem(t, f, item), improvement) {
-		t.Error("o servidor gravou a melhoria de outra mesa")
 	}
 }
 
@@ -260,9 +260,8 @@ func TestAnImprovementAlreadyOnTheItemCanStillComeOff(t *testing.T) {
 	item := itemSemeia(t, f, id, "medalhao-de-prata", "Medalhão de prata", "vested")
 	improvement := createsImprovement(t, f, improvementSignals("Insígnia", "apparel", "expertise", "Luta", 1))
 	placesImprovements(t, f, f.player, id, item, improvement)
-	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE campaign_improvements SET characterId = ? WHERE id = ?", f.charID, improvement); err != nil {
-		t.Fatal(err)
-	}
+	rewritesTableImprovement(t, f.s, f.campaignID, improvement,
+		func(draft *campaign.TableImprovementDraft) { draft.CharacterID = &f.charID })
 	if !strings.Contains(improvementDialog(t, f, id, item), "Insígnia") {
 		t.Error("a melhoria que está no item sumiu da lista, e ninguém consegue tirá-la")
 	}
@@ -391,10 +390,7 @@ func TestAChangedImprovementWakesTheSheets(t *testing.T) {
 func TestTheTabListsTheImprovements(t *testing.T) {
 	f := newSceneFixture(t)
 	someoneElse := seedCharacterAtLevel(t, f.s, f.gm, "Heroína do mestre", "Guerreiro", 3, 0, 0)
-	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "INSERT INTO campaign_members (campaignId, characterId, addedAt) VALUES (?, ?, '2026-11-05T00:00:00.000Z')", f.campaignID, someoneElse); err != nil {
-		t.Fatal(err)
-	}
-	restartCampaignTimelineOf(t, f.s, f.campaignID)
+	seedMember(t, f.s, f.campaignID, someoneElse)
 	createsImprovement(t, f, improvementSignals("Da mesa", "apparel", "expertise", "Luta", 1))
 	createsImprovement(t, f, strings.Replace(improvementSignals("Alheia", "apparel", "expertise", "Luta", 1),
 		`"table_improvement_scope":"mesa"`, fmt.Sprintf(`"table_improvement_scope":"um","table_improvement_character":"%d"`, someoneElse), 1))
@@ -591,12 +587,13 @@ func TestAnImprovementCountsOnlyWhileTheGMSaysSo(t *testing.T) {
 	if got := poolsOf(t, f.s, id).HpMax; got != beforeHP+1 {
 		t.Fatalf("o controle: a melhoria dele dá +1 em PV, e foi de %d a %d", beforeHP, got)
 	}
-	setTo := func(column string, value any) {
-		if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE campaign_improvements SET "+column+" = ?", value); err != nil {
-			t.Fatal(err)
+	// As duas melhorias dele mudam juntas, como mudariam pelo editor, uma de cada vez.
+	rewritesBoth := func(change func(*campaign.TableImprovementDraft)) {
+		for _, each := range []string{improvement, vigor} {
+			rewritesTableImprovement(t, f.s, f.campaignID, each, change)
 		}
 	}
-	setTo("characterId", f.charID)
+	rewritesBoth(func(draft *campaign.TableImprovementDraft) { draft.CharacterID = &f.charID })
 	if got := lutaOf(t, f.s, id); got != before {
 		t.Errorf("dada a outra pessoa, a melhoria seguiu somando: Luta %+d, e era %+d", got, before)
 	}
@@ -606,12 +603,11 @@ func TestAnImprovementCountsOnlyWhileTheGMSaysSo(t *testing.T) {
 	if !strings.Contains(improvementDialog(t, f, id, item), "Minha") {
 		t.Error("a melhoria saiu da lista, e ninguém consegue tirá-la")
 	}
-	setTo("characterId", id)
-	setTo("family", "weapon")
+	rewritesBoth(func(draft *campaign.TableImprovementDraft) { draft.CharacterID = &id; draft.Family = "weapon" })
 	if got := lutaOf(t, f.s, id); got != before {
 		t.Errorf("a melhoria que só cabe em arma seguiu somando nas algemas: Luta %+d, e era %+d", got, before)
 	}
-	setTo("family", "apparel")
+	rewritesBoth(func(draft *campaign.TableImprovementDraft) { draft.Family = "apparel" })
 	if got := lutaOf(t, f.s, id); got != before+1 {
 		t.Errorf("devolvida, a melhoria voltou a somar: Luta %+d, e devia ser %+d", got, before+1)
 	}

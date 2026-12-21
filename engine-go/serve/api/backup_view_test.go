@@ -43,10 +43,11 @@ func newBackupBench(t *testing.T) backupBench {
 		adminTok: fx.token(t, adminID), plrTok: fx.token(t, player)}
 }
 
+// renameCampaign renomeia a campanha pelo comando do mestre.
 func renameCampaign(t *testing.T, s *Server, id int64, name string) {
 	t.Helper()
-	if _, err := s.pools.Writes.Exec(`UPDATE campaigns SET name = ? WHERE id = ?`, name, id); err != nil {
-		t.Fatal(err)
+	if err := s.campaignCommands().Rename(context.Background(), masterOf(t, s, id), id, name, ""); err != nil {
+		t.Fatalf("renomear a campanha %d para %q: %v", id, name, err)
 	}
 }
 

@@ -25,7 +25,7 @@ func placesTabUrl(campaign int64) string {
 func TestThePlacesTabListsTheArchiveAndOffersToBuild(t *testing.T) {
 	s := newTestServer(t)
 	owner := seedUser(t, s, "dono@t20.local")
-	campaign := seedCampanha(t, s, owner, "A Queda de Tauron", "")
+	campaign := seedCampanha(t, s, owner, "A Queda de Tauron")
 	crypt, err := s.campaignCommands().CreatePlace(context.Background(), masterOf(t, s, campaign), campaign, "Cripta de Thwor", "crypt")
 	if err != nil {
 		t.Fatalf("criar o lugar: %v", err)
@@ -55,7 +55,7 @@ func TestThePlacesTabDoesNotExistForThePlayer(t *testing.T) {
 	s := newTestServer(t)
 	owner := seedUser(t, s, "dono@t20.local")
 	player := seedUser(t, s, "jogador@t20.local")
-	campaign := seedCampanha(t, s, owner, "A Queda de Tauron", "")
+	campaign := seedCampanha(t, s, owner, "A Queda de Tauron")
 	hero := seedCharacterAtLevel(t, s, player, "Guerreiro", "Guerreiro", 1, 0, 5)
 	seedMember(t, s, campaign, hero)
 	if _, err := s.campaignCommands().CreatePlace(context.Background(), masterOf(t, s, campaign), campaign, "Cripta de Thwor", "crypt"); err != nil {
@@ -82,7 +82,7 @@ func TestThePlacesTabDoesNotExistForThePlayer(t *testing.T) {
 func TestANewPlaceTakesTheMasterStraightToTheDraft(t *testing.T) {
 	s := newTestServer(t)
 	owner := seedUser(t, s, "dono@t20.local")
-	campaign := seedCampanha(t, s, owner, "A Queda de Tauron", "")
+	campaign := seedCampanha(t, s, owner, "A Queda de Tauron")
 
 	form := url.Values{"name": {"Cripta de Thwor"}, "ground": {"crypt"}}
 	resp := pedeNaCronica(t, s, owner, http.MethodPost,
@@ -113,7 +113,7 @@ func TestANewPlaceTakesTheMasterStraightToTheDraft(t *testing.T) {
 func TestAPlaceWithoutANameIsRefusedWithTheReasonInTheField(t *testing.T) {
 	s := newTestServer(t)
 	owner := seedUser(t, s, "dono@t20.local")
-	campaign := seedCampanha(t, s, owner, "A Queda de Tauron", "")
+	campaign := seedCampanha(t, s, owner, "A Queda de Tauron")
 
 	form := url.Values{"name": {"   "}, "ground": {"crypt"}}
 	resp := pedeNaCronica(t, s, owner, http.MethodPost,
@@ -138,7 +138,7 @@ func TestAPlaceWithoutANameIsRefusedWithTheReasonInTheField(t *testing.T) {
 func TestThePlaceOnATableOffersGoingToItInstead(t *testing.T) {
 	s := newTestServer(t)
 	owner := seedUser(t, s, "dono@t20.local")
-	campaign := seedCampanha(t, s, owner, "A Queda de Tauron", "")
+	campaign := seedCampanha(t, s, owner, "A Queda de Tauron")
 	session := seedSessao(t, s, campaign, 1)
 	ctx := context.Background()
 	if _, err := s.boards.Open(ctx, session, "Taverna do Javali", "tavern"); err != nil {
@@ -190,7 +190,7 @@ func TestThePlaceOnATableOffersGoingToItInstead(t *testing.T) {
 func TestRemovingAPlaceReturnsToTheList(t *testing.T) {
 	s := newTestServer(t)
 	owner := seedUser(t, s, "dono@t20.local")
-	campaign := seedCampanha(t, s, owner, "A Queda de Tauron", "")
+	campaign := seedCampanha(t, s, owner, "A Queda de Tauron")
 	crypt, err := s.campaignCommands().CreatePlace(context.Background(), masterOf(t, s, campaign), campaign, "Cripta de Thwor", "crypt")
 	if err != nil {
 		t.Fatalf("criar o lugar: %v", err)
@@ -223,7 +223,7 @@ func TestRemovingAPlaceReturnsToTheList(t *testing.T) {
 func TestTheArchiveIsNotReadOutsideItsTab(t *testing.T) {
 	s := newTestServer(t)
 	owner := seedUser(t, s, "dono@t20.local")
-	campaign := seedCampanha(t, s, owner, "A Queda de Tauron", "")
+	campaign := seedCampanha(t, s, owner, "A Queda de Tauron")
 	if _, err := s.campaignCommands().CreatePlace(context.Background(), masterOf(t, s, campaign), campaign, "Cripta de Thwor", "crypt"); err != nil {
 		t.Fatalf("criar o lugar: %v", err)
 	}

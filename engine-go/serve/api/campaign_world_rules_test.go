@@ -3,8 +3,10 @@ package api
 import (
 	"context"
 	"database/sql"
+	"slices"
 	"testing"
 
+	"t20engine/app/campaign"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
@@ -52,7 +54,7 @@ func TestTheCampaignWorldReachesTheClonedSheetAndNotTheTemplate(t *testing.T) {
 			cloneBefore, before)
 	}
 
-	seedTableRule(t, s, "regra-medalhao", campaignID, sql.NullInt64{}, "Medalhão da mesa",
+	seedTableRule(t, s, campaignID, nil, "Medalhão da mesa",
 		`[{"kind":"item","value":"medalhao-de-prata"}]`, oneLuta)
 
 	if got := lutaOf(t, s, clonedID); got != before+1 {
@@ -88,19 +90,74 @@ func seedFighterWithMedallion(t *testing.T, s *Server, characterID int64) {
 // oneLuta é o efeito de regra que o caso mede: +1 na perícia Luta.
 const oneLuta = `{"kind":"adds","target":{"k":"expertise","name":"Luta"},"amount":1}`
 
-// seedTableRule grava a regra ligada direto na tabela, com o seletor na coluna `characterId`: nula é a mesa
-// inteira, preenchida é aquela ficha.
-func seedTableRule(
-	t *testing.T, s *Server, id string, campaignID int64, characterID sql.NullInt64, name, conditions, effect string,
-) {
+// seedTableRule grava a regra pelo editor do mestre e a liga, como o mestre faria: o comando nasce a regra
+// desligada, e o `FlipTableRule` a liga. `characterID` nulo é a mesa inteira; preenchido, aquela ficha, que tem
+// de estar sentada à mesa. Devolve o id que o comando deu à regra.
+func seedTableRule(t *testing.T, s *Server, campaignID int64, characterID *int64, name, conditions, effect string) string {
 	t.Helper()
-	if _, err := s.pools.Writes.ExecContext(context.Background(),
-		`INSERT INTO campaign_rules (id, campaignId, characterId, name, enabled, conditions, effect, updatedAt)
-		 VALUES (?, ?, ?, ?, 1, ?, ?, ?)`,
-		id, campaignID, characterID, name, conditions, effect, dbvalue.NowISO()); err != nil {
-		t.Fatalf("gravar a regra %q: %v", id, err)
+	ctx := context.Background()
+	when, then, err := engine.ParseTableRule(conditions, effect)
+	if err != nil {
+		t.Fatalf("a regra %q do caso não se lê: %v", name, err)
 	}
-	restartCampaignTimelineOf(t, s, campaignID)
+	gm := masterOf(t, s, campaignID)
+	if _, err := s.campaignCommands().SaveTableRule(ctx, gm, campaignID, campaign.TableRuleDraft{
+		Name: name, CharacterID: characterID, When: when, Effect: then,
+	}); err != nil {
+		t.Fatalf("gravar a regra %q: %v", name, err)
+	}
+	rules, err := s.campaignReads().TableRules(ctx, campaignID)
+	if err != nil || len(rules) == 0 {
+		t.Fatalf("ler a regra %q que acabou de nascer: %d regras, %v", name, len(rules), err)
+	}
+	id := rules[len(rules)-1].ID
+	flipsTableRule(t, s, campaignID, id)
+	return id
+}
+
+// flipsTableRule liga a regra desligada, e desliga a ligada, pelo comando do mestre.
+func flipsTableRule(t *testing.T, s *Server, campaignID int64, id string) {
+	t.Helper()
+	if _, err := s.campaignCommands().FlipTableRule(context.Background(), masterOf(t, s, campaignID), campaignID, id); err != nil {
+		t.Fatalf("virar a regra %q: %v", id, err)
+	}
+}
+
+// rewritesTableRule reescreve a regra pelo editor do mestre: `change` mexe no rascunho que a regra gravada dá.
+func rewritesTableRule(t *testing.T, s *Server, campaignID int64, id string, change func(*campaign.TableRuleDraft)) {
+	t.Helper()
+	ctx := context.Background()
+	rules, err := s.campaignReads().TableRules(ctx, campaignID)
+	if err != nil {
+		t.Fatalf("ler as regras da campanha %d: %v", campaignID, err)
+	}
+	i := slices.IndexFunc(rules, func(rule campaign.StoredTableRule) bool { return rule.ID == id })
+	if i < 0 {
+		t.Fatalf("a regra %q não está na campanha %d", id, campaignID)
+	}
+	stored := rules[i]
+	draft := campaign.TableRuleDraft{
+		ID: id, Name: stored.Name, CharacterID: stored.CharacterID, When: stored.When, Effect: stored.Effect,
+	}
+	change(&draft)
+	if _, err := s.campaignCommands().SaveTableRule(ctx, masterOf(t, s, campaignID), campaignID, draft); err != nil {
+		t.Fatalf("reescrever a regra %q: %v", id, err)
+	}
+}
+
+// flipsEveryTableRule vira toda regra da campanha que está `enabled`, pelo comando do mestre: é desligar todas,
+// ou ligar todas, de uma vez.
+func flipsEveryTableRule(t *testing.T, s *Server, campaignID int64, enabled bool) {
+	t.Helper()
+	rules, err := s.campaignReads().TableRules(context.Background(), campaignID)
+	if err != nil {
+		t.Fatalf("ler as regras da campanha %d: %v", campaignID, err)
+	}
+	for _, rule := range rules {
+		if rule.Enabled == enabled {
+			flipsTableRule(t, s, campaignID, rule.ID)
+		}
+	}
 }
 
 // lutaOf computa a ficha INTEIRA pelo caminho de produção e devolve o total da
@@ -145,10 +202,9 @@ func TestATableRuleScopedToOneHeroDoesNotReachTheOther(t *testing.T) {
 	owner := seedUser(t, s, "mestre@t20.local")
 	guest := seedUser(t, s, "jogadora@t20.local")
 	campaignID := seedCampaign(t, s, owner)
-	openTheTable(t, s, campaignID, "convite-do-caso")
 
 	mine := seatOwnHero(t, s, owner, campaignID, "Herói do mestre", "")
-	theirs := seatOwnHero(t, s, guest, campaignID, "Heroína", "convite-do-caso")
+	theirs := seatOwnHero(t, s, guest, campaignID, "Heroína", inviteOf(t, s, campaignID))
 
 	before, otherBefore := lutaOf(t, s, mine), lutaOf(t, s, theirs)
 	if before != otherBefore {
@@ -156,9 +212,8 @@ func TestATableRuleScopedToOneHeroDoesNotReachTheOther(t *testing.T) {
 			before, otherBefore)
 	}
 
-	seedTableRule(t, s, "regra-mesa", campaignID, sql.NullInt64{}, "Bênção da mesa", `[]`, oneLuta)
-	seedTableRule(t, s, "regra-so-dela", campaignID,
-		sql.NullInt64{Int64: theirs, Valid: true}, "Pacto da Heroína", `[]`, oneLuta)
+	seedTableRule(t, s, campaignID, nil, "Bênção da mesa", `[]`, oneLuta)
+	seedTableRule(t, s, campaignID, &theirs, "Pacto da Heroína", `[]`, oneLuta)
 
 	if got := lutaOf(t, s, theirs); got != before+2 {
 		t.Errorf("a heroína tirou %d e esperava %d: a regra da MESA mais a DELA", got, before+2)
@@ -168,17 +223,6 @@ func TestATableRuleScopedToOneHeroDoesNotReachTheOther(t *testing.T) {
 			"Só a regra da mesa o alcança — a outra tem `characterId` preenchido com a ficha DELA.",
 			got, before+1)
 	}
-}
-
-// openTheTable abre a mesa a quem tem o token: é o que o caminho de produção
-// exige de quem não é o dono.
-func openTheTable(t *testing.T, s *Server, campaignID int64, invite string) {
-	t.Helper()
-	if _, err := s.pools.Writes.ExecContext(context.Background(),
-		`UPDATE campaigns SET inviteToken = ? WHERE id = ?`, invite, campaignID); err != nil {
-		t.Fatalf("abrir a campanha %d com convite: %v", campaignID, err)
-	}
-	restartCampaignTimelineOf(t, s, campaignID)
 }
 
 // seatOwnHero cria o molde e o SENTA à mesa pelo caminho de produção, devolvendo

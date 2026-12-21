@@ -53,7 +53,7 @@ func TestTheJoinCardDoesNotSendWithoutAHero(t *testing.T) {
 func TestTheCampaignSectionIsAnAddress(t *testing.T) {
 	s := newTestServer(t)
 	owner := seedUser(t, s, "dono@t20.local")
-	id := seedCampanha(t, s, owner, "Mesa", "")
+	id := seedCampanha(t, s, owner, "Mesa")
 	doc := parsedPage(t, pedeNaCronica(t, s, owner, http.MethodGet, fmt.Sprintf("/campanhas/%d?tab=membros", id), ""))
 
 	current := elementsWhere(doc, func(n *html.Node) bool { return attr(n, "aria-current") == "page" })
@@ -76,7 +76,7 @@ func TestTheCampaignSectionIsAnAddress(t *testing.T) {
 func TestTheRuleSwitchAnswersWithItselfPatched(t *testing.T) {
 	s := newTestServer(t)
 	owner := seedUser(t, s, "dono@t20.local")
-	id := seedCampanha(t, s, owner, "Mesa", "")
+	id := seedCampanha(t, s, owner, "Mesa")
 	route := fmt.Sprintf("/campanhas/%d/regras/carga", id)
 	switchIn := func(rec *httptest.ResponseRecorder) *html.Node {
 		t.Helper()

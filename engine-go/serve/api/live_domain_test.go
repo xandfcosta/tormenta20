@@ -13,12 +13,11 @@ import (
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 	"t20engine/infra/config"
+	"t20engine/infra/db"
 	"t20engine/infra/db/dbvalue"
+	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/events"
 	"t20engine/infra/journal"
-
-	"t20engine/infra/db"
-	"t20engine/infra/db/sqlcgen"
 )
 
 // newTestServer sobe o servidor de verdade sobre um SQLite descartável já
@@ -112,14 +111,11 @@ func seedUser(t *testing.T, s *Server, email string) int64 {
 
 func seedCampaign(t *testing.T, s *Server, ownerID int64) int64 {
 	t.Helper()
-	c, err := s.fixtureWrites().CreateCampaign(context.Background(), sqlcgen.CreateCampaignParams{
-		Ownerid: ownerID, Name: "Mesa", Createdat: dbvalue.NowISO(), Updatedat: dbvalue.NowISO(),
-	})
+	id, err := s.campaignCommands().Open(context.Background(), ownerID, "Mesa", "")
 	if err != nil {
-		t.Fatalf("seed campaign: %v", err)
+		t.Fatalf("abrir a campanha do mestre %d: %v", ownerID, err)
 	}
-	recordCampaignGenesisOf(t, s, c.ID)
-	return c.ID
+	return id
 }
 
 // masterOf é o mestre da campanha como quem pede: o comando da campanha confere o dono dentro da transação, e o

@@ -43,7 +43,7 @@ func pedeNaCronica(t *testing.T, s *Server, userID int64, method, path, body str
 func TestSessionsComeFromTheNewestToTheOldest(t *testing.T) {
 	s := newTestServer(t)
 	owner := seedUser(t, s, "dono@t20.local")
-	campaign := seedCampanha(t, s, owner, "A Queda de Tauron", "")
+	campaign := seedCampanha(t, s, owner, "A Queda de Tauron")
 	for i := 1; i <= 5; i++ {
 		seedSessao(t, s, campaign, int64(i))
 	}
@@ -77,7 +77,7 @@ func TestTheGmComesFirstInTheCast(t *testing.T) {
 	s := newTestServer(t)
 	owner := seedUser(t, s, "dono@t20.local")
 	playerTurn := seedUser(t, s, "jogador@t20.local")
-	campaign := seedCampanha(t, s, owner, "Mesa", "")
+	campaign := seedCampanha(t, s, owner, "Mesa")
 	player := seedCharacterAtLevel(t, s, playerTurn, "Yrla", "Arcanista", 4, 4, 4)
 	gm := seedCharacterAtLevel(t, s, owner, "Thalen", "Guerreiro", 5, -4, 5)
 	seedMember(t, s, campaign, player)
@@ -104,7 +104,7 @@ func TestAPlayerAskingForConfigFallsBackToTheOverview(t *testing.T) {
 	s := newTestServer(t)
 	owner := seedUser(t, s, "dono@t20.local")
 	visitor := seedUser(t, s, "visitante@t20.local")
-	campaign := seedCampanha(t, s, owner, "Mesa", "")
+	campaign := seedCampanha(t, s, owner, "Mesa")
 	hero := seedCharacterAtLevel(t, s, visitor, "Yrla", "Arcanista", 4, 4, 4)
 	seedMember(t, s, campaign, hero)
 
@@ -126,7 +126,7 @@ func TestTheCampaignActionsBelongToTheGm(t *testing.T) {
 	s := newTestServer(t)
 	owner := seedUser(t, s, "dono@t20.local")
 	visitor := seedUser(t, s, "visitante@t20.local")
-	campaign := seedCampanha(t, s, owner, "Mesa", "")
+	campaign := seedCampanha(t, s, owner, "Mesa")
 	hero := seedCharacterAtLevel(t, s, visitor, "Yrla", "Arcanista", 4, 4, 4)
 	seedMember(t, s, campaign, hero)
 	base := "/campanhas/" + strconv.FormatInt(campaign, 10)
@@ -150,7 +150,7 @@ func TestTheCampaignActionsBelongToTheGm(t *testing.T) {
 func TestTheSignUpRefusalGivesBackTheTypedText(t *testing.T) {
 	s := newTestServer(t)
 	owner := seedUser(t, s, "dono@t20.local")
-	campaign := seedCampanha(t, s, owner, "Nome antigo", "")
+	campaign := seedCampanha(t, s, owner, "Nome antigo")
 	const newDescription = "A caravana parte de Valkaria ao amanhecer."
 
 	form := url.Values{"name": {"   "}, "description": {newDescription}}
@@ -178,7 +178,7 @@ func TestTheSignUpRefusalGivesBackTheTypedText(t *testing.T) {
 func TestTheSwitchTogglesWhatIsInForceAndNotTheOpposite(t *testing.T) {
 	s := newTestServer(t)
 	owner := seedUser(t, s, "dono@t20.local")
-	campaign := seedCampanha(t, s, owner, "Mesa", "")
+	campaign := seedCampanha(t, s, owner, "Mesa")
 	route := "/campanhas/" + strconv.FormatInt(campaign, 10) + "/regras/carga"
 
 	// Nasce EM VIGOR: nenhuma linha no banco significa "a regra vale".
@@ -238,7 +238,7 @@ func TestTheAdminEditsSomeoneElsesCampaignAndAPlayerStillCannot(t *testing.T) {
 	owner := seedUser(t, s, "dono@t20.local")
 	admin := seedUser(t, s, emailDoAdmin)
 	player := seedUser(t, s, "jogador@t20.local")
-	campaign := seedCampanha(t, s, owner, "Mesa", "")
+	campaign := seedCampanha(t, s, owner, "Mesa")
 	hero := seedCharacterAtLevel(t, s, player, "Yrla", "Arcanista", 4, 4, 4)
 	seedMember(t, s, campaign, hero)
 	edit := "/campanhas/" + strconv.FormatInt(campaign, 10) + "/editar"

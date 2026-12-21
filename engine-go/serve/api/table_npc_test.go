@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"strconv"
 	"strings"
@@ -80,24 +81,16 @@ func TestTheCastBelongsToTheCampaignAndNotToTheSession(t *testing.T) {
 func TestTheGmDoesNotReachAnotherCampaignsCast(t *testing.T) {
 	f := newSceneFixture(t)
 	otherCampaign := seedCampaign(t, f.s, f.player)
-	now := "2026-01-01T00:00:00.000Z"
-	foreign, err := f.s.fixtureWrites().CreateCampaignCreature(t.Context(), sqlcgen.CreateCampaignCreatureParams{
-		Campaignid: otherCampaign, Name: "Segredo alheio", Block: `{"nd":1,"tipo":"humanoide","size":"medio","hp":10}`,
-		Createdat: now, Updatedat: now,
-	})
-	if err != nil {
-		t.Fatalf("semear o NPC alheio: %v", err)
-	}
-	restartCampaignTimelineOf(t, f.s, otherCampaign)
+	foreign := seedsNPC(t, f.s, otherCampaign, "Segredo alheio", `{"nd":1,"tipo":"humanoide","size":"medio","hp":10}`)
 
 	body := f.posts(t, f.gm,
-		f.tableUrl()+"/elenco/npc/"+strconv.FormatInt(foreign.ID, 10)+"/apagar", "{}")
+		f.tableUrl()+"/elenco/npc/"+strconv.FormatInt(foreign, 10)+"/apagar", "{}")
 
 	if !strings.Contains(body, "não é desta campanha") {
 		t.Errorf("a recusa não veio: %s", firstRows(body, 5))
 	}
 	// O CONTROLE: recusar DEPOIS de apagar seria pior que não recusar.
-	if _, err := f.s.fixtureWrites().GetCampaignCreature(t.Context(), foreign.ID); err != nil {
+	if _, err := f.s.fixtureWrites().GetCampaignCreature(t.Context(), foreign); err != nil {
 		t.Error("o NPC da outra campanha foi apagado apesar da recusa")
 	}
 }
@@ -148,4 +141,19 @@ func (f sceneFixture) dbCast(t *testing.T) []sqlcgen.CampaignCreature {
 		t.Fatalf("ler o elenco: %v", err)
 	}
 	return rows
+}
+
+// seedsNPC guarda o NPC no elenco da campanha pelo comando do mestre, com o bloco escrito em JSON como o editor o
+// manda; o bloco passa pela mesma validação do editor. Devolve o id que o comando deu a ele.
+func seedsNPC(t *testing.T, s *Server, campaignID int64, name, blockJSON string) int64 {
+	t.Helper()
+	var block creature.Block
+	if err := json.Unmarshal([]byte(blockJSON), &block); err != nil {
+		t.Fatalf("o bloco de %q do caso não se lê: %v", name, err)
+	}
+	id, err := s.campaignCommands().SaveNPC(context.Background(), masterOf(t, s, campaignID), campaignID, name, block)
+	if err != nil {
+		t.Fatalf("guardar o NPC %q: %v", name, err)
+	}
+	return id
 }

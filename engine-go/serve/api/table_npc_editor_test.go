@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"t20engine/domain/creature"
-	"t20engine/infra/db/sqlcgen"
 )
 
 // Os guardas do EDITOR DE BLOCO (ALE-269).
@@ -203,28 +202,19 @@ func TestTheEditorDoesNotReachAnotherCampaignsCast(t *testing.T) {
 	f := newSceneFixture(t)
 	// Um NPC guardado numa campanha VIZINHA do mesmo mestre.
 	neighbor := seedCampaign(t, f.s, f.gm)
-	now := "2026-01-01T00:00:00Z"
-	row, err := f.s.fixtureWrites().CreateCampaignCreature(context.Background(), sqlcgen.CreateCampaignCreatureParams{
-		Campaignid: neighbor, Name: "Vilão da vizinha",
-		Block:     `{` + minimalBlock + `}`,
-		Createdat: now, Updatedat: now,
-	})
-	if err != nil {
-		t.Fatalf("semear o NPC vizinho: %v", err)
-	}
-	restartCampaignTimelineOf(t, f.s, neighbor)
+	row := seedsNPC(t, f.s, neighbor, "Vilão da vizinha", `{`+minimalBlock+`}`)
 
 	response := f.posts(t, f.gm, f.tableUrl()+"/elenco/npc/rascunho/salvar",
-		bodyDraft(`"id":`+strconv.FormatInt(row.ID, 10)+`,"nome":"Sequestrado","conjura":false,"bloco":{`+minimalBlock+`}`))
+		bodyDraft(`"id":`+strconv.FormatInt(row, 10)+`,"nome":"Sequestrado","conjura":false,"bloco":{`+minimalBlock+`}`))
 
 	if !strings.Contains(response, "não é desta campanha") {
 		t.Errorf("o editor aceitou reescrever o elenco da vizinha:\n%s", response)
 	}
-	after, err := f.s.fixtureWrites().GetCampaignCreature(context.Background(), row.ID)
+	after, err := f.s.fixtureWrites().GetCampaignCreature(context.Background(), row)
 	if err != nil {
 		t.Fatalf("reler o NPC vizinho: %v", err)
 	}
-	if after.Name != row.Name {
+	if after.Name != "Vilão da vizinha" {
 		t.Errorf("o NPC da vizinha virou %q", after.Name)
 	}
 }
