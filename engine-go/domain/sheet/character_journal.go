@@ -9,17 +9,40 @@ import (
 	"t20engine/infra/journal"
 )
 
-// recordCharacterFacts grava os fatos que um decisor tirou da ficha. Fora de gesto ela recusa, porque o fato sairia
-// num commit e a ficha em outro.
-//
-// A ficha sem linha do tempo também recusa: toda ficha começa pelo nascimento, pela cópia ou, se é de antes do
-// diário, pela gênese que o boot grava. Uma gênese gravada aqui esconderia a ficha que escapou desses três.
-func recordCharacterFacts(ctx context.Context, q *sqlcgen.Queries, characterID int64, facts ...characterFact) error {
+// recordCharacterFacts grava os fatos que um decisor tirou de `decidedOn`, a ficha refeita sobre a qual ele
+// decidiu: se a linha do tempo andou desde então, ela recusa (`journal.ErrTimelineMoved`). Fora de gesto ela
+// recusa, porque o fato sairia num commit e a ficha em outro.
+func recordCharacterFacts(ctx context.Context, q *sqlcgen.Queries, decidedOn *CharacterState, facts ...characterFact) error {
+	return sheetRecorder.Record(ctx, q, decidedOn, asJournalFacts(facts)...)
+}
+
+// recordCharacterFactsWithoutReading grava o fato que não depende do que a ficha tem — o item novo, a montaria, a
+// forma —, sem conferir posição. A ficha sem linha do tempo recusa: toda ficha começa pelo nascimento, pela cópia
+// ou, se é de antes do diário, pela gênese que o boot grava, e uma gênese gravada aqui esconderia a que escapou.
+func recordCharacterFactsWithoutReading(
+	ctx context.Context, q *sqlcgen.Queries, characterID int64, facts ...characterFact,
+) error {
+	return sheetRecorder.RecordWithoutReading(ctx, q, characterID, asJournalFacts(facts)...)
+}
+
+// recordOnTheCommandSheet grava o que o CHAMADOR decidiu sobre a ficha refeita no mesmo comando — o nível que sai,
+// a troca planejada —, sobre a ficha que o comando guarda: é ela que o chamador leu.
+func recordOnTheCommandSheet(
+	ctx context.Context, q *sqlcgen.Queries, characterID int64, facts ...characterFact,
+) error {
+	state, err := sheetRecorder.Load(ctx, q, characterID)
+	if err != nil {
+		return err
+	}
+	return recordCharacterFacts(ctx, q, state, facts...)
+}
+
+func asJournalFacts(facts []characterFact) []journal.Fact {
 	recorded := make([]journal.Fact, len(facts))
 	for i, fact := range facts {
 		recorded[i] = fact
 	}
-	return sheetRecorder.Record(ctx, q, characterID, recorded...)
+	return recorded
 }
 
 // RecordBirth grava o nascimento da ficha: o gesto que a criou já escreveu as tabelas, e o fato leva a ficha
@@ -52,7 +75,7 @@ func RecordMigration(ctx context.Context, q *sqlcgen.Queries, characterID int64)
 	if err != nil {
 		return err
 	}
-	return sheetRecorder.Record(ctx, q, characterID, CharacterMigrated{Rows: rows})
+	return sheetRecorder.RecordWithoutReading(ctx, q, characterID, CharacterMigrated{Rows: rows})
 }
 
 // RecordCopy grava a cópia da ficha que entrou na campanha, como o RecordBirth grava o nascimento.

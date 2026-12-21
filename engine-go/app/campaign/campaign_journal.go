@@ -9,15 +9,28 @@ import (
 	"t20engine/infra/journal"
 )
 
-// recordCampaignFacts grava os fatos que um comando decidiu sobre a campanha. Fora de comando ela recusa, porque o
-// fato sairia num commit e a projeção em outro; e a campanha sem linha do tempo também, porque toda campanha começa
-// ao abrir ou, se é de antes do diário, na gênese do boot.
-func recordCampaignFacts(ctx context.Context, q *sqlcgen.Queries, campaignID int64, facts ...campaignFact) error {
+// recordCampaignFacts grava os fatos que um comando decidiu sobre `decidedOn`, a campanha refeita: se a linha do
+// tempo andou desde então, ela recusa (`journal.ErrTimelineMoved`), e o `decideOnCampaign` decide de novo. Fora de
+// comando ela recusa, porque o fato sairia num commit e a projeção em outro.
+func recordCampaignFacts(ctx context.Context, q *sqlcgen.Queries, decidedOn *CampaignState, facts ...campaignFact) error {
+	return campaignRecorder.Record(ctx, q, decidedOn, asJournalFacts(facts)...)
+}
+
+// recordCampaignFactsWithoutReading grava o fato que não depende do que a campanha tem — a passagem de campanhas
+// de quem sai —, sem conferir posição. A campanha sem linha do tempo recusa, porque toda campanha começa ao abrir
+// ou, se é de antes do diário, na gênese do boot.
+func recordCampaignFactsWithoutReading(
+	ctx context.Context, q *sqlcgen.Queries, campaignID int64, facts ...campaignFact,
+) error {
+	return campaignRecorder.RecordWithoutReading(ctx, q, campaignID, asJournalFacts(facts)...)
+}
+
+func asJournalFacts(facts []campaignFact) []journal.Fact {
 	recorded := make([]journal.Fact, len(facts))
 	for i, fact := range facts {
 		recorded[i] = fact
 	}
-	return campaignRecorder.Record(ctx, q, campaignID, recorded...)
+	return recorded
 }
 
 // RecordMissingGeneses grava a gênese de toda campanha que ainda não tem linha do tempo — as de antes do diário —,

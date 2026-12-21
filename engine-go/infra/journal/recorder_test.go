@@ -3,6 +3,7 @@ package journal
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -13,7 +14,10 @@ import (
 // O REGISTRO sobre um estado de brinquedo: um contador que começa num valor, soma, e se retrata inteiro. O que se
 // prova aqui é o que o registro faz por QUALQUER dona — a ficha e a campanha têm as linhas do tempo de ouro delas.
 
-type tally struct{ Total int }
+type tally struct {
+	Total int
+	Seen
+}
 
 type tallyStarted struct{ Total int }
 
@@ -122,6 +126,28 @@ func (b *tallyBench) start(t *testing.T, total int) {
 	}
 }
 
+// add soma `n` num comando que decide sobre o contador refeito dentro dele.
+func (b *tallyBench) add(t *testing.T, n int) error {
+	t.Helper()
+	return b.do(t, func(ctx context.Context, q *sqlcgen.Queries) error {
+		state, err := b.recorder.Load(ctx, q, tallyOwner)
+		if err != nil {
+			return err
+		}
+		return b.recorder.Record(ctx, q, state, tallyAdded{N: n})
+	})
+}
+
+// decided é o contador refeito FORA de comando, como o comando que decide antes da transação o refaz (ADR 0014).
+func (b *tallyBench) decided(t *testing.T) *tally {
+	t.Helper()
+	state, err := b.recorder.Load(t.Context(), b.gestureTx.Queries(t.Context()), tallyOwner)
+	if err != nil {
+		t.Fatalf("refazer o contador fora de comando: %v", err)
+	}
+	return state
+}
+
 func (b *tallyBench) kinds(t *testing.T) []string {
 	t.Helper()
 	recorded, err := TimelineOf(t.Context(), b.gestureTx.Queries(t.Context()), CampaignTimeline(tallyOwner))
@@ -141,7 +167,7 @@ func TestTheRecorderStartsOnlyAnEmptyTimelineAndRefusesFactsBeforeIt(t *testing.
 	bench := newTallyBench(t)
 
 	err := bench.do(t, func(ctx context.Context, q *sqlcgen.Queries) error {
-		return bench.recorder.Record(ctx, q, tallyOwner, tallyAdded{N: 1})
+		return bench.recorder.RecordWithoutReading(ctx, q, tallyOwner, tallyAdded{N: 1})
 	})
 	if err == nil || !strings.Contains(err.Error(), "não tem linha do tempo") {
 		t.Errorf("o fato antes do começo foi gravado (erro %v)", err)
@@ -165,7 +191,7 @@ func TestTheRecorderRefusesToRecordOutsideACommand(t *testing.T) {
 	bench.start(t, 10)
 
 	ctx := t.Context()
-	err := bench.recorder.Record(ctx, bench.gestureTx.Queries(ctx), tallyOwner, tallyAdded{N: 1})
+	err := bench.recorder.RecordWithoutReading(ctx, bench.gestureTx.Queries(ctx), tallyOwner, tallyAdded{N: 1})
 	if err == nil || !strings.Contains(err.Error(), "pede um comando aberto") {
 		t.Errorf("gravou fora de comando (erro %v)", err)
 	}
@@ -182,7 +208,7 @@ func TestTheRecorderKeepsTheRebuiltStateInStepWithinACommand(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if err := bench.recorder.Record(ctx, q, tallyOwner, tallyAdded{N: 5}, tallyAdded{N: 2}); err != nil {
+		if err := bench.recorder.Record(ctx, q, first, tallyAdded{N: 5}, tallyAdded{N: 2}); err != nil {
 			return err
 		}
 		decodedBefore := bench.decoded
@@ -212,9 +238,7 @@ func TestTheRecorderTakesAPortraitEveryFiftyFactsAndRebuildsFromIt(t *testing.T)
 	bench := newTallyBench(t)
 	bench.start(t, 10)
 	for range 60 {
-		if err := bench.do(t, func(ctx context.Context, q *sqlcgen.Queries) error {
-			return bench.recorder.Record(ctx, q, tallyOwner, tallyAdded{N: 1})
-		}); err != nil {
+		if err := bench.add(t, 1); err != nil {
 			t.Fatalf("somar: %v", err)
 		}
 	}
@@ -247,5 +271,141 @@ func TestTheRecorderTakesAPortraitEveryFiftyFactsAndRebuildsFromIt(t *testing.T)
 	}
 	if want := len(kinds) - 50; bench.decoded != want {
 		t.Errorf("refazer decodificou %d fatos; want %d, do retrato em diante", bench.decoded, want)
+	}
+}
+
+// A GRAVAÇÃO CONFERE A POSIÇÃO VISTA: o comando que decidiu sobre o contador na posição 1 e chega para gravar com a
+// linha na 2 decidiu sobre um contador que não existe mais. O registro recusa, e nada do que ele decidiu é gravado.
+func TestTheRecorderRefusesWhenTheTimelineMovedSinceTheDecision(t *testing.T) {
+	bench := newTallyBench(t)
+	bench.start(t, 10)
+	stale := bench.decided(t)
+	if err := bench.add(t, 1); err != nil {
+		t.Fatalf("a outra aba somar: %v", err)
+	}
+
+	err := bench.do(t, func(ctx context.Context, q *sqlcgen.Queries) error {
+		return bench.recorder.Record(ctx, q, stale, tallyAdded{N: 5})
+	})
+	if !errors.Is(err, ErrTimelineMoved) {
+		t.Fatalf("gravar sobre a decisão velha devolveu %v; want ErrTimelineMoved", err)
+	}
+	if got := strings.Join(bench.kinds(t), ","); got != "tally-started,tally-added" {
+		t.Errorf("a linha do tempo é %q; want o começo e a soma da outra aba, sem a decisão velha", got)
+	}
+	if got := strings.Join(bench.projected, ","); got != "tally-added" {
+		t.Errorf("a projeção recebeu %q; want só a soma da outra aba", got)
+	}
+}
+
+// A DECISÃO TOMADA FORA DO COMANDO GRAVA MAIS DE UMA VEZ nele: a segunda gravação não é a linha andando, é a
+// mesma decisão seguindo, e o resto do comando decide sobre o estado que ela já tem.
+func TestTheDecisionTakenBeforeTheCommandRecordsTwiceAndStaysInStep(t *testing.T) {
+	bench := newTallyBench(t)
+	bench.start(t, 10)
+	state := bench.decided(t)
+
+	err := bench.do(t, func(ctx context.Context, q *sqlcgen.Queries) error {
+		if err := bench.recorder.Record(ctx, q, state, tallyAdded{N: 5}); err != nil {
+			return err
+		}
+		if err := bench.recorder.Record(ctx, q, state, tallyAdded{N: 2}); err != nil {
+			return err
+		}
+		again, err := bench.recorder.Load(ctx, q, tallyOwner)
+		if err != nil {
+			return err
+		}
+		if again != state || again.Total != 17 {
+			t.Errorf("o resto do comando viu %+v (o mesmo estado: %v); want o da decisão, com 17", again, again == state)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("o comando falhou: %v", err)
+	}
+}
+
+// O ESTADO QUE NÃO VEIO DO REGISTRO NÃO GRAVA: sem ter sido refeito, ele não diz posição nenhuma, e o "visto na
+// posição 0" passaria por uma linha do tempo vazia.
+func TestTheRecorderRefusesAStateItDidNotRebuild(t *testing.T) {
+	bench := newTallyBench(t)
+	bench.start(t, 10)
+
+	err := bench.do(t, func(ctx context.Context, q *sqlcgen.Queries) error {
+		return bench.recorder.Record(ctx, q, &tally{}, tallyAdded{N: 1})
+	})
+	if err == nil || !strings.Contains(err.Error(), "não foi refeito") {
+		t.Errorf("gravou sobre um estado que o registro não refez (erro %v)", err)
+	}
+}
+
+// A REPETIÇÃO REFAZ E DECIDE DE NOVO: a primeira tentativa perde para a outra aba, e a segunda decide sobre o
+// contador que já tem a soma dela. A tentativa que perde sempre desiste depois de `MovedTimelineAttempts`.
+func TestRetryWhenTimelineMovedDecidesAgainOnTheNewState(t *testing.T) {
+	bench := newTallyBench(t)
+	bench.start(t, 10)
+
+	attempts := 0
+	err := RetryWhenTimelineMoved(func() error {
+		attempts++
+		state := bench.decided(t)
+		if attempts == 1 {
+			if err := bench.add(t, 1); err != nil {
+				t.Fatalf("a outra aba somar: %v", err)
+			}
+		}
+		decision := tallyAdded{N: 100 - state.Total}
+		return bench.do(t, func(ctx context.Context, q *sqlcgen.Queries) error {
+			return bench.recorder.Record(ctx, q, state, decision)
+		})
+	})
+	if err != nil || attempts != 2 {
+		t.Fatalf("a repetição devolveu %v em %d tentativas; want sucesso na segunda", err, attempts)
+	}
+	if total := bench.decided(t).Total; total != 100 {
+		t.Errorf("o contador ficou em %d; want 100, decidido sobre o 11 da outra aba", total)
+	}
+
+	attempts = 0
+	err = RetryWhenTimelineMoved(func() error {
+		attempts++
+		return fmt.Errorf("a aba perdeu: %w", ErrTimelineMoved)
+	})
+	if !errors.Is(err, ErrTimelineMoved) || attempts != MovedTimelineAttempts {
+		t.Errorf("a tentativa que sempre perde devolveu %v em %d tentativas; want ErrTimelineMoved em %d",
+			err, attempts, MovedTimelineAttempts)
+	}
+}
+
+// O COMANDO QUE NÃO GRAVA FATO CONFERE A POSIÇÃO DO MESMO JEITO: apagar a campanha decide sobre ela, mas o que ele
+// escreve não é um fato da linha do tempo. A conferência sem gravar recusa a decisão velha, aceita a de agora, e
+// não escreve nada nas duas.
+func TestConfirmingWithoutRecordingRefusesTheDecisionTheTimelineLeftBehind(t *testing.T) {
+	bench := newTallyBench(t)
+	bench.start(t, 10)
+	stale := bench.decided(t)
+	if err := bench.add(t, 1); err != nil {
+		t.Fatalf("a outra aba somar: %v", err)
+	}
+
+	err := bench.do(t, func(ctx context.Context, q *sqlcgen.Queries) error {
+		return bench.recorder.ConfirmUnmoved(ctx, q, stale)
+	})
+	if !errors.Is(err, ErrTimelineMoved) {
+		t.Errorf("conferir a decisão velha devolveu %v; want ErrTimelineMoved", err)
+	}
+	fresh := bench.decided(t)
+	if err := bench.do(t, func(ctx context.Context, q *sqlcgen.Queries) error {
+		return bench.recorder.ConfirmUnmoved(ctx, q, fresh)
+	}); err != nil {
+		t.Errorf("conferir a decisão de agora devolveu %v; want nil", err)
+	}
+	if got := strings.Join(bench.kinds(t), ","); got != "tally-started,tally-added" {
+		t.Errorf("a linha do tempo é %q; want só o começo e a soma da outra aba — conferir não grava", got)
+	}
+	ctx := t.Context()
+	if err := bench.recorder.ConfirmUnmoved(ctx, bench.gestureTx.Queries(ctx), fresh); err == nil {
+		t.Error("conferir fora de comando passou; want recusa — fora da transação a linha pode andar logo depois")
 	}
 }

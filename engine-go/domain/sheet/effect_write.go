@@ -62,7 +62,7 @@ func applyEffect(
 	if err != nil {
 		return EffectDTO{}, err
 	}
-	if err := recordCharacterFacts(ctx, q, state.ID, applied); err != nil {
+	if err := recordCharacterFacts(ctx, q, state, applied); err != nil {
 		return EffectDTO{}, err
 	}
 	row = applied.Effect
@@ -79,7 +79,7 @@ func RecordEffect(ctx context.Context, q *sqlcgen.Queries, characterID int64, ap
 	if err != nil {
 		return EffectRow{}, err
 	}
-	return applied.Effect, recordCharacterFacts(ctx, q, characterID, applied)
+	return applied.Effect, recordCharacterFactsWithoutReading(ctx, q, characterID, applied)
 }
 
 // completeEffect dá ao efeito novo o id e a hora que ele ainda não tem.
@@ -112,7 +112,7 @@ func SetEffectCharges(ctx context.Context, q *sqlcgen.Queries, characterID, effe
 		return fmt.Errorf("o efeito %d não está na ficha %d, e as cargas dele não se gravam por ela", effectID,
 			characterID)
 	}
-	return recordCharacterFacts(ctx, q, state.ID, EffectChargesSet{EffectID: effectID, Remaining: remaining})
+	return recordCharacterFacts(ctx, q, state, EffectChargesSet{EffectID: effectID, Remaining: remaining})
 }
 
 // EndEffects tira os efeitos da ficha. A montaria chamada por um deles vai junto, e o desmontar vira fato antes.
@@ -211,13 +211,13 @@ func endingEffects(ctx context.Context, q *sqlcgen.Queries, state *CharacterStat
 	if len(riding) > 0 && riding[0].Presenceeffectid.Valid && slices.Contains(ids, riding[0].Presenceeffectid.Int64) {
 		facts = []characterFact{Dismounted{}, gone}
 	}
-	return recordCharacterFacts(ctx, q, state.ID, facts...)
+	return recordCharacterFacts(ctx, q, state, facts...)
 }
 
 // Mount põe o personagem no parceiro; `presence` é o efeito que mantém a montaria chamada, nil na que está
 // sempre lá.
 func Mount(ctx context.Context, q *sqlcgen.Queries, characterID int64, partner string, presence *int64) error {
-	return recordCharacterFacts(ctx, q, characterID, Mounted{Partner: partner, PresenceEffectID: presence})
+	return recordCharacterFactsWithoutReading(ctx, q, characterID, Mounted{Partner: partner, PresenceEffectID: presence})
 }
 
 // Dismount põe o personagem a pé. A pé, não há o que desfazer, e não há fato.
@@ -230,5 +230,5 @@ func Dismount(ctx context.Context, q *sqlcgen.Queries, characterID int64) error 
 	if err != nil || len(riding) == 0 {
 		return err
 	}
-	return recordCharacterFacts(ctx, q, state.ID, Dismounted{})
+	return recordCharacterFacts(ctx, q, state, Dismounted{})
 }

@@ -50,11 +50,12 @@ var (
 // ÓRFÃ, e a deduplicação passaria a responder "já está na mesa" para sempre, sem membro nenhum que se pudesse
 // remover (ALE-156).
 //
-// As travas vêm ANTES da transação, que só grava (ADR 0014). O pedido simultâneo do mesmo herói passa por elas
-// junto com o primeiro, e quem o recusa é o índice único da cópia (`idx_characters_one_copy_per_campaign`): o
-// segundo INSERT falha, e a falha vira `ErrHeroAlreadyThere`. Dois heróis DIFERENTES da mesma pessoa, sentados ao
-// mesmo tempo, passariam os dois — nenhum índice diz "um herói por pessoa" sem juntar duas tabelas, e é o risco
-// que a decisão aceitou.
+// As travas vêm ANTES da transação, que só grava (ADR 0014), e o pedido simultâneo passa por elas junto com o
+// primeiro. O do mesmo herói, quem recusa é o índice único da cópia (`idx_characters_one_copy_per_campaign`): o
+// segundo INSERT falha, e a falha vira `ErrHeroAlreadyThere`. O de OUTRO herói da mesma pessoa — "um herói por
+// pessoa" junta duas tabelas, e nenhum índice o diz — chega à gravação com a linha do tempo da campanha andada
+// pelo `CharacterSeated` do primeiro, e decide de novo: na segunda vez, a trava responde `ErrAlreadyHasHero`
+// (ADR 0015).
 //
 // A ORDEM importa: campanha, depois convite, depois personagem. Checar o
 // personagem antes do convite diria a um estranho se um id de personagem existe
@@ -67,64 +68,70 @@ var (
 func (cmds Commands) Seat(
 	ctx context.Context, requester, campaignID, heroID int64, invite string,
 ) error {
-	if err := cmds.seatingRefusal(ctx, requester, campaignID, heroID, invite); err != nil {
-		return err
-	}
 	var copyID int64
-	err := cmds.gestureTx.Do(ctx, "sentar à mesa", func(ctx context.Context) error {
-		q := cmds.gestureTx.Queries(ctx)
-		conn := cmds.gestureTx.Conn(ctx)
-		var err error
-		if copyID, err = cloneCharacterTx(ctx, conn, heroID, campaignID); db.IsUniqueViolation(err) {
-			return ErrHeroAlreadyThere
-		} else if err != nil {
-			return err
-		}
-		if err := sheet.RecordCopy(ctx, q, copyID); err != nil {
-			return err
-		}
-		memberID, err := db.CampaignRows.NextID(ctx, conn, "campaign_members")
+	err := journal.RetryWhenTimelineMoved(func() error {
+		campaign, err := cmds.seatingRefusal(ctx, requester, campaignID, heroID, invite)
 		if err != nil {
 			return err
 		}
-		return recordCampaignFacts(ctx, q, campaignID, CharacterSeated{ID: memberID, CharacterID: copyID})
+		return cmds.gestureTx.Do(ctx, "sentar à mesa", func(ctx context.Context) error {
+			q := cmds.gestureTx.Queries(ctx)
+			conn := cmds.gestureTx.Conn(ctx)
+			var err error
+			if copyID, err = cloneCharacterTx(ctx, conn, heroID, campaignID); db.IsUniqueViolation(err) {
+				return ErrHeroAlreadyThere
+			} else if err != nil {
+				return err
+			}
+			if err := sheet.RecordCopy(ctx, q, copyID); err != nil {
+				return err
+			}
+			memberID, err := db.CampaignRows.NextID(ctx, conn, "campaign_members")
+			if err != nil {
+				return err
+			}
+			return recordCampaignFacts(ctx, q, campaign, CharacterSeated{ID: memberID, CharacterID: copyID})
+		})
 	})
-	if err != nil {
+	if err = refusedWhenItKeptMoving(campaignID, err); err != nil {
 		return err
 	}
 	journal.AfterCommit(ctx, func() { cmds.bus.Publish(events.MemberSeated{CampaignID: campaignID, CharacterID: copyID}) })
 	return nil
 }
 
-// seatingRefusal são as travas de sentar, lidas antes da transação, na ordem que o `Seat` explica.
-func (cmds Commands) seatingRefusal(ctx context.Context, requester, campaignID, heroID int64, invite string) error {
+// seatingRefusal são as travas de sentar, lidas antes da transação, na ordem que o `Seat` explica. Devolve a
+// campanha refeita sobre a qual elas decidiram, para a gravação conferir que ela não andou.
+func (cmds Commands) seatingRefusal(
+	ctx context.Context, requester, campaignID, heroID int64, invite string,
+) (*CampaignState, error) {
 	q := cmds.gestureTx.Queries(ctx)
 	if _, err := q.GetCampaign(ctx, campaignID); errors.Is(err, sql.ErrNoRows) {
-		return ErrNoSuchCampaign
+		return nil, ErrNoSuchCampaign
 	} else if err != nil {
-		return fmt.Errorf("carregar a campanha %d: %w", campaignID, err)
+		return nil, fmt.Errorf("carregar a campanha %d: %w", campaignID, err)
 	}
 	state, err := campaignRecorder.Load(ctx, q, campaignID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	c, err := state.campaign()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	// O dono entra sem convite; qualquer outra pessoa precisa do token EXATO.
 	if c.Ownerid != requester {
 		if !c.Invitetoken.Valid || invite == "" || invite != c.Invitetoken.String {
-			return ErrNeedsInvite
+			return nil, ErrNeedsInvite
 		}
 	}
 
 	owner, err := q.GetCharacterOwner(ctx, heroID)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && owner != requester) {
-		return ErrNotYourHero
+		return nil, ErrNotYourHero
 	}
 	if err != nil {
-		return fmt.Errorf("ler o dono do personagem %d: %w", heroID, err)
+		return nil, fmt.Errorf("ler o dono do personagem %d: %w", heroID, err)
 	}
 
 	// AS DUAS TRAVAS ABAIXO JÁ FALHARAM ABERTAS uma vez: o erro era descartado
@@ -133,10 +140,10 @@ func (cmds Commands) seatingRefusal(ctx context.Context, requester, campaignID, 
 	// NEGA.
 	hasHero, err := q.HasPlayerPc(ctx, sqlcgen.HasPlayerPcParams{Campaignid: campaignID, Ownerid: requester})
 	if err != nil {
-		return fmt.Errorf("conferir se %d já tem herói na campanha %d: %w", requester, campaignID, err)
+		return nil, fmt.Errorf("conferir se %d já tem herói na campanha %d: %w", requester, campaignID, err)
 	}
 	if hasHero {
-		return ErrAlreadyHasHero
+		return nil, ErrAlreadyHasHero
 	}
 
 	// Modelo de INSTANTÂNEO: o personagem do elenco é um molde, e a mesa guarda
@@ -144,12 +151,12 @@ func (cmds Commands) seatingRefusal(ctx context.Context, requester, campaignID, 
 	// não por participação do molde — o molde nunca é membro.
 	hasCopy, err := cmds.hasCopyOf(ctx, cmds.gestureTx.Conn(ctx), heroID, campaignID)
 	if err != nil {
-		return fmt.Errorf("conferir a cópia de %d na campanha %d: %w", heroID, campaignID, err)
+		return nil, fmt.Errorf("conferir a cópia de %d na campanha %d: %w", heroID, campaignID, err)
 	}
 	if hasCopy {
-		return ErrHeroAlreadyThere
+		return nil, ErrHeroAlreadyThere
 	}
-	return nil
+	return state, nil
 }
 
 // hasCopyOf diz se este molde já foi copiado para esta mesa.

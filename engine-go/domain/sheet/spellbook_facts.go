@@ -69,7 +69,7 @@ func LearnSpell(ctx context.Context, q *sqlcgen.Queries, characterID int64, cata
 	if err != nil {
 		return 0, err
 	}
-	return next, recordCharacterFacts(ctx, q, state.ID, SpellLearned{SpellID: next, CatalogID: catalogID, LearnedAt: dbvalue.NowISO()})
+	return next, recordCharacterFacts(ctx, q, state, SpellLearned{SpellID: next, CatalogID: catalogID, LearnedAt: dbvalue.NowISO()})
 }
 
 // ForgetSpell tira a magia `catalogID` do grimório. A que não está lá não tem o que esquecer.
@@ -82,12 +82,12 @@ func ForgetSpell(ctx context.Context, q *sqlcgen.Queries, characterID int64, cat
 	if err != nil || known == 0 {
 		return err
 	}
-	return recordCharacterFacts(ctx, q, state.ID, SpellForgotten{SpellID: known})
+	return recordCharacterFacts(ctx, q, state, SpellForgotten{SpellID: known})
 }
 
 // SetSpellMemorized grava a magia `spellID` do grimório como memorizada, ou não.
 func SetSpellMemorized(ctx context.Context, q *sqlcgen.Queries, characterID, spellID int64, memorized bool) error {
-	return recordCharacterFacts(ctx, q, characterID, SpellMemorized{SpellID: spellID, Memorized: memorized})
+	return recordCharacterFactsWithoutReading(ctx, q, characterID, SpellMemorized{SpellID: spellID, Memorized: memorized})
 }
 
 // knownSpellID é o id da magia no grimório, e zero quando ela não está lá.

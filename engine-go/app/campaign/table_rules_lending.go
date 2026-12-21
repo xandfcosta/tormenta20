@@ -41,13 +41,14 @@ func (cmds Commands) stampSheets(ctx context.Context, sheets []int64) error {
 	return nil
 }
 
-// recordAndStamp grava os fatos da campanha e carimba as fichas da mesa num commit só, e publica o evento depois
-// dele. É a transação inteira dos comandos de regra: o que decide veio antes.
+// recordAndStamp grava os fatos decididos sobre a campanha refeita e carimba as fichas da mesa num commit só, e
+// publica o evento depois dele. É a transação inteira dos comandos de regra: o que decide veio antes.
 func (cmds Commands) recordAndStamp(
-	ctx context.Context, which string, campaignID int64, sheets []int64, changed events.Event, facts ...campaignFact,
+	ctx context.Context, which string, campaign *CampaignState, sheets []int64, changed events.Event,
+	facts ...campaignFact,
 ) error {
 	err := cmds.gestureTx.Do(ctx, which, func(ctx context.Context) error {
-		if err := recordCampaignFacts(ctx, cmds.gestureTx.Queries(ctx), campaignID, facts...); err != nil {
+		if err := recordCampaignFacts(ctx, cmds.gestureTx.Queries(ctx), campaign, facts...); err != nil {
 			return err
 		}
 		return cmds.stampSheets(ctx, sheets)

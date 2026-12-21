@@ -1,6 +1,6 @@
 # 0014 — A transação só grava: conferir, validar e decidir vêm antes dela
 
-- **Status:** Aceita
+- **Status:** Aceita; o risco de decidir sobre estado velho foi fechado pela [0015](0015-a-gravacao-confere-a-posicao-vista.md)
 - **Data:** 2026-12-19
 
 ## Contexto
@@ -51,13 +51,12 @@ mesmo pacote.
 
 ## Consequências
 
-- **Risco aceito: decidir sobre estado velho.** Dois pedidos simultâneos
-  decidem sobre o mesmo estado. Pode haver dois lugares com o mesmo nome, ou
-  dois heróis DIFERENTES da mesma pessoa sentados na mesa em duas abas, porque
-  "um herói por pessoa" junta duas tabelas e nenhum índice o diz. Também a
-  campanha passada a outro dono entre a trava e a gravação ainda grava em nome
-  do dono antigo. Onde o risco não é aceitável, ele se fecha na escrita (item
-  3), e não voltando a ler dentro da transação.
+- **Decidir sobre estado velho** era o risco aceito aqui: dois pedidos
+  simultâneos decidem sobre o mesmo estado. A gravação que confere a posição
+  vista, e o comando que perde e decide de novo, o fecharam
+  ([0015](0015-a-gravacao-confere-a-posicao-vista.md)). Onde a corrida não
+  passa por uma linha do tempo, ela se fecha na escrita (item 3), e não
+  voltando a ler dentro da transação.
 - **A regra que volta devolve o poder.** Desligar e religar a regra traz o
   poder escolhido de volta, sem o jogador escolher de novo.
 - **A ficha antiga deixa de somar o poder de outro deus.** Esse é o poder que
