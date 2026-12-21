@@ -35,7 +35,7 @@ var (
 // não alcança o `serve/web`.
 //
 // O ID É A IDENTIDADE, e não uma flag declarada ou derivada dos modificadores:
-// ela fica gravada no recibo, no situacional, no silêncio do mestre e nos fatos,
+// ela fica gravada no recibo, no situacional e nos fatos,
 // e um segundo nome podia mudar calado e deixá-los órfãos. O modificador que
 // vale na postura pergunta pelo ID dela, e o `TestEveryStanceModifierAsksForItsStanceID`
 // cobra.

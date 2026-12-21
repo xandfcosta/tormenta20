@@ -2,14 +2,12 @@ package api
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
 	"net/http"
 	"slices"
 	"strings"
 	"testing"
 
-	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 )
@@ -205,21 +203,6 @@ func itemSheetOfBag(t *testing.T, f sceneFixture, id, item int64) string {
 	}
 	end := strings.Index(page[start:], "</dialog>")
 	return page[start : start+end]
-}
-
-// O silêncio do mestre segue valendo no item vestido pela regra: o endereço do bônus é o mesmo.
-func TestTheWieldedRuleKeepsTheGMsSilence(t *testing.T) {
-	f, id := fighterFixture(t)
-	inCampaign(t, f, id)
-	itemSemeia(t, f, id, "cajado-arcano", "Cajado arcano", "vested")
-	before := pmLimitOf(t, f, id)
-	staff := book.ItemByID("cajado-arcano")
-	at := slices.IndexFunc(staff.Modifiers, func(m engine.Modifier) bool { return m.Target.K == "pmLimit" })
-	seedCampaignSilence(t, f.s, f.campaignID, sql.NullInt64{}, engine.TermID("cajado-arcano", staff.Modifiers[at]))
-	seedsRule(t, f, "Cajado na cintura", `[{"kind":"item","value":"cajado-arcano"}]`, wieldedMedallion)
-	if got := pmLimitOf(t, f, id); got != before {
-		t.Errorf("o mestre calou o bônus do cajado, e vestido pela regra ele voltou: de %d a %d", before, got)
-	}
 }
 
 // A regra só aceita as condições que o efeito dela cumpre.

@@ -274,8 +274,8 @@ não uma segunda passada sobre o resultado; a lista dos que ele pode ligar volta
 junto, acesos e apagados. Havia três respostas com fontes diferentes, e a que
 não via a Forma Selvagem mandou a manobra da Mesa sem o tamanho da forma.
 
-**O estado do CORPO é coletor**, depois do silêncio da mesa: as mãos ocupadas,
-as patas armadas e a forma não são item nem poder que a mesa cale. A flag das
+**O estado do CORPO é coletor**, o último: as mãos ocupadas, as patas armadas e
+a forma não são item nem poder, e sim o que o personagem faz com o corpo agora. A flag das
 mãos está nas `bodyStateFlags`: ela cala o NÚMERO do Estilo de Uma Arma e não o
 interruptor, que fica na tela com o aviso. As outras guardas (`Unless`,
 `Requires`) escolhem a variante de um interruptor e tiram o termo da oferta.

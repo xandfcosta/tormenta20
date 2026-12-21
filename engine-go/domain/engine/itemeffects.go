@@ -301,9 +301,8 @@ type AggregatedStat struct {
 }
 
 type ConditionalEffect struct {
-	// Term é o ENDEREÇO deste condicional — o mesmo `engine.TermID` que o
-	// silêncio da mesa usa. É por ele que o opt-in do jogador casa de volta com o
-	// modificador que o gerou.
+	// Term é o ENDEREÇO deste condicional (`engine.TermID`). É por ele que o
+	// opt-in do jogador casa de volta com o modificador que o gerou.
 	//
 	// Ele nasce AQUI e não é recalculado depois, porque a `Condition` e a `Scale`
 	// do modificador se PERDEM nesta conversão: a partir de um

@@ -279,9 +279,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.listCampaignCreaturesStmt, err = db.PrepareContext(ctx, listCampaignCreatures); err != nil {
 		return nil, fmt.Errorf("error preparing query ListCampaignCreatures: %w", err)
 	}
-	if q.listCampaignGrantsStmt, err = db.PrepareContext(ctx, listCampaignGrants); err != nil {
-		return nil, fmt.Errorf("error preparing query ListCampaignGrants: %w", err)
-	}
 	if q.listCampaignIDsOwnedByStmt, err = db.PrepareContext(ctx, listCampaignIDsOwnedBy); err != nil {
 		return nil, fmt.Errorf("error preparing query ListCampaignIDsOwnedBy: %w", err)
 	}
@@ -291,9 +288,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.listCampaignImprovementsStmt, err = db.PrepareContext(ctx, listCampaignImprovements); err != nil {
 		return nil, fmt.Errorf("error preparing query ListCampaignImprovements: %w", err)
 	}
-	if q.listCampaignItemPatchesStmt, err = db.PrepareContext(ctx, listCampaignItemPatches); err != nil {
-		return nil, fmt.Errorf("error preparing query ListCampaignItemPatches: %w", err)
-	}
 	if q.listCampaignItemsWithImprovementsStmt, err = db.PrepareContext(ctx, listCampaignItemsWithImprovements); err != nil {
 		return nil, fmt.Errorf("error preparing query ListCampaignItemsWithImprovements: %w", err)
 	}
@@ -302,9 +296,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.listCampaignRulesStmt, err = db.PrepareContext(ctx, listCampaignRules); err != nil {
 		return nil, fmt.Errorf("error preparing query ListCampaignRules: %w", err)
-	}
-	if q.listCampaignSilencesStmt, err = db.PrepareContext(ctx, listCampaignSilences); err != nil {
-		return nil, fmt.Errorf("error preparing query ListCampaignSilences: %w", err)
 	}
 	if q.listCampaignsForCharacterStmt, err = db.PrepareContext(ctx, listCampaignsForCharacter); err != nil {
 		return nil, fmt.Errorf("error preparing query ListCampaignsForCharacter: %w", err)
@@ -943,11 +934,6 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing listCampaignCreaturesStmt: %w", cerr)
 		}
 	}
-	if q.listCampaignGrantsStmt != nil {
-		if cerr := q.listCampaignGrantsStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing listCampaignGrantsStmt: %w", cerr)
-		}
-	}
 	if q.listCampaignIDsOwnedByStmt != nil {
 		if cerr := q.listCampaignIDsOwnedByStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listCampaignIDsOwnedByStmt: %w", cerr)
@@ -963,11 +949,6 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing listCampaignImprovementsStmt: %w", cerr)
 		}
 	}
-	if q.listCampaignItemPatchesStmt != nil {
-		if cerr := q.listCampaignItemPatchesStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing listCampaignItemPatchesStmt: %w", cerr)
-		}
-	}
 	if q.listCampaignItemsWithImprovementsStmt != nil {
 		if cerr := q.listCampaignItemsWithImprovementsStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listCampaignItemsWithImprovementsStmt: %w", cerr)
@@ -981,11 +962,6 @@ func (q *Queries) Close() error {
 	if q.listCampaignRulesStmt != nil {
 		if cerr := q.listCampaignRulesStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listCampaignRulesStmt: %w", cerr)
-		}
-	}
-	if q.listCampaignSilencesStmt != nil {
-		if cerr := q.listCampaignSilencesStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing listCampaignSilencesStmt: %w", cerr)
 		}
 	}
 	if q.listCampaignsForCharacterStmt != nil {
@@ -1457,15 +1433,12 @@ type Queries struct {
 	listAllCampaignsStmt                  *sql.Stmt
 	listCampaignCopiesOfOwnerStmt         *sql.Stmt
 	listCampaignCreaturesStmt             *sql.Stmt
-	listCampaignGrantsStmt                *sql.Stmt
 	listCampaignIDsOwnedByStmt            *sql.Stmt
 	listCampaignIDsWithoutTimelineStmt    *sql.Stmt
 	listCampaignImprovementsStmt          *sql.Stmt
-	listCampaignItemPatchesStmt           *sql.Stmt
 	listCampaignItemsWithImprovementsStmt *sql.Stmt
 	listCampaignPlacesStmt                *sql.Stmt
 	listCampaignRulesStmt                 *sql.Stmt
-	listCampaignSilencesStmt              *sql.Stmt
 	listCampaignsForCharacterStmt         *sql.Stmt
 	listCampaignsForUserStmt              *sql.Stmt
 	listCharacterActiveConditionsStmt     *sql.Stmt
@@ -1626,15 +1599,12 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		listAllCampaignsStmt:                  q.listAllCampaignsStmt,
 		listCampaignCopiesOfOwnerStmt:         q.listCampaignCopiesOfOwnerStmt,
 		listCampaignCreaturesStmt:             q.listCampaignCreaturesStmt,
-		listCampaignGrantsStmt:                q.listCampaignGrantsStmt,
 		listCampaignIDsOwnedByStmt:            q.listCampaignIDsOwnedByStmt,
 		listCampaignIDsWithoutTimelineStmt:    q.listCampaignIDsWithoutTimelineStmt,
 		listCampaignImprovementsStmt:          q.listCampaignImprovementsStmt,
-		listCampaignItemPatchesStmt:           q.listCampaignItemPatchesStmt,
 		listCampaignItemsWithImprovementsStmt: q.listCampaignItemsWithImprovementsStmt,
 		listCampaignPlacesStmt:                q.listCampaignPlacesStmt,
 		listCampaignRulesStmt:                 q.listCampaignRulesStmt,
-		listCampaignSilencesStmt:              q.listCampaignSilencesStmt,
 		listCampaignsForCharacterStmt:         q.listCampaignsForCharacterStmt,
 		listCampaignsForUserStmt:              q.listCampaignsForUserStmt,
 		listCharacterActiveConditionsStmt:     q.listCharacterActiveConditionsStmt,

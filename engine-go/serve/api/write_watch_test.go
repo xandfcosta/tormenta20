@@ -77,7 +77,6 @@ var unseenTables = map[string]string{
 	"goose_db_version":     "as migrações",
 	"sqlite_sequence":      "o contador interno do SQLite",
 	"facts":                "o diário: quem acorda a Mesa é o evento do gesto, e o fato só se grava junto",
-	"campaign_items":       "a emenda do catálogo: muda o livro da campanha, e a ficha recalcula ao ser lida",
 }
 
 // newWriteWatch lê as colunas de cada tabela no banco de `path` antes de o servidor abrir: dentro do

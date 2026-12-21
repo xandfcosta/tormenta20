@@ -7,11 +7,9 @@ import (
 
 // A FORMA DO ENDEREÇO DE UM TERMO ESTÁ NO BANCO, E POR ISSO ELA NÃO MUDA SOZINHA.
 //
-// Ela é gravada em DOIS lugares: `character_conditionals.conditionalId`, que é
-// o opt-in do jogador, e `campaign_silences.term`, que é o que o mestre
-// desligou. Mudar a fórmula não quebra compilação, não loga e não falha — o id
-// gravado deixa de casar com o gerado, e o que o jogador ligou volta DESLIGADO
-// enquanto o que o mestre calou volta a valer.
+// Ela é gravada em `character_conditionals.conditionalId`, que é o opt-in do
+// jogador. Mudar a fórmula não quebra compilação, não loga e não falha — o id
+// gravado deixa de casar com o gerado, e o que o jogador ligou volta DESLIGADO.
 //
 // # O esperado aqui é um LITERAL, e isso é o ponto
 //
@@ -36,9 +34,8 @@ func TestTheTermAddressKeepsItsExactShape(t *testing.T) {
 	})
 	if got != gravado {
 		t.Fatalf("a fórmula do TermID MUDOU.\n  gerado:  %s\n  gravado: %s\n\n"+
-			"Esta string vive em `character_conditionals.conditionalId` e em "+
-			"`campaign_silences.term`. Mudá-la faz o opt-in do jogador voltar desligado "+
-			"e o silêncio do mestre parar de valer — sem erro em lugar nenhum.\n"+
+			"Esta string vive em `character_conditionals.conditionalId`. Mudá-la faz o "+
+			"opt-in do jogador voltar desligado — sem erro em lugar nenhum.\n"+
 			"Se a mudança é mesmo necessária, ela vem com uma migração que reescreve as "+
 			"linhas, nunca sozinha.", got, gravado)
 	}

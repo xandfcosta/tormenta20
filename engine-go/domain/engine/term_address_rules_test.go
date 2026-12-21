@@ -4,11 +4,11 @@ import (
 	"testing"
 )
 
-// TODO TERMO DO CATÁLOGO TEM ENDEREÇO ÚNICO DENTRO DA FONTE DELE (ALE-387).
+// TODO TERMO DO CATÁLOGO TEM ENDEREÇO ÚNICO DENTRO DA FONTE DELE.
 //
-// É o que faz o silêncio do mestre ser cirúrgico. Duas contribuições da mesma
-// fonte no mesmo endereço não podem ser distinguidas, e calar uma mataria as
-// duas — sem aviso, com a ficha apenas mostrando um número menor.
+// É o que faz a situação que o jogador liga ser cirúrgica. Duas contribuições da
+// mesma fonte no mesmo endereço não podem ser distinguidas, e ligar uma ligaria
+// as duas — sem aviso, com a ficha apenas mostrando um número maior.
 //
 // MEDIDO quando a regra nasceu: 246 termos, zero colisões. Os discriminadores
 // que fazem isso valer são a ESCALA e a CONDIÇÃO — o anão tem `maxPv +2` e
@@ -128,101 +128,16 @@ func itoaForTest(n int) string {
 	return sign + digits
 }
 
-// O SILÊNCIO TIRA UM TERMO E DEIXA OS IRMÃOS DA MESMA FONTE (ALE-387).
-//
-// É a granularidade que a mesa pediu: o medalhão de prata continua concedendo o
-// limite de PM da p160 depois de o mestre calar o bônus de Luta que a mesa tinha
-// acrescentado.
-//
-// O caso usa uma fonte com DOIS termos de propósito. Com um só, calar o termo e
-// calar a fonte inteira dão o mesmo resultado, e o guarda mediria a metade em
-// que o defeito é invisível.
-func TestSilencingOneTermLeavesTheOthersOfTheSameSource(t *testing.T) {
-	book := primeBook(t)
-
-	wielded := "wielded"
-	id := "medalhao-de-prata"
-	ch := Character{
-		ID:         7,
-		Expertises: []CharacterExpertise{{Name: "Luta", Attribute: "strength"}},
-		Items:      []CharacterItem{{Name: "Medalhão de prata", CatalogID: &id, Equipped: &wielded}},
-	}
-	daMesa := Modifier{Target: ModifierTarget{K: "expertise", Name: "Luta"}, Amount: 1, BonusType: "untyped"}
-	emendado := Amendments{Entries: map[string][]Modifier{id: {daMesa}}}
-
-	termosDe := func(world *Ruleset) []string {
-		out := []string{}
-		for _, item := range world.ActiveItemsFor(ch) {
-			if item.SourceID != id {
-				continue
-			}
-			for _, m := range item.Modifiers {
-				out = append(out, targetKey(m.Target))
-			}
-		}
-		return out
-	}
-
-	antes := termosDe(RulesetOf(book, emendado))
-	if len(antes) != 2 {
-		t.Fatalf("o medalhão emendado devia ter 2 termos e tem %d: %v", len(antes), antes)
-	}
-
-	calado := emendado
-	calado.Silences = []Silence{{Applies: EveryoneIn(), Term: TermID(id, daMesa)}}
-	depois := termosDe(RulesetOf(book, calado))
-
-	if len(depois) != 1 {
-		t.Fatalf("depois do silêncio sobraram %d termos e esperava 1: %v", len(depois), depois)
-	}
-	if depois[0] != "pmCost:pessoal" {
-		t.Errorf("sobrou %q e o que tinha de sobrar é o corte de custo do LIVRO — o silêncio comeu o irmão errado",
-			depois[0])
-	}
-}
-
-// O SILÊNCIO TAMBÉM TEM ESCOPO, e o vizinho de mesa continua com o termo.
-func TestASilenceReachesOnlyWhoTheSelectorNames(t *testing.T) {
-	book := primeBook(t)
-
-	umaLuta := Modifier{Target: ModifierTarget{K: "expertise", Name: "Luta"}, Amount: 1, BonusType: "untyped"}
-	mundo := RulesetOf(book, Amendments{
-		Grants: []CampaignGrant{
-			{ID: "g-mesa", Applies: EveryoneIn(), Label: "Bênção da mesa", Modifiers: []Modifier{umaLuta}},
-		},
-		Silences: []Silence{
-			{Applies: OnlyCharacter(7), Term: TermID(CampaignGrantSource+"g-mesa", umaLuta)},
-		},
-	})
-
-	lutaDe := func(id int) int {
-		ch := Character{ID: id, Expertises: []CharacterExpertise{{Name: "Luta", Attribute: "strength"}}}
-		for _, ex := range mundo.ComputeSheet(ch, nil).Expertises {
-			if ex.Name == "Luta" {
-				return ex.Total
-			}
-		}
-		t.Fatal("a perícia Luta não apareceu na ficha")
-		return 0
-	}
-
-	if calado, ouvindo := lutaDe(7), lutaDe(9); calado != ouvindo-1 {
-		t.Errorf("o herói 7 (calado) tirou %d e o 9 (não calado) tirou %d — esperava exatamente 1 de diferença.\n"+
-			"Iguais quer dizer que o escopo do silêncio não foi respeitado.", calado, ouvindo)
-	}
-}
-
-// UMA ERRATA DO LIVRO NÃO EVAPORA O SILÊNCIO DO MESTRE (ALE-387).
+// UMA ERRATA DO LIVRO NÃO EVAPORA O QUE O JOGADOR LIGOU.
 //
 // É a razão de o endereço NÃO carregar o valor nem a prosa, e ela não aparece em
 // nenhum dos outros casos: os dois lados deles calculam o endereço com a mesma
 // função, então incluir o valor os deixaria verdes. O defeito é de TEMPO — o
-// mestre cala um termo hoje, o catálogo corrige o número amanhã, e o silêncio
-// deixa de casar sem uma palavra em lugar nenhum.
+// jogador liga um termo hoje, o catálogo corrige o número amanhã, e o que ele
+// ligou deixa de casar sem uma palavra em lugar nenhum.
 //
 // O endereço que os condicionais usavam antes da convergência tinha exatamente
-// essa fragilidade, e é por isso que ele não sobreviveu: hoje o opt-in do
-// jogador e o silêncio do mestre são a MESMA string.
+// essa fragilidade, e é por isso que ele não sobreviveu.
 func TestTheTermAddressSurvivesAnErrataToTheAmount(t *testing.T) {
 	doLivro := Modifier{
 		Target:    ModifierTarget{K: "expertise", Name: "Luta"},
@@ -237,7 +152,7 @@ func TestTheTermAddressSurvivesAnErrataToTheAmount(t *testing.T) {
 
 	if antes, depois := TermID("x", doLivro), TermID("x", errata); antes != depois {
 		t.Errorf("a errata mudou o endereço do termo:\n  antes:  %q\n  depois: %q\n"+
-			"O silêncio que o mestre escreveu deixaria de casar, em silêncio.", antes, depois)
+			"A situação que o jogador ligou deixaria de casar, sem aviso.", antes, depois)
 	}
 
 	// E o CONTROLE: o endereço ainda distingue o que PRECISA distinguir, senão

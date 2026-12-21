@@ -486,8 +486,8 @@ func autoFailExpertises(e ItemEffects) []string {
 
 // PermanentAttribute é o atributo "exceto bônus temporários" (Especialista,
 // p73): a mesma conta do `attributeBreakdown`, sem os efeitos aplicados e sem
-// as condições. Item vestido, raça, poder e concessão da mesa ficam — decisão
-// do dono na ALE-501.
+// as condições. Item vestido, raça, poder e regra da mesa ficam — decisão
+// do dono.
 //
 //	ruleset.PermanentAttribute(ch, "intelligence") // 3
 func (r *Ruleset) PermanentAttribute(ch Character, attr string) int {

@@ -61,41 +61,6 @@ func TestEveryCollectorLandsInTheDeclaredOrder(t *testing.T) {
 	}
 }
 
-// O SILÊNCIO É O ÚLTIMO, e ele não aparece na lista acima porque não acrescenta
-// fonte nenhuma — ele TIRA.
-//
-// Prova pelo efeito: calar um termo da concessão da MESA só funciona se o
-// silêncio rodar depois dela. Rodando antes, ele não acharia o que calar e a
-// concessão sobreviveria inteira.
-func TestTheSilenceRunsAfterEverythingItCanSilence(t *testing.T) {
-	book := primeBook(t)
-	ch := everyCollectorCharacter()
-
-	daMesa := Modifier{Target: ModifierTarget{K: "attack", Scope: "all"}, Amount: 1, BonusType: "untyped"}
-	mesa := Amendments{Grants: []CampaignGrant{
-		{ID: "g1", Applies: EveryoneIn(), Label: "Bênção da mesa", Modifiers: []Modifier{daMesa}},
-	}}
-
-	temAMesa := func(world *Ruleset) bool {
-		for _, item := range world.ActiveItemsFor(ch) {
-			if item.SourceID == CampaignGrantSource+"g1" {
-				return true
-			}
-		}
-		return false
-	}
-	if !temAMesa(RulesetOf(book, mesa)) {
-		t.Fatal("o controle já estava errado: a concessão da mesa não foi colhida")
-	}
-
-	calada := mesa
-	calada.Silences = []Silence{{Applies: EveryoneIn(), Term: TermID(CampaignGrantSource+"g1", daMesa)}}
-	if temAMesa(RulesetOf(book, calada)) {
-		t.Error("a concessão da mesa sobreviveu ao silêncio — o sistema que cala rodou ANTES " +
-			"de quem pendurou, e ele tem de ser o último")
-	}
-}
-
 // everyCollectorCharacter é o personagem que aciona as DEZ fontes de uma vez.
 //
 // Nenhuma fixture do oráculo faz isso, e é por isso que ele não pega troca de
@@ -130,9 +95,9 @@ func everyCollectorCharacter() Character {
 
 func everyCollectorWorld(t *testing.T, dir string) *Ruleset {
 	t.Helper()
-	return RulesetOf(primeBook(t), Amendments{Grants: []CampaignGrant{{
-		ID: "g1", Applies: EveryoneIn(), Label: "Bênção da mesa",
-		Modifiers: []Modifier{{Target: ModifierTarget{K: "attack", Scope: "all"}, Amount: 1, BonusType: "untyped"}},
+	return RulesetOf(primeBook(t), Amendments{Rules: []TableRule{{
+		ID: "r1", Name: "Bênção da mesa", Applies: EveryoneIn(),
+		Effect: RuleEffect{Kind: RuleAdds, Target: ModifierTarget{K: "attack", Scope: "all"}, Amount: 1},
 	}}})
 }
 
@@ -144,7 +109,7 @@ func collectorKindOf(item ActiveItem) string {
 	// "classe" pelo prefixo.
 	case item.Source == "as mãos":
 		return "corpo"
-	case strings.HasPrefix(item.SourceID, CampaignGrantSource):
+	case strings.HasPrefix(item.SourceID, TableRuleSource):
 		return "mesa"
 	case item.Source == "Condições":
 		return "condição"

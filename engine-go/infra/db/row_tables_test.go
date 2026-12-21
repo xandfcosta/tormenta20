@@ -123,9 +123,9 @@ func TestATableWithoutAPrimaryKeyIsKeyedByTheWholeRow(t *testing.T) {
 	t.Cleanup(func() { _ = database.Close() })
 	for _, statement := range []string{
 		`CREATE TABLE campaigns (id INTEGER PRIMARY KEY)`,
-		`CREATE TABLE campaign_silences (campaignId INTEGER NOT NULL, term TEXT NOT NULL)`,
+		`CREATE TABLE campaign_without_key (campaignId INTEGER NOT NULL, term TEXT NOT NULL)`,
 		`INSERT INTO campaigns VALUES (1)`,
-		`INSERT INTO campaign_silences VALUES (1, 'a'), (1, 'b')`,
+		`INSERT INTO campaign_without_key VALUES (1, 'a'), (1, 'b')`,
 	} {
 		if _, err := database.ExecContext(ctx, statement); err != nil {
 			t.Fatal(err)
@@ -139,7 +139,7 @@ func TestATableWithoutAPrimaryKeyIsKeyedByTheWholeRow(t *testing.T) {
 	if err := state.Start(rows); err != nil {
 		t.Fatal(err)
 	}
-	if got := len(state.Rows["campaign_silences"]); got != 2 {
-		t.Errorf("o estado refeito tem %d silêncios (%v); want 2", got, state.Rows["campaign_silences"])
+	if got := len(state.Rows["campaign_without_key"]); got != 2 {
+		t.Errorf("o estado refeito tem %d linhas (%v); want 2", got, state.Rows["campaign_without_key"])
 	}
 }

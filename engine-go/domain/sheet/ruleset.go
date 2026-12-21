@@ -74,41 +74,6 @@ func amendmentsOf(
 ) (engine.Amendments, error) {
 	out := engine.Amendments{}
 
-	// A EMENDA DE VERBETE: o que a mesa acrescenta a uma entrada do livro.
-	entries, err := q.ListCampaignItemPatches(ctx, campaignID)
-	if err != nil {
-		return out, fmt.Errorf("ler a emenda de verbete da campanha %d: %w", campaignID, err)
-	}
-	if len(entries) > 0 {
-		out.Entries = make(map[string][]engine.Modifier, len(entries))
-		for _, row := range entries {
-			mods, err := engine.ParseModifiers(row.Adds)
-			if err != nil {
-				return engine.Amendments{}, fmt.Errorf(
-					"a emenda da campanha %d para o verbete %q: %w", campaignID, row.Itemid, err)
-			}
-			out.Entries[row.Itemid] = mods
-		}
-	}
-
-	// A EMENDA DE POPULAÇÃO: o que a mesa concede, e a quem.
-	grants, err := q.ListCampaignGrants(ctx, campaignID)
-	if err != nil {
-		return out, fmt.Errorf("ler as concessões da campanha %d: %w", campaignID, err)
-	}
-	for _, row := range grants {
-		mods, err := engine.ParseModifiers(row.Modifiers)
-		if err != nil {
-			return engine.Amendments{}, fmt.Errorf(
-				"a concessão %q da campanha %d: %w", row.ID, campaignID, err)
-		}
-		out.Grants = append(out.Grants, engine.CampaignGrant{
-			ID:        row.ID,
-			Applies:   selectorOf(row.Characterid),
-			Label:     row.Label,
-			Modifiers: mods,
-		})
-	}
 	// O QUE O MESTRE CRIOU PARA SE COLOCAR NUM ITEM.
 	improvements, err := q.ListCampaignImprovements(ctx, campaignID)
 	if err != nil {
@@ -121,17 +86,6 @@ func amendmentsOf(
 		}
 		out.Improvements = append(out.Improvements, engine.TableImprovement{
 			ID: row.ID, Name: row.Name, Applies: selectorOf(row.Characterid), Family: row.Family, Effect: effect,
-		})
-	}
-	// O QUE A MESA DESLIGA, termo a termo.
-	silences, err := q.ListCampaignSilences(ctx, campaignID)
-	if err != nil {
-		return out, fmt.Errorf("ler os silêncios da campanha %d: %w", campaignID, err)
-	}
-	for _, row := range silences {
-		out.Silences = append(out.Silences, engine.Silence{
-			Applies: selectorOf(row.Characterid),
-			Term:    row.Term,
 		})
 	}
 	// AS REGRAS DA MESA que estão ligadas.

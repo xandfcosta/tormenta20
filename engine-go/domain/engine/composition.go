@@ -98,7 +98,7 @@ func withProvenance(m Modifier, overlayName string) Modifier {
 //
 // Só a composição marca. O overlay que a PESSOA aplica na mochila tem a mesma
 // colisão de endereço e ela é anterior a esta fatia: mudá-la mudaria endereços
-// já GRAVADOS em `character_conditionals` e `campaign_silences`, e isso é fatia
+// já GRAVADOS em `character_conditionals`, e isso é fatia
 // com migração (a 00019 é o precedente).
 func fromPiece(id string, mods []Modifier) []Modifier {
 	out := make([]Modifier, 0, len(mods))

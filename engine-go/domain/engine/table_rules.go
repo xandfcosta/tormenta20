@@ -10,8 +10,7 @@ import (
 // AS REGRAS DA MESA: o que o mestre monta no editor guiado, condições e um efeito.
 //
 // A que SOMA vira `ActiveItem` como toda outra fonte, e por isso chega ao número e à conta da ficha
-// pelo mesmo cano. O silêncio da mesa a alcança nessa coleta, mas não no PV e no PM, que o máximo
-// deriva à parte (`vitalGrantsOf`). As outras duas mudam o estado de uso de um item (`wornWear`) e
+// pelo mesmo cano, menos no PV e no PM, que o máximo deriva à parte (`vitalGrantsOf`). As outras duas mudam o estado de uso de um item (`wornWear`) e
 // a lista de poderes concedidos (`BorrowedGods`). A que mantém o parceiro deixa presente, sem o Usar, o parceiro
 // que um poder chama (`partnerKeptBy`).
 
@@ -37,7 +36,8 @@ const (
 	RuleKeepsPartner    = "partner-present"
 )
 
-// TableRuleSource é o prefixo que separa a regra de toda fonte do livro, como o da concessão.
+// TableRuleSource é o prefixo que separa a regra de toda fonte do livro. Sem ele, um id de regra poderia colidir com
+// um id de item, e a ficha diria que o bônus veio do machado.
 const TableRuleSource = "campaign-rule:"
 
 // RuleCondition é uma condição da regra.
@@ -149,7 +149,7 @@ func (r *Ruleset) WearsAsWielded(ch Character, it CharacterItem) bool {
 
 // wornWear é o estado de uso com que o item entra na conta: o vestido que a regra faz valer como
 // empunhado passa nas condições de empunhar E nas de vestir. O modificador não muda: mudar a condição
-// dele mudaria o endereço do termo, e o silêncio do mestre deixaria de alcançá-lo.
+// dele mudaria o endereço do termo, e o opt-in do jogador deixaria de alcançá-lo.
 func (r *Ruleset) wornWear(ch Character, it CharacterItem) *string {
 	if it.Equipped == nil || *it.Equipped != "vested" || !r.WearsAsWielded(ch, it) {
 		return it.Equipped

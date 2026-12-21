@@ -1,8 +1,6 @@
 package engine
 
 import (
-	"encoding/json"
-	"fmt"
 	"slices"
 )
 
@@ -52,68 +50,16 @@ func (r *Ruleset) HeldBy(characterID int64) *Ruleset {
 
 // Amendments é o que uma mesa MUDA no livro.
 //
-// Um mapa por espécie de mudança, e não uma lista de "regras" com um `kind`: as
+// Um campo por espécie de mudança, e não uma lista de "regras" com um `kind`: as
 // espécies respondem a perguntas diferentes e cada uma tem a forma dela. O que
 // as une é a campanha, não o formato.
 type Amendments struct {
-	// Entries é a emenda de VERBETE: o id do livro para o que a mesa ACRESCENTA
-	// àquele verbete. Ela muda o que uma COISA é, e por isso vale para a
-	// campanha inteira — um item que significa uma coisa para você e outra para
-	// o vizinho de mesa não é um mundo, são dois.
-	Entries map[string][]Modifier
-
-	// Grants é a emenda de POPULAÇÃO: o que a mesa concede, e a QUEM. Ela muda
-	// quem TEM as coisas, e por isso carrega seletor — a de verbete muda o que
-	// uma coisa É, e isso vale para o mundo inteiro.
-	Grants []CampaignGrant
-
-	// Silences são os termos que esta mesa NÃO aplica, com o escopo de cada um.
-	// Ver `silence.go`: o endereço de um termo não carrega o valor, para uma
-	// errata do livro não evaporar o que o mestre escreveu.
-	Silences []Silence
-
 	// Rules são as regras da mesa que estão ligadas: condições e efeito, montados pelo mestre.
 	// Ver `table_rules.go`.
 	Rules []TableRule
 
 	// Improvements são as melhorias que o mestre criou. Ver `table_improvements.go`.
 	Improvements []TableImprovement
-}
-
-// CampaignGrant é o que a mesa concede a quem o seletor alcança.
-//
-// O nome carrega o `Campaign` porque `Grants` sem prefixo já é o componente do
-// ECS que segura as contribuições de uma fonte — duas coisas parecidas a um
-// caractere de distância é como nasce a leitura errada.
-//
-// @example engine.CampaignGrant{ID: "g1", Applies: engine.EveryoneIn(), Label: "Bênção da mesa", Modifiers: …}
-type CampaignGrant struct {
-	// ID é estável e vem do banco. Ele é o que a procedência mostra e o que o
-	// mestre desfaz — e, quando os silêncios chegarem, o que se pode calar.
-	ID string
-	// Applies é o ESCOPO: a mesa inteira, ou uma ficha.
-	Applies Selector
-	// Label é o que a ficha mostra como FONTE do termo. Sem ele o jogador vê um
-	// número aparecer sem nome, que é a pior forma de uma regra da mesa existir.
-	Label     string
-	Modifiers []Modifier
-}
-
-// ParseModifiers lê a lista de modificadores que a mesa gravou.
-//
-// Ela RECUSA alto o que não decodifica, e é o contrário do que o
-// `IgnoredRulesFrom` faz — o lado para o qual cada um erra é diferente. Regra
-// opcional que não carrega cai no padrão do livro, que é o severo; emenda que
-// não carrega tira da ficha um bônus que o mestre escreveu, sem uma palavra na
-// tela.
-//
-// @example engine.ParseModifiers(`[{"target":{"k":"expertise","name":"Luta"},"amount":1}]`)
-func ParseModifiers(raw string) ([]Modifier, error) {
-	var mods []Modifier
-	if err := json.Unmarshal([]byte(raw), &mods); err != nil {
-		return nil, fmt.Errorf("%q não é uma lista de modificadores: %w", raw, err)
-	}
-	return mods, nil
 }
 
 // BookRuleset é o mundo SEM mesa nenhuma: só o livro.
@@ -127,7 +73,7 @@ func BookRuleset(book *Catalogs) *Ruleset { return &Ruleset{book: book} }
 
 // RulesetOf é o mundo de uma mesa.
 //
-// @example engine.RulesetOf(catalogs, engine.Amendments{Entries: …})
+// @example engine.RulesetOf(catalogs, engine.Amendments{Rules: …})
 func RulesetOf(book *Catalogs, mesa Amendments) *Ruleset {
 	return &Ruleset{book: book, mesa: mesa}
 }
@@ -137,57 +83,14 @@ func RulesetOf(book *Catalogs, mesa Amendments) *Ruleset {
 // NESTA MESA usa o `Ruleset`.
 func (r *Ruleset) Book() *Catalogs { return r.book }
 
-// itemOf é a ÚNICA leitura de verbete de item do mundo.
-//
-// Sem emenda ela devolve o ponteiro do livro, intocado. Com emenda ela devolve
-// uma CÓPIA com os modificadores da mesa no fim — no fim porque a ordem dos
-// modificadores é o que o oráculo compara, e o livro vem primeiro.
-//
-// Ela nunca escreve no mapa do livro: duas mesas leem o mesmo `Catalogs`
-// primado, e sujá-lo vazaria a regra de uma para a outra e para o molde.
+// itemOf é a ÚNICA leitura de verbete de item do mundo: a melhoria que o mestre criou, ou o verbete do livro,
+// intocado.
 func (r *Ruleset) itemOf(id string) *CatalogItem {
 	if created := r.tableImprovementEntry(id); created != nil {
 		return created
 	}
-	book := r.book.itemsByID[id]
-	adds := r.mesa.Entries[id]
-	if book == nil || len(adds) == 0 {
-		return book
-	}
-	patched := *book
-	patched.Modifiers = append(append([]Modifier{}, book.Modifiers...), adds...)
-	return &patched
+	return r.book.itemsByID[id]
 }
-
-// campaignGrants são as concessões da mesa que alcançam ESTE personagem, na
-// ordem em que a mesa as gravou.
-//
-// Elas entram por ÚLTIMO na coleta, depois de tudo o que vem do livro, pela
-// mesma razão que a emenda de verbete entra no fim da lista de modificadores: o
-// livro primeiro, a mesa depois, e a decomposição lê de cima para baixo.
-//
-// `vestedWear` e não empunhada: uma concessão da mesa não depende de o
-// personagem estar segurando coisa nenhuma.
-func (r *Ruleset) campaignGrants(ch Character) []ActiveItem {
-	out := []ActiveItem{}
-	for _, g := range r.mesa.Grants {
-		if len(g.Modifiers) == 0 || !g.Applies.Matches(ch) {
-			continue
-		}
-		out = append(out, ActiveItem{
-			SourceID:  CampaignGrantSource + g.ID,
-			Source:    g.Label,
-			Equipped:  &vestedWear,
-			Modifiers: g.Modifiers,
-		})
-	}
-	return out
-}
-
-// CampaignGrantSource é o prefixo que separa a concessão da mesa de toda fonte
-// do livro. Sem ele, um id de concessão poderia colidir com um id de item e a
-// ficha diria que o bônus veio do machado.
-const CampaignGrantSource = "campaign-grant:"
 
 // ─── O que o mundo pergunta ao LIVRO sem mudar a resposta ────────────────────
 //
