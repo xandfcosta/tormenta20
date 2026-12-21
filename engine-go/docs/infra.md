@@ -393,7 +393,8 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   campanha refeita (`ApplyCampaignFact`). A máquina é a FAMÍLIA DE LINHAS
   (`db.RowFamily`: `db.SheetRows` e `db.CampaignRows`), que conhece as tabelas
   da família pelo esquema — a gênese, a gravação e o id da linha nova
-  (`NextID`); a tabela sem chave primária é chaveada pela linha inteira. O
+  (`NextID`); a tabela sem chave primária é recusada, porque é pela chave que
+  o estado refeito separa as linhas do dono. O
   comando refaz a campanha a partir do último fato de campanha inteira (a
   gênese, a abertura ou o retrato) e a guarda no gesto; quem refaz e grava é
   o REGISTRO dela (`campaignRecorder`, abaixo). O comando confere o dono
