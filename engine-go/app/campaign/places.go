@@ -158,6 +158,10 @@ func (cmds Commands) CreatePlace(
 // LÊ a cena guardada, aplica a MESMA função pura que a mesa aplica (`board.AddToken`, `board.PaintTerrain`,
 // `board.RemoveMarker`…) e grava de volta. A gravação passa pelo `sanitizeScene`, então a conferência dele vale
 // para toda mutação; uma recusa deixa o acervo INTACTO.
+//
+// A MUTAÇÃO PODE RODAR MAIS DE UMA VEZ: se outra aba gravar na campanha entre a leitura e a gravação, o comando
+// relê a cena e aplica `fn` de novo, até `journal.MovedTimelineAttempts` vezes (ADR 0015). Por isso ela tem de
+// ser pura sobre a cena que recebe — o que ela fizer fora dela se repetiria a cada tentativa.
 func (cmds Commands) EditPlace(
 	ctx context.Context, who app.Caller, campaignID, placeID int64, fn func(*board.BoardState) error,
 ) (*board.BoardState, error) {
