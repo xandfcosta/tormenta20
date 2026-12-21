@@ -41,6 +41,12 @@ sentando enquanto o mestre mexe são o uso normal, e não uma corrida rara.
    campanhas de quem sai, a migração da ficha, o item novo — se grava pela
    `RecordWithoutReading`, que não confere nada. O que o CHAMADOR decidiu sobre
    a ficha no mesmo comando grava sobre a ficha que o comando guarda.
+5. **O comando que decide sobre a dona e não grava fato nela confere do mesmo
+   jeito** (`Recorder.ConfirmUnmoved`): apagar a campanha e abrir sessão
+   decidem sobre o dono, mas o que escrevem não é fato da linha do tempo.
+   Dentro da transação, antes de escrever, eles conferem a posição vista e
+   recusam com `journal.ErrTimelineMoved`; a repetição refaz a campanha, e
+   quem já não é dono ouve a recusa do dono.
 
 ## Consequências
 
@@ -58,9 +64,13 @@ sentando enquanto o mestre mexe são o uso normal, e não uma corrida rara.
   coisa — a projeção de quem é dono de cada ficha, a lista de membros — está
   coberta quando a mudança dessa outra coisa também grava na mesma linha
   (sentar grava `CharacterSeated`). O que muda fora dela não move a posição.
-- **O comando que não grava na linha do tempo fica de fora**: apagar a
-  campanha e abrir sessão conferem o dono e não gravam fato, então a campanha
-  passada no meio deles ainda vale o risco da 0014.
+- **Conferir sem gravar é mais estrito do que o dono pede.** Qualquer fato
+  na campanha entre a decisão e a transação — um lugar editado — faz apagar
+  ou abrir sessão decidir de novo, e não só a troca de dono. A repetição
+  absorve isso sem ninguém ver.
+- **Abrir sessão não move a posição da campanha**, porque a sessão não é fato
+  dela. A sessão aberta entre a lista e o apagar continua saindo pela cascata
+  sem ser esquecida, como a 0014 aceitou.
 
 ## Caminhos não tomados
 
@@ -76,5 +86,8 @@ sentando enquanto o mestre mexe são o uso normal, e não uma corrida rara.
 - **Um índice ou uma escrita condicional por caso**, como a 0014 fez com a
   cópia do herói: "um herói por pessoa" junta duas tabelas, e nenhum índice o
   diz; e cada caso novo pediria o seu.
+- **Escrita condicional para apagar e abrir sessão** (`DELETE ... WHERE
+  ownerId = ?`): a regra do dono ficaria escrita duas vezes, no Go e no SQL, e
+  a do admin sentado à mesa não cabe numa cláusula.
 - **Voltar a ler dentro da transação**: é o que a 0014 recusou, e pelo mesmo
   motivo.

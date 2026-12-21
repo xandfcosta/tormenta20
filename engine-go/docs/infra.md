@@ -131,6 +131,9 @@ com `journal.ErrTimelineMoved` se a linha do tempo andou desde a posição que
 ele viu. O comando que decidiu fora da transação refaz e decide de novo
 (`journal.RetryWhenTimelineMoved`; na campanha, pelo `decideOnCampaign`). O
 fato que não depende do que a dona tem se grava pela `RecordWithoutReading`.
+O comando que decide sobre a dona e não grava fato nela — apagar a campanha,
+abrir sessão — confere a posição pelo `Recorder.ConfirmUnmoved` antes de
+escrever.
 
 ## Dois pools: a escrita só dentro do comando, a leitura num `query_only`
 

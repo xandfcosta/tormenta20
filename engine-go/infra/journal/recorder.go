@@ -20,7 +20,8 @@ const PortraitEvery = 50
 //
 //   - o fato e a projeção entram no mesmo comando, e fora de comando o registro recusa;
 //   - a gravação recebe o estado sobre o qual o comando decidiu, e recusa se a linha do tempo andou desde a
-//     posição que ele viu (`ErrTimelineMoved`); o fato que não depende do que a dona tem se grava sem leitura;
+//     posição que ele viu (`ErrTimelineMoved`); o fato que não depende do que a dona tem se grava sem leitura, e o
+//     comando que decide sobre a dona sem gravar fato nela confere a posição do mesmo jeito (`ConfirmUnmoved`);
 //   - o estado que o comando refez segue cada fato gravado, e o segundo decisor do comando decide sobre ele;
 //   - ao cruzar um múltiplo do `PortraitEvery`, o retrato sai do estado REFEITO, e não da projeção: uma gravação por
 //     fora da projeção não entra na história;
@@ -147,8 +148,7 @@ func (r Recorder[S]) Load(ctx context.Context, q *sqlcgen.Queries, id int64) (S,
 func (r Recorder[S]) Record(ctx context.Context, q *sqlcgen.Queries, decidedOn S, facts ...Fact) error {
 	seen := decidedOn.seen()
 	if !seen.rebuilt {
-		return fmt.Errorf("o estado de %s não foi refeito pelo registro, e não diz que posição da linha do tempo viu",
-			r.What)
+		return r.notRebuilt()
 	}
 	if len(facts) == 0 {
 		return nil
@@ -157,6 +157,60 @@ func (r Recorder[S]) Record(ctx context.Context, q *sqlcgen.Queries, decidedOn S
 		return nil, fmt.Errorf("%s %d não tem linha do tempo, e o fato %s só se grava depois de %s", r.What, seen.id,
 			facts[0].FactKind(), r.StartedBy)
 	}, facts)
+}
+
+// ConfirmUnmoved confere, dentro do comando, que a linha do tempo não andou desde a decisão, sem gravar nada. É o
+// comando que decide sobre a dona mas não escreve fato nela — apagar a campanha, abrir a sessão —: sem a
+// conferência, ele agiria sobre uma dona que mudou de dono entre a decisão e a transação. Se andou, recusa com
+// `ErrTimelineMoved`, como o `Record`. Fora de comando recusa, porque a linha poderia andar logo depois.
+//
+//	err := gestureTx.Do(ctx, "apagar a campanha", func(ctx context.Context) error {
+//		if err := campaignRecorder.ConfirmUnmoved(ctx, q, campaign); err != nil {
+//			return err
+//		}
+//		return q.DeleteCampaign(ctx, campaignID)
+//	})
+func (r Recorder[S]) ConfirmUnmoved(ctx context.Context, q *sqlcgen.Queries, decidedOn S) error {
+	seen := decidedOn.seen()
+	if !seen.rebuilt {
+		return r.notRebuilt()
+	}
+	if _, open := OpenTx(ctx); !open {
+		return fmt.Errorf("conferir a linha do tempo (%s %d) pede um comando aberto (journal.GestureTx.Do)",
+			r.What, seen.id)
+	}
+	_, _, now, err := r.positionNow(ctx, q, seen.id)
+	if err != nil {
+		return err
+	}
+	return r.refuseIfMoved(seen.id, seen.position, now)
+}
+
+func (r Recorder[S]) notRebuilt() error {
+	return fmt.Errorf("o estado de %s não foi refeito pelo registro, e não diz que posição da linha do tempo viu",
+		r.What)
+}
+
+// positionNow é em que fato a linha do tempo da dona está, dentro do comando: a do estado que o comando guarda,
+// que segue cada fato gravado, ou a contada no diário.
+func (r Recorder[S]) positionNow(
+	ctx context.Context, q *sqlcgen.Queries, id int64,
+) (kept S, isKept bool, position int64, err error) {
+	timeline := r.Timeline(id)
+	if kept, isKept = KeptInGesture[S](ctx, keptStateKey{timeline.name}); isKept {
+		return kept, true, kept.seen().position, nil
+	}
+	position, err = FactsIn(ctx, q, timeline)
+	return kept, false, position, err
+}
+
+// refuseIfMoved recusa a decisão tomada no fato `saw` quando a linha do tempo já está no `now`.
+func (r Recorder[S]) refuseIfMoved(id, saw, now int64) error {
+	if saw != now {
+		return fmt.Errorf("%s %d estava no fato %d quando o comando decidiu, e está no %d: %w", r.What, id, saw, now,
+			ErrTimelineMoved)
+	}
+	return nil
 }
 
 // RecordWithoutReading grava o fato que não depende do que a dona tem — a passagem de campanhas, a migração, "a
@@ -208,21 +262,14 @@ func (r Recorder[S]) append(
 			r.What, id)
 	}
 	timeline := r.Timeline(id)
-	kept, isKept := KeptInGesture[S](ctx, keptStateKey{timeline.name})
-	before := int64(0)
-	if isKept {
-		before = kept.seen().position
-	} else {
-		var err error
-		if before, err = FactsIn(ctx, q, timeline); err != nil {
-			return err
-		}
+	kept, isKept, before, err := r.positionNow(ctx, q, id)
+	if err != nil {
+		return err
 	}
 	if decidedOn != nil {
 		decided := *decidedOn
-		if saw := decided.seen().position; saw != before {
-			return fmt.Errorf("%s %d estava no fato %d quando o comando decidiu, e está no %d: %w", r.What, id, saw,
-				before, ErrTimelineMoved)
+		if err := r.refuseIfMoved(id, decided.seen().position, before); err != nil {
+			return err
 		}
 		if !isKept {
 			KeepInGesture(ctx, keptStateKey{timeline.name}, decided)

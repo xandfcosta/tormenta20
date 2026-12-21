@@ -377,3 +377,35 @@ func TestRetryWhenTimelineMovedDecidesAgainOnTheNewState(t *testing.T) {
 			err, attempts, MovedTimelineAttempts)
 	}
 }
+
+// O COMANDO QUE NÃO GRAVA FATO CONFERE A POSIÇÃO DO MESMO JEITO: apagar a campanha decide sobre ela, mas o que ele
+// escreve não é um fato da linha do tempo. A conferência sem gravar recusa a decisão velha, aceita a de agora, e
+// não escreve nada nas duas.
+func TestConfirmingWithoutRecordingRefusesTheDecisionTheTimelineLeftBehind(t *testing.T) {
+	bench := newTallyBench(t)
+	bench.start(t, 10)
+	stale := bench.decided(t)
+	if err := bench.add(t, 1); err != nil {
+		t.Fatalf("a outra aba somar: %v", err)
+	}
+
+	err := bench.do(t, func(ctx context.Context, q *sqlcgen.Queries) error {
+		return bench.recorder.ConfirmUnmoved(ctx, q, stale)
+	})
+	if !errors.Is(err, ErrTimelineMoved) {
+		t.Errorf("conferir a decisão velha devolveu %v; want ErrTimelineMoved", err)
+	}
+	fresh := bench.decided(t)
+	if err := bench.do(t, func(ctx context.Context, q *sqlcgen.Queries) error {
+		return bench.recorder.ConfirmUnmoved(ctx, q, fresh)
+	}); err != nil {
+		t.Errorf("conferir a decisão de agora devolveu %v; want nil", err)
+	}
+	if got := strings.Join(bench.kinds(t), ","); got != "tally-started,tally-added" {
+		t.Errorf("a linha do tempo é %q; want só o começo e a soma da outra aba — conferir não grava", got)
+	}
+	ctx := t.Context()
+	if err := bench.recorder.ConfirmUnmoved(ctx, bench.gestureTx.Queries(ctx), fresh); err == nil {
+		t.Error("conferir fora de comando passou; want recusa — fora da transação a linha pode andar logo depois")
+	}
+}

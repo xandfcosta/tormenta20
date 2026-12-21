@@ -164,28 +164,34 @@ func textOrNull(text string) sql.NullString {
 // # A ordem É o comando
 //
 // Apagar a campanha leva as sessões por CASCATA (e a linha do tempo dela junto), e depois disso não há mais como
-// perguntar quais eram. Por isso a lista sai ANTES de apagar, com a trava, fora da transação, que só apaga
-// (ADR 0014); e o esquecimento vem DEPOIS do commit, para a campanha que não chegou a sair não perder o que as
-// sessões dela deixaram em memória (a numeração dos quadros, a lente, a aba escolhida). A sessão aberta entre a
-// lista e o apagar sai pela cascata sem ser esquecida: é o risco que a decisão aceitou. O
-// `TestDeletingACampaignForgetsItsSessionsFirst` prende a ordem.
+// perguntar quais eram. Por isso a lista sai ANTES de apagar, com a trava, fora da transação, que só confere a
+// posição vista e apaga (ADR 0014 e 0015: a campanha passada a outro dono no meio faz a decisão se refazer, e quem
+// a passou adiante ouve a recusa do dono); e o esquecimento vem DEPOIS do commit, para a campanha que não chegou a
+// sair não perder o que as sessões dela deixaram em memória (a numeração dos quadros, a lente, a aba escolhida). A
+// sessão aberta entre a lista e o apagar sai pela cascata sem ser esquecida, porque abrir sessão não move a
+// posição da campanha: é o risco que a decisão aceitou. O `TestDeletingACampaignForgetsItsSessionsFirst` prende a
+// ordem.
 func (cmds Commands) Delete(ctx context.Context, who app.Caller, campaignID int64) error {
-	if _, err := cmds.ownedCampaign(ctx, who, campaignID); err != nil {
-		return err
-	}
-	listed, err := cmds.gestureTx.Queries(ctx).ListSessions(ctx, campaignID)
-	if err != nil {
-		return fmt.Errorf("listar as sessões da campanha %d antes de apagar: %w", campaignID, err)
-	}
-	sessions := make([]int64, 0, len(listed))
-	for _, sess := range listed {
-		sessions = append(sessions, sess.ID)
-	}
-	err = cmds.gestureTx.Do(ctx, "apagar a campanha", func(ctx context.Context) error {
-		if err := cmds.gestureTx.Queries(ctx).DeleteCampaign(ctx, campaignID); err != nil {
-			return fmt.Errorf("apagar a campanha %d: %w", campaignID, err)
+	var sessions []int64
+	err := cmds.decideOnCampaign(ctx, who, campaignID, func(campaign *CampaignState) error {
+		listed, err := cmds.gestureTx.Queries(ctx).ListSessions(ctx, campaignID)
+		if err != nil {
+			return fmt.Errorf("listar as sessões da campanha %d antes de apagar: %w", campaignID, err)
 		}
-		return nil
+		sessions = make([]int64, 0, len(listed))
+		for _, sess := range listed {
+			sessions = append(sessions, sess.ID)
+		}
+		return cmds.gestureTx.Do(ctx, "apagar a campanha", func(ctx context.Context) error {
+			q := cmds.gestureTx.Queries(ctx)
+			if err := campaignRecorder.ConfirmUnmoved(ctx, q, campaign); err != nil {
+				return err
+			}
+			if err := q.DeleteCampaign(ctx, campaignID); err != nil {
+				return fmt.Errorf("apagar a campanha %d: %w", campaignID, err)
+			}
+			return nil
+		})
 	})
 	if err != nil {
 		return err
@@ -209,19 +215,22 @@ func (cmds Commands) Delete(ctx context.Context, who app.Caller, campaignID int6
 func (cmds Commands) CreateNumberedSession(
 	ctx context.Context, who app.Caller, campaignID, number int64, title, notes sql.NullString,
 ) (sqlcgen.Session, error) {
-	if _, err := cmds.ownedCampaign(ctx, who, campaignID); err != nil {
-		return sqlcgen.Session{}, err
-	}
 	var created sqlcgen.Session
-	err := cmds.gestureTx.Do(ctx, "criar a sessão", func(ctx context.Context) (err error) {
-		now := dbvalue.NowISO()
-		created, err = cmds.gestureTx.Queries(ctx).CreateSession(ctx, sqlcgen.CreateSessionParams{
-			Campaignid: campaignID, Sessionnumber: number, Title: title, Notes: notes, Createdat: now, Updatedat: now,
+	err := cmds.decideOnCampaign(ctx, who, campaignID, func(campaign *CampaignState) error {
+		return cmds.gestureTx.Do(ctx, "criar a sessão", func(ctx context.Context) (err error) {
+			q := cmds.gestureTx.Queries(ctx)
+			if err := campaignRecorder.ConfirmUnmoved(ctx, q, campaign); err != nil {
+				return err
+			}
+			now := dbvalue.NowISO()
+			created, err = q.CreateSession(ctx, sqlcgen.CreateSessionParams{
+				Campaignid: campaignID, Sessionnumber: number, Title: title, Notes: notes, Createdat: now, Updatedat: now,
+			})
+			if err != nil {
+				return fmt.Errorf("criar a sessão %d da campanha %d: %w", number, campaignID, err)
+			}
+			return nil
 		})
-		if err != nil {
-			return fmt.Errorf("criar a sessão %d da campanha %d: %w", number, campaignID, err)
-		}
-		return nil
 	})
 	return created, err
 }
@@ -233,19 +242,22 @@ func (cmds Commands) CreateNumberedSession(
 //
 // A trava é a do dono, a mesma de renomear: sessão é a agenda da mesa.
 func (cmds Commands) NewSession(ctx context.Context, who app.Caller, campaignID int64, title string) (int64, error) {
-	if _, err := cmds.ownedCampaign(ctx, who, campaignID); err != nil {
-		return 0, err
-	}
 	var id int64
-	err := cmds.gestureTx.Do(ctx, "abrir a próxima sessão", func(ctx context.Context) error {
-		sess, err := cmds.gestureTx.Queries(ctx).CreateNextSession(ctx, sqlcgen.CreateNextSessionParams{
-			CampaignId: campaignID, Title: textOrNull(title), Now: dbvalue.NowISO(),
+	err := cmds.decideOnCampaign(ctx, who, campaignID, func(campaign *CampaignState) error {
+		return cmds.gestureTx.Do(ctx, "abrir a próxima sessão", func(ctx context.Context) error {
+			q := cmds.gestureTx.Queries(ctx)
+			if err := campaignRecorder.ConfirmUnmoved(ctx, q, campaign); err != nil {
+				return err
+			}
+			sess, err := q.CreateNextSession(ctx, sqlcgen.CreateNextSessionParams{
+				CampaignId: campaignID, Title: textOrNull(title), Now: dbvalue.NowISO(),
+			})
+			if err != nil {
+				return fmt.Errorf("abrir a próxima sessão da campanha %d: %w", campaignID, err)
+			}
+			id = sess.ID
+			return nil
 		})
-		if err != nil {
-			return fmt.Errorf("abrir a próxima sessão da campanha %d: %w", campaignID, err)
-		}
-		id = sess.ID
-		return nil
 	})
 	return id, err
 }

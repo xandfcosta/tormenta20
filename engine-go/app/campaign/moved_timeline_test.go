@@ -119,3 +119,51 @@ func TestTheCampaignThatKeepsMovingRefusesAfterTheAttempts(t *testing.T) {
 		t.Errorf("o acervo tem %d Criptas; want nenhuma, porque nenhuma tentativa gravou", got)
 	}
 }
+
+// O COMANDO QUE NÃO GRAVA FATO TAMBÉM DECIDE DE NOVO. Apagar a campanha e abrir sessão conferem o dono na campanha
+// refeita, mas o que escrevem não é fato da linha do tempo: sem conferir a posição, a campanha passada a outro dono
+// entre a decisão e a transação seria apagada por quem já não é dono. A conferência recusa a primeira tentativa, a
+// segunda refaz a campanha, e quem pede deixa de ser o dono.
+func TestTheCommandThatRecordsNoFactRefusesWhenTheCampaignChangedHandsMidDecision(t *testing.T) {
+	bench := newMovedTimelineBench(t)
+	ctx := context.Background()
+	if err := bench.gestureTx.Do(ctx, "semear a herdeira", func(ctx context.Context) error {
+		_, err := bench.gestureTx.Conn(ctx).ExecContext(ctx, `INSERT INTO users (id, email, name, passwordHash,
+			createdAt, updatedAt) VALUES (2, 'herdeira@t20.local', 'Herdeira', 'x', '2026-12-21T00:00:00.000Z',
+			'2026-12-21T00:00:00.000Z')`)
+		return err
+	}); err != nil {
+		t.Fatalf("semear a herdeira: %v", err)
+	}
+
+	attempts := 0
+	err := bench.cmds.decideOnCampaign(ctx, bench.owner, bench.campaignID, func(campaign *CampaignState) error {
+		attempts++
+		if attempts == 1 {
+			if err := bench.cmds.HandOverCampaigns(ctx, []int64{bench.campaignID}, 2); err != nil {
+				t.Fatalf("o admin passar a campanha: %v", err)
+			}
+		}
+		return bench.gestureTx.Do(ctx, "apagar a campanha", func(ctx context.Context) error {
+			q := bench.gestureTx.Queries(ctx)
+			if err := campaignRecorder.ConfirmUnmoved(ctx, q, campaign); err != nil {
+				return err
+			}
+			return q.DeleteCampaign(ctx, bench.campaignID)
+		})
+	})
+	if !errors.Is(err, app.ErrForbidden) {
+		t.Errorf("apagar a campanha que mudou de dono devolveu %v; want a recusa de quem não é mais o dono", err)
+	}
+	if attempts != 1 {
+		t.Errorf("a decisão rodou %d vezes; want 1 — a segunda tentativa recusa o dono antes de decidir", attempts)
+	}
+	var left int
+	if err := bench.gestureTx.Conn(ctx).QueryRowContext(ctx, `SELECT COUNT(*) FROM campaigns WHERE id = ?`,
+		bench.campaignID).Scan(&left); err != nil {
+		t.Fatal(err)
+	}
+	if left != 1 {
+		t.Errorf("a campanha da herdeira foi apagada por quem a passou adiante")
+	}
+}
