@@ -9,51 +9,15 @@ import (
 	"slices"
 
 	"t20engine/infra/db"
-	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/journal"
 )
 
-// OS GESTOS DA MOCHILA decidem aqui o fato, sobre a ficha refeita da linha do tempo. A ficha do fato é a do item:
-// quem chama diz QUAL item, e achar de que ficha ele é (`itemOwnerOf`) é a única leitura das tabelas — é o índice
-// que diz em que linha do tempo o fato mora, e não uma decisão sobre a ficha. A regra do livro — o que cabe em
-// qual item — fica com quem chama; aqui mora o que vira linha.
-
-// AddItem põe o item na mochila e devolve a linha como ficou: sem id, ganha o próximo da tabela; sem createdAt,
-// a hora de agora.
-//
-//	sheet.AddItem(ctx, q, id, sheet.ItemRow{CatalogID: &espada, Name: "Espada longa", Quantity: 1, Slots: 1})
-func AddItem(ctx context.Context, q *sqlcgen.Queries, characterID int64, item ItemRow) (ItemRow, error) {
-	if item.ID == 0 {
-		next, err := nextSheetID(ctx, "character_items", fmt.Sprintf("pôr %q na ficha %d", item.Name, characterID))
-		if err != nil {
-			return ItemRow{}, err
-		}
-		item.ID = next
-	}
-	if item.CreatedAt == "" {
-		item.CreatedAt = dbvalue.NowISO()
-	}
-	if item.Improvements == nil {
-		item.Improvements = []string{}
-	}
-	return item, recordCharacterFactsWithoutReading(ctx, q, characterID, ItemAdded{Item: item})
-}
-
-// SetItemQuantity grava a pilha com a quantidade como ficou.
-func SetItemQuantity(ctx context.Context, q *sqlcgen.Queries, itemID, quantity int64) error {
-	return recordItemFact(ctx, q, itemID, ItemQuantitySet{ItemID: itemID, Quantity: quantity})
-}
-
-// EditItem grava o nome, a quantidade e os espaços do item.
-func EditItem(ctx context.Context, q *sqlcgen.Queries, itemID int64, name string, quantity int64, slots float64) error {
-	return recordItemFact(ctx, q, itemID, ItemEdited{ItemID: itemID, Name: name, Quantity: quantity, Slots: slots})
-}
-
-// EquipItem põe o item num lugar do corpo, e o vazio o guarda na mochila.
-func EquipItem(ctx context.Context, q *sqlcgen.Queries, itemID int64, place string) error {
-	return recordItemFact(ctx, q, itemID, ItemEquipped{ItemID: itemID, Place: optional(place)})
-}
+// OS GESTOS DO ITEM ESCOLHIDO que ainda passam pela borda da rota decidem aqui o fato, sobre a ficha refeita da
+// linha do tempo, e as doses que o golpe gasta e devolve. A ficha do fato é a do item: quem chama diz QUAL item, e
+// achar de que ficha ele é (`itemOwnerOf`) é a única leitura das tabelas — é o índice que diz em que linha do tempo o
+// fato mora, e não uma decisão sobre a ficha. A regra do livro — o que cabe em qual item — fica com quem chama; aqui
+// mora o que vira linha. Os gestos da mochila já decidem pela `Decision` (`bag_decisions.go`).
 
 // ImproveItem grava as melhorias e o material do item, e o vazio é sem material. A escolha da melhoria que saiu vai
 // junto: a melhoria mora num JSON, e a chave estrangeira não a alcança.
@@ -128,15 +92,6 @@ func ToggleItemMadeByOwner(ctx context.Context, q *sqlcgen.Queries, itemID int64
 	return recordCharacterFacts(ctx, q, state, ItemMadeByOwner{ItemID: itemID, Made: !made})
 }
 
-// LoadDose põe na arma uma dose do preparado `catalogID`. O preparado sai da mochila pelo fato dele.
-func LoadDose(ctx context.Context, q *sqlcgen.Queries, weaponID int64, catalogID string) error {
-	next, err := nextSheetID(ctx, "character_item_doses", fmt.Sprintf("carregar %s no item %d", catalogID, weaponID))
-	if err != nil {
-		return err
-	}
-	return recordItemFact(ctx, q, weaponID, DoseLoaded{ItemID: weaponID, DoseID: next, CatalogID: catalogID})
-}
-
 // SpendDose gasta a dose mais antiga do preparado `catalogID` na arma, e diz se havia uma: duas doses iguais são
 // a mesma coisa. A arma que já não está na ficha não tem dose a gastar.
 func SpendDose(ctx context.Context, q *sqlcgen.Queries, weaponID int64, catalogID string) (bool, error) {
@@ -181,11 +136,6 @@ func ReturnDose(ctx context.Context, q *sqlcgen.Queries, weaponID int64, catalog
 		return err
 	}
 	return recordCharacterFacts(ctx, q, state, DoseReturned{ItemID: weaponID, DoseID: next, CatalogID: catalogID})
-}
-
-// RemoveItem tira o item da ficha, com o que pende dele.
-func RemoveItem(ctx context.Context, q *sqlcgen.Queries, itemID int64) error {
-	return recordItemFact(ctx, q, itemID, ItemRemoved{ItemID: itemID})
 }
 
 // recordItemFact grava na ficha do item o fato que não depende do que a ficha tem.

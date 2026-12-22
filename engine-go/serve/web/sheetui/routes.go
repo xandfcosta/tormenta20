@@ -96,18 +96,18 @@ func Routes(r chi.Router, s Scene) {
 	r.Post("/personagens/{id}/magias/memoriza/{magia}", s.sheetUseCase(toggleMemorized))
 	r.Post("/personagens/{id}/magias/conjura/{magia}", s.sheetCommand(castSpellFromSheet))
 	// A MOCHILA.
-	r.Post("/personagens/{id}/itens/{item}/guarda", s.sheetCommand(stowItem))
-	r.Post("/personagens/{id}/itens/{item}/equipa/{slot}", s.sheetCommand(equipItemFromSheet))
+	r.Post("/personagens/{id}/itens/{item}/guarda", s.sheetUseCase(stowItem))
+	r.Post("/personagens/{id}/itens/{item}/equipa/{slot}", s.sheetUseCase(equipItemFromSheet))
 	// O DINHEIRO manda o modo e o valor por SINAL: a conta do saldo depende dos
 	// dois juntos, e um caminho com o valor dentro daria um endereço diferente
 	// a cada tecla digitada no campo.
-	r.Post("/personagens/{id}/dinheiro", s.sheetCommand(changeMoney))
-	r.Post("/personagens/{id}/itens/adiciona/{catalogo}", s.sheetCommand(addCatalogItem))
-	r.Post("/personagens/{id}/itens/custom", s.sheetCommand(addCustomItem))
-	r.Post("/personagens/{id}/itens/{item}/edita", s.sheetCommand(editItem))
-	r.Post("/personagens/{id}/itens/{item}/remover", s.sheetCommand(removeItemFromSheet))
-	r.Post("/personagens/{id}/itens/{item}/usa", s.sheetCommand(useItem))
-	r.Post("/personagens/{id}/itens/{item}/carrega/{arma}", s.sheetCommand(loadDose))
+	r.Post("/personagens/{id}/dinheiro", s.sheetUseCase(changeMoney))
+	r.Post("/personagens/{id}/itens/adiciona/{catalogo}", s.sheetUseCase(addCatalogItem))
+	r.Post("/personagens/{id}/itens/custom", s.sheetUseCase(addCustomItem))
+	r.Post("/personagens/{id}/itens/{item}/edita", s.sheetUseCase(editItem))
+	r.Post("/personagens/{id}/itens/{item}/remover", s.sheetUseCase(removeItemFromSheet))
+	r.Post("/personagens/{id}/itens/{item}/usa", s.sheetUseCase(useItem))
+	r.Post("/personagens/{id}/itens/{item}/carrega/{arma}", s.sheetUseCase(loadDose))
 	r.Post("/personagens/{id}/itens/{item}/melhorias", s.sheetCommand(applyOverlays))
 	r.Post("/personagens/{id}/itens/{item}/encantos", s.sheetCommand(enchantsTheItem))
 	r.Post("/personagens/{id}/itens/{item}/categoria-maior", s.sheetCommand(toggleOversizedWeapon))

@@ -371,10 +371,12 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   aprimoramentos, e, se mantinha a montaria chamada, o desmontar vira fato
   antes dele. Os situacionais, os usos de poder e as posturas passam pelos do
   `domain/sheet/play_write.go`, e o fato é só o que muda: a duração que acaba
-  desliga os situacionais que estavam ligados, e não a lista do catálogo. A
-  mochila passa pelos do `domain/sheet/item_write.go`, que leem o item para
-  saber de que ficha é o fato; o item que sai apaga, no próprio fato, o que
-  pende dele, por chave parcial. O grimório e as perícias passam pelos do
+  desliga os situacionais que estavam ligados, e não a lista do catálogo. Os
+  gestos da mochila decidem na `Decision` (`domain/sheet/bag_decisions.go` e
+  `bag_consume.go`), e o item escolhido e as doses do golpe passam pelos do
+  `domain/sheet/item_write.go`, que leem o item para saber de que ficha é o
+  fato; o item que sai apaga, no próprio fato, o que pende dele, por chave
+  parcial. O grimório e as perícias passam pelos do
   `domain/sheet/spellbook_facts.go` e do `expertise_facts.go`: a magia e a
   perícia são achadas pelo nome, e o fato leva o id da linha; o decisor lê a
   linha e decide o treino invertido e a recusa de apagar a perícia do livro. A

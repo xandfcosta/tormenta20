@@ -143,7 +143,7 @@ func HasExpertiseChoice(blob string) bool {
 //
 //	err := sheet.KeepsChosenExpertises(dto, sheet.WithTrainingToggled("Iniciativa"))
 func KeepsChosenExpertises(dto CharacterDTO, change func(*CharacterDTO)) error {
-	if !HasExpertiseChoice(dto.PowerChoices) && !HasRaceAbilityPicks(dto.RaceAttributeChoices, dto.SecondaryRaceChoices) {
+	if !namesExpertises(dto) {
 		return nil
 	}
 	dto.Expertises = slices.Clone(dto.Expertises)
@@ -280,4 +280,10 @@ func levelCountedChoice(dto CharacterDTO, power book.ClassPower, picks []string)
 		choice.Labels[o.ID] = o.Name
 	}
 	return choice
+}
+
+// namesExpertises diz se a ficha tem escolha que nomeia perícia: a de poder (`HasExpertiseChoice`) ou a de
+// habilidade de raça. Só a ficha que tem paga a conferência do `ChosenExpertisesFit`.
+func namesExpertises(dto CharacterDTO) bool {
+	return HasExpertiseChoice(dto.PowerChoices) || HasRaceAbilityPicks(dto.RaceAttributeChoices, dto.SecondaryRaceChoices)
 }

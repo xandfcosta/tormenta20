@@ -74,6 +74,20 @@ func TestEverySheetCommandRefusesWhoDoesNotReachTheSheet(t *testing.T) {
 		},
 		"ForgetSpell":     func() error { return commands.ForgetSpell(ctx, them, sheetID, "luz") },
 		"ToggleMemorized": func() error { return commands.ToggleMemorized(ctx, them, sheetID, "luz") },
+		"ChangeMoney":     func() error { return commands.ChangeMoney(ctx, them, sheetID, "receber", 10) },
+		"AddCatalogItem": func() error {
+			_, err := commands.AddCatalogItem(ctx, them, sheetID, "espada-longa")
+			return err
+		},
+		"AddCustomItem": func() error {
+			_, err := commands.AddCustomItem(ctx, them, sheetID, "Chave", 1, 0.5)
+			return err
+		},
+		"EditItem":   func() error { return commands.EditItem(ctx, them, sheetID, 1, "Chave", 1, 0.5) },
+		"RemoveItem": func() error { return commands.RemoveItem(ctx, them, sheetID, 1) },
+		"EquipItem":  func() error { return commands.EquipItem(ctx, them, sheetID, 1, "wielded") },
+		"UseItem":    func() error { return commands.UseItem(ctx, them, sheetID, 1, nil, nil) },
+		"LoadDose":   func() error { return commands.LoadDose(ctx, them, sheetID, 1, 2) },
 	}
 
 	caller := reflect.TypeOf(app.Caller{})

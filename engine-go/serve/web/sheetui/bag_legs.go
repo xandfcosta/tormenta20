@@ -5,18 +5,18 @@ import (
 	"t20engine/domain/sheet"
 )
 
-// AS PATAS ARMADAS da Membros Extras na Mochila (p137): a tira "Patas", o "Empunhar na pata" da folha da
-// arma leve, e a recusa do gesto. A regra de quem pode e do que cabe é do motor (`CanArmTheLegs`,
-// `FitsALeg`); aqui mora só o que a tela escreve.
+// AS PATAS ARMADAS da Membros Extras na Mochila (p137): a tira "Patas" e o "Empunhar na pata" da folha da
+// arma leve. A regra de quem pode e do que cabe é do motor (`CanArmTheLegs`, `FitsALeg`), e a recusa do gesto é
+// do `sheet.Decision.EquipItem`; aqui mora só o que a tela escreve.
 
 // legsOfTheSheet diz se a ficha arma as patas e o dano da pata natural, que a posição livre escreve.
 // Sem regras carregadas, a resposta é não: a tira some, e o gesto ainda recusa pelo servidor.
 func legsOfTheSheet(dto sheet.CharacterDTO) (armable bool, naturalDamage string) {
-	if dto.Ruleset == nil {
+	if !sheet.ArmsTheLegs(dto) {
 		return false, ""
 	}
 	ec, err := sheet.EngineCharacterFrom(dto)
-	if err != nil || !dto.Ruleset.CanArmTheLegs(ec) {
+	if err != nil {
 		return false, ""
 	}
 	for _, card := range dto.Ruleset.ComputeWeaponCards(ec, sheet.ToStringSet(dto.Conditionals)) {

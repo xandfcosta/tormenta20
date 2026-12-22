@@ -65,7 +65,7 @@ func allowedEquipStates(equip string) []string {
 // Devolve DUAS mensagens — a do topo e a do campo — e as duas vêm vazias quando
 // a troca é válida e quando o item é inventado ou desconhecido. Vestir o que o
 // livro manda empunhar é a regra da mesa "vale como empunhado", e quem a
-// pergunta é a cena (`vestsByTableRule`). Duas porque quem mostra decide:
+// pergunta é o `Decision.EquipItem`. Duas porque quem mostra decide:
 // o formulário põe a do campo ao lado da linha, a API JSON responde a do topo.
 func EquipAxisError(catalog *engine.CatalogItem, equipped string) (topMsg, fieldMsg string) {
 	if catalog == nil {
@@ -115,7 +115,7 @@ func EquipLimitError(otherEquipped []string, incoming string) string {
 	return ""
 }
 
-// EquipLimitErrorOver é o `EquipLimitError` sobre as LINHAS do banco, com o
+// EquipLimitErrorOver é o `EquipLimitError` sobre as linhas da mochila, com o
 // item que está sendo trocado fora da conta (`excludeItemID`, 0 = nenhum).
 //
 // Ela existe porque o laço que filtra as linhas estava escrito duas vezes, e as
@@ -123,7 +123,7 @@ func EquipLimitError(otherEquipped []string, incoming string) string {
 // a coluna nula. Um filtro repetido é um filtro que diverge; este decide QUAIS
 // itens entram na conta dos tetos, que é a parte da regra que o
 // `EquipLimitError` sozinho não vê.
-func EquipLimitErrorOver(equipped []sqlcgen.ListEquippedItemsRow, excludeItemID int64, incoming string) string {
+func EquipLimitErrorOver(equipped []sqlcgen.CharacterItem, excludeItemID int64, incoming string) string {
 	others := make([]string, 0, len(equipped))
 	for _, e := range equipped {
 		if e.ID == excludeItemID || !e.Equipped.Valid {

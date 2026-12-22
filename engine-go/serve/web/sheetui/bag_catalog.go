@@ -331,19 +331,6 @@ func itemCatalog(item sqlcgen.GetItemRow) string {
 	return item.Catalogid.String
 }
 
-// howEngineItem traduz a entrada do livro para a forma que as validações do
-// motor esperam. Só os campos que elas leem — eixo, id e nome —, porque um
-// tradutor completo prometeria que os dois lados têm a mesma forma, e não têm.
-func howEngineItem(catalog *book.Item) *engine.CatalogItem {
-	if catalog == nil {
-		return nil
-	}
-	return &engine.CatalogItem{
-		ID: catalog.ID, Name: catalog.Name, Category: catalog.Category,
-		Equip: catalog.Equip, Slots: catalog.Slots,
-	}
-}
-
 // exemptionsOf colhe as isenções que a RAÇA e os PODERES do personagem
 // concedem.
 //

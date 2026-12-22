@@ -5,7 +5,9 @@ import (
 	"slices"
 	"testing"
 
+	"t20engine/app"
 	"t20engine/domain/sheet"
+	"t20engine/infra/journal"
 )
 
 // A MOCHILA MUDA COM FATO, um por decisão, e a linha do tempo refaz as tabelas do item e do que pende dele. O item
@@ -16,82 +18,85 @@ func TestTheBagChangesWithAFactAndTheRemovedItemTakesWhatHangsOnIt(t *testing.T)
 	inTx := f.s.gestureTx.Queries
 	inGesture := playerGestureOf(t, f)
 	id := f.charID
-	sword, oil := "espada-longa", "oleo-de-veneno"
-	var weapon, flask sheet.ItemRow
-	inGesture("pôr a espada", func(ctx context.Context) (err error) {
-		weapon, err = sheet.AddItem(ctx, inTx(ctx), id, sheet.ItemRow{CatalogID: &sword, Name: "Espada longa",
-			Quantity: 1, Slots: 1})
-		return err
+	commands, player := f.s.characterCommands(), app.Caller{ID: f.player}
+	asPlayer := journal.WithActor(t.Context(), f.player)
+	done := func(what string, err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatalf("%s: %v", what, err)
+		}
+	}
+	oil := "acido"
+	weapon, err := commands.AddCatalogItem(asPlayer, player, id, "espada-longa")
+	done("pôr a espada", err)
+	flask, err := commands.AddCatalogItem(asPlayer, player, id, oil)
+	done("pôr o óleo", err)
+	for range 2 {
+		summed, err := commands.AddCatalogItem(asPlayer, player, id, oil)
+		done("somar o óleo", err)
+		if summed != flask {
+			t.Fatalf("o óleo somado devolveu a linha %d, e a pilha é a %d", summed, flask)
+		}
+	}
+	done("editar a espada", commands.EditItem(asPlayer, player, id, weapon, "Lâmina do avô", 1, 1))
+	done("empunhar", commands.EquipItem(asPlayer, player, id, weapon, "wielded"))
+	inGesture("melhorar", func(ctx context.Context) error {
+		return sheet.ImproveItem(ctx, inTx(ctx), weapon,
+			[]string{sheet.AlchemicalInjection, "melhoria-harmonizada-arma"}, "mitral")
 	})
-	inGesture("pôr o óleo", func(ctx context.Context) (err error) {
-		flask, err = sheet.AddItem(ctx, inTx(ctx), id, sheet.ItemRow{CatalogID: &oil, Name: "Óleo", Quantity: 3,
-			Slots: 0.5})
-		return err
+	inGesture("escolher a harmonizada", func(ctx context.Context) error {
+		return sheet.SetImprovementChoice(ctx, inTx(ctx), weapon, "melhoria-harmonizada-arma", "encanto-tumular")
 	})
+	for range 2 {
+		done("carregar uma dose", commands.LoadDose(asPlayer, player, id, flask, weapon))
+	}
 	steps := []struct {
 		what string
 		work func(context.Context) error
 	}{
-		{"somar o óleo", func(ctx context.Context) error { return sheet.SetItemQuantity(ctx, inTx(ctx), flask.ID, 4) }},
-		{"editar a espada", func(ctx context.Context) error {
-			return sheet.EditItem(ctx, inTx(ctx), weapon.ID, "Lâmina do avô", 1, 1)
-		}},
-		{"empunhar", func(ctx context.Context) error { return sheet.EquipItem(ctx, inTx(ctx), weapon.ID, "wielded") }},
-		{"melhorar", func(ctx context.Context) error {
-			return sheet.ImproveItem(ctx, inTx(ctx), weapon.ID,
-				[]string{sheet.AlchemicalInjection, "melhoria-harmonizada-arma"}, "mitral")
-		}},
-		{"escolher a harmonizada", func(ctx context.Context) error {
-			return sheet.SetImprovementChoice(ctx, inTx(ctx), weapon.ID, "melhoria-harmonizada-arma", "encanto-tumular")
-		}},
-		{"carregar duas doses", func(ctx context.Context) error {
-			if err := sheet.LoadDose(ctx, inTx(ctx), weapon.ID, oil); err != nil {
-				return err
-			}
-			return sheet.LoadDose(ctx, inTx(ctx), weapon.ID, oil)
-		}},
 		{"gastar uma", func(ctx context.Context) error {
-			spent, err := sheet.SpendDose(ctx, inTx(ctx), weapon.ID, oil)
+			spent, err := sheet.SpendDose(ctx, inTx(ctx), weapon, oil)
 			if err == nil && !spent {
 				t.Error("a arma tinha duas doses e o golpe não gastou nenhuma")
 			}
 			return err
 		}},
-		{"devolver", func(ctx context.Context) error { return sheet.ReturnDose(ctx, inTx(ctx), weapon.ID, oil) }},
+		{"devolver", func(ctx context.Context) error { return sheet.ReturnDose(ctx, inTx(ctx), weapon, oil) }},
 		{"tirar a harmonizada", func(ctx context.Context) error {
-			return sheet.ImproveItem(ctx, inTx(ctx), weapon.ID, []string{sheet.AlchemicalInjection}, "mitral")
+			return sheet.ImproveItem(ctx, inTx(ctx), weapon, []string{sheet.AlchemicalInjection}, "mitral")
 		}},
 		{"encantar", func(ctx context.Context) error {
-			return sheet.EnchantItem(ctx, inTx(ctx), weapon.ID, []string{"anticriatura", "formidavel"},
+			return sheet.EnchantItem(ctx, inTx(ctx), weapon, []string{"anticriatura", "formidavel"},
 				map[string]string{"anticriatura": "morto-vivo"})
 		}},
 		{"reencantar", func(ctx context.Context) error {
-			return sheet.EnchantItem(ctx, inTx(ctx), weapon.ID, []string{"anticriatura"},
+			return sheet.EnchantItem(ctx, inTx(ctx), weapon, []string{"anticriatura"},
 				map[string]string{"anticriatura": "construto"})
 		}},
-		{"categoria maior", func(ctx context.Context) error { return sheet.ToggleOversizedItem(ctx, inTx(ctx), weapon.ID) }},
-		{"escolher o deus", func(ctx context.Context) error { return sheet.SetItemChoice(ctx, inTx(ctx), weapon.ID, "khalmyr") }},
-		{"feita por mim", func(ctx context.Context) error { return sheet.ToggleItemMadeByOwner(ctx, inTx(ctx), weapon.ID) }},
-		{"tirar o óleo", func(ctx context.Context) error { return sheet.RemoveItem(ctx, inTx(ctx), flask.ID) }},
+		{"categoria maior", func(ctx context.Context) error { return sheet.ToggleOversizedItem(ctx, inTx(ctx), weapon) }},
+		{"escolher o deus", func(ctx context.Context) error { return sheet.SetItemChoice(ctx, inTx(ctx), weapon, "khalmyr") }},
+		{"feita por mim", func(ctx context.Context) error { return sheet.ToggleItemMadeByOwner(ctx, inTx(ctx), weapon) }},
 	}
 	for _, step := range steps {
 		inGesture(step.what, step.work)
 	}
-	choices, err := f.s.fixtureWrites().ImprovementChoicesOfItem(t.Context(), weapon.ID)
+	done("tirar o óleo", commands.RemoveItem(asPlayer, player, id, flask))
+	choices, err := f.s.fixtureWrites().ImprovementChoicesOfItem(t.Context(), weapon)
 	if err != nil || len(choices) != 0 {
 		t.Fatalf("tirar a harmonizada devia levar a escolha dela: %v (%v)", choices, err)
 	}
 	inGesture("sem a injeção", func(ctx context.Context) error {
-		return sheet.ImproveItem(ctx, inTx(ctx), weapon.ID, nil, "")
+		return sheet.ImproveItem(ctx, inTx(ctx), weapon, nil, "")
 	})
-	if doses, err := f.s.fixtureWrites().DosesOfItem(t.Context(), weapon.ID); err != nil || len(doses) != 0 {
+	if doses, err := f.s.fixtureWrites().DosesOfItem(t.Context(), weapon); err != nil || len(doses) != 0 {
 		t.Fatalf("sem a Injeção Alquímica, as doses não têm onde estar: %v (%v)", doses, err)
 	}
-	inGesture("tirar a espada", func(ctx context.Context) error { return sheet.RemoveItem(ctx, inTx(ctx), weapon.ID) })
+	done("tirar a espada", commands.RemoveItem(asPlayer, player, id, weapon))
 
 	kinds := characterTimelineReplaysToTheStoredSheet(t, f, func(int64, string) {})
-	want := []string{"character-genesis", "item-added", "item-added", "item-quantity-set", "item-edited",
-		"item-equipped", "item-improved", "improvement-choice-set", "dose-loaded", "dose-loaded", "dose-spent",
+	want := []string{"character-genesis", "item-added", "item-added", "item-quantity-set", "item-quantity-set",
+		"item-edited", "item-equipped", "item-improved", "improvement-choice-set", "dose-loaded", "item-quantity-set",
+		"dose-loaded", "item-quantity-set", "dose-spent",
 		"dose-returned", "item-improved", "item-enchanted", "item-enchanted", "item-resized", "item-choice-set",
 		"item-made-by-owner", "item-removed", "item-improved", "item-removed"}
 	if !slices.Equal(kinds, want) {

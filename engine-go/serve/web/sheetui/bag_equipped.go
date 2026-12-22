@@ -1,13 +1,11 @@
 package sheetui
 
 import (
-	"net/http"
 	"slices"
 	"strconv"
 
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/sqlcgen"
 )
 
 // A TIRA DE EQUIPADOS: as duas mãos e os quatro vestidos, como POSIÇÕES.
@@ -161,20 +159,6 @@ func proficienteEh(item sheet.ItemDTO, proficiencies engine.Proficiency) bool {
 		held.Weapon = &engine.WeaponStats{Traits: catalog.Weapon.Traits, Purpose: catalog.Weapon.Purpose}
 	}
 	return proficiencies.Holds(&held, item.Equipped)
-}
-
-// vestsByTableRule é a regra da mesa "vale como empunhado": ela deixa vestir o que o eixo do livro só
-// deixa empunhar. É a exceção à recusa do eixo, e mora aqui porque só a cena tem a ficha carregada.
-func (s Scene) vestsByTableRule(r *http.Request, row sqlcgen.Character, itemID int64, slot string) (bool, error) {
-	if slot != "vested" {
-		return false, nil
-	}
-	dto, err := s.deps.LoadRebuilt(r.Context(), row)
-	if err != nil {
-		return false, err
-	}
-	worn, err := sheet.ItemsWornAsWielded(dto)
-	return worn[itemID], err
 }
 
 // offerVesting põe o Vestir na folha do item que a regra da mesa deixa vestir.

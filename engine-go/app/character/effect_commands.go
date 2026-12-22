@@ -59,20 +59,12 @@ func (cmds Commands) ApplySpellBuff(
 		}
 		scope = asked.Stored()
 	}
-	var decided *sheet.Decision
-	var applied int64
-	err = cmds.decideOnSheet(ctx, who, characterID, "aplicar "+spell.Name,
-		func(decision *sheet.Decision, _ *sheet.CharacterDTO) (err error) {
-			decided = decision
-			applied, err = decision.ApplySpellEffect(spellID, sheet.SpellEffectWrite{
+	return cmds.createOnSheet(ctx, who, characterID, "aplicar "+spell.Name,
+		func(decision *sheet.Decision, _ *sheet.CharacterDTO) (int64, error) {
+			return decision.ApplySpellEffect(spellID, sheet.SpellEffectWrite{
 				Scope: scope, Modifiers: engine.ModifiersFromBook(spell.Buff.Modifiers),
 			})
-			return err
 		})
-	if err != nil {
-		return 0, err
-	}
-	return decided.RecordedID(applied), nil
 }
 
 // EndAppliedEffect encerra um efeito em curso. O id vem do endereço, e o efeito que não é desta ficha é recusado

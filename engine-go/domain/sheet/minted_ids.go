@@ -150,3 +150,13 @@ func (f LevelChoicesPlaced) withIDs(mint func(string, int64) int64) characterFac
 	}
 	return f
 }
+
+func (f ItemAdded) withIDs(mint func(string, int64) int64) characterFact {
+	f.Item.ID = mint("character_items", f.Item.ID)
+	return f
+}
+
+func (f DoseLoaded) withIDs(mint func(string, int64) int64) characterFact {
+	f.DoseID = mint("character_item_doses", f.DoseID)
+	return f
+}

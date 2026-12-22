@@ -39,6 +39,38 @@ func (cmds Commands) decideOnSheet(
 	ctx context.Context, who app.Caller, characterID int64, what string,
 	decide func(decision *sheet.Decision, dto *sheet.CharacterDTO) error,
 ) error {
+	_, err := cmds.recordedOnSheet(ctx, who, characterID, what, decide)
+	return err
+}
+
+// createOnSheet é o `decideOnSheet` do comando que cria: a regra devolve o id da decisão da linha nova, e ele
+// devolve o id que a gravação deu a ela (ADR 0016). O id da decisão não sai da decisão.
+//
+//	return cmds.createOnSheet(ctx, who, id, "aprender", func(d *sheet.Decision, _ *sheet.CharacterDTO) (int64, error) {
+//		return d.LearnSpell(spellID)
+//	})
+func (cmds Commands) createOnSheet(
+	ctx context.Context, who app.Caller, characterID int64, what string,
+	create func(decision *sheet.Decision, dto *sheet.CharacterDTO) (int64, error),
+) (int64, error) {
+	var created int64
+	recorded, err := cmds.recordedOnSheet(ctx, who, characterID, what,
+		func(decision *sheet.Decision, dto *sheet.CharacterDTO) (err error) {
+			created, err = create(decision, dto)
+			return err
+		})
+	if err != nil {
+		return 0, err
+	}
+	return recorded.RecordedID(created), nil
+}
+
+// recordedOnSheet faz o que o `decideOnSheet` diz, e devolve a decisão que foi gravada: a da última tentativa.
+func (cmds Commands) recordedOnSheet(
+	ctx context.Context, who app.Caller, characterID int64, what string,
+	decide func(decision *sheet.Decision, dto *sheet.CharacterDTO) error,
+) (*sheet.Decision, error) {
+	var recorded *sheet.Decision
 	err := journal.RetryWhenTimelineMoved(func() error {
 		decision, dto, err := sheet.DecideOnSheet(ctx, cmds.gestureTx.Queries(ctx), cmds.catalogs, characterID)
 		if errors.Is(err, journal.ErrNoTimeline) {
@@ -53,6 +85,7 @@ func (cmds Commands) decideOnSheet(
 		if err := decide(decision, &dto); err != nil {
 			return err
 		}
+		recorded = decision
 		return cmds.gestureTx.Do(ctx, what, func(ctx context.Context) error {
 			if err := sheet.RecordDecision(ctx, cmds.gestureTx.Queries(ctx), decision); err != nil {
 				return err
@@ -63,8 +96,11 @@ func (cmds Commands) decideOnSheet(
 		})
 	})
 	if errors.Is(err, journal.ErrTimelineMoved) {
-		return fmt.Errorf("a ficha %d não parou de mudar enquanto o pedido decidia; tente de novo: %w: %w",
+		return nil, fmt.Errorf("a ficha %d não parou de mudar enquanto o pedido decidia; tente de novo: %w: %w",
 			characterID, err, app.ErrRefused)
 	}
-	return err
+	if err != nil {
+		return nil, err
+	}
+	return recorded, nil
 }

@@ -16,18 +16,10 @@ import (
 //
 //	spellID, err := commands.LearnSpell(ctx, who, 7, "bola-de-fogo")
 func (cmds Commands) LearnSpell(ctx context.Context, who app.Caller, characterID int64, catalogSpellID string) (int64, error) {
-	var decided *sheet.Decision
-	var learned int64
-	err := cmds.decideOnSheet(ctx, who, characterID, "aprender "+catalogSpellID,
-		func(decision *sheet.Decision, _ *sheet.CharacterDTO) (err error) {
-			decided = decision
-			learned, err = decision.LearnSpell(catalogSpellID)
-			return err
+	return cmds.createOnSheet(ctx, who, characterID, "aprender "+catalogSpellID,
+		func(decision *sheet.Decision, _ *sheet.CharacterDTO) (int64, error) {
+			return decision.LearnSpell(catalogSpellID)
 		})
-	if err != nil {
-		return 0, err
-	}
-	return decided.RecordedID(learned), nil
 }
 
 // ForgetSpell tira a magia do grimório.

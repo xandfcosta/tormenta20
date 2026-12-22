@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 )
 
 // addToBag adiciona do livro. O sinal da quantidade vai junto porque ele continua
@@ -53,12 +54,14 @@ func TestAddingTheSameItemAgainSumsOnItsLine(t *testing.T) {
 	}
 }
 
-// Oito pedidos porque um par é pouco para expor uma corrida entre ler a mochila e
-// gravar a soma. Sem transação, um gesto se perde ou vira uma segunda linha.
+// Tantos pedidos quantas tentativas o comando faz (`journal.MovedTimelineAttempts`): é o que ele promete
+// aceitar ao mesmo tempo, porque cada derrota é a gravação de outro gesto, e com N gestos ninguém perde N vezes.
+// Um par é pouco para expor uma corrida entre ler a mochila e gravar a soma: sem a recusa da linha do tempo que
+// andou, um gesto se perde ou vira uma segunda linha.
 func TestSimultaneousAddsCountEveryGesture(t *testing.T) {
 	f, id := fighterFixture(t)
 
-	const gestures = 8
+	const gestures = journal.MovedTimelineAttempts
 	refusals := make([]string, gestures)
 	var adding sync.WaitGroup
 	for n := range gestures {
@@ -144,6 +147,7 @@ func TestALineThatIsNoLongerPlainDoesNotReceiveTheSum(t *testing.T) {
 			if _, err := f.s.pools.Writes.ExecContext(context.Background(), change, id); err != nil {
 				t.Fatalf("mudar a linha: %v", err)
 			}
+			restartTimelineOf(t, f.s, id)
 
 			if refusal := addToBag(t, f, id, "bandana"); refusal != "" {
 				t.Fatalf("adicionar de novo foi recusado: %q", refusal)
@@ -174,6 +178,7 @@ func TestTheSumGoesToTheFirstPlainLine(t *testing.T) {
 		 SELECT characterId, catalogId, name, quantity, slots, improvements, createdAt FROM character_items WHERE characterId = ?`, id); err != nil {
 		t.Fatalf("semear a linha repetida: %v", err)
 	}
+	restartTimelineOf(t, f.s, id)
 
 	if refusal := addToBag(t, f, id, "bandana"); refusal != "" {
 		t.Fatalf("adicionar de novo foi recusado: %q", refusal)
@@ -194,6 +199,7 @@ func TestTheSumDoesNotPassTheQuantityCeiling(t *testing.T) {
 		`UPDATE character_items SET quantity = 9999 WHERE characterId = ?`, id); err != nil {
 		t.Fatalf("semear a quantidade: %v", err)
 	}
+	restartTimelineOf(t, f.s, id)
 
 	refusal := addToBag(t, f, id, "traje-viajante")
 	if !strings.Contains(refusal, "10000") || !strings.Contains(refusal, "9999") {
