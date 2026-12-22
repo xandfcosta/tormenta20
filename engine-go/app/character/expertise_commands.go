@@ -32,12 +32,23 @@ func (cmds Commands) SwapAttribute(ctx context.Context, who app.Caller, characte
 		})
 }
 
-// AddCraft acrescenta uma perícia que o livro não tem — o saber de um ferreiro, a arte de um marinheiro.
-func (cmds Commands) AddCraft(ctx context.Context, who app.Caller, characterID int64, name, attribute string) error {
-	return cmds.decideOnSheet(ctx, who, characterID, "inventar a perícia",
-		func(decision *sheet.Decision, _ *sheet.CharacterDTO) error {
-			return decision.AddCustomExpertise(name, attribute)
+// AddCraft acrescenta uma perícia que o livro não tem — o saber de um ferreiro, a arte de um marinheiro —, e
+// devolve o id da linha (ADR 0016).
+func (cmds Commands) AddCraft(
+	ctx context.Context, who app.Caller, characterID int64, name, attribute string,
+) (int64, error) {
+	var decided *sheet.Decision
+	var added int64
+	err := cmds.decideOnSheet(ctx, who, characterID, "inventar a perícia",
+		func(decision *sheet.Decision, _ *sheet.CharacterDTO) (err error) {
+			decided = decision
+			added, err = decision.AddCustomExpertise(name, attribute)
+			return err
 		})
+	if err != nil {
+		return 0, err
+	}
+	return decided.RecordedID(added), nil
 }
 
 // RemoveCraft apaga uma perícia INVENTADA pelo jogador, e recusa a que uma escolha nomeia.

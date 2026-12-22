@@ -29,6 +29,22 @@ func spellRowsOf(t *testing.T, s *Server, characterID int64, spellID string) []s
 	return scopes
 }
 
+// spellRowIs confere que o id que o Aplicar devolveu é o da linha gravada da magia (ADR 0016): a reescrita devolve
+// o da linha que já existia, e a nova, o que a gravação cunhou, e não o id da decisão.
+func spellRowIs(t *testing.T, s *Server, characterID int64, spellID string, effectID int64) {
+	t.Helper()
+	rows, err := s.fixtureWrites().ListActiveEffectsByCharacter(context.Background(), characterID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range rows {
+		if row.Catalogid == spellID && row.ID == effectID {
+			return
+		}
+	}
+	t.Errorf("aplicar %q devolveu o id %d, que não é o de nenhuma linha gravada da magia", spellID, effectID)
+}
+
 // O APRIMORAMENTO QUE MUDA A DURAÇÃO chega à linha do Aplicar: a Velocidade conjurada de cena e aplicada de cena
 // fica de cena, sem manutenção; a Camuflagem Ilusória aplicada antes e conjurada sustentada fica UMA linha, e
 // sustentada.
@@ -44,9 +60,11 @@ func TestTheAugmentedDurationReachesTheAppliedSpell(t *testing.T) {
 	if err := castSpell(t, s, owner, arcanist, "velocidade", `{"augments":[{"augmentIndex":0,"stacks":1}]}`); err != nil {
 		t.Fatalf("conjurar a Velocidade de cena: %v", err)
 	}
-	if err := commands.ApplySpellBuff(ctx, caller, arcanist, "velocidade", "cena"); err != nil {
+	haste, err := commands.ApplySpellBuff(ctx, caller, arcanist, "velocidade", "cena")
+	if err != nil {
 		t.Fatalf("aplicar a Velocidade de cena: %v", err)
 	}
+	spellRowIs(t, s, arcanist, "velocidade", haste)
 	if got := spellRowsOf(t, s, arcanist, "velocidade"); len(got) != 1 || got[0] != "scene" {
 		t.Errorf("a Velocidade de cena ficou nas linhas %v; want uma, de cena", got)
 	}
@@ -54,9 +72,11 @@ func TestTheAugmentedDurationReachesTheAppliedSpell(t *testing.T) {
 		t.Errorf("a Velocidade de cena cobra manutenção: %v (%v)", upkeep, err)
 	}
 
-	if err := commands.ApplySpellBuff(ctx, caller, arcanist, "camuflagem-ilusoria", ""); err != nil {
+	camouflage, err := commands.ApplySpellBuff(ctx, caller, arcanist, "camuflagem-ilusoria", "")
+	if err != nil {
 		t.Fatalf("aplicar a Camuflagem Ilusória: %v", err)
 	}
+	spellRowIs(t, s, arcanist, "camuflagem-ilusoria", camouflage)
 	// O aprimoramento 0 da Camuflagem Ilusória muda a duração para sustentada.
 	if err := castSpell(t, s, owner, arcanist, "camuflagem-ilusoria", `{"augments":[{"augmentIndex":0,"stacks":1}]}`); err != nil {
 		t.Fatalf("conjurar a Camuflagem Ilusória sustentada: %v", err)
@@ -66,7 +86,7 @@ func TestTheAugmentedDurationReachesTheAppliedSpell(t *testing.T) {
 	}
 
 	t.Run("a duração que a magia não tem é recusada", func(t *testing.T) {
-		err := commands.ApplySpellBuff(ctx, caller, arcanist, "velocidade", "dia")
+		_, err := commands.ApplySpellBuff(ctx, caller, arcanist, "velocidade", "dia")
 		if err == nil || !strings.Contains(err.Error(), "Velocidade") {
 			t.Errorf("aplicar a Velocidade de um dia devolveu %v; want a recusa nomeando a magia", err)
 		}

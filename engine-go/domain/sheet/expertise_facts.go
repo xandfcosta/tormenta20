@@ -99,20 +99,21 @@ func (d *Decision) SetExpertiseAttribute(name, attribute string) error {
 //
 // O NOME REPETIDO se confere na ficha refeita, e não mais só na chave única do banco: a gravação confere que a
 // ficha não andou desde a decisão (ADR 0015), então não há janela entre a resposta e a escrita. A chave única fica,
-// e é o último recurso.
-func (d *Decision) AddCustomExpertise(name, attribute string) error {
+// e é o último recurso. Devolve o id da decisão da linha nova (`RecordedID` dá o da tabela).
+func (d *Decision) AddCustomExpertise(name, attribute string) (int64, error) {
 	switch {
 	case name == "":
-		return fmt.Errorf("dê um nome ao ofício")
+		return 0, fmt.Errorf("dê um nome ao ofício")
 	case IsBuiltinExpertise(name):
-		return fmt.Errorf("%q é uma perícia do livro — escolha outro nome", name)
+		return 0, fmt.Errorf("%q é uma perícia do livro — escolha outro nome", name)
 	case !engine.IsAttributeKey(attribute):
-		return fmt.Errorf("%q não é um atributo: são %v", attribute, engine.AttributeKeys)
+		return 0, fmt.Errorf("%q não é um atributo: são %v", attribute, engine.AttributeKeys)
 	}
 	if _, err := expertiseOf(d.sheet, name); err == nil {
-		return fmt.Errorf("esta ficha já tem %q", name)
+		return 0, fmt.Errorf("esta ficha já tem %q", name)
 	}
-	return d.add(CustomExpertiseAdded{ExpertiseID: d.newID(), Name: name, Attribute: attribute})
+	id := d.newID()
+	return id, d.add(CustomExpertiseAdded{ExpertiseID: id, Name: name, Attribute: attribute})
 }
 
 // RemoveCustomExpertise tira da ficha a perícia inventada `name`. As do livro não se apagam, e a recusa é daqui e

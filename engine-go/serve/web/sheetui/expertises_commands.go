@@ -112,7 +112,8 @@ func addsCraft(s Scene, r *http.Request, row sqlcgen.Character, signals Signals)
 	if signals.NewAttribute != nil && engine.IsAttributeKey(*signals.NewAttribute) {
 		attribute = *signals.NewAttribute
 	}
-	return s.commands.AddCraft(r.Context(), s.caller(r), row.ID, name, attribute)
+	_, err := s.commands.AddCraft(r.Context(), s.caller(r), row.ID, name, attribute)
+	return err
 }
 
 // togglesProficiency liga ou desliga UMA categoria. Ver `character.Commands.ToggleProficiency`.

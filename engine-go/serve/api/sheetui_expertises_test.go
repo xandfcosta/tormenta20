@@ -269,7 +269,7 @@ func TestACraftDoesNotStealTheNameOfABookExpertise(t *testing.T) {
 		{"Ferreiro", "já tem"},
 	}
 	for _, tc := range cases {
-		err := crafts.AddCraft(asPlayer, player, id, tc.name, "intelligence")
+		_, err := crafts.AddCraft(asPlayer, player, id, tc.name, "intelligence")
 		if err == nil {
 			t.Errorf("o nome %q foi aceito", tc.name)
 			continue
@@ -278,8 +278,14 @@ func TestACraftDoesNotStealTheNameOfABookExpertise(t *testing.T) {
 			t.Errorf("o nome %q deu %q, e a mensagem devia falar de %q", tc.name, err, tc.failure)
 		}
 	}
-	if err := crafts.AddCraft(asPlayer, player, id, "Marinheiro", "intelligence"); err != nil {
+	sailor, err := crafts.AddCraft(asPlayer, player, id, "Marinheiro", "intelligence")
+	if err != nil {
 		t.Errorf("um nome legítimo foi recusado: %v", err)
+	}
+	// O ID DEVOLVIDO é o da linha gravada (ADR 0016), e não o id da decisão.
+	if got := countRows(t, f.s, fmt.Sprintf(
+		"SELECT COUNT(*) FROM character_expertises WHERE id = %d AND name = 'Marinheiro'", sailor)); got != 1 {
+		t.Errorf("inventar o Marinheiro devolveu o id %d, que não é o da linha gravada", sailor)
 	}
 	// E o legítimo GRAVOU: sem esta metade, um `AddCraft` que recusasse tudo e
 	// devolvesse `nil` no fim passaria verde em todos os casos acima.
