@@ -96,9 +96,19 @@ func rewritesTableRule(t *testing.T, s *Server, campaignID int64, id string, cha
 	}
 }
 
-// flipsEveryTableRule vira toda regra da campanha que está `enabled`, pelo comando do mestre: é desligar todas,
-// ou ligar todas, de uma vez.
-func flipsEveryTableRule(t *testing.T, s *Server, campaignID int64, enabled bool) {
+// turnsOffEveryTableRule desliga toda regra ligada da campanha, pelo comando do mestre.
+func turnsOffEveryTableRule(t *testing.T, s *Server, campaignID int64) {
+	t.Helper()
+	flipsEveryTableRuleThatIs(t, s, campaignID, true)
+}
+
+// turnsOnEveryTableRule liga toda regra desligada da campanha, pelo comando do mestre.
+func turnsOnEveryTableRule(t *testing.T, s *Server, campaignID int64) {
+	t.Helper()
+	flipsEveryTableRuleThatIs(t, s, campaignID, false)
+}
+
+func flipsEveryTableRuleThatIs(t *testing.T, s *Server, campaignID int64, enabled bool) {
 	t.Helper()
 	rules, err := s.campaignReads().TableRules(context.Background(), campaignID)
 	if err != nil {

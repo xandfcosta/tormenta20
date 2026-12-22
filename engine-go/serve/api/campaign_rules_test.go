@@ -103,7 +103,7 @@ func TestItemConditionsLookAtTheSameItem(t *testing.T) {
 	}
 	// A Certeira também sobe o ataque, e o que se mede é o +2 da regra acima dela.
 	withImprovement := attackByWeapon(t, f, id)["Espada longa"]
-	flipsEveryTableRule(t, f.s, f.campaignID, true)
+	turnsOffEveryTableRule(t, f.s, f.campaignID)
 	if without := attackByWeapon(t, f, id)["Espada longa"]; withImprovement != without+2 {
 		t.Errorf("com a melhoria, a regra dá +2: %+d com ela, %+d sem", withImprovement, without)
 	}
@@ -174,7 +174,7 @@ func TestCharacterConditions(t *testing.T) {
 			}
 			c.arrange(t, f, id)
 			now := lutaOf(t, f.s, id)
-			flipsEveryTableRule(t, f.s, f.campaignID, true)
+			turnsOffEveryTableRule(t, f.s, f.campaignID)
 			if without := lutaOf(t, f.s, id); now != without+1 {
 				t.Errorf("com a condição, a regra dá +1: %+d com ela, %+d sem", now, without)
 			}
@@ -196,7 +196,7 @@ func TestAStanceConditionFollowsTheStance(t *testing.T) {
 		t.Fatalf("entrar em fúria: %s", refusal)
 	}
 	now := lutaOf(t, f.s, id)
-	flipsEveryTableRule(t, f.s, f.campaignID, true)
+	turnsOffEveryTableRule(t, f.s, f.campaignID)
 	if without := lutaOf(t, f.s, id); now != without+1 {
 		t.Errorf("em fúria, a regra dá +1: %+d com ela, %+d sem", now, without)
 	}
