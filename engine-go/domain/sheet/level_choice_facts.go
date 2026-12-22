@@ -238,7 +238,7 @@ func SetPowerChoices(ctx context.Context, q *sqlcgen.Queries, characterID int64,
 // boot, que a re-situa em toda ficha: a conta precisa do catálogo, que não mora em SQL, e é ela que leva uma
 // correção do catálogo às automáticas guardadas. A ficha que já está situada não ganha fato.
 func PlaceLevelChoices(ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, row sqlcgen.Character) error {
-	state, dto, err := rebuiltSheetOf(ctx, q, cat, row.ID)
+	state, dto, err := Rebuilt(ctx, q, cat, row.ID)
 	if err != nil {
 		return err
 	}

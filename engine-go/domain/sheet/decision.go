@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"t20engine/domain/engine"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 )
@@ -112,14 +111,4 @@ func decideAndRecord(
 		return err
 	}
 	return RecordDecision(ctx, q, decision)
-}
-
-// Rebuilt é a ficha refeita da linha do tempo e o agregado montado dela, para o comando decidir antes de abrir a
-// transação: fora de uma, as duas leituras vão pelo pool de leitura.
-//
-//	state, dto, err := sheet.Rebuilt(ctx, gestureTx.Queries(ctx), catalogs, characterID)
-func Rebuilt(
-	ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, characterID int64,
-) (*CharacterState, CharacterDTO, error) {
-	return rebuiltSheetOf(ctx, q, cat, characterID)
 }
