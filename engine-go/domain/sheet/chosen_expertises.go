@@ -136,6 +136,35 @@ func HasExpertiseChoice(blob string) bool {
 	return false
 }
 
+// KeepsChosenExpertises recusa a mudança que tiraria a ficha de uma escolha que nomeia perícia — o Especialista
+// (p73), o Ofício do Vanguardista (p28), o Foco e o Treinamento em Perícia (p130-131): a mudança é aplicada numa
+// cópia e conferida ANTES de decidi-la. Ficha sem essas escolhas não paga a conta.
+//
+//	err := sheet.KeepsChosenExpertises(dto, sheet.WithTrainingToggled("Iniciativa"))
+func KeepsChosenExpertises(dto CharacterDTO, change func(*CharacterDTO)) error {
+	if !HasExpertiseChoice(dto.PowerChoices) && !HasRaceAbilityPicks(dto.RaceAttributeChoices, dto.SecondaryRaceChoices) {
+		return nil
+	}
+	return ChangeKeepsChosenExpertises(dto, change)
+}
+
+// WithTrainingToggled e WithoutCraft são o treino e o ofício como o gesto os deixa, para o `KeepsChosenExpertises`.
+func WithTrainingToggled(name string) func(*CharacterDTO) {
+	return func(dto *CharacterDTO) {
+		for i := range dto.Expertises {
+			if dto.Expertises[i].Name == name {
+				dto.Expertises[i].Trained = !dto.Expertises[i].Trained
+			}
+		}
+	}
+}
+
+func WithoutCraft(name string) func(*CharacterDTO) {
+	return func(dto *CharacterDTO) {
+		dto.Expertises = slices.DeleteFunc(slices.Clone(dto.Expertises), func(e ExpertiseDTO) bool { return e.Name == name })
+	}
+}
+
 // ChangeKeepsChosenExpertises aplica a mudança numa cópia da ficha e confere
 // o resultado ANTES de gravar: destreinar, guardar um item de +Int, baixar o
 // atributo. A cópia é da ficha recém-carregada, que o chamador descarta.

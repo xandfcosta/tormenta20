@@ -112,7 +112,7 @@ func (s Scene) itemGesture(
 	if err != nil {
 		return err
 	}
-	if err := keepsChosenExpertisesOf(dto, row, change); err != nil {
+	if err := sheet.KeepsChosenExpertises(dto, change); err != nil {
 		return err
 	}
 	projected := dto

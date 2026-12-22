@@ -27,11 +27,8 @@ func (cmds Commands) SetAttribute(ctx context.Context, who app.Caller, character
 			}
 			projected := *dto
 			attrs.Spread(&projected)
-			if sheet.HasExpertiseChoice(dto.PowerChoices) ||
-				sheet.HasRaceAbilityPicks(dto.RaceAttributeChoices, dto.SecondaryRaceChoices) {
-				if refused := sheet.ChangeKeepsChosenExpertises(*dto, attrs.Spread); refused != nil {
-					return refused
-				}
+			if err := sheet.KeepsChosenExpertises(*dto, attrs.Spread); err != nil {
+				return err
 			}
 			if err := decision.SetAttributes(attrs); err != nil {
 				return err

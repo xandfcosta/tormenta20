@@ -42,17 +42,17 @@ func Routes(r chi.Router, s Scene) {
 	// DOIS caminhos e não um com "padrao" no lugar da categoria: aí o dia em que
 	// uma proficiência se chamasse `padrao` calaria o restaurar, e o `alterna`
 	// no meio é o que impede a colisão de existir.
-	r.Post("/personagens/{id}/proficiencias/alterna/{categoria}", s.sheetCommand(toggleProficiency))
-	r.Post("/personagens/{id}/proficiencias/padrao", s.sheetCommand(restoresDefaultClass))
+	r.Post("/personagens/{id}/proficiencias/alterna/{categoria}", s.sheetUseCase(togglesProficiency))
+	r.Post("/personagens/{id}/proficiencias/padrao", s.sheetUseCase(restoresDefaultProficiencies))
 	// AS PERÍCIAS. O NOME vai no CAMINHO, escapado, e não num sinal: um sinal
 	// aqui seria disputado por uma dezena de botões idênticos.
-	r.Post("/personagens/{id}/pericias/treino/{nome}", s.sheetCommand(toggleTraining))
+	r.Post("/personagens/{id}/pericias/treino/{nome}", s.sheetUseCase(togglesTraining))
 	r.Post("/personagens/{id}/pericias/rolar/{nome}", s.sheetCommand(rollExpertise))
-	r.Post("/personagens/{id}/pericias/atributo/{nome}/{atributo}", s.sheetCommand(swapAttribute))
-	r.Post("/personagens/{id}/pericias/remover/{nome}", s.sheetCommand(removeCraft))
+	r.Post("/personagens/{id}/pericias/atributo/{nome}/{atributo}", s.sheetUseCase(swapsAttribute))
+	r.Post("/personagens/{id}/pericias/remover/{nome}", s.sheetUseCase(removesCraft))
 	// A CRIAÇÃO é a única que lê SINAL, porque o nome é texto que a pessoa acabou
 	// de digitar e ainda não existe em lugar nenhum para virar caminho.
-	r.Post("/personagens/{id}/pericias/nova", s.sheetCommand(criaOOficio))
+	r.Post("/personagens/{id}/pericias/nova", s.sheetUseCase(addsCraft))
 	// AS AÇÕES: os gestos que saem da superfície Ações e terminam na MESA.
 	//
 	// ROTA DE FICHA e não de sessão, e a razão é o remendo: estes botões moram
