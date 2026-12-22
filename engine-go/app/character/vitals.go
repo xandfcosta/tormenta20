@@ -60,13 +60,18 @@ func (cmds Commands) SpendVital(ctx context.Context, who app.Caller, characterID
 func (cmds Commands) TouchTempVital(ctx context.Context, who app.Caller, characterID int64, which string, step int) error {
 	return cmds.decideOnSheet(ctx, who, characterID, "mexer nos temporários",
 		func(decision *sheet.Decision, _ *sheet.CharacterDTO) error {
+			target, handmade := sheet.TempHpTarget, sheet.HandmadeTempHpID
 			switch which {
 			case "pv":
-				return decision.TouchTempPool(sheet.TempHpTarget, sheet.HandmadeTempHpID, step)
 			case "pm":
-				return decision.TouchTempPool(sheet.TempMpTarget, sheet.HandmadeTempMpID, step)
+				target, handmade = sheet.TempMpTarget, sheet.HandmadeTempMpID
+			default:
+				return fmt.Errorf("vital %q não existe: são 'pv' e 'pm'", which)
 			}
-			return fmt.Errorf("vital %q não existe: são 'pv' e 'pm'", which)
+			if err := decision.TouchTempPool(target, handmade, step); err != nil {
+				return fmt.Errorf("mexer %d nos temporários de %s: %w", step, which, err)
+			}
+			return nil
 		})
 }
 
