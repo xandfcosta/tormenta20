@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	"slices"
 	"testing"
 
 	"t20engine/app"
@@ -103,3 +104,27 @@ func TestTheMasterOfTheCopyReachesThePlayerSheet(t *testing.T) {
 	}
 }
 
+// O COMANDO DA FICHA AVISA que ela mudou, depois do commit, e o recusado não avisa (ADR 0002). Quem avisa é o
+// comando, e não a borda da tela: o próximo chamador dele — a bancada, a Mesa — grava e avisa sem lembrar disso.
+func TestTheSheetCommandAnnouncesTheChangeItRecorded(t *testing.T) {
+	s := newTestServer(t)
+	owner := seedUser(t, s, "dono@t.com")
+	sheetID := seedCharacterAtLevel(t, s, owner, "Guerreiro", "Guerreiro", 3, 14, 12)
+	var announced []int64
+	commands := character.NewCommands(s.gestureTx, s.catalogs, func(_ context.Context, id int64) {
+		announced = append(announced, id)
+	})
+	ctx := context.Background()
+	who := app.Caller{ID: owner}
+
+	if err := commands.TouchVital(ctx, who, sheetID, "pv", -1); err != nil {
+		t.Fatalf("tirar 1 PV: %v", err)
+	}
+	if err := commands.TouchVital(ctx, who, sheetID, "vigor", -1); err == nil {
+		t.Fatal("o vital \"vigor\" não existe, e o comando aceitou")
+	}
+	if !slices.Equal(announced, []int64{sheetID}) {
+		t.Errorf("os avisos foram %v; o PV tirado avisa a ficha %d uma vez, e o vital recusado não avisa",
+			announced, sheetID)
+	}
+}

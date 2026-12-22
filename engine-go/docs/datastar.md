@@ -199,8 +199,11 @@ data-on-signal-patch="… @get('/personagens/13?tab=' + $sheet_tab + '&embutida=
 - **O interesse é por PERSONAGEM, não por sessão**: a ficha pode estar em duas
   mesas, e o `session.Store` obrigaria quem PUBLICA a saber em quais. Quem não
   tem ficha na mesa não pede interesse.
-- **Quem publica é o GATEWAY** (`characterChanged`), não cada comando: a linha
-  esquecida seria uma ficha que não atualiza só naquele gesto.
+- **Quem publica é UM lugar por caminho** (`characterChanged`): a borda
+  `sheetCommand`, para os gestos que ainda passam por ela, e o
+  `decideOnSheet`, para o comando que é o caso de uso inteiro. A linha
+  escrita em cada gesto seria uma ficha que não atualiza só naquele que a
+  esqueceu.
 - **O servidor NÃO sabe a aba** (o stream abriu antes do clique): o clique
   escreve `$sheet_tab`, e o repedido a concatena.
 

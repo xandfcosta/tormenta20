@@ -40,6 +40,12 @@ ficha pelo pool de leitura, entrega a decisão às regras, e grava tudo de uma v
 (`sheet.RecordDecision`) numa transação. Se a ficha andou desde que foi refeita,
 a gravação recusa e o comando decide de novo, como o `decideOnCampaign`.
 
+**O comando avisa que mudou, depois do commit** (ADR 0002), e não a borda da
+tela: o próximo chamador dele — a bancada, a Mesa — grava e avisa sem lembrar
+disso. O que ele precisa para conferir quem pede é uma leitura do mesmo
+assunto (`character.Reads`), e a tela pergunta a ela, para a regra de quem
+alcança a ficha ter uma resposta só.
+
 **O que atravessa assuntos é regra, não comando.** O gesto da ficha que custa
 uma ação da vez orquestra a regra da vez da sessão; ele não chama o comando da
 sessão.

@@ -237,15 +237,23 @@ func (s Scene) sheetCommand(
 	// O COMANDO INTEIRO É UM GESTO, numa transação só: o que ele grava sai no mesmo commit que os fatos da linha do
 	// tempo do personagem (ver "O diário" em docs/infra.md). A recusa desfaz o que o comando já tinha gravado.
 	return s.sheetGesture(func(r *http.Request, row sqlcgen.Character, signals Signals) error {
-		return s.deps.GestureTx().Do(r.Context(), "o comando da ficha", func(ctx context.Context) error {
+		if err := s.deps.GestureTx().Do(r.Context(), "o comando da ficha", func(ctx context.Context) error {
 			return mutate(s, r.WithContext(ctx), row, signals)
-		})
+		}); err != nil {
+			return err
+		}
+		// A FICHA MUDOU, e quem avisa é esta borda e não cada gesto do `Plays`: são mais de trinta passando por
+		// aqui, e um que esquecesse a linha nasceria sem aviso. Só no caminho SEM recusa: uma regra que barrou o
+		// gesto não mudou nada, e avisar ali faria toda tela que escuta refazer a ficha por causa de um clique que
+		// não aconteceu. O caso de uso inteiro (`sheetUseCase`) avisa por conta própria.
+		s.deps.CharacterChanged(r.Context(), row.ID)
+		return nil
 	})
 }
 
 // sheetUseCase é a borda do gesto cujo comando já é o caso de uso inteiro (ADR 0017): a rota lê o pedido e chama o
-// comando, que confere quem pede, decide e abre a transação ele mesmo. Ela não abre transação nenhuma, e o resto —
-// a posse para a resposta, o aviso e a cena redesenhada — é o mesmo do `sheetCommand`.
+// comando, que confere quem pede, decide, abre a transação e avisa que a ficha mudou. Ela não abre transação nem
+// avisa, e o resto — a posse para a resposta e a cena redesenhada — é o mesmo do `sheetCommand`.
 func (s Scene) sheetUseCase(
 	run func(Scene, *http.Request, sqlcgen.Character, Signals) error,
 ) http.HandlerFunc {
@@ -254,8 +262,7 @@ func (s Scene) sheetUseCase(
 	})
 }
 
-// sheetGesture é o que as duas bordas da ficha fazem em volta do gesto: resolver a posse, rodar, avisar e
-// redesenhar.
+// sheetGesture é o que as duas bordas da ficha fazem em volta do gesto: resolver a posse, rodar e redesenhar.
 func (s Scene) sheetGesture(
 	gesture func(*http.Request, sqlcgen.Character, Signals) error,
 ) http.HandlerFunc {
@@ -287,15 +294,6 @@ func (s Scene) sheetGesture(
 		refusal := ""
 		if err := gesture(r, row, signals); err != nil {
 			refusal = err.Error()
-		} else {
-			// A FICHA MUDOU, e quem avisa é o GATEWAY e não cada comando: são
-			// mais de trinta mutações passando por aqui, e uma que esquecesse a
-			// linha nasceria sem aviso.
-			//
-			// Só no caminho SEM recusa: uma regra que barrou o gesto não mudou
-			// nada, e avisar ali faria toda tela que escuta refazer a ficha por
-			// causa de um clique que não aconteceu.
-			s.deps.CharacterChanged(r.Context(), row.ID)
 		}
 		view, status, err := s.Load(
 			r.Context(), s.deps.CurrentUserID(r), id, AskedTab(r.URL.Query().Get("tab")), signals.term(), signals)

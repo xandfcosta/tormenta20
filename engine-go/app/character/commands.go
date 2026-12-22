@@ -17,15 +17,20 @@ import (
 type Commands struct {
 	gestureTx journal.GestureTx
 	catalogs  *engine.Catalogs
+	// sheetChanged avisa quem olha a ficha que ela mudou (ADR 0002). Ele vem de quem monta, porque quem escuta
+	// mora acima desta camada: as mesas ao vivo, a ficha solta aberta, as peças que se remedem.
+	sheetChanged func(ctx context.Context, characterID int64)
 }
 
-func NewCommands(gestureTx journal.GestureTx, catalogs *engine.Catalogs) Commands {
-	return Commands{gestureTx: gestureTx, catalogs: catalogs}
+func NewCommands(
+	gestureTx journal.GestureTx, catalogs *engine.Catalogs, sheetChanged func(context.Context, int64),
+) Commands {
+	return Commands{gestureTx: gestureTx, catalogs: catalogs, sheetChanged: sheetChanged}
 }
 
 // decideOnSheet é o comando da ficha que grava na linha do tempo dela: refaz a ficha pelo pool de leitura, confere
 // que quem pede a alcança (`sheet.Reaches`) e entrega a decisão e o agregado a `decide`, que decide sem gravar. Só
-// então abre a transação, e grava o que foi decidido. Se a linha do tempo andou entre a decisão e a gravação, a
+// então abre a transação, grava o que foi decidido e avisa que a ficha mudou, depois do commit. Se a linha do tempo andou entre a decisão e a gravação, a
 // decisão foi sobre uma ficha que não existe mais, e tudo se refaz (`RetryWhenTimelineMoved`); esgotadas as
 // tentativas, a recusa é da regra, e quem pede tenta de novo.
 //
@@ -50,7 +55,12 @@ func (cmds Commands) decideOnSheet(
 			return err
 		}
 		return cmds.gestureTx.Do(ctx, what, func(ctx context.Context) error {
-			return sheet.RecordDecision(ctx, cmds.gestureTx.Queries(ctx), decision)
+			if err := sheet.RecordDecision(ctx, cmds.gestureTx.Queries(ctx), decision); err != nil {
+				return err
+			}
+			// Dentro do gesto, o aviso espera o commit; o gesto desfeito não avisa.
+			cmds.sheetChanged(ctx, characterID)
+			return nil
 		})
 	})
 	if errors.Is(err, journal.ErrTimelineMoved) {
