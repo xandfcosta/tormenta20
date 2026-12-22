@@ -45,31 +45,51 @@ func applyEffect(
 	if err != nil {
 		return EffectDTO{}, err
 	}
-	effects, err := state.ActiveEffects()
+	applied, err := appliedEffect(state, line, rewrite)
 	if err != nil {
 		return EffectDTO{}, err
 	}
-	row := EffectRow{Source: line.Source, CatalogID: line.CatalogID, Scope: line.Scope, Modifiers: line.Modifiers}
-	if at := slices.IndexFunc(effects, func(e sqlcgen.ListActiveEffectsByCharacterRow) bool {
-		return e.Catalogid == line.CatalogID && e.Scope == line.Scope
-	}); at >= 0 {
-		if !rewrite {
-			return EffectDTO{}, ErrEffectAlreadyOpen
-		}
-		row.ID, row.CreatedAt = effects[at].ID, effects[at].Createdat
-	}
-	applied, err := completeEffect(ctx, characterID, EffectApplied{Effect: row})
+	applied, err = completeEffect(ctx, characterID, applied)
 	if err != nil {
 		return EffectDTO{}, err
 	}
 	if err := recordCharacterFacts(ctx, q, state, applied); err != nil {
 		return EffectDTO{}, err
 	}
-	row = applied.Effect
+	row := applied.Effect
 	return EffectDTO{
 		ID: row.ID, Source: row.Source, CatalogID: row.CatalogID, Scope: row.Scope,
 		Modifiers: StoredModifiersOf(row.Modifiers), CreatedAt: row.CreatedAt,
 	}, nil
+}
+
+// ApplyEffect é o mesmo efeito sobre a decisão do comando, sem gravar: o efeito novo ganha o id na gravação
+// (`RecordDecision`), que é onde ele se cunha.
+func (d *Decision) ApplyEffect(line EffectLine) error {
+	applied, err := appliedEffect(d.sheet, line, true)
+	if err != nil {
+		return err
+	}
+	return d.add(applied)
+}
+
+// appliedEffect é o fato de pôr o efeito na ficha refeita: o que já está com o mesmo verbete e a mesma duração
+// se reescreve, guardando o id e a hora dele, ou recusa quando `rewrite` é falso.
+func appliedEffect(state *CharacterState, line EffectLine, rewrite bool) (EffectApplied, error) {
+	effects, err := state.ActiveEffects()
+	if err != nil {
+		return EffectApplied{}, err
+	}
+	row := EffectRow{Source: line.Source, CatalogID: line.CatalogID, Scope: line.Scope, Modifiers: line.Modifiers}
+	if at := slices.IndexFunc(effects, func(e sqlcgen.ListActiveEffectsByCharacterRow) bool {
+		return e.Catalogid == line.CatalogID && e.Scope == line.Scope
+	}); at >= 0 {
+		if !rewrite {
+			return EffectApplied{}, ErrEffectAlreadyOpen
+		}
+		row.ID, row.CreatedAt = effects[at].ID, effects[at].Createdat
+	}
+	return EffectApplied{Effect: row}, nil
 }
 
 // RecordEffect grava o efeito aplicado como o gesto o decidiu, e devolve a linha como ficou. A linha sem id é
@@ -173,6 +193,19 @@ func EndEffectsOf(ctx context.Context, q *sqlcgen.Queries, characterID int64, ca
 	return endEffects(ctx, q, state, ids)
 }
 
+// EndEffectsOf é o mesmo fim sobre a decisão do comando: os efeitos do verbete saem, sem gravar.
+func (d *Decision) EndEffectsOf(catalogID string) error {
+	ids, err := effectIDsWhere(d.sheet, func(e sqlcgen.ListActiveEffectsByCharacterRow) bool { return e.Catalogid == catalogID })
+	if err != nil || len(ids) == 0 {
+		return err
+	}
+	facts, err := endingFacts(d.sheet, ids, EffectsEnded{IDs: ids})
+	if err != nil {
+		return err
+	}
+	return d.add(facts...)
+}
+
 // ExpireEffects tira da ficha os efeitos cuja duração acabou: a vez, a cena, o dia.
 //
 //	sheet.ExpireEffects(ctx, q, id, "scene", "day") // o descanso
@@ -203,15 +236,24 @@ func effectIDsWhere(state *CharacterState, keep func(sqlcgen.ListActiveEffectsBy
 }
 
 func endingEffects(ctx context.Context, q *sqlcgen.Queries, state *CharacterState, ids []int64, gone characterFact) error {
-	riding, err := state.Riding()
+	facts, err := endingFacts(state, ids, gone)
 	if err != nil {
 		return err
 	}
-	facts := []characterFact{gone}
-	if len(riding) > 0 && riding[0].Presenceeffectid.Valid && slices.Contains(ids, riding[0].Presenceeffectid.Int64) {
-		facts = []characterFact{Dismounted{}, gone}
-	}
 	return recordCharacterFacts(ctx, q, state, facts...)
+}
+
+// endingFacts são os fatos de tirar os efeitos `ids`: o fim deles e, se um deles mantinha a montaria chamada, a
+// descida dela antes.
+func endingFacts(state *CharacterState, ids []int64, gone characterFact) ([]characterFact, error) {
+	riding, err := state.Riding()
+	if err != nil {
+		return nil, err
+	}
+	if len(riding) > 0 && riding[0].Presenceeffectid.Valid && slices.Contains(ids, riding[0].Presenceeffectid.Int64) {
+		return []characterFact{Dismounted{}, gone}, nil
+	}
+	return []characterFact{gone}, nil
 }
 
 // Mount põe o personagem no parceiro; `presence` é o efeito que mantém a montaria chamada, nil na que está
