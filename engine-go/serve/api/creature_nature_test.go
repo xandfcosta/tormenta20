@@ -7,8 +7,6 @@ import (
 
 	"t20engine/app/combat"
 	"t20engine/domain/live"
-	"t20engine/infra/db/dbvalue"
-	"t20engine/infra/db/sqlcgen"
 )
 
 // A NATUREZA DE QUEM ESTÁ NA FILA se lê num lugar só (ver GLOSSARY, **tipo de efeito**): o tipo e a Inteligência,
@@ -61,14 +59,6 @@ func TestTheMastersUndeadBlockRefusesPoisonAndFeelsFear(t *testing.T) {
 // undeadBlock semeia na campanha da bancada um bloco de morto-vivo com Inteligência 0.
 func undeadBlock(t *testing.T, f sceneFixture) int64 {
 	t.Helper()
-	row, err := f.s.fixtureWrites().CreateCampaignCreature(context.Background(), sqlcgen.CreateCampaignCreatureParams{
-		Campaignid: f.campaignID, Name: "Carniçal do Mestre",
-		Block:     `{"name":"Carniçal do Mestre","tipo":"morto-vivo","inteligencia":0,"defesa":14,"hp":30}`,
-		Createdat: dbvalue.NowISO(), Updatedat: dbvalue.NowISO(),
-	})
-	if err != nil {
-		t.Fatalf("semear o bloco: %v", err)
-	}
-	restartCampaignTimelineOf(t, f.s, f.campaignID)
-	return row.ID
+	return seedsNPC(t, f.s, f.campaignID, "Carniçal do Mestre",
+		`{"name":"Carniçal do Mestre","nd":1,"tipo":"morto-vivo","size":"medio","inteligencia":0,"defesa":14,"hp":30}`)
 }

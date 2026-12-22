@@ -9,8 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"t20engine/infra/db/dbvalue"
-	"t20engine/infra/db/sqlcgen"
 	"t20engine/serve/web/campaigns"
 	"t20engine/serve/web/ui"
 )
@@ -43,30 +41,21 @@ func postaCarta(t *testing.T, s *Server, userID int64, form url.Values) *httptes
 	return rec
 }
 
-func seedCampanha(t *testing.T, s *Server, owner int64, name, invite string) int64 {
+// seedCampanha abre a campanha pelo comando, como a tela abre: ela nasce com o convite dela, que o `inviteOf` lê.
+func seedCampanha(t *testing.T, s *Server, owner int64, name string) int64 {
 	t.Helper()
-	now := dbvalue.NowISO()
-	c, err := s.fixtureWrites().CreateCampaign(context.Background(), sqlcgen.CreateCampaignParams{
-		Ownerid: owner, Name: name, Createdat: now, Updatedat: now,
-	})
+	id, err := s.campaignCommands().Open(context.Background(), owner, name, "")
 	if err != nil {
-		t.Fatalf("seed campanha: %v", err)
+		t.Fatalf("abrir a campanha %q: %v", name, err)
 	}
-	if invite != "" {
-		if _, err := s.pools.Writes.ExecContext(context.Background(),
-			"UPDATE campaigns SET inviteToken = ? WHERE id = ?", invite, c.ID); err != nil {
-			t.Fatalf("seed convite: %v", err)
-		}
-	}
-	restartCampaignTimelineOf(t, s, c.ID)
-	return c.ID
+	return id
 }
 
 // O DONO entra na própria mesa sem convite, e sai daqui para a crônica com 303.
 func TestTheOwnerEntersTheirOwnTableWithoutAnInvite(t *testing.T) {
 	s := newTestServer(t)
 	owner := seedUser(t, s, "dono@t20.local")
-	campaign := seedCampanha(t, s, owner, "A Queda de Tauron", "")
+	campaign := seedCampanha(t, s, owner, "A Queda de Tauron")
 	hero := seedCharacterAtLevel(t, s, owner, "Thalen", "Guerreiro", 5, -4, 5)
 
 	rec := postaCarta(t, s, owner, url.Values{
@@ -89,7 +78,7 @@ func TestWithoutAnInviteSomeoneElsesTableIsRefusedWithTheNextStep(t *testing.T) 
 	s := newTestServer(t)
 	owner := seedUser(t, s, "dono@t20.local")
 	visitor := seedUser(t, s, "visitante@t20.local")
-	campaign := seedCampanha(t, s, owner, "Mesa fechada", "o-token-certo")
+	campaign := seedCampanha(t, s, owner, "Mesa fechada")
 	hero := seedCharacterAtLevel(t, s, visitor, "Yrla", "Arcanista", 4, 4, 4)
 
 	rec := postaCarta(t, s, visitor, url.Values{
@@ -111,11 +100,11 @@ func TestWithTheRightInviteTheVisitorEnters(t *testing.T) {
 	s := newTestServer(t)
 	owner := seedUser(t, s, "dono@t20.local")
 	visitor := seedUser(t, s, "visitante@t20.local")
-	campaign := seedCampanha(t, s, owner, "Mesa aberta", "o-token-certo")
+	campaign := seedCampanha(t, s, owner, "Mesa aberta")
 	hero := seedCharacterAtLevel(t, s, visitor, "Yrla", "Arcanista", 4, 4, 4)
 
 	rec := postaCarta(t, s, visitor, url.Values{
-		"token":       {"o-token-certo"},
+		"token":       {inviteOf(t, s, campaign)},
 		"characterId": {strconv.FormatInt(hero, 10)},
 	})
 
@@ -137,12 +126,12 @@ func TestWithAnInviteTheTypedNumberIsIgnored(t *testing.T) {
 	s := newTestServer(t)
 	owner := seedUser(t, s, "dono@t20.local")
 	visitor := seedUser(t, s, "visitante@t20.local")
-	invited := seedCampanha(t, s, owner, "A que convidou", "o-token-certo")
-	other := seedCampanha(t, s, owner, "A que NÃO convidou", "outro-token")
+	invited := seedCampanha(t, s, owner, "A que convidou")
+	other := seedCampanha(t, s, owner, "A que NÃO convidou")
 	hero := seedCharacterAtLevel(t, s, visitor, "Yrla", "Arcanista", 4, 4, 4)
 
 	rec := postaCarta(t, s, visitor, url.Values{
-		"token":       {"o-token-certo"},
+		"token":       {inviteOf(t, s, invited)},
 		"campaignId":  {strconv.FormatInt(other, 10)},
 		"characterId": {strconv.FormatInt(hero, 10)},
 	})
@@ -161,9 +150,9 @@ func TestTheCardAlreadyCarriesTheTableName(t *testing.T) {
 	s := newTestServer(t)
 	owner := seedUser(t, s, "dono@t20.local")
 	visitor := seedUser(t, s, "visitante@t20.local")
-	seedCampanha(t, s, owner, "A Queda de Tauron", "o-token-certo")
+	campaign := seedCampanha(t, s, owner, "A Queda de Tauron")
 
-	v, err := campaigns.New(s.campaignsHost(), s.sessionAccess(), s.campaignCommands(), s.campaignReads()).LoadJoin(context.Background(), visitor, "o-token-certo")
+	v, err := campaigns.New(s.campaignsHost(), s.sessionAccess(), s.campaignCommands(), s.campaignReads()).LoadJoin(context.Background(), visitor, inviteOf(t, s, campaign))
 	if err != nil {
 		t.Fatalf("carregar: %v", err)
 	}

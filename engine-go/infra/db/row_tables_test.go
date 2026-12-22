@@ -112,9 +112,10 @@ func TestTheCampaignRowsAreTheCampaignAndItsTablesAndNothingElse(t *testing.T) {
 	}
 }
 
-// A TABELA SEM CHAVE PRIMÁRIA tem a linha inteira como chave: duas linhas diferentes do mesmo dono são duas no
-// estado refeito, e não a mesma chave vazia, em que a segunda apagaria a primeira.
-func TestATableWithoutAPrimaryKeyIsKeyedByTheWholeRow(t *testing.T) {
+// A TABELA SEM CHAVE PRIMÁRIA É RECUSADA, dizendo o nome dela: no estado refeito, a chave é o que separa uma linha
+// da outra do mesmo dono, e sem ela a última apagaria as outras. Nenhuma tabela das famílias é assim; a que nascer
+// assim ouve o motivo no primeiro teste que a ler.
+func TestATableWithoutAPrimaryKeyIsRefused(t *testing.T) {
 	ctx := context.Background()
 	database, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "campaign.db"))
 	if err != nil {
@@ -131,15 +132,8 @@ func TestATableWithoutAPrimaryKeyIsKeyedByTheWholeRow(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	rows, err := CampaignRows.Rows(ctx, database, 1)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var state RowState
-	if err := state.Start(rows); err != nil {
-		t.Fatal(err)
-	}
-	if got := len(state.Rows["campaign_without_key"]); got != 2 {
-		t.Errorf("o estado refeito tem %d linhas (%v); want 2", got, state.Rows["campaign_without_key"])
+	_, err = CampaignRows.Rows(ctx, database, 1)
+	if err == nil || !strings.Contains(err.Error(), "campaign_without_key") {
+		t.Errorf("ler a família com uma tabela sem chave primária devolveu %v; want a recusa com o nome dela", err)
 	}
 }

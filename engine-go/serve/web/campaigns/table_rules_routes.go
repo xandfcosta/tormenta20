@@ -118,7 +118,7 @@ func (s Scene) handleTableRuleSave(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	stamped, err := s.commands.SaveTableRule(r.Context(), who, id, draft.toSave())
+	_, stamped, err := s.commands.SaveTableRule(r.Context(), who, id, draft.toSave())
 	var refusal campaign.TableRuleRefusal
 	if errors.As(err, &refusal) {
 		s.patchRuleEditor(w, r, id, draft, nil, refusal.Reason)

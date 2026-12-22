@@ -152,8 +152,9 @@ e [0003](../../adr/0003-leitura-num-pool-so-de-leitura.md).
   de base, que só encolhe.
 - **A consulta preparada pertence ao pool em que nasceu**: o
   `NewPreparedServer` prepara as consultas uma vez em cada pool.
-- **A bancada monta o cenário pelo pool de escrita** (`fixtureWrites`, no
-  `serve/api`): montar não é comando.
+- **A bancada monta a ficha pelo pool de escrita** (`fixtureWrites`, no
+  `serve/api`), e a campanha pelos comandos dela, como a tela (abaixo, na
+  linha do tempo da campanha).
 
 ## Timeouts, encerramento e backup
 
@@ -393,7 +394,8 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   campanha refeita (`ApplyCampaignFact`). A máquina é a FAMÍLIA DE LINHAS
   (`db.RowFamily`: `db.SheetRows` e `db.CampaignRows`), que conhece as tabelas
   da família pelo esquema — a gênese, a gravação e o id da linha nova
-  (`NextID`); a tabela sem chave primária é chaveada pela linha inteira. O
+  (`NextID`); a tabela sem chave primária é recusada, porque é pela chave que
+  o estado refeito separa as linhas do dono. O
   comando refaz a campanha a partir do último fato de campanha inteira (a
   gênese, a abertura ou o retrato) e a guarda no gesto; quem refaz e grava é
   o REGISTRO dela (`campaignRecorder`, abaixo). O comando confere o dono
@@ -402,9 +404,13 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   novo quando a linha do tempo anda; o que ele DECIDE — o NPC existe, a regra existe, o personagem está sentado, qual
   convite vale, qual lugar tem aquele nome — vem da campanha refeita. A
   campanha começa pela abertura (`campaign-opened`), a de antes do diário
-  ganha a gênese no boot (`Commands.RecordMissingGeneses`), e na bancada a
-  escrita crua depois da gênese recomeça a linha do tempo
-  (`restartCampaignTimelineOf`). O token do convite mora no fato
+  ganha a gênese no boot (`Commands.RecordMissingGeneses`). A bancada abre a
+  campanha e grava regra, melhoria, NPC e convite pelos comandos
+  (`campaign.Commands`): o arranjo cru montava estado que o app não produz, e
+  a linha do tempo que ele recomeçava nunca tinha sido fato. Fica cru o que
+  nenhum comando grava — o valor que a errata tirou do livro —, e o sentar à
+  mesa da bancada (`seedMember`), que senta sem as travas do `Seat`; depois
+  deles a linha do tempo recomeça (`restartCampaignTimelineOf`). O token do convite mora no fato
   ([ADR 0013](../../adr/0013-o-convite-da-campanha-mora-no-fato.md)), e o
   acervo de lugares é da campanha, e não do tabuleiro: a aba recebe dele a
   cena ao reabrir e o arquivar ao encerrar.

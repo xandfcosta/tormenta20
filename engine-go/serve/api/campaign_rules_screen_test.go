@@ -92,9 +92,7 @@ func TestThePlayerOnlyReadsTheRulesThatAreOn(t *testing.T) {
 	if page := rulesTab(t, f, f.player); strings.Contains(page, "Espada da casa") {
 		t.Error("a regra desligada do mestre aparece para o jogador")
 	}
-	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE campaign_rules SET enabled = 1"); err != nil {
-		t.Fatal(err)
-	}
+	turnsOnEveryTableRule(t, f.s, f.campaignID)
 	page := rulesTab(t, f, f.player)
 	if !strings.Contains(page, "Espada da casa") {
 		t.Error("o jogador não lê a regra ligada")

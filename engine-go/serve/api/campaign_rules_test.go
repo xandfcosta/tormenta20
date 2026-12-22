@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
+	"t20engine/app/campaign"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/dbvalue"
 )
 
 // AS REGRAS DA MESA: o mestre liga uma regra, e ela soma na ficha com o nome dela na conta.
@@ -22,17 +22,10 @@ func inCampaign(t *testing.T, f sceneFixture, id int64) {
 	restartStartedTimelineOf(t, f.s, id)
 }
 
-// seedsRule grava a regra ligada na campanha da bancada, sem passar pelo editor.
+// seedsRule grava a regra ligada na campanha da bancada, para a mesa inteira, pelo comando do mestre.
 func seedsRule(t *testing.T, f sceneFixture, name, conditions, effect string) string {
 	t.Helper()
-	id := "regra-" + strings.ReplaceAll(strings.ToLower(name), " ", "-")
-	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
-		`INSERT INTO campaign_rules (id, campaignId, name, enabled, conditions, effect, updatedAt) VALUES (?, ?, ?, 1, ?, ?, ?)`,
-		id, f.campaignID, name, conditions, effect, dbvalue.NowISO()); err != nil {
-		t.Fatalf("gravar a regra %q: %v", name, err)
-	}
-	restartCampaignTimelineOf(t, f.s, f.campaignID)
-	return id
+	return seedTableRule(t, f.s, f.campaignID, nil, name, conditions, effect)
 }
 
 const plusTwoAttack = `{"kind":"adds","target":{"k":"attack"},"amount":2}`
@@ -63,9 +56,7 @@ func TestARuleThatIsOffChangesNothing(t *testing.T) {
 	itemSemeia(t, f, id, "espada-longa", "Espada longa", "wielded")
 	before := attackByWeapon(t, f, id)
 	rule := seedsRule(t, f, "Desligada", `[{"kind":"item","value":"espada-longa"}]`, plusTwoAttack)
-	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE campaign_rules SET enabled = 0 WHERE id = ?", rule); err != nil {
-		t.Fatalf("desligar a regra: %v", err)
-	}
+	flipsTableRule(t, f.s, f.campaignID, rule)
 	if after := attackByWeapon(t, f, id); after["Espada longa"] != before["Espada longa"] {
 		t.Errorf("a regra desligada mudou o ataque de %+d para %+d", before["Espada longa"], after["Espada longa"])
 	}
@@ -78,19 +69,14 @@ func TestARuleStaysInItsCampaign(t *testing.T) {
 	itemSemeia(t, f, id, "espada-longa", "Espada longa", "wielded")
 	inCampaign(t, f, id)
 	before := attackByWeapon(t, f, id)
-	rule := seedsRule(t, f, "Da outra mesa", `[{"kind":"item","value":"espada-longa"}]`, plusTwoAttack)
-	if after := attackByWeapon(t, f, id); after["Espada longa"] != before["Espada longa"]+2 {
-		t.Fatalf("o controle: na mesa dela, a regra dá +2, e veio %+d de %+d", after["Espada longa"], before["Espada longa"])
-	}
 	other := seedCampaign(t, f.s, f.gm)
-	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE campaign_rules SET campaignId = ? WHERE id = ?", other, rule); err != nil {
-		t.Fatalf("levar a regra: %v", err)
-	}
+	seedTableRule(t, f.s, other, nil, "Da outra mesa", `[{"kind":"item","value":"espada-longa"}]`, plusTwoAttack)
 	if after := attackByWeapon(t, f, id); after["Espada longa"] != before["Espada longa"] {
 		t.Errorf("a regra de outra mesa mudou esta ficha: %+d virou %+d", before["Espada longa"], after["Espada longa"])
 	}
-	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE campaign_rules SET campaignId = ? WHERE id = ?", f.campaignID, rule); err != nil {
-		t.Fatalf("trazer a regra: %v", err)
+	seedsRule(t, f, "Desta mesa", `[{"kind":"item","value":"espada-longa"}]`, plusTwoAttack)
+	if after := attackByWeapon(t, f, id); after["Espada longa"] != before["Espada longa"]+2 {
+		t.Fatalf("o controle: na mesa dela, a regra dá +2, e veio %+d de %+d", after["Espada longa"], before["Espada longa"])
 	}
 	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE characters SET campaignId = NULL WHERE id = ?", id); err != nil {
 		t.Fatalf("tirar a ficha da campanha: %v", err)
@@ -117,9 +103,7 @@ func TestItemConditionsLookAtTheSameItem(t *testing.T) {
 	}
 	// A Certeira também sobe o ataque, e o que se mede é o +2 da regra acima dela.
 	withImprovement := attackByWeapon(t, f, id)["Espada longa"]
-	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE campaign_rules SET enabled = 0"); err != nil {
-		t.Fatalf("desligar: %v", err)
-	}
+	turnsOffEveryTableRule(t, f.s, f.campaignID)
 	if without := attackByWeapon(t, f, id)["Espada longa"]; withImprovement != without+2 {
 		t.Errorf("com a melhoria, a regra dá +2: %+d com ela, %+d sem", withImprovement, without)
 	}
@@ -154,9 +138,8 @@ func TestARuleCanReachOneCharacter(t *testing.T) {
 		t.Fatalf("sem seletor, a regra vale para a mesa: %+d, e era %+d", got, before)
 	}
 	other := seedCharacter(t, f.s, f.player, "Outro")
-	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE campaign_rules SET characterId = ? WHERE id = ?", other, rule); err != nil {
-		t.Fatalf("apontar a regra: %v", err)
-	}
+	seedMember(t, f.s, f.campaignID, other)
+	rewritesTableRule(t, f.s, f.campaignID, rule, func(draft *campaign.TableRuleDraft) { draft.CharacterID = &other })
 	if got := lutaOf(t, f.s, id); got != before {
 		t.Errorf("a regra de outra ficha mudou esta: %+d, e era %+d", got, before)
 	}
@@ -191,9 +174,7 @@ func TestCharacterConditions(t *testing.T) {
 			}
 			c.arrange(t, f, id)
 			now := lutaOf(t, f.s, id)
-			if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE campaign_rules SET enabled = 0"); err != nil {
-				t.Fatal(err)
-			}
+			turnsOffEveryTableRule(t, f.s, f.campaignID)
 			if without := lutaOf(t, f.s, id); now != without+1 {
 				t.Errorf("com a condição, a regra dá +1: %+d com ela, %+d sem", now, without)
 			}
@@ -215,9 +196,7 @@ func TestAStanceConditionFollowsTheStance(t *testing.T) {
 		t.Fatalf("entrar em fúria: %s", refusal)
 	}
 	now := lutaOf(t, f.s, id)
-	if _, err := f.s.pools.Writes.ExecContext(context.Background(), "UPDATE campaign_rules SET enabled = 0"); err != nil {
-		t.Fatal(err)
-	}
+	turnsOffEveryTableRule(t, f.s, f.campaignID)
 	if without := lutaOf(t, f.s, id); now != without+1 {
 		t.Errorf("em fúria, a regra dá +1: %+d com ela, %+d sem", now, without)
 	}
@@ -229,7 +208,7 @@ func TestAnUnknownConditionReachesNobody(t *testing.T) {
 	inCampaign(t, f, id)
 	seedPericia(t, f.s, id, "Luta", "strength", false)
 	before := lutaOf(t, f.s, id)
-	seedsRule(t, f, "Do futuro", `[{"kind":"lua-cheia","value":"sim"}]`, `{"kind":"adds","target":{"k":"expertise","name":"Luta"},"amount":1}`)
+	seedsRuleNoCommandWrites(t, f, "Do futuro", `[{"kind":"lua-cheia","value":"sim"}]`, `{"kind":"adds","target":{"k":"expertise","name":"Luta"},"amount":1}`)
 	if got := lutaOf(t, f.s, id); got != before {
 		t.Errorf("a condição desconhecida passou: %+d, e era %+d", got, before)
 	}

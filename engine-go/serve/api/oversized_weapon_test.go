@@ -79,7 +79,7 @@ func TestOnlyACatalogWeaponTakesTheOversizedMark(t *testing.T) {
 // a cópia que nasceu lá.
 func cloneForCampaignTest(t *testing.T, f sceneFixture) int64 {
 	t.Helper()
-	table := seedCampanha(t, f.s, f.player, "Mesa da cópia", "")
+	table := seedCampanha(t, f.s, f.player, "Mesa da cópia")
 	if rec := postaCarta(t, f.s, f.player, url.Values{
 		"campaignId":  {strconv.FormatInt(table, 10)},
 		"characterId": {strconv.FormatInt(f.charID, 10)},

@@ -30,18 +30,16 @@ func deliverySignals(item, name string, improvements ...string) string {
 	return fmt.Sprintf(`{"delivery_search":"","delivery_item":%q,"delivery_name":%q,"delivery_improvements":%s}`, item, name, list)
 }
 
-// seedsImprovement grava a melhoria da mesa sem passar pelo editor: `who` zero é a mesa inteira.
-func seedsImprovement(t *testing.T, f sceneFixture, id, name, family string, who int64) string {
+// seedsImprovement grava a melhoria da mesa da bancada pelo comando do mestre: `who` zero é a mesa inteira.
+// Ela dá +1 em Luta. Devolve o id que o comando deu a ela.
+func seedsImprovement(t *testing.T, f sceneFixture, name, family string, who int64) string {
 	t.Helper()
-	full := "melhoria-da-mesa-" + id
-	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
-		`INSERT INTO campaign_improvements (id, campaignId, characterId, name, family, effect, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		full, f.campaignID, sql.NullInt64{Int64: who, Valid: who != 0}, name, family,
-		`{"kind":"adds","target":{"k":"expertise","name":"Luta"},"amount":1}`, dbvalue.NowISO()); err != nil {
-		t.Fatalf("gravar a melhoria %q: %v", name, err)
+	var character *int64
+	if who != 0 {
+		character = &who
 	}
-	restartCampaignTimelineOf(t, f.s, f.campaignID)
-	return full
+	return seedTableImprovement(t, f.s, f.campaignID, character, name, family,
+		`{"kind":"adds","target":{"k":"expertise","name":"Luta"},"amount":1}`)
 }
 
 type deliveredRow struct {
@@ -71,7 +69,7 @@ func deliveredItems(t *testing.T, f sceneFixture, characterID int64) []delivered
 func TestTheGMDeliversABookItemWithATableImprovement(t *testing.T) {
 	f := newSceneFixture(t)
 	inCampaign(t, f, f.charID)
-	blade := seedsImprovement(t, f, "1", "Lâmina do Barão", "weapon", f.charID)
+	blade := seedsImprovement(t, f, "Lâmina do Barão", "weapon", f.charID)
 
 	body := f.posts(t, f.gm, deliveryURL(f, f.charID, "gravar"), deliverySignals("espada-longa", "Espada do Barão", blade))
 
@@ -111,9 +109,9 @@ func TestTheDeliveryRefusesWhatDoesNotFit(t *testing.T) {
 	other := seedCharacterAtLevel(t, f.s, f.player, "Outro", "Guerreiro", 3, 0, 2)
 	seedMember(t, f.s, f.campaignID, other)
 	inCampaign(t, f, other)
-	blade := seedsImprovement(t, f, "1", "Lâmina do Barão", "weapon", f.charID)
-	theirs := seedsImprovement(t, f, "2", "Só do outro", "weapon", other)
-	badge := seedsImprovement(t, f, "3", "Insígnia", "apparel", 0)
+	blade := seedsImprovement(t, f, "Lâmina do Barão", "weapon", f.charID)
+	theirs := seedsImprovement(t, f, "Só do outro", "weapon", other)
+	badge := seedsImprovement(t, f, "Insígnia", "apparel", 0)
 
 	cases := []struct {
 		name, signals, refusal string
@@ -178,9 +176,10 @@ func TestTheDeliveryOffersOnlyTheImprovementsThatFit(t *testing.T) {
 	f := newSceneFixture(t)
 	inCampaign(t, f, f.charID)
 	other := seedCharacterAtLevel(t, f.s, f.player, "Outro", "Guerreiro", 3, 0, 2)
-	seedsImprovement(t, f, "1", "Lâmina do Barão", "weapon", f.charID)
-	seedsImprovement(t, f, "2", "Só do outro", "weapon", other)
-	seedsImprovement(t, f, "3", "Insígnia", "apparel", 0)
+	seedMember(t, f.s, f.campaignID, other)
+	seedsImprovement(t, f, "Lâmina do Barão", "weapon", f.charID)
+	seedsImprovement(t, f, "Só do outro", "weapon", other)
+	seedsImprovement(t, f, "Insígnia", "apparel", 0)
 
 	body := f.posts(t, f.gm, deliveryURL(f, f.charID, "rascunho"), deliverySignals("espada-longa", ""))
 

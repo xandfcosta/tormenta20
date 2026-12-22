@@ -80,24 +80,16 @@ func TestTheCastBelongsToTheCampaignAndNotToTheSession(t *testing.T) {
 func TestTheGmDoesNotReachAnotherCampaignsCast(t *testing.T) {
 	f := newSceneFixture(t)
 	otherCampaign := seedCampaign(t, f.s, f.player)
-	now := "2026-01-01T00:00:00.000Z"
-	foreign, err := f.s.fixtureWrites().CreateCampaignCreature(t.Context(), sqlcgen.CreateCampaignCreatureParams{
-		Campaignid: otherCampaign, Name: "Segredo alheio", Block: `{"nd":1,"tipo":"humanoide","size":"medio","hp":10}`,
-		Createdat: now, Updatedat: now,
-	})
-	if err != nil {
-		t.Fatalf("semear o NPC alheio: %v", err)
-	}
-	restartCampaignTimelineOf(t, f.s, otherCampaign)
+	foreign := seedsNPC(t, f.s, otherCampaign, "Segredo alheio", `{"nd":1,"tipo":"humanoide","size":"medio","hp":10}`)
 
 	body := f.posts(t, f.gm,
-		f.tableUrl()+"/elenco/npc/"+strconv.FormatInt(foreign.ID, 10)+"/apagar", "{}")
+		f.tableUrl()+"/elenco/npc/"+strconv.FormatInt(foreign, 10)+"/apagar", "{}")
 
 	if !strings.Contains(body, "não é desta campanha") {
 		t.Errorf("a recusa não veio: %s", firstRows(body, 5))
 	}
 	// O CONTROLE: recusar DEPOIS de apagar seria pior que não recusar.
-	if _, err := f.s.fixtureWrites().GetCampaignCreature(t.Context(), foreign.ID); err != nil {
+	if _, err := f.s.fixtureWrites().GetCampaignCreature(t.Context(), foreign); err != nil {
 		t.Error("o NPC da outra campanha foi apagado apesar da recusa")
 	}
 }

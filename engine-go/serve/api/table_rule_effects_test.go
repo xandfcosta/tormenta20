@@ -262,10 +262,7 @@ func TestALentPowerStopsCountingWhenTheRuleStopsLending(t *testing.T) {
 			f := newSceneFixture(t)
 			id := devotedTo(t, f, "Guerreiro", "tauron")
 			inCampaign(t, f, id)
-			if _, err := f.s.pools.Writes.ExecContext(context.Background(), "INSERT OR IGNORE INTO campaign_members (campaignId, characterId, addedAt) VALUES (?, ?, '2026-11-05T00:00:00.000Z')", f.campaignID, id); err != nil {
-				t.Fatal(err)
-			}
-			restartCampaignTimelineOf(t, f.s, f.campaignID)
+			seedMember(t, f.s, f.campaignID, id)
 			savesRule(t, f, `{"table_rule_name":"Tauron","table_rule_scope":"mesa","table_rule_count":1,"table_rule_kind_1":"devotion","table_rule_value_1":"tauron","table_rule_effect":"powers-of","table_rule_god":"arsenal"}`)
 			rule, _, _ := theOnlyRule(t, f)
 			f.requests(t, f.gm, http.MethodPost, rulesURL(f, "/"+rule+"/ligar"), "")

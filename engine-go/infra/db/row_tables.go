@@ -182,10 +182,11 @@ func (f RowFamily) shapeOf(ctx context.Context, conn sqlcgen.DBTX, table string)
 		return rowShape{}, fmt.Errorf("ler as colunas de %s: %w", table, err)
 	}
 	slices.SortFunc(shape.key, func(a, b string) int { return keyAt[a] - keyAt[b] })
-	// Sem chave primária, a linha inteira é a chave: a chave vazia daria a todas as linhas do dono o mesmo lugar no
-	// estado refeito, e a última apagaria as outras.
+	// Sem chave primária, todas as linhas do dono teriam o mesmo lugar no estado refeito, e a última apagaria as
+	// outras.
 	if len(shape.key) == 0 {
-		shape.key = shape.columns
+		return rowShape{}, fmt.Errorf("a tabela %s da %s não tem chave primária, e o estado refeito separa as linhas "+
+			"do dono por ela: declare uma (PRIMARY KEY)", table, f.name)
 	}
 	if f.ownerOf(shape) == "" {
 		return rowShape{}, fmt.Errorf("a tabela %s da %s não chega ao dono: ela precisa de %s", table, f.name,

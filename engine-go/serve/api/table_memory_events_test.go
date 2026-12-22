@@ -176,12 +176,7 @@ func TestAHeroSeatedWithTheTableOpenIsHeardByIt(t *testing.T) {
 
 	newcomer := seedUser(t, f.s, "recem-chegado@t20.local")
 	hero := seedCharacterAtLevel(t, f.s, newcomer, "Brisa Recém-Chegada", "Ladino", 3, 0, 0)
-	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
-		"UPDATE campaigns SET inviteToken = ? WHERE id = ?", "convite-aberto", f.campaignID); err != nil {
-		t.Fatalf("abrir o convite: %v", err)
-	}
-	restartCampaignTimelineOf(t, f.s, f.campaignID)
-	if err := f.s.campaignCommands().Seat(context.Background(), newcomer, f.campaignID, hero, "convite-aberto"); err != nil {
+	if err := f.s.campaignCommands().Seat(context.Background(), newcomer, f.campaignID, hero, inviteOf(t, f.s, f.campaignID)); err != nil {
 		t.Fatalf("sentar o herói novo: %v", err)
 	}
 	table.waitsFor(t, eventReach, "o herói sentou com a Mesa aberta e o Grupo não o mostrou",

@@ -13,12 +13,11 @@ import (
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 	"t20engine/infra/config"
+	"t20engine/infra/db"
 	"t20engine/infra/db/dbvalue"
+	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/events"
 	"t20engine/infra/journal"
-
-	"t20engine/infra/db"
-	"t20engine/infra/db/sqlcgen"
 )
 
 // newTestServer sobe o servidor de verdade sobre um SQLite descartável já
@@ -112,25 +111,11 @@ func seedUser(t *testing.T, s *Server, email string) int64 {
 
 func seedCampaign(t *testing.T, s *Server, ownerID int64) int64 {
 	t.Helper()
-	c, err := s.fixtureWrites().CreateCampaign(context.Background(), sqlcgen.CreateCampaignParams{
-		Ownerid: ownerID, Name: "Mesa", Createdat: dbvalue.NowISO(), Updatedat: dbvalue.NowISO(),
-	})
+	id, err := s.campaignCommands().Open(context.Background(), ownerID, "Mesa", "")
 	if err != nil {
-		t.Fatalf("seed campaign: %v", err)
+		t.Fatalf("abrir a campanha do mestre %d: %v", ownerID, err)
 	}
-	recordCampaignGenesisOf(t, s, c.ID)
-	return c.ID
-}
-
-// masterOf é o mestre da campanha como quem pede: o comando da campanha confere o dono dentro da transação, e o
-// caso que só quer gravar passa por ele como a cena passaria.
-func masterOf(t *testing.T, s *Server, campaignID int64) app.Caller {
-	t.Helper()
-	c, err := s.fixtureWrites().GetCampaign(context.Background(), campaignID)
-	if err != nil {
-		t.Fatalf("ler o mestre da campanha %d: %v", campaignID, err)
-	}
-	return app.Caller{ID: c.Ownerid}
+	return id
 }
 
 // seedCharacter é o personagem válido mínimo para quem não se importa com o

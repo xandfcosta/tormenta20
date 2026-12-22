@@ -10,7 +10,6 @@ import (
 	"t20engine/domain/board"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
-	"t20engine/infra/db/sqlcgen"
 	"t20engine/serve/web/table"
 )
 
@@ -512,23 +511,14 @@ func TestThePasteWithItsOwnLineAlsoFillsTheQueue(t *testing.T) {
 // membro aparece no painel do Grupo — um zumbi duplicado entraria lá.
 func TestTheCopyWithItsOwnBlockClonesTheCreature(t *testing.T) {
 	f := newSceneFixture(t)
-	now := "2026-01-01T00:00:00Z"
-	block, err := f.s.fixtureWrites().CreateCampaignCreature(context.Background(), sqlcgen.CreateCampaignCreatureParams{
-		Campaignid: f.campaignID, Name: "Zumbi",
-		Block:     `{` + minimalBlock + `}`,
-		Createdat: now, Updatedat: now,
-	})
-	if err != nil {
-		t.Fatalf("semear o bloco: %v", err)
-	}
-	restartCampaignTimelineOf(t, f.s, f.campaignID)
+	block := seedsNPC(t, f.s, f.campaignID, "Zumbi", `{`+minimalBlock+`}`)
 	if _, err := f.s.sessions.StartScene(context.Background(), f.sessionID, live.SceneAction); err != nil {
 		t.Fatalf("iniciar cena: %v", err)
 	}
 	pv := int64(20)
 	if _, err := f.s.sessions.AddInitiativeEntry(context.Background(), f.sessionID, live.InitiativeEntry{
 		Label: "Zumbi", Initiative: 10, Type: "npc",
-		HpCurrent: &pv, HpMax: &pv, CreatureID: &block.ID,
+		HpCurrent: &pv, HpMax: &pv, CreatureID: &block,
 	}); err != nil {
 		t.Fatalf("semear a linha: %v", err)
 	}
@@ -553,14 +543,18 @@ func TestTheCopyWithItsOwnBlockClonesTheCreature(t *testing.T) {
 	if nova.CreatureID == nil {
 		t.Fatal("a linha nova nasceu sem bloco: o chefe não teria ficha para editar")
 	}
-	if *nova.CreatureID == block.ID {
+	if *nova.CreatureID == block {
 		t.Fatal("a linha nova aponta para o bloco da ORIGINAL — editar um mexeria no outro")
 	}
 	dup, err := f.s.fixtureWrites().GetCampaignCreature(context.Background(), *nova.CreatureID)
 	if err != nil {
 		t.Fatalf("o bloco copiado não está no acervo: %v", err)
 	}
-	if dup.Block != `{`+minimalBlock+`}` {
+	original, err := f.s.fixtureWrites().GetCampaignCreature(context.Background(), block)
+	if err != nil {
+		t.Fatalf("reler o bloco original: %v", err)
+	}
+	if dup.Block != original.Block {
 		t.Errorf("o bloco copiado veio diferente do original:\n%s", dup.Block)
 	}
 	// O NOME do bloco acompanha o da linha, e este é o ponto: com dois "Zumbi"

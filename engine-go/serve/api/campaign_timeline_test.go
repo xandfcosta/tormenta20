@@ -67,8 +67,9 @@ func recordCampaignGenesisOf(t *testing.T, s *Server, campaignID int64) {
 	}
 }
 
-// restartCampaignTimelineOf recomeça a linha do tempo da campanha pela gênese dela como está agora: quem arranja a
-// campanha por fora, depois da gênese, chama isto antes de agir, senão a campanha refeita não teria o arranjo.
+// restartCampaignTimelineOf recomeça a linha do tempo da campanha pela gênese dela como está agora. É só para o
+// arranjo que não passa por comando — o estado que nenhum comando grava, e o `seedMember`, que senta sem as travas
+// do `Seat` —; o resto da campanha a bancada monta pelos comandos, e a linha do tempo nasce dos fatos deles.
 func restartCampaignTimelineOf(t *testing.T, s *Server, campaignID int64) {
 	t.Helper()
 	if _, err := s.pools.Writes.Exec(`DELETE FROM facts WHERE campaignId = ?`, campaignID); err != nil {

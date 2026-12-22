@@ -44,19 +44,11 @@ func (f cenaFixture) eu(t *testing.T) AuthUser {
 
 func (f cenaFixture) campanha(t *testing.T, name, synopsis string) int64 {
 	t.Helper()
-	c, err := f.s.fixtureWrites().CreateCampaign(context.Background(), sqlcgen.CreateCampaignParams{
-		Ownerid: f.owner, Name: name, Createdat: dbvalue.NowISO(), Updatedat: dbvalue.NowISO(),
-	})
+	id, err := f.s.campaignCommands().Open(context.Background(), f.owner, name, synopsis)
 	if err != nil {
-		t.Fatalf("criar campanha: %v", err)
+		t.Fatalf("abrir a campanha %q: %v", name, err)
 	}
-	if synopsis != "" {
-		if _, err := f.s.pools.Writes.ExecContext(context.Background(),
-			`UPDATE campaigns SET description = ? WHERE id = ?`, synopsis, c.ID); err != nil {
-			t.Fatalf("sinopse: %v", err)
-		}
-	}
-	return c.ID
+	return id
 }
 
 // A busca é do SERVIDOR nesta cena, e a regra é a mesma do `casaBusca`. Este

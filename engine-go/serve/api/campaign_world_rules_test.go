@@ -52,7 +52,7 @@ func TestTheCampaignWorldReachesTheClonedSheetAndNotTheTemplate(t *testing.T) {
 			cloneBefore, before)
 	}
 
-	seedTableRule(t, s, "regra-medalhao", campaignID, sql.NullInt64{}, "Medalhão da mesa",
+	seedTableRule(t, s, campaignID, nil, "Medalhão da mesa",
 		`[{"kind":"item","value":"medalhao-de-prata"}]`, oneLuta)
 
 	if got := lutaOf(t, s, clonedID); got != before+1 {
@@ -87,21 +87,6 @@ func seedFighterWithMedallion(t *testing.T, s *Server, characterID int64) {
 
 // oneLuta é o efeito de regra que o caso mede: +1 na perícia Luta.
 const oneLuta = `{"kind":"adds","target":{"k":"expertise","name":"Luta"},"amount":1}`
-
-// seedTableRule grava a regra ligada direto na tabela, com o seletor na coluna `characterId`: nula é a mesa
-// inteira, preenchida é aquela ficha.
-func seedTableRule(
-	t *testing.T, s *Server, id string, campaignID int64, characterID sql.NullInt64, name, conditions, effect string,
-) {
-	t.Helper()
-	if _, err := s.pools.Writes.ExecContext(context.Background(),
-		`INSERT INTO campaign_rules (id, campaignId, characterId, name, enabled, conditions, effect, updatedAt)
-		 VALUES (?, ?, ?, ?, 1, ?, ?, ?)`,
-		id, campaignID, characterID, name, conditions, effect, dbvalue.NowISO()); err != nil {
-		t.Fatalf("gravar a regra %q: %v", id, err)
-	}
-	restartCampaignTimelineOf(t, s, campaignID)
-}
 
 // lutaOf computa a ficha INTEIRA pelo caminho de produção e devolve o total da
 // perícia — `LoadAndCompute` é o que as sete telas chamam.
@@ -145,10 +130,9 @@ func TestATableRuleScopedToOneHeroDoesNotReachTheOther(t *testing.T) {
 	owner := seedUser(t, s, "mestre@t20.local")
 	guest := seedUser(t, s, "jogadora@t20.local")
 	campaignID := seedCampaign(t, s, owner)
-	openTheTable(t, s, campaignID, "convite-do-caso")
 
 	mine := seatOwnHero(t, s, owner, campaignID, "Herói do mestre", "")
-	theirs := seatOwnHero(t, s, guest, campaignID, "Heroína", "convite-do-caso")
+	theirs := seatOwnHero(t, s, guest, campaignID, "Heroína", inviteOf(t, s, campaignID))
 
 	before, otherBefore := lutaOf(t, s, mine), lutaOf(t, s, theirs)
 	if before != otherBefore {
@@ -156,9 +140,8 @@ func TestATableRuleScopedToOneHeroDoesNotReachTheOther(t *testing.T) {
 			before, otherBefore)
 	}
 
-	seedTableRule(t, s, "regra-mesa", campaignID, sql.NullInt64{}, "Bênção da mesa", `[]`, oneLuta)
-	seedTableRule(t, s, "regra-so-dela", campaignID,
-		sql.NullInt64{Int64: theirs, Valid: true}, "Pacto da Heroína", `[]`, oneLuta)
+	seedTableRule(t, s, campaignID, nil, "Bênção da mesa", `[]`, oneLuta)
+	seedTableRule(t, s, campaignID, &theirs, "Pacto da Heroína", `[]`, oneLuta)
 
 	if got := lutaOf(t, s, theirs); got != before+2 {
 		t.Errorf("a heroína tirou %d e esperava %d: a regra da MESA mais a DELA", got, before+2)
@@ -168,17 +151,6 @@ func TestATableRuleScopedToOneHeroDoesNotReachTheOther(t *testing.T) {
 			"Só a regra da mesa o alcança — a outra tem `characterId` preenchido com a ficha DELA.",
 			got, before+1)
 	}
-}
-
-// openTheTable abre a mesa a quem tem o token: é o que o caminho de produção
-// exige de quem não é o dono.
-func openTheTable(t *testing.T, s *Server, campaignID int64, invite string) {
-	t.Helper()
-	if _, err := s.pools.Writes.ExecContext(context.Background(),
-		`UPDATE campaigns SET inviteToken = ? WHERE id = ?`, invite, campaignID); err != nil {
-		t.Fatalf("abrir a campanha %d com convite: %v", campaignID, err)
-	}
-	restartCampaignTimelineOf(t, s, campaignID)
 }
 
 // seatOwnHero cria o molde e o SENTA à mesa pelo caminho de produção, devolvendo
