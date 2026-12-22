@@ -23,8 +23,8 @@ import (
 //     apanhou sobe ganhando os PV novos sem ganhar a cura; o que ele deve continua sendo o que ele deve. O que se
 //     acerta aqui é a vida que cai abaixo de zero, ou que volta acima dele (`FollowMaximumChange`, p236).
 //
-// Depois do degrau, as escolhas de nível se re-situam sobre a ficha com o nível novo (`PlaceLevelChoices`), na mesma
-// decisão.
+// Depois do degrau, a mesma decisão o fecha (`SettleLevelChange`): as escolhas se re-situam sobre o nível novo, as
+// que saíram levam o que davam, e o PV segue o máximo novo.
 
 // maxCharacterLevel é o último nível da Tabela 1-4 (p35).
 const maxCharacterLevel = 20
@@ -50,18 +50,14 @@ func (cmds Commands) ChangeLevel(ctx context.Context, who app.Caller, characterI
 
 // raiseClass leva a classe do nível `from` ao `target`.
 func raiseClass(decision *sheet.Decision, dto sheet.CharacterDTO, class string, from, target int64) error {
-	projected := withClassAt(dto, class, target)
-	total := levelOf(projected)
+	total := levelOf(dto) + target - from
 	if total > maxCharacterLevel {
 		return fmt.Errorf("as classes somariam o nível %d, e o %dº é o último (p35)", total, maxCharacterLevel)
 	}
 	if err := decision.SetClassLevel(class, from, target, total); err != nil {
 		return err
 	}
-	if err := decision.PlaceLevelChoices(); err != nil {
-		return err
-	}
-	return decision.FollowMaximumChange(dto, projected)
+	return decision.SettleLevelChange(dto, nil)
 }
 
 // lowerLastLevel é o `−`: só o último nível sai, e o que foi escolhido nele sai junto.
@@ -78,20 +74,13 @@ func lowerLastLevel(decision *sheet.Decision, dto sheet.CharacterDTO, class stri
 	}
 	// A ficha antiga pode ter o mesmo atributo duas vezes no mesmo patamar, e o `−` não a conserta sozinho: quem
 	// resolve é o Trocar.
-	lowered := sheet.LoweredBy(dto, loss)
-	if err := sheet.AttributeIncreasesFit(lowered); err != nil {
+	if err := sheet.AttributeIncreasesFit(sheet.LoweredBy(dto, loss)); err != nil {
 		return err
 	}
 	if err := decision.LowerLevel(loss); err != nil {
 		return err
 	}
-	if err := decision.PlaceLevelChoices(); err != nil {
-		return err
-	}
-	if err := decision.SettlePickEffects(dto, loss.Removed, nil); err != nil {
-		return err
-	}
-	return decision.FollowMaximumChange(dto, lowered)
+	return decision.SettleLevelChange(dto, loss.Removed)
 }
 
 // leaveClass tira da ficha uma classe que está no 1º nível. Quem diz se ela pode sair é o `sheet.ClassCanLeave`.
@@ -99,7 +88,7 @@ func leaveClass(decision *sheet.Decision, dto sheet.CharacterDTO, class string) 
 	if err := sheet.ClassCanLeave(dto, class); err != nil {
 		return err
 	}
-	withoutTheClass := withClassAt(dto, class, 0)
+	withoutTheClass := withoutClass(dto, class)
 	// A magia que só esta classe concede ficaria na ficha sem ninguém que a conjure. A de fora da lista, que nenhuma
 	// classe lançava, não veio desta e não a segura: ela se aprende com aviso (`OffTheList`). A ficha depois da saída
 	// é a MESMA com outras classes: montada à mão com só os campos que o conjurador lê hoje, ela perguntaria a uma
@@ -114,10 +103,7 @@ func leaveClass(decision *sheet.Decision, dto sheet.CharacterDTO, class string) 
 	if err := decision.LeaveClass(class, levelOf(dto)-1); err != nil {
 		return err
 	}
-	if err := decision.PlaceLevelChoices(); err != nil {
-		return err
-	}
-	return decision.FollowMaximumChange(dto, withoutTheClass)
+	return decision.SettleLevelChange(dto, nil)
 }
 
 // EnterClass dá ao personagem o 1º nível numa classe nova (multiclasse, p35).
@@ -145,12 +131,7 @@ func (cmds Commands) EnterClass(ctx context.Context, who app.Caller, characterID
 			if err := decision.EnterClass(class, total); err != nil {
 				return err
 			}
-			if err := decision.PlaceLevelChoices(); err != nil {
-				return err
-			}
-			projected := *dto
-			projected.Classes = append(slices.Clone(dto.Classes), sheet.ClassDTO{ClassName: class, Level: 1})
-			return decision.FollowMaximumChange(*dto, projected)
+			return decision.SettleLevelChange(*dto, nil)
 		})
 }
 
@@ -163,17 +144,8 @@ func levelOf(dto sheet.CharacterDTO) int64 {
 	return total
 }
 
-// withClassAt é a ficha simulada com a classe naquele nível. Nível zero tira a classe.
-func withClassAt(dto sheet.CharacterDTO, class string, level int64) sheet.CharacterDTO {
-	classes := make([]sheet.ClassDTO, 0, len(dto.Classes))
-	for _, entry := range dto.Classes {
-		if entry.ClassName == class {
-			entry.Level = level
-		}
-		if entry.Level > 0 {
-			classes = append(classes, entry)
-		}
-	}
-	dto.Classes = classes
+// withoutClass é a ficha simulada sem a classe, para perguntar ao conjurador o que ela deixaria de lançar.
+func withoutClass(dto sheet.CharacterDTO, class string) sheet.CharacterDTO {
+	dto.Classes = slices.DeleteFunc(slices.Clone(dto.Classes), func(c sheet.ClassDTO) bool { return c.ClassName == class })
 	return dto
 }

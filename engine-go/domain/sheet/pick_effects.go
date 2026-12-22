@@ -73,3 +73,28 @@ func pickTraining(pick LevelChoiceDTO) string {
 	}
 	return pick.Pick
 }
+
+// SettleLevelChange fecha o degrau de nível que a decisão acabou de dar — a classe que sobe, desce, sai ou entra —
+// sobre a ficha `before`, a de antes do gesto: as escolhas se re-situam sobre o nível novo, as que saíram com
+// `removed` levam o treino e as proficiências que davam, e o PV segue o máximo novo (p236).
+//
+// O máximo novo é o da ficha que a decisão já tem, e não o de uma ficha projetada à mão: a projeção que só mudasse
+// a classe deixaria de fora o que o nível novo traz junto, como as escolhas automáticas dele.
+//
+//	if err := decision.SetClassLevel(class, from, to, total); err != nil { return err }
+//	return decision.SettleLevelChange(dto, nil)
+func (d *Decision) SettleLevelChange(before CharacterDTO, removed []LevelChoiceDTO) error {
+	if err := d.PlaceLevelChoices(); err != nil {
+		return err
+	}
+	if len(removed) > 0 {
+		if err := d.SettlePickEffects(before, removed, nil); err != nil {
+			return err
+		}
+	}
+	after, err := d.Sheet()
+	if err != nil {
+		return err
+	}
+	return d.FollowMaximumChange(before, after)
+}

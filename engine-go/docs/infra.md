@@ -387,7 +387,9 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   `domain/sheet/level_choice_facts.go`: o gesto grava o fato dele, com as
   linhas e o nível da ficha, e a situação das escolhas (`PlaceLevelChoices`),
   que roda depois de todo gesto e no boot, grava o dela só quando muda a
-  ficha. Os campos da ficha passam pelos do
+  ficha. O degrau de nível se fecha numa regra só (`SettleLevelChange`): a
+  situação, o treino e as proficiências das escolhas que saíram, e o PV que
+  segue o máximo da ficha que a decisão já tem. Os campos da ficha passam pelos do
   `domain/sheet/character_field_facts.go`, que comparam com a linha da ficha
   refeita e gravam só o que mudou. Todo gesto da ficha grava as tabelas pelo
   fato; o nascimento e a cópia, pelo fato da ficha inteira.
