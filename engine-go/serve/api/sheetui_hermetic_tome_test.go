@@ -66,3 +66,15 @@ func TestTheHermeticTomeRaisesOnlyItsSchool(t *testing.T) {
 		t.Error("uma escola que não existe foi aceita")
 	}
 }
+
+// SÓ O TOMO PEDE ESCOLA (p160): o endereço da escolha se escreve à mão, e a espada recusa.
+func TestOnlyTheTomeAsksForASchool(t *testing.T) {
+	f := newSceneFixture(t)
+	sword := itemSemeia(t, f, f.charID, "espada-longa", "Espada longa", "")
+	if refusal := bagCommand(t, f, f.charID, fmt.Sprintf("itens/%d/escola/evocacao", sword)); !strings.Contains(refusal, "não pede escola") {
+		t.Errorf("escolher a escola de uma espada deu %q; want a recusa", refusal)
+	}
+	if got := storedItemChoice(t, f, sword); got != "" {
+		t.Errorf("a recusa gravou a escola %q na espada", got)
+	}
+}

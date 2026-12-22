@@ -135,8 +135,12 @@ func TestTheHarmonizedWeaponOffersItsOwnEnchantSpend(t *testing.T) {
 	if !strings.Contains(sheet, harmonizedAbilityPath(sword, "encanto-tumular")) || !strings.Contains(sheet, "Tumular") {
 		t.Fatal("a espada tumular harmonizada não oferece o gasto da Tumular")
 	}
+	other := itemSemeia(t, f, f.charID, "espada-longa", "Espada longa reserva", "")
+	if err := enchantAsMaster(t, f, other, []string{"encanto-venenosa"}, nil); err != nil {
+		t.Fatalf("encantar a outra espada: %v", err)
+	}
 	if refusal := bagCommand(t, f, f.charID, harmonizedAbilityPath(sword, "encanto-venenosa")); !strings.Contains(refusal, "ataque") {
-		t.Errorf("escolher a Venenosa, que a espada não tem, deu %q; want a recusa", refusal)
+		t.Errorf("escolher a Venenosa, que só a OUTRA espada tem, deu %q; want a recusa", refusal)
 	}
 	if refusal := bagCommand(t, f, f.charID, harmonizedAbilityPath(sword, "encanto-tumular")); refusal != "" {
 		t.Fatalf("escolher a Tumular foi recusado: %q", refusal)

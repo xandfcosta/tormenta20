@@ -6,6 +6,9 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"t20engine/app"
+	"t20engine/infra/journal"
 )
 
 // Entre o limite e o dobro a mochila aceita, porque há regra para quem passa (p141), e o
@@ -62,5 +65,44 @@ func TestOverloadTellsTheDwarfApartAndTheBagRefusesPastTheDouble(t *testing.T) {
 				t.Errorf("encolher o item foi recusado: %q", refusal)
 			}
 		})
+	}
+}
+
+// MARCAR A CATEGORIA MAIOR PÕE UM ESPAÇO NA MOCHILA (p106), e o teto do dobro da carga vale para ele como para o
+// item novo (p141). Desmarcar tira o espaço, e passa mesmo com a mochila acima do dobro.
+func TestMarkingOversizedRespectsTheDoubleLoad(t *testing.T) {
+	f := newSceneFixture(t)
+	id := oIDDoDestino(t, postaAForja(t, f, f.player, "/personagens/nova", aFolhaPreenchida()).Header().Get("Location"))
+	commands, player := f.s.characterCommands(), app.Caller{ID: f.player}
+	asPlayer := journal.WithActor(t.Context(), f.player)
+
+	// Força 0: dobro 20. O kit desta folha ocupa 8, a espada 1, e o barril 11: a mochila fica no dobro exato.
+	sword, err := commands.AddCatalogItem(asPlayer, player, id, "espada-longa")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if refusal := customItem(t, f, id, `{"item_name":"Barril","item_qty":1,"item_slots":11}`); refusal != "" {
+		t.Fatalf("o controle: o barril cabe no dobro exato, e foi recusado: %q", refusal)
+	}
+	err = commands.ToggleOversizedWeapon(asPlayer, player, id, sword)
+	if err == nil || !strings.Contains(err.Error(), "21") || !strings.Contains(err.Error(), "20") {
+		t.Fatalf("marcar a espada no dobro exato deu %v; want a recusa com 21 e 20", err)
+	}
+	if marked := sheetNameItem(t, f, id, "Espada longa").Slots; marked != 1 {
+		t.Fatalf("a recusa mudou o espaço da espada para %v", marked)
+	}
+
+	barrel := sheetNameItem(t, f, id, "Barril")
+	if err := commands.RemoveItem(asPlayer, player, id, barrel.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := commands.ToggleOversizedWeapon(asPlayer, player, id, sword); err != nil {
+		t.Fatalf("marcar a espada com folga foi recusado: %v", err)
+	}
+	if refusal := customItem(t, f, id, `{"item_name":"Bigorna","item_qty":1,"item_slots":10}`); refusal != "" {
+		t.Fatalf("o controle: a bigorna cabe no dobro exato, e foi recusada: %q", refusal)
+	}
+	if err := commands.ToggleOversizedWeapon(asPlayer, player, id, sword); err != nil {
+		t.Errorf("desmarcar a espada no dobro foi recusado: %v", err)
 	}
 }
