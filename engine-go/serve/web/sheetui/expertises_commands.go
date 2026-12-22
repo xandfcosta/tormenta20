@@ -11,6 +11,7 @@ import (
 
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
+	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -121,14 +122,14 @@ func criaOOficio(s Scene, r *http.Request, row sqlcgen.Character, signals Signal
 //
 // Manda a CATEGORIA e não o estado desejado, pela mesma razão do
 // `toggleTraining`. O que a tela faz é DERIVAR a lista nova da ficha desenhada
-// — a decisão de qual categoria entra e qual sai é do `proficiencySwap`, ao
+// — a decisão de qual categoria entra e qual sai é do `sheet.ToggledProficiency`, ao
 // lado do resto da apresentação desta aba.
 func toggleProficiency(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
 	dto, err := s.deps.LoadRebuilt(r.Context(), row)
 	if err != nil {
 		return err
 	}
-	after, err := proficiencySwap(dto, chi.URLParam(r, "categoria"))
+	after, err := sheet.ToggledProficiency(dto, chi.URLParam(r, "categoria"))
 	if err != nil {
 		return err
 	}
@@ -141,5 +142,5 @@ func restoresDefaultClass(s Scene, r *http.Request, row sqlcgen.Character, _ Sig
 	if err != nil {
 		return err
 	}
-	return s.plays.SaveProficiencies(r.Context(), row.ID, classDefault(dto))
+	return s.plays.SaveProficiencies(r.Context(), row.ID, sheet.ClassDefaultProficiencies(dto))
 }

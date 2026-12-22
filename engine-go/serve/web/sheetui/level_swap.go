@@ -83,7 +83,7 @@ func (s Scene) settlePickEffects(
 	}
 	kept := []string{}
 	for _, key := range sheet.UnmarshalStrings(after.Proficiencies) {
-		if !slices.Contains(lost, key) || len(grantersOf(after, key)) > 0 {
+		if !slices.Contains(lost, key) || len(sheet.ProficiencyGranters(after, key)) > 0 {
 			kept = append(kept, key)
 		}
 	}
