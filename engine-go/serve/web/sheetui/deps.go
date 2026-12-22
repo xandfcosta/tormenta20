@@ -128,13 +128,17 @@ type Scene struct {
 	// commands são os comandos da ficha que já são o caso de uso inteiro (ADR 0017): a rota os chama sem abrir
 	// transação, e eles conferem quem pede, decidem e gravam. Os gestos que ainda não migraram ficam no `plays`.
 	commands character.Commands
+	// reads são as leituras da ficha que o comando também usa: quem alcança a ficha, e quem a mestra.
+	reads character.Reads
 	// log recebe o que a cena não pode deixar passar calado: os sinais que um gesto mandou e não se leram
 	// (`sheetSignals`).
 	log *slog.Logger
 }
 
-func New(d Deps, gestures character.Plays, commands character.Commands, log *slog.Logger) Scene {
-	return Scene{deps: d, plays: gestures, commands: commands, log: log}
+func New(
+	d Deps, gestures character.Plays, commands character.Commands, reads character.Reads, log *slog.Logger,
+) Scene {
+	return Scene{deps: d, plays: gestures, commands: commands, reads: reads, log: log}
 }
 
 // ActionStrike é o gesto de combate que saiu da superfície Ações.

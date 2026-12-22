@@ -102,3 +102,4 @@ func TestTheMasterOfTheCopyReachesThePlayerSheet(t *testing.T) {
 		t.Errorf("o PV foi de %d para %d; o mestre tirou 2", before, after)
 	}
 }
+

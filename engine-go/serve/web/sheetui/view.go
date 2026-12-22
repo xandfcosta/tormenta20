@@ -273,10 +273,8 @@ func (s Scene) LoadFrom(
 		CatalogSearch: signals.CatalogSearch, CatalogCategory: signals.CatalogCategory,
 		ImprovementSpellSearch: signals.ImprovementSpellSearch,
 	})
-	// O DIÁLOGO DE ENCANTOS é do mestre (p333): a folha do jogador fica sem o gesto, e o servidor recusa o
-	// pedido dele de todo jeito (`enchantsTheItem`).
-	if s.mastersTheCharacter(ctx, row, userID) {
-		offerEnchants(v.Bag.Sheets, dto)
+	if err := s.offerEnchantsToTheMaster(ctx, userID, row, v.Bag.Sheets, dto); err != nil {
+		return View{}, 500, err
 	}
 	// UMA conta do motor para os DOIS painéis que a leem. Sem catálogo primado não há conta, e os painéis ficam
 	// vazios em vez de mostrar zeros: um zero é um valor plausível, e o jogador agiria sobre ele.

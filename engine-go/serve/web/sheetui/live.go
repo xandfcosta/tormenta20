@@ -2,13 +2,13 @@ package sheetui
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 
 	"github.com/starfederation/datastar-go/datastar"
 
 	"t20engine/app"
-	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/events"
 )
@@ -73,23 +73,16 @@ func standaloneRefetch(v View) string {
 }
 
 // reachableCharacter é a linha da ficha, se quem pede a alcança: a ficha, os gestos e o fluxo dela perguntam
-// o mesmo, e a resposta é uma só.
-//
-// Alcança o DONO, e o MESTRE da campanha da cópia, que abre e edita a ficha do jogador pelo "Ficha" da fila
-// (decisão do dono). O rascunho continua só do jogador: ele não tem campanha, e não há mestre a perguntar.
+// o mesmo que o comando confere, ao `character.Reads`, e a resposta é uma só. Ver `character.Reads.ReachableSheet`.
 func (s Scene) reachableCharacter(ctx context.Context, id, userID int64) (sqlcgen.Character, int, error) {
-	row, err := s.deps.GestureTx().Queries(ctx).GetCharacter(ctx, id)
-	if err != nil {
+	row, err := s.reads.ReachableSheet(ctx, app.Caller{ID: userID}, id)
+	switch {
+	case errors.Is(err, app.ErrNotFound):
 		return sqlcgen.Character{}, http.StatusNotFound, fmt.Errorf("personagem %d não existe", id)
-	}
-	var campaignOwner int64
-	if row.Ownerid != userID && row.CampaignId.Valid {
-		if campaign, err := s.deps.GestureTx().Queries(ctx).GetCampaign(ctx, row.CampaignId.Int64); err == nil {
-			campaignOwner = campaign.Ownerid
-		}
-	}
-	if !sheet.Reaches(row.Ownerid, campaignOwner, userID) {
+	case errors.Is(err, app.ErrForbidden):
 		return sqlcgen.Character{}, http.StatusForbidden, fmt.Errorf("esta ficha não é sua")
+	case err != nil:
+		return sqlcgen.Character{}, http.StatusInternalServerError, err
 	}
 	return row, http.StatusOK, nil
 }
@@ -97,14 +90,4 @@ func (s Scene) reachableCharacter(ctx context.Context, id, userID int64) (sqlcge
 // caller é quem pede, para o comando da ficha conferir por conta própria (ADR 0017).
 func (s Scene) caller(r *http.Request) app.Caller {
 	return app.Caller{ID: s.deps.CurrentUserID(r)}
-}
-
-// mastersTheCharacter diz se quem pede é o MESTRE da campanha da ficha. É ele quem encanta (p333), seja a
-// ficha de um jogador, seja a dele mesmo na mesa que ele mestra. A ficha fora de campanha não tem mestre.
-func (s Scene) mastersTheCharacter(ctx context.Context, row sqlcgen.Character, userID int64) bool {
-	if !row.CampaignId.Valid {
-		return false
-	}
-	campaign, err := s.deps.GestureTx().Queries(ctx).GetCampaign(ctx, row.CampaignId.Int64)
-	return err == nil && campaign.Ownerid == userID
 }

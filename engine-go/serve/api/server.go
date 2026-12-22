@@ -353,6 +353,11 @@ func (s *Server) characterCommands() character.Commands {
 	return character.NewCommands(s.gestureTx, s.catalogs)
 }
 
+// characterReads são as leituras da ficha: quem a alcança, e quem a mestra.
+func (s *Server) characterReads() character.Reads {
+	return character.NewReads(s.gestureTx)
+}
+
 // campaignCommands são os comandos da campanha — o ciclo, o elenco, as regras, sentar e o acervo de lugares —,
 // que conferem o dono pela mesma REGRA que os gestos da sessão usam, e o cunho de peça da mesa para o acervo.
 func (s *Server) campaignCommands() campaign.Commands {

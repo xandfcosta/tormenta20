@@ -2,7 +2,6 @@ package character
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 
@@ -43,7 +42,7 @@ func (cmds Commands) decideOnSheet(
 		if err != nil {
 			return err
 		}
-		if err := cmds.reaches(ctx, who, dto); err != nil {
+		if err := reaches(ctx, cmds.gestureTx.Queries(ctx), who, dto.ID, dto.OwnerID, dto.CampaignID); err != nil {
 			return err
 		}
 		decision := sheet.DecideOn(state)
@@ -59,22 +58,4 @@ func (cmds Commands) decideOnSheet(
 			characterID, err, app.ErrRefused)
 	}
 	return err
-}
-
-// reaches recusa quem não alcança a ficha: nem o dono, nem o mestre da campanha da cópia. O dono da campanha se lê
-// da campanha, só quando quem pede não é o dono da ficha.
-func (cmds Commands) reaches(ctx context.Context, who app.Caller, dto sheet.CharacterDTO) error {
-	var campaignOwner int64
-	if dto.OwnerID != who.ID && dto.CampaignID.Valid {
-		campaign, err := cmds.gestureTx.Queries(ctx).GetCampaign(ctx, dto.CampaignID.Int64)
-		// A campanha que não existe mais não tem mestre a alcançar a ficha: resta o dono.
-		if err != nil && !errors.Is(err, sql.ErrNoRows) {
-			return fmt.Errorf("ler o mestre da campanha %d da ficha %d: %w", dto.CampaignID.Int64, dto.ID, err)
-		}
-		campaignOwner = campaign.Ownerid
-	}
-	if !sheet.Reaches(dto.OwnerID, campaignOwner, who.ID) {
-		return fmt.Errorf("a ficha %d não é de quem pede: %w", dto.ID, app.ErrForbidden)
-	}
-	return nil
 }
