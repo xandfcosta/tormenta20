@@ -5,14 +5,11 @@ import (
 	"database/sql"
 	"fmt"
 	"net/http"
-	"slices"
 	"strconv"
 	"strings"
 	"testing"
 
-	"t20engine/app/campaign"
 	"t20engine/domain/book"
-	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
 )
@@ -43,66 +40,6 @@ func seedsImprovement(t *testing.T, f sceneFixture, name, family string, who int
 	}
 	return seedTableImprovement(t, f.s, f.campaignID, character, name, family,
 		`{"kind":"adds","target":{"k":"expertise","name":"Luta"},"amount":1}`)
-}
-
-// seedTableImprovement grava a melhoria pelo comando do mestre e devolve o id que ela ganhou.
-func seedTableImprovement(
-	t *testing.T, s *Server, campaignID int64, characterID *int64, name, family, effect string,
-) string {
-	t.Helper()
-	ctx := context.Background()
-	then, err := engine.ParseRuleEffect(effect)
-	if err != nil {
-		t.Fatalf("o efeito da melhoria %q do caso não se lê: %v", name, err)
-	}
-	before := tableImprovementIDs(t, s, campaignID)
-	if _, err := s.campaignCommands().SaveTableImprovement(ctx, masterOf(t, s, campaignID), campaignID,
-		campaign.TableImprovementDraft{Name: name, CharacterID: characterID, Family: family, Effect: then}); err != nil {
-		t.Fatalf("gravar a melhoria %q: %v", name, err)
-	}
-	for _, id := range tableImprovementIDs(t, s, campaignID) {
-		if !slices.Contains(before, id) {
-			return id
-		}
-	}
-	t.Fatalf("a melhoria %q não nasceu na campanha %d", name, campaignID)
-	return ""
-}
-
-// rewritesTableImprovement reescreve a melhoria pelo editor do mestre: `change` mexe no rascunho que a melhoria
-// gravada dá.
-func rewritesTableImprovement(
-	t *testing.T, s *Server, campaignID int64, id string, change func(*campaign.TableImprovementDraft),
-) {
-	t.Helper()
-	ctx := context.Background()
-	stored, err := s.campaignReads().TableImprovements(ctx, campaignID)
-	if err != nil {
-		t.Fatalf("ler as melhorias da campanha %d: %v", campaignID, err)
-	}
-	i := slices.IndexFunc(stored, func(improvement campaign.StoredTableImprovement) bool { return improvement.ID == id })
-	if i < 0 {
-		t.Fatalf("a melhoria %q não está na campanha %d", id, campaignID)
-	}
-	draft := campaign.TableImprovementDraft{ID: id, Name: stored[i].Name, CharacterID: stored[i].CharacterID,
-		Family: stored[i].Family, Effect: stored[i].Effect}
-	change(&draft)
-	if _, err := s.campaignCommands().SaveTableImprovement(ctx, masterOf(t, s, campaignID), campaignID, draft); err != nil {
-		t.Fatalf("reescrever a melhoria %q: %v", id, err)
-	}
-}
-
-func tableImprovementIDs(t *testing.T, s *Server, campaignID int64) []string {
-	t.Helper()
-	stored, err := s.campaignReads().TableImprovements(context.Background(), campaignID)
-	if err != nil {
-		t.Fatalf("ler as melhorias da campanha %d: %v", campaignID, err)
-	}
-	ids := make([]string, len(stored))
-	for i, improvement := range stored {
-		ids[i] = improvement.ID
-	}
-	return ids
 }
 
 type deliveredRow struct {

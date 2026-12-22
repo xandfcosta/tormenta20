@@ -8,7 +8,6 @@ import (
 	"t20engine/app/campaign"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/dbvalue"
 )
 
 // AS REGRAS DA MESA: o mestre liga uma regra, e ela soma na ficha com o nome dela na conta.
@@ -27,22 +26,6 @@ func inCampaign(t *testing.T, f sceneFixture, id int64) {
 func seedsRule(t *testing.T, f sceneFixture, name, conditions, effect string) string {
 	t.Helper()
 	return seedTableRule(t, f.s, f.campaignID, nil, name, conditions, effect)
-}
-
-// seedsRuleNoCommandWrites grava a regra ligada direto na tabela, e recomeça a linha do tempo com ela. É para a
-// regra que o editor recusaria hoje e que existe mesmo assim: a de um valor que a errata tirou do livro depois, ou
-// a de uma condição que esta versão não conhece. Nenhum comando grava esse estado, e a bancada não tem outro jeito
-// de montá-lo.
-func seedsRuleNoCommandWrites(t *testing.T, f sceneFixture, name, conditions, effect string) string {
-	t.Helper()
-	id := "regra-" + strings.ReplaceAll(strings.ToLower(name), " ", "-")
-	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
-		`INSERT INTO campaign_rules (id, campaignId, name, enabled, conditions, effect, updatedAt) VALUES (?, ?, ?, 1, ?, ?, ?)`,
-		id, f.campaignID, name, conditions, effect, dbvalue.NowISO()); err != nil {
-		t.Fatalf("gravar a regra %q: %v", name, err)
-	}
-	restartCampaignTimelineOf(t, f.s, f.campaignID)
-	return id
 }
 
 const plusTwoAttack = `{"kind":"adds","target":{"k":"attack"},"amount":2}`

@@ -118,17 +118,6 @@ func seedCampaign(t *testing.T, s *Server, ownerID int64) int64 {
 	return id
 }
 
-// masterOf é o mestre da campanha como quem pede: o comando da campanha confere o dono dentro da transação, e o
-// caso que só quer gravar passa por ele como a cena passaria.
-func masterOf(t *testing.T, s *Server, campaignID int64) app.Caller {
-	t.Helper()
-	c, err := s.fixtureWrites().GetCampaign(context.Background(), campaignID)
-	if err != nil {
-		t.Fatalf("ler o mestre da campanha %d: %v", campaignID, err)
-	}
-	return app.Caller{ID: c.Ownerid}
-}
-
 // seedCharacter é o personagem válido mínimo para quem não se importa com o
 // poço: um guerreiro de nível 1, inteiro.
 //

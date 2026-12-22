@@ -3,10 +3,8 @@ package api
 import (
 	"context"
 	"database/sql"
-	"slices"
 	"testing"
 
-	"t20engine/app/campaign"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
@@ -89,76 +87,6 @@ func seedFighterWithMedallion(t *testing.T, s *Server, characterID int64) {
 
 // oneLuta é o efeito de regra que o caso mede: +1 na perícia Luta.
 const oneLuta = `{"kind":"adds","target":{"k":"expertise","name":"Luta"},"amount":1}`
-
-// seedTableRule grava a regra pelo editor do mestre e a liga, como o mestre faria: o comando nasce a regra
-// desligada, e o `FlipTableRule` a liga. `characterID` nulo é a mesa inteira; preenchido, aquela ficha, que tem
-// de estar sentada à mesa. Devolve o id que o comando deu à regra.
-func seedTableRule(t *testing.T, s *Server, campaignID int64, characterID *int64, name, conditions, effect string) string {
-	t.Helper()
-	ctx := context.Background()
-	when, then, err := engine.ParseTableRule(conditions, effect)
-	if err != nil {
-		t.Fatalf("a regra %q do caso não se lê: %v", name, err)
-	}
-	gm := masterOf(t, s, campaignID)
-	if _, err := s.campaignCommands().SaveTableRule(ctx, gm, campaignID, campaign.TableRuleDraft{
-		Name: name, CharacterID: characterID, When: when, Effect: then,
-	}); err != nil {
-		t.Fatalf("gravar a regra %q: %v", name, err)
-	}
-	rules, err := s.campaignReads().TableRules(ctx, campaignID)
-	if err != nil || len(rules) == 0 {
-		t.Fatalf("ler a regra %q que acabou de nascer: %d regras, %v", name, len(rules), err)
-	}
-	id := rules[len(rules)-1].ID
-	flipsTableRule(t, s, campaignID, id)
-	return id
-}
-
-// flipsTableRule liga a regra desligada, e desliga a ligada, pelo comando do mestre.
-func flipsTableRule(t *testing.T, s *Server, campaignID int64, id string) {
-	t.Helper()
-	if _, err := s.campaignCommands().FlipTableRule(context.Background(), masterOf(t, s, campaignID), campaignID, id); err != nil {
-		t.Fatalf("virar a regra %q: %v", id, err)
-	}
-}
-
-// rewritesTableRule reescreve a regra pelo editor do mestre: `change` mexe no rascunho que a regra gravada dá.
-func rewritesTableRule(t *testing.T, s *Server, campaignID int64, id string, change func(*campaign.TableRuleDraft)) {
-	t.Helper()
-	ctx := context.Background()
-	rules, err := s.campaignReads().TableRules(ctx, campaignID)
-	if err != nil {
-		t.Fatalf("ler as regras da campanha %d: %v", campaignID, err)
-	}
-	i := slices.IndexFunc(rules, func(rule campaign.StoredTableRule) bool { return rule.ID == id })
-	if i < 0 {
-		t.Fatalf("a regra %q não está na campanha %d", id, campaignID)
-	}
-	stored := rules[i]
-	draft := campaign.TableRuleDraft{
-		ID: id, Name: stored.Name, CharacterID: stored.CharacterID, When: stored.When, Effect: stored.Effect,
-	}
-	change(&draft)
-	if _, err := s.campaignCommands().SaveTableRule(ctx, masterOf(t, s, campaignID), campaignID, draft); err != nil {
-		t.Fatalf("reescrever a regra %q: %v", id, err)
-	}
-}
-
-// flipsEveryTableRule vira toda regra da campanha que está `enabled`, pelo comando do mestre: é desligar todas,
-// ou ligar todas, de uma vez.
-func flipsEveryTableRule(t *testing.T, s *Server, campaignID int64, enabled bool) {
-	t.Helper()
-	rules, err := s.campaignReads().TableRules(context.Background(), campaignID)
-	if err != nil {
-		t.Fatalf("ler as regras da campanha %d: %v", campaignID, err)
-	}
-	for _, rule := range rules {
-		if rule.Enabled == enabled {
-			flipsTableRule(t, s, campaignID, rule.ID)
-		}
-	}
-}
 
 // lutaOf computa a ficha INTEIRA pelo caminho de produção e devolve o total da
 // perícia — `LoadAndCompute` é o que as sete telas chamam.

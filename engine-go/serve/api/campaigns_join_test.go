@@ -51,19 +51,6 @@ func seedCampanha(t *testing.T, s *Server, owner int64, name string) int64 {
 	return id
 }
 
-// inviteOf é o convite com que a campanha nasceu, ou o último que o mestre cunhou.
-func inviteOf(t *testing.T, s *Server, campaignID int64) string {
-	t.Helper()
-	c, err := s.fixtureWrites().GetCampaign(context.Background(), campaignID)
-	if err != nil {
-		t.Fatalf("ler o convite da campanha %d: %v", campaignID, err)
-	}
-	if !c.Invitetoken.Valid {
-		t.Fatalf("a campanha %d não tem convite", campaignID)
-	}
-	return c.Invitetoken.String
-}
-
 // O DONO entra na própria mesa sem convite, e sai daqui para a crônica com 303.
 func TestTheOwnerEntersTheirOwnTableWithoutAnInvite(t *testing.T) {
 	s := newTestServer(t)

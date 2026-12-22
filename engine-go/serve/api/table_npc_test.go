@@ -1,7 +1,6 @@
 package api
 
 import (
-	"context"
 	"encoding/json"
 	"strconv"
 	"strings"
@@ -141,19 +140,4 @@ func (f sceneFixture) dbCast(t *testing.T) []sqlcgen.CampaignCreature {
 		t.Fatalf("ler o elenco: %v", err)
 	}
 	return rows
-}
-
-// seedsNPC guarda o NPC no elenco da campanha pelo comando do mestre, com o bloco escrito em JSON como o editor o
-// manda; o bloco passa pela mesma validação do editor. Devolve o id que o comando deu a ele.
-func seedsNPC(t *testing.T, s *Server, campaignID int64, name, blockJSON string) int64 {
-	t.Helper()
-	var block creature.Block
-	if err := json.Unmarshal([]byte(blockJSON), &block); err != nil {
-		t.Fatalf("o bloco de %q do caso não se lê: %v", name, err)
-	}
-	id, err := s.campaignCommands().SaveNPC(context.Background(), masterOf(t, s, campaignID), campaignID, name, block)
-	if err != nil {
-		t.Fatalf("guardar o NPC %q: %v", name, err)
-	}
-	return id
 }
