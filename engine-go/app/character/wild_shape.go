@@ -71,14 +71,6 @@ func primalFormFits(dto sheet.CharacterDTO, shape engine.WildShape) error {
 	return nil
 }
 
-// LeaveWildShape volta o druida ao normal: "cada transformação dura pelo tempo que você quiser" (p63).
-func (p Plays) LeaveWildShape(ctx context.Context, row sqlcgen.Character) error {
-	if err := sheet.LeaveWildShape(ctx, p.gestureTx.Queries(ctx), row.ID); err != nil {
-		return fmt.Errorf("voltar %d ao normal: %w", row.ID, err)
-	}
-	return nil
-}
-
 // powerName é o nome do poder para a recusa, ou o id quando o catálogo não o conhece.
 func powerName(id string) string {
 	if power, found := book.ClassPowers()[id]; found {

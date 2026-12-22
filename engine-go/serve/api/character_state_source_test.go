@@ -23,9 +23,7 @@ func TestTheDeciderDecidesOverTheTimelineAndNotOverTheTables(t *testing.T) {
 	if _, err := f.s.pools.Writes.Exec(`DELETE FROM character_wild_shape WHERE characterId = ?`, f.charID); err != nil {
 		t.Fatal(err)
 	}
-	inGesture("voltar ao normal", func(ctx context.Context) error {
-		return sheet.LeaveWildShape(ctx, f.s.gestureTx.Queries(ctx), f.charID)
-	})
+	playerLeavesTheWildShape(t, f, "voltar ao normal")
 	if kinds := timelineKindsOf(t, f); !slices.Contains(kinds, "wild-shape-left") {
 		t.Fatalf("voltar ao normal não virou fato, então o decisor leu a tabela e não a linha do tempo: %v", kinds)
 	}
@@ -61,9 +59,7 @@ func TestTheDeciderStartsFromTheLastPortrait(t *testing.T) {
 		f.charID); err != nil {
 		t.Fatal(err)
 	}
-	inGesture("voltar ao normal", func(ctx context.Context) error {
-		return sheet.LeaveWildShape(ctx, f.s.gestureTx.Queries(ctx), f.charID)
-	})
+	playerLeavesTheWildShape(t, f, "voltar ao normal")
 	if kinds := timelineKindsOf(t, f); kinds[len(kinds)-1] != "wild-shape-left" {
 		t.Fatalf("voltar ao normal devia ser o último fato, e a linha do tempo acaba em %v", kinds[len(kinds)-3:])
 	}

@@ -5,6 +5,9 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+
+	"t20engine/app"
+	"t20engine/infra/journal"
 )
 
 // O EFEITO DA MAGIA NA FICHA (ver GLOSSARY, **efeito da magia**): uma linha por magia, a duração que a conjuração
@@ -34,14 +37,14 @@ func TestTheAugmentedDurationReachesTheAppliedSpell(t *testing.T) {
 	owner := seedUser(t, s, "duracao@t20.local")
 	arcanist := seedCaster(t, s, owner, "Arcanista", 9, 40, "velocidade")
 	learnPrepared(t, s, arcanist, "camuflagem-ilusoria")
-	plays := s.characterPlays()
-	ctx := context.Background()
+	commands, caller := s.characterCommands(), app.Caller{ID: owner}
+	ctx := journal.WithActor(context.Background(), owner)
 
 	// O aprimoramento 0 da Velocidade muda a duração para cena.
 	if err := castSpell(t, s, owner, arcanist, "velocidade", `{"augments":[{"augmentIndex":0,"stacks":1}]}`); err != nil {
 		t.Fatalf("conjurar a Velocidade de cena: %v", err)
 	}
-	if err := plays.ApplySpellBuff(ctx, arcanist, "velocidade", "cena"); err != nil {
+	if err := commands.ApplySpellBuff(ctx, caller, arcanist, "velocidade", "cena"); err != nil {
 		t.Fatalf("aplicar a Velocidade de cena: %v", err)
 	}
 	if got := spellRowsOf(t, s, arcanist, "velocidade"); len(got) != 1 || got[0] != "scene" {
@@ -51,7 +54,7 @@ func TestTheAugmentedDurationReachesTheAppliedSpell(t *testing.T) {
 		t.Errorf("a Velocidade de cena cobra manutenção: %v (%v)", upkeep, err)
 	}
 
-	if err := plays.ApplySpellBuff(ctx, arcanist, "camuflagem-ilusoria", ""); err != nil {
+	if err := commands.ApplySpellBuff(ctx, caller, arcanist, "camuflagem-ilusoria", ""); err != nil {
 		t.Fatalf("aplicar a Camuflagem Ilusória: %v", err)
 	}
 	// O aprimoramento 0 da Camuflagem Ilusória muda a duração para sustentada.
@@ -63,7 +66,7 @@ func TestTheAugmentedDurationReachesTheAppliedSpell(t *testing.T) {
 	}
 
 	t.Run("a duração que a magia não tem é recusada", func(t *testing.T) {
-		err := plays.ApplySpellBuff(ctx, arcanist, "velocidade", "dia")
+		err := commands.ApplySpellBuff(ctx, caller, arcanist, "velocidade", "dia")
 		if err == nil || !strings.Contains(err.Error(), "Velocidade") {
 			t.Errorf("aplicar a Velocidade de um dia devolveu %v; want a recusa nomeando a magia", err)
 		}

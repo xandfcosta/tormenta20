@@ -9,6 +9,7 @@ import (
 
 	"t20engine/app"
 	"t20engine/app/character"
+	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 )
 
@@ -52,6 +53,15 @@ func TestEverySheetCommandRefusesWhoDoesNotReachTheSheet(t *testing.T) {
 		"RestoreDefaultProficiencies": func() error { return commands.RestoreDefaultProficiencies(ctx, them, sheetID) },
 		"ChangeLevel":                 func() error { return commands.ChangeLevel(ctx, them, sheetID, "Guerreiro", 1) },
 		"EnterClass":                  func() error { return commands.EnterClass(ctx, them, sheetID, "Bárbaro") },
+		"ToggleBookCondition":         func() error { return commands.ToggleBookCondition(ctx, them, sheetID, "abalado") },
+		"ApplySpellBuff":              func() error { return commands.ApplySpellBuff(ctx, them, sheetID, "velocidade", "") },
+		"EndAppliedEffect":            func() error { return commands.EndAppliedEffect(ctx, them, sheetID, 1) },
+		"EndStance":                   func() error { return commands.EndStance(ctx, them, sheetID, "furia") },
+		"Declare":                     func() error { return commands.Declare(ctx, them, sheetID, engine.WildAgileBothFlag) },
+		"EndDeclaration":              func() error { return commands.EndDeclaration(ctx, them, sheetID, "estilo-de-duas-armas") },
+		"LeaveWildShape":              func() error { return commands.LeaveWildShape(ctx, them, sheetID) },
+		"ToggleSituational":           func() error { return commands.ToggleSituational(ctx, them, sheetID, "x", 0) },
+		"SetSituationalDegrees":       func() error { return commands.SetSituationalDegrees(ctx, them, sheetID, "x", 0) },
 	}
 
 	caller := reflect.TypeOf(app.Caller{})

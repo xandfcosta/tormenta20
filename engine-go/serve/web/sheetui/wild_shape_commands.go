@@ -32,5 +32,5 @@ func takeWildShape(s Scene, r *http.Request, row sqlcgen.Character, signals Sign
 
 // leaveWildShape volta o druida ao normal, na aba Efeitos, onde a forma em vigor aparece.
 func leaveWildShape(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	return s.plays.LeaveWildShape(r.Context(), row)
+	return s.commands.LeaveWildShape(r.Context(), s.caller(r), row.ID)
 }

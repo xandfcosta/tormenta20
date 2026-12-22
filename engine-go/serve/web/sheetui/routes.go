@@ -73,23 +73,23 @@ func Routes(r chi.Router, s Scene) {
 	r.Post("/personagens/{id}"+arcaneBoltPath, s.sheetCommand(firesArcaneBolt))
 	r.Post("/personagens/{id}/acoes/investida-imprudente/{arma}", s.sheetCommand(chargesTheTarget(engine.ChargeReckless)))
 	// OS EFEITOS: cada dono de estado tem o caminho dele.
-	r.Post("/personagens/{id}/efeitos/condicao/{cond}", s.sheetCommand(toggleBookCondition))
-	r.Post("/personagens/{id}/efeitos/aplica/{magia}", s.sheetCommand(applySpellBuff))
-	r.Post("/personagens/{id}/efeitos/encerra/{efeito}", s.sheetCommand(endAppliedEffect))
+	r.Post("/personagens/{id}/efeitos/condicao/{cond}", s.sheetUseCase(toggleBookCondition))
+	r.Post("/personagens/{id}/efeitos/aplica/{magia}", s.sheetUseCase(applySpellBuff))
+	r.Post("/personagens/{id}/efeitos/encerra/{efeito}", s.sheetUseCase(endAppliedEffect))
 	r.Post("/personagens/{id}/efeitos/vez/{efeito}", s.sheetCommand(rollTurnFromSheet))
-	r.Post("/personagens/{id}/efeitos/postura/{poder}", s.sheetCommand(endStance))
-	r.Post("/personagens/{id}/efeitos/declaracao/{flag}", s.sheetCommand(endDeclaration))
-	r.Post("/personagens/{id}/declara/{flag}", s.sheetCommand(declares))
-	r.Post("/personagens/{id}/efeitos/forma-selvagem", s.sheetCommand(leaveWildShape))
+	r.Post("/personagens/{id}/efeitos/postura/{poder}", s.sheetUseCase(endStance))
+	r.Post("/personagens/{id}/efeitos/declaracao/{flag}", s.sheetUseCase(endDeclaration))
+	r.Post("/personagens/{id}/declara/{flag}", s.sheetUseCase(declares))
+	r.Post("/personagens/{id}/efeitos/forma-selvagem", s.sheetUseCase(leaveWildShape))
 	r.Post("/personagens/{id}/efeitos/montaria", s.sheetCommand(dismounts))
 	// O SITUACIONAL manda a CHAVE do condicional, que é um encadeado com `::` e
 	// texto livre do catálogo dentro — por isso ela vai por SINAL e não no
 	// caminho. É a exceção da ficha, e a razão dela é o formato da chave.
-	r.Post("/personagens/{id}/efeitos/situacao", s.sheetCommand(toggleSituational))
+	r.Post("/personagens/{id}/efeitos/situacao", s.sheetUseCase(toggleSituational))
 	// O DEGRAU tem rota PRÓPRIA, e não é o mesmo gesto com um sinal a mais:
 	// aquele ALTERNA, e escolher "+6" num Baluarte já ligado o desligaria. Aqui
 	// a semântica é "ligue com estes degraus", que é o que o seletor diz.
-	r.Post("/personagens/{id}/efeitos/situacao/degraus", s.sheetCommand(setSituationalDegrees))
+	r.Post("/personagens/{id}/efeitos/situacao/degraus", s.sheetUseCase(setSituationalDegrees))
 	// AS MAGIAS.
 	r.Post("/personagens/{id}/magias/aprende/{magia}", s.sheetCommand(learnSpell))
 	r.Post("/personagens/{id}/magias/esquece/{magia}", s.sheetCommand(forgetSpell))

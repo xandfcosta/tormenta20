@@ -5,9 +5,11 @@ import (
 	"slices"
 	"testing"
 
+	"t20engine/app"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 )
 
 // O DRUIDA NA FORMA PRIMAL QUE CAI INCONSCIENTE volta à forma dele (p62-63) com as duas formas desfeitas: o fato
@@ -43,9 +45,6 @@ func TestTheWildShapeIsTakenAndLeftWithAFact(t *testing.T) {
 			return sheet.TakeWildShape(ctx, f.s.gestureTx.Queries(ctx), f.charID, shape, 3)
 		}
 	}
-	leave := func(ctx context.Context) error {
-		return sheet.LeaveWildShape(ctx, f.s.gestureTx.Queries(ctx), f.charID)
-	}
 	inGesture("assumir a primal", take(engine.WildShape{Form: "felino", Tier: "basica", DamageType: "corte",
 		Second: "urso", WeaponFrom: "urso"}))
 	inGesture("trocar para uma forma só", take(engine.WildShape{Form: "lobo", Tier: "basica", DamageType: "perfuracao"}))
@@ -56,12 +55,21 @@ func TestTheWildShapeIsTakenAndLeftWithAFact(t *testing.T) {
 	if primal, _ := q.GetCharacterWildShapePrimal(context.Background(), f.charID); len(primal) > 0 {
 		t.Errorf("a forma só, sem segunda forma, deixou a segunda de antes valendo: %v", primal)
 	}
-	inGesture("voltar ao normal", leave)
-	inGesture("voltar de novo", leave)
+	playerLeavesTheWildShape(t, f, "voltar ao normal")
+	playerLeavesTheWildShape(t, f, "voltar de novo")
 
 	kinds := characterTimelineReplaysToTheStoredSheet(t, f, func(int64, string) {})
 	want := []string{"character-genesis", "wild-shape-taken", "wild-shape-taken", "wild-shape-left"}
 	if !slices.Equal(kinds, want) {
 		t.Fatalf("a linha do tempo tem\n%v\nwant\n%v", kinds, want)
+	}
+}
+
+// playerLeavesTheWildShape volta o personagem do jogador ao normal pelo caso de uso, como a aba Efeitos.
+func playerLeavesTheWildShape(t *testing.T, f sceneFixture, what string) {
+	t.Helper()
+	err := f.s.characterCommands().LeaveWildShape(journal.WithActor(t.Context(), f.player), app.Caller{ID: f.player}, f.charID)
+	if err != nil {
+		t.Fatalf("%s: %v", what, err)
 	}
 }

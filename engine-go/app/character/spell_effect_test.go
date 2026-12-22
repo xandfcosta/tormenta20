@@ -72,7 +72,7 @@ var hasteBonus = []engine.Modifier{{
 // ficha sustenta. A ordem dos gestos não importa; o que importa é o que cada um pede.
 func TestTheSpellEffectIsOneRowPerSpell(t *testing.T) {
 	q, gestureTx, id := sheetWithoutEffects(t)
-	write := func(spellID string, w spellEffectWrite) {
+	write := func(spellID string, w sheet.SpellEffectWrite) {
 		t.Helper()
 		if err := gestureTx.Do(t.Context(), "gravar "+spellID, func(ctx context.Context) error {
 			_, err := writeSpellEffect(ctx, gestureTx.Queries(ctx), id, spellID, w)
@@ -96,8 +96,8 @@ func TestTheSpellEffectIsOneRowPerSpell(t *testing.T) {
 	}
 
 	// O Aplicar de cena, e depois o Conjurar sustentado.
-	write("velocidade", spellEffectWrite{Scope: "scene", Modifiers: hasteBonus})
-	write("velocidade", spellEffectWrite{Scope: "sustained", Cast: true, Augments: []sheet.AugmentPick{}})
+	write("velocidade", sheet.SpellEffectWrite{Scope: "scene", Modifiers: hasteBonus})
+	write("velocidade", sheet.SpellEffectWrite{Scope: "sustained", Cast: true, Augments: []sheet.AugmentPick{}})
 	haste := only("velocidade")
 	if haste.Scope != "sustained" || !reflect.DeepEqual(sheet.EngineModifiers(haste.Modifiers), hasteBonus) {
 		t.Errorf("depois do Conjurar, a Velocidade é %s com %+v; want sustentada com o bônus do Aplicar", haste.Scope, haste.Modifiers)
@@ -107,14 +107,14 @@ func TestTheSpellEffectIsOneRowPerSpell(t *testing.T) {
 	}
 
 	// O Aplicar de novo, de cena: a duração é a dele, e a conjuração gravada fica.
-	write("velocidade", spellEffectWrite{Scope: "scene", Modifiers: hasteBonus})
+	write("velocidade", sheet.SpellEffectWrite{Scope: "scene", Modifiers: hasteBonus})
 	if haste := only("velocidade"); haste.Scope != "scene" || haste.Sustaining() || !haste.CastHere {
 		t.Errorf("depois do Aplicar de cena, a Velocidade é %s, sustentada aqui = %v, conjurada aqui = %v",
 			haste.Scope, haste.Sustaining(), haste.CastHere)
 	}
 
 	// O Aplicar sozinho, sustentado: é o aliado, que recebe e não sustenta.
-	write("oracao", spellEffectWrite{Scope: "sustained", Modifiers: hasteBonus})
+	write("oracao", sheet.SpellEffectWrite{Scope: "sustained", Modifiers: hasteBonus})
 	if prayer := only("oracao"); prayer.Sustaining() {
 		t.Error("a Oração só aplicada nesta ficha é sustentada por ela; quem sustenta é quem conjurou")
 	}

@@ -81,15 +81,12 @@ func TakeWildShape(ctx context.Context, q *sqlcgen.Queries, characterID int64, s
 	})
 }
 
-// LeaveWildShape volta o druida ao normal. Fora da forma, não há o que desfazer.
-func LeaveWildShape(ctx context.Context, q *sqlcgen.Queries, characterID int64) error {
-	state, err := sheetRecorder.Load(ctx, q, characterID)
-	if err != nil {
-		return err
-	}
-	shape, err := state.WildShapes()
+// LeaveWildShape volta o druida ao normal: "cada transformação dura pelo tempo que você quiser" (p63). Fora da
+// forma, não há o que desfazer.
+func (d *Decision) LeaveWildShape() error {
+	shape, err := d.sheet.WildShapes()
 	if err != nil || len(shape) == 0 {
 		return err
 	}
-	return recordCharacterFacts(ctx, q, state, WildShapeLeft{})
+	return d.add(WildShapeLeft{})
 }

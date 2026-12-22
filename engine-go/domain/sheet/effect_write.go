@@ -196,11 +196,37 @@ func EndEffectsOf(ctx context.Context, q *sqlcgen.Queries, characterID int64, ca
 	return endEffects(ctx, q, state, ids)
 }
 
-// EndEffectsOf é o mesmo fim sobre a decisão do comando: os efeitos do verbete saem, sem gravar.
-func (d *Decision) EndEffectsOf(catalogID string) error {
-	ids, err := effectIDsWhere(d.sheet, func(e sqlcgen.ListActiveEffectsByCharacterRow) bool { return e.Catalogid == catalogID })
-	if err != nil || len(ids) == 0 {
+// EndEffectsOf é o mesmo fim sobre a decisão do comando: os efeitos dos verbetes saem, num fato só, sem gravar.
+func (d *Decision) EndEffectsOf(catalogIDs ...string) error {
+	ids, err := effectIDsWhere(d.sheet, func(e sqlcgen.ListActiveEffectsByCharacterRow) bool {
+		return slices.Contains(catalogIDs, e.Catalogid)
+	})
+	if err != nil {
 		return err
+	}
+	return d.endEffects(ids)
+}
+
+// EndEffects tira da ficha os efeitos `ids`, e recusa o que ela não tem: o id vem do endereço, que se escreve à
+// mão, e o efeito de outra ficha não sai por esta. O efeito já encerrado também é recusado, pela mesma frase —
+// daqui não se distingue um do outro sem ler a tabela, e ler a tabela é o que a decisão não faz.
+func (d *Decision) EndEffects(ids ...int64) error {
+	effects, err := d.sheet.ActiveEffects()
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if !slices.ContainsFunc(effects, func(e sqlcgen.ListActiveEffectsByCharacterRow) bool { return e.ID == id }) {
+			return fmt.Errorf("o efeito %d não é desta ficha", id)
+		}
+	}
+	return d.endEffects(ids)
+}
+
+// endEffects acrescenta o fim dos efeitos `ids`, que estão na ficha, com a montaria que um deles mantinha.
+func (d *Decision) endEffects(ids []int64) error {
+	if len(ids) == 0 {
+		return nil
 	}
 	facts, err := endingFacts(d.sheet, ids, EffectsEnded{IDs: ids})
 	if err != nil {
