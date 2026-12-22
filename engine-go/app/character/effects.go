@@ -85,11 +85,10 @@ func (p Plays) conditionTarget(ctx context.Context, row sqlcgen.Character) (engi
 
 // EndAppliedEffect encerra um efeito em curso.
 //
-// A POSSE é conferida AQUI, e a consulta não a confere por nós: o
-// `sheet.EndEffects` apaga por id e mais nada, então sem esta leitura um pedido
-// montado à mão encerraria o efeito de OUTRO personagem. Ela desceu junto com a
-// escrita de propósito — separá-las daria ao `app/` um método que apaga efeito
-// de qualquer ficha.
+// O `sheet.EndEffects` já recusa o efeito de OUTRO personagem, e passa calado
+// pelo que já saiu. Esta leitura acrescenta a recusa do efeito que não existe
+// mais, com a mesma frase do `sheet.Decision.EndEffects`: a ação da magia sobre
+// um efeito encerrado é um pedido que não tem o que fazer.
 func (p Plays) EndAppliedEffect(ctx context.Context, characterID, effectID int64) error {
 	meta, err := p.gestureTx.Queries(ctx).GetActiveEffectMeta(ctx, effectID)
 	if err != nil || meta.Characterid != characterID {
