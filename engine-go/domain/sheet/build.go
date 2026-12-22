@@ -36,9 +36,8 @@ func Load(
 	return assembled(ctx, q, cat, rows)
 }
 
-// assembled monta o agregado a partir das linhas da ficha, em ordem estável: raças, classes, itens e efeitos por
-// id, perícias por nome, magias por `learnedAt`. As linhas da campanha (as regras opcionais e o mundo) não são da
-// ficha, e se leem das tabelas pelas duas portas.
+// assembled monta o agregado a partir das linhas da ficha (`assembledWith`). As linhas da campanha (as regras
+// opcionais e o mundo) não são da ficha, e se leem das tabelas pelas duas portas.
 func assembled(ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, rows sheetRows) (CharacterDTO, error) {
 	campaign, err := campaignOfTheSheet(ctx, q, cat, rows.Character)
 	if err != nil {
@@ -78,7 +77,8 @@ func campaignOfTheSheet(
 	return campaign, nil
 }
 
-// assembledWith monta o agregado das linhas da ficha com o que a campanha dela diz, sem ler nada.
+// assembledWith monta o agregado das linhas da ficha com o que a campanha dela diz, sem ler nada, em ordem estável:
+// raças, classes, itens e efeitos por id, perícias por nome, magias por `learnedAt`.
 func assembledWith(rows sheetRows, campaign sheetCampaign) (CharacterDTO, error) {
 	c := rows.Character
 	dto := CharacterScalarsFrom(c)

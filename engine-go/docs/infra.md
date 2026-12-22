@@ -440,15 +440,20 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   FORA dela, sobre uma `sheet.Decision` — a ficha refeita pelo pool de
   leitura e os fatos já decididos —, e grava tudo de uma vez pelo
   `sheet.RecordDecision`, que confere a posição que ela viu; quando a linha
-  do tempo anda, o `decideOnSheet` decide de novo;
+  do tempo anda, o `decideOnSheet` decide de novo. A regra que precisa do
+  agregado da ficha como os passos anteriores a deixaram — as escolhas de
+  nível sobre o nível novo — o remonta da cópia (`Decision.Sheet`), com o
+  que a campanha diz lido uma vez ao abrir a decisão (`DecideOnSheet`). A
+  linha nova ganha na decisão um id PROVISÓRIO, para o passo seguinte a
+  achar, e a gravação o troca pelo da tabela em todo fato que o cita;
   o gesto de dentro desfeito pelo ponto de retorno esvazia o que o gesto
   guardava, e o decisor seguinte refaz a ficha do banco. A gravação que
   cruza um múltiplo do `journal.PortraitEvery` acrescenta o retrato, para
   refazer não ler a linha desde o começo. O gesto monta o agregado pelo
   `sheet.LoadRebuilt` — o do `app/` e o comando da folha, que o monta para
   cobrar a ação do turno e o entrega ao caso de uso —, e a página, pelo
-  `sheet.Load`: os dois montam pelo mesmo `assembled`, e só o
-  produtor das linhas difere (`tableRowsOf` ou a ficha refeita). Na folha, só a
+  `sheet.Load`: os dois, e a decisão, montam pelo mesmo `assembledWith`, e só
+  o produtor das linhas difere (`tableRowsOf` ou a ficha refeita). Na folha, só a
   página chama o `LoadCharacter`, e o `TestNoSheetCommandDecidesOnTheTables`
   cobra. Dentro do
   decisor, das tabelas só se lê o índice — de que ficha é o item
