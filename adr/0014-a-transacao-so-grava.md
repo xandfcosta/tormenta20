@@ -47,7 +47,8 @@ no momento em que se vai mutar dados.
 O guarda é o `TestNoCampaignOrAccountCommandReadsInsideItsTransaction`. Ele
 acusa, dentro de um `GestureTx.Do` de `app/campaign` e `app/accounts`, a trava,
 o estado refeito, o SELECT do sqlc e o SQL cru que lê. Ele segue os ajudantes do
-mesmo pacote.
+mesmo pacote. Na ficha, o irmão dele, o `TestNoSheetCommandReadsInsideItsTransaction`,
+mede os comandos que já são caso de uso (`character.Commands`, ADR 0017).
 
 ## Consequências
 
