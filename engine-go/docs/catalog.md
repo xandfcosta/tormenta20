@@ -194,8 +194,8 @@ caminhos e deuses por classe se conferem na gravação, não só no diálogo.
   perícia treinada, até o atributo sem temporários
   (`Ruleset.PermanentAttribute`), mínimo 1. Gesto que mexe no N ou no treino
   (treino, ofício, guardar/vestir/remover item, raça, o valor livre do atributo no
-  `SetAttribute`) aplica numa cópia e chama `sheet.ChangeKeepsChosenExpertises`
-  antes de gravar.
+  `SetAttribute`) confere a mudança pelo `sheet.KeepsChosenExpertises`, que a
+  aplica numa cópia, antes de decidir.
 - **Contada por NÍVEL** (`countLevels`, terrenos do Explorador, p50): repete sem
   vaga; descer de nível confere `sheet.LevelCountedChoicesFit`.
 - **Contada por NÚMERO** (`count`, as três escolas das Magias do bardo e do
