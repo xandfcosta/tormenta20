@@ -31,11 +31,11 @@ func (cmds Commands) EnchantItem(
 ) error {
 	return cmds.decideOnSheet(ctx, who, characterID, "encantar o item",
 		func(decision *sheet.Decision, dto *sheet.CharacterDTO) error {
-			master, err := masterOf(ctx, cmds.gestureTx.Queries(ctx), dto.CampaignID)
+			masters, err := mastersCampaign(ctx, cmds.gestureTx.Queries(ctx), who, dto.CampaignID)
 			if err != nil {
 				return fmt.Errorf("conferir quem mestra a ficha %d: %w", characterID, err)
 			}
-			if master == 0 || master != who.ID {
+			if !masters {
 				return fmt.Errorf("quem encanta é o mestre da mesa: encanto não se compra, se acha ou se fabrica (p333): %w",
 					app.ErrForbidden)
 			}

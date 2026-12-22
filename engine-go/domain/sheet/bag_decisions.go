@@ -236,7 +236,7 @@ func (d *Decision) EquipItem(itemID int64, place string) error {
 	if err != nil {
 		return err
 	}
-	catalog := book.ItemByID(item.Catalogid.String)
+	catalog := catalogEntryOf(item)
 	if place == engine.LegSlot {
 		if err := legRefusal(dto, item.Name, catalog); err != nil {
 			return err

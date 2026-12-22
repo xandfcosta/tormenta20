@@ -25,21 +25,28 @@ func OverlayFits(overlay, item book.Item) bool {
 	return book.ImprovementFitsItem(overlay.ID, item)
 }
 
-// overlaysFitItem confere cada id do pedido: que ele existe no catálogo, que é da categoria certa (melhoria
-// não entra no campo do material e vice-versa) e que serve ao item (`OverlayFits`).
-func overlaysFitItem(catalog *book.Item, ids []string, category string) error {
+// itemTakesOverlays é a recusa do ITEM, antes de olhar o que se pede: o item próprio não tem família no catálogo,
+// e o que o livro não deixa melhorar (o consumível) só aceita o pedido vazio, que tira o que houver.
+func itemTakesOverlays(catalog *book.Item, requested bool) error {
 	if catalog == nil {
 		return fmt.Errorf("um item custom não recebe melhoria: ele não tem família no catálogo")
 	}
-	if len(ids) > 0 && !catalog.TakesImprovements() {
+	if requested && !catalog.TakesImprovements() {
 		return fmt.Errorf("%q não recebe melhoria nem material", catalog.Name)
 	}
+	return nil
+}
+
+// overlaysFitItem confere cada id do pedido: que ele existe no catálogo, que é da categoria certa (melhoria
+// não entra no campo do material e vice-versa) e que serve ao item (`OverlayFits`). O item já passou pelo
+// `itemTakesOverlays`.
+func overlaysFitItem(catalog book.Item, ids []string, category string) error {
 	for _, id := range ids {
 		overlay := book.ItemByID(id)
 		if overlay == nil || overlay.Category != category {
 			return fmt.Errorf("%q não é uma %s do livro", id, overlayCategoryName(category))
 		}
-		if !OverlayFits(*overlay, *catalog) {
+		if !OverlayFits(*overlay, catalog) {
 			return fmt.Errorf("%q não cabe em %q", overlay.Name, catalog.Name)
 		}
 	}
@@ -78,19 +85,10 @@ func splitImprovementIDs(ids []string) (fromBook, fromTable []string) {
 
 // tableImprovementsFit é a recusa da melhoria da mesa: ela tem de ser desta mesa, de quem pede, e caber no
 // item. A que JÁ ESTÁ no item passa: o gesto regrava a lista inteira, e o mestre mudar quem pode usar não pode
-// travar as outras melhorias daquele item.
+// travar as outras melhorias daquele item. O item já passou pelo `itemTakesOverlays`.
 func tableImprovementsFit(
-	world *engine.Ruleset, characterID int64, catalog *book.Item, applied, ids []string,
+	world *engine.Ruleset, characterID int64, catalog book.Item, applied, ids []string,
 ) error {
-	if len(ids) == 0 {
-		return nil
-	}
-	if catalog == nil {
-		return fmt.Errorf("um item custom não recebe melhoria: ele não tem família no catálogo")
-	}
-	if !catalog.TakesImprovements() {
-		return fmt.Errorf("%q não recebe melhoria nem material", catalog.Name)
-	}
 	var table []engine.TableImprovement
 	if world != nil {
 		table = world.TableImprovements()
@@ -99,7 +97,7 @@ func tableImprovementsFit(
 		if contains(applied, id) {
 			continue
 		}
-		if err := book.TableImprovementOfferProblem(table, id, characterID, *catalog); err != nil {
+		if err := book.TableImprovementOfferProblem(table, id, characterID, catalog); err != nil {
 			return err
 		}
 	}

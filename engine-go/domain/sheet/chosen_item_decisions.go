@@ -31,22 +31,25 @@ func (d *Decision) ImproveItem(itemID int64, improvements []string, material str
 	if err := improvementCountProblem(catalog, improvements, material); err != nil {
 		return err
 	}
+	if err := itemTakesOverlays(catalog, len(improvements) > 0 || material != ""); err != nil {
+		return err
+	}
 	fromBook, fromTable := splitImprovementIDs(improvements)
-	if err := overlaysFitItem(catalog, fromBook, "improvement"); err != nil {
+	if err := overlaysFitItem(*catalog, fromBook, "improvement"); err != nil {
 		return err
 	}
 	dto, err := d.Sheet()
 	if err != nil {
 		return err
 	}
-	if err := tableImprovementsFit(dto.Ruleset, dto.ID, catalog, UnmarshalStrings(item.Improvements), fromTable); err != nil {
+	if err := tableImprovementsFit(dto.Ruleset, dto.ID, *catalog, UnmarshalStrings(item.Improvements), fromTable); err != nil {
 		return err
 	}
 	var materials []string
 	if material != "" {
 		materials = []string{material}
 	}
-	if err := overlaysFitItem(catalog, materials, "material"); err != nil {
+	if err := overlaysFitItem(*catalog, materials, "material"); err != nil {
 		return err
 	}
 	chosen, err := rowsOf[sqlcgen.CharacterItemImprovementChoice](d.sheet, "character_item_improvement_choices")
