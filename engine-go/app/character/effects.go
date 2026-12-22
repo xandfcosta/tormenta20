@@ -158,12 +158,12 @@ func (cmds Commands) SetSituationalDegrees(
 	if key == "" {
 		return fmt.Errorf("o gesto não disse de qual situacional são os degraus")
 	}
-	offer, sold := degreeOfferFor(key)
 	return cmds.decideOnSheet(ctx, who, characterID, "pagar os degraus de "+key,
 		func(decision *sheet.Decision, dto *sheet.CharacterDTO) error {
 			if err := refuseUnofferedSituational(*dto, key); err != nil {
 				return err
 			}
+			offer, sold := degreeOfferFor(key)
 			if !sold {
 				return fmt.Errorf("este efeito situacional não vende degrau")
 			}
