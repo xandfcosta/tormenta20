@@ -36,7 +36,7 @@ func (d *Decision) UseItem(itemID int64, hpRolled, mpRolled *int64) error {
 	if !item.Catalogid.Valid {
 		return fmt.Errorf("%q é um item custom e não tem o que usar", item.Name)
 	}
-	cat := book.ItemByID(item.Catalogid.String)
+	cat := catalogEntryOf(item)
 	if cat == nil || cat.Consumable == nil {
 		return fmt.Errorf("%q não é um consumível", item.Name)
 	}
@@ -116,7 +116,7 @@ func (d *Decision) LoadDose(doseItemID, weaponItemID int64) error {
 	if !dose.Catalogid.Valid || DoseEffectOf(dose.Catalogid.String) == nil {
 		return fmt.Errorf("%s não carrega na %s", dose.Name, AlchemicalInjectionName)
 	}
-	catalog := book.ItemByID(weapon.Catalogid.String)
+	catalog := catalogEntryOf(weapon)
 	if catalog == nil || catalog.Weapon == nil || !HoldsDoses(weapon.Improvements) {
 		return fmt.Errorf("%s não tem a melhoria %s", weapon.Name, AlchemicalInjectionName)
 	}

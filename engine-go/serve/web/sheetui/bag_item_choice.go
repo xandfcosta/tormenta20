@@ -33,11 +33,11 @@ func schoolOnTheItemSheet(item sheet.ItemDTO) *itemSchool {
 
 // choosesTheItemSchool grava a escola do item.
 func choosesTheItemSchool(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	item, err := s.sheetItem(r, row.ID)
+	itemID, err := pathItemID(r)
 	if err != nil {
 		return err
 	}
-	return s.plays.ChooseItemSchool(r.Context(), item, chi.URLParam(r, "escola"))
+	return s.commands.ChooseItemSchool(r.Context(), s.caller(r), row.ID, itemID, chi.URLParam(r, "escola"))
 }
 
 // O DEUS QUE O SÍMBOLO PEDE: o +1 em resistência é do "símbolo sagrado de um deus do qual é devoto" (p157).
@@ -78,11 +78,11 @@ func godOnTheItemSheet(item sheet.ItemDTO, dto sheet.CharacterDTO) *itemGod {
 
 // choosesTheItemGod grava o deus do símbolo.
 func choosesTheItemGod(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	item, err := s.sheetItem(r, row.ID)
+	itemID, err := pathItemID(r)
 	if err != nil {
 		return err
 	}
-	return s.plays.ChooseItemGod(r.Context(), item, chi.URLParam(r, "deus"))
+	return s.commands.ChooseItemGod(r.Context(), s.caller(r), row.ID, itemID, chi.URLParam(r, "deus"))
 }
 
 // A MAGIA QUE A MELHORIA PEDE: o Harmonizado diz "escolha uma magia. Seu custo diminui em –1 PM" (p165). A
@@ -144,11 +144,12 @@ func improvementSpellPath(s itemSheet, spell string) string {
 
 // choosesTheImprovementSpell grava a magia da melhoria.
 func choosesTheImprovementSpell(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	item, err := s.sheetItem(r, row.ID)
+	itemID, err := pathItemID(r)
 	if err != nil {
 		return err
 	}
-	return s.plays.ChooseImprovementSpell(r.Context(), item, chi.URLParam(r, "melhoria"), chi.URLParam(r, "magia"))
+	return s.commands.ChooseImprovementSpell(
+		r.Context(), s.caller(r), row.ID, itemID, chi.URLParam(r, "melhoria"), chi.URLParam(r, "magia"))
 }
 
 // A HABILIDADE QUE A ARMA HARMONIZADA PEDE: "escolha uma habilidade ativada ao se fazer um ataque […] e que
@@ -202,11 +203,12 @@ func improvementAbilityPath(s itemSheet, power string) string {
 
 // choosesTheImprovementAbility grava a habilidade da melhoria.
 func choosesTheImprovementAbility(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	item, err := s.sheetItem(r, row.ID)
+	itemID, err := pathItemID(r)
 	if err != nil {
 		return err
 	}
-	return s.plays.ChooseImprovementAbility(r.Context(), item, chi.URLParam(r, "melhoria"), chi.URLParam(r, "habilidade"))
+	return s.commands.ChooseImprovementAbility(
+		r.Context(), s.caller(r), row.ID, itemID, chi.URLParam(r, "melhoria"), chi.URLParam(r, "habilidade"))
 }
 
 // A MARCA "FEITA POR MIM": o Ferreiro e o Cano Raiado valem na "arma feita por você mesmo" (p69), e o app não sabe
@@ -244,9 +246,9 @@ func madeByOwnerPath(s itemSheet) string { return "/itens/" + s.Command + "/feit
 
 // togglesMadeByOwner liga ou desliga a marca do item.
 func togglesMadeByOwner(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	item, err := s.sheetItem(r, row.ID)
+	itemID, err := pathItemID(r)
 	if err != nil {
 		return err
 	}
-	return s.plays.ToggleItemMadeByOwner(r.Context(), item)
+	return s.commands.ToggleItemMadeByOwner(r.Context(), s.caller(r), row.ID, itemID)
 }

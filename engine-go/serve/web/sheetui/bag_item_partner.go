@@ -46,9 +46,9 @@ func partnerKindOnTheItemSheet(partners []engine.Partner, item int64) *itemPartn
 
 // choosesTheItemPartner grava o tipo do animal comprado.
 func choosesTheItemPartner(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	item, err := s.sheetItem(r, row.ID)
+	itemID, err := pathItemID(r)
 	if err != nil {
 		return err
 	}
-	return s.plays.ChooseItemPartner(r.Context(), item, chi.URLParam(r, "tipo"))
+	return s.commands.ChooseItemPartner(r.Context(), s.caller(r), row.ID, itemID, chi.URLParam(r, "tipo"))
 }

@@ -137,9 +137,10 @@ func HasExpertiseChoice(blob string) bool {
 }
 
 // KeepsChosenExpertises recusa a mudança que tiraria a ficha de uma escolha que nomeia perícia — o Especialista
-// (p73), o Ofício do Vanguardista (p28), o Foco e o Treinamento em Perícia (p130-131): destreinar, guardar um item
-// de +Int, baixar o atributo. A mudança é aplicada numa cópia da ficha, que se descarta, e conferida ANTES de
-// decidi-la. Ficha sem essas escolhas não paga a conta.
+// (p73), o Ofício do Vanguardista (p28), o Foco e o Treinamento em Perícia (p130-131): destreinar, apagar um ofício,
+// baixar o atributo. A mudança é aplicada numa cópia da ficha, que se descarta, e conferida ANTES de decidi-la. O
+// item que se guarda ou que muda confere a mesma regra sobre a ficha já decidida (`withItemSettled`). Ficha sem
+// essas escolhas não paga a conta.
 //
 //	err := sheet.KeepsChosenExpertises(dto, sheet.WithTrainingToggled("Iniciativa"))
 func KeepsChosenExpertises(dto CharacterDTO, change func(*CharacterDTO)) error {

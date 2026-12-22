@@ -14,10 +14,8 @@ import (
 func TestTheAnticreatureKindIsChosenWhenTheWeaponIsEnchanted(t *testing.T) {
 	f := newSceneFixture(t)
 	sword := itemSemeia(t, f, f.charID, "espada-longa", "Espada longa", "wielded")
-	plays := f.s.characterPlays()
-	ctx := context.Background()
 
-	err := plays.EnchantItem(ctx, sword, []string{"encanto-anticriatura"}, nil)
+	err := enchantAsMaster(t, f, sword, []string{"encanto-anticriatura"}, nil)
 	if err == nil || !strings.Contains(err.Error(), "escolha o tipo de criatura") {
 		t.Fatalf("a Anticriatura sem tipo foi gravada, ou a recusa não pede a escolha: %v", err)
 	}
@@ -25,7 +23,7 @@ func TestTheAnticreatureKindIsChosenWhenTheWeaponIsEnchanted(t *testing.T) {
 		t.Fatalf("a recusa gravou o encanto: %v", saved)
 	}
 
-	if err := plays.EnchantItem(ctx, sword, []string{"encanto-anticriatura"},
+	if err := enchantAsMaster(t, f, sword, []string{"encanto-anticriatura"},
 		map[string]string{"encanto-anticriatura": "morto-vivo"}); err != nil {
 		t.Fatalf("encantar a espada contra morto-vivo: %v", err)
 	}

@@ -190,21 +190,13 @@ func firstSentence(description string) string {
 	return strings.TrimSuffix(sentence, ".")
 }
 
-// enchantsTheItem grava os encantos do item, e é o gesto do MESTRE: o pedido de quem não mestra a mesa da
-// ficha é recusado aqui, no servidor, e não só na tela que não oferece o botão. As regras do conjunto —
-// família, teto, pré-requisito e a escolha da Anticriatura — são do `EnchantItem`.
+// enchantsTheItem grava os encantos do item, e é o gesto do MESTRE: quem confere quem pede é o
+// `character.Commands.EnchantItem`, e não só a tela que não oferece o botão ao jogador.
 //
 // O tipo escolhido chega num sinal só (`item_enchant_against`), porque um encanto só pede escolha hoje; ele
 // vai para cada encanto do pedido que a pede.
 func enchantsTheItem(s Scene, r *http.Request, row sqlcgen.Character, signals Signals) error {
-	masters, err := s.reads.MastersTheSheet(r.Context(), s.caller(r), row)
-	if err != nil {
-		return err
-	}
-	if !masters {
-		return fmt.Errorf("quem encanta é o mestre da mesa: encanto não se compra, se acha ou se fabrica (p333)")
-	}
-	item, err := s.sheetItem(r, row.ID)
+	itemID, err := pathItemID(r)
 	if err != nil {
 		return err
 	}
@@ -214,17 +206,7 @@ func enchantsTheItem(s Scene, r *http.Request, row sqlcgen.Character, signals Si
 			choices[id] = signals.ItemEnchantAgainst
 		}
 	}
-	// Pelo `itemGesture`, como a melhoria: um encanto pode mudar o PV máximo, e tirá-lo com pouca vida derruba.
-	withEnchants := func(dto *sheet.CharacterDTO) {
-		for i := range dto.Items {
-			if dto.Items[i].ID == item.ID {
-				dto.Items[i].Enchants, dto.Items[i].EnchantChoices = signals.ItemEnchants, choices
-			}
-		}
-	}
-	return s.itemGesture(r, row, withEnchants, func() error {
-		return s.plays.EnchantItem(r.Context(), item.ID, signals.ItemEnchants, choices)
-	})
+	return s.commands.EnchantItem(r.Context(), s.caller(r), row.ID, itemID, signals.ItemEnchants, choices)
 }
 
 // enchantsOpens carrega o que o item JÁ tem antes de abrir o diálogo, pela razão das melhorias: quem troca de

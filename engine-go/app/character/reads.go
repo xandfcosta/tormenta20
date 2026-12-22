@@ -44,7 +44,13 @@ func (r Reads) ReachableSheet(ctx context.Context, who app.Caller, characterID i
 // MastersTheSheet diz se quem pede é o MESTRE da campanha da ficha. É ele quem encanta (p333), seja a ficha de um
 // jogador, seja a dele mesmo na mesa que ele mestra. A ficha fora de campanha não tem mestre.
 func (r Reads) MastersTheSheet(ctx context.Context, who app.Caller, row sqlcgen.Character) (bool, error) {
-	master, err := masterOf(ctx, r.gestureTx.Queries(ctx), row.CampaignId)
+	return mastersCampaign(ctx, r.gestureTx.Queries(ctx), who, row.CampaignId)
+}
+
+// mastersCampaign diz se quem pede é o dono da campanha `campaignID`. Fora de campanha, não há mestre. É a pergunta
+// do botão de encantar (`MastersTheSheet`) e a da recusa (`Commands.EnchantItem`), num lugar só.
+func mastersCampaign(ctx context.Context, q *sqlcgen.Queries, who app.Caller, campaignID sql.NullInt64) (bool, error) {
+	master, err := masterOf(ctx, q, campaignID)
 	return master != 0 && master == who.ID, err
 }
 

@@ -169,9 +169,7 @@ func loadedCharacter(t *testing.T, f sceneFixture, id int64) (sheet.CharacterDTO
 func TestAPowerWithoutDegreesIgnoresALeftoverDegreeSignal(t *testing.T) {
 	f, id := fighterFixture(t)
 	armor := itemSemeia(t, f, id, "armadura-couro", "Armadura de couro", "vested")
-	if err := f.s.characterPlays().EnchantItem(
-		context.Background(), armor, []string{"encanto-caustica"}, nil,
-	); err != nil {
+	if err := enchantAsMaster(t, f, armor, []string{"encanto-caustica"}, nil); err != nil {
 		t.Fatalf("encantar a armadura: %v", err)
 	}
 	if refusal := powerCommand(t, f, id, "usa/item.encanto-caustica", `{"stance_degrees":3}`); refusal != "" {

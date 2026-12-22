@@ -1,7 +1,6 @@
 package api
 
 import (
-	"context"
 	"fmt"
 	"html"
 	"net/http"
@@ -20,7 +19,7 @@ import (
 func TestTheFlamingBlastGoesFromTheActionsToTheTable(t *testing.T) {
 	f, barbaro, goblin := barbarianOnTurn(t)
 	sword := itemSemeia(t, f, barbaro, "espada-longa", "Espada longa", "wielded")
-	if err := f.s.characterPlays().EnchantItem(context.Background(), sword, []string{"encanto-flamejante"}, nil); err != nil {
+	if err := enchantAsMaster(t, f, sword, []string{"encanto-flamejante"}, nil); err != nil {
 		t.Fatalf("encantar a espada: %v", err)
 	}
 

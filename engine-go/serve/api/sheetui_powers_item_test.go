@@ -1,7 +1,6 @@
 package api
 
 import (
-	"context"
 	"fmt"
 	"strings"
 	"testing"
@@ -54,9 +53,7 @@ func powerListRowOf(panel, name string) string {
 func TestTheActivatableEnchantOfAWieldedItemIsAPower(t *testing.T) {
 	f, id := fighterFixture(t)
 	sword := itemSemeia(t, f, id, "espada-longa", "Espada longa", "wielded")
-	if err := f.s.characterPlays().EnchantItem(
-		context.Background(), sword, []string{"encanto-dancarina", "encanto-flamejante"}, nil,
-	); err != nil {
+	if err := enchantAsMaster(t, f, sword, []string{"encanto-dancarina", "encanto-flamejante"}, nil); err != nil {
 		t.Fatalf("encantar a espada: %v", err)
 	}
 
@@ -83,9 +80,7 @@ func TestTheActivatableEnchantOfAWieldedItemIsAPower(t *testing.T) {
 func TestUsingTheItemEnchantChargesItsMp(t *testing.T) {
 	f, id := fighterFixture(t)
 	sword := itemSemeia(t, f, id, "espada-longa", "Espada longa", "wielded")
-	if err := f.s.characterPlays().EnchantItem(
-		context.Background(), sword, []string{"encanto-dancarina"}, nil,
-	); err != nil {
+	if err := enchantAsMaster(t, f, sword, []string{"encanto-dancarina"}, nil); err != nil {
 		t.Fatalf("encantar a espada: %v", err)
 	}
 
@@ -110,9 +105,7 @@ func TestUsingTheItemEnchantChargesItsMp(t *testing.T) {
 func TestAStowedWeaponOffersNoEnchantPower(t *testing.T) {
 	f, id := fighterFixture(t)
 	sword := itemSemeia(t, f, id, "espada-longa", "Espada longa", "")
-	if err := f.s.characterPlays().EnchantItem(
-		context.Background(), sword, []string{"encanto-dancarina"}, nil,
-	); err != nil {
+	if err := enchantAsMaster(t, f, sword, []string{"encanto-dancarina"}, nil); err != nil {
 		t.Fatalf("encantar a espada: %v", err)
 	}
 

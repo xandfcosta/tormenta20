@@ -1,7 +1,6 @@
 package api
 
 import (
-	"context"
 	"fmt"
 	"html"
 	"regexp"
@@ -129,15 +128,19 @@ func TestTheHarmonizedWeaponOffersItsOwnEnchantSpend(t *testing.T) {
 	if strings.Contains(itemSheetSearching(t, f, sword, ""), harmonizedAbilityPath(sword, "encanto-")) {
 		t.Error("a espada sem encanto oferece o gasto de um encanto")
 	}
-	if err := f.s.characterPlays().EnchantItem(context.Background(), sword, []string{"encanto-tumular"}, nil); err != nil {
+	if err := enchantAsMaster(t, f, sword, []string{"encanto-tumular"}, nil); err != nil {
 		t.Fatalf("encantar a espada: %v", err)
 	}
 	sheet := itemSheetSearching(t, f, sword, "")
 	if !strings.Contains(sheet, harmonizedAbilityPath(sword, "encanto-tumular")) || !strings.Contains(sheet, "Tumular") {
 		t.Fatal("a espada tumular harmonizada não oferece o gasto da Tumular")
 	}
+	other := itemSemeia(t, f, f.charID, "espada-longa", "Espada longa reserva", "")
+	if err := enchantAsMaster(t, f, other, []string{"encanto-venenosa"}, nil); err != nil {
+		t.Fatalf("encantar a outra espada: %v", err)
+	}
 	if refusal := bagCommand(t, f, f.charID, harmonizedAbilityPath(sword, "encanto-venenosa")); !strings.Contains(refusal, "ataque") {
-		t.Errorf("escolher a Venenosa, que a espada não tem, deu %q; want a recusa", refusal)
+		t.Errorf("escolher a Venenosa, que só a OUTRA espada tem, deu %q; want a recusa", refusal)
 	}
 	if refusal := bagCommand(t, f, f.charID, harmonizedAbilityPath(sword, "encanto-tumular")); refusal != "" {
 		t.Fatalf("escolher a Tumular foi recusado: %q", refusal)

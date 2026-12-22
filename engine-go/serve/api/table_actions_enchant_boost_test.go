@@ -21,7 +21,7 @@ import (
 func TestTheEnchantBoostIsOfferedOnlyOnItsWeaponAndTravelsInTheStrike(t *testing.T) {
 	f, barbaro, goblin := barbarianOnTurn(t)
 	sword := itemSemeia(t, f, barbaro, "espada-longa", "Espada longa", "wielded")
-	if err := f.s.characterPlays().EnchantItem(context.Background(), sword, []string{"encanto-venenosa"}, nil); err != nil {
+	if err := enchantAsMaster(t, f, sword, []string{"encanto-venenosa"}, nil); err != nil {
 		t.Fatalf("encantar a espada: %v", err)
 	}
 	venomous := engine.EnchantBoostID(sword, "encanto-venenosa")
@@ -67,7 +67,7 @@ func TestTheEnchantBoostIsOfferedOnlyOnItsWeaponAndTravelsInTheStrike(t *testing
 func TestTheTomblikeBoostTakesHitPointsAndTheCancelGivesThemBack(t *testing.T) {
 	f, barbaro, goblin := barbarianOnTurn(t)
 	sword := itemSemeia(t, f, barbaro, "espada-longa", "Espada longa", "wielded")
-	if err := f.s.characterPlays().EnchantItem(context.Background(), sword, []string{"encanto-tumular"}, nil); err != nil {
+	if err := enchantAsMaster(t, f, sword, []string{"encanto-tumular"}, nil); err != nil {
 		t.Fatalf("encantar a espada: %v", err)
 	}
 	tomblike := engine.EnchantBoostID(sword, "encanto-tumular")
@@ -112,7 +112,7 @@ func TestTheEnchantBoostIsOncePerRound(t *testing.T) {
 		"SELECT id FROM character_items WHERE characterId = ?", id).Scan(&bow); err != nil {
 		t.Fatalf("achar o arco: %v", err)
 	}
-	if err := f.s.characterPlays().EnchantItem(context.Background(), bow, []string{"encanto-venenosa"}, nil); err != nil {
+	if err := enchantAsMaster(t, f, bow, []string{"encanto-venenosa"}, nil); err != nil {
 		t.Fatalf("encantar o arco: %v", err)
 	}
 	paid := fmt.Sprintf(`{"turn_target":%q,"boost_weapon":0,"boost_power":%q,"boost_steps":0,"boost_split":""}`,
@@ -156,7 +156,7 @@ func TestTheEnchantBoostIsOncePerRound(t *testing.T) {
 func TestTheTomblikeHitPointsComeBackToTheTemporaryPool(t *testing.T) {
 	f, barbaro, goblin := barbarianOnTurn(t)
 	sword := itemSemeia(t, f, barbaro, "espada-longa", "Espada longa", "wielded")
-	if err := f.s.characterPlays().EnchantItem(context.Background(), sword, []string{"encanto-tumular"}, nil); err != nil {
+	if err := enchantAsMaster(t, f, sword, []string{"encanto-tumular"}, nil); err != nil {
 		t.Fatalf("encantar a espada: %v", err)
 	}
 	seedTempHpPool(t, f.s, barbaro, 20)
@@ -206,7 +206,7 @@ func TestTheTomblikeHitPointsComeBackToTheTemporaryPool(t *testing.T) {
 func TestTheAnticreatureBoostTellsOnlyTheGMWhetherTheTargetIsOfTheChosenKind(t *testing.T) {
 	f, barbaro, goblin := barbarianOnTurn(t)
 	sword := itemSemeia(t, f, barbaro, "espada-longa", "Espada longa", "wielded")
-	if err := f.s.characterPlays().EnchantItem(context.Background(), sword, []string{"encanto-anticriatura"},
+	if err := enchantAsMaster(t, f, sword, []string{"encanto-anticriatura"},
 		map[string]string{"encanto-anticriatura": "morto-vivo"}); err != nil {
 		t.Fatalf("encantar a espada: %v", err)
 	}
