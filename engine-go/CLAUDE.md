@@ -85,7 +85,9 @@ todos:
 - comando e leitura moram em dois tipos por assunto, com a forma de nome de
   cada peça ([0005](../adr/0005-nomes-de-comando-leitura-fato-e-evento.md));
 - o comando que cria devolve o id do que criou
-  ([0016](../adr/0016-o-comando-que-cria-devolve-o-id.md)).
+  ([0016](../adr/0016-o-comando-que-cria-devolve-o-id.md));
+- o comando é o caso de uso, e a regra mora no domínio, sem banco
+  ([0017](../adr/0017-comando-na-aplicacao-regra-no-dominio.md)).
 
 - **O `domain/board` tem ZERO toques de persistência** (o `boundary_test.go`
   proíbe o `sqlcgen`); quem carrega, chama a regra e grava é o `app/boards`.
