@@ -8,8 +8,9 @@ import (
 	"t20engine/infra/db/sqlcgen"
 )
 
-// OS GESTOS DOS SITUACIONAIS, DOS USOS E DAS POSTURAS decidem aqui o fato, lendo a ficha pela transação do
-// gesto. O fato é só o que muda: ligar o que já está ligado e desligar o que não está não aconteceram no jogo.
+// OS GESTOS DOS SITUACIONAIS, DOS USOS E DAS POSTURAS decidem aqui o fato. A regra que o comando usa decide sobre a
+// `Decision`, sem ler nada; a função de pacote é a forma antiga, que lê a ficha pela transação do gesto de quem a
+// chama. O fato é só o que muda: ligar o que já está ligado e desligar o que não está não aconteceram no jogo.
 
 // TurnConditionalOn liga o situacional `key` na ficha, dentro da transação de quem chama. Ver
 // `Decision.TurnConditionalOn`.
