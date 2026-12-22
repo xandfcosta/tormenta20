@@ -8,7 +8,6 @@ import (
 	"strconv"
 
 	"t20engine/domain/engine"
-	"t20engine/domain/sheet"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/starfederation/datastar-go/datastar"
@@ -36,23 +35,23 @@ func Routes(r chi.Router, s Scene) {
 	r.Post("/personagens/{id}/vitais/{qual}/gasto/{passo}", s.sheetUseCase(spendsVital))
 	r.Post("/personagens/{id}/vitais/pv/sacrificio/{chamada}/{passo}", s.sheetUseCase(sacrificesThePartner))
 	// A CLASSE vai no caminho porque o nível é dela: o do personagem é a SOMA.
-	r.Post("/personagens/{id}/nivel/{classe}/{passo}", s.sheetCommand(mudaONivel))
-	r.Post("/personagens/{id}/classes/{classe}/entra", s.sheetCommand(enterClass))
+	r.Post("/personagens/{id}/nivel/{classe}/{passo}", s.sheetUseCase(changesLevel))
+	r.Post("/personagens/{id}/classes/{classe}/entra", s.sheetUseCase(entersClass))
 	r.Post("/personagens/{id}/atributos/{atributo}/{valor}", s.sheetUseCase(setAttributeValue))
 	// DOIS caminhos e não um com "padrao" no lugar da categoria: aí o dia em que
 	// uma proficiência se chamasse `padrao` calaria o restaurar, e o `alterna`
 	// no meio é o que impede a colisão de existir.
-	r.Post("/personagens/{id}/proficiencias/alterna/{categoria}", s.sheetCommand(toggleProficiency))
-	r.Post("/personagens/{id}/proficiencias/padrao", s.sheetCommand(restoresDefaultClass))
+	r.Post("/personagens/{id}/proficiencias/alterna/{categoria}", s.sheetUseCase(togglesProficiency))
+	r.Post("/personagens/{id}/proficiencias/padrao", s.sheetUseCase(restoresDefaultProficiencies))
 	// AS PERÍCIAS. O NOME vai no CAMINHO, escapado, e não num sinal: um sinal
 	// aqui seria disputado por uma dezena de botões idênticos.
-	r.Post("/personagens/{id}/pericias/treino/{nome}", s.sheetCommand(toggleTraining))
+	r.Post("/personagens/{id}/pericias/treino/{nome}", s.sheetUseCase(togglesTraining))
 	r.Post("/personagens/{id}/pericias/rolar/{nome}", s.sheetCommand(rollExpertise))
-	r.Post("/personagens/{id}/pericias/atributo/{nome}/{atributo}", s.sheetCommand(swapAttribute))
-	r.Post("/personagens/{id}/pericias/remover/{nome}", s.sheetCommand(removeCraft))
+	r.Post("/personagens/{id}/pericias/atributo/{nome}/{atributo}", s.sheetUseCase(swapsAttribute))
+	r.Post("/personagens/{id}/pericias/remover/{nome}", s.sheetUseCase(removesCraft))
 	// A CRIAÇÃO é a única que lê SINAL, porque o nome é texto que a pessoa acabou
 	// de digitar e ainda não existe em lugar nenhum para virar caminho.
-	r.Post("/personagens/{id}/pericias/nova", s.sheetCommand(criaOOficio))
+	r.Post("/personagens/{id}/pericias/nova", s.sheetUseCase(addsCraft))
 	// AS AÇÕES: os gestos que saem da superfície Ações e terminam na MESA.
 	//
 	// ROTA DE FICHA e não de sessão, e a razão é o remendo: estes botões moram
@@ -328,99 +327,6 @@ func patchActionsAlong(r *http.Request, sse *datastar.ServerSentEventGenerator, 
 	if actions, err := ui.RenderFragment(r.Context(), ActionsSurface(view)); err == nil {
 		_ = sse.PatchElements(actions)
 	}
-}
-
-// enterClass dá o 1º nível numa classe que o personagem ainda não tem (p35).
-func enterClass(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	class, err := url.PathUnescape(chi.URLParam(r, "classe"))
-	if err != nil {
-		return fmt.Errorf("classe %q não é um nome válido", chi.URLParam(r, "classe"))
-	}
-	return s.plays.EnterClass(r.Context(), row, class)
-}
-
-// lowerLastLevel é o `−`: só o último nível sai, e o que foi escolhido nele sai junto.
-func (s Scene) lowerLastLevel(
-	r *http.Request, row sqlcgen.Character, dto sheet.CharacterDTO, class string, target int64,
-) error {
-	loss, known := sheet.LastLevelOf(dto)
-	if known && loss.ClassName != class {
-		return fmt.Errorf("o nível %d é de %s: só o último nível desce", loss.Level, loss.ClassName)
-	}
-	if target < 1 {
-		if err := s.plays.LeaveClass(r.Context(), row, class); err != nil {
-			return err
-		}
-		return s.plays.FollowMaximumChange(r.Context(), dto, withClassAt(dto, class, 0))
-	}
-	if !known {
-		return fmt.Errorf("a ficha %d não tem nível guardado para descer", row.ID)
-	}
-	// A ficha antiga pode ter o mesmo atributo duas vezes no mesmo patamar, e o `−` não a conserta
-	// sozinho: quem resolve é o Trocar.
-	if err := sheet.AttributeIncreasesFit(sheet.LoweredBy(dto, loss)); err != nil {
-		return err
-	}
-	if err := s.plays.LowerLastLevel(r.Context(), row, loss); err != nil {
-		return err
-	}
-	if err := s.settlePickEffects(r, row, dto, loss.Removed, nil); err != nil {
-		return err
-	}
-	return s.plays.FollowMaximumChange(r.Context(), dto, sheet.LoweredBy(dto, loss))
-}
-
-// withClassAt é a ficha simulada com a classe naquele nível. Nível zero tira a classe.
-func withClassAt(dto sheet.CharacterDTO, class string, level int64) sheet.CharacterDTO {
-	classes := make([]sheet.ClassDTO, 0, len(dto.Classes))
-	for _, entry := range dto.Classes {
-		if entry.ClassName == class {
-			entry.Level = level
-		}
-		if entry.Level > 0 {
-			classes = append(classes, entry)
-		}
-	}
-	dto.Classes = classes
-	return dto
-}
-
-// mudaONivel sobe ou desce UMA CLASSE, e o nível do personagem acompanha.
-//
-// NUNCA escreva o nível do personagem direto: ele é a SOMA dos níveis de classe,
-// e escrever o total deixa a ficha dizendo 13 com as classes somando 12 — os
-// pools de PV e PM derivam das CLASSES e não se mexem, então o número sobe e o
-// personagem não fica mais forte.
-//
-// A regra mora no caso de uso (`character.Plays.LevelClass`): a classe tem de
-// ser do personagem, o total para em 20, e os poços sincronizam.
-func mudaONivel(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	step, err := uRLStep(r)
-	if err != nil {
-		return err
-	}
-	class, err := url.PathUnescape(chi.URLParam(r, "classe"))
-	if err != nil {
-		return fmt.Errorf("classe %q não é um nome válido", chi.URLParam(r, "classe"))
-	}
-	dto, err := s.deps.LoadRebuilt(r.Context(), row)
-	if err != nil {
-		return err
-	}
-	for _, cl := range dto.Classes {
-		if cl.ClassName != class {
-			continue
-		}
-		target := cl.Level + int64(step)
-		if step > 0 {
-			if err := s.plays.LevelClass(r.Context(), row, class, target); err != nil {
-				return err
-			}
-			return s.plays.FollowMaximumChange(r.Context(), dto, withClassAt(dto, class, target))
-		}
-		return s.lowerLastLevel(r, row, dto, class, target)
-	}
-	return fmt.Errorf("%s não é uma classe deste personagem", class)
 }
 
 // uRLCharacter lê o id do caminho. Erro aqui é URL digitada errada, e a

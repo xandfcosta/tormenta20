@@ -63,3 +63,26 @@ func setAttributeValue(s Scene, r *http.Request, row sqlcgen.Character, _ Signal
 	}
 	return s.commands.SetAttribute(r.Context(), s.caller(r), row.ID, chi.URLParam(r, "atributo"), value)
 }
+
+// entersClass dá o 1º nível numa classe que o personagem ainda não tem. Ver `character.Commands.EnterClass`.
+func entersClass(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
+	class, err := url.PathUnescape(chi.URLParam(r, "classe"))
+	if err != nil {
+		return fmt.Errorf("classe %q não é um nome válido", chi.URLParam(r, "classe"))
+	}
+	return s.commands.EnterClass(r.Context(), s.caller(r), row.ID, class)
+}
+
+// changesLevel sobe ou desce UMA CLASSE, e o nível do personagem, que é a soma delas, acompanha. Ver
+// `character.Commands.ChangeLevel`.
+func changesLevel(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
+	step, err := uRLStep(r)
+	if err != nil {
+		return err
+	}
+	class, err := url.PathUnescape(chi.URLParam(r, "classe"))
+	if err != nil {
+		return fmt.Errorf("classe %q não é um nome válido", chi.URLParam(r, "classe"))
+	}
+	return s.commands.ChangeLevel(r.Context(), s.caller(r), row.ID, class, step)
+}

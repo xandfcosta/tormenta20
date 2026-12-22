@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 
+	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/infra/db"
 	"t20engine/infra/db/sqlcgen"
@@ -141,22 +142,36 @@ func SetTibar(ctx context.Context, q *sqlcgen.Queries, characterID int64, tibar 
 	return recordCharacterFacts(ctx, q, state, TibarSet{Tibar: tibar})
 }
 
-// SetProficiencies grava as categorias de proficiência `categories` da ficha, sem repetidas e na ordem dada.
+// SetProficiencies grava as categorias de proficiência, dentro da transação de quem chama. Ver
+// `Decision.SetProficiencies`.
 func SetProficiencies(ctx context.Context, q *sqlcgen.Queries, characterID int64, categories []string) error {
-	state, row, err := characterRowOf(ctx, q, characterID)
-	if err != nil {
-		return err
-	}
+	return decideAndRecord(ctx, q, characterID, func(d *Decision) error { return d.SetProficiencies(categories) })
+}
+
+// SetProficiencies decide as categorias de proficiência, sem repetidas, quando diferem das gravadas.
+//
+// Uma categoria fora do catálogo não é erro do JOGADOR: a tela só oferece o que o catálogo tem. É o guarda contra a
+// tela e a validação divergirem, e por isso a mensagem NOMEIA as desconhecidas — quem vai lê-la é quem mexeu no
+// código.
+func (d *Decision) SetProficiencies(categories []string) error {
+	var unknown []string
 	noRepeat := []string{}
 	for _, category := range categories {
+		if !book.IsProficiencyCategory(category) {
+			unknown = append(unknown, category)
+		}
 		if !slices.Contains(noRepeat, category) {
 			noRepeat = append(noRepeat, category)
 		}
 	}
-	if MarshalStrings(&noRepeat) == row.Proficiencies {
-		return nil
+	if len(unknown) > 0 {
+		return fmt.Errorf("proficiência fora do catálogo: %v", unknown)
 	}
-	return recordCharacterFacts(ctx, q, state, ProficienciesSet{Proficiencies: noRepeat})
+	row, err := d.sheet.character()
+	if err != nil || MarshalStrings(&noRepeat) == row.Proficiencies {
+		return err
+	}
+	return d.add(ProficienciesSet{Proficiencies: noRepeat})
 }
 
 // SetSheetChoices grava as escolhas em coluna de `choices` que diferem das da ficha refeita.

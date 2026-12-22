@@ -42,6 +42,16 @@ func TestEverySheetCommandRefusesWhoDoesNotReachTheSheet(t *testing.T) {
 		"SacrificeThePartner": func() error {
 			return commands.SacrificeThePartner(ctx, them, sheetID, "deus.tenebra.zumbificar", 4)
 		},
+		"ToggleTraining": func() error { return commands.ToggleTraining(ctx, them, sheetID, "Luta") },
+		"SwapAttribute":  func() error { return commands.SwapAttribute(ctx, them, sheetID, "Luta", "dexterity") },
+		"AddCraft":       func() error { return commands.AddCraft(ctx, them, sheetID, "Ferreiro", "intelligence") },
+		"RemoveCraft":    func() error { return commands.RemoveCraft(ctx, them, sheetID, "Ferreiro") },
+		"ToggleProficiency": func() error {
+			return commands.ToggleProficiency(ctx, them, sheetID, "armas-de-fogo")
+		},
+		"RestoreDefaultProficiencies": func() error { return commands.RestoreDefaultProficiencies(ctx, them, sheetID) },
+		"ChangeLevel":                 func() error { return commands.ChangeLevel(ctx, them, sheetID, "Guerreiro", 1) },
+		"EnterClass":                  func() error { return commands.EnterClass(ctx, them, sheetID, "Bárbaro") },
 	}
 
 	caller := reflect.TypeOf(app.Caller{})

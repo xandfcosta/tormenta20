@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"slices"
 	"strconv"
 
 	"github.com/go-chi/chi/v5"
@@ -32,7 +31,7 @@ func swapChoice(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) erro
 	if err := s.plays.ApplyLevelSwap(r.Context(), row, swap); err != nil {
 		return err
 	}
-	return s.settlePickEffects(r, row, dto, swap.Removed, swap.Added)
+	return s.plays.SettlePickEffects(r.Context(), dto, swap.Removed, swap.Added)
 }
 
 // freeChoice libera a escolha que impede o atributo de baixar. A perícia continua treinada: o
@@ -51,57 +50,6 @@ func freeChoice(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) erro
 		return err
 	}
 	return s.plays.ApplyLevelSwap(r.Context(), row, freed)
-}
-
-// settlePickEffects leva ao treino e às proficiências o que entrou e saiu. A proficiência marcada à
-// mão fica: só sai a que o poder dava e que nada mais concede (ALE-510).
-func (s Scene) settlePickEffects(
-	r *http.Request, row sqlcgen.Character, before sheet.CharacterDTO, removed, added []sheet.LevelChoiceDTO,
-) error {
-	wants := map[string]bool{}
-	for _, pick := range removed {
-		wants[trainingOf(pick)] = false
-	}
-	for _, pick := range added {
-		wants[trainingOf(pick)] = true
-	}
-	delete(wants, "")
-	for _, expertise := range before.Expertises {
-		if want, moved := wants[expertise.Name]; moved && want != expertise.Trained {
-			if err := s.plays.ToggleTraining(r.Context(), row.ID, expertise.Name); err != nil {
-				return err
-			}
-		}
-	}
-	after, err := s.deps.LoadRebuilt(r.Context(), row)
-	if err != nil {
-		return err
-	}
-	lost, gained := sheet.PowerProficiencies(before.PowerChoices), sheet.PowerProficiencies(after.PowerChoices)
-	if slices.Equal(lost, gained) {
-		return nil
-	}
-	kept := []string{}
-	for _, key := range sheet.UnmarshalStrings(after.Proficiencies) {
-		if !slices.Contains(lost, key) || len(grantersOf(after, key)) > 0 {
-			kept = append(kept, key)
-		}
-	}
-	for _, key := range gained {
-		if !slices.Contains(kept, key) {
-			kept = append(kept, key)
-		}
-	}
-	return s.plays.SaveProficiencies(r.Context(), row.ID, kept)
-}
-
-// trainingOf é a perícia que esta escolha treina, quando treina (p131).
-func trainingOf(pick sheet.LevelChoiceDTO) string {
-	power, chooses := book.PowerWithChoice(pick.Ref)
-	if pick.Kind != sheet.LevelKindPick || !chooses || power.Choice.Kind != "untrained-expertise" {
-		return ""
-	}
-	return pick.Pick
 }
 
 // swapDialogView é o diálogo de trocar uma escolha.

@@ -155,61 +155,40 @@ func characterLevel(characterID, level int64) db.RowChange {
 }
 
 // EnterClass põe a classe `class` na ficha, no 1º nível, e a ficha no nível `level`.
-//
-//	err := sheet.EnterClass(ctx, q, characterID, "Guerreiro", 4)
-func EnterClass(ctx context.Context, q *sqlcgen.Queries, characterID int64, class string, level int64) error {
-	rows, err := newLevelRows(ctx, characterID, []LevelChoiceDTO{{Kind: LevelKindClass, Ref: class}})
-	if err != nil {
-		return err
-	}
-	return recordOnTheCommandSheet(ctx, q, characterID, ClassEntered{Class: class, Row: rows[0], Level: level})
+func (d *Decision) EnterClass(class string, level int64) error {
+	row := LevelChoiceRow{ID: d.newID(), Kind: LevelKindClass, Ref: class}
+	return d.add(ClassEntered{Class: class, Row: row, Level: level})
 }
 
 // LeaveClass tira a classe `class`, que está no 1º nível, e põe a ficha no nível `level`.
-func LeaveClass(ctx context.Context, q *sqlcgen.Queries, characterID int64, class string, level int64) error {
-	state, err := sheetRecorder.Load(ctx, q, characterID)
+func (d *Decision) LeaveClass(class string, level int64) error {
+	last, err := lastClassRows(d.sheet, class, 1)
 	if err != nil {
 		return err
 	}
-	last, err := lastClassRows(state, class, 1)
-	if err != nil {
-		return err
-	}
-	return recordCharacterFacts(ctx, q, state, ClassLeft{Class: class, RowID: last[0], Level: level})
+	return d.add(ClassLeft{Class: class, RowID: last[0], Level: level})
 }
 
 // SetClassLevel leva a classe `class` do nível `from` ao `to` — os níveis que saem são os últimos —, e a ficha ao
 // nível `level`.
-func SetClassLevel(ctx context.Context, q *sqlcgen.Queries, characterID int64, class string, from, to, level int64) error {
-	state, err := sheetRecorder.Load(ctx, q, characterID)
-	if err != nil {
-		return err
-	}
+func (d *Decision) SetClassLevel(class string, from, to, level int64) error {
 	fact := ClassLevelSet{Class: class, Level: level}
-	if to > from {
-		added := make([]LevelChoiceDTO, to-from)
-		for i := range added {
-			added[i] = LevelChoiceDTO{Kind: LevelKindClass, Ref: class}
-		}
-		rows, err := newLevelRows(ctx, characterID, added)
-		if err != nil {
-			return err
-		}
-		fact.Added = rows
+	for range max(to-from, 0) {
+		fact.Added = append(fact.Added, LevelChoiceRow{ID: d.newID(), Kind: LevelKindClass, Ref: class})
 	}
 	if to < from {
-		removed, err := lastClassRows(state, class, from-to)
+		removed, err := lastClassRows(d.sheet, class, from-to)
 		if err != nil {
 			return err
 		}
 		fact.RemovedIDs = removed
 	}
-	return recordCharacterFacts(ctx, q, state, fact)
+	return d.add(fact)
 }
 
 // LowerLevel tira o último nível planejado pelo `LastLevelOf`.
-func LowerLevel(ctx context.Context, q *sqlcgen.Queries, characterID int64, loss LastLevelLoss) error {
-	return recordOnTheCommandSheet(ctx, q, characterID, LevelLowered{RemovedIDs: loss.RemoveIDs, Level: loss.Level - 1})
+func (d *Decision) LowerLevel(loss LastLevelLoss) error {
+	return d.add(LevelLowered{RemovedIDs: loss.RemoveIDs, Level: loss.Level - 1})
 }
 
 // ApplyLevelSwap grava a troca planejada pelo `SwapLevelChoice`.
@@ -233,12 +212,24 @@ func SetPowerChoices(ctx context.Context, q *sqlcgen.Queries, characterID int64,
 	return recordOnTheCommandSheet(ctx, q, characterID, PowerChoicesSet{RemovedIDs: diff.RemoveIDs, Added: added})
 }
 
-// PlaceLevelChoices acerta as escolhas com o `PlanLevelRows`: cria as automáticas que faltam, apaga as que
-// sobram e põe cada escolha no nível dela. Roda na transação de todo gesto que muda classe, nível ou escolha, e no
-// boot, que a re-situa em toda ficha: a conta precisa do catálogo, que não mora em SQL, e é ela que leva uma
-// correção do catálogo às automáticas guardadas. A ficha que já está situada não ganha fato.
+// PlaceLevelChoices acerta as escolhas, dentro da transação de quem chama. Ver `Decision.PlaceLevelChoices`.
 func PlaceLevelChoices(ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, row sqlcgen.Character) error {
-	state, dto, err := Rebuilt(ctx, q, cat, row.ID)
+	decision, _, err := DecideOnSheet(ctx, q, cat, row.ID)
+	if err != nil {
+		return err
+	}
+	if err := decision.PlaceLevelChoices(); err != nil {
+		return err
+	}
+	return RecordDecision(ctx, q, decision)
+}
+
+// PlaceLevelChoices acerta as escolhas com o `PlanLevelRows`: cria as automáticas que faltam, apaga as que
+// sobram e põe cada escolha no nível dela. Roda em todo gesto que muda classe, nível ou escolha, e no boot, que a
+// re-situa em toda ficha: a conta precisa do catálogo, que não mora em SQL, e é ela que leva uma correção do
+// catálogo às automáticas guardadas. A ficha que já está situada não ganha fato.
+func (d *Decision) PlaceLevelChoices() error {
+	dto, err := d.Sheet()
 	if err != nil {
 		return err
 	}
@@ -247,10 +238,10 @@ func PlaceLevelChoices(ctx context.Context, q *sqlcgen.Queries, cat *engine.Cata
 		current[choice.ID] = choice
 	}
 	var fact LevelChoicesPlaced
-	var created []LevelChoiceDTO
 	for _, wanted := range PlanLevelRows(dto) {
 		if wanted.ID == 0 {
-			created = append(created, wanted)
+			fact.Created = append(fact.Created, LevelChoiceRow{ID: d.newID(), Level: wanted.Level, Kind: wanted.Kind,
+				Ref: wanted.Ref, Pick: wanted.Pick, Estimated: wanted.Estimated})
 			continue
 		}
 		if current[wanted.ID].Level != wanted.Level {
@@ -262,13 +253,10 @@ func PlaceLevelChoices(ctx context.Context, q *sqlcgen.Queries, cat *engine.Cata
 		fact.RemovedIDs = append(fact.RemovedIDs, rowID)
 	}
 	slices.Sort(fact.RemovedIDs)
-	if fact.Created, err = newLevelRows(ctx, row.ID, created); err != nil {
-		return err
-	}
 	if len(fact.Created) == 0 && len(fact.Placed) == 0 && len(fact.RemovedIDs) == 0 {
 		return nil
 	}
-	return recordCharacterFacts(ctx, q, state, fact)
+	return d.add(fact)
 }
 
 // newLevelRows dá às escolhas novas os ids que elas ganham, em sequência.

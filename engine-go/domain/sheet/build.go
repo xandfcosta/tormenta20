@@ -36,10 +36,50 @@ func Load(
 	return assembled(ctx, q, cat, rows)
 }
 
-// assembled monta o agregado a partir das linhas da ficha, em ordem estável: raças, classes, itens e efeitos por
-// id, perícias por nome, magias por `learnedAt`. As linhas da campanha (as regras opcionais e o mundo) não são da
-// ficha, e se leem das tabelas pelas duas portas.
+// assembled monta o agregado a partir das linhas da ficha (`assembledWith`). As linhas da campanha (as regras
+// opcionais e o mundo) não são da ficha, e se leem das tabelas pelas duas portas.
 func assembled(ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, rows sheetRows) (CharacterDTO, error) {
+	campaign, err := campaignOfTheSheet(ctx, q, cat, rows.Character)
+	if err != nil {
+		return CharacterScalarsFrom(rows.Character), err
+	}
+	return assembledWith(rows, campaign)
+}
+
+// sheetCampaign é o que o agregado lê da CAMPANHA, e não da linha do tempo da ficha: as regras opcionais
+// desligadas e o mundo. A decisão o guarda, para remontar a ficha que segue os fatos sem voltar ao banco.
+type sheetCampaign struct {
+	ignored engine.IgnoredRules
+	ruleset *engine.Ruleset
+}
+
+// campaignOfTheSheet lê da campanha da ficha o que o agregado usa.
+func campaignOfTheSheet(
+	ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, c sqlcgen.Character,
+) (sheetCampaign, error) {
+	var campaign sheetCampaign
+	// As regras opcionais da mesa entram na ficha AQUI, e num lugar só: tudo o
+	// que calcula — a rota da ficha, os PV/PM do nível, o bônus de iniciativa, a
+	// ficha inteira que as cenas desenham — passa por este carregamento. Falha de
+	// leitura não derruba a ficha: o `IgnoredRules` fica zerado, que significa
+	// TODAS as regras em vigor. É o lado seguro, e o único em que um banco mudo
+	// não afrouxa regra sem ninguém ver.
+	if ignored, err := q.ListIgnoredRulesForCharacter(ctx, c.ID); err == nil {
+		campaign.ignored = engine.IgnoredRulesFrom(ignored)
+	}
+	// O MUNDO DA FICHA é resolvido aqui, uma vez, e viaja no agregado. Fora de
+	// campanha ele é o livro puro — que é o que o molde do elenco vê.
+	world, err := RulesetFor(ctx, q, cat, c.CampaignId)
+	if err != nil {
+		return campaign, err
+	}
+	campaign.ruleset = world.HeldBy(c.ID)
+	return campaign, nil
+}
+
+// assembledWith monta o agregado das linhas da ficha com o que a campanha dela diz, sem ler nada, em ordem estável:
+// raças, classes, itens e efeitos por id, perícias por nome, magias por `learnedAt`.
+func assembledWith(rows sheetRows, campaign sheetCampaign) (CharacterDTO, error) {
 	c := rows.Character
 	dto := CharacterScalarsFrom(c)
 	dto = WithLevelChoices(dto, LevelChoicesFrom(rows.LevelChoices))
@@ -100,24 +140,8 @@ func assembled(ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, ro
 		})
 	}
 
-	// As regras opcionais da mesa entram na ficha AQUI, e num lugar só: tudo o
-	// que calcula — a rota da ficha, os PV/PM do nível, o bônus de iniciativa, a
-	// ficha inteira que as cenas desenham — passa por este carregamento. Falha de
-	// leitura não derruba a ficha: o `IgnoredRules` fica zerado, que significa
-	// TODAS as regras em vigor. É o lado seguro, e o único em que um banco mudo
-	// não afrouxa regra sem ninguém ver.
-	ignored, err := q.ListIgnoredRulesForCharacter(ctx, c.ID)
-	if err == nil {
-		dto.IgnoredRules = engine.IgnoredRulesFrom(ignored)
-	}
-
-	// O MUNDO DA FICHA é resolvido aqui, uma vez, e viaja no agregado. Fora de
-	// campanha ele é o livro puro — que é o que o molde do elenco vê.
-	world, err := RulesetFor(ctx, q, cat, c.CampaignId)
-	if err != nil {
-		return dto, err
-	}
-	dto.Ruleset = world.HeldBy(c.ID)
+	dto.IgnoredRules = campaign.ignored
+	dto.Ruleset = campaign.ruleset
 
 	// O estado de JOGO vem junto e não por rota própria: separado, a ficha abriria
 	// com a Fúria desligada e a ligaria um instante depois, piscando os números

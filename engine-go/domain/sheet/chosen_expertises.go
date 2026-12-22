@@ -136,16 +136,38 @@ func HasExpertiseChoice(blob string) bool {
 	return false
 }
 
-// ChangeKeepsChosenExpertises aplica a mudança numa cópia da ficha e confere
-// o resultado ANTES de gravar: destreinar, guardar um item de +Int, baixar o
-// atributo. A cópia é da ficha recém-carregada, que o chamador descarta.
+// KeepsChosenExpertises recusa a mudança que tiraria a ficha de uma escolha que nomeia perícia — o Especialista
+// (p73), o Ofício do Vanguardista (p28), o Foco e o Treinamento em Perícia (p130-131): destreinar, guardar um item
+// de +Int, baixar o atributo. A mudança é aplicada numa cópia da ficha, que se descarta, e conferida ANTES de
+// decidi-la. Ficha sem essas escolhas não paga a conta.
 //
-//	err := ChangeKeepsChosenExpertises(dto, func(d *CharacterDTO) { d.Items = nil })
-func ChangeKeepsChosenExpertises(dto CharacterDTO, change func(*CharacterDTO)) error {
+//	err := sheet.KeepsChosenExpertises(dto, sheet.WithTrainingToggled("Iniciativa"))
+func KeepsChosenExpertises(dto CharacterDTO, change func(*CharacterDTO)) error {
+	if !HasExpertiseChoice(dto.PowerChoices) && !HasRaceAbilityPicks(dto.RaceAttributeChoices, dto.SecondaryRaceChoices) {
+		return nil
+	}
 	dto.Expertises = slices.Clone(dto.Expertises)
 	dto.Items = slices.Clone(dto.Items)
 	change(&dto)
 	return ChosenExpertisesFit(dto)
+}
+
+// WithTrainingToggled é o treino da perícia `name` invertido, como o gesto o deixa, para o `KeepsChosenExpertises`.
+func WithTrainingToggled(name string) func(*CharacterDTO) {
+	return func(dto *CharacterDTO) {
+		for i := range dto.Expertises {
+			if dto.Expertises[i].Name == name {
+				dto.Expertises[i].Trained = !dto.Expertises[i].Trained
+			}
+		}
+	}
+}
+
+// WithoutCraft é a ficha sem o ofício `name`, como o gesto de apagá-lo a deixa, para o `KeepsChosenExpertises`.
+func WithoutCraft(name string) func(*CharacterDTO) {
+	return func(dto *CharacterDTO) {
+		dto.Expertises = slices.DeleteFunc(slices.Clone(dto.Expertises), func(e ExpertiseDTO) bool { return e.Name == name })
+	}
 }
 
 // CountedChoice é uma escolha contada que a ficha TEM — por atributo (as

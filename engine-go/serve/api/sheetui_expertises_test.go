@@ -9,7 +9,9 @@ import (
 	"strings"
 	"testing"
 
+	"t20engine/app"
 	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 )
 
 func seedOficio(t *testing.T, s *Server, id int64, name, attribute string) {
@@ -245,13 +247,14 @@ func TestACraftIsBornTrainedAndOnlyItCanBeRemoved(t *testing.T) {
 // Um ofício não pode ROUBAR o nome de uma das 29: a ficha passaria a ter duas
 // linhas com o mesmo nome, e a decomposição de uma cairia sobre a outra.
 //
-// As três recusas saem do MESMO gesto que grava (`AddCraft`), e é isso que a
-// ALE-350 mudou: antes a regra devolvia `nil` e quem inseria era a cena, uma
-// camada acima. O "já tem" hoje vem da `UNIQUE (characterId, name)` traduzida,
-// e não de uma leitura anterior à escrita.
+// As três recusas saem do MESMO comando que grava (`AddCraft`). O "já tem" vem
+// da ficha refeita, e não de uma leitura solta antes da escrita: a gravação
+// confere que a ficha não andou desde a decisão, e a chave única fica como
+// último recurso.
 func TestACraftDoesNotStealTheNameOfABookExpertise(t *testing.T) {
 	f, id := expertiseFixture(t)
-	crafts := f.s.characterPlays()
+	crafts, player := f.s.characterCommands(), app.Caller{ID: f.player}
+	asPlayer := journal.WithActor(t.Context(), f.player)
 	howMany := func() int {
 		return countRows(t, f.s, fmt.Sprintf(
 			"SELECT COUNT(*) FROM character_expertises WHERE characterId = %d", id))
@@ -266,7 +269,7 @@ func TestACraftDoesNotStealTheNameOfABookExpertise(t *testing.T) {
 		{"Ferreiro", "já tem"},
 	}
 	for _, tc := range cases {
-		err := crafts.AddCraft(context.Background(), id, tc.name, "intelligence")
+		err := crafts.AddCraft(asPlayer, player, id, tc.name, "intelligence")
 		if err == nil {
 			t.Errorf("o nome %q foi aceito", tc.name)
 			continue
@@ -275,7 +278,7 @@ func TestACraftDoesNotStealTheNameOfABookExpertise(t *testing.T) {
 			t.Errorf("o nome %q deu %q, e a mensagem devia falar de %q", tc.name, err, tc.failure)
 		}
 	}
-	if err := crafts.AddCraft(context.Background(), id, "Marinheiro", "intelligence"); err != nil {
+	if err := crafts.AddCraft(asPlayer, player, id, "Marinheiro", "intelligence"); err != nil {
 		t.Errorf("um nome legítimo foi recusado: %v", err)
 	}
 	// E o legítimo GRAVOU: sem esta metade, um `AddCraft` que recusasse tudo e

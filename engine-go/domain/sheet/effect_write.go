@@ -63,12 +63,15 @@ func applyEffect(
 	}, nil
 }
 
-// ApplyEffect é o mesmo efeito sobre a decisão do comando, sem gravar: o efeito novo ganha o id na gravação
-// (`RecordDecision`), que é onde ele se cunha.
+// ApplyEffect é o mesmo efeito sobre a decisão do comando, sem gravar. O efeito novo ganha um id da decisão, e a
+// gravação (`RecordDecision`) o troca pelo da tabela, que só se cunha dentro da transação.
 func (d *Decision) ApplyEffect(line EffectLine) error {
 	applied, err := appliedEffect(d.sheet, line, true)
 	if err != nil {
 		return err
+	}
+	if applied.Effect.ID == 0 {
+		applied.Effect.ID, applied.Effect.CreatedAt = d.newID(), dbvalue.NowISO()
 	}
 	return d.add(applied)
 }

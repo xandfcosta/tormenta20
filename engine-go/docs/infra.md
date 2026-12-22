@@ -378,8 +378,8 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   `domain/sheet/spellbook_facts.go` e do `expertise_facts.go`: a magia e a
   perícia são achadas pelo nome, e o fato leva o id da linha; o decisor lê a
   linha e decide o treino invertido e a recusa de apagar a perícia do livro. A
-  perícia inventada de nome repetido é o banco quem recusa, pela chave única,
-  quando o fato é gravado. A forma selvagem passa pelos do
+  perícia inventada de nome repetido se recusa na ficha refeita, e a chave
+  única do banco fica como último recurso. A forma selvagem passa pelos do
   `domain/sheet/wild_shape_facts.go`, e a forma desfeita, pelo jogador ou
   pela inconsciência, apaga a segunda forma antes da primeira. Os poderes
   concedidos mudam como conjunto (`SetGrantedPowers`), e o conjunto igual ao
@@ -387,7 +387,9 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   `domain/sheet/level_choice_facts.go`: o gesto grava o fato dele, com as
   linhas e o nível da ficha, e a situação das escolhas (`PlaceLevelChoices`),
   que roda depois de todo gesto e no boot, grava o dela só quando muda a
-  ficha. Os campos da ficha passam pelos do
+  ficha. O degrau de nível se fecha numa regra só (`SettleLevelChange`): a
+  situação, o treino e as proficiências das escolhas que saíram, e o PV que
+  segue o máximo da ficha que a decisão já tem. Os campos da ficha passam pelos do
   `domain/sheet/character_field_facts.go`, que comparam com a linha da ficha
   refeita e gravam só o que mudou. Todo gesto da ficha grava as tabelas pelo
   fato; o nascimento e a cópia, pelo fato da ficha inteira.
@@ -440,15 +442,20 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   FORA dela, sobre uma `sheet.Decision` — a ficha refeita pelo pool de
   leitura e os fatos já decididos —, e grava tudo de uma vez pelo
   `sheet.RecordDecision`, que confere a posição que ela viu; quando a linha
-  do tempo anda, o `decideOnSheet` decide de novo;
+  do tempo anda, o `decideOnSheet` decide de novo. A regra que precisa do
+  agregado da ficha como os passos anteriores a deixaram — as escolhas de
+  nível sobre o nível novo — o remonta da cópia (`Decision.Sheet`), com o
+  que a campanha diz lido uma vez ao abrir a decisão (`DecideOnSheet`). A
+  linha nova ganha um **id da decisão**, para o passo seguinte a achar, e
+  a gravação o troca pelo da tabela em todo fato que o cita;
   o gesto de dentro desfeito pelo ponto de retorno esvazia o que o gesto
   guardava, e o decisor seguinte refaz a ficha do banco. A gravação que
   cruza um múltiplo do `journal.PortraitEvery` acrescenta o retrato, para
   refazer não ler a linha desde o começo. O gesto monta o agregado pelo
   `sheet.LoadRebuilt` — o do `app/` e o comando da folha, que o monta para
   cobrar a ação do turno e o entrega ao caso de uso —, e a página, pelo
-  `sheet.Load`: os dois montam pelo mesmo `assembled`, e só o
-  produtor das linhas difere (`tableRowsOf` ou a ficha refeita). Na folha, só a
+  `sheet.Load`: os dois, e a decisão, montam pelo mesmo `assembledWith`, e só
+  o produtor das linhas difere (`tableRowsOf` ou a ficha refeita). Na folha, só a
   página chama o `LoadCharacter`, e o `TestNoSheetCommandDecidesOnTheTables`
   cobra. Dentro do
   decisor, das tabelas só se lê o índice — de que ficha é o item

@@ -101,3 +101,24 @@ func TestSwappingSkillTrainingMovesTheTraining(t *testing.T) {
 		t.Error("a perícia que entrou na escolha não ficou treinada")
 	}
 }
+
+// Descer o nível em que o Treinamento em Perícia foi escolhido leva o treino junto, como trocá-lo: a escolha sai
+// com o nível, e a perícia que ela treinava não pode ficar treinada sem nada que a treine.
+func TestLoweringTheLevelOfSkillTrainingTakesTheTraining(t *testing.T) {
+	f, id := focusedAtTheTable(t, "soldado", "[]")
+	if refusal := powerCommand(t, f, id, skillTrainingPath+url.PathEscape("Percepção"), ""); refusal != "" {
+		t.Fatalf("escolher Percepção: %q", refusal)
+	}
+	if !trainedOn(t, f, id, "Percepção") {
+		t.Fatal("o controle falhou: Percepção escolhida não ficou treinada, e o caso não mede a descida")
+	}
+	chosenAt := levelPickRow(t, f, id, "Percepção").Level
+	for level := int64(5); level >= chosenAt; level-- {
+		if refusal := sheetPost(t, f, id, "/nivel/Bucaneiro/-1", ""); refusal != "" {
+			t.Fatalf("descer do nível %d: %q", level, refusal)
+		}
+	}
+	if trainedOn(t, f, id, "Percepção") {
+		t.Error("a escolha do Treinamento em Perícia saiu com o nível, e Percepção continuou treinada")
+	}
+}
