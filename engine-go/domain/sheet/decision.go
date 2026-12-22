@@ -31,6 +31,8 @@ type Decision struct {
 	campaign *sheetCampaign
 	// minted é quantos ids da decisão ela já deu (`newID`).
 	minted int64
+	// recorded são os ids que a gravação cunhou, pelo id da decisão que cada um trocou (`RecordedID`).
+	recorded map[int64]int64
 }
 
 // DecideOn abre a decisão sobre a ficha refeita `state`, que fica como foi refeita até a gravação.
@@ -109,11 +111,29 @@ func RecordDecision(ctx context.Context, q *sqlcgen.Queries, d *Decision) error 
 	if len(d.facts) == 0 {
 		return nil
 	}
-	facts, err := withMintedIDs(ctx, d.decidedOn.ID, d.facts)
+	facts, recorded, err := withMintedIDs(ctx, d.decidedOn.ID, d.facts)
 	if err != nil {
 		return err
 	}
-	return recordCharacterFacts(ctx, q, d.decidedOn, facts...)
+	if err := recordCharacterFacts(ctx, q, d.decidedOn, facts...); err != nil {
+		return err
+	}
+	d.recorded = recorded
+	return nil
+}
+
+// RecordedID é o id que a gravação deu à linha que a decisão criou com o id da decisão `id`: o comando que cria
+// devolve o id (ADR 0016), e o da decisão não vale fora dela. Antes da gravação, ou com um id que não é da
+// decisão, devolve o próprio `id`.
+//
+//	learned, _ := decision.LearnSpell("bola-de-fogo")
+//	// … a gravação …
+//	spellID := decision.RecordedID(learned)
+func (d *Decision) RecordedID(id int64) int64 {
+	if real, found := d.recorded[id]; found {
+		return real
+	}
+	return id
 }
 
 // decideAndRecord é o gravador que decide e grava no mesmo passo, dentro da transação de quem o chama: a forma dos
