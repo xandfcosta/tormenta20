@@ -70,6 +70,9 @@ func (d *Decision) ApplyEffect(line EffectLine) error {
 	if err != nil {
 		return err
 	}
+	if applied.Effect.ID == 0 {
+		applied.Effect.ID, applied.Effect.CreatedAt = d.newID(), dbvalue.NowISO()
+	}
 	return d.add(applied)
 }
 

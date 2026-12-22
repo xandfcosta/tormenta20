@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"t20engine/domain/engine"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 )
@@ -25,15 +26,64 @@ type Decision struct {
 	decidedOn *CharacterState
 	sheet     *CharacterState
 	facts     []characterFact
+	// campaign é o que a ficha lê da campanha, para remontar o agregado da cópia (`Sheet`). A decisão aberta sem
+	// ele — a dos gravadores antigos, que não recebem o catálogo — não remonta.
+	campaign *sheetCampaign
+	// minted é quantos ids provisórios a decisão já deu (`newID`).
+	minted int64
 }
 
 // DecideOn abre a decisão sobre a ficha refeita `state`, que fica como foi refeita até a gravação.
-//
-//	state, dto, err := sheet.Rebuilt(ctx, q, catalogs, characterID)
-//	decision := sheet.DecideOn(state)
 func DecideOn(state *CharacterState) *Decision {
 	working := &CharacterState{ID: state.ID, RowState: state.Clone(), Seen: state.Seen}
 	return &Decision{decidedOn: state, sheet: working}
+}
+
+// DecideOnSheet refaz a ficha `characterID` e abre a decisão sobre ela, com o agregado montado. Fora de uma
+// transação, tudo se lê pelo pool de leitura.
+//
+//	decision, dto, err := sheet.DecideOnSheet(ctx, gestureTx.Queries(ctx), catalogs, characterID)
+func DecideOnSheet(
+	ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, characterID int64,
+) (*Decision, CharacterDTO, error) {
+	state, err := sheetRecorder.Load(ctx, q, characterID)
+	if err != nil {
+		return nil, CharacterDTO{}, err
+	}
+	rows, err := state.sheetRows()
+	if err != nil {
+		return nil, CharacterDTO{}, err
+	}
+	campaign, err := campaignOfTheSheet(ctx, q, cat, rows.Character)
+	if err != nil {
+		return nil, CharacterDTO{}, err
+	}
+	dto, err := assembledWith(rows, campaign)
+	if err != nil {
+		return nil, CharacterDTO{}, err
+	}
+	decision := DecideOn(state)
+	decision.campaign = &campaign
+	return decision, dto, nil
+}
+
+// Sheet é o agregado da ficha como ela fica com o que a decisão já decidiu, para o passo seguinte decidir sobre ele.
+func (d *Decision) Sheet() (CharacterDTO, error) {
+	if d.campaign == nil {
+		return CharacterDTO{}, fmt.Errorf("a decisão sobre a ficha %d foi aberta sem a campanha, e não remonta o "+
+			"agregado: abra-a pelo `DecideOnSheet`", d.decidedOn.ID)
+	}
+	rows, err := d.sheet.sheetRows()
+	if err != nil {
+		return CharacterDTO{}, err
+	}
+	return assembledWith(rows, *d.campaign)
+}
+
+// newID é o id provisório da linha nova que a decisão cria; a gravação o troca pelo de verdade (`withMintedIDs`).
+func (d *Decision) newID() int64 {
+	d.minted++
+	return provisionalBase + d.minted - 1
 }
 
 // add acrescenta os fatos decididos, e a cópia da ficha os segue para o próximo passo decidir sobre ela.
@@ -49,8 +99,8 @@ func (d *Decision) add(facts ...characterFact) error {
 }
 
 // RecordDecision grava os fatos da decisão, numa transação aberta pelo comando. Se a ficha andou desde que ela foi
-// refeita, recusa com `journal.ErrTimelineMoved` sem gravar nada, e o comando decide de novo. O efeito novo ganha
-// aqui o id, que só se cunha dentro da transação.
+// refeita, recusa com `journal.ErrTimelineMoved` sem gravar nada, e o comando decide de novo. A linha nova ganha
+// aqui o id de verdade, que só se cunha dentro da transação.
 //
 //	err := gestureTx.Do(ctx, "gravar o atributo", func(ctx context.Context) error {
 //		return sheet.RecordDecision(ctx, gestureTx.Queries(ctx), decision)
@@ -59,38 +109,11 @@ func RecordDecision(ctx context.Context, q *sqlcgen.Queries, d *Decision) error 
 	if len(d.facts) == 0 {
 		return nil
 	}
-	if err := d.completeNewEffects(ctx); err != nil {
+	facts, err := withMintedIDs(ctx, d.decidedOn.ID, d.facts)
+	if err != nil {
 		return err
 	}
-	return recordCharacterFacts(ctx, q, d.decidedOn, d.facts...)
-}
-
-// completeNewEffects cunha os ids dos efeitos novos, em sequência: o `NextID` lê o maior id da tabela, e dois efeitos
-// novos na mesma decisão receberiam o mesmo.
-func (d *Decision) completeNewEffects(ctx context.Context) error {
-	var next int64
-	for i, fact := range d.facts {
-		applied, isEffect := fact.(EffectApplied)
-		if !isEffect || applied.Effect.ID != 0 {
-			continue
-		}
-		if next == 0 {
-			minted, err := nextSheetID(ctx, "active_effects",
-				fmt.Sprintf("abrir o efeito %s na ficha %d", applied.Effect.CatalogID, d.decidedOn.ID))
-			if err != nil {
-				return err
-			}
-			next = minted
-		}
-		applied.Effect.ID = next
-		next++
-		completed, err := completeEffect(ctx, d.decidedOn.ID, applied)
-		if err != nil {
-			return err
-		}
-		d.facts[i] = completed
-	}
-	return nil
+	return recordCharacterFacts(ctx, q, d.decidedOn, facts...)
 }
 
 // decideAndRecord é o gravador que decide e grava no mesmo passo, dentro da transação de quem o chama: a forma dos

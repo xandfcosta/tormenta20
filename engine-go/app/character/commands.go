@@ -40,7 +40,7 @@ func (cmds Commands) decideOnSheet(
 	decide func(decision *sheet.Decision, dto *sheet.CharacterDTO) error,
 ) error {
 	err := journal.RetryWhenTimelineMoved(func() error {
-		state, dto, err := sheet.Rebuilt(ctx, cmds.gestureTx.Queries(ctx), cmds.catalogs, characterID)
+		decision, dto, err := sheet.DecideOnSheet(ctx, cmds.gestureTx.Queries(ctx), cmds.catalogs, characterID)
 		if errors.Is(err, journal.ErrNoTimeline) {
 			return fmt.Errorf("o personagem %d não existe: %w", characterID, app.ErrNotFound)
 		}
@@ -50,7 +50,6 @@ func (cmds Commands) decideOnSheet(
 		if err := reaches(ctx, cmds.gestureTx.Queries(ctx), who, dto.ID, dto.OwnerID, dto.CampaignID); err != nil {
 			return err
 		}
-		decision := sheet.DecideOn(state)
 		if err := decide(decision, &dto); err != nil {
 			return err
 		}
