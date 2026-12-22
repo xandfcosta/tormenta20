@@ -50,6 +50,8 @@ func TestEverySheetCommandRefusesWhoDoesNotReachTheSheet(t *testing.T) {
 			return commands.ToggleProficiency(ctx, them, sheetID, "armas-de-fogo")
 		},
 		"RestoreDefaultProficiencies": func() error { return commands.RestoreDefaultProficiencies(ctx, them, sheetID) },
+		"ChangeLevel":                 func() error { return commands.ChangeLevel(ctx, them, sheetID, "Guerreiro", 1) },
+		"EnterClass":                  func() error { return commands.EnterClass(ctx, them, sheetID, "Bárbaro") },
 	}
 
 	caller := reflect.TypeOf(app.Caller{})

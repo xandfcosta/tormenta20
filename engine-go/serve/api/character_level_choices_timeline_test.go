@@ -1,12 +1,11 @@
 package api
 
 import (
-	"context"
+	"fmt"
 	"slices"
 	"testing"
 
-	"t20engine/domain/sheet"
-	"t20engine/infra/db/sqlcgen"
+	"t20engine/app"
 	"t20engine/infra/journal"
 )
 
@@ -16,15 +15,6 @@ import (
 func TestTheLevelChoicesChangeWithTheGestureFactAndThePlacement(t *testing.T) {
 	f, id := barbaro(t, 3)
 	f.charID = id
-	inGesture := playerGestureOf(t, f)
-	plays := f.s.characterPlays()
-	row := func(ctx context.Context) sqlcgen.Character {
-		r, err := f.s.gestureTx.Queries(ctx).GetCharacter(ctx, id)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return r
-	}
 
 	for _, option := range []string{"strength", "wisdom"} {
 		if refusal := powerCommand(t, f, id, barbarianIncrease+option, ""); refusal != "" {
@@ -35,18 +25,27 @@ func TestTheLevelChoicesChangeWithTheGestureFactAndThePlacement(t *testing.T) {
 	if refusal := swapRow(t, f, id, strength.ID, barbarianIncreaseID+"/dexterity"); refusal != "" {
 		t.Fatalf("trocar: %q", refusal)
 	}
-	inGesture("descer de nível", func(ctx context.Context) error {
-		dto, err := sheet.Load(ctx, f.s.gestureTx.Queries(ctx), f.s.catalogs, row(ctx))
+	commands, player := f.s.characterCommands(), app.Caller{ID: f.player}
+	asPlayer := journal.WithActor(t.Context(), f.player)
+	done := func(what string, err error) {
+		t.Helper()
 		if err != nil {
-			return err
+			t.Fatalf("%s: %v", what, err)
 		}
-		loss, _ := sheet.LastLevelOf(dto)
-		return plays.LowerLastLevel(ctx, row(ctx), loss)
-	})
-	inGesture("entrar no guerreiro", func(ctx context.Context) error { return plays.EnterClass(ctx, row(ctx), "Guerreiro") })
-	inGesture("subir o guerreiro", func(ctx context.Context) error { return plays.LevelClass(ctx, row(ctx), "Guerreiro", 2) })
-	inGesture("descer o guerreiro", func(ctx context.Context) error { return plays.LevelClass(ctx, row(ctx), "Guerreiro", 1) })
-	inGesture("tirar o guerreiro", func(ctx context.Context) error { return plays.LeaveClass(ctx, row(ctx), "Guerreiro") })
+	}
+	done("descer de nível", commands.ChangeLevel(asPlayer, player, id, "Bárbaro", -1))
+	done("entrar no guerreiro", commands.EnterClass(asPlayer, player, id, "Guerreiro"))
+	done("subir o guerreiro", commands.ChangeLevel(asPlayer, player, id, "Guerreiro", +1))
+	done("descer o guerreiro", commands.ChangeLevel(asPlayer, player, id, "Guerreiro", -1))
+	done("tirar o guerreiro", commands.ChangeLevel(asPlayer, player, id, "Guerreiro", -1))
+	// A linha nova nasce na decisão com um id provisório, e a gravação o troca pelo da tabela. O provisório que
+	// chegasse ao banco não quebraria nada de imediato: o próximo id cunhado seria o dele mais um, e todo id dali em
+	// diante pareceria provisório.
+	if provisional := countRows(t, f.s, fmt.Sprintf(
+		"SELECT COUNT(*) FROM character_level_choices WHERE characterId = %d AND id >= %d", id, int64(1)<<50,
+	)); provisional > 0 {
+		t.Errorf("%d escolhas de nível foram gravadas com o id provisório da decisão", provisional)
+	}
 
 	kinds := characterTimelineReplaysToTheStoredSheet(t, f, func(int64, string) {})
 	for _, kind := range []string{"power-choices-set", "level-choice-swapped", "level-lowered", "class-entered",

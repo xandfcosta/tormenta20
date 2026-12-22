@@ -20,3 +20,11 @@ func (p Plays) ToggleTraining(ctx context.Context, characterID int64, name strin
 func (p Plays) SaveProficiencies(ctx context.Context, characterID int64, categories []string) error {
 	return sheet.SetProficiencies(ctx, p.gestureTx.Queries(ctx), characterID, categories)
 }
+
+// SettlePickEffects leva ao treino e às proficiências o que a troca de escolhas pôs e tirou, dentro da transação da
+// rota. Ver `sheet.Decision.SettlePickEffects`.
+func (p Plays) SettlePickEffects(
+	ctx context.Context, before sheet.CharacterDTO, removed, added []sheet.LevelChoiceDTO,
+) error {
+	return sheet.SettlePickEffects(ctx, p.gestureTx.Queries(ctx), p.catalogs, before, removed, added)
+}
