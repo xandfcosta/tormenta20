@@ -27,5 +27,6 @@ func (p Plays) ReceiveTheIncome(ctx context.Context, row sqlcgen.Character, dto 
 	if !sheet.OwnsActivation(dto, *spec) {
 		return fmt.Errorf("%s: o personagem não tem este poder", spec.Name)
 	}
-	return p.ChangeMoney(ctx, row, "receber", float64(IncomeOf(dto, *spec)))
+	income := float64(IncomeOf(dto, *spec))
+	return p.decideInTx(ctx, "receber a renda", row.ID, func(d *sheet.Decision) error { return d.ChangeMoney("receber", income) })
 }

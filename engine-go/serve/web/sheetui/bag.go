@@ -370,7 +370,7 @@ func writtenItems(n int) string {
 //
 // A segunda metade só aparece acima do DOBRO do limite, que é o outro teto da
 // p141: "você não pode carregar mais do que o dobro do seu limite". O gesto de item recusa
-// passar disso (`refusePastTheDouble`), mas o dinheiro e um limite que encolheu ainda
+// passar disso (`sheet.RefusesPastTheDouble`), mas o dinheiro e um limite que encolheu ainda
 // levam a carga até lá, e quem diz que passou é a tela.
 func overloadNotice(load loadMeter) string {
 	displacement := load.DisplacementPenalty + "m de deslocamento"

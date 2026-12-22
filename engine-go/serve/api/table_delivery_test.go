@@ -204,6 +204,7 @@ func TestTheDeliveryRefusesAStackPastTheCeiling(t *testing.T) {
 		f.charID, potion.ID, potion.Name, sheet.MaxItemQuantity, potion.Slots, dbvalue.NowISO()); err != nil {
 		t.Fatal(err)
 	}
+	restartTimelineOf(t, f.s, f.charID)
 
 	rec := f.requests(t, f.gm, http.MethodPost, deliveryURL(f, f.charID, "gravar"), deliverySignals(potion.ID, ""))
 

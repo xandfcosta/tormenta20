@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 
+	"t20engine/app"
 	"t20engine/app/accounts"
 	"t20engine/app/campaign"
 	"t20engine/app/character"
@@ -43,7 +44,9 @@ type Seeder struct {
 	births character.Births
 	// plays é o mesmo caso de uso que a Mochila da ficha usa para beber uma
 	// poção — o segundo chamador de novo, e pela mesma razão do `births`.
-	plays     character.Plays
+	plays character.Plays
+	// commands são os comandos da ficha que a Mochila usa: o gerador pede como o dono da ficha.
+	commands  character.Commands
 	campaigns campaign.Commands
 	sheet     sheetRules
 	gestureTx journal.GestureTx
@@ -52,7 +55,7 @@ type Seeder struct {
 func (s *Server) Seeder() Seeder {
 	return Seeder{
 		accounts: s.accountCommands(), births: s.characterBirths(), plays: s.characterPlays(),
-		campaigns: s.campaignCommands(), sheet: s.sheetRules(), gestureTx: s.gestureTx,
+		commands: s.characterCommands(), campaigns: s.campaignCommands(), sheet: s.sheetRules(), gestureTx: s.gestureTx,
 	}
 }
 
@@ -197,9 +200,13 @@ func (sd Seeder) ChooseImprovementAbility(ctx context.Context, itemID int64, imp
 	return sd.plays.ChooseImprovementAbility(ctx, item, improvement, ability)
 }
 
-// LoadDose carrega a Injeção alquímica, pelo mesmo gesto da Mochila.
+// LoadDose carrega a Injeção alquímica, pelo mesmo comando da Mochila.
 func (sd Seeder) LoadDose(ctx context.Context, characterID, doseItemID, weaponItemID int64) error {
-	return sd.plays.LoadDose(ctx, characterID, doseItemID, weaponItemID)
+	owner, err := sd.ownerOf(ctx, characterID)
+	if err != nil {
+		return err
+	}
+	return sd.commands.LoadDose(ctx, owner, characterID, doseItemID, weaponItemID)
 }
 
 // SaveItemOverlays forja melhoria e material num item do elenco, pelo mesmo
@@ -219,10 +226,18 @@ func (sd Seeder) RecordMissingGeneses(ctx context.Context) error {
 
 // ConsumeItem gasta uma unidade do item, para o elenco ter efeito de cena ligado.
 func (sd Seeder) ConsumeItem(ctx context.Context, id, itemID int64) error {
-	row, err := sd.gestureTx.Queries(ctx).GetCharacter(ctx, id)
+	owner, err := sd.ownerOf(ctx, id)
 	if err != nil {
 		return err
 	}
-	_, err = sd.plays.Consume(ctx, row, itemID, nil, nil)
-	return err
+	return sd.commands.UseItem(ctx, owner, id, itemID, nil, nil)
+}
+
+// ownerOf é o dono da ficha, que é quem o gerador diz ser ao pedir pelo comando dela.
+func (sd Seeder) ownerOf(ctx context.Context, characterID int64) (app.Caller, error) {
+	row, err := sd.gestureTx.Queries(ctx).GetCharacter(ctx, characterID)
+	if err != nil {
+		return app.Caller{}, fmt.Errorf("ler a ficha %d: %w", characterID, err)
+	}
+	return app.Caller{ID: row.Ownerid}, nil
 }

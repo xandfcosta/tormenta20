@@ -15,7 +15,7 @@ import (
 	"t20engine/infra/db/sqlcgen"
 )
 
-// A INJEÇÃO ALQUÍMICA NA MOCHILA (p165). O gasto e a regra moram no `Plays.LoadDose`.
+// A INJEÇÃO ALQUÍMICA NA MOCHILA (p165). O gasto e a regra moram no `sheet.Decision.LoadDose`.
 
 // itemSheetDoses é o que o diálogo do item diz da Injeção alquímica. Um item é uma das
 // duas coisas: a arma que guarda doses, ou o item que se carrega nela.
@@ -70,7 +70,7 @@ func dosesOnTheItemSheet(
 // (decisão do dono). Sem isso, a dose devolvida por um cancelamento acharia a arma
 // recarregada, e ela ficaria com mais do que cabe.
 func loadDose(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	item, err := s.sheetItem(r, row.ID)
+	itemID, err := pathItemID(r)
 	if err != nil {
 		return err
 	}
@@ -85,7 +85,7 @@ func loadDose(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error 
 	if err != nil {
 		return fmt.Errorf("a arma vem por id no caminho, e veio %q", chi.URLParam(r, "arma"))
 	}
-	return s.plays.LoadDose(r.Context(), row.ID, item.ID, weapon)
+	return s.commands.LoadDose(r.Context(), s.caller(r), row.ID, itemID, weapon)
 }
 
 // A DOSE NA LINHA DE ATAQUE.

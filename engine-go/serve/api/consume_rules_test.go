@@ -6,14 +6,15 @@ import (
 	"errors"
 	"testing"
 
-	"t20engine/app/character"
+	"t20engine/app"
+	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 )
 
 // O que a POÇÃO faz.
 //
-// A decisão que mora no `app/character/consume.go`: catalisador é DECREMENTO INSTANTÂNEO
+// A decisão que mora no `domain/sheet/bag_consume.go`: catalisador é DECREMENTO INSTANTÂNEO
 // até o motor de magias chegar. O que se prova aqui é o que a mesa observa — a
 // poção some do inventário, o PV sobe e para no máximo, e o inventário é de quem
 // o abriu. A conta do dado (2d4 → média 5) pertence ao `rollAverage`.
@@ -31,22 +32,40 @@ func seedConsumable(t *testing.T, s *Server, charID int64, catalogID, name strin
 	return it.ID
 }
 
-// consumeItem chama a REGRA direto, e não a rota.
+// consumed é o que a mesa vê depois do consumo: a pilha, o PV e o efeito que o item deixou.
+type consumed struct {
+	Quantity  int64
+	Removed   bool
+	HpCurrent int64
+	Effect    *sqlcgen.ListActiveEffectsByCharacterRow
+}
+
+// consumeItem chama o COMANDO direto, e não a rota, e lê a ficha depois dele.
 //
 // O que estes casos prendem nunca foi o transporte: é a baixa de UMA unidade, a
 // cura presa no máximo, o efeito de cena e a porção diária. **Teste de regra
 // vive junto da regra**, e o caminho é o MESMO que a Mochila da ficha usa — o
-// `character.Plays.Consume`, chamado direto pelos dois.
-//
-// Sem `httptest.NewRequest`: o caso de uso recebe CONTEXTO, e montar um pedido
-// falso só para entregá-lo era o sintoma que a ALE-347 veio tirar.
-func consumeItem(t *testing.T, s *Server, charID, itemID int64, pv, pm *int64) (character.ConsumedItem, error) {
+// `character.Commands.UseItem`, chamado direto pelos dois.
+func consumeItem(t *testing.T, s *Server, charID, itemID int64, pv, pm *int64) (consumed, error) {
 	t.Helper()
-	row, err := s.fixtureWrites().GetCharacter(context.Background(), charID)
+	ctx := context.Background()
+	row, err := s.fixtureWrites().GetCharacter(ctx, charID)
 	if err != nil {
 		t.Fatalf("ler personagem %d: %v", charID, err)
 	}
-	return s.characterPlays().Consume(context.Background(), row, itemID, pv, pm)
+	if err := s.characterCommands().UseItem(ctx, app.Caller{ID: row.Ownerid}, charID, itemID, pv, pm); err != nil {
+		return consumed{}, err
+	}
+	quantity, alive := itemQuantity(t, s, itemID)
+	after := consumed{Quantity: quantity, Removed: !alive, HpCurrent: poolsOf(t, s, charID).HpCurrent}
+	effects, err := s.fixtureWrites().ListActiveEffectsByCharacter(ctx, charID)
+	if err != nil {
+		t.Fatalf("ler os efeitos de %d: %v", charID, err)
+	}
+	if len(effects) > 0 {
+		after.Effect = &effects[len(effects)-1]
+	}
+	return after, nil
 }
 
 func itemQuantity(t *testing.T, s *Server, itemID int64) (int64, bool) {
@@ -155,7 +174,7 @@ func TestConsumeCreatesTheSceneEffect(t *testing.T) {
 	if used.Effect == nil {
 		t.Fatal("o cosmético dura a cena inteira e não devolveu efeito nenhum")
 	}
-	if used.Effect.Scope != "scene" || used.Effect.CatalogID != "cosmetico" {
+	if used.Effect.Scope != "scene" || used.Effect.Catalogid != "cosmetico" {
 		t.Fatalf("efeito = %+v, esperado escopo de cena para o cosmético", used.Effect)
 	}
 }
@@ -215,7 +234,7 @@ func TestConsumeRefusesTheSecondPortionOfADishThatAddsNothing(t *testing.T) {
 
 	_, second := consumeItem(t, s, char, item, nil, nil)
 
-	if !errors.Is(second, character.ErrDailyPortion) {
+	if !errors.Is(second, sheet.ErrDailyPortion) {
 		t.Fatalf("a segunda porção deu %v, e não a recusa da porção diária: o livro marca este prato como uma vez por dia", second)
 	}
 	if qty, _ := itemQuantity(t, s, item); qty != 1 {

@@ -1,12 +1,16 @@
 package character
 
 import (
+	"context"
+
 	"t20engine/domain/engine"
+	"t20engine/domain/sheet"
+	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/journal"
 )
 
-// Plays são os GESTOS de um personagem que já existe: conjurar, beber uma dose,
-// subir uma classe de nível e ligar um efeito.
+// Plays são os GESTOS de um personagem que já existe e ainda não são comandos:
+// conjurar, rolar, melhorar um item, receber a renda.
 //
 // Eles ainda gravam dentro da transação que a rota abre, e migram família a
 // família para o `Commands`, onde cada gesto é o caso de uso inteiro (ADR 0017).
@@ -39,4 +43,19 @@ func NewPlays(
 	rollDie func(faces int) (int, error),
 ) Plays {
 	return Plays{gestureTx: gestureTx, catalogs: catalogs, rollDie: rollDie}
+}
+
+// decideInTx é a decisão de um gesto que ainda passa pela borda da rota: a regra é a mesma do comando
+// (`sheet.Decision`), e a gravação é dentro da transação de quem chama. Ele some com o `Plays`.
+func (p Plays) decideInTx(ctx context.Context, what string, characterID int64, decide func(*sheet.Decision) error) error {
+	return p.inTx(ctx, what, func(ctx context.Context, q *sqlcgen.Queries) error {
+		decision, _, err := sheet.DecideOnSheet(ctx, q, p.catalogs, characterID)
+		if err != nil {
+			return err
+		}
+		if err := decide(decision); err != nil {
+			return err
+		}
+		return sheet.RecordDecision(ctx, q, decision)
+	})
 }

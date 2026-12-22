@@ -9,7 +9,6 @@ import (
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/sqlcgen"
 )
 
 // A ENTREGA: o mestre põe um item do LIVRO na mochila de um personagem, com as melhorias da mesa que
@@ -63,22 +62,14 @@ func (p Plays) DeliverItem(ctx context.Context, characterID int64, d Delivery) (
 	// O espólio do livro sem nome nem melhoria é a mesma linha que o jogador poria, e soma na que já
 	// existe como a dele soma; o renomeado ou melhorado é uma peça só.
 	plain := name == catalog.Name && len(d.Improvements) == 0 && catalog.StacksInTheBag()
-	err := p.inTx(ctx, "entregar "+name, func(ctx context.Context, q *sqlcgen.Queries) error {
-		if plain {
-			summed, err := addOneToPlainLine(ctx, q, characterID, *catalog)
-			if err != nil || summed {
-				return err
-			}
-		}
-		if _, err := sheet.AddItem(ctx, q, characterID, sheet.ItemRow{
+	err := p.decideInTx(ctx, "entregar "+name, characterID, func(decision *sheet.Decision) error {
+		_, err := decision.PutItem(sheet.ItemRow{
 			CatalogID: &catalog.ID, Name: name, Quantity: 1, Slots: catalog.Slots,
 			Improvements: append([]string{}, d.Improvements...),
-		}); err != nil {
-			return fmt.Errorf("entregar %q a %d: %w", name, characterID, err)
-		}
-		return nil
+		}, plain)
+		return err
 	})
-	var full stackPastCeiling
+	var full sheet.StackPastCeiling
 	if errors.As(err, &full) {
 		return "", refuseDelivery("%s", full)
 	}
