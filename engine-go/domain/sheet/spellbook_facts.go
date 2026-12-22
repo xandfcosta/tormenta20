@@ -1,16 +1,16 @@
 package sheet
 
 import (
-	"context"
+	"errors"
 	"fmt"
 
+	"t20engine/domain/book"
 	"t20engine/infra/db"
 	"t20engine/infra/db/dbvalue"
-	"t20engine/infra/db/sqlcgen"
 )
 
-// OS FATOS DO GRIMÓRIO: a magia aprendida, a esquecida, e a memorizada pelo mago (p37). A regra do livro — o
-// círculo que se aprende, quem memoriza e quanto — fica com quem chama; aqui mora o que vira linha.
+// O GRIMÓRIO: a magia aprendida, a esquecida, e a memorizada pelo mago (p37) — os fatos e a regra do livro que os
+// decide, o círculo que se aprende, quem memoriza e quanto.
 
 // SpellLearned é a magia posta no grimório, com o id que a linha ganha e a hora em que entrou.
 type SpellLearned struct {
@@ -51,43 +51,71 @@ func (f SpellMemorized) rowChanges(int64) []db.RowChange {
 		map[string]any{"prepared": boolColumn(f.Memorized)})}
 }
 
-// LearnSpell põe a magia `catalogID` no grimório e devolve o id da linha. A que já está lá recusa.
+// LearnSpell põe a magia no grimório, e devolve o id da decisão da linha nova (`RecordedID` dá o real, depois da
+// gravação).
 //
-//	id, err := sheet.LearnSpell(ctx, q, characterID, "bola-de-fogo")
-func LearnSpell(ctx context.Context, q *sqlcgen.Queries, characterID int64, catalogID string) (int64, error) {
-	state, err := sheetRecorder.Load(ctx, q, characterID)
+// O livro é conferido aqui: uma magia que não existe seria uma linha órfã no grimório, que a ficha desenha como um
+// espaço em branco. E o círculo também: aprende-se a magia "de um tipo e círculo que possa lançar com aquela
+// classe" (p170), e a acima dele não se aprende (o conjurador, `CasterOf`). A magia de fora da lista das classes
+// se aprende, porque um poder pode ensiná-la; a ficha só avisa. A que já está no grimório recusa.
+func (d *Decision) LearnSpell(catalogID string) (int64, error) {
+	if _, known := book.SpellByID(catalogID); !known {
+		return 0, fmt.Errorf("a magia %q não existe no livro", catalogID)
+	}
+	dto, err := d.Sheet()
 	if err != nil {
 		return 0, err
 	}
-	if known, err := knownSpellID(state, catalogID); err != nil || known != 0 {
+	if refusal := CasterOf(dto).Spell(catalogID).AboveTheCircle; refusal != "" {
+		return 0, errors.New(refusal)
+	}
+	if known, err := knownSpellID(d.sheet, catalogID); err != nil || known != 0 {
 		if err == nil {
-			err = fmt.Errorf("a magia %q já está no grimório da ficha %d", catalogID, characterID)
+			err = fmt.Errorf("a magia %q já está no grimório da ficha %d", catalogID, d.sheet.ID)
 		}
 		return 0, err
 	}
-	next, err := nextSheetID(ctx, "character_spells", fmt.Sprintf("aprender %q na ficha %d", catalogID, characterID))
-	if err != nil {
-		return 0, err
-	}
-	return next, recordCharacterFacts(ctx, q, state, SpellLearned{SpellID: next, CatalogID: catalogID, LearnedAt: dbvalue.NowISO()})
+	id := d.newID()
+	return id, d.add(SpellLearned{SpellID: id, CatalogID: catalogID, LearnedAt: dbvalue.NowISO()})
 }
 
-// ForgetSpell tira a magia `catalogID` do grimório. A que não está lá não tem o que esquecer.
-func ForgetSpell(ctx context.Context, q *sqlcgen.Queries, characterID int64, catalogID string) error {
-	state, err := sheetRecorder.Load(ctx, q, characterID)
-	if err != nil {
-		return err
-	}
-	known, err := knownSpellID(state, catalogID)
+// ForgetSpell tira a magia do grimório. A que não está lá não tem o que esquecer.
+func (d *Decision) ForgetSpell(catalogID string) error {
+	known, err := knownSpellID(d.sheet, catalogID)
 	if err != nil || known == 0 {
 		return err
 	}
-	return recordCharacterFacts(ctx, q, state, SpellForgotten{SpellID: known})
+	return d.add(SpellForgotten{SpellID: known})
 }
 
-// SetSpellMemorized grava a magia `spellID` do grimório como memorizada, ou não.
-func SetSpellMemorized(ctx context.Context, q *sqlcgen.Queries, characterID, spellID int64, memorized bool) error {
-	return recordCharacterFactsWithoutReading(ctx, q, characterID, SpellMemorized{SpellID: spellID, Memorized: memorized})
+// ToggleMemorized memoriza ou desmemoriza a magia do mago (p37).
+//
+// Ela recebe a MAGIA e não o estado desejado: mandar "memorizada" perde para o clique repetido e para a segunda
+// aba aberta no mesmo personagem — quem sabe o que está lá é a ficha refeita, e é ela que inverte. Memorizar
+// pergunta ao conjurador (`MemorizeRefusal`): só o mago memoriza, e até metade do que conhece. Desmemorizar sempre
+// se pode.
+func (d *Decision) ToggleMemorized(catalogID string) error {
+	spells, err := d.sheet.Spells()
+	if err != nil {
+		return err
+	}
+	for _, spell := range spells {
+		if spell.Catalogspellid != catalogID {
+			continue
+		}
+		memorize := spell.Prepared == 0
+		if memorize {
+			dto, err := d.Sheet()
+			if err != nil {
+				return err
+			}
+			if refusal := CasterOf(dto).MemorizeRefusal(catalogID); refusal != "" {
+				return errors.New(refusal)
+			}
+		}
+		return d.add(SpellMemorized{SpellID: spell.ID, Memorized: memorize})
+	}
+	return fmt.Errorf("a magia %q não está no grimório", catalogID)
 }
 
 // knownSpellID é o id da magia no grimório, e zero quando ela não está lá.

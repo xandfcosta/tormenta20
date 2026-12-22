@@ -62,6 +62,12 @@ func TestEverySheetCommandRefusesWhoDoesNotReachTheSheet(t *testing.T) {
 		"LeaveWildShape":              func() error { return commands.LeaveWildShape(ctx, them, sheetID) },
 		"ToggleSituational":           func() error { return commands.ToggleSituational(ctx, them, sheetID, "x", 0) },
 		"SetSituationalDegrees":       func() error { return commands.SetSituationalDegrees(ctx, them, sheetID, "x", 0) },
+		"LearnSpell": func() error {
+			_, err := commands.LearnSpell(ctx, them, sheetID, "luz")
+			return err
+		},
+		"ForgetSpell":     func() error { return commands.ForgetSpell(ctx, them, sheetID, "luz") },
+		"ToggleMemorized": func() error { return commands.ToggleMemorized(ctx, them, sheetID, "luz") },
 	}
 
 	caller := reflect.TypeOf(app.Caller{})
