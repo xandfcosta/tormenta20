@@ -29,13 +29,47 @@ import (
 // # O que ele NÃO varre
 //
 // O que mora em outro pacote: o `Record` do registro conta a posição da linha do tempo e o `NextID` lê o maior id,
-// e os dois são parte da gravação. A ficha, a mesa e o tabuleiro adotam a regra nas fatias deles, e entram aqui
-// quando entrarem.
+// e os dois são parte da gravação. A ficha entra pelo guarda irmão logo abaixo, comando a comando; a mesa e o
+// tabuleiro adotam a regra nas fatias deles, e entram aqui quando entrarem.
 func TestNoCampaignOrAccountCommandReadsInsideItsTransaction(t *testing.T) {
+	transactions := readsInsideTransactions(t, func(*ast.FuncDecl) bool { return true },
+		"./app/campaign", "./app/accounts")
+	// O DENOMINADOR: os dois pacotes abrem transação em dezenas de comandos, e um carregamento que não achasse
+	// nenhum passaria sobre nada.
+	if transactions < 20 {
+		t.Fatalf("achei só %d transações em app/campaign e app/accounts: o critério do `GestureTx.Do` deixou de "+
+			"casar", transactions)
+	}
+}
+
+// O MESMO, para os comandos da ficha que já são o caso de uso inteiro (ADR 0017): os métodos de
+// `character.Commands` e os ajudantes deles. Os gestos que ainda abrem a transação na rota moram no `Plays`, e
+// entram aqui quando migram, porque migrar é passar a morar no `Commands`.
+func TestNoSheetCommandReadsInsideItsTransaction(t *testing.T) {
+	transactions := readsInsideTransactions(t, isMethodOfCommands, "./app/character")
+	if transactions < 1 {
+		t.Fatalf("achei %d transações nos comandos da ficha: o `decideOnSheet` abre uma, e o critério deixou de "+
+			"casar", transactions)
+	}
+}
+
+// isMethodOfCommands diz se a função é método do tipo `Commands`.
+func isMethodOfCommands(fn *ast.FuncDecl) bool {
+	if fn.Recv == nil || len(fn.Recv.List) != 1 {
+		return false
+	}
+	receiver, ok := fn.Recv.List[0].Type.(*ast.Ident)
+	return ok && receiver.Name == "Commands"
+}
+
+// readsInsideTransactions reprova cada leitura dentro de uma transação aberta nas funções de `patterns` que
+// `measured` escolhe, e devolve quantas transações mediu.
+func readsInsideTransactions(t *testing.T, measured func(*ast.FuncDecl) bool, patterns ...string) int {
+	t.Helper()
 	reads := selectQueries(t)
 	// Da FONTE, e não dos dados de exportação: o `x/tools` deste módulo não lê os do Go da máquina.
 	cfg := &packages.Config{Mode: packages.LoadAllSyntax, Dir: ".."}
-	pkgs, err := packages.Load(cfg, "./app/campaign", "./app/accounts")
+	pkgs, err := packages.Load(cfg, patterns...)
 	if err != nil {
 		t.Fatalf("carregar os pacotes: %v", err)
 	}
@@ -60,7 +94,7 @@ func TestNoCampaignOrAccountCommandReadsInsideItsTransaction(t *testing.T) {
 			}
 			for _, decl := range file.Decls {
 				fn, ok := decl.(*ast.FuncDecl)
-				if !ok || fn.Body == nil {
+				if !ok || fn.Body == nil || !measured(fn) {
 					continue
 				}
 				ast.Inspect(fn.Body, func(n ast.Node) bool {
@@ -80,12 +114,7 @@ func TestNoCampaignOrAccountCommandReadsInsideItsTransaction(t *testing.T) {
 			}
 		}
 	}
-	// O DENOMINADOR: os dois pacotes abrem transação em dezenas de comandos, e um carregamento que não achasse
-	// nenhum passaria sobre nada.
-	if transactions < 20 {
-		t.Fatalf("achei só %d transações em app/campaign e app/accounts: o critério do `GestureTx.Do` deixou de "+
-			"casar", transactions)
-	}
+	return transactions
 }
 
 // transactionBody é o corpo passado a um `journal.GestureTx.Do`, quando `n` é essa chamada.

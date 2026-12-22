@@ -1,6 +1,7 @@
 package sheetui
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"slices"
@@ -8,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"t20engine/app"
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
@@ -120,9 +122,21 @@ type enchantChoice struct {
 	Against []book.ChosenKindOption
 }
 
+// offerEnchantsToTheMaster põe o diálogo de encantos nas folhas dos itens, só para o MESTRE da campanha da ficha
+// (p333): a folha do jogador fica sem o gesto, e o servidor recusa o pedido dele de todo jeito (`enchantsTheItem`).
+func (s Scene) offerEnchantsToTheMaster(
+	ctx context.Context, userID int64, row sqlcgen.Character, sheets []itemSheet, dto sheet.CharacterDTO,
+) error {
+	masters, err := s.reads.MastersTheSheet(ctx, app.Caller{ID: userID}, row)
+	if masters {
+		offerEnchants(sheets, dto)
+	}
+	return err
+}
+
 // offerEnchants dá a cada folha de item que aceita encanto o diálogo do mestre: a tabela da família dele
-// (8-8 para a arma, 8-10 para a armadura e o escudo), com o que o item já carrega ligado. Só a Load do mestre
-// chama isto; a folha do jogador fica sem o gesto.
+// (8-8 para a arma, 8-10 para a armadura e o escudo), com o que o item já carrega ligado. Quem chama é o
+// `offerEnchantsToTheMaster`, só para o mestre.
 //
 // O que o verbete do item específico já traz não se oferece — o pedido leva só o que se acrescenta —, mas
 // pesa no teto e cumpre o pré-requisito, como no `FitsItemEnchants`.
@@ -183,7 +197,11 @@ func firstSentence(description string) string {
 // O tipo escolhido chega num sinal só (`item_enchant_against`), porque um encanto só pede escolha hoje; ele
 // vai para cada encanto do pedido que a pede.
 func enchantsTheItem(s Scene, r *http.Request, row sqlcgen.Character, signals Signals) error {
-	if !s.mastersTheCharacter(r.Context(), row, s.deps.CurrentUserID(r)) {
+	masters, err := s.reads.MastersTheSheet(r.Context(), s.caller(r), row)
+	if err != nil {
+		return err
+	}
+	if !masters {
 		return fmt.Errorf("quem encanta é o mestre da mesa: encanto não se compra, se acha ou se fabrica (p333)")
 	}
 	item, err := s.sheetItem(r, row.ID)

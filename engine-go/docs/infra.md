@@ -129,7 +129,8 @@ transação seguraria a trava de escrita pelo tempo da leitura.
 o `Recorder.Record` recebe o estado sobre o qual o comando decidiu, e recusa
 com `journal.ErrTimelineMoved` se a linha do tempo andou desde a posição que
 ele viu. O comando que decidiu fora da transação refaz e decide de novo
-(`journal.RetryWhenTimelineMoved`; na campanha, pelo `decideOnCampaign`). O
+(`journal.RetryWhenTimelineMoved`; na campanha, pelo `decideOnCampaign`, e na
+ficha, pelo `decideOnSheet`). O
 fato que não depende do que a dona tem se grava pela `RecordWithoutReading`.
 O comando que decide sobre a dona e não grava fato nela — apagar a campanha,
 abrir sessão — confere a posição pelo `Recorder.ConfirmUnmoved` antes de
@@ -267,7 +268,8 @@ são conta (`sheet → números`, com o oráculo como rede); o `engine/` fica fo
   assinatura entra antes de a velha sair, e o evento que ficou na fila da velha
   faz o fluxo redesenhar de novo.
 - **Os pisos, por gateway**: o comando da Mesa publica `SessionChanged` (no
-  `respondGm`), como o da ficha publica `CharacterChanged`; a porta da ficha
+  `respondGm`), como o da ficha publica `CharacterChanged` (a borda
+  `sheetCommand`, ou o próprio comando, no `decideOnSheet`); a porta da ficha
   que a Mesa usa (`sheetVitals`) avisa a ficha gravada DEPOIS do commit
   (`journal.AfterCommit`). Os atos próprios continuam; o piso é o que cobre
   o gesto esquecido.
@@ -294,8 +296,10 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   leitura fora de comando (ver "Dois pools"). A ficha, a sessão, o tabuleiro
   e a campanha o reusam.
   Quem desenha o gesto é o caso de uso, que abre o próprio; a cena só abre
-  na borda o comando da ficha e o da Mesa, um invólucro por pedido que junta
-  num commit os casos de uso que um comando chama (o
+  na borda o comando da ficha (`sheetCommand`) e o da Mesa, um invólucro por
+  pedido que junta num commit os casos de uso que um comando chama, e o gesto
+  da ficha que já é caso de uso passa pelo `sheetUseCase`, que não abre nada
+  nem avisa: o comando abre e avisa (o
   `TestNoPresentationLayerOpensATransaction` reprova qualquer outro). Quem
   abriu faz o commit. Em vários commits, a ação que tropeça no meio deixaria
   a ficha gravada e a fila sem o espelho.
@@ -431,8 +435,12 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   os fatos dos decisores, o retrato, o começo e a migração — passa pelo
   registro, e é por ser o único que a ficha guardada continua sendo a linha
   do tempo. Quem garante que ela é a atual é a transação, que põe um gesto
-  atrás do outro, e a gravação confere a posição que ela viu, para o dia em
-  que a decisão da ficha sair da transação;
+  atrás do outro. O comando que já é caso de uso (`character.Commands`,
+  [ADR 0017](../../adr/0017-comando-na-aplicacao-regra-no-dominio.md)) decide
+  FORA dela, sobre uma `sheet.Decision` — a ficha refeita pelo pool de
+  leitura e os fatos já decididos —, e grava tudo de uma vez pelo
+  `sheet.RecordDecision`, que confere a posição que ela viu; quando a linha
+  do tempo anda, o `decideOnSheet` decide de novo;
   o gesto de dentro desfeito pelo ponto de retorno esvazia o que o gesto
   guardava, e o decisor seguinte refaz a ficha do banco. A gravação que
   cruza um múltiplo do `journal.PortraitEvery` acrescenta o retrato, para

@@ -188,13 +188,16 @@ func classesOf(levelChoices []sqlcgen.CharacterLevelChoice) []ClassDTO {
 //
 //	dto, err := sheet.LoadRebuilt(ctx, q, catalogs, characterID)
 func LoadRebuilt(ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, characterID int64) (CharacterDTO, error) {
-	_, dto, err := rebuiltSheetOf(ctx, q, cat, characterID)
+	_, dto, err := Rebuilt(ctx, q, cat, characterID)
 	return dto, err
 }
 
-// rebuiltSheetOf é a ficha refeita e o agregado montado dela, para o decisor que decide pelo agregado e grava
-// pela mesma ficha refeita (`recordCharacterFacts`).
-func rebuiltSheetOf(
+// Rebuilt é a ficha refeita da linha do tempo e o agregado montado dela, para quem decide pelo agregado e grava
+// pela mesma ficha refeita. O comando a pede antes de abrir a transação, e fora de uma as duas leituras vão pelo
+// pool de leitura.
+//
+//	state, dto, err := sheet.Rebuilt(ctx, gestureTx.Queries(ctx), catalogs, characterID)
+func Rebuilt(
 	ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, characterID int64,
 ) (*CharacterState, CharacterDTO, error) {
 	state, err := sheetRecorder.Load(ctx, q, characterID)

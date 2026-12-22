@@ -31,11 +31,13 @@ func ChangeConditions(ctx context.Context, q *sqlcgen.Queries, characterID int64
 	if len(mark) == 0 && len(unmark) == 0 {
 		return nil
 	}
-	state, err := sheetRecorder.Load(ctx, q, characterID)
-	if err != nil {
-		return err
-	}
-	current, err := state.ActiveConditions()
+	return decideAndRecord(ctx, q, characterID, func(d *Decision) error { return d.ChangeConditions(mark, unmark) })
+}
+
+// ChangeConditions é a mesma regra sobre a decisão do comando: decide os fatos de pôr e tirar, e a forma que a
+// Inconsciente reverte, sem gravar.
+func (d *Decision) ChangeConditions(mark, unmark []string) error {
+	current, err := d.sheet.ActiveConditions()
 	if err != nil {
 		return err
 	}
@@ -56,7 +58,7 @@ func ChangeConditions(ctx context.Context, q *sqlcgen.Queries, characterID int64
 		}
 	}
 	if engine.IsUnconscious(entered) {
-		shape, err := state.WildShapes()
+		shape, err := d.sheet.WildShapes()
 		if err != nil {
 			return err
 		}
@@ -64,5 +66,5 @@ func ChangeConditions(ctx context.Context, q *sqlcgen.Queries, characterID int64
 			facts = append(facts, WildShapeReverted{})
 		}
 	}
-	return recordCharacterFacts(ctx, q, state, facts...)
+	return d.add(facts...)
 }

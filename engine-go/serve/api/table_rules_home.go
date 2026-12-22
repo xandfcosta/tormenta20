@@ -51,11 +51,14 @@ type tableRules struct {
 	// painel da ficha embutida. Ela pede a cena PRONTA em vez de montá-la — ver
 	// o `PlayerSheet`.
 	sheetScene sheetHost
-	// sheetPlays acompanha o adaptador acima: montar a cena da ficha pede os
-	// gestos dela, e o painel embutido só LÊ. Passá-lo zerado seria guardar um
-	// ponteiro nulo esperando o primeiro gesto que alguém chamasse daqui.
-	sheetPlays character.Plays
-	sheetLog   *slog.Logger
+	// sheetPlays, sheetCommands e sheetReads acompanham o adaptador acima: montar a cena da
+	// ficha pede os gestos dela, e o painel embutido só LÊ. Passá-los zerados
+	// seria guardar um ponteiro nulo esperando o primeiro gesto que alguém
+	// chamasse daqui.
+	sheetPlays    character.Plays
+	sheetCommands character.Commands
+	sheetReads    character.Reads
+	sheetLog      *slog.Logger
 }
 
 func (s *Server) tableRules() tableRules {
@@ -64,7 +67,8 @@ func (s *Server) tableRules() tableRules {
 		boards: s.boards, sessions: s.sessions, presence: s.presence,
 		sse: s.sse, bus: s.bus, liveStreamsClosing: s.liveStreamsClosing, revision: func() string { return s.revision },
 		campaign: s.campaignRules(), sheet: s.sheetRules(),
-		sheetScene: s.sheetHost(), sheetPlays: s.characterPlays(), sheetLog: s.log,
-		rollDie: s.rollDie,
+		sheetScene: s.sheetHost(), sheetPlays: s.characterPlays(), sheetCommands: s.characterCommands(), sheetReads: s.characterReads(),
+		sheetLog: s.log,
+		rollDie:  s.rollDie,
 	}
 }

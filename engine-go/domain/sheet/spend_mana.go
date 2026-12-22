@@ -45,13 +45,29 @@ func SpendManaKeepingReceipt(
 	ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs,
 	row sqlcgen.Character, amount int,
 ) (Pools, PoolReceipt, error) {
-	effects, err := activeEffectsOf(ctx, q, row.ID)
+	dto, err := LoadRebuilt(ctx, q, cat, row.ID)
 	if err != nil {
-		return Pools{}, PoolReceipt{}, fmt.Errorf("ler as poças de PM da ficha %d: %w", row.ID, err)
+		return Pools{}, PoolReceipt{}, fmt.Errorf("carregar a ficha %d para cobrar PM: %w", row.ID, err)
+	}
+	var pools Pools
+	var receipt PoolReceipt
+	err = decideAndRecord(ctx, q, row.ID, func(d *Decision) (err error) {
+		pools, receipt, err = d.SpendMana(&dto, amount)
+		return err
+	})
+	return pools, receipt, err
+}
+
+// SpendMana é o gasto sobre a decisão do comando: decide o poço e a poça drenada, sem gravar, e deixa o `dto` em
+// dia com as duas. A poça que sobra volta no `TempMp` do poço.
+func (d *Decision) SpendMana(dto *CharacterDTO, amount int) (Pools, PoolReceipt, error) {
+	effects, err := d.sheet.ActiveEffects()
+	if err != nil {
+		return Pools{}, PoolReceipt{}, fmt.Errorf("ler as poças de PM da ficha %d: %w", dto.ID, err)
 	}
 	var plan SpendPlan
 	var receipt PoolReceipt
-	pools, err := ApplyToPools(ctx, q, cat, row, func(pools Pools) (Pools, error) {
+	pools, err := d.ApplyToPools(dto, func(pools Pools) (Pools, error) {
 		if amount <= 0 {
 			return pools, nil
 		}
@@ -61,10 +77,17 @@ func SpendManaKeepingReceipt(
 		return pools, nil
 	})
 	if err != nil {
-		return pools, receipt, fmt.Errorf("cobrar %d PM da ficha %d: %w", amount, row.ID, err)
+		return pools, receipt, fmt.Errorf("cobrar %d PM da ficha %d: %w", amount, dto.ID, err)
 	}
 	pools.TempMp = int64(plan.TempMpRemaining)
-	return pools, receipt, WriteDrain(ctx, q, row.ID, plan.Updates, plan.DeleteIDs)
+	if err := d.drain(plan.Updates, plan.DeleteIDs); err != nil {
+		return pools, receipt, err
+	}
+	// O AGREGADO EM MÃOS FICA EM DIA: quem decidiu por aqui continua usando o
+	// `dto` depois, e uma poça drenada que o `dto` ainda mostra cheia é a
+	// segunda verdade que este funil existe para não ter.
+	dto.ActiveEffects = effectsAfterDrain(dto.ActiveEffects, plan.Updates, plan.DeleteIDs)
+	return pools, receipt, nil
 }
 
 // SpendLoadedMana é o MESMO funil para quem já tem o agregado na mão.
@@ -78,26 +101,10 @@ func SpendLoadedMana(
 	if amount <= 0 {
 		return nil
 	}
-	effects, err := activeEffectsOf(ctx, q, dto.ID)
-	if err != nil {
-		return fmt.Errorf("ler as poças de PM da ficha %d: %w", dto.ID, err)
-	}
-	var plan SpendPlan
-	if _, err := ApplyToLoadedPools(ctx, q, dto, func(pools Pools) (Pools, error) {
-		plan = PlanSpend(ParseTempMpPools(effects), int(pools.MpCurrent), amount)
-		pools.MpCurrent = int64(plan.MpCurrent)
-		return pools, nil
-	}); err != nil {
-		return fmt.Errorf("cobrar %d PM da ficha %d: %w", amount, dto.ID, err)
-	}
-	if err := WriteDrain(ctx, q, dto.ID, plan.Updates, plan.DeleteIDs); err != nil {
+	return decideAndRecord(ctx, q, dto.ID, func(d *Decision) error {
+		_, _, err := d.SpendMana(dto, amount)
 		return err
-	}
-	// O AGREGADO EM MÃOS FICA EM DIA: quem chamou por aqui continua usando o
-	// `dto` depois, e uma poça drenada que o `dto` ainda mostra cheia é a
-	// segunda verdade que este funil existe para não ter.
-	dto.ActiveEffects = effectsAfterDrain(dto.ActiveEffects, plan.Updates, plan.DeleteIDs)
-	return nil
+	})
 }
 
 // DrainTempHpAndHit roda a ordem do livro — os poços temporários primeiro, o
@@ -109,7 +116,17 @@ func SpendLoadedMana(
 func DrainTempHpAndHit(
 	ctx context.Context, q *sqlcgen.Queries, characterID int64, hpCurrent int64, amount int,
 ) (DamagePlan, error) {
-	effects, err := activeEffectsOf(ctx, q, characterID)
+	var plan DamagePlan
+	err := decideAndRecord(ctx, q, characterID, func(d *Decision) (err error) {
+		plan, err = d.DrainTempHpAndHit(hpCurrent, amount)
+		return err
+	})
+	return plan, err
+}
+
+// DrainTempHpAndHit é a mesma ordem sobre a decisão do comando: decide as drenagens, sem gravar.
+func (d *Decision) DrainTempHpAndHit(hpCurrent int64, amount int) (DamagePlan, error) {
+	effects, err := d.sheet.ActiveEffects()
 	if err != nil {
 		return DamagePlan{}, err
 	}
@@ -117,7 +134,7 @@ func DrainTempHpAndHit(
 	// O LAÇO DE ESCREVER É DO DOMÍNIO: o dano de PV e o gasto de PM produzem o
 	// mesmo par de listas, e uma segunda cópia dele divergiria no dia em que
 	// uma das duas ganhasse um passo.
-	return plan, WriteDrain(ctx, q, characterID, plan.Updates, plan.DeleteIDs)
+	return plan, d.drain(plan.Updates, plan.DeleteIDs)
 }
 
 // WriteDrain grava o que um plano fez com as poças — as reescritas e as que esvaziaram — com o fato delas
@@ -132,11 +149,19 @@ func WriteDrain(
 	if len(updates) == 0 && len(deleteIDs) == 0 {
 		return nil
 	}
+	return decideAndRecord(ctx, q, characterID, func(d *Decision) error { return d.drain(updates, deleteIDs) })
+}
+
+// drain é o fato do `WriteDrain` sobre a decisão do comando.
+func (d *Decision) drain(updates []EffectModifierWrite, deleteIDs []int64) error {
+	if len(updates) == 0 && len(deleteIDs) == 0 {
+		return nil
+	}
 	drained := TempPoolsDrained{Emptied: deleteIDs}
 	for _, u := range updates {
 		drained.Rewritten = append(drained.Rewritten, RewrittenPool{EffectID: u.EffectID, Modifiers: StoredModifiersJSON(u.Modifiers)})
 	}
-	return recordOnTheCommandSheet(ctx, q, characterID, drained)
+	return d.add(drained)
 }
 
 // effectsAfterDrain devolve a lista de efeitos do agregado como ela ficou.

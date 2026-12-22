@@ -79,23 +79,57 @@ func ApplyToPools(
 func ApplyToLoadedPools(
 	ctx context.Context, q *sqlcgen.Queries, dto *CharacterDTO, rule PoolRule,
 ) (Pools, error) {
-	state, err := sheetRecorder.Load(ctx, q, dto.ID)
+	var after Pools
+	// A regra roda AQUI, e não pelo `Decision.ApplyToPools`: a regra antiga ainda grava no meio (a poça de PV que
+	// paga o dano é um fato gravado antes do PV), e passá-la pelo funil da decisão poria, no grafo de chamadas, a
+	// gravação dentro de toda decisão de comando, que decide fora da transação.
+	err := decideAndRecord(ctx, q, dto.ID, func(d *Decision) (err error) {
+		before, err := d.poolsOf(dto)
+		if err != nil {
+			return err
+		}
+		ruled, err := rule(before)
+		if err != nil {
+			after = before
+			return err
+		}
+		after, err = d.settlePools(dto, before, ruled)
+		return err
+	})
+	return after, err
+}
+
+// ApplyToPools é o funil sobre a decisão do comando: deriva os poços do agregado `dto`, deixa a regra do gesto
+// decidir o atual e decide o dano e as condições que ele pede, sem gravar. O `dto` segue o que ficou.
+//
+//	pools, err := decision.ApplyToPools(&dto, func(p sheet.Pools) (sheet.Pools, error) { p.HpCurrent -= 3; return p, nil })
+func (d *Decision) ApplyToPools(dto *CharacterDTO, rule PoolRule) (Pools, error) {
+	before, err := d.poolsOf(dto)
 	if err != nil {
 		return Pools{}, err
-	}
-	nonLethal, err := state.nonLethal()
-	if err != nil {
-		return Pools{}, err
-	}
-	before := Pools{
-		HpMax: dto.HpMax, HpCurrent: dto.HpCurrent,
-		MpMax: dto.MpMax, MpCurrent: dto.MpCurrent,
-		TempMp: int64(dto.TempMp()), NonLethal: nonLethal,
 	}
 	after, err := rule(before)
 	if err != nil {
 		return before, err
 	}
+	return d.settlePools(dto, before, after)
+}
+
+// poolsOf são os poços como estão antes da regra do gesto.
+func (d *Decision) poolsOf(dto *CharacterDTO) (Pools, error) {
+	nonLethal, err := d.sheet.nonLethal()
+	if err != nil {
+		return Pools{}, err
+	}
+	return Pools{
+		HpMax: dto.HpMax, HpCurrent: dto.HpCurrent,
+		MpMax: dto.MpMax, MpCurrent: dto.MpCurrent,
+		TempMp: int64(dto.TempMp()), NonLethal: nonLethal,
+	}, nil
+}
+
+// settlePools prende o que a regra decidiu e decide o dano e as condições que ele pede.
+func (d *Decision) settlePools(dto *CharacterDTO, before, after Pools) (Pools, error) {
 	// O máximo da regra é descartado sem aviso de propósito: a alternativa seria
 	// recusar quem devolvesse um máximo diferente, e isso convidaria o gesto a
 	// tentar. O poço é do catálogo, ponto.
@@ -109,22 +143,20 @@ func ApplyToLoadedPools(
 	after.NonLethal = nonLethalAfter(before, after)
 	dto.HpMax, dto.HpCurrent = after.HpMax, after.HpCurrent
 	dto.MpMax, dto.MpCurrent = after.MpMax, after.MpCurrent
-	if err := savePools(ctx, q, dto.ID, nonLethal, after); err != nil {
+	if err := d.savePools(before.NonLethal, after); err != nil {
 		return after, err
 	}
-	return after, followTheHitPoints(ctx, q, dto, before.HpCurrent, after.HpCurrent, after.NonLethal)
+	return after, d.followTheHitPoints(dto, before.HpCurrent, after.HpCurrent, after.NonLethal)
 }
 
 // followTheHitPoints liga e desliga as condições que a mudança de PV pede
 // (p236): cair liga Inconsciente e Sangrando, curar estabiliza, chegar a 1
-// acorda. QUAIS é decisão do `engine.DyingConditionChange`; aqui só se grava.
+// acorda. QUAIS é decisão do `engine.DyingConditionChange`; aqui só se decide o fato.
 //
 // Ela mora NO FUNIL porque ele é o único caminho de escrita de vital (o
 // `TestEveryVitalWriteGoesThroughTheFunnel` o prende): pancada do mestre, poção,
 // descanso e conjuração passam todos aqui, e nenhum escapa das condições.
-func followTheHitPoints(
-	ctx context.Context, q *sqlcgen.Queries, dto *CharacterDTO, before, after, nonLethal int64,
-) error {
+func (d *Decision) followTheHitPoints(dto *CharacterDTO, before, after, nonLethal int64) error {
 	add, drop := engine.DyingConditionChangeWith(before, after, dto.HpMax, nonLethal)
 	if len(add) == 0 && len(drop) == 0 {
 		return nil
@@ -146,8 +178,8 @@ func followTheHitPoints(
 	if len(mark) == 0 && len(unmark) == 0 {
 		return nil
 	}
-	if err := ChangeConditions(ctx, q, dto.ID, mark, unmark); err != nil {
-		return fmt.Errorf("gravar as condições que o PV pede: %w", err)
+	if err := d.ChangeConditions(mark, unmark); err != nil {
+		return fmt.Errorf("decidir as condições que o PV pede: %w", err)
 	}
 	next := slices.DeleteFunc(slices.Clone(current), func(c string) bool { return slices.Contains(unmark, c) })
 	next = append(next, mark...)
@@ -166,29 +198,41 @@ func followTheHitPoints(
 //
 // @example sheet.FollowMaximumChange(ctx, q, dto, projected) // o anel saiu: o PV foi de 5 a -5
 func FollowMaximumChange(ctx context.Context, q *sqlcgen.Queries, dto, projected CharacterDTO) error {
-	if dto.Ruleset == nil {
-		return nil
-	}
-	character, err := EngineCharacterFrom(projected)
-	if err != nil {
+	// O máximo que não se move é quase sempre, e aí a ficha nem se refaz.
+	if _, moved, err := maximumAfter(dto, projected); err != nil || !moved {
 		return err
 	}
-	maxAfter := int64(dto.Ruleset.VitalsForCharacter(character).PvMax)
-	if maxAfter == dto.HpMax {
-		return nil
-	}
-	state, err := sheetRecorder.Load(ctx, q, dto.ID)
-	if err != nil {
+	return decideAndRecord(ctx, q, dto.ID, func(d *Decision) error { return d.FollowMaximumChange(dto, projected) })
+}
+
+// FollowMaximumChange é a mesma regra sobre a decisão do comando: `dto` é a ficha de antes e `projected` a ficha
+// depois do gesto que a decisão já decidiu.
+func (d *Decision) FollowMaximumChange(dto, projected CharacterDTO) error {
+	maxAfter, moved, err := maximumAfter(dto, projected)
+	if err != nil || !moved {
 		return err
 	}
-	nonLethal, err := state.nonLethal()
+	nonLethal, err := d.sheet.nonLethal()
 	if err != nil {
 		return err
 	}
 	before := dto.HpCurrent
 	dto.HpCurrent = WithinHitPoints(before+maxAfter-dto.HpMax, maxAfter)
 	dto.HpMax = maxAfter
-	return followTheHitPoints(ctx, q, &dto, before, dto.HpCurrent, nonLethal)
+	return d.followTheHitPoints(&dto, before, dto.HpCurrent, nonLethal)
+}
+
+// maximumAfter é o máximo de PV da ficha `projected`, e se ele difere do da ficha de antes.
+func maximumAfter(dto, projected CharacterDTO) (int64, bool, error) {
+	if dto.Ruleset == nil {
+		return 0, false, nil
+	}
+	character, err := EngineCharacterFrom(projected)
+	if err != nil {
+		return 0, false, err
+	}
+	maxAfter := int64(dto.Ruleset.VitalsForCharacter(character).PvMax)
+	return maxAfter, maxAfter != dto.HpMax, nil
 }
 
 // Aqui moravam o `RefreshPools` e o `FillPools`, e os dois viraram NADA.
@@ -256,7 +300,7 @@ func WithinHitPoints(value, ceiling int64) int64 {
 // 00015, e sem o carimbo uma pancada do mestre deixaria de acender a versão: o
 // jogador ficaria com o PV de antes na tela, sem erro em lugar nenhum (ALE-355).
 // Hoje ele vem do envelope do fato, que a projeção de todo fato da ficha grava.
-func savePools(ctx context.Context, q *sqlcgen.Queries, id, nonLethalBefore int64, p Pools) error {
+func (d *Decision) savePools(nonLethalBefore int64, p Pools) error {
 	// O dano pode passar do máximo — é o PV negativo —, e o funil já prendeu o
 	// atual ao limiar; preso de novo aqui, contra zero, ele voltaria a mentir.
 	set := DamageSet{
@@ -264,20 +308,16 @@ func savePools(ctx context.Context, q *sqlcgen.Queries, id, nonLethalBefore int6
 		MpSpent:   WithinPool(p.MpMax-p.MpCurrent, p.MpMax),
 		NonLethal: max(p.NonLethal, 0),
 	}
-	// O dano se lê AQUI, depois da regra, e não junto da parcela não letal de antes: a regra pode ter gravado
-	// fato no meio (a poça que paga primeiro esvazia com o fato dela), e a ficha do gesto já o seguiu.
-	state, err := sheetRecorder.Load(ctx, q, id)
-	if err != nil {
-		return err
-	}
-	saved, err := state.damage()
+	// O dano se lê AQUI, depois da regra, e não junto da parcela não letal de antes: a regra pode ter decidido
+	// fato no meio (a poça que paga primeiro esvazia com o fato dela), e a ficha da decisão já o seguiu.
+	saved, err := d.sheet.damage()
 	if err != nil {
 		return err
 	}
 	if saved.Hpdamage == set.HpDamage && saved.Mpspent == set.MpSpent && nonLethalBefore == set.NonLethal {
 		return nil
 	}
-	return recordCharacterFacts(ctx, q, state, set)
+	return d.add(set)
 }
 
 // nonLethalAfter resolve a parcela não letal depois do gesto.

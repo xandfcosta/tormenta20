@@ -8,6 +8,9 @@ import (
 // Plays são os GESTOS de um personagem que já existe: conjurar, beber uma dose,
 // subir uma classe de nível e ligar um efeito.
 //
+// Eles ainda gravam dentro da transação que a rota abre, e migram família a
+// família para o `Commands`, onde cada gesto é o caso de uso inteiro (ADR 0017).
+//
 // Cada um deles faz a mesma sequência, e é ela que define a camada: pergunta a
 // DECISÃO à regra — do `domain/sheet` ou do catálogo do livro —, GRAVA, e
 // devolve o que mudou. A cena recebe o resultado e redesenha; ela não sabe em

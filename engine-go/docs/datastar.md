@@ -139,7 +139,7 @@ VISITADOS, para mudar de pacote não encolher a varredura.
 O Datastar não aplica remendo de resposta de erro: `http.Error(w, msg, 400)`
 deixa a tela como estava, com uma linha no console. **Numa cena, a recusa é
 CONTEÚDO**: 200 com a cena redesenhada e a frase num `role="alert"`
-(`sheetCommand` + `sheetui.View.Refusal`), e **os testes afirmam a FRASE**
+(`sheetGesture`, a borda de todo gesto da ficha, + `sheetui.View.Refusal`), e **os testes afirmam a FRASE**
 (`sceneRefusal`). A API JSON segue com os status dela.
 
 **O EXTREMO é o 404**: o handler nunca roda. Endereço montado em metades
@@ -199,8 +199,11 @@ data-on-signal-patch="… @get('/personagens/13?tab=' + $sheet_tab + '&embutida=
 - **O interesse é por PERSONAGEM, não por sessão**: a ficha pode estar em duas
   mesas, e o `session.Store` obrigaria quem PUBLICA a saber em quais. Quem não
   tem ficha na mesa não pede interesse.
-- **Quem publica é o GATEWAY** (`characterChanged`), não cada comando: a linha
-  esquecida seria uma ficha que não atualiza só naquele gesto.
+- **Quem publica é UM lugar por caminho** (`characterChanged`): a borda
+  `sheetCommand`, para os gestos que ainda passam por ela, e o
+  `decideOnSheet`, para o comando que é o caso de uso inteiro. A linha
+  escrita em cada gesto seria uma ficha que não atualiza só naquele que a
+  esqueceu.
 - **O servidor NÃO sabe a aba** (o stream abriu antes do clique): o clique
   escreve `$sheet_tab`, e o repedido a concatena.
 
@@ -324,7 +327,7 @@ rota usa, porque permissão pendurada aprova o próximo nome igual.
 `/personagens/{id}/vitais/{qual}/{passo}`, `/nivel/{classe}/{passo}` e
 `/poderes/classe/{classe}/{escolha}/{valor}` ficam no caminho de propósito. A
 razão NÃO é "botões disputariam um sinal" (cada um escreve o seu literal no
-`payload`). **É o REDESENHO**: o `sheetCommand` lê os sinais UMA vez e os
+`payload`). **É o REDESENHO**: a borda da ficha (`sheetGesture`) lê os sinais UMA vez e os
 entrega ao `s.Load(…)` que redesenha a cena (buscas, filtros, aumentos,
 construtor de item); um `payload` `{step: -1}` os substituiria, e a tela
 voltaria sem o filtro em uso. Coordenada vem do ponteiro; passo é literal que o

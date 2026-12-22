@@ -89,6 +89,18 @@ func (s *RowState) Apply(change RowChange) error {
 	return nil
 }
 
+// Clone é uma cópia do estado que muda sem mexer neste: o comando decide sobre ela, aplicando o que já decidiu, e a
+// ficha refeita que a gravação confere fica como foi refeita.
+//
+//	working := state.Clone()
+func (s *RowState) Clone() RowState {
+	rows := make(map[string]map[string]string, len(s.Rows))
+	for table, byKey := range s.Rows {
+		rows[table] = maps.Clone(byKey)
+	}
+	return RowState{Rows: rows}
+}
+
 // Snapshot é o estado inteiro como linhas, na forma canônica em que ele as guarda, em ordem de tabela e de chave:
 // o mesmo estado dá sempre o mesmo retrato.
 func (s *RowState) Snapshot() []Row {

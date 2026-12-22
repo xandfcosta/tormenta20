@@ -2,8 +2,10 @@ package sheet
 
 import (
 	"context"
+	"fmt"
 	"slices"
 
+	"t20engine/domain/engine"
 	"t20engine/infra/db"
 	"t20engine/infra/db/sqlcgen"
 )
@@ -92,13 +94,42 @@ func AttributesOf(row sqlcgen.Character) AttributesSet {
 		Intelligence: row.Intelligence, Wisdom: row.Wisdom, Charisma: row.Charisma}
 }
 
-// SetAttributes grava os atributos `attrs` da ficha, quando diferem dos da ficha refeita.
-func SetAttributes(ctx context.Context, q *sqlcgen.Queries, characterID int64, attrs AttributesSet) error {
-	state, row, err := characterRowOf(ctx, q, characterID)
+// AttributesOfSheet são os atributos do agregado, para quem muda um deles.
+//
+//	attrs := sheet.AttributesOfSheet(dto)
+//	err := attrs.Set("constitution", 3)
+func AttributesOfSheet(dto CharacterDTO) AttributesSet {
+	return AttributesSet{Strength: dto.Strength, Dexterity: dto.Dexterity, Constitution: dto.Constitution,
+		Intelligence: dto.Intelligence, Wisdom: dto.Wisdom, Charisma: dto.Charisma}
+}
+
+// Set muda o atributo `key`, pela chave do livro (`engine.AttributeKeys`), e recusa a chave que não é uma das seis.
+func (a *AttributesSet) Set(key string, value int64) error {
+	fields := map[string]*int64{
+		"strength": &a.Strength, "dexterity": &a.Dexterity, "constitution": &a.Constitution,
+		"intelligence": &a.Intelligence, "wisdom": &a.Wisdom, "charisma": &a.Charisma,
+	}
+	field, known := fields[key]
+	if !known {
+		return fmt.Errorf("atributo %q não existe: são os seis do livro (%v)", key, engine.AttributeKeys)
+	}
+	*field = value
+	return nil
+}
+
+// Spread põe os atributos no agregado `dto`, para medir o que a mudança faz antes de decidi-la.
+func (a AttributesSet) Spread(dto *CharacterDTO) {
+	dto.Strength, dto.Dexterity, dto.Constitution = a.Strength, a.Dexterity, a.Constitution
+	dto.Intelligence, dto.Wisdom, dto.Charisma = a.Intelligence, a.Wisdom, a.Charisma
+}
+
+// SetAttributes decide os atributos `attrs` da ficha, quando diferem dos da ficha refeita.
+func (d *Decision) SetAttributes(attrs AttributesSet) error {
+	row, err := d.sheet.character()
 	if err != nil || attrs == AttributesOf(row) {
 		return err
 	}
-	return recordCharacterFacts(ctx, q, state, attrs)
+	return d.add(attrs)
 }
 
 // SetTibar grava o dinheiro `tibar` da ficha, quando difere do da ficha refeita.
