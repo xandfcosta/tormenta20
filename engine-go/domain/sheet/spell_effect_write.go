@@ -74,18 +74,19 @@ func SpellEffectApplied(
 	return applied, nil
 }
 
-// ApplySpellEffect é o efeito da magia sobre a decisão do comando, sem gravar. A linha nova ganha um id da decisão.
-func (d *Decision) ApplySpellEffect(spellID string, w SpellEffectWrite) error {
+// ApplySpellEffect é o efeito da magia sobre a decisão do comando, sem gravar, e devolve o id da linha: o da que já
+// existia, ou o id da decisão da nova (`RecordedID` dá o da tabela).
+func (d *Decision) ApplySpellEffect(spellID string, w SpellEffectWrite) (int64, error) {
 	effects, err := d.sheet.ActiveEffects()
 	if err != nil {
-		return err
+		return 0, err
 	}
 	applied, err := SpellEffectApplied(effects, spellID, w)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	if applied.Effect.ID == 0 {
 		applied.Effect.ID, applied.Effect.CreatedAt = d.newID(), dbvalue.NowISO()
 	}
-	return d.add(applied)
+	return applied.Effect.ID, d.add(applied)
 }

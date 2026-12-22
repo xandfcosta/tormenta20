@@ -24,7 +24,8 @@ func toggleBookCondition(s Scene, r *http.Request, row sqlcgen.Character, _ Sign
 // applySpellBuff aplica o bônus de uma magia, na duração que a linha do escolhedor trouxe no endereço (vazia é a
 // do verbete). Quem recusa a duração que a magia não tem é o caso de uso: o endereço se escreve à mão.
 func applySpellBuff(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	return s.commands.ApplySpellBuff(r.Context(), s.caller(r), row.ID, chi.URLParam(r, "magia"), r.URL.Query().Get("duracao"))
+	_, err := s.commands.ApplySpellBuff(r.Context(), s.caller(r), row.ID, chi.URLParam(r, "magia"), r.URL.Query().Get("duracao"))
+	return err
 }
 
 // endAppliedEffect encerra um efeito em curso.

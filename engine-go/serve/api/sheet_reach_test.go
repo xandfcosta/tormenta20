@@ -45,8 +45,11 @@ func TestEverySheetCommandRefusesWhoDoesNotReachTheSheet(t *testing.T) {
 		},
 		"ToggleTraining": func() error { return commands.ToggleTraining(ctx, them, sheetID, "Luta") },
 		"SwapAttribute":  func() error { return commands.SwapAttribute(ctx, them, sheetID, "Luta", "dexterity") },
-		"AddCraft":       func() error { return commands.AddCraft(ctx, them, sheetID, "Ferreiro", "intelligence") },
-		"RemoveCraft":    func() error { return commands.RemoveCraft(ctx, them, sheetID, "Ferreiro") },
+		"AddCraft": func() error {
+			_, err := commands.AddCraft(ctx, them, sheetID, "Ferreiro", "intelligence")
+			return err
+		},
+		"RemoveCraft": func() error { return commands.RemoveCraft(ctx, them, sheetID, "Ferreiro") },
 		"ToggleProficiency": func() error {
 			return commands.ToggleProficiency(ctx, them, sheetID, "armas-de-fogo")
 		},
@@ -54,14 +57,23 @@ func TestEverySheetCommandRefusesWhoDoesNotReachTheSheet(t *testing.T) {
 		"ChangeLevel":                 func() error { return commands.ChangeLevel(ctx, them, sheetID, "Guerreiro", 1) },
 		"EnterClass":                  func() error { return commands.EnterClass(ctx, them, sheetID, "Bárbaro") },
 		"ToggleBookCondition":         func() error { return commands.ToggleBookCondition(ctx, them, sheetID, "abalado") },
-		"ApplySpellBuff":              func() error { return commands.ApplySpellBuff(ctx, them, sheetID, "velocidade", "") },
-		"EndAppliedEffect":            func() error { return commands.EndAppliedEffect(ctx, them, sheetID, 1) },
-		"EndStance":                   func() error { return commands.EndStance(ctx, them, sheetID, "furia") },
-		"Declare":                     func() error { return commands.Declare(ctx, them, sheetID, engine.WildAgileBothFlag) },
-		"EndDeclaration":              func() error { return commands.EndDeclaration(ctx, them, sheetID, "estilo-de-duas-armas") },
-		"LeaveWildShape":              func() error { return commands.LeaveWildShape(ctx, them, sheetID) },
-		"ToggleSituational":           func() error { return commands.ToggleSituational(ctx, them, sheetID, "x", 0) },
-		"SetSituationalDegrees":       func() error { return commands.SetSituationalDegrees(ctx, them, sheetID, "x", 0) },
+		"ApplySpellBuff": func() error {
+			_, err := commands.ApplySpellBuff(ctx, them, sheetID, "velocidade", "")
+			return err
+		},
+		"EndAppliedEffect":      func() error { return commands.EndAppliedEffect(ctx, them, sheetID, 1) },
+		"EndStance":             func() error { return commands.EndStance(ctx, them, sheetID, "furia") },
+		"Declare":               func() error { return commands.Declare(ctx, them, sheetID, engine.WildAgileBothFlag) },
+		"EndDeclaration":        func() error { return commands.EndDeclaration(ctx, them, sheetID, "estilo-de-duas-armas") },
+		"LeaveWildShape":        func() error { return commands.LeaveWildShape(ctx, them, sheetID) },
+		"ToggleSituational":     func() error { return commands.ToggleSituational(ctx, them, sheetID, "x", 0) },
+		"SetSituationalDegrees": func() error { return commands.SetSituationalDegrees(ctx, them, sheetID, "x", 0) },
+		"LearnSpell": func() error {
+			_, err := commands.LearnSpell(ctx, them, sheetID, "luz")
+			return err
+		},
+		"ForgetSpell":     func() error { return commands.ForgetSpell(ctx, them, sheetID, "luz") },
+		"ToggleMemorized": func() error { return commands.ToggleMemorized(ctx, them, sheetID, "luz") },
 	}
 
 	caller := reflect.TypeOf(app.Caller{})

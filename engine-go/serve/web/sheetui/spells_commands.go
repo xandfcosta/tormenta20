@@ -11,30 +11,25 @@ import (
 	"t20engine/infra/db/sqlcgen"
 )
 
-// OS COMANDOS DA ABA MAGIAS.
+// OS GESTOS DA ABA MAGIAS.
 //
-// Nenhum deles decide nem grava: as quatro regras do grimório são do
-// `character.Plays` (ALE-350). O que mora aqui é de onde sai cada valor — a
-// magia vem do caminho, e os aprimoramentos vêm dos sinais do diálogo.
+// Nenhum deles decide nem grava. Aprender, esquecer e memorizar são casos de
+// uso do `character.Commands`, pelo `sheetUseCase`; o Conjurar ainda passa pelo
+// `character.Plays`, porque cruza a vez da mesa. O que mora aqui é de onde sai
+// cada valor — a magia vem do caminho, e os aprimoramentos vêm dos sinais do
+// diálogo.
 
 func learnSpell(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	dto, err := s.deps.LoadRebuilt(r.Context(), row)
-	if err != nil {
-		return err
-	}
-	return s.plays.LearnSpell(r.Context(), dto, chi.URLParam(r, "magia"))
+	_, err := s.commands.LearnSpell(r.Context(), s.caller(r), row.ID, chi.URLParam(r, "magia"))
+	return err
 }
 
 func forgetSpell(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	return s.plays.ForgetSpell(r.Context(), row.ID, chi.URLParam(r, "magia"))
+	return s.commands.ForgetSpell(r.Context(), s.caller(r), row.ID, chi.URLParam(r, "magia"))
 }
 
 func toggleMemorized(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	dto, err := s.deps.LoadRebuilt(r.Context(), row)
-	if err != nil {
-		return err
-	}
-	return s.plays.ToggleMemorized(r.Context(), dto, chi.URLParam(r, "magia"))
+	return s.commands.ToggleMemorized(r.Context(), s.caller(r), row.ID, chi.URLParam(r, "magia"))
 }
 
 // castSpellFromSheet conjura, cobrando o PM.

@@ -32,17 +32,20 @@ func (cmds Commands) ToggleBookCondition(ctx context.Context, who app.Caller, ch
 //
 // A DURAÇÃO é a escolhida entre as que o bônus pode ter (`sheet.BuffDurations`): a do verbete, quando vem vazia, ou
 // a que o aprimoramento deu à conjuração, como a Velocidade de cena. Quem aplica não sustenta nada — a manutenção e
-// o limite de uma sustentada são de quem conjurou —, e por isso aqui não há recusa da segunda sustentada.
+// o limite de uma sustentada são de quem conjurou —, e por isso aqui não há recusa da segunda sustentada. Devolve
+// o id da linha do efeito, a nova ou a que o Aplicar reescreveu (ADR 0016).
 //
-//	err := commands.ApplySpellBuff(ctx, who, 7, "velocidade", "cena")
-func (cmds Commands) ApplySpellBuff(ctx context.Context, who app.Caller, characterID int64, spellID, duration string) error {
+//	effectID, err := commands.ApplySpellBuff(ctx, who, 7, "velocidade", "cena")
+func (cmds Commands) ApplySpellBuff(
+	ctx context.Context, who app.Caller, characterID int64, spellID, duration string,
+) (int64, error) {
 	spell, known := book.SpellByID(spellID)
 	if !known || spell.Buff == nil {
-		return fmt.Errorf("a magia %q não deixa efeito para aplicar", spellID)
+		return 0, fmt.Errorf("a magia %q não deixa efeito para aplicar", spellID)
 	}
 	durations, err := sheet.BuffDurations(spell)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	scope := durations[0]
 	if duration != "" {
@@ -52,16 +55,24 @@ func (cmds Commands) ApplySpellBuff(ctx context.Context, who app.Caller, charact
 			for _, d := range durations {
 				labels = append(labels, engine.DurationLabel(d))
 			}
-			return fmt.Errorf("%s não dura %q: o bônus dela dura %s", spell.Name, duration, strings.Join(labels, " ou "))
+			return 0, fmt.Errorf("%s não dura %q: o bônus dela dura %s", spell.Name, duration, strings.Join(labels, " ou "))
 		}
 		scope = asked.Stored()
 	}
-	return cmds.decideOnSheet(ctx, who, characterID, "aplicar "+spell.Name,
-		func(decision *sheet.Decision, _ *sheet.CharacterDTO) error {
-			return decision.ApplySpellEffect(spellID, sheet.SpellEffectWrite{
+	var decided *sheet.Decision
+	var applied int64
+	err = cmds.decideOnSheet(ctx, who, characterID, "aplicar "+spell.Name,
+		func(decision *sheet.Decision, _ *sheet.CharacterDTO) (err error) {
+			decided = decision
+			applied, err = decision.ApplySpellEffect(spellID, sheet.SpellEffectWrite{
 				Scope: scope, Modifiers: engine.ModifiersFromBook(spell.Buff.Modifiers),
 			})
+			return err
 		})
+	if err != nil {
+		return 0, err
+	}
+	return decided.RecordedID(applied), nil
 }
 
 // EndAppliedEffect encerra um efeito em curso. O id vem do endereço, e o efeito que não é desta ficha é recusado

@@ -91,9 +91,9 @@ func Routes(r chi.Router, s Scene) {
 	// a semântica é "ligue com estes degraus", que é o que o seletor diz.
 	r.Post("/personagens/{id}/efeitos/situacao/degraus", s.sheetUseCase(setSituationalDegrees))
 	// AS MAGIAS.
-	r.Post("/personagens/{id}/magias/aprende/{magia}", s.sheetCommand(learnSpell))
-	r.Post("/personagens/{id}/magias/esquece/{magia}", s.sheetCommand(forgetSpell))
-	r.Post("/personagens/{id}/magias/memoriza/{magia}", s.sheetCommand(toggleMemorized))
+	r.Post("/personagens/{id}/magias/aprende/{magia}", s.sheetUseCase(learnSpell))
+	r.Post("/personagens/{id}/magias/esquece/{magia}", s.sheetUseCase(forgetSpell))
+	r.Post("/personagens/{id}/magias/memoriza/{magia}", s.sheetUseCase(toggleMemorized))
 	r.Post("/personagens/{id}/magias/conjura/{magia}", s.sheetCommand(castSpellFromSheet))
 	// A MOCHILA.
 	r.Post("/personagens/{id}/itens/{item}/guarda", s.sheetCommand(stowItem))

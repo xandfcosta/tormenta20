@@ -31,8 +31,10 @@ type rowMinter interface {
 }
 
 // withMintedIDs troca os ids da decisão nos fatos pelos da tabela, cunhados em sequência por tabela, na ordem em
-// que a decisão os deu.
-func withMintedIDs(ctx context.Context, characterID int64, facts []characterFact) ([]characterFact, error) {
+// que a decisão os deu, e devolve também qual id real cada id da decisão ganhou.
+func withMintedIDs(
+	ctx context.Context, characterID int64, facts []characterFact,
+) ([]characterFact, map[int64]int64, error) {
 	given := map[string]map[int64]bool{}
 	for _, fact := range facts {
 		minter, carries := fact.(rowMinter)
@@ -50,13 +52,13 @@ func withMintedIDs(ctx context.Context, characterID int64, facts []characterFact
 		})
 	}
 	if len(given) == 0 {
-		return facts, nil
+		return facts, nil, nil
 	}
 	toReal := map[int64]int64{}
 	for _, table := range slices.Sorted(maps.Keys(given)) {
 		next, err := nextSheetID(ctx, table, fmt.Sprintf("cunhar as linhas novas de %s na ficha %d", table, characterID))
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		for i, id := range slices.Sorted(maps.Keys(given[table])) {
 			toReal[id] = next + int64(i)
@@ -74,7 +76,7 @@ func withMintedIDs(ctx context.Context, characterID int64, facts []characterFact
 			})
 		}
 	}
-	return minted, nil
+	return minted, toReal, nil
 }
 
 const levelChoicesTable = "character_level_choices"
@@ -97,6 +99,11 @@ func mintedLevelIDs(ids []int64, mint func(string, int64) int64) []int64 {
 
 func (f EffectApplied) withIDs(mint func(string, int64) int64) characterFact {
 	f.Effect.ID = mint("active_effects", f.Effect.ID)
+	return f
+}
+
+func (f SpellLearned) withIDs(mint func(string, int64) int64) characterFact {
+	f.SpellID = mint("character_spells", f.SpellID)
 	return f
 }
 
