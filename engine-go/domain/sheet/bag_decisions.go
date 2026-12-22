@@ -168,11 +168,11 @@ func RefusesPastTheDouble(dto CharacterDTO, added float64) error {
 	if dto.Ruleset == nil {
 		return nil
 	}
-	ec, err := EngineCharacterFrom(dto)
+	computed, err := Compute(dto)
 	if err != nil {
 		return nil
 	}
-	load := dto.Ruleset.ComputeSheet(ec, ToStringSet(dto.Conditionals)).Load
+	load := computed.Load
 	if load.FitsAdding(added) {
 		return nil
 	}
@@ -205,7 +205,7 @@ func (d *Decision) withItemSettled(change characterFact) error {
 	if err != nil {
 		return err
 	}
-	if HasExpertiseChoice(before.PowerChoices) || HasRaceAbilityPicks(before.RaceAttributeChoices, before.SecondaryRaceChoices) {
+	if namesExpertises(before) {
 		if err := ChosenExpertisesFit(after); err != nil {
 			return err
 		}
@@ -213,8 +213,8 @@ func (d *Decision) withItemSettled(change characterFact) error {
 	return d.FollowMaximumChange(before, after)
 }
 
-// EquipPlaces são os lugares do livro: os três do corpo e a pata da Membros Extras (p137). O vazio guarda.
-var EquipPlaces = []string{"vested", "wielded", "wielded2", engine.LegSlot}
+// equipPlaces são os lugares do livro: os três do corpo e a pata da Membros Extras (p137). O vazio guarda.
+var equipPlaces = []string{"vested", "wielded", "wielded2", engine.LegSlot}
 
 // EquipItem põe o item num lugar do corpo, e o vazio o guarda na mochila.
 //
@@ -229,7 +229,7 @@ func (d *Decision) EquipItem(itemID int64, place string) error {
 	if place == "" {
 		return d.withItemSettled(ItemEquipped{ItemID: itemID})
 	}
-	if !contains(EquipPlaces, place) {
+	if !contains(equipPlaces, place) {
 		return fmt.Errorf("%q não é um lugar de equipar", place)
 	}
 	dto, err := d.Sheet()

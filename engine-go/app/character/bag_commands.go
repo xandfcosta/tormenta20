@@ -53,7 +53,7 @@ func (cmds Commands) RemoveItem(ctx context.Context, who app.Caller, characterID
 		func(d *sheet.Decision, _ *sheet.CharacterDTO) error { return d.RemoveItem(itemID) })
 }
 
-// EquipItem põe o item num lugar do corpo (`sheet.EquipPlaces`), e o vazio o guarda na mochila.
+// EquipItem põe o item num lugar do corpo ou na pata, e o vazio o guarda na mochila.
 //
 //	err := cmds.EquipItem(ctx, who, 7, 40, "wielded")
 func (cmds Commands) EquipItem(ctx context.Context, who app.Caller, characterID, itemID int64, place string) error {
