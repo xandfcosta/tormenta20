@@ -306,7 +306,7 @@ func (c CharacterDTO) TempMp() int {
 func (d *Decision) TouchTempPool(target, handmadeID string, step int) error {
 	effects, err := d.sheet.ActiveEffects()
 	if err != nil {
-		return fmt.Errorf("ler as poças da ficha %d: %w", d.CharacterID(), err)
+		return fmt.Errorf("ler as poças da ficha %d: %w", d.decidedOn.ID, err)
 	}
 	pools := ParseTempPools(target, effects)
 	if step < 0 {

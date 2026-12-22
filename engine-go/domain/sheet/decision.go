@@ -36,9 +36,6 @@ func DecideOn(state *CharacterState) *Decision {
 	return &Decision{decidedOn: state, sheet: working}
 }
 
-// CharacterID é a ficha sobre a qual a decisão decide.
-func (d *Decision) CharacterID() int64 { return d.decidedOn.ID }
-
 // add acrescenta os fatos decididos, e a cópia da ficha os segue para o próximo passo decidir sobre ela.
 func (d *Decision) add(facts ...characterFact) error {
 	now := dbvalue.NowISO()
