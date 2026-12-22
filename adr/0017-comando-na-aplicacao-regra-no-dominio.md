@@ -68,7 +68,10 @@ sessão.
 
   Cada família de rotas da ficha migra numa fatia. Quando a última migrar, o
   registro sai do `domain/` e o guarda de "domínio sem banco" passa a valer para
-  ele inteiro.
+  ele inteiro, AO PÉ DA LETRA, como o do `domain/board`: nenhum pacote do
+  domínio importa o `sqlcgen` nem o `infra/`. As linhas do banco que o
+  `domain/sheet` usa como dado viram tipos do domínio, e a projeção dos fatos
+  (`db.RowChange`) sai dele.
 
 ## Caminhos não tomados
 
