@@ -51,14 +51,14 @@ func withMintedIDs(ctx context.Context, characterID int64, facts []characterFact
 	if len(provisional) == 0 {
 		return facts, nil
 	}
-	real := map[int64]int64{}
+	toReal := map[int64]int64{}
 	for _, table := range slices.Sorted(maps.Keys(provisional)) {
 		next, err := nextSheetID(ctx, table, fmt.Sprintf("cunhar as linhas novas de %s na ficha %d", table, characterID))
 		if err != nil {
 			return nil, err
 		}
 		for i, id := range slices.Sorted(maps.Keys(provisional[table])) {
-			real[id] = next + int64(i)
+			toReal[id] = next + int64(i)
 		}
 	}
 	minted := make([]characterFact, len(facts))
@@ -66,7 +66,7 @@ func withMintedIDs(ctx context.Context, characterID int64, facts []characterFact
 		minted[i] = fact
 		if minter, carries := fact.(rowMinter); carries {
 			minted[i] = minter.withIDs(func(_ string, id int64) int64 {
-				if to, found := real[id]; found {
+				if to, found := toReal[id]; found {
 					return to
 				}
 				return id
