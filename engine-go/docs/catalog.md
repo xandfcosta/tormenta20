@@ -154,7 +154,7 @@ dela.
 Sintoma: a tela tranca e o servidor não. Progressão de círculo (`Spellcasting`
 em `transcript.Classes`), melhoria/material × item (`book.Item.TakesImprovements`, no comando
 da ficha e na entrega do mestre), o item que só o mestre entrega (`book.Item.MasterOnly`, recusado no
-`character.Plays.AddCatalogItem`), o teto de quatro melhorias (`book.FitsImprovementCount`) e limite de texto da campanha (`domain/campaign/rules.go`) moram no
+`sheet.Decision.AddCatalogItem`), o teto de quatro melhorias (`book.FitsImprovementCount`) e limite de texto da campanha (`domain/campaign/rules.go`) moram no
 servidor; o filtro da tela é só conveniência.
 
 ### O rascunho e a cópia

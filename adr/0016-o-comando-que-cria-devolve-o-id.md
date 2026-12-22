@@ -36,8 +36,6 @@ melhoria da mesa devolvem o id **e** as fichas carimbadas.
 - **Onde o código ainda não segue:**
   - sentar à mesa (`campaign.Commands.Seat`) cria a cópia do personagem e não
     devolve o id dela;
-  - os itens da ficha (`AddCatalogItem`, `AddCustomItem`) não devolvem o id do
-    item;
   - a mesa e o tabuleiro (`AddToken`, `AddInitiativeEntry`, `OpenExtendedTest`,
     entre outros) devolvem o estado inteiro, e o novo se acha dentro dele.
 
