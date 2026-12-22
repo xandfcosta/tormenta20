@@ -80,8 +80,20 @@ func ApplyToLoadedPools(
 	ctx context.Context, q *sqlcgen.Queries, dto *CharacterDTO, rule PoolRule,
 ) (Pools, error) {
 	var after Pools
+	// A regra roda AQUI, e não pelo `Decision.ApplyToPools`: a regra antiga ainda grava no meio (a poça de PV que
+	// paga o dano é um fato gravado antes do PV), e passá-la pelo funil da decisão poria, no grafo de chamadas, a
+	// gravação dentro de toda decisão de comando, que decide fora da transação.
 	err := decideAndRecord(ctx, q, dto.ID, func(d *Decision) (err error) {
-		after, err = d.ApplyToPools(dto, rule)
+		before, err := d.poolsOf(dto)
+		if err != nil {
+			return err
+		}
+		ruled, err := rule(before)
+		if err != nil {
+			after = before
+			return err
+		}
+		after, err = d.settlePools(dto, before, ruled)
 		return err
 	})
 	return after, err
@@ -92,19 +104,32 @@ func ApplyToLoadedPools(
 //
 //	pools, err := decision.ApplyToPools(&dto, func(p sheet.Pools) (sheet.Pools, error) { p.HpCurrent -= 3; return p, nil })
 func (d *Decision) ApplyToPools(dto *CharacterDTO, rule PoolRule) (Pools, error) {
-	nonLethal, err := d.sheet.nonLethal()
+	before, err := d.poolsOf(dto)
 	if err != nil {
 		return Pools{}, err
-	}
-	before := Pools{
-		HpMax: dto.HpMax, HpCurrent: dto.HpCurrent,
-		MpMax: dto.MpMax, MpCurrent: dto.MpCurrent,
-		TempMp: int64(dto.TempMp()), NonLethal: nonLethal,
 	}
 	after, err := rule(before)
 	if err != nil {
 		return before, err
 	}
+	return d.settlePools(dto, before, after)
+}
+
+// poolsOf são os poços como estão antes da regra do gesto.
+func (d *Decision) poolsOf(dto *CharacterDTO) (Pools, error) {
+	nonLethal, err := d.sheet.nonLethal()
+	if err != nil {
+		return Pools{}, err
+	}
+	return Pools{
+		HpMax: dto.HpMax, HpCurrent: dto.HpCurrent,
+		MpMax: dto.MpMax, MpCurrent: dto.MpCurrent,
+		TempMp: int64(dto.TempMp()), NonLethal: nonLethal,
+	}, nil
+}
+
+// settlePools prende o que a regra decidiu e decide o dano e as condições que ele pede.
+func (d *Decision) settlePools(dto *CharacterDTO, before, after Pools) (Pools, error) {
 	// O máximo da regra é descartado sem aviso de propósito: a alternativa seria
 	// recusar quem devolvesse um máximo diferente, e isso convidaria o gesto a
 	// tentar. O poço é do catálogo, ponto.
@@ -118,7 +143,7 @@ func (d *Decision) ApplyToPools(dto *CharacterDTO, rule PoolRule) (Pools, error)
 	after.NonLethal = nonLethalAfter(before, after)
 	dto.HpMax, dto.HpCurrent = after.HpMax, after.HpCurrent
 	dto.MpMax, dto.MpCurrent = after.MpMax, after.MpCurrent
-	if err := d.savePools(nonLethal, after); err != nil {
+	if err := d.savePools(before.NonLethal, after); err != nil {
 		return after, err
 	}
 	return after, d.followTheHitPoints(dto, before.HpCurrent, after.HpCurrent, after.NonLethal)
