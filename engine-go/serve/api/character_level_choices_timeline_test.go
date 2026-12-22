@@ -38,13 +38,13 @@ func TestTheLevelChoicesChangeWithTheGestureFactAndThePlacement(t *testing.T) {
 	done("subir o guerreiro", commands.ChangeLevel(asPlayer, player, id, "Guerreiro", +1))
 	done("descer o guerreiro", commands.ChangeLevel(asPlayer, player, id, "Guerreiro", -1))
 	done("tirar o guerreiro", commands.ChangeLevel(asPlayer, player, id, "Guerreiro", -1))
-	// A linha nova nasce na decisão com um id provisório, e a gravação o troca pelo da tabela. O provisório que
-	// chegasse ao banco não quebraria nada de imediato: o próximo id cunhado seria o dele mais um, e todo id dali em
-	// diante pareceria provisório.
-	if provisional := countRows(t, f.s, fmt.Sprintf(
+	// A linha nova nasce com um id da decisão, e a gravação o troca pelo da tabela. O id da decisão que chegasse ao
+	// banco não quebraria nada de imediato: o próximo id cunhado seria o dele mais um, e todo id dali em diante
+	// pareceria dado pela decisão.
+	if leaked := countRows(t, f.s, fmt.Sprintf(
 		"SELECT COUNT(*) FROM character_level_choices WHERE characterId = %d AND id >= %d", id, int64(1)<<50,
-	)); provisional > 0 {
-		t.Errorf("%d escolhas de nível foram gravadas com o id provisório da decisão", provisional)
+	)); leaked > 0 {
+		t.Errorf("%d escolhas de nível foram gravadas com o id da decisão, e não o da tabela", leaked)
 	}
 
 	kinds := characterTimelineReplaysToTheStoredSheet(t, f, func(int64, string) {})

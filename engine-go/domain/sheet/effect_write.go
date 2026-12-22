@@ -63,8 +63,8 @@ func applyEffect(
 	}, nil
 }
 
-// ApplyEffect é o mesmo efeito sobre a decisão do comando, sem gravar. O efeito novo ganha da decisão um id
-// provisório, e a gravação (`RecordDecision`) o troca pelo da tabela, que só se cunha dentro da transação.
+// ApplyEffect é o mesmo efeito sobre a decisão do comando, sem gravar. O efeito novo ganha um id da decisão, e a
+// gravação (`RecordDecision`) o troca pelo da tabela, que só se cunha dentro da transação.
 func (d *Decision) ApplyEffect(line EffectLine) error {
 	applied, err := appliedEffect(d.sheet, line, true)
 	if err != nil {

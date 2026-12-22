@@ -29,7 +29,7 @@ type Decision struct {
 	// campaign é o que a ficha lê da campanha, para remontar o agregado da cópia (`Sheet`). A decisão aberta sem
 	// ele — a dos gravadores antigos, que não recebem o catálogo — não remonta.
 	campaign *sheetCampaign
-	// minted é quantos ids provisórios a decisão já deu (`newID`).
+	// minted é quantos ids da decisão ela já deu (`newID`).
 	minted int64
 }
 
@@ -80,10 +80,10 @@ func (d *Decision) Sheet() (CharacterDTO, error) {
 	return assembledWith(rows, *d.campaign)
 }
 
-// newID é o id provisório da linha nova que a decisão cria; a gravação o troca pelo de verdade (`withMintedIDs`).
+// newID é o id da decisão para a linha nova que ela cria; a gravação o troca pelo da tabela (`withMintedIDs`).
 func (d *Decision) newID() int64 {
 	d.minted++
-	return provisionalBase + d.minted - 1
+	return decisionIDBase + d.minted - 1
 }
 
 // add acrescenta os fatos decididos, e a cópia da ficha os segue para o próximo passo decidir sobre ela.

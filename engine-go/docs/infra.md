@@ -444,8 +444,8 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   agregado da ficha como os passos anteriores a deixaram — as escolhas de
   nível sobre o nível novo — o remonta da cópia (`Decision.Sheet`), com o
   que a campanha diz lido uma vez ao abrir a decisão (`DecideOnSheet`). A
-  linha nova ganha na decisão um id PROVISÓRIO, para o passo seguinte a
-  achar, e a gravação o troca pelo da tabela em todo fato que o cita;
+  linha nova ganha um **id da decisão**, para o passo seguinte a achar, e
+  a gravação o troca pelo da tabela em todo fato que o cita;
   o gesto de dentro desfeito pelo ponto de retorno esvazia o que o gesto
   guardava, e o decisor seguinte refaz a ficha do banco. A gravação que
   cruza um múltiplo do `journal.PortraitEvery` acrescenta o retrato, para

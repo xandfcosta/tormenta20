@@ -57,7 +57,7 @@ sessão.
 - A regra se testa sem banco, e a mesma regra serve à ficha, à Mesa e ao
   descanso.
 - O id que nasce de uma decisão se cunha na gravação, que é onde há transação
-  (ADR 0016). Até lá, a decisão dá à linha nova um id provisório, para o passo
+  (ADR 0016). Até lá, a linha nova leva um id da decisão, para o passo
   seguinte a achar na cópia, e a gravação o troca pelo da tabela.
 - **Onde o código ainda não segue:**
   - as rotas da ficha que passam pelo `sheetCommand`, e a Mesa pelo
