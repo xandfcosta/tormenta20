@@ -86,7 +86,7 @@ func (s Scene) handleTableImprovementSave(w http.ResponseWriter, r *http.Request
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	stamped, err := s.commands.SaveTableImprovement(r.Context(), who, id, draft.toSave())
+	_, stamped, err := s.commands.SaveTableImprovement(r.Context(), who, id, draft.toSave())
 	var refusal campaign.TableRuleRefusal
 	if errors.As(err, &refusal) {
 		s.patchImprovementEditor(w, r, id, draft, nil, refusal.Reason)

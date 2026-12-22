@@ -65,50 +65,61 @@ func (reads Reads) TableRules(ctx context.Context, campaignID int64) ([]StoredTa
 	return out, nil
 }
 
-// SaveTableRule grava a regra nova, que nasce desligada, ou reescreve a que existe. Reescrita, ela muda a conta
-// das fichas da mesa, e o mesmo commit as carimba; devolve as carimbadas para quem chama avisá-las. A trava, o
-// rascunho torto e a regra que sumiu recusam antes da transação, que só grava (ADR 0014).
-func (cmds Commands) SaveTableRule(ctx context.Context, who app.Caller, campaignID int64, draft TableRuleDraft) ([]int64, error) {
-	var sheets []int64
-	err := cmds.decideOnCampaign(ctx, who, campaignID, func(campaign *CampaignState) (err error) {
-		sheets, err = cmds.saveTableRule(ctx, campaign, draft)
+// SaveTableRule grava a regra nova, que nasce desligada, ou reescreve a que existe, e devolve o id dela: o que a
+// criação acabou de dar à regra nova, ou o do rascunho reescrito (ADR 0016). Reescrita, ela muda a conta das
+// fichas da mesa, e o mesmo commit as carimba; devolve também as carimbadas, para quem chama avisá-las. A trava,
+// o rascunho torto e a regra que sumiu recusam antes da transação, que só grava (ADR 0014).
+func (cmds Commands) SaveTableRule(
+	ctx context.Context, who app.Caller, campaignID int64, draft TableRuleDraft,
+) (ruleID string, stamped []int64, err error) {
+	err = cmds.decideOnCampaign(ctx, who, campaignID, func(campaign *CampaignState) (err error) {
+		ruleID, stamped, err = cmds.saveTableRule(ctx, campaign, draft)
 		return err
 	})
-	return sheets, err
+	return ruleID, stamped, err
 }
 
 // saveTableRule é a decisão do `SaveTableRule` sobre a campanha refeita, e a gravação dela.
-func (cmds Commands) saveTableRule(ctx context.Context, campaign *CampaignState, draft TableRuleDraft) ([]int64, error) {
+func (cmds Commands) saveTableRule(
+	ctx context.Context, campaign *CampaignState, draft TableRuleDraft,
+) (string, []int64, error) {
 	if err := book.TableRuleProblem(draft.Name, draft.When, draft.Effect); err != nil {
-		return nil, TableRuleRefusal{Reason: err.Error()}
+		return "", nil, TableRuleRefusal{Reason: err.Error()}
 	}
 	if draft.CharacterID != nil {
 		if err := campaign.characterSitsAt(*draft.CharacterID); err != nil {
-			return nil, err
+			return "", nil, err
 		}
 	}
 	conditions, err := json.Marshal(draft.When)
 	if err != nil {
-		return nil, fmt.Errorf("escrever as condições da regra: %w", err)
+		return "", nil, fmt.Errorf("escrever as condições da regra: %w", err)
 	}
 	effect, err := json.Marshal(draft.Effect)
 	if err != nil {
-		return nil, fmt.Errorf("escrever o efeito da regra: %w", err)
+		return "", nil, fmt.Errorf("escrever o efeito da regra: %w", err)
 	}
 	ruleChanged := events.TableRuleChanged{CampaignID: campaign.ID}
 	// A regra nova nasce desligada, e não muda ficha nenhuma.
 	if draft.ID == "" {
-		return nil, cmds.recordAndStamp(ctx, "gravar a regra da mesa", campaign, nil, ruleChanged, TableRuleAdded{
-			ID: newTableRuleID(), Name: draft.Name, CharacterID: draft.CharacterID, Conditions: conditions,
-			Effect: effect,
-		})
+		id := newTableRuleID()
+		if err := cmds.recordAndStamp(ctx, "gravar a regra da mesa", campaign, nil, ruleChanged, TableRuleAdded{
+			ID: id, Name: draft.Name, CharacterID: draft.CharacterID, Conditions: conditions, Effect: effect,
+		}); err != nil {
+			return "", nil, err
+		}
+		return id, nil, nil
 	}
 	if _, err := campaign.storedRule(draft.ID); err != nil {
-		return nil, err
+		return "", nil, err
 	}
-	return cmds.changeTableRule(ctx, "gravar a regra da mesa", campaign, TableRuleRewritten{
+	sheets, err := cmds.changeTableRule(ctx, "gravar a regra da mesa", campaign, TableRuleRewritten{
 		ID: draft.ID, Name: draft.Name, CharacterID: draft.CharacterID, Conditions: conditions, Effect: effect,
 	})
+	if err != nil {
+		return "", nil, err
+	}
+	return draft.ID, sheets, nil
 }
 
 // FlipTableRule liga a regra desligada, e desliga a ligada, e carimba as fichas da mesa no mesmo commit; devolve

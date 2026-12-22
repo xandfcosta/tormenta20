@@ -46,22 +46,15 @@ func inviteOf(t *testing.T, s *Server, campaignID int64) string {
 // de estar sentada à mesa. Devolve o id que o comando deu à regra.
 func seedTableRule(t *testing.T, s *Server, campaignID int64, characterID *int64, name, conditions, effect string) string {
 	t.Helper()
-	ctx := context.Background()
 	when, then, err := engine.ParseTableRule(conditions, effect)
 	if err != nil {
 		t.Fatalf("a regra %q do caso não se lê: %v", name, err)
 	}
-	gm := masterOf(t, s, campaignID)
-	if _, err := s.campaignCommands().SaveTableRule(ctx, gm, campaignID, campaign.TableRuleDraft{
-		Name: name, CharacterID: characterID, When: when, Effect: then,
-	}); err != nil {
+	id, _, err := s.campaignCommands().SaveTableRule(context.Background(), masterOf(t, s, campaignID), campaignID,
+		campaign.TableRuleDraft{Name: name, CharacterID: characterID, When: when, Effect: then})
+	if err != nil {
 		t.Fatalf("gravar a regra %q: %v", name, err)
 	}
-	rules, err := s.campaignReads().TableRules(ctx, campaignID)
-	if err != nil || len(rules) == 0 {
-		t.Fatalf("ler a regra %q que acabou de nascer: %d regras, %v", name, len(rules), err)
-	}
-	id := rules[len(rules)-1].ID
 	flipsTableRule(t, s, campaignID, id)
 	return id
 }
@@ -91,7 +84,7 @@ func rewritesTableRule(t *testing.T, s *Server, campaignID int64, id string, cha
 		ID: id, Name: stored.Name, CharacterID: stored.CharacterID, When: stored.When, Effect: stored.Effect,
 	}
 	change(&draft)
-	if _, err := s.campaignCommands().SaveTableRule(ctx, masterOf(t, s, campaignID), campaignID, draft); err != nil {
+	if _, _, err := s.campaignCommands().SaveTableRule(ctx, masterOf(t, s, campaignID), campaignID, draft); err != nil {
 		t.Fatalf("reescrever a regra %q: %v", id, err)
 	}
 }
@@ -142,36 +135,16 @@ func seedTableImprovement(
 	t *testing.T, s *Server, campaignID int64, characterID *int64, name, family, effect string,
 ) string {
 	t.Helper()
-	ctx := context.Background()
 	then, err := engine.ParseRuleEffect(effect)
 	if err != nil {
 		t.Fatalf("o efeito da melhoria %q do caso não se lê: %v", name, err)
 	}
-	before := tableImprovementIDs(t, s, campaignID)
-	if _, err := s.campaignCommands().SaveTableImprovement(ctx, masterOf(t, s, campaignID), campaignID,
-		campaign.TableImprovementDraft{Name: name, CharacterID: characterID, Family: family, Effect: then}); err != nil {
+	id, _, err := s.campaignCommands().SaveTableImprovement(context.Background(), masterOf(t, s, campaignID),
+		campaignID, campaign.TableImprovementDraft{Name: name, CharacterID: characterID, Family: family, Effect: then})
+	if err != nil {
 		t.Fatalf("gravar a melhoria %q: %v", name, err)
 	}
-	for _, id := range tableImprovementIDs(t, s, campaignID) {
-		if !slices.Contains(before, id) {
-			return id
-		}
-	}
-	t.Fatalf("a melhoria %q não nasceu na campanha %d", name, campaignID)
-	return ""
-}
-
-func tableImprovementIDs(t *testing.T, s *Server, campaignID int64) []string {
-	t.Helper()
-	stored, err := s.campaignReads().TableImprovements(context.Background(), campaignID)
-	if err != nil {
-		t.Fatalf("ler as melhorias da campanha %d: %v", campaignID, err)
-	}
-	ids := make([]string, len(stored))
-	for i, improvement := range stored {
-		ids[i] = improvement.ID
-	}
-	return ids
+	return id
 }
 
 // rewritesTableImprovement reescreve a melhoria pelo editor do mestre: `change` mexe no rascunho que a melhoria
@@ -192,7 +165,7 @@ func rewritesTableImprovement(
 	draft := campaign.TableImprovementDraft{ID: id, Name: stored[i].Name, CharacterID: stored[i].CharacterID,
 		Family: stored[i].Family, Effect: stored[i].Effect}
 	change(&draft)
-	if _, err := s.campaignCommands().SaveTableImprovement(ctx, masterOf(t, s, campaignID), campaignID, draft); err != nil {
+	if _, _, err := s.campaignCommands().SaveTableImprovement(ctx, masterOf(t, s, campaignID), campaignID, draft); err != nil {
 		t.Fatalf("reescrever a melhoria %q: %v", id, err)
 	}
 }

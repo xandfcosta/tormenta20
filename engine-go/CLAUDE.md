@@ -73,8 +73,8 @@ lista. **Entrada nova numa lista de permitidos é decisão, argumentada na linha
 **Entra aqui o comando INTEIRO — quem pode, o que decide, o que grava.** Repasse
 de uma linha não vira caso de uso por mudar de pasta.
 
-**O padrão de comando, leitura e fato é dos ADRs**, e código novo segue os
-quatro:
+**O padrão de comando, leitura e fato é dos ADRs**, e código novo segue
+todos:
 
 - o comando roda numa transação, é tudo-ou-nada e publica o evento depois do
   commit ([0002](../adr/0002-comando-numa-transacao-publica-evento-depois-do-commit.md));
@@ -83,7 +83,9 @@ quatro:
 - o estado do jogo se projeta dos fatos, e o comando decide sobre a linha do
   tempo refeita ([0004](../adr/0004-o-estado-do-jogo-se-projeta-dos-fatos.md));
 - comando e leitura moram em dois tipos por assunto, com a forma de nome de
-  cada peça ([0005](../adr/0005-nomes-de-comando-leitura-fato-e-evento.md)).
+  cada peça ([0005](../adr/0005-nomes-de-comando-leitura-fato-e-evento.md));
+- o comando que cria devolve o id do que criou
+  ([0016](../adr/0016-o-comando-que-cria-devolve-o-id.md)).
 
 - **O `domain/board` tem ZERO toques de persistência** (o `boundary_test.go`
   proíbe o `sqlcgen`); quem carrega, chama a regra e grava é o `app/boards`.

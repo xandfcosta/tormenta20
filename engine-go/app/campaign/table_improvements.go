@@ -74,61 +74,61 @@ func (reads Reads) TableImprovementUses(ctx context.Context, campaignID int64) (
 	return uses, nil
 }
 
-// SaveTableImprovement grava a melhoria nova, ou reescreve a que existe. Reescrita, ela muda a conta dos itens
-// que a usam, e o mesmo commit carimba as fichas da mesa; devolve as carimbadas, para quem chama avisá-las. A
+// SaveTableImprovement grava a melhoria nova, ou reescreve a que existe, e devolve o id dela: o que a criação
+// acabou de dar à melhoria nova, ou o do rascunho reescrito (ADR 0016). Reescrita, ela muda a conta dos itens que
+// a usam, e o mesmo commit carimba as fichas da mesa; devolve também as carimbadas, para quem chama avisá-las. A
 // trava, o rascunho torto e a melhoria que sumiu recusam antes da transação, que só grava (ADR 0014).
 func (cmds Commands) SaveTableImprovement(
 	ctx context.Context, who app.Caller, campaignID int64, draft TableImprovementDraft,
-) ([]int64, error) {
-	var sheets []int64
-	err := cmds.decideOnCampaign(ctx, who, campaignID, func(campaign *CampaignState) (err error) {
-		sheets, err = cmds.saveTableImprovement(ctx, campaign, draft)
+) (improvementID string, stamped []int64, err error) {
+	err = cmds.decideOnCampaign(ctx, who, campaignID, func(campaign *CampaignState) (err error) {
+		improvementID, stamped, err = cmds.saveTableImprovement(ctx, campaign, draft)
 		return err
 	})
-	return sheets, err
+	return improvementID, stamped, err
 }
 
 // saveTableImprovement é a decisão do `SaveTableImprovement` sobre a campanha refeita, e a gravação dela.
 func (cmds Commands) saveTableImprovement(
 	ctx context.Context, campaign *CampaignState, draft TableImprovementDraft,
-) ([]int64, error) {
+) (string, []int64, error) {
 	if err := book.TableImprovementProblem(draft.Name, draft.Family, draft.Effect); err != nil {
-		return nil, TableRuleRefusal{Reason: err.Error()}
+		return "", nil, TableRuleRefusal{Reason: err.Error()}
 	}
 	if draft.CharacterID != nil {
 		if err := campaign.characterSitsAt(*draft.CharacterID); err != nil {
-			return nil, err
+			return "", nil, err
 		}
 	}
 	effect, err := json.Marshal(draft.Effect)
 	if err != nil {
-		return nil, fmt.Errorf("escrever o efeito da melhoria %q: %w", draft.Name, err)
+		return "", nil, fmt.Errorf("escrever o efeito da melhoria %q: %w", draft.Name, err)
 	}
 	changed := events.TableImprovementChanged{CampaignID: campaign.ID}
 	// A melhoria nova não está em item nenhum, e não muda ficha nenhuma.
 	if draft.ID == "" {
+		id := engine.TableImprovementPrefix + strconv.FormatInt(time.Now().UnixNano(), 36)
 		if err := cmds.recordAndStamp(ctx, "gravar a melhoria da mesa", campaign, nil, changed, TableImprovementAdded{
-			ID: engine.TableImprovementPrefix + strconv.FormatInt(time.Now().UnixNano(), 36), Name: draft.Name,
-			CharacterID: draft.CharacterID, Family: draft.Family, Effect: effect,
+			ID: id, Name: draft.Name, CharacterID: draft.CharacterID, Family: draft.Family, Effect: effect,
 		}); err != nil {
-			return nil, fmt.Errorf("gravar a melhoria %q: %w", draft.Name, err)
+			return "", nil, fmt.Errorf("gravar a melhoria %q: %w", draft.Name, err)
 		}
-		return nil, nil
+		return id, nil, nil
 	}
 	if err := campaign.improvementExists(draft.ID); err != nil {
-		return nil, err
+		return "", nil, err
 	}
 	sheets, err := cmds.tableSheets(ctx, campaign.ID)
 	if err != nil {
-		return nil, err
+		return "", nil, err
 	}
 	if err := cmds.recordAndStamp(ctx, "gravar a melhoria da mesa", campaign, sheets, changed,
 		TableImprovementRewritten{
 			ID: draft.ID, Name: draft.Name, CharacterID: draft.CharacterID, Family: draft.Family, Effect: effect,
 		}); err != nil {
-		return nil, err
+		return "", nil, err
 	}
-	return sheets, nil
+	return draft.ID, sheets, nil
 }
 
 // improvementExists recusa a melhoria que não está na campanha REFEITA: ela foi apagada em outra aba depois que

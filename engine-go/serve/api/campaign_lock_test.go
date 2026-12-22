@@ -100,7 +100,7 @@ func TestEveryCampaignCommandGoesThroughTheCampaignLock(t *testing.T) {
 			return e
 		},
 		"SaveTableImprovement": func() error {
-			_, e := commands.SaveTableImprovement(ctx, them, foreign, campaign.TableImprovementDraft{Name: "Intrusa"})
+			_, _, e := commands.SaveTableImprovement(ctx, them, foreign, campaign.TableImprovementDraft{Name: "Intrusa"})
 			return e
 		},
 		"RemoveTableImprovement": func() error {
@@ -108,7 +108,7 @@ func TestEveryCampaignCommandGoesThroughTheCampaignLock(t *testing.T) {
 			return e
 		},
 		"SaveTableRule": func() error {
-			_, e := commands.SaveTableRule(ctx, them, foreign, campaign.TableRuleDraft{Name: "Intrusa"})
+			_, _, e := commands.SaveTableRule(ctx, them, foreign, campaign.TableRuleDraft{Name: "Intrusa"})
 			return e
 		},
 		"FlipTableRule": func() error {
