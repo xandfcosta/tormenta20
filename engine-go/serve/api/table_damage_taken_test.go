@@ -65,7 +65,7 @@ func TestTheGMReadsHowTheDamageHitsTheKliren(t *testing.T) {
 func TestTheBlastBandTellsTheGMTheFireGolemIsImmune(t *testing.T) {
 	f, barbaro, _ := barbarianOnTurn(t)
 	sword := itemSemeia(t, f, barbaro, "espada-longa", "Espada longa", "wielded")
-	if err := f.s.characterPlays().EnchantItem(context.Background(), sword, []string{"encanto-flamejante"}, nil); err != nil {
+	if err := enchantAsMaster(t, f, sword, []string{"encanto-flamejante"}, nil); err != nil {
 		t.Fatalf("encantar a espada: %v", err)
 	}
 	golem := seedCharacter(t, f.s, f.gm, "Fornalha")

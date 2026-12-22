@@ -26,9 +26,7 @@ func TestTheCausticGestureAddsAcidDiceToTheBearersAttacks(t *testing.T) {
 	f, id := fighterFixture(t)
 	itemSemeia(t, f, id, "espada-longa", "Espada longa", "wielded")
 	armor := itemSemeia(t, f, id, "armadura-couro", "Armadura de couro", "vested")
-	if err := f.s.characterPlays().EnchantItem(
-		context.Background(), armor, []string{"encanto-caustica"}, nil,
-	); err != nil {
+	if err := enchantAsMaster(t, f, armor, []string{"encanto-caustica"}, nil); err != nil {
 		t.Fatalf("encantar a armadura: %v", err)
 	}
 

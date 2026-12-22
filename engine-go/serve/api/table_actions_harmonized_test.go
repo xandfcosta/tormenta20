@@ -1,7 +1,6 @@
 package api
 
 import (
-	"context"
 	"fmt"
 	"html"
 	"regexp"
@@ -129,7 +128,7 @@ func TestTheHarmonizedWeaponOffersItsOwnEnchantSpend(t *testing.T) {
 	if strings.Contains(itemSheetSearching(t, f, sword, ""), harmonizedAbilityPath(sword, "encanto-")) {
 		t.Error("a espada sem encanto oferece o gasto de um encanto")
 	}
-	if err := f.s.characterPlays().EnchantItem(context.Background(), sword, []string{"encanto-tumular"}, nil); err != nil {
+	if err := enchantAsMaster(t, f, sword, []string{"encanto-tumular"}, nil); err != nil {
 		t.Fatalf("encantar a espada: %v", err)
 	}
 	sheet := itemSheetSearching(t, f, sword, "")

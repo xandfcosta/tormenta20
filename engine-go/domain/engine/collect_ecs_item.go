@@ -132,8 +132,8 @@ func (r *Ruleset) classifyWornItem(w *ecs.World, e ecs.Entity, it CharacterItem,
 // o verbete que só a mesa dele conhece, e o `catalogId` que não resolve tem de
 // contribuir zero INTEIRO — não zero do verbete e o resto da sobreposição.
 //
-// A CENA JÁ RECUSA O GESTO (`fitsItemImprovement`: "um item custom não recebe
-// melhoria"), e continua sendo a fronteira dele. Esta porta é da CONTA: linha
+// O COMANDO JÁ RECUSA O GESTO (`sheet.Decision.ImproveItem`: "um item custom não
+// recebe melhoria"), e continua sendo a fronteira dele. Esta porta é da CONTA: linha
 // antiga não passou por aquela recusa.
 func (r *Ruleset) ownItemMods(it CharacterItem, catalog *CatalogItem, devotion string) []Modifier {
 	own := []Modifier{}

@@ -246,9 +246,7 @@ func TestTheMaterialDamageReductionFollowsTheHostPiece(t *testing.T) {
 		t.Helper()
 		f, id := fighterFixture(t)
 		linha := itemSemeia(t, f, id, item, nome, slot)
-		if err := f.s.characterPlays().SaveItemOverlays(
-			context.Background(), linha, []string{}, "material-adamante",
-		); err != nil {
+		if err := improveAsOwner(t, f, linha, []string{}, "material-adamante"); err != nil {
 			t.Fatalf("forjar %s em adamante: %v", nome, err)
 		}
 		return combatScreen(t, f, id)
@@ -276,9 +274,7 @@ func TestTheMaterialDamageReductionFollowsTheHostPiece(t *testing.T) {
 func TestTheChanceToIgnoreTheCriticalExtraReachesTheDefenseTile(t *testing.T) {
 	f, id := fighterFixture(t)
 	armadura := itemSemeia(t, f, id, "armadura-completa", "Armadura completa", "vested")
-	if err := f.s.characterPlays().EnchantItem(
-		context.Background(), armadura, []string{"encanto-fortificado"}, nil,
-	); err != nil {
+	if err := enchantAsMaster(t, f, armadura, []string{"encanto-fortificado"}, nil); err != nil {
 		t.Fatalf("encantar a armadura: %v", err)
 	}
 
@@ -303,9 +299,7 @@ func TestTheChanceToIgnoreTheCriticalExtraReachesTheDefenseTile(t *testing.T) {
 func TestTheFortifiedChanceFollowsThePieceItIsOn(t *testing.T) {
 	f, id := fighterFixture(t)
 	escudo := itemSemeia(t, f, id, "escudo-pesado", "Escudo pesado", "wielded")
-	if err := f.s.characterPlays().EnchantItem(
-		context.Background(), escudo, []string{"encanto-fortificado"}, nil,
-	); err != nil {
+	if err := enchantAsMaster(t, f, escudo, []string{"encanto-fortificado"}, nil); err != nil {
 		t.Fatalf("encantar o escudo: %v", err)
 	}
 	if screen := combatScreen(t, f, id); !strings.Contains(screen, "25% vs crítico") {

@@ -347,7 +347,7 @@ func TestAWeaponTakesNoMoreThanThreeEnchants(t *testing.T) {
 	f, id := fighterFixture(t)
 	sword := itemSemeia(t, f, id, "espada-longa", "Espada longa", "")
 	encanta := func(ids ...string) string {
-		err := f.s.characterPlays().EnchantItem(context.Background(), sword, ids, nil)
+		err := enchantAsMaster(t, f, sword, ids, nil)
 		if err == nil {
 			return ""
 		}
@@ -391,7 +391,7 @@ func TestAnEnchantWithoutItsPrerequisiteIsRefused(t *testing.T) {
 	f, id := fighterFixture(t)
 	sword := itemSemeia(t, f, id, "espada-longa", "Espada longa", "")
 	encanta := func(ids ...string) string {
-		err := f.s.characterPlays().EnchantItem(context.Background(), sword, ids, nil)
+		err := enchantAsMaster(t, f, sword, ids, nil)
 		if err == nil {
 			return ""
 		}
@@ -429,7 +429,7 @@ func TestOnlyAWeaponTakesAnEnchant(t *testing.T) {
 	f, id := fighterFixture(t)
 	shield := itemSemeia(t, f, id, "escudo-leve", "Escudo leve", "")
 
-	err := f.s.characterPlays().EnchantItem(context.Background(), shield, []string{"encanto-flamejante"}, nil)
+	err := enchantAsMaster(t, f, shield, []string{"encanto-flamejante"}, nil)
 	if err == nil || !strings.Contains(err.Error(), "arma") {
 		t.Errorf("um escudo foi encantado, ou a recusa não diz por quê: %v", err)
 	}
@@ -476,14 +476,10 @@ func TestThePlayerCannotEnchantThroughTheImprovementsDialog(t *testing.T) {
 func TestTheHandCardNamesTheEnchantsOfTheWeapon(t *testing.T) {
 	f, id := fighterFixture(t)
 	sword := itemSemeia(t, f, id, "espada-longa", "Espada longa", "wielded")
-	if err := f.s.characterPlays().SaveItemOverlays(
-		context.Background(), sword, []string{"melhoria-certeira"}, "",
-	); err != nil {
+	if err := improveAsOwner(t, f, sword, []string{"melhoria-certeira"}, ""); err != nil {
 		t.Fatalf("melhorar a espada: %v", err)
 	}
-	if err := f.s.characterPlays().EnchantItem(
-		context.Background(), sword, []string{"encanto-flamejante"}, nil,
-	); err != nil {
+	if err := enchantAsMaster(t, f, sword, []string{"encanto-flamejante"}, nil); err != nil {
 		t.Fatalf("encantar a espada: %v", err)
 	}
 
@@ -521,9 +517,7 @@ func itemEnchants(t *testing.T, f sceneFixture, item int64) []string {
 func TestThePlayerSeesTheEnchantsOfTheirWeapon(t *testing.T) {
 	f, id := fighterFixture(t)
 	sword := itemSemeia(t, f, id, "espada-longa", "Espada longa", "")
-	if err := f.s.characterPlays().EnchantItem(
-		context.Background(), sword, []string{"encanto-flamejante", "encanto-formidavel"}, nil,
-	); err != nil {
+	if err := enchantAsMaster(t, f, sword, []string{"encanto-flamejante", "encanto-formidavel"}, nil); err != nil {
 		t.Fatalf("encantar a espada: %v", err)
 	}
 
@@ -570,9 +564,7 @@ func TestTheMaterialStepReachesBothTheHandCardAndTheCombatTile(t *testing.T) {
 		t.Fatalf("a carta de Combate não diz o dado da espada nua: %q", linha)
 	}
 
-	if err := f.s.characterPlays().SaveItemOverlays(
-		context.Background(), sword, []string{}, "material-adamante",
-	); err != nil {
+	if err := improveAsOwner(t, f, sword, []string{}, "material-adamante"); err != nil {
 		t.Fatalf("forjar a espada em adamante: %v", err)
 	}
 

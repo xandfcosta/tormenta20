@@ -29,7 +29,7 @@ import (
 //
 // # Por que o guarda mora no MOTOR e não só na cena
 //
-// A cena já recusa (`fitsItemImprovement`: "um item custom não recebe melhoria:
+// O comando já recusa (`sheet.Decision.ImproveItem`: "um item custom não recebe melhoria:
 // ele não tem família no catálogo"), e essa recusa continua sendo a fronteira
 // do GESTO. Mas linha antiga não passou por ela — é a mesma forma da ALE-450 —,
 // e a regra do dono é sobre o que a FICHA soma, não sobre o que o formulário

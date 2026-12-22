@@ -1,7 +1,6 @@
 package api
 
 import (
-	"context"
 	"strings"
 	"testing"
 )
@@ -11,7 +10,7 @@ import (
 func TestTheItemSheetSaysWhatTheEnchantSpendDoes(t *testing.T) {
 	f := newSceneFixture(t)
 	sword := itemSemeia(t, f, f.charID, "espada-longa", "Espada longa", "wielded")
-	if err := f.s.characterPlays().EnchantItem(context.Background(), sword,
+	if err := enchantAsMaster(t, f, sword,
 		[]string{"encanto-anticriatura", "encanto-flamejante"}, map[string]string{"encanto-anticriatura": "morto-vivo"}); err != nil {
 		t.Fatal(err)
 	}

@@ -8,9 +8,11 @@ import (
 	"strings"
 	"testing"
 
+	"t20engine/app"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 
 	"golang.org/x/net/html"
 )
@@ -457,4 +459,35 @@ func seedTibar(t *testing.T, f sceneFixture, id int64, tibar float64) {
 	if err != nil {
 		t.Fatalf("semear o dinheiro: %v", err)
 	}
+}
+
+// enchantAsMaster encanta pelo comando, como o MESTRE da campanha da fixture: é ele quem encanta (p333), e o
+// comando recusa qualquer outro.
+func enchantAsMaster(t *testing.T, f sceneFixture, itemID int64, enchants []string, choices map[string]string) error {
+	t.Helper()
+	characterID := characterOfItem(t, f, itemID)
+	return f.s.characterCommands().EnchantItem(
+		journal.WithActor(t.Context(), f.gm), app.Caller{ID: f.gm}, characterID, itemID, enchants, choices)
+}
+
+// improveAsOwner troca as melhorias e o material do item pelo comando, como o dono da ficha dele.
+func improveAsOwner(t *testing.T, f sceneFixture, itemID int64, improvements []string, material string) error {
+	t.Helper()
+	characterID := characterOfItem(t, f, itemID)
+	row, err := f.s.fixtureWrites().GetCharacter(t.Context(), characterID)
+	if err != nil {
+		t.Fatalf("ler a ficha %d do item %d: %v", characterID, itemID, err)
+	}
+	return f.s.characterCommands().ImproveItem(
+		journal.WithActor(t.Context(), row.Ownerid), app.Caller{ID: row.Ownerid}, characterID, itemID, improvements, material)
+}
+
+// characterOfItem é a ficha de quem o item é.
+func characterOfItem(t *testing.T, f sceneFixture, itemID int64) int64 {
+	t.Helper()
+	item, err := f.s.fixtureWrites().GetItem(t.Context(), itemID)
+	if err != nil {
+		t.Fatalf("ler o item %d: %v", itemID, err)
+	}
+	return item.Characterid
 }

@@ -142,24 +142,33 @@ func (sd Seeder) SetHp(ctx context.Context, id, current int64) error {
 	return sd.plays.SetHpTo(journal.WithActor(ctx, row.Ownerid), row, current)
 }
 
-// EnchantItem encanta um item do elenco, pelo mesmo caso de uso do mestre: a
-// recusa do livro (arma, teto de peso, pré-requisito) vale para a seed também.
+// EnchantItem encanta um item do elenco pela porta do gerador (`Plays.EnchantForTheCast`): a recusa do livro
+// (arma, teto de peso, pré-requisito) vale para a seed também, e a do mestre não, porque a ficha do elenco é
+// solta e não tem mestre.
 func (sd Seeder) EnchantItem(ctx context.Context, itemID int64, enchants []string, choices map[string]string) error {
-	return sd.plays.EnchantItem(ctx, itemID, enchants, choices)
+	characterID, _, err := sd.itemSheet(ctx, itemID)
+	if err != nil {
+		return err
+	}
+	return sd.plays.EnchantForTheCast(ctx, characterID, itemID, enchants, choices)
 }
 
-// ToggleItemMadeByOwner marca a arma "feita por mim" (p69), pelo caso de uso da folha do item.
+// ToggleItemMadeByOwner marca a arma "feita por mim" (p69), pelo comando da folha do item.
 func (sd Seeder) ToggleItemMadeByOwner(ctx context.Context, itemID int64) error {
-	item, err := sd.gestureTx.Queries(ctx).GetItem(ctx, itemID)
+	characterID, owner, err := sd.itemSheet(ctx, itemID)
 	if err != nil {
-		return fmt.Errorf("ler o item %d: %w", itemID, err)
+		return err
 	}
-	return sd.plays.ToggleItemMadeByOwner(ctx, item)
+	return sd.commands.ToggleItemMadeByOwner(ctx, owner, characterID, itemID)
 }
 
 // ToggleOversizedWeapon marca a arma de categoria maior, pela mesma regra da Mochila.
 func (sd Seeder) ToggleOversizedWeapon(ctx context.Context, itemID int64) error {
-	return sd.plays.ToggleOversizedWeapon(ctx, itemID)
+	characterID, owner, err := sd.itemSheet(ctx, itemID)
+	if err != nil {
+		return err
+	}
+	return sd.commands.ToggleOversizedWeapon(ctx, owner, characterID, itemID)
 }
 
 // ChooseRaceVariants grava a variante das habilidades de raça — a origem elemental do golem (p27) —, pelo caso
@@ -173,31 +182,31 @@ func (sd Seeder) ChooseRaceVariants(ctx context.Context, id int64, variants []st
 	return sd.plays.SaveChoices(ctx, id, character.ChoiceWrite{RaceAbilityChoices: &written})
 }
 
-// ChooseItemGod grava o deus do símbolo sagrado, pelo caso de uso da Mochila.
+// ChooseItemGod grava o deus do símbolo sagrado, pelo comando da folha do item.
 func (sd Seeder) ChooseItemGod(ctx context.Context, itemID int64, god string) error {
-	item, err := sd.gestureTx.Queries(ctx).GetItem(ctx, itemID)
+	characterID, owner, err := sd.itemSheet(ctx, itemID)
 	if err != nil {
-		return fmt.Errorf("ler o item %d: %w", itemID, err)
+		return err
 	}
-	return sd.plays.ChooseItemGod(ctx, item, god)
+	return sd.commands.ChooseItemGod(ctx, owner, characterID, itemID, god)
 }
 
-// ChooseImprovementSpell grava a magia que a melhoria pede (o Harmonizado, p165), pelo caso de uso da Mochila.
+// ChooseImprovementSpell grava a magia que a melhoria pede (o Harmonizado, p165), pelo comando da folha do item.
 func (sd Seeder) ChooseImprovementSpell(ctx context.Context, itemID int64, improvement, spell string) error {
-	item, err := sd.gestureTx.Queries(ctx).GetItem(ctx, itemID)
+	characterID, owner, err := sd.itemSheet(ctx, itemID)
 	if err != nil {
-		return fmt.Errorf("ler o item %d: %w", itemID, err)
+		return err
 	}
-	return sd.plays.ChooseImprovementSpell(ctx, item, improvement, spell)
+	return sd.commands.ChooseImprovementSpell(ctx, owner, characterID, itemID, improvement, spell)
 }
 
-// ChooseImprovementAbility grava a habilidade que a arma Harmonizada corta (p165), pelo caso de uso da Mochila.
+// ChooseImprovementAbility grava a habilidade que a arma Harmonizada corta (p165), pelo comando da folha do item.
 func (sd Seeder) ChooseImprovementAbility(ctx context.Context, itemID int64, improvement, ability string) error {
-	item, err := sd.gestureTx.Queries(ctx).GetItem(ctx, itemID)
+	characterID, owner, err := sd.itemSheet(ctx, itemID)
 	if err != nil {
-		return fmt.Errorf("ler o item %d: %w", itemID, err)
+		return err
 	}
-	return sd.plays.ChooseImprovementAbility(ctx, item, improvement, ability)
+	return sd.commands.ChooseImprovementAbility(ctx, owner, characterID, itemID, improvement, ability)
 }
 
 // LoadDose carrega a Injeção alquímica, pelo mesmo comando da Mochila.
@@ -209,10 +218,13 @@ func (sd Seeder) LoadDose(ctx context.Context, characterID, doseItemID, weaponIt
 	return sd.commands.LoadDose(ctx, owner, characterID, doseItemID, weaponItemID)
 }
 
-// SaveItemOverlays forja melhoria e material num item do elenco, pelo mesmo
-// caso de uso do jogador.
+// SaveItemOverlays forja melhoria e material num item do elenco, pelo mesmo comando do jogador.
 func (sd Seeder) SaveItemOverlays(ctx context.Context, itemID int64, improvements []string, material string) error {
-	return sd.plays.SaveItemOverlays(ctx, itemID, improvements, material)
+	characterID, owner, err := sd.itemSheet(ctx, itemID)
+	if err != nil {
+		return err
+	}
+	return sd.commands.ImproveItem(ctx, owner, characterID, itemID, improvements, material)
 }
 
 // RecordMissingGeneses grava a gênese de toda ficha e de toda campanha sem linha do tempo, pelo caso de uso do
@@ -240,4 +252,15 @@ func (sd Seeder) ownerOf(ctx context.Context, characterID int64) (app.Caller, er
 		return app.Caller{}, fmt.Errorf("ler a ficha %d: %w", characterID, err)
 	}
 	return app.Caller{ID: row.Ownerid}, nil
+}
+
+// itemSheet é a ficha do item e o dono dela: o gerador pede pelo item, e o comando da ficha pede a ficha e
+// quem é.
+func (sd Seeder) itemSheet(ctx context.Context, itemID int64) (int64, app.Caller, error) {
+	item, err := sd.gestureTx.Queries(ctx).GetItem(ctx, itemID)
+	if err != nil {
+		return 0, app.Caller{}, fmt.Errorf("ler o item %d: %w", itemID, err)
+	}
+	owner, err := sd.ownerOf(ctx, item.Characterid)
+	return item.Characterid, owner, err
 }

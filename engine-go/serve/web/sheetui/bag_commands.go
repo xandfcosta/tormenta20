@@ -3,12 +3,8 @@ package sheetui
 import (
 	"fmt"
 	"net/http"
-	"slices"
 	"strconv"
 	"strings"
-
-	"t20engine/domain/book"
-	"t20engine/domain/sheet"
 
 	"github.com/go-chi/chi/v5"
 
@@ -49,29 +45,6 @@ func removeItemFromSheet(s Scene, r *http.Request, row sqlcgen.Character, _ Sign
 	return s.commands.RemoveItem(r.Context(), s.caller(r), row.ID, itemID)
 }
 
-// itemGesture faz um gesto que muda o que a ficha carrega, com a recusa das perícias
-// escolhidas e as condições que o PV pede, sobre UMA carga só: as duas perguntas leem a
-// mesma simulação. O item pode dar PV (os anéis, p342) ou Constituição, então guardá-lo
-// com pouca vida pode derrubar.
-func (s Scene) itemGesture(
-	r *http.Request, row sqlcgen.Character, change func(*sheet.CharacterDTO), persist func() error,
-) error {
-	dto, err := s.deps.LoadRebuilt(r.Context(), row)
-	if err != nil {
-		return err
-	}
-	if err := sheet.KeepsChosenExpertises(dto, change); err != nil {
-		return err
-	}
-	projected := dto
-	projected.Items = slices.Clone(dto.Items)
-	change(&projected)
-	if err := persist(); err != nil {
-		return err
-	}
-	return s.plays.FollowMaximumChange(r.Context(), dto, projected)
-}
-
 // useItem gasta uma unidade do consumível. Ver `character.Commands.UseItem`. Os números rolados vêm por sinal
 // porque quem rola é a MESA, e o campo vazio é a média.
 func useItem(s Scene, r *http.Request, row sqlcgen.Character, signals Signals) error {
@@ -82,75 +55,27 @@ func useItem(s Scene, r *http.Request, row sqlcgen.Character, signals Signals) e
 	return s.commands.UseItem(r.Context(), s.caller(r), row.ID, itemID, signals.ItemHPRoll, signals.ItemMPRoll)
 }
 
-// applyOverlays grava as melhorias e o material escolhidos.
+// applyOverlays troca as melhorias e o material do item pelo pedido do diálogo. A regra de quem cabe em quem é
+// do `character.Commands.ImproveItem`: o filtro do diálogo é UX, e quem postar na mão passa por cima dele.
 //
-// A COMPATIBILIDADE é conferida AQUI (`fitsItemImprovement`), no servidor, e não
-// só pelo filtro do diálogo: filtro é UX, e quem postar na mão passa por cima.
+// O ENCANTO NÃO PASSA POR AQUI: quem encanta é o MESTRE, pelo gesto próprio (`enchantsTheItem`). Este gesto não
+// lê o `ItemEnchants`, então um pedido de melhorias montado à mão com encantos não grava nenhum.
 func applyOverlays(s Scene, r *http.Request, row sqlcgen.Character, signals Signals) error {
-	item, err := s.sheetItem(r, row.ID)
+	itemID, err := pathItemID(r)
 	if err != nil {
 		return err
 	}
-	catalog := book.ItemByID(itemCatalog(item))
-	if twice := book.RepeatedImprovement(signals.ItemImprovements); twice != "" {
-		return fmt.Errorf("a melhoria %q veio duas vezes: cada melhoria entra uma vez no item", twice)
-	}
-	if err := fitsTheImprovementRules(catalog, signals); err != nil {
-		return err
-	}
-	fromBook, fromTable := splitImprovementIDs(signals.ItemImprovements)
-	if err := fitsItemImprovement(catalog, fromBook, "improvement"); err != nil {
-		return err
-	}
-	if err := tableImprovementsFit(s, r, row, item, catalog, fromTable); err != nil {
-		return err
-	}
-	materials := []string{}
-	if signals.ItemMaterial != "" {
-		materials = append(materials, signals.ItemMaterial)
-	}
-	if err := fitsItemImprovement(catalog, materials, "material"); err != nil {
-		return err
-	}
-	// O ENCANTO NÃO PASSA POR AQUI: quem encanta é o MESTRE, pelo gesto
-	// próprio (`enchantsTheItem`), que confere quem pede. Este gesto não lê o
-	// `ItemEnchants`, então um pedido de melhorias montado à mão com encantos
-	// não grava nenhum.
-	// Pelo `itemGesture`: a melhoria pode dar PV, e tirá-la com pouca vida derruba como guardar o item.
-	withOverlays := func(dto *sheet.CharacterDTO) {
-		for i := range dto.Items {
-			if dto.Items[i].ID == item.ID {
-				dto.Items[i].Improvements = sheet.MarshalStrings(&signals.ItemImprovements)
-				dto.Items[i].Material = nil
-				if signals.ItemMaterial != "" {
-					dto.Items[i].Material = &signals.ItemMaterial
-				}
-			}
-		}
-	}
-	return s.itemGesture(r, row, withOverlays, func() error {
-		return s.plays.SaveItemOverlays(r.Context(), item.ID, signals.ItemImprovements, signals.ItemMaterial)
-	})
+	return s.commands.ImproveItem(r.Context(), s.caller(r), row.ID, itemID, signals.ItemImprovements, signals.ItemMaterial)
 }
 
-// toggleOversizedWeapon liga ou desliga a marca de arma de categoria maior. Marcar
-// passa pelo teto de carga, porque a arma ocupa um espaço a mais (p106).
+// toggleOversizedWeapon liga ou desliga a marca de arma de categoria maior. Ver
+// `character.Commands.ToggleOversizedWeapon`.
 func toggleOversizedWeapon(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	item, err := s.sheetItem(r, row.ID)
+	itemID, err := pathItemID(r)
 	if err != nil {
 		return err
 	}
-	dto, err := s.deps.LoadRebuilt(r.Context(), row)
-	if err != nil {
-		return err
-	}
-	marked := slices.ContainsFunc(dto.Items, func(i sheet.ItemDTO) bool { return i.ID == item.ID && i.Oversized })
-	if !marked {
-		if err := sheet.RefusesPastTheDouble(dto, float64(item.Quantity)); err != nil {
-			return err
-		}
-	}
-	return s.plays.ToggleOversizedWeapon(r.Context(), item.ID)
+	return s.commands.ToggleOversizedWeapon(r.Context(), s.caller(r), row.ID, itemID)
 }
 
 // customItemAsked lê nome, quantidade e espaços do formulário: o vazio da quantidade é um, e o dos espaços é um. As
@@ -185,24 +110,6 @@ func equipItemFromSheet(s Scene, r *http.Request, row sqlcgen.Character, _ Signa
 		return err
 	}
 	return s.commands.EquipItem(r.Context(), s.caller(r), row.ID, itemID, chi.URLParam(r, "slot"))
-}
-
-// sheetItem lê o item do caminho e CONFERE que ele é desta ficha.
-//
-// A posse do personagem já foi conferida pelo `sheetCommand`; o que falta é a
-// do item, e sem ela um id de outra ficha passaria — a consulta é por id e o
-// `characterId` só entraria no `UPDATE`, que não acusaria nada por afetar zero
-// linhas.
-func (s Scene) sheetItem(r *http.Request, characterID int64) (sqlcgen.GetItemRow, error) {
-	id, err := pathItemID(r)
-	if err != nil {
-		return sqlcgen.GetItemRow{}, err
-	}
-	item, err := s.deps.GestureTx().Queries(r.Context()).GetItem(r.Context(), id)
-	if err != nil || item.Characterid != characterID {
-		return sqlcgen.GetItemRow{}, fmt.Errorf("o item %d não é desta ficha", id)
-	}
-	return item, nil
 }
 
 // pathItemID é o id do item no caminho. De que ficha ele é, o comando confere.

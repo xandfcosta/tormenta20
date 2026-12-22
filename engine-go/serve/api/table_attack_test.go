@@ -124,9 +124,7 @@ func TestTheAttackBannerSaysTheConditionTheBookForesees(t *testing.T) {
 	if espada == 0 {
 		t.Fatal("o personagem da bancada não está com a espada longa")
 	}
-	if err := f.s.characterPlays().EnchantItem(
-		context.Background(), espada, []string{"encanto-sanguinaria"}, nil,
-	); err != nil {
+	if err := enchantAsMaster(t, f, espada, []string{"encanto-sanguinaria"}, nil); err != nil {
 		t.Fatalf("encantar a espada: %v", err)
 	}
 

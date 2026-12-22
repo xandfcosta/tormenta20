@@ -10,7 +10,7 @@ import (
 )
 
 // Plays são os GESTOS de um personagem que já existe e ainda não são comandos:
-// conjurar, rolar, melhorar um item, receber a renda.
+// conjurar, rolar, receber a renda, e o encanto do elenco da semente (`EnchantForTheCast`).
 //
 // Eles ainda gravam dentro da transação que a rota abre, e migram família a
 // família para o `Commands`, onde cada gesto é o caso de uso inteiro (ADR 0017).

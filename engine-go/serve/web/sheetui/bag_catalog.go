@@ -7,7 +7,6 @@ import (
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/sqlcgen"
 )
 
 // O CATÁLOGO DE ITENS lido pela Mochila.
@@ -321,14 +320,6 @@ func repetidosSem(list []string) []string {
 		outside = append(outside, text)
 	}
 	return outside
-}
-
-// itemCatalog é o id de catálogo de uma linha do banco, ou "".
-func itemCatalog(item sqlcgen.GetItemRow) string {
-	if !item.Catalogid.Valid {
-		return ""
-	}
-	return item.Catalogid.String
 }
 
 // exemptionsOf colhe as isenções que a RAÇA e os PODERES do personagem

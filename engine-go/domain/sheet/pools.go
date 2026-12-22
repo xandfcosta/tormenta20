@@ -188,23 +188,6 @@ func (d *Decision) followTheHitPoints(dto *CharacterDTO, before, after, nonLetha
 	return nil
 }
 
-// FollowMaximumChange liga e desliga as condições quando um gesto move o MÁXIMO de PV: um
-// item que dava PV saiu ou voltou, ou o nível mudou. O PV atual é o máximo menos o dano,
-// então ele anda junto sem passar pelo funil, e quem chega a 0 ou menos cai (p236).
-//
-// Ela recebe a ficha de antes e a SIMULADA, e não relê nada: o gesto já tem a ficha em
-// mãos, e carregá-la de novo para comparar custaria duas cargas a cada equipar. Nenhuma
-// consulta acontece quando o máximo não mudou, que é quase sempre. Ela não grava vital.
-//
-// @example sheet.FollowMaximumChange(ctx, q, dto, projected) // o anel saiu: o PV foi de 5 a -5
-func FollowMaximumChange(ctx context.Context, q *sqlcgen.Queries, dto, projected CharacterDTO) error {
-	// O máximo que não se move é quase sempre, e aí a ficha nem se refaz.
-	if _, moved, err := maximumAfter(dto, projected); err != nil || !moved {
-		return err
-	}
-	return decideAndRecord(ctx, q, dto.ID, func(d *Decision) error { return d.FollowMaximumChange(dto, projected) })
-}
-
 // FollowMaximumChange é a mesma regra sobre a decisão do comando: `dto` é a ficha de antes e `projected` a ficha
 // depois do gesto que a decisão já decidiu.
 func (d *Decision) FollowMaximumChange(dto, projected CharacterDTO) error {

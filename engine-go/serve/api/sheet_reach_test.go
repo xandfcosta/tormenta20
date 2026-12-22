@@ -88,6 +88,23 @@ func TestEverySheetCommandRefusesWhoDoesNotReachTheSheet(t *testing.T) {
 		"EquipItem":  func() error { return commands.EquipItem(ctx, them, sheetID, 1, "wielded") },
 		"UseItem":    func() error { return commands.UseItem(ctx, them, sheetID, 1, nil, nil) },
 		"LoadDose":   func() error { return commands.LoadDose(ctx, them, sheetID, 1, 2) },
+		"ImproveItem": func() error {
+			return commands.ImproveItem(ctx, them, sheetID, 1, []string{"melhoria-certeira"}, "")
+		},
+		"EnchantItem": func() error {
+			return commands.EnchantItem(ctx, them, sheetID, 1, []string{"encanto-formidavel"}, nil)
+		},
+		"ToggleOversizedWeapon": func() error { return commands.ToggleOversizedWeapon(ctx, them, sheetID, 1) },
+		"ToggleItemMadeByOwner": func() error { return commands.ToggleItemMadeByOwner(ctx, them, sheetID, 1) },
+		"ChooseItemSchool":      func() error { return commands.ChooseItemSchool(ctx, them, sheetID, 1, "evocacao") },
+		"ChooseItemGod":         func() error { return commands.ChooseItemGod(ctx, them, sheetID, 1, "wynna") },
+		"ChooseItemPartner":     func() error { return commands.ChooseItemPartner(ctx, them, sheetID, 1, "montaria") },
+		"ChooseImprovementSpell": func() error {
+			return commands.ChooseImprovementSpell(ctx, them, sheetID, 1, "melhoria-harmonizado-esoterico", "bola-de-fogo")
+		},
+		"ChooseImprovementAbility": func() error {
+			return commands.ChooseImprovementAbility(ctx, them, sheetID, 1, "melhoria-harmonizada-arma", "class.paladino.golpe-divino-1d8")
+		},
 	}
 
 	caller := reflect.TypeOf(app.Caller{})

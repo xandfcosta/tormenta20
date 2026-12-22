@@ -1089,7 +1089,7 @@ func itemSheetFoot(v View, s itemSheet) templ.Component {
 }
 
 // improvementsDs escolhe melhorias e material. As listas já vêm filtradas pela
-// família do item, e quem recusa o resto é o servidor (`fitsItemImprovement`,
+// família do item, e quem recusa o resto é a decisão (`sheet.Decision.ImproveItem`,
 // `book.FitsImprovementCount`). A conta das quatro vagas fica no topo, e o que
 // passaria dela trava antes do Aplicar.
 func improvementsDs(v View, s itemSheet) templ.Component {
