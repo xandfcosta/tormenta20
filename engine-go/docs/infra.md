@@ -378,8 +378,8 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   `domain/sheet/spellbook_facts.go` e do `expertise_facts.go`: a magia e a
   perícia são achadas pelo nome, e o fato leva o id da linha; o decisor lê a
   linha e decide o treino invertido e a recusa de apagar a perícia do livro. A
-  perícia inventada de nome repetido é o banco quem recusa, pela chave única,
-  quando o fato é gravado. A forma selvagem passa pelos do
+  perícia inventada de nome repetido se recusa na ficha refeita, e a chave
+  única do banco fica como último recurso. A forma selvagem passa pelos do
   `domain/sheet/wild_shape_facts.go`, e a forma desfeita, pelo jogador ou
   pela inconsciência, apaga a segunda forma antes da primeira. Os poderes
   concedidos mudam como conjunto (`SetGrantedPowers`), e o conjunto igual ao
