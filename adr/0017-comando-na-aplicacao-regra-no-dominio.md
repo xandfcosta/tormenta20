@@ -58,7 +58,8 @@ sessão.
   descanso.
 - O id que nasce de uma decisão se cunha na gravação, que é onde há transação
   (ADR 0016). Até lá, a linha nova leva um id da decisão, para o passo
-  seguinte a achar na cópia, e a gravação o troca pelo da tabela.
+  seguinte a achar na cópia, e a gravação o troca pelo da tabela, que a
+  decisão gravada responde ao comando que o devolve.
 - **Onde o código ainda não segue:**
   - as rotas da ficha que passam pelo `sheetCommand`, e a Mesa pelo
     `landsInOneCommit`;
