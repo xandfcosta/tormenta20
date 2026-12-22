@@ -7,6 +7,8 @@ import (
 
 	"github.com/starfederation/datastar-go/datastar"
 
+	"t20engine/app"
+	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/events"
 )
@@ -80,16 +82,21 @@ func (s Scene) reachableCharacter(ctx context.Context, id, userID int64) (sqlcge
 	if err != nil {
 		return sqlcgen.Character{}, http.StatusNotFound, fmt.Errorf("personagem %d não existe", id)
 	}
-	if row.Ownerid == userID {
-		return row, http.StatusOK, nil
-	}
-	if row.CampaignId.Valid {
-		campaign, err := s.deps.GestureTx().Queries(ctx).GetCampaign(ctx, row.CampaignId.Int64)
-		if err == nil && campaign.Ownerid == userID {
-			return row, http.StatusOK, nil
+	var campaignOwner int64
+	if row.Ownerid != userID && row.CampaignId.Valid {
+		if campaign, err := s.deps.GestureTx().Queries(ctx).GetCampaign(ctx, row.CampaignId.Int64); err == nil {
+			campaignOwner = campaign.Ownerid
 		}
 	}
-	return sqlcgen.Character{}, http.StatusForbidden, fmt.Errorf("esta ficha não é sua")
+	if !sheet.Reaches(row.Ownerid, campaignOwner, userID) {
+		return sqlcgen.Character{}, http.StatusForbidden, fmt.Errorf("esta ficha não é sua")
+	}
+	return row, http.StatusOK, nil
+}
+
+// caller é quem pede, para o comando da ficha conferir por conta própria (ADR 0017).
+func (s Scene) caller(r *http.Request) app.Caller {
+	return app.Caller{ID: s.deps.CurrentUserID(r)}
 }
 
 // mastersTheCharacter diz se quem pede é o MESTRE da campanha da ficha. É ele quem encanta (p333), seja a

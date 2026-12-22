@@ -92,12 +92,7 @@ func AttributesOf(row sqlcgen.Character) AttributesSet {
 		Intelligence: row.Intelligence, Wisdom: row.Wisdom, Charisma: row.Charisma}
 }
 
-// SetAttributes grava os atributos `attrs` da ficha, quando diferem dos da ficha refeita.
-func SetAttributes(ctx context.Context, q *sqlcgen.Queries, characterID int64, attrs AttributesSet) error {
-	return decideAndRecord(ctx, q, characterID, func(d *Decision) error { return d.SetAttributes(attrs) })
-}
-
-// SetAttributes é a mesma gravação sobre a decisão do comando, sem gravar.
+// SetAttributes decide os atributos `attrs` da ficha, quando diferem dos da ficha refeita.
 func (d *Decision) SetAttributes(attrs AttributesSet) error {
 	row, err := d.sheet.character()
 	if err != nil || attrs == AttributesOf(row) {

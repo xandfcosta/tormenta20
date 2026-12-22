@@ -26,19 +26,19 @@ import (
 func Routes(r chi.Router, s Scene) {
 	r.Get("/personagens/{id}", s.sheetHandle)
 	r.Get("/personagens/{id}/ao-vivo", s.sheetLive)
-	// O PASSO no CAMINHO e não no corpo. Quem segura essa escolha é o
-	// `sheetCommand` logo abaixo: ele lê os sinais uma vez e os entrega ao
+	// O PASSO no CAMINHO e não no corpo. Quem segura essa escolha é a borda
+	// do gesto (`sheetGesture`): ela lê os sinais uma vez e os entrega ao
 	// `s.Load`, que redesenha a cena INTEIRA. Como o `payload` do Datastar
 	// SUBSTITUI os sinais, um corpo com o passo chegaria com os outros campos
 	// zerados e a tela voltaria sem o filtro que a pessoa usava.
-	r.Post("/personagens/{id}/vitais/{qual}/{passo}", s.sheetCommand(touchesVital))
-	r.Post("/personagens/{id}/vitais/{qual}/temporarios/{passo}", s.sheetCommand(touchesTempVital))
-	r.Post("/personagens/{id}/vitais/{qual}/gasto/{passo}", s.sheetCommand(spendsVital))
-	r.Post("/personagens/{id}/vitais/pv/sacrificio/{chamada}/{passo}", s.sheetCommand(sacrificesThePartner))
+	r.Post("/personagens/{id}/vitais/{qual}/{passo}", s.sheetUseCase(touchesVital))
+	r.Post("/personagens/{id}/vitais/{qual}/temporarios/{passo}", s.sheetUseCase(touchesTempVital))
+	r.Post("/personagens/{id}/vitais/{qual}/gasto/{passo}", s.sheetUseCase(spendsVital))
+	r.Post("/personagens/{id}/vitais/pv/sacrificio/{chamada}/{passo}", s.sheetUseCase(sacrificesThePartner))
 	// A CLASSE vai no caminho porque o nível é dela: o do personagem é a SOMA.
 	r.Post("/personagens/{id}/nivel/{classe}/{passo}", s.sheetCommand(mudaONivel))
 	r.Post("/personagens/{id}/classes/{classe}/entra", s.sheetCommand(enterClass))
-	r.Post("/personagens/{id}/atributos/{atributo}/{valor}", s.sheetCommand(setAttributeValue))
+	r.Post("/personagens/{id}/atributos/{atributo}/{valor}", s.sheetUseCase(setAttributeValue))
 	// DOIS caminhos e não um com "padrao" no lugar da categoria: aí o dia em que
 	// uma proficiência se chamasse `padrao` calaria o restaurar, e o `alterna`
 	// no meio é o que impede a colisão de existir.
@@ -234,6 +234,31 @@ func insideSessionAsked(r *http.Request) bool {
 func (s Scene) sheetCommand(
 	mutate func(Scene, *http.Request, sqlcgen.Character, Signals) error,
 ) http.HandlerFunc {
+	// O COMANDO INTEIRO É UM GESTO, numa transação só: o que ele grava sai no mesmo commit que os fatos da linha do
+	// tempo do personagem (ver "O diário" em docs/infra.md). A recusa desfaz o que o comando já tinha gravado.
+	return s.sheetGesture(func(r *http.Request, row sqlcgen.Character, signals Signals) error {
+		return s.deps.GestureTx().Do(r.Context(), "o comando da ficha", func(ctx context.Context) error {
+			return mutate(s, r.WithContext(ctx), row, signals)
+		})
+	})
+}
+
+// sheetUseCase é a borda do gesto cujo comando já é o caso de uso inteiro (ADR 0017): a rota lê o pedido e chama o
+// comando, que confere quem pede, decide e abre a transação ele mesmo. Ela não abre transação nenhuma, e o resto —
+// a posse para a resposta, o aviso e a cena redesenhada — é o mesmo do `sheetCommand`.
+func (s Scene) sheetUseCase(
+	run func(Scene, *http.Request, sqlcgen.Character, Signals) error,
+) http.HandlerFunc {
+	return s.sheetGesture(func(r *http.Request, row sqlcgen.Character, signals Signals) error {
+		return run(s, r, row, signals)
+	})
+}
+
+// sheetGesture é o que as duas bordas da ficha fazem em volta do gesto: resolver a posse, rodar, avisar e
+// redesenhar.
+func (s Scene) sheetGesture(
+	gesture func(*http.Request, sqlcgen.Character, Signals) error,
+) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id, ok := uRLCharacter(w, r)
 		if !ok {
@@ -259,13 +284,8 @@ func (s Scene) sheetCommand(
 		// prova que nada mudou, mais a frase. A API JSON continua respondendo os
 		// status dela; esta rota desenha página.
 		//
-		// O COMANDO INTEIRO É UM GESTO, numa transação só: o que ele grava sai no mesmo commit que os fatos da
-		// linha do tempo do personagem (ver "O diário" em docs/infra.md). A recusa desfaz o que o comando já
-		// tinha gravado.
 		refusal := ""
-		if err := s.deps.GestureTx().Do(r.Context(), "o comando da ficha", func(ctx context.Context) error {
-			return mutate(s, r.WithContext(ctx), row, signals)
-		}); err != nil {
+		if err := gesture(r, row, signals); err != nil {
 			refusal = err.Error()
 		} else {
 			// A FICHA MUDOU, e quem avisa é o GATEWAY e não cada comando: são
@@ -312,58 +332,6 @@ func patchActionsAlong(r *http.Request, sse *datastar.ServerSentEventGenerator, 
 	}
 }
 
-// touchesVital soma o passo ao PV ou ao PM, PRENDENDO na faixa.
-//
-// PRENDER e não recusar, e essa é a diferença entre o gesto e a API: o corpo do
-// `PATCH /vitals` manda o valor ABSOLUTO e é recusado fora da faixa, o que está
-// certo para um cliente que calculou. Aqui o gesto é uma correção do número, e uma
-// recusa faria o mestre clicar de um em um para chegar no mesmo lugar. Por isso ele
-// não toca na poça temporária: quem paga com ela é o `spendsVital`.
-//
-// O TETO é o máximo do personagem: curar além do máximo não é PV temporário, que
-// é outra regra e tem dono na postura que o concede (`applyStanceGrants`).
-func touchesVital(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	step, err := uRLStep(r)
-	if err != nil {
-		return err
-	}
-	return s.plays.TouchVital(r.Context(), row, chi.URLParam(r, "qual"), step)
-}
-
-// touchesTempVital soma ou tira os temporários do PV ou do PM. O sinal do passo diz qual.
-func touchesTempVital(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	step, err := uRLStep(r)
-	if err != nil {
-		return err
-	}
-	return s.plays.TouchTempVital(r.Context(), row, chi.URLParam(r, "qual"), step)
-}
-
-// spendsVital é o "Dano" e o "Gastar" do diálogo, que drenam os temporários primeiro.
-func spendsVital(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	amount, err := uRLStep(r)
-	if err != nil {
-		return err
-	}
-	if amount < 0 {
-		return fmt.Errorf("o gasto é um valor positivo, e veio %d", amount)
-	}
-	return s.plays.SpendVital(r.Context(), row, chi.URLParam(r, "qual"), amount)
-}
-
-// sacrificesThePartner é o "Dano, sacrificando o cadáver" do diálogo do PV: metade do dano, e o parceiro sai.
-func sacrificesThePartner(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	damage, err := uRLStep(r)
-	if err != nil {
-		return err
-	}
-	dto, err := s.deps.LoadRebuilt(r.Context(), row)
-	if err != nil {
-		return err
-	}
-	return s.plays.SacrificeThePartner(r.Context(), row, dto, chi.URLParam(r, "chamada"), damage)
-}
-
 // enterClass dá o 1º nível numa classe que o personagem ainda não tem (p35).
 func enterClass(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
 	class, err := url.PathUnescape(chi.URLParam(r, "classe"))
@@ -371,20 +339,6 @@ func enterClass(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) erro
 		return fmt.Errorf("classe %q não é um nome válido", chi.URLParam(r, "classe"))
 	}
 	return s.plays.EnterClass(r.Context(), row, class)
-}
-
-// setAttributeValue grava o valor livre que o diálogo do atributo escreveu. O `−` e o `+` mandam o valor
-// já calculado, então o gesto é um só, e a recusa de um POST escrito à mão é a mesma do campo.
-func setAttributeValue(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	written, err := url.PathUnescape(chi.URLParam(r, "valor"))
-	if err != nil {
-		return fmt.Errorf("%q não é um valor válido", chi.URLParam(r, "valor"))
-	}
-	value, err := sheet.AttributeValueRead(written)
-	if err != nil {
-		return err
-	}
-	return s.plays.SetAttribute(r.Context(), row, chi.URLParam(r, "atributo"), value)
 }
 
 // lowerLastLevel é o `−`: só o último nível sai, e o que foi escolhido nele sai junto.

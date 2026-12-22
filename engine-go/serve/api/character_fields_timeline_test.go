@@ -5,6 +5,7 @@ import (
 	"slices"
 	"testing"
 
+	"t20engine/app"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
 )
@@ -24,14 +25,13 @@ func TestTheSheetFieldsChangeWithAFact(t *testing.T) {
 	q := func(ctx context.Context) *sqlcgen.Queries { return f.s.gestureTx.Queries(ctx) }
 	khalmyr, origin := "khalmyr", `["a"]`
 
-	inGesture("mudar a força", func(ctx context.Context) error {
-		attrs := sheet.AttributesOf(row(ctx))
-		attrs.Strength = 4
-		return sheet.SetAttributes(ctx, q(ctx), f.charID, attrs)
-	})
-	inGesture("a mesma força", func(ctx context.Context) error {
-		return sheet.SetAttributes(ctx, q(ctx), f.charID, sheet.AttributesOf(row(ctx)))
-	})
+	// O atributo é caso de uso inteiro (ADR 0017), e abre a própria transação.
+	player := app.Caller{ID: f.player}
+	for _, what := range []string{"mudar a força", "a mesma força"} {
+		if err := f.s.characterCommands().SetAttribute(context.Background(), player, f.charID, "strength", 4); err != nil {
+			t.Fatalf("%s: %v", what, err)
+		}
+	}
 	inGesture("receber dinheiro", func(ctx context.Context) error { return sheet.SetTibar(ctx, q(ctx), f.charID, 250) })
 	inGesture("o mesmo dinheiro", func(ctx context.Context) error { return sheet.SetTibar(ctx, q(ctx), f.charID, 250) })
 	inGesture("proficiências", func(ctx context.Context) error {

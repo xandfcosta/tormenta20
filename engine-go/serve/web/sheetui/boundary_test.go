@@ -31,7 +31,9 @@ var permitidos = map[string]bool{
 	// ciclo para desviar — e por isso não há interface. As entradas da porta que
 	// viraram gesto dele saíram da `Deps` em vez de ganhar um adaptador. A
 	// direção continua legal: quem importa é quem desenha depois.
-	"t20engine/app/character":    true,
+	"t20engine/app/character": true,
+	// `app.Caller`, quem pede, que o comando da ficha confere por conta própria (ADR 0017), pela mesma razão.
+	"t20engine/app":              true,
 	"t20engine/domain/book":      true, // o catálogo TIPADO: poder, origem, deus, condição, ativação
 	"t20engine/domain/catalog":   true, // ver a nota abaixo — só o teste dos rótulos
 	"t20engine/infra/db/sqlcgen": true, // as linhas do banco, pelo caderno do `GestureTx` da porta

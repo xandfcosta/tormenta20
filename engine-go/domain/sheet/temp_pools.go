@@ -1,6 +1,7 @@
 package sheet
 
 import (
+	"fmt"
 	"sort"
 
 	"t20engine/infra/db/sqlcgen"
@@ -294,4 +295,31 @@ func (c CharacterDTO) ManaAvailable() int64 {
 // a tela, que mostra as duas parcelas.
 func (c CharacterDTO) TempMp() int {
 	return TempMpTotal(ModifierListsOf(c.ActiveEffects))
+}
+
+// TouchTempPool soma à poça feita à mão do alvo (`TempHpTarget` ou `TempMpTarget`), ou tira das poças dele, sobre a
+// decisão do comando.
+//
+// Somar não reescreve a poça de um poder ou magia, que tem duração própria, e a feita à mão dura até o fim do dia,
+// o padrão do livro (p106). Tirar segue a ordem do gasto, a maior primeiro, e prende no zero: o que sobra não sai do
+// poço, porque o gesto é sobre o temporário.
+func (d *Decision) TouchTempPool(target, handmadeID string, step int) error {
+	effects, err := d.sheet.ActiveEffects()
+	if err != nil {
+		return fmt.Errorf("ler as poças da ficha %d: %w", d.CharacterID(), err)
+	}
+	pools := ParseTempPools(target, effects)
+	if step < 0 {
+		plan := PlanDrain(target, pools, -step)
+		return d.drain(plan.Updates, plan.DeleteIDs)
+	}
+	amount := step
+	for _, pool := range pools {
+		if pool.CatalogID == handmadeID {
+			amount += pool.Amount
+		}
+	}
+	return d.ApplyEffect(EffectLine{
+		Source: "rule", CatalogID: handmadeID, Scope: "day", Modifiers: TempPoolColumn(target, amount, ""),
+	})
 }
