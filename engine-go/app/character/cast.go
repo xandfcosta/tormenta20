@@ -187,7 +187,7 @@ func (p Plays) Cast(
 			if !sustains {
 				scope = engine.Duration{Kind: engine.DurationScene}.Stored()
 			}
-			if _, err := writeSpellEffect(ctx, q, dto.ID, catalogSpellID, spellEffectWrite{
+			if _, err := writeSpellEffect(ctx, q, dto.ID, catalogSpellID, sheet.SpellEffectWrite{
 				Scope: scope, Cast: true, Augments: augments, Charges: charges,
 			}); err != nil {
 				return err

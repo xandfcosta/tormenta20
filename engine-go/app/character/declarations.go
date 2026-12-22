@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"slices"
 
-	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 )
@@ -34,25 +33,22 @@ func OffersTheDeclaration(dto sheet.CharacterDTO, flag string) bool {
 	return slices.ContainsFunc(effects.Conditional, func(c engine.ConditionalEffect) bool { return c.Flag == flag })
 }
 
-// Declare liga a declaração pela flag dela — o gesto da Forma Ágil, que não tem poder próprio para ter
-// um Usar (`book.DeclarationFor`).
-//
-//	plays.Declare(ctx, dto, engine.WildAgileBothFlag)
-func (p Plays) Declare(ctx context.Context, dto sheet.CharacterDTO, flag string) error {
-	d, declared := book.DeclarationFor(flag)
-	if !declared {
-		return fmt.Errorf("%q não é uma declaração; esperava a flag de uma, como %q", flag, engine.WildAgileBothFlag)
-	}
-	return p.declare(ctx, dto, d.Name, flag)
-}
-
-// declare liga a flag da declaração.
+// declare liga a flag da declaração, dentro da transação da rota: o Usar de uma declaração, nos Poderes. Ver
+// `Commands.Declare`.
 func (p Plays) declare(ctx context.Context, dto sheet.CharacterDTO, name, flag string) error {
-	if !OffersTheDeclaration(dto, flag) {
-		return fmt.Errorf("%s: a ficha não tem o que declarar agora (%s)", name, whyNothingToDeclare(flag))
+	if err := refuseNothingToDeclare(dto, name, flag); err != nil {
+		return err
 	}
 	if err := sheet.TurnConditionalOn(ctx, p.gestureTx.Queries(ctx), dto.ID, engine.FlagGroupID(flag)); err != nil {
 		return fmt.Errorf("declarar %s na ficha %d: %w", name, dto.ID, err)
+	}
+	return nil
+}
+
+// refuseNothingToDeclare recusa a declaração que a ficha não tem o que declarar agora (`OffersTheDeclaration`).
+func refuseNothingToDeclare(dto sheet.CharacterDTO, name, flag string) error {
+	if !OffersTheDeclaration(dto, flag) {
+		return fmt.Errorf("%s: a ficha não tem o que declarar agora (%s)", name, whyNothingToDeclare(flag))
 	}
 	return nil
 }
@@ -63,20 +59,4 @@ func whyNothingToDeclare(flag string) string {
 		return "só a Forma Ágil tem as duas armas naturais, p63"
 	}
 	return "com o Estilo de Duas Armas, a Ambidestria só tira o -2, p125"
-}
-
-// EndDeclaration desfaz o uso de uma declaração antes de a vez voltar — o uso por engano.
-//
-// SÓ DECLARAÇÃO sai por aqui: a postura tem a própria saída, que devolve o que ela concedeu, e o
-// interruptor (o Ataque Poderoso) se desliga pela chave dele.
-//
-//	plays.EndDeclaration(ctx, dto, "estilo-de-duas-armas")
-func (p Plays) EndDeclaration(ctx context.Context, dto sheet.CharacterDTO, flag string) error {
-	if !book.IsDeclaredFlag(flag) {
-		return fmt.Errorf("%q não é uma declaração de usar; esperava a flag de um poder como o Estilo de Duas Armas", flag)
-	}
-	if err := sheet.TurnConditionalOff(ctx, p.gestureTx.Queries(ctx), dto.ID, engine.FlagGroupID(flag)); err != nil {
-		return fmt.Errorf("encerrar %q na ficha %d: %w", flag, dto.ID, err)
-	}
-	return nil
 }

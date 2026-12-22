@@ -13,19 +13,15 @@ import (
 	"t20engine/infra/db/sqlcgen"
 )
 
-// OS GESTOS DA ABA EFEITOS e o toque nos vitais.
+// AS CONDIÇÕES, O FIM DE UM EFEITO E O SITUACIONAL.
 //
-// Quase todos têm uma escrita cada. A exceção é o situacional cujo poder VENDE
-// degrau (p53): ele liga a flag e grava o bônus pago no mesmo contorno, porque
-// metade do gesto é uma ficha que promete +10 e soma +2.
-//
-// Entrar e sair de uma POSTURA continuam de outra natureza — PM cobrado,
-// registro de pagamento, posturas irmãs derrubadas — e moram no `stance.go`.
+// O situacional é caso de uso (`Commands`). A condição e o fim de um efeito
+// ficam aqui também na forma antiga, dentro da transação da rota, para quem
+// ainda não migrou: a linha do personagem na Mesa e a ação da magia. Os outros
+// gestos da aba Efeitos moram no `effect_commands.go`.
 
-// ToggleBookCondition liga ou desliga UMA condição do livro (p394-395).
-//
-// Ela recebe a CONDIÇÃO e não a lista, pela razão de sempre: mandar a lista
-// perde para o clique repetido e para a segunda aba aberta.
+// ToggleBookCondition liga ou desliga UMA condição do livro, dentro da transação da rota: a linha do personagem
+// na Mesa. A regra é a do `sheet.Decision.ToggleBookCondition`, a mesma do `Commands.ToggleBookCondition`.
 //
 // Quem AVISA a mesa é quem chama, e de propósito: o motor deriva Defesa e
 // perícias da condição, então uma condição aplicada sem aviso faz o jogador e o
@@ -36,27 +32,8 @@ import (
 func (p Plays) ToggleBookCondition(
 	ctx context.Context, row sqlcgen.Character, condition string,
 ) error {
-	// A LEITURA MORA NA TRANSAÇÃO: lida fora, dois toques juntos decidiam sobre a mesma lista, e um deles se
-	// perdia. A transação também segura a Inconsciente e a forma selvagem que ela reverte (ver
-	// `sheet.ChangeConditions`): a condição gravada sem a forma revertida seria a metade do gesto.
 	return p.inTx(ctx, "marcar a condição "+condition, func(ctx context.Context, q *sqlcgen.Queries) error {
-		before, err := q.ListCharacterActiveConditions(ctx, row.ID)
-		if err != nil {
-			return fmt.Errorf("ler as condições da ficha %d: %w", row.ID, err)
-		}
-		if slices.Contains(before, condition) {
-			return sheet.ChangeConditions(ctx, q, row.ID, nil, []string{condition})
-		}
-		// Só o que ENTRA é perguntado (`engine.MarkRefusal`): a marca gravada antes de uma regra ainda sai pelo
-		// mesmo gesto. É a mesma pergunta para a ficha e para a linha do personagem na Mesa, que chama este gesto.
-		who, err := p.conditionTarget(ctx, row)
-		if err != nil {
-			return err
-		}
-		if err := engine.MarkRefusal(condition, who); err != nil {
-			return err
-		}
-		return sheet.ChangeConditions(ctx, q, row.ID, []string{condition}, nil)
+		return sheet.ToggleBookCondition(ctx, q, p.catalogs, row.ID, condition)
 	})
 }
 
@@ -96,44 +73,22 @@ func (p Plays) ReplaceConditions(ctx context.Context, row sqlcgen.Character, con
 	})
 }
 
-// conditionTarget é o personagem para a pergunta de quem pode receber a condição: as imunidades do tipo da raça
-// dele (p228) — o osteon é morto-vivo e o golem é construto (p27, p29); a mente ele tem, é personagem, e por isso o
-// medo e o mental entram — e os efeitos da ficha, onde mora o poder que barra uma condição (a Esquiva Sobrenatural).
-//
-// A FICHA SEM REGRAS não tem efeito a ler, e então nenhum poder a barra: é o "nada a ler" do
-// `sheet.ErrSheetWithoutRules`, e não uma falha do gesto.
+// conditionTarget é o alvo da condição na ficha gravada (`sheet.ConditionTargetOf`), para a API, que ainda troca
+// a lista dentro da transação da rota.
 func (p Plays) conditionTarget(ctx context.Context, row sqlcgen.Character) (engine.ConditionTarget, error) {
-	who := engine.ConditionTarget{Name: row.Name}
-	races, err := p.gestureTx.Queries(ctx).ListRacesByCharacter(ctx, row.ID)
-	if err != nil {
-		return who, fmt.Errorf("ler a raça da ficha %d: %w", row.ID, err)
-	}
-	if len(races) > 0 {
-		nature := book.CharacterNature(races[0], int(row.Intelligence))
-		who.Immunities = engine.ImmunitiesOfCreature(nature.Kind, nature.Intelligence)
-	}
 	dto, err := sheet.LoadRebuilt(ctx, p.gestureTx.Queries(ctx), p.catalogs, row.ID)
 	if err != nil {
-		return who, fmt.Errorf("montar a ficha %d: %w", row.ID, err)
+		return engine.ConditionTarget{Name: row.Name}, fmt.Errorf("montar a ficha %d: %w", row.ID, err)
 	}
-	effects, _, err := sheet.CharacterEffects(dto)
-	if errors.Is(err, sheet.ErrSheetWithoutRules) {
-		return who, nil
-	}
-	if err != nil {
-		return who, err
-	}
-	who.Effects = effects
-	return who, nil
+	return sheet.ConditionTargetOf(dto)
 }
 
 // EndAppliedEffect encerra um efeito em curso.
 //
-// A POSSE é conferida AQUI, e a consulta não a confere por nós: o
-// `sheet.EndEffects` apaga por id e mais nada, então sem esta leitura um pedido
-// montado à mão encerraria o efeito de OUTRO personagem. Ela desceu junto com a
-// escrita de propósito — separá-las daria ao `app/` um método que apaga efeito
-// de qualquer ficha.
+// O `sheet.EndEffects` já recusa o efeito de OUTRO personagem, e passa calado
+// pelo que já saiu. Esta leitura acrescenta a recusa do efeito que não existe
+// mais, com a mesma frase do `sheet.Decision.EndEffects`: a ação da magia sobre
+// um efeito encerrado é um pedido que não tem o que fazer.
 func (p Plays) EndAppliedEffect(ctx context.Context, characterID, effectID int64) error {
 	meta, err := p.gestureTx.Queries(ctx).GetActiveEffectMeta(ctx, effectID)
 	if err != nil || meta.Characterid != characterID {
@@ -153,11 +108,12 @@ func (p Plays) EndAppliedEffect(ctx context.Context, characterID, effectID int64
 // garantia nenhuma — a fronteira é o servidor. Sem esta conferência um jogador
 // entrava na Fúria postando a chave da postura: +3 em ataque e dano, PM intacto,
 // nenhuma linha de postura. Jogador não muda REGRA; ele liga o que a ficha dele
-// já oferece (ALE-387).
+// já oferece.
 //
 // O conjunto é de PERMITIDOS, e não uma lista de proibidos com as posturas
 // dentro: uma lista de proibidos subconta em silêncio, e a primeira espécie de
 // chave que alguém inventasse passaria por ela.
+//
 // # E O DEGRAU VIAJA COM ELE
 //
 // Um situacional cujo poder VENDE degrau (p53) carrega quantos foram pagos: o
@@ -166,33 +122,28 @@ func (p Plays) EndAppliedEffect(ctx context.Context, characterID, effectID int64
 // chave do poder; desligar leva o efeito junto. O interruptor é a DURAÇÃO —
 // "até o início do seu próximo turno" não tem relógio neste app, e não ter
 // relógio é o mesmo de "com torcida a seu favor".
-func (p Plays) ToggleSituational(
-	ctx context.Context, dto sheet.CharacterDTO, key string, steps int,
+func (cmds Commands) ToggleSituational(
+	ctx context.Context, who app.Caller, characterID int64, key string, steps int,
 ) error {
 	if key == "" {
 		return fmt.Errorf("o gesto não disse qual efeito situacional alternar")
 	}
-	if err := p.refuseUnofferedSituational(dto, key); err != nil {
-		return err
-	}
-	offer, sold := degreeOfferFor(key)
-	if sold {
-		if err := refuseDegreesAboveTheCeiling(dto, offer, steps); err != nil {
-			return err
-		}
-	}
-	characterID := dto.ID
-	current, err := p.gestureTx.Queries(ctx).ListCharacterConditionals(ctx, characterID)
-	if err != nil {
-		return fmt.Errorf("ler os condicionais da ficha %d: %w", characterID, err)
-	}
-	for _, c := range current {
-		if c != key {
-			continue
-		}
-		return p.turnTheSituationalOff(ctx, characterID, key, offer, sold)
-	}
-	return p.turnTheSituationalOn(ctx, characterID, key, offer, sold, steps)
+	return cmds.decideOnSheet(ctx, who, characterID, "alternar o situacional "+key,
+		func(decision *sheet.Decision, dto *sheet.CharacterDTO) error {
+			if err := refuseUnofferedSituational(*dto, key); err != nil {
+				return err
+			}
+			offer, sold := degreeOfferFor(key)
+			if sold {
+				if err := refuseDegreesAboveTheCeiling(*dto, offer, steps); err != nil {
+					return err
+				}
+			}
+			if slices.Contains(dto.Conditionals, key) {
+				return turnTheSituationalOff(decision, key, offer, sold)
+			}
+			return turnTheSituationalOn(decision, key, offer, sold, steps)
+		})
 }
 
 // SetSituationalDegrees liga o situacional com os degraus escolhidos, sem
@@ -201,76 +152,61 @@ func (p Plays) ToggleSituational(
 // Separada do `ToggleSituational` porque o gesto é outro: o interruptor diz
 // "estou nisto ou não", e o seletor diz "paguei tantos PM". Escolher um degrau
 // num Baluarte já ligado tem de mudar o número, e não apagá-lo.
-func (p Plays) SetSituationalDegrees(
-	ctx context.Context, dto sheet.CharacterDTO, key string, steps int,
+func (cmds Commands) SetSituationalDegrees(
+	ctx context.Context, who app.Caller, characterID int64, key string, steps int,
 ) error {
 	if key == "" {
 		return fmt.Errorf("o gesto não disse de qual situacional são os degraus")
 	}
-	if err := p.refuseUnofferedSituational(dto, key); err != nil {
-		return err
-	}
-	offer, sold := degreeOfferFor(key)
-	if !sold {
-		return fmt.Errorf("este efeito situacional não vende degrau")
-	}
-	if err := refuseDegreesAboveTheCeiling(dto, offer, steps); err != nil {
-		return err
-	}
-	return p.turnTheSituationalOn(ctx, dto.ID, key, offer, true, steps)
+	return cmds.decideOnSheet(ctx, who, characterID, "pagar os degraus de "+key,
+		func(decision *sheet.Decision, dto *sheet.CharacterDTO) error {
+			if err := refuseUnofferedSituational(*dto, key); err != nil {
+				return err
+			}
+			offer, sold := degreeOfferFor(key)
+			if !sold {
+				return fmt.Errorf("este efeito situacional não vende degrau")
+			}
+			if err := refuseDegreesAboveTheCeiling(*dto, offer, steps); err != nil {
+				return err
+			}
+			return turnTheSituationalOn(decision, key, offer, true, steps)
+		})
 }
 
-// turnTheSituationalOn liga o condicional e, quando o poder vende degrau, grava
-// o que os degraus pagos valem.
-//
-// AS DUAS ESCRITAS NUM CONTORNO, ao contrário do situacional simples: o degrau
-// é exatamente o que o interruptor prometeu, e um commit que ligasse a flag e
-// perdesse o bônus daria um Baluarte de +2 a quem escolheu +10.
-func (p Plays) turnTheSituationalOn(
-	ctx context.Context, characterID int64, key string,
-	offer book.DegreeOffer, sold bool, steps int,
-) error {
+// turnTheSituationalOn liga o condicional e, quando o poder vende degrau, decide
+// o que os degraus pagos valem, na mesma decisão: o degrau é exatamente o que o
+// interruptor prometeu, e um commit que ligasse a flag e perdesse o bônus daria
+// um Baluarte de +2 a quem escolheu +10.
+func turnTheSituationalOn(decision *sheet.Decision, key string, offer book.DegreeOffer, sold bool, steps int) error {
+	if err := decision.TurnConditionalOn(key); err != nil {
+		return fmt.Errorf("ligar o condicional %q: %w", key, err)
+	}
 	if !sold {
-		if err := sheet.TurnConditionalOn(ctx, p.gestureTx.Queries(ctx), characterID, key); err != nil {
-			return fmt.Errorf("ligar o condicional %q: %w", key, err)
-		}
 		return nil
 	}
-	return p.inTx(ctx, "ligar o situacional "+key, func(ctx context.Context, q *sqlcgen.Queries) error {
-		if err := sheet.TurnConditionalOn(ctx, q, characterID, key); err != nil {
-			return fmt.Errorf("ligar o condicional %q: %w", key, err)
-		}
-		// O DEGRAU ANTERIOR SAI PRIMEIRO, e é o que faz DESCER funcionar: o
-		// efeito é gravado por chave do poder, então escolher menos degraus
-		// reescreve a linha — mas escolher ZERO não escreve nada, e sem este
-		// apagar o +10 de antes ficava na ficha com o seletor dizendo +2.
-		// Visto na tela (ALE-454).
-		if err := sheet.EndEffectsOf(ctx, q, characterID, offer.PowerID); err != nil {
-			return fmt.Errorf("tirar o degrau anterior de %q: %w", offer.PowerID, err)
-		}
-		return writeDegrees(ctx, q, characterID, offer, steps)
-	})
+	// O DEGRAU ANTERIOR SAI PRIMEIRO, e é o que faz DESCER funcionar: o
+	// efeito é gravado por chave do poder, então escolher menos degraus
+	// reescreve a linha — mas escolher ZERO não escreve nada, e sem este
+	// apagar o +10 de antes ficava na ficha com o seletor dizendo +2.
+	if err := decision.EndEffectsOf(offer.PowerID); err != nil {
+		return fmt.Errorf("tirar o degrau anterior de %q: %w", offer.PowerID, err)
+	}
+	return decideDegrees(decision, offer, steps)
 }
 
 // turnTheSituationalOff desliga o condicional e leva o degrau junto.
-func (p Plays) turnTheSituationalOff(
-	ctx context.Context, characterID int64, key string, offer book.DegreeOffer, sold bool,
-) error {
+func turnTheSituationalOff(decision *sheet.Decision, key string, offer book.DegreeOffer, sold bool) error {
+	if err := decision.TurnConditionalOff(key); err != nil {
+		return fmt.Errorf("desligar o condicional %q: %w", key, err)
+	}
 	if !sold {
-		if err := sheet.TurnConditionalOff(ctx, p.gestureTx.Queries(ctx), characterID, key); err != nil {
-			return fmt.Errorf("desligar o condicional %q: %w", key, err)
-		}
 		return nil
 	}
-	return p.inTx(ctx, "desligar o situacional "+key, func(ctx context.Context, q *sqlcgen.Queries) error {
-		if err := sheet.TurnConditionalOff(ctx, q, characterID, key); err != nil {
-			return fmt.Errorf("desligar o condicional %q: %w", key, err)
-		}
-		return sheet.EndEffectsOf(ctx, q, characterID, offer.PowerID)
-	})
+	return decision.EndEffectsOf(offer.PowerID)
 }
 
-// writeDegrees grava o que os degraus pagos valem, num efeito ativo com a chave
+// decideDegrees decide o que os degraus pagos valem, num efeito ativo com a chave
 // do PODER — a mesma chave e o mesmo caminho que a postura usa, pela mesma
 // razão: o efeito ativo já é por onde passa "estado de jogo que vira
 // modificador", e ele vem com a aba Efeitos de graça.
@@ -278,19 +214,16 @@ func (p Plays) turnTheSituationalOff(
 // ESCOPO CENA porque não há escopo mais curto que alguém apague: o SQL de
 // expiração só conhece `scene` e `day`. Quem encerra o Baluarte é o
 // interruptor, e o fim da cena é a rede embaixo dele.
-func writeDegrees(
-	ctx context.Context, q *sqlcgen.Queries, characterID int64,
-	offer book.DegreeOffer, steps int,
-) error {
+func decideDegrees(decision *sheet.Decision, offer book.DegreeOffer, steps int) error {
 	mods := book.DegreeModifiers(offer, steps)
 	if len(mods) == 0 {
 		return nil
 	}
-	if _, err := sheet.ApplyEffect(ctx, q, characterID, sheet.EffectLine{
+	if err := decision.ApplyEffect(sheet.EffectLine{
 		Source: "power", CatalogID: offer.PowerID, Scope: "scene",
 		Modifiers: sheet.ModifiersColumn(mods),
 	}); err != nil {
-		return fmt.Errorf("gravar os %d degraus de %q: %w", steps, offer.PowerID, err)
+		return fmt.Errorf("decidir os %d degraus de %q: %w", steps, offer.PowerID, err)
 	}
 	return nil
 }
@@ -323,7 +256,7 @@ func refuseDegreesAboveTheCeiling(dto sheet.CharacterDTO, offer book.DegreeOffer
 }
 
 // refuseUnofferedSituational recusa a chave que a ficha não oferece.
-func (p Plays) refuseUnofferedSituational(dto sheet.CharacterDTO, key string) error {
+func refuseUnofferedSituational(dto sheet.CharacterDTO, key string) error {
 	effects, _, err := sheet.CharacterEffects(dto)
 	if errors.Is(err, sheet.ErrSheetWithoutRules) {
 		return fmt.Errorf("a ficha %d chegou sem o mundo dela; não dá para dizer o que ela oferece", dto.ID)

@@ -9,7 +9,7 @@ import (
 // O EFEITO DA MAGIA, lido (ver GLOSSARY, **efeito da magia**): a linha em vigor de uma magia na ficha, com a magia
 // como esta ficha a lança. Cada pergunta sobre ela — o dado da vez, as ações, o dado de uma ação, as cargas —
 // responde com os aprimoramentos da conjuração gravada, e quem pergunta não os carrega à mão. A escrita é o
-// `writeSpellEffect`, do lado do caso de uso.
+// `SpellEffectApplied`.
 
 // SpellEffect é uma magia em vigor na ficha: a linha e a magia como o conjurador a vê.
 type SpellEffect struct {

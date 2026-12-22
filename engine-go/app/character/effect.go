@@ -3,51 +3,11 @@ package character
 import (
 	"context"
 	"fmt"
-	"slices"
-	"strings"
 
 	"t20engine/domain/book"
-	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
 )
-
-// ApplySpellBuff grava o bônus de uma magia na ficha de quem o recebe, pela escrita do efeito da magia
-// (`writeSpellEffect`; ver GLOSSARY, **efeito da magia**).
-//
-// A DURAÇÃO é a escolhida entre as que o bônus pode ter (`sheet.BuffDurations`): a do verbete, quando vem vazia, ou
-// a que o aprimoramento deu à conjuração, como a Velocidade de cena. Quem aplica não sustenta nada — a manutenção e
-// o limite de uma sustentada são de quem conjurou —, e por isso aqui não há recusa da segunda sustentada.
-//
-//	p.ApplySpellBuff(ctx, characterID, "velocidade", "cena")
-func (p Plays) ApplySpellBuff(ctx context.Context, characterID int64, spellID, duration string) error {
-	spell, known := book.SpellByID(spellID)
-	if !known || spell.Buff == nil {
-		return fmt.Errorf("a magia %q não deixa efeito para aplicar", spellID)
-	}
-	durations, err := sheet.BuffDurations(spell)
-	if err != nil {
-		return err
-	}
-	scope := durations[0]
-	if duration != "" {
-		asked, err := engine.ParseDuration(duration)
-		if err != nil || !slices.Contains(durations, asked.Stored()) {
-			labels := make([]string, 0, len(durations))
-			for _, d := range durations {
-				labels = append(labels, engine.DurationLabel(d))
-			}
-			return fmt.Errorf("%s não dura %q: o bônus dela dura %s", spell.Name, duration, strings.Join(labels, " ou "))
-		}
-		scope = asked.Stored()
-	}
-	return p.inTx(ctx, "aplicar "+spell.Name, func(ctx context.Context, q *sqlcgen.Queries) error {
-		_, err := writeSpellEffect(ctx, q, characterID, spellID, spellEffectWrite{
-			Scope: scope, Modifiers: engine.ModifiersFromBook(spell.Buff.Modifiers),
-		})
-		return err
-	})
-}
 
 // ApplyTempHpPool liga uma reserva de PV temporários.
 //

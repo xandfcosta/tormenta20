@@ -10,21 +10,21 @@ import (
 	"t20engine/infra/db/sqlcgen"
 )
 
-// OS COMANDOS DA ABA EFEITOS.
+// OS GESTOS DA ABA EFEITOS.
+//
+// Quase todos são casos de uso do `character.Commands`, que conferem quem pede, decidem, gravam e avisam a Mesa,
+// e passam pelo `sheetUseCase`; aqui fica de onde sai cada valor. O dado da vez é a exceção: ele publica na mesa,
+// e vai com as ações.
 
-// toggleBookCondition liga ou desliga UMA condição do livro (p394-395). Quem avisa a Mesa é o `sheetCommand`,
-// depois do commit, como faz por todo comando da ficha.
+// toggleBookCondition liga ou desliga UMA condição do livro (p394-395). Ver `character.Commands.ToggleBookCondition`.
 func toggleBookCondition(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	return s.plays.ToggleBookCondition(r.Context(), row, chi.URLParam(r, "cond"))
+	return s.commands.ToggleBookCondition(r.Context(), s.caller(r), row.ID, chi.URLParam(r, "cond"))
 }
 
 // applySpellBuff aplica o bônus de uma magia, na duração que a linha do escolhedor trouxe no endereço (vazia é a
-// do verbete).
-//
-// A gravação é a do caso de uso (`character.Plays.ApplySpellBuff`), que também recusa a duração que a magia não
-// tem: o endereço se escreve à mão.
+// do verbete). Quem recusa a duração que a magia não tem é o caso de uso: o endereço se escreve à mão.
 func applySpellBuff(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	return s.plays.ApplySpellBuff(r.Context(), row.ID, chi.URLParam(r, "magia"), r.URL.Query().Get("duracao"))
+	return s.commands.ApplySpellBuff(r.Context(), s.caller(r), row.ID, chi.URLParam(r, "magia"), r.URL.Query().Get("duracao"))
 }
 
 // endAppliedEffect encerra um efeito em curso.
@@ -33,7 +33,7 @@ func endAppliedEffect(s Scene, r *http.Request, row sqlcgen.Character, _ Signals
 	if err != nil {
 		return fmt.Errorf("o efeito %q não é um número", chi.URLParam(r, "efeito"))
 	}
-	return s.plays.EndAppliedEffect(r.Context(), row.ID, id)
+	return s.commands.EndAppliedEffect(r.Context(), s.caller(r), row.ID, id)
 }
 
 // rollTurnFromSheet rola o dado da vez da magia em vigor (ver GLOSSARY, **dado da vez**) e o põe na faixa da
@@ -55,56 +55,35 @@ func rollTurnFromSheet(s Scene, r *http.Request, row sqlcgen.Character, signals 
 	return s.deps.PublishSpellCast(r.Context(), row.ID, cast)
 }
 
-// endStance encerra uma postura.
-//
-// Encerrar apaga a linha da postura, desliga os condicionais e leva embora o que
-// ela concedeu — as três numa transação, no caso de uso. Entrar continua sendo
-// dos Poderes, onde o PM é cobrado; aqui não há como pagar nada.
+// endStance encerra uma postura, com o que ela concedeu. Ver `character.Commands.EndStance`.
 func endStance(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	dto, err := s.deps.LoadRebuilt(r.Context(), row)
-	if err != nil {
-		return err
-	}
-	return s.plays.EndStance(r.Context(), row, dto, chi.URLParam(r, "poder"))
+	return s.commands.EndStance(r.Context(), s.caller(r), row.ID, chi.URLParam(r, "poder"))
 }
 
 // declares liga uma declaração pela flag: o gesto da Forma Ágil, que mora no card da Forma Selvagem e não
-// num poder com Usar. Não cobra a vez: a ação é a do agredir que vem depois.
+// num poder com Usar. Ver `character.Commands.Declare`.
 func declares(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	dto, err := s.deps.LoadRebuilt(r.Context(), row)
-	if err != nil {
-		return err
-	}
-	return s.plays.Declare(r.Context(), dto, chi.URLParam(r, "flag"))
+	return s.commands.Declare(r.Context(), s.caller(r), row.ID, chi.URLParam(r, "flag"))
 }
 
 // endDeclaration desfaz o Usar de uma declaração — o Estilo de Duas Armas usado por engano. Usar é dos
 // Poderes e das Ações; aqui só se desfaz.
 func endDeclaration(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	dto, err := s.deps.LoadRebuilt(r.Context(), row)
-	if err != nil {
-		return err
-	}
-	return s.plays.EndDeclaration(r.Context(), dto, chi.URLParam(r, "flag"))
+	return s.commands.EndDeclaration(r.Context(), s.caller(r), row.ID, chi.URLParam(r, "flag"))
 }
 
-// toggleSituational liga ou desliga um condicional de contexto.
+// toggleSituational liga ou desliga um condicional de contexto. Quem confere se a chave é uma que ESTA ficha
+// oferece é o caso de uso — a tela esconder não basta.
 func toggleSituational(s Scene, r *http.Request, row sqlcgen.Character, signals Signals) error {
 	key := ""
 	if signals.Status != nil {
 		key = *signals.Status
 	}
-	// O AGREGADO vai junto porque quem decide se a chave vale é o caso de uso, e
-	// ele precisa saber o que ESTA ficha oferece — a tela esconder não basta.
-	dto, err := s.deps.LoadRebuilt(r.Context(), row)
-	if err != nil {
-		return err
-	}
 	degrees := 0
 	if signals.ConditionalDegrees != nil {
 		degrees = *signals.ConditionalDegrees
 	}
-	return s.plays.ToggleSituational(r.Context(), dto, key, degrees)
+	return s.commands.ToggleSituational(r.Context(), s.caller(r), row.ID, key, degrees)
 }
 
 // setSituationalDegrees escolhe quantos degraus do poder estão pagos, e LIGA o
@@ -120,9 +99,5 @@ func setSituationalDegrees(s Scene, r *http.Request, row sqlcgen.Character, sign
 	if signals.ConditionalDegrees != nil {
 		degrees = *signals.ConditionalDegrees
 	}
-	dto, err := s.deps.LoadRebuilt(r.Context(), row)
-	if err != nil {
-		return err
-	}
-	return s.plays.SetSituationalDegrees(r.Context(), dto, key, degrees)
+	return s.commands.SetSituationalDegrees(r.Context(), s.caller(r), row.ID, key, degrees)
 }

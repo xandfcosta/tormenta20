@@ -8,35 +8,40 @@ import (
 	"t20engine/infra/db/sqlcgen"
 )
 
-// OS GESTOS DOS SITUACIONAIS, DOS USOS E DAS POSTURAS decidem aqui o fato, lendo a ficha pela transação do
-// gesto. O fato é só o que muda: ligar o que já está ligado e desligar o que não está não aconteceram no jogo.
+// OS GESTOS DOS SITUACIONAIS, DOS USOS E DAS POSTURAS decidem aqui o fato. A regra que o comando usa decide sobre a
+// `Decision`, sem ler nada; a função de pacote é a forma antiga, que lê a ficha pela transação do gesto de quem a
+// chama. O fato é só o que muda: ligar o que já está ligado e desligar o que não está não aconteceram no jogo.
 
-// TurnConditionalOn liga o situacional `key` na ficha.
+// TurnConditionalOn liga o situacional `key` na ficha, dentro da transação de quem chama. Ver
+// `Decision.TurnConditionalOn`.
 //
 //	sheet.TurnConditionalOn(ctx, q, id, engine.FlagGroupID("estilo-de-duas-armas"))
 func TurnConditionalOn(ctx context.Context, q *sqlcgen.Queries, characterID int64, key string) error {
-	state, err := sheetRecorder.Load(ctx, q, characterID)
-	if err != nil {
-		return err
-	}
-	on, err := state.ConditionalsOn()
+	return decideAndRecord(ctx, q, characterID, func(d *Decision) error { return d.TurnConditionalOn(key) })
+}
+
+// TurnConditionalOn liga o situacional `key`. O que já está ligado não ganha fato.
+func (d *Decision) TurnConditionalOn(key string) error {
+	on, err := d.sheet.ConditionalsOn()
 	if err != nil || slices.Contains(on, key) {
 		return err
 	}
-	return recordCharacterFacts(ctx, q, state, ConditionalTurnedOn{Conditional: key})
+	return d.add(ConditionalTurnedOn{Conditional: key})
 }
 
-// TurnConditionalOff desliga o situacional `key` da ficha.
+// TurnConditionalOff desliga o situacional `key` da ficha, dentro da transação de quem chama. Ver
+// `Decision.TurnConditionalOff`.
 func TurnConditionalOff(ctx context.Context, q *sqlcgen.Queries, characterID int64, key string) error {
-	state, err := sheetRecorder.Load(ctx, q, characterID)
-	if err != nil {
-		return err
-	}
-	on, err := state.ConditionalsOn()
+	return decideAndRecord(ctx, q, characterID, func(d *Decision) error { return d.TurnConditionalOff(key) })
+}
+
+// TurnConditionalOff desliga o situacional `key`. O que não está ligado não ganha fato.
+func (d *Decision) TurnConditionalOff(key string) error {
+	on, err := d.sheet.ConditionalsOn()
 	if err != nil || !slices.Contains(on, key) {
 		return err
 	}
-	return recordCharacterFacts(ctx, q, state, ConditionalTurnedOff{Conditional: key})
+	return d.add(ConditionalTurnedOff{Conditional: key})
 }
 
 // ExpireConditionals desliga os situacionais ligados que o catálogo diz acabarem nas durações `ends`: o fim da vez,
@@ -114,25 +119,26 @@ func EnterStance(ctx context.Context, q *sqlcgen.Queries, characterID int64, pow
 	return recordCharacterFactsWithoutReading(ctx, q, characterID, StanceEntered{PowerID: powerID, Steps: steps, PmPaid: pmPaid})
 }
 
+// LeaveStance encerra a postura, dentro da transação de quem chama. Ver `Decision.LeaveStance`.
+func LeaveStance(ctx context.Context, q *sqlcgen.Queries, characterID int64, powerID string) error {
+	return decideAndRecord(ctx, q, characterID, func(d *Decision) error { return d.LeaveStance(powerID) })
+}
+
 // LeaveStance encerra a postura e desliga o situacional dela. A postura que não está em pé, com o situacional
 // desligado, não tem o que encerrar.
-func LeaveStance(ctx context.Context, q *sqlcgen.Queries, characterID int64, powerID string) error {
-	state, err := sheetRecorder.Load(ctx, q, characterID)
+func (d *Decision) LeaveStance(powerID string) error {
+	standing, err := d.sheet.StandingStances()
 	if err != nil {
 		return err
 	}
-	standing, err := state.StandingStances()
-	if err != nil {
-		return err
-	}
-	on, err := state.ConditionalsOn()
+	on, err := d.sheet.ConditionalsOn()
 	if err != nil {
 		return err
 	}
 	if !slices.Contains(standing, powerID) && !slices.Contains(on, engine.FlagGroupID(powerID)) {
 		return nil
 	}
-	return recordCharacterFacts(ctx, q, state, StanceLeft{PowerID: powerID})
+	return d.add(StanceLeft{PowerID: powerID})
 }
 
 // DropStances derruba as posturas em pé, com os situacionais delas: o fim da cena e o descanso.
