@@ -88,35 +88,8 @@ func (h sheetHost) SpendSpellActionOnTurn(
 	return h.rules.sessions.SpendCharacterActionOnce(ctx, characterID, cost, onceKey, refusal)
 }
 
-// PublishSkillTest leva o teste rolado na ficha para a mesa (p220-221).
-//
-// O NOME DE QUEM ROLOU sai daqui e não da cena da ficha: a faixa da mesa diz
-// "Arwen · Atletismo", e a ficha não tem por que montar a frase que outra tela
-// desenha. Quem sabe o nome é o agregado que o hospedeiro já carrega.
-func (h sheetHost) PublishSkillTest(
-	ctx context.Context, characterID int64, skill string, test engine.SkillTest, byHand bool,
-) error {
-	row, err := h.rules.gestureTx.Queries(ctx).GetCharacter(ctx, characterID)
-	if err != nil {
-		return fmt.Errorf("carregar o personagem %d para publicar o teste: %w", characterID, err)
-	}
-	roll := live.SkillTestRoll{
-		Who: row.Name, Skill: skill,
-		Roll: test.Roll, Modifier: test.Modifier, Total: test.Total,
-		Natural20: test.Natural20, Natural1: test.Natural1,
-		ByHand: byHand, UsedSkill: test.UsedSkill, Rolls: test.Rolls,
-		// Quem rola é o DONO da ficha — a ficha só aceita gesto dele —, e o
-		// rolar de novo é só dele (ALE-507).
-		CharacterID: characterID, ByUserID: row.Ownerid,
-	}
-	for _, spent := range test.Spends {
-		roll.Spends = append(roll.Spends, live.SkillTestPaid{Name: spent.Name, Bonus: spent.Bonus, PM: spent.PM})
-	}
-	return h.rules.sessions.RecordRollOnTheTablesOf(ctx, characterID, roll)
-}
-
-// PublishSpellCast põe a magia conjurada na mesa onde este personagem está, com o nome de quem conjurou, pela
-// razão do `PublishSkillTest`.
+// PublishSpellCast põe a magia conjurada na mesa onde este personagem está, com o nome de quem conjurou: a faixa
+// diz "Arwen · Bola de Fogo", e a ficha não tem por que montar a frase que outra tela desenha.
 func (h sheetHost) PublishSpellCast(ctx context.Context, who app.Caller, characterID int64, cast character.SpellCast) error {
 	row, err := h.reads.ReachableSheet(ctx, who, characterID)
 	if err != nil {

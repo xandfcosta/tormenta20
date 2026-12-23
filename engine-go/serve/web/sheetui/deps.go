@@ -72,20 +72,10 @@ type Deps interface {
 	// `refusal`, e gastar registra a marca junto da ação. Marca vazia é o par de cima.
 	SpellActionFitsOnTurn(ctx context.Context, characterID int64, cost engine.ActionCost, onceKey, refusal string) error
 	SpendSpellActionOnTurn(ctx context.Context, characterID int64, cost engine.ActionCost, onceKey, refusal string) error
-	// PublishSkillTest põe um teste rolado na MESA onde este personagem está
-	// (p220-221), e entra na porta pela mesma razão das duas acima: a ficha sabe
-	// QUAL perícia e QUAL foi a conta, e quem sabe em que sessão o personagem
-	// está é o hospedeiro.
-	//
-	// FORA DE UMA SESSÃO ela não faz nada e não é erro: a ficha aberta sozinha
-	// continua rolando o dado e mostrando o número a quem está olhando — o que
-	// não existe é a mesa para onde publicar. Recusar aqui transformaria "você
-	// não está numa sessão" num defeito do gesto.
-	PublishSkillTest(ctx context.Context, characterID int64, skill string,
-		test engine.SkillTest, byHand bool) error
 	// PublishSpellCast põe a magia conjurada com o dado dela na MESA onde este personagem está (ver GLOSSARY,
-	// **dado da magia**), pela razão do `PublishSkillTest`: fora de uma sessão ela não faz nada e não é erro — a
-	// magia conjurada sozinha cobrou o PM e rolou, e o que não existe é a mesa para onde publicar.
+	// **dado da magia**). Fora de uma sessão ela não faz nada e não é erro: a magia conjurada sozinha cobrou o PM e
+	// rolou, e o que não existe é a mesa para onde publicar — recusar transformaria "você não está numa sessão"
+	// num defeito do gesto.
 	//
 	// ESTA E AS TRÊS DE BAIXO CONFEREM QUEM PEDE (ADR 0017): `who` que não alcança a ficha é `app.ErrForbidden`,
 	// antes de qualquer leitura da mesa. O golpe sai em nome do dono da ficha, e a conferência não pode depender
@@ -93,7 +83,7 @@ type Deps interface {
 	PublishSpellCast(ctx context.Context, who app.Caller, characterID int64, cast character.SpellCast) error
 	// ProposeStrikeOnTable leva o golpe — ou a MANOBRA — rolado na superfície
 	// Ações para a mesa onde este personagem está (p233-234), e ele entra na
-	// porta pela mesma razão do `PublishSkillTest`: a ficha sabe COM O QUE se
+	// porta pela mesma razão do `PublishSpellCast`: a ficha sabe COM O QUE se
 	// ataca e CONTRA QUEM, e quem sabe em que sessão o personagem está é o
 	// hospedeiro.
 	//

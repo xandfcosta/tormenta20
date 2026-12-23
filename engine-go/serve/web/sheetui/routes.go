@@ -46,7 +46,7 @@ func Routes(r chi.Router, s Scene) {
 	// AS PERÍCIAS. O NOME vai no CAMINHO, escapado, e não num sinal: um sinal
 	// aqui seria disputado por uma dezena de botões idênticos.
 	r.Post("/personagens/{id}/pericias/treino/{nome}", s.sheetUseCase(togglesTraining))
-	r.Post("/personagens/{id}/pericias/rolar/{nome}", s.sheetCommand(rollExpertise))
+	r.Post("/personagens/{id}/pericias/rolar/{nome}", s.sheetUseCase(rollExpertise))
 	r.Post("/personagens/{id}/pericias/atributo/{nome}/{atributo}", s.sheetUseCase(swapsAttribute))
 	r.Post("/personagens/{id}/pericias/remover/{nome}", s.sheetUseCase(removesCraft))
 	// A CRIAÇÃO é a única que lê SINAL, porque o nome é texto que a pessoa acabou

@@ -69,6 +69,7 @@ func TestEverySheetCommandRefusesWhoDoesNotReachTheSheet(t *testing.T) {
 		"Mount":            func() error { return commands.Mount(ctx, them, sheetID, knightsHorse) },
 		"Dismount":         func() error { return commands.Dismount(ctx, them, sheetID) },
 		"EnterStance":      func() error { return commands.EnterStance(ctx, them, sheetID, "class.barbaro.furia", 0) },
+		"RollExpertise":    func() error { return commands.RollExpertise(ctx, them, sheetID, "Atletismo", nil, nil) },
 		"UsePower": func() error {
 			return commands.UsePower(ctx, them, sheetID, "class.bucaneiro.en-garde", character.UseChoice{})
 		},

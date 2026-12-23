@@ -42,23 +42,11 @@ func togglesTraining(s Scene, r *http.Request, row sqlcgen.Character, _ Signals)
 	return s.commands.ToggleTraining(r.Context(), s.caller(r), row.ID, expertiseName(r))
 }
 
-// rollExpertise rola o teste e o põe na MESA (p220-221).
-//
-// O D20 vem do sinal e é OPCIONAL: nulo é o servidor rolar, e um valor é o que a
-// mesa rolou no dado de verdade. Os dois são de primeira classe por decisão do
-// dono, e a faixa da mesa DIZ qual dos dois foi.
-//
-// PUBLICAR É PELA PORTA, e não daqui: a ficha não conhece a mesa e não deve
-// conhecer — quem sabe em que sessão este personagem está é o hospedeiro. É a
-// mesma divisa do `ActionFitsOnTurn`.
+// rollExpertise rola o teste e o põe na MESA (p220-221; `character.Commands.RollExpertise`). O d20 vem do sinal
+// e é OPCIONAL: nulo é o servidor rolar, e um valor é o que a mesa rolou no dado de verdade.
 func rollExpertise(s Scene, r *http.Request, row sqlcgen.Character, sig Signals) error {
-	nome := expertiseName(r)
-	daMesa := theDieFromTheTable(sig.ExpertiseD20)
-	teste, err := s.plays.RollExpertise(r.Context(), row, nome, daMesa, spendChoicesFrom(sig.ExpertiseSpends))
-	if err != nil {
-		return err
-	}
-	return s.deps.PublishSkillTest(r.Context(), row.ID, nome, teste, daMesa != nil)
+	return s.commands.RollExpertise(r.Context(), s.caller(r), row.ID, expertiseName(r),
+		theDieFromTheTable(sig.ExpertiseD20), spendChoicesFrom(sig.ExpertiseSpends))
 }
 
 // spendChoicesFrom lê os gastos marcados: chave → PM, e só o que é número

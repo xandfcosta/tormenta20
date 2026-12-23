@@ -65,7 +65,7 @@ func (p Plays) RerollSkillTest(
 	if offer.PM > int(dto.ManaAvailable()) {
 		return test, fmt.Errorf("%s pede %d PM, e %s tem %d", offer.Name, offer.PM, row.Name, dto.ManaAvailable())
 	}
-	rolled, err := p.dieFor(d20)
+	rolled, err := p.rollDie.d20(d20)
 	if err != nil {
 		return test, err
 	}
