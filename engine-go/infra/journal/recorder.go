@@ -74,9 +74,11 @@ type Rebuilt interface{ seen() *Seen }
 // não existe mais. Quem decidiu fora da transação refaz e decide de novo (`RetryWhenTimelineMoved`).
 var ErrTimelineMoved = errors.New("a linha do tempo andou desde a decisão")
 
-// MovedTimelineAttempts é quantas vezes o comando decide antes de desistir. A colisão pede duas abas gravando a
-// mesma dona no mesmo instante: a segunda tentativa já a resolve, e a terceira cobre a rara de três.
-const MovedTimelineAttempts = 3
+// MovedTimelineAttempts é quantas vezes o comando decide antes de desistir. Cada derrota quer dizer que OUTRO gesto
+// gravou, então quem disputa com N gestos perde no máximo N vezes: o limite é o de gestos no mesmo instante numa
+// dona só, e cobre com folga a mesa cheia, onde todo jogador e o mestre mexem na mesma sessão. No caso comum a
+// primeira tentativa grava, e o número não custa nada.
+const MovedTimelineAttempts = 20
 
 // RetryWhenTimelineMoved repete `attempt` — refazer, decidir e gravar — enquanto a gravação recusar por
 // `ErrTimelineMoved`, até `MovedTimelineAttempts` vezes. Ela não reabre nada: a tentativa refaz a dona fora da
