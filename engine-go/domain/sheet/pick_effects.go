@@ -63,8 +63,8 @@ func pickTraining(pick LevelChoiceDTO) string {
 // O máximo novo é o da ficha que a decisão já tem, e não o de uma ficha projetada à mão: a projeção que só mudasse
 // a classe deixaria de fora o que o nível novo traz junto, como as escolhas automáticas dele.
 //
-//	if err := decision.SetClassLevel(class, from, to, total); err != nil { return err }
-//	return decision.SettleLevelChange(dto, nil)
+//	if err := d.recordClassLevelSet(class, from, to, total); err != nil { return err }
+//	return d.SettleLevelChange(dto, nil)
 func (d *Decision) SettleLevelChange(before CharacterDTO, removed []LevelChoiceDTO) error {
 	if err := d.PlaceLevelChoices(); err != nil {
 		return err
