@@ -43,7 +43,7 @@ type Activation struct {
 	// HPCost é o PV que o Usar tira de quem usa, rolado no app ou dito pela mesa (`transcript.HPCost`).
 	HPCost *transcript.HPCost `json:"hpCost,omitempty"`
 	// IncomePerLevel é a renda por nível na classe que o gesto Receber soma ao dinheiro (o Título, p55 e p80), zero
-	// quando o poder não tem renda. A conta com o nível é do `character.IncomeOf`.
+	// quando o poder não tem renda. A conta com o nível é do `sheet.IncomeOf`.
 	IncomePerLevel int `json:"incomePerLevel,omitempty"`
 	// Flag é o interruptor que USAR liga, no instantâneo que concede `switch`: a declaração do Estilo de Duas
 	// Armas (p125).

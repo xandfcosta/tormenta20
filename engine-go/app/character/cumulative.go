@@ -3,7 +3,6 @@ package character
 import (
 	"context"
 	"fmt"
-	"slices"
 
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
@@ -26,7 +25,7 @@ import (
 
 // BumpCumulativeBonus sobe o bônus dos poderes deste personagem cujos gatilhos
 // acabaram de acontecer. `atProposal` são as posturas que ele tinha quando o golpe foi
-// proposto (ver `cumulativesInTheAir`).
+// proposto (ver `sheet.CumulativesInTheAir`).
 //
 // VÁRIOS GATILHOS NUMA CHAMADA porque um golpe confirmado pode ser dois ao
 // mesmo tempo — um crítico que também é corpo a corpo —, e duas chamadas
@@ -59,47 +58,12 @@ func (p Plays) BumpCumulativeBonus(
 	if err != nil {
 		return fmt.Errorf("montar a ficha %d para subir o bônus cumulativo: %w", characterID, err)
 	}
-	for _, spec := range cumulativesInTheAir(dto, atProposal, fired) {
+	for _, spec := range sheet.CumulativesInTheAir(dto, atProposal, fired) {
 		if err := p.raiseOne(ctx, dto, spec); err != nil {
 			return err
 		}
 	}
 	return nil
-}
-
-// cumulativesInTheAir são os poderes cumulativos que ESTE personagem tem, com a
-// postura deles acesa quando o golpe foi proposto e o gatilho casando.
-//
-// AS TRÊS CONDIÇÕES JUNTAS, e nenhuma é dispensável: sem a posse, todo bárbaro
-// acumularia; sem a postura, a Sangue dos Inimigos valeria fora da fúria, que é
-// metade do poder; sem o gatilho, um crítico subiria o bônus de um poder que
-// só acumula ao derrubar.
-//
-// A PROPOSTA É UM RETRATO do personagem (decisão do dono), e por isso a postura de agora
-// não entra: ligar a Fúria depois do crítico não sobe nada, e encerrá-la antes do ✓ não
-// tira. Encerrada, ela já não leva embora o bônus gravado depois: ele fica até a cena
-// acabar, ou até a próxima fúria acabar.
-func cumulativesInTheAir(dto sheet.CharacterDTO, atProposal, triggers []string) []book.Activation {
-	outside := []book.Activation{}
-	for _, spec := range book.Activations() {
-		if spec.Cumulative == nil || !slices.Contains(triggers, spec.Cumulative.On) {
-			continue
-		}
-		// O Foco de Batalha é a própria postura: ele não pede outra postura, e acumula
-		// pela dele.
-		stance := spec.RequiresFlag
-		if stance == "" && spec.Kind == "stance" {
-			stance = spec.ID
-		}
-		if stance != "" && !slices.Contains(atProposal, stance) {
-			continue
-		}
-		if !sheet.OwnsActivation(dto, spec) {
-			continue
-		}
-		outside = append(outside, spec)
-	}
-	return outside
 }
 
 // raiseOne sobe UM poder, e não escreve nada quando já está no teto.

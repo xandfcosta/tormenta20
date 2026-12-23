@@ -1,4 +1,4 @@
-package character
+package sheet
 
 import (
 	"t20engine/domain/book"
@@ -36,7 +36,7 @@ type SituationalGroup struct {
 // declaração (`book.DeclaredFlag`) se liga pelo Usar do poder, e a chave dela
 // aqui seria um segundo gesto para a mesma coisa.
 //
-// @example character.SituationalGroupsOf(effects.Conditional)
+// @example SituationalGroupsOf(effects.Conditional)
 func SituationalGroupsOf(offered []engine.ConditionalEffect) []SituationalGroup {
 	stances := book.StancesFromCatalog()
 	groups := []SituationalGroup{}

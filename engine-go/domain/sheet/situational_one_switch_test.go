@@ -1,4 +1,4 @@
-package character
+package sheet
 
 import (
 	"testing"
@@ -21,40 +21,40 @@ import (
 // de um modificador usa `flagOn` com flag compartilhada, que é o mecanismo que
 // o `SituationalGroupsOf` já tinha para desenhar uma linha só.
 func TestOneCircumstanceOffersOneSwitch(t *testing.T) {
-	daTorcida := func(condicao *engine.ModifierCondition) []engine.ConditionalEffect {
-		fora := []engine.ConditionalEffect{}
-		for _, alvo := range []engine.ModifierTarget{{K: "expertiseAll"}, {K: "defense"}} {
+	fromTheCrowd := func(condition *engine.ModifierCondition) []engine.ConditionalEffect {
+		out := []engine.ConditionalEffect{}
+		for _, target := range []engine.ModifierTarget{{K: "expertiseAll"}, {K: "defense"}} {
 			c := engine.ConditionalEffect{
-				Term: "torcida::" + alvo.K, SourceID: "torcida", Source: "Torcida",
-				Amount: 2, Target: alvo, Note: "com torcida a seu favor",
+				Term: "torcida::" + target.K, SourceID: "torcida", Source: "Torcida",
+				Amount: 2, Target: target, Note: "com torcida a seu favor",
 			}
-			if condicao.C == "flagOn" {
-				c.Flag = condicao.Flag
+			if condition.C == "flagOn" {
+				c.Flag = condition.Flag
 			}
-			fora = append(fora, c)
+			out = append(out, c)
 		}
-		return fora
+		return out
 	}
 
-	comFlag := SituationalGroupsOf(daTorcida(&engine.ModifierCondition{C: "flagOn", Flag: "torcida"}))
-	if len(comFlag) != 1 {
+	withFlag := SituationalGroupsOf(fromTheCrowd(&engine.ModifierCondition{C: "flagOn", Flag: "torcida"}))
+	if len(withFlag) != 1 {
 		t.Errorf("a Torcida ofereceu %d interruptores e a circunstância é UMA — a tela "+
 			"desenha uma linha por grupo, então %d grupos são %d linhas idênticas",
-			len(comFlag), len(comFlag), len(comFlag))
+			len(withFlag), len(withFlag), len(withFlag))
 	}
-	if len(comFlag) == 1 && len(comFlag[0].Members) != 2 {
+	if len(withFlag) == 1 && len(withFlag[0].Members) != 2 {
 		t.Errorf("o interruptor da Torcida acende %d modificadores e o livro dá DOIS "+
 			"(perícia e Defesa, p131) — meio bônus é pior que nenhum",
-			len(comFlag[0].Members))
+			len(withFlag[0].Members))
 	}
 
 	// O CONTROLE, e ele é o defeito original: sem flag, cada modificador vira um
 	// grupo. Se algum dia o agrupamento passar a colapsar por nota, este caso
 	// avisa que o dado pode voltar a ser `context`.
-	semFlag := SituationalGroupsOf(daTorcida(&engine.ModifierCondition{C: "context"}))
-	if len(semFlag) != 2 {
+	withoutFlag := SituationalGroupsOf(fromTheCrowd(&engine.ModifierCondition{C: "context"}))
+	if len(withoutFlag) != 2 {
 		t.Errorf("sem flag saíram %d grupos; o agrupamento mudou, e aí a escolha de "+
 			"`flagOn` para circunstância de dois modificadores merece ser revista",
-			len(semFlag))
+			len(withoutFlag))
 	}
 }

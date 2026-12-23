@@ -265,7 +265,7 @@ func refuseUnofferedSituational(dto sheet.CharacterDTO, key string) error {
 		return fmt.Errorf("montar o personagem do motor (%d): %w", dto.ID, err)
 	}
 	offered := effects.Conditional
-	for _, g := range SituationalGroupsOf(offered) {
+	for _, g := range sheet.SituationalGroupsOf(offered) {
 		if g.Key == key {
 			return nil
 		}

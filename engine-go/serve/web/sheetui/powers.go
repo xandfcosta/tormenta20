@@ -4,8 +4,6 @@ import (
 	"sort"
 	"strings"
 
-	"t20engine/app/character"
-
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/search"
@@ -214,7 +212,7 @@ func powerRowFor(
 	if spec.HPCost != nil {
 		row.HPCost = spec.HPCost.Dice
 	}
-	if row.Income = character.IncomeOf(dto, *spec); row.Income > 0 {
+	if row.Income = sheet.IncomeOf(dto, *spec); row.Income > 0 {
 		row.Balance = sheet.WithComma(dto.Tibar)
 	}
 	row.InEffect = grantInEffect(dto, *spec)

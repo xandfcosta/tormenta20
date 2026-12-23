@@ -7,8 +7,8 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"t20engine/app"
-	"t20engine/app/character"
 	"t20engine/domain/live"
+	"t20engine/domain/sheet"
 	"t20engine/serve/web/routes"
 )
 
@@ -78,7 +78,7 @@ func (s Scene) attackProposalFor(
 		return band
 	}
 	pa := st.PendingAttack
-	band.Offers = rerollOffersAt(character.AttackRerollOffersFor(dto, meleeAttack(*pa), pa.WeaponID),
+	band.Offers = rerollOffersAt(sheet.AttackRerollOffersFor(dto, meleeAttack(*pa), pa.WeaponID),
 		routes.Session(campaignID, sessionID)+"/ataque/rolar-de-novo/")
 	return band
 }

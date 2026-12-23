@@ -6,7 +6,6 @@ import (
 	"strconv"
 	"strings"
 
-	"t20engine/app/character"
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/search"
@@ -108,7 +107,7 @@ func expertisePanelFor(dto sheet.CharacterDTO, computed engine.ComputedSheet, te
 		Search:        term,
 		Attributes:    attributeOptions(computed),
 	}
-	spends := character.PrepareSkillSpends(dto, computed)
+	spends := sheet.PrepareSkillSpends(dto, computed)
 	for i, entry := range sortedExpertises(dto) {
 		if !matchesSearch(entry.Name, term) {
 			continue

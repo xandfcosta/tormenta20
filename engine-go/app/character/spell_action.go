@@ -56,7 +56,7 @@ func (a SpellActionAsked) ManeuverBonus(dto sheet.CharacterDTO) (int, error) {
 //
 //	bonus, ok := character.ManeuverBonusOf(computed, grab) // Misticismo +10
 func ManeuverBonusOf(computed engine.ComputedSheet, action book.SpellAction) (int, bool) {
-	total, found := expertiseTotalOf(computed, action.Skill)
+	total, found := sheet.ExpertiseTotalOf(computed, action.Skill)
 	return total + action.Bonus, found
 }
 

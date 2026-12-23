@@ -8,11 +8,11 @@ import (
 	"strings"
 
 	"t20engine/domain/book"
+	"t20engine/domain/sheet"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/starfederation/datastar-go/datastar"
 
-	"t20engine/app/character"
 	"t20engine/domain/live"
 	"t20engine/serve/web/routes"
 )
@@ -112,7 +112,7 @@ func (s Scene) skillTestBandFor(
 	if test.UsedSkill != "" {
 		skill = test.UsedSkill
 	}
-	band.Offers = rerollOffersAt(character.RerollOffersFor(dto, skill), routes.Session(campaignID, sessionID)+"/teste/rolar-de-novo/")
+	band.Offers = rerollOffersAt(sheet.RerollOffersFor(dto, skill), routes.Session(campaignID, sessionID)+"/teste/rolar-de-novo/")
 	return band
 }
 

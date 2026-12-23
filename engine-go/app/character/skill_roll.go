@@ -55,20 +55,20 @@ func (roll dieRoller) theExpertise(
 	if err != nil {
 		return engine.SkillTest{}, 0, fmt.Errorf("computar a ficha de %s: %w", dto.Name, err)
 	}
-	modifier, found := expertiseTotalOf(computed, name)
+	modifier, found := sheet.ExpertiseTotalOf(computed, name)
 	if !found {
 		return engine.SkillTest{}, 0, fmt.Errorf("%s não tem a perícia %q na ficha", dto.Name, name)
 	}
 	// OS GASTOS são conferidos contra o que a ficha OFERECE para esta perícia
 	// (ALE-489): a tela só desenha o que vale, e a fronteira é aqui.
-	paid, err := book.PaySkillSpends(SkillSpendOffersFor(dto, computed, name), spends)
+	paid, err := book.PaySkillSpends(sheet.SkillSpendOffersFor(dto, computed, name), spends)
 	if err != nil {
 		return engine.SkillTest{}, 0, err
 	}
 	// SÓ PARA TREINADOS, sem treino, não se rola (p115) — a não ser que um gasto
 	// pago destrave (Eclético, Cultura Exótica). A tela já escondia o botão;
 	// recusar aqui é a fronteira.
-	if trainedOnly(name) && !isTrained(computed, name) && !paid.Unlocked {
+	if sheet.TrainedOnly(name) && !sheet.IsTrained(computed, name) && !paid.Unlocked {
 		return engine.SkillTest{}, 0, fmt.Errorf("%s só se rola com treinamento (p115), e %s não é treinado nela",
 			name, dto.Name)
 	}
@@ -126,16 +126,6 @@ func skillTestRoll(dto sheet.CharacterDTO, skill string, test engine.SkillTest, 
 	return roll
 }
 
-// isTrained diz se a perícia é treinada na ficha computada.
-func isTrained(computed engine.ComputedSheet, name string) bool {
-	for _, e := range computed.Expertises {
-		if e.Name == name {
-			return e.Trained
-		}
-	}
-	return false
-}
-
 // d20 devolve o d20: o que veio da mesa, ou um que o servidor rola.
 //
 // A CONFERÊNCIA do recebido é do `ResolveSkillTest`, e não se repete aqui — uma
@@ -148,19 +138,4 @@ func (roll dieRoller) d20(given *int) (int, error) {
 		return 0, fmt.Errorf("este caso de uso foi montado sem dado: não há como rolar")
 	}
 	return roll(20)
-}
-
-// expertiseTotalOf acha o valor da perícia na ficha COMPUTADA, pelo nome que a
-// tela mostra.
-//
-// Pelo NOME e não por um id, porque é o nome que a perícia inventada tem: o
-// Ofício que o jogador criou não está em catálogo nenhum, e um id o deixaria de
-// fora da única parte do gesto que lhe interessa.
-func expertiseTotalOf(computed engine.ComputedSheet, name string) (int, bool) {
-	for _, pericia := range computed.Expertises {
-		if pericia.Name == name {
-			return pericia.Total, true
-		}
-	}
-	return 0, false
 }

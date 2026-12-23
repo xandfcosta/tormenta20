@@ -1,9 +1,8 @@
-package character
+package sheet
 
 import (
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
-	"t20engine/domain/sheet"
 )
 
 // O PM PAGO NO TESTE DE PERÍCIA (ALE-489): quais gastos a ficha tem para uma
@@ -13,8 +12,8 @@ import (
 // SkillSpendOffersFor são os gastos que esta ficha pode fazer num teste de
 // `skill`, já com o valor de cada um.
 //
-//	offers := character.SkillSpendOffersFor(dto, computed, "Diplomacia")
-func SkillSpendOffersFor(dto sheet.CharacterDTO, computed engine.ComputedSheet, skill string) []book.SkillSpendOffer {
+//	offers := SkillSpendOffersFor(dto, computed, "Diplomacia")
+func SkillSpendOffersFor(dto CharacterDTO, computed engine.ComputedSheet, skill string) []book.SkillSpendOffer {
 	return PrepareSkillSpends(dto, computed).For(skill)
 }
 
@@ -31,11 +30,11 @@ type SkillSpends struct {
 
 // PrepareSkillSpends monta o que os gastos pedem, uma vez por ficha.
 //
-//	spends := character.PrepareSkillSpends(dto, computed)
+//	spends := PrepareSkillSpends(dto, computed)
 //	for _, skill := range skills { offers := spends.For(skill) }
-func PrepareSkillSpends(dto sheet.CharacterDTO, computed engine.ComputedSheet) SkillSpends {
+func PrepareSkillSpends(dto CharacterDTO, computed engine.ComputedSheet) SkillSpends {
 	prepared := SkillSpends{computed: computed}
-	index := sheet.OwnedIndexOf(dto)
+	index := OwnedIndexOf(dto)
 	for _, a := range book.Activations() {
 		if a.SkillSpend != nil && index.Owns(a) {
 			prepared.owned = append(prepared.owned, a)
@@ -55,8 +54,8 @@ func PrepareSkillSpends(dto sheet.CharacterDTO, computed engine.ComputedSheet) S
 	prepared.target = book.SkillSpendTarget{
 		TrainingBonus: engine.TrainingBonusForLevel(int(dto.Level)), Attributes: attributes,
 		Totals: totals, TrainedIn: trainedIn,
-		Flags: sheetFlags(dto), PowerPicks: sheet.PowerPicks(dto.PowerChoices),
-		Cost: sheet.AbilityCostRules(dto),
+		Flags: sheetFlags(dto), PowerPicks: PowerPicks(dto.PowerChoices),
+		Cost: AbilityCostRules(dto),
 	}
 	return prepared
 }
@@ -67,7 +66,7 @@ func (s SkillSpends) For(skill string) []book.SkillSpendOffer {
 		return nil
 	}
 	target := s.target
-	target.Skill, target.Trained, target.TrainedOnly = skill, isTrained(s.computed, skill), trainedOnly(skill)
+	target.Skill, target.Trained, target.TrainedOnly = skill, IsTrained(s.computed, skill), TrainedOnly(skill)
 	target.Attribute = bookAttributeOf(s.computed, skill)
 	return book.SkillSpendOffers(s.owned, target)
 }
@@ -90,22 +89,47 @@ func bookAttributeOf(computed engine.ComputedSheet, skill string) string {
 }
 
 // sheetFlags são as flags acesas na ficha — a cena paga do Detetive (p91).
-func sheetFlags(dto sheet.CharacterDTO) map[string]bool {
-	effects, _, err := sheet.CharacterEffects(dto)
+func sheetFlags(dto CharacterDTO) map[string]bool {
+	effects, _, err := CharacterEffects(dto)
 	if err != nil {
 		return nil
 	}
 	return effects.Flags
 }
 
-// trainedOnly diz se o livro só deixa rolar a perícia com treino (p115). O
+// TrainedOnly diz se o livro só deixa rolar a perícia com treino (p115). O
 // ofício inventado pelo jogador é sempre "só treinada", como a tela já o trata:
 // inventar um saber e não tê-lo treinado não é um estado que signifique nada.
-func trainedOnly(skill string) bool {
+func TrainedOnly(skill string) bool {
 	for _, e := range book.Expertises() {
 		if e.Name == skill {
 			return e.TrainedOnly
 		}
 	}
 	return true
+}
+
+// IsTrained diz se a perícia é treinada na ficha computada.
+func IsTrained(computed engine.ComputedSheet, name string) bool {
+	for _, e := range computed.Expertises {
+		if e.Name == name {
+			return e.Trained
+		}
+	}
+	return false
+}
+
+// ExpertiseTotalOf acha o valor da perícia na ficha COMPUTADA, pelo nome que a
+// tela mostra.
+//
+// Pelo NOME e não por um id, porque é o nome que a perícia inventada tem: o
+// Ofício que o jogador criou não está em catálogo nenhum, e um id o deixaria de
+// fora da única parte do gesto que lhe interessa.
+func ExpertiseTotalOf(computed engine.ComputedSheet, name string) (int, bool) {
+	for _, expertise := range computed.Expertises {
+		if expertise.Name == name {
+			return expertise.Total, true
+		}
+	}
+	return 0, false
 }

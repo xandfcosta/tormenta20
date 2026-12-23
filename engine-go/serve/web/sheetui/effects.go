@@ -4,8 +4,6 @@ import (
 	"sort"
 	"strconv"
 
-	"t20engine/app/character"
-
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
@@ -328,7 +326,7 @@ func buffOptions() []pickerOption {
 // situationalRowsOf desenha uma linha por interruptor.
 //
 // A PARTIÇÃO — quem compartilha flag vira um interruptor só, e as posturas
-// ficam de fora — é do `character.SituationalGroupsOf`, e não daqui: o caso de
+// ficam de fora — é do `sheet.SituationalGroupsOf`, e não daqui: o caso de
 // uso RECUSA a chave que não estiver nela, e esta tela desenha exatamente o que
 // ele aceita. Duas implementações divergiriam, e a divergência apareceria como
 // a tela escondendo o que o servidor deixa passar (ALE-387).
@@ -336,7 +334,7 @@ func situationalRowsOf(
 	offered []engine.ConditionalEffect, active map[string]bool, dto sheet.CharacterDTO,
 ) ([]situationalRow, []alwaysOnRow) {
 	rows := []situationalRow{}
-	for _, g := range character.SituationalGroupsOf(offered) {
+	for _, g := range sheet.SituationalGroupsOf(offered) {
 		head := g.Members[0]
 		row := situationalRow{
 			Key: g.Key, Label: conditionalLabel(head), Source: head.Source,
