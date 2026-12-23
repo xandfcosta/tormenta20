@@ -125,7 +125,7 @@ templ gmQueue(v View) {
 		}
 		<section class="ds-list" aria-label="Iniciativa">
 			<div class="ds-list-head ds-gm-queue-head">
-				<span>{ "Iniciativa · " + roundWritten(v) }</span>
+				<span>{ queueTitle(v) }</span>
 				<span class="ds-gm-head-acts">
 					@ds.IconButton(ds.ButtonSecondary, "UserPlus", "Adicionar à fila", templ.Attributes{"type": "button", "commandfor": "gm-add", "command": "show-modal"})
 					@ds.IconButton(ds.ButtonGhost, "PanelLeftClose", "Recolher a fila", templ.Attributes{"type": "button", "data-gm-collapse": true, "data-on:click": "$gm_queue_open = false"})

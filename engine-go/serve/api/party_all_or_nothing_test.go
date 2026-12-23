@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -186,5 +187,23 @@ func TestCorrectingACombatantIsRefusedWhole(t *testing.T) {
 		if row.ID == arcanist.ID && row.Initiative != arcanist.Initiative {
 			t.Errorf("a iniciativa foi de %v a %v numa correção recusada", arcanist.Initiative, row.Initiative)
 		}
+	}
+}
+
+// FORA DE CENA A FILA NÃO TEM RODADA, e o título dela é só "Iniciativa": o ponto que separa os dois ficava pendurado.
+func TestTheQueueTitleOutsideASceneHasNoDanglingSeparator(t *testing.T) {
+	f := newSceneFixture(t)
+
+	outside := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String()
+	f.scene(t)
+	f.requests(t, f.gm, http.MethodPost, f.tableUrl()+"/iniciativa/proxima-vez", "{}")
+	during := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String()
+
+	if !strings.Contains(outside, "<span>Iniciativa</span>") {
+		t.Error("fora de cena o título da fila devia ser só \"Iniciativa\"")
+	}
+	if !strings.Contains(during, "<span>Iniciativa · rodada ") {
+		t.Errorf("em cena o título da fila devia dizer a rodada; veio %q",
+			regexp.MustCompile(`<span>Iniciativa[^<]*</span>`).FindString(during))
 	}
 }

@@ -21,6 +21,14 @@ func roundWritten(v View) string {
 	return "rodada " + strconv.Itoa(v.Round)
 }
 
+// queueTitle é o título da fila do mestre: com a rodada em cena, e sozinho fora dela.
+func queueTitle(v View) string {
+	if round := roundWritten(v); round != "" {
+		return "Iniciativa · " + round
+	}
+	return "Iniciativa"
+}
+
 // signed escreve o bônus com o sinal: "+7", "−1".
 func signed(n int64) string {
 	if n < 0 {
