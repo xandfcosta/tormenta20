@@ -268,8 +268,8 @@ são conta (`sheet → números`, com o oráculo como rede); o `engine/` fica fo
   assinatura entra antes de a velha sair, e o evento que ficou na fila da velha
   faz o fluxo redesenhar de novo.
 - **Os pisos, por gateway**: o comando da Mesa publica `SessionChanged` (no
-  `respondGm`), como o da ficha publica `CharacterChanged` (a borda
-  `sheetCommand`, ou o próprio comando, no `decideOnSheet`); a porta da ficha
+  `respondGm`), como o da ficha publica `CharacterChanged` (o próprio
+  comando, no `recordedOnSheet`); a porta da ficha
   que a Mesa usa (`sheetVitals`) avisa a ficha gravada DEPOIS do commit
   (`journal.AfterCommit`). Os atos próprios continuam; o piso é o que cobre
   o gesto esquecido.
@@ -296,10 +296,9 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   leitura fora de comando (ver "Dois pools"). A ficha, a sessão, o tabuleiro
   e a campanha o reusam.
   Quem desenha o gesto é o caso de uso, que abre o próprio; a cena só abre
-  na borda o comando da ficha (`sheetCommand`) e o da Mesa, um invólucro por
-  pedido que junta num commit os casos de uso que um comando chama, e o gesto
-  da ficha que já é caso de uso passa pelo `sheetUseCase`, que não abre nada
-  nem avisa: o comando abre e avisa (o
+  na borda o comando da Mesa, um invólucro por pedido que junta num commit os
+  casos de uso que um comando chama, e o gesto da ficha passa pelo
+  `sheetUseCase`, que não abre nada nem avisa: o comando abre e avisa (o
   `TestNoPresentationLayerOpensATransaction` reprova qualquer outro). Quem
   abriu faz o commit. Em vários commits, a ação que tropeça no meio deixaria
   a ficha gravada e a fila sem o espelho.

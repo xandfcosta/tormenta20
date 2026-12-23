@@ -4,10 +4,11 @@ import (
 	"context"
 	"fmt"
 
+	"t20engine/app"
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
+	"t20engine/domain/live"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/sqlcgen"
 )
 
 // ROLAR UM TESTE DE PERÍCIA (p220-221).
@@ -18,66 +19,83 @@ import (
 // 18 fichas existe para impedir — e seria a que diverge, porque a da ficha é a
 // que alguém olha.
 
-// RollExpertise rola 1d20 + o valor da perícia, e devolve a conta inteira.
+// RollExpertise rola 1d20 + o valor da perícia, cobra o PM dos gastos e põe a conta inteira na faixa da mesa, na
+// mesma transação: o PM sai ao rolar (decisão do dono), porque o teste de perícia não tem confirmação do mestre, e
+// o número com o bônus já é o que aconteceu.
 //
 // O D20 É OPCIONAL, e os dois caminhos são de primeira classe (decisão do dono):
 // nulo é o servidor rolar, e um valor é o que a mesa rolou no dado de verdade e
 // informou. É o mesmo desenho do `combat.Request.D20`, e a razão é que as duas
-// mesas existem.
+// mesas existem; a faixa diz qual dos dois foi.
 //
-//	teste, err := plays.RollExpertise(ctx, row, "Atletismo", nil, nil)
-func (p Plays) RollExpertise(
-	ctx context.Context, row sqlcgen.Character, name string, d20 *int, spends []book.SkillSpendChoice,
-) (engine.SkillTest, error) {
-	dto, err := sheet.LoadRebuilt(ctx, p.gestureTx.Queries(ctx), p.catalogs, row.ID)
-	if err != nil {
-		return engine.SkillTest{}, fmt.Errorf("carregar a ficha de %s: %w", row.Name, err)
-	}
+//	err := cmds.RollExpertise(ctx, who, 7, "Atletismo", nil, nil)
+func (cmds Commands) RollExpertise(
+	ctx context.Context, who app.Caller, characterID int64, name string, d20 *int, spends []book.SkillSpendChoice,
+) error {
+	return cmds.decideOnTheTurn(ctx, who, characterID, "rolar o teste de "+name,
+		func(d *sheet.Decision, dto *sheet.CharacterDTO) (onTheTable, error) {
+			test, pm, err := cmds.rollDie.theExpertise(*dto, name, d20, spends)
+			if err != nil {
+				return nil, err
+			}
+			if pm > 0 {
+				if _, _, err := d.SpendMana(dto, pm); err != nil {
+					return nil, err
+				}
+			}
+			roll := skillTestRoll(*dto, name, test, d20 != nil)
+			return func(ctx context.Context) error { return cmds.turn.RecordRollOnTheTablesOf(ctx, characterID, roll) }, nil
+		})
+}
+
+// theExpertise rola o teste, e devolve a conta e o PM que os gastos pagam.
+func (roll dieRoller) theExpertise(
+	dto sheet.CharacterDTO, name string, d20 *int, spends []book.SkillSpendChoice,
+) (engine.SkillTest, int, error) {
 	computed, err := sheet.Compute(dto)
 	if err != nil {
-		return engine.SkillTest{}, fmt.Errorf("computar a ficha de %s: %w", row.Name, err)
+		return engine.SkillTest{}, 0, fmt.Errorf("computar a ficha de %s: %w", dto.Name, err)
 	}
 	modifier, found := expertiseTotalOf(computed, name)
 	if !found {
-		return engine.SkillTest{}, fmt.Errorf(
-			"%s não tem a perícia %q na ficha", row.Name, name)
+		return engine.SkillTest{}, 0, fmt.Errorf("%s não tem a perícia %q na ficha", dto.Name, name)
 	}
 	// OS GASTOS são conferidos contra o que a ficha OFERECE para esta perícia
 	// (ALE-489): a tela só desenha o que vale, e a fronteira é aqui.
 	paid, err := book.PaySkillSpends(SkillSpendOffersFor(dto, computed, name), spends)
 	if err != nil {
-		return engine.SkillTest{}, err
+		return engine.SkillTest{}, 0, err
 	}
 	// SÓ PARA TREINADOS, sem treino, não se rola (p115) — a não ser que um gasto
 	// pago destrave (Eclético, Cultura Exótica). A tela já escondia o botão;
 	// recusar aqui é a fronteira.
 	if trainedOnly(name) && !isTrained(computed, name) && !paid.Unlocked {
-		return engine.SkillTest{}, fmt.Errorf("%s só se rola com treinamento (p115), e %s não é treinado nela",
-			name, row.Name)
+		return engine.SkillTest{}, 0, fmt.Errorf("%s só se rola com treinamento (p115), e %s não é treinado nela",
+			name, dto.Name)
 	}
 	if paid.PM > int(dto.ManaAvailable()) {
-		return engine.SkillTest{}, fmt.Errorf("os gastos do teste pedem %d PM, e %s tem %d",
-			paid.PM, row.Name, dto.ManaAvailable())
+		return engine.SkillTest{}, 0, fmt.Errorf("os gastos do teste pedem %d PM, e %s tem %d",
+			paid.PM, dto.Name, dto.ManaAvailable())
 	}
-	rolled, err := p.dieFor(d20)
+	rolled, err := roll.d20(d20)
 	if err != nil {
-		return engine.SkillTest{}, err
+		return engine.SkillTest{}, 0, err
 	}
 	// DOIS d20, VALE O MELHOR (Mestre dos Sussurros, p45). Quem rola na mão
 	// rola os dois na mesa e informa o melhor (decisão do dono), então o
 	// segundo só sai quando o servidor rola.
 	var rolls []int
 	if paid.TwoDice && d20 == nil {
-		second, err := p.dieFor(nil)
+		second, err := roll.d20(nil)
 		if err != nil {
-			return engine.SkillTest{}, err
+			return engine.SkillTest{}, 0, err
 		}
 		rolls = []int{rolled, second}
 		rolled = max(rolled, second)
 	}
 	test, err := engine.ResolveSkillTest(modifier+paid.Bonus, rolled)
 	if err != nil {
-		return engine.SkillTest{}, err
+		return engine.SkillTest{}, 0, err
 	}
 	test.UsedSkill, test.Rolls = paid.SwapTo, rolls
 	for _, part := range paid.Parts {
@@ -90,16 +108,23 @@ func (p Plays) RollExpertise(
 		}
 		test.Spends = append(test.Spends, spent)
 	}
-	// O PM SAI AO ROLAR (decisão do dono): o teste de perícia não tem
-	// confirmação do mestre, e o número com o bônus já é o que aconteceu.
-	if paid.PM > 0 {
-		if err := p.inTx(ctx, "pagar o teste de "+name, func(ctx context.Context, q *sqlcgen.Queries) error {
-			return chargeMp(ctx, q, p.catalogs, row, paid.PM)
-		}); err != nil {
-			return engine.SkillTest{}, err
-		}
+	return test, paid.PM, nil
+}
+
+// skillTestRoll é o teste como a faixa da mesa o mostra. Quem rola é o DONO da ficha — a ficha só aceita gesto
+// dele —, e o rolar de novo é só dele (ALE-507).
+func skillTestRoll(dto sheet.CharacterDTO, skill string, test engine.SkillTest, byHand bool) live.SkillTestRoll {
+	roll := live.SkillTestRoll{
+		Who: dto.Name, Skill: skill,
+		Roll: test.Roll, Modifier: test.Modifier, Total: test.Total,
+		Natural20: test.Natural20, Natural1: test.Natural1,
+		ByHand: byHand, UsedSkill: test.UsedSkill, Rolls: test.Rolls,
+		CharacterID: dto.ID, ByUserID: dto.OwnerID,
 	}
-	return test, nil
+	for _, spent := range test.Spends {
+		roll.Spends = append(roll.Spends, live.SkillTestPaid{Name: spent.Name, Bonus: spent.Bonus, PM: spent.PM})
+	}
+	return roll
 }
 
 // isTrained diz se a perícia é treinada na ficha computada.
@@ -112,18 +137,18 @@ func isTrained(computed engine.ComputedSheet, name string) bool {
 	return false
 }
 
-// dieFor devolve o d20: o que veio da mesa, ou um que o servidor rola.
+// d20 devolve o d20: o que veio da mesa, ou um que o servidor rola.
 //
 // A CONFERÊNCIA do recebido é do `ResolveSkillTest`, e não se repete aqui — uma
 // segunda validação do mesmo número é a que fica para trás quando a faixa muda.
-func (p Plays) dieFor(given *int) (int, error) {
+func (roll dieRoller) d20(given *int) (int, error) {
 	if given != nil {
 		return *given, nil
 	}
-	if p.rollDie == nil {
+	if roll == nil {
 		return 0, fmt.Errorf("este caso de uso foi montado sem dado: não há como rolar")
 	}
-	return p.rollDie(20)
+	return roll(20)
 }
 
 // expertiseTotalOf acha o valor da perícia na ficha COMPUTADA, pelo nome que a

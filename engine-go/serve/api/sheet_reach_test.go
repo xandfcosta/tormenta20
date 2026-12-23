@@ -61,11 +61,24 @@ func TestEverySheetCommandRefusesWhoDoesNotReachTheSheet(t *testing.T) {
 			_, err := commands.ApplySpellBuff(ctx, them, sheetID, "velocidade", "")
 			return err
 		},
-		"EndAppliedEffect":      func() error { return commands.EndAppliedEffect(ctx, them, sheetID, 1) },
-		"EndStance":             func() error { return commands.EndStance(ctx, them, sheetID, "furia") },
-		"Declare":               func() error { return commands.Declare(ctx, them, sheetID, engine.WildAgileBothFlag) },
-		"EndDeclaration":        func() error { return commands.EndDeclaration(ctx, them, sheetID, "estilo-de-duas-armas") },
-		"LeaveWildShape":        func() error { return commands.LeaveWildShape(ctx, them, sheetID) },
+		"EndAppliedEffect": func() error { return commands.EndAppliedEffect(ctx, them, sheetID, 1) },
+		"EndStance":        func() error { return commands.EndStance(ctx, them, sheetID, "furia") },
+		"Declare":          func() error { return commands.Declare(ctx, them, sheetID, engine.WildAgileBothFlag) },
+		"EndDeclaration":   func() error { return commands.EndDeclaration(ctx, them, sheetID, "estilo-de-duas-armas") },
+		"LeaveWildShape":   func() error { return commands.LeaveWildShape(ctx, them, sheetID) },
+		"Mount":            func() error { return commands.Mount(ctx, them, sheetID, knightsHorse) },
+		"Dismount":         func() error { return commands.Dismount(ctx, them, sheetID) },
+		"EnterStance":      func() error { return commands.EnterStance(ctx, them, sheetID, "class.barbaro.furia", 0) },
+		"RollExpertise":    func() error { return commands.RollExpertise(ctx, them, sheetID, "Atletismo", nil, nil) },
+		"ActOnSpell":       func() error { return commands.ActOnSpell(ctx, them, sheetID, 1, 0, nil) },
+		"FireArcaneBolt":   func() error { return commands.FireArcaneBolt(ctx, them, sheetID, "", nil) },
+		"Cast":             func() error { return commands.Cast(ctx, them, sheetID, "luz", nil, nil, nil) },
+		"UsePower": func() error {
+			return commands.UsePower(ctx, them, sheetID, "class.bucaneiro.en-garde", character.UseChoice{})
+		},
+		"TakeWildShape": func() error {
+			return commands.TakeWildShape(ctx, them, sheetID, engine.WildShape{Form: "feroz", Tier: "normal", DamageType: "corte"})
+		},
 		"ToggleSituational":     func() error { return commands.ToggleSituational(ctx, them, sheetID, "x", 0) },
 		"SetSituationalDegrees": func() error { return commands.SetSituationalDegrees(ctx, them, sheetID, "x", 0) },
 		"LearnSpell": func() error {
@@ -196,7 +209,7 @@ func TestTheSheetCommandAnnouncesTheChangeItRecorded(t *testing.T) {
 	var announced []int64
 	commands := character.NewCommands(s.gestureTx, s.catalogs, func(_ context.Context, id int64) {
 		announced = append(announced, id)
-	})
+	}, s.sessions, s.rollDie)
 	ctx := context.Background()
 	who := app.Caller{ID: owner}
 

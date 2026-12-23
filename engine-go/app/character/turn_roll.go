@@ -28,7 +28,7 @@ func (p Plays) RollTurn(dto sheet.CharacterDTO, effectID int64, version string, 
 	if version != "" {
 		cast.Name += " (" + version + ")"
 	}
-	if cast.Parts, err = p.rollTheParts(cast.Name, parts, fromTheTable); err != nil {
+	if cast.Parts, err = p.rollDie.theParts(cast.Name, parts, fromTheTable); err != nil {
 		return SpellCast{}, err
 	}
 	cast.Bonuses = powers.LaterBonuses(parts)

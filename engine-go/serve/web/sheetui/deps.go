@@ -35,9 +35,9 @@ import (
 // e esta cena a lê em vinte arquivos — com o mesmo nome, cada um precisaria de
 // um apelido no import.
 type Deps interface {
-	// GestureTx é a transação do gesto: o comando abre o gesto por ela (`Do`), e a leitura pede a ela o caderno
-	// (`Queries`), que é o do gesto aberto quando há um — o que se lê no meio do gesto tem de ver o que ele acabou
-	// de gravar — e o do pool de leitura fora de comando. O `*sql.DB` continua sem atravessar.
+	// GestureTx é a transação do gesto, de onde a leitura da cena pede o caderno (`Queries`): o do pool de leitura
+	// fora de comando. A cena não abre gesto por ela — quem abre é o comando da ficha. O `*sql.DB` continua sem
+	// atravessar.
 	GestureTx() journal.GestureTx
 	// Catalogs é o motor primado, para computar a ficha.
 	Catalogs() *engine.Catalogs
@@ -48,48 +48,19 @@ type Deps interface {
 	LoadCharacter(ctx context.Context, row sqlcgen.Character) (sheet.CharacterDTO, error)
 	// LoadRebuilt monta o agregado pela ficha refeita da linha do tempo, que é o que o comando decide.
 	LoadRebuilt(ctx context.Context, row sqlcgen.Character) (sheet.CharacterDTO, error)
-	// CharacterChanged avisa a MESA que esta ficha mexeu, e é chamada num lugar
-	// só — o funil dos comandos. Passam trinta mutações por ali, e a linha
-	// esquecida numa delas seria uma ficha que não atualiza só naquele gesto.
-	CharacterChanged(ctx context.Context, characterID int64)
 	// Bus e LiveStreamsClosing são do fluxo ao vivo da ficha solta (`sheetLive`): o aviso de que a ficha
 	// mudou, e a deixa de que o processo vai encerrar.
 	Bus() *events.Bus
 	LiveStreamsClosing() <-chan struct{}
-	// O TURNO DA MESA, para um gesto que sai da ficha (p233). São DUAS porque
-	// quem precisa RECUSAR pergunta antes de aplicar, e cobra depois de o gesto
-	// ter saído — cobrar antes tiraria a ação de alguém por uma magia que a
-	// regra seguinte recusou.
-	//
-	// Elas entram na porta porque a ficha NÃO CONHECE a mesa e não deve
-	// conhecer: quem sabe em que sessão este personagem está é o hospedeiro. A
-	// cena diz o que o gesto custa; onde isso é cobrado é de quem cumpre a
-	// porta. Fora de uma cena de ação nenhuma das duas cobra nem recusa.
+	// ActionFitsOnTurn diz se o gesto que sai da ficha cabe no turno da mesa (p233), sem cobrar: o Mirar pergunta
+	// antes de ir à mesa, que cobra. Quem sabe em que sessão este personagem está é o hospedeiro; os gestos que
+	// a ficha grava perguntam e cobram pela porta da vez do comando (`character.TableTurn`). Fora de uma cena de
+	// ação não recusa.
 	ActionFitsOnTurn(ctx context.Context, characterID int64, cost engine.ActionCost) error
-	SpendActionOnTurn(ctx context.Context, characterID int64, cost engine.ActionCost) error
-	// MovementFitsOnTurn e GiveMovementOnTurn são o par de cima para o gesto que DÁ uma ação de movimento a mais
-	// no turno (a ajuda do escudeiro, p54): a pergunta antes do PM, e a ação acesa depois.
-	MovementFitsOnTurn(ctx context.Context, characterID int64) error
-	GiveMovementOnTurn(ctx context.Context, characterID int64) error
-	// SpellActionFitsOnTurn e SpendSpellActionOnTurn são as duas acima para a ação da magia (ver GLOSSARY, **ação
-	// da magia**), que também pode ser "uma vez por turno": a marca `onceKey` já gasta na vez recusa com
-	// `refusal`, e gastar registra a marca junto da ação. Marca vazia é o par de cima.
-	SpellActionFitsOnTurn(ctx context.Context, characterID int64, cost engine.ActionCost, onceKey, refusal string) error
-	SpendSpellActionOnTurn(ctx context.Context, characterID int64, cost engine.ActionCost, onceKey, refusal string) error
-	// PublishSkillTest põe um teste rolado na MESA onde este personagem está
-	// (p220-221), e entra na porta pela mesma razão das duas acima: a ficha sabe
-	// QUAL perícia e QUAL foi a conta, e quem sabe em que sessão o personagem
-	// está é o hospedeiro.
-	//
-	// FORA DE UMA SESSÃO ela não faz nada e não é erro: a ficha aberta sozinha
-	// continua rolando o dado e mostrando o número a quem está olhando — o que
-	// não existe é a mesa para onde publicar. Recusar aqui transformaria "você
-	// não está numa sessão" num defeito do gesto.
-	PublishSkillTest(ctx context.Context, characterID int64, skill string,
-		test engine.SkillTest, byHand bool) error
 	// PublishSpellCast põe a magia conjurada com o dado dela na MESA onde este personagem está (ver GLOSSARY,
-	// **dado da magia**), pela razão do `PublishSkillTest`: fora de uma sessão ela não faz nada e não é erro — a
-	// magia conjurada sozinha cobrou o PM e rolou, e o que não existe é a mesa para onde publicar.
+	// **dado da magia**). Fora de uma sessão ela não faz nada e não é erro: a magia conjurada sozinha cobrou o PM e
+	// rolou, e o que não existe é a mesa para onde publicar — recusar transformaria "você não está numa sessão"
+	// num defeito do gesto.
 	//
 	// ESTA E AS TRÊS DE BAIXO CONFEREM QUEM PEDE (ADR 0017): `who` que não alcança a ficha é `app.ErrForbidden`,
 	// antes de qualquer leitura da mesa. O golpe sai em nome do dono da ficha, e a conferência não pode depender
@@ -97,7 +68,7 @@ type Deps interface {
 	PublishSpellCast(ctx context.Context, who app.Caller, characterID int64, cast character.SpellCast) error
 	// ProposeStrikeOnTable leva o golpe — ou a MANOBRA — rolado na superfície
 	// Ações para a mesa onde este personagem está (p233-234), e ele entra na
-	// porta pela mesma razão do `PublishSkillTest`: a ficha sabe COM O QUE se
+	// porta pela mesma razão do `PublishSpellCast`: a ficha sabe COM O QUE se
 	// ataca e CONTRA QUEM, e quem sabe em que sessão o personagem está é o
 	// hospedeiro.
 	//
@@ -114,9 +85,6 @@ type Deps interface {
 	// AimOnTable é o gesto de Mirar (p234) do personagem que está na vez.
 	// alsoSwitches é o interruptor que o gesto liga junto, ou vazio (a Mira Apurada, p128).
 	AimOnTable(ctx context.Context, who app.Caller, characterID int64, targetEntryID, alsoSwitches string) error
-	// HasAttackInProgress diz se o personagem propôs um ataque que ainda não acabou
-	// em alguma mesa aberta. A mesa é o único lugar que sabe disso.
-	HasAttackInProgress(ctx context.Context, characterID int64) (bool, error)
 	// As ESCRITAS, uma por gesto: a cena decide QUANDO, o hospedeiro sabe COMO.
 	// WritePage é a montagem da casca.
 	WritePage(w http.ResponseWriter, r *http.Request, status int, p ui.Page, body templ.Component)

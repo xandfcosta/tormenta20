@@ -199,9 +199,8 @@ data-on-signal-patch="… @get('/personagens/13?tab=' + $sheet_tab + '&embutida=
 - **O interesse é por PERSONAGEM, não por sessão**: a ficha pode estar em duas
   mesas, e o `session.Store` obrigaria quem PUBLICA a saber em quais. Quem não
   tem ficha na mesa não pede interesse.
-- **Quem publica é UM lugar por caminho** (`characterChanged`): a borda
-  `sheetCommand`, para os gestos que ainda passam por ela; o
-  `decideOnSheet`, para o comando que é o caso de uso inteiro; e o
+- **Quem publica é UM lugar por caminho** (`characterChanged`): o
+  `recordedOnSheet`, por onde grava todo comando da ficha; e o
   `wakeTheSheet` da sessão, para o comando da Mesa que mexe na ficha — o
   golpe e o Mirar que saem das Ações da ficha também são dele. A linha
   escrita em cada gesto seria uma ficha que não atualiza só naquele que a

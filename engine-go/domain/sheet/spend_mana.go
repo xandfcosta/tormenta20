@@ -90,23 +90,6 @@ func (d *Decision) SpendMana(dto *CharacterDTO, amount int) (Pools, PoolReceipt,
 	return pools, receipt, nil
 }
 
-// SpendLoadedMana é o MESMO funil para quem já tem o agregado na mão.
-//
-// Existe pela razão do `ApplyToLoadedPools`, que ela usa: o gesto de conjurar
-// precisou da ficha inteira para saber o custo, e recarregá-la para cobrar
-// seria a terceira leitura da mesma ficha no mesmo pedido.
-func SpendLoadedMana(
-	ctx context.Context, q *sqlcgen.Queries, dto *CharacterDTO, amount int,
-) error {
-	if amount <= 0 {
-		return nil
-	}
-	return decideAndRecord(ctx, q, dto.ID, func(d *Decision) error {
-		_, _, err := d.SpendMana(dto, amount)
-		return err
-	})
-}
-
 // DrainTempHpAndHit roda a ordem do livro — os poços temporários primeiro, o
 // maior antes — e devolve o PV que sobra nos reais, já gravadas as drenagens.
 //

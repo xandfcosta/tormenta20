@@ -20,12 +20,17 @@ type Commands struct {
 	// sheetChanged avisa quem olha a ficha que ela mudou (ADR 0002). Ele vem de quem monta, porque quem escuta
 	// mora acima desta camada: as mesas ao vivo, a ficha solta aberta, as peças que se remedem.
 	sheetChanged func(ctx context.Context, characterID int64)
+	// turn é a vez da mesa, que os gestos que custam ação perguntam e cobram (`TableTurn`).
+	turn TableTurn
+	// rollDie é o dado dos gestos que rolam (`Plays.rollDie` diz por que ele é injetado).
+	rollDie dieRoller
 }
 
 func NewCommands(
-	gestureTx journal.GestureTx, catalogs *engine.Catalogs, sheetChanged func(context.Context, int64),
+	gestureTx journal.GestureTx, catalogs *engine.Catalogs, sheetChanged func(context.Context, int64), turn TableTurn,
+	rollDie func(faces int) (int, error),
 ) Commands {
-	return Commands{gestureTx: gestureTx, catalogs: catalogs, sheetChanged: sheetChanged}
+	return Commands{gestureTx: gestureTx, catalogs: catalogs, sheetChanged: sheetChanged, turn: turn, rollDie: rollDie}
 }
 
 // decideOnSheet é o comando da ficha que grava na linha do tempo dela: refaz a ficha pelo pool de leitura, confere
@@ -39,8 +44,52 @@ func (cmds Commands) decideOnSheet(
 	ctx context.Context, who app.Caller, characterID int64, what string,
 	decide func(decision *sheet.Decision, dto *sheet.CharacterDTO) error,
 ) error {
+	_, err := cmds.recordedOnSheet(ctx, who, characterID, what, onlyTheSheet(decide))
+	return err
+}
+
+// decideOnTheTurn é o `decideOnSheet` do gesto que custa ação da mesa: `decide` pergunta à vez antes de decidir
+// (`TableTurn`), decide a ficha e devolve o que a mesa grava — a vez cobrada —, que corre na MESMA transação,
+// depois da decisão gravada. A cobrança recusada desfaz a ficha junto.
+//
+//	return cmds.decideOnTheTurn(ctx, who, id, "desmontar", func(d *sheet.Decision, _ *sheet.CharacterDTO) (onTheTable, error) {
+//		return cmds.costsTheTurn(ctx, id, engine.ActionMovement, d.Dismount)
+//	})
+func (cmds Commands) decideOnTheTurn(
+	ctx context.Context, who app.Caller, characterID int64, what string,
+	decide func(decision *sheet.Decision, dto *sheet.CharacterDTO) (onTheTable, error),
+) error {
 	_, err := cmds.recordedOnSheet(ctx, who, characterID, what, decide)
 	return err
+}
+
+// onTheTable é o que o gesto da ficha grava na mesa dentro da transação dele: a vez cobrada.
+type onTheTable func(ctx context.Context) error
+
+// costsTheTurn é o gesto de custo fixo: pergunta à vez se o custo cabe ANTES de `decide` decidir a ficha — quem
+// tenta fora da vez ouve isso, e não a recusa da regra —, e devolve a cobrança que a transação faz.
+func (cmds Commands) costsTheTurn(
+	ctx context.Context, characterID int64, cost engine.ActionCost, decide func() error,
+) (onTheTable, error) {
+	if err := cmds.turn.CharacterActionFits(ctx, characterID, cost); err != nil {
+		return nil, err
+	}
+	if err := decide(); err != nil {
+		return nil, err
+	}
+	return cmds.spendsTheTurn(characterID, cost), nil
+}
+
+// spendsTheTurn cobra da vez o custo do gesto feito.
+func (cmds Commands) spendsTheTurn(characterID int64, cost engine.ActionCost) onTheTable {
+	return func(ctx context.Context) error { return cmds.turn.SpendCharacterAction(ctx, characterID, cost) }
+}
+
+// onlyTheSheet é a decisão do gesto que não grava nada na mesa.
+func onlyTheSheet(decide func(*sheet.Decision, *sheet.CharacterDTO) error) func(*sheet.Decision, *sheet.CharacterDTO) (onTheTable, error) {
+	return func(decision *sheet.Decision, dto *sheet.CharacterDTO) (onTheTable, error) {
+		return nil, decide(decision, dto)
+	}
 }
 
 // createOnSheet é o `decideOnSheet` do comando que cria: a regra devolve o id da decisão da linha nova, e ele
@@ -55,20 +104,21 @@ func (cmds Commands) createOnSheet(
 ) (int64, error) {
 	var created int64
 	recorded, err := cmds.recordedOnSheet(ctx, who, characterID, what,
-		func(decision *sheet.Decision, dto *sheet.CharacterDTO) (err error) {
+		onlyTheSheet(func(decision *sheet.Decision, dto *sheet.CharacterDTO) (err error) {
 			created, err = create(decision, dto)
 			return err
-		})
+		}))
 	if err != nil {
 		return 0, err
 	}
 	return recorded.RecordedID(created), nil
 }
 
-// recordedOnSheet faz o que o `decideOnSheet` diz, e devolve a decisão que foi gravada: a da última tentativa.
+// recordedOnSheet faz o que o `decideOnSheet` diz, e devolve a decisão que foi gravada: a da última tentativa. O
+// que a decisão grava na mesa (`onTheTable`) corre na mesma transação, depois da ficha.
 func (cmds Commands) recordedOnSheet(
 	ctx context.Context, who app.Caller, characterID int64, what string,
-	decide func(decision *sheet.Decision, dto *sheet.CharacterDTO) error,
+	decide func(decision *sheet.Decision, dto *sheet.CharacterDTO) (onTheTable, error),
 ) (*sheet.Decision, error) {
 	var recorded *sheet.Decision
 	err := journal.RetryWhenTimelineMoved(func() error {
@@ -82,13 +132,19 @@ func (cmds Commands) recordedOnSheet(
 		if err := reaches(ctx, cmds.gestureTx.Queries(ctx), who, dto.ID, dto.OwnerID, dto.CampaignID); err != nil {
 			return err
 		}
-		if err := decide(decision, &dto); err != nil {
+		table, err := decide(decision, &dto)
+		if err != nil {
 			return err
 		}
 		recorded = decision
 		return cmds.gestureTx.Do(ctx, what, func(ctx context.Context) error {
 			if err := sheet.RecordDecision(ctx, cmds.gestureTx.Queries(ctx), decision); err != nil {
 				return err
+			}
+			if table != nil {
+				if err := table(ctx); err != nil {
+					return err
+				}
 			}
 			// Dentro do gesto, o aviso espera o commit; o gesto desfeito não avisa.
 			cmds.sheetChanged(ctx, characterID)

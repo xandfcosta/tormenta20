@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"t20engine/domain/sheet"
 
 	"t20engine/domain/engine"
@@ -173,19 +174,23 @@ func (st *Store) SpendCharacterActionOnce(ctx context.Context, characterID int64
 	return err
 }
 
-// momentOf acha a cena de AÇÃO em que este personagem está e monta o instante
+// momentOf acha a cena de AÇÃO em que este personagem está na fila e monta o instante
 // dele. O terceiro valor diz se há cena — sem ela os outros dois não querem
 // dizer nada.
+//
+// A mesa ilegível é "sem cena", pela razão do `characterMoment`: recusar o gesto
+// de alguém porque o banco tossiu troca um número errado por uma mesa parada.
 func (st *Store) momentOf(ctx context.Context, characterID int64) (int64, engine.ActionMoment, bool, error) {
-	for _, sessionID := range st.LiveSessionsWithCharacter(ctx, characterID) {
-		s, err := st.State(ctx, sessionID)
-		if err != nil {
-			return 0, engine.ActionMoment{}, false, err
-		}
-		if !s.CountsRounds() {
+	tables, err := st.TablesOf(ctx, characterID)
+	if err != nil {
+		slog.Warn("mesas do personagem não lidas", "character_id", characterID, "err", err)
+		return 0, engine.ActionMoment{}, false, nil
+	}
+	for _, table := range tables {
+		if !table.InQueue || !table.CountsRounds {
 			continue
 		}
-		return sessionID, st.characterMoment(ctx, characterID, isOnTurn(s, characterID)), true, nil
+		return table.SessionID, st.characterMoment(ctx, characterID, table.OnTurn != nil), true, nil
 	}
 	return 0, engine.ActionMoment{}, false, nil
 }

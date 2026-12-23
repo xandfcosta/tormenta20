@@ -143,7 +143,6 @@ var simbolosAusentesDePROPOSITO = map[string]bool{
 	"CreatureSkill":           true,
 	"characterOwnedBy":        true,
 	"beforeLoad":              true,
-	"refetchOnWindowFocus":    true,
 	"samiraFeiticeira":        true,
 
 	// ── O QUE MORREU COM O SOCKET.IO E COM A SPA ─────────────────────────────

@@ -9,7 +9,8 @@ Os ADRs 0002, 0014 e 0015 dizem como um comando roda: numa transação que só
 grava, sobre o estado refeito, conferindo a posição que viu. Nenhum diz QUEM é
 o comando, e a ficha mostrou o preço disso.
 
-A ficha tem uma borda, o `sheetCommand`, que abre a transação em volta da rota
+A ficha tem uma borda, o `sheetCommand` (que não existe mais: saiu quando o
+último gesto da ficha virou comando), que abre a transação em volta da rota
 inteira. A rota chama quantos métodos do `character.Plays` quiser, e tudo cai
 num commit. Quem desenha o caso de uso é a tela:
 
@@ -61,8 +62,7 @@ sessão.
   seguinte a achar na cópia, e a gravação o troca pelo da tabela, que a
   decisão gravada responde ao comando que o devolve.
 - **Onde o código ainda não segue:**
-  - as rotas da ficha que passam pelo `sheetCommand`, e a Mesa pelo
-    `landsInOneCommit`;
+  - a Mesa, que passa pelo `landsInOneCommit`;
   - os comandos que chamam comandos no `Plays`;
   - o `domain/sheet` ainda tem banco: cada regra que já decide sobre a
     `Decision` mantém, ao lado, o gravador antigo (`decideAndRecord`) para quem

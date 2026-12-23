@@ -91,7 +91,7 @@ func TestEveryStanceDegreeRidesANonStackingBonus(t *testing.T) {
 //   - a POSTURA (`requiresFlag` + `temp-hp`) espera a postura ser assumida, e sai no
 //     `applyStanceGrants`;
 //   - o PODER DE USAR (`instant` + `active-effect`) espera o uso, e sai no
-//     `writeGrantedEffect`;
+//     `grantsTheEffect`;
 //   - o INÍCIO DE CENA (`passive` + `temp-hp`) não espera gesto nenhum, e sai
 //     na varredura do `Party.StartScene`.
 //
@@ -105,10 +105,10 @@ func TestEveryStanceDegreeRidesANonStackingBonus(t *testing.T) {
 func TestEveryGrantHasSomeoneToApplyIt(t *testing.T) {
 	applied := map[string]string{
 		"flag+" + GrantTempHP:          "applyStanceGrants, ao entrar na postura",
-		"instant+" + GrantActiveEffect: "writeGrantedEffect, ao usar o poder",
+		"instant+" + GrantActiveEffect: "grantsTheEffect, ao usar o poder",
 		"instant+" + GrantSwitch:       "UsePower, que liga o interruptor da declaração",
-		"instant+" + GrantPartner:      "writeGrantedEffect, ao usar o poder; o motor chama o parceiro pelo efeito em vigor",
-		"instant+" + GrantPartnerShape: "writeGrantedEffect, ao usar o poder; o motor dá a forma ao parceiro pelo efeito em vigor",
+		"instant+" + GrantPartner:      "grantsTheEffect, ao usar o poder; o motor chama o parceiro pelo efeito em vigor",
+		"instant+" + GrantPartnerShape: "grantsTheEffect, ao usar o poder; o motor dá a forma ao parceiro pelo efeito em vigor",
 		"passive+" + GrantTempHP:       "Party.StartScene, na varredura do início da cena",
 		"passive+" + GrantTempMP:       "Party.StartScene, na varredura do início da cena; o dos aliados, pela faixa do mestre",
 	}

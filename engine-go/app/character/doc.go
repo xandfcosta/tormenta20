@@ -41,7 +41,7 @@
 //
 // Ao contrário do `app/session`, nenhum método do `Plays` recebe `app.Caller`.
 // A cena da ficha confere o dono UMA vez, no funil por onde passam as mais de
-// trinta mutações dela (`sheetCommand`), e entrega a LINHA já lida. Repetir a
+// trinta mutações dela (`sheetGesture`), e entrega a LINHA já lida. Repetir a
 // conferência em seis dos trinta gestos daria duas opiniões sobre quem pode —
 // e as outras vinte e quatro continuariam com uma só. Quando um segundo
 // transporte aparecer, é o `Caller` que desce para cá, não a metade.

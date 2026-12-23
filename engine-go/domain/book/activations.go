@@ -38,7 +38,7 @@ type Activation struct {
 	// `ChargedScope`).
 	Uses *string `json:"uses"`
 	// GivesMovement diz que usar a habilidade dá uma ação de movimento a mais no turno de quem a usa (a ajuda do
-	// escudeiro, p54): o Usar a acende no turno da mesa (`GiveMovementOnTurn`).
+	// escudeiro, p54): o Usar a acende no turno da mesa (`character.TableTurn`).
 	GivesMovement bool `json:"givesMovement,omitempty"`
 	// HPCost é o PV que o Usar tira de quem usa, rolado no app ou dito pela mesa (`transcript.HPCost`).
 	HPCost *transcript.HPCost `json:"hpCost,omitempty"`

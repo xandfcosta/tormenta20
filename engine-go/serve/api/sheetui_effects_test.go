@@ -116,7 +116,7 @@ func TestTheSheetDoesNotMarkOverloadedByHand(t *testing.T) {
 //
 // O `DeleteEffectByID` apaga por id e mais nada. Sem a leitura de posse que o
 // comando faz antes, um `@post` montado à mão encerraria o efeito de OUTRO
-// personagem — e o 403 do `sheetCommand` não pega, porque a ficha do caminho é
+// personagem — e o 403 do `sheetGesture` não pega, porque a ficha do caminho é
 // a do dono.
 func TestAnEffectFromAnotherSheetCannotBeEnded(t *testing.T) {
 	f, mine := fighterFixture(t)

@@ -375,9 +375,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.listLiveOpenBoardsStmt, err = db.PrepareContext(ctx, listLiveOpenBoards); err != nil {
 		return nil, fmt.Errorf("error preparing query ListLiveOpenBoards: %w", err)
 	}
-	if q.listLiveSessionStatesStmt, err = db.PrepareContext(ctx, listLiveSessionStates); err != nil {
-		return nil, fmt.Errorf("error preparing query ListLiveSessionStates: %w", err)
-	}
 	if q.listMembersStmt, err = db.PrepareContext(ctx, listMembers); err != nil {
 		return nil, fmt.Errorf("error preparing query ListMembers: %w", err)
 	}
@@ -1094,11 +1091,6 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing listLiveOpenBoardsStmt: %w", cerr)
 		}
 	}
-	if q.listLiveSessionStatesStmt != nil {
-		if cerr := q.listLiveSessionStatesStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing listLiveSessionStatesStmt: %w", cerr)
-		}
-	}
 	if q.listMembersStmt != nil {
 		if cerr := q.listMembersStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listMembersStmt: %w", cerr)
@@ -1465,7 +1457,6 @@ type Queries struct {
 	listLevelChoicesByCharacterStmt       *sql.Stmt
 	listLevelChoicesByCharactersStmt      *sql.Stmt
 	listLiveOpenBoardsStmt                *sql.Stmt
-	listLiveSessionStatesStmt             *sql.Stmt
 	listMembersStmt                       *sql.Stmt
 	listNonLethalDamageStmt               *sql.Stmt
 	listOpenAccountInvitesStmt            *sql.Stmt
@@ -1631,7 +1622,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		listLevelChoicesByCharacterStmt:       q.listLevelChoicesByCharacterStmt,
 		listLevelChoicesByCharactersStmt:      q.listLevelChoicesByCharactersStmt,
 		listLiveOpenBoardsStmt:                q.listLiveOpenBoardsStmt,
-		listLiveSessionStatesStmt:             q.listLiveSessionStatesStmt,
 		listMembersStmt:                       q.listMembersStmt,
 		listNonLethalDamageStmt:               q.listNonLethalDamageStmt,
 		listOpenAccountInvitesStmt:            q.listOpenAccountInvitesStmt,

@@ -36,6 +36,27 @@ type SpellCast struct {
 	VitalShare int
 }
 
+// TableRoll é a rolagem como a faixa da mesa a mostra, com quem a fez: o personagem, e o dono dele, que é quem
+// rola de novo.
+//
+//	roll := cast.TableRoll(dto.Name, dto.ID, dto.OwnerID)
+func (cast SpellCast) TableRoll(who string, characterID, ownerID int64) live.SpellCastRoll {
+	roll := live.SpellCastRoll{
+		Who: who, Source: cast.Name, ByText: cast.ByText,
+		Save: cast.Save, DC: cast.DC, Range: cast.Range, Lingering: cast.Lingering,
+		Kind: cast.Kind, Moment: cast.Moment, Option: cast.Option, Charges: cast.Charges,
+		Bonuses: LiveBonuses(cast.Bonuses), VitalShare: cast.VitalShare,
+		CharacterID: characterID, ByUserID: ownerID,
+	}
+	for _, part := range cast.Parts {
+		roll.Parts = append(roll.Parts, live.SpellCastPart{
+			Dice: part.Dice, Kind: part.Kind, Note: part.Note, Rolls: part.Rolls, Total: part.Total, ByHand: part.ByHand,
+			Maximized: part.Maximized,
+		})
+	}
+	return roll
+}
+
 // RolledSpellPart é uma parcela do dado da magia, rolada no app ou dita pela mesa.
 type RolledSpellPart struct {
 	book.SpellRoll
@@ -46,10 +67,10 @@ type RolledSpellPart struct {
 	Maximized bool
 }
 
-// rollTheCast rola o dado da conjuração, ou confere o total que a mesa rolou na mão para cada parcela (o dado da
+// theCast rola o dado da conjuração, ou confere o total que a mesa rolou na mão para cada parcela (o dado da
 // mesa é de primeira classe). Ela recusa o total que os dados não tiram e a mesa que mandou um número de
 // parcelas que não é o da conjuração — antes de qualquer cobrança.
-func (p Plays) rollTheCast(
+func (die dieRoller) theCast(
 	dto sheet.CharacterDTO, onSheet sheet.SpellOnTheSheet, augments []sheet.AugmentPick,
 	powerAugments []sheet.PowerAugmentPick, fromTheTable []int,
 ) (SpellCast, error) {
@@ -80,7 +101,7 @@ func (p Plays) rollTheCast(
 	if powered.Maximize {
 		cast.Parts, err = maximizedParts(roll.Parts)
 	} else {
-		cast.Parts, err = p.rollTheParts(cast.Name, roll.Parts, fromTheTable)
+		cast.Parts, err = die.theParts(cast.Name, roll.Parts, fromTheTable)
 	}
 	if err != nil {
 		return SpellCast{}, err
@@ -179,9 +200,9 @@ func halfTheHealing(parts []RolledSpellPart) int {
 	return healing / 2
 }
 
-// rollTheParts rola cada parcela, ou confere o total que a mesa disse para ela: o total que os dados não tiram é
+// theParts rola cada parcela, ou confere o total que a mesa disse para ela: o total que os dados não tiram é
 // recusado, e a mesa que mandou um número de totais que não é o de parcelas também.
-func (p Plays) rollTheParts(name string, parts []book.SpellRoll, fromTheTable []int) ([]RolledSpellPart, error) {
+func (roll dieRoller) theParts(name string, parts []book.SpellRoll, fromTheTable []int) ([]RolledSpellPart, error) {
 	if fromTheTable != nil && len(fromTheTable) != len(parts) {
 		return nil, fmt.Errorf("%s rola %d parcela(s) aqui, e a mesa mandou %d total(is)", name, len(parts), len(fromTheTable))
 	}
@@ -196,7 +217,7 @@ func (p Plays) rollTheParts(name string, parts []book.SpellRoll, fromTheTable []
 		if fromTheTable != nil {
 			told, one.ByHand = &fromTheTable[i], true
 		}
-		if one.Rolls, one.Total, err = dice.RollOrTake(told, p.rollDie); err != nil {
+		if one.Rolls, one.Total, err = dice.RollOrTake(told, roll); err != nil {
 			return nil, err
 		}
 		rolled = append(rolled, one)

@@ -48,7 +48,7 @@ type spellbookPanel struct {
 	// Ritual diz que a próxima magia é ritual, e o diálogo escreve a conta dele (p131).
 	Ritual bool
 	// ShapeSilence é a frase da forma que não conjura (p62), vazia fora dela ou com a Magia Natural: o
-	// Conjurar fica desabilitado, e o servidor recusa de todo jeito (`character.Plays.Cast`).
+	// Conjurar fica desabilitado, e o servidor recusa de todo jeito (`character.Commands.Cast`).
 	ShapeSilence string
 	Search       string
 	Circle       string

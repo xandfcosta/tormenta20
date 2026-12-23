@@ -39,13 +39,12 @@ func TestNoPresentationLayerOpensATransaction(t *testing.T) {
 	// `Begin` entra junto com `BeginTx` porque o `database/sql` tem os dois, e
 	// varrer só o nomeado deixaria a porta aberta pelo irmão sem contexto.
 	openings := map[string]bool{"BeginTx": true, "Begin": true}
-	// AS DUAS BORDAS QUE ABREM O GESTO NA ROTA, de propósito: o comando da ficha e o da Mesa são um invólucro
-	// POR PEDIDO, que junta num commit os casos de uso que um comando chama (escolher a opção de um poder grava
-	// o poder e a escolha; trazer o grupo põe cada um na fila). Elas não desenham o que o gesto É — isso é de
-	// cada caso de uso, que abre o próprio gesto e reusa o da borda. Qualquer outro `GestureTx().Do` no `serve/`
-	// é a cena compondo um gesto, e ela não pode.
+	// A BORDA QUE ABRE O GESTO NA ROTA, de propósito: o comando da Mesa é um invólucro POR PEDIDO, que junta num
+	// commit os casos de uso que um comando chama (trazer o grupo põe cada um na fila). Ela não desenha o que o
+	// gesto É — isso é de cada caso de uso, que abre o próprio gesto e reusa o da borda. Qualquer outro
+	// `GestureTx().Do` no `serve/` é a cena compondo um gesto, e ela não pode. A ficha teve a borda dela, e
+	// perdeu-a quando o último gesto virou comando que abre a própria transação.
 	borders := map[string]bool{
-		"serve/web/sheetui/routes.go:sheetCommand":     true,
 		"serve/web/table/commands.go:landsInOneCommit": true,
 	}
 

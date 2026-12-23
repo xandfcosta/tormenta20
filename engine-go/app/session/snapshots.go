@@ -25,8 +25,6 @@ type SessionSnapshots interface {
 	// Read devolve a mesa gravada. Sessão que não existe é erro — inventar uma
 	// vazia foi o defeito da ALE-369.
 	Read(ctx context.Context, sessionID int64) (*live.SessionRuntimeState, error)
-	// LiveWithCharacter devolve as sessões não encerradas com este personagem na fila.
-	LiveWithCharacter(ctx context.Context, characterID int64) ([]int64, error)
 	// Record lê a sessão, deixa `decide` decidir os fatos contra ela, aplica-os e grava a projeção e os
 	// fatos. Sem fato, não grava nada: o gesto não mudou a sessão.
 	//
@@ -64,25 +62,6 @@ func (sn storedSnapshots) readBlob(ctx context.Context, sessionID int64) (string
 		return "", fmt.Errorf("ler do banco a mesa da sessão %d: %w", sessionID, err)
 	}
 	return row.Runtimestate, nil
-}
-
-// LiveWithCharacter lê a fila de cada sessão NÃO ENCERRADA e devolve as que têm o personagem. Uma vez
-// só por sessão, mesmo com ele duas vezes na fila (o mestre pôs a ficha e o jogador entrou sozinho).
-func (sn storedSnapshots) LiveWithCharacter(ctx context.Context, characterID int64) ([]int64, error) {
-	rows, err := sn.gestureTx.Queries(ctx).ListLiveSessionStates(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("ler as sessões em andamento: %w", err)
-	}
-	var found []int64
-	for _, row := range rows {
-		for _, entry := range parseRuntimeBlob(row.Runtimestate).Initiative {
-			if entry.CharacterID != nil && *entry.CharacterID == characterID {
-				found = append(found, row.ID)
-				break
-			}
-		}
-	}
-	return found, nil
 }
 
 func (sn storedSnapshots) write(ctx context.Context, sessionID int64, blob []byte) error {

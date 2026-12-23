@@ -9,8 +9,6 @@ import (
 
 	"t20engine/app/character"
 	"t20engine/domain/book"
-	"t20engine/domain/engine"
-	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -19,58 +17,22 @@ import (
 // Usar um poder e entrar numa postura são as duas escritas que a mesa faz nesta
 // aba; encerrar mora nos Efeitos, onde a postura em curso aparece.
 
-// usePower gasta um uso de um poder instantâneo: cobra o PM, soma o contador e
-// cobra do turno a ação que o poder pede — a Marca da Presa custa movimento
-// (p50), pela mesma pergunta-antes-e-cobrança-depois do `enterStance`.
+// usePower gasta um uso de um poder instantâneo (`character.Commands.UsePower`).
 //
 // OS DEGRAUS SÓ VALEM NO PODER QUE OS VENDE: o sinal é o mesmo do diálogo de
 // postura, e um valor que sobrou dele não pode virar recusa num poder sem
 // degrau.
 func usePower(s Scene, r *http.Request, row sqlcgen.Character, signals Signals) error {
 	id := chi.URLParam(r, "poder")
-	// A FICHA VEM ANTES DO PREÇO: a ação do poder é a de quem o usa, e um item empunhado a muda
-	// (`book.ActivationHeld`).
-	dto, err := s.deps.LoadRebuilt(r.Context(), row)
-	if err != nil {
-		return err
-	}
-	spec := book.ActivationOf(id, "")
-	cost := engine.ActionFree
 	steps := 0
-	if spec != nil {
-		cost = activationCost(*spec, dto)
-	}
-	if spec != nil && spec.Scaling != nil && signals.PowerSteps != nil {
+	if spec := book.ActivationOf(id, ""); spec != nil && spec.Scaling != nil && signals.PowerSteps != nil {
 		steps = int(*signals.PowerSteps)
 	}
-	if err := s.deps.ActionFitsOnTurn(r.Context(), row.ID, cost); err != nil {
-		return err
-	}
-	givesMovement := spec != nil && spec.GivesMovement
-	if givesMovement {
-		if err := s.deps.MovementFitsOnTurn(r.Context(), row.ID); err != nil {
-			return err
-		}
-	}
-	choice := character.UseChoice{
+	return s.commands.UsePower(r.Context(), s.caller(r), row.ID, id, character.UseChoice{
 		Steps: steps, Doubled: signals.PreyFavored != nil && *signals.PreyFavored,
 		OnAlly: signals.PowerOnAlly != nil && *signals.PowerOnAlly,
 		HPTold: theDieFromTheTable(signals.PowerHPTotal),
-	}
-	hpPaid, err := s.plays.UsePower(r.Context(), row, dto, id, choice)
-	if err != nil {
-		return err
-	}
-	// O PV QUE O USO CUSTOU vai à faixa da mesa, como o dado da magia.
-	if hpPaid != nil {
-		if err := s.deps.PublishSpellCast(r.Context(), s.caller(r), row.ID, *hpPaid); err != nil {
-			return err
-		}
-	}
-	if err := s.deps.SpendActionOnTurn(r.Context(), row.ID, cost); err != nil || !givesMovement {
-		return err
-	}
-	return s.deps.GiveMovementOnTurn(r.Context(), row.ID)
+	})
 }
 
 // receiveTheIncome soma ao dinheiro a renda do poder; a conta e a posse são do caso de uso.
@@ -78,66 +40,14 @@ func receiveTheIncome(s Scene, r *http.Request, row sqlcgen.Character, _ Signals
 	return s.commands.ReceiveTheIncome(r.Context(), s.caller(r), row.ID, chi.URLParam(r, "poder"))
 }
 
-// enterStance entra numa postura, com os DEGRAUS que o diálogo escolheu.
-//
-// Os degraus vêm por sinal porque são o estado de um seletor na tela; o resto do
-// gesto — a decisão, o PM, o registro do pagamento e os condicionais — é do
-// caso de uso, numa transação (ver o `app/character/stance.go`).
+// enterStance entra numa postura, com os DEGRAUS que o diálogo escolheu (`character.Commands.EnterStance`). Os
+// degraus vêm por sinal porque são o estado de um seletor na tela.
 func enterStance(s Scene, r *http.Request, row sqlcgen.Character, signals Signals) error {
-	powerID := chi.URLParam(r, "poder")
-	// ASSUMIR UMA POSTURA CUSTA DO TURNO, e quanto é da postura: livre na Fúria
-	// (p40), padrão na Inspiração (p44), MOVIMENTO nas Posturas de Combate
-	// (p54). Até as Posturas chegarem, as duas que existiam eram livre e
-	// padrão, e a padrão nunca foi cobrada — o custo passou despercebido
-	// porque a livre não cobra nada.
-	//
-	// A HORA É PERGUNTADA ANTES e a ação é cobrada DEPOIS, pela razão que a
-	// conjuração já tem escrita: entrar ainda pode ser recusado pelo PM ou
-	// pelos degraus, e cobrar antes tiraria o movimento de alguém por uma
-	// postura que não subiu.
-	dto, err := s.deps.LoadRebuilt(r.Context(), row)
-	if err != nil {
-		return err
-	}
-	cost := stanceActionCost(powerID, dto)
-	if err := s.deps.ActionFitsOnTurn(r.Context(), row.ID, cost); err != nil {
-		return err
-	}
 	steps := 0
 	if signals.PowerSteps != nil {
 		steps = int(*signals.PowerSteps)
 	}
-	if err := s.plays.EnterStance(r.Context(), row, dto, powerID, steps); err != nil {
-		return err
-	}
-	return s.deps.SpendActionOnTurn(r.Context(), row.ID, cost)
-}
-
-// stanceActionCost é o que ASSUMIR aquela postura custa do turno a esta ficha.
-//
-// Postura desconhecida cai em LIVRE, que não cobra nada: quem recusa a postura
-// que não existe é o `EnterStance`, com a frase dele, e recusar aqui daria
-// duas mensagens para o mesmo não.
-func stanceActionCost(powerID string, dto sheet.CharacterDTO) engine.ActionCost {
-	stance, found := book.StancesFromCatalog()[powerID]
-	if !found {
-		return engine.ActionFree
-	}
-	spec := book.ActivationOf(stance.ID, "")
-	if spec == nil {
-		return engine.ActionFree
-	}
-	return activationCost(*spec, dto)
-}
-
-// activationCost é a ação que o poder custa a esta ficha, com o que os itens empunhados mudam nela
-// (o Alaúde Élfico, p158). Ação vazia é LIVRE.
-func activationCost(spec book.Activation, dto sheet.CharacterDTO) engine.ActionCost {
-	held, _ := book.ActivationHeld(spec, dto.WieldedCatalogIDs())
-	if held.Action == "" {
-		return engine.ActionFree
-	}
-	return engine.ActionCost(held.Action)
+	return s.commands.EnterStance(r.Context(), s.caller(r), row.ID, chi.URLParam(r, "poder"), steps)
 }
 
 // ── AS ESCOLHAS, e a validação que virou fronteira ───────────────────────────
