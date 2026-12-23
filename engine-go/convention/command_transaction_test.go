@@ -21,7 +21,8 @@ import (
 //
 // # O que conta como ler
 //
-// A trava (`session.Access`), o estado refeito (`journal.Recorder.Load`), toda consulta do sqlc que é um `SELECT` —
+// A trava (`session.Access`), o estado refeito (`journal.Recorder.Load`), a sessão (`SessionSnapshots`) e a ficha pela
+// porta dela, toda consulta do sqlc que é um `SELECT` —
 // e não pelo nome dela, mas pelo SQL que o sqlc gerou, para a consulta nova não escapar por se chamar diferente —
 // e o SQL cru que lê (`QueryContext`, `QueryRowContext`).
 // O guarda segue as chamadas dentro do mesmo pacote: o ajudante que confere o dono lá dentro é a mesma leitura.
@@ -29,10 +30,10 @@ import (
 // # O que ele NÃO varre
 //
 // O que mora em outro pacote: o `Record` do registro conta a posição da linha do tempo e o `NextID` lê o maior id,
-// e os dois são parte da gravação. A ficha entra pelo guarda irmão logo abaixo, comando a comando; a mesa e o
-// tabuleiro adotam a regra nas fatias deles, e entram aqui quando entrarem.
+// e os dois são parte da gravação. A ficha e a sessão entram pelos guardas irmãos logo abaixo; o tabuleiro adota a
+// regra na fatia dele, e entra aqui quando entrar.
 func TestNoCampaignOrAccountCommandReadsInsideItsTransaction(t *testing.T) {
-	transactions := readsInsideTransactions(t, func(*ast.FuncDecl) bool { return true },
+	transactions := readsInsideTransactions(t, func(*ast.FuncDecl) bool { return true }, nil,
 		"./app/campaign", "./app/accounts")
 	// O DENOMINADOR: os dois pacotes abrem transação em dezenas de comandos, e um carregamento que não achasse
 	// nenhum passaria sobre nada.
@@ -46,11 +47,40 @@ func TestNoCampaignOrAccountCommandReadsInsideItsTransaction(t *testing.T) {
 // `character.Commands` e os ajudantes deles. Os gestos que ainda abrem a transação na rota moram no `Plays`, e
 // entram aqui quando migram, porque migrar é passar a morar no `Commands`.
 func TestNoSheetCommandReadsInsideItsTransaction(t *testing.T) {
-	transactions := readsInsideTransactions(t, isMethodOfCommands, "./app/character")
+	transactions := readsInsideTransactions(t, isMethodOfCommands, nil, "./app/character")
 	if transactions < 1 {
 		t.Fatalf("achei %d transações nos comandos da ficha: o `decideOnSheet` abre uma, e o critério deixou de "+
 			"casar", transactions)
 	}
+}
+
+// gesturesThatStillReadInside são os gestos da sessão que ainda leem com a trava de escrita na mão: o golpe, o sopro e o
+// reinício do combate, que devolve o que o golpe pagou, passam pelo `recordWithTheSheet`; a rolagem que vai a várias
+// sessões grava cada uma na transação que abriu para todas. A lista só encolhe: quem migra sai dela.
+var gesturesThatStillReadInside = map[string]bool{
+	"recordWithTheSheet": true,
+	"RecordRollAcross":   true,
+}
+
+// O MESMO, para a sessão ao vivo e os gestos do grupo (`app/rest`, `app/initiative`): eles decidem no `DecideWith`,
+// sobre a sessão refeita e as fichas abertas, e a transação só grava.
+func TestNoSessionGestureReadsInsideItsTransaction(t *testing.T) {
+	transactions := readsInsideTransactions(t, isNotOfTheBoot, gesturesThatStillReadInside,
+		"./app/session", "./app/rest", "./app/initiative")
+	if transactions < 3 {
+		t.Fatalf("achei %d transações na sessão: o `DecideWith` abre uma pelo `lockedGesture`, e o critério deixou de "+
+			"casar", transactions)
+	}
+}
+
+// isNotOfTheBoot deixa de fora o passo de subida (`session.Boot`): ele corre antes de o servidor atender, quando não há
+// outro escritor para a trava fazer esperar, e compara as duas verdades na mesma leitura.
+func isNotOfTheBoot(fn *ast.FuncDecl) bool {
+	if fn.Recv == nil {
+		return true
+	}
+	receiver, ok := fn.Recv.List[0].Type.(*ast.Ident)
+	return !ok || receiver.Name != "Boot"
 }
 
 // isMethodOfCommands diz se a função é método do tipo `Commands`.
@@ -63,9 +93,13 @@ func isMethodOfCommands(fn *ast.FuncDecl) bool {
 }
 
 // readsInsideTransactions reprova cada leitura dentro de uma transação aberta nas funções de `patterns` que
-// `measured` escolhe, e devolve quantas transações mediu.
-func readsInsideTransactions(t *testing.T, measured func(*ast.FuncDecl) bool, patterns ...string) int {
+// `measured` escolhe, e devolve quantas transações mediu. As funções em `known` são a dívida declarada: ler lá dentro
+// não as reprova, e deixar de ler sim, para a lista encolher.
+func readsInsideTransactions(
+	t *testing.T, measured func(*ast.FuncDecl) bool, known map[string]bool, patterns ...string,
+) int {
 	t.Helper()
+	stillReading := map[string]bool{}
 	reads := selectQueries(t)
 	// Da FONTE, e não dos dados de exportação: o `x/tools` deste módulo não lê os do Go da máquina.
 	cfg := &packages.Config{Mode: packages.LoadAllSyntax, Dir: ".."}
@@ -105,6 +139,10 @@ func readsInsideTransactions(t *testing.T, measured func(*ast.FuncDecl) bool, pa
 					transactions++
 					where := pkg.Fset.Position(n.Pos())
 					for _, found := range readsWithin(pkg, bodies, work, reads, map[*types.Func]bool{}, nil) {
+						if known[fn.Name.Name] {
+							stillReading[fn.Name.Name] = true
+							continue
+						}
 						t.Errorf("%s:%d %s lê dentro da transação: %s.\nA transação só grava; confira, valide e "+
 							"decida antes de abri-la, e passe para dentro o que foi decidido (ADR 0014).",
 							filepath.Base(where.Filename), where.Line, fn.Name.Name, found)
@@ -114,17 +152,28 @@ func readsInsideTransactions(t *testing.T, measured func(*ast.FuncDecl) bool, pa
 			}
 		}
 	}
+	for name := range known {
+		if !stillReading[name] {
+			t.Errorf("%s não lê mais dentro da transação: tire-a da lista, que só encolhe", name)
+		}
+	}
 	return transactions
 }
 
-// transactionBody é o corpo passado a um `journal.GestureTx.Do`, quando `n` é essa chamada.
+// transactionBody é o corpo passado a um `journal.GestureTx.Do`, ou ao `lockedGesture` da sessão, que o corre dentro do
+// `Do` dele, quando `n` é uma dessas chamadas.
 func transactionBody(info *types.Info, n ast.Node) (*ast.BlockStmt, bool) {
 	call, ok := n.(*ast.CallExpr)
 	if !ok || len(call.Args) != 3 {
 		return nil, false
 	}
 	sel, ok := call.Fun.(*ast.SelectorExpr)
-	if !ok || sel.Sel.Name != "Do" || !isMethodOf(info.Uses[sel.Sel], "t20engine/infra/journal", "GestureTx") {
+	if !ok {
+		return nil, false
+	}
+	opens := sel.Sel.Name == "Do" && isMethodOf(info.Uses[sel.Sel], "t20engine/infra/journal", "GestureTx") ||
+		sel.Sel.Name == "lockedGesture" && isMethodOf(info.Uses[sel.Sel], "t20engine/app/session", "Store")
+	if !opens {
 		return nil, false
 	}
 	work, ok := call.Args[2].(*ast.FuncLit)
@@ -169,6 +218,12 @@ func readsWithin(
 			found = append(found, chain+" (a trava)")
 		case isMethodOf(callee, "t20engine/infra/journal", "Recorder") && callee.Name() == "Load":
 			found = append(found, chain+" (o estado refeito)")
+		case isMethodOf(callee, "t20engine/app/session", "SessionSnapshots") && callee.Name() != "Record":
+			found = append(found, chain+" (a sessão)")
+		case isMethodOf(callee, "t20engine/domain/live", "SheetVitals"), isMethodOf(callee, "t20engine/domain/live", "SheetTurnEffects"):
+			found = append(found, chain+" (a ficha, pela porta)")
+		case isMethodOf(callee, "t20engine/domain/live", "GestureSheets") && callee.Name() != "Record":
+			found = append(found, chain+" (a decisão sobre a ficha)")
 		case isMethodOf(callee, "t20engine/infra/db/sqlcgen", "Queries") && selects[callee.Name()]:
 			found = append(found, chain+" (um SELECT)")
 		case rawRead(callee):
