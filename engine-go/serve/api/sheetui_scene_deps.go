@@ -32,11 +32,13 @@ type sheetHost struct {
 	// reads é quem diz se quem pede alcança a ficha: as portas que gravam na mesa conferem por conta própria
 	// (ADR 0017), e não confiam na rota que as chamou.
 	reads character.Reads
+	// rollDie é o dado do servidor (`Server.rollDie`), para o disparo do encanto que a porta rola antes de propor.
+	rollDie func(faces int) (int, error)
 }
 
 func (s *Server) sheetHost() sheetHost {
 	return sheetHost{sceneCore: s.sceneCore(), rules: s.sheetRules(), strike: s.combatStrike(), closing: s.liveStreamsClosing,
-		reads: s.characterReads()}
+		reads: s.characterReads(), rollDie: s.rollDie}
 }
 
 // O adaptador cumprindo a porta da FICHA (`sheetui.Deps`).
@@ -115,13 +117,21 @@ func (h sheetHost) ProposeStrikeOnTable(
 	return fmt.Errorf("não é a vez de %s: quem age é quem está na vez (p231)", row.Name)
 }
 
-// FireBlastOnTable põe na mesa o que o encanto dispara em vez do golpe (a bola de fogo da Flamejante, p335),
-// pelo mesmo caminho do golpe: quem dispara é quem está na vez, e a mesa cobra a vez da rodada, a ação e o PM
-// numa transação só (`session.Store.FireBlast`).
+// FireBlastOnTable rola o que o encanto da arma `itemID` dispara em vez do golpe (a bola de fogo da Flamejante,
+// p335; `character.RollTheBlast`) e o põe na mesa, pelo mesmo caminho do golpe: quem dispara é quem está na vez,
+// e a mesa cobra a vez da rodada, a ação e o PM numa transação só (`session.Store.FireBlast`).
 func (h sheetHost) FireBlastOnTable(
-	ctx context.Context, who app.Caller, characterID int64, targetEntryID string, blast character.Blast,
+	ctx context.Context, who app.Caller, characterID int64, targetEntryID string, itemID int64, fromTheTable *int,
 ) error {
 	row, err := h.reads.ReachableSheet(ctx, who, characterID)
+	if err != nil {
+		return err
+	}
+	dto, err := h.rules.LoadRebuilt(ctx, row)
+	if err != nil {
+		return err
+	}
+	blast, err := character.RollTheBlast(dto, itemID, fromTheTable, h.rollDie)
 	if err != nil {
 		return err
 	}

@@ -21,7 +21,7 @@ import (
 // mesmo personagem e escrevem na mesma linha.
 //
 // **Ela ENCOLHEU muito na ALE-347**, e o mecanismo é o que vale para a próxima
-// cena: os gestos da ficha viraram `character.Plays` e SAÍRAM da porta, em vez
+// cena: os gestos da ficha viraram casos de uso do `app/character` e SAÍRAM da porta, em vez
 // de ganharem um adaptador novo. Aqui estava a CONTAGEM de antes e depois, e
 // ela já tinha virado mentira sem ninguém mexer nesta linha — um método novo
 // não passa por aqui. O número é do `grep`; o que fica escrito é o mecanismo. O `app/` está abaixo
@@ -29,7 +29,7 @@ import (
 // ver o `Scene` no fim deste arquivo.
 //
 // O que sobra aqui é o que só o HOSPEDEIRO sabe: o banco, o motor primado, quem
-// está pedindo, o aviso à Mesa e a casca da página.
+// está pedindo, as propostas à Mesa e a casca da página.
 //
 // O pacote se chama `sheetui` e não `sheet` porque `sheet` já é a FORMA do dado,
 // e esta cena a lê em vinte arquivos — com o mesmo nome, cada um precisaria de
@@ -72,10 +72,12 @@ type Deps interface {
 	// pousar o provisório. Nada para fazer em silêncio seria o botão não
 	// funcionar.
 	ProposeStrikeOnTable(ctx context.Context, who app.Caller, characterID int64, strike ActionStrike) error
-	// FireBlastOnTable põe na mesa o que um encanto dispara em vez do golpe — a bola de fogo da Flamejante
-	// (p335) —, contra o alvo da vez. Fora de uma sessão ela RECUSA, pela razão do golpe: sem mesa não há
-	// alvo, nem vez, nem onde a mesa leia o que caiu.
-	FireBlastOnTable(ctx context.Context, who app.Caller, characterID int64, targetEntryID string, blast character.Blast) error
+	// FireBlastOnTable rola o que o encanto da arma `itemID` dispara em vez do golpe — a bola de fogo da
+	// Flamejante (p335) —, ou confere o total da mão, e o põe na mesa contra o alvo da vez. Fora de uma sessão
+	// ela RECUSA, pela razão do golpe: sem mesa não há alvo, nem vez, nem onde a mesa leia o que caiu.
+	FireBlastOnTable(
+		ctx context.Context, who app.Caller, characterID int64, targetEntryID string, itemID int64, fromTheTable *int,
+	) error
 	// AimOnTable é o gesto de Mirar (p234) do personagem que está na vez.
 	// alsoSwitches é o interruptor que o gesto liga junto, ou vazio (a Mira Apurada, p128).
 	AimOnTable(ctx context.Context, who app.Caller, characterID int64, targetEntryID, alsoSwitches string) error
@@ -87,13 +89,10 @@ type Deps interface {
 // Scene é a cena montada com as dependências dela.
 type Scene struct {
 	deps Deps
-	// plays são os GESTOS da ficha, e chegam por parâmetro e não pela porta: o
-	// `app/character` está ABAIXO desta cena, então ela o importa direto e não
-	// há ciclo para desviar com uma interface. É o mesmo desenho que a forja
-	// tem com o `character.Births`.
-	plays character.Plays
-	// commands são os comandos da ficha que já são o caso de uso inteiro (ADR 0017): a rota os chama sem abrir
-	// transação, e eles conferem quem pede, decidem e gravam. Os gestos que ainda não migraram ficam no `plays`.
+	// commands são os GESTOS da ficha, cada um o caso de uso inteiro (ADR 0017): a rota os chama sem abrir
+	// transação, e eles conferem quem pede, decidem e gravam. Chegam por parâmetro e não pela porta: o
+	// `app/character` está ABAIXO desta cena, então ela o importa direto e não há ciclo para desviar com uma
+	// interface. É o mesmo desenho que a forja tem com o `character.Births`.
 	commands character.Commands
 	// reads são as leituras da ficha que o comando também usa: quem alcança a ficha, e quem a mestra.
 	reads character.Reads
@@ -102,10 +101,8 @@ type Scene struct {
 	log *slog.Logger
 }
 
-func New(
-	d Deps, gestures character.Plays, commands character.Commands, reads character.Reads, log *slog.Logger,
-) Scene {
-	return Scene{deps: d, plays: gestures, commands: commands, reads: reads, log: log}
+func New(d Deps, commands character.Commands, reads character.Reads, log *slog.Logger) Scene {
+	return Scene{deps: d, commands: commands, reads: reads, log: log}
 }
 
 // SpellHand é a mão de uma magia na manobra: o nome e o bônus, já com a perícia de quem conjurou.

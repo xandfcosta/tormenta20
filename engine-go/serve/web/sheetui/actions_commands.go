@@ -153,9 +153,5 @@ func firesTheBlastOnTheTarget(s Scene, r *http.Request, row sqlcgen.Character, s
 	if target == "" {
 		return fmt.Errorf("escolha o alvo da vez na barra acima antes de disparar")
 	}
-	blast, err := s.plays.RollsTheBlast(r.Context(), row, itemID, theDieFromTheTable(sig.BlastTotal))
-	if err != nil {
-		return err
-	}
-	return s.deps.FireBlastOnTable(r.Context(), s.caller(r), row.ID, target, blast)
+	return s.deps.FireBlastOnTable(r.Context(), s.caller(r), row.ID, target, itemID, theDieFromTheTable(sig.BlastTotal))
 }

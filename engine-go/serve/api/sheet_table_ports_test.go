@@ -7,8 +7,6 @@ import (
 	"testing"
 
 	"t20engine/app"
-	"t20engine/app/character"
-	"t20engine/domain/engine"
 	"t20engine/serve/web/sheetui"
 )
 
@@ -34,9 +32,7 @@ func TestTheSheetPortsToTheTableRefuseWhoDoesNotReachTheSheet(t *testing.T) {
 			return host.ProposeStrikeOnTable(ctx, them, barbaro, sheetui.ActionStrike{TargetEntryID: goblin})
 		},
 		"FireBlastOnTable": func() error {
-			return host.FireBlastOnTable(ctx, them, barbaro, goblin, character.Blast{
-				EnchantBlast: engine.EnchantBlast{ID: "flamejante", Name: "Bola de fogo"}, Total: 12,
-			})
+			return host.FireBlastOnTable(ctx, them, barbaro, goblin, 1, nil)
 		},
 		"AimOnTable": func() error { return host.AimOnTable(ctx, them, barbaro, goblin, "") },
 	}
