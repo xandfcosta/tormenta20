@@ -81,7 +81,7 @@ func Routes(r chi.Router, s Scene) {
 	r.Post("/personagens/{id}/efeitos/declaracao/{flag}", s.sheetUseCase(endDeclaration))
 	r.Post("/personagens/{id}/declara/{flag}", s.sheetUseCase(declares))
 	r.Post("/personagens/{id}/efeitos/forma-selvagem", s.sheetUseCase(leaveWildShape))
-	r.Post("/personagens/{id}/efeitos/montaria", s.sheetCommand(dismounts))
+	r.Post("/personagens/{id}/efeitos/montaria", s.sheetUseCase(dismounts))
 	// O SITUACIONAL manda a CHAVE do condicional, que é um encadeado com `::` e
 	// texto livre do catálogo dentro — por isso ela vai por SINAL e não no
 	// caminho. É a exceção da ficha, e a razão dela é o formato da chave.
@@ -122,7 +122,7 @@ func Routes(r chi.Router, s Scene) {
 	r.Post("/personagens/{id}/poderes/renda/{poder}", s.sheetUseCase(receiveTheIncome))
 	r.Post("/personagens/{id}/poderes/postura/{poder}/entra", s.sheetCommand(enterStance))
 	r.Post("/personagens/{id}/poderes/forma-selvagem", s.sheetCommand(takeWildShape))
-	r.Post("/personagens/{id}/poderes/monta/{parceiro}", s.sheetCommand(mountsThePartner))
+	r.Post("/personagens/{id}/poderes/monta/{parceiro}", s.sheetUseCase(mountsThePartner))
 	// AS ESCOLHAS do diálogo.
 	r.Post("/personagens/{id}/poderes/escolhe/{poder}", s.sheetUseCase(pickPower))
 	r.Post("/personagens/{id}/poderes/escolha/{poder}/{opcao}", s.sheetUseCase(pickPowerOption))

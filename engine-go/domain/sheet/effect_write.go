@@ -284,22 +284,3 @@ func endingFacts(state *CharacterState, ids []int64, gone characterFact) ([]char
 	}
 	return []characterFact{gone}, nil
 }
-
-// Mount põe o personagem no parceiro; `presence` é o efeito que mantém a montaria chamada, nil na que está
-// sempre lá.
-func Mount(ctx context.Context, q *sqlcgen.Queries, characterID int64, partner string, presence *int64) error {
-	return recordCharacterFactsWithoutReading(ctx, q, characterID, Mounted{Partner: partner, PresenceEffectID: presence})
-}
-
-// Dismount põe o personagem a pé. A pé, não há o que desfazer, e não há fato.
-func Dismount(ctx context.Context, q *sqlcgen.Queries, characterID int64) error {
-	state, err := sheetRecorder.Load(ctx, q, characterID)
-	if err != nil {
-		return err
-	}
-	riding, err := state.Riding()
-	if err != nil || len(riding) == 0 {
-		return err
-	}
-	return recordCharacterFacts(ctx, q, state, Dismounted{})
-}

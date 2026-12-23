@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"t20engine/app"
 	"t20engine/domain/sheet"
 	"t20engine/infra/journal"
 )
@@ -18,9 +19,12 @@ import (
 // vezes. A linha do tempo refaz as tabelas da ficha.
 func TestTheActiveEffectsChangeWithAFactAndTheEndedPresenceDismounts(t *testing.T) {
 	f := newSceneFixture(t)
+	// A MONTARIA CHAMADA é o cavalo da Autoridade Feudal, que vem com o efeito que a chama (p54).
+	f.charID = seedCharacterAtLevel(t, f.s, f.player, "Cavaleiro", "Cavaleiro", 6, 0, 0)
+	seedPowerChoices(t, f.s, f.charID, `["`+feudalAuthorityCall+`"]`, `{"`+feudalAuthorityCall+`":["cavalo"]}`)
 	inTx := f.s.gestureTx.Queries
 	inGesture := playerGestureOf(t, f)
-	fury := sheet.EffectLine{Source: "power", CatalogID: "class.cavaleiro.montaria", Scope: "scene", Modifiers: "[]"}
+	fury := sheet.EffectLine{Source: "power", CatalogID: feudalAuthorityCall, Scope: "scene", Modifiers: "[]"}
 	var presence, again sheet.EffectDTO
 	inGesture("chamar a montaria", func(ctx context.Context) (err error) {
 		presence, err = sheet.ApplyEffect(ctx, inTx(ctx), f.charID, fury)
@@ -46,9 +50,12 @@ func TestTheActiveEffectsChangeWithAFactAndTheEndedPresenceDismounts(t *testing.
 	inGesture("gastar um dardo", func(ctx context.Context) error {
 		return sheet.SetEffectCharges(ctx, inTx(ctx), f.charID, lance.ID, 2)
 	})
-	inGesture("montar", func(ctx context.Context) error {
-		return sheet.Mount(ctx, inTx(ctx), f.charID, "cavalo", &presence.ID)
-	})
+	if err := f.s.characterCommands().Mount(t.Context(), app.Caller{ID: f.player}, f.charID, feudalAuthorityCall+":cavalo"); err != nil {
+		t.Fatalf("montar o cavalo chamado: %v", err)
+	}
+	if mounts, err := f.s.fixtureWrites().GetCharacterMount(t.Context(), f.charID); err != nil || len(mounts) != 1 {
+		t.Fatalf("montar o cavalo chamado deixou a montaria %v (%v)", mounts, err)
+	}
 	inGesture("encerrar a montaria", func(ctx context.Context) error {
 		return sheet.EndEffects(ctx, inTx(ctx), f.charID, presence.ID)
 	})
@@ -72,7 +79,8 @@ func TestTheActiveEffectsChangeWithAFactAndTheEndedPresenceDismounts(t *testing.
 	}
 
 	kinds := characterTimelineReplaysToTheStoredSheet(t, f, func(int64, string) {})
-	want := []string{"character-genesis", "effect-applied", "effect-applied", "effect-applied", "effect-charges-set",
+	want := []string{"character-genesis", "power-choices-set", "level-choices-placed",
+		"effect-applied", "effect-applied", "effect-applied", "effect-charges-set",
 		"mounted", "dismounted", "effects-ended", "effects-expired", "effect-applied"}
 	if !slices.Equal(kinds, want) {
 		t.Fatalf("a linha do tempo tem\n%v\nwant\n%v", kinds, want)

@@ -66,6 +66,8 @@ func TestEverySheetCommandRefusesWhoDoesNotReachTheSheet(t *testing.T) {
 		"Declare":               func() error { return commands.Declare(ctx, them, sheetID, engine.WildAgileBothFlag) },
 		"EndDeclaration":        func() error { return commands.EndDeclaration(ctx, them, sheetID, "estilo-de-duas-armas") },
 		"LeaveWildShape":        func() error { return commands.LeaveWildShape(ctx, them, sheetID) },
+		"Mount":                 func() error { return commands.Mount(ctx, them, sheetID, knightsHorse) },
+		"Dismount":              func() error { return commands.Dismount(ctx, them, sheetID) },
 		"ToggleSituational":     func() error { return commands.ToggleSituational(ctx, them, sheetID, "x", 0) },
 		"SetSituationalDegrees": func() error { return commands.SetSituationalDegrees(ctx, them, sheetID, "x", 0) },
 		"LearnSpell": func() error {
@@ -196,7 +198,7 @@ func TestTheSheetCommandAnnouncesTheChangeItRecorded(t *testing.T) {
 	var announced []int64
 	commands := character.NewCommands(s.gestureTx, s.catalogs, func(_ context.Context, id int64) {
 		announced = append(announced, id)
-	})
+	}, s.sessions)
 	ctx := context.Background()
 	who := app.Caller{ID: owner}
 
