@@ -25,18 +25,17 @@ type SessionSnapshots interface {
 	// Read devolve a mesa gravada. Sessão que não existe é erro — inventar uma
 	// vazia foi o defeito da ALE-369.
 	Read(ctx context.Context, sessionID int64) (*live.SessionRuntimeState, error)
-	// Record lê a sessão, deixa `decide` decidir os fatos contra ela, aplica-os e grava a projeção e os
-	// fatos. Sem fato, não grava nada: o gesto não mudou a sessão.
+	// Load devolve a sessão refeita da linha do tempo, que é sobre o que o comando decide. Fora de comando ela sai
+	// do pool de leitura; dentro de um, é a mesma para o comando inteiro.
+	Load(ctx context.Context, sessionID int64) (*RebuiltSession, error)
+	// Record grava os fatos que o comando decidiu sobre `decidedOn`, e a projeção deles, e devolve a mesa gravada.
+	// Se a sessão andou desde a decisão, recusa com `journal.ErrTimelineMoved` sem gravar nada. Sem fato, ou com
+	// fatos que não mudam a mesa, não grava nada.
 	//
-	// Ele SÓ se chama de dentro do gesto da Mesa (`Store.lockedGesture`), que é quem põe as duas gravações no
-	// mesmo commit. E o `decide` só pode escrever pela transação dele: o do `NextTurn` expira efeitos, paga manutenção e abre o teste de
-	// sangramento na ficha, e a ficha escrita por outra conexão bate na trava da transação aberta e espera o
-	// `busy_timeout` inteiro (o tempo da falha segue o limite, medido).
-	//
-	// O que serializa os gestos é a trava do store, que é do PROCESSO — e o app é um processo só. Ler aqui, e
-	// não de um cache, é o que garante que a decisão parta do que está gravado.
-	Record(ctx context.Context, sessionID int64,
-		decide func(*live.SessionRuntimeState) ([]live.SessionFact, error)) (*live.SessionRuntimeState, error)
+	// Ele SÓ se chama de dentro do gesto da Mesa (`Store.lockedGesture`), que é quem põe as duas gravações no mesmo
+	// commit.
+	Record(ctx context.Context, sessionID int64, decidedOn *RebuiltSession,
+		facts []live.SessionFact) (*live.SessionRuntimeState, error)
 }
 
 // NewSnapshots é o retrato no SQLite deste app.
@@ -73,48 +72,36 @@ func (sn storedSnapshots) write(ctx context.Context, sessionID int64, blob []byt
 	return nil
 }
 
-func (sn storedSnapshots) Record(ctx context.Context, sessionID int64,
-	decide func(*live.SessionRuntimeState) ([]live.SessionFact, error)) (*live.SessionRuntimeState, error) {
-	// O "antes" fica no texto lido, e não numa cópia: ele só serve à gênese, que é a primeira gravação da linha
-	// do tempo e não o caso comum, e copiar a sessão a cada gesto era o maior custo medido do Record.
-	blob, err := sn.readBlob(ctx, sessionID)
-	if err != nil {
+func (sn storedSnapshots) Load(ctx context.Context, sessionID int64) (*RebuiltSession, error) {
+	return sessionRecorder.Load(ctx, sn.gestureTx.Queries(ctx), sessionID)
+}
+
+func (sn storedSnapshots) Record(ctx context.Context, sessionID int64, decidedOn *RebuiltSession,
+	facts []live.SessionFact) (*live.SessionRuntimeState, error) {
+	after := live.DetachedState(decidedOn.Live)
+	if err := live.AppliedTo(after)(facts, nil); err != nil {
 		return nil, err
-	}
-	state := parseRuntimeBlob(blob)
-	facts, err := decide(state)
-	if err != nil {
-		return nil, err
-	}
-	if len(facts) == 0 {
-		return state, nil
-	}
-	if err := live.AppliedTo(state)(facts, nil); err != nil {
-		return nil, err
-	}
-	written, err := json.Marshal(state)
-	if err != nil {
-		return nil, fmt.Errorf("serializar a mesa da sessão %d: %w", sessionID, err)
 	}
 	// O GESTO QUE NÃO MUDOU NADA NÃO GRAVA NADA, nem quando a regra decidiu um fato: marcar de novo a linha com a
-	// mesma magia decide a mesma marca. O texto gravado sai deste mesmo `json.Marshal`, e por isso a sessão igual
-	// dá o mesmo texto; a gravada num formato antigo difere uma vez, e é regravada.
-	if string(written) == blob {
-		return state, nil
+	// mesma magia decide a mesma marca.
+	if same, err := sameTable(decidedOn.Live, after); err != nil || same {
+		return after, err
 	}
-	if err := sn.write(ctx, sessionID, written); err != nil {
-		return nil, err
+	written, err := json.Marshal(after)
+	if err != nil {
+		return nil, fmt.Errorf("serializar a mesa da sessão %d: %w", sessionID, err)
 	}
 	recorded := make([]journal.Fact, len(facts))
 	for i, fact := range facts {
 		recorded[i] = fact
 	}
-	if _, err := journal.Append(ctx, sn.gestureTx.Queries(ctx), journal.SessionTimeline(sessionID),
-		func() (journal.Fact, error) { return live.SessionGenesis{State: *parseRuntimeBlob(blob)}, nil },
-		recorded...); err != nil {
+	if err := sessionRecorder.Record(ctx, sn.gestureTx.Queries(ctx), decidedOn, recorded...); err != nil {
 		return nil, err
 	}
-	return state, nil
+	if err := sn.write(ctx, sessionID, written); err != nil {
+		return nil, err
+	}
+	return after, nil
 }
 
 // parseRuntimeBlob lê um blob gravado e cai para um rastreador vazio quando ele

@@ -3932,6 +3932,62 @@ func (q *Queries) ListRacesByCharacters(ctx context.Context, ids []int64) ([]Lis
 	return items, nil
 }
 
+const listSessionIDs = `-- name: ListSessionIDs :many
+SELECT id FROM sessions ORDER BY id ASC
+`
+
+func (q *Queries) ListSessionIDs(ctx context.Context) ([]int64, error) {
+	rows, err := q.query(ctx, q.listSessionIDsStmt, listSessionIDs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSessionIDsWithoutTimeline = `-- name: ListSessionIDsWithoutTimeline :many
+SELECT id FROM sessions
+WHERE id NOT IN (SELECT sessionId FROM facts WHERE timeline = 'session/' || sessions.id AND sessionId IS NOT NULL)
+ORDER BY id ASC
+`
+
+func (q *Queries) ListSessionIDsWithoutTimeline(ctx context.Context) ([]int64, error) {
+	rows, err := q.query(ctx, q.listSessionIDsWithoutTimelineStmt, listSessionIDsWithoutTimeline)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listSessions = `-- name: ListSessions :many
 
 SELECT id, campaignid, title, sessionnumber, notes, status, startedat, endedat, createdat, updatedat, runtimestate FROM sessions WHERE campaignId = ? ORDER BY sessionNumber ASC

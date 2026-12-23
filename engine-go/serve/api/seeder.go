@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"t20engine/app/session"
 
 	"t20engine/app"
 	"t20engine/app/accounts"
@@ -230,13 +231,16 @@ func (sd Seeder) SaveItemOverlays(ctx context.Context, itemID int64, improvement
 	return sd.commands.ImproveItem(ctx, owner, characterID, itemID, improvements, material)
 }
 
-// RecordMissingGeneses grava a gênese de toda ficha e de toda campanha sem linha do tempo, pelo caso de uso do
+// RecordMissingGeneses grava a gênese de toda ficha, campanha e sessão sem linha do tempo, pelo caso de uso do
 // boot.
 func (sd Seeder) RecordMissingGeneses(ctx context.Context) error {
 	if err := sd.plays.RecordMissingGeneses(ctx); err != nil {
 		return err
 	}
-	return sd.campaigns.RecordMissingGeneses(ctx)
+	if err := sd.campaigns.RecordMissingGeneses(ctx); err != nil {
+		return err
+	}
+	return session.NewBoot(sd.gestureTx).RecordMissingGeneses(ctx)
 }
 
 // ConsumeItem gasta uma unidade do item, para o elenco ter efeito de cena ligado.

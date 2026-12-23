@@ -314,10 +314,14 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
     `busy_timeout`.
 - **A projeção só se escreve junto com o fato que a explica, no mesmo
   commit.** Todo gesto da sessão passa pelo `SessionSnapshots.Record`, dentro
-  do gesto da Mesa (`Store.lockedGesture`): o `decide` diz os fatos contra a
-  sessão lida, e o `Record` os aplica e grava as duas coisas. O que o
-  `decide` escrever na ficha vai pela transação do gesto, nunca por outra
-  conexão (o porquê está no comentário do `Record`). Gesto que não mudou nada não grava nada.
+  do gesto da Mesa (`Store.lockedGesture`), que grava as duas coisas. Gesto que
+  não mudou nada não grava nada.
+- **O gesto da sessão decide sobre a sessão REFEITA, fora da transação**
+  (`Store.record`): o `decide` diz os fatos, e se outro gesto gravou na sessão
+  antes de a transação abrir, ele decide de novo. Por isso o `decide` só decide:
+  o dado é rolado antes dele. O gesto que escreve na ficha no meio da decisão
+  (`recordWithTheSheet`) ainda decide dentro da transação, e escreve por ela,
+  nunca por outra conexão.
 - **O fato carrega o RESULTADO**, e o `applyTo` só atribui. A regra roda uma
   vez, no gesto: refazer a linha do tempo não a chama, e mudar a regra amanhã
   não reescreve o passado.
@@ -424,10 +428,12 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   cena ao reabrir e o arquivar ao encerrar.
 - **Toda dona grava e refaz a linha do tempo pelo mesmo REGISTRO**
   (`journal.Recorder`; ver **registro** no GLOSSARY). A ficha
-  (`sheetRecorder`) e a campanha (`campaignRecorder`) só declaram o que é
-  delas — como começam, como se lê, se aplica e se projeta um fato, como se
-  retratam —, e o resto é um só, para as duas não divergirem no que
-  garantem. O caso do registro, sobre um estado de brinquedo, mora no
+  (`sheetRecorder`), a campanha (`campaignRecorder`) e a sessão
+  (`sessionRecorder`) só declaram o que é delas — como começam, como se lê, se
+  aplica e se projeta um fato, como se retratam —, e o resto é um só, para elas
+  não divergirem no que garantem. A projeção da sessão é uma coluna com o estado
+  inteiro, e por isso quem a grava é o `Record` do retrato, uma vez por gesto, e
+  não cada fato. O caso do registro, sobre um estado de brinquedo, mora no
   `infra/journal`; cada dona prova a dela pela linha do tempo de ouro.
 - **O decisor da ficha decide sobre a ficha REFEITA, e a tela lê as
   tabelas.** O gesto é uma transação, e refaz a ficha UMA vez: o primeiro
@@ -502,9 +508,14 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   guardas das partes (`TestEverySessionPartIsInTheGoldenTimeline`,
   `TestEveryBoardPartIsInTheGoldenTimeline`) reprovam a parte que ficar sem
   passo. A máquina das partes é o `infra/parts`.
-- **A gênese da sessão é preguiçosa**: a primeira gravação dela leva antes o
-  estado inteiro (`journal.Append`). A aba aberta depois do diário é a exceção
-  natural: abrir é a primeira gravação dela.
+- **A sessão começa pela abertura** (`session-opened`), gravada no comando que
+  a cria (`session.RecordOpened`). A de antes do diário ganha a gênese no boot
+  (`session.Boot`), e a que tem uma linha do tempo que não refaz a sessão
+  gravada ganha o retrato dela: enquanto o diário não alcançava todo gesto, um
+  gesto sem fato mudava só a coluna. Na bancada, a sessão escrita crua recomeça
+  a linha pelo `restartSessionTimelineOf`.
+- **A gênese da aba do tabuleiro é preguiçosa** na aba aberta antes do diário: a
+  primeira gravação leva antes o estado inteiro (`journal.Append`).
 - **A ficha começa por um fato explícito**: o nascimento e a cópia ao entrar
   na campanha gravam o fato deles (`sheet.RecordBirth`, `sheet.RecordCopy`),
   com a ficha inteira lida de volta no mesmo gesto, e a ficha de antes do

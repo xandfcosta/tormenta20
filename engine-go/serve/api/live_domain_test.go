@@ -390,6 +390,7 @@ func TestSessionForCaller(t *testing.T) {
 	if err != nil {
 		t.Fatalf("seed session: %v", err)
 	}
+	restartSessionTimelineOf(t, s, sess.ID)
 
 	lock := s.sessionLifecycle().Access()
 

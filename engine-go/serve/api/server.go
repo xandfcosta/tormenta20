@@ -98,13 +98,16 @@ func (s *Server) RecordPendingMigrations(ctx context.Context) error {
 	return s.characterPlays().RecordPendingMigrations(ctx)
 }
 
-// RecordMissingGeneses grava a gênese das fichas e das campanhas de antes do diário. Ver
-// `character.RecordMissingGeneses` e `campaign.Commands.RecordMissingGeneses`.
+// RecordMissingGeneses grava a gênese das fichas, das campanhas e das sessões de antes do diário. Ver
+// `character.RecordMissingGeneses`, `campaign.Commands.RecordMissingGeneses` e `session.Boot`.
 func (s *Server) RecordMissingGeneses(ctx context.Context) error {
 	if err := s.characterPlays().RecordMissingGeneses(ctx); err != nil {
 		return err
 	}
-	return s.campaignCommands().RecordMissingGeneses(ctx)
+	if err := s.campaignCommands().RecordMissingGeneses(ctx); err != nil {
+		return err
+	}
+	return session.NewBoot(s.gestureTx).RecordMissingGeneses(ctx)
 }
 
 // SyncLevelChoices situa as escolhas por nível de toda ficha. Ver `character.SyncAllLevelChoices`.

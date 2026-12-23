@@ -235,6 +235,14 @@ SELECT id FROM campaigns
 WHERE id NOT IN (SELECT campaignId FROM facts WHERE campaignId IS NOT NULL)
 ORDER BY id ASC;
 
+-- name: ListSessionIDsWithoutTimeline :many
+SELECT id FROM sessions
+WHERE id NOT IN (SELECT sessionId FROM facts WHERE timeline = 'session/' || sessions.id AND sessionId IS NOT NULL)
+ORDER BY id ASC;
+
+-- name: ListSessionIDs :many
+SELECT id FROM sessions ORDER BY id ASC;
+
 -- name: ListPendingCharacterMigrations :many
 SELECT characterId FROM pending_character_migrations ORDER BY characterId ASC;
 

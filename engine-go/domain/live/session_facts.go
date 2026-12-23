@@ -57,6 +57,33 @@ func (g SessionGenesis) applyTo(st *SessionRuntimeState) error {
 	return nil
 }
 
+// SessionOpened é a sessão que acabou de abrir, gravada no comando que a abriu. No replay, é gênese: a mesa vazia.
+type SessionOpened struct{}
+
+func (SessionOpened) FactKind() string { return "session-opened" }
+
+func (SessionOpened) applyTo(st *SessionRuntimeState) error {
+	*st = *EmptyRuntimeState()
+	return nil
+}
+
+// SessionPortrait é a sessão inteira, gravada no MEIO da linha do tempo para refazer não ler desde o começo.
+type SessionPortrait struct {
+	State SessionRuntimeState `json:"state"`
+}
+
+func (SessionPortrait) FactKind() string { return "session-portrait" }
+
+func (p SessionPortrait) applyTo(st *SessionRuntimeState) error {
+	*st = *DetachedState(&p.State)
+	return nil
+}
+
+// WholeSessionFactKinds são os fatos que trazem a sessão inteira: refazer começa no último deles.
+var WholeSessionFactKinds = []string{
+	SessionGenesis{}.FactKind(), SessionOpened{}.FactKind(), SessionPortrait{}.FactKind(),
+}
+
 // EntryJoined é a linha que entrou na fila, com o id e o rótulo decididos.
 type EntryJoined struct {
 	Entry InitiativeEntry `json:"entry"`
@@ -212,10 +239,12 @@ func (f EntryLeft) applyTo(st *SessionRuntimeState) error {
 
 // sessionFactDecoders lê cada `kind` gravado de volta no tipo dele.
 var sessionFactDecoders = map[string]func(payload []byte) (SessionFact, error){
-	SessionGenesis{}.FactKind(): decodeSessionFact[SessionGenesis],
-	EntryJoined{}.FactKind():    decodeSessionFact[EntryJoined],
-	EntryPatched{}.FactKind():   decodeSessionFact[EntryPatched],
-	EntryLeft{}.FactKind():      decodeSessionFact[EntryLeft],
+	SessionGenesis{}.FactKind():  decodeSessionFact[SessionGenesis],
+	SessionOpened{}.FactKind():   decodeSessionFact[SessionOpened],
+	SessionPortrait{}.FactKind(): decodeSessionFact[SessionPortrait],
+	EntryJoined{}.FactKind():     decodeSessionFact[EntryJoined],
+	EntryPatched{}.FactKind():    decodeSessionFact[EntryPatched],
+	EntryLeft{}.FactKind():       decodeSessionFact[EntryLeft],
 
 	ExtendedTestOpened{}.FactKind(): decodeSessionFact[ExtendedTestOpened],
 	ExtendedTestMarked{}.FactKind(): decodeSessionFact[ExtendedTestMarked],

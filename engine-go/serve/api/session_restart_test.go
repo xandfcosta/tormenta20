@@ -27,6 +27,7 @@ func TestACommandBeforeTheFirstPageActsOnTheStoredCombat(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("gravar o combate: %v", err)
 	}
+	restartSessionTimelineOf(t, f.s, f.sessionID)
 
 	if rec := f.requests(t, f.gm, http.MethodPost, f.tableUrl()+"/iniciativa/proxima-vez", ""); rec.Code != http.StatusOK {
 		t.Fatalf("passar a vez deu %d", rec.Code)
@@ -57,6 +58,7 @@ func TestAReadBeforeTheFirstPageSeesTheStoredCombat(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("gravar o combate: %v", err)
 	}
+	restartSessionTimelineOf(t, f.s, f.sessionID)
 	if state := stateOf(t, f.s.sessions, f.sessionID); len(state.Initiative) != 1 || state.TurnIndex != 0 {
 		t.Errorf("a leitura antes do primeiro GET viu %d linhas e turnIndex %d; o banco tem 1 e 0",
 			len(state.Initiative), state.TurnIndex)

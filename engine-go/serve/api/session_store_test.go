@@ -23,6 +23,7 @@ func seedSession(t *testing.T, s *Server, campaignID int64) int64 {
 	if err != nil {
 		t.Fatalf("seed session: %v", err)
 	}
+	restartSessionTimelineOf(t, s, sess.ID)
 	return sess.ID
 }
 
@@ -68,6 +69,7 @@ func TestStoreHydrateFromBlob(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("seed blob: %v", err)
 	}
+	restartSessionTimelineOf(t, s, sid)
 	loaded, err := s.sessions.State(ctx, sid)
 	if err != nil {
 		t.Fatalf("Load: %v", err)
@@ -96,6 +98,7 @@ func TestABlobWithoutATurnInventsNoScene(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("seed blob: %v", err)
 	}
+	restartSessionTimelineOf(t, s, sid)
 	loaded, err := s.sessions.State(ctx, sid)
 	if err != nil {
 		t.Fatalf("Load: %v", err)

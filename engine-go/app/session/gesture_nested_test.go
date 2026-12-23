@@ -42,9 +42,15 @@ func (n *nestingEffects) EndSustained(context.Context, int64, string) error { re
 func (n *nestingEffects) ExpireTurnEffects(ctx context.Context, _ int64) error {
 	n.nested++
 	return n.gestureTx.Do(ctx, "o gesto de dentro", func(ctx context.Context) error {
-		_, err := n.snapshots.Record(ctx, n.sessionID, func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			return live.JoinQueue(s, live.InitiativeEntry{Label: "Lobo", Type: "npc"}, func() string { return "lobo" })
-		})
+		session, err := n.snapshots.Load(ctx, n.sessionID)
+		if err != nil {
+			return err
+		}
+		facts, err := live.JoinQueue(session.Live, live.InitiativeEntry{Label: "Lobo", Type: "npc"}, func() string { return "lobo" })
+		if err != nil {
+			return err
+		}
+		_, err = n.snapshots.Record(ctx, n.sessionID, session, facts)
 		return err
 	})
 }
@@ -86,7 +92,7 @@ func TestANestedGestureReusesTheOpenTransaction(t *testing.T) {
 		{ID: "b", Label: "Goblin", Type: "npc"},
 	}
 	sceneOpenedIn(stored, live.SceneAction)
-	storeSessionAsIs(t, queries, sessionID, stored)
+	storeSessionAsIs(t, database, queries, sessionID, stored)
 
 	store := NewStore(snapshots, gestureTx, func() string { return "id" }, nil, effects, &events.Bus{})
 
@@ -110,9 +116,9 @@ func TestANestedGestureReusesTheOpenTransaction(t *testing.T) {
 	}
 }
 
-// storeSessionAsIs grava a sessão direto na coluna, como ela estava antes de existir o diário: a montagem do
-// caso, e não um gesto, e por isso sem fato.
-func storeSessionAsIs(t *testing.T, queries *sqlcgen.Queries, sessionID int64, state *live.SessionRuntimeState) {
+// storeSessionAsIs grava a sessão direto na coluna e a gênese dela, como o boot deixa a sessão de antes do diário: a
+// montagem do caso, e não um gesto.
+func storeSessionAsIs(t *testing.T, database db.Pools, queries *sqlcgen.Queries, sessionID int64, state *live.SessionRuntimeState) {
 	t.Helper()
 	blob, err := json.Marshal(state)
 	if err != nil {
@@ -122,6 +128,13 @@ func storeSessionAsIs(t *testing.T, queries *sqlcgen.Queries, sessionID int64, s
 		RuntimeState: string(blob), UpdatedAt: "2026-01-01T00:00:00Z", ID: sessionID,
 	}); err != nil {
 		t.Fatalf("gravar a sessão da montagem: %v", err)
+	}
+	// Montada de novo por cima de uma gênese, a história recomeça: a de antes não é desta sessão.
+	if _, err := database.Writes.Exec(`DELETE FROM facts WHERE sessionId = ?`, sessionID); err != nil {
+		t.Fatalf("recomeçar a linha do tempo da sessão da montagem: %v", err)
+	}
+	if err := NewBoot(journal.NewGestureTx(database)).RecordMissingGeneses(t.Context()); err != nil {
+		t.Fatalf("gravar a gênese da sessão da montagem: %v", err)
 	}
 }
 

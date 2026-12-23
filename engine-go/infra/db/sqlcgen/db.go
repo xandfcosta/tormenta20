@@ -402,6 +402,12 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.listRacesByCharactersStmt, err = db.PrepareContext(ctx, listRacesByCharacters); err != nil {
 		return nil, fmt.Errorf("error preparing query ListRacesByCharacters: %w", err)
 	}
+	if q.listSessionIDsStmt, err = db.PrepareContext(ctx, listSessionIDs); err != nil {
+		return nil, fmt.Errorf("error preparing query ListSessionIDs: %w", err)
+	}
+	if q.listSessionIDsWithoutTimelineStmt, err = db.PrepareContext(ctx, listSessionIDsWithoutTimeline); err != nil {
+		return nil, fmt.Errorf("error preparing query ListSessionIDsWithoutTimeline: %w", err)
+	}
 	if q.listSessionsStmt, err = db.PrepareContext(ctx, listSessions); err != nil {
 		return nil, fmt.Errorf("error preparing query ListSessions: %w", err)
 	}
@@ -1136,6 +1142,16 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing listRacesByCharactersStmt: %w", cerr)
 		}
 	}
+	if q.listSessionIDsStmt != nil {
+		if cerr := q.listSessionIDsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listSessionIDsStmt: %w", cerr)
+		}
+	}
+	if q.listSessionIDsWithoutTimelineStmt != nil {
+		if cerr := q.listSessionIDsWithoutTimelineStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listSessionIDsWithoutTimelineStmt: %w", cerr)
+		}
+	}
 	if q.listSessionsStmt != nil {
 		if cerr := q.listSessionsStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listSessionsStmt: %w", cerr)
@@ -1466,6 +1482,8 @@ type Queries struct {
 	listPendingCharacterMigrationsStmt    *sql.Stmt
 	listRacesByCharacterStmt              *sql.Stmt
 	listRacesByCharactersStmt             *sql.Stmt
+	listSessionIDsStmt                    *sql.Stmt
+	listSessionIDsWithoutTimelineStmt     *sql.Stmt
 	listSessionsStmt                      *sql.Stmt
 	listSpellsByCharacterStmt             *sql.Stmt
 	listUsersByIDsStmt                    *sql.Stmt
@@ -1631,6 +1649,8 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		listPendingCharacterMigrationsStmt:    q.listPendingCharacterMigrationsStmt,
 		listRacesByCharacterStmt:              q.listRacesByCharacterStmt,
 		listRacesByCharactersStmt:             q.listRacesByCharactersStmt,
+		listSessionIDsStmt:                    q.listSessionIDsStmt,
+		listSessionIDsWithoutTimelineStmt:     q.listSessionIDsWithoutTimelineStmt,
 		listSessionsStmt:                      q.listSessionsStmt,
 		listSpellsByCharacterStmt:             q.listSpellsByCharacterStmt,
 		listUsersByIDsStmt:                    q.listUsersByIDsStmt,

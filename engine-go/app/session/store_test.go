@@ -23,14 +23,17 @@ func (d *snapshotsDouble) Read(context.Context, int64) (*live.SessionRuntimeStat
 	return live.CloneState(d.stored), nil
 }
 
-// Record decide e aplica sobre uma CÓPIA, como o retrato de verdade: o que o gesto escreve só vira mesa depois
-// de gravado. Sem fato, não grava, como ele.
-func (d *snapshotsDouble) Record(_ context.Context, _ int64,
-	decide func(*live.SessionRuntimeState) ([]live.SessionFact, error)) (*live.SessionRuntimeState, error) {
-	draft := live.DetachedState(d.stored)
-	facts, err := decide(draft)
-	if err != nil || len(facts) == 0 {
-		return draft, err
+func (d *snapshotsDouble) Load(context.Context, int64) (*RebuiltSession, error) {
+	return &RebuiltSession{Live: live.DetachedState(d.stored)}, nil
+}
+
+// Record aplica sobre uma CÓPIA, como o retrato de verdade: o que o gesto escreve só vira mesa depois de gravado.
+// Sem fato, não grava, como ele.
+func (d *snapshotsDouble) Record(_ context.Context, _ int64, decidedOn *RebuiltSession,
+	facts []live.SessionFact) (*live.SessionRuntimeState, error) {
+	draft := live.DetachedState(decidedOn.Live)
+	if len(facts) == 0 {
+		return draft, nil
 	}
 	d.mutations++
 	if err := live.AppliedTo(draft)(facts, nil); err != nil {
