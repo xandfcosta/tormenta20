@@ -19,6 +19,8 @@ func IncomeOf(dto sheet.CharacterDTO, spec book.Activation) int {
 
 // ReceiveTheIncome soma ao dinheiro a renda do poder (o Título, p55 e p80). Não há contador: quem diz que uma aventura
 // começou é a mesa, como no Antigo Mestre. A conta é daqui, e não do botão, para quem recebe não dizer quanto.
+//
+//	err := commands.ReceiveTheIncome(ctx, who, 7, "class.cavaleiro.titulo")
 func (cmds Commands) ReceiveTheIncome(ctx context.Context, who app.Caller, characterID int64, powerID string) error {
 	spec := book.ActivationOf(powerID, "")
 	if spec == nil || spec.IncomePerLevel == 0 {
