@@ -125,7 +125,7 @@ func (h sheetHost) PublishSkillTest(
 func (h sheetHost) PublishSpellCast(ctx context.Context, who app.Caller, characterID int64, cast character.SpellCast) error {
 	row, err := h.reads.ReachableSheet(ctx, who, characterID)
 	if err != nil {
-		return fmt.Errorf("carregar o personagem %d para publicar a magia: %w", characterID, err)
+		return err
 	}
 	roll := live.SpellCastRoll{
 		Who: row.Name, Source: cast.Name, ByText: cast.ByText,
@@ -166,7 +166,7 @@ func (h sheetHost) ProposeStrikeOnTable(
 ) error {
 	row, err := h.reads.ReachableSheet(ctx, who, characterID)
 	if err != nil {
-		return fmt.Errorf("carregar o personagem %d para rolar o ataque: %w", characterID, err)
+		return err
 	}
 	for _, table := range h.liveTablesOf(ctx, characterID) {
 		onTurn, err := h.characterOnTurn(ctx, table.SessionID, characterID)
@@ -208,7 +208,7 @@ func (h sheetHost) FireBlastOnTable(
 ) error {
 	row, err := h.reads.ReachableSheet(ctx, who, characterID)
 	if err != nil {
-		return fmt.Errorf("carregar o personagem %d para a %s: %w", characterID, blast.Name, err)
+		return err
 	}
 	for _, table := range h.liveTablesOf(ctx, characterID) {
 		onTurn, err := h.characterOnTurn(ctx, table.SessionID, characterID)
