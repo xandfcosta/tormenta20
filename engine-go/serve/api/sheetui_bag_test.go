@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"t20engine/app"
-	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/journal"
@@ -454,7 +453,7 @@ func TestTheGridFiltersBySearchAndByCategory(t *testing.T) {
 func seedTibar(t *testing.T, f sceneFixture, id int64, tibar float64) {
 	t.Helper()
 	err := f.s.gestureTx.Do(context.Background(), "semear o dinheiro", func(ctx context.Context) error {
-		return sheet.SetTibar(ctx, f.s.gestureTx.Queries(ctx), id, tibar)
+		return sheetDecided(f.s, id, tibarCorrected(tibar))(ctx)
 	})
 	if err != nil {
 		t.Fatalf("semear o dinheiro: %v", err)

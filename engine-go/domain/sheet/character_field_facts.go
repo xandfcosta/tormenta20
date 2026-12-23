@@ -133,15 +133,6 @@ func (d *Decision) SetAttributes(attrs AttributesSet) error {
 	return d.add(attrs)
 }
 
-// SetTibar grava o dinheiro `tibar` da ficha, quando difere do da ficha refeita.
-func SetTibar(ctx context.Context, q *sqlcgen.Queries, characterID int64, tibar float64) error {
-	state, row, err := characterRowOf(ctx, q, characterID)
-	if err != nil || tibar == row.Tibar {
-		return err
-	}
-	return recordCharacterFacts(ctx, q, state, TibarSet{Tibar: tibar})
-}
-
 // SetProficiencies grava as categorias de proficiência, dentro da transação de quem chama. Ver
 // `Decision.SetProficiencies`.
 func SetProficiencies(ctx context.Context, q *sqlcgen.Queries, characterID int64, categories []string) error {
@@ -172,14 +163,4 @@ func (d *Decision) SetProficiencies(categories []string) error {
 		return err
 	}
 	return d.add(ProficienciesSet{Proficiencies: noRepeat})
-}
-
-// characterRowOf é a ficha refeita e a linha de `characters` dela, que os campos da ficha comparam.
-func characterRowOf(ctx context.Context, q *sqlcgen.Queries, characterID int64) (*CharacterState, sqlcgen.Character, error) {
-	state, err := sheetRecorder.Load(ctx, q, characterID)
-	if err != nil {
-		return nil, sqlcgen.Character{}, err
-	}
-	row, err := state.character()
-	return state, row, err
 }

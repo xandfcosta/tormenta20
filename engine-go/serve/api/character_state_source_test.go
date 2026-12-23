@@ -17,8 +17,7 @@ func TestTheDeciderDecidesOverTheTimelineAndNotOverTheTables(t *testing.T) {
 	f := newSceneFixture(t)
 	inGesture := playerGestureOf(t, f)
 	inGesture("assumir a forma", func(ctx context.Context) error {
-		return sheet.TakeWildShape(ctx, f.s.gestureTx.Queries(ctx), f.charID,
-			engine.WildShape{Form: "lobo", Tier: "basica", DamageType: "perfuracao"}, 3)
+		return sheetDecided(f.s, f.charID, wildShapeTaken(engine.WildShape{Form: "lobo", Tier: "basica", DamageType: "perfuracao"}))(ctx)
 	})
 	if _, err := f.s.pools.Writes.Exec(`DELETE FROM character_wild_shape WHERE characterId = ?`, f.charID); err != nil {
 		t.Fatal(err)
@@ -36,8 +35,7 @@ func TestTheDeciderStartsFromTheLastPortrait(t *testing.T) {
 	inGesture := playerGestureOf(t, f)
 	for range 55 {
 		inGesture("assumir a forma", func(ctx context.Context) error {
-			return sheet.TakeWildShape(ctx, f.s.gestureTx.Queries(ctx), f.charID,
-				engine.WildShape{Form: "lobo", Tier: "basica", DamageType: "perfuracao"}, 3)
+			return sheetDecided(f.s, f.charID, wildShapeTaken(engine.WildShape{Form: "lobo", Tier: "basica", DamageType: "perfuracao"}))(ctx)
 		})
 	}
 	recorded, err := journal.TimelineOf(t.Context(), f.s.fixtureWrites(), journal.CharacterTimeline(f.charID))
@@ -93,7 +91,7 @@ func TestTheGestureRebuildsTheSheetOnce(t *testing.T) {
 		if _, err := conn.ExecContext(ctx, `UPDATE facts SET payload = 'ilegível' WHERE characterId = ?`, f.charID); err != nil {
 			return err
 		}
-		return sheet.SetTibar(ctx, q, f.charID, 77)
+		return sheetDecided(f.s, f.charID, tibarCorrected(77))(ctx)
 	})
 }
 
@@ -109,7 +107,7 @@ func TestAnUndoneNestedGestureDropsTheSheetTheGestureKept(t *testing.T) {
 			return err
 		}
 		undone := f.s.gestureTx.Do(ctx, "o gesto de dentro", func(ctx context.Context) error {
-			if err := sheet.SetTibar(ctx, f.s.gestureTx.Queries(ctx), f.charID, before.Tibar+77); err != nil {
+			if err := sheetDecided(f.s, f.charID, tibarCorrected(before.Tibar+77))(ctx); err != nil {
 				return err
 			}
 			return errors.New("tropeçou")

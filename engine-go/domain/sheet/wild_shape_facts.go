@@ -1,11 +1,8 @@
 package sheet
 
 import (
-	"context"
-
 	"t20engine/domain/engine"
 	"t20engine/infra/db"
-	"t20engine/infra/db/sqlcgen"
 )
 
 // OS FATOS DA FORMA SELVAGEM (p62-63): a forma assumida, a desfeita pelo jogador, e a desfeita pela regra quando o
@@ -68,13 +65,6 @@ func wildShapeUndone(id int64) []db.RowChange {
 		db.DeleteRowsWhere("character_wild_shape_primal", map[string]any{"characterId": id}),
 		db.DeleteRow("character_wild_shape", map[string]any{"characterId": id}),
 	}
-}
-
-// TakeWildShape grava a forma `shape`, que custou `pmPaid`.
-//
-//	err := sheet.TakeWildShape(ctx, q, characterID, engine.WildShape{Form: "lobo", Tier: "basica", DamageType: "corte"}, 3)
-func TakeWildShape(ctx context.Context, q *sqlcgen.Queries, characterID int64, shape engine.WildShape, pmPaid int64) error {
-	return recordCharacterFactsWithoutReading(ctx, q, characterID, wildShapeTakenOf(shape, pmPaid))
 }
 
 // TakeWildShape decide a forma `shape`, que custa `pmPaid`: o PM sai pelo funil do gasto, com a poça temporária
