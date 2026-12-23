@@ -189,12 +189,11 @@ func (h sheetHost) HasAttackInProgress(ctx context.Context, characterID int64) (
 }
 
 // startedTablesOf são as mesas do personagem cuja sessão começou (`session.Store.TablesOf`): é para elas que vão
-// a rolagem e a proposta.
+// as propostas e o Mirar, e é nelas que se procura o ataque em andamento.
 //
-// SEM SESSÃO NÃO É ERRO e nem lista vazia é defeito: a ficha aberta sozinha rola
-// e mostra o número a quem está olhando; o que não existe é mesa para onde
-// publicar. Pelo mesmo motivo o erro de leitura é ENGOLIDO, com log — uma campanha
-// ilegível não pode transformar um teste de perícia numa recusa.
+// SEM SESSÃO NÃO É ERRO e nem lista vazia é defeito: quem não tem mesa ouve a recusa do gesto que precisa dela,
+// e não uma falha de leitura. Pelo mesmo motivo o erro de leitura é ENGOLIDO, com log, como o da rolagem
+// (`session.Store.RecordRollOnTheTablesOf`).
 func (h sheetHost) startedTablesOf(ctx context.Context, characterID int64) []session.CharacterTable {
 	tables, err := h.rules.sessions.TablesOf(ctx, characterID)
 	if err != nil {

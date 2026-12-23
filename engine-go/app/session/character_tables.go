@@ -3,6 +3,7 @@ package session
 import (
 	"context"
 	"fmt"
+	"log/slog"
 
 	"t20engine/domain/live"
 )
@@ -80,11 +81,15 @@ func tableOf(campaignID, sessionID int64, started bool, s *live.SessionRuntimeSt
 // personagem (ver GLOSSARY, **rolagem informada**), numa transação só (`RecordRollAcross`). Na sessão planejada
 // ninguém joga ainda; sem sessão começada, não faz nada.
 //
+// O ERRO DE LER AS MESAS É ENGOLIDO, com log: a ficha rola sozinha e mostra o número a quem está olhando, e uma
+// campanha ilegível não pode transformar um teste de perícia numa recusa. O erro de GRAVAR na mesa lida volta.
+//
 //	err := st.RecordRollOnTheTablesOf(ctx, 7, live.SpellCastRoll{Who: "Kael", Source: "Homúnculo"})
 func (st *Store) RecordRollOnTheTablesOf(ctx context.Context, characterID int64, roll live.InformedRoll) error {
 	tables, err := st.TablesOf(ctx, characterID)
 	if err != nil {
-		return err
+		slog.Warn("mesas do personagem não lidas; a rolagem fica só na ficha", "character_id", characterID, "err", err)
+		return nil
 	}
 	var sessions []int64
 	for _, table := range tables {
