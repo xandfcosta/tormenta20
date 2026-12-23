@@ -39,6 +39,13 @@ func (*turnSheetDouble) PoolsOf(_ context.Context, ids []int64) (map[int64]live.
 	return pools, nil
 }
 
+func (d *turnSheetDouble) OpenSheets() live.GestureSheets { return d }
+
+func (d *turnSheetDouble) PoolOf(ctx context.Context, id int64) (live.VitalPool, error) {
+	pools, err := d.PoolsOf(ctx, []int64{id})
+	return pools[id], err
+}
+
 func (*turnSheetDouble) SpendMana(_ context.Context, _ int64, amount int) (*int64, *int64, error) {
 	return live.PtrInt64(20), live.PtrInt64(6 - int64(amount)), nil
 }

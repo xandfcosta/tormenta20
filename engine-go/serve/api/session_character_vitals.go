@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"slices"
 
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
@@ -237,77 +236,6 @@ func (v sheetVitals) PoolsOf(
 		}
 	}
 	return fromQueue, nil
-}
-
-// SUSTENTADA: o que a manutenção do turno precisa da ficha (T20 p227).
-//
-// O adaptador é o MESMO da `SheetVitals` porque a fonte é a mesma tabela e a
-// mesma conexão; as portas é que são duas, porque mudam por razões diferentes.
-
-// SustainedOf lista os efeitos que esta ficha sustenta (`sheet.EffectDTO.Sustaining`), do mais antigo para o mais
-// novo — a ordem em que serão pagos quando o mana não cobrir todos. A magia só aplicada aqui é paga por quem a
-// conjurou.
-func (v sheetVitals) SustainedOf(ctx context.Context, charID int64) ([]live.SustainedEffect, error) {
-	effects, err := sheet.LoadActiveEffects(ctx, v.gestureTx.Queries(ctx), charID)
-	if err != nil {
-		return nil, err
-	}
-	var sustained []live.SustainedEffect
-	for _, e := range effects {
-		if !e.Sustaining() {
-			continue
-		}
-		sustained = append(sustained, live.SustainedEffect{
-			CatalogID: e.CatalogID, Label: spellLabel(e.CatalogID),
-		})
-	}
-	return sustained, nil
-}
-
-// EndSustained derruba o efeito que não foi pago.
-func (v sheetVitals) EndSustained(ctx context.Context, charID int64, catalogID string) error {
-	defer v.touch(ctx, charID)
-	return sheet.EndEffectsOf(ctx, v.gestureTx.Queries(ctx), charID, catalogID)
-}
-
-// ExpireTurnEffects derruba o que durava a vez que acabou.
-func (v sheetVitals) ExpireTurnEffects(ctx context.Context, charID int64) error {
-	defer v.touch(ctx, charID)
-	if err := sheet.ExpireEffects(ctx, v.gestureTx.Queries(ctx), charID, engine.TurnScope()); err != nil {
-		return err
-	}
-	return v.turnSwitchesOff(ctx, charID, engine.SwitchEndsTurn)
-}
-
-// turnSwitchesOff desliga os interruptores de poder geral que acabam neste momento (p233).
-func (v sheetVitals) turnSwitchesOff(ctx context.Context, charID int64, end string) error {
-	if err := sheet.ExpireConditionals(ctx, v.gestureTx.Queries(ctx), charID, v.catalogs(), end); err != nil {
-		return fmt.Errorf("desligar os situacionais que acabam em %s da ficha %d: %w", end, charID, err)
-	}
-	return nil
-}
-
-func (v sheetVitals) ExpireOwnTurnEffects(ctx context.Context, charID int64) error {
-	defer v.touch(ctx, charID)
-	if err := sheet.ExpireEffects(ctx, v.gestureTx.Queries(ctx), charID, engine.OwnTurnScope()); err != nil {
-		return err
-	}
-	return v.turnSwitchesOff(ctx, charID, engine.SwitchEndsOwnTurn)
-}
-
-// GainsFirstTurnMovement pergunta ao acervo da ficha por Reflexos de Combate (p129).
-func (v sheetVitals) GainsFirstTurnMovement(ctx context.Context, charID int64) (bool, error) {
-	row, err := v.gestureTx.Queries(ctx).GetCharacter(ctx, charID)
-	if err != nil {
-		return false, err
-	}
-	dto, err := sheet.Load(ctx, v.gestureTx.Queries(ctx), v.catalogs(), row)
-	if err != nil {
-		return false, err
-	}
-	return slices.ContainsFunc(sheet.OwnedPowers(dto), func(p sheet.OwnedPower) bool {
-		return p.ID == "reflexos-de-combate"
-	}), nil
 }
 
 // ConditionsOf lê as condições ligadas na ficha.

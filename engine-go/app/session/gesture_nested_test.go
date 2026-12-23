@@ -18,54 +18,29 @@ import (
 
 func TestMain(m *testing.M) { os.Exit(testdb.Run(m)) }
 
-// nestingEffects é a ficha que, ao ser escrita pelo giro da vez, abre OUTRO gesto com o contexto que recebeu.
+// nestingEffects é a ficha que, ao ser gravada pelo giro da vez, abre OUTRO gesto com o contexto que recebeu.
 // É o gesto que chama o gesto — a forma que a ALE-374 veio proteger.
 type nestingEffects struct {
+	turnEffectsDouble
 	gestureTx journal.GestureTx
-	snapshots SessionSnapshots
-	sessionID int64
 	// nested conta quantas vezes o segundo gesto foi aberto, para o caso não passar verde sobre um caminho que
 	// nunca rodou.
 	nested int
 }
 
-func (n *nestingEffects) SustainedOf(context.Context, int64) ([]live.SustainedEffect, error) {
-	return nil, nil
-}
+func (n *nestingEffects) OpenSheets() live.GestureSheets { return n }
 
-func (n *nestingEffects) EndSustained(context.Context, int64, string) error { return nil }
-
-// ExpireTurnEffects ESCREVE por dentro de um gesto novo. Com a rede armada,
+// Record ESCREVE por dentro de um gesto novo. Com a rede armada,
 // o `Do` reconhece o gesto que o contexto carrega e reusa a transação; sem
 // ela, este `Do` pede a segunda conexão do pool e espera a primeira — que
 // espera este retorno. Quem desempata é o `busy_timeout`.
-func (n *nestingEffects) ExpireTurnEffects(ctx context.Context, _ int64) error {
+func (n *nestingEffects) Record(ctx context.Context) error {
 	n.nested++
 	return n.gestureTx.Do(ctx, "o gesto de dentro", func(ctx context.Context) error {
-		session, err := n.snapshots.Load(ctx, n.sessionID)
-		if err != nil {
-			return err
-		}
-		facts, err := live.JoinQueue(session.Live, live.InitiativeEntry{Label: "Lobo", Type: "npc"}, func() string { return "lobo" })
-		if err != nil {
-			return err
-		}
-		_, err = n.snapshots.Record(ctx, n.sessionID, session, facts)
+		_, err := n.gestureTx.Conn(ctx).ExecContext(ctx, `UPDATE users SET updatedAt = 'gravado por dentro'`)
 		return err
 	})
 }
-
-func (n *nestingEffects) ExpireOwnTurnEffects(context.Context, int64) error { return nil }
-
-func (n *nestingEffects) GainsFirstTurnMovement(context.Context, int64) (bool, error) {
-	return false, nil
-}
-
-func (n *nestingEffects) ConditionsOf(context.Context, int64) ([]string, error) { return nil, nil }
-
-func (n *nestingEffects) ConstitutionOf(context.Context, int64) (int, error) { return 0, nil }
-
-func (n *nestingEffects) StabilizeBleeding(context.Context, int64) error { return nil }
 
 // UM GESTO QUE CHAMA OUTRO GESTO TERMINA, EM VEZ DE ESPERAR O `busy_timeout`.
 //
@@ -84,7 +59,7 @@ func TestANestedGestureReusesTheOpenTransaction(t *testing.T) {
 	database, queries, sessionID := benchWithASession(t)
 	gestureTx := journal.NewGestureTx(database)
 	snapshots := NewSnapshots(gestureTx)
-	effects := &nestingEffects{gestureTx: gestureTx, snapshots: snapshots, sessionID: sessionID}
+	effects := &nestingEffects{gestureTx: gestureTx}
 
 	stored := live.EmptyRuntimeState()
 	stored.Initiative = []live.InitiativeEntry{

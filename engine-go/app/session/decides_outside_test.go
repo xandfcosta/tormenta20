@@ -1,6 +1,7 @@
 package session
 
 import (
+	"context"
 	"slices"
 	"testing"
 	"time"
@@ -58,5 +59,71 @@ func TestAGestureDecidesAgainWhenTheSessionMovesMeanwhile(t *testing.T) {
 		if !slices.Contains(labels, want) {
 			t.Errorf("a fila ficou %v, e falta %s", labels, want)
 		}
+	}
+}
+
+// movingSheets são as fichas de um giro em que outro gesto entra no meio da decisão, e em que a primeira gravação
+// acha a ficha já mudada.
+type movingSheets struct {
+	turnEffectsDouble
+	meanwhile func()
+	opened    int
+	recorded  int
+}
+
+func (m *movingSheets) OpenSheets() live.GestureSheets {
+	m.opened++
+	return m
+}
+
+func (m *movingSheets) ExpireTurnEffects(ctx context.Context, charID int64) error {
+	if m.opened == 1 && len(m.expired) == 0 {
+		m.meanwhile()
+	}
+	return m.turnEffectsDouble.ExpireTurnEffects(ctx, charID)
+}
+
+func (m *movingSheets) Record(context.Context) error {
+	m.recorded++
+	if m.recorded == 1 {
+		return journal.ErrTimelineMoved
+	}
+	return nil
+}
+
+// A VEZ TAMBÉM DECIDE FORA, com as fichas dela: o gesto que entra no meio não espera, e a ficha que andou manda
+// refazer a decisão inteira sobre fichas abertas de novo.
+func TestTheTurnDecidesAgainWhenASheetMovesMeanwhile(t *testing.T) {
+	_, database, _, sessionID, ownerID := journaledStore(t)
+	ctx := journal.WithActor(t.Context(), ownerID)
+	gestureTx := journal.NewGestureTx(database)
+	sheets := &movingSheets{}
+	store := NewStore(NewSnapshots(gestureTx), gestureTx, func() string { return "lobo" }, nil, sheets, &events.Bus{})
+	sheets.meanwhile = func() {
+		joined := make(chan error, 1)
+		go func() {
+			_, err := store.AddInitiativeEntry(ctx, sessionID, live.InitiativeEntry{Label: "Lobo", Type: "npc"})
+			joined <- err
+		}()
+		select {
+		case err := <-joined:
+			if err != nil {
+				t.Errorf("o gesto que entrou no meio da vez foi recusado: %v", err)
+			}
+		case <-time.After(2 * time.Second):
+			t.Error("o gesto que entrou no meio da vez ficou esperando: a decisão dela segura a transação")
+		}
+	}
+
+	after, err := store.NextTurn(ctx, sessionID)
+	if err != nil {
+		t.Fatalf("passar a vez: %v", err)
+	}
+	// A vez era do Ogro, o último da fila de dois: quem decidiu antes do Lobo entrar daria a vez ao Kael.
+	if entry := after.EntryOnTurn(); entry == nil || entry.Label != "Lobo" {
+		t.Errorf("a vez foi para %+v, e devia ir para o Lobo, que entrou no meio da decisão", entry)
+	}
+	if sheets.opened < 2 {
+		t.Errorf("as fichas foram abertas %d vez: a decisão refeita usou a ficha que já tinha andado", sheets.opened)
 	}
 }

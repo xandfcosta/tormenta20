@@ -19,12 +19,8 @@ import (
 var ErrNoBleedingCheck = errors.New("não há teste de sangramento esperando este dado")
 
 // openBleedingCheck abre o teste se quem entrou na vez sangra.
-//
-// O ERRO é engolido pela razão que o `payUpkeep` explica: uma mesa travada no
-// turno de alguém é pior que um teste que não abriu, e o mestre pode tirar o
-// Sangrando à mão.
-func (st *Store) openBleedingCheck(ctx context.Context, s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-	if !s.Scene.CountsRounds() || st.turnEffects == nil {
+func openBleedingCheck(ctx context.Context, s *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
+	if !s.Scene.CountsRounds() || sheets == nil {
 		return nil, nil
 	}
 	entry := s.EntryOnTurn()
@@ -34,7 +30,7 @@ func (st *Store) openBleedingCheck(ctx context.Context, s *live.SessionRuntimeSt
 	// A LEITURA QUE FALHA RECUSA A VEZ (ALE-373): sem as condições não dá para
 	// saber se alguém entra na vez sangrando, e passar a vez assim mesmo é
 	// afirmar que ninguém estava.
-	conditions, err := st.turnEffects.ConditionsOf(ctx, *entry.CharacterID)
+	conditions, err := sheets.ConditionsOf(ctx, *entry.CharacterID)
 	if err != nil {
 		return nil, fmt.Errorf("ler as condições de %s: %w", entry.Label, err)
 	}
