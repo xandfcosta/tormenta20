@@ -37,23 +37,15 @@ func endAppliedEffect(s Scene, r *http.Request, row sqlcgen.Character, _ Signals
 	return s.commands.EndAppliedEffect(r.Context(), s.caller(r), row.ID, id)
 }
 
-// rollTurnFromSheet rola o dado da vez da magia em vigor (ver GLOSSARY, **dado da vez**) e o põe na faixa da
-// magia da mesa. A versão vem do endereço, que é o botão que quem joga apertou; o total da mão, dos sinais do
-// diálogo, pelos mesmos campos da conjuração.
+// rollTurnFromSheet rola o dado da vez da magia em vigor (`character.Commands.RollTurn`). A versão vem do
+// endereço, que é o botão que quem joga apertou; o total da mão, dos sinais do diálogo, pelos mesmos campos da
+// conjuração.
 func rollTurnFromSheet(s Scene, r *http.Request, row sqlcgen.Character, signals Signals) error {
 	id, err := strconv.ParseInt(chi.URLParam(r, "efeito"), 10, 64)
 	if err != nil {
 		return fmt.Errorf("o efeito %q não é um número", chi.URLParam(r, "efeito"))
 	}
-	dto, err := s.deps.LoadRebuilt(r.Context(), row)
-	if err != nil {
-		return err
-	}
-	cast, err := s.plays.RollTurn(dto, id, r.URL.Query().Get("versao"), signals.spellHandTotals())
-	if err != nil {
-		return err
-	}
-	return s.deps.PublishSpellCast(r.Context(), s.caller(r), row.ID, cast)
+	return s.commands.RollTurn(r.Context(), s.caller(r), row.ID, id, r.URL.Query().Get("versao"), signals.spellHandTotals())
 }
 
 // endStance encerra uma postura, com o que ela concedeu. Ver `character.Commands.EndStance`.

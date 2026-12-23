@@ -64,16 +64,6 @@ func (h sheetHost) ActionFitsOnTurn(ctx context.Context, characterID int64, cost
 	return h.rules.sessions.CharacterActionFits(ctx, characterID, cost)
 }
 
-// PublishSpellCast põe a magia conjurada na mesa onde este personagem está, com o nome de quem conjurou: a faixa
-// diz "Arwen · Bola de Fogo", e a ficha não tem por que montar a frase que outra tela desenha.
-func (h sheetHost) PublishSpellCast(ctx context.Context, who app.Caller, characterID int64, cast character.SpellCast) error {
-	row, err := h.reads.ReachableSheet(ctx, who, characterID)
-	if err != nil {
-		return err
-	}
-	return h.rules.sessions.RecordRollOnTheTablesOf(ctx, characterID, cast.TableRoll(row.Name, characterID, row.Ownerid))
-}
-
 // ProposeStrikeOnTable rola o golpe — ou a manobra — da superfície Ações na
 // mesa onde este personagem está.
 //

@@ -57,20 +57,14 @@ type Deps interface {
 	// a ficha grava perguntam e cobram pela porta da vez do comando (`character.TableTurn`). Fora de uma cena de
 	// ação não recusa.
 	ActionFitsOnTurn(ctx context.Context, characterID int64, cost engine.ActionCost) error
-	// PublishSpellCast põe a magia conjurada com o dado dela na MESA onde este personagem está (ver GLOSSARY,
-	// **dado da magia**). Fora de uma sessão ela não faz nada e não é erro: a magia conjurada sozinha cobrou o PM e
-	// rolou, e o que não existe é a mesa para onde publicar — recusar transformaria "você não está numa sessão"
-	// num defeito do gesto.
+	// ProposeStrikeOnTable leva o golpe — ou a MANOBRA — rolado na superfície
+	// Ações para a mesa onde este personagem está (p233-234): a ficha sabe COM O
+	// QUE se ataca e CONTRA QUEM, e quem sabe em que sessão o personagem está é o
+	// hospedeiro.
 	//
-	// ESTA E AS TRÊS DE BAIXO CONFEREM QUEM PEDE (ADR 0017): `who` que não alcança a ficha é `app.ErrForbidden`,
+	// ESTA E AS DUAS DE BAIXO CONFEREM QUEM PEDE (ADR 0017): `who` que não alcança a ficha é `app.ErrForbidden`,
 	// antes de qualquer leitura da mesa. O golpe sai em nome do dono da ficha, e a conferência não pode depender
 	// de o chamador ter lembrado dela.
-	PublishSpellCast(ctx context.Context, who app.Caller, characterID int64, cast character.SpellCast) error
-	// ProposeStrikeOnTable leva o golpe — ou a MANOBRA — rolado na superfície
-	// Ações para a mesa onde este personagem está (p233-234), e ele entra na
-	// porta pela mesma razão do `PublishSpellCast`: a ficha sabe COM O QUE se
-	// ataca e CONTRA QUEM, e quem sabe em que sessão o personagem está é o
-	// hospedeiro.
 	//
 	// FORA DE UMA SESSÃO ela RECUSA, e aqui está a diferença para o teste de
 	// perícia: um teste rolado sozinho ainda mostra um número a quem está

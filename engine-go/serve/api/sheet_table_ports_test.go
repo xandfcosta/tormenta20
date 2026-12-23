@@ -39,9 +39,6 @@ func TestTheSheetPortsToTheTableRefuseWhoDoesNotReachTheSheet(t *testing.T) {
 			})
 		},
 		"AimOnTable": func() error { return host.AimOnTable(ctx, them, barbaro, goblin, "") },
-		"PublishSpellCast": func() error {
-			return host.PublishSpellCast(ctx, them, barbaro, character.SpellCast{Name: "Luz"})
-		},
 	}
 	before := sessionSnapshot(t, f)
 	for name, port := range ports {

@@ -72,6 +72,7 @@ func TestEverySheetCommandRefusesWhoDoesNotReachTheSheet(t *testing.T) {
 		"RollExpertise":    func() error { return commands.RollExpertise(ctx, them, sheetID, "Atletismo", nil, nil) },
 		"ActOnSpell":       func() error { return commands.ActOnSpell(ctx, them, sheetID, 1, 0, nil) },
 		"FireArcaneBolt":   func() error { return commands.FireArcaneBolt(ctx, them, sheetID, "", nil) },
+		"RollTurn":         func() error { return commands.RollTurn(ctx, them, sheetID, 1, "", nil) },
 		"Cast":             func() error { return commands.Cast(ctx, them, sheetID, "luz", nil, nil, nil) },
 		"UsePower": func() error {
 			return commands.UsePower(ctx, them, sheetID, "class.bucaneiro.en-garde", character.UseChoice{})
