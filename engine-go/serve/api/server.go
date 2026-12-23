@@ -246,18 +246,10 @@ func newServer(
 	engineOfNow := func() *engine.Catalogs { return srv.catalogs }
 	// A TRANSAÇÃO DO COMANDO, uma para o servidor inteiro: todo caso de uso que grava a recebe.
 	gestureTx := journal.NewPreparedGestureTx(pools, writes, reads)
-	// A FICHA GRAVADA PELA MESA AVISA DEPOIS DO COMMIT, e mede as peças de novo: quem acorda relê o banco por
-	// outra conexão, e antes do commit leria a ficha velha. O `journal.AfterCommit` roda na hora quando não há
-	// gesto aberto. A remedição é a da vez que passa e derruba o voo sustentado que ninguém pagou (ALE-654),
-	// gravação que não passa pelo funil da cena (`characterChanged`).
-	piecesOf := func(ctx context.Context, characterID int64) {
-		srv.sheetRules().remeasurePieces(ctx, characterID)
-	}
+	// A FICHA GRAVADA PELA MESA AVISA pelo mesmo `characterChanged` das outras portas da ficha: depois do commit, e
+	// medindo as peças dela de novo — a vez que passa e derruba o voo sustentado que ninguém pagou muda a peça.
 	fromSheet := sheetVitals{gestureTx: gestureTx, catalogs: engineOfNow, touched: func(ctx context.Context, characterID int64) {
-		journal.AfterCommit(ctx, func() {
-			bus.Publish(events.CharacterChanged{CharacterID: characterID})
-			piecesOf(ctx, characterID)
-		})
+		srv.sheetRules().characterChanged(ctx, characterID)
 	}}
 	srv = &Server{
 		liveStreamsClosing: make(chan struct{}),

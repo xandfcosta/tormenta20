@@ -49,41 +49,7 @@ func (v sheetVitals) touch(ctx context.Context, charID int64) {
 	}
 }
 
-// ApplyDelta move o PV/PM de um personagem por um delta e grava, devolvendo os
-// valores que a entrada do rastreador tem de espelhar.
-//
-// Dano (PV negativo) passa pela drenagem dos temporários; cura e PM são presos
-// na faixa pelo funil.
-func (v sheetVitals) ApplyDelta(
-	ctx context.Context, charID int64, hpDelta, mpDelta *int64, nonLethal int64,
-) (*int64, *int64, error) {
-	defer v.touch(ctx, charID)
-	return v.applyRule(ctx, charID, func(p sheet.Pools) (sheet.Pools, error) {
-		if hpDelta != nil && *hpDelta < 0 {
-			plan, err := sheet.DrainTempHpAndHit(ctx, v.gestureTx.Queries(ctx), charID, p.HpCurrent, int(-*hpDelta))
-			if err != nil {
-				return p, err
-			}
-			p.HpCurrent = int64(plan.HpCurrent)
-		} else if hpDelta != nil {
-			p.HpCurrent += *hpDelta
-		}
-		if mpDelta != nil {
-			p.MpCurrent += *mpDelta
-		}
-		// SÓ ACRESCENTA. Quem subtrai é o funil, em toda cura — ver o
-		// `nonLethalAfter`.
-		p.NonLethal += max(nonLethal, 0)
-		return p, nil
-	})
-}
-
 // SpendMana cobra PM pelo funil de GASTO, que drena a poça temporária primeiro.
-//
-// Ela não passa pelo `applyRule` como as irmãs porque o funil de gasto já é um
-// `ApplyToPools` com a regra dele — embrulhá-lo daria dois funis aninhados
-// sobre a mesma ficha, e o de fora sobrescreveria o poço que o de dentro
-// acabou de decidir.
 func (v sheetVitals) SpendMana(
 	ctx context.Context, charID int64, amount int,
 ) (*int64, *int64, error) {
@@ -181,41 +147,6 @@ func (v sheetVitals) GiveHitPointsBack(
 	return &pools.HpCurrent, &pools.MpCurrent, nil
 }
 
-// ApplyAbsolute crava PV/PM absolutos no personagem (o "vitals-patch" do
-// rastreador). Um valor absoluto é uma afirmação sobre o total, e não uma
-// pancada, então ele NÃO drena os poços temporários — essa regra é do dano.
-func (v sheetVitals) ApplyAbsolute(
-	ctx context.Context, charID int64, hpCurrent, mpCurrent *int64,
-) (*int64, *int64, error) {
-	defer v.touch(ctx, charID)
-	return v.applyRule(ctx, charID, func(p sheet.Pools) (sheet.Pools, error) {
-		if hpCurrent != nil {
-			p.HpCurrent = *hpCurrent
-		}
-		if mpCurrent != nil {
-			p.MpCurrent = *mpCurrent
-		}
-		return p, nil
-	})
-}
-
-// applyRule é o que os dois gestos têm em comum: achar a linha, passar pelo
-// funil e devolver os DOIS vitais — inclusive o que o gesto não tocou, senão o
-// rastreador voltaria a mostrar um número que a ficha não tem.
-func (v sheetVitals) applyRule(
-	ctx context.Context, charID int64, rule sheet.PoolRule,
-) (*int64, *int64, error) {
-	row, err := v.gestureTx.Queries(ctx).GetCharacter(ctx, charID)
-	if err != nil {
-		return nil, nil, err
-	}
-	pools, err := sheet.ApplyToPools(ctx, v.gestureTx.Queries(ctx), v.catalogs(), row, rule)
-	if err != nil {
-		return nil, nil, err
-	}
-	return &pools.HpCurrent, &pools.MpCurrent, nil
-}
-
 // PoolsOf cumpre a metade de LEITURA da porta: o poço derivado de cada
 // personagem da fila.
 //
@@ -241,31 +172,6 @@ func (v sheetVitals) PoolsOf(
 // ConditionsOf lê as condições ligadas na ficha.
 func (v sheetVitals) ConditionsOf(ctx context.Context, charID int64) ([]string, error) {
 	return v.gestureTx.Queries(ctx).ListCharacterActiveConditions(ctx, charID)
-}
-
-// ConstitutionOf computa a ficha e devolve o total de Constituição.
-func (v sheetVitals) ConstitutionOf(ctx context.Context, charID int64) (int, error) {
-	row, err := v.gestureTx.Queries(ctx).GetCharacter(ctx, charID)
-	if err != nil {
-		return 0, err
-	}
-	computed, err := sheet.LoadAndCompute(ctx, v.gestureTx.Queries(ctx), v.catalogs(), row)
-	if err != nil {
-		return 0, err
-	}
-	attr, found := computed.Attributes["constitution"]
-	if !found {
-		return 0, fmt.Errorf("a ficha %d não computou Constituição", charID)
-	}
-	return attr.Total, nil
-}
-
-// StabilizeBleeding tira a condição Sangrando da ficha.
-func (v sheetVitals) StabilizeBleeding(ctx context.Context, charID int64) error {
-	defer v.touch(ctx, charID)
-	// Tirar uma condição é um DELETE, sem ler a lista: lida e regravada, ela perdia a condição que entrasse
-	// entre a leitura e a escrita, e este gesto não tem transação.
-	return sheet.ChangeConditions(ctx, v.gestureTx.Queries(ctx), charID, nil, []string{engine.ConditionBleeding})
 }
 
 // spellLabel é o nome que a MESA lê. Sem verbete, o id serve: um extrato que

@@ -152,3 +152,39 @@ func TestBringingThePartyIsRefusedWholeWhenTheQueueIsFull(t *testing.T) {
 		t.Errorf("a recusa não diz quem não coube: %s", answer)
 	}
 }
+
+// CORRIGIR O COMBATENTE É UM GESTO SÓ: a iniciativa e o PV entram juntos. Em dois, a ficha que recusasse o PV deixava
+// a iniciativa trocada, e o mestre lia a recusa olhando para uma fila que tinha mudado.
+func TestCorrectingACombatantIsRefusedWhole(t *testing.T) {
+	f := newSceneFixture(t)
+	f.scene(t)
+	var arcanist live.InitiativeEntry
+	for _, row := range stateOf(t, f.s.sessions, f.sessionID).Initiative {
+		if row.CharacterID != nil {
+			arcanist = row
+		}
+	}
+	pv := hitPointsOfSheet(t, f.s, f.charID)
+	if _, err := f.s.sessions.UpdateInitiativeEntry(t.Context(), f.sessionID, arcanist.ID,
+		live.EntryPatch{HpCurrent: &pv, HpMax: &pv}); err != nil {
+		t.Fatalf("dar a barra de PV à linha: %v", err)
+	}
+	for _, verb := range []string{"INSERT", "UPDATE"} {
+		if _, err := f.s.pools.Writes.Exec("CREATE TRIGGER a_ficha_recusa_" + verb + " BEFORE " + verb +
+			" ON character_damage BEGIN SELECT RAISE(ABORT, 'a ficha recusou a gravação'); END"); err != nil {
+			t.Fatalf("armar o gatilho: %v", err)
+		}
+	}
+
+	answer := f.requests(t, f.gm, http.MethodPost, f.tableUrl()+"/iniciativa/"+arcanist.ID+"/editar",
+		`{"edit_initiative":25,"edit_hp":3}`).Body.String()
+
+	if !strings.Contains(answer, "a ficha recusou") {
+		t.Fatalf("o PV não chegou a ser recusado, e o caso não mede nada: %s", answer)
+	}
+	for _, row := range stateOf(t, f.s.sessions, f.sessionID).Initiative {
+		if row.ID == arcanist.ID && row.Initiative != arcanist.Initiative {
+			t.Errorf("a iniciativa foi de %v a %v numa correção recusada", arcanist.Initiative, row.Initiative)
+		}
+	}
+}

@@ -22,39 +22,74 @@ import (
 // O resto do `store.go` é a FILA e a CENA: quem entra, de quem é a vez, que
 // cena está no ar. Aquilo não pergunta pela ficha em lugar nenhum.
 
-// sheetAndMirror faz a escrita na FICHA e o espelho na FILA num gesto só: uma ação, um commit. Em dois, a
-// ficha gravada e a fila que tropeçasse no espelho ficariam divergindo — a divergência que este arquivo existe
-// para não ter. O erro desfaz os dois, e por isso o estado não volta junto dele.
-func (st *Store) sheetAndMirror(ctx context.Context, work func(context.Context) (*live.SessionRuntimeState, error)) (*live.SessionRuntimeState, error) {
-	var state *live.SessionRuntimeState
-	if err := st.gestureTx.Do(ctx, "gravar a ficha e espelhá-la na fila", func(ctx context.Context) (err error) {
-		state, err = work(ctx)
-		return err
-	}); err != nil {
-		return nil, err
+// openSheets abre as fichas de um gesto, ou nada quando a loja não tem porta para elas (a bancada sem ficha).
+func (st *Store) openSheets() live.GestureSheets {
+	if st.turnEffects == nil {
+		return nil
 	}
-	return state, nil
+	return st.turnEffects.OpenSheets()
 }
 
-// PatchVitals fixa os vitais de uma entrada. Mesma regra do delta sobre quem é a
-// fonte; valor absoluto NÃO drena pool temporário, porque é uma afirmação sobre
-// o total e não uma pancada.
-func (st *Store) PatchVitals(ctx context.Context, sessionID int64, entryID string, hpCurrent, mpCurrent *int64) (*live.SessionRuntimeState, error) {
-	return st.sheetAndMirror(ctx, func(ctx context.Context) (*live.SessionRuntimeState, error) {
-		charID := st.CharacterIDOf(ctx, sessionID, entryID)
-		if charID == nil {
-			return st.record(ctx, sessionID, vitalsEvent(sessionID, entryID, nil), func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-				return FlooredVitals(s, entryID, hpCurrent, mpCurrent)
-			})
-		}
-		hp, mp, err := st.sheet.ApplyAbsolute(ctx, *charID, hpCurrent, mpCurrent)
-		if err != nil {
-			return nil, err
-		}
-		return st.record(ctx, sessionID, vitalsEvent(sessionID, entryID, charID), func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			return FlooredVitals(s, entryID, hp, mp)
+// decideWithSheets é o gesto que muda a sessão e as fichas dela: `decide` recebe as duas, abertas fora da transação, e
+// tudo entra num commit só.
+func (st *Store) decideWithSheets(ctx context.Context, sessionID int64, ev events.Event,
+	decide func(*live.SessionRuntimeState, live.GestureSheets) ([]live.SessionFact, error)) (*live.SessionRuntimeState, error) {
+	return st.DecideWith(ctx, sessionID, ev,
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, Beside, error) {
+			sheets := st.openSheets()
+			facts, err := decide(s, sheets)
+			if sheets == nil {
+				return facts, nil, err
+			}
+			return facts, sheets.Record, err
 		})
-	})
+}
+
+// CorrectEntry corrige à mão a iniciativa e o PV de quem já está na fila. A linha sem barra de PV só muda a
+// iniciativa: inventar um PV para ela seria criar um poço que ninguém deu. O PV é um TOTAL, e por isso não drena os
+// temporários.
+func (st *Store) CorrectEntry(ctx context.Context, sessionID int64, entryID string, initiative int, hpCurrent int64) (*live.SessionRuntimeState, error) {
+	return st.decideWithSheets(ctx, sessionID, vitalsEvent(sessionID, entryID, st.CharacterIDOf(ctx, sessionID, entryID)),
+		func(s *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
+			d := draftOf(s)
+			if err := d.take(live.PatchEntry(d.draft, entryID, live.EntryPatch{Initiative: &initiative})); err != nil {
+				return nil, err
+			}
+			// Pelo id, e não pela posição: a iniciativa nova reordenou a fila.
+			row := d.draft.Initiative[live.FindEntryIndex(d.draft, entryID)]
+			if row.HpMax == nil {
+				return d.facts, nil
+			}
+			hp, mp := &hpCurrent, (*int64)(nil)
+			if row.CharacterID != nil {
+				var err error
+				if hp, mp, err = sheets.SetVitals(ctx, *row.CharacterID, hp, nil); err != nil {
+					return nil, err
+				}
+			}
+			if err := d.take(FlooredVitals(d.draft, entryID, hp, mp)); err != nil {
+				return nil, err
+			}
+			return d.facts, nil
+		})
+}
+
+// DeltaVitals move os vitais de uma entrada. Se há personagem atrás dela, quem
+// manda é a FICHA: o delta é aplicado na linha do personagem (dano drenando PV
+// temporários, como o endpoint de dano) e a entrada espelha o resultado. NPC não
+// tem ficha — ali o rastreador é o registro.
+func (st *Store) DeltaVitals(ctx context.Context, sessionID int64, entryID string, hpDelta, mpDelta *int64, nonLethal int64) (*live.SessionRuntimeState, error) {
+	return st.decideWithSheets(ctx, sessionID, vitalsEvent(sessionID, entryID, st.CharacterIDOf(ctx, sessionID, entryID)),
+		func(s *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
+			at := live.FindEntryIndex(s, entryID)
+			if at < 0 {
+				return nil, fmt.Errorf("o combatente %q não está na fila", entryID)
+			}
+			if characterID := s.Initiative[at].CharacterID; characterID != nil {
+				return shiftSheetAndRow(ctx, s, sheets, *characterID, hpDelta, mpDelta, nonLethal)
+			}
+			return live.ShiftEntryVitals(s, entryID, hpDelta, mpDelta, hpFloorOf(s, entryID))
+		})
 }
 
 // DeltaCharacterVitals move os vitais de um PERSONAGEM, esteja ele na fila ou
@@ -66,69 +101,30 @@ func (st *Store) PatchVitals(ctx context.Context, sessionID int64, entryID strin
 // razão de o elenco existir separado da fila.
 //
 // Quem manda é a FICHA nos dois, e é isso que impede as duas telas de
-// divergirem sobre o mesmo herói. A fila ESPELHA quando existe linha; quando não
-// existe, não há o que espelhar e a ficha é a única a mudar — devolver o estado
-// como está é a resposta certa, e não um erro, porque "não está na fila" é o
-// caso comum aqui e não uma falha.
+// divergirem sobre o mesmo herói.
 func (st *Store) DeltaCharacterVitals(ctx context.Context, sessionID, characterID int64, hpDelta, mpDelta *int64, nonLethal int64) (*live.SessionRuntimeState, error) {
-	return st.sheetAndMirror(ctx, func(ctx context.Context) (*live.SessionRuntimeState, error) {
-		hp, mp, err := st.sheet.ApplyDelta(ctx, characterID, hpDelta, mpDelta, nonLethal)
-		if err != nil {
-			return nil, err
-		}
-		entryID, err := st.entryIDForCharacter(ctx, sessionID, characterID)
-		if err != nil {
-			return nil, err
-		}
-		if entryID == "" {
-			return st.State(ctx, sessionID)
-		}
-		return st.record(ctx, sessionID, vitalsEvent(sessionID, entryID, &characterID), func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			return FlooredVitals(s, entryID, hp, mp)
+	return st.decideWithSheets(ctx, sessionID, vitalsEvent(sessionID, "", &characterID),
+		func(s *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
+			return shiftSheetAndRow(ctx, s, sheets, characterID, hpDelta, mpDelta, nonLethal)
 		})
-	})
 }
 
-// entryIDForCharacter é o inverso do `CharacterIDOf`, e devolve "" para quem não
-// está na fila.
-//
-// Vazio e não erro: no elenco, estar FORA da iniciativa é o estado normal — o
-// mestre cura a Arwen entre duas brigas —, e tratar isso como falha faria o
-// gesto recusar exatamente o caso que ele veio atender.
-func (st *Store) entryIDForCharacter(ctx context.Context, sessionID, characterID int64) (string, error) {
-	state, err := st.State(ctx, sessionID)
+// shiftSheetAndRow move os vitais da ficha e espelha o resultado na linha dela. Fora da fila não há o que espelhar, e
+// a ficha é a única a mudar: no elenco, estar fora da iniciativa é o caso comum, e não uma falha.
+func shiftSheetAndRow(
+	ctx context.Context, s *live.SessionRuntimeState, sheets live.GestureSheets, characterID int64,
+	hpDelta, mpDelta *int64, nonLethal int64,
+) ([]live.SessionFact, error) {
+	hp, mp, err := sheets.ShiftVitals(ctx, characterID, hpDelta, mpDelta, nonLethal)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
-	for _, e := range state.Initiative {
-		if e.CharacterID != nil && *e.CharacterID == characterID {
-			return e.ID, nil
+	for _, row := range s.Initiative {
+		if row.CharacterID != nil && *row.CharacterID == characterID {
+			return FlooredVitals(s, row.ID, hp, mp)
 		}
 	}
-	return "", nil
-}
-
-// DeltaVitals move os vitais de uma entrada. Se há personagem atrás dela, quem
-// manda é a FICHA: o delta é aplicado na linha do personagem (dano drenando PV
-// temporários, como o endpoint de dano) e a entrada espelha o resultado. NPC não
-// tem ficha — ali o rastreador é o registro.
-func (st *Store) DeltaVitals(ctx context.Context, sessionID int64, entryID string, hpDelta, mpDelta *int64, nonLethal int64) (*live.SessionRuntimeState, error) {
-	return st.sheetAndMirror(ctx, func(ctx context.Context) (*live.SessionRuntimeState, error) {
-		charID := st.CharacterIDOf(ctx, sessionID, entryID)
-		if charID == nil {
-			return st.record(ctx, sessionID, vitalsEvent(sessionID, entryID, nil),
-				func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-					return live.ShiftEntryVitals(s, entryID, hpDelta, mpDelta, hpFloorOf(s, entryID))
-				})
-		}
-		hp, mp, err := st.sheet.ApplyDelta(ctx, *charID, hpDelta, mpDelta, nonLethal)
-		if err != nil {
-			return nil, err
-		}
-		return st.record(ctx, sessionID, vitalsEvent(sessionID, entryID, charID), func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			return FlooredVitals(s, entryID, hp, mp)
-		})
-	})
+	return nil, nil
 }
 
 // RefreshCharacterVitals repergunta o POÇO INTEIRO — máximo e atual — de toda
@@ -151,7 +147,7 @@ func (st *Store) DeltaVitals(ctx context.Context, sessionID int64, entryID strin
 // # Por que sobrescrever é seguro
 //
 // Porque a entrada com personagem atrás NUNCA foi a autoridade sobre o atual: o
-// `DeltaVitals` e o `PatchVitals` dizem, com todas as letras, que *"quem manda é
+// `DeltaVitals` e o `CorrectEntry` dizem, com todas as letras, que *"quem manda é
 // a FICHA"* — eles escrevem nela e a linha espelha. A linha é o espelho, e
 // espelho se redesenha.
 //
@@ -179,7 +175,7 @@ func (st *Store) RefreshCharacterVitals(ctx context.Context, sessionID int64) (*
 		return nil, fmt.Errorf("reler os poços da sessão %d: %w", sessionID, err)
 	}
 	// O ESPELHO É REFEITO NA CÓPIA, e não gravado: a leitura não escreve (o CQRS da Mesa, ALE-639). Quem
-	// muda o poço de uma ficha escreve NA FICHA e espelha no próprio gesto (`DeltaVitals`, `PatchVitals`);
+	// muda o poço de uma ficha escreve NA FICHA e espelha no próprio gesto (`DeltaVitals`, `CorrectEntry`);
 	// a Mesa que desenha só precisa do espelho de agora, e o retrato guardado não depende dele — gravá-lo a
 	// cada leitura era uma escrita sem evento num `GET`.
 	for i := range fresh.Initiative {

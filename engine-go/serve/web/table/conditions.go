@@ -40,7 +40,7 @@ func conditionEffect(id string) string {
 
 func (s Scene) ConditionRoutes(r chi.Router) {
 	r.Post(sessionPattern+"/iniciativa/{entryId}/condicao/{id}",
-		s.gmCommand(toggleCondition))
+		s.gmCommand(inOneCommit(toggleCondition)))
 }
 
 // toggleCondition liga ou desliga uma condição na linha.

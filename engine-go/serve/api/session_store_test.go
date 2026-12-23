@@ -120,7 +120,7 @@ func TestABlobWithoutATurnInventsNoScene(t *testing.T) {
 //
 // # A entrada nunca foi a autoridade
 //
-// Com personagem atrás, o `DeltaVitals` e o `PatchVitals` escrevem na FICHA e a
+// Com personagem atrás, o `DeltaVitals` e o `CorrectEntry` escrevem na FICHA e a
 // linha espelha — está escrito no corpo dos dois. Sobrescrever a linha não
 // apaga decisão nenhuma: ela é o espelho.
 //

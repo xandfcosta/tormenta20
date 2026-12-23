@@ -135,9 +135,33 @@ func JoinQueueAsCharacter(st *SessionRuntimeState, input InitiativeEntry, newID 
 // Fato: `EntryPatched`.
 func PatchEntry(st *SessionRuntimeState, entryID string, patch EntryPatch) ([]SessionFact, error) {
 	if FindEntryIndex(st, entryID) < 0 {
-		return nil, fmt.Errorf("a linha %q não está na fila", entryID)
+		return nil, fmt.Errorf("o combatente %q não está na fila", entryID)
 	}
 	return []SessionFact{EntryPatched{EntryID: entryID, Patch: patch}}, nil
+}
+
+// TogglePoolEye decide esconder da mesa, ou voltar a mostrar, o PV (`hp`) ou o PM (`mp`) de uma linha.
+//
+// A ALTERNÂNCIA parte do que a MESA VÊ hoje, e não do ponteiro: cada poço tem um padrão próprio, e nulo NÃO quer dizer
+// "visível" em todos. Invertendo o ponteiro, o PV do NPC — que já nasce escondido — receberia "esconder" sobre uma
+// linha escondida, e o mestre clicaria no olho sem a tela mudar nada.
+//
+// Fato: `EntryPatched`.
+func TogglePoolEye(st *SessionRuntimeState, entryID, pool string) ([]SessionFact, error) {
+	at := FindEntryIndex(st, entryID)
+	if at < 0 {
+		return nil, fmt.Errorf("o combatente %q não está na fila", entryID)
+	}
+	entry := st.Initiative[at]
+	switch pool {
+	case "hp":
+		hidden := TableSeesPool(entry.HpHidden, entry.Type == "character")
+		return PatchEntry(st, entryID, EntryPatch{HpHidden: &hidden})
+	case "mp":
+		hidden := TableSeesPool(entry.MpHidden, false)
+		return PatchEntry(st, entryID, EntryPatch{MpHidden: &hidden})
+	}
+	return nil, fmt.Errorf("pool %q não existe; a fila esconde 'hp' e 'mp'", pool)
 }
 
 // EntryPatched é o remendo parcial numa linha da fila.

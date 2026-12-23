@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"slices"
 
 	"t20engine/app/character"
@@ -105,4 +106,60 @@ func (g gestureSheets) GainsFirstTurnMovement(ctx context.Context, charID int64)
 func (g gestureSheets) ConditionsOf(ctx context.Context, charID int64) ([]string, error) {
 	_, dto, err := g.Sheet(ctx, charID)
 	return dto.ActiveConditions, err
+}
+
+func (g gestureSheets) ShiftVitals(
+	ctx context.Context, charID int64, hpDelta, mpDelta *int64, nonLethal int64,
+) (*int64, *int64, error) {
+	decision, dto, err := g.Sheet(ctx, charID)
+	if err != nil {
+		return nil, nil, err
+	}
+	pools, err := decision.ShiftVitals(&dto, hpDelta, mpDelta, nonLethal)
+	if err != nil {
+		return nil, nil, err
+	}
+	return &pools.HpCurrent, &pools.MpCurrent, nil
+}
+
+func (g gestureSheets) SetVitals(
+	ctx context.Context, charID int64, hpCurrent, mpCurrent *int64,
+) (*int64, *int64, error) {
+	decision, dto, err := g.Sheet(ctx, charID)
+	if err != nil {
+		return nil, nil, err
+	}
+	pools, err := decision.ApplyToPools(&dto, func(pools sheet.Pools) (sheet.Pools, error) {
+		pools.HpCurrent = live.DerefOr(hpCurrent, pools.HpCurrent)
+		pools.MpCurrent = live.DerefOr(mpCurrent, pools.MpCurrent)
+		return pools, nil
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	return &pools.HpCurrent, &pools.MpCurrent, nil
+}
+
+func (g gestureSheets) ConstitutionOf(ctx context.Context, charID int64) (int, error) {
+	_, dto, err := g.Sheet(ctx, charID)
+	if err != nil {
+		return 0, err
+	}
+	computed, err := sheet.Compute(dto)
+	if err != nil {
+		return 0, err
+	}
+	attr, found := computed.Attributes["constitution"]
+	if !found {
+		return 0, fmt.Errorf("a ficha %d não computou Constituição", charID)
+	}
+	return attr.Total, nil
+}
+
+func (g gestureSheets) StabilizeBleeding(ctx context.Context, charID int64) error {
+	decision, err := g.Decision(ctx, charID)
+	if err != nil {
+		return err
+	}
+	return decision.ChangeConditions(nil, []string{engine.ConditionBleeding})
 }

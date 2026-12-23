@@ -55,6 +55,14 @@ func (d *turnEffectsDouble) SpendMana(context.Context, int64, int) (*int64, *int
 
 func (d *turnEffectsDouble) Record(context.Context) error { return d.refuseRecord }
 
+func (d *turnEffectsDouble) ShiftVitals(context.Context, int64, *int64, *int64, int64) (*int64, *int64, error) {
+	return nil, nil, nil
+}
+
+func (d *turnEffectsDouble) SetVitals(context.Context, int64, *int64, *int64) (*int64, *int64, error) {
+	return nil, nil, nil
+}
+
 func (d *turnEffectsDouble) StabilizeBleeding(context.Context, int64) error { return nil }
 
 // storeWithEffects é o store sobre o retrato e a ficha de mentira, com o gesto aberto de verdade num banco de

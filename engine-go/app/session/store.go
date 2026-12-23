@@ -147,6 +147,14 @@ func (st *Store) UpdateInitiativeEntry(ctx context.Context, sessionID int64, ent
 		})
 }
 
+// TogglePoolEye esconde da mesa, ou volta a mostrar, um poço da linha (`live.TogglePoolEye`).
+func (st *Store) TogglePoolEye(ctx context.Context, sessionID int64, entryID, pool string) (*live.SessionRuntimeState, error) {
+	return st.record(ctx, sessionID, events.CombatantChanged{SessionID: sessionID, EntryID: entryID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return live.TogglePoolEye(s, entryID, pool)
+		})
+}
+
 func (st *Store) RemoveInitiativeEntry(ctx context.Context, sessionID int64, entryID string) (*live.SessionRuntimeState, error) {
 	return st.record(ctx, sessionID, events.CombatantLeft{SessionID: sessionID, EntryID: entryID},
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
@@ -195,22 +203,16 @@ func (st *Store) NextTurn(ctx context.Context, sessionID int64) (*live.SessionRu
 // as fichas do gesto, o teste de sangramento de quem entrou fecha a lista, e a sessão e as fichas se gravam juntas.
 func (st *Store) turnGesture(ctx context.Context, sessionID int64,
 	steps func(*draftDecisions, live.GestureSheets) error) (*live.SessionRuntimeState, error) {
-	return st.DecideWith(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) ([]live.SessionFact, Beside, error) {
-			var sheets live.GestureSheets
-			var beside Beside
-			if st.turnEffects != nil {
-				sheets = st.turnEffects.OpenSheets()
-				beside = sheets.Record
-			}
+	return st.decideWithSheets(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID},
+		func(s *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
 			d := draftOf(s)
 			if err := steps(d, sheets); err != nil {
-				return nil, nil, err
+				return nil, err
 			}
 			if err := d.take(openBleedingCheck(ctx, d.draft, sheets)); err != nil {
-				return nil, nil, err
+				return nil, err
 			}
-			return d.facts, beside, nil
+			return d.facts, nil
 		})
 }
 

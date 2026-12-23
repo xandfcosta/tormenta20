@@ -21,25 +21,11 @@ func TestAGestureDecidesAgainWhenTheSessionMovesMeanwhile(t *testing.T) {
 	ctx := journal.WithActor(t.Context(), ownerID)
 
 	var seen []int
-	started := time.Now()
 	after, err := store.record(ctx, sessionID, events.CombatantJoined{SessionID: sessionID},
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
 			seen = append(seen, len(s.Initiative))
 			if len(seen) == 1 {
-				interrupted := make(chan error, 1)
-				go func() {
-					_, err := store.AddInitiativeEntry(ctx, sessionID, live.InitiativeEntry{Label: "Lobo", Type: "npc"})
-					interrupted <- err
-				}()
-				select {
-				case err := <-interrupted:
-					if err != nil {
-						t.Errorf("o gesto que entrou no meio da decisão foi recusado: %v", err)
-					}
-				case <-time.After(2 * time.Second):
-					t.Errorf("o gesto que entrou no meio da decisão ficou esperando: a decisão segura a transação "+
-						"ou a trava da sessão (%s)", time.Since(started))
-				}
+				joinsMeanwhile(t, ctx, store, sessionID)
 			}
 			return live.JoinQueue(s, live.InitiativeEntry{Label: "Urso", Type: "npc"}, func() string { return "urso" })
 		})
@@ -59,6 +45,25 @@ func TestAGestureDecidesAgainWhenTheSessionMovesMeanwhile(t *testing.T) {
 		if !slices.Contains(labels, want) {
 			t.Errorf("a fila ficou %v, e falta %s", labels, want)
 		}
+	}
+}
+
+// joinsMeanwhile põe o Lobo na fila de outro pedido, no meio da decisão de um gesto, e reprova se ele tiver de esperar:
+// a decisão que segura a transação faz todo outro escritor da mesa esperar por ela.
+func joinsMeanwhile(t *testing.T, ctx context.Context, store *Store, sessionID int64) {
+	t.Helper()
+	joined := make(chan error, 1)
+	go func() {
+		_, err := store.AddInitiativeEntry(ctx, sessionID, live.InitiativeEntry{Label: "Lobo", Type: "npc"})
+		joined <- err
+	}()
+	select {
+	case err := <-joined:
+		if err != nil {
+			t.Errorf("o gesto que entrou no meio da decisão foi recusado: %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Error("o gesto que entrou no meio da decisão ficou esperando: ela segura a transação ou a trava da sessão")
 	}
 }
 
@@ -99,21 +104,7 @@ func TestTheTurnDecidesAgainWhenASheetMovesMeanwhile(t *testing.T) {
 	gestureTx := journal.NewGestureTx(database)
 	sheets := &movingSheets{}
 	store := NewStore(NewSnapshots(gestureTx), gestureTx, func() string { return "lobo" }, nil, sheets, &events.Bus{})
-	sheets.meanwhile = func() {
-		joined := make(chan error, 1)
-		go func() {
-			_, err := store.AddInitiativeEntry(ctx, sessionID, live.InitiativeEntry{Label: "Lobo", Type: "npc"})
-			joined <- err
-		}()
-		select {
-		case err := <-joined:
-			if err != nil {
-				t.Errorf("o gesto que entrou no meio da vez foi recusado: %v", err)
-			}
-		case <-time.After(2 * time.Second):
-			t.Error("o gesto que entrou no meio da vez ficou esperando: a decisão dela segura a transação")
-		}
-	}
+	sheets.meanwhile = func() { joinsMeanwhile(t, ctx, store, sessionID) }
 
 	after, err := store.NextTurn(ctx, sessionID)
 	if err != nil {
@@ -125,5 +116,45 @@ func TestTheTurnDecidesAgainWhenASheetMovesMeanwhile(t *testing.T) {
 	}
 	if sheets.opened < 2 {
 		t.Errorf("as fichas foram abertas %d vez: a decisão refeita usou a ficha que já tinha andado", sheets.opened)
+	}
+}
+
+// strikingSheets é a ficha que leva a pancada, com outro gesto entrando no meio da decisão.
+type strikingSheets struct {
+	turnEffectsDouble
+	meanwhile func()
+	struck    int
+}
+
+func (k *strikingSheets) OpenSheets() live.GestureSheets { return k }
+
+func (k *strikingSheets) ShiftVitals(context.Context, int64, *int64, *int64, int64) (*int64, *int64, error) {
+	k.struck++
+	if k.struck == 1 {
+		k.meanwhile()
+	}
+	return live.PtrInt64(11), live.PtrInt64(4), nil
+}
+
+// A PANCADA NUMA FICHA DA FILA DECIDE FORA, e a sessão que andou no meio a refaz: a linha espelhada é a da fila nova.
+func TestAStrikeDecidesAgainWhenTheSessionMovesMeanwhile(t *testing.T) {
+	_, database, _, sessionID, ownerID := journaledStore(t)
+	ctx := journal.WithActor(t.Context(), ownerID)
+	gestureTx := journal.NewGestureTx(database)
+	sheets := &strikingSheets{}
+	store := NewStore(NewSnapshots(gestureTx), gestureTx, func() string { return "lobo" }, nil, sheets, &events.Bus{})
+	sheets.meanwhile = func() { joinsMeanwhile(t, ctx, store, sessionID) }
+
+	after, err := store.DeltaVitals(ctx, sessionID, "a", live.PtrInt64(-3), nil, 0)
+	if err != nil {
+		t.Fatalf("ferir o Kael: %v", err)
+	}
+	if sheets.struck != 2 {
+		t.Errorf("a pancada se decidiu %d vezes; queria duas, a segunda sobre a fila com o Lobo", sheets.struck)
+	}
+	kael := after.Initiative[live.FindEntryIndex(after, "a")]
+	if len(after.Initiative) != 3 || live.DerefOr(kael.HpCurrent, 0) != 11 {
+		t.Errorf("a fila ficou com %d e o Kael com %d PV; queria os três, e ele com os 11 da ficha",
+			len(after.Initiative), live.DerefOr(kael.HpCurrent, 0))
 	}
 }

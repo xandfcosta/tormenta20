@@ -45,7 +45,7 @@ func (s Scene) TableBestiaryRoutes(r chi.Router) {
 	base := sessionPattern + "/" + string(pageBestiary)
 	r.Get(base, s.handleBestiaryTable)
 	r.Post(base+"/tipo/{tipo}", s.handleKindBestiaryTable)
-	r.Post(base+"/enviar", s.gmCommand(sendsForTable))
+	r.Post(base+"/enviar", s.gmCommand(inOneCommit(sendsForTable)))
 }
 
 // forTableBestiary monta a view do painel para esta mesa.

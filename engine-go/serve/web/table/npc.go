@@ -40,9 +40,9 @@ import (
 
 func (s Scene) RoutesNpc(r chi.Router) {
 	base := sessionPattern + "/elenco/npc"
-	r.Post(base+"/do-verbete", s.gmCommand(saveEntryCast))
-	r.Post(base+"/{npcId}/na-fila", s.gmCommand(putNpcTracker))
-	r.Post(base+"/{npcId}/apagar", s.gmCommand(eraseNpc))
+	r.Post(base+"/do-verbete", s.gmCommand(inOneCommit(saveEntryCast)))
+	r.Post(base+"/{npcId}/na-fila", s.gmCommand(inOneCommit(putNpcTracker)))
+	r.Post(base+"/{npcId}/apagar", s.gmCommand(inOneCommit(eraseNpc)))
 }
 
 // npcSignals é o que o painel manda ao guardar uma cópia.

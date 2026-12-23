@@ -48,7 +48,7 @@ func (s Scene) RoutesEditorNpc(r chi.Router) {
 	r.Post(base+"/novo", s.openDraft)
 	r.Post(base+"/rascunho/{lista}/nova", s.moveList(addList))
 	r.Post(base+"/rascunho/{lista}/{indice}/remover", s.moveList(tiraDaLista))
-	r.Post(base+"/rascunho/salvar", s.gmCommand(saveDraft))
+	r.Post(base+"/rascunho/salvar", s.gmCommand(inOneCommit(saveDraft)))
 	r.Post(base+"/rascunho/preencher-pelo-nd", s.fillByND)
 }
 

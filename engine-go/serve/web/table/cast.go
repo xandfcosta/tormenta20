@@ -75,7 +75,7 @@ func castMemberOf(st Scene, c commandCtx) (*initiative.Combatant, error) {
 // onde mora quem não tem linha na iniciativa. A conta e os passos são os mesmos
 // — o `poolDeltas` e o `vitalStepOf` são compartilhados de propósito, senão as
 // duas telas passariam a chamar de "um golpe" coisas diferentes.
-func moveCastVitals(sign int64) func(Scene, commandCtx) (*live.SessionRuntimeState, error) {
+func moveCastVitals(sign int64) stateMutation {
 	return func(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
 		step, err := vitalStepOf(c.R)
 		if err != nil {
@@ -90,14 +90,7 @@ func moveCastVitals(sign int64) func(Scene, commandCtx) (*live.SessionRuntimeSta
 		if err != nil {
 			return nil, err
 		}
-		state, err := st.deps.Sessions().DeltaCharacterVitals(c.R.Context(), c.SessionID, chosen.CharacterID, hp, mp, 0)
-		// A ficha de quem está na mesa MUDOU, e a tela dele precisa saber —
-		// aqui sempre há personagem atrás do gesto, ao contrário da fila,
-		// onde o capanga anônimo não tem quem avisar.
-		if err == nil {
-			st.deps.CharacterChanged(c.R.Context(), chosen.CharacterID)
-		}
-		return state, err
+		return st.deps.Sessions().DeltaCharacterVitals(c.R.Context(), c.SessionID, chosen.CharacterID, hp, mp, 0)
 	}
 }
 

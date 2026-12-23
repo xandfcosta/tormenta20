@@ -295,15 +295,15 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   `Queries` e o `Conn` dão o caderno e a conexão dele, ou os do pool de
   leitura fora de comando (ver "Dois pools"). A ficha, a sessão, o tabuleiro
   e a campanha o reusam.
-  Quem desenha o gesto é o caso de uso, que abre o próprio; a cena só abre
-  na borda o comando da Mesa, um invólucro por pedido que junta num commit os
-  casos de uso que um comando chama, e o gesto da ficha passa pelo
-  `sheetUseCase`, que não abre nada nem avisa: o comando abre e avisa (o
-  `TestNoPresentationLayerOpensATransaction` reprova qualquer outro). Quem
+  Quem desenha o gesto é o caso de uso, que abre o próprio, na Mesa e na ficha
+  (`sheetUseCase`). A borda só abre transação para o comando da Mesa que ainda
+  chama mais de um caso de uso, ou que ainda decide lendo a ficha: a rota dele
+  diz `inOneCommit`, que os junta num commit, e rota nova nasce sem (o
+  `TestNoPresentationLayerOpensATransaction` reprova qualquer outra). Quem
   abriu faz o commit. Em vários commits, a ação que tropeça no meio deixaria
   a ficha gravada e a fila sem o espelho.
   - O gesto de dentro é tudo-ou-nada por um `SAVEPOINT`: o erro dele desfaz só
-    o que ele gravou, e o de fora decide o resto. O comando da Mesa faz o
+    o que ele gravou, e o de fora decide o resto. O comando com `inOneCommit` faz o
     commit do que pousou (o porquê está no `landsInOneCommit`); o da ficha
     desfaz tudo, porque a recusa vem antes de qualquer coisa pousar.
   - O aviso sai DEPOIS do commit (`journal.AfterCommit`, `journal.Publish`):
@@ -317,11 +317,15 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   do gesto da Mesa (`Store.lockedGesture`), que grava as duas coisas. Gesto que
   não mudou nada não grava nada.
 - **O gesto da sessão decide sobre a sessão REFEITA, fora da transação**
-  (`Store.record`): o `decide` diz os fatos, e se outro gesto gravou na sessão
+  (`Store.DecideWith`): o `decide` diz os fatos, e se outro gesto gravou na sessão
   antes de a transação abrir, ele decide de novo. Por isso o `decide` só decide:
-  o dado é rolado antes dele. O gesto que escreve na ficha no meio da decisão
-  (`recordWithTheSheet`) ainda decide dentro da transação, e escreve por ela,
-  nunca por outra conexão.
+  o dado é rolado antes dele. O gesto que muda fichas as recebe abertas (as
+  fichas do gesto, `live.GestureSheets`), decide sobre elas, e a transação
+  grava as fichas e a sessão num commit só. O golpe, o sopro e o reinício do
+  combate (`recordWithTheSheet`) ainda decidem dentro da transação, e escrevem
+  por ela, nunca por outra conexão. O
+  `TestNoSessionGestureReadsInsideItsTransaction` guarda a regra e nomeia os
+  que faltam.
 - **O fato carrega o RESULTADO**, e o `applyTo` só atribui. A regra roda uma
   vez, no gesto: refazer a linha do tempo não a chama, e mudar a regra amanhã
   não reescreve o passado.

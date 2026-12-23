@@ -77,8 +77,8 @@ func payUpkeep(ctx context.Context, s *live.SessionRuntimeState, sheets live.Ges
 		return live.PayUpkeep(s, entry.ID, extract, nil, nil, 0)
 	}
 	// O MANA SAI DA FICHA DO GESTO, que se grava no mesmo commit da vez (ALE-373), e a linha espelha o que sobrou.
-	// PELO `SpendMana` e não por um `ApplyDelta` negativo: manutenção é GASTO, e gasto come a poça temporária antes do
-	// poço. O `ApplyDelta` é a correção.
+	// PELO `SpendMana` e não por um `ShiftVitals` negativo: manutenção é GASTO, e gasto come a poça temporária antes do
+	// poço. O `ShiftVitals` é a correção.
 	hp, mp, err := sheets.SpendMana(ctx, *entry.CharacterID, upkeep.Cost)
 	if err != nil {
 		return nil, fmt.Errorf("cobrar a manutenção de %s: %w", entry.Label, err)
