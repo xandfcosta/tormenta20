@@ -16,6 +16,10 @@ import (
 type TableTurn interface {
 	CharacterActionFits(ctx context.Context, characterID int64, cost engine.ActionCost) error
 	SpendCharacterAction(ctx context.Context, characterID int64, cost engine.ActionCost) error
+	// CharacterActionOnceFits e SpendCharacterActionOnce são o par de cima para o gesto que também é "uma vez por
+	// turno" (ver GLOSSARY, **ação da magia**): a marca `onceKey` já gasta na vez recusa com `refusal`.
+	CharacterActionOnceFits(ctx context.Context, characterID int64, cost engine.ActionCost, onceKey, refusal string) error
+	SpendCharacterActionOnce(ctx context.Context, characterID int64, cost engine.ActionCost, onceKey, refusal string) error
 	// CharacterMovementFits e GiveCharacterMovement são a ação de movimento a mais que um poder dá (p54).
 	CharacterMovementFits(ctx context.Context, characterID int64) error
 	GiveCharacterMovement(ctx context.Context, characterID int64) error

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"t20engine/app"
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
@@ -11,8 +12,8 @@ import (
 )
 
 // SpellActionOf é a opção `option` (o índice dela) das ações da magia em vigor na linha `effectID` (ver GLOSSARY,
-// **ação da magia**), com o dado já montado com os aprimoramentos da conjuração. Quem cobra a ação da vez é quem
-// chama, ANTES de `ActOnSpell`: a opção diz quanto ela custa e se é uma vez por turno.
+// **ação da magia**), com o dado já montado com os aprimoramentos da conjuração: a opção diz quanto ela custa da vez
+// e se é uma vez por turno. A rota a lê para despachar a manobra, e o `Commands.ActOnSpell` para fazer as outras.
 func SpellActionOf(dto sheet.CharacterDTO, effectID int64, option int) (SpellActionAsked, error) {
 	spellEffect, err := sheet.CasterOf(dto).SpellEffect(effectID)
 	if err != nil {
@@ -68,10 +69,47 @@ func (a SpellActionAsked) OnceKey() string {
 	return "magia:" + a.Spell.Spell.ID
 }
 
-// ActOnSpell rola a ação da magia pedida, ou confere o total que a mesa rolou na mão, e grava o que ela gasta da
-// magia: o dardo sai das cargas, e o último — como a opção que termina a magia (a energia mista, p204) — encerra
-// a linha em vigor. A ação da vez é de quem chama.
-func (p Plays) ActOnSpell(ctx context.Context, dto sheet.CharacterDTO, asked SpellActionAsked, fromTheTable []int) (SpellCast, error) {
+// ActOnSpell faz a ação da magia em vigor na linha `effectID`, a opção `option`: confere a vez — a ação e o "uma
+// vez por turno" — antes de rolar, rola ou confere o total que a mesa rolou na mão, grava o que ela gasta da magia,
+// e cobra a vez e põe o resultado na faixa da mesa na mesma transação. A opção que é MANOBRA não sai por aqui: ela
+// vai pela proposta da mesa, e quem lê a opção e despacha é a rota (decisão do dono).
+//
+//	err := cmds.ActOnSpell(ctx, who, 7, 41, 0, nil)
+func (cmds Commands) ActOnSpell(
+	ctx context.Context, who app.Caller, characterID, effectID int64, option int, fromTheTable []int,
+) error {
+	return cmds.decideOnTheTurn(ctx, who, characterID, "agir com a magia em vigor",
+		func(d *sheet.Decision, dto *sheet.CharacterDTO) (onTheTable, error) {
+			asked, err := SpellActionOf(*dto, effectID, option)
+			if err != nil {
+				return nil, err
+			}
+			if asked.Action.Maneuver != "" {
+				return nil, fmt.Errorf("%s de %s é manobra, e a manobra vai pela proposta da mesa",
+					asked.Action.Name, asked.Spell.Spell.Name)
+			}
+			cost := engine.ActionCost(asked.Action.Action)
+			refusal := fmt.Sprintf("%s é uma vez por turno (p%d), e já saiu nesta vez", asked.Spell.Spell.Name, asked.Spell.Spell.BookPage)
+			if err := cmds.turn.CharacterActionOnceFits(ctx, characterID, cost, asked.OnceKey(), refusal); err != nil {
+				return nil, err
+			}
+			cast, err := cmds.actsOnSpell(d, *dto, asked, fromTheTable)
+			if err != nil {
+				return nil, err
+			}
+			roll := cast.TableRoll(dto.Name, characterID, dto.OwnerID)
+			return func(ctx context.Context) error {
+				if err := cmds.turn.SpendCharacterActionOnce(ctx, characterID, cost, asked.OnceKey(), refusal); err != nil {
+					return err
+				}
+				return cmds.turn.RecordRollOnTheTablesOf(ctx, characterID, roll)
+			}, nil
+		})
+}
+
+// actsOnSpell rola a ação pedida e decide o que ela gasta da magia: o dardo sai das cargas, e o último — como a
+// opção que termina a magia (a energia mista, p204) — encerra a linha em vigor.
+func (cmds Commands) actsOnSpell(d *sheet.Decision, dto sheet.CharacterDTO, asked SpellActionAsked, fromTheTable []int) (SpellCast, error) {
 	cast, powers, err := spellCastOf(dto, asked.Spell)
 	if err != nil {
 		return SpellCast{}, err
@@ -85,7 +123,7 @@ func (p Plays) ActOnSpell(ctx context.Context, dto sheet.CharacterDTO, asked Spe
 		parts = append([]book.SpellRoll{}, parts...)
 		parts[0].Note = asked.Action.Note
 	}
-	if cast.Parts, err = p.rollDie.theParts(cast.Name, parts, fromTheTable); err != nil {
+	if cast.Parts, err = cmds.rollDie.theParts(cast.Name, parts, fromTheTable); err != nil {
 		return SpellCast{}, err
 	}
 	cast.Bonuses = powers.LaterBonuses(parts)
@@ -99,14 +137,14 @@ func (p Plays) ActOnSpell(ctx context.Context, dto sheet.CharacterDTO, asked Spe
 	ends := asked.Action.Ends
 	if charges, counted := asked.Charges(); counted {
 		left := charges - 1
-		if err := sheet.SetEffectCharges(ctx, p.gestureTx.Queries(ctx), dto.ID, asked.Effect.ID, int64(left)); err != nil {
+		if err := d.SetEffectCharges(asked.Effect.ID, int64(left)); err != nil {
 			return SpellCast{}, fmt.Errorf("gastar uma carga de %s: %w", asked.Spell.Spell.Name, err)
 		}
 		ends = ends || left <= 0
 	}
 	if ends {
-		if err := p.EndAppliedEffect(ctx, dto.ID, asked.Effect.ID); err != nil {
-			return SpellCast{}, err
+		if err := d.EndEffects(asked.Effect.ID); err != nil {
+			return SpellCast{}, fmt.Errorf("encerrar o efeito %d: %w", asked.Effect.ID, err)
 		}
 	}
 	return cast, nil

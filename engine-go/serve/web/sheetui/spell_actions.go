@@ -111,8 +111,8 @@ func spellActionRows(dto sheet.CharacterDTO, computed engine.ComputedSheet) map[
 	return rows
 }
 
-// actsOnSpell faz a ação da magia em vigor pedida: confere a vez (a ação e o "uma vez por turno") ANTES de rolar,
-// rola e grava o que ela gasta da magia, cobra a ação, e põe o resultado na faixa da magia da mesa.
+// actsOnSpell faz a ação da magia em vigor pedida. A ROTA LÊ A OPÇÃO E DESPACHA (decisão do dono): a manobra vai
+// pela proposta da mesa, e as outras pelo `character.Commands.ActOnSpell`.
 func actsOnSpell(s Scene, r *http.Request, row sqlcgen.Character, signals Signals) error {
 	effectID, err := strconv.ParseInt(chi.URLParam(r, "efeito"), 10, 64)
 	if err != nil {
@@ -140,17 +140,5 @@ func actsOnSpell(s Scene, r *http.Request, row sqlcgen.Character, signals Signal
 		hand := &SpellHand{Name: asked.Spell.Spell.Name, Bonus: bonus}
 		return s.proposeOnTheTable(r, row, ActionStrike{Maneuver: asked.Action.Maneuver, Hand: hand}, signals)
 	}
-	cost := engine.ActionCost(asked.Action.Action)
-	refusal := fmt.Sprintf("%s é uma vez por turno (p%d), e já saiu nesta vez", asked.Spell.Spell.Name, asked.Spell.Spell.BookPage)
-	if err := s.deps.SpellActionFitsOnTurn(r.Context(), row.ID, cost, asked.OnceKey(), refusal); err != nil {
-		return err
-	}
-	cast, err := s.plays.ActOnSpell(r.Context(), dto, asked, signals.spellHandTotals())
-	if err != nil {
-		return err
-	}
-	if err := s.deps.SpendSpellActionOnTurn(r.Context(), row.ID, cost, asked.OnceKey(), refusal); err != nil {
-		return err
-	}
-	return s.deps.PublishSpellCast(r.Context(), s.caller(r), row.ID, cast)
+	return s.commands.ActOnSpell(r.Context(), s.caller(r), row.ID, effectID, option, signals.spellHandTotals())
 }

@@ -138,6 +138,21 @@ func SetEffectCharges(ctx context.Context, q *sqlcgen.Queries, characterID, effe
 	return recordCharacterFacts(ctx, q, state, EffectChargesSet{EffectID: effectID, Remaining: remaining})
 }
 
+// SetEffectCharges decide as cargas que a magia em vigor ainda tem, e recusa o efeito que a ficha não tem: o id
+// vem do endereço, e as cargas de outra ficha não se gravam por esta.
+//
+//	err := d.SetEffectCharges(41, 2)
+func (d *Decision) SetEffectCharges(effectID, remaining int64) error {
+	effects, err := d.sheet.ActiveEffects()
+	if err != nil {
+		return err
+	}
+	if !slices.ContainsFunc(effects, func(e sqlcgen.ListActiveEffectsByCharacterRow) bool { return e.ID == effectID }) {
+		return fmt.Errorf("o efeito %d não está na ficha %d, e as cargas dele não se gravam por ela", effectID, d.sheet.ID)
+	}
+	return d.add(EffectChargesSet{EffectID: effectID, Remaining: remaining})
+}
+
 // EndEffects tira os efeitos da ficha. A montaria chamada por um deles vai junto, e o desmontar vira fato antes.
 // O efeito que já saiu não sai de novo, e o de outra ficha é recusado: a mudança de linha apaga pela chave do
 // efeito, e o fato sairia na linha do tempo errada.
