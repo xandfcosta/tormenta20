@@ -47,8 +47,7 @@ func (cmds Commands) ActOnSpell(
 		})
 }
 
-// actsOnSpell rola a ação pedida e decide o que ela gasta da magia: o dardo sai das cargas, e o último — como a
-// opção que termina a magia (a energia mista, p204) — encerra a linha em vigor.
+// actsOnSpell rola a ação pedida, e a decisão grava o que ela gasta da magia (`sheet.Decision.SpendTheSpellAction`).
 func (cmds Commands) actsOnSpell(d *sheet.Decision, dto sheet.CharacterDTO, asked sheet.SpellActionAsked, fromTheTable []int) (SpellCast, error) {
 	cast, powers, err := spellCastOf(dto, asked.Spell)
 	if err != nil {
@@ -74,18 +73,5 @@ func (cmds Commands) actsOnSpell(d *sheet.Decision, dto sheet.CharacterDTO, aske
 			return SpellCast{}, err
 		}
 	}
-	ends := asked.Action.Ends
-	if charges, counted := asked.Charges(); counted {
-		left := charges - 1
-		if err := d.SetEffectCharges(asked.Effect.ID, int64(left)); err != nil {
-			return SpellCast{}, fmt.Errorf("gastar uma carga de %s: %w", asked.Spell.Spell.Name, err)
-		}
-		ends = ends || left <= 0
-	}
-	if ends {
-		if err := d.EndEffects(asked.Effect.ID); err != nil {
-			return SpellCast{}, fmt.Errorf("encerrar o efeito %d: %w", asked.Effect.ID, err)
-		}
-	}
-	return cast, nil
+	return cast, d.SpendTheSpellAction(asked)
 }

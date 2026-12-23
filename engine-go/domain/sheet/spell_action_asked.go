@@ -64,3 +64,24 @@ func (a SpellActionAsked) OnceKey() string {
 	}
 	return "magia:" + a.Spell.Spell.ID
 }
+
+// SpendTheSpellAction grava o que a ação pedida gasta da magia: o dardo sai das cargas, e o último — como a opção
+// que termina a magia (a energia mista, p204) — encerra a linha em vigor.
+//
+//	err := d.SpendTheSpellAction(asked)
+func (d *Decision) SpendTheSpellAction(asked SpellActionAsked) error {
+	ends := asked.Action.Ends
+	if charges, counted := asked.Charges(); counted {
+		left := charges - 1
+		if err := d.SetEffectCharges(asked.Effect.ID, int64(left)); err != nil {
+			return fmt.Errorf("gastar uma carga de %s: %w", asked.Spell.Spell.Name, err)
+		}
+		ends = ends || left <= 0
+	}
+	if ends {
+		if err := d.EndEffects(asked.Effect.ID); err != nil {
+			return fmt.Errorf("encerrar o efeito %d: %w", asked.Effect.ID, err)
+		}
+	}
+	return nil
+}
