@@ -1,11 +1,12 @@
 # 0002 — Todo comando roda numa transação, é tudo-ou-nada, e publica o evento depois do commit
 
-- **Status:** Aceita; o item 3 foi substituído pela [0014](0014-a-transacao-so-grava.md)
+- **Status:** Aceita; o item 3 foi substituído pela [0014](0014-a-transacao-so-grava.md), e o item 5 (o lote) foi
+  retirado em 2026-12-23
 - **Data:** 2026-12-17
 
 ## Contexto
 
-É o lado de ESCRITA do CQRS deste projeto. Os termos (comando, lote, fato,
+É o lado de ESCRITA do CQRS deste projeto. Os termos (comando, fato,
 evento, projeção) são os do [GLOSSARY.md](../GLOSSARY.md).
 
 A infraestrutura já existe: o `journal.GestureTx` abre a transação, um comando
@@ -40,13 +41,15 @@ quatro personagens na fila, tropeça no quinto, e os quatro ficam.
    dono, nem a de unicidade.
 4. **O comando é tudo-ou-nada**: a recusa desfaz o que ele gravou. A recusa é
    tipada (`ErrNotFound`, `ErrForbidden`, `ErrRefused`), nunca número de HTTP.
-5. **O que o mestre pede como "vários" é um LOTE**: uma sequência de comandos,
-   cada um tudo-ou-nada por si. O que entrou fica, e a recusa diz em qual o
-   lote parou e quais entraram. É a forma explícita do que o `bringParty` já
-   faz.
+5. **O gesto do grupo é UM comando**, e não uma sequência deles: descansar,
+   expirar, iniciar e encerrar a cena e trazer o grupo para a fila gravam todas
+   as fichas e a sessão num commit só. Se uma ficha falha, nada muda, e a recusa
+   diz qual foi. Aqui a decisão era o LOTE, em que o que entrou ficava: descansar
+   soma ao PV atual, e o segundo clique, dado para alcançar as fichas que
+   faltaram, curava de novo quem já tinha dormido.
 6. **O evento sai DEPOIS do commit**, para o alvo que o comando mudou: a ficha,
    a sessão, a campanha. Comando recusado que não gravou nada não precisa de
-   evento; lote que gravou parte publica o que gravou. O que muda só em memória
+   evento. O que muda só em memória
    também publica, porque o fluxo só redesenha no evento.
 
 ## Consequências
@@ -59,7 +62,7 @@ quatro personagens na fila, tropeça no quinto, e os quatro ficam.
 - O evento continua só acordando: o fluxo relê o banco. Ele não carrega o
   estado, e não é o fato (ver [0004](0004-o-estado-do-jogo-se-projeta-dos-fatos.md)).
 - Onde o código ainda não segue: a campanha, as contas, a remedição das peças
-  e o comando da mesa, que é melhor-esforço sem ser declarado como lote. O que
+  e os comandos da mesa que ainda passam pelo `landsInOneCommit`, melhor-esforço. O que
   ainda grava fora de comando pede a saída declarada do `journal.GestureTx`, e
   a linha de base do `TestNoWriteOutsideACommandOutgrowsItsBaseline` só
   encolhe.
@@ -68,8 +71,9 @@ quatro personagens na fila, tropeça no quinto, e os quatro ficam.
 
 - **Melhor-esforço como regra da mesa**: o padrão teria duas atomicidades,
   conforme a superfície, e o leitor teria de saber em qual está.
-- **Tudo-ou-nada sem lote**: o quinto personagem que falha tiraria os quatro
-  da fila, e isso muda o que o mestre vê.
+- **O lote** (cada ficha por si, com a recusa dizendo onde parou): foi a decisão
+  até 2026-12-23. O mestre teria de saber, gesto a gesto, se clicar de novo é
+  seguro, e no descanso não era.
 - **Transação `DEFERRED` com a checagem no código**: perde para dois pedidos
   simultâneos; o perdedor leva 500 em vez da recusa (está em
   [infra.md](../engine-go/docs/infra.md)).

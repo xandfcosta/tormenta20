@@ -214,6 +214,7 @@ func seedSessao(t *testing.T, s *Server, campaignID, number int64) int64 {
 	if err != nil {
 		t.Fatalf("seed sessão %d: %v", number, err)
 	}
+	restartSessionTimelineOf(t, s, sess.ID)
 	return sess.ID
 }
 

@@ -90,24 +90,12 @@ func (d *Decision) SpendMana(dto *CharacterDTO, amount int) (Pools, PoolReceipt,
 	return pools, receipt, nil
 }
 
-// DrainTempHpAndHit roda a ordem do livro — os poços temporários primeiro, o
-// maior antes — e devolve o PV que sobra nos reais, já gravadas as drenagens.
+// DrainTempHpAndHit roda a ordem do livro — os poços temporários primeiro, o maior antes — e decide as drenagens;
+// devolve o PV que sobra nos reais.
 //
 // O PV com que ela decide é o DERIVADO, que chega pelo funil: com a coluna crua,
 // um personagem cujo máximo mudou por catálogo apanharia a partir do PV de
 // ontem.
-func DrainTempHpAndHit(
-	ctx context.Context, q *sqlcgen.Queries, characterID int64, hpCurrent int64, amount int,
-) (DamagePlan, error) {
-	var plan DamagePlan
-	err := decideAndRecord(ctx, q, characterID, func(d *Decision) (err error) {
-		plan, err = d.DrainTempHpAndHit(hpCurrent, amount)
-		return err
-	})
-	return plan, err
-}
-
-// DrainTempHpAndHit é a mesma ordem sobre a decisão do comando: decide as drenagens, sem gravar.
 func (d *Decision) DrainTempHpAndHit(hpCurrent int64, amount int) (DamagePlan, error) {
 	effects, err := d.sheet.ActiveEffects()
 	if err != nil {

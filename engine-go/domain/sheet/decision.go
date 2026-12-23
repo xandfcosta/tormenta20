@@ -82,6 +82,10 @@ func (d *Decision) Sheet() (CharacterDTO, error) {
 	return assembledWith(rows, *d.campaign)
 }
 
+// Changes diz se a decisão tem o que gravar: a que não decidiu nada não muda a ficha, e quem avisa as telas abertas
+// não tem o que avisar.
+func (d *Decision) Changes() bool { return len(d.facts) > 0 }
+
 // newID é o id da decisão para a linha nova que ela cria; a gravação o troca pelo da tabela (`withMintedIDs`).
 func (d *Decision) newID() int64 {
 	d.minted++

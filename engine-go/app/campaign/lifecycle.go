@@ -10,6 +10,7 @@ import (
 	"t20engine/infra/journal"
 
 	"t20engine/app"
+	"t20engine/app/session"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/secret"
@@ -229,7 +230,7 @@ func (cmds Commands) CreateNumberedSession(
 			if err != nil {
 				return fmt.Errorf("criar a sessão %d da campanha %d: %w", number, campaignID, err)
 			}
-			return nil
+			return session.RecordOpened(ctx, q, created.ID)
 		})
 	})
 	return created, err
@@ -256,7 +257,7 @@ func (cmds Commands) NewSession(ctx context.Context, who app.Caller, campaignID 
 				return fmt.Errorf("abrir a próxima sessão da campanha %d: %w", campaignID, err)
 			}
 			id = sess.ID
-			return nil
+			return session.RecordOpened(ctx, q, id)
 		})
 	})
 	return id, err

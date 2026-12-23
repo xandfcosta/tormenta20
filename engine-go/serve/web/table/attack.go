@@ -20,34 +20,34 @@ import (
 // escolher o atacante —, e é também o que o livro diz: combate acontece em
 // turnos, e quem age é quem está na vez (p231).
 func (s Scene) AttackRoutes(r chi.Router) {
-	r.Post(sessionPattern+"/iniciativa/{entryId}/atacar", s.tableStateCommand(proposesAttack))
+	r.Post(sessionPattern+"/iniciativa/{entryId}/atacar", s.tableStateCommand(inOneCommit(proposesAttack)))
 	// TROCAR O TIPO DE DANO é rota irmã e não um corpo JSON, pela mesma razão da
 	// manobra: o gesto é de MENU, e um corpo pediria uma ilha de JS onde há um
 	// `@post`.
 	r.Post(sessionPattern+"/iniciativa/{entryId}/atacar/trocando",
-		s.tableStateCommand(proposesAttackSwitchingTheDamageType))
+		s.tableStateCommand(inOneCommit(proposesAttackSwitchingTheDamageType)))
 	// A MANOBRA divide os verbos de confirmar e cancelar com o golpe, e só a
 	// proposta é dela: uma manobra É um ataque corpo a corpo (p234), e o
 	// provisório é o mesmo.
-	r.Post(sessionPattern+"/iniciativa/{entryId}/manobra/{manobra}", s.tableStateCommand(proposesManeuver))
+	r.Post(sessionPattern+"/iniciativa/{entryId}/manobra/{manobra}", s.tableStateCommand(inOneCommit(proposesManeuver)))
 	// O ATAQUE A OBJETO tem rota própria porque o ALVO é de outra espécie: uma
 	// peça e não uma linha da fila. Mesmo verbo, mesmo prefixo de tabuleiro que
 	// os outros gestos de peça.
-	r.Post(sessionPattern+"/tabuleiro/pecas/{tokenId}/atacar", s.tableStateCommand(proposesAttackOnObject))
+	r.Post(sessionPattern+"/tabuleiro/pecas/{tokenId}/atacar", s.tableStateCommand(inOneCommit(proposesAttackOnObject)))
 	// O SEGUNDO TEMPO DO GOLPE: a decisão é do mestre, e o dano é de quem
 	// atacou — no servidor, ou com os dados que a mesa rolou na mão.
-	r.Post(sessionPattern+"/ataque/julgar/{decisao}", s.gmCommand(rulesAttack))
-	r.Post(sessionPattern+"/ataque/dano", s.tableStateCommand(rollsAttackDamage))
-	r.Post(sessionPattern+"/ataque/dano/na-mao", s.tableStateCommand(rollsAttackDamageByHand))
+	r.Post(sessionPattern+"/ataque/julgar/{decisao}", s.gmCommand(inOneCommit(rulesAttack)))
+	r.Post(sessionPattern+"/ataque/dano", s.tableStateCommand(inOneCommit(rollsAttackDamage)))
+	r.Post(sessionPattern+"/ataque/dano/na-mao", s.tableStateCommand(inOneCommit(rollsAttackDamageByHand)))
 	// A LINHA DO DANO (a Arma Improvisada, a Chave, p76) se escolhe antes de rolar; `normal` é a do golpe comum.
-	r.Post(sessionPattern+"/ataque/dano/linha/{linha}", s.tableStateCommand(choosesDamageLine))
-	r.Post(sessionPattern+"/ataque/dano/destruidor", s.tableStateCommand(rerollsLowDamage))
-	r.Post(sessionPattern+"/ataque/dano/destruidor/na-mao", s.tableStateCommand(rerollsLowDamageByHand))
-	r.Post(sessionPattern+"/ataque/confirmar", s.gmCommand(confirmsAttack))
-	r.Post(sessionPattern+"/ataque/cancelar", s.tableStateCommand(cancelsAttack))
+	r.Post(sessionPattern+"/ataque/dano/linha/{linha}", s.tableStateCommand(inOneCommit(choosesDamageLine)))
+	r.Post(sessionPattern+"/ataque/dano/destruidor", s.tableStateCommand(inOneCommit(rerollsLowDamage)))
+	r.Post(sessionPattern+"/ataque/dano/destruidor/na-mao", s.tableStateCommand(inOneCommit(rerollsLowDamageByHand)))
+	r.Post(sessionPattern+"/ataque/confirmar", s.gmCommand(inOneCommit(confirmsAttack)))
+	r.Post(sessionPattern+"/ataque/cancelar", s.tableStateCommand(inOneCommit(cancelsAttack)))
 	// O ROLAR DE NOVO mora nas faixas do teste e do ataque (ALE-507, ALE-508).
-	r.Post(sessionPattern+"/teste/rolar-de-novo/{gasto}", s.tableStateCommand(rerollsSkillTest))
-	r.Post(sessionPattern+"/ataque/rolar-de-novo/{gasto}", s.tableStateCommand(rerollsAttack))
+	r.Post(sessionPattern+"/teste/rolar-de-novo/{gasto}", s.tableStateCommand(inOneCommit(rerollsSkillTest)))
+	r.Post(sessionPattern+"/ataque/rolar-de-novo/{gasto}", s.tableStateCommand(inOneCommit(rerollsAttack)))
 }
 
 // proposesAttack rola o ataque de quem está na vez contra a linha do caminho.

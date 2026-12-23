@@ -845,9 +845,7 @@ func TestTheEndOfTheSceneTakesTheWholeStance(t *testing.T) {
 			during.attack-before.attack)
 	}
 
-	if status, err := f.s.tableRules().EndScene(context.Background(), AuthUser{ID: f.player}, id); err != nil {
-		t.Fatalf("expirar a cena respondeu %d: %v", status, err)
-	}
+	endsTheSceneOf(t, f.s, id)
 
 	stances, err := f.s.fixtureWrites().ListCharacterStances(context.Background(), id)
 	if err != nil {

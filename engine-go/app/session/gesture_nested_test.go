@@ -18,48 +18,29 @@ import (
 
 func TestMain(m *testing.M) { os.Exit(testdb.Run(m)) }
 
-// nestingEffects é a ficha que, ao ser escrita pelo giro da vez, abre OUTRO gesto com o contexto que recebeu.
+// nestingEffects é a ficha que, ao ser gravada pelo giro da vez, abre OUTRO gesto com o contexto que recebeu.
 // É o gesto que chama o gesto — a forma que a ALE-374 veio proteger.
 type nestingEffects struct {
+	turnEffectsDouble
 	gestureTx journal.GestureTx
-	snapshots SessionSnapshots
-	sessionID int64
 	// nested conta quantas vezes o segundo gesto foi aberto, para o caso não passar verde sobre um caminho que
 	// nunca rodou.
 	nested int
 }
 
-func (n *nestingEffects) SustainedOf(context.Context, int64) ([]live.SustainedEffect, error) {
-	return nil, nil
-}
+func (n *nestingEffects) OpenSheets() live.GestureSheets { return n }
 
-func (n *nestingEffects) EndSustained(context.Context, int64, string) error { return nil }
-
-// ExpireTurnEffects ESCREVE por dentro de um gesto novo. Com a rede armada,
+// Record ESCREVE por dentro de um gesto novo. Com a rede armada,
 // o `Do` reconhece o gesto que o contexto carrega e reusa a transação; sem
 // ela, este `Do` pede a segunda conexão do pool e espera a primeira — que
 // espera este retorno. Quem desempata é o `busy_timeout`.
-func (n *nestingEffects) ExpireTurnEffects(ctx context.Context, _ int64) error {
+func (n *nestingEffects) Record(ctx context.Context) error {
 	n.nested++
 	return n.gestureTx.Do(ctx, "o gesto de dentro", func(ctx context.Context) error {
-		_, err := n.snapshots.Record(ctx, n.sessionID, func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			return live.JoinQueue(s, live.InitiativeEntry{Label: "Lobo", Type: "npc"}, func() string { return "lobo" })
-		})
+		_, err := n.gestureTx.Conn(ctx).ExecContext(ctx, `UPDATE users SET updatedAt = 'gravado por dentro'`)
 		return err
 	})
 }
-
-func (n *nestingEffects) ExpireOwnTurnEffects(context.Context, int64) error { return nil }
-
-func (n *nestingEffects) GainsFirstTurnMovement(context.Context, int64) (bool, error) {
-	return false, nil
-}
-
-func (n *nestingEffects) ConditionsOf(context.Context, int64) ([]string, error) { return nil, nil }
-
-func (n *nestingEffects) ConstitutionOf(context.Context, int64) (int, error) { return 0, nil }
-
-func (n *nestingEffects) StabilizeBleeding(context.Context, int64) error { return nil }
 
 // UM GESTO QUE CHAMA OUTRO GESTO TERMINA, EM VEZ DE ESPERAR O `busy_timeout`.
 //
@@ -78,7 +59,7 @@ func TestANestedGestureReusesTheOpenTransaction(t *testing.T) {
 	database, queries, sessionID := benchWithASession(t)
 	gestureTx := journal.NewGestureTx(database)
 	snapshots := NewSnapshots(gestureTx)
-	effects := &nestingEffects{gestureTx: gestureTx, snapshots: snapshots, sessionID: sessionID}
+	effects := &nestingEffects{gestureTx: gestureTx}
 
 	stored := live.EmptyRuntimeState()
 	stored.Initiative = []live.InitiativeEntry{
@@ -86,9 +67,9 @@ func TestANestedGestureReusesTheOpenTransaction(t *testing.T) {
 		{ID: "b", Label: "Goblin", Type: "npc"},
 	}
 	sceneOpenedIn(stored, live.SceneAction)
-	storeSessionAsIs(t, queries, sessionID, stored)
+	storeSessionAsIs(t, database, queries, sessionID, stored)
 
-	store := NewStore(snapshots, gestureTx, func() string { return "id" }, nil, effects, &events.Bus{})
+	store := NewStore(snapshots, gestureTx, func() string { return "id" }, noSheets{}, effects, &events.Bus{})
 
 	started := time.Now()
 	_, err := store.NextTurn(t.Context(), sessionID)
@@ -110,9 +91,9 @@ func TestANestedGestureReusesTheOpenTransaction(t *testing.T) {
 	}
 }
 
-// storeSessionAsIs grava a sessão direto na coluna, como ela estava antes de existir o diário: a montagem do
-// caso, e não um gesto, e por isso sem fato.
-func storeSessionAsIs(t *testing.T, queries *sqlcgen.Queries, sessionID int64, state *live.SessionRuntimeState) {
+// storeSessionAsIs grava a sessão direto na coluna e a gênese dela, como o boot deixa a sessão de antes do diário: a
+// montagem do caso, e não um gesto.
+func storeSessionAsIs(t *testing.T, database db.Pools, queries *sqlcgen.Queries, sessionID int64, state *live.SessionRuntimeState) {
 	t.Helper()
 	blob, err := json.Marshal(state)
 	if err != nil {
@@ -122,6 +103,13 @@ func storeSessionAsIs(t *testing.T, queries *sqlcgen.Queries, sessionID int64, s
 		RuntimeState: string(blob), UpdatedAt: "2026-01-01T00:00:00Z", ID: sessionID,
 	}); err != nil {
 		t.Fatalf("gravar a sessão da montagem: %v", err)
+	}
+	// Montada de novo por cima de uma gênese, a história recomeça: a de antes não é desta sessão.
+	if _, err := database.Writes.Exec(`DELETE FROM facts WHERE sessionId = ?`, sessionID); err != nil {
+		t.Fatalf("recomeçar a linha do tempo da sessão da montagem: %v", err)
+	}
+	if err := NewBoot(journal.NewGestureTx(database)).RecordMissingGeneses(t.Context()); err != nil {
+		t.Fatalf("gravar a gênese da sessão da montagem: %v", err)
 	}
 }
 

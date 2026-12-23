@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"slices"
 
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
@@ -50,41 +49,7 @@ func (v sheetVitals) touch(ctx context.Context, charID int64) {
 	}
 }
 
-// ApplyDelta move o PV/PM de um personagem por um delta e grava, devolvendo os
-// valores que a entrada do rastreador tem de espelhar.
-//
-// Dano (PV negativo) passa pela drenagem dos temporários; cura e PM são presos
-// na faixa pelo funil.
-func (v sheetVitals) ApplyDelta(
-	ctx context.Context, charID int64, hpDelta, mpDelta *int64, nonLethal int64,
-) (*int64, *int64, error) {
-	defer v.touch(ctx, charID)
-	return v.applyRule(ctx, charID, func(p sheet.Pools) (sheet.Pools, error) {
-		if hpDelta != nil && *hpDelta < 0 {
-			plan, err := sheet.DrainTempHpAndHit(ctx, v.gestureTx.Queries(ctx), charID, p.HpCurrent, int(-*hpDelta))
-			if err != nil {
-				return p, err
-			}
-			p.HpCurrent = int64(plan.HpCurrent)
-		} else if hpDelta != nil {
-			p.HpCurrent += *hpDelta
-		}
-		if mpDelta != nil {
-			p.MpCurrent += *mpDelta
-		}
-		// SÓ ACRESCENTA. Quem subtrai é o funil, em toda cura — ver o
-		// `nonLethalAfter`.
-		p.NonLethal += max(nonLethal, 0)
-		return p, nil
-	})
-}
-
 // SpendMana cobra PM pelo funil de GASTO, que drena a poça temporária primeiro.
-//
-// Ela não passa pelo `applyRule` como as irmãs porque o funil de gasto já é um
-// `ApplyToPools` com a regra dele — embrulhá-lo daria dois funis aninhados
-// sobre a mesma ficha, e o de fora sobrescreveria o poço que o de dentro
-// acabou de decidir.
 func (v sheetVitals) SpendMana(
 	ctx context.Context, charID int64, amount int,
 ) (*int64, *int64, error) {
@@ -182,41 +147,6 @@ func (v sheetVitals) GiveHitPointsBack(
 	return &pools.HpCurrent, &pools.MpCurrent, nil
 }
 
-// ApplyAbsolute crava PV/PM absolutos no personagem (o "vitals-patch" do
-// rastreador). Um valor absoluto é uma afirmação sobre o total, e não uma
-// pancada, então ele NÃO drena os poços temporários — essa regra é do dano.
-func (v sheetVitals) ApplyAbsolute(
-	ctx context.Context, charID int64, hpCurrent, mpCurrent *int64,
-) (*int64, *int64, error) {
-	defer v.touch(ctx, charID)
-	return v.applyRule(ctx, charID, func(p sheet.Pools) (sheet.Pools, error) {
-		if hpCurrent != nil {
-			p.HpCurrent = *hpCurrent
-		}
-		if mpCurrent != nil {
-			p.MpCurrent = *mpCurrent
-		}
-		return p, nil
-	})
-}
-
-// applyRule é o que os dois gestos têm em comum: achar a linha, passar pelo
-// funil e devolver os DOIS vitais — inclusive o que o gesto não tocou, senão o
-// rastreador voltaria a mostrar um número que a ficha não tem.
-func (v sheetVitals) applyRule(
-	ctx context.Context, charID int64, rule sheet.PoolRule,
-) (*int64, *int64, error) {
-	row, err := v.gestureTx.Queries(ctx).GetCharacter(ctx, charID)
-	if err != nil {
-		return nil, nil, err
-	}
-	pools, err := sheet.ApplyToPools(ctx, v.gestureTx.Queries(ctx), v.catalogs(), row, rule)
-	if err != nil {
-		return nil, nil, err
-	}
-	return &pools.HpCurrent, &pools.MpCurrent, nil
-}
-
 // PoolsOf cumpre a metade de LEITURA da porta: o poço derivado de cada
 // personagem da fila.
 //
@@ -239,105 +169,9 @@ func (v sheetVitals) PoolsOf(
 	return fromQueue, nil
 }
 
-// SUSTENTADA: o que a manutenção do turno precisa da ficha (T20 p227).
-//
-// O adaptador é o MESMO da `SheetVitals` porque a fonte é a mesma tabela e a
-// mesma conexão; as portas é que são duas, porque mudam por razões diferentes.
-
-// SustainedOf lista os efeitos que esta ficha sustenta (`sheet.EffectDTO.Sustaining`), do mais antigo para o mais
-// novo — a ordem em que serão pagos quando o mana não cobrir todos. A magia só aplicada aqui é paga por quem a
-// conjurou.
-func (v sheetVitals) SustainedOf(ctx context.Context, charID int64) ([]live.SustainedEffect, error) {
-	effects, err := sheet.LoadActiveEffects(ctx, v.gestureTx.Queries(ctx), charID)
-	if err != nil {
-		return nil, err
-	}
-	var sustained []live.SustainedEffect
-	for _, e := range effects {
-		if !e.Sustaining() {
-			continue
-		}
-		sustained = append(sustained, live.SustainedEffect{
-			CatalogID: e.CatalogID, Label: spellLabel(e.CatalogID),
-		})
-	}
-	return sustained, nil
-}
-
-// EndSustained derruba o efeito que não foi pago.
-func (v sheetVitals) EndSustained(ctx context.Context, charID int64, catalogID string) error {
-	defer v.touch(ctx, charID)
-	return sheet.EndEffectsOf(ctx, v.gestureTx.Queries(ctx), charID, catalogID)
-}
-
-// ExpireTurnEffects derruba o que durava a vez que acabou.
-func (v sheetVitals) ExpireTurnEffects(ctx context.Context, charID int64) error {
-	defer v.touch(ctx, charID)
-	if err := sheet.ExpireEffects(ctx, v.gestureTx.Queries(ctx), charID, engine.TurnScope()); err != nil {
-		return err
-	}
-	return v.turnSwitchesOff(ctx, charID, engine.SwitchEndsTurn)
-}
-
-// turnSwitchesOff desliga os interruptores de poder geral que acabam neste momento (p233).
-func (v sheetVitals) turnSwitchesOff(ctx context.Context, charID int64, end string) error {
-	if err := sheet.ExpireConditionals(ctx, v.gestureTx.Queries(ctx), charID, v.catalogs(), end); err != nil {
-		return fmt.Errorf("desligar os situacionais que acabam em %s da ficha %d: %w", end, charID, err)
-	}
-	return nil
-}
-
-func (v sheetVitals) ExpireOwnTurnEffects(ctx context.Context, charID int64) error {
-	defer v.touch(ctx, charID)
-	if err := sheet.ExpireEffects(ctx, v.gestureTx.Queries(ctx), charID, engine.OwnTurnScope()); err != nil {
-		return err
-	}
-	return v.turnSwitchesOff(ctx, charID, engine.SwitchEndsOwnTurn)
-}
-
-// GainsFirstTurnMovement pergunta ao acervo da ficha por Reflexos de Combate (p129).
-func (v sheetVitals) GainsFirstTurnMovement(ctx context.Context, charID int64) (bool, error) {
-	row, err := v.gestureTx.Queries(ctx).GetCharacter(ctx, charID)
-	if err != nil {
-		return false, err
-	}
-	dto, err := sheet.Load(ctx, v.gestureTx.Queries(ctx), v.catalogs(), row)
-	if err != nil {
-		return false, err
-	}
-	return slices.ContainsFunc(sheet.OwnedPowers(dto), func(p sheet.OwnedPower) bool {
-		return p.ID == "reflexos-de-combate"
-	}), nil
-}
-
 // ConditionsOf lê as condições ligadas na ficha.
 func (v sheetVitals) ConditionsOf(ctx context.Context, charID int64) ([]string, error) {
 	return v.gestureTx.Queries(ctx).ListCharacterActiveConditions(ctx, charID)
-}
-
-// ConstitutionOf computa a ficha e devolve o total de Constituição.
-func (v sheetVitals) ConstitutionOf(ctx context.Context, charID int64) (int, error) {
-	row, err := v.gestureTx.Queries(ctx).GetCharacter(ctx, charID)
-	if err != nil {
-		return 0, err
-	}
-	computed, err := sheet.LoadAndCompute(ctx, v.gestureTx.Queries(ctx), v.catalogs(), row)
-	if err != nil {
-		return 0, err
-	}
-	attr, found := computed.Attributes["constitution"]
-	if !found {
-		return 0, fmt.Errorf("a ficha %d não computou Constituição", charID)
-	}
-	return attr.Total, nil
-}
-
-// StabilizeBleeding tira a condição Sangrando da ficha.
-func (v sheetVitals) StabilizeBleeding(ctx context.Context, charID int64) error {
-	defer v.touch(ctx, charID)
-	// Tirar uma condição é um DELETE, sem ler a lista: lida e regravada, ela perdia a condição que entrasse
-	// entre a leitura e a escrita, e este gesto não tem transação.
-	return sheet.ChangeConditions(ctx, v.gestureTx.Queries(ctx), charID, nil, []string{engine.ConditionBleeding})
 }
 
 // spellLabel é o nome que a MESA lê. Sem verbete, o id serve: um extrato que

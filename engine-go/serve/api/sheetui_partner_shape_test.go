@@ -57,9 +57,7 @@ func TestTheGuardianShapeCostsTheHitPointsTheTableRolled(t *testing.T) {
 	if part := band.Parts[0]; part.Dice != "1d6" || part.Total != 4 || !part.ByHand || !strings.Contains(band.Head(), "Homúnculo") {
 		t.Errorf("a faixa diz %q %+v; want os 4 PV de 1d6 da mesa, pelo Homúnculo", band.Head(), part)
 	}
-	if status, err := f.s.tableRules().EndScene(context.Background(), AuthUser{ID: f.player}, id); err != nil {
-		t.Fatalf("expirar a cena: %d %v", status, err)
-	}
+	endsTheSceneOf(t, f.s, id)
 	if _, partners := partnerCallSheet(t, f, id); len(partners) != 1 || partners[0] != "Homúnculo: ajudante iniciante" {
 		t.Errorf("depois da cena o inventor tem %v; a forma dura até o fim da cena (p69)", partners)
 	}

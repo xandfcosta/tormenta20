@@ -131,7 +131,7 @@ func (st *Store) losesTheBoostHitPoints(ctx context.Context, d *draftDecisions, 
 	}
 	paid.HitPoints = receipt
 	entry := attack.AttackerEntryID
-	return d.take(flooredVitals(d.draft, entry, hp, mp))
+	return d.take(FlooredVitals(d.draft, entry, hp, mp))
 }
 
 // takesTheEnchantBoostOfTheRound confere e conta o gasto de 2 PM do encanto: "uma vez por rodada" (p335-336),
@@ -184,7 +184,7 @@ func (st *Store) spendsOnTheAttack(ctx context.Context, d *draftDecisions, paid 
 	}
 	// O recibo pode ter vindo da mesa: o `append` não escreve no vetor dela.
 	paid.Mana = append(slices.Clone(paid.Mana), receipt)
-	return true, d.take(flooredVitals(d.draft, entry, hp, mp))
+	return true, d.take(FlooredVitals(d.draft, entry, hp, mp))
 }
 
 // CancelAttack descarta o provisório sem ferir ninguém, e o que ele pagou volta.
@@ -226,7 +226,7 @@ func (st *Store) givesTheProposalBack(ctx context.Context, d *draftDecisions, op
 	if err != nil || back == nil || live.FindEntryIndex(d.draft, open.AttackerEntryID) < 0 {
 		return moved, err
 	}
-	return moved, d.take(flooredVitals(d.draft, open.AttackerEntryID, back.hp, back.mp))
+	return moved, d.take(FlooredVitals(d.draft, open.AttackerEntryID, back.hp, back.mp))
 }
 
 // returnedVitals são o PV e o PM como a ficha os deixou depois de receber de volta, para a fila espelhar.

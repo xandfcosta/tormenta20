@@ -34,7 +34,7 @@ func TestTheActionGesturesLeaveOneFactPerDecisionThatReplaysToTheStoredSession(t
 	kinds := timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database), sessionID, ownerID)
 	want := strings.Join([]string{
 		"session-genesis", "turn-actions-spent",
-		"turn-passed",
+		"turn-passed", "first-turn-begun",
 		"turn-actions-spent", "target-aimed",
 		"extra-movement-given",
 		"once-per-round-used", "turn-actions-spent",

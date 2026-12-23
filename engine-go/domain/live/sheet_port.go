@@ -18,25 +18,12 @@ import (
 // uma linha daqui mude — que é o ponto inteiro de a porta ser declarada do lado
 // de quem chama.
 //
-// As duas operações são distintas de propósito e a distinção é do livro:
-// DELTA é uma pancada ou uma cura e passa pelos pools temporários; ABSOLUTO é
-// uma afirmação sobre o total e não drena pool nenhum. Uma porta só, com um
-// sinal de "é dano?", convidaria a confundir as duas — que foi o defeito que a
-// ALE-122 registrou.
+// As operações daqui são as que ainda gravam sozinhas, dentro da transação do golpe. O que os outros gestos fazem
+// com a ficha passa pelas fichas do gesto (`GestureSheets`).
 type SheetVitals interface {
-	// ApplyDelta move PV/PM por uma diferença, e `nonLethal` diz quanto da
-	// PERDA não conta para sangrar nem para morrer (p236). Zero no caso comum —
-	// só a arma Piedosa e os oito irmãos dela produzem dano não letal.
+	// SpendMana cobra PM de um GASTO da mesa, drenando a poça temporária antes do poço (p106).
 	//
-	// Devolve os dois valores que a
-	// entrada da fila deve espelhar, INCLUSIVE o que não mudou: espelhar só o
-	// que mudou faria o rastreador mostrar um número que a ficha não tem.
-	ApplyDelta(ctx context.Context, charID int64, hpDelta, mpDelta *int64, nonLethal int64) (*int64, *int64, error)
-
-	// SpendMana cobra PM de um GASTO da mesa — hoje, a manutenção de sustentada
-	// no giro da vez (p227) —, drenando a poça temporária antes do poço (p106).
-	//
-	// SEPARADA DO `ApplyDelta`, e a divisa é entre GASTAR e CORRIGIR: o ±PM do
+	// SEPARADA DO `GestureSheets.ShiftVitals`, e a divisa é entre GASTAR e CORRIGIR: o ±PM do
 	// rastreador e o da ficha são correção — o mestre acertando um número que
 	// ficou errado — e mexem no poço de verdade (decisão do dono). Drenar a
 	// poça com eles faria "−5" não fazer o que ele quer, e a poça sumiria sem
@@ -59,9 +46,6 @@ type SheetVitals interface {
 	// GiveHitPointsBack desfaz a perda do recibo, ponto a ponto, de volta de onde ela saiu.
 	GiveHitPointsBack(ctx context.Context, charID int64, receipt json.RawMessage) (*int64, *int64, error)
 
-	// ApplyAbsolute grava PV/PM totais. Não drena pool temporário.
-	ApplyAbsolute(ctx context.Context, charID int64, hpCurrent, mpCurrent *int64) (*int64, *int64, error)
-
 	// PoolsOf devolve o poço de cada personagem pedido, para a fila refrescar os
 	// máximos de quem subiu de nível no meio da sessão.
 	//
@@ -75,43 +59,68 @@ type SheetVitals interface {
 	PoolsOf(ctx context.Context, charIDs []int64) (map[int64]VitalPool, error)
 }
 
-// SheetTurnEffects é a porta do que o GIRO DA VEZ precisa fazer com os efeitos
-// da ficha, e são três coisas que acontecem juntas (p227): cobrar as
-// sustentadas de quem entra, derrubar a que não foi paga, e expirar as que
-// duravam a vez que acabou.
+// SheetTurnEffects é a porta de quem abre as fichas de um gesto (`OpenSheets`) e lê as condições fora dele.
 //
 // SEPARADA da `SheetVitals` porque muda por outra razão: aquela é o poço de
 // PV/PM, esta é o que o turno faz com efeito. O mesmo adaptador cumpre as duas
 // — quem as separa é o motivo de mudar, não o número de structs.
 type SheetTurnEffects interface {
+	// OpenSheets abre as fichas de um gesto, vazias: cada uma se refaz na primeira pergunta sobre ela.
+	OpenSheets() GestureSheets
+	// ConditionsOf devolve as condições ligadas na ficha. O instante de quem
+	// age sai delas — o inconsciente não reage, o atordoado não age.
+	ConditionsOf(ctx context.Context, charID int64) ([]string, error)
+}
+
+// GestureSheets são as FICHAS DO GESTO (ver GLOSSARY): as que um gesto da mesa muda, abertas fora da transação. Cada
+// passo decide sobre elas sem gravar, e o passo seguinte já as vê como ficaram; o `Record` grava tudo de uma vez,
+// na transação do gesto. A decisão que se repete abre outras, porque estas são sobre a ficha que andou.
+//
+//	sheets := port.OpenSheets()
+//	if err := sheets.ExpireTurnEffects(ctx, 7); err != nil { … }
+//	err := gestureTx.Do(ctx, "passar a vez", func(ctx context.Context) error { return sheets.Record(ctx) })
+type GestureSheets interface {
+	// ExpireTurnEffects derruba os efeitos que duravam UMA VEZ — o "1 turno"
+	// do Escudo da Fé (p192).
+	ExpireTurnEffects(ctx context.Context, charID int64) error
+	// ExpireOwnTurnEffects derruba o que durava "até o seu próximo turno" — a
+	// guarda aberta da investida (p235). Chamado só para quem ENTRA na vez.
+	ExpireOwnTurnEffects(ctx context.Context, charID int64) error
 	// SustainedOf lista os efeitos SUSTENTADOS da ficha, do mais antigo para o
 	// mais novo. A ordem é a de pagamento quando o mana não cobre todos.
 	SustainedOf(ctx context.Context, charID int64) ([]SustainedEffect, error)
 	// EndSustained derruba um efeito que não foi pago.
 	EndSustained(ctx context.Context, charID int64, catalogID string) error
-	// ExpireTurnEffects derruba os efeitos que duravam UMA VEZ — o "1 turno"
-	// do Escudo da Fé (p192).
-	//
-	// Uma por personagem e não em lote porque a fila mistura ficha e NPC, e só
-	// a primeira tem efeito guardado: um lote exigiria montar a lista de ids
-	// duas vezes, aqui e do lado de lá.
-	ExpireTurnEffects(ctx context.Context, charID int64) error
-	// ExpireOwnTurnEffects derruba o que durava "até o seu próximo turno" — a
-	// guarda aberta da investida (p235). Chamado só para quem ENTRA na vez.
-	ExpireOwnTurnEffects(ctx context.Context, charID int64) error
+	// PoolOf é o poço da ficha como ela está no gesto.
+	PoolOf(ctx context.Context, charID int64) (VitalPool, error)
+	// SpendMana cobra a manutenção (p227), pela ordem do gasto (`SheetVitals.SpendMana`), e devolve os dois vitais
+	// para a linha da fila espelhar.
+	SpendMana(ctx context.Context, charID int64, amount int) (*int64, *int64, error)
 	// GainsFirstTurnMovement diz se a ficha ganha uma ação de movimento extra no
 	// primeiro turno de cada combate — Reflexos de Combate (p129).
 	GainsFirstTurnMovement(ctx context.Context, charID int64) (bool, error)
-	// ConditionsOf devolve as condições ligadas na ficha. O instante de quem
-	// age sai delas — o inconsciente não reage, o atordoado não age —, o turno
-	// de uma ação só do enjoado também, e é nelas que o sangramento da p236 mora.
+	// ConditionsOf são as condições da ficha como ela está no gesto: é delas que saem o turno de uma ação só do
+	// enjoado e o sangramento (p236).
 	ConditionsOf(ctx context.Context, charID int64) ([]string, error)
+	// ShiftVitals move PV/PM por uma diferença, e SetVitals os fixa num total.
+	//
+	// A distinção é do livro: a diferença é uma pancada ou uma cura, e o dano drena os PV temporários; o total é uma
+	// afirmação sobre o número, e não drena poça nenhuma. `nonLethal` diz quanto da PERDA não conta para sangrar nem
+	// para morrer (p236), e é zero no caso comum.
+	//
+	// Os dois devolvem os valores que a linha da fila deve espelhar, INCLUSIVE o que não mudou: espelhar só o que
+	// mudou faria o rastreador mostrar um número que a ficha não tem.
+	ShiftVitals(ctx context.Context, charID int64, hpDelta, mpDelta *int64, nonLethal int64) (*int64, *int64, error)
+	SetVitals(ctx context.Context, charID int64, hpCurrent, mpCurrent *int64) (*int64, *int64, error)
 	// ConstitutionOf é o total de Constituição da ficha computada — o que se
 	// soma ao d20 do teste de quem sangra (p236).
 	ConstitutionOf(ctx context.Context, charID int64) (int, error)
 	// StabilizeBleeding tira a condição Sangrando: passou no teste, ou foi
 	// estabilizado (p236).
 	StabilizeBleeding(ctx context.Context, charID int64) error
+	// Record grava o que o gesto decidiu em cada ficha, dentro da transação dele, e avisa quem as tem abertas. A
+	// ficha que andou desde a decisão recusa com o erro da linha do tempo que andou, e o gesto decide de novo.
+	Record(ctx context.Context) error
 }
 
 // SustainedEffect é um efeito que cobra mana por turno, como o regime precisa

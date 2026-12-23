@@ -28,7 +28,7 @@ func (f sceneFixture) actionSceneWithTheGoblinFirst(t *testing.T, label string, 
 	if _, err := store.State(ctx, f.sessionID); err != nil {
 		t.Fatalf("carregar a sessão %d: %v", f.sessionID, err)
 	}
-	if _, err := store.StartScene(ctx, f.sessionID, live.SceneAction); err != nil {
+	if _, err := opensTheSceneIn(ctx, store, f.sessionID, live.SceneAction); err != nil {
 		t.Fatalf("começar a cena de ação: %v", err)
 	}
 	goblin := "goblin-salteador"

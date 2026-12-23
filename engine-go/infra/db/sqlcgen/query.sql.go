@@ -1901,32 +1901,6 @@ func (q *Queries) IsCharacterMember(ctx context.Context, arg IsCharacterMemberPa
 	return ismember, err
 }
 
-const isGmAtLiveTableForCharacter = `-- name: IsGmAtLiveTableForCharacter :one
-SELECT EXISTS (
-  SELECT 1 FROM campaign_members m
-  JOIN campaigns c ON c.id = m.campaignId
-  JOIN sessions s ON s.campaignId = m.campaignId
-  WHERE m.characterId = ?1
-    AND c.ownerId = ?2
-    AND s.status = 'active'
-) AS gmAtLiveTable
-`
-
-type IsGmAtLiveTableForCharacterParams struct {
-	CharacterId int64 `json:"characterId"`
-	OwnerId     int64 `json:"ownerId"`
-}
-
-// ALE-223: the caller OWNS a campaign that this character belongs to AND that
-// campaign has a session running. GM of campaign A with a live session in
-// campaign B does not count -- the two joins are on the same membership row.
-func (q *Queries) IsGmAtLiveTableForCharacter(ctx context.Context, arg IsGmAtLiveTableForCharacterParams) (bool, error) {
-	row := q.queryRow(ctx, q.isGmAtLiveTableForCharacterStmt, isGmAtLiveTableForCharacter, arg.CharacterId, arg.OwnerId)
-	var gmatlivetable bool
-	err := row.Scan(&gmatlivetable)
-	return gmatlivetable, err
-}
-
 const itemChoicesOfCharacter = `-- name: ItemChoicesOfCharacter :many
 SELECT c.itemId, c.choice
 FROM character_item_choices c
@@ -3922,6 +3896,62 @@ func (q *Queries) ListRacesByCharacters(ctx context.Context, ids []int64) ([]Lis
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSessionIDs = `-- name: ListSessionIDs :many
+SELECT id FROM sessions ORDER BY id ASC
+`
+
+func (q *Queries) ListSessionIDs(ctx context.Context) ([]int64, error) {
+	rows, err := q.query(ctx, q.listSessionIDsStmt, listSessionIDs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSessionIDsWithoutTimeline = `-- name: ListSessionIDsWithoutTimeline :many
+SELECT id FROM sessions
+WHERE id NOT IN (SELECT sessionId FROM facts WHERE timeline = 'session/' || sessions.id AND sessionId IS NOT NULL)
+ORDER BY id ASC
+`
+
+func (q *Queries) ListSessionIDsWithoutTimeline(ctx context.Context) ([]int64, error) {
+	rows, err := q.query(ctx, q.listSessionIDsWithoutTimelineStmt, listSessionIDsWithoutTimeline)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err

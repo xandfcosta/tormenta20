@@ -91,9 +91,12 @@ func projectionChanged(table string, columns []string, before, after []any) bool
 // base sem ser paga.
 var factCoverage = map[string]map[string][]string{
 	"session-genesis": {"sessions": nil},
-	"entry-joined":    {"sessions": nil},
-	"entry-left":      {"sessions": nil},
-	"entry-patched":   {"sessions": nil},
+	// A abertura e o retrato não mudam a projeção: a sessão gravada já é eles.
+	"session-opened":   {},
+	"session-portrait": {},
+	"entry-joined":     {"sessions": nil},
+	"entry-left":       {"sessions": nil},
+	"entry-patched":    {"sessions": nil},
 	// O teste estendido: a regra decide o fato, e ele muda a sessão.
 	"extended-test-opened": {"sessions": nil},
 	"extended-test-marked": {"sessions": nil},

@@ -8,8 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"t20engine/app"
-	"t20engine/app/rest"
 	"t20engine/domain/live"
 )
 
@@ -367,9 +365,7 @@ func TestThePrimordialFangsNeedToBeAwakened(t *testing.T) {
 	if refusal := extraStrike(t, f, id, fangs, goblin); refusal != "" {
 		t.Errorf("as Presas têm o ataque extra: %q", refusal)
 	}
-	if err := rest.NewScopes(f.s.gestureTx, f.s.catalogs).EndScene(context.Background(), app.Caller{ID: f.player}, id); err != nil {
-		t.Fatalf("encerrar a cena: %v", err)
-	}
+	endsTheSceneOf(t, f.s, id)
 	if strings.Contains(sheetTab(t, f, id, "combat"), "Mordida") {
 		t.Error("a cena acabou, e a mordida continua na ficha")
 	}

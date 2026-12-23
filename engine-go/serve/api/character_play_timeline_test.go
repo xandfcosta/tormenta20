@@ -28,9 +28,9 @@ func TestTheConditionalsUsesAndStancesChangeWithAFact(t *testing.T) {
 	inGesture("conjurar gasta o ritual", func(ctx context.Context) error {
 		return sheet.TurnConditionalOff(ctx, inTx(ctx), id, "ritual")
 	})
-	inGesture("a vez acaba", func(ctx context.Context) error {
-		return sheet.ExpireConditionals(ctx, inTx(ctx), id, f.s.catalogs, engine.SwitchEndsTurn)
-	})
+	inGesture("a vez acaba", sheetDecided(f.s, id, func(d *sheet.Decision, _ *sheet.CharacterDTO) error {
+		return d.ExpireConditionals(f.s.catalogs, engine.SwitchEndsTurn)
+	}))
 	powerUsed := sheetDecided(f.s, id, func(d *sheet.Decision, _ *sheet.CharacterDTO) error {
 		return d.UsePower("class.barbaro.furia", "scene")
 	})
@@ -49,12 +49,12 @@ func TestTheConditionalsUsesAndStancesChangeWithAFact(t *testing.T) {
 	inGesture("entrar na guarda", stanceEntered("guarda", 0))
 	inGesture("sair da guarda", func(ctx context.Context) error { return sheet.LeaveStance(ctx, inTx(ctx), id, "guarda") })
 	inGesture("sair de novo", func(ctx context.Context) error { return sheet.LeaveStance(ctx, inTx(ctx), id, "guarda") })
-	inGesture("a cena acaba", func(ctx context.Context) error {
-		if err := sheet.DropStances(ctx, inTx(ctx), id); err != nil {
+	inGesture("a cena acaba", sheetDecided(f.s, id, func(d *sheet.Decision, _ *sheet.CharacterDTO) error {
+		if err := d.DropStances(); err != nil {
 			return err
 		}
-		return sheet.ResetPowerUses(ctx, inTx(ctx), id, "scene")
-	})
+		return d.ResetPowerUses("scene")
+	}))
 	if on, err := f.s.fixtureWrites().ListCharacterConditionals(t.Context(), id); err != nil || len(on) != 0 {
 		t.Fatalf("o fim da cena devia deixar todos os situacionais desligados: %v (%v)", on, err)
 	}

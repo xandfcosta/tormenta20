@@ -98,13 +98,16 @@ func (s *Server) RecordPendingMigrations(ctx context.Context) error {
 	return s.characterPlays().RecordPendingMigrations(ctx)
 }
 
-// RecordMissingGeneses grava a gênese das fichas e das campanhas de antes do diário. Ver
-// `character.RecordMissingGeneses` e `campaign.Commands.RecordMissingGeneses`.
+// RecordMissingGeneses grava a gênese das fichas, das campanhas e das sessões de antes do diário. Ver
+// `character.RecordMissingGeneses`, `campaign.Commands.RecordMissingGeneses` e `session.Boot`.
 func (s *Server) RecordMissingGeneses(ctx context.Context) error {
 	if err := s.characterPlays().RecordMissingGeneses(ctx); err != nil {
 		return err
 	}
-	return s.campaignCommands().RecordMissingGeneses(ctx)
+	if err := s.campaignCommands().RecordMissingGeneses(ctx); err != nil {
+		return err
+	}
+	return session.NewBoot(s.gestureTx).RecordMissingGeneses(ctx)
 }
 
 // SyncLevelChoices situa as escolhas por nível de toda ficha. Ver `character.SyncAllLevelChoices`.
@@ -243,18 +246,10 @@ func newServer(
 	engineOfNow := func() *engine.Catalogs { return srv.catalogs }
 	// A TRANSAÇÃO DO COMANDO, uma para o servidor inteiro: todo caso de uso que grava a recebe.
 	gestureTx := journal.NewPreparedGestureTx(pools, writes, reads)
-	// A FICHA GRAVADA PELA MESA AVISA DEPOIS DO COMMIT, e mede as peças de novo: quem acorda relê o banco por
-	// outra conexão, e antes do commit leria a ficha velha. O `journal.AfterCommit` roda na hora quando não há
-	// gesto aberto. A remedição é a da vez que passa e derruba o voo sustentado que ninguém pagou (ALE-654),
-	// gravação que não passa pelo funil da cena (`characterChanged`).
-	piecesOf := func(ctx context.Context, characterID int64) {
-		srv.sheetRules().remeasurePieces(ctx, characterID)
-	}
+	// A FICHA GRAVADA PELA MESA AVISA pelo mesmo `characterChanged` das outras portas da ficha: depois do commit, e
+	// medindo as peças dela de novo — a vez que passa e derruba o voo sustentado que ninguém pagou muda a peça.
 	fromSheet := sheetVitals{gestureTx: gestureTx, catalogs: engineOfNow, touched: func(ctx context.Context, characterID int64) {
-		journal.AfterCommit(ctx, func() {
-			bus.Publish(events.CharacterChanged{CharacterID: characterID})
-			piecesOf(ctx, characterID)
-		})
+		srv.sheetRules().characterChanged(ctx, characterID)
 	}}
 	srv = &Server{
 		liveStreamsClosing: make(chan struct{}),
@@ -378,7 +373,7 @@ func (s *Server) sessionAccess() session.Access {
 }
 
 func (s *Server) restParty() rest.Party {
-	return rest.NewParty(s.gestureTx, s.sessions, s.catalogs, s.characterPlays(), s.bus)
+	return rest.NewParty(s.gestureTx, s.sessions, s.catalogs, s.sheetRules().characterChanged)
 }
 
 // sessionLifecycle é o ciclo com TODOS os mapas por sessão do processo: a fila

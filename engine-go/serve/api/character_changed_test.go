@@ -152,6 +152,7 @@ func sessionWithQueue(t *testing.T, s *Server, number int64, active bool, queue 
 	if err != nil {
 		t.Fatalf("criar a sessão %d: %v", number, err)
 	}
+	restartSessionTimelineOf(t, s, sess.ID)
 	if active {
 		if _, err := s.fixtureWrites().StartSessionFresh(ctx, sqlcgen.StartSessionFreshParams{
 			StartedAt: sql.NullString{String: dbvalue.NowISO(), Valid: true}, UpdatedAt: dbvalue.NowISO(), ID: sess.ID,
@@ -181,5 +182,6 @@ func sessionWithQueue(t *testing.T, s *Server, number int64, active bool, queue 
 	}); err != nil {
 		t.Fatalf("gravar a fila da sessão %d: %v", number, err)
 	}
+	restartSessionTimelineOf(t, s, sess.ID)
 	return sess.ID
 }

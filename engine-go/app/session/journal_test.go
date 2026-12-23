@@ -16,7 +16,7 @@ import (
 )
 
 // journaledStore monta o store da sessão sobre um banco de verdade, com a
-// sessão já gravada ANTES do diário: é dela que a gênese preguiçosa parte.
+// sessão já gravada ANTES do diário, e a gênese que o boot deu a ela.
 func journaledStore(t *testing.T) (*Store, db.Pools, *sqlcgen.Queries, int64, int64) {
 	t.Helper()
 	database, queries, sessionID := benchWithASession(t)
@@ -31,13 +31,13 @@ func journaledStore(t *testing.T) (*Store, db.Pools, *sqlcgen.Queries, int64, in
 	}
 	sceneOpenedIn(before, live.SceneAction)
 	before.Round, before.TurnIndex = 2, 1
-	storeSessionAsIs(t, queries, sessionID, before)
+	storeSessionAsIs(t, database, queries, sessionID, before)
 	kaelInTheCast(t, queries, ownerID, sessionID)
 	gestureTx := journal.NewGestureTx(database)
 	snapshots := NewSnapshots(gestureTx)
 	drawn := 0
 	newID := func() string { drawn++; return "sorteado-" + string(rune('0'+drawn)) }
-	return NewStore(snapshots, gestureTx, newID, nil, nil, &events.Bus{}), database, queries, sessionID, ownerID
+	return NewStore(snapshots, gestureTx, newID, noSheets{}, &turnEffectsDouble{}, &events.Bus{}), database, queries, sessionID, ownerID
 }
 
 // kaelInTheCast semeia o Kael, o personagem 1 da fila, no elenco da campanha da sessão: na mesa de verdade só
@@ -114,7 +114,7 @@ func TestTheQueueGesturesLeaveATimelineThatReplaysToTheStoredSession(t *testing.
 func TestAGestureThatChangesNothingWritesNothing(t *testing.T) {
 	store, database, queries, sessionID, ownerID := journaledStore(t)
 	ctx := journal.WithActor(context.Background(), ownerID)
-	if _, err := store.EndScene(ctx, sessionID); err != nil {
+	if _, err := closesTheSceneIn(ctx, store, sessionID); err != nil {
 		t.Fatalf("o primeiro gesto, que abre o diário: %v", err)
 	}
 	if _, err := database.Writes.Exec(`UPDATE sessions SET updatedAt = 'marca' WHERE id = ?`, sessionID); err != nil {
@@ -194,8 +194,13 @@ func timelineReplaysToTheStoredSession(t *testing.T, gestureTx journal.GestureTx
 			t.Errorf("o fato %s está na posição %d, e a linha do tempo numera a partir de 1 sem buraco (esperava %d)",
 				row.Kind, row.Position, i+1)
 		}
-		if row.ActorID != ownerID {
-			t.Errorf("o fato %d (%s) foi gravado por %d, e quem fez o gesto foi %d", row.Position, row.Kind, row.ActorID, ownerID)
+		// A gênese é do boot, que não tem conta; todo fato depois dela é de quem fez o gesto.
+		wantActor := ownerID
+		if row.Kind == (live.SessionGenesis{}).FactKind() {
+			wantActor = 0
+		}
+		if row.ActorID != wantActor {
+			t.Errorf("o fato %d (%s) foi gravado por %d, e quem fez o gesto foi %d", row.Position, row.Kind, row.ActorID, wantActor)
 		}
 		fact, err := live.DecodeSessionFact(row.Kind, row.Payload)
 		if err != nil {
@@ -252,8 +257,9 @@ func TestTheFactAndTheProjectionAreWrittenTogetherOrNotAtAll(t *testing.T) {
 			if err != nil {
 				t.Fatalf("ler a linha do tempo: %v", err)
 			}
-			if len(recorded) != 0 {
-				t.Errorf("ficaram %d fatos no diário de um gesto que não aconteceu", len(recorded))
+			// A montagem deixa a gênese, e mais nada pode ter entrado.
+			if len(recorded) != 1 {
+				t.Errorf("o diário tem %d fatos, e o gesto que não aconteceu só podia deixar a gênese", len(recorded))
 			}
 			after, err := NewSnapshots(journal.NewGestureTx(database)).Read(ctx, sessionID)
 			if err != nil {
@@ -264,4 +270,22 @@ func TestTheFactAndTheProjectionAreWrittenTogetherOrNotAtAll(t *testing.T) {
 			}
 		})
 	}
+}
+
+// opensTheSceneIn e closesTheSceneIn mudam só a sessão, sem o que a cena faz com as fichas do grupo: é o cenário do teste, e
+// não o gesto do mestre, que é do `rest.Party`.
+func opensTheSceneIn(ctx context.Context, store *Store, sessionID int64, kind live.SceneKind) (*live.SessionRuntimeState, error) {
+	return store.DecideWith(ctx, sessionID, events.SceneStarted{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, Beside, error) {
+			facts, err := live.StartScene(s, kind)
+			return facts, nil, err
+		})
+}
+
+func closesTheSceneIn(ctx context.Context, store *Store, sessionID int64) (*live.SessionRuntimeState, error) {
+	return store.DecideWith(ctx, sessionID, events.SceneEnded{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, Beside, error) {
+			facts, err := live.EndScene(s)
+			return facts, nil, err
+		})
 }

@@ -71,9 +71,7 @@ func TestFeudalAuthorityCallsThePartnerUntilTheEndOfTheAdventure(t *testing.T) {
 	if spent := before.ManaAvailable() - after.ManaAvailable(); spent != 2 {
 		t.Errorf("conclamar o povo custou %d PM, e o livro diz 2 (p54)", spent)
 	}
-	if status, err := f.s.tableRules().EndScene(context.Background(), AuthUser{ID: f.player}, id); err != nil {
-		t.Fatalf("expirar a cena: %d %v", status, err)
-	}
+	endsTheSceneOf(t, f.s, id)
 	if _, partners := partnerCallSheet(t, f, id); len(partners) != 1 {
 		t.Errorf("o fim da cena levou o povo (%v); ele acompanha até o fim da aventura (p54)", partners)
 	}

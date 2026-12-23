@@ -34,8 +34,8 @@ func TestTheSceneGesturesLeaveGameFactsThatReplayToTheStoredSession(t *testing.T
 			return err
 		},
 		func() error { _, err := store.DismissBanner(ctx, sessionID, 1); return err },
-		func() error { _, err := store.StartScene(ctx, sessionID, live.SceneExploration); return err },
-		func() error { _, err := store.EndScene(ctx, sessionID); return err },
+		func() error { _, err := opensTheSceneIn(ctx, store, sessionID, live.SceneExploration); return err },
+		func() error { _, err := closesTheSceneIn(ctx, store, sessionID); return err },
 	}
 	for i, step := range steps {
 		if err := step(); err != nil {

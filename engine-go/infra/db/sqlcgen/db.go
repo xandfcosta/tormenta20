@@ -246,9 +246,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.isCharacterMemberStmt, err = db.PrepareContext(ctx, isCharacterMember); err != nil {
 		return nil, fmt.Errorf("error preparing query IsCharacterMember: %w", err)
 	}
-	if q.isGmAtLiveTableForCharacterStmt, err = db.PrepareContext(ctx, isGmAtLiveTableForCharacter); err != nil {
-		return nil, fmt.Errorf("error preparing query IsGmAtLiveTableForCharacter: %w", err)
-	}
 	if q.itemChoicesOfCharacterStmt, err = db.PrepareContext(ctx, itemChoicesOfCharacter); err != nil {
 		return nil, fmt.Errorf("error preparing query ItemChoicesOfCharacter: %w", err)
 	}
@@ -401,6 +398,12 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.listRacesByCharactersStmt, err = db.PrepareContext(ctx, listRacesByCharacters); err != nil {
 		return nil, fmt.Errorf("error preparing query ListRacesByCharacters: %w", err)
+	}
+	if q.listSessionIDsStmt, err = db.PrepareContext(ctx, listSessionIDs); err != nil {
+		return nil, fmt.Errorf("error preparing query ListSessionIDs: %w", err)
+	}
+	if q.listSessionIDsWithoutTimelineStmt, err = db.PrepareContext(ctx, listSessionIDsWithoutTimeline); err != nil {
+		return nil, fmt.Errorf("error preparing query ListSessionIDsWithoutTimeline: %w", err)
 	}
 	if q.listSessionsStmt, err = db.PrepareContext(ctx, listSessions); err != nil {
 		return nil, fmt.Errorf("error preparing query ListSessions: %w", err)
@@ -876,11 +879,6 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing isCharacterMemberStmt: %w", cerr)
 		}
 	}
-	if q.isGmAtLiveTableForCharacterStmt != nil {
-		if cerr := q.isGmAtLiveTableForCharacterStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing isGmAtLiveTableForCharacterStmt: %w", cerr)
-		}
-	}
 	if q.itemChoicesOfCharacterStmt != nil {
 		if cerr := q.itemChoicesOfCharacterStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing itemChoicesOfCharacterStmt: %w", cerr)
@@ -1134,6 +1132,16 @@ func (q *Queries) Close() error {
 	if q.listRacesByCharactersStmt != nil {
 		if cerr := q.listRacesByCharactersStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listRacesByCharactersStmt: %w", cerr)
+		}
+	}
+	if q.listSessionIDsStmt != nil {
+		if cerr := q.listSessionIDsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listSessionIDsStmt: %w", cerr)
+		}
+	}
+	if q.listSessionIDsWithoutTimelineStmt != nil {
+		if cerr := q.listSessionIDsWithoutTimelineStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listSessionIDsWithoutTimelineStmt: %w", cerr)
 		}
 	}
 	if q.listSessionsStmt != nil {
@@ -1414,7 +1422,6 @@ type Queries struct {
 	isCampaignGmForCharacterStmt          *sql.Stmt
 	isCampaignMemberStmt                  *sql.Stmt
 	isCharacterMemberStmt                 *sql.Stmt
-	isGmAtLiveTableForCharacterStmt       *sql.Stmt
 	itemChoicesOfCharacterStmt            *sql.Stmt
 	itemChoicesOfCharactersStmt           *sql.Stmt
 	itemsMadeByOwnerOfCharacterStmt       *sql.Stmt
@@ -1466,6 +1473,8 @@ type Queries struct {
 	listPendingCharacterMigrationsStmt    *sql.Stmt
 	listRacesByCharacterStmt              *sql.Stmt
 	listRacesByCharactersStmt             *sql.Stmt
+	listSessionIDsStmt                    *sql.Stmt
+	listSessionIDsWithoutTimelineStmt     *sql.Stmt
 	listSessionsStmt                      *sql.Stmt
 	listSpellsByCharacterStmt             *sql.Stmt
 	listUsersByIDsStmt                    *sql.Stmt
@@ -1579,7 +1588,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		isCampaignGmForCharacterStmt:          q.isCampaignGmForCharacterStmt,
 		isCampaignMemberStmt:                  q.isCampaignMemberStmt,
 		isCharacterMemberStmt:                 q.isCharacterMemberStmt,
-		isGmAtLiveTableForCharacterStmt:       q.isGmAtLiveTableForCharacterStmt,
 		itemChoicesOfCharacterStmt:            q.itemChoicesOfCharacterStmt,
 		itemChoicesOfCharactersStmt:           q.itemChoicesOfCharactersStmt,
 		itemsMadeByOwnerOfCharacterStmt:       q.itemsMadeByOwnerOfCharacterStmt,
@@ -1631,6 +1639,8 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		listPendingCharacterMigrationsStmt:    q.listPendingCharacterMigrationsStmt,
 		listRacesByCharacterStmt:              q.listRacesByCharacterStmt,
 		listRacesByCharactersStmt:             q.listRacesByCharactersStmt,
+		listSessionIDsStmt:                    q.listSessionIDsStmt,
+		listSessionIDsWithoutTimelineStmt:     q.listSessionIDsWithoutTimelineStmt,
 		listSessionsStmt:                      q.listSessionsStmt,
 		listSpellsByCharacterStmt:             q.listSpellsByCharacterStmt,
 		listUsersByIDsStmt:                    q.listUsersByIDsStmt,

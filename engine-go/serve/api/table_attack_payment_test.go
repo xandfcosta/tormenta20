@@ -412,7 +412,7 @@ func TestTheActionStaysSpentInTheNextScene(t *testing.T) {
 	proposesOnTheQueue(t, f, goblin)
 	store := f.s.sessions
 	round := stateOf(t, store, f.sessionID).Round
-	if _, err := store.StartScene(context.Background(), f.sessionID, live.SceneAction); err != nil {
+	if _, err := opensTheSceneIn(context.Background(), store, f.sessionID, live.SceneAction); err != nil {
 		t.Fatalf("abrir a cena nova: %v", err)
 	}
 	for range 2 {

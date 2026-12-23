@@ -69,7 +69,7 @@ func (cmds Commands) Seat(
 	ctx context.Context, requester, campaignID, heroID int64, invite string,
 ) error {
 	var copyID int64
-	err := journal.RetryWhenTimelineMoved(func() error {
+	err := app.DecideUntilRecorded(theCampaign(campaignID), func() error {
 		campaign, err := cmds.seatingRefusal(ctx, requester, campaignID, heroID, invite)
 		if err != nil {
 			return err
@@ -93,7 +93,7 @@ func (cmds Commands) Seat(
 			return recordCampaignFacts(ctx, q, campaign, CharacterSeated{ID: memberID, CharacterID: copyID})
 		})
 	})
-	if err = refusedWhenItKeptMoving(campaignID, err); err != nil {
+	if err != nil {
 		return err
 	}
 	journal.AfterCommit(ctx, func() { cmds.bus.Publish(events.MemberSeated{CampaignID: campaignID, CharacterID: copyID}) })

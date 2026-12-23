@@ -25,7 +25,7 @@ func TestTheQueueMarkGesturesLeaveGameFactsThatReplayToTheStoredSession(t *testi
 		Source: "Flecha Ácida", Who: "Kael", At: "inicio",
 		Parts: []live.QueueMarkPart{{Dice: "2d4", Kind: "ácido"}}, Counted: true, TurnsLeft: 2,
 	}
-	storeSessionAsIs(t, queries, sessionID, cast)
+	storeSessionAsIs(t, database, queries, sessionID, cast)
 
 	steps := []func() error{
 		func() error { _, err := store.MarkEntry(ctx, sessionID, "b"); return err },

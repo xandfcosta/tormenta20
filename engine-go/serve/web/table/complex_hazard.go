@@ -21,7 +21,7 @@ func (s Scene) complexHazardRoutes(r chi.Router) {
 	r.Post(sessionPattern+"/"+string(pageHazards)+"/{perigo}/abrir", s.gmCommand(opensTheComplexHazard))
 	r.Post(sessionPattern+"/"+string(pageHazards)+"/{perigo}/abrir/{tamanho}", s.gmCommand(opensTheComplexHazard))
 	base := sessionPattern + "/perigo-complexo/{aberto}"
-	adjusts := func(rounds int) func(Scene, commandCtx) (*live.SessionRuntimeState, error) {
+	adjusts := func(rounds int) stateMutation {
 		return func(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
 			return st.deps.Sessions().AdjustHazardClock(c.R.Context(), c.SessionID, chi.URLParam(c.R, "aberto"), rounds)
 		}

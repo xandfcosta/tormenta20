@@ -9,10 +9,10 @@ import (
 	"t20engine/infra/events"
 )
 
-// turnEffectsDouble é a ficha vista pelo giro da vez: ela pode RECUSAR uma
-// escrita, que é o caso que esta fatia prende.
+// turnEffectsDouble é a ficha vista pelo giro da vez, a porta e as fichas do gesto num valor só: ela pode RECUSAR a
+// gravação, que é o caso que se prende aqui.
 type turnEffectsDouble struct {
-	refuseExpire error
+	refuseRecord error
 	expired      []int64
 	ownExpired   []int64
 }
@@ -24,9 +24,6 @@ func (d *turnEffectsDouble) SustainedOf(context.Context, int64) ([]live.Sustaine
 func (d *turnEffectsDouble) EndSustained(context.Context, int64, string) error { return nil }
 
 func (d *turnEffectsDouble) ExpireTurnEffects(_ context.Context, charID int64) error {
-	if d.refuseExpire != nil {
-		return d.refuseExpire
-	}
 	d.expired = append(d.expired, charID)
 	return nil
 }
@@ -46,13 +43,39 @@ func (d *turnEffectsDouble) ConditionsOf(context.Context, int64) ([]string, erro
 
 func (d *turnEffectsDouble) ConstitutionOf(context.Context, int64) (int, error) { return 0, nil }
 
+func (d *turnEffectsDouble) OpenSheets() live.GestureSheets { return d }
+
+func (d *turnEffectsDouble) PoolOf(context.Context, int64) (live.VitalPool, error) {
+	return live.VitalPool{}, nil
+}
+
+func (d *turnEffectsDouble) SpendMana(context.Context, int64, int) (*int64, *int64, error) {
+	return nil, nil, nil
+}
+
+func (d *turnEffectsDouble) Record(context.Context) error { return d.refuseRecord }
+
+func (d *turnEffectsDouble) ShiftVitals(context.Context, int64, *int64, *int64, int64) (*int64, *int64, error) {
+	return nil, nil, nil
+}
+
+func (d *turnEffectsDouble) SetVitals(context.Context, int64, *int64, *int64) (*int64, *int64, error) {
+	return nil, nil, nil
+}
+
 func (d *turnEffectsDouble) StabilizeBleeding(context.Context, int64) error { return nil }
+
+// noSheets é a mesa sem ficha para ler: a pergunta pelos poços volta vazia. A escrita que ninguém esperava é pânico, pela
+// interface embutida.
+type noSheets struct{ live.SheetVitals }
+
+func (noSheets) PoolsOf(context.Context, []int64) (map[int64]live.VitalPool, error) { return nil, nil }
 
 // storeWithEffects é o store sobre o retrato e a ficha de mentira, com o gesto aberto de verdade num banco de
 // bancada.
 func storeWithEffects(t *testing.T, snapshots *snapshotsDouble, effects *turnEffectsDouble) *Store {
 	t.Helper()
-	return NewStore(snapshots, benchGestureTx(t), func() string { return "id" }, nil, effects, &events.Bus{})
+	return NewStore(snapshots, benchGestureTx(t), func() string { return "id" }, noSheets{}, effects, &events.Bus{})
 }
 
 // A VEZ NÃO PASSA QUANDO A FICHA NÃO PODE SER GRAVADA (ALE-373).
@@ -85,7 +108,7 @@ func TestTheTurnDoesNotPassWhenTheSheetWriteIsRefused(t *testing.T) {
 		t.Fatal("o controle falhou: nenhum efeito foi expirado")
 	}
 
-	double.effects.refuseExpire = errors.New("o disco encheu")
+	double.effects.refuseRecord = errors.New("o disco encheu")
 	_, err := store.NextTurn(context.Background(), 7)
 	if err == nil {
 		t.Fatal("a ficha recusou a escrita e a vez passou mesmo assim")

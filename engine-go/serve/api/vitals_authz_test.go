@@ -55,6 +55,7 @@ func newVitalsFixture(t *testing.T) vitalsFixture {
 	if err != nil {
 		t.Fatalf("seed session: %v", err)
 	}
+	restartSessionTimelineOf(t, s, sess.ID)
 
 	srv := s
 	// O id da entrada é do SERVIDOR (`live.AddEntry` sobrescreve o que vem do cliente),
@@ -149,6 +150,7 @@ func TestSessionForCallerRejectsForeignSession(t *testing.T) {
 	if err != nil {
 		t.Fatalf("seed foreign session: %v", err)
 	}
+	restartSessionTimelineOf(t, s, foreign.ID)
 
 	_, role, err := s.sessionLifecycle().Access().Session(ctx, app.Caller{ID: mine}, myCampaign, foreign.ID)
 	if err == nil {

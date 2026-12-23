@@ -57,6 +57,33 @@ func (g SessionGenesis) applyTo(st *SessionRuntimeState) error {
 	return nil
 }
 
+// SessionOpened é a sessão que acabou de abrir, gravada no comando que a abriu. No replay, é gênese: a mesa vazia.
+type SessionOpened struct{}
+
+func (SessionOpened) FactKind() string { return "session-opened" }
+
+func (SessionOpened) applyTo(st *SessionRuntimeState) error {
+	*st = *EmptyRuntimeState()
+	return nil
+}
+
+// SessionPortrait é a sessão inteira, gravada no MEIO da linha do tempo para refazer não ler desde o começo.
+type SessionPortrait struct {
+	State SessionRuntimeState `json:"state"`
+}
+
+func (SessionPortrait) FactKind() string { return "session-portrait" }
+
+func (p SessionPortrait) applyTo(st *SessionRuntimeState) error {
+	*st = *DetachedState(&p.State)
+	return nil
+}
+
+// WholeSessionFactKinds são os fatos que trazem a sessão inteira: refazer começa no último deles.
+var WholeSessionFactKinds = []string{
+	SessionGenesis{}.FactKind(), SessionOpened{}.FactKind(), SessionPortrait{}.FactKind(),
+}
+
 // EntryJoined é a linha que entrou na fila, com o id e o rótulo decididos.
 type EntryJoined struct {
 	Entry InitiativeEntry `json:"entry"`
@@ -70,7 +97,7 @@ func (EntryJoined) FactKind() string { return "entry-joined" }
 // Fato: `EntryJoined`.
 func JoinQueue(st *SessionRuntimeState, input InitiativeEntry, newID func() string) ([]SessionFact, error) {
 	if len(st.Initiative) >= InitiativeMaxEntries {
-		return nil, fmt.Errorf("Initiative tracker is full (max %d entries)", InitiativeMaxEntries)
+		return nil, fmt.Errorf("a fila está cheia: ela leva até %d combatentes", InitiativeMaxEntries)
 	}
 	input.Label = numberedLabel(st, input.Label)
 	input.ID = newID()
@@ -108,9 +135,33 @@ func JoinQueueAsCharacter(st *SessionRuntimeState, input InitiativeEntry, newID 
 // Fato: `EntryPatched`.
 func PatchEntry(st *SessionRuntimeState, entryID string, patch EntryPatch) ([]SessionFact, error) {
 	if FindEntryIndex(st, entryID) < 0 {
-		return nil, fmt.Errorf("a linha %q não está na fila", entryID)
+		return nil, fmt.Errorf("o combatente %q não está na fila", entryID)
 	}
 	return []SessionFact{EntryPatched{EntryID: entryID, Patch: patch}}, nil
+}
+
+// TogglePoolEye decide esconder da mesa, ou voltar a mostrar, o PV (`hp`) ou o PM (`mp`) de uma linha.
+//
+// A ALTERNÂNCIA parte do que a MESA VÊ hoje, e não do ponteiro: cada poço tem um padrão próprio, e nulo NÃO quer dizer
+// "visível" em todos. Invertendo o ponteiro, o PV do NPC — que já nasce escondido — receberia "esconder" sobre uma
+// linha escondida, e o mestre clicaria no olho sem a tela mudar nada.
+//
+// Fato: `EntryPatched`.
+func TogglePoolEye(st *SessionRuntimeState, entryID, pool string) ([]SessionFact, error) {
+	at := FindEntryIndex(st, entryID)
+	if at < 0 {
+		return nil, fmt.Errorf("o combatente %q não está na fila", entryID)
+	}
+	entry := st.Initiative[at]
+	switch pool {
+	case "hp":
+		hidden := TableSeesPool(entry.HpHidden, entry.Type == "character")
+		return PatchEntry(st, entryID, EntryPatch{HpHidden: &hidden})
+	case "mp":
+		hidden := TableSeesPool(entry.MpHidden, false)
+		return PatchEntry(st, entryID, EntryPatch{MpHidden: &hidden})
+	}
+	return nil, fmt.Errorf("pool %q não existe; a fila esconde 'hp' e 'mp'", pool)
 }
 
 // EntryPatched é o remendo parcial numa linha da fila.
@@ -212,10 +263,12 @@ func (f EntryLeft) applyTo(st *SessionRuntimeState) error {
 
 // sessionFactDecoders lê cada `kind` gravado de volta no tipo dele.
 var sessionFactDecoders = map[string]func(payload []byte) (SessionFact, error){
-	SessionGenesis{}.FactKind(): decodeSessionFact[SessionGenesis],
-	EntryJoined{}.FactKind():    decodeSessionFact[EntryJoined],
-	EntryPatched{}.FactKind():   decodeSessionFact[EntryPatched],
-	EntryLeft{}.FactKind():      decodeSessionFact[EntryLeft],
+	SessionGenesis{}.FactKind():  decodeSessionFact[SessionGenesis],
+	SessionOpened{}.FactKind():   decodeSessionFact[SessionOpened],
+	SessionPortrait{}.FactKind(): decodeSessionFact[SessionPortrait],
+	EntryJoined{}.FactKind():     decodeSessionFact[EntryJoined],
+	EntryPatched{}.FactKind():    decodeSessionFact[EntryPatched],
+	EntryLeft{}.FactKind():       decodeSessionFact[EntryLeft],
 
 	ExtendedTestOpened{}.FactKind(): decodeSessionFact[ExtendedTestOpened],
 	ExtendedTestMarked{}.FactKind(): decodeSessionFact[ExtendedTestMarked],

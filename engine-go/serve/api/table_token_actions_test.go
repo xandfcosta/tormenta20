@@ -512,7 +512,7 @@ func TestThePasteWithItsOwnLineAlsoFillsTheQueue(t *testing.T) {
 func TestTheCopyWithItsOwnBlockClonesTheCreature(t *testing.T) {
 	f := newSceneFixture(t)
 	block := seedsNPC(t, f.s, f.campaignID, "Zumbi", `{`+minimalBlock+`}`)
-	if _, err := f.s.sessions.StartScene(context.Background(), f.sessionID, live.SceneAction); err != nil {
+	if _, err := opensTheSceneIn(context.Background(), f.s.sessions, f.sessionID, live.SceneAction); err != nil {
 		t.Fatalf("iniciar cena: %v", err)
 	}
 	pv := int64(20)

@@ -328,3 +328,27 @@ func nonLethalAfter(before, after Pools) int64 {
 //
 // Ver o `ManaOf`, que é a mesma pergunta feita a partir do agregado.
 func (p Pools) ManaAvailable() int64 { return p.MpCurrent + p.TempMp }
+
+// ShiftVitals é a pancada, a cura e a correção que a mesa faz pela fila: o PV e o PM andam por uma diferença. O dano
+// drena os PV temporários primeiro (p106); a cura e o PM se prendem na faixa pelo funil. `nonLethal` é quanto da perda
+// não conta para sangrar nem para morrer (p236), e só se ACRESCENTA: quem o subtrai é o funil, em toda cura.
+//
+//	pools, err := decision.ShiftVitals(&dto, live.PtrInt64(-8), nil, 0)
+func (d *Decision) ShiftVitals(dto *CharacterDTO, hpDelta, mpDelta *int64, nonLethal int64) (Pools, error) {
+	return d.ApplyToPools(dto, func(pools Pools) (Pools, error) {
+		if hpDelta != nil && *hpDelta < 0 {
+			plan, err := d.DrainTempHpAndHit(pools.HpCurrent, int(-*hpDelta))
+			if err != nil {
+				return pools, err
+			}
+			pools.HpCurrent = int64(plan.HpCurrent)
+		} else if hpDelta != nil {
+			pools.HpCurrent += *hpDelta
+		}
+		if mpDelta != nil {
+			pools.MpCurrent += *mpDelta
+		}
+		pools.NonLethal += max(nonLethal, 0)
+		return pools, nil
+	})
+}

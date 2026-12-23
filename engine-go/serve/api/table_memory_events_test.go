@@ -227,7 +227,7 @@ func TestTheDisplayHearsTheSheetOfWhoJoinsTheQueue(t *testing.T) {
 	display.waitsFor(t, 3*time.Second, "a tela da mesa não desenhou", containing("table-display"))
 
 	// EM CENA: fora dela a fila não chega ao papel de jogador, que é o da tela.
-	if _, err := f.s.sessions.StartScene(context.Background(), f.sessionID, live.SceneAction); err != nil {
+	if _, err := opensTheSceneIn(context.Background(), f.s.sessions, f.sessionID, live.SceneAction); err != nil {
 		t.Fatalf("iniciar a cena: %v", err)
 	}
 	entryID := f.tracker(t)

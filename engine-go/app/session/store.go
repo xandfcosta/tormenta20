@@ -2,9 +2,12 @@ package session
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
+	"slices"
 	"sync"
 
+	"t20engine/app"
 	"t20engine/domain/live"
 	"t20engine/infra/events"
 	"t20engine/infra/journal"
@@ -110,6 +113,27 @@ func (st *Store) AddInitiativeEntry(ctx context.Context, sessionID int64, e live
 		})
 }
 
+// BringToQueue põe na fila as linhas de personagem que ainda não estão nela, num gesto só: ou entram todas, ou
+// nenhuma, e a recusa diz de quem foi. Quem já está é pulado, e por isso o mestre que aceitou um jogador atrasado
+// clica de novo e leva só o que faltava.
+func (st *Store) BringToQueue(ctx context.Context, sessionID int64, party []live.InitiativeEntry) (*live.SessionRuntimeState, error) {
+	return st.record(ctx, sessionID, events.CombatantJoined{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			d := draftOf(s)
+			for _, entry := range party {
+				if slices.ContainsFunc(d.draft.Initiative, func(row live.InitiativeEntry) bool {
+					return row.CharacterID != nil && *row.CharacterID == *entry.CharacterID
+				}) {
+					continue
+				}
+				if err := d.take(live.JoinQueue(d.draft, entry, st.newID)); err != nil {
+					return nil, fmt.Errorf("%s não coube na fila, e ninguém entrou: %w", entry.Label, err)
+				}
+			}
+			return d.facts, nil
+		})
+}
+
 func (st *Store) UpsertInitiativeEntry(ctx context.Context, sessionID int64, e live.InitiativeEntry) (*live.SessionRuntimeState, error) {
 	return st.record(ctx, sessionID, events.CombatantJoined{SessionID: sessionID, EntryID: e.ID},
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
@@ -121,6 +145,14 @@ func (st *Store) UpdateInitiativeEntry(ctx context.Context, sessionID int64, ent
 	return st.record(ctx, sessionID, events.CombatantChanged{SessionID: sessionID, EntryID: entryID},
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
 			return live.PatchEntry(s, entryID, patch)
+		})
+}
+
+// TogglePoolEye esconde da mesa, ou volta a mostrar, um poço da linha (`live.TogglePoolEye`).
+func (st *Store) TogglePoolEye(ctx context.Context, sessionID int64, entryID, pool string) (*live.SessionRuntimeState, error) {
+	return st.record(ctx, sessionID, events.CombatantChanged{SessionID: sessionID, EntryID: entryID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return live.TogglePoolEye(s, entryID, pool)
 		})
 }
 
@@ -146,42 +178,39 @@ func (st *Store) RemoveInitiativeEntry(ctx context.Context, sessionID int64, ent
 // afirmar que não havia nada — decisão do dono, e é o princípio que sustenta a
 // fatia inteira: sem o banco não temos certeza de nada.
 func (st *Store) NextTurn(ctx context.Context, sessionID int64) (*live.SessionRuntimeState, error) {
-	return st.turnGesture(ctx, sessionID, func(ctx context.Context, d *draftDecisions) error {
+	return st.turnGesture(ctx, sessionID, func(d *draftDecisions, sheets live.GestureSheets) error {
 		// O FIM DA VEZ vem ANTES do começo da próxima: o que durava a vez que
 		// acaba tem de sair antes de alguém entrar na sua.
-		if err := st.expireTurnEffects(ctx, d.draft); err != nil {
+		if err := expireTurnEffects(ctx, d.draft, sheets); err != nil {
 			return err
 		}
 		if err := d.take(live.PassTurn(d.draft)); err != nil {
 			return err
 		}
-		if err := st.expireOwnTurnEffects(ctx, d.draft); err != nil {
+		if err := expireOwnTurnEffects(ctx, d.draft, sheets); err != nil {
 			return err
 		}
-		if err := d.take(st.grantFirstTurnMovement(ctx, d.draft)); err != nil {
+		if err := d.take(grantFirstTurnMovement(ctx, d.draft, sheets)); err != nil {
 			return err
 		}
-		if err := d.take(st.limitsTheSickenedTurn(ctx, d.draft)); err != nil {
+		if err := d.take(limitsTheSickenedTurn(ctx, d.draft, sheets)); err != nil {
 			return err
 		}
-		return d.take(st.payUpkeep(ctx, d.draft))
+		return d.take(payUpkeep(ctx, d.draft, sheets))
 	})
 }
 
-// turnGesture é o corpo comum de quem gira a vez: os passos decidem numa cópia (`draftDecisions`), o teste de
-// sangramento de quem entrou fecha a lista, e o aviso sai DEPOIS de a transação fechar — anunciar antes seria
-// contar à mesa um turno que o disco ainda pode recusar.
-//
-// O CONTEXTO QUE DESCE DAQUI CARREGA O GESTO (ALE-374), pelo `recordWithTheSheet`.
+// turnGesture é o corpo comum de quem gira a vez: os passos decidem numa cópia da sessão (`draftDecisions`) e sobre
+// as fichas do gesto, o teste de sangramento de quem entrou fecha a lista, e a sessão e as fichas se gravam juntas.
 func (st *Store) turnGesture(ctx context.Context, sessionID int64,
-	steps func(context.Context, *draftDecisions) error) (*live.SessionRuntimeState, error) {
-	return st.recordWithTheSheet(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID},
-		func(inGesture context.Context, s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+	steps func(*draftDecisions, live.GestureSheets) error) (*live.SessionRuntimeState, error) {
+	return st.decideWithSheets(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID},
+		func(s *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
 			d := draftOf(s)
-			if err := steps(inGesture, d); err != nil {
+			if err := steps(d, sheets); err != nil {
 				return nil, err
 			}
-			if err := d.take(st.openBleedingCheck(inGesture, d.draft)); err != nil {
+			if err := d.take(openBleedingCheck(ctx, d.draft, sheets)); err != nil {
 				return nil, err
 			}
 			return d.facts, nil
@@ -210,27 +239,80 @@ func (d *draftDecisions) take(facts []live.SessionFact, err error) error {
 }
 
 // record é o gesto da sessão: a decisão sai como fatos, e a projeção e os fatos entram no mesmo commit (ver
-// `SessionSnapshots.Record`).
-//
-// O EVENTO É PARÂMETRO OBRIGATÓRIO: não dá para mudar a sessão sem dizer O QUE aconteceu, e o compilador cobra.
-// A publicação sai FORA da trava. O barramento é folha e poderia ser chamado de dentro (ver `events.Bus.Publish`),
-// mas quem acorda agora sabe o que houve e pode ler o estado na hora — publicar sob a trava faria esse leitor
-// esperar pelo escritor no exato instante em que foi acordado para ler.
+// `SessionSnapshots.Record`). É o `DecideWith` do gesto que só mexe na sessão.
 func (st *Store) record(ctx context.Context, sessionID int64, ev events.Event,
 	decide func(*live.SessionRuntimeState) ([]live.SessionFact, error)) (*live.SessionRuntimeState, error) {
-	return st.recordWithTheSheet(ctx, sessionID, ev,
-		func(_ context.Context, s *live.SessionRuntimeState) ([]live.SessionFact, error) { return decide(s) })
+	return st.DecideWith(ctx, sessionID, ev,
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, Beside, error) {
+			facts, err := decide(s)
+			return facts, nil, err
+		})
 }
 
-// recordWithTheSheet é o `record` cuja decisão lê ou escreve a ficha: ela recebe o contexto QUE CARREGA O
-// GESTO, e quem abrir um `Do` lá de dentro reusa a transação em vez de pedir a segunda conexão do pool — que é o
-// impasse de `SQLITE_BUSY` depois do `busy_timeout` inteiro.
+// Beside é o que o gesto grava FORA da sessão, na mesma transação: as fichas do gesto.
+type Beside func(ctx context.Context) error
+
+// DecideWith é o gesto que muda a sessão e mais alguma coisa: `decide` decide as duas sobre a sessão refeita, sem
+// gravar, e devolve os fatos da sessão e o que se grava ao lado (`Beside`). Os dois entram no mesmo commit, e a
+// recusa de um desfaz o outro.
+//
+// A DECISÃO É FORA DA TRANSAÇÃO (ADR 0014), e por isso `decide` pode rodar mais de uma vez: se a sessão, ou o que se
+// grava ao lado, andou entre a decisão e a gravação, ele decide de novo sobre o que o outro gesto deixou (ADR 0015).
+// Ele só decide — o dado que se rola é rolado antes, e o que ele devolver por variável é o da última decisão.
+//
+// O EVENTO É PARÂMETRO OBRIGATÓRIO: não dá para mudar a sessão sem dizer O QUE aconteceu, e o compilador cobra. Ele
+// sai DEPOIS do commit e fora da trava: quem acorda lê o estado na hora, e sob a trava esperaria o escritor no exato
+// instante em que foi acordado para ler.
+//
+//	sessions.DecideWith(ctx, 9, events.SceneEnded{SessionID: 9}, func(s *live.SessionRuntimeState) ([]live.SessionFact, session.Beside, error) {
+//		facts, err := live.EndScene(s)
+//		return facts, sheets.Record, err
+//	})
+func (st *Store) DecideWith(ctx context.Context, sessionID int64, ev events.Event,
+	decide func(*live.SessionRuntimeState) ([]live.SessionFact, Beside, error)) (*live.SessionRuntimeState, error) {
+	var after *live.SessionRuntimeState
+	err := app.DecideUntilRecorded(fmt.Sprintf("a sessão %d", sessionID), func() error {
+		session, err := st.snapshots.Load(ctx, sessionID)
+		if err != nil {
+			return err
+		}
+		facts, beside, err := decide(session.Live)
+		if err != nil {
+			return err
+		}
+		after, err = st.lockedGesture(ctx, sessionID, func(inGesture context.Context) (*live.SessionRuntimeState, error) {
+			if beside != nil {
+				if err := beside(inGesture); err != nil {
+					return nil, err
+				}
+			}
+			return st.snapshots.Record(inGesture, sessionID, session, facts)
+		})
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	journal.Publish(ctx, st.bus, ev)
+	return after, nil
+}
+
+// recordWithTheSheet é o gesto cuja decisão lê ou escreve a ficha, e ele ainda decide DENTRO da transação: a ficha
+// escrita no meio da decisão tem de entrar no mesmo commit. `decide` recebe o contexto QUE CARREGA O GESTO, e quem
+// abrir um `Do` lá de dentro reusa a transação em vez de pedir a segunda conexão do pool — que é o impasse de
+// `SQLITE_BUSY` depois do `busy_timeout` inteiro.
 func (st *Store) recordWithTheSheet(ctx context.Context, sessionID int64, ev events.Event,
 	decide func(context.Context, *live.SessionRuntimeState) ([]live.SessionFact, error)) (*live.SessionRuntimeState, error) {
 	clone, err := st.lockedGesture(ctx, sessionID, func(inGesture context.Context) (*live.SessionRuntimeState, error) {
-		return st.snapshots.Record(inGesture, sessionID, func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			return decide(inGesture, s)
-		})
+		session, err := st.snapshots.Load(inGesture, sessionID)
+		if err != nil {
+			return nil, err
+		}
+		facts, err := decide(inGesture, session.Live)
+		if err != nil {
+			return nil, err
+		}
+		return st.snapshots.Record(inGesture, sessionID, session, facts)
 	})
 	if err != nil {
 		return nil, err
@@ -268,14 +350,14 @@ func (st *Store) lockedGesture(ctx context.Context, sessionID int64,
 // recebe o turno como o deixou, mas o efeito que a vez passada derrubou não
 // ressuscita: isso exigiria guardar tudo o que foi derrubado, e voltar é conserto de mesa.
 func (st *Store) PreviousTurn(ctx context.Context, sessionID int64) (*live.SessionRuntimeState, error) {
-	return st.turnGesture(ctx, sessionID, func(ctx context.Context, d *draftDecisions) error {
+	return st.turnGesture(ctx, sessionID, func(d *draftDecisions, sheets live.GestureSheets) error {
 		if err := d.take(live.TakeTurnBack(d.draft)); err != nil {
 			return err
 		}
-		if err := d.take(st.grantFirstTurnMovement(ctx, d.draft)); err != nil {
+		if err := d.take(grantFirstTurnMovement(ctx, d.draft, sheets)); err != nil {
 			return err
 		}
-		return d.take(st.limitsTheSickenedTurn(ctx, d.draft))
+		return d.take(limitsTheSickenedTurn(ctx, d.draft, sheets))
 	})
 }
 
@@ -300,11 +382,6 @@ func (st *Store) RestartCombat(ctx context.Context, sessionID int64) (*live.Sess
 	}
 	st.wakeTheSheet(ctx, moved)
 	return clone, nil
-}
-
-func (st *Store) StartScene(ctx context.Context, sessionID int64, kind live.SceneKind) (*live.SessionRuntimeState, error) {
-	return st.record(ctx, sessionID, events.SceneStarted{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) { return live.StartScene(s, kind) })
 }
 
 // MarkUnarmedMiss soma um erro desarmado do Até Acertar (p76) contra o oponente.
@@ -342,9 +419,4 @@ func (st *Store) DismissBanner(ctx context.Context, sessionID, knightID int64) (
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
 			return live.DismissBanner(s, knightID)
 		})
-}
-
-func (st *Store) EndScene(ctx context.Context, sessionID int64) (*live.SessionRuntimeState, error) {
-	return st.record(ctx, sessionID, events.SceneEnded{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) { return live.EndScene(s) })
 }

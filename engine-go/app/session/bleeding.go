@@ -19,12 +19,8 @@ import (
 var ErrNoBleedingCheck = errors.New("não há teste de sangramento esperando este dado")
 
 // openBleedingCheck abre o teste se quem entrou na vez sangra.
-//
-// O ERRO é engolido pela razão que o `payUpkeep` explica: uma mesa travada no
-// turno de alguém é pior que um teste que não abriu, e o mestre pode tirar o
-// Sangrando à mão.
-func (st *Store) openBleedingCheck(ctx context.Context, s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-	if !s.Scene.CountsRounds() || st.turnEffects == nil {
+func openBleedingCheck(ctx context.Context, s *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
+	if !s.Scene.CountsRounds() {
 		return nil, nil
 	}
 	entry := s.EntryOnTurn()
@@ -34,7 +30,7 @@ func (st *Store) openBleedingCheck(ctx context.Context, s *live.SessionRuntimeSt
 	// A LEITURA QUE FALHA RECUSA A VEZ (ALE-373): sem as condições não dá para
 	// saber se alguém entra na vez sangrando, e passar a vez assim mesmo é
 	// afirmar que ninguém estava.
-	conditions, err := st.turnEffects.ConditionsOf(ctx, *entry.CharacterID)
+	conditions, err := sheets.ConditionsOf(ctx, *entry.CharacterID)
 	if err != nil {
 		return nil, fmt.Errorf("ler as condições de %s: %w", entry.Label, err)
 	}
@@ -52,81 +48,56 @@ func (st *Store) RollBleedingD20(ctx context.Context, sessionID int64, d20 int) 
 	if d20 < 1 || d20 > 20 {
 		return nil, fmt.Errorf("o d20 do teste de Constituição vai de 1 a 20, e veio %d", d20)
 	}
-	return st.sheetAndMirror(ctx, func(ctx context.Context) (*live.SessionRuntimeState, error) {
-		state, err := st.State(ctx, sessionID)
-		if err != nil {
-			return nil, err
-		}
-		check := state.Scene.PendingBleeding(false)
-		if check == nil {
-			return nil, fmt.Errorf("%w (o d20)", ErrNoBleedingCheck)
-		}
-		con, err2 := st.turnEffects.ConstitutionOf(ctx, check.CharacterID)
-		if err = err2; err != nil {
-			return nil, fmt.Errorf("ler a Constituição de %s: %w", check.Label, err)
-		}
-		total := d20 + con
-		passed := engine.BleedingCheckPasses(d20, con)
-		if passed {
-			if err := st.turnEffects.StabilizeBleeding(ctx, check.CharacterID); err != nil {
-				return nil, fmt.Errorf("estabilizar %s: %w", check.Label, err)
+	return st.decideWithSheets(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID},
+		func(s *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
+			check := s.Scene.PendingBleeding(false)
+			if check == nil {
+				return nil, fmt.Errorf("%w (o d20)", ErrNoBleedingCheck)
 			}
-		}
-		return st.record(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID}, func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			c := s.Scene.PendingBleeding(false)
-			if c == nil || c.CharacterID != check.CharacterID {
-				return nil, fmt.Errorf("%w (a vez mudou)", ErrNoBleedingCheck)
+			con, err := sheets.ConstitutionOf(ctx, check.CharacterID)
+			if err != nil {
+				return nil, fmt.Errorf("ler a Constituição de %s: %w", check.Label, err)
 			}
-			outcome := ""
-			if passed {
-				outcome = fmt.Sprintf("%s estabilizou (%d + %d = %d contra %d)", c.Label, d20, con, total, engine.BleedingCheckDC)
+			total, outcome := d20+con, ""
+			if engine.BleedingCheckPasses(d20, con) {
+				if err := sheets.StabilizeBleeding(ctx, check.CharacterID); err != nil {
+					return nil, fmt.Errorf("estabilizar %s: %w", check.Label, err)
+				}
+				outcome = fmt.Sprintf("%s estabilizou (%d + %d = %d contra %d)", check.Label, d20, con, total, engine.BleedingCheckDC)
 			}
 			return live.RollBleedingCheck(s, check.CharacterID, d20, total, outcome)
 		})
-	})
 }
 
 // RollBleedingD6 recebe o d6 da falha e o tira do PV pelo caminho de toda
 // pancada — ficha e espelho da fila —, que já sabe matar no limiar.
 func (st *Store) RollBleedingD6(ctx context.Context, sessionID int64, d6 int) (*live.SessionRuntimeState, error) {
-	return st.sheetAndMirror(ctx, func(ctx context.Context) (*live.SessionRuntimeState, error) {
-		if d6 < 1 || d6 > 6 {
-			return nil, fmt.Errorf("o d6 do dano vai de 1 a 6, e veio %d", d6)
-		}
-		state, err := st.State(ctx, sessionID)
-		if err != nil {
-			return nil, err
-		}
-		check := state.Scene.PendingBleeding(true)
-		if check == nil {
-			return nil, fmt.Errorf("%w (o d6)", ErrNoBleedingCheck)
-		}
-		before := st.hitPointsOf(ctx, check.CharacterID)
-		if _, err := st.DeltaCharacterVitals(ctx, sessionID, check.CharacterID, live.PtrInt64(int64(-d6)), nil,
-			// O d6 do sangramento é LETAL: quem sangra está perdendo sangue, e a
-			// p236 não dá a ele a piedade da arma.
-			0); err != nil {
-			return nil, fmt.Errorf("tirar o d6 de %s: %w", check.Label, err)
-		}
-		after := st.hitPointsOf(ctx, check.CharacterID)
-		return st.record(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID}, func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			c := s.Scene.PendingBleeding(true)
-			if c == nil || c.CharacterID != check.CharacterID {
-				return nil, fmt.Errorf("%w (a vez mudou)", ErrNoBleedingCheck)
+	if d6 < 1 || d6 > 6 {
+		return nil, fmt.Errorf("o d6 do dano vai de 1 a 6, e veio %d", d6)
+	}
+	return st.decideWithSheets(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID},
+		func(s *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
+			check := s.Scene.PendingBleeding(true)
+			if check == nil {
+				return nil, fmt.Errorf("%w (o d6)", ErrNoBleedingCheck)
 			}
-			return live.RollBleedingDamage(s, check.CharacterID, fmt.Sprintf("%s perdeu %d PV (%d → %d)", c.Label, d6, before, after))
+			before, err := sheets.PoolOf(ctx, check.CharacterID)
+			if err != nil {
+				return nil, fmt.Errorf("ler o PV de %s: %w", check.Label, err)
+			}
+			d := draftOf(s)
+			// O d6 do sangramento é LETAL: quem sangra está perdendo sangue, e a p236 não dá a ele a piedade da arma.
+			if err := d.take(shiftSheetAndRow(ctx, d.draft, sheets, check.CharacterID, live.PtrInt64(int64(-d6)), nil, 0)); err != nil {
+				return nil, fmt.Errorf("tirar o d6 de %s: %w", check.Label, err)
+			}
+			after, err := sheets.PoolOf(ctx, check.CharacterID)
+			if err != nil {
+				return nil, fmt.Errorf("ler o PV de %s: %w", check.Label, err)
+			}
+			if err := d.take(live.RollBleedingDamage(d.draft, check.CharacterID,
+				fmt.Sprintf("%s perdeu %d PV (%d → %d)", check.Label, d6, before.HpCurrent, after.HpCurrent))); err != nil {
+				return nil, err
+			}
+			return d.facts, nil
 		})
-	})
-}
-
-// hitPointsOf lê o PV atual da ficha, para a frase do resultado.
-func (st *Store) hitPointsOf(ctx context.Context, characterID int64) int64 {
-	if st.sheet == nil {
-		return 0
-	}
-	pools, err := st.sheet.PoolsOf(ctx, []int64{characterID})
-	if err != nil {
-		return 0
-	}
-	return pools[characterID].HpCurrent
 }

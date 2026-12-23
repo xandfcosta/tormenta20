@@ -32,7 +32,7 @@ func (s Scene) CastRoutes(r chi.Router) {
 
 // putPlayerTracker traz UM personagem do roster para o combate.
 //
-// Ele passa pelo MESMO `populateParty` do "Adicionar grupo", com uma lista de
+// Ele passa pelo MESMO `BringParty` do "Adicionar grupo", com uma lista de
 // um: é ele que resolve o `characterId`, os vitais e a idempotência. Uma
 // segunda forma de pôr PC na fila divergiria no dia em que a primeira mudasse —
 // e a diferença apareceria como uma linha sem ficha, que é justamente o defeito
@@ -42,15 +42,7 @@ func putPlayerTracker(st Scene, c commandCtx) (*live.SessionRuntimeState, error)
 	if err != nil {
 		return nil, err
 	}
-	state, err := st.queue.PopulateParty(c.R.Context(), c.SessionID, []initiative.Combatant{*chosen})
-	if state == nil {
-		fresh, stateErr := st.deps.Sessions().State(c.R.Context(), c.SessionID)
-		if stateErr != nil {
-			return nil, stateErr
-		}
-		state = fresh
-	}
-	return state, err
+	return st.queue.BringParty(c.R.Context(), c.SessionID, []initiative.Combatant{*chosen})
 }
 
 // castMemberOf resolve o personagem do CAMINHO contra o roster da campanha.
@@ -83,7 +75,7 @@ func castMemberOf(st Scene, c commandCtx) (*initiative.Combatant, error) {
 // onde mora quem não tem linha na iniciativa. A conta e os passos são os mesmos
 // — o `poolDeltas` e o `vitalStepOf` são compartilhados de propósito, senão as
 // duas telas passariam a chamar de "um golpe" coisas diferentes.
-func moveCastVitals(sign int64) func(Scene, commandCtx) (*live.SessionRuntimeState, error) {
+func moveCastVitals(sign int64) stateMutation {
 	return func(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
 		step, err := vitalStepOf(c.R)
 		if err != nil {
@@ -98,14 +90,7 @@ func moveCastVitals(sign int64) func(Scene, commandCtx) (*live.SessionRuntimeSta
 		if err != nil {
 			return nil, err
 		}
-		state, err := st.deps.Sessions().DeltaCharacterVitals(c.R.Context(), c.SessionID, chosen.CharacterID, hp, mp, 0)
-		// A ficha de quem está na mesa MUDOU, e a tela dele precisa saber —
-		// aqui sempre há personagem atrás do gesto, ao contrário da fila,
-		// onde o capanga anônimo não tem quem avisar.
-		if err == nil {
-			st.deps.CharacterChanged(c.R.Context(), chosen.CharacterID)
-		}
-		return state, err
+		return st.deps.Sessions().DeltaCharacterVitals(c.R.Context(), c.SessionID, chosen.CharacterID, hp, mp, 0)
 	}
 }
 

@@ -49,15 +49,9 @@ func (d *Decision) TurnConditionalOff(key string) error {
 // ExpireConditionals desliga os situacionais ligados que o catálogo diz acabarem nas durações `ends`: o fim da vez,
 // a própria vez de volta.
 //
-//	sheet.ExpireConditionals(ctx, q, id, catalogs, engine.SwitchEndsTurn)
-func ExpireConditionals(
-	ctx context.Context, q *sqlcgen.Queries, characterID int64, catalogs *engine.Catalogs, ends ...string,
-) error {
-	state, err := sheetRecorder.Load(ctx, q, characterID)
-	if err != nil {
-		return err
-	}
-	on, err := state.ConditionalsOn()
+//	err := decision.ExpireConditionals(catalogs, engine.SwitchEndsTurn)
+func (d *Decision) ExpireConditionals(catalogs *engine.Catalogs, ends ...string) error {
+	on, err := d.sheet.ConditionalsOn()
 	if err != nil {
 		return err
 	}
@@ -72,7 +66,7 @@ func ExpireConditionals(
 	if len(gone) == 0 {
 		return nil
 	}
-	return recordCharacterFacts(ctx, q, state, ConditionalsExpired{Ends: ends, Conditionals: gone})
+	return d.add(ConditionalsExpired{Ends: ends, Conditionals: gone})
 }
 
 // UsePower decide um uso a mais do poder na duração `scope`.
@@ -93,12 +87,8 @@ func (d *Decision) UsePower(powerID, scope string) error {
 }
 
 // ResetPowerUses zera as contas de uso da duração `scope`, que acabou.
-func ResetPowerUses(ctx context.Context, q *sqlcgen.Queries, characterID int64, scope string) error {
-	state, err := sheetRecorder.Load(ctx, q, characterID)
-	if err != nil {
-		return err
-	}
-	uses, err := state.PowerUses()
+func (d *Decision) ResetPowerUses(scope string) error {
+	uses, err := d.sheet.PowerUses()
 	if err != nil {
 		return err
 	}
@@ -111,7 +101,7 @@ func ResetPowerUses(ctx context.Context, q *sqlcgen.Queries, characterID int64, 
 	if len(powers) == 0 {
 		return nil
 	}
-	return recordCharacterFacts(ctx, q, state, PowerUsesReset{Scope: scope, PowerIDs: powers})
+	return d.add(PowerUsesReset{Scope: scope, PowerIDs: powers})
 }
 
 // EnterStance decide a postura em pé, com os degraus e o PM pago: o PM sai pelo funil do gasto (p106), e o fato
@@ -189,14 +179,10 @@ func StanceGrantCatalogs(powerID string) []string {
 }
 
 // DropStances derruba as posturas em pé, com os situacionais delas: o fim da cena e o descanso.
-func DropStances(ctx context.Context, q *sqlcgen.Queries, characterID int64) error {
-	state, err := sheetRecorder.Load(ctx, q, characterID)
-	if err != nil {
-		return err
-	}
-	standing, err := state.StandingStances()
+func (d *Decision) DropStances() error {
+	standing, err := d.sheet.StandingStances()
 	if err != nil || len(standing) == 0 {
 		return err
 	}
-	return recordCharacterFacts(ctx, q, state, StancesDropped{PowerIDs: standing})
+	return d.add(StancesDropped{PowerIDs: standing})
 }

@@ -1,7 +1,6 @@
 package api
 
 import (
-	"context"
 	"fmt"
 	"net/http"
 	"strings"
@@ -82,9 +81,7 @@ func TestZumbificarRaisesTheCorpseForADay(t *testing.T) {
 	if spent := before.ManaAvailable() - after.ManaAvailable(); spent != 3 {
 		t.Errorf("reanimar o cadáver custou %d PM, e o livro diz 3 (p136)", spent)
 	}
-	if status, err := f.s.tableRules().EndScene(context.Background(), AuthUser{ID: f.player}, id); err != nil {
-		t.Fatalf("expirar a cena: %d %v", status, err)
-	}
+	endsTheSceneOf(t, f.s, id)
 	if _, partners := partnerCallSheet(t, f, id); len(partners) != 1 || strings.HasSuffix(partners[0], "(ausente)") {
 		t.Errorf("o fim da cena levou o cadáver (%v); ele dura um dia (p136)", partners)
 	}

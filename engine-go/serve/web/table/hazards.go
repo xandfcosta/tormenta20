@@ -18,8 +18,8 @@ import (
 // hazardRoutes pendura os dois gestos da página. O perigo vai no CAMINHO, como a linha da fila: nesta superfície o
 // verbo é o caminho.
 func (s Scene) hazardRoutes(r chi.Router) {
-	r.Post(sessionPattern+"/"+string(pageHazards)+"/{perigo}/disparar", s.gmCommand(firesTheHazard))
-	r.Post(sessionPattern+"/"+string(pageHazards)+"/{perigo}/expor/{exposicao}", s.gmCommand(firesTheHazard))
+	r.Post(sessionPattern+"/"+string(pageHazards)+"/{perigo}/disparar", s.gmCommand(inOneCommit(firesTheHazard)))
+	r.Post(sessionPattern+"/"+string(pageHazards)+"/{perigo}/expor/{exposicao}", s.gmCommand(inOneCommit(firesTheHazard)))
 }
 
 // firesTheHazard dispara a armadilha, ou expõe pela forma do caminho; sem a forma, é a armadilha.

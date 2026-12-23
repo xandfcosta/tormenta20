@@ -23,6 +23,7 @@ func seedSession(t *testing.T, s *Server, campaignID int64) int64 {
 	if err != nil {
 		t.Fatalf("seed session: %v", err)
 	}
+	restartSessionTimelineOf(t, s, sess.ID)
 	return sess.ID
 }
 
@@ -36,7 +37,7 @@ func TestStorePersistLoadRoundTrip(t *testing.T) {
 		t.Fatalf("initial Load: %v", err)
 	}
 	// A cena precisa estar iniciada para o turno andar.
-	if _, err := store.StartScene(context.Background(), sid, live.SceneAction); err != nil {
+	if _, err := opensTheSceneIn(context.Background(), store, sid, live.SceneAction); err != nil {
 		t.Fatalf("live.StartScene: %v", err)
 	}
 	if _, err := store.AddInitiativeEntry(context.Background(), sid, npc("Goblin", 15)); err != nil {
@@ -68,6 +69,7 @@ func TestStoreHydrateFromBlob(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("seed blob: %v", err)
 	}
+	restartSessionTimelineOf(t, s, sid)
 	loaded, err := s.sessions.State(ctx, sid)
 	if err != nil {
 		t.Fatalf("Load: %v", err)
@@ -96,6 +98,7 @@ func TestABlobWithoutATurnInventsNoScene(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("seed blob: %v", err)
 	}
+	restartSessionTimelineOf(t, s, sid)
 	loaded, err := s.sessions.State(ctx, sid)
 	if err != nil {
 		t.Fatalf("Load: %v", err)
@@ -117,7 +120,7 @@ func TestABlobWithoutATurnInventsNoScene(t *testing.T) {
 //
 // # A entrada nunca foi a autoridade
 //
-// Com personagem atrás, o `DeltaVitals` e o `PatchVitals` escrevem na FICHA e a
+// Com personagem atrás, o `DeltaVitals` e o `CorrectEntry` escrevem na FICHA e a
 // linha espelha — está escrito no corpo dos dois. Sobrescrever a linha não
 // apaga decisão nenhuma: ela é o espelho.
 //
@@ -377,7 +380,7 @@ func TestEnteringYourTurnPaysForEachSustainedAbility(t *testing.T) {
 	if _, err := store.State(ctx, sid); err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if _, err := store.StartScene(context.Background(), sid, live.SceneAction); err != nil {
+	if _, err := opensTheSceneIn(context.Background(), store, sid, live.SceneAction); err != nil {
 		t.Fatalf("começar a cena: %v", err)
 	}
 	if _, err := store.AddInitiativeEntry(context.Background(), sid, sheetCombatant("A", 12, charID)); err != nil {
@@ -419,7 +422,7 @@ func TestWithoutManaTheSustainedAbilityEnds(t *testing.T) {
 	if _, err := store.State(ctx, sid); err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if _, err := store.StartScene(context.Background(), sid, live.SceneAction); err != nil {
+	if _, err := opensTheSceneIn(context.Background(), store, sid, live.SceneAction); err != nil {
 		t.Fatalf("começar a cena: %v", err)
 	}
 	if _, err := store.AddInitiativeEntry(context.Background(), sid, sheetCombatant("A", 12, charID)); err != nil {
@@ -473,7 +476,7 @@ func TestFallingToZeroHitPointsEndsTheSustainedAbilities(t *testing.T) {
 	if _, err := store.State(ctx, sid); err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if _, err := store.StartScene(context.Background(), sid, live.SceneAction); err != nil {
+	if _, err := opensTheSceneIn(context.Background(), store, sid, live.SceneAction); err != nil {
 		t.Fatalf("começar a cena: %v", err)
 	}
 	if _, err := store.AddInitiativeEntry(context.Background(), sid, sheetCombatant("A", 12, charID)); err != nil {
@@ -567,7 +570,7 @@ func TestTheTurnThatEndsTakesTheEffectsThatLastOneTurn(t *testing.T) {
 	if _, err := store.State(ctx, sid); err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if _, err := store.StartScene(context.Background(), sid, live.SceneAction); err != nil {
+	if _, err := opensTheSceneIn(context.Background(), store, sid, live.SceneAction); err != nil {
 		t.Fatalf("começar a cena: %v", err)
 	}
 	if _, err := store.AddInitiativeEntry(context.Background(), sid, sheetCombatant("A", 20, first)); err != nil {

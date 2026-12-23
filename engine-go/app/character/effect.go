@@ -6,7 +6,6 @@ import (
 
 	"t20engine/domain/book"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/sqlcgen"
 )
 
 // ApplyTempHpPool liga uma reserva de PV temporários.
@@ -52,25 +51,4 @@ func (p Plays) ApplyTempPool(
 		return sheet.EffectDTO{}, fmt.Errorf("gravar a poça de %d PM temporários de %q: %w", howMuch, catalogID, err)
 	}
 	return eff, nil
-}
-
-// GrantAmount é quanto a concessão dá a esta ficha, pela conta do verbete
-// (`PowerGrant.AmountFor`) com o atributo computado.
-func (p Plays) GrantAmount(ctx context.Context, row sqlcgen.Character, grant book.PowerGrant) (int, bool) {
-	if p.catalogs == nil {
-		return 0, false
-	}
-	dto, err := sheet.LoadRebuilt(ctx, p.gestureTx.Queries(ctx), p.catalogs, row.ID)
-	if err != nil {
-		return 0, false
-	}
-	computed, err := sheet.Compute(dto)
-	if err != nil {
-		return 0, false
-	}
-	attr, found := computed.Attributes[grant.Attribute]
-	if !found {
-		return 0, false
-	}
-	return grant.AmountFor(int(row.Level), attr.Total), true
 }

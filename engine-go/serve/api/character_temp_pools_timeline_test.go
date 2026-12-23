@@ -26,7 +26,7 @@ func TestTheTempPoolsChangeWithAFactAndTheEmptiedOneComesBackAsItWas(t *testing.
 	if err != nil || len(effects) != 2 {
 		t.Fatalf("as duas poças da montagem: %v, %v", effects, err)
 	}
-	vitals := sheetVitals{gestureTx: f.s.gestureTx, catalogs: func() *engine.Catalogs { return f.s.catalogs }}
+	vitals := sheetPortOf(f.s)
 	inGesture := playerGestureOf(t, f)
 	var hpReceipt, mpReceipt json.RawMessage
 	inGesture("perder 8 PV", func(ctx context.Context) (err error) {
@@ -60,4 +60,9 @@ func TestTheTempPoolsChangeWithAFactAndTheEmptiedOneComesBackAsItWas(t *testing.
 	if !slices.Equal(kinds, want) {
 		t.Fatalf("a linha do tempo tem\n%v\nwant\n%v", kinds, want)
 	}
+}
+
+// sheetPortOf é a porta da ficha que a mesa usa, sem o aviso às telas.
+func sheetPortOf(s *Server) sheetVitals {
+	return sheetVitals{gestureTx: s.gestureTx, catalogs: func() *engine.Catalogs { return s.catalogs }}
 }

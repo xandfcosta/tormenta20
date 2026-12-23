@@ -42,13 +42,13 @@ título e as notas da sessão não têm fato nenhum.
 
 - O fato deixa de ser registro e passa a ser a verdade: apagar a projeção e
   refazê-la dos fatos dá o mesmo estado.
-- A sessão, o tabuleiro e a campanha precisam de retrato, e o replay deles sai
-  do teste para o comando.
+- O tabuleiro ainda precisa de retrato, e o replay dele sai do teste para o
+  comando.
 - Refazer custa por fato aplicado; o retrato é o que limita esse custo, e o
   intervalo dele se mede, não se chuta.
-- Onde o código ainda não segue: a ficha e a campanha decidem pela linha do
-  tempo; a sessão e o tabuleiro decidem pela projeção, e o status, o título e
-  as notas da sessão ainda não têm fato.
+- Onde o código ainda não segue: a ficha, a campanha e a sessão decidem pela
+  linha do tempo; o tabuleiro decide pela projeção, e o status, o título e as
+  notas da sessão ainda não têm fato.
 
 ## Caminhos não tomados
 
