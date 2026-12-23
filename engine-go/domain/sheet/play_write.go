@@ -121,6 +121,17 @@ func EnterStance(ctx context.Context, q *sqlcgen.Queries, characterID int64, pow
 	return recordCharacterFactsWithoutReading(ctx, q, characterID, StanceEntered{PowerID: powerID, Steps: steps, PmPaid: pmPaid})
 }
 
+// EnterStance decide a postura em pé, com os degraus e o PM pago: o PM sai pelo funil do gasto (p106), e o fato
+// liga o situacional da postura. A decisão — posse, degraus, irmã a derrubar — fica com quem chama.
+//
+//	err := d.EnterStance(&dto, "class.barbaro.furia", 1, 3)
+func (d *Decision) EnterStance(dto *CharacterDTO, powerID string, steps, pmPaid int) error {
+	if _, _, err := d.SpendMana(dto, pmPaid); err != nil {
+		return err
+	}
+	return d.add(StanceEntered{PowerID: powerID, Steps: int64(steps), PmPaid: int64(pmPaid)})
+}
+
 // LeaveStance encerra a postura, dentro da transação de quem chama. Ver `Decision.LeaveStance`.
 func LeaveStance(ctx context.Context, q *sqlcgen.Queries, characterID int64, powerID string) error {
 	return decideAndRecord(ctx, q, characterID, func(d *Decision) error { return d.LeaveStance(powerID) })

@@ -31,8 +31,15 @@ import (
 // cobrado escreve uma vez só e sai pelo caminho curto de propósito — uma
 // transação que não precisa existir é um bloqueio que ninguém pediu, e o
 // comentário dele diz isso.
+//
+// # O que já saiu daqui
+//
+// Entrar e encerrar a postura viraram comandos sobre UMA decisão
+// (`Commands.decideOnTheTurn`, `Commands.decideOnSheet`): os fatos todos saem
+// num `RecordDecision` só, dentro da transação do comando, e não sobra escrita
+// solta para envolver — o contorno mora no `recordedOnSheet`.
 func TestEveryMultiWriteStanceGestureIsWrappedInATransaction(t *testing.T) {
-	require := map[string]bool{"EnterStance": true, "EndStance": true, "UsePower": true}
+	require := map[string]bool{"UsePower": true}
 
 	set := token.NewFileSet()
 	file, err := parser.ParseFile(set, "stance.go", nil, 0)

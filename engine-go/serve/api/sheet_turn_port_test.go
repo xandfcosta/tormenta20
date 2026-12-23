@@ -91,3 +91,16 @@ func TestTheWildShapeOnTheTurnSpendsTheWholeTurnWithThePm(t *testing.T) {
 		t.Errorf("a forma normal custa 3 PM, e cobrou %d", spent)
 	}
 }
+
+// A POSTURA RECUSADA NÃO COBRA A VEZ: o cavaleiro que não escolheu a Muralha (p54), que custaria movimento, ouve a
+// recusa da posse, e o movimento fica.
+func TestARefusedStanceLeavesTheTurnAsItWas(t *testing.T) {
+	f, id := knightOnTheTurn(t)
+	err := f.s.characterCommands().EnterStance(t.Context(), app.Caller{ID: f.player}, id, "class.cavaleiro.postura-muralha-intransponivel", 0)
+	if err == nil || !strings.Contains(err.Error(), "não tem este poder") {
+		t.Fatalf("o cavaleiro sem a Muralha devia ouvir a recusa da posse, e deu %v", err)
+	}
+	if scene := stateOf(t, f.s.sessions, f.sessionID).Scene; !scene.StandardLeft || !scene.MovementLeft {
+		t.Errorf("a postura recusada cobrou a vez: padrão %v, movimento %v", scene.StandardLeft, scene.MovementLeft)
+	}
+}

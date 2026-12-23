@@ -78,56 +78,14 @@ func receiveTheIncome(s Scene, r *http.Request, row sqlcgen.Character, _ Signals
 	return s.commands.ReceiveTheIncome(r.Context(), s.caller(r), row.ID, chi.URLParam(r, "poder"))
 }
 
-// enterStance entra numa postura, com os DEGRAUS que o diálogo escolheu.
-//
-// Os degraus vêm por sinal porque são o estado de um seletor na tela; o resto do
-// gesto — a decisão, o PM, o registro do pagamento e os condicionais — é do
-// caso de uso, numa transação (ver o `app/character/stance.go`).
+// enterStance entra numa postura, com os DEGRAUS que o diálogo escolheu (`character.Commands.EnterStance`). Os
+// degraus vêm por sinal porque são o estado de um seletor na tela.
 func enterStance(s Scene, r *http.Request, row sqlcgen.Character, signals Signals) error {
-	powerID := chi.URLParam(r, "poder")
-	// ASSUMIR UMA POSTURA CUSTA DO TURNO, e quanto é da postura: livre na Fúria
-	// (p40), padrão na Inspiração (p44), MOVIMENTO nas Posturas de Combate
-	// (p54). Até as Posturas chegarem, as duas que existiam eram livre e
-	// padrão, e a padrão nunca foi cobrada — o custo passou despercebido
-	// porque a livre não cobra nada.
-	//
-	// A HORA É PERGUNTADA ANTES e a ação é cobrada DEPOIS, pela razão que a
-	// conjuração já tem escrita: entrar ainda pode ser recusado pelo PM ou
-	// pelos degraus, e cobrar antes tiraria o movimento de alguém por uma
-	// postura que não subiu.
-	dto, err := s.deps.LoadRebuilt(r.Context(), row)
-	if err != nil {
-		return err
-	}
-	cost := stanceActionCost(powerID, dto)
-	if err := s.deps.ActionFitsOnTurn(r.Context(), row.ID, cost); err != nil {
-		return err
-	}
 	steps := 0
 	if signals.PowerSteps != nil {
 		steps = int(*signals.PowerSteps)
 	}
-	if err := s.plays.EnterStance(r.Context(), row, dto, powerID, steps); err != nil {
-		return err
-	}
-	return s.deps.SpendActionOnTurn(r.Context(), row.ID, cost)
-}
-
-// stanceActionCost é o que ASSUMIR aquela postura custa do turno a esta ficha.
-//
-// Postura desconhecida cai em LIVRE, que não cobra nada: quem recusa a postura
-// que não existe é o `EnterStance`, com a frase dele, e recusar aqui daria
-// duas mensagens para o mesmo não.
-func stanceActionCost(powerID string, dto sheet.CharacterDTO) engine.ActionCost {
-	stance, found := book.StancesFromCatalog()[powerID]
-	if !found {
-		return engine.ActionFree
-	}
-	spec := book.ActivationOf(stance.ID, "")
-	if spec == nil {
-		return engine.ActionFree
-	}
-	return activationCost(*spec, dto)
+	return s.commands.EnterStance(r.Context(), s.caller(r), row.ID, chi.URLParam(r, "poder"), steps)
 }
 
 // activationCost é a ação que o poder custa a esta ficha, com o que os itens empunhados mudam nela

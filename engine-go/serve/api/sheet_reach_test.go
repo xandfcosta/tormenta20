@@ -68,6 +68,7 @@ func TestEverySheetCommandRefusesWhoDoesNotReachTheSheet(t *testing.T) {
 		"LeaveWildShape":   func() error { return commands.LeaveWildShape(ctx, them, sheetID) },
 		"Mount":            func() error { return commands.Mount(ctx, them, sheetID, knightsHorse) },
 		"Dismount":         func() error { return commands.Dismount(ctx, them, sheetID) },
+		"EnterStance":      func() error { return commands.EnterStance(ctx, them, sheetID, "class.barbaro.furia", 0) },
 		"TakeWildShape": func() error {
 			return commands.TakeWildShape(ctx, them, sheetID, engine.WildShape{Form: "feroz", Tier: "normal", DamageType: "corte"})
 		},
