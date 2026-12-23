@@ -254,15 +254,25 @@ func (d *Decision) endEffects(ids []int64) error {
 //
 //	sheet.ExpireEffects(ctx, q, id, "scene", "day") // o descanso
 func ExpireEffects(ctx context.Context, q *sqlcgen.Queries, characterID int64, scopes ...string) error {
-	state, err := sheetRecorder.Load(ctx, q, characterID)
-	if err != nil {
-		return err
-	}
-	ids, err := effectIDsWhere(state, func(e sqlcgen.ListActiveEffectsByCharacterRow) bool { return slices.Contains(scopes, e.Scope) })
+	return decideAndRecord(ctx, q, characterID, func(d *Decision) error { return d.ExpireEffects(scopes...) })
+}
+
+// ExpireEffects é a mesma regra sobre a decisão do comando: os efeitos destas durações saem, num fato só, com a
+// montaria que um deles mantinha, sem gravar.
+//
+//	err := decision.ExpireEffects("scene", "day") // o descanso
+func (d *Decision) ExpireEffects(scopes ...string) error {
+	ids, err := effectIDsWhere(d.sheet, func(e sqlcgen.ListActiveEffectsByCharacterRow) bool {
+		return slices.Contains(scopes, e.Scope)
+	})
 	if err != nil || len(ids) == 0 {
 		return err
 	}
-	return endingEffects(ctx, q, state, ids, EffectsExpired{Scopes: scopes, IDs: ids})
+	facts, err := endingFacts(d.sheet, ids, EffectsExpired{Scopes: scopes, IDs: ids})
+	if err != nil {
+		return err
+	}
+	return d.add(facts...)
 }
 
 func effectIDsWhere(state *CharacterState, keep func(sqlcgen.ListActiveEffectsByCharacterRow) bool) ([]int64, error) {
