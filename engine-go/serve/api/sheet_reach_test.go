@@ -105,7 +105,26 @@ func TestEverySheetCommandRefusesWhoDoesNotReachTheSheet(t *testing.T) {
 		"ChooseImprovementAbility": func() error {
 			return commands.ChooseImprovementAbility(ctx, them, sheetID, 1, "melhoria-harmonizada-arma", "class.paladino.golpe-divino-1d8")
 		},
+		"PickClassPower": func() error { return commands.PickClassPower(ctx, them, sheetID, "class.guerreiro.ataque-extra") },
+		"PickPowerOption": func() error {
+			return commands.PickPowerOption(ctx, them, sheetID, "treinamento-em-pericia", "Cavalgar")
+		},
+		"PickOriginBenefit": func() error { return commands.PickOriginBenefit(ctx, them, sheetID, "Atletismo") },
+		"PickOriginPower": func() error {
+			return commands.PickOriginPower(ctx, them, sheetID, "Atletismo", "class.guerreiro.ataque-extra")
+		},
+		"PickClassPath":    func() error { return commands.PickClassPath(ctx, them, sheetID, "Arcanista", "mago") },
+		"SwapChoice":       func() error { return commands.SwapChoice(ctx, them, sheetID, 1, "class.guerreiro.ataque-extra", "") },
+		"FreeChoice":       func() error { return commands.FreeChoice(ctx, them, sheetID, 1) },
+		"PickRaceAbility":  func() error { return commands.PickRaceAbility(ctx, them, sheetID, "versatil", "Atletismo") },
+		"PickRaceVariant":  func() error { return commands.PickRaceVariant(ctx, them, sheetID, "fogo") },
+		"PickAncestry":     func() error { return commands.PickAncestry(ctx, them, sheetID, "elfo") },
+		"PickDevotion":     func() error { return commands.PickDevotion(ctx, them, sheetID, "khalmyr") },
+		"PickGrantedPower": func() error { return commands.PickGrantedPower(ctx, them, sheetID, "dom-da-verdade") },
 		"ReceiveTheIncome": func() error { return commands.ReceiveTheIncome(ctx, them, sheetID, "class.cavaleiro.titulo") },
+		"DistributeRaceAttributes": func() error {
+			return commands.DistributeRaceAttributes(ctx, them, sheetID, []string{"strength", "dexterity", "wisdom"})
+		},
 	}
 
 	caller := reflect.TypeOf(app.Caller{})

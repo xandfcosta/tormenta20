@@ -15,9 +15,7 @@ func TestTheGrantedPowersChangeAsASetWithAFact(t *testing.T) {
 	f := newSceneFixture(t)
 	inGesture := playerGestureOf(t, f)
 	set := func(powers ...string) func(context.Context) error {
-		return func(ctx context.Context) error {
-			return sheet.SetGrantedPowers(ctx, f.s.gestureTx.Queries(ctx), f.charID, powers)
-		}
+		return choicesWritten(f.s, f.charID, sheet.ChoiceWrite{GrantedPowers: &powers})
 	}
 	inGesture("escolher dois", set("dom-da-verdade", "coragem-total", "dom-da-verdade"))
 	inGesture("os mesmos de novo", set("dom-da-verdade", "coragem-total"))
@@ -29,7 +27,9 @@ func TestTheGrantedPowersChangeAsASetWithAFact(t *testing.T) {
 	inGesture("tirar todos", set())
 
 	kinds := characterTimelineReplaysToTheStoredSheet(t, f, func(int64, string) {})
-	want := []string{"character-genesis", "granted-powers-set", "granted-powers-set", "granted-powers-set"}
+	// A primeira escrita situa as escolhas da ficha da bancada, que nasceu sem situar; as outras já a acham situada.
+	want := []string{"character-genesis", "granted-powers-set", "level-choices-placed", "granted-powers-set",
+		"granted-powers-set"}
 	if !slices.Equal(kinds, want) {
 		t.Fatalf("a linha do tempo tem\n%v\nwant\n%v", kinds, want)
 	}
@@ -41,12 +41,11 @@ func TestTheSameGrantedPowersAcrossADigitAreNotAFact(t *testing.T) {
 	f := newSceneFixture(t)
 	inGesture := playerGestureOf(t, f)
 	powers := []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"}
-	set := func(ctx context.Context) error {
-		return sheet.SetGrantedPowers(ctx, f.s.gestureTx.Queries(ctx), f.charID, powers)
-	}
+	set := choicesWritten(f.s, f.charID, sheet.ChoiceWrite{GrantedPowers: &powers})
 	inGesture("conceder doze", set)
 	inGesture("os mesmos doze", set)
-	if kinds := timelineKindsOf(t, f); !slices.Equal(kinds, []string{"character-genesis", "granted-powers-set"}) {
+	want := []string{"character-genesis", "granted-powers-set", "level-choices-placed"}
+	if kinds := timelineKindsOf(t, f); !slices.Equal(kinds, want) {
 		t.Fatalf("conceder os mesmos doze virou fato de novo, então a ordem lida não é a da concessão: %v", kinds)
 	}
 }

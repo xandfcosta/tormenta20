@@ -20,36 +20,16 @@ func swapChoice(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) erro
 	if err != nil {
 		return fmt.Errorf("escolha %q não é um número", chi.URLParam(r, "escolha"))
 	}
-	dto, err := s.deps.LoadRebuilt(r.Context(), row)
-	if err != nil {
-		return err
-	}
-	swap, err := sheet.SwapLevelChoice(dto, rowID, chi.URLParam(r, "poder"), pathParam(r, "opcao"))
-	if err != nil {
-		return err
-	}
-	if err := s.plays.ApplyLevelSwap(r.Context(), row, swap); err != nil {
-		return err
-	}
-	return s.plays.SettlePickEffects(r.Context(), dto, swap.Removed, swap.Added)
+	return s.commands.SwapChoice(r.Context(), s.caller(r), row.ID, rowID, chi.URLParam(r, "poder"), pathParam(r, "opcao"))
 }
 
-// freeChoice libera a escolha que impede o atributo de baixar. A perícia continua treinada: o
-// Especialista escolhe entre as treinadas, e não as treina (p73).
+// freeChoice libera a escolha que impede o atributo de baixar (`sheet.Decision.FreeChoice`).
 func freeChoice(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
 	rowID, err := strconv.ParseInt(chi.URLParam(r, "escolha"), 10, 64)
 	if err != nil {
 		return fmt.Errorf("escolha %q não é um número", chi.URLParam(r, "escolha"))
 	}
-	dto, err := s.deps.LoadRebuilt(r.Context(), row)
-	if err != nil {
-		return err
-	}
-	freed, err := sheet.FreeLevelChoice(dto, rowID)
-	if err != nil {
-		return err
-	}
-	return s.plays.ApplyLevelSwap(r.Context(), row, freed)
+	return s.commands.FreeChoice(r.Context(), s.caller(r), row.ID, rowID)
 }
 
 // swapDialogView é o diálogo de trocar uma escolha.

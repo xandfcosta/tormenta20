@@ -57,8 +57,8 @@ func (b Births) Create(
 				return fmt.Errorf("gravar a raça %q: %w", race, err)
 			}
 		}
-		// Os poderes concedidos entram direto, e não pelo SetGrantedPowers: o fato dele começaria a linha do tempo
-		// antes do nascimento, que só se grava como o primeiro.
+		// Os poderes concedidos entram direto, e não pela escrita das escolhas (`sheet.Decision.WriteChoices`): o
+		// fato dela começaria a linha do tempo antes do nascimento, que só se grava como o primeiro.
 		if body.GodPowers != nil {
 			for _, power := range *body.GodPowers {
 				if err := q.AddCharacterGrantedPower(ctx, sqlcgen.AddCharacterGrantedPowerParams{
@@ -96,17 +96,20 @@ func (b Births) Create(
 				return fmt.Errorf("gravar um item da ficha %d: %w", id, err)
 			}
 		}
-		row, err := q.GetCharacter(ctx, id)
-		if err != nil {
-			return fmt.Errorf("reler a ficha %d: %w", id, err)
-		}
 		// A ficha NASCE antes das escolhas de poder: o nascimento é o primeiro fato da linha do tempo, e as
 		// escolhas, que gravam o fato delas e o da situação, vêm depois dele no mesmo gesto.
 		if err := sheet.RecordBirth(ctx, q, id); err != nil {
 			return err
 		}
+		decision, _, err := sheet.DecideOnSheet(ctx, q, b.catalogs, id)
+		if err != nil {
+			return err
+		}
 		classPowers, powerChoices := sheet.MarshalStrings(body.ClassPowers), compactOr(body.PowerChoices, "{}")
-		return saveChoiceBlobs(ctx, q, b.catalogs, row, &classPowers, &powerChoices)
+		if err := decision.WriteChoices(sheet.ChoiceWrite{ClassPowers: &classPowers, PowerChoices: &powerChoices}); err != nil {
+			return err
+		}
+		return sheet.RecordDecision(ctx, q, decision)
 	})
 	if err != nil {
 		return 0, err

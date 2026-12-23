@@ -174,30 +174,6 @@ func (d *Decision) SetProficiencies(categories []string) error {
 	return d.add(ProficienciesSet{Proficiencies: noRepeat})
 }
 
-// SetSheetChoices grava as escolhas em coluna de `choices` que diferem das da ficha refeita.
-func SetSheetChoices(ctx context.Context, q *sqlcgen.Queries, characterID int64, choices SheetChoicesSet) error {
-	state, row, err := characterRowOf(ctx, q, characterID)
-	if err != nil {
-		return err
-	}
-	changed := SheetChoicesSet{
-		OriginChoices:        changedChoice(choices.OriginChoices, row.Originchoices),
-		ClassChoices:         changedChoice(choices.ClassChoices, row.Classchoices),
-		RaceAbilityChoices:   changedChoice(choices.RaceAbilityChoices, row.Raceabilitychoices),
-		RaceAttributeChoices: changedChoice(choices.RaceAttributeChoices, row.Raceattributechoices),
-		SecondaryRaceChoices: changedChoice(choices.SecondaryRaceChoices, row.Secondaryracechoices),
-		God:                  changedChoice(choices.God, row.God.String),
-	}
-	// O deus nulo e o vazio são coisas diferentes na coluna: o vazio pedido sobre o nulo gravado é mudança.
-	if choices.God != nil && !row.God.Valid {
-		changed.God = choices.God
-	}
-	if changed == (SheetChoicesSet{}) {
-		return nil
-	}
-	return recordCharacterFacts(ctx, q, state, changed)
-}
-
 // characterRowOf é a ficha refeita e a linha de `characters` dela, que os campos da ficha comparam.
 func characterRowOf(ctx context.Context, q *sqlcgen.Queries, characterID int64) (*CharacterState, sqlcgen.Character, error) {
 	state, err := sheetRecorder.Load(ctx, q, characterID)
@@ -206,12 +182,4 @@ func characterRowOf(ctx context.Context, q *sqlcgen.Queries, characterID int64) 
 	}
 	row, err := state.character()
 	return state, row, err
-}
-
-// changedChoice é a escolha pedida, quando ela difere da gravada; a ausente ou igual não muda nada.
-func changedChoice(asked *string, stored string) *string {
-	if asked == nil || *asked == stored {
-		return nil
-	}
-	return asked
 }

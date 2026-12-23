@@ -37,12 +37,8 @@ func TestTheSheetFieldsChangeWithAFact(t *testing.T) {
 	inGesture("proficiências", func(ctx context.Context) error {
 		return sheet.SetProficiencies(ctx, q(ctx), f.charID, []string{"escudos"})
 	})
-	inGesture("devoção e origem", func(ctx context.Context) error {
-		return sheet.SetSheetChoices(ctx, q(ctx), f.charID, sheet.SheetChoicesSet{God: &khalmyr, OriginChoices: &origin})
-	})
-	inGesture("a mesma devoção", func(ctx context.Context) error {
-		return sheet.SetSheetChoices(ctx, q(ctx), f.charID, sheet.SheetChoicesSet{God: &khalmyr})
-	})
+	inGesture("devoção e origem", choicesWritten(f.s, f.charID, sheet.ChoiceWrite{God: &khalmyr, OriginChoices: &origin}))
+	inGesture("a mesma devoção", choicesWritten(f.s, f.charID, sheet.ChoiceWrite{God: &khalmyr}))
 	stored := row(context.Background())
 	if stored.Strength != 4 || stored.Tibar != 250 || stored.God.String != "khalmyr" || stored.Originchoices != origin {
 		t.Errorf("a ficha gravada ficou força %d, T$ %v, deus %q, origem %q", stored.Strength, stored.Tibar,
@@ -50,7 +46,9 @@ func TestTheSheetFieldsChangeWithAFact(t *testing.T) {
 	}
 
 	kinds := characterTimelineReplaysToTheStoredSheet(t, f, func(int64, string) {})
-	want := []string{"character-genesis", "attributes-set", "tibar-set", "proficiencies-set", "sheet-choices-set"}
+	// A escrita das escolhas situa as da ficha da bancada, que nasceu sem situar.
+	want := []string{"character-genesis", "attributes-set", "tibar-set", "proficiencies-set", "sheet-choices-set",
+		"level-choices-placed"}
 	if !slices.Equal(kinds, want) {
 		t.Fatalf("a linha do tempo tem\n%v\nwant\n%v", kinds, want)
 	}

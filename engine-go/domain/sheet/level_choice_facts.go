@@ -191,27 +191,6 @@ func (d *Decision) LowerLevel(loss LastLevelLoss) error {
 	return d.add(LevelLowered{RemovedIDs: loss.RemoveIDs, Level: loss.Level - 1})
 }
 
-// ApplyLevelSwap grava a troca planejada pelo `SwapLevelChoice`.
-func ApplyLevelSwap(ctx context.Context, q *sqlcgen.Queries, characterID int64, swap LevelSwap) error {
-	added, err := newLevelRows(ctx, characterID, swap.Add)
-	if err != nil {
-		return err
-	}
-	return recordOnTheCommandSheet(ctx, q, characterID, LevelChoiceSwapped{RemovedIDs: swap.RemoveIDs, Added: added})
-}
-
-// SetPowerChoices grava as escolhas de poder que o `DiffChoiceBlobs` achou mudadas. Nada mudado não é fato.
-func SetPowerChoices(ctx context.Context, q *sqlcgen.Queries, characterID int64, diff LevelChoiceDiff) error {
-	if len(diff.RemoveIDs) == 0 && len(diff.Add) == 0 {
-		return nil
-	}
-	added, err := newLevelRows(ctx, characterID, diff.Add)
-	if err != nil {
-		return err
-	}
-	return recordOnTheCommandSheet(ctx, q, characterID, PowerChoicesSet{RemovedIDs: diff.RemoveIDs, Added: added})
-}
-
 // PlaceLevelChoices acerta as escolhas, dentro da transação de quem chama. Ver `Decision.PlaceLevelChoices`.
 func PlaceLevelChoices(ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, row sqlcgen.Character) error {
 	decision, _, err := DecideOnSheet(ctx, q, cat, row.ID)
@@ -257,23 +236,6 @@ func (d *Decision) PlaceLevelChoices() error {
 		return nil
 	}
 	return d.add(fact)
-}
-
-// newLevelRows dá às escolhas novas os ids que elas ganham, em sequência.
-func newLevelRows(ctx context.Context, characterID int64, choices []LevelChoiceDTO) ([]LevelChoiceRow, error) {
-	if len(choices) == 0 {
-		return nil, nil
-	}
-	next, err := nextSheetID(ctx, "character_level_choices", fmt.Sprintf("gravar escolhas de nível na ficha %d", characterID))
-	if err != nil {
-		return nil, err
-	}
-	rows := make([]LevelChoiceRow, len(choices))
-	for i, choice := range choices {
-		rows[i] = LevelChoiceRow{ID: next + int64(i), Level: choice.Level, Kind: choice.Kind, Ref: choice.Ref,
-			Pick: choice.Pick, Estimated: choice.Estimated}
-	}
-	return rows, nil
 }
 
 // lastClassRows são as `n` últimas linhas da classe: a de nível mais alto primeiro, a sem nível antes de todas, e

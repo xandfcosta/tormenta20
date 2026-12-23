@@ -1,7 +1,6 @@
 package sheet
 
 import (
-	"context"
 	"fmt"
 
 	"t20engine/domain/engine"
@@ -62,14 +61,6 @@ func (CustomExpertiseRemoved) FactKind() string { return "custom-expertise-remov
 
 func (f CustomExpertiseRemoved) rowChanges(int64) []db.RowChange {
 	return []db.RowChange{db.DeleteRow("character_expertises", map[string]any{"id": f.ExpertiseID})}
-}
-
-// ToggleExpertiseTraining liga ou desliga o treino da perícia `name`, a partir do que está gravado, dentro da
-// transação de quem chama. Ver `Decision.ToggleExpertiseTraining`.
-//
-//	err := sheet.ToggleExpertiseTraining(ctx, q, characterID, "Iniciativa")
-func ToggleExpertiseTraining(ctx context.Context, q *sqlcgen.Queries, characterID int64, name string) error {
-	return decideAndRecord(ctx, q, characterID, func(d *Decision) error { return d.ToggleExpertiseTraining(name) })
 }
 
 // ToggleExpertiseTraining liga ou desliga o treino da perícia `name`, a partir da ficha refeita. Recebe a PERÍCIA e

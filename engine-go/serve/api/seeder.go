@@ -2,7 +2,6 @@ package api
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"slices"
 
@@ -171,15 +170,19 @@ func (sd Seeder) ToggleOversizedWeapon(ctx context.Context, itemID int64) error 
 	return sd.commands.ToggleOversizedWeapon(ctx, owner, characterID, itemID)
 }
 
-// ChooseRaceVariants grava a variante das habilidades de raça — a origem elemental do golem (p27) —, pelo caso
-// de uso das escolhas da ficha.
+// ChooseRaceVariants grava a variante das habilidades de raça — a origem elemental do golem (p27) —, uma por vez,
+// pelo comando das escolhas da ficha.
 func (sd Seeder) ChooseRaceVariants(ctx context.Context, id int64, variants []string) error {
-	raw, err := json.Marshal(variants)
+	owner, err := sd.ownerOf(ctx, id)
 	if err != nil {
 		return err
 	}
-	written := string(raw)
-	return sd.plays.SaveChoices(ctx, id, character.ChoiceWrite{RaceAbilityChoices: &written})
+	for _, variant := range variants {
+		if err := sd.commands.PickRaceVariant(ctx, owner, id, variant); err != nil {
+			return fmt.Errorf("escolher a variante %q da ficha %d: %w", variant, id, err)
+		}
+	}
+	return nil
 }
 
 // ChooseItemGod grava o deus do símbolo sagrado, pelo comando da folha do item.
