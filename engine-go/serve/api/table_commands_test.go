@@ -408,11 +408,10 @@ func TestWoundingARowGoesThroughTheSheet(t *testing.T) {
 		t.Errorf("a FICHA ficou com %d PV; %d-5 = %d — o dano não chegou nela",
 			sheet.HpCurrent, before.HpCurrent, wanted)
 	}
-	// E a linha espelha, senão a fila mostraria o número velho ao lado da ficha
-	// certa.
-	for _, e := range stateOf(t, f.s.tableHost().Sessions(), f.sessionID).Initiative {
+	// E a fila mostra o mesmo número, ao lado da ficha certa.
+	for _, e := range drawnQueueOf(t, f.s.tableHost().Sessions(), f.sessionID) {
 		if e.ID == entryID && (e.HpCurrent == nil || *e.HpCurrent != wanted) {
-			t.Errorf("a linha não espelhou a ficha: %v", e.HpCurrent)
+			t.Errorf("a fila não mostra o PV da ficha: %v", e.HpCurrent)
 		}
 	}
 }
@@ -773,7 +772,7 @@ func TestEditingFixesInitiativeAndHpAtOnce(t *testing.T) {
 		t.Fatalf("editar deu %d: %s", rec.Code, signalsLine(rec.Body.String()))
 	}
 
-	order := stateOf(t, f.s.tableHost().Sessions(), f.sessionID).Initiative
+	order := drawnQueueOf(t, f.s.tableHost().Sessions(), f.sessionID)
 	if len(order) != 1 || order[0].ID != entryID {
 		t.Fatalf("a linha não sobreviveu à edição: %+v", order)
 	}
@@ -783,8 +782,7 @@ func TestEditingFixesInitiativeAndHpAtOnce(t *testing.T) {
 	if order[0].HpCurrent == nil || *order[0].HpCurrent != 7 {
 		t.Errorf("o PV da linha ficou %v", order[0].HpCurrent)
 	}
-	// E o PV passou pela FICHA, como o ferir/curar: a linha espelha, ela não é
-	// a autoridade.
+	// E o PV passou pela FICHA, como o ferir/curar: é nela que ele mora.
 	sheet := poolsOf(t, f.s, f.charID)
 	if sheet.HpCurrent != 7 {
 		t.Errorf("a FICHA ficou com %d PV — a edição não chegou nela", sheet.HpCurrent)

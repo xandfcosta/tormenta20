@@ -111,8 +111,7 @@ func stanceActivation(powerID string) *book.Activation {
 // não tem `grantedAtLevel` — é poder de bárbaro ELETIVO, de vaga —, e o bárbaro
 // que não a escolheu entrava em fúria com a reserva de PV dela.
 //
-// Mesma pergunta e mesma forma do bônus cumulativo, três arquivos ao lado
-// (`cumulative.go`): sem a posse, todo bárbaro acumularia.
+// Mesma pergunta e mesma forma do bônus cumulativo (`Decision.RaiseCumulatives`): sem a posse, todo bárbaro acumularia.
 func applyStanceGrants(d *Decision, dto CharacterDTO, powerID string) error {
 	for _, spec := range book.FlagGrants(powerID) {
 		if spec.Grant.Kind != book.GrantTempHP || !OwnsActivation(dto, spec) {

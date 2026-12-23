@@ -2,8 +2,6 @@ package session
 
 import (
 	"context"
-	"database/sql"
-	"errors"
 	"fmt"
 	"slices"
 
@@ -19,52 +17,45 @@ import (
 // o impulso saía de graça com o poço em zero. Paga na proposta, a postura que não couber
 // é recusada na hora dela, e a resposta do mestre nunca falha por um gesto posterior.
 
-// ProposeAttack guarda o ataque rolado, e a ação e o impulso saem na mesma transação.
+// ProposeAttack guarda o ataque rolado, e a ação e o impulso saem no mesmo commit.
 // Ninguém perde PV aqui.
 func (st *Store) ProposeAttack(ctx context.Context, sessionID int64, attack live.PendingAttack) (*live.SessionRuntimeState, error) {
-	var moved *int64
-	clone, err := st.recordWithTheSheet(ctx, sessionID, events.AttackRolled{SessionID: sessionID},
-		func(inGesture context.Context, s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+	return st.decideWithSheets(ctx, sessionID, events.AttackRolled{SessionID: sessionID},
+		func(s *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
 			d := draftOf(s)
 			if err := d.take(live.ProposeAttack(d.draft, attack)); err != nil {
 				return nil, err
 			}
-			paid, err := st.paysForTheProposal(inGesture, d, attack)
+			paid, err := paysForTheProposal(ctx, d, sheets, attack)
 			if err != nil {
 				return nil, err
 			}
 			if err := d.take(live.PayForAttack(d.draft, paid)); err != nil {
 				return nil, err
 			}
-			moved = paid.CharacterID
-			return d.facts, st.stampTheSheet(inGesture, moved)
+			touchesTheAttacker(sheets, paid.CharacterID)
+			return d.facts, nil
 		})
-	if err != nil {
-		return nil, err
-	}
-	st.wakeTheSheet(ctx, moved)
-	return clone, nil
 }
 
-// RerollAttack troca o dado da proposta pelo do "rolar de novo" (p226), e o PM dele sai na
-// mesma transação. Trocados em dois passos, dois toques com PM para um só listariam dois.
+// RerollAttack troca o dado da proposta pelo do "rolar de novo" (p226), e o PM dele sai no mesmo commit. Trocados em
+// dois passos, dois toques com PM para um só listariam dois.
 func (st *Store) RerollAttack(ctx context.Context, sessionID int64, attack live.PendingAttack) (*live.SessionRuntimeState, error) {
-	var moved *int64
-	clone, err := st.recordWithTheSheet(ctx, sessionID, events.AttackRolled{SessionID: sessionID},
-		func(inGesture context.Context, s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+	return st.decideWithSheets(ctx, sessionID, events.AttackRolled{SessionID: sessionID},
+		func(s *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
 			d := draftOf(s)
 			if err := d.take(live.ReplaceAttackRoll(d.draft, attack)); err != nil {
 				return nil, err
 			}
-			moved = attackerCharacterOf(d.draft)
+			attacker := attackerCharacterOf(d.draft)
 			// O RECIBO É O DA MESA, e a proposta de antes desta regra não tem nenhum: o PM deste rolar de novo
 			// abre um.
-			paid := live.AttackPaid{CharacterID: moved}
+			paid := live.AttackPaid{CharacterID: attacker}
 			if open := s.PendingAttack.Paid; open != nil {
 				paid = *open
 			}
 			reroll := attack.Rerolls[len(attack.Rerolls)-1]
-			spent, err := st.spendsOnTheAttack(inGesture, d, &paid, attack.AttackerEntryID, reroll.PM)
+			spent, err := spendsOnTheAttack(ctx, sheets, &paid, reroll.PM)
 			if err != nil {
 				return nil, err
 			}
@@ -73,18 +64,16 @@ func (st *Store) RerollAttack(ctx context.Context, sessionID int64, attack live.
 					return nil, err
 				}
 			}
-			return d.facts, st.stampTheSheet(inGesture, moved)
+			touchesTheAttacker(sheets, attacker)
+			return d.facts, nil
 		})
-	if err != nil {
-		return nil, err
-	}
-	st.wakeTheSheet(ctx, moved)
-	return clone, nil
 }
 
 // paysForTheProposal cobra a ação, de quem ataca SE ele está na vez, e o PM do impulso, decidindo na cópia do
 // gesto, e devolve o recibo do que saiu.
-func (st *Store) paysForTheProposal(ctx context.Context, d *draftDecisions, attack live.PendingAttack) (live.AttackPaid, error) {
+func paysForTheProposal(
+	ctx context.Context, d *draftDecisions, sheets live.GestureSheets, attack live.PendingAttack,
+) (live.AttackPaid, error) {
 	s := d.draft
 	paid := live.AttackPaid{CharacterID: attackerCharacterOf(s), Round: s.Round}
 	if s.Scene != nil {
@@ -112,26 +101,25 @@ func (st *Store) paysForTheProposal(ctx context.Context, d *draftDecisions, atta
 		paid.Movement = before.MovementLeft && !after.MovementLeft
 		paid.ExtraMovement = before.ExtraMovementLeft && !after.ExtraMovementLeft
 	}
-	if _, err := st.spendsOnTheAttack(ctx, d, &paid, attack.AttackerEntryID, attack.BoostPM); err != nil {
+	if _, err := spendsOnTheAttack(ctx, sheets, &paid, attack.BoostPM); err != nil {
 		return paid, err
 	}
-	return paid, st.losesTheBoostHitPoints(ctx, d, &paid, attack)
+	return paid, losesTheBoostHitPoints(ctx, sheets, &paid, attack.BoostHitPoints)
 }
 
 // losesTheBoostHitPoints tira de quem ataca o PV que o gasto cobra — o 1d8 da Tumular, "você perde 1d8
 // pontos de vida" (p336) —, pela ordem de toda perda: os temporários saem primeiro (p106), e quem chega a 0
 // cai (p236). O recibo de onde cada ponto saiu fica na proposta, para o cancelamento devolver.
-func (st *Store) losesTheBoostHitPoints(ctx context.Context, d *draftDecisions, paid *live.AttackPaid, attack live.PendingAttack) error {
-	if attack.BoostHitPoints <= 0 || paid.CharacterID == nil {
+func losesTheBoostHitPoints(ctx context.Context, sheets live.GestureSheets, paid *live.AttackPaid, hitPoints int) error {
+	if hitPoints <= 0 || paid.CharacterID == nil {
 		return nil
 	}
-	hp, mp, receipt, err := st.sheet.LoseHitPointsKeepingReceipt(ctx, *paid.CharacterID, attack.BoostHitPoints)
+	receipt, err := sheets.LoseHitPoints(ctx, *paid.CharacterID, hitPoints)
 	if err != nil {
 		return fmt.Errorf("tirar o PV do gasto do golpe: %w", err)
 	}
 	paid.HitPoints = receipt
-	entry := attack.AttackerEntryID
-	return d.take(FlooredVitals(d.draft, entry, hp, mp))
+	return nil
 }
 
 // takesTheEnchantBoostOfTheRound confere e conta o gasto de 2 PM do encanto: "uma vez por rodada" (p335-336),
@@ -163,112 +151,112 @@ func chargeStrike(d *draftDecisions, attack live.PendingAttack) error {
 	return nil
 }
 
-// spendsOnTheAttack cobra PM de quem ataca, espelha na fila e guarda o recibo em `paid`, e diz se cobrou. Ele
-// confere sob a trava: o poço tem piso em zero, e sem isto o gasto que a ficha deixou de poder pagar sairia de
-// graça.
-func (st *Store) spendsOnTheAttack(ctx context.Context, d *draftDecisions, paid *live.AttackPaid, entry string, pm int) (bool, error) {
+// spendsOnTheAttack cobra PM de quem ataca, guarda o recibo em `paid` e diz se cobrou. Ele confere o PM na ficha do
+// gesto: o poço tem piso em zero, e sem isto o gasto que ela deixou de poder pagar sairia de graça.
+func spendsOnTheAttack(ctx context.Context, sheets live.GestureSheets, paid *live.AttackPaid, pm int) (bool, error) {
 	if pm <= 0 || paid.CharacterID == nil {
 		return false, nil
 	}
 	characterID := *paid.CharacterID
-	pools, err := st.sheet.PoolsOf(ctx, []int64{characterID})
+	pool, err := sheets.PoolOf(ctx, characterID)
 	if err != nil {
 		return false, fmt.Errorf("ler o PM de quem ataca: %w", err)
 	}
-	if available := pools[characterID].ManaAvailable(); int64(pm) > available {
+	if available := pool.ManaAvailable(); int64(pm) > available {
 		return false, fmt.Errorf("o golpe pede %d PM, e sobram %d", pm, available)
 	}
-	hp, mp, receipt, err := st.sheet.SpendManaKeepingReceipt(ctx, characterID, pm)
+	receipt, err := sheets.SpendMana(ctx, characterID, pm)
 	if err != nil {
 		return false, fmt.Errorf("cobrar o PM do golpe: %w", err)
 	}
 	// O recibo pode ter vindo da mesa: o `append` não escreve no vetor dela.
 	paid.Mana = append(slices.Clone(paid.Mana), receipt)
-	return true, d.take(FlooredVitals(d.draft, entry, hp, mp))
+	return true, nil
 }
 
-// CancelAttack descarta o provisório sem ferir ninguém, e o que ele pagou volta.
+// CancelAttack descarta o provisório sem ferir ninguém, e o que ele pagou volta. O golpe que sai da mesa sem resposta
+// não aconteceu: a ação, o PM, o PV e a dose voltam. O ataque encerrado (o erro, a manobra decidida) já aconteceu, e
+// fechar a leitura dele não devolve nada.
 func (st *Store) CancelAttack(ctx context.Context, sessionID int64, who live.Attacker) (*live.SessionRuntimeState, error) {
-	var moved *int64
-	clone, err := st.recordWithTheSheet(ctx, sessionID, events.AttackSettled{SessionID: sessionID},
-		func(inGesture context.Context, s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+	return st.decideWithSheets(ctx, sessionID, events.AttackSettled{SessionID: sessionID},
+		func(s *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
 			d := draftOf(s)
 			if err := d.take(live.CancelAttack(d.draft, who)); err != nil {
 				return nil, err
 			}
-			var err error
-			if moved, err = st.givesTheProposalBack(inGesture, d, s.PendingAttack); err != nil {
+			open := s.PendingAttack
+			if open.Settled() {
+				return d.facts, nil
+			}
+			if err := d.take(live.GiveTheTurnBack(d.draft, *open)); err != nil {
 				return nil, err
 			}
-			return d.facts, nil
+			if err := d.take(live.GiveOncePerRoundBack(d.draft, open.AttackerEntryID, open.BoostPowerID)); err != nil {
+				return nil, err
+			}
+			return d.facts, givesTheSheetBack(ctx, s, sheets)
 		})
-	if err != nil {
-		return nil, err
-	}
-	st.wakeTheSheet(ctx, moved)
-	return clone, nil
 }
 
-// givesTheProposalBack desfaz o que a proposta pagou, decidindo na cópia do gesto, e devolve a ficha que mudou. O
-// golpe que sai da mesa sem resposta não aconteceu: a ação, o PM e a dose voltam. O ataque encerrado (o erro, a
-// manobra decidida) já aconteceu, e fechar a leitura dele não devolve nada.
-func (st *Store) givesTheProposalBack(ctx context.Context, d *draftDecisions, open *live.PendingAttack) (*int64, error) {
+// givesTheSheetBack desfaz o que o golpe em aberto pagou NA FICHA: a dose, o PM e o PV, cada um pelo recibo — o que
+// saiu da poça temporária volta para ela, e não ao poço, onde viraria ponto que não expira. A FICHA APAGADA não tem
+// para onde receber, e isso não prende o golpe na mesa.
+func givesTheSheetBack(ctx context.Context, s *live.SessionRuntimeState, sheets live.GestureSheets) error {
+	open := s.PendingAttack
 	if open == nil || open.Settled() {
-		return nil, nil
+		return nil
 	}
-	if err := d.take(live.GiveTheTurnBack(d.draft, *open)); err != nil {
-		return nil, err
+	who := attackerCharacterOf(s)
+	if open.Paid != nil && open.Paid.CharacterID != nil {
+		who = open.Paid.CharacterID
 	}
-	if err := d.take(live.GiveOncePerRoundBack(d.draft, open.AttackerEntryID, open.BoostPowerID)); err != nil {
-		return nil, err
+	if who == nil {
+		return nil
 	}
-	moved, back, err := st.givesTheSheetBack(ctx, open)
-	if err != nil || back == nil || live.FindEntryIndex(d.draft, open.AttackerEntryID) < 0 {
-		return moved, err
+	if gone, err := sheets.IsGone(ctx, *who); err != nil || gone {
+		return err
 	}
-	return moved, d.take(FlooredVitals(d.draft, open.AttackerEntryID, back.hp, back.mp))
-}
-
-// returnedVitals são o PV e o PM como a ficha os deixou depois de receber de volta, para a fila espelhar.
-type returnedVitals struct{ hp, mp *int64 }
-
-// givesTheSheetBack desfaz o que a proposta pagou NA FICHA: a dose, o PM e o PV, cada um pelo recibo — o que
-// saiu da poça temporária volta para ela, e não ao poço, onde viraria ponto que não expira. Devolve a ficha que
-// mudou e os vitais como ela os deixou, nil quando ela não recebeu nada. O recomeço do combate só quer esta
-// metade: a sessão dele recomeça inteira, e o que a devolução diria à fila sairia junto com a fila.
-func (st *Store) givesTheSheetBack(ctx context.Context, open *live.PendingAttack) (*int64, *returnedVitals, error) {
-	if open == nil || open.Settled() {
-		return nil, nil, nil
+	if dose := open.Dose; dose != nil && dose.Spent {
+		if err := sheets.ReturnDose(ctx, *who, dose.ItemID, dose.CatalogID); err != nil {
+			return fmt.Errorf("devolver a dose do golpe cancelado: %w", err)
+		}
 	}
-	if err := st.returnsTheDose(ctx, open.Dose); err != nil {
-		return nil, nil, err
-	}
+	touchesTheAttacker(sheets, who)
 	if open.Paid == nil {
-		return nil, nil, nil
+		return nil
 	}
-	var back *returnedVitals
-	if who := open.Paid.CharacterID; who != nil {
-		for _, receipt := range open.Paid.Mana {
-			hp, mp, err := st.sheet.GiveManaBack(ctx, *who, receipt)
-			// A FICHA APAGADA não tem para onde receber, e isso não pode prender o golpe na mesa.
-			if errors.Is(err, sql.ErrNoRows) {
-				break
-			}
-			if err != nil {
-				return nil, nil, fmt.Errorf("devolver o PM do golpe cancelado: %w", err)
-			}
-			back = &returnedVitals{hp, mp}
-		}
-		if len(open.Paid.HitPoints) > 0 {
-			hp, mp, err := st.sheet.GiveHitPointsBack(ctx, *who, open.Paid.HitPoints)
-			switch {
-			case errors.Is(err, sql.ErrNoRows):
-			case err != nil:
-				return nil, nil, fmt.Errorf("devolver o PV do golpe cancelado: %w", err)
-			default:
-				back = &returnedVitals{hp, mp}
-			}
+	for _, receipt := range open.Paid.Mana {
+		if err := sheets.GiveManaBack(ctx, *who, receipt); err != nil {
+			return fmt.Errorf("devolver o PM do golpe cancelado: %w", err)
 		}
 	}
-	return open.Paid.CharacterID, back, st.stampTheSheet(ctx, open.Paid.CharacterID)
+	if len(open.Paid.HitPoints) == 0 {
+		return nil
+	}
+	if err := sheets.GiveHitPointsBack(ctx, *who, open.Paid.HitPoints); err != nil {
+		return fmt.Errorf("devolver o PV do golpe cancelado: %w", err)
+	}
+	return nil
+}
+
+// attackerCharacterOf é a ficha de quem propôs o golpe em aberto, pela linha da fila, ou nil.
+func attackerCharacterOf(s *live.SessionRuntimeState) *int64 {
+	return characterBehind(s, s.PendingAttack.AttackerEntryID)
+}
+
+// characterBehind é a ficha atrás da linha da fila, ou nil: o NPC, e a linha que não está mais nela.
+func characterBehind(s *live.SessionRuntimeState, entryID string) *int64 {
+	at := live.FindEntryIndex(s, entryID)
+	if at < 0 {
+		return nil
+	}
+	return s.Initiative[at].CharacterID
+}
+
+// touchesTheAttacker manda redesenhar a ficha de quem ataca: a proposta muda o que as Ações dela mostram, mesmo a que
+// não custou nada a ela.
+func touchesTheAttacker(sheets live.GestureSheets, characterID *int64) {
+	if characterID != nil {
+		sheets.Touch(*characterID)
+	}
 }

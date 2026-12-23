@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"t20engine/domain/engine"
+	"t20engine/domain/live"
 )
 
 // AS POÇAS TEMPORÁRIAS MUDAM COM FATO, e a que esvaziou volta como era. O PV temporário paga a perda primeiro
@@ -26,24 +27,29 @@ func TestTheTempPoolsChangeWithAFactAndTheEmptiedOneComesBackAsItWas(t *testing.
 	if err != nil || len(effects) != 2 {
 		t.Fatalf("as duas poças da montagem: %v, %v", effects, err)
 	}
-	vitals := sheetPortOf(f.s)
 	inGesture := playerGestureOf(t, f)
+	onSheets := func(what string, decide func(context.Context, live.GestureSheets) error) {
+		t.Helper()
+		sheets := sheetPortOf(f.s).OpenSheets()
+		if err := decide(t.Context(), sheets); err != nil {
+			t.Fatalf("%s: %v", what, err)
+		}
+		inGesture(what, sheets.Record)
+	}
 	var hpReceipt, mpReceipt json.RawMessage
-	inGesture("perder 8 PV", func(ctx context.Context) (err error) {
-		_, _, hpReceipt, err = vitals.LoseHitPointsKeepingReceipt(ctx, f.charID, 8)
+	onSheets("perder 8 PV", func(ctx context.Context, sheets live.GestureSheets) (err error) {
+		hpReceipt, err = sheets.LoseHitPoints(ctx, f.charID, 8)
 		return err
 	})
-	inGesture("devolver os PV", func(ctx context.Context) error {
-		_, _, err := vitals.GiveHitPointsBack(ctx, f.charID, hpReceipt)
+	onSheets("devolver os PV", func(ctx context.Context, sheets live.GestureSheets) error {
+		return sheets.GiveHitPointsBack(ctx, f.charID, hpReceipt)
+	})
+	onSheets("gastar 2 PM", func(ctx context.Context, sheets live.GestureSheets) (err error) {
+		mpReceipt, err = sheets.SpendMana(ctx, f.charID, 2)
 		return err
 	})
-	inGesture("gastar 2 PM", func(ctx context.Context) (err error) {
-		_, _, mpReceipt, err = vitals.SpendManaKeepingReceipt(ctx, f.charID, 2)
-		return err
-	})
-	inGesture("devolver os PM", func(ctx context.Context) error {
-		_, _, err := vitals.GiveManaBack(ctx, f.charID, mpReceipt)
-		return err
+	onSheets("devolver os PM", func(ctx context.Context, sheets live.GestureSheets) error {
+		return sheets.GiveManaBack(ctx, f.charID, mpReceipt)
 	})
 
 	back, err := f.s.fixtureWrites().ListActiveEffectsByCharacter(t.Context(), f.charID)
@@ -55,7 +61,7 @@ func TestTheTempPoolsChangeWithAFactAndTheEmptiedOneComesBackAsItWas(t *testing.
 	}
 
 	kinds := characterTimelineReplaysToTheStoredSheet(t, f, func(int64, string) {})
-	want := []string{"character-genesis", "effect-applied", "effect-applied", "damage-set", "temp-pools-drained",
+	want := []string{"character-genesis", "effect-applied", "effect-applied", "temp-pools-drained", "damage-set",
 		"temp-pool-restored", "damage-set", "temp-pools-drained", "temp-pool-restored"}
 	if !slices.Equal(kinds, want) {
 		t.Fatalf("a linha do tempo tem\n%v\nwant\n%v", kinds, want)

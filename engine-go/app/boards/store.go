@@ -273,10 +273,8 @@ func (bs *Store) AddToken(ctx context.Context, sessionID int64, boardID string, 
 // DamageObject tira PV de uma peça de cenário (p239).
 //
 // Ela existe porque o dano de um ataque a OBJETO não tem para onde ir no regime:
-// o `DeltaVitals` escreve na LINHA da fila, e um objeto não tem linha. Quem
-// escolhe entre as duas é a CENA, acima dos dois stores — cada um tem trava
-// própria, e um chamando o outro de dentro da sua é como se escreve um abraço
-// mortal (ver o comentário do `bus` acima).
+// a pancada muda a ficha ou a LINHA da fila, e um objeto não tem nenhuma das duas. Quem
+// a chama é o ✓ do golpe (`Gestures.ConfirmAttack`).
 func (bs *Store) DamageObject(
 	ctx context.Context, sessionID int64, boardID, tokenID string, amount int,
 ) (*board.BoardState, error) {

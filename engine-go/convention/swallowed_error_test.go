@@ -14,10 +14,10 @@ import (
 //
 // O `app/` é onde um gesto decide o que acontece, e ali um erro descartado não
 // é uma linha de log a menos — é o gesto acontecendo pela metade sem ninguém
-// saber. Medido na ALE-372: o fim de uma habilidade sustentada não paga
+// saber. Medido: o fim de uma habilidade sustentada não paga
 // escrevia na ficha com
 //
-//	_ = st.turnEffects.EndSustained(context.Background(), …)
+//	_ = effects.EndSustained(context.Background(), …)
 //
 // e esse `_ =` estava escondendo um `database is locked (5) (SQLITE_BUSY)`. O
 // efeito continuava ligado na ficha, a tela dizia que a sustentada tinha

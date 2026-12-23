@@ -14,7 +14,7 @@ func TestARollAcrossSessionsLeavesNothingWhenOneRefuses(t *testing.T) {
 	_, database, _, sessionID, ownerID := journaledStore(t)
 	sheet := &turnSheetDouble{}
 	gestureTx := journal.NewGestureTx(database)
-	store := NewStore(NewSnapshots(gestureTx), gestureTx, func() string { return "id" }, sheet, sheet, &events.Bus{})
+	store := NewStore(NewSnapshots(gestureTx), gestureTx, func() string { return "id" }, sheet, &events.Bus{})
 	ctx := journal.WithActor(t.Context(), ownerID)
 
 	missing := sessionID + 999

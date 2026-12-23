@@ -11,7 +11,7 @@
 //
 // O que a cena, o dia e a noite fazem com a ficha são passos da decisão dela
 // (`domain/sheet/rest_decisions.go`). O que este pacote faz é autorizar,
-// escolher as fichas, gravá-las num commit e espelhar os vitais na fila.
+// escolher as fichas e gravá-las num commit.
 package rest
 
 import (

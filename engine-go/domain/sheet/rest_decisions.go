@@ -55,28 +55,28 @@ func (d *Decision) clearScenePlay(catalogs *engine.Catalogs) error {
 	return d.DropStances()
 }
 
-// NightRest decide a recuperação de uma noite (p106) e devolve os vitais em que a ficha fica, para a fila espelhar.
+// NightRest decide a recuperação de uma noite (p106).
 //
 // Decidido DEPOIS do fim do dia, sobre a ficha como ele a deixou: o efeito que acabou pode ter mudado o máximo, e é o
 // máximo de agora que apara o ganho.
 //
-//	vitals, err := decision.NightRest("confortavel")
-func (d *Decision) NightRest(condition string) (RestedVitals, error) {
+//	err := decision.NightRest("confortavel")
+func (d *Decision) NightRest(condition string) error {
 	dto, err := d.Sheet()
 	if err != nil {
-		return RestedVitals{}, err
+		return err
 	}
 	traits, err := restTraitsOf(dto)
 	if err != nil {
-		return RestedVitals{}, err
+		return err
 	}
-	pools, err := d.ApplyToPools(&dto, func(pools Pools) (Pools, error) {
+	_, err = d.ApplyToPools(&dto, func(pools Pools) (Pools, error) {
 		after := AfterNightRest(dto.Level, condition, traits,
 			RestedVitals{HpCurrent: pools.HpCurrent, MpCurrent: pools.MpCurrent}, pools.HpMax, pools.MpMax)
 		pools.HpCurrent, pools.MpCurrent = after.HpCurrent, after.MpCurrent
 		return pools, nil
 	})
-	return RestedVitals{HpCurrent: pools.HpCurrent, MpCurrent: pools.MpCurrent}, err
+	return err
 }
 
 // restTraitsOf são as características de descanso da ficha — Estoico, Rato das Ruas, golem… (p106) —, lidas das flags

@@ -1,11 +1,9 @@
 package sheet
 
 import (
-	"context"
 	"fmt"
 	"slices"
 
-	"t20engine/domain/engine"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -55,35 +53,43 @@ func receiptOf(target string, effects []sqlcgen.ListActiveEffectsByCharacterRow,
 
 // GiveManaBack desfaz o gasto do recibo: o poço recebe o que pagou, e cada poça o dela.
 //
-//	pools, err := sheet.GiveManaBack(ctx, q, catalogs, row, receipt)
-func GiveManaBack(
-	ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, row sqlcgen.Character, receipt PoolReceipt,
-) (Pools, error) {
-	effects, err := activeEffectsOf(ctx, q, row.ID)
-	if err != nil {
-		return Pools{}, fmt.Errorf("ler as poças de PM da ficha %d: %w", row.ID, err)
-	}
+//	err := d.GiveManaBack(receipt)
+func (d *Decision) GiveManaBack(receipt PoolReceipt) error {
+	return d.giveBack(TempMpTarget, receipt, func(pools *Pools) { pools.MpCurrent += int64(receipt.FromPool) })
+}
+
+// GiveHitPointsBack desfaz a perda do recibo: o PV recebe o que pagou, e cada poça temporária o dela.
+func (d *Decision) GiveHitPointsBack(receipt PoolReceipt) error {
+	return d.giveBack(TempHpTarget, receipt, func(pools *Pools) { pools.HpCurrent += int64(receipt.FromPool) })
+}
+
+// giveBack devolve às poças do vital `target` o que o recibo diz, e ao poço o que saiu dele.
+func (d *Decision) giveBack(target string, receipt PoolReceipt, toPool func(*Pools)) error {
 	for _, drained := range receipt.Temp {
-		if err := restoreTempPool(ctx, q, TempMpTarget, row.ID, effects, drained); err != nil {
-			return Pools{}, err
+		if err := d.restoreTempPool(target, drained); err != nil {
+			return err
 		}
 	}
-	pools, err := ApplyToPools(ctx, q, cat, row, func(pools Pools) (Pools, error) {
-		pools.MpCurrent += int64(receipt.FromPool)
-		return pools, nil
-	})
+	dto, err := d.Sheet()
 	if err != nil {
-		return pools, fmt.Errorf("devolver %d PM à ficha %d: %w", receipt.FromPool, row.ID, err)
+		return err
 	}
-	return pools, nil
+	if _, err := d.ApplyToPools(&dto, func(pools Pools) (Pools, error) {
+		toPool(&pools)
+		return pools, nil
+	}); err != nil {
+		return fmt.Errorf("devolver %d à ficha %d: %w", receipt.FromPool, dto.ID, err)
+	}
+	return nil
 }
 
 // restoreTempPool soma de volta à poça do vital `target` que ainda existe, e recria a que foi
 // apagada. A linha que perdeu o modificador recebe o dele de volta, sem perder os outros.
-func restoreTempPool(
-	ctx context.Context, q *sqlcgen.Queries, target string, characterID int64,
-	effects []sqlcgen.ListActiveEffectsByCharacterRow, drained DrainedPool,
-) error {
+func (d *Decision) restoreTempPool(target string, drained DrainedPool) error {
+	effects, err := d.sheet.ActiveEffects()
+	if err != nil {
+		return fmt.Errorf("ler as poças da ficha %d: %w", d.sheet.ID, err)
+	}
 	at := slices.IndexFunc(effects, func(e sqlcgen.ListActiveEffectsByCharacterRow) bool {
 		return e.Catalogid == drained.CatalogID && e.Scope == drained.Scope
 	})
@@ -122,57 +128,27 @@ func restoreTempPool(
 		return fmt.Errorf("o recibo da poça %s (%s) não diz o id que ela tinha, e ela não tem onde voltar",
 			drained.CatalogID, drained.Scope)
 	}
-	return recordOnTheCommandSheet(ctx, q, characterID, TempPoolRestored{Pool: pool})
+	return d.add(TempPoolRestored{Pool: pool})
 }
 
 // LoseHitPointsKeepingReceipt tira `amount` de PV pela ordem do livro — os temporários primeiro, o maior
 // antes (p106) — e devolve o recibo de onde cada ponto saiu, para quem pode ter de desfazer a perda (o PV
 // do gasto da Tumular, que o cancelamento do golpe devolve). Quem chega a 0 cai pelo funil (p236).
 //
-//	pools, receipt, err := sheet.LoseHitPointsKeepingReceipt(ctx, q, catalogs, row, 5)
-func LoseHitPointsKeepingReceipt(
-	ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, row sqlcgen.Character, amount int,
-) (Pools, PoolReceipt, error) {
-	effects, err := activeEffectsOf(ctx, q, row.ID)
+//	receipt, err := d.LoseHitPointsKeepingReceipt(&dto, 5)
+func (d *Decision) LoseHitPointsKeepingReceipt(dto *CharacterDTO, amount int) (PoolReceipt, error) {
+	effects, err := d.sheet.ActiveEffects()
 	if err != nil {
-		return Pools{}, PoolReceipt{}, fmt.Errorf("ler as poças de PV da ficha %d: %w", row.ID, err)
+		return PoolReceipt{}, fmt.Errorf("ler as poças de PV da ficha %d: %w", dto.ID, err)
 	}
-	var plan DamagePlan
 	var receipt PoolReceipt
-	pools, err := ApplyToPools(ctx, q, cat, row, func(pools Pools) (Pools, error) {
-		if amount <= 0 {
-			return pools, nil
-		}
-		plan = PlanDamage(ParseTempHpPools(effects), int(pools.HpCurrent), amount)
+	if _, err := d.ApplyToPools(dto, func(pools Pools) (Pools, error) {
+		plan, err := d.DrainTempHpAndHit(pools.HpCurrent, amount)
 		receipt = receiptOf(TempHpTarget, effects, plan.Drained, int(pools.HpCurrent)-plan.HpCurrent)
 		pools.HpCurrent = int64(plan.HpCurrent)
-		return pools, nil
-	})
-	if err != nil {
-		return pools, receipt, fmt.Errorf("tirar %d PV da ficha %d: %w", amount, row.ID, err)
+		return pools, err
+	}); err != nil {
+		return PoolReceipt{}, fmt.Errorf("tirar %d PV da ficha %d: %w", amount, dto.ID, err)
 	}
-	return pools, receipt, WriteDrain(ctx, q, row.ID, plan.Updates, plan.DeleteIDs)
-}
-
-// GiveHitPointsBack desfaz a perda do recibo: o PV recebe o que pagou, e cada poça temporária o dela.
-func GiveHitPointsBack(
-	ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, row sqlcgen.Character, receipt PoolReceipt,
-) (Pools, error) {
-	effects, err := activeEffectsOf(ctx, q, row.ID)
-	if err != nil {
-		return Pools{}, fmt.Errorf("ler as poças de PV da ficha %d: %w", row.ID, err)
-	}
-	for _, drained := range receipt.Temp {
-		if err := restoreTempPool(ctx, q, TempHpTarget, row.ID, effects, drained); err != nil {
-			return Pools{}, err
-		}
-	}
-	pools, err := ApplyToPools(ctx, q, cat, row, func(pools Pools) (Pools, error) {
-		pools.HpCurrent += int64(receipt.FromPool)
-		return pools, nil
-	})
-	if err != nil {
-		return pools, fmt.Errorf("devolver %d PV à ficha %d: %w", receipt.FromPool, row.ID, err)
-	}
-	return pools, nil
+	return receipt, nil
 }

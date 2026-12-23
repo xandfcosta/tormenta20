@@ -14,7 +14,7 @@ import (
 //     Chão, o golpe com o Ataque Furtivo ligado arma o agarrar da Mão na Boca. É agora que o interruptor que ela
 //     pede é conferido, porque é agora que o golpe é rolado; a decisão do mestre é que as abre depois;
 //   - e a que este gesto FAZ (`Request.TakesFollowUp`) soma o PM dela ao do golpe. Se ela abriu, e contra quem, é
-//     conferido sob a trava, no `session.Store.ProposeAttack`.
+//     conferido na decisão da mesa, no `session.Store.ProposeAttack`.
 func (setup *strikeSetup) settleFollowUp(req Request) error {
 	if req.TargetObject == nil {
 		for _, offer := range setup.striker.FollowUps {

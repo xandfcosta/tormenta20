@@ -32,7 +32,7 @@ func (st *Store) UnmarkEntry(ctx context.Context, sessionID int64, entryID, sour
 // DueRollsOf são os dados que se rolam na vez da linha (`live.DueRolls`), com as condições de onde elas moram: as
 // do PC na ficha, as do NPC na linha.
 func (st *Store) DueRollsOf(ctx context.Context, entry live.InitiativeEntry) ([]live.DueRoll, error) {
-	conditions, err := conditionsOfEntry(ctx, readsConditions(st.turnEffects), entry)
+	conditions, err := conditionsOfEntry(ctx, readsConditions(st.sheets), entry)
 	if err != nil {
 		return nil, err
 	}

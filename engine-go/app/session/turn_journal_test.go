@@ -2,6 +2,7 @@ package session
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -15,7 +16,6 @@ import (
 // tem os Reflexos de Combate. Os métodos de vitais que o giro não chama ficam na interface embutida, e chamá-los
 // é pânico — o teste diria o que ele não esperava.
 type turnSheetDouble struct {
-	live.SheetVitals
 	turnEffectsDouble
 }
 
@@ -46,8 +46,8 @@ func (d *turnSheetDouble) PoolOf(ctx context.Context, id int64) (live.VitalPool,
 	return pools[id], err
 }
 
-func (*turnSheetDouble) SpendMana(_ context.Context, _ int64, amount int) (*int64, *int64, error) {
-	return live.PtrInt64(20), live.PtrInt64(6 - int64(amount)), nil
+func (*turnSheetDouble) SpendMana(context.Context, int64, int) (json.RawMessage, error) {
+	return nil, nil
 }
 
 // OS GESTOS DA VEZ DEIXAM UM FATO POR DECISÃO (decisão do dono): passar a vez é o `turn-passed`, e cada passo
@@ -56,7 +56,7 @@ func TestTheTurnGesturesLeaveOneFactPerDecisionThatReplaysToTheStoredSession(t *
 	_, database, _, sessionID, ownerID := journaledStore(t)
 	sheet := &turnSheetDouble{}
 	gestureTx := journal.NewGestureTx(database)
-	store := NewStore(NewSnapshots(gestureTx), gestureTx, func() string { return "id" }, sheet, sheet, &events.Bus{})
+	store := NewStore(NewSnapshots(gestureTx), gestureTx, func() string { return "id" }, sheet, &events.Bus{})
 	ctx := journal.WithActor(t.Context(), ownerID)
 	if _, err := store.UpdateInitiativeEntry(ctx, sessionID, "b",
 		live.EntryPatch{Conditions: &[]string{engine.ConditionSickened}}); err != nil {
@@ -67,7 +67,7 @@ func TestTheTurnGesturesLeaveOneFactPerDecisionThatReplaysToTheStoredSession(t *
 		func() error { _, err := store.NextTurn(ctx, sessionID); return err },
 		func() error { _, err := store.NextTurn(ctx, sessionID); return err },
 		func() error { _, err := store.PreviousTurn(ctx, sessionID); return err },
-		func() error { _, err := store.RestartCombat(ctx, sessionID); return err },
+		func() error { _, err := restartsIn(ctx, store, sessionID); return err },
 	}
 	for i, step := range steps {
 		if err := step(); err != nil {

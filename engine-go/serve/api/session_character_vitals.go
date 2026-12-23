@@ -2,8 +2,6 @@ package api
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
@@ -14,7 +12,7 @@ import (
 
 // O PV do rastreador É o PV da ficha, e ele atravessa uma PORTA.
 //
-// Este arquivo implementa `live.SheetVitals`. Os métodos moram deste lado porque
+// Este arquivo implementa `live.SheetPort`. Os métodos moram deste lado porque
 // a regra do dano — drenar os PV temporários antes dos reais — é da FICHA, e um
 // pacote do regime ao vivo não pode conhecê-la. O regime declara o que precisa;
 // quem entrega fica aqui.
@@ -47,104 +45,6 @@ func (v sheetVitals) touch(ctx context.Context, charID int64) {
 	if v.touched != nil {
 		v.touched(ctx, charID)
 	}
-}
-
-// SpendMana cobra PM pelo funil de GASTO, que drena a poça temporária primeiro.
-func (v sheetVitals) SpendMana(
-	ctx context.Context, charID int64, amount int,
-) (*int64, *int64, error) {
-	defer v.touch(ctx, charID)
-	row, err := v.gestureTx.Queries(ctx).GetCharacter(ctx, charID)
-	if err != nil {
-		return nil, nil, err
-	}
-	pools, err := sheet.SpendMana(ctx, v.gestureTx.Queries(ctx), v.catalogs(), row, amount)
-	if err != nil {
-		return nil, nil, err
-	}
-	return &pools.HpCurrent, &pools.MpCurrent, nil
-}
-
-// SpendManaKeepingReceipt cobra pelo mesmo funil, e devolve o recibo escrito para a mesa
-// guardar sem abrir.
-func (v sheetVitals) SpendManaKeepingReceipt(
-	ctx context.Context, charID int64, amount int,
-) (*int64, *int64, json.RawMessage, error) {
-	defer v.touch(ctx, charID)
-	row, err := v.gestureTx.Queries(ctx).GetCharacter(ctx, charID)
-	if err != nil {
-		return nil, nil, nil, err
-	}
-	pools, receipt, err := sheet.SpendManaKeepingReceipt(ctx, v.gestureTx.Queries(ctx), v.catalogs(), row, amount)
-	if err != nil {
-		return nil, nil, nil, err
-	}
-	written, err := json.Marshal(receipt)
-	if err != nil {
-		return nil, nil, nil, fmt.Errorf("escrever o recibo do PM: %w", err)
-	}
-	return &pools.HpCurrent, &pools.MpCurrent, written, nil
-}
-
-// GiveManaBack desfaz o gasto do recibo.
-func (v sheetVitals) GiveManaBack(
-	ctx context.Context, charID int64, written json.RawMessage,
-) (*int64, *int64, error) {
-	defer v.touch(ctx, charID)
-	row, err := v.gestureTx.Queries(ctx).GetCharacter(ctx, charID)
-	if err != nil {
-		return nil, nil, err
-	}
-	var receipt sheet.PoolReceipt
-	if err := json.Unmarshal(written, &receipt); err != nil {
-		return nil, nil, fmt.Errorf("ler o recibo do PM: %w", err)
-	}
-	pools, err := sheet.GiveManaBack(ctx, v.gestureTx.Queries(ctx), v.catalogs(), row, receipt)
-	if err != nil {
-		return nil, nil, err
-	}
-	return &pools.HpCurrent, &pools.MpCurrent, nil
-}
-
-// LoseHitPointsKeepingReceipt tira PV pelo funil da ficha, e devolve o recibo escrito para a mesa guardar
-// sem abrir.
-func (v sheetVitals) LoseHitPointsKeepingReceipt(
-	ctx context.Context, charID int64, amount int,
-) (*int64, *int64, json.RawMessage, error) {
-	defer v.touch(ctx, charID)
-	row, err := v.gestureTx.Queries(ctx).GetCharacter(ctx, charID)
-	if err != nil {
-		return nil, nil, nil, err
-	}
-	pools, receipt, err := sheet.LoseHitPointsKeepingReceipt(ctx, v.gestureTx.Queries(ctx), v.catalogs(), row, amount)
-	if err != nil {
-		return nil, nil, nil, err
-	}
-	written, err := json.Marshal(receipt)
-	if err != nil {
-		return nil, nil, nil, fmt.Errorf("escrever o recibo do PV: %w", err)
-	}
-	return &pools.HpCurrent, &pools.MpCurrent, written, nil
-}
-
-// GiveHitPointsBack desfaz a perda do recibo.
-func (v sheetVitals) GiveHitPointsBack(
-	ctx context.Context, charID int64, written json.RawMessage,
-) (*int64, *int64, error) {
-	defer v.touch(ctx, charID)
-	row, err := v.gestureTx.Queries(ctx).GetCharacter(ctx, charID)
-	if err != nil {
-		return nil, nil, err
-	}
-	var receipt sheet.PoolReceipt
-	if err := json.Unmarshal(written, &receipt); err != nil {
-		return nil, nil, fmt.Errorf("ler o recibo do PV: %w", err)
-	}
-	pools, err := sheet.GiveHitPointsBack(ctx, v.gestureTx.Queries(ctx), v.catalogs(), row, receipt)
-	if err != nil {
-		return nil, nil, err
-	}
-	return &pools.HpCurrent, &pools.MpCurrent, nil
 }
 
 // PoolsOf cumpre a metade de LEITURA da porta: o poço derivado de cada

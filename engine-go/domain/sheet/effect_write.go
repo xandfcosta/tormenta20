@@ -23,29 +23,14 @@ type EffectLine struct {
 // ErrEffectAlreadyOpen é o `OpenEffect` de um efeito que a ficha já tem, com o mesmo verbete e a mesma duração.
 var ErrEffectAlreadyOpen = errors.New("a ficha já tem este efeito com esta duração")
 
-// ApplyEffect põe o efeito na ficha, ou reescreve a fonte e os modificadores do que ela já tem com o mesmo verbete
-// e a mesma duração — a chave única da tabela: reentrar na mesma Fúria reescreve a poça dela, em vez de abrir
-// outra.
-//
-//	sheet.ApplyEffect(ctx, q, id, sheet.EffectLine{Source: "power", CatalogID: spec.ID, Scope: "scene", Modifiers: m})
-func ApplyEffect(ctx context.Context, q *sqlcgen.Queries, characterID int64, line EffectLine) (EffectDTO, error) {
-	return applyEffect(ctx, q, characterID, line, true)
-}
-
 // OpenEffect põe o efeito só se a ficha ainda não o tem com esta duração, e recusa com `ErrEffectAlreadyOpen`: a
 // porção do dia não se toma duas vezes.
 func OpenEffect(ctx context.Context, q *sqlcgen.Queries, characterID int64, line EffectLine) (EffectDTO, error) {
-	return applyEffect(ctx, q, characterID, line, false)
-}
-
-func applyEffect(
-	ctx context.Context, q *sqlcgen.Queries, characterID int64, line EffectLine, rewrite bool,
-) (EffectDTO, error) {
 	state, err := sheetRecorder.Load(ctx, q, characterID)
 	if err != nil {
 		return EffectDTO{}, err
 	}
-	applied, err := appliedEffect(state, line, rewrite)
+	applied, err := appliedEffect(state, line, false)
 	if err != nil {
 		return EffectDTO{}, err
 	}
@@ -63,8 +48,12 @@ func applyEffect(
 	}, nil
 }
 
-// ApplyEffect é o mesmo efeito sobre a decisão do comando, sem gravar. O efeito novo ganha um id da decisão, e a
-// gravação (`RecordDecision`) o troca pelo da tabela, que só se cunha dentro da transação.
+// ApplyEffect põe o efeito na ficha, ou reescreve a fonte e os modificadores do que ela já tem com o mesmo verbete e
+// a mesma duração — a chave única da tabela: reentrar na mesma Fúria reescreve a poça dela, em vez de abrir outra. O
+// efeito novo ganha um id da decisão, e a gravação (`RecordDecision`) o troca pelo da tabela, que só se cunha dentro
+// da transação.
+//
+//	err := d.ApplyEffect(sheet.EffectLine{Source: "power", CatalogID: spec.ID, Scope: "scene", Modifiers: m})
 func (d *Decision) ApplyEffect(line EffectLine) error {
 	applied, err := appliedEffect(d.sheet, line, true)
 	if err != nil {

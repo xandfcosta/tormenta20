@@ -103,7 +103,7 @@ func TestTheTurnDecidesAgainWhenASheetMovesMeanwhile(t *testing.T) {
 	ctx := journal.WithActor(t.Context(), ownerID)
 	gestureTx := journal.NewGestureTx(database)
 	sheets := &movingSheets{}
-	store := NewStore(NewSnapshots(gestureTx), gestureTx, func() string { return "lobo" }, noSheets{}, sheets, &events.Bus{})
+	store := NewStore(NewSnapshots(gestureTx), gestureTx, func() string { return "lobo" }, sheets, &events.Bus{})
 	sheets.meanwhile = func() { joinsMeanwhile(t, ctx, store, sessionID) }
 
 	after, err := store.NextTurn(ctx, sessionID)
@@ -128,21 +128,22 @@ type strikingSheets struct {
 
 func (k *strikingSheets) OpenSheets() live.GestureSheets { return k }
 
-func (k *strikingSheets) ShiftVitals(context.Context, int64, *int64, *int64, int64) (*int64, *int64, error) {
+func (k *strikingSheets) ShiftVitals(context.Context, int64, *int64, *int64, int64) error {
 	k.struck++
 	if k.struck == 1 {
 		k.meanwhile()
 	}
-	return live.PtrInt64(11), live.PtrInt64(4), nil
+	return nil
 }
 
-// A PANCADA NUMA FICHA DA FILA DECIDE FORA, e a sessão que andou no meio a refaz: a linha espelhada é a da fila nova.
+// A PANCADA NUMA FICHA DA FILA DECIDE FORA, e a sessão que andou no meio a refaz, mesmo
+// sem fato da sessão a gravar: o PV mora na ficha.
 func TestAStrikeDecidesAgainWhenTheSessionMovesMeanwhile(t *testing.T) {
 	_, database, _, sessionID, ownerID := journaledStore(t)
 	ctx := journal.WithActor(t.Context(), ownerID)
 	gestureTx := journal.NewGestureTx(database)
 	sheets := &strikingSheets{}
-	store := NewStore(NewSnapshots(gestureTx), gestureTx, func() string { return "lobo" }, noSheets{}, sheets, &events.Bus{})
+	store := NewStore(NewSnapshots(gestureTx), gestureTx, func() string { return "lobo" }, sheets, &events.Bus{})
 	sheets.meanwhile = func() { joinsMeanwhile(t, ctx, store, sessionID) }
 
 	after, err := store.DeltaVitals(ctx, sessionID, "a", live.PtrInt64(-3), nil, 0)
@@ -153,8 +154,8 @@ func TestAStrikeDecidesAgainWhenTheSessionMovesMeanwhile(t *testing.T) {
 		t.Errorf("a pancada se decidiu %d vezes; queria duas, a segunda sobre a fila com o Lobo", sheets.struck)
 	}
 	kael := after.Initiative[live.FindEntryIndex(after, "a")]
-	if len(after.Initiative) != 3 || live.DerefOr(kael.HpCurrent, 0) != 11 {
-		t.Errorf("a fila ficou com %d e o Kael com %d PV; queria os três, e ele com os 11 da ficha",
-			len(after.Initiative), live.DerefOr(kael.HpCurrent, 0))
+	if len(after.Initiative) != 3 || kael.HpCurrent != nil {
+		t.Errorf("a fila ficou com %d e o Kael com %v PV; queria os três, e ele sem PV na linha",
+			len(after.Initiative), kael.HpCurrent)
 	}
 }

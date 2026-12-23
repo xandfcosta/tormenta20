@@ -1,11 +1,7 @@
 package sheet
 
 import (
-	"context"
 	"fmt"
-
-	"t20engine/domain/engine"
-	"t20engine/infra/db/sqlcgen"
 )
 
 // O GASTO DE PM, com a poça temporária na frente.
@@ -18,48 +14,14 @@ import (
 // duas. O ±PM dos botões NÃO passa por aqui de propósito: ele é CORREÇÃO e não
 // gasto, e mexe no poço de verdade (decisão do dono).
 
-// SpendMana cobra `amount` de PM da ficha, drenando a poça temporária primeiro.
+// SpendMana cobra `amount` de PM, drenando a poça temporária primeiro: decide o poço e a poça drenada, sem gravar,
+// deixa o `dto` em dia com as duas e devolve o recibo, para quem pode ter de desfazer o gasto (`GiveManaBack`). A poça
+// que sobra volta no `TempMp` do poço.
 //
-// A ORDEM DAS DUAS ESCRITAS é a poça antes do poço. As duas acontecem dentro da
-// transação do gesto, então o par é atômico para quem chama de lá; a ordem só
-// decide qual metade sobrevive a um estrago fora dela, e perder pontos que iam
-// expirar sozinhos é mais barato que perder PM do poço.
+// AMOUNT NÃO POSITIVO não cobra nada e não é erro: o gesto de custo zero existe (o truque, a postura gratuita), e
+// recusá-lo aqui obrigaria cada chamador a um `if` antes.
 //
-// AMOUNT NÃO POSITIVO não cobra nada e não é erro: o gesto de custo zero existe
-// (o truque, a postura gratuita), e recusá-lo aqui obrigaria cada chamador a um
-// `if` antes. Ele ainda ATRAVESSA o funil, porque quem chama espelha o poço de
-// volta e precisa do número mesmo quando nada mudou.
-func SpendMana(
-	ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs,
-	row sqlcgen.Character, amount int,
-) (Pools, error) {
-	pools, _, err := SpendManaKeepingReceipt(ctx, q, cat, row, amount)
-	return pools, err
-}
-
-// SpendManaKeepingReceipt é o mesmo gasto, para quem pode ter de desfazê-lo
-// (`GiveManaBack`).
-//
-//	pools, receipt, err := sheet.SpendManaKeepingReceipt(ctx, q, catalogs, row, 2)
-func SpendManaKeepingReceipt(
-	ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs,
-	row sqlcgen.Character, amount int,
-) (Pools, PoolReceipt, error) {
-	dto, err := LoadRebuilt(ctx, q, cat, row.ID)
-	if err != nil {
-		return Pools{}, PoolReceipt{}, fmt.Errorf("carregar a ficha %d para cobrar PM: %w", row.ID, err)
-	}
-	var pools Pools
-	var receipt PoolReceipt
-	err = decideAndRecord(ctx, q, row.ID, func(d *Decision) (err error) {
-		pools, receipt, err = d.SpendMana(&dto, amount)
-		return err
-	})
-	return pools, receipt, err
-}
-
-// SpendMana é o gasto sobre a decisão do comando: decide o poço e a poça drenada, sem gravar, e deixa o `dto` em
-// dia com as duas. A poça que sobra volta no `TempMp` do poço.
+//	pools, receipt, err := d.SpendMana(&dto, 2)
 func (d *Decision) SpendMana(dto *CharacterDTO, amount int) (Pools, PoolReceipt, error) {
 	effects, err := d.sheet.ActiveEffects()
 	if err != nil {
@@ -108,22 +70,8 @@ func (d *Decision) DrainTempHpAndHit(hpCurrent int64, amount int) (DamagePlan, e
 	return plan, d.drain(plan.Updates, plan.DeleteIDs)
 }
 
-// WriteDrain grava o que um plano fez com as poças — as reescritas e as que esvaziaram — com o fato delas
-// (`TempPoolsDrained`), cujas mudanças de linha escrevem nas tabelas.
-//
-// UM lugar para os dois vitais: o dano de PV e o gasto de PM produzem o mesmo
-// par de listas, e a segunda cópia do laço divergiria no dia em que uma delas
-// ganhasse um passo.
-func WriteDrain(
-	ctx context.Context, q *sqlcgen.Queries, characterID int64, updates []EffectModifierWrite, deleteIDs []int64,
-) error {
-	if len(updates) == 0 && len(deleteIDs) == 0 {
-		return nil
-	}
-	return decideAndRecord(ctx, q, characterID, func(d *Decision) error { return d.drain(updates, deleteIDs) })
-}
-
-// drain é o fato do `WriteDrain` sobre a decisão do comando.
+// drain decide o que um plano fez com as poças — as reescritas e as que esvaziaram — com o fato delas
+// (`TempPoolsDrained`). UM lugar para os dois vitais: o dano de PV e o gasto de PM produzem o mesmo par de listas.
 func (d *Decision) drain(updates []EffectModifierWrite, deleteIDs []int64) error {
 	if len(updates) == 0 && len(deleteIDs) == 0 {
 		return nil

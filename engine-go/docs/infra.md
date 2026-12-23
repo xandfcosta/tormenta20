@@ -273,9 +273,11 @@ são conta (`sheet → números`, com o oráculo como rede); o `engine/` fica fo
   que a Mesa usa (`sheetVitals`) avisa a ficha gravada DEPOIS do commit
   (`journal.AfterCommit`). Os atos próprios continuam; o piso é o que cobre
   o gesto esquecido.
-- **A leitura não escreve**: o `LoadView` refaz o espelho de PV e PM da fila
-  numa cópia (`RefreshCharacterVitals`), sem gravar — a ficha é a autoridade,
-  e quem muda o poço espelha no próprio gesto.
+- **O PV e o PM de quem tem ficha moram só na ficha.** A linha da fila não os
+  guarda (`LeaveVitalsToTheSheets`), e o `LoadView` os lê da ficha a cada
+  desenho, numa cópia (`RefreshCharacterVitals`). Quem decide pergunta às
+  fichas do gesto, e nunca à linha. O NPC não tem ficha, e a linha é o
+  registro dele.
 - **Escutar TUDO é só da bancada** (`events.EverythingForTests`);
   `TestNoProductionCodeListensToEverything` o recusa fora de `_test.go`.
 
@@ -301,7 +303,7 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   diz `inOneCommit`, que os junta num commit, e rota nova nasce sem (o
   `TestNoPresentationLayerOpensATransaction` reprova qualquer outra). Quem
   abriu faz o commit. Em vários commits, a ação que tropeça no meio deixaria
-  a ficha gravada e a fila sem o espelho.
+  a ficha gravada e a sessão no estado de antes.
   - O gesto de dentro é tudo-ou-nada por um `SAVEPOINT`: o erro dele desfaz só
     o que ele gravou, e o de fora decide o resto. O comando com `inOneCommit` faz o
     commit do que pousou (o porquê está no `landsInOneCommit`); o da ficha
@@ -321,9 +323,9 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   antes de a transação abrir, ele decide de novo. Por isso o `decide` só decide:
   o dado é rolado antes dele. O gesto que muda fichas as recebe abertas (as
   fichas do gesto, `live.GestureSheets`), decide sobre elas, e a transação
-  grava as fichas e a sessão num commit só. O golpe, o sopro e o reinício do
-  combate (`recordWithTheSheet`) ainda decidem dentro da transação, e escrevem
-  por ela, nunca por outra conexão. O
+  grava as fichas e a sessão num commit só. O que o gesto muda FORA delas (o
+  dano na peça do mapa, a peça que se solta no reinício) entra como `Beside`, no
+  mesmo commit. O
   `TestNoSessionGestureReadsInsideItsTransaction` guarda a regra e nomeia os
   que faltam.
 - **O fato carrega o RESULTADO**, e o `applyTo` só atribui. A regra roda uma
@@ -370,7 +372,7 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   envelope (`recordedAt`), e não um campo do fato. O dano nasce no funil dos poços
   (`savePools`), por onde passa todo PV e PM da ficha: o gesto da ficha e o da
   Mesa gravam o `damage-set` pelo mesmo lugar, sem que nenhum dos dois o nomeie.
-  As poças temporárias têm o par delas: o dreno (`WriteDrain`) grava o que
+  As poças temporárias têm o par delas: o dreno (`Decision.drain`) grava o que
   sobrou e o que esvaziou, e a perda desfeita devolve a poça como era, com o id
   que tinha. Os efeitos ativos passam pelos decisores do
   `domain/sheet/effect_write.go`, e o fato que ABRE um efeito decide o id
@@ -472,9 +474,8 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   o produtor das linhas difere (`tableRowsOf` ou a ficha refeita). Na folha, só a
   página chama o `LoadCharacter`, e o `TestNoSheetCommandDecidesOnTheTables`
   cobra. Dentro do
-  decisor, das tabelas só se lê o índice — de que ficha é o item
-  (`itemOwnerOf`), e se o efeito pedido é de outra ficha — e o que não é da
-  ficha, como as regras da campanha. Quem cobra que as duas portas montam a
+  decisor, das tabelas só se lê o índice — se o efeito pedido é de
+  outra ficha — e o que não é da ficha, como as regras da campanha. Quem cobra que as duas portas montam a
   mesma ficha é o `TestTheRebuiltSheetIsTheSheetTheScreenDraws`, sobre a
   semente, e o `TestThePlayStateOfTheRebuiltSheetIsTheOneOnTheTables`, sobre
   o estado de jogo, que a semente não tem.

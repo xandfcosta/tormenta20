@@ -53,80 +53,121 @@ func (st *Store) RecordRollAcross(ctx context.Context, sessionIDs []int64, roll 
 	})
 }
 
-// CommitAttack aplica o dano do provisório e o tira da mesa.
+// CommitAttack aplica o dano do provisório, o tira da mesa e dá a cada lado o que o golpe encerrado deixa, tudo no
+// mesmo commit: o golpe sem o dano, ou o dano sem a guarda aberta, seriam metades de um gesto.
 //
-// O DANO PASSA PELO `DeltaVitals`, e é aí que mora a razão de este método
-// existir em vez de o regime aplicar sozinho: quando há FICHA atrás da linha,
-// quem manda é a ficha — o dano drena PV temporário e a fila espelha o
-// resultado; quando é NPC, o rastreador é o registro. O regime não alcança a
-// porta da ficha, então aplicar lá daria o caso do NPC certo e o do PC errado
-// em silêncio (ALE-364).
+// Quando há FICHA atrás da linha, o dano sai dela, drenando o PV temporário; no NPC, a linha é o registro.
 //
-// São DUAS mutações, e a ordem importa: o dano primeiro, o provisório depois.
-// Invertida, uma falha ao gravar o PV deixaria a mesa sem o provisório e sem o
-// dano — e ninguém saberia que o ataque existiu.
-func (st *Store) CommitAttack(ctx context.Context, sessionID int64, who live.Attacker) (*live.SessionRuntimeState, error) {
-	state, err := st.State(ctx, sessionID)
-	if err != nil {
-		return nil, err
-	}
-	attack, err := live.AttackToCommit(state, who)
-	if err != nil {
-		return nil, err
-	}
-	// O ALVO-PEÇA NÃO PASSA POR AQUI, e não é esquecimento: o PV de um objeto
-	// mora no TABULEIRO, que é outro agregado com trava própria. Quem o escreve
-	// é a cena, antes de chamar este método — aqui o provisório só é liquidado.
-	// Deixar o `DeltaVitals` rodar com um `TargetEntryID` vazio tiraria PV de
-	// uma linha que não existe, ou de nenhuma, em silêncio.
-	if attack.Damage > 0 && attack.TargetTokenID == "" {
-		loss := int64(-attack.Damage)
-		// O NÃO LETAL VIAJA COM A PANCADA: a arma Piedosa (p336) causa dano que
-		// derruba e não mata, e é aqui que a parcela entra na ficha. O `min` é
-		// a rede: a RD pode ter comido parte do dano, e a parcela não pode
-		// passar do que o alvo de fato perdeu.
-		if _, err := st.DeltaVitals(ctx, sessionID, attack.TargetEntryID, &loss, nil,
-			int64(min(attack.NonLethal, attack.Damage))); err != nil {
-			return nil, err
-		}
-	}
-	// A CONDIÇÃO DA MANOBRA NÃO POUSA AQUI, e a ausência é a regra e não um
-	// esquecimento: o sistema INFORMA, o mestre DECIDE (ver o `CLAUDE.md` da
-	// raiz). Este bloco aplicava `m.Imposes` sozinho — um embate de dados em que
-	// o motor anunciava o vencedor e punha a condição no alvo.
-	//
-	// O que o livro prevê continua chegando à mesa: o provisório leva o
-	// `ConditionOnAWin`, a faixa o mostra, e o mestre marca a condição no gesto
-	// que já existe para isso. O conhecimento não sumiu; mudou de dono.
-	return st.record(ctx, sessionID, events.AttackSettled{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			// Conferido DE NOVO sob a trava: entre a leitura lá em cima e esta
-			// linha, outro pedido pode ter cancelado o mesmo provisório.
-			return decidedWithWhatItOpens(s, func(draft *live.SessionRuntimeState) ([]live.SessionFact, error) {
-				return live.ClearCommittedAttack(draft, who)
-			})
+// O ALVO-PEÇA tem o PV no TABULEIRO: `damagePiece` é o que o mapa grava ao lado, chamado só quando o golpe foi numa peça.
+//
+// A CONDIÇÃO DA MANOBRA NÃO POUSA AQUI, e a ausência é a regra: o sistema INFORMA, o mestre DECIDE. O que o livro prevê
+// chega à mesa no provisório (`ConditionOnAWin`), e o mestre marca a condição no gesto que já existe para isso.
+//
+//	after, err := sessions.CommitAttack(ctx, 9, gm, func(ctx context.Context, tokenID string, damage int) error { … })
+func (st *Store) CommitAttack(
+	ctx context.Context, sessionID int64, who live.Attacker,
+	damagePiece func(ctx context.Context, tokenID string, damage int) error,
+) (*live.SessionRuntimeState, error) {
+	return st.DecideWith(ctx, sessionID, events.AttackSettled{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, Beside, error) {
+			attack, err := live.AttackToCommit(s, who)
+			if err != nil {
+				return nil, nil, err
+			}
+			sheets := st.sheets.OpenSheets()
+			d := draftOf(s)
+			dropped, err := damagesTheTarget(ctx, d, sheets, attack)
+			if err != nil {
+				return nil, nil, err
+			}
+			if err := d.takeWithWhatItOpens(live.ClearCommittedAttack(d.draft, who)); err != nil {
+				return nil, nil, err
+			}
+			if err := leavesAfterTheStrike(ctx, d, sheets, attack, dropped); err != nil {
+				return nil, nil, err
+			}
+			return d.facts, func(ctx context.Context) error {
+				if attack.TargetTokenID != "" && attack.Damage > 0 {
+					if err := damagePiece(ctx, attack.TargetTokenID, attack.Damage); err != nil {
+						return err
+					}
+				}
+				return sheets.Record(ctx)
+			}, nil
 		})
 }
 
-// RuleAttack guarda a decisão do mestre sobre o golpe.
+// damagesTheTarget tira do alvo na fila o dano do golpe, e diz se ele CAIU A 0 com isso: "reduz um inimigo a 0 PV"
+// (p42) é uma transição, e quem já estava a zero não caiu de novo.
 //
-// O ERRO É UM DESFECHO, e a ação e o PM que a proposta pagou ficam pagos: agredir é ação
-// padrão (p233) e errar não a devolve. O acerto tira a dose da arma.
+// O NÃO LETAL VIAJA COM A PANCADA: a arma Piedosa (p336) derruba e não mata, e a parcela não passa do que o alvo de
+// fato perdeu, porque a RD pode ter comido parte do dano.
+func damagesTheTarget(
+	ctx context.Context, d *draftDecisions, sheets live.GestureSheets, attack live.PendingAttack,
+) (bool, error) {
+	if attack.Damage <= 0 || attack.TargetTokenID != "" {
+		return false, nil
+	}
+	before, err := hitPointsOf(ctx, d.draft, sheets, attack.TargetEntryID)
+	if err != nil {
+		return false, err
+	}
+	loss := live.PtrInt64(int64(-attack.Damage))
+	if err := d.take(shiftsTheEntry(ctx, d.draft, sheets, attack.TargetEntryID, loss, nil,
+		int64(min(attack.NonLethal, attack.Damage)))); err != nil {
+		return false, err
+	}
+	after, err := hitPointsOf(ctx, d.draft, sheets, attack.TargetEntryID)
+	if err != nil || before == nil || after == nil {
+		return false, err
+	}
+	return *before > 0 && *after <= 0, nil
+}
+
+// RuleAttack guarda a decisão do mestre sobre o golpe. O acerto e o crítico pedem o dano e tiram a dose da arma: se
+// ela já não estiver lá, o golpe segue sem dose, porque o acerto é do mestre e não depende dela.
 //
-// O provisório do erro FICA, com a decisão, para o jogador ler "o mestre disse:
-// errou"; o próximo ataque o substitui, e quem atacou pode tirá-lo da mesa.
+// O ERRO É UM DESFECHO: ele encerra o golpe e deixa o que o ✓ deixaria, e a ação e o PM que a proposta pagou ficam
+// pagos — agredir é ação padrão (p233), e errar não a devolve. O provisório do erro FICA, com a decisão, para o
+// jogador ler "o mestre disse: errou"; o próximo ataque o substitui, e quem atacou pode tirá-lo da mesa.
 func (st *Store) RuleAttack(
 	ctx context.Context, sessionID int64, who live.Attacker, ruling string, toRoll *live.DamageToRoll,
 ) (*live.SessionRuntimeState, error) {
-	if ruling != live.RulingMiss {
-		return st.withTheDoseSpent(ctx, sessionID, who, ruling, toRoll)
-	}
-	return st.record(ctx, sessionID, events.AttackSettled{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			return decidedWithWhatItOpens(s, func(draft *live.SessionRuntimeState) ([]live.SessionFact, error) {
-				return live.RuleAttack(draft, who, ruling, nil)
-			})
+	if ruling == live.RulingMiss {
+		return st.settlesByRuling(ctx, sessionID, func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return live.RuleAttack(s, who, ruling, nil)
 		})
+	}
+	return st.decideWithSheets(ctx, sessionID, events.AttackRolled{SessionID: sessionID},
+		func(s *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
+			d := draftOf(s)
+			if err := d.take(live.RuleAttack(d.draft, who, ruling, toRoll)); err != nil {
+				return nil, err
+			}
+			return d.facts, spendsTheDose(ctx, d, sheets)
+		})
+}
+
+// spendsTheDose tira da arma a dose da Injeção Alquímica do golpe (p165), e são duas decisões do dono: ela sai quando
+// o mestre diz que acertou, e volta se o ataque for cancelado depois disso.
+func spendsTheDose(ctx context.Context, d *draftDecisions, sheets live.GestureSheets) error {
+	dose, attacker := d.draft.PendingAttack.Dose, attackerCharacterOf(d.draft)
+	if dose == nil {
+		return nil
+	}
+	spent := false
+	if attacker != nil {
+		gone, err := sheets.IsGone(ctx, *attacker)
+		if err != nil {
+			return err
+		}
+		if !gone {
+			if spent, err = sheets.SpendDose(ctx, *attacker, dose.ItemID, dose.CatalogID); err != nil {
+				return err
+			}
+		}
+	}
+	return d.take(live.SpendAttackDose(d.draft, spent))
 }
 
 // RecordAttackDamage guarda o dano rolado depois da decisão. Ninguém perde PV
@@ -165,31 +206,36 @@ func (st *Store) RerollAttackDamage(
 // decisão (decisão do dono), como o erro do golpe: ela está encerrada (`Settled`), não trava o próximo ataque, e
 // sai quando a vez muda ou quando quem a propôs a fecha. O ✕ do mestre é o cancelamento ANTES da decisão.
 func (st *Store) RuleManeuver(ctx context.Context, sessionID int64, who live.Attacker, ruling string) (*live.SessionRuntimeState, error) {
-	return st.record(ctx, sessionID, events.AttackSettled{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			return decidedWithWhatItOpens(s, func(draft *live.SessionRuntimeState) ([]live.SessionFact, error) {
-				return live.RuleManeuver(draft, who, ruling)
-			})
+	return st.settlesByRuling(ctx, sessionID, func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+		return live.RuleManeuver(s, who, ruling)
+	})
+}
+
+// settlesByRuling é a decisão do mestre que encerra o golpe sem dano, o erro e a manobra: ela abre na vez o que tem de
+// abrir e deixa em cada lado o que o ✓ deixaria.
+func (st *Store) settlesByRuling(
+	ctx context.Context, sessionID int64, rule func(*live.SessionRuntimeState) ([]live.SessionFact, error),
+) (*live.SessionRuntimeState, error) {
+	return st.decideWithSheets(ctx, sessionID, events.AttackSettled{SessionID: sessionID},
+		func(s *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
+			d := draftOf(s)
+			if err := d.takeWithWhatItOpens(rule(d.draft)); err != nil {
+				return nil, err
+			}
+			return d.facts, leavesAfterTheStrike(ctx, d, sheets, *d.draft.PendingAttack, false)
 		})
 }
 
-// decidedWithWhatItOpens decide numa cópia o gesto que encerra a decisão sobre o golpe — o erro, o Sucesso ou a
-// Falha da manobra, o ✓ — e, em seguida, o que essa decisão abre na vez (`live.WhatTheRulingOpens`). As três portas
-// passam por aqui para nenhuma esquecer a segunda metade. O ✓ tira o golpe da mesa: o que ele abre se lê do golpe
-// que estava lá.
-func decidedWithWhatItOpens(
-	s *live.SessionRuntimeState, decide func(*live.SessionRuntimeState) ([]live.SessionFact, error),
-) ([]live.SessionFact, error) {
-	d := draftOf(s)
-	if err := d.take(decide(d.draft)); err != nil {
-		return nil, err
+// takeWithWhatItOpens é o `take` do fato que encerra a decisão sobre o golpe — o erro, o Sucesso ou a Falha da manobra,
+// o ✓ —, seguido do que essa decisão abre na vez (`live.WhatTheRulingOpens`). As três portas passam por aqui para
+// nenhuma esquecer a segunda metade. O ✓ tira o golpe da mesa: o que ele abre se lê do golpe que estava lá.
+func (d *draftDecisions) takeWithWhatItOpens(facts []live.SessionFact, err error) error {
+	open := d.draft.PendingAttack
+	if err := d.take(facts, err); err != nil {
+		return err
 	}
-	decided := d.draft.PendingAttack
-	if decided == nil {
-		decided = s.PendingAttack
+	if decided := d.draft.PendingAttack; decided != nil {
+		open = decided
 	}
-	if err := d.take(live.WhatTheRulingOpens(d.draft, *decided)); err != nil {
-		return nil, err
-	}
-	return d.facts, nil
+	return d.take(live.WhatTheRulingOpens(d.draft, *open))
 }

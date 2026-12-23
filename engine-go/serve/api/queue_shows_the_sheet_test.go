@@ -9,13 +9,12 @@ import (
 	"t20engine/infra/events"
 )
 
-// A FILA ESPELHA A FICHA TAMBÉM QUANDO O GESTO VEM DA FICHA.
+// A FILA MOSTRA A FICHA TAMBÉM QUANDO O GESTO VEM DA FICHA.
 //
 // # A promessa, e o sentido que faltava
 //
-// "O PV do rastreador É o PV da ficha" (ALE-122). Ela valia num sentido só: o
-// mestre ferindo pela fila escreve na ficha — o `DeltaVitals` diz *"quem manda é
-// a FICHA"* e a entrada espelha o resultado. O caminho inverso não existia.
+// "O PV do rastreador É o PV da ficha". Ela valia num sentido só: o mestre
+// ferindo pela fila escreve na ficha. O caminho inverso não existia.
 //
 // Sete gestos mudam o poço de um personagem e só DOIS contavam à fila: o dano
 // pela própria fila e o mestre descansando o grupo. Os outros cinco são os da
@@ -25,24 +24,22 @@ import (
 // # O sintoma é SILENCIOSO, e é da pior família
 //
 // Nada falha. A fila desenha um número plausível, e o mestre escolhe alvo e
-// ordem de iniciativa olhando um PV que não existe mais. Medido no navegador ao
-// fechar a ALE-355: a ficha e o cartão do Grupo diziam 117/137 e o crachá da
+// ordem de iniciativa olhando um PV que não existe mais. Medido no navegador:
+// a ficha e o cartão do Grupo diziam 117/137 e o crachá da
 // iniciativa, 137 de 137.
 //
 // # Ele afirma o que o MESTRE VÊ, e não o estado cru
 //
-// A fila viva mora em memória e tem vários sítios de escrita; o que o mestre lê
-// é o que a CENA DA MESA desenha, e ela passa pelo `RefreshCharacterVitals` a
-// cada desenho — inclusive no de cada evento do stream. Afirmar sobre
-// o `State` cru seria afirmar sobre um passo intermediário e deixar de fora
-// justamente o passo que conserta.
+// A linha gravada não tem o PV de quem tem ficha. O mestre lê o que a CENA DA
+// MESA desenha, e ela pergunta à ficha pelo `RefreshCharacterVitals` a cada
+// desenho, inclusive no de cada evento do stream.
 //
 // # O CONTROLE
 //
 // A primeira metade afirma que a linha ENTROU na fila com o PV cheio. Sem ela,
 // "a linha mostra 132" poderia ser uma linha que nunca teve número nenhum —
 // e o caso passaria sobre uma fila vazia.
-func TestTheQueueMirrorsAWoundTakenOnTheSheet(t *testing.T) {
+func TestTheQueueShowsAWoundTakenOnTheSheet(t *testing.T) {
 	f := newSceneFixture(t)
 	entryID := f.tracker(t)
 
@@ -72,8 +69,8 @@ func TestTheQueueMirrorsAWoundTakenOnTheSheet(t *testing.T) {
 }
 
 // queueHp lê o PV da linha COMO A MESA A DESENHA, e FALHA se ela não existir ou
-// vier sem número: entrada ausente e entrada sem PV se parecem com "o espelho
-// não funcionou".
+// vier sem número: entrada ausente e entrada sem PV se parecem com "a fila
+// não leu a ficha".
 func queueHp(t *testing.T, f sceneFixture, entryID string) int64 {
 	t.Helper()
 	v, _, err := f.s.tableScene.LoadView(context.Background(), f.gm, f.campaignID, f.sessionID)

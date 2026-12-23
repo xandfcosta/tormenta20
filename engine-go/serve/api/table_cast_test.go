@@ -211,7 +211,7 @@ func TestTheCastVitalsMirrorIntoTheTrackerWhenThereIsALine(t *testing.T) {
 	}
 
 	sheet := poolsOf(t, f.s, f.charID)
-	for _, e := range stateOf(t, f.s.tableHost().Sessions(), f.sessionID).Initiative {
+	for _, e := range drawnQueueOf(t, f.s.tableHost().Sessions(), f.sessionID) {
 		if e.ID != entryID {
 			continue
 		}

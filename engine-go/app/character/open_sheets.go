@@ -2,11 +2,15 @@ package character
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"maps"
 	"slices"
 
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
+	"t20engine/infra/db/dbvalue"
+	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/journal"
 )
 
@@ -23,13 +27,16 @@ type OpenSheets struct {
 	// sheetChanged avisa a ficha que mudou, depois do commit. Sem outro aviso: quem abre as fichas não avisa por fora.
 	sheetChanged func(context.Context, int64)
 	opened       map[int64]*sheet.Decision
+	// touched são as fichas que o gesto manda redesenhar mesmo sem decidir nada sobre elas.
+	touched map[int64]bool
 }
 
 func NewOpenSheets(
 	gestureTx journal.GestureTx, catalogs *engine.Catalogs, sheetChanged func(context.Context, int64),
 ) *OpenSheets {
 	return &OpenSheets{
-		gestureTx: gestureTx, catalogs: catalogs, sheetChanged: sheetChanged, opened: map[int64]*sheet.Decision{},
+		gestureTx: gestureTx, catalogs: catalogs, sheetChanged: sheetChanged,
+		opened: map[int64]*sheet.Decision{}, touched: map[int64]bool{},
 	}
 }
 
@@ -57,23 +64,49 @@ func (o *OpenSheets) Sheet(ctx context.Context, characterID int64) (*sheet.Decis
 	return decision, dto, err
 }
 
+// IsGone diz que a ficha foi apagada: ela não tem mais linha do tempo de onde se refazer.
+func (o *OpenSheets) IsGone(ctx context.Context, characterID int64) (bool, error) {
+	_, err := o.Decision(ctx, characterID)
+	if errors.Is(err, journal.ErrNoTimeline) {
+		return true, nil
+	}
+	return false, err
+}
+
+// Touch carimba e avisa a ficha na gravação, mesmo que o gesto não decida nada sobre ela: quem a tem aberta a repede
+// quando o carimbo muda.
+func (o *OpenSheets) Touch(characterID int64) { o.touched[characterID] = true }
+
 // Record grava as fichas que mudaram, dentro da transação do gesto, e avisa cada uma. Em ordem de id, para o erro ser
 // sempre o da mesma ficha.
 func (o *OpenSheets) Record(ctx context.Context) error {
-	ids := make([]int64, 0, len(o.opened))
-	for id := range o.opened {
-		ids = append(ids, id)
+	ids := slices.Collect(maps.Keys(o.opened))
+	for id := range o.touched {
+		if _, found := o.opened[id]; !found {
+			ids = append(ids, id)
+		}
 	}
 	slices.Sort(ids)
 	for _, id := range ids {
-		decision := o.opened[id]
-		if !decision.Changes() {
-			continue
-		}
-		if err := sheet.RecordDecision(ctx, o.gestureTx.Queries(ctx), decision); err != nil {
+		changed, err := o.recordOne(ctx, id)
+		if err != nil {
 			return fmt.Errorf("gravar a ficha %d: %w", id, err)
 		}
-		o.sheetChanged(ctx, id)
+		if changed {
+			o.sheetChanged(ctx, id)
+		}
 	}
 	return nil
+}
+
+// recordOne grava uma ficha e diz se ela mudou. O fato já leva o carimbo; a que só foi marcada o ganha aqui.
+func (o *OpenSheets) recordOne(ctx context.Context, characterID int64) (bool, error) {
+	q := o.gestureTx.Queries(ctx)
+	if decision := o.opened[characterID]; decision != nil && decision.Changes() {
+		return true, sheet.RecordDecision(ctx, q, decision)
+	}
+	if !o.touched[characterID] {
+		return false, nil
+	}
+	return true, q.TouchCharacter(ctx, sqlcgen.TouchCharacterParams{UpdatedAt: dbvalue.NowISO(), ID: characterID})
 }

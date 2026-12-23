@@ -161,6 +161,11 @@ func (f DoseLoaded) withIDs(mint func(string, int64) int64) characterFact {
 	return f
 }
 
+func (f DoseReturned) withIDs(mint func(string, int64) int64) characterFact {
+	f.DoseID = mint("character_item_doses", f.DoseID)
+	return f
+}
+
 func (f GrantedPowersSet) withIDs(mint func(string, int64) int64) characterFact {
 	f.Powers = slices.Clone(f.Powers)
 	for i := range f.Powers {

@@ -256,8 +256,8 @@ func TestTheBoostIsPaidOnceWhenTheProposalIsBorn(t *testing.T) {
 		t.Fatalf("depois de propor com 2 PM de impulso, a ficha tem %d PM, e são 3", got)
 	}
 	entry := entryLabeled(t, stateOf(t, f.s.sessions, f.sessionID), "Furioso")
-	if line := stateOf(t, f.s.sessions, f.sessionID).Initiative[live.FindEntryIndex(stateOf(t, f.s.sessions, f.sessionID), entry)]; line.MpCurrent == nil || *line.MpCurrent != 3 {
-		t.Errorf("a linha da fila não espelhou o PM pago: %v", line.MpCurrent)
+	if line := drawnQueueOf(t, f.s.sessions, f.sessionID)[live.FindEntryIndex(stateOf(t, f.s.sessions, f.sessionID), entry)]; line.MpCurrent == nil || *line.MpCurrent != 3 {
+		t.Errorf("a fila não mostra o PM pago: %v", line.MpCurrent)
 	}
 	gmRules(t, f, "acertou")
 	if refusal := gmRefusal(t, f, "/ataque/dano"); refusal != "" {
@@ -328,7 +328,7 @@ func TestTheGMCancellingGivesTheRerollBack(t *testing.T) {
 	}
 }
 
-// A conferência e a cobrança do rolar de novo moram sob a trava. Conferidas antes, dois
+// A conferência e a cobrança do rolar de novo são uma decisão só. Conferidas à parte, dois
 // toques com PM para um só listariam dois, e o cancelamento devolveria o que nunca saiu.
 func TestARerollTheSheetCanNoLongerPayIsRefused(t *testing.T) {
 	f, barbaro, goblin := boostingBarbarian(t, 3)

@@ -1,7 +1,6 @@
 package api
 
 import (
-	"context"
 	"slices"
 	"testing"
 
@@ -15,7 +14,6 @@ import (
 // o barra; a melhoria que sai leva a escolha dela, e a Injeção Alquímica que sai leva as doses.
 func TestTheBagChangesWithAFactAndTheRemovedItemTakesWhatHangsOnIt(t *testing.T) {
 	f := newSceneFixture(t)
-	inTx := f.s.gestureTx.Queries
 	inGesture := playerGestureOf(t, f)
 	id := f.charID
 	commands, player := f.s.characterCommands(), app.Caller{ID: f.player}
@@ -48,14 +46,16 @@ func TestTheBagChangesWithAFactAndTheRemovedItemTakesWhatHangsOnIt(t *testing.T)
 	for range 2 {
 		done("carregar uma dose", commands.LoadDose(asPlayer, player, id, flask, weapon))
 	}
-	inGesture("gastar uma", func(ctx context.Context) error {
-		spent, err := sheet.SpendDose(ctx, inTx(ctx), weapon, oil)
+	inGesture("gastar uma", sheetDecided(f.s, id, func(d *sheet.Decision, _ *sheet.CharacterDTO) error {
+		spent, err := d.SpendDose(weapon, oil)
 		if err == nil && !spent {
 			t.Error("a arma tinha duas doses e o golpe não gastou nenhuma")
 		}
 		return err
-	})
-	inGesture("devolver", func(ctx context.Context) error { return sheet.ReturnDose(ctx, inTx(ctx), weapon, oil) })
+	}))
+	inGesture("devolver", sheetDecided(f.s, id, func(d *sheet.Decision, _ *sheet.CharacterDTO) error {
+		return d.ReturnDose(weapon, oil)
+	}))
 	done("tirar a harmonizada", commands.ImproveItem(asPlayer, player, id, weapon,
 		[]string{sheet.AlchemicalInjection}, "material-mitral"))
 	done("encantar", commands.EnchantItem(asMaster, master, id, weapon,

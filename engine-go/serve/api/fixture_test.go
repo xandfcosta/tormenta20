@@ -283,6 +283,16 @@ func stateOf(t *testing.T, store *session.Store, sessionID int64) *live.SessionR
 	return state
 }
 
+// drawnQueueOf é a fila como a tela a desenha, com o PV e o PM lidos da ficha de quem tem uma.
+func drawnQueueOf(t *testing.T, store *session.Store, sessionID int64) []live.InitiativeEntry {
+	t.Helper()
+	state, err := store.RefreshCharacterVitals(context.Background(), sessionID)
+	if err != nil {
+		t.Fatalf("ler a fila da sessão %d com os vitais das fichas: %v", sessionID, err)
+	}
+	return state.Initiative
+}
+
 // opensTheSceneIn e closesTheSceneIn mudam só a sessão, sem o que a cena faz com as fichas do grupo: é o cenário do teste, e
 // não o gesto do mestre, que é do `rest.Party`.
 func opensTheSceneIn(ctx context.Context, store *session.Store, sessionID int64, kind live.SceneKind) (*live.SessionRuntimeState, error) {

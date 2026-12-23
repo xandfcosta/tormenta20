@@ -66,7 +66,7 @@ mão não saberia quantos dados pegar.
   mantém a ação gasta, como o erro.
 - **O erro ENCERRA o golpe**: a ação e o PM pagos na proposta ficam pagos, e ele
   deixa o que o ✓ deixaria — guarda da investida, gatilhos cumulativos
-  (`afterTheStrike`).
+  (`leavesAfterTheStrike`).
 - **O ataque encerrado fica para ser lido** (`PendingAttack.Settled`): o erro do
   golpe e a manobra decidida continuam na carta de quem atacou, com "o mestre
   disse: errou" (ou Sucesso, ou Falha) e um Fechar, até a vez mudar

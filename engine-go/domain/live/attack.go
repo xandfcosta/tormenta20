@@ -38,9 +38,8 @@ type PendingAttack struct {
 	// `TargetEntryID`: um objeto não tem linha na fila porque não tem turno.
 	// Exatamente um dos dois vem preenchido.
 	//
-	// É por ele que a CONFIRMAÇÃO sabe onde o dano pousa — na fila, pelo
-	// `DeltaVitals`, ou no tabuleiro, pelo `DamageObject`. Os dois agregados têm
-	// travas próprias, então quem escolhe é a cena, acima dos dois.
+	// É por ele que a CONFIRMAÇÃO sabe onde o dano pousa: em quem está na
+	// fila, ou na peça do tabuleiro, que grava no mesmo commit.
 	TargetTokenID string `json:"targetTokenId,omitempty"`
 	// TargetLabel é o nome do que foi atacado, e ele viaja porque a faixa o lê.
 	//
@@ -223,10 +222,10 @@ type AttackPaid struct {
 	Standard      bool   `json:"standard,omitempty"`
 	Movement      bool   `json:"movement,omitempty"`
 	ExtraMovement bool   `json:"extraMovement,omitempty"`
-	// Mana são os recibos do impulso e dos "rolar de novo" (`SheetVitals`).
+	// Mana são os recibos do impulso e dos "rolar de novo" (`GestureSheets`).
 	Mana []json.RawMessage `json:"mana,omitempty"`
 	// HitPoints é o recibo do PV que o gasto do golpe tirou de quem ataca (a Tumular): o cancelamento o
-	// devolve de onde saiu, à poça temporária ou ao PV (`SheetVitals`).
+	// devolve de onde saiu, à poça temporária ou ao PV (`GestureSheets`).
 	HitPoints json.RawMessage `json:"hitPoints,omitempty"`
 }
 

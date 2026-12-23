@@ -25,18 +25,6 @@ func recordCharacterFactsWithoutReading(
 	return sheetRecorder.RecordWithoutReading(ctx, q, characterID, asJournalFacts(facts)...)
 }
 
-// recordOnTheCommandSheet grava o que o CHAMADOR decidiu sobre a ficha refeita no mesmo comando — o nível que sai,
-// a troca planejada —, sobre a ficha que o comando guarda: é ela que o chamador leu.
-func recordOnTheCommandSheet(
-	ctx context.Context, q *sqlcgen.Queries, characterID int64, facts ...characterFact,
-) error {
-	state, err := sheetRecorder.Load(ctx, q, characterID)
-	if err != nil {
-		return err
-	}
-	return recordCharacterFacts(ctx, q, state, facts...)
-}
-
 func asJournalFacts(facts []characterFact) []journal.Fact {
 	recorded := make([]journal.Fact, len(facts))
 	for i, fact := range facts {

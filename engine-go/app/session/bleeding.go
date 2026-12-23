@@ -70,7 +70,7 @@ func (st *Store) RollBleedingD20(ctx context.Context, sessionID int64, d20 int) 
 }
 
 // RollBleedingD6 recebe o d6 da falha e o tira do PV pelo caminho de toda
-// pancada — ficha e espelho da fila —, que já sabe matar no limiar.
+// pancada, que já sabe matar no limiar.
 func (st *Store) RollBleedingD6(ctx context.Context, sessionID int64, d6 int) (*live.SessionRuntimeState, error) {
 	if d6 < 1 || d6 > 6 {
 		return nil, fmt.Errorf("o d6 do dano vai de 1 a 6, e veio %d", d6)
@@ -85,19 +85,15 @@ func (st *Store) RollBleedingD6(ctx context.Context, sessionID int64, d6 int) (*
 			if err != nil {
 				return nil, fmt.Errorf("ler o PV de %s: %w", check.Label, err)
 			}
-			d := draftOf(s)
 			// O d6 do sangramento é LETAL: quem sangra está perdendo sangue, e a p236 não dá a ele a piedade da arma.
-			if err := d.take(shiftSheetAndRow(ctx, d.draft, sheets, check.CharacterID, live.PtrInt64(int64(-d6)), nil, 0)); err != nil {
+			if err := sheets.ShiftVitals(ctx, check.CharacterID, live.PtrInt64(int64(-d6)), nil, 0); err != nil {
 				return nil, fmt.Errorf("tirar o d6 de %s: %w", check.Label, err)
 			}
 			after, err := sheets.PoolOf(ctx, check.CharacterID)
 			if err != nil {
 				return nil, fmt.Errorf("ler o PV de %s: %w", check.Label, err)
 			}
-			if err := d.take(live.RollBleedingDamage(d.draft, check.CharacterID,
-				fmt.Sprintf("%s perdeu %d PV (%d → %d)", check.Label, d6, before.HpCurrent, after.HpCurrent))); err != nil {
-				return nil, err
-			}
-			return d.facts, nil
+			return live.RollBleedingDamage(s, check.CharacterID,
+				fmt.Sprintf("%s perdeu %d PV (%d → %d)", check.Label, d6, before.HpCurrent, after.HpCurrent))
 		})
 }

@@ -7,7 +7,7 @@ import (
 	"t20engine/domain/live"
 )
 
-// As regras dos vitais na mesa: quem pode editar e o espelho no rastreador.
+// As regras dos vitais na mesa: quem pode editar.
 // Quem as chama é a cena da Mesa, e elas não sabem por onde o pedido entrou.
 
 // assertVitalsEditableFor é a REGRA: o mestre edita qualquer combatente, o

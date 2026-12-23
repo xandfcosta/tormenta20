@@ -128,7 +128,7 @@ func aStrikeWithoutRuling() PendingAttack {
 	return attack
 }
 
-// A conferência sob a trava: o "acertou" do mestre pode chegar entre o jogador pedir o
+// A decisão confere outra vez: o "acertou" do mestre pode chegar entre o jogador pedir o
 // rolar de novo e o dado novo ser gravado (p226).
 func TestAReplacedRollWaitsForNoRuling(t *testing.T) {
 	st := aQueue(t)

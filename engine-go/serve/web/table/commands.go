@@ -139,8 +139,8 @@ func signalsCombatant(r *http.Request) (live.CombatantDraft, error) {
 // terceira palavra que não existe.
 //
 // Quem sabe somar é o store: com personagem atrás da linha quem manda é a FICHA
-// (o dano drena PV temporários) e a entrada espelha o resultado. Não há uma
-// segunda conta aqui.
+// (o dano drena PV temporários), e a linha não guarda cópia. Não há uma segunda
+// conta aqui.
 func moveVitals(sign int64) stateMutation {
 	return func(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
 		step, err := vitalStepOf(c.R)

@@ -120,9 +120,8 @@ func TestABlobWithoutATurnInventsNoScene(t *testing.T) {
 //
 // # A entrada nunca foi a autoridade
 //
-// Com personagem atrás, o `DeltaVitals` e o `CorrectEntry` escrevem na FICHA e a
-// linha espelha — está escrito no corpo dos dois. Sobrescrever a linha não
-// apaga decisão nenhuma: ela é o espelho.
+// Com personagem atrás, o `DeltaVitals` e o `CorrectEntry` escrevem na FICHA, e a
+// linha não guarda o número. Preenchê-la no desenho não apaga decisão nenhuma.
 //
 // # Os dois sentidos, e o NPC
 //
@@ -258,10 +257,7 @@ func TestTrackerVitalsAreTheCharactersVitals(t *testing.T) {
 	if _, err := store.State(ctx, sid); err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	hp, hpm, mp, mpm := int64(20), int64(30), int64(5), int64(10)
-	e := sheetCombatant("A", 12, charID)
-	e.HpCurrent, e.HpMax, e.MpCurrent, e.MpMax = &hp, &hpm, &mp, &mpm
-	if _, err := store.AddInitiativeEntry(context.Background(), sid, e); err != nil {
+	if _, err := store.AddInitiativeEntry(context.Background(), sid, sheetCombatant("A", 12, charID)); err != nil {
 		t.Fatalf("Add: %v", err)
 	}
 	entryID := stateOf(t, store, sid).Initiative[0].ID
@@ -275,10 +271,13 @@ func TestTrackerVitalsAreTheCharactersVitals(t *testing.T) {
 	if pool := poolsOf(t, s, charID); pool.HpCurrent != 12 || pool.MpCurrent != 3 {
 		t.Errorf("ficha = %d/%d PV-PM, esperado 12/3", pool.HpCurrent, pool.MpCurrent)
 	}
-	// E a entrada espelha o que foi gravado — os dois números da tela são um só.
-	got := snap.Initiative[0]
+	// A linha não guarda cópia nenhuma, e quem a desenha lê o que a ficha gravou — os dois números da tela são um só.
+	if row := snap.Initiative[0]; row.HpCurrent != nil || row.HpMax != nil || row.MpCurrent != nil || row.MpMax != nil {
+		t.Errorf("a linha de quem tem ficha guardou PV e PM: %+v", row)
+	}
+	got := drawnQueueOf(t, store, sid)[0]
 	if live.DerefOr(got.HpCurrent, -1) != 12 || live.DerefOr(got.MpCurrent, -1) != 3 {
-		t.Errorf("entrada = %d/%d, esperado espelhar a ficha (12/3)",
+		t.Errorf("a fila desenha %d/%d, esperado o da ficha (12/3)",
 			live.DerefOr(got.HpCurrent, -1), live.DerefOr(got.MpCurrent, -1))
 	}
 }
@@ -367,8 +366,7 @@ func seedSustained(t *testing.T, s *Server, charID int64, spellID string) {
 // ENTRAR NA VEZ PAGA 1 PM POR SUSTENTADA (T20 p227), e a que não for paga CAI.
 //
 // O caso é de INTEGRAÇÃO porque o que ele prende é a COSTURA: a decisão mora no
-// `engine.PaySustained`, os efeitos moram na ficha, o mana mora nos dois (ficha
-// e fila, espelhados), e quem junta os três é o avanço do turno.
+// `engine.PaySustained`, os efeitos moram na ficha, o mana também, e quem junta os três é o avanço do turno.
 func TestEnteringYourTurnPaysForEachSustainedAbility(t *testing.T) {
 	s := newTestServer(t)
 	ctx := context.Background()
@@ -403,8 +401,8 @@ func TestEnteringYourTurnPaysForEachSustainedAbility(t *testing.T) {
 	if statement.Cost != 1 || len(statement.Paid) != 1 || statement.Paid[0] != "Velocidade" {
 		t.Errorf("o extrato diz %+v, quero 1 PM pago por Velocidade", statement)
 	}
-	// E a FILA espelha o mana da ficha: os dois números da tela são um só.
-	if mp := live.DerefOr(after.Initiative[0].MpCurrent, -1); mp != before-1 {
+	// E a FILA mostra o mana da ficha: os dois números da tela são um só.
+	if mp := live.DerefOr(drawnQueueOf(t, store, sid)[0].MpCurrent, -1); mp != before-1 {
 		t.Errorf("a fila mostra %d PM e a ficha tem %d", mp, before-1)
 	}
 }

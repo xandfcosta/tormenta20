@@ -1,6 +1,7 @@
 package sheet
 
 import (
+	"fmt"
 	"slices"
 
 	"t20engine/domain/book"
@@ -85,4 +86,20 @@ func CumulativesInTheAir(dto CharacterDTO, atProposal, triggers []string) []book
 		outside = append(outside, spec)
 	}
 	return outside
+}
+
+// RerollOfferPaidBy acha em `offers` o "rolar de novo" `key` e confere que a ficha paga o PM dele, para recusar antes
+// de rolar. `what` é o que se rola de novo, na recusa.
+//
+//	offer, err := RerollOfferPaidBy(dto, AttackRerollOffersFor(dto, true, "espada-longa"), "mestre-em-arma", "este ataque")
+func RerollOfferPaidBy(dto CharacterDTO, offers []book.SkillSpendOffer, key, what string) (book.SkillSpendOffer, error) {
+	at := slices.IndexFunc(offers, func(o book.SkillSpendOffer) bool { return o.Key == key })
+	if at < 0 {
+		return book.SkillSpendOffer{}, fmt.Errorf("%s não tem %q para rolar de novo %s", dto.Name, key, what)
+	}
+	offer := offers[at]
+	if offer.PM > int(dto.ManaAvailable()) {
+		return book.SkillSpendOffer{}, fmt.Errorf("%s pede %d PM, e %s tem %d", offer.Name, offer.PM, dto.Name, dto.ManaAvailable())
+	}
+	return offer, nil
 }

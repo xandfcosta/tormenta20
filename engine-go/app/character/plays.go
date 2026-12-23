@@ -10,7 +10,8 @@ import (
 )
 
 // Plays são os GESTOS de um personagem que já existe e ainda não são comandos:
-// conjurar, rolar, usar um poder, e o encanto do elenco da semente (`EnchantForTheCast`).
+// os da Mesa que ainda não migraram (a entrega, a condição, o efeito encerrado, o PV fixado) e os da subida e da
+// semente.
 //
 // Eles ainda gravam dentro da transação que a rota abre, e migram família a
 // família para o `Commands`, onde cada gesto é o caso de uso inteiro (ADR 0017).
@@ -28,24 +29,13 @@ import (
 type Plays struct {
 	gestureTx journal.GestureTx
 	catalogs  *engine.Catalogs
-	// rollDie é o DADO, injetado e não escolhido aqui — a mesma razão do
-	// `combat.NewStrike`: é o que torna a regra testável, e em produção ele é o
-	// `engine.RollDie`, com aleatoriedade criptográfica.
-	//
-	// Ele entrou quando a ficha passou a ROLAR (ALE-423). Antes dela a ficha só
-	// recebia o que a mesa tinha rolado, e o comentário dos sinais ainda dizia
-	// "a ficha não rola por ninguém" — deixou de ser verdade.
-	rollDie dieRoller
 }
 
 // dieRoller é o DADO injetado: em produção, o `engine.RollDie`; no teste, o que o caso escolhe.
 type dieRoller func(faces int) (int, error)
 
-func NewPlays(
-	gestureTx journal.GestureTx, catalogs *engine.Catalogs,
-	rollDie func(faces int) (int, error),
-) Plays {
-	return Plays{gestureTx: gestureTx, catalogs: catalogs, rollDie: dieRoller(rollDie)}
+func NewPlays(gestureTx journal.GestureTx, catalogs *engine.Catalogs) Plays {
+	return Plays{gestureTx: gestureTx, catalogs: catalogs}
 }
 
 // decideInTx é a decisão de um gesto que ainda passa pela borda da rota: a regra é a mesma do comando
@@ -61,4 +51,11 @@ func (p Plays) decideInTx(ctx context.Context, what string, characterID int64, d
 		}
 		return sheet.RecordDecision(ctx, q, decision)
 	})
+}
+
+// inTx roda o corpo na transação do gesto, com o contexto e o caderno dela, e o `which` entra na mensagem de
+// falha: um "abrir a transação" sem o gesto não diz qual dos três estourou. O corpo recebe o contexto DO GESTO
+// porque o de fora não o carrega: o fato da ficha gravado por ele sairia fora da transação.
+func (p Plays) inTx(ctx context.Context, which string, body func(context.Context, *sqlcgen.Queries) error) error {
+	return p.gestureTx.Do(ctx, which, func(ctx context.Context) error { return body(ctx, p.gestureTx.Queries(ctx)) })
 }
