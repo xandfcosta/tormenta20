@@ -2,6 +2,7 @@ package session
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 
 	"t20engine/domain/live"
@@ -91,6 +92,28 @@ func hitPointsOf(
 	}
 	pool, err := sheets.PoolOf(ctx, *characterID)
 	return &pool.HpCurrent, err
+}
+
+// chargesMana cobra o PM que `what` pede e devolve o recibo de onde cada ponto saiu. Ele CONFERE antes de cobrar, na
+// ficha do gesto: o poço tem piso em zero, e sem a pergunta o gasto que não cabe sairia de graça. O gasto do golpe e o
+// do disparo passam por aqui para nenhum esquecê-la.
+//
+//	receipt, err := chargesMana(ctx, sheets, 7, 2, "o golpe") // "o golpe pede 2 PM, e sobram 1"
+func chargesMana(
+	ctx context.Context, sheets live.GestureSheets, characterID int64, pm int, what string,
+) (json.RawMessage, error) {
+	pool, err := sheets.PoolOf(ctx, characterID)
+	if err != nil {
+		return nil, fmt.Errorf("ler o PM que %s pede: %w", what, err)
+	}
+	if available := pool.ManaAvailable(); int64(pm) > available {
+		return nil, fmt.Errorf("%s pede %d PM, e sobram %d", what, pm, available)
+	}
+	receipt, err := sheets.SpendMana(ctx, characterID, pm)
+	if err != nil {
+		return nil, fmt.Errorf("cobrar o PM que %s pede: %w", what, err)
+	}
+	return receipt, nil
 }
 
 // DeltaCharacterVitals move os vitais de um PERSONAGEM, esteja ele na fila ou

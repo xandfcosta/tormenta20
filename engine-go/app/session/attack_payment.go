@@ -151,23 +151,14 @@ func chargeStrike(d *draftDecisions, attack live.PendingAttack) error {
 	return nil
 }
 
-// spendsOnTheAttack cobra PM de quem ataca, guarda o recibo em `paid` e diz se cobrou. Ele confere o PM na ficha do
-// gesto: o poço tem piso em zero, e sem isto o gasto que ela deixou de poder pagar sairia de graça.
+// spendsOnTheAttack cobra PM de quem ataca, guarda o recibo em `paid` e diz se cobrou.
 func spendsOnTheAttack(ctx context.Context, sheets live.GestureSheets, paid *live.AttackPaid, pm int) (bool, error) {
 	if pm <= 0 || paid.CharacterID == nil {
 		return false, nil
 	}
-	characterID := *paid.CharacterID
-	pool, err := sheets.PoolOf(ctx, characterID)
+	receipt, err := chargesMana(ctx, sheets, *paid.CharacterID, pm, "o golpe")
 	if err != nil {
-		return false, fmt.Errorf("ler o PM de quem ataca: %w", err)
-	}
-	if available := pool.ManaAvailable(); int64(pm) > available {
-		return false, fmt.Errorf("o golpe pede %d PM, e sobram %d", pm, available)
-	}
-	receipt, err := sheets.SpendMana(ctx, characterID, pm)
-	if err != nil {
-		return false, fmt.Errorf("cobrar o PM do golpe: %w", err)
+		return false, err
 	}
 	// O recibo pode ter vindo da mesa: o `append` não escreve no vetor dela.
 	paid.Mana = append(slices.Clone(paid.Mana), receipt)

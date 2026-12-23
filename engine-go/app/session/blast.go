@@ -39,22 +39,8 @@ func (st *Store) FireBlast(ctx context.Context, sessionID int64, blast live.Blas
 				}
 			}
 			sheets.Touch(blast.CharacterID)
-			return d.facts, spendsOnTheBlast(ctx, sheets, blast)
+			// SEM GUARDAR O RECIBO: o disparo não tem cancelamento. Ele aconteceu, e o mestre aplica ou não o que ele causa.
+			_, err := chargesMana(ctx, sheets, blast.CharacterID, blast.PM, "a "+strings.ToLower(blast.Name))
+			return d.facts, err
 		})
-}
-
-// spendsOnTheBlast tira o PM do disparo da ficha de quem dispara. Sem recibo: o disparo não tem cancelamento — ele
-// aconteceu, e o mestre aplica ou não o que ele causa.
-func spendsOnTheBlast(ctx context.Context, sheets live.GestureSheets, blast live.BlastRoll) error {
-	pool, err := sheets.PoolOf(ctx, blast.CharacterID)
-	if err != nil {
-		return fmt.Errorf("ler o PM de %s: %w", blast.Who, err)
-	}
-	if available := pool.ManaAvailable(); int64(blast.PM) > available {
-		return fmt.Errorf("a %s pede %d PM, e sobram %d", strings.ToLower(blast.Name), blast.PM, available)
-	}
-	if _, err := sheets.SpendMana(ctx, blast.CharacterID, blast.PM); err != nil {
-		return fmt.Errorf("cobrar o PM da %s: %w", strings.ToLower(blast.Name), err)
-	}
-	return nil
 }
