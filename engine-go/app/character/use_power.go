@@ -86,7 +86,7 @@ func (cmds Commands) usePower(
 		return nil, err
 	}
 	if hpPaid != nil {
-		if err := damagesHitPoints(d, dto, hpPaid.Parts[0].Total); err != nil {
+		if err := d.DamageHitPoints(dto, hpPaid.Parts[0].Total); err != nil {
 			return nil, err
 		}
 	}

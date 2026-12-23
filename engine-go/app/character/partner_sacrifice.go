@@ -31,7 +31,7 @@ func (cmds Commands) SacrificeThePartner(
 			if partner, called := engine.PartnerCalledBy(partners, calledBy); !called || !partner.Sacrificable() {
 				return errors.New("não há parceiro presente para sacrificar")
 			}
-			if err := damagesHitPoints(decision, dto, damage/2); err != nil {
+			if err := decision.DamageHitPoints(dto, damage/2); err != nil {
 				return err
 			}
 			if err := decision.EndEffectsOf(calledBy); err != nil {

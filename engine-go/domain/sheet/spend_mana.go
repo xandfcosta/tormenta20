@@ -171,3 +171,16 @@ func effectsAfterDrain(
 	}
 	return out
 }
+
+// DamageHitPoints é o dano de PV sobre a decisão: a poça temporária paga primeiro, a maior antes (p106), e o funil
+// decide o resto.
+//
+//	err := d.DamageHitPoints(&dto, 7)
+func (d *Decision) DamageHitPoints(dto *CharacterDTO, amount int) error {
+	_, err := d.ApplyToPools(dto, func(pools Pools) (Pools, error) {
+		plan, err := d.DrainTempHpAndHit(pools.HpCurrent, amount)
+		pools.HpCurrent = int64(plan.HpCurrent)
+		return pools, err
+	})
+	return err
+}
