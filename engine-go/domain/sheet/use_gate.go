@@ -131,3 +131,75 @@ func (d *Decision) GrantTheEffect(spec book.Activation, mods []engine.Modifier) 
 	}
 	return nil
 }
+
+// UseAsked é o uso de um poder pedido e já conferido contra o livro: o verbete, a escolha de quem usa, o PM que o
+// uso custa, os poderes que o acompanham e, no poder que é declaração, a flag que ele liga. Sai do `UseAskedOf`;
+// o `app/` rola o PV que o uso custa, e a decisão o grava pelo `Decision.SpendTheUse`.
+type UseAsked struct {
+	Spec        book.Activation
+	Choice      UseChoice
+	Price       int
+	Riders      []book.Activation
+	Declaration string
+}
+
+// UseAskedOf confere o uso de `powerID` contra o livro, sem escrever nada: o poder de usar, a posse, e a decisão
+// de usar inteira (flag, limite, teto de degraus e PM), com o dobro que só um poder da ficha autoriza.
+//
+//	asked, err := sheet.UseAskedOf(dto, book.ActivationOf(id, ""), id, sheet.UseChoice{Steps: 1})
+func UseAskedOf(dto CharacterDTO, spec *book.Activation, powerID string, choice UseChoice) (UseAsked, error) {
+	if spec == nil {
+		return UseAsked{}, fmt.Errorf("o poder %q não tem ativação no catálogo", powerID)
+	}
+	if spec.Kind != "instant" {
+		return UseAsked{}, fmt.Errorf("%q não é um poder de usar", spec.Name)
+	}
+	// SÓ USA O PODER QUEM O TEM. A decisão abaixo pergunta o PM, os usos e as
+	// flags — nenhuma delas é sobre o dono —, então um bárbaro gastava 1 PM no
+	// En Garde do bucaneiro (p48) e queimava o "1/cena" dele. Irmão da recusa
+	// de postura (`Decision.AssumeStance`), e pela mesma razão: a tela não oferece o gesto, e a
+	// fronteira é o servidor.
+	if !OwnsActivation(dto, *spec) {
+		return UseAsked{}, fmt.Errorf("%s: o personagem não tem este poder", spec.Name)
+	}
+	if flag := book.DeclaredFlag(*spec); flag != "" {
+		return UseAsked{Spec: *spec, Choice: choice, Declaration: flag}, nil
+	}
+	// A DECISÃO INTEIRA, pelo mesmo portão da tela: flag, limite, teto de degraus e o PM para o preço deste uso,
+	// com o alvo que o gesto diz (a Caridade, p83).
+	cost, err := DecidedPrice(dto, *spec, book.Use{Steps: choice.Steps, OnAlly: choice.OnAlly})
+	if err != nil {
+		return UseAsked{}, err
+	}
+	riders := RidersOf(dto, *spec)
+	if choice.Doubled && !book.RidersDouble(*spec, riders) {
+		return UseAsked{}, fmt.Errorf("%s: nenhum poder da ficha dobra este uso (o Inimigo de (Criatura), p51)", spec.Name)
+	}
+	return UseAsked{Spec: *spec, Choice: choice, Price: cost, Riders: riders}, nil
+}
+
+// SpendTheUse grava o uso conferido pelo `UseAskedOf`, com o PV que ele custou (`hpLost`, nil no que não custa PV):
+// o PM antes do contador, porque é ele que pode faltar — somar o uso antes deixaria um uso gasto por um poder que
+// não saiu —, o PV pela poça temporária, o uso contado e o que o poder concede. A declaração só liga a flag dela.
+//
+//	err := d.SpendTheUse(&dto, asked, nil)
+func (d *Decision) SpendTheUse(dto *CharacterDTO, asked UseAsked, hpLost *int) error {
+	if asked.Declaration != "" {
+		return d.Declare(*dto, asked.Spec.Name, asked.Declaration)
+	}
+	if _, _, err := d.SpendMana(dto, asked.Price); err != nil {
+		return err
+	}
+	if hpLost != nil {
+		if err := d.DamageHitPoints(dto, *hpLost); err != nil {
+			return err
+		}
+	}
+	if scope := book.ChargedScope(asked.Spec); scope != "" {
+		if err := d.UsePower(asked.Spec.ID, scope); err != nil {
+			return fmt.Errorf("somar o uso de %q: %w", asked.Spec.ID, err)
+		}
+	}
+	mods := book.GrantModifiersWithRiders(asked.Spec, asked.Choice.Steps, asked.Riders, asked.Choice.Doubled)
+	return d.GrantTheEffect(asked.Spec, mods)
+}

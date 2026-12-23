@@ -2,7 +2,6 @@ package character
 
 import (
 	"context"
-	"fmt"
 
 	"t20engine/app"
 	"t20engine/domain/book"
@@ -44,57 +43,25 @@ func (cmds Commands) UsePower(ctx context.Context, who app.Caller, characterID i
 }
 
 // usePower decide o uso, e devolve o custo em PV rolado, para a faixa da mesa o informar (`dieRoller.theHPCost`);
-// nil quando o uso não custa PV.
-//
-// O PM sai antes do contador, porque é ele que pode faltar: somar o uso antes deixaria um uso gasto por um poder
-// que não saiu.
+// nil quando o uso não custa PV. O livro confere (`sheet.UseAskedOf`), o dado rola o PV, e a decisão grava
+// (`sheet.Decision.SpendTheUse`); a declaração não rola nada.
 func (cmds Commands) usePower(
 	d *sheet.Decision, dto *sheet.CharacterDTO, spec *book.Activation, powerID string, choice sheet.UseChoice,
 ) (*SpellCast, error) {
-	if spec == nil {
-		return nil, fmt.Errorf("o poder %q não tem ativação no catálogo", powerID)
-	}
-	if spec.Kind != "instant" {
-		return nil, fmt.Errorf("%q não é um poder de usar", spec.Name)
-	}
-	// SÓ USA O PODER QUEM O TEM. A decisão abaixo pergunta o PM, os usos e as
-	// flags — nenhuma delas é sobre o dono —, então um bárbaro gastava 1 PM no
-	// En Garde do bucaneiro (p48) e queimava o "1/cena" dele. Irmão da recusa
-	// de postura (ALE-423), e pela mesma razão: a tela não oferece o gesto, e a
-	// fronteira é o servidor.
-	if !sheet.OwnsActivation(*dto, *spec) {
-		return nil, fmt.Errorf("%s: o personagem não tem este poder", spec.Name)
-	}
-	if flag := book.DeclaredFlag(*spec); flag != "" {
-		return nil, d.Declare(*dto, spec.Name, flag)
-	}
-	// A DECISÃO INTEIRA, pelo mesmo portão da tela: flag, limite, teto de degraus e o PM para o preço deste uso,
-	// com o alvo que o gesto diz (a Caridade, p83).
-	cost, err := sheet.DecidedPrice(*dto, *spec, book.Use{Steps: choice.Steps, OnAlly: choice.OnAlly})
+	asked, err := sheet.UseAskedOf(*dto, spec, powerID, choice)
 	if err != nil {
 		return nil, err
 	}
-	riders := sheet.RidersOf(*dto, *spec)
-	if choice.Doubled && !book.RidersDouble(*spec, riders) {
-		return nil, fmt.Errorf("%s: nenhum poder da ficha dobra este uso (o Inimigo de (Criatura), p51)", spec.Name)
+	if asked.Declaration != "" {
+		return nil, d.SpendTheUse(dto, asked, nil)
 	}
-	hpPaid, err := cmds.rollDie.theHPCost(*spec, choice.HPTold)
+	hpPaid, err := cmds.rollDie.theHPCost(asked.Spec, choice.HPTold)
 	if err != nil {
 		return nil, err
 	}
-	if _, _, err := d.SpendMana(dto, cost); err != nil {
-		return nil, err
-	}
+	var hpLost *int
 	if hpPaid != nil {
-		if err := d.DamageHitPoints(dto, hpPaid.Parts[0].Total); err != nil {
-			return nil, err
-		}
+		hpLost = &hpPaid.Parts[0].Total
 	}
-	if scope := book.ChargedScope(*spec); scope != "" {
-		if err := d.UsePower(spec.ID, scope); err != nil {
-			return nil, fmt.Errorf("somar o uso de %q: %w", spec.ID, err)
-		}
-	}
-	mods := book.GrantModifiersWithRiders(*spec, choice.Steps, riders, choice.Doubled)
-	return hpPaid, d.GrantTheEffect(*spec, mods)
+	return hpPaid, d.SpendTheUse(dto, asked, hpLost)
 }
