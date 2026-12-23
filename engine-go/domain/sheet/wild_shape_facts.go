@@ -74,11 +74,27 @@ func wildShapeUndone(id int64) []db.RowChange {
 //
 //	err := sheet.TakeWildShape(ctx, q, characterID, engine.WildShape{Form: "lobo", Tier: "basica", DamageType: "corte"}, 3)
 func TakeWildShape(ctx context.Context, q *sqlcgen.Queries, characterID int64, shape engine.WildShape, pmPaid int64) error {
-	return recordCharacterFactsWithoutReading(ctx, q, characterID, WildShapeTaken{
+	return recordCharacterFactsWithoutReading(ctx, q, characterID, wildShapeTakenOf(shape, pmPaid))
+}
+
+// TakeWildShape decide a forma `shape`, que custa `pmPaid`: o PM sai pelo funil do gasto, com a poça temporária
+// na frente (p106), e a forma é gravada com o que custou. A regra do livro — o quadro, o poder do nível, a
+// segunda forma — fica com quem chama.
+//
+//	err := d.TakeWildShape(&dto, engine.WildShape{Form: "feroz", Tier: "normal", DamageType: "perfuracao"}, 3)
+func (d *Decision) TakeWildShape(dto *CharacterDTO, shape engine.WildShape, pmPaid int) error {
+	if _, _, err := d.SpendMana(dto, pmPaid); err != nil {
+		return err
+	}
+	return d.add(wildShapeTakenOf(shape, int64(pmPaid)))
+}
+
+func wildShapeTakenOf(shape engine.WildShape, pmPaid int64) WildShapeTaken {
+	return WildShapeTaken{
 		Form: string(shape.Form), Tier: string(shape.Tier), DamageType: shape.DamageType,
 		Movement: string(shape.Movement), PmPaid: pmPaid, Second: string(shape.Second),
 		WeaponFrom: string(shape.WeaponFrom), SizeFrom: string(shape.SizeFrom),
-	})
+	}
 }
 
 // LeaveWildShape volta o druida ao normal: "cada transformação dura pelo tempo que você quiser" (p63). Fora da

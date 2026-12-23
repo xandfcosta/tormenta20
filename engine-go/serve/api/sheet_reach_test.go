@@ -61,13 +61,16 @@ func TestEverySheetCommandRefusesWhoDoesNotReachTheSheet(t *testing.T) {
 			_, err := commands.ApplySpellBuff(ctx, them, sheetID, "velocidade", "")
 			return err
 		},
-		"EndAppliedEffect":      func() error { return commands.EndAppliedEffect(ctx, them, sheetID, 1) },
-		"EndStance":             func() error { return commands.EndStance(ctx, them, sheetID, "furia") },
-		"Declare":               func() error { return commands.Declare(ctx, them, sheetID, engine.WildAgileBothFlag) },
-		"EndDeclaration":        func() error { return commands.EndDeclaration(ctx, them, sheetID, "estilo-de-duas-armas") },
-		"LeaveWildShape":        func() error { return commands.LeaveWildShape(ctx, them, sheetID) },
-		"Mount":                 func() error { return commands.Mount(ctx, them, sheetID, knightsHorse) },
-		"Dismount":              func() error { return commands.Dismount(ctx, them, sheetID) },
+		"EndAppliedEffect": func() error { return commands.EndAppliedEffect(ctx, them, sheetID, 1) },
+		"EndStance":        func() error { return commands.EndStance(ctx, them, sheetID, "furia") },
+		"Declare":          func() error { return commands.Declare(ctx, them, sheetID, engine.WildAgileBothFlag) },
+		"EndDeclaration":   func() error { return commands.EndDeclaration(ctx, them, sheetID, "estilo-de-duas-armas") },
+		"LeaveWildShape":   func() error { return commands.LeaveWildShape(ctx, them, sheetID) },
+		"Mount":            func() error { return commands.Mount(ctx, them, sheetID, knightsHorse) },
+		"Dismount":         func() error { return commands.Dismount(ctx, them, sheetID) },
+		"TakeWildShape": func() error {
+			return commands.TakeWildShape(ctx, them, sheetID, engine.WildShape{Form: "feroz", Tier: "normal", DamageType: "corte"})
+		},
 		"ToggleSituational":     func() error { return commands.ToggleSituational(ctx, them, sheetID, "x", 0) },
 		"SetSituationalDegrees": func() error { return commands.SetSituationalDegrees(ctx, them, sheetID, "x", 0) },
 		"LearnSpell": func() error {

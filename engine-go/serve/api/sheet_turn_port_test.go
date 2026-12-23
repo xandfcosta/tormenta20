@@ -65,3 +65,29 @@ func TestMountingWithoutActionLeftIsRefusedBeforeTheMount(t *testing.T) {
 		t.Error("a vez recusou, e a montaria ficou gravada")
 	}
 }
+
+// A FORMA SELVAGEM é ação completa (p62): o PM, a forma e a vez saem juntos, e a forma recusada pela regra não
+// cobra nem o PM nem a vez.
+func TestTheWildShapeOnTheTurnSpendsTheWholeTurnWithThePm(t *testing.T) {
+	f, id := wildDruid(t)
+	seedMember(t, f.s, f.campaignID, id)
+	f.actionSceneWithTheGoblinFirst(t, "Druida da forma", id, 2)
+	before := pm(t, f, id)
+	fire := engine.WildShape{Form: "feroz", Tier: "normal", DamageType: "fogo"}
+	if err := f.s.characterCommands().TakeWildShape(t.Context(), app.Caller{ID: f.player}, id, fire); err == nil {
+		t.Fatal("o dano de fogo na arma da forma devia ser recusado (p63)")
+	}
+	if scene := stateOf(t, f.s.sessions, f.sessionID).Scene; !scene.StandardLeft || !scene.MovementLeft || pm(t, f, id) != before {
+		t.Fatalf("a forma recusada cobrou: padrão %v, movimento %v, PM %d de %d", scene.StandardLeft, scene.MovementLeft, pm(t, f, id), before)
+	}
+	shape := engine.WildShape{Form: "feroz", Tier: "normal", DamageType: "perfuracao"}
+	if err := f.s.characterCommands().TakeWildShape(t.Context(), app.Caller{ID: f.player}, id, shape); err != nil {
+		t.Fatalf("transformar na vez: %v", err)
+	}
+	if scene := stateOf(t, f.s.sessions, f.sessionID).Scene; scene.StandardLeft || scene.MovementLeft {
+		t.Errorf("a ação completa devia levar a padrão e o movimento, e sobrou padrão %v, movimento %v", scene.StandardLeft, scene.MovementLeft)
+	}
+	if spent := before - pm(t, f, id); spent != 3 {
+		t.Errorf("a forma normal custa 3 PM, e cobrou %d", spent)
+	}
+}
