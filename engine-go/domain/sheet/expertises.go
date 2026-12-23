@@ -39,7 +39,7 @@ var builtinExpertises = []Expertise{
 // IsBuiltinExpertise diz se este nome é de uma perícia do livro.
 //
 // A pergunta mora ao lado da TABELA, e não em quem a faz: quem precisa dela é a
-// regra do ofício inventado (`character.Plays.AddCraft`), e ela já morou em
+// regra do ofício inventado (`character.Commands.AddCraft`), e ela já morou em
 // `serve/api` como uma segunda cópia dos 29 nomes — com esta tabela a dois
 // arquivos de distância e o comentário acima avisando que duas cópias divergem
 // num acento (ALE-350).

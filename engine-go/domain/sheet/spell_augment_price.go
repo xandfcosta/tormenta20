@@ -13,7 +13,7 @@ import (
 //
 // O círculo do aprimoramento fechou uma FRONTEIRA que estava aberta (ALE-272, fatia 6): o limite existia só
 // na tela, e um pedido montado à mão conjurava o que a regra não permite. Travar na tela é UX; a fronteira é
-// o `AugmentPrice`, que o `character.Plays.Cast` chama.
+// o `AugmentPrice`, que o `character.Commands.Cast` chama.
 
 // augmentBar é o que tranca um aprimoramento nesta ficha: a marca "Apenas …" que ela não cumpre, ou o círculo
 // que ela não alcança. A marca vem antes: o círculo promete que o aprimoramento chega num nível, e o "Apenas

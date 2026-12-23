@@ -116,7 +116,7 @@ func TestARepeatedSessionIsAnnouncedOnce(t *testing.T) {
 // caso descoberto e vale saber qual é: o jogador está na sala com a ficha
 // aberta, o personagem dele NÃO está na fila (fora de combate), e o mestre
 // aplica uma condição. Esse aviso não chega, e a tela dele só se corrige no
-// próximo refetch — que o `refetchOnWindowFocus` faz ao trocar de aba.
+// próximo desenho da ficha.
 //
 // Cobrir esse caso é tirar o filtro da fila do `LiveSessionsWithCharacter`: a
 // leitura já acha a mesa pela CAMPANHA (`session.Store.TablesOf`), e o custo que
