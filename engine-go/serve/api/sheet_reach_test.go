@@ -75,7 +75,7 @@ func TestEverySheetCommandRefusesWhoDoesNotReachTheSheet(t *testing.T) {
 		"RollTurn":         func() error { return commands.RollTurn(ctx, them, sheetID, 1, "", nil) },
 		"Cast":             func() error { return commands.Cast(ctx, them, sheetID, "luz", nil, nil, nil) },
 		"UsePower": func() error {
-			return commands.UsePower(ctx, them, sheetID, "class.bucaneiro.en-garde", character.UseChoice{})
+			return commands.UsePower(ctx, them, sheetID, "class.bucaneiro.en-garde", sheet.UseChoice{})
 		},
 		"TakeWildShape": func() error {
 			return commands.TakeWildShape(ctx, them, sheetID, engine.WildShape{Form: "feroz", Tier: "normal", DamageType: "corte"})

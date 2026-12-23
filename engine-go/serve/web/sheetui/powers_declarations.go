@@ -5,7 +5,6 @@ import (
 	"strconv"
 	"strings"
 
-	"t20engine/app/character"
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
@@ -18,7 +17,7 @@ import (
 // declarationOf completa a linha de um poder que declara: o aviso de arma e, quando a ficha não tem o
 // que declarar com ele, a volta a passivo. Devolve false nesse caso, e a linha não ganha preço.
 func declarationOf(row *powerRow, dto sheet.CharacterDTO, flag string) bool {
-	if !character.OffersTheDeclaration(dto, flag) {
+	if !sheet.OffersTheDeclaration(dto, flag) {
 		// Com o Estilo de Duas Armas, a Ambidestria só tira o -2 (p125): um Usar ali seria um segundo
 		// botão para a mesma declaração.
 		row.Kind, row.Glyph = "passive", activationGlyph("passive")

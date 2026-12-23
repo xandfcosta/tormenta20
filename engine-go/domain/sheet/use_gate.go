@@ -1,11 +1,10 @@
-package character
+package sheet
 
 import (
 	"fmt"
 
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
-	"t20engine/domain/sheet"
 )
 
 // UseGate é a DECISÃO DE USAR desta ficha, com as entradas juntadas UMA vez: o PM, as regras de custo, as flags
@@ -13,10 +12,10 @@ import (
 // respondem a mesma coisa — antes eram três montagens, duas fontes de flag e uma entrada na postura que pulava as
 // recusas de flag e de limite (ALE-679). A regra em si é a `book.UseDecision`; o portão só a alimenta.
 //
-//	gate := character.UseGateOf(dto)
+//	gate := UseGateOf(dto)
 //	price, refusal := gate.Decide(spec, book.Use{Steps: 1, OnAlly: true})
 type UseGate struct {
-	dto   sheet.CharacterDTO
+	dto   CharacterDTO
 	rules engine.AbilityCostRules
 	flags map[string]bool
 	uses  map[string]PowerUse
@@ -26,9 +25,9 @@ type UseGate struct {
 }
 
 // UseGateOf monta o portão de uma ficha.
-func UseGateOf(dto sheet.CharacterDTO) UseGate {
+func UseGateOf(dto CharacterDTO) UseGate {
 	gate := UseGate{dto: dto, flags: map[string]bool{}, uses: PowerUses(dto), maxSteps: map[string]int{}}
-	effects, _, err := sheet.CharacterEffects(dto)
+	effects, _, err := CharacterEffects(dto)
 	if err != nil {
 		return gate
 	}
@@ -40,7 +39,7 @@ func UseGateOf(dto sheet.CharacterDTO) UseGate {
 	// E a flag não está no banco: o banco guarda os condicionais ligados, e é o motor quem diz que flag cada um
 	// acende — a pergunta "a Fúria está em pé?" é uma junção dos dois. Sem regras montáveis o mapa sai vazio, e
 	// o poder de gatilho não é oferecido, que é o lado seguro.
-	on := sheet.ToStringSet(dto.Conditionals)
+	on := ToStringSet(dto.Conditionals)
 	for _, conditional := range effects.Conditional {
 		if conditional.Flag != "" && on[engine.FlagGroupID(conditional.Flag)] {
 			gate.flags[conditional.Flag] = true
@@ -66,7 +65,7 @@ func (g UseGate) Decide(spec book.Activation, use book.Use) (int, string) {
 // escolhido o poder não dá parceiro nenhum, e o que a regra da mesa mantém já está lá. Cobrar nos dois casos seria
 // o gesto mentindo.
 func (g UseGate) partnerCallRefusal(spec book.Activation) string {
-	world, ch, err := engineSheetOf(g.dto, "chamar o parceiro")
+	world, ch, err := EngineSheetOf(g.dto, "chamar o parceiro")
 	if err != nil {
 		return err.Error()
 	}
@@ -102,8 +101,8 @@ func (g UseGate) CostRules() engine.AbilityCostRules {
 	return g.rules
 }
 
-// decidedPrice é o preço do uso, ou a recusa como erro com o nome da habilidade.
-func decidedPrice(dto sheet.CharacterDTO, spec book.Activation, use book.Use) (int, error) {
+// DecidedPrice é o preço do uso, ou a recusa como erro com o nome da habilidade.
+func DecidedPrice(dto CharacterDTO, spec book.Activation, use book.Use) (int, error) {
 	price, refusal := UseGateOf(dto).Decide(spec, use)
 	if refusal != "" {
 		return 0, fmt.Errorf("%s: %s", spec.Name, refusal)

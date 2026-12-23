@@ -14,7 +14,7 @@ import (
 //
 //	character.IncomeOf(dto, *book.ActivationOf("class.cavaleiro.titulo", "")) // 200 no 10º nível de cavaleiro
 func IncomeOf(dto sheet.CharacterDTO, spec book.Activation) int {
-	return spec.IncomePerLevel * ClassPowerLevel(dto, spec.ID)
+	return spec.IncomePerLevel * sheet.ClassPowerLevel(dto, spec.ID)
 }
 
 // ReceiveTheIncome soma ao dinheiro a renda do poder (o Título, p55 e p80). Não há contador: quem diz que uma aventura

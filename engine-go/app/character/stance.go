@@ -29,7 +29,7 @@ import (
 func (cmds Commands) EnterStance(ctx context.Context, who app.Caller, characterID int64, powerID string, steps int) error {
 	return cmds.decideOnTheTurn(ctx, who, characterID, "entrar na postura "+powerID,
 		func(d *sheet.Decision, dto *sheet.CharacterDTO) (onTheTable, error) {
-			return cmds.costsTheTurn(ctx, characterID, engine.TurnCharge{Action: stanceActionCost(powerID, *dto)}, func() error {
+			return cmds.costsTheTurn(ctx, characterID, engine.TurnCharge{Action: sheet.StanceActionCost(powerID, *dto)}, func() error {
 				return enterStance(d, dto, powerID, steps)
 			})
 		})
@@ -50,7 +50,7 @@ func enterStance(d *sheet.Decision, dto *sheet.CharacterDTO, powerID string, ste
 	if !sheet.OwnsActivation(*dto, *spec) {
 		return fmt.Errorf("%s: o personagem não tem este poder", spec.Name)
 	}
-	cost, err := decidedPrice(*dto, *spec, book.Use{Steps: steps})
+	cost, err := sheet.DecidedPrice(*dto, *spec, book.Use{Steps: steps})
 	if err != nil {
 		return err
 	}

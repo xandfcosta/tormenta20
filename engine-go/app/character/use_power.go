@@ -18,8 +18,8 @@ import (
 // Os `choice.Steps` são os degraus A MAIS que o jogador pagou, no poder que os vende — a Marca da Presa (p50)
 // troca o dado pela linha seguinte da tabela a cada um. Zero no poder que não vende degrau.
 //
-//	err := cmds.UsePower(ctx, who, 7, "class.cacador.marca-da-presa", character.UseChoice{Steps: 1})
-func (cmds Commands) UsePower(ctx context.Context, who app.Caller, characterID int64, powerID string, choice UseChoice) error {
+//	err := cmds.UsePower(ctx, who, 7, "class.cacador.marca-da-presa", sheet.UseChoice{Steps: 1})
+func (cmds Commands) UsePower(ctx context.Context, who app.Caller, characterID int64, powerID string, choice sheet.UseChoice) error {
 	return cmds.decideOnTheTurn(ctx, who, characterID, "usar o poder "+powerID,
 		func(d *sheet.Decision, dto *sheet.CharacterDTO) (onTheTable, error) {
 			// A FICHA VEM ANTES DO PREÇO: a ação do poder é a de quem o usa, e um item empunhado a muda
@@ -27,7 +27,7 @@ func (cmds Commands) UsePower(ctx context.Context, who app.Caller, characterID i
 			spec := book.ActivationOf(powerID, "")
 			cost := engine.ActionFree
 			if spec != nil {
-				cost = activationCost(*spec, *dto)
+				cost = sheet.ActivationCost(*spec, *dto)
 			}
 			var hpPaid *SpellCast
 			charges, err := cmds.costsTheTurn(ctx, characterID, engine.TurnCharge{
@@ -49,7 +49,7 @@ func (cmds Commands) UsePower(ctx context.Context, who app.Caller, characterID i
 // O PM sai antes do contador, porque é ele que pode faltar: somar o uso antes deixaria um uso gasto por um poder
 // que não saiu.
 func (cmds Commands) usePower(
-	d *sheet.Decision, dto *sheet.CharacterDTO, spec *book.Activation, powerID string, choice UseChoice,
+	d *sheet.Decision, dto *sheet.CharacterDTO, spec *book.Activation, powerID string, choice sheet.UseChoice,
 ) (*SpellCast, error) {
 	if spec == nil {
 		return nil, fmt.Errorf("o poder %q não tem ativação no catálogo", powerID)
@@ -66,15 +66,15 @@ func (cmds Commands) usePower(
 		return nil, fmt.Errorf("%s: o personagem não tem este poder", spec.Name)
 	}
 	if flag := book.DeclaredFlag(*spec); flag != "" {
-		return nil, declares(d, *dto, spec.Name, flag)
+		return nil, d.Declare(*dto, spec.Name, flag)
 	}
 	// A DECISÃO INTEIRA, pelo mesmo portão da tela: flag, limite, teto de degraus e o PM para o preço deste uso,
 	// com o alvo que o gesto diz (a Caridade, p83).
-	cost, err := decidedPrice(*dto, *spec, book.Use{Steps: choice.Steps, OnAlly: choice.OnAlly})
+	cost, err := sheet.DecidedPrice(*dto, *spec, book.Use{Steps: choice.Steps, OnAlly: choice.OnAlly})
 	if err != nil {
 		return nil, err
 	}
-	riders := RidersOf(*dto, *spec)
+	riders := sheet.RidersOf(*dto, *spec)
 	if choice.Doubled && !book.RidersDouble(*spec, riders) {
 		return nil, fmt.Errorf("%s: nenhum poder da ficha dobra este uso (o Inimigo de (Criatura), p51)", spec.Name)
 	}

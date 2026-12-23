@@ -248,7 +248,7 @@ func refuseDegreesAboveTheCeiling(dto sheet.CharacterDTO, offer book.DegreeOffer
 	if steps < 0 {
 		return fmt.Errorf("%s: %d degraus não é um número de degraus", offer.PowerName, steps)
 	}
-	if max := offer.Degrees.MaxDegrees(ClassPowerLevel(dto, offer.PowerID)); steps > max {
+	if max := offer.Degrees.MaxDegrees(sheet.ClassPowerLevel(dto, offer.PowerID)); steps > max {
 		return fmt.Errorf("%s: o nível permite comprar até %d degraus, e o gesto pediu %d",
 			offer.PowerName, max, steps)
 	}

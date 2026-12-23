@@ -23,7 +23,7 @@ func (cmds Commands) SacrificeThePartner(
 			if damage <= 0 {
 				return fmt.Errorf("o dano do sacrifício é um valor positivo, e veio %d", damage)
 			}
-			world, ec, err := engineSheetOf(*dto, "sacrificar o parceiro")
+			world, ec, err := sheet.EngineSheetOf(*dto, "sacrificar o parceiro")
 			if err != nil {
 				return err
 			}

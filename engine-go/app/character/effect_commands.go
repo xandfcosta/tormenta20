@@ -94,7 +94,7 @@ func (cmds Commands) Declare(ctx context.Context, who app.Caller, characterID in
 	}
 	return cmds.decideOnSheet(ctx, who, characterID, "declarar "+declared.Name,
 		func(decision *sheet.Decision, dto *sheet.CharacterDTO) error {
-			return declares(decision, *dto, declared.Name, flag)
+			return decision.Declare(*dto, declared.Name, flag)
 		})
 }
 
