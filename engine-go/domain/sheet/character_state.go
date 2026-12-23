@@ -149,18 +149,6 @@ func (s *CharacterState) ActiveEffects() ([]sqlcgen.ListActiveEffectsByCharacter
 	return effects, err
 }
 
-// activeEffectsOf são os efeitos ativos da ficha refeita do personagem: as poças temporárias que o gasto e a
-// perda drenam, e que o desfazer devolve.
-func activeEffectsOf(
-	ctx context.Context, q *sqlcgen.Queries, characterID int64,
-) ([]sqlcgen.ListActiveEffectsByCharacterRow, error) {
-	state, err := sheetRecorder.Load(ctx, q, characterID)
-	if err != nil {
-		return nil, err
-	}
-	return state.ActiveEffects()
-}
-
 // Riding é a montaria em que o personagem está: nenhuma linha a pé.
 func (s *CharacterState) Riding() ([]sqlcgen.CharacterRiding, error) {
 	return rowsOf[sqlcgen.CharacterRiding](s, "character_riding")

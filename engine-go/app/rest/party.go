@@ -48,7 +48,7 @@ func (p Party) StartScene(
 ) (*live.SessionRuntimeState, error) {
 	return p.decide(ctx, who, campaignID, sessionID, partyGesture{
 		event: events.SceneStarted{SessionID: sessionID}, verb: "começar a cena",
-		onSheet:   func(_ int64, d *sheet.Decision) error { return d.BeginScene() },
+		onSheet:   func(d *sheet.Decision) error { return d.BeginScene() },
 		onSession: func(s *live.SessionRuntimeState) ([]live.SessionFact, error) { return live.StartScene(s, kind) },
 	})
 }
@@ -77,43 +77,20 @@ func (p Party) ExpireScene(
 	})
 }
 
-func (p Party) endsTheScene(_ int64, d *sheet.Decision) error { return d.EndScene(p.catalogs) }
+func (p Party) endsTheScene(d *sheet.Decision) error { return d.EndScene(p.catalogs) }
 
-// RestForTheDay encerra o dia de cada ficha, dá a noite de sono e espelha os vitais na fila.
-//
-// O ESPELHO É PARTE DO GESTO: é na fila que a mesa olha para decidir quem cura e quem apanha, e a linha parada no PV de
-// antes seria a mentira chegando onde ela custa.
+// RestForTheDay encerra o dia de cada ficha e dá a noite de sono. A sessão não muda: o PV e o PM moram na ficha, e a
+// fila os busca lá.
 func (p Party) RestForTheDay(
 	ctx context.Context, who app.Caller, campaignID, sessionID int64, condition string,
 ) (*live.SessionRuntimeState, error) {
-	// Escrito de novo a cada decisão: a que se repete passa por todas as fichas outra vez.
-	rested := map[int64]sheet.RestedVitals{}
 	return p.decide(ctx, who, campaignID, sessionID, partyGesture{
 		event: events.VitalsChanged{SessionID: sessionID}, verb: "descansar",
-		onSheet: func(characterID int64, d *sheet.Decision) (err error) {
+		onSheet: func(d *sheet.Decision) error {
 			if err := d.EndDay(p.catalogs); err != nil {
 				return err
 			}
-			rested[characterID], err = d.NightRest(condition)
-			return err
-		},
-		onSession: func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			var mirrored []live.SessionFact
-			for _, row := range s.Initiative {
-				if row.CharacterID == nil {
-					continue
-				}
-				vitals, slept := rested[*row.CharacterID]
-				if !slept {
-					continue
-				}
-				facts, err := session.FlooredVitals(s, row.ID, &vitals.HpCurrent, &vitals.MpCurrent)
-				if err != nil {
-					return nil, err
-				}
-				mirrored = append(mirrored, facts...)
-			}
-			return mirrored, nil
+			return d.NightRest(condition)
 		},
 	})
 }
@@ -123,7 +100,7 @@ func (p Party) RestForTheDay(
 type partyGesture struct {
 	event     events.Event
 	verb      string
-	onSheet   func(characterID int64, decision *sheet.Decision) error
+	onSheet   func(*sheet.Decision) error
 	onSession func(*live.SessionRuntimeState) ([]live.SessionFact, error)
 }
 
@@ -145,7 +122,7 @@ func (p Party) decide(
 			for _, member := range members {
 				decision, err := sheets.Decision(ctx, member.characterID)
 				if err == nil {
-					err = gesture.onSheet(member.characterID, decision)
+					err = gesture.onSheet(decision)
 				}
 				if err != nil {
 					return nil, nil, fmt.Errorf("%s não pôde %s, e nada mudou para ninguém: %w", member.name, gesture.verb, err)

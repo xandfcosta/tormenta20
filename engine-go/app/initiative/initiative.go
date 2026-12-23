@@ -26,14 +26,11 @@ import (
 	"t20engine/infra/journal"
 )
 
-// Combatant é quem entra na fila com ficha atrás: nome e vitais vivos.
+// Combatant é quem entra na fila com ficha atrás. O PV e o PM não entram: eles moram na ficha, e a
+// fila os busca lá a cada leitura.
 type Combatant struct {
 	CharacterID int64
 	Name        string
-	HpCurrent   int64
-	HpMax       int64
-	MpCurrent   int64
-	MpMax       int64
 }
 
 // EntryRequest é o pedido de uma linha nova.
@@ -43,16 +40,14 @@ type Combatant struct {
 // barra; PV zero desenharia uma barra vazia, que diz que o capanga já está
 // morto.
 type EntryRequest struct {
-	// CharacterID presente faz a linha ser de PERSONAGEM: o nome e os vitais
-	// vêm da ficha, e os campos abaixo viram sobreposição.
+	// CharacterID presente faz a linha ser de PERSONAGEM: o nome vem da ficha, se o
+	// pedido não trouxer rótulo, e o PV do pedido é só do NPC.
 	CharacterID *int64
 	Label       string
 	Initiative  *int64
 	Kind        string
 	HpCurrent   *int64
 	HpMax       *int64
-	MpCurrent   *int64
-	MpMax       *int64
 	// MonsterID aponta o verbete do livro; CreatureID, o bloco do elenco da
 	// campanha. Um diz "veio do livro", o outro "é do mestre".
 	MonsterID  string
@@ -146,8 +141,7 @@ func (r Roster) npcEntry(requested EntryRequest) (live.InitiativeEntry, error) {
 	return row, nil
 }
 
-// characterEntry busca o nome e os vitais na ficha, com as sobreposições que o
-// pedido trouxer.
+// characterEntry busca o nome na ficha, com o rótulo que o pedido trouxer.
 func (r Roster) characterEntry(
 	ctx context.Context, who app.Caller, campaignID int64, requested EntryRequest,
 ) (live.InitiativeEntry, error) {
@@ -165,21 +159,8 @@ func (r Roster) characterEntry(
 	id := *requested.CharacterID
 	return live.InitiativeEntry{
 		Label: label, Initiative: int(*requested.Initiative), Type: "character", CharacterID: &id,
-		HpCurrent: overriddenOr(requested.HpCurrent, entrant.HpCurrent),
-		HpMax:     overriddenOr(requested.HpMax, entrant.HpMax),
-		MpCurrent: overriddenOr(requested.MpCurrent, entrant.MpCurrent),
-		MpMax:     overriddenOr(requested.MpMax, entrant.MpMax),
 		// SEM condições: as de um personagem moram na FICHA, e a fila as lê
 		// de lá a cada desenho (ALE-368). Aceitar aqui abriria de novo a
 		// segunda lista que não mexe em número nenhum.
 	}, nil
-}
-
-// overriddenOr devolve a sobreposição quando ela veio, e o valor da ficha
-// quando não.
-func overriddenOr(overlapping *int64, fromSheet int64) *int64 {
-	if overlapping != nil {
-		return live.PtrInt64(*overlapping)
-	}
-	return live.PtrInt64(fromSheet)
 }

@@ -33,13 +33,14 @@ func rerollsAttack(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
 	if attacker == nil || attacker.CharacterID == nil {
 		return nil, errors.New("quem atacou não tem ficha de onde pagar o rolar de novo")
 	}
-	row, err := st.deps.GestureTx().Queries(ctx).GetCharacter(ctx, *attacker.CharacterID)
-	if err != nil {
+	dto, ok := st.sheetsOfThisDrawing(ctx).of(*attacker.CharacterID)
+	if !ok {
 		return nil, fmt.Errorf("a ficha de %s não existe mais", attacker.Label)
 	}
-	offer, err := st.plays.AttackRerollOffer(ctx, row, meleeAttack(pa), pa.WeaponID, chi.URLParam(c.R, "gasto"))
-	// O GASTO grava na ficha (a sorte, o PM), e a ficha aberta só se redesenha no evento.
-	st.deps.CharacterChanged(c.R.Context(), row.ID)
+	// O PM se confere aqui, para recusar antes de rolar; quem cobra é o `session.Store.RerollAttack`, no commit que
+	// troca o dado.
+	offer, err := sheet.RerollOfferPaidBy(dto, sheet.AttackRerollOffersFor(dto, meleeAttack(pa), pa.WeaponID),
+		chi.URLParam(c.R, "gasto"), "este ataque")
 	if err != nil {
 		return nil, err
 	}

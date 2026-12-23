@@ -80,18 +80,6 @@ func (g gestureSheets) PoolOf(ctx context.Context, charID int64) (live.VitalPool
 	}, nil
 }
 
-func (g gestureSheets) SpendMana(ctx context.Context, charID int64, amount int) (*int64, *int64, error) {
-	decision, dto, err := g.Sheet(ctx, charID)
-	if err != nil {
-		return nil, nil, err
-	}
-	pools, _, err := decision.SpendMana(&dto, amount)
-	if err != nil {
-		return nil, nil, err
-	}
-	return &pools.HpCurrent, &pools.MpCurrent, nil
-}
-
 // GainsFirstTurnMovement pergunta ao acervo da ficha por Reflexos de Combate (p129).
 func (g gestureSheets) GainsFirstTurnMovement(ctx context.Context, charID int64) (bool, error) {
 	_, dto, err := g.Sheet(ctx, charID)
@@ -110,34 +98,26 @@ func (g gestureSheets) ConditionsOf(ctx context.Context, charID int64) ([]string
 
 func (g gestureSheets) ShiftVitals(
 	ctx context.Context, charID int64, hpDelta, mpDelta *int64, nonLethal int64,
-) (*int64, *int64, error) {
+) error {
 	decision, dto, err := g.Sheet(ctx, charID)
 	if err != nil {
-		return nil, nil, err
+		return err
 	}
-	pools, err := decision.ShiftVitals(&dto, hpDelta, mpDelta, nonLethal)
-	if err != nil {
-		return nil, nil, err
-	}
-	return &pools.HpCurrent, &pools.MpCurrent, nil
+	_, err = decision.ShiftVitals(&dto, hpDelta, mpDelta, nonLethal)
+	return err
 }
 
-func (g gestureSheets) SetVitals(
-	ctx context.Context, charID int64, hpCurrent, mpCurrent *int64,
-) (*int64, *int64, error) {
+func (g gestureSheets) SetVitals(ctx context.Context, charID int64, hpCurrent, mpCurrent *int64) error {
 	decision, dto, err := g.Sheet(ctx, charID)
 	if err != nil {
-		return nil, nil, err
+		return err
 	}
-	pools, err := decision.ApplyToPools(&dto, func(pools sheet.Pools) (sheet.Pools, error) {
+	_, err = decision.ApplyToPools(&dto, func(pools sheet.Pools) (sheet.Pools, error) {
 		pools.HpCurrent = live.DerefOr(hpCurrent, pools.HpCurrent)
 		pools.MpCurrent = live.DerefOr(mpCurrent, pools.MpCurrent)
 		return pools, nil
 	})
-	if err != nil {
-		return nil, nil, err
-	}
-	return &pools.HpCurrent, &pools.MpCurrent, nil
+	return err
 }
 
 func (g gestureSheets) ConstitutionOf(ctx context.Context, charID int64) (int, error) {

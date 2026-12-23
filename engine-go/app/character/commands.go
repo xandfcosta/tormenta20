@@ -23,7 +23,8 @@ type Commands struct {
 	sheetChanged func(ctx context.Context, characterID int64)
 	// turn é a vez da mesa, que os gestos que custam ação perguntam e cobram (`TableTurn`).
 	turn TableTurn
-	// rollDie é o dado dos gestos que rolam (`Plays.rollDie` diz por que ele é injetado).
+	// rollDie é o dado dos gestos que rolam, injetado pela mesma razão do `combat.NewStrike`: é o que torna a regra
+	// testável. Em produção ele é o `engine.RollDie`, com aleatoriedade criptográfica.
 	rollDie dieRoller
 }
 

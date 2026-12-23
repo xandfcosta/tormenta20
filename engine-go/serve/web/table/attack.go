@@ -20,34 +20,34 @@ import (
 // escolher o atacante —, e é também o que o livro diz: combate acontece em
 // turnos, e quem age é quem está na vez (p231).
 func (s Scene) AttackRoutes(r chi.Router) {
-	r.Post(sessionPattern+"/iniciativa/{entryId}/atacar", s.tableStateCommand(inOneCommit(proposesAttack)))
+	r.Post(sessionPattern+"/iniciativa/{entryId}/atacar", s.tableStateCommand(proposesAttack))
 	// TROCAR O TIPO DE DANO é rota irmã e não um corpo JSON, pela mesma razão da
 	// manobra: o gesto é de MENU, e um corpo pediria uma ilha de JS onde há um
 	// `@post`.
 	r.Post(sessionPattern+"/iniciativa/{entryId}/atacar/trocando",
-		s.tableStateCommand(inOneCommit(proposesAttackSwitchingTheDamageType)))
+		s.tableStateCommand(proposesAttackSwitchingTheDamageType))
 	// A MANOBRA divide os verbos de confirmar e cancelar com o golpe, e só a
 	// proposta é dela: uma manobra É um ataque corpo a corpo (p234), e o
 	// provisório é o mesmo.
-	r.Post(sessionPattern+"/iniciativa/{entryId}/manobra/{manobra}", s.tableStateCommand(inOneCommit(proposesManeuver)))
+	r.Post(sessionPattern+"/iniciativa/{entryId}/manobra/{manobra}", s.tableStateCommand(proposesManeuver))
 	// O ATAQUE A OBJETO tem rota própria porque o ALVO é de outra espécie: uma
 	// peça e não uma linha da fila. Mesmo verbo, mesmo prefixo de tabuleiro que
 	// os outros gestos de peça.
-	r.Post(sessionPattern+"/tabuleiro/pecas/{tokenId}/atacar", s.tableStateCommand(inOneCommit(proposesAttackOnObject)))
+	r.Post(sessionPattern+"/tabuleiro/pecas/{tokenId}/atacar", s.tableStateCommand(proposesAttackOnObject))
 	// O SEGUNDO TEMPO DO GOLPE: a decisão é do mestre, e o dano é de quem
 	// atacou — no servidor, ou com os dados que a mesa rolou na mão.
-	r.Post(sessionPattern+"/ataque/julgar/{decisao}", s.gmCommand(inOneCommit(rulesAttack)))
-	r.Post(sessionPattern+"/ataque/dano", s.tableStateCommand(inOneCommit(rollsAttackDamage)))
-	r.Post(sessionPattern+"/ataque/dano/na-mao", s.tableStateCommand(inOneCommit(rollsAttackDamageByHand)))
+	r.Post(sessionPattern+"/ataque/julgar/{decisao}", s.gmCommand(rulesAttack))
+	r.Post(sessionPattern+"/ataque/dano", s.tableStateCommand(rollsAttackDamage))
+	r.Post(sessionPattern+"/ataque/dano/na-mao", s.tableStateCommand(rollsAttackDamageByHand))
 	// A LINHA DO DANO (a Arma Improvisada, a Chave, p76) se escolhe antes de rolar; `normal` é a do golpe comum.
-	r.Post(sessionPattern+"/ataque/dano/linha/{linha}", s.tableStateCommand(inOneCommit(choosesDamageLine)))
-	r.Post(sessionPattern+"/ataque/dano/destruidor", s.tableStateCommand(inOneCommit(rerollsLowDamage)))
-	r.Post(sessionPattern+"/ataque/dano/destruidor/na-mao", s.tableStateCommand(inOneCommit(rerollsLowDamageByHand)))
-	r.Post(sessionPattern+"/ataque/confirmar", s.gmCommand(inOneCommit(confirmsAttack)))
-	r.Post(sessionPattern+"/ataque/cancelar", s.tableStateCommand(inOneCommit(cancelsAttack)))
+	r.Post(sessionPattern+"/ataque/dano/linha/{linha}", s.tableStateCommand(choosesDamageLine))
+	r.Post(sessionPattern+"/ataque/dano/destruidor", s.tableStateCommand(rerollsLowDamage))
+	r.Post(sessionPattern+"/ataque/dano/destruidor/na-mao", s.tableStateCommand(rerollsLowDamageByHand))
+	r.Post(sessionPattern+"/ataque/confirmar", s.gmCommand(confirmsAttack))
+	r.Post(sessionPattern+"/ataque/cancelar", s.tableStateCommand(cancelsAttack))
 	// O ROLAR DE NOVO mora nas faixas do teste e do ataque (ALE-507, ALE-508).
-	r.Post(sessionPattern+"/teste/rolar-de-novo/{gasto}", s.tableStateCommand(inOneCommit(rerollsSkillTest)))
-	r.Post(sessionPattern+"/ataque/rolar-de-novo/{gasto}", s.tableStateCommand(inOneCommit(rerollsAttack)))
+	r.Post(sessionPattern+"/teste/rolar-de-novo/{gasto}", s.tableStateCommand(rerollsSkillTest))
+	r.Post(sessionPattern+"/ataque/rolar-de-novo/{gasto}", s.tableStateCommand(rerollsAttack))
 }
 
 // proposesAttack rola o ataque de quem está na vez contra a linha do caminho.
@@ -174,185 +174,9 @@ func (st Scene) objectTokenOf(c commandCtx, tokenID string) (*combat.ObjectTarge
 	}, nil
 }
 
-// confirmsAttack liquida o provisório, e é ele quem ESCOLHE onde o dano pousa.
-//
-// DOIS AGREGADOS, e a cena é o único lugar acima dos dois: o PV de uma criatura
-// mora na fila e o de um objeto mora no tabuleiro, cada store com trava própria.
-// Um chamando o outro de dentro da sua é como se escreve um abraço mortal, e o
-// `boards.Store` diz isso por escrito.
-//
-// A ORDEM É A MESMA DO `CommitAttack`: o dano primeiro, o provisório depois.
-// Invertida, uma falha ao gravar o PV deixaria a mesa sem o provisório e sem o
-// dano — e ninguém saberia que o ataque existiu.
+// confirmsAttack liquida o provisório: o dano pousa no alvo, e cada lado fica com o que o golpe deixa.
 func confirmsAttack(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
-	pendente, err := pendingAttackOf(st, c)
-	if err != nil {
-		return nil, err
-	}
-	if pendente != nil && pendente.TargetTokenID != "" && pendente.Damage > 0 {
-		if _, err := st.deps.Boards().DamageObject(c.R.Context(), c.SessionID, c.BoardID,
-			pendente.TargetTokenID, pendente.Damage); err != nil {
-			return nil, err
-		}
-	}
-	// O PV DO ALVO ANTES, porque *"reduz um inimigo a 0 PV"* (p42) é uma
-	// TRANSIÇÃO e não um estado: confirmar um golpe contra quem já estava a
-	// zero não reduziu ninguém a nada.
-	antes := targetHitPoints(st, c, pendente)
-	state, err := st.deps.Sessions().CommitAttack(
-		c.R.Context(), c.SessionID, live.Attacker{UserID: c.User, Role: c.Role})
-	if err != nil {
-		return nil, err
-	}
-	return state, st.afterTheStrike(c, state, pendente, antes)
-}
-
-// afterTheStrike é o que o golpe ENCERRADO deixa, pelo ✓ do mestre ou pelo
-// "errou" dele: a guarda da investida e os gatilhos cumulativos. Nenhum deles
-// depende de acertar — o golpe aconteceu —, e o que pede acerto
-// (`bumpsTheAttacker`) lê a decisão no provisório.
-func (st Scene) afterTheStrike(
-	c commandCtx, state *live.SessionRuntimeState, pendente *live.PendingAttack, antes *int64,
-) error {
-	if err := st.opensTheGuard(c, state, pendente); err != nil {
-		return err
-	}
-	if err := st.raisesTheCumulativeBonus(c, state, pendente, antes); err != nil {
-		return err
-	}
-	if err := st.countsTheUnarmedMiss(c, state, pendente); err != nil {
-		return err
-	}
-	return st.stealsMana(c, state, pendente)
-}
-
-// opensTheGuard deixa em quem INVESTIU a penalidade na Defesa até a vez dele
-// voltar (p235, ALE-499). Depois do commit: o golpe cancelado não abriu a guarda
-// de ninguém. O NPC que investe não tem ficha onde a penalidade more, e a faixa a
-// diz ao mestre.
-//
-// O GOLPE IMPRUDENTE abre a dele pelo mesmo caminho (p77, ALE-651).
-func (st Scene) opensTheGuard(c commandCtx, state *live.SessionRuntimeState, pendente *live.PendingAttack) error {
-	if pendente == nil || (pendente.Charge == "" && !pendente.ImpulsiveGuard) {
-		return nil
-	}
-	attacker := entryByID(state, pendente.AttackerEntryID)
-	if attacker == nil || attacker.CharacterID == nil {
-		return nil
-	}
-	defer st.deps.CharacterChanged(c.R.Context(), *attacker.CharacterID)
-	if pendente.Charge != "" {
-		if err := st.plays.OpenTheGuard(c.R.Context(), *attacker.CharacterID, pendente.Charge); err != nil {
-			return err
-		}
-	}
-	if pendente.ImpulsiveGuard {
-		return st.plays.OpenTheImpulsiveGuard(c.R.Context(), *attacker.CharacterID)
-	}
-	return nil
-}
-
-// raisesTheCumulativeBonus sobe o bônus de cena de quem ATACOU, quando o golpe
-// confirmado foi o gatilho que o livro pede (p42).
-//
-// AQUI E NÃO NO `CommitAttack`, e a razão é a mesma que já está escrita acima
-// dele: são agregados com travas próprias, e a cena é o único lugar acima de
-// todos. O regime guarda a fila, o tabuleiro guarda a peça, e a FICHA guarda o
-// efeito — chamar a terceira de dentro da primeira é como se escreve um abraço
-// mortal.
-//
-// DEPOIS DO COMMIT, sempre: um provisório cancelado não aconteceu, e um bônus
-// que subisse na proposta ficaria para trás quando o mestre dissesse não. A
-// postura que conta é a da proposta, que o provisório guarda.
-//
-// O ERRO SOBE, mesmo com o dano já pousado. É a escolha ruidosa de propósito:
-// o bônus que não foi gravado é um número que a mesa vai usar errado pelo resto
-// da cena, e calar faria o bárbaro atacar com menos sem ninguém saber por quê.
-// A frase diz o que faltou; a fila já está certa no banco e o próximo tique do
-// stream a redesenha.
-func (st Scene) raisesTheCumulativeBonus(
-	c commandCtx, state *live.SessionRuntimeState, pendente *live.PendingAttack, antes *int64,
-) error {
-	if pendente == nil {
-		return nil
-	}
-	if err := st.bumpsTheAttacker(c, state, pendente, antes); err != nil {
-		return err
-	}
-	return st.bumpsTheTarget(c, state, pendente)
-}
-
-// bumpsTheAttacker sobe o que quem GOLPEIA ganha, e os três gatilhos de hoje
-// pedem ACERTO.
-func (st Scene) bumpsTheAttacker(
-	c commandCtx, state *live.SessionRuntimeState, pendente *live.PendingAttack, antes *int64,
-) error {
-	if !pendente.Hit {
-		return nil
-	}
-	attacker := entryByID(state, pendente.AttackerEntryID)
-	if attacker == nil || attacker.CharacterID == nil {
-		return nil
-	}
-	depois := hitPointsOf(entryByID(state, pendente.TargetEntryID))
-	caiu := antes != nil && *antes > 0 && depois != nil && *depois <= 0
-	triggers := []string{}
-	if pendente.Critical || caiu {
-		triggers = append(triggers, "criticalOrDrop")
-	}
-	// O GOLPE MÁGICO do bardo pede só o acerto, e que ele seja CORPO A CORPO
-	// (p45) — por isso o provisório carrega o `Melee`.
-	if pendente.Melee {
-		triggers = append(triggers, "meleeHit")
-	}
-	err := st.plays.BumpCumulativeBonus(c.R.Context(), *attacker.CharacterID, pendente.AttackerStances, triggers...)
-	// O PANACHE (p48) volta pelo mesmo gatilho, e devolve PM em vez de acumular bônus.
-	if err == nil {
-		err = st.plays.RecoverOnTriggers(c.R.Context(), *attacker.CharacterID, triggers...)
-	}
-	st.deps.CharacterChanged(c.R.Context(), *attacker.CharacterID)
-	return err
-}
-
-// bumpsTheTarget sobe o que quem APANHA ganha: o Foco de Batalha do cavaleiro,
-// *"sempre que um inimigo atacá-lo, você recebe 1 PM temporário"* (p54), e a
-// Confiança dos Ringues do lutador, quando o inimigo *"erra um ataque corpo a
-// corpo contra você"* (p76).
-//
-// O FOCO NÃO EXIGE ACERTO, e isso é o livro e não folga: a frase é "atacá-lo", não
-// "acertá-lo". O cavaleiro ganha o ponto pelo golpe que erra também. O erro da
-// Confiança é o "errou" do MESTRE, e a manobra não o tem: ela é Sucesso ou Falha.
-//
-// E SEM PERGUNTAR SE É INIMIGO, porque o app não modela amizade: quem está na
-// fila é um combatente, e quem decide se aquilo foi um ataque de inimigo é o
-// mestre — que é quem acabou de confirmar.
-func (st Scene) bumpsTheTarget(
-	c commandCtx, state *live.SessionRuntimeState, pendente *live.PendingAttack,
-) error {
-	target := entryByID(state, pendente.TargetEntryID)
-	if target == nil || target.CharacterID == nil {
-		return nil
-	}
-	triggers := []string{"attacked"}
-	if pendente.Ruling == live.RulingMiss && pendente.Melee {
-		triggers = append(triggers, "meleeMissed")
-	}
-	err := st.plays.BumpCumulativeBonus(c.R.Context(), *target.CharacterID, pendente.TargetStances, triggers...)
-	st.deps.CharacterChanged(c.R.Context(), *target.CharacterID)
-	return err
-}
-
-// targetHitPoints é o PV do alvo ANTES da confirmação, ou nulo quando não há
-// alvo de fila — o golpe contra uma PEÇA do cenário não reduz inimigo nenhum.
-func targetHitPoints(st Scene, c commandCtx, pendente *live.PendingAttack) *int64 {
-	if pendente == nil || pendente.TargetEntryID == "" {
-		return nil
-	}
-	state, err := st.deps.Sessions().State(c.R.Context(), c.SessionID)
-	if err != nil {
-		return nil
-	}
-	return hitPointsOf(entryByID(state, pendente.TargetEntryID))
+	return st.gestures.ConfirmAttack(c.R.Context(), c.SessionID, c.BoardID, live.Attacker{UserID: c.User, Role: c.Role})
 }
 
 // entryByID acha a linha da fila, ou nulo.
@@ -366,29 +190,6 @@ func entryByID(state *live.SessionRuntimeState, id string) *live.InitiativeEntry
 		}
 	}
 	return nil
-}
-
-func hitPointsOf(entry *live.InitiativeEntry) *int64 {
-	if entry == nil {
-		return nil
-	}
-	return entry.HpCurrent
-}
-
-// pendingAttackOf devolve o provisório em jogo, ou nulo quando não há.
-//
-// Nulo e não erro: quem recusa "não há ataque para confirmar" é o
-// `CommitAttack`, com a frase dele — duplicar a recusa aqui daria duas
-// mensagens para o mesmo não.
-func pendingAttackOf(st Scene, c commandCtx) (*live.PendingAttack, error) {
-	state, err := st.deps.Sessions().State(c.R.Context(), c.SessionID)
-	if err != nil {
-		return nil, err
-	}
-	if state == nil {
-		return nil, nil
-	}
-	return state.PendingAttack, nil
 }
 
 func cancelsAttack(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {

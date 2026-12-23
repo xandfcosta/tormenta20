@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -10,6 +11,7 @@ import (
 
 	"t20engine/app"
 	"t20engine/domain/sheet"
+	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/journal"
 )
 
@@ -25,17 +27,11 @@ func TestTheActiveEffectsChangeWithAFactAndTheEndedPresenceDismounts(t *testing.
 	inTx := f.s.gestureTx.Queries
 	inGesture := playerGestureOf(t, f)
 	fury := sheet.EffectLine{Source: "power", CatalogID: feudalAuthorityCall, Scope: "scene", Modifiers: "[]"}
-	var presence, again sheet.EffectDTO
-	inGesture("chamar a montaria", func(ctx context.Context) (err error) {
-		presence, err = sheet.ApplyEffect(ctx, inTx(ctx), f.charID, fury)
-		return err
-	})
+	var presence, again sqlcgen.ListActiveEffectsByCharacterRow
+	inGesture("chamar a montaria", appliesEffect(f.s, f.charID, fury, &presence))
 	fury.Modifiers = `[{"target":{"k":"defense"},"amount":2,"bonusType":"untyped"}]`
-	inGesture("chamar de novo", func(ctx context.Context) (err error) {
-		again, err = sheet.ApplyEffect(ctx, inTx(ctx), f.charID, fury)
-		return err
-	})
-	if again.ID != presence.ID || again.CreatedAt != presence.CreatedAt {
+	inGesture("chamar de novo", appliesEffect(f.s, f.charID, fury, &again))
+	if again.ID != presence.ID || again.Createdat != presence.Createdat {
 		t.Fatalf("aplicar de novo abriu outra linha: %+v e %+v", presence, again)
 	}
 	augments, charges := "[]", int64(3)
@@ -98,17 +94,11 @@ func TestTheEffectDecidersRefuseAnotherSheetsEffectAndSkipTheGoneOne(t *testing.
 		return f.s.gestureTx.Do(journal.WithActor(t.Context(), f.player), what, work)
 	}
 	line := sheet.EffectLine{Source: "power", CatalogID: "class.x.fervor", Scope: "scene", Modifiers: "[]"}
-	var foreign, own sheet.EffectDTO
-	if err := gesture("efeito da outra ficha", func(ctx context.Context) (err error) {
-		foreign, err = sheet.ApplyEffect(ctx, inTx(ctx), other, line)
-		return err
-	}); err != nil {
+	var foreign, own sqlcgen.ListActiveEffectsByCharacterRow
+	if err := gesture("efeito da outra ficha", appliesEffect(f.s, other, line, &foreign)); err != nil {
 		t.Fatal(err)
 	}
-	if err := gesture("efeito desta ficha", func(ctx context.Context) (err error) {
-		own, err = sheet.ApplyEffect(ctx, inTx(ctx), f.charID, line)
-		return err
-	}); err != nil {
+	if err := gesture("efeito desta ficha", appliesEffect(f.s, f.charID, line, &own)); err != nil {
 		t.Fatal(err)
 	}
 
@@ -136,5 +126,29 @@ func TestTheEffectDecidersRefuseAnotherSheetsEffectAndSkipTheGoneOne(t *testing.
 	kinds := characterTimelineReplaysToTheStoredSheet(t, f, func(int64, string) {})
 	if want := []string{"character-genesis", "effect-applied", "effects-ended"}; !slices.Equal(kinds, want) {
 		t.Fatalf("a linha do tempo tem %v, want %v", kinds, want)
+	}
+}
+
+// appliesEffect é o gesto que põe o efeito na ficha pela decisão dela, e guarda em `row` a linha como ficou.
+func appliesEffect(
+	s *Server, characterID int64, line sheet.EffectLine, row *sqlcgen.ListActiveEffectsByCharacterRow,
+) func(context.Context) error {
+	apply := sheetDecided(s, characterID, func(d *sheet.Decision, _ *sheet.CharacterDTO) error { return d.ApplyEffect(line) })
+	return func(ctx context.Context) error {
+		if err := apply(ctx); err != nil {
+			return err
+		}
+		effects, err := s.gestureTx.Queries(ctx).ListActiveEffectsByCharacter(ctx, characterID)
+		if err != nil {
+			return err
+		}
+		at := slices.IndexFunc(effects, func(e sqlcgen.ListActiveEffectsByCharacterRow) bool {
+			return e.Catalogid == line.CatalogID && e.Scope == line.Scope
+		})
+		if at < 0 {
+			return fmt.Errorf("o efeito %s não ficou na ficha %d", line.CatalogID, characterID)
+		}
+		*row = effects[at]
+		return nil
 	}
 }

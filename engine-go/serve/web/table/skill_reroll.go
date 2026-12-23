@@ -44,13 +44,6 @@ func rerollsSkillTest(st Scene, c commandCtx) (*live.SessionRuntimeState, error)
 	if test == nil {
 		return nil, errors.New("não há teste na mesa para rolar de novo")
 	}
-	if test.ByUserID != c.User {
-		return nil, fmt.Errorf("o teste é de %s, e só quem rolou rola de novo", test.Who)
-	}
-	row, err := st.deps.GestureTx().Queries(ctx).GetCharacter(ctx, test.CharacterID)
-	if err != nil {
-		return nil, fmt.Errorf("a ficha de %s não existe mais", test.Who)
-	}
 	// O "Eu rolei" só existe na faixa do teste rolado na mesa: no que o app rolou, o
 	// número no sinal é sobra de outro teste, e o servidor rola.
 	var d20 *int
@@ -59,13 +52,7 @@ func rerollsSkillTest(st Scene, c commandCtx) (*live.SessionRuntimeState, error)
 			return nil, err
 		}
 	}
-	rolled, err := st.plays.RerollSkillTest(ctx, row, *test, chi.URLParam(c.R, "gasto"), d20)
-	// O GASTO grava na ficha (a sorte, o PM), e a ficha aberta só se redesenha no evento.
-	st.deps.CharacterChanged(c.R.Context(), row.ID)
-	if err != nil {
-		return nil, err
-	}
-	recorded, err := st.deps.Sessions().RecordRoll(ctx, c.SessionID, rolled)
+	recorded, err := st.deps.Sessions().RerollSkillTest(ctx, c.SessionID, c.User, chi.URLParam(c.R, "gasto"), d20, st.deps.RollDie)
 	if err == nil {
 		// O "Eu rolei" ZERA depois de valer: o próximo teste rolado na mão abria com
 		// este número já escrito. Na recusa ele fica, para quem digitou não o perder.

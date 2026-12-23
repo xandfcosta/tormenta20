@@ -45,12 +45,6 @@ func payUpkeep(ctx context.Context, s *live.SessionRuntimeState, sheets live.Ges
 		ids = append(ids, e.CatalogID)
 		name[e.CatalogID] = e.Label
 	}
-	// O MANA VEM DA FICHA, e não da linha da fila.
-	//
-	// A linha ESPELHA a ficha, e o espelho pode estar vazio: um combatente
-	// acabado de entrar na fila tem `MpCurrent` nulo até a primeira operação de
-	// vitais. Ler dali derrubaria a Velocidade de quem está com o mana cheio, e
-	// o teste que prende isto começou vermelho exatamente assim.
 	pool, err := sheets.PoolOf(ctx, *entry.CharacterID)
 	if err != nil {
 		return nil, fmt.Errorf("ler o mana de %s: %w", entry.Label, err)
@@ -73,17 +67,14 @@ func payUpkeep(ctx context.Context, s *live.SessionRuntimeState, sheets live.Ges
 		Paid: labelsOf(upkeep.Paid, name), Dropped: labelsOf(upkeep.Dropped, name), Cost: upkeep.Cost,
 		MpBefore: mana, MpAfter: mana - upkeep.Cost, Unconscious: upkeep.Unconscious,
 	}
-	if upkeep.Cost == 0 {
-		return live.PayUpkeep(s, entry.ID, extract, nil, nil, 0)
+	// O MANA SAI DA FICHA DO GESTO, que se grava no mesmo commit da vez. PELO `SpendMana` e não por um `ShiftVitals`
+	// negativo: manutenção é GASTO, e gasto come a poça temporária antes do poço. O `ShiftVitals` é a correção.
+	if upkeep.Cost > 0 {
+		if _, err := sheets.SpendMana(ctx, *entry.CharacterID, upkeep.Cost); err != nil {
+			return nil, fmt.Errorf("cobrar a manutenção de %s: %w", entry.Label, err)
+		}
 	}
-	// O MANA SAI DA FICHA DO GESTO, que se grava no mesmo commit da vez (ALE-373), e a linha espelha o que sobrou.
-	// PELO `SpendMana` e não por um `ShiftVitals` negativo: manutenção é GASTO, e gasto come a poça temporária antes do
-	// poço. O `ShiftVitals` é a correção.
-	hp, mp, err := sheets.SpendMana(ctx, *entry.CharacterID, upkeep.Cost)
-	if err != nil {
-		return nil, fmt.Errorf("cobrar a manutenção de %s: %w", entry.Label, err)
-	}
-	return live.PayUpkeep(s, entry.ID, extract, hp, mp, hpFloorOf(s, entry.ID))
+	return live.PayUpkeep(s, entry.ID, extract)
 }
 
 // labelsOf troca os ids pelos nomes que a mesa lê.

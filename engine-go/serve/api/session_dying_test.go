@@ -66,9 +66,9 @@ func TestFallingStabilizingWakingAndDyingFollowTheBook(t *testing.T) {
 	if got := conditionsOf(t, s, charID); !reflect.DeepEqual(got, []string{"inconsciente", "sangrando"}) {
 		t.Errorf("a -3 PV as condições são %v, e o livro liga inconsciente e sangrando", got)
 	}
-	// E a FILA espelha o negativo: os dois números da tela são um só.
-	if mirror := live.DerefOr(stateOf(t, store, sid).Initiative[0].HpCurrent, 0); mirror != -3 {
-		t.Errorf("a fila mostra %d PV e a ficha tem -3", mirror)
+	// E a FILA mostra o negativo: os dois números da tela são um só.
+	if shown := live.DerefOr(drawnQueueOf(t, store, sid)[0].HpCurrent, 0); shown != -3 {
+		t.Errorf("a fila mostra %d PV e a ficha tem -3", shown)
 	}
 
 	// "…estabilizado… com qualquer efeito que cure pelo menos 1 PV."

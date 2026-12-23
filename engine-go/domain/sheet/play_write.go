@@ -1,40 +1,25 @@
 package sheet
 
 import (
-	"context"
 	"fmt"
 	"slices"
 
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
-	"t20engine/infra/db/sqlcgen"
 )
 
-// OS GESTOS DOS SITUACIONAIS, DOS USOS E DAS POSTURAS decidem aqui o fato. A regra que o comando usa decide sobre a
-// `Decision`, sem ler nada; a função de pacote é a forma antiga, que lê a ficha pela transação do gesto de quem a
-// chama. O fato é só o que muda: ligar o que já está ligado e desligar o que não está não aconteceram no jogo.
-
-// TurnConditionalOn liga o situacional `key` na ficha, dentro da transação de quem chama. Ver
-// `Decision.TurnConditionalOn`.
-//
-//	sheet.TurnConditionalOn(ctx, q, id, engine.FlagGroupID("estilo-de-duas-armas"))
-func TurnConditionalOn(ctx context.Context, q *sqlcgen.Queries, characterID int64, key string) error {
-	return decideAndRecord(ctx, q, characterID, func(d *Decision) error { return d.TurnConditionalOn(key) })
-}
+// OS GESTOS DOS SITUACIONAIS, DOS USOS E DAS POSTURAS decidem aqui o fato, sobre a `Decision` e sem ler nada. O fato é
+// só o que muda: ligar o que já está ligado e desligar o que não está não aconteceram no jogo.
 
 // TurnConditionalOn liga o situacional `key`. O que já está ligado não ganha fato.
+//
+//	err := d.TurnConditionalOn(engine.FlagGroupID("estilo-de-duas-armas"))
 func (d *Decision) TurnConditionalOn(key string) error {
 	on, err := d.sheet.ConditionalsOn()
 	if err != nil || slices.Contains(on, key) {
 		return err
 	}
 	return d.add(ConditionalTurnedOn{Conditional: key})
-}
-
-// TurnConditionalOff desliga o situacional `key` da ficha, dentro da transação de quem chama. Ver
-// `Decision.TurnConditionalOff`.
-func TurnConditionalOff(ctx context.Context, q *sqlcgen.Queries, characterID int64, key string) error {
-	return decideAndRecord(ctx, q, characterID, func(d *Decision) error { return d.TurnConditionalOff(key) })
 }
 
 // TurnConditionalOff desliga o situacional `key`. O que não está ligado não ganha fato.
@@ -113,11 +98,6 @@ func (d *Decision) EnterStance(dto *CharacterDTO, powerID string, steps, pmPaid 
 		return err
 	}
 	return d.add(StanceEntered{PowerID: powerID, Steps: int64(steps), PmPaid: int64(pmPaid)})
-}
-
-// LeaveStance encerra a postura, dentro da transação de quem chama. Ver `Decision.LeaveStance`.
-func LeaveStance(ctx context.Context, q *sqlcgen.Queries, characterID int64, powerID string) error {
-	return decideAndRecord(ctx, q, characterID, func(d *Decision) error { return d.LeaveStance(powerID) })
 }
 
 // LeaveStance encerra a postura e desliga o situacional dela. A postura que não está em pé, com o situacional

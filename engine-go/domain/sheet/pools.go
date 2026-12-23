@@ -49,9 +49,8 @@ type PoolRule func(Pools) (Pools, error)
 
 // ApplyToPools deriva os poços, deixa a regra do gesto decidir o atual, e grava.
 //
-// Devolve o poço como ficou, porque quase todo chamador precisa espelhá-lo: a
-// cena redesenha a barra, o rastreador da mesa copia o número, a poção responde
-// quanto curou.
+// Devolve o poço como ficou, porque quase todo chamador o usa: a cena
+// redesenha a barra, a poção responde quanto curou.
 //
 // Ela carrega a ficha inteira, refeita da linha do tempo, porque o máximo
 // depende do agregado — classes, raça, poderes e os atributos já somados pelos

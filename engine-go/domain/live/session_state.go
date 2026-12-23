@@ -1,6 +1,7 @@
 package live
 
 import (
+	"slices"
 	"sort"
 	"strings"
 
@@ -253,6 +254,28 @@ func RemoveEntry(st *SessionRuntimeState, entryID string) error {
 func (st *SessionRuntimeState) FillEmptyQueue() {
 	if st.Initiative == nil {
 		st.Initiative = []InitiativeEntry{}
+	}
+}
+
+// LeaveVitalsToTheSheets apaga o PV e o PM da linha com ficha atrás: eles moram na ficha, e só nela (decisão do
+// dono). A linha já guardou uma cópia, que cada gesto da mesa atualizava e nenhum gesto da ficha atualizava, e o ✓ do
+// golpe lia "caiu a 0" de um número velho. Quem desenha a fila busca os dois na ficha, a cada leitura.
+//
+// O estado guardado e os fatos de antes ainda trazem a cópia, e por isso ela sai aqui, depois de ler e de aplicar, e
+// não só de quem a escrevia.
+func (st *SessionRuntimeState) LeaveVitalsToTheSheets() {
+	copied := func(e InitiativeEntry) bool {
+		return e.CharacterID != nil && (e.HpCurrent != nil || e.HpMax != nil || e.MpCurrent != nil || e.MpMax != nil)
+	}
+	if !slices.ContainsFunc(st.Initiative, copied) {
+		return
+	}
+	// Numa cópia da fila: a de antes pode estar guardada por quem a leu.
+	st.Initiative = slices.Clone(st.Initiative)
+	for i := range st.Initiative {
+		if e := &st.Initiative[i]; e.CharacterID != nil {
+			e.HpCurrent, e.HpMax, e.MpCurrent, e.MpMax = nil, nil, nil, nil
+		}
 	}
 }
 

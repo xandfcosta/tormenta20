@@ -1,6 +1,8 @@
 package session
 
 import (
+	"context"
+	"errors"
 	"strings"
 	"testing"
 
@@ -75,7 +77,7 @@ func TestTheAttackGesturesLeaveOneFactPerGestureThatReplaysToTheStoredSession(t 
 		func() error { _, err := store.ChooseDamageLine(ctx, sessionID, gm, "chave"); return err },
 		rollDamage,
 		rerollDamage,
-		func() error { _, err := store.CommitAttack(ctx, sessionID, gm); return err },
+		func() error { _, err := store.CommitAttack(ctx, sessionID, gm, noPieceIsHit); return err },
 		func() error { _, err := store.ProposeAttack(ctx, sessionID, extra); return err },
 		cancel,
 		func() error { _, err := store.ProposeAttack(ctx, sessionID, hand); return err },
@@ -109,4 +111,9 @@ func TestTheAttackGesturesLeaveOneFactPerGestureThatReplaysToTheStoredSession(t 
 	if got := strings.Join(kinds, ", "); got != want {
 		t.Errorf("a linha do tempo tem\n%s\nwant\n%s", got, want)
 	}
+}
+
+// noPieceIsHit é o mapa do golpe contra uma linha da fila: nenhuma peça leva o dano.
+func noPieceIsHit(context.Context, string, int) error {
+	return errors.New("o golpe contra a linha da fila chegou ao tabuleiro")
 }

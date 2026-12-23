@@ -102,14 +102,12 @@ func HoldsTheCharacter(st *SessionRuntimeState, characterID int64) bool {
 // # Por que ela NÃO tira o PV, sendo essa a consequência inteira do gesto
 //
 // Porque o regime não sabe de onde o PV do alvo sai. Quando há uma FICHA atrás
-// da linha, quem manda é a ficha — o dano drena PV temporário, e a fila
-// ESPELHA o resultado; quando é um NPC, o rastreador é o próprio registro. Os
+// da linha, o PV mora nela, e o dano drena os temporários; quando é um NPC, o rastreador é o próprio registro. Os
 // dois caminhos moram no store, que tem a porta da ficha, e é o
 // `DeltaVitals` que já os separa.
 //
-// Aplicar aqui daria o caso do NPC certo e o do PC errado EM SILÊNCIO: a linha
-// da fila mostraria o dano e a ficha do jogador continuaria cheia, que é
-// exatamente a divergência que a fila espelhada existe para não ter.
+// Aplicar aqui daria o caso do NPC certo e o do PC errado EM SILÊNCIO: a ficha
+// do jogador continuaria cheia.
 func AttackToCommit(st *SessionRuntimeState, who Attacker) (PendingAttack, error) {
 	attack := st.PendingAttack
 	if attack == nil {

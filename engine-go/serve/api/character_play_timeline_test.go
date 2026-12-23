@@ -16,18 +16,17 @@ import (
 // tabelas da ficha.
 func TestTheConditionalsUsesAndStancesChangeWithAFact(t *testing.T) {
 	f := newSceneFixture(t)
-	inTx := f.s.gestureTx.Queries
 	inGesture := playerGestureOf(t, f)
 	id := f.charID
-	inGesture("ligar o ritual", func(ctx context.Context) error { return sheet.TurnConditionalOn(ctx, inTx(ctx), id, "ritual") })
-	inGesture("ligar de novo", func(ctx context.Context) error { return sheet.TurnConditionalOn(ctx, inTx(ctx), id, "ritual") })
+	decided := func(decide func(*sheet.Decision) error) func(context.Context) error {
+		return sheetDecided(f.s, id, func(d *sheet.Decision, _ *sheet.CharacterDTO) error { return decide(d) })
+	}
+	ritualOn := decided(func(d *sheet.Decision) error { return d.TurnConditionalOn("ritual") })
+	inGesture("ligar o ritual", ritualOn)
+	inGesture("ligar de novo", ritualOn)
 	powerAttack := engine.FlagGroupID("ataque-poderoso")
-	inGesture("ligar o ataque poderoso", func(ctx context.Context) error {
-		return sheet.TurnConditionalOn(ctx, inTx(ctx), id, powerAttack)
-	})
-	inGesture("conjurar gasta o ritual", func(ctx context.Context) error {
-		return sheet.TurnConditionalOff(ctx, inTx(ctx), id, "ritual")
-	})
+	inGesture("ligar o ataque poderoso", decided(func(d *sheet.Decision) error { return d.TurnConditionalOn(powerAttack) }))
+	inGesture("conjurar gasta o ritual", decided(func(d *sheet.Decision) error { return d.TurnConditionalOff("ritual") }))
 	inGesture("a vez acaba", sheetDecided(f.s, id, func(d *sheet.Decision, _ *sheet.CharacterDTO) error {
 		return d.ExpireConditionals(f.s.catalogs, engine.SwitchEndsTurn)
 	}))
@@ -47,8 +46,9 @@ func TestTheConditionalsUsesAndStancesChangeWithAFact(t *testing.T) {
 	}
 	inGesture("entrar na fúria", stanceEntered("class.barbaro.furia", 1))
 	inGesture("entrar na guarda", stanceEntered("guarda", 0))
-	inGesture("sair da guarda", func(ctx context.Context) error { return sheet.LeaveStance(ctx, inTx(ctx), id, "guarda") })
-	inGesture("sair de novo", func(ctx context.Context) error { return sheet.LeaveStance(ctx, inTx(ctx), id, "guarda") })
+	guardLeft := decided(func(d *sheet.Decision) error { return d.LeaveStance("guarda") })
+	inGesture("sair da guarda", guardLeft)
+	inGesture("sair de novo", guardLeft)
 	inGesture("a cena acaba", sheetDecided(f.s, id, func(d *sheet.Decision, _ *sheet.CharacterDTO) error {
 		if err := d.DropStances(); err != nil {
 			return err

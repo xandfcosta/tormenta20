@@ -2,6 +2,7 @@ package session
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"testing"
 
@@ -10,8 +11,9 @@ import (
 )
 
 // turnEffectsDouble é a ficha vista pelo giro da vez, a porta e as fichas do gesto num valor só: ela pode RECUSAR a
-// gravação, que é o caso que se prende aqui.
+// gravação, que é o caso que se prende aqui. O que o teste não esperava é pânico, pela interface embutida.
 type turnEffectsDouble struct {
+	live.GestureSheets
 	refuseRecord error
 	expired      []int64
 	ownExpired   []int64
@@ -49,33 +51,37 @@ func (d *turnEffectsDouble) PoolOf(context.Context, int64) (live.VitalPool, erro
 	return live.VitalPool{}, nil
 }
 
-func (d *turnEffectsDouble) SpendMana(context.Context, int64, int) (*int64, *int64, error) {
-	return nil, nil, nil
+func (d *turnEffectsDouble) PoolsOf(context.Context, []int64) (map[int64]live.VitalPool, error) {
+	return nil, nil
+}
+
+func (d *turnEffectsDouble) SpendMana(context.Context, int64, int) (json.RawMessage, error) {
+	return nil, nil
+}
+
+func (d *turnEffectsDouble) Touch(int64) {}
+
+func (d *turnEffectsDouble) IsGone(context.Context, int64) (bool, error) { return false, nil }
+
+func (d *turnEffectsDouble) FireTriggers(context.Context, int64, []string, ...string) error {
+	return nil
 }
 
 func (d *turnEffectsDouble) Record(context.Context) error { return d.refuseRecord }
 
-func (d *turnEffectsDouble) ShiftVitals(context.Context, int64, *int64, *int64, int64) (*int64, *int64, error) {
-	return nil, nil, nil
+func (d *turnEffectsDouble) ShiftVitals(context.Context, int64, *int64, *int64, int64) error {
+	return nil
 }
 
-func (d *turnEffectsDouble) SetVitals(context.Context, int64, *int64, *int64) (*int64, *int64, error) {
-	return nil, nil, nil
-}
+func (d *turnEffectsDouble) SetVitals(context.Context, int64, *int64, *int64) error { return nil }
 
 func (d *turnEffectsDouble) StabilizeBleeding(context.Context, int64) error { return nil }
-
-// noSheets é a mesa sem ficha para ler: a pergunta pelos poços volta vazia. A escrita que ninguém esperava é pânico, pela
-// interface embutida.
-type noSheets struct{ live.SheetVitals }
-
-func (noSheets) PoolsOf(context.Context, []int64) (map[int64]live.VitalPool, error) { return nil, nil }
 
 // storeWithEffects é o store sobre o retrato e a ficha de mentira, com o gesto aberto de verdade num banco de
 // bancada.
 func storeWithEffects(t *testing.T, snapshots *snapshotsDouble, effects *turnEffectsDouble) *Store {
 	t.Helper()
-	return NewStore(snapshots, benchGestureTx(t), func() string { return "id" }, noSheets{}, effects, &events.Bus{})
+	return NewStore(snapshots, benchGestureTx(t), func() string { return "id" }, effects, &events.Bus{})
 }
 
 // A VEZ NÃO PASSA QUANDO A FICHA NÃO PODE SER GRAVADA (ALE-373).

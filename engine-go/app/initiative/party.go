@@ -10,7 +10,6 @@ import (
 	"t20engine/app/session"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
-	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/journal"
 )
@@ -57,28 +56,7 @@ func (r Roster) Combatant(
 			"%d não mestra a campanha %d nem é dono do personagem %d: %w",
 			who.ID, campaignID, characterID, app.ErrForbidden)
 	}
-	pool, err := r.onePool(ctx, characterID)
-	if err != nil {
-		return Combatant{}, err
-	}
-	return Combatant{
-		CharacterID: characterID, Name: sheet.Name,
-		HpCurrent: pool.HpCurrent, HpMax: pool.HpMax,
-		MpCurrent: pool.MpCurrent, MpMax: pool.MpMax,
-	}, nil
-}
-
-// onePool é o poço derivado de um personagem só.
-//
-// As quatro colunas de `characters` ainda existem e ainda batem, porque o funil
-// as espelha — mas elas saem, e ler a regra pelo espelho é o hábito que faria a
-// saída delas quebrar a fila em silêncio (ALE-355).
-func (r Roster) onePool(ctx context.Context, characterID int64) (sheet.Pools, error) {
-	pools, err := sheet.PoolsForCharacters(ctx, r.gestureTx.Queries(ctx), r.catalogs, []int64{characterID})
-	if err != nil {
-		return sheet.Pools{}, fmt.Errorf("derivar o poço do personagem %d: %w", characterID, err)
-	}
-	return pools[characterID], nil
+	return Combatant{CharacterID: characterID, Name: sheet.Name}, nil
 }
 
 // Aqui morava o clone do bloco de criatura, e ele não existe mais neste pacote:
@@ -87,7 +65,7 @@ func (r Roster) onePool(ctx context.Context, characterID int64) (sheet.Pools, er
 // na cena da Mesa, com um comentário avisando contra exatamente isso. Hoje é o
 // `campaign.Commands.CloneNPC` (ALE-353).
 
-// PartyCombatants é todo personagem da campanha com os vitais vivos — o "pôr o
+// PartyCombatants é todo personagem da campanha — o "pôr o
 // grupo na fila" de um clique do mestre.
 //
 // SEM filtro de papel, e isso é a regra e não um esquecimento: o mestre não tem
@@ -99,25 +77,9 @@ func (r Roster) PartyCombatants(ctx context.Context, campaignID int64) ([]Combat
 	if err != nil {
 		return nil, fmt.Errorf("listar os membros da campanha %d: %w", campaignID, err)
 	}
-	ids := make([]int64, len(rows))
-	for i, m := range rows {
-		ids[i] = m.Characterid
-	}
-	// Os poços do grupo INTEIRO de uma vez: o `ListMembers` traz as quatro
-	// colunas espelhadas, e usá-las seria ler pelo espelho a regra que já tem
-	// dono.
-	pools, err := sheet.PoolsForCharacters(ctx, r.gestureTx.Queries(ctx), r.catalogs, ids)
-	if err != nil {
-		return nil, fmt.Errorf("derivar os poços da campanha %d: %w", campaignID, err)
-	}
 	group := make([]Combatant, 0, len(rows))
 	for _, m := range rows {
-		pool := pools[m.Characterid]
-		group = append(group, Combatant{
-			CharacterID: m.Characterid, Name: m.Charname,
-			HpCurrent: pool.HpCurrent, HpMax: pool.HpMax,
-			MpCurrent: pool.MpCurrent, MpMax: pool.MpMax,
-		})
+		group = append(group, Combatant{CharacterID: m.Characterid, Name: m.Charname})
 	}
 	return group, nil
 }
@@ -135,7 +97,7 @@ func NewQueue(gestureTx journal.GestureTx, catalogs *engine.Catalogs, sessions *
 // Roster é o montador de linhas, exposto para quem precisa só dele.
 func (q Queue) Roster() Roster { return q.roster }
 
-// BringParty põe na fila, com iniciativa 0 e vitais vivos, cada combatente que ainda não está lá: todos, ou nenhum
+// BringParty põe na fila, com iniciativa 0, cada combatente que ainda não está lá: todos, ou nenhum
 // (`session.Store.BringToQueue`).
 func (q Queue) BringParty(
 	ctx context.Context, sessionID int64, who []Combatant,
@@ -144,7 +106,6 @@ func (q Queue) BringParty(
 	for _, c := range who {
 		entries = append(entries, live.InitiativeEntry{
 			Label: c.Name, Initiative: 0, Type: "character", CharacterID: &c.CharacterID,
-			HpCurrent: &c.HpCurrent, HpMax: &c.HpMax, MpCurrent: &c.MpCurrent, MpMax: &c.MpMax,
 		})
 	}
 	return q.sessions.BringToQueue(ctx, sessionID, entries)

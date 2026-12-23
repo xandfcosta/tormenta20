@@ -54,12 +54,11 @@ func TestNoSheetCommandReadsInsideItsTransaction(t *testing.T) {
 	}
 }
 
-// gesturesThatStillReadInside são os gestos da sessão que ainda leem com a trava de escrita na mão: o golpe, o sopro e o
-// reinício do combate, que devolve o que o golpe pagou, passam pelo `recordWithTheSheet`; a rolagem que vai a várias
-// sessões grava cada uma na transação que abriu para todas. A lista só encolhe: quem migra sai dela.
+// gesturesThatStillReadInside são os gestos da sessão que ainda leem com a trava de escrita na mão: a
+// rolagem que vai a várias sessões grava cada uma na transação que abriu para todas. A lista só encolhe: quem migra sai
+// dela.
 var gesturesThatStillReadInside = map[string]bool{
-	"recordWithTheSheet": true,
-	"RecordRollAcross":   true,
+	"RecordRollAcross": true,
 }
 
 // O MESMO, para a sessão ao vivo e os gestos do grupo (`app/rest`, `app/initiative`): eles decidem no `DecideWith`,
@@ -220,7 +219,7 @@ func readsWithin(
 			found = append(found, chain+" (o estado refeito)")
 		case isMethodOf(callee, "t20engine/app/session", "SessionSnapshots") && callee.Name() != "Record":
 			found = append(found, chain+" (a sessão)")
-		case isMethodOf(callee, "t20engine/domain/live", "SheetVitals"), isMethodOf(callee, "t20engine/domain/live", "SheetTurnEffects"):
+		case isMethodOf(callee, "t20engine/domain/live", "SheetPort"):
 			found = append(found, chain+" (a ficha, pela porta)")
 		case isMethodOf(callee, "t20engine/domain/live", "GestureSheets") && callee.Name() != "Record":
 			found = append(found, chain+" (a decisão sobre a ficha)")

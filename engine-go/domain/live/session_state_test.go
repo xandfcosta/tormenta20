@@ -115,12 +115,11 @@ func TestAddEntryPreservesTurnAcrossSort(t *testing.T) {
 func TestUpsertCharacterEntry(t *testing.T) {
 	st := EmptyRuntimeState()
 	id := counter()
-	hp := int64(30)
 	entry := charEntry("Herói", 12, 7)
-	entry.HpCurrent = &hp
+	entry.Conditions = []string{"caido"}
 	_ = UpsertCharacterEntry(st, entry, id)
 
-	// Re-roll: same characterId, new initiative — keeps hp, updates initiative only.
+	// Re-roll: same characterId, new initiative — keeps the conditions, updates initiative only.
 	if err := UpsertCharacterEntry(st, charEntry("Herói", 3, 7), id); err != nil {
 		t.Fatalf("re-roll: %v", err)
 	}
@@ -131,8 +130,8 @@ func TestUpsertCharacterEntry(t *testing.T) {
 	if e.Initiative != 3 {
 		t.Errorf("initiative=%d, want 3 (updated)", e.Initiative)
 	}
-	if e.HpCurrent == nil || *e.HpCurrent != 30 {
-		t.Errorf("hp should be preserved at 30, got %v", e.HpCurrent)
+	if !slices.Equal(e.Conditions, []string{"caido"}) {
+		t.Errorf("the conditions should be preserved, got %v", e.Conditions)
 	}
 
 	// A different character is added, not merged.

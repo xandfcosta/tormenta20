@@ -10,13 +10,13 @@ import (
 )
 
 // AS ROLAGENS INFORMADAS DEIXAM UM FATO POR FAIXA — o teste, a magia, o perigo, o disparo —, e o disparo do encanto
-// deixa também o que ele cobra: a vez da rodada e o PM, que a linha na fila espelha. O Kael dispara fora da vez
-// dele, e por isso não paga a ação padrão.
+// deixa também a vez da rodada que ele gasta. O PM sai da ficha e fica na linha do tempo dela. O Kael dispara fora da
+// vez dele, e por isso não paga a ação padrão.
 func TestTheInformedRollsLeaveOneFactPerKindThatReplaysToTheStoredSession(t *testing.T) {
 	_, database, _, sessionID, ownerID := journaledStore(t)
 	sheet := &turnSheetDouble{}
 	gestureTx := journal.NewGestureTx(database)
-	store := NewStore(NewSnapshots(gestureTx), gestureTx, func() string { return "id" }, sheet, sheet, &events.Bus{})
+	store := NewStore(NewSnapshots(gestureTx), gestureTx, func() string { return "id" }, sheet, &events.Bus{})
 	ctx := journal.WithActor(t.Context(), ownerID)
 
 	steps := []func() error{
@@ -49,7 +49,7 @@ func TestTheInformedRollsLeaveOneFactPerKindThatReplaysToTheStoredSession(t *tes
 	kinds := timelineReplaysToTheStoredSession(t, gestureTx, sessionID, ownerID)
 	want := strings.Join([]string{
 		"session-genesis", "skill-test-rolled", "spell-cast-rolled", "hazard-rolled",
-		"blast-fired", "once-per-round-used", "entry-vitals-set",
+		"blast-fired", "once-per-round-used",
 	}, ", ")
 	if got := strings.Join(kinds, ", "); got != want {
 		t.Errorf("a linha do tempo tem\n%s\nwant\n%s", got, want)

@@ -36,8 +36,8 @@ func thiefAtTheTable(t *testing.T, withThePower bool) (sceneFixture, string) {
 	return f, f.actionSceneWithTheGoblinFirst(t, "Arcanista", f.charID, 2)
 }
 
-// confirmsASneakAttack semeia o golpe com `dice` d6 de furtivo contra `target` e o confirma.
-func confirmsASneakAttack(t *testing.T, f sceneFixture, target string, dice int) {
+// proposesASneakAttack semeia o golpe decidido e rolado, com `dice` d6 de furtivo contra `target`: falta só o ✓.
+func proposesASneakAttack(t *testing.T, f sceneFixture, target string, dice int) {
 	t.Helper()
 	attacker := entryLabeled(t, stateOf(t, f.s.sessions, f.sessionID), "Arcanista")
 	if _, err := f.s.sessions.ProposeAttack(context.Background(), f.sessionID, live.PendingAttack{
@@ -47,6 +47,12 @@ func confirmsASneakAttack(t *testing.T, f sceneFixture, target string, dice int)
 	}); err != nil {
 		t.Fatalf("semear o golpe furtivo: %v", err)
 	}
+}
+
+// confirmsASneakAttack semeia o golpe com `dice` d6 de furtivo contra `target` e o confirma.
+func confirmsASneakAttack(t *testing.T, f sceneFixture, target string, dice int) {
+	t.Helper()
+	proposesASneakAttack(t, f, target, dice)
 	rec := f.requests(t, f.gm, http.MethodPost, f.tableUrl()+"/ataque/confirmar", "")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("confirmar o golpe deu %d", rec.Code)

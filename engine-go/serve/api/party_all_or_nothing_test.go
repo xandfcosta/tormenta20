@@ -92,23 +92,22 @@ func TestTheSecondClickOfARefusedRestHealsOnce(t *testing.T) {
 	}
 }
 
-// O ESPELHO QUE FALHA DESFAZ O DESCANSO: a fila é o que a mesa olha para decidir quem cura e quem apanha, e a ficha
-// descansada com a linha parada no PV de antes seria a mentira chegando onde ela custa.
+// A GRAVAÇÃO QUE FALHA NO MEIO DESFAZ O DESCANSO: a ficha que já tinha gravado volta ao que era. O caso do Ladino
+// ilegível falha antes de gravar; este falha DEPOIS da primeira ficha.
 //
-// A sabotagem é um GATILHO que recusa gravar a sessão: a leitura e a autorização continuam passando, e só o espelho
-// falha.
-func TestARestWhoseMirrorFailsLeavesTheSheetAsItWas(t *testing.T) {
+// A sabotagem é um GATILHO que recusa carimbar a segunda ficha: a leitura e a autorização continuam passando, e só a
+// gravação dela falha.
+func TestARestWhoseSecondSheetIsRefusedLeavesTheFirstAsItWas(t *testing.T) {
 	f := newSceneFixture(t)
 	f.scene(t)
+	second := seedCharacterAtLevel(t, f.s, f.player, "Ladino", "Ladino", 8, 10, 5)
+	seedMember(t, f.s, f.campaignID, second)
 	hurt := int64(-20)
 	if _, err := f.s.sessions.DeltaCharacterVitals(t.Context(), f.sessionID, f.charID, &hurt, nil, 0); err != nil {
 		t.Fatalf("ferir o Arcanista: %v", err)
 	}
 	before, facts := hitPointsOfSheet(t, f.s, f.charID), recordedFacts(t, f.s)
-	if _, err := f.s.pools.Writes.Exec(`CREATE TRIGGER o_disco_recusa BEFORE UPDATE ON sessions
-		BEGIN SELECT RAISE(ABORT, 'o disco recusou a gravação do retrato'); END;`); err != nil {
-		t.Fatalf("armar o gatilho: %v", err)
-	}
+	disarm := refusesTheUpdateOf(t, f.s, "characters", fmt.Sprintf("NEW.id = %d", second))
 	rest := func() string {
 		return f.requests(t, f.gm, http.MethodPost, f.tableUrl()+"/descanso/dia", `{"rest_quality":"normal"}`).Body.String()
 	}
@@ -120,14 +119,12 @@ func TestARestWhoseMirrorFailsLeavesTheSheetAsItWas(t *testing.T) {
 		t.Errorf("a ficha foi de %d a %d PV num descanso recusado", before, after)
 	}
 
-	// O CONTROLE: sem o gatilho, o mesmo descanso cura a ficha e a linha da fila.
-	if _, err := f.s.pools.Writes.Exec("DROP TRIGGER o_disco_recusa"); err != nil {
-		t.Fatalf("desarmar o gatilho: %v", err)
-	}
+	// O CONTROLE: sem o gatilho, o mesmo descanso cura a ficha, e a fila a mostra curada.
+	disarm()
 	rest()
-	for _, row := range stateOf(t, f.s.sessions, f.sessionID).Initiative {
-		if row.CharacterID != nil && *row.HpCurrent != before+8 {
-			t.Errorf("a linha da fila ficou em %d PV; queria %d", *row.HpCurrent, before+8)
+	for _, row := range drawnQueueOf(t, f.s.sessions, f.sessionID) {
+		if row.CharacterID != nil && *row.CharacterID == f.charID && *row.HpCurrent != before+8 {
+			t.Errorf("a fila mostra %d PV; queria %d", *row.HpCurrent, before+8)
 		}
 	}
 }

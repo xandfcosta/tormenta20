@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"t20engine/domain/live"
+	"t20engine/infra/events"
 	"t20engine/infra/journal"
 )
 
@@ -15,24 +16,22 @@ func TestTheSceneGesturesLeaveGameFactsThatReplayToTheStoredSession(t *testing.T
 	store, database, _, sessionID, ownerID := journaledStore(t)
 	ctx := journal.WithActor(t.Context(), ownerID)
 
+	marks := func(decide func(*live.SessionRuntimeState) ([]live.SessionFact, error)) func() error {
+		return func() error {
+			_, err := store.record(ctx, sessionID, events.AttackSettled{SessionID: sessionID}, decide)
+			return err
+		}
+	}
 	steps := []func() error{
-		func() error { _, err := store.MarkUnarmedMiss(ctx, sessionID, "a", "b"); return err },
-		func() error { _, err := store.MarkUnarmedMiss(ctx, sessionID, "a", "b"); return err },
-		func() error { _, err := store.ClearUntilHit(ctx, sessionID, "a"); return err },
-		func() error {
-			fresh, err := store.MarkManaStolen(ctx, sessionID, "a", "b")
-			if err == nil && !fresh {
-				t.Error("o primeiro roubo de mana contra o Ogro voltou como repetido")
-			}
-			return err
-		},
-		func() error {
-			fresh, err := store.MarkManaStolen(ctx, sessionID, "a", "b")
-			if err == nil && fresh {
-				t.Error("o segundo roubo contra o Ogro voltou como novo, e a segunda vez não rouba nada (p74)")
-			}
-			return err
-		},
+		marks(func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return live.MarkUnarmedMiss(s, "a", "b")
+		}),
+		marks(func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			return live.MarkUnarmedMiss(s, "a", "b")
+		}),
+		marks(func(s *live.SessionRuntimeState) ([]live.SessionFact, error) { return live.ClearUntilHit(s, "a") }),
+		marks(func(s *live.SessionRuntimeState) ([]live.SessionFact, error) { return live.MarkManaStolen(s, "a", "b") }),
+		marks(func(s *live.SessionRuntimeState) ([]live.SessionFact, error) { return live.MarkManaStolen(s, "a", "b") }),
 		func() error { _, err := store.DismissBanner(ctx, sessionID, 1); return err },
 		func() error { _, err := opensTheSceneIn(ctx, store, sessionID, live.SceneExploration); return err },
 		func() error { _, err := closesTheSceneIn(ctx, store, sessionID); return err },

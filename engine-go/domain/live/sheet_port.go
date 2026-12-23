@@ -18,55 +18,15 @@ import (
 // uma linha daqui mude — que é o ponto inteiro de a porta ser declarada do lado
 // de quem chama.
 //
-// As operações daqui são as que ainda gravam sozinhas, dentro da transação do golpe. O que os outros gestos fazem
-// com a ficha passa pelas fichas do gesto (`GestureSheets`).
-type SheetVitals interface {
-	// SpendMana cobra PM de um GASTO da mesa, drenando a poça temporária antes do poço (p106).
-	//
-	// SEPARADA DO `GestureSheets.ShiftVitals`, e a divisa é entre GASTAR e CORRIGIR: o ±PM do
-	// rastreador e o da ficha são correção — o mestre acertando um número que
-	// ficou errado — e mexem no poço de verdade (decisão do dono). Drenar a
-	// poça com eles faria "−5" não fazer o que ele quer, e a poça sumiria sem
-	// ninguém ter conjurado nada.
-	//
-	// Devolve os dois vitais para a linha da fila espelhar, como as irmãs.
-	SpendMana(ctx context.Context, charID int64, amount int) (*int64, *int64, error)
-
-	// SpendManaKeepingReceipt é o mesmo gasto, com o recibo de onde cada ponto saiu. O
-	// regime só guarda o recibo: as poças são da ficha, e quem o lê é o `GiveManaBack`.
-	SpendManaKeepingReceipt(ctx context.Context, charID int64, amount int) (*int64, *int64, json.RawMessage, error)
-
-	// GiveManaBack desfaz o gasto do recibo, ponto a ponto, de volta de onde ele saiu.
-	GiveManaBack(ctx context.Context, charID int64, receipt json.RawMessage) (*int64, *int64, error)
-
-	// LoseHitPointsKeepingReceipt tira PV pela ordem do livro — os temporários primeiro (p106) — e devolve
-	// o recibo de onde cada ponto saiu: o PV do gasto da Tumular, que o cancelamento do golpe desfaz.
-	LoseHitPointsKeepingReceipt(ctx context.Context, charID int64, amount int) (*int64, *int64, json.RawMessage, error)
-
-	// GiveHitPointsBack desfaz a perda do recibo, ponto a ponto, de volta de onde ela saiu.
-	GiveHitPointsBack(ctx context.Context, charID int64, receipt json.RawMessage) (*int64, *int64, error)
-
-	// PoolsOf devolve o poço de cada personagem pedido, para a fila refrescar os
-	// máximos de quem subiu de nível no meio da sessão.
-	//
-	// Ela entrou na porta quando o máximo deixou de ser coluna e passou a ser
-	// DERIVADO do catálogo (ALE-355): a fila lia `hpMax` direto do banco, que era
-	// leitura de coluna e não de regra, e não é mais. Quem não existe mais não
-	// aparece no mapa — a lista de ids vem de uma fila onde uma ficha pode ter
-	// sido apagada.
+// O QUE UM GESTO MUDA NA FICHA passa pelas fichas do gesto (`GestureSheets`); o resto daqui é leitura.
+type SheetPort interface {
+	// OpenSheets abre as fichas de um gesto, vazias: cada uma se refaz na primeira pergunta sobre ela.
+	OpenSheets() GestureSheets
+	// PoolsOf devolve o poço de cada personagem pedido, para a fila mostrar o PV e o PM de quem tem ficha. Quem não
+	// existe mais não aparece no mapa — a lista de ids vem de uma fila onde uma ficha pode ter sido apagada.
 	//
 	// Em LOTE e não uma por uma porque ela roda a cada desenho da Mesa.
 	PoolsOf(ctx context.Context, charIDs []int64) (map[int64]VitalPool, error)
-}
-
-// SheetTurnEffects é a porta de quem abre as fichas de um gesto (`OpenSheets`) e lê as condições fora dele.
-//
-// SEPARADA da `SheetVitals` porque muda por outra razão: aquela é o poço de
-// PV/PM, esta é o que o turno faz com efeito. O mesmo adaptador cumpre as duas
-// — quem as separa é o motivo de mudar, não o número de structs.
-type SheetTurnEffects interface {
-	// OpenSheets abre as fichas de um gesto, vazias: cada uma se refaz na primeira pergunta sobre ela.
-	OpenSheets() GestureSheets
 	// ConditionsOf devolve as condições ligadas na ficha. O instante de quem
 	// age sai delas — o inconsciente não reage, o atordoado não age.
 	ConditionsOf(ctx context.Context, charID int64) ([]string, error)
@@ -91,11 +51,46 @@ type GestureSheets interface {
 	SustainedOf(ctx context.Context, charID int64) ([]SustainedEffect, error)
 	// EndSustained derruba um efeito que não foi pago.
 	EndSustained(ctx context.Context, charID int64, catalogID string) error
-	// PoolOf é o poço da ficha como ela está no gesto.
+	// PoolOf é o poço da ficha como ela está no gesto, com o que os passos anteriores já decidiram.
 	PoolOf(ctx context.Context, charID int64) (VitalPool, error)
-	// SpendMana cobra a manutenção (p227), pela ordem do gasto (`SheetVitals.SpendMana`), e devolve os dois vitais
-	// para a linha da fila espelhar.
-	SpendMana(ctx context.Context, charID int64, amount int) (*int64, *int64, error)
+	// SpendMana cobra PM de um GASTO da mesa — a manutenção (p227), o golpe, o disparo —, drenando a poça temporária
+	// antes do poço (p106), e devolve o recibo de onde cada ponto saiu. A sessão só guarda o recibo: as poças são da
+	// ficha, e quem o lê é o `GiveManaBack`.
+	//
+	// SEPARADA do `ShiftVitals`, e a divisa é entre GASTAR e CORRIGIR: o ±PM do rastreador e o da ficha são correção
+	// — o mestre acertando um número que ficou errado — e mexem no poço de verdade (decisão do dono). Drenar a poça
+	// com eles faria "−5" não fazer o que ele quer, e a poça sumiria sem ninguém ter conjurado nada.
+	SpendMana(ctx context.Context, charID int64, amount int) (json.RawMessage, error)
+	// GiveManaBack desfaz o gasto do recibo, ponto a ponto, de volta de onde ele saiu.
+	GiveManaBack(ctx context.Context, charID int64, receipt json.RawMessage) error
+	// LoseHitPoints tira PV pela ordem do livro — os temporários primeiro (p106) — e devolve o recibo de onde cada
+	// ponto saiu: o PV do gasto da Tumular, que o cancelamento do golpe desfaz pelo `GiveHitPointsBack`.
+	LoseHitPoints(ctx context.Context, charID int64, amount int) (json.RawMessage, error)
+	GiveHitPointsBack(ctx context.Context, charID int64, receipt json.RawMessage) error
+	// SpendDose gasta uma dose do preparado `catalogID` da arma, e diz se havia uma. ReturnDose a devolve; a arma que
+	// não está mais lá para recebê-la não muda nada (p165).
+	SpendDose(ctx context.Context, charID, weaponID int64, catalogID string) (bool, error)
+	ReturnDose(ctx context.Context, charID, weaponID int64, catalogID string) error
+	// TurnConditionalOn liga o interruptor `key` da ficha.
+	TurnConditionalOn(ctx context.Context, charID int64, key string) error
+	// RerollOfferOf é o "rolar de novo" `key` que a ficha tem para um teste da perícia, com o PM conferido; a recusa
+	// diz o que faltou.
+	RerollOfferOf(ctx context.Context, charID int64, skill, key string) (RerollOffer, error)
+	// IsGone diz que a ficha foi apagada: a linha da fila e o golpe em aberto sobrevivem a ela.
+	IsGone(ctx context.Context, charID int64) (bool, error)
+	// Touch marca a ficha como mudada mesmo sem decisão sobre ela: a proposta de ataque muda o que as Ações dela
+	// mostram, e a ficha aberta só se redesenha quando o carimbo anda.
+	Touch(charID int64)
+	// OwnsPower diz se a ficha tem o poder.
+	OwnsPower(ctx context.Context, charID int64, powerID string) (bool, error)
+	// OpenTheGuards abre a guarda que a investida deixa (p235), e a do Golpe Imprudente (p77) quando `impulsive`.
+	OpenTheGuards(ctx context.Context, charID int64, charge string, impulsive bool) error
+	// FireTriggers dá à ficha o que os poderes dela ganham com o que aconteceu no golpe: o bônus cumulativo (p42) e o
+	// PM que volta (p48). `atProposal` são as posturas que ela tinha quando o golpe foi proposto.
+	FireTriggers(ctx context.Context, charID int64, atProposal []string, triggers ...string) error
+	// StealMana é o Roubo de Mana (p74): um PM temporário por dado ao ladino, e um PM por dado a menos na vítima,
+	// que é nula quando atrás do alvo não há ficha.
+	StealMana(ctx context.Context, thief int64, victim *int64, dice int) error
 	// GainsFirstTurnMovement diz se a ficha ganha uma ação de movimento extra no
 	// primeiro turno de cada combate — Reflexos de Combate (p129).
 	GainsFirstTurnMovement(ctx context.Context, charID int64) (bool, error)
@@ -107,11 +102,8 @@ type GestureSheets interface {
 	// A distinção é do livro: a diferença é uma pancada ou uma cura, e o dano drena os PV temporários; o total é uma
 	// afirmação sobre o número, e não drena poça nenhuma. `nonLethal` diz quanto da PERDA não conta para sangrar nem
 	// para morrer (p236), e é zero no caso comum.
-	//
-	// Os dois devolvem os valores que a linha da fila deve espelhar, INCLUSIVE o que não mudou: espelhar só o que
-	// mudou faria o rastreador mostrar um número que a ficha não tem.
-	ShiftVitals(ctx context.Context, charID int64, hpDelta, mpDelta *int64, nonLethal int64) (*int64, *int64, error)
-	SetVitals(ctx context.Context, charID int64, hpCurrent, mpCurrent *int64) (*int64, *int64, error)
+	ShiftVitals(ctx context.Context, charID int64, hpDelta, mpDelta *int64, nonLethal int64) error
+	SetVitals(ctx context.Context, charID int64, hpCurrent, mpCurrent *int64) error
 	// ConstitutionOf é o total de Constituição da ficha computada — o que se
 	// soma ao d20 do teste de quem sangra (p236).
 	ConstitutionOf(ctx context.Context, charID int64) (int, error)
@@ -121,6 +113,14 @@ type GestureSheets interface {
 	// Record grava o que o gesto decidiu em cada ficha, dentro da transação dele, e avisa quem as tem abertas. A
 	// ficha que andou desde a decisão recusa com o erro da linha do tempo que andou, e o gesto decide de novo.
 	Record(ctx context.Context) error
+}
+
+// RerollOffer é um "rolar de novo" da ficha (p226), como o regime precisa dele. `NaturalFrom` é o "11 ou mais vale 20
+// natural" da Sorte de Nimb (p48), zero nos outros.
+type RerollOffer struct {
+	Name        string
+	PM, Bonus   int
+	NaturalFrom int
 }
 
 // SustainedEffect é um efeito que cobra mana por turno, como o regime precisa

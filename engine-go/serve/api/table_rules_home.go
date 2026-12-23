@@ -13,7 +13,7 @@ import (
 )
 
 // AS REGRAS DA MESA AO VIVO, com casa própria: a iniciativa, o descanso, quem se
-// move e quanto anda, os vitais espelhados no acompanhamento, e a PUBLICAÇÃO do
+// move e quanto anda, quem pode mexer nos vitais, e a PUBLICAÇÃO do
 // quadro para as duas salas por papel.
 //
 // # Por que ele carrega quase tudo, e por que isso está certo

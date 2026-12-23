@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"t20engine/domain/sheet"
 
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
@@ -225,7 +224,7 @@ func isOnTurn(s *live.SessionRuntimeState, characterID int64) bool {
 // `payUpkeep` escolheu pela mesma razão.
 func (st *Store) characterMoment(ctx context.Context, characterID int64, onTurn bool) engine.ActionMoment {
 	standing := engine.ActionMoment{OnTurn: onTurn, CanAct: true, CanReact: true}
-	pools, err := st.sheet.PoolsOf(ctx, []int64{characterID})
+	pools, err := st.sheets.PoolsOf(ctx, []int64{characterID})
 	if err != nil {
 		return standing
 	}
@@ -233,7 +232,7 @@ func (st *Store) characterMoment(ctx context.Context, characterID int64, onTurn 
 	if !found {
 		return standing
 	}
-	conditions, err := st.turnEffects.ConditionsOf(ctx, characterID)
+	conditions, err := st.sheets.ConditionsOf(ctx, characterID)
 	if err != nil {
 		conditions = nil
 	}
@@ -245,8 +244,8 @@ func (st *Store) characterMoment(ctx context.Context, characterID int64, onTurn 
 func (st *Store) Aim(
 	ctx context.Context, sessionID, characterID int64, attackerEntry, targetEntry, alsoSwitches string,
 ) (*live.SessionRuntimeState, error) {
-	clone, err := st.recordWithTheSheet(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID},
-		func(ctx context.Context, s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+	return st.decideWithSheets(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID},
+		func(s *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
 			// A MIRA SE CONFERE ANTES DA COBRANÇA: quem tenta mirar fora da vez ouve isso, e não "não sobrou ação".
 			aimed, err := live.AimAt(s, attackerEntry, targetEntry)
 			if err != nil {
@@ -260,17 +259,13 @@ func (st *Store) Aim(
 				return nil, err
 			}
 			if alsoSwitches != "" {
-				if err := sheet.TurnConditionalOn(ctx, st.gestureTx.Queries(ctx), characterID, alsoSwitches); err != nil {
+				if err := sheets.TurnConditionalOn(ctx, characterID, alsoSwitches); err != nil {
 					return nil, err
 				}
 			}
+			sheets.Touch(characterID)
 			return d.facts, nil
 		})
-	if err != nil {
-		return nil, err
-	}
-	st.wakeTheSheet(ctx, &characterID)
-	return clone, nil
 }
 
 // characterMovementFits diz se o turno do personagem pode receber uma ação de movimento a mais (a ajuda do

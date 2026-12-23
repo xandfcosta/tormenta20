@@ -60,7 +60,7 @@ func stateOf(t *testing.T, store *Store, sessionID int64) *live.SessionRuntimeSt
 // e a sessão mora no dublê.
 func storeWithDouble(t *testing.T, d *snapshotsDouble) *Store {
 	t.Helper()
-	return NewStore(d, benchGestureTx(t), func() string { return "id" }, noSheets{}, &turnEffectsDouble{}, &events.Bus{})
+	return NewStore(d, benchGestureTx(t), func() string { return "id" }, &turnEffectsDouble{}, &events.Bus{})
 }
 
 // A GRAVAÇÃO QUE FALHA RECUSA O COMANDO E NÃO DEIXA RASTRO NA MESA.
@@ -112,4 +112,9 @@ func TestEveryMutationStartsFromTheStoredTable(t *testing.T) {
 		t.Errorf("o retrato gravado tem %d linhas, e os três comandos entraram nele",
 			len(double.stored.Initiative))
 	}
+}
+
+// restartsIn recomeça o combate sem mapa ao lado.
+func restartsIn(ctx context.Context, store *Store, sessionID int64) (*live.SessionRuntimeState, error) {
+	return store.RestartCombat(ctx, sessionID, func(context.Context, *live.SessionRuntimeState) error { return nil })
 }

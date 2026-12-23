@@ -11,7 +11,7 @@ import (
 
 // extraStrikeOf devolve o PM do ataque extra de uma arma natural (p25): o primeiro ataque da
 // fonte paga, e o segundo das patas já está pago (p137). Se ele abriu, qual o limite e se a
-// ficha paga é conferido sob a trava, no `session.Store.ProposeAttack`. O adicional de um estilo
+// ficha paga é conferido na decisão da mesa, no `session.Store.ProposeAttack`. O adicional de um estilo
 // (p125) não cobra PM, e o de um poder cobra o dele (ALE-651).
 func extraStrikeOf(state *live.SessionRuntimeState, card engine.WeaponCard, power string) (int, error) {
 	if power != "" {

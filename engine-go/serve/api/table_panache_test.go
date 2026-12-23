@@ -88,3 +88,38 @@ func TestNoPMComesBackWithoutThePanache(t *testing.T) {
 		t.Errorf("a arcanista sem o Panache recuperou PM no crítico: %d virou %d", before, got)
 	}
 }
+
+// O ALVO COM FICHA que se curou pela própria ficha estava DE PÉ quando o golpe o derrubou, e é isso que devolve o PM.
+// O PV que decide é o da ficha: a cópia dele na linha da fila é a de antes da cura.
+func TestDroppingACharacterThatHealedOnItsOwnSheetGivesTheBuccaneerOnePM(t *testing.T) {
+	f, attacker := buccaneerOnTurn(t, true)
+	target := seedCharacter(t, f.s, f.player, "Guerreira")
+	if _, err := f.s.sessions.AddInitiativeEntry(t.Context(), f.sessionID, sheetCombatant("Guerreira", 1, target)); err != nil {
+		t.Fatalf("pôr a Guerreira na fila: %v", err)
+	}
+	row := entryLabeled(t, stateOf(t, f.s.sessions, f.sessionID), "Guerreira")
+	theGameMasterConfirmsAPlainHit(t, f, attacker, row, 9999)
+	setsHitPointsOnTheSheet := func(hp int64) {
+		arrangePools(t, f.s, target, func(pools sheet.Pools) (sheet.Pools, error) {
+			pools.HpCurrent = hp
+			return pools, nil
+		})
+	}
+
+	setsHitPointsOnTheSheet(5)
+	before := mpOf(t, f.s, f.charID)
+	theGameMasterConfirmsAPlainHit(t, f, attacker, row, 5)
+	if got := mpOf(t, f.s, f.charID); got != before+1 {
+		t.Errorf("a Guerreira tinha 5 PV e caiu a 0, e o PM do bucaneiro foi de %d a %d: o Panache devolve 1 (p48)", before, got)
+	}
+
+	// O CONTRÁRIO: quem já tinha caído pela própria ficha não cai de novo.
+	setsHitPointsOnTheSheet(5)
+	theGameMasterConfirmsAPlainHit(t, f, attacker, row, 1)
+	setsHitPointsOnTheSheet(0)
+	before = mpOf(t, f.s, f.charID)
+	theGameMasterConfirmsAPlainHit(t, f, attacker, row, 1)
+	if got := mpOf(t, f.s, f.charID); got != before {
+		t.Errorf("a Guerreira já estava a 0 PV, e o PM do bucaneiro foi de %d a %d: ninguém foi reduzido a 0 (p48)", before, got)
+	}
+}

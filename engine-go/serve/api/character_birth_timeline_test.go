@@ -57,9 +57,9 @@ func TestTheSheetStartsItsTimelineWhereItIsBornOrCopied(t *testing.T) {
 func TestTheBirthRefusesASheetThatAlreadyHasATimeline(t *testing.T) {
 	f := newSceneFixture(t)
 	inGesture := playerGestureOf(t, f)
-	inGesture("ligar o ritual", func(ctx context.Context) error {
-		return sheet.TurnConditionalOn(ctx, f.s.gestureTx.Queries(ctx), f.charID, "ritual")
-	})
+	inGesture("ligar o ritual", sheetDecided(f.s, f.charID, func(d *sheet.Decision, _ *sheet.CharacterDTO) error {
+		return d.TurnConditionalOn("ritual")
+	}))
 	err := f.s.gestureTx.Do(t.Context(), "nascer de novo", func(ctx context.Context) error {
 		return sheet.RecordBirth(ctx, f.s.gestureTx.Queries(ctx), f.charID)
 	})

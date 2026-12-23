@@ -8,10 +8,11 @@ package live
 
 import (
 	"fmt"
-	"github.com/google/uuid"
 	"regexp"
 	"strconv"
 	"strings"
+
+	"github.com/google/uuid"
 )
 
 // instanceSuffix é o número que a mesa usa para contar iguais: "Zumbi 3".

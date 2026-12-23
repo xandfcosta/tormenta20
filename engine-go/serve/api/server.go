@@ -260,7 +260,7 @@ func newServer(
 		// Lido UMA vez, no boot: o dígito do endereço vem do `os.Stat`, e
 		// refazê-lo por requisição seria ir ao disco para responder um cabeçalho.
 		book:     openServedBook(cfg),
-		sessions: session.NewStore(session.NewSnapshots(gestureTx), gestureTx, live.NewUUID, fromSheet, fromSheet, bus),
+		sessions: session.NewStore(session.NewSnapshots(gestureTx), gestureTx, live.NewUUID, fromSheet, bus),
 		boards:   boards.NewStore(gestureTx, boards.NewSnapshots, live.NewUUID, bus),
 		bus:      bus,
 		presence: live.NewPresenceRegistry(),
@@ -340,7 +340,7 @@ func (s *Server) characterBirths() character.Births {
 
 // characterPlays são os gestos da ficha em jogo, montados com o mesmo trio.
 func (s *Server) characterPlays() character.Plays {
-	return character.NewPlays(s.gestureTx, s.catalogs, s.rollDie)
+	return character.NewPlays(s.gestureTx, s.catalogs)
 }
 
 // characterCommands são os comandos da ficha que já são o caso de uso inteiro (ADR 0017). Cada um avisa a mudança

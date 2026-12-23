@@ -338,13 +338,12 @@ func TestResolveCombatant(t *testing.T) {
 
 	roster := s.initiativeQueue().Roster()
 
-	t.Run("o dono resolve, com os vitais", func(t *testing.T) {
+	t.Run("o dono resolve", func(t *testing.T) {
 		got, err := roster.Combatant(ctx, app.Caller{ID: player}, campaignID, pc)
 		if err != nil {
 			t.Fatalf("o dono foi barrado: %v", err)
 		}
-		// Bardo de nível 2: 15 PV e 8 PM pelo livro, menos os 8 e 5 semeados.
-		want := initiative.Combatant{CharacterID: pc, Name: "Herói", HpCurrent: 7, HpMax: 15, MpCurrent: 3, MpMax: 8}
+		want := initiative.Combatant{CharacterID: pc, Name: "Herói"}
 		if got != want {
 			t.Errorf("veio %+v, queria %+v", got, want)
 		}

@@ -59,22 +59,23 @@ func (g Gestures) RestartCombat(
 	if _, err := g.access.GM(ctx, who, campaignID, sessionID); err != nil {
 		return nil, err
 	}
-	var out *live.SessionRuntimeState
-	err := g.gestureTx.Do(ctx, "recomeçar o combate", func(inGesture context.Context) error {
-		queue, err := g.sessions.RestartCombat(inGesture, sessionID)
-		if err != nil {
-			return err
-		}
-		if err := g.unbindOrphans(inGesture, sessionID, queue); err != nil {
-			return err
-		}
-		out = queue
-		return nil
+	return g.sessions.RestartCombat(ctx, sessionID,
+		func(ctx context.Context, emptied *live.SessionRuntimeState) error {
+			return g.unbindOrphans(ctx, sessionID, emptied)
+		})
+}
+
+// ConfirmAttack é o ✓ do mestre: o golpe na mesa pousa (`session.Store.CommitAttack`), e o que foi numa PEÇA DE CENÁRIO
+// (p239) tira o PV dela no tabuleiro `boardID`, no mesmo commit.
+//
+//	after, err := gestures.ConfirmAttack(ctx, 9, "cripta", live.Attacker{UserID: gm, Role: "gm"})
+func (g Gestures) ConfirmAttack(
+	ctx context.Context, sessionID int64, boardID string, who live.Attacker,
+) (*live.SessionRuntimeState, error) {
+	return g.sessions.CommitAttack(ctx, sessionID, who, func(ctx context.Context, tokenID string, damage int) error {
+		_, err := g.boards.DamageObject(ctx, sessionID, boardID, tokenID, damage)
+		return err
 	})
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
 }
 
 // unbindOrphans reconcilia TODAS as abas da sessão contra a fila que vale agora.

@@ -185,54 +185,36 @@ func SetOneActionTurn(st *SessionRuntimeState, oneActionOnly bool) ([]SessionFac
 	return []SessionFact{OneActionTurnSet{OneActionOnly: oneActionOnly}}, nil
 }
 
-// UpkeepPaid é a manutenção que o início da vez cobrou (p227): o extrato na cena e, quando custou, os PV e PM da
-// linha depois do gasto, já no limite dela.
+// UpkeepPaid é a manutenção que o início da vez cobrou (p227): o extrato na cena. O PM sai da ficha.
 type UpkeepPaid struct {
-	EntryID   string     `json:"entryId"`
-	Upkeep    TurnUpkeep `json:"upkeep"`
-	HpCurrent *int64     `json:"hpCurrent,omitempty"`
-	MpCurrent *int64     `json:"mpCurrent,omitempty"`
+	EntryID string     `json:"entryId"`
+	Upkeep  TurnUpkeep `json:"upkeep"`
 }
 
 func (UpkeepPaid) FactKind() string { return "upkeep-paid" }
 
 func (f UpkeepPaid) applyTo(st *SessionRuntimeState) error {
-	at := FindEntryIndex(st, f.EntryID)
-	if at < 0 {
+	if FindEntryIndex(st, f.EntryID) < 0 {
 		return fmt.Errorf("a manutenção é da linha %q, que não está na fila", f.EntryID)
 	}
-	if err := changedScene(st, "a manutenção", func(scene *Scene) error {
+	return changedScene(st, "a manutenção", func(scene *Scene) error {
 		upkeep := f.Upkeep
 		scene.Upkeep = &upkeep
 		return nil
-	}); err != nil {
-		return err
-	}
-	setVitalsAt(st, at, f.HpCurrent, f.MpCurrent)
-	return nil
+	})
 }
 
-// PayUpkeep decide o extrato da manutenção da linha e, quando ela custou, os PV e PM que a ficha devolveu depois
-// do gasto, presos ao limite da linha (o piso dos PV dela vem por parâmetro).
+// PayUpkeep decide o extrato da manutenção da linha.
 //
 // Fato: `UpkeepPaid`.
-func PayUpkeep(st *SessionRuntimeState, entryID string, upkeep TurnUpkeep, hp, mp *int64, hpFloor int64) ([]SessionFact, error) {
-	at := FindEntryIndex(st, entryID)
-	if at < 0 {
+func PayUpkeep(st *SessionRuntimeState, entryID string, upkeep TurnUpkeep) ([]SessionFact, error) {
+	if FindEntryIndex(st, entryID) < 0 {
 		return nil, fmt.Errorf("a linha %q não está na fila", entryID)
 	}
 	if !st.InScene() {
 		return nil, errors.New("a manutenção é cobrada ao entrar na vez, e não há cena aberta")
 	}
-	paid := UpkeepPaid{EntryID: entryID, Upkeep: upkeep}
-	entry := st.Initiative[at]
-	if hp != nil {
-		paid.HpCurrent = PtrInt64(ClampVital(*hp, entry.HpMax, hpFloor))
-	}
-	if mp != nil {
-		paid.MpCurrent = PtrInt64(ClampVital(*mp, entry.MpMax, 0))
-	}
-	return []SessionFact{paid}, nil
+	return []SessionFact{UpkeepPaid{EntryID: entryID, Upkeep: upkeep}}, nil
 }
 
 // BleedingCheckOpened é o teste de Constituição de quem entrou na vez sangrando (p236).

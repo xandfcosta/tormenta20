@@ -40,6 +40,7 @@ func AppliedTo(st *SessionRuntimeState) func([]SessionFact, error) error {
 				return err
 			}
 		}
+		st.LeaveVitalsToTheSheets()
 		return nil
 	}
 }
@@ -114,8 +115,7 @@ func (f EntryJoined) applyTo(st *SessionRuntimeState) error {
 }
 
 // JoinQueueAsCharacter decide o que é pôr um personagem na fila: a entrada, ou —
-// se ele já está nela — só a iniciativa nova, que é a rerrolagem, mantendo os
-// PV e PM do meio do combate.
+// se ele já está nela — só a iniciativa nova, que é a rerrolagem.
 //
 // Fato: `EntryPatched` (a rerrolagem) ou `EntryJoined`.
 func JoinQueueAsCharacter(st *SessionRuntimeState, input InitiativeEntry, newID func() string) ([]SessionFact, error) {
@@ -368,5 +368,6 @@ func ReplaySession(timeline []SessionFact) (*SessionRuntimeState, error) {
 			return nil, fmt.Errorf("refazer o fato %d (%s): %w", position+1, fact.FactKind(), err)
 		}
 	}
+	st.LeaveVitalsToTheSheets()
 	return st, nil
 }

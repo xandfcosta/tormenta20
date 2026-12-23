@@ -84,8 +84,14 @@ func (sn storedSnapshots) Record(ctx context.Context, sessionID int64, decidedOn
 	}
 	// O GESTO QUE NÃO MUDOU NADA NÃO GRAVA NADA, nem quando a regra decidiu um fato: marcar de novo a linha com a
 	// mesma magia decide a mesma marca.
-	if same, err := sameTable(decidedOn.Live, after); err != nil || same {
-		return after, err
+	same, err := sameTable(decidedOn.Live, after)
+	if err != nil {
+		return nil, err
+	}
+	if same {
+		// Mas ele pode ter mudado o que se grava ao lado — a pancada na ficha de quem está na fila —, decidido sobre
+		// esta mesa: se ela andou, o gesto decide de novo.
+		return after, sessionRecorder.ConfirmUnmoved(ctx, sn.gestureTx.Queries(ctx), decidedOn)
 	}
 	written, err := json.Marshal(after)
 	if err != nil {
@@ -117,5 +123,6 @@ func parseRuntimeBlob(blob string) *live.SessionRuntimeState {
 	}
 	parsed.FillEmptyQueue()
 	parsed.AdoptLegacyExtendedTest()
+	parsed.LeaveVitalsToTheSheets()
 	return &parsed
 }
