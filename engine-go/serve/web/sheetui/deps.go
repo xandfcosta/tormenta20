@@ -35,9 +35,9 @@ import (
 // e esta cena a lê em vinte arquivos — com o mesmo nome, cada um precisaria de
 // um apelido no import.
 type Deps interface {
-	// GestureTx é a transação do gesto: o comando abre o gesto por ela (`Do`), e a leitura pede a ela o caderno
-	// (`Queries`), que é o do gesto aberto quando há um — o que se lê no meio do gesto tem de ver o que ele acabou
-	// de gravar — e o do pool de leitura fora de comando. O `*sql.DB` continua sem atravessar.
+	// GestureTx é a transação do gesto, de onde a leitura da cena pede o caderno (`Queries`): o do pool de leitura
+	// fora de comando. A cena não abre gesto por ela — quem abre é o comando da ficha. O `*sql.DB` continua sem
+	// atravessar.
 	GestureTx() journal.GestureTx
 	// Catalogs é o motor primado, para computar a ficha.
 	Catalogs() *engine.Catalogs
@@ -48,10 +48,6 @@ type Deps interface {
 	LoadCharacter(ctx context.Context, row sqlcgen.Character) (sheet.CharacterDTO, error)
 	// LoadRebuilt monta o agregado pela ficha refeita da linha do tempo, que é o que o comando decide.
 	LoadRebuilt(ctx context.Context, row sqlcgen.Character) (sheet.CharacterDTO, error)
-	// CharacterChanged avisa a MESA que esta ficha mexeu, e é chamada num lugar
-	// só — o funil dos comandos. Passam trinta mutações por ali, e a linha
-	// esquecida numa delas seria uma ficha que não atualiza só naquele gesto.
-	CharacterChanged(ctx context.Context, characterID int64)
 	// Bus e LiveStreamsClosing são do fluxo ao vivo da ficha solta (`sheetLive`): o aviso de que a ficha
 	// mudou, e a deixa de que o processo vai encerrar.
 	Bus() *events.Bus

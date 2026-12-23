@@ -1,7 +1,6 @@
 package sheetui
 
 import (
-	"context"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -221,38 +220,9 @@ func insideSessionAsked(r *http.Request) bool {
 	return r.URL.Query().Get("embutida") == "1"
 }
 
-// sheetCommand é o gateway das mutações da ficha.
-//
-// Ele existe pela mesma razão do `boardCommand`: resolver a posse, mutar e
-// redesenhar são três passos que toda mutação da ficha faz, e escrevê-los em
-// cada handler é como um deles esquece de redesenhar — a pessoa clica, o banco
-// muda e a tela fica igual.
-//
-// A POSSE é conferida aqui, uma vez. A ficha é do dono e de mais ninguém: a
-// regra é a mesma da API JSON (`characterFor`), e a cena não ganha uma segunda.
-func (s Scene) sheetCommand(
-	mutate func(Scene, *http.Request, sqlcgen.Character, Signals) error,
-) http.HandlerFunc {
-	// O COMANDO INTEIRO É UM GESTO, numa transação só: o que ele grava sai no mesmo commit que os fatos da linha do
-	// tempo do personagem (ver "O diário" em docs/infra.md). A recusa desfaz o que o comando já tinha gravado.
-	return s.sheetGesture(func(r *http.Request, row sqlcgen.Character, signals Signals) error {
-		if err := s.deps.GestureTx().Do(r.Context(), "o comando da ficha", func(ctx context.Context) error {
-			return mutate(s, r.WithContext(ctx), row, signals)
-		}); err != nil {
-			return err
-		}
-		// A FICHA MUDOU, e quem avisa é esta borda e não cada gesto do `Plays`: um que esquecesse a linha nasceria
-		// sem aviso. Só no caminho SEM recusa: uma regra que barrou o
-		// gesto não mudou nada, e avisar ali faria toda tela que escuta refazer a ficha por causa de um clique que
-		// não aconteceu. O caso de uso inteiro (`sheetUseCase`) avisa por conta própria.
-		s.deps.CharacterChanged(r.Context(), row.ID)
-		return nil
-	})
-}
-
-// sheetUseCase é a borda do gesto cujo comando já é o caso de uso inteiro (ADR 0017): a rota lê o pedido e chama o
-// comando, que confere quem pede, decide, abre a transação e avisa que a ficha mudou. Ela não abre transação nem
-// avisa, e o resto — a posse para a resposta e a cena redesenhada — é o mesmo do `sheetCommand`.
+// sheetUseCase é a borda dos gestos da ficha, cujo comando é o caso de uso inteiro (ADR 0017): a rota lê o pedido e
+// chama o comando, que confere quem pede, decide, abre a transação e avisa que a ficha mudou. Ela não abre
+// transação nem avisa; resolve a posse para a resposta e redesenha a cena (`sheetGesture`).
 func (s Scene) sheetUseCase(
 	run func(Scene, *http.Request, sqlcgen.Character, Signals) error,
 ) http.HandlerFunc {
@@ -261,7 +231,7 @@ func (s Scene) sheetUseCase(
 	})
 }
 
-// sheetGesture é o que as duas bordas da ficha fazem em volta do gesto: resolver a posse, rodar e redesenhar.
+// sheetGesture é o que a borda da ficha faz em volta do gesto: resolver a posse, rodar e redesenhar.
 func (s Scene) sheetGesture(
 	gesture func(*http.Request, sqlcgen.Character, Signals) error,
 ) http.HandlerFunc {

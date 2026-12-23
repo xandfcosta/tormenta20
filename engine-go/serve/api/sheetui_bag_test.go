@@ -340,7 +340,7 @@ func TestEquippingRespectsTheTwoHandCeiling(t *testing.T) {
 
 // UM ITEM DE OUTRA FICHA não se mexe por esta.
 //
-// A posse do PERSONAGEM já é do `sheetCommand`; a do ITEM é o que falta. Sem
+// A posse do PERSONAGEM já é do `sheetGesture`; a do ITEM é o que falta. Sem
 // ela o id de outra ficha passaria — o `UPDATE` é por id, e afetar zero linhas
 // não é erro que alguém veja.
 func TestAnItemFromAnotherSheetCannotBeMoved(t *testing.T) {

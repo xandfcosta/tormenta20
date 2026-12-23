@@ -54,11 +54,6 @@ func (h sheetHost) LoadRebuilt(ctx context.Context, c sqlcgen.Character) (sheet.
 	return h.rules.LoadRebuilt(ctx, c)
 }
 
-// CharacterChanged avisa a mesa e a ficha solta aberta que esta ficha mexeu.
-func (h sheetHost) CharacterChanged(ctx context.Context, characterID int64) {
-	h.rules.characterChanged(ctx, characterID)
-}
-
 // Bus e LiveStreamsClosing alimentam o fluxo ao vivo da ficha solta.
 func (h sheetHost) Bus() *events.Bus                    { return h.rules.bus }
 func (h sheetHost) LiveStreamsClosing() <-chan struct{} { return h.closing }

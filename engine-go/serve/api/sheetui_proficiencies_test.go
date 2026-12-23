@@ -203,7 +203,7 @@ func TestAProficiencyOutsideTheCatalogIsNotSaved(t *testing.T) {
 
 // VARREDURA: nenhuma escrita da ficha aceita quem não é dono.
 //
-// A trava mora no `sheetCommand` e já é presa uma vez. O que ESTE guarda prende
+// A trava mora no `sheetGesture` e já é presa uma vez. O que ESTE guarda prende
 // é outra coisa: uma rota nova registrada FORA do gateway — ela funcionaria,
 // passaria nos testes do painel dela, e deixaria a ficha de qualquer pessoa
 // aberta para qualquer conta.
