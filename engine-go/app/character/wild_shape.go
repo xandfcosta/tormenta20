@@ -22,7 +22,7 @@ import (
 func (cmds Commands) TakeWildShape(ctx context.Context, who app.Caller, characterID int64, shape engine.WildShape) error {
 	return cmds.decideOnTheTurn(ctx, who, characterID, "assumir a forma selvagem",
 		func(d *sheet.Decision, dto *sheet.CharacterDTO) (onTheTable, error) {
-			return cmds.costsTheTurn(ctx, characterID, engine.ActionFull, func() error {
+			return cmds.costsTheTurn(ctx, characterID, engine.TurnCharge{Action: engine.ActionFull}, func() error {
 				shape, cost, err := wildShapeFits(*dto, shape)
 				if err != nil {
 					return err

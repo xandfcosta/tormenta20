@@ -26,8 +26,7 @@ func (cmds Commands) RollTurn(
 			if err != nil {
 				return nil, err
 			}
-			roll := cast.TableRoll(dto.Name, characterID, dto.OwnerID)
-			return func(ctx context.Context) error { return cmds.turn.RecordRollOnTheTablesOf(ctx, characterID, roll) }, nil
+			return cmds.recordsTheRoll(nil, characterID, cast.TableRoll(dto.Name, characterID, dto.OwnerID)), nil
 		})
 }
 

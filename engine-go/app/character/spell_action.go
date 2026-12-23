@@ -88,22 +88,20 @@ func (cmds Commands) ActOnSpell(
 				return nil, fmt.Errorf("%s de %s é manobra, e a manobra vai pela proposta da mesa",
 					asked.Action.Name, asked.Spell.Spell.Name)
 			}
-			cost := engine.ActionCost(asked.Action.Action)
-			refusal := fmt.Sprintf("%s é uma vez por turno (p%d), e já saiu nesta vez", asked.Spell.Spell.Name, asked.Spell.Spell.BookPage)
-			if err := cmds.turn.CharacterActionOnceFits(ctx, characterID, cost, asked.OnceKey(), refusal); err != nil {
-				return nil, err
-			}
-			cast, err := cmds.actsOnSpell(d, *dto, asked, fromTheTable)
+			var cast SpellCast
+			charges, err := cmds.costsTheTurn(ctx, characterID, engine.TurnCharge{
+				Action:  engine.ActionCost(asked.Action.Action),
+				OnceKey: asked.OnceKey(),
+				OnceRefusal: fmt.Sprintf("%s é uma vez por turno (p%d), e já saiu nesta vez",
+					asked.Spell.Spell.Name, asked.Spell.Spell.BookPage),
+			}, func() (err error) {
+				cast, err = cmds.actsOnSpell(d, *dto, asked, fromTheTable)
+				return err
+			})
 			if err != nil {
 				return nil, err
 			}
-			roll := cast.TableRoll(dto.Name, characterID, dto.OwnerID)
-			return func(ctx context.Context) error {
-				if err := cmds.turn.SpendCharacterActionOnce(ctx, characterID, cost, asked.OnceKey(), refusal); err != nil {
-					return err
-				}
-				return cmds.turn.RecordRollOnTheTablesOf(ctx, characterID, roll)
-			}, nil
+			return cmds.recordsTheRoll(charges, characterID, cast.TableRoll(dto.Name, characterID, dto.OwnerID)), nil
 		})
 }
 

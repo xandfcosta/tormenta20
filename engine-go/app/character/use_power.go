@@ -29,34 +29,17 @@ func (cmds Commands) UsePower(ctx context.Context, who app.Caller, characterID i
 			if spec != nil {
 				cost = activationCost(*spec, *dto)
 			}
-			givesMovement := spec != nil && spec.GivesMovement
 			var hpPaid *SpellCast
-			spends, err := cmds.costsTheTurn(ctx, characterID, cost, func() (err error) {
-				if givesMovement {
-					if err := cmds.turn.CharacterMovementFits(ctx, characterID); err != nil {
-						return err
-					}
-				}
+			charges, err := cmds.costsTheTurn(ctx, characterID, engine.TurnCharge{
+				Action: cost, GivesMovement: spec != nil && spec.GivesMovement,
+			}, func() (err error) {
 				hpPaid, err = cmds.usePower(d, dto, spec, powerID, choice)
 				return err
 			})
-			if err != nil {
-				return nil, err
+			if err != nil || hpPaid == nil {
+				return charges, err
 			}
-			return func(ctx context.Context) error {
-				if err := spends(ctx); err != nil {
-					return err
-				}
-				if givesMovement {
-					if err := cmds.turn.GiveCharacterMovement(ctx, characterID); err != nil {
-						return err
-					}
-				}
-				if hpPaid == nil {
-					return nil
-				}
-				return cmds.turn.RecordRollOnTheTablesOf(ctx, characterID, hpPaid.TableRoll(dto.Name, characterID, dto.OwnerID))
-			}, nil
+			return cmds.recordsTheRoll(charges, characterID, hpPaid.TableRoll(dto.Name, characterID, dto.OwnerID)), nil
 		})
 }
 

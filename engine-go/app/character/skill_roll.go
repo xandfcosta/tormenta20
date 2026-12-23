@@ -43,8 +43,7 @@ func (cmds Commands) RollExpertise(
 					return nil, err
 				}
 			}
-			roll := skillTestRoll(*dto, name, test, d20 != nil)
-			return func(ctx context.Context) error { return cmds.turn.RecordRollOnTheTablesOf(ctx, characterID, roll) }, nil
+			return cmds.recordsTheRoll(nil, characterID, skillTestRoll(*dto, name, test, d20 != nil)), nil
 		})
 }
 

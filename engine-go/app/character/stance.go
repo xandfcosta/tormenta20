@@ -29,7 +29,7 @@ import (
 func (cmds Commands) EnterStance(ctx context.Context, who app.Caller, characterID int64, powerID string, steps int) error {
 	return cmds.decideOnTheTurn(ctx, who, characterID, "entrar na postura "+powerID,
 		func(d *sheet.Decision, dto *sheet.CharacterDTO) (onTheTable, error) {
-			return cmds.costsTheTurn(ctx, characterID, stanceActionCost(powerID, *dto), func() error {
+			return cmds.costsTheTurn(ctx, characterID, engine.TurnCharge{Action: stanceActionCost(powerID, *dto)}, func() error {
 				return enterStance(d, dto, powerID, steps)
 			})
 		})

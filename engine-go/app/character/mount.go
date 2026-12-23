@@ -16,7 +16,7 @@ import (
 func (cmds Commands) Mount(ctx context.Context, who app.Caller, characterID int64, key string) error {
 	return cmds.decideOnTheTurn(ctx, who, characterID, "montar",
 		func(d *sheet.Decision, _ *sheet.CharacterDTO) (onTheTable, error) {
-			return cmds.costsTheTurn(ctx, characterID, engine.ActionMovement, func() error { return d.Mount(key) })
+			return cmds.costsTheTurn(ctx, characterID, engine.TurnCharge{Action: engine.ActionMovement}, func() error { return d.Mount(key) })
 		})
 }
 
@@ -26,6 +26,6 @@ func (cmds Commands) Mount(ctx context.Context, who app.Caller, characterID int6
 func (cmds Commands) Dismount(ctx context.Context, who app.Caller, characterID int64) error {
 	return cmds.decideOnTheTurn(ctx, who, characterID, "desmontar",
 		func(d *sheet.Decision, _ *sheet.CharacterDTO) (onTheTable, error) {
-			return cmds.costsTheTurn(ctx, characterID, engine.ActionMovement, d.Dismount)
+			return cmds.costsTheTurn(ctx, characterID, engine.TurnCharge{Action: engine.ActionMovement}, d.Dismount)
 		})
 }
