@@ -7,6 +7,7 @@ import (
 	"slices"
 	"sync"
 
+	"t20engine/app"
 	"t20engine/domain/live"
 	"t20engine/infra/events"
 	"t20engine/infra/journal"
@@ -270,7 +271,7 @@ type Beside func(ctx context.Context) error
 func (st *Store) DecideWith(ctx context.Context, sessionID int64, ev events.Event,
 	decide func(*live.SessionRuntimeState) ([]live.SessionFact, Beside, error)) (*live.SessionRuntimeState, error) {
 	var after *live.SessionRuntimeState
-	err := journal.RetryWhenTimelineMoved(func() error {
+	err := app.DecideUntilRecorded(fmt.Sprintf("a sessão %d", sessionID), func() error {
 		session, err := st.snapshots.Load(ctx, sessionID)
 		if err != nil {
 			return err
@@ -290,7 +291,7 @@ func (st *Store) DecideWith(ctx context.Context, sessionID int64, ev events.Even
 		return err
 	})
 	if err != nil {
-		return nil, refusedWhenItKeptMoving(sessionID, err)
+		return nil, err
 	}
 	journal.Publish(ctx, st.bus, ev)
 	return after, nil

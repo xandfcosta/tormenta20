@@ -100,7 +100,7 @@ func (s Scopes) decidesOnTheSheet(
 	if _, err := s.access.Character(ctx, who, characterID); err != nil {
 		return err
 	}
-	err := journal.RetryWhenTimelineMoved(func() error {
+	return app.DecideUntilRecorded(fmt.Sprintf("a ficha %d", characterID), func() error {
 		sheets := character.NewOpenSheets(s.gestureTx, s.catalogs, nil)
 		decision, err := sheets.Decision(ctx, characterID)
 		if err != nil {
@@ -111,9 +111,4 @@ func (s Scopes) decidesOnTheSheet(
 		}
 		return s.gestureTx.Do(ctx, what, sheets.Record)
 	})
-	if errors.Is(err, journal.ErrTimelineMoved) {
-		return fmt.Errorf("a ficha %d não parou de mudar enquanto o pedido decidia; tente de novo: %w: %w",
-			characterID, err, app.ErrRefused)
-	}
-	return err
 }

@@ -3,11 +3,9 @@ package session
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"log/slog"
 
-	"t20engine/app"
 	"t20engine/domain/live"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/journal"
@@ -57,15 +55,6 @@ var sessionRecorder = journal.Recorder[*RebuiltSession]{
 //	err := session.RecordOpened(ctx, q, created.ID)
 func RecordOpened(ctx context.Context, q *sqlcgen.Queries, sessionID int64) error {
 	return sessionRecorder.Start(ctx, q, sessionID, func() (journal.Fact, error) { return live.SessionOpened{}, nil })
-}
-
-// refusedWhenItKeptMoving faz da linha do tempo que não parou de andar uma recusa da regra, que a tela sabe dizer.
-func refusedWhenItKeptMoving(sessionID int64, err error) error {
-	if errors.Is(err, journal.ErrTimelineMoved) {
-		return fmt.Errorf("a sessão %d não parou de mudar enquanto o pedido decidia; tente de novo: %w: %w",
-			sessionID, err, app.ErrRefused)
-	}
-	return err
 }
 
 // Boot põe a linha do tempo de toda sessão em condição de ser refeita, antes de qualquer comando. Rodar de novo não

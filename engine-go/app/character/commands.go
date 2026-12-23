@@ -37,7 +37,7 @@ func NewCommands(
 // decideOnSheet é o comando da ficha que grava na linha do tempo dela: refaz a ficha pelo pool de leitura, confere
 // que quem pede a alcança (`sheet.Reaches`) e entrega a decisão e o agregado a `decide`, que decide sem gravar. Só
 // então abre a transação, grava o que foi decidido e avisa que a ficha mudou, depois do commit. Se a linha do tempo andou entre a decisão e a gravação, a
-// decisão foi sobre uma ficha que não existe mais, e tudo se refaz (`RetryWhenTimelineMoved`); esgotadas as
+// decisão foi sobre uma ficha que não existe mais, e tudo se refaz (`app.DecideUntilRecorded`); esgotadas as
 // tentativas, a recusa é da regra, e quem pede tenta de novo.
 //
 // `what` é o nome do gesto, que entra na mensagem da transação que falha.
@@ -131,7 +131,7 @@ func (cmds Commands) recordedOnSheet(
 	decide func(decision *sheet.Decision, dto *sheet.CharacterDTO) (onTheTable, error),
 ) (*sheet.Decision, error) {
 	var recorded *sheet.Decision
-	err := journal.RetryWhenTimelineMoved(func() error {
+	err := app.DecideUntilRecorded(fmt.Sprintf("a ficha %d", characterID), func() error {
 		decision, dto, err := sheet.DecideOnSheet(ctx, cmds.gestureTx.Queries(ctx), cmds.catalogs, characterID)
 		if errors.Is(err, journal.ErrNoTimeline) {
 			return fmt.Errorf("o personagem %d não existe: %w", characterID, app.ErrNotFound)
@@ -161,10 +161,6 @@ func (cmds Commands) recordedOnSheet(
 			return nil
 		})
 	})
-	if errors.Is(err, journal.ErrTimelineMoved) {
-		return nil, fmt.Errorf("a ficha %d não parou de mudar enquanto o pedido decidia; tente de novo: %w: %w",
-			characterID, err, app.ErrRefused)
-	}
 	if err != nil {
 		return nil, err
 	}

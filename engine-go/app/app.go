@@ -1,8 +1,9 @@
 // Package app é o VOCABULÁRIO da camada de aplicação: quem pede, e como um caso
 // de uso recusa.
 //
-// Ele não tem comportamento e não vai ter. O que mora aqui é o que TODO caso de
-// uso precisa dizer e que, escrito em cada pacote, seria a mesma decisão tomada
+// O que mora aqui é o que TODO caso de uso precisa dizer: os nomes, as recusas e
+// a decisão que se repete quando outro pedido grava no meio
+// (`DecideUntilRecorded`). Escrito em cada pacote, seria a mesma decisão tomada
 // várias vezes — e, no dia em que uma delas mudasse, duas grafias para o mesmo
 // conceito.
 //
