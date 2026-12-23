@@ -62,9 +62,9 @@ func TestTheActiveEffectsChangeWithAFactAndTheEndedPresenceDismounts(t *testing.
 	if mounts, err := f.s.fixtureWrites().GetCharacterMount(t.Context(), f.charID); err != nil || len(mounts) != 0 {
 		t.Fatalf("encerrar o efeito da montaria deixou o personagem montado em %v (%v)", mounts, err)
 	}
-	inGesture("a sustentação acaba", func(ctx context.Context) error {
-		return sheet.ExpireEffects(ctx, inTx(ctx), f.charID, "sustained")
-	})
+	inGesture("a sustentação acaba", sheetDecided(f.s, f.charID, func(d *sheet.Decision, _ *sheet.CharacterDTO) error {
+		return d.ExpireEffects("sustained")
+	}))
 	potion := sheet.EffectLine{Source: "consumable", CatalogID: "pocao", Scope: "day", Modifiers: "[]"}
 	inGesture("tomar a porção", func(ctx context.Context) error {
 		_, err := sheet.OpenEffect(ctx, inTx(ctx), f.charID, potion)

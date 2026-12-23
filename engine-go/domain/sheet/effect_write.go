@@ -198,20 +198,7 @@ func effectsOfThisSheet(ctx context.Context, q *sqlcgen.Queries, state *Characte
 	return present, nil
 }
 
-// EndEffectsOf tira da ficha os efeitos do verbete, em qualquer duração.
-func EndEffectsOf(ctx context.Context, q *sqlcgen.Queries, characterID int64, catalogID string) error {
-	state, err := sheetRecorder.Load(ctx, q, characterID)
-	if err != nil {
-		return err
-	}
-	ids, err := effectIDsWhere(state, func(e sqlcgen.ListActiveEffectsByCharacterRow) bool { return e.Catalogid == catalogID })
-	if err != nil {
-		return err
-	}
-	return endEffects(ctx, q, state, ids)
-}
-
-// EndEffectsOf é o mesmo fim sobre a decisão do comando: os efeitos dos verbetes saem, num fato só, sem gravar.
+// EndEffectsOf decide o fim dos efeitos dos verbetes, em qualquer duração, num fato só.
 func (d *Decision) EndEffectsOf(catalogIDs ...string) error {
 	ids, err := effectIDsWhere(d.sheet, func(e sqlcgen.ListActiveEffectsByCharacterRow) bool {
 		return slices.Contains(catalogIDs, e.Catalogid)
@@ -250,15 +237,8 @@ func (d *Decision) endEffects(ids []int64) error {
 	return d.add(facts...)
 }
 
-// ExpireEffects tira da ficha os efeitos cuja duração acabou: a vez, a cena, o dia.
-//
-//	sheet.ExpireEffects(ctx, q, id, "scene", "day") // o descanso
-func ExpireEffects(ctx context.Context, q *sqlcgen.Queries, characterID int64, scopes ...string) error {
-	return decideAndRecord(ctx, q, characterID, func(d *Decision) error { return d.ExpireEffects(scopes...) })
-}
-
-// ExpireEffects é a mesma regra sobre a decisão do comando: os efeitos destas durações saem, num fato só, com a
-// montaria que um deles mantinha, sem gravar.
+// ExpireEffects decide o fim dos efeitos cuja duração acabou — a vez, a cena, o dia — num fato só, com a
+// montaria que um deles mantinha.
 //
 //	err := decision.ExpireEffects("scene", "day") // o descanso
 func (d *Decision) ExpireEffects(scopes ...string) error {
