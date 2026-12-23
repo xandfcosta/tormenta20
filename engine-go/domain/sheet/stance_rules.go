@@ -19,7 +19,7 @@ func (d *Decision) AssumeStance(dto *CharacterDTO, powerID string, steps int) er
 	// CLASSE (p40) e dá ZERO para quem não tem o poder, então um bárbaro entrava
 	// na Inspiração do bardo (p44) com `steps: 0`: 2 PM cobrados, linha gravada,
 	// e a aba Efeitos oferecendo encerrar. A tela nunca ofereceu o gesto — e é
-	// por isso que a recusa mora aqui, porque travar na UI é UX (ALE-423).
+	// por isso que a recusa mora aqui, porque travar na UI é UX.
 	if !OwnsActivation(*dto, *spec) {
 		return fmt.Errorf("%s: o personagem não tem este poder", spec.Name)
 	}
@@ -64,7 +64,7 @@ func (d *Decision) AssumeStance(dto *CharacterDTO, powerID string, steps int) er
 // O `character_stances` já guarda `steps`, e durante três fatias ele foi o
 // único lugar onde o degrau existia: cobrado, gravado, e lido por NINGUÉM. O
 // número vinha de poderes que o catálogo concedia por nível, então pagar o
-// degrau e não pagar davam o mesmo bônus (ALE-423).
+// degrau e não pagar davam o mesmo bônus.
 //
 // Fazer o motor ler a coluna seria dar a ele um segundo caminho de entrada só
 // para isto. O efeito ativo é o caminho que JÁ existe para "estado de jogo que
@@ -109,7 +109,7 @@ func stanceActivation(powerID string) *book.Activation {
 // A POSSE É PERGUNTADA AQUI, e não na `FlagGrants`: aquela lista o que a FLAG
 // concede, e a concessão é um poder à parte da postura. A Alma de Bronze (p41)
 // não tem `grantedAtLevel` — é poder de bárbaro ELETIVO, de vaga —, e o bárbaro
-// que não a escolheu entrava em fúria com a reserva de PV dela (ALE-423).
+// que não a escolheu entrava em fúria com a reserva de PV dela.
 //
 // Mesma pergunta e mesma forma do bônus cumulativo, três arquivos ao lado
 // (`cumulative.go`): sem a posse, todo bárbaro acumularia.

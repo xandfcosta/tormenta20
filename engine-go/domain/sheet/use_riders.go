@@ -17,7 +17,7 @@ type UseChoice struct {
 }
 
 // RidersOf são os acréscimos que a ficha TEM para o uso de `spec` — o
-// Espreitar, o Ponto Fraco e o Inimigo na Marca da Presa (ALE-509).
+// Espreitar, o Ponto Fraco e o Inimigo na Marca da Presa.
 func RidersOf(dto CharacterDTO, spec book.Activation) []book.Activation {
 	out, owned := []book.Activation{}, OwnedIndexOf(dto)
 	for _, a := range book.Activations() {

@@ -5,7 +5,7 @@ import (
 	"t20engine/domain/engine"
 )
 
-// O PM PAGO NO TESTE DE PERÍCIA (ALE-489): quais gastos a ficha tem para uma
+// O PM PAGO NO TESTE DE PERÍCIA: quais gastos a ficha tem para uma
 // perícia. A conta é do `book.SkillSpendOffers`; aqui se resolve a POSSE e o
 // que a perícia é nesta ficha.
 
@@ -21,7 +21,7 @@ func SkillSpendOffersFor(dto CharacterDTO, computed engine.ComputedSheet, skill 
 // perícia: as ativações que ela possui, os atributos, os totais e as flags
 // acesas. A página de Perícias o prepara uma vez e pergunta perícia a
 // perícia — prepará-lo por perícia remontava os poderes e rodava o motor dos
-// itens 29 vezes por página (ALE-520).
+// itens 29 vezes por página.
 type SkillSpends struct {
 	computed engine.ComputedSheet
 	owned    []book.Activation

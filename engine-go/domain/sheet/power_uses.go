@@ -9,7 +9,7 @@ import (
 // O QUE UM PODER SABE DA FICHA — duas leituras que a decisão de ativar precisa,
 // e que a TELA também desenha.
 //
-// Elas moravam na cena e subiram com o gesto (ALE-351): a decisão de usar um
+// Elas moravam na cena e subiram com o gesto: a decisão de usar um
 // poder e o botão que a mostra têm de concordar, e duas cópias concordariam só
 // até alguém mexer numa.
 
@@ -32,7 +32,7 @@ func ClassPowerLevel(dto CharacterDTO, activationID string) int {
 
 // PowerMaxSteps é quantos degraus esta ficha pode pagar no poder: o nível da
 // classe que o fornece e, no custo variável, o atributo que o verbete escreve
-// (p224, ALE-506). Os três leitores — o gesto, o seletor e a postura — passam
+// (p224). Os três leitores — o gesto, o seletor e a postura — passam
 // por aqui, para o teto que a tela mostra ser o que o servidor aceita.
 //
 //	PowerMaxSteps(dto, *book.ActivationOf("class.nobre.gritar-ordens", "")) // Car − 1, até nível − 1

@@ -10,7 +10,7 @@ import (
 // UseGate é a DECISÃO DE USAR desta ficha, com as entradas juntadas UMA vez: o PM, as regras de custo, as flags
 // acesas e os usos já gastos. A tela, o gesto de usar e a entrada na postura perguntam a ele, e por isso
 // respondem a mesma coisa — antes eram três montagens, duas fontes de flag e uma entrada na postura que pulava as
-// recusas de flag e de limite (ALE-679). A regra em si é a `book.UseDecision`; o portão só a alimenta.
+// recusas de flag e de limite. A regra em si é a `book.UseDecision`; o portão só a alimenta.
 //
 //	gate := UseGateOf(dto)
 //	price, refusal := gate.Decide(spec, book.Use{Steps: 1, OnAlly: true})

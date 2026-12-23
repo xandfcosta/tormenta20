@@ -5,7 +5,7 @@ import (
 	"t20engine/domain/engine"
 )
 
-// O QUE O JOGADOR PODE ALTERNAR NA PRÓPRIA FICHA (ALE-387).
+// O QUE O JOGADOR PODE ALTERNAR NA PRÓPRIA FICHA.
 //
 // Jogador não muda REGRA — isso é do mestre. O que ele liga e desliga é o
 // opt-in de um condicional que a ficha dele JÁ OFERECE: o bônus contra mortos-

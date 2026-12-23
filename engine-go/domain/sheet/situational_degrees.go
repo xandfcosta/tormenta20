@@ -114,7 +114,7 @@ func degreeOfferFor(key string) (book.DegreeOffer, bool) {
 
 // refuseDegreesAboveTheCeiling cobra o teto que o NÍVEL NA CLASSE autoriza.
 //
-// A fronteira é o servidor pela mesma razão da recusa de postura (ALE-423): a
+// A fronteira é o servidor pela mesma razão da recusa de postura (`Decision.AssumeStance`): a
 // tela desenhar só até o teto não é garantia nenhuma, e um cavaleiro de 1º
 // postando `steps: 4` levaria +10 sem ter nível para comprar um degrau.
 func refuseDegreesAboveTheCeiling(dto CharacterDTO, offer book.DegreeOffer, steps int) error {
