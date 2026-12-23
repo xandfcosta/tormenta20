@@ -94,7 +94,7 @@ func Routes(r chi.Router, s Scene) {
 	r.Post("/personagens/{id}/magias/aprende/{magia}", s.sheetUseCase(learnSpell))
 	r.Post("/personagens/{id}/magias/esquece/{magia}", s.sheetUseCase(forgetSpell))
 	r.Post("/personagens/{id}/magias/memoriza/{magia}", s.sheetUseCase(toggleMemorized))
-	r.Post("/personagens/{id}/magias/conjura/{magia}", s.sheetCommand(castSpellFromSheet))
+	r.Post("/personagens/{id}/magias/conjura/{magia}", s.sheetUseCase(castSpellFromSheet))
 	// A MOCHILA.
 	r.Post("/personagens/{id}/itens/{item}/guarda", s.sheetUseCase(stowItem))
 	r.Post("/personagens/{id}/itens/{item}/equipa/{slot}", s.sheetUseCase(equipItemFromSheet))

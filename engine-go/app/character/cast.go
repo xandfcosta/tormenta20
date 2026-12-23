@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 
+	"t20engine/app"
+	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 )
@@ -12,7 +14,44 @@ import (
 // ShapeSilence é a recusa e o aviso da forma que não conjura (p62), uma frase para a tela e o servidor.
 const ShapeSilence = "Na Forma Selvagem você não lança magias (p62); a Magia Natural libera."
 
-// Cast é a conjuração INTEIRA: as recusas do livro, o custo em PM e a baixa.
+// Cast conjura pela ficha, e cobra da vez a execução da conjuração — a da magia, a do aprimoramento escolhido, a
+// da Acelerada ou a do ritual, respondida pelo conjurador (p233). O PM, o ritual gasto, a linha em vigor da
+// sustentada e a magia na faixa da mesa saem na mesma transação que a vez cobrada.
+//
+//	err := cmds.Cast(ctx, who, 7, "bola-de-fogo", nil, nil, nil)
+func (cmds Commands) Cast(
+	ctx context.Context, who app.Caller, characterID int64, catalogSpellID string,
+	augments []sheet.AugmentPick, powerAugments []sheet.PowerAugmentPick, fromTheTable []int,
+) error {
+	return cmds.decideOnTheTurn(ctx, who, characterID, "conjurar "+catalogSpellID,
+		func(d *sheet.Decision, dto *sheet.CharacterDTO) (onTheTable, error) {
+			if _, known := book.SpellByID(catalogSpellID); !known {
+				return nil, fmt.Errorf("a magia %q não existe no livro", catalogSpellID)
+			}
+			caster := sheet.CasterOf(*dto)
+			cost := caster.Spell(catalogSpellID).Execution(augments, powerAugments)
+			if err := cmds.turn.CharacterActionFits(ctx, characterID, cost); err != nil {
+				if caster.CastsAsRitual() {
+					return nil, fmt.Errorf("como ritual, a magia leva 1 hora (p131), e ela não cabe numa cena de ação: " +
+						"desligue o Celebrar Ritual para conjurá-la na vez")
+				}
+				return nil, err
+			}
+			cast, err := cmds.casts(d, dto, catalogSpellID, augments, powerAugments, fromTheTable)
+			if err != nil {
+				return nil, err
+			}
+			roll := cast.TableRoll(dto.Name, characterID, dto.OwnerID)
+			return func(ctx context.Context) error {
+				if err := cmds.turn.SpendCharacterAction(ctx, characterID, cost); err != nil {
+					return err
+				}
+				return cmds.turn.RecordRollOnTheTablesOf(ctx, characterID, roll)
+			}, nil
+		})
+}
+
+// casts é a conjuração INTEIRA sobre a decisão: as recusas do livro, o custo em PM e a baixa.
 //
 // Ela nasceu extraída na ALE-272 (fatia 6), quando a ficha em Datastar passou a
 // conjurar: escrever as recusas de novo lá daria DUAS regras para a mesma
@@ -21,11 +60,11 @@ const ShapeSilence = "Na Forma Selvagem você não lança magias (p62); a Magia 
 //
 // A recusa volta como uma FRASE para um humano ler numa tela — ver por que ela
 // não é tipada no `doc.go` do pacote.
-func (p Plays) Cast(
-	ctx context.Context, dto sheet.CharacterDTO, catalogSpellID string,
+func (cmds Commands) casts(
+	d *sheet.Decision, dto *sheet.CharacterDTO, catalogSpellID string,
 	augments []sheet.AugmentPick, powerAugments []sheet.PowerAugmentPick, fromTheTable []int,
 ) (SpellCast, error) {
-	onSheet := sheet.CasterOf(dto).Spell(catalogSpellID)
+	onSheet := sheet.CasterOf(*dto).Spell(catalogSpellID)
 	if !onSheet.Known {
 		return SpellCast{}, fmt.Errorf("a magia %q não existe no livro", catalogSpellID)
 	}
@@ -46,7 +85,7 @@ func (p Plays) Cast(
 	if augErr != "" {
 		return SpellCast{}, fmt.Errorf("%s", augErr)
 	}
-	ec, err := sheet.EngineCharacterFrom(dto)
+	ec, err := sheet.EngineCharacterFrom(*dto)
 	if err != nil {
 		return SpellCast{}, err
 	}
@@ -88,7 +127,7 @@ func (p Plays) Cast(
 	}
 	// O DADO é rolado depois das recusas e antes da cobrança: o total da mesa que os dados não tiram é recusado
 	// sem gastar nada.
-	cast, err := p.rollTheCast(dto, onSheet, augments, powerAugments, fromTheTable)
+	cast, err := cmds.rollDie.theCast(*dto, onSheet, augments, powerAugments, fromTheTable)
 	if err != nil {
 		return SpellCast{}, err
 	}
@@ -100,40 +139,29 @@ func (p Plays) Cast(
 	// AS AÇÕES DA MAGIA também rolam depois com os aprimoramentos desta conjuração (ver GLOSSARY, **ação da
 	// magia**), e os dardos da Lança Ígnea abrem a linha de cena com as cargas contadas.
 	acts, charges := onSheet.Actions(augments) != nil, onSheet.Charges(augments)
-	if !ritual && !sustains && !turns && !acts {
-		if err := sheet.SpendLoadedMana(ctx, p.gestureTx.Queries(ctx), &dto, totalPm); err != nil {
+	if totalPm > 0 {
+		if _, _, err := d.SpendMana(dto, totalPm); err != nil {
 			return SpellCast{}, err
 		}
-		return cast, nil
 	}
 	// O RITUAL e A SUSTENTADA valem para esta conjuração: é aqui e não no gesto porque ela pode ser recusada
-	// acima, e a recusa não gasta o interruptor nem abre a manutenção. E saem na mesma transação que o PM: se
+	// acima, e a recusa não gasta o interruptor nem abre a manutenção. E saem na mesma decisão que o PM: se
 	// a segunda escrita falhasse com o PM já cobrado, a tela diria erro, e tentar de novo cobraria outra vez.
-	err = p.gestureTx.Do(ctx, spell.Name, func(ctx context.Context) error {
-		q := p.gestureTx.Queries(ctx)
-		if err := sheet.SpendLoadedMana(ctx, q, &dto, totalPm); err != nil {
-			return err
+	if ritual {
+		if err := d.TurnConditionalOff(sheet.RitualSwitch); err != nil {
+			return SpellCast{}, fmt.Errorf("desligar o ritual da ficha %d: %w", dto.ID, err)
 		}
-		if ritual {
-			if err := sheet.TurnConditionalOff(ctx, q, dto.ID, sheet.RitualSwitch); err != nil {
-				return fmt.Errorf("desligar o ritual da ficha %d: %w", dto.ID, err)
-			}
+	}
+	if sustains || turns || acts {
+		scope := engine.Duration{Kind: engine.DurationSustained}.Stored()
+		if !sustains {
+			scope = engine.Duration{Kind: engine.DurationScene}.Stored()
 		}
-		if sustains || turns || acts {
-			scope := engine.Duration{Kind: engine.DurationSustained}.Stored()
-			if !sustains {
-				scope = engine.Duration{Kind: engine.DurationScene}.Stored()
-			}
-			if _, err := writeSpellEffect(ctx, q, dto.ID, catalogSpellID, sheet.SpellEffectWrite{
-				Scope: scope, Cast: true, Augments: augments, Charges: charges,
-			}); err != nil {
-				return err
-			}
+		if _, err := d.ApplySpellEffect(catalogSpellID, sheet.SpellEffectWrite{
+			Scope: scope, Cast: true, Augments: augments, Charges: charges,
+		}); err != nil {
+			return SpellCast{}, fmt.Errorf("gravar %q (%s) na ficha %d: %w", catalogSpellID, scope, dto.ID, err)
 		}
-		return nil
-	})
-	if err != nil {
-		return SpellCast{}, err
 	}
 	return cast, nil
 }

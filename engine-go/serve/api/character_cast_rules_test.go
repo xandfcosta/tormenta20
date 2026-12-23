@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"t20engine/app"
 	"t20engine/domain/sheet"
 	"t20engine/infra/config"
 	"t20engine/infra/db/dbvalue"
@@ -13,7 +14,6 @@ import (
 	"t20engine/domain/book"
 	"t20engine/infra/db"
 	"t20engine/infra/db/sqlcgen"
-	"t20engine/infra/journal"
 )
 
 // Custo em PM de uma magia — a composição inteira, pelo HTTP, com o motor real.
@@ -100,22 +100,9 @@ func castSpell(t *testing.T, s *Server, userID, characterID int64, spellID, body
 	if err := json.Unmarshal([]byte(body), &payload); err != nil {
 		t.Fatalf("corpo do caso inválido: %v", err)
 	}
-	row, err := s.fixtureWrites().GetCharacter(context.Background(), characterID)
-	if err != nil {
-		t.Fatalf("ler personagem %d: %v", characterID, err)
-	}
-	dto, err := s.sheetRules().LoadCharacter(context.Background(), row)
-	if err != nil {
-		t.Fatalf("montar a ficha %d: %v", characterID, err)
-	}
 	// Sem `httptest.NewRequest`: a regra recebe CONTEXTO, e montar um pedido só
-	// para entregá-lo era o sintoma que a ALE-347 veio tirar.
-	// O gesto é o da rota: a conjuração cobra o PM pelo funil, que grava o fato do dano.
-	return s.gestureTx.Do(journal.WithActor(context.Background(), userID), "conjurar",
-		func(ctx context.Context) error {
-			_, err := s.characterPlays().Cast(ctx, dto, spellID, payload.Augments, nil, nil)
-			return err
-		})
+	// para entregá-lo era o sintoma que a ALE-347 veio tirar. O gesto é o da rota.
+	return s.characterCommands().Cast(context.Background(), app.Caller{ID: userID}, characterID, spellID, payload.Augments, nil, nil)
 }
 
 func mpOf(t *testing.T, s *Server, characterID int64) int64 {
@@ -276,10 +263,10 @@ func TestPmCostReductionIsAppliedAndFloored(t *testing.T) {
 	// O piso da p226: a redução nunca leva o custo abaixo de 1 PM. Uma magia de
 	// 1º círculo custa 1, e −2 não a torna gratuita.
 	t.Run("o piso de 1 PM segura a redução", func(t *testing.T) {
-		if _, err := s.fixtureWrites().CreateSpell(context.Background(), sqlcgen.CreateSpellParams{
-			Characterid: char, Catalogspellid: "luz", Prepared: 1, Learnedat: dbvalue.NowISO(),
-		}); err != nil {
-			t.Fatalf("semear magia: %v", err)
+		// PELO COMANDO, e não pela tabela: a conjuração decide sobre a ficha refeita da linha do tempo, onde a
+		// linha gravada por fora não existe.
+		if _, err := s.characterCommands().LearnSpell(context.Background(), app.Caller{ID: owner}, char, "luz"); err != nil {
+			t.Fatalf("aprender a Luz: %v", err)
 		}
 		before := mpOf(t, s, char)
 		if err := castSpell(t, s, owner, char, "luz", `{"augments":[]}`); err != nil {

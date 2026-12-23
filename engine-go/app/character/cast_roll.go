@@ -67,10 +67,10 @@ type RolledSpellPart struct {
 	Maximized bool
 }
 
-// rollTheCast rola o dado da conjuração, ou confere o total que a mesa rolou na mão para cada parcela (o dado da
+// theCast rola o dado da conjuração, ou confere o total que a mesa rolou na mão para cada parcela (o dado da
 // mesa é de primeira classe). Ela recusa o total que os dados não tiram e a mesa que mandou um número de
 // parcelas que não é o da conjuração — antes de qualquer cobrança.
-func (p Plays) rollTheCast(
+func (die dieRoller) theCast(
 	dto sheet.CharacterDTO, onSheet sheet.SpellOnTheSheet, augments []sheet.AugmentPick,
 	powerAugments []sheet.PowerAugmentPick, fromTheTable []int,
 ) (SpellCast, error) {
@@ -101,7 +101,7 @@ func (p Plays) rollTheCast(
 	if powered.Maximize {
 		cast.Parts, err = maximizedParts(roll.Parts)
 	} else {
-		cast.Parts, err = p.rollDie.theParts(cast.Name, roll.Parts, fromTheTable)
+		cast.Parts, err = die.theParts(cast.Name, roll.Parts, fromTheTable)
 	}
 	if err != nil {
 		return SpellCast{}, err
