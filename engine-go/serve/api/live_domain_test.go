@@ -440,43 +440,25 @@ func effectScopes(t *testing.T, s *Server, charID int64) []string {
 	return out
 }
 
+// O FIM DA CENA LEVA SÓ O QUE DURAVA A CENA, e o do dia leva os dois. A guarda aberta da investida (p235) dura "até o seu
+// próximo turno", e fora de combate não há próxima vez: a cena é a rede embaixo dela.
 func TestEndSceneEndDay(t *testing.T) {
 	s := newTestServer(t)
-	ctx := context.Background()
-	gmID := seedUser(t, s, "gm@t.com")
-	gm := AuthUser{ID: gmID}
-	stranger := AuthUser{ID: seedUser(t, s, "x@t.com")}
-	_ = seedCampaign(t, s, gmID)
-	char := seedCharacter(t, s, gmID, "PC")
+	char := seedCharacter(t, s, seedUser(t, s, "gm@t.com"), "PC")
+	seedEffect(t, s, char, "buff-a", "scene")
+	seedEffect(t, s, char, engine.ChargeEffectID, engine.OwnTurnScope())
+	seedEffect(t, s, char, "buff-b", "day")
 
-	t.Run("EndScene removes only scene effects", func(t *testing.T) {
-		seedEffect(t, s, char, "buff-a", "scene")
-		seedEffect(t, s, char, "buff-b", "day")
-		if status, err := s.tableRules().EndScene(ctx, gm, char); status != 200 || err != nil {
-			t.Fatalf("status=%d err=%v", status, err)
-		}
-		if got := effectScopes(t, s, char); len(got) != 1 || got[0] != "day" {
-			t.Errorf("remaining scopes=%v, want [day]", got)
-		}
-	})
-	t.Run("endDay removes scene and day", func(t *testing.T) {
-		seedEffect(t, s, char, "buff-a", "scene") // re-Add the scene one
-		if status, err := s.tableRules().endDay(ctx, gm, char); status != 200 || err != nil {
-			t.Fatalf("status=%d err=%v", status, err)
-		}
-		if got := effectScopes(t, s, char); len(got) != 0 {
-			t.Errorf("remaining scopes=%v, want []", got)
-		}
-	})
-	t.Run("stranger forbidden, effects untouched", func(t *testing.T) {
-		seedEffect(t, s, char, "buff-c", "scene")
-		if status, _ := s.tableRules().EndScene(ctx, stranger, char); status != 403 {
-			t.Errorf("status=%d, want 403", status)
-		}
-		if got := effectScopes(t, s, char); len(got) != 1 {
-			t.Errorf("effect should survive a rejected rest, scopes=%v", got)
-		}
-	})
+	endsTheSceneOf(t, s, char)
+	if got := effectScopes(t, s, char); len(got) != 1 || got[0] != "day" {
+		t.Errorf("o fim da cena deixou %v; queria só o de dia", got)
+	}
+
+	seedEffect(t, s, char, "buff-a", "scene")
+	endsTheDayOf(t, s, char)
+	if got := effectScopes(t, s, char); len(got) != 0 {
+		t.Errorf("o fim do dia deixou %v; queria nada", got)
+	}
 }
 
 // A bancada põe todo teste em PARALELO: são mais de mil e quinhentos, cada um com servidor e banco próprios, e

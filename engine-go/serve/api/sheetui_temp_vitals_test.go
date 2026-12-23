@@ -6,9 +6,6 @@ import (
 	"net/http"
 	"strings"
 	"testing"
-
-	"t20engine/app"
-	"t20engine/app/rest"
 )
 
 // OS PV E PM TEMPORÁRIOS À MÃO (decisão do dono): somar faz a poça da ficha crescer, e
@@ -125,16 +122,11 @@ func TestTheHandmadePoolLastsUntilTheEndOfTheDay(t *testing.T) {
 	if strings.Contains(screen, "manual.temp-hp") {
 		t.Error("a aba Efeitos escreve a chave crua da poça")
 	}
-	scopes := rest.NewScopes(f.s.gestureTx, f.s.catalogs)
-	if err := scopes.EndScene(context.Background(), app.Caller{ID: f.player}, id); err != nil {
-		t.Fatalf("encerrar a cena: %v", err)
-	}
+	endsTheSceneOf(t, f.s, id)
 	if got := tempHpOf(t, f, id); got != 4 {
 		t.Errorf("a cena acabou, e a poça do dia ficou com %d de 4", got)
 	}
-	if err := scopes.EndDay(context.Background(), app.Caller{ID: f.player}, id); err != nil {
-		t.Fatalf("encerrar o dia: %v", err)
-	}
+	endsTheDayOf(t, f.s, id)
 	if got := tempHpOf(t, f, id); got != 0 {
 		t.Errorf("o dia acabou, e sobraram %d PV temporários", got)
 	}

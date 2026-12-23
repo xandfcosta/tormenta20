@@ -21,7 +21,7 @@ type gestureSheets struct {
 // OpenSheets abre as fichas de um gesto da mesa.
 func (v sheetVitals) OpenSheets() live.GestureSheets {
 	catalogs := v.catalogs()
-	return gestureSheets{OpenSheets: character.NewOpenSheets(v.gestureTx, catalogs, v.touched), catalogs: catalogs}
+	return gestureSheets{OpenSheets: character.NewOpenSheets(v.gestureTx, catalogs, v.touch), catalogs: catalogs}
 }
 
 func (g gestureSheets) ExpireTurnEffects(ctx context.Context, charID int64) error {

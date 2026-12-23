@@ -20,7 +20,7 @@ import (
 type OpenSheets struct {
 	gestureTx journal.GestureTx
 	catalogs  *engine.Catalogs
-	// sheetChanged avisa a ficha que mudou, depois do commit. Nil quando quem chama avisa.
+	// sheetChanged avisa a ficha que mudou, depois do commit. Sem outro aviso: quem abre as fichas não avisa por fora.
 	sheetChanged func(context.Context, int64)
 	opened       map[int64]*sheet.Decision
 }
@@ -73,9 +73,7 @@ func (o *OpenSheets) Record(ctx context.Context) error {
 		if err := sheet.RecordDecision(ctx, o.gestureTx.Queries(ctx), decision); err != nil {
 			return fmt.Errorf("gravar a ficha %d: %w", id, err)
 		}
-		if o.sheetChanged != nil {
-			o.sheetChanged(ctx, id)
-		}
+		o.sheetChanged(ctx, id)
 	}
 	return nil
 }

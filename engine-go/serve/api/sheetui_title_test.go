@@ -1,7 +1,6 @@
 package api
 
 import (
-	"context"
 	"strings"
 	"testing"
 )
@@ -38,9 +37,7 @@ func TestTheTitleCallsTheCourtMemberUntilTheEndOfTheAdventure(t *testing.T) {
 			if spent := before.ManaAvailable() - after.ManaAvailable(); spent != 0 {
 				t.Errorf("chamar o membro da corte custou %d PM; o Título não cobra PM", spent)
 			}
-			if status, err := f.s.tableRules().EndScene(context.Background(), AuthUser{ID: f.player}, id); err != nil {
-				t.Fatalf("expirar a cena: %d %v", status, err)
-			}
+			endsTheSceneOf(t, f.s, id)
 			if _, partners := partnerCallSheet(t, f, id); len(partners) != 1 || strings.HasSuffix(partners[0], "(ausente)") {
 				t.Errorf("o fim da cena levou o membro da corte (%v); ele ajuda pela aventura", partners)
 			}

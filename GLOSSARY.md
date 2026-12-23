@@ -251,9 +251,10 @@ uma decisão do dono antes do renome.
 3. o mapa guardado de um LUGAR (`PlaceScene`/`EditPlace` → leem e gravam um `BoardState`);
 4. a casca visual da UI (`ui.Layout`, `scene-ds`, `scene-nav`).
 
-Consequência medida: `endScene` existe **três vezes** no pacote `api` —
-`session_state.go` e `app/session/store.go` desligam a cena, e
-`table_character_effects.go` limpa a duração "cena" de UMA ficha. Os três nomes
+Consequência: o nome `EndScene` diz coisas diferentes conforme a camada —
+`live.EndScene` desliga a cena da sessão, `sheet.Decision.EndScene` limpa a
+duração "cena" de UMA ficha, `boards.Store.EndScene` fecha o mapa, e o
+`rest.Party.EndScene` junta os dois primeiros no gesto do grupo. Os nomes
 continuam, e o renome ainda espera decisão do dono.
 
 > E menor de novo: o `board-place-scene` e o `parseScene` que este

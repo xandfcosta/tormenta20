@@ -4,9 +4,6 @@ import (
 	"context"
 	"fmt"
 	"testing"
-
-	"t20engine/app"
-	"t20engine/app/rest"
 )
 
 // A MONTARIA QUE VAI EMBORA LEVA O CAVALEIRO DO CHÃO (decisão do dono): o fim da cena, o descanso e o Tirar
@@ -19,14 +16,10 @@ func TestTheMountThatLeavesTakesTheRiderOff(t *testing.T) {
 		end  func(t *testing.T, f sceneFixture, id int64)
 	}{
 		{"do fim da cena", func(t *testing.T, f sceneFixture, id int64) {
-			if err := rest.NewScopes(f.s.gestureTx, f.s.catalogs).EndScene(context.Background(), app.Caller{ID: f.player}, id); err != nil {
-				t.Fatalf("encerrar a cena: %v", err)
-			}
+			endsTheSceneOf(t, f.s, id)
 		}},
 		{"do descanso", func(t *testing.T, f sceneFixture, id int64) {
-			if err := rest.NewScopes(f.s.gestureTx, f.s.catalogs).EndDay(context.Background(), app.Caller{ID: f.player}, id); err != nil {
-				t.Fatalf("encerrar o dia: %v", err)
-			}
+			endsTheDayOf(t, f.s, id)
 		}},
 		{"do Tirar", func(t *testing.T, f sceneFixture, id int64) {
 			var effect int64
@@ -89,9 +82,7 @@ func TestTheMountThatStaysKeepsTheRider(t *testing.T) {
 		if refusal := powerCommand(t, f, id, "monta/"+sacredMountCall+":cavalo", ""); refusal != "" {
 			t.Fatalf("montar a montaria mundana foi recusado: %q", refusal)
 		}
-		if err := rest.NewScopes(f.s.gestureTx, f.s.catalogs).EndScene(context.Background(), app.Caller{ID: f.player}, id); err != nil {
-			t.Fatalf("encerrar a cena: %v", err)
-		}
+		endsTheSceneOf(t, f.s, id)
 		if !riding(t, f, id) {
 			t.Error("o fim da cena derrubou o paladino da montaria que a regra mantém")
 		}

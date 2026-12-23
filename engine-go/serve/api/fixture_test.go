@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"t20engine/app/session"
+	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/domain/sheet"
 	"t20engine/infra/events"
@@ -182,6 +183,26 @@ func sheetDecided(s *Server, id int64, decide func(*sheet.Decision, *sheet.Chara
 			return err
 		}
 		return sheet.RecordDecision(ctx, q, decision)
+	}
+}
+
+// endsTheSceneOf e endsTheDayOf encerram a cena e o dia de UMA ficha, pela decisão dela: é o que o gesto do grupo faz com
+// cada uma, sem montar a mesa em volta.
+func endsTheSceneOf(t *testing.T, s *Server, id int64) {
+	t.Helper()
+	endsTheScopeOf(t, s, id, (*sheet.Decision).EndScene)
+}
+
+func endsTheDayOf(t *testing.T, s *Server, id int64) {
+	t.Helper()
+	endsTheScopeOf(t, s, id, (*sheet.Decision).EndDay)
+}
+
+func endsTheScopeOf(t *testing.T, s *Server, id int64, ends func(*sheet.Decision, *engine.Catalogs) error) {
+	t.Helper()
+	if err := s.gestureTx.Do(t.Context(), "encerrar a duração", sheetDecided(s, id,
+		func(d *sheet.Decision, _ *sheet.CharacterDTO) error { return ends(d, s.catalogs) })); err != nil {
+		t.Fatalf("encerrar a duração da ficha %d: %v", id, err)
 	}
 }
 

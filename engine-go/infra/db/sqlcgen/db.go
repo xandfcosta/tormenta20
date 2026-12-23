@@ -246,9 +246,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.isCharacterMemberStmt, err = db.PrepareContext(ctx, isCharacterMember); err != nil {
 		return nil, fmt.Errorf("error preparing query IsCharacterMember: %w", err)
 	}
-	if q.isGmAtLiveTableForCharacterStmt, err = db.PrepareContext(ctx, isGmAtLiveTableForCharacter); err != nil {
-		return nil, fmt.Errorf("error preparing query IsGmAtLiveTableForCharacter: %w", err)
-	}
 	if q.itemChoicesOfCharacterStmt, err = db.PrepareContext(ctx, itemChoicesOfCharacter); err != nil {
 		return nil, fmt.Errorf("error preparing query ItemChoicesOfCharacter: %w", err)
 	}
@@ -882,11 +879,6 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing isCharacterMemberStmt: %w", cerr)
 		}
 	}
-	if q.isGmAtLiveTableForCharacterStmt != nil {
-		if cerr := q.isGmAtLiveTableForCharacterStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing isGmAtLiveTableForCharacterStmt: %w", cerr)
-		}
-	}
 	if q.itemChoicesOfCharacterStmt != nil {
 		if cerr := q.itemChoicesOfCharacterStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing itemChoicesOfCharacterStmt: %w", cerr)
@@ -1430,7 +1422,6 @@ type Queries struct {
 	isCampaignGmForCharacterStmt          *sql.Stmt
 	isCampaignMemberStmt                  *sql.Stmt
 	isCharacterMemberStmt                 *sql.Stmt
-	isGmAtLiveTableForCharacterStmt       *sql.Stmt
 	itemChoicesOfCharacterStmt            *sql.Stmt
 	itemChoicesOfCharactersStmt           *sql.Stmt
 	itemsMadeByOwnerOfCharacterStmt       *sql.Stmt
@@ -1597,7 +1588,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		isCampaignGmForCharacterStmt:          q.isCampaignGmForCharacterStmt,
 		isCampaignMemberStmt:                  q.isCampaignMemberStmt,
 		isCharacterMemberStmt:                 q.isCharacterMemberStmt,
-		isGmAtLiveTableForCharacterStmt:       q.isGmAtLiveTableForCharacterStmt,
 		itemChoicesOfCharacterStmt:            q.itemChoicesOfCharacterStmt,
 		itemChoicesOfCharactersStmt:           q.itemChoicesOfCharactersStmt,
 		itemsMadeByOwnerOfCharacterStmt:       q.itemsMadeByOwnerOfCharacterStmt,
