@@ -75,3 +75,22 @@ func tableOf(campaignID, sessionID int64, started bool, s *live.SessionRuntimeSt
 	}
 	return table
 }
+
+// RecordRollOnTheTablesOf põe a rolagem informada que sai da ficha em cada sessão COMEÇADA das mesas do
+// personagem (ver GLOSSARY, **rolagem informada**), numa transação só (`RecordRollAcross`). Na sessão planejada
+// ninguém joga ainda; sem sessão começada, não faz nada.
+//
+//	err := st.RecordRollOnTheTablesOf(ctx, 7, live.SpellCastRoll{Who: "Kael", Source: "Homúnculo"})
+func (st *Store) RecordRollOnTheTablesOf(ctx context.Context, characterID int64, roll live.InformedRoll) error {
+	tables, err := st.TablesOf(ctx, characterID)
+	if err != nil {
+		return err
+	}
+	var sessions []int64
+	for _, table := range tables {
+		if table.Started {
+			sessions = append(sessions, table.SessionID)
+		}
+	}
+	return st.RecordRollAcross(ctx, sessions, roll)
+}

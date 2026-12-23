@@ -94,10 +94,7 @@ func (cmds Commands) Declare(ctx context.Context, who app.Caller, characterID in
 	}
 	return cmds.decideOnSheet(ctx, who, characterID, "declarar "+declared.Name,
 		func(decision *sheet.Decision, dto *sheet.CharacterDTO) error {
-			if err := refuseNothingToDeclare(*dto, declared.Name, flag); err != nil {
-				return err
-			}
-			return decision.TurnConditionalOn(engine.FlagGroupID(flag))
+			return declares(decision, *dto, declared.Name, flag)
 		})
 }
 

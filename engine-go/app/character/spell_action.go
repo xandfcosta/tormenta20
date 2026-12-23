@@ -85,7 +85,7 @@ func (p Plays) ActOnSpell(ctx context.Context, dto sheet.CharacterDTO, asked Spe
 		parts = append([]book.SpellRoll{}, parts...)
 		parts[0].Note = asked.Action.Note
 	}
-	if cast.Parts, err = p.rollTheParts(cast.Name, parts, fromTheTable); err != nil {
+	if cast.Parts, err = p.rollDie.theParts(cast.Name, parts, fromTheTable); err != nil {
 		return SpellCast{}, err
 	}
 	cast.Bonuses = powers.LaterBonuses(parts)

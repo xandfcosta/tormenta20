@@ -69,6 +69,9 @@ func TestEverySheetCommandRefusesWhoDoesNotReachTheSheet(t *testing.T) {
 		"Mount":            func() error { return commands.Mount(ctx, them, sheetID, knightsHorse) },
 		"Dismount":         func() error { return commands.Dismount(ctx, them, sheetID) },
 		"EnterStance":      func() error { return commands.EnterStance(ctx, them, sheetID, "class.barbaro.furia", 0) },
+		"UsePower": func() error {
+			return commands.UsePower(ctx, them, sheetID, "class.bucaneiro.en-garde", character.UseChoice{})
+		},
 		"TakeWildShape": func() error {
 			return commands.TakeWildShape(ctx, them, sheetID, engine.WildShape{Form: "feroz", Tier: "normal", DamageType: "corte"})
 		},
@@ -202,7 +205,7 @@ func TestTheSheetCommandAnnouncesTheChangeItRecorded(t *testing.T) {
 	var announced []int64
 	commands := character.NewCommands(s.gestureTx, s.catalogs, func(_ context.Context, id int64) {
 		announced = append(announced, id)
-	}, s.sessions)
+	}, s.sessions, s.rollDie)
 	ctx := context.Background()
 	who := app.Caller{ID: owner}
 

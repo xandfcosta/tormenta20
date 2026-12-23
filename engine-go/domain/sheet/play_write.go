@@ -77,11 +77,14 @@ func ExpireConditionals(
 
 // UsePower conta um uso do poder na duração `scope`.
 func UsePower(ctx context.Context, q *sqlcgen.Queries, characterID int64, powerID, scope string) error {
-	state, err := sheetRecorder.Load(ctx, q, characterID)
-	if err != nil {
-		return err
-	}
-	uses, err := state.PowerUses()
+	return decideAndRecord(ctx, q, characterID, func(d *Decision) error { return d.UsePower(powerID, scope) })
+}
+
+// UsePower decide um uso a mais do poder na duração `scope`.
+//
+//	err := d.UsePower("class.bucaneiro.en-garde", "scene")
+func (d *Decision) UsePower(powerID, scope string) error {
+	uses, err := d.sheet.PowerUses()
 	if err != nil {
 		return err
 	}
@@ -91,7 +94,7 @@ func UsePower(ctx context.Context, q *sqlcgen.Queries, characterID int64, powerI
 			used = u.Used + 1
 		}
 	}
-	return recordCharacterFacts(ctx, q, state, PowerUsed{PowerID: powerID, Scope: scope, Used: used})
+	return d.add(PowerUsed{PowerID: powerID, Scope: scope, Used: used})
 }
 
 // ResetPowerUses zera as contas de uso da duração `scope`, que acabou.

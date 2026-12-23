@@ -201,7 +201,7 @@ data-on-signal-patch="… @get('/personagens/13?tab=' + $sheet_tab + '&embutida=
   tem ficha na mesa não pede interesse.
 - **Quem publica é UM lugar por caminho** (`characterChanged`): a borda
   `sheetCommand`, para os gestos que ainda passam por ela; o
-  `decideOnSheet`, para o comando que é o caso de uso inteiro; e o
+  `recordedOnSheet`, por onde grava todo comando que é o caso de uso inteiro; e o
   `wakeTheSheet` da sessão, para o comando da Mesa que mexe na ficha — o
   golpe e o Mirar que saem das Ações da ficha também são dele. A linha
   escrita em cada gesto seria uma ficha que não atualiza só naquele que a

@@ -269,7 +269,7 @@ são conta (`sheet → números`, com o oráculo como rede); o `engine/` fica fo
   faz o fluxo redesenhar de novo.
 - **Os pisos, por gateway**: o comando da Mesa publica `SessionChanged` (no
   `respondGm`), como o da ficha publica `CharacterChanged` (a borda
-  `sheetCommand`, ou o próprio comando, no `decideOnSheet`); a porta da ficha
+  `sheetCommand`, ou o próprio comando, no `recordedOnSheet`); a porta da ficha
   que a Mesa usa (`sheetVitals`) avisa a ficha gravada DEPOIS do commit
   (`journal.AfterCommit`). Os atos próprios continuam; o piso é o que cobre
   o gesto esquecido.

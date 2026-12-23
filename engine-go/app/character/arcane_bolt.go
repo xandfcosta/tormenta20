@@ -37,7 +37,7 @@ func (p Plays) FireArcaneBolt(ctx context.Context, dto sheet.CharacterDTO, eleme
 		Name: "Raio Arcano", Save: "Reflexos reduz à metade", DC: bolt.DC, Range: bolt.Range,
 		Kind: live.RollOfTheCast,
 	}
-	if cast.Parts, err = p.rollTheParts(cast.Name, parts, fromTheTable); err != nil {
+	if cast.Parts, err = p.rollDie.theParts(cast.Name, parts, fromTheTable); err != nil {
 		return SpellCast{}, err
 	}
 	cast.Bonuses = sheet.SpellRollPowersOf(dto, computed).CastBonuses(parts)

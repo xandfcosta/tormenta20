@@ -35,14 +35,17 @@ type Plays struct {
 	// Ele entrou quando a ficha passou a ROLAR (ALE-423). Antes dela a ficha só
 	// recebia o que a mesa tinha rolado, e o comentário dos sinais ainda dizia
 	// "a ficha não rola por ninguém" — deixou de ser verdade.
-	rollDie func(faces int) (int, error)
+	rollDie dieRoller
 }
+
+// dieRoller é o DADO injetado: em produção, o `engine.RollDie`; no teste, o que o caso escolhe.
+type dieRoller func(faces int) (int, error)
 
 func NewPlays(
 	gestureTx journal.GestureTx, catalogs *engine.Catalogs,
 	rollDie func(faces int) (int, error),
 ) Plays {
-	return Plays{gestureTx: gestureTx, catalogs: catalogs, rollDie: rollDie}
+	return Plays{gestureTx: gestureTx, catalogs: catalogs, rollDie: dieRoller(rollDie)}
 }
 
 // decideInTx é a decisão de um gesto que ainda passa pela borda da rota: a regra é a mesma do comando

@@ -1,7 +1,6 @@
 package character
 
 import (
-	"context"
 	"fmt"
 	"slices"
 
@@ -33,13 +32,13 @@ func OffersTheDeclaration(dto sheet.CharacterDTO, flag string) bool {
 	return slices.ContainsFunc(effects.Conditional, func(c engine.ConditionalEffect) bool { return c.Flag == flag })
 }
 
-// declare liga a flag da declaração, dentro da transação da rota: o Usar de uma declaração, nos Poderes. Ver
-// `Commands.Declare`.
-func (p Plays) declare(ctx context.Context, dto sheet.CharacterDTO, name, flag string) error {
+// declares liga a flag da declaração na decisão: o Usar de uma declaração, nos Poderes, e o gesto da Forma Ágil
+// (`Commands.Declare`).
+func declares(d *sheet.Decision, dto sheet.CharacterDTO, name, flag string) error {
 	if err := refuseNothingToDeclare(dto, name, flag); err != nil {
 		return err
 	}
-	if err := sheet.TurnConditionalOn(ctx, p.gestureTx.Queries(ctx), dto.ID, engine.FlagGroupID(flag)); err != nil {
+	if err := d.TurnConditionalOn(engine.FlagGroupID(flag)); err != nil {
 		return fmt.Errorf("declarar %s na ficha %d: %w", name, dto.ID, err)
 	}
 	return nil

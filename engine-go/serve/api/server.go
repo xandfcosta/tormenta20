@@ -351,7 +351,7 @@ func (s *Server) characterPlays() character.Plays {
 // characterCommands são os comandos da ficha que já são o caso de uso inteiro (ADR 0017). Cada um avisa a mudança
 // pelo mesmo `characterChanged` das outras portas da ficha.
 func (s *Server) characterCommands() character.Commands {
-	return character.NewCommands(s.gestureTx, s.catalogs, s.sheetRules().characterChanged, s.sessions)
+	return character.NewCommands(s.gestureTx, s.catalogs, s.sheetRules().characterChanged, s.sessions, s.rollDie)
 }
 
 // characterReads são as leituras da ficha: quem a alcança, e quem a mestra.

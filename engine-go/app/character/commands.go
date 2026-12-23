@@ -22,12 +22,15 @@ type Commands struct {
 	sheetChanged func(ctx context.Context, characterID int64)
 	// turn é a vez da mesa, que os gestos que custam ação perguntam e cobram (`TableTurn`).
 	turn TableTurn
+	// rollDie é o dado dos gestos que rolam (`Plays.rollDie` diz por que ele é injetado).
+	rollDie dieRoller
 }
 
 func NewCommands(
 	gestureTx journal.GestureTx, catalogs *engine.Catalogs, sheetChanged func(context.Context, int64), turn TableTurn,
+	rollDie func(faces int) (int, error),
 ) Commands {
-	return Commands{gestureTx: gestureTx, catalogs: catalogs, sheetChanged: sheetChanged, turn: turn}
+	return Commands{gestureTx: gestureTx, catalogs: catalogs, sheetChanged: sheetChanged, turn: turn, rollDie: rollDie}
 }
 
 // decideOnSheet é o comando da ficha que grava na linha do tempo dela: refaz a ficha pelo pool de leitura, confere

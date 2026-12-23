@@ -76,14 +76,6 @@ func (h sheetHost) SpendActionOnTurn(ctx context.Context, characterID int64, cos
 	return h.rules.sessions.SpendCharacterAction(ctx, characterID, cost)
 }
 
-func (h sheetHost) MovementFitsOnTurn(ctx context.Context, characterID int64) error {
-	return h.rules.sessions.CharacterMovementFits(ctx, characterID)
-}
-
-func (h sheetHost) GiveMovementOnTurn(ctx context.Context, characterID int64) error {
-	return h.rules.sessions.GiveCharacterMovement(ctx, characterID)
-}
-
 func (h sheetHost) SpellActionFitsOnTurn(
 	ctx context.Context, characterID int64, cost engine.ActionCost, onceKey, refusal string,
 ) error {
@@ -120,7 +112,7 @@ func (h sheetHost) PublishSkillTest(
 	for _, spent := range test.Spends {
 		roll.Spends = append(roll.Spends, live.SkillTestPaid{Name: spent.Name, Bonus: spent.Bonus, PM: spent.PM})
 	}
-	return h.publishRoll(ctx, characterID, roll)
+	return h.rules.sessions.RecordRollOnTheTablesOf(ctx, characterID, roll)
 }
 
 // PublishSpellCast põe a magia conjurada na mesa onde este personagem está, com o nome de quem conjurou, pela
@@ -130,30 +122,7 @@ func (h sheetHost) PublishSpellCast(ctx context.Context, who app.Caller, charact
 	if err != nil {
 		return err
 	}
-	roll := live.SpellCastRoll{
-		Who: row.Name, Source: cast.Name, ByText: cast.ByText,
-		Save: cast.Save, DC: cast.DC, Range: cast.Range, Lingering: cast.Lingering,
-		Kind: cast.Kind, Moment: cast.Moment, Option: cast.Option, Charges: cast.Charges,
-		Bonuses: character.LiveBonuses(cast.Bonuses), VitalShare: cast.VitalShare,
-		CharacterID: characterID, ByUserID: row.Ownerid,
-	}
-	for _, part := range cast.Parts {
-		roll.Parts = append(roll.Parts, live.SpellCastPart{
-			Dice: part.Dice, Kind: part.Kind, Note: part.Note, Rolls: part.Rolls, Total: part.Total, ByHand: part.ByHand,
-			Maximized: part.Maximized,
-		})
-	}
-	return h.publishRoll(ctx, characterID, roll)
-}
-
-// publishRoll põe a rolagem informada em cada sessão em curso das mesas deste personagem (ver GLOSSARY,
-// **rolagem informada**). Sem sessão não faz nada, e não é erro: ver `startedTablesOf`.
-func (h sheetHost) publishRoll(ctx context.Context, characterID int64, roll live.InformedRoll) error {
-	var sessions []int64
-	for _, table := range h.startedTablesOf(ctx, characterID) {
-		sessions = append(sessions, table.SessionID)
-	}
-	return h.rules.sessions.RecordRollAcross(ctx, sessions, roll)
+	return h.rules.sessions.RecordRollOnTheTablesOf(ctx, characterID, cast.TableRoll(row.Name, characterID, row.Ownerid))
 }
 
 // ProposeStrikeOnTable rola o golpe — ou a manobra — da superfície Ações na
