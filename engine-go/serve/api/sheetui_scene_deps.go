@@ -146,12 +146,7 @@ func (h sheetHost) PublishSpellCast(ctx context.Context, who app.Caller, charact
 // publishRoll põe a rolagem informada em cada sessão em curso das mesas deste personagem (ver GLOSSARY,
 // **rolagem informada**). Sem sessão não faz nada, e não é erro: ver `liveSessionsOf`.
 func (h sheetHost) publishRoll(ctx context.Context, characterID int64, roll live.InformedRoll) error {
-	for _, sessionID := range h.liveSessionsOf(ctx, characterID) {
-		if _, err := h.rules.sessions.RecordRoll(ctx, sessionID, roll); err != nil {
-			return err
-		}
-	}
-	return nil
+	return h.rules.sessions.RecordRollAcross(ctx, h.liveSessionsOf(ctx, characterID), roll)
 }
 
 // ProposeStrikeOnTable rola o golpe — ou a manobra — da superfície Ações na

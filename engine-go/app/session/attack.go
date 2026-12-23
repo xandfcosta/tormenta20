@@ -34,6 +34,25 @@ func (st *Store) RecordRoll(
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) { return live.RecordRoll(s, roll) })
 }
 
+// RecordRollAcross põe a mesma rolagem informada em cada sessão de `sessionIDs`, numa transação só. Quem rola pela
+// ficha aparece em toda sessão em curso das campanhas dele, e uma campanha pode ter mais de uma: gravada uma por
+// vez, a recusa da segunda deixaria a rolagem na primeira (tudo-ou-nada, ADR 0002).
+//
+//	err := st.RecordRollAcross(ctx, []int64{4, 9}, live.SkillTestRoll{Who: "Kael", Skill: "Percepção", Total: 17})
+func (st *Store) RecordRollAcross(ctx context.Context, sessionIDs []int64, roll live.InformedRoll) error {
+	if len(sessionIDs) == 0 {
+		return nil
+	}
+	return st.gestureTx.Do(ctx, "pôr a rolagem nas sessões", func(ctx context.Context) error {
+		for _, sessionID := range sessionIDs {
+			if _, err := st.RecordRoll(ctx, sessionID, roll); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
 // CommitAttack aplica o dano do provisório e o tira da mesa.
 //
 // O DANO PASSA PELO `DeltaVitals`, e é aí que mora a razão de este método
