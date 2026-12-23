@@ -55,23 +55,7 @@ func arcaneBoltRow(dto sheet.CharacterDTO, computed engine.ComputedSheet) (actio
 	return row, true
 }
 
-// firesArcaneBolt dispara o Raio Arcano: confere a ação padrão da vez ANTES, dispara e cobra o PM do Elemental,
-// cobra a ação, e põe o raio na faixa da magia da mesa.
+// firesArcaneBolt dispara o Raio Arcano, com o elemento do diálogo (`character.Commands.FireArcaneBolt`).
 func firesArcaneBolt(s Scene, r *http.Request, row sqlcgen.Character, signals Signals) error {
-	dto, err := s.deps.LoadRebuilt(r.Context(), row)
-	if err != nil {
-		return err
-	}
-	const refusal = "o Raio Arcano gasta a ação padrão, e ela já saiu nesta vez"
-	if err := s.deps.SpellActionFitsOnTurn(r.Context(), row.ID, engine.ActionStandard, "", refusal); err != nil {
-		return err
-	}
-	cast, err := s.plays.FireArcaneBolt(r.Context(), dto, signals.ArcaneBoltElement, signals.spellHandTotals())
-	if err != nil {
-		return err
-	}
-	if err := s.deps.SpendSpellActionOnTurn(r.Context(), row.ID, engine.ActionStandard, "", refusal); err != nil {
-		return err
-	}
-	return s.deps.PublishSpellCast(r.Context(), s.caller(r), row.ID, cast)
+	return s.commands.FireArcaneBolt(r.Context(), s.caller(r), row.ID, signals.ArcaneBoltElement, signals.spellHandTotals())
 }

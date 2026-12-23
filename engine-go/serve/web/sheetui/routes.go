@@ -70,7 +70,7 @@ func Routes(r chi.Router, s Scene) {
 	r.Post("/personagens/{id}/acoes/mirar", s.sheetUseCase(aimsAtTheTarget))
 	r.Post("/personagens/{id}/acoes/bola-de-fogo/{item}", s.sheetUseCase(firesTheBlastOnTheTarget))
 	r.Post("/personagens/{id}/acoes/magia/{efeito}/{opcao}", s.sheetUseCase(actsOnSpell))
-	r.Post("/personagens/{id}"+arcaneBoltPath, s.sheetCommand(firesArcaneBolt))
+	r.Post("/personagens/{id}"+arcaneBoltPath, s.sheetUseCase(firesArcaneBolt))
 	r.Post("/personagens/{id}/acoes/investida-imprudente/{arma}", s.sheetUseCase(chargesTheTarget(engine.ChargeReckless)))
 	// OS EFEITOS: cada dono de estado tem o caminho dele.
 	r.Post("/personagens/{id}/efeitos/condicao/{cond}", s.sheetUseCase(toggleBookCondition))

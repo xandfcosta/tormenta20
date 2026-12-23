@@ -63,29 +63,10 @@ func (h sheetHost) CharacterChanged(ctx context.Context, characterID int64) {
 func (h sheetHost) Bus() *events.Bus                    { return h.rules.bus }
 func (h sheetHost) LiveStreamsClosing() <-chan struct{} { return h.closing }
 
-// ActionFitsOnTurn e SpendActionOnTurn levam o gesto da ficha ao turno da mesa
-// em que este personagem está.
-//
-// Achar a mesa é do hospedeiro porque só ele tem o `session.Store`: a ficha
-// pergunta por personagem, e a resposta atravessa a porta já decidida.
+// ActionFitsOnTurn leva a pergunta do gesto da ficha ao turno da mesa em que este personagem está. Achar a mesa é
+// do hospedeiro porque só ele tem o `session.Store`: a ficha pergunta por personagem.
 func (h sheetHost) ActionFitsOnTurn(ctx context.Context, characterID int64, cost engine.ActionCost) error {
 	return h.rules.sessions.CharacterActionFits(ctx, characterID, cost)
-}
-
-func (h sheetHost) SpendActionOnTurn(ctx context.Context, characterID int64, cost engine.ActionCost) error {
-	return h.rules.sessions.SpendCharacterAction(ctx, characterID, cost)
-}
-
-func (h sheetHost) SpellActionFitsOnTurn(
-	ctx context.Context, characterID int64, cost engine.ActionCost, onceKey, refusal string,
-) error {
-	return h.rules.sessions.CharacterActionOnceFits(ctx, characterID, cost, onceKey, refusal)
-}
-
-func (h sheetHost) SpendSpellActionOnTurn(
-	ctx context.Context, characterID int64, cost engine.ActionCost, onceKey, refusal string,
-) error {
-	return h.rules.sessions.SpendCharacterActionOnce(ctx, characterID, cost, onceKey, refusal)
 }
 
 // PublishSpellCast põe a magia conjurada na mesa onde este personagem está, com o nome de quem conjurou: a faixa

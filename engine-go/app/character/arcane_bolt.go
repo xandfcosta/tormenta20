@@ -5,23 +5,46 @@ import (
 	"errors"
 	"fmt"
 
+	"t20engine/app"
+	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/domain/sheet"
 )
 
 // FireArcaneBolt dispara o Raio Arcano da ficha (ver GLOSSARY, **raio arcano**): rola o dado — ou confere o total que
-// a mesa rolou na mão —, cobra o 1 PM do Raio Elemental quando ele muda o tipo, e devolve o raio para a faixa da
-// magia, com as parcelas dos poderes que beneficiam as magias, porque ele "conta como uma magia" (p39).
+// a mesa rolou na mão —, cobra o 1 PM do Raio Elemental quando ele muda o tipo, e põe o raio na faixa da magia, com
+// as parcelas dos poderes que beneficiam as magias, porque ele "conta como uma magia" (p39). É ação padrão,
+// perguntada à vez antes de rolar e cobrada na mesma transação do PM.
 //
-// A ação padrão é de quem chama, ANTES e DEPOIS, como a da ação da magia: confere que cabe, dispara e cobra.
-//
-//	cast, err := plays.FireArcaneBolt(ctx, dto, "fogo", nil)
-func (p Plays) FireArcaneBolt(ctx context.Context, dto sheet.CharacterDTO, element string, fromTheTable []int) (SpellCast, error) {
-	computed, err := sheet.Compute(dto)
+//	err := cmds.FireArcaneBolt(ctx, who, 7, "fogo", nil)
+func (cmds Commands) FireArcaneBolt(ctx context.Context, who app.Caller, characterID int64, element string, fromTheTable []int) error {
+	return cmds.decideOnTheTurn(ctx, who, characterID, "disparar o Raio Arcano",
+		func(d *sheet.Decision, dto *sheet.CharacterDTO) (onTheTable, error) {
+			var cast SpellCast
+			spends, err := cmds.costsTheTurn(ctx, characterID, engine.ActionStandard, func() (err error) {
+				cast, err = cmds.firesArcaneBolt(d, dto, element, fromTheTable)
+				return err
+			})
+			if err != nil {
+				return nil, err
+			}
+			roll := cast.TableRoll(dto.Name, characterID, dto.OwnerID)
+			return func(ctx context.Context) error {
+				if err := spends(ctx); err != nil {
+					return err
+				}
+				return cmds.turn.RecordRollOnTheTablesOf(ctx, characterID, roll)
+			}, nil
+		})
+}
+
+// firesArcaneBolt rola o raio e decide o PM do Elemental.
+func (cmds Commands) firesArcaneBolt(d *sheet.Decision, dto *sheet.CharacterDTO, element string, fromTheTable []int) (SpellCast, error) {
+	computed, err := sheet.Compute(*dto)
 	if err != nil {
 		return SpellCast{}, fmt.Errorf("computar a ficha para o Raio Arcano: %w", err)
 	}
-	bolt, has := sheet.ArcaneBoltOf(dto, computed)
+	bolt, has := sheet.ArcaneBoltOf(*dto, computed)
 	if !has {
 		return SpellCast{}, errors.New("a ficha não tem o Raio Arcano (p39)")
 	}
@@ -37,12 +60,12 @@ func (p Plays) FireArcaneBolt(ctx context.Context, dto sheet.CharacterDTO, eleme
 		Name: "Raio Arcano", Save: "Reflexos reduz à metade", DC: bolt.DC, Range: bolt.Range,
 		Kind: live.RollOfTheCast,
 	}
-	if cast.Parts, err = p.rollDie.theParts(cast.Name, parts, fromTheTable); err != nil {
+	if cast.Parts, err = cmds.rollDie.theParts(cast.Name, parts, fromTheTable); err != nil {
 		return SpellCast{}, err
 	}
-	cast.Bonuses = sheet.SpellRollPowersOf(dto, computed).CastBonuses(parts)
+	cast.Bonuses = sheet.SpellRollPowersOf(*dto, computed).CastBonuses(parts)
 	if element != "" {
-		if err := sheet.SpendLoadedMana(ctx, p.gestureTx.Queries(ctx), &dto, sheet.ArcaneBoltElementPM); err != nil {
+		if _, _, err := d.SpendMana(dto, sheet.ArcaneBoltElementPM); err != nil {
 			return SpellCast{}, err
 		}
 	}

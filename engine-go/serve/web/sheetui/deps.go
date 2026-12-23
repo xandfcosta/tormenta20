@@ -56,22 +56,11 @@ type Deps interface {
 	// mudou, e a deixa de que o processo vai encerrar.
 	Bus() *events.Bus
 	LiveStreamsClosing() <-chan struct{}
-	// O TURNO DA MESA, para um gesto que sai da ficha (p233). São DUAS porque
-	// quem precisa RECUSAR pergunta antes de aplicar, e cobra depois de o gesto
-	// ter saído — cobrar antes tiraria a ação de alguém por uma magia que a
-	// regra seguinte recusou.
-	//
-	// Elas entram na porta porque a ficha NÃO CONHECE a mesa e não deve
-	// conhecer: quem sabe em que sessão este personagem está é o hospedeiro. A
-	// cena diz o que o gesto custa; onde isso é cobrado é de quem cumpre a
-	// porta. Fora de uma cena de ação nenhuma das duas cobra nem recusa.
+	// ActionFitsOnTurn diz se o gesto que sai da ficha cabe no turno da mesa (p233), sem cobrar: o Mirar pergunta
+	// antes de ir à mesa, que cobra. Quem sabe em que sessão este personagem está é o hospedeiro; os gestos que
+	// a ficha grava perguntam e cobram pela porta da vez do comando (`character.TableTurn`). Fora de uma cena de
+	// ação não recusa.
 	ActionFitsOnTurn(ctx context.Context, characterID int64, cost engine.ActionCost) error
-	SpendActionOnTurn(ctx context.Context, characterID int64, cost engine.ActionCost) error
-	// SpellActionFitsOnTurn e SpendSpellActionOnTurn são as duas acima para a ação da magia (ver GLOSSARY, **ação
-	// da magia**), que também pode ser "uma vez por turno": a marca `onceKey` já gasta na vez recusa com
-	// `refusal`, e gastar registra a marca junto da ação. Marca vazia é o par de cima.
-	SpellActionFitsOnTurn(ctx context.Context, characterID int64, cost engine.ActionCost, onceKey, refusal string) error
-	SpendSpellActionOnTurn(ctx context.Context, characterID int64, cost engine.ActionCost, onceKey, refusal string) error
 	// PublishSpellCast põe a magia conjurada com o dado dela na MESA onde este personagem está (ver GLOSSARY,
 	// **dado da magia**). Fora de uma sessão ela não faz nada e não é erro: a magia conjurada sozinha cobrou o PM e
 	// rolou, e o que não existe é a mesa para onde publicar — recusar transformaria "você não está numa sessão"
