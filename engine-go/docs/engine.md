@@ -640,7 +640,7 @@ parceiro chamado está presente, e o que a presença permite, mora em `partner_c
 **O Título (p55, p80) chama o parceiro OU dá a renda**, a cada aventura e à escolha da mesa (decisão do dono). O
 parceiro é o membro da corte, veterano do tipo que o Título pede no Escolher, chamado pelo Usar até o fim da aventura.
 A renda é um segundo gesto na folha do poder: o `Activation.IncomePerLevel` diz quanto por nível na classe, o
-`character.IncomeOf` faz a conta, e o `ReceiveTheIncome` confere a posse e soma ao dinheiro pelo `ChangeMoney`. O
+`character.IncomeOf` faz a conta, e o `character.Commands.ReceiveTheIncome` confere a posse e soma ao dinheiro pelo `ChangeMoney`. O
 botão não leva o valor, para quem recebe não dizer quanto. A renda é um gesto AO LADO do Usar, e não um jeito de
 pagá-lo: o `powerGesture` a põe junto de qualquer Usar, e a folha do poder diz o saldo junto dela, para um segundo
 toque por engano se notar pelo número.
