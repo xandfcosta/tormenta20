@@ -26,10 +26,14 @@ type sheetHost struct {
 	// ataque com montagens diferentes divergiriam no dia em que um deles
 	// ganhasse uma porta nova.
 	strike combat.Strike
+	// reads é quem diz se quem pede alcança a ficha: as portas que gravam na mesa conferem por conta própria
+	// (ADR 0017), e não confiam na rota que as chamou.
+	reads character.Reads
 }
 
 func (s *Server) sheetHost() sheetHost {
-	return sheetHost{sceneCore: s.sceneCore(), rules: s.sheetRules(), strike: s.combatStrike(), closing: s.liveStreamsClosing}
+	return sheetHost{sceneCore: s.sceneCore(), rules: s.sheetRules(), strike: s.combatStrike(), closing: s.liveStreamsClosing,
+		reads: s.characterReads()}
 }
 
 // O adaptador cumprindo a porta da FICHA (`sheetui.Deps`).
@@ -118,8 +122,8 @@ func (h sheetHost) PublishSkillTest(
 
 // PublishSpellCast põe a magia conjurada na mesa onde este personagem está, com o nome de quem conjurou, pela
 // razão do `PublishSkillTest`.
-func (h sheetHost) PublishSpellCast(ctx context.Context, characterID int64, cast character.SpellCast) error {
-	row, err := h.rules.gestureTx.Queries(ctx).GetCharacter(ctx, characterID)
+func (h sheetHost) PublishSpellCast(ctx context.Context, who app.Caller, characterID int64, cast character.SpellCast) error {
+	row, err := h.reads.ReachableSheet(ctx, who, characterID)
 	if err != nil {
 		return fmt.Errorf("carregar o personagem %d para publicar a magia: %w", characterID, err)
 	}
@@ -158,14 +162,14 @@ func (h sheetHost) publishRoll(ctx context.Context, characterID int64, roll live
 // (p231), e deixar o cliente dizer quem ataca seria o jogador rolando o ataque
 // do companheiro.
 //
-// A POSSE JÁ FOI RESOLVIDA pelo `sheetCommand`, que recusa ficha que não é de
-// quem pede antes de chegar aqui — é por isso que o `OwnsAttacker` sai `true` e
-// o papel sai "player": um mestre que também joga chega por este caminho como
-// dono da ficha dele, que é o que ele é.
+// QUEM PEDE ALCANÇA A FICHA, e isso se confere aqui, antes de qualquer
+// leitura da mesa: o dono ou o mestre da campanha da cópia. É por isso que o
+// `OwnsAttacker` sai `true` e o papel sai "player" — quem ataca é o
+// personagem da ficha, e o golpe sai em nome do DONO dela.
 func (h sheetHost) ProposeStrikeOnTable(
-	ctx context.Context, characterID int64, strike sheetui.ActionStrike,
+	ctx context.Context, who app.Caller, characterID int64, strike sheetui.ActionStrike,
 ) error {
-	row, err := h.rules.gestureTx.Queries(ctx).GetCharacter(ctx, characterID)
+	row, err := h.reads.ReachableSheet(ctx, who, characterID)
 	if err != nil {
 		return fmt.Errorf("carregar o personagem %d para rolar o ataque: %w", characterID, err)
 	}
@@ -205,9 +209,9 @@ func (h sheetHost) ProposeStrikeOnTable(
 // pelo mesmo caminho do golpe: quem dispara é quem está na vez, e a mesa cobra a vez da rodada, a ação e o PM
 // numa transação só (`session.Store.FireBlast`).
 func (h sheetHost) FireBlastOnTable(
-	ctx context.Context, characterID int64, targetEntryID string, blast character.Blast,
+	ctx context.Context, who app.Caller, characterID int64, targetEntryID string, blast character.Blast,
 ) error {
-	row, err := h.rules.gestureTx.Queries(ctx).GetCharacter(ctx, characterID)
+	row, err := h.reads.ReachableSheet(ctx, who, characterID)
 	if err != nil {
 		return fmt.Errorf("carregar o personagem %d para a %s: %w", characterID, blast.Name, err)
 	}
@@ -229,7 +233,10 @@ func (h sheetHost) FireBlastOnTable(
 }
 
 // AimOnTable é o gesto de Mirar (p234), pelo mesmo caminho do golpe: quem mira é quem está na vez.
-func (h sheetHost) AimOnTable(ctx context.Context, characterID int64, targetEntryID, alsoSwitches string) error {
+func (h sheetHost) AimOnTable(ctx context.Context, who app.Caller, characterID int64, targetEntryID, alsoSwitches string) error {
+	if _, err := h.reads.ReachableSheet(ctx, who, characterID); err != nil {
+		return err
+	}
 	for _, table := range h.liveTablesOf(ctx, characterID) {
 		onTurn, err := h.characterOnTurn(ctx, table.SessionID, characterID)
 		if err != nil || onTurn == nil {

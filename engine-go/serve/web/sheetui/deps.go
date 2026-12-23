@@ -7,6 +7,7 @@ import (
 
 	"github.com/a-h/templ"
 
+	"t20engine/app"
 	"t20engine/app/character"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
@@ -89,7 +90,7 @@ type Deps interface {
 	// PublishSpellCast põe a magia conjurada com o dado dela na MESA onde este personagem está (ver GLOSSARY,
 	// **dado da magia**), pela razão do `PublishSkillTest`: fora de uma sessão ela não faz nada e não é erro — a
 	// magia conjurada sozinha cobrou o PM e rolou, e o que não existe é a mesa para onde publicar.
-	PublishSpellCast(ctx context.Context, characterID int64, cast character.SpellCast) error
+	PublishSpellCast(ctx context.Context, who app.Caller, characterID int64, cast character.SpellCast) error
 	// ProposeStrikeOnTable leva o golpe — ou a MANOBRA — rolado na superfície
 	// Ações para a mesa onde este personagem está (p233-234), e ele entra na
 	// porta pela mesma razão do `PublishSkillTest`: a ficha sabe COM O QUE se
@@ -101,14 +102,14 @@ type Deps interface {
 	// olhando, mas um ataque sem mesa não tem alvo, não tem vez e não tem onde
 	// pousar o provisório. Nada para fazer em silêncio seria o botão não
 	// funcionar.
-	ProposeStrikeOnTable(ctx context.Context, characterID int64, strike ActionStrike) error
+	ProposeStrikeOnTable(ctx context.Context, who app.Caller, characterID int64, strike ActionStrike) error
 	// FireBlastOnTable põe na mesa o que um encanto dispara em vez do golpe — a bola de fogo da Flamejante
 	// (p335) —, contra o alvo da vez. Fora de uma sessão ela RECUSA, pela razão do golpe: sem mesa não há
 	// alvo, nem vez, nem onde a mesa leia o que caiu.
-	FireBlastOnTable(ctx context.Context, characterID int64, targetEntryID string, blast character.Blast) error
+	FireBlastOnTable(ctx context.Context, who app.Caller, characterID int64, targetEntryID string, blast character.Blast) error
 	// AimOnTable é o gesto de Mirar (p234) do personagem que está na vez.
 	// alsoSwitches é o interruptor que o gesto liga junto, ou vazio (a Mira Apurada, p128).
-	AimOnTable(ctx context.Context, characterID int64, targetEntryID, alsoSwitches string) error
+	AimOnTable(ctx context.Context, who app.Caller, characterID int64, targetEntryID, alsoSwitches string) error
 	// HasAttackInProgress diz se o personagem propôs um ataque que ainda não acabou
 	// em alguma mesa aberta. A mesa é o único lugar que sabe disso.
 	HasAttackInProgress(ctx context.Context, characterID int64) (bool, error)

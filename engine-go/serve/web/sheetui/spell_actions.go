@@ -152,5 +152,5 @@ func actsOnSpell(s Scene, r *http.Request, row sqlcgen.Character, signals Signal
 	if err := s.deps.SpendSpellActionOnTurn(r.Context(), row.ID, cost, asked.OnceKey(), refusal); err != nil {
 		return err
 	}
-	return s.deps.PublishSpellCast(r.Context(), row.ID, cast)
+	return s.deps.PublishSpellCast(r.Context(), s.caller(r), row.ID, cast)
 }

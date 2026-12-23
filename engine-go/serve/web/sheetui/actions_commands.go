@@ -104,7 +104,7 @@ func aimsAtTheTarget(s Scene, r *http.Request, row sqlcgen.Character, sig Signal
 	if slices.ContainsFunc(sheet.OwnedPowers(dto), func(p sheet.OwnedPower) bool { return p.ID == engine.SharpAimPowerID }) {
 		alsoSwitches = engine.FlagGroupID(engine.SharpAimPowerID)
 	}
-	return s.deps.AimOnTable(r.Context(), row.ID, target, alsoSwitches)
+	return s.deps.AimOnTable(r.Context(), s.caller(r), row.ID, target, alsoSwitches)
 }
 
 // rollsManeuverOnTheTarget rola a manobra da vez contra o alvo escolhido
@@ -138,7 +138,7 @@ func (s Scene) proposeOnTheTable(
 	if strike.TargetEntryID == "" {
 		return fmt.Errorf("escolha o alvo da vez na barra acima antes de rolar")
 	}
-	return s.deps.ProposeStrikeOnTable(r.Context(), row.ID, strike)
+	return s.deps.ProposeStrikeOnTable(r.Context(), s.caller(r), row.ID, strike)
 }
 
 // firesTheBlastOnTheTarget dispara o que o encanto da arma faz em vez do golpe — a bola de fogo da Flamejante
@@ -157,5 +157,5 @@ func firesTheBlastOnTheTarget(s Scene, r *http.Request, row sqlcgen.Character, s
 	if err != nil {
 		return err
 	}
-	return s.deps.FireBlastOnTable(r.Context(), row.ID, target, blast)
+	return s.deps.FireBlastOnTable(r.Context(), s.caller(r), row.ID, target, blast)
 }
