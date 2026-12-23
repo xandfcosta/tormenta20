@@ -69,8 +69,9 @@ func attackerCharacterOf(s *live.SessionRuntimeState) *int64 {
 }
 
 // stampTheSheet e wakeTheSheet são o que faz a linha da arma, nas Ações, redesenhar: o
-// gesto veio da mesa, então não passa pelo aviso do `sheetCommand`, e a mesa do
-// jogador repede a ficha quando o carimbo dela muda.
+// gesto é um comando da Mesa — tenha saído do tabuleiro ou das Ações da ficha —, e
+// quem avisa que a ficha mudou é ele; a mesa do jogador repede a ficha quando o
+// carimbo dela muda.
 func (st *Store) stampTheSheet(ctx context.Context, characterID *int64) error {
 	if characterID == nil {
 		return nil

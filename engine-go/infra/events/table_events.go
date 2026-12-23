@@ -152,9 +152,9 @@ func (e BoardChanged) Target() Target { return Target{SessionID: e.SessionID} }
 
 // CharacterChanged — a ficha de um personagem mudou no banco.
 //
-// Publicado pelo GATEWAY e não por cada comando: passam dezenas de mutações
-// pelo `sheetCommand`, e a linha esquecida numa delas seria uma ficha que não
-// atualiza só naquele gesto.
+// Publicado por UM lugar por caminho, e não por cada gesto: a linha esquecida
+// num deles seria uma ficha que não atualiza só naquele gesto. Quais são os
+// lugares está em "Quem publica", no docs/datastar.md.
 //
 // Sem `SessionID`, e isso não é esquecimento: a ficha muda por caminhos que não
 // passam por mesa nenhuma — o dono mexendo no PV pela ficha solta —, e o
