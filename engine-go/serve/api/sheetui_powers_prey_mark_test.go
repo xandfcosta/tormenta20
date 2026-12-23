@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"t20engine/app/character"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
@@ -131,7 +130,7 @@ func extraDiceOnTheFirstCard(t *testing.T, f sceneFixture, id int64) []engine.Ex
 func preyMarkSwitch(t *testing.T, f sceneFixture, id int64) string {
 	t.Helper()
 	dto, ec := loadedCharacter(t, f, id)
-	groups := character.SituationalGroupsOf(dto.Ruleset.EffectsOf(ec, nil).Conditional)
+	groups := sheet.SituationalGroupsOf(dto.Ruleset.EffectsOf(ec, nil).Conditional)
 	labels := []string{}
 	for _, g := range groups {
 		for _, m := range g.Members {

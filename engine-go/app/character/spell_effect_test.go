@@ -72,11 +72,22 @@ var hasteBonus = []engine.Modifier{{
 // ficha sustenta. A ordem dos gestos não importa; o que importa é o que cada um pede.
 func TestTheSpellEffectIsOneRowPerSpell(t *testing.T) {
 	q, gestureTx, id := sheetWithoutEffects(t)
+	catalogs, err := engine.PrimeEngineCatalogs()
+	if err != nil {
+		t.Fatalf("primar o motor: %v", err)
+	}
 	write := func(spellID string, w sheet.SpellEffectWrite) {
 		t.Helper()
 		if err := gestureTx.Do(t.Context(), "gravar "+spellID, func(ctx context.Context) error {
-			_, err := writeSpellEffect(ctx, gestureTx.Queries(ctx), id, spellID, w)
-			return err
+			q := gestureTx.Queries(ctx)
+			decision, _, err := sheet.DecideOnSheet(ctx, q, catalogs, id)
+			if err != nil {
+				return err
+			}
+			if _, err := decision.ApplySpellEffect(spellID, w); err != nil {
+				return err
+			}
+			return sheet.RecordDecision(ctx, q, decision)
 		}); err != nil {
 			t.Fatalf("gravar %s %+v: %v", spellID, w, err)
 		}

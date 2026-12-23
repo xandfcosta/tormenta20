@@ -41,6 +41,15 @@ ficha pelo pool de leitura, entrega a decisão às regras, e grava tudo de uma v
 (`sheet.RecordDecision`) numa transação. Se a ficha andou desde que foi refeita,
 a gravação recusa e o comando decide de novo, como o `decideOnCampaign`.
 
+**A regra com um dado no meio se divide em conferir, rolar e gravar.** O dado
+é da aplicação (ele vai à faixa da mesa), e o domínio não o conhece. Então o
+domínio confere sem escrever (`sheet.CastAskedOf`, `sheet.UseAskedOf`), o
+comando rola, e um método da decisão grava com o rolado
+(`Decision.SpendTheCast`, `Decision.SpendTheUse`). A ordem fica a do livro: a
+recusa vem antes do dado, e o total da mesa que os dados não tiram é recusado
+sem gastar nada. Um método só que recebesse a rolagem como função faria o
+domínio chamar a aplicação.
+
 **O comando avisa que mudou, depois do commit** (ADR 0002), e não a borda da
 tela: o próximo chamador dele — a bancada, a Mesa — grava e avisa sem lembrar
 disso. O que ele precisa para conferir quem pede é uma leitura do mesmo

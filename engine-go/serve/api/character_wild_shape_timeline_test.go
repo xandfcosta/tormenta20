@@ -20,8 +20,7 @@ func TestThePrimalDruidFallingUnconsciousLosesBothForms(t *testing.T) {
 	ctx := context.Background()
 	inGesture := playerGestureOf(t, f)
 	inGesture("assumir a forma primal", func(ctx context.Context) error {
-		return sheet.TakeWildShape(ctx, f.s.gestureTx.Queries(ctx), f.charID,
-			engine.WildShape{Form: "felino", Tier: "basica", DamageType: "corte", Second: "urso"}, 3)
+		return sheetDecided(f.s, f.charID, wildShapeTaken(engine.WildShape{Form: "felino", Tier: "basica", DamageType: "corte", Second: "urso"}))(ctx)
 	})
 	inGesture("cair inconsciente", func(ctx context.Context) error {
 		return sheet.ChangeConditions(ctx, f.s.gestureTx.Queries(ctx), f.charID, []string{"inconsciente"}, nil)
@@ -42,7 +41,7 @@ func TestTheWildShapeIsTakenAndLeftWithAFact(t *testing.T) {
 	inGesture := playerGestureOf(t, f)
 	take := func(shape engine.WildShape) func(context.Context) error {
 		return func(ctx context.Context) error {
-			return sheet.TakeWildShape(ctx, f.s.gestureTx.Queries(ctx), f.charID, shape, 3)
+			return sheetDecided(f.s, f.charID, wildShapeTaken(shape))(ctx)
 		}
 	}
 	inGesture("assumir a primal", take(engine.WildShape{Form: "felino", Tier: "basica", DamageType: "corte",
@@ -72,4 +71,10 @@ func playerLeavesTheWildShape(t *testing.T, f sceneFixture, what string) {
 	if err != nil {
 		t.Fatalf("%s: %v", what, err)
 	}
+}
+
+// wildShapeTaken é a decisão de assumir a forma `shape` sem custo: a bancada mede a linha do tempo da forma, e o
+// PM e a regra do livro são do comando (`character.Commands.TakeWildShape`).
+func wildShapeTaken(shape engine.WildShape) func(*sheet.Decision, *sheet.CharacterDTO) error {
+	return func(d *sheet.Decision, dto *sheet.CharacterDTO) error { return d.TakeWildShape(dto, shape, 0) }
 }

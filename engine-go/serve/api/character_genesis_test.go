@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/journal"
@@ -26,7 +25,7 @@ func TestTheSheetFromBeforeTheJournalGetsItsGenesisAtBoot(t *testing.T) {
 		t.Fatal(err)
 	}
 	inGesture := func(ctx context.Context) error {
-		return sheet.SetTibar(ctx, f.s.gestureTx.Queries(ctx), id, 10)
+		return sheetDecided(f.s, id, tibarCorrected(10))(ctx)
 	}
 	err = f.s.gestureTx.Do(ctx, "receber antes da gênese", inGesture)
 	if err == nil || !strings.Contains(err.Error(), "não tem linha do tempo") {

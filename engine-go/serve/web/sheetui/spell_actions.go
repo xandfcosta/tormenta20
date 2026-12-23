@@ -8,7 +8,6 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"t20engine/app/character"
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
@@ -50,7 +49,7 @@ func spellActionRows(dto sheet.CharacterDTO, computed engine.ComputedSheet) map[
 			// A OPÇÃO QUE É MANOBRA não tem dado nem diálogo: o Rolar pede o alvo da barra da Mesa, como as manobras
 			// com arma, e o detalhe diz o que a mão soma ao d20 (ver GLOSSARY, **ação da magia**).
 			if action.Maneuver != "" {
-				bonus, found := character.ManeuverBonusOf(computed, action)
+				bonus, found := sheet.ManeuverBonusOf(computed, action)
 				if !found {
 					continue
 				}
@@ -126,7 +125,7 @@ func actsOnSpell(s Scene, r *http.Request, row sqlcgen.Character, signals Signal
 	if err != nil {
 		return err
 	}
-	asked, err := character.SpellActionOf(dto, effectID, option)
+	asked, err := sheet.SpellActionOf(dto, effectID, option)
 	if err != nil {
 		return err
 	}

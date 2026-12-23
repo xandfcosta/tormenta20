@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"testing"
 
-	"t20engine/app"
 	"t20engine/app/character"
 	"t20engine/app/session"
 	"t20engine/domain/live"
@@ -65,11 +64,9 @@ func onlyTableOf(t *testing.T, f sceneFixture, characterID int64) session.Charac
 // começar —, mas a faixa da rolagem é da sessão em curso.
 func TestTheRollFromTheSheetOnlyReachesTheStartedSession(t *testing.T) {
 	f := newSceneFixture(t)
-	host := f.s.sheetHost()
-	owner := app.Caller{ID: f.player}
-	cast := character.SpellCast{Name: "Luz"}
+	roll := character.SpellCast{Name: "Luz"}.TableRoll("Kael", f.charID, f.player)
 
-	if err := host.PublishSpellCast(t.Context(), owner, f.charID, cast); err != nil {
+	if err := f.s.sessions.RecordRollOnTheTablesOf(t.Context(), f.charID, roll); err != nil {
 		t.Fatalf("pôr a magia com a sessão planejada: %v", err)
 	}
 	if state := stateOfSession(t, f); state.LastSpellCast != nil {
@@ -79,7 +76,7 @@ func TestTheRollFromTheSheetOnlyReachesTheStartedSession(t *testing.T) {
 	if rec := f.requests(t, f.gm, http.MethodPatch, f.tableUrl(), `{"status":"active"}`); rec.Code != http.StatusOK {
 		t.Fatalf("iniciar a sessão deu %d", rec.Code)
 	}
-	if err := host.PublishSpellCast(t.Context(), owner, f.charID, cast); err != nil {
+	if err := f.s.sessions.RecordRollOnTheTablesOf(t.Context(), f.charID, roll); err != nil {
 		t.Fatalf("pôr a magia com a sessão em curso: %v", err)
 	}
 	if state := stateOfSession(t, f); state.LastSpellCast == nil {

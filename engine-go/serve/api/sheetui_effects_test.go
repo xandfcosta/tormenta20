@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"t20engine/app/character"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
@@ -359,7 +358,7 @@ func offeredSituationalKey(t *testing.T, f sceneFixture, id int64) string {
 	if err != nil {
 		t.Fatalf("converter a ficha %d: %v", id, err)
 	}
-	groups := character.SituationalGroupsOf(
+	groups := sheet.SituationalGroupsOf(
 		dto.Ruleset.EffectsOf(ec, nil).Conditional)
 	if len(groups) == 0 {
 		t.Fatal("esta ficha não oferece situacional nenhum — o controle positivo não tem o que medir")

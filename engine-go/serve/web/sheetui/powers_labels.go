@@ -5,9 +5,9 @@ import (
 	"strconv"
 	"strings"
 
-	"t20engine/app/character"
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
+	"t20engine/domain/sheet"
 )
 
 // O QUE A ABA PODERES ESCREVE.
@@ -67,7 +67,7 @@ func stepsMore(stance *stanceState) string {
 }
 
 // writtenSpent é "usado 1/1 cena" — o que já se gastou do limite cobrado.
-func writtenSpent(scope string, use character.PowerUse) string {
+func writtenSpent(scope string, use sheet.PowerUse) string {
 	spent, word := use.Day, "dia"
 	if scope == "scene" {
 		spent, word = use.Scene, "cena"

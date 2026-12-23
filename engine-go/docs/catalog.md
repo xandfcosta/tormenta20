@@ -94,7 +94,7 @@ fica desligado para sempre — por isso categoria e peça só entram quando exis
 Vale para toda tela que vier. O jogador alterna o OPT-IN de um condicional que a
 ficha já oferece; a regra e a melhoria da mesa são do mestre. **Quem cobra é o
 servidor**: POST à mão com interruptor que a tela não oferece é recusado pelo
-caso de uso. A lista de PERMITIDOS tem UM dono (`character.SituationalGroupsOf`)
+caso de uso. A lista de PERMITIDOS tem UM dono (`sheet.SituationalGroupsOf`)
 — a cena desenha dela, o caso de uso recusa fora dela —, e as posturas ficam de
 fora porque custam PM.
 

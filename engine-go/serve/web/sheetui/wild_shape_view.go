@@ -7,7 +7,6 @@ import (
 	"strconv"
 	"strings"
 
-	"t20engine/app/character"
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
@@ -111,7 +110,7 @@ func wildShapeViewOf(dto sheet.CharacterDTO) wildShapeView {
 		view.Primal = wildPrimalViewOf(view.Tiers)
 	}
 	view.Active = wildShapeInPlay(dto)
-	if character.OffersTheDeclaration(dto, engine.WildAgileBothFlag) {
+	if sheet.OffersTheDeclaration(dto, engine.WildAgileBothFlag) {
 		view.AgileBoth = &agileBothState{Declared: slices.Contains(dto.Conditionals, engine.FlagGroupID(engine.WildAgileBothFlag))}
 	}
 	return view

@@ -21,20 +21,14 @@ func (cmds Commands) FireArcaneBolt(ctx context.Context, who app.Caller, charact
 	return cmds.decideOnTheTurn(ctx, who, characterID, "disparar o Raio Arcano",
 		func(d *sheet.Decision, dto *sheet.CharacterDTO) (onTheTable, error) {
 			var cast SpellCast
-			spends, err := cmds.costsTheTurn(ctx, characterID, engine.ActionStandard, func() (err error) {
+			charges, err := cmds.costsTheTurn(ctx, characterID, engine.TurnCharge{Action: engine.ActionStandard}, func() (err error) {
 				cast, err = cmds.firesArcaneBolt(d, dto, element, fromTheTable)
 				return err
 			})
 			if err != nil {
 				return nil, err
 			}
-			roll := cast.TableRoll(dto.Name, characterID, dto.OwnerID)
-			return func(ctx context.Context) error {
-				if err := spends(ctx); err != nil {
-					return err
-				}
-				return cmds.turn.RecordRollOnTheTablesOf(ctx, characterID, roll)
-			}, nil
+			return cmds.recordsTheRoll(charges, characterID, cast.TableRoll(dto.Name, characterID, dto.OwnerID)), nil
 		})
 }
 

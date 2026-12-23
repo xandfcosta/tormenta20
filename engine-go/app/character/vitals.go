@@ -46,7 +46,7 @@ func (cmds Commands) SpendVital(ctx context.Context, who app.Caller, characterID
 			}
 			switch which {
 			case "pv":
-				return damagesHitPoints(decision, dto, amount)
+				return decision.DamageHitPoints(dto, amount)
 			case "pm":
 				_, _, err := decision.SpendMana(dto, amount)
 				return err
@@ -73,15 +73,4 @@ func (cmds Commands) TouchTempVital(ctx context.Context, who app.Caller, charact
 			}
 			return nil
 		})
-}
-
-// damagesHitPoints é o dano de PV sobre a decisão: a poça temporária paga primeiro, a maior antes (p106), e o funil
-// decide o resto.
-func damagesHitPoints(decision *sheet.Decision, dto *sheet.CharacterDTO, amount int) error {
-	_, err := decision.ApplyToPools(dto, func(pools sheet.Pools) (sheet.Pools, error) {
-		plan, err := decision.DrainTempHpAndHit(pools.HpCurrent, amount)
-		pools.HpCurrent = int64(plan.HpCurrent)
-		return pools, err
-	})
-	return err
 }

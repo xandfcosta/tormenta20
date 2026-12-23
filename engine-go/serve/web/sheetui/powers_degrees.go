@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"t20engine/app/character"
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
@@ -53,7 +52,7 @@ type riderPart struct {
 func (d useDegrees) opensDialog() bool { return d.MaxSteps > 0 || d.CanDouble || d.AllyPrices != nil }
 
 // useDegreesFor resolve os degraus de um instantâneo com escala, ou nil.
-func useDegreesFor(dto sheet.CharacterDTO, spec book.Activation, gate character.UseGate) *useDegrees {
+func useDegreesFor(dto sheet.CharacterDTO, spec book.Activation, gate sheet.UseGate) *useDegrees {
 	cost := gate.CostRules()
 	if spec.Kind != "instant" || spec.Scaling == nil {
 		return nil
@@ -66,7 +65,7 @@ func useDegreesFor(dto sheet.CharacterDTO, spec book.Activation, gate character.
 	if book.OffersAllyCut(spec, cost) {
 		d.AllyPrices = book.UsePrices(spec, cost, d.MaxSteps, true)
 	}
-	riders := character.RidersOf(dto, spec)
+	riders := sheet.RidersOf(dto, spec)
 	d.CanDouble = book.RidersDouble(spec, riders)
 	for steps := 0; steps <= d.MaxSteps; steps++ {
 		d.Buys = append(d.Buys, grantWritten(book.ScaledGrantModifiers(spec, steps)))
@@ -197,7 +196,7 @@ type allyUse struct {
 }
 
 // allyUseFor é o uso com aliado como alvo, quando a habilidade o tem e a ficha corta nele; nulo no resto.
-func allyUseFor(spec book.Activation, gate character.UseGate) *allyUse {
+func allyUseFor(spec book.Activation, gate sheet.UseGate) *allyUse {
 	if book.CostIsVariable(spec) || !book.OffersAllyCut(spec, gate.CostRules()) {
 		return nil
 	}

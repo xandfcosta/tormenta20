@@ -31,20 +31,22 @@ func TestTheConditionalsUsesAndStancesChangeWithAFact(t *testing.T) {
 	inGesture("a vez acaba", func(ctx context.Context) error {
 		return sheet.ExpireConditionals(ctx, inTx(ctx), id, f.s.catalogs, engine.SwitchEndsTurn)
 	})
-	inGesture("usar o poder", func(ctx context.Context) error {
-		return sheet.UsePower(ctx, inTx(ctx), id, "class.barbaro.furia", "scene")
+	powerUsed := sheetDecided(f.s, id, func(d *sheet.Decision, _ *sheet.CharacterDTO) error {
+		return d.UsePower("class.barbaro.furia", "scene")
 	})
-	inGesture("usar de novo", func(ctx context.Context) error {
-		return sheet.UsePower(ctx, inTx(ctx), id, "class.barbaro.furia", "scene")
-	})
+	inGesture("usar o poder", powerUsed)
+	inGesture("usar de novo", powerUsed)
 	uses, err := f.s.fixtureWrites().ListCharacterPowerUses(t.Context(), id)
 	if err != nil || len(uses) != 1 || uses[0].Used != 2 {
 		t.Fatalf("dois usos de cena deviam contar 2: %+v (%v)", uses, err)
 	}
-	inGesture("entrar na fúria", func(ctx context.Context) error {
-		return sheet.EnterStance(ctx, inTx(ctx), id, "class.barbaro.furia", 1, 2)
-	})
-	inGesture("entrar na guarda", func(ctx context.Context) error { return sheet.EnterStance(ctx, inTx(ctx), id, "guarda", 0, 0) })
+	stanceEntered := func(powerID string, steps int) func(context.Context) error {
+		return sheetDecided(f.s, id, func(d *sheet.Decision, dto *sheet.CharacterDTO) error {
+			return d.EnterStance(dto, powerID, steps, 0)
+		})
+	}
+	inGesture("entrar na fúria", stanceEntered("class.barbaro.furia", 1))
+	inGesture("entrar na guarda", stanceEntered("guarda", 0))
 	inGesture("sair da guarda", func(ctx context.Context) error { return sheet.LeaveStance(ctx, inTx(ctx), id, "guarda") })
 	inGesture("sair de novo", func(ctx context.Context) error { return sheet.LeaveStance(ctx, inTx(ctx), id, "guarda") })
 	inGesture("a cena acaba", func(ctx context.Context) error {

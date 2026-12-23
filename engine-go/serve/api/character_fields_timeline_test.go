@@ -32,8 +32,8 @@ func TestTheSheetFieldsChangeWithAFact(t *testing.T) {
 			t.Fatalf("%s: %v", what, err)
 		}
 	}
-	inGesture("receber dinheiro", func(ctx context.Context) error { return sheet.SetTibar(ctx, q(ctx), f.charID, 250) })
-	inGesture("o mesmo dinheiro", func(ctx context.Context) error { return sheet.SetTibar(ctx, q(ctx), f.charID, 250) })
+	inGesture("receber dinheiro", sheetDecided(f.s, f.charID, tibarCorrected(250)))
+	inGesture("o mesmo dinheiro", sheetDecided(f.s, f.charID, tibarCorrected(250)))
 	inGesture("proficiências", func(ctx context.Context) error {
 		return sheet.SetProficiencies(ctx, q(ctx), f.charID, []string{"escudos"})
 	})

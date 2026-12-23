@@ -4,8 +4,6 @@ import (
 	"sort"
 	"strings"
 
-	"t20engine/app/character"
-
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/search"
@@ -154,7 +152,7 @@ func (s Scene) powersPanelOf(dto sheet.CharacterDTO, query string) powersPanel {
 // powerRowsOf traduz o acervo em linhas de tela, resolvendo a ativação de cada
 // poder e o estado de jogo dele.
 func (s Scene) powerRowsOf(dto sheet.CharacterDTO) []powerRow {
-	gate := character.UseGateOf(dto)
+	gate := sheet.UseGateOf(dto)
 	partners := partnerLinesByHome(partnersOf(dto))
 	rows := []powerRow{}
 	for _, power := range ownedPowersOf(dto) {
@@ -166,7 +164,7 @@ func (s Scene) powerRowsOf(dto sheet.CharacterDTO) []powerRow {
 }
 
 func powerRowFor(
-	dto sheet.CharacterDTO, power ownedPower, gate character.UseGate,
+	dto sheet.CharacterDTO, power ownedPower, gate sheet.UseGate,
 ) powerRow {
 	row := powerRow{
 		ID: power.ID, Name: power.Name, Source: shortSource(power.Source),
@@ -181,7 +179,7 @@ func powerRowFor(
 	held, notes := book.ActivationHeld(*spec, dto.WieldedCatalogIDs())
 	// E COMO OS ACRÉSCIMOS QUE A FICHA TEM O DEIXAM: a Compaixão troca o que o degrau da Cura pelas Mãos compra
 	// e avisa o alcance curto (p83).
-	ridden, riderNotes := book.ActivationRidden(held, character.RidersOf(dto, held))
+	ridden, riderNotes := book.ActivationRidden(held, sheet.RidersOf(dto, held))
 	spec, row.Notes = &ridden, append(notes, riderNotes...)
 	row.ID, row.Command = spec.ID, spec.ID
 	row.Kind, row.Glyph = spec.Kind, activationGlyph(spec.Kind)
@@ -214,7 +212,7 @@ func powerRowFor(
 	if spec.HPCost != nil {
 		row.HPCost = spec.HPCost.Dice
 	}
-	if row.Income = character.IncomeOf(dto, *spec); row.Income > 0 {
+	if row.Income = sheet.IncomeOf(dto, *spec); row.Income > 0 {
 		row.Balance = sheet.WithComma(dto.Tibar)
 	}
 	row.InEffect = grantInEffect(dto, *spec)
@@ -230,7 +228,7 @@ func powerRowFor(
 
 // stanceStateFor resolve a postura, os degraus do nível e se ela está em curso; nil quando a ativação não é postura.
 func stanceStateFor(
-	dto sheet.CharacterDTO, spec book.Activation, gate character.UseGate,
+	dto sheet.CharacterDTO, spec book.Activation, gate sheet.UseGate,
 ) *stanceState {
 	if _, isStance := book.StancesFromCatalog()[spec.ID]; !isStance {
 		return nil

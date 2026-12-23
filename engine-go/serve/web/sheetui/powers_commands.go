@@ -7,8 +7,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"t20engine/app/character"
 	"t20engine/domain/book"
+	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -28,7 +28,7 @@ func usePower(s Scene, r *http.Request, row sqlcgen.Character, signals Signals) 
 	if spec := book.ActivationOf(id, ""); spec != nil && spec.Scaling != nil && signals.PowerSteps != nil {
 		steps = int(*signals.PowerSteps)
 	}
-	return s.commands.UsePower(r.Context(), s.caller(r), row.ID, id, character.UseChoice{
+	return s.commands.UsePower(r.Context(), s.caller(r), row.ID, id, sheet.UseChoice{
 		Steps: steps, Doubled: signals.PreyFavored != nil && *signals.PreyFavored,
 		OnAlly: signals.PowerOnAlly != nil && *signals.PowerOnAlly,
 		HPTold: theDieFromTheTable(signals.PowerHPTotal),

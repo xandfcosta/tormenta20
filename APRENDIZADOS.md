@@ -525,7 +525,7 @@ O `ToggleSituational` gravava a chave crua do sinal do cliente. Um POST com
 `{"conditional":"flag:furia"}` dava ao bárbaro o bônus de Fúria em ataque e dano
 com o PM intacto e sem linha de postura — um interruptor que a lista de
 situacionais nunca ofereceu. A tela escondia; o servidor aceitava. Daí a lista
-de PERMITIDOS (`character.SituationalGroupsOf`) com um dono só.
+de PERMITIDOS (`sheet.SituationalGroupsOf`) com um dono só.
 
 ### Ligar o grupo dobrava um modificador (2026-10)
 

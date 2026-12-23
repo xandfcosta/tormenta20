@@ -1,8 +1,7 @@
-package character
+package sheet
 
 import (
 	"t20engine/domain/book"
-	"t20engine/domain/sheet"
 )
 
 // UseChoice é o que o diálogo de usar escolheu: os degraus pagos e a caixa do
@@ -18,9 +17,9 @@ type UseChoice struct {
 }
 
 // RidersOf são os acréscimos que a ficha TEM para o uso de `spec` — o
-// Espreitar, o Ponto Fraco e o Inimigo na Marca da Presa (ALE-509).
-func RidersOf(dto sheet.CharacterDTO, spec book.Activation) []book.Activation {
-	out, owned := []book.Activation{}, sheet.OwnedIndexOf(dto)
+// Espreitar, o Ponto Fraco e o Inimigo na Marca da Presa.
+func RidersOf(dto CharacterDTO, spec book.Activation) []book.Activation {
+	out, owned := []book.Activation{}, OwnedIndexOf(dto)
 	for _, a := range book.Activations() {
 		if a.Rider != nil && a.Rider.On == spec.ID && owned.Owns(a) {
 			out = append(out, a)

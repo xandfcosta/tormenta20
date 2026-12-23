@@ -75,11 +75,6 @@ func ExpireConditionals(
 	return recordCharacterFacts(ctx, q, state, ConditionalsExpired{Ends: ends, Conditionals: gone})
 }
 
-// UsePower conta um uso do poder na duração `scope`.
-func UsePower(ctx context.Context, q *sqlcgen.Queries, characterID int64, powerID, scope string) error {
-	return decideAndRecord(ctx, q, characterID, func(d *Decision) error { return d.UsePower(powerID, scope) })
-}
-
 // UsePower decide um uso a mais do poder na duração `scope`.
 //
 //	err := d.UsePower("class.bucaneiro.en-garde", "scene")
@@ -117,11 +112,6 @@ func ResetPowerUses(ctx context.Context, q *sqlcgen.Queries, characterID int64, 
 		return nil
 	}
 	return recordCharacterFacts(ctx, q, state, PowerUsesReset{Scope: scope, PowerIDs: powers})
-}
-
-// EnterStance põe a postura em pé, com os degraus e o PM pago, e liga o situacional dela.
-func EnterStance(ctx context.Context, q *sqlcgen.Queries, characterID int64, powerID string, steps, pmPaid int64) error {
-	return recordCharacterFactsWithoutReading(ctx, q, characterID, StanceEntered{PowerID: powerID, Steps: steps, PmPaid: pmPaid})
 }
 
 // EnterStance decide a postura em pé, com os degraus e o PM pago: o PM sai pelo funil do gasto (p106), e o fato

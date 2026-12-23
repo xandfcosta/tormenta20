@@ -7,6 +7,7 @@ import (
 
 	"t20engine/app"
 	"t20engine/domain/engine"
+	"t20engine/domain/live"
 	"t20engine/domain/sheet"
 	"t20engine/infra/journal"
 )
@@ -53,7 +54,7 @@ func (cmds Commands) decideOnSheet(
 // depois da decisão gravada. A cobrança recusada desfaz a ficha junto.
 //
 //	return cmds.decideOnTheTurn(ctx, who, id, "desmontar", func(d *sheet.Decision, _ *sheet.CharacterDTO) (onTheTable, error) {
-//		return cmds.costsTheTurn(ctx, id, engine.ActionMovement, d.Dismount)
+//		return cmds.costsTheTurn(ctx, id, engine.TurnCharge{Action: engine.ActionMovement}, d.Dismount)
 //	})
 func (cmds Commands) decideOnTheTurn(
 	ctx context.Context, who app.Caller, characterID int64, what string,
@@ -66,23 +67,32 @@ func (cmds Commands) decideOnTheTurn(
 // onTheTable é o que o gesto da ficha grava na mesa dentro da transação dele: a vez cobrada.
 type onTheTable func(ctx context.Context) error
 
-// costsTheTurn é o gesto de custo fixo: pergunta à vez se o custo cabe ANTES de `decide` decidir a ficha — quem
+// costsTheTurn é o gesto que gasta da vez: confere a cobrança `charge` ANTES de `decide` decidir a ficha — quem
 // tenta fora da vez ouve isso, e não a recusa da regra —, e devolve a cobrança que a transação faz.
 func (cmds Commands) costsTheTurn(
-	ctx context.Context, characterID int64, cost engine.ActionCost, decide func() error,
+	ctx context.Context, characterID int64, charge engine.TurnCharge, decide func() error,
 ) (onTheTable, error) {
-	if err := cmds.turn.CharacterActionFits(ctx, characterID, cost); err != nil {
+	charges, err := cmds.turn.ChargeForTheTurn(ctx, characterID, charge)
+	if err != nil {
 		return nil, err
 	}
 	if err := decide(); err != nil {
 		return nil, err
 	}
-	return cmds.spendsTheTurn(characterID, cost), nil
+	return charges, nil
 }
 
-// spendsTheTurn cobra da vez o custo do gesto feito.
-func (cmds Commands) spendsTheTurn(characterID int64, cost engine.ActionCost) onTheTable {
-	return func(ctx context.Context) error { return cmds.turn.SpendCharacterAction(ctx, characterID, cost) }
+// recordsTheRoll é o que a mesa grava do gesto que rola: a cobrança da vez (`charges`, nula no que não gasta) e,
+// depois dela, a rolagem na faixa das mesas do personagem.
+func (cmds Commands) recordsTheRoll(charges onTheTable, characterID int64, roll live.InformedRoll) onTheTable {
+	return func(ctx context.Context) error {
+		if charges != nil {
+			if err := charges(ctx); err != nil {
+				return err
+			}
+		}
+		return cmds.turn.RecordRollOnTheTablesOf(ctx, characterID, roll)
+	}
 }
 
 // onlyTheSheet é a decisão do gesto que não grava nada na mesa.

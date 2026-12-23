@@ -154,14 +154,14 @@ func characterLevel(characterID, level int64) db.RowChange {
 	return db.PatchRow("characters", map[string]any{"id": characterID}, map[string]any{"level": level})
 }
 
-// EnterClass põe a classe `class` na ficha, no 1º nível, e a ficha no nível `level`.
-func (d *Decision) EnterClass(class string, level int64) error {
+// recordClassEntered põe a classe `class` na ficha, no 1º nível, e a ficha no nível `level`.
+func (d *Decision) recordClassEntered(class string, level int64) error {
 	row := LevelChoiceRow{ID: d.newID(), Kind: LevelKindClass, Ref: class}
 	return d.add(ClassEntered{Class: class, Row: row, Level: level})
 }
 
-// LeaveClass tira a classe `class`, que está no 1º nível, e põe a ficha no nível `level`.
-func (d *Decision) LeaveClass(class string, level int64) error {
+// recordClassLeft tira a classe `class`, que está no 1º nível, e põe a ficha no nível `level`.
+func (d *Decision) recordClassLeft(class string, level int64) error {
 	last, err := lastClassRows(d.sheet, class, 1)
 	if err != nil {
 		return err
@@ -169,9 +169,9 @@ func (d *Decision) LeaveClass(class string, level int64) error {
 	return d.add(ClassLeft{Class: class, RowID: last[0], Level: level})
 }
 
-// SetClassLevel leva a classe `class` do nível `from` ao `to` — os níveis que saem são os últimos —, e a ficha ao
+// recordClassLevelSet leva a classe `class` do nível `from` ao `to` — os níveis que saem são os últimos —, e a ficha ao
 // nível `level`.
-func (d *Decision) SetClassLevel(class string, from, to, level int64) error {
+func (d *Decision) recordClassLevelSet(class string, from, to, level int64) error {
 	fact := ClassLevelSet{Class: class, Level: level}
 	for range max(to-from, 0) {
 		fact.Added = append(fact.Added, LevelChoiceRow{ID: d.newID(), Kind: LevelKindClass, Ref: class})
@@ -186,8 +186,8 @@ func (d *Decision) SetClassLevel(class string, from, to, level int64) error {
 	return d.add(fact)
 }
 
-// LowerLevel tira o último nível planejado pelo `LastLevelOf`.
-func (d *Decision) LowerLevel(loss LastLevelLoss) error {
+// recordLevelLowered tira o último nível planejado pelo `LastLevelOf`.
+func (d *Decision) recordLevelLowered(loss LastLevelLoss) error {
 	return d.add(LevelLowered{RemovedIDs: loss.RemoveIDs, Level: loss.Level - 1})
 }
 

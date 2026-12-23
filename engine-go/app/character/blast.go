@@ -1,12 +1,10 @@
 package character
 
 import (
-	"context"
 	"fmt"
 
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/sqlcgen"
 )
 
 // Blast é o que um encanto dispara em vez do golpe, rolado: a bola de fogo da Flamejante (p335), com a CD de
@@ -19,19 +17,16 @@ type Blast struct {
 	ByHand bool
 }
 
-// RollsTheBlast acha o disparo do encanto na arma em punho e o rola, ou confere o total que a mesa rolou na
-// mão (decisão do dono: o dado da mesa é de primeira classe). Ela recusa a arma sem disparo e o total que os
-// dados não tiram, antes de qualquer cobrança.
+// RollTheBlast acha o disparo do encanto na arma em punho e o rola com `rollDie`, ou confere o total que a mesa
+// rolou na mão (decisão do dono: o dado da mesa é de primeira classe). Ela recusa a arma sem disparo e o total
+// que os dados não tiram, antes de qualquer cobrança. Não grava nada: o disparo é uma proposta da Mesa, que
+// cobra a vez da rodada, a ação e o PM (`session.Store.FireBlast`).
 //
-//	plays.RollsTheBlast(ctx, row, 7, nil) // a bola de fogo da espada (item 7), com os 6d6 rolados no app
-func (p Plays) RollsTheBlast(ctx context.Context, row sqlcgen.Character, itemID int64, fromTheTable *int) (Blast, error) {
-	dto, err := sheet.LoadRebuilt(ctx, p.gestureTx.Queries(ctx), p.catalogs, row.ID)
-	if err != nil {
-		return Blast{}, fmt.Errorf("carregar a ficha de %s: %w", row.Name, err)
-	}
+//	blast, err := character.RollTheBlast(dto, 7, nil, rollDie) // a bola de fogo da espada (item 7), rolada no app
+func RollTheBlast(dto sheet.CharacterDTO, itemID int64, fromTheTable *int, rollDie func(faces int) (int, error)) (Blast, error) {
 	computed, err := sheet.Compute(dto)
 	if err != nil {
-		return Blast{}, fmt.Errorf("computar a ficha de %s: %w", row.Name, err)
+		return Blast{}, fmt.Errorf("computar a ficha de %s: %w", dto.Name, err)
 	}
 	ec, err := sheet.EngineCharacterFrom(dto)
 	if err != nil {
@@ -53,7 +48,7 @@ func (p Plays) RollsTheBlast(ctx context.Context, row sqlcgen.Character, itemID 
 			blast.Total, blast.ByHand = *fromTheTable, true
 			return blast, nil
 		}
-		if blast.Rolls, err = engine.RollEachDieWith(found.Damage, p.rollDie); err != nil {
+		if blast.Rolls, err = engine.RollEachDieWith(found.Damage, rollDie); err != nil {
 			return Blast{}, err
 		}
 		for _, die := range blast.Rolls {
@@ -61,5 +56,5 @@ func (p Plays) RollsTheBlast(ctx context.Context, row sqlcgen.Character, itemID 
 		}
 		return blast, nil
 	}
-	return Blast{}, fmt.Errorf("o item %d de %s não dispara nada em vez do golpe: empunhe a arma do encanto", itemID, row.Name)
+	return Blast{}, fmt.Errorf("o item %d de %s não dispara nada em vez do golpe: empunhe a arma do encanto", itemID, dto.Name)
 }

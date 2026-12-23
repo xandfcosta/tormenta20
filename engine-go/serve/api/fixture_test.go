@@ -160,17 +160,33 @@ func seedPowerChoices(t *testing.T, s *Server, id int64, powers, choices string)
 // choicesWritten escreve as escolhas `write` na ficha, dentro da transação do gesto que a bancada abriu
 // (`sheet.Decision.WriteChoices`).
 func choicesWritten(s *Server, id int64, write sheet.ChoiceWrite) func(context.Context) error {
+	return sheetDecided(s, id, func(d *sheet.Decision, _ *sheet.CharacterDTO) error { return d.WriteChoices(write) })
+}
+
+// sheetDecided decide sobre a ficha `id` refeita e grava a decisão, dentro da transação do gesto que a bancada
+// abriu: é o caminho do comando sem a conferência de quem pede, para a bancada que mede a linha do tempo, e não
+// o gesto. A regra é a mesma `sheet.Decision` que o comando chama.
+//
+//	inGesture("receber dinheiro", sheetDecided(f.s, id, func(d *sheet.Decision, _ *sheet.CharacterDTO) error {
+//		return d.ChangeMoney("corrigir", 250)
+//	}))
+func sheetDecided(s *Server, id int64, decide func(*sheet.Decision, *sheet.CharacterDTO) error) func(context.Context) error {
 	return func(ctx context.Context) error {
 		q := s.gestureTx.Queries(ctx)
-		decision, _, err := sheet.DecideOnSheet(ctx, q, s.catalogs, id)
+		decision, dto, err := sheet.DecideOnSheet(ctx, q, s.catalogs, id)
 		if err != nil {
 			return err
 		}
-		if err := decision.WriteChoices(write); err != nil {
+		if err := decide(decision, &dto); err != nil {
 			return err
 		}
 		return sheet.RecordDecision(ctx, q, decision)
 	}
+}
+
+// tibarCorrected é a decisão de corrigir o dinheiro da ficha para `tibar`, como o gesto do dinheiro a toma.
+func tibarCorrected(tibar float64) func(*sheet.Decision, *sheet.CharacterDTO) error {
+	return func(d *sheet.Decision, _ *sheet.CharacterDTO) error { return d.ChangeMoney("corrigir", tibar) }
 }
 
 // storedChoices devolve os poderes e as escolhas como a ficha os lê.

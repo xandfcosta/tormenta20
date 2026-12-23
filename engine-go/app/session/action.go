@@ -113,23 +113,38 @@ func (st *Store) CharacterActionFits(ctx context.Context, characterID int64, cos
 	return st.ActionFits(ctx, sessionID, cost)
 }
 
-// SpendCharacterAction cobra do turno o que o gesto FEITO custou.
-func (st *Store) SpendCharacterAction(ctx context.Context, characterID int64, cost engine.ActionCost) error {
-	sessionID, _, inScene, err := st.momentOf(ctx, characterID)
-	if err != nil {
-		return err
+// ChargeForTheTurn confere se a cobrança da vez `charge` cabe agora (ver GLOSSARY, **cobrança da vez**) e a
+// devolve, para quem pede cobrá-la DENTRO da transação em que grava o gesto — a vez cobrada por um gesto que não
+// saiu, ou o gesto sem a vez cobrada, seriam as duas metades de um gesto. A ordem das recusas é a das frases: a
+// hora e a ação, depois a marca de "uma vez por turno", depois a ação de movimento a mais.
+//
+//	charge, err := st.ChargeForTheTurn(ctx, 7, engine.TurnCharge{Action: engine.ActionMovement})
+func (st *Store) ChargeForTheTurn(
+	ctx context.Context, characterID int64, charge engine.TurnCharge,
+) (func(context.Context) error, error) {
+	if err := st.characterActionOnceFits(ctx, characterID, charge.Action, charge.OnceKey, charge.OnceRefusal); err != nil {
+		return nil, err
 	}
-	if !inScene {
-		return nil
+	if charge.GivesMovement {
+		if err := st.characterMovementFits(ctx, characterID); err != nil {
+			return nil, err
+		}
 	}
-	_, err = st.SpendAction(ctx, sessionID, cost)
-	return err
+	return func(ctx context.Context) error {
+		if err := st.spendCharacterActionOnce(ctx, characterID, charge.Action, charge.OnceKey, charge.OnceRefusal); err != nil {
+			return err
+		}
+		if !charge.GivesMovement {
+			return nil
+		}
+		return st.giveCharacterMovement(ctx, characterID)
+	}, nil
 }
 
-// CharacterActionOnceFits é o `CharacterActionFits` do gesto que também é "uma vez por turno" (ver GLOSSARY,
+// characterActionOnceFits é o `CharacterActionFits` do gesto que também é "uma vez por turno" (ver GLOSSARY,
 // **ação da magia**): a marca `onceKey` já gasta na vez dele recusa com `refusal`, antes de rolar. Sem marca, ou
 // fora de uma cena de ação, é o `CharacterActionFits`.
-func (st *Store) CharacterActionOnceFits(ctx context.Context, characterID int64, cost engine.ActionCost, onceKey, refusal string) error {
+func (st *Store) characterActionOnceFits(ctx context.Context, characterID int64, cost engine.ActionCost, onceKey, refusal string) error {
 	if err := st.CharacterActionFits(ctx, characterID, cost); err != nil || onceKey == "" {
 		return err
 	}
@@ -147,9 +162,9 @@ func (st *Store) CharacterActionOnceFits(ctx context.Context, characterID int64,
 	return nil
 }
 
-// SpendCharacterActionOnce cobra do turno o que o gesto FEITO custou e registra a marca `onceKey` na vez dele, na
+// spendCharacterActionOnce cobra do turno o que o gesto FEITO custou e registra a marca `onceKey` na vez dele, na
 // MESMA mutação: cobrar a ação e esquecer a marca daria a segunda Fúria da vez de graça.
-func (st *Store) SpendCharacterActionOnce(ctx context.Context, characterID int64, cost engine.ActionCost, onceKey, refusal string) error {
+func (st *Store) spendCharacterActionOnce(ctx context.Context, characterID int64, cost engine.ActionCost, onceKey, refusal string) error {
 	sessionID, _, inScene, err := st.momentOf(ctx, characterID)
 	if err != nil || !inScene {
 		return err
@@ -261,10 +276,10 @@ func (st *Store) Aim(
 	return clone, nil
 }
 
-// CharacterMovementFits diz se o turno do personagem pode receber uma ação de movimento a mais (a ajuda do
+// characterMovementFits diz se o turno do personagem pode receber uma ação de movimento a mais (a ajuda do
 // escudeiro, p54), sem mudar nada. A ação a mais do turno é UMA (`Scene.ExtraMovementLeft`): com ela ainda de pé,
 // a segunda é recusada antes de o PM sair, e não somada em silêncio. Fora de uma cena de ação não recusa (p252).
-func (st *Store) CharacterMovementFits(ctx context.Context, characterID int64) error {
+func (st *Store) characterMovementFits(ctx context.Context, characterID int64) error {
 	sessionID, _, inScene, err := st.momentOf(ctx, characterID)
 	if err != nil || !inScene {
 		return err
@@ -276,9 +291,9 @@ func (st *Store) CharacterMovementFits(ctx context.Context, characterID int64) e
 	return movementFits(s, characterID)
 }
 
-// GiveCharacterMovement acende a ação de movimento a mais no turno do personagem. Fora da vez dele, ou fora de uma
+// giveCharacterMovement acende a ação de movimento a mais no turno do personagem. Fora da vez dele, ou fora de uma
 // cena de ação, não há turno para recebê-la, e nada muda.
-func (st *Store) GiveCharacterMovement(ctx context.Context, characterID int64) error {
+func (st *Store) giveCharacterMovement(ctx context.Context, characterID int64) error {
 	sessionID, _, inScene, err := st.momentOf(ctx, characterID)
 	if err != nil || !inScene {
 		return err

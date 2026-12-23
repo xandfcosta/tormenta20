@@ -20,9 +20,9 @@ func TestTheActionGesturesLeaveOneFactPerDecisionThatReplaysToTheStoredSession(t
 		func() error { _, err := store.SpendAction(ctx, sessionID, engine.ActionFree); return err },
 		func() error { _, err := store.NextTurn(ctx, sessionID); return err },
 		func() error { _, err := store.Aim(ctx, sessionID, 1, "a", "b", ""); return err },
-		func() error { return store.GiveCharacterMovement(ctx, 1) },
+		func() error { return store.giveCharacterMovement(ctx, 1) },
 		func() error {
-			return store.SpendCharacterActionOnce(ctx, 1, engine.ActionStandard, "class.barbaro.furia", "a Fúria já saiu nesta rodada")
+			return store.spendCharacterActionOnce(ctx, 1, engine.ActionStandard, "class.barbaro.furia", "a Fúria já saiu nesta rodada")
 		},
 	}
 	for i, step := range steps {

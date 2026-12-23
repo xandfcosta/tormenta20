@@ -1,11 +1,10 @@
-package character
+package sheet
 
 import (
 	"fmt"
 	"slices"
 
 	"t20engine/domain/engine"
-	"t20engine/domain/sheet"
 )
 
 // O USAR DE UMA DECLARAÇÃO — ou o gesto da Forma Ágil, que não tem poder próprio — liga a flag dela, e o
@@ -17,9 +16,9 @@ import (
 // fica passiva. A tela e o caso de uso perguntam AQUI, para a tela não oferecer o que o servidor
 // recusa.
 //
-//	character.OffersTheDeclaration(dto, "ataque-ambidestro") // false com o estilo na ficha
-func OffersTheDeclaration(dto sheet.CharacterDTO, flag string) bool {
-	effects, ec, err := sheet.CharacterEffects(dto)
+//	OffersTheDeclaration(dto, "ataque-ambidestro") // false com o estilo na ficha
+func OffersTheDeclaration(dto CharacterDTO, flag string) bool {
+	effects, ec, err := CharacterEffects(dto)
 	if err != nil {
 		return false
 	}
@@ -32,9 +31,11 @@ func OffersTheDeclaration(dto sheet.CharacterDTO, flag string) bool {
 	return slices.ContainsFunc(effects.Conditional, func(c engine.ConditionalEffect) bool { return c.Flag == flag })
 }
 
-// declares liga a flag da declaração na decisão: o Usar de uma declaração, nos Poderes, e o gesto da Forma Ágil
-// (`Commands.Declare`).
-func declares(d *sheet.Decision, dto sheet.CharacterDTO, name, flag string) error {
+// Declare liga a flag da declaração na decisão: o Usar de uma declaração, nos Poderes, e o gesto da Forma Ágil
+// (`character.Commands.Declare`). A ficha que não tem o que declarar agora é recusada (`OffersTheDeclaration`).
+//
+//	err := d.Declare(dto, "Estilo de Duas Armas", "ataque-ambidestro")
+func (d *Decision) Declare(dto CharacterDTO, name, flag string) error {
 	if err := refuseNothingToDeclare(dto, name, flag); err != nil {
 		return err
 	}
@@ -45,7 +46,7 @@ func declares(d *sheet.Decision, dto sheet.CharacterDTO, name, flag string) erro
 }
 
 // refuseNothingToDeclare recusa a declaração que a ficha não tem o que declarar agora (`OffersTheDeclaration`).
-func refuseNothingToDeclare(dto sheet.CharacterDTO, name, flag string) error {
+func refuseNothingToDeclare(dto CharacterDTO, name, flag string) error {
 	if !OffersTheDeclaration(dto, flag) {
 		return fmt.Errorf("%s: a ficha não tem o que declarar agora (%s)", name, whyNothingToDeclare(flag))
 	}
