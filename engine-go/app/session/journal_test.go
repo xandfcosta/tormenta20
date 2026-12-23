@@ -37,7 +37,7 @@ func journaledStore(t *testing.T) (*Store, db.Pools, *sqlcgen.Queries, int64, in
 	snapshots := NewSnapshots(gestureTx)
 	drawn := 0
 	newID := func() string { drawn++; return "sorteado-" + string(rune('0'+drawn)) }
-	return NewStore(snapshots, gestureTx, newID, nil, nil, &events.Bus{}), database, queries, sessionID, ownerID
+	return NewStore(snapshots, gestureTx, newID, noSheets{}, &turnEffectsDouble{}, &events.Bus{}), database, queries, sessionID, ownerID
 }
 
 // kaelInTheCast semeia o Kael, o personagem 1 da fila, no elenco da campanha da sessão: na mesa de verdade só

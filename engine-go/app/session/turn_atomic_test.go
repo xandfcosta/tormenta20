@@ -65,11 +65,17 @@ func (d *turnEffectsDouble) SetVitals(context.Context, int64, *int64, *int64) (*
 
 func (d *turnEffectsDouble) StabilizeBleeding(context.Context, int64) error { return nil }
 
+// noSheets é a mesa sem ficha para ler: a pergunta pelos poços volta vazia. A escrita que ninguém esperava é pânico, pela
+// interface embutida.
+type noSheets struct{ live.SheetVitals }
+
+func (noSheets) PoolsOf(context.Context, []int64) (map[int64]live.VitalPool, error) { return nil, nil }
+
 // storeWithEffects é o store sobre o retrato e a ficha de mentira, com o gesto aberto de verdade num banco de
 // bancada.
 func storeWithEffects(t *testing.T, snapshots *snapshotsDouble, effects *turnEffectsDouble) *Store {
 	t.Helper()
-	return NewStore(snapshots, benchGestureTx(t), func() string { return "id" }, nil, effects, &events.Bus{})
+	return NewStore(snapshots, benchGestureTx(t), func() string { return "id" }, noSheets{}, effects, &events.Bus{})
 }
 
 // A VEZ NÃO PASSA QUANDO A FICHA NÃO PODE SER GRAVADA (ALE-373).

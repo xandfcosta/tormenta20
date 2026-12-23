@@ -56,9 +56,9 @@ type readsConditions interface {
 }
 
 // conditionsOfEntry são as condições de uma linha da fila, de onde elas moram: as do PC na ficha, as do NPC na
-// linha. Sem porta para a ficha, ficam as da linha.
+// linha.
 func conditionsOfEntry(ctx context.Context, effects readsConditions, entry live.InitiativeEntry) ([]string, error) {
-	if entry.CharacterID == nil || effects == nil {
+	if entry.CharacterID == nil {
 		return entry.Conditions, nil
 	}
 	conditions, err := effects.ConditionsOf(ctx, *entry.CharacterID)

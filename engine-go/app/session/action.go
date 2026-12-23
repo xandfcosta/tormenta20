@@ -219,15 +219,12 @@ func isOnTurn(s *live.SessionRuntimeState, characterID int64) bool {
 // characterMoment monta o instante do personagem pelo PV e pelas condições da
 // ficha — quem decide o que cada uma tira é o `engine.MomentFor`.
 //
-// Sem porta para a ficha, ou com a leitura falhando, a resposta é DE PÉ. O erro
+// Com a leitura falhando, a resposta é DE PÉ. O erro
 // pende para o lado de deixar jogar: recusar o gesto de alguém porque o banco
 // tossiu troca um número errado por uma mesa parada, e é o mesmo caminho que o
 // `payUpkeep` escolheu pela mesma razão.
 func (st *Store) characterMoment(ctx context.Context, characterID int64, onTurn bool) engine.ActionMoment {
 	standing := engine.ActionMoment{OnTurn: onTurn, CanAct: true, CanReact: true}
-	if st.sheet == nil || st.turnEffects == nil {
-		return standing
-	}
 	pools, err := st.sheet.PoolsOf(ctx, []int64{characterID})
 	if err != nil {
 		return standing

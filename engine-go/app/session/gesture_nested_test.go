@@ -69,7 +69,7 @@ func TestANestedGestureReusesTheOpenTransaction(t *testing.T) {
 	sceneOpenedIn(stored, live.SceneAction)
 	storeSessionAsIs(t, database, queries, sessionID, stored)
 
-	store := NewStore(snapshots, gestureTx, func() string { return "id" }, nil, effects, &events.Bus{})
+	store := NewStore(snapshots, gestureTx, func() string { return "id" }, noSheets{}, effects, &events.Bus{})
 
 	started := time.Now()
 	_, err := store.NextTurn(t.Context(), sessionID)

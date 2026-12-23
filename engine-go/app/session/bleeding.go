@@ -20,7 +20,7 @@ var ErrNoBleedingCheck = errors.New("não há teste de sangramento esperando est
 
 // openBleedingCheck abre o teste se quem entrou na vez sangra.
 func openBleedingCheck(ctx context.Context, s *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
-	if !s.Scene.CountsRounds() || sheets == nil {
+	if !s.Scene.CountsRounds() {
 		return nil, nil
 	}
 	entry := s.EntryOnTurn()

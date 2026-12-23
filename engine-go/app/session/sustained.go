@@ -25,7 +25,7 @@ import (
 // certeza de nada, e uma mesa que segue jogando sobre uma incerteza é pior que
 // uma mesa parada, porque ninguém fica sabendo (decisão do dono).
 func payUpkeep(ctx context.Context, s *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
-	if !s.Scene.CountsRounds() || sheets == nil {
+	if !s.Scene.CountsRounds() {
 		return nil, nil
 	}
 	entry := s.EntryOnTurn()
@@ -111,7 +111,7 @@ func labelsOf(ids []string, name map[string]string) []string {
 // continua ligado na ficha é pior que um clique recusado, porque a mesa segue
 // jogando sem saber.
 func expireTurnEffects(ctx context.Context, s *live.SessionRuntimeState, sheets live.GestureSheets) error {
-	if !s.Scene.CountsRounds() || sheets == nil {
+	if !s.Scene.CountsRounds() {
 		return nil
 	}
 	for _, entry := range s.Initiative {
@@ -131,7 +131,7 @@ func expireTurnEffects(ctx context.Context, s *live.SessionRuntimeState, sheets 
 // Só dele, e é a diferença para o `expireTurnEffects`: a penalidade da
 // investida tem de valer nas vezes dos outros, que é quando eles atacam.
 func expireOwnTurnEffects(ctx context.Context, s *live.SessionRuntimeState, sheets live.GestureSheets) error {
-	if !s.Scene.CountsRounds() || sheets == nil {
+	if !s.Scene.CountsRounds() {
 		return nil
 	}
 	entry := s.EntryOnTurn()
@@ -148,7 +148,7 @@ func expireOwnTurnEffects(ctx context.Context, s *live.SessionRuntimeState, shee
 // do combate com Reflexos de Combate (p129). A pergunta sobre o poder vai à ficha,
 // e a fila só guarda a resposta deste turno.
 func grantFirstTurnMovement(ctx context.Context, s *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
-	if !s.Scene.CountsRounds() || sheets == nil {
+	if !s.Scene.CountsRounds() {
 		return nil, nil
 	}
 	entry := s.EntryOnTurn()

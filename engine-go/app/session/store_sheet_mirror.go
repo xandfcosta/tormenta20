@@ -22,25 +22,14 @@ import (
 // O resto do `store.go` é a FILA e a CENA: quem entra, de quem é a vez, que
 // cena está no ar. Aquilo não pergunta pela ficha em lugar nenhum.
 
-// openSheets abre as fichas de um gesto, ou nada quando a loja não tem porta para elas (a bancada sem ficha).
-func (st *Store) openSheets() live.GestureSheets {
-	if st.turnEffects == nil {
-		return nil
-	}
-	return st.turnEffects.OpenSheets()
-}
-
 // decideWithSheets é o gesto que muda a sessão e as fichas dela: `decide` recebe as duas, abertas fora da transação, e
 // tudo entra num commit só.
 func (st *Store) decideWithSheets(ctx context.Context, sessionID int64, ev events.Event,
 	decide func(*live.SessionRuntimeState, live.GestureSheets) ([]live.SessionFact, error)) (*live.SessionRuntimeState, error) {
 	return st.DecideWith(ctx, sessionID, ev,
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, Beside, error) {
-			sheets := st.openSheets()
+			sheets := st.turnEffects.OpenSheets()
 			facts, err := decide(s, sheets)
-			if sheets == nil {
-				return facts, nil, err
-			}
 			return facts, sheets.Record, err
 		})
 }

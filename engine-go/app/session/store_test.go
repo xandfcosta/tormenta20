@@ -60,7 +60,7 @@ func stateOf(t *testing.T, store *Store, sessionID int64) *live.SessionRuntimeSt
 // e a sessão mora no dublê.
 func storeWithDouble(t *testing.T, d *snapshotsDouble) *Store {
 	t.Helper()
-	return NewStore(d, benchGestureTx(t), func() string { return "id" }, nil, nil, &events.Bus{})
+	return NewStore(d, benchGestureTx(t), func() string { return "id" }, noSheets{}, &turnEffectsDouble{}, &events.Bus{})
 }
 
 // A GRAVAÇÃO QUE FALHA RECUSA O COMANDO E NÃO DEIXA RASTRO NA MESA.

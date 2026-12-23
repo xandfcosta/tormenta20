@@ -103,7 +103,7 @@ func TestTheTurnDecidesAgainWhenASheetMovesMeanwhile(t *testing.T) {
 	ctx := journal.WithActor(t.Context(), ownerID)
 	gestureTx := journal.NewGestureTx(database)
 	sheets := &movingSheets{}
-	store := NewStore(NewSnapshots(gestureTx), gestureTx, func() string { return "lobo" }, nil, sheets, &events.Bus{})
+	store := NewStore(NewSnapshots(gestureTx), gestureTx, func() string { return "lobo" }, noSheets{}, sheets, &events.Bus{})
 	sheets.meanwhile = func() { joinsMeanwhile(t, ctx, store, sessionID) }
 
 	after, err := store.NextTurn(ctx, sessionID)
@@ -142,7 +142,7 @@ func TestAStrikeDecidesAgainWhenTheSessionMovesMeanwhile(t *testing.T) {
 	ctx := journal.WithActor(t.Context(), ownerID)
 	gestureTx := journal.NewGestureTx(database)
 	sheets := &strikingSheets{}
-	store := NewStore(NewSnapshots(gestureTx), gestureTx, func() string { return "lobo" }, nil, sheets, &events.Bus{})
+	store := NewStore(NewSnapshots(gestureTx), gestureTx, func() string { return "lobo" }, noSheets{}, sheets, &events.Bus{})
 	sheets.meanwhile = func() { joinsMeanwhile(t, ctx, store, sessionID) }
 
 	after, err := store.DeltaVitals(ctx, sessionID, "a", live.PtrInt64(-3), nil, 0)
