@@ -70,7 +70,7 @@ func TestTheRitualDoesNotFitAnActionScene(t *testing.T) {
 	if _, err := store.State(t.Context(), f.sessionID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.StartScene(t.Context(), f.sessionID, live.SceneAction); err != nil {
+	if _, err := opensTheSceneIn(t.Context(), store, f.sessionID, live.SceneAction); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := store.AddInitiativeEntry(t.Context(), f.sessionID, sheetCombatant("Arcanista", 5, f.charID)); err != nil {

@@ -114,7 +114,7 @@ func TestTheQueueGesturesLeaveATimelineThatReplaysToTheStoredSession(t *testing.
 func TestAGestureThatChangesNothingWritesNothing(t *testing.T) {
 	store, database, queries, sessionID, ownerID := journaledStore(t)
 	ctx := journal.WithActor(context.Background(), ownerID)
-	if _, err := store.EndScene(ctx, sessionID); err != nil {
+	if _, err := closesTheSceneIn(ctx, store, sessionID); err != nil {
 		t.Fatalf("o primeiro gesto, que abre o diário: %v", err)
 	}
 	if _, err := database.Writes.Exec(`UPDATE sessions SET updatedAt = 'marca' WHERE id = ?`, sessionID); err != nil {
@@ -270,4 +270,22 @@ func TestTheFactAndTheProjectionAreWrittenTogetherOrNotAtAll(t *testing.T) {
 			}
 		})
 	}
+}
+
+// opensTheSceneIn e closesTheSceneIn mudam só a sessão, sem o que a cena faz com as fichas do grupo: é o cenário do teste, e
+// não o gesto do mestre, que é do `rest.Party`.
+func opensTheSceneIn(ctx context.Context, store *Store, sessionID int64, kind live.SceneKind) (*live.SessionRuntimeState, error) {
+	return store.DecideWith(ctx, sessionID, events.SceneStarted{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, Beside, error) {
+			facts, err := live.StartScene(s, kind)
+			return facts, nil, err
+		})
+}
+
+func closesTheSceneIn(ctx context.Context, store *Store, sessionID int64) (*live.SessionRuntimeState, error) {
+	return store.DecideWith(ctx, sessionID, events.SceneEnded{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, Beside, error) {
+			facts, err := live.EndScene(s)
+			return facts, nil, err
+		})
 }

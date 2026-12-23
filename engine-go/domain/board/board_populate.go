@@ -10,7 +10,7 @@ import (
 
 // PopulateBoard traz para o tabuleiro cada linha ESCOLHIDA da iniciativa que
 // ainda não tem peça, com os PERSONAGENS de um lado e o resto do outro.
-// Idempotente de propósito, como o `populateParty` do rastreador: clicar duas
+// Idempotente de propósito, como o `BringParty` do rastreador: clicar duas
 // vezes não duplica ninguém.
 //
 // Em dois lados e não numa fileira única no meio do mapa: este é o estado em

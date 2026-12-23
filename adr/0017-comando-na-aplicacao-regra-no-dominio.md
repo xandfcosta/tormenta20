@@ -71,7 +71,7 @@ sessão.
   seguinte a achar na cópia, e a gravação o troca pelo da tabela, que a
   decisão gravada responde ao comando que o devolve.
 - **Onde o código ainda não segue:**
-  - a Mesa, que passa pelo `landsInOneCommit`;
+  - os comandos da Mesa que ainda passam pelo `landsInOneCommit`;
   - os comandos que chamam comandos no `Plays`;
   - o `domain/sheet` ainda tem banco: cada regra que já decide sobre a
     `Decision` mantém, ao lado, o gravador antigo (`decideAndRecord`) para quem

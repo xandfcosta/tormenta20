@@ -37,7 +37,7 @@ func TestStorePersistLoadRoundTrip(t *testing.T) {
 		t.Fatalf("initial Load: %v", err)
 	}
 	// A cena precisa estar iniciada para o turno andar.
-	if _, err := store.StartScene(context.Background(), sid, live.SceneAction); err != nil {
+	if _, err := opensTheSceneIn(context.Background(), store, sid, live.SceneAction); err != nil {
 		t.Fatalf("live.StartScene: %v", err)
 	}
 	if _, err := store.AddInitiativeEntry(context.Background(), sid, npc("Goblin", 15)); err != nil {
@@ -380,7 +380,7 @@ func TestEnteringYourTurnPaysForEachSustainedAbility(t *testing.T) {
 	if _, err := store.State(ctx, sid); err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if _, err := store.StartScene(context.Background(), sid, live.SceneAction); err != nil {
+	if _, err := opensTheSceneIn(context.Background(), store, sid, live.SceneAction); err != nil {
 		t.Fatalf("começar a cena: %v", err)
 	}
 	if _, err := store.AddInitiativeEntry(context.Background(), sid, sheetCombatant("A", 12, charID)); err != nil {
@@ -422,7 +422,7 @@ func TestWithoutManaTheSustainedAbilityEnds(t *testing.T) {
 	if _, err := store.State(ctx, sid); err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if _, err := store.StartScene(context.Background(), sid, live.SceneAction); err != nil {
+	if _, err := opensTheSceneIn(context.Background(), store, sid, live.SceneAction); err != nil {
 		t.Fatalf("começar a cena: %v", err)
 	}
 	if _, err := store.AddInitiativeEntry(context.Background(), sid, sheetCombatant("A", 12, charID)); err != nil {
@@ -476,7 +476,7 @@ func TestFallingToZeroHitPointsEndsTheSustainedAbilities(t *testing.T) {
 	if _, err := store.State(ctx, sid); err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if _, err := store.StartScene(context.Background(), sid, live.SceneAction); err != nil {
+	if _, err := opensTheSceneIn(context.Background(), store, sid, live.SceneAction); err != nil {
 		t.Fatalf("começar a cena: %v", err)
 	}
 	if _, err := store.AddInitiativeEntry(context.Background(), sid, sheetCombatant("A", 12, charID)); err != nil {
@@ -570,7 +570,7 @@ func TestTheTurnThatEndsTakesTheEffectsThatLastOneTurn(t *testing.T) {
 	if _, err := store.State(ctx, sid); err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if _, err := store.StartScene(context.Background(), sid, live.SceneAction); err != nil {
+	if _, err := opensTheSceneIn(context.Background(), store, sid, live.SceneAction); err != nil {
 		t.Fatalf("começar a cena: %v", err)
 	}
 	if _, err := store.AddInitiativeEntry(context.Background(), sid, sheetCombatant("A", 20, first)); err != nil {

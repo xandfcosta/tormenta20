@@ -32,7 +32,7 @@ func (s Scene) CastRoutes(r chi.Router) {
 
 // putPlayerTracker traz UM personagem do roster para o combate.
 //
-// Ele passa pelo MESMO `populateParty` do "Adicionar grupo", com uma lista de
+// Ele passa pelo MESMO `BringParty` do "Adicionar grupo", com uma lista de
 // um: é ele que resolve o `characterId`, os vitais e a idempotência. Uma
 // segunda forma de pôr PC na fila divergiria no dia em que a primeira mudasse —
 // e a diferença apareceria como uma linha sem ficha, que é justamente o defeito
@@ -42,15 +42,7 @@ func putPlayerTracker(st Scene, c commandCtx) (*live.SessionRuntimeState, error)
 	if err != nil {
 		return nil, err
 	}
-	state, err := st.queue.PopulateParty(c.R.Context(), c.SessionID, []initiative.Combatant{*chosen})
-	if state == nil {
-		fresh, stateErr := st.deps.Sessions().State(c.R.Context(), c.SessionID)
-		if stateErr != nil {
-			return nil, stateErr
-		}
-		state = fresh
-	}
-	return state, err
+	return st.queue.BringParty(c.R.Context(), c.SessionID, []initiative.Combatant{*chosen})
 }
 
 // castMemberOf resolve o personagem do CAMINHO contra o roster da campanha.

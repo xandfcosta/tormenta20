@@ -44,7 +44,7 @@ func (st *Store) PatchVitals(ctx context.Context, sessionID int64, entryID strin
 		charID := st.CharacterIDOf(ctx, sessionID, entryID)
 		if charID == nil {
 			return st.record(ctx, sessionID, vitalsEvent(sessionID, entryID, nil), func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-				return flooredVitals(s, entryID, hpCurrent, mpCurrent)
+				return FlooredVitals(s, entryID, hpCurrent, mpCurrent)
 			})
 		}
 		hp, mp, err := st.sheet.ApplyAbsolute(ctx, *charID, hpCurrent, mpCurrent)
@@ -52,7 +52,7 @@ func (st *Store) PatchVitals(ctx context.Context, sessionID int64, entryID strin
 			return nil, err
 		}
 		return st.record(ctx, sessionID, vitalsEvent(sessionID, entryID, charID), func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			return flooredVitals(s, entryID, hp, mp)
+			return FlooredVitals(s, entryID, hp, mp)
 		})
 	})
 }
@@ -84,7 +84,7 @@ func (st *Store) DeltaCharacterVitals(ctx context.Context, sessionID, characterI
 			return st.State(ctx, sessionID)
 		}
 		return st.record(ctx, sessionID, vitalsEvent(sessionID, entryID, &characterID), func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			return flooredVitals(s, entryID, hp, mp)
+			return FlooredVitals(s, entryID, hp, mp)
 		})
 	})
 }
@@ -126,7 +126,7 @@ func (st *Store) DeltaVitals(ctx context.Context, sessionID int64, entryID strin
 			return nil, err
 		}
 		return st.record(ctx, sessionID, vitalsEvent(sessionID, entryID, charID), func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			return flooredVitals(s, entryID, hp, mp)
+			return FlooredVitals(s, entryID, hp, mp)
 		})
 	})
 }

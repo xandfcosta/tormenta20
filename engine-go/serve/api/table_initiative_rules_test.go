@@ -201,7 +201,7 @@ func newEndSceneFixture(t *testing.T) endSceneFixture {
 	seedEffect(t, s, charID, "heroismo", "day")
 
 	srv := s
-	if _, err := s.sessions.StartScene(context.Background(), sessionID, live.SceneAction); err != nil {
+	if _, err := opensTheSceneIn(context.Background(), s.sessions, sessionID, live.SceneAction); err != nil {
 		t.Fatalf("iniciar a cena: %v", err)
 	}
 	// O Clérigo entra na FILA: sem ele lá, "quem não está na fila" seria todo

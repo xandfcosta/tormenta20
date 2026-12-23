@@ -67,7 +67,7 @@ func TestTheCastPutsAPlayerInTheTrackerLinkedToTheSheet(t *testing.T) {
 
 // O elenco esconde o botão de quem já está na fila, mas isso é UX: dois cliques
 // rápidos, duas abas, ou um remendo atrasado chegam ao servidor do mesmo jeito.
-// Quem garante é o `populateParty`, e este guarda é o que afirma que o caminho
+// Quem garante é o `BringParty`, e este guarda é o que afirma que o caminho
 // novo passa por ele em vez de escrever direto.
 func TestAddingItTwiceDoesNotDuplicateTheEntry(t *testing.T) {
 	f := newSceneFixture(t)

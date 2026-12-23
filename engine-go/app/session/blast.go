@@ -65,5 +65,5 @@ func (st *Store) spendsOnTheBlast(ctx context.Context, d *draftDecisions, blast 
 	if err != nil {
 		return fmt.Errorf("cobrar o PM da %s: %w", strings.ToLower(blast.Name), err)
 	}
-	return d.take(flooredVitals(d.draft, blast.AttackerEntryID, hp, mp))
+	return d.take(FlooredVitals(d.draft, blast.AttackerEntryID, hp, mp))
 }

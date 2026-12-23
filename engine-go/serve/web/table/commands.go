@@ -308,22 +308,16 @@ func tiraDaFila(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
 	return st.gestures.RemoveFromQueue(c.R.Context(), c.SessionID, chi.URLParam(c.R, "entryId"))
 }
 
-// restParty é a RECUPERAÇÃO (T20 p106): devolve PV e PM ao grupo inteiro.
-//
-// Os dois escopos dividem o corpo porque só diferem na qualidade, que só o de
-// dia usa. Duas funções seriam duas chances de uma esquecer o aviso às fichas.
-//
-// O aviso é obrigatório e não é o `session-state`: o que muda no descanso é a
-// FICHA, e ela não está no estado da fila. Sem o `session-rest`, quem está com a
-// ficha aberta continua vendo o PV de antes até recarregar.
+// expiresTheSceneOfTheParty e restsForTheDay são a RECUPERAÇÃO (T20 p106), aplicada ao grupo inteiro.
 func expiresTheSceneOfTheParty(
 	st Scene, r *http.Request, who app.Caller, campaignID, sessionID int64,
 ) (*live.SessionRuntimeState, error) {
-	done, total, err := st.party.ExpireScene(r.Context(), who, campaignID, sessionID)
+	state, err := st.party.ExpireScene(r.Context(), who, campaignID, sessionID)
 	if err != nil {
 		return nil, err
 	}
-	return st.announcesTheRest(r.Context(), sessionID, "scene", "normal", done, total)
+	st.announcesTheRest(restNotice{SessionID: sessionID, Scope: "scene", Condition: "normal"})
+	return state, nil
 }
 
 func restsForTheDay(
@@ -333,11 +327,12 @@ func restsForTheDay(
 	if err != nil {
 		return nil, err
 	}
-	done, total, err := st.party.RestForTheDay(r.Context(), who, campaignID, sessionID, quality)
+	state, err := st.party.RestForTheDay(r.Context(), who, campaignID, sessionID, quality)
 	if err != nil {
 		return nil, err
 	}
-	return st.announcesTheRest(r.Context(), sessionID, "day", quality, done, total)
+	st.announcesTheRest(restNotice{SessionID: sessionID, Scope: "day", Condition: quality})
+	return state, nil
 }
 
 // restNotice é o aviso `session-rest` que os gestos que mexem em ficha emitem. O `Condition` só vai no
@@ -348,28 +343,10 @@ type restNotice struct {
 	Condition string `json:"condition,omitempty"`
 }
 
-// announcesTheRest avisa as fichas e devolve o estado com a contagem.
-//
-// O AVISO é obrigatório e não é o `session-state`: o que muda no descanso é a
-// FICHA, e ela não está no estado da fila. Sem o `session-rest`, quem está com a
-// ficha aberta continua vendo o PV de antes até recarregar.
-func (s Scene) announcesTheRest(
-	ctx context.Context, sessionID int64, scope, quality string, done, total int,
-) (*live.SessionRuntimeState, error) {
-	s.deps.SSE().Emit(sessionID, "", "session-rest", restNotice{SessionID: sessionID, Scope: scope, Condition: quality})
-	state, err := s.deps.Sessions().State(ctx, sessionID)
-	if err != nil {
-		return nil, err
-	}
-	// O PARCIAL é contado e DITO: descartar a contagem faria o mestre ler
-	// "descansou" com duas de cinco fichas de fora. Volta como recusa porque é o
-	// caminho que acende a frase — e "3 de 5" é o que ele precisa ver para saber
-	// que tem de olhar as outras duas.
-	if done < total {
-		return state, fmt.Errorf("%d de %d fichas descansaram; as outras %d falharam",
-			done, total, total-done)
-	}
-	return state, nil
+// announcesTheRest avisa as fichas, e não é o `session-state`: o que muda no descanso e na cena é a FICHA, e ela não
+// está no estado da fila.
+func (s Scene) announcesTheRest(notice restNotice) {
+	s.deps.SSE().Emit(notice.SessionID, "", "session-rest", notice)
 }
 
 // restQualities são as quatro do livro (T20 p106), e a lista existe aqui para
@@ -399,11 +376,10 @@ func restQuality(r *http.Request) (string, error) {
 	return signals.Quality, nil
 }
 
-// bringParty põe na fila cada personagem do grupo que ainda não está lá.
+// bringParty põe na fila cada personagem do grupo que ainda não está lá: todos, ou nenhum.
 //
-// É idempotente — o `populateParty` pula quem já está —, e é por isso que o
-// botão continua clicável em vez de apagar depois do primeiro uso: o mestre que
-// aceitou um jogador atrasado clica de novo e leva só o que faltava.
+// O botão continua clicável depois do primeiro uso: o mestre que aceitou um jogador atrasado clica de novo e leva só o
+// que faltava.
 //
 // QUEM é o grupo é do `PartyCombatants` e não daqui: são TODOS os membros da
 // campanha, inclusive o PC que o mestre também joga. Uma segunda opinião sobre
@@ -413,18 +389,7 @@ func bringParty(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
 	if err != nil {
 		return nil, errors.New("não deu para carregar o grupo desta campanha")
 	}
-	// O erro vem JUNTO com o estado parcial de propósito: pôr quatro dos cinco e
-	// tropeçar no quinto deixa a mesa com quatro combatentes novos, e é esse o
-	// estado que as outras telas precisam receber.
-	state, err := st.queue.PopulateParty(c.R.Context(), c.SessionID, combatants)
-	if state == nil {
-		fresh, stateErr := st.deps.Sessions().State(c.R.Context(), c.SessionID)
-		if stateErr != nil {
-			return nil, stateErr
-		}
-		state = fresh
-	}
-	return state, err
+	return st.queue.BringParty(c.R.Context(), c.SessionID, combatants)
 }
 
 // commandCtx é o que a mutação de um comando do mestre recebe. É um struct e
@@ -487,7 +452,7 @@ func startsTheScene(
 	if err != nil {
 		return nil, err
 	}
-	st.deps.SSE().Emit(sessionID, "", "session-rest", restNotice{SessionID: sessionID, Scope: "scene-start"})
+	st.announcesTheRest(restNotice{SessionID: sessionID, Scope: "scene-start"})
 	return state, nil
 }
 
@@ -499,7 +464,7 @@ func startsTheScene(
 // FICHA. O livro não deixa margem: "a habilidade dura uma cena inteira,
 // encerrando-se quando esse momento da história acaba" (p227). O
 // `Party.EndScene` do `app/rest` é o caminho único que expira as fichas do
-// grupo ANTES de desligar a cena, e a ordem é dele — não desta função.
+// grupo e desliga a cena no mesmo commit.
 //
 // A segunda é o aviso: as fichas não estão no estado do rastreador, então sem o
 // `session-rest` o efeito morto e o "usado 1/cena" ficam na tela até alguém
@@ -511,7 +476,7 @@ func endsTheScene(
 	if err != nil {
 		return nil, err
 	}
-	st.deps.SSE().Emit(sessionID, "", "session-rest", restNotice{SessionID: sessionID, Scope: "scene"})
+	st.announcesTheRest(restNotice{SessionID: sessionID, Scope: "scene"})
 	return state, nil
 }
 
@@ -570,11 +535,8 @@ func (s Scene) stateCommand(
 			})
 			return err
 		}, func() { state = nil })
-		// O que POUSOU se transmite mesmo quando a chamada devolveu erro, e o
-		// `bringParty` é quem o exige: ele põe quatro dos cinco e tropeça no
-		// quinto, e os quatro já são o estado da mesa. Segurar a transmissão
-		// porque houve erro deixaria as outras telas com a fila de antes —
-		// best-effort é sobre continuar apesar da falha, não sobre escondê-la.
+		// O comando de mais de um caso de uso pode ter gravado o primeiro antes de o segundo recusar, e o que
+		// pousou se transmite mesmo com o erro.
 		if state != nil {
 			s.deps.PublishSessionState(sessionID, state)
 		}
@@ -602,9 +564,8 @@ func (s Scene) stateCommand(
 func (s Scene) respondGm(
 	w http.ResponseWriter, r *http.Request, sessionID int64, refusal error, signals ui.SignalPatch,
 ) {
-	// Também na recusa, porque o gesto pode ter pousado pela metade — o
-	// `bringParty` põe quatro de cinco e tropeça no quinto —, e o fluxo que
-	// acordar à toa compara pelo hash e não manda nada.
+	// Também na recusa, porque o comando de mais de um caso de uso pode ter pousado pela metade
+	// (`landsInOneCommit`), e o fluxo que acordar à toa compara pelo hash e não manda nada.
 	s.deps.Bus().Publish(events.SessionChanged{SessionID: sessionID})
 	sse := datastar.NewSSE(w, r)
 	sentence := ""
@@ -619,9 +580,9 @@ func (s Scene) respondGm(
 }
 
 // landsInOneCommit faz o comando da Mesa num gesto só: tudo o que ele grava na sessão, no tabuleiro e na ficha
-// sai num commit, e o aviso a quem relê sai depois dele. O comando da Mesa é MELHOR-ESFORÇO de propósito — o
-// `bringParty` põe quatro dos cinco na fila e tropeça no quinto, e os quatro são o estado da mesa —, então o
-// erro do comando não desfaz o que pousou: cada gesto de dentro já é tudo-ou-nada pelo ponto de retorno dele.
+// sai num commit, e o aviso a quem relê sai depois dele. O erro do comando NÃO desfaz o que pousou: cada caso de uso
+// de dentro é tudo-ou-nada pelo ponto de retorno dele. É a dívida dos comandos que ainda chamam mais de um, ou que
+// ainda decidem dentro da transação; o gesto do grupo já não passa por aqui (ADR 0002).
 // Se o próprio commit falhar, nada pousou, e o último argumento apaga o estado que o comando devolveu.
 func (s Scene) landsInOneCommit(r *http.Request, command func(*http.Request) error, nothingLanded func()) error {
 	var refused error

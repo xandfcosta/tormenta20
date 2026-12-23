@@ -6,9 +6,12 @@ import (
 	"slices"
 
 	"t20engine/app"
+	"t20engine/app/character"
+	"t20engine/app/session"
 	"t20engine/domain/book"
 	"t20engine/domain/live"
 	"t20engine/domain/sheet"
+	"t20engine/infra/events"
 )
 
 // GiveBanner entrega o Estandarte (p54) do cavaleiro a UM aliado que o mestre diz que
@@ -27,56 +30,47 @@ func (p Party) GiveBanner(
 	if _, err := p.access.GM(ctx, who, campaignID, sessionID); err != nil {
 		return nil, err
 	}
-	state, err := p.sessions.State(ctx, sessionID)
-	if err != nil {
-		return nil, err
-	}
-	if !state.InScene() {
-		return nil, fmt.Errorf("o Estandarte vale a partir do início da cena, e não há cena aberta: %w", app.ErrRefused)
-	}
-	members, err := p.memberCharacterIDs(ctx, campaignID)
-	if err != nil {
-		return nil, err
-	}
-	if knightID == allyID || !slices.Contains(members, knightID) || !slices.Contains(members, allyID) {
-		return nil, fmt.Errorf("o Estandarte vai do cavaleiro a um ALIADO do grupo (personagens %d e %d): %w",
-			knightID, allyID, app.ErrRefused)
-	}
 	spec := book.ActivationOf(book.BannerPowerID, "")
 	if spec == nil || spec.Grant == nil {
 		return nil, fmt.Errorf("o Estandarte não está no catálogo")
 	}
-	knightRow, err := p.gestureTx.Queries(ctx).GetCharacter(ctx, knightID)
-	if err != nil {
-		return nil, fmt.Errorf("ler o cavaleiro %d: %w", knightID, err)
-	}
-	knight, err := sheet.LoadRebuilt(ctx, p.gestureTx.Queries(ctx), p.scopes.catalogs, knightRow.ID)
-	if err != nil {
-		return nil, fmt.Errorf("montar a ficha de %s: %w", knightRow.Name, err)
-	}
-	if !sheet.OwnsActivation(knight, *spec) {
-		return nil, fmt.Errorf("%s não tem o Estandarte: %w", knightRow.Name, app.ErrRefused)
-	}
-	allyRow, err := p.gestureTx.Queries(ctx).GetCharacter(ctx, allyID)
-	if err != nil {
-		return nil, fmt.Errorf("ler o aliado %d: %w", allyID, err)
-	}
-	ally, err := sheet.LoadRebuilt(ctx, p.gestureTx.Queries(ctx), p.scopes.catalogs, allyRow.ID)
-	if err != nil {
-		return nil, fmt.Errorf("montar a ficha de %s: %w", allyRow.Name, err)
-	}
-	if sheet.ReceivedFrom(ally, book.BannerPowerID) {
-		return nil, fmt.Errorf("%s já recebeu o Estandarte nesta cena: %w", allyRow.Name, app.ErrRefused)
-	}
-	howMuch, ok := p.plays.GrantAmount(ctx, knightRow, *spec.Grant)
-	if !ok {
-		return nil, fmt.Errorf("não deu para medir o Carisma de %s", knightRow.Name)
-	}
-	if _, err := p.plays.ApplyTempPool(ctx, allyID, "power", book.BannerPowerID, *spec.Grant, howMuch); err != nil {
-		return nil, err
-	}
-	p.sheetTouched(ctx, allyID)
-	return state, nil
+	return p.sessions.DecideWith(ctx, sessionID, events.VitalsChanged{SessionID: sessionID, CharacterID: allyID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, session.Beside, error) {
+			if !s.InScene() {
+				return nil, nil, fmt.Errorf("o Estandarte vale a partir do início da cena, e não há cena aberta: %w", app.ErrRefused)
+			}
+			members, err := p.members(ctx, campaignID)
+			if err != nil {
+				return nil, nil, err
+			}
+			inParty := func(id int64) bool {
+				return slices.ContainsFunc(members, func(m partyMember) bool { return m.characterID == id })
+			}
+			if knightID == allyID || !inParty(knightID) || !inParty(allyID) {
+				return nil, nil, fmt.Errorf("o Estandarte vai do cavaleiro a um ALIADO do grupo (personagens %d e %d): %w",
+					knightID, allyID, app.ErrRefused)
+			}
+			sheets := character.NewOpenSheets(p.gestureTx, p.catalogs, p.sheetChanged)
+			_, knight, err := sheets.Sheet(ctx, knightID)
+			if err != nil {
+				return nil, nil, err
+			}
+			if !sheet.OwnsActivation(knight, *spec) {
+				return nil, nil, fmt.Errorf("%s não tem o Estandarte: %w", knight.Name, app.ErrRefused)
+			}
+			receiving, ally, err := sheets.Sheet(ctx, allyID)
+			if err != nil {
+				return nil, nil, err
+			}
+			if sheet.ReceivedFrom(ally, book.BannerPowerID) {
+				return nil, nil, fmt.Errorf("%s já recebeu o Estandarte nesta cena: %w", ally.Name, app.ErrRefused)
+			}
+			howMuch, err := sheet.GrantAmount(knight, *spec.Grant)
+			if err != nil {
+				return nil, nil, err
+			}
+			return nil, sheets.Record, receiving.ReceiveTempPool("power", book.BannerPowerID, *spec.Grant, howMuch)
+		})
 }
 
 // DismissBanner é o "Pronto" da faixa: o mestre disse quem vê o estandarte, e a faixa do

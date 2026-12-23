@@ -97,7 +97,7 @@ func (EntryJoined) FactKind() string { return "entry-joined" }
 // Fato: `EntryJoined`.
 func JoinQueue(st *SessionRuntimeState, input InitiativeEntry, newID func() string) ([]SessionFact, error) {
 	if len(st.Initiative) >= InitiativeMaxEntries {
-		return nil, fmt.Errorf("Initiative tracker is full (max %d entries)", InitiativeMaxEntries)
+		return nil, fmt.Errorf("a fila está cheia: ela leva até %d combatentes", InitiativeMaxEntries)
 	}
 	input.Label = numberedLabel(st, input.Label)
 	input.ID = newID()

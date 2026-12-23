@@ -213,7 +213,7 @@ func TestTheTableTellsSubscribersOnEveryMutation(t *testing.T) {
 	f := newSceneFixture(t)
 	sub, stop := f.s.tableHost().Bus().Subscribe(events.OfSession(f.sessionID))
 
-	if _, err := f.s.tableHost().Sessions().StartScene(context.Background(), f.sessionID, live.SceneAction); err != nil {
+	if _, err := opensTheSceneIn(context.Background(), f.s.tableHost().Sessions(), f.sessionID, live.SceneAction); err != nil {
 		t.Fatalf("iniciar cena: %v", err)
 	}
 	select {
@@ -229,7 +229,7 @@ func TestTheTableTellsSubscribersOnEveryMutation(t *testing.T) {
 	// um canal para sempre, e o `Publish` passa a percorrer uma lista que só
 	// cresce escrevendo em canais que ninguém lê.
 	stop()
-	if _, err := f.s.tableHost().Sessions().EndScene(context.Background(), f.sessionID); err != nil {
+	if _, err := closesTheSceneIn(context.Background(), f.s.tableHost().Sessions(), f.sessionID); err != nil {
 		t.Fatalf("encerrar cena: %v", err)
 	}
 	select {

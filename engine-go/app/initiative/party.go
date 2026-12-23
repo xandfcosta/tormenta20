@@ -135,42 +135,17 @@ func NewQueue(gestureTx journal.GestureTx, catalogs *engine.Catalogs, sessions *
 // Roster é o montador de linhas, exposto para quem precisa só dele.
 func (q Queue) Roster() Roster { return q.roster }
 
-// PopulateParty põe na fila, com iniciativa 0 e vitais vivos, cada combatente
-// que ainda não está lá.
-//
-// IDEMPOTENTE de propósito: o botão continua clicável, e o mestre que aceitou um
-// jogador atrasado clica de novo e leva só o que faltava.
-//
-// Devolve o estado mais recente JUNTO com o primeiro erro de `Add`: pôr quatro
-// dos cinco e tropeçar no quinto deixa a mesa com quatro combatentes novos, e é
-// esse o estado que as outras telas precisam receber.
-func (q Queue) PopulateParty(
+// BringParty põe na fila, com iniciativa 0 e vitais vivos, cada combatente que ainda não está lá: todos, ou nenhum
+// (`session.Store.BringToQueue`).
+func (q Queue) BringParty(
 	ctx context.Context, sessionID int64, who []Combatant,
 ) (*live.SessionRuntimeState, error) {
-	current, err := q.sessions.State(ctx, sessionID)
-	if err != nil {
-		return nil, err
-	}
-	alreadyThere := map[int64]bool{}
-	for _, row := range current.Initiative {
-		if row.CharacterID != nil {
-			alreadyThere[*row.CharacterID] = true
-		}
-	}
-	var state *live.SessionRuntimeState
+	entries := make([]live.InitiativeEntry, 0, len(who))
 	for _, c := range who {
-		if alreadyThere[c.CharacterID] {
-			continue
-		}
-		id, currentHP, pvMax, currentPM, pmMax := c.CharacterID, c.HpCurrent, c.HpMax, c.MpCurrent, c.MpMax
-		novo, err := q.sessions.AddInitiativeEntry(ctx, sessionID, live.InitiativeEntry{
-			Label: c.Name, Initiative: 0, Type: "character", CharacterID: &id,
-			HpCurrent: &currentHP, HpMax: &pvMax, MpCurrent: &currentPM, MpMax: &pmMax,
+		entries = append(entries, live.InitiativeEntry{
+			Label: c.Name, Initiative: 0, Type: "character", CharacterID: &c.CharacterID,
+			HpCurrent: &c.HpCurrent, HpMax: &c.HpMax, MpCurrent: &c.MpCurrent, MpMax: &c.MpMax,
 		})
-		if err != nil {
-			return state, fmt.Errorf("pôr %q na fila da sessão %d: %w", c.Name, sessionID, err)
-		}
-		state = novo
 	}
-	return state, nil
+	return q.sessions.BringToQueue(ctx, sessionID, entries)
 }

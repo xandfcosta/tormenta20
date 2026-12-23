@@ -109,7 +109,7 @@ func fallenCombatant(t *testing.T) (*Server, int64, int64) {
 	if _, err := store.State(ctx, sid); err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if _, err := store.StartScene(context.Background(), sid, live.SceneAction); err != nil {
+	if _, err := opensTheSceneIn(context.Background(), store, sid, live.SceneAction); err != nil {
 		t.Fatalf("começar a cena: %v", err)
 	}
 	if _, err := store.AddInitiativeEntry(context.Background(), sid, live.InitiativeEntry{ID: "npc", Label: "Goblin", Initiative: 20, Type: "npc"}); err != nil {

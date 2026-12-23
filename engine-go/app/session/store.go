@@ -2,7 +2,9 @@ package session
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
+	"slices"
 	"sync"
 
 	"t20engine/domain/live"
@@ -110,6 +112,27 @@ func (st *Store) AddInitiativeEntry(ctx context.Context, sessionID int64, e live
 		})
 }
 
+// BringToQueue põe na fila as linhas de personagem que ainda não estão nela, num gesto só: ou entram todas, ou
+// nenhuma, e a recusa diz de quem foi. Quem já está é pulado, e por isso o mestre que aceitou um jogador atrasado
+// clica de novo e leva só o que faltava.
+func (st *Store) BringToQueue(ctx context.Context, sessionID int64, party []live.InitiativeEntry) (*live.SessionRuntimeState, error) {
+	return st.record(ctx, sessionID, events.CombatantJoined{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			d := draftOf(s)
+			for _, entry := range party {
+				if slices.ContainsFunc(d.draft.Initiative, func(row live.InitiativeEntry) bool {
+					return row.CharacterID != nil && *row.CharacterID == *entry.CharacterID
+				}) {
+					continue
+				}
+				if err := d.take(live.JoinQueue(d.draft, entry, st.newID)); err != nil {
+					return nil, fmt.Errorf("%s não coube na fila, e ninguém entrou: %w", entry.Label, err)
+				}
+			}
+			return d.facts, nil
+		})
+}
+
 func (st *Store) UpsertInitiativeEntry(ctx context.Context, sessionID int64, e live.InitiativeEntry) (*live.SessionRuntimeState, error) {
 	return st.record(ctx, sessionID, events.CombatantJoined{SessionID: sessionID, EntryID: e.ID},
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
@@ -169,43 +192,26 @@ func (st *Store) NextTurn(ctx context.Context, sessionID int64) (*live.SessionRu
 }
 
 // turnGesture é o corpo comum de quem gira a vez: os passos decidem numa cópia da sessão (`draftDecisions`) e sobre
-// as fichas do gesto, o teste de sangramento de quem entrou fecha a lista, e só então a transação grava a sessão e
-// as fichas juntas. Se a sessão ou uma das fichas andou no meio, tudo se decide de novo. O aviso sai DEPOIS de a
-// transação fechar — anunciar antes seria contar à mesa um turno que o disco ainda pode recusar.
+// as fichas do gesto, o teste de sangramento de quem entrou fecha a lista, e a sessão e as fichas se gravam juntas.
 func (st *Store) turnGesture(ctx context.Context, sessionID int64,
 	steps func(*draftDecisions, live.GestureSheets) error) (*live.SessionRuntimeState, error) {
-	var after *live.SessionRuntimeState
-	err := journal.RetryWhenTimelineMoved(func() error {
-		session, err := st.snapshots.Load(ctx, sessionID)
-		if err != nil {
-			return err
-		}
-		var sheets live.GestureSheets
-		if st.turnEffects != nil {
-			sheets = st.turnEffects.OpenSheets()
-		}
-		d := draftOf(session.Live)
-		if err := steps(d, sheets); err != nil {
-			return err
-		}
-		if err := d.take(openBleedingCheck(ctx, d.draft, sheets)); err != nil {
-			return err
-		}
-		after, err = st.lockedGesture(ctx, sessionID, func(inGesture context.Context) (*live.SessionRuntimeState, error) {
-			if sheets != nil {
-				if err := sheets.Record(inGesture); err != nil {
-					return nil, err
-				}
+	return st.DecideWith(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, Beside, error) {
+			var sheets live.GestureSheets
+			var beside Beside
+			if st.turnEffects != nil {
+				sheets = st.turnEffects.OpenSheets()
+				beside = sheets.Record
 			}
-			return st.snapshots.Record(inGesture, sessionID, session, d.facts)
+			d := draftOf(s)
+			if err := steps(d, sheets); err != nil {
+				return nil, nil, err
+			}
+			if err := d.take(openBleedingCheck(ctx, d.draft, sheets)); err != nil {
+				return nil, nil, err
+			}
+			return d.facts, beside, nil
 		})
-		return err
-	})
-	if err != nil {
-		return nil, refusedWhenItKeptMoving(sessionID, err)
-	}
-	journal.Publish(ctx, st.bus, events.TurnAdvanced{SessionID: sessionID})
-	return after, nil
 }
 
 // draftDecisions é a sessão que um gesto de VÁRIOS passos decide numa cópia (decisão do dono): cada passo lê o que
@@ -230,29 +236,53 @@ func (d *draftDecisions) take(facts []live.SessionFact, err error) error {
 }
 
 // record é o gesto da sessão: a decisão sai como fatos, e a projeção e os fatos entram no mesmo commit (ver
-// `SessionSnapshots.Record`).
-//
-// O EVENTO É PARÂMETRO OBRIGATÓRIO: não dá para mudar a sessão sem dizer O QUE aconteceu, e o compilador cobra.
-// A publicação sai FORA da trava. O barramento é folha e poderia ser chamado de dentro (ver `events.Bus.Publish`),
-// mas quem acorda agora sabe o que houve e pode ler o estado na hora — publicar sob a trava faria esse leitor
-// esperar pelo escritor no exato instante em que foi acordado para ler.
-//
-// A DECISÃO É FORA DA TRANSAÇÃO (ADR 0014), e por isso `decide` pode rodar mais de uma vez: se outro gesto gravou na
-// sessão entre a decisão e a gravação, ele decide de novo sobre o que o outro deixou (ADR 0015). Ele só decide — o
-// dado que se rola é rolado antes, e o que ele devolver por variável é o da última decisão.
+// `SessionSnapshots.Record`). É o `DecideWith` do gesto que só mexe na sessão.
 func (st *Store) record(ctx context.Context, sessionID int64, ev events.Event,
 	decide func(*live.SessionRuntimeState) ([]live.SessionFact, error)) (*live.SessionRuntimeState, error) {
+	return st.DecideWith(ctx, sessionID, ev,
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, Beside, error) {
+			facts, err := decide(s)
+			return facts, nil, err
+		})
+}
+
+// Beside é o que o gesto grava FORA da sessão, na mesma transação: as fichas do gesto.
+type Beside func(ctx context.Context) error
+
+// DecideWith é o gesto que muda a sessão e mais alguma coisa: `decide` decide as duas sobre a sessão refeita, sem
+// gravar, e devolve os fatos da sessão e o que se grava ao lado (`Beside`). Os dois entram no mesmo commit, e a
+// recusa de um desfaz o outro.
+//
+// A DECISÃO É FORA DA TRANSAÇÃO (ADR 0014), e por isso `decide` pode rodar mais de uma vez: se a sessão, ou o que se
+// grava ao lado, andou entre a decisão e a gravação, ele decide de novo sobre o que o outro gesto deixou (ADR 0015).
+// Ele só decide — o dado que se rola é rolado antes, e o que ele devolver por variável é o da última decisão.
+//
+// O EVENTO É PARÂMETRO OBRIGATÓRIO: não dá para mudar a sessão sem dizer O QUE aconteceu, e o compilador cobra. Ele
+// sai DEPOIS do commit e fora da trava: quem acorda lê o estado na hora, e sob a trava esperaria o escritor no exato
+// instante em que foi acordado para ler.
+//
+//	sessions.DecideWith(ctx, 9, events.SceneEnded{SessionID: 9}, func(s *live.SessionRuntimeState) ([]live.SessionFact, session.Beside, error) {
+//		facts, err := live.EndScene(s)
+//		return facts, sheets.Record, err
+//	})
+func (st *Store) DecideWith(ctx context.Context, sessionID int64, ev events.Event,
+	decide func(*live.SessionRuntimeState) ([]live.SessionFact, Beside, error)) (*live.SessionRuntimeState, error) {
 	var after *live.SessionRuntimeState
 	err := journal.RetryWhenTimelineMoved(func() error {
 		session, err := st.snapshots.Load(ctx, sessionID)
 		if err != nil {
 			return err
 		}
-		facts, err := decide(session.Live)
+		facts, beside, err := decide(session.Live)
 		if err != nil {
 			return err
 		}
 		after, err = st.lockedGesture(ctx, sessionID, func(inGesture context.Context) (*live.SessionRuntimeState, error) {
+			if beside != nil {
+				if err := beside(inGesture); err != nil {
+					return nil, err
+				}
+			}
 			return st.snapshots.Record(inGesture, sessionID, session, facts)
 		})
 		return err
@@ -351,11 +381,6 @@ func (st *Store) RestartCombat(ctx context.Context, sessionID int64) (*live.Sess
 	return clone, nil
 }
 
-func (st *Store) StartScene(ctx context.Context, sessionID int64, kind live.SceneKind) (*live.SessionRuntimeState, error) {
-	return st.record(ctx, sessionID, events.SceneStarted{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) { return live.StartScene(s, kind) })
-}
-
 // MarkUnarmedMiss soma um erro desarmado do Até Acertar (p76) contra o oponente.
 func (st *Store) MarkUnarmedMiss(ctx context.Context, sessionID int64, attacker, target string) (*live.SessionRuntimeState, error) {
 	return st.record(ctx, sessionID, events.UntilHitChanged{SessionID: sessionID},
@@ -391,9 +416,4 @@ func (st *Store) DismissBanner(ctx context.Context, sessionID, knightID int64) (
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
 			return live.DismissBanner(s, knightID)
 		})
-}
-
-func (st *Store) EndScene(ctx context.Context, sessionID int64) (*live.SessionRuntimeState, error) {
-	return st.record(ctx, sessionID, events.SceneEnded{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) { return live.EndScene(s) })
 }

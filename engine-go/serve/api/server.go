@@ -381,7 +381,7 @@ func (s *Server) sessionAccess() session.Access {
 }
 
 func (s *Server) restParty() rest.Party {
-	return rest.NewParty(s.gestureTx, s.sessions, s.catalogs, s.characterPlays(), s.bus)
+	return rest.NewParty(s.gestureTx, s.sessions, s.catalogs, s.sheetRules().characterChanged)
 }
 
 // sessionLifecycle é o ciclo com TODOS os mapas por sessão do processo: a fila

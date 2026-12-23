@@ -25,7 +25,6 @@ corresponde ao da literatura:
 | aqui | na literatura | o que é |
 |---|---|---|
 | comando | command | o pedido que muda estado, numa transação |
-| lote | — | uma sequência de comandos, cada um tudo-ou-nada |
 | leitura | query | o pedido que só lê, do pool de leitura |
 | fato | event (do Event Sourcing) | o que aconteceu, gravado no diário |
 | evento | notification | a notícia que acorda quem está olhando, sem estado |

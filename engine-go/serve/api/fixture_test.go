@@ -12,6 +12,7 @@ import (
 	"t20engine/app/session"
 	"t20engine/domain/live"
 	"t20engine/domain/sheet"
+	"t20engine/infra/events"
 	"t20engine/infra/journal"
 
 	"t20engine/infra/db/sqlcgen"
@@ -127,7 +128,7 @@ func (f sceneFixture) scene(t *testing.T) {
 	t.Helper()
 	hidden := true
 	pv, pvMax := int64(12), int64(130)
-	if _, err := f.s.sessions.StartScene(context.Background(), f.sessionID, live.SceneAction); err != nil {
+	if _, err := opensTheSceneIn(context.Background(), f.s.sessions, f.sessionID, live.SceneAction); err != nil {
 		t.Fatalf("iniciar cena: %v", err)
 	}
 	if _, err := f.s.sessions.AddInitiativeEntry(context.Background(), f.sessionID, live.InitiativeEntry{
@@ -259,4 +260,22 @@ func stateOf(t *testing.T, store *session.Store, sessionID int64) *live.SessionR
 		t.Fatalf("ler a mesa da sessão %d: %v", sessionID, err)
 	}
 	return state
+}
+
+// opensTheSceneIn e closesTheSceneIn mudam só a sessão, sem o que a cena faz com as fichas do grupo: é o cenário do teste, e
+// não o gesto do mestre, que é do `rest.Party`.
+func opensTheSceneIn(ctx context.Context, store *session.Store, sessionID int64, kind live.SceneKind) (*live.SessionRuntimeState, error) {
+	return store.DecideWith(ctx, sessionID, events.SceneStarted{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, session.Beside, error) {
+			facts, err := live.StartScene(s, kind)
+			return facts, nil, err
+		})
+}
+
+func closesTheSceneIn(ctx context.Context, store *session.Store, sessionID int64) (*live.SessionRuntimeState, error) {
+	return store.DecideWith(ctx, sessionID, events.SceneEnded{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, session.Beside, error) {
+			facts, err := live.EndScene(s)
+			return facts, nil, err
+		})
 }
