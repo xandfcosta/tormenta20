@@ -168,23 +168,8 @@ func (h sheetHost) AimOnTable(ctx context.Context, who app.Caller, characterID i
 	return fmt.Errorf("mirar é na sua vez (p234), e ela não está aberta em mesa nenhuma")
 }
 
-// HasAttackInProgress varre as mesas abertas do personagem. Erro ao ler uma delas
-// sobe: sem saber, o gesto que depende desta resposta não pode seguir.
-func (h sheetHost) HasAttackInProgress(ctx context.Context, characterID int64) (bool, error) {
-	for _, table := range h.startedTablesOf(ctx, characterID) {
-		state, err := h.rules.sessions.State(ctx, table.SessionID)
-		if err != nil {
-			return false, err
-		}
-		if live.HoldsTheCharacter(state, characterID) {
-			return true, nil
-		}
-	}
-	return false, nil
-}
-
 // startedTablesOf são as mesas do personagem cuja sessão começou (`session.Store.TablesOf`): é para elas que vão
-// as propostas e o Mirar, e é nelas que se procura o ataque em andamento.
+// as propostas e o Mirar.
 //
 // SEM SESSÃO NÃO É ERRO e nem lista vazia é defeito: quem não tem mesa ouve a recusa do gesto que precisa dela,
 // e não uma falha de leitura. Pelo mesmo motivo o erro de leitura é ENGOLIDO, com log, como o da rolagem

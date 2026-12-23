@@ -23,6 +23,8 @@ type TableTurn interface {
 	// CharacterMovementFits e GiveCharacterMovement são a ação de movimento a mais que um poder dá (p54).
 	CharacterMovementFits(ctx context.Context, characterID int64) error
 	GiveCharacterMovement(ctx context.Context, characterID int64) error
+	// CharacterHasAttackInProgress diz se o personagem tem um ataque proposto que ainda não acabou.
+	CharacterHasAttackInProgress(ctx context.Context, characterID int64) (bool, error)
 	// RecordRollOnTheTablesOf põe na faixa da mesa a rolagem que o gesto fez (ver GLOSSARY, **rolagem informada**).
 	RecordRollOnTheTablesOf(ctx context.Context, characterID int64, roll live.InformedRoll) error
 }

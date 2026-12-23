@@ -2,6 +2,7 @@ package character
 
 import (
 	"context"
+	"fmt"
 
 	"t20engine/app"
 	"t20engine/domain/sheet"
@@ -71,7 +72,20 @@ func (cmds Commands) UseItem(
 }
 
 // LoadDose carrega o preparado `doseItemID` na Injeção alquímica da arma `weaponItemID`, as duas da ficha.
+//
+// QUEM TEM UM ATAQUE NA MESA não carrega: RPG é jogo de turno, e quem propôs um ataque não faz outra coisa até ele
+// acabar (decisão do dono). Sem isso, a dose devolvida por um cancelamento acharia a arma recarregada, e ela
+// ficaria com mais do que cabe.
 func (cmds Commands) LoadDose(ctx context.Context, who app.Caller, characterID, doseItemID, weaponItemID int64) error {
 	return cmds.decideOnSheet(ctx, who, characterID, "carregar a dose",
-		func(d *sheet.Decision, _ *sheet.CharacterDTO) error { return d.LoadDose(doseItemID, weaponItemID) })
+		func(d *sheet.Decision, dto *sheet.CharacterDTO) error {
+			attacking, err := cmds.turn.CharacterHasAttackInProgress(ctx, characterID)
+			if err != nil {
+				return err
+			}
+			if attacking {
+				return fmt.Errorf("%s tem um ataque na mesa: carregue depois de ele acabar", dto.Name)
+			}
+			return d.LoadDose(doseItemID, weaponItemID)
+		})
 }

@@ -99,3 +99,28 @@ func (st *Store) RecordRollOnTheTablesOf(ctx context.Context, characterID int64,
 	}
 	return st.RecordRollAcross(ctx, sessions, roll)
 }
+
+// CharacterHasAttackInProgress diz se o personagem tem, numa sessão começada das mesas dele, um ataque proposto que
+// ainda não acabou: RPG é jogo de turno, e quem propôs um ataque não faz outra coisa até ele acabar (decisão do
+// dono). O erro de ler sobe: sem saber, o gesto que depende desta resposta não pode seguir.
+//
+//	attacking, err := st.CharacterHasAttackInProgress(ctx, 7)
+func (st *Store) CharacterHasAttackInProgress(ctx context.Context, characterID int64) (bool, error) {
+	tables, err := st.TablesOf(ctx, characterID)
+	if err != nil {
+		return false, err
+	}
+	for _, table := range tables {
+		if !table.Started {
+			continue
+		}
+		state, err := st.State(ctx, table.SessionID)
+		if err != nil {
+			return false, err
+		}
+		if live.HoldsTheCharacter(state, characterID) {
+			return true, nil
+		}
+	}
+	return false, nil
+}

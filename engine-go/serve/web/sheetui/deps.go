@@ -85,9 +85,6 @@ type Deps interface {
 	// AimOnTable é o gesto de Mirar (p234) do personagem que está na vez.
 	// alsoSwitches é o interruptor que o gesto liga junto, ou vazio (a Mira Apurada, p128).
 	AimOnTable(ctx context.Context, who app.Caller, characterID int64, targetEntryID, alsoSwitches string) error
-	// HasAttackInProgress diz se o personagem propôs um ataque que ainda não acabou
-	// em alguma mesa aberta. A mesa é o único lugar que sabe disso.
-	HasAttackInProgress(ctx context.Context, characterID int64) (bool, error)
 	// As ESCRITAS, uma por gesto: a cena decide QUANDO, o hospedeiro sabe COMO.
 	// WritePage é a montagem da casca.
 	WritePage(w http.ResponseWriter, r *http.Request, status int, p ui.Page, body templ.Component)
