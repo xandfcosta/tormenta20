@@ -90,6 +90,10 @@ type Deps interface {
 	// PublishSpellCast põe a magia conjurada com o dado dela na MESA onde este personagem está (ver GLOSSARY,
 	// **dado da magia**), pela razão do `PublishSkillTest`: fora de uma sessão ela não faz nada e não é erro — a
 	// magia conjurada sozinha cobrou o PM e rolou, e o que não existe é a mesa para onde publicar.
+	//
+	// ESTA E AS TRÊS DE BAIXO CONFEREM QUEM PEDE (ADR 0017): `who` que não alcança a ficha é `app.ErrForbidden`,
+	// antes de qualquer leitura da mesa. O golpe sai em nome do dono da ficha, e a conferência não pode depender
+	// de o chamador ter lembrado dela.
 	PublishSpellCast(ctx context.Context, who app.Caller, characterID int64, cast character.SpellCast) error
 	// ProposeStrikeOnTable leva o golpe — ou a MANOBRA — rolado na superfície
 	// Ações para a mesa onde este personagem está (p233-234), e ele entra na
@@ -142,6 +146,12 @@ func New(
 	return Scene{deps: d, plays: gestures, commands: commands, reads: reads, log: log}
 }
 
+// SpellHand é a mão de uma magia na manobra: o nome e o bônus, já com a perícia de quem conjurou.
+type SpellHand struct {
+	Name  string
+	Bonus int
+}
+
 // ActionStrike é o gesto de combate que saiu da superfície Ações.
 //
 // Ele é um struct e não quatro parâmetros porque três dos campos são opcionais
@@ -151,12 +161,6 @@ func New(
 // O ATACANTE NÃO ESTÁ AQUI: quem ataca é a VEZ, e quem a resolve é o
 // hospedeiro, contra o banco (p231). Um campo de atacante nesta estrutura seria
 // o cliente escolhendo de quem é o turno.
-// SpellHand é a mão de uma magia na manobra: o nome e o bônus, já com a perícia de quem conjurou.
-type SpellHand struct {
-	Name  string
-	Bonus int
-}
-
 type ActionStrike struct {
 	// ExtraStrike é o ataque extra da arma natural `Weapon` (p25).
 	ExtraStrike bool
