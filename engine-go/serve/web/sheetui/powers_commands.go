@@ -77,11 +77,7 @@ func usePower(s Scene, r *http.Request, row sqlcgen.Character, signals Signals) 
 
 // receiveTheIncome soma ao dinheiro a renda do poder; a conta e a posse são do caso de uso.
 func receiveTheIncome(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	dto, err := s.deps.LoadRebuilt(r.Context(), row)
-	if err != nil {
-		return err
-	}
-	return s.plays.ReceiveTheIncome(r.Context(), row, dto, chi.URLParam(r, "poder"))
+	return s.commands.ReceiveTheIncome(r.Context(), s.caller(r), row.ID, chi.URLParam(r, "poder"))
 }
 
 // enterStance entra numa postura, com os DEGRAUS que o diálogo escolheu.

@@ -119,7 +119,7 @@ func Routes(r chi.Router, s Scene) {
 	r.Post("/personagens/{id}/itens/{item}/feita-por-mim", s.sheetUseCase(togglesMadeByOwner))
 	// OS PODERES.
 	r.Post("/personagens/{id}/poderes/usa/{poder}", s.sheetCommand(usePower))
-	r.Post("/personagens/{id}/poderes/renda/{poder}", s.sheetCommand(receiveTheIncome))
+	r.Post("/personagens/{id}/poderes/renda/{poder}", s.sheetUseCase(receiveTheIncome))
 	r.Post("/personagens/{id}/poderes/postura/{poder}/entra", s.sheetCommand(enterStance))
 	r.Post("/personagens/{id}/poderes/forma-selvagem", s.sheetCommand(takeWildShape))
 	r.Post("/personagens/{id}/poderes/monta/{parceiro}", s.sheetCommand(mountsThePartner))

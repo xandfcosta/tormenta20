@@ -105,6 +105,7 @@ func TestEverySheetCommandRefusesWhoDoesNotReachTheSheet(t *testing.T) {
 		"ChooseImprovementAbility": func() error {
 			return commands.ChooseImprovementAbility(ctx, them, sheetID, 1, "melhoria-harmonizada-arma", "class.paladino.golpe-divino-1d8")
 		},
+		"ReceiveTheIncome": func() error { return commands.ReceiveTheIncome(ctx, them, sheetID, "class.cavaleiro.titulo") },
 	}
 
 	caller := reflect.TypeOf(app.Caller{})
