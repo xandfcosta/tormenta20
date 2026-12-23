@@ -27,15 +27,16 @@ import (
 // O caminho inteiro contra o hub de verdade, o mesmo que o handler usa.
 func TestTheSheetThatChangedReachesTheTable(t *testing.T) {
 	s := newTestServer(t)
-	table := sessionWithQueue(t, s, 1, true, live.InitiativeEntry{ID: "a", CharacterID: charIDOf(14)})
+	hero, _ := twoHeroes(t, s)
+	table := sessionWithQueue(t, s, 1, true, live.InitiativeEntry{ID: "a", CharacterID: &hero})
 	conn := s.sse.Add(table, "c1", "player")
 
-	s.sheetRules().characterChanged(context.Background(), 14)
+	s.sheetRules().characterChanged(context.Background(), hero)
 
 	select {
 	case frame := <-conn.Frames:
 		if !strings.Contains(string(frame), "character-changed") ||
-			!strings.Contains(string(frame), `"characterId":14`) {
+			!strings.Contains(string(frame), fmt.Sprintf(`"characterId":%d`, hero)) {
 			t.Fatalf("quadro = %q", frame)
 		}
 	default:
@@ -47,10 +48,11 @@ func TestTheSheetThatChangedReachesTheTable(t *testing.T) {
 // ficha salva de mandar toda a casa refazer busca.
 func TestATableWithoutTheCharacterDoesNotReceiveIt(t *testing.T) {
 	s := newTestServer(t)
-	table := sessionWithQueue(t, s, 1, true, live.InitiativeEntry{ID: "a", CharacterID: charIDOf(99)})
+	hero, other := twoHeroes(t, s)
+	table := sessionWithQueue(t, s, 1, true, live.InitiativeEntry{ID: "a", CharacterID: &other})
 	conn := s.sse.Add(table, "c1", "player")
 
-	s.sheetRules().characterChanged(context.Background(), 14)
+	s.sheetRules().characterChanged(context.Background(), hero)
 
 	select {
 	case frame := <-conn.Frames:
@@ -66,27 +68,28 @@ func TestATableWithoutTheCharacterDoesNotReceiveIt(t *testing.T) {
 // estar olhando.
 func TestOnlyTheLiveSessionsHoldingTheCharacter(t *testing.T) {
 	s := newTestServer(t)
-	holding := sessionWithQueue(t, s, 1, true, live.InitiativeEntry{ID: "a", CharacterID: charIDOf(14)})
-	sessionWithQueue(t, s, 2, true, live.InitiativeEntry{ID: "b", CharacterID: charIDOf(99)})
-	// NPC na fila: `CharacterID` nulo não pode ser confundido com o 14.
-	withNPC := sessionWithQueue(t, s, 3, true, live.InitiativeEntry{ID: "c"}, live.InitiativeEntry{ID: "d", CharacterID: charIDOf(14)})
+	hero, other := twoHeroes(t, s)
+	holding := sessionWithQueue(t, s, 1, true, live.InitiativeEntry{ID: "a", CharacterID: &hero})
+	sessionWithQueue(t, s, 2, true, live.InitiativeEntry{ID: "b", CharacterID: &other})
+	// NPC na fila: `CharacterID` nulo não pode ser confundido com o herói.
+	withNPC := sessionWithQueue(t, s, 3, true, live.InitiativeEntry{ID: "c"}, live.InitiativeEntry{ID: "d", CharacterID: &hero})
 	// A PLANEJADA conta: o mestre monta a fila e roda a cena nela antes de "começar".
-	planned := sessionWithQueue(t, s, 4, false, live.InitiativeEntry{ID: "e", CharacterID: charIDOf(14)})
+	planned := sessionWithQueue(t, s, 4, false, live.InitiativeEntry{ID: "e", CharacterID: &hero})
 	// A ENCERRADA não: ninguém mais está jogando nela.
-	ended := sessionWithQueue(t, s, 5, true, live.InitiativeEntry{ID: "f", CharacterID: charIDOf(14)})
+	ended := sessionWithQueue(t, s, 5, true, live.InitiativeEntry{ID: "f", CharacterID: &hero})
 	if _, err := s.fixtureWrites().EndSession(context.Background(), sqlcgen.EndSessionParams{
 		EndedAt: sql.NullString{String: dbvalue.NowISO(), Valid: true}, UpdatedAt: dbvalue.NowISO(), ID: ended,
 	}); err != nil {
 		t.Fatalf("encerrar a sessão: %v", err)
 	}
 
-	found := s.sessions.LiveSessionsWithCharacter(context.Background(), 14)
+	found := s.sessions.LiveSessionsWithCharacter(context.Background(), hero)
 	if len(found) != 3 {
-		t.Fatalf("sessões = %v, queria as três não encerradas que têm o 14", found)
+		t.Fatalf("sessões = %v, queria as três não encerradas que têm o herói", found)
 	}
 	for _, id := range found {
 		if id != holding && id != withNPC && id != planned {
-			t.Fatalf("sessões = %v — a %d não tem o personagem 14, ou foi encerrada", found, id)
+			t.Fatalf("sessões = %v — a %d não tem o herói, ou foi encerrada", found, id)
 		}
 	}
 }
@@ -96,10 +99,11 @@ func TestOnlyTheLiveSessionsHoldingTheCharacter(t *testing.T) {
 // mesma busca duas vezes por escrita.
 func TestARepeatedSessionIsAnnouncedOnce(t *testing.T) {
 	s := newTestServer(t)
+	hero, _ := twoHeroes(t, s)
 	sessionWithQueue(t, s, 1, true,
-		live.InitiativeEntry{ID: "a", CharacterID: charIDOf(14)},
-		live.InitiativeEntry{ID: "b", CharacterID: charIDOf(14)})
-	if found := s.sessions.LiveSessionsWithCharacter(context.Background(), 14); len(found) != 1 {
+		live.InitiativeEntry{ID: "a", CharacterID: &hero},
+		live.InitiativeEntry{ID: "b", CharacterID: &hero})
+	if found := s.sessions.LiveSessionsWithCharacter(context.Background(), hero); len(found) != 1 {
 		t.Fatalf("sessões = %v, queria uma só", found)
 	}
 }
@@ -114,21 +118,30 @@ func TestARepeatedSessionIsAnnouncedOnce(t *testing.T) {
 // aplica uma condição. Esse aviso não chega, e a tela dele só se corrige no
 // próximo refetch — que o `refetchOnWindowFocus` faz ao trocar de aba.
 //
-// Cobrir esse caso exigiria achar a mesa pela CAMPANHA do personagem, o que é
-// uma leitura de banco a cada escrita de ficha. Não foi feito, e a troca está
-// escrita aqui para quem for decidir de novo.
+// Cobrir esse caso é tirar o filtro da fila do `LiveSessionsWithCharacter`: a
+// leitura já acha a mesa pela CAMPANHA (`session.Store.TablesOf`), e o custo que
+// segurava a troca — uma leitura de banco a cada escrita de ficha — já se paga.
+// O que fica é a sala inteira acordando a cada ficha salva fora de combate.
 func TestOffTableNobodyIsAnnouncedTo(t *testing.T) {
 	s := newTestServer(t)
+	hero, _ := twoHeroes(t, s)
 	sessionWithQueue(t, s, 1, true, live.InitiativeEntry{ID: "a"})
-	if found := s.sessions.LiveSessionsWithCharacter(context.Background(), 14); len(found) != 0 {
+	if found := s.sessions.LiveSessionsWithCharacter(context.Background(), hero); len(found) != 0 {
 		t.Fatalf("sessões = %v, queria nenhuma", found)
 	}
 }
 
-func charIDOf(id int64) *int64 { return &id }
+// twoHeroes semeia dois personagens: o que muda e um outro, que não pode receber o aviso dele.
+func twoHeroes(t *testing.T, s *Server) (int64, int64) {
+	t.Helper()
+	owner := seedUser(t, s, "jogador@t.com")
+	return seedCharacterAtLevel(t, s, owner, "Heroi", "Guerreiro", 1, 12, 10),
+		seedCharacterAtLevel(t, s, owner, "Outro", "Guerreiro", 1, 12, 10)
+}
 
 // sessionWithQueue grava uma sessão com esta fila no retrato — em andamento, ou só planejada — numa campanha
-// nova. A fila mora no banco, e é lá que a busca das sessões vivas a lê.
+// nova, com quem está na fila no elenco dela: na mesa de verdade, só entra na fila o personagem da campanha, e
+// é pela campanha que a busca das sessões vivas acha a mesa (`session.Store.TablesOf`).
 func sessionWithQueue(t *testing.T, s *Server, number int64, active bool, queue ...live.InitiativeEntry) int64 {
 	t.Helper()
 	ctx := context.Background()
@@ -144,6 +157,17 @@ func sessionWithQueue(t *testing.T, s *Server, number int64, active bool, queue 
 			StartedAt: sql.NullString{String: dbvalue.NowISO(), Valid: true}, UpdatedAt: dbvalue.NowISO(), ID: sess.ID,
 		}); err != nil {
 			t.Fatalf("começar a sessão %d: %v", number, err)
+		}
+	}
+	inCast := map[int64]bool{}
+	for _, entry := range queue {
+		if entry.CharacterID != nil && !inCast[*entry.CharacterID] {
+			inCast[*entry.CharacterID] = true
+			if _, err := s.fixtureWrites().CreateMember(ctx, sqlcgen.CreateMemberParams{
+				Campaignid: campaign, Characterid: *entry.CharacterID, Addedat: dbvalue.NowISO(),
+			}); err != nil {
+				t.Fatalf("pôr o personagem %d no elenco da campanha %d: %v", *entry.CharacterID, campaign, err)
+			}
 		}
 	}
 	state := live.EmptyRuntimeState()

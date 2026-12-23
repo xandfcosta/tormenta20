@@ -23,10 +23,6 @@ func (d *snapshotsDouble) Read(context.Context, int64) (*live.SessionRuntimeStat
 	return live.CloneState(d.stored), nil
 }
 
-func (d *snapshotsDouble) LiveWithCharacter(context.Context, int64) ([]int64, error) {
-	return nil, nil
-}
-
 // Record decide e aplica sobre uma CÓPIA, como o retrato de verdade: o que o gesto escreve só vira mesa depois
 // de gravado. Sem fato, não grava, como ele.
 func (d *snapshotsDouble) Record(_ context.Context, _ int64,

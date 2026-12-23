@@ -9,6 +9,7 @@ import (
 
 	"t20engine/domain/live"
 	"t20engine/infra/db"
+	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/events"
 	"t20engine/infra/journal"
@@ -31,11 +32,40 @@ func journaledStore(t *testing.T) (*Store, db.Pools, *sqlcgen.Queries, int64, in
 	sceneOpenedIn(before, live.SceneAction)
 	before.Round, before.TurnIndex = 2, 1
 	storeSessionAsIs(t, queries, sessionID, before)
+	kaelInTheCast(t, queries, ownerID, sessionID)
 	gestureTx := journal.NewGestureTx(database)
 	snapshots := NewSnapshots(gestureTx)
 	drawn := 0
 	newID := func() string { drawn++; return "sorteado-" + string(rune('0'+drawn)) }
 	return NewStore(snapshots, gestureTx, newID, nil, nil, &events.Bus{}), database, queries, sessionID, ownerID
+}
+
+// kaelInTheCast semeia o Kael, o personagem 1 da fila, no elenco da campanha da sessão: na mesa de verdade só
+// entra na fila o personagem da campanha, e é pela campanha que a vez acha a mesa dele (`TablesOf`).
+func kaelInTheCast(t *testing.T, queries *sqlcgen.Queries, ownerID, sessionID int64) {
+	t.Helper()
+	ctx := t.Context()
+	session, err := queries.GetSession(ctx, sessionID)
+	if err != nil {
+		t.Fatalf("ler a sessão %d: %v", sessionID, err)
+	}
+	now := dbvalue.NowISO()
+	kael, err := queries.CreateCharacter(ctx, sqlcgen.CreateCharacterParams{
+		OwnerId: ownerID, Name: "Kael", Origin: "batedor", Level: 1, Size: "Médio", Displacement: 9,
+		Proficiencies: "[]", RaceAttributeChoices: "{}", SecondaryRaceChoices: "[]",
+		OriginChoices: "[]", ClassChoices: "{}", CreatedAt: now, UpdatedAt: now,
+	})
+	if err != nil {
+		t.Fatalf("semear o Kael: %v", err)
+	}
+	if kael != 1 {
+		t.Fatalf("o Kael é o personagem 1 da fila, e nasceu %d", kael)
+	}
+	if _, err := queries.CreateMember(ctx, sqlcgen.CreateMemberParams{
+		Campaignid: session.Campaignid, Characterid: kael, Addedat: now,
+	}); err != nil {
+		t.Fatalf("pôr o Kael no elenco: %v", err)
+	}
 }
 
 // OS GESTOS DA FILA DEIXAM UMA LINHA DO TEMPO QUE REFAZ A SESSÃO GRAVADA.

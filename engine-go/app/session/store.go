@@ -89,10 +89,16 @@ func (st *Store) nextSeqLocked(sessionID int64) uint64 {
 // A falha de leitura não derruba o gesto que avisa: a ficha já foi gravada, e a tela se corrige no
 // próximo desenho.
 func (st *Store) LiveSessionsWithCharacter(ctx context.Context, characterID int64) []int64 {
-	sessions, err := st.snapshots.LiveWithCharacter(ctx, characterID)
+	tables, err := st.TablesOf(ctx, characterID)
 	if err != nil {
 		slog.Warn("sessões vivas do personagem não lidas", "character_id", characterID, "err", err)
 		return nil
+	}
+	var sessions []int64
+	for _, table := range tables {
+		if table.InQueue {
+			sessions = append(sessions, table.SessionID)
+		}
 	}
 	return sessions
 }

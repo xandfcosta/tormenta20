@@ -3,10 +3,13 @@ package api
 import (
 	"context"
 	"fmt"
+	"log/slog"
+	"slices"
 
 	"t20engine/app"
 	"t20engine/app/character"
 	"t20engine/app/combat"
+	"t20engine/app/session"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/domain/sheet"
@@ -144,9 +147,13 @@ func (h sheetHost) PublishSpellCast(ctx context.Context, who app.Caller, charact
 }
 
 // publishRoll põe a rolagem informada em cada sessão em curso das mesas deste personagem (ver GLOSSARY,
-// **rolagem informada**). Sem sessão não faz nada, e não é erro: ver `liveSessionsOf`.
+// **rolagem informada**). Sem sessão não faz nada, e não é erro: ver `startedTablesOf`.
 func (h sheetHost) publishRoll(ctx context.Context, characterID int64, roll live.InformedRoll) error {
-	return h.rules.sessions.RecordRollAcross(ctx, h.liveSessionsOf(ctx, characterID), roll)
+	var sessions []int64
+	for _, table := range h.startedTablesOf(ctx, characterID) {
+		sessions = append(sessions, table.SessionID)
+	}
+	return h.rules.sessions.RecordRollAcross(ctx, sessions, roll)
 }
 
 // ProposeStrikeOnTable rola o golpe — ou a manobra — da superfície Ações na
@@ -168,9 +175,9 @@ func (h sheetHost) ProposeStrikeOnTable(
 	if err != nil {
 		return err
 	}
-	for _, table := range h.liveTablesOf(ctx, characterID) {
-		onTurn, err := h.characterOnTurn(ctx, table.SessionID, characterID)
-		if err != nil || onTurn == nil {
+	for _, table := range h.startedTablesOf(ctx, characterID) {
+		onTurn := table.OnTurn
+		if onTurn == nil {
 			continue
 		}
 		_, err = h.strike.Propose(ctx, app.Caller{ID: row.Ownerid}, "player", combat.Request{
@@ -210,9 +217,9 @@ func (h sheetHost) FireBlastOnTable(
 	if err != nil {
 		return err
 	}
-	for _, table := range h.liveTablesOf(ctx, characterID) {
-		onTurn, err := h.characterOnTurn(ctx, table.SessionID, characterID)
-		if err != nil || onTurn == nil {
+	for _, table := range h.startedTablesOf(ctx, characterID) {
+		onTurn := table.OnTurn
+		if onTurn == nil {
 			continue
 		}
 		_, err = h.rules.sessions.FireBlast(ctx, table.SessionID, live.BlastRoll{
@@ -232,41 +239,21 @@ func (h sheetHost) AimOnTable(ctx context.Context, who app.Caller, characterID i
 	if _, err := h.reads.ReachableSheet(ctx, who, characterID); err != nil {
 		return err
 	}
-	for _, table := range h.liveTablesOf(ctx, characterID) {
-		onTurn, err := h.characterOnTurn(ctx, table.SessionID, characterID)
-		if err != nil || onTurn == nil {
+	for _, table := range h.startedTablesOf(ctx, characterID) {
+		onTurn := table.OnTurn
+		if onTurn == nil {
 			continue
 		}
-		_, err = h.rules.sessions.Aim(ctx, table.SessionID, characterID, onTurn.ID, targetEntryID, alsoSwitches)
+		_, err := h.rules.sessions.Aim(ctx, table.SessionID, characterID, onTurn.ID, targetEntryID, alsoSwitches)
 		return err
 	}
 	return fmt.Errorf("mirar é na sua vez (p234), e ela não está aberta em mesa nenhuma")
 }
 
-// characterOnTurn devolve a linha da vez QUANDO ela é deste personagem, e nula
-// quando não é — inclusive fora de combate, que é o caso de `TurnIndex` fora da
-// faixa.
-func (h sheetHost) characterOnTurn(
-	ctx context.Context, sessionID, characterID int64,
-) (*live.InitiativeEntry, error) {
-	state, err := h.rules.sessions.State(ctx, sessionID)
-	if err != nil || state == nil {
-		return nil, err
-	}
-	if state.TurnIndex < 0 || state.TurnIndex >= len(state.Initiative) {
-		return nil, nil
-	}
-	onTurn := state.Initiative[state.TurnIndex]
-	if onTurn.CharacterID == nil || *onTurn.CharacterID != characterID {
-		return nil, nil
-	}
-	return &onTurn, nil
-}
-
 // HasAttackInProgress varre as mesas abertas do personagem. Erro ao ler uma delas
 // sobe: sem saber, o gesto que depende desta resposta não pode seguir.
 func (h sheetHost) HasAttackInProgress(ctx context.Context, characterID int64) (bool, error) {
-	for _, table := range h.liveTablesOf(ctx, characterID) {
+	for _, table := range h.startedTablesOf(ctx, characterID) {
 		state, err := h.rules.sessions.State(ctx, table.SessionID)
 		if err != nil {
 			return false, err
@@ -278,61 +265,20 @@ func (h sheetHost) HasAttackInProgress(ctx context.Context, characterID int64) (
 	return false, nil
 }
 
-// liveTable é uma mesa aberta, com as DUAS coordenadas.
-//
-// As duas e não só a sessão: o bloco de criatura do alvo é da CAMPANHA, e sem
-// ela o combate leria o bloco de outra mesa (ALE-377).
-type liveTable struct {
-	CampaignID int64
-	SessionID  int64
-}
-
-// liveSessionsOf são as sessões EM CURSO das mesas onde este personagem está.
-//
-// PELA CAMPANHA e não pela FILA, e isso é a correção de um buraco que o caso de
-// integração pegou: o `LiveSessionsWithCharacter` do regime só acha sessão onde
-// o personagem tem LINHA NA INICIATIVA, e um teste é rolado fora de combate o
-// tempo todo — a Percepção que abre a cena vem antes de haver cena.
+// startedTablesOf são as mesas do personagem cuja sessão começou (`session.Store.TablesOf`): é para elas que vão
+// a rolagem e a proposta.
 //
 // SEM SESSÃO NÃO É ERRO e nem lista vazia é defeito: a ficha aberta sozinha rola
 // e mostra o número a quem está olhando; o que não existe é mesa para onde
-// publicar. Pelo mesmo motivo os erros de leitura são ENGOLIDOS — uma campanha
+// publicar. Pelo mesmo motivo o erro de leitura é ENGOLIDO, com log — uma campanha
 // ilegível não pode transformar um teste de perícia numa recusa.
-func (h sheetHost) liveSessionsOf(ctx context.Context, characterID int64) []int64 {
-	var out []int64
-	for _, table := range h.liveTablesOf(ctx, characterID) {
-		out = append(out, table.SessionID)
-	}
-	return out
-}
-
-// liveTablesOf é a mesma varredura, devolvendo as duas coordenadas.
-func (h sheetHost) liveTablesOf(ctx context.Context, characterID int64) []liveTable {
-	campaigns, err := h.rules.gestureTx.Queries(ctx).ListCampaignsForCharacter(ctx, characterID)
+func (h sheetHost) startedTablesOf(ctx context.Context, characterID int64) []session.CharacterTable {
+	tables, err := h.rules.sessions.TablesOf(ctx, characterID)
 	if err != nil {
+		slog.Warn("mesas do personagem não lidas", "character_id", characterID, "err", err)
 		return nil
 	}
-	var out []liveTable
-	for _, c := range campaigns {
-		// `Campaignid` E NÃO `ID`: a consulta devolve a linha de
-		// `campaign_members`, então o `ID` dela é o da LINHA DE ELENCO. Ler o
-		// campo errado pede as sessões de outra campanha — ou de nenhuma —, e o
-		// teste rolado some sem erro, sem recusa e sem faixa.
-		//
-		// Passou despercebido porque na bancada a campanha e a linha de elenco
-		// eram as duas a de número 1; quem pegou foi o banco de desenvolvimento,
-		// onde um jogador está em duas campanhas.
-		sessions, err := h.rules.gestureTx.Queries(ctx).ListSessions(ctx, c.Campaignid)
-		if err != nil {
-			continue
-		}
-		for _, s := range sessions {
-			if s.Status == "active" {
-				out = append(out, liveTable{CampaignID: c.Campaignid, SessionID: s.ID})
-			}
-		}
-	}
-	return out
+	return slices.DeleteFunc(tables, func(table session.CharacterTable) bool { return !table.Started })
 }
 
 // handOf leva a mão da magia da ficha para a manobra da mesa, ou nil.
