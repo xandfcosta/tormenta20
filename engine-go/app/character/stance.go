@@ -124,7 +124,7 @@ func writeStanceDegrees(
 
 // EndStance encerra a postura dentro da transação da rota: a postura irmã que
 // uma postura nova derruba. A aba Efeitos encerra pelo `Commands.EndStance`, e
-// as duas levam junto o mesmo (`stanceGrantCatalogs`).
+// as duas levam junto o mesmo (`sheet.StanceGrantCatalogs`).
 func (p Plays) EndStance(
 	ctx context.Context, row sqlcgen.Character, dto sheet.CharacterDTO, powerID string,
 ) error {
@@ -283,11 +283,11 @@ func stanceActivation(powerID string) *book.Activation {
 	return book.ActivationOf(powerID, "")
 }
 
-// grantedEffectIDs são os efeitos em curso que vieram das concessões da postura (`stanceGrantCatalogs`).
+// grantedEffectIDs são os efeitos em curso que vieram das concessões da postura (`sheet.StanceGrantCatalogs`).
 func (p Plays) grantedEffectIDs(
 	ctx context.Context, row sqlcgen.Character, powerID string,
 ) ([]int64, error) {
-	catalogs := stanceGrantCatalogs(powerID)
+	catalogs := sheet.StanceGrantCatalogs(powerID)
 	if len(catalogs) == 0 {
 		return nil, nil
 	}
@@ -302,37 +302,6 @@ func (p Plays) grantedEffectIDs(
 		}
 	}
 	return outside, nil
-}
-
-// stanceGrantCatalogs são os verbetes dos efeitos que a postura concede, e que saem com ela.
-//
-// A busca é pelo id na coluna `catalogId` do efeito — é assim que o efeito
-// guarda de onde veio, e é o que permite encerrar sem lembrar de nada entre uma
-// requisição e outra.
-func stanceGrantCatalogs(powerID string) []string {
-	// SEM PERGUNTAR A POSSE, ao contrário da aplicação: quem desescolheu o poder
-	// com a postura em pé ainda tem a poça gravada, e filtrar aqui a deixaria
-	// para trás — PV temporários de uma fúria encerrada.
-	var catalogs []string
-	for _, spec := range book.FlagGrants(powerID) {
-		catalogs = append(catalogs, spec.ID)
-	}
-	// E O QUE A POSTURA ACUMULOU sai com ela (decisão do dono, p42): o bônus
-	// cumulativo da Sangue dos Inimigos é escrito pelo mesmo tipo de efeito e
-	// com o id do mesmo poder, então ele morre pelo mesmo caminho — o que falta
-	// é esta lista saber que ele existe. Sem a linha, o bárbaro sairia da fúria
-	// carregando o +N dela.
-	for _, spec := range book.FlagCumulatives(powerID) {
-		catalogs = append(catalogs, spec.ID)
-	}
-	// E OS DEGRAUS PAGOS, que moram num efeito de chave igual à do PODER da
-	// postura. É a mesma chave que o bônus cumulativo usa, e as duas nunca
-	// coincidem no mesmo poder — quem mantém isso verdade é o
-	// `TestEveryStanceDegreeRidesANonStackingBonus`.
-	if _, found := book.StancesFromCatalog()[powerID]; found {
-		catalogs = append(catalogs, powerID)
-	}
-	return catalogs
 }
 
 // applyStanceGrants liga o que a postura concede A QUEM TEM O PODER, DEPOIS do

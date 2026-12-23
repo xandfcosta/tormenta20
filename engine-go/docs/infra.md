@@ -385,7 +385,7 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   única do banco fica como último recurso. A forma selvagem passa pelos do
   `domain/sheet/wild_shape_facts.go`, e a forma desfeita, pelo jogador ou
   pela inconsciência, apaga a segunda forma antes da primeira. Os poderes
-  concedidos mudam como conjunto (`SetGrantedPowers`), e o conjunto igual ao
+  concedidos mudam como conjunto (`sheet.Decision.WriteChoices`), e o conjunto igual ao
   gravado não é fato. As escolhas de nível passam pelos do
   `domain/sheet/level_choice_facts.go`: o gesto grava o fato dele, com as
   linhas e o nível da ficha, e a situação das escolhas (`PlaceLevelChoices`),

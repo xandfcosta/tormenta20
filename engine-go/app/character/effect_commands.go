@@ -76,17 +76,11 @@ func (cmds Commands) EndAppliedEffect(ctx context.Context, who app.Caller, chara
 		})
 }
 
-// EndStance encerra a postura e leva junto o que ela tinha ligado. A reserva de PV temporários dura "enquanto a
-// Fúria durar" (p41), e deixá-la para trás daria PV que a postura encerrada continua pagando. Entrar continua sendo
-// dos Poderes, onde o PM é cobrado.
+// EndStance encerra a postura e leva junto o que ela tinha ligado (`sheet.Decision.EndStance`). Entrar continua
+// sendo dos Poderes, onde o PM é cobrado.
 func (cmds Commands) EndStance(ctx context.Context, who app.Caller, characterID int64, powerID string) error {
 	return cmds.decideOnSheet(ctx, who, characterID, "encerrar a postura "+powerID,
-		func(decision *sheet.Decision, _ *sheet.CharacterDTO) error {
-			if err := decision.LeaveStance(powerID); err != nil {
-				return fmt.Errorf("encerrar a postura %q: %w", powerID, err)
-			}
-			return decision.EndEffectsOf(stanceGrantCatalogs(powerID)...)
-		})
+		func(decision *sheet.Decision, _ *sheet.CharacterDTO) error { return decision.EndStance(powerID) })
 }
 
 // Declare liga a declaração pela flag dela — o gesto da Forma Ágil, que não tem poder próprio para ter um Usar

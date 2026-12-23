@@ -4,6 +4,8 @@ import (
 	"context"
 	"strings"
 	"testing"
+
+	"t20engine/domain/sheet"
 )
 
 // O SURAGGEL TEM A HABILIDADE DA ASCENDÊNCIA DELE (p31, ALE-505): a Luz
@@ -34,8 +36,11 @@ func TestTheSuraggelSeesTheAbilityOfItsAncestry(t *testing.T) {
 func TestTheAncestryPickedOnTheSheetReachesIt(t *testing.T) {
 	f, id := barbaro(t, 3)
 	seedRaca(t, f.s, id, "suraggel")
-	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
-		`UPDATE characters SET raceAttributeChoices = '{"floatingPicks":["wisdom"]}' WHERE id = ?`, id); err != nil {
+	// A distribuição entra por um fato, e não pela coluna à mão: o gesto decide sobre a ficha refeita da linha do
+	// tempo, que não vê o que a coluna ganhou por fora.
+	distribution := `{"floatingPicks":["wisdom"]}`
+	if err := f.s.gestureTx.Do(context.Background(), "semear a distribuição",
+		choicesWritten(f.s, id, sheet.ChoiceWrite{RaceAttributeChoices: &distribution})); err != nil {
 		t.Fatal(err)
 	}
 	if refusal := powerCommand(t, f, id, "ascendencia/aggelus", ""); refusal != "" {

@@ -34,9 +34,8 @@ func storedGrantedPowers(t *testing.T, f sceneFixture, id int64) []string {
 // grantPowers semeia os poderes concedidos da ficha pelo id do catálogo, trocando os que ela tinha.
 func grantPowers(t *testing.T, f sceneFixture, id int64, ids ...string) {
 	t.Helper()
-	err := f.s.gestureTx.Do(context.Background(), "semear os poderes concedidos", func(ctx context.Context) error {
-		return sheet.SetGrantedPowers(ctx, f.s.gestureTx.Queries(ctx), id, ids)
-	})
+	err := f.s.gestureTx.Do(context.Background(), "semear os poderes concedidos",
+		choicesWritten(f.s, id, sheet.ChoiceWrite{GrantedPowers: &ids}))
 	if err != nil {
 		t.Fatalf("semear os poderes concedidos: %v", err)
 	}

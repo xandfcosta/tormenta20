@@ -170,8 +170,9 @@ fizer nenhum dos dois.
 Vagas de poder (uma por nível a partir do 2º, p33), benefícios de origem,
 caminhos e deuses por classe se conferem na gravação, não só no diálogo.
 
-- **`sheet.WithChoicesValid`** roda em `saveTheChoices` e é **estrita**: a
-  escrita deixa a ficha VÁLIDA, não só "não piora". Não há ficha de mesa real a
+- **`sheet.WithChoicesValid`** roda no funil dos gestos de escolha, na decisão
+  da ficha (`domain/sheet/choice_write.go`), e é **estrita**: a escrita deixa a
+  ficha VÁLIDA, não só "não piora". Não há ficha de mesa real a
   proteger (decisão do dono).
 - **`powerChoices`**: só poder que a ficha tem, opção que o livro oferece, mais
   de uma só no repetível, que ocupa uma vaga por ESCOLHA

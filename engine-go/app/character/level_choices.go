@@ -4,26 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
 )
-
-// saveChoiceBlobs leva os textos do gesto para as linhas.
-func saveChoiceBlobs(
-	ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs,
-	row sqlcgen.Character, classPowers, powerChoices *string,
-) error {
-	rows, err := q.ListLevelChoicesByCharacter(ctx, row.ID)
-	if err != nil {
-		return fmt.Errorf("ler as escolhas da ficha %d: %w", row.ID, err)
-	}
-	diff := sheet.DiffChoiceBlobs(sheet.LevelChoicesFrom(rows), classPowers, powerChoices)
-	if err := sheet.SetPowerChoices(ctx, q, row.ID, diff); err != nil {
-		return err
-	}
-	return sheet.PlaceLevelChoices(ctx, q, cat, row)
-}
 
 // RecordMissingGeneses grava a gênese de toda ficha que ainda não tem linha do
 // tempo — as de antes do diário. Roda no boot, ANTES da situação das escolhas,

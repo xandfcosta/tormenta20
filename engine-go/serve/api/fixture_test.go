@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"t20engine/app/character"
 	"t20engine/app/session"
 	"t20engine/domain/live"
 	"t20engine/domain/sheet"
@@ -147,13 +146,30 @@ func (f sceneFixture) scene(t *testing.T) {
 // seedClasse põe uma classe na ficha, e ela é a bancada de SEIS arquivos — por
 // isso mora aqui. Ajudante compartilhado hospedado no arquivo de UM caso só
 // aparece quando esse caso morre.
-// seedPowerChoices grava os poderes e as escolhas pelo mesmo caminho do gesto.
+// seedPowerChoices grava os poderes e as escolhas pela escrita das escolhas da decisão, sem a conferência do
+// gesto: a bancada monta fichas que um gesto sozinho não monta.
 func seedPowerChoices(t *testing.T, s *Server, id int64, powers, choices string) {
 	t.Helper()
-	if err := s.characterPlays().SaveChoices(context.Background(), id, character.ChoiceWrite{
+	if err := s.gestureTx.Do(context.Background(), "semear os poderes", choicesWritten(s, id, sheet.ChoiceWrite{
 		ClassPowers: &powers, PowerChoices: &choices,
-	}); err != nil {
+	})); err != nil {
 		t.Fatalf("semear os poderes da ficha %d: %v", id, err)
+	}
+}
+
+// choicesWritten escreve as escolhas `write` na ficha, dentro da transação do gesto que a bancada abriu
+// (`sheet.Decision.WriteChoices`).
+func choicesWritten(s *Server, id int64, write sheet.ChoiceWrite) func(context.Context) error {
+	return func(ctx context.Context) error {
+		q := s.gestureTx.Queries(ctx)
+		decision, _, err := sheet.DecideOnSheet(ctx, q, s.catalogs, id)
+		if err != nil {
+			return err
+		}
+		if err := decision.WriteChoices(write); err != nil {
+			return err
+		}
+		return sheet.RecordDecision(ctx, q, decision)
 	}
 }
 

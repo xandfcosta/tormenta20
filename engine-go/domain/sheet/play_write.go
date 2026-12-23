@@ -2,8 +2,10 @@ package sheet
 
 import (
 	"context"
+	"fmt"
 	"slices"
 
+	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/infra/db/sqlcgen"
 )
@@ -139,6 +141,47 @@ func (d *Decision) LeaveStance(powerID string) error {
 		return nil
 	}
 	return d.add(StanceLeft{PowerID: powerID})
+}
+
+// EndStance encerra a postura e leva junto o que ela tinha ligado (`StanceGrantCatalogs`). A reserva de PV
+// temporários dura "enquanto a Fúria durar" (p41), e deixá-la para trás daria PV que a postura encerrada continua
+// pagando.
+func (d *Decision) EndStance(powerID string) error {
+	if err := d.LeaveStance(powerID); err != nil {
+		return fmt.Errorf("encerrar a postura %q: %w", powerID, err)
+	}
+	return d.EndEffectsOf(StanceGrantCatalogs(powerID)...)
+}
+
+// StanceGrantCatalogs são os verbetes dos efeitos que a postura concede, e que saem com ela.
+//
+// A busca é pelo id na coluna `catalogId` do efeito — é assim que o efeito
+// guarda de onde veio, e é o que permite encerrar sem lembrar de nada entre uma
+// requisição e outra.
+func StanceGrantCatalogs(powerID string) []string {
+	// SEM PERGUNTAR A POSSE, ao contrário da aplicação: quem desescolheu o poder
+	// com a postura em pé ainda tem a poça gravada, e filtrar aqui a deixaria
+	// para trás — PV temporários de uma fúria encerrada.
+	var catalogs []string
+	for _, spec := range book.FlagGrants(powerID) {
+		catalogs = append(catalogs, spec.ID)
+	}
+	// E O QUE A POSTURA ACUMULOU sai com ela (decisão do dono, p42): o bônus
+	// cumulativo da Sangue dos Inimigos é escrito pelo mesmo tipo de efeito e
+	// com o id do mesmo poder, então ele morre pelo mesmo caminho — o que falta
+	// é esta lista saber que ele existe. Sem a linha, o bárbaro sairia da fúria
+	// carregando o +N dela.
+	for _, spec := range book.FlagCumulatives(powerID) {
+		catalogs = append(catalogs, spec.ID)
+	}
+	// E OS DEGRAUS PAGOS, que moram num efeito de chave igual à do PODER da
+	// postura. É a mesma chave que o bônus cumulativo usa, e as duas nunca
+	// coincidem no mesmo poder — quem mantém isso verdade é o
+	// `TestEveryStanceDegreeRidesANonStackingBonus`.
+	if _, found := book.StancesFromCatalog()[powerID]; found {
+		catalogs = append(catalogs, powerID)
+	}
+	return catalogs
 }
 
 // DropStances derruba as posturas em pé, com os situacionais delas: o fim da cena e o descanso.

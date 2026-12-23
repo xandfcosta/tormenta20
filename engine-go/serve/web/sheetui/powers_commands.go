@@ -1,11 +1,9 @@
 package sheetui
 
 import (
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/url"
-	"slices"
 
 	"github.com/go-chi/chi/v5"
 
@@ -77,11 +75,7 @@ func usePower(s Scene, r *http.Request, row sqlcgen.Character, signals Signals) 
 
 // receiveTheIncome soma ao dinheiro a renda do poder; a conta e a posse são do caso de uso.
 func receiveTheIncome(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	dto, err := s.deps.LoadRebuilt(r.Context(), row)
-	if err != nil {
-		return err
-	}
-	return s.plays.ReceiveTheIncome(r.Context(), row, dto, chi.URLParam(r, "poder"))
+	return s.commands.ReceiveTheIncome(r.Context(), s.caller(r), row.ID, chi.URLParam(r, "poder"))
 }
 
 // enterStance entra numa postura, com os DEGRAUS que o diálogo escolheu.
@@ -154,134 +148,29 @@ func activationCost(spec book.Activation, dto sheet.CharacterDTO) engine.ActionC
 // lista perde para o clique repetido e para a segunda aba aberta. Quem decide o
 // estado final é o servidor, que sabe o que está gravado.
 func pickPower(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	id := chi.URLParam(r, "poder")
-	dto, err := s.deps.LoadRebuilt(r.Context(), row)
-	if err != nil {
-		return err
-	}
-	// Só se troca, e não se remove (decisão do dono): a vaga nunca fica vazia.
-	if slices.Contains(sheet.UnmarshalStrings(dto.ClassPowers), id) {
-		return fmt.Errorf("este poder já foi escolhido: para mudar, use Trocar, em Por nível")
-	}
-	return s.saveTheChoices(r, row, func(dto *sheet.CharacterDTO) {
-		dto.ClassPowers = idToggledCom(dto.ClassPowers, id)
-	})
+	return s.commands.PickClassPower(r.Context(), s.caller(r), row.ID, chi.URLParam(r, "poder"))
 }
 
-// pickPowerOption grava uma escolha do poder — "Aumento de Atributo: Força" —
-// e põe o poder na ficha se ele ainda não estava (ALE-491).
-//
-// No repetível, cada toque é mais uma escolha e mais uma vaga; no que não se
-// repete, a escolha nova troca a antiga.
+// pickPowerOption faz a escolha que um poder pede.
 func pickPowerOption(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	id, option := chi.URLParam(r, "poder"), pathParam(r, "opcao")
-	power, chooses := book.PowerWithChoice(id)
-	if !chooses {
-		return fmt.Errorf("o poder %q não pede escolha", id)
-	}
-	// O Treinamento em Perícia TREINA a escolhida (p131): a conferência vê a
-	// ficha já treinada, e o treino é gravado depois da escolha, como na
-	// Memória Póstuma. A perícia que já é treinada não tem o que ganhar.
-	toTrain := ""
-	var alreadyHas error
-	var saved sheet.CharacterDTO
-	err := s.saveTheChoices(r, row, func(dto *sheet.CharacterDTO) {
-		// O poder Proficiência (p129) dá o que a ficha ainda não tem.
-		if power.Choice.Kind == "proficiency" && slices.Contains(sheet.UnmarshalStrings(dto.Proficiencies), option) {
-			alreadyHas = fmt.Errorf("esta ficha já sabe usar %s; o %s dá uma proficiência que ela ainda não tem",
-				book.ProficiencyLabel(option), power.Name)
-			return
-		}
-		defer func() { saved = *dto }()
-		if power.Choice.Kind == "untrained-expertise" {
-			if slices.ContainsFunc(dto.Expertises, func(e sheet.ExpertiseDTO) bool { return e.Name == option && e.Trained }) {
-				alreadyHas = fmt.Errorf("%s já é treinada; o %s treina uma perícia que ainda não é", option, power.Name)
-				return
-			}
-			toTrain = option
-			dto.Expertises = trainedCopy(dto.Expertises, toTrain)
-		}
-		dto.PowerChoices = sheet.WithPowerPick(dto.PowerChoices, id, option, *power.Choice)
-		// O poder CONCEDIDO pelo nível não entra na lista: ele não é escolha e
-		// não ocupa vaga — o Especialista (ALE-501). Nem o que veio de FORA da
-		// lista enquanto as escolhas couberem nele: o Foco em Perícia do Membro
-		// de Guilda escolhe a perícia sem gastar vaga (ALE-510).
-		picked := len(sheet.PowerPicks(dto.PowerChoices)[id])
-		if power.GrantedAtLevel == nil && picked > sheet.FreePicks(*dto, power) &&
-			!slices.Contains(sheet.UnmarshalStrings(dto.ClassPowers), id) {
-			dto.ClassPowers = idToggledCom(dto.ClassPowers, id)
-		}
-	})
-	if alreadyHas != nil {
-		return alreadyHas
-	}
-	if err != nil {
-		return err
-	}
-	if power.Choice.Kind == "proficiency" {
-		return s.plays.SaveProficiencies(r.Context(), row.ID,
-			append(sheet.UnmarshalStrings(saved.Proficiencies), sheet.PowerProficiencies(saved.PowerChoices)...))
-	}
-	if toTrain == "" {
-		return nil
-	}
-	return s.plays.ToggleTraining(r.Context(), row.ID, toTrain)
+	return s.commands.PickPowerOption(r.Context(), s.caller(r), row.ID, chi.URLParam(r, "poder"), pathParam(r, "opcao"))
 }
 
 // pickRaceAbility liga ou desliga uma opção da escolha de uma habilidade de
-// raça — a Deformidade, o Vanguardista (ALE-493).
+// raça — a Deformidade, o Vanguardista.
 func pickRaceAbility(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	ability, option := chi.URLParam(r, "habilidade"), pathParam(r, "opcao")
-	var picked error
-	toTrain := ""
-	err := s.saveTheChoices(r, row, func(dto *sheet.CharacterDTO) {
-		// A Memória Póstuma e o Versátil TREINAM a perícia escolhida (p29, p19): a conferência
-		// vê a ficha já treinada, e o treino é gravado depois da escolha.
-		if toTrain = sheet.TrainsOnPick(*dto, ability, option); toTrain != "" {
-			dto.Expertises = trainedCopy(dto.Expertises, toTrain)
-		}
-		picked = sheet.WithRaceAbilityPick(dto, ability, option)
-	})
-	if picked != nil {
-		return picked
-	}
-	if err != nil || toTrain == "" {
-		return err
-	}
-	return s.plays.ToggleTraining(r.Context(), row.ID, toTrain)
-}
-
-// trainedCopy é a lista de perícias com `skill` treinada, numa cópia.
-func trainedCopy(expertises []sheet.ExpertiseDTO, skill string) []sheet.ExpertiseDTO {
-	out := slices.Clone(expertises)
-	for i := range out {
-		if out[i].Name == skill {
-			out[i].Trained = true
-		}
-	}
-	return out
+	return s.commands.PickRaceAbility(r.Context(), s.caller(r), row.ID, chi.URLParam(r, "habilidade"), pathParam(r, "opcao"))
 }
 
 // pickOriginBenefit liga ou desliga um benefício da origem.
 func pickOriginBenefit(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	id := chi.URLParam(r, "beneficio")
-	return s.saveTheChoices(r, row, func(dto *sheet.CharacterDTO) {
-		dto.OriginChoices = idToggledCom(dto.OriginChoices, id)
-		// DESMARCADO, o benefício leva a escolha de poder dele junto: órfã, ela seria recusada.
-		if !slices.Contains(sheet.UnmarshalStrings(dto.OriginChoices), id) {
-			dto.PowerChoices = sheet.WithoutOriginPowerPick(dto.PowerChoices, id)
-		}
-	})
+	return s.commands.PickOriginBenefit(r.Context(), s.caller(r), row.ID, chi.URLParam(r, "beneficio"))
 }
 
 // pickOriginPower grava o poder que um benefício marcado da origem deixa escolher ("um poder
-// de combate a sua escolha", p91). Quem confere o tipo e o benefício é o `WithChoicesValid`,
-// dentro do `saveTheChoices`.
+// de combate a sua escolha", p91). Quem confere o tipo e o benefício é o `sheet.WithChoicesValid`.
 func pickOriginPower(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	benefit, power := chi.URLParam(r, "beneficio"), chi.URLParam(r, "poder")
-	return s.saveTheChoices(r, row, func(dto *sheet.CharacterDTO) {
-		dto.PowerChoices = sheet.WithOriginPowerPick(dto.PowerChoices, benefit, power)
-	})
+	return s.commands.PickOriginPower(r.Context(), s.caller(r), row.ID, chi.URLParam(r, "beneficio"), chi.URLParam(r, "poder"))
 }
 
 // pickRaceVariant escolhe a variante de uma habilidade de raça.
@@ -289,10 +178,7 @@ func pickOriginPower(s Scene, r *http.Request, row sqlcgen.Character, _ Signals)
 // Ela é EXCLUSIVA dentro da habilidade: escolher "resistência a fogo" tira
 // "resistência a frio", porque o qareen tem uma resistência e não seis.
 func pickRaceVariant(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	chosen := chi.URLParam(r, "variante")
-	return s.saveTheChoices(r, row, func(dto *sheet.CharacterDTO) {
-		dto.RaceAbilityChoices = variantSwappedCom(*dto, chosen)
-	})
+	return s.commands.PickRaceVariant(r.Context(), s.caller(r), row.ID, chi.URLParam(r, "variante"))
 }
 
 // pickClassChoice grava o caminho de uma classe.
@@ -305,182 +191,18 @@ func pickClassChoice(s Scene, r *http.Request, row sqlcgen.Character, _ Signals)
 	if err != nil {
 		return fmt.Errorf("a classe %q não é um nome", chi.URLParam(r, "classe"))
 	}
-	return s.saveTheChoices(r, row, func(dto *sheet.CharacterDTO) {
-		dto.ClassChoices = choiceClassCom(dto.ClassChoices, class, value)
-	})
+	return s.commands.PickClassPath(r.Context(), s.caller(r), row.ID, class, value)
 }
 
 // pickRaceAttributes grava a distribuição de atributo da raça.
 //
 // Os atributos vêm por SINAL porque são uma lista — três chaves de uma vez — e
 // um caminho com três pedaços daria uma rota por combinação.
-//
-// Quem recusa a combinação inválida NÃO é o `sheet.WithChoicesValid`: a
-// distribuição tem regra PRÓPRIA (distintas, contagem exata, atributo proibido),
-// e quem a conhece é o `RaceAttributeChoiceIsComplete`. Gravar e perguntar
-// depois seria aceitar uma ficha inválida por um instante.
 func pickRaceAttributes(s Scene, r *http.Request, row sqlcgen.Character, signals Signals) error {
-	choices := signals.RaceAttributes
-	blob, err := sheet.WithFloatingPicks(row.Raceattributechoices, choices)
-	if err != nil {
-		return err
-	}
-	dto, err := s.deps.LoadRebuilt(r.Context(), row)
-	if err != nil {
-		return err
-	}
-	dto.RaceAttributeChoices = blob
-	if s.deps.Catalogs() != nil {
-		for _, race := range dto.Races {
-			if !s.deps.Catalogs().RaceAttributeChoiceIsComplete(race.Race, dto.RaceAttributeChoices) {
-				return fmt.Errorf("a distribuição não fecha para %s: ela pede atributos distintos", book.RaceLabel(race.Race))
-			}
-		}
-	}
-	return s.saveRaceAttributeChoice(r, row, blob)
+	return s.commands.DistributeRaceAttributes(r.Context(), s.caller(r), row.ID, signals.RaceAttributes)
 }
 
 // pickRaceAscendencia grava a metade escolhida de uma raça de ascendência.
 func pickRaceAscendencia(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	blob, err := sheet.WithAncestry(row.Raceattributechoices, chi.URLParam(r, "ascendencia"))
-	if err != nil {
-		return err
-	}
-	return s.saveRaceAttributeChoice(r, row, blob)
-}
-
-// saveTheChoices aplica a mudança e CONFERE a ficha inteira antes de gravar.
-//
-// A conferência é sobre o RESULTADO e não sobre a diferença: a escrita tem de
-// deixar a ficha válida pelo livro. É a decisão do dono nesta fatia, e ela é
-// mais estrita do que "não acrescente além do limite" — uma ficha fora da conta
-// não aceita escrita de escolha nenhuma até ser arrumada.
-func (s Scene) saveTheChoices(
-	r *http.Request, row sqlcgen.Character, changes func(*sheet.CharacterDTO),
-) error {
-	dto, err := s.deps.LoadRebuilt(r.Context(), row)
-	if err != nil {
-		return err
-	}
-	before := dto
-	changes(&dto)
-	if err := sheet.WithChoicesValid(dto); err != nil {
-		return err
-	}
-	var writes character.ChoiceWrite
-	moved := false
-	if dto.ClassPowers != before.ClassPowers {
-		writes.ClassPowers, moved = &dto.ClassPowers, true
-	}
-	if dto.OriginChoices != before.OriginChoices {
-		writes.OriginChoices, moved = &dto.OriginChoices, true
-	}
-	if dto.ClassChoices != before.ClassChoices {
-		writes.ClassChoices, moved = &dto.ClassChoices, true
-	}
-	if dto.RaceAbilityChoices != before.RaceAbilityChoices {
-		writes.RaceAbilityChoices, moved = &dto.RaceAbilityChoices, true
-	}
-	if dto.PowerChoices != before.PowerChoices {
-		writes.PowerChoices, moved = &dto.PowerChoices, true
-	}
-	if dto.RaceAttributeChoices != before.RaceAttributeChoices {
-		writes.RaceAttributeChoices, moved = &dto.RaceAttributeChoices, true
-	}
-	if dto.SecondaryRaceChoices != before.SecondaryRaceChoices {
-		writes.SecondaryRaceChoices, moved = &dto.SecondaryRaceChoices, true
-	}
-	if !samePointedText(dto.God, before.God) {
-		writes.God, moved = dto.God, true
-	}
-	if !slices.Equal(dto.GodPowers, before.GodPowers) {
-		writes.GrantedPowers, moved = &dto.GodPowers, true
-	}
-	if !moved {
-		return nil
-	}
-	return s.plays.SaveChoices(r.Context(), row.ID, writes)
-}
-
-// saveRaceAttributeChoice escreve o blob de `raceAttributeChoices`.
-//
-// Ela é a única escolha que se grava SOZINHA — as outras quatro passam pelo
-// `saveTheChoices`, que confere a ficha inteira antes.
-func (s Scene) saveRaceAttributeChoice(r *http.Request, row sqlcgen.Character, value string) error {
-	if err := s.keepsChosenExpertises(r, row, func(dto *sheet.CharacterDTO) { dto.RaceAttributeChoices = value }); err != nil {
-		return err
-	}
-	return s.plays.SaveChoices(r.Context(), row.ID, character.ChoiceWrite{RaceAttributeChoices: &value})
-}
-
-// idToggledCom liga ou desliga um id numa lista guardada como blob.
-func idToggledCom(blob, id string) string {
-	current := sheet.UnmarshalStrings(blob)
-	after := []string{}
-	had := false
-	for _, now := range current {
-		if now == id {
-			had = true
-			continue
-		}
-		after = append(after, now)
-	}
-	if !had {
-		after = append(after, id)
-	}
-	return sheet.MarshalStrings(&after)
-}
-
-// variantSwappedCom troca a variante escolhida dentro da MESMA habilidade.
-func variantSwappedCom(dto sheet.CharacterDTO, chosen string) string {
-	siblings := variantSibling(dto, chosen)
-	after := []string{chosen}
-	for _, current := range sheet.UnmarshalStrings(dto.RaceAbilityChoices) {
-		if !siblings[current] {
-			after = append(after, current)
-		}
-	}
-	return sheet.MarshalStrings(&after)
-}
-
-// variantSibling são todas as opções da habilidade a que a escolhida
-// pertence — inclusive ela.
-func variantSibling(dto sheet.CharacterDTO, chosen string) map[string]bool {
-	outside := map[string]bool{}
-	for _, r := range dto.Races {
-		for _, ability := range raceVariants(dto, r.Race) {
-			fromAbility := map[string]bool{}
-			found := false
-			for _, o := range ability.Options {
-				fromAbility[o.Value] = true
-				found = found || o.Value == chosen
-			}
-			if found {
-				return fromAbility
-			}
-		}
-	}
-	return outside
-}
-
-// choiceClassCom escreve o caminho no blob de escolhas.
-func choiceClassCom(blob, class, value string) string {
-	choices := map[string]engine.ClassChoiceSelections{}
-	_ = json.Unmarshal([]byte(blob), &choices)
-	ofClass := choices[class]
-	ofClass.Path = value
-	choices[class] = ofClass
-	after, err := json.Marshal(choices)
-	if err != nil {
-		return blob
-	}
-	return string(after)
-}
-
-// samePointedText compara o TEXTO de dois campos opcionais, que ponteiro nenhum diz.
-func samePointedText(a, b *string) bool {
-	if a == nil || b == nil {
-		return a == b
-	}
-	return *a == *b
+	return s.commands.PickAncestry(r.Context(), s.caller(r), row.ID, chi.URLParam(r, "ascendencia"))
 }

@@ -1,28 +1,10 @@
 package sheet
 
 import (
-	"context"
 	"slices"
 
 	"t20engine/domain/book"
-	"t20engine/domain/engine"
-	"t20engine/infra/db/sqlcgen"
 )
-
-// SettlePickEffects acerta o treino e as proficiências das escolhas que entraram e saíram, dentro da transação de
-// quem chama. Ver `Decision.SettlePickEffects`.
-func SettlePickEffects(
-	ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, before CharacterDTO, removed, added []LevelChoiceDTO,
-) error {
-	decision, _, err := DecideOnSheet(ctx, q, cat, before.ID)
-	if err != nil {
-		return err
-	}
-	if err := decision.SettlePickEffects(before, removed, added); err != nil {
-		return err
-	}
-	return RecordDecision(ctx, q, decision)
-}
 
 // SettlePickEffects leva ao treino e às proficiências o que entrou e saiu das escolhas, comparando com a ficha
 // `before`, a de antes do gesto. A proficiência marcada à mão fica: só sai a que o poder dava e que nada mais
