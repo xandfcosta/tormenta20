@@ -6,7 +6,6 @@ import (
 	"strconv"
 	"strings"
 
-	"t20engine/app/character"
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/search"
@@ -151,7 +150,7 @@ func (s Scene) spellbookPanelOf(dto sheet.CharacterDTO, search, circle, school s
 		Granted:      grantedSpellRowsOf(dto),
 	}
 	if ec, err := sheet.EngineCharacterFrom(dto); err == nil && !engine.CastsInTheShape(ec) {
-		panel.ShapeSilence = character.ShapeSilence
+		panel.ShapeSilence = sheet.ShapeSilence
 	}
 	panel.Learned = learnedSpellRowsOf(dto)
 	// Quem não conjura não aprende, e por isso não paga o catálogo: a lista
