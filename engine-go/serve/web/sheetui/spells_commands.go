@@ -70,5 +70,5 @@ func castSpellFromSheet(s Scene, r *http.Request, row sqlcgen.Character, signals
 	if err := s.deps.SpendActionOnTurn(r.Context(), row.ID, cost); err != nil {
 		return err
 	}
-	return s.deps.PublishSpellCast(r.Context(), row.ID, cast)
+	return s.deps.PublishSpellCast(r.Context(), s.caller(r), row.ID, cast)
 }

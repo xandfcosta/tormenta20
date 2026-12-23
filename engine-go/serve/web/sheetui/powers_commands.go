@@ -63,7 +63,7 @@ func usePower(s Scene, r *http.Request, row sqlcgen.Character, signals Signals) 
 	}
 	// O PV QUE O USO CUSTOU vai à faixa da mesa, como o dado da magia.
 	if hpPaid != nil {
-		if err := s.deps.PublishSpellCast(r.Context(), row.ID, *hpPaid); err != nil {
+		if err := s.deps.PublishSpellCast(r.Context(), s.caller(r), row.ID, *hpPaid); err != nil {
 			return err
 		}
 	}

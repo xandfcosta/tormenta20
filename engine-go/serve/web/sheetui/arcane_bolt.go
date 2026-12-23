@@ -73,5 +73,5 @@ func firesArcaneBolt(s Scene, r *http.Request, row sqlcgen.Character, signals Si
 	if err := s.deps.SpendSpellActionOnTurn(r.Context(), row.ID, engine.ActionStandard, "", refusal); err != nil {
 		return err
 	}
-	return s.deps.PublishSpellCast(r.Context(), row.ID, cast)
+	return s.deps.PublishSpellCast(r.Context(), s.caller(r), row.ID, cast)
 }

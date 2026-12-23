@@ -200,8 +200,10 @@ data-on-signal-patch="… @get('/personagens/13?tab=' + $sheet_tab + '&embutida=
   mesas, e o `session.Store` obrigaria quem PUBLICA a saber em quais. Quem não
   tem ficha na mesa não pede interesse.
 - **Quem publica é UM lugar por caminho** (`characterChanged`): a borda
-  `sheetCommand`, para os gestos que ainda passam por ela, e o
-  `decideOnSheet`, para o comando que é o caso de uso inteiro. A linha
+  `sheetCommand`, para os gestos que ainda passam por ela; o
+  `decideOnSheet`, para o comando que é o caso de uso inteiro; e o
+  `wakeTheSheet` da sessão, para o comando da Mesa que mexe na ficha — o
+  golpe e o Mirar que saem das Ações da ficha também são dele. A linha
   escrita em cada gesto seria uma ficha que não atualiza só naquele que a
   esqueceu.
 - **O servidor NÃO sabe a aba** (o stream abriu antes do clique): o clique

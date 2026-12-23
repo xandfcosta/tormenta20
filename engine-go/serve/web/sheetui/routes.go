@@ -59,24 +59,24 @@ func Routes(r chi.Router, s Scene) {
 	// um endereço com campanha e sessão dentro obrigaria a ficha a carregar
 	// coordenada de mesa só para se redesenhar. Quem sabe em que sessão este
 	// personagem está é o hospedeiro, pela porta, como no teste de perícia.
-	r.Post("/personagens/{id}/acoes/atacar/{arma}", s.sheetCommand(rollsAttackOnTheTarget(false)))
-	r.Post("/personagens/{id}/acoes/atacar/{arma}/outro-uso", s.sheetCommand(rollsAttackOnTheTarget(true)))
-	r.Post("/personagens/{id}/acoes/manobra/{manobra}", s.sheetCommand(rollsManeuverOnTheTarget))
-	r.Post("/personagens/{id}/acoes/manobra/{manobra}/em-seguida/{poder}", s.sheetCommand(rollsFollowUpOnTheTarget))
-	r.Post("/personagens/{id}/acoes/investida/{arma}", s.sheetCommand(chargesTheTarget(engine.ChargePlain)))
-	r.Post("/personagens/{id}/acoes/ataque-extra/{arma}", s.sheetCommand(rollsExtraStrikeOnTheTarget(false)))
-	r.Post("/personagens/{id}/acoes/ataque-extra/{arma}/outro-uso", s.sheetCommand(rollsExtraStrikeOnTheTarget(true)))
-	r.Post("/personagens/{id}/acoes/ataque-pago/{arma}/{poder}", s.sheetCommand(rollsPaidExtraOnTheTarget))
-	r.Post("/personagens/{id}/acoes/mirar", s.sheetCommand(aimsAtTheTarget))
-	r.Post("/personagens/{id}/acoes/bola-de-fogo/{item}", s.sheetCommand(firesTheBlastOnTheTarget))
+	r.Post("/personagens/{id}/acoes/atacar/{arma}", s.sheetUseCase(rollsAttackOnTheTarget(false)))
+	r.Post("/personagens/{id}/acoes/atacar/{arma}/outro-uso", s.sheetUseCase(rollsAttackOnTheTarget(true)))
+	r.Post("/personagens/{id}/acoes/manobra/{manobra}", s.sheetUseCase(rollsManeuverOnTheTarget))
+	r.Post("/personagens/{id}/acoes/manobra/{manobra}/em-seguida/{poder}", s.sheetUseCase(rollsFollowUpOnTheTarget))
+	r.Post("/personagens/{id}/acoes/investida/{arma}", s.sheetUseCase(chargesTheTarget(engine.ChargePlain)))
+	r.Post("/personagens/{id}/acoes/ataque-extra/{arma}", s.sheetUseCase(rollsExtraStrikeOnTheTarget(false)))
+	r.Post("/personagens/{id}/acoes/ataque-extra/{arma}/outro-uso", s.sheetUseCase(rollsExtraStrikeOnTheTarget(true)))
+	r.Post("/personagens/{id}/acoes/ataque-pago/{arma}/{poder}", s.sheetUseCase(rollsPaidExtraOnTheTarget))
+	r.Post("/personagens/{id}/acoes/mirar", s.sheetUseCase(aimsAtTheTarget))
+	r.Post("/personagens/{id}/acoes/bola-de-fogo/{item}", s.sheetUseCase(firesTheBlastOnTheTarget))
 	r.Post("/personagens/{id}/acoes/magia/{efeito}/{opcao}", s.sheetCommand(actsOnSpell))
 	r.Post("/personagens/{id}"+arcaneBoltPath, s.sheetCommand(firesArcaneBolt))
-	r.Post("/personagens/{id}/acoes/investida-imprudente/{arma}", s.sheetCommand(chargesTheTarget(engine.ChargeReckless)))
+	r.Post("/personagens/{id}/acoes/investida-imprudente/{arma}", s.sheetUseCase(chargesTheTarget(engine.ChargeReckless)))
 	// OS EFEITOS: cada dono de estado tem o caminho dele.
 	r.Post("/personagens/{id}/efeitos/condicao/{cond}", s.sheetUseCase(toggleBookCondition))
 	r.Post("/personagens/{id}/efeitos/aplica/{magia}", s.sheetUseCase(applySpellBuff))
 	r.Post("/personagens/{id}/efeitos/encerra/{efeito}", s.sheetUseCase(endAppliedEffect))
-	r.Post("/personagens/{id}/efeitos/vez/{efeito}", s.sheetCommand(rollTurnFromSheet))
+	r.Post("/personagens/{id}/efeitos/vez/{efeito}", s.sheetUseCase(rollTurnFromSheet))
 	r.Post("/personagens/{id}/efeitos/postura/{poder}", s.sheetUseCase(endStance))
 	r.Post("/personagens/{id}/efeitos/declaracao/{flag}", s.sheetUseCase(endDeclaration))
 	r.Post("/personagens/{id}/declara/{flag}", s.sheetUseCase(declares))
@@ -241,8 +241,8 @@ func (s Scene) sheetCommand(
 		}); err != nil {
 			return err
 		}
-		// A FICHA MUDOU, e quem avisa é esta borda e não cada gesto do `Plays`: são mais de trinta passando por
-		// aqui, e um que esquecesse a linha nasceria sem aviso. Só no caminho SEM recusa: uma regra que barrou o
+		// A FICHA MUDOU, e quem avisa é esta borda e não cada gesto do `Plays`: um que esquecesse a linha nasceria
+		// sem aviso. Só no caminho SEM recusa: uma regra que barrou o
 		// gesto não mudou nada, e avisar ali faria toda tela que escuta refazer a ficha por causa de um clique que
 		// não aconteceu. O caso de uso inteiro (`sheetUseCase`) avisa por conta própria.
 		s.deps.CharacterChanged(r.Context(), row.ID)
