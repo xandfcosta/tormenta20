@@ -124,8 +124,35 @@ func (a AttributesSet) Spread(dto *CharacterDTO) {
 	dto.Intelligence, dto.Wisdom, dto.Charisma = a.Intelligence, a.Wisdom, a.Charisma
 }
 
-// SetAttributes decide os atributos `attrs` da ficha, quando diferem dos da ficha refeita.
-func (d *Decision) SetAttributes(attrs AttributesSet) error {
+// SetAttribute decide o valor livre do atributo `key`.
+//
+// A escolha é livre (p17), e a única recusa é a Inteligência que ficaria abaixo das perícias escolhidas no
+// Especialista (p73). A Constituição mexe no PV máximo: o máximo é derivado e o atual é `máximo − dano`,
+// então o teto se move sozinho, e quem chega a 0 ou menos cai (p236) pela mesma regra da queda de nível
+// (`Decision.FollowMaximumChange`).
+//
+// Os outros cinco atributos saem da ficha refeita, e não da linha que a tela leu: a tela lê antes, e outra aba
+// pode ter mudado um deles no meio.
+//
+//	err := d.SetAttribute(&dto, "constitution", 3)
+func (d *Decision) SetAttribute(dto *CharacterDTO, key string, value int) error {
+	attrs := AttributesOfSheet(*dto)
+	if err := attrs.Set(key, int64(value)); err != nil {
+		return err
+	}
+	projected := *dto
+	attrs.Spread(&projected)
+	if err := KeepsChosenExpertises(*dto, attrs.Spread); err != nil {
+		return err
+	}
+	if err := d.recordAttributesSet(attrs); err != nil {
+		return err
+	}
+	return d.FollowMaximumChange(*dto, projected)
+}
+
+// recordAttributesSet decide os atributos `attrs` da ficha, quando diferem dos da ficha refeita.
+func (d *Decision) recordAttributesSet(attrs AttributesSet) error {
 	row, err := d.sheet.character()
 	if err != nil || attrs == AttributesOf(row) {
 		return err

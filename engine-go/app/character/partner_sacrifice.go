@@ -2,11 +2,8 @@ package character
 
 import (
 	"context"
-	"errors"
-	"fmt"
 
 	"t20engine/app"
-	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 )
 
@@ -20,23 +17,6 @@ func (cmds Commands) SacrificeThePartner(
 ) error {
 	return cmds.decideOnSheet(ctx, who, characterID, "sacrificar o parceiro",
 		func(decision *sheet.Decision, dto *sheet.CharacterDTO) error {
-			if damage <= 0 {
-				return fmt.Errorf("o dano do sacrifício é um valor positivo, e veio %d", damage)
-			}
-			world, ec, err := sheet.EngineSheetOf(*dto, "sacrificar o parceiro")
-			if err != nil {
-				return err
-			}
-			partners, _ := world.PartnersOf(ec)
-			if partner, called := engine.PartnerCalledBy(partners, calledBy); !called || !partner.Sacrificable() {
-				return errors.New("não há parceiro presente para sacrificar")
-			}
-			if err := decision.DamageHitPoints(dto, damage/2); err != nil {
-				return err
-			}
-			if err := decision.EndEffectsOf(calledBy); err != nil {
-				return fmt.Errorf("tirar o efeito de %q da ficha %d: %w", calledBy, characterID, err)
-			}
-			return nil
+			return decision.SacrificeThePartner(dto, calledBy, damage)
 		})
 }
