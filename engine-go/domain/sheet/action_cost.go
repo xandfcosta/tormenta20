@@ -8,7 +8,7 @@ import (
 // StanceActionCost é o que ASSUMIR aquela postura custa da vez a esta ficha.
 //
 // Postura desconhecida cai em LIVRE, que não cobra nada: quem recusa a postura
-// que não existe é o `enterStance`, com a frase dele, e recusar aqui daria
+// que não existe é o `Decision.AssumeStance`, com a frase dele, e recusar aqui daria
 // duas mensagens para o mesmo não.
 func StanceActionCost(powerID string, dto CharacterDTO) engine.ActionCost {
 	stance, found := book.StancesFromCatalog()[powerID]

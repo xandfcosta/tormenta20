@@ -96,27 +96,5 @@ func (cmds Commands) usePower(
 		}
 	}
 	mods := book.GrantModifiersWithRiders(*spec, choice.Steps, riders, choice.Doubled)
-	return hpPaid, grantsTheEffect(d, *spec, mods)
-}
-
-// grantsTheEffect grava o que o poder CONCEDE, num efeito ativo com a chave dele: o efeito É o que o PM comprou, e
-// sai na mesma decisão que o cobra. Um commit que cobrasse o 1 PM da Armadura de Allihanna (p21) e perdesse os +2
-// na Defesa é o defeito que esta função existe para não deixar acontecer.
-//
-// Chave igual à do PODER, que é o que faz usar de novo REESCREVER a mesma linha
-// em vez de abrir uma segunda — o `active_effects` é único em (personagem,
-// catálogo, escopo), e o livro não empilha a mesma fonte consigo.
-func grantsTheEffect(d *sheet.Decision, spec book.Activation, mods []engine.Modifier) error {
-	// QUE LINHA SE GRAVA é do livro, pela espécie da concessão (`book.Activation.EffectLine`).
-	written, writes := spec.EffectLine(mods)
-	if !writes {
-		return nil
-	}
-	if err := d.ApplyEffect(sheet.EffectLine{
-		Source: "power", CatalogID: spec.ID, Scope: spec.Grant.Scope,
-		Modifiers: sheet.ModifiersColumn(written),
-	}); err != nil {
-		return fmt.Errorf("gravar a concessão de %q: %w", spec.ID, err)
-	}
-	return nil
+	return hpPaid, d.GrantTheEffect(*spec, mods)
 }

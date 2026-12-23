@@ -74,25 +74,3 @@ func (p Plays) GrantAmount(ctx context.Context, row sqlcgen.Character, grant boo
 	}
 	return grant.AmountFor(int(row.Level), attr.Total), true
 }
-
-// tempHpAmount é quanto de PV temporário um poder concede: o NÍVEL do
-// personagem mais o total computado do atributo-chave.
-//
-// Devolve `false` em vez de erro quando não dá para responder — motor ausente,
-// ficha que não computa, atributo que o poder cita e a ficha não tem. Quem
-// chama trata os três do mesmo jeito: não concede nada. Uma concessão de zero
-// gravaria uma linha de efeito que a aba mostraria valendo nada.
-func tempHpAmount(dto sheet.CharacterDTO, attribute string) (int, bool) {
-	if dto.Ruleset == nil {
-		return 0, false
-	}
-	computed, err := sheet.Compute(dto)
-	if err != nil {
-		return 0, false
-	}
-	attr, found := computed.Attributes[attribute]
-	if !found {
-		return 0, false
-	}
-	return int(dto.Level) + attr.Total, true
-}
