@@ -224,8 +224,8 @@ são conta (`sheet → números`, com o oráculo como rede); o `engine/` fica fo
 - **Nomear o evento é obrigação de COMPILAÇÃO**: o `record` e o
   `DecideWith` da sessão recebem o evento por parâmetro. O gesto que só mexe no
   mapa publica sempre o `BoardChanged`.
-- **Publicar acontece FORA da trava**, senão quem acorda para ler espera o
-  escritor. Com `defer Unlock`, o corpo vira `…Locked` e um invólucro publica.
+- **Publicar acontece DEPOIS do commit** (`journal.Publish`), senão quem
+  acorda para ler espera o escritor, ou vê o estado velho.
 - **A fila cheia DESCARTA e CONTA** (`queueSize`, `Subscription.Dropped`):
   evento tipado não colapsa como um "mudou". O evento é a notícia; a verdade
   está no store.
@@ -302,12 +302,12 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   - O aviso sai DEPOIS do commit (`journal.AfterCommit`, `journal.Publish`):
     quem acorda relê o banco por outra conexão, que antes do commit vê o
     estado velho. O aviso do gesto desfeito não sai.
-  - A trava em memória da sessão (`st.Mu`) se toma DENTRO do gesto,
-    nunca antes: na ordem inversa, dois gestos se esperam até o
-    `busy_timeout`.
+  - Não há trava em memória: a transação toma o escritor do SQLite ao abrir,
+    e é ela que põe um gesto atrás do outro. Uma trava por cima, tomada na
+    ordem errada, faria dois gestos se esperarem até o `busy_timeout`.
 - **A projeção só se escreve junto com o fato que a explica, no mesmo
   commit.** Todo gesto da sessão passa pelo `SessionSnapshots.Record`, dentro
-  do gesto da Mesa (`Store.lockedGesture`), que grava as duas coisas. Gesto que
+  do gesto da Mesa (`Store.DecideWith`), que grava as duas coisas. Gesto que
   não mudou nada não grava nada.
 - **O gesto da sessão decide sobre a sessão REFEITA, fora da transação**
   (`Store.DecideWith`): o `decide` diz os fatos, e se outro gesto gravou na sessão

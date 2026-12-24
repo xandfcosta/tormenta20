@@ -20,8 +20,8 @@ import (
 // aberta. Abrir a segunda pediria outra conexão do pool, e o SQLite tem um escritor só: ela esperaria a primeira
 // até o `busy_timeout`.
 //
-// A trava em memória da sessão (`st.Mu`) se toma DENTRO do gesto, nunca antes: tomada antes, um
-// gesto que já segura o escritor e quer a trava espera quem segura a trava e quer o escritor.
+// Nenhum store põe trava em memória por cima dela: tomada antes do gesto, um gesto que já segura o escritor e quer
+// a trava espera quem segura a trava e quer o escritor.
 
 // openGesture é a transação de um gesto em curso.
 type openGesture struct {

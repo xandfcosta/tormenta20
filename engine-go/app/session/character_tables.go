@@ -139,9 +139,7 @@ func (st *Store) SettleOnTheTables(
 	}
 	return func(ctx context.Context) error {
 		for _, table := range settled {
-			if _, err := st.lockedGesture(ctx, table.sessionID, func(ctx context.Context) (*live.SessionRuntimeState, error) {
-				return st.snapshots.Record(ctx, table.sessionID, table.decidedOn, table.facts)
-			}); err != nil {
+			if _, err := st.snapshots.Record(ctx, table.sessionID, table.decidedOn, table.facts); err != nil {
 				return err
 			}
 			for _, ev := range table.events {

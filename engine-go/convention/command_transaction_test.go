@@ -59,7 +59,7 @@ func TestNoSessionGestureReadsInsideItsTransaction(t *testing.T) {
 	transactions := readsInsideTransactions(t, isNotOfTheBoot,
 		"./app/session", "./app/rest", "./app/initiative")
 	if transactions < 3 {
-		t.Fatalf("achei %d transações na sessão: o `DecideWith` abre uma pelo `lockedGesture`, e o critério deixou de "+
+		t.Fatalf("achei %d transações na sessão: o `DecideWith` abre uma, e o critério deixou de "+
 			"casar", transactions)
 	}
 }
@@ -150,8 +150,8 @@ func readsInsideTransactions(t *testing.T, measured func(*ast.FuncDecl) bool, pa
 	return transactions
 }
 
-// transactionBody é o corpo passado a um `journal.GestureTx.Do`, ou ao `lockedGesture` da sessão, que o corre dentro do
-// `Do` dele, quando `n` é uma dessas chamadas; ou o da gravação devolvida (`returnedWrite`).
+// transactionBody é o corpo passado a um `journal.GestureTx.Do`, quando `n` é essa chamada, ou o da gravação devolvida
+// (`returnedWrite`).
 func transactionBody(info *types.Info, n ast.Node) (*ast.BlockStmt, bool) {
 	if ret, ok := n.(*ast.ReturnStmt); ok {
 		return returnedWrite(info, ret)
@@ -164,9 +164,7 @@ func transactionBody(info *types.Info, n ast.Node) (*ast.BlockStmt, bool) {
 	if !ok {
 		return nil, false
 	}
-	opens := sel.Sel.Name == "Do" && isMethodOf(info.Uses[sel.Sel], "t20engine/infra/journal", "GestureTx") ||
-		sel.Sel.Name == "lockedGesture" && isMethodOf(info.Uses[sel.Sel], "t20engine/app/session", "Store")
-	if !opens {
+	if sel.Sel.Name != "Do" || !isMethodOf(info.Uses[sel.Sel], "t20engine/infra/journal", "GestureTx") {
 		return nil, false
 	}
 	work, ok := call.Args[2].(*ast.FuncLit)

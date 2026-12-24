@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"slices"
-	"sync"
 
 	"t20engine/app"
 	"t20engine/app/character"
@@ -15,9 +14,9 @@ import (
 )
 
 // Store é a mesa viva de cada sessão: ela mora em `Session.runtimeState`, e se lê e se grava SEMPRE
-// no banco (ver `cache.go`). O mutex guarda a ORDEM das mutações, e cada mutação devolve a mesa gravada.
+// no banco (ver `cache.go`). Quem ordena as mutações é o banco: a transação toma o escritor ao abrir, e a decisão que perdeu a
+// corrida se refaz (ADR 0015). Cada mutação devolve a mesa gravada.
 type Store struct {
-	Mu    sync.Mutex
 	newID func() string
 	// catalogs é o motor de AGORA, para as fichas que o gesto abre: por função porque o servidor o troca depois de
 	// montar o store.
@@ -35,7 +34,7 @@ type Store struct {
 	gestureTx journal.GestureTx
 	// bus é por onde as mutações desta sessão viram notícia.
 	//
-	// Quem publica é o `record`, DEPOIS de soltar a trava, e o evento diz o que
+	// Quem publica é o `record`, DEPOIS do commit, e o evento diz o que
 	// aconteceu em vez de só tocar o sino.
 	//
 	// Ponteiro e não valor porque ele é COMPARTILHADO com o tabuleiro e com o
@@ -219,7 +218,7 @@ type Beside func(ctx context.Context) error
 // Ele só decide — o dado que se rola é rolado antes, e o que ele devolver por variável é o da última decisão.
 //
 // O EVENTO É PARÂMETRO OBRIGATÓRIO: não dá para mudar a sessão sem dizer O QUE aconteceu, e o compilador cobra. Ele
-// sai DEPOIS do commit e fora da trava: quem acorda lê o estado na hora, e sob a trava esperaria o escritor no exato
+// sai DEPOIS do commit: quem acorda lê o estado na hora, e dentro da transação esperaria o escritor no exato
 // instante em que foi acordado para ler.
 //
 //	sessions.DecideWith(ctx, 9, events.SceneEnded{SessionID: 9}, func(s *live.SessionRuntimeState) ([]live.SessionFact, session.Beside, error) {
@@ -238,45 +237,21 @@ func (st *Store) DecideWith(ctx context.Context, sessionID int64, ev events.Even
 		if err != nil {
 			return err
 		}
-		after, err = st.lockedGesture(ctx, sessionID, func(inGesture context.Context) (*live.SessionRuntimeState, error) {
+		return st.gestureTx.Do(ctx, "gravar o gesto da mesa", func(ctx context.Context) error {
 			if beside != nil {
-				if err := beside(inGesture); err != nil {
-					return nil, err
+				if err := beside(ctx); err != nil {
+					return err
 				}
 			}
-			return st.snapshots.Record(inGesture, sessionID, session, facts)
+			after, err = st.snapshots.Record(ctx, sessionID, session, facts)
+			return err
 		})
-		return err
 	})
 	if err != nil {
 		return nil, err
 	}
 	journal.Publish(ctx, st.bus, ev)
 	return after, nil
-}
-
-// lockedGesture abre o gesto da Mesa (ou reusa o aberto), toma a trava da sessão e devolve o retrato que o
-// trabalho gravou. O erro do trabalho desfaz o que ele gravou, e é isso que faz o gesto ser tudo-ou-nada;
-// aninhado, ele volta ao ponto de retorno dele, e o resto é de quem abriu o gesto.
-func (st *Store) lockedGesture(ctx context.Context, sessionID int64,
-	write func(context.Context) (*live.SessionRuntimeState, error)) (*live.SessionRuntimeState, error) {
-	var clone *live.SessionRuntimeState
-	err := st.gestureTx.Do(ctx, "gravar o gesto da mesa", func(ctx context.Context) error {
-		// A TRAVA DENTRO DA TRANSAÇÃO, e nunca antes: o gesto que começou na ficha já segura o escritor do
-		// SQLite, e tomar a trava antes de pedi-lo faria quem a segura esperar quem segura o escritor.
-		st.Mu.Lock()
-		defer st.Mu.Unlock()
-		saved, err := write(ctx)
-		if err != nil {
-			return err
-		}
-		clone = saved
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	return clone, nil
 }
 
 // PreviousTurn volta a vez. Ele também é gesto de turno — o mesmo gesto. Quem volta

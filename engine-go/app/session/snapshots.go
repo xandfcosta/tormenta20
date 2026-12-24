@@ -32,7 +32,7 @@ type SessionSnapshots interface {
 	// Se a sessão andou desde a decisão, recusa com `journal.ErrTimelineMoved` sem gravar nada. Sem fato, ou com
 	// fatos que não mudam a mesa, não grava nada.
 	//
-	// Ele SÓ se chama de dentro do gesto da Mesa (`Store.lockedGesture`), que é quem põe as duas gravações no mesmo
+	// Ele SÓ se chama de dentro de uma transação de gesto (`Store.DecideWith`), que é quem põe as duas gravações no mesmo
 	// commit.
 	Record(ctx context.Context, sessionID int64, decidedOn *RebuiltSession,
 		facts []live.SessionFact) (*live.SessionRuntimeState, error)

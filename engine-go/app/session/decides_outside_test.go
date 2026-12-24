@@ -70,7 +70,7 @@ func landsMeanwhile(t *testing.T, what string, gesture func() error) {
 			t.Errorf("%s, no meio da decisão, foi recusado: %v", what, err)
 		}
 	case <-time.After(2 * time.Second):
-		t.Errorf("%s, no meio da decisão, ficou esperando: ela segura a transação ou a trava da sessão", what)
+		t.Errorf("%s, no meio da decisão, ficou esperando: ela segura a transação", what)
 	}
 }
 

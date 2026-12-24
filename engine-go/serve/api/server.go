@@ -155,8 +155,7 @@ func (sr sheetRules) characterChanged(ctx context.Context, characterID int64) {
 // meio da cena (ALE-654). A ficha só é computada quando há peça dela em algum tabuleiro.
 //
 // QUEM RESPONDE ONDE HÁ PEÇA É O STORE DOS TABULEIROS, que guarda as peças. Pela Mesa este método roda
-// no aviso de depois do commit, e ali a trava da sessão já está SOLTA: o `lockedGesture` a solta antes de
-// a transação fechar. Quem mudar essa ordem faz o aviso pedir de novo a trava que o gesto segura.
+// no aviso de depois do commit, e o que ele grava abre um gesto novo.
 //
 // Falha em LOG, e não no gesto: a ficha já foi gravada, e recusar o interruptor porque o mapa não
 // acompanhou desfaria uma coisa certa por causa de outra.
