@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"t20engine/domain/live"
-	"t20engine/infra/events"
 	"t20engine/infra/journal"
 )
 
@@ -14,9 +13,9 @@ import (
 // d20 do sangramento grava o teste, e o d6 só o fim dele.
 func TestTheVitalsAndTheBleedingDiceLeaveOneFactPerDecisionThatReplaysToTheStoredSession(t *testing.T) {
 	_, database, _, sessionID, ownerID := journaledStore(t)
-	sheet := &turnSheetDouble{}
 	gestureTx := journal.NewGestureTx(database)
-	store := NewStore(NewSnapshots(gestureTx), gestureTx, func() string { return "id" }, sheet, &events.Bus{})
+	kaelIsDying(t, gestureTx)
+	store := storeOverSheets(NewSnapshots(gestureTx), gestureTx, alwaysID("id"))
 	ctx := journal.WithActor(t.Context(), ownerID)
 
 	// O Ogro ganha barra de PV: a correção não inventa poço para a linha que não tem.
@@ -28,7 +27,7 @@ func TestTheVitalsAndTheBleedingDiceLeaveOneFactPerDecisionThatReplaysToTheStore
 		giveTheOgreABar,
 		func() error { _, err := store.CorrectEntry(ctx, sessionID, "b", 12, 5); return err },
 		func() error { _, err := store.DeltaVitals(ctx, sessionID, "b", live.PtrInt64(-2), nil, 0); return err },
-		func() error { _, err := store.CorrectEntry(ctx, sessionID, "a", 17, 9); return err },
+		func() error { _, err := store.CorrectEntry(ctx, sessionID, "a", 17, -1); return err },
 		func() error {
 			_, err := store.DeltaCharacterVitals(ctx, sessionID, 1, live.PtrInt64(-1), nil, 0)
 			return err

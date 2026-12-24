@@ -3,6 +3,7 @@ package session
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"testing"
 	"time"
@@ -18,30 +19,6 @@ import (
 
 func TestMain(m *testing.M) { os.Exit(testdb.Run(m)) }
 
-// nestingEffects é a ficha que, ao ser gravada pelo giro da vez, abre OUTRO gesto com o contexto que recebeu.
-// É o gesto que chama o gesto — a forma que a ALE-374 veio proteger.
-type nestingEffects struct {
-	turnEffectsDouble
-	gestureTx journal.GestureTx
-	// nested conta quantas vezes o segundo gesto foi aberto, para o caso não passar verde sobre um caminho que
-	// nunca rodou.
-	nested int
-}
-
-func (n *nestingEffects) OpenSheets() live.GestureSheets { return n }
-
-// Record ESCREVE por dentro de um gesto novo. Com a rede armada,
-// o `Do` reconhece o gesto que o contexto carrega e reusa a transação; sem
-// ela, este `Do` pede a segunda conexão do pool e espera a primeira — que
-// espera este retorno. Quem desempata é o `busy_timeout`.
-func (n *nestingEffects) Record(ctx context.Context) error {
-	n.nested++
-	return n.gestureTx.Do(ctx, "o gesto de dentro", func(ctx context.Context) error {
-		_, err := n.gestureTx.Conn(ctx).ExecContext(ctx, `UPDATE users SET updatedAt = 'gravado por dentro'`)
-		return err
-	})
-}
-
 // UM GESTO QUE CHAMA OUTRO GESTO TERMINA, EM VEZ DE ESPERAR O `busy_timeout`.
 //
 // A rede é o gesto viajar no contexto (`journal.GestureTx`): o `Do` aninhado
@@ -56,33 +33,34 @@ func (n *nestingEffects) Record(ctx context.Context) error {
 // de transação não tem como imitar essa espera, que é justamente o sintoma que
 // alguém vai ver na mesa.
 func TestANestedGestureReusesTheOpenTransaction(t *testing.T) {
-	database, queries, sessionID := benchWithASession(t)
+	_, database, _, sessionID, _ := journaledStore(t)
 	gestureTx := journal.NewGestureTx(database)
-	snapshots := NewSnapshots(gestureTx)
-	effects := &nestingEffects{gestureTx: gestureTx}
-
-	stored := live.EmptyRuntimeState()
-	stored.Initiative = []live.InitiativeEntry{
-		{ID: "a", Label: "Arcanista", Type: "character", CharacterID: live.PtrInt64(14)},
-		{ID: "b", Label: "Goblin", Type: "npc"},
-	}
-	sceneOpenedIn(stored, live.SceneAction)
-	storeSessionAsIs(t, database, queries, sessionID, stored)
-
-	store := NewStore(snapshots, gestureTx, func() string { return "id" }, effects, &events.Bus{})
+	kaelHasAShieldForOneTurn(t, gestureTx)
+	// Quem olha a ficha ESCREVE por dentro de um gesto novo, com o contexto do giro da vez. Com a rede armada, o `Do`
+	// reconhece o gesto que o contexto carrega e reusa a transação; sem ela, ele pede a segunda conexão do pool e
+	// espera a primeira, que espera este retorno.
+	nested := 0
+	var nestedErr error
+	store := NewStore(NewSnapshots(gestureTx), gestureTx, alwaysID("id"), benchCatalogs, func(ctx context.Context, _ int64) {
+		nested++
+		nestedErr = gestureTx.Do(ctx, "o gesto de dentro", func(ctx context.Context) error {
+			_, err := gestureTx.Conn(ctx).ExecContext(ctx, `UPDATE users SET updatedAt = 'gravado por dentro'`)
+			return err
+		})
+	}, &events.Bus{})
 
 	started := time.Now()
 	_, err := store.NextTurn(t.Context(), sessionID)
 	elapsed := time.Since(started)
 
-	if err != nil {
+	if err = errors.Join(err, nestedErr); err != nil {
 		t.Fatalf("o gesto aninhado não terminou depois de %s: %v\n"+
 			"a espera é a marca do impasse: o contexto que desce do gesto tem de levá-lo, "+
 			"para o `Do` de dentro REUSAR a transação aberta (`journal.GestureTx`)", elapsed, err)
 	}
-	// O CONTROLE: sem esta contagem, um caminho que nunca chamasse a porta
+	// O CONTROLE: sem esta contagem, um caminho que nunca avisasse a ficha
 	// passaria verde sem ter aninhado nada.
-	if effects.nested == 0 {
+	if nested == 0 {
 		t.Fatal("o controle falhou: a ficha nunca foi escrita, então nada aninhou")
 	}
 	if elapsed > time.Second {

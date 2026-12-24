@@ -63,7 +63,7 @@ func (st *Store) ToggleCondition(
 // DueRollsOf são os dados que se rolam na vez da linha (`live.DueRolls`), com as condições de onde elas moram: as
 // do PC na ficha, as do NPC na linha.
 func (st *Store) DueRollsOf(ctx context.Context, entry live.InitiativeEntry) ([]live.DueRoll, error) {
-	conditions, err := conditionsOfEntry(ctx, readsConditions(st.sheets), entry)
+	conditions, err := st.conditionsOfEntry(ctx, entry)
 	if err != nil {
 		return nil, err
 	}
@@ -81,18 +81,13 @@ func DueRollsWith(entry live.InitiativeEntry, conditions []string) []live.DueRol
 	return live.DueRolls(entry, fromConditions)
 }
 
-// readsConditions é quem lê as condições de uma ficha: a porta, fora de gesto, ou as fichas do gesto aberto.
-type readsConditions interface {
-	ConditionsOf(ctx context.Context, charID int64) ([]string, error)
-}
-
 // conditionsOfEntry são as condições de uma linha da fila, de onde elas moram: as do PC na ficha, as do NPC na
 // linha.
-func conditionsOfEntry(ctx context.Context, effects readsConditions, entry live.InitiativeEntry) ([]string, error) {
+func (st *Store) conditionsOfEntry(ctx context.Context, entry live.InitiativeEntry) ([]string, error) {
 	if entry.CharacterID == nil {
 		return entry.Conditions, nil
 	}
-	conditions, err := effects.ConditionsOf(ctx, *entry.CharacterID)
+	conditions, err := st.conditionsOf(ctx, *entry.CharacterID)
 	if err != nil {
 		return nil, fmt.Errorf("ler as condições de %s: %w", entry.Label, err)
 	}

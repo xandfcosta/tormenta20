@@ -25,11 +25,3 @@ import (
 func (st *Store) State(ctx context.Context, sessionID int64) (*live.SessionRuntimeState, error) {
 	return st.snapshots.Read(ctx, sessionID)
 }
-
-// SessionDeleted esquece a numeração de uma sessão que deixou de existir. É a única memória que
-// sobrou: a `seq` dos quadros do hub, que não mora no retrato.
-func (st *Store) SessionDeleted(sessionID int64) {
-	st.Mu.Lock()
-	defer st.Mu.Unlock()
-	delete(st.seqs, sessionID)
-}

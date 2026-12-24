@@ -1,12 +1,10 @@
 package sheet
 
 import (
-	"context"
 	"fmt"
 	"slices"
 
 	"t20engine/domain/engine"
-	"t20engine/infra/db/sqlcgen"
 )
 
 // O FUNIL: todo PV e todo PM que mudam de valor passam por aqui.
@@ -47,59 +45,10 @@ type Pools struct {
 // o máximo que ela devolver é IGNORADO — quem manda no máximo é o catálogo.
 type PoolRule func(Pools) (Pools, error)
 
-// ApplyToPools deriva os poços, deixa a regra do gesto decidir o atual, e grava.
-//
-// Devolve o poço como ficou, porque quase todo chamador o usa: a cena
-// redesenha a barra, a poção responde quanto curou.
-//
-// Ela carrega a ficha inteira, refeita da linha do tempo, porque o máximo
-// depende do agregado — classes, raça, poderes e os atributos já somados pelos
-// itens. Não há atalho a partir da linha crua: era justamente esse atalho que
-// produzia a segunda verdade.
-func ApplyToPools(
-	ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs,
-	c sqlcgen.Character, rule PoolRule,
-) (Pools, error) {
-	dto, err := LoadRebuilt(ctx, q, cat, c.ID)
-	if err != nil {
-		return Pools{}, fmt.Errorf("carregar a ficha %d para mexer nos poços: %w", c.ID, err)
-	}
-	return ApplyToLoadedPools(ctx, q, &dto, rule)
-}
-
-// ApplyToLoadedPools é o MESMO funil para quem já carregou o agregado, e ele
-// remenda o DTO junto.
-//
-// A porta existe porque o gesto de conjurar chega com a ficha inteira em mãos —
-// ele precisou dela para saber o custo — e recarregá-la para gravar seria a
-// terceira leitura da mesma ficha no mesmo pedido. As duas portas gravam pelo
-// mesmo `savePools`, que é o que o guarda `TestEveryVitalWriteGoesThroughTheFunnel`
-// prende: o que não pode haver é uma SEGUNDA escrita, não uma segunda entrada.
-func ApplyToLoadedPools(
-	ctx context.Context, q *sqlcgen.Queries, dto *CharacterDTO, rule PoolRule,
-) (Pools, error) {
-	var after Pools
-	// A regra roda AQUI, e não pelo `Decision.ApplyToPools`: a regra antiga ainda grava no meio (a poça de PV que
-	// paga o dano é um fato gravado antes do PV), e passá-la pelo funil da decisão poria, no grafo de chamadas, a
-	// gravação dentro de toda decisão de comando, que decide fora da transação.
-	err := decideAndRecord(ctx, q, dto.ID, func(d *Decision) (err error) {
-		before, err := d.poolsOf(dto)
-		if err != nil {
-			return err
-		}
-		ruled, err := rule(before)
-		if err != nil {
-			after = before
-			return err
-		}
-		after, err = d.settlePools(dto, before, ruled)
-		return err
-	})
-	return after, err
-}
-
 // ApplyToPools é o funil sobre a decisão do comando: deriva os poços do agregado `dto`, deixa a regra do gesto
-// decidir o atual e decide o dano e as condições que ele pede, sem gravar. O `dto` segue o que ficou.
+// decidir o atual e decide o dano e as condições que ele pede, sem gravar. O `dto` segue o que ficou, e o poço volta
+// porque quase todo chamador o usa. O máximo depende do agregado inteiro — classes, raça, poderes e os atributos já
+// somados pelos itens —, e por isso o funil o pede em vez da linha crua.
 //
 //	pools, err := decision.ApplyToPools(&dto, func(p sheet.Pools) (sheet.Pools, error) { p.HpCurrent -= 3; return p, nil })
 func (d *Decision) ApplyToPools(dto *CharacterDTO, rule PoolRule) (Pools, error) {
@@ -112,6 +61,16 @@ func (d *Decision) ApplyToPools(dto *CharacterDTO, rule PoolRule) (Pools, error)
 		return before, err
 	}
 	return d.settlePools(dto, before, after)
+}
+
+// SetHitPoints crava o PV num TOTAL: é uma afirmação sobre o número, e não uma pancada, e por isso não drena os PV
+// temporários. Quem bate ou cura passa pelo `ShiftVitals`.
+func (d *Decision) SetHitPoints(dto *CharacterDTO, current int64) error {
+	_, err := d.ApplyToPools(dto, func(pools Pools) (Pools, error) {
+		pools.HpCurrent = current
+		return pools, nil
+	})
+	return err
 }
 
 // poolsOf são os poços como estão antes da regra do gesto.

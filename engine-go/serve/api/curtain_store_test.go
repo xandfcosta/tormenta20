@@ -33,16 +33,9 @@ func TestTheCurtainComesBackFromTheDatabase(t *testing.T) {
 	}
 }
 
-// Fechar a cortina avança a versão, porque `Version` significa "o tabuleiro
-// mudou" e toda mutação aceita a sobe. Quem lê esse número são o descarte de
-// quadro atrasado do hub (ALE-238 #1) e o `commitMove`, que recusa confirmar um
-// movimento proposto sobre um tabuleiro que mudou desde então.
-//
-// O que este teste NÃO prova, e eu escrevi errado antes de medir: que sem o bump
-// a mesa não veria a cortina. O `EmitOrdered` descarta com `Seq < lastSeq` —
-// estritamente menor —, então versão repetida passa. Tirei o bump, subi o
-// servidor e o e2e de dois clientes seguiu verde. O guarda continua valendo pelo
-// primeiro motivo; a consequência dramática é que era invenção minha.
+// Fechar a cortina avança a versão, porque `Version` significa "o tabuleiro mudou" e toda mutação aceita a sobe. Quem lê
+// esse número é o `commitMove`, que recusa confirmar um movimento proposto sobre um tabuleiro que mudou desde então. A
+// cortina CHEGA à mesa sem o bump: o aviso só acorda, e quem acorda relê.
 func TestClosingTheCurtainAdvancesTheBoardVersion(t *testing.T) {
 	s := newTestServer(t)
 	ctx := context.Background()

@@ -42,11 +42,11 @@ type Seeder struct {
 	// gerador não monta uma requisição falsa para chamar a criação: ele é o
 	// segundo chamador que a porta da forja nomeava antes de haver camada.
 	births character.Births
-	// plays é o mesmo caso de uso que a Mochila da ficha usa para beber uma
-	// poção — o segundo chamador de novo, e pela mesma razão do `births`.
-	plays character.Plays
 	// commands são os comandos da ficha que a Mochila usa: o gerador pede como o dono da ficha.
-	commands  character.Commands
+	commands character.Commands
+	// cast são os gestos que só o gerador faz no elenco: cravar o PV e encantar sem mestre.
+	cast      character.SeedCommands
+	boot      character.Boot
 	campaigns campaign.Commands
 	sheet     sheetRules
 	gestureTx journal.GestureTx
@@ -54,8 +54,9 @@ type Seeder struct {
 
 func (s *Server) Seeder() Seeder {
 	return Seeder{
-		accounts: s.accountCommands(), births: s.characterBirths(), plays: s.characterPlays(),
-		commands: s.characterCommands(), campaigns: s.campaignCommands(), sheet: s.sheetRules(), gestureTx: s.gestureTx,
+		accounts: s.accountCommands(), births: s.characterBirths(), commands: s.characterCommands(),
+		cast: character.NewSeedCommands(s.characterCommands()), boot: s.characterBoot(),
+		campaigns: s.campaignCommands(), sheet: s.sheetRules(), gestureTx: s.gestureTx,
 	}
 }
 
@@ -135,22 +136,22 @@ func (sd Seeder) LearnSpell(ctx context.Context, id int64, catalog string, prepa
 // SetHp deixa a barra danificada, para o elenco de teste ter ficha machucada. O gesto é do dono da ficha, como
 // na produção: o fato do dano diz quem o fez.
 func (sd Seeder) SetHp(ctx context.Context, id, current int64) error {
-	row, err := sd.gestureTx.Queries(ctx).GetCharacter(ctx, id)
+	owner, err := sd.ownerOf(ctx, id)
 	if err != nil {
 		return err
 	}
-	return sd.plays.SetHpTo(journal.WithActor(ctx, row.Ownerid), row, current)
+	return sd.cast.SetHpTo(journal.WithActor(ctx, owner.ID), owner, id, current)
 }
 
-// EnchantItem encanta um item do elenco pela porta do gerador (`Plays.EnchantForTheCast`): a recusa do livro
+// EnchantItem encanta um item do elenco pela porta do gerador (`character.SeedCommands.EnchantItem`): a recusa do livro
 // (arma, teto de peso, pré-requisito) vale para a seed também, e a do mestre não, porque a ficha do elenco é
 // solta e não tem mestre.
 func (sd Seeder) EnchantItem(ctx context.Context, itemID int64, enchants []string, choices map[string]string) error {
-	characterID, _, err := sd.itemSheet(ctx, itemID)
+	characterID, owner, err := sd.itemSheet(ctx, itemID)
 	if err != nil {
 		return err
 	}
-	return sd.plays.EnchantForTheCast(ctx, characterID, itemID, enchants, choices)
+	return sd.cast.EnchantItem(ctx, owner, characterID, itemID, enchants, choices)
 }
 
 // ToggleItemMadeByOwner marca a arma "feita por mim" (p69), pelo comando da folha do item.
@@ -234,7 +235,7 @@ func (sd Seeder) SaveItemOverlays(ctx context.Context, itemID int64, improvement
 // RecordMissingGeneses grava a gênese de toda ficha, campanha e sessão sem linha do tempo, pelo caso de uso do
 // boot.
 func (sd Seeder) RecordMissingGeneses(ctx context.Context) error {
-	if err := sd.plays.RecordMissingGeneses(ctx); err != nil {
+	if err := sd.boot.RecordMissingGeneses(ctx); err != nil {
 		return err
 	}
 	if err := sd.campaigns.RecordMissingGeneses(ctx); err != nil {

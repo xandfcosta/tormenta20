@@ -4,7 +4,10 @@ import (
 	"context"
 	"testing"
 
+	"t20engine/app/session"
 	"t20engine/domain/engine"
+	"t20engine/domain/live"
+	"t20engine/infra/events"
 )
 
 // "Você ganha uma ação de movimento extra no seu primeiro turno de cada combate"
@@ -13,13 +16,37 @@ func movementsOnTurn(t *testing.T, f sceneFixture) int {
 	t.Helper()
 	paid := 0
 	for {
-		if _, err := f.s.sessions.SpendAction(t.Context(), f.sessionID, engine.ActionMovement); err != nil {
+		if err := spendsOnTheTurn(t, f, engine.ActionMovement); err != nil {
 			return paid
 		}
 		if paid++; paid > 5 {
 			t.Fatal("o turno pagou movimento sem parar")
 		}
 	}
+}
+
+// spendsOnTheTurn gasta uma ação de quem está na vez. A do personagem sai pela porta que todo gesto da ficha usa; o NPC
+// não tem gesto que só gaste a ação, e a dele sai pela conta que todos os gestos compartilham.
+func spendsOnTheTurn(t *testing.T, f sceneFixture, cost engine.ActionCost) error {
+	t.Helper()
+	ctx, store := t.Context(), f.s.sessions
+	onTurn := stateOf(t, store, f.sessionID).EntryOnTurn()
+	if onTurn == nil {
+		t.Fatalf("a bancada pede alguém na vez para gastar %v, e não há", cost)
+	}
+	if onTurn.CharacterID == nil {
+		_, err := store.DecideWith(ctx, f.sessionID, events.TurnAdvanced{SessionID: f.sessionID},
+			func(s *live.SessionRuntimeState) ([]live.SessionFact, session.Beside, error) {
+				spent, err := session.TurnSpending(s, cost)
+				return spent, nil, err
+			})
+		return err
+	}
+	record, err := store.SettleOnTheTables(ctx, *onTurn.CharacterID, &engine.TurnCharge{Action: cost}, nil)
+	if err != nil {
+		return err
+	}
+	return f.s.gestureTx.Do(ctx, "gastar a ação da vez", record)
 }
 
 // passToTheCharacter gira a vez até chegar no personagem da bancada.

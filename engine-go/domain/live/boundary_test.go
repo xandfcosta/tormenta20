@@ -15,12 +15,11 @@ import (
 // regime É domínio — ele pode falar com a persistência e com a plataforma — mas
 // o que ele NÃO pode é conhecer os outros contextos.
 //
-// O caso concreto que este guarda protege já aconteceu durante a própria
-// extração: o `session.Store` chamava `applyCharacterVitals`, que usa as regras
-// de dano da FICHA. A resposta certa foi declarar a porta `live.SheetPort` e
-// receber quem a cumpre por parâmetro — e não importar a ficha daqui. Sem este
-// guarda, o próximo a precisar de algo da ficha acrescenta o import, compila, e
-// a porta vira enfeite.
+// O caso concreto que este guarda protege é a pancada: o PV mora na ficha, e a
+// regra de dano dela não é daqui. Quem junta as duas é o caso de uso
+// (`app/session`), que decide na ficha aberta (`character.OpenSheets`) e na sessão,
+// e entrega ao regime só o que ele guarda. Sem este guarda, o próximo a precisar
+// de algo da ficha acrescenta o import, compila, e as duas regras se misturam.
 //
 // `api` não está na lista de propósito, e é o teste mais importante: `api` monta
 // as rotas e importa o regime, então o regime importá-lo de volta seria ciclo —
@@ -38,8 +37,8 @@ var permitidos = map[string]bool{
 	// O VOCABULÁRIO DA MESA é shared kernel, e não um contexto.
 	//
 	// Ele entra nesta lista sabendo do aviso que está escrito acima — que
-	// acrescentar import aqui transforma a porta em enfeite —, e a diferença
-	// está no que ele PODE conter. Uma porta não resolve este caso: um
+	// acrescentar import aqui mistura as regras —, e a diferença
+	// está no que ele PODE conter. Entregar o número pronto não resolve este caso: um
 	// barramento TIPADO exige que os dois lados falem do mesmo tipo, e
 	// interface declarada aqui só casaria com um tipo daqui, o que devolveria
 	// um vocabulário por contexto e o problema inteiro.

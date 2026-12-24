@@ -162,9 +162,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.getActiveEffectStmt, err = db.PrepareContext(ctx, getActiveEffect); err != nil {
 		return nil, fmt.Errorf("error preparing query GetActiveEffect: %w", err)
 	}
-	if q.getActiveEffectMetaStmt, err = db.PrepareContext(ctx, getActiveEffectMeta); err != nil {
-		return nil, fmt.Errorf("error preparing query GetActiveEffectMeta: %w", err)
-	}
 	if q.getCampaignStmt, err = db.PrepareContext(ctx, getCampaign); err != nil {
 		return nil, fmt.Errorf("error preparing query GetCampaign: %w", err)
 	}
@@ -236,9 +233,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.insertCampaignRuleStmt, err = db.PrepareContext(ctx, insertCampaignRule); err != nil {
 		return nil, fmt.Errorf("error preparing query InsertCampaignRule: %w", err)
-	}
-	if q.isCampaignGmForCharacterStmt, err = db.PrepareContext(ctx, isCampaignGmForCharacter); err != nil {
-		return nil, fmt.Errorf("error preparing query IsCampaignGmForCharacter: %w", err)
 	}
 	if q.isCampaignMemberStmt, err = db.PrepareContext(ctx, isCampaignMember); err != nil {
 		return nil, fmt.Errorf("error preparing query IsCampaignMember: %w", err)
@@ -745,11 +739,6 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing getActiveEffectStmt: %w", cerr)
 		}
 	}
-	if q.getActiveEffectMetaStmt != nil {
-		if cerr := q.getActiveEffectMetaStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing getActiveEffectMetaStmt: %w", cerr)
-		}
-	}
 	if q.getCampaignStmt != nil {
 		if cerr := q.getCampaignStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing getCampaignStmt: %w", cerr)
@@ -868,11 +857,6 @@ func (q *Queries) Close() error {
 	if q.insertCampaignRuleStmt != nil {
 		if cerr := q.insertCampaignRuleStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing insertCampaignRuleStmt: %w", cerr)
-		}
-	}
-	if q.isCampaignGmForCharacterStmt != nil {
-		if cerr := q.isCampaignGmForCharacterStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing isCampaignGmForCharacterStmt: %w", cerr)
 		}
 	}
 	if q.isCampaignMemberStmt != nil {
@@ -1410,7 +1394,6 @@ type Queries struct {
 	flipCampaignRuleStmt                  *sql.Stmt
 	getAccountInviteStmt                  *sql.Stmt
 	getActiveEffectStmt                   *sql.Stmt
-	getActiveEffectMetaStmt               *sql.Stmt
 	getCampaignStmt                       *sql.Stmt
 	getCampaignByTokenStmt                *sql.Stmt
 	getCampaignCreatureStmt               *sql.Stmt
@@ -1435,7 +1418,6 @@ type Queries struct {
 	improvementChoicesOfItemStmt          *sql.Stmt
 	insertCampaignImprovementStmt         *sql.Stmt
 	insertCampaignRuleStmt                *sql.Stmt
-	isCampaignGmForCharacterStmt          *sql.Stmt
 	isCampaignMemberStmt                  *sql.Stmt
 	isCharacterMemberStmt                 *sql.Stmt
 	itemChoicesOfCharacterStmt            *sql.Stmt
@@ -1578,7 +1560,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		flipCampaignRuleStmt:                  q.flipCampaignRuleStmt,
 		getAccountInviteStmt:                  q.getAccountInviteStmt,
 		getActiveEffectStmt:                   q.getActiveEffectStmt,
-		getActiveEffectMetaStmt:               q.getActiveEffectMetaStmt,
 		getCampaignStmt:                       q.getCampaignStmt,
 		getCampaignByTokenStmt:                q.getCampaignByTokenStmt,
 		getCampaignCreatureStmt:               q.getCampaignCreatureStmt,
@@ -1603,7 +1584,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		improvementChoicesOfItemStmt:          q.improvementChoicesOfItemStmt,
 		insertCampaignImprovementStmt:         q.insertCampaignImprovementStmt,
 		insertCampaignRuleStmt:                q.insertCampaignRuleStmt,
-		isCampaignGmForCharacterStmt:          q.isCampaignGmForCharacterStmt,
 		isCampaignMemberStmt:                  q.isCampaignMemberStmt,
 		isCharacterMemberStmt:                 q.isCharacterMemberStmt,
 		itemChoicesOfCharacterStmt:            q.itemChoicesOfCharacterStmt,

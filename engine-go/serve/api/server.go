@@ -59,7 +59,6 @@ type Server struct {
 	sessions  *session.Store         // a fila e a cena de cada sessão, em memória
 	boards    *boards.Store          // os tabuleiros táticos vivos por sessão
 	presence  *live.PresenceRegistry // quem está online em cada sala
-	sse       *live.SSEHub           // os leitores SSE por sessão e papel
 	// bus é o barramento: o que acontece numa mesa vira notícia tipada, e quem
 	// desenha cena escuta.
 	bus  *events.Bus
@@ -93,16 +92,16 @@ type Server struct {
 // LIMPEZA e não do defeito. Trabalho novo em goroutine traz o contador de volta.
 
 // RecordPendingMigrations grava as fichas que uma migração de dados marcou. Ver
-// `character.RecordPendingMigrations`.
+// `character.Boot.RecordPendingMigrations`.
 func (s *Server) RecordPendingMigrations(ctx context.Context) error {
-	return s.characterPlays().RecordPendingMigrations(ctx)
+	return s.characterBoot().RecordPendingMigrations(ctx)
 }
 
 // RecordMissingGeneses grava a gênese das fichas, das campanhas, das sessões e dos tabuleiros de antes do
-// diário. Ver `character.RecordMissingGeneses`, `campaign.Commands.RecordMissingGeneses`, `session.Boot` e
+// diário. Ver `character.Boot`, `campaign.Commands.RecordMissingGeneses`, `session.Boot` e
 // `boards.Boot`.
 func (s *Server) RecordMissingGeneses(ctx context.Context) error {
-	if err := s.characterPlays().RecordMissingGeneses(ctx); err != nil {
+	if err := s.characterBoot().RecordMissingGeneses(ctx); err != nil {
 		return err
 	}
 	if err := s.campaignCommands().RecordMissingGeneses(ctx); err != nil {
@@ -114,9 +113,9 @@ func (s *Server) RecordMissingGeneses(ctx context.Context) error {
 	return boards.NewBoot(s.gestureTx).RecordMissingGeneses(ctx)
 }
 
-// SyncLevelChoices situa as escolhas por nível de toda ficha. Ver `character.SyncAllLevelChoices`.
+// SyncLevelChoices situa as escolhas por nível de toda ficha. Ver `character.Boot.SyncAllLevelChoices`.
 func (s *Server) SyncLevelChoices(ctx context.Context) error {
-	return s.characterPlays().SyncAllLevelChoices(ctx)
+	return s.characterBoot().SyncAllLevelChoices(ctx)
 }
 
 // CloseLiveStreams encerra os fluxos ao vivo, o da mesa e o da ficha solta, e é o que deixa o
@@ -134,35 +133,21 @@ func (s *Server) CloseLiveStreams() {
 	}
 }
 
-// characterChanged avisa as mesas AO VIVO e a ficha solta aberta que uma ficha mudou.
+// characterChanged avisa quem tem a ficha na tela que ela mudou: a Mesa de quem a tem aberta ou na fila, e a ficha
+// solta.
 //
-// Sem ele, o mestre aplica "Caído" pela ficha do combatente e a tela do jogador
-// não fica sabendo — e o motor deriva Defesa e perícias da condição, então os
-// dois passam a ver números diferentes do mesmo personagem sem nada dizer que
+// Sem ele, o mestre aplica "Caído" pela ficha do combatente e a tela do jogador não fica sabendo — e o motor deriva
+// Defesa e perícias da condição, então os dois passam a ver números diferentes do mesmo personagem sem nada dizer que
 // discordam.
-//
-// A busca é por sessão VIVA e só as que têm o personagem na fila: avisar mesa
-// que não o tem mandaria todo cliente da casa refazer busca a cada ficha salva.
 func (sr sheetRules) characterChanged(ctx context.Context, characterID int64) {
-	// O AVISO PARA AS CENAS DO SERVIDOR é por PERSONAGEM e não por sessão: quem
-	// escuta é o stream da Mesa de quem tem essa ficha aberta, e a busca por
-	// sessão viva abaixo responde outra pergunta — a do hub SSE, que fala com a
-	// sala inteira.
+	// O aviso é por PERSONAGEM, e não por sessão: cada fluxo assina as fichas que ele desenha.
 	//
 	// O aviso sai DEPOIS DO COMMIT: o comando da ficha e o da Mesa avisam de dentro do gesto, e quem acorda relê
 	// o banco por outra conexão, que antes do commit ainda vê a ficha velha.
 	journal.AfterCommit(ctx, func() {
 		sr.bus.Publish(events.CharacterChanged{CharacterID: characterID})
-		for _, sessionID := range sr.sessions.LiveSessionsWithCharacter(ctx, characterID) {
-			sr.sse.Emit(sessionID, "", "character-changed", characterChangedNotice{CharacterID: characterID})
-		}
 		sr.remeasurePieces(ctx, characterID)
 	})
-}
-
-// characterChangedNotice é o aviso `character-changed` que vai pelo SSE da sala.
-type characterChangedNotice struct {
-	CharacterID int64 `json:"characterId"`
 }
 
 // remeasurePieces mede a ficha de novo para as peças dela nos tabuleiros abertos: o interruptor
@@ -170,8 +155,7 @@ type characterChangedNotice struct {
 // meio da cena (ALE-654). A ficha só é computada quando há peça dela em algum tabuleiro.
 //
 // QUEM RESPONDE ONDE HÁ PEÇA É O STORE DOS TABULEIROS, que guarda as peças. Pela Mesa este método roda
-// no aviso de depois do commit, e ali a trava da sessão já está SOLTA: o `lockedGesture` a solta antes de
-// a transação fechar. Quem mudar essa ordem faz o aviso pedir de novo a trava que o gesto segura.
+// no aviso de depois do commit, e o que ele grava abre um gesto novo.
 //
 // Falha em LOG, e não no gesto: a ficha já foi gravada, e recusar o interruptor porque o mapa não
 // acompanhou desfaria uma coisa certa por causa de outra.
@@ -240,21 +224,16 @@ func newServer(
 	// UM barramento para os dois stores e para o servidor: um por store faria
 	// quem escuta juntar as peças de novo.
 	bus := &events.Bus{}
-	// O `srv` é declarado antes do literal porque a porta dos vitais precisa
+	// O `srv` é declarado antes do literal porque a sessão precisa
 	// PERGUNTAR o motor a ele, e não recebê-lo por cópia: o `primeCatalogs` troca
 	// o campo depois daqui.
 	var srv *Server
-	// UM adaptador para as DUAS portas da ficha: a fonte é a mesma tabela e a
-	// mesma conexão, e o que as separa é o motivo de mudar, não o número de
-	// structs.
 	engineOfNow := func() *engine.Catalogs { return srv.catalogs }
 	// A TRANSAÇÃO DO COMANDO, uma para o servidor inteiro: todo caso de uso que grava a recebe.
 	gestureTx := journal.NewPreparedGestureTx(pools, writes, reads)
 	// A FICHA GRAVADA PELA MESA AVISA pelo mesmo `characterChanged` das outras portas da ficha: depois do commit, e
 	// medindo as peças dela de novo — a vez que passa e derruba o voo sustentado que ninguém pagou muda a peça.
-	fromSheet := sheetVitals{gestureTx: gestureTx, catalogs: engineOfNow, touched: func(ctx context.Context, characterID int64) {
-		srv.sheetRules().characterChanged(ctx, characterID)
-	}}
+	sheetChanged := func(ctx context.Context, characterID int64) { srv.sheetRules().characterChanged(ctx, characterID) }
 	srv = &Server{
 		liveStreamsClosing: make(chan struct{}),
 		revision:           buildRevision(),
@@ -264,11 +243,10 @@ func newServer(
 		// Lido UMA vez, no boot: o dígito do endereço vem do `os.Stat`, e
 		// refazê-lo por requisição seria ir ao disco para responder um cabeçalho.
 		book:     openServedBook(cfg),
-		sessions: session.NewStore(session.NewSnapshots(gestureTx), gestureTx, live.NewUUID, fromSheet, bus),
+		sessions: session.NewStore(session.NewSnapshots(gestureTx), gestureTx, live.NewUUID, engineOfNow, sheetChanged, bus),
 		boards:   boards.NewStore(gestureTx, boards.NewSnapshots(gestureTx), live.NewUUID, bus),
 		bus:      bus,
 		presence: live.NewPresenceRegistry(),
-		sse:      live.NewSSEHub(),
 		// ANTES da cena e ANTES do ciclo, porque os dois a recebem: é o que faz
 		// o fim de uma sessão alcançar a lente e a aba escolhida.
 		tableMemory: table.NewEphemeralTableState(bus),
@@ -342,12 +320,12 @@ func (s *Server) characterBirths() character.Births {
 	return character.NewBirths(s.gestureTx, s.catalogs)
 }
 
-// characterPlays são os gestos da ficha em jogo, montados com o mesmo trio.
-func (s *Server) characterPlays() character.Plays {
-	return character.NewPlays(s.gestureTx, s.catalogs)
+// characterBoot é o passo de subida das fichas.
+func (s *Server) characterBoot() character.Boot {
+	return character.NewBoot(s.gestureTx, s.catalogs)
 }
 
-// characterCommands são os comandos da ficha que já são o caso de uso inteiro (ADR 0017). Cada um avisa a mudança
+// characterCommands são os comandos da ficha, cada um o caso de uso inteiro (ADR 0017). Cada um avisa a mudança
 // pelo mesmo `characterChanged` das outras portas da ficha.
 func (s *Server) characterCommands() character.Commands {
 	return character.NewCommands(s.gestureTx, s.catalogs, s.sheetRules().characterChanged, s.sessions, s.rollDie)

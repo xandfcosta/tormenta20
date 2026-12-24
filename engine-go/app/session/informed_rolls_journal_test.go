@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"t20engine/domain/live"
-	"t20engine/infra/events"
 	"t20engine/infra/journal"
 )
 
@@ -14,9 +13,8 @@ import (
 // vez dele, e por isso não paga a ação padrão.
 func TestTheInformedRollsLeaveOneFactPerKindThatReplaysToTheStoredSession(t *testing.T) {
 	_, database, _, sessionID, ownerID := journaledStore(t)
-	sheet := &turnSheetDouble{}
 	gestureTx := journal.NewGestureTx(database)
-	store := NewStore(NewSnapshots(gestureTx), gestureTx, func() string { return "id" }, sheet, &events.Bus{})
+	store := storeOverSheets(NewSnapshots(gestureTx), gestureTx, alwaysID("id"))
 	ctx := journal.WithActor(t.Context(), ownerID)
 
 	steps := []func() error{

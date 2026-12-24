@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 // O MESTRE ABRE A CÓPIA DO JOGADOR na campanha dele, e pode editar (decisão do dono). O rascunho continua
@@ -84,7 +85,36 @@ func TestTheGMOpensTheCopysLiveStream(t *testing.T) {
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("o fluxo da cópia respondeu %d ao mestre", resp.StatusCode)
 	}
-	if frame := lerQuadro(t, bufio.NewReader(resp.Body)); frame == "" {
+	if frame := readsFrame(t, bufio.NewReader(resp.Body)); frame == "" {
 		t.Error("o fluxo da cópia não mandou a versão de agora ao mestre")
+	}
+}
+
+// readsFrame lê um quadro SSE (até a linha em branco) com prazo, para o teste
+// falhar em vez de pendurar quando o servidor não empurra.
+func readsFrame(t *testing.T, reader *bufio.Reader) string {
+	t.Helper()
+	ready := make(chan string, 1)
+	go func() {
+		var sb strings.Builder
+		for {
+			row, err := reader.ReadString('\n')
+			if err != nil {
+				ready <- sb.String()
+				return
+			}
+			sb.WriteString(row)
+			if row == "\n" {
+				ready <- sb.String()
+				return
+			}
+		}
+	}()
+	select {
+	case frame := <-ready:
+		return frame
+	case <-time.After(2 * time.Second):
+		t.Fatal("o servidor não empurrou quadro nenhum em 2s")
+		return ""
 	}
 }

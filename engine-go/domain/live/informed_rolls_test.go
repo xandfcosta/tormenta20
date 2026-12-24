@@ -65,14 +65,14 @@ func TestOffSceneTheTestAndTheSpellReachThePlayerAndTheBlastDoesNot(t *testing.T
 		}
 	}
 
-	inScene := RedactForPlayers(st)
+	inScene := redactForViewer(st, nil)
 	if inScene.LastSkillTest == nil || inScene.LastSpellCast == nil || inScene.LastBlast == nil {
 		t.Fatalf("em cena o jogador perdeu uma faixa: %+v", inScene.InformedRolls)
 	}
 
 	must(AppliedTo(st)(EndScene(st)))
 
-	outside := RedactForPlayers(st)
+	outside := redactForViewer(st, nil)
 	if outside.LastSkillTest == nil {
 		t.Error("fora de cena o jogador não vê o teste rolado")
 	}

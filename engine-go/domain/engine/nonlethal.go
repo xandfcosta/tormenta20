@@ -53,11 +53,17 @@ func VitalStateWith(hp, hpMax, nonLethal int64, bleeding bool) VitalState {
 // todas as outras: a mesma queda a 0 PV derruba os dois, e um deles está
 // morrendo enquanto o outro só apagou.
 //
+// Quem tem PV letal acima de 0 só deixa de sangrar com CURA (p236): o Sangrando que o mestre marcou em quem ainda está
+// de pé fica quando ele gasta mana ou leva outra pancada.
+//
 // @example DyingConditionChangeWith(12, 0, 12, 12) // +[inconsciente], sem sangrar
 func DyingConditionChangeWith(before, after, hpMax, nonLethal int64) (add, drop []string) {
 	add, drop = DyingConditionChange(before, after, hpMax)
 	if lethalHp(after, nonLethal) > 0 {
-		add, drop = semSangrar(add), comSangrar(drop)
+		add = semSangrar(add)
+		if after > before {
+			drop = comSangrar(drop)
+		}
 	}
 	return add, drop
 }

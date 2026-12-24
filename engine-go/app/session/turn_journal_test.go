@@ -1,62 +1,21 @@
 package session
 
 import (
-	"context"
-	"encoding/json"
 	"strings"
 	"testing"
 
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
-	"t20engine/infra/events"
 	"t20engine/infra/journal"
 )
-
-// turnSheetDouble é a ficha que o giro da vez lê: o Kael (personagem 1) entra sangrando, sustenta uma magia e
-// tem os Reflexos de Combate. Os métodos de vitais que o giro não chama ficam na interface embutida, e chamá-los
-// é pânico — o teste diria o que ele não esperava.
-type turnSheetDouble struct {
-	turnEffectsDouble
-}
-
-func (*turnSheetDouble) GainsFirstTurnMovement(context.Context, int64) (bool, error) {
-	return true, nil
-}
-
-func (*turnSheetDouble) ConditionsOf(context.Context, int64) ([]string, error) {
-	return []string{engine.ConditionBleeding}, nil
-}
-
-func (*turnSheetDouble) SustainedOf(context.Context, int64) ([]live.SustainedEffect, error) {
-	return []live.SustainedEffect{{CatalogID: "velocidade", Label: "Velocidade"}}, nil
-}
-
-func (*turnSheetDouble) PoolsOf(_ context.Context, ids []int64) (map[int64]live.VitalPool, error) {
-	pools := map[int64]live.VitalPool{}
-	for _, id := range ids {
-		pools[id] = live.VitalPool{HpMax: 30, HpCurrent: 20, MpMax: 10, MpCurrent: 6}
-	}
-	return pools, nil
-}
-
-func (d *turnSheetDouble) OpenSheets() live.GestureSheets { return d }
-
-func (d *turnSheetDouble) PoolOf(ctx context.Context, id int64) (live.VitalPool, error) {
-	pools, err := d.PoolsOf(ctx, []int64{id})
-	return pools[id], err
-}
-
-func (*turnSheetDouble) SpendMana(context.Context, int64, int) (json.RawMessage, error) {
-	return nil, nil
-}
 
 // OS GESTOS DA VEZ DEIXAM UM FATO POR DECISÃO (decisão do dono): passar a vez é o `turn-passed`, e cada passo
 // que lê a ficha e muda a sessão deixa o seu — o primeiro turno, o enjoado, a manutenção, o sangramento.
 func TestTheTurnGesturesLeaveOneFactPerDecisionThatReplaysToTheStoredSession(t *testing.T) {
 	_, database, _, sessionID, ownerID := journaledStore(t)
-	sheet := &turnSheetDouble{}
 	gestureTx := journal.NewGestureTx(database)
-	store := NewStore(NewSnapshots(gestureTx), gestureTx, func() string { return "id" }, sheet, &events.Bus{})
+	kaelIsDying(t, gestureTx)
+	store := storeOverSheets(NewSnapshots(gestureTx), gestureTx, alwaysID("id"))
 	ctx := journal.WithActor(t.Context(), ownerID)
 	if _, err := store.UpdateInitiativeEntry(ctx, sessionID, "b",
 		live.EntryPatch{Conditions: &[]string{engine.ConditionSickened}}); err != nil {
@@ -78,7 +37,7 @@ func TestTheTurnGesturesLeaveOneFactPerDecisionThatReplaysToTheStoredSession(t *
 	kinds := timelineReplaysToTheStoredSession(t, gestureTx, sessionID, ownerID)
 	want := strings.Join([]string{
 		"session-genesis", "entry-patched",
-		// O Kael entra: primeiro turno dele, a manutenção e o sangramento.
+		// O Kael entra: primeiro turno dele, a manutenção, que caído ele não paga, e o sangramento.
 		"turn-passed", "first-turn-begun", "upkeep-paid", "bleeding-check-opened",
 		// O Ogro entra enjoado: uma ação só.
 		"turn-passed", "one-action-turn-set",

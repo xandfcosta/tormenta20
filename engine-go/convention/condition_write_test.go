@@ -2,7 +2,7 @@ package convention
 
 import "testing"
 
-// TODA ESCRITA DE CONDIÇÃO PASSA PELO FUNIL: o `sheet.ChangeConditions` decide os fatos, e só a mudança de linha
+// TODA ESCRITA DE CONDIÇÃO PASSA PELO FUNIL: o `sheet.Decision.ChangeConditions` decide os fatos, e só a mudança de linha
 // deles grava a tabela.
 //
 // O que ele protege é o que uma condição DESFAZ ao entrar: a Inconsciente reverte a forma selvagem (p63), e a
@@ -17,7 +17,7 @@ func TestEveryConditionWriteGoesThroughTheFunnel(t *testing.T) {
 	measured, funnelBuilds := sweepForTheFactBuilders(t, conditionFacts, funnelFile, func(at, fact string) {
 		t.Errorf("%s monta um %s fora do funil.\n"+
 			"Decidir as condições por aqui pula o que uma delas desfaz ao entrar: a Inconsciente\n"+
-			"reverte a forma selvagem (p63). Use o `sheet.ChangeConditions`, que decide os fatos.",
+			"reverte a forma selvagem (p63). Use o `sheet.Decision.ChangeConditions`, que decide os fatos.",
 			at, fact)
 	})
 

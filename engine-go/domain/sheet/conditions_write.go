@@ -1,11 +1,9 @@
 package sheet
 
 import (
-	"context"
 	"slices"
 
 	"t20engine/domain/engine"
-	"t20engine/infra/db/sqlcgen"
 )
 
 // ChangeConditions põe e tira condições da ficha, e é o ÚNICO caminho de escrita delas (o
@@ -22,20 +20,11 @@ import (
 // A interface é PÔR e TIRAR, e não o conjunto inteiro: com uma linha por condição, cada uma é um INSERT ou
 // um DELETE, e quem chama não precisa ler a lista para regravá-la — a leitura solta, fora da transação, é
 // o que perdia um gesto quando dois chegavam juntos. Pôr a que já está e tirar a que não está não fazem
-// nada, e não viram fato. Uma condição nas duas listas termina posta, porque o tirar roda primeiro. Ela grava
-// os FATOS (`ConditionMarked`, `ConditionCleared`, `WildShapeReverted`) na transação do gesto de quem chama, e
-// as mudanças de linha deles é que escrevem nas tabelas.
+// nada, e não viram fato. Uma condição nas duas listas termina posta, porque o tirar roda primeiro. Ela decide
+// os FATOS (`ConditionMarked`, `ConditionCleared`, `WildShapeReverted`), sem gravar, e as mudanças de linha deles é
+// que escrevem nas tabelas.
 //
-// @example sheet.ChangeConditions(ctx, q, id, []string{"inconsciente", "sangrando"}, nil) // caiu
-func ChangeConditions(ctx context.Context, q *sqlcgen.Queries, characterID int64, mark, unmark []string) error {
-	if len(mark) == 0 && len(unmark) == 0 {
-		return nil
-	}
-	return decideAndRecord(ctx, q, characterID, func(d *Decision) error { return d.ChangeConditions(mark, unmark) })
-}
-
-// ChangeConditions é a mesma regra sobre a decisão do comando: decide os fatos de pôr e tirar, e a forma que a
-// Inconsciente reverte, sem gravar.
+//	err := d.ChangeConditions([]string{"inconsciente", "sangrando"}, nil) // caiu
 func (d *Decision) ChangeConditions(mark, unmark []string) error {
 	current, err := d.sheet.ActiveConditions()
 	if err != nil {

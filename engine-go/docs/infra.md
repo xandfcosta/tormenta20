@@ -211,14 +211,8 @@ fluxo de pé, e a reconexão traz a Mesa de agora. A ficha solta tem o dela
 versão nova da ficha. Ele passa pelo `requirePage`, que lê a sessão do COOKIE — sem token na
 query string. A queda do cliente vem do `r.Context()` cancelado, não de batida.
 
-> **O `SSEHub` (`domain/live`) só EMITE**: `SSEHub.Add` e o laço de leitura
-> (`live.StreamFrames`, com a batida `: ping` para atravessar intermediário que
-> fecha conexão ociosa) só rodam em teste.
-
-O `Emit` do hub **nunca bloqueia**: fila cheia descarta o quadro daquele
-leitor, que reconecta e busca o estado por HTTP. **Nenhum estado vive só no
-fio. Campo que outro arquivo precisa preencher para o recurso existir é recurso
-que nasce desligado**: o `go test ./...` não acusa, só o e2e de dois clientes.
+**Nenhum estado vive só no fio. Campo que outro arquivo precisa preencher para
+o recurso existir é recurso que nasce desligado**: o `go test ./...` não acusa, só o e2e de dois clientes.
 
 ## O barramento de eventos: o que acontece na mesa é TIPADO
 
@@ -230,8 +224,8 @@ são conta (`sheet → números`, com o oráculo como rede); o `engine/` fica fo
 - **Nomear o evento é obrigação de COMPILAÇÃO**: o `record` e o
   `DecideWith` da sessão recebem o evento por parâmetro. O gesto que só mexe no
   mapa publica sempre o `BoardChanged`.
-- **Publicar acontece FORA da trava**, senão quem acorda para ler espera o
-  escritor. Com `defer Unlock`, o corpo vira `…Locked` e um invólucro publica.
+- **Publicar acontece DEPOIS do commit** (`journal.Publish`), senão quem
+  acorda para ler espera o escritor, ou vê o estado velho.
 - **A fila cheia DESCARTA e CONTA** (`queueSize`, `Subscription.Dropped`):
   evento tipado não colapsa como um "mudou". O evento é a notícia; a verdade
   está no store.
@@ -270,9 +264,9 @@ são conta (`sheet → números`, com o oráculo como rede); o `engine/` fica fo
   faz o fluxo redesenhar de novo.
 - **Os pisos, por gateway**: o comando da Mesa publica `SessionChanged` (no
   `respondGm`), como o da ficha publica `CharacterChanged` (o próprio
-  comando, no `recordedOnSheet`); a porta da ficha
-  que a Mesa usa (`sheetVitals`) avisa a ficha gravada DEPOIS do commit
-  (`journal.AfterCommit`). Os atos próprios continuam; o piso é o que cobre
+  comando, no `recordedOnSheet`); as fichas que um
+  comando da Mesa muda avisam quando se gravam (`OpenSheets.Record`), DEPOIS do
+  commit (`journal.AfterCommit`). Os atos próprios continuam; o piso é o que cobre
   o gesto esquecido.
 - **O PV e o PM de quem tem ficha moram só na ficha.** A linha da fila não os
   guarda (`LeaveVitalsToTheSheets`), e o `LoadView` os lê da ficha a cada
@@ -308,18 +302,18 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   - O aviso sai DEPOIS do commit (`journal.AfterCommit`, `journal.Publish`):
     quem acorda relê o banco por outra conexão, que antes do commit vê o
     estado velho. O aviso do gesto desfeito não sai.
-  - A trava em memória da sessão (`st.Mu`) se toma DENTRO do gesto,
-    nunca antes: na ordem inversa, dois gestos se esperam até o
-    `busy_timeout`.
+  - Não há trava em memória: a transação toma o escritor do SQLite ao abrir,
+    e é ela que põe um gesto atrás do outro. Uma trava por cima, tomada na
+    ordem errada, faria dois gestos se esperarem até o `busy_timeout`.
 - **A projeção só se escreve junto com o fato que a explica, no mesmo
   commit.** Todo gesto da sessão passa pelo `SessionSnapshots.Record`, dentro
-  do gesto da Mesa (`Store.lockedGesture`), que grava as duas coisas. Gesto que
+  do gesto da Mesa (`Store.DecideWith`), que grava as duas coisas. Gesto que
   não mudou nada não grava nada.
 - **O gesto da sessão decide sobre a sessão REFEITA, fora da transação**
   (`Store.DecideWith`): o `decide` diz os fatos, e se outro gesto gravou na sessão
   antes de a transação abrir, ele decide de novo. Por isso o `decide` só decide:
   o dado é rolado antes dele. O gesto que muda fichas as recebe abertas (as
-  fichas do gesto, `live.GestureSheets`), decide sobre elas, e a transação
+  fichas do gesto, `character.OpenSheets`), decide sobre elas, e a transação
   grava as fichas e a sessão num commit só. O que o gesto muda FORA delas (as
   abas do tabuleiro, o bloco copiado no elenco) se decide junto e entra como
   `Beside`, no mesmo commit. O

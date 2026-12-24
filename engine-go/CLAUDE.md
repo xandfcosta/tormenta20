@@ -38,7 +38,7 @@ engine-go/
 │   ├── boards/     o store dos tabuleiros abertos, com as abas
 │   ├── initiative/ quem entra na fila, e com que números
 │   ├── combat/     ataque e manobra: quem pode, o teste, a decisão e o dano
-│   ├── character/  o herói: nascer (`Births`) e jogar (`Commands`, e o `Plays` que ainda migra)
+│   ├── character/  o herói: nascer (`Births`) e jogar (`Commands`)
 │   ├── campaign/   a campanha: quem a vê, quem a abre, quem senta nela, e o acervo de lugares
 │   ├── accounts/   a conta: entrar, cadastrar-se com convite, trocar a senha
 │   └── rest/       o que expira e o que recupera quando a cena ou o dia acaba
@@ -100,8 +100,8 @@ todos:
   de dono e a conta some juntas, ou nada). O
   `TestNoPresentationLayerOpensATransaction` mantém o `serve/` sem `BeginTx`,
   com linha de base vazia.
-- **Exceção declarada: os comandos da ficha (`character.Plays` e
-  `character.Commands`) não embrulham a recusa da regra em `app.ErrRefused`**,
+- **Exceção declarada: os comandos da ficha (`character.Commands`)
+  não embrulham a recusa da regra em `app.ErrRefused`**,
   porque o embrulho põe "recusado pela regra" no `Error()` e a ficha mostra a
   recusa CRUA (o Datastar não desenha corpo de 4xx). Com um segundo transporte,
   o embrulho desce; número de HTTP na regra, nunca.
@@ -122,8 +122,8 @@ Os TESTES moram ao lado do código (caixa branca precisa do mesmo diretório).
 cada cena e as regras de tela nenhuma — ver "Como uma CENA é construída", em [screens.md](docs/screens.md).
 
 **No `serve/api`, o prefixo do arquivo diz o ADAPTADOR dono — um arquivo, um
-dono**: `table_*` do `tableRules`, `sheet_*` do `sheetRules`, `campaign_*` e
-`account_*` dos outros dois. O `TestEveryAdapterFileCarriesItsPrefix` lê o
+dono**: `sheet_*` do `sheetRules`, `campaign_*` do `campaignRules` e
+`account_*` do `accountRules`. O `TestEveryAdapterFileCarriesItsPrefix` lê o
 RECEPTOR dos métodos e ignora, de propósito, o `*Server` (fiação) e os hosts de
 cena (`tableHost`, `hubHost`…), que seguem a convenção de `*_deps.go` e podem
 dividir arquivo com um adaptador.

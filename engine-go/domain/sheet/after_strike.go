@@ -15,25 +15,24 @@ import (
 // ManaTheftPowerID é o Roubo de Mana do ladino (p74).
 const ManaTheftPowerID = "class.ladino.roubo-de-mana"
 
-// OpenTheGuard decide a penalidade na Defesa que a investida confirmada deixa em quem investiu: –2, ou –5 na
-// Imprudente, "até o seu próximo turno" (p235, p42). Quem a expira é a virada da vez dele, ou o fim da cena. Sem
-// investida, não há guarda.
+// OpenTheGuards decide a penalidade na Defesa que o golpe confirmado deixa em quem o deu: a da investida, –2, ou –5
+// na Imprudente, "até o seu próximo turno" (p235, p42), e a do Golpe Imprudente, –5 "até o início de seu próximo
+// turno" (p77), quando `impulsive`. Quem as expira é a virada da vez dele, ou o fim da cena.
 //
 // Chave única por ficha (`engine.ChargeEffectID`): investir de novo reescreve a linha, e duas guardas abertas não
-// somam — é a mesma guarda.
+// somam — é a mesma guarda. A do Golpe Imprudente tem a chave dele: são guardas diferentes, e o livro não diz que uma
+// cobre a outra.
 //
-//	err := d.OpenTheGuard("investida")
-func (d *Decision) OpenTheGuard(charge string) error {
-	mods := engine.ChargeGuardModifiers(charge)
-	if len(mods) == 0 {
+//	err := d.OpenTheGuards(attack.Charge, attack.ImpulsiveGuard)
+func (d *Decision) OpenTheGuards(charge string, impulsive bool) error {
+	if mods := engine.ChargeGuardModifiers(charge); len(mods) > 0 {
+		if err := d.openGuard(engine.ChargeEffectID, mods); err != nil {
+			return err
+		}
+	}
+	if !impulsive {
 		return nil
 	}
-	return d.openGuard(engine.ChargeEffectID, mods)
-}
-
-// OpenTheImpulsiveGuard decide o –5 na Defesa que o Golpe Imprudente confirmado deixa "até o início de seu próximo
-// turno" (p77), com a chave dele: ela e a da investida são guardas diferentes, e o livro não diz que uma cobre a outra.
-func (d *Decision) OpenTheImpulsiveGuard() error {
 	return d.openGuard(engine.ImpulsiveStrikeEffectID, engine.ImpulsiveStrikeGuardModifiers())
 }
 
@@ -42,6 +41,17 @@ func (d *Decision) openGuard(effectID string, mods []engine.Modifier) error {
 	return d.ApplyEffect(EffectLine{
 		Source: "rule", CatalogID: effectID, Scope: engine.OwnTurnScope(), Modifiers: ModifiersColumn(mods),
 	})
+}
+
+// FireTriggers dá à ficha o que os poderes dela ganham com o que aconteceu no golpe: o bônus cumulativo de cena e o PM
+// que volta. `atProposal` são as posturas que ela tinha quando o golpe foi proposto.
+//
+//	err := d.FireTriggers(attack.TargetStances, "attacked")
+func (d *Decision) FireTriggers(atProposal []string, triggers ...string) error {
+	if err := d.RaiseCumulatives(atProposal, triggers...); err != nil {
+		return err
+	}
+	return d.RecoverMana(triggers...)
 }
 
 // RaiseCumulatives sobe o BÔNUS CUMULATIVO DE CENA (p42) dos poderes desta ficha cujos gatilhos acabaram de acontecer.

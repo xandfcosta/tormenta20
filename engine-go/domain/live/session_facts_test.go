@@ -97,18 +97,6 @@ func TestAnUnknownFactKindIsRefusedByName(t *testing.T) {
 	}
 }
 
-// O Seq é a ordem de ENTREGA, e não do jogo: gravado, ele entraria em toda
-// gênese, e a linha do tempo guardaria um número que só vale para o processo
-// que o carimbou.
-func TestTheDeliveryOrderStaysOutOfTheStoredSession(t *testing.T) {
-	st := EmptyRuntimeState()
-	st.Seq = 7
-	stored, _ := json.Marshal(SessionGenesis{State: *st})
-	if strings.Contains(string(stored), "Seq") || strings.Contains(string(stored), ":7") {
-		t.Errorf("a gênese gravou a ordem de entrega: %s", stored)
-	}
-}
-
 // must é a montagem que não pode falhar: a regra decide sobre o mesmo estado em que o fato se aplica, então a recusa
 // é defeito dela, e o pânico diz qual.
 func must(err error) {

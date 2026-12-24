@@ -43,8 +43,8 @@ func TestNoCampaignOrAccountCommandReadsInsideItsTransaction(t *testing.T) {
 }
 
 // O MESMO, para os comandos da ficha que já são o caso de uso inteiro (ADR 0017): os métodos de
-// `character.Commands` e os ajudantes deles. Os gestos que ainda abrem a transação na rota moram no `Plays`, e
-// entram aqui quando migram, porque migrar é passar a morar no `Commands`.
+// `character.Commands` e os ajudantes deles. Os do gerador da semente (`SeedCommands`) gravam pelo mesmo caminho, e
+// o `Births` e o `Boot` ficam de fora: um faz nascer a linha do tempo, e o outro corre antes de o servidor atender.
 func TestNoSheetCommandReadsInsideItsTransaction(t *testing.T) {
 	transactions := readsInsideTransactions(t, isMethodOfCommands, "./app/character")
 	if transactions < 1 {
@@ -59,7 +59,7 @@ func TestNoSessionGestureReadsInsideItsTransaction(t *testing.T) {
 	transactions := readsInsideTransactions(t, isNotOfTheBoot,
 		"./app/session", "./app/rest", "./app/initiative")
 	if transactions < 3 {
-		t.Fatalf("achei %d transações na sessão: o `DecideWith` abre uma pelo `lockedGesture`, e o critério deixou de "+
+		t.Fatalf("achei %d transações na sessão: o `DecideWith` abre uma, e o critério deixou de "+
 			"casar", transactions)
 	}
 }
@@ -150,8 +150,8 @@ func readsInsideTransactions(t *testing.T, measured func(*ast.FuncDecl) bool, pa
 	return transactions
 }
 
-// transactionBody é o corpo passado a um `journal.GestureTx.Do`, ou ao `lockedGesture` da sessão, que o corre dentro do
-// `Do` dele, quando `n` é uma dessas chamadas; ou o da gravação devolvida (`returnedWrite`).
+// transactionBody é o corpo passado a um `journal.GestureTx.Do`, quando `n` é essa chamada, ou o da gravação devolvida
+// (`returnedWrite`).
 func transactionBody(info *types.Info, n ast.Node) (*ast.BlockStmt, bool) {
 	if ret, ok := n.(*ast.ReturnStmt); ok {
 		return returnedWrite(info, ret)
@@ -164,9 +164,7 @@ func transactionBody(info *types.Info, n ast.Node) (*ast.BlockStmt, bool) {
 	if !ok {
 		return nil, false
 	}
-	opens := sel.Sel.Name == "Do" && isMethodOf(info.Uses[sel.Sel], "t20engine/infra/journal", "GestureTx") ||
-		sel.Sel.Name == "lockedGesture" && isMethodOf(info.Uses[sel.Sel], "t20engine/app/session", "Store")
-	if !opens {
+	if sel.Sel.Name != "Do" || !isMethodOf(info.Uses[sel.Sel], "t20engine/infra/journal", "GestureTx") {
 		return nil, false
 	}
 	work, ok := call.Args[2].(*ast.FuncLit)
@@ -229,9 +227,8 @@ func readsWithin(
 		case isMethodOf(callee, "t20engine/app/boards", "BoardSnapshots") &&
 			slices.Contains([]string{"Read", "OpenIDs", "Load"}, callee.Name()):
 			found = append(found, chain+" (o tabuleiro)")
-		case isMethodOf(callee, "t20engine/domain/live", "SheetPort"):
-			found = append(found, chain+" (a ficha, pela porta)")
-		case isMethodOf(callee, "t20engine/domain/live", "GestureSheets") && callee.Name() != "Record":
+		case isMethodOf(callee, "t20engine/app/character", "OpenSheets") &&
+			slices.Contains([]string{"Decision", "Sheet", "IsGone"}, callee.Name()):
 			found = append(found, chain+" (a decisão sobre a ficha)")
 		case isMethodOf(callee, "t20engine/infra/db/sqlcgen", "Queries") && selects[callee.Name()]:
 			found = append(found, chain+" (um SELECT)")

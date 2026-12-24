@@ -61,14 +61,8 @@ type InitiativeEntry struct {
 
 // SessionRuntimeState é o rastreador vivo da sessão: a fila ordenada por
 // iniciativa DESC, a rodada, e o índice de quem está na vez (-1 antes do combate
-// e depois do Reset). É a forma persistida em `Session.runtimeState` e a que sai
-// no evento `session-state`.
+// e depois do Reset). É a forma persistida em `Session.runtimeState`.
 type SessionRuntimeState struct {
-	// Seq é a ORDEM da mutação que produziu este instantâneo. É metadado de
-	// transporte, e fica fora do JSON: não vai ao fio, não se grava na sessão e
-	// não entra na gênese. Exportado só porque quem o carimba é o store, de fora
-	// do pacote; o `CloneState` o carrega de graça porque copia a struct inteira.
-	Seq        uint64            `json:"-"`
 	Initiative []InitiativeEntry `json:"initiative"`
 	Round      int               `json:"round"`
 	TurnIndex  int               `json:"turnIndex"`
@@ -287,23 +281,15 @@ func CloneState(s *SessionRuntimeState) *SessionRuntimeState {
 }
 
 // StartScene liga a cena, e só isso: a ordem se monta DEPOIS. É por esse gesto
-// RedactForPlayers devolve uma CÓPIA do estado sem os PV das linhas que o mestre
-// escondeu. A flag continua na cópia de propósito: o jogador precisa saber que
-// existe vida ali e que ela está oculta — sem isso, "sem barra" e "escondido"
-// viram a mesma coisa na tela, e o segundo é informação.
+// redactForViewer é a mesa como a vê quem olha, uma CÓPIA do estado sem os PV das linhas que o mestre escondeu. A flag
+// continua na cópia de propósito: o jogador precisa saber que existe vida ali e que ela está oculta — sem isso, "sem
+// barra" e "escondido" viram a mesma coisa na tela, e o segundo é informação.
 //
-// Fora de cena o jogador não recebe fila NENHUMA. A trava mora aqui, e não numa
-// condição de render, porque não mandar é diferente de não desenhar: a primeira
-// é segurança, a segunda é UX. E mora nesta função em particular porque ela é o
-// gargalo pelo qual os DOIS caminhos do estado passam — o broadcast por sala de
-// papel e o ack do `get-session-state`.
-func RedactForPlayers(st *SessionRuntimeState) *SessionRuntimeState {
-	return redactForViewer(st, nil)
-}
-
-// redactForViewer é a redação da mesa para quem olha, que vê os pools dos PRÓPRIOS
-// personagens (`own`): a ficha é dele, e a linha dele dizia "PM ocultos pelo mestre"
-// com o Grupo, logo abaixo, mostrando o mesmo PM (decisão do dono).
+// `own` são os PRÓPRIOS personagens de quem olha, e deles ele vê os pools: a ficha é dele, e a linha dele dizia "PM
+// ocultos pelo mestre" com o Grupo, logo abaixo, mostrando o mesmo PM (decisão do dono).
+//
+// Fora de cena o jogador não recebe fila NENHUMA. A trava mora aqui, e não numa condição de render, porque não mandar é
+// diferente de não desenhar: a primeira é segurança, a segunda é UX.
 func redactForViewer(st *SessionRuntimeState, own map[int64]bool) *SessionRuntimeState {
 	if !st.InScene() {
 		// Rastreador limpo e não `CloneState` com a lista zerada: a rodada e o
@@ -380,10 +366,8 @@ func TableSeesMemberPools(st *SessionRuntimeState, characterID int64) (hp, mp bo
 	return TableSeesPool(nil, true), TableSeesPool(nil, false)
 }
 
-// StateForRole é o que UM socket pode ver. Existe porque o broadcast não é o
-// único caminho do estado até a tela: o `ack` do `get-state` hidrata o cliente e
-// responde a quem pediu. Papel desconhecido cai em jogador — errar para o lado
-// que mostra seria vazar por omissão.
+// StateForRole é a mesa como um PAPEL a vê, sem personagem próprio nela. Papel desconhecido cai em jogador — errar para
+// o lado que mostra seria vazar por omissão.
 func StateForRole(role string, st *SessionRuntimeState) *SessionRuntimeState {
 	return StateForViewer(role, st, nil)
 }
@@ -413,6 +397,5 @@ func DerefOr(p *int64, def int64) int64 {
 func DetachedState(st *SessionRuntimeState) *SessionRuntimeState {
 	out := parts.Detached(st)
 	out.FillEmptyQueue()
-	out.Seq = st.Seq
 	return out
 }

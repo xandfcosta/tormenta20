@@ -39,8 +39,8 @@ func TestEveryVitalWriteGoesThroughTheFunnel(t *testing.T) {
 		func(at, fact string) {
 			t.Errorf("%s monta um %s fora do funil.\n"+
 				"O que o banco guarda é o DANO, e quem o decide é o %s, a partir do atual que a\n"+
-				"regra do seu gesto devolve: use o `sheet.ApplyToPools` (ou `ApplyToLoadedPools`, se já tiver a\n"+
-				"ficha), e o funil decide o fato.", at, fact, funnelFile)
+				"regra do seu gesto devolve: use o `sheet.Decision.ApplyToPools`, e o funil decide\n"+
+				"o fato.", at, fact, funnelFile)
 		})
 
 	// O DENOMINADOR, nas duas pontas: uma varredura que não abriu arquivo nenhum
@@ -74,7 +74,7 @@ func TestNoQueryWritesTheVitalStateBesideItsFact(t *testing.T) {
 			strings.Contains(body, "insert ") || strings.Contains(body, "delete ")
 		if writes && touchesVitalState(body) {
 			t.Errorf("a query %q escreve no estado vital, e o dano só se grava pelo fato `damage-set`, que o "+
-				"funil (`domain/sheet/pools.go`) decide: tire a query e passe pelo `sheet.ApplyToPools`.", name)
+				"funil (`domain/sheet/pools.go`) decide: tire a query e passe pelo `sheet.Decision.ApplyToPools`.", name)
 		}
 	}
 	// O denominador: o formato do arquivo que muda e para de ser lido se parece com "nenhuma escreve".

@@ -222,10 +222,11 @@ type AttackPaid struct {
 	Standard      bool   `json:"standard,omitempty"`
 	Movement      bool   `json:"movement,omitempty"`
 	ExtraMovement bool   `json:"extraMovement,omitempty"`
-	// Mana são os recibos do impulso e dos "rolar de novo" (`GestureSheets`).
+	// Mana são os recibos do impulso e dos "rolar de novo". Só o
+	// `app/session` os abre: a forma deles é da ficha.
 	Mana []json.RawMessage `json:"mana,omitempty"`
 	// HitPoints é o recibo do PV que o gasto do golpe tirou de quem ataca (a Tumular): o cancelamento o
-	// devolve de onde saiu, à poça temporária ou ao PV (`GestureSheets`).
+	// devolve de onde saiu, à poça temporária ou ao PV.
 	HitPoints json.RawMessage `json:"hitPoints,omitempty"`
 }
 

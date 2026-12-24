@@ -35,6 +35,33 @@ func (d *Decision) ToggleBookCondition(condition string) error {
 	return d.ChangeConditions([]string{condition}, nil)
 }
 
+// ReplaceConditions troca a lista inteira: tira a que ficou de fora e põe a que falta. Só a que ENTRA é perguntada
+// (`engine.MarkRefusal`), pela razão do `ToggleBookCondition`, e uma recusada recusa a troca toda.
+//
+//	err := decision.ReplaceConditions(&dto, []string{"caido"})
+func (d *Decision) ReplaceConditions(dto *CharacterDTO, conditions []string) error {
+	before, err := d.sheet.ActiveConditions()
+	if err != nil {
+		return err
+	}
+	target, err := ConditionTargetOf(*dto)
+	if err != nil {
+		return err
+	}
+	var mark []string
+	for _, condition := range conditions {
+		if slices.Contains(before, condition) || slices.Contains(mark, condition) {
+			continue
+		}
+		if err := engine.MarkRefusal(condition, target); err != nil {
+			return err
+		}
+		mark = append(mark, condition)
+	}
+	unmark := slices.DeleteFunc(slices.Clone(before), func(c string) bool { return slices.Contains(conditions, c) })
+	return d.ChangeConditions(mark, unmark)
+}
+
 // ConditionTargetOf é o personagem para a pergunta de quem pode receber a condição: as imunidades do tipo da raça
 // dele (p228) — o osteon é morto-vivo e o golem é construto (p27, p29); a mente ele tem, é personagem, e por isso o
 // medo e o mental entram — e os efeitos da ficha, onde mora o poder que barra uma condição (a Esquiva Sobrenatural).

@@ -47,11 +47,9 @@ func (s Scene) TableCommandRoutes(r chi.Router) {
 	// gramáticas faria a próxima pessoa ter de descobrir qual vale onde.
 	r.Post(sessionPattern+"/descanso/cena", s.sceneCommand(expiresTheSceneOfTheParty))
 	r.Post(sessionPattern+"/descanso/dia", s.sceneCommand(restsForTheDay))
-	// O QUE O MESTRE MEXE EM CADA LINHA — mais restrito que a API JSON de
-	// propósito. Lá o `assertVitalsEditableFor` deixa o jogador mexer nos vitais
-	// do PRÓPRIO personagem, porque lá existe a tela do jogador que faz isso.
-	// Aqui a superfície do jogador é leitura mais registrar iniciativa, e uma
-	// segunda regra de escrita seria uma porta que nenhuma tela usa.
+	// O QUE O MESTRE MEXE EM CADA LINHA. O jogador mexe nos vitais do PRÓPRIO
+	// personagem pela ficha dele, e uma segunda regra de escrita aqui seria uma
+	// porta que nenhuma tela usa.
 	r.Route(sessionPattern+"/iniciativa/{entryId}", func(r chi.Router) {
 		r.Post("/vitais/{pool}/ferir/{step}", s.gmCommand(moveVitals(-1)))
 		r.Post("/vitais/{pool}/curar/{step}", s.gmCommand(moveVitals(+1)))
@@ -236,12 +234,7 @@ func tiraDaFila(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
 func expiresTheSceneOfTheParty(
 	st Scene, r *http.Request, who app.Caller, campaignID, sessionID int64,
 ) (*live.SessionRuntimeState, error) {
-	state, err := st.party.ExpireScene(r.Context(), who, campaignID, sessionID)
-	if err != nil {
-		return nil, err
-	}
-	st.announcesTheRest(restNotice{SessionID: sessionID, Scope: "scene", Condition: "normal"})
-	return state, nil
+	return st.party.ExpireScene(r.Context(), who, campaignID, sessionID)
 }
 
 func restsForTheDay(
@@ -251,26 +244,7 @@ func restsForTheDay(
 	if err != nil {
 		return nil, err
 	}
-	state, err := st.party.RestForTheDay(r.Context(), who, campaignID, sessionID, quality)
-	if err != nil {
-		return nil, err
-	}
-	st.announcesTheRest(restNotice{SessionID: sessionID, Scope: "day", Condition: quality})
-	return state, nil
-}
-
-// restNotice é o aviso `session-rest` que os gestos que mexem em ficha emitem. O `Condition` só vai no
-// descanso, que é o que tem condição (a cena não tem).
-type restNotice struct {
-	SessionID int64  `json:"sessionId"`
-	Scope     string `json:"scope"`
-	Condition string `json:"condition,omitempty"`
-}
-
-// announcesTheRest avisa as fichas, e não é o `session-state`: o que muda no descanso e na cena é a FICHA, e ela não
-// está no estado da fila.
-func (s Scene) announcesTheRest(notice restNotice) {
-	s.deps.SSE().Emit(notice.SessionID, "", "session-rest", notice)
+	return st.party.RestForTheDay(r.Context(), who, campaignID, sessionID, quality)
 }
 
 // restQualities são as quatro do livro (T20 p106), e a lista existe aqui para
@@ -361,10 +335,6 @@ type commandCtx struct {
 // FICHA — *"no início de cada cena, você recebe PV temporários"*. O
 // `Party.StartScene` do `app/rest` é o caminho único que abre a cena E entrega
 // o que começa com ela, e a ordem é dele.
-//
-// O AVISO segue o do encerrar: o que muda é a ficha, e ela não está no estado
-// da fila. (Hoje nada no cliente escuta o `session-rest` — ele é emitido pelos
-// três gestos que mexem em ficha, e quem o consumir um dia cobre os três.)
 func startsTheScene(
 	st Scene, r *http.Request, who app.Caller, campaignID, sessionID int64,
 ) (*live.SessionRuntimeState, error) {
@@ -372,36 +342,18 @@ func startsTheScene(
 	if err != nil {
 		return nil, err
 	}
-	state, err := st.party.StartScene(r.Context(), who, campaignID, sessionID, kind)
-	if err != nil {
-		return nil, err
-	}
-	st.announcesTheRest(restNotice{SessionID: sessionID, Scope: "scene-start"})
-	return state, nil
+	return st.party.StartScene(r.Context(), who, campaignID, sessionID, kind)
 }
 
-// endScene é o gesto INTEIRO, e por isso é função nomeada e não um literal na
-// lista de rotas: ela faz duas coisas que os outros comandos não fazem.
-//
-// A primeira é NÃO chamar o `EndScene` do store direto — ele só mexe no
-// rastreador, e a fila zeraria na tela com a bênção de duração "cena" viva na
-// FICHA. O livro não deixa margem: "a habilidade dura uma cena inteira,
-// encerrando-se quando esse momento da história acaba" (p227). O
-// `Party.EndScene` do `app/rest` é o caminho único que expira as fichas do
-// grupo e desliga a cena no mesmo commit.
-//
-// A segunda é o aviso: as fichas não estão no estado do rastreador, então sem o
-// `session-rest` o efeito morto e o "usado 1/cena" ficam na tela até alguém
-// recarregar.
+// endsTheScene é o gesto INTEIRO, e por isso é função nomeada e não um literal na lista de rotas: ele não chama o
+// `EndScene` do store direto, que só mexe no rastreador — a fila zeraria na tela com a bênção de duração "cena" viva
+// na FICHA. O livro não deixa margem: "a habilidade dura uma cena inteira, encerrando-se quando esse momento da
+// história acaba" (p227). O `Party.EndScene` do `app/rest` é o caminho único que expira as fichas do grupo e desliga a
+// cena no mesmo commit.
 func endsTheScene(
 	st Scene, r *http.Request, who app.Caller, campaignID, sessionID int64,
 ) (*live.SessionRuntimeState, error) {
-	state, err := st.party.EndScene(r.Context(), who, campaignID, sessionID)
-	if err != nil {
-		return nil, err
-	}
-	st.announcesTheRest(restNotice{SessionID: sessionID, Scope: "scene"})
-	return state, nil
+	return st.party.EndScene(r.Context(), who, campaignID, sessionID)
 }
 
 // gmCommand é o caminho único dos comandos do mestre.
@@ -445,12 +397,9 @@ func (s Scene) stateCommand(mutate stateMutation, gmOnly bool) http.HandlerFunc 
 		}
 
 		signals := ui.SignalPatch{}
-		state, err := mutate(s, commandCtx{
+		_, err = mutate(s, commandCtx{
 			R: r, User: userID, Role: role, CampaignID: campaignID, SessionID: sessionID, Signals: signals,
 		})
-		if state != nil {
-			s.deps.PublishSessionState(sessionID, state)
-		}
 		s.respondGm(w, r, sessionID, err, signals)
 	}
 }

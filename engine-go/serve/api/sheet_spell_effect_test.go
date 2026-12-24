@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"t20engine/app"
+	"t20engine/domain/sheet"
 	"t20engine/infra/journal"
 )
 
@@ -68,8 +69,8 @@ func TestTheAugmentedDurationReachesTheAppliedSpell(t *testing.T) {
 	if got := spellRowsOf(t, s, arcanist, "velocidade"); len(got) != 1 || got[0] != "scene" {
 		t.Errorf("a Velocidade de cena ficou nas linhas %v; want uma, de cena", got)
 	}
-	if upkeep, err := sheetPortOf(s).OpenSheets().SustainedOf(ctx, arcanist); err != nil || len(upkeep) != 0 {
-		t.Errorf("a Velocidade de cena cobra manutenção: %v (%v)", upkeep, err)
+	if upkeep := sustainedBy(t, s, arcanist); len(upkeep) != 0 {
+		t.Errorf("a Velocidade de cena cobra manutenção: %v", upkeep)
 	}
 
 	camouflage, err := commands.ApplySpellBuff(ctx, caller, arcanist, "camuflagem-ilusoria", "")
@@ -102,10 +103,19 @@ func TestTheAllyWhoReceivesASustainedSpellDoesNotSustainIt(t *testing.T) {
 			t.Fatalf("o aliado aplicar %s respondeu %d: %s", path, rec.Code, sceneRefusal(rec.Body))
 		}
 	}
-	upkeep, err := sheetPortOf(f.s).OpenSheets().SustainedOf(context.Background(), ally)
-	if err != nil || len(upkeep) != 0 {
-		t.Errorf("o aliado paga a manutenção de %v (%v); quem paga é quem conjurou", upkeep, err)
+	if upkeep := sustainedBy(t, f.s, ally); len(upkeep) != 0 {
+		t.Errorf("o aliado paga a manutenção de %v; quem paga é quem conjurou", upkeep)
 	}
+}
+
+// sustainedBy são os efeitos que a manutenção do turno cobraria desta ficha.
+func sustainedBy(t *testing.T, s *Server, characterID int64) []sheet.EffectDTO {
+	t.Helper()
+	dto, err := sheet.LoadRebuilt(t.Context(), s.gestureTx.Queries(t.Context()), s.catalogs, characterID)
+	if err != nil {
+		t.Fatalf("ler a ficha %d: %v", characterID, err)
+	}
+	return sheet.SustainedBy(dto)
 }
 
 // O APLICAR OFERECE AS DURAÇÕES DA MAGIA: a do verbete e a que o aprimoramento dá. A esfera do Campo de Força não

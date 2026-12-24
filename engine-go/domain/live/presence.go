@@ -22,7 +22,7 @@ type sessionRoster struct {
 }
 
 // PresenceRegistry is the in-memory "who's online" tracker for session rooms. Pure
-// bookkeeping (the SSE hub owns the broadcast); rebuilt from live connections, so a
+// bookkeeping (the event bus owns the broadcast); rebuilt from live connections, so a
 // server restart starts empty and refills as clients reconnect.
 type PresenceRegistry struct {
 	Mu sync.Mutex
@@ -141,8 +141,7 @@ func sortedInt64Keys(m map[int64]bool) []int64 {
 
 // Roster é quem está na sessão AGORA.
 //
-// A cena do mestre lê o estado a cada desenho em vez de receber avisos — é a
-// diferença que o `sse_hub.go` registra entre publicar-o-clone e avisar-e-reler.
+// A cena do mestre lê o estado a cada desenho: o aviso só acorda, e não carrega quem está.
 // O campo é interno, então sem este método a cena marcaria "ninguém online" por
 // não conseguir olhar, que é o pior tipo de verde.
 func (p *PresenceRegistry) Roster(sessionID int64) []PresenceUser {

@@ -86,7 +86,7 @@ func TestStoreHydrateFromBlob(t *testing.T) {
 
 // UM BLOB SEM CENA NÃO INVENTA UMA. A sessão que terminou o combate na semana
 // passada reabre fora de cena — e fora de cena a fila não vai para a mesa, que
-// é a trava do `RedactForPlayers`. O caso é barato e prende a ponta que
+// é a trava do `live.StateForRole`. O caso é barato e prende a ponta que
 // importa: nada acorda em cena sem o mestre mandar.
 func TestABlobWithoutATurnInventsNoScene(t *testing.T) {
 	s := newTestServer(t)

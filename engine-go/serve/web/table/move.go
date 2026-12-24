@@ -149,7 +149,7 @@ func (s Scene) boardCommand(
 			s.respondGm(w, r, sessionID, err, signals)
 			return
 		}
-		state, err := mutate(s, commandCtx{
+		_, err = mutate(s, commandCtx{
 			R: r, User: userID, CampaignID: campaignID, SessionID: sessionID,
 			// A ABA de quem clicou, resolvida aqui e uma vez só: é ela que diz em
 			// QUAL tabuleiro o gesto acontece. Resolver dentro de cada mutação seria
@@ -158,9 +158,6 @@ func (s Scene) boardCommand(
 			BoardID: aba,
 			Signals: signals,
 		})
-		if state != nil {
-			s.deps.PublishBoardState(r.Context(), sessionID, state)
-		}
 		if gmOnly {
 			// O `respondGm` escreve o `command_error` do rodapé sozinho.
 			s.respondGm(w, r, sessionID, err, signals)

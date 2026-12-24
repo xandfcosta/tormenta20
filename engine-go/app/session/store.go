@@ -3,29 +3,26 @@ package session
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"slices"
-	"sync"
 
 	"t20engine/app"
+	"t20engine/app/character"
+	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/infra/events"
 	"t20engine/infra/journal"
 )
 
 // Store é a mesa viva de cada sessão: ela mora em `Session.runtimeState`, e se lê e se grava SEMPRE
-// no banco (ver `cache.go`). O mutex guarda a ORDEM das mutações e a `seq` que as numera, e cada
-// mutação devolve a mesa gravada para quem chama serializar e transmitir fora da trava.
+// no banco (ver `cache.go`). Quem ordena as mutações é o banco: a transação toma o escritor ao abrir, e a decisão que perdeu a
+// corrida se refaz (ADR 0015). Cada mutação devolve a mesa gravada.
 type Store struct {
-	Mu sync.Mutex
-	// sheets é a PORTA para o contexto da ficha: a sessão muda PV, PM e efeitos de personagem, mas as REGRAS dessa
-	// escrita são de lá.
-	sheets live.SheetPort
-	// seqs numera as mutações de cada sessão, para o hub reconhecer quadro
-	// atrasado. Mora aqui e não no estado: hidratar do banco troca o estado, e um
-	// contador que vivesse nele voltaria a zero.
-	seqs  map[int64]uint64
 	newID func() string
+	// catalogs é o motor de AGORA, para as fichas que o gesto abre: por função porque o servidor o troca depois de
+	// montar o store.
+	catalogs func() *engine.Catalogs
+	// sheetChanged avisa a ficha que um gesto da mesa gravou, depois do commit.
+	sheetChanged func(ctx context.Context, characterID int64)
 	// snapshots é o RETRATO no banco, e é ele a fonte da verdade: toda mutação
 	// passa por ele antes de existir para alguém (ALE-371).
 	//
@@ -37,7 +34,7 @@ type Store struct {
 	gestureTx journal.GestureTx
 	// bus é por onde as mutações desta sessão viram notícia.
 	//
-	// Quem publica é o `record`, DEPOIS de soltar a trava, e o evento diz o que
+	// Quem publica é o `record`, DEPOIS do commit, e o evento diz o que
 	// aconteceu em vez de só tocar o sino.
 	//
 	// Ponteiro e não valor porque ele é COMPARTILHADO com o tabuleiro e com o
@@ -48,56 +45,18 @@ type Store struct {
 	bus *events.Bus
 }
 
-// NewStore recebe a PORTA da ficha por parâmetro — injetada e não
-// importada, que é o que impede o regime de conhecer as regras da ficha.
 func NewStore(
 	snapshots SessionSnapshots, gestureTx journal.GestureTx, newID func() string,
-	sheets live.SheetPort, bus *events.Bus,
+	catalogs func() *engine.Catalogs, sheetChanged func(ctx context.Context, characterID int64), bus *events.Bus,
 ) *Store {
 	return &Store{
-		seqs:      map[int64]uint64{},
-		newID:     newID,
-		sheets:    sheets,
-		snapshots: snapshots,
-		gestureTx: gestureTx,
-		bus:       bus,
+		newID:        newID,
+		catalogs:     catalogs,
+		sheetChanged: sheetChanged,
+		snapshots:    snapshots,
+		gestureTx:    gestureTx,
+		bus:          bus,
 	}
-}
-
-// nextSeqLocked devolve a ordem da próxima mutação desta sessão. Chamada SEMPRE
-// com `st.Mu` seguro, que é o que faz a numeração coincidir com a ordem real
-// das mutações.
-//
-// O contador mora na LOJA e não no estado: hidratar do banco substitui o estado
-// e zeraria um contador que vivesse nele, e aí o hub descartaria todo quadro
-// seguinte por achá-los atrasados. O contador só reinicia com o processo, que é
-// quando o hub também esquece o que já mandou.
-func (st *Store) nextSeqLocked(sessionID int64) uint64 {
-	st.seqs[sessionID]++
-	return st.seqs[sessionID]
-}
-
-// LiveSessionsWithCharacter devolve as sessões NÃO ENCERRADAS que têm este personagem na fila.
-//
-// Só as vivas, e isso é o ponto: o aviso serve para atualizar tela aberta. Antes "viva" queria dizer
-// "carregada em memória desde que o servidor subiu", o que incluía a planejada em que o mestre já
-// montou a fila; lida do banco, ela é a que não foi encerrada — a mesma conta, sem depender de quem
-// abriu a mesa primeiro.
-// A falha de leitura não derruba o gesto que avisa: a ficha já foi gravada, e a tela se corrige no
-// próximo desenho.
-func (st *Store) LiveSessionsWithCharacter(ctx context.Context, characterID int64) []int64 {
-	tables, err := st.TablesOf(ctx, characterID)
-	if err != nil {
-		slog.Warn("sessões vivas do personagem não lidas", "character_id", characterID, "err", err)
-		return nil
-	}
-	var sessions []int64
-	for _, table := range tables {
-		if table.InQueue {
-			sessions = append(sessions, table.SessionID)
-		}
-	}
-	return sessions
 }
 
 // JoinQueue põe as linhas na fila num gesto só: ou entram todas, ou nenhuma. Quem numera os rótulos repetidos é
@@ -175,16 +134,17 @@ func (st *Store) TogglePoolEye(ctx context.Context, sessionID int64, entryID, po
 // afirmar que não havia nada — decisão do dono, e é o princípio que sustenta a
 // fatia inteira: sem o banco não temos certeza de nada.
 func (st *Store) NextTurn(ctx context.Context, sessionID int64) (*live.SessionRuntimeState, error) {
-	return st.turnGesture(ctx, sessionID, func(d *draftDecisions, sheets live.GestureSheets) error {
+	catalogs := st.catalogs()
+	return st.turnGesture(ctx, sessionID, func(d *draftDecisions, sheets *character.OpenSheets) error {
 		// O FIM DA VEZ vem ANTES do começo da próxima: o que durava a vez que
 		// acaba tem de sair antes de alguém entrar na sua.
-		if err := expireTurnEffects(ctx, d.draft, sheets); err != nil {
+		if err := expireTurnEffects(ctx, d.draft, sheets, catalogs); err != nil {
 			return err
 		}
 		if err := d.take(live.PassTurn(d.draft)); err != nil {
 			return err
 		}
-		if err := expireOwnTurnEffects(ctx, d.draft, sheets); err != nil {
+		if err := expireOwnTurnEffects(ctx, d.draft, sheets, catalogs); err != nil {
 			return err
 		}
 		if err := d.take(grantFirstTurnMovement(ctx, d.draft, sheets)); err != nil {
@@ -200,9 +160,9 @@ func (st *Store) NextTurn(ctx context.Context, sessionID int64) (*live.SessionRu
 // turnGesture é o corpo comum de quem gira a vez: os passos decidem numa cópia da sessão (`draftDecisions`) e sobre
 // as fichas do gesto, o teste de sangramento de quem entrou fecha a lista, e a sessão e as fichas se gravam juntas.
 func (st *Store) turnGesture(ctx context.Context, sessionID int64,
-	steps func(*draftDecisions, live.GestureSheets) error) (*live.SessionRuntimeState, error) {
+	steps func(*draftDecisions, *character.OpenSheets) error) (*live.SessionRuntimeState, error) {
 	return st.decideWithSheets(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID},
-		func(s *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
+		func(s *live.SessionRuntimeState, sheets *character.OpenSheets) ([]live.SessionFact, error) {
 			d := draftOf(s)
 			if err := steps(d, sheets); err != nil {
 				return nil, err
@@ -258,7 +218,7 @@ type Beside func(ctx context.Context) error
 // Ele só decide — o dado que se rola é rolado antes, e o que ele devolver por variável é o da última decisão.
 //
 // O EVENTO É PARÂMETRO OBRIGATÓRIO: não dá para mudar a sessão sem dizer O QUE aconteceu, e o compilador cobra. Ele
-// sai DEPOIS do commit e fora da trava: quem acorda lê o estado na hora, e sob a trava esperaria o escritor no exato
+// sai DEPOIS do commit: quem acorda lê o estado na hora, e dentro da transação esperaria o escritor no exato
 // instante em que foi acordado para ler.
 //
 //	sessions.DecideWith(ctx, 9, events.SceneEnded{SessionID: 9}, func(s *live.SessionRuntimeState) ([]live.SessionFact, session.Beside, error) {
@@ -277,15 +237,15 @@ func (st *Store) DecideWith(ctx context.Context, sessionID int64, ev events.Even
 		if err != nil {
 			return err
 		}
-		after, err = st.lockedGesture(ctx, sessionID, func(inGesture context.Context) (*live.SessionRuntimeState, error) {
+		return st.gestureTx.Do(ctx, "gravar o gesto da mesa", func(ctx context.Context) error {
 			if beside != nil {
-				if err := beside(inGesture); err != nil {
-					return nil, err
+				if err := beside(ctx); err != nil {
+					return err
 				}
 			}
-			return st.snapshots.Record(inGesture, sessionID, session, facts)
+			after, err = st.snapshots.Record(ctx, sessionID, session, facts)
+			return err
 		})
-		return err
 	})
 	if err != nil {
 		return nil, err
@@ -294,36 +254,11 @@ func (st *Store) DecideWith(ctx context.Context, sessionID int64, ev events.Even
 	return after, nil
 }
 
-// lockedGesture abre o gesto da Mesa (ou reusa o aberto), toma a trava da sessão e numera o retrato que o
-// trabalho gravou. O erro do trabalho desfaz o que ele gravou, e é isso que faz o gesto ser tudo-ou-nada;
-// aninhado, ele volta ao ponto de retorno dele, e o resto é de quem abriu o gesto.
-func (st *Store) lockedGesture(ctx context.Context, sessionID int64,
-	write func(context.Context) (*live.SessionRuntimeState, error)) (*live.SessionRuntimeState, error) {
-	var clone *live.SessionRuntimeState
-	err := st.gestureTx.Do(ctx, "gravar o gesto da mesa", func(ctx context.Context) error {
-		// A TRAVA DENTRO DA TRANSAÇÃO, e nunca antes: o gesto que começou na ficha já segura o escritor do
-		// SQLite, e tomar a trava antes de pedi-lo faria quem a segura esperar quem segura o escritor.
-		st.Mu.Lock()
-		defer st.Mu.Unlock()
-		saved, err := write(ctx)
-		if err != nil {
-			return err
-		}
-		clone = saved
-		clone.Seq = st.nextSeqLocked(sessionID)
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	return clone, nil
-}
-
 // PreviousTurn volta a vez. Ele também é gesto de turno — o mesmo gesto. Quem volta
 // recebe o turno como o deixou, mas o efeito que a vez passada derrubou não
 // ressuscita: isso exigiria guardar tudo o que foi derrubado, e voltar é conserto de mesa.
 func (st *Store) PreviousTurn(ctx context.Context, sessionID int64) (*live.SessionRuntimeState, error) {
-	return st.turnGesture(ctx, sessionID, func(d *draftDecisions, sheets live.GestureSheets) error {
+	return st.turnGesture(ctx, sessionID, func(d *draftDecisions, sheets *character.OpenSheets) error {
 		if err := d.take(live.TakeTurnBack(d.draft)); err != nil {
 			return err
 		}
@@ -342,9 +277,8 @@ func (st *Store) PreviousTurn(ctx context.Context, sessionID int64) (*live.Sessi
 //	queue, err := sessions.RestartCombat(ctx, 9, func(emptied *live.SessionRuntimeState) (session.Beside, error) { … })
 func (st *Store) RestartCombat(ctx context.Context, sessionID int64,
 	unbind func(emptied *live.SessionRuntimeState) (Beside, error)) (*live.SessionRuntimeState, error) {
-	return st.DecideWith(ctx, sessionID, events.InitiativeReset{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) ([]live.SessionFact, Beside, error) {
-			sheets := st.sheets.OpenSheets()
+	return st.decideWithSheetsBeside(ctx, sessionID, events.InitiativeReset{SessionID: sessionID},
+		func(s *live.SessionRuntimeState, sheets *character.OpenSheets) ([]live.SessionFact, Beside, error) {
 			if err := givesTheSheetBack(ctx, s, sheets); err != nil {
 				return nil, nil, err
 			}
@@ -356,12 +290,7 @@ func (st *Store) RestartCombat(ctx context.Context, sessionID int64,
 			if err != nil {
 				return nil, nil, err
 			}
-			return d.facts, func(ctx context.Context) error {
-				if err := sheets.Record(ctx); err != nil {
-					return err
-				}
-				return recordUnbound(ctx)
-			}, nil
+			return d.facts, recordUnbound, nil
 		})
 }
 

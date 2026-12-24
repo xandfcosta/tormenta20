@@ -19,6 +19,10 @@ import (
 	"t20engine/infra/events"
 )
 
+// defaultTab é o id vazio, e ele significa "o tabuleiro de quem não escolheu nenhum", o primeiro aberto da sessão (ver
+// `boards.Store`). Só a bancada o usa: o gesto da cena age na aba de quem clicou.
+const defaultTab = ""
+
 // O tabuleiro sobrevive ao reinício do servidor: a memória é a verdade da
 // sessão, mas o servidor cai, e uma mesa que perde as posições no meio da noite
 // perde a cena inteira.

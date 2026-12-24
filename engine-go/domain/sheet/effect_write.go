@@ -1,8 +1,6 @@
 package sheet
 
 import (
-	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"slices"
@@ -20,33 +18,9 @@ type EffectLine struct {
 	Source, CatalogID, Scope, Modifiers string
 }
 
-// ErrEffectAlreadyOpen é o `OpenEffect` de um efeito que a ficha já tem, com o mesmo verbete e a mesma duração.
+// ErrEffectAlreadyOpen é a recusa do efeito que só se abre uma vez e que a ficha já tem, com o mesmo verbete e a
+// mesma duração.
 var ErrEffectAlreadyOpen = errors.New("a ficha já tem este efeito com esta duração")
-
-// OpenEffect põe o efeito só se a ficha ainda não o tem com esta duração, e recusa com `ErrEffectAlreadyOpen`: a
-// porção do dia não se toma duas vezes.
-func OpenEffect(ctx context.Context, q *sqlcgen.Queries, characterID int64, line EffectLine) (EffectDTO, error) {
-	state, err := sheetRecorder.Load(ctx, q, characterID)
-	if err != nil {
-		return EffectDTO{}, err
-	}
-	applied, err := appliedEffect(state, line, false)
-	if err != nil {
-		return EffectDTO{}, err
-	}
-	applied, err = completeEffect(ctx, characterID, applied)
-	if err != nil {
-		return EffectDTO{}, err
-	}
-	if err := recordCharacterFacts(ctx, q, state, applied); err != nil {
-		return EffectDTO{}, err
-	}
-	row := applied.Effect
-	return EffectDTO{
-		ID: row.ID, Source: row.Source, CatalogID: row.CatalogID, Scope: row.Scope,
-		Modifiers: StoredModifiersOf(row.Modifiers), CreatedAt: row.CreatedAt,
-	}, nil
-}
 
 // ApplyEffect põe o efeito na ficha, ou reescreve a fonte e os modificadores do que ela já tem com o mesmo verbete e
 // a mesma duração — a chave única da tabela: reentrar na mesma Fúria reescreve a poça dela, em vez de abrir outra. O
@@ -84,49 +58,6 @@ func appliedEffect(state *CharacterState, line EffectLine, rewrite bool) (Effect
 	return EffectApplied{Effect: row}, nil
 }
 
-// RecordEffect grava o efeito aplicado como o gesto o decidiu, e devolve a linha como ficou. A linha sem id é
-// nova, e ganha o próximo id da tabela; sem createdAt, ganha a hora de agora.
-func RecordEffect(ctx context.Context, q *sqlcgen.Queries, characterID int64, applied EffectApplied) (EffectRow, error) {
-	applied, err := completeEffect(ctx, characterID, applied)
-	if err != nil {
-		return EffectRow{}, err
-	}
-	return applied.Effect, recordCharacterFactsWithoutReading(ctx, q, characterID, applied)
-}
-
-// completeEffect dá ao efeito novo o id e a hora que ele ainda não tem.
-func completeEffect(ctx context.Context, characterID int64, applied EffectApplied) (EffectApplied, error) {
-	if applied.Effect.ID == 0 {
-		next, err := nextSheetID(ctx, "active_effects",
-			fmt.Sprintf("abrir o efeito %s na ficha %d", applied.Effect.CatalogID, characterID))
-		if err != nil {
-			return applied, err
-		}
-		applied.Effect.ID = next
-	}
-	if applied.Effect.CreatedAt == "" {
-		applied.Effect.CreatedAt = dbvalue.NowISO()
-	}
-	return applied, nil
-}
-
-// SetEffectCharges grava as cargas que a magia em vigor ainda tem. O efeito tem de estar nesta ficha.
-func SetEffectCharges(ctx context.Context, q *sqlcgen.Queries, characterID, effectID, remaining int64) error {
-	state, err := sheetRecorder.Load(ctx, q, characterID)
-	if err != nil {
-		return err
-	}
-	present, err := effectsOfThisSheet(ctx, q, state, []int64{effectID})
-	if err != nil {
-		return err
-	}
-	if len(present) == 0 {
-		return fmt.Errorf("o efeito %d não está na ficha %d, e as cargas dele não se gravam por ela", effectID,
-			characterID)
-	}
-	return recordCharacterFacts(ctx, q, state, EffectChargesSet{EffectID: effectID, Remaining: remaining})
-}
-
 // SetEffectCharges decide as cargas que a magia em vigor ainda tem, e recusa o efeito que a ficha não tem: o id
 // vem do endereço, e as cargas de outra ficha não se gravam por esta.
 //
@@ -140,51 +71,6 @@ func (d *Decision) SetEffectCharges(effectID, remaining int64) error {
 		return fmt.Errorf("o efeito %d não está na ficha %d, e as cargas dele não se gravam por ela", effectID, d.sheet.ID)
 	}
 	return d.add(EffectChargesSet{EffectID: effectID, Remaining: remaining})
-}
-
-// EndEffects tira os efeitos da ficha. A montaria chamada por um deles vai junto, e o desmontar vira fato antes.
-// O efeito que já saiu não sai de novo, e o de outra ficha é recusado: a mudança de linha apaga pela chave do
-// efeito, e o fato sairia na linha do tempo errada.
-func EndEffects(ctx context.Context, q *sqlcgen.Queries, characterID int64, ids ...int64) error {
-	state, err := sheetRecorder.Load(ctx, q, characterID)
-	if err != nil {
-		return err
-	}
-	return endEffects(ctx, q, state, ids)
-}
-
-func endEffects(ctx context.Context, q *sqlcgen.Queries, state *CharacterState, ids []int64) error {
-	present, err := effectsOfThisSheet(ctx, q, state, ids)
-	if err != nil || len(present) == 0 {
-		return err
-	}
-	return endingEffects(ctx, q, state, present, EffectsEnded{IDs: present})
-}
-
-// effectsOfThisSheet devolve os ids que estão na ficha refeita, na ordem pedida, sem os que já saíram; o id de
-// outra ficha é erro, com o id e a dona dele. Saber de QUEM é o efeito que não está aqui é a única leitura das
-// tabelas: a dona dele é outra linha do tempo, que esta ficha refeita não tem como saber.
-func effectsOfThisSheet(ctx context.Context, q *sqlcgen.Queries, state *CharacterState, ids []int64) ([]int64, error) {
-	effects, err := state.ActiveEffects()
-	if err != nil {
-		return nil, err
-	}
-	var present []int64
-	for _, effectID := range ids {
-		if slices.ContainsFunc(effects, func(e sqlcgen.ListActiveEffectsByCharacterRow) bool { return e.ID == effectID }) {
-			present = append(present, effectID)
-			continue
-		}
-		owner, err := q.GetActiveEffectMeta(ctx, effectID)
-		if errors.Is(err, sql.ErrNoRows) {
-			continue
-		}
-		if err != nil {
-			return nil, fmt.Errorf("ler o efeito %d: %w", effectID, err)
-		}
-		return nil, fmt.Errorf("o efeito %d é da ficha %d, e não da %d", effectID, owner.Characterid, state.ID)
-	}
-	return present, nil
 }
 
 // EndEffectsOf decide o fim dos efeitos dos verbetes, em qualquer duração, num fato só.
@@ -256,14 +142,6 @@ func effectIDsWhere(state *CharacterState, keep func(sqlcgen.ListActiveEffectsBy
 		}
 	}
 	return ids, nil
-}
-
-func endingEffects(ctx context.Context, q *sqlcgen.Queries, state *CharacterState, ids []int64, gone characterFact) error {
-	facts, err := endingFacts(state, ids, gone)
-	if err != nil {
-		return err
-	}
-	return recordCharacterFacts(ctx, q, state, facts...)
 }
 
 // endingFacts são os fatos de tirar os efeitos `ids`: o fim deles e, se um deles mantinha a montaria chamada, a

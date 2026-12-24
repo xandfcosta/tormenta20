@@ -103,7 +103,7 @@ func HoldsTheCharacter(st *SessionRuntimeState, characterID int64) bool {
 //
 // Porque o regime não sabe de onde o PV do alvo sai. Quando há uma FICHA atrás
 // da linha, o PV mora nela, e o dano drena os temporários; quando é um NPC, o rastreador é o próprio registro. Os
-// dois caminhos moram no store, que tem a porta da ficha, e é o
+// dois caminhos moram no store, que abre a ficha do gesto, e é o
 // `DeltaVitals` que já os separa.
 //
 // Aplicar aqui daria o caso do NPC certo e o do PC errado EM SILÊNCIO: a ficha

@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"t20engine/app/character"
 	"t20engine/domain/live"
 	"t20engine/infra/events"
 	"t20engine/infra/journal"
@@ -48,65 +49,44 @@ func TestAGestureDecidesAgainWhenTheSessionMovesMeanwhile(t *testing.T) {
 	}
 }
 
-// joinsMeanwhile põe o Lobo na fila de outro pedido, no meio da decisão de um gesto, e reprova se ele tiver de esperar:
-// a decisão que segura a transação faz todo outro escritor da mesa esperar por ela.
+// joinsMeanwhile põe o Lobo na fila de outro pedido, no meio da decisão de um gesto.
 func joinsMeanwhile(t *testing.T, ctx context.Context, store *Store, sessionID int64) {
 	t.Helper()
-	joined := make(chan error, 1)
-	go func() {
+	landsMeanwhile(t, "o Lobo", func() error {
 		_, err := store.JoinQueue(ctx, sessionID, live.InitiativeEntry{Label: "Lobo", Type: "npc"})
-		joined <- err
-	}()
+		return err
+	})
+}
+
+// landsMeanwhile roda `gesture` de outro pedido no meio da decisão de um gesto, e reprova se ele tiver de esperar: a
+// decisão que segura a transação faz todo outro escritor da mesa esperar por ela.
+func landsMeanwhile(t *testing.T, what string, gesture func() error) {
+	t.Helper()
+	landed := make(chan error, 1)
+	go func() { landed <- gesture() }()
 	select {
-	case err := <-joined:
+	case err := <-landed:
 		if err != nil {
-			t.Errorf("o gesto que entrou no meio da decisão foi recusado: %v", err)
+			t.Errorf("%s, no meio da decisão, foi recusado: %v", what, err)
 		}
 	case <-time.After(2 * time.Second):
-		t.Error("o gesto que entrou no meio da decisão ficou esperando: ela segura a transação ou a trava da sessão")
+		t.Errorf("%s, no meio da decisão, ficou esperando: ela segura a transação", what)
 	}
 }
 
-// movingSheets são as fichas de um giro em que outro gesto entra no meio da decisão, e em que a primeira gravação
-// acha a ficha já mudada.
-type movingSheets struct {
-	turnEffectsDouble
-	meanwhile func()
-	opened    int
-	recorded  int
-}
-
-func (m *movingSheets) OpenSheets() live.GestureSheets {
-	m.opened++
-	return m
-}
-
-func (m *movingSheets) ExpireTurnEffects(ctx context.Context, charID int64) error {
-	if m.opened == 1 && len(m.expired) == 0 {
-		m.meanwhile()
-	}
-	return m.turnEffectsDouble.ExpireTurnEffects(ctx, charID)
-}
-
-func (m *movingSheets) Record(context.Context) error {
-	m.recorded++
-	if m.recorded == 1 {
-		return journal.ErrTimelineMoved
-	}
-	return nil
-}
-
-// A VEZ TAMBÉM DECIDE FORA, com as fichas dela: o gesto que entra no meio não espera, e a ficha que andou manda
-// refazer a decisão inteira sobre fichas abertas de novo.
-func TestTheTurnDecidesAgainWhenASheetMovesMeanwhile(t *testing.T) {
-	_, database, _, sessionID, ownerID := journaledStore(t)
+// QUEM GIRA A VEZ TAMBÉM DECIDE FORA: o gesto que entra no meio não espera, e a vez se decide de novo sobre a fila que
+// ele deixou.
+func TestTheTurnDecidesAgainWhenTheSessionMovesMeanwhile(t *testing.T) {
+	store, _, _, sessionID, ownerID := journaledStore(t)
 	ctx := journal.WithActor(t.Context(), ownerID)
-	gestureTx := journal.NewGestureTx(database)
-	sheets := &movingSheets{}
-	store := NewStore(NewSnapshots(gestureTx), gestureTx, func() string { return "lobo" }, sheets, &events.Bus{})
-	sheets.meanwhile = func() { joinsMeanwhile(t, ctx, store, sessionID) }
 
-	after, err := store.NextTurn(ctx, sessionID)
+	decided := 0
+	after, err := store.turnGesture(ctx, sessionID, func(d *draftDecisions, _ *character.OpenSheets) error {
+		if decided++; decided == 1 {
+			joinsMeanwhile(t, ctx, store, sessionID)
+		}
+		return d.take(live.PassTurn(d.draft))
+	})
 	if err != nil {
 		t.Fatalf("passar a vez: %v", err)
 	}
@@ -114,48 +94,70 @@ func TestTheTurnDecidesAgainWhenASheetMovesMeanwhile(t *testing.T) {
 	if entry := after.EntryOnTurn(); entry == nil || entry.Label != "Lobo" {
 		t.Errorf("a vez foi para %+v, e devia ir para o Lobo, que entrou no meio da decisão", entry)
 	}
-	if sheets.opened < 2 {
-		t.Errorf("as fichas foram abertas %d vez: a decisão refeita usou a ficha que já tinha andado", sheets.opened)
-	}
 }
 
-// strikingSheets é a ficha que leva a pancada, com outro gesto entrando no meio da decisão.
-type strikingSheets struct {
-	turnEffectsDouble
-	meanwhile func()
-	struck    int
-}
-
-func (k *strikingSheets) OpenSheets() live.GestureSheets { return k }
-
-func (k *strikingSheets) ShiftVitals(context.Context, int64, *int64, *int64, int64) error {
-	k.struck++
-	if k.struck == 1 {
-		k.meanwhile()
-	}
-	return nil
-}
-
-// A PANCADA NUMA FICHA DA FILA DECIDE FORA, e a sessão que andou no meio a refaz, mesmo
-// sem fato da sessão a gravar: o PV mora na ficha.
-func TestAStrikeDecidesAgainWhenTheSessionMovesMeanwhile(t *testing.T) {
-	_, database, _, sessionID, ownerID := journaledStore(t)
+// A PANCADA NUMA FICHA DA FILA DECIDE DE NOVO QUANDO A FICHA ANDA, sobre a ficha aberta outra vez: a outra pancada,
+// que entrou no meio, não se perde. Ela só mexe na ficha, e a sessão não ganha fato nenhum que a denuncie.
+func TestAStrikeDecidesAgainWhenTheSheetMovesMeanwhile(t *testing.T) {
+	store, database, _, sessionID, ownerID := journaledStore(t)
 	ctx := journal.WithActor(t.Context(), ownerID)
 	gestureTx := journal.NewGestureTx(database)
-	sheets := &strikingSheets{}
-	store := NewStore(NewSnapshots(gestureTx), gestureTx, func() string { return "lobo" }, sheets, &events.Bus{})
-	sheets.meanwhile = func() { joinsMeanwhile(t, ctx, store, sessionID) }
+	full := kaelNow(t, gestureTx).HpCurrent
 
-	after, err := store.DeltaVitals(ctx, sessionID, "a", live.PtrInt64(-3), nil, 0)
+	var seen []int64
+	_, err := store.decideWithSheets(ctx, sessionID, events.VitalsChanged{SessionID: sessionID},
+		func(s *live.SessionRuntimeState, sheets *character.OpenSheets) ([]live.SessionFact, error) {
+			_, dto, err := sheets.Sheet(ctx, kaelID)
+			if err != nil {
+				return nil, err
+			}
+			seen = append(seen, dto.HpCurrent)
+			if len(seen) == 1 {
+				landsMeanwhile(t, "a pancada", func() error {
+					_, err := store.DeltaVitals(ctx, sessionID, "a", live.PtrInt64(-2), nil, 0)
+					return err
+				})
+			}
+			return shiftsTheEntry(ctx, s, sheets, "a", live.PtrInt64(-3), nil, 0)
+		})
 	if err != nil {
 		t.Fatalf("ferir o Kael: %v", err)
 	}
-	if sheets.struck != 2 {
-		t.Errorf("a pancada se decidiu %d vezes; queria duas, a segunda sobre a fila com o Lobo", sheets.struck)
+	if want := []int64{full, full - 2}; !slices.Equal(seen, want) {
+		t.Errorf("a pancada se decidiu sobre %v PV, e devia ser sobre %v", seen, want)
+	}
+	if now := kaelNow(t, gestureTx).HpCurrent; now != full-5 {
+		t.Errorf("o Kael ficou com %d de %d PV; as duas pancadas tiram 5", now, full)
+	}
+}
+
+// A PANCADA TAMBÉM SE REFAZ QUANDO A SESSÃO ANDA, mesmo sem fato da sessão a gravar: o PV mora na ficha.
+func TestAStrikeDecidesAgainWhenTheSessionMovesMeanwhile(t *testing.T) {
+	store, database, _, sessionID, ownerID := journaledStore(t)
+	ctx := journal.WithActor(t.Context(), ownerID)
+	gestureTx := journal.NewGestureTx(database)
+	full := kaelNow(t, gestureTx).HpCurrent
+
+	struck := 0
+	after, err := store.decideWithSheets(ctx, sessionID, events.VitalsChanged{SessionID: sessionID},
+		func(s *live.SessionRuntimeState, sheets *character.OpenSheets) ([]live.SessionFact, error) {
+			if struck++; struck == 1 {
+				joinsMeanwhile(t, ctx, store, sessionID)
+			}
+			return shiftsTheEntry(ctx, s, sheets, "a", live.PtrInt64(-3), nil, 0)
+		})
+	if err != nil {
+		t.Fatalf("ferir o Kael: %v", err)
+	}
+	if struck != 2 {
+		t.Errorf("a pancada se decidiu %d vezes; queria duas, a segunda sobre a fila com o Lobo", struck)
 	}
 	kael := after.Initiative[live.FindEntryIndex(after, "a")]
 	if len(after.Initiative) != 3 || kael.HpCurrent != nil {
 		t.Errorf("a fila ficou com %d e o Kael com %v PV; queria os três, e ele sem PV na linha",
 			len(after.Initiative), kael.HpCurrent)
+	}
+	if now := kaelNow(t, gestureTx).HpCurrent; now != full-3 {
+		t.Errorf("o Kael ficou com %d de %d PV: a pancada refeita caiu uma vez só", now, full)
 	}
 }

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 
+	"t20engine/app/character"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/infra/events"
@@ -19,18 +20,11 @@ import (
 // que conhece os dois. É o mesmo desenho do ataque: a regra do livro de um
 // lado, o estado da mesa do outro, e o caso de uso costurando.
 
-// SpendAction cobra do turno em curso o custo de uma ação.
-//
-// FORA DA CENA DE AÇÃO ela não cobra nada e não recusa: numa conversa na corte
-// não há turno, e um gesto que fosse recusado ali estaria cobrando uma regra
-// que o livro não aplica (p252).
-func (st *Store) SpendAction(ctx context.Context, sessionID int64, cost engine.ActionCost) (*live.SessionRuntimeState, error) {
-	return st.record(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) { return TurnSpending(s, cost) })
-}
-
 // TurnSpending decide o que sobra do turno em curso depois do custo: a conta é do motor (`spendsFromTurn`), e o
 // fato é da regra. É o passo que os gestos da ação e a proposta de ataque compartilham.
+//
+// FORA DA CENA DE AÇÃO ela não cobra nada e não recusa: numa conversa na corte não há turno, e um gesto que fosse
+// recusado ali estaria cobrando uma regra que o livro não aplica (p252).
 func TurnSpending(s *live.SessionRuntimeState, cost engine.ActionCost) ([]live.SessionFact, error) {
 	left, charges, err := spendsFromTurn(s, cost)
 	if err != nil || !charges {
@@ -155,7 +149,7 @@ func isOnTurn(s *live.SessionRuntimeState, characterID int64) bool {
 // `payUpkeep` escolheu pela mesma razão.
 func (st *Store) characterMoment(ctx context.Context, characterID int64, onTurn bool) engine.ActionMoment {
 	standing := engine.ActionMoment{OnTurn: onTurn, CanAct: true, CanReact: true}
-	pools, err := st.sheets.PoolsOf(ctx, []int64{characterID})
+	pools, err := st.poolsOf(ctx, []int64{characterID})
 	if err != nil {
 		return standing
 	}
@@ -163,7 +157,7 @@ func (st *Store) characterMoment(ctx context.Context, characterID int64, onTurn 
 	if !found {
 		return standing
 	}
-	conditions, err := st.sheets.ConditionsOf(ctx, characterID)
+	conditions, err := st.conditionsOf(ctx, characterID)
 	if err != nil {
 		conditions = nil
 	}
@@ -176,7 +170,7 @@ func (st *Store) Aim(
 	ctx context.Context, sessionID, characterID int64, attackerEntry, targetEntry, alsoSwitches string,
 ) (*live.SessionRuntimeState, error) {
 	return st.decideWithSheets(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID},
-		func(s *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
+		func(s *live.SessionRuntimeState, sheets *character.OpenSheets) ([]live.SessionFact, error) {
 			// A MIRA SE CONFERE ANTES DA COBRANÇA: quem tenta mirar fora da vez ouve isso, e não "não sobrou ação".
 			aimed, err := live.AimAt(s, attackerEntry, targetEntry)
 			if err != nil {
@@ -190,7 +184,11 @@ func (st *Store) Aim(
 				return nil, err
 			}
 			if alsoSwitches != "" {
-				if err := sheets.TurnConditionalOn(ctx, characterID, alsoSwitches); err != nil {
+				decision, err := sheets.Decision(ctx, characterID)
+				if err != nil {
+					return nil, err
+				}
+				if err := decision.TurnConditionalOn(alsoSwitches); err != nil {
 					return nil, err
 				}
 			}

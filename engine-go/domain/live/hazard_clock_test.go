@@ -103,7 +103,7 @@ func TestTheAvalancheCountsEachOneAndForeseesTheZone(t *testing.T) {
 		} else {
 			st.Scene = nil
 		}
-		seen := RedactForPlayers(st)
+		seen := redactForViewer(st, nil)
 		if len(seen.ExtendedTests) != 1 || seen.ExtendedTests[0].Bands != nil || len(seen.HazardClocks) != 1 || seen.HazardClocks[0].Foresees != "" {
 			t.Errorf("em cena %v o jogador recebeu %+v e %+v; want as contagens e o relógio, sem o que a ficha prevê",
 				inScene, seen.ExtendedTests, seen.HazardClocks)

@@ -53,7 +53,7 @@ func TestARefusedMountLeavesTheTurnAsItWas(t *testing.T) {
 
 func TestMountingWithoutActionLeftIsRefusedBeforeTheMount(t *testing.T) {
 	f, id := knightOnTheTurn(t)
-	if _, err := f.s.sessions.SpendAction(t.Context(), f.sessionID, engine.ActionFull); err != nil {
+	if err := spendsOnTheTurn(t, f, engine.ActionFull); err != nil {
 		t.Fatalf("gastar a vez inteira: %v", err)
 	}
 	// O PARCEIRO QUE A FICHA NÃO TEM também seria recusado, pela regra: a recusa que sai tem de ser a da vez,

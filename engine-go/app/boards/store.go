@@ -367,13 +367,8 @@ func (bs *Store) SetCurtain(ctx context.Context, sessionID int64, boardID string
 		b.Curtained = closed
 		// `Version` significa "o tabuleiro mudou", e fechar a cortina é uma
 		// mudança: toda mutação aceita neste arquivo sobe o contador, e uma que não
-		// subisse faria o número mentir para quem o lê — o descarte de quadro
-		// atrasado do hub e o `commitMove`, que recusa confirmar sobre um tabuleiro
-		// que mudou desde a proposta.
-		//
-		// Não é o bump que faz a cortina CHEGAR: o `EmitOrdered` descarta com `Seq <
-		// lastSeq`, estritamente menor, então versão repetida PASSA. O contador é o
-		// que mantém o número honesto.
+		// subisse faria o número mentir para quem o lê — o `commitMove`, que recusa
+		// confirmar sobre um tabuleiro que mudou desde a proposta.
 		b.Version++
 		return nil
 	})

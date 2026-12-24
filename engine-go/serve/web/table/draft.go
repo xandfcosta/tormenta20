@@ -164,7 +164,7 @@ func (s Scene) handleDraftPage(w http.ResponseWriter, r *http.Request) {
 // draftCommand é o gateway dos gestos: trava, muta, redesenha.
 //
 // Irmão do `boardCommand` e separado dele porque as três pontas são outras. A
-// trava é da CAMPANHA e não da sessão; não há `PublishBoardState`, porque não há
+// trava é da CAMPANHA e não da sessão; não há quem avisar, porque não há
 // mesa esperando; e a resposta redesenha UMA região, porque a página do rascunho
 // tem uma só — a Mesa manda nove.
 func (s Scene) draftCommand(

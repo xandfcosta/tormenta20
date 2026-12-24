@@ -22,9 +22,9 @@ func TestThePrimalDruidFallingUnconsciousLosesBothForms(t *testing.T) {
 	inGesture("assumir a forma primal", func(ctx context.Context) error {
 		return sheetDecided(f.s, f.charID, wildShapeTaken(engine.WildShape{Form: "felino", Tier: "basica", DamageType: "corte", Second: "urso"}))(ctx)
 	})
-	inGesture("cair inconsciente", func(ctx context.Context) error {
-		return sheet.ChangeConditions(ctx, f.s.gestureTx.Queries(ctx), f.charID, []string{"inconsciente"}, nil)
-	})
+	inGesture("cair inconsciente", sheetDecided(f.s, f.charID, func(d *sheet.Decision, _ *sheet.CharacterDTO) error {
+		return d.ChangeConditions([]string{"inconsciente"}, nil)
+	}))
 	if shape, _ := q.GetCharacterWildShape(ctx, f.charID); len(shape) > 0 {
 		t.Errorf("a forma selvagem ficou depois da inconsciência: %v", shape)
 	}

@@ -10,14 +10,12 @@
 //
 // A forja é uma entrada; a seed é a outra. O que faltava era o endereço.
 //
-// # Dois tipos, e a linha entre eles é o GESTO
+// # Quatro tipos, e a linha entre eles é QUEM PEDE e QUANDO
 //
-// O `Births` faz nascer e mantém os poços de quem está sendo construído — a
-// forja e a seed. O `Plays` é o que acontece com um herói que já existe e está
-// numa mesa: conjurar, beber, subir de nível, ligar um efeito. Os dois moram
-// no mesmo pacote porque dividem o AGREGADO — a linha de `characters`, os
-// poços dela, as classes, os itens e os efeitos — e um deles chama o
-// recomputar de poços do outro (`vitals.go`).
+// O `Births` faz nascer: a forja, a cópia para a campanha e a seed. O `Commands` é o que acontece com um herói que
+// já existe — conjurar, beber, subir de nível, ligar um efeito —, e cada método é o caso de uso inteiro (ADR 0017).
+// O `SeedCommands` são os gestos que só o gerador do elenco faz, e o `Boot` é o passo de subida. Eles moram no mesmo
+// pacote porque dividem o AGREGADO: a linha de `characters`, os poços dela, as classes, os itens e os efeitos.
 //
 // # Por que `character` e não um `app/sheet`
 //
@@ -37,12 +35,9 @@
 // que a Mesa não pôde provar enquanto o estado dela vivia em memória e a
 // gravação era assíncrona.
 //
-// # A POSSE não é conferida aqui, e isso é decisão
+// # QUEM ALCANÇA a ficha é conferido AQUI, uma vez
 //
-// Ao contrário do `app/session`, nenhum método do `Plays` recebe `app.Caller`.
-// A cena da ficha confere o dono UMA vez, no funil por onde passam as mais de
-// trinta mutações dela (`sheetGesture`), e entrega a LINHA já lida. Repetir a
-// conferência em seis dos trinta gestos daria duas opiniões sobre quem pode —
-// e as outras vinte e quatro continuariam com uma só. Quando um segundo
-// transporte aparecer, é o `Caller` que desce para cá, não a metade.
+// Todo comando recebe o `app.Caller` e passa pelo `decideOnSheet`, que recusa quem não é o dono nem o mestre da
+// campanha da cópia (`sheet.Reaches`) antes de a regra decidir. A rota não confere nada: duas conferências dariam
+// duas opiniões sobre quem pode.
 package character

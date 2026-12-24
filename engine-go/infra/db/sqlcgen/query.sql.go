@@ -1223,22 +1223,6 @@ func (q *Queries) GetActiveEffect(ctx context.Context, id int64) (GetActiveEffec
 	return i, err
 }
 
-const getActiveEffectMeta = `-- name: GetActiveEffectMeta :one
-SELECT id, characterId FROM active_effects WHERE id = ? LIMIT 1
-`
-
-type GetActiveEffectMetaRow struct {
-	ID          int64 `json:"id"`
-	Characterid int64 `json:"characterid"`
-}
-
-func (q *Queries) GetActiveEffectMeta(ctx context.Context, id int64) (GetActiveEffectMetaRow, error) {
-	row := q.queryRow(ctx, q.getActiveEffectMetaStmt, getActiveEffectMeta, id)
-	var i GetActiveEffectMetaRow
-	err := row.Scan(&i.ID, &i.Characterid)
-	return i, err
-}
-
 const getCampaign = `-- name: GetCampaign :one
 SELECT id, ownerid, name, description, invitetoken, createdat, updatedat FROM campaigns WHERE id = ? LIMIT 1
 `
@@ -1844,26 +1828,6 @@ func (q *Queries) InsertCampaignRule(ctx context.Context, arg InsertCampaignRule
 		arg.Updatedat,
 	)
 	return err
-}
-
-const isCampaignGmForCharacter = `-- name: IsCampaignGmForCharacter :one
-SELECT EXISTS (
-  SELECT 1 FROM campaign_members m
-  JOIN campaigns c ON c.id = m.campaignId
-  WHERE m.characterId = ? AND c.ownerId = ?
-) AS isGm
-`
-
-type IsCampaignGmForCharacterParams struct {
-	Characterid int64 `json:"characterid"`
-	Ownerid     int64 `json:"ownerid"`
-}
-
-func (q *Queries) IsCampaignGmForCharacter(ctx context.Context, arg IsCampaignGmForCharacterParams) (bool, error) {
-	row := q.queryRow(ctx, q.isCampaignGmForCharacterStmt, isCampaignGmForCharacter, arg.Characterid, arg.Ownerid)
-	var isgm bool
-	err := row.Scan(&isgm)
-	return isgm, err
 }
 
 const isCampaignMember = `-- name: IsCampaignMember :one

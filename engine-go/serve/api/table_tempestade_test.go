@@ -78,7 +78,7 @@ func TestTheParallelSessionStreamKeepsTheNewHeaderAfterATurn(t *testing.T) {
 
 	nextHeader := func(when string) string {
 		for range 30 {
-			if frame := lerQuadro(t, reader); strings.Contains(frame, `id="table-header"`) {
+			if frame := readsFrame(t, reader); strings.Contains(frame, `id="table-header"`) {
 				return frame
 			}
 		}

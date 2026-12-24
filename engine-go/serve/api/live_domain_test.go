@@ -58,17 +58,6 @@ func newTestServer(t *testing.T, adminEmails ...string) *Server {
 	srv.watchRequests = watch.everyRequest
 	watches.Store(srv, watch)
 	t.Cleanup(func() { stopSpy(); watches.Delete(srv) })
-	// ESPERAR ANTES DE FECHAR. A persistência do estado da sessão roda em
-	// goroutine (`table_live_publish.go`), e fechar o banco debaixo dela produz
-	// dois sintomas que não se parecem com a causa: um `Persist failed (sql:
-	// database is closed)` no log, e — pior — um `TempDir RemoveAll cleanup:
-	// directory not empty`, porque o SQLite recria `-wal`/`-shm` depois do
-	// `RemoveAll`. O teste falha falando de LIMPEZA, e o caso que estourou não
-	// tem nada a ver com o que ele mede.
-	//
-	// Só aparece sob CPU escassa — verde em 8 núcleos, vermelho em 2 —, e no caso
-	// que derruba uma tabela de propósito, porque ele GARANTE a falha de
-	// persistência que abre a janela.
 	t.Cleanup(func() { _ = pools.Close() })
 	// O CATÁLOGO É O DE VERDADE, e não um vazio — nem nada.
 	//
@@ -218,10 +207,10 @@ func arrangePools(t *testing.T, s *Server, id int64, rule sheet.PoolRule) sheet.
 	}
 	var pools sheet.Pools
 	ctx := journal.WithActor(context.Background(), row.Ownerid)
-	if err := s.gestureTx.Do(ctx, "arranjar os poços", func(ctx context.Context) (err error) {
-		pools, err = sheet.ApplyToPools(ctx, s.gestureTx.Queries(ctx), s.catalogs, row, rule)
+	if err := s.gestureTx.Do(ctx, "arranjar os poços", sheetDecided(s, id, func(d *sheet.Decision, dto *sheet.CharacterDTO) (err error) {
+		pools, err = d.ApplyToPools(dto, rule)
 		return err
-	}); err != nil {
+	})); err != nil {
 		t.Fatalf("arranjar os poços da ficha %d: %v", id, err)
 	}
 	restartTimelineOf(t, s, id)

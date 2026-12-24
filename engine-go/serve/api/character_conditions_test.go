@@ -1,7 +1,6 @@
 package api
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -146,9 +145,8 @@ func TestTheConditionListTakesOutWhatIsLeftOut(t *testing.T) {
 // da ficha se grava.
 func markConditions(t *testing.T, s *Server, characterID int64, mark ...string) error {
 	t.Helper()
-	return s.gestureTx.Do(t.Context(), "preparar o caso", func(ctx context.Context) error {
-		return sheet.ChangeConditions(ctx, s.gestureTx.Queries(ctx), characterID, mark, nil)
-	})
+	return s.gestureTx.Do(t.Context(), "preparar o caso", sheetDecided(s, characterID,
+		func(d *sheet.Decision, _ *sheet.CharacterDTO) error { return d.ChangeConditions(mark, nil) }))
 }
 
 // A CONDIÇÃO MARCADA NA FICHA AVISA A MESA AO VIVO, UMA VEZ.

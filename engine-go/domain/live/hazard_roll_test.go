@@ -27,7 +27,7 @@ func TestTheFiredHazardReachesOnlyTheMaster(t *testing.T) {
 		if st.LastHazard == nil || st.LastHazard.Hazard != "Gás Venenoso" {
 			t.Fatalf("em cena %v, o disparo não ficou no estado do mestre: %+v", inScene, st.LastHazard)
 		}
-		if seen := RedactForPlayers(st).LastHazard; seen != nil {
+		if seen := redactForViewer(st, nil).LastHazard; seen != nil {
 			t.Errorf("em cena %v, o jogador recebeu o disparo do %s: a CD e o dano são da ficha do perigo, que ele não conhece",
 				inScene, seen.Hazard)
 		}

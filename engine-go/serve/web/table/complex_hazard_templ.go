@@ -16,7 +16,7 @@ import (
 
 // complexBand é a faixa do perigo complexo aberto: o relógio com a conta decomposta, uma linha por contagem — por
 // quem conta, no de cada um —, o objetivo e, no estado do mestre, o que a ficha prevê. O estado do jogador chega sem
-// as faixas e sem a previsão (`live.RedactForPlayers`), e por isso o "Só você vê" nunca se desenha para ele.
+// as faixas e sem a previsão (`live.StateForRole`), e por isso o "Só você vê" nunca se desenha para ele.
 func complexBand(o live.OpenTally) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

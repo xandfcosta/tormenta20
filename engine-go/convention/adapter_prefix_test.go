@@ -38,7 +38,6 @@ import (
 // de cada metade passou a dizer qual. As duas acabaram descendo para o `app/` e
 // deixando de existir aqui: a da mesa na ALE-344, a de campanha na ALE-348.
 var adapterPrefixes = map[string]string{
-	"tableRules":    "table",
 	"sheetRules":    "sheet",
 	"campaignRules": "campaign",
 	"accountRules":  "account",
@@ -139,11 +138,11 @@ func TestEveryAdapterFileCarriesItsPrefix(t *testing.T) {
 	// envelhece** — e o erro dele é do pior tipo, porque acusa quem fez a coisa
 	// certa.
 	//
-	// Esta forma não apodrece e mede o mesmo: se o padrão do receptor quebrar, os
-	// QUATRO somem de uma vez. E se um adaptador de fato acabar — o `sheetRules`
+	// Esta forma não apodrece e mede o mesmo: se o padrão do receptor quebrar, todos
+	// somem de uma vez. E se um adaptador de fato acabar — o `sheetRules`
 	// está a caminho disso —, apagar a linha dele da tabela é um ato deliberado,
 	// que é o que se quer exigir.
-	for _, owner := range []string{"tableRules", "sheetRules", "campaignRules", "accountRules"} {
+	for _, owner := range []string{"sheetRules", "campaignRules", "accountRules"} {
 		if seen[owner] == 0 {
 			t.Errorf("nenhum arquivo de produção declara método de %s.\n"+
 				"Ou o adaptador deixou de existir — e então a linha dele sai do "+

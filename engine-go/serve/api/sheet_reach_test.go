@@ -109,6 +109,9 @@ func TestEverySheetCommandRefusesWhoDoesNotReachTheSheet(t *testing.T) {
 			_, err := commands.DeliverItem(ctx, them, sheetID, character.Delivery{CatalogID: "espada-longa"})
 			return err
 		},
+		"ReplaceConditions": func() error {
+			return commands.ReplaceConditions(ctx, them, sheetID, []string{})
+		},
 		"EnchantItem": func() error {
 			return commands.EnchantItem(ctx, them, sheetID, 1, []string{"encanto-formidavel"}, nil)
 		},

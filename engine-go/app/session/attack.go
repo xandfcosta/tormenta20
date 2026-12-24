@@ -3,6 +3,7 @@ package session
 import (
 	"context"
 
+	"t20engine/app/character"
 	"t20engine/domain/live"
 	"t20engine/infra/events"
 )
@@ -50,13 +51,12 @@ func (st *Store) CommitAttack(
 	ctx context.Context, sessionID int64, who live.Attacker,
 	damagePiece func(tokenID string, damage int) (Beside, error),
 ) (*live.SessionRuntimeState, error) {
-	return st.DecideWith(ctx, sessionID, events.AttackSettled{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) ([]live.SessionFact, Beside, error) {
+	return st.decideWithSheetsBeside(ctx, sessionID, events.AttackSettled{SessionID: sessionID},
+		func(s *live.SessionRuntimeState, sheets *character.OpenSheets) ([]live.SessionFact, Beside, error) {
 			attack, err := live.AttackToCommit(s, who)
 			if err != nil {
 				return nil, nil, err
 			}
-			sheets := st.sheets.OpenSheets()
 			d := draftOf(s)
 			dropped, err := damagesTheTarget(ctx, d, sheets, attack)
 			if err != nil {
@@ -69,18 +69,13 @@ func (st *Store) CommitAttack(
 				return nil, nil, err
 			}
 			if attack.TargetTokenID == "" || attack.Damage <= 0 {
-				return d.facts, sheets.Record, nil
+				return d.facts, nil, nil
 			}
 			recordPiece, err := damagePiece(attack.TargetTokenID, attack.Damage)
 			if err != nil {
 				return nil, nil, err
 			}
-			return d.facts, func(ctx context.Context) error {
-				if err := recordPiece(ctx); err != nil {
-					return err
-				}
-				return sheets.Record(ctx)
-			}, nil
+			return d.facts, recordPiece, nil
 		})
 }
 
@@ -90,7 +85,7 @@ func (st *Store) CommitAttack(
 // O NÃO LETAL VIAJA COM A PANCADA: a arma Piedosa (p336) derruba e não mata, e a parcela não passa do que o alvo de
 // fato perdeu, porque a RD pode ter comido parte do dano.
 func damagesTheTarget(
-	ctx context.Context, d *draftDecisions, sheets live.GestureSheets, attack live.PendingAttack,
+	ctx context.Context, d *draftDecisions, sheets *character.OpenSheets, attack live.PendingAttack,
 ) (bool, error) {
 	if attack.Damage <= 0 || attack.TargetTokenID != "" {
 		return false, nil
@@ -126,7 +121,7 @@ func (st *Store) RuleAttack(
 		})
 	}
 	return st.decideWithSheets(ctx, sessionID, events.AttackRolled{SessionID: sessionID},
-		func(s *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
+		func(s *live.SessionRuntimeState, sheets *character.OpenSheets) ([]live.SessionFact, error) {
 			d := draftOf(s)
 			if err := d.take(live.RuleAttack(d.draft, who, ruling, toRoll)); err != nil {
 				return nil, err
@@ -137,21 +132,19 @@ func (st *Store) RuleAttack(
 
 // spendsTheDose tira da arma a dose da Injeção Alquímica do golpe (p165), e são duas decisões do dono: ela sai quando
 // o mestre diz que acertou, e volta se o ataque for cancelado depois disso.
-func spendsTheDose(ctx context.Context, d *draftDecisions, sheets live.GestureSheets) error {
-	dose, attacker := d.draft.PendingAttack.Dose, attackerCharacterOf(d.draft)
+func spendsTheDose(ctx context.Context, d *draftDecisions, sheets *character.OpenSheets) error {
+	dose := d.draft.PendingAttack.Dose
 	if dose == nil {
 		return nil
 	}
+	attacker, err := sheetStillBehind(ctx, d.draft, sheets, d.draft.PendingAttack.AttackerEntryID)
+	if err != nil {
+		return err
+	}
 	spent := false
 	if attacker != nil {
-		gone, err := sheets.IsGone(ctx, *attacker)
-		if err != nil {
+		if spent, err = attacker.SpendDose(dose.ItemID, dose.CatalogID); err != nil {
 			return err
-		}
-		if !gone {
-			if spent, err = sheets.SpendDose(ctx, *attacker, dose.ItemID, dose.CatalogID); err != nil {
-				return err
-			}
 		}
 	}
 	return d.take(live.SpendAttackDose(d.draft, spent))
@@ -204,7 +197,7 @@ func (st *Store) settlesByRuling(
 	ctx context.Context, sessionID int64, rule func(*live.SessionRuntimeState) ([]live.SessionFact, error),
 ) (*live.SessionRuntimeState, error) {
 	return st.decideWithSheets(ctx, sessionID, events.AttackSettled{SessionID: sessionID},
-		func(s *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
+		func(s *live.SessionRuntimeState, sheets *character.OpenSheets) ([]live.SessionFact, error) {
 			d := draftOf(s)
 			if err := d.takeWithWhatItOpens(rule(d.draft)); err != nil {
 				return nil, err

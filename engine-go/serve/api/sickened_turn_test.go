@@ -29,7 +29,7 @@ func TestTheSickenedCharacterHasOneActionOnTheTurn(t *testing.T) {
 	if err := f.s.sessions.TurnChargeFits(ctx, f.charID, engine.TurnCharge{Action: engine.StrikeAction(engine.ChargePlain)}); err != nil {
 		t.Errorf("enjoado investe com a padrão (p394), e a investida foi recusada: %v", err)
 	}
-	if _, err := f.s.sessions.SpendAction(ctx, f.sessionID, engine.ActionStandard); err != nil {
+	if err := spendsOnTheTurn(t, f, engine.ActionStandard); err != nil {
 		t.Fatalf("a padrão do enjoado tinha de caber: %v", err)
 	}
 	if err := f.s.sessions.TurnChargeFits(ctx, f.charID, engine.TurnCharge{Action: engine.ActionMovement}); err == nil {

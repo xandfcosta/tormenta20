@@ -6,7 +6,6 @@ import (
 	"net/http"
 
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/httpio"
 
 	"github.com/go-chi/chi/v5"
@@ -45,30 +44,6 @@ func (s *Server) characterList(ctx context.Context, ownerID int64) ([]sheet.Char
 		out = append(out, dto)
 	}
 	return out, nil
-}
-
-// characterFor is the preamble every character route repeats: read {id}, load
-// the row, enforce the read/mutation guard, and emit the right error. Returns
-// ok=false when it already wrote the response.
-//
-// Twenty-three handlers spelled these nine lines out, and the copy-paste left a
-// real inconsistency behind it: three of them (items, expertises, spells)
-// decoded the request body BEFORE authorizing, while the rest authorized first.
-// Going through one helper forces a single order — authorize, then read the
-// body — so an unauthorized caller can never reach a decoder.
-//
-// @example row, ok := s.characterFor(w, r); if !ok { return }
-func (s *Server) characterFor(w http.ResponseWriter, r *http.Request) (sqlcgen.Character, bool) {
-	id, ok := intParam(w, r, "id")
-	if !ok {
-		return sqlcgen.Character{}, false
-	}
-	row, status, err := s.tableRules().authorizedCharacter(r.Context(), currentUser(r), id)
-	if err != nil {
-		httpio.WriteError(w, status, err.Error())
-		return sqlcgen.Character{}, false
-	}
-	return row, true
 }
 
 // intParam parses a chi :id-style path param, writing a 400 (like ParseIntPipe)

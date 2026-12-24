@@ -86,8 +86,7 @@ var arquivosAusentesDePROPOSITO = map[string]bool{
 	// traduziam o socket da SPA para HTTP na ALE-253 — 36 manipuladores, mil
 	// linhas — e ficaram sem um único chamador quando as cenas em Datastar
 	// passaram a mutar o estado pela porta delas. Quem os cita é quem explica o
-	// que SOBROU: as regras que eles chamavam ficaram, e o `table_live_publish.go`
-	// carrega a publicação.
+	// que SOBROU: as regras que eles chamavam ficaram.
 	"board_commands.go":   true,
 	"session_commands.go": true,
 
@@ -109,8 +108,7 @@ var arquivosAusentesDePROPOSITO = map[string]bool{
 	// compilador do Go não acusa função de PACOTE sem uso, e por isso nada
 	// reclamou. Cada um é citado pelo arquivo que herdou o seu único símbolo
 	// vivo: o `boolToInt` acabou no `app/character`, quando o nascimento desceu
-	// para a camada de aplicação (ALE-347), e o `nullInt` no
-	// `session_character_vitals.go`.
+	// para a camada de aplicação (ALE-347).
 	"character_spells.go":    true,
 	"character_mutations.go": true,
 }
