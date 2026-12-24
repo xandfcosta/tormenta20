@@ -302,9 +302,8 @@ func (st *Store) PreviousTurn(ctx context.Context, sessionID int64) (*live.Sessi
 //	queue, err := sessions.RestartCombat(ctx, 9, func(emptied *live.SessionRuntimeState) (session.Beside, error) { … })
 func (st *Store) RestartCombat(ctx context.Context, sessionID int64,
 	unbind func(emptied *live.SessionRuntimeState) (Beside, error)) (*live.SessionRuntimeState, error) {
-	return st.DecideWith(ctx, sessionID, events.InitiativeReset{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) ([]live.SessionFact, Beside, error) {
-			sheets := st.openSheets()
+	return st.decideWithSheetsBeside(ctx, sessionID, events.InitiativeReset{SessionID: sessionID},
+		func(s *live.SessionRuntimeState, sheets *character.OpenSheets) ([]live.SessionFact, Beside, error) {
 			if err := givesTheSheetBack(ctx, s, sheets); err != nil {
 				return nil, nil, err
 			}
@@ -316,12 +315,7 @@ func (st *Store) RestartCombat(ctx context.Context, sessionID int64,
 			if err != nil {
 				return nil, nil, err
 			}
-			return d.facts, func(ctx context.Context) error {
-				if err := sheets.Record(ctx); err != nil {
-					return err
-				}
-				return recordUnbound(ctx)
-			}, nil
+			return d.facts, recordUnbound, nil
 		})
 }
 

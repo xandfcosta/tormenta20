@@ -51,13 +51,12 @@ func (st *Store) CommitAttack(
 	ctx context.Context, sessionID int64, who live.Attacker,
 	damagePiece func(tokenID string, damage int) (Beside, error),
 ) (*live.SessionRuntimeState, error) {
-	return st.DecideWith(ctx, sessionID, events.AttackSettled{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) ([]live.SessionFact, Beside, error) {
+	return st.decideWithSheetsBeside(ctx, sessionID, events.AttackSettled{SessionID: sessionID},
+		func(s *live.SessionRuntimeState, sheets *character.OpenSheets) ([]live.SessionFact, Beside, error) {
 			attack, err := live.AttackToCommit(s, who)
 			if err != nil {
 				return nil, nil, err
 			}
-			sheets := st.openSheets()
 			d := draftOf(s)
 			dropped, err := damagesTheTarget(ctx, d, sheets, attack)
 			if err != nil {
@@ -70,18 +69,13 @@ func (st *Store) CommitAttack(
 				return nil, nil, err
 			}
 			if attack.TargetTokenID == "" || attack.Damage <= 0 {
-				return d.facts, sheets.Record, nil
+				return d.facts, nil, nil
 			}
 			recordPiece, err := damagePiece(attack.TargetTokenID, attack.Damage)
 			if err != nil {
 				return nil, nil, err
 			}
-			return d.facts, func(ctx context.Context) error {
-				if err := recordPiece(ctx); err != nil {
-					return err
-				}
-				return sheets.Record(ctx)
-			}, nil
+			return d.facts, recordPiece, nil
 		})
 }
 

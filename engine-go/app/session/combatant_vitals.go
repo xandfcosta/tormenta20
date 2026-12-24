@@ -21,11 +21,32 @@ import (
 // tudo entra num commit só.
 func (st *Store) decideWithSheets(ctx context.Context, sessionID int64, ev events.Event,
 	decide func(*live.SessionRuntimeState, *character.OpenSheets) ([]live.SessionFact, error)) (*live.SessionRuntimeState, error) {
+	return st.decideWithSheetsBeside(ctx, sessionID, ev,
+		func(s *live.SessionRuntimeState, sheets *character.OpenSheets) ([]live.SessionFact, Beside, error) {
+			facts, err := decide(s, sheets)
+			return facts, nil, err
+		})
+}
+
+// decideWithSheetsBeside é o `decideWithSheets` do gesto que também grava FORA das duas, o mapa por exemplo, no mesmo
+// commit. As fichas se abrem AQUI, a cada decisão: a que se repete sobre as fichas da anterior perderia para a mesma
+// gravação até desistir.
+func (st *Store) decideWithSheetsBeside(ctx context.Context, sessionID int64, ev events.Event,
+	decide func(*live.SessionRuntimeState, *character.OpenSheets) ([]live.SessionFact, Beside, error),
+) (*live.SessionRuntimeState, error) {
 	return st.DecideWith(ctx, sessionID, ev,
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, Beside, error) {
 			sheets := st.openSheets()
-			facts, err := decide(s, sheets)
-			return facts, sheets.Record, err
+			facts, recordBeside, err := decide(s, sheets)
+			if err != nil || recordBeside == nil {
+				return facts, sheets.Record, err
+			}
+			return facts, func(ctx context.Context) error {
+				if err := sheets.Record(ctx); err != nil {
+					return err
+				}
+				return recordBeside(ctx)
+			}, nil
 		})
 }
 
