@@ -111,10 +111,10 @@ func TestTheSheetDoesNotMarkOverloadedByHand(t *testing.T) {
 	}
 }
 
-// O EFEITO APLICADO É DE QUEM O APLICOU, e a query não confere isso sozinha.
+// O EFEITO APLICADO É DE QUEM O APLICOU.
 //
-// O `DeleteEffectByID` apaga por id e mais nada. Sem a leitura de posse que o
-// comando faz antes, um `@post` montado à mão encerraria o efeito de OUTRO
+// O id do efeito vem do cliente. Se o comando não o procurasse só na ficha do
+// caminho, um `@post` montado à mão encerraria o efeito de OUTRO
 // personagem — e o 403 do `sheetGesture` não pega, porque a ficha do caminho é
 // a do dono.
 func TestAnEffectFromAnotherSheetCannotBeEnded(t *testing.T) {

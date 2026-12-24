@@ -825,8 +825,8 @@ func statOf(t *testing.T, f sceneFixture, id int64, target engine.ModifierTarget
 //
 // Entrar numa postura escreve em TRÊS lugares — a linha de `character_stances`,
 // a chave do grupo em `character_conditionals` e, desde a ALE-423, o efeito dos
-// degraus pagos. O `clearScenePlay` baixava a primeira e o `DeleteEffectsByScope`
-// levava a terceira; a chave do grupo ficava LIGADA.
+// degraus pagos. O fim da cena já baixou a primeira e a terceira e deixou a chave
+// do grupo LIGADA.
 //
 // O estado que isso produz é o pior tipo: a tela não mostra postura nenhuma — a
 // aba Efeitos lê `character_stances` — e o ataque continua com o bônus dela. Quem

@@ -247,7 +247,7 @@ uma decisão do dono antes do renome.
 
 **C1 — `cena` carrega quatro conceitos.**
 1. o estado da sessão (`live.Scene`, `session-scene-start/end`);
-2. a **duração de efeito** do livro (`scope: "scene"`, `DeleteEffectsByScope`);
+2. a **duração de efeito** do livro (`scope: "scene"`);
 3. o mapa guardado de um LUGAR (`PlaceScene`/`EditPlace` → leem e gravam um `BoardState`);
 4. a casca visual da UI (`ui.Layout`, `scene-ds`, `scene-nav`).
 

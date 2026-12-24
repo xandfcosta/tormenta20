@@ -78,7 +78,7 @@ func TestNoQueryWritesTheVitalStateBesideItsFact(t *testing.T) {
 		}
 	}
 	// O denominador: o formato do arquivo que muda e para de ser lido se parece com "nenhuma escreve".
-	if len(blocks) < 150 {
+	if len(blocks) < 100 {
 		t.Fatalf("o guarda leu só %d queries no query.sql — o formato do arquivo mudou e ele parou de ler", len(blocks))
 	}
 }

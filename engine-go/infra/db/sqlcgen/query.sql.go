@@ -203,26 +203,6 @@ func (q *Queries) CampaignTallies(ctx context.Context) ([]CampaignTalliesRow, er
 	return items, nil
 }
 
-const clearIgnoredRulesForCampaign = `-- name: ClearIgnoredRulesForCampaign :exec
-DELETE FROM campaign_ignored_rules WHERE campaignId = ?
-`
-
-func (q *Queries) ClearIgnoredRulesForCampaign(ctx context.Context, campaignid int64) error {
-	_, err := q.exec(ctx, q.clearIgnoredRulesForCampaignStmt, clearIgnoredRulesForCampaign, campaignid)
-	return err
-}
-
-const countItemDoses = `-- name: CountItemDoses :one
-SELECT COUNT(*) FROM character_item_doses WHERE itemId = ?
-`
-
-func (q *Queries) CountItemDoses(ctx context.Context, itemid int64) (int64, error) {
-	row := q.queryRow(ctx, q.countItemDosesStmt, countItemDoses, itemid)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
-}
-
 const createAccountInvite = `-- name: CreateAccountInvite :one
 
 INSERT INTO account_invite_links (token, createdBy, createdAt, expiresAt)
@@ -812,56 +792,6 @@ func (q *Queries) DeleteCampaign(ctx context.Context, id int64) error {
 	return err
 }
 
-const deleteCampaignCreature = `-- name: DeleteCampaignCreature :exec
-DELETE FROM campaign_creatures WHERE id = ?
-`
-
-func (q *Queries) DeleteCampaignCreature(ctx context.Context, id int64) error {
-	_, err := q.exec(ctx, q.deleteCampaignCreatureStmt, deleteCampaignCreature, id)
-	return err
-}
-
-const deleteCampaignPlace = `-- name: DeleteCampaignPlace :exec
-DELETE FROM campaign_places WHERE id = ?
-`
-
-func (q *Queries) DeleteCampaignPlace(ctx context.Context, id int64) error {
-	_, err := q.exec(ctx, q.deleteCampaignPlaceStmt, deleteCampaignPlace, id)
-	return err
-}
-
-const deleteEffectByID = `-- name: DeleteEffectByID :exec
-DELETE FROM active_effects WHERE id = ?
-`
-
-func (q *Queries) DeleteEffectByID(ctx context.Context, id int64) error {
-	_, err := q.exec(ctx, q.deleteEffectByIDStmt, deleteEffectByID, id)
-	return err
-}
-
-const deleteEffectsByScope = `-- name: DeleteEffectsByScope :exec
-DELETE FROM active_effects WHERE characterId = ? AND scope = ?
-`
-
-type DeleteEffectsByScopeParams struct {
-	Characterid int64  `json:"characterid"`
-	Scope       string `json:"scope"`
-}
-
-func (q *Queries) DeleteEffectsByScope(ctx context.Context, arg DeleteEffectsByScopeParams) error {
-	_, err := q.exec(ctx, q.deleteEffectsByScopeStmt, deleteEffectsByScope, arg.Characterid, arg.Scope)
-	return err
-}
-
-const deleteMember = `-- name: DeleteMember :exec
-DELETE FROM campaign_members WHERE id = ?
-`
-
-func (q *Queries) DeleteMember(ctx context.Context, id int64) error {
-	_, err := q.exec(ctx, q.deleteMemberStmt, deleteMember, id)
-	return err
-}
-
 const deleteOpenBoard = `-- name: DeleteOpenBoard :exec
 DELETE FROM open_boards WHERE sessionId = ? AND boardId = ?
 `
@@ -956,40 +886,6 @@ func (q *Queries) DosesOfItem(ctx context.Context, itemid int64) ([]DosesOfItemR
 		return nil, err
 	}
 	return items, nil
-}
-
-const dropCampaignImprovement = `-- name: DropCampaignImprovement :execrows
-DELETE FROM campaign_improvements WHERE id = ? AND campaignId = ?
-`
-
-type DropCampaignImprovementParams struct {
-	ID         string `json:"id"`
-	Campaignid int64  `json:"campaignid"`
-}
-
-func (q *Queries) DropCampaignImprovement(ctx context.Context, arg DropCampaignImprovementParams) (int64, error) {
-	result, err := q.exec(ctx, q.dropCampaignImprovementStmt, dropCampaignImprovement, arg.ID, arg.Campaignid)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected()
-}
-
-const dropCampaignRule = `-- name: DropCampaignRule :execrows
-DELETE FROM campaign_rules WHERE id = ? AND campaignId = ?
-`
-
-type DropCampaignRuleParams struct {
-	ID         string `json:"id"`
-	Campaignid int64  `json:"campaignid"`
-}
-
-func (q *Queries) DropCampaignRule(ctx context.Context, arg DropCampaignRuleParams) (int64, error) {
-	result, err := q.exec(ctx, q.dropCampaignRuleStmt, dropCampaignRule, arg.ID, arg.Campaignid)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected()
 }
 
 const enchantsOfCharacters = `-- name: EnchantsOfCharacters :many
@@ -1105,29 +1001,6 @@ func (q *Queries) EndSession(ctx context.Context, arg EndSessionParams) (Session
 	return i, err
 }
 
-const findCampaignPlaceByName = `-- name: FindCampaignPlaceByName :one
-SELECT id, campaignid, name, state, createdat, updatedat FROM campaign_places WHERE campaignId = ? AND name = ? LIMIT 1
-`
-
-type FindCampaignPlaceByNameParams struct {
-	Campaignid int64  `json:"campaignid"`
-	Name       string `json:"name"`
-}
-
-func (q *Queries) FindCampaignPlaceByName(ctx context.Context, arg FindCampaignPlaceByNameParams) (CampaignPlace, error) {
-	row := q.queryRow(ctx, q.findCampaignPlaceByNameStmt, findCampaignPlaceByName, arg.Campaignid, arg.Name)
-	var i CampaignPlace
-	err := row.Scan(
-		&i.ID,
-		&i.Campaignid,
-		&i.Name,
-		&i.State,
-		&i.Createdat,
-		&i.Updatedat,
-	)
-	return i, err
-}
-
 const firstLiveSessionForUser = `-- name: FirstLiveSessionForUser :one
 SELECT s.id AS sessionId, s.campaignId AS campaignId, c.name AS campaignName, s.sessionNumber AS sessionNumber
 FROM sessions s
@@ -1167,24 +1040,6 @@ func (q *Queries) FirstLiveSessionForUser(ctx context.Context, userid int64) (Fi
 		&i.Sessionnumber,
 	)
 	return i, err
-}
-
-const flipCampaignRule = `-- name: FlipCampaignRule :execrows
-UPDATE campaign_rules SET enabled = 1 - enabled, updatedAt = ? WHERE id = ? AND campaignId = ?
-`
-
-type FlipCampaignRuleParams struct {
-	Updatedat  string `json:"updatedat"`
-	ID         string `json:"id"`
-	Campaignid int64  `json:"campaignid"`
-}
-
-func (q *Queries) FlipCampaignRule(ctx context.Context, arg FlipCampaignRuleParams) (int64, error) {
-	result, err := q.exec(ctx, q.flipCampaignRuleStmt, flipCampaignRule, arg.Updatedat, arg.ID, arg.Campaignid)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected()
 }
 
 const getAccountInvite = `-- name: GetAccountInvite :one
@@ -1374,36 +1229,6 @@ func (q *Queries) GetCharacterMount(ctx context.Context, characterid int64) ([]G
 	return items, nil
 }
 
-const getCharacterMountPresence = `-- name: GetCharacterMountPresence :many
-SELECT presenceEffectId FROM character_riding
-WHERE characterId = ? AND presenceEffectId IS NOT NULL
-`
-
-// The effect that keeps a called mount, when it has one: ending that effect
-// dismounts the character, and the fact says so.
-func (q *Queries) GetCharacterMountPresence(ctx context.Context, characterid int64) ([]sql.NullInt64, error) {
-	rows, err := q.query(ctx, q.getCharacterMountPresenceStmt, getCharacterMountPresence, characterid)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []sql.NullInt64{}
-	for rows.Next() {
-		var presenceeffectid sql.NullInt64
-		if err := rows.Scan(&presenceeffectid); err != nil {
-			return nil, err
-		}
-		items = append(items, presenceeffectid)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const getCharacterOwner = `-- name: GetCharacterOwner :one
 SELECT ownerId FROM characters WHERE id = ? LIMIT 1
 `
@@ -1525,44 +1350,6 @@ func (q *Queries) GetItem(ctx context.Context, id int64) (GetItemRow, error) {
 	return i, err
 }
 
-const getMemberOwners = `-- name: GetMemberOwners :one
-SELECT m.id, m.campaignId, c.ownerId AS campaignOwner, ch.ownerId AS characterOwner
-FROM campaign_members m JOIN campaigns c ON c.id = m.campaignId JOIN characters ch ON ch.id = m.characterId
-WHERE m.id = ? LIMIT 1
-`
-
-type GetMemberOwnersRow struct {
-	ID             int64 `json:"id"`
-	Campaignid     int64 `json:"campaignid"`
-	Campaignowner  int64 `json:"campaignowner"`
-	Characterowner int64 `json:"characterowner"`
-}
-
-func (q *Queries) GetMemberOwners(ctx context.Context, id int64) (GetMemberOwnersRow, error) {
-	row := q.queryRow(ctx, q.getMemberOwnersStmt, getMemberOwners, id)
-	var i GetMemberOwnersRow
-	err := row.Scan(
-		&i.ID,
-		&i.Campaignid,
-		&i.Campaignowner,
-		&i.Characterowner,
-	)
-	return i, err
-}
-
-const getNonLethalDamage = `-- name: GetNonLethalDamage :one
-SELECT amount FROM character_nonlethal_damage WHERE characterId = ?
-`
-
-// Ausencia de linha quer dizer ZERO, como no `character_damage`: so quem levou
-// dano nao letal ganha registro.
-func (q *Queries) GetNonLethalDamage(ctx context.Context, characterid int64) (int64, error) {
-	row := q.queryRow(ctx, q.getNonLethalDamageStmt, getNonLethalDamage, characterid)
-	var amount int64
-	err := row.Scan(&amount)
-	return amount, err
-}
-
 const getPasswordReset = `-- name: GetPasswordReset :one
 SELECT id, token, userid, createdby, createdat, expiresat, usedat FROM password_resets WHERE token = ? LIMIT 1
 `
@@ -1644,22 +1431,6 @@ func (q *Queries) HasPlayerPc(ctx context.Context, arg HasPlayerPcParams) (bool,
 	return haspc, err
 }
 
-const ignoreRuleInCampaign = `-- name: IgnoreRuleInCampaign :exec
-INSERT INTO campaign_ignored_rules (campaignId, rule, updatedAt) VALUES (?, ?, ?)
-ON CONFLICT(campaignId, rule) DO UPDATE SET updatedAt = excluded.updatedAt
-`
-
-type IgnoreRuleInCampaignParams struct {
-	Campaignid int64  `json:"campaignid"`
-	Rule       string `json:"rule"`
-	Updatedat  string `json:"updatedat"`
-}
-
-func (q *Queries) IgnoreRuleInCampaign(ctx context.Context, arg IgnoreRuleInCampaignParams) error {
-	_, err := q.exec(ctx, q.ignoreRuleInCampaignStmt, ignoreRuleInCampaign, arg.Campaignid, arg.Rule, arg.Updatedat)
-	return err
-}
-
 const improvementChoicesOfCharacters = `-- name: ImprovementChoicesOfCharacters :many
 SELECT i.characterId, c.itemId, c.improvementId, c.choice
 FROM character_item_improvement_choices c
@@ -1738,62 +1509,6 @@ func (q *Queries) ImprovementChoicesOfItem(ctx context.Context, itemid int64) ([
 		return nil, err
 	}
 	return items, nil
-}
-
-const insertCampaignImprovement = `-- name: InsertCampaignImprovement :exec
-INSERT INTO campaign_improvements (id, campaignId, characterId, name, family, effect, updatedAt)
-VALUES (?, ?, ?, ?, ?, ?, ?)
-`
-
-type InsertCampaignImprovementParams struct {
-	ID          string        `json:"id"`
-	Campaignid  int64         `json:"campaignid"`
-	Characterid sql.NullInt64 `json:"characterid"`
-	Name        string        `json:"name"`
-	Family      string        `json:"family"`
-	Effect      string        `json:"effect"`
-	Updatedat   string        `json:"updatedat"`
-}
-
-func (q *Queries) InsertCampaignImprovement(ctx context.Context, arg InsertCampaignImprovementParams) error {
-	_, err := q.exec(ctx, q.insertCampaignImprovementStmt, insertCampaignImprovement,
-		arg.ID,
-		arg.Campaignid,
-		arg.Characterid,
-		arg.Name,
-		arg.Family,
-		arg.Effect,
-		arg.Updatedat,
-	)
-	return err
-}
-
-const insertCampaignRule = `-- name: InsertCampaignRule :exec
-INSERT INTO campaign_rules (id, campaignId, characterId, name, enabled, conditions, effect, updatedAt)
-VALUES (?, ?, ?, ?, 0, ?, ?, ?)
-`
-
-type InsertCampaignRuleParams struct {
-	ID          string        `json:"id"`
-	Campaignid  int64         `json:"campaignid"`
-	Characterid sql.NullInt64 `json:"characterid"`
-	Name        string        `json:"name"`
-	Conditions  string        `json:"conditions"`
-	Effect      string        `json:"effect"`
-	Updatedat   string        `json:"updatedat"`
-}
-
-func (q *Queries) InsertCampaignRule(ctx context.Context, arg InsertCampaignRuleParams) error {
-	_, err := q.exec(ctx, q.insertCampaignRuleStmt, insertCampaignRule,
-		arg.ID,
-		arg.Campaignid,
-		arg.Characterid,
-		arg.Name,
-		arg.Conditions,
-		arg.Effect,
-		arg.Updatedat,
-	)
-	return err
 }
 
 const isCampaignMember = `-- name: IsCampaignMember :one
@@ -2966,38 +2681,6 @@ func (q *Queries) ListEffectChargesByCharacter(ctx context.Context, characterid 
 	return items, nil
 }
 
-const listEffectIdsByCatalog = `-- name: ListEffectIdsByCatalog :many
-SELECT id FROM active_effects WHERE characterId = ? AND catalogId = ?
-`
-
-type ListEffectIdsByCatalogParams struct {
-	Characterid int64  `json:"characterid"`
-	Catalogid   string `json:"catalogid"`
-}
-
-func (q *Queries) ListEffectIdsByCatalog(ctx context.Context, arg ListEffectIdsByCatalogParams) ([]int64, error) {
-	rows, err := q.query(ctx, q.listEffectIdsByCatalogStmt, listEffectIdsByCatalog, arg.Characterid, arg.Catalogid)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []int64{}
-	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		items = append(items, id)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listEnabledCampaignRules = `-- name: ListEnabledCampaignRules :many
 SELECT id, characterId, name, conditions, effect
 FROM campaign_rules WHERE campaignId = ? AND enabled = 1 ORDER BY id
@@ -3028,38 +2711,6 @@ func (q *Queries) ListEnabledCampaignRules(ctx context.Context, campaignid int64
 			&i.Conditions,
 			&i.Effect,
 		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listEquippedItems = `-- name: ListEquippedItems :many
-SELECT id, equipped FROM character_items WHERE characterId = ? AND equipped IS NOT NULL
-`
-
-type ListEquippedItemsRow struct {
-	ID       int64          `json:"id"`
-	Equipped sql.NullString `json:"equipped"`
-}
-
-func (q *Queries) ListEquippedItems(ctx context.Context, characterid int64) ([]ListEquippedItemsRow, error) {
-	rows, err := q.query(ctx, q.listEquippedItemsStmt, listEquippedItems, characterid)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListEquippedItemsRow{}
-	for rows.Next() {
-		var i ListEquippedItemsRow
-		if err := rows.Scan(&i.ID, &i.Equipped); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -3159,6 +2810,9 @@ const listIgnoredRulesForCampaign = `-- name: ListIgnoredRulesForCampaign :many
 SELECT rule FROM campaign_ignored_rules WHERE campaignId = ? ORDER BY rule
 `
 
+// Arquivar sobrescreve o lugar de mesmo nome na mesma cronica: o mestre que
+// reabre a taverna, move duas pecas e encerra de novo espera UMA taverna, e nao
+// uma pilha de tavernas quase iguais.
 // regras opcionais da campanha (ALE-221)
 func (q *Queries) ListIgnoredRulesForCampaign(ctx context.Context, campaignid int64) ([]string, error) {
 	rows, err := q.query(ctx, q.listIgnoredRulesForCampaignStmt, listIgnoredRulesForCampaign, campaignid)
@@ -3493,43 +3147,6 @@ func (q *Queries) ListMembers(ctx context.Context, campaignid int64) ([]ListMemb
 			&i.Charlevel,
 			&i.Playername,
 		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listNonLethalDamage = `-- name: ListNonLethalDamage :many
-SELECT characterId, amount FROM character_nonlethal_damage WHERE characterId IN (/*SLICE:ids*/?)
-`
-
-func (q *Queries) ListNonLethalDamage(ctx context.Context, ids []int64) ([]CharacterNonlethalDamage, error) {
-	query := listNonLethalDamage
-	var queryParams []interface{}
-	if len(ids) > 0 {
-		for _, v := range ids {
-			queryParams = append(queryParams, v)
-		}
-		query = strings.Replace(query, "/*SLICE:ids*/?", strings.Repeat(",?", len(ids))[1:], 1)
-	} else {
-		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
-	}
-	rows, err := q.query(ctx, nil, query, queryParams...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []CharacterNonlethalDamage{}
-	for rows.Next() {
-		var i CharacterNonlethalDamage
-		if err := rows.Scan(&i.Characterid, &i.Amount); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -4290,106 +3907,6 @@ func (q *Queries) RevokeOpenAccountInvites(ctx context.Context, now sql.NullStri
 	return err
 }
 
-const rewriteCampaignImprovement = `-- name: RewriteCampaignImprovement :execrows
-UPDATE campaign_improvements SET characterId = ?, name = ?, family = ?, effect = ?, updatedAt = ?
-WHERE id = ? AND campaignId = ?
-`
-
-type RewriteCampaignImprovementParams struct {
-	Characterid sql.NullInt64 `json:"characterid"`
-	Name        string        `json:"name"`
-	Family      string        `json:"family"`
-	Effect      string        `json:"effect"`
-	Updatedat   string        `json:"updatedat"`
-	ID          string        `json:"id"`
-	Campaignid  int64         `json:"campaignid"`
-}
-
-func (q *Queries) RewriteCampaignImprovement(ctx context.Context, arg RewriteCampaignImprovementParams) (int64, error) {
-	result, err := q.exec(ctx, q.rewriteCampaignImprovementStmt, rewriteCampaignImprovement,
-		arg.Characterid,
-		arg.Name,
-		arg.Family,
-		arg.Effect,
-		arg.Updatedat,
-		arg.ID,
-		arg.Campaignid,
-	)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected()
-}
-
-const rewriteCampaignRule = `-- name: RewriteCampaignRule :execrows
-UPDATE campaign_rules SET characterId = ?, name = ?, conditions = ?, effect = ?, updatedAt = ?
-WHERE id = ? AND campaignId = ?
-`
-
-type RewriteCampaignRuleParams struct {
-	Characterid sql.NullInt64 `json:"characterid"`
-	Name        string        `json:"name"`
-	Conditions  string        `json:"conditions"`
-	Effect      string        `json:"effect"`
-	Updatedat   string        `json:"updatedat"`
-	ID          string        `json:"id"`
-	Campaignid  int64         `json:"campaignid"`
-}
-
-// Pela campanha tambem: o id veio do cliente, e o de outra mesa nao pode ser alcancado.
-func (q *Queries) RewriteCampaignRule(ctx context.Context, arg RewriteCampaignRuleParams) (int64, error) {
-	result, err := q.exec(ctx, q.rewriteCampaignRuleStmt, rewriteCampaignRule,
-		arg.Characterid,
-		arg.Name,
-		arg.Conditions,
-		arg.Effect,
-		arg.Updatedat,
-		arg.ID,
-		arg.Campaignid,
-	)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected()
-}
-
-const saveCampaignPlace = `-- name: SaveCampaignPlace :one
-INSERT INTO campaign_places (campaignId, name, state, createdAt, updatedAt)
-VALUES (?, ?, ?, ?, ?)
-RETURNING id, campaignid, name, state, createdat, updatedat
-`
-
-type SaveCampaignPlaceParams struct {
-	Campaignid int64  `json:"campaignid"`
-	Name       string `json:"name"`
-	State      string `json:"state"`
-	Createdat  string `json:"createdat"`
-	Updatedat  string `json:"updatedat"`
-}
-
-// Arquivar sobrescreve o lugar de mesmo nome na mesma cronica: o mestre que
-// reabre a taverna, move duas pecas e encerra de novo espera UMA taverna, e nao
-// uma pilha de tavernas quase iguais.
-func (q *Queries) SaveCampaignPlace(ctx context.Context, arg SaveCampaignPlaceParams) (CampaignPlace, error) {
-	row := q.queryRow(ctx, q.saveCampaignPlaceStmt, saveCampaignPlace,
-		arg.Campaignid,
-		arg.Name,
-		arg.State,
-		arg.Createdat,
-		arg.Updatedat,
-	)
-	var i CampaignPlace
-	err := row.Scan(
-		&i.ID,
-		&i.Campaignid,
-		&i.Name,
-		&i.State,
-		&i.Createdat,
-		&i.Updatedat,
-	)
-	return i, err
-}
-
 const saveEffectCastAugments = `-- name: SaveEffectCastAugments :exec
 INSERT INTO effect_cast_augments (effectId, augments) VALUES (?, ?)
 ON CONFLICT (effectId) DO UPDATE SET augments = excluded.augments
@@ -4674,64 +4191,6 @@ type TouchCharacterParams struct {
 func (q *Queries) TouchCharacter(ctx context.Context, arg TouchCharacterParams) error {
 	_, err := q.exec(ctx, q.touchCharacterStmt, touchCharacter, arg.UpdatedAt, arg.ID)
 	return err
-}
-
-const updateCampaignCreature = `-- name: UpdateCampaignCreature :one
-UPDATE campaign_creatures SET name = ?, block = ?, updatedAt = ?
-WHERE id = ?
-RETURNING id, campaignid, name, block, createdat, updatedat
-`
-
-type UpdateCampaignCreatureParams struct {
-	Name      string `json:"name"`
-	Block     string `json:"block"`
-	Updatedat string `json:"updatedat"`
-	ID        int64  `json:"id"`
-}
-
-func (q *Queries) UpdateCampaignCreature(ctx context.Context, arg UpdateCampaignCreatureParams) (CampaignCreature, error) {
-	row := q.queryRow(ctx, q.updateCampaignCreatureStmt, updateCampaignCreature,
-		arg.Name,
-		arg.Block,
-		arg.Updatedat,
-		arg.ID,
-	)
-	var i CampaignCreature
-	err := row.Scan(
-		&i.ID,
-		&i.Campaignid,
-		&i.Name,
-		&i.Block,
-		&i.Createdat,
-		&i.Updatedat,
-	)
-	return i, err
-}
-
-const updateCampaignPlace = `-- name: UpdateCampaignPlace :one
-UPDATE campaign_places SET state = ?, updatedAt = ?
-WHERE id = ?
-RETURNING id, campaignid, name, state, createdat, updatedat
-`
-
-type UpdateCampaignPlaceParams struct {
-	State     string `json:"state"`
-	Updatedat string `json:"updatedat"`
-	ID        int64  `json:"id"`
-}
-
-func (q *Queries) UpdateCampaignPlace(ctx context.Context, arg UpdateCampaignPlaceParams) (CampaignPlace, error) {
-	row := q.queryRow(ctx, q.updateCampaignPlaceStmt, updateCampaignPlace, arg.State, arg.Updatedat, arg.ID)
-	var i CampaignPlace
-	err := row.Scan(
-		&i.ID,
-		&i.Campaignid,
-		&i.Name,
-		&i.State,
-		&i.Createdat,
-		&i.Updatedat,
-	)
-	return i, err
 }
 
 const updateUserPassword = `-- name: UpdateUserPassword :exec
