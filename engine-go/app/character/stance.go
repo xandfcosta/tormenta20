@@ -26,8 +26,8 @@ import (
 func (cmds Commands) EnterStance(ctx context.Context, who app.Caller, characterID int64, powerID string, steps int) error {
 	return cmds.decideOnTheTurn(ctx, who, characterID, "entrar na postura "+powerID,
 		func(d *sheet.Decision, dto *sheet.CharacterDTO) (onTheTable, error) {
-			return cmds.costsTheTurn(ctx, characterID, engine.TurnCharge{Action: sheet.StanceActionCost(powerID, *dto)}, func() error {
+			return cmds.costsTheTurn(ctx, characterID, engine.TurnCharge{Action: sheet.StanceActionCost(powerID, *dto)}, withoutRoll(func() error {
 				return d.AssumeStance(dto, powerID, steps)
-			})
+			}))
 		})
 }

@@ -1,11 +1,15 @@
 package api
 
 import (
+	"context"
 	"strings"
 	"testing"
 
 	"t20engine/app"
+	"t20engine/app/character"
+	"t20engine/app/session"
 	"t20engine/domain/engine"
+	"t20engine/domain/live"
 )
 
 // O GESTO DA FICHA QUE CUSTA AÇÃO COBRA A VEZ NA MESMA TRANSAÇÃO EM QUE GRAVA A FICHA (decisão do dono: a porta da
@@ -102,5 +106,50 @@ func TestARefusedStanceLeavesTheTurnAsItWas(t *testing.T) {
 	}
 	if scene := stateOf(t, f.s.sessions, f.sessionID).Scene; !scene.StandardLeft || !scene.MovementLeft {
 		t.Errorf("a postura recusada cobrou a vez: padrão %v, movimento %v", scene.StandardLeft, scene.MovementLeft)
+	}
+}
+
+// movingTurn é a porta da vez em que outra pessoa mexe na mesa logo depois da primeira decisão.
+type movingTurn struct {
+	*session.Store
+	meanwhile func()
+	decisions int
+}
+
+func (m *movingTurn) SettleOnTheTables(
+	ctx context.Context, characterID int64, charge *engine.TurnCharge, roll live.InformedRoll,
+) (func(context.Context) error, error) {
+	record, err := m.Store.SettleOnTheTables(ctx, characterID, charge, roll)
+	if m.decisions++; m.decisions == 1 {
+		m.meanwhile()
+	}
+	return record, err
+}
+
+// A MESA QUE ANDA ENTRE DECIDIR E GRAVAR faz o gesto da ficha decidir de novo, a ficha junto: a montaria e a vez saem
+// uma vez só, e o que a outra pessoa fez na mesa fica.
+func TestASheetGestureDecidesAgainWhenTheTableMovesMeanwhile(t *testing.T) {
+	f, id := knightOnTheTurn(t)
+	turn := &movingTurn{Store: f.s.sessions, meanwhile: func() {
+		if _, err := f.s.sessions.JoinQueue(t.Context(), f.sessionID, live.InitiativeEntry{Label: "Lobo", Type: "npc"}); err != nil {
+			t.Fatalf("a outra pessoa mexer na mesa: %v", err)
+		}
+	}}
+	commands := character.NewCommands(f.s.gestureTx, f.s.catalogs, func(context.Context, int64) {}, turn, f.s.rollDie)
+
+	if err := commands.Mount(t.Context(), app.Caller{ID: f.player}, id, knightsHorse); err != nil {
+		t.Fatalf("montar com a mesa andando: %v", err)
+	}
+
+	if turn.decisions != 2 {
+		t.Errorf("o gesto decidiu %d vezes; a gravação tinha de recusar a primeira", turn.decisions)
+	}
+	state := stateOf(t, f.s.sessions, f.sessionID)
+	if state.Scene.MovementLeft || len(state.Initiative) != 3 {
+		t.Errorf("ficou o movimento em %v e %d na fila; esperava a vez cobrada e o Lobo entre os três",
+			state.Scene.MovementLeft, len(state.Initiative))
+	}
+	if !strings.Contains(effectScreen(t, f, id), "Montado: cavalo veterano") {
+		t.Error("a montaria não ficou gravada")
 	}
 }

@@ -66,9 +66,7 @@ func TestTheRollFromTheSheetOnlyReachesTheStartedSession(t *testing.T) {
 	f := newSceneFixture(t)
 	roll := character.SpellCast{Name: "Luz"}.TableRoll("Kael", f.charID, f.player)
 
-	if err := f.s.sessions.RecordRollOnTheTablesOf(t.Context(), f.charID, roll); err != nil {
-		t.Fatalf("pôr a magia com a sessão planejada: %v", err)
-	}
+	showsOnTheTables(t, f, roll)
 	if state := stateOfSession(t, f); state.LastSpellCast != nil {
 		t.Errorf("a sessão planejada recebeu a magia %+v", *state.LastSpellCast)
 	}
@@ -76,11 +74,21 @@ func TestTheRollFromTheSheetOnlyReachesTheStartedSession(t *testing.T) {
 	if rec := f.requests(t, f.gm, http.MethodPatch, f.tableUrl(), `{"status":"active"}`); rec.Code != http.StatusOK {
 		t.Fatalf("iniciar a sessão deu %d", rec.Code)
 	}
-	if err := f.s.sessions.RecordRollOnTheTablesOf(t.Context(), f.charID, roll); err != nil {
-		t.Fatalf("pôr a magia com a sessão em curso: %v", err)
-	}
+	showsOnTheTables(t, f, roll)
 	if state := stateOfSession(t, f); state.LastSpellCast == nil {
 		t.Error("a sessão em curso não recebeu a magia")
+	}
+}
+
+// showsOnTheTables põe a rolagem nas mesas do personagem da bancada, na transação de um gesto.
+func showsOnTheTables(t *testing.T, f sceneFixture, roll live.InformedRoll) {
+	t.Helper()
+	record, err := f.s.sessions.SettleOnTheTables(t.Context(), f.charID, nil, roll)
+	if err != nil {
+		t.Fatalf("decidir a rolagem nas mesas: %v", err)
+	}
+	if err := f.s.gestureTx.Do(t.Context(), "pôr a rolagem", record); err != nil {
+		t.Fatalf("pôr a rolagem nas mesas: %v", err)
 	}
 }
 

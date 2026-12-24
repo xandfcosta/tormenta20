@@ -14,16 +14,26 @@ func TestTheActionGesturesLeaveOneFactPerDecisionThatReplaysToTheStoredSession(t
 	store, database, _, sessionID, ownerID := journaledStore(t)
 	ctx := journal.WithActor(t.Context(), ownerID)
 
+	charges := func(charge engine.TurnCharge) func() error {
+		return func() error {
+			record, err := store.SettleOnTheTables(ctx, 1, &charge, nil)
+			if err != nil {
+				return err
+			}
+			return journal.NewGestureTx(database).Do(ctx, "o gesto da ficha", record)
+		}
+	}
+
 	// A vez é do Ogro (linha b); o Kael (linha a, personagem 1) mira quando a vez volta a ele.
 	steps := []func() error{
 		func() error { _, err := store.SpendAction(ctx, sessionID, engine.ActionStandard); return err },
 		func() error { _, err := store.SpendAction(ctx, sessionID, engine.ActionFree); return err },
 		func() error { _, err := store.NextTurn(ctx, sessionID); return err },
 		func() error { _, err := store.Aim(ctx, sessionID, 1, "a", "b", ""); return err },
-		func() error { return store.giveCharacterMovement(ctx, 1) },
-		func() error {
-			return store.spendCharacterActionOnce(ctx, 1, engine.ActionStandard, "class.barbaro.furia", "a Fúria já saiu nesta rodada")
-		},
+		charges(engine.TurnCharge{Action: engine.ActionFree, GivesMovement: true}),
+		charges(engine.TurnCharge{
+			Action: engine.ActionStandard, OnceKey: "class.barbaro.furia", OnceRefusal: "a Fúria já saiu nesta rodada",
+		}),
 	}
 	for i, step := range steps {
 		if err := step(); err != nil {

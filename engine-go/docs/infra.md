@@ -299,16 +299,12 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   leitura fora de comando (ver "Dois pools"). A ficha, a sessão, o tabuleiro
   e a campanha o reusam.
   Quem desenha o gesto é o caso de uso, que abre o próprio, na Mesa e na ficha
-  (`sheetUseCase`). A borda só abre transação para o comando da Mesa que ainda
-  chama mais de um caso de uso, ou que ainda decide lendo a ficha: a rota dele
-  diz `inOneCommit`, que os junta num commit, e rota nova nasce sem (o
-  `TestNoPresentationLayerOpensATransaction` reprova qualquer outra). Quem
-  abriu faz o commit. Em vários commits, a ação que tropeça no meio deixaria
-  a ficha gravada e a sessão no estado de antes.
+  (`sheetUseCase`). A borda não abre transação nenhuma (o
+  `TestNoPresentationLayerOpensATransaction` reprova a primeira), e por isso a
+  rota chama UM caso de uso que grava: em vários commits, a ação que tropeça no
+  meio deixaria a ficha gravada e a sessão no estado de antes.
   - O gesto de dentro é tudo-ou-nada por um `SAVEPOINT`: o erro dele desfaz só
-    o que ele gravou, e o de fora decide o resto. O comando com `inOneCommit` faz o
-    commit do que pousou (o porquê está no `landsInOneCommit`); o da ficha
-    desfaz tudo, porque a recusa vem antes de qualquer coisa pousar.
+    o que ele gravou, e o de fora decide o resto.
   - O aviso sai DEPOIS do commit (`journal.AfterCommit`, `journal.Publish`):
     quem acorda relê o banco por outra conexão, que antes do commit vê o
     estado velho. O aviso do gesto desfeito não sai.
@@ -327,8 +323,11 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   grava as fichas e a sessão num commit só. O que o gesto muda FORA delas (as
   abas do tabuleiro, o bloco copiado no elenco) se decide junto e entra como
   `Beside`, no mesmo commit. O
-  `TestNoSessionGestureReadsInsideItsTransaction` guarda a regra e nomeia os
-  que faltam.
+  `TestNoSessionGestureReadsInsideItsTransaction` guarda a regra. O gesto da
+  FICHA que mexe na mesa faz o caminho inverso: a sessão decide a cobrança da vez
+  e a rolagem JUNTAS, numa gravação por mesa (`Store.SettleOnTheTables`), e o
+  comando da ficha a corre na transação dele. Uma gravação por decisão acharia
+  a sessão já mudada pela anterior.
 - **O fato carrega o RESULTADO**, e o `applyTo` só atribui. A regra roda uma
   vez, no gesto: refazer a linha do tempo não a chama, e mudar a regra amanhã
   não reescreve o passado.

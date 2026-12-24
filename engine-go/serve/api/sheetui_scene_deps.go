@@ -173,7 +173,7 @@ func (h sheetHost) AimOnTable(ctx context.Context, who app.Caller, characterID i
 //
 // SEM SESSÃO NÃO É ERRO e nem lista vazia é defeito: quem não tem mesa ouve a recusa do gesto que precisa dela,
 // e não uma falha de leitura. Pelo mesmo motivo o erro de leitura é ENGOLIDO, com log, como o da rolagem
-// (`session.Store.RecordRollOnTheTablesOf`).
+// (`session.Store.SettleOnTheTables`).
 func (h sheetHost) startedTablesOf(ctx context.Context, characterID int64) []session.CharacterTable {
 	tables, err := h.rules.sessions.TablesOf(ctx, characterID)
 	if err != nil {

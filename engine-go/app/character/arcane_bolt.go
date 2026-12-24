@@ -20,15 +20,10 @@ import (
 func (cmds Commands) FireArcaneBolt(ctx context.Context, who app.Caller, characterID int64, element string, fromTheTable []int) error {
 	return cmds.decideOnTheTurn(ctx, who, characterID, "disparar o Raio Arcano",
 		func(d *sheet.Decision, dto *sheet.CharacterDTO) (onTheTable, error) {
-			var cast SpellCast
-			charges, err := cmds.costsTheTurn(ctx, characterID, engine.TurnCharge{Action: engine.ActionStandard}, func() (err error) {
-				cast, err = cmds.firesArcaneBolt(d, dto, element, fromTheTable)
-				return err
+			return cmds.costsTheTurn(ctx, characterID, engine.TurnCharge{Action: engine.ActionStandard}, func() (live.InformedRoll, error) {
+				cast, err := cmds.firesArcaneBolt(d, dto, element, fromTheTable)
+				return cast.TableRoll(dto.Name, characterID, dto.OwnerID), err
 			})
-			if err != nil {
-				return nil, err
-			}
-			return cmds.recordsTheRoll(charges, characterID, cast.TableRoll(dto.Name, characterID, dto.OwnerID)), nil
 		})
 }
 

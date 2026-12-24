@@ -43,7 +43,7 @@ func (cmds Commands) RollExpertise(
 					return nil, err
 				}
 			}
-			return cmds.recordsTheRoll(nil, characterID, skillTestRoll(*dto, name, test, d20 != nil)), nil
+			return cmds.showsTheRoll(ctx, characterID, skillTestRoll(*dto, name, test, d20 != nil))
 		})
 }
 
