@@ -89,7 +89,17 @@ type SpellAugment struct {
 	// LingerAdds é o que o aumento soma ao dado que a magia deixa no alvo (`Spell.Lingering`), pela regra do
 	// `Adds` (ver GLOSSARY, **marca na fila**).
 	LingerAdds []SpellRoll `json:"lingerAdds"`
+	// Partner é o que o aprimoramento faz com o parceiro da magia, nil no que não mexe nele.
+	Partner *SpellPartnerChange `json:"partner"`
 }
+
+// SpellPartner é o parceiro que a magia traz enquanto dura (p260): os tipos entre os quais quem conjura escolhe, e o
+// patamar. Ver GLOSSARY, **parceiro da magia**.
+type SpellPartner = transcript.SpellPartner
+
+// SpellPartnerChange é o que o aprimoramento faz com ele: o patamar, a quantidade, o tamanho, a duração permanente
+// com a penalidade de PM, ou nenhum parceiro (o mensageiro do Aliado Animal, p178).
+type SpellPartnerChange = transcript.SpellPartnerChange
 
 // SpellRoll é uma parcela do dado que a magia rola ao ser conjurada: "6d6" de fogo, "2d8+2" de cura.
 //
@@ -173,6 +183,8 @@ type Spell struct {
 	// Lingering é o que a magia deixa na criatura atingida e rola na vez DELA, nil na que não deixa nada (ver
 	// GLOSSARY, **marca na fila**).
 	Lingering *SpellLingering `json:"lingering"`
+	// Partner é o parceiro que a magia traz, nil na que não traz nenhum.
+	Partner *SpellPartner `json:"partner"`
 }
 
 // SpellLingering é o dado que a magia deixa na criatura atingida, rolado na vez dela, e não na de quem conjurou:

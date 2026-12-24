@@ -2681,6 +2681,42 @@ func (q *Queries) ListEffectChargesByCharacter(ctx context.Context, characterid 
 	return items, nil
 }
 
+const listEffectPartnersByCharacter = `-- name: ListEffectPartnersByCharacter :many
+SELECT p.effectId, p.position, p.type, p.tier, p.sizeSteps, p.maxPmPenalty FROM effect_partners p
+JOIN active_effects e ON e.id = p.effectId
+WHERE e.characterId = ? ORDER BY p.effectId ASC, p.position ASC
+`
+
+func (q *Queries) ListEffectPartnersByCharacter(ctx context.Context, characterid int64) ([]EffectPartner, error) {
+	rows, err := q.query(ctx, q.listEffectPartnersByCharacterStmt, listEffectPartnersByCharacter, characterid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []EffectPartner{}
+	for rows.Next() {
+		var i EffectPartner
+		if err := rows.Scan(
+			&i.Effectid,
+			&i.Position,
+			&i.Type,
+			&i.Tier,
+			&i.Sizesteps,
+			&i.Maxpmpenalty,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listEnabledCampaignRules = `-- name: ListEnabledCampaignRules :many
 SELECT id, characterId, name, conditions, effect
 FROM campaign_rules WHERE campaignId = ? AND enabled = 1 ORDER BY id

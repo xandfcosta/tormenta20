@@ -131,6 +131,13 @@ type Partner struct {
 	// ItemID é a linha da mochila do animal comprado, e zero no parceiro de poder: é ela que leva o parceiro à
 	// folha do item.
 	ItemID int64
+	// SpellID é a magia que trouxe o parceiro, pelo id do catálogo; EffectID e EffectPosition, a linha em vigor dela e o
+	// lugar dele nela. Os três ficam vazios nos outros. MaxPmPenalty é a penalidade de PM do permanente, que vale com ou
+	// sem vaga (p224).
+	SpellID        string
+	EffectID       int64
+	EffectPosition int64
+	MaxPmPenalty   int64
 	// Serves são os tipos que o animal comprado serve a este personagem, quando são mais de um: a folha do item
 	// oferece a escolha entre eles (o cão de caça do hynne treinado em Adestramento, p162).
 	Serves []PartnerType
@@ -175,12 +182,13 @@ func PartnerLimit(level int) int {
 }
 
 // PartnersOf são os parceiros do personagem, e o limite dele: os dos poderes, na ordem dos poderes e das escolhas,
-// e depois os animais comprados, na ordem da mochila. Quem cabe no limite é o `seatPartners` que diz.
+// os animais comprados, na ordem da mochila, e os que as magias trouxeram, na ordem em que chegaram. Quem cabe no
+// limite é o `seatPartners` que diz.
 //
 //	partners, limit := world.PartnersOf(druid) // [{Source: "Companheiro Animal", Types: [Guardião], Tier: "veterano", InLimit: true}], 2
 func (r *Ruleset) PartnersOf(ch Character) (partners []Partner, limit int) {
 	limit = PartnerLimit(ch.Level)
-	partners = append(r.powerPartners(ch), r.boughtAnimals(ch)...)
+	partners = slices.Concat(r.powerPartners(ch), r.boughtAnimals(ch), r.spellPartners(ch))
 	seatPartners(partners, limit)
 	// O veredito da montaria pede a vaga (a que passou do limite não se monta), e o benefício pede a montaria.
 	for i := range partners {
@@ -193,7 +201,8 @@ func (r *Ruleset) PartnersOf(ch Character) (partners []Partner, limit int) {
 }
 
 // seatPartners dá as vagas do limite (p260), na ordem da lista: os parceiros dos poderes, na ordem em que a ficha
-// os pegou, e depois os animais comprados, na ordem da mochila. O parceiro especial não ocupa vaga e sempre soma
+// os pegou, depois os animais comprados, na ordem da mochila, e por fim os das magias: o que passa do limite é o
+// temporário que um efeito fornece (p260). O parceiro especial não ocupa vaga e sempre soma
 // (p38, p54, p85); o animal que não serve ao personagem não ocupa vaga e não soma; os outros cabem até o limite, e
 // quem chegou depois fica de fora (decisão do dono). O que o livro põe fora do limite sem ser especial (o Antigo
 // Mestre, p94) também soma sem vaga, e o parceiro chamado que está ausente não ocupa vaga nem soma.
@@ -454,16 +463,23 @@ func partnerTierAt(grant PartnerGrant, level int) string {
 // partnerSourcePrefix abre o `SourceID` de um parceiro na coleta, para ele não se confundir com o poder que o dá.
 const partnerSourcePrefix = "partner:"
 
-// partnerActiveItems é a FONTE da coleta: um item por parceiro que cabe no limite, com o bônus do patamar dele. O
-// que a montaria dá montada não está aqui: é de estar montado (`ridingAsAnItem`).
+// partnerActiveItems é a FONTE da coleta: um item por parceiro que cabe no limite, com o bônus do patamar dele, e a
+// penalidade de PM do que a magia tornou permanente, que vale mesmo fora do limite. O que a montaria
+// dá montada não está aqui: é de estar montado (`ridingAsAnItem`).
 func (r *Ruleset) partnerActiveItems(ch Character) []ActiveItem {
 	var out []ActiveItem
 	partners, _ := r.PartnersOf(ch)
 	for _, p := range partners {
-		if !p.InLimit || len(p.Modifiers) == 0 {
+		var mods []Modifier
+		if p.InLimit {
+			mods = append(mods, p.Modifiers...)
+		}
+		if p.MaxPmPenalty > 0 {
+			mods = append(mods, Modifier{Target: ModifierTarget{K: "maxPm"}, Amount: -int(p.MaxPmPenalty), BonusType: "untyped"})
+		}
+		if len(mods) == 0 {
 			continue
 		}
-		mods := append([]Modifier(nil), p.Modifiers...)
 		out = append(out, ActiveItem{
 			SourceID:  partnerSourcePrefix + p.Key(),
 			Source:    p.Source + ": " + p.Label(),

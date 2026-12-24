@@ -127,9 +127,14 @@ type CharacterItem struct {
 // ActiveEffectRow é uma linha de efeito em vigor — da cena, do dia —, com os modificadores que ela guarda. Eles
 // chegam já lidos: quem relê a coluna do banco é a ficha, na carga.
 type ActiveEffectRow struct {
+	// ID é a linha do efeito, que dá identidade ao parceiro que ela trouxe.
+	ID        int64      `json:"id,omitempty"`
 	CatalogID string     `json:"catalogId"`
 	Scope     string     `json:"scope"` // 'scene' | 'day'
 	Modifiers []Modifier `json:"modifiers"`
+	// Partners são os parceiros que a magia desta linha trouxe, e PartnerSource o nome dela, que o motor não tem.
+	Partners      []EffectPartner `json:"partners,omitempty"`
+	PartnerSource string          `json:"partnerSource,omitempty"`
 }
 
 // attributeValue reads a raw base attribute by AttributeKey.

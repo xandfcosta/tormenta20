@@ -34,6 +34,34 @@ type Spell struct {
 	Actions *SpellActions `json:"actions,omitempty"`
 	// Lingering é o que a magia deixa no alvo — ver `book.Spell.Lingering`.
 	Lingering *SpellLingering `json:"lingering,omitempty"`
+	// Partner é o parceiro que a magia traz enquanto dura — ver `book.Spell.Partner`.
+	Partner *SpellPartner `json:"partner,omitempty"`
+}
+
+// SpellPartner é o parceiro que a magia traz — ver `book.SpellPartner`.
+type SpellPartner struct {
+	// Types são os tipos que ela oferece a quem conjura, pelo id do `PartnerType`; o "montaria" do livro é aberto nas
+	// espécies.
+	Types []string `json:"types"`
+	Tier  string   `json:"tier"`
+	// RidingSkill é a perícia que vale no lugar de Cavalgar nesta montaria, vazia quando é a própria Cavalgar.
+	RidingSkill string `json:"ridingSkill,omitempty"`
+	// Note é o que a magia dá ao parceiro além do tipo e o motor não soma.
+	Note string `json:"note,omitempty"`
+}
+
+// SpellPartnerChange é o que o aprimoramento faz com o parceiro da magia — ver `book.SpellPartnerChange`.
+type SpellPartnerChange struct {
+	Tier string `json:"tier,omitempty"`
+	// Count são quantos parceiros a conjuração traz, cada um de um tipo diferente; zero não mexe.
+	Count int `json:"count,omitempty"`
+	// SizeSteps são as categorias de tamanho que cada repetição soma à montaria.
+	SizeSteps int `json:"sizeSteps,omitempty"`
+	// MaxPmPenalty é a penalidade de PM (p224) do parceiro permanente: quanto o PM máximo cai enquanto ele fica.
+	MaxPmPenalty int `json:"maxPmPenalty,omitempty"`
+	// Permanent põe a duração em permanente, e None é o aprimoramento com que a magia não traz parceiro (o mensageiro).
+	Permanent bool `json:"permanent,omitempty"`
+	None      bool `json:"none,omitempty"`
 }
 
 // SpellLingering é o que a magia deixa no alvo — ver `book.SpellLingering`.
@@ -127,6 +155,8 @@ type SpellAugment struct {
 	ManeuverBonus int `json:"maneuverBonus,omitempty"`
 	// LingerAdds é o que o aumento soma ao dado que a magia deixa no alvo — ver `book.SpellAugment`.
 	LingerAdds []SpellRoll `json:"lingerAdds,omitempty"`
+	// Partner é o que o aprimoramento faz com o parceiro da magia — ver `book.SpellAugment`.
+	Partner *SpellPartnerChange `json:"partner,omitempty"`
 }
 
 type SpellBuff struct {

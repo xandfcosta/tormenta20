@@ -14,10 +14,10 @@ import (
 // da Acelerada ou a do ritual, respondida pelo conjurador (p233). O PM, o ritual gasto, a linha em vigor da
 // sustentada e a magia na faixa da mesa saem na mesma transação que a vez cobrada.
 //
-//	err := cmds.Cast(ctx, who, 7, "bola-de-fogo", nil, nil, nil)
+//	err := cmds.Cast(ctx, who, 7, "bola-de-fogo", sheet.CastPicks{}, nil)
 func (cmds Commands) Cast(
-	ctx context.Context, who app.Caller, characterID int64, catalogSpellID string,
-	augments []sheet.AugmentPick, powerAugments []sheet.PowerAugmentPick, fromTheTable []int,
+	ctx context.Context, who app.Caller, characterID int64, catalogSpellID string, picks sheet.CastPicks,
+	fromTheTable []int,
 ) error {
 	return cmds.decideOnTheTurn(ctx, who, characterID, "conjurar "+catalogSpellID,
 		func(d *sheet.Decision, dto *sheet.CharacterDTO) (onTheTable, error) {
@@ -25,7 +25,7 @@ func (cmds Commands) Cast(
 				return nil, fmt.Errorf("a magia %q não existe no livro", catalogSpellID)
 			}
 			caster := sheet.CasterOf(*dto)
-			cost := caster.Spell(catalogSpellID).Execution(augments, powerAugments)
+			cost := caster.Spell(catalogSpellID).Execution(picks.Augments, picks.PowerAugments)
 			charge := engine.TurnCharge{Action: cost}
 			if err := cmds.turn.TurnChargeFits(ctx, characterID, charge); err != nil {
 				if caster.CastsAsRitual() {
@@ -34,7 +34,7 @@ func (cmds Commands) Cast(
 				}
 				return nil, err
 			}
-			cast, err := cmds.casts(d, dto, catalogSpellID, augments, powerAugments, fromTheTable)
+			cast, err := cmds.casts(d, dto, catalogSpellID, picks, fromTheTable)
 			if err != nil {
 				return nil, err
 			}
@@ -49,16 +49,15 @@ func (cmds Commands) Cast(
 // A recusa volta como uma FRASE para um humano ler numa tela — ver por que ela
 // não é tipada no `doc.go` do pacote.
 func (cmds Commands) casts(
-	d *sheet.Decision, dto *sheet.CharacterDTO, catalogSpellID string,
-	augments []sheet.AugmentPick, powerAugments []sheet.PowerAugmentPick, fromTheTable []int,
+	d *sheet.Decision, dto *sheet.CharacterDTO, catalogSpellID string, picks sheet.CastPicks, fromTheTable []int,
 ) (SpellCast, error) {
-	asked, err := sheet.CastAskedOf(*dto, catalogSpellID, augments, powerAugments)
+	asked, err := sheet.CastAskedOf(*dto, catalogSpellID, picks)
 	if err != nil {
 		return SpellCast{}, err
 	}
 	// O DADO é rolado depois das recusas e antes da cobrança: o total da mesa que os dados não tiram é recusado
 	// sem gastar nada.
-	cast, err := cmds.rollDie.theCast(*dto, asked.OnSheet, augments, powerAugments, fromTheTable)
+	cast, err := cmds.rollDie.theCast(*dto, asked.OnSheet, picks.Augments, picks.PowerAugments, fromTheTable)
 	if err != nil {
 		return SpellCast{}, err
 	}

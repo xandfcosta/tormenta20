@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 
+	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
@@ -225,6 +226,19 @@ func sheetFromTables(
 				for i := range state.Effects {
 					if state.Effects[i].ID == row.Effectid {
 						state.Effects[i].Charges = &row.Remaining
+					}
+				}
+			})
+		},
+		func() error {
+			found, err := q.ListEffectPartnersByCharacter(ctx, c.ID)
+			return readEach("os parceiros das magias", found, err, func(row sqlcgen.EffectPartner) {
+				for i := range state.Effects {
+					if effect := &state.Effects[i]; effect.ID == row.Effectid {
+						effect.Partners = append(effect.Partners, engine.EffectPartner{
+							Position: row.Position, Type: row.Type, Tier: row.Tier, SizeSteps: row.Sizesteps,
+							MaxPmPenalty: row.Maxpmpenalty,
+						})
 					}
 				}
 			})

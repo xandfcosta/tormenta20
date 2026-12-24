@@ -1,6 +1,10 @@
 package sheet
 
-import "slices"
+import (
+	"slices"
+
+	"t20engine/domain/engine"
+)
 
 // OS FATOS DOS EFEITOS ATIVOS: o efeito que um gesto aplica, as cargas dele, e o efeito que sai da ficha — por
 // alguém (encerrado) ou pela duração (expirado). A montaria entra aqui porque a chamada aponta para o efeito que a
@@ -17,11 +21,14 @@ type EffectRow struct {
 }
 
 // EffectApplied é um efeito posto na ficha, ou reescrito: a linha inteira como ficou. O da magia conjurada leva
-// junto os aprimoramentos escolhidos, em JSON, e as cargas com que ela abre, quando as conta.
+// junto os aprimoramentos escolhidos, em JSON, as cargas com que ela abre, quando as conta, e a lista dos parceiros
+// que ela tem depois da conjuração, quando os traz.
 type EffectApplied struct {
 	Effect   EffectRow `json:"effect"`
 	Augments *string   `json:"augments,omitempty"`
 	Charges  *int64    `json:"charges,omitempty"`
+
+	Partners []engine.EffectPartner `json:"partners,omitempty"`
 }
 
 func (EffectApplied) FactKind() string { return "effect-applied" }
@@ -34,6 +41,9 @@ func (f EffectApplied) applyTo(s *CharacterState) error {
 		}
 		if f.Charges != nil {
 			e.Charges = f.Charges
+		}
+		if f.Partners != nil {
+			e.Partners = f.Partners
 		}
 	})
 }

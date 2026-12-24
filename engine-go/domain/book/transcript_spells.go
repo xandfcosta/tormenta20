@@ -33,6 +33,7 @@ func spellsFromTranscript() map[string]Spell {
 			TurnRoll:       engine.CopyOf(s.TurnRoll),
 			Actions:        engine.CopyOf(s.Actions),
 			Lingering:      engine.CopyOf(s.Lingering),
+			Partner:        engine.CopyOf(s.Partner),
 		}
 		if s.Resistance != nil {
 			spell.Resistance = *s.Resistance

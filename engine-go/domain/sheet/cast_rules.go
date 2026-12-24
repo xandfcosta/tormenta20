@@ -10,6 +10,14 @@ import (
 // ShapeSilence é a recusa e o aviso da forma que não conjura (p62), uma frase para a tela e o servidor.
 const ShapeSilence = "Na Forma Selvagem você não lança magias (p62); a Magia Natural libera."
 
+// CastPicks é o que quem conjura escolhe no diálogo: os aprimoramentos da magia, os poderes que são aprimoramento
+// (p131) e os tipos dos parceiros que ela traz.
+type CastPicks struct {
+	Augments      []AugmentPick
+	PowerAugments []PowerAugmentPick
+	PartnerTypes  []string
+}
+
 // CastAsked é a conjuração pedida e já conferida contra o livro: a magia como a ficha a lança, os aprimoramentos
 // escolhidos e o PM que ela custa. Sai do `CastAskedOf`; o `app/` rola o dado da magia, e a decisão a grava pelo
 // `Decision.SpendTheCast`.
@@ -18,16 +26,15 @@ type CastAsked struct {
 	OnSheet  SpellOnTheSheet
 	Augments []AugmentPick
 	Pm       int
+	partners partnersCalled
 }
 
 // CastAskedOf confere a conjuração de `catalogSpellID` contra o livro, sem escrever nada: a magia no grimório, a
 // recusa do conjurador, o preço dos aprimoramentos, a forma que não conjura, o limite de PM por magia e o mana
 // disponível. A recusa volta como uma FRASE para um humano ler numa tela.
 //
-//	asked, err := sheet.CastAskedOf(dto, "bola-de-fogo", nil, nil)
-func CastAskedOf(
-	dto CharacterDTO, catalogSpellID string, augments []AugmentPick, powerAugments []PowerAugmentPick,
-) (CastAsked, error) {
+//	asked, err := sheet.CastAskedOf(dto, "bola-de-fogo", sheet.CastPicks{})
+func CastAskedOf(dto CharacterDTO, catalogSpellID string, picks CastPicks) (CastAsked, error) {
 	onSheet := CasterOf(dto).Spell(catalogSpellID)
 	if !onSheet.Known {
 		return CastAsked{}, fmt.Errorf("a magia %q não existe no livro", catalogSpellID)
@@ -40,14 +47,18 @@ func CastAskedOf(
 	// Conjurar nas abas: a magia acima do círculo — a gravada antes da regra fica no
 	// grimório, e quem joga a esquece e aprende outra —, a do mago não memorizada e a
 	// segunda sustentada, que depende do aprimoramento escolhido (p227).
-	if refusal := onSheet.CastRefusal(augments); refusal != "" {
+	if refusal := onSheet.CastRefusal(picks.Augments); refusal != "" {
 		return CastAsked{}, errors.New(refusal)
 	}
 	// O APRIMORAMENTO é do conjurador, o da magia e o poder que é aprimoramento (p131): o preço e a recusa do
 	// livro (p170-171), a mesma resposta que tranca o cadeado da folha.
-	augmentPm, augErr := onSheet.AugmentPrice(augments, powerAugments)
+	augmentPm, augErr := onSheet.AugmentPrice(picks.Augments, picks.PowerAugments)
 	if augErr != "" {
 		return CastAsked{}, fmt.Errorf("%s", augErr)
+	}
+	partners, err := partnersCalledBy(dto.Ruleset, onSheet, picks)
+	if err != nil {
+		return CastAsked{}, err
 	}
 	ec, err := EngineCharacterFrom(dto)
 	if err != nil {
@@ -66,7 +77,7 @@ func CastAskedOf(
 	// `Exclusive`, então o `AugmentPrice` já recusou qualquer companhia e não
 	// há segunda parcela — zerar aqui diz isso em voz alta em vez de depender de
 	// uma invariante que mora noutra função.
-	if onSheet.ChoosesTheCantrip(augments) {
+	if onSheet.ChoosesTheCantrip(picks.Augments) {
 		basePm, augmentPm = 0, 0
 	}
 	// OS CONDICIONAIS LIGADOS entram nas três contas. Aqui iam três conjuntos
@@ -89,11 +100,11 @@ func CastAskedOf(
 	if available := dto.ManaAvailable(); int64(totalPm) > available {
 		return CastAsked{}, fmt.Errorf("faltam PM: a magia custa %d e restam %d", totalPm, available)
 	}
-	return CastAsked{SpellID: catalogSpellID, OnSheet: onSheet, Augments: augments, Pm: totalPm}, nil
+	return CastAsked{SpellID: catalogSpellID, OnSheet: onSheet, Augments: picks.Augments, Pm: totalPm, partners: partners}, nil
 }
 
 // SpendTheCast grava a conjuração conferida pelo `CastAskedOf`: o PM, o ritual gasto e a linha em vigor da magia que
-// se sustenta, rola de novo ou tem ações, tudo na mesma decisão.
+// se sustenta, rola de novo, tem ações ou traz parceiro, tudo na mesma decisão.
 //
 //	err := d.SpendTheCast(&dto, asked)
 func (d *Decision) SpendTheCast(dto *CharacterDTO, asked CastAsked) error {
@@ -128,6 +139,13 @@ func (d *Decision) SpendTheCast(dto *CharacterDTO, asked CastAsked) error {
 			Scope: scope, Cast: true, Augments: asked.Augments, Charges: charges,
 		}); err != nil {
 			return fmt.Errorf("gravar %q (%s) na ficha %d: %w", asked.SpellID, scope, dto.ID, err)
+		}
+	}
+	if len(asked.partners.Partners) > 0 {
+		if _, err := d.ApplySpellEffect(asked.SpellID, SpellEffectWrite{
+			Scope: asked.partners.Scope, Cast: true, Augments: asked.Augments, Partners: asked.partners.Partners,
+		}); err != nil {
+			return fmt.Errorf("gravar os parceiros de %q (%s) na ficha %d: %w", asked.SpellID, asked.partners.Scope, dto.ID, err)
 		}
 	}
 	return nil

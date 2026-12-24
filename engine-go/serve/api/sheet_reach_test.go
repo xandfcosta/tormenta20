@@ -68,12 +68,13 @@ func TestEverySheetCommandRefusesWhoDoesNotReachTheSheet(t *testing.T) {
 		"LeaveWildShape":   func() error { return commands.LeaveWildShape(ctx, them, sheetID) },
 		"Mount":            func() error { return commands.Mount(ctx, them, sheetID, knightsHorse) },
 		"Dismount":         func() error { return commands.Dismount(ctx, them, sheetID) },
+		"DismissPartner":   func() error { return commands.DismissPartner(ctx, them, sheetID, 1, 1) },
 		"EnterStance":      func() error { return commands.EnterStance(ctx, them, sheetID, "class.barbaro.furia", 0) },
 		"RollExpertise":    func() error { return commands.RollExpertise(ctx, them, sheetID, "Atletismo", nil, nil) },
 		"ActOnSpell":       func() error { return commands.ActOnSpell(ctx, them, sheetID, 1, 0, nil) },
 		"FireArcaneBolt":   func() error { return commands.FireArcaneBolt(ctx, them, sheetID, "", nil) },
 		"RollTurn":         func() error { return commands.RollTurn(ctx, them, sheetID, 1, "", nil) },
-		"Cast":             func() error { return commands.Cast(ctx, them, sheetID, "luz", nil, nil, nil) },
+		"Cast":             func() error { return commands.Cast(ctx, them, sheetID, "luz", sheet.CastPicks{}, nil) },
 		"UsePower": func() error {
 			return commands.UsePower(ctx, them, sheetID, "class.bucaneiro.en-garde", sheet.UseChoice{})
 		},

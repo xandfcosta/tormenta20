@@ -1,6 +1,9 @@
 package book
 
-import "t20engine/domain/catalog/transcript"
+import (
+	"t20engine/domain/catalog/transcript"
+	"t20engine/domain/engine"
+)
 
 // Os conversores da escolha, do pré-requisito e do aprimoramento do livro para a forma da tela. Eles servem a
 // todo leitor de poder que lê o livro em Go, e deixam ausente o que o JSON omite: lista vazia vira nil, e o
@@ -67,6 +70,7 @@ func spellAugmentFromTranscript(a *transcript.SpellAugment) *SpellAugment {
 		Charges:         a.Charges,
 		ManeuverBonus:   a.ManeuverBonus,
 		LingerAdds:      cloneOrNil(a.LingerAdds),
+		Partner:         engine.CopyOf(a.Partner),
 	}
 	// O círculo 0 não chega ao JSON (`omitempty`), e a tela o lê como "não exige".
 	if a.RequiresCircle != 0 {

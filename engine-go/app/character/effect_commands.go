@@ -75,6 +75,16 @@ func (cmds Commands) EndAppliedEffect(ctx context.Context, who app.Caller, chara
 		})
 }
 
+// DismissPartner manda embora um parceiro da magia em vigor, e deixa os outros dela (`sheet.Decision.DismissPartner`).
+//
+//	err := cmds.DismissPartner(ctx, who, 7, 41, 2)
+func (cmds Commands) DismissPartner(ctx context.Context, who app.Caller, characterID, effectID, position int64) error {
+	return cmds.decideOnSheet(ctx, who, characterID, "dispensar o parceiro",
+		func(decision *sheet.Decision, _ *sheet.CharacterDTO) error {
+			return decision.DismissPartner(effectID, position)
+		})
+}
+
 // EndStance encerra a postura e leva junto o que ela tinha ligado (`sheet.Decision.EndStance`). Entrar continua
 // sendo dos Poderes, onde o PM é cobrado.
 func (cmds Commands) EndStance(ctx context.Context, who app.Caller, characterID int64, powerID string) error {

@@ -5,6 +5,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -31,5 +32,8 @@ func toggleMemorized(s Scene, r *http.Request, row sqlcgen.Character, _ Signals)
 // castSpellFromSheet conjura, com os aprimoramentos do diálogo (`character.Commands.Cast`).
 func castSpellFromSheet(s Scene, r *http.Request, row sqlcgen.Character, signals Signals) error {
 	return s.commands.Cast(r.Context(), s.caller(r), row.ID, chi.URLParam(r, "magia"),
-		signals.augments(), signals.powerAugments(), signals.spellHandTotals())
+		sheet.CastPicks{
+			Augments: signals.augments(), PowerAugments: signals.powerAugments(),
+			PartnerTypes: []string{signals.SpellPartner, signals.SpellPartner2},
+		}, signals.spellHandTotals())
 }

@@ -75,6 +75,7 @@ func Routes(r chi.Router, s Scene) {
 	r.Post("/personagens/{id}/efeitos/condicao/{cond}", s.sheetUseCase(toggleBookCondition))
 	r.Post("/personagens/{id}/efeitos/aplica/{magia}", s.sheetUseCase(applySpellBuff))
 	r.Post("/personagens/{id}/efeitos/encerra/{efeito}", s.sheetUseCase(endAppliedEffect))
+	r.Post("/personagens/{id}/efeitos/parceiro/{efeito}/{posicao}", s.sheetUseCase(dismissSpellPartner))
 	r.Post("/personagens/{id}/efeitos/vez/{efeito}", s.sheetUseCase(rollTurnFromSheet))
 	r.Post("/personagens/{id}/efeitos/postura/{poder}", s.sheetUseCase(endStance))
 	r.Post("/personagens/{id}/efeitos/declaracao/{flag}", s.sheetUseCase(endDeclaration))
@@ -192,7 +193,7 @@ func (s Scene) sheetHandle(w http.ResponseWriter, r *http.Request) {
 		Signals: "{sheet_version: '', detail: '', craft: false, new_expertise: '', new_attribute: 'intelligence'," +
 			" condition_dialog: false, buff_dialog: false, conditional: ''," +
 			" sheet_dialog: '', augment0: 0, augment1: 0, augment2: 0, augment3: 0, augment4: 0, augment5: 0, " + powerAugmentsDeclared() + "," +
-			" spell_hand_1: '', spell_hand_2: '', spell_hand_3: '', spell_hand_4: '', blast_total: '', power_hp_total: ''," +
+			" spell_hand_1: '', spell_hand_2: '', spell_hand_3: '', spell_hand_4: '', spell_partner: '', spell_partner_2: '', blast_total: '', power_hp_total: ''," +
 			" spell_search: '', spell_circle: '', spell_school: '', grimoire_search: '', grimoire_circle: ''," +
 			" condition_search: '', buff_search: '', buff_circle: ''," +
 			" item_search: '', item_category: '', tibar_mode: 'receber', tibar_value: 0," +

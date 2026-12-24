@@ -201,7 +201,7 @@ func targetOf(table string, row map[string]int64, columns []string) (tableWrite,
 		return tableWrite{table: table, character: row["id"]}, true
 	// Os aprimoramentos da conjuração e as cargas da magia pendem do efeito ativo, e mudam com a ficha dele.
 	case strings.HasPrefix(table, "character_") || table == "active_effects" ||
-		table == "effect_cast_augments" || table == "effect_charges":
+		table == "effect_cast_augments" || table == "effect_charges" || table == "effect_partners":
 		if has("characterId") {
 			return tableWrite{table: table, character: row["characterId"]}, true
 		}

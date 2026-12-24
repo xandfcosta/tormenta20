@@ -3,7 +3,6 @@ package sheet
 import (
 	"errors"
 	"fmt"
-	"slices"
 )
 
 // MONTAR E DESMONTAR (p261): o estado fica guardado até desmontar, como a Forma Selvagem. Quem diz se o personagem
@@ -27,15 +26,11 @@ func (d *Decision) Mount(key string) error {
 	if refusal := dto.Ruleset.MountRefusal(ec, key); refusal != "" {
 		return errors.New(refusal)
 	}
-	// A montaria CHAMADA sai com o efeito que a chamou, e quem tira o efeito grava o desmontar junto: o fim da cena,
-	// o descanso e o Tirar não precisam lembrar dele.
+	// A montaria CHAMADA, por um Usar ou por uma magia, sai com o efeito que a trouxe, e quem tira o efeito grava o
+	// desmontar junto: o fim da cena, o descanso e o Tirar não precisam lembrar dele.
 	var presence *int64
-	if called := dto.Ruleset.MountPresence(ec, key); called != "" {
-		at := slices.IndexFunc(dto.ActiveEffects, func(e EffectDTO) bool { return e.CatalogID == called })
-		if at < 0 {
-			return fmt.Errorf("a montaria %q é chamada por %q, e a ficha %d não tem o efeito dela", key, called, dto.ID)
-		}
-		presence = &dto.ActiveEffects[at].ID
+	if effectID := dto.Ruleset.MountPresence(ec, key); effectID != 0 {
+		presence = &effectID
 	}
 	return d.add(Mounted{Partner: key, PresenceEffectID: presence})
 }

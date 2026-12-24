@@ -284,6 +284,15 @@ type EffectCharge struct {
 	Remaining int64 `json:"remaining"`
 }
 
+type EffectPartner struct {
+	Effectid     int64  `json:"effectid"`
+	Position     int64  `json:"position"`
+	Type         string `json:"type"`
+	Tier         string `json:"tier"`
+	Sizesteps    int64  `json:"sizesteps"`
+	Maxpmpenalty int64  `json:"maxpmpenalty"`
+}
+
 type Fact struct {
 	ID          int64         `json:"id"`
 	Timeline    string        `json:"timeline"`

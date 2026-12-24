@@ -80,6 +80,7 @@ perigo
 placeId
 poder
 pool
+posicao
 qual
 regra
 sessionId

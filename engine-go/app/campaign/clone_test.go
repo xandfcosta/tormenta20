@@ -27,6 +27,7 @@ var notCloned = map[string]string{
 	"active_effects":               "estado de jogo: a cópia nasce sem efeito ativo",
 	"effect_cast_augments":         "estado de jogo: os aprimoramentos da conjuração saem com o efeito ativo",
 	"effect_charges":               "estado de jogo: as cargas da magia saem com o efeito ativo",
+	"effect_partners":              "estado de jogo: os parceiros da magia saem com o efeito ativo",
 	"character_conditionals":       "estado de jogo: as situações ligadas são da cena",
 	"character_active_conditions":  "estado de jogo: a cópia nasce sem condição",
 	"character_power_uses":         "estado de jogo: a cópia nasce com os usos inteiros",

@@ -270,6 +270,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.listEffectChargesByCharacterStmt, err = db.PrepareContext(ctx, listEffectChargesByCharacter); err != nil {
 		return nil, fmt.Errorf("error preparing query ListEffectChargesByCharacter: %w", err)
 	}
+	if q.listEffectPartnersByCharacterStmt, err = db.PrepareContext(ctx, listEffectPartnersByCharacter); err != nil {
+		return nil, fmt.Errorf("error preparing query ListEffectPartnersByCharacter: %w", err)
+	}
 	if q.listEnabledCampaignRulesStmt, err = db.PrepareContext(ctx, listEnabledCampaignRules); err != nil {
 		return nil, fmt.Errorf("error preparing query ListEnabledCampaignRules: %w", err)
 	}
@@ -826,6 +829,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing listEffectChargesByCharacterStmt: %w", cerr)
 		}
 	}
+	if q.listEffectPartnersByCharacterStmt != nil {
+		if cerr := q.listEffectPartnersByCharacterStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listEffectPartnersByCharacterStmt: %w", cerr)
+		}
+	}
 	if q.listEnabledCampaignRulesStmt != nil {
 		if cerr := q.listEnabledCampaignRulesStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listEnabledCampaignRulesStmt: %w", cerr)
@@ -1182,6 +1190,7 @@ type Queries struct {
 	listCharactersByOwnerStmt             *sql.Stmt
 	listEffectCastAugmentsByCharacterStmt *sql.Stmt
 	listEffectChargesByCharacterStmt      *sql.Stmt
+	listEffectPartnersByCharacterStmt     *sql.Stmt
 	listEnabledCampaignRulesStmt          *sql.Stmt
 	listExpertisesByCharacterStmt         *sql.Stmt
 	listGrantedPowersByCharactersStmt     *sql.Stmt
@@ -1317,6 +1326,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		listCharactersByOwnerStmt:             q.listCharactersByOwnerStmt,
 		listEffectCastAugmentsByCharacterStmt: q.listEffectCastAugmentsByCharacterStmt,
 		listEffectChargesByCharacterStmt:      q.listEffectChargesByCharacterStmt,
+		listEffectPartnersByCharacterStmt:     q.listEffectPartnersByCharacterStmt,
 		listEnabledCampaignRulesStmt:          q.listEnabledCampaignRulesStmt,
 		listExpertisesByCharacterStmt:         q.listExpertisesByCharacterStmt,
 		listGrantedPowersByCharactersStmt:     q.listGrantedPowersByCharactersStmt,

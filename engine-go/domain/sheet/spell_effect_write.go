@@ -18,6 +18,8 @@ type SpellEffectWrite struct {
 	Augments []AugmentPick
 	// Charges são as cargas com que a conjuração abre a magia que as conta; zero na que não conta.
 	Charges int
+	// Partners são os parceiros que a conjuração traz, somados aos que a linha já tem.
+	Partners []engine.EffectPartner
 }
 
 // SpellEffectApplied é o fato do efeito da magia `spellID` sobre os efeitos da ficha.
@@ -26,12 +28,15 @@ type SpellEffectWrite struct {
 // não traz nenhum: o Conjurar não apaga o bônus que o Aplicar gravou, em qualquer ordem. A linha que já tem a
 // duração pedida é a escolhida; senão, a mais antiga da magia. Isso também evita a chave única (personagem,
 // magia, duração) da tabela quando uma ficha gravada antes desta regra ainda tem duas. A linha nova sai sem id.
+//
+// A magia que traz PARCEIRO só reescreve a linha da mesma duração: o parceiro do dia conjurado depois do permanente
+// abre outra, e não encurta o que já estava.
 func SpellEffectApplied(
 	effects []ActiveEffect, spellID string, w SpellEffectWrite,
 ) (EffectApplied, error) {
 	var found *ActiveEffect
 	for i, e := range effects {
-		if e.CatalogID != spellID {
+		if e.CatalogID != spellID || len(w.Partners) > 0 && e.Scope != w.Scope {
 			continue
 		}
 		if found == nil || e.Scope == w.Scope {
@@ -64,6 +69,13 @@ func SpellEffectApplied(
 		}
 		picked := string(written)
 		applied.Augments = &picked
+	}
+	if len(w.Partners) > 0 {
+		var kept []engine.EffectPartner
+		if found != nil {
+			kept = found.Partners
+		}
+		applied.Partners = withPartners(kept, w.Partners)
 	}
 	if w.Charges > 0 {
 		charges := int64(w.Charges)

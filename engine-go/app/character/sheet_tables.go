@@ -8,6 +8,7 @@ import (
 	"maps"
 	"slices"
 
+	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db"
 )
@@ -139,6 +140,14 @@ var sheetTables = []sheetTable{
 	oneOf(eachEffect, "effect_charges", []string{"effectId"},
 		func(e *sheet.ActiveEffect) bool { return e.Charges != nil }, func(e *sheet.ActiveEffect) { e.Charges = new(int64) },
 		func(e *sheet.ActiveEffect) fields { return fields{"effectId": &e.ID, "remaining": e.Charges} }),
+	listOf(eachEffect, "effect_partners", []string{"effectId", "position"},
+		func(e *sheet.ActiveEffect) *[]engine.EffectPartner { return &e.Partners },
+		func(e *sheet.ActiveEffect, p *engine.EffectPartner) fields {
+			return fields{
+				"effectId": &e.ID, "position": &p.Position, "type": &p.Type, "tier": &p.Tier, "sizeSteps": &p.SizeSteps,
+				"maxPmPenalty": &p.MaxPmPenalty,
+			}
+		}),
 	// A montaria aponta para o efeito que a mantém, e vem depois dele.
 	oneOf(theSheet, "character_riding", []string{"characterId"},
 		func(s *sheet.CharacterState) bool { return s.Riding != nil },

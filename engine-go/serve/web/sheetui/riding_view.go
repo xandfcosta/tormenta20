@@ -1,8 +1,10 @@
 package sheetui
 
 import (
+	"slices"
 	"strings"
 
+	"t20engine/domain/book"
 	"t20engine/domain/sheet"
 )
 
@@ -28,13 +30,16 @@ func ridingInPlay(dto sheet.CharacterDTO) *ridingLine {
 	if !mounted {
 		return nil
 	}
+	p := riding.Partner
+	// A Montaria Arcana aceita o Misticismo no lugar de Cavalgar, e o treino nele conta (p199).
+	skills := []string{"Cavalgar"}
+	if spell, known := book.SpellByID(p.SpellID); known && spell.Partner != nil && spell.Partner.RidingSkill != "" {
+		skills = append(skills, spell.Partner.RidingSkill)
+	}
 	trained := false
 	for _, e := range dto.Ruleset.ComputeSheet(ec, nil).Expertises {
-		if e.Name == "Cavalgar" {
-			trained = e.Trained
-		}
+		trained = trained || e.Trained && slices.Contains(skills, e.Name)
 	}
-	p := riding.Partner
 	meta := []string{riding.Size}
 	if gives := whenMountedText(p); gives != "" {
 		meta = append(meta, gives)
@@ -42,25 +47,25 @@ func ridingInPlay(dto sheet.CharacterDTO) *ridingLine {
 	return &ridingLine{
 		Name: "Montado: " + p.Label(),
 		Meta: strings.Join(meta, " · "),
-		Text: ridingRules(riding.Ginete, trained),
+		Text: ridingRules(riding.Ginete, trained, strings.Join(skills, " ou ")),
 	}
 }
 
 // ridingRules são as regras de quem está montado (p261), escritas para o caso dele: com ou sem o Ginete, com ou
-// sem treino em Cavalgar.
-func ridingRules(ginete, trained bool) string {
+// sem treino na perícia de montar.
+func ridingRules(ginete, trained bool, skill string) string {
 	rules := []string{}
 	if trained {
-		rules = append(rules, "Treinado em Cavalgar, você recebe o benefício da montaria sem gastar a ação nem fazer o teste.")
+		rules = append(rules, "Treinado em "+skill+", você recebe o benefício da montaria sem gastar a ação nem fazer o teste.")
 	} else {
-		rules = append(rules, "Sem treino em Cavalgar, guiar a montaria pede uma ação de movimento e Cavalgar CD 10 por turno: quem falha perde a ação, e quem falha por 5 ou mais cai e sofre 1d6 de dano.")
+		rules = append(rules, "Sem treino em "+skill+", guiar a montaria pede uma ação de movimento e "+skill+" CD 10 por turno: quem falha perde a ação, e quem falha por 5 ou mais cai e sofre 1d6 de dano.")
 	}
 	if ginete {
-		rules = append(rules, "Com o Ginete, atacar à distância e lançar magias montado não tem penalidade, e sofrer dano não pede teste de Cavalgar.")
+		rules = append(rules, "Com o Ginete, atacar à distância e lançar magias montado não tem penalidade, e sofrer dano não pede teste de "+skill+".")
 	} else {
 		rules = append(rules,
 			"O −2 no ataque à distância já está nas contas, e lançar magias montado conta como condição ruim.",
-			"Ao sofrer dano, Cavalgar com CD igual ao dano: quem falha cai e sofre 1d6 de dano.")
+			"Ao sofrer dano, "+skill+" com CD igual ao dano: quem falha cai e sofre 1d6 de dano.")
 	}
 	return strings.Join(rules, " ") + " Se você caiu, quem diz é o mestre: desmonte aqui (p261)."
 }

@@ -568,7 +568,7 @@ tipo de quem não escolheu — o fixo (o Homúnculo é sempre ajudante, p69) ou 
 (`transcript.PartnerTypes`, p260-262). O `PartnersOf` devolve a lista que a ficha mostra e o limite do patamar
 do PERSONAGEM (`PartnerLimit`), e a ficha escreve o limite que recebeu em vez de recontá-lo; o
 `partnerActiveItems` é a fonte da coleta, que só põe o bônus de quem cabe. **Quem cabe se decide num passo só**, o
-`seatPartners`, depois de as duas fontes (os poderes e a mochila) montarem os parceiros sem vaga; o veredito da
+`seatPartners`, depois de as três fontes (os poderes, a mochila e as magias) montarem os parceiros sem vaga; o veredito da
 montaria e o benefício vêm depois dele. **O que passou do limite continua na lista e não soma** (p260): a ficha o mostra marcado, e quem
 fica de fora é quem chegou depois: na ordem em que a ficha PEGOU os poderes, que é a da lista de poderes dela e
 não a do catálogo, e, dentro de um poder, na ordem das escolhas. O tipo sem bônus constante (o ajudante, o dado do
@@ -656,6 +656,16 @@ em `WhenMounted`, fora do bônus do parceiro. **Tudo o que estar montado faz tem
 −2 no ataque à distância que o Ginete tira. A conta da ficha os mostra juntos, com o nome "Montado". A folha
 mostra a recusa do parceiro e o gesto devolve a mesma (`Ruleset.MountRefusal` só a acha pela chave): uma condição
 nova de montar entra no `settleTheMount`, e as duas pontas a recebem juntas.
+
+**A magia que traz parceiro grava a lista na linha em vigor** (Aliado Animal, p178; Montaria Arcana, p199). O
+verbete declara os tipos e o patamar (`Spell.Partner`), e o aprimoramento, o que muda neles (`SpellAugment.Partner`).
+O `sheet.partnersCalledBy` confere os tipos escolhidos antes de cobrar e monta os `engine.EffectPartner`, e o
+`spellPartners` os lê das linhas. Conjurar de novo acrescenta à lista da linha de mesma duração, e por isso a posição
+não se reaproveita: a chave da montaria a leva (`SpellPartnerSource`). A magia do dia não encurta a permanente, que é
+outra linha. O parceiro da magia disputa a vaga por ÚLTIMO, porque o que a p260 deixa de fora é "o temporário além do
+limite". A penalidade de PM do permanente (`EffectPartner.MaxPmPenalty`) sai na coleta mesmo sem vaga, e chega ao
+máximo pelo `vitalGrantsOf`. As magias que falam em parceiro e ainda só cobram o PM estão na
+`partnerSpellsStillInWords`.
 
 **O animal comprado é parceiro iniciante** (p162), e vem da MOCHILA, não de um poder: o verbete do item declara o
 tipo que o animal pode ser (`transcript.ItemPartner`), e o `boughtAnimals` o lista depois dos parceiros dos
