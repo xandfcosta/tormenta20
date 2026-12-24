@@ -30,9 +30,7 @@ import (
 // # O que ele NÃO varre
 //
 // O que mora em outro pacote: o `Record` do registro conta a posição da linha do tempo e o `NextID` lê o maior id,
-// e os dois são parte da gravação. Nem a gravação DEVOLVIDA para
-// outro caso de uso fazer no commit dele (`ArchivePlace`, `CloneNPC`): ela é o retorno, e não o argumento da
-// transação. A ficha, a sessão e o tabuleiro entram pelos guardas irmãos logo abaixo.
+// e os dois são parte da gravação. A ficha, a sessão e o tabuleiro entram pelos guardas irmãos logo abaixo.
 func TestNoCampaignOrAccountCommandReadsInsideItsTransaction(t *testing.T) {
 	transactions := readsInsideTransactions(t, func(*ast.FuncDecl) bool { return true }, nil,
 		"./app/campaign", "./app/accounts")
@@ -55,11 +53,12 @@ func TestNoSheetCommandReadsInsideItsTransaction(t *testing.T) {
 	}
 }
 
-// gesturesThatStillReadInside são os gestos da sessão que ainda leem com a trava de escrita na mão: a
-// rolagem que vai a várias sessões grava cada uma na transação que abriu para todas. A lista só encolhe: quem migra sai
-// dela.
+// gesturesThatStillReadInside são os gestos da sessão que ainda leem com a trava de escrita na mão: a rolagem que vai a
+// várias sessões grava cada uma na transação que abriu para todas, e a cobrança da vez devolvida ao gesto da ficha
+// procura a mesa e decide de novo lá dentro. A lista só encolhe: quem migra sai dela.
 var gesturesThatStillReadInside = map[string]bool{
 	"RecordRollAcross": true,
+	"ChargeForTheTurn": true,
 }
 
 // O MESMO, para a sessão ao vivo e os gestos do grupo (`app/rest`, `app/initiative`): eles decidem no `DecideWith`,
@@ -75,18 +74,18 @@ func TestNoSessionGestureReadsInsideItsTransaction(t *testing.T) {
 
 // O MESMO, para o tabuleiro: o gesto decide sobre a aba refeita (`boards.Store.decide`), e a transação só grava.
 //
-// O gesto que atravessa a fila grava pelo que devolve ao `DecideWith` (`session.Beside`), e o corpo dele não é medido
-// aqui: ele é uma função devolvida, e não o argumento de uma transação.
+// Quase todo gesto dele DEVOLVE a gravação em vez de abrir a transação, e é por ela que ele entra na conta
+// (`returnedWrite`).
 func TestNoBoardGestureReadsInsideItsTransaction(t *testing.T) {
 	transactions := readsInsideTransactions(t, isNotOfTheBoot, nil, "./app/boards")
-	if transactions < 3 {
-		t.Fatalf("achei %d transações no tabuleiro: abrir, fechar e gravar o gesto abrem uma cada, e o critério deixou "+
-			"de casar", transactions)
+	if transactions < 4 {
+		t.Fatalf("achei %d gravações no tabuleiro: o abrir faz a dele na transação, e o encerrar, o copiar e o "+
+			"`beside` a devolvem; o critério deixou de casar", transactions)
 	}
 }
 
-// isNotOfTheBoot deixa de fora o passo de subida (`session.Boot`, `boards.Boot`): ele corre antes de o servidor atender, quando não há
-// outro escritor para a trava fazer esperar, e compara as duas verdades na mesma leitura.
+// isNotOfTheBoot deixa de fora o passo de subida (`session.Boot`, `boards.Boot`): ele corre antes de o servidor
+// atender, quando não há outro escritor para a trava fazer esperar, e compara as duas verdades na mesma leitura.
 func isNotOfTheBoot(fn *ast.FuncDecl) bool {
 	if fn.Recv == nil {
 		return true
@@ -173,8 +172,11 @@ func readsInsideTransactions(
 }
 
 // transactionBody é o corpo passado a um `journal.GestureTx.Do`, ou ao `lockedGesture` da sessão, que o corre dentro do
-// `Do` dele, quando `n` é uma dessas chamadas.
+// `Do` dele, quando `n` é uma dessas chamadas; ou o da gravação devolvida (`returnedWrite`).
 func transactionBody(info *types.Info, n ast.Node) (*ast.BlockStmt, bool) {
+	if ret, ok := n.(*ast.ReturnStmt); ok {
+		return returnedWrite(info, ret)
+	}
 	call, ok := n.(*ast.CallExpr)
 	if !ok || len(call.Args) != 3 {
 		return nil, false
@@ -193,6 +195,19 @@ func transactionBody(info *types.Info, n ast.Node) (*ast.BlockStmt, bool) {
 		return nil, false
 	}
 	return work.Body, true
+}
+
+// returnedWrite é o corpo da função `func(context.Context) error` que o `return` devolve: é a gravação já decidida, que
+// outro caso de uso faz no commit dele (`session.Beside`, `campaign.Commands.ArchivePlace`). Sem ela, o gesto que
+// devolve a gravação em vez de abrir a transação leria lá dentro sem ninguém acusar.
+func returnedWrite(info *types.Info, ret *ast.ReturnStmt) (*ast.BlockStmt, bool) {
+	for _, result := range ret.Results {
+		if work, ok := result.(*ast.FuncLit); ok &&
+			types.TypeString(info.TypeOf(work), nil) == "func(ctx context.Context) error" {
+			return work.Body, true
+		}
+	}
+	return nil, false
 }
 
 // readsWithin são as leituras que o corpo faz, direto ou pelos ajudantes do mesmo pacote, cada uma com o caminho
