@@ -69,13 +69,25 @@ func partnerHome(p engine.Partner) string {
 	return p.SourceID
 }
 
+// effectPartnerPlace é o lugar de um parceiro da magia na rota do gesto que o manda embora: "41/2".
+func effectPartnerPlace(effectID, position int64) string {
+	return strconv.FormatInt(effectID, 10) + "/" + strconv.FormatInt(position, 10)
+}
+
 func effectPartnerHome(effectID int64) string { return "effect:" + strconv.FormatInt(effectID, 10) }
 
 // effectPartnerLines são as linhas da magia em vigor: os parceiros que ela trouxe (`brought`) e os que ela melhorou, com
-// o Dispensar em cada uma quando são mais de uma. O parceiro melhorado mora na folha dele, e aqui vai só o nome.
+// o Dispensar em cada uma quando são mais de uma. O parceiro melhorado mora na folha dele, e aqui
+// vai só o nome; o servo que só obedece não é parceiro, e só aparece aqui.
 func effectPartnerLines(effect sheet.EffectDTO, brought []partnerLine, partners []engine.Partner) []partnerLine {
 	lines := slices.Clone(brought)
 	for _, up := range effect.Partners {
+		if undead, known := engine.NatureOfTheBrought(effect.PartnerSpell, up); known && up.Type == "" {
+			lines = append(lines, partnerLine{
+				Name: capitalized(undead.Nature), Short: undead.Nature, Gives: "só obedece: não acompanha você, e não conta no limite",
+				DismissVerb: "Dispensar", position: up.Position,
+			})
+		}
 		if up.Raises == "" {
 			continue
 		}
@@ -92,7 +104,7 @@ func effectPartnerLines(effect sheet.EffectDTO, brought []partnerLine, partners 
 	}
 	if len(effect.Partners) > 1 {
 		for i := range lines {
-			lines[i].Dismiss = strconv.FormatInt(effect.ID, 10) + "/" + strconv.FormatInt(lines[i].position, 10)
+			lines[i].Dismiss = effectPartnerPlace(effect.ID, lines[i].position)
 		}
 	}
 	return lines
@@ -175,7 +187,7 @@ func partnerTitle(p engine.Partner) string {
 	if p.Nature == "" {
 		return p.Title()
 	}
-	return strings.ToUpper(p.Nature[:1]) + p.Nature[1:] + ": " + p.Label()
+	return capitalized(p.Nature) + ": " + p.Label()
 }
 
 // whenMountedText é o que a montaria dá a quem a monta, escrito: "deslocamento 15m, ataque corpo a corpo +2".

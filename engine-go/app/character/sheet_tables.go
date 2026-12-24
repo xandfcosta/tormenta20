@@ -146,7 +146,7 @@ var sheetTables = []sheetTable{
 			return fields{
 				"effectId": &e.ID, "position": &p.Position, "type": &p.Type, "tier": &p.Tier, "sizeSteps": &p.SizeSteps,
 				"maxPmPenalty": &p.MaxPmPenalty, "secondType": &p.SecondType, "element": &p.Element, "withAlly": &p.WithAlly,
-				"raises": &p.Raises,
+				"raises": &p.Raises, "nature": &p.Nature,
 			}
 		}),
 	// A montaria aponta para o efeito que a mantém, e vem depois dele.

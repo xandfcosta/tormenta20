@@ -43,7 +43,7 @@ type SpellPartner struct {
 	// Types são os tipos que ela oferece a quem conjura, pelo id do `PartnerType`; o "montaria" do livro é aberto nas
 	// espécies. Vazio na que os oferece por elemento.
 	Types []string `json:"types,omitempty"`
-	Tier  string   `json:"tier"`
+	Tier  string   `json:"tier,omitempty"`
 	// Elements são os elementos do Conjurar Elemental (p185), cada um com os tipos dele: quem conjura escolhe o elemento.
 	Elements []PartnerElement `json:"elements,omitempty"`
 	// Always é o tipo que vem com o escolhido (o destruidor do elemental), e AlwaysGives o que ele dá nesta magia no
@@ -56,6 +56,15 @@ type SpellPartner struct {
 	// Raises diz que a magia também se usa num parceiro que o personagem já tem, e sobe um tipo dele em um patamar
 	// (o Despertar Consciência, p190).
 	Raises bool `json:"raises,omitempty"`
+	// Natures são os mortos-vivos do Servo Morto-Vivo (p206), cada um com o patamar e os tipos dele: a conjuração traz o
+	// primeiro, e o aprimoramento, outro.
+	Natures []PartnerNature `json:"natures,omitempty"`
+	// Lasts é quanto o parceiro fica, na magia cuja duração não o diz: a instantânea acaba, e o servo fica.
+	Lasts string `json:"lasts,omitempty"`
+	// MayOnlyObey diz que o parceiro pode não acompanhar quem conjurou, e Sacrificed que ele pode ser destruído para
+	// evitar todo o dano, uma vez por rodada.
+	MayOnlyObey bool `json:"mayOnlyObey,omitempty"`
+	Sacrificed  bool `json:"sacrificed,omitempty"`
 	// RidingSkill é a perícia que vale no lugar de Cavalgar nesta montaria, vazia quando é a própria Cavalgar.
 	RidingSkill string `json:"ridingSkill,omitempty"`
 	// Note é o que a magia dá ao parceiro além do tipo e o motor não soma.
@@ -71,6 +80,15 @@ type PartnerElement struct {
 	Types  []string `json:"types"`
 }
 
+// PartnerNature é um dos mortos-vivos que o Servo Morto-Vivo cria (p206). Named é o nome com o artigo ("a sombra").
+type PartnerNature struct {
+	ID     string   `json:"id"`
+	Nature string   `json:"nature"`
+	Named  string   `json:"named"`
+	Tier   string   `json:"tier"`
+	Types  []string `json:"types"`
+}
+
 // SpellPartnerChange é o que o aprimoramento faz com o parceiro da magia — ver `book.SpellPartnerChange`.
 type SpellPartnerChange struct {
 	Tier string `json:"tier,omitempty"`
@@ -80,6 +98,8 @@ type SpellPartnerChange struct {
 	// de cada elemento, e quem conjura diz se cada um ajuda a si ou a um aliado.
 	TypesEach    int  `json:"typesEach,omitempty"`
 	EveryElement bool `json:"everyElement,omitempty"`
+	// Nature é o morto-vivo que a conjuração cria no lugar do primeiro (`SpellPartner.Natures`).
+	Nature string `json:"nature,omitempty"`
 	// SizeSteps são as categorias de tamanho que cada repetição soma à montaria.
 	SizeSteps int `json:"sizeSteps,omitempty"`
 	// MaxPmPenalty é a penalidade de PM (p224) do parceiro permanente: quanto o PM máximo cai enquanto ele fica.

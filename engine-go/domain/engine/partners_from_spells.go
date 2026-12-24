@@ -9,12 +9,26 @@ import (
 )
 
 // O PARCEIRO DA MAGIA (Aliado Animal, p178; Montaria Arcana, p199; Conjurar Elemental, p185; Despertar Consciência,
-// p190): ele existe enquanto a linha em vigor dela vive. O tipo é escolhido ao conjurar, e não numa escolha da ficha, e
+// p190; Servo Morto-Vivo, p206): ele existe enquanto a linha em vigor dela vive. O tipo é escolhido ao conjurar, e não numa escolha da ficha, e
 // por isso a linha guarda a lista: conjurar de novo acrescenta um parceiro, porque o livro não diz que a nova conjuração
 // encerra a anterior, e o limite diz quem soma (p260). A sustentada é a exceção, e troca (p227).
 
 // SpellPartner é o que o verbete da magia diz do parceiro dela — o `transcript.SpellPartner`.
 type SpellPartner = transcript.SpellPartner
+
+// PartnerNature é um morto-vivo do Servo Morto-Vivo — o `transcript.PartnerNature`.
+type PartnerNature = transcript.PartnerNature
+
+// NatureOfTheBrought é o morto-vivo que o parceiro da linha é, e se a magia os tem.
+//
+//	engine.NatureOfTheBrought(spell, brought) // {Nature: "carniçal", Named: "o carniçal", Tier: "veterano"}, true
+func NatureOfTheBrought(spell SpellPartner, brought EffectPartner) (PartnerNature, bool) {
+	at := slices.IndexFunc(spell.Natures, func(n PartnerNature) bool { return n.ID == brought.Nature })
+	if at < 0 {
+		return PartnerNature{}, false
+	}
+	return spell.Natures[at], true
+}
 
 // EffectPartner é um parceiro que a magia em vigor trouxe, como a linha dela o guarda.
 type EffectPartner struct {
@@ -34,6 +48,9 @@ type EffectPartner struct {
 	// Raises é a chave do parceiro que a magia MELHOROU (`Partner.Key`), vazia na linha que trouxe um. Nela o Type é o
 	// tipo que sobe um patamar, ou o que o parceiro mestre ganha.
 	Raises string `json:"raises,omitempty"`
+	// Nature é o morto-vivo do Servo Morto-Vivo (`SpellPartner.Natures`), vazia nos outros. O servo que só obedece tem o
+	// Type vazio: ele está na linha, e não é parceiro.
+	Nature string `json:"nature,omitempty"`
 }
 
 // SpellPartnerSource é a fonte do parceiro na posição `position` da linha em vigor `effectID`, que abre a chave dele
@@ -78,11 +95,14 @@ func (r *Ruleset) spellPartners(ch Character) []Partner {
 }
 
 // typesOfTheBrought são os tipos do parceiro da magia — o que vem sempre, com o que ele dá nela, e os escolhidos, a
-// montaria no porte da magia — e a natureza dele ("elemental do fogo").
+// montaria no porte da magia — e a natureza dele ("elemental do fogo", "carniçal").
 func (r *Ruleset) typesOfTheBrought(spell SpellPartner, brought EffectPartner) (types []PartnerType, nature string) {
 	damage := ""
 	if at := slices.IndexFunc(spell.Elements, func(e transcript.PartnerElement) bool { return e.ID == brought.Element }); at >= 0 {
 		nature, damage = spell.Elements[at].Nature, spell.Elements[at].Damage
+	}
+	if undead, known := NatureOfTheBrought(spell, brought); known {
+		nature = undead.Nature
 	}
 	if always, known := r.PartnerType(spell.Always); known {
 		always.Tiers = slices.Clone(always.Tiers)

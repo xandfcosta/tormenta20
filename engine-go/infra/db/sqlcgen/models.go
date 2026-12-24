@@ -295,6 +295,7 @@ type EffectPartner struct {
 	Element      string `json:"element"`
 	Withally     bool   `json:"withally"`
 	Raises       string `json:"raises"`
+	Nature       string `json:"nature"`
 }
 
 type Fact struct {

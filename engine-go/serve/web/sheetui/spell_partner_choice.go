@@ -12,7 +12,7 @@ import (
 )
 
 // OS PARCEIROS NA FOLHA DA MAGIA (Aliado Animal, p178; Conjurar Elemental, p185; Despertar Consciência, p190; Montaria
-// Arcana, p199): quem conjura escolhe, e o Conjurar espera a escolha. Quem recusa é o servidor (`sheet.CastAskedOf`).
+// Arcana, p199; Servo Morto-Vivo, p206): quem conjura escolhe, e o Conjurar espera a escolha. Quem recusa é o servidor (`sheet.CastAskedOf`).
 
 // spellPartnerChoice é a escolha dos parceiros da magia: o elemento, na que os dá por elemento, e um campo por parceiro.
 type spellPartnerChoice struct {
@@ -20,6 +20,8 @@ type spellPartnerChoice struct {
 	// ElementShown é a expressão de quando o elemento se escolhe: com um de cada, não há o que escolher.
 	ElementShown string
 	Slots        []spellPartnerSlot
+	// Conflict é a expressão de quando os aprimoramentos ligados pedem dois mortos-vivos, vazia nas outras magias.
+	Conflict string
 	// Missing é o que a folha diz enquanto falta escolher.
 	Missing string
 }
@@ -95,6 +97,9 @@ const raiseMark = "|"
 
 func raiseOptionValue(raise engine.PartnerRaise) string { return raise.Key + raiseMark + raise.Type.ID }
 
+// onlyObeysOption é o valor da opção do servo que não acompanha quem conjurou (p206).
+const onlyObeysOption = "so-obedece"
+
 // partnerPickOf lê a escolha de um campo da folha.
 //
 //	partnerPickOf("class.druida.companheiro-animal:guardiao|guardiao", "", "") // {Type: "guardiao", Raises: "class.druida…"}
@@ -102,6 +107,9 @@ func partnerPickOf(option, second, ally string) sheet.PartnerPick {
 	pick := sheet.PartnerPick{Type: option, SecondType: second, WithAlly: ally != ""}
 	if key, kind, raises := strings.Cut(option, raiseMark); raises {
 		pick.Raises, pick.Type = key, kind
+	}
+	if option == onlyObeysOption {
+		pick.Type, pick.OnlyObeys = "", true
 	}
 	return pick
 }
@@ -113,6 +121,7 @@ func spellPartnerChoiceOf(spell book.Spell, dto sheet.CharacterDTO) *spellPartne
 	}
 	// O que cada aprimoramento liga, como expressão; vazio na magia que não tem o aprimoramento.
 	var messenger, second, twoTypes, everyElement string
+	natureOn := map[string]string{}
 	for i, augment := range spell.Augments {
 		on := augmentSignal(i) + " > 0"
 		switch change := augment.Partner; {
@@ -125,10 +134,15 @@ func spellPartnerChoiceOf(spell book.Spell, dto sheet.CharacterDTO) *spellPartne
 			twoTypes = on
 		case change.EveryElement:
 			everyElement = on
+		case change.Nature != "":
+			natureOn[change.Nature] = on
 		}
 	}
 	if len(spell.Partner.Elements) > 0 {
 		return elementalChoice(spell, dto.Ruleset, twoTypes, everyElement)
+	}
+	if len(spell.Partner.Natures) > 0 {
+		return servantChoice(spell, dto.Ruleset, natureOn)
 	}
 	shown := "true"
 	if messenger != "" {
@@ -166,6 +180,29 @@ func elementalChoice(spell book.Spell, world *engine.Ruleset, twoTypes, everyEle
 			Shown:  shown, SecondShown: shown + " && " + twoTypes, AllyShown: everyElement,
 		})
 	}
+	return choice
+}
+
+// servantChoice é a escolha do Servo Morto-Vivo (p206): um campo por morto-vivo, e aparece o do aprimoramento ligado, ou
+// o primeiro sem nenhum. `natureOn` é a expressão do aprimoramento que cria cada um.
+func servantChoice(spell book.Spell, world *engine.Ruleset, natureOn map[string]string) *spellPartnerChoice {
+	choice := &spellPartnerChoice{Missing: "Escolha um morto-vivo só, e o tipo dele."}
+	var others []string
+	for i, undead := range spell.Partner.Natures {
+		options := partnerTypeOptionsOf(world, undead.Types)
+		if spell.Partner.MayOnlyObey {
+			options = append(options, filterOption{Value: onlyObeysOption, Label: "Só obedece, não me acompanha"})
+		}
+		on := natureOn[undead.ID]
+		if on != "" {
+			others = append(others, "("+on+")")
+		}
+		choice.Slots = append(choice.Slots, spellPartnerSlot{
+			Label: "Tipo d" + undead.Named, Suffix: slotSuffix(i), Groups: []partnerTypeGroup{{Options: options}}, Shown: on,
+		})
+	}
+	choice.Slots[0].Shown = "!(" + strings.Join(others, " || ") + ")"
+	choice.Conflict = "(" + strings.Join(others, " + ") + ") > 1"
 	return choice
 }
 
@@ -213,6 +250,9 @@ func (c spellPartnerChoice) missing() string {
 	var parts []string
 	if c.ElementShown != "" {
 		parts = append(parts, "("+c.ElementShown+" && $spell_element == '')")
+	}
+	if c.Conflict != "" {
+		parts = append(parts, "("+c.Conflict+")")
 	}
 	for _, slot := range c.Slots {
 		kind, second := "$spell_partner"+slot.Suffix, "$spell_second"+slot.Suffix

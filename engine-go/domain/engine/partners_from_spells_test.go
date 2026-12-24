@@ -53,6 +53,21 @@ func TestEverySpellPartnerIsATypeInItsTier(t *testing.T) {
 			}
 		}
 		types := slices.Clone(spell.Partner.Types)
+		natures := map[string]bool{}
+		for _, undead := range spell.Partner.Natures {
+			natures[undead.ID] = true
+			types = append(types, undead.Types...)
+			for _, id := range undead.Types {
+				if kind := book.partnerTypes[id]; kind != nil && !slices.ContainsFunc(kind.Tiers, func(have PartnerTier) bool { return have.Tier == undead.Tier }) {
+					t.Errorf("%s cria %s de tipo %q no patamar %q, que o tipo não tem", spell.ID, undead.Named, id, undead.Tier)
+				}
+			}
+		}
+		for _, augment := range spell.Augments {
+			if augment.Partner != nil && augment.Partner.Nature != "" && !natures[augment.Partner.Nature] {
+				t.Errorf("%s tem um aprimoramento que cria %q, que não está nos `Natures` dela", spell.ID, augment.Partner.Nature)
+			}
+		}
 		if spell.Partner.Always != "" {
 			types = append(types, spell.Partner.Always)
 		}
@@ -69,6 +84,9 @@ func TestEverySpellPartnerIsATypeInItsTier(t *testing.T) {
 				continue
 			}
 			for _, tier := range tiers {
+				if tier == "" && len(natures) > 0 {
+					continue
+				}
 				if !slices.ContainsFunc(kind.Tiers, func(have PartnerTier) bool { return have.Tier == tier }) {
 					t.Errorf("%s traz %q no patamar %q, que o tipo não tem", spell.ID, id, tier)
 				}
@@ -82,7 +100,7 @@ func TestEverySpellPartnerIsATypeInItsTier(t *testing.T) {
 
 // partnerSpellsStillInWords são as magias cujo texto dá um parceiro e que ainda só cobram o PM.
 var partnerSpellsStillInWords = []string{
-	"animar-objetos", "servo-morto-vivo",
+	"animar-objetos",
 }
 
 // A magia que fala em parceiro e não traz um cobra o PM e não deixa nada na ficha, sem erro nenhum.

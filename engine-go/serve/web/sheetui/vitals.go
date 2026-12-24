@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"slices"
 	"strconv"
+	"strings"
 
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
@@ -38,6 +39,14 @@ type sheetVital struct {
 	// Sacrifices são os parceiros que o dono pode sacrificar ao sofrer dano, só no PV: o diálogo oferece um Dano
 	// para cada um, ao lado do Dano (o cadáver do Zumbificar, p136).
 	Sacrifices []partnerSacrifice
+	// Servants são os servos que o dono pode sacrificar para evitar TODO o dano (o Servo Morto-Vivo, p206), só no PV.
+	Servants []servantSacrifice
+}
+
+// servantSacrifice é um servo da magia em vigor: o lugar dele no gesto de dispensar ("41/2"), e o nome no botão.
+// Sacrificar é dispensar, porque o dano que ele evita não chega à ficha.
+type servantSacrifice struct {
+	Dismiss, Label string
 }
 
 // partnerSacrifice é o parceiro que o Dano pode sacrificar: a ativação que o chamou, que é o que o gesto leva na
@@ -46,7 +55,7 @@ type partnerSacrifice struct {
 	CalledBy, Label string
 }
 
-// withSacrifices põe na barra de PV os parceiros que o motor diz que se sacrificam (`engine.Partner.Sacrificable`).
+// withSacrifices põe na barra de PV os parceiros que o motor diz que se sacrificam (`engine.Partner.Sacrificable`), e os servos.
 func withSacrifices(pv sheetVital, dto sheet.CharacterDTO) sheetVital {
 	partners, _ := partnersOf(dto)
 	for _, p := range partners {
@@ -54,7 +63,30 @@ func withSacrifices(pv sheetVital, dto sheet.CharacterDTO) sheetVital {
 			pv.Sacrifices = append(pv.Sacrifices, partnerSacrifice{CalledBy: p.CalledBy, Label: p.Sacrifice})
 		}
 	}
+	pv.Servants = servantsToSacrifice(dto)
 	return pv
+}
+
+// servantsToSacrifice são os servos das magias em vigor, na ordem em que foram criados; nada sem o motor.
+func servantsToSacrifice(dto sheet.CharacterDTO) []servantSacrifice {
+	if dto.Ruleset == nil {
+		return nil
+	}
+	var servants []servantSacrifice
+	for _, effect := range dto.ActiveEffects {
+		if !effect.PartnerSpell.Sacrificed {
+			continue
+		}
+		for _, servant := range effect.Partners {
+			undead, _ := engine.NatureOfTheBrought(effect.PartnerSpell, servant)
+			label := undead.Named
+			if kind, known := dto.Ruleset.PartnerType(servant.Type); known {
+				label += " (" + strings.ToLower(kind.Name) + ")"
+			}
+			servants = append(servants, servantSacrifice{Dismiss: effectPartnerPlace(effect.ID, servant.Position), Label: label})
+		}
+	}
+	return servants
 }
 
 // vital monta a barra de PV ou PM.
