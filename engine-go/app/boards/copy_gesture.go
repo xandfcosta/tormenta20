@@ -118,7 +118,7 @@ func (g Gestures) lineForCopy(
 		}
 		// O bloco leva o NOME que a linha vai ganhar na fila (`live.JoinQueue`): com o da original, o elenco ficaria com
 		// dois "Zumbi", e o olho da linha "Zumbi 2" abriria um bloco de outro nome.
-		blockID, record, err := req.CloneBlock(ctx, *row, nextLabelInQueue(queue, row.Label))
+		blockID, record, err := req.CloneBlock(ctx, *row, live.NumberedLabel(queue, row.Label))
 		if err != nil {
 			return copiedLine{}, err
 		}
@@ -157,12 +157,4 @@ func standingCopyOf(original live.InitiativeEntry, id string) live.InitiativeEnt
 		standing.HpCurrent, standing.HpMax = &current, &full
 	}
 	return standing
-}
-
-func nextLabelInQueue(queue *live.SessionRuntimeState, label string) string {
-	used := make([]string, 0, len(queue.Initiative))
-	for i := range queue.Initiative {
-		used = append(used, queue.Initiative[i].Label)
-	}
-	return live.NextInstanceLabelAmong(used, label)
 }

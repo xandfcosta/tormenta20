@@ -191,7 +191,7 @@ func AddEntry(st *SessionRuntimeState, input InitiativeEntry, newID func() strin
 	return AppliedTo(st)(JoinQueue(st, input, newID))
 }
 
-// numberedLabel numera o REPETIDO na fila: o segundo Ogro entra como "Ogro 2".
+// NumberedLabel numera o REPETIDO na fila: o segundo Ogro entra como "Ogro 2".
 //
 // Quem numera é o SERVIDOR, pela mesma razão do tabuleiro: achar o próximo
 // número livre é decisão sobre o estado, e duas telas adivinhando produziriam
@@ -204,7 +204,7 @@ func AddEntry(st *SessionRuntimeState, input InitiativeEntry, newID func() strin
 //
 // O rótulo VAZIO passa reto: quem valida a obrigatoriedade é quem materializa a
 // linha, e inventar "1" aqui esconderia o erro dele.
-func numberedLabel(st *SessionRuntimeState, label string) string {
+func NumberedLabel(st *SessionRuntimeState, label string) string {
 	if strings.TrimSpace(label) == "" {
 		return label
 	}

@@ -34,16 +34,18 @@ func (bs *Store) EndScene(ctx context.Context, sessionID int64, boardID string, 
 	return bs.closes(ctx, sessionID, boardID, archive)
 }
 
-// closes fecha a aba, com o que se grava junto, e diz quantas sobraram. Fechar a que não está aberta não é erro: são
-// dois cliques no mesmo botão, e o que o segundo pediu já aconteceu.
+// closes fecha a aba, com o que se grava junto, e diz quantas ficaram na mesa. Fechar a que não está aberta não é erro:
+// são dois cliques no mesmo botão, e o que o segundo pediu já aconteceu.
 func (bs *Store) closes(ctx context.Context, sessionID int64, boardID string, archive ArchiveScene) (left int, err error) {
+	// A aba padrão se resolve UMA vez: resolvida a cada tentativa, o segundo de dois cliques juntos perderia a corrida
+	// e fecharia a aba seguinte.
+	if boardID == "" {
+		if boardID, err = bs.DefaultBoardID(ctx, sessionID); err != nil {
+			return 0, err
+		}
+	}
 	closed := false
 	err = app.DecideUntilRecorded(fmt.Sprintf("o tabuleiro da sessão %d", sessionID), func() error {
-		ids, err := bs.snapshots.OpenIDs(ctx, sessionID)
-		if err != nil {
-			return err
-		}
-		left = len(ids)
 		scene, err := bs.loadOpen(ctx, sessionID, boardID)
 		if errors.Is(err, errNoBoard) {
 			return nil
@@ -54,23 +56,32 @@ func (bs *Store) closes(ctx context.Context, sessionID int64, boardID string, ar
 		recordArchive := func(context.Context) error { return nil }
 		if archive != nil {
 			if recordArchive, err = archive(ctx, scene.Board); err != nil {
-				return fmt.Errorf("a cena não foi guardada no acervo, e continua na mesa: %w", err)
+				return notArchived(err)
 			}
 		}
 		if err := bs.gestureTx.Do(ctx, "fechar o tabuleiro", func(ctx context.Context) error {
 			if err := recordArchive(ctx); err != nil {
-				return fmt.Errorf("a cena não foi guardada no acervo, e continua na mesa: %w", err)
+				return notArchived(err)
 			}
 			return bs.snapshots.Close(ctx, sessionID, scene)
 		}); err != nil {
 			return err
 		}
-		left, closed = len(ids)-1, true
+		closed = true
 		return nil
 	})
-	if err != nil || !closed {
-		return left, err
+	if err != nil {
+		return 0, err
 	}
-	journal.Publish(ctx, bs.bus, events.BoardClosed{SessionID: sessionID})
-	return left, nil
+	if closed {
+		journal.Publish(ctx, bs.bus, events.BoardClosed{SessionID: sessionID})
+	}
+	// Contadas DEPOIS do commit: antes dele, duas abas fechadas juntas contariam uma à outra, e nenhuma se diria a
+	// última.
+	ids, err := bs.snapshots.OpenIDs(ctx, sessionID)
+	return len(ids), err
+}
+
+func notArchived(err error) error {
+	return fmt.Errorf("a cena não foi guardada no acervo, e continua na mesa: %w", err)
 }

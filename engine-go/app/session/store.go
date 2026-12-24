@@ -150,13 +150,6 @@ func (st *Store) TogglePoolEye(ctx context.Context, sessionID int64, entryID, po
 		})
 }
 
-func (st *Store) RemoveInitiativeEntry(ctx context.Context, sessionID int64, entryID string) (*live.SessionRuntimeState, error) {
-	return st.record(ctx, sessionID, events.CombatantLeft{SessionID: sessionID, EntryID: entryID},
-		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			return live.LeaveQueue(s, entryID)
-		})
-}
-
 // NextTurn passa a vez, e é UM gesto: a fila, os efeitos que acabam com a vez,
 // a manutenção das sustentadas e o teste de sangramento gravam na MESMA
 // transação (ALE-373).
