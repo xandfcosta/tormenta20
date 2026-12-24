@@ -679,6 +679,12 @@ contando, para quem montava o antigo não acordar montado no novo (`Decision.dis
 (`Partner.tierOf`), e por isso quem lê o patamar de um tipo pergunta a ele, e não ao `Partner.Tier`. O que a magia pode
 melhorar é o `PartnerRaises`, que a folha oferece e o servidor confere.
 
+**O SERVO MORTO-VIVO** (p206) tem um morto-vivo por aprimoramento, com patamar e tipos próprios
+(`SpellPartner.Natures`), e o verbete diz quanto ele fica (`SpellPartner.Lasts`), porque a duração instantânea é a da
+magia e não a do servo. O que só obedece é uma linha de `EffectPartner` com o `Type` vazio, que o `spellPartners` pula.
+Sacrificar um servo é DISPENSÁ-LO: o dano que ele evita não chega à ficha, e por isso o botão do diálogo do PV usa a
+rota do Dispensar, e não a do Zumbificar, que tira metade do dano.
+
 **O animal comprado é parceiro iniciante** (p162), e vem da MOCHILA, não de um poder: o verbete do item declara o
 tipo que o animal pode ser (`transcript.ItemPartner`), e o `boughtAnimals` o lista depois dos parceiros dos
 poderes; o `seatPartners` dá a vaga a ele como a qualquer outro. Três decisões do dono fecham o que o livro deixa aberto: todo animal da mochila é parceiro; ele disputa o
