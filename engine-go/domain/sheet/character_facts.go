@@ -3,6 +3,8 @@ package sheet
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
+	"slices"
 
 	"t20engine/infra/db"
 	"t20engine/infra/journal"
@@ -239,6 +241,9 @@ var characterFactDecoders = map[string]func(json.RawMessage) (any, error){
 	CustomExpertiseRemoved{}.FactKind(): decodeInto[CustomExpertiseRemoved],
 	StancesDropped{}.FactKind():         decodeInto[StancesDropped],
 }
+
+// CharacterFactKinds são os `kind` de todos os fatos da ficha, em ordem alfabética.
+func CharacterFactKinds() []string { return slices.Sorted(maps.Keys(characterFactDecoders)) }
 
 func decodeInto[F any](payload json.RawMessage) (any, error) {
 	var fact F
