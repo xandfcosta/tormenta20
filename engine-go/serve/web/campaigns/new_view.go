@@ -1,7 +1,7 @@
 package campaigns
 
 import (
-	"t20engine/infra/wire"
+	"t20engine/domain/refusal"
 )
 
 // newView é o formulário da folha em branco (ALE-246).
@@ -12,7 +12,7 @@ import (
 type newView struct {
 	Name        string
 	Description string
-	Errors      wire.FieldErrorMap
+	Errors      refusal.ByField
 	// Notice é a recusa do formulário inteiro, quando nenhum campo é dono do
 	// problema. Mesma divisão da porta.
 	Notice string

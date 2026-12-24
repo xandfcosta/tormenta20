@@ -53,7 +53,7 @@ var permitidos = map[string]bool{
 	// A transação do gesto, pela `Deps`: a cena só NOMEIA o tipo para declará-lo na porta, e quem monta o
 	// entrega. Ela está abaixo de todas as cenas, então não há ciclo a desviar.
 	"t20engine/infra/journal":        true,
-	"t20engine/infra/wire":           true,
+	"t20engine/domain/refusal":       true,
 	"t20engine/infra/httpio":         true, // a causa de um 500 vai para o log (`httpio.RecordCause`), não para a tela
 	"t20engine/domain/search":        true, // o casamento da busca da lista
 	"t20engine/domain/sheet":         true, // a forma do personagem que senta à mesa

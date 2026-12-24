@@ -32,6 +32,8 @@ engine-go/
 │   ├── catalog/  o livro transcrito (`transcript/`, em Go) e quem o serve
 │   ├── book/     o catálogo tipado
 │   ├── sheet/  board/  live/   o domínio COM estado
+│   ├── parts/    o que mudou entre dois estados, para o fato de resultado do diário
+│   ├── refusal/  a recusa de um formulário, por campo
 │   └── campaign/ account/ creature/ search/ markdown/
 ├── app/        O QUE UM COMANDO FAZ, do pedido à gravação
 │   ├── session/    o ciclo da sessão, a trava de acesso e o STORE da fila
@@ -52,11 +54,10 @@ engine-go/
 │   ├── config/   o que o ambiente diz, lido no boot
 │   ├── bookpdf/  a leitura do PDF do livro por coordenada, para os auditores
 │   ├── httpio/   a borda HTTP: responder, ler corpo, comprimir
-│   ├── wire/     a fronteira SEM transporte — é o que o domain alcança
+│   ├── wire/     a grafia única do e-mail
 │   ├── events/   o barramento tipado
 │   ├── journal/  o diário (grava os fatos de uma linha do tempo e os lê de volta) e a
 │   │             transação do comando; está aqui para a ficha, no `domain`, gravar o fato dela
-│   ├── parts/    o que mudou entre dois estados, para o fato de resultado do diário
 │   └── secret/   o sorteio do token que alguém recebe por link
 ├── convention/ os guardas que não são de pacote nenhum
 ├── parity/     os oráculos de ficha

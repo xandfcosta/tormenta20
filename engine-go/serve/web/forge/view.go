@@ -9,9 +9,9 @@ import (
 
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
+	"t20engine/domain/refusal"
 	"t20engine/domain/search"
 	"t20engine/domain/sheet"
-	"t20engine/infra/wire"
 	"t20engine/serve/web/bookui"
 )
 
@@ -51,7 +51,7 @@ type forgeView struct {
 	// conhece pela classe, e oferecer uma armadura antes disso seria oferecer a
 	// escolha errada para o arcanista.
 	Gear   *startingGear
-	Errors wire.FieldErrorMap
+	Errors refusal.ByField
 	// OrphanRefusals são as recusas cujo campo NÃO está na tela.
 	//
 	// Elas existem porque a folha só desenha o que o kit oferece: mandar uma
@@ -144,7 +144,7 @@ type itemOption struct {
 // Ela é chamada nas três situações e devolve a mesma coisa nas três: a folha
 // vazia do primeiro GET, a folha redesenhada quando uma escolha muda, e a folha
 // recusada com os erros por campo.
-func (s Scene) blankForgeSheet(ctx context.Context, answers forgeAnswers, errs wire.FieldErrorMap) (forgeView, error) {
+func (s Scene) blankForgeSheet(ctx context.Context, answers forgeAnswers, errs refusal.ByField) (forgeView, error) {
 	races, classes, _ := book.CharacterCatalogs()
 	v := forgeView{Name: answers.Name, Errors: errs, BookAddress: s.deps.BookAddress()}
 	rows, refusals, err := s.attributeRowsOf(ctx, answers)
@@ -220,7 +220,7 @@ func godOptions(answers forgeAnswers) ([]godOption, string) {
 }
 
 // orphanRefusals junta as recusas dos campos que esta folha não desenha.
-func orphanRefusals(errs wire.FieldErrorMap, gear *startingGear) []string {
+func orphanRefusals(errs refusal.ByField, gear *startingGear) []string {
 	onScreen := map[string]bool{"name": true, "race": true, "class": true, "origin": true, "god": true, "attributes": true}
 	if gear != nil {
 		onScreen["weaponSimple"] = true

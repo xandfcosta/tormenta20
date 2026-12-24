@@ -9,6 +9,7 @@ import (
 
 	"t20engine/app/accounts"
 	"t20engine/domain/account"
+	"t20engine/domain/refusal"
 	"t20engine/infra/wire"
 
 	"github.com/a-h/templ"
@@ -210,7 +211,7 @@ func (s Scene) handleResetSubmit(w http.ResponseWriter, r *http.Request) {
 // dizer isso de cara é melhor que falhar no envio com a senha já digitada duas
 // vezes.
 func (s Scene) linkView(r *http.Request, token string) resetView {
-	v := resetView{Token: token, Errors: wire.FieldErrorMap{}}
+	v := resetView{Token: token, Errors: refusal.ByField{}}
 	email, err := s.reads.ResetOwner(r.Context(), token)
 	if err != nil {
 		return v
@@ -271,13 +272,13 @@ func requestedDestination(raw string) string {
 	return raw
 }
 
-// withFormFieldNames traduz as chaves do `wire.FieldErrorMap` da API (`password`)
+// withFormFieldNames traduz as chaves do `refusal.ByField` da API (`password`)
 // para os nomes dos campos DESTE formulário (`password`).
 //
-// A tradução é aqui e não no validador porque o `wire.FieldErrorMap` é contrato de
+// A tradução é aqui e não no validador porque o `refusal.ByField` é contrato de
 // fio da API JSON — renomear a chave lá quebraria o cliente que a lê.
-func withFormFieldNames(fields wire.FieldErrorMap) wire.FieldErrorMap {
-	out := wire.FieldErrorMap{}
+func withFormFieldNames(fields refusal.ByField) refusal.ByField {
+	out := refusal.ByField{}
 	names := map[string]string{"password": "senha", "name": "nome", "email": "email"}
 	for key, msgs := range fields {
 		if name, ok := names[key]; ok {

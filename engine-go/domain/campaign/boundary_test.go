@@ -24,7 +24,7 @@ import (
 // versão anterior do `Description` devolvia `sql.NullString`, então a regra de
 // produto carregava o tipo do banco. Quem grava é que traduz vazio para NULL.
 var permitidos = map[string]bool{
-	"t20engine/infra/wire": true,
+	"t20engine/domain/refusal": true,
 	// O `engine` é a exceção que a lista curta suporta: a pergunta "esta regra
 	// opcional existe?" é de domínio para domínio, o `engine` é folha, e não há
 	// ciclo nem HTTP no caminho. A alternativa era o chamador passar a lista de

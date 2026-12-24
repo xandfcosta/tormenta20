@@ -460,8 +460,9 @@ ver as linhas deles na tabela abaixo.
 | **projeção** | `projection` | ~~cache~~, ~~view~~ | **O estado que se lê, refeito dos fatos**: o JSON da sessão, o de cada aba do tabuleiro, as tabelas da ficha e as da campanha. Só se escreve nele junto com o fato que o explica, no mesmo commit. |
 | **configuração** | `config/` | ~~env~~, ~~settings~~ | O que o ambiente diz: `.env`, as variáveis, os administradores, o segredo de assinatura. Lido no boot e nunca depois. |
 | **estáticos** | `assets/` | ~~public~~, ~~dist~~, ~~bundle~~ | O FRONT que não é `.templ`: a folha, as ilhas de JS, as fontes e o favicon, mais o `go:embed` que os leva para dentro do binário. Mora em `serve/web` porque o `go:embed` só alcança o que está ABAIXO do pacote — quem embute é quem hospeda. |
-| **borda HTTP** | `httpio/` | ~~util~~, ~~common~~, ~~shared~~ | Escrever resposta, ler corpo, comprimir. **Conhece `net/http`, e por isso o domínio NÃO o alcança** — é essa a linha que o separa do `wire`. |
-| **fio** | `wire/` | ~~dto~~, ~~shared~~ | O vocabulário da fronteira SEM transporte: ler um campo do corpo já decodificado, recusar um campo pelo nome, a grafia única de um e-mail. É folha, e é o que o domínio alcança. |
+| **borda HTTP** | `httpio/` | ~~util~~, ~~common~~, ~~shared~~ | Escrever resposta, ler corpo, comprimir. **Conhece `net/http`, e por isso o domínio NÃO o alcança** — a recusa que ele escreve chega como mapa, do `domain/refusal`. |
+| **fio** | `wire/` | ~~dto~~, ~~shared~~ | A grafia única de um e-mail, que o `infra/config` e o `app/` precisam ter igual. É folha. |
+| **recusa por campo** | `refusal.ByField` | ~~FieldErrorMap~~, ~~erro de validação~~ | O que a regra recusa num formulário: o nome do campo e as frases que a pessoa lê. É do domínio; o `httpio` a põe na resposta e a cena a desenha. |
 | **valor de coluna** | `dbvalue/` | ~~util~~, ~~sqlhelpers~~ | A tradução entre o valor Go e a forma que a COLUNA guarda: `sql.Null*` nos dois sentidos e o carimbo ISO. Mora ao lado do `sqlcgen` e não dentro do `db` porque aquele importa o driver, e o domínio carimba a hora sem querer um driver junto. |
 
 **Por que `mesa` NÃO serve para o pacote**, e vale ficar escrito porque a

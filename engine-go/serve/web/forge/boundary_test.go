@@ -49,7 +49,7 @@ var permitidos = map[string]bool{
 	// entrega. Ela está abaixo de todas as cenas, então não há ciclo a desviar.
 	"t20engine/infra/journal":    true,
 	"t20engine/infra/db/dbvalue": true,
-	"t20engine/infra/wire":       true,
+	"t20engine/domain/refusal":   true,
 	"t20engine/infra/httpio":     true, // a causa de um 500 vai para o log (`httpio.RecordCause`), não para a tela
 }
 

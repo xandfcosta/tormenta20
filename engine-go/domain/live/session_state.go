@@ -8,7 +8,7 @@ import (
 	"golang.org/x/text/collate"
 	"golang.org/x/text/language"
 
-	"t20engine/infra/parts"
+	"t20engine/domain/parts"
 )
 
 // InitiativeMaxEntries é o teto de combatentes numa fila só: guarda contra um

@@ -18,7 +18,7 @@ import (
 	"regexp"
 	"unicode/utf8"
 
-	"t20engine/infra/wire"
+	"t20engine/domain/refusal"
 )
 
 // LoginBody e RegisterBody são a forma dos dois pedidos, e os nomes de campo
@@ -58,8 +58,8 @@ func IsEmail(s string) bool { return emailRe.MatchString(s) }
 // senha fora da faixa, nome longo demais.
 //
 //	if fields := account.ValidateRegister(body); len(fields) > 0 { … }
-func ValidateRegister(b RegisterBody) wire.FieldErrorMap {
-	f := wire.FieldErrorMap{}
+func ValidateRegister(b RegisterBody) refusal.ByField {
+	f := refusal.ByField{}
 	if !IsEmail(b.Email) {
 		f["email"] = []string{msgEmailInvalido}
 	}
@@ -75,8 +75,8 @@ func ValidateRegister(b RegisterBody) wire.FieldErrorMap {
 // ValidatePassword é A regra de senha, uma só, dividida pelo registro e pelo
 // link de redefinição — duas grafias de "ao menos 8" divergem, e a tela que
 // ficar mais frouxa é a que importa.
-func ValidatePassword(password string) wire.FieldErrorMap {
-	f := wire.FieldErrorMap{}
+func ValidatePassword(password string) refusal.ByField {
+	f := refusal.ByField{}
 	length := utf8.RuneCountInString(password)
 	if length < 8 {
 		f["password"] = append(f["password"], msgSenhaCurta)
@@ -90,8 +90,8 @@ func ValidatePassword(password string) wire.FieldErrorMap {
 // ValidateLogin não confere a FAIXA da senha, só que ela existe: quem já tem uma
 // senha de 200 caracteres gravada precisa conseguir entrar com ela, e recusar no
 // login o que o registro aceitou tranca a conta em vez de proteger.
-func ValidateLogin(b LoginBody) wire.FieldErrorMap {
-	f := wire.FieldErrorMap{}
+func ValidateLogin(b LoginBody) refusal.ByField {
+	f := refusal.ByField{}
 	if !IsEmail(b.Email) {
 		f["email"] = []string{msgEmailInvalido}
 	}

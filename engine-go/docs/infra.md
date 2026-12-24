@@ -512,7 +512,7 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   mesmo commit. Cada ouro tem um passo com toda parte preenchida, e os
   guardas das partes (`TestEverySessionPartIsInTheGoldenTimeline`,
   `TestEveryBoardPartIsInTheGoldenTimeline`) reprovam a parte que ficar sem
-  passo. A máquina das partes é o `infra/parts`.
+  passo. A máquina das partes é o `domain/parts`.
 - **A sessão começa pela abertura** (`session-opened`), gravada no comando que
   a cria (`session.RecordOpened`). A de antes do diário ganha a gênese no boot
   (`session.Boot`), e a que tem uma linha do tempo que não refaz a sessão

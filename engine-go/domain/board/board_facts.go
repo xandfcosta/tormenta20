@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"t20engine/infra/parts"
+	"t20engine/domain/parts"
 )
 
 // OS FATOS DO TABULEIRO. Cada aba tem a sua linha do tempo (ver "fato" no GLOSSARY.md): ela nasce na gênese, que
