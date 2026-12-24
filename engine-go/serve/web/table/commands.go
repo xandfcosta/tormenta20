@@ -1,7 +1,6 @@
 package table
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -66,35 +65,25 @@ func (s Scene) TableCommandRoutes(r chi.Router) {
 // addCombatant é o capanga digitado na hora: nome, iniciativa, PV e se é
 // PC ou NPC.
 //
-// A VALIDAÇÃO é do `live` e não daqui: limite escrito como atributo de campo é
-// UI e não trava, e quem posta na mão passa por cima dele.
-//
-// Quem MONTA a linha é o `Roster.Entry`, que é o caminho único dos três pedidos
-// — este, o NPC do elenco e o verbete do bestiário. Escrever a montagem aqui
-// seria a segunda cópia da mesma regra.
+// Quem VALIDA e MONTA a linha é o `initiative.Queue.JoinCreature`, que é o caminho único dos três pedidos — este, o NPC
+// do elenco e o verbete do bestiário: limite escrito como atributo de campo é UI e não trava, e quem posta na mão passa
+// por cima dele.
 func addCombatant(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
-	novo, err := signalsCombatant(c.R)
+	typed, err := signalsCombatant(c.R)
 	if err != nil {
 		return nil, err
 	}
-	if err := live.ValidateCombatantDraft(novo); err != nil {
-		return nil, err
-	}
-	rolled := int64(novo.Initiative)
+	rolled := int64(typed.Initiative)
 	requested := initiative.EntryRequest{
-		Label: strings.TrimSpace(novo.Label), Initiative: &rolled, Kind: novo.Kind,
+		Label: strings.TrimSpace(typed.Label), Initiative: &rolled, Kind: typed.Kind,
 	}
 	// PV ZERO fica de fora em vez de virar 0/0: "sem vida registrada" é a
 	// ausência do campo, e uma barra 0/0 diria que o capanga já está morto.
-	if novo.HP > 0 {
-		pv := int64(novo.HP)
+	if typed.HP > 0 {
+		pv := int64(typed.HP)
 		requested.HpCurrent, requested.HpMax = &pv, &pv
 	}
-	row, err := st.queue.Roster().Entry(c.R.Context(), app.Caller{ID: c.User}, c.CampaignID, requested)
-	if err != nil {
-		return nil, err
-	}
-	state, err := st.deps.Sessions().AddInitiativeEntry(c.R.Context(), c.SessionID, row)
+	state, err := st.queue.JoinCreature(c.R.Context(), c.SessionID, requested, 1)
 	if err != nil {
 		return nil, err
 	}
@@ -459,8 +448,6 @@ func (s Scene) stateCommand(mutate stateMutation, gmOnly bool) http.HandlerFunc 
 		state, err := mutate(s, commandCtx{
 			R: r, User: userID, Role: role, CampaignID: campaignID, SessionID: sessionID, Signals: signals,
 		})
-		// O comando de mais de um caso de uso pode ter gravado o primeiro antes de o segundo recusar, e o que
-		// pousou se transmite mesmo com o erro.
 		if state != nil {
 			s.deps.PublishSessionState(sessionID, state)
 		}
@@ -488,8 +475,8 @@ func (s Scene) stateCommand(mutate stateMutation, gmOnly bool) http.HandlerFunc 
 func (s Scene) respondGm(
 	w http.ResponseWriter, r *http.Request, sessionID int64, refusal error, signals ui.SignalPatch,
 ) {
-	// Também na recusa, porque o comando de mais de um caso de uso pode ter pousado pela metade
-	// (`landsInOneCommit`), e o fluxo que acordar à toa compara pelo hash e não manda nada.
+	// Também na recusa: a mesa pode ter andado por outro gesto, e é o remendo de agora que explica a frase. O fluxo que
+	// acordar à toa compara pelo hash e não manda nada.
 	s.deps.Bus().Publish(events.SessionChanged{SessionID: sessionID})
 	sse := datastar.NewSSE(w, r)
 	sentence := ""
@@ -505,34 +492,3 @@ func (s Scene) respondGm(
 
 // stateMutation é o que um comando da Mesa faz com a sessão, e devolve o estado que as telas recebem.
 type stateMutation = func(Scene, commandCtx) (*live.SessionRuntimeState, error)
-
-// inOneCommit é o comando que ainda junta os casos de uso dele num commit na borda (`landsInOneCommit`). Quem é um caso
-// de uso só NÃO passa por aqui: ele decide fora da transação e a abre só para gravar (ADR 0014), e a transação aberta
-// aqui o faria decidir com a trava de escrita na mão. Rota nova nasce sem ele.
-func inOneCommit(mutate stateMutation) stateMutation {
-	return func(st Scene, c commandCtx) (state *live.SessionRuntimeState, err error) {
-		err = st.landsInOneCommit(c.R, func(r *http.Request) (err error) {
-			c.R = r
-			state, err = mutate(st, c)
-			return err
-		}, func() { state = nil })
-		return state, err
-	}
-}
-
-// landsInOneCommit faz o comando da Mesa num gesto só: tudo o que ele grava na sessão, na ficha e no elenco
-// sai num commit, e o aviso a quem relê sai depois dele. O erro do comando NÃO desfaz o que pousou: cada caso de uso
-// de dentro é tudo-ou-nada pelo ponto de retorno dele. É a dívida dos comandos que ainda chamam mais de um, ou que
-// ainda decidem dentro da transação; o gesto do grupo já não passa por aqui (ADR 0002).
-// Se o próprio commit falhar, nada pousou, e o último argumento apaga o estado que o comando devolveu.
-func (s Scene) landsInOneCommit(r *http.Request, command func(*http.Request) error, nothingLanded func()) error {
-	var refused error
-	if err := s.deps.GestureTx().Do(r.Context(), "o comando da mesa", func(ctx context.Context) error {
-		refused = command(r.WithContext(ctx))
-		return nil
-	}); err != nil {
-		nothingLanded()
-		return err
-	}
-	return refused
-}

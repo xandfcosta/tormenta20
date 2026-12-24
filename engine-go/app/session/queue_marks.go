@@ -3,6 +3,8 @@ package session
 import (
 	"context"
 	"fmt"
+	"reflect"
+	"slices"
 
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
@@ -26,6 +28,35 @@ func (st *Store) UnmarkEntry(ctx context.Context, sessionID int64, entryID, sour
 	return st.record(ctx, sessionID, events.CombatantChanged{SessionID: sessionID, EntryID: entryID},
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
 			return live.UnmarkEntry(s, entryID, source)
+		})
+}
+
+// ToggleCondition liga ou desliga uma condição na linha de NPC, que é onde a condição dele mora: a do personagem mora
+// na ficha, e quem a troca é o `character.Commands.ToggleBookCondition`. `target` é a criatura por trás da linha, para
+// a pergunta de quem pode recebê-la.
+//
+// A IMUNIDADE só barra o que ENTRA (p228): tirar uma condição de um imune tem de continuar funcionando, senão uma
+// marcada antes desta regra ficaria presa na linha para sempre.
+//
+//	after, err := st.ToggleCondition(ctx, 9, "e1", "abalado", engine.ConditionTarget{Name: "Ogro"})
+func (st *Store) ToggleCondition(
+	ctx context.Context, sessionID int64, entryID, condition string, target engine.ConditionTarget,
+) (*live.SessionRuntimeState, error) {
+	return st.record(ctx, sessionID, events.CombatantChanged{SessionID: sessionID, EntryID: entryID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			i := live.FindEntryIndex(s, entryID)
+			if i < 0 {
+				return nil, fmt.Errorf("combatente %q não está na fila", entryID)
+			}
+			now := s.Initiative[i].Conditions
+			toggled := slices.DeleteFunc(slices.Clone(now), func(id string) bool { return id == condition })
+			if len(toggled) == len(now) {
+				if err := engine.MarkRefusal(condition, target); err != nil {
+					return nil, err
+				}
+				toggled = append(toggled, condition)
+			}
+			return live.PatchEntry(s, entryID, live.EntryPatch{Conditions: &toggled})
 		})
 }
 
@@ -71,6 +102,9 @@ func conditionsOfEntry(ctx context.Context, effects readsConditions, entry live.
 // RollDue rola o n-ésimo dado da vez da linha, ou recebe o total que a mesa rolou na mão para cada parcela, e o
 // põe na faixa da magia. Só na vez dela: é o momento que o livro diz, e rolar o muco do ogro na vez do anão seria
 // a mesa contando um turno que não aconteceu.
+//
+// CONFERE, ROLA E GRAVA (ADR 0017): o dado se rola uma vez, sobre o que a mesa pedia, e a decisão pergunta de novo o
+// que ela pede — se a vez passou ou a marca saiu enquanto ele rolava, recusa.
 func (st *Store) RollDue(
 	ctx context.Context, sessionID int64, entryID string, n int, fromTheTable []*int, byUserID int64,
 	rollDie func(faces int) (int, error),
@@ -79,19 +113,49 @@ func (st *Store) RollDue(
 	if err != nil {
 		return nil, err
 	}
-	onTurn := state.EntryOnTurn()
-	if onTurn == nil || onTurn.ID != entryID {
-		return nil, fmt.Errorf("o dado da marca se rola na vez de quem está marcado, e a vez não é da linha %q", entryID)
-	}
-	entry := *onTurn
-	due, err := st.DueRollsOf(ctx, entry)
+	entry, asked, err := st.dueAsked(ctx, state, entryID, n)
 	if err != nil {
 		return nil, err
 	}
-	if n < 0 || n >= len(due) {
-		return nil, fmt.Errorf("%s tem %d dado(s) na vez, e o pedido foi o %d", entry.Label, len(due), n+1)
+	roll, err := rolledDue(entry, asked, fromTheTable, byUserID, rollDie)
+	if err != nil {
+		return nil, err
 	}
-	asked := due[n]
+	return st.record(ctx, sessionID, events.AttackRolled{SessionID: sessionID},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
+			_, now, err := st.dueAsked(ctx, s, entryID, n)
+			if err != nil {
+				return nil, err
+			}
+			if !reflect.DeepEqual(now, asked) {
+				return nil, fmt.Errorf("o dado da vez de %s mudou enquanto era rolado: role de novo", entry.Label)
+			}
+			return live.RecordRoll(s, roll)
+		})
+}
+
+// dueAsked é o n-ésimo dado que a mesa pede da linha, que tem de estar na vez.
+func (st *Store) dueAsked(ctx context.Context, s *live.SessionRuntimeState, entryID string, n int) (live.InitiativeEntry, live.DueRoll, error) {
+	onTurn := s.EntryOnTurn()
+	if onTurn == nil || onTurn.ID != entryID {
+		return live.InitiativeEntry{}, live.DueRoll{},
+			fmt.Errorf("o dado da marca se rola na vez de quem está marcado, e a vez não é da linha %q", entryID)
+	}
+	due, err := st.DueRollsOf(ctx, *onTurn)
+	if err != nil {
+		return live.InitiativeEntry{}, live.DueRoll{}, err
+	}
+	if n < 0 || n >= len(due) {
+		return live.InitiativeEntry{}, live.DueRoll{},
+			fmt.Errorf("%s tem %d dado(s) na vez, e o pedido foi o %d", onTurn.Label, len(due), n+1)
+	}
+	return *onTurn, due[n], nil
+}
+
+// rolledDue rola as parcelas do dado pedido, ou recebe o total da mão de cada uma, e escreve a faixa.
+func rolledDue(
+	entry live.InitiativeEntry, asked live.DueRoll, fromTheTable []*int, byUserID int64, rollDie func(faces int) (int, error),
+) (live.SpellCastRoll, error) {
 	roll := live.SpellCastRoll{
 		Kind: live.RollOfTheMark, Who: asked.Who, Source: asked.Source, Moment: asked.At, Target: asked.Target,
 		Save: asked.Save, DC: asked.DC, ByUserID: byUserID, Bonuses: asked.Bonuses,
@@ -105,7 +169,7 @@ func (st *Store) RollDue(
 	for i, part := range asked.Parts {
 		dice, err := engine.ParseDiceSum(part.Dice)
 		if err != nil {
-			return nil, err
+			return live.SpellCastRoll{}, err
 		}
 		var told *int
 		if i < len(fromTheTable) {
@@ -113,7 +177,7 @@ func (st *Store) RollDue(
 		}
 		rolls, total, err := dice.RollOrTake(told, rollDie)
 		if err != nil {
-			return nil, err
+			return live.SpellCastRoll{}, err
 		}
 		// O DADO DO CONFUSO diz o que o resultado manda, pela tabela da condição (p394).
 		note := part.Note
@@ -124,5 +188,5 @@ func (st *Store) RollDue(
 			Dice: part.Dice, Kind: part.Kind, Note: note, Rolls: rolls, Total: total, ByHand: told != nil,
 		})
 	}
-	return st.RecordRoll(ctx, sessionID, roll)
+	return roll, nil
 }

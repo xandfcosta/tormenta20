@@ -86,7 +86,7 @@ func TestSomeoneJoiningLateStillHasTheirFirstTurn(t *testing.T) {
 	if stateOf(t, f.s.sessions, f.sessionID).Round < 2 {
 		t.Fatal("o controle falhou: a briga ainda está na primeira rodada")
 	}
-	if _, err := f.s.sessions.AddInitiativeEntry(context.Background(), f.sessionID,
+	if _, err := f.s.sessions.JoinQueue(context.Background(), f.sessionID,
 		sheetCombatant("Arcanista", 5, f.charID)); err != nil {
 		t.Fatalf("entrar na fila: %v", err)
 	}

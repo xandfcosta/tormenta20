@@ -105,6 +105,10 @@ func TestEverySheetCommandRefusesWhoDoesNotReachTheSheet(t *testing.T) {
 		"ImproveItem": func() error {
 			return commands.ImproveItem(ctx, them, sheetID, 1, []string{"melhoria-certeira"}, "")
 		},
+		"DeliverItem": func() error {
+			_, err := commands.DeliverItem(ctx, them, sheetID, character.Delivery{CatalogID: "espada-longa"})
+			return err
+		},
 		"EnchantItem": func() error {
 			return commands.EnchantItem(ctx, them, sheetID, 1, []string{"encanto-formidavel"}, nil)
 		},

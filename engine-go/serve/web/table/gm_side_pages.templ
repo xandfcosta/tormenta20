@@ -3,6 +3,7 @@ package table
 import (
 	"fmt"
 	"strconv"
+	"t20engine/app/initiative"
 	"t20engine/domain/book"
 	"t20engine/serve/web/ds"
 	"t20engine/serve/web/master"
@@ -247,7 +248,7 @@ templ gmCreatureFoot(b master.BestiaryView) {
 		<div class="ds-gm-edit-nums">
 			@ds.TextField(ds.Field{ID: "gm-entry-hp", Label: "PV", Type: "number"}, templ.Attributes{"data-bind:entry_hp": true, "min": "1", "max": "999", "inputmode": "numeric"})
 			@ds.TextField(ds.Field{ID: "gm-entry-ini", Label: "Iniciativa", Type: "number"}, templ.Attributes{"data-bind:entry_initiative": true, "min": "-5", "max": "40", "inputmode": "numeric"})
-			@ds.TextField(ds.Field{ID: "gm-entry-copies", Label: "Cópias", Type: "number"}, templ.Attributes{"data-bind:entry_copies": true, "min": "1", "max": strconv.Itoa(maxCopiasDeUmVerbete), "inputmode": "numeric"})
+			@ds.TextField(ds.Field{ID: "gm-entry-copies", Label: "Cópias", Type: "number"}, templ.Attributes{"data-bind:entry_copies": true, "min": "1", "max": strconv.Itoa(initiative.MaxCopies), "inputmode": "numeric"})
 		</div>
 		@ds.TextField(ds.Field{ID: "gm-npc-name", Label: "Nome no elenco", Placeholder: "em branco, fica o do livro"}, templ.Attributes{"data-bind:npc_name": true})
 		<div class="ds-gm-two">

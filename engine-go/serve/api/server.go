@@ -288,7 +288,7 @@ func (s *Server) primeCatalogs(catalogs *engine.Catalogs) {
 	s.catalogs = catalogs
 	s.tableScene = table.New(
 		s.tableHost(), s.sessionLifecycle(), s.tableMemory, s.restParty(),
-		s.initiativeQueue(), s.campaignCommands(), s.campaignReads(), s.characterPlays(), s.combatStrike(),
+		s.initiativeQueue(), s.campaignCommands(), s.campaignReads(), s.characterCommands(), s.characterReads(), s.combatStrike(),
 		s.combatRoster(), s.boardGestures())
 }
 
@@ -355,7 +355,7 @@ func (s *Server) characterCommands() character.Commands {
 
 // characterReads são as leituras da ficha: quem a alcança, e quem a mestra.
 func (s *Server) characterReads() character.Reads {
-	return character.NewReads(s.gestureTx)
+	return character.NewReads(s.gestureTx, s.catalogs)
 }
 
 // campaignCommands são os comandos da campanha — o ciclo, o elenco, as regras, sentar e o acervo de lugares —,

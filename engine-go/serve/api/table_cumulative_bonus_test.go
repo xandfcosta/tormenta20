@@ -283,7 +283,7 @@ func theGameMasterConfirmsAPlainHit(t *testing.T, f sceneFixture, attacker, targ
 func aBeastWithHitPoints(t *testing.T, f sceneFixture, pv int64) string {
 	t.Helper()
 	hp := pv
-	if _, err := f.s.sessions.AddInitiativeEntry(context.Background(), f.sessionID,
+	if _, err := f.s.sessions.JoinQueue(context.Background(), f.sessionID,
 		live.InitiativeEntry{
 			Label: "Bicho", Initiative: 1, Type: "npc", HpCurrent: &hp, HpMax: &hp,
 		}); err != nil {

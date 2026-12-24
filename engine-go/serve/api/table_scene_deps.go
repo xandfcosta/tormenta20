@@ -52,11 +52,6 @@ func (h tableHost) Sessions() *session.Store         { return h.rules.sessions }
 func (h tableHost) Presence() *live.PresenceRegistry { return h.rules.presence }
 func (h tableHost) SSE() *live.SSEHub                { return h.rules.sse }
 
-// CharacterChanged avisa que uma ficha da mesa mexeu. A regra é da FICHA e a
-// Mesa a pede emprestada, que é o que o campo `sheet` do `tableRules` diz.
-func (h tableHost) CharacterChanged(ctx context.Context, characterID int64) {
-	h.rules.sheet.characterChanged(ctx, characterID)
-}
 func (h tableHost) Bus() *events.Bus { return h.rules.bus }
 
 // RollDie é o dado do servidor, o mesmo da ficha e do ataque.

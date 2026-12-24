@@ -11,33 +11,14 @@ import (
 	"t20engine/infra/db/sqlcgen"
 )
 
-// AS CONDIÇÕES, O FIM DE UM EFEITO E O SITUACIONAL.
+// A TROCA DA LISTA DE CONDIÇÕES E O SITUACIONAL.
 //
-// O situacional é caso de uso (`Commands`). A condição e o fim de um efeito
-// ficam aqui também na forma antiga, dentro da transação da rota, para quem
-// ainda não migrou: a linha do personagem na Mesa e a ação da magia. Os outros
+// O situacional é caso de uso (`Commands`); a troca da lista, que é a porta da API, ainda grava no `Plays`. Os outros
 // gestos da aba Efeitos moram no `effect_commands.go`.
-
-// ToggleBookCondition liga ou desliga UMA condição do livro, dentro da transação da rota: a linha do personagem
-// na Mesa. A regra é a do `sheet.Decision.ToggleBookCondition`, a mesma do `Commands.ToggleBookCondition`.
-//
-// Quem AVISA a mesa é quem chama, e de propósito: o motor deriva Defesa e
-// perícias da condição, então uma condição aplicada sem aviso faz o jogador e o
-// mestre verem números diferentes do mesmo personagem. O aviso depende do
-// barramento do processo, que é do hospedeiro — este método devolve, e a cena
-// avisa DEPOIS, nunca antes: avisar sobre algo que ainda pode falhar faria a
-// mesa buscar o estado velho e acreditar nele.
-func (p Plays) ToggleBookCondition(
-	ctx context.Context, row sqlcgen.Character, condition string,
-) error {
-	return p.inTx(ctx, "marcar a condição "+condition, func(ctx context.Context, q *sqlcgen.Queries) error {
-		return sheet.ToggleBookCondition(ctx, q, p.catalogs, row.ID, condition)
-	})
-}
 
 // ReplaceConditions troca a lista inteira das condições da ficha — a porta da API, que a bancada do e2e usa para
 // limpar a ficha. Cada condição que ENTRA passa pela mesma pergunta dos gestos (`engine.MarkRefusal`); a que já
-// estava gravada passa direto, pela razão do `ToggleBookCondition`. A recusa sai embrulhada em `app.ErrRefused`.
+// estava gravada passa direto, pela razão do `sheet.Decision.ToggleBookCondition`. A recusa sai embrulhada em `app.ErrRefused`.
 //
 // @example plays.ReplaceConditions(ctx, row, []string{}) // limpa a ficha
 func (p Plays) ReplaceConditions(ctx context.Context, row sqlcgen.Character, conditions []string) error {
@@ -72,30 +53,13 @@ func (p Plays) ReplaceConditions(ctx context.Context, row sqlcgen.Character, con
 }
 
 // conditionTarget é o alvo da condição na ficha gravada (`sheet.ConditionTargetOf`), para a API, que ainda troca
-// a lista dentro da transação da rota.
+// a lista dentro da transação que abre.
 func (p Plays) conditionTarget(ctx context.Context, row sqlcgen.Character) (engine.ConditionTarget, error) {
 	dto, err := sheet.LoadRebuilt(ctx, p.gestureTx.Queries(ctx), p.catalogs, row.ID)
 	if err != nil {
 		return engine.ConditionTarget{Name: row.Name}, fmt.Errorf("montar a ficha %d: %w", row.ID, err)
 	}
 	return sheet.ConditionTargetOf(dto)
-}
-
-// EndAppliedEffect encerra um efeito em curso.
-//
-// O `sheet.EndEffects` já recusa o efeito de OUTRO personagem, e passa calado
-// pelo que já saiu. Esta leitura acrescenta a recusa do efeito que não existe
-// mais, com a mesma frase do `sheet.Decision.EndEffects`: a ação da magia sobre
-// um efeito encerrado é um pedido que não tem o que fazer.
-func (p Plays) EndAppliedEffect(ctx context.Context, characterID, effectID int64) error {
-	meta, err := p.gestureTx.Queries(ctx).GetActiveEffectMeta(ctx, effectID)
-	if err != nil || meta.Characterid != characterID {
-		return fmt.Errorf("o efeito %d não é desta ficha", effectID)
-	}
-	if err := sheet.EndEffects(ctx, p.gestureTx.Queries(ctx), characterID, effectID); err != nil {
-		return fmt.Errorf("encerrar o efeito %d: %w", effectID, err)
-	}
-	return nil
 }
 
 // ToggleSituational liga ou desliga um condicional de contexto.

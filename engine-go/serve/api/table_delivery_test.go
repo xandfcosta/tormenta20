@@ -3,12 +3,15 @@ package api
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
 	"testing"
 
+	"t20engine/app"
+	"t20engine/app/character"
 	"t20engine/domain/book"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
@@ -211,5 +214,21 @@ func TestTheDeliveryRefusesAStackPastTheCeiling(t *testing.T) {
 	body := rec.Body.String()
 	if rec.Code != http.StatusOK || !strings.Contains(body, `role="alert"`) || !strings.Contains(body, strconv.Itoa(sheet.MaxItemQuantity)) {
 		t.Errorf("a pilha cheia não voltou como recusa no diálogo: %d\n%s", rec.Code, firstRows(body, 6))
+	}
+}
+
+// O DONO DA FICHA NÃO ENTREGA A SI MESMO, nem chamando o comando sem a tela: a entrega é a única porta do item que só o
+// mestre dá, e o comando confere quem mestra a ficha.
+func TestTheOwnerDoesNotDeliverToTheirOwnSheet(t *testing.T) {
+	f := newSceneFixture(t)
+
+	_, err := f.s.characterCommands().DeliverItem(t.Context(), app.Caller{ID: f.player}, f.charID,
+		character.Delivery{CatalogID: "espada-longa"})
+
+	if !errors.Is(err, app.ErrForbidden) {
+		t.Errorf("o dono entregou um item à própria ficha: %v", err)
+	}
+	if items := deliveredItems(t, f, f.charID); len(items) != 0 {
+		t.Errorf("a mochila ganhou %+v", items)
 	}
 }

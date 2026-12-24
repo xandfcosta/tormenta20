@@ -65,7 +65,7 @@ func confirmsASneakAttack(t *testing.T, f sceneFixture, target string, dice int)
 func colleagueAtTheTable(t *testing.T, f sceneFixture) (int64, string) {
 	t.Helper()
 	colleague := withAColleague(t, f)
-	if _, err := f.s.sessions.AddInitiativeEntry(context.Background(), f.sessionID, sheetCombatant("Guerreira", 3, colleague)); err != nil {
+	if _, err := f.s.sessions.JoinQueue(context.Background(), f.sessionID, sheetCombatant("Guerreira", 3, colleague)); err != nil {
 		t.Fatalf("pôr a Guerreira na fila: %v", err)
 	}
 	arrangePools(t, f.s, colleague, func(pools sheet.Pools) (sheet.Pools, error) {

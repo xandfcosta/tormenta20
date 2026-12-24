@@ -83,7 +83,7 @@ func TestEachUnarmedMissAddsTwoAgainstTheSameOpponent(t *testing.T) {
 func TestTheUntilHitBonusIsOnlyAgainstThatOpponent(t *testing.T) {
 	f, id, goblin, unarmed := fighterUntilHit(t)
 	monster := "goblin-salteador"
-	if _, err := f.s.sessions.AddInitiativeEntry(context.Background(), f.sessionID, live.InitiativeEntry{
+	if _, err := f.s.sessions.JoinQueue(context.Background(), f.sessionID, live.InitiativeEntry{
 		Label: "Outro Goblin", Initiative: 1, Type: "npc", MonsterID: &monster,
 	}); err != nil {
 		t.Fatalf("pôr o outro Goblin na fila: %v", err)

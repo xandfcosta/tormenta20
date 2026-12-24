@@ -1,8 +1,8 @@
 // Package initiative é QUEM ENTRA NA FILA de combate, e com que números.
 //
-// Três pedidos chegam aqui, e é o mesmo caminho para os três: o jogador
-// registrando o próprio d20, o mestre digitando um capanga na hora, e o verbete
-// do bestiário virando linha. Uma segunda montagem divergiria no dia em que a
+// O jogador registra o próprio d20 (`Roster.SelfEntry`); o mestre digita um capanga
+// na hora, traz um NPC do elenco ou manda um verbete do bestiário, e é o mesmo
+// caminho para os três (`Queue.JoinCreature`). Uma segunda montagem divergiria no dia em que a
 // primeira mudasse, e a diferença apareceria como uma linha sem ficha — o
 // defeito que este caminho único existe para não repetir.
 //

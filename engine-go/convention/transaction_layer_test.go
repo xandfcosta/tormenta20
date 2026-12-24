@@ -37,24 +37,13 @@ import (
 // para semear é encanamento de bancada, não desenho de gesto.
 func TestNoPresentationLayerOpensATransaction(t *testing.T) {
 	// `Begin` entra junto com `BeginTx` porque o `database/sql` tem os dois, e
-	// varrer só o nomeado deixaria a porta aberta pelo irmão sem contexto.
 	openings := map[string]bool{"BeginTx": true, "Begin": true}
-	// A BORDA QUE ABRE O GESTO NA ROTA, de propósito: o comando da Mesa é um invólucro POR PEDIDO, que junta num
-	// commit os casos de uso que um comando chama (trazer o grupo põe cada um na fila). Ela não desenha o que o
-	// gesto É — isso é de cada caso de uso, que abre o próprio gesto e reusa o da borda. Qualquer outro
-	// `GestureTx().Do` no `serve/` é a cena compondo um gesto, e ela não pode. A ficha teve a borda dela, e
-	// perdeu-a quando o último gesto virou comando que abre a própria transação.
-	borders := map[string]bool{
-		"serve/web/table/commands.go:landsInOneCommit": true,
-	}
-
 	root, err := filepath.Abs("../serve")
 	if err != nil {
 		t.Fatalf("achar o `serve/`: %v", err)
 	}
 	set := token.NewFileSet()
 	measured := 0
-	bordersSeen := map[string]bool{}
 	err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") ||
 			strings.HasSuffix(path, "_test.go") {
@@ -91,15 +80,9 @@ func TestNoPresentationLayerOpensATransaction(t *testing.T) {
 				if target.Sel.Name != "Do" || !opensTheGesture(target.X) {
 					return true
 				}
-				site := rel + ":" + fn.Name.Name
-				if borders[site] {
-					bordersSeen[site] = true
-					return true
-				}
 				t.Errorf("%s:%d abre o gesto (`GestureTx().Do`) na camada de APRESENTAÇÃO, em `%s`.\n"+
 					"Compor o gesto é decidir o que ele É, e isso é do caso de uso: mova a sequência para um\n"+
-					"método do `app/` que abre o próprio gesto, e a cena chama esse método. Só o comando da\n"+
-					"ficha e o da Mesa abrem na rota, como invólucro por pedido.",
+					"método do `app/` que abre o próprio gesto, e a cena chama esse método.",
 					rel, set.Position(call.Pos()).Line, fn.Name.Name)
 				return true
 			})
@@ -109,14 +92,6 @@ func TestNoPresentationLayerOpensATransaction(t *testing.T) {
 	if err != nil {
 		t.Fatalf("caminhar o `serve/`: %v", err)
 	}
-	// O CONTROLE das bordas: uma que mudou de nome ou de arquivo deixaria a exceção apontando o vazio, e a
-	// próxima borda com o nome velho passaria sem ninguém decidir.
-	for site := range borders {
-		if !bordersSeen[site] {
-			t.Errorf("a borda %s não abre mais o gesto: tire-a da lista, ou corrija o nome", site)
-		}
-	}
-
 	// O DENOMINADOR: uma lista de reprovados vazia e um diretório não lido se
 	// parecem no terminal.
 	if measured < 50 {

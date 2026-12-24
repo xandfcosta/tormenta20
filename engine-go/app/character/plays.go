@@ -10,11 +10,10 @@ import (
 )
 
 // Plays são os GESTOS de um personagem que já existe e ainda não são comandos:
-// os da Mesa que ainda não migraram (a entrega, a condição, o efeito encerrado, o PV fixado) e os da subida e da
-// semente.
+// a troca da lista de condições pela API, e os da subida e da semente (o PV fixado, o encanto do elenco).
 //
-// Eles ainda gravam dentro da transação que a rota abre, e migram família a
-// família para o `Commands`, onde cada gesto é o caso de uso inteiro (ADR 0017).
+// Eles ainda decidem dentro da transação que abrem, e migram para o `Commands`,
+// onde cada gesto é o caso de uso inteiro (ADR 0017).
 //
 // Cada um deles faz a mesma sequência, e é ela que define a camada: pergunta a
 // DECISÃO à regra — do `domain/sheet` ou do catálogo do livro —, GRAVA, e
@@ -38,7 +37,7 @@ func NewPlays(gestureTx journal.GestureTx, catalogs *engine.Catalogs) Plays {
 	return Plays{gestureTx: gestureTx, catalogs: catalogs}
 }
 
-// decideInTx é a decisão de um gesto que ainda passa pela borda da rota: a regra é a mesma do comando
+// decideInTx é a decisão de um gesto que ainda não é comando: a regra é a mesma do comando
 // (`sheet.Decision`), e a gravação é dentro da transação de quem chama. Ele some com o `Plays`.
 func (p Plays) decideInTx(ctx context.Context, what string, characterID int64, decide func(*sheet.Decision) error) error {
 	return p.inTx(ctx, what, func(ctx context.Context, q *sqlcgen.Queries) error {

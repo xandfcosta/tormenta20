@@ -134,7 +134,7 @@ func TestBringingThePartyIsRefusedWholeWhenTheQueueIsFull(t *testing.T) {
 	f := newSceneFixture(t)
 	seedMember(t, f.s, f.campaignID, seedCharacterAtLevel(t, f.s, f.player, "Ladino", "Ladino", 8, 10, 5))
 	for i := range live.InitiativeMaxEntries - 1 {
-		if _, err := f.s.sessions.AddInitiativeEntry(t.Context(), f.sessionID,
+		if _, err := f.s.sessions.JoinQueue(t.Context(), f.sessionID,
 			live.InitiativeEntry{Label: fmt.Sprintf("Lobo da matilha %d", i), Type: "npc"}); err != nil {
 			t.Fatalf("encher a fila: %v", err)
 		}

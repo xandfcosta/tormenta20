@@ -104,7 +104,7 @@ func TestTheActionStaysSpentWhenTheTurnHasPassed(t *testing.T) {
 	f, goblin := attackOnTurn(t)
 	store := f.s.sessions
 	last := "goblin-salteador"
-	if _, err := store.AddInitiativeEntry(context.Background(), f.sessionID, live.InitiativeEntry{
+	if _, err := store.JoinQueue(context.Background(), f.sessionID, live.InitiativeEntry{
 		Label: "Goblin lento", Initiative: 1, Type: "npc", MonsterID: &last,
 	}); err != nil {
 		t.Fatalf("pôr o último da fila: %v", err)

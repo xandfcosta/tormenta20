@@ -11,7 +11,7 @@ import (
 //
 // Elas moravam na CENA da ficha, e o `activations.go` ao lado dizia por escrito
 // que esta era "a metade que a cena decide". Deixou de ser: quem decide usar um
-// poder é o caso de uso (`character.Plays`), e a cena continua lendo as mesmas
+// poder é o caso de uso (`character.Commands`), e a cena continua lendo as mesmas
 // funções para desenhar o botão desligado (ALE-351). Duas cópias — uma para
 // decidir, outra para desenhar — dariam um botão aceso sobre um gesto recusado.
 //

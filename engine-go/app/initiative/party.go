@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
 
 	"t20engine/app"
 	"t20engine/app/session"
@@ -96,6 +97,42 @@ func NewQueue(gestureTx journal.GestureTx, catalogs *engine.Catalogs, sessions *
 
 // Roster é o montador de linhas, exposto para quem precisa só dele.
 func (q Queue) Roster() Roster { return q.roster }
+
+// MaxCopies é o teto de cópias num gesto.
+//
+// Não é regra do livro: é o que separa "quatro goblins" de um zero a mais que
+// enche a fila e o mestre tem de desfazer linha por linha.
+const MaxCopies = 12
+
+// JoinCreature põe na fila `copies` linhas sem ficha — o capanga digitado na hora, o NPC do elenco, o verbete do
+// bestiário —, todas ou nenhuma.
+//
+// UMA ENTRADA POR CÓPIA, e quem numera os repetidos é a regra da fila: a tela não pode adivinhar um número que outro
+// cliente acabou de usar. Todas entram com a MESMA iniciativa — é o que a mesa faz com um bando.
+//
+//	state, err := queue.JoinCreature(ctx, 9, initiative.EntryRequest{Label: "Goblin", Initiative: &d20, Kind: "npc"}, 4)
+func (q Queue) JoinCreature(
+	ctx context.Context, sessionID int64, requested EntryRequest, copies int,
+) (*live.SessionRuntimeState, error) {
+	if copies < 1 || copies > MaxCopies {
+		return nil, fmt.Errorf("quantas %d está fora da faixa de 1 a %d", copies, MaxCopies)
+	}
+	draft := live.CombatantDraft{Label: requested.Label, Kind: requested.Kind}
+	if requested.Initiative != nil {
+		draft.Initiative = int(*requested.Initiative)
+	}
+	if requested.HpMax != nil {
+		draft.HP = *requested.HpMax
+	}
+	if err := live.ValidateCombatantDraft(draft); err != nil {
+		return nil, err
+	}
+	row, err := q.roster.npcEntry(requested)
+	if err != nil {
+		return nil, err
+	}
+	return q.sessions.JoinQueue(ctx, sessionID, slices.Repeat([]live.InitiativeEntry{row}, copies)...)
+}
 
 // BringParty põe na fila, com iniciativa 0, cada combatente que ainda não está lá: todos, ou nenhum
 // (`session.Store.BringToQueue`).

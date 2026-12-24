@@ -56,7 +56,7 @@ func TestTheCombatRefusesACreatureBlockFromAnotherCampaign(t *testing.T) {
 // linha é a de maior iniciativa, e o gesto iria para outro combatente.
 func linePointingAtBlock(t *testing.T, s *Server, sessionID, blockID int64) live.InitiativeEntry {
 	t.Helper()
-	state, err := s.sessions.AddInitiativeEntry(context.Background(), sessionID, live.InitiativeEntry{
+	state, err := s.sessions.JoinQueue(context.Background(), sessionID, live.InitiativeEntry{
 		Label: "Alvo", Initiative: 10, Type: "npc", CreatureID: &blockID,
 	})
 	if err != nil {

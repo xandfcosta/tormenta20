@@ -132,13 +132,13 @@ func (f sceneFixture) scene(t *testing.T) {
 	if _, err := opensTheSceneIn(context.Background(), f.s.sessions, f.sessionID, live.SceneAction); err != nil {
 		t.Fatalf("iniciar cena: %v", err)
 	}
-	if _, err := f.s.sessions.AddInitiativeEntry(context.Background(), f.sessionID, live.InitiativeEntry{
+	if _, err := f.s.sessions.JoinQueue(context.Background(), f.sessionID, live.InitiativeEntry{
 		Label: "Ogro cansado", Initiative: 19, Type: "npc",
 		HpHidden: &hidden, HpCurrent: &pv, HpMax: &pvMax,
 	}); err != nil {
 		t.Fatalf("semear ogro: %v", err)
 	}
-	if _, err := f.s.sessions.AddInitiativeEntry(context.Background(), f.sessionID, live.InitiativeEntry{
+	if _, err := f.s.sessions.JoinQueue(context.Background(), f.sessionID, live.InitiativeEntry{
 		Label: "Arcanista", Initiative: 12, Type: "character", CharacterID: &f.charID,
 	}); err != nil {
 		t.Fatalf("semear PC: %v", err)

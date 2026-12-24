@@ -516,7 +516,7 @@ func TestTheCopyWithItsOwnBlockClonesTheCreature(t *testing.T) {
 		t.Fatalf("iniciar cena: %v", err)
 	}
 	pv := int64(20)
-	if _, err := f.s.sessions.AddInitiativeEntry(context.Background(), f.sessionID, live.InitiativeEntry{
+	if _, err := f.s.sessions.JoinQueue(context.Background(), f.sessionID, live.InitiativeEntry{
 		Label: "Zumbi", Initiative: 10, Type: "npc",
 		HpCurrent: &pv, HpMax: &pv, CreatureID: &block,
 	}); err != nil {

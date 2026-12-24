@@ -21,7 +21,7 @@ func TestARefusedCopyLeavesNoOrphanBlockInTheCast(t *testing.T) {
 	f := newSceneFixture(t)
 	block := seedsNPC(t, f.s, f.campaignID, "Zumbi", `{`+minimalBlock+`}`)
 	pv := int64(20)
-	if _, err := f.s.sessions.AddInitiativeEntry(t.Context(), f.sessionID, live.InitiativeEntry{
+	if _, err := f.s.sessions.JoinQueue(t.Context(), f.sessionID, live.InitiativeEntry{
 		Label: "Zumbi", Initiative: 10, Type: "npc", HpCurrent: &pv, HpMax: &pv, CreatureID: &block,
 	}); err != nil {
 		t.Fatalf("semear a linha: %v", err)

@@ -47,7 +47,7 @@ func TestTheTableDoesNotLeakHiddenHp(t *testing.T) {
 func TestOffSceneTheTableSendsNoTracker(t *testing.T) {
 	f := newSceneFixture(t)
 	// Fila CHEIA e cena DESLIGADA: é o mestre montando a briga antes de começar.
-	if _, err := f.s.tableHost().Sessions().AddInitiativeEntry(context.Background(), f.sessionID, live.InitiativeEntry{
+	if _, err := f.s.tableHost().Sessions().JoinQueue(context.Background(), f.sessionID, live.InitiativeEntry{
 		Label: "Chefe secreto", Initiative: 22, Type: "npc",
 	}); err != nil {
 		t.Fatalf("semear chefe: %v", err)

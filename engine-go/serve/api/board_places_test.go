@@ -543,7 +543,7 @@ func TestTheQueueLinkDoesNotCrossIntoTheCampaignArchive(t *testing.T) {
 	sessaoA := seedSession(t, s, campanha)
 	sessaoB := seedSession(t, s, campanha)
 
-	fila, err := s.sessions.AddInitiativeEntry(ctx, sessaoA,
+	fila, err := s.sessions.JoinQueue(ctx, sessaoA,
 		live.InitiativeEntry{Label: "Ogro", Initiative: 15, Type: "npc"})
 	if err != nil {
 		t.Fatalf("pôr na fila da sessão A: %v", err)

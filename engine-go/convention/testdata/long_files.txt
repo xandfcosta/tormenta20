@@ -2,6 +2,5 @@ domain/book/catalogs.go
 domain/engine/itemeffects.go
 serve/web/campaigns/routes.go
 serve/web/table/board.templ
-serve/web/table/commands.go
 serve/web/table/routes.go
 serve/web/table/view.go
