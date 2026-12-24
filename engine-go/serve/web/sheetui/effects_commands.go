@@ -37,6 +37,19 @@ func endAppliedEffect(s Scene, r *http.Request, row sqlcgen.Character, _ Signals
 	return s.commands.EndAppliedEffect(r.Context(), s.caller(r), row.ID, id)
 }
 
+// dismissSpellPartner manda embora um parceiro da magia em vigor (`character.Commands.DismissPartner`).
+func dismissSpellPartner(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
+	effectID, err := strconv.ParseInt(chi.URLParam(r, "efeito"), 10, 64)
+	if err != nil {
+		return fmt.Errorf("o efeito %q não é um número", chi.URLParam(r, "efeito"))
+	}
+	position, err := strconv.ParseInt(chi.URLParam(r, "posicao"), 10, 64)
+	if err != nil {
+		return fmt.Errorf("a posição do parceiro %q não é um número", chi.URLParam(r, "posicao"))
+	}
+	return s.commands.DismissPartner(r.Context(), s.caller(r), row.ID, effectID, position)
+}
+
 // rollTurnFromSheet rola o dado da vez da magia em vigor (`character.Commands.RollTurn`). A versão vem do
 // endereço, que é o botão que quem joga apertou; o total da mão, dos sinais do diálogo, pelos mesmos campos da
 // conjuração.

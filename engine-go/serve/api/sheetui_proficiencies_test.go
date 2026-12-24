@@ -229,10 +229,11 @@ func TestNoSheetWriteAcceptsAStranger(t *testing.T) {
 		"nome":     url.PathEscape("Atuação"),
 		"atributo": "charisma",
 		// Os quatro da aba Efeitos.
-		"cond":   "caido",
-		"magia":  "armadura-arcana",
-		"efeito": "1",
-		"flag":   "estilo-de-duas-armas",
+		"cond":    "caido",
+		"magia":   "armadura-arcana",
+		"efeito":  "1",
+		"posicao": "1",
+		"flag":    "estilo-de-duas-armas",
 		// Os da Mochila.
 		"item":     "1",
 		"slot":     "vested",

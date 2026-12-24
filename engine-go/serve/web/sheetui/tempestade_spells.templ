@@ -134,6 +134,11 @@ templ spellSheet(v View, spell learnedSpellRow) {
 		} else if spell.NeedsMemorizing {
 			@ds.Switch("Memorizada", spell.Memorized, templ.Attributes{"data-on:change": sheetPost(v, "/magias/memoriza/"+spell.Command)})
 		}
+		// ANTES DOS APRIMORAMENTOS: a escolha é obrigatória, e no fim da lista ela ficava fora da tela do celular, com o
+		// Conjurar trancado sem dizer por quê.
+		if spell.Partner != nil {
+			@spellPartnerFields(spell)
+		}
 		if len(spell.Augments) > 0 {
 			@ds.List("Aprimoramentos", "") {
 				for _, augment := range spell.Augments {
@@ -143,6 +148,9 @@ templ spellSheet(v View, spell learnedSpellRow) {
 		}
 		for _, roll := range spell.Rolls {
 			@spellRollRow(roll)
+		}
+		if spell.Partner != nil {
+			<p class="ds-help" data-show={ spell.Partner.missing() } style="display:none">Falta escolher o tipo do parceiro.</p>
 		}
 		<p class="ds-help">Custo <b data-text={ costPreview(spell) }></b> · { "você tem " + strconv.FormatInt(v.Spells.PmCurrent, 10) + " PM" }</p>
 		if v.Spells.Ritual {
@@ -161,8 +169,33 @@ templ spellSheetFootBody(v View, spell learnedSpellRow) {
 	@ds.Button(ds.ButtonDanger, templ.Attributes{"type": "button", "data-slot": ds.FootAside, "aria-label": "Esquecer " + spell.Name, "commandfor": spellSheetID(spell), "command": "close", "data-on:click": sheetPost(v, "/magias/esquece/"+spell.Command)}) {
 		Esquecer
 	}
-	@ds.Button(ds.ButtonPrimary, templ.Attributes{"type": "button", "aria-label": "Confirmar " + spell.Name, "commandfor": spellSheetID(spell), "command": "close", "data-on:click": sheetPost(v, "/magias/conjura/"+spell.Command), "disabled": v.Spells.ShapeSilence != "" || spell.CastLock != ""}) {
+	@ds.Button(ds.ButtonPrimary, castConfirmAttrs(v, spell)) {
 		<span data-text={ "'Conjurar · ' + " + costPreview(spell) }>Conjurar</span>
+	}
+}
+
+// spellPartnerFields é a escolha do tipo do parceiro: um campo, e o segundo com o aprimoramento que traz dois.
+templ spellPartnerFields(spell learnedSpellRow) {
+	<div class="ds-field" data-show={ spell.Partner.Shown }>
+		<label for={ "partner-" + spell.Command }>Tipo do parceiro</label>
+		<select class="ds-input" id={ "partner-" + spell.Command } data-bind:spell_partner>
+			@partnerTypeOptions(spell.Partner.Options)
+		</select>
+	</div>
+	if spell.Partner.SecondShown != "" {
+		<div class="ds-field" data-show={ spell.Partner.SecondShown } style="display:none">
+			<label for={ "partner-2-" + spell.Command }>Tipo do segundo parceiro</label>
+			<select class="ds-input" id={ "partner-2-" + spell.Command } data-bind:spell_partner_2>
+				@partnerTypeOptions(spell.Partner.Options)
+			</select>
+		</div>
+	}
+}
+
+templ partnerTypeOptions(options []filterOption) {
+	<option value="">Escolha o tipo</option>
+	for _, o := range options {
+		<option value={ o.Value }>{ o.Label }</option>
 	}
 }
 

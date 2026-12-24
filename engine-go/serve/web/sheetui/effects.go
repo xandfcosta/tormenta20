@@ -1,6 +1,7 @@
 package sheetui
 
 import (
+	"slices"
 	"sort"
 	"strconv"
 
@@ -93,6 +94,8 @@ type appliedEffectRow struct {
 	// linha que não é magia com dado da vez (ver `turn_roll.go`).
 	TurnRolls []turnRollOffer
 	TurnMeta  string
+	// Partners são os parceiros que a magia trouxe (ver `powers_partners.go`).
+	Partners []partnerLine
 }
 
 type situationalRow struct {
@@ -255,8 +258,13 @@ func appliedEffectRowsOf(dto sheet.CharacterDTO) []appliedEffectRow {
 	for _, s := range sheet.CasterOf(dto).SpellEffects() {
 		spellEffects[s.Effect.ID] = s
 	}
+	partners := map[string][]partnerLine{}
+	if slices.ContainsFunc(dto.ActiveEffects, func(e sheet.EffectDTO) bool { return len(e.Partners) > 0 }) {
+		partners = partnerLinesByHome(partnersOf(dto))
+	}
 	for _, e := range dto.ActiveEffects {
 		rows = append(rows, appliedEffectRow{
+			Partners:  partners[effectPartnerHome(e.ID)],
 			ID:        e.ID,
 			Name:      effectDisplayName(e.CatalogID),
 			Scope:     scopeLabel(e.Scope),

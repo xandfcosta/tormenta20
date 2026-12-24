@@ -122,6 +122,8 @@ type activeEffect struct {
 	TurnRolls []turnRollOffer
 	// End é o rótulo do gesto que tira o efeito, quando não é "Encerrar": a montaria se desmonta.
 	End string
+	// Partners são os parceiros que a magia em vigor trouxe.
+	Partners []partnerLine
 }
 
 func activeEffects(v View) []activeEffect {
@@ -181,16 +183,21 @@ func activeEffects(v View) []activeEffect {
 			Kind: "applied", Name: a.Name, Remove: sheetPost(v, "/efeitos/encerra/"+a.Command),
 			Dialog: "effect-applied-" + strconv.FormatInt(a.ID, 10), Meta: appliedMeta(a),
 			Text: a.Detail, Terms: sumTermsOf(a.Modifiers), TurnRolls: a.TurnRolls,
+			Partners: a.Partners,
 		})
 	}
 	return out
 }
 
-// appliedMeta é "Efeito · sustentada", e "· rola no início do turno" na magia com dado da vez.
+// appliedMeta é "Efeito · sustentada", e "· rola no início do turno" na magia com dado da vez, ou "· cavalo veterano" na
+// que trouxe parceiro.
 func appliedMeta(a appliedEffectRow) string {
 	meta := strings.TrimSuffix("Efeito · "+a.Scope, " · ")
 	if a.TurnMeta != "" {
 		meta += " · " + a.TurnMeta
+	}
+	for _, partner := range a.Partners {
+		meta += " · " + strings.ToLower(partner.Name)
 	}
 	return meta
 }

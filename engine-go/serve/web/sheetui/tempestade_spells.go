@@ -185,8 +185,11 @@ func spellSheetFoot(v View, spell learnedSpellRow) templ.Component {
 }
 
 // castOpensSheet diz se o Conjurar da linha abre a folha: só quando há
-// aprimoramento a escolher. Sem escolha, ele age direto, como o Usar do poder.
+// aprimoramento ou tipo de parceiro a escolher. Sem escolha, ele age direto, como o Usar do poder.
 func castOpensSheet(spell learnedSpellRow) bool {
+	if spell.Partner != nil {
+		return true
+	}
 	for _, augment := range spell.Augments {
 		if !augment.Locked {
 			return true
@@ -199,7 +202,7 @@ func castOpensSheet(spell learnedSpellRow) bool {
 // magia reapareceria na próxima.
 var augmentsReset = func() string {
 	reset := "$augment0 = 0; $augment1 = 0; $augment2 = 0; $augment3 = 0; $augment4 = 0; $augment5 = 0; " +
-		"$spell_hand_1 = ''; $spell_hand_2 = ''; $spell_hand_3 = ''; $spell_hand_4 = ''; "
+		"$spell_hand_1 = ''; $spell_hand_2 = ''; $spell_hand_3 = ''; $spell_hand_4 = ''; $spell_partner = ''; $spell_partner_2 = ''; "
 	for _, s := range powerAugmentSignals {
 		reset += "$" + s.name + " = 0; "
 	}

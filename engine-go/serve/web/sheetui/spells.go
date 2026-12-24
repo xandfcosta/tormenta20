@@ -111,6 +111,8 @@ type learnedSpellRow struct {
 	// com o campo do total rolado na mão.
 	Rolls      []spellRollLine
 	OffTheList string
+	// Partner é a escolha do tipo do parceiro que a magia traz, nil na que não traz.
+	Partner *spellPartnerChoice
 }
 
 // grantedSpellRow é a magia que um PODER ensinou.
@@ -233,6 +235,7 @@ func learnedSpellRowsOf(dto sheet.CharacterDTO) []learnedSpellRow {
 			LockedBySustained: onSheet.LockedBySustained(),
 			Rolls:             spellRollLinesOf(spell),
 			OffTheList:        onSheet.OffTheList,
+			Partner:           spellPartnerChoiceOf(spell, dto.Ruleset),
 		})
 	}
 	sort.SliceStable(rows, func(a, b int) bool {

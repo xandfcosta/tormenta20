@@ -10,8 +10,9 @@ import (
 )
 
 // OS PARCEIROS NA FICHA (p260): eles moram na folha do poder que os dá — e o animal comprado, na folha do item
-// na Mochila (p162) —, e o bônus constante deles já está nas contas, decomposto com o nome do parceiro. A folha diz
-// o resto — o patamar, o que o motor não soma e quem passou do limite.
+// na Mochila (p162), e o da magia, na folha dela em vigor —, e o bônus constante deles já está nas contas,
+// decomposto com o nome do parceiro. A folha diz o resto — o patamar, o que o motor não soma e quem passou do
+// limite.
 
 // partnerLine é um parceiro na folha do poder ou do item que o dá.
 type partnerLine struct {
@@ -28,6 +29,9 @@ type partnerLine struct {
 	Mount       string
 	Mounted     bool
 	CannotMount string
+	// Dismiss é o lugar do parceiro da magia no gesto de dispensar ("41/2"), vazio no que ela trouxe sozinho: ali o
+	// Tirar da magia já o manda embora.
+	Dismiss string
 }
 
 // partnersOf são os parceiros da ficha, e o limite; nada sem o motor.
@@ -42,16 +46,33 @@ func partnersOf(dto sheet.CharacterDTO) ([]engine.Partner, int) {
 	return dto.Ruleset.PartnersOf(ec)
 }
 
-// partnerHome é a folha onde o parceiro mora: o poder que o dá, ou a linha da mochila do animal comprado. O do poder
+// partnerHome é a folha onde o parceiro mora: o poder que o dá, a linha da mochila do animal comprado, ou a magia em
+// vigor que o trouxe. O do poder
 // concedido mora na linha dele no acervo, que tem o id prefixado (`book.DivinePowerID`).
 func partnerHome(p engine.Partner) string {
 	switch {
 	case p.ItemID != 0:
 		return itemPartnerHome(p.ItemID)
+	case p.EffectID != 0:
+		return effectPartnerHome(p.EffectID)
 	case p.Granted:
 		return book.DivinePowerID(p.SourceID)
 	}
 	return p.SourceID
+}
+
+func effectPartnerHome(effectID int64) string { return "effect:" + strconv.FormatInt(effectID, 10) }
+
+// withDismiss põe o gesto de dispensar em cada parceiro da magia que trouxe mais de um.
+func withDismiss(out map[string][]partnerLine, partners []engine.Partner) {
+	placed := map[string]int{}
+	for _, p := range partners {
+		home := partnerHome(p)
+		if p.EffectID != 0 && len(out[home]) > 1 {
+			out[home][placed[home]].Dismiss = strconv.FormatInt(p.EffectID, 10) + "/" + strconv.FormatInt(p.EffectPosition, 10)
+		}
+		placed[home]++
+	}
 }
 
 func itemPartnerHome(item int64) string { return "item:" + strconv.FormatInt(item, 10) }
@@ -77,6 +98,12 @@ func partnerLinesByHome(partners []engine.Partner, limit int) map[string][]partn
 		}
 		if p.Special {
 			parts = append(parts, "não conta no limite (p"+strconv.Itoa(p.Types[0].BookPage)+")")
+		}
+		if p.MaxPmPenalty > 0 {
+			parts = append(parts, "PM máximo −"+strconv.FormatInt(p.MaxPmPenalty, 10)+" enquanto durar")
+		}
+		if spell, known := book.SpellByID(p.SpellID); known && spell.Partner != nil && spell.Partner.Note != "" {
+			parts = append(parts, spell.Partner.Note)
 		}
 		if p.KeptBy != "" {
 			parts = append(parts, "sempre presente, pela regra da mesa "+p.KeptBy)
@@ -109,6 +136,7 @@ func partnerLinesByHome(partners []engine.Partner, limit int) map[string][]partn
 		}
 		out[partnerHome(p)] = append(out[partnerHome(p)], line)
 	}
+	withDismiss(out, partners)
 	return out
 }
 

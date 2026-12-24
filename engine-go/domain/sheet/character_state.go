@@ -131,11 +131,13 @@ type WeaponDose struct {
 }
 
 // ActiveEffect é um efeito em curso na ficha. Augments são os aprimoramentos da conjuração, em JSON, e nulos no efeito
-// que não se conjurou aqui; Charges são as cargas que a magia ainda tem, e nulas na que não as conta.
+// que não se conjurou aqui; Charges são as cargas que a magia ainda tem, e nulas na que não as conta;
+// Partners são os parceiros que ela trouxe, por posição.
 type ActiveEffect struct {
 	EffectRow
 	Augments *string
 	Charges  *int64
+	Partners []engine.EffectPartner
 }
 
 // Arrange põe cada lista na ordem em que a ficha a desenha: raças, poderes, escolhas de nível, itens, efeitos e doses
@@ -153,6 +155,9 @@ func (s *CharacterState) Arrange() {
 		slices.SortFunc(s.Items[i].Doses, doseOrder)
 	}
 	slices.SortFunc(s.Effects, effectOrder)
+	for i := range s.Effects {
+		slices.SortFunc(s.Effects[i].Partners, func(a, b engine.EffectPartner) int { return cmp.Compare(a.Position, b.Position) })
+	}
 	slices.SortFunc(s.Spells, spellOrder)
 	slices.Sort(s.Conditionals)
 	slices.Sort(s.Conditions)
@@ -244,7 +249,7 @@ func (s *CharacterState) changeExpertise(expertiseID int64, change func(*Trained
 func (s *CharacterState) putEffect(row EffectRow) {
 	effect := ActiveEffect{EffectRow: row}
 	if at := slices.IndexFunc(s.Effects, func(e ActiveEffect) bool { return e.ID == row.ID }); at >= 0 {
-		effect.Augments, effect.Charges = s.Effects[at].Augments, s.Effects[at].Charges
+		effect.Augments, effect.Charges, effect.Partners = s.Effects[at].Augments, s.Effects[at].Charges, s.Effects[at].Partners
 	}
 	s.Effects = with(s.Effects, effect, effectOrder)
 }

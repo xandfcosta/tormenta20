@@ -154,6 +154,10 @@ type EffectDTO struct {
 	// Charges são as cargas que a magia em vigor ainda tem (os dardos da Lança Ígnea, ver GLOSSARY, **ação da
 	// magia**), zero na que não as conta.
 	Charges int `json:"charges,omitempty"`
+	// Partners são os parceiros que a magia em vigor trouxe, e PartnerSource o nome dela, para o motor escrever de onde
+	// eles vêm.
+	Partners      []engine.EffectPartner `json:"partners,omitempty"`
+	PartnerSource string                 `json:"partnerSource,omitempty"`
 }
 
 type SpellDTO struct {

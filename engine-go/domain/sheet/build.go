@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 
+	"t20engine/domain/book"
 	"t20engine/domain/engine"
 )
 
@@ -111,6 +112,12 @@ func effectFrom(effect ActiveEffect) (EffectDTO, error) {
 	}
 	if effect.Charges != nil {
 		dto.Charges = int(*effect.Charges)
+	}
+	if len(effect.Partners) > 0 {
+		dto.Partners = effect.Partners
+		if spell, known := book.SpellByID(effect.CatalogID); known {
+			dto.PartnerSource = spell.Name
+		}
 	}
 	return dto, nil
 }

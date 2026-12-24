@@ -131,6 +131,11 @@ SELECT c.effectId, c.remaining FROM effect_charges c
 JOIN active_effects e ON e.id = c.effectId
 WHERE e.characterId = ? ORDER BY c.effectId ASC;
 
+-- name: ListEffectPartnersByCharacter :many
+SELECT p.effectId, p.position, p.type, p.tier, p.sizeSteps, p.maxPmPenalty FROM effect_partners p
+JOIN active_effects e ON e.id = p.effectId
+WHERE e.characterId = ? ORDER BY p.effectId ASC, p.position ASC;
+
 -- name: CreateSpell :one
 INSERT INTO character_spells (characterId, catalogSpellId, prepared, learnedAt)
 VALUES (?, ?, ?, ?)

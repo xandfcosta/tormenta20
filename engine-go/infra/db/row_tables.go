@@ -32,7 +32,7 @@ var SheetRows = RowFamily{
 	name: "ficha",
 	owns: func(table string) bool {
 		switch table {
-		case "characters", "active_effects", "effect_charges", "effect_cast_augments":
+		case "characters", "active_effects", "effect_charges", "effect_cast_augments", "effect_partners":
 			return true
 		}
 		return strings.HasPrefix(table, "character_")

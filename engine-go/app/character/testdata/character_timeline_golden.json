@@ -5737,5 +5737,168 @@
         }
       ]
     }
+  },
+  {
+    "kind": "effect-applied",
+    "recordedAt": "2026-12-24T19:00:00.000Z",
+    "payload": {
+      "effect": {
+        "id": 52,
+        "source": "spell",
+        "catalogId": "aliado-animal",
+        "scope": "day",
+        "modifiers": "[]",
+        "createdAt": "2026-12-24T19:00:00.000Z"
+      },
+      "augments": "[]",
+      "partners": [
+        {
+          "position": 1,
+          "type": "guardiao",
+          "tier": "veterano",
+          "sizeSteps": 0,
+          "maxPmPenalty": 0
+        },
+        {
+          "position": 2,
+          "type": "ponei",
+          "tier": "mestre",
+          "sizeSteps": 1,
+          "maxPmPenalty": 3
+        }
+      ]
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "aliado-animal",
+          "characterId": 7,
+          "createdAt": "2026-12-24T19:00:00.000Z",
+          "id": 52,
+          "modifiers": "[]",
+          "scope": "day",
+          "source": "spell"
+        }
+      ],
+      "characters": [
+        {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
+          "id": 7,
+          "intelligence": 0,
+          "level": 0,
+          "name": "Kael",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 40,
+          "updatedAt": "2026-12-24T19:00:00.000Z",
+          "wisdom": 1
+        }
+      ],
+      "effect_cast_augments": [
+        {
+          "augments": "[]",
+          "effectId": 52
+        }
+      ],
+      "effect_partners": [
+        {
+          "effectId": 52,
+          "maxPmPenalty": 0,
+          "position": 1,
+          "sizeSteps": 0,
+          "tier": "veterano",
+          "type": "guardiao"
+        },
+        {
+          "effectId": 52,
+          "maxPmPenalty": 3,
+          "position": 2,
+          "sizeSteps": 1,
+          "tier": "mestre",
+          "type": "ponei"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "partner-dismissed",
+    "recordedAt": "2026-12-24T19:01:00.000Z",
+    "payload": {
+      "effectId": 52,
+      "position": 1
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "aliado-animal",
+          "characterId": 7,
+          "createdAt": "2026-12-24T19:00:00.000Z",
+          "id": 52,
+          "modifiers": "[]",
+          "scope": "day",
+          "source": "spell"
+        }
+      ],
+      "characters": [
+        {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
+          "id": 7,
+          "intelligence": 0,
+          "level": 0,
+          "name": "Kael",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 40,
+          "updatedAt": "2026-12-24T19:01:00.000Z",
+          "wisdom": 1
+        }
+      ],
+      "effect_cast_augments": [
+        {
+          "augments": "[]",
+          "effectId": 52
+        }
+      ],
+      "effect_partners": [
+        {
+          "effectId": 52,
+          "maxPmPenalty": 3,
+          "position": 2,
+          "sizeSteps": 1,
+          "tier": "mestre",
+          "type": "ponei"
+        }
+      ]
+    }
   }
 ]
