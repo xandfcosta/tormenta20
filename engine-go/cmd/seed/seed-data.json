@@ -133,6 +133,10 @@
             },
             {
               "id": "tempestade-divina"
+            },
+            {
+              "id": "aliado-animal",
+              "prepared": true
             }
           ]
         },
@@ -1004,6 +1008,10 @@
             },
             {
               "id": "imagem-espelhada"
+            },
+            {
+              "id": "montaria-arcana",
+              "prepared": true
             }
           ]
         },
