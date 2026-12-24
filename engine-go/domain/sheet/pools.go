@@ -31,6 +31,8 @@ type Pools struct {
 	// máximo (p106), e o poço não pode. Ninguém a escreve por aqui: a poça mora
 	// nos efeitos ativos, e quem a drena é o `SpendMana`.
 	TempMp int64
+	// TempHp é a reserva de PV temporário, à parte do `HpCurrent` pela mesma razão. Quem a drena é o `ShiftVitals`.
+	TempHp int64
 	// NonLethal é QUANTO do dano acumulado foi não letal (p236). Parcela do
 	// dano e não um poço: ver o `engine/nonlethal.go`.
 	//
@@ -52,10 +54,7 @@ type PoolRule func(Pools) (Pools, error)
 //
 //	pools, err := decision.ApplyToPools(&dto, func(p sheet.Pools) (sheet.Pools, error) { p.HpCurrent -= 3; return p, nil })
 func (d *Decision) ApplyToPools(dto *CharacterDTO, rule PoolRule) (Pools, error) {
-	before, err := d.poolsOf(dto)
-	if err != nil {
-		return Pools{}, err
-	}
+	before := d.poolsOf(dto)
 	after, err := rule(before)
 	if err != nil {
 		return before, err
@@ -74,16 +73,19 @@ func (d *Decision) SetHitPoints(dto *CharacterDTO, current int64) error {
 }
 
 // poolsOf são os poços como estão antes da regra do gesto.
-func (d *Decision) poolsOf(dto *CharacterDTO) (Pools, error) {
-	nonLethal, err := d.sheet.nonLethal()
-	if err != nil {
-		return Pools{}, err
-	}
+func (d *Decision) poolsOf(dto *CharacterDTO) Pools {
+	pools := dto.Pools()
+	pools.NonLethal = d.sheet.Damage.NonLethal
+	return pools
+}
+
+// Pools são os poços da ficha montada, com as duas reservas temporárias. O não letal fica de fora: o agregado não o
+// carrega.
+func (c CharacterDTO) Pools() Pools {
 	return Pools{
-		HpMax: dto.HpMax, HpCurrent: dto.HpCurrent,
-		MpMax: dto.MpMax, MpCurrent: dto.MpCurrent,
-		TempMp: int64(dto.TempMp()), NonLethal: nonLethal,
-	}, nil
+		HpMax: c.HpMax, HpCurrent: c.HpCurrent, MpMax: c.MpMax, MpCurrent: c.MpCurrent,
+		TempMp: int64(c.TempMp()), TempHp: int64(TempHpTotal(ModifierListsOf(c.ActiveEffects))),
+	}
 }
 
 // settlePools prende o que a regra decidiu e decide o dano e as condições que ele pede.
@@ -92,10 +94,10 @@ func (d *Decision) settlePools(dto *CharacterDTO, before, after Pools) (Pools, e
 	// recusar quem devolvesse um máximo diferente, e isso convidaria o gesto a
 	// tentar. O poço é do catálogo, ponto.
 	after.HpMax, after.MpMax = before.HpMax, before.MpMax
-	// A POÇA da regra é descartada pela razão do máximo: ela não mora aqui. Quem
-	// a muda é o efeito ativo, e deixar um gesto escrevê-la por este caminho
+	// As POÇAS da regra são descartadas pela razão do máximo: elas não moram aqui. Quem
+	// as muda é o efeito ativo, e deixar um gesto escrevê-las por este caminho
 	// daria dois donos para um número só.
-	after.TempMp = before.TempMp
+	after.TempMp, after.TempHp = before.TempMp, before.TempHp
 	after.HpCurrent = WithinHitPoints(after.HpCurrent, after.HpMax)
 	after.MpCurrent = WithinPool(after.MpCurrent, after.MpMax)
 	after.NonLethal = nonLethalAfter(before, after)
@@ -153,14 +155,10 @@ func (d *Decision) FollowMaximumChange(dto, projected CharacterDTO) error {
 	if err != nil || !moved {
 		return err
 	}
-	nonLethal, err := d.sheet.nonLethal()
-	if err != nil {
-		return err
-	}
 	before := dto.HpCurrent
 	dto.HpCurrent = WithinHitPoints(before+maxAfter-dto.HpMax, maxAfter)
 	dto.HpMax = maxAfter
-	return d.followTheHitPoints(&dto, before, dto.HpCurrent, nonLethal)
+	return d.followTheHitPoints(&dto, before, dto.HpCurrent, d.sheet.Damage.NonLethal)
 }
 
 // maximumAfter é o máximo de PV da ficha `projected`, e se ele difere do da ficha de antes.
@@ -217,8 +215,7 @@ func WithinHitPoints(value, ceiling int64) int64 {
 	return min(max(engine.DeathThreshold(ceiling), value), ceiling)
 }
 
-// savePools decide o que de fato é ESTADO — o quanto se apanhou — e o grava com o fato dele (`DamageSet`), cujas
-// mudanças de linha escrevem nas tabelas.
+// savePools decide o que de fato é ESTADO — o quanto se apanhou — e põe o fato dele (`DamageSet`) na decisão.
 //
 // A ausência de linha quer dizer INTACTO (migração 00014), então um personagem
 // que volta ao cheio perde o registro em vez de ganhar um par de zeros — é o que
@@ -251,11 +248,8 @@ func (d *Decision) savePools(nonLethalBefore int64, p Pools) error {
 	}
 	// O dano se lê AQUI, depois da regra, e não junto da parcela não letal de antes: a regra pode ter decidido
 	// fato no meio (a poça que paga primeiro esvazia com o fato dela), e a ficha da decisão já o seguiu.
-	saved, err := d.sheet.damage()
-	if err != nil {
-		return err
-	}
-	if saved.Hpdamage == set.HpDamage && saved.Mpspent == set.MpSpent && nonLethalBefore == set.NonLethal {
+	saved := d.sheet.Damage
+	if saved.HpDamage == set.HpDamage && saved.MpSpent == set.MpSpent && nonLethalBefore == set.NonLethal {
 		return nil
 	}
 	return d.add(set)

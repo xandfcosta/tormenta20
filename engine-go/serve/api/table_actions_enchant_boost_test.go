@@ -11,7 +11,6 @@ import (
 	"testing"
 
 	"t20engine/domain/engine"
-	"t20engine/domain/sheet"
 )
 
 // O GASTO DE 2 PM DO ENCANTO NA LINHA DE ATAQUE (p335-336). A tira "Com" da superfície Ações oferece o
@@ -162,12 +161,8 @@ func TestTheTomblikeHitPointsComeBackToTheTemporaryPool(t *testing.T) {
 	seedTempHpPool(t, f.s, barbaro, 20)
 	tempHp := func() int {
 		t.Helper()
-		rows, err := f.s.fixtureWrites().ListActiveEffectsByCharacter(context.Background(), barbaro)
-		if err != nil {
-			t.Fatalf("ler as poças: %v", err)
-		}
 		total := 0
-		for _, pool := range sheet.ParseTempHpPools(rows) {
+		for _, pool := range tempHpPoolsOf(t, f.s, barbaro) {
 			total += pool.Amount
 		}
 		return total

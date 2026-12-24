@@ -6,25 +6,14 @@ import (
 	"path/filepath"
 	"testing"
 
-	"t20engine/app/character"
-	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
 )
 
 // O LOTE TEM DE DAR O MESMO QUE A FICHA INTEIRA.
 //
-// # Por que este guarda é obrigatório
-//
-// O `character.PoolsForCharacters` monta um agregado PARCIAL — a linha, as raças, as
-// classes e os itens — e o `character.LoadSheet` monta o agregado inteiro. São dois
-// caminhos até o mesmo número, e dois caminhos é a família de defeito que a
-// ALE-355 existe para apagar: o `hpMax` gravado e o derivado discordavam havia
-// meses num bardo, sem nada acusar.
-//
-// O modo de falha é o mesmo de sempre, SILENCIOSO: o parcial deixar de carregar
-// alguma coisa que o `engine.VitalContextFor` lê. Hoje ele lê os escalares, as
-// classes, a raça e os itens; no dia em que ler mais uma relação, a Mesa
-// mostraria uma barra e a ficha do mesmo personagem mostraria outra.
+// O `character.Reads.Pools` lê só o que move um poço, e a ficha inteira lê tudo. A montagem é a mesma; o que pode
+// divergir é a ESCOLHA do que o lote deixa de ler, e a falha é silenciosa: no dia em que o `engine.VitalContextFor` ler
+// mais uma relação, a Mesa mostraria uma barra e a ficha do mesmo personagem, outra.
 //
 // # Por que ele roda sobre a SEMENTE e não sobre a bancada
 //
@@ -44,27 +33,23 @@ func TestTheBatchPoolsMatchTheOneByOnePools(t *testing.T) {
 	for i, c := range sheets {
 		ids[i] = c.ID
 	}
-	inBatch, err := character.PoolsForCharacters(ctx, s.fixtureWrites(), s.catalogs, ids)
+	inBatch, err := s.characterReads().Pools(ctx, ids)
 	if err != nil {
 		t.Fatalf("poços em lote: %v", err)
 	}
 
 	compared := 0
 	for _, c := range sheets {
-		dto, err := character.LoadSheet(ctx, s.fixtureWrites(), s.catalogs, c)
+		dto, err := s.characterReads().Sheet(ctx, c)
 		if err != nil {
 			t.Fatalf("carregar %q: %v", c.Name, err)
 		}
-		oneByOne := sheet.Pools{
-			HpMax: dto.HpMax, HpCurrent: dto.HpCurrent,
-			MpMax: dto.MpMax, MpCurrent: dto.MpCurrent,
-		}
+		oneByOne := dto.Pools()
 		compared++
 		if inBatch[c.ID] != oneByOne {
 			t.Errorf("%q (id %d): o lote deu %+v e a ficha inteira deu %+v.\n"+
-				"O agregado PARCIAL do `partialSheetsForPools` perdeu alguma coisa que o\n"+
-				"`engine.VitalContextFor` lê — confira o que ele carrega contra o que o\n"+
-				"contexto consome.", c.Name, c.ID, inBatch[c.ID], oneByOne)
+				"O `sheetsWithPools` deixou de ler alguma coisa que o `engine.VitalContextFor` usa: leve-a do\n"+
+				"`sheetFromTables` para ele.", c.Name, c.ID, inBatch[c.ID], oneByOne)
 		}
 	}
 

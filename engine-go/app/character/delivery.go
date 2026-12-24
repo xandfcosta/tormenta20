@@ -147,5 +147,5 @@ func characterRuleset(
 	if err != nil {
 		return nil, fmt.Errorf("ler o personagem %d: %w", characterID, err)
 	}
-	return RulesetFor(ctx, q, catalogs, row.CampaignId)
+	return rulesetFor(ctx, q, catalogs, nullableID(row.CampaignId))
 }

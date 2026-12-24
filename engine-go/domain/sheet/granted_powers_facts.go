@@ -1,7 +1,8 @@
 package sheet
 
 import (
-	"t20engine/infra/db"
+	"cmp"
+	"slices"
 )
 
 // OS PODERES CONCEDIDOS do devoto (p127, p132-136): um fato com o conjunto, na ordem da escolha.
@@ -20,12 +21,8 @@ type GrantedPowersSet struct {
 
 func (GrantedPowersSet) FactKind() string { return "granted-powers-set" }
 
-func (f GrantedPowersSet) rowChanges(id int64) []db.RowChange {
-	changes := []db.RowChange{db.DeleteRowsWhere("character_granted_powers", map[string]any{"characterId": id})}
-	for _, power := range f.Powers {
-		changes = append(changes, db.PutRow("character_granted_powers", map[string]any{
-			"id": power.ID, "characterId": id, "powerId": power.PowerID,
-		}, "id"))
-	}
-	return changes
+func (f GrantedPowersSet) applyTo(s *CharacterState) error {
+	s.GrantedPowers = slices.Clone(f.Powers)
+	slices.SortFunc(s.GrantedPowers, func(a, b GrantedPower) int { return cmp.Compare(a.ID, b.ID) })
+	return nil
 }

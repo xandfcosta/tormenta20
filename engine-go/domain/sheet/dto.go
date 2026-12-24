@@ -1,17 +1,12 @@
 package sheet
 
 import (
-	"database/sql"
 	"encoding/json"
 	"t20engine/domain/engine"
-	"t20engine/infra/db/dbvalue"
-	"t20engine/infra/db/sqlcgen"
 )
 
-// CharacterDTO é o agregado do personagem que a fronteira JSON entrega. O sqlc
-// minuscula identificador de coluna, então as structs do banco não podem
-// carregar o contrato camelCase — esta forma escrita à mão carrega, e os
-// mapeadores abaixo convertem (bool vindo de INTEGER, *string vindo de NULL).
+// CharacterDTO é o agregado do personagem que a fronteira JSON entrega: os nomes em camelCase são o contrato dela, e
+// quem o monta da ficha guardada é o `Assemble`.
 type CharacterDTO struct {
 	ID                   int64    `json:"id"`
 	OwnerID              int64    `json:"ownerId"`
@@ -51,7 +46,7 @@ type CharacterDTO struct {
 	// mesmas regras sem nenhuma assinatura mudar.
 	IgnoredRules engine.IgnoredRules `json:"ignoredRules"`
 	// Ruleset é o MUNDO em que esta ficha foi carregada: o livro sob as emendas
-	// da campanha dela (ALE-387). Ele é resolvido UMA vez, pelo `character.LoadSheet`, e viaja
+	// da campanha dela (ALE-387). Ele é resolvido UMA vez, pelo `character.Reads.Sheet`, e viaja
 	// até quem computa.
 	//
 	// `json:"-"` não é detalhe: o mundo NÃO atravessa para o `engine.Character`.
@@ -60,9 +55,9 @@ type CharacterDTO struct {
 	// desenho que esta fatia trocou.
 	Ruleset *engine.Ruleset `json:"-"`
 	// CampaignID é a campanha da ficha, e é ela que DIZ qual mundo vale: o molde
-	// do elenco tem a coluna nula e vê o livro puro. Ela também não atravessa
+	// do elenco a tem nula e vê o livro puro. Ela também não atravessa
 	// para o motor — o mundo já chega resolvido.
-	CampaignID    sql.NullInt64  `json:"-"`
+	CampaignID    *int64         `json:"-"`
 	Races         []RaceDTO      `json:"races"`
 	Classes       []ClassDTO     `json:"classes"`
 	Expertises    []ExpertiseDTO `json:"expertises"`
@@ -168,41 +163,40 @@ type SpellDTO struct {
 	LearnedAt      string `json:"learnedAt"`
 }
 
-// characterScalarsFrom mapeia a linha achatada do banco; as relações são
-// penduradas pelo carregador.
-func CharacterScalarsFrom(c sqlcgen.Character) CharacterDTO {
+// characterScalarsFrom são os campos do personagem que não são lista; as listas, quem as pendura é o `Assemble`.
+func characterScalarsFrom(c CharacterRecord) CharacterDTO {
 	return CharacterDTO{
 		ID:         c.ID,
-		CampaignID: c.CampaignId,
-		OwnerID:    c.Ownerid,
+		CampaignID: c.CampaignID,
+		OwnerID:    c.OwnerID,
 		Name:       c.Name,
 		Origin:     c.Origin,
-		God:        dbvalue.NullToPtr(c.God),
+		God:        c.God,
 		Tibar:      c.Tibar,
 		Level:      c.Level,
 		// Os quatro vitais NÃO saem daqui: eles são derivados, e o
 		// `withDerivedPools` os preenche no fim do `Assemble`. A linha nem os tem
 		// mais (migração 00015). Um agregado montado só pelos escalares sai com
 		// poço ZERO, e é o certo — quem quer poço passa pelo carregamento
-		// inteiro ou pelo `character.PoolsForCharacters`.
-		Strength:             c.Strength,
-		Dexterity:            c.Dexterity,
-		Constitution:         c.Constitution,
-		Intelligence:         c.Intelligence,
-		Wisdom:               c.Wisdom,
-		Charisma:             c.Charisma,
+		// inteiro ou pelo `character.Reads.Pools`.
+		Strength:             c.Attributes.Strength,
+		Dexterity:            c.Attributes.Dexterity,
+		Constitution:         c.Attributes.Constitution,
+		Intelligence:         c.Attributes.Intelligence,
+		Wisdom:               c.Attributes.Wisdom,
+		Charisma:             c.Attributes.Charisma,
 		Size:                 c.Size,
 		Displacement:         c.Displacement,
 		Proficiencies:        c.Proficiencies,
-		RaceAbilityChoices:   c.Raceabilitychoices,
-		RaceAttributeChoices: c.Raceattributechoices,
-		SecondaryRaceChoices: c.Secondaryracechoices,
-		OriginChoices:        c.Originchoices,
+		RaceAbilityChoices:   c.RaceAbilityChoices,
+		RaceAttributeChoices: c.RaceAttributeChoices,
+		SecondaryRaceChoices: c.SecondaryRaceChoices,
+		OriginChoices:        c.OriginChoices,
 		ClassPowers:          "[]",
-		ClassChoices:         c.Classchoices,
+		ClassChoices:         c.ClassChoices,
 		PowerChoices:         "{}",
-		CreatedAt:            c.Createdat,
-		UpdatedAt:            c.Updatedat,
+		CreatedAt:            c.CreatedAt,
+		UpdatedAt:            c.UpdatedAt,
 		// Relação nasce em fatia VAZIA, nunca nula.
 		Races:         []RaceDTO{},
 		Classes:       []ClassDTO{},
@@ -211,12 +205,11 @@ func CharacterScalarsFrom(c sqlcgen.Character) CharacterDTO {
 		ActiveEffects: []EffectDTO{},
 		Spells:        []SpellDTO{},
 		Conditionals:  []string{},
-		// As condições não vêm da linha: moram em character_active_conditions, e o `withPlayState` as põe na ficha.
+		// As condições não são campo do personagem: o `withPlayState` as põe na ficha.
 		ActiveConditions: []string{},
-		// Os poderes concedidos também moram em tabela própria, e o `character.LoadSheet` os lê.
-		GodPowers: []string{},
-		PowerUses: []PowerUseDTO{},
-		Stances:   []StanceDTO{},
+		GodPowers:        []string{},
+		PowerUses:        []PowerUseDTO{},
+		Stances:          []StanceDTO{},
 	}
 }
 

@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"t20engine/app/character"
 	"t20engine/serve/web/sheetui"
 )
 
@@ -74,7 +73,7 @@ func TestTheLevelStepRaisesTheClassAndNotOnlyTheTotal(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reler: %v", err)
 	}
-	classes, err := character.ClassesOf(ctx, f.s.fixtureWrites(), id)
+	classes, err := f.s.characterReads().Classes(ctx, id)
 	if err != nil {
 		t.Fatalf("ler as classes: %v", err)
 	}

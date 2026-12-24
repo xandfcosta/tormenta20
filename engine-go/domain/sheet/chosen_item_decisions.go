@@ -5,7 +5,6 @@ import (
 	"slices"
 
 	"t20engine/domain/book"
-	"t20engine/infra/db/sqlcgen"
 )
 
 // O ITEM ESCOLHIDO: o que se faz a UM item que já está na mochila — a melhoria e o material, o encanto, a
@@ -52,14 +51,10 @@ func (d *Decision) ImproveItem(itemID int64, improvements []string, material str
 	if err := overlaysFitItem(*catalog, materials, "material"); err != nil {
 		return err
 	}
-	chosen, err := rowsOf[sqlcgen.CharacterItemImprovementChoice](d.sheet, "character_item_improvement_choices")
-	if err != nil {
-		return err
-	}
 	var dropped []string
-	for _, choice := range chosen {
-		if choice.Itemid == itemID && !slices.Contains(improvements, choice.Improvementid) {
-			dropped = append(dropped, choice.Improvementid)
+	for _, choice := range item.ImprovementChoices {
+		if !slices.Contains(improvements, choice.ImprovementID) {
+			dropped = append(dropped, choice.ImprovementID)
 		}
 	}
 	return d.withItemSettled(ItemImproved{
@@ -97,11 +92,7 @@ func (d *Decision) ToggleOversizedWeapon(itemID int64) error {
 	if catalog := catalogEntryOf(item); catalog == nil || catalog.Weapon == nil {
 		return fmt.Errorf("%s não é uma arma do livro, e só arma tem categoria de tamanho", item.Name)
 	}
-	marked, err := rowsOf[sqlcgen.CharacterOversizedWeapon](d.sheet, "character_oversized_weapons")
-	if err != nil {
-		return err
-	}
-	if slices.ContainsFunc(marked, func(m sqlcgen.CharacterOversizedWeapon) bool { return m.Itemid == itemID }) {
+	if item.Oversized {
 		return d.add(ItemResized{ItemID: itemID, Oversized: false, Slots: max(item.Slots-1, 0.5)})
 	}
 	dto, err := d.Sheet()
@@ -118,21 +109,17 @@ func (d *Decision) ToggleOversizedWeapon(itemID int64) error {
 // quem fabricou a arma, e o Ferreiro e o Cano Raiado valem na "arma feita por você mesmo" (p69). Quem diz é o
 // jogador (decisão do dono).
 func (d *Decision) ToggleItemMadeByOwner(itemID int64) error {
-	if _, err := d.itemOfThisSheet(itemID); err != nil {
-		return err
-	}
-	marked, err := rowsOf[sqlcgen.CharacterItemMadeByOwner](d.sheet, "character_item_made_by_owner")
+	item, err := d.itemOfThisSheet(itemID)
 	if err != nil {
 		return err
 	}
-	made := slices.ContainsFunc(marked, func(m sqlcgen.CharacterItemMadeByOwner) bool { return m.Itemid == itemID })
-	return d.add(ItemMadeByOwner{ItemID: itemID, Made: !made})
+	return d.add(ItemMadeByOwner{ItemID: itemID, Made: !item.MadeByOwner})
 }
 
 // catalogEntryOf é o verbete do livro de um item da mochila, ou nil no item próprio.
-func catalogEntryOf(item sqlcgen.CharacterItem) *book.Item {
-	if !item.Catalogid.Valid {
+func catalogEntryOf(item CarriedItem) *book.Item {
+	if item.CatalogID == nil {
 		return nil
 	}
-	return book.ItemByID(item.Catalogid.String)
+	return book.ItemByID(*item.CatalogID)
 }

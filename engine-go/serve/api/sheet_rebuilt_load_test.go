@@ -3,12 +3,11 @@ package api
 import (
 	"context"
 	"encoding/json"
-	"t20engine/app/character"
 	"testing"
 )
 
-// O GESTO DECIDE SOBRE A FICHA QUE A TELA DESENHA: a ficha montada da linha do tempo (`character.LoadRebuiltSheet`) é a mesma
-// que a montada das tabelas (`character.LoadSheet`), em toda ficha da semente.
+// O GESTO DECIDE SOBRE A FICHA QUE A TELA DESENHA: a ficha montada da linha do tempo (`character.Reads.RebuiltSheet`) é a mesma
+// que a montada das tabelas (`character.Reads.Sheet`), em toda ficha da semente.
 //
 // Roda sobre a semente pela razão do `TestTheBatchPoolsMatchTheOneByOnePools`: quem separa os dois produtores é
 // o DADO — o item encantado com escolha, a dose, o efeito com carga, a forma selvagem, o multiclasse —, e o
@@ -20,11 +19,11 @@ func TestTheRebuiltSheetIsTheSheetTheScreenDraws(t *testing.T) {
 
 	compared := 0
 	for _, c := range allCharacters(t, s) {
-		fromTables, err := character.LoadSheet(ctx, s.fixtureWrites(), s.catalogs, c)
+		fromTables, err := s.characterReads().Sheet(ctx, c)
 		if err != nil {
 			t.Fatalf("carregar %q das tabelas: %v", c.Name, err)
 		}
-		rebuilt, err := character.LoadRebuiltSheet(ctx, s.fixtureWrites(), s.catalogs, c.ID)
+		rebuilt, err := s.characterReads().RebuiltSheet(ctx, c.ID)
 		if err != nil {
 			t.Fatalf("carregar %q da linha do tempo: %v", c.Name, err)
 		}
@@ -77,11 +76,11 @@ func TestThePlayStateOfTheRebuiltSheetIsTheOneOnTheTables(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	fromTables, err := character.LoadSheet(ctx, f.s.fixtureWrites(), f.s.catalogs, row)
+	fromTables, err := f.s.characterReads().Sheet(ctx, row)
 	if err != nil {
 		t.Fatal(err)
 	}
-	rebuilt, err := character.LoadRebuiltSheet(ctx, f.s.fixtureWrites(), f.s.catalogs, id)
+	rebuilt, err := f.s.characterReads().RebuiltSheet(ctx, id)
 	if err != nil {
 		t.Fatal(err)
 	}

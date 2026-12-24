@@ -18,16 +18,9 @@ import (
 // `catalog` (que é o arquivo cru) e `web/*` (que é tela). O livro entra TIPADO,
 // pelo `book`, que é folha.
 var permitidos = map[string]bool{
-	// A forma vem das linhas do banco: o `CharacterDTO` nasce de um
-	// `sqlcgen.Character`, e é isso que o `CharacterScalarsFrom` faz. Só como DADO: quem lê
-	// e grava é o `app/character`, e o `TestNoDomainPackageReachesTheDatabase` cobra.
-	"t20engine/infra/db/sqlcgen": true,
 	// Os tipos do MOTOR aparecem nos campos computados. É a direção certa: a
 	// ficha conhece a regra, a regra não conhece a ficha.
 	"t20engine/domain/engine": true,
-	// Não é domínio nenhum, então depender dela não cria fronteira errada — a
-	// mesma justificativa dos irmãos.
-	"t20engine/infra/db/dbvalue": true,
 	// O LIVRO é a entrada que mudou o que este pacote É (decisão do dono): duas
 	// regras — quantas vagas de poder o nível abre e qual círculo o personagem
 	// alcança — leem o CATÁLOGO e a FICHA ao mesmo tempo, e o `book` não pode
@@ -37,10 +30,6 @@ var permitidos = map[string]bool{
 	// preço é pequeno porque quase todas já importam `book` direto — mas ele é
 	// real, e a próxima entrada nesta lista merece a mesma conta.
 	"t20engine/domain/book": true,
-	// O FATO DA FICHA cumpre o `journal.Fact`, e diz o que muda como linha (`db.RowChange`). Quem o grava é o
-	// `app/character`.
-	"t20engine/infra/journal": true,
-	"t20engine/infra/db":      true,
 }
 
 func TestTheSheetDoesNotReachTheContexts(t *testing.T) {

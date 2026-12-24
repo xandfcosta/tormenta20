@@ -1,8 +1,9 @@
 package sheet
 
 import (
+	"slices"
+	"strings"
 	"t20engine/domain/engine"
-	"t20engine/infra/db"
 )
 
 // OS FATOS DO QUE A FICHA LIGA E CONTA: os situacionais (o que o jogador liga, a declaração de usar, o ritual),
@@ -15,8 +16,9 @@ type ConditionalTurnedOn struct {
 
 func (ConditionalTurnedOn) FactKind() string { return "conditional-turned-on" }
 
-func (f ConditionalTurnedOn) rowChanges(id int64) []db.RowChange {
-	return []db.RowChange{conditionalRow(id, f.Conditional)}
+func (f ConditionalTurnedOn) applyTo(s *CharacterState) error {
+	s.Conditionals = with(s.Conditionals, f.Conditional, strings.Compare)
+	return nil
 }
 
 // ConditionalTurnedOff é um situacional que alguém desligou: o jogador, a conjuração que gasta o ritual.
@@ -26,8 +28,9 @@ type ConditionalTurnedOff struct {
 
 func (ConditionalTurnedOff) FactKind() string { return "conditional-turned-off" }
 
-func (f ConditionalTurnedOff) rowChanges(id int64) []db.RowChange {
-	return []db.RowChange{conditionalGone(id, f.Conditional)}
+func (f ConditionalTurnedOff) applyTo(s *CharacterState) error {
+	s.turnOff(f.Conditional)
+	return nil
 }
 
 // ConditionalsExpired são os situacionais cuja duração acabou — o fim da vez, a própria vez de volta, a cena —, com
@@ -39,21 +42,9 @@ type ConditionalsExpired struct {
 
 func (ConditionalsExpired) FactKind() string { return "conditionals-expired" }
 
-func (f ConditionalsExpired) rowChanges(id int64) []db.RowChange {
-	changes := make([]db.RowChange, 0, len(f.Conditionals))
-	for _, key := range f.Conditionals {
-		changes = append(changes, conditionalGone(id, key))
-	}
-	return changes
-}
-
-func conditionalRow(id int64, key string) db.RowChange {
-	return db.PutRow("character_conditionals", map[string]any{"characterId": id, "conditionalId": key},
-		"characterId", "conditionalId")
-}
-
-func conditionalGone(id int64, key string) db.RowChange {
-	return db.DeleteRow("character_conditionals", map[string]any{"characterId": id, "conditionalId": key})
+func (f ConditionalsExpired) applyTo(s *CharacterState) error {
+	s.turnOff(f.Conditionals...)
+	return nil
 }
 
 // PowerUsed é um uso de poder com limite, com a conta como ficou: quantas vezes ele foi usado nesta duração.
@@ -65,10 +56,9 @@ type PowerUsed struct {
 
 func (PowerUsed) FactKind() string { return "power-used" }
 
-func (f PowerUsed) rowChanges(id int64) []db.RowChange {
-	return []db.RowChange{db.PutRow("character_power_uses",
-		map[string]any{"characterId": id, "powerId": f.PowerID, "scope": f.Scope, "used": f.Used},
-		"characterId", "powerId", "scope")}
+func (f PowerUsed) applyTo(s *CharacterState) error {
+	s.PowerUses = with(s.PowerUses, PowerUseDTO{PowerID: f.PowerID, Scope: f.Scope, Used: f.Used}, powerUseOrder)
+	return nil
 }
 
 // PowerUsesReset são as contas de uso que a duração zerou: o "1/cena" no fim da cena, o "1/dia" no descanso.
@@ -79,13 +69,11 @@ type PowerUsesReset struct {
 
 func (PowerUsesReset) FactKind() string { return "power-uses-reset" }
 
-func (f PowerUsesReset) rowChanges(id int64) []db.RowChange {
-	changes := make([]db.RowChange, 0, len(f.PowerIDs))
-	for _, powerID := range f.PowerIDs {
-		changes = append(changes, db.DeleteRow("character_power_uses",
-			map[string]any{"characterId": id, "powerId": powerID, "scope": f.Scope}))
-	}
-	return changes
+func (f PowerUsesReset) applyTo(s *CharacterState) error {
+	s.PowerUses = without(s.PowerUses, func(u PowerUseDTO) bool {
+		return u.Scope == f.Scope && slices.Contains(f.PowerIDs, u.PowerID)
+	})
+	return nil
 }
 
 // StanceEntered é a postura em pé, com os degraus escolhidos e o PM pago para entrar — o que sair não devolve —,
@@ -98,13 +86,10 @@ type StanceEntered struct {
 
 func (StanceEntered) FactKind() string { return "stance-entered" }
 
-func (f StanceEntered) rowChanges(id int64) []db.RowChange {
-	return []db.RowChange{
-		db.PutRow("character_stances",
-			map[string]any{"characterId": id, "powerId": f.PowerID, "steps": f.Steps, "pmPaid": f.PmPaid},
-			"characterId", "powerId"),
-		conditionalRow(id, engine.FlagGroupID(f.PowerID)),
-	}
+func (f StanceEntered) applyTo(s *CharacterState) error {
+	s.Stances = with(s.Stances, StanceDTO{PowerID: f.PowerID, Steps: f.Steps, PmPaid: f.PmPaid}, stanceOrder)
+	s.Conditionals = with(s.Conditionals, engine.FlagGroupID(f.PowerID), strings.Compare)
+	return nil
 }
 
 // StanceLeft é a postura que o personagem encerrou, com o situacional dela.
@@ -114,7 +99,10 @@ type StanceLeft struct {
 
 func (StanceLeft) FactKind() string { return "stance-left" }
 
-func (f StanceLeft) rowChanges(id int64) []db.RowChange { return stancesGone(id, []string{f.PowerID}) }
+func (f StanceLeft) applyTo(s *CharacterState) error {
+	s.leaveStances(f.PowerID)
+	return nil
+}
 
 // StancesDropped são as posturas que o fim da cena ou o descanso derrubou, com os situacionais delas.
 type StancesDropped struct {
@@ -123,14 +111,20 @@ type StancesDropped struct {
 
 func (StancesDropped) FactKind() string { return "stances-dropped" }
 
-func (f StancesDropped) rowChanges(id int64) []db.RowChange { return stancesGone(id, f.PowerIDs) }
+func (f StancesDropped) applyTo(s *CharacterState) error {
+	s.leaveStances(f.PowerIDs...)
+	return nil
+}
 
-func stancesGone(id int64, powerIDs []string) []db.RowChange {
-	var changes []db.RowChange
+// turnOff desliga os situacionais `keys`.
+func (s *CharacterState) turnOff(keys ...string) {
+	s.Conditionals = without(s.Conditionals, func(on string) bool { return slices.Contains(keys, on) })
+}
+
+// leaveStances tira as posturas, com o situacional de cada uma.
+func (s *CharacterState) leaveStances(powerIDs ...string) {
+	s.Stances = without(s.Stances, func(stance StanceDTO) bool { return slices.Contains(powerIDs, stance.PowerID) })
 	for _, powerID := range powerIDs {
-		changes = append(changes,
-			db.DeleteRow("character_stances", map[string]any{"characterId": id, "powerId": powerID}),
-			conditionalGone(id, engine.FlagGroupID(powerID)))
+		s.turnOff(engine.FlagGroupID(powerID))
 	}
-	return changes
 }

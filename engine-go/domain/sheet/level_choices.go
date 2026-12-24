@@ -6,7 +6,6 @@ import (
 	"sort"
 
 	"t20engine/domain/book"
-	"t20engine/infra/db/sqlcgen"
 )
 
 // AS ESCOLHAS POR NÍVEL (ALE-556).
@@ -32,22 +31,6 @@ type LevelChoiceDTO struct {
 	Ref       string
 	Pick      string
 	Estimated bool
-}
-
-// LevelChoicesFrom traduz as linhas do banco.
-func LevelChoicesFrom(rows []sqlcgen.CharacterLevelChoice) []LevelChoiceDTO {
-	out := make([]LevelChoiceDTO, 0, len(rows))
-	for _, row := range rows {
-		out = append(out, levelChoiceFrom(row))
-	}
-	return out
-}
-
-func levelChoiceFrom(row sqlcgen.CharacterLevelChoice) LevelChoiceDTO {
-	return LevelChoiceDTO{
-		ID: row.ID, Level: row.Level.Int64, Kind: row.Kind, Ref: row.Ref, Pick: row.Pick,
-		Estimated: row.Estimated != 0,
-	}
 }
 
 // WithLevelChoices põe as linhas na ficha e monta os dois textos que todo mundo lê.

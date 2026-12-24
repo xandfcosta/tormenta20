@@ -98,14 +98,14 @@ func newTallyBench(t *testing.T) *tallyBench {
 			}
 			return nil
 		},
-		Project: func(_ context.Context, _ sqlcgen.DBTX, _ int64, fact Fact, recordedAt string) error {
+		Project: func(_ context.Context, _ sqlcgen.DBTX, _ int64, _ *tally, fact Fact, recordedAt string) error {
 			if recordedAt == "" {
 				return fmt.Errorf("o fato %s chegou à projeção sem carimbo", fact.FactKind())
 			}
 			bench.projected = append(bench.projected, fact.FactKind())
 			return nil
 		},
-		Portrait: func(state *tally) Fact { return tallyPortrait{Total: state.Total} },
+		Portrait: func(state *tally) (Fact, error) { return tallyPortrait{Total: state.Total}, nil },
 	}
 	return bench
 }

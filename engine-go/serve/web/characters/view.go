@@ -106,7 +106,7 @@ func (s Scene) Load(ctx context.Context, ownerID int64, query string) (View, err
 		}
 		card := HeroCardOf(s.deps.Catalogs(), c)
 		// A ficha que já está numa campanha não é rascunho: é a cópia que perdeu o dela.
-		if c.CampaignID.Valid {
+		if c.CampaignID != nil {
 			v.Orphans = append(v.Orphans, card)
 			continue
 		}

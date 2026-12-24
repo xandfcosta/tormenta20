@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"testing"
 
-	"t20engine/app/character"
 	"t20engine/domain/sheet"
 )
 
@@ -51,7 +50,7 @@ func perceptionOf(t *testing.T, f sceneFixture, id int64) int {
 	if err != nil {
 		t.Fatalf("ler a ficha %d: %v", id, err)
 	}
-	computed, err := character.LoadAndCompute(context.Background(), f.s.fixtureWrites(), f.s.catalogs, row)
+	computed, err := f.s.characterReads().Computed(context.Background(), row)
 	if err != nil {
 		t.Fatalf("computar a ficha %d: %v", id, err)
 	}

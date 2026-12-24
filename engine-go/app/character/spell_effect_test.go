@@ -19,7 +19,7 @@ func TestMain(m *testing.M) { os.Exit(testdb.Run(m)) }
 
 // sheetWithoutEffects é uma ficha gravada num banco virgem, pronta para receber efeitos, e o gesto desse banco: o
 // fato do efeito só se grava dentro de um.
-func sheetWithoutEffects(t *testing.T) (*sqlcgen.Queries, journal.GestureTx, int64) {
+func sheetWithoutEffects(t *testing.T) (journal.GestureTx, int64) {
 	t.Helper()
 	pools, err := db.OpenPools(testdb.Fresh(t))
 	if err != nil {
@@ -49,17 +49,17 @@ func sheetWithoutEffects(t *testing.T) (*sqlcgen.Queries, journal.GestureTx, int
 	}); err != nil {
 		t.Fatalf("gravar a gênese da ficha %d: %v", id, err)
 	}
-	return q, gestureTx, id
+	return gestureTx, id
 }
 
 // effectsOf são as linhas em vigor da ficha como a ficha as lê.
-func effectsOf(t *testing.T, q *sqlcgen.Queries, characterID int64) []sheet.EffectDTO {
+func effectsOf(t *testing.T, gestureTx journal.GestureTx, characterID int64) []sheet.EffectDTO {
 	t.Helper()
 	catalogs, err := engine.PrimeEngineCatalogs()
 	if err != nil {
 		t.Fatal(err)
 	}
-	dto, err := LoadRebuiltSheet(t.Context(), q, catalogs, characterID)
+	dto, err := NewReads(gestureTx, catalogs).RebuiltSheet(t.Context(), characterID)
 	if err != nil {
 		t.Fatalf("ler os efeitos da ficha %d: %v", characterID, err)
 	}
@@ -75,7 +75,7 @@ var hasteBonus = []engine.Modifier{{
 // duração, os modificadores gravados ficam quando ele não traz nenhum, e a linha que o Conjurar tocou é a que a
 // ficha sustenta. A ordem dos gestos não importa; o que importa é o que cada um pede.
 func TestTheSpellEffectIsOneRowPerSpell(t *testing.T) {
-	q, gestureTx, id := sheetWithoutEffects(t)
+	gestureTx, id := sheetWithoutEffects(t)
 	catalogs, err := engine.PrimeEngineCatalogs()
 	if err != nil {
 		t.Fatalf("primar o motor: %v", err)
@@ -99,7 +99,7 @@ func TestTheSpellEffectIsOneRowPerSpell(t *testing.T) {
 	only := func(spellID string) sheet.EffectDTO {
 		t.Helper()
 		var found []sheet.EffectDTO
-		for _, e := range effectsOf(t, q, id) {
+		for _, e := range effectsOf(t, gestureTx, id) {
 			if e.CatalogID == spellID {
 				found = append(found, e)
 			}

@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"t20engine/app/character"
 	"testing"
 )
 
@@ -26,7 +25,7 @@ func ignoresDifficultTerrain(t *testing.T, f sceneFixture, id int64) bool {
 	if err != nil {
 		t.Fatalf("ler a ficha %d: %v", id, err)
 	}
-	computed, err := character.LoadAndCompute(context.Background(), f.s.fixtureWrites(), f.s.catalogs, row)
+	computed, err := f.s.characterReads().Computed(context.Background(), row)
 	if err != nil {
 		t.Fatalf("computar a ficha %d: %v", id, err)
 	}

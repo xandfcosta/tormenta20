@@ -7,6 +7,7 @@ import (
 	"github.com/a-h/templ"
 
 	"t20engine/app/campaign"
+	"t20engine/app/character"
 	"t20engine/app/session"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
@@ -106,4 +107,9 @@ type Scene struct {
 
 func New(d Deps, lock session.Access, commands campaign.Commands, reads campaign.Reads) Scene {
 	return Scene{deps: d, access: lock, commands: commands, reads: reads}
+}
+
+// sheetReads são as leituras da ficha de quem está sentado na campanha.
+func (s Scene) sheetReads() character.Reads {
+	return character.NewReads(s.deps.GestureTx(), s.deps.Catalogs())
 }

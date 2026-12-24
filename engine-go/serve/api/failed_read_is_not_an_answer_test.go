@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"t20engine/app"
-	"t20engine/app/character"
 )
 
 // A LEITURA QUE FALHA NÃO É RESPOSTA. Nos dois casos abaixo o erro virava um dado plausível — "nenhuma regra
@@ -39,7 +38,7 @@ func TestTheSheetRefusesWhenTheOptionalRulesCannotBeRead(t *testing.T) {
 	before := damageOf()
 	hideTable(t, s, "campaign_ignored_rules")
 
-	if _, err := character.LoadSheet(ctx, s.fixtureWrites(), s.catalogs, row); err == nil {
+	if _, err := s.characterReads().Sheet(ctx, row); err == nil {
 		t.Error("a tela montou a ficha sem saber quais regras a mesa desligou")
 	}
 	if err := s.characterCommands().TouchVital(ctx, app.Caller{ID: owner}, sheetID, "pv", -2); err == nil {

@@ -8,8 +8,8 @@ import (
 	"slices"
 
 	"t20engine/app"
+	"t20engine/app/character"
 	"t20engine/app/session"
-	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/journal"
@@ -91,8 +91,8 @@ type Queue struct {
 	sessions *session.Store
 }
 
-func NewQueue(gestureTx journal.GestureTx, catalogs *engine.Catalogs, sessions *session.Store) Queue {
-	return Queue{roster: NewRoster(gestureTx, catalogs), sessions: sessions}
+func NewQueue(gestureTx journal.GestureTx, sheets character.Reads, sessions *session.Store) Queue {
+	return Queue{roster: NewRoster(gestureTx, sheets), sessions: sessions}
 }
 
 // Roster é o montador de linhas, exposto para quem precisa só dele.

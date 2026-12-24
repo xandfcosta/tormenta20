@@ -4,8 +4,6 @@ import (
 	"fmt"
 
 	"t20engine/domain/engine"
-	"t20engine/infra/db"
-	"t20engine/infra/db/sqlcgen"
 )
 
 // OS FATOS DAS PERÍCIAS: o treino, o atributo, e a perícia inventada que entra e sai. A perícia é achada pelo nome,
@@ -20,8 +18,8 @@ type ExpertiseTrainingSet struct {
 
 func (ExpertiseTrainingSet) FactKind() string { return "expertise-training-set" }
 
-func (f ExpertiseTrainingSet) rowChanges(int64) []db.RowChange {
-	return []db.RowChange{expertisePatch(f.ExpertiseID, map[string]any{"trained": boolColumn(f.Trained)})}
+func (f ExpertiseTrainingSet) applyTo(s *CharacterState) error {
+	return s.changeExpertise(f.ExpertiseID, func(e *TrainedExpertise) { e.Trained = f.Trained })
 }
 
 // ExpertiseAttributeSet é o atributo em que a perícia passa a se apoiar.
@@ -32,8 +30,8 @@ type ExpertiseAttributeSet struct {
 
 func (ExpertiseAttributeSet) FactKind() string { return "expertise-attribute-set" }
 
-func (f ExpertiseAttributeSet) rowChanges(int64) []db.RowChange {
-	return []db.RowChange{expertisePatch(f.ExpertiseID, map[string]any{"attribute": f.Attribute})}
+func (f ExpertiseAttributeSet) applyTo(s *CharacterState) error {
+	return s.changeExpertise(f.ExpertiseID, func(e *TrainedExpertise) { e.Attribute = f.Attribute })
 }
 
 // CustomExpertiseAdded é a perícia inventada posta na ficha. Ela nasce treinada: inventar um saber e não tê-lo
@@ -46,10 +44,11 @@ type CustomExpertiseAdded struct {
 
 func (CustomExpertiseAdded) FactKind() string { return "custom-expertise-added" }
 
-func (f CustomExpertiseAdded) rowChanges(id int64) []db.RowChange {
-	return []db.RowChange{db.PutRow("character_expertises", map[string]any{
-		"id": f.ExpertiseID, "characterId": id, "name": f.Name, "attribute": f.Attribute, "trained": 1, "custom": 1,
-	}, "id")}
+func (f CustomExpertiseAdded) applyTo(s *CharacterState) error {
+	s.Expertises = with(s.Expertises, TrainedExpertise{
+		ID: f.ExpertiseID, Name: f.Name, Attribute: f.Attribute, Trained: true, Custom: true,
+	}, expertiseOrder)
+	return nil
 }
 
 // CustomExpertiseRemoved é a perícia inventada que sai da ficha.
@@ -59,8 +58,9 @@ type CustomExpertiseRemoved struct {
 
 func (CustomExpertiseRemoved) FactKind() string { return "custom-expertise-removed" }
 
-func (f CustomExpertiseRemoved) rowChanges(int64) []db.RowChange {
-	return []db.RowChange{db.DeleteRow("character_expertises", map[string]any{"id": f.ExpertiseID})}
+func (f CustomExpertiseRemoved) applyTo(s *CharacterState) error {
+	s.Expertises = without(s.Expertises, func(e TrainedExpertise) bool { return e.ID == f.ExpertiseID })
+	return nil
 }
 
 // ToggleExpertiseTraining liga ou desliga o treino da perícia `name`, a partir da ficha refeita. Recebe a PERÍCIA e
@@ -70,7 +70,7 @@ func (d *Decision) ToggleExpertiseTraining(name string) error {
 	if err != nil {
 		return err
 	}
-	return d.add(ExpertiseTrainingSet{ExpertiseID: expertise.ID, Trained: expertise.Trained == 0})
+	return d.add(ExpertiseTrainingSet{ExpertiseID: expertise.ID, Trained: !expertise.Trained})
 }
 
 // SetExpertiseAttribute repõe a perícia `name` no atributo `attribute`, e recusa o que não é atributo.
@@ -118,26 +118,18 @@ func (d *Decision) RemoveCustomExpertise(name string) error {
 	if err != nil {
 		return err
 	}
-	if expertise.Custom == 0 {
+	if !expertise.Custom {
 		return fmt.Errorf("%q é uma perícia do livro e não se remove da ficha", name)
 	}
 	return d.add(CustomExpertiseRemoved{ExpertiseID: expertise.ID})
 }
 
 // expertiseOf é a perícia `name` da ficha refeita; a que não é desta ficha recusa.
-func expertiseOf(state *CharacterState, name string) (sqlcgen.CharacterExpertise, error) {
-	expertises, err := state.Expertises()
-	if err != nil {
-		return sqlcgen.CharacterExpertise{}, err
-	}
-	for _, expertise := range expertises {
+func expertiseOf(state *CharacterState, name string) (TrainedExpertise, error) {
+	for _, expertise := range state.Expertises {
 		if expertise.Name == name {
 			return expertise, nil
 		}
 	}
-	return sqlcgen.CharacterExpertise{}, fmt.Errorf("a perícia %q não é desta ficha (%d)", name, state.ID)
-}
-
-func expertisePatch(expertiseID int64, columns map[string]any) db.RowChange {
-	return db.PatchRow("character_expertises", map[string]any{"id": expertiseID}, columns)
+	return TrainedExpertise{}, fmt.Errorf("a perícia %q não é desta ficha (%d)", name, state.ID)
 }

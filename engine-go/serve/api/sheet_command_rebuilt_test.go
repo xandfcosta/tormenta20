@@ -3,7 +3,6 @@ package api
 import (
 	"context"
 	"strings"
-	"t20engine/app/character"
 	"testing"
 )
 
@@ -26,7 +25,7 @@ func TestTheStanceSwapDropsTheSiblingTheTimelineHasStanding(t *testing.T) {
 		t.Fatalf("assumir a Torre: %s", refused)
 	}
 
-	rebuilt, err := character.LoadRebuiltSheet(context.Background(), f.s.fixtureWrites(), f.s.catalogs, knight)
+	rebuilt, err := f.s.characterReads().RebuiltSheet(context.Background(), knight)
 	if err != nil {
 		t.Fatalf("refazer a ficha: %v", err)
 	}
@@ -62,7 +61,7 @@ func TestAFailedStanceGrantUndoesTheWholeEntry(t *testing.T) {
 	if after := pm(t, f, id); after != before {
 		t.Errorf("o PM foi de %d para %d: a cobrança sobreviveu à concessão que falhou", before, after)
 	}
-	rebuilt, err := character.LoadRebuiltSheet(context.Background(), f.s.fixtureWrites(), f.s.catalogs, id)
+	rebuilt, err := f.s.characterReads().RebuiltSheet(context.Background(), id)
 	if err != nil {
 		t.Fatalf("refazer a ficha: %v", err)
 	}

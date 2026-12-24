@@ -19,9 +19,9 @@
 //
 // # Ler, refazer e gravar a ficha moram aqui
 //
-// O `domain/sheet` monta o agregado e decide, sem banco (ADR 0017). As linhas ele recebe daqui: das tabelas, para a
-// tela (`LoadSheet`), ou da linha do tempo, para o comando (`DecideOnSheet`); e os fatos que ele decide se gravam
-// aqui (`RecordDecision`). A mesa, o combate e a campanha usam as mesmas portas.
+// O `domain/sheet` monta o agregado e decide, sem banco (ADR 0017). A ficha (`sheet.CharacterState`) ele recebe
+// daqui: das tabelas, para a tela (`Reads.Sheet`), ou da linha do tempo, para o comando (`DecideOnSheet`). Os fatos que ele
+// decide se gravam aqui (`RecordDecision`), e só o `sheet_tables.go` sabe em que coluna mora cada campo dela. A mesa, o combate e a campanha usam as mesmas portas.
 //
 // # Por que `character` e não um `app/sheet`
 //

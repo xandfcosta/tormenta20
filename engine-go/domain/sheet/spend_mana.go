@@ -23,10 +23,7 @@ import (
 //
 //	pools, receipt, err := d.SpendMana(&dto, 2)
 func (d *Decision) SpendMana(dto *CharacterDTO, amount int) (Pools, PoolReceipt, error) {
-	effects, err := d.sheet.ActiveEffects()
-	if err != nil {
-		return Pools{}, PoolReceipt{}, fmt.Errorf("ler as poças de PM da ficha %d: %w", dto.ID, err)
-	}
+	effects := d.sheet.Effects
 	var plan SpendPlan
 	var receipt PoolReceipt
 	pools, err := d.ApplyToPools(dto, func(pools Pools) (Pools, error) {
@@ -59,11 +56,7 @@ func (d *Decision) SpendMana(dto *CharacterDTO, amount int) (Pools, PoolReceipt,
 // um personagem cujo máximo mudou por catálogo apanharia a partir do PV de
 // ontem.
 func (d *Decision) DrainTempHpAndHit(hpCurrent int64, amount int) (DamagePlan, error) {
-	effects, err := d.sheet.ActiveEffects()
-	if err != nil {
-		return DamagePlan{}, err
-	}
-	plan := PlanDamage(ParseTempHpPools(effects), int(hpCurrent), amount)
+	plan := PlanDamage(ParseTempHpPools(d.sheet.Effects), int(hpCurrent), amount)
 	// O LAÇO DE ESCREVER É DO DOMÍNIO: o dano de PV e o gasto de PM produzem o
 	// mesmo par de listas, e uma segunda cópia dele divergiria no dia em que
 	// uma das duas ganhasse um passo.

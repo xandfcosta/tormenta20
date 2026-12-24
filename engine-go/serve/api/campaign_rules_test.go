@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"t20engine/app/campaign"
-	"t20engine/app/character"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 )
@@ -249,7 +248,7 @@ func ruleSheet(t *testing.T, f sceneFixture, id int64) engine.ComputedSheet {
 	if err != nil {
 		t.Fatal(err)
 	}
-	computed, err := character.LoadAndCompute(context.Background(), f.s.fixtureWrites(), f.s.catalogs, row)
+	computed, err := f.s.characterReads().Computed(context.Background(), row)
 	if err != nil {
 		t.Fatal(err)
 	}

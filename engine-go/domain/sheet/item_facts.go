@@ -2,16 +2,14 @@ package sheet
 
 import (
 	"slices"
-
-	"t20engine/infra/db"
 )
 
 // OS FATOS DA MOCHILA: um por decisão sobre o item (decisão do dono). O item que sai leva o que pende dele —
-// encantos e as escolhas deles, a escolha do item, as das melhorias, as doses e as marcas —, cada tabela dita
-// aqui, dos netos para o item: o banco os levaria em cascata, e a ficha refeita não.
+// encantos e as escolhas deles, a escolha do item, as das melhorias, as doses e as marcas —, porque tudo isso mora
+// DENTRO do item (`CarriedItem`).
 
-// ItemRow é a linha de um item da mochila, como a tabela a guarda. As melhorias vão como lista, e a linha as grava
-// no JSON da coluna.
+// ItemRow é a linha de um item da mochila, como o fato a guarda. As melhorias vão como lista, e a ficha as guarda
+// em JSON.
 type ItemRow struct {
 	ID           int64    `json:"id"`
 	CatalogID    *string  `json:"catalogId,omitempty"`
@@ -31,13 +29,13 @@ type ItemAdded struct {
 
 func (ItemAdded) FactKind() string { return "item-added" }
 
-func (f ItemAdded) rowChanges(id int64) []db.RowChange {
+func (f ItemAdded) applyTo(s *CharacterState) error {
 	r := f.Item
-	return []db.RowChange{db.PutRow("character_items", map[string]any{
-		"id": r.ID, "characterId": id, "catalogId": nullable(r.CatalogID), "name": r.Name, "quantity": r.Quantity,
-		"slots": r.Slots, "equipped": nullable(r.Equipped), "improvements": MarshalStrings(&r.Improvements),
-		"material": nullable(r.Material), "createdAt": r.CreatedAt,
-	}, "id")}
+	s.Items = with(s.Items, CarriedItem{
+		ID: r.ID, CatalogID: r.CatalogID, Name: r.Name, Quantity: r.Quantity, Slots: r.Slots, Equipped: r.Equipped,
+		Improvements: MarshalStrings(&r.Improvements), Material: r.Material, CreatedAt: r.CreatedAt,
+	}, itemOrder)
+	return nil
 }
 
 // ItemQuantitySet é a pilha com a quantidade como ficou: um a mais na mochila, um consumido, uma dose carregada.
@@ -48,8 +46,8 @@ type ItemQuantitySet struct {
 
 func (ItemQuantitySet) FactKind() string { return "item-quantity-set" }
 
-func (f ItemQuantitySet) rowChanges(int64) []db.RowChange {
-	return []db.RowChange{itemPatch(f.ItemID, map[string]any{"quantity": f.Quantity})}
+func (f ItemQuantitySet) applyTo(s *CharacterState) error {
+	return s.changeItem(f.ItemID, func(i *CarriedItem) { i.Quantity = f.Quantity })
 }
 
 // ItemEdited é o nome, a quantidade e os espaços que o jogador escreveu no Editar do item.
@@ -62,8 +60,8 @@ type ItemEdited struct {
 
 func (ItemEdited) FactKind() string { return "item-edited" }
 
-func (f ItemEdited) rowChanges(int64) []db.RowChange {
-	return []db.RowChange{itemPatch(f.ItemID, map[string]any{"name": f.Name, "quantity": f.Quantity, "slots": f.Slots})}
+func (f ItemEdited) applyTo(s *CharacterState) error {
+	return s.changeItem(f.ItemID, func(i *CarriedItem) { i.Name, i.Quantity, i.Slots = f.Name, f.Quantity, f.Slots })
 }
 
 // ItemEquipped é o lugar do corpo onde o item está, e o vazio é o item guardado na mochila.
@@ -74,8 +72,8 @@ type ItemEquipped struct {
 
 func (ItemEquipped) FactKind() string { return "item-equipped" }
 
-func (f ItemEquipped) rowChanges(int64) []db.RowChange {
-	return []db.RowChange{itemPatch(f.ItemID, map[string]any{"equipped": nullable(f.Place)})}
+func (f ItemEquipped) applyTo(s *CharacterState) error {
+	return s.changeItem(f.ItemID, func(i *CarriedItem) { i.Equipped = f.Place })
 }
 
 // ItemImproved são as melhorias e o material como ficaram. As escolhas das melhorias que saíram vão junto, e as
@@ -89,18 +87,16 @@ type ItemImproved struct {
 
 func (ItemImproved) FactKind() string { return "item-improved" }
 
-func (f ItemImproved) rowChanges(int64) []db.RowChange {
-	changes := []db.RowChange{itemPatch(f.ItemID, map[string]any{
-		"improvements": MarshalStrings(&f.Improvements), "material": nullable(f.Material),
-	})}
-	for _, improvement := range f.DroppedChoices {
-		changes = append(changes, db.DeleteRow("character_item_improvement_choices",
-			map[string]any{"itemId": f.ItemID, "improvementId": improvement}))
-	}
-	if !slices.Contains(f.Improvements, AlchemicalInjection) {
-		changes = append(changes, db.DeleteRowsWhere("character_item_doses", map[string]any{"itemId": f.ItemID}))
-	}
-	return changes
+func (f ItemImproved) applyTo(s *CharacterState) error {
+	return s.changeItem(f.ItemID, func(i *CarriedItem) {
+		i.Improvements, i.Material = MarshalStrings(&f.Improvements), f.Material
+		i.ImprovementChoices = without(i.ImprovementChoices, func(c ImprovementChoice) bool {
+			return slices.Contains(f.DroppedChoices, c.ImprovementID)
+		})
+		if !slices.Contains(f.Improvements, AlchemicalInjection) {
+			i.Doses = nil
+		}
+	})
 }
 
 // ItemEnchanted são os encantos da arma, o conjunto inteiro como o mestre o deixou, com a escolha que cada um
@@ -113,20 +109,17 @@ type ItemEnchanted struct {
 
 func (ItemEnchanted) FactKind() string { return "item-enchanted" }
 
-func (f ItemEnchanted) rowChanges(int64) []db.RowChange {
-	changes := []db.RowChange{
-		db.DeleteRowsWhere("character_item_enchant_choices", map[string]any{"itemId": f.ItemID}),
-		db.DeleteRowsWhere("character_item_enchants", map[string]any{"itemId": f.ItemID}),
-	}
-	for _, enchant := range f.Enchants {
-		changes = append(changes, db.PutRow("character_item_enchants",
-			map[string]any{"itemId": f.ItemID, "enchantId": enchant}, "itemId", "enchantId"))
-		if choice, chooses := f.Choices[enchant]; chooses {
-			changes = append(changes, db.PutRow("character_item_enchant_choices",
-				map[string]any{"itemId": f.ItemID, "enchantId": enchant, "choice": choice}, "itemId", "enchantId"))
+func (f ItemEnchanted) applyTo(s *CharacterState) error {
+	return s.changeItem(f.ItemID, func(i *CarriedItem) {
+		i.Enchants = nil
+		for _, id := range f.Enchants {
+			enchant := ItemEnchant{EnchantID: id}
+			if choice, chooses := f.Choices[id]; chooses {
+				enchant.Choice = &choice
+			}
+			i.Enchants = with(i.Enchants, enchant, enchantOrder)
 		}
-	}
-	return changes
+	})
 }
 
 // ItemResized é a arma marcada, ou desmarcada, como feita para uma categoria de tamanho maior, com os espaços que
@@ -139,12 +132,8 @@ type ItemResized struct {
 
 func (ItemResized) FactKind() string { return "item-resized" }
 
-func (f ItemResized) rowChanges(int64) []db.RowChange {
-	mark := db.DeleteRow("character_oversized_weapons", map[string]any{"itemId": f.ItemID})
-	if f.Oversized {
-		mark = db.PutRow("character_oversized_weapons", map[string]any{"itemId": f.ItemID}, "itemId")
-	}
-	return []db.RowChange{mark, itemPatch(f.ItemID, map[string]any{"slots": f.Slots})}
+func (f ItemResized) applyTo(s *CharacterState) error {
+	return s.changeItem(f.ItemID, func(i *CarriedItem) { i.Oversized, i.Slots = f.Oversized, f.Slots })
 }
 
 // ItemChoiceSet é a escolha que o item pede: o deus do amuleto, a escola do grimório, o tipo do parceiro.
@@ -155,9 +144,8 @@ type ItemChoiceSet struct {
 
 func (ItemChoiceSet) FactKind() string { return "item-choice-set" }
 
-func (f ItemChoiceSet) rowChanges(int64) []db.RowChange {
-	return []db.RowChange{db.PutRow("character_item_choices",
-		map[string]any{"itemId": f.ItemID, "choice": f.Choice}, "itemId")}
+func (f ItemChoiceSet) applyTo(s *CharacterState) error {
+	return s.changeItem(f.ItemID, func(i *CarriedItem) { i.Choice = &f.Choice })
 }
 
 // ImprovementChoiceSet é o que uma melhoria do item pede escolher: a magia do esotérico harmonizado, a habilidade
@@ -170,10 +158,11 @@ type ImprovementChoiceSet struct {
 
 func (ImprovementChoiceSet) FactKind() string { return "improvement-choice-set" }
 
-func (f ImprovementChoiceSet) rowChanges(int64) []db.RowChange {
-	return []db.RowChange{db.PutRow("character_item_improvement_choices",
-		map[string]any{"itemId": f.ItemID, "improvementId": f.ImprovementID, "choice": f.Choice},
-		"itemId", "improvementId")}
+func (f ImprovementChoiceSet) applyTo(s *CharacterState) error {
+	return s.changeItem(f.ItemID, func(i *CarriedItem) {
+		i.ImprovementChoices = with(i.ImprovementChoices,
+			ImprovementChoice{ImprovementID: f.ImprovementID, Choice: f.Choice}, improvementChoiceOrder)
+	})
 }
 
 // ItemMadeByOwner é a marca de que quem tem o item o fabricou, posta ou tirada.
@@ -184,11 +173,8 @@ type ItemMadeByOwner struct {
 
 func (ItemMadeByOwner) FactKind() string { return "item-made-by-owner" }
 
-func (f ItemMadeByOwner) rowChanges(int64) []db.RowChange {
-	if f.Made {
-		return []db.RowChange{db.PutRow("character_item_made_by_owner", map[string]any{"itemId": f.ItemID}, "itemId")}
-	}
-	return []db.RowChange{db.DeleteRow("character_item_made_by_owner", map[string]any{"itemId": f.ItemID})}
+func (f ItemMadeByOwner) applyTo(s *CharacterState) error {
+	return s.changeItem(f.ItemID, func(i *CarriedItem) { i.MadeByOwner = f.Made })
 }
 
 // DoseLoaded é a dose posta na arma da Injeção Alquímica (p165), com o id que ela ganha. O preparado que a deu
@@ -201,9 +187,10 @@ type DoseLoaded struct {
 
 func (DoseLoaded) FactKind() string { return "dose-loaded" }
 
-func (f DoseLoaded) rowChanges(int64) []db.RowChange {
-	return []db.RowChange{db.PutRow("character_item_doses",
-		map[string]any{"id": f.DoseID, "itemId": f.ItemID, "catalogId": f.CatalogID}, "id")}
+func (f DoseLoaded) applyTo(s *CharacterState) error {
+	return s.changeItem(f.ItemID, func(i *CarriedItem) {
+		i.Doses = with(i.Doses, WeaponDose{ID: f.DoseID, CatalogID: f.CatalogID}, doseOrder)
+	})
 }
 
 // DoseSpent é a dose que o golpe gastou, quando o mestre disse que acertou.
@@ -214,8 +201,10 @@ type DoseSpent struct {
 
 func (DoseSpent) FactKind() string { return "dose-spent" }
 
-func (f DoseSpent) rowChanges(int64) []db.RowChange {
-	return []db.RowChange{db.DeleteRow("character_item_doses", map[string]any{"id": f.DoseID})}
+func (f DoseSpent) applyTo(s *CharacterState) error {
+	return s.changeItem(f.ItemID, func(i *CarriedItem) {
+		i.Doses = without(i.Doses, func(d WeaponDose) bool { return d.ID == f.DoseID })
+	})
 }
 
 // DoseReturned é a dose que volta à arma quando o ataque que a gastou é cancelado.
@@ -227,8 +216,8 @@ type DoseReturned struct {
 
 func (DoseReturned) FactKind() string { return "dose-returned" }
 
-func (f DoseReturned) rowChanges(id int64) []db.RowChange {
-	return DoseLoaded(f).rowChanges(id)
+func (f DoseReturned) applyTo(s *CharacterState) error {
+	return DoseLoaded(f).applyTo(s)
 }
 
 // ItemRemoved é o item que sai da ficha, com o que pende dele.
@@ -238,36 +227,7 @@ type ItemRemoved struct {
 
 func (ItemRemoved) FactKind() string { return "item-removed" }
 
-func (f ItemRemoved) rowChanges(int64) []db.RowChange {
-	ofTheItem := map[string]any{"itemId": f.ItemID}
-	return []db.RowChange{
-		db.DeleteRowsWhere("character_item_enchant_choices", ofTheItem),
-		db.DeleteRowsWhere("character_item_enchants", ofTheItem),
-		db.DeleteRowsWhere("character_item_choices", ofTheItem),
-		db.DeleteRowsWhere("character_item_improvement_choices", ofTheItem),
-		db.DeleteRowsWhere("character_item_doses", ofTheItem),
-		db.DeleteRowsWhere("character_oversized_weapons", ofTheItem),
-		db.DeleteRowsWhere("character_item_made_by_owner", ofTheItem),
-		db.DeleteRow("character_items", map[string]any{"id": f.ItemID}),
-	}
-}
-
-func itemPatch(itemID int64, columns map[string]any) db.RowChange {
-	return db.PatchRow("character_items", map[string]any{"id": itemID}, columns)
-}
-
-// boolColumn é o sim ou não como a coluna INTEGER o guarda.
-func boolColumn(yes bool) int64 {
-	if yes {
-		return 1
-	}
-	return 0
-}
-
-// nullable é o texto opcional como a coluna o guarda: o nil vira NULL.
-func nullable(value *string) any {
-	if value == nil {
-		return nil
-	}
-	return *value
+func (f ItemRemoved) applyTo(s *CharacterState) error {
+	s.Items = without(s.Items, func(i CarriedItem) bool { return i.ID == f.ItemID })
+	return nil
 }

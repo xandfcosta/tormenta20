@@ -15,18 +15,16 @@ import (
 //
 //	err := d.TurnConditionalOn(engine.FlagGroupID("estilo-de-duas-armas"))
 func (d *Decision) TurnConditionalOn(key string) error {
-	on, err := d.sheet.ConditionalsOn()
-	if err != nil || slices.Contains(on, key) {
-		return err
+	if slices.Contains(d.sheet.Conditionals, key) {
+		return nil
 	}
 	return d.add(ConditionalTurnedOn{Conditional: key})
 }
 
 // TurnConditionalOff desliga o situacional `key`. O que não está ligado não ganha fato.
 func (d *Decision) TurnConditionalOff(key string) error {
-	on, err := d.sheet.ConditionalsOn()
-	if err != nil || !slices.Contains(on, key) {
-		return err
+	if !slices.Contains(d.sheet.Conditionals, key) {
+		return nil
 	}
 	return d.add(ConditionalTurnedOff{Conditional: key})
 }
@@ -36,14 +34,10 @@ func (d *Decision) TurnConditionalOff(key string) error {
 //
 //	err := decision.ExpireConditionals(catalogs, engine.SwitchEndsTurn)
 func (d *Decision) ExpireConditionals(catalogs *engine.Catalogs, ends ...string) error {
-	on, err := d.sheet.ConditionalsOn()
-	if err != nil {
-		return err
-	}
 	var gone []string
 	for _, end := range ends {
 		for _, key := range catalogs.SwitchesEndingAt(end) {
-			if slices.Contains(on, key) && !slices.Contains(gone, key) {
+			if slices.Contains(d.sheet.Conditionals, key) && !slices.Contains(gone, key) {
 				gone = append(gone, key)
 			}
 		}
@@ -58,13 +52,9 @@ func (d *Decision) ExpireConditionals(catalogs *engine.Catalogs, ends ...string)
 //
 //	err := d.UsePower("class.bucaneiro.en-garde", "scene")
 func (d *Decision) UsePower(powerID, scope string) error {
-	uses, err := d.sheet.PowerUses()
-	if err != nil {
-		return err
-	}
 	used := int64(1)
-	for _, u := range uses {
-		if u.Powerid == powerID && u.Scope == scope {
+	for _, u := range d.sheet.PowerUses {
+		if u.PowerID == powerID && u.Scope == scope {
 			used = u.Used + 1
 		}
 	}
@@ -73,14 +63,10 @@ func (d *Decision) UsePower(powerID, scope string) error {
 
 // ResetPowerUses zera as contas de uso da duração `scope`, que acabou.
 func (d *Decision) ResetPowerUses(scope string) error {
-	uses, err := d.sheet.PowerUses()
-	if err != nil {
-		return err
-	}
 	var powers []string
-	for _, u := range uses {
+	for _, u := range d.sheet.PowerUses {
 		if u.Scope == scope {
-			powers = append(powers, u.Powerid)
+			powers = append(powers, u.PowerID)
 		}
 	}
 	if len(powers) == 0 {
@@ -103,15 +89,7 @@ func (d *Decision) EnterStance(dto *CharacterDTO, powerID string, steps, pmPaid 
 // LeaveStance encerra a postura e desliga o situacional dela. A postura que não está em pé, com o situacional
 // desligado, não tem o que encerrar.
 func (d *Decision) LeaveStance(powerID string) error {
-	standing, err := d.sheet.StandingStances()
-	if err != nil {
-		return err
-	}
-	on, err := d.sheet.ConditionalsOn()
-	if err != nil {
-		return err
-	}
-	if !slices.Contains(standing, powerID) && !slices.Contains(on, engine.FlagGroupID(powerID)) {
+	if !slices.Contains(d.sheet.standingStances(), powerID) && !slices.Contains(d.sheet.Conditionals, engine.FlagGroupID(powerID)) {
 		return nil
 	}
 	return d.add(StanceLeft{PowerID: powerID})
@@ -160,9 +138,8 @@ func StanceGrantCatalogs(powerID string) []string {
 
 // DropStances derruba as posturas em pé, com os situacionais delas: o fim da cena e o descanso.
 func (d *Decision) DropStances() error {
-	standing, err := d.sheet.StandingStances()
-	if err != nil || len(standing) == 0 {
-		return err
+	if len(d.sheet.Stances) == 0 {
+		return nil
 	}
-	return d.add(StancesDropped{PowerIDs: standing})
+	return d.add(StancesDropped{PowerIDs: d.sheet.standingStances()})
 }

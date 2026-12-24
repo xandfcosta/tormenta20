@@ -4,165 +4,275 @@ import (
 	"cmp"
 	"fmt"
 	"slices"
+	"strings"
 
-	"t20engine/infra/db"
-	"t20engine/infra/db/sqlcgen"
+	"t20engine/domain/engine"
 )
 
-// O DECISOR DECIDE SOBRE A FICHA REFEITA DA LINHA DO TEMPO, e não sobre as tabelas: as tabelas são a projeção, e
-// existem para a leitura desenhar a ficha. A ficha refeita parte do último fato que traz a ficha inteira — a gênese,
-// o nascimento, a cópia ou o RETRATO — e aplica os que vieram depois, pelo mesmo `rowChangesOf` que grava as tabelas.
+// A FICHA COMO ELA ESTÁ: o que o personagem tem gravado, antes de qualquer conta. Dela o `Assemble` monta o agregado
+// que a tela desenha, e sobre ela o decisor decide.
 //
-// Por que não ler as tabelas, que dão o mesmo resultado e custam um tempo constante: a decisão que lê a projeção
-// decide sobre uma cópia, e uma gravação por fora dela (ou um defeito no projetor) passaria a mandar no fato
-// seguinte. Lendo a linha do tempo, o que vale é o que o diário diz.
+// Ela tem dois produtores, e é essa a costura: as tabelas, que a tela lê (`character.Reads`), e a linha do tempo, que o
+// comando refaz fato a fato (`ApplyCharacterFact`). A montagem é uma só para os dois, e por isso a pergunta "o comando
+// decide sobre a mesma ficha que a tela desenha?" tem resposta por construção, e não por cuidado.
+//
+// Ela não conhece tabela nem coluna. Quem a leva às linhas do banco e a traz de volta é o `character/sheet_tables.go`,
+// e o que pende de um item ou de um efeito mora DENTRO dele: tirar o item leva os encantos dele porque não há onde
+// eles ficarem.
 
-// CharacterPortrait é a ficha inteira, gravada no MEIO da linha do tempo para refazer a ficha não ter de ler desde o
-// começo. Não muda nada nas tabelas: ela é a ficha que os fatos anteriores já deixaram.
-type CharacterPortrait struct {
-	Rows []db.Row `json:"rows"`
+// CharacterState é a ficha como ela está. Cada lista está sempre na ordem em que a ficha a desenha (`Arrange`).
+//
+// AS LISTAS NUNCA MUDAM NO LUGAR: o fato troca a lista por outra. É o que deixa a decisão copiar a ficha com uma
+// atribuição, e o que deixa uma regra guardar os efeitos de antes de uma perda para o recibo dela
+// (`LoseHitPointsKeepingReceipt`).
+type CharacterState struct {
+	CharacterRecord
+	LevelChoices  []LevelChoiceDTO
+	Races         []CharacterRace
+	GrantedPowers []GrantedPower
+	Expertises    []TrainedExpertise
+	Items         []CarriedItem
+	Effects       []ActiveEffect
+	Spells        []SpellDTO
+	// Conditionals são os situacionais ligados, e Conditions, as condições do livro postas na ficha.
+	Conditionals []string
+	Conditions   []string
+	PowerUses    []PowerUseDTO
+	Stances      []StanceDTO
+	// Riding é a montaria em que o personagem está, ou nulo a pé.
+	Riding *Mounted
+	// WildShape é a forma selvagem em que o druida está, ou nulo fora dela.
+	WildShape *WildShapeTaken
+	// Damage é o que o personagem perdeu; o zero é a ficha intacta.
+	Damage DamageSet
 }
 
-func (CharacterPortrait) FactKind() string { return "character-portrait" }
-
-// WholeSheetFactKinds são os fatos que trazem a ficha inteira: refazer a ficha começa no último deles.
-var WholeSheetFactKinds = []string{
-	CharacterGenesis{}.FactKind(), CharacterBorn{}.FactKind(), CharacterCopied{}.FactKind(),
-	CharacterPortrait{}.FactKind(), CharacterMigrated{}.FactKind(),
+// CharacterRecord são os campos do personagem que não são lista: quem ele é, de quem, e as escolhas que se guardam
+// como texto.
+type CharacterRecord struct {
+	ID      int64
+	OwnerID int64
+	Name    string
+	Origin  string
+	God     *string
+	Tibar   float64
+	Level   int64
+	// Attributes não é embutido: a ficha herdaria os métodos do fato, e passaria por um.
+	Attributes           AttributesSet
+	Size                 string
+	Displacement         int64
+	Proficiencies        string
+	RaceAbilityChoices   string
+	RaceAttributeChoices string
+	SecondaryRaceChoices string
+	OriginChoices        string
+	ClassChoices         string
+	CreatedAt            string
+	// UpdatedAt é a VERSÃO da ficha, pela qual a Mesa e a ficha aberta se relêem: o carimbo do último fato.
+	UpdatedAt string
+	// SourceCharacterID é a ficha de que esta é cópia, e CampaignID, a campanha em que ela joga; nulos no elenco.
+	SourceCharacterID *int64
+	CampaignID        *int64
 }
 
-// Portrait é a ficha refeita como retrato, na forma canônica em que o estado a guarda (`db.RowState.Snapshot`).
-func (s *CharacterState) Portrait() CharacterPortrait {
-	return CharacterPortrait{Rows: s.Snapshot()}
+// CharacterRace é uma raça da ficha.
+type CharacterRace struct {
+	ID   int64
+	Race string
 }
 
-// rowsOf lê as linhas de `table` na ficha refeita (`db.RowsOf`), dizendo de qual ficha na recusa.
-func rowsOf[Row any](s *CharacterState, table string) ([]Row, error) {
-	rows, err := db.RowsOf[Row](&s.RowState, table)
-	if err != nil {
-		return nil, fmt.Errorf("na ficha refeita %d: %w", s.ID, err)
+// TrainedExpertise é uma perícia da ficha, a do livro ou a inventada (`Custom`).
+type TrainedExpertise struct {
+	ID        int64
+	Name      string
+	Attribute string
+	Trained   bool
+	Custom    bool
+}
+
+// CarriedItem é um item da mochila, com tudo o que pende dele.
+type CarriedItem struct {
+	ID        int64
+	CatalogID *string
+	Name      string
+	Quantity  int64
+	Slots     float64
+	Equipped  *string
+	// Improvements é a lista das melhorias em JSON, como a ficha a guarda (`UnmarshalStrings`).
+	Improvements string
+	Material     *string
+	CreatedAt    string
+	Enchants     []ItemEnchant
+	// Choice é a escolha que o item pede, e nula na de quem ainda não escolheu.
+	Choice *string
+	// ImprovementChoices é a escolha de cada melhoria que pede uma.
+	ImprovementChoices []ImprovementChoice
+	Doses              []WeaponDose
+	Oversized          bool
+	MadeByOwner        bool
+}
+
+// ItemEnchant é um encanto do item, com a escolha que ele pede ao mestre, quando pede.
+type ItemEnchant struct {
+	EnchantID string
+	Choice    *string
+}
+
+// ImprovementChoice é a escolha que uma melhoria do item pede.
+type ImprovementChoice struct {
+	ImprovementID string
+	Choice        string
+}
+
+// WeaponDose é uma dose carregada na Injeção Alquímica (p165).
+type WeaponDose struct {
+	ID        int64
+	CatalogID string
+}
+
+// ActiveEffect é um efeito em curso na ficha. Augments são os aprimoramentos da conjuração, em JSON, e nulos no efeito
+// que não se conjurou aqui; Charges são as cargas que a magia ainda tem, e nulas na que não as conta.
+type ActiveEffect struct {
+	EffectRow
+	Augments *string
+	Charges  *int64
+}
+
+// Arrange põe cada lista na ordem em que a ficha a desenha: raças, poderes, escolhas de nível, itens, efeitos e doses
+// pelo id; perícias pelo nome; magias por quando foram aprendidas; o resto pela chave. Quem monta a ficha das linhas do
+// banco a chama no fim, porque os fatos contam com a ordem.
+func (s *CharacterState) Arrange() {
+	slices.SortFunc(s.LevelChoices, levelChoiceOrder)
+	slices.SortFunc(s.Races, func(a, b CharacterRace) int { return cmp.Compare(a.ID, b.ID) })
+	slices.SortFunc(s.GrantedPowers, func(a, b GrantedPower) int { return cmp.Compare(a.ID, b.ID) })
+	slices.SortFunc(s.Expertises, expertiseOrder)
+	slices.SortFunc(s.Items, itemOrder)
+	for i := range s.Items {
+		slices.SortFunc(s.Items[i].Enchants, enchantOrder)
+		slices.SortFunc(s.Items[i].ImprovementChoices, improvementChoiceOrder)
+		slices.SortFunc(s.Items[i].Doses, doseOrder)
 	}
-	return rows, nil
+	slices.SortFunc(s.Effects, effectOrder)
+	slices.SortFunc(s.Spells, spellOrder)
+	slices.Sort(s.Conditionals)
+	slices.Sort(s.Conditions)
+	slices.SortFunc(s.PowerUses, powerUseOrder)
+	slices.SortFunc(s.Stances, stanceOrder)
 }
 
-// WildShapes é a forma selvagem em que o druida está: nenhuma linha fora da forma.
-func (s *CharacterState) WildShapes() ([]sqlcgen.CharacterWildShape, error) {
-	return rowsOf[sqlcgen.CharacterWildShape](s, "character_wild_shape")
+func levelChoiceOrder(a, b LevelChoiceDTO) int { return cmp.Compare(a.ID, b.ID) }
+func expertiseOrder(a, b TrainedExpertise) int { return strings.Compare(a.Name, b.Name) }
+func itemOrder(a, b CarriedItem) int           { return cmp.Compare(a.ID, b.ID) }
+func enchantOrder(a, b ItemEnchant) int        { return strings.Compare(a.EnchantID, b.EnchantID) }
+func doseOrder(a, b WeaponDose) int            { return cmp.Compare(a.ID, b.ID) }
+func effectOrder(a, b ActiveEffect) int        { return cmp.Compare(a.ID, b.ID) }
+func stanceOrder(a, b StanceDTO) int           { return strings.Compare(a.PowerID, b.PowerID) }
+
+func improvementChoiceOrder(a, b ImprovementChoice) int {
+	return strings.Compare(a.ImprovementID, b.ImprovementID)
 }
 
-// Spells é o grimório: as magias que o personagem conhece.
-func (s *CharacterState) Spells() ([]sqlcgen.CharacterSpell, error) {
-	return rowsOf[sqlcgen.CharacterSpell](s, "character_spells")
+func spellOrder(a, b SpellDTO) int {
+	return cmp.Or(strings.Compare(a.LearnedAt, b.LearnedAt), cmp.Compare(a.ID, b.ID))
 }
 
-// Expertises são as perícias da ficha, as do livro e as inventadas.
-func (s *CharacterState) Expertises() ([]sqlcgen.CharacterExpertise, error) {
-	return rowsOf[sqlcgen.CharacterExpertise](s, "character_expertises")
+func powerUseOrder(a, b PowerUseDTO) int {
+	return cmp.Or(strings.Compare(a.PowerID, b.PowerID), strings.Compare(a.Scope, b.Scope))
 }
 
-// GrantedPowers são os poderes concedidos da ficha, na ordem em que foram concedidos (a do id): a chave em texto
-// poria o 10 antes do 9.
-func (s *CharacterState) GrantedPowers() ([]sqlcgen.CharacterGrantedPower, error) {
-	powers, err := rowsOf[sqlcgen.CharacterGrantedPower](s, "character_granted_powers")
-	slices.SortFunc(powers, func(a, b sqlcgen.CharacterGrantedPower) int { return cmp.Compare(a.ID, b.ID) })
-	return powers, err
-}
-
-// LevelChoices são as escolhas de nível da ficha, na ordem do id, como a ficha as lê.
-func (s *CharacterState) LevelChoices() ([]sqlcgen.CharacterLevelChoice, error) {
-	choices, err := rowsOf[sqlcgen.CharacterLevelChoice](s, "character_level_choices")
-	slices.SortFunc(choices, func(a, b sqlcgen.CharacterLevelChoice) int { return cmp.Compare(a.ID, b.ID) })
-	return choices, err
-}
-
-// ActiveConditions são as condições do livro postas na ficha, pelo id do catálogo, em ordem dele (a da chave).
-func (s *CharacterState) ActiveConditions() ([]string, error) {
-	rows, err := rowsOf[sqlcgen.CharacterActiveCondition](s, "character_active_conditions")
-	conditions := make([]string, len(rows))
-	for i, row := range rows {
-		conditions[i] = row.Conditionid
+// with é a lista com `row` posta no lugar que `order` lhe dá, por cima da que já ocupava esse lugar. A lista recebida
+// não muda (ver `CharacterState`).
+func with[Row any](rows []Row, row Row, order func(a, b Row) int) []Row {
+	at, found := slices.BinarySearchFunc(rows, row, order)
+	next := slices.Clone(rows)
+	if found {
+		next[at] = row
+		return next
 	}
-	return conditions, err
+	return slices.Insert(next, at, row)
 }
 
-// ConditionalsOn são os situacionais ligados na ficha, em ordem da chave deles.
-func (s *CharacterState) ConditionalsOn() ([]string, error) {
-	rows, err := rowsOf[sqlcgen.CharacterConditional](s, "character_conditionals")
-	on := make([]string, len(rows))
-	for i, row := range rows {
-		on[i] = row.Conditionalid
+// without é a lista sem as linhas que `gone` aponta. A lista recebida não muda.
+func without[Row any](rows []Row, gone func(Row) bool) []Row {
+	return slices.DeleteFunc(slices.Clone(rows), gone)
+}
+
+// changed é a lista com a linha que `is` aponta trocada por `change`, e `false` quando ela não está lá. A lista
+// recebida não muda.
+func changed[Row any](rows []Row, is func(Row) bool, change func(*Row)) ([]Row, bool) {
+	at := slices.IndexFunc(rows, is)
+	if at < 0 {
+		return rows, false
 	}
-	return on, err
+	next := slices.Clone(rows)
+	change(&next[at])
+	return next, true
 }
 
-// PowerUses são as contas de uso dos poderes, por poder e duração (a ordem da chave).
-func (s *CharacterState) PowerUses() ([]sqlcgen.CharacterPowerUse, error) {
-	return rowsOf[sqlcgen.CharacterPowerUse](s, "character_power_uses")
-}
-
-// StandingStances são as posturas em pé, pelo ID, em ordem dele.
-func (s *CharacterState) StandingStances() ([]string, error) {
-	rows, err := rowsOf[sqlcgen.CharacterStance](s, "character_stances")
-	ids := make([]string, len(rows))
-	for i, row := range rows {
-		ids[i] = row.Powerid
+// changeItem troca o item `itemID`; o que não está na ficha recusa.
+func (s *CharacterState) changeItem(itemID int64, change func(*CarriedItem)) error {
+	items, found := changed(s.Items, func(i CarriedItem) bool { return i.ID == itemID }, change)
+	if !found {
+		return fmt.Errorf("o item %d não está na ficha refeita %d", itemID, s.ID)
 	}
-	return ids, err
+	s.Items = items
+	return nil
 }
 
-// ActiveEffects são os efeitos ativos da ficha, na ordem do id, na forma que as poças e os decisores dos efeitos
-// leem.
-func (s *CharacterState) ActiveEffects() ([]sqlcgen.ListActiveEffectsByCharacterRow, error) {
-	effects, err := rowsOf[sqlcgen.ListActiveEffectsByCharacterRow](s, "active_effects")
-	slices.SortFunc(effects, func(a, b sqlcgen.ListActiveEffectsByCharacterRow) int { return cmp.Compare(a.ID, b.ID) })
-	return effects, err
-}
-
-// Riding é a montaria em que o personagem está: nenhuma linha a pé.
-func (s *CharacterState) Riding() ([]sqlcgen.CharacterRiding, error) {
-	return rowsOf[sqlcgen.CharacterRiding](s, "character_riding")
-}
-
-// item é a linha do item `itemID` na ficha refeita; o que não está nela recusa.
-func (s *CharacterState) item(itemID int64) (sqlcgen.CharacterItem, error) {
-	items, err := rowsOf[sqlcgen.CharacterItem](s, "character_items")
-	if err != nil {
-		return sqlcgen.CharacterItem{}, err
+// changeEffect troca o efeito `effectID`; o que não está na ficha recusa.
+func (s *CharacterState) changeEffect(effectID int64, change func(*ActiveEffect)) error {
+	effects, found := changed(s.Effects, func(e ActiveEffect) bool { return e.ID == effectID }, change)
+	if !found {
+		return fmt.Errorf("o efeito %d não está na ficha refeita %d", effectID, s.ID)
 	}
-	for _, item := range items {
+	s.Effects = effects
+	return nil
+}
+
+// changeExpertise troca a perícia `expertiseID`; a que não está na ficha recusa.
+func (s *CharacterState) changeExpertise(expertiseID int64, change func(*TrainedExpertise)) error {
+	expertises, found := changed(s.Expertises, func(e TrainedExpertise) bool { return e.ID == expertiseID }, change)
+	if !found {
+		return fmt.Errorf("a perícia %d não está na ficha refeita %d", expertiseID, s.ID)
+	}
+	s.Expertises = expertises
+	return nil
+}
+
+// putEffect põe a linha do efeito, nova ou por cima da que havia. As cargas e os aprimoramentos da que havia ficam:
+// quem os muda é o fato que os diz.
+func (s *CharacterState) putEffect(row EffectRow) {
+	effect := ActiveEffect{EffectRow: row}
+	if at := slices.IndexFunc(s.Effects, func(e ActiveEffect) bool { return e.ID == row.ID }); at >= 0 {
+		effect.Augments, effect.Charges = s.Effects[at].Augments, s.Effects[at].Charges
+	}
+	s.Effects = with(s.Effects, effect, effectOrder)
+}
+
+// item é o item `itemID` da ficha; o que não está nela recusa.
+func (s *CharacterState) item(itemID int64) (CarriedItem, error) {
+	for _, item := range s.Items {
 		if item.ID == itemID {
 			return item, nil
 		}
 	}
-	return sqlcgen.CharacterItem{}, fmt.Errorf("o item %d não está na ficha refeita %d", itemID, s.ID)
+	return CarriedItem{}, fmt.Errorf("o item %d não está na ficha refeita %d", itemID, s.ID)
 }
 
-// damage é o dano gravado; a linha ausente é um par de zeros, que é o que "intacto" quer dizer.
-func (s *CharacterState) damage() (sqlcgen.CharacterDamage, error) {
-	rows, err := rowsOf[sqlcgen.CharacterDamage](s, "character_damage")
-	if err != nil || len(rows) == 0 {
-		return sqlcgen.CharacterDamage{}, err
+// standingStances são as posturas em pé, pelo ID do poder.
+func (s *CharacterState) standingStances() []string {
+	ids := make([]string, len(s.Stances))
+	for i, stance := range s.Stances {
+		ids[i] = stance.PowerID
 	}
-	return rows[0], nil
+	return ids
 }
 
-// nonLethal é a parcela não letal do dano; a linha ausente é zero, como no dano.
-func (s *CharacterState) nonLethal() (int64, error) {
-	rows, err := rowsOf[sqlcgen.CharacterNonlethalDamage](s, "character_nonlethal_damage")
-	if err != nil || len(rows) == 0 {
-		return 0, err
+// engineShape é a forma selvagem como o motor a lê.
+func (f WildShapeTaken) engineShape() *engine.WildShape {
+	return &engine.WildShape{
+		Form: engine.WildForm(f.Form), Tier: engine.WildTier(f.Tier), DamageType: f.DamageType,
+		Movement: engine.WildMovement(f.Movement), Second: engine.WildForm(f.Second),
+		WeaponFrom: engine.WildForm(f.WeaponFrom), SizeFrom: engine.WildForm(f.SizeFrom),
 	}
-	return rows[0].Amount, nil
-}
-
-// Character é a linha de `characters` da ficha refeita; a ficha refeita sem ela, ou com duas, recusa.
-func (s *CharacterState) Character() (sqlcgen.Character, error) {
-	rows, err := rowsOf[sqlcgen.Character](s, "characters")
-	if err != nil {
-		return sqlcgen.Character{}, err
-	}
-	if len(rows) != 1 {
-		return sqlcgen.Character{}, fmt.Errorf("a ficha refeita %d tem %d linhas em characters, e não uma", s.ID, len(rows))
-	}
-	return rows[0], nil
 }

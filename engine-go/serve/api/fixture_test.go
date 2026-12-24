@@ -176,14 +176,14 @@ func choicesWritten(s *Server, id int64, write sheet.ChoiceWrite) func(context.C
 func sheetDecided(s *Server, id int64, decide func(*sheet.Decision, *sheet.CharacterDTO) error) func(context.Context) error {
 	return func(ctx context.Context) error {
 		q := s.gestureTx.Queries(ctx)
-		decision, dto, err := character.DecideOnSheet(ctx, q, s.catalogs, id)
+		opened, dto, err := character.DecideOnSheet(ctx, q, s.catalogs, id)
 		if err != nil {
 			return err
 		}
-		if err := decide(decision, &dto); err != nil {
+		if err := decide(opened.Decision, &dto); err != nil {
 			return err
 		}
-		return character.RecordDecision(ctx, q, decision)
+		return character.RecordDecision(ctx, q, opened)
 	}
 }
 
@@ -212,6 +212,31 @@ func tibarCorrected(tibar float64) func(*sheet.Decision, *sheet.CharacterDTO) er
 	return func(d *sheet.Decision, _ *sheet.CharacterDTO) error { return d.ChangeMoney("corrigir", tibar) }
 }
 
+// levelChoicesFrom são as escolhas de nível como o domínio as lê.
+func levelChoicesFrom(rows []sqlcgen.CharacterLevelChoice) []sheet.LevelChoiceDTO {
+	choices := make([]sheet.LevelChoiceDTO, len(rows))
+	for i, row := range rows {
+		choices[i] = sheet.LevelChoiceDTO{
+			ID: row.ID, Level: row.Level.Int64, Kind: row.Kind, Ref: row.Ref, Pick: row.Pick, Estimated: row.Estimated != 0,
+		}
+	}
+	return choices
+}
+
+// tempHpPoolsOf são as poças de PV temporário que a ficha tem nas tabelas.
+func tempHpPoolsOf(t *testing.T, s *Server, id int64) []sheet.TempPool {
+	t.Helper()
+	rows, err := s.fixtureWrites().ListActiveEffectsByCharacter(t.Context(), id)
+	if err != nil {
+		t.Fatalf("ler as poças da ficha %d: %v", id, err)
+	}
+	effects := make([]sheet.ActiveEffect, len(rows))
+	for i, row := range rows {
+		effects[i] = sheet.ActiveEffect{EffectRow: sheet.EffectRow{ID: row.ID, CatalogID: row.Catalogid, Modifiers: row.Modifiers}}
+	}
+	return sheet.ParseTempHpPools(effects)
+}
+
 // storedChoices devolve os poderes e as escolhas como a ficha os lê.
 func storedChoices(t *testing.T, s *Server, id int64) (string, string) {
 	t.Helper()
@@ -219,7 +244,7 @@ func storedChoices(t *testing.T, s *Server, id int64) (string, string) {
 	if err != nil {
 		t.Fatalf("ler as escolhas da ficha %d: %v", id, err)
 	}
-	dto := sheet.WithLevelChoices(sheet.CharacterDTO{}, sheet.LevelChoicesFrom(rows))
+	dto := sheet.WithLevelChoices(sheet.CharacterDTO{}, levelChoicesFrom(rows))
 	return dto.ClassPowers, dto.PowerChoices
 }
 

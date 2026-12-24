@@ -110,20 +110,21 @@ func samePointedText(a, b *string) bool {
 
 // setSheetChoices escreve as escolhas em coluna de `choices` que diferem das da ficha.
 func (d *Decision) setSheetChoices(choices SheetChoicesSet) error {
-	row, err := d.sheet.Character()
-	if err != nil {
-		return err
+	held := d.sheet
+	heldGod := ""
+	if held.God != nil {
+		heldGod = *held.God
 	}
 	changed := SheetChoicesSet{
-		OriginChoices:        changedChoice(choices.OriginChoices, row.Originchoices),
-		ClassChoices:         changedChoice(choices.ClassChoices, row.Classchoices),
-		RaceAbilityChoices:   changedChoice(choices.RaceAbilityChoices, row.Raceabilitychoices),
-		RaceAttributeChoices: changedChoice(choices.RaceAttributeChoices, row.Raceattributechoices),
-		SecondaryRaceChoices: changedChoice(choices.SecondaryRaceChoices, row.Secondaryracechoices),
-		God:                  changedChoice(choices.God, row.God.String),
+		OriginChoices:        changedChoice(choices.OriginChoices, held.OriginChoices),
+		ClassChoices:         changedChoice(choices.ClassChoices, held.ClassChoices),
+		RaceAbilityChoices:   changedChoice(choices.RaceAbilityChoices, held.RaceAbilityChoices),
+		RaceAttributeChoices: changedChoice(choices.RaceAttributeChoices, held.RaceAttributeChoices),
+		SecondaryRaceChoices: changedChoice(choices.SecondaryRaceChoices, held.SecondaryRaceChoices),
+		God:                  changedChoice(choices.God, heldGod),
 	}
 	// O deus nulo e o vazio são coisas diferentes na coluna: o vazio pedido sobre o nulo gravado é mudança.
-	if choices.God != nil && !row.God.Valid {
+	if choices.God != nil && held.God == nil {
 		changed.God = choices.God
 	}
 	if changed == (SheetChoicesSet{}) {
@@ -149,13 +150,9 @@ func (d *Decision) setGrantedPowers(powers []string) error {
 			chosen = append(chosen, power)
 		}
 	}
-	granted, err := d.sheet.GrantedPowers()
-	if err != nil {
-		return err
-	}
-	held := make([]string, len(granted))
-	for i, power := range granted {
-		held[i] = power.Powerid
+	held := make([]string, len(d.sheet.GrantedPowers))
+	for i, power := range d.sheet.GrantedPowers {
+		held[i] = power.PowerID
 	}
 	if slices.Equal(held, chosen) {
 		return nil
@@ -170,11 +167,7 @@ func (d *Decision) setGrantedPowers(powers []string) error {
 // setPowerChoices escreve os poderes e as escolhas deles que diferem das linhas por nível (`DiffChoiceBlobs`). A
 // linha nova nasce sem nível, e a situação a põe no dela; nada mudado não é fato.
 func (d *Decision) setPowerChoices(classPowers, powerChoices *string) error {
-	rows, err := d.sheet.LevelChoices()
-	if err != nil {
-		return err
-	}
-	diff := DiffChoiceBlobs(LevelChoicesFrom(rows), classPowers, powerChoices)
+	diff := DiffChoiceBlobs(d.sheet.LevelChoices, classPowers, powerChoices)
 	if len(diff.RemoveIDs) == 0 && len(diff.Add) == 0 {
 		return nil
 	}

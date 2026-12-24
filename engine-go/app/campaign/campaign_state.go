@@ -32,7 +32,7 @@ var campaignRecorder = journal.Recorder[*CampaignState]{
 	Decode:     DecodeCampaignFact,
 	Apply:      ApplyCampaignFact,
 	Project:    projectCampaignFact,
-	Portrait:   func(s *CampaignState) journal.Fact { return CampaignPortrait{Rows: s.Snapshot()} },
+	Portrait:   func(s *CampaignState) (journal.Fact, error) { return CampaignPortrait{Rows: s.Snapshot()}, nil },
 }
 
 // CampaignState é a campanha refeita da linha do tempo, com a posição dela que já tem (`journal.Seen`), que a
@@ -89,8 +89,8 @@ func (cmds Commands) ownedCampaign(ctx context.Context, who app.Caller, campaign
 }
 
 // projectCampaignFact grava nas tabelas da campanha o fato que muda linhas, pela transação do comando.
-func projectCampaignFact(ctx context.Context, tx sqlcgen.DBTX, campaignID int64, fact journal.Fact,
-	recordedAt string,
+func projectCampaignFact(ctx context.Context, tx sqlcgen.DBTX, campaignID int64, _ *CampaignState,
+	fact journal.Fact, recordedAt string,
 ) error {
 	changed, projects := fact.(campaignFact)
 	if !projects {

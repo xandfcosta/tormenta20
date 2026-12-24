@@ -44,7 +44,7 @@ type Deps interface {
 	// CurrentUserID é quem está pedindo, pelo ID e não pelo usuário inteiro.
 	CurrentUserID(r *http.Request) int64
 	// LoadCharacter monta o agregado pelas TABELAS, para a página desenhar. Só a página o chama: o comando decide,
-	// e decide pelo `character.LoadRebuiltSheet` (ver o `TestNoSheetCommandDecidesOnTheTables`).
+	// e decide pelo `character.Reads.RebuiltSheet` (ver o `TestNoSheetCommandDecidesOnTheTables`).
 	LoadCharacter(ctx context.Context, row sqlcgen.Character) (sheet.CharacterDTO, error)
 	// LoadRebuilt monta o agregado pela ficha refeita da linha do tempo, que é o que o comando decide.
 	LoadRebuilt(ctx context.Context, row sqlcgen.Character) (sheet.CharacterDTO, error)

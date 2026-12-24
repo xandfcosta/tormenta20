@@ -14,11 +14,7 @@ import (
 // segunda aba aberta. Só o que ENTRA é perguntado (`engine.MarkRefusal`): a marca gravada antes de uma regra ainda
 // sai pelo mesmo gesto. A Inconsciente desfaz a forma selvagem na mesma decisão (`Decision.ChangeConditions`).
 func (d *Decision) ToggleBookCondition(condition string) error {
-	on, err := d.sheet.ActiveConditions()
-	if err != nil {
-		return err
-	}
-	if slices.Contains(on, condition) {
+	if slices.Contains(d.sheet.Conditions, condition) {
 		return d.ChangeConditions(nil, []string{condition})
 	}
 	dto, err := d.Sheet()
@@ -40,10 +36,7 @@ func (d *Decision) ToggleBookCondition(condition string) error {
 //
 //	err := decision.ReplaceConditions(&dto, []string{"caido"})
 func (d *Decision) ReplaceConditions(dto *CharacterDTO, conditions []string) error {
-	before, err := d.sheet.ActiveConditions()
-	if err != nil {
-		return err
-	}
+	before := d.sheet.Conditions
 	target, err := ConditionTargetOf(*dto)
 	if err != nil {
 		return err

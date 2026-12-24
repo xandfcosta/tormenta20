@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"t20engine/app/character"
 	"t20engine/domain/live"
 )
 
@@ -44,7 +43,7 @@ func recordedFacts(t *testing.T, s *Server) (count int) {
 
 func hitPointsOfSheet(t *testing.T, s *Server, charID int64) int64 {
 	t.Helper()
-	pools, err := character.PoolsForCharacters(t.Context(), s.gestureTx.Queries(t.Context()), s.catalogs, []int64{charID})
+	pools, err := s.characterReads().Pools(t.Context(), []int64{charID})
 	if err != nil {
 		t.Fatalf("ler o PV da ficha %d: %v", charID, err)
 	}

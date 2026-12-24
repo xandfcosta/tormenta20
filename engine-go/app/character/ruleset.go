@@ -19,49 +19,49 @@ import (
 // até quem computa. O motor não aceita computar sem ele — o `Ruleset` é tipo, e
 // quem só tem o livro na mão não compila.
 
-// RulesetFor é o mundo de uma campanha, ou o livro puro quando não há campanha.
+// rulesetFor é o mundo de uma campanha, ou o livro puro quando não há campanha.
 //
-// @example character.RulesetFor(ctx, q, book, row.Campaignid)
-func RulesetFor(
-	ctx context.Context, q *sqlcgen.Queries, book *engine.Catalogs, campaignID sql.NullInt64,
+// @example rulesetFor(ctx, q, book, state.CampaignID)
+func rulesetFor(
+	ctx context.Context, q *sqlcgen.Queries, book *engine.Catalogs, campaignID *int64,
 ) (*engine.Ruleset, error) {
-	if !campaignID.Valid {
+	if campaignID == nil {
 		return engine.BookRuleset(book), nil
 	}
-	mesa, err := amendmentsOf(ctx, q, campaignID.Int64)
+	mesa, err := amendmentsOf(ctx, q, *campaignID)
 	if err != nil {
 		return nil, err
 	}
 	return engine.RulesetOf(book, mesa), nil
 }
 
-// RulesetsFor resolve o mundo de VÁRIAS fichas de uma vez, com uma consulta por
+// rulesetsFor resolve o mundo de VÁRIAS fichas de uma vez, com uma consulta por
 // campanha DISTINTA — a mesa inteira costuma dividir um mundo só, e resolver por
 // ficha faria a mesma leitura N vezes.
 //
 // A chave é o id do personagem, e não o da campanha, porque é o personagem que o
 // chamador tem na mão.
-func RulesetsFor(
-	ctx context.Context, q *sqlcgen.Queries, book *engine.Catalogs, campaignOf map[int64]sql.NullInt64,
+func rulesetsFor(
+	ctx context.Context, q *sqlcgen.Queries, book *engine.Catalogs, campaignOf map[int64]*int64,
 ) (map[int64]*engine.Ruleset, error) {
 	puro := engine.BookRuleset(book)
 	porCampanha := map[int64]*engine.Ruleset{}
 	out := make(map[int64]*engine.Ruleset, len(campaignOf))
 	for characterID, campaignID := range campaignOf {
-		if !campaignID.Valid {
+		if campaignID == nil {
 			out[characterID] = puro
 			continue
 		}
-		if known, ok := porCampanha[campaignID.Int64]; ok {
+		if known, ok := porCampanha[*campaignID]; ok {
 			out[characterID] = known.HeldBy(characterID)
 			continue
 		}
-		mesa, err := amendmentsOf(ctx, q, campaignID.Int64)
+		mesa, err := amendmentsOf(ctx, q, *campaignID)
 		if err != nil {
 			return nil, err
 		}
 		world := engine.RulesetOf(book, mesa)
-		porCampanha[campaignID.Int64] = world
+		porCampanha[*campaignID] = world
 		out[characterID] = world.HeldBy(characterID)
 	}
 	return out, nil

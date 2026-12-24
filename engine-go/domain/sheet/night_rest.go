@@ -122,10 +122,8 @@ type RestedVitals struct {
 
 // AfterNightRest aplica o ganho e apara no máximo.
 //
-// Recebe os quatro números em vez da linha do banco porque esta é a CONTA, e uma
-// conta que recebesse `sqlcgen.Character` só poderia ser chamada por quem tem
-// banco — que é exatamente o acoplamento que tirou esta regra do domínio até
-// agora.
+// Recebe os quatro números em vez da ficha porque esta é a CONTA, e quem tem só
+// os números também a faz.
 //
 //	sheet.AfterNightRest(7, "normal", sheet.RestTraits{}, sheet.RestedVitals{HpCurrent: 10, MpCurrent: 2}, 20, 5)
 //	// {17, 5} — o PM bateu no teto de 5

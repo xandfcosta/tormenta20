@@ -6,16 +6,14 @@ import (
 	"strings"
 
 	"t20engine/domain/engine"
-	"t20engine/infra/db/sqlcgen"
 )
 
 // AS REGRAS DE EQUIPAR: o eixo do item, os dois tetos do livro e a conta de
 // espaços.
 //
 // Elas moram no `sheet` e não num pacote novo porque é aqui que a ficha já
-// mora: o `CharacterDTO` e o `Compute` estão ao lado, e os três imports que
-// estas regras precisam — `engine`, `sqlcgen`, `platform` — já eram os
-// permitidos deste pacote. Um `character` só para elas colidiria com o `sheet`
+// mora: o `CharacterDTO` e o `Compute` estão ao lado, e o `engine`, que
+// estas regras usam, já é permitido neste pacote. Um `character` só para elas colidiria com o `sheet`
 // sem comprar nada.
 //
 // Os TETOS são do livro: no máximo duas mãos ocupadas e quatro vestidos
@@ -120,16 +118,16 @@ func EquipLimitError(otherEquipped []string, incoming string) string {
 //
 // Ela existe porque o laço que filtra as linhas estava escrito duas vezes, e as
 // duas versões precisam pular exatamente as mesmas duas coisas: o próprio item e
-// a coluna nula. Um filtro repetido é um filtro que diverge; este decide QUAIS
+// o item guardado. Um filtro repetido é um filtro que diverge; este decide QUAIS
 // itens entram na conta dos tetos, que é a parte da regra que o
 // `EquipLimitError` sozinho não vê.
-func EquipLimitErrorOver(equipped []sqlcgen.CharacterItem, excludeItemID int64, incoming string) string {
+func EquipLimitErrorOver(equipped []CarriedItem, excludeItemID int64, incoming string) string {
 	others := make([]string, 0, len(equipped))
 	for _, e := range equipped {
-		if e.ID == excludeItemID || !e.Equipped.Valid {
+		if e.ID == excludeItemID || e.Equipped == nil {
 			continue
 		}
-		others = append(others, e.Equipped.String)
+		others = append(others, *e.Equipped)
 	}
 	return EquipLimitError(others, incoming)
 }

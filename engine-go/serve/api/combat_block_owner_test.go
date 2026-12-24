@@ -22,7 +22,7 @@ import (
 func TestTheCombatRefusesACreatureBlockFromAnotherCampaign(t *testing.T) {
 	s := newTestServer(t)
 	ctx := context.Background()
-	roster := combat.NewRoster(s.gestureTx, s.catalogs)
+	roster := combat.NewRoster(s.gestureTx, s.characterReads())
 
 	strangerCampaign := seedCampaign(t, s, seedUser(t, s, "vizinho@t.com"))
 	block := seedsNPC(t, s, strangerCampaign, "Segredo do Vizinho", `{"name":"Segredo do Vizinho","nd":1,"tipo":"humanoide","size":"medio","defesa":77,"hp":30}`)

@@ -120,7 +120,7 @@ func (reads Reads) characterOf(ctx context.Context, campaignID, requester int64)
 	if err != nil {
 		return nil, fmt.Errorf("ler o herói de %d na campanha %d: %w", requester, campaignID, err)
 	}
-	classes, err := character.ClassesOf(ctx, reads.gestureTx.Queries(ctx), row.ID)
+	classes, err := character.NewReads(reads.gestureTx, reads.catalogs()).Classes(ctx, row.ID)
 	if err != nil {
 		return nil, err
 	}

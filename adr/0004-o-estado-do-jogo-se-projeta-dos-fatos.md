@@ -26,8 +26,9 @@ título e as notas da sessão não têm fato nenhum.
    último retrato, como a ficha já faz. A projeção serve à leitura e não entra
    na decisão.
 3. **A projeção se grava no mesmo commit do fato, pela mesma função que
-   refaz** (na ficha, o `rowChangesOf`): refazer e gravar ficam iguais por
-   construção, e não por teste.
+   refaz**: na ficha, o fato muda o estado em memória, e a gravação escreve o
+   que ficou diferente entre o antes e o depois. Refazer e gravar ficam iguais
+   por construção, e não por teste.
 4. **O fato grava o RESULTADO** — o id sorteado, o dado rolado —, e não o
    pedido: refazer um pedido antigo com a regra de hoje reescreveria o passado.
    O `kind` é contrato: formato novo e incompatível ganha `kind` novo.

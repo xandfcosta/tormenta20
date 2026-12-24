@@ -4,7 +4,6 @@ import (
 	"net/http"
 
 	"t20engine/app/character"
-	"t20engine/infra/journal"
 
 	"github.com/a-h/templ"
 
@@ -15,9 +14,6 @@ import (
 
 // A PORTA da forja — a cena que faz um herói nascer.
 type Deps interface {
-	// GestureTx dá o caderno (`Queries`): a forja lê o personagem que está sendo forjado e grava os atributos
-	// distribuídos.
-	GestureTx() journal.GestureTx
 	// Catalogs é o motor primado, para computar a ficha do herói recém-nascido.
 	Catalogs() *engine.Catalogs
 	// WritePage é a montagem da casca (ver `web/ui`).

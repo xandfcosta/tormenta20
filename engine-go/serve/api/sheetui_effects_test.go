@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"t20engine/app/character"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
@@ -112,10 +111,10 @@ func TestTheSheetDoesNotMarkOverloadedByHand(t *testing.T) {
 	}
 }
 
-// O EFEITO APLICADO É DE QUEM O APLICOU, e a query não confere isso sozinha.
+// O EFEITO APLICADO É DE QUEM O APLICOU.
 //
-// O `DeleteEffectByID` apaga por id e mais nada. Sem a leitura de posse que o
-// comando faz antes, um `@post` montado à mão encerraria o efeito de OUTRO
+// O id do efeito vem do cliente. Se o comando não o procurasse só na ficha do
+// caminho, um `@post` montado à mão encerraria o efeito de OUTRO
 // personagem — e o 403 do `sheetGesture` não pega, porque a ficha do caminho é
 // a do dono.
 func TestAnEffectFromAnotherSheetCannotBeEnded(t *testing.T) {
@@ -351,7 +350,7 @@ func offeredSituationalKey(t *testing.T, f sceneFixture, id int64) string {
 	if err != nil {
 		t.Fatalf("ler a linha da ficha %d: %v", id, err)
 	}
-	dto, err := character.LoadSheet(ctx, f.s.fixtureWrites(), f.s.catalogs, row)
+	dto, err := f.s.characterReads().Sheet(ctx, row)
 	if err != nil {
 		t.Fatalf("montar a ficha %d: %v", id, err)
 	}

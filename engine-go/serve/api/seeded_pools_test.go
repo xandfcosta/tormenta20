@@ -2,7 +2,6 @@ package api
 
 import (
 	"context"
-	"t20engine/app/character"
 	"testing"
 )
 
@@ -67,7 +66,7 @@ func TestTheBenchSeedsThePoolsTheBookGives(t *testing.T) {
 
 			// E a CLASSE existe, porque personagem sem classe é impossível nas
 			// regras — e sem ela o poço do livro é zero.
-			dto, err := character.LoadSheet(context.Background(), s.fixtureWrites(), s.catalogs, row)
+			dto, err := s.characterReads().Sheet(context.Background(), row)
 			if err != nil {
 				t.Fatalf("carregar o agregado: %v", err)
 			}

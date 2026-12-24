@@ -24,9 +24,9 @@ const (
 	RowDeleteWhere
 )
 
-// RowChange é uma mudança numa linha de uma tabela de uma família (`RowFamily`), dita como DADO. O fato a decide, e
-// duas coisas a aplicam sem conhecer fato nenhum: a projeção nas tabelas (`RowFamily.Write`) e o estado refeito em
-// memória (`RowState.Apply`). É por ela ser dado que as duas não têm como dizer coisas diferentes.
+// RowChange é uma mudança numa linha de uma tabela de uma família (`RowFamily`), dita como DADO. Na campanha, o
+// fato a decide, e duas coisas a aplicam sem conhecer fato nenhum: a projeção nas tabelas (`RowFamily.Write`) e o estado
+// refeito em memória (`RowState.Apply`). Na ficha, ela sai da diferença entre a ficha de antes e a de depois do fato.
 //
 // As colunas vão pelo nome do esquema, como a gênese as lê (`RowFamily.Rows`).
 type RowChange struct {
@@ -61,9 +61,9 @@ func DeleteRow(table string, key map[string]any) RowChange {
 }
 
 // DeleteRowsWhere apaga as linhas de `table` que têm os valores de `match`. É o apagar de quem sai com o que pende
-// dele, cada tabela dita no fato, na ordem dos netos para o pai.
+// dele, cada tabela dita no fato.
 //
-//	db.DeleteRowsWhere("character_item_doses", map[string]any{"itemId": 5})
+//	db.DeleteRowsWhere("campaign_ignored_rules", map[string]any{"campaignId": 6})
 func DeleteRowsWhere(table string, match map[string]any) RowChange {
 	return RowChange{Op: RowDeleteWhere, Table: table, Key: match}
 }

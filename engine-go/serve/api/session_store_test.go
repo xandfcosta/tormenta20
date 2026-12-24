@@ -9,7 +9,6 @@ import (
 
 	"t20engine/app/session"
 	"t20engine/domain/live"
-	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 )
@@ -311,9 +310,8 @@ func TestTrackerDamageDrainsTemporaryPoolsFirst(t *testing.T) {
 	if pool := poolsOf(t, s, charID); pool.HpCurrent != 17 {
 		t.Errorf("PV = %d, esperado 17 (o pool de 5 absorveu antes)", pool.HpCurrent)
 	}
-	rows, _ := s.fixtureWrites().ListActiveEffectsByCharacter(ctx, charID)
-	if len(sheet.ParseTempHpPools(rows)) != 0 {
-		t.Errorf("o pool tinha de ter sido gasto, sobrou %+v", sheet.ParseTempHpPools(rows))
+	if left := tempHpPoolsOf(t, s, charID); len(left) != 0 {
+		t.Errorf("o pool tinha de ter sido gasto, sobrou %+v", left)
 	}
 }
 

@@ -14,14 +14,16 @@ import (
 // se passa o que o `Server` tem na mão. Eles somem quando cada cena receber as
 // dependências dela por construtor.
 
+func (sr sheetRules) reads() character.Reads { return character.NewReads(sr.gestureTx, sr.catalogs) }
+
 func (sr sheetRules) LoadCharacter(ctx context.Context, c sqlcgen.Character) (sheet.CharacterDTO, error) {
-	return character.LoadSheet(ctx, sr.gestureTx.Queries(ctx), sr.catalogs, c)
+	return sr.reads().Sheet(ctx, c)
 }
 
 func (sr sheetRules) LoadRebuilt(ctx context.Context, c sqlcgen.Character) (sheet.CharacterDTO, error) {
-	return character.LoadRebuiltSheet(ctx, sr.gestureTx.Queries(ctx), sr.catalogs, c.ID)
+	return sr.reads().RebuiltSheet(ctx, c.ID)
 }
 
 func (sr sheetRules) ComputeSheet(ctx context.Context, row sqlcgen.Character) (engine.ComputedSheet, error) {
-	return character.LoadAndCompute(ctx, sr.gestureTx.Queries(ctx), sr.catalogs, row)
+	return sr.reads().Computed(ctx, row)
 }

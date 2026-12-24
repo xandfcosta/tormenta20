@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"testing"
 
-	"t20engine/app/character"
 	"t20engine/domain/engine"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
@@ -89,7 +88,7 @@ func seedFighterWithMedallion(t *testing.T, s *Server, characterID int64) {
 const oneLuta = `{"kind":"adds","target":{"k":"expertise","name":"Luta"},"amount":1}`
 
 // lutaOf computa a ficha INTEIRA pelo caminho de produção e devolve o total da
-// perícia — `LoadAndCompute` é o que as sete telas chamam.
+// perícia — `character.Reads.Computed` é o que as sete telas chamam.
 func lutaOf(t *testing.T, s *Server, characterID int64) int {
 	t.Helper()
 	ctx := context.Background()
@@ -97,7 +96,7 @@ func lutaOf(t *testing.T, s *Server, characterID int64) int {
 	if err != nil {
 		t.Fatalf("ler a linha da ficha %d: %v", characterID, err)
 	}
-	computed, err := character.LoadAndCompute(ctx, s.fixtureWrites(), s.catalogs, row)
+	computed, err := s.characterReads().Computed(ctx, row)
 	if err != nil {
 		t.Fatalf("computar a ficha %d: %v", characterID, err)
 	}

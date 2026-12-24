@@ -6,7 +6,6 @@ import (
 	"slices"
 	"testing"
 
-	"t20engine/app/character"
 	"t20engine/domain/engine"
 	"t20engine/infra/journal"
 )
@@ -83,8 +82,7 @@ func TestTheGestureRebuildsTheSheetOnce(t *testing.T) {
 	f := newSceneFixture(t)
 	inGesture := playerGestureOf(t, f)
 	inGesture("gastar o dinheiro", func(ctx context.Context) error {
-		q := f.s.gestureTx.Queries(ctx)
-		if _, err := character.LoadRebuiltSheet(ctx, q, f.s.catalogs, f.charID); err != nil {
+		if _, err := f.s.characterReads().RebuiltSheet(ctx, f.charID); err != nil {
 			return err
 		}
 		conn, _ := journal.OpenTx(ctx)
@@ -101,8 +99,7 @@ func TestAnUndoneNestedGestureDropsTheSheetTheGestureKept(t *testing.T) {
 	f := newSceneFixture(t)
 	inGesture := playerGestureOf(t, f)
 	inGesture("o comando que tropeça", func(ctx context.Context) error {
-		q := f.s.gestureTx.Queries(ctx)
-		before, err := character.LoadRebuiltSheet(ctx, q, f.s.catalogs, f.charID)
+		before, err := f.s.characterReads().RebuiltSheet(ctx, f.charID)
 		if err != nil {
 			return err
 		}
@@ -115,7 +112,7 @@ func TestAnUndoneNestedGestureDropsTheSheetTheGestureKept(t *testing.T) {
 		if undone == nil {
 			t.Fatal("o gesto de dentro devia ter falhado")
 		}
-		after, err := character.LoadRebuiltSheet(ctx, q, f.s.catalogs, f.charID)
+		after, err := f.s.characterReads().RebuiltSheet(ctx, f.charID)
 		if err != nil {
 			return err
 		}

@@ -6,8 +6,6 @@ import (
 
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
-	"t20engine/infra/db/dbvalue"
-	"t20engine/infra/db/sqlcgen"
 )
 
 // A MOCHILA, como regra da decisão do comando: o dinheiro, o item que entra, o que se edita, o que sai e o que se
@@ -29,15 +27,11 @@ func (e StackPastCeiling) Error() string {
 // ChangeMoney recebe, gasta ou corrige o dinheiro da ficha (`BalanceAfterMoneyGesture`). A conta parte do que
 // está gravado, e não de um saldo que quem chama mande. O saldo que não muda não ganha fato.
 func (d *Decision) ChangeMoney(mode string, value float64) error {
-	row, err := d.sheet.Character()
-	if err != nil {
-		return err
-	}
-	balance, refusal := BalanceAfterMoneyGesture(row.Tibar, mode, value)
+	balance, refusal := BalanceAfterMoneyGesture(d.sheet.Tibar, mode, value)
 	if refusal != "" {
 		return errors.New(refusal)
 	}
-	if balance == row.Tibar {
+	if balance == d.sheet.Tibar {
 		return nil
 	}
 	return d.add(TibarSet{Tibar: balance})
@@ -73,13 +67,10 @@ func (d *Decision) AddCatalogItem(catalogID string) (int64, error) {
 // É a mesma regra para o item que o jogador põe e o que o mestre entrega.
 func (d *Decision) PutItem(item ItemRow, stacks bool) (int64, error) {
 	if stacks && item.CatalogID != nil {
-		lines, err := rowsOf[sqlcgen.CharacterItem](d.sheet, "character_items")
-		if err != nil {
-			return 0, err
-		}
-		for _, line := range lines {
-			plain := !line.Equipped.Valid && !line.Material.Valid && line.Improvements == "[]"
-			sameEntry := line.Catalogid.String == *item.CatalogID && line.Name == item.Name && line.Slots == item.Slots
+		for _, line := range d.sheet.Items {
+			plain := line.Equipped == nil && line.Material == nil && line.Improvements == "[]"
+			sameEntry := line.CatalogID != nil && *line.CatalogID == *item.CatalogID &&
+				line.Name == item.Name && line.Slots == item.Slots
 			if !plain || !sameEntry {
 				continue
 			}
@@ -90,7 +81,7 @@ func (d *Decision) PutItem(item ItemRow, stacks bool) (int64, error) {
 			return line.ID, d.add(ItemQuantitySet{ItemID: line.ID, Quantity: total})
 		}
 	}
-	item.ID, item.CreatedAt = d.newID(), dbvalue.NowISO()
+	item.ID, item.CreatedAt = d.newID(), d.at
 	if item.Improvements == nil {
 		item.Improvements = []string{}
 	}
@@ -181,10 +172,10 @@ func RefusesPastTheDouble(dto CharacterDTO, added float64) error {
 }
 
 // itemOfThisSheet é a linha do item na ficha refeita; o que não está nela é de outra ficha, ou não existe mais.
-func (d *Decision) itemOfThisSheet(itemID int64) (sqlcgen.CharacterItem, error) {
+func (d *Decision) itemOfThisSheet(itemID int64) (CarriedItem, error) {
 	item, err := d.sheet.item(itemID)
 	if err != nil {
-		return sqlcgen.CharacterItem{}, fmt.Errorf("o item %d não é desta ficha", itemID)
+		return CarriedItem{}, fmt.Errorf("o item %d não é desta ficha", itemID)
 	}
 	return item, nil
 }
@@ -250,11 +241,7 @@ func (d *Decision) EquipItem(itemID int64, place string) error {
 			return errors.New(refusal)
 		}
 	}
-	items, err := rowsOf[sqlcgen.CharacterItem](d.sheet, "character_items")
-	if err != nil {
-		return err
-	}
-	if refusal := EquipLimitErrorOver(items, itemID, place); refusal != "" {
+	if refusal := EquipLimitErrorOver(d.sheet.Items, itemID, place); refusal != "" {
 		return errors.New(refusal)
 	}
 	return d.withItemSettled(ItemEquipped{ItemID: itemID, Place: &place})

@@ -7,6 +7,7 @@ import (
 
 	"t20engine/domain/live"
 	"t20engine/domain/markdown"
+	"t20engine/domain/sheet"
 	"t20engine/serve/web/routes"
 	"t20engine/serve/web/sheetui"
 	"t20engine/serve/web/ui"
@@ -291,7 +292,7 @@ func tableBarOf(current, max int64, arcane bool) tableBar {
 
 // tableTrackerOf desenha a fila que o jogador recebeu — já redigida.
 func tableTrackerOf(
-	st *live.SessionRuntimeState, mine map[int64]bool, pools tempReserves,
+	st *live.SessionRuntimeState, mine map[int64]bool, pools map[int64]sheet.Pools,
 ) []tableRow {
 	queue := make([]tableRow, 0, len(st.Initiative))
 	for i := range st.Initiative {
@@ -325,8 +326,8 @@ func tableTrackerOf(
 		// Só linha com personagem atrás tem reserva — NPC não tem ficha.
 		if e.CharacterID != nil {
 			row.CharacterID = *e.CharacterID
-			withTempPool(row.PV, pools.Hp[*e.CharacterID])
-			withTempPool(row.PM, pools.Mp[*e.CharacterID])
+			withTempPool(row.PV, pools[*e.CharacterID].TempHp)
+			withTempPool(row.PM, pools[*e.CharacterID].TempMp)
 		}
 		queue = append(queue, row)
 	}
@@ -371,7 +372,7 @@ func tableViewOf(
 	group []Member,
 	mine map[int64]bool,
 	eu *tableMe,
-	pools tempReserves,
+	pools map[int64]sheet.Pools,
 ) View {
 	if eu != nil {
 		eu.InQueue = false

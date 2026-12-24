@@ -9,8 +9,6 @@ import (
 
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
-	"t20engine/infra/db/dbvalue"
-	"t20engine/infra/db/sqlcgen"
 )
 
 // O QUE SE GASTA da mochila, como regra da decisão do comando: usar um consumível e carregar a dose de um preparado
@@ -33,7 +31,7 @@ func (d *Decision) UseItem(itemID int64, hpRolled, mpRolled *int64) error {
 	if err != nil {
 		return err
 	}
-	if !item.Catalogid.Valid {
+	if item.CatalogID == nil {
 		return fmt.Errorf("%q é um item custom e não tem o que usar", item.Name)
 	}
 	cat := catalogEntryOf(item)
@@ -74,7 +72,7 @@ func (d *Decision) UseItem(itemID int64, hpRolled, mpRolled *int64) error {
 		if err != nil {
 			return err
 		}
-		applied.Effect.ID, applied.Effect.CreatedAt = d.newID(), dbvalue.NowISO()
+		applied.Effect.ID, applied.Effect.CreatedAt = d.newID(), d.at
 		if err := d.add(applied); err != nil {
 			return err
 		}
@@ -113,34 +111,24 @@ func (d *Decision) LoadDose(doseItemID, weaponItemID int64) error {
 	if err != nil {
 		return err
 	}
-	if !dose.Catalogid.Valid || DoseEffectOf(dose.Catalogid.String) == nil {
+	if dose.CatalogID == nil || DoseEffectOf(*dose.CatalogID) == nil {
 		return fmt.Errorf("%s não carrega na %s", dose.Name, AlchemicalInjectionName)
 	}
 	catalog := catalogEntryOf(weapon)
 	if catalog == nil || catalog.Weapon == nil || !HoldsDoses(weapon.Improvements) {
 		return fmt.Errorf("%s não tem a melhoria %s", weapon.Name, AlchemicalInjectionName)
 	}
-	doses, err := rowsOf[sqlcgen.CharacterItemDose](d.sheet, "character_item_doses")
-	if err != nil {
-		return err
-	}
-	held := 0
-	for _, loaded := range doses {
-		if loaded.Itemid == weapon.ID {
-			held++
-		}
-	}
-	if held >= MaxDoses {
+	if held := len(weapon.Doses); held >= MaxDoses {
 		return fmt.Errorf("a %s guarda %d doses, e %s já tem %d", AlchemicalInjectionName, MaxDoses, weapon.Name, held)
 	}
-	if err := d.add(DoseLoaded{ItemID: weapon.ID, DoseID: d.newID(), CatalogID: dose.Catalogid.String}); err != nil {
+	if err := d.add(DoseLoaded{ItemID: weapon.ID, DoseID: d.newID(), CatalogID: *dose.CatalogID}); err != nil {
 		return err
 	}
 	return d.spendOne(dose)
 }
 
 // spendOne tira uma unidade da linha: a pilha encolhe, e a última sai da ficha.
-func (d *Decision) spendOne(item sqlcgen.CharacterItem) error {
+func (d *Decision) spendOne(item CarriedItem) error {
 	if item.Quantity > 1 {
 		return d.add(ItemQuantitySet{ItemID: item.ID, Quantity: item.Quantity - 1})
 	}

@@ -4,8 +4,6 @@ import (
 	"cmp"
 	"fmt"
 	"slices"
-
-	"t20engine/infra/db"
 )
 
 // OS FATOS DAS ESCOLHAS DE NÍVEL: um por gesto, com o nome do jogo — a classe que entra, sobe ou desce e sai, o
@@ -39,8 +37,10 @@ type ClassEntered struct {
 
 func (ClassEntered) FactKind() string { return "class-entered" }
 
-func (f ClassEntered) rowChanges(id int64) []db.RowChange {
-	return append(levelRowsChanged(id, nil, []LevelChoiceRow{f.Row}), characterLevel(id, f.Level))
+func (f ClassEntered) applyTo(s *CharacterState) error {
+	s.changeLevelChoices(nil, []LevelChoiceRow{f.Row})
+	s.Level = f.Level
+	return nil
 }
 
 // ClassLeft é a classe que sai da ficha no 1º nível dela.
@@ -52,8 +52,10 @@ type ClassLeft struct {
 
 func (ClassLeft) FactKind() string { return "class-left" }
 
-func (f ClassLeft) rowChanges(id int64) []db.RowChange {
-	return append(levelRowsChanged(id, []int64{f.RowID}, nil), characterLevel(id, f.Level))
+func (f ClassLeft) applyTo(s *CharacterState) error {
+	s.changeLevelChoices([]int64{f.RowID}, nil)
+	s.Level = f.Level
+	return nil
 }
 
 // ClassLevelSet é o nível de uma classe mudado de uma vez: os níveis que entram, os que saem, e o da ficha.
@@ -66,8 +68,10 @@ type ClassLevelSet struct {
 
 func (ClassLevelSet) FactKind() string { return "class-level-set" }
 
-func (f ClassLevelSet) rowChanges(id int64) []db.RowChange {
-	return append(levelRowsChanged(id, f.RemovedIDs, f.Added), characterLevel(id, f.Level))
+func (f ClassLevelSet) applyTo(s *CharacterState) error {
+	s.changeLevelChoices(f.RemovedIDs, f.Added)
+	s.Level = f.Level
+	return nil
 }
 
 // LevelLowered é o último nível tirado, com o que foi escolhido nele.
@@ -78,8 +82,10 @@ type LevelLowered struct {
 
 func (LevelLowered) FactKind() string { return "level-lowered" }
 
-func (f LevelLowered) rowChanges(id int64) []db.RowChange {
-	return append(levelRowsChanged(id, f.RemovedIDs, nil), characterLevel(id, f.Level))
+func (f LevelLowered) applyTo(s *CharacterState) error {
+	s.changeLevelChoices(f.RemovedIDs, nil)
+	s.Level = f.Level
+	return nil
 }
 
 // LevelChoiceSwapped é uma escolha trocada por outra, no nível dela.
@@ -90,8 +96,9 @@ type LevelChoiceSwapped struct {
 
 func (LevelChoiceSwapped) FactKind() string { return "level-choice-swapped" }
 
-func (f LevelChoiceSwapped) rowChanges(id int64) []db.RowChange {
-	return levelRowsChanged(id, f.RemovedIDs, f.Added)
+func (f LevelChoiceSwapped) applyTo(s *CharacterState) error {
+	s.changeLevelChoices(f.RemovedIDs, f.Added)
+	return nil
 }
 
 // PowerChoicesSet são as escolhas de poder da ficha que saem e entram, sem nível: a situação as põe no dela.
@@ -102,8 +109,9 @@ type PowerChoicesSet struct {
 
 func (PowerChoicesSet) FactKind() string { return "power-choices-set" }
 
-func (f PowerChoicesSet) rowChanges(id int64) []db.RowChange {
-	return levelRowsChanged(id, f.RemovedIDs, f.Added)
+func (f PowerChoicesSet) applyTo(s *CharacterState) error {
+	s.changeLevelChoices(f.RemovedIDs, f.Added)
+	return nil
 }
 
 // LevelChoicesPlaced é o que a situação mudou: as automáticas criadas e apagadas, e as escolhas postas em outro
@@ -116,39 +124,17 @@ type LevelChoicesPlaced struct {
 
 func (LevelChoicesPlaced) FactKind() string { return "level-choices-placed" }
 
-func (f LevelChoicesPlaced) rowChanges(id int64) []db.RowChange {
-	changes := levelRowsChanged(id, f.RemovedIDs, f.Created)
+func (f LevelChoicesPlaced) applyTo(s *CharacterState) error {
+	s.changeLevelChoices(f.RemovedIDs, f.Created)
 	for _, placed := range f.Placed {
-		changes = append(changes, db.PatchRow("character_level_choices", map[string]any{"id": placed.ID},
-			map[string]any{"level": levelColumn(placed.Level)}))
+		choices, found := changed(s.LevelChoices, func(c LevelChoiceDTO) bool { return c.ID == placed.ID },
+			func(c *LevelChoiceDTO) { c.Level = placed.Level })
+		if !found {
+			return fmt.Errorf("a escolha de nível %d não está na ficha refeita %d", placed.ID, s.ID)
+		}
+		s.LevelChoices = choices
 	}
-	return changes
-}
-
-func levelRowsChanged(characterID int64, removed []int64, added []LevelChoiceRow) []db.RowChange {
-	var changes []db.RowChange
-	for _, rowID := range removed {
-		changes = append(changes, db.DeleteRow("character_level_choices", map[string]any{"id": rowID}))
-	}
-	for _, row := range added {
-		changes = append(changes, db.PutRow("character_level_choices", map[string]any{
-			"id": row.ID, "characterId": characterID, "level": levelColumn(row.Level), "kind": row.Kind,
-			"ref": row.Ref, "pick": row.Pick, "estimated": boolColumn(row.Estimated),
-		}, "id"))
-	}
-	return changes
-}
-
-// levelColumn é o nível como a coluna o guarda: zero, a escolha ainda sem nível, é NULL.
-func levelColumn(level int64) any {
-	if level == 0 {
-		return nil
-	}
-	return level
-}
-
-func characterLevel(characterID, level int64) db.RowChange {
-	return db.PatchRow("characters", map[string]any{"id": characterID}, map[string]any{"level": level})
+	return nil
 }
 
 // recordClassEntered põe a classe `class` na ficha, no 1º nível, e a ficha no nível `level`.
@@ -226,19 +212,14 @@ func (d *Decision) PlaceLevelChoices() error {
 // lastClassRows são as `n` últimas linhas da classe: a de nível mais alto primeiro, a sem nível antes de todas, e
 // no empate a mais nova.
 func lastClassRows(state *CharacterState, class string, n int64) ([]int64, error) {
-	rows, err := state.LevelChoices()
-	if err != nil {
-		return nil, err
-	}
-	characterID := state.ID
 	var levels []LevelChoiceDTO
-	for _, choice := range LevelChoicesFrom(rows) {
+	for _, choice := range state.LevelChoices {
 		if choice.Kind == LevelKindClass && choice.Ref == class {
 			levels = append(levels, choice)
 		}
 	}
 	if int64(len(levels)) < n {
-		return nil, fmt.Errorf("a ficha %d tem %d níveis de %s, e o gesto tira %d", characterID, len(levels), class, n)
+		return nil, fmt.Errorf("a ficha %d tem %d níveis de %s, e o gesto tira %d", state.ID, len(levels), class, n)
 	}
 	unplacedFirst := func(level int64) int64 {
 		if level == 0 {
@@ -254,4 +235,12 @@ func lastClassRows(state *CharacterState, class string, n int64) ([]int64, error
 		ids[i] = levels[i].ID
 	}
 	return ids, nil
+}
+
+// changeLevelChoices tira as escolhas `removed` e põe as `added`.
+func (s *CharacterState) changeLevelChoices(removed []int64, added []LevelChoiceRow) {
+	s.LevelChoices = without(s.LevelChoices, func(c LevelChoiceDTO) bool { return slices.Contains(removed, c.ID) })
+	for _, row := range added {
+		s.LevelChoices = with(s.LevelChoices, LevelChoiceDTO(row), levelChoiceOrder)
+	}
 }

@@ -1,6 +1,7 @@
 [
   {
     "kind": "character-genesis",
+    "recordedAt": "",
     "payload": {
       "rows": [
         {
@@ -9,6 +10,28 @@
             "id": 7
           },
           "row": {
+            "ownerId": 1,
+            "origin": "soldado",
+            "god": null,
+            "tibar": 0,
+            "level": 0,
+            "strength": 2,
+            "dexterity": 1,
+            "constitution": 2,
+            "intelligence": 0,
+            "wisdom": 1,
+            "charisma": 0,
+            "size": "Médio",
+            "displacement": 9,
+            "proficiencies": "[]",
+            "raceAbilityChoices": "[]",
+            "raceAttributeChoices": "{}",
+            "secondaryRaceChoices": "[]",
+            "originChoices": "[]",
+            "classChoices": "{}",
+            "createdAt": "2026-12-01T09:00:00.000Z",
+            "sourceCharacterId": null,
+            "campaignId": null,
             "id": 7,
             "name": "Kael",
             "updatedAt": "2026-12-01T10:00:00.000Z"
@@ -43,9 +66,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-01T10:00:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-01T10:00:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -75,9 +120,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-01T10:05:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-01T10:05:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -111,9 +178,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-01T10:06:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-01T10:06:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -135,9 +224,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-01T10:06:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-01T10:06:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -157,9 +268,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-01T10:07:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-01T10:07:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -194,9 +327,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-01T10:30:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-01T10:30:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -218,9 +373,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-01T10:35:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-01T10:35:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -258,9 +435,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-01T10:40:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-01T10:40:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -307,9 +506,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-01T10:41:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-01T10:41:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -348,9 +569,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-01T10:45:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-01T10:45:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -397,9 +640,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-01T11:00:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-01T11:00:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -457,9 +722,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-01T11:01:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-01T11:01:00.000Z",
+          "wisdom": 1
         }
       ],
       "effect_cast_augments": [
@@ -521,9 +808,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-01T11:02:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-01T11:02:00.000Z",
+          "wisdom": 1
         }
       ],
       "effect_cast_augments": [
@@ -592,9 +901,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-01T11:03:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-01T11:03:00.000Z",
+          "wisdom": 1
         }
       ],
       "effect_cast_augments": [
@@ -653,9 +984,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-01T11:04:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-01T11:04:00.000Z",
+          "wisdom": 1
         }
       ],
       "effect_cast_augments": [
@@ -709,9 +1062,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-01T11:04:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-01T11:04:00.000Z",
+          "wisdom": 1
         }
       ],
       "effect_cast_augments": [
@@ -759,9 +1134,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-01T11:05:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-01T11:05:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -798,9 +1195,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-01T12:00:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-01T12:00:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -841,9 +1260,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-01T12:01:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-01T12:01:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -880,9 +1321,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-01T12:02:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-01T12:02:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -918,9 +1381,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-01T12:03:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-01T12:03:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -961,9 +1446,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-01T12:04:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-01T12:04:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -1018,9 +1525,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-01T12:05:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-01T12:05:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -1059,9 +1588,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-01T12:06:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-01T12:06:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -1116,9 +1667,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-01T12:07:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-01T12:07:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -1159,9 +1732,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-01T12:08:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-01T12:08:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -1195,9 +1790,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-01T12:08:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-01T12:08:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -1250,9 +1867,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-02T10:01:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-02T10:01:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -1298,9 +1937,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-02T10:02:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-02T10:02:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -1348,9 +2009,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-02T10:03:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-02T10:03:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -1396,9 +2079,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-02T10:04:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-02T10:04:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -1448,9 +2153,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-02T10:05:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-02T10:05:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -1504,9 +2231,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-02T10:06:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-02T10:06:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -1567,9 +2316,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-02T10:07:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-02T10:07:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -1622,9 +2393,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-02T10:08:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-02T10:08:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -1685,9 +2478,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-02T10:09:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-02T10:09:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -1746,9 +2561,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-02T10:10:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-02T10:10:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -1824,9 +2661,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-02T10:11:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-02T10:11:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -1902,9 +2761,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-02T10:12:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-02T10:12:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -1985,9 +2866,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-02T10:13:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-02T10:13:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -2073,9 +2976,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-02T10:14:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-02T10:14:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -2106,9 +3031,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-02T10:15:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-02T10:15:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -2124,6 +3071,28 @@
             "id": 9
           },
           "row": {
+            "ownerId": 1,
+            "origin": "soldado",
+            "god": null,
+            "tibar": 0,
+            "level": 0,
+            "strength": 2,
+            "dexterity": 1,
+            "constitution": 2,
+            "intelligence": 0,
+            "wisdom": 1,
+            "charisma": 0,
+            "size": "Médio",
+            "displacement": 9,
+            "proficiencies": "[]",
+            "raceAbilityChoices": "[]",
+            "raceAttributeChoices": "{}",
+            "secondaryRaceChoices": "[]",
+            "originChoices": "[]",
+            "classChoices": "{}",
+            "createdAt": "2026-12-01T09:00:00.000Z",
+            "sourceCharacterId": null,
+            "campaignId": null,
             "id": 9,
             "name": "Lin",
             "updatedAt": "2026-12-03T10:00:00.000Z"
@@ -2132,12 +3101,12 @@
         {
           "table": "character_races",
           "key": {
-            "characterId": 9,
-            "race": "humano"
+            "id": 109
           },
           "row": {
             "characterId": 9,
-            "race": "humano"
+            "race": "humano",
+            "id": 109
           }
         }
       ]
@@ -2146,14 +3115,37 @@
       "character_races": [
         {
           "characterId": 9,
+          "id": 109,
           "race": "humano"
         }
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 9,
+          "intelligence": 0,
+          "level": 0,
           "name": "Lin",
-          "updatedAt": "2026-12-03T10:00:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-03T10:00:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -2169,21 +3161,42 @@
             "id": 10
           },
           "row": {
+            "ownerId": 1,
+            "origin": "soldado",
+            "god": null,
+            "tibar": 0,
+            "level": 0,
+            "strength": 2,
+            "dexterity": 1,
+            "constitution": 2,
+            "intelligence": 0,
+            "wisdom": 1,
+            "charisma": 0,
+            "size": "Médio",
+            "displacement": 9,
+            "proficiencies": "[]",
+            "raceAbilityChoices": "[]",
+            "raceAttributeChoices": "{}",
+            "secondaryRaceChoices": "[]",
+            "originChoices": "[]",
+            "classChoices": "{}",
+            "createdAt": "2026-12-01T09:00:00.000Z",
+            "sourceCharacterId": 9,
+            "campaignId": null,
             "id": 10,
             "name": "Lin",
-            "sourceCharacterId": 9,
             "updatedAt": "2026-12-03T10:01:00.000Z"
           }
         },
         {
           "table": "character_races",
           "key": {
-            "characterId": 10,
-            "race": "humano"
+            "id": 110
           },
           "row": {
             "characterId": 10,
-            "race": "humano"
+            "race": "humano",
+            "id": 110
           }
         }
       ]
@@ -2192,15 +3205,37 @@
       "character_races": [
         {
           "characterId": 10,
+          "id": 110,
           "race": "humano"
         }
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 10,
+          "intelligence": 0,
+          "level": 0,
           "name": "Lin",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
           "sourceCharacterId": 9,
-          "updatedAt": "2026-12-03T10:01:00.000Z"
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-03T10:01:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -2217,6 +3252,7 @@
       "character_races": [
         {
           "characterId": 10,
+          "id": 110,
           "race": "humano"
         }
       ],
@@ -2231,10 +3267,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 10,
+          "intelligence": 0,
+          "level": 0,
           "name": "Lin",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
           "sourceCharacterId": 9,
-          "updatedAt": "2026-12-04T10:00:30.000Z"
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-04T10:00:30.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -2251,6 +3308,7 @@
       "character_races": [
         {
           "characterId": 10,
+          "id": 110,
           "race": "humano"
         }
       ],
@@ -2272,10 +3330,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 10,
+          "intelligence": 0,
+          "level": 0,
           "name": "Lin",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
           "sourceCharacterId": 9,
-          "updatedAt": "2026-12-04T10:01:30.000Z"
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-04T10:01:30.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -2291,6 +3370,7 @@
       "character_races": [
         {
           "characterId": 10,
+          "id": 110,
           "race": "humano"
         }
       ],
@@ -2312,10 +3392,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 10,
+          "intelligence": 0,
+          "level": 0,
           "name": "Lin",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
           "sourceCharacterId": 9,
-          "updatedAt": "2026-12-04T10:02:30.000Z"
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-04T10:02:30.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -2330,6 +3431,7 @@
       "character_races": [
         {
           "characterId": 10,
+          "id": 110,
           "race": "humano"
         }
       ],
@@ -2344,10 +3446,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 10,
+          "intelligence": 0,
+          "level": 0,
           "name": "Lin",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
           "sourceCharacterId": 9,
-          "updatedAt": "2026-12-04T10:03:30.000Z"
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-04T10:03:30.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -2374,6 +3497,7 @@
       "character_races": [
         {
           "characterId": 10,
+          "id": 110,
           "race": "humano"
         }
       ],
@@ -2388,10 +3512,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 10,
+          "intelligence": 0,
+          "level": 0,
           "name": "Lin",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
           "sourceCharacterId": 9,
-          "updatedAt": "2026-12-04T10:04:30.000Z"
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-04T10:04:30.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -2417,6 +3562,7 @@
       "character_races": [
         {
           "characterId": 10,
+          "id": 110,
           "race": "humano"
         }
       ],
@@ -2431,10 +3577,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 10,
+          "intelligence": 0,
+          "level": 0,
           "name": "Lin",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
           "sourceCharacterId": 9,
-          "updatedAt": "2026-12-04T10:05:30.000Z"
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-04T10:05:30.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -2460,6 +3627,7 @@
       "character_races": [
         {
           "characterId": 10,
+          "id": 110,
           "race": "humano"
         }
       ],
@@ -2474,10 +3642,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 10,
+          "intelligence": 0,
+          "level": 0,
           "name": "Lin",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
           "sourceCharacterId": 9,
-          "updatedAt": "2026-12-04T10:06:30.000Z"
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-04T10:06:30.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -2512,6 +3701,7 @@
       "character_races": [
         {
           "characterId": 10,
+          "id": 110,
           "race": "humano"
         }
       ],
@@ -2526,10 +3716,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 10,
+          "intelligence": 0,
+          "level": 0,
           "name": "Lin",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
           "sourceCharacterId": 9,
-          "updatedAt": "2026-12-04T10:07:30.000Z"
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-04T10:07:30.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -2554,6 +3765,7 @@
       "character_races": [
         {
           "characterId": 10,
+          "id": 110,
           "race": "humano"
         }
       ],
@@ -2568,10 +3780,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 10,
+          "intelligence": 0,
+          "level": 0,
           "name": "Lin",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
           "sourceCharacterId": 9,
-          "updatedAt": "2026-12-04T10:08:30.000Z"
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-04T10:08:30.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -2601,6 +3834,7 @@
       "character_races": [
         {
           "characterId": 10,
+          "id": 110,
           "race": "humano"
         }
       ],
@@ -2633,10 +3867,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 10,
+          "intelligence": 0,
+          "level": 0,
           "name": "Lin",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
           "sourceCharacterId": 9,
-          "updatedAt": "2026-12-05T10:00:00.000Z"
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-05T10:00:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -2664,6 +3919,7 @@
       "character_races": [
         {
           "characterId": 10,
+          "id": 110,
           "race": "humano"
         }
       ],
@@ -2688,10 +3944,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 10,
+          "intelligence": 0,
+          "level": 0,
           "name": "Lin",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
           "sourceCharacterId": 9,
-          "updatedAt": "2026-12-05T10:01:00.000Z"
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-05T10:01:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -2720,6 +3997,7 @@
       "character_races": [
         {
           "characterId": 10,
+          "id": 110,
           "race": "humano"
         }
       ],
@@ -2752,10 +4030,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 10,
+          "intelligence": 0,
+          "level": 0,
           "name": "Lin",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
           "sourceCharacterId": 9,
-          "updatedAt": "2026-12-05T10:02:00.000Z"
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-05T10:02:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -2778,6 +4077,7 @@
       "character_races": [
         {
           "characterId": 10,
+          "id": 110,
           "race": "humano"
         }
       ],
@@ -2792,10 +4092,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 10,
+          "intelligence": 0,
+          "level": 0,
           "name": "Lin",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
           "sourceCharacterId": 9,
-          "updatedAt": "2026-12-05T10:03:00.000Z"
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-05T10:03:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -2823,6 +4144,7 @@
       "character_races": [
         {
           "characterId": 10,
+          "id": 110,
           "race": "humano"
         }
       ],
@@ -2847,10 +4169,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 10,
+          "intelligence": 0,
+          "level": 0,
           "name": "Lin",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
           "sourceCharacterId": 9,
-          "updatedAt": "2026-12-05T10:04:00.000Z"
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-05T10:04:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -2873,6 +4216,7 @@
       "character_races": [
         {
           "characterId": 10,
+          "id": 110,
           "race": "humano"
         }
       ],
@@ -2887,10 +4231,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 10,
+          "intelligence": 0,
+          "level": 0,
           "name": "Lin",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
           "sourceCharacterId": 9,
-          "updatedAt": "2026-12-05T10:05:00.000Z"
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-05T10:05:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -2936,6 +4301,7 @@
       "character_races": [
         {
           "characterId": 10,
+          "id": 110,
           "race": "humano"
         }
       ],
@@ -2950,10 +4316,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 10,
+          "intelligence": 0,
+          "level": 0,
           "name": "Lin",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
           "sourceCharacterId": 9,
-          "updatedAt": "2026-12-05T10:06:00.000Z"
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-05T10:06:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -2990,6 +4377,7 @@
       "character_races": [
         {
           "characterId": 10,
+          "id": 110,
           "race": "humano"
         }
       ],
@@ -3004,10 +4392,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 10,
+          "intelligence": 0,
+          "level": 0,
           "name": "Lin",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
           "sourceCharacterId": 9,
-          "updatedAt": "2026-12-05T10:07:00.000Z"
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-05T10:07:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -3056,6 +4465,7 @@
       "character_races": [
         {
           "characterId": 10,
+          "id": 110,
           "race": "humano"
         }
       ],
@@ -3070,11 +4480,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 10,
+          "intelligence": 0,
           "level": 1,
           "name": "Lin",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
           "sourceCharacterId": 9,
-          "updatedAt": "2026-12-06T10:00:00.000Z"
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-06T10:00:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -3134,6 +4564,7 @@
       "character_races": [
         {
           "characterId": 10,
+          "id": 110,
           "race": "humano"
         }
       ],
@@ -3148,11 +4579,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 10,
+          "intelligence": 0,
           "level": 2,
           "name": "Lin",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
           "sourceCharacterId": 9,
-          "updatedAt": "2026-12-06T10:01:00.000Z"
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-06T10:01:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -3230,6 +4681,7 @@
       "character_races": [
         {
           "characterId": 10,
+          "id": 110,
           "race": "humano"
         }
       ],
@@ -3244,11 +4696,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 10,
+          "intelligence": 0,
           "level": 2,
           "name": "Lin",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
           "sourceCharacterId": 9,
-          "updatedAt": "2026-12-06T10:02:00.000Z"
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-06T10:02:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -3325,6 +4797,7 @@
       "character_races": [
         {
           "characterId": 10,
+          "id": 110,
           "race": "humano"
         }
       ],
@@ -3339,11 +4812,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 10,
+          "intelligence": 0,
           "level": 2,
           "name": "Lin",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
           "sourceCharacterId": 9,
-          "updatedAt": "2026-12-06T10:03:00.000Z"
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-06T10:03:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -3424,6 +4917,7 @@
       "character_races": [
         {
           "characterId": 10,
+          "id": 110,
           "race": "humano"
         }
       ],
@@ -3438,11 +4932,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 10,
+          "intelligence": 0,
           "level": 2,
           "name": "Lin",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
           "sourceCharacterId": 9,
-          "updatedAt": "2026-12-06T10:04:00.000Z"
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-06T10:04:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -3498,6 +5012,7 @@
       "character_races": [
         {
           "characterId": 10,
+          "id": 110,
           "race": "humano"
         }
       ],
@@ -3512,11 +5027,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 10,
+          "intelligence": 0,
           "level": 1,
           "name": "Lin",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
           "sourceCharacterId": 9,
-          "updatedAt": "2026-12-06T10:05:00.000Z"
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-06T10:05:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -3561,6 +5096,7 @@
       "character_races": [
         {
           "characterId": 10,
+          "id": 110,
           "race": "humano"
         }
       ],
@@ -3575,11 +5111,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 10,
+          "intelligence": 0,
           "level": 0,
           "name": "Lin",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
           "sourceCharacterId": 9,
-          "updatedAt": "2026-12-06T10:06:00.000Z"
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-06T10:06:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -3613,6 +5169,7 @@
       "character_races": [
         {
           "characterId": 10,
+          "id": 110,
           "race": "humano"
         }
       ],
@@ -3627,11 +5184,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 10,
+          "intelligence": 0,
           "level": 0,
           "name": "Lin",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
           "sourceCharacterId": 9,
-          "updatedAt": "2026-12-06T10:07:00.000Z"
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-06T10:07:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -3668,6 +5245,7 @@
       "character_races": [
         {
           "characterId": 10,
+          "id": 110,
           "race": "humano"
         }
       ],
@@ -3682,15 +5260,29 @@
       ],
       "characters": [
         {
+          "campaignId": null,
           "charisma": -1,
+          "classChoices": "{}",
           "constitution": 1,
+          "createdAt": "2026-12-01T09:00:00.000Z",
           "dexterity": 2,
+          "displacement": 9,
+          "god": null,
           "id": 10,
           "intelligence": 0,
           "level": 0,
           "name": "Lin",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
           "sourceCharacterId": 9,
           "strength": 3,
+          "tibar": 0,
           "updatedAt": "2026-12-07T10:00:00.000Z",
           "wisdom": 1
         }
@@ -3724,6 +5316,7 @@
       "character_races": [
         {
           "characterId": 10,
+          "id": 110,
           "race": "humano"
         }
       ],
@@ -3738,13 +5331,26 @@
       ],
       "characters": [
         {
+          "campaignId": null,
           "charisma": -1,
+          "classChoices": "{}",
           "constitution": 1,
+          "createdAt": "2026-12-01T09:00:00.000Z",
           "dexterity": 2,
+          "displacement": 9,
+          "god": null,
           "id": 10,
           "intelligence": 0,
           "level": 0,
           "name": "Lin",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
           "sourceCharacterId": 9,
           "strength": 3,
           "tibar": 125.5,
@@ -3784,6 +5390,7 @@
       "character_races": [
         {
           "characterId": 10,
+          "id": 110,
           "race": "humano"
         }
       ],
@@ -3798,14 +5405,26 @@
       ],
       "characters": [
         {
+          "campaignId": null,
           "charisma": -1,
+          "classChoices": "{}",
           "constitution": 1,
+          "createdAt": "2026-12-01T09:00:00.000Z",
           "dexterity": 2,
+          "displacement": 9,
+          "god": null,
           "id": 10,
           "intelligence": 0,
           "level": 0,
           "name": "Lin",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
           "proficiencies": "[\"escudos\",\"armaduras-pesadas\"]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
           "sourceCharacterId": 9,
           "strength": 3,
           "tibar": 125.5,
@@ -3843,6 +5462,7 @@
       "character_races": [
         {
           "characterId": 10,
+          "id": 110,
           "race": "humano"
         }
       ],
@@ -3857,16 +5477,26 @@
       ],
       "characters": [
         {
+          "campaignId": null,
           "charisma": -1,
+          "classChoices": "{}",
           "constitution": 1,
+          "createdAt": "2026-12-01T09:00:00.000Z",
           "dexterity": 2,
+          "displacement": 9,
           "god": "khalmyr",
           "id": 10,
           "intelligence": 0,
           "level": 0,
           "name": "Lin",
+          "origin": "soldado",
           "originChoices": "[\"a\"]",
+          "ownerId": 1,
           "proficiencies": "[\"escudos\",\"armaduras-pesadas\"]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
           "sourceCharacterId": 9,
           "strength": 3,
           "tibar": 125.5,
@@ -3903,6 +5533,7 @@
       "character_races": [
         {
           "characterId": 10,
+          "id": 110,
           "race": "humano"
         }
       ],
@@ -3917,17 +5548,26 @@
       ],
       "characters": [
         {
+          "campaignId": null,
           "charisma": -1,
           "classChoices": "{}",
           "constitution": 1,
+          "createdAt": "2026-12-01T09:00:00.000Z",
           "dexterity": 2,
+          "displacement": 9,
           "god": "khalmyr",
           "id": 10,
           "intelligence": 0,
           "level": 0,
           "name": "Lin",
+          "origin": "soldado",
           "originChoices": "[\"a\"]",
+          "ownerId": 1,
           "proficiencies": "[\"escudos\",\"armaduras-pesadas\"]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
           "sourceCharacterId": 9,
           "strength": 3,
           "tibar": 125.5,
@@ -3959,6 +5599,28 @@
             "id": 7
           },
           "row": {
+            "ownerId": 1,
+            "origin": "soldado",
+            "god": null,
+            "tibar": 0,
+            "level": 0,
+            "strength": 2,
+            "dexterity": 1,
+            "constitution": 2,
+            "intelligence": 0,
+            "wisdom": 1,
+            "charisma": 0,
+            "size": "Médio",
+            "displacement": 9,
+            "proficiencies": "[]",
+            "raceAbilityChoices": "[]",
+            "raceAttributeChoices": "{}",
+            "secondaryRaceChoices": "[]",
+            "originChoices": "[]",
+            "classChoices": "{}",
+            "createdAt": "2026-12-01T09:00:00.000Z",
+            "sourceCharacterId": null,
+            "campaignId": null,
             "id": 7,
             "name": "Kael",
             "updatedAt": "2026-12-16T11:59:00.000Z"
@@ -3975,9 +5637,31 @@
       ],
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
-          "updatedAt": "2026-12-16T11:59:00.000Z"
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 0,
+          "updatedAt": "2026-12-16T11:59:00.000Z",
+          "wisdom": 1
         }
       ]
     }
@@ -3993,9 +5677,30 @@
             "id": 7
           },
           "row": {
+            "ownerId": 1,
+            "origin": "soldado",
+            "god": null,
+            "tibar": 40,
+            "level": 0,
+            "strength": 2,
+            "dexterity": 1,
+            "constitution": 2,
+            "intelligence": 0,
+            "wisdom": 1,
+            "charisma": 0,
+            "size": "Médio",
+            "displacement": 9,
+            "proficiencies": "[]",
+            "raceAbilityChoices": "[]",
+            "raceAttributeChoices": "{}",
+            "secondaryRaceChoices": "[]",
+            "originChoices": "[]",
+            "classChoices": "{}",
+            "createdAt": "2026-12-01T09:00:00.000Z",
+            "sourceCharacterId": null,
+            "campaignId": null,
             "id": 7,
             "name": "Kael",
-            "tibar": 40,
             "updatedAt": "2026-12-17T11:59:00.000Z"
           }
         }
@@ -4004,10 +5709,31 @@
     "after": {
       "characters": [
         {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
           "id": 7,
+          "intelligence": 0,
+          "level": 0,
           "name": "Kael",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
           "tibar": 40,
-          "updatedAt": "2026-12-17T11:59:00.000Z"
+          "updatedAt": "2026-12-17T11:59:00.000Z",
+          "wisdom": 1
         }
       ]
     }

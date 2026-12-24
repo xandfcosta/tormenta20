@@ -4,13 +4,9 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-
-	"t20engine/infra/db/dbvalue"
-	"t20engine/infra/db/sqlcgen"
 )
 
-// OS GESTOS DOS EFEITOS ATIVOS decidem aqui o fato, lendo a ficha pela transação do gesto, e a mudança de linha
-// dele é a única escrita das tabelas dos efeitos.
+// OS GESTOS DOS EFEITOS ATIVOS decidem aqui o fato, sobre a ficha da decisão, sem gravar.
 
 // EffectLine é o efeito que um gesto põe na ficha: de onde vem, o verbete, a duração e os modificadores na grafia
 // da coluna.
@@ -34,7 +30,7 @@ func (d *Decision) ApplyEffect(line EffectLine) error {
 		return err
 	}
 	if applied.Effect.ID == 0 {
-		applied.Effect.ID, applied.Effect.CreatedAt = d.newID(), dbvalue.NowISO()
+		applied.Effect.ID, applied.Effect.CreatedAt = d.newID(), d.at
 	}
 	return d.add(applied)
 }
@@ -42,18 +38,14 @@ func (d *Decision) ApplyEffect(line EffectLine) error {
 // appliedEffect é o fato de pôr o efeito na ficha refeita: o que já está com o mesmo verbete e a mesma duração
 // se reescreve, guardando o id e a hora dele, ou recusa quando `rewrite` é falso.
 func appliedEffect(state *CharacterState, line EffectLine, rewrite bool) (EffectApplied, error) {
-	effects, err := state.ActiveEffects()
-	if err != nil {
-		return EffectApplied{}, err
-	}
 	row := EffectRow{Source: line.Source, CatalogID: line.CatalogID, Scope: line.Scope, Modifiers: line.Modifiers}
-	if at := slices.IndexFunc(effects, func(e sqlcgen.ListActiveEffectsByCharacterRow) bool {
-		return e.Catalogid == line.CatalogID && e.Scope == line.Scope
+	if at := slices.IndexFunc(state.Effects, func(e ActiveEffect) bool {
+		return e.CatalogID == line.CatalogID && e.Scope == line.Scope
 	}); at >= 0 {
 		if !rewrite {
 			return EffectApplied{}, ErrEffectAlreadyOpen
 		}
-		row.ID, row.CreatedAt = effects[at].ID, effects[at].Createdat
+		row.ID, row.CreatedAt = state.Effects[at].ID, state.Effects[at].CreatedAt
 	}
 	return EffectApplied{Effect: row}, nil
 }
@@ -63,11 +55,7 @@ func appliedEffect(state *CharacterState, line EffectLine, rewrite bool) (Effect
 //
 //	err := d.SetEffectCharges(41, 2)
 func (d *Decision) SetEffectCharges(effectID, remaining int64) error {
-	effects, err := d.sheet.ActiveEffects()
-	if err != nil {
-		return err
-	}
-	if !slices.ContainsFunc(effects, func(e sqlcgen.ListActiveEffectsByCharacterRow) bool { return e.ID == effectID }) {
+	if !slices.ContainsFunc(d.sheet.Effects, func(e ActiveEffect) bool { return e.ID == effectID }) {
 		return fmt.Errorf("o efeito %d não está na ficha %d, e as cargas dele não se gravam por ela", effectID, d.sheet.ID)
 	}
 	return d.add(EffectChargesSet{EffectID: effectID, Remaining: remaining})
@@ -75,25 +63,17 @@ func (d *Decision) SetEffectCharges(effectID, remaining int64) error {
 
 // EndEffectsOf decide o fim dos efeitos dos verbetes, em qualquer duração, num fato só.
 func (d *Decision) EndEffectsOf(catalogIDs ...string) error {
-	ids, err := effectIDsWhere(d.sheet, func(e sqlcgen.ListActiveEffectsByCharacterRow) bool {
-		return slices.Contains(catalogIDs, e.Catalogid)
-	})
-	if err != nil {
-		return err
-	}
-	return d.endEffects(ids)
+	return d.endEffects(d.sheet.effectIDsWhere(func(e ActiveEffect) bool {
+		return slices.Contains(catalogIDs, e.CatalogID)
+	}))
 }
 
 // EndEffects tira da ficha os efeitos `ids`, e recusa o que ela não tem: o id vem do endereço, que se escreve à
 // mão, e o efeito de outra ficha não sai por esta. O efeito já encerrado também é recusado, pela mesma frase —
 // daqui não se distingue um do outro sem ler a tabela, e ler a tabela é o que a decisão não faz.
 func (d *Decision) EndEffects(ids ...int64) error {
-	effects, err := d.sheet.ActiveEffects()
-	if err != nil {
-		return err
-	}
 	for _, id := range ids {
-		if !slices.ContainsFunc(effects, func(e sqlcgen.ListActiveEffectsByCharacterRow) bool { return e.ID == id }) {
+		if !slices.ContainsFunc(d.sheet.Effects, func(e ActiveEffect) bool { return e.ID == id }) {
 			return fmt.Errorf("o efeito %d não é desta ficha", id)
 		}
 	}
@@ -105,11 +85,7 @@ func (d *Decision) endEffects(ids []int64) error {
 	if len(ids) == 0 {
 		return nil
 	}
-	facts, err := endingFacts(d.sheet, ids, EffectsEnded{IDs: ids})
-	if err != nil {
-		return err
-	}
-	return d.add(facts...)
+	return d.add(endingFacts(d.sheet, ids, EffectsEnded{IDs: ids})...)
 }
 
 // ExpireEffects decide o fim dos efeitos cuja duração acabou — a vez, a cena, o dia — num fato só, com a
@@ -117,42 +93,30 @@ func (d *Decision) endEffects(ids []int64) error {
 //
 //	err := decision.ExpireEffects("scene", "day") // o descanso
 func (d *Decision) ExpireEffects(scopes ...string) error {
-	ids, err := effectIDsWhere(d.sheet, func(e sqlcgen.ListActiveEffectsByCharacterRow) bool {
-		return slices.Contains(scopes, e.Scope)
-	})
-	if err != nil || len(ids) == 0 {
-		return err
+	ids := d.sheet.effectIDsWhere(func(e ActiveEffect) bool { return slices.Contains(scopes, e.Scope) })
+	if len(ids) == 0 {
+		return nil
 	}
-	facts, err := endingFacts(d.sheet, ids, EffectsExpired{Scopes: scopes, IDs: ids})
-	if err != nil {
-		return err
-	}
-	return d.add(facts...)
+	return d.add(endingFacts(d.sheet, ids, EffectsExpired{Scopes: scopes, IDs: ids})...)
 }
 
-func effectIDsWhere(state *CharacterState, keep func(sqlcgen.ListActiveEffectsByCharacterRow) bool) ([]int64, error) {
-	effects, err := state.ActiveEffects()
-	if err != nil {
-		return nil, err
-	}
+// effectIDsWhere são os ids dos efeitos em curso que `keep` aponta.
+func (s *CharacterState) effectIDsWhere(keep func(ActiveEffect) bool) []int64 {
 	var ids []int64
-	for _, e := range effects {
+	for _, e := range s.Effects {
 		if keep(e) {
 			ids = append(ids, e.ID)
 		}
 	}
-	return ids, nil
+	return ids
 }
 
 // endingFacts são os fatos de tirar os efeitos `ids`: o fim deles e, se um deles mantinha a montaria chamada, a
 // descida dela antes.
-func endingFacts(state *CharacterState, ids []int64, gone characterFact) ([]characterFact, error) {
-	riding, err := state.Riding()
-	if err != nil {
-		return nil, err
+func endingFacts(state *CharacterState, ids []int64, gone characterFact) []characterFact {
+	riding := state.Riding
+	if riding != nil && riding.PresenceEffectID != nil && slices.Contains(ids, *riding.PresenceEffectID) {
+		return []characterFact{Dismounted{}, gone}
 	}
-	if len(riding) > 0 && riding[0].Presenceeffectid.Valid && slices.Contains(ids, riding[0].Presenceeffectid.Int64) {
-		return []characterFact{Dismounted{}, gone}, nil
-	}
-	return []characterFact{gone}, nil
+	return []characterFact{gone}
 }
