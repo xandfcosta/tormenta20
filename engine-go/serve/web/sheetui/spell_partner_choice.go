@@ -82,11 +82,28 @@ func spellPartnersReset() string {
 // spellPartners são as escolhas da folha, na ordem dos campos.
 func (s Signals) spellPartners() []sheet.PartnerPick {
 	return []sheet.PartnerPick{
-		{Type: s.SpellPartner, SecondType: s.SpellSecond, WithAlly: s.SpellAlly != ""},
-		{Type: s.SpellPartner2, SecondType: s.SpellSecond2, WithAlly: s.SpellAlly2 != ""},
-		{Type: s.SpellPartner3, SecondType: s.SpellSecond3, WithAlly: s.SpellAlly3 != ""},
-		{Type: s.SpellPartner4, SecondType: s.SpellSecond4, WithAlly: s.SpellAlly4 != ""},
+		partnerPickOf(s.SpellPartner, s.SpellSecond, s.SpellAlly),
+		partnerPickOf(s.SpellPartner2, s.SpellSecond2, s.SpellAlly2),
+		partnerPickOf(s.SpellPartner3, s.SpellSecond3, s.SpellAlly3),
+		partnerPickOf(s.SpellPartner4, s.SpellSecond4, s.SpellAlly4),
 	}
+}
+
+// raiseMark separa, no valor da opção, a chave do parceiro a melhorar do tipo que muda. Só o seletor junta os dois,
+// porque um `<select>` tem um valor só: a regra recebe cada um no seu campo.
+const raiseMark = "|"
+
+func raiseOptionValue(raise engine.PartnerRaise) string { return raise.Key + raiseMark + raise.Type.ID }
+
+// partnerPickOf lê a escolha de um campo da folha.
+//
+//	partnerPickOf("class.druida.companheiro-animal:guardiao|guardiao", "", "") // {Type: "guardiao", Raises: "class.druida…"}
+func partnerPickOf(option, second, ally string) sheet.PartnerPick {
+	pick := sheet.PartnerPick{Type: option, SecondType: second, WithAlly: ally != ""}
+	if key, kind, raises := strings.Cut(option, raiseMark); raises {
+		pick.Raises, pick.Type = key, kind
+	}
+	return pick
 }
 
 // spellPartnerChoiceOf é a escolha da magia, ou nil na que não traz parceiro.
@@ -184,7 +201,7 @@ func partnerRaiseOptions(spell book.Spell, dto sheet.CharacterDTO) []filterOptio
 		if raise.Gains {
 			label = "Ganha " + strings.ToLower(raise.Type.Name) + " " + raise.Tier + ": " + raise.Partner
 		}
-		options = append(options, filterOption{Value: sheet.RaisePick(raise), Label: label})
+		options = append(options, filterOption{Value: raiseOptionValue(raise), Label: label})
 	}
 	return options
 }
