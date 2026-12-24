@@ -192,7 +192,7 @@ func TestTheMasterOfTheCopyReachesThePlayerSheet(t *testing.T) {
 	ctx := context.Background()
 	hitPoints := func() int64 {
 		t.Helper()
-		_, dto, err := sheet.Rebuilt(ctx, s.fixtureWrites(), s.catalogs, sheetID)
+		dto, err := character.LoadRebuiltSheet(ctx, s.fixtureWrites(), s.catalogs, sheetID)
 		if err != nil {
 			t.Fatalf("refazer a ficha %d: %v", sheetID, err)
 		}

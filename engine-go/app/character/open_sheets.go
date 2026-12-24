@@ -45,7 +45,7 @@ func (o *OpenSheets) Decision(ctx context.Context, characterID int64) (*sheet.De
 	if decision, found := o.opened[characterID]; found {
 		return decision, nil
 	}
-	decision, _, err := sheet.DecideOnSheet(ctx, o.gestureTx.Queries(ctx), o.catalogs, characterID)
+	decision, _, err := DecideOnSheet(ctx, o.gestureTx.Queries(ctx), o.catalogs, characterID)
 	if err != nil {
 		return nil, fmt.Errorf("abrir a ficha %d: %w", characterID, err)
 	}
@@ -103,7 +103,7 @@ func (o *OpenSheets) Record(ctx context.Context) error {
 func (o *OpenSheets) recordOne(ctx context.Context, characterID int64) (bool, error) {
 	q := o.gestureTx.Queries(ctx)
 	if decision := o.opened[characterID]; decision != nil && decision.Changes() {
-		return true, sheet.RecordDecision(ctx, q, decision)
+		return true, RecordDecision(ctx, q, decision)
 	}
 	if !o.touched[characterID] {
 		return false, nil

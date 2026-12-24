@@ -5,8 +5,8 @@ import (
 	"net/http"
 
 	"t20engine/app"
+	"t20engine/domain/refusal"
 	"t20engine/infra/httpio"
-	"t20engine/infra/wire"
 )
 
 // handleUpdateConditions troca a lista inteira das condições da ficha. Quem confere quem pede, decide o que pode
@@ -23,7 +23,7 @@ func (s *Server) handleUpdateConditions(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if body.ActiveConditions == nil {
-		httpio.WriteValidationError(w, wire.FieldErrorMap{"activeConditions": {"activeConditions must be an array"}})
+		httpio.WriteValidationError(w, refusal.ByField{"activeConditions": {"activeConditions must be an array"}})
 		return
 	}
 	err := s.characterCommands().ReplaceConditions(r.Context(), callerOf(currentUser(r)), characterID, body.ActiveConditions)

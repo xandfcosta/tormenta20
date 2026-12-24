@@ -5,8 +5,8 @@ import (
 	"database/sql"
 	"testing"
 
+	"t20engine/app/character"
 	"t20engine/domain/engine"
-	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 )
@@ -97,7 +97,7 @@ func lutaOf(t *testing.T, s *Server, characterID int64) int {
 	if err != nil {
 		t.Fatalf("ler a linha da ficha %d: %v", characterID, err)
 	}
-	computed, err := sheet.LoadAndCompute(ctx, s.fixtureWrites(), s.catalogs, row)
+	computed, err := character.LoadAndCompute(ctx, s.fixtureWrites(), s.catalogs, row)
 	if err != nil {
 		t.Fatalf("computar a ficha %d: %v", characterID, err)
 	}

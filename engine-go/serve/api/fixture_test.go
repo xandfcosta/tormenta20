@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"t20engine/app/character"
 	"t20engine/app/session"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
@@ -175,14 +176,14 @@ func choicesWritten(s *Server, id int64, write sheet.ChoiceWrite) func(context.C
 func sheetDecided(s *Server, id int64, decide func(*sheet.Decision, *sheet.CharacterDTO) error) func(context.Context) error {
 	return func(ctx context.Context) error {
 		q := s.gestureTx.Queries(ctx)
-		decision, dto, err := sheet.DecideOnSheet(ctx, q, s.catalogs, id)
+		decision, dto, err := character.DecideOnSheet(ctx, q, s.catalogs, id)
 		if err != nil {
 			return err
 		}
 		if err := decide(decision, &dto); err != nil {
 			return err
 		}
-		return sheet.RecordDecision(ctx, q, decision)
+		return character.RecordDecision(ctx, q, decision)
 	}
 }
 
@@ -240,7 +241,7 @@ func seedClasse(t *testing.T, s *Server, characterID int64, name string, level i
 func recordGenesisOf(t *testing.T, s *Server, characterID int64) {
 	t.Helper()
 	err := s.gestureTx.Do(context.Background(), "gravar a gênese", func(ctx context.Context) error {
-		return sheet.RecordGenesis(ctx, s.gestureTx.Queries(ctx), characterID)
+		return character.RecordGenesis(ctx, s.gestureTx.Queries(ctx), characterID)
 	})
 	if err != nil {
 		t.Fatalf("gravar a gênese da ficha %d: %v", characterID, err)

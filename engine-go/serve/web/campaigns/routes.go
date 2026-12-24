@@ -13,7 +13,7 @@ import (
 	"t20engine/app"
 	"t20engine/app/campaign"
 	rules "t20engine/domain/campaign"
-	"t20engine/infra/wire"
+	"t20engine/domain/refusal"
 
 	"t20engine/serve/web/routes"
 	"t20engine/serve/web/ui"
@@ -132,7 +132,7 @@ func (s Scene) handleNewPost(w http.ResponseWriter, r *http.Request) {
 	v := newView{
 		Name:        r.PostFormValue("name"),
 		Description: r.PostFormValue("description"),
-		Errors:      wire.FieldErrorMap{},
+		Errors:      refusal.ByField{},
 	}
 	// A MESMA regra da rota JSON, e não uma cópia dela — ver `campaign/rules.go`.
 	name, descriptionText, errs := rules.ValidateText(v.Name, &v.Description)
@@ -247,26 +247,26 @@ func (s Scene) handleJoinPost(w http.ResponseWriter, r *http.Request) {
 // Quem CLASSIFICA continua sendo quem conhece o banco; quem escolhe a FRASE
 // continua sendo a tela. O que mudou é que a classificação não precisa mais de
 // um tipo para viajar.
-func joinRefusalPhrase(err error) (wire.FieldErrorMap, string) {
+func joinRefusalPhrase(err error) (refusal.ByField, string) {
 	switch {
 	case errors.Is(err, campaign.ErrNoSuchCampaign):
-		return wire.FieldErrorMap{"campaignId": {"Não existe campanha com esse número."}}, ""
+		return refusal.ByField{"campaignId": {"Não existe campanha com esse número."}}, ""
 	case errors.Is(err, campaign.ErrNeedsInvite):
-		return wire.FieldErrorMap{}, "Esta mesa é fechada. Peça um link de convite ao mestre."
+		return refusal.ByField{}, "Esta mesa é fechada. Peça um link de convite ao mestre."
 	case errors.Is(err, campaign.ErrNotYourHero):
-		return wire.FieldErrorMap{"characterId": {"Escolha um herói seu."}}, ""
+		return refusal.ByField{"characterId": {"Escolha um herói seu."}}, ""
 	case errors.Is(err, campaign.ErrAlreadyHasHero):
-		return wire.FieldErrorMap{"characterId": {"Você já tem um herói nesta mesa."}}, ""
+		return refusal.ByField{"characterId": {"Você já tem um herói nesta mesa."}}, ""
 	case errors.Is(err, campaign.ErrHeroAlreadyThere):
-		return wire.FieldErrorMap{"characterId": {"Esse herói já está nesta mesa."}}, ""
+		return refusal.ByField{"characterId": {"Esse herói já está nesta mesa."}}, ""
 	default:
-		return wire.FieldErrorMap{}, ui.NoticeInternal
+		return refusal.ByField{}, ui.NoticeInternal
 	}
 }
 
 func (s Scene) writeJoinPage(w http.ResponseWriter, r *http.Request, status int, v joinView) {
 	if v.Errors == nil {
-		v.Errors = wire.FieldErrorMap{}
+		v.Errors = refusal.ByField{}
 	}
 	s.deps.WritePage(w, r, status, ui.Page{
 		Title:        "Entrar numa mesa",

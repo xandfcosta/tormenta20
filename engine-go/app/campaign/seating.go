@@ -5,9 +5,9 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"t20engine/domain/sheet"
 
 	"t20engine/app"
+	"t20engine/app/character"
 	"t20engine/infra/db"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/events"
@@ -83,7 +83,7 @@ func (cmds Commands) Seat(
 			} else if err != nil {
 				return err
 			}
-			if err := sheet.RecordCopy(ctx, q, copyID); err != nil {
+			if err := character.RecordCopy(ctx, q, copyID); err != nil {
 				return err
 			}
 			memberID, err := db.CampaignRows.NextID(ctx, conn, "campaign_members")

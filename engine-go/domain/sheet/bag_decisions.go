@@ -29,7 +29,7 @@ func (e StackPastCeiling) Error() string {
 // ChangeMoney recebe, gasta ou corrige o dinheiro da ficha (`BalanceAfterMoneyGesture`). A conta parte do que
 // está gravado, e não de um saldo que quem chama mande. O saldo que não muda não ganha fato.
 func (d *Decision) ChangeMoney(mode string, value float64) error {
-	row, err := d.sheet.character()
+	row, err := d.sheet.Character()
 	if err != nil {
 		return err
 	}

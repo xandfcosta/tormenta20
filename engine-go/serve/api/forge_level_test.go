@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"t20engine/app/character"
 	"t20engine/domain/sheet"
 )
 
@@ -40,7 +41,7 @@ func forgedSheet(t *testing.T, f sceneFixture, id int64) sheet.CharacterDTO {
 	if err != nil {
 		t.Fatalf("ler a ficha %d: %v", id, err)
 	}
-	dto, err := sheet.Load(ctx, f.s.fixtureWrites(), f.s.catalogs, row)
+	dto, err := character.LoadSheet(ctx, f.s.fixtureWrites(), f.s.catalogs, row)
 	if err != nil {
 		t.Fatalf("carregar a ficha %d: %v", id, err)
 	}

@@ -11,12 +11,12 @@ import (
 	"time"
 
 	"t20engine/app"
+	"t20engine/app/character"
 	"t20engine/domain/board"
-	"t20engine/infra/wire"
+	"t20engine/domain/refusal"
 	"t20engine/serve/web/routes"
 	"t20engine/serve/web/ui"
 
-	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -86,7 +86,7 @@ type oneView struct {
 	// em `ds.InviteLink`.
 	InviteLink string
 	// Errors e Aviso servem à aba de configuração, que é a única com formulário.
-	Errors wire.FieldErrorMap
+	Errors refusal.ByField
 	Notice string
 }
 
@@ -206,7 +206,7 @@ func (s Scene) LoadOne(ctx context.Context, euID int64, admin bool, id int64, ab
 		IsGM:         role == "gm",
 		CreatedAt:    shortDate(c.Createdat),
 		IgnoredRules: s.reads.IgnoredRules(ctx, c.ID),
-		Errors:       wire.FieldErrorMap{},
+		Errors:       refusal.ByField{},
 	}
 	// O nome do DONO só aparece para o admin que MESTRA uma campanha que não é
 	// dele — o que entra sem assento para consertar. Sentado como jogador, ele
@@ -325,7 +325,7 @@ func (s Scene) classesOf(ctx context.Context, members []sqlcgen.ListMembersRow) 
 	for _, m := range members {
 		ids = append(ids, m.Characterid)
 	}
-	classes, err := sheet.ClassesOfMany(ctx, s.deps.GestureTx().Queries(ctx), ids)
+	classes, err := character.ClassesOfMany(ctx, s.deps.GestureTx().Queries(ctx), ids)
 	if err != nil {
 		return nil, err
 	}

@@ -2,13 +2,10 @@ package sheet
 
 import (
 	"cmp"
-	"context"
 	"fmt"
 	"slices"
 
-	"t20engine/domain/engine"
 	"t20engine/infra/db"
-	"t20engine/infra/db/sqlcgen"
 )
 
 // OS FATOS DAS ESCOLHAS DE NÍVEL: um por gesto, com o nome do jogo — a classe que entra, sobe ou desce e sai, o
@@ -189,18 +186,6 @@ func (d *Decision) recordClassLevelSet(class string, from, to, level int64) erro
 // recordLevelLowered tira o último nível planejado pelo `LastLevelOf`.
 func (d *Decision) recordLevelLowered(loss LastLevelLoss) error {
 	return d.add(LevelLowered{RemovedIDs: loss.RemoveIDs, Level: loss.Level - 1})
-}
-
-// PlaceLevelChoices acerta as escolhas, dentro da transação de quem chama. Ver `Decision.PlaceLevelChoices`.
-func PlaceLevelChoices(ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, row sqlcgen.Character) error {
-	decision, _, err := DecideOnSheet(ctx, q, cat, row.ID)
-	if err != nil {
-		return err
-	}
-	if err := decision.PlaceLevelChoices(); err != nil {
-		return err
-	}
-	return RecordDecision(ctx, q, decision)
 }
 
 // PlaceLevelChoices acerta as escolhas com o `PlanLevelRows`: cria as automáticas que faltam, apaga as que

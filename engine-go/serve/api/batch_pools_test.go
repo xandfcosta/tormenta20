@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"t20engine/app/character"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
 )
@@ -14,8 +15,8 @@ import (
 //
 // # Por que este guarda é obrigatório
 //
-// O `sheet.PoolsForCharacters` monta um agregado PARCIAL — a linha, as raças, as
-// classes e os itens — e o `sheet.Load` monta o agregado inteiro. São dois
+// O `character.PoolsForCharacters` monta um agregado PARCIAL — a linha, as raças, as
+// classes e os itens — e o `character.LoadSheet` monta o agregado inteiro. São dois
 // caminhos até o mesmo número, e dois caminhos é a família de defeito que a
 // ALE-355 existe para apagar: o `hpMax` gravado e o derivado discordavam havia
 // meses num bardo, sem nada acusar.
@@ -43,14 +44,14 @@ func TestTheBatchPoolsMatchTheOneByOnePools(t *testing.T) {
 	for i, c := range sheets {
 		ids[i] = c.ID
 	}
-	inBatch, err := sheet.PoolsForCharacters(ctx, s.fixtureWrites(), s.catalogs, ids)
+	inBatch, err := character.PoolsForCharacters(ctx, s.fixtureWrites(), s.catalogs, ids)
 	if err != nil {
 		t.Fatalf("poços em lote: %v", err)
 	}
 
 	compared := 0
 	for _, c := range sheets {
-		dto, err := sheet.Load(ctx, s.fixtureWrites(), s.catalogs, c)
+		dto, err := character.LoadSheet(ctx, s.fixtureWrites(), s.catalogs, c)
 		if err != nil {
 			t.Fatalf("carregar %q: %v", c.Name, err)
 		}

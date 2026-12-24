@@ -17,12 +17,12 @@ import (
 // NENHUMA ROTA GRAVA FATO DA FICHA FORA DE UM GESTO.
 //
 // O fato da ficha só se grava dentro do gesto (`journal.GestureTx.Do`), porque a gênese lê a ficha inteira
-// pela transação dele; fora, o `domain/sheet` recusa. A recusa é em tempo de execução, e a suíte só a alcança pelos caminhos
+// pela transação dele; fora, o `app/character` recusa. A recusa é em tempo de execução, e a suíte só a alcança pelos caminhos
 // que algum teste exercita: uma rota sem gesto que leve o PV a zero viraria 500 na mesa, com a suíte verde.
 //
 // Por isso este guarda lê o GRAFO DE CHAMADAS do servidor (VTA, sobre o CHA), e não o texto: o gesto é aberto
 // por quem chama, às vezes três funções acima, e o corpo chega ao abridor como valor de função, que nenhum
-// `grep` segue. Ele procura, do `recordCharacterFacts` para trás, as portas — o `main` e todo método que recebe
+// `grep` segue. Ele procura, do `character.RecordDecision` para trás, as portas — o `main` e todo método que recebe
 // um `http.ResponseWriter` — que chegam lá sem atravessar o abridor do gesto. Toda família nova de fato da ficha
 // grava por aquela função, e entra aqui sem ninguém lembrar dela.
 //
@@ -33,7 +33,7 @@ import (
 // produção. Quem decide é a leitura do caminho, que a falha imprime.
 func TestNoRouteRecordsASheetFactOutsideAGesture(t *testing.T) {
 	const (
-		recorder = "t20engine/domain/sheet.recordCharacterFacts"
+		recorder = "t20engine/app/character.RecordDecision"
 		opener   = "t20engine/infra/journal.inGesture"
 	)
 	root, err := filepath.Abs("..")

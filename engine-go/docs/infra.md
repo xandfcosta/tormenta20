@@ -357,7 +357,7 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   projeção dele; ele não se tira das linhas que o gesto gravou (o porquê está
   no APRENDIZADOS.md). A gênese é a ficha inteira, linha a linha, lida das
   tabelas pela transação do gesto (`db.SheetRows.Rows`), e o fato da
-  ficha só se grava DENTRO de um gesto: fora dele, o `domain/sheet` recusa,
+  ficha só se grava DENTRO de um gesto: fora dele, o `character.RecordDecision` recusa,
   e o `TestNoRouteRecordsASheetFactOutsideAGesture` acusa pelo grafo de
   chamadas a rota que chegaria lá sem gesto.
   Os fatos moram em `domain/sheet/character_facts.go`, e cada um diz UMA VEZ,
@@ -455,7 +455,7 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   [ADR 0017](../../adr/0017-comando-na-aplicacao-regra-no-dominio.md)) decide
   FORA dela, sobre uma `sheet.Decision` — a ficha refeita pelo pool de
   leitura e os fatos já decididos —, e grava tudo de uma vez pelo
-  `sheet.RecordDecision`, que confere a posição que ela viu; quando a linha
+  `character.RecordDecision`, que confere a posição que ela viu; quando a linha
   do tempo anda, o `decideOnSheet` decide de novo. A regra que precisa do
   agregado da ficha como os passos anteriores a deixaram — as escolhas de
   nível sobre o nível novo — o remonta da cópia (`Decision.Sheet`), com o
@@ -468,9 +468,9 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   guardava, e o decisor seguinte refaz a ficha do banco. A gravação que
   cruza um múltiplo do `journal.PortraitEvery` acrescenta o retrato, para
   refazer não ler a linha desde o começo. O gesto monta o agregado pelo
-  `sheet.LoadRebuilt` — o do `app/` e o comando da folha, que o monta para
+  `character.LoadRebuiltSheet` — o do `app/` e o comando da folha, que o monta para
   cobrar a ação do turno e o entrega ao caso de uso —, e a página, pelo
-  `sheet.Load`: os dois, e a decisão, montam pelo mesmo `assembledWith`, e só
+  `character.LoadSheet`: os dois, e a decisão, montam pelo mesmo `sheet.Assemble`, e só
   o produtor das linhas difere (`tableRowsOf` ou a ficha refeita). Na folha, só a
   página chama o `LoadCharacter`, e o `TestNoSheetCommandDecidesOnTheTables`
   cobra. Dentro do
@@ -512,7 +512,7 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   mesmo commit. Cada ouro tem um passo com toda parte preenchida, e os
   guardas das partes (`TestEverySessionPartIsInTheGoldenTimeline`,
   `TestEveryBoardPartIsInTheGoldenTimeline`) reprovam a parte que ficar sem
-  passo. A máquina das partes é o `infra/parts`.
+  passo. A máquina das partes é o `domain/parts`.
 - **A sessão começa pela abertura** (`session-opened`), gravada no comando que
   a cria (`session.RecordOpened`). A de antes do diário ganha a gênese no boot
   (`session.Boot`), e a que tem uma linha do tempo que não refaz a sessão
@@ -523,7 +523,7 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   diário a ganha no boot (`boards.Boot`), com a regra da sessão: a que não refaz o
   mapa gravado ganha o retrato dele.
 - **A ficha começa por um fato explícito**: o nascimento e a cópia ao entrar
-  na campanha gravam o fato deles (`sheet.RecordBirth`, `sheet.RecordCopy`),
+  na campanha gravam o fato deles (`character.RecordBirth`, `character.RecordCopy`),
   com a ficha inteira lida de volta no mesmo gesto, e a ficha de antes do
   diário ganha a gênese no boot (`character.RecordMissingGeneses`, antes da
   situação das escolhas de nível, que grava fato). Por isso o fato sobre a

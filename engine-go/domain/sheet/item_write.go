@@ -2,13 +2,9 @@ package sheet
 
 import (
 	"cmp"
-	"context"
-	"fmt"
 	"slices"
 
-	"t20engine/infra/db"
 	"t20engine/infra/db/sqlcgen"
-	"t20engine/infra/journal"
 )
 
 // SpendDose gasta a dose mais antiga do preparado `catalogID` na arma, e diz se havia uma: duas doses iguais são
@@ -41,15 +37,6 @@ func (d *Decision) ReturnDose(weaponID int64, catalogID string) error {
 		return nil
 	}
 	return d.add(DoseReturned{ItemID: weaponID, DoseID: d.newID(), CatalogID: catalogID})
-}
-
-// nextSheetID é o id da próxima linha de `table`, decidido dentro do gesto aberto: `what` diz o que pedia o id.
-func nextSheetID(ctx context.Context, table, what string) (int64, error) {
-	conn, open := journal.OpenTx(ctx)
-	if !open {
-		return 0, fmt.Errorf("%s pede um gesto aberto", what)
-	}
-	return db.SheetRows.NextID(ctx, conn, table)
 }
 
 // optional é o texto que o vazio deixa sem valor: o lugar do corpo, o material.

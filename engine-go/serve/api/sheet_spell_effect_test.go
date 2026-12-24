@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"t20engine/app"
+	"t20engine/app/character"
 	"t20engine/domain/sheet"
 	"t20engine/infra/journal"
 )
@@ -111,7 +112,7 @@ func TestTheAllyWhoReceivesASustainedSpellDoesNotSustainIt(t *testing.T) {
 // sustainedBy são os efeitos que a manutenção do turno cobraria desta ficha.
 func sustainedBy(t *testing.T, s *Server, characterID int64) []sheet.EffectDTO {
 	t.Helper()
-	dto, err := sheet.LoadRebuilt(t.Context(), s.gestureTx.Queries(t.Context()), s.catalogs, characterID)
+	dto, err := character.LoadRebuiltSheet(t.Context(), s.gestureTx.Queries(t.Context()), s.catalogs, characterID)
 	if err != nil {
 		t.Fatalf("ler a ficha %d: %v", characterID, err)
 	}

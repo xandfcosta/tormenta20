@@ -2,8 +2,8 @@
 // corpo, e comprimir.
 //
 // Ele conhece `net/http`, e é por isso que ele NÃO é alcançado pelo `domain` —
-// o que a regra precisa (a recusa por campo, os leitores de corpo) mora no
-// `infra/wire`, que é folha.
+// a recusa por campo é do `domain/refusal`, e chega aqui como mapa, porque a
+// infraestrutura não importa o domínio.
 package httpio
 
 import (
@@ -13,8 +13,6 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-
-	"t20engine/infra/wire"
 )
 
 // WriteJSON serializa o corpo com o status dado. Corpo nulo escreve só a linha
@@ -47,10 +45,10 @@ type errorEnvelope struct {
 }
 
 type validationEnvelope struct {
-	Error       string             `json:"error"`
-	FieldErrors wire.FieldErrorMap `json:"fieldErrors"`
-	Message     string             `json:"message"`
-	StatusCode  int                `json:"statusCode"`
+	Error       string              `json:"error"`
+	FieldErrors map[string][]string `json:"fieldErrors"`
+	Message     string              `json:"message"`
+	StatusCode  int                 `json:"statusCode"`
 }
 
 // maxBodyBytes é o teto de um corpo de requisição. Um megabyte é folgado para
@@ -79,7 +77,7 @@ func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
 }
 
 // WriteValidationError emite o envelope de validação, com as recusas por campo.
-func WriteValidationError(w http.ResponseWriter, fields wire.FieldErrorMap) {
+func WriteValidationError(w http.ResponseWriter, fields map[string][]string) {
 	WriteJSON(w, http.StatusBadRequest, validationEnvelope{
 		Error: "Bad Request", FieldErrors: fields, Message: "Validation failed", StatusCode: http.StatusBadRequest,
 	})

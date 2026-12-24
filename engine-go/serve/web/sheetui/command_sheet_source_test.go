@@ -12,7 +12,7 @@ import (
 // SÓ A PÁGINA MONTA A FICHA PELAS TABELAS.
 //
 // O comando decide — posse, preço, a irmã de postura a derrubar, a magia que se conhece —, e decide sobre a ficha
-// refeita da linha do tempo (`LoadRebuilt`), a mesma que os escritores do `domain/sheet` conferem. A página só
+// refeita da linha do tempo (`character.LoadRebuiltSheet`), a mesma que a gravação confere. A página só
 // desenha, e desenha das tabelas, onde o banco ordena.
 //
 // A varredura é pela CHAMADA, e não pelo comando: uma lista de comandos subcontaria o próximo que nascesse, e

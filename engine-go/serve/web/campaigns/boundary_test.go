@@ -43,6 +43,8 @@ var permitidos = map[string]bool{
 	// tem desde a ALE-344.
 	"t20engine/app/boards":   true,
 	"t20engine/app/campaign": true,
+	// O `app/character` é quem LÊ a ficha: o cartão do herói mostra as classes, e o editor das regras, o que elas alcançam.
+	"t20engine/app/character": true,
 	// O `domain/board` é o CATÁLOGO das aparências de um lugar, lido e nunca
 	// copiado: uma lista escrita na cena ofereceria um chão que o servidor não
 	// conhece no dia em que a sexta nascer.
@@ -53,7 +55,7 @@ var permitidos = map[string]bool{
 	// A transação do gesto, pela `Deps`: a cena só NOMEIA o tipo para declará-lo na porta, e quem monta o
 	// entrega. Ela está abaixo de todas as cenas, então não há ciclo a desviar.
 	"t20engine/infra/journal":        true,
-	"t20engine/infra/wire":           true,
+	"t20engine/domain/refusal":       true,
 	"t20engine/infra/httpio":         true, // a causa de um 500 vai para o log (`httpio.RecordCause`), não para a tela
 	"t20engine/domain/search":        true, // o casamento da busca da lista
 	"t20engine/domain/sheet":         true, // a forma do personagem que senta à mesa

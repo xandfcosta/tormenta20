@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"t20engine/app/character"
 	"t20engine/domain/engine"
-	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -32,7 +32,7 @@ func computedOf(t *testing.T, f sceneFixture, id int64) engine.ComputedSheet {
 	if err != nil {
 		t.Fatalf("ler a ficha %d: %v", id, err)
 	}
-	computed, err := sheet.LoadAndCompute(context.Background(), f.s.fixtureWrites(), f.s.catalogs, row)
+	computed, err := character.LoadAndCompute(context.Background(), f.s.fixtureWrites(), f.s.catalogs, row)
 	if err != nil {
 		t.Fatalf("computar a ficha %d: %v", id, err)
 	}

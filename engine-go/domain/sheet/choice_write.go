@@ -110,7 +110,7 @@ func samePointedText(a, b *string) bool {
 
 // setSheetChoices escreve as escolhas em coluna de `choices` que diferem das da ficha.
 func (d *Decision) setSheetChoices(choices SheetChoicesSet) error {
-	row, err := d.sheet.character()
+	row, err := d.sheet.Character()
 	if err != nil {
 		return err
 	}

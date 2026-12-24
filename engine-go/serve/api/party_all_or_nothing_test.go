@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	"t20engine/app/character"
 	"t20engine/domain/live"
-	"t20engine/domain/sheet"
 )
 
 // O GESTO DO GRUPO É TUDO-OU-NADA (decisão do dono, ADR 0002): se uma ficha não passa, nenhuma muda, a sessão também
@@ -44,7 +44,7 @@ func recordedFacts(t *testing.T, s *Server) (count int) {
 
 func hitPointsOfSheet(t *testing.T, s *Server, charID int64) int64 {
 	t.Helper()
-	pools, err := sheet.PoolsForCharacters(t.Context(), s.gestureTx.Queries(t.Context()), s.catalogs, []int64{charID})
+	pools, err := character.PoolsForCharacters(t.Context(), s.gestureTx.Queries(t.Context()), s.catalogs, []int64{charID})
 	if err != nil {
 		t.Fatalf("ler o PV da ficha %d: %v", charID, err)
 	}

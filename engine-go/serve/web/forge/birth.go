@@ -9,7 +9,7 @@ import (
 
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
-	"t20engine/infra/wire"
+	"t20engine/domain/refusal"
 )
 
 // O NASCIMENTO DO HERÓI.
@@ -58,8 +58,8 @@ type forgeAnswers struct {
 // Devolve TODAS as recusas de uma vez, e não a primeira: quem preencheu a folha
 // inteira merece ver tudo o que falta numa passada, e não descobrir o segundo
 // erro depois de consertar o primeiro.
-func forgeRefusals(answers forgeAnswers) wire.FieldErrorMap {
-	errs := wire.FieldErrorMap{}
+func forgeRefusals(answers forgeAnswers) refusal.ByField {
+	errs := refusal.ByField{}
 	if name := strings.TrimSpace(answers.Name); name == "" || len([]rune(name)) > heroNameMax {
 		errs["name"] = []string{fmt.Sprintf(
 			"O nome é obrigatório e cabe em %d caracteres.", heroNameMax)}
@@ -158,7 +158,7 @@ func choiceRefusal(value, missing, whatItIs string) string {
 // nasceria desarmado sem ter escolhido isso; mandar o que o kit NÃO oferece
 // também é, porque é o cliente concedendo a si mesmo uma brunea que a classe
 // não sabe vestir.
-func gearRefusals(answers forgeAnswers, kit engine.StartingKit, errs wire.FieldErrorMap) {
+func gearRefusals(answers forgeAnswers, kit engine.StartingKit, errs refusal.ByField) {
 	if failure := weaponFitsKit(answers.SimpleWeapon, "weapon-simple", true); failure != "" {
 		errs["weaponSimple"] = []string{failure}
 	}

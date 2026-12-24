@@ -2,13 +2,11 @@ package sheet
 
 import (
 	"cmp"
-	"context"
 	"fmt"
 	"slices"
 
 	"t20engine/infra/db"
 	"t20engine/infra/db/sqlcgen"
-	"t20engine/infra/journal"
 )
 
 // O DECISOR DECIDE SOBRE A FICHA REFEITA DA LINHA DO TEMPO, e não sobre as tabelas: as tabelas são a projeção, e
@@ -27,43 +25,14 @@ type CharacterPortrait struct {
 
 func (CharacterPortrait) FactKind() string { return "character-portrait" }
 
-// wholeSheetFactKinds são os fatos que trazem a ficha inteira: refazer a ficha começa no último deles.
-var wholeSheetFactKinds = []string{
+// WholeSheetFactKinds são os fatos que trazem a ficha inteira: refazer a ficha começa no último deles.
+var WholeSheetFactKinds = []string{
 	CharacterGenesis{}.FactKind(), CharacterBorn{}.FactKind(), CharacterCopied{}.FactKind(),
 	CharacterPortrait{}.FactKind(), CharacterMigrated{}.FactKind(),
 }
 
-// sheetRecorder é o registro da linha do tempo da ficha (`journal.Recorder`): o que é só da ficha — como ela
-// começa, como se lê, se aplica e se projeta um fato dela — e o resto é o mesmo da campanha. Todo decisor de um
-// gesto age sobre a ficha que o primeiro refez (`sheetRecorder.Load`), que o registro mantém em dia a cada fato
-// gravado; quem garante que ela é a atual é a transação, que põe um gesto atrás do outro, e a gravação confere a
-// posição que ela viu (ADR 0015) para o dia em que a decisão sair da transação.
-var sheetRecorder = journal.Recorder[*CharacterState]{
-	What:       "a ficha",
-	StartedBy:  "o nascimento, a cópia ou a gênese do boot",
-	Timeline:   journal.CharacterTimeline,
-	StartKinds: wholeSheetFactKinds,
-	New:        func() *CharacterState { return &CharacterState{} },
-	Decode:     DecodeCharacterFact,
-	Apply:      ApplyCharacterFact,
-	Project:    projectCharacterFact,
-	Portrait:   func(s *CharacterState) journal.Fact { return s.portrait() },
-}
-
-// projectCharacterFact grava nas tabelas da ficha o fato que muda linhas, pela transação do gesto. O fato de ficha
-// inteira não se projeta: as tabelas já são ele.
-func projectCharacterFact(ctx context.Context, tx sqlcgen.DBTX, characterID int64, fact journal.Fact,
-	recordedAt string,
-) error {
-	changed, projects := fact.(characterFact)
-	if !projects {
-		return nil
-	}
-	return db.SheetRows.Write(ctx, tx, rowChangesOf(changed, characterID, recordedAt)...)
-}
-
-// portrait é a ficha refeita como retrato, na forma canônica em que o estado a guarda (`db.RowState.Snapshot`).
-func (s *CharacterState) portrait() CharacterPortrait {
+// Portrait é a ficha refeita como retrato, na forma canônica em que o estado a guarda (`db.RowState.Snapshot`).
+func (s *CharacterState) Portrait() CharacterPortrait {
 	return CharacterPortrait{Rows: s.Snapshot()}
 }
 
@@ -186,8 +155,8 @@ func (s *CharacterState) nonLethal() (int64, error) {
 	return rows[0].Amount, nil
 }
 
-// character é a linha de `characters` da ficha refeita; a ficha refeita sem ela, ou com duas, recusa.
-func (s *CharacterState) character() (sqlcgen.Character, error) {
+// Character é a linha de `characters` da ficha refeita; a ficha refeita sem ela, ou com duas, recusa.
+func (s *CharacterState) Character() (sqlcgen.Character, error) {
 	rows, err := rowsOf[sqlcgen.Character](s, "characters")
 	if err != nil {
 		return sqlcgen.Character{}, err

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"t20engine/app"
+	"t20engine/app/character"
 	"t20engine/app/initiative"
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
@@ -172,7 +173,7 @@ func seedCharacterAtLevel(
 // perguntar o mesmo que a cena pergunta (ALE-355).
 func poolsOf(t *testing.T, s *Server, id int64) sheet.Pools {
 	t.Helper()
-	pools, err := sheet.PoolsForCharacters(context.Background(), s.fixtureWrites(), s.catalogs, []int64{id})
+	pools, err := character.PoolsForCharacters(context.Background(), s.fixtureWrites(), s.catalogs, []int64{id})
 	if err != nil {
 		t.Fatalf("derivar o poço da ficha %d: %v", id, err)
 	}

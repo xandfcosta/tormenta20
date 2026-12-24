@@ -1,3 +1,5 @@
+// Package wire é a grafia ÚNICA do que chega de fora e mais de uma camada compara: hoje, o e-mail da conta. Ele é folha,
+// para a infraestrutura e o caso de uso o alcançarem sem ciclo.
 package wire
 
 import "strings"

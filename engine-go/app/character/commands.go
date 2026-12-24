@@ -134,7 +134,7 @@ func (cmds Commands) recordedOnSheet(
 ) (*sheet.Decision, error) {
 	var recorded *sheet.Decision
 	err := app.DecideUntilRecorded(fmt.Sprintf("a ficha %d", characterID), func() error {
-		decision, dto, err := sheet.DecideOnSheet(ctx, cmds.gestureTx.Queries(ctx), cmds.catalogs, characterID)
+		decision, dto, err := DecideOnSheet(ctx, cmds.gestureTx.Queries(ctx), cmds.catalogs, characterID)
 		if errors.Is(err, journal.ErrNoTimeline) {
 			return fmt.Errorf("o personagem %d não existe: %w", characterID, app.ErrNotFound)
 		}
@@ -150,7 +150,7 @@ func (cmds Commands) recordedOnSheet(
 		}
 		recorded = decision
 		return cmds.gestureTx.Do(ctx, what, func(ctx context.Context) error {
-			if err := sheet.RecordDecision(ctx, cmds.gestureTx.Queries(ctx), decision); err != nil {
+			if err := RecordDecision(ctx, cmds.gestureTx.Queries(ctx), decision); err != nil {
 				return err
 			}
 			if table != nil {

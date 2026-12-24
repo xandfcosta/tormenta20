@@ -11,9 +11,9 @@ import (
 // A FRONTEIRA DO REGIME.
 //
 // O irmão deste guarda vive em `platform/` e a regra é a mesma: um bounded
-// context vale pelo que o compilador IMPEDE. A lista aqui é maior porque o
-// regime É domínio — ele pode falar com a persistência e com a plataforma — mas
-// o que ele NÃO pode é conhecer os outros contextos.
+// context vale pelo que o compilador IMPEDE. O regime não fala com a
+// persistência nem com a plataforma (ADR 0017), e o que esta lista acrescenta é que
+// ele não conhece os outros contextos.
 //
 // O caso concreto que este guarda protege é a pancada: o PV mora na ficha, e a
 // regra de dano dela não é daqui. Quem junta as duas é o caso de uso
@@ -28,30 +28,9 @@ import (
 
 // permitidos é o que o regime pode importar de dentro do projeto.
 var permitidos = map[string]bool{
-	// A persistência é infraestrutura: o estado da fila é gravado no banco, e
-	// isso é do regime — o `persist` mora aqui.
-	"t20engine/infra/db/sqlcgen": true,
-	// A plataforma não é domínio nenhum, então depender dela não cria fronteira
-	// errada nenhuma. É a direção que o guarda de lá garante ser de mão única.
-	"t20engine/infra/db/dbvalue": true,
-	// O VOCABULÁRIO DA MESA é shared kernel, e não um contexto.
-	//
-	// Ele entra nesta lista sabendo do aviso que está escrito acima — que
-	// acrescentar import aqui mistura as regras —, e a diferença
-	// está no que ele PODE conter. Entregar o número pronto não resolve este caso: um
-	// barramento TIPADO exige que os dois lados falem do mesmo tipo, e
-	// interface declarada aqui só casaria com um tipo daqui, o que devolveria
-	// um vocabulário por contexto e o problema inteiro.
-	//
-	// O que impede a porta dos fundos ("importe `events` para chegar na ficha")
-	// não é confiança: é o `TestVocabularyImportsNothing`, que recusa
-	// QUALQUER import do projeto dentro de `events/`. Enquanto ele for folha,
-	// depender dele não cria fronteira errada nenhuma — que é exatamente a
-	// justificativa da `platform`, por outro caminho.
-	"t20engine/infra/events": true,
-	// A MÁQUINA DO FATO DE RESULTADO compara e escreve campos pelo JSON, e não conhece regra nenhuma. Entra
-	// pela mesma razão do vocabulário: o `TestThePartsMachineImportsNothing` a mantém folha.
-	"t20engine/infra/parts": true,
+	// A MÁQUINA DO FATO DE RESULTADO compara e escreve campos pelo JSON, e não conhece regra nenhuma, e o
+	// `TestThePartsMachineImportsNothing` a mantém folha.
+	"t20engine/domain/parts": true,
 }
 
 func TestTheLiveRuntimeDoesNotKnowTheOtherContexts(t *testing.T) {

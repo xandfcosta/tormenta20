@@ -7,7 +7,7 @@ import (
 	"unicode/utf8"
 
 	"t20engine/domain/engine"
-	"t20engine/infra/wire"
+	"t20engine/domain/refusal"
 )
 
 // As regras de uma CAMPANHA: o que é um nome válido e o que é uma descrição
@@ -44,10 +44,10 @@ const (
 //
 //	nome, erros := campaign.Name(bruto)
 //	if len(erros) > 0 { … }
-func Name(raw string) (string, wire.FieldErrorMap) {
+func Name(raw string) (string, refusal.ByField) {
 	name := strings.TrimSpace(raw)
 	if name == "" || utf8.RuneCountInString(name) > MaxNameLength {
-		return "", wire.FieldErrorMap{"name": {msgNomeInvalido}}
+		return "", refusal.ByField{"name": {msgNomeInvalido}}
 	}
 	return name, nil
 }
@@ -62,12 +62,12 @@ func Name(raw string) (string, wire.FieldErrorMap) {
 // A medida é em RUNAS e não em bytes: "Coração" tem 7 caracteres para quem
 // escreve e 8 bytes para quem conta errado, e um limite que encolhe conforme os
 // acentos é um limite que mente.
-func Description(raw *string) (string, wire.FieldErrorMap) {
+func Description(raw *string) (string, refusal.ByField) {
 	if raw == nil {
 		return "", nil
 	}
 	if utf8.RuneCountInString(*raw) > MaxDescriptionLength {
-		return "", wire.FieldErrorMap{"description": {msgDescricaoLonga}}
+		return "", refusal.ByField{"description": {msgDescricaoLonga}}
 	}
 	return strings.TrimSpace(*raw), nil
 }
@@ -79,8 +79,8 @@ func Description(raw *string) (string, wire.FieldErrorMap) {
 // reenviar, e só então descobrir que a descrição também estava longa. Um
 // formulário que devolve um erro por vez é um formulário que se preenche duas
 // vezes.
-func ValidateText(rawName string, rawDescription *string) (string, string, wire.FieldErrorMap) {
-	errs := wire.FieldErrorMap{}
+func ValidateText(rawName string, rawDescription *string) (string, string, refusal.ByField) {
+	errs := refusal.ByField{}
 	name, nameErr := Name(rawName)
 	for field, sentences := range nameErr {
 		errs[field] = sentences

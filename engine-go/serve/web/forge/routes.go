@@ -14,8 +14,8 @@ import (
 
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
+	"t20engine/domain/refusal"
 	"t20engine/domain/sheet"
-	"t20engine/infra/wire"
 	"t20engine/serve/web/routes"
 	"t20engine/serve/web/ui"
 
@@ -209,7 +209,7 @@ func steppedClasses(classes []sheet.ClassEntry, class string, step int64) []shee
 	return moved
 }
 
-func (s Scene) writeForge(w http.ResponseWriter, r *http.Request, status int, answers forgeAnswers, errs wire.FieldErrorMap) {
+func (s Scene) writeForge(w http.ResponseWriter, r *http.Request, status int, answers forgeAnswers, errs refusal.ByField) {
 	v, err := s.blankForgeSheet(r.Context(), answers, errs)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)

@@ -1,8 +1,6 @@
 package sheet
 
 import (
-	"context"
-	"fmt"
 	"maps"
 	"slices"
 )
@@ -33,7 +31,7 @@ type rowMinter interface {
 // withMintedIDs troca os ids da decisão nos fatos pelos da tabela, cunhados em sequência por tabela, na ordem em
 // que a decisão os deu, e devolve também qual id real cada id da decisão ganhou.
 func withMintedIDs(
-	ctx context.Context, characterID int64, facts []characterFact,
+	nextID func(table string) (int64, error), facts []characterFact,
 ) ([]characterFact, map[int64]int64, error) {
 	given := map[string]map[int64]bool{}
 	for _, fact := range facts {
@@ -56,7 +54,7 @@ func withMintedIDs(
 	}
 	toReal := map[int64]int64{}
 	for _, table := range slices.Sorted(maps.Keys(given)) {
-		next, err := nextSheetID(ctx, table, fmt.Sprintf("cunhar as linhas novas de %s na ficha %d", table, characterID))
+		next, err := nextID(table)
 		if err != nil {
 			return nil, nil, err
 		}

@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"strings"
 
+	"t20engine/domain/refusal"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/httpio"
-	"t20engine/infra/wire"
 
 	"t20engine/infra/db/sqlcgen"
 )
@@ -51,7 +51,7 @@ func (s *Server) handleCreateSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if body.SessionNumber == nil || *body.SessionNumber < 1 {
-		httpio.WriteValidationError(w, wire.FieldErrorMap{"sessionNumber": {"sessionNumber must not be less than 1"}})
+		httpio.WriteValidationError(w, refusal.ByField{"sessionNumber": {"sessionNumber must not be less than 1"}})
 		return
 	}
 	// A trava de cima responde ANTES da validação, e é ela que dá o número do HTTP; o comando confere de novo, na

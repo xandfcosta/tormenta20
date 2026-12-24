@@ -84,7 +84,7 @@ var permitidos = map[string]bool{
 	// entrega. Ela está abaixo de todas as cenas, então não há ciclo a desviar.
 	"t20engine/infra/journal":     true,
 	"t20engine/domain/engine":     true, // a medição de área e a ficha computada
-	"t20engine/domain/sheet":      true, // o `LoadAndCompute` que dá a Defesa do Grupo
+	"t20engine/domain/sheet":      true, // o agregado da ficha, que dá a Defesa do Grupo
 	"t20engine/infra/events":      true, // o barramento, para o stream saber o que houve
 	"t20engine/domain/markdown":   true, // as notas do mestre, que saíram daqui na fatia 1
 	"t20engine/infra/db/dbvalue":  true,

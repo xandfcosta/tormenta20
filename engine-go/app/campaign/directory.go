@@ -3,9 +3,11 @@ package campaign
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 
 	"t20engine/app"
+	"t20engine/app/character"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
@@ -69,7 +71,9 @@ func (reads Reads) Visible(ctx context.Context, who app.Caller) ([]Seen, error) 
 			CreatedAt:   c.Createdat, UpdatedAt: c.Updatedat,
 			Role: app.RolePlayer,
 		}
-		view.Character = reads.characterOf(ctx, c.ID, who.ID)
+		if view.Character, err = reads.characterOf(ctx, c.ID, who.ID); err != nil {
+			return nil, err
+		}
 		switch {
 		case c.Ownerid == who.ID:
 			view.Role = app.RoleGM
@@ -105,20 +109,26 @@ func (reads Reads) visibleRows(ctx context.Context, who app.Caller) ([]sqlcgen.C
 // characterOf é o herói que quem pede tem NESTA campanha, ou nulo.
 //
 // Sem herói não é erro: quem mestra não tem personagem na própria mesa, e é o
-// caso mais comum da lista.
-func (reads Reads) characterOf(ctx context.Context, campaignID, requester int64) *SeenCharacter {
+// caso mais comum da lista. Só a linha AUSENTE quer dizer isso; a leitura que falha recusa.
+func (reads Reads) characterOf(ctx context.Context, campaignID, requester int64) (*SeenCharacter, error) {
 	row, err := reads.gestureTx.Queries(ctx).CallerCharacterInCampaign(ctx, sqlcgen.CallerCharacterInCampaignParams{
 		Campaignid: campaignID, Ownerid: requester,
 	})
-	if err != nil {
-		return nil
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
 	}
-	classes, _ := sheet.ClassesOf(ctx, reads.gestureTx.Queries(ctx), row.ID)
+	if err != nil {
+		return nil, fmt.Errorf("ler o herói de %d na campanha %d: %w", requester, campaignID, err)
+	}
+	classes, err := character.ClassesOf(ctx, reads.gestureTx.Queries(ctx), row.ID)
+	if err != nil {
+		return nil, err
+	}
 	hero := &SeenCharacter{
 		ID: row.ID, Name: row.Name, Level: row.Level, Classes: []sheet.ClassDTO{},
 	}
 	hero.Classes = append(hero.Classes, classes...)
-	return hero
+	return hero, nil
 }
 
 // OwnerNames rotula as mesas que quem pede NÃO possui, numa consulta só.

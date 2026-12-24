@@ -3,9 +3,8 @@ package api
 import (
 	"context"
 	"strings"
+	"t20engine/app/character"
 	"testing"
-
-	"t20engine/domain/sheet"
 )
 
 // O TIPO DA ANTICRIATURA É ESCOLHIDO AO ENCANTAR (p335, decisão do dono), e a ficha o lê de volta: é ele que
@@ -46,7 +45,7 @@ func chosenKindOnTheSheet(t *testing.T, f sceneFixture, characterID int64, weapo
 	if err != nil {
 		t.Fatal(err)
 	}
-	dto, err := sheet.Load(ctx, f.s.fixtureWrites(), f.s.catalogs, row)
+	dto, err := character.LoadSheet(ctx, f.s.fixtureWrites(), f.s.catalogs, row)
 	if err != nil {
 		t.Fatal(err)
 	}

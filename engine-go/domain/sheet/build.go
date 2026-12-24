@@ -1,7 +1,6 @@
 package sheet
 
 import (
-	"context"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -14,72 +13,20 @@ import (
 
 // A CONSTRUÇÃO da ficha.
 //
-// `Load` monta o agregado a partir das linhas do banco; `Compute` passa esse
-// agregado pelo motor. As dependências vêm por PARÂMETRO — o que eles usam são
-// as `queries` e os `catalogs`, e nada mais.
-//
-// `LoadAndCompute` é a soma dos dois, para quem só tem a linha do banco. Quem já
-// tem o agregado na mão chama o `Compute` direto: a cena de personagens precisa
-// da ficha de TODOS de uma vez, e passar pelo caminho completo faria cada herói
-// ser lido do banco DUAS vezes.
+// `Assemble` monta o agregado das linhas já lidas; `Compute` passa esse agregado
+// pelo motor. Quem lê as linhas é o caso de uso (`character.LoadSheet`,
+// `character.DecideOnSheet`): aqui nada vai ao banco.
 
-// Load monta o agregado da ficha `c` a partir das TABELAS, que é o que a tela lê. A montagem é a do `assembled`.
-//
-//	dto, err := sheet.Load(ctx, q, catalogs, row)
-func Load(
-	ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, c sqlcgen.Character,
-) (CharacterDTO, error) {
-	rows, err := tableRowsOf(ctx, q, c)
-	if err != nil {
-		return CharacterScalarsFrom(c), err
-	}
-	return assembled(ctx, q, cat, rows)
-}
-
-// assembled monta o agregado a partir das linhas da ficha (`assembledWith`). As linhas da campanha (as regras
-// opcionais e o mundo) não são da ficha, e se leem das tabelas pelas duas portas.
-func assembled(ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, rows sheetRows) (CharacterDTO, error) {
-	campaign, err := campaignOfTheSheet(ctx, q, cat, rows.Character)
-	if err != nil {
-		return CharacterScalarsFrom(rows.Character), err
-	}
-	return assembledWith(rows, campaign)
-}
-
-// sheetCampaign é o que o agregado lê da CAMPANHA, e não da linha do tempo da ficha: as regras opcionais
+// CampaignContext é o que o agregado lê da CAMPANHA, e não da linha do tempo da ficha: as regras opcionais
 // desligadas e o mundo. A decisão o guarda, para remontar a ficha que segue os fatos sem voltar ao banco.
-type sheetCampaign struct {
-	ignored engine.IgnoredRules
-	ruleset *engine.Ruleset
+type CampaignContext struct {
+	Ignored engine.IgnoredRules
+	Ruleset *engine.Ruleset
 }
 
-// campaignOfTheSheet lê da campanha da ficha o que o agregado usa.
-func campaignOfTheSheet(
-	ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, c sqlcgen.Character,
-) (sheetCampaign, error) {
-	var campaign sheetCampaign
-	// As regras opcionais da mesa entram na ficha AQUI, e num lugar só: tudo o
-	// que calcula — a rota da ficha, os PV/PM do nível, o bônus de iniciativa, a
-	// ficha inteira que as cenas desenham — passa por este carregamento. Falha de
-	// leitura não derruba a ficha: o `IgnoredRules` fica zerado, que significa
-	// TODAS as regras em vigor. É o lado seguro, e o único em que um banco mudo
-	// não afrouxa regra sem ninguém ver.
-	if ignored, err := q.ListIgnoredRulesForCharacter(ctx, c.ID); err == nil {
-		campaign.ignored = engine.IgnoredRulesFrom(ignored)
-	}
-	// O MUNDO DA FICHA é resolvido aqui, uma vez, e viaja no agregado. Fora de
-	// campanha ele é o livro puro — que é o que o molde do elenco vê.
-	world, err := RulesetFor(ctx, q, cat, c.CampaignId)
-	if err != nil {
-		return campaign, err
-	}
-	campaign.ruleset = world.HeldBy(c.ID)
-	return campaign, nil
-}
-
-// assembledWith monta o agregado das linhas da ficha com o que a campanha dela diz, sem ler nada, em ordem estável:
+// Assemble monta o agregado das linhas da ficha com o que a campanha dela diz, sem ler nada, em ordem estável:
 // raças, classes, itens e efeitos por id, perícias por nome, magias por `learnedAt`.
-func assembledWith(rows sheetRows, campaign sheetCampaign) (CharacterDTO, error) {
+func Assemble(rows RowSet, campaign CampaignContext) (CharacterDTO, error) {
 	c := rows.Character
 	dto := CharacterScalarsFrom(c)
 	dto = WithLevelChoices(dto, LevelChoicesFrom(rows.LevelChoices))
@@ -89,7 +36,7 @@ func assembledWith(rows sheetRows, campaign sheetCampaign) (CharacterDTO, error)
 	if rows.GrantedPowers != nil {
 		dto.GodPowers = rows.GrantedPowers
 	}
-	dto.Classes = classesOf(rows.LevelChoices)
+	dto.Classes = ClassesFrom(rows.LevelChoices)
 	for _, e := range rows.Expertises {
 		dto.Expertises = append(dto.Expertises, ExpertiseDTO{
 			Name: e.Name, Attribute: e.Attribute, Trained: e.Trained != 0, Custom: e.Custom != 0,
@@ -98,10 +45,10 @@ func assembledWith(rows sheetRows, campaign sheetCampaign) (CharacterDTO, error)
 
 	// EM LOTE, e não uma consulta por arma: a mochila é desenhada inteira, e
 	// perguntar por item seria N+1 num laço que já existe.
-	enchants, choices := map[int64][]string{}, overlayChoices{}
+	enchants, choices := map[int64][]string{}, OverlayChoices{}
 	for _, row := range rows.Enchants {
 		enchants[row.Itemid] = append(enchants[row.Itemid], row.Enchantid)
-		choices.add(row.Itemid, row.Enchantid, row.Choice)
+		choices.Add(row.Itemid, row.Enchantid, row.Choice)
 	}
 	choiceOf := map[int64]string{}
 	for _, row := range rows.ItemChoices {
@@ -111,9 +58,9 @@ func assembledWith(rows sheetRows, campaign sheetCampaign) (CharacterDTO, error)
 	for _, id := range rows.MadeByOwner {
 		madeByOwner[id] = true
 	}
-	improvementChoices := overlayChoices{}
+	improvementChoices := OverlayChoices{}
 	for _, row := range rows.ImprovementChoices {
-		improvementChoices.add(row.Itemid, row.Improvementid, sql.NullString{String: row.Choice, Valid: true})
+		improvementChoices.Add(row.Itemid, row.Improvementid, sql.NullString{String: row.Choice, Valid: true})
 	}
 	dosesByItem := map[int64][]string{}
 	for _, dose := range rows.Doses {
@@ -140,8 +87,8 @@ func assembledWith(rows sheetRows, campaign sheetCampaign) (CharacterDTO, error)
 		})
 	}
 
-	dto.IgnoredRules = campaign.ignored
-	dto.Ruleset = campaign.ruleset
+	dto.IgnoredRules = campaign.Ignored
+	dto.Ruleset = campaign.Ruleset
 
 	// O estado de JOGO vem junto e não por rota própria: separado, a ficha abriria
 	// com a Fúria desligada e a ligaria um instante depois, piscando os números
@@ -208,20 +155,6 @@ func withDerivedPools(dto *CharacterDTO, damage sqlcgen.CharacterDamage) error {
 	return nil
 }
 
-// LoadAndCompute monta o agregado a partir da linha e o passa pelo motor.
-//
-// A ficha sai COM os situacionais que o jogador ligou, porque o `Compute` os tira
-// do agregado. Este bloco dizia "ficha base, sem condicional ligada" e deixou de
-// ser verdade na ALE-357 — que é quando o crachá do topo da ficha parou de
-// discordar da aba Combate. Os catálogos têm de estar primados.
-func LoadAndCompute(ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, row sqlcgen.Character) (engine.ComputedSheet, error) {
-	dto, err := Load(ctx, q, cat, row)
-	if err != nil {
-		return engine.ComputedSheet{}, err
-	}
-	return Compute(dto)
-}
-
 // engineCharacterFrom leva o agregado até o `engine.Character` por JSON: os dois
 // têm a mesma forma, então a ida e volta não perde nada.
 func EngineCharacterFrom(dto CharacterDTO) (engine.Character, error) {
@@ -243,14 +176,14 @@ func EngineCharacterFrom(dto CharacterDTO) (engine.Character, error) {
 //
 // Aqui passava-se `map[string]bool{}` — um conjunto vazio inventado por quem
 // computa. O `dto.Conditionals` é o opt-in que o jogador LIGOU e que já vem
-// carregado pelo `Load`; ignorá-lo fazia a mesma ficha ter dois números.
+// carregado pelo `character.LoadSheet`; ignorá-lo fazia a mesma ficha ter dois números.
 //
 // Medido: o crachá do topo da ficha dizia Defesa 12 e a aba Combate, 17 — a aba
 // passa os condicionais de verdade (`sheetui.sheetForPanels`) e o crachá vinha
 // por aqui. Nos oráculos, a Lenda de nível 20 erra por DEZ pontos de Defesa
 // (ALE-357).
 //
-// São sete chamadores pelo `LoadAndCompute`, e entre eles a Defesa do cartão do
+// São sete chamadores pelo `character.LoadAndCompute`, e entre eles a Defesa do cartão do
 // Grupo na Mesa — que é a tela que o cabeçalho do `sheetForPanels` citava como
 // aquela de quem a ficha não podia discordar.
 func Compute(dto CharacterDTO) (engine.ComputedSheet, error) {
@@ -270,7 +203,7 @@ func Compute(dto CharacterDTO) (engine.ComputedSheet, error) {
 //
 // Vai JUNTO com a ficha em vez de num endpoint próprio porque a tela precisa dele
 // inteiro para desenhar o primeiro quadro.
-func withPlayState(rows sheetRows, dto *CharacterDTO) {
+func withPlayState(rows RowSet, dto *CharacterDTO) {
 	dto.Conditionals = rows.Conditionals
 	if rows.Conditions != nil {
 		dto.ActiveConditions = rows.Conditions
@@ -300,12 +233,12 @@ func withPlayState(rows sheetRows, dto *CharacterDTO) {
 	}
 }
 
-// overlayChoices são as escolhas das sobreposições, por item e por sobreposição: a do encanto (o tipo da
+// OverlayChoices são as escolhas das sobreposições, por item e por sobreposição: a do encanto (o tipo da
 // Anticriatura) e a da melhoria (a magia do Harmonizado). Só a que pede escolha tem linha: o item sem
 // nenhuma fica fora do mapa, e a ficha a lê como nula.
-type overlayChoices map[int64]map[string]string
+type OverlayChoices map[int64]map[string]string
 
-func (c overlayChoices) add(itemID int64, enchant string, choice sql.NullString) {
+func (c OverlayChoices) Add(itemID int64, enchant string, choice sql.NullString) {
 	if !choice.Valid {
 		return
 	}

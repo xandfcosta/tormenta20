@@ -6,7 +6,7 @@ import (
 	"os"
 	"testing"
 
-	"t20engine/infra/parts"
+	"t20engine/domain/parts"
 )
 
 // O FATO DE ONTEM AINDA REFAZ A MESMA SESSÃO.

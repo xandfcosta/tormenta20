@@ -2,9 +2,8 @@ package api
 
 import (
 	"context"
+	"t20engine/app/character"
 	"testing"
-
-	"t20engine/domain/sheet"
 )
 
 // O QUE A BANCADA SEMEIA É O QUE O LIVRO DÁ.
@@ -68,7 +67,7 @@ func TestTheBenchSeedsThePoolsTheBookGives(t *testing.T) {
 
 			// E a CLASSE existe, porque personagem sem classe é impossível nas
 			// regras — e sem ela o poço do livro é zero.
-			dto, err := sheet.Load(context.Background(), s.fixtureWrites(), s.catalogs, row)
+			dto, err := character.LoadSheet(context.Background(), s.fixtureWrites(), s.catalogs, row)
 			if err != nil {
 				t.Fatalf("carregar o agregado: %v", err)
 			}

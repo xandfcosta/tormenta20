@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"t20engine/app/character"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 	"t20engine/infra/journal"
@@ -64,7 +65,7 @@ func (c sceneCore) CharacterList(ctx context.Context, ownerID int64) ([]sheet.Ch
 	}
 	out := make([]sheet.CharacterDTO, 0, len(rows))
 	for _, row := range rows {
-		dto, err := sheet.Load(ctx, c.gestureTx.Queries(ctx), c.catalogs, row)
+		dto, err := character.LoadSheet(ctx, c.gestureTx.Queries(ctx), c.catalogs, row)
 		if err != nil {
 			return nil, err
 		}
@@ -92,7 +93,7 @@ func (c sceneCore) CampaignCopies(ctx context.Context, ownerID int64) ([]charact
 		if err != nil {
 			return nil, err
 		}
-		dto, err := sheet.Load(ctx, c.gestureTx.Queries(ctx), c.catalogs, row)
+		dto, err := character.LoadSheet(ctx, c.gestureTx.Queries(ctx), c.catalogs, row)
 		if err != nil {
 			return nil, err
 		}
