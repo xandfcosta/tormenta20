@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -45,10 +44,7 @@ func TestTheBatchPoolsMatchTheOneByOnePools(t *testing.T) {
 		if err != nil {
 			t.Fatalf("carregar %q: %v", c.Name, err)
 		}
-		oneByOne := sheet.Pools{
-			HpMax: dto.HpMax, HpCurrent: dto.HpCurrent,
-			MpMax: dto.MpMax, MpCurrent: dto.MpCurrent, TempMp: int64(dto.TempMp()),
-		}
+		oneByOne := dto.Pools()
 		compared++
 		if inBatch[c.ID] != oneByOne {
 			t.Errorf("%q (id %d): o lote deu %+v e a ficha inteira deu %+v.\n"+

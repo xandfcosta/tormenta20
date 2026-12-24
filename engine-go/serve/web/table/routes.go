@@ -340,10 +340,13 @@ func (s Scene) LoadView(ctx context.Context, userID int64, campaignID, sessionID
 	// atualizá-lo, em silêncio. Aqui não há o que esquecer: o stream redesenha
 	// por este mesmo `LoadView`, então o que a mesa vê é o que o banco tem.
 	onTable := characterIDsOnTable(st, group)
-	pools, conditions := s.tempPoolsOf(ctx, onTable), s.sheetConditionsOf(ctx, onTable)
+	pools, conditions := s.poolsOnTable(ctx, onTable), s.sheetConditionsOf(ctx, onTable)
 	for i := range group {
-		withTempPool(&group[i].PV, pools.Hp[group[i].CharacterID])
-		withTempPool(&group[i].PM, pools.Mp[group[i].CharacterID])
+		held := pools[group[i].CharacterID]
+		group[i].PV = tableBarOf(held.HpCurrent, held.HpMax, false)
+		group[i].PM = tableBarOf(held.MpCurrent, held.MpMax, true)
+		withTempPool(&group[i].PV, held.TempHp)
+		withTempPool(&group[i].PM, held.TempMp)
 		// O GRUPO DO JOGADOR SEGUE A REGRA DA FILA, e a ficha de quem olha é dele. O mestre
 		// vê tudo, e a página Grupo dele não desenha o olho riscado: lá ele cobriria o −.
 		//
@@ -485,7 +488,7 @@ func (s Scene) LoadView(ctx context.Context, userID int64, campaignID, sessionID
 // nada para avisar depois.
 
 // tableRoster traduz o roster da campanha nas três coisas que a tela quer: os
-// cartões do Grupo, o conjunto dos MEUS personagens, e qual deles registra
+// cartões do Grupo, ainda sem PV e PM (`poolsOnTable`), o conjunto dos MEUS personagens, e qual deles registra
 // iniciativa.
 //
 // A ponte até "quem está olhando" é o `ownerId` do roster, e não o id do
@@ -502,20 +505,6 @@ func (s Scene) tableRoster(
 	}
 	group := make([]Member, 0, len(rows))
 	mine, eu := s.ownedOnTable(ctx, userID, campaignID)
-	// OS POÇOS DO GRUPO NUMA VEZ SÓ. O `ListMembers` trazia os quatro vitais por
-	// JOIN — e eles não existem mais —, e este cartão foi o último leitor das
-	// colunas a sair (ALE-355). Falha
-	// de derivação deixa o cartão sem barra em vez de derrubar a Mesa — é o mesmo
-	// recuo da Defesa e das classes logo abaixo, que já são melhor esforço.
-	ids := make([]int64, len(rows))
-	for i, m := range rows {
-		ids[i] = m.Characterid
-	}
-	pools, err := s.sheetReads.Pools(ctx, ids)
-	if err != nil {
-		log.Printf("mesa: derivar os poços do grupo falhou (%v)", err)
-		pools = map[int64]sheet.Pools{}
-	}
 	for _, m := range rows {
 		// NÃO entra filtro de PAPEL aqui, e a razão é do dono da mesa: o mestre
 		// NÃO tem personagem próprio. O que ele tem é um elenco de NPCs que
@@ -531,8 +520,6 @@ func (s Scene) tableRoster(
 			Defense:     sheets.memberDefense(m.Characterid),
 			Level:       m.Charlevel,
 			Classes:     s.tableClasses(ctx, m.Characterid),
-			PV:          tableBarOf(pools[m.Characterid].HpCurrent, pools[m.Characterid].HpMax, false),
-			PM:          tableBarOf(pools[m.Characterid].MpCurrent, pools[m.Characterid].MpMax, true),
 		})
 	}
 	if eu != nil {
@@ -543,49 +530,17 @@ func (s Scene) tableRoster(
 	return group, mine, eu
 }
 
-// tempPoolsOf lê a reserva de PV temporário de todo personagem que a tela desenha
-// — os da fila e os do Grupo, que o `characterIDsOnTable` junta —, numa
-// consulta só.
+// poolsOnTable são os poços e as reservas temporárias de todo personagem que a tela desenha — os da fila e os do Grupo,
+// que o `characterIDsOnTable` junta —, numa leitura só: a tela redesenha a cada tique do fluxo.
 //
-// UMA consulta e não uma por combatente: a fila redesenha a cada tique do
-// stream, e N+1 por quadro é o custo que a `sqlc.slice` existe para não pagar.
-//
-// Falha não derruba a tela: sem o mapa as barras saem sem o "+N" da reserva, que
-// é o que elas eram antes dela. Mesma escolha do roster logo acima — a
-// iniciativa é o assunto da tela, a reserva é um detalhe dela.
-func (s Scene) tempPoolsOf(ctx context.Context, ids []int64) tempReserves {
-	empty := tempReserves{Hp: map[int64]int64{}, Mp: map[int64]int64{}}
-	if len(ids) == 0 {
-		return empty
-	}
-	rows, err := s.deps.GestureTx().Queries(ctx).ListActiveEffectsByCharacters(ctx, ids)
+// Falha deixa as barras do Grupo sem número em vez de derrubar a Mesa: a iniciativa é o assunto da tela.
+func (s Scene) poolsOnTable(ctx context.Context, ids []int64) map[int64]sheet.Pools {
+	pools, err := s.sheetReads.Pools(ctx, ids)
 	if err != nil {
-		return empty
+		log.Printf("mesa: derivar os poços das fichas da mesa falhou (%v)", err)
+		return map[int64]sheet.Pools{}
 	}
-	lines := map[int64][][]sheet.StoredModifier{}
-	for _, l := range rows {
-		lines[l.Characterid] = append(lines[l.Characterid], sheet.StoredModifiersOf(l.Modifiers))
-	}
-	out := tempReserves{Hp: map[int64]int64{}, Mp: map[int64]int64{}}
-	for id, b := range lines {
-		if total := sheet.TempHpTotal(b); total > 0 {
-			out.Hp[id] = int64(total)
-		}
-		if total := sheet.TempMpTotal(b); total > 0 {
-			out.Mp[id] = int64(total)
-		}
-	}
-	return out
-}
-
-// tempReserves são as duas poças de cada combatente, lidas de uma vez.
-//
-// Um par e não dois mapas soltos atravessando quatro assinaturas: eles saem da
-// MESMA consulta e são usados no mesmo laço, e separá-los convidaria o próximo
-// a buscar um deles de novo.
-type tempReserves struct {
-	Hp map[int64]int64
-	Mp map[int64]int64
+	return pools
 }
 
 // tableClasses monta "Guerreiro 3 / Ladino 2".

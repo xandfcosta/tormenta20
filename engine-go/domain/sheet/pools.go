@@ -31,6 +31,8 @@ type Pools struct {
 	// máximo (p106), e o poço não pode. Ninguém a escreve por aqui: a poça mora
 	// nos efeitos ativos, e quem a drena é o `SpendMana`.
 	TempMp int64
+	// TempHp é a reserva de PV temporário, à parte do `HpCurrent` pela mesma razão. Quem a drena é o `ShiftVitals`.
+	TempHp int64
 	// NonLethal é QUANTO do dano acumulado foi não letal (p236). Parcela do
 	// dano e não um poço: ver o `engine/nonlethal.go`.
 	//
@@ -72,10 +74,17 @@ func (d *Decision) SetHitPoints(dto *CharacterDTO, current int64) error {
 
 // poolsOf são os poços como estão antes da regra do gesto.
 func (d *Decision) poolsOf(dto *CharacterDTO) Pools {
+	pools := dto.Pools()
+	pools.NonLethal = d.sheet.Damage.NonLethal
+	return pools
+}
+
+// Pools são os poços da ficha montada, com as duas reservas temporárias. O não letal fica de fora: o agregado não o
+// carrega.
+func (c CharacterDTO) Pools() Pools {
 	return Pools{
-		HpMax: dto.HpMax, HpCurrent: dto.HpCurrent,
-		MpMax: dto.MpMax, MpCurrent: dto.MpCurrent,
-		TempMp: int64(dto.TempMp()), NonLethal: d.sheet.Damage.NonLethal,
+		HpMax: c.HpMax, HpCurrent: c.HpCurrent, MpMax: c.MpMax, MpCurrent: c.MpCurrent,
+		TempMp: int64(c.TempMp()), TempHp: int64(TempHpTotal(ModifierListsOf(c.ActiveEffects))),
 	}
 }
 
@@ -85,10 +94,10 @@ func (d *Decision) settlePools(dto *CharacterDTO, before, after Pools) (Pools, e
 	// recusar quem devolvesse um máximo diferente, e isso convidaria o gesto a
 	// tentar. O poço é do catálogo, ponto.
 	after.HpMax, after.MpMax = before.HpMax, before.MpMax
-	// A POÇA da regra é descartada pela razão do máximo: ela não mora aqui. Quem
-	// a muda é o efeito ativo, e deixar um gesto escrevê-la por este caminho
+	// As POÇAS da regra são descartadas pela razão do máximo: elas não moram aqui. Quem
+	// as muda é o efeito ativo, e deixar um gesto escrevê-las por este caminho
 	// daria dois donos para um número só.
-	after.TempMp = before.TempMp
+	after.TempMp, after.TempHp = before.TempMp, before.TempHp
 	after.HpCurrent = WithinHitPoints(after.HpCurrent, after.HpMax)
 	after.MpCurrent = WithinPool(after.MpCurrent, after.MpMax)
 	after.NonLethal = nonLethalAfter(before, after)

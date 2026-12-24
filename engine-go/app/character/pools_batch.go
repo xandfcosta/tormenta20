@@ -53,10 +53,7 @@ func (r Reads) Pools(ctx context.Context, ids []int64) (map[int64]sheet.Pools, e
 		if err != nil {
 			return nil, fmt.Errorf("montar os poços da ficha %d: %w", id, err)
 		}
-		pools[id] = sheet.Pools{
-			HpMax: dto.HpMax, HpCurrent: dto.HpCurrent, MpMax: dto.MpMax, MpCurrent: dto.MpCurrent,
-			TempMp: int64(dto.TempMp()),
-		}
+		pools[id] = dto.Pools()
 	}
 	return pools, nil
 }
