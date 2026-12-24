@@ -210,7 +210,7 @@ test('o crachá da Defesa partida cabe no cabeçalho da ficha a 390px', async ({
 })
 
 // A folha do Despertar Consciência tem os dois: a lista com barras do texto do livro, que passava da tela e levava o
-// campo junto, e as opções mais longas de um <select> ("Companheiro Animal, guardião fortão mestre: ganha …").
+// campo junto, e as opções mais longas de um <select> ("Ganha ajudante iniciante: Companheiro Animal, …").
 test('a folha da magia cabe no celular, com a lista de barras e a opção mais longa', async ({ browser }) => {
   const context = await browser.newContext({
     storageState: '.auth/player.json',

@@ -101,7 +101,7 @@ func TestTheAwakeningSheetOffersNewAndExistingPartners(t *testing.T) {
 	for _, piece := range []string{
 		`<optgroup label="Parceiro novo, veterano">`, `<option value="medico">Médico</option>`,
 		`<optgroup label="Melhorar um parceiro seu">`,
-		`<option value="` + bearKey + `|guardiao">Companheiro Animal, guardião veterano: guardião vira mestre</option>`,
+		`<option value="` + bearKey + `|guardiao">Guardião vira mestre: Companheiro Animal, guardião veterano</option>`,
 	} {
 		if !strings.Contains(screen, piece) {
 			t.Errorf("a folha do Despertar Consciência não tem %q", piece)

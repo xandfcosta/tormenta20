@@ -168,8 +168,8 @@ func partnerTypeOptionsOf(world *engine.Ruleset, types []string) []filterOption 
 	return options
 }
 
-// partnerRaiseOptions são os parceiros da ficha que a magia pode melhorar: "Companheiro Animal, guardião veterano:
-// guardião vira mestre".
+// partnerRaiseOptions são os parceiros da ficha que a magia pode melhorar: "Guardião vira mestre: Companheiro Animal,
+// guardião veterano". O ganho vem primeiro porque o campo fechado corta o fim da opção no celular.
 func partnerRaiseOptions(spell book.Spell, dto sheet.CharacterDTO) []filterOption {
 	if !spell.Partner.Raises {
 		return nil
@@ -180,10 +180,9 @@ func partnerRaiseOptions(spell book.Spell, dto sheet.CharacterDTO) []filterOptio
 	}
 	var options []filterOption
 	for _, raise := range dto.Ruleset.PartnerRaises(ec, spell.ID, spell.Partner.Types) {
-		kind := strings.ToLower(raise.Type.Name)
-		label := raise.Partner + ": " + kind + " vira " + raise.Tier
+		label := raise.Type.Name + " vira " + raise.Tier + ": " + raise.Partner
 		if raise.Gains {
-			label = raise.Partner + ": ganha " + kind + " " + raise.Tier
+			label = "Ganha " + strings.ToLower(raise.Type.Name) + " " + raise.Tier + ": " + raise.Partner
 		}
 		options = append(options, filterOption{Value: sheet.RaisePick(raise), Label: label})
 	}
