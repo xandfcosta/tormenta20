@@ -311,7 +311,7 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   - O aviso sai DEPOIS do commit (`journal.AfterCommit`, `journal.Publish`):
     quem acorda relê o banco por outra conexão, que antes do commit vê o
     estado velho. O aviso do gesto desfeito não sai.
-  - A trava em memória de um store (`st.Mu`, `bs.Mu`) se toma DENTRO do gesto,
+  - A trava em memória da sessão (`st.Mu`) se toma DENTRO do gesto,
     nunca antes: na ordem inversa, dois gestos se esperam até o
     `busy_timeout`.
 - **A projeção só se escreve junto com o fato que a explica, no mesmo
@@ -323,9 +323,9 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   antes de a transação abrir, ele decide de novo. Por isso o `decide` só decide:
   o dado é rolado antes dele. O gesto que muda fichas as recebe abertas (as
   fichas do gesto, `live.GestureSheets`), decide sobre elas, e a transação
-  grava as fichas e a sessão num commit só. O que o gesto muda FORA delas (o
-  dano na peça do mapa, a peça que se solta no reinício) entra como `Beside`, no
-  mesmo commit. O
+  grava as fichas e a sessão num commit só. O que o gesto muda FORA delas (as
+  abas do tabuleiro, o bloco copiado no elenco) se decide junto e entra como
+  `Beside`, no mesmo commit. O
   `TestNoSessionGestureReadsInsideItsTransaction` guarda a regra e nomeia os
   que faltam.
 - **O fato carrega o RESULTADO**, e o `applyTo` só atribui. A regra roda uma
@@ -347,10 +347,16 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
     lugar que muda o estado, no gesto e ao refazer, e por isso os dois não
     têm como divergir.
 - **Cada aba do tabuleiro tem a sua linha do tempo**, com a sessão como dona.
-  Abrir a aba grava a gênese (a aba aberta antes do diário a ganha no primeiro
-  gesto); cada gesto grava o `BoardResult`, com as peças mudadas; fechar
-  grava o `board-closed`, que encerra a linha. A porta é o `BoardSnapshots`
-  (`Open`, `Record`, `Close`), e o store a chama dentro do gesto.
+  Abrir a aba grava a gênese; cada gesto grava o `BoardResult`, com as peças mudadas; fechar
+  grava o `board-closed`, que encerra a linha. A porta é o `BoardSnapshots`.
+- **O gesto do tabuleiro decide sobre a aba REFEITA, fora da transação**
+  (`boards.Store.decide`), e a gravação confere que ela não andou. O que só mexe
+  no mapa é do `boards.Store`; o que também muda a fila, ou decide olhando para
+  ela (de quem é a vez, quem está nela), é do `boards.Gestures` e passa pelo
+  `DecideWith`, que confere a posição dos dois. A linha do tempo da aba se nomeia
+  só pelo id dela: quem diz que a aba é desta mesa é a lista da sessão, que o
+  gesto lê antes de refazer. O `TestNoBoardGestureReadsInsideItsTransaction`
+  guarda a regra.
 - **Cada personagem tem a sua linha do tempo**, com ele como dono
   (`journal.CharacterTimeline`). O fato da ficha nasce do GESTO, com o nome
   do jogo (a condição marcada, a forma selvagem desfeita, o dano como ficou), e as tabelas são a
@@ -434,10 +440,10 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   cena ao reabrir e o arquivar ao encerrar.
 - **Toda dona grava e refaz a linha do tempo pelo mesmo REGISTRO**
   (`journal.Recorder`; ver **registro** no GLOSSARY). A ficha
-  (`sheetRecorder`), a campanha (`campaignRecorder`) e a sessão
-  (`sessionRecorder`) só declaram o que é delas — como começam, como se lê, se
+  (`sheetRecorder`), a campanha (`campaignRecorder`), a sessão
+  (`sessionRecorder`) e a aba do tabuleiro (`boardRecorder`) só declaram o que é delas — como começam, como se lê, se
   aplica e se projeta um fato, como se retratam —, e o resto é um só, para elas
-  não divergirem no que garantem. A projeção da sessão é uma coluna com o estado
+  não divergirem no que garantem. A projeção da sessão e a da aba são uma coluna com o estado
   inteiro, e por isso quem a grava é o `Record` do retrato, uma vez por gesto, e
   não cada fato. O caso do registro, sobre um estado de brinquedo, mora no
   `infra/journal`; cada dona prova a dela pela linha do tempo de ouro.
@@ -519,8 +525,9 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   gravada ganha o retrato dela: enquanto o diário não alcançava todo gesto, um
   gesto sem fato mudava só a coluna. Na bancada, a sessão escrita crua recomeça
   a linha pelo `restartSessionTimelineOf`.
-- **A gênese da aba do tabuleiro é preguiçosa** na aba aberta antes do diário: a
-  primeira gravação leva antes o estado inteiro (`journal.Append`).
+- **A aba do tabuleiro começa pela gênese, ao abrir**, e a aberta antes do
+  diário a ganha no boot (`boards.Boot`), com a regra da sessão: a que não refaz o
+  mapa gravado ganha o retrato dele.
 - **A ficha começa por um fato explícito**: o nascimento e a cópia ao entrar
   na campanha gravam o fato deles (`sheet.RecordBirth`, `sheet.RecordCopy`),
   com a ficha inteira lida de volta no mesmo gesto, e a ficha de antes do
