@@ -523,7 +523,7 @@ func (s Scene) tableRoster(
 		// entram na história ou não — decisão por CENA, tomada na hora de pôr a
 		// linha na fila —, e NPC nem é membro da campanha: ele entra na
 		// iniciativa por `label` e `initiative`, sem `characterId` (ver
-		// `Roster.Entry`). `campaign_members` só tem personagem de jogador, e
+		// `Queue.JoinCreature`). `campaign_members` só tem personagem de jogador, e
 		// o grupo é o grupo.
 		group = append(group, Member{
 			CharacterID: m.Characterid,
