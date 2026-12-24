@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 
+	"t20engine/app/character"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/infra/events"
@@ -148,7 +149,7 @@ func isOnTurn(s *live.SessionRuntimeState, characterID int64) bool {
 // `payUpkeep` escolheu pela mesma razão.
 func (st *Store) characterMoment(ctx context.Context, characterID int64, onTurn bool) engine.ActionMoment {
 	standing := engine.ActionMoment{OnTurn: onTurn, CanAct: true, CanReact: true}
-	pools, err := st.sheets.PoolsOf(ctx, []int64{characterID})
+	pools, err := st.poolsOf(ctx, []int64{characterID})
 	if err != nil {
 		return standing
 	}
@@ -156,7 +157,7 @@ func (st *Store) characterMoment(ctx context.Context, characterID int64, onTurn 
 	if !found {
 		return standing
 	}
-	conditions, err := st.sheets.ConditionsOf(ctx, characterID)
+	conditions, err := st.conditionsOf(ctx, characterID)
 	if err != nil {
 		conditions = nil
 	}
@@ -169,7 +170,7 @@ func (st *Store) Aim(
 	ctx context.Context, sessionID, characterID int64, attackerEntry, targetEntry, alsoSwitches string,
 ) (*live.SessionRuntimeState, error) {
 	return st.decideWithSheets(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID},
-		func(s *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
+		func(s *live.SessionRuntimeState, sheets *character.OpenSheets) ([]live.SessionFact, error) {
 			// A MIRA SE CONFERE ANTES DA COBRANÇA: quem tenta mirar fora da vez ouve isso, e não "não sobrou ação".
 			aimed, err := live.AimAt(s, attackerEntry, targetEntry)
 			if err != nil {
@@ -183,7 +184,11 @@ func (st *Store) Aim(
 				return nil, err
 			}
 			if alsoSwitches != "" {
-				if err := sheets.TurnConditionalOn(ctx, characterID, alsoSwitches); err != nil {
+				decision, err := sheets.Decision(ctx, characterID)
+				if err != nil {
+					return nil, err
+				}
+				if err := decision.TurnConditionalOn(alsoSwitches); err != nil {
 					return nil, err
 				}
 			}

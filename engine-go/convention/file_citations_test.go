@@ -108,8 +108,7 @@ var arquivosAusentesDePROPOSITO = map[string]bool{
 	// compilador do Go não acusa função de PACOTE sem uso, e por isso nada
 	// reclamou. Cada um é citado pelo arquivo que herdou o seu único símbolo
 	// vivo: o `boolToInt` acabou no `app/character`, quando o nascimento desceu
-	// para a camada de aplicação (ALE-347), e o `nullInt` no
-	// `session_character_vitals.go`.
+	// para a camada de aplicação (ALE-347).
 	"character_spells.go":    true,
 	"character_mutations.go": true,
 }

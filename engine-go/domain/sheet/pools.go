@@ -114,6 +114,16 @@ func (d *Decision) ApplyToPools(dto *CharacterDTO, rule PoolRule) (Pools, error)
 	return d.settlePools(dto, before, after)
 }
 
+// SetHitPoints crava o PV num TOTAL: é uma afirmação sobre o número, e não uma pancada, e por isso não drena os PV
+// temporários. Quem bate ou cura passa pelo `ShiftVitals`.
+func (d *Decision) SetHitPoints(dto *CharacterDTO, current int64) error {
+	_, err := d.ApplyToPools(dto, func(pools Pools) (Pools, error) {
+		pools.HpCurrent = current
+		return pools, nil
+	})
+	return err
+}
+
 // poolsOf são os poços como estão antes da regra do gesto.
 func (d *Decision) poolsOf(dto *CharacterDTO) (Pools, error) {
 	nonLethal, err := d.sheet.nonLethal()

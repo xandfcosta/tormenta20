@@ -4,8 +4,11 @@ import (
 	"context"
 	"fmt"
 
+	"t20engine/app/character"
+	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
+	"t20engine/domain/sheet"
 )
 
 // A MANUTENÇÃO DO TURNO: quem entra na vez paga 1 PM por habilidade sustentada,
@@ -24,7 +27,7 @@ import (
 // não havia nada a cobrar. O banco é a fonte da verdade — sem ele não temos
 // certeza de nada, e uma mesa que segue jogando sobre uma incerteza é pior que
 // uma mesa parada, porque ninguém fica sabendo (decisão do dono).
-func payUpkeep(ctx context.Context, s *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
+func payUpkeep(ctx context.Context, s *live.SessionRuntimeState, sheets *character.OpenSheets) ([]live.SessionFact, error) {
 	if !s.Scene.CountsRounds() {
 		return nil, nil
 	}
@@ -32,10 +35,11 @@ func payUpkeep(ctx context.Context, s *live.SessionRuntimeState, sheets live.Ges
 	if entry == nil || entry.CharacterID == nil {
 		return nil, nil
 	}
-	effects, err := sheets.SustainedOf(ctx, *entry.CharacterID)
+	decision, dto, err := sheets.Sheet(ctx, *entry.CharacterID)
 	if err != nil {
 		return nil, fmt.Errorf("ler as sustentadas de %s: %w", entry.Label, err)
 	}
+	effects := sheet.SustainedBy(dto)
 	if len(effects) == 0 {
 		return nil, nil
 	}
@@ -43,23 +47,19 @@ func payUpkeep(ctx context.Context, s *live.SessionRuntimeState, sheets live.Ges
 	name := make(map[string]string, len(effects))
 	for _, e := range effects {
 		ids = append(ids, e.CatalogID)
-		name[e.CatalogID] = e.Label
-	}
-	pool, err := sheets.PoolOf(ctx, *entry.CharacterID)
-	if err != nil {
-		return nil, fmt.Errorf("ler o mana de %s: %w", entry.Label, err)
+		name[e.CatalogID] = spellLabel(e.CatalogID)
 	}
 	// O MANA DISPONÍVEL, e não só o poço: a poça temporária paga a manutenção
 	// como paga qualquer gasto (p106), e lê-la de fora faria o conjurador
 	// derrubar uma sustentada que ele tinha como pagar.
-	mana := int(pool.ManaAvailable())
+	mana := int(dto.ManaAvailable())
 	// O INSTANTE é a vez de quem entrou, e PODER AGIR é ter PV: a 0 "você cai
 	// inconsciente" (p236), e o poço do app tem piso em zero, então é aqui que
 	// morrer e sangrar se encontram. O que uma ação LIVRE exige do instante
 	// quem sabe é o motor.
-	upkeep := engine.PaySustained(ids, mana, engine.MomentFor(true, pool.HpCurrent, nil))
+	upkeep := engine.PaySustained(ids, mana, engine.MomentFor(true, dto.HpCurrent, nil))
 	for _, id := range upkeep.Dropped {
-		if err := sheets.EndSustained(ctx, *entry.CharacterID, id); err != nil {
+		if err := decision.EndEffectsOf(id); err != nil {
 			return nil, fmt.Errorf("derrubar %s de %s: %w", name[id], entry.Label, err)
 		}
 	}
@@ -70,11 +70,25 @@ func payUpkeep(ctx context.Context, s *live.SessionRuntimeState, sheets live.Ges
 	// O MANA SAI DA FICHA DO GESTO, que se grava no mesmo commit da vez. PELO `SpendMana` e não por um `ShiftVitals`
 	// negativo: manutenção é GASTO, e gasto come a poça temporária antes do poço. O `ShiftVitals` é a correção.
 	if upkeep.Cost > 0 {
-		if _, err := sheets.SpendMana(ctx, *entry.CharacterID, upkeep.Cost); err != nil {
+		// A ficha DEPOIS das que caíram: o efeito derrubado pode ter sido o que dava a poça.
+		after, err := decision.Sheet()
+		if err != nil {
+			return nil, fmt.Errorf("remontar a ficha de %s: %w", entry.Label, err)
+		}
+		if _, _, err := decision.SpendMana(&after, upkeep.Cost); err != nil {
 			return nil, fmt.Errorf("cobrar a manutenção de %s: %w", entry.Label, err)
 		}
 	}
 	return live.PayUpkeep(s, entry.ID, extract)
+}
+
+// spellLabel é o nome que a MESA lê. Sem verbete, o id serve: um extrato que diz "velocidade" ainda responde qual
+// efeito caiu, e um extrato vazio não.
+func spellLabel(catalogID string) string {
+	if spell, known := book.SpellByID(catalogID); known && spell.Name != "" {
+		return spell.Name
+	}
+	return catalogID
 }
 
 // labelsOf troca os ids pelos nomes que a mesa lê.
@@ -101,7 +115,9 @@ func labelsOf(ids []string, name map[string]string) []string {
 // O erro SOBE e desfaz a vez (ALE-373): um efeito que devia ter acabado e
 // continua ligado na ficha é pior que um clique recusado, porque a mesa segue
 // jogando sem saber.
-func expireTurnEffects(ctx context.Context, s *live.SessionRuntimeState, sheets live.GestureSheets) error {
+func expireTurnEffects(
+	ctx context.Context, s *live.SessionRuntimeState, sheets *character.OpenSheets, catalogs *engine.Catalogs,
+) error {
 	if !s.Scene.CountsRounds() {
 		return nil
 	}
@@ -109,7 +125,11 @@ func expireTurnEffects(ctx context.Context, s *live.SessionRuntimeState, sheets 
 		if entry.CharacterID == nil {
 			continue
 		}
-		if err := sheets.ExpireTurnEffects(ctx, *entry.CharacterID); err != nil {
+		decision, err := sheets.Decision(ctx, *entry.CharacterID)
+		if err != nil {
+			return fmt.Errorf("expirar os efeitos de vez de %s: %w", entry.Label, err)
+		}
+		if err := decision.EndTurn(catalogs); err != nil {
 			return fmt.Errorf("expirar os efeitos de vez de %s: %w", entry.Label, err)
 		}
 	}
@@ -121,7 +141,9 @@ func expireTurnEffects(ctx context.Context, s *live.SessionRuntimeState, sheets 
 //
 // Só dele, e é a diferença para o `expireTurnEffects`: a penalidade da
 // investida tem de valer nas vezes dos outros, que é quando eles atacam.
-func expireOwnTurnEffects(ctx context.Context, s *live.SessionRuntimeState, sheets live.GestureSheets) error {
+func expireOwnTurnEffects(
+	ctx context.Context, s *live.SessionRuntimeState, sheets *character.OpenSheets, catalogs *engine.Catalogs,
+) error {
 	if !s.Scene.CountsRounds() {
 		return nil
 	}
@@ -129,7 +151,11 @@ func expireOwnTurnEffects(ctx context.Context, s *live.SessionRuntimeState, shee
 	if entry == nil || entry.CharacterID == nil {
 		return nil
 	}
-	if err := sheets.ExpireOwnTurnEffects(ctx, *entry.CharacterID); err != nil {
+	decision, err := sheets.Decision(ctx, *entry.CharacterID)
+	if err != nil {
+		return fmt.Errorf("expirar o que durava até a vez de %s: %w", entry.Label, err)
+	}
+	if err := decision.BeginOwnTurn(catalogs); err != nil {
 		return fmt.Errorf("expirar o que durava até a vez de %s: %w", entry.Label, err)
 	}
 	return nil
@@ -138,7 +164,7 @@ func expireOwnTurnEffects(ctx context.Context, s *live.SessionRuntimeState, shee
 // grantFirstTurnMovement dá a ação de movimento extra a quem entra no primeiro turno
 // do combate com Reflexos de Combate (p129). A pergunta sobre o poder vai à ficha,
 // e a fila só guarda a resposta deste turno.
-func grantFirstTurnMovement(ctx context.Context, s *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
+func grantFirstTurnMovement(ctx context.Context, s *live.SessionRuntimeState, sheets *character.OpenSheets) ([]live.SessionFact, error) {
 	if !s.Scene.CountsRounds() {
 		return nil, nil
 	}
@@ -146,24 +172,28 @@ func grantFirstTurnMovement(ctx context.Context, s *live.SessionRuntimeState, sh
 	if entry == nil || entry.CharacterID == nil || !s.Scene.IsFirstTurn(entry.ID, s.Round) {
 		return nil, nil
 	}
-	gains, err := sheets.GainsFirstTurnMovement(ctx, *entry.CharacterID)
+	_, dto, err := sheets.Sheet(ctx, *entry.CharacterID)
 	if err != nil {
 		return nil, fmt.Errorf("ler o primeiro turno de %s: %w", entry.Label, err)
 	}
-	return live.BeginFirstTurn(s, gains)
+	return live.BeginFirstTurn(s, sheet.GainsFirstTurnMovement(dto))
 }
 
 // limitsTheSickenedTurn lê as condições de quem ACABOU DE ENTRAR na vez e marca o turno de uma ação só
 // do enjoado (p394). Da ficha para o personagem, e da linha da fila para o NPC, que ficha não tem. Lida
 // ao entrar e não a cada cobrança: o livro conta "por rodada", e marcar no meio do turno vale no próximo.
-func limitsTheSickenedTurn(ctx context.Context, s *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
+func limitsTheSickenedTurn(ctx context.Context, s *live.SessionRuntimeState, sheets *character.OpenSheets) ([]live.SessionFact, error) {
 	entry := s.EntryOnTurn()
 	if !s.Scene.CountsRounds() || entry == nil {
 		return nil, nil
 	}
-	conditions, err := conditionsOfEntry(ctx, sheets, *entry)
-	if err != nil {
-		return nil, err
+	conditions := entry.Conditions
+	if entry.CharacterID != nil {
+		_, dto, err := sheets.Sheet(ctx, *entry.CharacterID)
+		if err != nil {
+			return nil, fmt.Errorf("ler as condições de %s: %w", entry.Label, err)
+		}
+		conditions = dto.ActiveConditions
 	}
 	return live.SetOneActionTurn(s, engine.OneActionTurn(conditions))
 }

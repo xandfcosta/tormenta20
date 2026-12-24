@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"t20engine/app/character"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/infra/events"
@@ -19,7 +20,7 @@ import (
 // do encanto, e não "falta ação".
 func (st *Store) FireBlast(ctx context.Context, sessionID int64, blast live.BlastRoll) (*live.SessionRuntimeState, error) {
 	return st.decideWithSheets(ctx, sessionID, events.AttackRolled{SessionID: sessionID},
-		func(s *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
+		func(s *live.SessionRuntimeState, sheets *character.OpenSheets) ([]live.SessionFact, error) {
 			d := draftOf(s)
 			if err := d.take(live.RecordRoll(d.draft, blast)); err != nil {
 				return nil, err

@@ -225,21 +225,16 @@ func newServer(
 	// UM barramento para os dois stores e para o servidor: um por store faria
 	// quem escuta juntar as peças de novo.
 	bus := &events.Bus{}
-	// O `srv` é declarado antes do literal porque a porta dos vitais precisa
+	// O `srv` é declarado antes do literal porque a sessão precisa
 	// PERGUNTAR o motor a ele, e não recebê-lo por cópia: o `primeCatalogs` troca
 	// o campo depois daqui.
 	var srv *Server
-	// UM adaptador para as DUAS portas da ficha: a fonte é a mesma tabela e a
-	// mesma conexão, e o que as separa é o motivo de mudar, não o número de
-	// structs.
 	engineOfNow := func() *engine.Catalogs { return srv.catalogs }
 	// A TRANSAÇÃO DO COMANDO, uma para o servidor inteiro: todo caso de uso que grava a recebe.
 	gestureTx := journal.NewPreparedGestureTx(pools, writes, reads)
 	// A FICHA GRAVADA PELA MESA AVISA pelo mesmo `characterChanged` das outras portas da ficha: depois do commit, e
 	// medindo as peças dela de novo — a vez que passa e derruba o voo sustentado que ninguém pagou muda a peça.
-	fromSheet := sheetVitals{gestureTx: gestureTx, catalogs: engineOfNow, touched: func(ctx context.Context, characterID int64) {
-		srv.sheetRules().characterChanged(ctx, characterID)
-	}}
+	sheetChanged := func(ctx context.Context, characterID int64) { srv.sheetRules().characterChanged(ctx, characterID) }
 	srv = &Server{
 		liveStreamsClosing: make(chan struct{}),
 		revision:           buildRevision(),
@@ -249,7 +244,7 @@ func newServer(
 		// Lido UMA vez, no boot: o dígito do endereço vem do `os.Stat`, e
 		// refazê-lo por requisição seria ir ao disco para responder um cabeçalho.
 		book:     openServedBook(cfg),
-		sessions: session.NewStore(session.NewSnapshots(gestureTx), gestureTx, live.NewUUID, fromSheet, bus),
+		sessions: session.NewStore(session.NewSnapshots(gestureTx), gestureTx, live.NewUUID, engineOfNow, sheetChanged, bus),
 		boards:   boards.NewStore(gestureTx, boards.NewSnapshots(gestureTx), live.NewUUID, bus),
 		bus:      bus,
 		presence: live.NewPresenceRegistry(),

@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 
+	"t20engine/app/character"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/domain/sheet"
@@ -18,7 +19,7 @@ import (
 //
 // O NPC não tem ficha onde nada disto more, e a apagada é como ele: o golpe dela se encerra do mesmo jeito.
 func leavesAfterTheStrike(
-	ctx context.Context, d *draftDecisions, sheets live.GestureSheets, attack live.PendingAttack, dropped bool,
+	ctx context.Context, d *draftDecisions, sheets *character.OpenSheets, attack live.PendingAttack, dropped bool,
 ) error {
 	attacker, err := sheetStillBehind(ctx, d.draft, sheets, attack.AttackerEntryID)
 	if err != nil {
@@ -29,29 +30,29 @@ func leavesAfterTheStrike(
 		return err
 	}
 	if attacker != nil {
-		sheets.Touch(*attacker)
-		if err := sheets.OpenTheGuards(ctx, *attacker, attack.Charge, attack.ImpulsiveGuard); err != nil {
+		touchesTheAttacker(sheets, characterBehind(d.draft, attack.AttackerEntryID))
+		if err := attacker.OpenTheGuards(attack.Charge, attack.ImpulsiveGuard); err != nil {
 			return err
 		}
-		if err := sheets.FireTriggers(ctx, *attacker, attack.AttackerStances, attackerTriggers(attack, dropped)...); err != nil {
+		if err := attacker.FireTriggers(attack.AttackerStances, attackerTriggers(attack, dropped)...); err != nil {
 			return err
 		}
 	}
 	if target != nil {
-		if err := sheets.FireTriggers(ctx, *target, attack.TargetStances, targetTriggers(attack)...); err != nil {
+		if err := target.FireTriggers(attack.TargetStances, targetTriggers(attack)...); err != nil {
 			return err
 		}
 	}
-	if err := countsTheUnarmedMiss(ctx, d, sheets, attack, attacker); err != nil {
+	if err := countsTheUnarmedMiss(d, attack, attacker); err != nil {
 		return err
 	}
-	return stealsMana(ctx, d, sheets, attack, attacker, target)
+	return stealsMana(d, attack, attacker, target)
 }
 
-// sheetStillBehind é a ficha atrás da linha, ou nil: o NPC e a ficha apagada.
+// sheetStillBehind é a ficha atrás da linha, aberta no gesto, ou nil: o NPC e a ficha apagada.
 func sheetStillBehind(
-	ctx context.Context, s *live.SessionRuntimeState, sheets live.GestureSheets, entryID string,
-) (*int64, error) {
+	ctx context.Context, s *live.SessionRuntimeState, sheets *character.OpenSheets, entryID string,
+) (*sheet.Decision, error) {
 	characterID := characterBehind(s, entryID)
 	if characterID == nil {
 		return nil, nil
@@ -59,7 +60,7 @@ func sheetStillBehind(
 	if gone, err := sheets.IsGone(ctx, *characterID); err != nil || gone {
 		return nil, err
 	}
-	return characterID, nil
+	return sheets.Decision(ctx, *characterID)
 }
 
 // attackerTriggers são os gatilhos de quem GOLPEIA, e os de hoje pedem ACERTO: o crítico ou o alvo que caiu (p42, p48),
@@ -94,9 +95,7 @@ func targetTriggers(attack live.PendingAttack) []string {
 
 // countsTheUnarmedMiss é o Até Acertar (p76): o golpe desarmado que o mestre disse que ERROU soma um erro contra aquele
 // oponente, e QUALQUER acerto do lutador apaga os erros dele — "os bônus terminam quando você acertar um ataque".
-func countsTheUnarmedMiss(
-	ctx context.Context, d *draftDecisions, sheets live.GestureSheets, attack live.PendingAttack, attacker *int64,
-) error {
+func countsTheUnarmedMiss(d *draftDecisions, attack live.PendingAttack, attacker *sheet.Decision) error {
 	if attack.Hit {
 		if !hasUntilHitMarks(d.draft, attack.AttackerEntryID) {
 			return nil
@@ -106,7 +105,7 @@ func countsTheUnarmedMiss(
 	if attack.Ruling != live.RulingMiss || !attack.Unarmed || attacker == nil {
 		return nil
 	}
-	if has, err := sheets.OwnsPower(ctx, *attacker, engine.UntilHitPowerID); err != nil || !has {
+	if has, err := ownsPower(attacker, engine.UntilHitPowerID); err != nil || !has {
 		return err
 	}
 	return d.take(live.MarkUnarmedMiss(d.draft, attack.AttackerEntryID, attack.TargetEntryID))
@@ -121,13 +120,11 @@ func hasUntilHitMarks(s *live.SessionRuntimeState, attacker string) bool {
 // stealsMana é o Roubo de Mana (p74): o golpe confirmado que CAUSOU dano com o furtivo ligado dá ao ladino 1 PM
 // temporário por dado, e tira 1 PM por dado da ficha atrás do alvo. Uma vez por cena contra a mesma criatura: a marca é
 // da cena, e só se marca quem tem o poder.
-func stealsMana(
-	ctx context.Context, d *draftDecisions, sheets live.GestureSheets, attack live.PendingAttack, thief, victim *int64,
-) error {
+func stealsMana(d *draftDecisions, attack live.PendingAttack, thief, victim *sheet.Decision) error {
 	if !attack.Hit || attack.SneakDice <= 0 || attack.Damage <= 0 || thief == nil {
 		return nil
 	}
-	if has, err := sheets.OwnsPower(ctx, *thief, sheet.ManaTheftPowerID); err != nil || !has {
+	if has, err := ownsPower(thief, sheet.ManaTheftPowerID); err != nil || !has {
 		return err
 	}
 	marked, err := live.MarkManaStolen(d.draft, attack.AttackerEntryID, attack.TargetEntryID)
@@ -137,5 +134,14 @@ func stealsMana(
 	if err := d.take(marked, nil); err != nil {
 		return err
 	}
-	return sheets.StealMana(ctx, *thief, victim, attack.SneakDice)
+	if err := thief.ReceiveStolenMana(attack.SneakDice); err != nil || victim == nil {
+		return err
+	}
+	return victim.LoseStolenMana(attack.SneakDice)
+}
+
+// ownsPower diz se a ficha, como ela está no gesto, tem o poder.
+func ownsPower(decision *sheet.Decision, powerID string) (bool, error) {
+	dto, err := decision.Sheet()
+	return err == nil && sheet.OwnsPower(dto, powerID), err
 }

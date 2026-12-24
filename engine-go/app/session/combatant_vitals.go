@@ -2,10 +2,11 @@ package session
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 
+	"t20engine/app/character"
 	"t20engine/domain/live"
+	"t20engine/domain/sheet"
 	"t20engine/infra/events"
 )
 
@@ -19,10 +20,10 @@ import (
 // decideWithSheets é o gesto que muda a sessão e as fichas dela: `decide` recebe as duas, abertas fora da transação, e
 // tudo entra num commit só.
 func (st *Store) decideWithSheets(ctx context.Context, sessionID int64, ev events.Event,
-	decide func(*live.SessionRuntimeState, live.GestureSheets) ([]live.SessionFact, error)) (*live.SessionRuntimeState, error) {
+	decide func(*live.SessionRuntimeState, *character.OpenSheets) ([]live.SessionFact, error)) (*live.SessionRuntimeState, error) {
 	return st.DecideWith(ctx, sessionID, ev,
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, Beside, error) {
-			sheets := st.sheets.OpenSheets()
+			sheets := st.openSheets()
 			facts, err := decide(s, sheets)
 			return facts, sheets.Record, err
 		})
@@ -33,7 +34,7 @@ func (st *Store) decideWithSheets(ctx context.Context, sessionID int64, ev event
 // temporários.
 func (st *Store) CorrectEntry(ctx context.Context, sessionID int64, entryID string, initiative int, hpCurrent int64) (*live.SessionRuntimeState, error) {
 	return st.decideWithSheets(ctx, sessionID, vitalsEvent(sessionID, entryID, st.CharacterIDOf(ctx, sessionID, entryID)),
-		func(s *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
+		func(s *live.SessionRuntimeState, sheets *character.OpenSheets) ([]live.SessionFact, error) {
 			d := draftOf(s)
 			if err := d.take(live.PatchEntry(d.draft, entryID, live.EntryPatch{Initiative: &initiative})); err != nil {
 				return nil, err
@@ -42,7 +43,7 @@ func (st *Store) CorrectEntry(ctx context.Context, sessionID int64, entryID stri
 			row := d.draft.Initiative[live.FindEntryIndex(d.draft, entryID)]
 			switch {
 			case row.CharacterID != nil:
-				return d.facts, sheets.SetVitals(ctx, *row.CharacterID, &hpCurrent, nil)
+				return d.facts, setsTheHitPoints(ctx, sheets, *row.CharacterID, hpCurrent)
 			case row.HpMax == nil:
 				return d.facts, nil
 			}
@@ -53,11 +54,34 @@ func (st *Store) CorrectEntry(ctx context.Context, sessionID int64, entryID stri
 		})
 }
 
+// setsTheHitPoints crava o PV da ficha (`sheet.Decision.SetHitPoints`).
+func setsTheHitPoints(ctx context.Context, sheets *character.OpenSheets, characterID, hpCurrent int64) error {
+	decision, dto, err := sheets.Sheet(ctx, characterID)
+	if err != nil {
+		return err
+	}
+	return decision.SetHitPoints(&dto, hpCurrent)
+}
+
+// shiftsTheSheet move o PV e o PM da ficha por uma diferença. É CORREÇÃO, e não gasto: o ±PM mexe no poço de verdade
+// (decisão do dono), porque drenar a poça temporária faria o "−5" do mestre não fazer o que ele quer. Quem gasta passa
+// pelo `chargesMana`. `nonLethal` diz quanto da PERDA não conta para sangrar nem para morrer (p236).
+func shiftsTheSheet(
+	ctx context.Context, sheets *character.OpenSheets, characterID int64, hpDelta, mpDelta *int64, nonLethal int64,
+) error {
+	decision, dto, err := sheets.Sheet(ctx, characterID)
+	if err != nil {
+		return err
+	}
+	_, err = decision.ShiftVitals(&dto, hpDelta, mpDelta, nonLethal)
+	return err
+}
+
 // DeltaVitals move os vitais de uma entrada da fila: na ficha, quando há personagem atrás dela — o dano drena os PV
 // temporários —, e na própria linha, quando é NPC.
 func (st *Store) DeltaVitals(ctx context.Context, sessionID int64, entryID string, hpDelta, mpDelta *int64, nonLethal int64) (*live.SessionRuntimeState, error) {
 	return st.decideWithSheets(ctx, sessionID, vitalsEvent(sessionID, entryID, st.CharacterIDOf(ctx, sessionID, entryID)),
-		func(s *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
+		func(s *live.SessionRuntimeState, sheets *character.OpenSheets) ([]live.SessionFact, error) {
 			return shiftsTheEntry(ctx, s, sheets, entryID, hpDelta, mpDelta, nonLethal)
 		})
 }
@@ -65,14 +89,14 @@ func (st *Store) DeltaVitals(ctx context.Context, sessionID int64, entryID strin
 // shiftsTheEntry decide a diferença de vitais de quem está na linha `entryID`: a ficha a guarda, e só a do NPC é fato
 // da sessão.
 func shiftsTheEntry(
-	ctx context.Context, s *live.SessionRuntimeState, sheets live.GestureSheets, entryID string,
+	ctx context.Context, s *live.SessionRuntimeState, sheets *character.OpenSheets, entryID string,
 	hpDelta, mpDelta *int64, nonLethal int64,
 ) ([]live.SessionFact, error) {
 	if live.FindEntryIndex(s, entryID) < 0 {
 		return nil, fmt.Errorf("o combatente %q não está na fila", entryID)
 	}
 	if characterID := characterBehind(s, entryID); characterID != nil {
-		return nil, sheets.ShiftVitals(ctx, *characterID, hpDelta, mpDelta, nonLethal)
+		return nil, shiftsTheSheet(ctx, sheets, *characterID, hpDelta, mpDelta, nonLethal)
 	}
 	return live.ShiftEntryVitals(s, entryID, hpDelta, mpDelta, hpFloorOf(s, entryID))
 }
@@ -80,7 +104,7 @@ func shiftsTheEntry(
 // hitPointsOf é o PV de quem está na linha, como ele está no gesto: o da ficha, quando há uma, ou o da linha, nulo no
 // NPC sem barra.
 func hitPointsOf(
-	ctx context.Context, s *live.SessionRuntimeState, sheets live.GestureSheets, entryID string,
+	ctx context.Context, s *live.SessionRuntimeState, sheets *character.OpenSheets, entryID string,
 ) (*int64, error) {
 	at := live.FindEntryIndex(s, entryID)
 	if at < 0 {
@@ -90,8 +114,8 @@ func hitPointsOf(
 	if characterID == nil {
 		return s.Initiative[at].HpCurrent, nil
 	}
-	pool, err := sheets.PoolOf(ctx, *characterID)
-	return &pool.HpCurrent, err
+	_, dto, err := sheets.Sheet(ctx, *characterID)
+	return &dto.HpCurrent, err
 }
 
 // chargesMana cobra o PM que `what` pede e devolve o recibo de onde cada ponto saiu. Ele CONFERE antes de cobrar, na
@@ -100,18 +124,18 @@ func hitPointsOf(
 //
 //	receipt, err := chargesMana(ctx, sheets, 7, 2, "o golpe") // "o golpe pede 2 PM, e sobram 1"
 func chargesMana(
-	ctx context.Context, sheets live.GestureSheets, characterID int64, pm int, what string,
-) (json.RawMessage, error) {
-	pool, err := sheets.PoolOf(ctx, characterID)
+	ctx context.Context, sheets *character.OpenSheets, characterID int64, pm int, what string,
+) (sheet.PoolReceipt, error) {
+	decision, dto, err := sheets.Sheet(ctx, characterID)
 	if err != nil {
-		return nil, fmt.Errorf("ler o PM que %s pede: %w", what, err)
+		return sheet.PoolReceipt{}, fmt.Errorf("ler o PM que %s pede: %w", what, err)
 	}
-	if available := pool.ManaAvailable(); int64(pm) > available {
-		return nil, fmt.Errorf("%s pede %d PM, e sobram %d", what, pm, available)
+	if available := dto.ManaAvailable(); int64(pm) > available {
+		return sheet.PoolReceipt{}, fmt.Errorf("%s pede %d PM, e sobram %d", what, pm, available)
 	}
-	receipt, err := sheets.SpendMana(ctx, characterID, pm)
+	_, receipt, err := decision.SpendMana(&dto, pm)
 	if err != nil {
-		return nil, fmt.Errorf("cobrar o PM que %s pede: %w", what, err)
+		return sheet.PoolReceipt{}, fmt.Errorf("cobrar o PM que %s pede: %w", what, err)
 	}
 	return receipt, nil
 }
@@ -125,8 +149,8 @@ func chargesMana(
 // razão de o elenco existir separado da fila.
 func (st *Store) DeltaCharacterVitals(ctx context.Context, sessionID, characterID int64, hpDelta, mpDelta *int64, nonLethal int64) (*live.SessionRuntimeState, error) {
 	return st.decideWithSheets(ctx, sessionID, vitalsEvent(sessionID, "", &characterID),
-		func(_ *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
-			return nil, sheets.ShiftVitals(ctx, characterID, hpDelta, mpDelta, nonLethal)
+		func(_ *live.SessionRuntimeState, sheets *character.OpenSheets) ([]live.SessionFact, error) {
+			return nil, shiftsTheSheet(ctx, sheets, characterID, hpDelta, mpDelta, nonLethal)
 		})
 }
 
@@ -144,7 +168,7 @@ func (st *Store) RefreshCharacterVitals(ctx context.Context, sessionID int64) (*
 	if len(ids) == 0 {
 		return fresh, nil
 	}
-	pools, err := st.sheets.PoolsOf(ctx, ids)
+	pools, err := st.poolsOf(ctx, ids)
 	if err != nil {
 		return nil, fmt.Errorf("reler os poços da sessão %d: %w", sessionID, err)
 	}

@@ -229,9 +229,8 @@ func readsWithin(
 		case isMethodOf(callee, "t20engine/app/boards", "BoardSnapshots") &&
 			slices.Contains([]string{"Read", "OpenIDs", "Load"}, callee.Name()):
 			found = append(found, chain+" (o tabuleiro)")
-		case isMethodOf(callee, "t20engine/domain/live", "SheetPort"):
-			found = append(found, chain+" (a ficha, pela porta)")
-		case isMethodOf(callee, "t20engine/domain/live", "GestureSheets") && callee.Name() != "Record":
+		case isMethodOf(callee, "t20engine/app/character", "OpenSheets") &&
+			slices.Contains([]string{"Decision", "Sheet", "IsGone"}, callee.Name()):
 			found = append(found, chain+" (a decisão sobre a ficha)")
 		case isMethodOf(callee, "t20engine/infra/db/sqlcgen", "Queries") && selects[callee.Name()]:
 			found = append(found, chain+" (um SELECT)")

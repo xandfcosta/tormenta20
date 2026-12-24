@@ -6,8 +6,11 @@ import (
 	"fmt"
 	"slices"
 
+	"t20engine/app/character"
+	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
+	"t20engine/domain/sheet"
 	"t20engine/infra/events"
 )
 
@@ -28,7 +31,7 @@ func (st *Store) RerollSkillTest(
 		return nil, err
 	}
 	return st.decideWithSheets(ctx, sessionID, events.AttackRolled{SessionID: sessionID},
-		func(s *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
+		func(s *live.SessionRuntimeState, sheets *character.OpenSheets) ([]live.SessionFact, error) {
 			if s.LastSkillTest == nil {
 				return nil, errors.New("não há teste na mesa para rolar de novo")
 			}
@@ -47,7 +50,11 @@ func (st *Store) RerollSkillTest(
 			if test.UsedSkill != "" {
 				skill = test.UsedSkill
 			}
-			offer, err := sheets.RerollOfferOf(ctx, test.CharacterID, skill, key)
+			decision, dto, err := sheets.Sheet(ctx, test.CharacterID)
+			if err != nil {
+				return nil, err
+			}
+			offer, err := sheet.RerollOfferPaidBy(dto, sheet.RerollOffersFor(dto, skill), key, "um teste de "+skill)
 			if err != nil {
 				return nil, err
 			}
@@ -57,7 +64,7 @@ func (st *Store) RerollSkillTest(
 			}
 			second.ByHand = fromTheTable != nil
 			if offer.PM > 0 {
-				if _, err := sheets.SpendMana(ctx, test.CharacterID, offer.PM); err != nil {
+				if _, _, err := decision.SpendMana(&dto, offer.PM); err != nil {
 					return nil, fmt.Errorf("pagar o rolar de novo de %s: %w", skill, err)
 				}
 			}
@@ -78,7 +85,7 @@ func dieOrRoll(fromTheTable *int, rollDie func(faces int) (int, error)) (int, er
 }
 
 // rolledAgain é o teste com o dado NOVO valendo, e o descartado na conta.
-func rolledAgain(test live.SkillTestRoll, offer live.RerollOffer, d20 int) (live.SkillTestRoll, error) {
+func rolledAgain(test live.SkillTestRoll, offer book.SkillSpendOffer, d20 int) (live.SkillTestRoll, error) {
 	resolved, err := engine.ResolveSkillTest(test.Modifier+offer.Bonus, d20)
 	if err != nil {
 		return test, err

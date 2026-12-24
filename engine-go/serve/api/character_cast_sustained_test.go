@@ -60,9 +60,8 @@ func TestCastingASustainedSpellOpensItsUpkeep(t *testing.T) {
 	if _, open := sustainedEffectsOf(t, s, cleric)["tempestade-divina"]; !open {
 		t.Fatal("conjurar a Tempestade Divina não abriu o efeito sustentado, e a manutenção não tem o que cobrar")
 	}
-	upkeep, err := sheetPortOf(s).OpenSheets().SustainedOf(context.Background(), cleric)
-	if err != nil || len(upkeep) != 1 || upkeep[0].Label != "Tempestade Divina" {
-		t.Fatalf("a manutenção do turno lê %v (%v); want a Tempestade Divina", upkeep, err)
+	if upkeep := sustainedBy(t, s, cleric); len(upkeep) != 1 || upkeep[0].CatalogID != "tempestade-divina" {
+		t.Fatalf("a manutenção do turno lê %v; want a Tempestade Divina", upkeep)
 	}
 
 	t.Run("a segunda sustentada é recusada e não cobra", func(t *testing.T) {

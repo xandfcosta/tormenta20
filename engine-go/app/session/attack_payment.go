@@ -2,11 +2,14 @@ package session
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"slices"
 
+	"t20engine/app/character"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
+	"t20engine/domain/sheet"
 	"t20engine/infra/events"
 )
 
@@ -21,7 +24,7 @@ import (
 // Ninguém perde PV aqui.
 func (st *Store) ProposeAttack(ctx context.Context, sessionID int64, attack live.PendingAttack) (*live.SessionRuntimeState, error) {
 	return st.decideWithSheets(ctx, sessionID, events.AttackRolled{SessionID: sessionID},
-		func(s *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
+		func(s *live.SessionRuntimeState, sheets *character.OpenSheets) ([]live.SessionFact, error) {
 			d := draftOf(s)
 			if err := d.take(live.ProposeAttack(d.draft, attack)); err != nil {
 				return nil, err
@@ -42,7 +45,7 @@ func (st *Store) ProposeAttack(ctx context.Context, sessionID int64, attack live
 // dois passos, dois toques com PM para um só listariam dois.
 func (st *Store) RerollAttack(ctx context.Context, sessionID int64, attack live.PendingAttack) (*live.SessionRuntimeState, error) {
 	return st.decideWithSheets(ctx, sessionID, events.AttackRolled{SessionID: sessionID},
-		func(s *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
+		func(s *live.SessionRuntimeState, sheets *character.OpenSheets) ([]live.SessionFact, error) {
 			d := draftOf(s)
 			if err := d.take(live.ReplaceAttackRoll(d.draft, attack)); err != nil {
 				return nil, err
@@ -72,7 +75,7 @@ func (st *Store) RerollAttack(ctx context.Context, sessionID int64, attack live.
 // paysForTheProposal cobra a ação, de quem ataca SE ele está na vez, e o PM do impulso, decidindo na cópia do
 // gesto, e devolve o recibo do que saiu.
 func paysForTheProposal(
-	ctx context.Context, d *draftDecisions, sheets live.GestureSheets, attack live.PendingAttack,
+	ctx context.Context, d *draftDecisions, sheets *character.OpenSheets, attack live.PendingAttack,
 ) (live.AttackPaid, error) {
 	s := d.draft
 	paid := live.AttackPaid{CharacterID: attackerCharacterOf(s), Round: s.Round}
@@ -110,16 +113,20 @@ func paysForTheProposal(
 // losesTheBoostHitPoints tira de quem ataca o PV que o gasto cobra — o 1d8 da Tumular, "você perde 1d8
 // pontos de vida" (p336) —, pela ordem de toda perda: os temporários saem primeiro (p106), e quem chega a 0
 // cai (p236). O recibo de onde cada ponto saiu fica na proposta, para o cancelamento devolver.
-func losesTheBoostHitPoints(ctx context.Context, sheets live.GestureSheets, paid *live.AttackPaid, hitPoints int) error {
+func losesTheBoostHitPoints(ctx context.Context, sheets *character.OpenSheets, paid *live.AttackPaid, hitPoints int) error {
 	if hitPoints <= 0 || paid.CharacterID == nil {
 		return nil
 	}
-	receipt, err := sheets.LoseHitPoints(ctx, *paid.CharacterID, hitPoints)
+	decision, dto, err := sheets.Sheet(ctx, *paid.CharacterID)
 	if err != nil {
 		return fmt.Errorf("tirar o PV do gasto do golpe: %w", err)
 	}
-	paid.HitPoints = receipt
-	return nil
+	receipt, err := decision.LoseHitPointsKeepingReceipt(&dto, hitPoints)
+	if err != nil {
+		return fmt.Errorf("tirar o PV do gasto do golpe: %w", err)
+	}
+	paid.HitPoints, err = writtenReceipt(receipt)
+	return err
 }
 
 // takesTheEnchantBoostOfTheRound confere e conta o gasto de 2 PM do encanto: "uma vez por rodada" (p335-336),
@@ -152,7 +159,7 @@ func chargeStrike(d *draftDecisions, attack live.PendingAttack) error {
 }
 
 // spendsOnTheAttack cobra PM de quem ataca, guarda o recibo em `paid` e diz se cobrou.
-func spendsOnTheAttack(ctx context.Context, sheets live.GestureSheets, paid *live.AttackPaid, pm int) (bool, error) {
+func spendsOnTheAttack(ctx context.Context, sheets *character.OpenSheets, paid *live.AttackPaid, pm int) (bool, error) {
 	if pm <= 0 || paid.CharacterID == nil {
 		return false, nil
 	}
@@ -160,9 +167,32 @@ func spendsOnTheAttack(ctx context.Context, sheets live.GestureSheets, paid *liv
 	if err != nil {
 		return false, err
 	}
+	written, err := writtenReceipt(receipt)
+	if err != nil {
+		return false, err
+	}
 	// O recibo pode ter vindo da mesa: o `append` não escreve no vetor dela.
-	paid.Mana = append(slices.Clone(paid.Mana), receipt)
+	paid.Mana = append(slices.Clone(paid.Mana), written)
 	return true, nil
+}
+
+// writtenReceipt é o recibo como a proposta o guarda: as poças são da ficha, e o `domain/live` não as conhece. Quem o
+// lê de volta é o `givesBack`.
+func writtenReceipt(receipt sheet.PoolReceipt) (json.RawMessage, error) {
+	written, err := json.Marshal(receipt)
+	if err != nil {
+		return nil, fmt.Errorf("escrever o recibo %+v: %w", receipt, err)
+	}
+	return written, nil
+}
+
+// givesBack desfaz o gasto do recibo guardado, com o `undo` da ficha dele.
+func givesBack(written json.RawMessage, undo func(sheet.PoolReceipt) error) error {
+	var receipt sheet.PoolReceipt
+	if err := json.Unmarshal(written, &receipt); err != nil {
+		return fmt.Errorf("ler o recibo %q: %w", written, err)
+	}
+	return undo(receipt)
 }
 
 // CancelAttack descarta o provisório sem ferir ninguém, e o que ele pagou volta. O golpe que sai da mesa sem resposta
@@ -170,7 +200,7 @@ func spendsOnTheAttack(ctx context.Context, sheets live.GestureSheets, paid *liv
 // fechar a leitura dele não devolve nada.
 func (st *Store) CancelAttack(ctx context.Context, sessionID int64, who live.Attacker) (*live.SessionRuntimeState, error) {
 	return st.decideWithSheets(ctx, sessionID, events.AttackSettled{SessionID: sessionID},
-		func(s *live.SessionRuntimeState, sheets live.GestureSheets) ([]live.SessionFact, error) {
+		func(s *live.SessionRuntimeState, sheets *character.OpenSheets) ([]live.SessionFact, error) {
 			d := draftOf(s)
 			if err := d.take(live.CancelAttack(d.draft, who)); err != nil {
 				return nil, err
@@ -192,7 +222,7 @@ func (st *Store) CancelAttack(ctx context.Context, sessionID int64, who live.Att
 // givesTheSheetBack desfaz o que o golpe em aberto pagou NA FICHA: a dose, o PM e o PV, cada um pelo recibo — o que
 // saiu da poça temporária volta para ela, e não ao poço, onde viraria ponto que não expira. A FICHA APAGADA não tem
 // para onde receber, e isso não prende o golpe na mesa.
-func givesTheSheetBack(ctx context.Context, s *live.SessionRuntimeState, sheets live.GestureSheets) error {
+func givesTheSheetBack(ctx context.Context, s *live.SessionRuntimeState, sheets *character.OpenSheets) error {
 	open := s.PendingAttack
 	if open == nil || open.Settled() {
 		return nil
@@ -207,8 +237,12 @@ func givesTheSheetBack(ctx context.Context, s *live.SessionRuntimeState, sheets 
 	if gone, err := sheets.IsGone(ctx, *who); err != nil || gone {
 		return err
 	}
+	attacker, err := sheets.Decision(ctx, *who)
+	if err != nil {
+		return err
+	}
 	if dose := open.Dose; dose != nil && dose.Spent {
-		if err := sheets.ReturnDose(ctx, *who, dose.ItemID, dose.CatalogID); err != nil {
+		if err := attacker.ReturnDose(dose.ItemID, dose.CatalogID); err != nil {
 			return fmt.Errorf("devolver a dose do golpe cancelado: %w", err)
 		}
 	}
@@ -217,14 +251,14 @@ func givesTheSheetBack(ctx context.Context, s *live.SessionRuntimeState, sheets 
 		return nil
 	}
 	for _, receipt := range open.Paid.Mana {
-		if err := sheets.GiveManaBack(ctx, *who, receipt); err != nil {
+		if err := givesBack(receipt, attacker.GiveManaBack); err != nil {
 			return fmt.Errorf("devolver o PM do golpe cancelado: %w", err)
 		}
 	}
 	if len(open.Paid.HitPoints) == 0 {
 		return nil
 	}
-	if err := sheets.GiveHitPointsBack(ctx, *who, open.Paid.HitPoints); err != nil {
+	if err := givesBack(open.Paid.HitPoints, attacker.GiveHitPointsBack); err != nil {
 		return fmt.Errorf("devolver o PV do golpe cancelado: %w", err)
 	}
 	return nil
@@ -246,7 +280,7 @@ func characterBehind(s *live.SessionRuntimeState, entryID string) *int64 {
 
 // touchesTheAttacker manda redesenhar a ficha de quem ataca: a proposta muda o que as Ações dela mostram, mesmo a que
 // não custou nada a ela.
-func touchesTheAttacker(sheets live.GestureSheets, characterID *int64) {
+func touchesTheAttacker(sheets *character.OpenSheets, characterID *int64) {
 	if characterID != nil {
 		sheets.Touch(*characterID)
 	}

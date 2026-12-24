@@ -8,10 +8,8 @@ import (
 
 // Quem está ATRÁS de um combatente: a ficha, ou ninguém.
 //
-// É pura leitura do estado em memória, então é do regime — veio do
-// `session_character_vitals.go` quando o `live/` nasceu (ALE-254). O que
-// ficou lá é o que ESCREVE na ficha, que é outro contexto e agora atravessa
-// uma porta.
+// É pura leitura do estado da sessão. O que ESCREVE na ficha passa pelas fichas
+// do gesto (`Store.openSheets`), e a regra é da ficha.
 //
 // Devolver nil é a resposta para NPC, e ela decide qual é o registro: com ficha
 // atrás, a linha do personagem manda (ALE-122); sem ficha, o rastreador é a

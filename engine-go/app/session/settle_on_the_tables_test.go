@@ -10,7 +10,6 @@ import (
 	"t20engine/infra/db"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
-	"t20engine/infra/events"
 	"t20engine/infra/journal"
 )
 
@@ -25,7 +24,7 @@ func settlingBench(t *testing.T) (ctx context.Context, store *Store, gestureTx j
 	ctx = journal.WithActor(t.Context(), ownerID)
 	second = startsAnotherSession(t, database, queries, first)
 	gestureTx = journal.NewGestureTx(database)
-	store = NewStore(NewSnapshots(gestureTx), gestureTx, func() string { return "novo" }, &turnEffectsDouble{}, &events.Bus{})
+	store = storeOverSheets(NewSnapshots(gestureTx), gestureTx, alwaysID("novo"))
 	after, err := store.NextTurn(ctx, first)
 	if err != nil {
 		t.Fatalf("passar a vez ao Kael: %v", err)

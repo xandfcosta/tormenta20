@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"t20engine/domain/live"
-	"t20engine/infra/events"
 )
 
 // snapshotsDouble é o retrato de mentira: ele guarda uma mesa e pode recusar a
@@ -60,7 +59,7 @@ func stateOf(t *testing.T, store *Store, sessionID int64) *live.SessionRuntimeSt
 // e a sessão mora no dublê.
 func storeWithDouble(t *testing.T, d *snapshotsDouble) *Store {
 	t.Helper()
-	return NewStore(d, benchGestureTx(t), func() string { return "id" }, &turnEffectsDouble{}, &events.Bus{})
+	return storeOverSheets(d, benchGestureTx(t), alwaysID("id"))
 }
 
 // A GRAVAÇÃO QUE FALHA RECUSA O COMANDO E NÃO DEIXA RASTRO NA MESA.

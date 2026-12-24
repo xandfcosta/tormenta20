@@ -264,9 +264,9 @@ são conta (`sheet → números`, com o oráculo como rede); o `engine/` fica fo
   faz o fluxo redesenhar de novo.
 - **Os pisos, por gateway**: o comando da Mesa publica `SessionChanged` (no
   `respondGm`), como o da ficha publica `CharacterChanged` (o próprio
-  comando, no `recordedOnSheet`); a porta da ficha
-  que a Mesa usa (`sheetVitals`) avisa a ficha gravada DEPOIS do commit
-  (`journal.AfterCommit`). Os atos próprios continuam; o piso é o que cobre
+  comando, no `recordedOnSheet`); as fichas que um
+  comando da Mesa muda avisam quando se gravam (`OpenSheets.Record`), DEPOIS do
+  commit (`journal.AfterCommit`). Os atos próprios continuam; o piso é o que cobre
   o gesto esquecido.
 - **O PV e o PM de quem tem ficha moram só na ficha.** A linha da fila não os
   guarda (`LeaveVitalsToTheSheets`), e o `LoadView` os lê da ficha a cada
@@ -313,7 +313,7 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   (`Store.DecideWith`): o `decide` diz os fatos, e se outro gesto gravou na sessão
   antes de a transação abrir, ele decide de novo. Por isso o `decide` só decide:
   o dado é rolado antes dele. O gesto que muda fichas as recebe abertas (as
-  fichas do gesto, `live.GestureSheets`), decide sobre elas, e a transação
+  fichas do gesto, `character.OpenSheets`), decide sobre elas, e a transação
   grava as fichas e a sessão num commit só. O que o gesto muda FORA delas (as
   abas do tabuleiro, o bloco copiado no elenco) se decide junto e entra como
   `Beside`, no mesmo commit. O
