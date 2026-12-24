@@ -58,15 +58,16 @@ func (st *Store) RecordRollAcross(ctx context.Context, sessionIDs []int64, roll 
 //
 // Quando há FICHA atrás da linha, o dano sai dela, drenando o PV temporário; no NPC, a linha é o registro.
 //
-// O ALVO-PEÇA tem o PV no TABULEIRO: `damagePiece` é o que o mapa grava ao lado, chamado só quando o golpe foi numa peça.
+// O ALVO-PEÇA tem o PV no TABULEIRO: `damagePiece` decide o que o mapa grava ao lado, chamado só quando o golpe foi numa
+// peça.
 //
 // A CONDIÇÃO DA MANOBRA NÃO POUSA AQUI, e a ausência é a regra: o sistema INFORMA, o mestre DECIDE. O que o livro prevê
 // chega à mesa no provisório (`ConditionOnAWin`), e o mestre marca a condição no gesto que já existe para isso.
 //
-//	after, err := sessions.CommitAttack(ctx, 9, gm, func(ctx context.Context, tokenID string, damage int) error { … })
+//	after, err := sessions.CommitAttack(ctx, 9, gm, func(tokenID string, damage int) (session.Beside, error) { … })
 func (st *Store) CommitAttack(
 	ctx context.Context, sessionID int64, who live.Attacker,
-	damagePiece func(ctx context.Context, tokenID string, damage int) error,
+	damagePiece func(tokenID string, damage int) (Beside, error),
 ) (*live.SessionRuntimeState, error) {
 	return st.DecideWith(ctx, sessionID, events.AttackSettled{SessionID: sessionID},
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, Beside, error) {
@@ -86,11 +87,16 @@ func (st *Store) CommitAttack(
 			if err := leavesAfterTheStrike(ctx, d, sheets, attack, dropped); err != nil {
 				return nil, nil, err
 			}
+			if attack.TargetTokenID == "" || attack.Damage <= 0 {
+				return d.facts, sheets.Record, nil
+			}
+			recordPiece, err := damagePiece(attack.TargetTokenID, attack.Damage)
+			if err != nil {
+				return nil, nil, err
+			}
 			return d.facts, func(ctx context.Context) error {
-				if attack.TargetTokenID != "" && attack.Damage > 0 {
-					if err := damagePiece(ctx, attack.TargetTokenID, attack.Damage); err != nil {
-						return err
-					}
+				if err := recordPiece(ctx); err != nil {
+					return err
 				}
 				return sheets.Record(ctx)
 			}, nil

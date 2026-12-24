@@ -98,8 +98,9 @@ func (s *Server) RecordPendingMigrations(ctx context.Context) error {
 	return s.characterPlays().RecordPendingMigrations(ctx)
 }
 
-// RecordMissingGeneses grava a gênese das fichas, das campanhas e das sessões de antes do diário. Ver
-// `character.RecordMissingGeneses`, `campaign.Commands.RecordMissingGeneses` e `session.Boot`.
+// RecordMissingGeneses grava a gênese das fichas, das campanhas, das sessões e dos tabuleiros de antes do
+// diário. Ver `character.RecordMissingGeneses`, `campaign.Commands.RecordMissingGeneses`, `session.Boot` e
+// `boards.Boot`.
 func (s *Server) RecordMissingGeneses(ctx context.Context) error {
 	if err := s.characterPlays().RecordMissingGeneses(ctx); err != nil {
 		return err
@@ -107,7 +108,10 @@ func (s *Server) RecordMissingGeneses(ctx context.Context) error {
 	if err := s.campaignCommands().RecordMissingGeneses(ctx); err != nil {
 		return err
 	}
-	return session.NewBoot(s.gestureTx).RecordMissingGeneses(ctx)
+	if err := session.NewBoot(s.gestureTx).RecordMissingGeneses(ctx); err != nil {
+		return err
+	}
+	return boards.NewBoot(s.gestureTx).RecordMissingGeneses(ctx)
 }
 
 // SyncLevelChoices situa as escolhas por nível de toda ficha. Ver `character.SyncAllLevelChoices`.
@@ -261,7 +265,7 @@ func newServer(
 		// refazê-lo por requisição seria ir ao disco para responder um cabeçalho.
 		book:     openServedBook(cfg),
 		sessions: session.NewStore(session.NewSnapshots(gestureTx), gestureTx, live.NewUUID, fromSheet, bus),
-		boards:   boards.NewStore(gestureTx, boards.NewSnapshots, live.NewUUID, bus),
+		boards:   boards.NewStore(gestureTx, boards.NewSnapshots(gestureTx), live.NewUUID, bus),
 		bus:      bus,
 		presence: live.NewPresenceRegistry(),
 		sse:      live.NewSSEHub(),
@@ -291,7 +295,7 @@ func (s *Server) primeCatalogs(catalogs *engine.Catalogs) {
 // boardGestures são os gestos que escrevem no tabuleiro E na fila, e que por
 // isso abrem o gesto, uma transação para os dois (ALE-376).
 func (s *Server) boardGestures() boards.Gestures {
-	return boards.NewGestures(s.boards, s.sessions, s.gestureTx, session.NewAccess(s.gestureTx))
+	return boards.NewGestures(s.boards, s.sessions, session.NewAccess(s.gestureTx))
 }
 
 // combatRoster diz quem está por trás de uma linha da fila — a ficha, o verbete ou o bloco —, e é montado AQUI só:

@@ -144,7 +144,7 @@ func TestThePlaceOnATableOffersGoingToItInstead(t *testing.T) {
 	if _, err := s.boards.Open(ctx, session, "Taverna do Javali", "tavern"); err != nil {
 		t.Fatalf("abrir a taverna: %v", err)
 	}
-	if err := s.campaignCommands().ArchivePlace(ctx, masterOf(t, s, campaign), campaign, boardRead(s.boards.Get(ctx, session, ""))); err != nil {
+	if err := archivesPlace(ctx, s, masterOf(t, s, campaign), campaign, boardRead(s.boards.Get(ctx, session, ""))); err != nil {
 		t.Fatalf("guardar a taverna: %v", err)
 	}
 

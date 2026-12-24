@@ -45,35 +45,18 @@ func paraNoQuadrado(st Scene, c commandCtx) (*board.BoardState, error) {
 	if err != nil {
 		return nil, err
 	}
-	state, err := st.deps.Sessions().State(c.R.Context(), c.SessionID)
-	if err != nil {
-		return nil, err
-	}
-	// UMA LEITURA DO TABULEIRO: as paradas que já existem saem do que a mutação leu, e não de uma
-	// leitura à parte antes dela (`ProposeNextStop`).
-	return st.deps.Boards().ProposeNextStop(c.R.Context(), c.SessionID, c.BoardID,
-		state, chi.URLParam(c.R, "tokenId"), destination, st.moveWho(c))
+	return st.gestures.ProposeNextStop(c.R.Context(), c.SessionID, c.BoardID,
+		chi.URLParam(c.R, "tokenId"), destination, st.moveWho(c))
 }
 
 // undoLastStop corrige a última perna sem jogar a rota inteira fora — a ordem do arrependimento, e
-// quando desfazer vira cancelar, estão no `board.UndoLastStop`. As paradas saem do tabuleiro que a
-// mutação leu: lidas à parte, dois desfazer juntos tiravam a mesma perna.
+// quando desfazer vira cancelar, estão no `board.UndoLastStop`.
 func undoLastStop(st Scene, c commandCtx) (*board.BoardState, error) {
-	state, err := st.deps.Sessions().State(c.R.Context(), c.SessionID)
-	if err != nil {
-		return nil, err
-	}
-	return st.deps.Boards().UndoLastStop(c.R.Context(), c.SessionID, c.BoardID,
-		state, chi.URLParam(c.R, "tokenId"), st.moveWho(c))
+	return st.gestures.UndoLastStop(c.R.Context(), c.SessionID, c.BoardID,
+		chi.URLParam(c.R, "tokenId"), st.moveWho(c))
 }
 
-// confirmMove entrega o gesto ao caso de uso, que abre a transação.
-//
-// O corpo dele morava aqui e foi para o `app/boards` na ALE-376: eram duas
-// gravações em transações diferentes — a peça pousava e só então a ação era
-// cobrada —, e uma falha na cobrança deixava o movimento feito e o turno
-// intacto. A cena não abre transação; quem desenha o contorno de um gesto é o
-// caso de uso.
+// confirmMove entrega o gesto ao caso de uso: a peça pousa e a ação se cobra no mesmo commit (`Gestures.ConfirmMove`).
 //
 // O `moveWho` fica: ele resolve a POSSE lendo o papel e o id da peça DO PEDIDO,
 // e isso é leitura de requisição — o caso de uso recebe a resposta pronta.
@@ -166,19 +149,15 @@ func (s Scene) boardCommand(
 			s.respondGm(w, r, sessionID, err, signals)
 			return
 		}
-		var state *board.BoardState
-		err = s.landsInOneCommit(r, func(r *http.Request) (err error) {
-			state, err = mutate(s, commandCtx{
-				R: r, User: userID, CampaignID: campaignID, SessionID: sessionID,
-				// A ABA de quem clicou, resolvida aqui e uma vez só: é ela que diz em
-				// QUAL tabuleiro o gesto acontece. Resolver dentro de cada mutação seria
-				// a mesma pergunta escrita vinte vezes, e a vigésima primeira é a que
-				// esquece.
-				BoardID: aba,
-				Signals: signals,
-			})
-			return err
-		}, func() { state = nil })
+		state, err := mutate(s, commandCtx{
+			R: r, User: userID, CampaignID: campaignID, SessionID: sessionID,
+			// A ABA de quem clicou, resolvida aqui e uma vez só: é ela que diz em
+			// QUAL tabuleiro o gesto acontece. Resolver dentro de cada mutação seria
+			// a mesma pergunta escrita vinte vezes, e a vigésima primeira é a que
+			// esquece.
+			BoardID: aba,
+			Signals: signals,
+		})
 		if state != nil {
 			s.deps.PublishBoardState(r.Context(), sessionID, state)
 		}
@@ -215,10 +194,6 @@ func changesMoveMode(st Scene, c commandCtx) (*board.BoardState, error) {
 	if mode == moveModeLandSlug {
 		mode = board.MoveModeLand
 	}
-	state, err := st.deps.Sessions().State(c.R.Context(), c.SessionID)
-	if err != nil {
-		return nil, err
-	}
-	return st.deps.Boards().ChangeMoveMode(c.R.Context(), c.SessionID, c.BoardID, state,
+	return st.gestures.ChangeMoveMode(c.R.Context(), c.SessionID, c.BoardID,
 		chi.URLParam(c.R, "tokenId"), mode, st.moveWho(c))
 }

@@ -195,7 +195,7 @@ func TestTheDraftOfAPlaceOnALiveTableIsRefused(t *testing.T) {
 	// propósito: uma sessão encerrada guarda os tabuleiros dela e reabre com
 	// eles, então "está na mesa" é sobre o tabuleiro, não sobre a partida.
 	f.seedOpenBoard(t, "tavern")
-	if err := f.s.campaignCommands().ArchivePlace(context.Background(), masterOf(t, f.s, f.campaignID), f.campaignID,
+	if err := archivesPlace(context.Background(), f.s, masterOf(t, f.s, f.campaignID), f.campaignID,
 		boardRead(f.s.tableHost().Boards().Get(context.Background(), f.sessionID, defaultTab))); err != nil {
 		t.Fatalf("guardar a taverna: %v", err)
 	}

@@ -1,7 +1,6 @@
 package session
 
 import (
-	"context"
 	"errors"
 	"strings"
 	"testing"
@@ -114,6 +113,6 @@ func TestTheAttackGesturesLeaveOneFactPerGestureThatReplaysToTheStoredSession(t 
 }
 
 // noPieceIsHit é o mapa do golpe contra uma linha da fila: nenhuma peça leva o dano.
-func noPieceIsHit(context.Context, string, int) error {
-	return errors.New("o golpe contra a linha da fila chegou ao tabuleiro")
+func noPieceIsHit(string, int) (Beside, error) {
+	return nil, errors.New("o golpe contra a linha da fila chegou ao tabuleiro")
 }

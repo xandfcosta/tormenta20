@@ -53,7 +53,7 @@ func (s Scene) SceneRoutes(r chi.Router) {
 	// pedido, não um modo dele.
 	r.Post(base+"/terreno/retangulo", s.gmBoardCommand(fillRect))
 	r.Post(base+"/terreno/limpar/retangulo", s.gmBoardCommand(clearRect))
-	r.Post(base+"/pecas", s.gmBoardCommand(poeNoMapa))
+	r.Post(base+"/pecas", s.gmBoardCommand(putsOnTheMap))
 	r.Post(base+"/pecas/nova", s.gmBoardCommand(newLoosePiece))
 }
 
@@ -331,16 +331,15 @@ func openBoard(st Scene, c commandCtx) (*board.BoardState, error) {
 	return b, nil
 }
 
-// endBoard arquiva e tira a cena da mesa, numa leitura do tabuleiro só (`EndScene`). A falha ao
-// arquivar não impede o encerrar, e o porquê está lá.
+// endBoard arquiva e tira a cena da mesa num commit só (`EndScene`): a que não coube no acervo continua na mesa.
 //
 // O FECHAR QUE FALHA RECUSA (ALE-375): o DELETE mora dentro do gesto, e uma aba que sumisse da tela
 // com a linha viva no banco voltaria no próximo boot.
 func endBoard(st Scene, c commandCtx) (*board.BoardState, error) {
-	archive := func(ctx context.Context, campaignID int64, scene *board.BoardState) error {
-		return st.campaignCommands.ArchivePlace(ctx, app.Caller{ID: c.User}, campaignID, scene)
+	archive := func(ctx context.Context, scene *board.BoardState) (func(context.Context) error, error) {
+		return st.campaignCommands.ArchivePlace(ctx, app.Caller{ID: c.User}, c.CampaignID, scene)
 	}
-	left, err := st.deps.Boards().EndScene(c.R.Context(), c.CampaignID, c.SessionID, c.BoardID, archive)
+	left, err := st.deps.Boards().EndScene(c.R.Context(), c.SessionID, c.BoardID, archive)
 	if err != nil {
 		return nil, err
 	}

@@ -270,6 +270,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.listAllCampaignsStmt, err = db.PrepareContext(ctx, listAllCampaigns); err != nil {
 		return nil, fmt.Errorf("error preparing query ListAllCampaigns: %w", err)
 	}
+	if q.listAllOpenBoardsStmt, err = db.PrepareContext(ctx, listAllOpenBoards); err != nil {
+		return nil, fmt.Errorf("error preparing query ListAllOpenBoards: %w", err)
+	}
 	if q.listCampaignCopiesOfOwnerStmt, err = db.PrepareContext(ctx, listCampaignCopiesOfOwner); err != nil {
 		return nil, fmt.Errorf("error preparing query ListCampaignCopiesOfOwner: %w", err)
 	}
@@ -422,6 +425,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.markAccountDeletedStmt, err = db.PrepareContext(ctx, markAccountDeleted); err != nil {
 		return nil, fmt.Errorf("error preparing query MarkAccountDeleted: %w", err)
+	}
+	if q.openBoardAtTheEndStmt, err = db.PrepareContext(ctx, openBoardAtTheEnd); err != nil {
+		return nil, fmt.Errorf("error preparing query OpenBoardAtTheEnd: %w", err)
 	}
 	if q.oversizedWeaponsOfCharacterStmt, err = db.PrepareContext(ctx, oversizedWeaponsOfCharacter); err != nil {
 		return nil, fmt.Errorf("error preparing query OversizedWeaponsOfCharacter: %w", err)
@@ -919,6 +925,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing listAllCampaignsStmt: %w", cerr)
 		}
 	}
+	if q.listAllOpenBoardsStmt != nil {
+		if cerr := q.listAllOpenBoardsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listAllOpenBoardsStmt: %w", cerr)
+		}
+	}
 	if q.listCampaignCopiesOfOwnerStmt != nil {
 		if cerr := q.listCampaignCopiesOfOwnerStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listCampaignCopiesOfOwnerStmt: %w", cerr)
@@ -1172,6 +1183,11 @@ func (q *Queries) Close() error {
 	if q.markAccountDeletedStmt != nil {
 		if cerr := q.markAccountDeletedStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing markAccountDeletedStmt: %w", cerr)
+		}
+	}
+	if q.openBoardAtTheEndStmt != nil {
+		if cerr := q.openBoardAtTheEndStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing openBoardAtTheEndStmt: %w", cerr)
 		}
 	}
 	if q.oversizedWeaponsOfCharacterStmt != nil {
@@ -1430,6 +1446,7 @@ type Queries struct {
 	listActiveEffectsByCharacterStmt      *sql.Stmt
 	listActiveEffectsByCharactersStmt     *sql.Stmt
 	listAllCampaignsStmt                  *sql.Stmt
+	listAllOpenBoardsStmt                 *sql.Stmt
 	listCampaignCopiesOfOwnerStmt         *sql.Stmt
 	listCampaignCreaturesStmt             *sql.Stmt
 	listCampaignIDsOwnedByStmt            *sql.Stmt
@@ -1481,6 +1498,7 @@ type Queries struct {
 	listUsersWithCountsStmt               *sql.Stmt
 	liveSessionsForUserStmt               *sql.Stmt
 	markAccountDeletedStmt                *sql.Stmt
+	openBoardAtTheEndStmt                 *sql.Stmt
 	oversizedWeaponsOfCharacterStmt       *sql.Stmt
 	oversizedWeaponsOfCharactersStmt      *sql.Stmt
 	ownsAnyCharacterStmt                  *sql.Stmt
@@ -1596,6 +1614,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		listActiveEffectsByCharacterStmt:      q.listActiveEffectsByCharacterStmt,
 		listActiveEffectsByCharactersStmt:     q.listActiveEffectsByCharactersStmt,
 		listAllCampaignsStmt:                  q.listAllCampaignsStmt,
+		listAllOpenBoardsStmt:                 q.listAllOpenBoardsStmt,
 		listCampaignCopiesOfOwnerStmt:         q.listCampaignCopiesOfOwnerStmt,
 		listCampaignCreaturesStmt:             q.listCampaignCreaturesStmt,
 		listCampaignIDsOwnedByStmt:            q.listCampaignIDsOwnedByStmt,
@@ -1647,6 +1666,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		listUsersWithCountsStmt:               q.listUsersWithCountsStmt,
 		liveSessionsForUserStmt:               q.liveSessionsForUserStmt,
 		markAccountDeletedStmt:                q.markAccountDeletedStmt,
+		openBoardAtTheEndStmt:                 q.openBoardAtTheEndStmt,
 		oversizedWeaponsOfCharacterStmt:       q.oversizedWeaponsOfCharacterStmt,
 		oversizedWeaponsOfCharactersStmt:      q.oversizedWeaponsOfCharactersStmt,
 		ownsAnyCharacterStmt:                  q.ownsAnyCharacterStmt,

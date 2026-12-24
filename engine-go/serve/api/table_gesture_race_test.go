@@ -12,36 +12,33 @@ import (
 	"t20engine/app/boards"
 	"t20engine/domain/board"
 	"t20engine/domain/live"
-	"t20engine/infra/db/sqlcgen"
 )
 
-// DOIS GESTOS AO MESMO TEMPO decidem sobre o tabuleiro que cada um leu.
+// DOIS GESTOS AO MESMO TEMPO decidem sobre o tabuleiro que cada um refez.
 //
-// O gesto que lê o tabuleiro, decide (a próxima letra, o oposto do que está lá, a parada a tirar) e
-// SÓ DEPOIS pede a mutação deixa a decisão fora da trava do store: dois cliques quase juntos leem a
-// mesma versão e gravam a mesma decisão. A decisão mora dentro da mutação, e estes casos a prendem.
+// A decisão sai de fora da transação (ADR 0014): dois cliques quase juntos refazem a mesma versão da aba e decidem a
+// mesma coisa (a próxima letra, o oposto do que está lá, a parada a tirar). Quem os separa é a gravação, que confere a
+// posição vista e faz o segundo decidir de novo (ADR 0015), e estes casos a prendem.
 //
-// A INTERCALAÇÃO É FORÇADA, e não sorteada: o `readsMeet` segura a primeira leitura do tabuleiro feita
-// por um dos dois gestos até a leitura do outro chegar. Só contam as leituras dos dois pedidos
+// A INTERCALAÇÃO É FORÇADA, e não sorteada: o `readsMeet` segura a primeira aba refeita por um dos dois gestos até a
+// do outro chegar, e os dois decidem sobre a mesma versão sempre. Só contam as leituras dos dois pedidos
 // (`racingGesture` no contexto): um redesenho assíncrono da semeadura consumia o encontro, e o caso
-// passava verde sobre uma corrida que existia. Com a decisão fora da trava, os dois gestos leem a mesma versão sempre. Com ela
-// dentro, a segunda leitura espera a trava — a primeira desiste de esperar e segue, e o veredito não
-// depende do relógio, só a duração do teste.
+// passava verde sobre uma corrida que existia.
 
 // racingGesture marca, no contexto do pedido, que a leitura vem de um dos dois gestos.
 type racingGesture struct{}
 
 // readsMeet é o encontro das leituras do tabuleiro: a primeira leitura de CADA gesto volta só quando a
-// segunda também já voltou. O estado mora aqui, uma vez; o retrato de cada caderno o divide (`over`).
+// segunda também já voltou.
 type readsMeet struct {
 	mu      sync.Mutex
 	armed   bool
 	waiting chan struct{}
 }
 
-// meetingWindow é quanto a primeira leitura espera a segunda. Só pesa no caminho certo, em que a
-// segunda nunca chega a tempo porque está na fila da trava.
-const meetingWindow = 300 * time.Millisecond
+// meetingWindow é quanto a primeira leitura espera a segunda antes de desistir: um gesto que recusou antes de refazer
+// a aba deixaria o outro parado.
+const meetingWindow = 5 * time.Second
 
 func (r *readsMeet) arm() {
 	r.mu.Lock()
@@ -49,22 +46,16 @@ func (r *readsMeet) arm() {
 	r.armed = true
 }
 
-// over é a receita do retrato que o store recebe: o de verdade sobre o caderno, com a leitura passando pelo
-// encontro.
-func (r *readsMeet) over(q *sqlcgen.Queries) boards.BoardSnapshots {
-	return meetingSnapshots{BoardSnapshots: boards.NewSnapshots(q), meet: r}
-}
-
 type meetingSnapshots struct {
 	boards.BoardSnapshots
 	meet *readsMeet
 }
 
-func (m meetingSnapshots) Read(ctx context.Context, sessionID int64) ([]*board.BoardState, error) {
+func (m meetingSnapshots) Load(ctx context.Context, sessionID int64, boardID string) (*boards.RebuiltBoard, error) {
 	r := m.meet
 	// LER ANTES DE ESPERAR: o encontro garante que as duas leituras já VOLTARAM antes de qualquer
 	// gravação. Esperando antes de ler, um gesto acordava depois de o outro gravar e lia a versão nova.
-	open, err := m.BoardSnapshots.Read(ctx, sessionID)
+	rebuilt, err := m.BoardSnapshots.Load(ctx, sessionID, boardID)
 	r.mu.Lock()
 	switch {
 	case !r.armed || ctx.Value(racingGesture{}) == nil:
@@ -85,14 +76,14 @@ func (m meetingSnapshots) Read(ctx context.Context, sessionID int64) ([]*board.B
 		r.armed = false
 		r.mu.Unlock()
 	}
-	return open, err
+	return rebuilt, err
 }
 
 // withMeetingReads troca o store dos tabuleiros por um que lê pelo `readsMeet`. A cena da Mesa é
 // montada uma vez e guarda o store que recebeu, então o `primeCatalogs` a remonta sobre o novo.
 func withMeetingReads(f sceneFixture) *readsMeet {
 	meet := &readsMeet{}
-	f.s.boards = boards.NewStore(f.s.gestureTx, meet.over, live.NewUUID, f.s.bus)
+	f.s.boards = boards.NewStore(f.s.gestureTx, meetingSnapshots{boards.NewSnapshots(f.s.gestureTx), meet}, live.NewUUID, f.s.bus)
 	f.s.primeCatalogs(f.s.catalogs)
 	return meet
 }
@@ -140,7 +131,7 @@ func TestTwoMarksAtOnceGetDifferentLetters(t *testing.T) {
 		t.Fatalf("o mapa ficou com %d marcadores, esperado 2", len(markers))
 	}
 	if markers[0].Text == markers[1].Text {
-		t.Errorf("dois cliques juntos deram dois %q: a letra foi decidida fora da trava", markers[0].Text)
+		t.Errorf("dois cliques juntos deram dois %q: a segunda gravação não conferiu a posição vista", markers[0].Text)
 	}
 }
 

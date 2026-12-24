@@ -76,7 +76,7 @@ func TestWithoutAChoiceTheCommandRefusesInsteadOfBringingEveryone(t *testing.T) 
 // O `Populate` cria a peça e o `SetSpeeds` grava o orçamento de movimento dela.
 // Sem o segundo a peça nasce no mapa sem deslocamento, o alcance não acende e o
 // jogador vê uma peça que não anda — um meio-recurso que ninguém reporta porque
-// parece regra. Provado VERMELHO tirando o `SetSpeeds` do `poeNoMapa`.
+// parece regra. Provado VERMELHO tirando o `SetSpeeds` do `putsOnTheMap`.
 func TestTheTokenIsBornWithADisplacement(t *testing.T) {
 	f := newSceneFixture(t)
 	f.scene(t)

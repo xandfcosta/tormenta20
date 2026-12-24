@@ -9,6 +9,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/starfederation/datastar-go/datastar"
 
+	"t20engine/app"
 	"t20engine/app/boards"
 	"t20engine/domain/board"
 	"t20engine/domain/engine"
@@ -155,62 +156,30 @@ const (
 	modoBloco = "bloco"
 )
 
-// copyRequestFor traduz o que veio do PEDIDO no que o caso de uso precisa.
-//
-// O corpo que gravava — achar a linha, criar a linha nova, duplicar a peça —
-// foi para o `app/boards` na ALE-376, porque escrever nos dois donos de dado é
-// UM gesto e o contorno dele é a transação. O que sobra aqui é leitura de
-// requisição e o CLONE DO BLOCO, e o clone fica de fora da transação de
-// propósito: o elenco (`campaign.Commands.CloneNPC`) escreve pelo caderno dele, que é outra conexão do pool, e
-// chamá-lo com a transação aberta bateria na própria trava (ALE-371).
+// copyBonds é o que cada modo da tela quer dizer para o caso de uso.
+var copyBonds = map[string]boards.CopyBond{
+	modoSoAPeca: boards.BondNone,
+	modoJunto:   boards.BondShared,
+	modoSozinha: boards.BondOwnLine,
+	modoBloco:   boards.BondOwnBlock,
+}
+
+// copyRequestFor traduz o que veio do PEDIDO no que o caso de uso precisa. O bloco do elenco é da campanha, e o caso
+// de uso o pede por esta porta, para gravá-lo no mesmo commit da peça.
 func (s Scene) copyRequestFor(
 	c commandCtx, mode string, template board.BoardToken,
 ) (boards.CopyRequest, error) {
-	req := boards.CopyRequest{
-		SessionID: c.SessionID, BoardID: c.BoardID, Template: template,
+	bond, known := copyBonds[mode]
+	if !known {
+		return boards.CopyRequest{}, fmt.Errorf("modo de cópia desconhecido: %q", mode)
 	}
-	switch mode {
-	case modoSoAPeca:
-		req.Bond = boards.BondNone
-		return req, nil
-	case modoJunto:
-		req.Bond = boards.BondShared
-		return req, nil
-	case modoSozinha:
-		req.Bond = boards.BondOwnLine
-		return req, nil
-	case modoBloco:
-	default:
-		return req, fmt.Errorf("modo de cópia desconhecido: %q", mode)
-	}
-
-	req.Bond = boards.BondOwnLine
-	row, err := s.queueLineOf(c.R.Context(), c.SessionID, &template)
-	if err != nil {
-		return req, err
-	}
-	if row == nil {
-		return req, fmt.Errorf(
-			"%s não é um combatente da fila, e sem PV não há o que dividir nem o que copiar",
-			template.Label)
-	}
-	if row.CreatureID == nil {
-		return req, fmt.Errorf("%s não tem bloco de criatura: não há o que copiar", row.Label)
-	}
-	// O NOME da cópia é calculado ANTES de ela existir, porque o bloco leva
-	// nome e é clonado primeiro. Sem isto o acervo ficaria com dois "Zumbi" e a
-	// linha com "Zumbi 2", e o olho da fila abriria um bloco de outro nome.
-	copyName, err := s.nextNameForTheLine(c.R.Context(), c.SessionID, row.Label)
-	if err != nil {
-		return req, err
-	}
-	newBlock, err := s.campaignCommands.CloneNPC(
-		c.R.Context(), s.callerOf(c.R), c.CampaignID, *row.CreatureID, copyName)
-	if err != nil {
-		return req, castRefusal(err, strconv.Quote(row.Label))
-	}
-	req.ClonedCreature = &newBlock
-	return req, nil
+	return boards.CopyRequest{
+		SessionID: c.SessionID, BoardID: c.BoardID, Template: template, Bond: bond,
+		CloneBlock: func(ctx context.Context, row live.InitiativeEntry, name string) (int64, func(context.Context) error, error) {
+			id, record, err := s.campaignCommands.CloneNPC(ctx, app.Caller{ID: c.User}, c.CampaignID, *row.CreatureID, name)
+			return id, record, castRefusal(err, strconv.Quote(row.Label))
+		},
+	}, nil
 }
 
 // afterCopy avisa a mesa que a FILA mudou, quando ela mudou.
@@ -227,43 +196,6 @@ func (s Scene) afterCopy(c commandCtx, out *board.BoardState, err error) (*board
 	}
 	s.deps.PublishSessionState(c.SessionID, queue)
 	return out, nil
-}
-
-// queueLineOf é a linha da fila por trás de uma peça, ou nulo.
-func (s Scene) queueLineOf(ctx context.Context, sessionID int64, token *board.BoardToken) (*live.InitiativeEntry, error) {
-	if token.EntryID == nil {
-		return nil, nil
-	}
-	state, err := s.deps.Sessions().State(ctx, sessionID)
-	if err != nil {
-		return nil, err
-	}
-	for i := range state.Initiative {
-		if state.Initiative[i].ID == *token.EntryID {
-			return &state.Initiative[i], nil
-		}
-	}
-	return nil, nil
-}
-
-// nextNameForTheLine é o nome que a cópia VAI receber, calculado ANTES de ela
-// existir — o bloco é clonado antes da linha, e o bloco leva nome. Sem isto o
-// acervo ficaria com dois "Zumbi" e a linha com "Zumbi 2", e o olho da fila
-// abriria um bloco que se chama outra coisa.
-//
-// A conta é a MESMA do `AddEntry` (o `numberedLabel`), e repeti-la aqui é o
-// preço de precisar do nome cedo. Quem numera de verdade continua sendo o
-// `AddEntry`; este valor só decide como o BLOCO se chama.
-func (s Scene) nextNameForTheLine(ctx context.Context, sessionID int64, label string) (string, error) {
-	state, err := s.deps.Sessions().State(ctx, sessionID)
-	if err != nil {
-		return "", err
-	}
-	used := make([]string, 0, len(state.Initiative))
-	for i := range state.Initiative {
-		used = append(used, state.Initiative[i].Label)
-	}
-	return live.NextInstanceLabelAmong(used, label), nil
 }
 
 // wasWhereForTokenBack desfaz o último pouso.

@@ -243,7 +243,7 @@ func (st *Store) record(ctx context.Context, sessionID int64, ev events.Event,
 		})
 }
 
-// Beside é o que o gesto grava FORA da sessão, na mesma transação: as fichas do gesto.
+// Beside é o que o gesto grava FORA da sessão, na mesma transação: as fichas do gesto, as abas do tabuleiro.
 type Beside func(ctx context.Context) error
 
 // DecideWith é o gesto que muda a sessão e mais alguma coisa: `decide` decide as duas sobre a sessão refeita, sem
@@ -334,11 +334,11 @@ func (st *Store) PreviousTurn(ctx context.Context, sessionID int64) (*live.Sessi
 // RestartCombat esvazia a fila e os turnos. A proposta de ataque sem resposta some junto, e ela não aconteceu: o que
 // ela pagou NA FICHA volta. O que voltaria à sessão sairia junto com ela.
 //
-// `unbind` é o que o mapa grava ao lado, na mesma transação: as peças largam a fila que ficou, `emptied`.
+// `unbind` decide o que o mapa grava ao lado, na mesma transação: as peças largam a fila que ficou, `emptied`.
 //
-//	queue, err := sessions.RestartCombat(ctx, 9, func(ctx context.Context, emptied *live.SessionRuntimeState) error { … })
+//	queue, err := sessions.RestartCombat(ctx, 9, func(emptied *live.SessionRuntimeState) (session.Beside, error) { … })
 func (st *Store) RestartCombat(ctx context.Context, sessionID int64,
-	unbind func(ctx context.Context, emptied *live.SessionRuntimeState) error) (*live.SessionRuntimeState, error) {
+	unbind func(emptied *live.SessionRuntimeState) (Beside, error)) (*live.SessionRuntimeState, error) {
 	return st.DecideWith(ctx, sessionID, events.InitiativeReset{SessionID: sessionID},
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, Beside, error) {
 			sheets := st.sheets.OpenSheets()
@@ -349,11 +349,15 @@ func (st *Store) RestartCombat(ctx context.Context, sessionID int64,
 			if err := d.take(live.RestartCombat(s)); err != nil {
 				return nil, nil, err
 			}
+			recordUnbound, err := unbind(d.draft)
+			if err != nil {
+				return nil, nil, err
+			}
 			return d.facts, func(ctx context.Context) error {
 				if err := sheets.Record(ctx); err != nil {
 					return err
 				}
-				return unbind(ctx, d.draft)
+				return recordUnbound(ctx)
 			}, nil
 		})
 }

@@ -26,7 +26,7 @@ func TestTheCurtainComesBackFromTheDatabase(t *testing.T) {
 	}
 
 	// Um servidor novo sobre o MESMO banco: é o reinício, sem fingir.
-	cold := boards.NewStore(s.gestureTx, boards.NewSnapshots, live.NewUUID, &events.Bus{})
+	cold := boards.NewStore(s.gestureTx, boards.NewSnapshots(s.gestureTx), live.NewUUID, &events.Bus{})
 
 	if returned := boardRead(cold.Get(ctx, sid, defaultTab)); returned == nil || !returned.Curtained {
 		t.Fatalf("a cortina não voltou do banco e a mesa veria a cena: %+v", returned)

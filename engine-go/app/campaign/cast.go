@@ -175,28 +175,48 @@ func (reads Reads) Cast(ctx context.Context, campaignID int64) ([]sqlcgen.Campai
 // 30 PV ao chefe daria aos outros três zumbis também, porque o bloco é um MOLDE
 // que as linhas dividem. E é o BLOCO e não a ficha: clonar personagem exigiria
 // matricular a cópia na campanha, e todo membro aparece no painel do Grupo.
+//
+// Ela DECIDE e devolve a gravação, como o `ArchivePlace`: a cópia entra no mesmo commit da linha da fila e da peça que
+// apontam para ela, e o gesto recusado não deixa no elenco um bloco sem dono. O id se decide aqui, porque a linha da
+// fila o carrega, e a gravação confere que ele continua livre: se outro NPC o levou, recusa com
+// `journal.ErrTimelineMoved`, e quem copia decide de novo.
+//
+//	id, record, err := cmds.CloneNPC(ctx, app.Caller{ID: gm}, 3, 12, "Zumbi 2")
 func (cmds Commands) CloneNPC(
 	ctx context.Context, who app.Caller, campaignID, npcID int64, name string,
-) (int64, error) {
-	var id int64
-	err := cmds.decideOnCampaign(ctx, who, campaignID, func(campaign *CampaignState) error {
-		origin, err := cmds.npcInCast(ctx, campaign, npcID)
-		if err != nil {
-			return err
-		}
-		return cmds.gestureTx.Do(ctx, "copiar o npc", func(ctx context.Context) (err error) {
-			if id, err = db.CampaignRows.NextID(ctx, cmds.gestureTx.Conn(ctx), "campaign_creatures"); err != nil {
-				return err
-			}
-			return recordCampaignFacts(ctx, cmds.gestureTx.Queries(ctx), campaign,
-				NPCAdded{ID: id, Name: name, Block: json.RawMessage(origin.Block)})
-		})
-	})
-	if err != nil {
-		return 0, fmt.Errorf("copiar o npc %d da campanha %d: %w", npcID, campaignID, err)
+) (id int64, record func(context.Context) error, err error) {
+	whatFailed := func(err error) error {
+		return fmt.Errorf("copiar o npc %d da campanha %d: %w", npcID, campaignID, err)
 	}
-	journal.Publish(ctx, cmds.bus, events.CastChanged{CampaignID: campaignID})
-	return id, nil
+	campaign, err := cmds.ownedCampaign(ctx, who, campaignID)
+	if err != nil {
+		return 0, nil, whatFailed(err)
+	}
+	origin, err := cmds.npcInCast(ctx, campaign, npcID)
+	if err != nil {
+		return 0, nil, whatFailed(err)
+	}
+	nextID := func(ctx context.Context) (int64, error) {
+		return db.CampaignRows.NextID(ctx, cmds.gestureTx.Conn(ctx), "campaign_creatures")
+	}
+	if id, err = nextID(ctx); err != nil {
+		return 0, nil, whatFailed(err)
+	}
+	return id, func(ctx context.Context) error {
+		free, err := nextID(ctx)
+		if err != nil {
+			return whatFailed(err)
+		}
+		if free != id {
+			return whatFailed(fmt.Errorf("o id %d, decidido para a cópia, já foi de outro: %w", id, journal.ErrTimelineMoved))
+		}
+		if err := recordCampaignFacts(ctx, cmds.gestureTx.Queries(ctx), campaign,
+			NPCAdded{ID: id, Name: name, Block: json.RawMessage(origin.Block)}); err != nil {
+			return whatFailed(err)
+		}
+		journal.Publish(ctx, cmds.bus, events.CastChanged{CampaignID: campaignID})
+		return nil
+	}, nil
 }
 
 // validBlockJSON é o que TODO bloco atravessa antes de virar linha: a validação

@@ -8,11 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"t20engine/app/boards"
 	"t20engine/domain/board"
-	"t20engine/domain/live"
-	"t20engine/infra/db/sqlcgen"
-	"t20engine/infra/events"
 	"t20engine/infra/journal"
 )
 
@@ -132,34 +128,5 @@ func TestAClosedTabKeepsItsTimelineAndEndsIt(t *testing.T) {
 	if len(replayed.Tokens) != len(last.Tokens) || replayed.Version != last.Version {
 		t.Errorf("a história da aba fechada perdeu o que havia nela: refeita com %d peças (versão %d), e ela fechou "+
 			"com %d (versão %d)", len(replayed.Tokens), replayed.Version, len(last.Tokens), last.Version)
-	}
-}
-
-// countingRecords é o retrato que conta as gravações de resultado que passaram por ele.
-type countingRecords struct {
-	boards.BoardSnapshots
-	records *int
-}
-
-func (c countingRecords) Record(ctx context.Context, sessionID int64, gesture string, before, after *board.BoardState) error {
-	*c.records++
-	return c.BoardSnapshots.Record(ctx, sessionID, gesture, before, after)
-}
-
-// A RECEITA DO RETRATO ALCANÇA A GRAVAÇÃO, e não só a leitura: o store monta sobre ela o retrato da transação que
-// grava a aba. Montado à mão ali, um dublê veria só a leitura, e um teste que dependesse de ver a gravação
-// passaria verde sem ela.
-func TestTheBoardSnapshotsRecipeReachesTheWrite(t *testing.T) {
-	f := newSceneFixture(t)
-	opened := f.seedOpenBoard(t, "stone")
-	records := 0
-	store := boards.NewStore(f.s.gestureTx, func(q *sqlcgen.Queries) boards.BoardSnapshots {
-		return countingRecords{BoardSnapshots: boards.NewSnapshots(q), records: &records}
-	}, live.NewUUID, &events.Bus{})
-	if _, err := store.AddToken(context.Background(), f.sessionID, opened.ID, board.BoardToken{Label: "Ogro"}); err != nil {
-		t.Fatalf("pôr a peça: %v", err)
-	}
-	if records != 1 {
-		t.Errorf("a peça entrou com %d gravações pelo retrato da receita; esperava 1", records)
 	}
 }

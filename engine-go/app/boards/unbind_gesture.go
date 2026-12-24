@@ -4,8 +4,10 @@ import (
 	"context"
 
 	"t20engine/app"
+	"t20engine/app/session"
 	"t20engine/domain/board"
 	"t20engine/domain/live"
+	"t20engine/infra/events"
 )
 
 // O VÍNCULO MORTO: quando a linha da fila some, a peça FICA e o ponteiro SAI
@@ -29,22 +31,19 @@ import (
 func (g Gestures) RemoveFromQueue(
 	ctx context.Context, sessionID int64, entryID string,
 ) (*live.SessionRuntimeState, error) {
-	var out *live.SessionRuntimeState
-	err := g.gestureTx.Do(ctx, "tirar da fila e soltar a peça", func(inGesture context.Context) error {
-		queue, err := g.sessions.RemoveInitiativeEntry(inGesture, sessionID, entryID)
-		if err != nil {
-			return err
-		}
-		if err := g.unbindOrphans(inGesture, sessionID, queue); err != nil {
-			return err
-		}
-		out = queue
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
+	return g.sessions.DecideWith(ctx, sessionID, events.CombatantLeft{SessionID: sessionID, EntryID: entryID},
+		func(queue *live.SessionRuntimeState) ([]live.SessionFact, session.Beside, error) {
+			facts, err := live.LeaveQueue(queue, entryID)
+			if err != nil {
+				return nil, nil, err
+			}
+			left := live.DetachedState(queue)
+			if err := live.AppliedTo(left)(facts, nil); err != nil {
+				return nil, nil, err
+			}
+			unbind, err := g.unbindOrphans(ctx, sessionID, left)
+			return facts, unbind, err
+		})
 }
 
 // RestartCombat esvazia a fila e desamarra TODAS as peças do mapa.
@@ -60,7 +59,7 @@ func (g Gestures) RestartCombat(
 		return nil, err
 	}
 	return g.sessions.RestartCombat(ctx, sessionID,
-		func(ctx context.Context, emptied *live.SessionRuntimeState) error {
+		func(emptied *live.SessionRuntimeState) (session.Beside, error) {
 			return g.unbindOrphans(ctx, sessionID, emptied)
 		})
 }
@@ -72,9 +71,11 @@ func (g Gestures) RestartCombat(
 func (g Gestures) ConfirmAttack(
 	ctx context.Context, sessionID int64, boardID string, who live.Attacker,
 ) (*live.SessionRuntimeState, error) {
-	return g.sessions.CommitAttack(ctx, sessionID, who, func(ctx context.Context, tokenID string, damage int) error {
-		_, err := g.boards.DamageObject(ctx, sessionID, boardID, tokenID, damage)
-		return err
+	return g.sessions.CommitAttack(ctx, sessionID, who, func(tokenID string, damage int) (session.Beside, error) {
+		decided, err := g.boards.decide(ctx, sessionID, boardID, "damage-object", func(b *board.BoardState) error {
+			return board.DamageObject(b, tokenID, damage)
+		})
+		return g.boards.beside(decided), err
 	})
 }
 
@@ -85,24 +86,12 @@ func (g Gestures) ConfirmAttack(
 // a aba do gesto deixaria a mentira nas outras sete — e ela só apareceria quando
 // alguém trocasse de aba, longe do gesto que a causou.
 //
-// A GRAVAÇÃO só acontece para a aba que MUDOU. O `OpenBoards` devolve CÓPIAS,
-// então a primeira passada desamarra o clone e não muda nada de verdade — ela
-// só responde "esta aba mudaria?". Sem ela, uma linha removida regravaria os
-// oito blobs abertos, e sete seriam idênticos ao que já estava no disco.
+// Só a aba que MUDOU se grava: as outras sete são idênticas ao que já está no disco.
 func (g Gestures) unbindOrphans(
 	ctx context.Context, sessionID int64, queue *live.SessionRuntimeState,
-) error {
-	open, err := g.boards.OpenBoards(ctx, sessionID)
-	if err != nil {
-		return err
-	}
-	for _, openBoard := range open {
-		if board.UnbindOrphanTokens(openBoard, queue) == 0 {
-			continue
-		}
-		if _, err := g.boards.UnbindTokens(ctx, sessionID, openBoard.ID, queue); err != nil {
-			return err
-		}
-	}
-	return nil
+) (session.Beside, error) {
+	changed, err := g.boards.decideOnEach(ctx, sessionID, "unbind-tokens", func(b *board.BoardState) bool {
+		return board.UnbindOrphanTokens(b, queue) > 0
+	})
+	return g.boards.beside(changed...), err
 }

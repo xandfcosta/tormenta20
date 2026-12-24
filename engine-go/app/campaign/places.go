@@ -42,39 +42,45 @@ const MaxPlaceNameLength = 60
 // conferência um mestre apagaria, montaria ou reabriria o lugar de OUTRA campanha.
 var ErrPlaceFromAnotherCampaign = errors.New("este lugar é de outra crônica")
 
-// ArchivePlace guarda a cena como lugar da campanha. Roda DENTRO do comando que encerra a aba (`boards.EndScene`).
+// ArchivePlace decide guardar a cena como lugar da campanha e devolve a gravação, sem gravar: quem encerra a aba
+// (`boards.EndScene`) a faz no mesmo commit em que a fecha. Se a campanha andar entre as duas, a gravação recusa com
+// `journal.ErrTimelineMoved`, e quem encerra decide de novo.
 //
 // Sobrescreve o lugar de MESMO NOME: quem reabre a taverna, move duas peças e encerra de novo espera uma taverna
 // — não uma pilha de tavernas quase iguais. É memória do que importa, não histórico de tudo.
-func (cmds Commands) ArchivePlace(ctx context.Context, who app.Caller, campaignID int64, state *board.BoardState) error {
-	// O VÍNCULO COM A FILA FICA NA SESSÃO (ALE-377). Sobre uma CÓPIA, porque o
-	// que entra aqui é o tabuleiro VIVO da mesa: desamarrar o original tiraria
-	// as barras de PV da tela no instante em que o mestre arquiva.
-	archived := *state
-	archived.Tokens = append([]board.BoardToken(nil), state.Tokens...)
-	board.UnbindOrphanTokens(&archived, nil)
-	err := cmds.decideOnCampaign(ctx, who, campaignID, func(campaign *CampaignState) error {
-		scene, err := json.Marshal(&archived)
+//
+//	record, err := cmds.ArchivePlace(ctx, app.Caller{ID: gm}, 3, scene)
+//	err = gestureTx.Do(ctx, "fechar o tabuleiro", record)
+func (cmds Commands) ArchivePlace(
+	ctx context.Context, who app.Caller, campaignID int64, state *board.BoardState,
+) (record func(context.Context) error, err error) {
+	campaign, err := cmds.ownedCampaign(ctx, who, campaignID)
+	if err != nil {
+		return nil, err
+	}
+	// O VÍNCULO COM A FILA FICA NA SESSÃO (ALE-377). Sobre uma CÓPIA, porque a cena que entra aqui é de quem chama.
+	archived := board.DetachedBoard(state)
+	board.UnbindOrphanTokens(archived, nil)
+	scene, err := json.Marshal(archived)
+	if err != nil {
+		return nil, err
+	}
+	existing, found, err := campaign.placeNamed(state.Place)
+	if err != nil {
+		return nil, err
+	}
+	return func(ctx context.Context) error {
+		q := cmds.gestureTx.Queries(ctx)
+		if found {
+			return cmds.changed(ctx, recordCampaignFacts(ctx, q, campaign, PlaceSceneSaved{ID: existing.ID, Scene: scene}), campaignID)
+		}
+		id, err := db.CampaignRows.NextID(ctx, cmds.gestureTx.Conn(ctx), "campaign_places")
 		if err != nil {
 			return err
 		}
-		existing, found, err := campaign.placeNamed(state.Place)
-		if err != nil {
-			return err
-		}
-		return cmds.gestureTx.Do(ctx, "guardar o lugar", func(ctx context.Context) error {
-			q := cmds.gestureTx.Queries(ctx)
-			if found {
-				return recordCampaignFacts(ctx, q, campaign, PlaceSceneSaved{ID: existing.ID, Scene: scene})
-			}
-			id, err := db.CampaignRows.NextID(ctx, cmds.gestureTx.Conn(ctx), "campaign_places")
-			if err != nil {
-				return err
-			}
-			return recordCampaignFacts(ctx, q, campaign, PlaceCreated{ID: id, Name: state.Place, Scene: scene})
-		})
-	})
-	return cmds.changed(ctx, err, campaignID)
+		return cmds.changed(ctx, recordCampaignFacts(ctx, q, campaign,
+			PlaceCreated{ID: id, Name: state.Place, Scene: scene}), campaignID)
+	}, nil
 }
 
 // changed publica que o acervo da campanha mudou quando a gravação deu certo, e devolve o erro dela.

@@ -30,8 +30,7 @@ import (
 // # O que ele NÃO varre
 //
 // O que mora em outro pacote: o `Record` do registro conta a posição da linha do tempo e o `NextID` lê o maior id,
-// e os dois são parte da gravação. A ficha e a sessão entram pelos guardas irmãos logo abaixo; o tabuleiro adota a
-// regra na fatia dele, e entra aqui quando entrar.
+// e os dois são parte da gravação. A ficha, a sessão e o tabuleiro entram pelos guardas irmãos logo abaixo.
 func TestNoCampaignOrAccountCommandReadsInsideItsTransaction(t *testing.T) {
 	transactions := readsInsideTransactions(t, func(*ast.FuncDecl) bool { return true }, nil,
 		"./app/campaign", "./app/accounts")
@@ -72,7 +71,19 @@ func TestNoSessionGestureReadsInsideItsTransaction(t *testing.T) {
 	}
 }
 
-// isNotOfTheBoot deixa de fora o passo de subida (`session.Boot`): ele corre antes de o servidor atender, quando não há
+// O MESMO, para o tabuleiro: o gesto decide sobre a aba refeita (`boards.Store.decide`), e a transação só grava.
+//
+// O gesto que atravessa a fila grava pelo que devolve ao `DecideWith` (`session.Beside`), e o corpo dele não é medido
+// aqui: ele é uma função devolvida, e não o argumento de uma transação.
+func TestNoBoardGestureReadsInsideItsTransaction(t *testing.T) {
+	transactions := readsInsideTransactions(t, isNotOfTheBoot, nil, "./app/boards")
+	if transactions < 3 {
+		t.Fatalf("achei %d transações no tabuleiro: abrir, fechar e gravar o gesto abrem uma cada, e o critério deixou "+
+			"de casar", transactions)
+	}
+}
+
+// isNotOfTheBoot deixa de fora o passo de subida (`session.Boot`, `boards.Boot`): ele corre antes de o servidor atender, quando não há
 // outro escritor para a trava fazer esperar, e compara as duas verdades na mesma leitura.
 func isNotOfTheBoot(fn *ast.FuncDecl) bool {
 	if fn.Recv == nil {
@@ -219,6 +230,9 @@ func readsWithin(
 			found = append(found, chain+" (o estado refeito)")
 		case isMethodOf(callee, "t20engine/app/session", "SessionSnapshots") && callee.Name() != "Record":
 			found = append(found, chain+" (a sessão)")
+		case isMethodOf(callee, "t20engine/app/boards", "BoardSnapshots") &&
+			slices.Contains([]string{"Read", "OpenIDs", "Load"}, callee.Name()):
+			found = append(found, chain+" (o tabuleiro)")
 		case isMethodOf(callee, "t20engine/domain/live", "SheetPort"):
 			found = append(found, chain+" (a ficha, pela porta)")
 		case isMethodOf(callee, "t20engine/domain/live", "GestureSheets") && callee.Name() != "Record":
