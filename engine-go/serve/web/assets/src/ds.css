@@ -554,6 +554,8 @@
     font-size: var(--ds-t-sm);
     line-height: var(--ds-lh-sm);
     font-weight: 500;
+    /* A lista com barra sem espaço do livro não quebra sozinha, e entrava por baixo do interruptor. */
+    overflow-wrap: break-word;
   }
   .ds-row-meta {
     color: var(--ds-ink-3);
