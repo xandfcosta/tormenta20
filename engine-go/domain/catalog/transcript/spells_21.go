@@ -3,6 +3,37 @@ package transcript
 // Parte 21 de 21 de `Spells` (spells.go).
 var spellsPart21 = []Spell{
 	{
+		ID:         "toque-da-morte",
+		Name:       "Toque da Morte",
+		Circle:     5,
+		School:     "necromancia",
+		Execution:  "padrao",
+		Range:      "toque",
+		Targeting:  "Alvo: 1 criatura",
+		Duration:   "instantanea",
+		SaveType:   "fortitude",
+		Resistance: ptr("parcial"),
+		Components: []string{"verbal", "gestual"},
+		Classes:    []string{"Arcanista", "Bardo", "Clérigo", "Druida", "Paladino"},
+		BaseEffect: "Mão exala energia letal em 1 criatura: 10d8+10 trevas. Se alvo <metade PV: Fortitude — sucesso = dano normal; falha = PV reduzidos a -10.",
+		Augments: []SpellAugment{
+			{
+				PMCost:      2,
+				Kind:        "muda",
+				Description: "Muda alcance para curto. Raio púrpuro do indicador em vez de toque.",
+			},
+			{
+				PMCost:      10,
+				Kind:        "muda",
+				Description: "Muda alcance para curto e alvo para inimigos no alcance. Raios púrpuros pelos dedos.",
+			},
+		},
+		BookPage:       209,
+		UID:            "spl_235x37yo53",
+		ResistanceNote: "veja texto",
+		Rolls:          []SpellRoll{{Dice: "10d8+10", Kind: "trevas"}},
+	},
+	{
 		ID:         "tranquilidade",
 		Name:       "Tranquilidade",
 		Circle:     1,
