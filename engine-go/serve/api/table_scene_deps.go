@@ -1,14 +1,12 @@
 package api
 
 import (
-	"context"
 	"net/http"
 
 	"t20engine/app/boards"
 	"t20engine/app/session"
 	"t20engine/domain/sheet"
 
-	"t20engine/domain/board"
 	"t20engine/domain/live"
 	"t20engine/infra/events"
 	"t20engine/serve/web/sheetui"
@@ -50,7 +48,6 @@ func (s *Server) tableHost() tableHost {
 func (h tableHost) Boards() *boards.Store            { return h.rules.boards }
 func (h tableHost) Sessions() *session.Store         { return h.rules.sessions }
 func (h tableHost) Presence() *live.PresenceRegistry { return h.rules.presence }
-func (h tableHost) SSE() *live.SSEHub                { return h.rules.sse }
 
 func (h tableHost) Bus() *events.Bus { return h.rules.bus }
 
@@ -64,24 +61,6 @@ func (h tableHost) LiveStreamsClosing() <-chan struct{} { return h.rules.liveStr
 func (h tableHost) BuildRevision() string { return h.rules.revision() }
 
 // ── o estado AO VIVO ─────────────────────────────────────────────────────────
-
-// ── PUBLICAR, que é do hospedeiro ────────────────────────────────────────────
-
-// PublishSessionState só EMITE: o estado que chega aqui já está gravado, porque
-// a gravação virou parte da mutação (ALE-371).
-func (h tableHost) PublishSessionState(sessionID int64, state *live.SessionRuntimeState) {
-	h.rules.publishSessionState(sessionID, state)
-}
-
-// PublishBoardState só EMITE, como a irmã dela: o tabuleiro que chega aqui já
-// está gravado, porque a gravação virou parte da mutação (ALE-375).
-func (h tableHost) PublishBoardState(ctx context.Context, sessionID int64, board *board.BoardState) {
-	h.rules.publishBoardState(ctx, sessionID, board)
-}
-
-func (h tableHost) PublishWhatIsLeft(ctx context.Context, sessionID int64) {
-	h.rules.publishWhatIsLeft(ctx, sessionID)
-}
 
 // ── a escrita montada em SQL ─────────────────────────────────────────────────
 //

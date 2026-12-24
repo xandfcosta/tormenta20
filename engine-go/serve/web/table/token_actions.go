@@ -87,8 +87,7 @@ func duplicatesWith(mode string) func(Scene, commandCtx) (*board.BoardState, err
 		if err != nil {
 			return nil, err
 		}
-		out, err := st.gestures.Copy(c.R.Context(), req)
-		return st.afterCopy(c, out, err)
+		return st.gestures.Copy(c.R.Context(), req)
 	}
 }
 
@@ -142,8 +141,7 @@ func pastesToken(st Scene, c commandCtx) (*board.BoardState, error) {
 		return nil, err
 	}
 	req.Destination = &engine.Square{X: area.Destination.X, Y: area.Destination.Y}
-	out, err := st.gestures.Copy(c.R.Context(), req)
-	return st.afterCopy(c, out, err)
+	return st.gestures.Copy(c.R.Context(), req)
 }
 
 // Os MODOS da cópia, como a tela os guarda na área de transferência.
@@ -180,22 +178,6 @@ func (s Scene) copyRequestFor(
 			return id, record, castRefusal(err, strconv.Quote(row.Label))
 		},
 	}, nil
-}
-
-// afterCopy avisa a mesa que a FILA mudou, quando ela mudou.
-//
-// Publicar é do hospedeiro e fica na cena: o caso de uso grava e devolve, e
-// quem sabe que há gente olhando é quem atende o HTTP.
-func (s Scene) afterCopy(c commandCtx, out *board.BoardState, err error) (*board.BoardState, error) {
-	if err != nil {
-		return out, err
-	}
-	queue, err := s.deps.Sessions().State(c.R.Context(), c.SessionID)
-	if err != nil {
-		return out, err
-	}
-	s.deps.PublishSessionState(c.SessionID, queue)
-	return out, nil
 }
 
 // wasWhereForTokenBack desfaz o último pouso.

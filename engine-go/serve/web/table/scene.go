@@ -369,10 +369,6 @@ func endBoard(st Scene, c commandCtx) (*board.BoardState, error) {
 		st.lenses.Erase(c.SessionID)
 		st.chosenTabs.Erase(c.SessionID)
 	}
-	// `nil` é a mensagem "esta sessão não tem tabuleiro", e ela só é VERDADE
-	// quando não sobrou nenhum. Sobrando, quem vai é a aba padrão — ver
-	// `PublishWhatIsLeft`.
-	st.deps.PublishWhatIsLeft(c.R.Context(), c.SessionID)
 	return nil, nil
 }
 

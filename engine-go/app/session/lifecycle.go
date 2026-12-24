@@ -28,17 +28,15 @@ import (
 // a PERGUNTA em vez do objeto desfez o impedimento sem custar nada: era uma
 // chamada só.
 //
-// Uma LISTA e não um campo por dono: a numeração dos quadros da fila e a memória efêmera da Mesa
-// são mapas chaveados por sessão, e mais um é uma linha de fiação (ALE-377). A fila e os
-// tabuleiros saíram dela quando passaram a se ler sempre do banco.
+// Uma LISTA e não um campo por dono: mais um mapa por sessão é uma linha de fiação. Hoje só a memória efêmera da Mesa
+// é um. A fila e os tabuleiros saíram dela quando passaram a se ler sempre do banco.
 type MemoryOfASession interface {
 	SessionDeleted(sessionID int64)
 }
 
 type Lifecycle struct {
 	gestureTx journal.GestureTx
-	// sessions é a fila, e ela tem campo próprio além de estar em `memories`:
-	// os outros métodos do ciclo LEEM dela, e a porta só sabe esquecer.
+	// sessions é a fila. Ela não está em `memories`: lê-se sempre do banco, e não guarda nada por sessão.
 	sessions *Store
 	memories []MemoryOfASession
 	access   Access
@@ -46,14 +44,14 @@ type Lifecycle struct {
 	bus *events.Bus
 }
 
-// NewLifecycle monta o ciclo. As `memories` são os OUTROS mapas por sessão — a
-// fila entra sozinha, porque ela já está aqui.
+// NewLifecycle monta o ciclo. As `memories` são os mapas por sessão que ele esvazia
+// quando a sessão some.
 func NewLifecycle(
 	gestureTx journal.GestureTx, sessions *Store, bus *events.Bus, memories ...MemoryOfASession,
 ) Lifecycle {
 	return Lifecycle{
 		gestureTx: gestureTx, sessions: sessions, access: NewAccess(gestureTx), bus: bus,
-		memories: append([]MemoryOfASession{sessions}, memories...),
+		memories: memories,
 	}
 }
 
@@ -183,16 +181,10 @@ func (l Lifecycle) Delete(ctx context.Context, who app.Caller, campaignID, sessi
 }
 
 // ForgetSession tira da memória tudo que uma sessão que deixou de existir deixou
-// para trás. É o ÚNICO lugar onde este par é escrito (ALE-377).
+// para trás. É o ÚNICO lugar onde essa faxina é escrita.
 //
-// São VÁRIOS esquecimentos e não um, e eles estragam coisas diferentes. Sem o
-// do TABULEIRO, o mapa fica batendo na chave estrangeira a cada gravação, e
-// desde a ALE-375 isso não é mais uma marca de sujeira que ninguém vê: é
-// RECUSA, com a frase do banco, em todo gesto do tabuleiro órfão. Sem o da
-// FILA, o cache continua respondendo por uma sessão apagada. Sem o da MESA, a
-// lente e a aba escolhida de cada pessoa ficam no processo para sempre — este
-// não tem sintoma na tela, porque quem os lê confere contra os tabuleiros
-// abertos, e é memória que nunca volta.
+// Sem ele, a lente e a aba escolhida de cada pessoa ficam no processo para sempre. Isso não tem sintoma na tela,
+// porque quem os lê confere contra os tabuleiros abertos, e é memória que nunca volta.
 //
 // Exportado porque apagar a CAMPANHA precisa da mesma faxina, uma vez por
 // sessão, e chega aqui por outro caminho. Era a terceira cópia da sequência que

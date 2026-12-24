@@ -59,7 +59,6 @@ type Server struct {
 	sessions  *session.Store         // a fila e a cena de cada sessão, em memória
 	boards    *boards.Store          // os tabuleiros táticos vivos por sessão
 	presence  *live.PresenceRegistry // quem está online em cada sala
-	sse       *live.SSEHub           // os leitores SSE por sessão e papel
 	// bus é o barramento: o que acontece numa mesa vira notícia tipada, e quem
 	// desenha cena escuta.
 	bus  *events.Bus
@@ -134,35 +133,21 @@ func (s *Server) CloseLiveStreams() {
 	}
 }
 
-// characterChanged avisa as mesas AO VIVO e a ficha solta aberta que uma ficha mudou.
+// characterChanged avisa quem tem a ficha na tela que ela mudou: a Mesa de quem a tem aberta ou na fila, e a ficha
+// solta.
 //
-// Sem ele, o mestre aplica "Caído" pela ficha do combatente e a tela do jogador
-// não fica sabendo — e o motor deriva Defesa e perícias da condição, então os
-// dois passam a ver números diferentes do mesmo personagem sem nada dizer que
+// Sem ele, o mestre aplica "Caído" pela ficha do combatente e a tela do jogador não fica sabendo — e o motor deriva
+// Defesa e perícias da condição, então os dois passam a ver números diferentes do mesmo personagem sem nada dizer que
 // discordam.
-//
-// A busca é por sessão VIVA e só as que têm o personagem na fila: avisar mesa
-// que não o tem mandaria todo cliente da casa refazer busca a cada ficha salva.
 func (sr sheetRules) characterChanged(ctx context.Context, characterID int64) {
-	// O AVISO PARA AS CENAS DO SERVIDOR é por PERSONAGEM e não por sessão: quem
-	// escuta é o stream da Mesa de quem tem essa ficha aberta, e a busca por
-	// sessão viva abaixo responde outra pergunta — a do hub SSE, que fala com a
-	// sala inteira.
+	// O aviso é por PERSONAGEM, e não por sessão: cada fluxo assina as fichas que ele desenha.
 	//
 	// O aviso sai DEPOIS DO COMMIT: o comando da ficha e o da Mesa avisam de dentro do gesto, e quem acorda relê
 	// o banco por outra conexão, que antes do commit ainda vê a ficha velha.
 	journal.AfterCommit(ctx, func() {
 		sr.bus.Publish(events.CharacterChanged{CharacterID: characterID})
-		for _, sessionID := range sr.sessions.LiveSessionsWithCharacter(ctx, characterID) {
-			sr.sse.Emit(sessionID, "", "character-changed", characterChangedNotice{CharacterID: characterID})
-		}
 		sr.remeasurePieces(ctx, characterID)
 	})
-}
-
-// characterChangedNotice é o aviso `character-changed` que vai pelo SSE da sala.
-type characterChangedNotice struct {
-	CharacterID int64 `json:"characterId"`
 }
 
 // remeasurePieces mede a ficha de novo para as peças dela nos tabuleiros abertos: o interruptor
@@ -268,7 +253,6 @@ func newServer(
 		boards:   boards.NewStore(gestureTx, boards.NewSnapshots(gestureTx), live.NewUUID, bus),
 		bus:      bus,
 		presence: live.NewPresenceRegistry(),
-		sse:      live.NewSSEHub(),
 		// ANTES da cena e ANTES do ciclo, porque os dois a recebem: é o que faz
 		// o fim de uma sessão alcançar a lente e a aba escolhida.
 		tableMemory: table.NewEphemeralTableState(bus),

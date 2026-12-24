@@ -306,7 +306,7 @@ func TestRedactForPlayers(t *testing.T) {
 	// `TestTheTableSeesThePartyHpAndNothingElseByDefault`, abaixo.
 	st.Initiative[1].HpHidden = &revealed
 
-	redacted := RedactForPlayers(st)
+	redacted := redactForViewer(st, nil)
 
 	if redacted.Initiative[0].HpCurrent != nil || redacted.Initiative[0].HpMax != nil {
 		t.Errorf("linha oculta vazou PV: %+v", redacted.Initiative[0])
@@ -341,7 +341,7 @@ func TestTheTableSeesThePartyHpAndNothingElseByDefault(t *testing.T) {
 		st.Initiative[i].MpCurrent, st.Initiative[i].MpMax = &mp, &mp
 	}
 
-	table := RedactForPlayers(st)
+	table := redactForViewer(st, nil)
 	party, npcRow := table.Initiative[0], table.Initiative[1]
 
 	if party.HpMax == nil {
@@ -369,7 +369,7 @@ func TestTheGmRevealsAPoolLineByLine(t *testing.T) {
 	st.Initiative[0].MpCurrent, st.Initiative[0].MpMax = &mp, &mp
 	st.Initiative[0].HpHidden, st.Initiative[0].MpHidden = &revealed, &revealed
 
-	npcRow := RedactForPlayers(st).Initiative[0]
+	npcRow := redactForViewer(st, nil).Initiative[0]
 
 	if npcRow.HpMax == nil || *npcRow.HpMax != 130 {
 		t.Errorf("o mestre revelou o PV e a mesa não viu: %+v", npcRow)
@@ -378,7 +378,7 @@ func TestTheGmRevealsAPoolLineByLine(t *testing.T) {
 		t.Errorf("o mestre revelou o PM e a mesa não viu: %+v", npcRow)
 	}
 	// O CONTROLE: o mestre continua vendo tudo, sempre. A redação não é para ele,
-	// e um `RedactForPlayers` que zerasse os dois lados passaria nas asserções de
+	// e um `redactForViewer` que zerasse os dois lados passaria nas asserções de
 	// esconder e reprovaria só aqui.
 	if forGm := StateForRole("gm", st); forGm.Initiative[0].MpMax == nil {
 		t.Error("o mestre perdeu o PM, que é dele por direito")
@@ -585,7 +585,7 @@ func TestLinkingACreatureBlockToAnEntryThatAlreadyExists(t *testing.T) {
 	}
 }
 
-// A CENA é estado explícito: fora dela o jogador não recebe fila NENHUMA. É a trava do servidor, e ela mora em `RedactForPlayers` de propósito
+// A CENA é estado explícito: fora dela o jogador não recebe fila NENHUMA. É a trava do servidor, e ela mora em `redactForViewer` de propósito
 // — não mandar é diferente de não desenhar, e esta função é o gargalo pelo qual
 // os dois caminhos do estado passam (o broadcast por sala e o ack do get-state).
 func TestOffSceneTheTrackerDoesNotReachTheTable(t *testing.T) {
@@ -596,13 +596,13 @@ func TestOffSceneTheTrackerDoesNotReachTheTable(t *testing.T) {
 	must(AppliedTo(st)(PassTurn(st)))
 
 	// Em cena, a mesa vê tudo o que sempre viu.
-	if inScene := RedactForPlayers(st); len(inScene.Initiative) != 2 || inScene.Round != 1 {
+	if inScene := redactForViewer(st, nil); len(inScene.Initiative) != 2 || inScene.Round != 1 {
 		t.Fatalf("em cena o jogador perdeu a fila: %+v", inScene)
 	}
 
 	must(AppliedTo(st)(EndScene(st)))
 
-	outside := RedactForPlayers(st)
+	outside := redactForViewer(st, nil)
 	if len(outside.Initiative) != 0 {
 		t.Errorf("fora de cena a fila vazou para o jogador: %+v", outside.Initiative)
 	}

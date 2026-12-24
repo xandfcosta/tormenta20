@@ -62,7 +62,7 @@ func TestOffSceneTheTableSendsNoTracker(t *testing.T) {
 		t.Error("a tela não explicou o vazio")
 	}
 	// O mestre, na MESMA página, continua vendo o que montou — sem esta metade
-	// o teste passaria com um `redactForPlayers` aplicado a todo mundo.
+	// o teste passaria com uma redação aplicada a todo mundo.
 	gmBody := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String()
 	if !strings.Contains(gmBody, "Chefe secreto") {
 		t.Error("o mestre perdeu a própria fila — a redação está pegando o papel errado")

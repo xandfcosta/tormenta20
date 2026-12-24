@@ -10,6 +10,14 @@ import (
 // As regras dos vitais na mesa: quem pode editar.
 // Quem as chama é a cena da Mesa, e elas não sabem por onde o pedido entrou.
 
+// liveCtx é quem pediu, em que mesa, com que papel. Resolvido uma vez por
+// requisição.
+type liveCtx struct {
+	UserID    int64
+	sessionID int64
+	Role      string
+}
+
 // assertVitalsEditableFor é a REGRA: o mestre edita qualquer combatente, o
 // jogador só o personagem dele, e NPC é do mestre porque não há ficha atrás para
 // conferir dono.

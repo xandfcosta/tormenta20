@@ -29,7 +29,7 @@ func TestClosingLiveStreamsAbortsTheConnectionSoTheBrowserRetries(t *testing.T) 
 	}
 	defer func() { _ = resp.Body.Close() }()
 	reader := bufio.NewReader(resp.Body)
-	if frame := lerQuadro(t, reader); frame == "" {
+	if frame := readsFrame(t, reader); frame == "" {
 		t.Fatal("o fluxo não mandou o primeiro quadro: o caso mediria uma conexão morta")
 	}
 
@@ -67,7 +67,7 @@ func TestClosingLiveStreamsAbortsTheSheetsStreamToo(t *testing.T) {
 	}
 	defer func() { _ = resp.Body.Close() }()
 	reader := bufio.NewReader(resp.Body)
-	if frame := lerQuadro(t, reader); frame == "" {
+	if frame := readsFrame(t, reader); frame == "" {
 		t.Fatal("o fluxo não mandou a versão de agora: o caso mediria uma conexão morta")
 	}
 

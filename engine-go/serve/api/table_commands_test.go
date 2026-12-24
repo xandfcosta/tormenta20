@@ -3,11 +3,13 @@ package api
 import (
 	"context"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
+	"t20engine/infra/events"
 )
 
 // Esconder o botão do jogador é UX; a trava é o servidor. Este teste posta na
@@ -40,31 +42,19 @@ func TestOnlyTheGmCommandsTheTable(t *testing.T) {
 	}
 }
 
-// Uma escrita pela cena tem de chegar ao HUB: quem está ouvindo o stream fica
-// com o estado velho se ela não chegar.
+// O gesto do mestre acorda todo fluxo aberto na Mesa, e diz O QUE aconteceu: quem está ouvindo ficaria com o estado
+// velho se o aviso não saísse.
 func TestTheCommandAnnouncesToTheWholeTable(t *testing.T) {
 	f := newSceneFixture(t)
-	conn := f.s.sse.Add(f.sessionID, "espia", "gm")
-	defer f.s.sse.Remove(f.sessionID, "espia")
+	table, stop := f.s.bus.Subscribe(events.OfSession(f.sessionID))
+	defer stop()
 
 	if rec := f.requests(t, f.gm, "POST", f.tableUrl()+"/cena/iniciar/acao", ""); rec.Code != http.StatusOK {
 		t.Fatalf("iniciar cena deu %d", rec.Code)
 	}
 
-	var saw bool
-	for {
-		select {
-		case frame := <-conn.Frames:
-			if strings.Contains(string(frame), "session-state") {
-				saw = true
-			}
-			continue
-		default:
-		}
-		break
-	}
-	if !saw {
-		t.Error("o comando do app não avisou o hub — a SPA ficaria com o estado velho")
+	if got := published(table); !slices.Contains(got, events.Event(events.SceneStarted{SessionID: f.sessionID})) {
+		t.Errorf("a Mesa recebeu %v, e devia ouvir que a cena começou", got)
 	}
 }
 
@@ -92,44 +82,23 @@ func TestEndingTheSceneFromTheTableExpiresThePartyBlessings(t *testing.T) {
 	}
 }
 
-// O `session-state` não serve para isto: as fichas não estão no estado do
-// rastreador. Sem o `session-rest`, quem está com a ficha aberta continuaria
-// vendo o efeito morto e o "usado 1/cena" gasto até recarregar.
+// O fim da cena muda a FICHA, e ela não está no estado da fila: sem o aviso dela, quem está com a ficha aberta
+// continuaria vendo o efeito morto e o "usado 1/cena" gasto até recarregar.
 func TestEndingTheSceneFromTheTableAnnouncesTheSheetsChanged(t *testing.T) {
 	f := newSceneFixture(t)
-	conn := f.s.sse.Add(f.sessionID, "espia", "gm")
-	defer f.s.sse.Remove(f.sessionID, "espia")
-
+	seedEffect(t, f.s, f.charID, "bencao", "scene")
 	if rec := f.requests(t, f.gm, "POST", f.tableUrl()+"/cena/iniciar/acao", ""); rec.Code != http.StatusOK {
 		t.Fatalf("iniciar cena deu %d", rec.Code)
 	}
+	watchesTheSheet, stop := f.s.bus.Subscribe(events.OfCharacter(f.charID))
+	defer stop()
+
 	if rec := f.requests(t, f.gm, "POST", f.tableUrl()+"/cena/encerrar", ""); rec.Code != http.StatusOK {
 		t.Fatalf("encerrar cena deu %d", rec.Code)
 	}
 
-	// O CONTROLE contra ler ausência como evidência: o `session-state` sai
-	// sempre, então achá-lo prova que o canal está aberto. Sem ele, "não achei
-	// o session-rest" e "o canal não existe" seriam a mesma linha no terminal.
-	var sawState, sawSheets bool
-	for {
-		select {
-		case frame := <-conn.Frames:
-			if strings.Contains(string(frame), "session-state") {
-				sawState = true
-			}
-			if strings.Contains(string(frame), "session-rest") {
-				sawSheets = true
-			}
-			continue
-		default:
-		}
-		break
-	}
-	if !sawState {
-		t.Fatal("nem o session-state chegou — o canal não estava aberto, e a ausência abaixo não seria evidência de nada")
-	}
-	if !sawSheets {
-		t.Error("a mesa não foi avisada de que as fichas mudaram")
+	if got := published(watchesTheSheet); !slices.Contains(got, events.Event(events.CharacterChanged{CharacterID: f.charID})) {
+		t.Errorf("quem está com a ficha aberta recebeu %v, e devia ouvir que ela mudou", got)
 	}
 }
 

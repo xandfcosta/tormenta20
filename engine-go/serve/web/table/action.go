@@ -76,11 +76,6 @@ func (s Scene) registerInitiativeTable(r *http.Request, campaignID, sessionID, d
 	if err != nil {
 		return err
 	}
-	state, err := s.deps.Sessions().UpsertInitiativeEntry(r.Context(), sessionID, entry)
-	if err != nil {
-		return err
-	}
-	// Sem este aviso a linha nova só apareceria para o mestre no próximo F5.
-	s.deps.PublishSessionState(sessionID, state)
-	return nil
+	_, err = s.deps.Sessions().UpsertInitiativeEntry(r.Context(), sessionID, entry)
+	return err
 }

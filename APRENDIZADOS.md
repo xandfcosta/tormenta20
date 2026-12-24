@@ -309,8 +309,10 @@ desligado é a outra metade — ligado em HTTP, o login não conclui e nada avis
 O tempo real já foi um socket bidirecional, com caminho próprio no mux, fora do
 roteador, e por isso com um `guardSocketOrigin` repetindo o CORS por conta. Ele
 virou uma rota por comando mais um `GET` longo, e depois a Mesa ganhou fluxo
-próprio pelo `events.Bus`; a rota `/events` e o gateway não existem mais, e o
-`SSEHub` ficou só emitindo.
+próprio pelo `events.Bus`; a rota `/events` e o gateway não existem mais. O
+hub SSE ainda emitiu por dois meses sem ouvinte nenhum em produção, com os testes
+escutando nele, e saiu na subida da Mesa: só quem procura os chamadores fora dos
+testes vê que um canal morreu.
 
 Ao apagar o gateway, o `characterChanged` — então um GANCHO que o
 `SocketHandler` preenchia — ficou sem quem o ligasse. O `go test ./...` seguiu
@@ -1110,7 +1112,7 @@ A revisão da fatia 2 do event sourcing apontou que os fatos de resultado
 pararem de refazer. A candidata era dar à história um formato próprio (nomes
 fixos, um espelho completo dos tipos, ou tradutores na leitura). A premissa
 dela, a de que o JSON também ia à tela, era falsa: a tela vem do templ, pela
-struct, e o quadro `session-state` do `SSEHub` não tem ouvinte. O dono chegou a
+struct, e o quadro do hub SSE, que saiu depois, não tinha ouvinte. O dono chegou a
 escolher o espelho completo e o trocou ao liberar a migração de dados em
 produção, com backup antes: o renome já exigia migrar a coluna, e os fatos
 entram na mesma migração. Quem cobra é o

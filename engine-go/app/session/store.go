@@ -3,7 +3,6 @@ package session
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"slices"
 	"sync"
 
@@ -14,18 +13,13 @@ import (
 )
 
 // Store é a mesa viva de cada sessão: ela mora em `Session.runtimeState`, e se lê e se grava SEMPRE
-// no banco (ver `cache.go`). O mutex guarda a ORDEM das mutações e a `seq` que as numera, e cada
-// mutação devolve a mesa gravada para quem chama serializar e transmitir fora da trava.
+// no banco (ver `cache.go`). O mutex guarda a ORDEM das mutações, e cada mutação devolve a mesa gravada.
 type Store struct {
 	Mu sync.Mutex
 	// sheets é a PORTA para o contexto da ficha: a sessão muda PV, PM e efeitos de personagem, mas as REGRAS dessa
 	// escrita são de lá.
 	sheets live.SheetPort
-	// seqs numera as mutações de cada sessão, para o hub reconhecer quadro
-	// atrasado. Mora aqui e não no estado: hidratar do banco troca o estado, e um
-	// contador que vivesse nele voltaria a zero.
-	seqs  map[int64]uint64
-	newID func() string
+	newID  func() string
 	// snapshots é o RETRATO no banco, e é ele a fonte da verdade: toda mutação
 	// passa por ele antes de existir para alguém (ALE-371).
 	//
@@ -55,49 +49,12 @@ func NewStore(
 	sheets live.SheetPort, bus *events.Bus,
 ) *Store {
 	return &Store{
-		seqs:      map[int64]uint64{},
 		newID:     newID,
 		sheets:    sheets,
 		snapshots: snapshots,
 		gestureTx: gestureTx,
 		bus:       bus,
 	}
-}
-
-// nextSeqLocked devolve a ordem da próxima mutação desta sessão. Chamada SEMPRE
-// com `st.Mu` seguro, que é o que faz a numeração coincidir com a ordem real
-// das mutações.
-//
-// O contador mora na LOJA e não no estado: hidratar do banco substitui o estado
-// e zeraria um contador que vivesse nele, e aí o hub descartaria todo quadro
-// seguinte por achá-los atrasados. O contador só reinicia com o processo, que é
-// quando o hub também esquece o que já mandou.
-func (st *Store) nextSeqLocked(sessionID int64) uint64 {
-	st.seqs[sessionID]++
-	return st.seqs[sessionID]
-}
-
-// LiveSessionsWithCharacter devolve as sessões NÃO ENCERRADAS que têm este personagem na fila.
-//
-// Só as vivas, e isso é o ponto: o aviso serve para atualizar tela aberta. Antes "viva" queria dizer
-// "carregada em memória desde que o servidor subiu", o que incluía a planejada em que o mestre já
-// montou a fila; lida do banco, ela é a que não foi encerrada — a mesma conta, sem depender de quem
-// abriu a mesa primeiro.
-// A falha de leitura não derruba o gesto que avisa: a ficha já foi gravada, e a tela se corrige no
-// próximo desenho.
-func (st *Store) LiveSessionsWithCharacter(ctx context.Context, characterID int64) []int64 {
-	tables, err := st.TablesOf(ctx, characterID)
-	if err != nil {
-		slog.Warn("sessões vivas do personagem não lidas", "character_id", characterID, "err", err)
-		return nil
-	}
-	var sessions []int64
-	for _, table := range tables {
-		if table.InQueue {
-			sessions = append(sessions, table.SessionID)
-		}
-	}
-	return sessions
 }
 
 // JoinQueue põe as linhas na fila num gesto só: ou entram todas, ou nenhuma. Quem numera os rótulos repetidos é
@@ -294,7 +251,7 @@ func (st *Store) DecideWith(ctx context.Context, sessionID int64, ev events.Even
 	return after, nil
 }
 
-// lockedGesture abre o gesto da Mesa (ou reusa o aberto), toma a trava da sessão e numera o retrato que o
+// lockedGesture abre o gesto da Mesa (ou reusa o aberto), toma a trava da sessão e devolve o retrato que o
 // trabalho gravou. O erro do trabalho desfaz o que ele gravou, e é isso que faz o gesto ser tudo-ou-nada;
 // aninhado, ele volta ao ponto de retorno dele, e o resto é de quem abriu o gesto.
 func (st *Store) lockedGesture(ctx context.Context, sessionID int64,
@@ -310,7 +267,6 @@ func (st *Store) lockedGesture(ctx context.Context, sessionID int64,
 			return err
 		}
 		clone = saved
-		clone.Seq = st.nextSeqLocked(sessionID)
 		return nil
 	})
 	if err != nil {

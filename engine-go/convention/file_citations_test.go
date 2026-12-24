@@ -86,8 +86,7 @@ var arquivosAusentesDePROPOSITO = map[string]bool{
 	// traduziam o socket da SPA para HTTP na ALE-253 — 36 manipuladores, mil
 	// linhas — e ficaram sem um único chamador quando as cenas em Datastar
 	// passaram a mutar o estado pela porta delas. Quem os cita é quem explica o
-	// que SOBROU: as regras que eles chamavam ficaram, e o `table_live_publish.go`
-	// carrega a publicação.
+	// que SOBROU: as regras que eles chamavam ficaram.
 	"board_commands.go":   true,
 	"session_commands.go": true,
 

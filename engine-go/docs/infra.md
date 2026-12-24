@@ -211,14 +211,8 @@ fluxo de pé, e a reconexão traz a Mesa de agora. A ficha solta tem o dela
 versão nova da ficha. Ele passa pelo `requirePage`, que lê a sessão do COOKIE — sem token na
 query string. A queda do cliente vem do `r.Context()` cancelado, não de batida.
 
-> **O `SSEHub` (`domain/live`) só EMITE**: `SSEHub.Add` e o laço de leitura
-> (`live.StreamFrames`, com a batida `: ping` para atravessar intermediário que
-> fecha conexão ociosa) só rodam em teste.
-
-O `Emit` do hub **nunca bloqueia**: fila cheia descarta o quadro daquele
-leitor, que reconecta e busca o estado por HTTP. **Nenhum estado vive só no
-fio. Campo que outro arquivo precisa preencher para o recurso existir é recurso
-que nasce desligado**: o `go test ./...` não acusa, só o e2e de dois clientes.
+**Nenhum estado vive só no fio. Campo que outro arquivo precisa preencher para
+o recurso existir é recurso que nasce desligado**: o `go test ./...` não acusa, só o e2e de dois clientes.
 
 ## O barramento de eventos: o que acontece na mesa é TIPADO
 

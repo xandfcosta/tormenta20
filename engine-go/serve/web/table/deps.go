@@ -1,7 +1,6 @@
 package table
 
 import (
-	"context"
 	"net/http"
 
 	"t20engine/app/boards"
@@ -16,7 +15,6 @@ import (
 	"t20engine/app/rest"
 	"t20engine/app/session"
 
-	"t20engine/domain/board"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
 	"t20engine/infra/events"
@@ -46,10 +44,8 @@ type Deps interface {
 	// Boards são os tabuleiros vivos por sessão; Sessions é a fila e a cena.
 	Boards() *boards.Store
 	Sessions() *session.Store
-	// Presence é quem está online na sala; SSE são os leitores por sessão e
-	// papel; Bus é o que aconteceu na mesa.
+	// Presence é quem está online na sala; Bus é o que aconteceu na mesa.
 	Presence() *live.PresenceRegistry
-	SSE() *live.SSEHub
 	Bus() *events.Bus
 	// LiveStreamsClosing fecha quando o processo vai encerrar: é a deixa para o
 	// fluxo sair e não prender o desligamento.
@@ -65,17 +61,6 @@ type Deps interface {
 	// porta.
 	CurrentUserID(r *http.Request) int64
 
-	// PUBLICAR é do hospedeiro, e continua sendo depois da camada de aplicação
-	// (ALE-344). Não é sobra: o `PublishSessionState` conta no contador de
-	// goroutines que o `Shutdown` do servidor espera, e esse contador é do
-	// PROCESSO — um caso de uso que o carregasse estaria segurando o
-	// desligamento.
-	//
-	// Os três saem quando os STORES saírem, e não antes: eles são a gravação dos
-	// stores, não um gesto. Ver a nota do `app/` no guia.
-	PublishSessionState(sessionID int64, state *live.SessionRuntimeState)
-	PublishBoardState(ctx context.Context, sessionID int64, board *board.BoardState)
-	PublishWhatIsLeft(ctx context.Context, sessionID int64)
 	// PlayerSheet é a ficha EMBUTIDA, pedida PRONTA: montá-la aqui obrigaria a
 	// Mesa a cumprir a `sheetui.Deps` inteira para desenhar um painel. Nulo é
 	// caminho normal — mestre não tem ficha na mesa. `loaded` é a ficha que o

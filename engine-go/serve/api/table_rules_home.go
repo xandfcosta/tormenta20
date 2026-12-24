@@ -19,7 +19,7 @@ import (
 // # Por que ele carrega quase tudo, e por que isso está certo
 //
 // Esta porta toca quase todos os campos do `*Server`: `boards`, `sessions`,
-// `presence`, `sse`, `bus`, `gestureTx` e `catalogs`. Um adaptador que
+// `presence`, `bus`, `gestureTx` e `catalogs`. Um adaptador que
 // carrega quase tudo parece a divisão ter falhado, e é o contrário: a Mesa É a
 // mesa ao vivo, e a mesa ao vivo é o que esses stores guardam.
 //
@@ -37,7 +37,6 @@ type tableRules struct {
 	boards    *boards.Store
 	sessions  *session.Store
 	presence  *live.PresenceRegistry
-	sse       *live.SSEHub
 	bus       *events.Bus
 	// liveStreamsClosing fecha quando o processo vai encerrar.
 	liveStreamsClosing <-chan struct{}
@@ -64,7 +63,7 @@ func (s *Server) tableRules() tableRules {
 	return tableRules{
 		gestureTx: s.gestureTx, catalogs: s.catalogs,
 		boards: s.boards, sessions: s.sessions, presence: s.presence,
-		sse: s.sse, bus: s.bus, liveStreamsClosing: s.liveStreamsClosing, revision: func() string { return s.revision },
+		bus: s.bus, liveStreamsClosing: s.liveStreamsClosing, revision: func() string { return s.revision },
 		campaign: s.campaignRules(), sheet: s.sheetRules(),
 		sheetScene: s.sheetHost(), sheetCommands: s.characterCommands(), sheetReads: s.characterReads(),
 		sheetLog: s.log,

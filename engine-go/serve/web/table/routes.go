@@ -324,9 +324,8 @@ func (s Scene) LoadView(ctx context.Context, userID int64, campaignID, sessionID
 	if err != nil {
 		return View{}, status, err
 	}
-	// `stateForRole` e não `redactForPlayers` direto: é o mesmo gargalo que o
-	// socket usa, e papel desconhecido cai em jogador. Esta cena não ganha uma
-	// segunda decisão sobre quem vê o quê.
+	// Quem vê o quê se decide no `live.StateForViewer`, onde papel desconhecido cai em jogador. Esta cena não ganha uma
+	// segunda decisão.
 	fresh, err := s.deps.Sessions().RefreshCharacterVitals(ctx, sessionID)
 	if err != nil {
 		return View{}, http.StatusInternalServerError, err

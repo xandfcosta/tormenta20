@@ -138,7 +138,7 @@ func TestThePlayerSeesTheTallyInAndOutOfScene(t *testing.T) {
 		if err := AppliedTo(st)(OpenExtendedTest(st, "t", "Jornada", 5, false)); err != nil {
 			t.Fatal(err)
 		}
-		if seen := RedactForPlayers(st).ExtendedTests; len(seen) != 1 || seen[0].Name != "Jornada" {
+		if seen := redactForViewer(st, nil).ExtendedTests; len(seen) != 1 || seen[0].Name != "Jornada" {
 			t.Errorf("em cena %v, o jogador recebeu o contador %+v", inScene, seen)
 		}
 	}

@@ -68,7 +68,6 @@ func (s Scene) patchesTheSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var state *live.SessionRuntimeState
 	var refusal error
 	if patch.Title != nil {
 		// APARADO aqui e não no caso de uso: espaço em branco é coisa de campo de
@@ -77,9 +76,9 @@ func (s Scene) patchesTheSession(w http.ResponseWriter, r *http.Request) {
 		refusal = s.lifecycle.Rename(r.Context(), who, campaignID, sessionID, strings.TrimSpace(*patch.Title))
 	}
 	if refusal == nil && patch.Status != nil {
-		state, refusal = s.lifecycle.SetStatus(r.Context(), who, campaignID, sessionID, *patch.Status)
+		_, refusal = s.lifecycle.SetStatus(r.Context(), who, campaignID, sessionID, *patch.Status)
 	}
-	s.answersTheGesture(w, r, who, campaignID, sessionID, state, refusal)
+	s.answersTheGesture(w, r, sessionID, refusal)
 }
 
 // restartsTheCombat esvazia a fila e os turnos SEM tirar a partida do ar.
@@ -96,8 +95,8 @@ func (s Scene) restartsTheCombat(w http.ResponseWriter, r *http.Request) {
 	// O GESTO é do `app/boards` e não do ciclo da sessão desde a ALE-377: ele
 	// esvazia a fila E desamarra as peças do mapa, e as duas coisas têm de
 	// acontecer juntas. As peças FICAM — reiniciar o combate não reinicia a cena.
-	state, refusal := s.gestures.RestartCombat(r.Context(), who, campaignID, sessionID)
-	s.answersTheGesture(w, r, who, campaignID, sessionID, state, refusal)
+	_, refusal := s.gestures.RestartCombat(r.Context(), who, campaignID, sessionID)
+	s.answersTheGesture(w, r, sessionID, refusal)
 }
 
 // deletesTheSession apaga a sessão e MANDA O MESTRE PARA A CRÔNICA.
@@ -142,8 +141,8 @@ func (s Scene) sceneCommand(
 			return
 		}
 		who := s.callerOf(r)
-		state, refusal := act(s, r, who, campaignID, sessionID)
-		s.answersTheGesture(w, r, who, campaignID, sessionID, state, refusal)
+		_, refusal := act(s, r, who, campaignID, sessionID)
+		s.answersTheGesture(w, r, sessionID, refusal)
 	}
 }
 
@@ -160,9 +159,7 @@ func (s Scene) callerOf(r *http.Request) app.Caller {
 // answersTheGesture responde o que um gesto cuja autorização mora no CASO DE USO
 // responde: a cena redesenhada, com a recusa escrita no rodapé do mestre.
 func (s Scene) answersTheGesture(
-	w http.ResponseWriter, r *http.Request,
-	who app.Caller, campaignID, sessionID int64,
-	state *live.SessionRuntimeState, refusal error,
+	w http.ResponseWriter, r *http.Request, sessionID int64, refusal error,
 ) {
 	// SÓ quem não alcança a sessão leva status: NÃO ENCONTRADO e NÃO É SEU
 	// significam que não há rodapé do outro lado para ler frase nenhuma.
@@ -175,9 +172,6 @@ func (s Scene) answersTheGesture(
 	if refusal != nil && (errors.Is(refusal, app.ErrNotFound) || errors.Is(refusal, app.ErrForbidden)) {
 		http.Error(w, refusal.Error(), statusOf(refusal))
 		return
-	}
-	if state != nil {
-		s.deps.PublishSessionState(sessionID, state)
 	}
 	s.respondGm(w, r, sessionID, refusal, ui.SignalPatch{})
 }

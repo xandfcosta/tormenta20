@@ -14,7 +14,7 @@ import (
 
 // A Mesa como DADO: o handler busca, este arquivo decide, o template só
 // desenha. Nenhuma regra NOVA mora aqui — o estado já chega redigido por
-// `stateForRole`/`redactForPlayers`, que é o gargalo único.
+// `live.StateForViewer`, que é o gargalo único.
 
 // View é uma tela inteira da Mesa. Campos exportados porque `html/template`
 // não enxerga os minúsculos — a única razão, e ela é do pacote de template.
@@ -34,7 +34,7 @@ type View struct {
 	CampaignID int64
 	SessionID  int64
 	SessionNum int64
-	// SceneActive vem do estado JÁ REDIGIDO: fora de cena o `redactForPlayers`
+	// SceneActive vem do estado JÁ REDIGIDO: fora de cena o `live.StateForViewer`
 	// devolve fila limpa, então o falso aqui É a trava e não uma segunda
 	// decisão tomada na tela.
 	SceneActive bool
