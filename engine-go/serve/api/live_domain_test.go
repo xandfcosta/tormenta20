@@ -207,10 +207,10 @@ func arrangePools(t *testing.T, s *Server, id int64, rule sheet.PoolRule) sheet.
 	}
 	var pools sheet.Pools
 	ctx := journal.WithActor(context.Background(), row.Ownerid)
-	if err := s.gestureTx.Do(ctx, "arranjar os poços", func(ctx context.Context) (err error) {
-		pools, err = sheet.ApplyToPools(ctx, s.gestureTx.Queries(ctx), s.catalogs, row, rule)
+	if err := s.gestureTx.Do(ctx, "arranjar os poços", sheetDecided(s, id, func(d *sheet.Decision, dto *sheet.CharacterDTO) (err error) {
+		pools, err = d.ApplyToPools(dto, rule)
 		return err
-	}); err != nil {
+	})); err != nil {
 		t.Fatalf("arranjar os poços da ficha %d: %v", id, err)
 	}
 	restartTimelineOf(t, s, id)

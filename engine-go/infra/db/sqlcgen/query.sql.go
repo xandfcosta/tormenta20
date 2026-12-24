@@ -1223,22 +1223,6 @@ func (q *Queries) GetActiveEffect(ctx context.Context, id int64) (GetActiveEffec
 	return i, err
 }
 
-const getActiveEffectMeta = `-- name: GetActiveEffectMeta :one
-SELECT id, characterId FROM active_effects WHERE id = ? LIMIT 1
-`
-
-type GetActiveEffectMetaRow struct {
-	ID          int64 `json:"id"`
-	Characterid int64 `json:"characterid"`
-}
-
-func (q *Queries) GetActiveEffectMeta(ctx context.Context, id int64) (GetActiveEffectMetaRow, error) {
-	row := q.queryRow(ctx, q.getActiveEffectMetaStmt, getActiveEffectMeta, id)
-	var i GetActiveEffectMetaRow
-	err := row.Scan(&i.ID, &i.Characterid)
-	return i, err
-}
-
 const getCampaign = `-- name: GetCampaign :one
 SELECT id, ownerid, name, description, invitetoken, createdat, updatedat FROM campaigns WHERE id = ? LIMIT 1
 `

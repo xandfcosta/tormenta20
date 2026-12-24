@@ -16,15 +16,6 @@ func recordCharacterFacts(ctx context.Context, q *sqlcgen.Queries, decidedOn *Ch
 	return sheetRecorder.Record(ctx, q, decidedOn, asJournalFacts(facts)...)
 }
 
-// recordCharacterFactsWithoutReading grava o fato que não depende do que a ficha tem — o item novo, a montaria, a
-// forma —, sem conferir posição. A ficha sem linha do tempo recusa: toda ficha começa pelo nascimento, pela cópia
-// ou, se é de antes do diário, pela gênese que o boot grava, e uma gênese gravada aqui esconderia a que escapou.
-func recordCharacterFactsWithoutReading(
-	ctx context.Context, q *sqlcgen.Queries, characterID int64, facts ...characterFact,
-) error {
-	return sheetRecorder.RecordWithoutReading(ctx, q, characterID, asJournalFacts(facts)...)
-}
-
 func asJournalFacts(facts []characterFact) []journal.Fact {
 	recorded := make([]journal.Fact, len(facts))
 	for i, fact := range facts {

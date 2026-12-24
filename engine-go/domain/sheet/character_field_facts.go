@@ -1,7 +1,6 @@
 package sheet
 
 import (
-	"context"
 	"fmt"
 	"slices"
 
@@ -158,12 +157,6 @@ func (d *Decision) recordAttributesSet(attrs AttributesSet) error {
 		return err
 	}
 	return d.add(attrs)
-}
-
-// SetProficiencies grava as categorias de proficiência, dentro da transação de quem chama. Ver
-// `Decision.SetProficiencies`.
-func SetProficiencies(ctx context.Context, q *sqlcgen.Queries, characterID int64, categories []string) error {
-	return decideAndRecord(ctx, q, characterID, func(d *Decision) error { return d.SetProficiencies(categories) })
 }
 
 // SetProficiencies decide as categorias de proficiência, sem repetidas, quando diferem das gravadas.

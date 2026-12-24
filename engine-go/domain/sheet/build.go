@@ -315,25 +315,6 @@ func (c overlayChoices) add(itemID int64, enchant string, choice sql.NullString)
 	c[itemID][enchant] = choice.String
 }
 
-// LoadActiveEffects são as linhas em vigor da ficha, por id, com o que pende de cada uma: a conjuração que a abriu
-// e as cargas (ver GLOSSARY, **efeito da magia**). A ficha montada e a manutenção da mesa leem por aqui, para a
-// pergunta "esta ficha sustenta a linha?" (`EffectDTO.Sustaining`) ter uma resposta só.
-func LoadActiveEffects(ctx context.Context, q *sqlcgen.Queries, characterID int64) ([]EffectDTO, error) {
-	effects, err := q.ListActiveEffectsByCharacter(ctx, characterID)
-	if err != nil {
-		return nil, err
-	}
-	castAugments, err := q.ListEffectCastAugmentsByCharacter(ctx, characterID)
-	if err != nil {
-		return nil, err
-	}
-	charges, err := q.ListEffectChargesByCharacter(ctx, characterID)
-	if err != nil {
-		return nil, err
-	}
-	return effectsFrom(effects, castAugments, charges)
-}
-
 // effectsFrom junta a cada efeito a conjuração que o abriu e as cargas que restam.
 func effectsFrom(
 	effects []sqlcgen.ListActiveEffectsByCharacterRow, castAugments []sqlcgen.EffectCastAugment,

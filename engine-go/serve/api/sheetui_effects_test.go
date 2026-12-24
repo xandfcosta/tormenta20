@@ -132,7 +132,7 @@ func TestAnEffectFromAnotherSheetCannotBeEnded(t *testing.T) {
 	if refusal := sceneRefusal(rec.Body); refusal == "" {
 		t.Error("encerrei o efeito de outro personagem pela minha ficha")
 	}
-	if _, err := f.s.fixtureWrites().GetActiveEffectMeta(context.Background(), foreign.ID); err != nil {
+	if _, err := f.s.fixtureWrites().GetActiveEffect(context.Background(), foreign.ID); err != nil {
 		t.Error("o efeito alheio foi apagado assim mesmo")
 	}
 }

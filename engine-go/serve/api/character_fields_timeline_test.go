@@ -22,7 +22,6 @@ func TestTheSheetFieldsChangeWithAFact(t *testing.T) {
 		}
 		return r
 	}
-	q := func(ctx context.Context) *sqlcgen.Queries { return f.s.gestureTx.Queries(ctx) }
 	khalmyr, origin := "khalmyr", `["a"]`
 
 	// O atributo é caso de uso inteiro (ADR 0017), e abre a própria transação.
@@ -34,9 +33,9 @@ func TestTheSheetFieldsChangeWithAFact(t *testing.T) {
 	}
 	inGesture("receber dinheiro", sheetDecided(f.s, f.charID, tibarCorrected(250)))
 	inGesture("o mesmo dinheiro", sheetDecided(f.s, f.charID, tibarCorrected(250)))
-	inGesture("proficiências", func(ctx context.Context) error {
-		return sheet.SetProficiencies(ctx, q(ctx), f.charID, []string{"escudos"})
-	})
+	inGesture("proficiências", sheetDecided(f.s, f.charID, func(d *sheet.Decision, _ *sheet.CharacterDTO) error {
+		return d.SetProficiencies([]string{"escudos"})
+	}))
 	inGesture("devoção e origem", choicesWritten(f.s, f.charID, sheet.ChoiceWrite{God: &khalmyr, OriginChoices: &origin}))
 	inGesture("a mesma devoção", choicesWritten(f.s, f.charID, sheet.ChoiceWrite{God: &khalmyr}))
 	stored := row(context.Background())

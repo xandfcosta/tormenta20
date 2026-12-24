@@ -139,20 +139,3 @@ func (d *Decision) RecordedID(id int64) int64 {
 	}
 	return id
 }
-
-// decideAndRecord é o gravador que decide e grava no mesmo passo, dentro da transação de quem o chama: a forma dos
-// gravadores de antes da decisão, que os comandos que ainda abrem a transação na rota usam. A regra é a mesma da
-// `Decision`, e mora uma vez só.
-func decideAndRecord(
-	ctx context.Context, q *sqlcgen.Queries, characterID int64, decide func(*Decision) error,
-) error {
-	state, err := sheetRecorder.Load(ctx, q, characterID)
-	if err != nil {
-		return err
-	}
-	decision := DecideOn(state)
-	if err := decide(decision); err != nil {
-		return err
-	}
-	return RecordDecision(ctx, q, decision)
-}

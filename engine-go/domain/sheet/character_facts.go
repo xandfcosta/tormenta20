@@ -88,7 +88,7 @@ func (f ConditionCleared) rowChanges(id int64) []db.RowChange {
 		map[string]any{"characterId": id, "conditionId": f.Condition})}
 }
 
-// DamageSet é o dano da ficha como ficou depois que o PV ou o PM mudou, pelo funil (`ApplyToLoadedPools`): o PV
+// DamageSet é o dano da ficha como ficou depois que o PV ou o PM mudou, pelo funil (`Decision.ApplyToPools`): o PV
 // perdido, o PM gasto e quanto do dano é não letal (p236). Zero é ficha intacta, sem linha.
 type DamageSet struct {
 	HpDamage  int64 `json:"hpDamage"`

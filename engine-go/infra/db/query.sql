@@ -248,9 +248,6 @@ SELECT id FROM characters ORDER BY id ASC;
 -- name: AddClassLevel :exec
 INSERT INTO character_level_choices (characterId, kind, ref) VALUES (?, 'class', ?);
 
--- name: GetActiveEffectMeta :one
-SELECT id, characterId FROM active_effects WHERE id = ? LIMIT 1;
-
 -- name: GetActiveEffect :one
 SELECT id, characterId, catalogId, scope, modifiers, createdAt
 FROM active_effects WHERE id = ? LIMIT 1;

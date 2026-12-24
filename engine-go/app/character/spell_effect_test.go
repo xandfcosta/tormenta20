@@ -55,11 +55,15 @@ func sheetWithoutEffects(t *testing.T) (*sqlcgen.Queries, journal.GestureTx, int
 // effectsOf são as linhas em vigor da ficha como a ficha as lê.
 func effectsOf(t *testing.T, q *sqlcgen.Queries, characterID int64) []sheet.EffectDTO {
 	t.Helper()
-	effects, err := sheet.LoadActiveEffects(t.Context(), q, characterID)
+	catalogs, err := engine.PrimeEngineCatalogs()
+	if err != nil {
+		t.Fatal(err)
+	}
+	dto, err := sheet.LoadRebuilt(t.Context(), q, catalogs, characterID)
 	if err != nil {
 		t.Fatalf("ler os efeitos da ficha %d: %v", characterID, err)
 	}
-	return effects
+	return dto.ActiveEffects
 }
 
 // hasteBonus é o bônus que o Aplicar da Velocidade traz, na forma do motor.

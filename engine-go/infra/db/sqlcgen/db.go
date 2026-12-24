@@ -162,9 +162,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.getActiveEffectStmt, err = db.PrepareContext(ctx, getActiveEffect); err != nil {
 		return nil, fmt.Errorf("error preparing query GetActiveEffect: %w", err)
 	}
-	if q.getActiveEffectMetaStmt, err = db.PrepareContext(ctx, getActiveEffectMeta); err != nil {
-		return nil, fmt.Errorf("error preparing query GetActiveEffectMeta: %w", err)
-	}
 	if q.getCampaignStmt, err = db.PrepareContext(ctx, getCampaign); err != nil {
 		return nil, fmt.Errorf("error preparing query GetCampaign: %w", err)
 	}
@@ -740,11 +737,6 @@ func (q *Queries) Close() error {
 	if q.getActiveEffectStmt != nil {
 		if cerr := q.getActiveEffectStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing getActiveEffectStmt: %w", cerr)
-		}
-	}
-	if q.getActiveEffectMetaStmt != nil {
-		if cerr := q.getActiveEffectMetaStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing getActiveEffectMetaStmt: %w", cerr)
 		}
 	}
 	if q.getCampaignStmt != nil {
@@ -1402,7 +1394,6 @@ type Queries struct {
 	flipCampaignRuleStmt                  *sql.Stmt
 	getAccountInviteStmt                  *sql.Stmt
 	getActiveEffectStmt                   *sql.Stmt
-	getActiveEffectMetaStmt               *sql.Stmt
 	getCampaignStmt                       *sql.Stmt
 	getCampaignByTokenStmt                *sql.Stmt
 	getCampaignCreatureStmt               *sql.Stmt
@@ -1569,7 +1560,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		flipCampaignRuleStmt:                  q.flipCampaignRuleStmt,
 		getAccountInviteStmt:                  q.getAccountInviteStmt,
 		getActiveEffectStmt:                   q.getActiveEffectStmt,
-		getActiveEffectMetaStmt:               q.getActiveEffectMetaStmt,
 		getCampaignStmt:                       q.getCampaignStmt,
 		getCampaignByTokenStmt:                q.getCampaignByTokenStmt,
 		getCampaignCreatureStmt:               q.getCampaignCreatureStmt,
