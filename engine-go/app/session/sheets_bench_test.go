@@ -2,6 +2,7 @@ package session
 
 import (
 	"context"
+	"slices"
 	"sync"
 	"testing"
 
@@ -187,5 +188,35 @@ func TestTheUpkeepOfTheTurnLeavesTheSheet(t *testing.T) {
 	}
 	if now := kaelNow(t, gestureTx).MpCurrent; now != before-1 {
 		t.Errorf("a ficha foi de %d para %d PM; a manutenção de uma sustentada é 1", before, now)
+	}
+}
+
+// O SANGRANDO QUE O MESTRE MARCOU ATRAVESSA O GASTO DE MANA, e a cura o tira (p236).
+func TestSpendingManaKeepsTheBleedingAndHealingStopsIt(t *testing.T) {
+	_, database, _, _, _ := journaledStore(t)
+	gestureTx := journal.NewGestureTx(database)
+	shifts := func(hp, mp *int64) {
+		t.Helper()
+		onKael(t, gestureTx, func(d *sheet.Decision) error {
+			dto, err := d.Sheet()
+			if err != nil {
+				return err
+			}
+			_, err = d.ShiftVitals(&dto, hp, mp, 0)
+			return err
+		})
+	}
+	shifts(live.PtrInt64(-3), nil)
+	onKael(t, gestureTx, func(d *sheet.Decision) error {
+		return d.ChangeConditions([]string{engine.ConditionBleeding}, nil)
+	})
+
+	shifts(nil, live.PtrInt64(-1))
+	if now := kaelNow(t, gestureTx).ActiveConditions; !slices.Contains(now, engine.ConditionBleeding) {
+		t.Errorf("gastar 1 PM tirou o Sangrando que o mestre marcou: %v", now)
+	}
+	shifts(live.PtrInt64(1), nil)
+	if now := kaelNow(t, gestureTx).ActiveConditions; slices.Contains(now, engine.ConditionBleeding) {
+		t.Errorf("curar 1 PV deixou o Sangrando: %v", now)
 	}
 }

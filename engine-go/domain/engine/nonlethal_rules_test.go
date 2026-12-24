@@ -201,3 +201,28 @@ func TestThePiedosaStaysOnTheWeaponWithTheEnchant(t *testing.T) {
 		t.Fatalf("a ficha não tem as duas cartas, e o caso não as mede (cartas: %v)", seen)
 	}
 }
+
+// SANGRANDO SÓ SAI COM CURA: "qualquer efeito que cure pelo menos 1 PV" (p236). O mestre marca a condição em quem ainda
+// está de pé, e gastar mana ou levar outra pancada não desfaz o que ele marcou.
+func TestOnlyHealingStopsTheBleedingOfWhoIsStillUp(t *testing.T) {
+	cases := []struct {
+		what                     string
+		before, after, nonLethal int64
+		stops                    bool
+	}{
+		{"o PV não mudou", 8, 8, 0, false},
+		{"levou dano e ficou de pé", 8, 5, 0, false},
+		{"levou dano não letal e ficou de pé", 8, 5, 3, false},
+		{"apagou de dano não letal", 8, 0, 8, false},
+		{"foi curado", 5, 6, 0, true},
+	}
+	for _, c := range cases {
+		add, drop := DyingConditionChangeWith(c.before, c.after, 12, c.nonLethal)
+		if got := temCondicao(drop, ConditionBleeding); got != c.stops {
+			t.Errorf("%s (%d → %d PV): tirar o Sangrando deu %v, want %v", c.what, c.before, c.after, got, c.stops)
+		}
+		if temCondicao(add, ConditionBleeding) {
+			t.Errorf("%s (%d → %d PV) ligou o Sangrando: %v", c.what, c.before, c.after, add)
+		}
+	}
+}
