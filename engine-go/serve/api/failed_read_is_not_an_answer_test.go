@@ -49,3 +49,25 @@ func TestTheSheetRefusesWhenTheOptionalRulesCannotBeRead(t *testing.T) {
 		t.Errorf("o comando recusado gravou o dano: foi de %d para %d", before, after)
 	}
 }
+
+// Só a linha AUSENTE quer dizer "sem herói nesta mesa". O caso é o do admin, que lê as campanhas sem passar pela
+// tabela dos sentados.
+func TestTheCampaignListRefusesWhenTheHeroCannotBeRead(t *testing.T) {
+	for _, table := range []string{"campaign_members", "character_level_choices"} {
+		t.Run(table, func(t *testing.T) {
+			s := newTestServer(t)
+			owner := seedUser(t, s, "dono@t.com")
+			seedMember(t, s, seedCampaign(t, s, owner), seedCharacterAtLevel(t, s, owner, "Guerreiro", "Guerreiro", 3, 14, 12))
+			who := app.Caller{ID: owner, IsAdmin: true}
+			seen, err := s.campaignReads().Visible(context.Background(), who)
+			if err != nil || len(seen) != 1 || seen[0].Character == nil {
+				t.Fatalf("o controle: a lista devia trazer a mesa com o herói, e deu %+v (%v)", seen, err)
+			}
+			hideTable(t, s, table)
+
+			if seen, err := s.campaignReads().Visible(context.Background(), who); err == nil {
+				t.Errorf("a lista saiu com o herói %+v, sem conseguir ler a %s", seen[0].Character, table)
+			}
+		})
+	}
+}
