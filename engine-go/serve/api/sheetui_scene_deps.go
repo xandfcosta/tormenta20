@@ -63,7 +63,7 @@ func (h sheetHost) LiveStreamsClosing() <-chan struct{} { return h.closing }
 // ActionFitsOnTurn leva a pergunta do gesto da ficha ao turno da mesa em que este personagem está. Achar a mesa é
 // do hospedeiro porque só ele tem o `session.Store`: a ficha pergunta por personagem.
 func (h sheetHost) ActionFitsOnTurn(ctx context.Context, characterID int64, cost engine.ActionCost) error {
-	return h.rules.sessions.CharacterActionFits(ctx, characterID, cost)
+	return h.rules.sessions.TurnChargeFits(ctx, characterID, engine.TurnCharge{Action: cost})
 }
 
 // ProposeStrikeOnTable rola o golpe — ou a manobra — da superfície Ações na

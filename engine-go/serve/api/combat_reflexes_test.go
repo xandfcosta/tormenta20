@@ -12,16 +12,14 @@ import (
 func movementsOnTurn(t *testing.T, f sceneFixture) int {
 	t.Helper()
 	paid := 0
-	for f.s.sessions.ActionFits(context.Background(), f.sessionID, engine.ActionMovement) == nil {
-		if _, err := f.s.sessions.SpendAction(context.Background(), f.sessionID, engine.ActionMovement); err != nil {
-			t.Fatalf("cobrar o movimento: %v", err)
+	for {
+		if _, err := f.s.sessions.SpendAction(t.Context(), f.sessionID, engine.ActionMovement); err != nil {
+			return paid
 		}
-		paid++
-		if paid > 5 {
+		if paid++; paid > 5 {
 			t.Fatal("o turno pagou movimento sem parar")
 		}
 	}
-	return paid
 }
 
 // passToTheCharacter gira a vez até chegar no personagem da bancada.
