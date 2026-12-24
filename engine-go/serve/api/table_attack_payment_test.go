@@ -86,7 +86,7 @@ func TestTheCancelledChargeGivesTheWholeTurnBack(t *testing.T) {
 func TestTheRefundKeepsWhatWasSpentAfterTheProposal(t *testing.T) {
 	f, goblin := attackOnTurn(t)
 	proposesOnTheQueue(t, f, goblin)
-	if _, err := f.s.sessions.SpendAction(context.Background(), f.sessionID, engine.ActionMovement); err != nil {
+	if err := spendsOnTheTurn(t, f, engine.ActionMovement); err != nil {
 		t.Fatalf("gastar o movimento: %v", err)
 	}
 	gmCancels(t, f)
@@ -119,7 +119,7 @@ func TestTheActionStaysSpentWhenTheTurnHasPassed(t *testing.T) {
 		t.Fatalf("a bancada pede a vez do Goblin lento na rodada %d, e está na de %s, rodada %d",
 			round, state.Initiative[state.TurnIndex].Label, state.Round)
 	}
-	if _, err := store.SpendAction(context.Background(), f.sessionID, engine.ActionStandard); err != nil {
+	if err := spendsOnTheTurn(t, f, engine.ActionStandard); err != nil {
 		t.Fatalf("gastar a padrão de quem está na vez: %v", err)
 	}
 	gmCancels(t, f)
@@ -141,7 +141,7 @@ func TestTheActionStaysSpentInTheNextRound(t *testing.T) {
 	if pendingOf(t, f) == nil {
 		t.Fatal("girar a vez não é resposta do mestre, e a proposta sumiu")
 	}
-	if _, err := store.SpendAction(context.Background(), f.sessionID, engine.ActionStandard); err != nil {
+	if err := spendsOnTheTurn(t, f, engine.ActionStandard); err != nil {
 		t.Fatalf("gastar a padrão da rodada nova: %v", err)
 	}
 	gmCancels(t, f)
@@ -424,7 +424,7 @@ func TestTheActionStaysSpentInTheNextScene(t *testing.T) {
 		t.Fatalf("a bancada pede a rodada %d com a proposta aberta, e veio a rodada %d, proposta %v",
 			round, state.Round, state.PendingAttack != nil)
 	}
-	if _, err := store.SpendAction(context.Background(), f.sessionID, engine.ActionStandard); err != nil {
+	if err := spendsOnTheTurn(t, f, engine.ActionStandard); err != nil {
 		t.Fatalf("gastar a padrão da cena nova: %v", err)
 	}
 	gmCancels(t, f)

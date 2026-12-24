@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"t20engine/domain/engine"
+	"t20engine/domain/live"
+	"t20engine/infra/events"
 	"t20engine/infra/journal"
 )
 
@@ -24,10 +26,18 @@ func TestTheActionGesturesLeaveOneFactPerDecisionThatReplaysToTheStoredSession(t
 		}
 	}
 
+	ogreSpends := func(cost engine.ActionCost) func() error {
+		return func() error {
+			_, err := store.record(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID},
+				func(s *live.SessionRuntimeState) ([]live.SessionFact, error) { return TurnSpending(s, cost) })
+			return err
+		}
+	}
+
 	// A vez é do Ogro (linha b); o Kael (linha a, personagem 1) mira quando a vez volta a ele.
 	steps := []func() error{
-		func() error { _, err := store.SpendAction(ctx, sessionID, engine.ActionStandard); return err },
-		func() error { _, err := store.SpendAction(ctx, sessionID, engine.ActionFree); return err },
+		ogreSpends(engine.ActionStandard),
+		ogreSpends(engine.ActionFree),
 		func() error { _, err := store.NextTurn(ctx, sessionID); return err },
 		func() error { _, err := store.Aim(ctx, sessionID, 1, "a", "b", ""); return err },
 		charges(engine.TurnCharge{Action: engine.ActionFree, GivesMovement: true}),

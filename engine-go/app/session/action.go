@@ -19,18 +19,11 @@ import (
 // que conhece os dois. É o mesmo desenho do ataque: a regra do livro de um
 // lado, o estado da mesa do outro, e o caso de uso costurando.
 
-// SpendAction cobra do turno em curso o custo de uma ação.
-//
-// FORA DA CENA DE AÇÃO ela não cobra nada e não recusa: numa conversa na corte
-// não há turno, e um gesto que fosse recusado ali estaria cobrando uma regra
-// que o livro não aplica (p252).
-func (st *Store) SpendAction(ctx context.Context, sessionID int64, cost engine.ActionCost) (*live.SessionRuntimeState, error) {
-	return st.record(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) { return TurnSpending(s, cost) })
-}
-
 // TurnSpending decide o que sobra do turno em curso depois do custo: a conta é do motor (`spendsFromTurn`), e o
 // fato é da regra. É o passo que os gestos da ação e a proposta de ataque compartilham.
+//
+// FORA DA CENA DE AÇÃO ela não cobra nada e não recusa: numa conversa na corte não há turno, e um gesto que fosse
+// recusado ali estaria cobrando uma regra que o livro não aplica (p252).
 func TurnSpending(s *live.SessionRuntimeState, cost engine.ActionCost) ([]live.SessionFact, error) {
 	left, charges, err := spendsFromTurn(s, cost)
 	if err != nil || !charges {

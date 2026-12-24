@@ -190,7 +190,7 @@ func TestRapidShotOffIsAStandardAttackWithNoExtra(t *testing.T) {
 // A ação completa pede as duas: quem já andou atira do jeito normal, ou encerra o uso.
 func TestRapidShotAfterMovingIsRefusedSayingWhy(t *testing.T) {
 	f, id, goblin := styleOnTurn(t, "disparo-rapido", true, "arco-curto")
-	if _, err := f.s.sessions.SpendAction(t.Context(), f.sessionID, engine.ActionMovement); err != nil {
+	if err := spendsOnTheTurn(t, f, engine.ActionMovement); err != nil {
 		t.Fatalf("gastar o movimento: %v", err)
 	}
 	if refusal := rollsFromTheActions(t, f, id, "atacar/0", goblin); !strings.Contains(refusal, "Disparo Rápido") {
