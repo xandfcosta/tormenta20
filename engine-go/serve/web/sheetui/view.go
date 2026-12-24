@@ -233,7 +233,7 @@ func (s Scene) LoadFrom(
 	pvLevels, pmLevels := vitalLevelsOf(dto)
 	v := View{
 		ID:           dto.ID,
-		Draft:        !dto.CampaignID.Valid,
+		Draft:        dto.CampaignID == nil,
 		Table:        table,
 		Name:         dto.Name,
 		Version:      row.Updatedat,

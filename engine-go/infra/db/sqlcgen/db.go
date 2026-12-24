@@ -96,6 +96,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.createUserStmt, err = db.PrepareContext(ctx, createUser); err != nil {
 		return nil, fmt.Errorf("error preparing query CreateUser: %w", err)
 	}
+	if q.damageOfCharactersStmt, err = db.PrepareContext(ctx, damageOfCharacters); err != nil {
+		return nil, fmt.Errorf("error preparing query DamageOfCharacters: %w", err)
+	}
 	if q.deleteCampaignStmt, err = db.PrepareContext(ctx, deleteCampaign); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteCampaign: %w", err)
 	}
@@ -134,9 +137,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.dropCampaignRuleStmt, err = db.PrepareContext(ctx, dropCampaignRule); err != nil {
 		return nil, fmt.Errorf("error preparing query DropCampaignRule: %w", err)
-	}
-	if q.enchantsOfCharacterStmt, err = db.PrepareContext(ctx, enchantsOfCharacter); err != nil {
-		return nil, fmt.Errorf("error preparing query EnchantsOfCharacter: %w", err)
 	}
 	if q.enchantsOfCharactersStmt, err = db.PrepareContext(ctx, enchantsOfCharacters); err != nil {
 		return nil, fmt.Errorf("error preparing query EnchantsOfCharacters: %w", err)
@@ -177,9 +177,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.getCharacterStmt, err = db.PrepareContext(ctx, getCharacter); err != nil {
 		return nil, fmt.Errorf("error preparing query GetCharacter: %w", err)
 	}
-	if q.getCharacterDamageStmt, err = db.PrepareContext(ctx, getCharacterDamage); err != nil {
-		return nil, fmt.Errorf("error preparing query GetCharacterDamage: %w", err)
-	}
 	if q.getCharacterMountStmt, err = db.PrepareContext(ctx, getCharacterMount); err != nil {
 		return nil, fmt.Errorf("error preparing query GetCharacterMount: %w", err)
 	}
@@ -219,9 +216,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.ignoreRuleInCampaignStmt, err = db.PrepareContext(ctx, ignoreRuleInCampaign); err != nil {
 		return nil, fmt.Errorf("error preparing query IgnoreRuleInCampaign: %w", err)
 	}
-	if q.improvementChoicesOfCharacterStmt, err = db.PrepareContext(ctx, improvementChoicesOfCharacter); err != nil {
-		return nil, fmt.Errorf("error preparing query ImprovementChoicesOfCharacter: %w", err)
-	}
 	if q.improvementChoicesOfCharactersStmt, err = db.PrepareContext(ctx, improvementChoicesOfCharacters); err != nil {
 		return nil, fmt.Errorf("error preparing query ImprovementChoicesOfCharacters: %w", err)
 	}
@@ -239,9 +233,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.isCharacterMemberStmt, err = db.PrepareContext(ctx, isCharacterMember); err != nil {
 		return nil, fmt.Errorf("error preparing query IsCharacterMember: %w", err)
-	}
-	if q.itemChoicesOfCharacterStmt, err = db.PrepareContext(ctx, itemChoicesOfCharacter); err != nil {
-		return nil, fmt.Errorf("error preparing query ItemChoicesOfCharacter: %w", err)
 	}
 	if q.itemChoicesOfCharactersStmt, err = db.PrepareContext(ctx, itemChoicesOfCharacters); err != nil {
 		return nil, fmt.Errorf("error preparing query ItemChoicesOfCharacters: %w", err)
@@ -302,9 +293,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.listCharacterConditionalsStmt, err = db.PrepareContext(ctx, listCharacterConditionals); err != nil {
 		return nil, fmt.Errorf("error preparing query ListCharacterConditionals: %w", err)
-	}
-	if q.listCharacterDamageStmt, err = db.PrepareContext(ctx, listCharacterDamage); err != nil {
-		return nil, fmt.Errorf("error preparing query ListCharacterDamage: %w", err)
 	}
 	if q.listCharacterGrantedPowersStmt, err = db.PrepareContext(ctx, listCharacterGrantedPowers); err != nil {
 		return nil, fmt.Errorf("error preparing query ListCharacterGrantedPowers: %w", err)
@@ -390,9 +378,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.listPendingCharacterMigrationsStmt, err = db.PrepareContext(ctx, listPendingCharacterMigrations); err != nil {
 		return nil, fmt.Errorf("error preparing query ListPendingCharacterMigrations: %w", err)
 	}
-	if q.listRacesByCharacterStmt, err = db.PrepareContext(ctx, listRacesByCharacter); err != nil {
-		return nil, fmt.Errorf("error preparing query ListRacesByCharacter: %w", err)
-	}
 	if q.listRacesByCharactersStmt, err = db.PrepareContext(ctx, listRacesByCharacters); err != nil {
 		return nil, fmt.Errorf("error preparing query ListRacesByCharacters: %w", err)
 	}
@@ -422,9 +407,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.openBoardAtTheEndStmt, err = db.PrepareContext(ctx, openBoardAtTheEnd); err != nil {
 		return nil, fmt.Errorf("error preparing query OpenBoardAtTheEnd: %w", err)
-	}
-	if q.oversizedWeaponsOfCharacterStmt, err = db.PrepareContext(ctx, oversizedWeaponsOfCharacter); err != nil {
-		return nil, fmt.Errorf("error preparing query OversizedWeaponsOfCharacter: %w", err)
 	}
 	if q.oversizedWeaponsOfCharactersStmt, err = db.PrepareContext(ctx, oversizedWeaponsOfCharacters); err != nil {
 		return nil, fmt.Errorf("error preparing query OversizedWeaponsOfCharacters: %w", err)
@@ -629,6 +611,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing createUserStmt: %w", cerr)
 		}
 	}
+	if q.damageOfCharactersStmt != nil {
+		if cerr := q.damageOfCharactersStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing damageOfCharactersStmt: %w", cerr)
+		}
+	}
 	if q.deleteCampaignStmt != nil {
 		if cerr := q.deleteCampaignStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing deleteCampaignStmt: %w", cerr)
@@ -692,11 +679,6 @@ func (q *Queries) Close() error {
 	if q.dropCampaignRuleStmt != nil {
 		if cerr := q.dropCampaignRuleStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing dropCampaignRuleStmt: %w", cerr)
-		}
-	}
-	if q.enchantsOfCharacterStmt != nil {
-		if cerr := q.enchantsOfCharacterStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing enchantsOfCharacterStmt: %w", cerr)
 		}
 	}
 	if q.enchantsOfCharactersStmt != nil {
@@ -764,11 +746,6 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing getCharacterStmt: %w", cerr)
 		}
 	}
-	if q.getCharacterDamageStmt != nil {
-		if cerr := q.getCharacterDamageStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing getCharacterDamageStmt: %w", cerr)
-		}
-	}
 	if q.getCharacterMountStmt != nil {
 		if cerr := q.getCharacterMountStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing getCharacterMountStmt: %w", cerr)
@@ -834,11 +811,6 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing ignoreRuleInCampaignStmt: %w", cerr)
 		}
 	}
-	if q.improvementChoicesOfCharacterStmt != nil {
-		if cerr := q.improvementChoicesOfCharacterStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing improvementChoicesOfCharacterStmt: %w", cerr)
-		}
-	}
 	if q.improvementChoicesOfCharactersStmt != nil {
 		if cerr := q.improvementChoicesOfCharactersStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing improvementChoicesOfCharactersStmt: %w", cerr)
@@ -867,11 +839,6 @@ func (q *Queries) Close() error {
 	if q.isCharacterMemberStmt != nil {
 		if cerr := q.isCharacterMemberStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing isCharacterMemberStmt: %w", cerr)
-		}
-	}
-	if q.itemChoicesOfCharacterStmt != nil {
-		if cerr := q.itemChoicesOfCharacterStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing itemChoicesOfCharacterStmt: %w", cerr)
 		}
 	}
 	if q.itemChoicesOfCharactersStmt != nil {
@@ -972,11 +939,6 @@ func (q *Queries) Close() error {
 	if q.listCharacterConditionalsStmt != nil {
 		if cerr := q.listCharacterConditionalsStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listCharacterConditionalsStmt: %w", cerr)
-		}
-	}
-	if q.listCharacterDamageStmt != nil {
-		if cerr := q.listCharacterDamageStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing listCharacterDamageStmt: %w", cerr)
 		}
 	}
 	if q.listCharacterGrantedPowersStmt != nil {
@@ -1119,11 +1081,6 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing listPendingCharacterMigrationsStmt: %w", cerr)
 		}
 	}
-	if q.listRacesByCharacterStmt != nil {
-		if cerr := q.listRacesByCharacterStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing listRacesByCharacterStmt: %w", cerr)
-		}
-	}
 	if q.listRacesByCharactersStmt != nil {
 		if cerr := q.listRacesByCharactersStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listRacesByCharactersStmt: %w", cerr)
@@ -1172,11 +1129,6 @@ func (q *Queries) Close() error {
 	if q.openBoardAtTheEndStmt != nil {
 		if cerr := q.openBoardAtTheEndStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing openBoardAtTheEndStmt: %w", cerr)
-		}
-	}
-	if q.oversizedWeaponsOfCharacterStmt != nil {
-		if cerr := q.oversizedWeaponsOfCharacterStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing oversizedWeaponsOfCharacterStmt: %w", cerr)
 		}
 	}
 	if q.oversizedWeaponsOfCharactersStmt != nil {
@@ -1372,6 +1324,7 @@ type Queries struct {
 	createSessionStmt                     *sql.Stmt
 	createSpellStmt                       *sql.Stmt
 	createUserStmt                        *sql.Stmt
+	damageOfCharactersStmt                *sql.Stmt
 	deleteCampaignStmt                    *sql.Stmt
 	deleteCampaignCreatureStmt            *sql.Stmt
 	deleteCampaignPlaceStmt               *sql.Stmt
@@ -1385,7 +1338,6 @@ type Queries struct {
 	dosesOfItemStmt                       *sql.Stmt
 	dropCampaignImprovementStmt           *sql.Stmt
 	dropCampaignRuleStmt                  *sql.Stmt
-	enchantsOfCharacterStmt               *sql.Stmt
 	enchantsOfCharactersStmt              *sql.Stmt
 	enchantsOfItemStmt                    *sql.Stmt
 	endSessionStmt                        *sql.Stmt
@@ -1399,7 +1351,6 @@ type Queries struct {
 	getCampaignCreatureStmt               *sql.Stmt
 	getCampaignPlaceStmt                  *sql.Stmt
 	getCharacterStmt                      *sql.Stmt
-	getCharacterDamageStmt                *sql.Stmt
 	getCharacterMountStmt                 *sql.Stmt
 	getCharacterMountPresenceStmt         *sql.Stmt
 	getCharacterOwnerStmt                 *sql.Stmt
@@ -1413,14 +1364,12 @@ type Queries struct {
 	hasLiveSessionForCharacterStmt        *sql.Stmt
 	hasPlayerPcStmt                       *sql.Stmt
 	ignoreRuleInCampaignStmt              *sql.Stmt
-	improvementChoicesOfCharacterStmt     *sql.Stmt
 	improvementChoicesOfCharactersStmt    *sql.Stmt
 	improvementChoicesOfItemStmt          *sql.Stmt
 	insertCampaignImprovementStmt         *sql.Stmt
 	insertCampaignRuleStmt                *sql.Stmt
 	isCampaignMemberStmt                  *sql.Stmt
 	isCharacterMemberStmt                 *sql.Stmt
-	itemChoicesOfCharacterStmt            *sql.Stmt
 	itemChoicesOfCharactersStmt           *sql.Stmt
 	itemsMadeByOwnerOfCharacterStmt       *sql.Stmt
 	itemsMadeByOwnerOfCharactersStmt      *sql.Stmt
@@ -1441,7 +1390,6 @@ type Queries struct {
 	listCampaignsForUserStmt              *sql.Stmt
 	listCharacterActiveConditionsStmt     *sql.Stmt
 	listCharacterConditionalsStmt         *sql.Stmt
-	listCharacterDamageStmt               *sql.Stmt
 	listCharacterGrantedPowersStmt        *sql.Stmt
 	listCharacterIDsStmt                  *sql.Stmt
 	listCharacterIDsWithoutTimelineStmt   *sql.Stmt
@@ -1470,7 +1418,6 @@ type Queries struct {
 	listOpenBoardsStmt                    *sql.Stmt
 	listOpenBoardsOfCampaignStmt          *sql.Stmt
 	listPendingCharacterMigrationsStmt    *sql.Stmt
-	listRacesByCharacterStmt              *sql.Stmt
 	listRacesByCharactersStmt             *sql.Stmt
 	listSessionIDsStmt                    *sql.Stmt
 	listSessionIDsWithoutTimelineStmt     *sql.Stmt
@@ -1481,7 +1428,6 @@ type Queries struct {
 	liveSessionsForUserStmt               *sql.Stmt
 	markAccountDeletedStmt                *sql.Stmt
 	openBoardAtTheEndStmt                 *sql.Stmt
-	oversizedWeaponsOfCharacterStmt       *sql.Stmt
 	oversizedWeaponsOfCharactersStmt      *sql.Stmt
 	ownsAnyCharacterStmt                  *sql.Stmt
 	recordAccountInviteUseStmt            *sql.Stmt
@@ -1538,6 +1484,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		createSessionStmt:                     q.createSessionStmt,
 		createSpellStmt:                       q.createSpellStmt,
 		createUserStmt:                        q.createUserStmt,
+		damageOfCharactersStmt:                q.damageOfCharactersStmt,
 		deleteCampaignStmt:                    q.deleteCampaignStmt,
 		deleteCampaignCreatureStmt:            q.deleteCampaignCreatureStmt,
 		deleteCampaignPlaceStmt:               q.deleteCampaignPlaceStmt,
@@ -1551,7 +1498,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		dosesOfItemStmt:                       q.dosesOfItemStmt,
 		dropCampaignImprovementStmt:           q.dropCampaignImprovementStmt,
 		dropCampaignRuleStmt:                  q.dropCampaignRuleStmt,
-		enchantsOfCharacterStmt:               q.enchantsOfCharacterStmt,
 		enchantsOfCharactersStmt:              q.enchantsOfCharactersStmt,
 		enchantsOfItemStmt:                    q.enchantsOfItemStmt,
 		endSessionStmt:                        q.endSessionStmt,
@@ -1565,7 +1511,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		getCampaignCreatureStmt:               q.getCampaignCreatureStmt,
 		getCampaignPlaceStmt:                  q.getCampaignPlaceStmt,
 		getCharacterStmt:                      q.getCharacterStmt,
-		getCharacterDamageStmt:                q.getCharacterDamageStmt,
 		getCharacterMountStmt:                 q.getCharacterMountStmt,
 		getCharacterMountPresenceStmt:         q.getCharacterMountPresenceStmt,
 		getCharacterOwnerStmt:                 q.getCharacterOwnerStmt,
@@ -1579,14 +1524,12 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		hasLiveSessionForCharacterStmt:        q.hasLiveSessionForCharacterStmt,
 		hasPlayerPcStmt:                       q.hasPlayerPcStmt,
 		ignoreRuleInCampaignStmt:              q.ignoreRuleInCampaignStmt,
-		improvementChoicesOfCharacterStmt:     q.improvementChoicesOfCharacterStmt,
 		improvementChoicesOfCharactersStmt:    q.improvementChoicesOfCharactersStmt,
 		improvementChoicesOfItemStmt:          q.improvementChoicesOfItemStmt,
 		insertCampaignImprovementStmt:         q.insertCampaignImprovementStmt,
 		insertCampaignRuleStmt:                q.insertCampaignRuleStmt,
 		isCampaignMemberStmt:                  q.isCampaignMemberStmt,
 		isCharacterMemberStmt:                 q.isCharacterMemberStmt,
-		itemChoicesOfCharacterStmt:            q.itemChoicesOfCharacterStmt,
 		itemChoicesOfCharactersStmt:           q.itemChoicesOfCharactersStmt,
 		itemsMadeByOwnerOfCharacterStmt:       q.itemsMadeByOwnerOfCharacterStmt,
 		itemsMadeByOwnerOfCharactersStmt:      q.itemsMadeByOwnerOfCharactersStmt,
@@ -1607,7 +1550,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		listCampaignsForUserStmt:              q.listCampaignsForUserStmt,
 		listCharacterActiveConditionsStmt:     q.listCharacterActiveConditionsStmt,
 		listCharacterConditionalsStmt:         q.listCharacterConditionalsStmt,
-		listCharacterDamageStmt:               q.listCharacterDamageStmt,
 		listCharacterGrantedPowersStmt:        q.listCharacterGrantedPowersStmt,
 		listCharacterIDsStmt:                  q.listCharacterIDsStmt,
 		listCharacterIDsWithoutTimelineStmt:   q.listCharacterIDsWithoutTimelineStmt,
@@ -1636,7 +1578,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		listOpenBoardsStmt:                    q.listOpenBoardsStmt,
 		listOpenBoardsOfCampaignStmt:          q.listOpenBoardsOfCampaignStmt,
 		listPendingCharacterMigrationsStmt:    q.listPendingCharacterMigrationsStmt,
-		listRacesByCharacterStmt:              q.listRacesByCharacterStmt,
 		listRacesByCharactersStmt:             q.listRacesByCharactersStmt,
 		listSessionIDsStmt:                    q.listSessionIDsStmt,
 		listSessionIDsWithoutTimelineStmt:     q.listSessionIDsWithoutTimelineStmt,
@@ -1647,7 +1588,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		liveSessionsForUserStmt:               q.liveSessionsForUserStmt,
 		markAccountDeletedStmt:                q.markAccountDeletedStmt,
 		openBoardAtTheEndStmt:                 q.openBoardAtTheEndStmt,
-		oversizedWeaponsOfCharacterStmt:       q.oversizedWeaponsOfCharacterStmt,
 		oversizedWeaponsOfCharactersStmt:      q.oversizedWeaponsOfCharactersStmt,
 		ownsAnyCharacterStmt:                  q.ownsAnyCharacterStmt,
 		recordAccountInviteUseStmt:            q.recordAccountInviteUseStmt,

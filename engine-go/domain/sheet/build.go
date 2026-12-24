@@ -1,21 +1,17 @@
 package sheet
 
 import (
-	"database/sql"
 	"encoding/json"
 	"fmt"
 	"slices"
 
 	"t20engine/domain/engine"
-	"t20engine/infra/db/dbvalue"
-	"t20engine/infra/db/sqlcgen"
 )
 
 // A CONSTRUÇÃO da ficha.
 //
-// `Assemble` monta o agregado das linhas já lidas; `Compute` passa esse agregado
-// pelo motor. Quem lê as linhas é o caso de uso (`character.LoadSheet`,
-// `character.DecideOnSheet`): aqui nada vai ao banco.
+// `Assemble` monta o agregado da ficha como ela está; `Compute` passa esse agregado
+// pelo motor. Quem lê a ficha é o caso de uso (`character.Reads`): aqui nada vai ao banco.
 
 // CampaignContext é o que o agregado lê da CAMPANHA, e não da linha do tempo da ficha: as regras opcionais
 // desligadas e o mundo. A decisão o guarda, para remontar a ficha que segue os fatos sem voltar ao banco.
@@ -24,68 +20,33 @@ type CampaignContext struct {
 	Ruleset *engine.Ruleset
 }
 
-// Assemble monta o agregado das linhas da ficha com o que a campanha dela diz, sem ler nada, em ordem estável:
-// raças, classes, itens e efeitos por id, perícias por nome, magias por `learnedAt`.
-func Assemble(rows RowSet, campaign CampaignContext) (CharacterDTO, error) {
-	c := rows.Character
-	dto := CharacterScalarsFrom(c)
-	dto = WithLevelChoices(dto, LevelChoicesFrom(rows.LevelChoices))
-	for _, race := range rows.Races {
-		dto.Races = append(dto.Races, RaceDTO{Race: race})
+// Assemble monta o agregado da ficha com o que a campanha dela diz, sem ler nada, na ordem em que a ficha guarda cada
+// lista (`CharacterState.Arrange`).
+func Assemble(state *CharacterState, campaign CampaignContext) (CharacterDTO, error) {
+	dto := WithLevelChoices(characterScalarsFrom(state.CharacterRecord), slices.Clone(state.LevelChoices))
+	for _, race := range state.Races {
+		dto.Races = append(dto.Races, RaceDTO{Race: race.Race})
 	}
-	if rows.GrantedPowers != nil {
-		dto.GodPowers = rows.GrantedPowers
+	for _, power := range state.GrantedPowers {
+		dto.GodPowers = append(dto.GodPowers, power.PowerID)
 	}
-	dto.Classes = ClassesFrom(rows.LevelChoices)
-	for _, e := range rows.Expertises {
+	dto.Classes = ClassesFrom(state.LevelChoices)
+	for _, e := range state.Expertises {
 		dto.Expertises = append(dto.Expertises, ExpertiseDTO{
-			Name: e.Name, Attribute: e.Attribute, Trained: e.Trained != 0, Custom: e.Custom != 0,
+			Name: e.Name, Attribute: e.Attribute, Trained: e.Trained, Custom: e.Custom,
 		})
 	}
-
-	// EM LOTE, e não uma consulta por arma: a mochila é desenhada inteira, e
-	// perguntar por item seria N+1 num laço que já existe.
-	enchants, choices := map[int64][]string{}, OverlayChoices{}
-	for _, row := range rows.Enchants {
-		enchants[row.Itemid] = append(enchants[row.Itemid], row.Enchantid)
-		choices.Add(row.Itemid, row.Enchantid, row.Choice)
+	for _, item := range state.Items {
+		dto.Items = append(dto.Items, itemFrom(item))
 	}
-	choiceOf := map[int64]string{}
-	for _, row := range rows.ItemChoices {
-		choiceOf[row.Itemid] = row.Choice
+	for _, effect := range state.Effects {
+		line, err := effectFrom(effect)
+		if err != nil {
+			return dto, err
+		}
+		dto.ActiveEffects = append(dto.ActiveEffects, line)
 	}
-	madeByOwner := map[int64]bool{}
-	for _, id := range rows.MadeByOwner {
-		madeByOwner[id] = true
-	}
-	improvementChoices := OverlayChoices{}
-	for _, row := range rows.ImprovementChoices {
-		improvementChoices.Add(row.Itemid, row.Improvementid, sql.NullString{String: row.Choice, Valid: true})
-	}
-	dosesByItem := map[int64][]string{}
-	for _, dose := range rows.Doses {
-		dosesByItem[dose.Itemid] = append(dosesByItem[dose.Itemid], dose.Catalogid)
-	}
-	for _, it := range rows.Items {
-		dto.Items = append(dto.Items, ItemDTO{
-			ID: it.ID, CatalogID: dbvalue.NullToPtr(it.Catalogid), Name: it.Name,
-			Quantity: it.Quantity, Slots: it.Slots, Equipped: dbvalue.NullToPtr(it.Equipped),
-			Improvements: it.Improvements, Material: dbvalue.NullToPtr(it.Material),
-			Enchants: enchants[it.ID], EnchantChoices: choices[it.ID], Choice: choiceOf[it.ID],
-			ImprovementChoices: improvementChoices[it.ID], MadeByOwner: madeByOwner[it.ID],
-			Oversized: slices.Contains(rows.Oversized, it.ID), Doses: dosesByItem[it.ID],
-		})
-	}
-
-	var err error
-	if dto.ActiveEffects, err = effectsFrom(rows.Effects, rows.CastAugments, rows.Charges); err != nil {
-		return dto, err
-	}
-	for _, sp := range rows.Spells {
-		dto.Spells = append(dto.Spells, SpellDTO{
-			ID: sp.ID, CatalogSpellID: sp.Catalogspellid, Prepared: sp.Prepared != 0, LearnedAt: sp.Learnedat,
-		})
-	}
+	dto.Spells = append(dto.Spells, state.Spells...)
 
 	dto.IgnoredRules = campaign.Ignored
 	dto.Ruleset = campaign.Ruleset
@@ -93,13 +54,63 @@ func Assemble(rows RowSet, campaign CampaignContext) (CharacterDTO, error) {
 	// O estado de JOGO vem junto e não por rota própria: separado, a ficha abriria
 	// com a Fúria desligada e a ligaria um instante depois, piscando os números
 	// que ela muda.
-	withPlayState(rows, &dto)
+	withPlayState(state, &dto)
 
 	// OS POÇOS SÃO DERIVADOS, e é o último passo de propósito: eles dependem do
 	// agregado inteiro — classes, raça, poderes, e os atributos já somados pelos
 	// itens que as linhas acima carregaram.
-	if err := withDerivedPools(&dto, rows.Damage); err != nil {
+	if err := withDerivedPools(&dto, state.Damage); err != nil {
 		return dto, err
+	}
+	return dto, nil
+}
+
+// itemFrom é o item da mochila como a ficha o entrega. A lista e o mapa que o item não tem saem nulos.
+func itemFrom(item CarriedItem) ItemDTO {
+	dto := ItemDTO{
+		ID: item.ID, CatalogID: item.CatalogID, Name: item.Name, Quantity: item.Quantity, Slots: item.Slots,
+		Equipped: item.Equipped, Improvements: item.Improvements, Material: item.Material,
+		MadeByOwner: item.MadeByOwner, Oversized: item.Oversized,
+	}
+	if item.Choice != nil {
+		dto.Choice = *item.Choice
+	}
+	for _, chosen := range item.ImprovementChoices {
+		if dto.ImprovementChoices == nil {
+			dto.ImprovementChoices = map[string]string{}
+		}
+		dto.ImprovementChoices[chosen.ImprovementID] = chosen.Choice
+	}
+	for _, enchant := range item.Enchants {
+		dto.Enchants = append(dto.Enchants, enchant.EnchantID)
+		if enchant.Choice == nil {
+			continue
+		}
+		if dto.EnchantChoices == nil {
+			dto.EnchantChoices = map[string]string{}
+		}
+		dto.EnchantChoices[enchant.EnchantID] = *enchant.Choice
+	}
+	for _, dose := range item.Doses {
+		dto.Doses = append(dto.Doses, dose.CatalogID)
+	}
+	return dto
+}
+
+// effectFrom é o efeito em curso como a ficha o entrega, com a conjuração que o abriu e as cargas que restam.
+func effectFrom(effect ActiveEffect) (EffectDTO, error) {
+	dto := EffectDTO{
+		ID: effect.ID, Source: effect.Source, CatalogID: effect.CatalogID, Scope: effect.Scope,
+		Modifiers: StoredModifiersOf(effect.Modifiers), CreatedAt: effect.CreatedAt,
+	}
+	if effect.Augments != nil {
+		dto.CastHere, dto.CastAugments = true, []AugmentPick{}
+		if err := json.Unmarshal([]byte(*effect.Augments), &dto.CastAugments); err != nil {
+			return dto, fmt.Errorf("ler os aprimoramentos da conjuração do efeito %d: %w", effect.ID, err)
+		}
+	}
+	if effect.Charges != nil {
+		dto.Charges = int(*effect.Charges)
 	}
 	return dto, nil
 }
@@ -134,7 +145,7 @@ func Assemble(rows RowSet, campaign CampaignContext) (CharacterDTO, error) {
 // coluna velha — a segunda verdade que esta mudança existe para apagar. O
 // `cmd/api` já se recusa a subir sem catálogo; aqui a recusa é a mesma, dita
 // para quem montar um agregado sem ele.
-func withDerivedPools(dto *CharacterDTO, damage sqlcgen.CharacterDamage) error {
+func withDerivedPools(dto *CharacterDTO, damage DamageSet) error {
 	if dto.Ruleset == nil {
 		return fmt.Errorf("sem o mundo resolvido não há poço a derivar para a ficha %d", dto.ID)
 	}
@@ -150,8 +161,8 @@ func withDerivedPools(dto *CharacterDTO, damage sqlcgen.CharacterDamage) error {
 	// piso importa nos dois pela mesma razão — dano que sobreviveu a um máximo
 	// que ENCOLHEU: com 60 de dano num poço que virou 50 o PV é –10, e passar
 	// disso é passar do limiar (p236).
-	dto.HpCurrent = WithinHitPoints(dto.HpMax-damage.Hpdamage, dto.HpMax)
-	dto.MpCurrent = WithinPool(dto.MpMax-damage.Mpspent, dto.MpMax)
+	dto.HpCurrent = WithinHitPoints(dto.HpMax-damage.HpDamage, dto.HpMax)
+	dto.MpCurrent = WithinPool(dto.MpMax-damage.MpSpent, dto.MpMax)
 	return nil
 }
 
@@ -203,76 +214,15 @@ func Compute(dto CharacterDTO) (engine.ComputedSheet, error) {
 //
 // Vai JUNTO com a ficha em vez de num endpoint próprio porque a tela precisa dele
 // inteiro para desenhar o primeiro quadro.
-func withPlayState(rows RowSet, dto *CharacterDTO) {
-	dto.Conditionals = rows.Conditionals
-	if rows.Conditions != nil {
-		dto.ActiveConditions = rows.Conditions
+func withPlayState(state *CharacterState, dto *CharacterDTO) {
+	dto.Conditionals = append(dto.Conditionals, state.Conditionals...)
+	dto.ActiveConditions = append(dto.ActiveConditions, state.Conditions...)
+	dto.PowerUses = append(dto.PowerUses, state.PowerUses...)
+	dto.Stances = append(dto.Stances, state.Stances...)
+	if state.Riding != nil {
+		dto.Mount = state.Riding.Partner
 	}
-	for _, u := range rows.PowerUses {
-		dto.PowerUses = append(dto.PowerUses, PowerUseDTO{PowerID: u.Powerid, Scope: u.Scope, Used: u.Used})
+	if state.WildShape != nil {
+		dto.WildShape, dto.WildShapePaid = state.WildShape.engineShape(), state.WildShape.PmPaid
 	}
-	for _, st := range rows.Stances {
-		dto.Stances = append(dto.Stances, StanceDTO{PowerID: st.Powerid, Steps: st.Steps, PmPaid: st.Pmpaid})
-	}
-	for _, partner := range rows.Mount {
-		dto.Mount = partner
-	}
-	for _, shape := range rows.WildShape {
-		dto.WildShape = &engine.WildShape{
-			Form: engine.WildForm(shape.Form), Tier: engine.WildTier(shape.Tier),
-			DamageType: shape.Damagetype, Movement: engine.WildMovement(shape.Movement),
-		}
-		dto.WildShapePaid = shape.Pmpaid
-	}
-	if dto.WildShape == nil {
-		return
-	}
-	for _, row := range rows.Primal {
-		dto.WildShape.Second = engine.WildForm(row.Secondform)
-		dto.WildShape.WeaponFrom, dto.WildShape.SizeFrom = engine.WildForm(row.Weaponfrom), engine.WildForm(row.Sizefrom)
-	}
-}
-
-// OverlayChoices são as escolhas das sobreposições, por item e por sobreposição: a do encanto (o tipo da
-// Anticriatura) e a da melhoria (a magia do Harmonizado). Só a que pede escolha tem linha: o item sem
-// nenhuma fica fora do mapa, e a ficha a lê como nula.
-type OverlayChoices map[int64]map[string]string
-
-func (c OverlayChoices) Add(itemID int64, enchant string, choice sql.NullString) {
-	if !choice.Valid {
-		return
-	}
-	if c[itemID] == nil {
-		c[itemID] = map[string]string{}
-	}
-	c[itemID][enchant] = choice.String
-}
-
-// effectsFrom junta a cada efeito a conjuração que o abriu e as cargas que restam.
-func effectsFrom(
-	effects []sqlcgen.ListActiveEffectsByCharacterRow, castAugments []sqlcgen.EffectCastAugment,
-	charges []sqlcgen.EffectCharge,
-) ([]EffectDTO, error) {
-	picksOf := make(map[int64][]AugmentPick, len(castAugments))
-	for _, row := range castAugments {
-		picks := []AugmentPick{}
-		if err := json.Unmarshal([]byte(row.Augments), &picks); err != nil {
-			return nil, fmt.Errorf("ler os aprimoramentos da conjuração do efeito %d: %w", row.Effectid, err)
-		}
-		picksOf[row.Effectid] = picks
-	}
-	chargesOf := make(map[int64]int, len(charges))
-	for _, row := range charges {
-		chargesOf[row.Effectid] = int(row.Remaining)
-	}
-	var out []EffectDTO
-	for _, ef := range effects {
-		picks, cast := picksOf[ef.ID]
-		out = append(out, EffectDTO{
-			ID: ef.ID, Source: ef.Source, CatalogID: ef.Catalogid, Scope: ef.Scope,
-			Modifiers: StoredModifiersOf(ef.Modifiers), CreatedAt: ef.Createdat, CastHere: cast, CastAugments: picks,
-			Charges: chargesOf[ef.ID],
-		})
-	}
-	return out, nil
 }

@@ -2,14 +2,12 @@ package sheet
 
 import (
 	"testing"
-
-	"t20engine/infra/db/sqlcgen"
 )
 
-func listEffectRows(modifiers ...string) []sqlcgen.ListActiveEffectsByCharacterRow {
-	rows := make([]sqlcgen.ListActiveEffectsByCharacterRow, len(modifiers))
+func listEffectRows(modifiers ...string) []ActiveEffect {
+	rows := make([]ActiveEffect, len(modifiers))
 	for i, m := range modifiers {
-		rows[i] = sqlcgen.ListActiveEffectsByCharacterRow{ID: int64(i + 1), Modifiers: m}
+		rows[i] = ActiveEffect{EffectRow: EffectRow{ID: int64(i + 1), Modifiers: m}}
 	}
 	return rows
 }

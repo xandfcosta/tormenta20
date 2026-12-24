@@ -21,15 +21,12 @@ import (
 // um DELETE, e quem chama não precisa ler a lista para regravá-la — a leitura solta, fora da transação, é
 // o que perdia um gesto quando dois chegavam juntos. Pôr a que já está e tirar a que não está não fazem
 // nada, e não viram fato. Uma condição nas duas listas termina posta, porque o tirar roda primeiro. Ela decide
-// os FATOS (`ConditionMarked`, `ConditionCleared`, `WildShapeReverted`), sem gravar, e as mudanças de linha deles é
-// que escrevem nas tabelas.
+// os FATOS (`ConditionMarked`, `ConditionCleared`, `WildShapeReverted`), sem gravar: quem
+// grava é o comando, no fim.
 //
 //	err := d.ChangeConditions([]string{"inconsciente", "sangrando"}, nil) // caiu
 func (d *Decision) ChangeConditions(mark, unmark []string) error {
-	current, err := d.sheet.ActiveConditions()
-	if err != nil {
-		return err
-	}
+	current := slices.Clone(d.sheet.Conditions)
 	// O FATO É SÓ O QUE MUDA: pôr a que já está e tirar a que não está não aconteceram no jogo.
 	var facts []characterFact
 	for _, condition := range unmark {
@@ -46,14 +43,8 @@ func (d *Decision) ChangeConditions(mark, unmark []string) error {
 			entered = append(entered, condition)
 		}
 	}
-	if engine.IsUnconscious(entered) {
-		shape, err := d.sheet.WildShapes()
-		if err != nil {
-			return err
-		}
-		if len(shape) > 0 {
-			facts = append(facts, WildShapeReverted{})
-		}
+	if engine.IsUnconscious(entered) && d.sheet.WildShape != nil {
+		facts = append(facts, WildShapeReverted{})
 	}
 	return d.add(facts...)
 }

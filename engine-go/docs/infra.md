@@ -360,15 +360,18 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   ficha só se grava DENTRO de um gesto: fora dele, o `character.RecordDecision` recusa,
   e o `TestNoRouteRecordsASheetFactOutsideAGesture` acusa pelo grafo de
   chamadas a rota que chegaria lá sem gesto.
-  Os fatos moram em `domain/sheet/character_facts.go`, e cada um diz UMA VEZ,
-  como dado, o que muda nas linhas (`db.RowChange`: pôr a linha inteira,
-  trocar colunas, apagar a linha, ou apagar as que têm um valor, como as doses
-  de um item). A mesma lista é gravada nas tabelas
-  (`db.SheetRows.Write`, que as conhece pelo esquema, como a gênese) e
-  aplicada à ficha refeita (`ApplyCharacterFact`), e por isso as duas não têm
-  como divergir. O apagar que a chave estrangeira levaria adiante é recusado:
-  o fato que apaga um efeito ou um item apaga antes as linhas que apontam
-  para ele, também as que apontam por chave composta. A versão da ficha, `characters.updatedAt`, é o carimbo do
+  Os fatos moram em `domain/sheet/character_facts.go`, e cada um diz UMA VEZ
+  o que muda na ficha em memória (`ApplyCharacterFact`), sem conhecer tabela.
+  Para gravar, o `character/sheet_tables.go` põe a ficha de ANTES e a de
+  DEPOIS do fato em linhas, e só as que diferem se escrevem
+  (`db.SheetRows.Write`): por isso a ficha refeita e as tabelas não têm como
+  divergir. Cada coluna se liga a um campo da ficha uma vez só, nas duas
+  direções, e a coluna nova que ninguém ligou é acusada pelo
+  `TestEverySheetColumnHasAField`. Os fatos de ficha INTEIRA (a gênese, o
+  nascimento, a cópia, a migração e o retrato) guardam as linhas como as
+  tabelas as têm, e moram no `character/whole_sheet_facts.go`. O que pende de
+  um item ou de um efeito mora dentro dele, e sai com ele; o filho se apaga
+  antes do pai, e o apagar que a chave estrangeira levaria adiante é recusado. A versão da ficha, `characters.updatedAt`, é o carimbo do
   envelope (`recordedAt`), e não um campo do fato. O dano nasce no funil dos poços
   (`savePools`), por onde passa todo PV e PM da ficha: o gesto da ficha e o da
   Mesa gravam o `damage-set` pelo mesmo lugar, sem que nenhum dos dois o nomeie.
@@ -376,7 +379,7 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   sobrou e o que esvaziou, e a perda desfeita devolve a poça como era, com o id
   que tinha. Os efeitos ativos passam pelos decisores do
   `domain/sheet/effect_write.go`, e o fato que ABRE um efeito decide o id
-  dele (`db.NextID`). O efeito que sai leva junto as cargas e os
+  dele (`db.SheetRows.NextID`). O efeito que sai leva junto as cargas e os
   aprimoramentos, e, se mantinha a montaria chamada, o desmontar vira fato
   antes dele. Os situacionais, os usos de poder e as posturas passam pelos do
   `domain/sheet/play_write.go`, e o fato é só o que muda: a duração que acaba
@@ -385,15 +388,14 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   (`domain/sheet/bag_decisions.go`, `bag_consume.go`,
   `chosen_item_decisions.go` e `item_choice_decisions.go`), e as doses do golpe
   passam pelos do `domain/sheet/item_write.go`, que leem a arma para saber de
-  que ficha é o fato; o item que sai apaga, no próprio fato, o que pende dele,
-  por chave parcial. O grimório e as perícias passam pelos do
+  que ficha é o fato; o item que sai leva o que pende dele. O grimório e as perícias passam pelos do
   `domain/sheet/spellbook_facts.go` e do `expertise_facts.go`: a magia e a
   perícia são achadas pelo nome, e o fato leva o id da linha; o decisor lê a
   linha e decide o treino invertido e a recusa de apagar a perícia do livro. A
   perícia inventada de nome repetido se recusa na ficha refeita, e a chave
   única do banco fica como último recurso. A forma selvagem passa pelos do
   `domain/sheet/wild_shape_facts.go`, e a forma desfeita, pelo jogador ou
-  pela inconsciência, apaga a segunda forma antes da primeira. Os poderes
+  pela inconsciência, leva a segunda junto. Os poderes
   concedidos mudam como conjunto (`sheet.Decision.WriteChoices`), e o conjunto igual ao
   gravado não é fato. As escolhas de nível passam pelos do
   `domain/sheet/level_choice_facts.go`: o gesto grava o fato dele, com as
@@ -406,10 +408,10 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   refeita e gravam só o que mudou. Todo gesto da ficha grava as tabelas pelo
   fato; o nascimento e a cópia, pelo fato da ficha inteira.
 - **Cada campanha tem a sua linha do tempo**, com ela como dona
-  (`journal.CampaignTimeline`), e a mesma máquina da ficha: os fatos moram em
+  (`journal.CampaignTimeline`), e a mesma máquina de linhas: os fatos moram em
   `app/campaign/campaign_facts.go`, cada um diz UMA VEZ o que muda nas linhas
   (`db.RowChange`), e a mesma lista é gravada nas tabelas e aplicada à
-  campanha refeita (`ApplyCampaignFact`). A máquina é a FAMÍLIA DE LINHAS
+  campanha refeita (`ApplyCampaignFact`), que guarda as linhas (`db.RowState`). A máquina é a FAMÍLIA DE LINHAS
   (`db.RowFamily`: `db.SheetRows` e `db.CampaignRows`), que conhece as tabelas
   da família pelo esquema — a gênese, a gravação e o id da linha nova
   (`NextID`); a tabela sem chave primária é recusada, porque é pela chave que
@@ -471,7 +473,7 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   `character.LoadRebuiltSheet` — o do `app/` e o comando da folha, que o monta para
   cobrar a ação do turno e o entrega ao caso de uso —, e a página, pelo
   `character.LoadSheet`: os dois, e a decisão, montam pelo mesmo `sheet.Assemble`, e só
-  o produtor das linhas difere (`tableRowsOf` ou a ficha refeita). Na folha, só a
+  o produtor da `sheet.CharacterState` difere (`sheetFromTables` ou a ficha refeita). Na folha, só a
   página chama o `LoadCharacter`, e o `TestNoSheetCommandDecidesOnTheTables`
   cobra. Dentro do
   decisor, das tabelas só se lê o índice — se o efeito pedido é de
@@ -502,7 +504,7 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   Comportamento novo ganha `kind` novo, e o `kind` velho continua sendo lido.
   Quem cobra são as linhas do tempo de ouro, a da sessão
   (`domain/live/testdata/`), a do tabuleiro (`domain/board/testdata/`), a da
-  ficha (`domain/sheet/testdata/`) e a da campanha (`app/campaign/testdata/`), com um passo por `kind` e o estado que ele
+  ficha (`app/character/testdata/`) e a da campanha (`app/campaign/testdata/`), com um passo por `kind` e o estado que ele
   deixava: os passos só se acrescentam.
 - **O nome de uma parte é o do JSON da coluna**, e a história não tem formato
   próprio (o porquê está no APRENDIZADOS.md). Renomear um campo da sessão ou

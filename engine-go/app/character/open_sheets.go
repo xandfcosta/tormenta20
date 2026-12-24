@@ -26,7 +26,7 @@ type OpenSheets struct {
 	catalogs  *engine.Catalogs
 	// sheetChanged avisa a ficha que mudou, depois do commit. Sem outro aviso: quem abre as fichas não avisa por fora.
 	sheetChanged func(context.Context, int64)
-	opened       map[int64]*sheet.Decision
+	opened       map[int64]*OpenedSheet
 	// touched são as fichas que o gesto manda redesenhar mesmo sem decidir nada sobre elas.
 	touched map[int64]bool
 }
@@ -36,21 +36,21 @@ func NewOpenSheets(
 ) *OpenSheets {
 	return &OpenSheets{
 		gestureTx: gestureTx, catalogs: catalogs, sheetChanged: sheetChanged,
-		opened: map[int64]*sheet.Decision{}, touched: map[int64]bool{},
+		opened: map[int64]*OpenedSheet{}, touched: map[int64]bool{},
 	}
 }
 
 // Decision é a decisão aberta sobre a ficha, com o que os passos anteriores já decidiram nela.
 func (o *OpenSheets) Decision(ctx context.Context, characterID int64) (*sheet.Decision, error) {
 	if decision, found := o.opened[characterID]; found {
-		return decision, nil
+		return decision.Decision, nil
 	}
-	decision, _, err := DecideOnSheet(ctx, o.gestureTx.Queries(ctx), o.catalogs, characterID)
+	opened, _, err := DecideOnSheet(ctx, o.gestureTx.Queries(ctx), o.catalogs, characterID)
 	if err != nil {
 		return nil, fmt.Errorf("abrir a ficha %d: %w", characterID, err)
 	}
-	o.opened[characterID] = decision
-	return decision, nil
+	o.opened[characterID] = opened
+	return opened.Decision, nil
 }
 
 // Sheet é a decisão e o agregado da ficha como ela está no gesto. O agregado se remonta a cada pergunta, porque o
@@ -102,8 +102,8 @@ func (o *OpenSheets) Record(ctx context.Context) error {
 // recordOne grava uma ficha e diz se ela mudou. O fato já leva o carimbo; a que só foi marcada o ganha aqui.
 func (o *OpenSheets) recordOne(ctx context.Context, characterID int64) (bool, error) {
 	q := o.gestureTx.Queries(ctx)
-	if decision := o.opened[characterID]; decision != nil && decision.Changes() {
-		return true, RecordDecision(ctx, q, decision)
+	if opened := o.opened[characterID]; opened != nil && opened.Changes() {
+		return true, RecordDecision(ctx, q, opened)
 	}
 	if !o.touched[characterID] {
 		return false, nil

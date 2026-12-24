@@ -5,7 +5,6 @@ import (
 	"slices"
 
 	"t20engine/domain/book"
-	"t20engine/infra/db/sqlcgen"
 )
 
 // A ESCOLHA QUE O ITEM PEDE, e a que a MELHORIA pede. Quem escolhe é o jogador, e trocar é escolher de novo
@@ -115,11 +114,7 @@ func (d *Decision) ChooseImprovementAbility(itemID int64, improvement, power str
 		return fmt.Errorf("%s não tem a melhoria %s; aplique-a pelas Melhorias antes de escolher a habilidade",
 			item.Name, entry.Name)
 	}
-	paid, err := d.paidOnAttackWith(itemID, power)
-	if err != nil {
-		return err
-	}
-	if !paid {
+	if !paidOnAttackWith(item, power) {
 		return fmt.Errorf("%q não é uma habilidade que se paga no ataque com %s; esperava um poder como %q, ou o "+
 			"encanto desta arma que se paga no golpe", power, item.Name, "class.paladino.golpe-divino-1d8")
 	}
@@ -128,17 +123,11 @@ func (d *Decision) ChooseImprovementAbility(itemID int64, improvement, power str
 
 // paidOnAttackWith diz se `power` se paga no golpe com o item: um poder de classe com impulso, ou um encanto
 // do item com gasto (p335-336).
-func (d *Decision) paidOnAttackWith(itemID int64, power string) (bool, error) {
+func paidOnAttackWith(item CarriedItem, power string) bool {
 	if found, ok := book.ClassPowers()[power]; ok {
-		return found.Boost != nil, nil
+		return found.Boost != nil
 	}
-	enchants, err := rowsOf[sqlcgen.CharacterItemEnchant](d.sheet, "character_item_enchants")
-	if err != nil {
-		return false, err
-	}
-	carried := slices.ContainsFunc(enchants, func(e sqlcgen.CharacterItemEnchant) bool {
-		return e.Itemid == itemID && e.Enchantid == power
-	})
 	entry := book.ItemByID(power)
-	return carried && entry != nil && entry.Boost != nil, nil
+	carried := slices.ContainsFunc(item.Enchants, func(e ItemEnchant) bool { return e.EnchantID == power })
+	return carried && entry != nil && entry.Boost != nil
 }

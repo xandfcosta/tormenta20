@@ -1164,12 +1164,16 @@ linha, só por outro caminho.
 ### Uma leitura por tabela da ficha refeita foi recusada (2026-12)
 
 A revisão da fatia que pôs os decisores da ficha sobre a ficha refeita da
-linha do tempo apontou que os acessores do `CharacterState` (`PowerUses`,
-`StandingStances`, `ConditionalsOn`) e o `sheetRows` decodificam as mesmas
-tabelas em tipos diferentes, cada um com a ordem dele. A candidata era um
+linha do tempo apontou que a ficha refeita guardava linhas em JSON, e que os
+acessores dela e a montagem decodificavam as mesmas tabelas em tipos
+diferentes, cada um com a ordem dele. A candidata era um
 leitor por tabela, de onde decisores e montagem lessem, com a regra de ordem
 num lugar só. O dono a recusou pelo desempenho: um leitor por tabela lê mais
 do que cada pergunta pede, e o jeito da casa é uma leitura ESPECÍFICA por
-necessidade, como a query do sqlc é uma por pergunta. Não se reabre pela
-repetição de tipos; só por uma ordem que divirja entre dois leitores da mesma
-tabela e chegue à tela.
+necessidade, como a query do sqlc é uma por pergunta.
+
+A repetição acabou por outro caminho: a ficha refeita virou tipos, com a ordem
+de cada lista num lugar só (`CharacterState.Arrange`), e quem decide lê a lista
+sem decodificar nada. A leitura das TABELAS continua por consulta específica
+(`sheetFromTables`), e trocá-la pela leitura genérica do esquema, que o retrato
+usa, é a mesma candidata recusada.

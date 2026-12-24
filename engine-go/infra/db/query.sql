@@ -47,11 +47,8 @@ SELECT * FROM characters WHERE id = ? LIMIT 1;
 -- name: GetCharacterOwner :one
 SELECT ownerId FROM characters WHERE id = ? LIMIT 1;
 
--- name: ListRacesByCharacter :many
-SELECT race FROM character_races WHERE characterId = ? ORDER BY id ASC;
-
 -- name: ListExpertisesByCharacter :many
-SELECT name, attribute, trained, custom FROM character_expertises WHERE characterId = ? ORDER BY name ASC;
+SELECT id, name, attribute, trained, custom FROM character_expertises WHERE characterId = ? ORDER BY name ASC;
 
 -- name: ListItemsByCharacter :many
 SELECT id, catalogId, name, quantity, slots, equipped, improvements, material
@@ -64,7 +61,7 @@ FROM active_effects WHERE characterId = ? ORDER BY id ASC;
 -- name: ListActiveEffectsByCharacters :many
 -- A fila da Mesa redesenha a cada tique do stream, e uma leitura por
 -- combatente seria N consultas por quadro. Mesma forma do ListCharacterMaxes.
-SELECT id, characterId, catalogId, scope, modifiers, createdAt
+SELECT id, characterId, source, catalogId, scope, modifiers, createdAt
 FROM active_effects WHERE characterId IN (sqlc.slice('ids')) ORDER BY id ASC;
 
 -- name: ListSpellsByCharacter :many
@@ -87,12 +84,15 @@ INSERT INTO active_effects (characterId, catalogId, scope, modifiers, createdAt)
 VALUES (?, ?, ?, ?, ?)
 RETURNING id, catalogId, scope, modifiers, createdAt;
 
--- name: GetCharacterDamage :one
--- Ausencia de linha quer dizer INTACTO: so quem apanhou tem registro (00014).
-SELECT hpDamage, mpSpent FROM character_damage WHERE characterId = ?;
-
--- name: ListCharacterDamage :many
-SELECT characterId, hpDamage, mpSpent FROM character_damage WHERE characterId IN (sqlc.slice('ids'));
+-- name: DamageOfCharacters :many
+-- Ausencia de linha quer dizer INTACTO: so quem apanhou tem registro. Parte da ficha, e nao do dano, para a parcela
+-- nao letal nao depender da linha do total.
+SELECT c.id AS characterId, COALESCE(d.hpDamage, 0) AS hpDamage, COALESCE(d.mpSpent, 0) AS mpSpent,
+  COALESCE(n.amount, 0) AS nonLethal
+FROM characters c
+LEFT JOIN character_damage d ON d.characterId = c.id
+LEFT JOIN character_nonlethal_damage n ON n.characterId = c.id
+WHERE c.id IN (sqlc.slice('ids'));
 
 -- name: ListCharactersByIDs :many
 SELECT * FROM characters WHERE id IN (sqlc.slice('ids'));
@@ -101,12 +101,12 @@ SELECT * FROM characters WHERE id IN (sqlc.slice('ids'));
 -- The batch reads below feed the derived pools of a whole party at once, with
 -- ListActiveEffectsByCharacters above: races, classes, items and effects are
 -- what the vital context reads, because anything that moves Constitution moves
--- PV. See partialSheetsForPools.
-SELECT characterId, race FROM character_races
+-- PV. See sheetsForPools.
+SELECT id, characterId, race FROM character_races
 WHERE characterId IN (sqlc.slice('ids')) ORDER BY id ASC;
 
 -- name: ListItemsByCharacters :many
-SELECT characterId, id, catalogId, name, quantity, slots, equipped, improvements, material
+SELECT characterId, id, catalogId, name, quantity, slots, equipped, improvements, material, createdAt
 FROM character_items WHERE characterId IN (sqlc.slice('ids')) ORDER BY id ASC;
 
 -- name: UpsertActiveEffect :one
@@ -209,7 +209,7 @@ INSERT OR IGNORE INTO character_granted_powers (characterId, powerId) VALUES (?,
 -- name: ListGrantedPowersByCharacters :many
 -- The batch read: the party pools need them, because a granted power can move
 -- the PM (Bencao do Mana).
-SELECT characterId, powerId FROM character_granted_powers
+SELECT id, characterId, powerId FROM character_granted_powers
 WHERE characterId IN (sqlc.slice('ids')) ORDER BY characterId, id;
 
 -- name: ListLevelChoicesByCharacter :many
@@ -678,7 +678,7 @@ SELECT secondForm, weaponFrom, sizeFrom FROM character_wild_shape_primal WHERE c
 
 -- name: GetCharacterMount :many
 -- :many pela razao da forma selvagem: a pe nao ha linha, e isso e o caso comum.
-SELECT partner FROM character_riding WHERE characterId = ?;
+SELECT partner, presenceEffectId FROM character_riding WHERE characterId = ?;
 
 -- name: GetCharacterMountPresence :many
 -- The effect that keeps a called mount, when it has one: ending that effect
@@ -714,20 +714,9 @@ DELETE FROM campaign_rules WHERE id = ? AND campaignId = ?;
 -- name: EnchantsOfItem :many
 SELECT enchantId FROM character_item_enchants WHERE itemId = ? ORDER BY enchantId;
 
--- name: EnchantsOfCharacter :many
--- Em LOTE e nao uma por item: a ficha monta todos os itens de uma vez, e uma
--- consulta por arma seria N+1 numa mochila que a tela desenha inteira.
+-- name: EnchantsOfCharacters :many
 -- A escolha do encanto (o tipo da Anticriatura) vem junto, nula no encanto que
 -- nao pede escolha.
-SELECT e.itemId, e.enchantId, c.choice
-FROM character_item_enchants e
-JOIN character_items i ON i.id = e.itemId
-LEFT JOIN character_item_enchant_choices c ON c.itemId = e.itemId AND c.enchantId = e.enchantId
-WHERE i.characterId = ?
-ORDER BY e.itemId, e.enchantId;
-
--- name: EnchantsOfCharacters :many
--- O irmao em lote do `EnchantsOfCharacter`, para o caminho que monta N fichas.
 SELECT i.characterId, e.itemId, e.enchantId, c.choice
 FROM character_item_enchants e
 JOIN character_items i ON i.id = e.itemId
@@ -735,16 +724,8 @@ LEFT JOIN character_item_enchant_choices c ON c.itemId = e.itemId AND c.enchantI
 WHERE i.characterId IN (sqlc.slice('ids'))
 ORDER BY e.itemId, e.enchantId;
 
--- name: ItemChoicesOfCharacter :many
--- A escolha que o item pede a quem o tem (a escola do tomo hermetico), em lote
--- por ficha, pela mesma razao dos encantos.
-SELECT c.itemId, c.choice
-FROM character_item_choices c
-JOIN character_items i ON i.id = c.itemId
-WHERE i.characterId = ?;
-
 -- name: ItemChoicesOfCharacters :many
--- O irmao em lote do `ItemChoicesOfCharacter`, para o caminho que monta N fichas.
+-- A escolha que o item pede a quem o tem (a escola do tomo hermetico).
 SELECT i.characterId, c.itemId, c.choice
 FROM character_item_choices c
 JOIN character_items i ON i.id = c.itemId
@@ -764,16 +745,8 @@ FROM character_item_made_by_owner m
 JOIN character_items i ON i.id = m.itemId
 WHERE i.characterId IN (sqlc.slice('ids'));
 
--- name: ImprovementChoicesOfCharacter :many
--- A escolha que a melhoria pede (a magia do Harmonizado), em lote por ficha,
--- pela mesma razao dos encantos.
-SELECT c.itemId, c.improvementId, c.choice
-FROM character_item_improvement_choices c
-JOIN character_items i ON i.id = c.itemId
-WHERE i.characterId = ?;
-
 -- name: ImprovementChoicesOfCharacters :many
--- O irmao em lote do `ImprovementChoicesOfCharacter`, para o caminho que monta N fichas.
+-- A escolha que a melhoria pede (a magia do Harmonizado).
 SELECT i.characterId, c.itemId, c.improvementId, c.choice
 FROM character_item_improvement_choices c
 JOIN character_items i ON i.id = c.itemId
@@ -798,20 +771,14 @@ SELECT c.id AS campaignId,
   (SELECT COUNT(*) FROM sessions s WHERE s.campaignId = c.id) AS sessions
 FROM campaigns c;
 
--- name: OversizedWeaponsOfCharacter :many
-SELECT o.itemId
-FROM character_oversized_weapons o
-JOIN character_items i ON i.id = o.itemId
-WHERE i.characterId = ?;
-
 -- name: OversizedWeaponsOfCharacters :many
-SELECT o.itemId
+SELECT i.characterId, o.itemId
 FROM character_oversized_weapons o
 JOIN character_items i ON i.id = o.itemId
 WHERE i.characterId IN (sqlc.slice('ids'));
 
 -- name: DosesOfCharacter :many
-SELECT d.itemId, d.catalogId
+SELECT d.id, d.itemId, d.catalogId
 FROM character_item_doses d
 JOIN character_items i ON i.id = d.itemId
 WHERE i.characterId = ?

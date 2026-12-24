@@ -65,15 +65,15 @@ func kaelInTheCast(t *testing.T, gestureTx journal.GestureTx, queries *sqlcgen.Q
 // transação.
 func onKael(t *testing.T, gestureTx journal.GestureTx, decide func(*sheet.Decision) error) {
 	t.Helper()
-	decision, _, err := character.DecideOnSheet(t.Context(), gestureTx.Queries(t.Context()), benchCatalogs(), kaelID)
+	opened, _, err := character.DecideOnSheet(t.Context(), gestureTx.Queries(t.Context()), benchCatalogs(), kaelID)
 	if err != nil {
 		t.Fatalf("abrir a ficha do Kael: %v", err)
 	}
-	if err := decide(decision); err != nil {
+	if err := decide(opened.Decision); err != nil {
 		t.Fatalf("montar a ficha do Kael: %v", err)
 	}
 	if err := gestureTx.Do(t.Context(), "montar a ficha do Kael", func(ctx context.Context) error {
-		return character.RecordDecision(ctx, gestureTx.Queries(ctx), decision)
+		return character.RecordDecision(ctx, gestureTx.Queries(ctx), opened)
 	}); err != nil {
 		t.Fatalf("gravar a ficha do Kael: %v", err)
 	}

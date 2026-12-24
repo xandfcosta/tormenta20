@@ -3,8 +3,6 @@ package sheet
 import (
 	"fmt"
 	"slices"
-
-	"t20engine/infra/db/sqlcgen"
 )
 
 // O RECIBO DE UMA PERDA DE PM OU DE PV: de onde cada ponto saiu, para a perda desfeita voltar igual.
@@ -34,17 +32,17 @@ type DrainedPool struct {
 
 // receiptOf separa a perda do vital `target`: `fromPool` é o que o poço pagou, e o resto sai das
 // poças que o plano drenou.
-func receiptOf(target string, effects []sqlcgen.ListActiveEffectsByCharacterRow, drains []DamageDrain, fromPool int) PoolReceipt {
+func receiptOf(target string, effects []ActiveEffect, drains []DamageDrain, fromPool int) PoolReceipt {
 	receipt := PoolReceipt{FromPool: fromPool}
 	for _, drained := range drains {
-		at := slices.IndexFunc(effects, func(e sqlcgen.ListActiveEffectsByCharacterRow) bool { return e.ID == drained.EffectID })
+		at := slices.IndexFunc(effects, func(e ActiveEffect) bool { return e.ID == drained.EffectID })
 		if at < 0 {
 			continue
 		}
 		row := effects[at]
 		before := TempPoolAmount(target, StoredModifiersOf(row.Modifiers))
 		receipt.Temp = append(receipt.Temp, DrainedPool{
-			EffectID: row.ID, CreatedAt: row.Createdat, Source: row.Source, CatalogID: row.Catalogid, Scope: row.Scope,
+			EffectID: row.ID, CreatedAt: row.CreatedAt, Source: row.Source, CatalogID: row.CatalogID, Scope: row.Scope,
 			Amount: before - drained.NewAmount, Modifiers: row.Modifiers,
 		})
 	}
@@ -86,12 +84,9 @@ func (d *Decision) giveBack(target string, receipt PoolReceipt, toPool func(*Poo
 // restoreTempPool soma de volta à poça do vital `target` que ainda existe, e recria a que foi
 // apagada. A linha que perdeu o modificador recebe o dele de volta, sem perder os outros.
 func (d *Decision) restoreTempPool(target string, drained DrainedPool) error {
-	effects, err := d.sheet.ActiveEffects()
-	if err != nil {
-		return fmt.Errorf("ler as poças da ficha %d: %w", d.sheet.ID, err)
-	}
-	at := slices.IndexFunc(effects, func(e sqlcgen.ListActiveEffectsByCharacterRow) bool {
-		return e.Catalogid == drained.CatalogID && e.Scope == drained.Scope
+	effects := d.sheet.Effects
+	at := slices.IndexFunc(effects, func(e ActiveEffect) bool {
+		return e.CatalogID == drained.CatalogID && e.Scope == drained.Scope
 	})
 	var mods []StoredModifier
 	if at >= 0 {
@@ -123,7 +118,7 @@ func (d *Decision) restoreTempPool(target string, drained DrainedPool) error {
 	}
 	switch {
 	case at >= 0:
-		pool.ID, pool.Source, pool.CreatedAt = effects[at].ID, effects[at].Source, effects[at].Createdat
+		pool.ID, pool.Source, pool.CreatedAt = effects[at].ID, effects[at].Source, effects[at].CreatedAt
 	case pool.ID == 0:
 		return fmt.Errorf("o recibo da poça %s (%s) não diz o id que ela tinha, e ela não tem onde voltar",
 			drained.CatalogID, drained.Scope)
@@ -137,10 +132,7 @@ func (d *Decision) restoreTempPool(target string, drained DrainedPool) error {
 //
 //	receipt, err := d.LoseHitPointsKeepingReceipt(&dto, 5)
 func (d *Decision) LoseHitPointsKeepingReceipt(dto *CharacterDTO, amount int) (PoolReceipt, error) {
-	effects, err := d.sheet.ActiveEffects()
-	if err != nil {
-		return PoolReceipt{}, fmt.Errorf("ler as poças de PV da ficha %d: %w", dto.ID, err)
-	}
+	effects := d.sheet.Effects
 	var receipt PoolReceipt
 	if _, err := d.ApplyToPools(dto, func(pools Pools) (Pools, error) {
 		plan, err := d.DrainTempHpAndHit(pools.HpCurrent, amount)

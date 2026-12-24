@@ -44,9 +44,8 @@ func (d *Decision) Mount(key string) error {
 //
 //	err := d.Dismount()
 func (d *Decision) Dismount() error {
-	riding, err := d.sheet.Riding()
-	if err != nil || len(riding) == 0 {
-		return err
+	if d.sheet.Riding == nil {
+		return nil
 	}
 	return d.add(Dismounted{})
 }

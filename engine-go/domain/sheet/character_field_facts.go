@@ -6,8 +6,6 @@ import (
 
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
-	"t20engine/infra/db"
-	"t20engine/infra/db/sqlcgen"
 )
 
 // OS FATOS DOS CAMPOS DA FICHA: os atributos, o dinheiro, as proficiências e as escolhas que moram em coluna. Cada
@@ -26,11 +24,9 @@ type AttributesSet struct {
 
 func (AttributesSet) FactKind() string { return "attributes-set" }
 
-func (f AttributesSet) rowChanges(id int64) []db.RowChange {
-	return []db.RowChange{characterPatch(id, map[string]any{
-		"strength": f.Strength, "dexterity": f.Dexterity, "constitution": f.Constitution,
-		"intelligence": f.Intelligence, "wisdom": f.Wisdom, "charisma": f.Charisma,
-	})}
+func (f AttributesSet) applyTo(s *CharacterState) error {
+	s.Attributes = f
+	return nil
 }
 
 // TibarSet é o dinheiro da ficha como ficou.
@@ -40,8 +36,9 @@ type TibarSet struct {
 
 func (TibarSet) FactKind() string { return "tibar-set" }
 
-func (f TibarSet) rowChanges(id int64) []db.RowChange {
-	return []db.RowChange{characterPatch(id, map[string]any{"tibar": f.Tibar})}
+func (f TibarSet) applyTo(s *CharacterState) error {
+	s.Tibar = f.Tibar
+	return nil
 }
 
 // ProficienciesSet são as categorias de proficiência como ficaram, sem repetidas.
@@ -51,8 +48,9 @@ type ProficienciesSet struct {
 
 func (ProficienciesSet) FactKind() string { return "proficiencies-set" }
 
-func (f ProficienciesSet) rowChanges(id int64) []db.RowChange {
-	return []db.RowChange{characterPatch(id, map[string]any{"proficiencies": MarshalStrings(&f.Proficiencies)})}
+func (f ProficienciesSet) applyTo(s *CharacterState) error {
+	s.Proficiencies = MarshalStrings(&f.Proficiencies)
+	return nil
 }
 
 // SheetChoicesSet são as escolhas em coluna que o gesto mudou — o texto que o forjador guarda de cada uma, e o deus
@@ -68,30 +66,23 @@ type SheetChoicesSet struct {
 
 func (SheetChoicesSet) FactKind() string { return "sheet-choices-set" }
 
-func (f SheetChoicesSet) rowChanges(id int64) []db.RowChange {
-	columns := map[string]any{}
-	for column, value := range map[string]*string{
-		"originChoices": f.OriginChoices, "classChoices": f.ClassChoices, "raceAbilityChoices": f.RaceAbilityChoices,
-		"raceAttributeChoices": f.RaceAttributeChoices, "secondaryRaceChoices": f.SecondaryRaceChoices, "god": f.God,
+func (f SheetChoicesSet) applyTo(s *CharacterState) error {
+	for _, choice := range []struct {
+		asked *string
+		field *string
+	}{
+		{f.OriginChoices, &s.OriginChoices}, {f.ClassChoices, &s.ClassChoices},
+		{f.RaceAbilityChoices, &s.RaceAbilityChoices}, {f.RaceAttributeChoices, &s.RaceAttributeChoices},
+		{f.SecondaryRaceChoices, &s.SecondaryRaceChoices},
 	} {
-		if value != nil {
-			columns[column] = *value
+		if choice.asked != nil {
+			*choice.field = *choice.asked
 		}
 	}
-	return []db.RowChange{characterPatch(id, columns)}
-}
-
-func characterPatch(id int64, columns map[string]any) db.RowChange {
-	return db.PatchRow("characters", map[string]any{"id": id}, columns)
-}
-
-// AttributesOf são os atributos gravados na linha, para quem muda um deles.
-//
-//	attrs := sheet.AttributesOf(row)
-//	attrs.Strength = 3
-func AttributesOf(row sqlcgen.Character) AttributesSet {
-	return AttributesSet{Strength: row.Strength, Dexterity: row.Dexterity, Constitution: row.Constitution,
-		Intelligence: row.Intelligence, Wisdom: row.Wisdom, Charisma: row.Charisma}
+	if f.God != nil {
+		s.God = f.God
+	}
+	return nil
 }
 
 // AttributesOfSheet são os atributos do agregado, para quem muda um deles.
@@ -152,9 +143,8 @@ func (d *Decision) SetAttribute(dto *CharacterDTO, key string, value int) error 
 
 // recordAttributesSet decide os atributos `attrs` da ficha, quando diferem dos da ficha refeita.
 func (d *Decision) recordAttributesSet(attrs AttributesSet) error {
-	row, err := d.sheet.Character()
-	if err != nil || attrs == AttributesOf(row) {
-		return err
+	if attrs == d.sheet.Attributes {
+		return nil
 	}
 	return d.add(attrs)
 }
@@ -178,9 +168,8 @@ func (d *Decision) SetProficiencies(categories []string) error {
 	if len(unknown) > 0 {
 		return fmt.Errorf("proficiência fora do catálogo: %v", unknown)
 	}
-	row, err := d.sheet.Character()
-	if err != nil || MarshalStrings(&noRepeat) == row.Proficiencies {
-		return err
+	if MarshalStrings(&noRepeat) == d.sheet.Proficiencies {
+		return nil
 	}
 	return d.add(ProficienciesSet{Proficiencies: noRepeat})
 }

@@ -70,17 +70,19 @@ sessão.
   (ADR 0016). Até lá, a linha nova leva um id da decisão, para o passo
   seguinte a achar na cópia, e a gravação o troca pelo da tabela, que a
   decisão gravada responde ao comando que o devolve.
-- **Onde o código ainda não segue:** nada no `domain/` lê nem grava, e o
-  `TestNoDomainPackageReachesTheDatabase` cobra, mas o `domain/sheet` ainda usa
-  as linhas do banco como DADO (`sqlcgen`) e diz a mudança do fato como linha
-  de tabela (`db.RowChange`). As linhas viram tipos da ficha, e o fato passa a
-  mudar só a ficha em memória: a gravação compara a ficha de antes com a de
-  depois e escreve nas tabelas o que mudou, num tradutor só, no `app/`. Assim
-  cada fato continua dito uma vez, e a ficha refeita e as tabelas continuam sem
-  poder divergir. Aí a lista de exceções do guarda some.
+- **O domínio não conhece nem a FORMA do banco.** A ficha tem os tipos dela
+  (`sheet.CharacterState`), e o fato só a muda em memória. Para gravar, o
+  `app/character` compara a ficha de antes com a de depois e escreve as linhas
+  que mudaram, num tradutor só (`sheet_tables.go`): cada fato é dito uma vez, e
+  a ficha refeita e as tabelas não têm como divergir. O preço é o tradutor, que
+  liga cada coluna a um campo, e a coluna nova que ninguém ligou é acusada pelo
+  `TestEverySheetColumnHasAField`. O `TestNoDomainPackageReachesTheDatabase`
+  cobra a regra em todo o `domain/`.
 
 ## Caminhos não tomados
 
+- **O fato dizer a mudança duas vezes**, na ficha e nas tabelas: as duas
+  versões divergiriam no primeiro fato que alguém mudasse só de um lado.
 - **Emprestar a ficha refeita à transação**: o comando refaria a ficha fora e a
   deixaria guardada na transação, e os gravadores do domínio a achariam pronta.
   A mudança seria pequena, mas a decisão continuaria no gravador do domínio, e

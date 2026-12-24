@@ -1,10 +1,7 @@
 package sheet
 
 import (
-	"cmp"
 	"slices"
-
-	"t20engine/infra/db/sqlcgen"
 )
 
 // SpendDose gasta a dose mais antiga do preparado `catalogID` na arma, e diz se havia uma: duas doses iguais são
@@ -12,14 +9,14 @@ import (
 //
 //	spent, err := d.SpendDose(espada, "acido")
 func (d *Decision) SpendDose(weaponID int64, catalogID string) (bool, error) {
-	doses, err := rowsOf[sqlcgen.CharacterItemDose](d.sheet, "character_item_doses")
-	if err != nil {
-		return false, err
-	}
-	slices.SortFunc(doses, func(a, b sqlcgen.CharacterItemDose) int { return cmp.Compare(a.ID, b.ID) })
-	for _, dose := range doses {
-		if dose.Itemid == weaponID && dose.Catalogid == catalogID {
-			return true, d.add(DoseSpent{ItemID: weaponID, DoseID: dose.ID})
+	for _, item := range d.sheet.Items {
+		if item.ID != weaponID {
+			continue
+		}
+		for _, dose := range item.Doses {
+			if dose.CatalogID == catalogID {
+				return true, d.add(DoseSpent{ItemID: weaponID, DoseID: dose.ID})
+			}
 		}
 	}
 	return false, nil
@@ -28,12 +25,8 @@ func (d *Decision) SpendDose(weaponID int64, catalogID string) (bool, error) {
 // ReturnDose devolve à arma a dose que o golpe gastou. A arma pode ter saído da ficha, ou perdido a melhoria,
 // depois do golpe: então não há para onde a dose voltar, e nada muda.
 func (d *Decision) ReturnDose(weaponID int64, catalogID string) error {
-	items, err := rowsOf[sqlcgen.CharacterItem](d.sheet, "character_items")
-	if err != nil {
-		return err
-	}
-	at := slices.IndexFunc(items, func(item sqlcgen.CharacterItem) bool { return item.ID == weaponID })
-	if at < 0 || !HoldsDoses(items[at].Improvements) {
+	at := slices.IndexFunc(d.sheet.Items, func(item CarriedItem) bool { return item.ID == weaponID })
+	if at < 0 || !HoldsDoses(d.sheet.Items[at].Improvements) {
 		return nil
 	}
 	return d.add(DoseReturned{ItemID: weaponID, DoseID: d.newID(), CatalogID: catalogID})

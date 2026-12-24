@@ -43,9 +43,9 @@ var sessionRecorder = journal.Recorder[*RebuiltSession]{
 		}
 		return live.AppliedTo(s.Live)([]live.SessionFact{decided}, nil)
 	},
-	Project: func(context.Context, sqlcgen.DBTX, int64, journal.Fact, string) error { return nil },
-	Portrait: func(s *RebuiltSession) journal.Fact {
-		return live.SessionPortrait{State: *live.DetachedState(s.Live)}
+	Project: func(context.Context, sqlcgen.DBTX, int64, *RebuiltSession, journal.Fact, string) error { return nil },
+	Portrait: func(s *RebuiltSession) (journal.Fact, error) {
+		return live.SessionPortrait{State: *live.DetachedState(s.Live)}, nil
 	},
 }
 

@@ -18,33 +18,47 @@ import (
 // decisionIDBase é o primeiro id da decisão. Nenhuma tabela chega perto dele.
 const decisionIDBase int64 = 1 << 50
 
+// MintedKind é a espécie da linha nova que a decisão cria: cada uma tem a própria sequência de ids, e quem grava sabe
+// em que tabela ela mora.
+type MintedKind string
+
+const (
+	MintedEffect       MintedKind = "efeito"
+	MintedSpell        MintedKind = "magia"
+	MintedExpertise    MintedKind = "perícia"
+	MintedLevelChoice  MintedKind = "escolha de nível"
+	MintedItem         MintedKind = "item"
+	MintedDose         MintedKind = "dose"
+	MintedGrantedPower MintedKind = "poder concedido"
+)
+
 // isDecisionID diz se o id foi dado pela decisão e ainda não cunhado pela gravação.
 func isDecisionID(id int64) bool { return id >= decisionIDBase }
 
 // rowMinter é o fato que carrega ou cita linha nova: ele devolve a si mesmo com cada id trocado por `mint`, que
-// recebe a tabela do id. Todo fato que pode citar uma linha criada na mesma decisão o implementa; o que não
+// recebe a espécie da linha. Todo fato que pode citar uma linha criada na mesma decisão o implementa; o que não
 // implementasse gravaria o id da decisão.
 type rowMinter interface {
-	withIDs(mint func(table string, id int64) int64) characterFact
+	withIDs(mint func(kind MintedKind, id int64) int64) characterFact
 }
 
-// withMintedIDs troca os ids da decisão nos fatos pelos da tabela, cunhados em sequência por tabela, na ordem em
+// withMintedIDs troca os ids da decisão nos fatos pelos da tabela, cunhados em sequência por espécie, na ordem em
 // que a decisão os deu, e devolve também qual id real cada id da decisão ganhou.
 func withMintedIDs(
-	nextID func(table string) (int64, error), facts []characterFact,
+	nextID func(kind MintedKind) (int64, error), facts []characterFact,
 ) ([]characterFact, map[int64]int64, error) {
-	given := map[string]map[int64]bool{}
+	given := map[MintedKind]map[int64]bool{}
 	for _, fact := range facts {
 		minter, carries := fact.(rowMinter)
 		if !carries {
 			continue
 		}
-		minter.withIDs(func(table string, id int64) int64 {
+		minter.withIDs(func(kind MintedKind, id int64) int64 {
 			if isDecisionID(id) {
-				if given[table] == nil {
-					given[table] = map[int64]bool{}
+				if given[kind] == nil {
+					given[kind] = map[int64]bool{}
 				}
-				given[table][id] = true
+				given[kind][id] = true
 			}
 			return id
 		})
@@ -53,12 +67,12 @@ func withMintedIDs(
 		return facts, nil, nil
 	}
 	toReal := map[int64]int64{}
-	for _, table := range slices.Sorted(maps.Keys(given)) {
-		next, err := nextID(table)
+	for _, kind := range slices.Sorted(maps.Keys(given)) {
+		next, err := nextID(kind)
 		if err != nil {
 			return nil, nil, err
 		}
-		for i, id := range slices.Sorted(maps.Keys(given[table])) {
+		for i, id := range slices.Sorted(maps.Keys(given[kind])) {
 			toReal[id] = next + int64(i)
 		}
 	}
@@ -66,7 +80,7 @@ func withMintedIDs(
 	for i, fact := range facts {
 		minted[i] = fact
 		if minter, carries := fact.(rowMinter); carries {
-			minted[i] = minter.withIDs(func(_ string, id int64) int64 {
+			minted[i] = minter.withIDs(func(_ MintedKind, id int64) int64 {
 				if to, found := toReal[id]; found {
 					return to
 				}
@@ -77,97 +91,95 @@ func withMintedIDs(
 	return minted, toReal, nil
 }
 
-const levelChoicesTable = "character_level_choices"
-
-func mintedLevelRows(rows []LevelChoiceRow, mint func(string, int64) int64) []LevelChoiceRow {
+func mintedLevelRows(rows []LevelChoiceRow, mint func(MintedKind, int64) int64) []LevelChoiceRow {
 	out := slices.Clone(rows)
 	for i := range out {
-		out[i].ID = mint(levelChoicesTable, out[i].ID)
+		out[i].ID = mint(MintedLevelChoice, out[i].ID)
 	}
 	return out
 }
 
-func mintedLevelIDs(ids []int64, mint func(string, int64) int64) []int64 {
+func mintedLevelIDs(ids []int64, mint func(MintedKind, int64) int64) []int64 {
 	out := slices.Clone(ids)
 	for i := range out {
-		out[i] = mint(levelChoicesTable, out[i])
+		out[i] = mint(MintedLevelChoice, out[i])
 	}
 	return out
 }
 
-func (f EffectApplied) withIDs(mint func(string, int64) int64) characterFact {
-	f.Effect.ID = mint("active_effects", f.Effect.ID)
+func (f EffectApplied) withIDs(mint func(MintedKind, int64) int64) characterFact {
+	f.Effect.ID = mint(MintedEffect, f.Effect.ID)
 	return f
 }
 
-func (f SpellLearned) withIDs(mint func(string, int64) int64) characterFact {
-	f.SpellID = mint("character_spells", f.SpellID)
+func (f SpellLearned) withIDs(mint func(MintedKind, int64) int64) characterFact {
+	f.SpellID = mint(MintedSpell, f.SpellID)
 	return f
 }
 
-func (f CustomExpertiseAdded) withIDs(mint func(string, int64) int64) characterFact {
-	f.ExpertiseID = mint("character_expertises", f.ExpertiseID)
+func (f CustomExpertiseAdded) withIDs(mint func(MintedKind, int64) int64) characterFact {
+	f.ExpertiseID = mint(MintedExpertise, f.ExpertiseID)
 	return f
 }
 
-func (f ClassEntered) withIDs(mint func(string, int64) int64) characterFact {
-	f.Row.ID = mint(levelChoicesTable, f.Row.ID)
+func (f ClassEntered) withIDs(mint func(MintedKind, int64) int64) characterFact {
+	f.Row.ID = mint(MintedLevelChoice, f.Row.ID)
 	return f
 }
 
-func (f ClassLeft) withIDs(mint func(string, int64) int64) characterFact {
-	f.RowID = mint(levelChoicesTable, f.RowID)
+func (f ClassLeft) withIDs(mint func(MintedKind, int64) int64) characterFact {
+	f.RowID = mint(MintedLevelChoice, f.RowID)
 	return f
 }
 
-func (f ClassLevelSet) withIDs(mint func(string, int64) int64) characterFact {
+func (f ClassLevelSet) withIDs(mint func(MintedKind, int64) int64) characterFact {
 	f.Added, f.RemovedIDs = mintedLevelRows(f.Added, mint), mintedLevelIDs(f.RemovedIDs, mint)
 	return f
 }
 
-func (f LevelLowered) withIDs(mint func(string, int64) int64) characterFact {
+func (f LevelLowered) withIDs(mint func(MintedKind, int64) int64) characterFact {
 	f.RemovedIDs = mintedLevelIDs(f.RemovedIDs, mint)
 	return f
 }
 
-func (f LevelChoiceSwapped) withIDs(mint func(string, int64) int64) characterFact {
+func (f LevelChoiceSwapped) withIDs(mint func(MintedKind, int64) int64) characterFact {
 	f.Added, f.RemovedIDs = mintedLevelRows(f.Added, mint), mintedLevelIDs(f.RemovedIDs, mint)
 	return f
 }
 
-func (f PowerChoicesSet) withIDs(mint func(string, int64) int64) characterFact {
+func (f PowerChoicesSet) withIDs(mint func(MintedKind, int64) int64) characterFact {
 	f.Added, f.RemovedIDs = mintedLevelRows(f.Added, mint), mintedLevelIDs(f.RemovedIDs, mint)
 	return f
 }
 
-func (f LevelChoicesPlaced) withIDs(mint func(string, int64) int64) characterFact {
+func (f LevelChoicesPlaced) withIDs(mint func(MintedKind, int64) int64) characterFact {
 	f.Created, f.RemovedIDs = mintedLevelRows(f.Created, mint), mintedLevelIDs(f.RemovedIDs, mint)
 	f.Placed = slices.Clone(f.Placed)
 	for i := range f.Placed {
-		f.Placed[i].ID = mint(levelChoicesTable, f.Placed[i].ID)
+		f.Placed[i].ID = mint(MintedLevelChoice, f.Placed[i].ID)
 	}
 	return f
 }
 
-func (f ItemAdded) withIDs(mint func(string, int64) int64) characterFact {
-	f.Item.ID = mint("character_items", f.Item.ID)
+func (f ItemAdded) withIDs(mint func(MintedKind, int64) int64) characterFact {
+	f.Item.ID = mint(MintedItem, f.Item.ID)
 	return f
 }
 
-func (f DoseLoaded) withIDs(mint func(string, int64) int64) characterFact {
-	f.DoseID = mint("character_item_doses", f.DoseID)
+func (f DoseLoaded) withIDs(mint func(MintedKind, int64) int64) characterFact {
+	f.DoseID = mint(MintedDose, f.DoseID)
 	return f
 }
 
-func (f DoseReturned) withIDs(mint func(string, int64) int64) characterFact {
-	f.DoseID = mint("character_item_doses", f.DoseID)
+func (f DoseReturned) withIDs(mint func(MintedKind, int64) int64) characterFact {
+	f.DoseID = mint(MintedDose, f.DoseID)
 	return f
 }
 
-func (f GrantedPowersSet) withIDs(mint func(string, int64) int64) characterFact {
+func (f GrantedPowersSet) withIDs(mint func(MintedKind, int64) int64) characterFact {
 	f.Powers = slices.Clone(f.Powers)
 	for i := range f.Powers {
-		f.Powers[i].ID = mint("character_granted_powers", f.Powers[i].ID)
+		f.Powers[i].ID = mint(MintedGrantedPower, f.Powers[i].ID)
 	}
 	return f
 }

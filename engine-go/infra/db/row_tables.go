@@ -11,8 +11,7 @@ import (
 )
 
 // RowFamily é um estado do jogo que mora nas LINHAS de várias tabelas, e não num JSON numa coluna: a ficha de um
-// personagem e a campanha. O fato de cada um diz a mudança como dado (`RowChange`), e duas coisas a aplicam sem
-// conhecer fato nenhum: a projeção nas tabelas (`Write`) e o estado refeito em memória (`RowState`). A família diz
+// personagem e a campanha. A mudança se diz como dado (`RowChange`), e o `Write` a grava. A família diz
 // quais tabelas são dela e como uma linha chega ao dono; as tabelas e as colunas vêm do ESQUEMA, e não de uma
 // lista, e por isso a tabela nova da família não pede código aqui.
 type RowFamily struct {

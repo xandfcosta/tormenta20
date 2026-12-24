@@ -1,10 +1,7 @@
 package sheet
 
 import (
-	"fmt"
 	"sort"
-
-	"t20engine/infra/db/sqlcgen"
 )
 
 // AS POÇAS TEMPORÁRIAS, de PV e de PM: qual esvazia primeiro, e o que sobra da
@@ -26,7 +23,7 @@ import (
 // escolha nossa, e o que ela protege é a poça pequena de cena, que expira
 // sozinha.
 //
-// As poças vivem como modificadores nas linhas de efeito ativo, e a distinção
+// As poças vivem como modificadores nos efeitos ativos, e a distinção
 // que importa é entre poça PURA e MISTA: a pura (só modificadores daquele
 // alvo) é APAGADA quando esvazia; a mista fica, zerada, porque os outros
 // modificadores dela continuam valendo.
@@ -84,11 +81,11 @@ type EffectModifierWrite struct {
 	Modifiers []StoredModifier
 }
 
-// ParseTempPools lê as poças de UM alvo nas linhas de efeito ativo.
+// ParseTempPools lê as poças de UM alvo nos efeitos ativos.
 //
 // Ela guarda os modificadores da linha inteiros, e não só o da poça: uma
 // reescrita depois precisa devolver todos eles.
-func ParseTempPools(target string, rows []sqlcgen.ListActiveEffectsByCharacterRow) []TempPool {
+func ParseTempPools(target string, rows []ActiveEffect) []TempPool {
 	pools := []TempPool{}
 	for _, row := range rows {
 		mods := StoredModifiersOf(row.Modifiers)
@@ -97,7 +94,7 @@ func ParseTempPools(target string, rows []sqlcgen.ListActiveEffectsByCharacterRo
 			continue
 		}
 		pools = append(pools, TempPool{
-			EffectID: row.ID, CatalogID: row.Catalogid, Scope: row.Scope,
+			EffectID: row.ID, CatalogID: row.CatalogID, Scope: row.Scope,
 			Amount: amount, Pure: pure, Mods: mods,
 		})
 	}
@@ -200,13 +197,13 @@ func PlanDrain(target string, pools []TempPool, amount int) DrainPlan {
 
 // ── os dois invólucros: o que muda é o que o SOBRANTE faz ───────────────────
 
-// ParseTempHpPools lê as poças de PV das linhas de efeito ativo.
-func ParseTempHpPools(rows []sqlcgen.ListActiveEffectsByCharacterRow) []TempPool {
+// ParseTempHpPools lê as poças de PV dos efeitos ativos.
+func ParseTempHpPools(rows []ActiveEffect) []TempPool {
 	return ParseTempPools(TempHpTarget, rows)
 }
 
-// ParseTempMpPools lê as poças de PM das linhas de efeito ativo.
-func ParseTempMpPools(rows []sqlcgen.ListActiveEffectsByCharacterRow) []TempPool {
+// ParseTempMpPools lê as poças de PM dos efeitos ativos.
+func ParseTempMpPools(rows []ActiveEffect) []TempPool {
 	return ParseTempPools(TempMpTarget, rows)
 }
 
@@ -304,11 +301,7 @@ func (c CharacterDTO) TempMp() int {
 // o padrão do livro (p106). Tirar segue a ordem do gasto, a maior primeiro, e prende no zero: o que sobra não sai do
 // poço, porque o gesto é sobre o temporário.
 func (d *Decision) TouchTempPool(target, handmadeID string, step int) error {
-	effects, err := d.sheet.ActiveEffects()
-	if err != nil {
-		return fmt.Errorf("ler as poças da ficha %d: %w", d.decidedOn.ID, err)
-	}
-	pools := ParseTempPools(target, effects)
+	pools := ParseTempPools(target, d.sheet.Effects)
 	if step < 0 {
 		plan := PlanDrain(target, pools, -step)
 		return d.drain(plan.Updates, plan.DeleteIDs)

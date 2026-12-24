@@ -52,9 +52,9 @@ func boardRecorder(boardID string) journal.Recorder[*RebuiltBoard] {
 			}
 			return board.ApplyBoardFact(b.Board, decided)
 		},
-		Project: func(context.Context, sqlcgen.DBTX, int64, journal.Fact, string) error { return nil },
-		Portrait: func(b *RebuiltBoard) journal.Fact {
-			return board.BoardPortrait{Board: *board.DetachedBoard(b.Board), Seq: b.Board.Seq, Closed: b.Closed}
+		Project: func(context.Context, sqlcgen.DBTX, int64, *RebuiltBoard, journal.Fact, string) error { return nil },
+		Portrait: func(b *RebuiltBoard) (journal.Fact, error) {
+			return board.BoardPortrait{Board: *board.DetachedBoard(b.Board), Seq: b.Board.Seq, Closed: b.Closed}, nil
 		},
 	}
 }

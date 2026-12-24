@@ -2,13 +2,14 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
-	"maps"
 	"net/http"
 	"slices"
+	"strings"
 	"testing"
 
-	"t20engine/domain/sheet"
+	"t20engine/app/character"
 	"t20engine/infra/db"
 	"t20engine/infra/journal"
 )
@@ -69,15 +70,15 @@ func characterTimelineReplaysToTheStoredSheet(t *testing.T, f sceneFixture, acto
 		t.Fatal(err)
 	}
 	var kinds []string
-	state := sheet.CharacterState{}
+	rebuilt := character.NewRebuiltSheet()
 	for _, fact := range recorded {
 		kinds = append(kinds, fact.Kind)
 		actorIs(fact.ActorID, fact.Kind)
-		decoded, err := sheet.DecodeCharacterFact(fact.Kind, fact.Payload)
+		decoded, err := character.DecodeSheetFact(fact.Kind, fact.Payload)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := sheet.ApplyCharacterFact(&state, decoded, fact.RecordedAt); err != nil {
+		if err := character.ApplySheetFact(rebuilt, decoded, fact.RecordedAt); err != nil {
 			t.Fatalf("aplicar o fato %s: %v", fact.Kind, err)
 		}
 	}
@@ -87,26 +88,35 @@ func characterTimelineReplaysToTheStoredSheet(t *testing.T, f sceneFixture, acto
 	if err != nil {
 		t.Fatal(err)
 	}
-	inDatabase := sheet.CharacterState{}
-	if err := sheet.ApplyCharacterFact(&inDatabase, sheet.CharacterGenesis{Rows: stored}, ""); err != nil {
+	inDatabase := character.NewRebuiltSheet()
+	if err := character.ApplySheetFact(inDatabase, character.CharacterGenesis{Rows: stored}, ""); err != nil {
 		t.Fatal(err)
 	}
-	for table := range mergedTables(inDatabase.Rows, state.Rows) {
-		if !maps.Equal(inDatabase.Rows[table], state.Rows[table]) {
-			t.Errorf("a ficha refeita da linha do tempo diverge do banco em %s:\nbanco:   %v\nrefeita: %v",
-				table, slices.Sorted(maps.Values(inDatabase.Rows[table])), slices.Sorted(maps.Values(state.Rows[table])))
+	want, got := sheetFields(t, inDatabase), sheetFields(t, rebuilt)
+	for field := range want {
+		if want[field] != got[field] {
+			t.Errorf("a ficha refeita da linha do tempo diverge do banco em %s:\nbanco:   %s\nrefeita: %s",
+				field, want[field], got[field])
 		}
 	}
 	return kinds
 }
 
-func mergedTables(a, b map[string]map[string]string) map[string]bool {
-	tables := map[string]bool{}
-	for table := range a {
-		tables[table] = true
+// sheetFields é a ficha campo a campo, em JSON. A lista vazia e a nula são a mesma: a ficha que perdeu o último item
+// tem a primeira, e a que nunca teve um, a segunda.
+func sheetFields(t *testing.T, state *character.RebuiltSheet) map[string]string {
+	t.Helper()
+	text, err := json.Marshal(state.CharacterState)
+	if err != nil {
+		t.Fatal(err)
 	}
-	for table := range b {
-		tables[table] = true
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(text, &fields); err != nil {
+		t.Fatal(err)
 	}
-	return tables
+	out := map[string]string{}
+	for field, value := range fields {
+		out[field] = strings.ReplaceAll(strings.ReplaceAll(string(value), ":[]", ":null"), "[]", "null")
+	}
+	return out
 }

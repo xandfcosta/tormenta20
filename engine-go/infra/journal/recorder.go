@@ -47,10 +47,11 @@ type Recorder[S Rebuilt] struct {
 	Decode func(kind string, payload json.RawMessage) (any, error)
 	Apply  func(state S, fact any, recordedAt string) error
 	// Project grava o fato na projeção, pela transação do comando. O fato que não muda a projeção — o começo, o
-	// retrato — não chega aqui: a projeção já é ele.
-	Project func(ctx context.Context, tx sqlcgen.DBTX, id int64, fact Fact, recordedAt string) error
+	// retrato — não chega aqui: a projeção já é ele. `before` é o estado que o comando guarda, ainda sem este fato, e
+	// o vazio (nil) quando a gravação não refez a dona (`RecordWithoutReading`).
+	Project func(ctx context.Context, tx sqlcgen.DBTX, id int64, before S, fact Fact, recordedAt string) error
 	// Portrait é o estado inteiro como o fato de retrato.
-	Portrait func(state S) Fact
+	Portrait func(state S) (Fact, error)
 }
 
 // Seen é a POSIÇÃO VISTA (ver GLOSSARY): de que dona é o estado refeito e até que fato da linha do tempo dela ele
@@ -290,14 +291,15 @@ func (r Recorder[S]) append(
 	if err != nil {
 		return err
 	}
+	// Cada fato se projeta e só então o estado o segue: a projeção que compara o antes com o depois precisa do antes.
 	for _, fact := range facts {
-		if err := r.Project(ctx, conn, id, fact, recordedAt); err != nil {
+		if err := r.Project(ctx, conn, id, kept, fact, recordedAt); err != nil {
 			return fmt.Errorf("projetar o fato %s (%s %d): %w", fact.FactKind(), r.What, id, err)
 		}
-	}
-	for _, state := range following {
-		if err := r.follow(state, id, recordedAt, facts); err != nil {
-			return err
+		for _, state := range following {
+			if err := r.follow(state, id, recordedAt, fact); err != nil {
+				return err
+			}
 		}
 	}
 	if (before+int64(len(facts)))/PortraitEvery == before/PortraitEvery {
@@ -307,20 +309,21 @@ func (r Recorder[S]) append(
 	if err != nil {
 		return err
 	}
-	portrait := r.Portrait(state)
+	portrait, err := r.Portrait(state)
+	if err != nil {
+		return fmt.Errorf("tirar o retrato (%s %d): %w", r.What, id, err)
+	}
 	if recordedAt, err = Append(ctx, q, timeline, onEmpty, portrait); err != nil {
 		return err
 	}
-	return r.follow(state, id, recordedAt, []Fact{portrait})
+	return r.follow(state, id, recordedAt, portrait)
 }
 
-// follow aplica ao estado os fatos que o comando acabou de gravar, para o resto do comando decidir sobre ele.
-func (r Recorder[S]) follow(state S, id int64, recordedAt string, facts []Fact) error {
-	for _, fact := range facts {
-		if err := r.Apply(state, fact, recordedAt); err != nil {
-			return fmt.Errorf("seguir o fato %s (%s %d): %w", fact.FactKind(), r.What, id, err)
-		}
-		state.seen().position++
+// follow aplica ao estado o fato que o comando acabou de gravar, para o resto do comando decidir sobre ele.
+func (r Recorder[S]) follow(state S, id int64, recordedAt string, fact Fact) error {
+	if err := r.Apply(state, fact, recordedAt); err != nil {
+		return fmt.Errorf("seguir o fato %s (%s %d): %w", fact.FactKind(), r.What, id, err)
 	}
+	state.seen().position++
 	return nil
 }

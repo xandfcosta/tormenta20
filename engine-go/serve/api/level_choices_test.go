@@ -13,7 +13,7 @@ func levelRows(t *testing.T, f sceneFixture, id int64) []sheet.LevelChoiceDTO {
 	if err != nil {
 		t.Fatalf("ler as escolhas: %v", err)
 	}
-	return sheet.LevelChoicesFrom(rows)
+	return levelChoicesFrom(rows)
 }
 
 func rowWith(rows []sheet.LevelChoiceDTO, kind, ref string) (sheet.LevelChoiceDTO, bool) {

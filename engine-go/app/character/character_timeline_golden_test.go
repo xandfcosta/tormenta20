@@ -52,24 +52,23 @@ func readCharacterGoldenTimeline(t *testing.T) []characterGoldenStep {
 	return steps
 }
 
-// characterTables é a ficha refeita como tabelas de linhas, em ordem de chave: a forma que o ouro guarda.
-func characterTables(s sheet.CharacterState) map[string][]json.RawMessage {
-	return tablesOf(s.RowState)
+// characterTables é a ficha como tabelas de linhas, em ordem de chave: a forma que o ouro guarda.
+func characterTables(t *testing.T, state *sheet.CharacterState) string {
+	t.Helper()
+	rows, err := sheetToRows(state)
+	if err != nil {
+		t.Fatalf("pôr a ficha em linhas: %v", err)
+	}
+	return tablesOf(rows)
 }
 
-func tablesOf(s db.RowState) map[string][]json.RawMessage {
+func tablesOf(rows []db.Row) string {
 	out := map[string][]json.RawMessage{}
-	for table, rows := range s.Rows {
-		keys := make([]string, 0, len(rows))
-		for key := range rows {
-			keys = append(keys, key)
-		}
-		slices.Sort(keys)
-		for _, key := range keys {
-			out[table] = append(out[table], json.RawMessage(rows[key]))
-		}
+	for _, row := range rows {
+		out[row.Table] = append(out[row.Table], row.Row)
 	}
-	return out
+	text, _ := json.Marshal(out)
+	return string(text)
 }
 
 func compactCharacterJSON(t *testing.T, raw []byte) string {
@@ -83,25 +82,25 @@ func compactCharacterJSON(t *testing.T, raw []byte) string {
 
 func TestTheGoldenTimelineStillReplaysToTheSameSheets(t *testing.T) {
 	steps := readCharacterGoldenTimeline(t)
-	if len(steps) == 0 || steps[0].Kind != (sheet.CharacterGenesis{}).FactKind() {
+	if len(steps) == 0 || steps[0].Kind != (CharacterGenesis{}).FactKind() {
 		t.Fatalf("%s começa na gênese, e tem %d passos", characterGoldenTimeline, len(steps))
 	}
-	state := sheet.CharacterState{}
+	rebuilt := NewRebuiltSheet()
 	for i, step := range steps {
-		fact, err := sheet.DecodeCharacterFact(step.Kind, step.Payload)
+		fact, err := DecodeSheetFact(step.Kind, step.Payload)
 		if err != nil {
 			t.Fatalf("passo %d: %v", i+1, err)
 		}
-		if err := sheet.ApplyCharacterFact(&state, fact, step.RecordedAt); err != nil {
+		if err := ApplySheetFact(rebuilt, fact, step.RecordedAt); err != nil {
 			t.Fatalf("passo %d (%s): o fato gravado deixou de se aplicar: %v", i+1, step.Kind, err)
 		}
-		got, _ := json.Marshal(characterTables(state))
+		got := characterTables(t, rebuilt.CharacterState)
 		if step.After == nil {
 			t.Errorf("o passo %d (%s) não tem `after`. A ficha que o código de hoje dá é esta — confira-a "+
 				"antes de colá-la no arquivo:\n%s", i+1, step.Kind, got)
 			continue
 		}
-		if compactCharacterJSON(t, got) != compactCharacterJSON(t, step.After) {
+		if got != compactCharacterJSON(t, step.After) {
 			t.Errorf("o fato %s do passo %d agora refaz OUTRA ficha, e isso reescreveria o passado de todo "+
 				"personagem gravado. Se a aplicação mudou, volte o comportamento e dê ao novo um kind novo. Se uma "+
 				"coluna da ficha foi renomeada, a migração reescreve as tabelas e os facts (backup de produção "+
@@ -116,7 +115,7 @@ func TestEveryCharacterFactKindIsInTheGoldenTimeline(t *testing.T) {
 	for _, step := range readCharacterGoldenTimeline(t) {
 		present[step.Kind] = true
 	}
-	for _, kind := range sheet.CharacterFactKinds() {
+	for _, kind := range slices.Concat(WholeSheetFactKinds, sheet.CharacterFactKinds()) {
 		if !present[kind] {
 			t.Errorf("o kind %s não tem passo em %s: acrescente ao FIM um passo {\"kind\", \"recordedAt\", \"payload\"} sem "+
 				"`after`, e o TestTheGoldenTimelineStillReplaysToTheSameSheets diz a ficha a conferir",
@@ -126,7 +125,7 @@ func TestEveryCharacterFactKindIsInTheGoldenTimeline(t *testing.T) {
 }
 
 // O MESMO OURO, GRAVADO NAS TABELAS: cada fato passa pela projeção num banco de verdade, e as linhas que ficam são as
-// que o ouro guarda. A ficha refeita em memória e as tabelas têm de dizer o mesmo depois de CADA fato, e não só no
+// que o ouro guarda, e a leitura da tela (`sheetFromTables`) as traz inteiras. A ficha refeita em memória e as tabelas têm de dizer o mesmo depois de CADA fato, e não só no
 // fim: o erro que um fato seguinte desfaz também desenhou uma tela.
 func TestTheGoldenTimelineProjectsToTheSameTables(t *testing.T) {
 	pools, err := db.OpenPools(testdb.Fresh(t))
@@ -141,36 +140,51 @@ func TestTheGoldenTimelineProjectsToTheSameTables(t *testing.T) {
 		t.Fatalf("criar a conta dona das fichas: %v", err)
 	}
 	gestureTx := journal.NewGestureTx(pools)
-	state := sheet.CharacterState{}
+	rebuilt := NewRebuiltSheet()
 	for i, step := range readCharacterGoldenTimeline(t) {
-		fact, err := sheet.DecodeCharacterFact(step.Kind, step.Payload)
+		fact, err := DecodeSheetFact(step.Kind, step.Payload)
 		if err != nil {
 			t.Fatalf("passo %d: %v", i+1, err)
 		}
-		if err := sheet.ApplyCharacterFact(&state, fact, step.RecordedAt); err != nil {
+		before := &RebuiltSheet{CharacterState: rebuilt.CharacterState}
+		rebuilt = &RebuiltSheet{CharacterState: new(*before.CharacterState)}
+		if err := ApplySheetFact(rebuilt, fact, step.RecordedAt); err != nil {
 			t.Fatalf("passo %d (%s): %v", i+1, step.Kind, err)
 		}
+		id := rebuilt.ID
 		var stored []db.Row
+		var read *sheet.CharacterState
 		if err := gestureTx.Do(t.Context(), "gravar o passo", func(ctx context.Context) error {
 			conn, _ := journal.OpenTx(ctx)
-			if slices.Contains(sheet.WholeSheetFactKinds, step.Kind) {
-				if err := storeWholeSheet(ctx, conn, state.ID, step.Payload); err != nil {
+			if slices.Contains(WholeSheetFactKinds, step.Kind) {
+				if err := storeWholeSheet(ctx, conn, id, step.Payload); err != nil {
 					return err
 				}
-			} else if err := projectCharacterFact(ctx, conn, state.ID, fact.(journal.Fact), step.RecordedAt); err != nil {
+			} else if err := projectSheetFact(ctx, conn, id, before, fact.(journal.Fact), step.RecordedAt); err != nil {
 				return err
 			}
-			stored, err = db.SheetRows.Rows(ctx, conn, state.ID)
+			if stored, err = db.SheetRows.Rows(ctx, conn, id); err != nil {
+				return err
+			}
+			q := gestureTx.Queries(ctx)
+			row, err := q.GetCharacter(ctx, id)
+			if err != nil {
+				return err
+			}
+			read, err = sheetFromTables(ctx, q, row)
 			return err
 		}); err != nil {
 			t.Fatalf("passo %d (%s): %v", i+1, step.Kind, err)
 		}
-		inTables := db.RowState{}
-		if err := inTables.Start(stored); err != nil {
-			t.Fatal(err)
+		inTables, err := sheetFromRows(stored)
+		if err != nil {
+			t.Fatalf("passo %d (%s): %v", i+1, step.Kind, err)
 		}
-		got, _ := json.Marshal(tablesOf(inTables))
-		if compactCharacterJSON(t, got) != compactCharacterJSON(t, step.After) {
+		if got := characterTables(t, read); got != characterTables(t, inTables) {
+			t.Errorf("depois do passo %d (%s), a leitura da tela não traz o que está nas tabelas\ntabelas: %s\nleitura: %s",
+				i+1, step.Kind, characterTables(t, inTables), got)
+		}
+		if got := characterTables(t, inTables); got != compactCharacterJSON(t, step.After) {
 			t.Errorf("o passo %d (%s) deixa nas tabelas outra ficha\ngravado: %s\nhoje:    %s", i+1, step.Kind,
 				compactCharacterJSON(t, step.After), got)
 		}
@@ -204,4 +218,89 @@ func storeWholeSheet(ctx context.Context, conn sqlcgen.DBTX, characterID int64, 
 		}
 	}
 	return nil
+}
+
+// TODA COLUNA DA FICHA TEM UM CAMPO: a que o `sheetTables` não liga nunca seria gravada, e o que ela guarda sumiria do
+// retrato sem ninguém saber. O ouro passa por todas as tabelas, e a ficha dele diz que colunas elas ligam.
+func TestEverySheetColumnHasAField(t *testing.T) {
+	pools, err := db.OpenPools(testdb.Fresh(t))
+	if err != nil {
+		t.Fatalf("abrir o banco: %v", err)
+	}
+	t.Cleanup(func() { _ = pools.Close() })
+	bound := map[string]bool{}
+	rebuilt := NewRebuiltSheet()
+	for i, step := range readCharacterGoldenTimeline(t) {
+		fact, err := DecodeSheetFact(step.Kind, step.Payload)
+		if err != nil {
+			t.Fatalf("passo %d: %v", i+1, err)
+		}
+		if err := ApplySheetFact(rebuilt, fact, step.RecordedAt); err != nil {
+			t.Fatalf("passo %d (%s): %v", i+1, step.Kind, err)
+		}
+		for _, table := range sheetTables {
+			for row := range table.rows(rebuilt.CharacterState) {
+				for column := range row {
+					bound[table.name+"."+column] = true
+				}
+			}
+		}
+	}
+	rows, err := pools.Reads.QueryContext(t.Context(),
+		"SELECT m.name, c.name FROM sqlite_master m JOIN pragma_table_info(m.name) c WHERE m.type = 'table'")
+	if err != nil {
+		t.Fatalf("ler o esquema: %v", err)
+	}
+	defer rows.Close()
+	measured := 0
+	for rows.Next() {
+		var table, column string
+		if err := rows.Scan(&table, &column); err != nil {
+			t.Fatal(err)
+		}
+		if !db.SheetRows.Owns(table) {
+			continue
+		}
+		measured++
+		if !bound[table+"."+column] {
+			t.Errorf("a coluna %s.%s não tem campo na ficha: ligue-a em `sheetTables` (sheet_tables.go), leia-a em "+
+				"`sheetFromTables` e, se a tabela é nova, ponha uma linha dela no ouro", table, column)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	if measured == 0 {
+		t.Fatal("o esquema não tem tabela da ficha, e o guarda não mediu nada")
+	}
+}
+
+// A LINHA QUE A FICHA NÃO CONHECE RECUSA, e a do filho pode vir antes da do pai: o retrato as guarda em ordem de tabela.
+func TestTheStoredRowsRefuseWhatTheSheetDoesNotKnow(t *testing.T) {
+	row := func(table, columns string) db.Row {
+		return db.Row{Table: table, Key: json.RawMessage(`{}`), Row: json.RawMessage(columns)}
+	}
+	hero := row("characters", `{"id":7}`)
+	sword := row("character_items", `{"id":5,"characterId":7}`)
+	choice := row("character_level_choices", `{"characterId":7,"estimated":1,"id":2,"kind":"power","level":null,"ref":"Guerreiro"}`)
+	state, err := sheetFromRows([]db.Row{row("character_item_choices", `{"itemId":5,"choice":"fogo"}`), sword, choice, hero})
+	if err != nil {
+		t.Fatalf("ler a ficha com o filho antes do pai: %v", err)
+	}
+	if len(state.Items) != 1 || state.Items[0].Choice == nil || *state.Items[0].Choice != "fogo" {
+		t.Errorf("a escolha do item ficou fora dele: %+v", state.Items)
+	}
+	if want := (sheet.LevelChoiceDTO{ID: 2, Kind: "power", Ref: "Guerreiro", Estimated: true}); state.LevelChoices[0] != want {
+		t.Errorf("a escolha de nível sem nível se leu %+v; want %+v", state.LevelChoices[0], want)
+	}
+	for what, rows := range map[string][]db.Row{
+		"a coluna desconhecida": {hero, row("character_items", `{"id":5,"cor":"azul"}`)},
+		"a tabela desconhecida": {hero, row("character_pets", `{"id":1}`)},
+		"o filho sem pai":       {hero, row("character_item_choices", `{"itemId":9,"choice":"fogo"}`)},
+		"a ficha sem a linha":   {sword},
+	} {
+		if _, err := sheetFromRows(rows); err == nil {
+			t.Errorf("%s passou, e o que ela guarda sumiria da ficha", what)
+		}
+	}
 }

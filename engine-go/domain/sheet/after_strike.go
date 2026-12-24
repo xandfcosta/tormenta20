@@ -86,10 +86,7 @@ func (d *Decision) RaiseCumulatives(atProposal []string, triggers ...string) err
 // raiseOne sobe UM poder, e não decide nada quando já está no teto: reescrito com o mesmo valor, o efeito viraria um
 // fato a cada golpe de um bárbaro que já parou de crescer.
 func (d *Decision) raiseOne(spec book.Activation, level int) error {
-	amount, gained, err := d.cumulativeNow(spec.ID)
-	if err != nil {
-		return err
-	}
+	amount, gained := d.cumulativeNow(spec.ID)
 	// O TETO É DO QUE SE GANHOU NA CENA, não do que está na poça agora: "você pode ganhar um máximo de PM temporários
 	// por cena igual ao seu nível" (p45), e o bardo que ganhou 4 e gastou 4 não recomeça do zero. Para ataque e dano
 	// as duas contagens andam iguais, porque nada as gasta.
@@ -118,26 +115,22 @@ func (d *Decision) raiseOne(spec book.Activation, level int) error {
 
 // cumulativeNow é o que o efeito em curso guarda: quanto ele VALE agora e quanto já foi GANHO na cena, os dois zerados
 // quando não há linha. Os valores saem do PRIMEIRO modificador porque todos os alvos do mesmo poder sobem juntos.
-func (d *Decision) cumulativeNow(catalogID string) (amount, gained int, err error) {
-	mods, err := d.sceneModifiersOf(catalogID)
-	if err != nil || len(mods) == 0 {
-		return 0, 0, err
+func (d *Decision) cumulativeNow(catalogID string) (amount, gained int) {
+	mods := d.sceneModifiersOf(catalogID)
+	if len(mods) == 0 {
+		return 0, 0
 	}
-	return mods[0].Amount, mods[0].Gained, nil
+	return mods[0].Amount, mods[0].Gained
 }
 
 // sceneModifiersOf são os modificadores do efeito de cena deste verbete, vazios quando a ficha não o tem.
-func (d *Decision) sceneModifiersOf(catalogID string) ([]StoredModifier, error) {
-	effects, err := d.sheet.ActiveEffects()
-	if err != nil {
-		return nil, fmt.Errorf("ler os efeitos da ficha %d: %w", d.sheet.ID, err)
-	}
-	for _, e := range effects {
-		if e.Catalogid == catalogID && e.Scope == "scene" {
-			return StoredModifiersOf(e.Modifiers), nil
+func (d *Decision) sceneModifiersOf(catalogID string) []StoredModifier {
+	for _, e := range d.sheet.Effects {
+		if e.CatalogID == catalogID && e.Scope == "scene" {
+			return StoredModifiersOf(e.Modifiers)
 		}
 	}
-	return nil, nil
+	return nil
 }
 
 // RecoverMana devolve ao poço o PM que os gatilhos da mesa dão a esta ficha: o Panache (p48) recupera 1 PM no acerto
@@ -174,10 +167,7 @@ func (d *Decision) RecoverMana(triggers ...string) error {
 //
 //	err := thief.ReceiveStolenMana(4)
 func (d *Decision) ReceiveStolenMana(dice int) error {
-	mods, err := d.sceneModifiersOf(ManaTheftPowerID)
-	if err != nil {
-		return err
-	}
+	mods := d.sceneModifiersOf(ManaTheftPowerID)
 	already := TempPoolAmount(TempMpTarget, mods)
 	return d.ReceiveTempPool("power", ManaTheftPowerID,
 		book.PowerGrant{Kind: book.GrantTempMP, Scope: "scene"}, already+dice)
