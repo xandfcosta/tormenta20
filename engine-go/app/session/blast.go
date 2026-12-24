@@ -33,7 +33,7 @@ func (st *Store) FireBlast(ctx context.Context, sessionID int64, blast live.Blas
 					return nil, err
 				}
 				if onTurn := d.draft.EntryOnTurn(); onTurn != nil && onTurn.ID == blast.AttackerEntryID {
-					if err := d.take(turnSpending(d.draft, engine.ActionStandard)); err != nil {
+					if err := d.take(TurnSpending(d.draft, engine.ActionStandard)); err != nil {
 						return nil, fmt.Errorf("a %s é em vez do ataque, e a ação padrão dele já não cabe nesta vez: %w", strings.ToLower(blast.Name), err)
 					}
 				}

@@ -100,7 +100,7 @@ func JoinQueue(st *SessionRuntimeState, input InitiativeEntry, newID func() stri
 	if len(st.Initiative) >= InitiativeMaxEntries {
 		return nil, fmt.Errorf("a fila está cheia: ela leva até %d combatentes", InitiativeMaxEntries)
 	}
-	input.Label = numberedLabel(st, input.Label)
+	input.Label = NumberedLabel(st, input.Label)
 	input.ID = newID()
 	return []SessionFact{EntryJoined{Entry: input}}, nil
 }

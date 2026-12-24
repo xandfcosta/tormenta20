@@ -156,6 +156,7 @@ var factCoverage = map[string]map[string][]string{
 	"target-aimed":         {"sessions": nil},
 	"extra-movement-given": {"sessions": nil},
 	"board-genesis":        {"open_boards": nil},
+	"board-portrait":       {},
 	"board-result":         {"open_boards": nil},
 	"board-closed":         {"open_boards": nil},
 	// A ficha: a gênese e o retrato não gravam nada, e todo fato carimba a versão da ficha (`characters.updatedAt`).

@@ -172,7 +172,9 @@ func TestTheBoardTellsItsListenersOnEveryChange(t *testing.T) {
 	warned("pôr uma peça (pelo apply)", events.BoardChanged{})
 
 	drain()
-	bs.Close(ctx, session, defaultTab)
+	if err := closesTheTab(ctx, bs, session, defaultTab); err != nil {
+		t.Fatalf("fechar o tabuleiro: %v", err)
+	}
 	warned("fechar o tabuleiro", events.BoardClosed{})
 }
 
@@ -402,7 +404,7 @@ func TestTheCurtainHidesTheSceneAndDoesNotLookLikeAnEmptyBoard(t *testing.T) {
 // A PEÇA AVULSA NASCE ONDE O MESTRE CLICOU.
 //
 // O GLOSSARY promete que "uma peça pode existir sem linha na fila (a porta, o
-// baú)"; o `poeNoMapa` itera a INICIATIVA e só faz nascer peça de combatente.
+// baú)"; o `putsOnTheMap` itera a INICIATIVA e só faz nascer peça de combatente.
 //
 // A asserção é sobre a CASA e não só sobre a existência: uma peça que nasce no
 // lugar errado é pior que nenhuma, porque o mestre põe a porta e ela aparece do
@@ -431,7 +433,7 @@ func TestALoosePieceIsBornOnTheSquareTheGmClicked(t *testing.T) {
 	if token.Kind != "object" {
 		t.Errorf("a aparência ficou %q", token.Kind)
 	}
-	// E ela NÃO tem linha na fila: é isso que a distingue do `poeNoMapa`, e é a
+	// E ela NÃO tem linha na fila: é isso que a distingue do `putsOnTheMap`, e é a
 	// promessa do glossário.
 	if token.EntryID != nil {
 		t.Errorf("a peça avulsa nasceu ligada à fila: %v", *token.EntryID)

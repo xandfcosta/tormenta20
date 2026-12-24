@@ -61,8 +61,8 @@ quatro personagens na fila, tropeça no quinto, e os quatro ficam.
   da gravação sem evento; a linha de base dele é dívida deste ADR.
 - O evento continua só acordando: o fluxo relê o banco. Ele não carrega o
   estado, e não é o fato (ver [0004](0004-o-estado-do-jogo-se-projeta-dos-fatos.md)).
-- Onde o código ainda não segue: a campanha, as contas, a remedição das peças
-  e os comandos da mesa que ainda passam pelo `landsInOneCommit`, melhor-esforço. O que
+- Onde o código ainda não segue: os comandos da mesa que ainda passam pelo
+  `landsInOneCommit`, melhor-esforço. O que
   ainda grava fora de comando pede a saída declarada do `journal.GestureTx`, e
   a linha de base do `TestNoWriteOutsideACommandOutgrowsItsBaseline` só
   encolhe.

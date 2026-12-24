@@ -4,19 +4,15 @@ import (
 	"context"
 	"fmt"
 
+	"t20engine/app/session"
 	"t20engine/domain/board"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
+	"t20engine/infra/events"
 )
 
-// DUPLICAR E COLAR: a linha da fila e a peça do mapa, na mesma transação
-// (ALE-376).
-//
-// Os dois escrevem nos DOIS donos de dado, e na ordem INVERSA à do movimento: a
-// linha entra na fila primeiro e a peça nasce depois. Uma falha na segunda
-// deixava **uma linha órfã na fila, sem peça no mapa** — o mestre vê um
-// combatente que não está em lugar nenhum, e tirá-lo é um gesto que ele não
-// sabe que precisa fazer.
+// DUPLICAR E COLAR: a peça do mapa, a linha da fila e o bloco do elenco que ela pedir, tudo no mesmo commit. A cópia
+// recusada não deixa um combatente na fila sem peça no mapa, nem um bloco no elenco sem combatente.
 
 // CopyBond é o que a cópia leva junto, traduzido do modo que a cena guardou.
 type CopyBond int
@@ -29,134 +25,136 @@ const (
 	BondShared
 	// BondOwnLine é "sozinha": linha nova na fila, com os PV cheios.
 	BondOwnLine
+	// BondOwnBlock é o "chefe que ganha nome": linha nova E bloco de criatura próprio, para o mestre editar um sem
+	// mexer nos outros.
+	BondOwnBlock
 )
 
+// CloneBlock decide a cópia do bloco de criatura de `row` com o nome `name`, sem gravar, e devolve o id que ela vai
+// ter e a gravação. Quem a cumpre é a campanha (`campaign.Commands.CloneNPC`), dona do elenco.
+type CloneBlock func(ctx context.Context, row live.InitiativeEntry, name string) (id int64, record func(context.Context) error, err error)
+
 // CopyRequest é um duplicar ou um colar, já resolvido do que veio do pedido.
-//
-// O BLOCO DE CRIATURA já vem clonado quando o modo pedia — o `ClonedCreature`
-// carrega o id novo. Ele é clonado FORA desta transação de propósito, e a razão
-// é o impasse da ALE-371: o elenco (`campaign.Commands.CloneNPC`) escreve pelo caderno dele, que é outra
-// conexão do pool, e chamá-lo com a transação aberta bateria na própria trava.
-//
-// O preço está dito: se o gesto for recusado depois, o bloco clonado fica no
-// acervo da campanha sem ninguém apontando para ele. É um órfão que o mestre VÊ
-// e apaga, e não um combatente invisível na fila — que era o estrago de antes.
 type CopyRequest struct {
-	SessionID      int64
-	BoardID        string
-	Bond           CopyBond
-	ClonedCreature *int64
-	Template       board.BoardToken
+	SessionID int64
+	BoardID   string
+	Bond      CopyBond
+	Template  board.BoardToken
 	// Destination só existe no COLAR: o duplicar põe a cópia ao lado sozinho.
 	Destination *engine.Square
-	// OriginBoard é de onde a peça foi copiada, e pode não ser o tabuleiro em
-	// que ela vai pousar — é justamente quando o colar mais serve.
-	OriginBoard string
+	// CloneBlock só se usa no `BondOwnBlock`.
+	CloneBlock CloneBlock
 }
 
-// Copy duplica ou cola a peça, com a linha da fila que ela pedir.
+// copiedLine é a linha da fila que a cópia vai apontar, e o que nasce com ela: nada, na linha dividida.
+type copiedLine struct {
+	line        *live.InitiativeEntry
+	joins       []live.SessionFact
+	recordBlock func(context.Context) error
+}
+
+// Copy duplica ou cola a peça, com a linha da fila e o bloco que ela pedir.
 func (g Gestures) Copy(ctx context.Context, req CopyRequest) (*board.BoardState, error) {
-	var out *board.BoardState
-	err := g.gestureTx.Do(ctx, "copiar a peça e a linha da fila", func(inGesture context.Context) error {
-		bond, err := g.lineForCopy(inGesture, req)
-		if err != nil {
-			return err
-		}
-		if req.Destination != nil {
-			out, err = g.boards.PasteToken(inGesture, req.SessionID, req.BoardID,
-				req.Template, bond, req.Destination.X, req.Destination.Y)
-			return err
-		}
-		out, err = g.boards.DuplicateToken(inGesture, req.SessionID, req.BoardID, req.Template.ID, bond)
-		return err
-	})
+	var after *board.BoardState
+	_, err := g.sessions.DecideWith(ctx, req.SessionID, events.BoardChanged{SessionID: req.SessionID},
+		func(queue *live.SessionRuntimeState) ([]live.SessionFact, session.Beside, error) {
+			copied, err := g.lineForCopy(ctx, queue, req)
+			if err != nil {
+				return nil, nil, err
+			}
+			decided, err := g.boards.decideCopy(ctx, req, copied.line)
+			if err != nil {
+				return nil, nil, err
+			}
+			after = decided.after
+			return copied.joins, func(ctx context.Context) error {
+				if copied.recordBlock != nil {
+					if err := copied.recordBlock(ctx); err != nil {
+						return err
+					}
+				}
+				return g.boards.record(ctx, decided)
+			}, nil
+		})
 	if err != nil {
 		return nil, err
 	}
-	return out, nil
+	return after, nil
 }
 
-// lineForCopy devolve a linha que a cópia vai apontar — a mesma da original, uma
-// nova, ou nenhuma.
-func (g Gestures) lineForCopy(ctx context.Context, req CopyRequest) (*live.InitiativeEntry, error) {
+// decideCopy decide a peça nova: no quadrado pedido, ou ao lado da original.
+func (bs *Store) decideCopy(ctx context.Context, req CopyRequest, line *live.InitiativeEntry) (decidedBoard, error) {
+	if to := req.Destination; to != nil {
+		return bs.decide(ctx, req.SessionID, req.BoardID, "paste-token", func(b *board.BoardState) error {
+			return board.PasteToken(b, req.Template, line, to.X, to.Y, bs.newID)
+		})
+	}
+	return bs.decide(ctx, req.SessionID, req.BoardID, "duplicate-token", func(b *board.BoardState) error {
+		return board.DuplicateToken(b, req.Template.ID, line, bs.newID)
+	})
+}
+
+// lineForCopy decide a linha que a cópia vai apontar — a mesma da original, uma nova, ou nenhuma.
+func (g Gestures) lineForCopy(
+	ctx context.Context, queue *live.SessionRuntimeState, req CopyRequest,
+) (copiedLine, error) {
 	if req.Bond == BondNone {
-		return nil, nil
+		return copiedLine{}, nil
 	}
-	row, err := g.queueLineOf(ctx, req.SessionID, req.Template)
-	if err != nil {
-		return nil, err
-	}
+	row := queueLineOf(queue, req.Template)
 	if row == nil {
-		return nil, fmt.Errorf(
+		return copiedLine{}, fmt.Errorf(
 			"%s não é um combatente da fila, e sem PV não há o que dividir nem o que copiar",
 			req.Template.Label)
 	}
 	if req.Bond == BondShared {
-		return row, nil
+		return copiedLine{line: row}, nil
 	}
-	ownLine := *row
-	if req.ClonedCreature != nil {
-		ownLine.CreatureID = req.ClonedCreature
+	own := standingCopyOf(*row, g.boards.newID())
+	var recordBlock func(context.Context) error
+	if req.Bond == BondOwnBlock {
+		if row.CreatureID == nil {
+			return copiedLine{}, fmt.Errorf("%s não tem bloco de criatura: não há o que copiar", row.Label)
+		}
+		// O bloco leva o NOME que a linha vai ganhar na fila (`live.JoinQueue`): com o da original, o elenco ficaria com
+		// dois "Zumbi", e o olho da linha "Zumbi 2" abriria um bloco de outro nome.
+		blockID, record, err := req.CloneBlock(ctx, *row, live.NumberedLabel(queue, row.Label))
+		if err != nil {
+			return copiedLine{}, err
+		}
+		own.CreatureID, recordBlock = &blockID, record
 	}
-	return g.addsACopyOfTheLine(ctx, req.SessionID, ownLine)
+	joins, err := live.JoinQueue(queue, own, func() string { return own.ID })
+	if err != nil {
+		return copiedLine{}, err
+	}
+	return copiedLine{line: &own, joins: joins, recordBlock: recordBlock}, nil
 }
 
 // queueLineOf é a linha da fila por trás de uma peça, ou nulo.
-func (g Gestures) queueLineOf(
-	ctx context.Context, sessionID int64, token board.BoardToken,
-) (*live.InitiativeEntry, error) {
+func queueLineOf(queue *live.SessionRuntimeState, token board.BoardToken) *live.InitiativeEntry {
 	if token.EntryID == nil {
-		return nil, nil
+		return nil
 	}
-	state, err := g.sessions.State(ctx, sessionID)
-	if err != nil {
-		return nil, err
+	if i := live.FindEntryIndex(queue, *token.EntryID); i >= 0 {
+		return &queue.Initiative[i]
 	}
-	for i := range state.Initiative {
-		if state.Initiative[i].ID == *token.EntryID {
-			return &state.Initiative[i], nil
-		}
-	}
-	return nil, nil
+	return nil
 }
 
-// addsACopyOfTheLine põe na fila uma linha igual à do original, de pé.
+// standingCopyOf é uma linha igual à do original, de pé.
 //
-// O PV ATUAL vira o MÁXIMO da nova, e não o máximo da original: o segundo zumbi
+// O PV ATUAL vira o MÁXIMO da nova, e não o que a original tem agora: o segundo zumbi
 // chega inteiro, não com os 12 de 130 que o primeiro levou de porrada. As
 // CONDIÇÕES ficam para trás pela mesma razão — caído e sangrando são estado de
 // combate do primeiro, e o que entra agora entra de pé.
-//
-// A linha nova é achada por DIFERENÇA e nunca pelo último da lista: o `AddEntry`
-// ORDENA a fila por iniciativa depois de inserir, então a recém-chegada pode
-// pousar em qualquer posição. Pegar `Initiative[len-1]` daria a de menor
-// iniciativa da mesa, e daria certo por acaso sempre que o zumbi fosse lento.
-func (g Gestures) addsACopyOfTheLine(
-	ctx context.Context, sessionID int64, template live.InitiativeEntry,
-) (*live.InitiativeEntry, error) {
-	before := map[string]bool{}
-	state, err := g.sessions.State(ctx, sessionID)
-	if err != nil {
-		return nil, err
+func standingCopyOf(original live.InitiativeEntry, id string) live.InitiativeEntry {
+	standing := original
+	standing.ID = id
+	standing.Conditions = nil
+	if original.HpMax != nil {
+		current, full := *original.HpMax, *original.HpMax
+		standing.HpCurrent, standing.HpMax = &current, &full
 	}
-	for i := range state.Initiative {
-		before[state.Initiative[i].ID] = true
-	}
-	nova := template
-	nova.ID = ""
-	nova.Conditions = nil
-	if template.HpMax != nil {
-		full := live.DerefOr(template.HpMax, 0)
-		nova.HpCurrent, nova.HpMax = &full, &full
-	}
-	after, err := g.sessions.AddInitiativeEntry(ctx, sessionID, nova)
-	if err != nil {
-		return nil, err
-	}
-	for i := range after.Initiative {
-		if !before[after.Initiative[i].ID] {
-			return &after.Initiative[i], nil
-		}
-	}
-	return nil, fmt.Errorf("a linha de %s não entrou na fila", template.Label)
+	return standing
 }

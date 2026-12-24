@@ -456,12 +456,24 @@ SELECT boardId, state, openSeq FROM open_boards WHERE sessionId = ? ORDER BY ope
 -- cada tabuleiro inteiro, e o tabuleiro se le do banco a cada pergunta.
 SELECT boardId FROM open_boards WHERE sessionId = ? ORDER BY openSeq;
 
--- O upsert NAO toca `openSeq`: gravar o tabuleiro e dizer que ele mudou, nunca
--- que ele nasceu de novo. Sem o `excluded` de fora, a ordem das abas mudaria a
--- cada peca que anda.
+-- Gravar NAO toca `openSeq`: e dizer que o tabuleiro mudou, nunca que ele nasceu de novo. Com ele aqui, a
+-- ordem das abas mudaria a cada peca que anda. A aba nasce pelo `OpenBoardAtTheEnd`.
 -- name: SaveOpenBoard :exec
-INSERT INTO open_boards (sessionId, boardId, state, openSeq, updatedAt) VALUES (?, ?, ?, ?, ?)
-ON CONFLICT(sessionId, boardId) DO UPDATE SET state = excluded.state, updatedAt = excluded.updatedAt;
+UPDATE open_boards SET state = ?, updatedAt = ? WHERE sessionId = ? AND boardId = ?;
+
+-- name: OpenBoardAtTheEnd :one
+-- A aba nova, no fim da ordem. O numero dela e o teto se decidem na propria gravacao: duas abas abertas ao
+-- mesmo tempo nao dividem o numero nem passam do teto. Nenhuma linha de volta e o teto alcancado.
+INSERT INTO open_boards (sessionId, boardId, state, openSeq, updatedAt)
+SELECT sqlc.arg(sessionId), sqlc.arg(boardId), sqlc.arg(state),
+  (SELECT COALESCE(MAX(b.openSeq), 0) + 1 FROM open_boards b WHERE b.sessionId = sqlc.arg(sessionId)),
+  sqlc.arg(updatedAt)
+WHERE (SELECT COUNT(*) FROM open_boards c WHERE c.sessionId = sqlc.arg(sessionId)) < sqlc.arg(ceiling)
+RETURNING openSeq;
+
+-- name: ListAllOpenBoards :many
+-- As abas abertas de todas as sessoes, para a subida conferir a linha do tempo de cada uma.
+SELECT sessionId, boardId, state, openSeq FROM open_boards ORDER BY sessionId, openSeq;
 
 -- name: DeleteOpenBoard :exec
 DELETE FROM open_boards WHERE sessionId = ? AND boardId = ?;

@@ -116,5 +116,7 @@ func TestEveryMutationStartsFromTheStoredTable(t *testing.T) {
 
 // restartsIn recomeça o combate sem mapa ao lado.
 func restartsIn(ctx context.Context, store *Store, sessionID int64) (*live.SessionRuntimeState, error) {
-	return store.RestartCombat(ctx, sessionID, func(context.Context, *live.SessionRuntimeState) error { return nil })
+	return store.RestartCombat(ctx, sessionID, func(*live.SessionRuntimeState) (Beside, error) {
+		return func(context.Context) error { return nil }, nil
+	})
 }

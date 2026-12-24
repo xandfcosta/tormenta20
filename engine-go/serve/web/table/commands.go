@@ -58,7 +58,7 @@ func (s Scene) TableCommandRoutes(r chi.Router) {
 		r.Post("/vitais/{pool}/curar/{step}", s.gmCommand(moveVitals(+1)))
 		r.Post("/vitais/{pool}/oculto", s.gmCommand(toggleEye))
 		r.Post("/editar", s.gmCommand(editaOCombatente))
-		r.Post("/remover", s.gmCommand(inOneCommit(tiraDaFila)))
+		r.Post("/remover", s.gmCommand(tiraDaFila))
 		s.queueMarkRoutes(r)
 	})
 }
@@ -520,7 +520,7 @@ func inOneCommit(mutate stateMutation) stateMutation {
 	}
 }
 
-// landsInOneCommit faz o comando da Mesa num gesto só: tudo o que ele grava na sessão, no tabuleiro e na ficha
+// landsInOneCommit faz o comando da Mesa num gesto só: tudo o que ele grava na sessão, na ficha e no elenco
 // sai num commit, e o aviso a quem relê sai depois dele. O erro do comando NÃO desfaz o que pousou: cada caso de uso
 // de dentro é tudo-ou-nada pelo ponto de retorno dele. É a dívida dos comandos que ainda chamam mais de um, ou que
 // ainda decidem dentro da transação; o gesto do grupo já não passa por aqui (ADR 0002).

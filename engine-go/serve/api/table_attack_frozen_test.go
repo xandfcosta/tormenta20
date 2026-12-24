@@ -163,7 +163,7 @@ func TestPuttingTheWeaponAwayDoesNotChangeTheProposal(t *testing.T) {
 func TestTheTargetLeavingTheQueueStopsOnlyTheCheck(t *testing.T) {
 	f, goblin := doseAttackOnTurn(t)
 	attacks(t, f, goblin, "")
-	if _, err := f.s.sessions.RemoveInitiativeEntry(context.Background(), f.sessionID, goblin); err != nil {
+	if _, err := leavesTheQueue(t.Context(), f.s.sessions, f.sessionID, goblin); err != nil {
 		t.Fatalf("tirar o alvo da fila: %v", err)
 	}
 	gmRules(t, f, "acertou")

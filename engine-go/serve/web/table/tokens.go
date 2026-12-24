@@ -80,36 +80,13 @@ func MapOutsideSheets(candidates []candidatoAoMapa) []string {
 	return ids
 }
 
-// poeNoMapa faz nascer as peças escolhidas.
-//
-// Duas mutações e não uma: o `Populate` cria as peças e o `SetSpeeds` grava o
-// ORÇAMENTO de movimento delas. Sem o segundo a peça nasce no mapa sem
-// deslocamento, o alcance não acende e o jogador vê uma peça que não anda — um
-// meio-recurso que ninguém reporta porque parece regra.
-func poeNoMapa(st Scene, c commandCtx) (*board.BoardState, error) {
+// putsOnTheMap faz nascer as peças escolhidas, já com o deslocamento da ficha (`Gestures.Populate`).
+func putsOnTheMap(st Scene, c commandCtx) (*board.BoardState, error) {
 	chosen, err := escolhidosDosSinais(c.R)
 	if err != nil {
 		return nil, err
 	}
-	state, err := st.deps.Sessions().State(c.R.Context(), c.SessionID)
-	if err != nil {
-		return nil, err
-	}
-	board, err := st.deps.Boards().Populate(
-		c.R.Context(), c.SessionID, c.BoardID, state, chosen,
-	)
-	if err != nil {
-		return board, err
-	}
-	if speeds := st.speedsForBoard(c.R.Context(), board); len(speeds) > 0 {
-		// O erro do deslocamento NÃO derruba o comando: as peças já nasceram e a
-		// mesa precisa vê-las. Devolver erro aqui deixaria o mestre achando que
-		// nada aconteceu sobre um mapa que mudou.
-		if withSpeed, err := st.deps.Boards().SetSpeeds(c.R.Context(), c.SessionID, c.BoardID, speeds); err == nil {
-			board = withSpeed
-		}
-	}
-	return board, nil
+	return st.gestures.Populate(c.R.Context(), c.SessionID, c.BoardID, chosen, st.movementOf)
 }
 
 // escolhidosDosSinais lê a escolha do diálogo.
@@ -208,7 +185,7 @@ func sheetsShortcut(v BoardView) string {
 
 // A PEÇA AVULSA — a porta, o baú, o barril.
 //
-// É o outro caminho de criar peça: o `poeNoMapa` ITERA A INICIATIVA, então por
+// É o outro caminho de criar peça: o `putsOnTheMap` ITERA A INICIATIVA, então por
 // ele só nasce peça para quem já é combatente, e o GLOSSARY promete na linha de
 // `peça` que "uma peça pode existir sem linha na fila".
 //
@@ -324,33 +301,6 @@ func loosePieceSignals(r *http.Request) (loosePieceDraft, engine.Square, error) 
 // personagem pelo `Populate`, e deixar o mestre desenhar uma "ficha" solta
 // criaria uma peça que PARECE de jogador e não tem ninguém atrás dela.
 var aparenciasDaPeca = map[string]bool{"object": true, "npc": true}
-
-// speedsForBoard mede o deslocamento das peças de personagem que ainda não têm
-// um. SÓ AS QUE FALTAM: recomputar a ficha de todo mundo a cada "trazer o grupo"
-// seria pagar caro por um número que já está certo — quando a ficha muda no meio
-// da cena (o interruptor, a condição), quem mede a peça de novo é o aviso de que
-// ela mudou (`RemeasureCharacter`).
-//
-// Ela é da CENA e não de um caso de uso (ALE-344): não autoriza nada, não grava
-// nada e não decide nada — é a conta que o desenho da prévia de movimento pede,
-// montada com o `Queries` e o `Catalogs` que a cena já recebe, como a Defesa do
-// Grupo. A REGRA é do motor: desde a ALE-390 ele já conta em QUADRADOS, e esta
-// cena só repassa.
-func (s Scene) speedsForBoard(ctx context.Context, boardState *board.BoardState) map[string]board.TokenMovement {
-	moves := map[string]board.TokenMovement{}
-	if boardState == nil {
-		return moves
-	}
-	for _, token := range boardState.Tokens {
-		if token.CharacterID == nil || token.SpeedSquares > 0 {
-			continue
-		}
-		if movement := s.movementOf(ctx, *token.CharacterID); movement.Squares > 0 {
-			moves[token.ID] = movement
-		}
-	}
-	return moves
-}
 
 // movementOf lê da ficha o movimento da peça (`boards.MovementOf`).
 //

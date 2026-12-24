@@ -140,12 +140,12 @@ func takesTheEnchantBoostOfTheRound(d *draftDecisions, attack live.PendingAttack
 func chargeStrike(d *draftDecisions, attack live.PendingAttack) error {
 	// A MANOBRA DA MÃO de uma magia é comandada com a ação de movimento (p198).
 	if attack.Hand {
-		return d.take(turnSpending(d.draft, engine.ActionMovement))
+		return d.take(TurnSpending(d.draft, engine.ActionMovement))
 	}
 	if !attack.FullAction {
-		return d.take(turnSpending(d.draft, engine.StrikeAction(attack.Charge)))
+		return d.take(TurnSpending(d.draft, engine.StrikeAction(attack.Charge)))
 	}
-	if err := d.take(turnSpending(d.draft, engine.ActionFull)); err != nil {
+	if err := d.take(TurnSpending(d.draft, engine.ActionFull)); err != nil {
 		return fmt.Errorf("o Disparo Rápido gasta a ação completa, e ela já não cabe nesta vez: desligue-o para atirar com a ação padrão: %w", err)
 	}
 	return nil

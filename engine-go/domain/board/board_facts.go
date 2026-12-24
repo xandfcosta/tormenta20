@@ -22,8 +22,8 @@ func ApplyBoardFact(b *BoardState, fact BoardFact) error {
 	return fact.applyTo(b)
 }
 
-// BoardGenesis é o tabuleiro como ele estava quando a linha do tempo começou: ao abrir a aba, ou no primeiro
-// gesto de uma aba aberta antes do diário. Leva a POSIÇÃO DA ABA, que mora numa coluna e não no JSON do
+// BoardGenesis é o tabuleiro como ele estava quando a linha do tempo começou: ao abrir a aba, ou na subida do
+// servidor, para a aba aberta antes do diário. Leva a POSIÇÃO DA ABA, que mora numa coluna e não no JSON do
 // tabuleiro (ver `BoardState.Seq`).
 type BoardGenesis struct {
 	Board BoardState `json:"board"`
@@ -72,6 +72,23 @@ func DiffBoard(gesture string, before, after *BoardState) (BoardResult, bool, er
 	return BoardResult{Gesture: gesture, Parts: changed}, true, nil
 }
 
+// BoardPortrait é o tabuleiro inteiro no meio da linha do tempo: refazer parte do último retrato em vez da gênese.
+// `Closed` é a aba que já tinha fechado quando ele foi tirado — sem isso, o retrato a reabriria.
+type BoardPortrait struct {
+	Board  BoardState `json:"board"`
+	Seq    int64      `json:"seq"`
+	Closed bool       `json:"closed,omitempty"`
+}
+
+func (BoardPortrait) FactKind() string { return "board-portrait" }
+
+func (p BoardPortrait) applyTo(b *BoardState) error {
+	return BoardGenesis{Board: p.Board, Seq: p.Seq}.applyTo(b)
+}
+
+// WholeBoardFactKinds são os fatos que trazem a aba inteira: refazer começa no último deles.
+var WholeBoardFactKinds = []string{BoardGenesis{}.FactKind(), BoardPortrait{}.FactKind()}
+
 // BoardClosed é a aba que fechou. Ela encerra a linha do tempo: o tabuleiro fica como estava, e nada vem depois.
 type BoardClosed struct{}
 
@@ -97,9 +114,10 @@ func (b *BoardState) FillEmptyTokens() {
 
 // boardFactDecoders lê cada `kind` gravado de volta no tipo dele.
 var boardFactDecoders = map[string]func(payload []byte) (BoardFact, error){
-	BoardGenesis{}.FactKind(): decodeBoardFact[BoardGenesis],
-	BoardResult{}.FactKind():  decodeBoardFact[BoardResult],
-	BoardClosed{}.FactKind():  decodeBoardFact[BoardClosed],
+	BoardGenesis{}.FactKind():  decodeBoardFact[BoardGenesis],
+	BoardPortrait{}.FactKind(): decodeBoardFact[BoardPortrait],
+	BoardResult{}.FactKind():   decodeBoardFact[BoardResult],
+	BoardClosed{}.FactKind():   decodeBoardFact[BoardClosed],
 }
 
 func decodeBoardFact[F BoardFact](payload []byte) (BoardFact, error) {
@@ -137,6 +155,9 @@ func ReplayBoard(timeline []BoardFact) (b *BoardState, open bool, err error) {
 	}
 	b, open = &BoardState{}, true
 	for position, fact := range timeline {
+		if portrait, whole := fact.(BoardPortrait); whole && portrait.Closed && !open {
+			continue
+		}
 		if !open {
 			return nil, false, fmt.Errorf("o fato %d (%s) vem depois de a aba fechar", position+1, fact.FactKind())
 		}

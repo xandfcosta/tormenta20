@@ -3,8 +3,10 @@ package table
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -13,6 +15,7 @@ import (
 	datastar "github.com/starfederation/datastar-go/datastar"
 
 	"t20engine/app"
+	"t20engine/app/boards"
 	"t20engine/domain/board"
 	"t20engine/domain/engine"
 )
@@ -53,7 +56,7 @@ func (s Scene) SceneRoutes(r chi.Router) {
 	// pedido, não um modo dele.
 	r.Post(base+"/terreno/retangulo", s.gmBoardCommand(fillRect))
 	r.Post(base+"/terreno/limpar/retangulo", s.gmBoardCommand(clearRect))
-	r.Post(base+"/pecas", s.gmBoardCommand(poeNoMapa))
+	r.Post(base+"/pecas", s.gmBoardCommand(putsOnTheMap))
 	r.Post(base+"/pecas/nova", s.gmBoardCommand(newLoosePiece))
 }
 
@@ -331,16 +334,21 @@ func openBoard(st Scene, c commandCtx) (*board.BoardState, error) {
 	return b, nil
 }
 
-// endBoard arquiva e tira a cena da mesa, numa leitura do tabuleiro só (`EndScene`). A falha ao
-// arquivar não impede o encerrar, e o porquê está lá.
+// endBoard arquiva e tira a cena da mesa num commit só (`EndScene`): a que não coube no acervo continua na mesa.
 //
 // O FECHAR QUE FALHA RECUSA (ALE-375): o DELETE mora dentro do gesto, e uma aba que sumisse da tela
 // com a linha viva no banco voltaria no próximo boot.
 func endBoard(st Scene, c commandCtx) (*board.BoardState, error) {
-	archive := func(ctx context.Context, campaignID int64, scene *board.BoardState) error {
-		return st.campaignCommands.ArchivePlace(ctx, app.Caller{ID: c.User}, campaignID, scene)
+	archive := func(ctx context.Context, scene *board.BoardState) (func(context.Context) error, error) {
+		return st.campaignCommands.ArchivePlace(ctx, app.Caller{ID: c.User}, c.CampaignID, scene)
 	}
-	left, err := st.deps.Boards().EndScene(c.R.Context(), c.CampaignID, c.SessionID, c.BoardID, archive)
+	left, err := st.deps.Boards().EndScene(c.R.Context(), c.SessionID, c.BoardID, archive)
+	if errors.Is(err, boards.ErrSceneNotArchived) {
+		// A causa é do banco, e o mestre não tem o que fazer com ela: ele lê o que aconteceu, e o log guarda o porquê.
+		slog.Error("a cena não foi guardada ao encerrar",
+			"campaign_id", c.CampaignID, "session_id", c.SessionID, "board_id", c.BoardID, "err", err)
+		return nil, boards.ErrSceneNotArchived
+	}
 	if err != nil {
 		return nil, err
 	}

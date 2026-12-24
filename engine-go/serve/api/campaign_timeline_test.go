@@ -126,7 +126,11 @@ func TestEveryCampaignCommandRecordsTheFactThatRebuildsIt(t *testing.T) {
 	if err := cast.RewriteNPC(ctx, gm, f.campaignID, npc, "Goblin chefe", aBookBlock(t)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := cast.CloneNPC(ctx, gm, f.campaignID, npc, "Goblin sentinela"); err != nil {
+	_, recordClone, err := cast.CloneNPC(ctx, gm, f.campaignID, npc, "Goblin sentinela")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.s.gestureTx.Do(ctx, "copiar o npc", recordClone); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := cast.EraseNPC(ctx, gm, f.campaignID, npc); err != nil {
@@ -171,7 +175,7 @@ func TestThePlacesOfTheCampaignRecordTheFactThatRebuildsThem(t *testing.T) {
 		t.Fatal(err)
 	}
 	for range 2 {
-		if err := places.ArchivePlace(ctx, masterOf(t, s, campaignID), campaignID, boardRead(s.boards.Get(ctx, sessionID, defaultTab))); err != nil {
+		if err := archivesPlace(ctx, s, masterOf(t, s, campaignID), campaignID, boardRead(s.boards.Get(ctx, sessionID, defaultTab))); err != nil {
 			t.Fatal(err)
 		}
 	}

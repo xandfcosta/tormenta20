@@ -26,8 +26,8 @@ func TestTheStrikeReadsTheBoardWhereBothPiecesStand(t *testing.T) {
 	if bare.Defense == 0 {
 		t.Fatalf("o controle já estava errado: o ataque não trouxe a Defesa enfrentada")
 	}
-	if _, err := f.s.tableHost().Boards().PaintTerrain(context.Background(), f.sessionID, crypt.ID,
-		engine.Square{X: targetSquare, Y: 0}, board.TerrenoCobertura, true); err != nil {
+	if _, err := f.s.tableHost().Boards().PaintStroke(context.Background(), f.sessionID, crypt.ID,
+		[]engine.Square{{X: targetSquare, Y: 0}}, board.TerrenoCobertura, true); err != nil {
 		t.Fatalf("pintar a cobertura na cripta: %v", err)
 	}
 

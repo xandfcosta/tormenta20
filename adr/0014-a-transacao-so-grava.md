@@ -65,8 +65,9 @@ mede os comandos que já são caso de uso (`character.Commands`, ADR 0017).
   e o passo da devoção o mostra como "de outro deus" para sair.
 - A lista do item guarda o id da melhoria apagada até o jogador gravar o item
   de novo. A tela só oferece as que existem, então ela sai nessa gravação.
-- A ficha, a mesa e o tabuleiro ainda leem dentro da transação. Cada um adota
-  esta regra na fatia dele, e então entra no guarda.
+- Cada parte que ainda lê dentro da transação adota esta regra na fatia dela, e
+  então entra no guarda (`TestNoSessionGestureReadsInsideItsTransaction` e os
+  irmãos), que nomeia o que falta.
 
 ## Caminhos não tomados
 

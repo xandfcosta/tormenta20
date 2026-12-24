@@ -200,7 +200,7 @@ func TestStoreRefreshTakesBothPoolsFromTheSheet(t *testing.T) {
 func emptyTheQueue(t *testing.T, store *session.Store, sid int64) {
 	t.Helper()
 	for _, e := range stateOf(t, store, sid).Initiative {
-		if _, err := store.RemoveInitiativeEntry(context.Background(), sid, e.ID); err != nil {
+		if _, err := leavesTheQueue(t.Context(), store, sid, e.ID); err != nil {
 			t.Fatalf("limpar a fila: %v", err)
 		}
 	}

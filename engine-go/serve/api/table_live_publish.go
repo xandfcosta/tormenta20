@@ -30,7 +30,7 @@ const defaultTab = ""
 // economizar adiando. O que se pagava por esses milissegundos era uma mesa que
 // podia estar rodando de memória sem ninguém saber (ALE-375).
 //
-// Hoje quem grava é a MUTAÇÃO, dentro do gesto (`boards.Store.applyLocked`), e
+// Hoje quem grava é a MUTAÇÃO, dentro do gesto (`boards.Store.apply`), e
 // a publicação só publica.
 
 // publishBoardState transmite às duas salas por papel. Ela NÃO grava — ver o

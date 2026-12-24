@@ -27,10 +27,16 @@ import (
 // devolve o id da peça.
 func umObjetoNoMapa(t *testing.T, f sceneFixture, x, y int) string {
 	t.Helper()
+	return umObjetoDe(t, f, x, y, "madeira", 20)
+}
+
+// umObjetoDe é a mesma porta, do material e com o PV pedidos.
+func umObjetoDe(t *testing.T, f sceneFixture, x, y int, material string, hitPoints int) string {
+	t.Helper()
 	rec := f.requests(t, f.gm, http.MethodPost, f.tableUrl()+"/tabuleiro/pecas/nova",
 		`{"from":{"X":`+strconv.Itoa(x)+`,"Y":`+strconv.Itoa(y)+`},"new_token_name":"Porta da cripta",`+
 			`"new_token_size":"Grande","new_token_look":"object",`+
-			`"new_token_material":"madeira","new_token_hp":20}`)
+			`"new_token_material":"`+material+`","new_token_hp":`+strconv.Itoa(hitPoints)+`}`)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("pôr a porta deu %d", rec.Code)
 	}
@@ -130,13 +136,15 @@ func TestAttackingALooseObjectSpendsItsHitPointsAfterTheDamageReduction(t *testi
 func TestAnObjectAtZeroHitPointsIsDestroyedAndStaysOnTheMap(t *testing.T) {
 	f, _ := attackOnTurn(t)
 	f.seedOpenBoard(t, "stone")
-	porta := umObjetoNoMapa(t, f, 5, 0)
-
-	// O dano vem do GESTO DO MESTRE e não de rolagens até cair: um laço de
-	// ataques esperando o PV zerar seria um teste que depende do dado.
-	if _, err := f.s.tableHost().Boards().DamageObject(
-		context.Background(), f.sessionID, defaultTab, porta, 20); err != nil {
-		t.Fatalf("aplicar o dano: %v", err)
+	// UM PV E DE PAPEL, que não reduz dano, para qualquer golpe destruir: um laço de ataques esperando o PV zerar seria um teste que
+	// depende do dado.
+	porta := umObjetoDe(t, f, 5, 0, "papel", 1)
+	putTokenForEntry(t, f, entryOnTurn(t, f), 1, 0)
+	f.requests(t, f.player, http.MethodPost, f.tableUrl()+"/tabuleiro/pecas/"+porta+"/atacar", "")
+	for _, step := range []string{"/ataque/julgar/acertou", "/ataque/dano", "/ataque/confirmar"} {
+		if refusal := gmRefusal(t, f, step); refusal != "" {
+			t.Fatalf("%s foi recusado: %q", step, refusal)
+		}
 	}
 	depois := portaAgora(t, f, porta)
 	if !depois.IsDestroyed() {

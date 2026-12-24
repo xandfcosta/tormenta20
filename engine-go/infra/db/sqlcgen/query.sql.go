@@ -2233,6 +2233,46 @@ func (q *Queries) ListAllCampaigns(ctx context.Context) ([]Campaign, error) {
 	return items, nil
 }
 
+const listAllOpenBoards = `-- name: ListAllOpenBoards :many
+SELECT sessionId, boardId, state, openSeq FROM open_boards ORDER BY sessionId, openSeq
+`
+
+type ListAllOpenBoardsRow struct {
+	Sessionid int64  `json:"sessionid"`
+	Boardid   string `json:"boardid"`
+	State     string `json:"state"`
+	Openseq   int64  `json:"openseq"`
+}
+
+// As abas abertas de todas as sessoes, para a subida conferir a linha do tempo de cada uma.
+func (q *Queries) ListAllOpenBoards(ctx context.Context) ([]ListAllOpenBoardsRow, error) {
+	rows, err := q.query(ctx, q.listAllOpenBoardsStmt, listAllOpenBoards)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAllOpenBoardsRow{}
+	for rows.Next() {
+		var i ListAllOpenBoardsRow
+		if err := rows.Scan(
+			&i.Sessionid,
+			&i.Boardid,
+			&i.State,
+			&i.Openseq,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listCampaignCopiesOfOwner = `-- name: ListCampaignCopiesOfOwner :many
 SELECT id, ownerid, name, origin, god, tibar, level, strength, dexterity, constitution, intelligence, wisdom, charisma, size, displacement, proficiencies, raceabilitychoices, raceattributechoices, secondaryracechoices, originchoices, classchoices, createdat, updatedat, sourceCharacterId, campaignId FROM characters
 WHERE ownerId = ? AND sourceCharacterId IS NOT NULL
@@ -4215,6 +4255,38 @@ func (q *Queries) MarkAccountDeleted(ctx context.Context, arg MarkAccountDeleted
 	return result.RowsAffected()
 }
 
+const openBoardAtTheEnd = `-- name: OpenBoardAtTheEnd :one
+INSERT INTO open_boards (sessionId, boardId, state, openSeq, updatedAt)
+SELECT ?1, ?2, ?3,
+  (SELECT COALESCE(MAX(b.openSeq), 0) + 1 FROM open_boards b WHERE b.sessionId = ?1),
+  ?4
+WHERE (SELECT COUNT(*) FROM open_boards c WHERE c.sessionId = ?1) < ?5
+RETURNING openSeq
+`
+
+type OpenBoardAtTheEndParams struct {
+	Sessionid int64  `json:"sessionid"`
+	Boardid   string `json:"boardid"`
+	State     string `json:"state"`
+	Updatedat string `json:"updatedat"`
+	Ceiling   int64  `json:"ceiling"`
+}
+
+// A aba nova, no fim da ordem. O numero dela e o teto se decidem na propria gravacao: duas abas abertas ao
+// mesmo tempo nao dividem o numero nem passam do teto. Nenhuma linha de volta e o teto alcancado.
+func (q *Queries) OpenBoardAtTheEnd(ctx context.Context, arg OpenBoardAtTheEndParams) (int64, error) {
+	row := q.queryRow(ctx, q.openBoardAtTheEndStmt, openBoardAtTheEnd,
+		arg.Sessionid,
+		arg.Boardid,
+		arg.State,
+		arg.Updatedat,
+		arg.Ceiling,
+	)
+	var openseq int64
+	err := row.Scan(&openseq)
+	return openseq, err
+}
+
 const oversizedWeaponsOfCharacter = `-- name: OversizedWeaponsOfCharacter :many
 SELECT o.itemId
 FROM character_oversized_weapons o
@@ -4541,28 +4613,24 @@ func (q *Queries) SaveEffectCastAugments(ctx context.Context, arg SaveEffectCast
 }
 
 const saveOpenBoard = `-- name: SaveOpenBoard :exec
-INSERT INTO open_boards (sessionId, boardId, state, openSeq, updatedAt) VALUES (?, ?, ?, ?, ?)
-ON CONFLICT(sessionId, boardId) DO UPDATE SET state = excluded.state, updatedAt = excluded.updatedAt
+UPDATE open_boards SET state = ?, updatedAt = ? WHERE sessionId = ? AND boardId = ?
 `
 
 type SaveOpenBoardParams struct {
+	State     string `json:"state"`
+	Updatedat string `json:"updatedat"`
 	Sessionid int64  `json:"sessionid"`
 	Boardid   string `json:"boardid"`
-	State     string `json:"state"`
-	Openseq   int64  `json:"openseq"`
-	Updatedat string `json:"updatedat"`
 }
 
-// O upsert NAO toca `openSeq`: gravar o tabuleiro e dizer que ele mudou, nunca
-// que ele nasceu de novo. Sem o `excluded` de fora, a ordem das abas mudaria a
-// cada peca que anda.
+// Gravar NAO toca `openSeq`: e dizer que o tabuleiro mudou, nunca que ele nasceu de novo. Com ele aqui, a
+// ordem das abas mudaria a cada peca que anda. A aba nasce pelo `OpenBoardAtTheEnd`.
 func (q *Queries) SaveOpenBoard(ctx context.Context, arg SaveOpenBoardParams) error {
 	_, err := q.exec(ctx, q.saveOpenBoardStmt, saveOpenBoard,
+		arg.State,
+		arg.Updatedat,
 		arg.Sessionid,
 		arg.Boardid,
-		arg.State,
-		arg.Openseq,
-		arg.Updatedat,
 	)
 	return err
 }

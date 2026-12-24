@@ -4,12 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"sync"
+	"slices"
 
+	"t20engine/app"
+	"t20engine/app/session"
 	"t20engine/domain/board"
 	"t20engine/domain/engine"
-	"t20engine/domain/live"
-	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/events"
 	"t20engine/infra/journal"
 )
@@ -32,33 +32,22 @@ const openBoardsCeiling = 8
 // razão da cópia da mesa: o gancho de depois do commit a escrevia FORA da trava quando um gesto abria
 // a unidade direto, e a cena reaberta do acervo vivia só nela até o primeiro gesto gravá-la.
 //
-// Mutex PRÓPRIO, separado do `session.Store`: lá o mutex é global a todas as
-// sessões, e um tabuleiro movimentado numa mesa serializaria a edição de PV de
-// outra mesa. Aqui a mesma trava vale para todos os tabuleiros — quando o custo
-// aparecer, ela vira uma por sessão sem mudar quem chama.
+// SEM TRAVA EM MEMÓRIA: o gesto decide sobre a aba refeita da linha do tempo, fora da transação (ADR 0014), e a
+// gravação confere que ela não andou desde a decisão (ADR 0015). Dois gestos na mesma aba não se apagam: o que grava
+// depois decide de novo sobre o que o primeiro deixou.
 type Store struct {
-	Mu sync.Mutex
 	// bus é por onde as mudanças deste tabuleiro viram notícia.
-	//
-	// Barramento e não um registro de ouvintes por store: dois stores com travas
-	// próprias, cada um chamando o aviso do outro de dentro da trava, é como se
-	// escreve um abraço mortal. O barramento é FOLHA — pega só a própria trava e
-	// nunca chama de volta um store (ver `events.Bus.Publish`) —, e mesmo assim a
-	// publicação sai de fora da trava.
 	bus   *events.Bus
 	newID func() string
-	// gestureTx abre a transação do gesto que chega sem uma, para a aba e o fato dela entrarem no mesmo commit, e
-	// dá o caderno de onde sai o retrato, o do pool de leitura ou o da transação. O ACERVO DE LUGARES não mora
-	// aqui: ele é da campanha (`campaign.Commands` e `campaign.Reads`), e o encerrar e o reabrir só recebem dele o arquivar e a cena.
+	// gestureTx abre a transação em que o gesto já decidido se grava. O ACERVO DE LUGARES não mora aqui: ele é da
+	// campanha (`campaign.Commands` e `campaign.Reads`), e o encerrar e o reabrir só recebem dele o arquivar e a cena.
 	gestureTx journal.GestureTx
-	// snapshotsOf monta o RETRATO do tabuleiro sobre um caderno de consultas: o do pool de leitura, para a
-	// leitura fora de comando, e o da transação do comando. Uma receita e não um retrato pronto,
-	// para o dublê de um teste ver a leitura E a gravação.
-	snapshotsOf func(*sqlcgen.Queries) BoardSnapshots
+	// snapshots é o RETRATO do tabuleiro: por onde a aba se lê, se refaz e se grava.
+	snapshots BoardSnapshots
 }
 
-func NewStore(gestureTx journal.GestureTx, snapshotsOf func(*sqlcgen.Queries) BoardSnapshots, newID func() string, bus *events.Bus) *Store {
-	return &Store{gestureTx: gestureTx, bus: bus, newID: newID, snapshotsOf: snapshotsOf}
+func NewStore(gestureTx journal.GestureTx, snapshots BoardSnapshots, newID func() string, bus *events.Bus) *Store {
+	return &Store{gestureTx: gestureTx, bus: bus, newID: newID, snapshots: snapshots}
 }
 
 // NewID cunha um id de peça ou de marcador, com o mesmo cunho da mesa.
@@ -70,25 +59,6 @@ func NewStore(gestureTx journal.GestureTx, snapshotsOf func(*sqlcgen.Queries) Bo
 // Um cunho próprio do rascunho seria uma segunda política de identidade sobre as
 // mesmas peças, e elas se encontram: a cena montada lá vai para a mesa.
 func (bs *Store) NewID() string { return bs.newID() }
-
-// snapshotsFor é o retrato do gesto aberto, e o do pool de leitura fora de comando (quem só desenha). É ele que
-// faz o gesto que atravessa tabuleiro e fila gravar os dois na mesma transação (ALE-376), e o gesto que já fez
-// o commit cair no pool de leitura sozinho: o aviso de depois do commit roda com o contexto dele, e só relê.
-func (bs *Store) snapshotsFor(ctx context.Context) BoardSnapshots {
-	return bs.snapshotsOf(bs.gestureTx.Queries(ctx))
-}
-
-// locked faz `body` na transação do gesto e, DENTRO dela, sob a trava do store. A trava guarda a ORDEM
-// entre dois gestos no mesmo tabuleiro (sem ela, os dois liam a mesma versão e o segundo apagava o
-// primeiro), e vem depois da transação, nunca antes: o gesto que começou na ficha ou na fila já segura o
-// escritor do SQLite, e tomar a trava antes de pedi-lo faria quem a segura esperar quem segura o escritor.
-func (bs *Store) locked(ctx context.Context, which string, body func(context.Context) error) error {
-	return bs.gestureTx.Do(ctx, which, func(ctx context.Context) error {
-		bs.Mu.Lock()
-		defer bs.Mu.Unlock()
-		return body(ctx)
-	})
-}
 
 // Get devolve UM tabuleiro da sessão (nil quando não há), lido do banco.
 //
@@ -104,7 +74,7 @@ func (bs *Store) locked(ctx context.Context, which string, body func(context.Con
 // até a ALE-373. O nil que sobra quer dizer uma coisa só: não há aquele
 // tabuleiro.
 func (bs *Store) Get(ctx context.Context, sessionID int64, boardID string) (*board.BoardState, error) {
-	open, err := bs.snapshotsFor(ctx).Read(ctx, sessionID)
+	open, err := bs.snapshots.Read(ctx, sessionID)
 	if err != nil {
 		return nil, err
 	}
@@ -118,7 +88,7 @@ func (bs *Store) Get(ctx context.Context, sessionID int64, boardID string) (*boa
 // e devolver os ponteiros vivos deixaria o `board.BoardForRole` do chamador
 // escrevendo no estado da mesa.
 func (bs *Store) OpenBoards(ctx context.Context, sessionID int64) ([]*board.BoardState, error) {
-	return bs.snapshotsFor(ctx).Read(ctx, sessionID)
+	return bs.snapshots.Read(ctx, sessionID)
 }
 
 // DefaultBoardID é o id da aba de quem ainda não escolheu: a mais antiga.
@@ -138,26 +108,7 @@ func (bs *Store) DefaultBoardID(ctx context.Context, sessionID int64) (string, e
 // OpenBoardIDs são os ids dos tabuleiros abertos, na ordem das abas, sem ler os tabuleiros: é o que a
 // escolha da aba e a aba padrão perguntam, e a pergunta vem a cada gesto e a cada desenho.
 func (bs *Store) OpenBoardIDs(ctx context.Context, sessionID int64) ([]string, error) {
-	ids, err := bs.gestureTx.Queries(ctx).ListOpenBoardIDs(ctx, sessionID)
-	if err != nil {
-		return nil, fmt.Errorf("ler as abas da sessão %d: %w", sessionID, err)
-	}
-	return ids, nil
-}
-
-// nextSeqLocked é o número da PRÓXIMA aba desta sessão.
-//
-// `max + 1` e não `len + 1`: fechar a aba do meio deixaria dois tabuleiros com
-// o mesmo número, e dois números iguais é o empate que esta coluna existe para
-// não ter. Buraco na sequência não custa nada — ela só serve para ordenar.
-func nextSeq(open []*board.BoardState) int64 {
-	var max int64
-	for _, b := range open {
-		if b.Seq > max {
-			max = b.Seq
-		}
-	}
-	return max + 1
+	return bs.snapshots.OpenIDs(ctx, sessionID)
 }
 
 // FindBoard acha o tabuleiro na lista dos abertos: o do id, ou a aba PADRÃO (a primeira) quando o id
@@ -187,78 +138,161 @@ func FindBoard(open []*board.BoardState, boardID string) *board.BoardState {
 // diferentes, com dois contadores, e continuar um no outro faria o número
 // mentir sobre quantas vezes ESTA cena mudou.
 func (bs *Store) Open(ctx context.Context, sessionID int64, place, terrain string) (*board.BoardState, error) {
-	b, err := bs.openLocked(ctx, sessionID, place, terrain)
-	if err != nil {
+	return bs.opens(ctx, sessionID, board.NewBoard(bs.newID(), place, terrain))
+}
+
+// OpenPlace põe a cena de um lugar guardado numa ABA NOVA, sem tocar no que já está na mesa. É o que "Reabrir"
+// faz: as duas cenas ficam abertas, cada uma na sua aba, e não há arquivamento preventivo porque nada é
+// substituído. A cena vem do acervo da campanha (`campaign.Reads.StoredScene`), que confere que o lugar é dela.
+func (bs *Store) OpenPlace(ctx context.Context, sessionID int64, scene *board.BoardState) (*board.BoardState, error) {
+	scene.ID = bs.newID()
+	return bs.opens(ctx, sessionID, scene)
+}
+
+// opens grava a aba nova, já montada. O teto e o número dela se decidem na gravação (`OpenBoardAtTheEnd`): a abertura
+// não decide sobre aba nenhuma, e por isso não há posição a conferir.
+func (bs *Store) opens(ctx context.Context, sessionID int64, b *board.BoardState) (*board.BoardState, error) {
+	if err := bs.gestureTx.Do(ctx, "abrir um tabuleiro", func(ctx context.Context) error {
+		return bs.snapshots.Open(ctx, sessionID, b, openBoardsCeiling)
+	}); err != nil {
 		return nil, err
 	}
 	journal.Publish(ctx, bs.bus, events.BoardOpened{SessionID: sessionID})
 	return b, nil
 }
 
-func (bs *Store) openLocked(ctx context.Context, sessionID int64, place, terrain string) (*board.BoardState, error) {
-	var b *board.BoardState
-	err := bs.locked(ctx, "abrir um tabuleiro", func(ctx context.Context) error {
-		open, err := bs.snapshotsFor(ctx).Read(ctx, sessionID)
-		if err != nil {
-			return err
-		}
-		if len(open) >= openBoardsCeiling {
-			return fmt.Errorf(
-				"esta sessão já tem %d tabuleiros abertos (teto %d): feche um antes de abrir outro",
-				len(open), openBoardsCeiling)
-		}
-		b = board.NewBoard(bs.newID(), place, terrain)
-		b.Seq = nextSeq(open)
-		return bs.snapshotsFor(ctx).Open(ctx, sessionID, b)
-	})
+// decidedBoard é um gesto já decidido sobre uma aba, à espera da gravação: a aba como ele a viu e como a deixou.
+type decidedBoard struct {
+	sessionID int64
+	gesture   string
+	on        *RebuiltBoard
+	after     *board.BoardState
+}
+
+// loadOpen é a aba refeita da linha do tempo, sobre a qual o gesto decide. Recusa quando aquela aba não está aberta
+// NESTA sessão: mexer no que não existe é erro de quem chamou, não um tabuleiro criado por acidente.
+//
+// Quem diz o que está aberto é a lista da sessão, e não a linha do tempo: ela é nomeada só pelo id da aba, e o de
+// outra mesa a acharia.
+func (bs *Store) loadOpen(ctx context.Context, sessionID int64, boardID string) (*RebuiltBoard, error) {
+	ids, err := bs.snapshots.OpenIDs(ctx, sessionID)
 	if err != nil {
 		return nil, err
 	}
-	return b, nil
+	if boardID == "" && len(ids) > 0 {
+		boardID = ids[0]
+	}
+	if !slices.Contains(ids, boardID) {
+		return nil, errNoBoard
+	}
+	rebuilt, err := bs.snapshots.Load(ctx, sessionID, boardID)
+	if err != nil {
+		return nil, err
+	}
+	// A aba que fechou entre a lista e esta leitura.
+	if rebuilt.Closed {
+		return nil, errNoBoard
+	}
+	return rebuilt, nil
 }
 
-// apply roda uma mutação pura sobre UM tabuleiro, sob a trava, e devolve o
-// instantâneo para o broadcast. Recusa quando aquele tabuleiro não existe: mexer
-// no que não existe é erro de quem chamou, não um tabuleiro criado por acidente.
+// decide roda uma mutação pura sobre uma cópia da aba refeita, fora da transação, e devolve o que há para gravar.
+func (bs *Store) decide(
+	ctx context.Context, sessionID int64, boardID, gesture string, fn func(*board.BoardState) error,
+) (decidedBoard, error) {
+	on, err := bs.loadOpen(ctx, sessionID, boardID)
+	if err != nil {
+		return decidedBoard{}, err
+	}
+	after := board.DetachedBoard(on.Board)
+	if err := fn(after); err != nil {
+		return decidedBoard{}, err
+	}
+	return decidedBoard{sessionID: sessionID, gesture: gesture, on: on, after: after}, nil
+}
+
+// decideOnEach é o `decide` em TODAS as abas da sessão, e devolve só as que `fn` diz ter mudado: o mestre monta a
+// cripta numa aba enquanto a mesa olha a taverna, e o que mudou fora do mapa mudou para as duas.
+func (bs *Store) decideOnEach(
+	ctx context.Context, sessionID int64, gesture string, fn func(*board.BoardState) (changed bool),
+) ([]decidedBoard, error) {
+	ids, err := bs.snapshots.OpenIDs(ctx, sessionID)
+	if err != nil {
+		return nil, err
+	}
+	var all []decidedBoard
+	for _, id := range ids {
+		var changed bool
+		decided, err := bs.decide(ctx, sessionID, id, gesture, func(b *board.BoardState) error {
+			changed = fn(b)
+			return nil
+		})
+		if errors.Is(err, errNoBoard) {
+			continue // fechou no meio: não há o que mudar nela
+		}
+		if err != nil {
+			return nil, err
+		}
+		if changed {
+			all = append(all, decided)
+		}
+	}
+	return all, nil
+}
+
+// record grava as abas decididas, dentro da transação de quem chama. A que andou desde a decisão recusa com
+// `journal.ErrTimelineMoved`, e quem decidiu decide de novo.
+func (bs *Store) record(ctx context.Context, all ...decidedBoard) error {
+	for _, d := range all {
+		if err := bs.snapshots.Record(ctx, d.sessionID, d.gesture, d.on, d.after); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// apply é o gesto que só mexe no tabuleiro: decide, grava e avisa. O que também olha ou muda a fila é do `Gestures`.
+//
+// A MUTAÇÃO PODE RODAR MAIS DE UMA VEZ, se outro gesto gravar na aba entre a decisão e a gravação: ela é pura sobre a
+// cópia que recebe, e o que devolver por variável é o da última vez.
 func (bs *Store) apply(
 	ctx context.Context, sessionID int64, boardID, gesture string, fn func(*board.BoardState) error,
 ) (*board.BoardState, error) {
-	b, err := bs.applyLocked(ctx, sessionID, boardID, gesture, fn)
-	if err != nil {
-		return nil, err
-	}
-	journal.Publish(ctx, bs.bus, events.BoardChanged{SessionID: sessionID})
-	return b, nil
-}
-
-// applyLocked lê o tabuleiro do banco, deixa a mutação pura mudar a cópia lida e grava: o que o disco
-// recusa não chega a existir para ninguém (ALE-375). A trava guarda a ORDEM entre dois gestos no
-// mesmo tabuleiro — sem ela, os dois liam a mesma versão e o segundo apagava o primeiro.
-func (bs *Store) applyLocked(
-	ctx context.Context, sessionID int64, boardID, gesture string, fn func(*board.BoardState) error,
-) (*board.BoardState, error) {
-	var draft *board.BoardState
-	err := bs.locked(ctx, "gravar o tabuleiro", func(ctx context.Context) error {
-		open, err := bs.snapshotsFor(ctx).Read(ctx, sessionID)
-		if err != nil {
-			return err
-		}
-		draft = FindBoard(open, boardID)
-		if draft == nil {
-			return errNoBoard
-		}
-		before := board.DetachedBoard(draft)
-		if err := fn(draft); err != nil {
-			return err
-		}
-		// A GRAVAÇÃO É A MUTAÇÃO (ALE-375): o que não gravou não aconteceu, e o erro
-		// sobe para quem clicou em vez de acender uma tarja que ninguém lê.
-		return bs.snapshotsFor(ctx).Record(ctx, sessionID, gesture, before, draft)
+	var after *board.BoardState
+	err := bs.recordDecided(ctx, sessionID, events.BoardChanged{SessionID: sessionID}, func() (session.Beside, error) {
+		decided, err := bs.decide(ctx, sessionID, boardID, gesture, fn)
+		after = decided.after
+		return bs.beside(decided), err
 	})
 	if err != nil {
 		return nil, err
 	}
-	return draft, nil
+	return after, nil
+}
+
+// recordDecided leva um gesto do tabuleiro da decisão ao aviso: `decide` decide fora da transação e devolve a gravação,
+// que ganha uma transação só para ela; se a linha do tempo andou no meio, decide de novo; e o evento sai depois do
+// commit. Gravação NULA é "não havia o que fazer": não grava, não avisa e não é erro.
+func (bs *Store) recordDecided(
+	ctx context.Context, sessionID int64, ev events.Event, decide func() (session.Beside, error),
+) error {
+	recorded := false
+	err := app.DecideUntilRecorded(fmt.Sprintf("o tabuleiro da sessão %d", sessionID), func() error {
+		record, err := decide()
+		if err != nil || record == nil {
+			return err
+		}
+		if err := bs.gestureTx.Do(ctx, "gravar o tabuleiro", record); err != nil {
+			return err
+		}
+		recorded = true
+		return nil
+	})
+	if err != nil || !recorded {
+		return err
+	}
+	journal.Publish(ctx, bs.bus, ev)
+	return nil
 }
 
 // board.AddToken põe a peça no tabuleiro, NA CASA que ela traz. A posição é sempre
@@ -270,59 +304,11 @@ func (bs *Store) AddToken(ctx context.Context, sessionID int64, boardID string, 
 	})
 }
 
-// DamageObject tira PV de uma peça de cenário (p239).
-//
-// Ela existe porque o dano de um ataque a OBJETO não tem para onde ir no regime:
-// a pancada muda a ficha ou a LINHA da fila, e um objeto não tem nenhuma das duas. Quem
-// a chama é o ✓ do golpe (`Gestures.ConfirmAttack`).
-func (bs *Store) DamageObject(
-	ctx context.Context, sessionID int64, boardID, tokenID string, amount int,
-) (*board.BoardState, error) {
-	return bs.apply(ctx, sessionID, boardID, "damage-object", func(b *board.BoardState) error {
-		return board.DamageObject(b, tokenID, amount)
-	})
-}
-
-// UnbindTokens desamarra as peças cuja linha da fila não existe mais na fila
-// dada. A peça fica; só o vínculo sai (ALE-377).
-func (bs *Store) UnbindTokens(
-	ctx context.Context, sessionID int64, boardID string, queue *live.SessionRuntimeState,
-) (*board.BoardState, error) {
-	return bs.apply(ctx, sessionID, boardID, "unbind-tokens", func(b *board.BoardState) error {
-		board.UnbindOrphanTokens(b, queue)
-		return nil
-	})
-}
-
-// board.DuplicateToken põe outra igual ao lado, numerada pelo SERVIDOR: dois clientes
-// duplicando ao mesmo tempo não podem inventar o mesmo "Zumbi 3".
-//
-// O `loop` é o que a cópia vai ser — ver o `board.DuplicateToken` do estado, onde a
-// decisão está escrita. Ele chega PRONTO porque a linha nova mora no
-// `session.Store`, e este store não o conhece.
-func (bs *Store) DuplicateToken(ctx context.Context, sessionID int64, boardID, tokenID string, loop *live.InitiativeEntry) (*board.BoardState, error) {
-	return bs.apply(ctx, sessionID, boardID, "duplicate-token", func(b *board.BoardState) error {
-		return board.DuplicateToken(b, tokenID, loop, bs.newID)
-	})
-}
-
-// board.PasteToken põe a cópia NESTE tabuleiro, e a original pode ser de outro.
-func (bs *Store) PasteToken(ctx context.Context, sessionID int64, boardID string, template board.BoardToken, loop *live.InitiativeEntry, x, y int) (*board.BoardState, error) {
-	return bs.apply(ctx, sessionID, boardID, "paste-token", func(b *board.BoardState) error {
-		return board.PasteToken(b, template, loop, x, y, bs.newID)
-	})
-}
-
 func (bs *Store) UpdateToken(ctx context.Context, sessionID int64, boardID, tokenID string, patch board.TokenPatch) (*board.BoardState, error) {
 	return bs.apply(ctx, sessionID, boardID, "update-token", func(b *board.BoardState) error { return board.UpdateToken(b, tokenID, patch) })
 }
 
-// board.ClearSquare é a BORRACHA: tira todo terreno de um quadrado.
-func (bs *Store) ClearSquare(ctx context.Context, sessionID int64, boardID string, square engine.Square) (*board.BoardState, error) {
-	return bs.ClearStroke(ctx, sessionID, boardID, []engine.Square{square})
-}
-
-// ClearStroke apaga o segmento inteiro numa gravação só.
+// ClearStroke é a BORRACHA: tira todo terreno do segmento inteiro, numa gravação só.
 //
 // UMA transação para o traço e não uma por casa, e a diferença não é desempenho:
 // `apply` sobe a versão do tabuleiro e publica para a mesa. Uma gravação por casa
@@ -346,12 +332,6 @@ func (bs *Store) UpdateMarker(ctx context.Context, sessionID int64, boardID, mar
 	return bs.apply(ctx, sessionID, boardID, "update-marker", func(b *board.BoardState) error { return board.UpdateMarker(b, markerID, patch) })
 }
 
-func (bs *Store) PaintTerrain(
-	ctx context.Context, sessionID int64, boardID string, square engine.Square, species board.TerrainKind, on bool,
-) (*board.BoardState, error) {
-	return bs.PaintStroke(ctx, sessionID, boardID, []engine.Square{square}, species, on)
-}
-
 // PaintStroke pinta o segmento inteiro numa gravação só — ver `ClearStroke`.
 func (bs *Store) PaintStroke(
 	ctx context.Context, sessionID int64, boardID string, trait []engine.Square, species board.TerrainKind, on bool,
@@ -364,53 +344,8 @@ func (bs *Store) PaintStroke(
 	})
 }
 
-func (bs *Store) Populate(
-	ctx context.Context, sessionID int64, boardID string, st *live.SessionRuntimeState, chosen board.EntrySelection,
-) (*board.BoardState, error) {
-	return bs.apply(ctx, sessionID, boardID, "populate", func(b *board.BoardState) error {
-		board.PopulateBoard(b, st, bs.newID, chosen)
-		return nil
-	})
-}
-
-// SetSpeeds grava o orçamento de várias peças de uma vez. Uma mutação só, e um
-// broadcast só: um `board.UpdateToken` por peça faria a mesa receber seis tabuleiros
-// seguidos ao trazer o grupo.
-func (bs *Store) SetSpeeds(ctx context.Context, sessionID int64, boardID string, speeds map[string]board.TokenMovement) (*board.BoardState, error) {
-	return bs.apply(ctx, sessionID, boardID, "set-speeds", func(b *board.BoardState) error {
-		for i := range b.Tokens {
-			if movement, ok := speeds[b.Tokens[i].ID]; ok && movement.Squares > 0 {
-				b.Tokens[i].SpeedSquares = movement.Squares
-				b.Tokens[i].IgnoresDifficult, b.Tokens[i].OtherModes = movement.IgnoresDifficult, movement.Modes
-			}
-		}
-		b.Version++
-		return nil
-	})
-}
-
-// Aqui moravam o `Persist`, o `SaveFailed` e a marca `Dirty`, e os três eram a
-// mesma coisa dita em três lugares: a gravação saía DEPOIS, numa goroutine, e
-// por isso precisava de um jeito de contar à mesa que tinha falhado.
-//
-// Com a gravação dentro da mutação não há o que avisar — o gesto que o disco
-// recusa volta recusado, com a frase, e a mesa continua exatamente como estava
-// (ALE-375). A tarja "a mesa não está sendo salva" saiu junto: um aviso que só
-// podia aparecer depois do estrago é pior que uma recusa na hora.
-
-// board.ProposeMoveWithStops, board.CommitMove e board.CancelMove são as três portas do movimento.
-// A posse chega RESOLVIDA do gateway: quem consulta o banco é ele, e a trava daqui não pode esperar
-// por I/O.
-//
-// O ORÇAMENTO JÁ ESTÁ NA PEÇA: ela mede a ficha ao entrar no mapa, e o aviso de que a ficha mudou a
-// mede de novo (`RemeasureCharacter`). Houve aqui um parâmetro de "orçamento fresco" que regravava a
-// peça antes de medir, e o único chamador passava zero — um segundo lugar escrevendo a mesma cópia,
-// morto, e com um comentário dizendo que a armadura vestida valia por ele.
-
-func (bs *Store) CommitMove(ctx context.Context, sessionID int64, boardID string, st *live.SessionRuntimeState, version int64, by board.Mover) (*board.BoardState, error) {
-	return bs.apply(ctx, sessionID, boardID, "commit-move", func(b *board.BoardState) error { return board.CommitMove(b, st, version, by) })
-}
-
+// CancelMove tira a proposta de movimento da mesa. O orçamento não entra: ele já está na peça, que mede a ficha ao
+// entrar no mapa e de novo quando ela muda (`RemeasureCharacter`).
 func (bs *Store) CancelMove(ctx context.Context, sessionID int64, boardID string, by board.Mover) (*board.BoardState, error) {
 	return bs.apply(ctx, sessionID, boardID, "cancel-move", func(b *board.BoardState) error { return board.CancelMove(b, by) })
 }

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"t20engine/app"
 	"t20engine/domain/board"
 	"t20engine/domain/live"
 
@@ -18,6 +19,24 @@ import (
 Lugares da crônica: o ciclo que a mesa vive — montar, encerrar, voltar semana que
 vem e achar tudo onde estava.
 */
+
+// closesTheTab encerra a aba sem guardar a cena, para o caso que não é sobre o acervo.
+func closesTheTab(ctx context.Context, store *boards.Store, sessionID int64, boardID string) error {
+	_, err := store.EndScene(ctx, sessionID, boardID,
+		func(context.Context, *board.BoardState) (func(context.Context) error, error) {
+			return func(context.Context) error { return nil }, nil
+		})
+	return err
+}
+
+// archivesPlace guarda a cena no acervo sem fechar a aba: decide e grava, como o `boards.EndScene` faz ao encerrar.
+func archivesPlace(ctx context.Context, s *Server, who app.Caller, campaignID int64, scene *board.BoardState) error {
+	record, err := s.campaignCommands().ArchivePlace(ctx, who, campaignID, scene)
+	if err != nil {
+		return err
+	}
+	return s.gestureTx.Do(ctx, "guardar o lugar", record)
+}
 
 // reopensPlace é o "Reabrir" da Mesa: a cena guardada que o acervo da campanha devolve, numa aba nova.
 func reopensPlace(ctx context.Context, s *Server, campaignID, sessionID, placeID int64) (*board.BoardState, error) {
@@ -46,10 +65,10 @@ func TestEndingArchivesTheSceneInsteadOfDestroyingIt(t *testing.T) {
 	s, campaign, session := mesaComTaverna(t)
 	ctx := context.Background()
 
-	if err := s.campaignCommands().ArchivePlace(ctx, masterOf(t, s, campaign), campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
+	if err := archivesPlace(ctx, s, masterOf(t, s, campaign), campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
 		t.Fatalf("arquivar: %v", err)
 	}
-	if err := s.boards.Close(ctx, session, defaultTab); err != nil {
+	if err := closesTheTab(ctx, s.boards, session, defaultTab); err != nil {
 		t.Fatalf("encerrar o tabuleiro: %v", err)
 	}
 
@@ -73,10 +92,10 @@ func TestEndingArchivesTheSceneInsteadOfDestroyingIt(t *testing.T) {
 func TestReopeningBringsTheTokensBackWhereTheyWere(t *testing.T) {
 	s, campaign, session := mesaComTaverna(t)
 	ctx := context.Background()
-	if err := s.campaignCommands().ArchivePlace(ctx, masterOf(t, s, campaign), campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
+	if err := archivesPlace(ctx, s, masterOf(t, s, campaign), campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
 		t.Fatalf("arquivar: %v", err)
 	}
-	if err := s.boards.Close(ctx, session, defaultTab); err != nil {
+	if err := closesTheTab(ctx, s.boards, session, defaultTab); err != nil {
 		t.Fatalf("encerrar o tabuleiro: %v", err)
 	}
 	saved := s.campaignReads().Places(ctx, campaign)[0]
@@ -103,13 +122,13 @@ func TestArchivingTwiceDoesNotStackTheSamePlace(t *testing.T) {
 	s, campaign, session := mesaComTaverna(t)
 	ctx := context.Background()
 
-	if err := s.campaignCommands().ArchivePlace(ctx, masterOf(t, s, campaign), campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
+	if err := archivesPlace(ctx, s, masterOf(t, s, campaign), campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
 		t.Fatalf("arquivar: %v", err)
 	}
 	if _, err := s.boards.AddToken(ctx, session, defaultTab, board.BoardToken{Label: "Bandido", X: 9, Y: 9}); err != nil {
 		t.Fatalf("segunda peça: %v", err)
 	}
-	if err := s.campaignCommands().ArchivePlace(ctx, masterOf(t, s, campaign), campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
+	if err := archivesPlace(ctx, s, masterOf(t, s, campaign), campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
 		t.Fatalf("arquivar de novo: %v", err)
 	}
 
@@ -130,10 +149,10 @@ func TestThePendingMoveDoesNotComeBackWithThePlace(t *testing.T) {
 	opened := boardRead(s.boards.Get(ctx, session, defaultTab))
 	opened.Pending = &board.PendingMove{TokenID: "t1", Cost: 3, Budget: 6}
 
-	if err := s.campaignCommands().ArchivePlace(ctx, masterOf(t, s, campaign), campaign, opened); err != nil {
+	if err := archivesPlace(ctx, s, masterOf(t, s, campaign), campaign, opened); err != nil {
 		t.Fatalf("arquivar: %v", err)
 	}
-	if err := s.boards.Close(ctx, session, defaultTab); err != nil {
+	if err := closesTheTab(ctx, s.boards, session, defaultTab); err != nil {
 		t.Fatalf("encerrar o tabuleiro: %v", err)
 	}
 	back, err := reopensPlace(ctx, s, campaign, session, s.campaignReads().Places(ctx, campaign)[0].ID)
@@ -151,7 +170,7 @@ func TestThePendingMoveDoesNotComeBackWithThePlace(t *testing.T) {
 func TestAPlaceFromAnotherCampaignCannotBeDeleted(t *testing.T) {
 	s, campaign, session := mesaComTaverna(t)
 	ctx := context.Background()
-	if err := s.campaignCommands().ArchivePlace(ctx, masterOf(t, s, campaign), campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
+	if err := archivesPlace(ctx, s, masterOf(t, s, campaign), campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
 		t.Fatalf("arquivar: %v", err)
 	}
 	saved := s.campaignReads().Places(ctx, campaign)[0]
@@ -180,7 +199,7 @@ func TestASceneFromAnotherCampaignCannotReachTheTableThroughOpenPlace(t *testing
 	s, campaign, session := mesaComTaverna(t)
 	ctx := context.Background()
 	neighbourCampaign := seedCampaign(t, s, seedUser(t, s, "vizinho-openplace@t.com"))
-	if err := s.campaignCommands().ArchivePlace(ctx, masterOf(t, s, neighbourCampaign), neighbourCampaign, &board.BoardState{Version: 1, Place: "Cripta alheia"}); err != nil {
+	if err := archivesPlace(ctx, s, masterOf(t, s, neighbourCampaign), neighbourCampaign, &board.BoardState{Version: 1, Place: "Cripta alheia"}); err != nil {
 		t.Fatalf("guardar a cena da outra mesa: %v", err)
 	}
 	theirPlace := s.campaignReads().Places(ctx, neighbourCampaign)[0]
@@ -194,7 +213,7 @@ func TestASceneFromAnotherCampaignCannotReachTheTableThroughOpenPlace(t *testing
 
 	// O CONTROLE, e sem ele o guarda não vale nada: um `OpenPlace` que recusasse
 	// TODO lugar passaria nas asserções acima. O da própria crônica tem de abrir.
-	if err := s.campaignCommands().ArchivePlace(ctx, masterOf(t, s, campaign), campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
+	if err := archivesPlace(ctx, s, masterOf(t, s, campaign), campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
 		t.Fatalf("arquivar a taverna: %v", err)
 	}
 	myPlace := placeNamed(t, s.campaignReads().Places(ctx, campaign), "Taverna do Javali")
@@ -262,7 +281,7 @@ func TestAPlaceFromAnotherCampaignCannotBeBuilt(t *testing.T) {
 	s, campaign, _ := mesaComTaverna(t)
 	ctx := context.Background()
 	other := seedCampaign(t, s, seedUser(t, s, "vizinha@t.com"))
-	if err := s.campaignCommands().ArchivePlace(ctx, masterOf(t, s, other), other, &board.BoardState{Version: 1, Place: "Cripta alheia"}); err != nil {
+	if err := archivesPlace(ctx, s, masterOf(t, s, other), other, &board.BoardState{Version: 1, Place: "Cripta alheia"}); err != nil {
 		t.Fatalf("guardar a cena da outra mesa: %v", err)
 	}
 	foreign := s.campaignReads().Places(ctx, other)[0]
@@ -366,7 +385,7 @@ func TestThePlaceOpenOnALiveTableRefusesTheDraft(t *testing.T) {
 	ctx := context.Background()
 	// A taverna vai para o acervo E CONTINUA na mesa — que é o estado normal de
 	// uma sessão em andamento, não um arranjo do teste.
-	if err := s.campaignCommands().ArchivePlace(ctx, masterOf(t, s, campaign), campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
+	if err := archivesPlace(ctx, s, masterOf(t, s, campaign), campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
 		t.Fatalf("guardar a taverna: %v", err)
 	}
 	place := s.campaignReads().Places(ctx, campaign)[0]
@@ -406,14 +425,14 @@ func TestThePlaceOpenOnALiveTableRefusesTheDraft(t *testing.T) {
 func TestThePlaceOpenBeforeARestartStillRefusesTheDraft(t *testing.T) {
 	s, campaign, session := mesaComTaverna(t)
 	ctx := context.Background()
-	if err := s.campaignCommands().ArchivePlace(ctx, masterOf(t, s, campaign), campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
+	if err := archivesPlace(ctx, s, masterOf(t, s, campaign), campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
 		t.Fatalf("guardar a taverna: %v", err)
 	}
 	place := s.campaignReads().Places(ctx, campaign)[0]
 	// A GRAVAÇÃO acontece DENTRO do gesto desde a ALE-375: chegar aqui sem erro
 	// já quer dizer que o disco sabe da taverna.
 
-	afterRestart := boards.NewStore(s.gestureTx, boards.NewSnapshots, s.boards.NewID, &events.Bus{})
+	afterRestart := boards.NewStore(s.gestureTx, boards.NewSnapshots(s.gestureTx), s.boards.NewID, &events.Bus{})
 	_, err := s.campaignCommands().EditPlace(ctx, masterOf(t, s, campaign), campaign, place.ID, func(b *board.BoardState) error {
 		b.Tokens = nil
 		return nil
@@ -463,7 +482,7 @@ func TestANewPlaceIsBornEmptyWithTheChosenGround(t *testing.T) {
 func TestANewPlaceWithAnExistingNameOpensThatOne(t *testing.T) {
 	s, campaign, session := mesaComTaverna(t)
 	ctx := context.Background()
-	if err := s.campaignCommands().ArchivePlace(ctx, masterOf(t, s, campaign), campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
+	if err := archivesPlace(ctx, s, masterOf(t, s, campaign), campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
 		t.Fatalf("guardar a taverna: %v", err)
 	}
 	saved := s.campaignReads().Places(ctx, campaign)[0]
@@ -544,7 +563,7 @@ func TestTheQueueLinkDoesNotCrossIntoTheCampaignArchive(t *testing.T) {
 		t.Fatal("o controle falhou: a peça perdeu o vínculo na própria sessão")
 	}
 
-	if err := s.campaignCommands().ArchivePlace(ctx, masterOf(t, s, campanha), campanha, viva); err != nil {
+	if err := archivesPlace(ctx, s, masterOf(t, s, campanha), campanha, viva); err != nil {
 		t.Fatalf("arquivar: %v", err)
 	}
 	// E O TABULEIRO VIVO NÃO PODE TER SIDO TOCADO pelo arquivamento: o mestre

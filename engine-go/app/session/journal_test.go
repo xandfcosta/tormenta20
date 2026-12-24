@@ -92,7 +92,8 @@ func TestTheQueueGesturesLeaveATimelineThatReplaysToTheStoredSession(t *testing.
 			return err
 		},
 		func() error {
-			_, err := store.RemoveInitiativeEntry(ctx, sessionID, "a")
+			_, err := store.record(ctx, sessionID, events.CombatantLeft{SessionID: sessionID, EntryID: "a"},
+				func(s *live.SessionRuntimeState) ([]live.SessionFact, error) { return live.LeaveQueue(s, "a") })
 			return err
 		},
 	}

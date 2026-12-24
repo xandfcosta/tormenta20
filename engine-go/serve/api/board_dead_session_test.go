@@ -124,7 +124,7 @@ func TestALeavingClientDoesNotHalfCloseABoard(t *testing.T) {
 	canceled, cancels := context.WithCancel(context.Background())
 	cancels() // o cliente foi embora ANTES de a gravação acontecer
 
-	if err := s.boards.Close(canceled, session, defaultTab); err == nil {
+	if err := closesTheTab(canceled, s.boards, session, defaultTab); err == nil {
 		t.Error("fechar o tabuleiro com o cliente já embora foi aceito, e o gesto não pôde ser gravado")
 	}
 
@@ -136,7 +136,7 @@ func TestALeavingClientDoesNotHalfCloseABoard(t *testing.T) {
 	if len(open) != 1 {
 		t.Errorf("a memória ficou com %d abas depois de um fechar RECUSADO, e era 1", len(open))
 	}
-	after := boards.NewStore(s.gestureTx, boards.NewSnapshots, s.boards.NewID, s.bus)
+	after := boards.NewStore(s.gestureTx, boards.NewSnapshots(s.gestureTx), s.boards.NewID, s.bus)
 	reread := boardsRead(after.OpenBoards(context.Background(), session))
 	if len(reread) != 1 {
 		t.Errorf("o banco ficou com %d abas depois de um fechar RECUSADO, e era 1", len(reread))

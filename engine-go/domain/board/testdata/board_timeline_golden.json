@@ -675,5 +675,27 @@
         ]
       }
     }
+  },
+  {
+    "kind": "board-portrait",
+    "payload": {
+      "board": {
+        "id": "aba-1",
+        "version": 1,
+        "curtained": false,
+        "place": "Taverna do Javali",
+        "terrain": "taverna",
+        "tokens": []
+      },
+      "seq": 2
+    },
+    "after": {
+      "id": "aba-1",
+      "version": 1,
+      "curtained": false,
+      "place": "Taverna do Javali",
+      "terrain": "taverna",
+      "tokens": []
+    }
   }
 ]

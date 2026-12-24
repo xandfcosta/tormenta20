@@ -75,7 +75,7 @@ func TestSomeoneJoiningLateStillHasTheirFirstTurn(t *testing.T) {
 			entryID = e.ID
 		}
 	}
-	if _, err := f.s.sessions.RemoveInitiativeEntry(context.Background(), f.sessionID, entryID); err != nil {
+	if _, err := leavesTheQueue(t.Context(), f.s.sessions, f.sessionID, entryID); err != nil {
 		t.Fatalf("tirar da fila: %v", err)
 	}
 	for range 3 {

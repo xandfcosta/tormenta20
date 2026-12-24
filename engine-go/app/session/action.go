@@ -26,12 +26,12 @@ import (
 // que o livro não aplica (p252).
 func (st *Store) SpendAction(ctx context.Context, sessionID int64, cost engine.ActionCost) (*live.SessionRuntimeState, error) {
 	return st.record(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) { return turnSpending(s, cost) })
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) { return TurnSpending(s, cost) })
 }
 
-// turnSpending decide o que sobra do turno em curso depois do custo: a conta é do motor (`spendsFromTurn`), e o
+// TurnSpending decide o que sobra do turno em curso depois do custo: a conta é do motor (`spendsFromTurn`), e o
 // fato é da regra. É o passo que os gestos da ação e a proposta de ataque compartilham.
-func turnSpending(s *live.SessionRuntimeState, cost engine.ActionCost) ([]live.SessionFact, error) {
+func TurnSpending(s *live.SessionRuntimeState, cost engine.ActionCost) ([]live.SessionFact, error) {
 	left, charges, err := spendsFromTurn(s, cost)
 	if err != nil || !charges {
 		return nil, err
@@ -180,7 +180,7 @@ func (st *Store) spendCharacterActionOnce(ctx context.Context, characterID int64
 					return nil, err
 				}
 			}
-			if err := d.take(turnSpending(d.draft, cost)); err != nil {
+			if err := d.take(TurnSpending(d.draft, cost)); err != nil {
 				return nil, err
 			}
 			return d.facts, nil
@@ -252,7 +252,7 @@ func (st *Store) Aim(
 				return nil, err
 			}
 			d := draftOf(s)
-			if err := d.take(turnSpending(d.draft, engine.ActionMovement)); err != nil {
+			if err := d.take(TurnSpending(d.draft, engine.ActionMovement)); err != nil {
 				return nil, err
 			}
 			if err := d.take(aimed, nil); err != nil {

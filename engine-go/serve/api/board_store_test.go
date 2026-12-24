@@ -34,7 +34,7 @@ func TestBoardPersistsAndComesBack(t *testing.T) {
 	}
 
 	// Um servidor novo sobre o MESMO banco: é o reinício, sem fingir.
-	cold := boards.NewStore(s.gestureTx, boards.NewSnapshots, live.NewUUID, &events.Bus{})
+	cold := boards.NewStore(s.gestureTx, boards.NewSnapshots(s.gestureTx), live.NewUUID, &events.Bus{})
 	returned := boardRead(cold.Get(ctx, sid, defaultTab))
 
 	if returned == nil {
@@ -74,14 +74,14 @@ func TestClosingBoardErasesItFromDiskToo(t *testing.T) {
 	sid := seedSession(t, s, seedCampaign(t, s, seedUser(t, s, "gm@t.com")))
 	opensBoard(t, s, sid, "Cripta", "stone")
 
-	if err := s.boards.Close(ctx, sid, defaultTab); err != nil {
+	if err := closesTheTab(ctx, s.boards, sid, defaultTab); err != nil {
 		t.Fatalf("encerrar o tabuleiro: %v", err)
 	}
 
 	if b := boardRead(s.boards.Get(ctx, sid, defaultTab)); b != nil {
 		t.Error("o tabuleiro encerrado continua na memória")
 	}
-	if b := boardRead(boards.NewStore(s.gestureTx, boards.NewSnapshots, live.NewUUID, &events.Bus{}).Get(ctx, sid, defaultTab)); b != nil {
+	if b := boardRead(boards.NewStore(s.gestureTx, boards.NewSnapshots(s.gestureTx), live.NewUUID, &events.Bus{}).Get(ctx, sid, defaultTab)); b != nil {
 		t.Error("o tabuleiro encerrado voltou do banco no próximo reinício")
 	}
 }
@@ -148,7 +148,7 @@ func TestBothBoardsComeBackFromTheDatabaseInOrder(t *testing.T) {
 	}
 
 	// Um servidor novo sobre o MESMO banco: é o reinício, sem fingir.
-	cold := boards.NewStore(s.gestureTx, boards.NewSnapshots, live.NewUUID, &events.Bus{})
+	cold := boards.NewStore(s.gestureTx, boards.NewSnapshots(s.gestureTx), live.NewUUID, &events.Bus{})
 	returned := boardsRead(cold.OpenBoards(ctx, sid))
 
 	if len(returned) != 2 {
@@ -185,7 +185,7 @@ func TestClosingATabDoesNotMakeTheNextOneTie(t *testing.T) {
 	sid := seedSession(t, s, seedCampaign(t, s, seedUser(t, s, "gm@t.com")))
 	bridge := opensBoard(t, s, sid, "Ponte", "stone")
 	tavern := opensBoard(t, s, sid, "Taverna", "tavern")
-	if err := s.boards.Close(ctx, sid, bridge.ID); err != nil {
+	if err := closesTheTab(ctx, s.boards, sid, bridge.ID); err != nil {
 		t.Fatalf("encerrar o tabuleiro: %v", err)
 	}
 
@@ -300,7 +300,7 @@ func TestATransientReadFailureIsRetried(t *testing.T) {
 
 	// Um servidor frio sobre o mesmo banco, e a leitura falha: é o disco
 	// piscando no primeiro acesso à sessão.
-	cold := boards.NewStore(s.gestureTx, boards.NewSnapshots, live.NewUUID, &events.Bus{})
+	cold := boards.NewStore(s.gestureTx, boards.NewSnapshots(s.gestureTx), live.NewUUID, &events.Bus{})
 	if _, err := s.pools.Writes.Exec("ALTER TABLE open_boards RENAME TO open_boards_escondida"); err != nil {
 		t.Fatalf("esconder a tabela: %v", err)
 	}
@@ -343,7 +343,7 @@ func TestClosingABoardTheDiskRefusesKeepsItOpen(t *testing.T) {
 	opensBoard(t, s, sid, "Cripta", "stone")
 
 	refusesBoardWrites(t, s.pools.Writes)
-	err := s.boards.Close(ctx, sid, defaultTab)
+	err := closesTheTab(ctx, s.boards, sid, defaultTab)
 
 	if err == nil {
 		t.Fatal("o encerramento passou sobre um DELETE que não podia acontecer")

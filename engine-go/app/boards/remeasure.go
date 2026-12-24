@@ -6,7 +6,9 @@ import (
 	"log/slog"
 	"slices"
 
+	"t20engine/app/session"
 	"t20engine/domain/board"
+	"t20engine/infra/events"
 )
 
 // RemeasureCharacter regrava o deslocamento das peças deste personagem em todo tabuleiro aberto da
@@ -23,34 +25,38 @@ func (bs *Store) RemeasureCharacter(ctx context.Context, sessionID, characterID 
 	if movement.Squares <= 0 {
 		return nil
 	}
-	open, err := bs.OpenBoards(ctx, sessionID)
-	if err != nil {
-		return err
-	}
-	for _, b := range open {
-		stale := map[string]board.TokenMovement{}
-		for _, token := range b.Tokens {
-			if token.CharacterID == nil || *token.CharacterID != characterID {
-				continue
-			}
-			if token.SpeedSquares != movement.Squares || token.IgnoresDifficult != movement.IgnoresDifficult ||
-				!slices.Equal(token.OtherModes, movement.Modes) {
-				stale[token.ID] = movement
-			}
+	return bs.recordDecided(ctx, sessionID, events.BoardChanged{SessionID: sessionID}, func() (session.Beside, error) {
+		stale, err := bs.decideOnEach(ctx, sessionID, "set-speeds", func(b *board.BoardState) bool {
+			return remeasures(b, characterID, movement)
+		})
+		if err != nil || len(stale) == 0 {
+			return nil, err
 		}
-		if len(stale) == 0 {
+		return bs.beside(stale...), nil
+	})
+}
+
+// remeasures grava o deslocamento nas peças do personagem que estão com outro, e diz se alguma estava.
+func remeasures(b *board.BoardState, characterID int64, movement board.TokenMovement) bool {
+	stale := map[string]board.TokenMovement{}
+	for _, token := range b.Tokens {
+		if token.CharacterID == nil || *token.CharacterID != characterID {
 			continue
 		}
-		if _, err := bs.SetSpeeds(ctx, sessionID, b.ID, stale); err != nil {
-			return err
+		if token.SpeedSquares != movement.Squares || token.IgnoresDifficult != movement.IgnoresDifficult ||
+			!slices.Equal(token.OtherModes, movement.Modes) {
+			stale[token.ID] = movement
 		}
 	}
-	return nil
+	if len(stale) == 0 {
+		return false
+	}
+	board.SetSpeeds(b, stale)
+	return true
 }
 
 // SessionsWithPieceOf devolve as sessões não encerradas com tabuleiro aberto que tem peça deste
-// personagem, lidas do banco numa consulta. Não pede trava nenhuma: quem pergunta pode estar dentro
-// da trava da sessão (o aviso de depois do commit).
+// personagem, lidas do banco numa consulta.
 func (bs *Store) SessionsWithPieceOf(ctx context.Context, characterID int64) ([]int64, error) {
 	rows, err := bs.gestureTx.Queries(ctx).ListLiveOpenBoards(ctx)
 	if err != nil {

@@ -77,7 +77,7 @@ func TestEveryCampaignCommandGoesThroughTheCampaignLock(t *testing.T) {
 			return e
 		},
 		"CloneNPC": func() error {
-			_, e := commands.CloneNPC(ctx, them, foreign, npcID, "Cópia")
+			_, _, e := commands.CloneNPC(ctx, them, foreign, npcID, "Cópia")
 			return e
 		},
 		"Rename": func() error { return commands.Rename(ctx, them, foreign, "Tomada", "") },
@@ -129,7 +129,8 @@ func TestEveryCampaignCommandGoesThroughTheCampaignLock(t *testing.T) {
 		},
 		"RemovePlace": func() error { return commands.RemovePlace(ctx, them, foreign, crypt.ID) },
 		"ArchivePlace": func() error {
-			return commands.ArchivePlace(ctx, them, foreign, &board.BoardState{Version: 1, Place: "Cripta do dono"})
+			_, e := commands.ArchivePlace(ctx, them, foreign, &board.BoardState{Version: 1, Place: "Cripta do dono"})
+			return e
 		},
 	}
 
