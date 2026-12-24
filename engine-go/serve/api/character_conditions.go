@@ -9,10 +9,10 @@ import (
 	"t20engine/infra/wire"
 )
 
-// handleUpdateConditions troca a lista inteira das condições da ficha. Quem decide o que pode entrar é o
-// `character.Plays.ReplaceConditions`, com a mesma pergunta dos gestos da ficha e da Mesa.
+// handleUpdateConditions troca a lista inteira das condições da ficha. Quem confere quem pede, decide o que pode
+// entrar e avisa quem está olhando é o `character.Commands.ReplaceConditions`, como em todo gesto da ficha.
 func (s *Server) handleUpdateConditions(w http.ResponseWriter, r *http.Request) {
-	row, ok := s.characterFor(w, r)
+	characterID, ok := intParam(w, r, "id")
 	if !ok {
 		return
 	}
@@ -26,21 +26,15 @@ func (s *Server) handleUpdateConditions(w http.ResponseWriter, r *http.Request) 
 		httpio.WriteValidationError(w, wire.FieldErrorMap{"activeConditions": {"activeConditions must be an array"}})
 		return
 	}
-	if err := s.characterPlays().ReplaceConditions(r.Context(), row, body.ActiveConditions); err != nil {
-		if errors.Is(err, app.ErrRefused) {
-			httpio.WriteError(w, http.StatusBadRequest, err.Error())
-			return
-		}
+	err := s.characterCommands().ReplaceConditions(r.Context(), callerOf(currentUser(r)), characterID, body.ActiveConditions)
+	switch {
+	case err == nil:
+		httpio.WriteJSON(w, http.StatusOK, map[string][]string{"activeConditions": body.ActiveConditions})
+	case errors.Is(err, app.ErrRefused):
+		httpio.WriteError(w, http.StatusBadRequest, err.Error())
+	case errors.Is(err, app.ErrNotFound), errors.Is(err, app.ErrForbidden):
+		httpio.WriteError(w, statusForAccess(err), err.Error())
+	default:
 		httpio.WriteServerError(w, "Could not update conditions", err)
-		return
 	}
-	// Avisa a mesa AO VIVO (ALE-245). Sem isto o mestre aplica "Caído" num PC e a
-	// tela do jogador não fica sabendo — e como o motor deriva Defesa e perícias
-	// da condição (ALE-28), os dois passam a ver números diferentes do mesmo
-	// personagem. É a família da ALE-122, e a rota é a única que grava.
-	//
-	// DEPOIS da escrita, nunca antes: avisar sobre algo que ainda pode falhar
-	// faria a mesa buscar o estado velho e acreditar nele.
-	s.sheetRules().characterChanged(r.Context(), row.ID)
-	httpio.WriteJSON(w, http.StatusOK, map[string][]string{"activeConditions": body.ActiveConditions})
 }

@@ -14,7 +14,7 @@ import (
 
 // Commands são os comandos da ficha: cada um é o caso de uso de um gesto da tela (ADR 0017). Ele confere quem pede,
 // refaz a ficha, entrega a decisão às regras do `domain/sheet` e grava o que elas decidiram, numa transação que só
-// grava (ADR 0014). Os gestos que ainda passam pela borda da rota moram no `Plays`, e vêm para cá família a família.
+// grava (ADR 0014).
 type Commands struct {
 	gestureTx journal.GestureTx
 	catalogs  *engine.Catalogs
@@ -27,6 +27,9 @@ type Commands struct {
 	// testável. Em produção ele é o `engine.RollDie`, com aleatoriedade criptográfica.
 	rollDie dieRoller
 }
+
+// dieRoller é o DADO injetado: em produção, o `engine.RollDie`; no teste, o que o caso escolhe.
+type dieRoller func(faces int) (int, error)
 
 func NewCommands(
 	gestureTx journal.GestureTx, catalogs *engine.Catalogs, sheetChanged func(context.Context, int64), turn TableTurn,

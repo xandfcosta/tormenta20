@@ -1846,26 +1846,6 @@ func (q *Queries) InsertCampaignRule(ctx context.Context, arg InsertCampaignRule
 	return err
 }
 
-const isCampaignGmForCharacter = `-- name: IsCampaignGmForCharacter :one
-SELECT EXISTS (
-  SELECT 1 FROM campaign_members m
-  JOIN campaigns c ON c.id = m.campaignId
-  WHERE m.characterId = ? AND c.ownerId = ?
-) AS isGm
-`
-
-type IsCampaignGmForCharacterParams struct {
-	Characterid int64 `json:"characterid"`
-	Ownerid     int64 `json:"ownerid"`
-}
-
-func (q *Queries) IsCampaignGmForCharacter(ctx context.Context, arg IsCampaignGmForCharacterParams) (bool, error) {
-	row := q.queryRow(ctx, q.isCampaignGmForCharacterStmt, isCampaignGmForCharacter, arg.Characterid, arg.Ownerid)
-	var isgm bool
-	err := row.Scan(&isgm)
-	return isgm, err
-}
-
 const isCampaignMember = `-- name: IsCampaignMember :one
 SELECT EXISTS (
   SELECT 1 FROM campaign_members m JOIN characters ch ON ch.id = m.characterId

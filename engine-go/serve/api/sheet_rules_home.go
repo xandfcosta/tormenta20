@@ -11,7 +11,7 @@ import (
 // O QUE AINDA SOBRA DAS REGRAS DE ESCRITA DA FICHA (ALE-278, fatia 6).
 //
 // Três coisas: gravar proficiência, gravar perícia nova, e avisar a Mesa. Todo
-// o resto virou `app/character.Plays` na ALE-347.
+// o resto virou `app/character` na ALE-347.
 //
 // **O `*sql.DB` saiu**, e essa é a medida da fatia: nenhuma escrita da ficha
 // compõe SQL deste lado da fronteira. As três que sobram falam pelo `queries`,

@@ -212,7 +212,7 @@ contagem, e sim a ausência — que o `boundary_test.go` prende.
 
 O `applySpellBuffEffect` devolvia `(efeito, int, error)` e montava um erro de
 campo com status 400 dentro da regra. Ele foi apagado, e é a razão de o
-`character.Plays` poder ser exceção ao embrulho tipado sem ser exceção à regra
+`character.Commands` poder ser exceção ao embrulho tipado sem ser exceção à regra
 de não carregar número de HTTP.
 
 ### Dois motores concordaram no erro por meses (2026-10)

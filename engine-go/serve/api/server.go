@@ -92,16 +92,16 @@ type Server struct {
 // LIMPEZA e não do defeito. Trabalho novo em goroutine traz o contador de volta.
 
 // RecordPendingMigrations grava as fichas que uma migração de dados marcou. Ver
-// `character.RecordPendingMigrations`.
+// `character.Boot.RecordPendingMigrations`.
 func (s *Server) RecordPendingMigrations(ctx context.Context) error {
-	return s.characterPlays().RecordPendingMigrations(ctx)
+	return s.characterBoot().RecordPendingMigrations(ctx)
 }
 
 // RecordMissingGeneses grava a gênese das fichas, das campanhas, das sessões e dos tabuleiros de antes do
-// diário. Ver `character.RecordMissingGeneses`, `campaign.Commands.RecordMissingGeneses`, `session.Boot` e
+// diário. Ver `character.Boot`, `campaign.Commands.RecordMissingGeneses`, `session.Boot` e
 // `boards.Boot`.
 func (s *Server) RecordMissingGeneses(ctx context.Context) error {
-	if err := s.characterPlays().RecordMissingGeneses(ctx); err != nil {
+	if err := s.characterBoot().RecordMissingGeneses(ctx); err != nil {
 		return err
 	}
 	if err := s.campaignCommands().RecordMissingGeneses(ctx); err != nil {
@@ -113,9 +113,9 @@ func (s *Server) RecordMissingGeneses(ctx context.Context) error {
 	return boards.NewBoot(s.gestureTx).RecordMissingGeneses(ctx)
 }
 
-// SyncLevelChoices situa as escolhas por nível de toda ficha. Ver `character.SyncAllLevelChoices`.
+// SyncLevelChoices situa as escolhas por nível de toda ficha. Ver `character.Boot.SyncAllLevelChoices`.
 func (s *Server) SyncLevelChoices(ctx context.Context) error {
-	return s.characterPlays().SyncAllLevelChoices(ctx)
+	return s.characterBoot().SyncAllLevelChoices(ctx)
 }
 
 // CloseLiveStreams encerra os fluxos ao vivo, o da mesa e o da ficha solta, e é o que deixa o
@@ -326,12 +326,12 @@ func (s *Server) characterBirths() character.Births {
 	return character.NewBirths(s.gestureTx, s.catalogs)
 }
 
-// characterPlays são os gestos da ficha em jogo, montados com o mesmo trio.
-func (s *Server) characterPlays() character.Plays {
-	return character.NewPlays(s.gestureTx, s.catalogs)
+// characterBoot é o passo de subida das fichas.
+func (s *Server) characterBoot() character.Boot {
+	return character.NewBoot(s.gestureTx, s.catalogs)
 }
 
-// characterCommands são os comandos da ficha que já são o caso de uso inteiro (ADR 0017). Cada um avisa a mudança
+// characterCommands são os comandos da ficha, cada um o caso de uso inteiro (ADR 0017). Cada um avisa a mudança
 // pelo mesmo `characterChanged` das outras portas da ficha.
 func (s *Server) characterCommands() character.Commands {
 	return character.NewCommands(s.gestureTx, s.catalogs, s.sheetRules().characterChanged, s.sessions, s.rollDie)

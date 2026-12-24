@@ -8,8 +8,8 @@ import (
 )
 
 // O GRIMÓRIO, como casos de uso (ADR 0017): aprender, esquecer e memorizar. A regra do livro — o círculo que se
-// aprende, quem memoriza e quanto — é do `sheet.Decision`; o Conjurar, que cruza a vez da mesa, ainda passa pelo
-// `Plays`.
+// aprende, quem memoriza e quanto — é do `sheet.Decision`. O Conjurar, que cruza a vez da mesa, mora no
+// `cast.go`.
 
 // LearnSpell põe uma magia do catálogo no grimório e devolve o id da linha (ADR 0016). Ver
 // `sheet.Decision.LearnSpell`.

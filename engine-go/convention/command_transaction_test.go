@@ -43,8 +43,8 @@ func TestNoCampaignOrAccountCommandReadsInsideItsTransaction(t *testing.T) {
 }
 
 // O MESMO, para os comandos da ficha que já são o caso de uso inteiro (ADR 0017): os métodos de
-// `character.Commands` e os ajudantes deles. Os gestos que ainda abrem a transação na rota moram no `Plays`, e
-// entram aqui quando migram, porque migrar é passar a morar no `Commands`.
+// `character.Commands` e os ajudantes deles. Os do gerador da semente (`SeedCommands`) gravam pelo mesmo caminho, e
+// o `Births` e o `Boot` ficam de fora: um faz nascer a linha do tempo, e o outro corre antes de o servidor atender.
 func TestNoSheetCommandReadsInsideItsTransaction(t *testing.T) {
 	transactions := readsInsideTransactions(t, isMethodOfCommands, "./app/character")
 	if transactions < 1 {

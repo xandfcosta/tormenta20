@@ -71,8 +71,6 @@ sessão.
   seguinte a achar na cópia, e a gravação o troca pelo da tabela, que a
   decisão gravada responde ao comando que o devolve.
 - **Onde o código ainda não segue:**
-  - o `Plays`, que ainda grava decidindo dentro da transação: a troca da lista
-    de condições pela API, a subida e a semente;
   - o `domain/sheet` ainda tem banco: cada regra que já decide sobre a
     `Decision` mantém, ao lado, o gravador antigo (`decideAndRecord`) para quem
     ainda não migrou, e o registro da linha do tempo da ficha ainda mora nele.

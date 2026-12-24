@@ -180,9 +180,8 @@ func TestConsumeCreatesTheSceneEffect(t *testing.T) {
 }
 
 // Não há caso aqui para o 403 de quem não é dono da mochila, e é de propósito:
-// a POSSE é do TRANSPORTE, e a cena da ficha a prende no próprio comando — o
-// `characterFor` é o gargalo único por onde toda rota de personagem passa. Uma
-// regra, uma camada.
+// quem alcança a ficha é conferido no funil de todo comando dela
+// (`Commands.decideOnSheet`), e quem o prova é o `sheet_reach_test.go`.
 
 func TestConsumeRefusesWhatIsNotConsumable(t *testing.T) {
 	s := newTestServer(t)

@@ -237,9 +237,6 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.insertCampaignRuleStmt, err = db.PrepareContext(ctx, insertCampaignRule); err != nil {
 		return nil, fmt.Errorf("error preparing query InsertCampaignRule: %w", err)
 	}
-	if q.isCampaignGmForCharacterStmt, err = db.PrepareContext(ctx, isCampaignGmForCharacter); err != nil {
-		return nil, fmt.Errorf("error preparing query IsCampaignGmForCharacter: %w", err)
-	}
 	if q.isCampaignMemberStmt, err = db.PrepareContext(ctx, isCampaignMember); err != nil {
 		return nil, fmt.Errorf("error preparing query IsCampaignMember: %w", err)
 	}
@@ -870,11 +867,6 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing insertCampaignRuleStmt: %w", cerr)
 		}
 	}
-	if q.isCampaignGmForCharacterStmt != nil {
-		if cerr := q.isCampaignGmForCharacterStmt.Close(); cerr != nil {
-			err = fmt.Errorf("error closing isCampaignGmForCharacterStmt: %w", cerr)
-		}
-	}
 	if q.isCampaignMemberStmt != nil {
 		if cerr := q.isCampaignMemberStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing isCampaignMemberStmt: %w", cerr)
@@ -1435,7 +1427,6 @@ type Queries struct {
 	improvementChoicesOfItemStmt          *sql.Stmt
 	insertCampaignImprovementStmt         *sql.Stmt
 	insertCampaignRuleStmt                *sql.Stmt
-	isCampaignGmForCharacterStmt          *sql.Stmt
 	isCampaignMemberStmt                  *sql.Stmt
 	isCharacterMemberStmt                 *sql.Stmt
 	itemChoicesOfCharacterStmt            *sql.Stmt
@@ -1603,7 +1594,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		improvementChoicesOfItemStmt:          q.improvementChoicesOfItemStmt,
 		insertCampaignImprovementStmt:         q.insertCampaignImprovementStmt,
 		insertCampaignRuleStmt:                q.insertCampaignRuleStmt,
-		isCampaignGmForCharacterStmt:          q.isCampaignGmForCharacterStmt,
 		isCampaignMemberStmt:                  q.isCampaignMemberStmt,
 		isCharacterMemberStmt:                 q.isCharacterMemberStmt,
 		itemChoicesOfCharacterStmt:            q.itemChoicesOfCharacterStmt,

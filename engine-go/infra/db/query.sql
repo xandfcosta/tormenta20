@@ -47,13 +47,6 @@ SELECT * FROM characters WHERE id = ? LIMIT 1;
 -- name: GetCharacterOwner :one
 SELECT ownerId FROM characters WHERE id = ? LIMIT 1;
 
--- name: IsCampaignGmForCharacter :one
-SELECT EXISTS (
-  SELECT 1 FROM campaign_members m
-  JOIN campaigns c ON c.id = m.campaignId
-  WHERE m.characterId = ? AND c.ownerId = ?
-) AS isGm;
-
 -- name: ListRacesByCharacter :many
 SELECT race FROM character_races WHERE characterId = ? ORDER BY id ASC;
 
