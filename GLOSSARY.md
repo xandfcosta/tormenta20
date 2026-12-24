@@ -338,8 +338,8 @@ entidade.
 
 > O número das colisões NÃO é reaproveitado quando uma sai. `C1`, `C4`, `C6`,
 > `C7` e `C8` são citados por número de dentro do código (`sheet/play_state.go`,
-> `tokens.go`, `table_vitals_rules.go`) e do README — renumerar quebraria
-> cinco referências em silêncio, que é o defeito que esta issue veio consertar.
+> `tokens.go`) e do README — renumerar quebraria
+> as referências em silêncio, que é o defeito que esta issue veio consertar.
 
 **C6 — `condition` e `conditional` são conceitos DIFERENTES a uma letra de
 distância.** A **condição** é do livro (p394-395): Caído, Atordoado, Cego. Ela

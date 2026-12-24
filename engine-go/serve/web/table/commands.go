@@ -47,11 +47,9 @@ func (s Scene) TableCommandRoutes(r chi.Router) {
 	// gramáticas faria a próxima pessoa ter de descobrir qual vale onde.
 	r.Post(sessionPattern+"/descanso/cena", s.sceneCommand(expiresTheSceneOfTheParty))
 	r.Post(sessionPattern+"/descanso/dia", s.sceneCommand(restsForTheDay))
-	// O QUE O MESTRE MEXE EM CADA LINHA — mais restrito que a API JSON de
-	// propósito. Lá o `assertVitalsEditableFor` deixa o jogador mexer nos vitais
-	// do PRÓPRIO personagem, porque lá existe a tela do jogador que faz isso.
-	// Aqui a superfície do jogador é leitura mais registrar iniciativa, e uma
-	// segunda regra de escrita seria uma porta que nenhuma tela usa.
+	// O QUE O MESTRE MEXE EM CADA LINHA. O jogador mexe nos vitais do PRÓPRIO
+	// personagem pela ficha dele, e uma segunda regra de escrita aqui seria uma
+	// porta que nenhuma tela usa.
 	r.Route(sessionPattern+"/iniciativa/{entryId}", func(r chi.Router) {
 		r.Post("/vitais/{pool}/ferir/{step}", s.gmCommand(moveVitals(-1)))
 		r.Post("/vitais/{pool}/curar/{step}", s.gmCommand(moveVitals(+1)))

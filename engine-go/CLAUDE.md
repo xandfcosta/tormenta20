@@ -122,8 +122,8 @@ Os TESTES moram ao lado do código (caixa branca precisa do mesmo diretório).
 cada cena e as regras de tela nenhuma — ver "Como uma CENA é construída", em [screens.md](docs/screens.md).
 
 **No `serve/api`, o prefixo do arquivo diz o ADAPTADOR dono — um arquivo, um
-dono**: `table_*` do `tableRules`, `sheet_*` do `sheetRules`, `campaign_*` e
-`account_*` dos outros dois. O `TestEveryAdapterFileCarriesItsPrefix` lê o
+dono**: `sheet_*` do `sheetRules`, `campaign_*` do `campaignRules` e
+`account_*` do `accountRules`. O `TestEveryAdapterFileCarriesItsPrefix` lê o
 RECEPTOR dos métodos e ignora, de propósito, o `*Server` (fiação) e os hosts de
 cena (`tableHost`, `hubHost`…), que seguem a convenção de `*_deps.go` e podem
 dividir arquivo com um adaptador.
