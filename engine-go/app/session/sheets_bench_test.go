@@ -119,7 +119,7 @@ func kaelHasAShieldForOneTurn(t *testing.T, gestureTx journal.GestureTx) {
 // kaelNow é a ficha do Kael como está gravada.
 func kaelNow(t *testing.T, gestureTx journal.GestureTx) sheet.CharacterDTO {
 	t.Helper()
-	dto, err := character.LoadRebuiltSheet(t.Context(), gestureTx.Queries(t.Context()), benchCatalogs(), kaelID)
+	dto, err := character.NewReads(gestureTx, benchCatalogs()).RebuiltSheet(t.Context(), kaelID)
 	if err != nil {
 		t.Fatalf("ler a ficha do Kael: %v", err)
 	}

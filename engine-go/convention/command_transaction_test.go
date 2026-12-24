@@ -22,7 +22,7 @@ import (
 // # O que conta como ler
 //
 // A trava (`session.Access`), o estado refeito (`journal.Recorder.Load`), a sessão (`SessionSnapshots`), a ficha pela
-// porta dela ou inteira (`character.DecideOnSheet`, `character.LoadRebuiltSheet`, `character.LoadSheet`), toda consulta do sqlc que é um `SELECT` —
+// porta dela ou inteira (`character.DecideOnSheet` e as leituras de `character.Reads`), toda consulta do sqlc que é um `SELECT` —
 // e não pelo nome dela, mas pelo SQL que o sqlc gerou, para a consulta nova não escapar por se chamar diferente —
 // e o SQL cru que lê (`QueryContext`, `QueryRowContext`).
 // O guarda segue as chamadas dentro do mesmo pacote: o ajudante que confere o dono lá dentro é a mesma leitura.
@@ -231,8 +231,7 @@ func readsWithin(
 			slices.Contains([]string{"Decision", "Sheet", "IsGone"}, callee.Name()):
 			found = append(found, chain+" (a decisão sobre a ficha)")
 		case callee.FullName() == "t20engine/app/character.DecideOnSheet",
-			callee.FullName() == "t20engine/app/character.LoadRebuiltSheet",
-			callee.FullName() == "t20engine/app/character.LoadSheet":
+			isMethodOf(callee, "t20engine/app/character", "Reads"):
 			found = append(found, chain+" (a ficha inteira)")
 		case isMethodOf(callee, "t20engine/infra/db/sqlcgen", "Queries") && selects[callee.Name()]:
 			found = append(found, chain+" (um SELECT)")

@@ -65,7 +65,7 @@ func (c sceneCore) CharacterList(ctx context.Context, ownerID int64) ([]sheet.Ch
 	}
 	out := make([]sheet.CharacterDTO, 0, len(rows))
 	for _, row := range rows {
-		dto, err := character.LoadSheet(ctx, c.gestureTx.Queries(ctx), c.catalogs, row)
+		dto, err := character.NewReads(c.gestureTx, c.catalogs).Sheet(ctx, row)
 		if err != nil {
 			return nil, err
 		}
@@ -93,7 +93,7 @@ func (c sceneCore) CampaignCopies(ctx context.Context, ownerID int64) ([]charact
 		if err != nil {
 			return nil, err
 		}
-		dto, err := character.LoadSheet(ctx, c.gestureTx.Queries(ctx), c.catalogs, row)
+		dto, err := character.NewReads(c.gestureTx, c.catalogs).Sheet(ctx, row)
 		if err != nil {
 			return nil, err
 		}

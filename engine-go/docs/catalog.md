@@ -55,9 +55,9 @@ computar ficha pede `engine.Ruleset`, o livro sob as emendas de UMA mesa —
 `book.ComputeSheet(…)` não compila. Fora de campanha,
 `engine.BookRuleset(book)`, explícito porque elenco, oráculo e fixtures estão
 TOMANDO essa decisão. As emendas não viajam no `engine.Character`, onde campanha
-e personagem chegariam misturados e a procedência morreria: `character.RulesetFor`
+e personagem chegariam misturados e a procedência morreria: `rulesetFor`
 resolve UMA vez e o resultado viaja em `CharacterDTO.Ruleset` (`json:"-"`); o
-lote da mesa (`character.RulesetsFor`) consulta uma vez por campanha DISTINTA.
+lote da mesa (`rulesetsFor`, no `app/character`) consulta uma vez por campanha DISTINTA.
 
 ### As espécies de emenda, e por que não são uma lista só
 

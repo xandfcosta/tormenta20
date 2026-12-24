@@ -187,14 +187,14 @@ func EngineCharacterFrom(dto CharacterDTO) (engine.Character, error) {
 //
 // Aqui passava-se `map[string]bool{}` — um conjunto vazio inventado por quem
 // computa. O `dto.Conditionals` é o opt-in que o jogador LIGOU e que já vem
-// carregado pelo `character.LoadSheet`; ignorá-lo fazia a mesma ficha ter dois números.
+// carregado pelo `character.Reads.Sheet`; ignorá-lo fazia a mesma ficha ter dois números.
 //
 // Medido: o crachá do topo da ficha dizia Defesa 12 e a aba Combate, 17 — a aba
 // passa os condicionais de verdade (`sheetui.sheetForPanels`) e o crachá vinha
 // por aqui. Nos oráculos, a Lenda de nível 20 erra por DEZ pontos de Defesa
 // (ALE-357).
 //
-// São sete chamadores pelo `character.LoadAndCompute`, e entre eles a Defesa do cartão do
+// São sete chamadores pelo `character.Reads.Computed`, e entre eles a Defesa do cartão do
 // Grupo na Mesa — que é a tela que o cabeçalho do `sheetForPanels` citava como
 // aquela de quem a ficha não podia discordar.
 func Compute(dto CharacterDTO) (engine.ComputedSheet, error) {

@@ -6,14 +6,13 @@ import (
 	"path/filepath"
 	"testing"
 
-	"t20engine/app/character"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
 )
 
 // O LOTE TEM DE DAR O MESMO QUE A FICHA INTEIRA.
 //
-// O `character.PoolsForCharacters` lê só o que move um poço, e a ficha inteira lê tudo. A montagem é a mesma; o que pode
+// O `character.Reads.Pools` lê só o que move um poço, e a ficha inteira lê tudo. A montagem é a mesma; o que pode
 // divergir é a ESCOLHA do que o lote deixa de ler, e a falha é silenciosa: no dia em que o `engine.VitalContextFor` ler
 // mais uma relação, a Mesa mostraria uma barra e a ficha do mesmo personagem, outra.
 //
@@ -35,14 +34,14 @@ func TestTheBatchPoolsMatchTheOneByOnePools(t *testing.T) {
 	for i, c := range sheets {
 		ids[i] = c.ID
 	}
-	inBatch, err := character.PoolsForCharacters(ctx, s.fixtureWrites(), s.catalogs, ids)
+	inBatch, err := s.characterReads().Pools(ctx, ids)
 	if err != nil {
 		t.Fatalf("poços em lote: %v", err)
 	}
 
 	compared := 0
 	for _, c := range sheets {
-		dto, err := character.LoadSheet(ctx, s.fixtureWrites(), s.catalogs, c)
+		dto, err := s.characterReads().Sheet(ctx, c)
 		if err != nil {
 			t.Fatalf("carregar %q: %v", c.Name, err)
 		}

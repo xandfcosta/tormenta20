@@ -4,9 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/sqlcgen"
 )
 
 // OS POÇOS DE UM GRUPO INTEIRO, numa consulta por relação.
@@ -19,20 +17,19 @@ import (
 // Perícias, magias, regras ignoradas e estado de jogo não entram em poço nenhum. Quem confere que isso continua
 // verdade é o `TestTheBatchPoolsMatchTheOneByOnePools`, com cada personagem da semente.
 
-// PoolsForCharacters deriva o poço de cada id pedido.
+// Pools deriva o poço de cada id pedido.
 //
 // Personagem que não existe simplesmente não aparece no mapa — quem chama já
 // tem de lidar com isso, porque a lista de ids vem de uma mesa onde uma ficha
 // pode ter sido apagada.
-func PoolsForCharacters(
-	ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, ids []int64,
-) (map[int64]sheet.Pools, error) {
+func (r Reads) Pools(ctx context.Context, ids []int64) (map[int64]sheet.Pools, error) {
 	if len(ids) == 0 {
 		return map[int64]sheet.Pools{}, nil
 	}
-	if cat == nil {
+	if r.catalogs == nil {
 		return nil, fmt.Errorf("sem catálogo primado não há poço a derivar para %d fichas", len(ids))
 	}
+	q := r.gestureTx.Queries(ctx)
 	rows, err := q.ListCharactersByIDs(ctx, ids)
 	if err != nil {
 		return nil, fmt.Errorf("ler %d fichas: %w", len(ids), err)
@@ -46,7 +43,7 @@ func PoolsForCharacters(
 	for id, state := range sheets {
 		campaignOf[id] = state.CampaignID
 	}
-	worlds, err := RulesetsFor(ctx, q, cat, campaignOf)
+	worlds, err := rulesetsFor(ctx, q, r.catalogs, campaignOf)
 	if err != nil {
 		return nil, err
 	}

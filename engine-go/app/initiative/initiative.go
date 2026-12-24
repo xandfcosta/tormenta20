@@ -70,7 +70,7 @@ func (r Roster) Bonus(ctx context.Context, characterID int64) (int64, error) {
 	if r.catalogs == nil {
 		return 0, fmt.Errorf("o catálogo de regras não está carregado")
 	}
-	dto, err := character.LoadRebuiltSheet(ctx, r.gestureTx.Queries(ctx), r.catalogs, characterID)
+	dto, err := character.NewReads(r.gestureTx, r.catalogs).RebuiltSheet(ctx, characterID)
 	if err != nil {
 		return 0, fmt.Errorf("carregar a ficha do personagem %d: %w", characterID, err)
 	}

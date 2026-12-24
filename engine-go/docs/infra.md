@@ -470,9 +470,9 @@ Os termos são do [GLOSSARY.md](../../GLOSSARY.md): **diário**, **fato**,
   guardava, e o decisor seguinte refaz a ficha do banco. A gravação que
   cruza um múltiplo do `journal.PortraitEvery` acrescenta o retrato, para
   refazer não ler a linha desde o começo. O gesto monta o agregado pelo
-  `character.LoadRebuiltSheet` — o do `app/` e o comando da folha, que o monta para
+  `character.Reads.RebuiltSheet` — o do `app/` e o comando da folha, que o monta para
   cobrar a ação do turno e o entrega ao caso de uso —, e a página, pelo
-  `character.LoadSheet`: os dois, e a decisão, montam pelo mesmo `sheet.Assemble`, e só
+  `character.Reads.Sheet`: os dois, e a decisão, montam pelo mesmo `sheet.Assemble`, e só
   o produtor da `sheet.CharacterState` difere (`sheetFromTables` ou a ficha refeita). Na folha, só a
   página chama o `LoadCharacter`, e o `TestNoSheetCommandDecidesOnTheTables`
   cobra. Dentro do

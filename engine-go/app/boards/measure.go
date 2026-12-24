@@ -5,9 +5,7 @@ import (
 
 	"t20engine/app/character"
 	"t20engine/domain/board"
-	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
-	"t20engine/infra/db/sqlcgen"
 )
 
 // MovementOf lê da ficha computada o que o tabuleiro pede de uma peça (mora aqui, e não na ficha, porque
@@ -16,9 +14,9 @@ import (
 // escalada, natação, voo —, que a ficha guarda em metros e a peça conta em quadrados. Juntos porque
 // saem da MESMA ficha, e computá-la uma vez por campo seria pagar o caro por nada.
 //
-// Uso: `boards.MovementOf(ctx, q, cat, 7)` devolve o movimento da peça do personagem 7.
-func MovementOf(ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, characterID int64) (board.TokenMovement, error) {
-	dto, err := character.LoadRebuiltSheet(ctx, q, cat, characterID)
+// Uso: `boards.MovementOf(ctx, reads, 7)` devolve o movimento da peça do personagem 7.
+func MovementOf(ctx context.Context, reads character.Reads, characterID int64) (board.TokenMovement, error) {
+	dto, err := reads.RebuiltSheet(ctx, characterID)
 	if err != nil {
 		return board.TokenMovement{}, err
 	}

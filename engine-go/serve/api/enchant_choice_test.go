@@ -3,7 +3,6 @@ package api
 import (
 	"context"
 	"strings"
-	"t20engine/app/character"
 	"testing"
 )
 
@@ -45,7 +44,7 @@ func chosenKindOnTheSheet(t *testing.T, f sceneFixture, characterID int64, weapo
 	if err != nil {
 		t.Fatal(err)
 	}
-	dto, err := character.LoadSheet(ctx, f.s.fixtureWrites(), f.s.catalogs, row)
+	dto, err := f.s.characterReads().Sheet(ctx, row)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -9,18 +9,17 @@ import (
 	"t20engine/infra/db/sqlcgen"
 )
 
-// LoadSheet monta o agregado da ficha `c` a partir das TABELAS, que é o que a tela lê. A montagem é a do
+// Sheet monta o agregado da ficha `c` a partir das TABELAS, que é o que a tela lê. A montagem é a do
 // `sheet.Assemble`, com as linhas da campanha (as regras opcionais e o mundo), que não são da ficha.
 //
-//	dto, err := character.LoadSheet(ctx, q, catalogs, row)
-func LoadSheet(
-	ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, c sqlcgen.Character,
-) (sheet.CharacterDTO, error) {
+//	dto, err := reads.Sheet(ctx, row)
+func (r Reads) Sheet(ctx context.Context, c sqlcgen.Character) (sheet.CharacterDTO, error) {
+	q := r.gestureTx.Queries(ctx)
 	state, err := sheetFromTables(ctx, q, c)
 	if err != nil {
 		return sheet.CharacterDTO{}, err
 	}
-	campaign, err := campaignOfTheSheet(ctx, q, cat, state)
+	campaign, err := campaignOfTheSheet(ctx, q, r.catalogs, state)
 	if err != nil {
 		return sheet.CharacterDTO{}, err
 	}
@@ -42,7 +41,7 @@ func campaignOfTheSheet(
 	campaign.Ignored = engine.IgnoredRulesFrom(ignored)
 	// O MUNDO DA FICHA é resolvido aqui, uma vez, e viaja no agregado. Fora de
 	// campanha ele é o livro puro — que é o que o molde do elenco vê.
-	world, err := RulesetFor(ctx, q, cat, state.CampaignID)
+	world, err := rulesetFor(ctx, q, cat, state.CampaignID)
 	if err != nil {
 		return campaign, err
 	}
@@ -50,26 +49,26 @@ func campaignOfTheSheet(
 	return campaign, nil
 }
 
-// LoadAndCompute monta o agregado a partir da linha e o passa pelo motor.
+// Computed monta o agregado a partir da linha e o passa pelo motor.
 //
 // A ficha sai COM os situacionais que o jogador ligou, porque o `Compute` os tira
 // do agregado. Este bloco dizia "ficha base, sem condicional ligada" e deixou de
 // ser verdade na ALE-357 — que é quando o crachá do topo da ficha parou de
 // discordar da aba Combate. Os catálogos têm de estar primados.
-func LoadAndCompute(ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, row sqlcgen.Character) (engine.ComputedSheet, error) {
-	dto, err := LoadSheet(ctx, q, cat, row)
+func (r Reads) Computed(ctx context.Context, row sqlcgen.Character) (engine.ComputedSheet, error) {
+	dto, err := r.Sheet(ctx, row)
 	if err != nil {
 		return engine.ComputedSheet{}, err
 	}
 	return sheet.Compute(dto)
 }
 
-// LoadRebuiltSheet monta o agregado da ficha `characterID` a partir da ficha refeita da linha do tempo, que é o que o
-// gesto decide: a montagem é a mesma do `LoadSheet`, e só as linhas vêm de outro produtor.
+// RebuiltSheet monta o agregado da ficha `characterID` a partir da ficha refeita da linha do tempo, que é o que o
+// gesto decide: a montagem é a mesma do `Sheet`, e só as linhas vêm de outro produtor.
 //
-//	dto, err := character.LoadRebuiltSheet(ctx, q, catalogs, characterID)
-func LoadRebuiltSheet(ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, characterID int64) (sheet.CharacterDTO, error) {
-	_, dto, err := DecideOnSheet(ctx, q, cat, characterID)
+//	dto, err := reads.RebuiltSheet(ctx, characterID)
+func (r Reads) RebuiltSheet(ctx context.Context, characterID int64) (sheet.CharacterDTO, error) {
+	_, dto, err := DecideOnSheet(ctx, r.gestureTx.Queries(ctx), r.catalogs, characterID)
 	return dto, err
 }
 
@@ -96,12 +95,12 @@ func DecideOnSheet(
 	return &OpenedSheet{Decision: decision, decidedOn: rebuilt}, dto, nil
 }
 
-// ClassesOf são as classes da ficha `characterID` e o nível de cada uma, lidas das tabelas: o que a tela que só
+// Classes são as classes da ficha `characterID` e o nível de cada uma, lidas das tabelas: o que a tela que só
 // mostra "Guerreiro 3 / Ladino 2" pede, sem montar a ficha inteira. A conta é a do agregado (`sheet.ClassesFrom`).
 //
-//	classes, err := character.ClassesOf(ctx, q, characterID)
-func ClassesOf(ctx context.Context, q *sqlcgen.Queries, characterID int64) ([]sheet.ClassDTO, error) {
-	levelChoices, err := q.ListLevelChoicesByCharacter(ctx, characterID)
+//	classes, err := reads.Classes(ctx, characterID)
+func (r Reads) Classes(ctx context.Context, characterID int64) ([]sheet.ClassDTO, error) {
+	levelChoices, err := r.gestureTx.Queries(ctx).ListLevelChoicesByCharacter(ctx, characterID)
 	if err != nil {
 		return nil, fmt.Errorf("ler as escolhas de nível da ficha %d: %w", characterID, err)
 	}
@@ -110,9 +109,9 @@ func ClassesOf(ctx context.Context, q *sqlcgen.Queries, characterID int64) ([]sh
 
 // ClassesOfMany são as classes de cada ficha pedida, numa leitura só, para a tela que lista um grupo.
 //
-//	classes, err := character.ClassesOfMany(ctx, q, ids)
-func ClassesOfMany(ctx context.Context, q *sqlcgen.Queries, characterIDs []int64) (map[int64][]sheet.ClassDTO, error) {
-	levelChoices, err := q.ListLevelChoicesByCharacters(ctx, characterIDs)
+//	classes, err := reads.ClassesOfMany(ctx, ids)
+func (r Reads) ClassesOfMany(ctx context.Context, characterIDs []int64) (map[int64][]sheet.ClassDTO, error) {
+	levelChoices, err := r.gestureTx.Queries(ctx).ListLevelChoicesByCharacters(ctx, characterIDs)
 	if err != nil {
 		return nil, fmt.Errorf("ler as escolhas de nível de %d fichas: %w", len(characterIDs), err)
 	}

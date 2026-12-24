@@ -46,7 +46,7 @@ type CharacterDTO struct {
 	// mesmas regras sem nenhuma assinatura mudar.
 	IgnoredRules engine.IgnoredRules `json:"ignoredRules"`
 	// Ruleset é o MUNDO em que esta ficha foi carregada: o livro sob as emendas
-	// da campanha dela (ALE-387). Ele é resolvido UMA vez, pelo `character.LoadSheet`, e viaja
+	// da campanha dela (ALE-387). Ele é resolvido UMA vez, pelo `character.Reads.Sheet`, e viaja
 	// até quem computa.
 	//
 	// `json:"-"` não é detalhe: o mundo NÃO atravessa para o `engine.Character`.
@@ -178,7 +178,7 @@ func characterScalarsFrom(c CharacterRecord) CharacterDTO {
 		// `withDerivedPools` os preenche no fim do `Assemble`. A linha nem os tem
 		// mais (migração 00015). Um agregado montado só pelos escalares sai com
 		// poço ZERO, e é o certo — quem quer poço passa pelo carregamento
-		// inteiro ou pelo `character.PoolsForCharacters`.
+		// inteiro ou pelo `character.Reads.Pools`.
 		Strength:             c.Attributes.Strength,
 		Dexterity:            c.Attributes.Dexterity,
 		Constitution:         c.Attributes.Constitution,

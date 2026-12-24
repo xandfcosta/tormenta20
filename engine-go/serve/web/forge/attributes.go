@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"t20engine/app/character"
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
@@ -59,11 +58,8 @@ func (s Scene) attributeRowsOf(ctx context.Context, answers forgeAnswers) ([]att
 	if race := raceBySlug(answers.Race); race != nil {
 		dto.Races = []sheet.RaceDTO{{Race: race.ID}}
 	}
-	ruleset, err := character.RulesetFor(ctx, s.deps.GestureTx().Queries(ctx), s.deps.Catalogs(), nil)
-	if err != nil {
-		return nil, nil, fmt.Errorf("o mundo da forja: %w", err)
-	}
-	dto.Ruleset = ruleset
+	// O herói da forja ainda não está em campanha nenhuma: o mundo dele é o livro.
+	dto.Ruleset = engine.BookRuleset(s.deps.Catalogs())
 	computed, err := sheet.Compute(dto)
 	if err != nil {
 		return nil, nil, fmt.Errorf("a conta da forja: %w", err)

@@ -13,7 +13,8 @@ import (
 	"t20engine/infra/journal"
 )
 
-// Reads são as leituras da ficha, pelo pool de leitura (ADR 0003 e ADR 0005).
+// Reads são as leituras da ficha, pelo pool de leitura (ADR 0003 e ADR 0005): quem a alcança (`ReachableSheet`), a ficha
+// que a tela desenha (`Sheet`), a que o comando refaz (`RebuiltSheet`), as classes e os poços de um grupo.
 type Reads struct {
 	gestureTx journal.GestureTx
 	catalogs  *engine.Catalogs

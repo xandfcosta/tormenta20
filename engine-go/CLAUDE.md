@@ -110,7 +110,7 @@ todos:
 | onde procurar | a pasta |
 |---|---|
 | quanto de PV este herói tem | `domain/engine` |
-| como a ficha se lê e se grava | `app/character` (`sheet_load.go`, `sheet_timeline.go`); a montagem e a regra são do `domain/sheet` |
+| como a ficha se lê e se grava | `app/character` (`reads.go`, `sheet_timeline.go`); em que coluna mora cada campo, o `sheet_tables.go`; a montagem e a regra são do `domain/sheet` |
 | o que a tela desenha | `serve/web/<cena>` |
 | a folha, uma ilha de JS, uma fonte | `serve/web/assets` |
 | uma peça do sistema Tempestade | `serve/web/ds` (e a folha viva em `/sistema`) |

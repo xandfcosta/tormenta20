@@ -29,7 +29,7 @@ func TestTheBootRecordsTheSheetAMigrationLeft(t *testing.T) {
 
 	inGesture := playerGestureOf(t, f)
 	inGesture("ler a ficha migrada", func(ctx context.Context) error {
-		dto, err := character.LoadRebuiltSheet(ctx, f.s.gestureTx.Queries(ctx), f.s.catalogs, f.charID)
+		dto, err := f.s.characterReads().RebuiltSheet(ctx, f.charID)
 		if err != nil {
 			return err
 		}
@@ -64,7 +64,7 @@ func TestTheMigrationReachesTheSheetTheGestureKept(t *testing.T) {
 	inGesture := playerGestureOf(t, f)
 	inGesture("migrar com a ficha refeita", func(ctx context.Context) error {
 		q := f.s.gestureTx.Queries(ctx)
-		if _, err := character.LoadRebuiltSheet(ctx, q, f.s.catalogs, f.charID); err != nil {
+		if _, err := f.s.characterReads().RebuiltSheet(ctx, f.charID); err != nil {
 			return err
 		}
 		conn, _ := journal.OpenTx(ctx)
@@ -74,7 +74,7 @@ func TestTheMigrationReachesTheSheetTheGestureKept(t *testing.T) {
 		if err := character.RecordMigration(ctx, q, f.charID); err != nil {
 			return err
 		}
-		after, err := character.LoadRebuiltSheet(ctx, q, f.s.catalogs, f.charID)
+		after, err := f.s.characterReads().RebuiltSheet(ctx, f.charID)
 		if err != nil {
 			return err
 		}

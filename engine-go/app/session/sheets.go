@@ -20,7 +20,7 @@ func (st *Store) openSheets() *character.OpenSheets {
 // poolsOf são os poços de cada personagem pedido, para desenhar a fila. Em lote porque roda a cada desenho da Mesa; a
 // ficha apagada não aparece no mapa.
 func (st *Store) poolsOf(ctx context.Context, characterIDs []int64) (map[int64]sheet.Pools, error) {
-	return character.PoolsForCharacters(ctx, st.gestureTx.Queries(ctx), st.catalogs(), characterIDs)
+	return character.NewReads(st.gestureTx, st.catalogs()).Pools(ctx, characterIDs)
 }
 
 // conditionsOf são as condições ligadas na ficha gravada.
