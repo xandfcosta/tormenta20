@@ -40,7 +40,7 @@ func TestFallingStabilizingWakingAndDyingFollowTheBook(t *testing.T) {
 	if _, err := store.State(ctx, sid); err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if _, err := store.AddInitiativeEntry(context.Background(), sid, sheetCombatant("A", 12, charID)); err != nil {
+	if _, err := store.JoinQueue(context.Background(), sid, sheetCombatant("A", 12, charID)); err != nil {
 		t.Fatalf("Add: %v", err)
 	}
 	entryID := stateOf(t, store, sid).Initiative[0].ID
@@ -112,10 +112,10 @@ func fallenCombatant(t *testing.T) (*Server, int64, int64) {
 	if _, err := opensTheSceneIn(context.Background(), store, sid, live.SceneAction); err != nil {
 		t.Fatalf("começar a cena: %v", err)
 	}
-	if _, err := store.AddInitiativeEntry(context.Background(), sid, live.InitiativeEntry{ID: "npc", Label: "Goblin", Initiative: 20, Type: "npc"}); err != nil {
+	if _, err := store.JoinQueue(context.Background(), sid, live.InitiativeEntry{ID: "npc", Label: "Goblin", Initiative: 20, Type: "npc"}); err != nil {
 		t.Fatalf("pôr o NPC: %v", err)
 	}
-	if _, err := store.AddInitiativeEntry(context.Background(), sid, sheetCombatant("A", 5, charID)); err != nil {
+	if _, err := store.JoinQueue(context.Background(), sid, sheetCombatant("A", 5, charID)); err != nil {
 		t.Fatalf("pôr o personagem: %v", err)
 	}
 	var entryID string

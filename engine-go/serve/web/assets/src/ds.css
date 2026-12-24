@@ -5922,6 +5922,11 @@
     align-items: center;
     gap: 0.375rem;
   }
+  /* Na linha da fila o recuo é o da própria linha: o do `.ds-badges` é da lista solta. */
+  .ds-queue-row .ds-badges,
+  .ds-gm-row .ds-badges {
+    padding: 0;
+  }
   .ds-queue-you {
     color: var(--ds-action);
     font-size: var(--ds-t-xs);

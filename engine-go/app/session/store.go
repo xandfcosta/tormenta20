@@ -100,10 +100,20 @@ func (st *Store) LiveSessionsWithCharacter(ctx context.Context, characterID int6
 	return sessions
 }
 
-func (st *Store) AddInitiativeEntry(ctx context.Context, sessionID int64, e live.InitiativeEntry) (*live.SessionRuntimeState, error) {
-	return st.record(ctx, sessionID, events.CombatantJoined{SessionID: sessionID, EntryID: e.ID},
+// JoinQueue põe as linhas na fila num gesto só: ou entram todas, ou nenhuma. Quem numera os rótulos repetidos é
+// a regra, sobre a fila que as anteriores deixaram.
+//
+//	after, err := st.JoinQueue(ctx, 9, goblin, goblin, goblin)
+func (st *Store) JoinQueue(ctx context.Context, sessionID int64, entries ...live.InitiativeEntry) (*live.SessionRuntimeState, error) {
+	return st.record(ctx, sessionID, events.CombatantJoined{SessionID: sessionID},
 		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			return live.JoinQueue(s, e, st.newID)
+			d := draftOf(s)
+			for _, entry := range entries {
+				if err := d.take(live.JoinQueue(d.draft, entry, st.newID)); err != nil {
+					return nil, err
+				}
+			}
+			return d.facts, nil
 		})
 }
 

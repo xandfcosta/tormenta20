@@ -18,7 +18,7 @@ import (
 )
 
 // A ENTREGA, na página do Grupo: o mestre põe um item do livro na mochila de um personagem, com as
-// melhorias da mesa que cabem nele. A regra e a recusa são do `character.Plays.DeliverItem`; aqui mora
+// melhorias da mesa que cabem nele. A regra e a recusa são do `character.Commands.DeliverItem`; aqui mora
 // o diálogo.
 //
 // # O que é remendado, e o que não é
@@ -127,7 +127,7 @@ func (s Scene) saveDelivery(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	delivered, err := s.plays.DeliverItem(r.Context(), member.CharacterID, character.Delivery{
+	delivered, err := s.sheetCommands.DeliverItem(r.Context(), s.callerOf(r), member.CharacterID, character.Delivery{
 		CatalogID: signals.Item, Name: signals.Name, Improvements: signals.Improvements,
 	})
 	var refusal character.DeliveryRefusal
@@ -145,7 +145,6 @@ func (s Scene) saveDelivery(w http.ResponseWriter, r *http.Request) {
 		failDelivery(w, err)
 		return
 	}
-	s.deps.CharacterChanged(r.Context(), member.CharacterID)
 	blank := deliverySignals{Improvements: []string{}}
 	v, err := s.deliveryViewOf(c, member, blank)
 	if err != nil {
@@ -230,7 +229,7 @@ func (s Scene) deliveryViewOf(c commandCtx, member *initiative.Combatant, signal
 	row := deliveryRowOf(*catalog)
 	v.Item = &row
 	v.TakesNone = !catalog.TakesImprovements()
-	offered, err := s.plays.DeliveryImprovements(c.R.Context(), member.CharacterID, catalog.ID)
+	offered, err := s.sheetReads.DeliveryImprovements(c.R.Context(), member.CharacterID, catalog.ID)
 	if err != nil {
 		return deliveryView{}, err
 	}

@@ -330,7 +330,7 @@ func TestATrackerChangeDoesNotPatchTheMap(t *testing.T) {
 	}
 
 	// Agora UMA mudança na fila, e mais nada.
-	if _, err := f.s.tableHost().Sessions().AddInitiativeEntry(context.Background(), f.sessionID,
+	if _, err := f.s.tableHost().Sessions().JoinQueue(context.Background(), f.sessionID,
 		sheetCombatant("Arwen", 17, f.charID)); err != nil {
 		t.Fatalf("pôr na fila: %v", err)
 	}

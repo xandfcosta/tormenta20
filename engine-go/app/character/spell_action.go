@@ -30,20 +30,15 @@ func (cmds Commands) ActOnSpell(
 				return nil, fmt.Errorf("%s de %s é manobra, e a manobra vai pela proposta da mesa",
 					asked.Action.Name, asked.Spell.Spell.Name)
 			}
-			var cast SpellCast
-			charges, err := cmds.costsTheTurn(ctx, characterID, engine.TurnCharge{
+			return cmds.costsTheTurn(ctx, characterID, engine.TurnCharge{
 				Action:  engine.ActionCost(asked.Action.Action),
 				OnceKey: asked.OnceKey(),
 				OnceRefusal: fmt.Sprintf("%s é uma vez por turno (p%d), e já saiu nesta vez",
 					asked.Spell.Spell.Name, asked.Spell.Spell.BookPage),
-			}, func() (err error) {
-				cast, err = cmds.actsOnSpell(d, *dto, asked, fromTheTable)
-				return err
+			}, func() (live.InformedRoll, error) {
+				cast, err := cmds.actsOnSpell(d, *dto, asked, fromTheTable)
+				return cast.TableRoll(dto.Name, characterID, dto.OwnerID), err
 			})
-			if err != nil {
-				return nil, err
-			}
-			return cmds.recordsTheRoll(charges, characterID, cast.TableRoll(dto.Name, characterID, dto.OwnerID)), nil
 		})
 }
 

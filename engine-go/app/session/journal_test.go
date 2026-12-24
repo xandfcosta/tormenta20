@@ -76,7 +76,7 @@ func TestTheQueueGesturesLeaveATimelineThatReplaysToTheStoredSession(t *testing.
 	hp := int64(3)
 	steps := []func() error{
 		func() error {
-			_, err := store.AddInitiativeEntry(ctx, sessionID, live.InitiativeEntry{Label: "Ogro", Initiative: 15, Type: "npc"})
+			_, err := store.JoinQueue(ctx, sessionID, live.InitiativeEntry{Label: "Ogro", Initiative: 15, Type: "npc"})
 			return err
 		},
 		func() error {
@@ -249,7 +249,7 @@ func TestTheFactAndTheProjectionAreWrittenTogetherOrNotAtAll(t *testing.T) {
 				t.Fatalf("armar a recusa: %v", err)
 			}
 
-			_, err = store.AddInitiativeEntry(ctx, sessionID, live.InitiativeEntry{Label: "Ogro", Initiative: 15, Type: "npc"})
+			_, err = store.JoinQueue(ctx, sessionID, live.InitiativeEntry{Label: "Ogro", Initiative: 15, Type: "npc"})
 
 			if err == nil {
 				t.Fatal("o gesto passou com um dos dois lados recusado pelo banco")

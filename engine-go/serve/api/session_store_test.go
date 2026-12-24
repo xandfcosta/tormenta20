@@ -40,7 +40,7 @@ func TestStorePersistLoadRoundTrip(t *testing.T) {
 	if _, err := opensTheSceneIn(context.Background(), store, sid, live.SceneAction); err != nil {
 		t.Fatalf("live.StartScene: %v", err)
 	}
-	if _, err := store.AddInitiativeEntry(context.Background(), sid, npc("Goblin", 15)); err != nil {
+	if _, err := store.JoinQueue(context.Background(), sid, npc("Goblin", 15)); err != nil {
 		t.Fatalf("Add: %v", err)
 	}
 	if _, err := store.NextTurn(context.Background(), sid); err != nil {
@@ -156,7 +156,7 @@ func TestStoreRefreshTakesBothPoolsFromTheSheet(t *testing.T) {
 			e := sheetCombatant("A", 12, charID)
 			hpMax, hpCur := tc.hpMax, tc.hpCur
 			e.HpMax, e.HpCurrent = &hpMax, &hpCur
-			if _, err := store.AddInitiativeEntry(context.Background(), sid, e); err != nil {
+			if _, err := store.JoinQueue(context.Background(), sid, e); err != nil {
 				t.Fatalf("Add: %v", err)
 			}
 			// O NPC entra JUNTO: a fronteira só é medida quando os dois estão na
@@ -164,7 +164,7 @@ func TestStoreRefreshTakesBothPoolsFromTheSheet(t *testing.T) {
 			minion := live.InitiativeEntry{Label: "Goblin", Initiative: 9, Type: "npc"}
 			minionHP, minionMax := int64(4), int64(11)
 			minion.HpCurrent, minion.HpMax = &minionHP, &minionMax
-			if _, err := store.AddInitiativeEntry(context.Background(), sid, minion); err != nil {
+			if _, err := store.JoinQueue(context.Background(), sid, minion); err != nil {
 				t.Fatalf("Add npc: %v", err)
 			}
 
@@ -229,13 +229,13 @@ func TestAMutationThatCannotBeWrittenIsRefusedAndLeavesNoTrace(t *testing.T) {
 	s := newTestServer(t)
 	sid := seedSession(t, s, seedCampaign(t, s, seedUser(t, s, "gm@t.com")))
 	store := s.sessions
-	if _, err := store.AddInitiativeEntry(context.Background(), sid, npc("Ogro", 19)); err != nil {
+	if _, err := store.JoinQueue(context.Background(), sid, npc("Ogro", 19)); err != nil {
 		t.Fatalf("o controle falhou: pôr o ogro na fila deu %v", err)
 	}
 
 	_ = s.pools.Close() // o disco some no meio da sessão
 
-	if _, err := store.AddInitiativeEntry(context.Background(), sid, npc("Goblin", 12)); err == nil {
+	if _, err := store.JoinQueue(context.Background(), sid, npc("Goblin", 12)); err == nil {
 		t.Error("a gravação falhou e o comando passou: a mesa veria uma linha que o banco não tem")
 	}
 	// SEM BANCO, A MESA NÃO SE LÊ: ela vem sempre do retrato gravado, e a cópia em memória que serviria a
@@ -257,7 +257,7 @@ func TestTrackerVitalsAreTheCharactersVitals(t *testing.T) {
 	if _, err := store.State(ctx, sid); err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if _, err := store.AddInitiativeEntry(context.Background(), sid, sheetCombatant("A", 12, charID)); err != nil {
+	if _, err := store.JoinQueue(context.Background(), sid, sheetCombatant("A", 12, charID)); err != nil {
 		t.Fatalf("Add: %v", err)
 	}
 	entryID := stateOf(t, store, sid).Initiative[0].ID
@@ -298,7 +298,7 @@ func TestTrackerDamageDrainsTemporaryPoolsFirst(t *testing.T) {
 	hp, hpm := int64(20), int64(30)
 	e := sheetCombatant("A", 12, charID)
 	e.HpCurrent, e.HpMax = &hp, &hpm
-	if _, err := store.AddInitiativeEntry(context.Background(), sid, e); err != nil {
+	if _, err := store.JoinQueue(context.Background(), sid, e); err != nil {
 		t.Fatalf("Add: %v", err)
 	}
 	entryID := stateOf(t, store, sid).Initiative[0].ID
@@ -342,7 +342,7 @@ func TestStoreConcurrentMutations(t *testing.T) {
 		wg.Add(1)
 		go func(n int) {
 			defer wg.Done()
-			_, _ = store.AddInitiativeEntry(context.Background(), sid, npc("m", n))
+			_, _ = store.JoinQueue(context.Background(), sid, npc("m", n))
 		}(i)
 	}
 	wg.Wait()
@@ -381,7 +381,7 @@ func TestEnteringYourTurnPaysForEachSustainedAbility(t *testing.T) {
 	if _, err := opensTheSceneIn(context.Background(), store, sid, live.SceneAction); err != nil {
 		t.Fatalf("começar a cena: %v", err)
 	}
-	if _, err := store.AddInitiativeEntry(context.Background(), sid, sheetCombatant("A", 12, charID)); err != nil {
+	if _, err := store.JoinQueue(context.Background(), sid, sheetCombatant("A", 12, charID)); err != nil {
 		t.Fatalf("Add: %v", err)
 	}
 	before := poolsOf(t, s, charID).MpCurrent
@@ -423,7 +423,7 @@ func TestWithoutManaTheSustainedAbilityEnds(t *testing.T) {
 	if _, err := opensTheSceneIn(context.Background(), store, sid, live.SceneAction); err != nil {
 		t.Fatalf("começar a cena: %v", err)
 	}
-	if _, err := store.AddInitiativeEntry(context.Background(), sid, sheetCombatant("A", 12, charID)); err != nil {
+	if _, err := store.JoinQueue(context.Background(), sid, sheetCombatant("A", 12, charID)); err != nil {
 		t.Fatalf("Add: %v", err)
 	}
 	entryID := stateOf(t, store, sid).Initiative[0].ID
@@ -477,7 +477,7 @@ func TestFallingToZeroHitPointsEndsTheSustainedAbilities(t *testing.T) {
 	if _, err := opensTheSceneIn(context.Background(), store, sid, live.SceneAction); err != nil {
 		t.Fatalf("começar a cena: %v", err)
 	}
-	if _, err := store.AddInitiativeEntry(context.Background(), sid, sheetCombatant("A", 12, charID)); err != nil {
+	if _, err := store.JoinQueue(context.Background(), sid, sheetCombatant("A", 12, charID)); err != nil {
 		t.Fatalf("Add: %v", err)
 	}
 	entryID := stateOf(t, store, sid).Initiative[0].ID
@@ -571,10 +571,10 @@ func TestTheTurnThatEndsTakesTheEffectsThatLastOneTurn(t *testing.T) {
 	if _, err := opensTheSceneIn(context.Background(), store, sid, live.SceneAction); err != nil {
 		t.Fatalf("começar a cena: %v", err)
 	}
-	if _, err := store.AddInitiativeEntry(context.Background(), sid, sheetCombatant("A", 20, first)); err != nil {
+	if _, err := store.JoinQueue(context.Background(), sid, sheetCombatant("A", 20, first)); err != nil {
 		t.Fatalf("Add A: %v", err)
 	}
-	if _, err := store.AddInitiativeEntry(context.Background(), sid, sheetCombatant("B", 10, target)); err != nil {
+	if _, err := store.JoinQueue(context.Background(), sid, sheetCombatant("B", 10, target)); err != nil {
 		t.Fatalf("Add B: %v", err)
 	}
 	if got := scopesOf(t, s, target); len(got) != 2 {

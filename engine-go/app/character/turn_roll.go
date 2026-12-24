@@ -26,7 +26,7 @@ func (cmds Commands) RollTurn(
 			if err != nil {
 				return nil, err
 			}
-			return cmds.recordsTheRoll(nil, characterID, cast.TableRoll(dto.Name, characterID, dto.OwnerID)), nil
+			return cmds.showsTheRoll(ctx, characterID, cast.TableRoll(dto.Name, characterID, dto.OwnerID))
 		})
 }
 

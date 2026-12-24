@@ -6,6 +6,7 @@ import (
 	"t20engine/app"
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
+	"t20engine/domain/live"
 	"t20engine/domain/sheet"
 )
 
@@ -28,17 +29,15 @@ func (cmds Commands) UsePower(ctx context.Context, who app.Caller, characterID i
 			if spec != nil {
 				cost = sheet.ActivationCost(*spec, *dto)
 			}
-			var hpPaid *SpellCast
-			charges, err := cmds.costsTheTurn(ctx, characterID, engine.TurnCharge{
+			return cmds.costsTheTurn(ctx, characterID, engine.TurnCharge{
 				Action: cost, GivesMovement: spec != nil && spec.GivesMovement,
-			}, func() (err error) {
-				hpPaid, err = cmds.usePower(d, dto, spec, powerID, choice)
-				return err
+			}, func() (live.InformedRoll, error) {
+				hpPaid, err := cmds.usePower(d, dto, spec, powerID, choice)
+				if err != nil || hpPaid == nil {
+					return nil, err
+				}
+				return hpPaid.TableRoll(dto.Name, characterID, dto.OwnerID), nil
 			})
-			if err != nil || hpPaid == nil {
-				return charges, err
-			}
-			return cmds.recordsTheRoll(charges, characterID, hpPaid.TableRoll(dto.Name, characterID, dto.OwnerID)), nil
 		})
 }
 

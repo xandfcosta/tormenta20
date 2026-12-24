@@ -48,7 +48,7 @@ func (s Scene) RoutesEditorNpc(r chi.Router) {
 	r.Post(base+"/novo", s.openDraft)
 	r.Post(base+"/rascunho/{lista}/nova", s.moveList(addList))
 	r.Post(base+"/rascunho/{lista}/{indice}/remover", s.moveList(tiraDaLista))
-	r.Post(base+"/rascunho/salvar", s.gmCommand(inOneCommit(saveDraft)))
+	r.Post(base+"/rascunho/salvar", s.gmCommand(saveDraft))
 	r.Post(base+"/rascunho/preencher-pelo-nd", s.fillByND)
 }
 
@@ -266,13 +266,13 @@ func (s Scene) triesSaveDraft(c commandCtx) error {
 	if err != nil {
 		return err
 	}
-	return s.gravaOBloco(c, draft, draftBlock(draft))
+	return s.storesTheBlock(c, draft, draftBlock(draft))
 }
 
-// gravaOBloco escolhe entre nascer e reescrever, e nada mais: a validação, a
+// storesTheBlock escolhe entre nascer e reescrever, e nada mais: a validação, a
 // normalização e a trava de campanha são do `campaign.Commands`, que é onde o outro
 // caminho de criação também passa (ALE-353).
-func (s Scene) gravaOBloco(c commandCtx, draft npcDraft, block creature.Block) error {
+func (s Scene) storesTheBlock(c commandCtx, draft npcDraft, block creature.Block) error {
 	if draft.ID == 0 {
 		_, err := s.campaignCommands.SaveNPC(c.R.Context(), s.callerOf(c.R), c.CampaignID, draft.Name, block)
 		return castRefusal(err, strconv.Quote(draft.Name))

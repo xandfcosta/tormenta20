@@ -40,9 +40,9 @@ import (
 
 func (s Scene) RoutesNpc(r chi.Router) {
 	base := sessionPattern + "/elenco/npc"
-	r.Post(base+"/do-verbete", s.gmCommand(inOneCommit(saveEntryCast)))
-	r.Post(base+"/{npcId}/na-fila", s.gmCommand(inOneCommit(putNpcTracker)))
-	r.Post(base+"/{npcId}/apagar", s.gmCommand(inOneCommit(eraseNpc)))
+	r.Post(base+"/do-verbete", s.gmCommand(saveEntryCast))
+	r.Post(base+"/{npcId}/na-fila", s.gmCommand(putNpcTracker))
+	r.Post(base+"/{npcId}/apagar", s.gmCommand(eraseNpc))
 }
 
 // npcSignals é o que o painel manda ao guardar uma cópia.
@@ -95,11 +95,20 @@ func saveEntryCast(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
 // ela, o mestre de uma mesa alcançaria o elenco de outra — e o elenco guarda a
 // preparação da campanha, que é o material mais privado que o mestre tem.
 func (s Scene) campaignNpc(c commandCtx) (sqlcgen.CampaignCreature, creature.Block, error) {
-	id, err := strconv.ParseInt(chi.URLParam(c.R, "npcId"), 10, 64)
+	id, err := npcOfThePath(c.R)
 	if err != nil {
-		return sqlcgen.CampaignCreature{}, creature.Block{}, fmt.Errorf("npc inválido: %q", chi.URLParam(c.R, "npcId"))
+		return sqlcgen.CampaignCreature{}, creature.Block{}, err
 	}
 	return s.idCampaignNpc(c, id)
+}
+
+// npcOfThePath é o id do NPC no caminho.
+func npcOfThePath(r *http.Request) (int64, error) {
+	id, err := strconv.ParseInt(chi.URLParam(r, "npcId"), 10, 64)
+	if err != nil {
+		return 0, fmt.Errorf("npc inválido: %q", chi.URLParam(r, "npcId"))
+	}
+	return id, nil
 }
 
 // idCampaignNpc é o mesmo com o id já lido, para quem não o tem no caminho.
@@ -151,33 +160,18 @@ func putNpcTracker(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
 	if err != nil {
 		return nil, err
 	}
-	novo := live.CombatantDraft{
-		Label: row.Name, Initiative: block.Initiative, HP: int64(block.HP), Kind: "npc",
-	}
-	if err := live.ValidateCombatantDraft(novo); err != nil {
-		return nil, err
-	}
 	// `creatureId` liga a LINHA ao bloco guardado, e é o que faz o olho da fila
 	// abrir a ficha certa. É o mesmo campo que o `monsterId` do bestiário usa
 	// para apontar o verbete — um diz "veio do livro", o outro "é do elenco".
-	init, pv, blockID := int64(block.Initiative), int64(block.HP), row.ID
-	entry, err := st.queue.Roster().Entry(c.R.Context(), app.Caller{ID: c.User}, c.CampaignID,
-		initiative.EntryRequest{
-			Label: row.Name, Initiative: &init, Kind: "npc",
-			HpCurrent: &pv, HpMax: &pv, CreatureID: &blockID,
-		})
+	init, pv := int64(block.Initiative), int64(block.HP)
+	state, err := st.queue.JoinCreature(c.R.Context(), c.SessionID, initiative.EntryRequest{
+		Label: row.Name, Initiative: &init, Kind: "npc", HpCurrent: &pv, HpMax: &pv, CreatureID: &row.ID,
+	}, 1)
 	if err != nil {
-		state, stateErr := st.deps.Sessions().State(c.R.Context(), c.SessionID)
-		if stateErr != nil {
-			return nil, stateErr
-		}
-		return state, err
+		return nil, err
 	}
-	state, err := st.deps.Sessions().AddInitiativeEntry(c.R.Context(), c.SessionID, entry)
-	if err == nil {
-		c.Signals.Text("entry_sent", entrySentPhrase(1, row.Name))
-	}
-	return state, err
+	c.Signals.Text("entry_sent", entrySentPhrase(1, row.Name))
+	return state, nil
 }
 
 // eraseNpc tira o NPC do elenco da campanha.
@@ -187,12 +181,13 @@ func putNpcTracker(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
 // não volta mais" e "ele saiu desta cena" —, e juntá-los faria o mestre perder
 // o combatente em curso ao arrumar a preparação.
 func eraseNpc(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
-	row, _, err := st.campaignNpc(c)
+	id, err := npcOfThePath(c.R)
 	if err != nil {
 		return nil, err
 	}
-	if _, err := st.campaignCommands.EraseNPC(c.R.Context(), st.callerOf(c.R), c.CampaignID, row.ID); err != nil {
-		return nil, castRefusal(err, strconv.Quote(row.Name))
+	// SEM LER O BLOCO antes: o ilegível aparece na lista com o resumo vazio, e é este botão que o tira de lá.
+	if _, err := st.campaignCommands.EraseNPC(c.R.Context(), st.callerOf(c.R), c.CampaignID, id); err != nil {
+		return nil, castRefusal(err, fmt.Sprintf("o npc %d", id))
 	}
 	return st.deps.Sessions().State(c.R.Context(), c.SessionID)
 }
@@ -229,7 +224,7 @@ func (s Scene) CampaignCast(ctx context.Context, campaignID int64) []castNpc {
 		npc := castNpc{ID: l.ID, Name: l.Name}
 		var block creature.Block
 		if err := json.Unmarshal([]byte(l.Block), &block); err == nil {
-			npc.Summary = resumoDoBloco(block)
+			npc.Summary = blockSummary(block)
 			npc.FromBook = block.SourceMonsterID
 			npc.PV = block.HP
 		}
@@ -238,8 +233,8 @@ func (s Scene) CampaignCast(ctx context.Context, campaignID int64) []castNpc {
 	return outside
 }
 
-// resumoDoBloco é a linha de identidade do livro, na ordem em que ele escreve.
-func resumoDoBloco(b creature.Block) string {
+// blockSummary é a linha de identidade do livro, na ordem em que ele escreve.
+func blockSummary(b creature.Block) string {
 	// As MESMAS funções que o bestiário usa para a linha dele. Um segundo par de
 	// rótulos faria o mesmo Ogro ser "Humanoide" numa tela e "humanoid" na
 	// outra — e o mestre não teria como saber qual das duas está certa.

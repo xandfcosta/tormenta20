@@ -23,16 +23,15 @@ seguido na ficha, na mesa e no tabuleiro, e não na campanha nem nas contas:
   commit.
 
 E duas regras de atomicidade: na ficha, o comando recusado desfaz tudo; na
-mesa, o `landsInOneCommit` é melhor-esforço de propósito — o `bringParty` põe
-quatro personagens na fila, tropeça no quinto, e os quatro ficam.
+mesa, a borda da rota é melhor-esforço de propósito — trazer o grupo põe quatro
+personagens na fila, tropeça no quinto, e os quatro ficam.
 
 ## Decisão
 
 1. **Todo comando roda em UMA transação**, desenhada pelo caso de uso no
-   `app/`. O `serve/` não a abre, com duas bordas declaradas no
-   `TestNoPresentationLayerOpensATransaction`: o comando da ficha e o da mesa
-   juntam num commit os casos de uso que um pedido chama, e cada caso de uso
-   reusa a transação aberta. A conexão abre com `_txlock=immediate`, então a
+   `app/`. O `serve/` não a abre nunca, e quem prende isso é o
+   `TestNoPresentationLayerOpensATransaction`: um pedido chama um caso de uso
+   que grava, e não uma sequência deles. A conexão abre com `_txlock=immediate`, então a
    trava de escrita é pega no `BEGIN`, e os escritores serializam.
 2. **Gravar fora de comando é erro**, e não autocommit: o caderno de escrita
    só existe dentro da transação.
@@ -61,9 +60,7 @@ quatro personagens na fila, tropeça no quinto, e os quatro ficam.
   da gravação sem evento; a linha de base dele é dívida deste ADR.
 - O evento continua só acordando: o fluxo relê o banco. Ele não carrega o
   estado, e não é o fato (ver [0004](0004-o-estado-do-jogo-se-projeta-dos-fatos.md)).
-- Onde o código ainda não segue: os comandos da mesa que ainda passam pelo
-  `landsInOneCommit`, melhor-esforço. O que
-  ainda grava fora de comando pede a saída declarada do `journal.GestureTx`, e
+- Onde o código ainda não segue: o que ainda grava fora de comando pede a saída declarada do `journal.GestureTx`, e
   a linha de base do `TestNoWriteOutsideACommandOutgrowsItsBaseline` só
   encolhe.
 

@@ -32,8 +32,6 @@ func (f *queueDouble) ProposeAttack(_ context.Context, _ int64, a live.PendingAt
 	return f.state, live.AppliedTo(f.state)(live.ProposeAttack(f.state, a))
 }
 
-// CharacterActionFits deixa agir: a economia de ação é prendida pelo handler,
-// na mesa de verdade (`serve/api/table_attack_test.go`).
 func (f *queueDouble) RuleAttack(
 	_ context.Context, _ int64, who live.Attacker, ruling string, toRoll *live.DamageToRoll,
 ) (*live.SessionRuntimeState, error) {
@@ -70,7 +68,9 @@ func (f *queueDouble) RerollAttackDamage(
 	return f.state, nil
 }
 
-func (f *queueDouble) CharacterActionFits(context.Context, int64, engine.ActionCost) error {
+// TurnChargeFits deixa agir: a economia de ação é prendida pelo handler,
+// na mesa de verdade (`serve/api/table_attack_test.go`).
+func (f *queueDouble) TurnChargeFits(context.Context, int64, engine.TurnCharge) error {
 	return nil
 }
 

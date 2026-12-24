@@ -32,12 +32,12 @@ func (f sceneFixture) actionSceneWithTheGoblinFirst(t *testing.T, label string, 
 		t.Fatalf("começar a cena de ação: %v", err)
 	}
 	goblin := "goblin-salteador"
-	if _, err := store.AddInitiativeEntry(ctx, f.sessionID, live.InitiativeEntry{
+	if _, err := store.JoinQueue(ctx, f.sessionID, live.InitiativeEntry{
 		Label: "Goblin", Initiative: 20, Type: "npc", MonsterID: &goblin,
 	}); err != nil {
 		t.Fatalf("pôr o Goblin na fila: %v", err)
 	}
-	if _, err := store.AddInitiativeEntry(ctx, f.sessionID, sheetCombatant(label, 5, charID)); err != nil {
+	if _, err := store.JoinQueue(ctx, f.sessionID, sheetCombatant(label, 5, charID)); err != nil {
 		t.Fatalf("pôr %s na fila: %v", label, err)
 	}
 	for range turns {

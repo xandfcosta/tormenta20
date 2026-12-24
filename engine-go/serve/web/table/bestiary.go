@@ -45,7 +45,7 @@ func (s Scene) TableBestiaryRoutes(r chi.Router) {
 	base := sessionPattern + "/" + string(pageBestiary)
 	r.Get(base, s.handleBestiaryTable)
 	r.Post(base+"/tipo/{tipo}", s.handleKindBestiaryTable)
-	r.Post(base+"/enviar", s.gmCommand(inOneCommit(sendsForTable)))
+	r.Post(base+"/enviar", s.gmCommand(sendsForTable))
 }
 
 // forTableBestiary monta a view do painel para esta mesa.
@@ -152,18 +152,14 @@ func (s Scene) handleKindBestiaryTable(w http.ResponseWriter, r *http.Request) {
 	_ = sse.MarshalAndPatchSignals(ui.SignalPatch{}.List("tipos", criteria.Types))
 }
 
-// sendsForTable põe N cópias do verbete na fila.
-//
-// UMA ENTRADA POR CÓPIA, e quem numera os repetidos é o SERVIDOR: a tela não
-// pode adivinhar um número que outro cliente acabou de usar. Todas entram com a
-// MESMA iniciativa — é o que a mesa faz com um bando.
+// sendsForTable põe N cópias do verbete na fila, todas ou nenhuma (`initiative.Queue.JoinCreature`).
 //
 // O `monsterId` viaja junto porque é ele que liga a linha ao verbete do livro, e
 // é o que faz o painel do combatente mostrar o bloco depois.
 func sendsForTable(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
 	// A frase do acerto anterior sai já — ver o `putNpcTracker`.
 	c.Signals.Text("entry_sent", "")
-	send, err := envioDosSinais(c.R)
+	send, err := sendFromSignals(c.R)
 	if err != nil {
 		return nil, err
 	}
@@ -171,31 +167,12 @@ func sendsForTable(st Scene, c commandCtx) (*live.SessionRuntimeState, error) {
 	if m == nil {
 		return nil, fmt.Errorf("criatura %q não está no bestiário", send.Creature)
 	}
-	if err := live.ValidateCombatantDraft(live.CombatantDraft{
-		Label: m.Name, Initiative: send.Initiative, HP: send.PV, Kind: "npc",
-	}); err != nil {
+	rolled := int64(send.Initiative)
+	state, err := st.queue.JoinCreature(c.R.Context(), c.SessionID, initiative.EntryRequest{
+		Label: m.Name, Initiative: &rolled, Kind: "npc", MonsterID: m.ID, HpCurrent: &send.PV, HpMax: &send.PV,
+	}, send.Copies)
+	if err != nil {
 		return nil, err
-	}
-	if send.Copies < 1 || send.Copies > maxCopiasDeUmVerbete {
-		return nil, fmt.Errorf("quantas %d está fora da faixa de 1 a %d", send.Copies, maxCopiasDeUmVerbete)
-	}
-
-	var state *live.SessionRuntimeState
-	for i := 0; i < send.Copies; i++ {
-		init, pv := int64(send.Initiative), int64(send.PV)
-		row, err := st.queue.Roster().Entry(c.R.Context(), app.Caller{ID: c.User}, c.CampaignID,
-			initiative.EntryRequest{
-				Label: m.Name, Initiative: &init, Kind: "npc",
-				MonsterID: m.ID, HpCurrent: &pv, HpMax: &pv,
-			})
-		if err != nil {
-			return state, err
-		}
-		// O parcial volta junto com o erro: quatro goblins que entraram são o
-		// estado da mesa, e o `gmCommand` o transmite.
-		if state, err = st.deps.Sessions().AddInitiativeEntry(c.R.Context(), c.SessionID, row); err != nil {
-			return state, err
-		}
 	}
 	c.Signals.Text("entry_sent", entrySentPhrase(send.Copies, m.Name))
 	return state, nil
@@ -209,21 +186,14 @@ func entrySentPhrase(copies int, name string) string {
 	return fmt.Sprintf("%d × %s entraram na fila.", copies, name)
 }
 
-// maxCopiasDeUmVerbete é o teto de cópias num gesto.
-//
-// Não é regra do livro: é o que separa "quatro goblins" de um zero a mais que
-// enche a fila e o mestre tem de desfazer linha por linha. A fila tem teto
-// próprio no servidor, e ele responde por si.
-const maxCopiasDeUmVerbete = 12
-
-type envioDoVerbete struct {
+type entrySend struct {
 	Creature   string
 	PV         int64
 	Initiative int
 	Copies     int
 }
 
-func envioDosSinais(r *http.Request) (envioDoVerbete, error) {
+func sendFromSignals(r *http.Request) (entrySend, error) {
 	r.Body = http.MaxBytesReader(nil, r.Body, 1<<20)
 	var signals struct {
 		Creature   string `json:"creature"`
@@ -232,9 +202,9 @@ func envioDosSinais(r *http.Request) (envioDoVerbete, error) {
 		Copies     int    `json:"entry_copies"`
 	}
 	if err := datastar.ReadSignals(r, &signals); err != nil {
-		return envioDoVerbete{}, fmt.Errorf("não entendi o envio: %v", err)
+		return entrySend{}, fmt.Errorf("não entendi o envio: %v", err)
 	}
-	return envioDoVerbete{
+	return entrySend{
 		Creature: signals.Creature, PV: signals.PV,
 		Initiative: signals.Initiative, Copies: signals.Copies,
 	}, nil

@@ -285,7 +285,7 @@ func TestTheBattleFocusCountsByTheStanceAtTheProposal(t *testing.T) {
 		seedClasse(t, f.s, other, "Guerreiro", 1)
 		seedMember(t, f.s, f.campaignID, other)
 		recordGenesisOf(t, f.s, other)
-		if _, err := f.s.sessions.AddInitiativeEntry(context.Background(), f.sessionID, sheetCombatant("Atacante", 1, other)); err != nil {
+		if _, err := f.s.sessions.JoinQueue(context.Background(), f.sessionID, sheetCombatant("Atacante", 1, other)); err != nil {
 			t.Fatalf("pôr quem ataca na fila: %v", err)
 		}
 		return f, cavaleiro, alvo

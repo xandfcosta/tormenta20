@@ -102,10 +102,10 @@ type Tables interface {
 	ChooseDamageLine(ctx context.Context, sessionID int64, who live.Attacker, line string) (*live.SessionRuntimeState, error)
 	RerollAttackDamage(ctx context.Context, sessionID int64, who live.Attacker, rerolled live.PendingAttack) (*live.SessionRuntimeState, error)
 	RerollAttack(ctx context.Context, sessionID int64, attack live.PendingAttack) (*live.SessionRuntimeState, error)
-	// CharacterActionFits diz se este personagem pode gastar o custo AGORA: se
+	// TurnChargeFits diz se este personagem pode gastar o custo AGORA: se
 	// ele pode agir (o instante, pelo PV e pelas condições da ficha) e se sobrou
 	// ação no turno. Não cobra nada — quem cobra é o `ProposeAttack`, depois de rolar.
-	CharacterActionFits(ctx context.Context, characterID int64, cost engine.ActionCost) error
+	TurnChargeFits(ctx context.Context, characterID int64, charge engine.TurnCharge) error
 }
 
 // Situations é a porta do TABULEIRO, e ela devolve regra em vez de mapa.
@@ -252,7 +252,7 @@ func (s Strike) strikerFor(
 		if req.ExtraStrike || req.TakesFollowUp != "" {
 			cost = engine.ActionFree
 		}
-		if err := s.tables.CharacterActionFits(ctx, *attackerEntry.CharacterID, cost); err != nil {
+		if err := s.tables.TurnChargeFits(ctx, *attackerEntry.CharacterID, engine.TurnCharge{Action: cost}); err != nil {
 			return live.InitiativeEntry{}, Combatant{}, fmt.Errorf("%w: %w", err, app.ErrRefused)
 		}
 	}

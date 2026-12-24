@@ -24,7 +24,7 @@ import (
 // umMonstroNaFila põe um verbete do bestiário na fila e devolve o id da linha.
 func umMonstroNaFila(t *testing.T, f sceneFixture, monstro, rotulo string) string {
 	t.Helper()
-	_, err := f.s.sessions.AddInitiativeEntry(context.Background(), f.sessionID,
+	_, err := f.s.sessions.JoinQueue(context.Background(), f.sessionID,
 		live.InitiativeEntry{Label: rotulo, Initiative: 10, Type: "npc", MonsterID: &monstro})
 	if err != nil {
 		t.Fatalf("pôr %s na fila: %v", rotulo, err)
@@ -140,7 +140,7 @@ func TestRemovingAConditionFromAnImmuneCreatureStillWorks(t *testing.T) {
 // umPersonagemNaFila põe a ficha na fila e devolve o id da linha.
 func umPersonagemNaFila(t *testing.T, f sceneFixture, characterID int64, rotulo string) string {
 	t.Helper()
-	_, err := f.s.sessions.AddInitiativeEntry(context.Background(), f.sessionID,
+	_, err := f.s.sessions.JoinQueue(context.Background(), f.sessionID,
 		live.InitiativeEntry{Label: rotulo, Initiative: 12, Type: "character", CharacterID: &characterID})
 	if err != nil {
 		t.Fatalf("pôr %s na fila: %v", rotulo, err)

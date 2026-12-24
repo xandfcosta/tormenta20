@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"t20engine/app"
+	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/journal"
@@ -15,10 +16,11 @@ import (
 // Reads são as leituras da ficha, pelo pool de leitura (ADR 0003 e ADR 0005).
 type Reads struct {
 	gestureTx journal.GestureTx
+	catalogs  *engine.Catalogs
 }
 
-func NewReads(gestureTx journal.GestureTx) Reads {
-	return Reads{gestureTx: gestureTx}
+func NewReads(gestureTx journal.GestureTx, catalogs *engine.Catalogs) Reads {
+	return Reads{gestureTx: gestureTx, catalogs: catalogs}
 }
 
 // ReachableSheet é a linha da ficha, se quem pede a alcança: a página, os gestos e o fluxo dela perguntam o mesmo

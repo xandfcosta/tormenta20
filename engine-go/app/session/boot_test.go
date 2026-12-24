@@ -36,7 +36,7 @@ func TestTheBootLeavesEverySessionRebuildingToWhatTheTableSaw(t *testing.T) {
 		{
 			name: "a que se refaz fica como está",
 			arrange: func(t *testing.T, store *Store, _ func(string, ...any), sessionID int64) {
-				if _, err := store.AddInitiativeEntry(t.Context(), sessionID, live.InitiativeEntry{Label: "Lobo", Type: "npc"}); err != nil {
+				if _, err := store.JoinQueue(t.Context(), sessionID, live.InitiativeEntry{Label: "Lobo", Type: "npc"}); err != nil {
 					t.Fatalf("o gesto da montagem: %v", err)
 				}
 			},

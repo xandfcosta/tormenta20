@@ -14,8 +14,7 @@ import (
 
 // OS GESTOS DA ABA EFEITOS, como casos de uso (ADR 0017): a condição, o bônus de magia, o efeito, a postura e a
 // declaração que se encerram, a forma selvagem desfeita e o situacional. Quem decide é a regra do `domain/sheet`;
-// aqui se diz qual, e o que se confere antes. O que a Mesa e os Poderes ainda fazem dentro da transação da rota
-// continua no `Plays`, sobre as mesmas regras.
+// aqui se diz qual, e o que se confere antes.
 
 // ToggleBookCondition liga ou desliga UMA condição do livro (p394-395). A regra, com o que a condição recusa e o
 // que a Inconsciente desfaz, é a do `sheet.Decision.ToggleBookCondition`.

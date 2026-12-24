@@ -76,13 +76,6 @@ type Deps interface {
 	PublishSessionState(sessionID int64, state *live.SessionRuntimeState)
 	PublishBoardState(ctx context.Context, sessionID int64, board *board.BoardState)
 	PublishWhatIsLeft(ctx context.Context, sessionID int64)
-	// CharacterChanged é a regra da FICHA, que a Mesa pede emprestada: avisa a
-	// tela de quem tem aquela ficha aberta. Ela fica aqui porque o gesto que a
-	// dispara — mexer nos vitais de uma linha — ainda é uma chamada de STORE, e
-	// um caso de uso que só notificasse não seria um caso de uso. Ela vai junto
-	// com o store da fila.
-	CharacterChanged(ctx context.Context, characterID int64)
-
 	// PlayerSheet é a ficha EMBUTIDA, pedida PRONTA: montá-la aqui obrigaria a
 	// Mesa a cumprir a `sheetui.Deps` inteira para desenhar um painel. Nulo é
 	// caminho normal — mestre não tem ficha na mesa. `loaded` é a ficha que o
@@ -124,9 +117,10 @@ type Scene struct {
 	// (ALE-353).
 	campaignCommands campaign.Commands
 	campaignReads    campaign.Reads
-	// plays são os GESTOS da ficha, e chegam como os outros casos de uso: a
-	// condição de um personagem marcada pela Mesa grava na ficha (ALE-368).
-	plays character.Plays
+	// sheetCommands e sheetReads são os da FICHA: a condição de um personagem marcada pela Mesa grava na ficha dele, e
+	// a entrega põe o item na mochila.
+	sheetCommands character.Commands
+	sheetReads    character.Reads
 	// strike é o CASO DE USO de atacar, e chega pelo mesmo caminho dos outros:
 	// por parâmetro, porque o `app/` está abaixo desta cena.
 	strike combat.Strike
@@ -156,11 +150,13 @@ type Scene struct {
 
 func New(
 	d Deps, cycle session.Lifecycle, ephemeral *EphemeralTableState, group rest.Party,
-	queue initiative.Queue, campaignCommands campaign.Commands, campaignReads campaign.Reads, plays character.Plays, strike combat.Strike,
+	queue initiative.Queue, campaignCommands campaign.Commands, campaignReads campaign.Reads,
+	sheetCommands character.Commands, sheetReads character.Reads, strike combat.Strike,
 	combatants combat.Combatants, gestures boards.Gestures,
 ) Scene {
 	return Scene{
-		deps: d, lifecycle: cycle, party: group, queue: queue, campaignCommands: campaignCommands, campaignReads: campaignReads, plays: plays, strike: strike,
+		deps: d, lifecycle: cycle, party: group, queue: queue, campaignCommands: campaignCommands, campaignReads: campaignReads,
+		sheetCommands: sheetCommands, sheetReads: sheetReads, strike: strike,
 		combatants: combatants, gestures: gestures,
 		access: cycle.Access(),
 		lenses: ephemeral.lenses, chosenTabs: ephemeral.chosenTabs, displays: ephemeral.displays,

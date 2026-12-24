@@ -32,7 +32,7 @@ import (
 // O que mora em outro pacote: o `Record` do registro conta a posição da linha do tempo e o `NextID` lê o maior id,
 // e os dois são parte da gravação. A ficha, a sessão e o tabuleiro entram pelos guardas irmãos logo abaixo.
 func TestNoCampaignOrAccountCommandReadsInsideItsTransaction(t *testing.T) {
-	transactions := readsInsideTransactions(t, func(*ast.FuncDecl) bool { return true }, nil,
+	transactions := readsInsideTransactions(t, func(*ast.FuncDecl) bool { return true },
 		"./app/campaign", "./app/accounts")
 	// O DENOMINADOR: os dois pacotes abrem transação em dezenas de comandos, e um carregamento que não achasse
 	// nenhum passaria sobre nada.
@@ -46,25 +46,17 @@ func TestNoCampaignOrAccountCommandReadsInsideItsTransaction(t *testing.T) {
 // `character.Commands` e os ajudantes deles. Os gestos que ainda abrem a transação na rota moram no `Plays`, e
 // entram aqui quando migram, porque migrar é passar a morar no `Commands`.
 func TestNoSheetCommandReadsInsideItsTransaction(t *testing.T) {
-	transactions := readsInsideTransactions(t, isMethodOfCommands, nil, "./app/character")
+	transactions := readsInsideTransactions(t, isMethodOfCommands, "./app/character")
 	if transactions < 1 {
 		t.Fatalf("achei %d transações nos comandos da ficha: o `decideOnSheet` abre uma, e o critério deixou de "+
 			"casar", transactions)
 	}
 }
 
-// gesturesThatStillReadInside são os gestos da sessão que ainda leem com a trava de escrita na mão: a rolagem que vai a
-// várias sessões grava cada uma na transação que abriu para todas, e a cobrança da vez devolvida ao gesto da ficha
-// procura a mesa e decide de novo lá dentro. A lista só encolhe: quem migra sai dela.
-var gesturesThatStillReadInside = map[string]bool{
-	"RecordRollAcross": true,
-	"ChargeForTheTurn": true,
-}
-
 // O MESMO, para a sessão ao vivo e os gestos do grupo (`app/rest`, `app/initiative`): eles decidem no `DecideWith`,
 // sobre a sessão refeita e as fichas abertas, e a transação só grava.
 func TestNoSessionGestureReadsInsideItsTransaction(t *testing.T) {
-	transactions := readsInsideTransactions(t, isNotOfTheBoot, gesturesThatStillReadInside,
+	transactions := readsInsideTransactions(t, isNotOfTheBoot,
 		"./app/session", "./app/rest", "./app/initiative")
 	if transactions < 3 {
 		t.Fatalf("achei %d transações na sessão: o `DecideWith` abre uma pelo `lockedGesture`, e o critério deixou de "+
@@ -77,7 +69,7 @@ func TestNoSessionGestureReadsInsideItsTransaction(t *testing.T) {
 // Quase todo gesto dele DEVOLVE a gravação em vez de abrir a transação, e é por ela que ele entra na conta
 // (`returnedWrite`).
 func TestNoBoardGestureReadsInsideItsTransaction(t *testing.T) {
-	transactions := readsInsideTransactions(t, isNotOfTheBoot, nil, "./app/boards")
+	transactions := readsInsideTransactions(t, isNotOfTheBoot, "./app/boards")
 	if transactions < 4 {
 		t.Fatalf("achei %d gravações no tabuleiro: o abrir faz a dele na transação, e o encerrar, o copiar e o "+
 			"`beside` a devolvem; o critério deixou de casar", transactions)
@@ -104,13 +96,9 @@ func isMethodOfCommands(fn *ast.FuncDecl) bool {
 }
 
 // readsInsideTransactions reprova cada leitura dentro de uma transação aberta nas funções de `patterns` que
-// `measured` escolhe, e devolve quantas transações mediu. As funções em `known` são a dívida declarada: ler lá dentro
-// não as reprova, e deixar de ler sim, para a lista encolher.
-func readsInsideTransactions(
-	t *testing.T, measured func(*ast.FuncDecl) bool, known map[string]bool, patterns ...string,
-) int {
+// `measured` escolhe, e devolve quantas transações mediu.
+func readsInsideTransactions(t *testing.T, measured func(*ast.FuncDecl) bool, patterns ...string) int {
 	t.Helper()
-	stillReading := map[string]bool{}
 	reads := selectQueries(t)
 	// Da FONTE, e não dos dados de exportação: o `x/tools` deste módulo não lê os do Go da máquina.
 	cfg := &packages.Config{Mode: packages.LoadAllSyntax, Dir: ".."}
@@ -150,10 +138,6 @@ func readsInsideTransactions(
 					transactions++
 					where := pkg.Fset.Position(n.Pos())
 					for _, found := range readsWithin(pkg, bodies, work, reads, map[*types.Func]bool{}, nil) {
-						if known[fn.Name.Name] {
-							stillReading[fn.Name.Name] = true
-							continue
-						}
 						t.Errorf("%s:%d %s lê dentro da transação: %s.\nA transação só grava; confira, valide e "+
 							"decida antes de abri-la, e passe para dentro o que foi decidido (ADR 0014).",
 							filepath.Base(where.Filename), where.Line, fn.Name.Name, found)
@@ -161,11 +145,6 @@ func readsInsideTransactions(
 					return true
 				})
 			}
-		}
-	}
-	for name := range known {
-		if !stillReading[name] {
-			t.Errorf("%s não lê mais dentro da transação: tire-a da lista, que só encolhe", name)
 		}
 	}
 	return transactions

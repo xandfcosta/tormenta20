@@ -94,7 +94,7 @@ func TestNoPMComesBackWithoutThePanache(t *testing.T) {
 func TestDroppingACharacterThatHealedOnItsOwnSheetGivesTheBuccaneerOnePM(t *testing.T) {
 	f, attacker := buccaneerOnTurn(t, true)
 	target := seedCharacter(t, f.s, f.player, "Guerreira")
-	if _, err := f.s.sessions.AddInitiativeEntry(t.Context(), f.sessionID, sheetCombatant("Guerreira", 1, target)); err != nil {
+	if _, err := f.s.sessions.JoinQueue(t.Context(), f.sessionID, sheetCombatant("Guerreira", 1, target)); err != nil {
 		t.Fatalf("pôr a Guerreira na fila: %v", err)
 	}
 	row := entryLabeled(t, stateOf(t, f.s.sessions, f.sessionID), "Guerreira")

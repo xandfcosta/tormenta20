@@ -5,7 +5,10 @@ import (
 	"fmt"
 	"log/slog"
 
+	"t20engine/domain/engine"
 	"t20engine/domain/live"
+	"t20engine/infra/events"
+	"t20engine/infra/journal"
 )
 
 // CharacterTable é uma sessão não encerrada de uma campanha do personagem, com o que ele é nela.
@@ -77,27 +80,76 @@ func tableOf(campaignID, sessionID int64, started bool, s *live.SessionRuntimeSt
 	return table
 }
 
-// RecordRollOnTheTablesOf põe a rolagem informada que sai da ficha em cada sessão COMEÇADA das mesas do
-// personagem (ver GLOSSARY, **rolagem informada**), numa transação só (`RecordRollAcross`). Na sessão planejada
-// ninguém joga ainda; sem sessão começada, não faz nada.
+// settledTable é o que o gesto da ficha decidiu numa mesa do personagem, à espera do commit dele.
+type settledTable struct {
+	sessionID int64
+	decidedOn *RebuiltSession
+	facts     []live.SessionFact
+	events    []events.Event
+}
+
+// SettleOnTheTables decide o que um gesto da ficha faz nas mesas do personagem, e devolve a gravação, para o comando
+// fazê-la na transação dele: a cobrança da vez (`charge`, nula no gesto que não gasta), na cena de ação em que ele está
+// na fila, e a rolagem informada (`roll`, nula no que não rola), em cada sessão COMEÇADA — na planejada ninguém joga
+// ainda.
+//
+// AS DUAS SE DECIDEM JUNTAS, e não uma por método: a mesa que cobra costuma ser a que mostra, e a segunda gravação
+// acharia a sessão mudada pela primeira. A mesa que andou desde a decisão recusa com `journal.ErrTimelineMoved`, e o
+// comando da ficha decide tudo de novo.
 //
 // O ERRO DE LER AS MESAS É ENGOLIDO, com log: a ficha rola sozinha e mostra o número a quem está olhando, e uma
-// campanha ilegível não pode transformar um teste de perícia numa recusa. O erro de GRAVAR na mesa lida volta.
+// campanha ilegível não pode transformar um teste de perícia numa recusa. O erro na mesa lida volta.
 //
-//	err := st.RecordRollOnTheTablesOf(ctx, 7, live.SpellCastRoll{Who: "Kael", Source: "Homúnculo"})
-func (st *Store) RecordRollOnTheTablesOf(ctx context.Context, characterID int64, roll live.InformedRoll) error {
+//	record, err := st.SettleOnTheTables(ctx, 7, &engine.TurnCharge{Action: engine.ActionStandard}, live.SpellCastRoll{Who: "Kael"})
+func (st *Store) SettleOnTheTables(
+	ctx context.Context, characterID int64, charge *engine.TurnCharge, roll live.InformedRoll,
+) (func(context.Context) error, error) {
 	tables, err := st.TablesOf(ctx, characterID)
 	if err != nil {
-		slog.Warn("mesas do personagem não lidas; a rolagem fica só na ficha", "character_id", characterID, "err", err)
-		return nil
+		slog.Warn("mesas do personagem não lidas; o gesto fica só na ficha", "character_id", characterID, "err", err)
 	}
-	var sessions []int64
+	var settled []settledTable
 	for _, table := range tables {
-		if table.Started {
-			sessions = append(sessions, table.SessionID)
+		charges := charge != nil && table.InQueue && table.CountsRounds
+		shows := roll != nil && table.Started
+		if !charges && !shows {
+			continue
 		}
+		decided := settledTable{sessionID: table.SessionID}
+		if decided.decidedOn, err = st.snapshots.Load(ctx, table.SessionID); err != nil {
+			return nil, err
+		}
+		d := draftOf(decided.decidedOn.Live)
+		if charges {
+			if err := st.chargesTheTurn(ctx, d, characterID, *charge); err != nil {
+				return nil, err
+			}
+			// A VEZ É UMA: a primeira cena de ação em que ele está cobra, e as outras não.
+			charge = nil
+			decided.events = append(decided.events, events.TurnAdvanced{SessionID: table.SessionID})
+		}
+		if shows {
+			if err := d.take(live.RecordRoll(d.draft, roll)); err != nil {
+				return nil, err
+			}
+			decided.events = append(decided.events, events.AttackRolled{SessionID: table.SessionID})
+		}
+		decided.facts = d.facts
+		settled = append(settled, decided)
 	}
-	return st.RecordRollAcross(ctx, sessions, roll)
+	return func(ctx context.Context) error {
+		for _, table := range settled {
+			if _, err := st.lockedGesture(ctx, table.sessionID, func(ctx context.Context) (*live.SessionRuntimeState, error) {
+				return st.snapshots.Record(ctx, table.sessionID, table.decidedOn, table.facts)
+			}); err != nil {
+				return err
+			}
+			for _, ev := range table.events {
+				journal.Publish(ctx, st.bus, ev)
+			}
+		}
+		return nil
+	}, nil
 }
 
 // CharacterHasAttackInProgress diz se o personagem tem, numa sessão começada das mesas dele, um ataque proposto que

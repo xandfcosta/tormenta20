@@ -26,8 +26,8 @@ func (cmds Commands) Cast(
 			}
 			caster := sheet.CasterOf(*dto)
 			cost := caster.Spell(catalogSpellID).Execution(augments, powerAugments)
-			charges, err := cmds.turn.ChargeForTheTurn(ctx, characterID, engine.TurnCharge{Action: cost})
-			if err != nil {
+			charge := engine.TurnCharge{Action: cost}
+			if err := cmds.turn.TurnChargeFits(ctx, characterID, charge); err != nil {
 				if caster.CastsAsRitual() {
 					return nil, fmt.Errorf("como ritual, a magia leva 1 hora (p131), e ela não cabe numa cena de ação: " +
 						"desligue o Celebrar Ritual para conjurá-la na vez")
@@ -38,7 +38,7 @@ func (cmds Commands) Cast(
 			if err != nil {
 				return nil, err
 			}
-			return cmds.recordsTheRoll(charges, characterID, cast.TableRoll(dto.Name, characterID, dto.OwnerID)), nil
+			return cmds.turn.SettleOnTheTables(ctx, characterID, &charge, cast.TableRoll(dto.Name, characterID, dto.OwnerID))
 		})
 }
 

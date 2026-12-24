@@ -1,29 +1,12 @@
 package sheet
 
 import (
-	"context"
 	"errors"
 	"slices"
 
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
-	"t20engine/infra/db/sqlcgen"
 )
-
-// ToggleBookCondition liga ou desliga a condição, dentro da transação de quem chama: a linha do personagem na
-// Mesa. Ver `Decision.ToggleBookCondition`.
-func ToggleBookCondition(
-	ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, characterID int64, condition string,
-) error {
-	decision, _, err := DecideOnSheet(ctx, q, cat, characterID)
-	if err != nil {
-		return err
-	}
-	if err := decision.ToggleBookCondition(condition); err != nil {
-		return err
-	}
-	return RecordDecision(ctx, q, decision)
-}
 
 // ToggleBookCondition liga ou desliga UMA condição do livro (p394-395).
 //

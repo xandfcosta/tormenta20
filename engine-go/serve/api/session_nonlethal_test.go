@@ -27,7 +27,7 @@ func TestNonLethalDamageKnocksOutWithoutBleeding(t *testing.T) {
 	if _, err := store.State(ctx, sid); err != nil {
 		t.Fatalf("carregar a sessão: %v", err)
 	}
-	if _, err := store.AddInitiativeEntry(ctx, sid, sheetCombatant("A", 12, charID)); err != nil {
+	if _, err := store.JoinQueue(ctx, sid, sheetCombatant("A", 12, charID)); err != nil {
 		t.Fatalf("pôr na fila: %v", err)
 	}
 	entryID := stateOf(t, store, sid).Initiative[0].ID
@@ -65,7 +65,7 @@ func TestTheSameFallWithLethalDamageDoesBleed(t *testing.T) {
 	if _, err := store.State(ctx, sid); err != nil {
 		t.Fatalf("carregar a sessão: %v", err)
 	}
-	if _, err := store.AddInitiativeEntry(ctx, sid, sheetCombatant("A", 12, charID)); err != nil {
+	if _, err := store.JoinQueue(ctx, sid, sheetCombatant("A", 12, charID)); err != nil {
 		t.Fatalf("pôr na fila: %v", err)
 	}
 	entryID := stateOf(t, store, sid).Initiative[0].ID
@@ -92,7 +92,7 @@ func TestHealingPaysTheNonLethalBeforeTheLethal(t *testing.T) {
 	if _, err := store.State(ctx, sid); err != nil {
 		t.Fatalf("carregar a sessão: %v", err)
 	}
-	if _, err := store.AddInitiativeEntry(ctx, sid, sheetCombatant("A", 12, charID)); err != nil {
+	if _, err := store.JoinQueue(ctx, sid, sheetCombatant("A", 12, charID)); err != nil {
 		t.Fatalf("pôr na fila: %v", err)
 	}
 	entryID := stateOf(t, store, sid).Initiative[0].ID

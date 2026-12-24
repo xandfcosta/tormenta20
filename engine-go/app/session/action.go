@@ -39,22 +39,7 @@ func TurnSpending(s *live.SessionRuntimeState, cost engine.ActionCost) ([]live.S
 	return live.SpendTurnActions(s, left.Standard, left.Movement, left.ExtraMovement)
 }
 
-// ActionFits diz se o custo CABERIA no turno, sem cobrar nada.
-//
-// Existe para quem precisa RECUSAR o gesto antes de aplicá-lo. Cobrar depois de
-// aplicar parece equivalente e não é: a peça pousa na casa nova e a recusa vira
-// só uma frase vermelha embaixo do mapa — a mesa lê o erro e vê o movimento
-// feito. Medido na tela, e prendido por `TestMovingOnYourTurnSpendsTheMovementAction`.
-func (st *Store) ActionFits(ctx context.Context, sessionID int64, cost engine.ActionCost) error {
-	state, err := st.State(ctx, sessionID)
-	if err != nil {
-		return err
-	}
-	_, _, err = spendsFromTurn(state, cost)
-	return err
-}
-
-// spendsFromTurn é a decisão que as duas compartilham: o segundo valor diz se a
+// spendsFromTurn é a conta do que sobra do turno: o segundo valor diz se a
 // cena COBRA — fora de uma cena de ação, nada cabe porque nada custa (p252).
 func spendsFromTurn(s *live.SessionRuntimeState, cost engine.ActionCost) (engine.TurnBudget, bool, error) {
 	if s == nil || s.Scene == nil || !s.Scene.CountsRounds() {
@@ -79,134 +64,80 @@ func whoIsOnTurn(s *live.SessionRuntimeState) string {
 	return "quem está na vez"
 }
 
-// O TURNO DE UM PERSONAGEM, para quem chega pela FICHA.
+// TurnChargeFits diz se a cobrança da vez `charge` cabe agora (ver GLOSSARY, **cobrança da vez**), sem cobrar nada:
+// quem pode recusar o gesto pergunta ANTES de a regra dele decidir, e quem tenta fora da vez ouve isso. Uma conjuração
+// recusada por falta de PM depois de a padrão já ter sido cobrada tiraria a vez de alguém por uma magia que nunca saiu.
+// Quem cobra é o `SettleOnTheTables`, pela mesma conta, ou o golpe, no `ProposeAttack`.
 //
-// Conjurar sai da ficha, que não conhece sessão nenhuma: ela pergunta por um
-// personagem, e achar a mesa em que ele está é trabalho desta camada — a única
-// que conhece as duas.
+// Quem chega pela FICHA não conhece sessão nenhuma: ela pergunta por um personagem, e achar a mesa em que ele está é
+// trabalho desta camada. FORA DE UMA CENA DE AÇÃO nada recusa (p252), e "não está em mesa nenhuma" é o mesmo caso: a
+// ficha aberta sozinha não tem turno.
 //
-// São DUAS funções pelo mesmo motivo que o `ActionFits` e o `SpendAction`:
-// quem precisa RECUSAR o gesto tem de perguntar ANTES de aplicá-lo. Uma
-// conjuração recusada por falta de PM depois de a padrão já ter sido cobrada
-// tiraria a vez de alguém por uma magia que nunca saiu.
-//
-// FORA DE UMA CENA DE AÇÃO nenhuma das duas cobra ou recusa (p252), e "não está
-// em mesa nenhuma" é o mesmo caso: a ficha aberta sozinha não tem turno.
-
-// CharacterActionFits diz se o gesto caberia agora, sem cobrar nada.
-//
-// As DUAS perguntas são feitas em ordem, e a ordem é a das frases: primeiro se é
-// a hora (`UsableNow`), depois se sobrou (`ActionFits`). Invertida, quem tenta
-// agir fora da vez com o turno cheio ouviria "não sobrou ação".
-func (st *Store) CharacterActionFits(ctx context.Context, characterID int64, cost engine.ActionCost) error {
-	sessionID, moment, inScene, err := st.momentOf(ctx, characterID)
-	if err != nil {
-		return err
-	}
+//	err := st.TurnChargeFits(ctx, 7, engine.TurnCharge{Action: engine.ActionMovement})
+func (st *Store) TurnChargeFits(ctx context.Context, characterID int64, charge engine.TurnCharge) error {
+	sessionID, inScene := st.actionSceneOf(ctx, characterID)
 	if !inScene {
 		return nil
-	}
-	if err := engine.UsableNow(cost, moment); err != nil {
-		return err
-	}
-	return st.ActionFits(ctx, sessionID, cost)
-}
-
-// ChargeForTheTurn confere se a cobrança da vez `charge` cabe agora (ver GLOSSARY, **cobrança da vez**) e a
-// devolve, para quem pede cobrá-la DENTRO da transação em que grava o gesto — a vez cobrada por um gesto que não
-// saiu, ou o gesto sem a vez cobrada, seriam as duas metades de um gesto. A ordem das recusas é a das frases: a
-// hora e a ação, depois a marca de "uma vez por turno", depois a ação de movimento a mais.
-//
-//	charge, err := st.ChargeForTheTurn(ctx, 7, engine.TurnCharge{Action: engine.ActionMovement})
-func (st *Store) ChargeForTheTurn(
-	ctx context.Context, characterID int64, charge engine.TurnCharge,
-) (func(context.Context) error, error) {
-	if err := st.characterActionOnceFits(ctx, characterID, charge.Action, charge.OnceKey, charge.OnceRefusal); err != nil {
-		return nil, err
-	}
-	if charge.GivesMovement {
-		if err := st.characterMovementFits(ctx, characterID); err != nil {
-			return nil, err
-		}
-	}
-	return func(ctx context.Context) error {
-		if err := st.spendCharacterActionOnce(ctx, characterID, charge.Action, charge.OnceKey, charge.OnceRefusal); err != nil {
-			return err
-		}
-		if !charge.GivesMovement {
-			return nil
-		}
-		return st.giveCharacterMovement(ctx, characterID)
-	}, nil
-}
-
-// characterActionOnceFits é o `CharacterActionFits` do gesto que também é "uma vez por turno" (ver GLOSSARY,
-// **ação da magia**): a marca `onceKey` já gasta na vez dele recusa com `refusal`, antes de rolar. Sem marca, ou
-// fora de uma cena de ação, é o `CharacterActionFits`.
-func (st *Store) characterActionOnceFits(ctx context.Context, characterID int64, cost engine.ActionCost, onceKey, refusal string) error {
-	if err := st.CharacterActionFits(ctx, characterID, cost); err != nil || onceKey == "" {
-		return err
-	}
-	sessionID, _, inScene, err := st.momentOf(ctx, characterID)
-	if err != nil || !inScene {
-		return err
 	}
 	s, err := st.State(ctx, sessionID)
 	if err != nil {
 		return err
 	}
-	if isOnTurn(s, characterID) && live.UsedOncePerRound(s, s.EntryOnTurn().ID, onceKey) {
-		return errors.New(refusal)
-	}
-	return nil
+	return st.chargesTheTurn(ctx, draftOf(s), characterID, charge)
 }
 
-// spendCharacterActionOnce cobra do turno o que o gesto FEITO custou e registra a marca `onceKey` na vez dele, na
-// MESMA mutação: cobrar a ação e esquecer a marca daria a segunda Fúria da vez de graça.
-func (st *Store) spendCharacterActionOnce(ctx context.Context, characterID int64, cost engine.ActionCost, onceKey, refusal string) error {
-	sessionID, _, inScene, err := st.momentOf(ctx, characterID)
-	if err != nil || !inScene {
+// chargesTheTurn decide a cobrança da vez na cópia da sessão. A ordem das recusas é a das frases: primeiro se é
+// a hora, depois se sobrou ação — invertida, quem tenta agir fora da vez com o turno cheio ouviria "não sobrou ação" —,
+// depois a marca de "uma vez por turno" e a ação de movimento a mais.
+func (st *Store) chargesTheTurn(ctx context.Context, d *draftDecisions, characterID int64, charge engine.TurnCharge) error {
+	onTurn := isOnTurn(d.draft, characterID)
+	if err := engine.UsableNow(charge.Action, st.characterMoment(ctx, characterID, onTurn)); err != nil {
 		return err
 	}
-	_, err = st.record(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			d := draftOf(s)
-			if onceKey != "" && isOnTurn(s, characterID) {
-				onTurn := s.EntryOnTurn().ID
-				if live.UsedOncePerRound(s, onTurn, onceKey) {
-					return nil, errors.New(refusal)
-				}
-				if err := d.take(live.UseOncePerRound(d.draft, onTurn, onceKey)); err != nil {
-					return nil, err
-				}
-			}
-			if err := d.take(TurnSpending(d.draft, cost)); err != nil {
-				return nil, err
-			}
-			return d.facts, nil
-		})
-	return err
+	spent, err := TurnSpending(d.draft, charge.Action)
+	if err != nil {
+		return err
+	}
+	if charge.OnceKey != "" && onTurn {
+		entryID := d.draft.EntryOnTurn().ID
+		if live.UsedOncePerRound(d.draft, entryID, charge.OnceKey) {
+			return errors.New(charge.OnceRefusal)
+		}
+		if err := d.take(live.UseOncePerRound(d.draft, entryID, charge.OnceKey)); err != nil {
+			return err
+		}
+	}
+	if charge.GivesMovement {
+		if err := movementFits(d.draft, characterID); err != nil {
+			return err
+		}
+	}
+	if err := d.take(spent, nil); err != nil {
+		return err
+	}
+	// Fora da vez dele não há turno para receber a ação a mais, e nada muda.
+	if !charge.GivesMovement || !onTurn {
+		return nil
+	}
+	return d.take(live.GiveExtraMovement(d.draft))
 }
 
-// momentOf acha a cena de AÇÃO em que este personagem está na fila e monta o instante
-// dele. O terceiro valor diz se há cena — sem ela os outros dois não querem
-// dizer nada.
+// actionSceneOf acha a sessão em que este personagem está na fila de uma cena de AÇÃO; falso quando não há.
 //
 // A mesa ilegível é "sem cena", pela razão do `characterMoment`: recusar o gesto
 // de alguém porque o banco tossiu troca um número errado por uma mesa parada.
-func (st *Store) momentOf(ctx context.Context, characterID int64) (int64, engine.ActionMoment, bool, error) {
+func (st *Store) actionSceneOf(ctx context.Context, characterID int64) (int64, bool) {
 	tables, err := st.TablesOf(ctx, characterID)
 	if err != nil {
 		slog.Warn("mesas do personagem não lidas", "character_id", characterID, "err", err)
-		return 0, engine.ActionMoment{}, false, nil
+		return 0, false
 	}
 	for _, table := range tables {
-		if !table.InQueue || !table.CountsRounds {
-			continue
+		if table.InQueue && table.CountsRounds {
+			return table.SessionID, true
 		}
-		return table.SessionID, st.characterMoment(ctx, characterID, table.OnTurn != nil), true, nil
 	}
-	return 0, engine.ActionMoment{}, false, nil
+	return 0, false
 }
 
 // isOnTurn diz se a vez em curso é deste personagem.
@@ -268,41 +199,9 @@ func (st *Store) Aim(
 		})
 }
 
-// characterMovementFits diz se o turno do personagem pode receber uma ação de movimento a mais (a ajuda do
-// escudeiro, p54), sem mudar nada. A ação a mais do turno é UMA (`Scene.ExtraMovementLeft`): com ela ainda de pé,
-// a segunda é recusada antes de o PM sair, e não somada em silêncio. Fora de uma cena de ação não recusa (p252).
-func (st *Store) characterMovementFits(ctx context.Context, characterID int64) error {
-	sessionID, _, inScene, err := st.momentOf(ctx, characterID)
-	if err != nil || !inScene {
-		return err
-	}
-	s, err := st.State(ctx, sessionID)
-	if err != nil {
-		return err
-	}
-	return movementFits(s, characterID)
-}
-
-// giveCharacterMovement acende a ação de movimento a mais no turno do personagem. Fora da vez dele, ou fora de uma
-// cena de ação, não há turno para recebê-la, e nada muda.
-func (st *Store) giveCharacterMovement(ctx context.Context, characterID int64) error {
-	sessionID, _, inScene, err := st.momentOf(ctx, characterID)
-	if err != nil || !inScene {
-		return err
-	}
-	_, err = st.record(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) {
-			if err := movementFits(s, characterID); err != nil {
-				return nil, err
-			}
-			if !isOnTurn(s, characterID) {
-				return nil, nil
-			}
-			return live.GiveExtraMovement(s)
-		})
-	return err
-}
-
+// movementFits diz se o turno do personagem pode receber uma ação de movimento a mais (a ajuda do escudeiro, p54). A
+// ação a mais do turno é UMA (`Scene.ExtraMovementLeft`): com ela ainda de pé, a segunda é recusada antes de o PM sair,
+// e não somada em silêncio.
 func movementFits(s *live.SessionRuntimeState, characterID int64) error {
 	if isOnTurn(s, characterID) && s.Scene.ExtraMovementLeft {
 		return fmt.Errorf("%s ainda tem a ação de movimento a mais deste turno: use-a antes de receber outra", whoIsOnTurn(s))

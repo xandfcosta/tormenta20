@@ -1,8 +1,8 @@
 // Package initiative é QUEM ENTRA NA FILA de combate, e com que números.
 //
-// Três pedidos chegam aqui, e é o mesmo caminho para os três: o jogador
-// registrando o próprio d20, o mestre digitando um capanga na hora, e o verbete
-// do bestiário virando linha. Uma segunda montagem divergiria no dia em que a
+// O jogador registra o próprio d20 (`Roster.SelfEntry`); o mestre digita um capanga
+// na hora, traz um NPC do elenco ou manda um verbete do bestiário, e é o mesmo
+// caminho para os três (`Queue.JoinCreature`). Uma segunda montagem divergiria no dia em que a
 // primeira mudasse, e a diferença apareceria como uma linha sem ficha — o
 // defeito que este caminho único existe para não repetir.
 //
@@ -33,21 +33,18 @@ type Combatant struct {
 	Name        string
 }
 
-// EntryRequest é o pedido de uma linha nova.
+// EntryRequest é o pedido de uma linha nova SEM ficha atrás.
 //
 // Os PONTEIROS são o que distingue "não mandou" de "mandou zero", e a diferença
 // tem consequência na tela: PV ausente é "sem vida registrada" e não desenha
 // barra; PV zero desenharia uma barra vazia, que diz que o capanga já está
 // morto.
 type EntryRequest struct {
-	// CharacterID presente faz a linha ser de PERSONAGEM: o nome vem da ficha, se o
-	// pedido não trouxer rótulo, e o PV do pedido é só do NPC.
-	CharacterID *int64
-	Label       string
-	Initiative  *int64
-	Kind        string
-	HpCurrent   *int64
-	HpMax       *int64
+	Label      string
+	Initiative *int64
+	Kind       string
+	HpCurrent  *int64
+	HpMax      *int64
 	// MonsterID aponta o verbete do livro; CreatureID, o bloco do elenco da
 	// campanha. Um diz "veio do livro", o outro "é do mestre".
 	MonsterID  string
@@ -84,10 +81,7 @@ func (r Roster) Bonus(ctx context.Context, characterID int64) (int64, error) {
 }
 
 // SelfEntry é a linha de quem registra a PRÓPRIA iniciativa: confere o d20,
-// pergunta o bônus ao motor e soma.
-//
-// O pedido é montado AQUI e não recebido do cliente: um `initiative` que ele
-// mandasse junto venceria a conta do servidor.
+// pergunta o bônus ao motor, soma, e busca o nome na ficha.
 func (r Roster) SelfEntry(
 	ctx context.Context, who app.Caller, campaignID, characterID, d20 int64,
 ) (live.InitiativeEntry, error) {
@@ -99,18 +93,15 @@ func (r Roster) SelfEntry(
 	if err != nil {
 		return live.InitiativeEntry{}, err
 	}
-	total := d20 + bonus
-	return r.Entry(ctx, who, campaignID, EntryRequest{CharacterID: &characterID, Initiative: &total})
-}
-
-// Entry resolve um pedido numa linha concreta.
-func (r Roster) Entry(
-	ctx context.Context, who app.Caller, campaignID int64, requested EntryRequest,
-) (live.InitiativeEntry, error) {
-	if requested.CharacterID == nil {
-		return r.npcEntry(requested)
+	entrant, err := r.Combatant(ctx, who, campaignID, characterID)
+	if err != nil {
+		return live.InitiativeEntry{}, err
 	}
-	return r.characterEntry(ctx, who, campaignID, requested)
+	return live.InitiativeEntry{
+		Label: entrant.Name, Initiative: int(d20 + bonus), Type: "character", CharacterID: &characterID,
+		// SEM condições: as de um personagem moram na FICHA, e a fila as lê de lá a cada desenho. Aceitar aqui abriria
+		// de novo a segunda lista que não mexe em número nenhum.
+	}, nil
 }
 
 // npcEntry é a linha sem ficha atrás.
@@ -139,28 +130,4 @@ func (r Roster) npcEntry(requested EntryRequest) (live.InitiativeEntry, error) {
 		row.CreatureID = requested.CreatureID
 	}
 	return row, nil
-}
-
-// characterEntry busca o nome na ficha, com o rótulo que o pedido trouxer.
-func (r Roster) characterEntry(
-	ctx context.Context, who app.Caller, campaignID int64, requested EntryRequest,
-) (live.InitiativeEntry, error) {
-	if requested.Initiative == nil {
-		return live.InitiativeEntry{}, fmt.Errorf("a linha precisa de iniciativa: %w", app.ErrRefused)
-	}
-	entrant, err := r.Combatant(ctx, who, campaignID, *requested.CharacterID)
-	if err != nil {
-		return live.InitiativeEntry{}, err
-	}
-	label := entrant.Name
-	if chosen := strings.TrimSpace(requested.Label); chosen != "" {
-		label = chosen
-	}
-	id := *requested.CharacterID
-	return live.InitiativeEntry{
-		Label: label, Initiative: int(*requested.Initiative), Type: "character", CharacterID: &id,
-		// SEM condições: as de um personagem moram na FICHA, e a fila as lê
-		// de lá a cada desenho (ALE-368). Aceitar aqui abriria de novo a
-		// segunda lista que não mexe em número nenhum.
-	}, nil
 }

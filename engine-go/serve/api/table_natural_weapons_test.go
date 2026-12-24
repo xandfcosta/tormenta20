@@ -421,7 +421,7 @@ func TestRewindingTheTurnClosesTheExtra(t *testing.T) {
 	other := seedCharacterAtLevel(t, f.s, f.player, "Outro", "Bárbaro", 1, 0, 0)
 	seedRaca(t, f.s, other, "minotauro")
 	seedMember(t, f.s, f.campaignID, other)
-	if _, err := store.AddInitiativeEntry(context.Background(), f.sessionID, sheetCombatant("Outro", 30, other)); err != nil {
+	if _, err := store.JoinQueue(context.Background(), f.sessionID, sheetCombatant("Outro", 30, other)); err != nil {
 		t.Fatalf("pôr o outro na fila: %v", err)
 	}
 	rollsFromTheActions(t, f, id, "atacar/0", goblin)

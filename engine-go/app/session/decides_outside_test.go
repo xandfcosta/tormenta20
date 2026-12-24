@@ -54,7 +54,7 @@ func joinsMeanwhile(t *testing.T, ctx context.Context, store *Store, sessionID i
 	t.Helper()
 	joined := make(chan error, 1)
 	go func() {
-		_, err := store.AddInitiativeEntry(ctx, sessionID, live.InitiativeEntry{Label: "Lobo", Type: "npc"})
+		_, err := store.JoinQueue(ctx, sessionID, live.InitiativeEntry{Label: "Lobo", Type: "npc"})
 		joined <- err
 	}()
 	select {

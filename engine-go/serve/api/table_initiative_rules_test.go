@@ -206,7 +206,7 @@ func newEndSceneFixture(t *testing.T) endSceneFixture {
 	}
 	// O Clérigo entra na FILA: sem ele lá, "quem não está na fila" seria todo
 	// mundo e o segundo teste não separaria nada.
-	if _, err := s.sessions.AddInitiativeEntry(context.Background(), sessionID, sheetCombatant("Clérigo", 14, charID)); err != nil {
+	if _, err := s.sessions.JoinQueue(context.Background(), sessionID, sheetCombatant("Clérigo", 14, charID)); err != nil {
 		t.Fatalf("pôr o Clérigo na fila: %v", err)
 	}
 	return endSceneFixture{

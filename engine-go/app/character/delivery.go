@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"strings"
 
+	"t20engine/app"
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
+	"t20engine/infra/db/sqlcgen"
 )
 
 // A ENTREGA: o mestre põe um item do LIVRO na mochila de um personagem, com as melhorias da mesa que
@@ -16,8 +18,8 @@ import (
 // jogador não muda nada — e é a única do item que só o mestre entrega (`book.Item.MasterOnly`).
 //
 // A recusa é DAQUI e não do diálogo: o pedido se monta à mão, e quem confere que a melhoria é desta
-// mesa, deste personagem e cabe neste item é o servidor. QUEM pede (o mestre da campanha do
-// personagem) é da cena, que é quem conhece a sessão.
+// mesa, deste personagem e cabe neste item é o servidor. QUEM pede também: o dono alcança a própria ficha, e a
+// entrega é só do mestre da campanha dela.
 
 // Delivery é o que o mestre entrega: QUAL item do livro, o nome na ficha (vazio é o do livro) e as
 // melhorias da mesa.
@@ -40,8 +42,8 @@ func refuseDelivery(format string, args ...any) error {
 // DeliverItem põe o item na mochila, GUARDADO — quem o empunha ou veste é o jogador —, e devolve o
 // nome com que ele entrou.
 //
-//	name, err := plays.DeliverItem(ctx, 7, character.Delivery{CatalogID: "espada-longa", Name: "Espada do Barão"})
-func (p Plays) DeliverItem(ctx context.Context, characterID int64, d Delivery) (string, error) {
+//	name, err := cmds.DeliverItem(ctx, who, 7, character.Delivery{CatalogID: "espada-longa", Name: "Espada do Barão"})
+func (cmds Commands) DeliverItem(ctx context.Context, who app.Caller, characterID int64, d Delivery) (string, error) {
 	if strings.TrimSpace(d.CatalogID) == "" {
 		return "", refuseDelivery("escolha o item do livro que vai para a mochila")
 	}
@@ -56,14 +58,21 @@ func (p Plays) DeliverItem(ctx context.Context, characterID int64, d Delivery) (
 	if letters := len([]rune(name)); letters > sheet.MaxItemNameLength {
 		return "", refuseDelivery("o nome tem %d letras, e o máximo são %d", letters, sheet.MaxItemNameLength)
 	}
-	if err := p.deliveryImprovementsFit(ctx, characterID, *catalog, d.Improvements); err != nil {
-		return "", err
-	}
 	// O espólio do livro sem nome nem melhoria é a mesma linha que o jogador poria, e soma na que já
 	// existe como a dele soma; o renomeado ou melhorado é uma peça só.
 	plain := name == catalog.Name && len(d.Improvements) == 0 && catalog.StacksInTheBag()
-	err := p.decideInTx(ctx, "entregar "+name, characterID, func(decision *sheet.Decision) error {
-		_, err := decision.PutItem(sheet.ItemRow{
+	err := cmds.decideOnSheet(ctx, who, characterID, "entregar "+name, func(decision *sheet.Decision, dto *sheet.CharacterDTO) error {
+		masters, err := mastersCampaign(ctx, cmds.gestureTx.Queries(ctx), who, dto.CampaignID)
+		if err != nil {
+			return fmt.Errorf("conferir quem mestra a ficha %d: %w", characterID, err)
+		}
+		if !masters {
+			return fmt.Errorf("quem entrega é o mestre da mesa: %w", app.ErrForbidden)
+		}
+		if err := cmds.deliveryImprovementsFit(ctx, characterID, *catalog, d.Improvements); err != nil {
+			return err
+		}
+		_, err = decision.PutItem(sheet.ItemRow{
 			CatalogID: &catalog.ID, Name: name, Quantity: 1, Slots: catalog.Slots,
 			Improvements: append([]string{}, d.Improvements...),
 		}, plain)
@@ -78,13 +87,13 @@ func (p Plays) DeliverItem(ctx context.Context, characterID int64, d Delivery) (
 
 // DeliveryImprovements são as melhorias da mesa que o diálogo da entrega oferece para este item: as que
 // cabem nele e que este personagem pode usar. É a mesma pergunta que a recusa faz.
-func (p Plays) DeliveryImprovements(ctx context.Context, characterID int64, catalogID string) ([]engine.TableImprovement, error) {
+func (reads Reads) DeliveryImprovements(ctx context.Context, characterID int64, catalogID string) ([]engine.TableImprovement, error) {
 	catalog := book.ItemByID(catalogID)
 	offered := []engine.TableImprovement{}
 	if catalog == nil || !catalog.TakesImprovements() {
 		return offered, nil
 	}
-	world, err := p.characterRuleset(ctx, characterID)
+	world, err := characterRuleset(ctx, reads.gestureTx.Queries(ctx), reads.catalogs, characterID)
 	if err != nil {
 		return nil, err
 	}
@@ -98,7 +107,7 @@ func (p Plays) DeliveryImprovements(ctx context.Context, characterID int64, cata
 
 // deliveryImprovementsFit é a recusa das melhorias. Na entrega entram só as da MESA: as do livro o
 // jogador aplica pela ficha, e a entrega existe para o que o livro não tem.
-func (p Plays) deliveryImprovementsFit(ctx context.Context, characterID int64, catalog book.Item, ids []string) error {
+func (cmds Commands) deliveryImprovementsFit(ctx context.Context, characterID int64, catalog book.Item, ids []string) error {
 	if len(ids) == 0 {
 		return nil
 	}
@@ -108,7 +117,7 @@ func (p Plays) deliveryImprovementsFit(ctx context.Context, characterID int64, c
 	if twice := book.RepeatedImprovement(ids); twice != "" {
 		return refuseDelivery("a melhoria %q veio duas vezes, e cada uma entra uma vez no item", twice)
 	}
-	world, err := p.characterRuleset(ctx, characterID)
+	world, err := characterRuleset(ctx, cmds.gestureTx.Queries(ctx), cmds.catalogs, characterID)
 	if err != nil {
 		return err
 	}
@@ -131,10 +140,12 @@ func (p Plays) deliveryImprovementsFit(ctx context.Context, characterID int64, c
 }
 
 // characterRuleset é o livro com as emendas da mesa do personagem: é nele que moram as melhorias da mesa.
-func (p Plays) characterRuleset(ctx context.Context, characterID int64) (*engine.Ruleset, error) {
-	row, err := p.gestureTx.Queries(ctx).GetCharacter(ctx, characterID)
+func characterRuleset(
+	ctx context.Context, q *sqlcgen.Queries, catalogs *engine.Catalogs, characterID int64,
+) (*engine.Ruleset, error) {
+	row, err := q.GetCharacter(ctx, characterID)
 	if err != nil {
 		return nil, fmt.Errorf("ler o personagem %d: %w", characterID, err)
 	}
-	return sheet.RulesetFor(ctx, p.gestureTx.Queries(ctx), p.catalogs, row.CampaignId)
+	return sheet.RulesetFor(ctx, q, catalogs, row.CampaignId)
 }

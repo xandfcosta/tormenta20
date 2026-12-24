@@ -12,16 +12,14 @@ import (
 func movementsOnTurn(t *testing.T, f sceneFixture) int {
 	t.Helper()
 	paid := 0
-	for f.s.sessions.ActionFits(context.Background(), f.sessionID, engine.ActionMovement) == nil {
-		if _, err := f.s.sessions.SpendAction(context.Background(), f.sessionID, engine.ActionMovement); err != nil {
-			t.Fatalf("cobrar o movimento: %v", err)
+	for {
+		if _, err := f.s.sessions.SpendAction(t.Context(), f.sessionID, engine.ActionMovement); err != nil {
+			return paid
 		}
-		paid++
-		if paid > 5 {
+		if paid++; paid > 5 {
 			t.Fatal("o turno pagou movimento sem parar")
 		}
 	}
-	return paid
 }
 
 // passToTheCharacter gira a vez até chegar no personagem da bancada.
@@ -86,7 +84,7 @@ func TestSomeoneJoiningLateStillHasTheirFirstTurn(t *testing.T) {
 	if stateOf(t, f.s.sessions, f.sessionID).Round < 2 {
 		t.Fatal("o controle falhou: a briga ainda está na primeira rodada")
 	}
-	if _, err := f.s.sessions.AddInitiativeEntry(context.Background(), f.sessionID,
+	if _, err := f.s.sessions.JoinQueue(context.Background(), f.sessionID,
 		sheetCombatant("Arcanista", 5, f.charID)); err != nil {
 		t.Fatalf("entrar na fila: %v", err)
 	}
