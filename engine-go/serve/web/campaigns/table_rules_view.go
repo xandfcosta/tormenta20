@@ -13,6 +13,7 @@ import (
 	"github.com/starfederation/datastar-go/datastar"
 
 	"t20engine/app/campaign"
+	"t20engine/app/character"
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
@@ -319,7 +320,7 @@ func (s Scene) ruleEditorOf(ctx context.Context, campaignID int64, draft ruleDra
 			}
 			return v, err
 		}
-		dto, err := sheet.Load(ctx, s.deps.GestureTx().Queries(ctx), s.deps.Catalogs(), row)
+		dto, err := character.LoadSheet(ctx, s.deps.GestureTx().Queries(ctx), s.deps.Catalogs(), row)
 		if err != nil {
 			return v, err
 		}

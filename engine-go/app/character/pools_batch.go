@@ -1,4 +1,4 @@
-package sheet
+package character
 
 import (
 	"context"
@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"t20engine/domain/engine"
+	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
 )
@@ -18,7 +19,7 @@ import (
 // O `RefreshCharacterVitals` roda a cada desenho da Mesa, inclusive a cada tique
 // do fluxo. Enquanto o máximo era coluna, ele era UMA consulta — `SELECT id,
 // hpMax, mpMax FROM characters WHERE id IN (…)`. Com o máximo derivado, chamar
-// o `Load` por personagem daria nove consultas cada um: numa mesa de seis, 54
+// o `LoadSheet` por personagem daria nove consultas cada um: numa mesa de seis, 54
 // por desenho. O cálculo em si não custa nada (uma ficha de nível 20 com tudo
 // ligado computa em 17 µs); o que custa é ir ao banco.
 //
@@ -36,7 +37,7 @@ import (
 // Isso é uma SEGUNDA maneira de chegar ao mesmo número, que é a família de
 // defeito que a ALE-355 inteira existe para apagar. O que impede as duas de
 // divergirem é o `TestTheBatchPoolsMatchTheOneByOnePools`: para cada personagem
-// da semente, o lote tem de dar o mesmo que o `Load`. **Ele não é opcional** —
+// da semente, o lote tem de dar o mesmo que o `LoadSheet`. **Ele não é opcional** —
 // foi ele que apontou o quarto carregamento acima, que este cabeçalho já dizia
 // ser desnecessário.
 
@@ -47,9 +48,9 @@ import (
 // pode ter sido apagada.
 func PoolsForCharacters(
 	ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, ids []int64,
-) (map[int64]Pools, error) {
+) (map[int64]sheet.Pools, error) {
 	if len(ids) == 0 {
-		return map[int64]Pools{}, nil
+		return map[int64]sheet.Pools{}, nil
 	}
 	if cat == nil {
 		return nil, fmt.Errorf("sem catálogo primado não há poço a derivar para %d fichas", len(ids))
@@ -78,16 +79,16 @@ func PoolsForCharacters(
 		return nil, err
 	}
 
-	pools := make(map[int64]Pools, len(partials))
+	pools := make(map[int64]sheet.Pools, len(partials))
 	for id, dto := range partials {
-		ec, err := EngineCharacterFrom(dto)
+		ec, err := sheet.EngineCharacterFrom(dto)
 		if err != nil {
 			return nil, fmt.Errorf("montar o personagem do motor (%d): %w", id, err)
 		}
 		derived := worlds[id].VitalsForCharacter(ec)
-		p := Pools{HpMax: int64(derived.PvMax), MpMax: int64(derived.PmMax)}
-		p.HpCurrent = WithinHitPoints(p.HpMax-damage[id].Hpdamage, p.HpMax)
-		p.MpCurrent = WithinPool(p.MpMax-damage[id].Mpspent, p.MpMax)
+		p := sheet.Pools{HpMax: int64(derived.PvMax), MpMax: int64(derived.PmMax)}
+		p.HpCurrent = sheet.WithinHitPoints(p.HpMax-damage[id].Hpdamage, p.HpMax)
+		p.MpCurrent = sheet.WithinPool(p.MpMax-damage[id].Mpspent, p.MpMax)
 		p.TempMp = int64(dto.TempMp())
 		pools[id] = p
 	}
@@ -103,14 +104,14 @@ func PoolsForCharacters(
 // segunda tradução, e ela divergiria no dia em que um campo novo entrasse.
 func partialSheetsForPools(
 	ctx context.Context, q *sqlcgen.Queries, ids []int64,
-) (map[int64]CharacterDTO, error) {
+) (map[int64]sheet.CharacterDTO, error) {
 	rows, err := q.ListCharactersByIDs(ctx, ids)
 	if err != nil {
 		return nil, fmt.Errorf("ler %d fichas: %w", len(ids), err)
 	}
-	partials := make(map[int64]CharacterDTO, len(rows))
+	partials := make(map[int64]sheet.CharacterDTO, len(rows))
 	for _, c := range rows {
-		partials[c.ID] = CharacterScalarsFrom(c)
+		partials[c.ID] = sheet.CharacterScalarsFrom(c)
 	}
 
 	levelChoices, err := q.ListLevelChoicesByCharacters(ctx, ids)
@@ -121,10 +122,10 @@ func partialSheetsForPools(
 	for _, row := range levelChoices {
 		choicesByCharacter[row.Characterid] = append(choicesByCharacter[row.Characterid], row)
 	}
-	// As CLASSES saem das mesmas escolhas, pela conta do agregado (`classesOf`), e não de uma consulta a mais.
+	// As CLASSES saem das mesmas escolhas, pela conta do agregado (`sheet.ClassesFrom`), e não de uma consulta a mais.
 	for id, dto := range partials {
-		dto = WithLevelChoices(dto, LevelChoicesFrom(choicesByCharacter[id]))
-		dto.Classes = classesOf(choicesByCharacter[id])
+		dto = sheet.WithLevelChoices(dto, sheet.LevelChoicesFrom(choicesByCharacter[id]))
+		dto.Classes = sheet.ClassesFrom(choicesByCharacter[id])
 		partials[id] = dto
 	}
 
@@ -146,7 +147,7 @@ func partialSheetsForPools(
 	}
 	for _, r := range races {
 		dto := partials[r.Characterid]
-		dto.Races = append(dto.Races, RaceDTO{Race: r.Race})
+		dto.Races = append(dto.Races, sheet.RaceDTO{Race: r.Race})
 		partials[r.Characterid] = dto
 	}
 
@@ -158,10 +159,10 @@ func partialSheetsForPools(
 	if err != nil {
 		return nil, fmt.Errorf("ler os encantos de %d fichas: %w", len(ids), err)
 	}
-	porItem, choices := map[int64][]string{}, overlayChoices{}
+	porItem, choices := map[int64][]string{}, sheet.OverlayChoices{}
 	for _, row := range encantos {
 		porItem[row.Itemid] = append(porItem[row.Itemid], row.Enchantid)
-		choices.add(row.Itemid, row.Enchantid, row.Choice)
+		choices.Add(row.Itemid, row.Enchantid, row.Choice)
 	}
 	oversized, err := q.OversizedWeaponsOfCharacters(ctx, ids)
 	if err != nil {
@@ -187,13 +188,13 @@ func partialSheetsForPools(
 	for _, row := range madeRows {
 		madeByOwner[row.Itemid] = true
 	}
-	improvementChoices := overlayChoices{}
+	improvementChoices := sheet.OverlayChoices{}
 	for _, row := range improvementRows {
-		improvementChoices.add(row.Itemid, row.Improvementid, sql.NullString{String: row.Choice, Valid: true})
+		improvementChoices.Add(row.Itemid, row.Improvementid, sql.NullString{String: row.Choice, Valid: true})
 	}
 	for _, it := range items {
 		dto := partials[it.Characterid]
-		dto.Items = append(dto.Items, ItemDTO{
+		dto.Items = append(dto.Items, sheet.ItemDTO{
 			ID: it.ID, CatalogID: dbvalue.NullToPtr(it.Catalogid), Name: it.Name,
 			Quantity: it.Quantity, Slots: it.Slots, Equipped: dbvalue.NullToPtr(it.Equipped),
 			Improvements: it.Improvements, Material: dbvalue.NullToPtr(it.Material),
@@ -210,9 +211,9 @@ func partialSheetsForPools(
 	}
 	for _, ef := range effects {
 		dto := partials[ef.Characterid]
-		dto.ActiveEffects = append(dto.ActiveEffects, EffectDTO{
+		dto.ActiveEffects = append(dto.ActiveEffects, sheet.EffectDTO{
 			ID: ef.ID, CatalogID: ef.Catalogid, Scope: ef.Scope,
-			Modifiers: StoredModifiersOf(ef.Modifiers), CreatedAt: ef.Createdat,
+			Modifiers: sheet.StoredModifiersOf(ef.Modifiers), CreatedAt: ef.Createdat,
 		})
 		partials[ef.Characterid] = dto
 	}

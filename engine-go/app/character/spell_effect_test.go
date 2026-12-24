@@ -45,7 +45,7 @@ func sheetWithoutEffects(t *testing.T) (*sqlcgen.Queries, journal.GestureTx, int
 	gestureTx := journal.NewGestureTx(pools)
 	// A ficha criada crua é a de antes do diário: ela ganha a gênese, como o boot a grava.
 	if err := gestureTx.Do(t.Context(), "gravar a gênese", func(ctx context.Context) error {
-		return sheet.RecordGenesis(ctx, gestureTx.Queries(ctx), id)
+		return RecordGenesis(ctx, gestureTx.Queries(ctx), id)
 	}); err != nil {
 		t.Fatalf("gravar a gênese da ficha %d: %v", id, err)
 	}
@@ -59,7 +59,7 @@ func effectsOf(t *testing.T, q *sqlcgen.Queries, characterID int64) []sheet.Effe
 	if err != nil {
 		t.Fatal(err)
 	}
-	dto, err := sheet.LoadRebuilt(t.Context(), q, catalogs, characterID)
+	dto, err := LoadRebuiltSheet(t.Context(), q, catalogs, characterID)
 	if err != nil {
 		t.Fatalf("ler os efeitos da ficha %d: %v", characterID, err)
 	}
@@ -84,14 +84,14 @@ func TestTheSpellEffectIsOneRowPerSpell(t *testing.T) {
 		t.Helper()
 		if err := gestureTx.Do(t.Context(), "gravar "+spellID, func(ctx context.Context) error {
 			q := gestureTx.Queries(ctx)
-			decision, _, err := sheet.DecideOnSheet(ctx, q, catalogs, id)
+			decision, _, err := DecideOnSheet(ctx, q, catalogs, id)
 			if err != nil {
 				return err
 			}
 			if _, err := decision.ApplySpellEffect(spellID, w); err != nil {
 				return err
 			}
-			return sheet.RecordDecision(ctx, q, decision)
+			return RecordDecision(ctx, q, decision)
 		}); err != nil {
 			t.Fatalf("gravar %s %+v: %v", spellID, w, err)
 		}

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"t20engine/app/character"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
@@ -350,7 +351,7 @@ func offeredSituationalKey(t *testing.T, f sceneFixture, id int64) string {
 	if err != nil {
 		t.Fatalf("ler a linha da ficha %d: %v", id, err)
 	}
-	dto, err := sheet.Load(ctx, f.s.fixtureWrites(), f.s.catalogs, row)
+	dto, err := character.LoadSheet(ctx, f.s.fixtureWrites(), f.s.catalogs, row)
 	if err != nil {
 		t.Fatalf("montar a ficha %d: %v", id, err)
 	}

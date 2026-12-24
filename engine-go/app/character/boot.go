@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"t20engine/domain/engine"
-	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/infra/journal"
 )
@@ -43,7 +42,7 @@ func (b Boot) RecordMissingGeneses(ctx context.Context) error {
 	}
 	for _, id := range ids {
 		if err := b.inTx(ctx, "gravar a gênese", func(ctx context.Context, q *sqlcgen.Queries) error {
-			return sheet.RecordGenesis(ctx, q, id)
+			return RecordGenesis(ctx, q, id)
 		}); err != nil {
 			return err
 		}
@@ -61,7 +60,7 @@ func (b Boot) RecordPendingMigrations(ctx context.Context) error {
 	}
 	for _, id := range ids {
 		if err := b.inTx(ctx, "gravar a migração da ficha", func(ctx context.Context, q *sqlcgen.Queries) error {
-			if err := sheet.RecordMigration(ctx, q, id); err != nil {
+			if err := RecordMigration(ctx, q, id); err != nil {
 				return err
 			}
 			return q.DeletePendingCharacterMigration(ctx, id)
@@ -81,12 +80,15 @@ func (b Boot) SyncAllLevelChoices(ctx context.Context) error {
 		return fmt.Errorf("listar as fichas: %w", err)
 	}
 	for _, id := range ids {
-		row, err := b.gestureTx.Queries(ctx).GetCharacter(ctx, id)
-		if err != nil {
-			return fmt.Errorf("ler a ficha %d: %w", id, err)
-		}
 		if err := b.inTx(ctx, "situar as escolhas", func(ctx context.Context, q *sqlcgen.Queries) error {
-			return sheet.PlaceLevelChoices(ctx, q, b.catalogs, row)
+			decision, _, err := DecideOnSheet(ctx, q, b.catalogs, id)
+			if err != nil {
+				return err
+			}
+			if err := decision.PlaceLevelChoices(); err != nil {
+				return err
+			}
+			return RecordDecision(ctx, q, decision)
 		}); err != nil {
 			return err
 		}

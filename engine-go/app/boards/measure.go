@@ -3,6 +3,7 @@ package boards
 import (
 	"context"
 
+	"t20engine/app/character"
 	"t20engine/domain/board"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
@@ -17,7 +18,7 @@ import (
 //
 // Uso: `boards.MovementOf(ctx, q, cat, 7)` devolve o movimento da peça do personagem 7.
 func MovementOf(ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, characterID int64) (board.TokenMovement, error) {
-	dto, err := sheet.LoadRebuilt(ctx, q, cat, characterID)
+	dto, err := character.LoadRebuiltSheet(ctx, q, cat, characterID)
 	if err != nil {
 		return board.TokenMovement{}, err
 	}

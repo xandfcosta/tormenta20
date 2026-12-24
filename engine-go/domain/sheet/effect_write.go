@@ -24,7 +24,7 @@ var ErrEffectAlreadyOpen = errors.New("a ficha já tem este efeito com esta dura
 
 // ApplyEffect põe o efeito na ficha, ou reescreve a fonte e os modificadores do que ela já tem com o mesmo verbete e
 // a mesma duração — a chave única da tabela: reentrar na mesma Fúria reescreve a poça dela, em vez de abrir outra. O
-// efeito novo ganha um id da decisão, e a gravação (`RecordDecision`) o troca pelo da tabela, que só se cunha dentro
+// efeito novo ganha um id da decisão, e a gravação (`character.RecordDecision`) o troca pelo da tabela, que só se cunha dentro
 // da transação.
 //
 //	err := d.ApplyEffect(sheet.EffectLine{Source: "power", CatalogID: spec.ID, Scope: "scene", Modifiers: m})

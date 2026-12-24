@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"t20engine/app"
+	"t20engine/app/character"
 	"t20engine/domain/book"
 	"t20engine/domain/creature"
 	"t20engine/domain/engine"
@@ -61,7 +62,7 @@ func (r Roster) fromSheet(ctx context.Context, e live.InitiativeEntry) (Combatan
 	if err != nil {
 		return Combatant{}, fmt.Errorf("carregar o personagem %d: %w", *e.CharacterID, err)
 	}
-	dto, err := sheet.LoadRebuilt(ctx, r.gestureTx.Queries(ctx), r.catalogs, row.ID)
+	dto, err := character.LoadRebuiltSheet(ctx, r.gestureTx.Queries(ctx), r.catalogs, row.ID)
 	if err != nil {
 		return Combatant{}, fmt.Errorf("montar a ficha de %s: %w", e.Label, err)
 	}

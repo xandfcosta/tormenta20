@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"t20engine/app/character"
 	"t20engine/domain/sheet"
 )
 
@@ -61,7 +62,7 @@ func TestTheBirthRefusesASheetThatAlreadyHasATimeline(t *testing.T) {
 		return d.TurnConditionalOn("ritual")
 	}))
 	err := f.s.gestureTx.Do(t.Context(), "nascer de novo", func(ctx context.Context) error {
-		return sheet.RecordBirth(ctx, f.s.gestureTx.Queries(ctx), f.charID)
+		return character.RecordBirth(ctx, f.s.gestureTx.Queries(ctx), f.charID)
 	})
 	if err == nil || !strings.Contains(err.Error(), "já tem 2 fatos") {
 		t.Fatalf("o nascimento sobre uma linha do tempo começada devia recusar, e deu %v", err)

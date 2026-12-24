@@ -51,7 +51,7 @@ type CharacterDTO struct {
 	// mesmas regras sem nenhuma assinatura mudar.
 	IgnoredRules engine.IgnoredRules `json:"ignoredRules"`
 	// Ruleset é o MUNDO em que esta ficha foi carregada: o livro sob as emendas
-	// da campanha dela (ALE-387). Ele é resolvido UMA vez, pelo `Load`, e viaja
+	// da campanha dela (ALE-387). Ele é resolvido UMA vez, pelo `character.LoadSheet`, e viaja
 	// até quem computa.
 	//
 	// `json:"-"` não é detalhe: o mundo NÃO atravessa para o `engine.Character`.
@@ -181,10 +181,10 @@ func CharacterScalarsFrom(c sqlcgen.Character) CharacterDTO {
 		Tibar:      c.Tibar,
 		Level:      c.Level,
 		// Os quatro vitais NÃO saem daqui: eles são derivados, e o
-		// `withDerivedPools` os preenche no fim do `Load`. A linha nem os tem
+		// `withDerivedPools` os preenche no fim do `Assemble`. A linha nem os tem
 		// mais (migração 00015). Um agregado montado só pelos escalares sai com
 		// poço ZERO, e é o certo — quem quer poço passa pelo carregamento
-		// inteiro ou pelo `PoolsForCharacters`.
+		// inteiro ou pelo `character.PoolsForCharacters`.
 		Strength:             c.Strength,
 		Dexterity:            c.Dexterity,
 		Constitution:         c.Constitution,
@@ -213,7 +213,7 @@ func CharacterScalarsFrom(c sqlcgen.Character) CharacterDTO {
 		Conditionals:  []string{},
 		// As condições não vêm da linha: moram em character_active_conditions, e o `withPlayState` as põe na ficha.
 		ActiveConditions: []string{},
-		// Os poderes concedidos também moram em tabela própria, e o `Load` os lê.
+		// Os poderes concedidos também moram em tabela própria, e o `character.LoadSheet` os lê.
 		GodPowers: []string{},
 		PowerUses: []PowerUseDTO{},
 		Stances:   []StanceDTO{},

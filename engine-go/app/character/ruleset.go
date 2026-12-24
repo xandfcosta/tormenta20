@@ -1,4 +1,4 @@
-package sheet
+package character
 
 import (
 	"context"
@@ -21,7 +21,7 @@ import (
 
 // RulesetFor é o mundo de uma campanha, ou o livro puro quando não há campanha.
 //
-// @example sheet.RulesetFor(ctx, q, book, row.Campaignid)
+// @example character.RulesetFor(ctx, q, book, row.Campaignid)
 func RulesetFor(
 	ctx context.Context, q *sqlcgen.Queries, book *engine.Catalogs, campaignID sql.NullInt64,
 ) (*engine.Ruleset, error) {

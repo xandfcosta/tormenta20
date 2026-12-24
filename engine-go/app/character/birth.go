@@ -98,10 +98,10 @@ func (b Births) Create(
 		}
 		// A ficha NASCE antes das escolhas de poder: o nascimento é o primeiro fato da linha do tempo, e as
 		// escolhas, que gravam o fato delas e o da situação, vêm depois dele no mesmo gesto.
-		if err := sheet.RecordBirth(ctx, q, id); err != nil {
+		if err := RecordBirth(ctx, q, id); err != nil {
 			return err
 		}
-		decision, _, err := sheet.DecideOnSheet(ctx, q, b.catalogs, id)
+		decision, _, err := DecideOnSheet(ctx, q, b.catalogs, id)
 		if err != nil {
 			return err
 		}
@@ -109,7 +109,7 @@ func (b Births) Create(
 		if err := decision.WriteChoices(sheet.ChoiceWrite{ClassPowers: &classPowers, PowerChoices: &powerChoices}); err != nil {
 			return err
 		}
-		return sheet.RecordDecision(ctx, q, decision)
+		return RecordDecision(ctx, q, decision)
 	})
 	if err != nil {
 		return 0, err

@@ -57,7 +57,7 @@ engine-go/
 │   ├── wire/     a grafia única do e-mail
 │   ├── events/   o barramento tipado
 │   ├── journal/  o diário (grava os fatos de uma linha do tempo e os lê de volta) e a
-│   │             transação do comando; está aqui para a ficha, no `domain`, gravar o fato dela
+│   │             transação do comando
 │   └── secret/   o sorteio do token que alguém recebe por link
 ├── convention/ os guardas que não são de pacote nenhum
 ├── parity/     os oráculos de ficha
@@ -110,7 +110,7 @@ todos:
 | onde procurar | a pasta |
 |---|---|
 | quanto de PV este herói tem | `domain/engine` |
-| como a ficha é montada do banco | `domain/sheet` |
+| como a ficha se lê e se grava | `app/character` (`sheet_load.go`, `sheet_timeline.go`); a montagem e a regra são do `domain/sheet` |
 | o que a tela desenha | `serve/web/<cena>` |
 | a folha, uma ilha de JS, uma fonte | `serve/web/assets` |
 | uma peça do sistema Tempestade | `serve/web/ds` (e a folha viva em `/sistema`) |

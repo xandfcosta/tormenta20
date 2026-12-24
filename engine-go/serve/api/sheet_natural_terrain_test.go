@@ -4,9 +4,8 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"t20engine/app/character"
 	"testing"
-
-	"t20engine/domain/sheet"
 )
 
 // O TERRENO DIFÍCIL QUE NÃO REDUZ, sob a condição do livro:
@@ -27,7 +26,7 @@ func ignoresDifficultTerrain(t *testing.T, f sceneFixture, id int64) bool {
 	if err != nil {
 		t.Fatalf("ler a ficha %d: %v", id, err)
 	}
-	computed, err := sheet.LoadAndCompute(context.Background(), f.s.fixtureWrites(), f.s.catalogs, row)
+	computed, err := character.LoadAndCompute(context.Background(), f.s.fixtureWrites(), f.s.catalogs, row)
 	if err != nil {
 		t.Fatalf("computar a ficha %d: %v", id, err)
 	}

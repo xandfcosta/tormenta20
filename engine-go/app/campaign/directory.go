@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"t20engine/app"
+	"t20engine/app/character"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
@@ -113,7 +114,7 @@ func (reads Reads) characterOf(ctx context.Context, campaignID, requester int64)
 	if err != nil {
 		return nil
 	}
-	classes, _ := sheet.ClassesOf(ctx, reads.gestureTx.Queries(ctx), row.ID)
+	classes, _ := character.ClassesOf(ctx, reads.gestureTx.Queries(ctx), row.ID)
 	hero := &SeenCharacter{
 		ID: row.ID, Name: row.Name, Level: row.Level, Classes: []sheet.ClassDTO{},
 	}

@@ -1,17 +1,15 @@
 package sheet
 
 import (
-	"context"
 	"fmt"
 
-	"t20engine/domain/engine"
 	"t20engine/infra/db/dbvalue"
-	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 )
 
 // A DECISÃO DO COMANDO DA FICHA: a ficha refeita sobre a qual ele decide, e os fatos que ele tira dela, sem gravar
 // nada. A regra do domínio decide sobre a `Decision` e acrescenta fatos; quem grava é o comando, de uma vez, no fim
-// (`RecordDecision`), e é isso que deixa o comando refazer, validar e decidir ANTES de abrir a transação, que só
+// (`character.RecordDecision`), e é isso que deixa o comando refazer, validar e decidir ANTES de abrir a transação, que só
 // grava (ADR 0014). A gravação confere que a ficha não andou desde a decisão (ADR 0015).
 //
 // Os passos de uma decisão decidem sobre o que os anteriores já decidiram: a regra que derruba o PV a zero e a que
@@ -26,60 +24,49 @@ type Decision struct {
 	decidedOn *CharacterState
 	sheet     *CharacterState
 	facts     []characterFact
-	// campaign é o que a ficha lê da campanha, para remontar o agregado da cópia (`Sheet`). A decisão aberta sem
-	// ele — a dos gravadores antigos, que não recebem o catálogo — não remonta.
-	campaign *sheetCampaign
+	// campaign é o que a ficha lê da campanha, para remontar o agregado da cópia (`Sheet`).
+	campaign CampaignContext
 	// minted é quantos ids da decisão ela já deu (`newID`).
 	minted int64
 	// recorded são os ids que a gravação cunhou, pelo id da decisão que cada um trocou (`RecordedID`).
 	recorded map[int64]int64
 }
 
-// DecideOn abre a decisão sobre a ficha refeita `state`, que fica como foi refeita até a gravação.
-func DecideOn(state *CharacterState) *Decision {
-	working := &CharacterState{ID: state.ID, RowState: state.Clone(), Seen: state.Seen}
-	return &Decision{decidedOn: state, sheet: working}
-}
-
-// DecideOnSheet refaz a ficha `characterID` e abre a decisão sobre ela, com o agregado montado. Fora de uma
-// transação, tudo se lê pelo pool de leitura.
+// DecideOn abre a decisão sobre a ficha refeita `state`, que fica como foi refeita até a gravação, com o que a
+// campanha dela diz. Quem a refaz e lê a campanha é o caso de uso (`character.DecideOnSheet`).
 //
-//	decision, dto, err := sheet.DecideOnSheet(ctx, gestureTx.Queries(ctx), catalogs, characterID)
-func DecideOnSheet(
-	ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, characterID int64,
-) (*Decision, CharacterDTO, error) {
-	state, err := sheetRecorder.Load(ctx, q, characterID)
-	if err != nil {
-		return nil, CharacterDTO{}, err
-	}
-	rows, err := state.sheetRows()
-	if err != nil {
-		return nil, CharacterDTO{}, err
-	}
-	campaign, err := campaignOfTheSheet(ctx, q, cat, rows.Character)
-	if err != nil {
-		return nil, CharacterDTO{}, err
-	}
-	dto, err := assembledWith(rows, campaign)
-	if err != nil {
-		return nil, CharacterDTO{}, err
-	}
-	decision := DecideOn(state)
-	decision.campaign = &campaign
-	return decision, dto, nil
+//	decision := sheet.DecideOn(state, sheet.CampaignContext{Ruleset: engine.BookRuleset(book)})
+func DecideOn(state *CharacterState, campaign CampaignContext) *Decision {
+	working := &CharacterState{ID: state.ID, RowState: state.Clone(), Seen: state.Seen}
+	return &Decision{decidedOn: state, sheet: working, campaign: campaign}
 }
 
 // Sheet é o agregado da ficha como ela fica com o que a decisão já decidiu, para o passo seguinte decidir sobre ele.
 func (d *Decision) Sheet() (CharacterDTO, error) {
-	if d.campaign == nil {
-		return CharacterDTO{}, fmt.Errorf("a decisão sobre a ficha %d foi aberta sem a campanha, e não remonta o "+
-			"agregado: abra-a pelo `DecideOnSheet`", d.decidedOn.ID)
-	}
-	rows, err := d.sheet.sheetRows()
+	rows, err := d.sheet.RowSet()
 	if err != nil {
 		return CharacterDTO{}, err
 	}
-	return assembledWith(rows, *d.campaign)
+	return Assemble(rows, d.campaign)
+}
+
+// DecidedOn é a ficha refeita sobre a qual a decisão decidiu, como foi refeita: é a posição dela que a gravação
+// confere.
+func (d *Decision) DecidedOn() *CharacterState { return d.decidedOn }
+
+// FactsToRecord são os fatos da decisão como a gravação os leva, com cada linha nova já no id da tabela. O id só se
+// cunha dentro da transação, e por isso quem o dá é quem grava: `nextID` é o próximo id livre da tabela.
+func (d *Decision) FactsToRecord(nextID func(table string) (int64, error)) ([]journal.Fact, error) {
+	facts, recorded, err := withMintedIDs(nextID, d.facts)
+	if err != nil {
+		return nil, fmt.Errorf("cunhar as linhas novas da ficha %d: %w", d.decidedOn.ID, err)
+	}
+	d.recorded = recorded
+	toRecord := make([]journal.Fact, len(facts))
+	for i, fact := range facts {
+		toRecord[i] = fact
+	}
+	return toRecord, nil
 }
 
 // Changes diz se a decisão tem o que gravar: a que não decidiu nada não muda a ficha, e quem avisa as telas abertas
@@ -101,28 +88,6 @@ func (d *Decision) add(facts ...characterFact) error {
 		}
 	}
 	d.facts = append(d.facts, facts...)
-	return nil
-}
-
-// RecordDecision grava os fatos da decisão, numa transação aberta pelo comando. Se a ficha andou desde que ela foi
-// refeita, recusa com `journal.ErrTimelineMoved` sem gravar nada, e o comando decide de novo. A linha nova ganha
-// aqui o id de verdade, que só se cunha dentro da transação.
-//
-//	err := gestureTx.Do(ctx, "gravar o atributo", func(ctx context.Context) error {
-//		return sheet.RecordDecision(ctx, gestureTx.Queries(ctx), decision)
-//	})
-func RecordDecision(ctx context.Context, q *sqlcgen.Queries, d *Decision) error {
-	if len(d.facts) == 0 {
-		return nil
-	}
-	facts, recorded, err := withMintedIDs(ctx, d.decidedOn.ID, d.facts)
-	if err != nil {
-		return err
-	}
-	if err := recordCharacterFacts(ctx, q, d.decidedOn, facts...); err != nil {
-		return err
-	}
-	d.recorded = recorded
 	return nil
 }
 

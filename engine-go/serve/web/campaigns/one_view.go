@@ -11,12 +11,12 @@ import (
 	"time"
 
 	"t20engine/app"
+	"t20engine/app/character"
 	"t20engine/domain/board"
 	"t20engine/domain/refusal"
 	"t20engine/serve/web/routes"
 	"t20engine/serve/web/ui"
 
-	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -325,7 +325,7 @@ func (s Scene) classesOf(ctx context.Context, members []sqlcgen.ListMembersRow) 
 	for _, m := range members {
 		ids = append(ids, m.Characterid)
 	}
-	classes, err := sheet.ClassesOfMany(ctx, s.deps.GestureTx().Queries(ctx), ids)
+	classes, err := character.ClassesOfMany(ctx, s.deps.GestureTx().Queries(ctx), ids)
 	if err != nil {
 		return nil, err
 	}

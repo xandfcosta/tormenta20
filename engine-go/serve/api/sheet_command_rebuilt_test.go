@@ -3,9 +3,8 @@ package api
 import (
 	"context"
 	"strings"
+	"t20engine/app/character"
 	"testing"
-
-	"t20engine/domain/sheet"
 )
 
 // O COMANDO DA FICHA DECIDE SOBRE A FICHA REFEITA, e não sobre as tabelas: a troca de postura derruba a irmã que a
@@ -27,7 +26,7 @@ func TestTheStanceSwapDropsTheSiblingTheTimelineHasStanding(t *testing.T) {
 		t.Fatalf("assumir a Torre: %s", refused)
 	}
 
-	rebuilt, err := sheet.LoadRebuilt(context.Background(), f.s.fixtureWrites(), f.s.catalogs, knight)
+	rebuilt, err := character.LoadRebuiltSheet(context.Background(), f.s.fixtureWrites(), f.s.catalogs, knight)
 	if err != nil {
 		t.Fatalf("refazer a ficha: %v", err)
 	}
@@ -63,7 +62,7 @@ func TestAFailedStanceGrantUndoesTheWholeEntry(t *testing.T) {
 	if after := pm(t, f, id); after != before {
 		t.Errorf("o PM foi de %d para %d: a cobrança sobreviveu à concessão que falhou", before, after)
 	}
-	rebuilt, err := sheet.LoadRebuilt(context.Background(), f.s.fixtureWrites(), f.s.catalogs, id)
+	rebuilt, err := character.LoadRebuiltSheet(context.Background(), f.s.fixtureWrites(), f.s.catalogs, id)
 	if err != nil {
 		t.Fatalf("refazer a ficha: %v", err)
 	}

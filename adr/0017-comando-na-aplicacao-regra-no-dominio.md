@@ -38,7 +38,7 @@ transação: cada gravador do domínio refaz a ficha lá dentro.
 fatos que o comando já decidiu, com uma cópia da ficha que segue cada fato, para
 o passo seguinte decidir sobre o que o anterior decidiu. O comando refaz a
 ficha pelo pool de leitura, entrega a decisão às regras, e grava tudo de uma vez
-(`sheet.RecordDecision`) numa transação. Se a ficha andou desde que foi refeita,
+(`character.RecordDecision`) numa transação. Se a ficha andou desde que foi refeita,
 a gravação recusa e o comando decide de novo, como o `decideOnCampaign`.
 
 **A regra com um dado no meio se divide em conferir, rolar e gravar.** O dado
@@ -70,16 +70,14 @@ sessão.
   (ADR 0016). Até lá, a linha nova leva um id da decisão, para o passo
   seguinte a achar na cópia, e a gravação o troca pelo da tabela, que a
   decisão gravada responde ao comando que o devolve.
-- **Onde o código ainda não segue:**
-  - o `domain/sheet` ainda tem banco: o registro da linha do tempo da ficha e a
-    leitura que a refaz moram nele. As regras já não gravam: todas decidem
-    sobre a `Decision`.
-
-  Falta o registro. Ele sai do `domain/`, e o guarda de "domínio sem banco"
-  passa a valer para ele inteiro, AO PÉ DA LETRA, como o do `domain/board`: nenhum pacote do
-  domínio importa o `sqlcgen` nem o `infra/`. As linhas do banco que o
-  `domain/sheet` usa como dado viram tipos do domínio, e a projeção dos fatos
-  (`db.RowChange`) sai dele.
+- **Onde o código ainda não segue:** nada no `domain/` lê nem grava, e o
+  `TestNoDomainPackageReachesTheDatabase` cobra, mas o `domain/sheet` ainda usa
+  as linhas do banco como DADO (`sqlcgen`) e diz a mudança do fato como linha
+  de tabela (`db.RowChange`). As linhas viram tipos da ficha, e o fato passa a
+  mudar só a ficha em memória: a gravação compara a ficha de antes com a de
+  depois e escreve nas tabelas o que mudou, num tradutor só, no `app/`. Assim
+  cada fato continua dito uma vez, e a ficha refeita e as tabelas continuam sem
+  poder divergir. Aí a lista de exceções do guarda some.
 
 ## Caminhos não tomados
 

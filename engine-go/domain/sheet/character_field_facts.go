@@ -152,7 +152,7 @@ func (d *Decision) SetAttribute(dto *CharacterDTO, key string, value int) error 
 
 // recordAttributesSet decide os atributos `attrs` da ficha, quando diferem dos da ficha refeita.
 func (d *Decision) recordAttributesSet(attrs AttributesSet) error {
-	row, err := d.sheet.character()
+	row, err := d.sheet.Character()
 	if err != nil || attrs == AttributesOf(row) {
 		return err
 	}
@@ -178,7 +178,7 @@ func (d *Decision) SetProficiencies(categories []string) error {
 	if len(unknown) > 0 {
 		return fmt.Errorf("proficiência fora do catálogo: %v", unknown)
 	}
-	row, err := d.sheet.character()
+	row, err := d.sheet.Character()
 	if err != nil || MarshalStrings(&noRepeat) == row.Proficiencies {
 		return err
 	}

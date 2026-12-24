@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 
+	"t20engine/app/character"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
@@ -14,13 +15,13 @@ import (
 // dependências dela por construtor.
 
 func (sr sheetRules) LoadCharacter(ctx context.Context, c sqlcgen.Character) (sheet.CharacterDTO, error) {
-	return sheet.Load(ctx, sr.gestureTx.Queries(ctx), sr.catalogs, c)
+	return character.LoadSheet(ctx, sr.gestureTx.Queries(ctx), sr.catalogs, c)
 }
 
 func (sr sheetRules) LoadRebuilt(ctx context.Context, c sqlcgen.Character) (sheet.CharacterDTO, error) {
-	return sheet.LoadRebuilt(ctx, sr.gestureTx.Queries(ctx), sr.catalogs, c.ID)
+	return character.LoadRebuiltSheet(ctx, sr.gestureTx.Queries(ctx), sr.catalogs, c.ID)
 }
 
 func (sr sheetRules) ComputeSheet(ctx context.Context, row sqlcgen.Character) (engine.ComputedSheet, error) {
-	return sheet.LoadAndCompute(ctx, sr.gestureTx.Queries(ctx), sr.catalogs, row)
+	return character.LoadAndCompute(ctx, sr.gestureTx.Queries(ctx), sr.catalogs, row)
 }

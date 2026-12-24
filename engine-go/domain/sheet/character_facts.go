@@ -47,6 +47,14 @@ type CharacterCopied struct {
 
 func (CharacterCopied) FactKind() string { return "character-copied" }
 
+// CharacterMigrated é a ficha inteira como uma migração de dados a deixou, lida das tabelas e gravada no meio da
+// linha do tempo (ver GLOSSARY, **migração da ficha**). Não muda nada nas tabelas: ela é o que as tabelas já têm.
+type CharacterMigrated struct {
+	Rows []db.Row `json:"rows"`
+}
+
+func (CharacterMigrated) FactKind() string { return "character-migrated" }
+
 // startingRows são as linhas do fato que começa a linha do tempo, e nada no fato que não a começa.
 func startingRows(fact any) ([]db.Row, bool) {
 	switch start := fact.(type) {
@@ -155,6 +163,16 @@ func (f TempPoolRestored) rowChanges(id int64) []db.RowChange { return []db.RowC
 func rowChangesOf(fact characterFact, id int64, recordedAt string) []db.RowChange {
 	return append(fact.rowChanges(id),
 		db.PatchRow("characters", map[string]any{"id": id}, map[string]any{"updatedAt": recordedAt}))
+}
+
+// RowChangesOf é o que o fato muda nas linhas da ficha `id`, para a projeção gravar nas tabelas. O `false` é o fato
+// que traz a ficha inteira, e não se projeta: as tabelas já são ele.
+func RowChangesOf(fact journal.Fact, id int64, recordedAt string) ([]db.RowChange, bool) {
+	changed, projects := fact.(characterFact)
+	if !projects {
+		return nil, false
+	}
+	return rowChangesOf(changed, id, recordedAt), true
 }
 
 // characterFactDecoders lê o fato gravado pelo `kind`. Todo `kind` da ficha mora aqui, e o ouro cobra um passo

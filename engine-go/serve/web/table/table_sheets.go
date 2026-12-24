@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 
+	"t20engine/app/character"
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
@@ -41,7 +42,7 @@ func (t *tableSheets) of(characterID int64) (sheet.CharacterDTO, bool) {
 	if t.scene.deps.Catalogs() != nil {
 		if row, err := t.scene.deps.GestureTx().Queries(t.ctx).GetCharacter(t.ctx, characterID); err != nil {
 			log.Printf("mesa: ler a ficha %d falhou (%v)", characterID, err)
-		} else if dto, err := sheet.Load(t.ctx, t.scene.deps.GestureTx().Queries(t.ctx), t.scene.deps.Catalogs(), row); err != nil {
+		} else if dto, err := character.LoadSheet(t.ctx, t.scene.deps.GestureTx().Queries(t.ctx), t.scene.deps.Catalogs(), row); err != nil {
 			log.Printf("mesa: montar a ficha %d falhou (%v)", characterID, err)
 		} else {
 			got = loadedSheet{dto: dto, ok: true}

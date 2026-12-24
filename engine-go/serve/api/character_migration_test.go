@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"t20engine/domain/sheet"
+	"t20engine/app/character"
 	"t20engine/infra/journal"
 )
 
@@ -29,7 +29,7 @@ func TestTheBootRecordsTheSheetAMigrationLeft(t *testing.T) {
 
 	inGesture := playerGestureOf(t, f)
 	inGesture("ler a ficha migrada", func(ctx context.Context) error {
-		dto, err := sheet.LoadRebuilt(ctx, f.s.gestureTx.Queries(ctx), f.s.catalogs, f.charID)
+		dto, err := character.LoadRebuiltSheet(ctx, f.s.gestureTx.Queries(ctx), f.s.catalogs, f.charID)
 		if err != nil {
 			return err
 		}
@@ -64,17 +64,17 @@ func TestTheMigrationReachesTheSheetTheGestureKept(t *testing.T) {
 	inGesture := playerGestureOf(t, f)
 	inGesture("migrar com a ficha refeita", func(ctx context.Context) error {
 		q := f.s.gestureTx.Queries(ctx)
-		if _, err := sheet.LoadRebuilt(ctx, q, f.s.catalogs, f.charID); err != nil {
+		if _, err := character.LoadRebuiltSheet(ctx, q, f.s.catalogs, f.charID); err != nil {
 			return err
 		}
 		conn, _ := journal.OpenTx(ctx)
 		if _, err := conn.ExecContext(ctx, `UPDATE characters SET tibar = 321 WHERE id = ?`, f.charID); err != nil {
 			return err
 		}
-		if err := sheet.RecordMigration(ctx, q, f.charID); err != nil {
+		if err := character.RecordMigration(ctx, q, f.charID); err != nil {
 			return err
 		}
-		after, err := sheet.LoadRebuilt(ctx, q, f.s.catalogs, f.charID)
+		after, err := character.LoadRebuiltSheet(ctx, q, f.s.catalogs, f.charID)
 		if err != nil {
 			return err
 		}

@@ -5,6 +5,7 @@ import (
 
 	"t20engine/app"
 	"t20engine/app/boards"
+	"t20engine/app/character"
 	"t20engine/domain/markdown"
 	"t20engine/domain/sheet"
 	"t20engine/serve/web/sheetui"
@@ -511,7 +512,7 @@ func (s Scene) tableRoster(
 	for i, m := range rows {
 		ids[i] = m.Characterid
 	}
-	pools, err := sheet.PoolsForCharacters(ctx, s.deps.GestureTx().Queries(ctx), s.deps.Catalogs(), ids)
+	pools, err := character.PoolsForCharacters(ctx, s.deps.GestureTx().Queries(ctx), s.deps.Catalogs(), ids)
 	if err != nil {
 		log.Printf("mesa: derivar os poços do grupo falhou (%v)", err)
 		pools = map[int64]sheet.Pools{}
@@ -590,7 +591,7 @@ type tempReserves struct {
 
 // tableClasses monta "Guerreiro 3 / Ladino 2".
 func (s Scene) tableClasses(ctx context.Context, characterID int64) string {
-	classes, err := sheet.ClassesOf(ctx, s.deps.GestureTx().Queries(ctx), characterID)
+	classes, err := character.ClassesOf(ctx, s.deps.GestureTx().Queries(ctx), characterID)
 	if err != nil || len(classes) == 0 {
 		return ""
 	}

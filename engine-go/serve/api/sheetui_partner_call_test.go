@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"t20engine/app/character"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 )
@@ -22,7 +23,7 @@ func loadedSheet(t *testing.T, f sceneFixture, id int64) (sheet.CharacterDTO, en
 	if err != nil {
 		t.Fatalf("ler a linha da ficha %d: %v", id, err)
 	}
-	dto, err := sheet.Load(ctx, f.s.fixtureWrites(), f.s.catalogs, row)
+	dto, err := character.LoadSheet(ctx, f.s.fixtureWrites(), f.s.catalogs, row)
 	if err != nil {
 		t.Fatalf("montar a ficha %d: %v", id, err)
 	}

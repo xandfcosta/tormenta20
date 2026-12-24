@@ -43,6 +43,8 @@ var permitidos = map[string]bool{
 	// tem desde a ALE-344.
 	"t20engine/app/boards":   true,
 	"t20engine/app/campaign": true,
+	// O `app/character` é quem LÊ a ficha: o cartão do herói mostra as classes, e o editor das regras, o que elas alcançam.
+	"t20engine/app/character": true,
 	// O `domain/board` é o CATÁLOGO das aparências de um lugar, lido e nunca
 	// copiado: uma lista escrita na cena ofereceria um chão que o servidor não
 	// conhece no dia em que a sexta nascer.

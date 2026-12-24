@@ -17,6 +17,12 @@
 // O `SeedCommands` são os gestos que só o gerador do elenco faz, e o `Boot` é o passo de subida. Eles moram no mesmo
 // pacote porque dividem o AGREGADO: a linha de `characters`, os poços dela, as classes, os itens e os efeitos.
 //
+// # Ler, refazer e gravar a ficha moram aqui
+//
+// O `domain/sheet` monta o agregado e decide, sem banco (ADR 0017). As linhas ele recebe daqui: das tabelas, para a
+// tela (`LoadSheet`), ou da linha do tempo, para o comando (`DecideOnSheet`); e os fatos que ele decide se gravam
+// aqui (`RecordDecision`). A mesa, o combate e a campanha usam as mesmas portas.
+//
 // # Por que `character` e não um `app/sheet`
 //
 // A ALE-344 escolheu `app/boards` no plural para não colidir com
