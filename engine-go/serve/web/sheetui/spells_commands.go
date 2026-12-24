@@ -34,6 +34,6 @@ func castSpellFromSheet(s Scene, r *http.Request, row sqlcgen.Character, signals
 	return s.commands.Cast(r.Context(), s.caller(r), row.ID, chi.URLParam(r, "magia"),
 		sheet.CastPicks{
 			Augments: signals.augments(), PowerAugments: signals.powerAugments(),
-			PartnerTypes: []string{signals.SpellPartner, signals.SpellPartner2},
+			Element: signals.SpellElement, Partners: signals.spellPartners(),
 		}, signals.spellHandTotals())
 }

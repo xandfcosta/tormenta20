@@ -18,7 +18,7 @@ type SpellEffectWrite struct {
 	Augments []AugmentPick
 	// Charges são as cargas com que a conjuração abre a magia que as conta; zero na que não conta.
 	Charges int
-	// Partners são os parceiros que a conjuração traz, somados aos que a linha já tem.
+	// Partners são os parceiros que a conjuração traz, somados aos que a linha já tem; na sustentada, no lugar deles.
 	Partners []engine.EffectPartner
 }
 
@@ -30,7 +30,8 @@ type SpellEffectWrite struct {
 // magia, duração) da tabela quando uma ficha gravada antes desta regra ainda tem duas. A linha nova sai sem id.
 //
 // A magia que traz PARCEIRO só reescreve a linha da mesma duração: o parceiro do dia conjurado depois do permanente
-// abre outra, e não encurta o que já estava.
+// abre outra, e não encurta o que já estava. Conjurar de novo a SUSTENTADA troca os parceiros dela, porque só se
+// sustenta uma magia por vez (p227).
 func SpellEffectApplied(
 	effects []ActiveEffect, spellID string, w SpellEffectWrite,
 ) (EffectApplied, error) {
@@ -76,6 +77,9 @@ func SpellEffectApplied(
 			kept = found.Partners
 		}
 		applied.Partners = withPartners(kept, w.Partners)
+		if sustained(w.Scope) {
+			applied.Partners = applied.Partners[len(kept):]
+		}
 	}
 	if w.Charges > 0 {
 		charges := int64(w.Charges)
@@ -93,6 +97,9 @@ func (d *Decision) ApplySpellEffect(spellID string, w SpellEffectWrite) (int64, 
 	}
 	if applied.Effect.ID == 0 {
 		applied.Effect.ID, applied.Effect.CreatedAt = d.newID(), d.at
+	}
+	if err := d.dismountTheReplaced(applied); err != nil {
+		return 0, err
 	}
 	return applied.Effect.ID, d.add(applied)
 }

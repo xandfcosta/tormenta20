@@ -1249,6 +1249,10 @@
           },
           "spells": [
             {
+              "id": "conjurar-elemental",
+              "prepared": true
+            },
+            {
               "id": "luz",
               "prepared": true
             },
@@ -2507,6 +2511,7 @@
               "class.druida.companheiro-animal-lendario"
             ],
             "powerChoices": {
+              "class.druida.magias-1-circulo": ["encantamento", "transmutacao", "evocacao"],
               "class.druida.companheiro-animal": ["guardiao", "combatente", "perseguidor", "ajudante"],
               "class.druida.companheiro-animal-aprimorado": ["guardiao:fortao"],
               "class.druida.companheiro-animal-magico": ["combatente:magivocador"],
@@ -2520,7 +2525,13 @@
             "charisma": 1,
             "size": "Médio",
             "displacement": 9
-          }
+          },
+          "spells": [
+            {
+              "id": "despertar-consciencia",
+              "prepared": true
+            }
+          ]
         },
         {
           "overlays": [

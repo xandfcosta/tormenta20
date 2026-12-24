@@ -2,6 +2,7 @@ package sheetui
 
 import (
 	"strconv"
+	"strings"
 
 	"t20engine/serve/web/ds"
 	"t20engine/serve/web/ui"
@@ -150,7 +151,7 @@ templ spellSheet(v View, spell learnedSpellRow) {
 			@spellRollRow(roll)
 		}
 		if spell.Partner != nil {
-			<p class="ds-help" data-show={ spell.Partner.missing() } style="display:none">Falta escolher o tipo do parceiro.</p>
+			<p class="ds-help" data-show={ spell.Partner.missing() } style="display:none">{ spell.Partner.Missing }</p>
 		}
 		<p class="ds-help">Custo <b data-text={ costPreview(spell) }></b> · { "você tem " + strconv.FormatInt(v.Spells.PmCurrent, 10) + " PM" }</p>
 		if v.Spells.Ritual {
@@ -174,26 +175,57 @@ templ spellSheetFootBody(v View, spell learnedSpellRow) {
 	}
 }
 
-// spellPartnerFields é a escolha do tipo do parceiro: um campo, e o segundo com o aprimoramento que traz dois.
+// spellPartnerFields é a escolha dos parceiros: o elemento, na magia que os dá por elemento, e o tipo de cada um.
 templ spellPartnerFields(spell learnedSpellRow) {
-	<div class="ds-field" data-show={ spell.Partner.Shown }>
-		<label for={ "partner-" + spell.Command }>Tipo do parceiro</label>
-		<select class="ds-input" id={ "partner-" + spell.Command } data-bind:spell_partner>
-			@partnerTypeOptions(spell.Partner.Options)
-		</select>
-	</div>
-	if spell.Partner.SecondShown != "" {
-		<div class="ds-field" data-show={ spell.Partner.SecondShown } style="display:none">
-			<label for={ "partner-2-" + spell.Command }>Tipo do segundo parceiro</label>
-			<select class="ds-input" id={ "partner-2-" + spell.Command } data-bind:spell_partner_2>
-				@partnerTypeOptions(spell.Partner.Options)
+	if len(spell.Partner.Elements) > 0 {
+		<div class="ds-field" data-show={ spell.Partner.ElementShown }>
+			<label for={ "element-" + spell.Command }>Elemento</label>
+			<select class="ds-input" id={ "element-" + spell.Command } data-bind:spell_element>
+				<option value="">Escolha o elemento</option>
+				for _, o := range spell.Partner.Elements {
+					<option value={ o.Value }>{ o.Label }</option>
+				}
 			</select>
 		</div>
 	}
+	for _, slot := range spell.Partner.Slots {
+		@partnerSelect("partner"+slot.Suffix+"-"+spell.Command, "spell_partner"+slot.Suffix, slot.Label, slot.Shown, "Escolha o tipo", slot.Groups)
+		if slot.SecondShown != "" {
+			@partnerSelect("second"+slot.Suffix+"-"+spell.Command, "spell_second"+slot.Suffix, slot.SecondLabel, slot.SecondShown, "Escolha outro tipo", slot.Groups)
+		}
+		if slot.AllyShown != "" {
+			@partnerSelect("ally"+slot.Suffix+"-"+spell.Command, "spell_ally"+slot.Suffix, slot.AllyLabel, slot.AllyShown, "Você", allyOptions)
+		}
+	}
+}
+
+// partnerSelect é um campo da escolha. Só o que aparece sem aprimoramento nenhum nasce à vista: os outros piscariam até
+// o Datastar rodar.
+templ partnerSelect(id, signal, label, shown, empty string, groups []partnerTypeGroup) {
+	<div
+		class="ds-field"
+		data-show={ shown }
+		if strings.Contains(shown, "$") && !strings.HasPrefix(shown, "!") {
+			style="display:none"
+		}
+	>
+		<label for={ id }>{ label }</label>
+		<select class="ds-input" id={ id } { templ.Attributes{"data-bind:" + signal: true}... }>
+			<option value="">{ empty }</option>
+			for _, group := range groups {
+				if group.Title == "" {
+					@partnerTypeOptions(group.Options)
+				} else {
+					<optgroup label={ group.Title }>
+						@partnerTypeOptions(group.Options)
+					</optgroup>
+				}
+			}
+		</select>
+	</div>
 }
 
 templ partnerTypeOptions(options []filterOption) {
-	<option value="">Escolha o tipo</option>
 	for _, o := range options {
 		<option value={ o.Value }>{ o.Label }</option>
 	}

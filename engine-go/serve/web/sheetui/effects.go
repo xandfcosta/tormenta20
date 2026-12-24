@@ -258,13 +258,15 @@ func appliedEffectRowsOf(dto sheet.CharacterDTO) []appliedEffectRow {
 	for _, s := range sheet.CasterOf(dto).SpellEffects() {
 		spellEffects[s.Effect.ID] = s
 	}
-	partners := map[string][]partnerLine{}
+	var partners []engine.Partner
+	lines := map[string][]partnerLine{}
 	if slices.ContainsFunc(dto.ActiveEffects, func(e sheet.EffectDTO) bool { return len(e.Partners) > 0 }) {
-		partners = partnerLinesByHome(partnersOf(dto))
+		found, limit := partnersOf(dto)
+		partners, lines = found, partnerLinesByHome(found, limit)
 	}
 	for _, e := range dto.ActiveEffects {
 		rows = append(rows, appliedEffectRow{
-			Partners:  partners[effectPartnerHome(e.ID)],
+			Partners:  effectPartnerLines(e, lines[effectPartnerHome(e.ID)], partners),
 			ID:        e.ID,
 			Name:      effectDisplayName(e.CatalogID),
 			Scope:     scopeLabel(e.Scope),

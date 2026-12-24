@@ -63,10 +63,21 @@ type Signals struct {
 	// HolyEnergy é "luz" ou "trevas", a escolha da Magia Sagrada/Profana de quem segue deus de energia qualquer
 	// (p58). O sinal nasce do `data-bind` do seletor, que só aparece para essa ficha.
 	HolyEnergy string `json:"augment_holy_energy"`
-	// SpellPartner e SpellPartner2 são os tipos dos parceiros que a conjuração traz; o segundo só vale com o
-	// aprimoramento que traz dois (Aliado Animal, p178).
+	// Os PARCEIROS que a conjuração traz, um por campo da folha (`spellPartnerSlot`): o tipo, o segundo tipo do
+	// elemental Enorme e quem ele ajuda ("aliado", ou vazio para quem conjura). O elemento é o do Conjurar Elemental.
+	SpellElement  string `json:"spell_element"`
 	SpellPartner  string `json:"spell_partner"`
 	SpellPartner2 string `json:"spell_partner_2"`
+	SpellPartner3 string `json:"spell_partner_3"`
+	SpellPartner4 string `json:"spell_partner_4"`
+	SpellSecond   string `json:"spell_second"`
+	SpellSecond2  string `json:"spell_second_2"`
+	SpellSecond3  string `json:"spell_second_3"`
+	SpellSecond4  string `json:"spell_second_4"`
+	SpellAlly     string `json:"spell_ally"`
+	SpellAlly2    string `json:"spell_ally_2"`
+	SpellAlly3    string `json:"spell_ally_3"`
+	SpellAlly4    string `json:"spell_ally_4"`
 	// ArcaneBoltElement é o tipo que o Raio Elemental escolheu no diálogo do Raio Arcano, vazio na essência (p39).
 	// O sinal nasce do `data-bind` do seletor, que só aparece para quem tem o poder.
 	ArcaneBoltElement string `json:"arcane_bolt_element"`

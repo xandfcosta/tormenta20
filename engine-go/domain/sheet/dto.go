@@ -158,6 +158,7 @@ type EffectDTO struct {
 	// eles vêm.
 	Partners      []engine.EffectPartner `json:"partners,omitempty"`
 	PartnerSource string                 `json:"partnerSource,omitempty"`
+	PartnerSpell  engine.SpellPartner    `json:"partnerSpell,omitzero"`
 }
 
 type SpellDTO struct {

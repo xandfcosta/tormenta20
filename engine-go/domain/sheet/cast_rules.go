@@ -11,11 +11,12 @@ import (
 const ShapeSilence = "Na Forma Selvagem você não lança magias (p62); a Magia Natural libera."
 
 // CastPicks é o que quem conjura escolhe no diálogo: os aprimoramentos da magia, os poderes que são aprimoramento
-// (p131) e os tipos dos parceiros que ela traz.
+// (p131) e os parceiros que ela traz (`PartnerPick`), com o elemento do elemental.
 type CastPicks struct {
 	Augments      []AugmentPick
 	PowerAugments []PowerAugmentPick
-	PartnerTypes  []string
+	Element       string
+	Partners      []PartnerPick
 }
 
 // CastAsked é a conjuração pedida e já conferida contra o livro: a magia como a ficha a lança, os aprimoramentos
@@ -56,11 +57,11 @@ func CastAskedOf(dto CharacterDTO, catalogSpellID string, picks CastPicks) (Cast
 	if augErr != "" {
 		return CastAsked{}, fmt.Errorf("%s", augErr)
 	}
-	partners, err := partnersCalledBy(dto.Ruleset, onSheet, picks)
+	ec, err := EngineCharacterFrom(dto)
 	if err != nil {
 		return CastAsked{}, err
 	}
-	ec, err := EngineCharacterFrom(dto)
+	partners, err := partnersCalledBy(dto.Ruleset, ec, onSheet, picks)
 	if err != nil {
 		return CastAsked{}, err
 	}
@@ -108,15 +109,7 @@ func CastAskedOf(dto CharacterDTO, catalogSpellID string, picks CastPicks) (Cast
 //
 //	err := d.SpendTheCast(&dto, asked)
 func (d *Decision) SpendTheCast(dto *CharacterDTO, asked CastAsked) error {
-	active := ToStringSet(dto.Conditionals)
-	ritual, sustains := active[RitualSwitch], asked.OnSheet.Sustains(asked.Augments)
-	// O DADO DA VEZ rola de novo enquanto a magia dura, com os aprimoramentos desta conjuração (ver GLOSSARY,
-	// **dado da vez**): ela abre a linha em vigor mesmo sem manutenção (a Poeira da Podridão dura a cena), e os
-	// grava junto.
-	turns := asked.OnSheet.Spell.TurnRoll != nil
-	// AS AÇÕES DA MAGIA também rolam depois com os aprimoramentos desta conjuração (ver GLOSSARY, **ação da
-	// magia**), e os dardos da Lança Ígnea abrem a linha de cena com as cargas contadas.
-	acts, charges := asked.OnSheet.Actions(asked.Augments) != nil, asked.OnSheet.Charges(asked.Augments)
+	ritual := ToStringSet(dto.Conditionals)[RitualSwitch]
 	if asked.Pm > 0 {
 		if _, _, err := d.SpendMana(dto, asked.Pm); err != nil {
 			return err
@@ -130,25 +123,38 @@ func (d *Decision) SpendTheCast(dto *CharacterDTO, asked CastAsked) error {
 			return fmt.Errorf("desligar o ritual da ficha %d: %w", dto.ID, err)
 		}
 	}
-	if sustains || turns || acts {
-		scope := engine.Duration{Kind: engine.DurationSustained}.Stored()
-		if !sustains {
-			scope = engine.Duration{Kind: engine.DurationScene}.Stored()
-		}
-		if _, err := d.ApplySpellEffect(asked.SpellID, SpellEffectWrite{
-			Scope: scope, Cast: true, Augments: asked.Augments, Charges: charges,
-		}); err != nil {
-			return fmt.Errorf("gravar %q (%s) na ficha %d: %w", asked.SpellID, scope, dto.ID, err)
-		}
+	write, stays := asked.effectLeft()
+	if !stays {
+		return nil
 	}
-	if len(asked.partners.Partners) > 0 {
-		if _, err := d.ApplySpellEffect(asked.SpellID, SpellEffectWrite{
-			Scope: asked.partners.Scope, Cast: true, Augments: asked.Augments, Partners: asked.partners.Partners,
-		}); err != nil {
-			return fmt.Errorf("gravar os parceiros de %q (%s) na ficha %d: %w", asked.SpellID, asked.partners.Scope, dto.ID, err)
-		}
+	if _, err := d.ApplySpellEffect(asked.SpellID, write); err != nil {
+		return fmt.Errorf("gravar %q (%s) na ficha %d: %w", asked.SpellID, write.Scope, dto.ID, err)
 	}
 	return nil
+}
+
+// effectLeft é a linha em vigor que a conjuração deixa na ficha de quem conjurou, e se ela deixa uma. É UMA escrita, com
+// tudo o que a magia traz: a sustentada pode trazer parceiro (o Conjurar Elemental, p185).
+//
+// O DADO DA VEZ e AS AÇÕES DA MAGIA rolam depois com os aprimoramentos desta conjuração (ver GLOSSARY, **dado da vez** e
+// **ação da magia**): elas abrem a linha mesmo sem manutenção (a Poeira da Podridão dura a cena), e os dardos da Lança
+// Ígnea vão com as cargas contadas.
+func (asked CastAsked) effectLeft() (SpellEffectWrite, bool) {
+	turns, acts := asked.OnSheet.Spell.TurnRoll != nil, asked.OnSheet.Actions(asked.Augments) != nil
+	write := SpellEffectWrite{
+		Cast: true, Augments: asked.Augments, Charges: asked.OnSheet.Charges(asked.Augments), Partners: asked.partners.Partners,
+	}
+	switch {
+	case asked.OnSheet.Sustains(asked.Augments):
+		write.Scope = engine.Duration{Kind: engine.DurationSustained}.Stored()
+	case len(write.Partners) > 0:
+		write.Scope = asked.partners.Scope
+	case turns || acts:
+		write.Scope = engine.Duration{Kind: engine.DurationScene}.Stored()
+	default:
+		return SpellEffectWrite{}, false
+	}
+	return write, true
 }
 
 func findSpell(spells []SpellDTO, catalogSpellID string) *SpellDTO {

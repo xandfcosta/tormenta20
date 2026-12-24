@@ -197,7 +197,7 @@ func appliedMeta(a appliedEffectRow) string {
 		meta += " · " + a.TurnMeta
 	}
 	for _, partner := range a.Partners {
-		meta += " · " + strings.ToLower(partner.Name)
+		meta += " · " + partner.Short
 	}
 	return meta
 }

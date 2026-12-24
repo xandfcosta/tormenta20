@@ -1,11 +1,13 @@
 package sheet
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"slices"
 	"strings"
 
+	"t20engine/domain/book"
 	"t20engine/domain/engine"
 )
 
@@ -19,74 +21,178 @@ type partnersCalled struct {
 	Scope    string
 }
 
-// partnersCalledBy confere os tipos escolhidos e monta os parceiros da conjuração. A recusa vem antes de cobrar o PM: a
-// magia cobrada que não traz ninguém seria o gesto mentindo (decisão do dono).
+// PartnerPick é o que quem conjura escolhe para um parceiro da magia: o tipo, o segundo tipo do elemental Enorme e se
+// ele ajuda um aliado. No Despertar Consciência, o Type também pode ser a melhora de um parceiro da ficha
+// (`RaisePick`). Na magia por elemento, a posição na lista é a do elemento no verbete.
+type PartnerPick struct {
+	Type       string
+	SecondType string
+	WithAlly   bool
+}
+
+// raiseMark separa a chave do parceiro do tipo na escolha de melhorar um parceiro.
+const raiseMark = "|"
+
+// RaisePick é a escolha de melhorar um parceiro da ficha, no `PartnerPick.Type`.
+//
+//	sheet.RaisePick(raise) // "class.druida.companheiro-animal:guardiao|guardiao"
+func RaisePick(raise engine.PartnerRaise) string { return raise.Key + raiseMark + raise.Type.ID }
+
+// partnersAsked é o que os aprimoramentos escolhidos pedem dos parceiros da magia, e a duração da linha.
+type partnersAsked struct {
+	engine.EffectPartner
+	scope        string
+	count        int
+	typesEach    int
+	everyElement bool
+	none         bool
+}
+
+func partnersAskedOf(onSheet SpellOnTheSheet, augments []AugmentPick) (partnersAsked, error) {
+	spell := onSheet.Spell
+	scope, err := engine.EffectScope(spell.Duration, spell.DurationNote, "")
+	if err != nil {
+		return partnersAsked{}, fmt.Errorf("a magia %q: %w", spell.ID, err)
+	}
+	asked := partnersAsked{EffectPartner: engine.EffectPartner{Tier: spell.Partner.Tier}, scope: scope, count: 1, typesEach: 1}
+	for _, pick := range augments {
+		change := spell.Augments[pick.AugmentIndex].Partner
+		if change == nil || pick.Stacks <= 0 {
+			continue
+		}
+		asked.none = asked.none || change.None
+		asked.everyElement = asked.everyElement || change.EveryElement
+		asked.Tier = cmp.Or(change.Tier, asked.Tier)
+		asked.count = cmp.Or(change.Count, asked.count)
+		asked.typesEach = cmp.Or(change.TypesEach, asked.typesEach)
+		if change.Permanent {
+			asked.scope = engine.Duration{Kind: engine.DurationPermanent}.Stored()
+		}
+		asked.SizeSteps += int64(change.SizeSteps * pick.Stacks)
+		asked.MaxPmPenalty += int64(change.MaxPmPenalty)
+	}
+	return asked, nil
+}
+
+// partnersCalledBy confere as escolhas e monta os parceiros da conjuração. A recusa vem antes de cobrar o PM: a magia
+// cobrada que não traz ninguém seria o gesto mentindo (decisão do dono).
 func partnersCalledBy(
-	world *engine.Ruleset, onSheet SpellOnTheSheet, picks CastPicks,
+	world *engine.Ruleset, ec engine.Character, onSheet SpellOnTheSheet, picks CastPicks,
 ) (partnersCalled, error) {
 	spell := onSheet.Spell
 	if spell.Partner == nil {
 		return partnersCalled{}, nil
 	}
-	scope, err := engine.EffectScope(spell.Duration, spell.DurationNote, "")
-	if err != nil {
-		return partnersCalled{}, fmt.Errorf("a magia %q: %w", spell.ID, err)
-	}
-	count, brought := 1, engine.EffectPartner{Tier: spell.Partner.Tier}
-	for _, pick := range picks.Augments {
-		change := spell.Augments[pick.AugmentIndex].Partner
-		if change == nil || pick.Stacks <= 0 {
-			continue
-		}
-		if change.None {
-			return partnersCalled{}, nil
-		}
-		if change.Tier != "" {
-			brought.Tier = change.Tier
-		}
-		if change.Count > 0 {
-			count = change.Count
-		}
-		if change.Permanent {
-			scope = engine.Duration{Kind: engine.DurationPermanent}.Stored()
-		}
-		brought.SizeSteps += int64(change.SizeSteps * pick.Stacks)
-		brought.MaxPmPenalty += int64(change.MaxPmPenalty)
-	}
-	types, err := partnerTypesPicked(world, onSheet, picks.PartnerTypes, count)
-	if err != nil {
+	asked, err := partnersAskedOf(onSheet, picks.Augments)
+	if err != nil || asked.none {
 		return partnersCalled{}, err
 	}
-	called := partnersCalled{Scope: scope}
-	for _, id := range types {
-		partner := brought
-		partner.Type = id
-		called.Partners = append(called.Partners, partner)
+	called := partnersCalled{Scope: asked.scope}
+	switch {
+	case len(spell.Partner.Elements) > 0:
+		called.Partners, err = elementalsPicked(world, spell, asked, picks)
+	case len(picks.Partners) > 0 && strings.Contains(picks.Partners[0].Type, raiseMark):
+		called.Partners, err = partnerRaisePicked(world, ec, spell, asked, picks.Partners[0].Type)
+	default:
+		called.Partners, err = partnersPicked(world, spell, asked, picks)
 	}
-	return called, nil
+	return called, err
 }
 
-// partnerTypesPicked são os `count` tipos escolhidos, ou a recusa: o que falta, o que a magia não dá e o repetido. Duas
-// espécies de montaria são o MESMO tipo, o "montaria" da p260.
+// partnersPicked são os `count` parceiros escolhidos na lista da magia, cada um de um tipo.
+func partnersPicked(
+	world *engine.Ruleset, spell book.Spell, asked partnersAsked, picks CastPicks,
+) ([]engine.EffectPartner, error) {
+	what := "o tipo do parceiro"
+	if asked.count > 1 {
+		what = fmt.Sprintf("o tipo dos %d parceiros", asked.count)
+	}
+	ids := make([]string, 0, len(picks.Partners))
+	for _, pick := range picks.Partners {
+		ids = append(ids, pick.Type)
+	}
+	types, err := partnerTypesPicked(world, spell, what, spell.Partner.Types, ids, asked.count)
+	if err != nil {
+		return nil, err
+	}
+	var out []engine.EffectPartner
+	for _, id := range types {
+		partner := asked.EffectPartner
+		partner.Type = id
+		out = append(out, partner)
+	}
+	return out, nil
+}
+
+// elementalsPicked são os elementais do Conjurar Elemental (p185): o do elemento escolhido, ou um de cada, cada um com
+// um ou dois tipos do elemento dele. Só com um de cada quem conjura diz quem cada um ajuda.
+func elementalsPicked(
+	world *engine.Ruleset, spell book.Spell, asked partnersAsked, picks CastPicks,
+) ([]engine.EffectPartner, error) {
+	var out []engine.EffectPartner
+	for i, element := range spell.Partner.Elements {
+		if !asked.everyElement && element.ID != picks.Element {
+			continue
+		}
+		var pick PartnerPick
+		if i < len(picks.Partners) {
+			pick = picks.Partners[i]
+		}
+		what := "o tipo do " + element.Nature
+		if asked.typesEach > 1 {
+			what = fmt.Sprintf("os %d tipos do %s", asked.typesEach, element.Nature)
+		}
+		types, err := partnerTypesPicked(world, spell, what, element.Types, []string{pick.Type, pick.SecondType}, asked.typesEach)
+		if err != nil {
+			return nil, err
+		}
+		partner := asked.EffectPartner
+		partner.Element, partner.Type, partner.WithAlly = element.ID, types[0], asked.everyElement && pick.WithAlly
+		if len(types) > 1 {
+			partner.SecondType = types[1]
+		}
+		out = append(out, partner)
+	}
+	if len(out) == 0 {
+		return nil, fmt.Errorf("escolha o elemento antes de conjurar %s (p%d)", spell.Name, spell.BookPage)
+	}
+	return out, nil
+}
+
+// partnerRaisePicked é a melhora escolhida, se a magia pode fazê-la nesta ficha.
+func partnerRaisePicked(
+	world *engine.Ruleset, ec engine.Character, spell book.Spell, asked partnersAsked, picked string,
+) ([]engine.EffectPartner, error) {
+	if spell.Partner.Raises {
+		for _, raise := range world.PartnerRaises(ec, spell.ID, spell.Partner.Types) {
+			if RaisePick(raise) == picked {
+				up := asked.EffectPartner
+				up.Type, up.Tier, up.Raises = raise.Type.ID, raise.Tier, raise.Key
+				return []engine.EffectPartner{up}, nil
+			}
+		}
+	}
+	return nil, fmt.Errorf("%s não melhora o parceiro %q: ele tem de estar com você, e a magia só melhora uma vez por parceiro (p%d)",
+		spell.Name, picked, spell.BookPage)
+}
+
+// partnerTypesPicked são os `count` tipos escolhidos entre os `offered`, ou a recusa: o que falta (`what`), o que a
+// magia não dá e o repetido. Duas espécies de montaria são o MESMO tipo, o "montaria" da p260.
 func partnerTypesPicked(
-	world *engine.Ruleset, onSheet SpellOnTheSheet, picked []string, count int,
+	world *engine.Ruleset, spell book.Spell, what string, offered, picked []string, count int,
 ) ([]string, error) {
-	spell := onSheet.Spell
 	picked = slices.DeleteFunc(slices.Clone(picked), func(id string) bool { return id == "" })
 	if len(picked) < count {
-		if count == 1 {
-			return nil, fmt.Errorf("escolha o tipo do parceiro antes de conjurar %s (p%d)", spell.Name, spell.BookPage)
-		}
-		return nil, fmt.Errorf("escolha o tipo dos %d parceiros antes de conjurar %s (p%d)", count, spell.Name, spell.BookPage)
+		return nil, fmt.Errorf("escolha %s antes de conjurar %s (p%d)", what, spell.Name, spell.BookPage)
 	}
 	// A folha manda também o segundo campo que o aprimoramento desligado escondeu: só contam os que a conjuração traz.
 	picked = picked[:count]
 	kinds := map[string]bool{}
 	for _, id := range picked {
 		kind, known := world.PartnerType(id)
-		if !known || !slices.Contains(spell.Partner.Types, id) {
-			return nil, fmt.Errorf("%s não traz um parceiro %q; os tipos dela são %s (p%d)",
-				spell.Name, id, strings.Join(spell.Partner.Types, ", "), spell.BookPage)
+		if !known || !slices.Contains(offered, id) {
+			return nil, fmt.Errorf("%s não dá o tipo %q aqui; os tipos são %s (p%d)",
+				spell.Name, id, strings.Join(offered, ", "), spell.BookPage)
 		}
 		if kind.Mount != nil {
 			id = "montaria"
@@ -94,8 +200,7 @@ func partnerTypesPicked(
 		kinds[id] = true
 	}
 	if len(kinds) < count {
-		return nil, fmt.Errorf("os %d parceiros de %s são de tipos diferentes, e as montarias são um tipo só (p%d)",
-			count, spell.Name, spell.BookPage)
+		return nil, fmt.Errorf("%s pede %d tipos diferentes, e as montarias são um tipo só (p%d)", spell.Name, count, spell.BookPage)
 	}
 	return picked, nil
 }
@@ -141,10 +246,34 @@ func (d *Decision) DismissPartner(effectID, position int64) error {
 	if len(d.sheet.Effects[at].Partners) == 1 {
 		return d.EndEffects(effectID)
 	}
-	if riding := d.sheet.Riding; riding != nil && strings.HasPrefix(riding.Partner, engine.SpellPartnerSource(effectID, position)+":") {
-		if err := d.Dismount(); err != nil {
+	if err := d.dismountFrom(effectID, position); err != nil {
+		return err
+	}
+	return d.add(PartnerDismissed{EffectID: effectID, Position: position})
+}
+
+// dismountTheReplaced desmonta quem estava num parceiro que a conjuração nova trocou.
+func (d *Decision) dismountTheReplaced(applied EffectApplied) error {
+	at := slices.IndexFunc(d.sheet.Effects, func(e ActiveEffect) bool { return e.ID == applied.Effect.ID })
+	if at < 0 || applied.Partners == nil {
+		return nil
+	}
+	for _, old := range d.sheet.Effects[at].Partners {
+		if slices.ContainsFunc(applied.Partners, func(p engine.EffectPartner) bool { return p.Position == old.Position }) {
+			continue
+		}
+		if err := d.dismountFrom(applied.Effect.ID, old.Position); err != nil {
 			return err
 		}
 	}
-	return d.add(PartnerDismissed{EffectID: effectID, Position: position})
+	return nil
+}
+
+// dismountFrom desmonta quem está no parceiro daquele lugar da linha, e não faz nada nos outros.
+func (d *Decision) dismountFrom(effectID, position int64) error {
+	riding := d.sheet.Riding
+	if riding == nil || !strings.HasPrefix(riding.Partner, engine.SpellPartnerSource(effectID, position)+":") {
+		return nil
+	}
+	return d.Dismount()
 }

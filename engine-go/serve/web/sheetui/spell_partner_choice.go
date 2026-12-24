@@ -1,32 +1,160 @@
 package sheetui
 
 import (
+	"strconv"
 	"strings"
 
 	"github.com/a-h/templ"
 
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
+	"t20engine/domain/sheet"
 )
 
-// O TIPO DO PARCEIRO NA FOLHA DA MAGIA (Aliado Animal, p178; Montaria Arcana, p199): quem conjura escolhe, e o
-// Conjurar espera a escolha. Quem recusa é o servidor (`sheet.CastAskedOf`).
+// OS PARCEIROS NA FOLHA DA MAGIA (Aliado Animal, p178; Conjurar Elemental, p185; Despertar Consciência, p190; Montaria
+// Arcana, p199): quem conjura escolhe, e o Conjurar espera a escolha. Quem recusa é o servidor (`sheet.CastAskedOf`).
 
-// spellPartnerChoice é a escolha do tipo: as opções e, em expressões do Datastar, quando cada campo aparece. Shown
-// falso é o aprimoramento com que a magia não traz parceiro, e SecondShown vazio, a magia que só traz um.
+// spellPartnerChoice é a escolha dos parceiros da magia: o elemento, na que os dá por elemento, e um campo por parceiro.
 type spellPartnerChoice struct {
-	Options     []filterOption
+	Elements []filterOption
+	// ElementShown é a expressão de quando o elemento se escolhe: com um de cada, não há o que escolher.
+	ElementShown string
+	Slots        []spellPartnerSlot
+	// Missing é o que a folha diz enquanto falta escolher.
+	Missing string
+}
+
+// spellPartnerSlot é um parceiro da folha: os sinais dele, os tipos em grupos e, em expressões do Datastar, quando ele,
+// o segundo tipo e o "quem ajuda" aparecem. As duas últimas são vazias na magia que não os tem.
+type spellPartnerSlot struct {
+	Label       string
+	SecondLabel string
+	AllyLabel   string
+	Suffix      string
+	Groups      []partnerTypeGroup
 	Shown       string
 	SecondShown string
+	AllyShown   string
+}
+
+// partnerTypeGroup são opções de tipo sob um título, vazio na lista sem grupos.
+type partnerTypeGroup struct {
+	Title   string
+	Options []filterOption
+}
+
+// allyOptions é quem o elemental ajuda, quando não é quem conjura (p185).
+var allyOptions = []partnerTypeGroup{{Options: []filterOption{{Value: "aliado", Label: "Um aliado"}}}}
+
+// spellPartnerSlots são quantos parceiros uma conjuração traz no máximo: um elemental de cada elemento (p185).
+const spellPartnerSlots = 4
+
+// slotSuffix é o fim do nome dos sinais de cada campo: "" no primeiro, "_2" no segundo.
+func slotSuffix(slot int) string {
+	if slot == 0 {
+		return ""
+	}
+	return "_" + strconv.Itoa(slot+1)
+}
+
+// spellPartnerSignals são os nomes dos sinais da escolha, numa lista só: a declaração no `<body>` e a limpeza de quem
+// abre uma folha saem dela, e um campo novo não vaza de uma magia para a outra.
+var spellPartnerSignals = func() []string {
+	names := []string{"spell_element"}
+	for slot := range spellPartnerSlots {
+		for _, field := range []string{"spell_partner", "spell_second", "spell_ally"} {
+			names = append(names, field+slotSuffix(slot))
+		}
+	}
+	return names
+}()
+
+// spellPartnersDeclared é a declaração dos sinais no `<body>`, todos vazios.
+func spellPartnersDeclared() string {
+	return strings.Join(spellPartnerSignals, ": '', ") + ": ''"
+}
+
+// spellPartnersReset limpa a escolha, para a de uma magia não reaparecer na próxima.
+func spellPartnersReset() string {
+	return "$" + strings.Join(spellPartnerSignals, " = ''; $") + " = ''; "
+}
+
+// spellPartners são as escolhas da folha, na ordem dos campos.
+func (s Signals) spellPartners() []sheet.PartnerPick {
+	return []sheet.PartnerPick{
+		{Type: s.SpellPartner, SecondType: s.SpellSecond, WithAlly: s.SpellAlly != ""},
+		{Type: s.SpellPartner2, SecondType: s.SpellSecond2, WithAlly: s.SpellAlly2 != ""},
+		{Type: s.SpellPartner3, SecondType: s.SpellSecond3, WithAlly: s.SpellAlly3 != ""},
+		{Type: s.SpellPartner4, SecondType: s.SpellSecond4, WithAlly: s.SpellAlly4 != ""},
+	}
 }
 
 // spellPartnerChoiceOf é a escolha da magia, ou nil na que não traz parceiro.
-func spellPartnerChoiceOf(spell book.Spell, world *engine.Ruleset) *spellPartnerChoice {
-	if spell.Partner == nil || world == nil {
+func spellPartnerChoiceOf(spell book.Spell, dto sheet.CharacterDTO) *spellPartnerChoice {
+	if spell.Partner == nil || dto.Ruleset == nil {
 		return nil
 	}
-	choice := &spellPartnerChoice{Shown: "true"}
-	for _, id := range spell.Partner.Types {
+	// O que cada aprimoramento liga, como expressão; vazio na magia que não tem o aprimoramento.
+	var messenger, second, twoTypes, everyElement string
+	for i, augment := range spell.Augments {
+		on := augmentSignal(i) + " > 0"
+		switch change := augment.Partner; {
+		case change == nil:
+		case change.None:
+			messenger = on
+		case change.Count > 1:
+			second = on
+		case change.TypesEach > 1:
+			twoTypes = on
+		case change.EveryElement:
+			everyElement = on
+		}
+	}
+	if len(spell.Partner.Elements) > 0 {
+		return elementalChoice(spell, dto.Ruleset, twoTypes, everyElement)
+	}
+	shown := "true"
+	if messenger != "" {
+		shown = "!(" + messenger + ")"
+	}
+	groups := []partnerTypeGroup{{Options: partnerTypeOptionsOf(dto.Ruleset, spell.Partner.Types)}}
+	if raises := partnerRaiseOptions(spell, dto); len(raises) > 0 {
+		groups[0].Title = "Parceiro novo, " + spell.Partner.Tier
+		groups = append(groups, partnerTypeGroup{Title: "Melhorar um parceiro seu", Options: raises})
+	}
+	choice := &spellPartnerChoice{
+		Slots:   []spellPartnerSlot{{Label: "Tipo do parceiro", Groups: groups, Shown: shown}},
+		Missing: "Falta escolher o tipo do parceiro.",
+	}
+	if second != "" {
+		choice.Slots = append(choice.Slots, spellPartnerSlot{
+			Label: "Tipo do segundo parceiro", Suffix: slotSuffix(1), Groups: groups, Shown: shown + " && " + second,
+		})
+	}
+	return choice
+}
+
+// elementalChoice é a escolha do Conjurar Elemental (p185): o elemento, e o tipo entre os dele.
+func elementalChoice(spell book.Spell, world *engine.Ruleset, twoTypes, everyElement string) *spellPartnerChoice {
+	choice := &spellPartnerChoice{
+		ElementShown: "!(" + everyElement + ")", Missing: "Falta escolher o elemental, ou um deles tem o mesmo tipo duas vezes.",
+	}
+	for i, element := range spell.Partner.Elements {
+		shown := "(" + everyElement + " || $spell_element == '" + element.ID + "')"
+		choice.Elements = append(choice.Elements, filterOption{Value: element.ID, Label: element.Name})
+		choice.Slots = append(choice.Slots, spellPartnerSlot{
+			Label: "Tipo do " + element.Nature, SecondLabel: "Segundo tipo do " + element.Nature,
+			AllyLabel: "O " + element.Nature + " ajuda", Suffix: slotSuffix(i),
+			Groups: []partnerTypeGroup{{Options: partnerTypeOptionsOf(world, element.Types)}},
+			Shown:  shown, SecondShown: shown + " && " + twoTypes, AllyShown: everyElement,
+		})
+	}
+	return choice
+}
+
+func partnerTypeOptionsOf(world *engine.Ruleset, types []string) []filterOption {
+	var options []filterOption
+	for _, id := range types {
 		kind, known := world.PartnerType(id)
 		if !known {
 			continue
@@ -35,32 +163,48 @@ func spellPartnerChoiceOf(spell book.Spell, world *engine.Ruleset) *spellPartner
 		if kind.Mount != nil {
 			label = "Montaria: " + strings.ToLower(kind.Name)
 		}
-		choice.Options = append(choice.Options, filterOption{Value: id, Label: label})
+		options = append(options, filterOption{Value: id, Label: label})
 	}
-	for i, augment := range spell.Augments {
-		switch {
-		case augment.Partner == nil:
-		case augment.Partner.None:
-			choice.Shown = "!(" + augmentSignal(i) + " > 0)"
-		case augment.Partner.Count > 1:
-			choice.SecondShown = augmentSignal(i) + " > 0"
-		}
-	}
-	if choice.SecondShown != "" {
-		choice.SecondShown = choice.Shown + " && " + choice.SecondShown
-	}
-	return choice
+	return options
 }
 
-// missing é a expressão de quando falta escolher.
+// partnerRaiseOptions são os parceiros da ficha que a magia pode melhorar: "Guardião vira mestre: Companheiro Animal,
+// guardião veterano". O ganho vem primeiro porque o campo fechado corta o fim da opção no celular.
+func partnerRaiseOptions(spell book.Spell, dto sheet.CharacterDTO) []filterOption {
+	if !spell.Partner.Raises {
+		return nil
+	}
+	ec, err := sheet.EngineCharacterFrom(dto)
+	if err != nil {
+		return nil
+	}
+	var options []filterOption
+	for _, raise := range dto.Ruleset.PartnerRaises(ec, spell.ID, spell.Partner.Types) {
+		label := raise.Type.Name + " vira " + raise.Tier + ": " + raise.Partner
+		if raise.Gains {
+			label = "Ganha " + strings.ToLower(raise.Type.Name) + " " + raise.Tier + ": " + raise.Partner
+		}
+		options = append(options, filterOption{Value: sheet.RaisePick(raise), Label: label})
+	}
+	return options
+}
+
+// missing é a expressão de quando falta escolher, ou o segundo tipo repete o primeiro.
 //
 //	choice.missing() // "(true && $spell_partner == '')"
 func (c spellPartnerChoice) missing() string {
-	missing := "(" + c.Shown + " && $spell_partner == '')"
-	if c.SecondShown != "" {
-		missing += " || (" + c.SecondShown + " && $spell_partner_2 == '')"
+	var parts []string
+	if c.ElementShown != "" {
+		parts = append(parts, "("+c.ElementShown+" && $spell_element == '')")
 	}
-	return missing
+	for _, slot := range c.Slots {
+		kind, second := "$spell_partner"+slot.Suffix, "$spell_second"+slot.Suffix
+		parts = append(parts, "("+slot.Shown+" && "+kind+" == '')")
+		if slot.SecondShown != "" {
+			parts = append(parts, "("+slot.SecondShown+" && ("+second+" == '' || "+second+" == "+kind+"))")
+		}
+	}
+	return strings.Join(parts, " || ")
 }
 
 // castConfirmAttrs são os atributos do Conjurar da folha: trancado pela recusa do livro, ou, na magia que traz

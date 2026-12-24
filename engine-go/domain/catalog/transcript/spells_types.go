@@ -41,13 +41,34 @@ type Spell struct {
 // SpellPartner é o parceiro que a magia traz — ver `book.SpellPartner`.
 type SpellPartner struct {
 	// Types são os tipos que ela oferece a quem conjura, pelo id do `PartnerType`; o "montaria" do livro é aberto nas
-	// espécies.
-	Types []string `json:"types"`
+	// espécies. Vazio na que os oferece por elemento.
+	Types []string `json:"types,omitempty"`
 	Tier  string   `json:"tier"`
+	// Elements são os elementos do Conjurar Elemental (p185), cada um com os tipos dele: quem conjura escolhe o elemento.
+	Elements []PartnerElement `json:"elements,omitempty"`
+	// Always é o tipo que vem com o escolhido (o destruidor do elemental), e AlwaysGives o que ele dá nesta magia no
+	// lugar do que o tipo dá, com "{dano}" no lugar do dano do elemento.
+	Always      string `json:"always,omitempty"`
+	AlwaysGives string `json:"alwaysGives,omitempty"`
+	// OutsideLimit é o parceiro que não conta no limite, e Size o porte dele quando é montaria, no lugar do da espécie.
+	OutsideLimit bool   `json:"outsideLimit,omitempty"`
+	Size         string `json:"size,omitempty"`
+	// Raises diz que a magia também se usa num parceiro que o personagem já tem, e sobe um tipo dele em um patamar
+	// (o Despertar Consciência, p190).
+	Raises bool `json:"raises,omitempty"`
 	// RidingSkill é a perícia que vale no lugar de Cavalgar nesta montaria, vazia quando é a própria Cavalgar.
 	RidingSkill string `json:"ridingSkill,omitempty"`
 	// Note é o que a magia dá ao parceiro além do tipo e o motor não soma.
 	Note string `json:"note,omitempty"`
+}
+
+// PartnerElement é um elemento do Conjurar Elemental (p185): os tipos de parceiro que ele dá e o dano dele.
+type PartnerElement struct {
+	ID     string   `json:"id"`
+	Name   string   `json:"name"`
+	Nature string   `json:"nature"`
+	Damage string   `json:"damage"`
+	Types  []string `json:"types"`
 }
 
 // SpellPartnerChange é o que o aprimoramento faz com o parceiro da magia — ver `book.SpellPartnerChange`.
@@ -55,6 +76,10 @@ type SpellPartnerChange struct {
 	Tier string `json:"tier,omitempty"`
 	// Count são quantos parceiros a conjuração traz, cada um de um tipo diferente; zero não mexe.
 	Count int `json:"count,omitempty"`
+	// TypesEach são quantos tipos o parceiro recebe, além do que vem sempre; zero não mexe. EveryElement traz um parceiro
+	// de cada elemento, e quem conjura diz se cada um ajuda a si ou a um aliado.
+	TypesEach    int  `json:"typesEach,omitempty"`
+	EveryElement bool `json:"everyElement,omitempty"`
 	// SizeSteps são as categorias de tamanho que cada repetição soma à montaria.
 	SizeSteps int `json:"sizeSteps,omitempty"`
 	// MaxPmPenalty é a penalidade de PM (p224) do parceiro permanente: quanto o PM máximo cai enquanto ele fica.

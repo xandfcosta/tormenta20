@@ -568,7 +568,7 @@ tipo de quem não escolheu — o fixo (o Homúnculo é sempre ajudante, p69) ou 
 (`transcript.PartnerTypes`, p260-262). O `PartnersOf` devolve a lista que a ficha mostra e o limite do patamar
 do PERSONAGEM (`PartnerLimit`), e a ficha escreve o limite que recebeu em vez de recontá-lo; o
 `partnerActiveItems` é a fonte da coleta, que só põe o bônus de quem cabe. **Quem cabe se decide num passo só**, o
-`seatPartners`, depois de as três fontes (os poderes, a mochila e as magias) montarem os parceiros sem vaga; o veredito da
+`seatPartners`, depois de as três fontes (`partners_from_powers.go`, `partners_bought.go` e `partners_from_spells.go`) montarem os parceiros sem vaga; o veredito da
 montaria e o benefício vêm depois dele. **O que passou do limite continua na lista e não soma** (p260): a ficha o mostra marcado, e quem
 fica de fora é quem chegou depois: na ordem em que a ficha PEGOU os poderes, que é a da lista de poderes dela e
 não a do catálogo, e, dentro de um poder, na ordem das escolhas. O tipo sem bônus constante (o ajudante, o dado do
@@ -663,9 +663,21 @@ O `sheet.partnersCalledBy` confere os tipos escolhidos antes de cobrar e monta o
 `spellPartners` os lê das linhas. Conjurar de novo acrescenta à lista da linha de mesma duração, e por isso a posição
 não se reaproveita: a chave da montaria a leva (`SpellPartnerSource`). A magia do dia não encurta a permanente, que é
 outra linha. O parceiro da magia disputa a vaga por ÚLTIMO, porque o que a p260 deixa de fora é "o temporário além do
-limite". A penalidade de PM do permanente (`EffectPartner.MaxPmPenalty`) sai na coleta mesmo sem vaga, e chega ao
-máximo pelo `vitalGrantsOf`. As magias que falam em parceiro e ainda só cobram o PM estão na
-`partnerSpellsStillInWords`.
+limite". A penalidade de PM do permanente (`EffectPartner.MaxPmPenalty`) sai na coleta pela linha em vigor
+(`permanentPartnerItems`), com ou sem vaga, e chega ao máximo pelo `vitalGrantsOf`. As magias que falam em parceiro e
+ainda só cobram o PM estão na `partnerSpellsStillInWords`.
+
+**A SUSTENTADA que traz parceiro troca, e não acrescenta** (p227): conjurar de novo substitui a lista, e a posição segue
+contando, para quem montava o antigo não acordar montado no novo (`Decision.dismountTheReplaced`).
+
+**O ELEMENTAL** (Conjurar Elemental, p185) tem os tipos por elemento (`SpellPartner.Elements`), um tipo que vem sempre
+(`Always`, o destruidor, com o texto da magia no lugar do dele) e o porte da magia no lugar do da espécie
+(`SpellPartner.Size`). O que ajuda um aliado (`Partner.WithAlly`) fica na lista sem vaga e sem somar.
+
+**A magia pode MELHORAR um parceiro que a ficha já tem** (Despertar Consciência, p190): a linha guarda a chave dele
+(`EffectPartner.Raises`), e o `raiseThePartners` a aplica antes das vagas. Um tipo passa a ter patamar próprio
+(`Partner.tierOf`), e por isso quem lê o patamar de um tipo pergunta a ele, e não ao `Partner.Tier`. O que a magia pode
+melhorar é o `PartnerRaises`, que a folha oferece e o servidor confere.
 
 **O animal comprado é parceiro iniciante** (p162), e vem da MOCHILA, não de um poder: o verbete do item declara o
 tipo que o animal pode ser (`transcript.ItemPartner`), e o `boughtAnimals` o lista depois dos parceiros dos

@@ -344,8 +344,8 @@ templ partnerList(v View, partners []partnerLine) {
 								}
 							}
 							if partner.Dismiss != "" {
-								@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "aria-label": "Dispensar: " + partner.Name, "data-on:click": sheetPost(v, "/efeitos/parceiro/"+partner.Dismiss)}) {
-									Dispensar
+								@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "aria-label": partner.DismissVerb + ": " + partner.Name, "data-on:click": sheetPost(v, "/efeitos/parceiro/"+partner.Dismiss)}) {
+									{ partner.DismissVerb }
 								}
 							}
 						</span>
