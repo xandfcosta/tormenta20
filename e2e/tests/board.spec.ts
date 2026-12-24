@@ -701,7 +701,7 @@ test('o submenu de duplicar só entra no caminho do teclado quando é aberto', a
  * navegador, e o quadrado de destino é o centro da JANELA — uma conta de pixels
  * que só existe com zoom e vista reais.
  *
- * O caso NÃO reprova a regra de PV, que já está presa em Go (`bondForMode`): o
+ * O caso NÃO reprova a regra de PV, que já está presa em Go (`copyBonds`): o
  * que ele prende é a ligação — copiar enche a área, a tecla dispara, e o segundo
  * CTRL+V põe outro.
  */

@@ -78,7 +78,8 @@ func (b Boot) RecordMissingGeneses(ctx context.Context) error {
 		stored, err := parseBoardBlob(row.State)
 		if err != nil {
 			// SEGUE, com rastro: uma aba ilegível não pode impedir o servidor de subir para as outras mesas. O gesto
-			// nela recusa, e a leitura dela já recusava.
+			// nela recusa, e a leitura dela já recusava. A linha do tempo ilegível é outra coisa, e derruba a subida,
+			// como a da sessão: é fato gravado que esta versão deixou de saber ler.
 			slog.Warn("o tabuleiro gravado não se lê, e ficou sem conferir a linha do tempo",
 				"session_id", row.Sessionid, "board_id", row.Boardid, "err", err)
 			continue

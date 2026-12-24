@@ -75,7 +75,7 @@ func toggleMoving(st Scene, c commandCtx) (*board.BoardState, error) {
 // muda é o laço.
 //
 // Um construtor e não três funções porque a diferença entre eles cabe inteira no
-// `bondForMode` — três corpos seriam três lugares para o "sangrando junto" do
+// `copyBonds` — três corpos seriam três lugares para o "sangrando junto" do
 // duplicar e o do colar discordarem sobre o que a palavra significa.
 func duplicatesWith(mode string) func(Scene, commandCtx) (*board.BoardState, error) {
 	return func(st Scene, c commandCtx) (*board.BoardState, error) {

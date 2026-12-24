@@ -461,7 +461,7 @@ func TestThePasteOfAPieceThatIsGoneSaysSo(t *testing.T) {
 	}
 }
 
-// O modo grudado na área vale igual no colar: é o mesmo `bondForMode` do
+// O modo grudado na área vale igual no colar: é o mesmo `copyBonds` do
 // duplicar, e este caso prova que os dois verbos concordam sobre o que "com PV
 // próprio" significa.
 func TestThePasteWithItsOwnLineAlsoFillsTheQueue(t *testing.T) {

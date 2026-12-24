@@ -30,7 +30,9 @@ import (
 // # O que ele NÃO varre
 //
 // O que mora em outro pacote: o `Record` do registro conta a posição da linha do tempo e o `NextID` lê o maior id,
-// e os dois são parte da gravação. A ficha, a sessão e o tabuleiro entram pelos guardas irmãos logo abaixo.
+// e os dois são parte da gravação. Nem a gravação DEVOLVIDA para
+// outro caso de uso fazer no commit dele (`ArchivePlace`, `CloneNPC`): ela é o retorno, e não o argumento da
+// transação. A ficha, a sessão e o tabuleiro entram pelos guardas irmãos logo abaixo.
 func TestNoCampaignOrAccountCommandReadsInsideItsTransaction(t *testing.T) {
 	transactions := readsInsideTransactions(t, func(*ast.FuncDecl) bool { return true }, nil,
 		"./app/campaign", "./app/accounts")
