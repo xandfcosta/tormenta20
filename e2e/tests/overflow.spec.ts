@@ -208,3 +208,31 @@ test('o crachá da Defesa partida cabe no cabeçalho da ficha a 390px', async ({
     })
   }
 })
+
+// A folha do Despertar Consciência tem os dois: a lista com barras do texto do livro, que passava da tela e levava o
+// campo junto, e as opções mais longas de um <select> ("Companheiro Animal, guardião fortão mestre: ganha …").
+test('a folha da magia cabe no celular, com a lista de barras e a opção mais longa', async ({ browser }) => {
+  const context = await browser.newContext({
+    storageState: '.auth/player.json',
+    viewport: { width: 390, height: 844 },
+  })
+  const page = await context.newPage()
+  await page.goto('/personagens')
+  const address = await page
+    .locator('a[href^="/personagens/"]', { hasText: 'Druida Primal Nv18' })
+    .first()
+    .getAttribute('href')
+  await page.goto(`${address}?tab=spells`)
+  await page.getByRole('button', { name: 'Conjurar Despertar Consciência', exact: true }).click()
+  const sheet = page.locator('dialog[open]')
+  const kind = sheet.getByLabel('Tipo do parceiro')
+  await expect(kind).toBeVisible()
+  // O CONTROLE: a opção longa está na lista. Sem ela, o campo caberia por falta do que mostrar.
+  const longest = await kind
+    .locator('option')
+    .evaluateAll((options) => Math.max(...options.map((o) => (o.textContent ?? '').length)))
+  expect(longest, 'a lista não oferece melhorar um companheiro').toBeGreaterThan(50)
+  const right = await kind.evaluate((field) => field.getBoundingClientRect().right)
+  expect(right, 'o campo passa da borda da tela').toBeLessThanOrEqual(390)
+  await context.close()
+})

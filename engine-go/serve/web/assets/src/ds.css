@@ -1455,6 +1455,11 @@
   }
   /* NO DIÁLOGO A BARRA É FIXA e só a lista rola: o corpo deixa de rolar, e a
    * parte que rola vai até a borda para a barra de rolagem ficar nela. */
+  /* A regra transcrita lista com barra sem espaço ("ajudante/combatente/fortão/…"), que o navegador não quebra: no
+   * celular ela passava da tela e levava a folha junto, como no cartão do acervo. */
+  .ds-dialog-body > .ds-card-text {
+    overflow-wrap: anywhere;
+  }
   .ds-dialog-body:has(> .ds-dialog-scroll) {
     display: flex;
     flex-direction: column;
