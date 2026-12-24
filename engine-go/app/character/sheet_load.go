@@ -33,15 +33,14 @@ func campaignOfTheSheet(
 	ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, c sqlcgen.Character,
 ) (sheet.CampaignContext, error) {
 	var campaign sheet.CampaignContext
-	// As regras opcionais da mesa entram na ficha AQUI, e num lugar só: tudo o
-	// que calcula — a rota da ficha, os PV/PM do nível, o bônus de iniciativa, a
-	// ficha inteira que as cenas desenham — passa por este carregamento. Falha de
-	// leitura não derruba a ficha: o `IgnoredRules` fica zerado, que significa
-	// TODAS as regras em vigor. É o lado seguro, e o único em que um banco mudo
-	// não afrouxa regra sem ninguém ver.
-	if ignored, err := q.ListIgnoredRulesForCharacter(ctx, c.ID); err == nil {
-		campaign.Ignored = engine.IgnoredRulesFrom(ignored)
+	// As regras opcionais da mesa entram na ficha AQUI, e num lugar só: tudo o que calcula — a rota da ficha, os PV/PM
+	// do nível, a ficha inteira que as cenas desenham — passa por este carregamento. A leitura que falha recusa, e não
+	// segue com todas as regras em vigor: a mesa desligou uma, e o comando decidiria e gravaria com ela ligada.
+	ignored, err := q.ListIgnoredRulesForCharacter(ctx, c.ID)
+	if err != nil {
+		return campaign, fmt.Errorf("ler as regras opcionais desligadas na mesa da ficha %d: %w", c.ID, err)
 	}
+	campaign.Ignored = engine.IgnoredRulesFrom(ignored)
 	// O MUNDO DA FICHA é resolvido aqui, uma vez, e viaja no agregado. Fora de
 	// campanha ele é o livro puro — que é o que o molde do elenco vê.
 	world, err := RulesetFor(ctx, q, cat, c.CampaignId)
