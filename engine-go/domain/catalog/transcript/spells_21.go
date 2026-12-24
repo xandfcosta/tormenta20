@@ -3,6 +3,42 @@ package transcript
 // Parte 21 de 21 de `Spells` (spells.go).
 var spellsPart21 = []Spell{
 	{
+		ID:         "toque-chocante",
+		Name:       "Toque Chocante",
+		Circle:     1,
+		School:     "evocacao",
+		Execution:  "padrao",
+		Range:      "toque",
+		Targeting:  "Alvo: 1 criatura",
+		Duration:   "instantanea",
+		SaveType:   "fortitude",
+		Resistance: ptr("metade"),
+		Components: []string{"verbal", "gestual"},
+		Classes:    []string{"Arcanista", "Bardo"},
+		BaseEffect: "Arcos elétricos na mão: 2d8+2 eletricidade em 1 criatura. Armadura de metal (ou muito metal, mestre decide) = -5 na resistência.",
+		Augments: []SpellAugment{
+			{
+				PMCost:      1,
+				Kind:        "aumenta",
+				Description: "Aumenta o dano em +1d8+1.",
+				Adds:        []SpellRoll{{Dice: "1d8+1", Kind: "eletricidade"}},
+			},
+			{
+				PMCost:      2,
+				Kind:        "muda",
+				Description: "Muda resistência para nenhuma. Como parte da execução: ataque corpo a corpo — acerto = dano do ataque + da magia.",
+			},
+			{
+				PMCost:      2,
+				Kind:        "muda",
+				Description: "Muda alcance para pessoal e alvo para esfera 6m raio. Raios pelos dedos afetam todas na área.",
+			},
+		},
+		BookPage: 209,
+		UID:      "spl_f4pyy5o2wc",
+		Rolls:    []SpellRoll{{Dice: "2d8+2", Kind: "eletricidade"}},
+	},
+	{
 		ID:         "toque-da-morte",
 		Name:       "Toque da Morte",
 		Circle:     5,

@@ -235,7 +235,7 @@ func learnedSpellRowsOf(dto sheet.CharacterDTO) []learnedSpellRow {
 			LockedBySustained: onSheet.LockedBySustained(),
 			Rolls:             spellRollLinesOf(spell),
 			OffTheList:        onSheet.OffTheList,
-			Partner:           spellPartnerChoiceOf(spell, dto.Ruleset),
+			Partner:           spellPartnerChoiceOf(spell, dto),
 		})
 	}
 	sort.SliceStable(rows, func(a, b int) bool {

@@ -52,7 +52,17 @@ func TestEverySpellPartnerIsATypeInItsTier(t *testing.T) {
 				tiers = append(tiers, augment.Partner.Tier)
 			}
 		}
-		for _, id := range spell.Partner.Types {
+		types := slices.Clone(spell.Partner.Types)
+		if spell.Partner.Always != "" {
+			types = append(types, spell.Partner.Always)
+		}
+		for _, element := range spell.Partner.Elements {
+			types = append(types, element.Types...)
+		}
+		if len(types) == 0 {
+			t.Errorf("%s declara um parceiro e não oferece tipo nenhum", spell.ID)
+		}
+		for _, id := range types {
 			kind := book.partnerTypes[id]
 			if kind == nil {
 				t.Errorf("%s oferece o tipo %q, que não está em `transcript.PartnerTypes`", spell.ID, id)
@@ -72,7 +82,7 @@ func TestEverySpellPartnerIsATypeInItsTier(t *testing.T) {
 
 // partnerSpellsStillInWords são as magias cujo texto dá um parceiro e que ainda só cobram o PM.
 var partnerSpellsStillInWords = []string{
-	"animar-objetos", "conjurar-elemental", "despertar-consciencia", "servo-morto-vivo",
+	"animar-objetos", "servo-morto-vivo",
 }
 
 // A magia que fala em parceiro e não traz um cobra o PM e não deixa nada na ficha, sem erro nenhum.

@@ -1,6 +1,8 @@
 package sheetui
 
 import (
+	"cmp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -17,8 +19,10 @@ import (
 // partnerLine é um parceiro na folha do poder ou do item que o dá.
 type partnerLine struct {
 	// Name é o tipo e o patamar ("Guardião mestre"), e Gives o que ele dá, escrito.
-	Name       string
-	Gives      string
+	Name  string
+	Gives string
+	// Short é o parceiro no resumo da magia em vigor: "guardião veterano", ou "elemental do fogo".
+	Short      string
 	OutOfLimit bool
 	// Why é a marca de quem passou do limite, com o limite, ou por que o animal comprado não serve ao personagem.
 	Why string
@@ -32,6 +36,10 @@ type partnerLine struct {
 	// Dismiss é o lugar do parceiro da magia no gesto de dispensar ("41/2"), vazio no que ela trouxe sozinho: ali o
 	// Tirar da magia já o manda embora.
 	Dismiss string
+	// DismissVerb é o que o gesto diz: "Dispensar", ou "Desfazer" no parceiro que a magia só melhorou.
+	DismissVerb string
+	// position é o lugar do parceiro na linha da magia, que o Dispensar nomeia.
+	position int64
 }
 
 // partnersOf são os parceiros da ficha, e o limite; nada sem o motor.
@@ -63,16 +71,31 @@ func partnerHome(p engine.Partner) string {
 
 func effectPartnerHome(effectID int64) string { return "effect:" + strconv.FormatInt(effectID, 10) }
 
-// withDismiss põe o gesto de dispensar em cada parceiro da magia que trouxe mais de um.
-func withDismiss(out map[string][]partnerLine, partners []engine.Partner) {
-	placed := map[string]int{}
-	for _, p := range partners {
-		home := partnerHome(p)
-		if p.EffectID != 0 && len(out[home]) > 1 {
-			out[home][placed[home]].Dismiss = strconv.FormatInt(p.EffectID, 10) + "/" + strconv.FormatInt(p.EffectPosition, 10)
+// effectPartnerLines são as linhas da magia em vigor: os parceiros que ela trouxe (`brought`) e os que ela melhorou, com
+// o Dispensar em cada uma quando são mais de uma. O parceiro melhorado mora na folha dele, e aqui vai só o nome.
+func effectPartnerLines(effect sheet.EffectDTO, brought []partnerLine, partners []engine.Partner) []partnerLine {
+	lines := slices.Clone(brought)
+	for _, up := range effect.Partners {
+		if up.Raises == "" {
+			continue
 		}
-		placed[home]++
+		line := partnerLine{
+			Name: "Parceiro melhorado", Short: "melhora um parceiro que não está mais na ficha",
+			Gives: "ele não está mais na ficha", DismissVerb: "Desfazer", position: up.Position,
+		}
+		if at := slices.IndexFunc(partners, func(p engine.Partner) bool { return p.Key() == up.Raises }); at >= 0 {
+			p := partners[at]
+			line.Name, line.Gives = p.Source+": "+p.Label(), "melhorado enquanto a magia durar"
+			line.Short = "melhora " + p.Source + " (" + strings.ToLower(p.Types[0].Name) + ")"
+		}
+		lines = append(lines, line)
 	}
+	if len(effect.Partners) > 1 {
+		for i := range lines {
+			lines[i].Dismiss = strconv.FormatInt(effect.ID, 10) + "/" + strconv.FormatInt(lines[i].position, 10)
+		}
+	}
+	return lines
 }
 
 func itemPartnerHome(item int64) string { return "item:" + strconv.FormatInt(item, 10) }
@@ -105,12 +128,18 @@ func partnerLinesByHome(partners []engine.Partner, limit int) map[string][]partn
 		if spell, known := book.SpellByID(p.SpellID); known && spell.Partner != nil && spell.Partner.Note != "" {
 			parts = append(parts, spell.Partner.Note)
 		}
+		if p.OutsideLimit && p.SpellID != "" {
+			parts = append(parts, "não conta no limite")
+		}
+		if p.RaisedBy != "" {
+			parts = append(parts, "melhorado por "+p.RaisedBy)
+		}
 		if p.KeptBy != "" {
 			parts = append(parts, "sempre presente, pela regra da mesa "+p.KeptBy)
 		}
 		line := partnerLine{
-			Name: strings.TrimSpace(p.Name() + " " + p.Tier), Gives: strings.Join(parts, " · "), OutOfLimit: !p.InLimit,
-			Mounted: p.Mounted, Note: p.Note,
+			Name: partnerTitle(p), Short: cmp.Or(p.Nature, p.Label()), DismissVerb: "Dispensar", Gives: strings.Join(parts, " · "), OutOfLimit: !p.InLimit,
+			Mounted: p.Mounted, Note: p.Note, position: p.EffectPosition,
 		}
 		// A montaria que espera o gesto: o Montar, ou a razão de não poder (o tamanho, p261). O filhote e a que
 		// passou do limite já dizem o porquê no resto da linha.
@@ -123,6 +152,8 @@ func partnerLinesByHome(partners []engine.Partner, limit int) map[string][]partn
 		case p.Absent:
 			// O ausente diz o que daria, e que é o Usar do poder que o chama.
 			line.Why = "não está presente: chame com o Usar"
+		case p.WithAlly:
+			line.Why = "ajuda um aliado: o bônus é dele, e não soma aqui"
 		case p.Idle != "":
 			// O animal que não serve não é tipo nenhum para o personagem: a linha leva o nome do animal, sem patamar,
 			// e diz só por quê.
@@ -136,8 +167,15 @@ func partnerLinesByHome(partners []engine.Partner, limit int) map[string][]partn
 		}
 		out[partnerHome(p)] = append(out[partnerHome(p)], line)
 	}
-	withDismiss(out, partners)
 	return out
+}
+
+// partnerTitle é o nome do parceiro na linha: "Guardião veterano", ou "Elemental do fogo: destruidor combatente mestre".
+func partnerTitle(p engine.Partner) string {
+	if p.Nature == "" {
+		return p.Title()
+	}
+	return strings.ToUpper(p.Nature[:1]) + p.Nature[1:] + ": " + p.Label()
 }
 
 // whenMountedText é o que a montaria dá a quem a monta, escrito: "deslocamento 15m, ataque corpo a corpo +2".

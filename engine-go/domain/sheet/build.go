@@ -115,8 +115,8 @@ func effectFrom(effect ActiveEffect) (EffectDTO, error) {
 	}
 	if len(effect.Partners) > 0 {
 		dto.Partners = effect.Partners
-		if spell, known := book.SpellByID(effect.CatalogID); known {
-			dto.PartnerSource = spell.Name
+		if spell, known := book.SpellByID(effect.CatalogID); known && spell.Partner != nil {
+			dto.PartnerSource, dto.PartnerSpell = spell.Name, *spell.Partner
 		}
 	}
 	return dto, nil

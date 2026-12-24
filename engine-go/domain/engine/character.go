@@ -132,9 +132,11 @@ type ActiveEffectRow struct {
 	CatalogID string     `json:"catalogId"`
 	Scope     string     `json:"scope"` // 'scene' | 'day'
 	Modifiers []Modifier `json:"modifiers"`
-	// Partners são os parceiros que a magia desta linha trouxe, e PartnerSource o nome dela, que o motor não tem.
+	// Partners são os parceiros que a magia desta linha trouxe; PartnerSource e PartnerSpell, o nome dela e o que o
+	// verbete diz deles, que o motor não tem.
 	Partners      []EffectPartner `json:"partners,omitempty"`
 	PartnerSource string          `json:"partnerSource,omitempty"`
+	PartnerSpell  SpellPartner    `json:"partnerSpell,omitzero"`
 }
 
 // attributeValue reads a raw base attribute by AttributeKey.

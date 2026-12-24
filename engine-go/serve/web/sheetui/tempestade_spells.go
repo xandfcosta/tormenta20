@@ -202,7 +202,7 @@ func castOpensSheet(spell learnedSpellRow) bool {
 // magia reapareceria na próxima.
 var augmentsReset = func() string {
 	reset := "$augment0 = 0; $augment1 = 0; $augment2 = 0; $augment3 = 0; $augment4 = 0; $augment5 = 0; " +
-		handResets + "$spell_partner = ''; $spell_partner_2 = ''; "
+		handResets + spellPartnersReset()
 	for _, s := range powerAugmentSignals {
 		reset += "$" + s.name + " = 0; "
 	}

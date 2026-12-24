@@ -11,11 +11,12 @@ import (
 const ShapeSilence = "Na Forma Selvagem você não lança magias (p62); a Magia Natural libera."
 
 // CastPicks é o que quem conjura escolhe no diálogo: os aprimoramentos da magia, os poderes que são aprimoramento
-// (p131) e os tipos dos parceiros que ela traz.
+// (p131) e os parceiros que ela traz (`PartnerPick`), com o elemento do elemental.
 type CastPicks struct {
 	Augments      []AugmentPick
 	PowerAugments []PowerAugmentPick
-	PartnerTypes  []string
+	Element       string
+	Partners      []PartnerPick
 }
 
 // CastAsked é a conjuração pedida e já conferida contra o livro: a magia como a ficha a lança, os aprimoramentos
@@ -56,11 +57,11 @@ func CastAskedOf(dto CharacterDTO, catalogSpellID string, picks CastPicks) (Cast
 	if augErr != "" {
 		return CastAsked{}, fmt.Errorf("%s", augErr)
 	}
-	partners, err := partnersCalledBy(dto.Ruleset, onSheet, picks)
+	ec, err := EngineCharacterFrom(dto)
 	if err != nil {
 		return CastAsked{}, err
 	}
-	ec, err := EngineCharacterFrom(dto)
+	partners, err := partnersCalledBy(dto.Ruleset, ec, onSheet, picks)
 	if err != nil {
 		return CastAsked{}, err
 	}

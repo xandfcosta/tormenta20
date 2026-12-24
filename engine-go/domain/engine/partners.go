@@ -100,6 +100,15 @@ type Partner struct {
 	EffectID       int64
 	EffectPosition int64
 	MaxPmPenalty   int64
+	// Nature é o que o parceiro da magia é ("elemental do fogo"), vazia no que o livro só chama pelo tipo. WithAlly é o
+	// que ajuda um aliado: ele não ocupa vaga e não soma aqui.
+	Nature   string
+	WithAlly bool
+	// RaisedBy é a magia que melhorou o parceiro (`raiseThePartners`): raisedType é o tipo que mudou, e raisedTo o
+	// patamar dele, que pode não ser o dos outros.
+	RaisedBy   string
+	raisedType string
+	raisedTo   string
 	// Serves são os tipos que o animal comprado serve a este personagem, quando são mais de um: a folha do item
 	// oferece a escolha entre eles (o cão de caça do hynne treinado em Adestramento, p162).
 	Serves []PartnerType
@@ -114,7 +123,32 @@ func (p Partner) Key() string {
 // Label é o parceiro como a ficha o escreve: os tipos e o patamar ("guardião fortão veterano"), ou só os tipos no
 // parceiro especial, que não tem patamar ("gato").
 func (p Partner) Label() string {
-	return strings.TrimSpace(strings.ToLower(p.Name()) + " " + p.Tier)
+	return strings.ToLower(p.Title())
+}
+
+// Title é o `Label` como título: "Guardião fortão veterano", ou "Guardião mestre combatente iniciante" no que uma magia
+// melhorou e tem um tipo em cada patamar.
+func (p Partner) Title() string {
+	if p.RaisedBy == "" || len(p.Types) == 1 {
+		return strings.TrimSpace(p.Name() + " " + p.tierOf(p.Types[0]))
+	}
+	parts := make([]string, len(p.Types))
+	for i, kind := range p.Types {
+		parts[i] = kind.Name
+		if i > 0 {
+			parts[i] = strings.ToLower(kind.Name)
+		}
+		parts[i] += " " + p.tierOf(kind)
+	}
+	return strings.Join(parts, " ")
+}
+
+// tierOf é o patamar do parceiro naquele tipo: o dele, ou o do tipo que uma magia melhorou.
+func (p Partner) tierOf(kind PartnerType) string {
+	if p.RaisedBy != "" && kind.ID == p.raisedType {
+		return p.raisedTo
+	}
+	return p.Tier
 }
 
 // Name é como o livro chama o parceiro: os tipos em sequência, "Guardião fortão" (p62).
@@ -151,6 +185,7 @@ func PartnerLimit(level int) int {
 func (r *Ruleset) PartnersOf(ch Character) (partners []Partner, limit int) {
 	limit = PartnerLimit(ch.Level)
 	partners = slices.Concat(r.powerPartners(ch), r.boughtAnimals(ch), r.spellPartners(ch))
+	r.raiseThePartners(partners, ch.ActiveEffects)
 	seatPartners(partners, limit)
 	// O veredito da montaria pede a vaga (a que passou do limite não se monta), e o benefício pede a montaria.
 	for i := range partners {
@@ -167,13 +202,14 @@ func (r *Ruleset) PartnersOf(ch Character) (partners []Partner, limit int) {
 // temporário que um efeito fornece (p260). O parceiro especial não ocupa vaga e sempre soma
 // (p38, p54, p85); o animal que não serve ao personagem não ocupa vaga e não soma; os outros cabem até o limite, e
 // quem chegou depois fica de fora (decisão do dono). O que o livro põe fora do limite sem ser especial (o Antigo
-// Mestre, p94) também soma sem vaga, e o parceiro chamado que está ausente não ocupa vaga nem soma.
+// Mestre, p94) também soma sem vaga, e o parceiro chamado que está ausente e o que ajuda um aliado não ocupam vaga nem
+// somam.
 func seatPartners(partners []Partner, limit int) {
 	taken := 0
 	for i := range partners {
 		p := &partners[i]
 		switch {
-		case p.Absent:
+		case p.Absent, p.WithAlly:
 			p.InLimit = false
 		case p.Special, p.OutsideLimit:
 			p.InLimit = true
@@ -200,7 +236,7 @@ func partnerBenefit(p Partner) (counted, whenMounted []Modifier, unmodeled strin
 			prefix = "em dobro: "
 		}
 		for _, t := range kind.Tiers {
-			if t.Tier != p.Tier {
+			if t.Tier != p.tierOf(kind) {
 				continue
 			}
 			for _, m := range t.Modifiers {
@@ -270,28 +306,21 @@ func partnerTypesByID(types []PartnerType) map[string]*PartnerType {
 // partnerSourcePrefix abre o `SourceID` de um parceiro na coleta, para ele não se confundir com o poder que o dá.
 const partnerSourcePrefix = "partner:"
 
-// partnerActiveItems é a FONTE da coleta: um item por parceiro que cabe no limite, com o bônus do patamar dele, e a
-// penalidade de PM do que a magia tornou permanente, que vale mesmo fora do limite. O que a montaria
-// dá montada não está aqui: é de estar montado (`ridingAsAnItem`).
+// partnerActiveItems é a FONTE da coleta: um item por parceiro que cabe no limite, com o bônus do patamar dele, e as
+// penalidades de PM dos que a magia tornou permanentes. O que a montaria dá montada não está aqui: é de estar montado
+// (`ridingAsAnItem`).
 func (r *Ruleset) partnerActiveItems(ch Character) []ActiveItem {
-	var out []ActiveItem
+	out := permanentPartnerItems(ch)
 	partners, _ := r.PartnersOf(ch)
 	for _, p := range partners {
-		var mods []Modifier
-		if p.InLimit {
-			mods = append(mods, p.Modifiers...)
-		}
-		if p.MaxPmPenalty > 0 {
-			mods = append(mods, Modifier{Target: ModifierTarget{K: "maxPm"}, Amount: -int(p.MaxPmPenalty), BonusType: "untyped"})
-		}
-		if len(mods) == 0 {
+		if !p.InLimit || len(p.Modifiers) == 0 {
 			continue
 		}
 		out = append(out, ActiveItem{
 			SourceID:  partnerSourcePrefix + p.Key(),
 			Source:    p.Source + ": " + p.Label(),
 			Equipped:  &vestedWear,
-			Modifiers: mods,
+			Modifiers: append([]Modifier(nil), p.Modifiers...),
 		})
 	}
 	return out

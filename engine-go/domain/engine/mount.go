@@ -41,7 +41,7 @@ func mountTierOf(p Partner) *PartnerTier {
 		return nil
 	}
 	for i := range kind.Tiers {
-		if kind.Tiers[i].Tier == p.Tier {
+		if kind.Tiers[i].Tier == p.tierOf(*kind) {
 			return &kind.Tiers[i]
 		}
 	}
@@ -84,6 +84,8 @@ func (r *Ruleset) settleTheMount(p *Partner, ch Character, limit int) {
 		p.MountRefusal = p.Idle
 	case p.Absent:
 		p.MountRefusal = fmt.Sprintf("o %s não está presente: chame-o com o Usar", name)
+	case p.WithAlly:
+		p.MountRefusal = fmt.Sprintf("o %s ajuda um aliado, e quem o monta é ele", name)
 	// O animal comprado não tem a escolha de espécie em Por nível: o tipo dele é o que ele serve (o cão perseguidor).
 	// Nem o parceiro da magia: o tipo dele é o que se escolheu ao conjurar.
 	case kind == nil && (p.ItemID != 0 || p.EffectID != 0):
