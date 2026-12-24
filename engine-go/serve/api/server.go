@@ -279,7 +279,7 @@ func (s *Server) boardGestures() boards.Gestures {
 // combatRoster diz quem está por trás de uma linha da fila — a ficha, o verbete ou o bloco —, e é montado AQUI só:
 // o golpe e a Mesa (a imunidade às condições) leem a natureza do mesmo leitor.
 func (s *Server) combatRoster() combat.Roster {
-	return combat.NewRoster(s.gestureTx, s.catalogs)
+	return combat.NewRoster(s.gestureTx, s.characterReads())
 }
 
 // combatStrike é o caso de uso de ATACAR.
@@ -311,7 +311,7 @@ func (s *Server) rollDie(faces int) (int, error) {
 // de nada — ela existe abaixo daqui, e quem a usa (esta casa e a cena) a importa
 // direto.
 func (s *Server) initiativeQueue() initiative.Queue {
-	return initiative.NewQueue(s.gestureTx, s.catalogs, s.sessions)
+	return initiative.NewQueue(s.gestureTx, s.characterReads(), s.sessions)
 }
 
 // characterBirths é o caso de uso do nascimento, montado com o que o servidor

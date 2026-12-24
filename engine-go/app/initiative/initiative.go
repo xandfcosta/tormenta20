@@ -55,11 +55,11 @@ type EntryRequest struct {
 // Roster monta as linhas da fila.
 type Roster struct {
 	gestureTx journal.GestureTx
-	catalogs  *engine.Catalogs
+	sheets    character.Reads
 }
 
-func NewRoster(gestureTx journal.GestureTx, catalogs *engine.Catalogs) Roster {
-	return Roster{gestureTx: gestureTx, catalogs: catalogs}
+func NewRoster(gestureTx journal.GestureTx, sheets character.Reads) Roster {
+	return Roster{gestureTx: gestureTx, sheets: sheets}
 }
 
 // Bonus é o bônus de Iniciativa da ficha, pelo motor.
@@ -67,10 +67,7 @@ func NewRoster(gestureTx journal.GestureTx, catalogs *engine.Catalogs) Roster {
 // A conta é do livro e mora pura em `domain/engine`; aqui só se carrega a ficha
 // e se computa.
 func (r Roster) Bonus(ctx context.Context, characterID int64) (int64, error) {
-	if r.catalogs == nil {
-		return 0, fmt.Errorf("o catálogo de regras não está carregado")
-	}
-	dto, err := character.NewReads(r.gestureTx, r.catalogs).RebuiltSheet(ctx, characterID)
+	dto, err := r.sheets.RebuiltSheet(ctx, characterID)
 	if err != nil {
 		return 0, fmt.Errorf("carregar a ficha do personagem %d: %w", characterID, err)
 	}

@@ -31,6 +31,9 @@ func campaignOfTheSheet(
 	ctx context.Context, q *sqlcgen.Queries, cat *engine.Catalogs, state *sheet.CharacterState,
 ) (sheet.CampaignContext, error) {
 	var campaign sheet.CampaignContext
+	if cat == nil {
+		return campaign, fmt.Errorf("o catálogo de regras não está carregado, e a ficha %d não tem como ser montada", state.ID)
+	}
 	// As regras opcionais da mesa entram na ficha AQUI, e num lugar só: tudo o que calcula — a rota da ficha, os PV/PM
 	// do nível, a ficha inteira que as cenas desenham — passa por este carregamento. A leitura que falha recusa, e não
 	// segue com todas as regras em vigor: a mesa desligou uma, e o comando decidiria e gravaria com ela ligada.

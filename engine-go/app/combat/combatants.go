@@ -24,11 +24,11 @@ import (
 // aparecer espalhado por quem usa.
 type Roster struct {
 	gestureTx journal.GestureTx
-	catalogs  *engine.Catalogs
+	sheets    character.Reads
 }
 
-func NewRoster(gestureTx journal.GestureTx, catalogs *engine.Catalogs) Roster {
-	return Roster{gestureTx: gestureTx, catalogs: catalogs}
+func NewRoster(gestureTx journal.GestureTx, sheets character.Reads) Roster {
+	return Roster{gestureTx: gestureTx, sheets: sheets}
 }
 
 // A CAMPANHA entra porque o bloco de criatura é DELA, e o id do bloco veio do
@@ -55,14 +55,11 @@ func (r Roster) Of(ctx context.Context, campaignID int64, e live.InitiativeEntry
 // fromSheet: a ficha COMPUTADA manda, com os condicionais ligados juntos —
 // a Fúria muda o ataque e a Defesa, e medir sem ela seria medir outro herói.
 func (r Roster) fromSheet(ctx context.Context, e live.InitiativeEntry) (Combatant, error) {
-	if r.catalogs == nil {
-		return Combatant{}, fmt.Errorf("o catálogo de regras não está carregado")
-	}
 	row, err := r.gestureTx.Queries(ctx).GetCharacter(ctx, *e.CharacterID)
 	if err != nil {
 		return Combatant{}, fmt.Errorf("carregar o personagem %d: %w", *e.CharacterID, err)
 	}
-	dto, err := character.NewReads(r.gestureTx, r.catalogs).RebuiltSheet(ctx, row.ID)
+	dto, err := r.sheets.RebuiltSheet(ctx, row.ID)
 	if err != nil {
 		return Combatant{}, fmt.Errorf("montar a ficha de %s: %w", e.Label, err)
 	}

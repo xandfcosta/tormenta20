@@ -12,7 +12,7 @@ import (
 // forma, e a manobra saía com o número do druida em pé.
 func TestTheWildShapeSizeReachesTheManeuverAtTheTable(t *testing.T) {
 	f, id := wildDruid(t)
-	roster := combat.NewRoster(f.s.gestureTx, f.s.catalogs)
+	roster := combat.NewRoster(f.s.gestureTx, f.s.characterReads())
 	entry := live.InitiativeEntry{ID: "druida", Label: "Druida da forma", CharacterID: &id}
 
 	standing, err := roster.Of(t.Context(), 0, entry)
