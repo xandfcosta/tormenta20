@@ -172,7 +172,9 @@ func TestTheBoardTellsItsListenersOnEveryChange(t *testing.T) {
 	warned("pôr uma peça (pelo apply)", events.BoardChanged{})
 
 	drain()
-	bs.Close(ctx, session, defaultTab)
+	if err := closesTheTab(ctx, bs, session, defaultTab); err != nil {
+		t.Fatalf("fechar o tabuleiro: %v", err)
+	}
 	warned("fechar o tabuleiro", events.BoardClosed{})
 }
 

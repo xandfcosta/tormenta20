@@ -20,6 +20,15 @@ Lugares da crônica: o ciclo que a mesa vive — montar, encerrar, voltar semana
 vem e achar tudo onde estava.
 */
 
+// closesTheTab encerra a aba sem guardar a cena, para o caso que não é sobre o acervo.
+func closesTheTab(ctx context.Context, store *boards.Store, sessionID int64, boardID string) error {
+	_, err := store.EndScene(ctx, sessionID, boardID,
+		func(context.Context, *board.BoardState) (func(context.Context) error, error) {
+			return func(context.Context) error { return nil }, nil
+		})
+	return err
+}
+
 // archivesPlace guarda a cena no acervo sem fechar a aba: decide e grava, como o `boards.EndScene` faz ao encerrar.
 func archivesPlace(ctx context.Context, s *Server, who app.Caller, campaignID int64, scene *board.BoardState) error {
 	record, err := s.campaignCommands().ArchivePlace(ctx, who, campaignID, scene)
@@ -59,7 +68,7 @@ func TestEndingArchivesTheSceneInsteadOfDestroyingIt(t *testing.T) {
 	if err := archivesPlace(ctx, s, masterOf(t, s, campaign), campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
 		t.Fatalf("arquivar: %v", err)
 	}
-	if err := s.boards.Close(ctx, session, defaultTab); err != nil {
+	if err := closesTheTab(ctx, s.boards, session, defaultTab); err != nil {
 		t.Fatalf("encerrar o tabuleiro: %v", err)
 	}
 
@@ -86,7 +95,7 @@ func TestReopeningBringsTheTokensBackWhereTheyWere(t *testing.T) {
 	if err := archivesPlace(ctx, s, masterOf(t, s, campaign), campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
 		t.Fatalf("arquivar: %v", err)
 	}
-	if err := s.boards.Close(ctx, session, defaultTab); err != nil {
+	if err := closesTheTab(ctx, s.boards, session, defaultTab); err != nil {
 		t.Fatalf("encerrar o tabuleiro: %v", err)
 	}
 	saved := s.campaignReads().Places(ctx, campaign)[0]
@@ -143,7 +152,7 @@ func TestThePendingMoveDoesNotComeBackWithThePlace(t *testing.T) {
 	if err := archivesPlace(ctx, s, masterOf(t, s, campaign), campaign, opened); err != nil {
 		t.Fatalf("arquivar: %v", err)
 	}
-	if err := s.boards.Close(ctx, session, defaultTab); err != nil {
+	if err := closesTheTab(ctx, s.boards, session, defaultTab); err != nil {
 		t.Fatalf("encerrar o tabuleiro: %v", err)
 	}
 	back, err := reopensPlace(ctx, s, campaign, session, s.campaignReads().Places(ctx, campaign)[0].ID)

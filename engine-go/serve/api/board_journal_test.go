@@ -118,7 +118,7 @@ func TestAClosedTabKeepsItsTimelineAndEndsIt(t *testing.T) {
 		t.Fatalf("pôr a peça: %v", err)
 	}
 	last := boardRead(f.s.tableHost().Boards().Get(ctx, f.sessionID, opened.ID))
-	if err := f.s.tableHost().Boards().Close(ctx, f.sessionID, opened.ID); err != nil {
+	if err := closesTheTab(ctx, f.s.tableHost().Boards(), f.sessionID, opened.ID); err != nil {
 		t.Fatalf("fechar a aba: %v", err)
 	}
 	replayed, open := replayedTab(t, f, opened.ID)

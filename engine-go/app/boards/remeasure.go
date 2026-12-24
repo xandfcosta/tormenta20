@@ -6,10 +6,9 @@ import (
 	"log/slog"
 	"slices"
 
-	"t20engine/app"
+	"t20engine/app/session"
 	"t20engine/domain/board"
 	"t20engine/infra/events"
-	"t20engine/infra/journal"
 )
 
 // RemeasureCharacter regrava o deslocamento das peças deste personagem em todo tabuleiro aberto da
@@ -26,23 +25,15 @@ func (bs *Store) RemeasureCharacter(ctx context.Context, sessionID, characterID 
 	if movement.Squares <= 0 {
 		return nil
 	}
-	measured := false
-	err := app.DecideUntilRecorded(fmt.Sprintf("o tabuleiro da sessão %d", sessionID), func() error {
+	return bs.recordDecided(ctx, sessionID, events.BoardChanged{SessionID: sessionID}, func() (session.Beside, error) {
 		stale, err := bs.decideOnEach(ctx, sessionID, "set-speeds", func(b *board.BoardState) bool {
 			return remeasures(b, characterID, movement)
 		})
-		if measured = len(stale) > 0; err != nil || !measured {
-			return err
+		if err != nil || len(stale) == 0 {
+			return nil, err
 		}
-		return bs.gestureTx.Do(ctx, "medir de novo as peças", func(ctx context.Context) error {
-			return bs.record(ctx, stale...)
-		})
+		return bs.beside(stale...), nil
 	})
-	if err != nil || !measured {
-		return err
-	}
-	journal.Publish(ctx, bs.bus, events.BoardChanged{SessionID: sessionID})
-	return nil
 }
 
 // remeasures grava o deslocamento nas peças do personagem que estão com outro, e diz se alguma estava.

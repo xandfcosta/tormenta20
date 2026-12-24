@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"t20engine/app"
+	"t20engine/app/session"
 	"t20engine/domain/board"
 	"t20engine/domain/engine"
 	"t20engine/infra/events"
@@ -140,6 +141,14 @@ func (bs *Store) Open(ctx context.Context, sessionID int64, place, terrain strin
 	return bs.opens(ctx, sessionID, board.NewBoard(bs.newID(), place, terrain))
 }
 
+// OpenPlace põe a cena de um lugar guardado numa ABA NOVA, sem tocar no que já está na mesa. É o que "Reabrir"
+// faz: as duas cenas ficam abertas, cada uma na sua aba, e não há arquivamento preventivo porque nada é
+// substituído. A cena vem do acervo da campanha (`campaign.Reads.StoredScene`), que confere que o lugar é dela.
+func (bs *Store) OpenPlace(ctx context.Context, sessionID int64, scene *board.BoardState) (*board.BoardState, error) {
+	scene.ID = bs.newID()
+	return bs.opens(ctx, sessionID, scene)
+}
+
 // opens grava a aba nova, já montada. O teto e o número dela se decidem na gravação (`OpenBoardAtTheEnd`): a abertura
 // não decide sobre aba nenhuma, e por isso não há posição a conferir.
 func (bs *Store) opens(ctx context.Context, sessionID int64, b *board.BoardState) (*board.BoardState, error) {
@@ -250,21 +259,40 @@ func (bs *Store) apply(
 	ctx context.Context, sessionID int64, boardID, gesture string, fn func(*board.BoardState) error,
 ) (*board.BoardState, error) {
 	var after *board.BoardState
-	err := app.DecideUntilRecorded(fmt.Sprintf("o tabuleiro da sessão %d", sessionID), func() error {
+	err := bs.recordDecided(ctx, sessionID, events.BoardChanged{SessionID: sessionID}, func() (session.Beside, error) {
 		decided, err := bs.decide(ctx, sessionID, boardID, gesture, fn)
-		if err != nil {
-			return err
-		}
 		after = decided.after
-		return bs.gestureTx.Do(ctx, "gravar o tabuleiro", func(ctx context.Context) error {
-			return bs.record(ctx, decided)
-		})
+		return bs.beside(decided), err
 	})
 	if err != nil {
 		return nil, err
 	}
-	journal.Publish(ctx, bs.bus, events.BoardChanged{SessionID: sessionID})
 	return after, nil
+}
+
+// recordDecided leva um gesto do tabuleiro da decisão ao aviso: `decide` decide fora da transação e devolve a gravação,
+// que ganha uma transação só para ela; se a linha do tempo andou no meio, decide de novo; e o evento sai depois do
+// commit. Gravação NULA é "não havia o que fazer": não grava, não avisa e não é erro.
+func (bs *Store) recordDecided(
+	ctx context.Context, sessionID int64, ev events.Event, decide func() (session.Beside, error),
+) error {
+	recorded := false
+	err := app.DecideUntilRecorded(fmt.Sprintf("o tabuleiro da sessão %d", sessionID), func() error {
+		record, err := decide()
+		if err != nil || record == nil {
+			return err
+		}
+		if err := bs.gestureTx.Do(ctx, "gravar o tabuleiro", record); err != nil {
+			return err
+		}
+		recorded = true
+		return nil
+	})
+	if err != nil || !recorded {
+		return err
+	}
+	journal.Publish(ctx, bs.bus, ev)
+	return nil
 }
 
 // board.AddToken põe a peça no tabuleiro, NA CASA que ela traz. A posição é sempre
@@ -280,12 +308,7 @@ func (bs *Store) UpdateToken(ctx context.Context, sessionID int64, boardID, toke
 	return bs.apply(ctx, sessionID, boardID, "update-token", func(b *board.BoardState) error { return board.UpdateToken(b, tokenID, patch) })
 }
 
-// board.ClearSquare é a BORRACHA: tira todo terreno de um quadrado.
-func (bs *Store) ClearSquare(ctx context.Context, sessionID int64, boardID string, square engine.Square) (*board.BoardState, error) {
-	return bs.ClearStroke(ctx, sessionID, boardID, []engine.Square{square})
-}
-
-// ClearStroke apaga o segmento inteiro numa gravação só.
+// ClearStroke é a BORRACHA: tira todo terreno do segmento inteiro, numa gravação só.
 //
 // UMA transação para o traço e não uma por casa, e a diferença não é desempenho:
 // `apply` sobe a versão do tabuleiro e publica para a mesa. Uma gravação por casa
@@ -307,12 +330,6 @@ func (bs *Store) ReturnToken(ctx context.Context, sessionID int64, boardID, toke
 
 func (bs *Store) UpdateMarker(ctx context.Context, sessionID int64, boardID, markerID string, patch board.MarkerPatch) (*board.BoardState, error) {
 	return bs.apply(ctx, sessionID, boardID, "update-marker", func(b *board.BoardState) error { return board.UpdateMarker(b, markerID, patch) })
-}
-
-func (bs *Store) PaintTerrain(
-	ctx context.Context, sessionID int64, boardID string, square engine.Square, species board.TerrainKind, on bool,
-) (*board.BoardState, error) {
-	return bs.PaintStroke(ctx, sessionID, boardID, []engine.Square{square}, species, on)
 }
 
 // PaintStroke pinta o segmento inteiro numa gravação só — ver `ClearStroke`.

@@ -20,7 +20,7 @@ import (
 // Eram TRÊS caminhos deixando o mesmo estado — tirar da fila, reiniciar o
 // combate, e reabrir um lugar do acervo noutra sessão. Os dois primeiros moram
 // aqui porque escrevem nos DOIS donos de dado e precisam da transação; o
-// terceiro é escrita só do tabuleiro e mora no `places.go`.
+// terceiro não deixa mais vínculo: a cena entra no acervo já sem vínculo (`campaign.Commands.ArchivePlace`).
 
 // RemoveFromQueue tira o combatente da fila E desamarra a peça dele.
 //

@@ -81,7 +81,7 @@ func TestTwoEndingsOfTheDefaultTabCloseOnlyOne(t *testing.T) {
 		func(ctx context.Context, _ *board.BoardState) (func(context.Context) error, error) {
 			if !raced {
 				raced = true
-				if err := f.s.boards.Close(ctx, f.sessionID, first.ID); err != nil {
+				if err := closesTheTab(ctx, f.s.boards, f.sessionID, first.ID); err != nil {
 					t.Fatalf("o outro encerrar: %v", err)
 				}
 			}

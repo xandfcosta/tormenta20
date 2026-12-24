@@ -3,8 +3,10 @@ package table
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -13,6 +15,7 @@ import (
 	datastar "github.com/starfederation/datastar-go/datastar"
 
 	"t20engine/app"
+	"t20engine/app/boards"
 	"t20engine/domain/board"
 	"t20engine/domain/engine"
 )
@@ -340,6 +343,12 @@ func endBoard(st Scene, c commandCtx) (*board.BoardState, error) {
 		return st.campaignCommands.ArchivePlace(ctx, app.Caller{ID: c.User}, c.CampaignID, scene)
 	}
 	left, err := st.deps.Boards().EndScene(c.R.Context(), c.SessionID, c.BoardID, archive)
+	if errors.Is(err, boards.ErrSceneNotArchived) {
+		// A causa é do banco, e o mestre não tem o que fazer com ela: ele lê o que aconteceu, e o log guarda o porquê.
+		slog.Error("a cena não foi guardada ao encerrar",
+			"campaign_id", c.CampaignID, "session_id", c.SessionID, "board_id", c.BoardID, "err", err)
+		return nil, boards.ErrSceneNotArchived
+	}
 	if err != nil {
 		return nil, err
 	}

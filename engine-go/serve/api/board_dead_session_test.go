@@ -124,7 +124,7 @@ func TestALeavingClientDoesNotHalfCloseABoard(t *testing.T) {
 	canceled, cancels := context.WithCancel(context.Background())
 	cancels() // o cliente foi embora ANTES de a gravação acontecer
 
-	if err := s.boards.Close(canceled, session, defaultTab); err == nil {
+	if err := closesTheTab(canceled, s.boards, session, defaultTab); err == nil {
 		t.Error("fechar o tabuleiro com o cliente já embora foi aceito, e o gesto não pôde ser gravado")
 	}
 

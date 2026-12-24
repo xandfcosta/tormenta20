@@ -74,7 +74,7 @@ func TestClosingBoardErasesItFromDiskToo(t *testing.T) {
 	sid := seedSession(t, s, seedCampaign(t, s, seedUser(t, s, "gm@t.com")))
 	opensBoard(t, s, sid, "Cripta", "stone")
 
-	if err := s.boards.Close(ctx, sid, defaultTab); err != nil {
+	if err := closesTheTab(ctx, s.boards, sid, defaultTab); err != nil {
 		t.Fatalf("encerrar o tabuleiro: %v", err)
 	}
 
@@ -185,7 +185,7 @@ func TestClosingATabDoesNotMakeTheNextOneTie(t *testing.T) {
 	sid := seedSession(t, s, seedCampaign(t, s, seedUser(t, s, "gm@t.com")))
 	bridge := opensBoard(t, s, sid, "Ponte", "stone")
 	tavern := opensBoard(t, s, sid, "Taverna", "tavern")
-	if err := s.boards.Close(ctx, sid, bridge.ID); err != nil {
+	if err := closesTheTab(ctx, s.boards, sid, bridge.ID); err != nil {
 		t.Fatalf("encerrar o tabuleiro: %v", err)
 	}
 
@@ -343,7 +343,7 @@ func TestClosingABoardTheDiskRefusesKeepsItOpen(t *testing.T) {
 	opensBoard(t, s, sid, "Cripta", "stone")
 
 	refusesBoardWrites(t, s.pools.Writes)
-	err := s.boards.Close(ctx, sid, defaultTab)
+	err := closesTheTab(ctx, s.boards, sid, defaultTab)
 
 	if err == nil {
 		t.Fatal("o encerramento passou sobre um DELETE que não podia acontecer")

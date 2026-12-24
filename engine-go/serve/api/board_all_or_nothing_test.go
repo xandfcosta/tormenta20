@@ -69,8 +69,9 @@ func TestASceneThatFailsToArchiveStaysOnTheTable(t *testing.T) {
 
 	rec := f.requests(t, f.gm, http.MethodPost, f.tableUrl()+"/tabuleiro/encerrar", "")
 
-	if refusal := tableRefusal(t, rec.Body.String()); !strings.Contains(refusal, "continua na mesa") {
-		t.Errorf("a cena não foi guardada e o mestre não ouviu isso: %q", refusal)
+	// A frase INTEIRA: o erro do banco vai para o log, e não para o mestre.
+	if refusal := tableRefusal(t, rec.Body.String()); refusal != boards.ErrSceneNotArchived.Error() {
+		t.Errorf("o mestre leu %q; esperava só %q", refusal, boards.ErrSceneNotArchived)
 	}
 	if b := nowBoard(t, f); len(b.Tokens) != 1 {
 		t.Errorf("a cena voltou com %d peças; esperava a do Ogro", len(b.Tokens))
@@ -139,7 +140,7 @@ func TestTheTabGetsItsPortraitAndStaysClosedAfterIt(t *testing.T) {
 	}
 	assertTabRebuildsTo(t, f, nowBoard(t, f))
 	// O fato de fechar é o de número `PortraitEvery`, e o retrato sai colado nele.
-	if err := f.s.boards.Close(t.Context(), f.sessionID, opened.ID); err != nil {
+	if err := closesTheTab(t.Context(), f.s.boards, f.sessionID, opened.ID); err != nil {
 		t.Fatalf("fechar a aba: %v", err)
 	}
 
