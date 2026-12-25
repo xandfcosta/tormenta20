@@ -59,13 +59,31 @@ func slotSuffix(slot int) string {
 	return "_" + strconv.Itoa(slot+1)
 }
 
-// spellPartnerSignals são os nomes dos sinais da escolha, numa lista só: a declaração no `<body>` e a limpeza de quem
-// abre uma folha saem dela, e um campo novo não vaza de uma magia para a outra.
+// partnerSlotSignals é o que a folha mandou de um campo: o tipo, o segundo tipo do elemental Enorme e quem ele ajuda
+// ("aliado", ou vazio para quem conjura).
+type partnerSlotSignals struct {
+	Type   string
+	Second string
+	Ally   string
+}
+
+// partnerSlotFields são os sinais de cada campo, e o lugar de cada um: a leitura, a declaração e a limpeza saem daqui.
+var partnerSlotFields = []struct {
+	signal string
+	of     func(*partnerSlotSignals) *string
+}{
+	{"spell_partner", func(s *partnerSlotSignals) *string { return &s.Type }},
+	{"spell_second", func(s *partnerSlotSignals) *string { return &s.Second }},
+	{"spell_ally", func(s *partnerSlotSignals) *string { return &s.Ally }},
+}
+
+// spellPartnerSignals são os nomes dos sinais da escolha: a declaração no `<body>` e a limpeza de quem abre uma folha
+// saem dela, e um campo novo não vaza de uma magia para a outra.
 var spellPartnerSignals = func() []string {
 	names := []string{"spell_element"}
 	for slot := range spellPartnerSlots {
-		for _, field := range []string{"spell_partner", "spell_second", "spell_ally"} {
-			names = append(names, field+slotSuffix(slot))
+		for _, field := range partnerSlotFields {
+			names = append(names, field.signal+slotSuffix(slot))
 		}
 	}
 	return names
@@ -83,12 +101,11 @@ func spellPartnersReset() string {
 
 // spellPartners são as escolhas da folha, na ordem dos campos.
 func (s Signals) spellPartners() []sheet.PartnerPick {
-	return []sheet.PartnerPick{
-		partnerPickOf(s.SpellPartner, s.SpellSecond, s.SpellAlly),
-		partnerPickOf(s.SpellPartner2, s.SpellSecond2, s.SpellAlly2),
-		partnerPickOf(s.SpellPartner3, s.SpellSecond3, s.SpellAlly3),
-		partnerPickOf(s.SpellPartner4, s.SpellSecond4, s.SpellAlly4),
+	picks := make([]sheet.PartnerPick, 0, len(s.SpellPartnerSlots))
+	for _, slot := range s.SpellPartnerSlots {
+		picks = append(picks, partnerPickOf(slot))
 	}
+	return picks
 }
 
 // raiseMark separa, no valor da opção, a chave do parceiro a melhorar do tipo que muda. Só o seletor junta os dois,
@@ -102,13 +119,13 @@ const onlyObeysOption = "so-obedece"
 
 // partnerPickOf lê a escolha de um campo da folha.
 //
-//	partnerPickOf("class.druida.companheiro-animal:guardiao|guardiao", "", "") // {Type: "guardiao", Raises: "class.druida…"}
-func partnerPickOf(option, second, ally string) sheet.PartnerPick {
-	pick := sheet.PartnerPick{Type: option, SecondType: second, WithAlly: ally != ""}
-	if key, kind, raises := strings.Cut(option, raiseMark); raises {
+//	partnerPickOf(partnerSlotSignals{Type: "class.druida.companheiro-animal:guardiao|guardiao"}) // {Type: "guardiao", Raises: "class.druida…"}
+func partnerPickOf(slot partnerSlotSignals) sheet.PartnerPick {
+	pick := sheet.PartnerPick{Type: slot.Type, SecondType: slot.Second, WithAlly: slot.Ally != ""}
+	if key, kind, raises := strings.Cut(slot.Type, raiseMark); raises {
 		pick.Raises, pick.Type = key, kind
 	}
-	if option == onlyObeysOption {
+	if slot.Type == onlyObeysOption {
 		pick.Type, pick.OnlyObeys = "", true
 	}
 	return pick
