@@ -54,7 +54,7 @@ func PrepareSkillSpends(dto CharacterDTO, computed engine.ComputedSheet) SkillSp
 	prepared.target = book.SkillSpendTarget{
 		TrainingBonus: engine.TrainingBonusForLevel(int(dto.Level)), Attributes: attributes,
 		Totals: totals, TrainedIn: trainedIn,
-		Flags: sheetFlags(dto), PowerPicks: PowerPicks(dto.PowerChoices),
+		Flags: sheetFlags(dto), PowerPicks: picksAtHand(dto),
 		Cost: AbilityCostRules(dto),
 	}
 	return prepared

@@ -74,6 +74,26 @@ func (d *Decision) returnTheLent(leaves func(engine.PartnerLoan) bool) error {
 	return d.add(PartnersReturned{LoanIDs: ids})
 }
 
+// returnTheGone traz de volta os parceiros passados que não estão mais na ficha: o animal vendido, a escolha trocada, o
+// parceiro da magia dispensado.
+func (d *Decision) returnTheGone() error {
+	if len(d.sheet.Loans) == 0 {
+		return nil
+	}
+	dto, err := d.Sheet()
+	if err != nil {
+		return err
+	}
+	_, partners, err := partnersOnSheet(dto)
+	if err != nil {
+		return err
+	}
+	return d.returnTheLent(func(l engine.PartnerLoan) bool {
+		at := slices.IndexFunc(partners, l.Of)
+		return at < 0 || partners[at].Absent
+	})
+}
+
 // partner é o parceiro desta chave na ficha da decisão, ou a recusa de quem não está nela.
 func (d *Decision) partner(is func(engine.Partner) bool) (engine.Character, engine.Partner, error) {
 	dto, err := d.Sheet()
@@ -83,15 +103,23 @@ func (d *Decision) partner(is func(engine.Partner) bool) (engine.Character, engi
 	return partnerOnSheet(dto, is)
 }
 
-func partnerOnSheet(dto CharacterDTO, is func(engine.Partner) bool) (engine.Character, engine.Partner, error) {
+func partnersOnSheet(dto CharacterDTO) (engine.Character, []engine.Partner, error) {
 	if dto.Ruleset == nil {
-		return engine.Character{}, engine.Partner{}, fmt.Errorf("a ficha %d chegou sem o mundo dela, e os parceiros vêm do motor", dto.ID)
+		return engine.Character{}, nil, fmt.Errorf("a ficha %d chegou sem o mundo dela, e os parceiros vêm do motor", dto.ID)
 	}
 	ec, err := EngineCharacterFrom(dto)
 	if err != nil {
-		return ec, engine.Partner{}, err
+		return ec, nil, err
 	}
 	partners, _ := dto.Ruleset.PartnersOf(ec)
+	return ec, partners, nil
+}
+
+func partnerOnSheet(dto CharacterDTO, is func(engine.Partner) bool) (engine.Character, engine.Partner, error) {
+	ec, partners, err := partnersOnSheet(dto)
+	if err != nil {
+		return ec, engine.Partner{}, err
+	}
 	at := slices.IndexFunc(partners, is)
 	if at < 0 {
 		return ec, engine.Partner{}, errors.New("este parceiro não está mais na ficha")
@@ -99,11 +127,29 @@ func partnerOnSheet(dto CharacterDTO, is func(engine.Partner) bool) (engine.Char
 	return ec, partners[at], nil
 }
 
+// picksAtHand são as escolhas dos poderes sem a do parceiro que está com outro personagem: o gesto que a escolha dá é do
+// parceiro (a coruja e o corvo do familiar, p38), e foi com ele.
+func picksAtHand(dto CharacterDTO) map[string][]string {
+	picks := PowerPicks(dto.PowerChoices)
+	for powerID, chosen := range picks {
+		picks[powerID] = without(chosen, func(pick string) bool {
+			return slices.ContainsFunc(dto.LentPartners, func(l engine.PartnerLoan) bool { return l.Partner == powerID+":"+pick })
+		})
+	}
+	return picks
+}
+
 // PassingCostsMovement diz se passar o parceiro desta chave gasta a ação de movimento da vez (p260). O que a magia manda
 // ajudar outra criatura (p179) não a cobra: ali a mesma ação move os objetos todos, e quem a conta é a mesa.
 func PassingCostsMovement(dto CharacterDTO, key string) (bool, error) {
 	_, partner, err := partnerOnSheet(dto, func(p engine.Partner) bool { return p.Key() == key })
 	return !partner.Commanded, err
+}
+
+// PassingNeedsSeat diz se o parceiro desta chave pode ser passado e ocuparia uma vaga na outra ficha.
+func PassingNeedsSeat(dto CharacterDTO, key string) bool {
+	_, partner, err := partnerOnSheet(dto, func(p engine.Partner) bool { return p.Key() == key })
+	return err == nil && partner.LoanRefusal == "" && partner.TakesSeat()
 }
 
 // LendPartner passa o parceiro desta chave (`engine.Partner.Key`) a outro personagem da campanha, até o fim da cena

@@ -38,7 +38,7 @@ func (d *Decision) DismissPartner(effectID, position int64) error {
 	if len(effect.Partners) == 1 {
 		return d.EndEffects(effectID)
 	}
-	if err := d.leavesTheSheet(effectID, position); err != nil {
+	if err := d.dismountFrom(effectID, position); err != nil {
 		return err
 	}
 	return d.add(PartnerDismissed{EffectID: effectID, Position: position})
@@ -78,7 +78,8 @@ func (d *Decision) SetPartnerHelp(effectID, position int64, withAlly bool) error
 	if !known || spell.Partner == nil || !spell.Partner.Commanded {
 		return fmt.Errorf("%s não deixa mandar o parceiro ajudar outro", cmp.Or(spell.Name, effect.CatalogID))
 	}
-	if err := d.returnTheLentFrom(effectID, position); err != nil {
+	lentFromHere := func(l engine.PartnerLoan) bool { return l.EffectID == effectID && l.Position == position }
+	if err := d.returnTheLent(lentFromHere); err != nil {
 		return err
 	}
 	if partner.WithAlly == withAlly {
@@ -104,8 +105,8 @@ func (d *Decision) effectPartner(effectID, position int64) (ActiveEffect, engine
 	return ActiveEffect{}, engine.EffectPartner{}, errors.New("este parceiro não está mais na ficha")
 }
 
-// partsWithTheReplaced desmonta e traz de volta os parceiros que a conjuração nova trocou.
-func (d *Decision) partsWithTheReplaced(applied EffectApplied) error {
+// dismountTheReplaced desmonta quem estava num parceiro que a conjuração nova trocou.
+func (d *Decision) dismountTheReplaced(applied EffectApplied) error {
 	at := slices.IndexFunc(d.sheet.Effects, func(e ActiveEffect) bool { return e.ID == applied.Effect.ID })
 	if at < 0 || applied.Partners == nil {
 		return nil
@@ -114,24 +115,11 @@ func (d *Decision) partsWithTheReplaced(applied EffectApplied) error {
 		if slices.ContainsFunc(applied.Partners, func(p engine.EffectPartner) bool { return p.Position == old.Position }) {
 			continue
 		}
-		if err := d.leavesTheSheet(applied.Effect.ID, old.Position); err != nil {
+		if err := d.dismountFrom(applied.Effect.ID, old.Position); err != nil {
 			return err
 		}
 	}
 	return nil
-}
-
-// leavesTheSheet é o que acontece com o parceiro daquele lugar antes de ele ir embora: quem o montava desce, e quem o
-// recebeu o devolve.
-func (d *Decision) leavesTheSheet(effectID, position int64) error {
-	if err := d.dismountFrom(effectID, position); err != nil {
-		return err
-	}
-	return d.returnTheLentFrom(effectID, position)
-}
-
-func (d *Decision) returnTheLentFrom(effectID, position int64) error {
-	return d.returnTheLent(func(l engine.PartnerLoan) bool { return l.EffectID == effectID && l.Position == position })
 }
 
 // dismountFrom desmonta quem está no parceiro daquele lugar da linha, e não faz nada nos outros.

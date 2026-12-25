@@ -41,7 +41,7 @@ func AttackRerollOffersFor(dto CharacterDTO, melee bool, weaponID string) []book
 		skill = "Luta"
 	}
 	return rerollOffersOf(dto, book.SkillSpendTarget{
-		Skill: skill, Flags: sheetFlags(dto), PowerPicks: PowerPicks(dto.PowerChoices), WeaponID: weaponID,
+		Skill: skill, Flags: sheetFlags(dto), PowerPicks: picksAtHand(dto), WeaponID: weaponID,
 	})
 }
 

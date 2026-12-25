@@ -673,7 +673,7 @@ ficou de fora, que a linha do parceiro lê dela (`PartnersWithOutdone`). O que u
 a habilidade.
 
 **A SUSTENTADA que traz parceiro troca, e não acrescenta** (p227): conjurar de novo substitui a lista, e a posição segue
-contando, para quem montava o antigo não acordar montado no novo (`Decision.partsWithTheReplaced`).
+contando, para quem montava o antigo não acordar montado no novo (`Decision.dismountTheReplaced`).
 
 **O parceiro pode ter VARIEDADES** (`SpellPartner.Varieties`), cada uma com os tipos dela e, quando o livro o dá, o patamar.
 Quem conjura escolhe a dele quando o verbete a pergunta (`VarietyLabel`); sem a pergunta, quem a diz é o aprimoramento.
@@ -695,8 +695,9 @@ quem estava montado nele desce.
 ([ADR 0019](../../adr/0019-o-parceiro-passado-mora-na-ficha-de-quem-passou.md)). O `Partner.AsLent` guarda o parceiro como
 ele estava, cada tipo no patamar dele, para a conta do aliado não precisar da ficha do dono. O `borrowedPartners` o põe no
 fim da lista, e por isso ele disputa a última vaga; o atributo-chave é o de quem ele ajuda agora. O que impede passar é o
-`Partner.LoanRefusal`, que a folha escreve e o gesto devolve. O parceiro que sai da ficha do dono volta antes
-(`Decision.leavesTheSheet`, `endingFacts`), e quem grava avisa cada aliado pela diferença (`tellTheAllies`).
+`Partner.LoanRefusal`, que a folha escreve e o gesto devolve. O parceiro que sai da ficha do dono, por
+qualquer caminho, volta na mesma gravação (`Decision.returnTheGone`), e o que a escolha dele dava ao dono sai junto
+(`picksAtHand`). Quem grava avisa cada aliado pela diferença (`tellTheAllies`).
 
 **A magia pode MELHORAR um parceiro que a ficha já tem** (Despertar Consciência, p190): a linha guarda a chave dele
 (`EffectPartner.Raises`), e o `raiseThePartners` a aplica antes das vagas. Um tipo passa a ter patamar próprio
