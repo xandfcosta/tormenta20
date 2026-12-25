@@ -26,6 +26,9 @@ func (o passOption) label() string {
 	return o.Name
 }
 
+// passListPrefix abre o `$sheet_dialog` da lista de quem pode receber um parceiro, com a chave dele depois.
+const passListPrefix = "pass-partner:"
+
 // offerPassing põe na linha a quem o parceiro pode ir, ou o chamar de volta do que já foi.
 func offerPassing(line *partnerLine, p engine.Partner, companions []sheet.Companion) {
 	if p.HelpsName != "" && !p.Commanded {
@@ -42,6 +45,7 @@ func offerPassing(line *partnerLine, p engine.Partner, companions []sheet.Compan
 	} else if line.CannotPass = p.LoanRefusal; line.CannotPass != "" {
 		return
 	}
+	line.PassList = passListPrefix + p.Key()
 	for _, ally := range companions {
 		line.PassTo = append(line.PassTo, passOption{
 			Name: ally.Name, Route: strconv.FormatInt(ally.ID, 10) + "/" + p.Key(),

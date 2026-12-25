@@ -131,20 +131,13 @@ func partnerLoanFrom(row sqlcgen.CharacterPartnerLoan) engine.PartnerLoan {
 	}
 }
 
-// CompanionsWithSeats são os companheiros da ficha com as vagas livres de cada um, para a tela avisar que o parceiro
-// chegaria sem somar (p260). Sem parceiro que se possa passar e que ocupe vaga, a ficha deles não é montada.
+// CompanionsWithSeats são os companheiros da ficha com as vagas livres de cada um, para a lista de quem pode receber o
+// parceiro da chave avisar que ele chegaria sem somar (p260). O parceiro que não se pode passar, ou que não ocupa vaga, não
+// monta a ficha de ninguém.
 //
-//	dto.Companions, err = reads.CompanionsWithSeats(ctx, dto)
-func (r Reads) CompanionsWithSeats(ctx context.Context, dto sheet.CharacterDTO) ([]sheet.Companion, error) {
-	if len(dto.Companions) == 0 || dto.Ruleset == nil {
-		return dto.Companions, nil
-	}
-	ec, err := sheet.EngineCharacterFrom(dto)
-	if err != nil {
-		return nil, err
-	}
-	partners, _ := dto.Ruleset.PartnersOf(ec)
-	if !slices.ContainsFunc(partners, func(p engine.Partner) bool { return p.LoanRefusal == "" && p.TakesSeat() }) {
+//	dto.Companions, err = reads.CompanionsWithSeats(ctx, dto, "class.druida.companheiro-animal:guardiao")
+func (r Reads) CompanionsWithSeats(ctx context.Context, dto sheet.CharacterDTO, key string) ([]sheet.Companion, error) {
+	if len(dto.Companions) == 0 || !sheet.PassingNeedsSeat(dto, key) {
 		return dto.Companions, nil
 	}
 	companions := slices.Clone(dto.Companions)

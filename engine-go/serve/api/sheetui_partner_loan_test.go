@@ -61,7 +61,7 @@ func TestThePassedPartnerHelpsTheAllyUntilCalledBackDismissedOrTheSceneEnds(t *t
 	withDruid := map[int64]int{druid: totalDefenseOf(t, f, druid), warrior: totalDefenseOf(t, f, warrior)}
 	withWarrior := map[int64]int{druid: withDruid[druid] - 3, warrior: withDruid[warrior] + 3}
 
-	if screen := powerScreen(t, f, druid); !strings.Contains(screen, "Passar a outro personagem") || !strings.Contains(screen, "Guerreiro ajudado") {
+	if screen := passingScreen(t, f, druid, guardianCompanion); !strings.Contains(screen, "Passar a outro personagem") || !strings.Contains(screen, "Guerreiro ajudado") {
 		t.Error("a folha do Companheiro Animal não oferece passá-lo ao guerreiro da campanha")
 	}
 	mustPassTo(t, f, druid, warrior, guardianCompanion)
@@ -146,7 +146,7 @@ func TestTheBorrowedPartnerTakesTheLastSeat(t *testing.T) {
 	seedPowerChoices(t, f.s, crowded, `["class.druida.companheiro-animal"]`, `{"class.druida.companheiro-animal":["ajudante"]}`)
 	seedMember(t, f.s, f.campaignID, crowded)
 	before := totalDefenseOf(t, f, crowded)
-	if screen := powerScreen(t, f, druid); !strings.Contains(screen, "Druida lotado · limite cheio, não somaria") {
+	if screen := passingScreen(t, f, druid, guardianCompanion); !strings.Contains(screen, "Druida lotado · limite cheio, não somaria") {
 		t.Error("quem passa não é avisado de que o limite do outro está cheio")
 	}
 	mustPassTo(t, f, druid, crowded, guardianCompanion)
@@ -284,4 +284,47 @@ func TestThePassedMountIsRiddenByTheAllyUntilItGoesBack(t *testing.T) {
 	if strings.Contains(effectScreen(t, f, f.charID), "Montado:") {
 		t.Error("o cavalo voltou para o dono, e o aliado continua montado nele")
 	}
+}
+
+// O parceiro que sai da ficha do dono por qualquer caminho volta na mesma gravação: o cavalo tirado da Mochila não
+// continua com o aliado.
+func TestThePassedAnimalComesBackWhenItLeavesTheBag(t *testing.T) {
+	f, _, warrior := lenderAndAlly(t)
+	horse := itemSemeia(t, f, warrior, "cavalo", "Cavalo", "")
+	seedPericia(t, f.s, warrior, "Adestramento", "charisma", true)
+	mustPassTo(t, f, warrior, f.charID, fmt.Sprintf("item:%d:1:cavalo", horse))
+	borrowedLoanOf(t, f, f.charID)
+	watches, stop := f.s.bus.Subscribe(events.OfCharacter(f.charID))
+	defer stop()
+	if refusal := sheetPost(t, f, warrior, fmt.Sprintf("/itens/%d/remover", horse), ""); refusal != "" {
+		t.Fatalf("tirar o cavalo da Mochila foi recusado: %q", refusal)
+	}
+	if dto, _ := loadedSheet(t, f, f.charID); len(dto.BorrowedPartners) != 0 {
+		t.Errorf("o cavalo saiu da Mochila do dono, e o aliado continua com %+v", dto.BorrowedPartners)
+	}
+	if got := published(watches); !slices.Contains(got, events.Event(events.CharacterChanged{CharacterID: f.charID})) {
+		t.Errorf("quem olha a ficha do aliado não ouviu o cavalo ir embora: %v", got)
+	}
+}
+
+// Quem pode receber, e o aviso do limite, só se desenham com a lista aberta: contar as vagas monta a ficha de cada
+// companheiro.
+func TestWhoCanReceiveIsDrawnOnlyWithTheListOpen(t *testing.T) {
+	f, druid, _ := lenderAndAlly(t)
+	closed := sheetTabWith(t, f, druid, "abilities", `{}`)
+	if !strings.Contains(closed, "Passar a outro personagem") {
+		t.Error("a folha fechada não oferece passar o parceiro")
+	}
+	if strings.Contains(closed, "/parceiros/passa/") {
+		t.Error("a lista de quem pode receber se desenha fechada")
+	}
+	if open := passingScreen(t, f, druid, guardianCompanion); !strings.Contains(open, "/parceiros/passa/") {
+		t.Error("com a lista aberta, ela não traz quem pode receber")
+	}
+}
+
+// passingScreen é a aba Poderes com a lista de quem pode receber o parceiro aberta.
+func passingScreen(t *testing.T, f sceneFixture, id int64, key string) string {
+	t.Helper()
+	return sheetTabWith(t, f, id, "abilities", `{"sheet_dialog":"pass-partner:`+key+`"}`)
 }

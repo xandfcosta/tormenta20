@@ -49,6 +49,9 @@ type partnerLine struct {
 	PassTitle  string
 	PassHelp   string
 	CallBack   string
+	// PassList é o `$sheet_dialog` da lista de quem pode receber, que só se desenha aberta: contar as vagas monta a ficha de
+	// cada companheiro.
+	PassList string
 	// position é o lugar do parceiro na linha da magia, que o Dispensar nomeia.
 	position int64
 }

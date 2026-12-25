@@ -371,22 +371,26 @@ templ partnerList(v View, partners []partnerLine) {
 
 // passPartner é a quem passar o parceiro (p260), atrás de um toque: quase sempre ele fica com o dono.
 templ passPartner(v View, partner partnerLine) {
-	<details class="ds-more-options" data-preserve-attr="open">
-		<summary aria-label={ partner.PassTitle + ": " + partner.Name }>
-			<span>{ partner.PassTitle }</span>
-			@ui.Icon("ChevronDown", "ds-icon")
-		</summary>
-		if partner.CannotPass != "" {
-			<p class="ds-help">{ partner.CannotPass }</p>
-		} else {
+	if partner.CannotPass != "" {
+		<p class="ds-help">{ "Não pode ser passado: " + partner.CannotPass }</p>
+	} else {
+		<details class="ds-more-options" open?={ v.OpenDialog == partner.PassList }>
+			<summary aria-label={ partner.PassTitle + ": " + partner.Name } data-on:click={ togglesLazyList(v, partner.PassList) }>
+				<span>{ partner.PassTitle }</span>
+				@ui.Icon("ChevronDown", "ds-icon")
+			</summary>
 			<p class="ds-help">{ partner.PassHelp }</p>
-			<div class="ds-options" role="group" aria-label={ partner.PassTitle }>
-				for _, ally := range partner.PassTo {
-					@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "aria-label": "Passar " + partner.Name + " a " + ally.Name, "data-on:click": sheetPost(v, "/parceiros/passa/"+ally.Route)}) {
-						{ ally.label() }
+			if v.OpenDialog == partner.PassList {
+				<div class="ds-options" role="group" aria-label={ partner.PassTitle }>
+					for _, ally := range partner.PassTo {
+						@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "aria-label": "Passar " + partner.Name + " a " + ally.Name, "data-on:click": sheetPost(v, "/parceiros/passa/"+ally.Route)}) {
+							{ ally.label() }
+						}
 					}
-				}
-			</div>
-		}
-	</details>
+				</div>
+			} else {
+				<p class="ds-help">Carregando…</p>
+			}
+		</details>
+	}
 }
