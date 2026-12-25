@@ -181,6 +181,7 @@ var classPowersPart07 = []ClassPower{
 				{Level: 7, Tier: "veterano"},
 				{Level: 15, Tier: "mestre"},
 			},
+			Animal: true,
 		},
 	},
 	{

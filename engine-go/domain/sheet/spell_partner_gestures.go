@@ -38,13 +38,13 @@ func (d *Decision) DismissPartner(effectID, position int64) error {
 	if len(effect.Partners) == 1 {
 		return d.EndEffects(effectID)
 	}
-	if err := d.dismountFrom(effectID, position); err != nil {
+	if err := d.leavesTheSheet(effectID, position); err != nil {
 		return err
 	}
 	return d.add(PartnerDismissed{EffectID: effectID, Position: position})
 }
 
-// PartnerHelpSet é quem o parceiro da magia ajuda agora: um aliado, ou quem o conjurou.
+// PartnerHelpSet é quem o parceiro da magia ajuda agora: uma criatura sem ficha na mesa, ou quem o conjurou.
 type PartnerHelpSet struct {
 	EffectID int64 `json:"effectId"`
 	Position int64 `json:"position"`
@@ -65,8 +65,8 @@ func (f PartnerHelpSet) applyTo(s *CharacterState) error {
 	})
 }
 
-// SetPartnerHelp manda o parceiro da magia ajudar um aliado, ou voltar a ajudar quem o conjurou, na magia que deixa
-// comandá-lo (p179). Quem estava montado nele desce. Pedir o que já vale não faz nada.
+// SetPartnerHelp manda o parceiro da magia ajudar uma criatura sem ficha na mesa, ou voltar a ajudar quem o conjurou, na
+// magia que deixa comandá-lo (p179). O passado a um personagem volta antes. Quem estava montado nele desce. Pedir o que já vale não faz nada.
 //
 //	err := d.SetPartnerHelp(41, 2, true)
 func (d *Decision) SetPartnerHelp(effectID, position int64, withAlly bool) error {
@@ -77,6 +77,9 @@ func (d *Decision) SetPartnerHelp(effectID, position int64, withAlly bool) error
 	spell, known := book.SpellByID(effect.CatalogID)
 	if !known || spell.Partner == nil || !spell.Partner.Commanded {
 		return fmt.Errorf("%s não deixa mandar o parceiro ajudar outro", cmp.Or(spell.Name, effect.CatalogID))
+	}
+	if err := d.returnTheLentFrom(effectID, position); err != nil {
+		return err
 	}
 	if partner.WithAlly == withAlly {
 		return nil
@@ -101,8 +104,8 @@ func (d *Decision) effectPartner(effectID, position int64) (ActiveEffect, engine
 	return ActiveEffect{}, engine.EffectPartner{}, errors.New("este parceiro não está mais na ficha")
 }
 
-// dismountTheReplaced desmonta quem estava num parceiro que a conjuração nova trocou.
-func (d *Decision) dismountTheReplaced(applied EffectApplied) error {
+// partsWithTheReplaced desmonta e traz de volta os parceiros que a conjuração nova trocou.
+func (d *Decision) partsWithTheReplaced(applied EffectApplied) error {
 	at := slices.IndexFunc(d.sheet.Effects, func(e ActiveEffect) bool { return e.ID == applied.Effect.ID })
 	if at < 0 || applied.Partners == nil {
 		return nil
@@ -111,11 +114,24 @@ func (d *Decision) dismountTheReplaced(applied EffectApplied) error {
 		if slices.ContainsFunc(applied.Partners, func(p engine.EffectPartner) bool { return p.Position == old.Position }) {
 			continue
 		}
-		if err := d.dismountFrom(applied.Effect.ID, old.Position); err != nil {
+		if err := d.leavesTheSheet(applied.Effect.ID, old.Position); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// leavesTheSheet é o que acontece com o parceiro daquele lugar antes de ele ir embora: quem o montava desce, e quem o
+// recebeu o devolve.
+func (d *Decision) leavesTheSheet(effectID, position int64) error {
+	if err := d.dismountFrom(effectID, position); err != nil {
+		return err
+	}
+	return d.returnTheLentFrom(effectID, position)
+}
+
+func (d *Decision) returnTheLentFrom(effectID, position int64) error {
+	return d.returnTheLent(func(l engine.PartnerLoan) bool { return l.EffectID == effectID && l.Position == position })
 }
 
 // dismountFrom desmonta quem está no parceiro daquele lugar da linha, e não faz nada nos outros.

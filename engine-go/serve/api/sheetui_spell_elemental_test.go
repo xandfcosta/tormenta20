@@ -96,7 +96,7 @@ func TestTheAugmentsOfTheElemental(t *testing.T) {
 		t.Errorf("com o guardião no aliado, a Defesa ficou %d; want %d", got, defense-4)
 	}
 	if screen := sheetTabOpen(t, f, id, "conditionals"); !strings.Contains(screen, "Elemental da água: destruidor guardião mestre") ||
-		!strings.Contains(screen, "ajuda um aliado") {
+		!strings.Contains(screen, "ajuda outra criatura") {
 		t.Error("a aba Efeitos não diz que o elemental da água ajuda um aliado")
 	}
 }

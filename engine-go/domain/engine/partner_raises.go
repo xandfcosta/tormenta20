@@ -29,7 +29,7 @@ func (r *Ruleset) PartnerRaises(ch Character, spellID string, types []string) []
 	partners, _ := r.PartnersOf(ch)
 	var out []PartnerRaise
 	for _, p := range partners {
-		if p.Tier == "" || p.Absent || p.Idle != "" || p.WithAlly || p.RaisedBy != "" || p.SpellID == spellID {
+		if p.Tier == "" || p.Absent || p.Idle != "" || p.WithAlly || p.LoanID != 0 || p.RaisedBy != "" || p.SpellID == spellID {
 			continue
 		}
 		raise := PartnerRaise{Key: p.Key(), Partner: p.Source + ", " + p.Label(), Tier: tierAbove(p.Tier)}

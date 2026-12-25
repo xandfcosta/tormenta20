@@ -3,6 +3,7 @@ package character
 import (
 	"context"
 	"fmt"
+	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 	"t20engine/infra/db"
 	"t20engine/infra/db/sqlcgen"
@@ -109,6 +110,9 @@ func wholeSheetOf(ctx context.Context, characterID int64, what string) ([]db.Row
 type OpenedSheet struct {
 	*sheet.Decision
 	decidedOn *RebuiltSheet
+	// loansBefore são os parceiros passados a outros quando a decisão abriu: gravar os fatos leva o `decidedOn` para depois
+	// deles, e a comparação não veria o parceiro que voltou.
+	loansBefore []engine.PartnerLoan
 }
 
 // mintedIn é a tabela em que mora cada espécie de linha nova (`sheet.MintedKind`): é a sequência dela que dá o id.
@@ -120,6 +124,7 @@ var mintedIn = map[sheet.MintedKind]string{
 	sheet.MintedItem:         "character_items",
 	sheet.MintedDose:         "character_item_doses",
 	sheet.MintedGrantedPower: "character_granted_powers",
+	sheet.MintedPartnerLoan:  "character_partner_loans",
 }
 
 // RecordDecision grava os fatos da decisão, numa transação aberta pelo comando; fora de uma ela recusa, porque o

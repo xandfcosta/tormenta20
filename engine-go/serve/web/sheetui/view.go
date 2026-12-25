@@ -225,6 +225,9 @@ func (s Scene) LoadFrom(
 	} else if dto, err = s.deps.LoadCharacter(ctx, row); err != nil {
 		return View{}, 500, err
 	}
+	if dto.Companions, err = s.reads.CompanionsWithSeats(ctx, dto); err != nil {
+		return View{}, 500, err
+	}
 	table, err := s.tableOf(ctx, row)
 	if err != nil {
 		return View{}, 500, err

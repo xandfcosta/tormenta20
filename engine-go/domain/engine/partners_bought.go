@@ -82,9 +82,7 @@ func (r *Ruleset) animalServes(ch Character, kind PartnerType, trainedIn string)
 		_, fits := r.mountSizeFor(ch, kind)
 		return fits
 	}
-	return trainedIn == "" || slices.ContainsFunc(ch.Expertises, func(e CharacterExpertise) bool {
-		return e.Name == trainedIn && e.Trained
-	})
+	return trainedIn == "" || isTrainedIn(ch, trainedIn)
 }
 
 // animalCondition é o que o tipo pede, escrito para a frase do animal parado: "é treinado em Adestramento, como

@@ -218,6 +218,19 @@ type CharacterOversizedWeapon struct {
 	Itemid int64 `json:"itemid"`
 }
 
+type CharacterPartnerLoan struct {
+	ID          int64         `json:"id"`
+	Characterid int64         `json:"characterid"`
+	Partner     string        `json:"partner"`
+	Effectid    sql.NullInt64 `json:"effectid"`
+	Position    int64         `json:"position"`
+	Allyid      int64         `json:"allyid"`
+	Allyname    string        `json:"allyname"`
+	Lendername  string        `json:"lendername"`
+	Scope       string        `json:"scope"`
+	Lent        string        `json:"lent"`
+}
+
 type CharacterPowerUse struct {
 	Characterid int64  `json:"characterid"`
 	Powerid     string `json:"powerid"`

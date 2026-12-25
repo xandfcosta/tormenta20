@@ -98,7 +98,7 @@ func (d *Decision) ApplySpellEffect(spellID string, w SpellEffectWrite) (int64, 
 	if applied.Effect.ID == 0 {
 		applied.Effect.ID, applied.Effect.CreatedAt = d.newID(), d.at
 	}
-	if err := d.dismountTheReplaced(applied); err != nil {
+	if err := d.partsWithTheReplaced(applied); err != nil {
 		return 0, err
 	}
 	return applied.Effect.ID, d.add(applied)

@@ -33,6 +33,7 @@
 #             há um `@post`, pelo motivo da `manobra`
 aberto
 aliado
+aliado
 arma
 arquivo
 ascendencia
@@ -52,6 +53,7 @@ decisao
 deus
 die
 efeito
+emprestimo
 entryId
 escola
 escolha

@@ -9,7 +9,8 @@ import (
 
 // OS PARCEIROS (p260-262): o NPC que se aventura com o grupo, não tem turno e dá ao personagem que ajuda o bônus do seu
 // TIPO no seu PATAMAR. Ele vem de um poder (`powerPartners`), da mochila (`boughtAnimals`) ou de uma magia em vigor
-// (`spellPartners`), e aqui mora o que vale para os três: a vaga, o benefício e a coleta. Ele ajuda sempre o dono.
+// (`spellPartners`), ou outro personagem o emprestou (`borrowedPartners`), e aqui mora o que vale para todos: a vaga, o
+// benefício e a coleta.
 
 // PartnerType é um tipo de parceiro, com o que ele dá em cada patamar — o `transcript.PartnerType`.
 type PartnerType struct {
@@ -101,9 +102,17 @@ type Partner struct {
 	EffectPosition int64
 	MaxPmPenalty   int64
 	// Nature é o que o parceiro da magia é ("elemental do fogo"), vazia no que o livro só chama pelo tipo. WithAlly é o
-	// que ajuda um aliado: ele não ocupa vaga e não soma aqui.
+	// que ajuda outro: ele não ocupa vaga e não soma aqui.
 	Nature   string
 	WithAlly bool
+	// HelpsName é o personagem que o parceiro emprestado ajuda, vazio no que ajuda o dono ou uma criatura sem ficha na mesa.
+	// LoanRefusal é por que ele não pode ser passado agora, e Animal, que passá-lo pede Adestramento (p260).
+	HelpsName   string
+	LoanRefusal string
+	Animal      bool
+	// LoanID é o empréstimo que o trouxe, e LenderName quem o passou: zero e vazio nos parceiros do próprio personagem.
+	LoanID     int64
+	LenderName string
 	// Stats são os números da criatura que a mesa usa e a ficha só escreve, e Commanded diz que o personagem pode mandar o
 	// parceiro ajudar outra criatura (os objetos animados, p179).
 	Stats     string
@@ -185,21 +194,26 @@ func PartnerLimit(level int) int {
 }
 
 // PartnersOf são os parceiros do personagem, e o limite dele: os dos poderes, na ordem dos poderes e das escolhas,
-// os animais comprados, na ordem da mochila, e os que as magias trouxeram, na ordem em que chegaram. Quem cabe no
-// limite é o `seatPartners` que diz.
+// os animais comprados, na ordem da mochila, os que as magias trouxeram e os que outros passaram, na ordem em que chegaram.
+// Quem cabe no limite é o `seatPartners` que diz.
 //
 //	partners, limit := world.PartnersOf(druid) // [{Source: "Companheiro Animal", Types: [Guardião], Tier: "veterano", InLimit: true}], 2
 func (r *Ruleset) PartnersOf(ch Character) (partners []Partner, limit int) {
 	limit = PartnerLimit(ch.Level)
 	partners = slices.Concat(r.powerPartners(ch), r.boughtAnimals(ch), r.spellPartners(ch))
 	r.raiseThePartners(partners, ch.ActiveEffects)
+	lendThePartners(partners, ch.LentPartners)
+	partners = append(partners, borrowedPartners(ch)...)
 	seatPartners(partners, limit)
 	// O veredito da montaria pede a vaga (a que passou do limite não se monta), e o benefício pede a montaria.
 	for i := range partners {
 		p := &partners[i]
 		r.settleTheMount(p, ch, limit)
 		p.Modifiers, p.WhenMounted, p.Unmodeled = partnerBenefit(*p)
-		p.Modifiers = withKeyAttribute(p.Modifiers, spellcastingAttributeFor(ch, p.class))
+		p.Modifiers = withKeyAttribute(p.Modifiers, keyAttributeOf(ch, *p))
+		// A espécie de montaria que um poder dá é animal (p262); a da magia, só quando o verbete dela o diz.
+		p.Animal = p.Animal || p.ItemID != 0 || p.SpellID == "" && mountTypeOf(*p) != nil
+		p.LoanRefusal = loanRefusal(ch, *p)
 	}
 	return partners, limit
 }
@@ -207,7 +221,8 @@ func (r *Ruleset) PartnersOf(ch Character) (partners []Partner, limit int) {
 // seatPartners dá as vagas do limite (p260), na ordem da lista: os parceiros dos poderes, na ordem em que a ficha
 // os pegou, depois os animais comprados, na ordem da mochila, e por fim os das magias: o que passa do limite é o
 // temporário que um efeito fornece (p260). O parceiro especial não ocupa vaga e sempre soma
-// (p38, p54, p85); o animal que não serve ao personagem não ocupa vaga e não soma; os outros cabem até o limite, e
+// (p38, p54, p85); o que outro personagem passou vem no fim de todos (decisão do dono); o animal
+// que não serve ao personagem não ocupa vaga e não soma; os outros cabem até o limite, e
 // quem chegou depois fica de fora (decisão do dono). O que o livro põe fora do limite sem ser especial (o Antigo
 // Mestre, p94) também soma sem vaga, e o parceiro chamado que está ausente e o que ajuda um aliado não ocupam vaga nem
 // somam.

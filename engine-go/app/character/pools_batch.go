@@ -3,6 +3,8 @@ package character
 import (
 	"context"
 	"fmt"
+	"maps"
+	"slices"
 
 	"t20engine/domain/sheet"
 )
@@ -47,9 +49,14 @@ func (r Reads) Pools(ctx context.Context, ids []int64) (map[int64]sheet.Pools, e
 	if err != nil {
 		return nil, err
 	}
+	// O parceiro que outro passou pode mexer no máximo (o que soma PV), como o da própria ficha.
+	borrowed, err := partnersBorrowedBy(ctx, q, slices.Collect(maps.Keys(sheets)))
+	if err != nil {
+		return nil, err
+	}
 	pools := make(map[int64]sheet.Pools, len(sheets))
 	for id, state := range sheets {
-		dto, err := sheet.Assemble(state, sheet.CampaignContext{Ruleset: worlds[id]})
+		dto, err := sheet.Assemble(state, sheet.CampaignContext{Ruleset: worlds[id], Borrowed: borrowed[id]})
 		if err != nil {
 			return nil, fmt.Errorf("montar os poços da ficha %d: %w", id, err)
 		}

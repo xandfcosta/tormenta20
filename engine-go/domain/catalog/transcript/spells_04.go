@@ -221,7 +221,8 @@ var spellsPart04 = []Spell{
 				"gorlogg",
 				"trobo",
 			},
-			Tier: "veterano",
+			Tier:   "veterano",
+			Animal: true,
 		},
 	},
 	{

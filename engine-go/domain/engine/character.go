@@ -26,14 +26,17 @@ type Character struct {
 	WildShape *WildShape `json:"wildShape,omitempty"`
 	// Mount é a montaria em que o personagem está, pela chave do parceiro (`Partner.Key`), ou vazio a pé
 	// (p261).
-	Mount        string `json:"mount,omitempty"`
-	Level        int    `json:"level"`
-	Strength     int    `json:"strength"`
-	Dexterity    int    `json:"dexterity"`
-	Constitution int    `json:"constitution"`
-	Intelligence int    `json:"intelligence"`
-	Wisdom       int    `json:"wisdom"`
-	Charisma     int    `json:"charisma"`
+	Mount string `json:"mount,omitempty"`
+	// LentPartners são os parceiros que este personagem passou a outros, e BorrowedPartners os que outros lhe passaram.
+	LentPartners     []PartnerLoan `json:"lentPartners,omitempty"`
+	BorrowedPartners []PartnerLoan `json:"borrowedPartners,omitempty"`
+	Level            int           `json:"level"`
+	Strength         int           `json:"strength"`
+	Dexterity        int           `json:"dexterity"`
+	Constitution     int           `json:"constitution"`
+	Intelligence     int           `json:"intelligence"`
+	Wisdom           int           `json:"wisdom"`
+	Charisma         int           `json:"charisma"`
 
 	// Tibar é o dinheiro do personagem, e ele é CARGA: cada mil moedas ocupam um
 	// espaço (p141). Por isso vive no motor e não só na tela.

@@ -18,6 +18,8 @@ import (
 type partnersCalled struct {
 	Partners []engine.EffectPartner
 	Scope    string
+	// Allies é que personagem da campanha o parceiro de cada variedade ajuda, só dos que ajudam um.
+	Allies map[string]int64
 }
 
 // PartnerPick é o que quem conjura escolhe para um parceiro da magia: o tipo, o segundo tipo do elemental Enorme e se
@@ -27,7 +29,9 @@ type PartnerPick struct {
 	Type       string
 	SecondType string
 	WithAlly   bool
-	Raises     string
+	// AllyID é o personagem da campanha que ele ajuda, e zero quando ajuda quem conjura ou, com WithAlly, outra criatura.
+	AllyID int64
+	Raises string
 	// OnlyObeys é o servo que não acompanha quem conjurou (p206): ele fica na linha sem ser parceiro.
 	OnlyObeys bool
 	// Count são quantos parceiros iguais, na magia que se escolhe pela quantidade: a posição na lista é a da linha do
@@ -97,7 +101,12 @@ func partnersCalledBy(
 	if err != nil || asked.none {
 		return partnersCalled{}, err
 	}
-	called := partnersCalled{Scope: asked.scope}
+	called := partnersCalled{Scope: asked.scope, Allies: map[string]int64{}}
+	for i, variety := range spell.Partner.Varieties {
+		if asked.everyVariety && i < len(picks.Partners) && picks.Partners[i].AllyID != 0 {
+			called.Allies[variety.ID] = picks.Partners[i].AllyID
+		}
+	}
 	switch spell.Partner.PickedBy() {
 	case book.PickedByCount:
 		called.Partners, err = countedPicked(ec, spell, asked, picks)

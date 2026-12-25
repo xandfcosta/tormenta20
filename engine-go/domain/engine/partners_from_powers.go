@@ -32,6 +32,8 @@ type PartnerGrant struct {
 	Shape *PartnerShape `json:"shape"`
 	// Sacrifice é o do `transcript.PartnerGrant`: o que se sacrifica para sofrer metade do dano.
 	Sacrifice string `json:"sacrifice"`
+	// Animal é o do `transcript.PartnerGrant`.
+	Animal bool `json:"animal"`
 }
 
 // PartnerShape é o `transcript.PartnerShape`.
@@ -74,7 +76,7 @@ func (r *Ruleset) powerPartners(ch Character) []Partner {
 			partner := Partner{
 				SourceID: source.id, Source: source.name, Types: []PartnerType{*kind}, Tier: tier,
 				Special: kind.Special, OutsideLimit: source.grant.OutsideLimit, CalledBy: called, Absent: absent, KeptBy: kept,
-				Sacrifice: source.grant.Sacrifice, Granted: source.granted,
+				Sacrifice: source.grant.Sacrifice, Granted: source.granted, Animal: source.grant.Animal,
 				extra: source.extra(picks), class: source.class,
 			}
 			r.upgradePartner(&partner, owned, picks)

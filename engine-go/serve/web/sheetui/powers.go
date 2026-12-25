@@ -153,7 +153,8 @@ func (s Scene) powersPanelOf(dto sheet.CharacterDTO, query string) powersPanel {
 // poder e o estado de jogo dele.
 func (s Scene) powerRowsOf(dto sheet.CharacterDTO) []powerRow {
 	gate := sheet.UseGateOf(dto)
-	partners := partnerLinesByHome(partnersOf(dto))
+	found, limit := partnersOf(dto)
+	partners := partnerLinesByHome(found, limit, dto.Companions)
 	rows := []powerRow{}
 	for _, power := range ownedPowersOf(dto) {
 		row := powerRowFor(dto, power, gate)

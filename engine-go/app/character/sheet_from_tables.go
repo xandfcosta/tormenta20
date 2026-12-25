@@ -259,6 +259,12 @@ func sheetFromTables(
 			})
 		},
 		func() error {
+			found, err := q.ListPartnerLoansByCharacter(ctx, c.ID)
+			return readEach("os parceiros passados", found, err, func(row sqlcgen.CharacterPartnerLoan) {
+				state.Loans = append(state.Loans, partnerLoanFrom(row))
+			})
+		},
+		func() error {
 			found, err := q.GetCharacterMount(ctx, c.ID)
 			return readEach("a montaria", found, err, func(row sqlcgen.GetCharacterMountRow) {
 				state.Riding = &sheet.Mounted{Partner: row.Partner, PresenceEffectID: nullableID(row.Presenceeffectid)}

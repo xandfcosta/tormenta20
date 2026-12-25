@@ -79,6 +79,11 @@ type CharacterDTO struct {
 	// Mount é a montaria em que o personagem está, pela chave do parceiro (`engine.Partner.Key`), ou vazio a pé
 	// (p261).
 	Mount string `json:"mount,omitempty"`
+	// LentPartners são os parceiros que o personagem passou a outros, e BorrowedPartners os que outros lhe passaram, lidos
+	// da ficha deles (p260). Companions é a quem ele pode passar um.
+	LentPartners     []engine.PartnerLoan `json:"lentPartners,omitempty"`
+	BorrowedPartners []engine.PartnerLoan `json:"borrowedPartners,omitempty"`
+	Companions       []Companion          `json:"-"`
 }
 
 type RaceDTO struct {

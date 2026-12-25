@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+
+	"t20engine/domain/engine"
 )
 
 // OS GESTOS DOS EFEITOS ATIVOS decidem aqui o fato, sobre a ficha da decisão, sem gravar.
@@ -111,12 +113,16 @@ func (s *CharacterState) effectIDsWhere(keep func(ActiveEffect) bool) []int64 {
 	return ids
 }
 
-// endingFacts são os fatos de tirar os efeitos `ids`: o fim deles e, se um deles mantinha a montaria chamada, a
-// descida dela antes.
+// endingFacts são os fatos de tirar os efeitos `ids`: o fim deles e, antes, a descida da montaria e a volta dos parceiros
+// passados que um deles mantinha.
 func endingFacts(state *CharacterState, ids []int64, gone characterFact) []characterFact {
+	var facts []characterFact
 	riding := state.Riding
 	if riding != nil && riding.PresenceEffectID != nil && slices.Contains(ids, *riding.PresenceEffectID) {
-		return []characterFact{Dismounted{}, gone}
+		facts = append(facts, Dismounted{})
 	}
-	return []characterFact{gone}
+	if loans := state.loansWhere(func(l engine.PartnerLoan) bool { return slices.Contains(ids, l.EffectID) }); len(loans) > 0 {
+		facts = append(facts, PartnersReturned{LoanIDs: loans})
+	}
+	return append(facts, gone)
 }

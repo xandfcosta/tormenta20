@@ -32,7 +32,7 @@ func (d *Decision) EndDay(catalogs *engine.Catalogs) error {
 	return d.ResetPowerUses("day")
 }
 
-// clearScenePlay leva os usos "1/cena", as posturas e o que durava UMA VEZ.
+// clearScenePlay leva os usos "1/cena", as posturas, os parceiros passados até o fim dela e o que durava UMA VEZ.
 //
 // A duração de turno entra aqui porque o fim da cena é a outra ponta dela: o giro da vez a expira enquanto o combate
 // corre (p233), e uma cena encerrada logo depois de uma reação nunca gira. O que durava até a próxima vez (a guarda
@@ -48,6 +48,9 @@ func (d *Decision) clearScenePlay(catalogs *engine.Catalogs) error {
 		return err
 	}
 	if err := d.ResetPowerUses("scene"); err != nil {
+		return err
+	}
+	if err := d.returnTheLent(func(l engine.PartnerLoan) bool { return l.Scope == engine.LoanForTheScene }); err != nil {
 		return err
 	}
 	// As posturas levam a chave de grupo delas no mesmo fato: baixar só a postura deixaria o motor somando o bônus

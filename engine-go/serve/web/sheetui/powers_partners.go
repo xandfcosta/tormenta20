@@ -42,6 +42,13 @@ type partnerLine struct {
 	// que o gesto diz.
 	SendTo   string
 	SendVerb string
+	// PassTo é a quem o parceiro pode ser passado (p260), CannotPass por que não pode, e PassHelp o que isso custa. Os três
+	// ficam vazios no que não se oferece. CallBack é a chave do parceiro passado, no gesto de chamá-lo de volta.
+	PassTo     []passOption
+	CannotPass string
+	PassTitle  string
+	PassHelp   string
+	CallBack   string
 	// position é o lugar do parceiro na linha da magia, que o Dispensar nomeia.
 	position int64
 }
@@ -59,14 +66,16 @@ func partnersOf(dto sheet.CharacterDTO) ([]engine.Partner, int) {
 }
 
 // partnerHome é a folha onde o parceiro mora: o poder que o dá, a linha da mochila do animal comprado, ou a magia em
-// vigor que o trouxe. O do poder
-// concedido mora na linha dele no acervo, que tem o id prefixado (`book.DivinePowerID`).
+// vigor que o trouxe, ou a linha do que outro personagem passou. O do poder concedido mora na linha dele no acervo, que
+// tem o id prefixado (`book.DivinePowerID`).
 func partnerHome(p engine.Partner) string {
 	switch {
 	case p.ItemID != 0:
 		return itemPartnerHome(p.ItemID)
 	case p.EffectID != 0:
 		return effectPartnerHome(p.EffectID)
+	case p.LoanID != 0:
+		return loanPartnerHome(p.LoanID)
 	case p.Granted:
 		return book.DivinePowerID(p.SourceID)
 	}
@@ -135,8 +144,9 @@ func countedShorts(partners []partnerLine) []string {
 func itemPartnerHome(item int64) string { return "item:" + strconv.FormatInt(item, 10) }
 
 // partnerLinesByHome são as linhas dos parceiros, agrupadas pela folha que dá cada um (`partnerHome`): "Guardião
-// mestre" e "Defesa +4", com o benefício em palavras depois do que o motor soma.
-func partnerLinesByHome(partners []engine.Partner, limit int) map[string][]partnerLine {
+// mestre" e "Defesa +4", com o benefício em palavras depois do que o motor soma, e a quem dos `companions` cada um pode ser
+// passado.
+func partnerLinesByHome(partners []engine.Partner, limit int, companions []sheet.Companion) map[string][]partnerLine {
 	out := map[string][]partnerLine{}
 	for _, p := range partners {
 		parts := []string{}
@@ -184,7 +194,7 @@ func partnerLinesByHome(partners []engine.Partner, limit int) map[string][]partn
 		}
 		if p.Commanded {
 			who := helpsAnAlly
-			line.SendVerb = "Mandar ajudar um aliado"
+			line.SendVerb = "Mandar ajudar outra criatura"
 			if p.WithAlly {
 				who, line.SendVerb = helpsTheCaster, "Mandar ajudar você"
 			}
@@ -202,7 +212,7 @@ func partnerLinesByHome(partners []engine.Partner, limit int) map[string][]partn
 			// O ausente diz o que daria, e que é o Usar do poder que o chama.
 			line.Why = "não está presente: chame com o Usar"
 		case p.WithAlly:
-			line.Why = "ajuda um aliado: o bônus é dele, e não soma aqui"
+			line.Why = "ajuda " + cmp.Or(p.HelpsName, "outra criatura") + ": o bônus não soma aqui"
 		case p.Idle != "":
 			// O animal que não serve não é tipo nenhum para o personagem: a linha leva o nome do animal, sem patamar,
 			// e diz só por quê.
@@ -214,6 +224,7 @@ func partnerLinesByHome(partners []engine.Partner, limit int) map[string][]partn
 			}
 			line.Why = "fora do limite de " + strconv.Itoa(limit) + noun + ": não soma"
 		}
+		offerPassing(&line, p, companions)
 		out[partnerHome(p)] = append(out[partnerHome(p)], line)
 	}
 	return out

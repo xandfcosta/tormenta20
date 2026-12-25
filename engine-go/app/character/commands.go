@@ -132,6 +132,17 @@ func (cmds Commands) recordedOnSheet(
 	ctx context.Context, who app.Caller, characterID int64, what string,
 	decide func(decision *sheet.Decision, dto *sheet.CharacterDTO) (onTheTable, error),
 ) (*sheet.Decision, error) {
+	return cmds.recordedWhenAllowed(ctx, characterID, what, func(dto sheet.CharacterDTO) error {
+		return reaches(ctx, cmds.gestureTx.Queries(ctx), who, dto.ID, dto.OwnerID, dto.CampaignID)
+	}, decide)
+}
+
+// recordedWhenAllowed é o `recordedOnSheet` de quem confere a permissão por outro caminho: `allowed` diz se o gesto pode
+// mexer na ficha.
+func (cmds Commands) recordedWhenAllowed(
+	ctx context.Context, characterID int64, what string, allowed func(sheet.CharacterDTO) error,
+	decide func(decision *sheet.Decision, dto *sheet.CharacterDTO) (onTheTable, error),
+) (*sheet.Decision, error) {
 	var recorded *sheet.Decision
 	err := app.DecideUntilRecorded(fmt.Sprintf("a ficha %d", characterID), func() error {
 		opened, dto, err := DecideOnSheet(ctx, cmds.gestureTx.Queries(ctx), cmds.catalogs, characterID)
@@ -141,7 +152,7 @@ func (cmds Commands) recordedOnSheet(
 		if err != nil {
 			return err
 		}
-		if err := reaches(ctx, cmds.gestureTx.Queries(ctx), who, dto.ID, dto.OwnerID, dto.CampaignID); err != nil {
+		if err := allowed(dto); err != nil {
 			return err
 		}
 		table, err := decide(opened.Decision, &dto)
@@ -160,7 +171,7 @@ func (cmds Commands) recordedOnSheet(
 			}
 			// Dentro do gesto, o aviso espera o commit; o gesto desfeito não avisa.
 			cmds.sheetChanged(ctx, characterID)
-			return nil
+			return tellTheAllies(ctx, cmds.gestureTx.Queries(ctx), opened, cmds.sheetChanged)
 		})
 	})
 	if err != nil {

@@ -30,6 +30,7 @@ const (
 	MintedItem         MintedKind = "item"
 	MintedDose         MintedKind = "dose"
 	MintedGrantedPower MintedKind = "poder concedido"
+	MintedPartnerLoan  MintedKind = "parceiro passado"
 )
 
 // isDecisionID diz se o id foi dado pela decisão e ainda não cunhado pela gravação.

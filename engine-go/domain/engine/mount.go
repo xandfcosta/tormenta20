@@ -87,8 +87,8 @@ func (r *Ruleset) settleTheMount(p *Partner, ch Character, limit int) {
 	case p.WithAlly:
 		p.MountRefusal = fmt.Sprintf("o %s ajuda um aliado, e quem o monta é ele", name)
 	// O animal comprado não tem a escolha de espécie em Por nível: o tipo dele é o que ele serve (o cão perseguidor).
-	// Nem o parceiro da magia: o tipo dele é o que se escolheu ao conjurar.
-	case kind == nil && (p.ItemID != 0 || p.EffectID != 0):
+	// Nem o parceiro da magia, cujo tipo se escolheu ao conjurar, nem o que outro passou.
+	case kind == nil && (p.ItemID != 0 || p.EffectID != 0 || p.LoanID != 0):
 		p.MountRefusal = fmt.Sprintf("o %s não é uma montaria (p%d)", name, p.Types[0].BookPage)
 	case kind == nil:
 		p.MountRefusal = fmt.Sprintf("o %s não é uma montaria; para montar, escolha a espécie em Por nível (p262)", name)

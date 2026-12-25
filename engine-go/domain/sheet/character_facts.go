@@ -120,6 +120,8 @@ var characterFactDecoders = map[string]func(json.RawMessage) (any, error){
 	EffectChargesSet{}.FactKind():       decodeInto[EffectChargesSet],
 	PartnerDismissed{}.FactKind():       decodeInto[PartnerDismissed],
 	PartnerHelpSet{}.FactKind():         decodeInto[PartnerHelpSet],
+	PartnerLent{}.FactKind():            decodeInto[PartnerLent],
+	PartnersReturned{}.FactKind():       decodeInto[PartnersReturned],
 	EffectsEnded{}.FactKind():           decodeInto[EffectsEnded],
 	EffectsExpired{}.FactKind():         decodeInto[EffectsExpired],
 	Mounted{}.FactKind():                decodeInto[Mounted],

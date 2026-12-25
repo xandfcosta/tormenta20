@@ -72,6 +72,8 @@ type SpellPartner struct {
 	Sacrificed  bool `json:"sacrificed,omitempty"`
 	// RidingSkill é a perícia que vale no lugar de Cavalgar nesta montaria, vazia quando é a própria Cavalgar.
 	RidingSkill string `json:"ridingSkill,omitempty"`
+	// Animal diz que o parceiro é um animal (`PartnerGrant.Animal`).
+	Animal bool `json:"animal,omitempty"`
 	// Note é o que a magia dá ao parceiro além do tipo e o motor não soma.
 	Note string `json:"note,omitempty"`
 }
