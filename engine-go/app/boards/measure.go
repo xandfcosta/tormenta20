@@ -24,10 +24,7 @@ func MeasureOf(ctx context.Context, reads character.Reads, characterID int64) (b
 	if err != nil {
 		return board.TokenMeasure{}, err
 	}
-	character, err := sheet.Compute(dto)
-	if err != nil {
-		return board.TokenMeasure{}, err
-	}
+	character := world.ComputeSheet(onTheEngine, sheet.ToStringSet(dto.Conditionals))
 	land := character.Displacement.Total
 	climb := character.ClimbSpeed * 2 / 3
 	if character.ClimbsAsItWalks {
