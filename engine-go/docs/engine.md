@@ -664,8 +664,8 @@ O `sheet.partnersCalledBy` confere os tipos escolhidos antes de cobrar e monta o
 não se reaproveita: a chave da montaria a leva (`SpellPartnerSource`). A magia do dia não encurta a permanente, que é
 outra linha. O parceiro da magia disputa a vaga por ÚLTIMO, porque o que a p260 deixa de fora é "o temporário além do
 limite". A penalidade de PM do permanente (`EffectPartner.MaxPmPenalty`) sai na coleta pela linha em vigor
-(`permanentPartnerItems`), com ou sem vaga, e chega ao máximo pelo `vitalGrantsOf`. As magias que falam em parceiro e
-ainda só cobram o PM estão na `partnerSpellsStillInWords`.
+(`permanentPartnerItems`), com ou sem vaga, e chega ao máximo pelo `vitalGrantsOf`. Toda magia que fala em
+parceiro traz um (`TestEverySpellThatSpeaksOfAPartnerBringsOne`).
 
 **Parceiros não acumulam entre si** (p226): o que o tipo do parceiro dá vai no balde `partner`, em que vale o maior de cada
 número, e a conta da ficha mostra o que ficou de fora. O que um PODER soma ao parceiro fica fora do balde, porque a fonte é
@@ -683,6 +683,11 @@ ficha já tinha, e o que só obedece.
 **O ELEMENTAL** (Conjurar Elemental, p185) tem uma variedade por elemento, um tipo que vem sempre
 (`Always`, o destruidor, com o texto da magia no lugar do dele) e o porte da magia no lugar do da espécie
 (`SpellPartner.Size`). O que ajuda um aliado (`Partner.WithAlly`) fica na lista sem vaga e sem somar.
+
+**O OBJETO ANIMADO** (Animar Objetos, p179) se escolhe pela QUANTIDADE: o grupo de tamanhos (`SpellPartner.Groups`) no
+lugar da variedade, e um número por linha dele. A folha e a regra leem as linhas do `CountedPartnersOf`, porque a posição
+do campo é a da linha. A magia `Commanded` deixa mandar cada parceiro ajudar outra criatura (`Decision.SetPartnerHelp`), e
+quem estava montado nele desce.
 
 **A magia pode MELHORAR um parceiro que a ficha já tem** (Despertar Consciência, p190): a linha guarda a chave dele
 (`EffectPartner.Raises`), e o `raiseThePartners` a aplica antes das vagas. Um tipo passa a ter patamar próprio
