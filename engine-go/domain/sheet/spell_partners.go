@@ -54,8 +54,8 @@ func partnersAskedOf(onSheet SpellOnTheSheet, augments []AugmentPick) (partnersA
 		return partnersAsked{}, fmt.Errorf("a magia %q: %w", spell.ID, err)
 	}
 	asked := partnersAsked{EffectPartner: engine.EffectPartner{Tier: spell.Partner.Tier}, scope: scope, count: 1, typesEach: 1}
-	if varieties := spell.Partner.Varieties; len(varieties) > 0 && spell.Partner.VarietyLabel == "" {
-		asked.Variety = varieties[0].ID
+	if spell.Partner.PickedBy() == book.PickedByAugment {
+		asked.Variety = spell.Partner.Varieties[0].ID
 	}
 	changedVariety := false
 	for _, pick := range augments {
@@ -98,15 +98,17 @@ func partnersCalledBy(
 		return partnersCalled{}, err
 	}
 	called := partnersCalled{Scope: asked.scope}
-	switch {
-	case len(spell.Partner.Groups) > 0:
+	switch spell.Partner.PickedBy() {
+	case book.PickedByCount:
 		called.Partners, err = countedPicked(ec, spell, asked, picks)
-	case len(spell.Partner.Varieties) > 0:
+	case book.PickedByVariety, book.PickedByAugment:
 		called.Partners, err = varietiesPicked(world, spell, asked, picks)
-	case len(picks.Partners) > 0 && picks.Partners[0].Raises != "":
-		called.Partners, err = partnerRaisePicked(world, ec, spell, asked, picks.Partners[0])
-	default:
-		called.Partners, err = partnersPicked(world, spell, asked, picks)
+	case book.PickedByType:
+		if len(picks.Partners) > 0 && picks.Partners[0].Raises != "" {
+			called.Partners, err = partnerRaisePicked(world, ec, spell, asked, picks.Partners[0])
+		} else {
+			called.Partners, err = partnersPicked(world, spell, asked, picks)
+		}
 	}
 	return called, err
 }

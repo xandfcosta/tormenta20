@@ -167,12 +167,12 @@ func spellPartnerChoiceOf(spell book.Spell, dto sheet.CharacterDTO) *spellPartne
 			varietyOn[change.Variety] = on
 		}
 	}
-	switch {
-	case len(spell.Partner.Groups) > 0:
+	switch spell.Partner.PickedBy() {
+	case book.PickedByCount:
 		return countedPartnerChoice(spell, dto)
-	case spell.Partner.VarietyLabel != "":
+	case book.PickedByVariety:
 		return pickedVarietyChoice(spell, dto.Ruleset, twoTypes, everyVariety)
-	case len(spell.Partner.Varieties) > 0:
+	case book.PickedByAugment:
 		return augmentVarietyChoice(spell, dto.Ruleset, varietyOn)
 	}
 	shown := "true"
