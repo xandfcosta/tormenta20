@@ -222,6 +222,10 @@ func seatPartners(partners []Partner, limit int) {
 	}
 }
 
+// partnerBonusType é o balde do que o TIPO do parceiro dá: efeitos de parceiros acumulam com os de outras fontes, mas não
+// entre si (p226). O `extra` fica fora dele, porque a fonte é o poder que o dá.
+const partnerBonusType = "partner"
+
 // partnerBenefit é o que o parceiro dá no patamar dele: os bônus de todos os tipos, com o do original em dobro
 // quando o parceiro é `Doubled`, e o resto em palavras. O da montaria — o da espécie e o `extra` de quem tem uma —
 // sai à parte, porque só soma montado.
@@ -242,6 +246,9 @@ func partnerBenefit(p Partner) (counted, whenMounted []Modifier, unmodeled strin
 			for _, m := range t.Modifiers {
 				if doubled {
 					m.Amount *= 2
+				}
+				if BonusTypeAccumulates(m.BonusType) {
+					m.BonusType = partnerBonusType
 				}
 				if kind.Mount != nil {
 					whenMounted = append(whenMounted, m)

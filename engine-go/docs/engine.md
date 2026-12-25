@@ -667,6 +667,10 @@ limite". A penalidade de PM do permanente (`EffectPartner.MaxPmPenalty`) sai na 
 (`permanentPartnerItems`), com ou sem vaga, e chega ao máximo pelo `vitalGrantsOf`. As magias que falam em parceiro e
 ainda só cobram o PM estão na `partnerSpellsStillInWords`.
 
+**Parceiros não acumulam entre si** (p226): o que o tipo do parceiro dá vai no balde `partner`, em que vale o maior de cada
+número, e a conta da ficha mostra o que ficou de fora. O que um PODER soma ao parceiro fica fora do balde, porque a fonte é
+a habilidade.
+
 **A SUSTENTADA que traz parceiro troca, e não acrescenta** (p227): conjurar de novo substitui a lista, e a posição segue
 contando, para quem montava o antigo não acordar montado no novo (`Decision.dismountTheReplaced`).
 
