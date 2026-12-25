@@ -35,7 +35,7 @@ func (f PartnerLent) applyTo(s *CharacterState) error {
 
 func (f PartnerLent) withIDs(mint func(MintedKind, int64) int64) characterFact {
 	f.Loan.ID = mint(MintedPartnerLoan, f.Loan.ID)
-	f.Loan.EffectID = mint(MintedEffect, f.Loan.EffectID)
+	f.Loan = f.Loan.WithEffect(mint(MintedEffect, f.Loan.EffectID))
 	return f
 }
 
@@ -176,22 +176,16 @@ func (d *Decision) lend(is func(engine.Partner) bool, allyID int64, scope string
 		scope = engine.LoanWhileItIsThere
 	}
 	loan := engine.PartnerLoan{
-		ID: d.newID(), AllyID: allyID, AllyName: d.campaign.Companions[at].Name, LenderName: d.sheet.Name, Scope: scope,
+		ID: d.newID(), Partner: partner.Key(), EffectID: cmp.Or(partner.EffectID, d.presenceOf(partner)), AllyID: allyID, AllyName: d.campaign.Companions[at].Name, LenderName: d.sheet.Name, Scope: scope,
 	}
 	if loan.Lent, err = partner.AsLent(); err != nil {
 		return err
 	}
-	if partner.EffectID != 0 {
-		loan.EffectID, loan.Position = partner.EffectID, partner.EffectPosition
-		// Quem ajudava uma criatura sem ficha passa a ajudar o personagem, e volta para o dono quando for chamado.
-		if partner.WithAlly {
-			if err := d.add(PartnerHelpSet{EffectID: loan.EffectID, Position: loan.Position}); err != nil {
-				return err
-			}
+	// Quem ajudava uma criatura sem ficha passa a ajudar o personagem, e volta para o dono quando for chamado.
+	if partner.WithAlly {
+		if err := d.add(PartnerHelpSet{EffectID: partner.EffectID, Position: partner.EffectPosition}); err != nil {
+			return err
 		}
-	} else {
-		loan.Partner = partner.Key()
-		loan.EffectID = d.presenceOf(partner)
 	}
 	if ec.Mount == partner.Key() {
 		if err := d.Dismount(); err != nil {

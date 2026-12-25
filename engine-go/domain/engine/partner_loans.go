@@ -21,11 +21,10 @@ const (
 // PartnerLoan é um parceiro que ajuda outro personagem.
 type PartnerLoan struct {
 	ID int64 `json:"id"`
-	// Partner é a chave do parceiro na ficha de quem passou (`Partner.Key`), vazia no que uma magia trouxe: aquele se acha
-	// por EffectID e Position. EffectID é também o efeito que chamou o parceiro que vem e vai, e zero no que está sempre lá.
+	// Partner é a chave do parceiro na ficha de quem passou (`Partner.Key`), e EffectID o efeito que o mantém, da magia que o
+	// trouxe ou do Usar que o chamou, e zero no que está sempre lá.
 	Partner  string `json:"partner"`
 	EffectID int64  `json:"effectId"`
-	Position int64  `json:"position"`
 	AllyID   int64  `json:"allyId"`
 	AllyName string `json:"allyName"`
 	// LenderID só vem na leitura de quem recebe: a ficha de quem passou sabe quem ela é.
@@ -37,11 +36,16 @@ type PartnerLoan struct {
 }
 
 // Of diz se o empréstimo é deste parceiro da ficha de quem passou.
-func (l PartnerLoan) Of(p Partner) bool {
-	if p.EffectID != 0 {
-		return l.Partner == "" && l.EffectID == p.EffectID && l.Position == p.EffectPosition
+func (l PartnerLoan) Of(p Partner) bool { return l.Partner == p.Key() }
+
+// WithEffect é o empréstimo com o efeito que o mantém no id `effectID`: a decisão cunha um id dela, a gravação o troca, e a
+// chave do parceiro da magia leva o id dentro.
+func (l PartnerLoan) WithEffect(effectID int64) PartnerLoan {
+	if rest, ofASpell := strings.CutPrefix(l.Partner, spellPartnerOf(l.EffectID)); ofASpell {
+		l.Partner = spellPartnerOf(effectID) + rest
 	}
-	return l.Partner == p.Key()
+	l.EffectID = effectID
+	return l
 }
 
 // lentPartner é o que o empréstimo leva do parceiro: o bastante para quem recebe fazer a conta dele sem a ficha do dono.

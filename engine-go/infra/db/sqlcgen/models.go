@@ -223,7 +223,6 @@ type CharacterPartnerLoan struct {
 	Characterid int64         `json:"characterid"`
 	Partner     string        `json:"partner"`
 	Effectid    sql.NullInt64 `json:"effectid"`
-	Position    int64         `json:"position"`
 	Allyid      int64         `json:"allyid"`
 	Allyname    string        `json:"allyname"`
 	Lendername  string        `json:"lendername"`

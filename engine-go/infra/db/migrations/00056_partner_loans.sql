@@ -7,7 +7,6 @@ CREATE TABLE character_partner_loans (
   characterId INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
   partner TEXT NOT NULL,
   effectId INTEGER REFERENCES active_effects(id) ON DELETE CASCADE,
-  position INTEGER NOT NULL,
   allyId INTEGER NOT NULL,
   allyName TEXT NOT NULL,
   lenderName TEXT NOT NULL,

@@ -164,7 +164,7 @@ var sheetTables = []sheetTable{
 		func(s *sheet.CharacterState, l *engine.PartnerLoan) fields {
 			return fields{
 				"id": &l.ID, "characterId": &s.ID, "partner": &l.Partner, "effectId": zeroIsNull{&l.EffectID},
-				"position": &l.Position, "allyId": &l.AllyID, "allyName": &l.AllyName, "lenderName": &l.LenderName,
+				"allyId": &l.AllyID, "allyName": &l.AllyName, "lenderName": &l.LenderName,
 				"scope": &l.Scope, "lent": &l.Lent,
 			}
 		}),

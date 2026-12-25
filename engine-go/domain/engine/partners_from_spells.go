@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"t20engine/domain/catalog/transcript"
@@ -104,8 +105,10 @@ func (p EffectPartner) Kind() EffectPartnerKind {
 //
 //	engine.SpellPartnerSource(41, 1) // "spell:41:1"
 func SpellPartnerSource(effectID, position int64) string {
-	return fmt.Sprintf("spell:%d:%d", effectID, position)
+	return spellPartnerOf(effectID) + strconv.FormatInt(position, 10)
 }
+
+func spellPartnerOf(effectID int64) string { return fmt.Sprintf("spell:%d:", effectID) }
 
 // PartnerType é o tipo de parceiro pelo id, com os patamares da espécie que ele copia, e se ele existe.
 func (r *Ruleset) PartnerType(id string) (PartnerType, bool) {

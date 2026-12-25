@@ -126,7 +126,7 @@ func partnersBorrowedBy(ctx context.Context, q *sqlcgen.Queries, characterIDs []
 
 func partnerLoanFrom(row sqlcgen.CharacterPartnerLoan) engine.PartnerLoan {
 	return engine.PartnerLoan{
-		ID: row.ID, Partner: row.Partner, EffectID: row.Effectid.Int64, Position: row.Position,
+		ID: row.ID, Partner: row.Partner, EffectID: row.Effectid.Int64,
 		AllyID: row.Allyid, AllyName: row.Allyname, LenderName: row.Lendername, Scope: row.Scope, Lent: row.Lent,
 	}
 }

@@ -78,7 +78,8 @@ func (d *Decision) SetPartnerHelp(effectID, position int64, withAlly bool) error
 	if !known || spell.Partner == nil || !spell.Partner.Commanded {
 		return fmt.Errorf("%s não deixa mandar o parceiro ajudar outro", cmp.Or(spell.Name, effect.CatalogID))
 	}
-	lentFromHere := func(l engine.PartnerLoan) bool { return l.EffectID == effectID && l.Position == position }
+	here := engine.SpellPartnerSource(effectID, position) + ":"
+	lentFromHere := func(l engine.PartnerLoan) bool { return strings.HasPrefix(l.Partner, here) }
 	if err := d.returnTheLent(lentFromHere); err != nil {
 		return err
 	}

@@ -3392,7 +3392,7 @@ func (q *Queries) ListOpenBoardsOfCampaign(ctx context.Context, campaignid int64
 }
 
 const listPartnerLoansByCharacter = `-- name: ListPartnerLoansByCharacter :many
-SELECT id, characterid, partner, effectid, position, allyid, allyname, lendername, scope, lent FROM character_partner_loans WHERE characterId = ? ORDER BY id ASC
+SELECT id, characterid, partner, effectid, allyid, allyname, lendername, scope, lent FROM character_partner_loans WHERE characterId = ? ORDER BY id ASC
 `
 
 func (q *Queries) ListPartnerLoansByCharacter(ctx context.Context, characterid int64) ([]CharacterPartnerLoan, error) {
@@ -3409,7 +3409,6 @@ func (q *Queries) ListPartnerLoansByCharacter(ctx context.Context, characterid i
 			&i.Characterid,
 			&i.Partner,
 			&i.Effectid,
-			&i.Position,
 			&i.Allyid,
 			&i.Allyname,
 			&i.Lendername,
@@ -3430,7 +3429,7 @@ func (q *Queries) ListPartnerLoansByCharacter(ctx context.Context, characterid i
 }
 
 const listPartnerLoansToAllies = `-- name: ListPartnerLoansToAllies :many
-SELECT id, characterid, partner, effectid, position, allyid, allyname, lendername, scope, lent FROM character_partner_loans WHERE allyId IN (/*SLICE:allyIds*/?) ORDER BY id ASC
+SELECT id, characterid, partner, effectid, allyid, allyname, lendername, scope, lent FROM character_partner_loans WHERE allyId IN (/*SLICE:allyIds*/?) ORDER BY id ASC
 `
 
 func (q *Queries) ListPartnerLoansToAllies(ctx context.Context, allyids []int64) ([]CharacterPartnerLoan, error) {
@@ -3457,7 +3456,6 @@ func (q *Queries) ListPartnerLoansToAllies(ctx context.Context, allyids []int64)
 			&i.Characterid,
 			&i.Partner,
 			&i.Effectid,
-			&i.Position,
 			&i.Allyid,
 			&i.Allyname,
 			&i.Lendername,

@@ -6367,9 +6367,8 @@
     "payload": {
       "loan": {
         "id": 61,
-        "partner": "",
+        "partner": "spell:52:2:ponei",
         "effectId": 52,
-        "position": 2,
         "allyId": 8,
         "allyName": "Guerreiro",
         "lenderName": "Druida",
@@ -6416,8 +6415,7 @@
           "id": 61,
           "lenderName": "Druida",
           "lent": "{\"source\": \"Aliado Animal\", \"types\": []}",
-          "partner": "",
-          "position": 2,
+          "partner": "spell:52:2:ponei",
           "scope": "scene"
         }
       ],
@@ -6536,7 +6534,6 @@
         "id": 62,
         "partner": "class.druida.companheiro-animal:guardiao",
         "effectId": 0,
-        "position": 0,
         "allyId": 9,
         "allyName": "Ladina",
         "lenderName": "Druida",
@@ -6583,8 +6580,7 @@
           "id": 61,
           "lenderName": "Druida",
           "lent": "{\"source\": \"Aliado Animal\", \"types\": []}",
-          "partner": "",
-          "position": 2,
+          "partner": "spell:52:2:ponei",
           "scope": "scene"
         },
         {
@@ -6596,7 +6592,6 @@
           "lenderName": "Druida",
           "lent": "{\"source\": \"Aliado Animal\", \"types\": []}",
           "partner": "class.druida.companheiro-animal:guardiao",
-          "position": 0,
           "scope": "present"
         }
       ],
@@ -6755,7 +6750,6 @@
           "lenderName": "Druida",
           "lent": "{\"source\": \"Aliado Animal\", \"types\": []}",
           "partner": "class.druida.companheiro-animal:guardiao",
-          "position": 0,
           "scope": "present"
         }
       ],
