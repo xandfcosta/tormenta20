@@ -62,13 +62,12 @@ type PendingMove struct {
 	Stops []engine.Square `json:"stops,omitempty"`
 }
 
-// TokenMovement são as propriedades de MOVIMENTO que a ficha computa e a peça
-// guarda: o orçamento em quadrados e a isenção de terreno difícil (p129).
+// TokenMeasure é o que a ficha computa e a peça guarda: o orçamento em quadrados e a isenção de terreno difícil (p129).
 //
 // Um tipo e não dois mapas paralelos: dois mapas com as mesmas chaves divergem
 // no dia em que alguém preencher um e esquecer o outro, e aí a peça anda com o
 // orçamento de uma ficha e a isenção de outra.
-type TokenMovement struct {
+type TokenMeasure struct {
 	Squares          int
 	IgnoresDifficult bool
 	Modes            []MoveMode

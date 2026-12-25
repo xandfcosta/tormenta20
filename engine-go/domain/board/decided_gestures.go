@@ -132,10 +132,10 @@ func StopsSoFar(b *BoardState, tokenID string, userID int64) ([]engine.Square, e
 	return []engine.Square{{X: token.X, Y: token.Y}}, nil
 }
 
-// SetSpeeds grava o deslocamento de várias peças de uma vez. A que não tem deslocamento medido fica como está.
+// SetMeasures grava o deslocamento de várias peças de uma vez. A que não tem deslocamento medido fica como está.
 //
-//	SetSpeeds(b, map[string]TokenMovement{"peca-7": {Squares: 6}})
-func SetSpeeds(b *BoardState, speeds map[string]TokenMovement) {
+//	SetMeasures(b, map[string]TokenMeasure{"peca-7": {Squares: 6}})
+func SetMeasures(b *BoardState, speeds map[string]TokenMeasure) {
 	for i := range b.Tokens {
 		if movement, ok := speeds[b.Tokens[i].ID]; ok && movement.Squares > 0 {
 			b.Tokens[i].SpeedSquares = movement.Squares

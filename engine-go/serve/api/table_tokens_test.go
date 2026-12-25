@@ -76,7 +76,7 @@ func TestWithoutAChoiceTheCommandRefusesInsteadOfBringingEveryone(t *testing.T) 
 // O `Gestures.Populate` cria a peça e grava com ela o orçamento de movimento.
 // Sem ele a peça nasce no mapa sem deslocamento, o alcance não acende e o
 // jogador vê uma peça que não anda — um meio-recurso que ninguém reporta porque
-// parece regra. Provado VERMELHO tirando o `SetSpeeds` do `Gestures.Populate`.
+// parece regra. Provado VERMELHO tirando o `SetMeasures` do `Gestures.Populate`.
 func TestTheTokenIsBornWithADisplacement(t *testing.T) {
 	f := newSceneFixture(t)
 	f.scene(t)

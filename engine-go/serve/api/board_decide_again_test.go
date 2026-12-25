@@ -171,7 +171,7 @@ func TestRemeasuringTwoTabsDecidesAgainWhenOneMoved(t *testing.T) {
 		then: func() { mapToken(t, f, "Lobo", 2, 2) },
 	}, live.NewUUID, &events.Bus{})
 
-	if err := store.RemeasureCharacter(t.Context(), f.sessionID, heroID, board.TokenMovement{Squares: 9}); err != nil {
+	if err := store.RemeasureCharacter(t.Context(), f.sessionID, heroID, board.TokenMeasure{Squares: 9}); err != nil {
 		t.Fatalf("medir de novo: %v", err)
 	}
 

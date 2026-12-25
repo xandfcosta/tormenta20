@@ -86,7 +86,7 @@ func putsOnTheMap(st Scene, c commandCtx) (*board.BoardState, error) {
 	if err != nil {
 		return nil, err
 	}
-	return st.gestures.Populate(c.R.Context(), c.SessionID, c.BoardID, chosen, st.movementOf)
+	return st.gestures.Populate(c.R.Context(), c.SessionID, c.BoardID, chosen, st.measureOf)
 }
 
 // escolhidosDosSinais lê a escolha do diálogo.
@@ -302,16 +302,16 @@ func loosePieceSignals(r *http.Request) (loosePieceDraft, engine.Square, error) 
 // criaria uma peça que PARECE de jogador e não tem ninguém atrás dela.
 var aparenciasDaPeca = map[string]bool{"object": true, "npc": true}
 
-// movementOf lê da ficha o movimento da peça (`boards.MovementOf`).
+// measureOf lê da ficha o que a peça pede dela (`boards.MeasureOf`).
 //
 // Falha em silêncio de propósito: a peça sem deslocamento medido desenha sem a
 // prévia, e derrubar o gesto inteiro por causa de um número deixaria o mestre
 // sem as peças que já nasceram.
-func (s Scene) movementOf(ctx context.Context, characterID int64) board.TokenMovement {
-	movement, err := boards.MovementOf(ctx, s.sheetReads, characterID)
+func (s Scene) measureOf(ctx context.Context, characterID int64) board.TokenMeasure {
+	movement, err := boards.MeasureOf(ctx, s.sheetReads, characterID)
 	if err != nil {
 		log.Printf("tabuleiro: ficha do personagem %d não computada (%v)", characterID, err)
-		return board.TokenMovement{}
+		return board.TokenMeasure{}
 	}
 	return movement
 }

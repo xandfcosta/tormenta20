@@ -19,9 +19,9 @@ import (
 // deslocamento. Quem chama é o aviso de que a ficha mudou, e por ele passa também o PV de cada
 // golpe — gravar sem comparar mandaria a mesa inteira redesenhar o tabuleiro a cada dano.
 //
-// Uso: `bs.RemeasureCharacter(ctx, 3, 7, board.TokenMovement{Squares: 6})` acerta as peças do
+// Uso: `bs.RemeasureCharacter(ctx, 3, 7, board.TokenMeasure{Squares: 6})` acerta as peças do
 // personagem 7 nos tabuleiros da sessão 3.
-func (bs *Store) RemeasureCharacter(ctx context.Context, sessionID, characterID int64, movement board.TokenMovement) error {
+func (bs *Store) RemeasureCharacter(ctx context.Context, sessionID, characterID int64, movement board.TokenMeasure) error {
 	if movement.Squares <= 0 {
 		return nil
 	}
@@ -37,8 +37,8 @@ func (bs *Store) RemeasureCharacter(ctx context.Context, sessionID, characterID 
 }
 
 // remeasures grava o deslocamento nas peças do personagem que estão com outro, e diz se alguma estava.
-func remeasures(b *board.BoardState, characterID int64, movement board.TokenMovement) bool {
-	stale := map[string]board.TokenMovement{}
+func remeasures(b *board.BoardState, characterID int64, movement board.TokenMeasure) bool {
+	stale := map[string]board.TokenMeasure{}
 	for _, token := range b.Tokens {
 		if token.CharacterID == nil || *token.CharacterID != characterID {
 			continue
@@ -51,7 +51,7 @@ func remeasures(b *board.BoardState, characterID int64, movement board.TokenMove
 	if len(stale) == 0 {
 		return false
 	}
-	board.SetSpeeds(b, stale)
+	board.SetMeasures(b, stale)
 	return true
 }
 
