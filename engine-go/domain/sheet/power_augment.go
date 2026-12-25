@@ -40,7 +40,7 @@ func (s SpellOnTheSheet) powerLock(power book.PowerAugment) string {
 // ownedPowerAugments são os poderes que são aprimoramento e que a ficha tem, na ordem do livro.
 func ownedPowerAugments(dto CharacterDTO) []book.PowerAugment {
 	owned := OwnedPowers(dto)
-	picks := PowerPicks(dto.PowerChoices)
+	picks := picksAtHand(dto)
 	var out []book.PowerAugment
 	for _, power := range book.PowerAugments() {
 		if pick := power.Augment.WhenPicked; pick != "" && !slices.Contains(picks[power.PowerID], pick) {

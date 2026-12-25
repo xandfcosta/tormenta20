@@ -227,7 +227,7 @@ var classPowersPart01 = []ClassPower{
 				{ID: "sapo", Name: "Sapo"},
 			},
 		},
-		Partner: &PartnerGrant{},
+		Partner: &PartnerGrant{Animal: true},
 		SpellAugment: &SpellAugment{
 			PMCost:      1,
 			Kind:        "muda",

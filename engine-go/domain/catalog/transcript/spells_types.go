@@ -72,8 +72,40 @@ type SpellPartner struct {
 	Sacrificed  bool `json:"sacrificed,omitempty"`
 	// RidingSkill é a perícia que vale no lugar de Cavalgar nesta montaria, vazia quando é a própria Cavalgar.
 	RidingSkill string `json:"ridingSkill,omitempty"`
+	// Animal diz que o parceiro é um animal (`PartnerGrant.Animal`).
+	Animal bool `json:"animal,omitempty"`
 	// Note é o que a magia dá ao parceiro além do tipo e o motor não soma.
 	Note string `json:"note,omitempty"`
+}
+
+// PartnerPicking é como quem conjura diz o parceiro da magia.
+type PartnerPicking int
+
+const (
+	// PickedByType é a magia que pergunta só o tipo, ou o parceiro a melhorar (`SpellPartner.Raises`).
+	PickedByType PartnerPicking = iota
+	// PickedByVariety é a que pergunta a variedade e o tipo dentro dela (o elemental, p185), e PickedByAugment a em que
+	// quem diz a variedade é o aprimoramento (o servo, p206).
+	PickedByVariety
+	PickedByAugment
+	// PickedByCount é a que pergunta o grupo e quantos de cada tipo (os objetos animados, p179).
+	PickedByCount
+)
+
+// PickedBy é como a magia pergunta pelo parceiro. A folha monta os campos por ele e a regra confere a escolha por ele, em
+// vez de cada uma deduzir de que campos do verbete estão preenchidos.
+//
+//	book.SpellByID("animar-objetos").Partner.PickedBy() // PickedByCount
+func (p SpellPartner) PickedBy() PartnerPicking {
+	switch {
+	case len(p.Groups) > 0:
+		return PickedByCount
+	case p.VarietyLabel != "":
+		return PickedByVariety
+	case len(p.Varieties) > 0:
+		return PickedByAugment
+	}
+	return PickedByType
 }
 
 // PartnerVariety é uma variedade do parceiro da magia: um elemental (p185) ou um morto-vivo (p206). Nature é o que ele é

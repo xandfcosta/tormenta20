@@ -2623,6 +2623,42 @@ func (q *Queries) ListCharactersByOwner(ctx context.Context, ownerid int64) ([]C
 	return items, nil
 }
 
+const listCompanionsOf = `-- name: ListCompanionsOf :many
+SELECT DISTINCT ch.id, ch.name FROM campaign_members own
+JOIN campaign_members other ON other.campaignId = own.campaignId AND other.characterId <> own.characterId
+JOIN characters ch ON ch.id = other.characterId
+WHERE own.characterId = ? ORDER BY ch.name ASC, ch.id ASC
+`
+
+type ListCompanionsOfRow struct {
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
+}
+
+// Os outros personagens das campanhas de que este e membro: a quem ele pode passar um parceiro.
+func (q *Queries) ListCompanionsOf(ctx context.Context, characterid int64) ([]ListCompanionsOfRow, error) {
+	rows, err := q.query(ctx, q.listCompanionsOfStmt, listCompanionsOf, characterid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListCompanionsOfRow{}
+	for rows.Next() {
+		var i ListCompanionsOfRow
+		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listEffectCastAugmentsByCharacter = `-- name: ListEffectCastAugmentsByCharacter :many
 SELECT c.effectId, c.augments FROM effect_cast_augments c
 JOIN active_effects e ON e.id = c.effectId
@@ -3342,6 +3378,90 @@ func (q *Queries) ListOpenBoardsOfCampaign(ctx context.Context, campaignid int64
 	for rows.Next() {
 		var i ListOpenBoardsOfCampaignRow
 		if err := rows.Scan(&i.Sessionid, &i.Boardid, &i.State); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPartnerLoansByCharacter = `-- name: ListPartnerLoansByCharacter :many
+SELECT id, characterid, partner, effectid, allyid, allyname, lendername, scope, lent FROM character_partner_loans WHERE characterId = ? ORDER BY id ASC
+`
+
+func (q *Queries) ListPartnerLoansByCharacter(ctx context.Context, characterid int64) ([]CharacterPartnerLoan, error) {
+	rows, err := q.query(ctx, q.listPartnerLoansByCharacterStmt, listPartnerLoansByCharacter, characterid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CharacterPartnerLoan{}
+	for rows.Next() {
+		var i CharacterPartnerLoan
+		if err := rows.Scan(
+			&i.ID,
+			&i.Characterid,
+			&i.Partner,
+			&i.Effectid,
+			&i.Allyid,
+			&i.Allyname,
+			&i.Lendername,
+			&i.Scope,
+			&i.Lent,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPartnerLoansToAllies = `-- name: ListPartnerLoansToAllies :many
+SELECT id, characterid, partner, effectid, allyid, allyname, lendername, scope, lent FROM character_partner_loans WHERE allyId IN (/*SLICE:allyIds*/?) ORDER BY id ASC
+`
+
+func (q *Queries) ListPartnerLoansToAllies(ctx context.Context, allyids []int64) ([]CharacterPartnerLoan, error) {
+	query := listPartnerLoansToAllies
+	var queryParams []interface{}
+	if len(allyids) > 0 {
+		for _, v := range allyids {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:allyIds*/?", strings.Repeat(",?", len(allyids))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:allyIds*/?", "NULL", 1)
+	}
+	rows, err := q.query(ctx, nil, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CharacterPartnerLoan{}
+	for rows.Next() {
+		var i CharacterPartnerLoan
+		if err := rows.Scan(
+			&i.ID,
+			&i.Characterid,
+			&i.Partner,
+			&i.Effectid,
+			&i.Allyid,
+			&i.Allyname,
+			&i.Lendername,
+			&i.Scope,
+			&i.Lent,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

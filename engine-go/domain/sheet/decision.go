@@ -50,7 +50,13 @@ func (d *Decision) Sheet() (CharacterDTO, error) {
 
 // FactsToRecord são os fatos da decisão como a gravação os leva, com cada linha nova já no id de verdade. O id só se
 // cunha dentro da transação, e por isso quem o dá é quem grava: `nextID` é o próximo id livre daquela espécie.
+//
+// O parceiro passado que a decisão tirou da ficha volta aqui (`returnTheGone`), e não em cada gesto que o tira: o esquecido
+// deixaria o bônus com o aliado.
 func (d *Decision) FactsToRecord(nextID func(kind MintedKind) (int64, error)) ([]Fact, error) {
+	if err := d.returnTheGone(); err != nil {
+		return nil, err
+	}
 	facts, recorded, err := withMintedIDs(nextID, d.facts)
 	if err != nil {
 		return nil, fmt.Errorf("cunhar as linhas novas da ficha %d: %w", d.sheet.ID, err)

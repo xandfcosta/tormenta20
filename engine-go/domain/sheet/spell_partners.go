@@ -18,6 +18,8 @@ import (
 type partnersCalled struct {
 	Partners []engine.EffectPartner
 	Scope    string
+	// Allies é que personagem da campanha o parceiro de cada variedade ajuda, só dos que ajudam um.
+	Allies map[string]int64
 }
 
 // PartnerPick é o que quem conjura escolhe para um parceiro da magia: o tipo, o segundo tipo do elemental Enorme e se
@@ -27,7 +29,9 @@ type PartnerPick struct {
 	Type       string
 	SecondType string
 	WithAlly   bool
-	Raises     string
+	// AllyID é o personagem da campanha que ele ajuda, e zero quando ajuda quem conjura ou, com WithAlly, outra criatura.
+	AllyID int64
+	Raises string
 	// OnlyObeys é o servo que não acompanha quem conjurou (p206): ele fica na linha sem ser parceiro.
 	OnlyObeys bool
 	// Count são quantos parceiros iguais, na magia que se escolhe pela quantidade: a posição na lista é a da linha do
@@ -54,8 +58,8 @@ func partnersAskedOf(onSheet SpellOnTheSheet, augments []AugmentPick) (partnersA
 		return partnersAsked{}, fmt.Errorf("a magia %q: %w", spell.ID, err)
 	}
 	asked := partnersAsked{EffectPartner: engine.EffectPartner{Tier: spell.Partner.Tier}, scope: scope, count: 1, typesEach: 1}
-	if varieties := spell.Partner.Varieties; len(varieties) > 0 && spell.Partner.VarietyLabel == "" {
-		asked.Variety = varieties[0].ID
+	if spell.Partner.PickedBy() == book.PickedByAugment {
+		asked.Variety = spell.Partner.Varieties[0].ID
 	}
 	changedVariety := false
 	for _, pick := range augments {
@@ -97,16 +101,23 @@ func partnersCalledBy(
 	if err != nil || asked.none {
 		return partnersCalled{}, err
 	}
-	called := partnersCalled{Scope: asked.scope}
-	switch {
-	case len(spell.Partner.Groups) > 0:
+	called := partnersCalled{Scope: asked.scope, Allies: map[string]int64{}}
+	for i, variety := range spell.Partner.Varieties {
+		if asked.everyVariety && i < len(picks.Partners) && picks.Partners[i].AllyID != 0 {
+			called.Allies[variety.ID] = picks.Partners[i].AllyID
+		}
+	}
+	switch spell.Partner.PickedBy() {
+	case book.PickedByCount:
 		called.Partners, err = countedPicked(ec, spell, asked, picks)
-	case len(spell.Partner.Varieties) > 0:
+	case book.PickedByVariety, book.PickedByAugment:
 		called.Partners, err = varietiesPicked(world, spell, asked, picks)
-	case len(picks.Partners) > 0 && picks.Partners[0].Raises != "":
-		called.Partners, err = partnerRaisePicked(world, ec, spell, asked, picks.Partners[0])
-	default:
-		called.Partners, err = partnersPicked(world, spell, asked, picks)
+	case book.PickedByType:
+		if len(picks.Partners) > 0 && picks.Partners[0].Raises != "" {
+			called.Partners, err = partnerRaisePicked(world, ec, spell, asked, picks.Partners[0])
+		} else {
+			called.Partners, err = partnersPicked(world, spell, asked, picks)
+		}
 	}
 	return called, err
 }

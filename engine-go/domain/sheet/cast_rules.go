@@ -127,10 +127,11 @@ func (d *Decision) SpendTheCast(dto *CharacterDTO, asked CastAsked) error {
 	if !stays {
 		return nil
 	}
-	if _, err := d.ApplySpellEffect(asked.SpellID, write); err != nil {
+	effectID, err := d.ApplySpellEffect(asked.SpellID, write)
+	if err != nil {
 		return fmt.Errorf("gravar %q (%s) na ficha %d: %w", asked.SpellID, write.Scope, dto.ID, err)
 	}
-	return nil
+	return d.lendTheCalled(effectID, asked.partners.Allies)
 }
 
 // effectLeft é a linha em vigor que a conjuração deixa na ficha de quem conjurou, e se ela deixa uma. É UMA escrita, com

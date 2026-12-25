@@ -44,7 +44,7 @@ func (d *Decision) DismissPartner(effectID, position int64) error {
 	return d.add(PartnerDismissed{EffectID: effectID, Position: position})
 }
 
-// PartnerHelpSet é quem o parceiro da magia ajuda agora: um aliado, ou quem o conjurou.
+// PartnerHelpSet é quem o parceiro da magia ajuda agora: uma criatura sem ficha na mesa, ou quem o conjurou.
 type PartnerHelpSet struct {
 	EffectID int64 `json:"effectId"`
 	Position int64 `json:"position"`
@@ -65,8 +65,8 @@ func (f PartnerHelpSet) applyTo(s *CharacterState) error {
 	})
 }
 
-// SetPartnerHelp manda o parceiro da magia ajudar um aliado, ou voltar a ajudar quem o conjurou, na magia que deixa
-// comandá-lo (p179). Quem estava montado nele desce. Pedir o que já vale não faz nada.
+// SetPartnerHelp manda o parceiro da magia ajudar uma criatura sem ficha na mesa, ou voltar a ajudar quem o conjurou, na
+// magia que deixa comandá-lo (p179). O passado a um personagem volta antes. Quem estava montado nele desce. Pedir o que já vale não faz nada.
 //
 //	err := d.SetPartnerHelp(41, 2, true)
 func (d *Decision) SetPartnerHelp(effectID, position int64, withAlly bool) error {
@@ -77,6 +77,11 @@ func (d *Decision) SetPartnerHelp(effectID, position int64, withAlly bool) error
 	spell, known := book.SpellByID(effect.CatalogID)
 	if !known || spell.Partner == nil || !spell.Partner.Commanded {
 		return fmt.Errorf("%s não deixa mandar o parceiro ajudar outro", cmp.Or(spell.Name, effect.CatalogID))
+	}
+	here := engine.SpellPartnerSource(effectID, position) + ":"
+	lentFromHere := func(l engine.PartnerLoan) bool { return strings.HasPrefix(l.Partner, here) }
+	if err := d.returnTheLent(lentFromHere); err != nil {
+		return err
 	}
 	if partner.WithAlly == withAlly {
 		return nil

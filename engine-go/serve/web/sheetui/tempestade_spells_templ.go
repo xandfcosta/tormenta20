@@ -1168,7 +1168,7 @@ func spellPartnerFields(spell learnedSpellRow) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if slot.AllyShown != "" {
-				templ_7745c5c3_Err = partnerSelect("ally"+slot.Suffix+"-"+spell.Command, "spell_ally"+slot.Suffix, slot.AllyLabel, slot.AllyShown, "Você", allyOptions).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = partnerSelect("ally"+slot.Suffix+"-"+spell.Command, "spell_ally"+slot.Suffix, slot.AllyLabel, slot.AllyShown, "Você", slot.Allies).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

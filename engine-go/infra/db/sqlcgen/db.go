@@ -264,6 +264,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.listCharactersByOwnerStmt, err = db.PrepareContext(ctx, listCharactersByOwner); err != nil {
 		return nil, fmt.Errorf("error preparing query ListCharactersByOwner: %w", err)
 	}
+	if q.listCompanionsOfStmt, err = db.PrepareContext(ctx, listCompanionsOf); err != nil {
+		return nil, fmt.Errorf("error preparing query ListCompanionsOf: %w", err)
+	}
 	if q.listEffectCastAugmentsByCharacterStmt, err = db.PrepareContext(ctx, listEffectCastAugmentsByCharacter); err != nil {
 		return nil, fmt.Errorf("error preparing query ListEffectCastAugmentsByCharacter: %w", err)
 	}
@@ -317,6 +320,12 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.listOpenBoardsOfCampaignStmt, err = db.PrepareContext(ctx, listOpenBoardsOfCampaign); err != nil {
 		return nil, fmt.Errorf("error preparing query ListOpenBoardsOfCampaign: %w", err)
+	}
+	if q.listPartnerLoansByCharacterStmt, err = db.PrepareContext(ctx, listPartnerLoansByCharacter); err != nil {
+		return nil, fmt.Errorf("error preparing query ListPartnerLoansByCharacter: %w", err)
+	}
+	if q.listPartnerLoansToAlliesStmt, err = db.PrepareContext(ctx, listPartnerLoansToAllies); err != nil {
+		return nil, fmt.Errorf("error preparing query ListPartnerLoansToAllies: %w", err)
 	}
 	if q.listPendingCharacterMigrationsStmt, err = db.PrepareContext(ctx, listPendingCharacterMigrations); err != nil {
 		return nil, fmt.Errorf("error preparing query ListPendingCharacterMigrations: %w", err)
@@ -819,6 +828,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing listCharactersByOwnerStmt: %w", cerr)
 		}
 	}
+	if q.listCompanionsOfStmt != nil {
+		if cerr := q.listCompanionsOfStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listCompanionsOfStmt: %w", cerr)
+		}
+	}
 	if q.listEffectCastAugmentsByCharacterStmt != nil {
 		if cerr := q.listEffectCastAugmentsByCharacterStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listEffectCastAugmentsByCharacterStmt: %w", cerr)
@@ -907,6 +921,16 @@ func (q *Queries) Close() error {
 	if q.listOpenBoardsOfCampaignStmt != nil {
 		if cerr := q.listOpenBoardsOfCampaignStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listOpenBoardsOfCampaignStmt: %w", cerr)
+		}
+	}
+	if q.listPartnerLoansByCharacterStmt != nil {
+		if cerr := q.listPartnerLoansByCharacterStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listPartnerLoansByCharacterStmt: %w", cerr)
+		}
+	}
+	if q.listPartnerLoansToAlliesStmt != nil {
+		if cerr := q.listPartnerLoansToAlliesStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listPartnerLoansToAlliesStmt: %w", cerr)
 		}
 	}
 	if q.listPendingCharacterMigrationsStmt != nil {
@@ -1188,6 +1212,7 @@ type Queries struct {
 	listCharacterStancesStmt              *sql.Stmt
 	listCharactersByIDsStmt               *sql.Stmt
 	listCharactersByOwnerStmt             *sql.Stmt
+	listCompanionsOfStmt                  *sql.Stmt
 	listEffectCastAugmentsByCharacterStmt *sql.Stmt
 	listEffectChargesByCharacterStmt      *sql.Stmt
 	listEffectPartnersByCharacterStmt     *sql.Stmt
@@ -1206,6 +1231,8 @@ type Queries struct {
 	listOpenBoardIDsStmt                  *sql.Stmt
 	listOpenBoardsStmt                    *sql.Stmt
 	listOpenBoardsOfCampaignStmt          *sql.Stmt
+	listPartnerLoansByCharacterStmt       *sql.Stmt
+	listPartnerLoansToAlliesStmt          *sql.Stmt
 	listPendingCharacterMigrationsStmt    *sql.Stmt
 	listRacesByCharactersStmt             *sql.Stmt
 	listSessionIDsStmt                    *sql.Stmt
@@ -1324,6 +1351,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		listCharacterStancesStmt:              q.listCharacterStancesStmt,
 		listCharactersByIDsStmt:               q.listCharactersByIDsStmt,
 		listCharactersByOwnerStmt:             q.listCharactersByOwnerStmt,
+		listCompanionsOfStmt:                  q.listCompanionsOfStmt,
 		listEffectCastAugmentsByCharacterStmt: q.listEffectCastAugmentsByCharacterStmt,
 		listEffectChargesByCharacterStmt:      q.listEffectChargesByCharacterStmt,
 		listEffectPartnersByCharacterStmt:     q.listEffectPartnersByCharacterStmt,
@@ -1342,6 +1370,8 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		listOpenBoardIDsStmt:                  q.listOpenBoardIDsStmt,
 		listOpenBoardsStmt:                    q.listOpenBoardsStmt,
 		listOpenBoardsOfCampaignStmt:          q.listOpenBoardsOfCampaignStmt,
+		listPartnerLoansByCharacterStmt:       q.listPartnerLoansByCharacterStmt,
+		listPartnerLoansToAlliesStmt:          q.listPartnerLoansToAlliesStmt,
 		listPendingCharacterMigrationsStmt:    q.listPendingCharacterMigrationsStmt,
 		listRacesByCharactersStmt:             q.listRacesByCharactersStmt,
 		listSessionIDsStmt:                    q.listSessionIDsStmt,

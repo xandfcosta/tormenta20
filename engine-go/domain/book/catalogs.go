@@ -97,6 +97,14 @@ type SpellAugment struct {
 // patamar. Ver GLOSSARY, **parceiro da magia**.
 type SpellPartner = transcript.SpellPartner
 
+// Como quem conjura diz o parceiro da magia (`SpellPartner.PickedBy`).
+const (
+	PickedByType    = transcript.PickedByType
+	PickedByVariety = transcript.PickedByVariety
+	PickedByAugment = transcript.PickedByAugment
+	PickedByCount   = transcript.PickedByCount
+)
+
 // PartnerGroup é um grupo da magia que se escolhe pela quantidade — ver `transcript.PartnerGroup`.
 type PartnerGroup = transcript.PartnerGroup
 

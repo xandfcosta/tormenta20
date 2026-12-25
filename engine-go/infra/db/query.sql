@@ -631,6 +631,19 @@ SELECT form, tier, damageType, movement, pmPaid FROM character_wild_shape WHERE 
 -- :many pela razao da forma: sem Forma Primal nao ha linha, e isso e o caso comum.
 SELECT secondForm, weaponFrom, sizeFrom FROM character_wild_shape_primal WHERE characterId = ?;
 
+-- name: ListPartnerLoansByCharacter :many
+SELECT * FROM character_partner_loans WHERE characterId = ? ORDER BY id ASC;
+
+-- name: ListPartnerLoansToAllies :many
+SELECT * FROM character_partner_loans WHERE allyId IN (sqlc.slice('allyIds')) ORDER BY id ASC;
+
+-- name: ListCompanionsOf :many
+-- Os outros personagens das campanhas de que este e membro: a quem ele pode passar um parceiro.
+SELECT DISTINCT ch.id, ch.name FROM campaign_members own
+JOIN campaign_members other ON other.campaignId = own.campaignId AND other.characterId <> own.characterId
+JOIN characters ch ON ch.id = other.characterId
+WHERE own.characterId = ? ORDER BY ch.name ASC, ch.id ASC;
+
 -- name: GetCharacterMount :many
 -- :many pela razao da forma selvagem: a pe nao ha linha, e isso e o caso comum.
 SELECT partner, presenceEffectId FROM character_riding WHERE characterId = ?;

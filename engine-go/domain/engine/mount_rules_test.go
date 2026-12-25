@@ -148,7 +148,7 @@ func TestTheGriffinCubCannotBeRidden(t *testing.T) {
 	if p := onlyPartner(t, world, cub); p.Rideable {
 		t.Errorf("o grifo iniciante está montável; o livro diz que o filhote não pode ser montado")
 	}
-	if refusal := world.MountRefusal(cub, onlyPartner(t, world, cub).Key()); refusal == "" {
+	if refusal := onlyPartner(t, world, cub).MountRefusal; refusal == "" {
 		t.Errorf("montar o grifo filhote não foi recusado")
 	}
 	grown := druidWith(7, "grifo")
@@ -191,12 +191,12 @@ func TestTheSpeciesBonusComesFromBeingMounted(t *testing.T) {
 func TestOnlyALargerMountCanBeRidden(t *testing.T) {
 	world := BookRuleset(primeBook(t))
 	human := druidWith(1, "ponei")
-	if refusal := world.MountRefusal(human, onlyPartner(t, world, human).Key()); !strings.Contains(refusal, "Médio") {
+	if refusal := onlyPartner(t, world, human).MountRefusal; !strings.Contains(refusal, "Médio") {
 		t.Errorf("o humano montou o pônei, ou a recusa não diz o tamanho: %q", refusal)
 	}
 	hynne := human
 	hynne.Races = []CharacterRace{{Race: "hynne"}}
-	if refusal := world.MountRefusal(hynne, onlyPartner(t, world, hynne).Key()); refusal != "" {
+	if refusal := onlyPartner(t, world, hynne).MountRefusal; refusal != "" {
 		t.Errorf("o hynne Pequeno não montou o pônei Médio: %q", refusal)
 	}
 }

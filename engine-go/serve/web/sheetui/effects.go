@@ -45,6 +45,8 @@ type effectsPanel struct {
 	AlwaysOn []alwaysOnRow
 	// Riding é a montaria em que o personagem está (p261), ou nil a pé.
 	Riding *ridingLine
+	// Borrowed são os parceiros que outros personagens passaram a este.
+	Borrowed []borrowedRow
 }
 
 type conditionRow struct {
@@ -183,6 +185,7 @@ func effectsPanelFor(dto sheet.CharacterDTO, offered []engine.ConditionalEffect,
 		Declared:         declaredRowsOf(dto),
 		BuffOptions:      buffOptions(),
 		Riding:           ridingInPlay(dto),
+		Borrowed:         borrowedRowsOf(dto),
 	}
 	panel.Situational, _ = situationalRowsOf(offered, active, dto)
 	panel.AlwaysOn = alwaysOnRowsOf(flags)
@@ -262,7 +265,7 @@ func appliedEffectRowsOf(dto sheet.CharacterDTO) []appliedEffectRow {
 	lines := map[string][]partnerLine{}
 	if slices.ContainsFunc(dto.ActiveEffects, func(e sheet.EffectDTO) bool { return len(e.Partners) > 0 }) {
 		found, limit := partnersOf(dto)
-		partners, lines = found, partnerLinesByHome(found, limit)
+		partners, lines = found, partnerLinesByHome(found, limit, dto.Companions)
 	}
 	for _, e := range dto.ActiveEffects {
 		rows = append(rows, appliedEffectRow{

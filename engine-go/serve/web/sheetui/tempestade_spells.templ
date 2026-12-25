@@ -203,7 +203,7 @@ templ spellPartnerFields(spell learnedSpellRow) {
 			@partnerSelect("second"+slot.Suffix+"-"+spell.Command, "spell_second"+slot.Suffix, slot.SecondLabel, slot.SecondShown, "Escolha outro tipo", slot.Groups)
 		}
 		if slot.AllyShown != "" {
-			@partnerSelect("ally"+slot.Suffix+"-"+spell.Command, "spell_ally"+slot.Suffix, slot.AllyLabel, slot.AllyShown, "Você", allyOptions)
+			@partnerSelect("ally"+slot.Suffix+"-"+spell.Command, "spell_ally"+slot.Suffix, slot.AllyLabel, slot.AllyShown, "Você", slot.Allies)
 		}
 	}
 }

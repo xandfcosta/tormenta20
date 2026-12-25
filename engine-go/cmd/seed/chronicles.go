@@ -105,7 +105,8 @@ var demoCampaigns = []demoCampaign{
 			{"jogador@t20.local", "Sílfide Voadora Nv3"},
 			// O PEQUENO E RECHONCHUDO (p28): a Destreza no Atletismo quando ela é maior (ALE-655).
 			{"jogador@t20.local", "Hynne Sortudo Nv3"},
-			// A FORMA PRIMAL (p62): a Forma Selvagem com dois animais (ALE-655).
+			// A FORMA PRIMAL (p62): a Forma Selvagem com dois animais (ALE-655). Treinado em Adestramento, ele passa os
+			// companheiros animais a quem estiver na mesa (p260).
 			{"jogador@t20.local", "Druida Primal Nv18"},
 			// O ALQUIMISTA DE BATALHA (p68) e o GRANADEIRO (p69): a Inteligência no dano e na CD do
 			// preparado, na dose da Injeção alquímica que a espada curta guarda (ALE-655).

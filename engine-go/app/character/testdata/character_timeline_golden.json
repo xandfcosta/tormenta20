@@ -6360,5 +6360,504 @@
         }
       ]
     }
+  },
+  {
+    "kind": "partner-lent",
+    "recordedAt": "2026-12-25T10:00:00.000Z",
+    "payload": {
+      "loan": {
+        "id": 61,
+        "partner": "spell:52:2:ponei",
+        "effectId": 52,
+        "allyId": 8,
+        "allyName": "Guerreiro",
+        "lenderName": "Druida",
+        "scope": "scene",
+        "lent": "{\"source\": \"Aliado Animal\", \"types\": []}"
+      }
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "aliado-animal",
+          "characterId": 7,
+          "createdAt": "2026-12-24T19:00:00.000Z",
+          "id": 52,
+          "modifiers": "[]",
+          "scope": "day",
+          "source": "spell"
+        },
+        {
+          "catalogId": "conjurar-elemental",
+          "characterId": 7,
+          "createdAt": "2026-12-24T19:02:00.000Z",
+          "id": 53,
+          "modifiers": "[]",
+          "scope": "sustained",
+          "source": "spell"
+        },
+        {
+          "catalogId": "servo-morto-vivo",
+          "characterId": 7,
+          "createdAt": "2026-12-24T19:03:00.000Z",
+          "id": 54,
+          "modifiers": "[]",
+          "scope": "permanent",
+          "source": "spell"
+        }
+      ],
+      "character_partner_loans": [
+        {
+          "allyId": 8,
+          "allyName": "Guerreiro",
+          "characterId": 7,
+          "effectId": 52,
+          "id": 61,
+          "lenderName": "Druida",
+          "lent": "{\"source\": \"Aliado Animal\", \"types\": []}",
+          "partner": "spell:52:2:ponei",
+          "scope": "scene"
+        }
+      ],
+      "characters": [
+        {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
+          "id": 7,
+          "intelligence": 0,
+          "level": 0,
+          "name": "Kael",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 40,
+          "updatedAt": "2026-12-25T10:00:00.000Z",
+          "wisdom": 1
+        }
+      ],
+      "effect_cast_augments": [
+        {
+          "augments": "[]",
+          "effectId": 52
+        },
+        {
+          "augments": "[]",
+          "effectId": 53
+        },
+        {
+          "augments": "[]",
+          "effectId": 54
+        }
+      ],
+      "effect_partners": [
+        {
+          "effectId": 52,
+          "maxPmPenalty": 3,
+          "position": 2,
+          "raises": "",
+          "secondType": "",
+          "sizeSteps": 1,
+          "tier": "mestre",
+          "type": "ponei",
+          "variety": "",
+          "withAlly": 0
+        },
+        {
+          "effectId": 53,
+          "maxPmPenalty": 0,
+          "position": 1,
+          "raises": "",
+          "secondType": "guardiao",
+          "sizeSteps": 1,
+          "tier": "mestre",
+          "type": "trobo",
+          "variety": "terra",
+          "withAlly": 0
+        },
+        {
+          "effectId": 53,
+          "maxPmPenalty": 0,
+          "position": 2,
+          "raises": "class.druida.companheiro-animal:guardiao",
+          "secondType": "",
+          "sizeSteps": 0,
+          "tier": "mestre",
+          "type": "guardiao",
+          "variety": "",
+          "withAlly": 0
+        },
+        {
+          "effectId": 54,
+          "maxPmPenalty": 0,
+          "position": 1,
+          "raises": "",
+          "secondType": "",
+          "sizeSteps": 0,
+          "tier": "iniciante",
+          "type": "",
+          "variety": "zumbi",
+          "withAlly": 0
+        },
+        {
+          "effectId": 54,
+          "maxPmPenalty": 0,
+          "position": 2,
+          "raises": "",
+          "secondType": "",
+          "sizeSteps": 0,
+          "tier": "veterano",
+          "type": "assassino",
+          "variety": "sombra",
+          "withAlly": 0
+        }
+      ]
+    }
+  },
+  {
+    "kind": "partner-lent",
+    "recordedAt": "2026-12-25T10:01:00.000Z",
+    "payload": {
+      "loan": {
+        "id": 62,
+        "partner": "class.druida.companheiro-animal:guardiao",
+        "effectId": 0,
+        "allyId": 9,
+        "allyName": "Ladina",
+        "lenderName": "Druida",
+        "scope": "present",
+        "lent": "{\"source\": \"Aliado Animal\", \"types\": []}"
+      }
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "aliado-animal",
+          "characterId": 7,
+          "createdAt": "2026-12-24T19:00:00.000Z",
+          "id": 52,
+          "modifiers": "[]",
+          "scope": "day",
+          "source": "spell"
+        },
+        {
+          "catalogId": "conjurar-elemental",
+          "characterId": 7,
+          "createdAt": "2026-12-24T19:02:00.000Z",
+          "id": 53,
+          "modifiers": "[]",
+          "scope": "sustained",
+          "source": "spell"
+        },
+        {
+          "catalogId": "servo-morto-vivo",
+          "characterId": 7,
+          "createdAt": "2026-12-24T19:03:00.000Z",
+          "id": 54,
+          "modifiers": "[]",
+          "scope": "permanent",
+          "source": "spell"
+        }
+      ],
+      "character_partner_loans": [
+        {
+          "allyId": 8,
+          "allyName": "Guerreiro",
+          "characterId": 7,
+          "effectId": 52,
+          "id": 61,
+          "lenderName": "Druida",
+          "lent": "{\"source\": \"Aliado Animal\", \"types\": []}",
+          "partner": "spell:52:2:ponei",
+          "scope": "scene"
+        },
+        {
+          "allyId": 9,
+          "allyName": "Ladina",
+          "characterId": 7,
+          "effectId": null,
+          "id": 62,
+          "lenderName": "Druida",
+          "lent": "{\"source\": \"Aliado Animal\", \"types\": []}",
+          "partner": "class.druida.companheiro-animal:guardiao",
+          "scope": "present"
+        }
+      ],
+      "characters": [
+        {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
+          "id": 7,
+          "intelligence": 0,
+          "level": 0,
+          "name": "Kael",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 40,
+          "updatedAt": "2026-12-25T10:01:00.000Z",
+          "wisdom": 1
+        }
+      ],
+      "effect_cast_augments": [
+        {
+          "augments": "[]",
+          "effectId": 52
+        },
+        {
+          "augments": "[]",
+          "effectId": 53
+        },
+        {
+          "augments": "[]",
+          "effectId": 54
+        }
+      ],
+      "effect_partners": [
+        {
+          "effectId": 52,
+          "maxPmPenalty": 3,
+          "position": 2,
+          "raises": "",
+          "secondType": "",
+          "sizeSteps": 1,
+          "tier": "mestre",
+          "type": "ponei",
+          "variety": "",
+          "withAlly": 0
+        },
+        {
+          "effectId": 53,
+          "maxPmPenalty": 0,
+          "position": 1,
+          "raises": "",
+          "secondType": "guardiao",
+          "sizeSteps": 1,
+          "tier": "mestre",
+          "type": "trobo",
+          "variety": "terra",
+          "withAlly": 0
+        },
+        {
+          "effectId": 53,
+          "maxPmPenalty": 0,
+          "position": 2,
+          "raises": "class.druida.companheiro-animal:guardiao",
+          "secondType": "",
+          "sizeSteps": 0,
+          "tier": "mestre",
+          "type": "guardiao",
+          "variety": "",
+          "withAlly": 0
+        },
+        {
+          "effectId": 54,
+          "maxPmPenalty": 0,
+          "position": 1,
+          "raises": "",
+          "secondType": "",
+          "sizeSteps": 0,
+          "tier": "iniciante",
+          "type": "",
+          "variety": "zumbi",
+          "withAlly": 0
+        },
+        {
+          "effectId": 54,
+          "maxPmPenalty": 0,
+          "position": 2,
+          "raises": "",
+          "secondType": "",
+          "sizeSteps": 0,
+          "tier": "veterano",
+          "type": "assassino",
+          "variety": "sombra",
+          "withAlly": 0
+        }
+      ]
+    }
+  },
+  {
+    "kind": "partners-returned",
+    "recordedAt": "2026-12-25T10:02:00.000Z",
+    "payload": {
+      "loanIds": [
+        61
+      ]
+    },
+    "after": {
+      "active_effects": [
+        {
+          "catalogId": "aliado-animal",
+          "characterId": 7,
+          "createdAt": "2026-12-24T19:00:00.000Z",
+          "id": 52,
+          "modifiers": "[]",
+          "scope": "day",
+          "source": "spell"
+        },
+        {
+          "catalogId": "conjurar-elemental",
+          "characterId": 7,
+          "createdAt": "2026-12-24T19:02:00.000Z",
+          "id": 53,
+          "modifiers": "[]",
+          "scope": "sustained",
+          "source": "spell"
+        },
+        {
+          "catalogId": "servo-morto-vivo",
+          "characterId": 7,
+          "createdAt": "2026-12-24T19:03:00.000Z",
+          "id": 54,
+          "modifiers": "[]",
+          "scope": "permanent",
+          "source": "spell"
+        }
+      ],
+      "character_partner_loans": [
+        {
+          "allyId": 9,
+          "allyName": "Ladina",
+          "characterId": 7,
+          "effectId": null,
+          "id": 62,
+          "lenderName": "Druida",
+          "lent": "{\"source\": \"Aliado Animal\", \"types\": []}",
+          "partner": "class.druida.companheiro-animal:guardiao",
+          "scope": "present"
+        }
+      ],
+      "characters": [
+        {
+          "campaignId": null,
+          "charisma": 0,
+          "classChoices": "{}",
+          "constitution": 2,
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "dexterity": 1,
+          "displacement": 9,
+          "god": null,
+          "id": 7,
+          "intelligence": 0,
+          "level": 0,
+          "name": "Kael",
+          "origin": "soldado",
+          "originChoices": "[]",
+          "ownerId": 1,
+          "proficiencies": "[]",
+          "raceAbilityChoices": "[]",
+          "raceAttributeChoices": "{}",
+          "secondaryRaceChoices": "[]",
+          "size": "Médio",
+          "sourceCharacterId": null,
+          "strength": 2,
+          "tibar": 40,
+          "updatedAt": "2026-12-25T10:02:00.000Z",
+          "wisdom": 1
+        }
+      ],
+      "effect_cast_augments": [
+        {
+          "augments": "[]",
+          "effectId": 52
+        },
+        {
+          "augments": "[]",
+          "effectId": 53
+        },
+        {
+          "augments": "[]",
+          "effectId": 54
+        }
+      ],
+      "effect_partners": [
+        {
+          "effectId": 52,
+          "maxPmPenalty": 3,
+          "position": 2,
+          "raises": "",
+          "secondType": "",
+          "sizeSteps": 1,
+          "tier": "mestre",
+          "type": "ponei",
+          "variety": "",
+          "withAlly": 0
+        },
+        {
+          "effectId": 53,
+          "maxPmPenalty": 0,
+          "position": 1,
+          "raises": "",
+          "secondType": "guardiao",
+          "sizeSteps": 1,
+          "tier": "mestre",
+          "type": "trobo",
+          "variety": "terra",
+          "withAlly": 0
+        },
+        {
+          "effectId": 53,
+          "maxPmPenalty": 0,
+          "position": 2,
+          "raises": "class.druida.companheiro-animal:guardiao",
+          "secondType": "",
+          "sizeSteps": 0,
+          "tier": "mestre",
+          "type": "guardiao",
+          "variety": "",
+          "withAlly": 0
+        },
+        {
+          "effectId": 54,
+          "maxPmPenalty": 0,
+          "position": 1,
+          "raises": "",
+          "secondType": "",
+          "sizeSteps": 0,
+          "tier": "iniciante",
+          "type": "",
+          "variety": "zumbi",
+          "withAlly": 0
+        },
+        {
+          "effectId": 54,
+          "maxPmPenalty": 0,
+          "position": 2,
+          "raises": "",
+          "secondType": "",
+          "sizeSteps": 0,
+          "tier": "veterano",
+          "type": "assassino",
+          "variety": "sombra",
+          "withAlly": 0
+        }
+      ]
+    }
   }
 ]

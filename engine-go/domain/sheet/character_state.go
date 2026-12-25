@@ -41,6 +41,8 @@ type CharacterState struct {
 	Stances      []StanceDTO
 	// Riding é a montaria em que o personagem está, ou nulo a pé.
 	Riding *Mounted
+	// Loans são os parceiros que o personagem passou a outros (p260).
+	Loans []engine.PartnerLoan
 	// WildShape é a forma selvagem em que o druida está, ou nulo fora dela.
 	WildShape *WildShapeTaken
 	// Damage é o que o personagem perdeu; o zero é a ficha intacta.
@@ -158,6 +160,7 @@ func (s *CharacterState) Arrange() {
 	for i := range s.Effects {
 		slices.SortFunc(s.Effects[i].Partners, func(a, b engine.EffectPartner) int { return cmp.Compare(a.Position, b.Position) })
 	}
+	slices.SortFunc(s.Loans, loanOrder)
 	slices.SortFunc(s.Spells, spellOrder)
 	slices.Sort(s.Conditionals)
 	slices.Sort(s.Conditions)

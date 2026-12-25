@@ -106,7 +106,7 @@ func tabByValue(v View, value string) Tab {
 // situacional fica de fora — ele é interruptor da aba Efeitos, e não algo que
 // "está em você".
 type activeEffect struct {
-	// Kind é "condition", "stance", "declared", "situational", "wild-shape", "mount" ou "applied": a aba
+	// Kind é "condition", "stance", "declared", "situational", "wild-shape", "mount", "borrowed" ou "applied": a aba
 	// Efeitos separa a condição do que está em vigor.
 	Kind   string
 	Name   string
@@ -176,6 +176,16 @@ func activeEffects(v View) []activeEffect {
 		out = append(out, activeEffect{
 			Kind: "mount", Name: riding.Name, Remove: sheetPost(v, "/efeitos/montaria"), End: "Desmontar",
 			Dialog: "effect-mount", Meta: "Montaria · " + riding.Meta + " · p261", Text: riding.Text,
+		})
+	}
+	for _, b := range v.Effects.Borrowed {
+		meta := "Parceiro de " + b.From
+		if b.Line.OutOfLimit {
+			meta += " · " + b.Line.Why
+		}
+		out = append(out, activeEffect{
+			Kind: "borrowed", Name: b.Line.Name, Remove: sheetPost(v, "/parceiros/dispensa/"+strconv.FormatInt(b.LoanID, 10)), End: "Dispensar",
+			Dialog: "effect-borrowed-" + strconv.FormatInt(b.LoanID, 10), Meta: meta, Partners: []partnerLine{b.Line},
 		})
 	}
 	for _, a := range v.Effects.Applied {

@@ -158,6 +158,16 @@ var sheetTables = []sheetTable{
 				"characterId": &s.ID, "partner": &s.Riding.Partner, "presenceEffectId": &s.Riding.PresenceEffectID,
 			}
 		}),
+	// O parceiro passado aponta para o efeito que o trouxe, e vem depois dele.
+	listOf(theSheet, "character_partner_loans", []string{"id"},
+		func(s *sheet.CharacterState) *[]engine.PartnerLoan { return &s.Loans },
+		func(s *sheet.CharacterState, l *engine.PartnerLoan) fields {
+			return fields{
+				"id": &l.ID, "characterId": &s.ID, "partner": &l.Partner, "effectId": zeroIsNull{&l.EffectID},
+				"allyId": &l.AllyID, "allyName": &l.AllyName, "lenderName": &l.LenderName,
+				"scope": &l.Scope, "lent": &l.Lent,
+			}
+		}),
 	listOf(theSheet, "character_conditionals", []string{"characterId", "conditionalId"},
 		func(s *sheet.CharacterState) *[]string { return &s.Conditionals },
 		func(s *sheet.CharacterState, key *string) fields {

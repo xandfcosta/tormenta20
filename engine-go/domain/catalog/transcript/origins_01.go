@@ -99,6 +99,7 @@ var originsPart01 = []Origin{
 				Modifiers: []Modifier{
 					{Target: ModifierTarget{Kind: "expertise"}, Amount: 2, BonusType: "untyped", FromChoice: "name"},
 				},
+				Animal: true,
 			},
 		},
 		StartingItems: []string{"Cão de caça, cavalo, pônei ou trobo (escolha)"},

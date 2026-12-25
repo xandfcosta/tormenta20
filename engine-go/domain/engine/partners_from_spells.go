@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"t20engine/domain/catalog/transcript"
@@ -65,7 +66,7 @@ type EffectPartner struct {
 	SizeSteps    int64 `json:"sizeSteps"`
 	MaxPmPenalty int64 `json:"maxPmPenalty"`
 	// SecondType é o segundo tipo escolhido, e Variety a variedade (`SpellPartner.Varieties`), vazios nos outros. WithAlly
-	// é o parceiro que ajuda um aliado: ele fica na lista, e o bônus é do outro.
+	// é o parceiro que ajuda uma criatura sem ficha na mesa: ele fica na lista, e o bônus é dela.
 	SecondType string `json:"secondType,omitempty"`
 	Variety    string `json:"variety,omitempty"`
 	WithAlly   bool   `json:"withAlly,omitempty"`
@@ -104,8 +105,10 @@ func (p EffectPartner) Kind() EffectPartnerKind {
 //
 //	engine.SpellPartnerSource(41, 1) // "spell:41:1"
 func SpellPartnerSource(effectID, position int64) string {
-	return fmt.Sprintf("spell:%d:%d", effectID, position)
+	return spellPartnerOf(effectID) + strconv.FormatInt(position, 10)
 }
+
+func spellPartnerOf(effectID int64) string { return fmt.Sprintf("spell:%d:", effectID) }
 
 // PartnerType é o tipo de parceiro pelo id, com os patamares da espécie que ele copia, e se ele existe.
 func (r *Ruleset) PartnerType(id string) (PartnerType, bool) {
@@ -133,7 +136,7 @@ func (r *Ruleset) spellPartners(ch Character) []Partner {
 			out = append(out, Partner{
 				SourceID: SpellPartnerSource(effect.ID, brought.Position), Source: effect.PartnerSource,
 				Types: types, Tier: brought.Tier, Nature: variety.Nature, Stats: variety.Stats, Commanded: effect.PartnerSpell.Commanded,
-				OutsideLimit: effect.PartnerSpell.OutsideLimit, WithAlly: brought.WithAlly,
+				OutsideLimit: effect.PartnerSpell.OutsideLimit, WithAlly: brought.WithAlly, Animal: effect.PartnerSpell.Animal,
 				SpellID: effect.CatalogID, EffectID: effect.ID, EffectPosition: brought.Position, MaxPmPenalty: brought.MaxPmPenalty,
 			})
 		}

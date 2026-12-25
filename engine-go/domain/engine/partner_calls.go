@@ -5,11 +5,11 @@ import "slices"
 // O PARCEIRO QUE VEM E VAI: o que diz se o parceiro chamado está presente, o que a presença dele permite (a forma,
 // o sacrifício) e quem o acha pela ativação que o chama. A montagem do parceiro é do `partners.go`.
 
-// Sacrificable diz que o dono pode sacrificar este parceiro ao sofrer dano: ele se sacrifica, está presente e quem o
+// Sacrificable diz que o dono pode sacrificar este parceiro ao sofrer dano: ele se sacrifica, está presente, não ajuda outro, e quem o
 // sustenta é o efeito do Usar, que o sacrifício leva. O que a regra da mesa mantém não sai com o efeito, e o
 // sacrifício que não destrói o cadáver daria a metade de graça.
 func (p Partner) Sacrificable() bool {
-	return p.Sacrifice != "" && !p.Absent && p.CalledBy != "" && p.KeptBy == ""
+	return p.Sacrifice != "" && !p.Absent && !p.WithAlly && p.CalledBy != "" && p.KeptBy == ""
 }
 
 // PartnerCalledBy é o parceiro que a ativação `activationID` chama, presente ou não, e se há um: sem o tipo

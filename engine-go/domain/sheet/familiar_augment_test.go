@@ -67,3 +67,36 @@ func TestTheButterflyFamiliarRaisesTheDCOfTheWillSpellOnTheSheet(t *testing.T) {
 		t.Errorf("a CD do Toque Vampírico é %d com a borboleta e %d com o gato; a borboleta só sobe a de Vontade", butterfly, cat)
 	}
 }
+
+// O familiar passado a outro personagem (p260) leva os gestos dele: a coruja e o corvo não se oferecem a quem o passou.
+func TestThePassedFamiliarTakesItsGesturesAway(t *testing.T) {
+	lender := func(species, helping string) CharacterDTO {
+		dto := CharacterDTO{
+			Classes: []ClassDTO{{ClassName: "Arcanista", Level: 5}}, ClassPowers: `["class.arcanista.familiar"]`,
+			PowerChoices: `{"class.arcanista.familiar":["` + species + `"]}`,
+		}
+		if helping != "" {
+			dto.LentPartners = []engine.PartnerLoan{{Partner: "class.arcanista.familiar:" + species, AllyName: helping}}
+		}
+		return dto
+	}
+	offersRaven := func(dto CharacterDTO) bool {
+		for _, offer := range SkillSpendOffersFor(dto, engine.ComputedSheet{}, "Misticismo") {
+			if offer.ID == "class.arcanista.familiar" {
+				return true
+			}
+		}
+		return false
+	}
+	for _, c := range []struct {
+		helping string
+		offered bool
+	}{{"", true}, {"Ladina", false}} {
+		if _, owl := powerLocksOf(t, lender("coruja", c.helping), "tranca-arcana")["Familiar (coruja)"]; owl != c.offered {
+			t.Errorf("com o familiar ajudando %q, a coruja se oferece: %v; want %v", c.helping, owl, c.offered)
+		}
+		if raven := offersRaven(lender("corvo", c.helping)); raven != c.offered {
+			t.Errorf("com o familiar ajudando %q, o corvo se oferece: %v; want %v", c.helping, raven, c.offered)
+		}
+	}
+}

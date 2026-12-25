@@ -173,6 +173,8 @@ var factCoverage = map[string]map[string][]string{
 	"temp-pool-restored":       {"active_effects": nil, "characters": {"updatedAt"}},
 	"effect-applied":           {"active_effects": nil, "effect_cast_augments": nil, "effect_charges": nil, "effect_partners": nil, "characters": {"updatedAt"}},
 	"effect-charges-set":       {"effect_charges": nil, "characters": {"updatedAt"}},
+	"partner-lent":             {"character_partner_loans": nil, "characters": {"updatedAt"}},
+	"partners-returned":        {"character_partner_loans": nil, "characters": {"updatedAt"}},
 	"partner-help-set":         {"effect_partners": nil, "characters": {"updatedAt"}},
 	"partner-dismissed":        {"effect_partners": nil, "characters": {"updatedAt"}},
 	"effects-ended":            {"active_effects": nil, "effect_cast_augments": nil, "effect_charges": nil, "effect_partners": nil, "characters": {"updatedAt"}},

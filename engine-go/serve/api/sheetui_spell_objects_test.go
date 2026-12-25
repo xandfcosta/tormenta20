@@ -105,7 +105,7 @@ func TestAnObjectIsSentToHelpAnotherCreatureAndBack(t *testing.T) {
 	if got := ruleSheet(t, f, id).Defense.Total; got != alone {
 		t.Errorf("com o guardião ajudando um aliado a Defesa é %d; want %d: o bônus é do outro", got, alone)
 	}
-	if screen := sheetTabOpen(t, f, id, "conditionals"); !strings.Contains(screen, "ajuda um aliado") || !strings.Contains(screen, fmt.Sprintf("/%d/1/ajuda/voce", effect)) {
+	if screen := sheetTabOpen(t, f, id, "conditionals"); !strings.Contains(screen, "ajuda outra criatura") || !strings.Contains(screen, fmt.Sprintf("/%d/1/ajuda/voce", effect)) {
 		t.Error("a aba Efeitos não diz que o objeto ajuda um aliado, com o gesto de volta")
 	}
 	if refusal := sends(1, "voce"); refusal != "" {

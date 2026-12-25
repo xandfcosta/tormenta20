@@ -95,6 +95,11 @@ func (o *OpenSheets) Record(ctx context.Context) error {
 		if changed {
 			o.sheetChanged(ctx, id)
 		}
+		if opened := o.opened[id]; opened != nil {
+			if err := tellTheAllies(ctx, o.gestureTx.Queries(ctx), opened, o.sheetChanged); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }

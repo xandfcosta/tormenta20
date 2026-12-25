@@ -37,6 +37,7 @@ type spellPartnerSlot struct {
 	Label       string
 	SecondLabel string
 	AllyLabel   string
+	Allies      []partnerTypeGroup
 	Suffix      string
 	// ID é o fim do id do campo na escolha por quantidade, em que campos de grupos diferentes dividem o sinal.
 	ID          string
@@ -52,8 +53,15 @@ type partnerTypeGroup struct {
 	Options []filterOption
 }
 
-// allyOptions é quem o elemental ajuda, quando não é quem conjura (p185).
-var allyOptions = []partnerTypeGroup{{Options: []filterOption{{Value: "aliado", Label: "Um aliado"}}}}
+// allyOptionsOf é quem o elemental ajuda, quando não é quem conjura (p185): um personagem da campanha, que recebe o bônus na
+// ficha, ou uma criatura sem ficha na mesa.
+func allyOptionsOf(companions []sheet.Companion) []partnerTypeGroup {
+	var options []filterOption
+	for _, ally := range companions {
+		options = append(options, filterOption{Value: strconv.FormatInt(ally.ID, 10), Label: ally.Name})
+	}
+	return []partnerTypeGroup{{Options: append(options, filterOption{Value: helpsAnAlly, Label: "Outra criatura"})}}
+}
 
 // spellPartnerSlots são quantos parceiros uma conjuração traz no máximo: um elemental de cada elemento (p185).
 const spellPartnerSlots = 4
@@ -67,7 +75,8 @@ func slotSuffix(slot int) string {
 }
 
 // partnerSlotSignals é o que a folha mandou de um campo: o tipo, o segundo tipo do elemental Enorme e quem ele ajuda
-// ("aliado", ou vazio para quem conjura), ou quantos parceiros iguais, na magia que se escolhe pela quantidade.
+// (o id do personagem, "aliado" para outra criatura, ou vazio para quem conjura), ou quantos
+// parceiros iguais, na magia que se escolhe pela quantidade.
 type partnerSlotSignals struct {
 	Type   string
 	Second string
@@ -133,7 +142,16 @@ const onlyObeysOption = "so-obedece"
 //
 //	partnerPickOf(partnerSlotSignals{Type: "class.druida.companheiro-animal:guardiao|guardiao"}) // {Type: "guardiao", Raises: "class.druida…"}
 func partnerPickOf(slot partnerSlotSignals) sheet.PartnerPick {
-	pick := sheet.PartnerPick{Type: slot.Type, SecondType: slot.Second, WithAlly: slot.Ally != "", Count: int(slot.Count)}
+	pick := sheet.PartnerPick{Type: slot.Type, SecondType: slot.Second, WithAlly: slot.Ally == helpsAnAlly, Count: int(slot.Count)}
+	if slot.Ally != "" && !pick.WithAlly {
+		// O valor que não é um id vira −1, que nenhum personagem tem, e a regra o recusa em vez de o elemental ficar com quem
+		// conjurou.
+		ally, err := strconv.ParseInt(slot.Ally, 10, 64)
+		if err != nil {
+			ally = -1
+		}
+		pick.AllyID = ally
+	}
 	if key, kind, raises := strings.Cut(slot.Type, raiseMark); raises {
 		pick.Raises, pick.Type = key, kind
 	}
@@ -167,12 +185,12 @@ func spellPartnerChoiceOf(spell book.Spell, dto sheet.CharacterDTO) *spellPartne
 			varietyOn[change.Variety] = on
 		}
 	}
-	switch {
-	case len(spell.Partner.Groups) > 0:
+	switch spell.Partner.PickedBy() {
+	case book.PickedByCount:
 		return countedPartnerChoice(spell, dto)
-	case spell.Partner.VarietyLabel != "":
-		return pickedVarietyChoice(spell, dto.Ruleset, twoTypes, everyVariety)
-	case len(spell.Partner.Varieties) > 0:
+	case book.PickedByVariety:
+		return pickedVarietyChoice(spell, dto, twoTypes, everyVariety)
+	case book.PickedByAugment:
 		return augmentVarietyChoice(spell, dto.Ruleset, varietyOn)
 	}
 	shown := "true"
@@ -251,7 +269,7 @@ func countsReset() string {
 
 // pickedVarietyChoice é a escolha da magia em que quem conjura diz a variedade (o elemento do Conjurar Elemental, p185),
 // e o tipo entre os dela.
-func pickedVarietyChoice(spell book.Spell, world *engine.Ruleset, twoTypes, everyVariety string) *spellPartnerChoice {
+func pickedVarietyChoice(spell book.Spell, dto sheet.CharacterDTO, twoTypes, everyVariety string) *spellPartnerChoice {
 	choice := &spellPartnerChoice{
 		VarietyLabel: spell.Partner.VarietyLabel, VarietyShown: "!(" + everyVariety + ")",
 		Missing: "Falta escolher o elemental, ou um deles tem o mesmo tipo duas vezes.",
@@ -262,8 +280,8 @@ func pickedVarietyChoice(spell book.Spell, world *engine.Ruleset, twoTypes, ever
 		choice.Slots = append(choice.Slots, spellPartnerSlot{
 			Label: "Tipo d" + variety.Named, SecondLabel: "Segundo tipo d" + variety.Named,
 			AllyLabel: capitalized(variety.Named) + " ajuda", Suffix: slotSuffix(i),
-			Groups: []partnerTypeGroup{{Options: partnerTypeOptionsOf(world, variety.Types)}},
-			Shown:  shown, SecondShown: shown + " && " + twoTypes, AllyShown: everyVariety,
+			Groups: []partnerTypeGroup{{Options: partnerTypeOptionsOf(dto.Ruleset, variety.Types)}}, Allies: allyOptionsOf(dto.Companions),
+			Shown: shown, SecondShown: shown + " && " + twoTypes, AllyShown: everyVariety,
 		})
 	}
 	return choice

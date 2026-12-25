@@ -49,6 +49,14 @@ func campaignOfTheSheet(
 		return campaign, err
 	}
 	campaign.Ruleset = world.HeldBy(state.ID)
+	if campaign.Companions, err = companionsOf(ctx, q, state.ID); err != nil {
+		return campaign, err
+	}
+	borrowed, err := partnersBorrowedBy(ctx, q, []int64{state.ID})
+	if err != nil {
+		return campaign, err
+	}
+	campaign.Borrowed = borrowed[state.ID]
 	return campaign, nil
 }
 
@@ -95,7 +103,7 @@ func DecideOnSheet(
 	if err != nil {
 		return nil, sheet.CharacterDTO{}, err
 	}
-	return &OpenedSheet{Decision: decision, decidedOn: rebuilt}, dto, nil
+	return &OpenedSheet{Decision: decision, decidedOn: rebuilt, loansBefore: rebuilt.Loans}, dto, nil
 }
 
 // Classes são as classes da ficha `characterID` e o nível de cada uma, lidas das tabelas: o que a tela que só

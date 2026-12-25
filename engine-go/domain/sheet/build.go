@@ -15,16 +15,20 @@ import (
 // pelo motor. Quem lê a ficha é o caso de uso (`character.Reads`): aqui nada vai ao banco.
 
 // CampaignContext é o que o agregado lê da CAMPANHA, e não da linha do tempo da ficha: as regras opcionais
-// desligadas e o mundo. A decisão o guarda, para remontar a ficha que segue os fatos sem voltar ao banco.
+// desligadas, o mundo e os companheiros. A decisão o guarda, para remontar a ficha que segue os fatos sem voltar ao banco.
 type CampaignContext struct {
 	Ignored engine.IgnoredRules
 	Ruleset *engine.Ruleset
+	// Companions são os outros personagens da campanha, e Borrowed os parceiros que eles passaram a este.
+	Companions []Companion
+	Borrowed   []engine.PartnerLoan
 }
 
 // Assemble monta o agregado da ficha com o que a campanha dela diz, sem ler nada, na ordem em que a ficha guarda cada
 // lista (`CharacterState.Arrange`).
 func Assemble(state *CharacterState, campaign CampaignContext) (CharacterDTO, error) {
 	dto := WithLevelChoices(characterScalarsFrom(state.CharacterRecord), slices.Clone(state.LevelChoices))
+	dto.LentPartners, dto.BorrowedPartners, dto.Companions = state.Loans, campaign.Borrowed, campaign.Companions
 	for _, race := range state.Races {
 		dto.Races = append(dto.Races, RaceDTO{Race: race.Race})
 	}

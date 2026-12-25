@@ -65,6 +65,9 @@ type PartnerGrant struct {
 	// Sacrifice é o que o dono SACRIFICA ao sofrer dano para sofrer só metade, escrito para o botão: "o cadáver"
 	// do Zumbificar (p136). Vazio no parceiro que não se sacrifica.
 	Sacrifice string `json:"sacrifice,omitempty"`
+	// Animal diz que o parceiro é um animal, e passá-lo a outro personagem pede Adestramento (p260). A espécie de montaria
+	// não precisa dizer.
+	Animal bool `json:"animal,omitempty"`
 }
 
 // PartnerShape é o tipo a mais que o parceiro ganha enquanto o efeito de `While` vive, no mesmo patamar e na
