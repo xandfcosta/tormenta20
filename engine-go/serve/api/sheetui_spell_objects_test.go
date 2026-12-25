@@ -31,6 +31,10 @@ func TestTheAnimatedObjectsArePartnersOfTheTypesOfTheirSize(t *testing.T) {
 			t.Errorf("a aba Efeitos não diz %q", piece)
 		}
 	}
+	// Um combatente e um guardião contam, e os outros três dizem que não somam.
+	if got := strings.Count(screen, "não soma: vale o maior entre parceiros"); got != 3 {
+		t.Errorf("a aba Efeitos diz que %d bônus não somam; want 3, os dos dois combatentes e do guardião que perderam (p226)", got)
+	}
 	endsTheSceneOf(t, f.s, id)
 	wantPartners(t, f, id, "no fim da cena")
 }

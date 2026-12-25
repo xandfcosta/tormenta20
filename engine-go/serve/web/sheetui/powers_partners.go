@@ -55,7 +55,7 @@ func partnersOf(dto sheet.CharacterDTO) ([]engine.Partner, int) {
 	if err != nil {
 		return nil, 0
 	}
-	return dto.Ruleset.PartnersOf(ec)
+	return dto.Ruleset.PartnersWithOutdone(ec)
 }
 
 // partnerHome é a folha onde o parceiro mora: o poder que o dá, a linha da mochila do animal comprado, ou a magia em
@@ -141,7 +141,11 @@ func partnerLinesByHome(partners []engine.Partner, limit int) map[string][]partn
 	for _, p := range partners {
 		parts := []string{}
 		for _, m := range p.Modifiers {
-			parts = append(parts, modifierBadge(m))
+			badge := modifierBadge(m)
+			if p.IsOutdone(m) {
+				badge += " (não soma: vale o maior entre parceiros)"
+			}
+			parts = append(parts, badge)
 		}
 		// Montado, a linha já diz "montado" ao lado do nome, e o que a montaria dá vem sem o prefixo.
 		if mounted := whenMountedText(p); mounted != "" {
