@@ -236,3 +236,30 @@ test('a folha da magia cabe no celular, com a lista de barras e a opção mais l
   expect(right, 'o campo passa da borda da tela').toBeLessThanOrEqual(390)
   await context.close()
 })
+
+// O aprimoramento também lista com barras, e o texto passava da coluna dele e entrava por baixo do interruptor.
+test('o texto do aprimoramento não entra na coluna do interruptor, no celular', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/personagens')
+  const address = await page
+    .locator('a[href^="/personagens/"]', { hasText: 'Necromante Nv12 Magias' })
+    .first()
+    .getAttribute('href')
+  await page.goto(`${address}?tab=spells`)
+  await page.getByRole('button', { name: 'Conjurar Servo Morto-Vivo', exact: true }).click()
+  const titles = page.locator('dialog[open] .ds-row-title', { hasText: 'Muda componente material' })
+  // O CONTROLE: os três mortos-vivos do aprimoramento estão na folha.
+  await expect(titles).toHaveCount(3)
+  // A tinta do texto, e não a caixa: quem transborda é a linha dentro da caixa certa.
+  const spills = await titles.evaluateAll((all) =>
+    all
+      .map((title) => {
+        const ink = document.createRange()
+        ink.selectNodeContents(title)
+        const column = (title.parentElement as HTMLElement).getBoundingClientRect().right
+        return Math.round(ink.getBoundingClientRect().right - column)
+      })
+      .filter((over) => over > 1),
+  )
+  expect(spills, 'o texto passa da coluna, em pixels').toEqual([])
+})

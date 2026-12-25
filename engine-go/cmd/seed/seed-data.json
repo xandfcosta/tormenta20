@@ -201,6 +201,10 @@
           },
           "spells": [
             {
+              "id": "servo-morto-vivo",
+              "prepared": true
+            },
+            {
               "id": "luz",
               "prepared": true
             },

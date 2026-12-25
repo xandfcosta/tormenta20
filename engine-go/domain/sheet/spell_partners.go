@@ -22,21 +22,16 @@ type partnersCalled struct {
 }
 
 // PartnerPick é o que quem conjura escolhe para um parceiro da magia: o tipo, o segundo tipo do elemental Enorme e se
-// ele ajuda um aliado. No Despertar Consciência, o Type também pode ser a melhora de um parceiro da ficha
-// (`RaisePick`). Na magia por elemento, a posição na lista é a do elemento no verbete.
+// ele ajuda um aliado. Com Raises, a chave de um parceiro da ficha, a magia o melhora em vez de trazer outro, e o Type é
+// o tipo que muda. Na magia por elemento e na dos mortos-vivos, a posição na lista é a deles no verbete.
 type PartnerPick struct {
 	Type       string
 	SecondType string
 	WithAlly   bool
+	Raises     string
+	// OnlyObeys é o servo que não acompanha quem conjurou (p206): ele fica na linha sem ser parceiro.
+	OnlyObeys bool
 }
-
-// raiseMark separa a chave do parceiro do tipo na escolha de melhorar um parceiro.
-const raiseMark = "|"
-
-// RaisePick é a escolha de melhorar um parceiro da ficha, no `PartnerPick.Type`.
-//
-//	sheet.RaisePick(raise) // "class.druida.companheiro-animal:guardiao|guardiao"
-func RaisePick(raise engine.PartnerRaise) string { return raise.Key + raiseMark + raise.Type.ID }
 
 // partnersAsked é o que os aprimoramentos escolhidos pedem dos parceiros da magia, e a duração da linha.
 type partnersAsked struct {
@@ -50,15 +45,25 @@ type partnersAsked struct {
 
 func partnersAskedOf(onSheet SpellOnTheSheet, augments []AugmentPick) (partnersAsked, error) {
 	spell := onSheet.Spell
-	scope, err := engine.EffectScope(spell.Duration, spell.DurationNote, "")
+	scope, err := engine.EffectScope(spell.Duration, spell.DurationNote, spell.Partner.Lasts)
 	if err != nil {
 		return partnersAsked{}, fmt.Errorf("a magia %q: %w", spell.ID, err)
 	}
 	asked := partnersAsked{EffectPartner: engine.EffectPartner{Tier: spell.Partner.Tier}, scope: scope, count: 1, typesEach: 1}
+	if natures := spell.Partner.Natures; len(natures) > 0 {
+		asked.Nature = natures[0].ID
+	}
+	changedNature := false
 	for _, pick := range augments {
 		change := spell.Augments[pick.AugmentIndex].Partner
 		if change == nil || pick.Stacks <= 0 {
 			continue
+		}
+		if change.Nature != "" {
+			if changedNature {
+				return partnersAsked{}, fmt.Errorf("%s cria um morto-vivo por vez: escolha um aprimoramento só (p%d)", spell.Name, spell.BookPage)
+			}
+			asked.Nature, changedNature = change.Nature, true
 		}
 		asked.none = asked.none || change.None
 		asked.everyElement = asked.everyElement || change.EveryElement
@@ -91,8 +96,10 @@ func partnersCalledBy(
 	switch {
 	case len(spell.Partner.Elements) > 0:
 		called.Partners, err = elementalsPicked(world, spell, asked, picks)
-	case len(picks.Partners) > 0 && strings.Contains(picks.Partners[0].Type, raiseMark):
-		called.Partners, err = partnerRaisePicked(world, ec, spell, asked, picks.Partners[0].Type)
+	case len(spell.Partner.Natures) > 0:
+		called.Partners, err = servantPicked(world, spell, asked, picks)
+	case len(picks.Partners) > 0 && picks.Partners[0].Raises != "":
+		called.Partners, err = partnerRaisePicked(world, ec, spell, asked, picks.Partners[0])
 	default:
 		called.Partners, err = partnersPicked(world, spell, asked, picks)
 	}
@@ -159,13 +166,39 @@ func elementalsPicked(
 	return out, nil
 }
 
+// servantPicked é o morto-vivo da conjuração (p206), do tipo escolhido entre os dele, ou o que só obedece.
+func servantPicked(
+	world *engine.Ruleset, spell book.Spell, asked partnersAsked, picks CastPicks,
+) ([]engine.EffectPartner, error) {
+	at := slices.IndexFunc(spell.Partner.Natures, func(n engine.PartnerNature) bool { return n.ID == asked.Nature })
+	if at < 0 {
+		return nil, fmt.Errorf("%s não cria o morto-vivo %q", spell.Name, asked.Nature)
+	}
+	undead := spell.Partner.Natures[at]
+	var pick PartnerPick
+	if at < len(picks.Partners) {
+		pick = picks.Partners[at]
+	}
+	servant := asked.EffectPartner
+	servant.Tier = undead.Tier
+	if pick.OnlyObeys && spell.Partner.MayOnlyObey {
+		return []engine.EffectPartner{servant}, nil
+	}
+	types, err := partnerTypesPicked(world, spell, "o tipo d"+undead.Named, undead.Types, []string{pick.Type}, 1)
+	if err != nil {
+		return nil, err
+	}
+	servant.Type = types[0]
+	return []engine.EffectPartner{servant}, nil
+}
+
 // partnerRaisePicked é a melhora escolhida, se a magia pode fazê-la nesta ficha.
 func partnerRaisePicked(
-	world *engine.Ruleset, ec engine.Character, spell book.Spell, asked partnersAsked, picked string,
+	world *engine.Ruleset, ec engine.Character, spell book.Spell, asked partnersAsked, picked PartnerPick,
 ) ([]engine.EffectPartner, error) {
 	if spell.Partner.Raises {
 		for _, raise := range world.PartnerRaises(ec, spell.ID, spell.Partner.Types) {
-			if RaisePick(raise) == picked {
+			if raise.Key == picked.Raises && raise.Type.ID == picked.Type {
 				up := asked.EffectPartner
 				up.Type, up.Tier, up.Raises = raise.Type.ID, raise.Tier, raise.Key
 				return []engine.EffectPartner{up}, nil
@@ -173,7 +206,7 @@ func partnerRaisePicked(
 		}
 	}
 	return nil, fmt.Errorf("%s não melhora o parceiro %q: ele tem de estar com você, e a magia só melhora uma vez por parceiro (p%d)",
-		spell.Name, picked, spell.BookPage)
+		spell.Name, picked.Raises, spell.BookPage)
 }
 
 // partnerTypesPicked são os `count` tipos escolhidos entre os `offered`, ou a recusa: o que falta (`what`), o que a

@@ -78,6 +78,14 @@ templ vitalDialog(v View, which, title string, vital sheetVital, kind ds.MeterKi
 				}
 			</div>
 		</div>
+		if len(vital.Servants) > 0 {
+			<div class="ds-field">
+				<span class="ds-field-label">Evitar todo o dano, uma vez por rodada (p206)</span>
+				for _, servant := range vital.Servants {
+					@vitalAmountButton(v, which, sheetPost(v, "/efeitos/parceiro/"+servant.Dismiss), "Sacrificar "+servant.Label)
+				}
+			</div>
+		}
 		<div class="ds-field">
 			<label for={ "vital-" + which + "-temp" }>
 				Temporários

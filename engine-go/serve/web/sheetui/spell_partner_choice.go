@@ -12,7 +12,7 @@ import (
 )
 
 // OS PARCEIROS NA FOLHA DA MAGIA (Aliado Animal, p178; Conjurar Elemental, p185; Despertar Consciência, p190; Montaria
-// Arcana, p199): quem conjura escolhe, e o Conjurar espera a escolha. Quem recusa é o servidor (`sheet.CastAskedOf`).
+// Arcana, p199; Servo Morto-Vivo, p206): quem conjura escolhe, e o Conjurar espera a escolha. Quem recusa é o servidor (`sheet.CastAskedOf`).
 
 // spellPartnerChoice é a escolha dos parceiros da magia: o elemento, na que os dá por elemento, e um campo por parceiro.
 type spellPartnerChoice struct {
@@ -20,6 +20,8 @@ type spellPartnerChoice struct {
 	// ElementShown é a expressão de quando o elemento se escolhe: com um de cada, não há o que escolher.
 	ElementShown string
 	Slots        []spellPartnerSlot
+	// Conflict é a expressão de quando os aprimoramentos ligados pedem dois mortos-vivos, vazia nas outras magias.
+	Conflict string
 	// Missing é o que a folha diz enquanto falta escolher.
 	Missing string
 }
@@ -82,11 +84,34 @@ func spellPartnersReset() string {
 // spellPartners são as escolhas da folha, na ordem dos campos.
 func (s Signals) spellPartners() []sheet.PartnerPick {
 	return []sheet.PartnerPick{
-		{Type: s.SpellPartner, SecondType: s.SpellSecond, WithAlly: s.SpellAlly != ""},
-		{Type: s.SpellPartner2, SecondType: s.SpellSecond2, WithAlly: s.SpellAlly2 != ""},
-		{Type: s.SpellPartner3, SecondType: s.SpellSecond3, WithAlly: s.SpellAlly3 != ""},
-		{Type: s.SpellPartner4, SecondType: s.SpellSecond4, WithAlly: s.SpellAlly4 != ""},
+		partnerPickOf(s.SpellPartner, s.SpellSecond, s.SpellAlly),
+		partnerPickOf(s.SpellPartner2, s.SpellSecond2, s.SpellAlly2),
+		partnerPickOf(s.SpellPartner3, s.SpellSecond3, s.SpellAlly3),
+		partnerPickOf(s.SpellPartner4, s.SpellSecond4, s.SpellAlly4),
 	}
+}
+
+// raiseMark separa, no valor da opção, a chave do parceiro a melhorar do tipo que muda. Só o seletor junta os dois,
+// porque um `<select>` tem um valor só: a regra recebe cada um no seu campo.
+const raiseMark = "|"
+
+func raiseOptionValue(raise engine.PartnerRaise) string { return raise.Key + raiseMark + raise.Type.ID }
+
+// onlyObeysOption é o valor da opção do servo que não acompanha quem conjurou (p206).
+const onlyObeysOption = "so-obedece"
+
+// partnerPickOf lê a escolha de um campo da folha.
+//
+//	partnerPickOf("class.druida.companheiro-animal:guardiao|guardiao", "", "") // {Type: "guardiao", Raises: "class.druida…"}
+func partnerPickOf(option, second, ally string) sheet.PartnerPick {
+	pick := sheet.PartnerPick{Type: option, SecondType: second, WithAlly: ally != ""}
+	if key, kind, raises := strings.Cut(option, raiseMark); raises {
+		pick.Raises, pick.Type = key, kind
+	}
+	if option == onlyObeysOption {
+		pick.Type, pick.OnlyObeys = "", true
+	}
+	return pick
 }
 
 // spellPartnerChoiceOf é a escolha da magia, ou nil na que não traz parceiro.
@@ -96,6 +121,7 @@ func spellPartnerChoiceOf(spell book.Spell, dto sheet.CharacterDTO) *spellPartne
 	}
 	// O que cada aprimoramento liga, como expressão; vazio na magia que não tem o aprimoramento.
 	var messenger, second, twoTypes, everyElement string
+	natureOn := map[string]string{}
 	for i, augment := range spell.Augments {
 		on := augmentSignal(i) + " > 0"
 		switch change := augment.Partner; {
@@ -108,10 +134,15 @@ func spellPartnerChoiceOf(spell book.Spell, dto sheet.CharacterDTO) *spellPartne
 			twoTypes = on
 		case change.EveryElement:
 			everyElement = on
+		case change.Nature != "":
+			natureOn[change.Nature] = on
 		}
 	}
 	if len(spell.Partner.Elements) > 0 {
 		return elementalChoice(spell, dto.Ruleset, twoTypes, everyElement)
+	}
+	if len(spell.Partner.Natures) > 0 {
+		return servantChoice(spell, dto.Ruleset, natureOn)
 	}
 	shown := "true"
 	if messenger != "" {
@@ -152,6 +183,29 @@ func elementalChoice(spell book.Spell, world *engine.Ruleset, twoTypes, everyEle
 	return choice
 }
 
+// servantChoice é a escolha do Servo Morto-Vivo (p206): um campo por morto-vivo, e aparece o do aprimoramento ligado, ou
+// o primeiro sem nenhum. `natureOn` é a expressão do aprimoramento que cria cada um.
+func servantChoice(spell book.Spell, world *engine.Ruleset, natureOn map[string]string) *spellPartnerChoice {
+	choice := &spellPartnerChoice{Missing: "Escolha um morto-vivo só, e o tipo dele."}
+	var others []string
+	for i, undead := range spell.Partner.Natures {
+		options := partnerTypeOptionsOf(world, undead.Types)
+		if spell.Partner.MayOnlyObey {
+			options = append(options, filterOption{Value: onlyObeysOption, Label: "Só obedece, não me acompanha"})
+		}
+		on := natureOn[undead.ID]
+		if on != "" {
+			others = append(others, "("+on+")")
+		}
+		choice.Slots = append(choice.Slots, spellPartnerSlot{
+			Label: "Tipo d" + undead.Named, Suffix: slotSuffix(i), Groups: []partnerTypeGroup{{Options: options}}, Shown: on,
+		})
+	}
+	choice.Slots[0].Shown = "!(" + strings.Join(others, " || ") + ")"
+	choice.Conflict = "(" + strings.Join(others, " + ") + ") > 1"
+	return choice
+}
+
 func partnerTypeOptionsOf(world *engine.Ruleset, types []string) []filterOption {
 	var options []filterOption
 	for _, id := range types {
@@ -184,7 +238,7 @@ func partnerRaiseOptions(spell book.Spell, dto sheet.CharacterDTO) []filterOptio
 		if raise.Gains {
 			label = "Ganha " + strings.ToLower(raise.Type.Name) + " " + raise.Tier + ": " + raise.Partner
 		}
-		options = append(options, filterOption{Value: sheet.RaisePick(raise), Label: label})
+		options = append(options, filterOption{Value: raiseOptionValue(raise), Label: label})
 	}
 	return options
 }
@@ -196,6 +250,9 @@ func (c spellPartnerChoice) missing() string {
 	var parts []string
 	if c.ElementShown != "" {
 		parts = append(parts, "("+c.ElementShown+" && $spell_element == '')")
+	}
+	if c.Conflict != "" {
+		parts = append(parts, "("+c.Conflict+")")
 	}
 	for _, slot := range c.Slots {
 		kind, second := "$spell_partner"+slot.Suffix, "$spell_second"+slot.Suffix
