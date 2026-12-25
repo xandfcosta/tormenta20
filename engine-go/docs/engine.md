@@ -560,9 +560,8 @@ de cena do Símbolo Sagrado Energizado pede (p58), e por isso o símbolo de outr
 ### O parceiro é fonte da coleta, depois da classe
 
 O poder que dá parceiro o DECLARA (`Partner`, com os níveis em que ele muda de patamar), e pode ser de classe,
-geral (o Parceiro, p130), o poder único da origem (o Amigo Especial, p85) ou o poder concedido (o Zumbificar, p136,
-que leva `Partner.Granted`: a linha dele no acervo tem o id prefixado do `book.DivinePowerID`, e é lá que a folha o mostra). O patamar do poder de classe conta o nível NA CLASSE que o concede; o do poder geral e o do concedido,
-o nível do personagem, porque não há classe. O tipo sai da escolha do poder; o `Type` do próprio `Partner` é o
+geral (o Parceiro, p130), o poder único da origem (o Amigo Especial, p85) ou o poder concedido (o Zumbificar, p136).
+O patamar do poder de classe conta o nível NA CLASSE que o concede; o do poder geral e o do concedido, o nível do personagem, porque não há classe. O tipo sai da escolha do poder; o `Type` do próprio `Partner` é o
 tipo de quem não escolheu — o fixo (o Homúnculo é sempre ajudante, p69) ou o que o livro dá até o mestre dizer outro
 (a Montaria do cavaleiro é um cavalo, p55). O que cada tipo dá em cada patamar é do catálogo
 (`transcript.PartnerTypes`, p260-262). O `PartnersOf` devolve a lista que a ficha mostra e o limite do patamar
