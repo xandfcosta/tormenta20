@@ -649,8 +649,9 @@ toque por engano se notar pelo número.
 patamar traz o deslocamento e o voo. O `settleTheMount` dá o VEREDITO num lugar só: se o parceiro se monta
 (`Rideable`; o grifo filhote, não), em que porte leva o personagem, por que não pode montá-lo agora
 (`Partner.MountRefusal`, com a página) e se ele está nele (`Mounted`). `Character.Mount` guarda a chave do parceiro,
-e montado só vale o que cabe no limite e é maior que o personagem. O benefício da espécie, e o que um aprimoramento soma a uma montaria, ficam
-em `WhenMounted`, fora do bônus do parceiro. **Tudo o que estar montado faz tem UMA fonte na coleta**, o
+e montado só vale o que cabe no limite e é maior que o personagem, no tamanho que ele tem agora: o da Forma Selvagem,
+quando ela o muda (`sizeKeyOnFoot`), e por isso o druida que vira Grande deixa de montar o cavalo. O
+benefício da espécie, e o que um aprimoramento soma a uma montaria, ficam em `WhenMounted`, fora do bônus do parceiro. **Tudo o que estar montado faz tem UMA fonte na coleta**, o
 `ridingAsAnItem`: o `WhenMounted`, o deslocamento da montaria no lugar do da raça, o tamanho dela na Furtividade e o
 −2 no ataque à distância que o Ginete tira. A conta da ficha os mostra juntos, com o nome "Montado". A folha
 mostra a recusa do parceiro e o gesto devolve a mesma (`Partner.MountRefusal`, achada pela chave no `partnersOnSheet`): uma condição
@@ -829,7 +830,9 @@ caiu entre os dois sem ninguém o ler.
 > tabuleiro, e ela pode vir sob o interruptor que a mesa liga ("em terreno
 > natural" do Caminho dos Ermos, p63): **a flag ligada pelo interruptor acende
 > como a incondicional**. A peça mede a ficha ao entrar no mapa, e o aviso de
-> que a ficha mudou a mede de novo (`RemeasureCharacter`). **Confira na PÁGINA, e não na descrição do catálogo, antes de
+> que a ficha mudou a mede de novo (`RemeasureCharacter`). O **tamanho** da peça vem pela mesma medida
+> (`SizeOnTheMap`: a montaria, p261, depois a Forma Selvagem, depois a raça), com uma diferença: ela só o segue quando o
+> tamanho DA FICHA muda (`BoardToken.SheetSize`), e assim o que o mestre pôs à mão sobrevive ao dano. **Confira na PÁGINA, e não na descrição do catálogo, antes de
 > concluir que um poder pede isenção nova**: o corte pode ser da CIRCUNSTÂNCIA,
 > que o app não modela.
 

@@ -2,6 +2,7 @@ package table
 
 import (
 	"fmt"
+	"slices"
 
 	"t20engine/domain/board"
 	"t20engine/domain/engine"
@@ -296,6 +297,8 @@ func boardViewOf(b *board.BoardState, st *live.SessionRuntimeState, health map[s
 	for i := range b.Tokens {
 		v.Tokens = append(v.Tokens, boardTokenOf(&b.Tokens[i], health, withBlock, onTurn, targeted))
 	}
+	// A peça desenhada depois fica por cima: a grande vai primeiro, senão ela cobre a pequena, que fica sem como tocar.
+	slices.SortStableFunc(v.Tokens, func(a, b boardToken) int { return b.Footprint - a.Footprint })
 	for i := range b.Markers {
 		m := &b.Markers[i]
 		v.Markers = append(v.Markers, boardMarker{

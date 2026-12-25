@@ -2,6 +2,7 @@ package board
 
 import (
 	"fmt"
+	"slices"
 
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
@@ -132,15 +133,38 @@ func StopsSoFar(b *BoardState, tokenID string, userID int64) ([]engine.Square, e
 	return []engine.Square{{X: token.X, Y: token.Y}}, nil
 }
 
-// SetSpeeds grava o deslocamento de várias peças de uma vez. A que não tem deslocamento medido fica como está.
+// SetMeasures grava o que várias peças leram da ficha, de uma vez. O que não foi medido fica como está.
 //
-//	SetSpeeds(b, map[string]TokenMovement{"peca-7": {Squares: 6}})
-func SetSpeeds(b *BoardState, speeds map[string]TokenMovement) {
+//	SetMeasures(b, map[string]TokenMeasure{"peca-7": {Squares: 6, Size: "Grande"}})
+func SetMeasures(b *BoardState, measures map[string]TokenMeasure) {
 	for i := range b.Tokens {
-		if movement, ok := speeds[b.Tokens[i].ID]; ok && movement.Squares > 0 {
-			b.Tokens[i].SpeedSquares = movement.Squares
-			b.Tokens[i].IgnoresDifficult, b.Tokens[i].OtherModes = movement.IgnoresDifficult, movement.Modes
+		if measure, ok := measures[b.Tokens[i].ID]; ok {
+			b.Tokens[i].takeMeasure(measure)
 		}
 	}
 	b.Version++
+}
+
+func (t *BoardToken) takeMeasure(measure TokenMeasure) {
+	if measure.Squares > 0 {
+		t.SpeedSquares = measure.Squares
+		t.IgnoresDifficult, t.OtherModes = measure.IgnoresDifficult, measure.Modes
+	}
+	if measure.Size == "" || measure.Size == t.SheetSize {
+		return
+	}
+	// A primeira medida da peça que o mestre já dimensionou só anota o tamanho da ficha.
+	chosenByTheGM := t.SheetSize == "" && t.Size != ""
+	t.SheetSize = measure.Size
+	if !chosenByTheGM {
+		t.Size = measure.Size
+		keepTheFootprintDerivedFromSize(t)
+	}
+}
+
+// Fits diz que a peça já leu esta medida da ficha, e não há o que gravar.
+func (t BoardToken) Fits(measure TokenMeasure) bool {
+	sameMovement := measure.Squares <= 0 || t.SpeedSquares == measure.Squares &&
+		t.IgnoresDifficult == measure.IgnoresDifficult && slices.Equal(t.OtherModes, measure.Modes)
+	return sameMovement && (measure.Size == "" || t.SheetSize == measure.Size)
 }

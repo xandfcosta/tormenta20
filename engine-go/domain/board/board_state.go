@@ -80,8 +80,11 @@ type BoardToken struct {
 	//
 	// Defesa e RD NÃO moram aqui: são as duas escadas do `domain/engine`, e
 	// guardá-las na peça seria a segunda grafia de um número que o livro deriva.
-	Size     string `json:"size,omitempty"`
-	Material string `json:"material,omitempty"`
+	Size string `json:"size,omitempty"`
+	// SheetSize é o tamanho que a FICHA dizia na última medida, e vazio na peça sem ficha. O `Size` só segue a ficha quando
+	// ele muda: assim o tamanho que o mestre pôs à mão sobrevive ao dano e ao PM gasto, que também medem a peça de novo.
+	SheetSize string `json:"sheetSize,omitempty"`
+	Material  string `json:"material,omitempty"`
 	// HpMax zero quer dizer "sem estatísticas": o mestre pôs uma peça de cenário
 	// que é só cenário, e ela não pode ser atacada. É estado diferente de
 	// destruída, que é `HpCurrent <= 0` COM `HpMax > 0`.
@@ -122,7 +125,7 @@ func (t BoardToken) IsDestroyed() bool {
 // SEM RAMO POR `Kind`, e isso é correção e não economia: um NPC Grande também
 // ocupa 2×2 (p107), e a tira passou a perguntar a categoria para as duas
 // aparências. O que a protege de mexer em peça alheia é o `Size` VAZIO — a peça
-// que o `Populate` traz da fila não tem categoria, e sai daqui intocada.
+// que o `Populate` traz da fila sem ficha não tem categoria, e sai daqui intocada.
 //
 // A primeira versão tinha o ramo E uma derivação igual no handler, e a sabotagem
 // que trocou a do handler por `Footprint: 1` não deixou nada vermelho: era a

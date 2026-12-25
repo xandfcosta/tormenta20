@@ -114,27 +114,25 @@ func (g Gestures) ChangeMoveMode(
 		})
 }
 
-// Populate faz nascer no mapa as peças dos combatentes escolhidos, já com o deslocamento que `movementOf` lê da
-// ficha: sem ele o alcance não acende, e a peça parece uma que não anda. A ficha que não se mede não segura as
-// outras: a peça dela nasce sem deslocamento, e ganha um quando a ficha mudar.
+// Populate faz nascer no mapa as peças dos combatentes escolhidos, já com o deslocamento e o tamanho que `measureOf`
+// lê da ficha: sem o deslocamento o alcance não acende, e a peça parece uma que não anda. A ficha que não se mede
+// não segura as outras: a peça dela nasce sem medida, e ganha uma quando a ficha mudar.
 func (g Gestures) Populate(
 	ctx context.Context, sessionID int64, boardID string, chosen board.EntrySelection,
-	movementOf func(ctx context.Context, characterID int64) board.TokenMovement,
+	measureOf func(ctx context.Context, characterID int64) board.TokenMeasure,
 ) (*board.BoardState, error) {
 	return g.readingTheQueue(ctx, sessionID, boardID, "populate",
 		func(b *board.BoardState, queue *live.SessionRuntimeState) error {
 			board.PopulateBoard(b, queue, g.boards.newID, chosen)
-			speeds := map[string]board.TokenMovement{}
+			measures := map[string]board.TokenMeasure{}
 			for _, token := range b.Tokens {
 				if token.CharacterID == nil || token.SpeedSquares > 0 {
 					continue
 				}
-				if movement := movementOf(ctx, *token.CharacterID); movement.Squares > 0 {
-					speeds[token.ID] = movement
-				}
+				measures[token.ID] = measureOf(ctx, *token.CharacterID)
 			}
-			if len(speeds) > 0 {
-				board.SetSpeeds(b, speeds)
+			if len(measures) > 0 {
+				board.SetMeasures(b, measures)
 			}
 			return nil
 		})
