@@ -11,8 +11,8 @@ package engine
 // coluna `size` da ficha: a coluna é um espelho escrito no nascimento, e foi um
 // espelho assim que fez dois anões andarem 9m.
 //
-// O espaço ocupado é a quarta coluna, e ela não está aqui: é do TABULEIRO
-// (`FootprintForSize`).
+// O espaço ocupado é a quarta coluna, e a conta em quadrados é do TABULEIRO
+// (`FootprintForSize`); daqui sai só o tamanho que a decide (`SizeOnTheMap`).
 
 // sizeRow é uma linha da Tab. 1-21 vista pela ficha.
 type sizeRow struct {
@@ -27,6 +27,20 @@ var sizesOnTheSheet = map[string]sizeRow{
 	"grande":    {stealth: -2, maneuver: 2, weaponSteps: 1},
 	"enorme":    {stealth: -5, maneuver: 5, weaponSteps: 1},
 	"colossal":  {stealth: -10, maneuver: 10, weaponSteps: 2},
+}
+
+// SizeOnTheMap é o tamanho que decide o espaço do personagem no mapa (p107), escrito: montado, o da montaria (p261); na Forma
+// Selvagem que muda o tamanho, o da forma; senão, o da raça.
+//
+//	world.SizeOnTheMap(knight) // "Grande" no cavalo, "Médio" a pé
+func (r *Ruleset) SizeOnTheMap(ch Character) string {
+	if riding, mounted := r.RidingOf(ch); mounted {
+		return riding.Size
+	}
+	if stats, shaped := activeWildShape(ch); shaped && stats.Size != "" {
+		return sizeLabels[stats.Size]
+	}
+	return sizeLabels[r.riderSizeKey(ch)]
 }
 
 // sizedRace é a raça que dá o tamanho: a primária, ou a emprestada. Nula para a que o catálogo não conhece,

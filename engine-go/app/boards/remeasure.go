@@ -11,23 +11,21 @@ import (
 	"t20engine/infra/events"
 )
 
-// RemeasureCharacter regrava o deslocamento das peças deste personagem em todo tabuleiro aberto da
-// sessão, e SÓ onde o número mudou.
+// RemeasureCharacter regrava o que as peças leram da ficha deste personagem em todo tabuleiro aberto da
+// sessão, e SÓ onde algo mudou.
 //
 // A peça media a ficha uma vez, ao entrar no mapa, e a ficha muda no meio da cena: o interruptor
 // "em terreno natural" acende a isenção de terreno difícil (p63), a condição Lento corta o
-// deslocamento. Quem chama é o aviso de que a ficha mudou, e por ele passa também o PV de cada
-// golpe — gravar sem comparar mandaria a mesa inteira redesenhar o tabuleiro a cada dano.
+// deslocamento, e montar põe a peça no tamanho da montaria (p261). Quem chama é o aviso de que a
+// ficha mudou, e por ele passa também o PV de cada golpe — gravar sem comparar mandaria a mesa
+// inteira redesenhar o tabuleiro a cada dano.
 //
 // Uso: `bs.RemeasureCharacter(ctx, 3, 7, board.TokenMeasure{Squares: 6})` acerta as peças do
 // personagem 7 nos tabuleiros da sessão 3.
-func (bs *Store) RemeasureCharacter(ctx context.Context, sessionID, characterID int64, movement board.TokenMeasure) error {
-	if movement.Squares <= 0 {
-		return nil
-	}
+func (bs *Store) RemeasureCharacter(ctx context.Context, sessionID, characterID int64, measure board.TokenMeasure) error {
 	return bs.recordDecided(ctx, sessionID, events.BoardChanged{SessionID: sessionID}, func() (session.Beside, error) {
 		stale, err := bs.decideOnEach(ctx, sessionID, "set-speeds", func(b *board.BoardState) bool {
-			return remeasures(b, characterID, movement)
+			return remeasures(b, characterID, measure)
 		})
 		if err != nil || len(stale) == 0 {
 			return nil, err
@@ -36,16 +34,15 @@ func (bs *Store) RemeasureCharacter(ctx context.Context, sessionID, characterID 
 	})
 }
 
-// remeasures grava o deslocamento nas peças do personagem que estão com outro, e diz se alguma estava.
-func remeasures(b *board.BoardState, characterID int64, movement board.TokenMeasure) bool {
+// remeasures grava a medida nas peças do personagem que estão com outra, e diz se alguma estava.
+func remeasures(b *board.BoardState, characterID int64, measure board.TokenMeasure) bool {
 	stale := map[string]board.TokenMeasure{}
 	for _, token := range b.Tokens {
 		if token.CharacterID == nil || *token.CharacterID != characterID {
 			continue
 		}
-		if token.SpeedSquares != movement.Squares || token.IgnoresDifficult != movement.IgnoresDifficult ||
-			!slices.Equal(token.OtherModes, movement.Modes) {
-			stale[token.ID] = movement
+		if !token.Fits(measure) {
+			stale[token.ID] = measure
 		}
 	}
 	if len(stale) == 0 {

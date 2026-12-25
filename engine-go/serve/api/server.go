@@ -171,13 +171,13 @@ func (sr sheetRules) remeasurePieces(ctx context.Context, characterID int64) {
 	if len(sessions) == 0 {
 		return
 	}
-	movement, err := boards.MeasureOf(ctx, sr.reads(), characterID)
+	measure, err := boards.MeasureOf(ctx, sr.reads(), characterID)
 	if err != nil {
 		slog.Warn("tabuleiro: ficha não medida para as peças", "character_id", characterID, "err", err)
 		return
 	}
 	for _, sessionID := range sessions {
-		if err := sr.boards.RemeasureCharacter(ctx, sessionID, characterID, movement); err != nil {
+		if err := sr.boards.RemeasureCharacter(ctx, sessionID, characterID, measure); err != nil {
 			slog.Warn("tabuleiro: peças não medidas de novo", "character_id", characterID, "session_id", sessionID, "err", err)
 		}
 	}

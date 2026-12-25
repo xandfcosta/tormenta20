@@ -308,10 +308,10 @@ var aparenciasDaPeca = map[string]bool{"object": true, "npc": true}
 // prévia, e derrubar o gesto inteiro por causa de um número deixaria o mestre
 // sem as peças que já nasceram.
 func (s Scene) measureOf(ctx context.Context, characterID int64) board.TokenMeasure {
-	movement, err := boards.MeasureOf(ctx, s.sheetReads, characterID)
+	measure, err := boards.MeasureOf(ctx, s.sheetReads, characterID)
 	if err != nil {
 		log.Printf("tabuleiro: ficha do personagem %d não computada (%v)", characterID, err)
 		return board.TokenMeasure{}
 	}
-	return movement
+	return measure
 }

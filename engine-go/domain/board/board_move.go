@@ -71,6 +71,8 @@ type TokenMeasure struct {
 	Squares          int
 	IgnoresDifficult bool
 	Modes            []MoveMode
+	// Size é o tamanho que dá o espaço da peça (p107), escrito ("Grande"), e vazio quando ninguém o mediu.
+	Size string
 }
 
 // boardDefaultSpeedSquares é o orçamento de quem não declarou deslocamento: 9m,
