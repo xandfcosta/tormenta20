@@ -39,15 +39,41 @@ func endAppliedEffect(s Scene, r *http.Request, row sqlcgen.Character, _ Signals
 
 // dismissSpellPartner manda embora um parceiro da magia em vigor (`character.Commands.DismissPartner`).
 func dismissSpellPartner(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
-	effectID, err := strconv.ParseInt(chi.URLParam(r, "efeito"), 10, 64)
+	effectID, position, err := spellPartnerPlaceIn(r)
 	if err != nil {
-		return fmt.Errorf("o efeito %q não é um número", chi.URLParam(r, "efeito"))
-	}
-	position, err := strconv.ParseInt(chi.URLParam(r, "posicao"), 10, 64)
-	if err != nil {
-		return fmt.Errorf("a posição do parceiro %q não é um número", chi.URLParam(r, "posicao"))
+		return err
 	}
 	return s.commands.DismissPartner(r.Context(), s.caller(r), row.ID, effectID, position)
+}
+
+// helpsAnAlly e helpsTheCaster são quem o parceiro da magia passa a ajudar, no endereço do gesto.
+const (
+	helpsAnAlly    = "aliado"
+	helpsTheCaster = "voce"
+)
+
+// sendSpellPartnerToHelp diz quem o parceiro da magia ajuda (`character.Commands.SetPartnerHelp`).
+func sendSpellPartnerToHelp(s Scene, r *http.Request, row sqlcgen.Character, _ Signals) error {
+	effectID, position, err := spellPartnerPlaceIn(r)
+	if err != nil {
+		return err
+	}
+	who := chi.URLParam(r, "quem")
+	if who != helpsAnAlly && who != helpsTheCaster {
+		return fmt.Errorf("o parceiro ajuda %q ou %q, e veio %q", helpsAnAlly, helpsTheCaster, who)
+	}
+	return s.commands.SetPartnerHelp(r.Context(), s.caller(r), row.ID, effectID, position, who == helpsAnAlly)
+}
+
+// spellPartnerPlaceIn é o lugar do parceiro no endereço: a linha em vigor e a posição nela (`effectPartnerPlace`).
+func spellPartnerPlaceIn(r *http.Request) (effectID, position int64, err error) {
+	if effectID, err = strconv.ParseInt(chi.URLParam(r, "efeito"), 10, 64); err != nil {
+		return 0, 0, fmt.Errorf("o efeito %q não é um número", chi.URLParam(r, "efeito"))
+	}
+	if position, err = strconv.ParseInt(chi.URLParam(r, "posicao"), 10, 64); err != nil {
+		return 0, 0, fmt.Errorf("a posição do parceiro %q não é um número", chi.URLParam(r, "posicao"))
+	}
+	return effectID, position, nil
 }
 
 // rollTurnFromSheet rola o dado da vez da magia em vigor (`character.Commands.RollTurn`). A versão vem do

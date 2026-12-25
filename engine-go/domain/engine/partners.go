@@ -104,6 +104,10 @@ type Partner struct {
 	// que ajuda um aliado: ele não ocupa vaga e não soma aqui.
 	Nature   string
 	WithAlly bool
+	// Stats são os números da criatura que a mesa usa e a ficha só escreve, e Commanded diz que o personagem pode mandar o
+	// parceiro ajudar outra criatura (os objetos animados, p179).
+	Stats     string
+	Commanded bool
 	// RaisedBy é a magia que melhorou o parceiro (`raiseThePartners`): raisedType é o tipo que mudou, e raisedTo o
 	// patamar dele, que pode não ser o dos outros.
 	RaisedBy   string

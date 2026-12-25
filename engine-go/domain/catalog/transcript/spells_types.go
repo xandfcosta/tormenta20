@@ -49,6 +49,11 @@ type SpellPartner struct {
 	// aprimoramento (`SpellPartnerChange.Variety`), e a primeira é a de quem não usa nenhum.
 	Varieties    []PartnerVariety `json:"varieties,omitempty"`
 	VarietyLabel string           `json:"varietyLabel,omitempty"`
+	// Groups são os grupos da magia que se escolhe pela QUANTIDADE (o tamanho do Animar Objetos, p179): quem conjura diz
+	// o grupo, no lugar da variedade, e quantos parceiros de cada tipo das variedades dele.
+	Groups []PartnerGroup `json:"groups,omitempty"`
+	// Commanded diz que quem conjurou pode mandar o parceiro ajudar outra criatura, e chamá-lo de volta.
+	Commanded bool `json:"commanded,omitempty"`
 	// Always é o tipo que vem com o escolhido (o destruidor do elemental), e AlwaysGives o que ele dá nesta magia no
 	// lugar do que o tipo dá, com "{dano}" no lugar do dano da variedade.
 	Always      string `json:"always,omitempty"`
@@ -83,6 +88,18 @@ type PartnerVariety struct {
 	Tier   string   `json:"tier,omitempty"`
 	Damage string   `json:"damage,omitempty"`
 	Types  []string `json:"types"`
+	// Size é o porte da montaria dela, no lugar do da espécie, e Stats os números que a mesa usa e a ficha só escreve
+	// (a Força, a Destreza e os PV do objeto animado).
+	Size  string `json:"size,omitempty"`
+	Stats string `json:"stats,omitempty"`
+}
+
+// PartnerGroup são as variedades que dividem um máximo por conjuração ("Até 8 Minúsculos ou Pequenos").
+type PartnerGroup struct {
+	ID        string   `json:"id"`
+	Name      string   `json:"name"`
+	Most      int      `json:"most"`
+	Varieties []string `json:"varieties"`
 }
 
 // SpellPartnerChange é o que o aprimoramento faz com o parceiro da magia — ver `book.SpellPartnerChange`.
@@ -102,7 +119,9 @@ type SpellPartnerChange struct {
 	MaxPmPenalty int `json:"maxPmPenalty,omitempty"`
 	// Permanent põe a duração em permanente, e None é o aprimoramento com que a magia não traz parceiro (o mensageiro).
 	Permanent bool `json:"permanent,omitempty"`
-	None      bool `json:"none,omitempty"`
+	// HalfLevelMost limita os parceiros desta magia na ficha, com os que já estão nela, à metade do nível.
+	HalfLevelMost bool `json:"halfLevelMost,omitempty"`
+	None          bool `json:"none,omitempty"`
 }
 
 // SpellLingering é o que a magia deixa no alvo — ver `book.SpellLingering`.

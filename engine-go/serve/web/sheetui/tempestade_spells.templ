@@ -180,13 +180,22 @@ templ spellPartnerFields(spell learnedSpellRow) {
 	if len(spell.Partner.Varieties) > 0 {
 		<div class="ds-field" data-show={ spell.Partner.VarietyShown }>
 			<label for={ "variety-" + spell.Command }>{ capitalized(spell.Partner.VarietyLabel) }</label>
-			<select class="ds-input" id={ "variety-" + spell.Command } data-bind:spell_variety>
+			<select class="ds-input" id={ "variety-" + spell.Command } data-bind:spell_variety if spell.Partner.Counted { data-on:change={ countsReset() } }>
 				<option value="">Escolha o { spell.Partner.VarietyLabel }</option>
 				for _, o := range spell.Partner.Varieties {
 					<option value={ o.Value }>{ o.Label }</option>
 				}
 			</select>
 		</div>
+	}
+	if spell.Partner.Counted {
+		for _, slot := range spell.Partner.Slots {
+			<div class="ds-field" data-show={ slot.Shown } style="display:none">
+				<label for={ "count-" + slot.ID + "-" + spell.Command }>{ slot.Label }</label>
+				<input class="ds-input" type="number" inputmode="numeric" min="0" max="8" placeholder="0" id={ "count-" + slot.ID + "-" + spell.Command } { templ.Attributes{"data-bind:" + countSignal + slot.Suffix: true}... }/>
+			</div>
+		}
+		{{ return }}
 	}
 	for _, slot := range spell.Partner.Slots {
 		@partnerSelect("partner"+slot.Suffix+"-"+spell.Command, "spell_partner"+slot.Suffix, slot.Label, slot.Shown, "Escolha o tipo", slot.Groups)

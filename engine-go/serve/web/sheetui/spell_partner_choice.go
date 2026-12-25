@@ -1,6 +1,7 @@
 package sheetui
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 
@@ -21,6 +22,9 @@ type spellPartnerChoice struct {
 	// VarietyShown é a expressão de quando a variedade se escolhe: com uma de cada, não há o que escolher.
 	VarietyShown string
 	Slots        []spellPartnerSlot
+	// Counted é a escolha por quantidade: cada campo é um número, e TooMany a expressão de quando a soma passa do máximo.
+	Counted bool
+	TooMany string
 	// Conflict é a expressão de quando os aprimoramentos ligados pedem dois mortos-vivos, vazia nas outras magias.
 	Conflict string
 	// Missing é o que a folha diz enquanto falta escolher.
@@ -34,6 +38,8 @@ type spellPartnerSlot struct {
 	SecondLabel string
 	AllyLabel   string
 	Suffix      string
+	// ID é o fim do id do campo na escolha por quantidade, em que campos de grupos diferentes dividem o sinal.
+	ID          string
 	Groups      []partnerTypeGroup
 	Shown       string
 	SecondShown string
@@ -61,21 +67,26 @@ func slotSuffix(slot int) string {
 }
 
 // partnerSlotSignals é o que a folha mandou de um campo: o tipo, o segundo tipo do elemental Enorme e quem ele ajuda
-// ("aliado", ou vazio para quem conjura).
+// ("aliado", ou vazio para quem conjura), ou quantos parceiros iguais, na magia que se escolhe pela quantidade.
 type partnerSlotSignals struct {
 	Type   string
 	Second string
 	Ally   string
+	Count  tableDie
 }
+
+// countSignal é o sinal de quantos parceiros iguais.
+const countSignal = "spell_count"
 
 // partnerSlotFields são os sinais de cada campo, e o lugar de cada um: a leitura, a declaração e a limpeza saem daqui.
 var partnerSlotFields = []struct {
 	signal string
-	of     func(*partnerSlotSignals) *string
+	of     func(*partnerSlotSignals) any
 }{
-	{"spell_partner", func(s *partnerSlotSignals) *string { return &s.Type }},
-	{"spell_second", func(s *partnerSlotSignals) *string { return &s.Second }},
-	{"spell_ally", func(s *partnerSlotSignals) *string { return &s.Ally }},
+	{"spell_partner", func(s *partnerSlotSignals) any { return &s.Type }},
+	{"spell_second", func(s *partnerSlotSignals) any { return &s.Second }},
+	{"spell_ally", func(s *partnerSlotSignals) any { return &s.Ally }},
+	{countSignal, func(s *partnerSlotSignals) any { return &s.Count }},
 }
 
 // spellPartnerSignals são os nomes dos sinais da escolha: a declaração no `<body>` e a limpeza de quem abre uma folha
@@ -122,7 +133,7 @@ const onlyObeysOption = "so-obedece"
 //
 //	partnerPickOf(partnerSlotSignals{Type: "class.druida.companheiro-animal:guardiao|guardiao"}) // {Type: "guardiao", Raises: "class.druida…"}
 func partnerPickOf(slot partnerSlotSignals) sheet.PartnerPick {
-	pick := sheet.PartnerPick{Type: slot.Type, SecondType: slot.Second, WithAlly: slot.Ally != ""}
+	pick := sheet.PartnerPick{Type: slot.Type, SecondType: slot.Second, WithAlly: slot.Ally != "", Count: int(slot.Count)}
 	if key, kind, raises := strings.Cut(slot.Type, raiseMark); raises {
 		pick.Raises, pick.Type = key, kind
 	}
@@ -157,6 +168,8 @@ func spellPartnerChoiceOf(spell book.Spell, dto sheet.CharacterDTO) *spellPartne
 		}
 	}
 	switch {
+	case len(spell.Partner.Groups) > 0:
+		return countedPartnerChoice(spell, dto)
 	case spell.Partner.VarietyLabel != "":
 		return pickedVarietyChoice(spell, dto.Ruleset, twoTypes, everyVariety)
 	case len(spell.Partner.Varieties) > 0:
@@ -181,6 +194,59 @@ func spellPartnerChoiceOf(spell book.Spell, dto sheet.CharacterDTO) *spellPartne
 		})
 	}
 	return choice
+}
+
+// countedPartnerChoice é a escolha da magia que se escolhe pela quantidade (o Animar Objetos, p179): o grupo, e um número por
+// linha dele. Os grupos usam os mesmos sinais, e trocar de grupo os limpa (`countsReset`).
+func countedPartnerChoice(spell book.Spell, dto sheet.CharacterDTO) *spellPartnerChoice {
+	choice := &spellPartnerChoice{
+		Counted: true, VarietyLabel: spell.Partner.VarietyLabel, VarietyShown: "true",
+		Missing: "Escolha o " + spell.Partner.VarietyLabel + " e quantos de cada tipo, até o máximo dele.",
+	}
+	total := countsTotal()
+	var most []string
+	for _, group := range spell.Partner.Groups {
+		shown := "$spell_variety == '" + group.ID + "'"
+		choice.Varieties = append(choice.Varieties, filterOption{Value: group.ID, Label: group.Name})
+		most = append(most, "("+shown+" && "+total+" > "+strconv.Itoa(group.Most)+")")
+		for i, line := range engine.CountedPartnersOf(*spell.Partner, group) {
+			kind, _ := dto.Ruleset.PartnerType(line.Type)
+			label := line.Variety.Name + ": " + strings.ToLower(kind.Name)
+			if kind.Mount != nil {
+				label += " (montaria)"
+			}
+			choice.Slots = append(choice.Slots, spellPartnerSlot{Label: label, Suffix: slotSuffix(i), Shown: shown, ID: group.ID + slotSuffix(i)})
+		}
+	}
+	ec, err := sheet.EngineCharacterFrom(dto)
+	for i, augment := range spell.Augments {
+		if err != nil || augment.Partner == nil || !augment.Partner.HalfLevelMost {
+			continue
+		}
+		have, half := sheet.HalfLevelPartners(ec, spell.ID)
+		most = append(most, "("+augmentSignal(i)+" > 0 && "+total+" > "+strconv.Itoa(half-have)+")")
+		choice.Missing += fmt.Sprintf(" Permanentes, no máximo %d, a metade do seu nível, e você já tem %d.", half, have)
+	}
+	choice.TooMany = strings.Join(most, " || ")
+	return choice
+}
+
+// countsTotal é a soma dos campos de quantidade, como expressão: o campo vazio vale zero.
+func countsTotal() string {
+	var counts []string
+	for slot := range spellPartnerSlots {
+		counts = append(counts, "Number($"+countSignal+slotSuffix(slot)+")")
+	}
+	return "(" + strings.Join(counts, " + ") + ")"
+}
+
+// countsReset limpa as quantidades, para a de um grupo não valer no outro.
+func countsReset() string {
+	var resets []string
+	for slot := range spellPartnerSlots {
+		resets = append(resets, "$"+countSignal+slotSuffix(slot)+" = ''")
+	}
+	return strings.Join(resets, "; ")
 }
 
 // pickedVarietyChoice é a escolha da magia em que quem conjura diz a variedade (o elemento do Conjurar Elemental, p185),
@@ -274,6 +340,9 @@ func (c spellPartnerChoice) missing() string {
 	}
 	if c.Conflict != "" {
 		parts = append(parts, "("+c.Conflict+")")
+	}
+	if c.Counted {
+		return strings.Join(append(parts, countsTotal()+" < 1", c.TooMany), " || ")
 	}
 	for _, slot := range c.Slots {
 		kind, second := "$spell_partner"+slot.Suffix, "$spell_second"+slot.Suffix

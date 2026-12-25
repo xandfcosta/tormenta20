@@ -69,6 +69,7 @@ func TestEverySheetCommandRefusesWhoDoesNotReachTheSheet(t *testing.T) {
 		"Mount":            func() error { return commands.Mount(ctx, them, sheetID, knightsHorse) },
 		"Dismount":         func() error { return commands.Dismount(ctx, them, sheetID) },
 		"DismissPartner":   func() error { return commands.DismissPartner(ctx, them, sheetID, 1, 1) },
+		"SetPartnerHelp":   func() error { return commands.SetPartnerHelp(ctx, them, sheetID, 1, 1, true) },
 		"EnterStance":      func() error { return commands.EnterStance(ctx, them, sheetID, "class.barbaro.furia", 0) },
 		"RollExpertise":    func() error { return commands.RollExpertise(ctx, them, sheetID, "Atletismo", nil, nil) },
 		"ActOnSpell":       func() error { return commands.ActOnSpell(ctx, them, sheetID, 1, 0, nil) },

@@ -98,21 +98,44 @@ func TestEverySpellPartnerIsATypeInItsTier(t *testing.T) {
 	}
 }
 
-// partnerSpellsStillInWords são as magias cujo texto dá um parceiro e que ainda só cobram o PM.
-var partnerSpellsStillInWords = []string{
-	"animar-objetos",
-}
-
 // A magia que fala em parceiro e não traz um cobra o PM e não deixa nada na ficha, sem erro nenhum.
 func TestEverySpellThatSpeaksOfAPartnerBringsOne(t *testing.T) {
 	for _, spell := range transcript.Spells {
-		speaks := strings.Contains(strings.ToLower(spell.BaseEffect), "parceiro")
-		listed := slices.Contains(partnerSpellsStillInWords, spell.ID)
-		if speaks && spell.Partner == nil && !listed {
+		if strings.Contains(strings.ToLower(spell.BaseEffect), "parceiro") && spell.Partner == nil {
 			t.Errorf("%s fala em parceiro (%q) e não declara `Partner`: conjurá-la só cobraria o PM", spell.ID, spell.BaseEffect)
 		}
-		if listed && spell.Partner != nil {
-			t.Errorf("%s já traz parceiro: tire-a de `partnerSpellsStillInWords`", spell.ID)
+	}
+}
+
+// O grupo da magia que se escolhe pela quantidade só alcança variedades que existem, e toda variedade está em um: a de
+// fora nunca se escolheria, sem erro nenhum.
+func TestEveryCountedPartnerGroupCoversTheVarieties(t *testing.T) {
+	groups := 0
+	for _, spell := range transcript.Spells {
+		if spell.Partner == nil || len(spell.Partner.Groups) == 0 {
+			continue
 		}
+		covered := map[string]int{}
+		for _, group := range spell.Partner.Groups {
+			groups++
+			if group.Most < 1 {
+				t.Errorf("%s: o grupo %q deixa no máximo %d parceiros; ele tem de deixar um ou mais", spell.ID, group.ID, group.Most)
+			}
+			for _, id := range group.Varieties {
+				covered[id]++
+			}
+		}
+		for _, variety := range spell.Partner.Varieties {
+			if covered[variety.ID] != 1 {
+				t.Errorf("%s: a variedade %q está em %d grupos; want um", spell.ID, variety.ID, covered[variety.ID])
+			}
+			delete(covered, variety.ID)
+		}
+		for id := range covered {
+			t.Errorf("%s: um grupo cita a variedade %q, que a magia não tem", spell.ID, id)
+		}
+	}
+	if groups == 0 {
+		t.Fatal("nenhuma magia se escolhe pela quantidade: o guarda não mediu nada")
 	}
 }

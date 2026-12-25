@@ -2,7 +2,6 @@ package sheet
 
 import (
 	"cmp"
-	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -31,6 +30,9 @@ type PartnerPick struct {
 	Raises     string
 	// OnlyObeys é o servo que não acompanha quem conjurou (p206): ele fica na linha sem ser parceiro.
 	OnlyObeys bool
+	// Count são quantos parceiros iguais, na magia que se escolhe pela quantidade: a posição na lista é a da linha do
+	// grupo (`engine.CountedPartnersOf`).
+	Count int
 }
 
 // partnersAsked é o que os aprimoramentos escolhidos pedem dos parceiros da magia, e a duração da linha.
@@ -41,6 +43,8 @@ type partnersAsked struct {
 	typesEach    int
 	everyVariety bool
 	none         bool
+	// halfLevelMost é o máximo desta magia na ficha: a metade do nível.
+	halfLevelMost bool
 }
 
 func partnersAskedOf(onSheet SpellOnTheSheet, augments []AugmentPick) (partnersAsked, error) {
@@ -70,6 +74,7 @@ func partnersAskedOf(onSheet SpellOnTheSheet, augments []AugmentPick) (partnersA
 		asked.Tier = cmp.Or(change.Tier, asked.Tier)
 		asked.count = cmp.Or(change.Count, asked.count)
 		asked.typesEach = cmp.Or(change.TypesEach, asked.typesEach)
+		asked.halfLevelMost = asked.halfLevelMost || change.HalfLevelMost
 		if change.Permanent {
 			asked.scope = engine.Duration{Kind: engine.DurationPermanent}.Stored()
 		}
@@ -94,6 +99,8 @@ func partnersCalledBy(
 	}
 	called := partnersCalled{Scope: asked.scope}
 	switch {
+	case len(spell.Partner.Groups) > 0:
+		called.Partners, err = countedPicked(ec, spell, asked, picks)
 	case len(spell.Partner.Varieties) > 0:
 		called.Partners, err = varietiesPicked(world, spell, asked, picks)
 	case len(picks.Partners) > 0 && picks.Partners[0].Raises != "":
@@ -170,6 +177,64 @@ func varietiesPicked(
 	return out, nil
 }
 
+// countedPicked são os parceiros da magia que se escolhe pela quantidade (o Animar Objetos, p179): o grupo, e quantos de
+// cada linha dele, até o máximo do grupo e, no permanente, até a metade do nível com os que já estão na ficha.
+func countedPicked(
+	ec engine.Character, spell book.Spell, asked partnersAsked, picks CastPicks,
+) ([]engine.EffectPartner, error) {
+	at := slices.IndexFunc(spell.Partner.Groups, func(g book.PartnerGroup) bool { return g.ID == picks.Variety })
+	if at < 0 {
+		return nil, fmt.Errorf("escolha o %s antes de conjurar %s (p%d)", spell.Partner.VarietyLabel, spell.Name, spell.BookPage)
+	}
+	group := spell.Partner.Groups[at]
+	lines := engine.CountedPartnersOf(*spell.Partner, group)
+	total := 0
+	for i, pick := range picks.Partners {
+		if pick.Count < 0 {
+			return nil, fmt.Errorf("%s: a quantidade %d não existe; diga zero ou mais", spell.Name, pick.Count)
+		}
+		if pick.Count > 0 && i >= len(lines) {
+			return nil, fmt.Errorf("%s: a escolha %q não tem o %dº tipo", spell.Name, group.Name, i+1)
+		}
+		total += pick.Count
+	}
+	if total == 0 {
+		return nil, fmt.Errorf("diga quantos de cada tipo antes de conjurar %s (p%d)", spell.Name, spell.BookPage)
+	}
+	if total > group.Most {
+		return nil, fmt.Errorf("%s traz até %d nesta escolha (%s), e foram pedidos %d (p%d)", spell.Name, group.Most, group.Name, total, spell.BookPage)
+	}
+	if have, most := HalfLevelPartners(ec, spell.ID); asked.halfLevelMost && have+total > most {
+		return nil, fmt.Errorf("permanentes, %s vai até a metade do seu nível, %d: você já tem %d, e pediu mais %d (p%d)",
+			spell.Name, most, have, total, spell.BookPage)
+	}
+	var out []engine.EffectPartner
+	for i, line := range lines {
+		if i >= len(picks.Partners) {
+			break
+		}
+		for range picks.Partners[i].Count {
+			partner := asked.EffectPartner
+			partner.Variety, partner.Tier, partner.Type = line.Variety.ID, line.Variety.Tier, line.Type
+			out = append(out, partner)
+		}
+	}
+	return out, nil
+}
+
+// HalfLevelPartners são quantos parceiros daquela magia estão na ficha, em todas as linhas dela, e o máximo deles quando
+// ela o põe na metade do nível.
+//
+//	have, most := sheet.HalfLevelPartners(ec, "animar-objetos") // 4, 7 no 15º nível
+func HalfLevelPartners(ec engine.Character, spellID string) (have, most int) {
+	for _, effect := range ec.ActiveEffects {
+		if effect.CatalogID == spellID {
+			have += len(effect.Partners)
+		}
+	}
+	return have, ec.Level / 2
+}
+
 // partnerRaisePicked é a melhora escolhida, se a magia pode fazê-la nesta ficha.
 func partnerRaisePicked(
 	world *engine.Ruleset, ec engine.Character, spell book.Spell, asked partnersAsked, picked PartnerPick,
@@ -229,62 +294,4 @@ func withPartners(kept, called []engine.EffectPartner) []engine.EffectPartner {
 		out = append(out, partner)
 	}
 	return out
-}
-
-// PartnerDismissed é um parceiro da magia mandado embora, com os outros dela ainda na ficha.
-type PartnerDismissed struct {
-	EffectID int64 `json:"effectId"`
-	Position int64 `json:"position"`
-}
-
-func (PartnerDismissed) FactKind() string { return "partner-dismissed" }
-
-func (f PartnerDismissed) applyTo(s *CharacterState) error {
-	return s.changeEffect(f.EffectID, func(e *ActiveEffect) {
-		e.Partners = without(e.Partners, func(p engine.EffectPartner) bool { return p.Position == f.Position })
-	})
-}
-
-// DismissPartner manda embora um parceiro da magia, e desmonta quem estava nele. O último encerra a magia, que sem ele
-// não faz nada.
-//
-//	err := d.DismissPartner(41, 2)
-func (d *Decision) DismissPartner(effectID, position int64) error {
-	at := slices.IndexFunc(d.sheet.Effects, func(e ActiveEffect) bool { return e.ID == effectID })
-	if at < 0 || !slices.ContainsFunc(d.sheet.Effects[at].Partners, func(p engine.EffectPartner) bool { return p.Position == position }) {
-		return errors.New("este parceiro não está mais na ficha")
-	}
-	if len(d.sheet.Effects[at].Partners) == 1 {
-		return d.EndEffects(effectID)
-	}
-	if err := d.dismountFrom(effectID, position); err != nil {
-		return err
-	}
-	return d.add(PartnerDismissed{EffectID: effectID, Position: position})
-}
-
-// dismountTheReplaced desmonta quem estava num parceiro que a conjuração nova trocou.
-func (d *Decision) dismountTheReplaced(applied EffectApplied) error {
-	at := slices.IndexFunc(d.sheet.Effects, func(e ActiveEffect) bool { return e.ID == applied.Effect.ID })
-	if at < 0 || applied.Partners == nil {
-		return nil
-	}
-	for _, old := range d.sheet.Effects[at].Partners {
-		if slices.ContainsFunc(applied.Partners, func(p engine.EffectPartner) bool { return p.Position == old.Position }) {
-			continue
-		}
-		if err := d.dismountFrom(applied.Effect.ID, old.Position); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// dismountFrom desmonta quem está no parceiro daquele lugar da linha, e não faz nada nos outros.
-func (d *Decision) dismountFrom(effectID, position int64) error {
-	riding := d.sheet.Riding
-	if riding == nil || !strings.HasPrefix(riding.Partner, engine.SpellPartnerSource(effectID, position)+":") {
-		return nil
-	}
-	return d.Dismount()
 }

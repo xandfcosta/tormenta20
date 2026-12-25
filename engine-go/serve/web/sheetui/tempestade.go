@@ -196,8 +196,8 @@ func appliedMeta(a appliedEffectRow) string {
 	if a.TurnMeta != "" {
 		meta += " · " + a.TurnMeta
 	}
-	for _, partner := range a.Partners {
-		meta += " · " + partner.Short
+	for _, short := range countedShorts(a.Partners) {
+		meta += " · " + short
 	}
 	return meta
 }
