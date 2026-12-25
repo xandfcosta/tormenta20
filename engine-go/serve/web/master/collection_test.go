@@ -161,7 +161,7 @@ func TestPowersComeFromTheThreeCatalogs(t *testing.T) {
 		switch {
 		case strings.HasPrefix(p.ID, "general."):
 			sources["geral"]++
-		case strings.HasPrefix(p.ID, "divino."):
+		case strings.HasPrefix(p.Source, "Divino · "):
 			sources["divino"]++
 		default:
 			sources["classe"]++

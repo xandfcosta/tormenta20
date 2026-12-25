@@ -38,7 +38,7 @@ var notAGesture = map[string]string{
 	"class.bardo.magias-1-circulo": "total de PM", "class.clerigo.magias-1-circulo": "total de PM",
 	"class.druida.magias-1-circulo": "total de PM", "class.arcanista.poder-magico": "total de PM",
 	"class.barbaro.totem-espiritual": "total de PM", "class.paladino.abencoado": "total de PM",
-	"divino.bencao-do-mana": "total de PM", "vontade-de-ferro": "total de PM",
+	"bencao-do-mana": "total de PM", "vontade-de-ferro": "total de PM",
 	"origin-heroi-campones-unique": "total de PM", "class.bucaneiro.bravata-audaz": "total de PM",
 	// o CUSTO de magia ou de habilidade
 	"class.arcanista.alta-arcana": "custo", "class.arcanista.mestre-em-escola": "custo",

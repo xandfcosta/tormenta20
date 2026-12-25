@@ -73,9 +73,6 @@ type Partner struct {
 	Absent   bool
 	// KeptBy é a regra da mesa que deixa o parceiro chamado sempre presente, sem o Usar (`RuleKeepsPartner`).
 	KeptBy string
-	// Granted diz que o parceiro vem de um poder CONCEDIDO (o Zumbificar, p136): o `SourceID` é o id do catálogo
-	// que o `Character.GodPowers` guarda.
-	Granted bool
 	// Sacrifice é o que o dono sacrifica para sofrer metade do dano ("o cadáver", p136), vazio no parceiro que não se
 	// sacrifica. Ver `Sacrificable`.
 	Sacrifice    string

@@ -69,8 +69,7 @@ func partnersOf(dto sheet.CharacterDTO) ([]engine.Partner, int) {
 }
 
 // partnerHome é a folha onde o parceiro mora: o poder que o dá, a linha da mochila do animal comprado, ou a magia em
-// vigor que o trouxe, ou a linha do que outro personagem passou. O do poder concedido mora na linha dele no acervo, que
-// tem o id prefixado (`book.DivinePowerID`).
+// vigor que o trouxe, ou a linha do que outro personagem passou.
 func partnerHome(p engine.Partner) string {
 	switch {
 	case p.ItemID != 0:
@@ -79,8 +78,6 @@ func partnerHome(p engine.Partner) string {
 		return effectPartnerHome(p.EffectID)
 	case p.LoanID != 0:
 		return loanPartnerHome(p.LoanID)
-	case p.Granted:
-		return book.DivinePowerID(p.SourceID)
 	}
 	return p.SourceID
 }
