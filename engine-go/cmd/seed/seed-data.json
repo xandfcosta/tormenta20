@@ -2505,6 +2505,10 @@
             "origin": "eremita",
             "classes": [{ "className": "Druida", "level": 18 }],
             "god": "allihanna",
+            "trainedExpertises": [
+              "Luta", "Atletismo", "Pontaria", "Reflexos", "Fortitude",
+              "Vontade", "Percepção", "Intimidação", "Investigação", "Misticismo", "Adestramento"
+            ],
             "classPowers": [
               "class.druida.forma-selvagem",
               "class.druida.forma-selvagem-aprimorada",
