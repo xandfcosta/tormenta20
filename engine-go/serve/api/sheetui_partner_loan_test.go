@@ -307,6 +307,13 @@ func TestThePassedAnimalComesBackWhenItLeavesTheBag(t *testing.T) {
 	}
 }
 
+func TestCallingBackAPartnerNoLongerOnTheSheetIsRefused(t *testing.T) {
+	f, druid, _ := lenderAndAlly(t)
+	if refusal := sheetPost(t, f, druid, "/parceiros/volta/item:999:1:cavalo", ""); !strings.Contains(refusal, "não está mais na ficha") {
+		t.Errorf("chamar de volta um parceiro que não está na ficha respondeu %q, e devia recusar", refusal)
+	}
+}
+
 // Quem pode receber, e o aviso do limite, só se desenham com a lista aberta: contar as vagas monta a ficha de cada
 // companheiro.
 func TestWhoCanReceiveIsDrawnOnlyWithTheListOpen(t *testing.T) {

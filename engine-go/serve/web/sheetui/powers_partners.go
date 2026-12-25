@@ -112,8 +112,7 @@ func effectPartnerLines(effect sheet.EffectDTO, brought []partnerLine, partners 
 			Name: "Parceiro melhorado", Short: "melhora um parceiro que não está mais na ficha",
 			Gives: "ele não está mais na ficha", DismissVerb: "Desfazer", position: up.Position,
 		}
-		if at := slices.IndexFunc(partners, func(p engine.Partner) bool { return p.Key() == up.Raises }); at >= 0 {
-			p := partners[at]
+		if p, found := engine.PartnerWithKey(partners, up.Raises); found {
 			line.Name, line.Gives = p.Source+": "+p.Label(), "melhorado enquanto a magia durar"
 			line.Short = "melhora " + p.Source + " (" + strings.ToLower(p.Types[0].Name) + ")"
 		}

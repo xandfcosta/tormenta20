@@ -16,11 +16,10 @@ func (d *Decision) SacrificeThePartner(dto *CharacterDTO, calledBy string, damag
 	if damage <= 0 {
 		return fmt.Errorf("o dano do sacrifício é um valor positivo, e veio %d", damage)
 	}
-	world, ec, err := EngineSheetOf(*dto, "sacrificar o parceiro")
+	partners, err := partnersOnSheet(*dto, "sacrificar o parceiro")
 	if err != nil {
 		return err
 	}
-	partners, _ := world.PartnersOf(ec)
 	if partner, called := engine.PartnerCalledBy(partners, calledBy); !called || !partner.Sacrificable() {
 		return errors.New("não há parceiro presente para sacrificar")
 	}

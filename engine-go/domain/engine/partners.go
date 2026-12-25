@@ -101,6 +101,8 @@ type Partner struct {
 	EffectID       int64
 	EffectPosition int64
 	MaxPmPenalty   int64
+	// PresenceEffectID é o efeito que mantém o parceiro na ficha, da magia ou do Usar, e zero no que está sempre lá.
+	PresenceEffectID int64
 	// Nature é o que o parceiro da magia é ("elemental do fogo"), vazia no que o livro só chama pelo tipo. WithAlly é o
 	// que ajuda outro: ele não ocupa vaga e não soma aqui.
 	Nature   string
@@ -134,6 +136,17 @@ type Partner struct {
 // (`Character.Mount`).
 func (p Partner) Key() string {
 	return p.SourceID + ":" + p.Types[0].ID
+}
+
+// PartnerWithKey acha o parceiro pela chave, e se ele está na lista.
+//
+//	horse, found := engine.PartnerWithKey(partners, "class.cavaleiro.caminho-montaria:cavalo")
+func PartnerWithKey(partners []Partner, key string) (Partner, bool) {
+	at := slices.IndexFunc(partners, func(p Partner) bool { return p.Key() == key })
+	if at < 0 {
+		return Partner{}, false
+	}
+	return partners[at], true
 }
 
 // Label é o parceiro como a ficha o escreve: os tipos e o patamar ("guardião fortão veterano"), ou só os tipos no
@@ -214,6 +227,7 @@ func (r *Ruleset) PartnersOf(ch Character) (partners []Partner, limit int) {
 		// A espécie de montaria que um poder dá é animal (p262); a da magia, só quando o verbete dela o diz.
 		p.Animal = p.Animal || p.ItemID != 0 || p.SpellID == "" && mountTypeOf(*p) != nil
 		p.LoanRefusal = loanRefusal(ch, *p)
+		p.PresenceEffectID = presenceOf(ch, *p)
 	}
 	return partners, limit
 }

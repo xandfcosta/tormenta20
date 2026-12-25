@@ -614,7 +614,7 @@ num degrau só no nível 1. O que não ocupa vaga sem ser especial — o Antigo 
 existem é o `TestEveryPartnerCallLinksAPowerAndItsActivation`. A Montaria Sagrada (p84) é um deles: ela só está com o
 paladino depois de invocada, até o fim da cena, e quem estava nela desmonta quando ela vai embora, para a próxima invocação
 chegar sem cavaleiro. Isso é do banco, e não de cada gesto: o Montar grava o "montado" preso ao efeito que sustenta
-a montaria (`MountPresence`, `character_riding.presenceEffectId`), e o efeito que sai — pelo fim da cena, pelo
+a montaria (`Partner.PresenceEffectID`, `character_riding.presenceEffectId`), e o efeito que sai — pelo fim da cena, pelo
 descanso, pelo Tirar ou por um caminho que ainda não existe — o leva em cascata. A variante mundana do livro, em que o animal já está com ele, é
 **regra da mesa** (decisão do dono), e serve a qualquer parceiro chamado: o efeito `RuleKeepsPartner` nomeia a
 ativação, e o parceiro que ele mantém nunca fica ausente (`Partner.KeptBy`, que a folha escreve). O Usar desse
@@ -654,7 +654,7 @@ e montado só vale o que cabe no limite e é maior que o personagem. O benefíci
 em `WhenMounted`, fora do bônus do parceiro. **Tudo o que estar montado faz tem UMA fonte na coleta**, o
 `ridingAsAnItem`: o `WhenMounted`, o deslocamento da montaria no lugar do da raça, o tamanho dela na Furtividade e o
 −2 no ataque à distância que o Ginete tira. A conta da ficha os mostra juntos, com o nome "Montado". A folha
-mostra a recusa do parceiro e o gesto devolve a mesma (`Ruleset.MountRefusal` só a acha pela chave): uma condição
+mostra a recusa do parceiro e o gesto devolve a mesma (`Partner.MountRefusal`, achada pela chave no `partnersOnSheet`): uma condição
 nova de montar entra no `settleTheMount`, e as duas pontas a recebem juntas.
 
 **A magia que traz parceiro grava a lista na linha em vigor** (Aliado Animal, p178; Montaria Arcana, p199). O

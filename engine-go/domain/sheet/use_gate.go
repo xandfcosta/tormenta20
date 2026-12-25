@@ -65,11 +65,10 @@ func (g UseGate) Decide(spec book.Activation, use book.Use) (int, string) {
 // escolhido o poder não dá parceiro nenhum, e o que a regra da mesa mantém já está lá. Cobrar nos dois casos seria
 // o gesto mentindo.
 func (g UseGate) partnerCallRefusal(spec book.Activation) string {
-	world, ch, err := EngineSheetOf(g.dto, "chamar o parceiro")
+	partners, err := partnersOnSheet(g.dto, "chamar o parceiro")
 	if err != nil {
 		return err.Error()
 	}
-	partners, _ := world.PartnersOf(ch)
 	partner, called := engine.PartnerCalledBy(partners, spec.ID)
 	switch {
 	case !called:

@@ -84,7 +84,7 @@ func (d *Decision) returnTheGone() error {
 	if err != nil {
 		return err
 	}
-	_, partners, err := partnersOnSheet(dto)
+	partners, err := partnersOnSheet(dto, "devolver os parceiros passados")
 	if err != nil {
 		return err
 	}
@@ -92,39 +92,6 @@ func (d *Decision) returnTheGone() error {
 		at := slices.IndexFunc(partners, l.Of)
 		return at < 0 || partners[at].Absent
 	})
-}
-
-// partner é o parceiro desta chave na ficha da decisão, ou a recusa de quem não está nela.
-func (d *Decision) partner(is func(engine.Partner) bool) (engine.Character, engine.Partner, error) {
-	dto, err := d.Sheet()
-	if err != nil {
-		return engine.Character{}, engine.Partner{}, err
-	}
-	return partnerOnSheet(dto, is)
-}
-
-func partnersOnSheet(dto CharacterDTO) (engine.Character, []engine.Partner, error) {
-	if dto.Ruleset == nil {
-		return engine.Character{}, nil, fmt.Errorf("a ficha %d chegou sem o mundo dela, e os parceiros vêm do motor", dto.ID)
-	}
-	ec, err := EngineCharacterFrom(dto)
-	if err != nil {
-		return ec, nil, err
-	}
-	partners, _ := dto.Ruleset.PartnersOf(ec)
-	return ec, partners, nil
-}
-
-func partnerOnSheet(dto CharacterDTO, is func(engine.Partner) bool) (engine.Character, engine.Partner, error) {
-	ec, partners, err := partnersOnSheet(dto)
-	if err != nil {
-		return ec, engine.Partner{}, err
-	}
-	at := slices.IndexFunc(partners, is)
-	if at < 0 {
-		return ec, engine.Partner{}, errors.New("este parceiro não está mais na ficha")
-	}
-	return ec, partners[at], nil
 }
 
 // picksAtHand são as escolhas dos poderes sem a do parceiro que está com outro personagem: o gesto que a escolha dá é do
@@ -142,13 +109,13 @@ func picksAtHand(dto CharacterDTO) map[string][]string {
 // PassingCostsMovement diz se passar o parceiro desta chave gasta a ação de movimento da vez (p260). O que a magia manda
 // ajudar outra criatura (p179) não a cobra: ali a mesma ação move os objetos todos, e quem a conta é a mesa.
 func PassingCostsMovement(dto CharacterDTO, key string) (bool, error) {
-	_, partner, err := partnerOnSheet(dto, func(p engine.Partner) bool { return p.Key() == key })
+	partner, err := partnerOnSheet(dto, key, "passar o parceiro")
 	return !partner.Commanded, err
 }
 
 // PassingNeedsSeat diz se o parceiro desta chave pode ser passado e ocuparia uma vaga na outra ficha.
 func PassingNeedsSeat(dto CharacterDTO, key string) bool {
-	_, partner, err := partnerOnSheet(dto, func(p engine.Partner) bool { return p.Key() == key })
+	partner, err := partnerOnSheet(dto, key, "passar o parceiro")
 	return err == nil && partner.LoanRefusal == "" && partner.TakesSeat()
 }
 
@@ -157,15 +124,19 @@ func PassingNeedsSeat(dto CharacterDTO, key string) bool {
 //
 //	err := d.LendPartner("class.druida.companheiro-animal:guardiao", 8)
 func (d *Decision) LendPartner(key string, allyID int64) error {
-	return d.lend(func(p engine.Partner) bool { return p.Key() == key }, allyID, engine.LoanForTheScene)
+	return d.lend(key, allyID, engine.LoanForTheScene)
 }
 
-func (d *Decision) lend(is func(engine.Partner) bool, allyID int64, scope string) error {
+func (d *Decision) lend(key string, allyID int64, scope string) error {
 	at := slices.IndexFunc(d.campaign.Companions, func(c Companion) bool { return c.ID == allyID })
 	if at < 0 {
 		return fmt.Errorf("o personagem %d não está na mesma campanha que %s, e não pode receber o parceiro", allyID, d.sheet.Name)
 	}
-	ec, partner, err := d.partner(is)
+	dto, err := d.Sheet()
+	if err != nil {
+		return err
+	}
+	partner, err := partnerOnSheet(dto, key, "passar o parceiro")
 	if err != nil {
 		return err
 	}
@@ -176,7 +147,8 @@ func (d *Decision) lend(is func(engine.Partner) bool, allyID int64, scope string
 		scope = engine.LoanWhileItIsThere
 	}
 	loan := engine.PartnerLoan{
-		ID: d.newID(), Partner: partner.Key(), EffectID: cmp.Or(partner.EffectID, d.presenceOf(partner)), AllyID: allyID, AllyName: d.campaign.Companions[at].Name, LenderName: d.sheet.Name, Scope: scope,
+		ID: d.newID(), Partner: key, EffectID: partner.PresenceEffectID, Scope: scope,
+		AllyID: allyID, AllyName: d.campaign.Companions[at].Name, LenderName: d.sheet.Name,
 	}
 	if loan.Lent, err = partner.AsLent(); err != nil {
 		return err
@@ -187,7 +159,7 @@ func (d *Decision) lend(is func(engine.Partner) bool, allyID int64, scope string
 			return err
 		}
 	}
-	if ec.Mount == partner.Key() {
+	if d.sheet.Riding != nil && d.sheet.Riding.Partner == key {
 		if err := d.Dismount(); err != nil {
 			return err
 		}
@@ -205,40 +177,43 @@ func (d *Decision) lendTheCalled(effectID int64, allies map[string]int64) error 
 	if at < 0 {
 		return fmt.Errorf("o efeito %d da conjuração não está na ficha %d", effectID, d.sheet.ID)
 	}
+	dto, err := d.Sheet()
+	if err != nil {
+		return err
+	}
+	partners, err := partnersOnSheet(dto, "passar os parceiros da magia")
+	if err != nil {
+		return err
+	}
 	for _, brought := range d.sheet.Effects[at].Partners {
 		allyID, helps := allies[brought.Variety]
 		if !helps {
 			continue
 		}
-		isIt := func(p engine.Partner) bool { return p.EffectID == effectID && p.EffectPosition == brought.Position }
-		if err := d.lend(isIt, allyID, engine.LoanWhileItIsThere); err != nil {
+		source := engine.SpellPartnerSource(effectID, brought.Position)
+		called := slices.IndexFunc(partners, func(p engine.Partner) bool { return p.SourceID == source })
+		if called < 0 {
+			return fmt.Errorf("o parceiro %s que a conjuração trouxe não está na ficha %d", source, d.sheet.ID)
+		}
+		if err := d.lend(partners[called].Key(), allyID, engine.LoanWhileItIsThere); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-// presenceOf é o efeito que chamou o parceiro que vem e vai, e zero no que está sempre lá: o empréstimo sai com ele.
-func (d *Decision) presenceOf(partner engine.Partner) int64 {
-	if partner.CalledBy == "" || partner.KeptBy != "" {
-		return 0
-	}
-	at := slices.IndexFunc(d.sheet.Effects, func(e ActiveEffect) bool { return e.CatalogID == partner.CalledBy })
-	if at < 0 {
-		return 0
-	}
-	return d.sheet.Effects[at].ID
-}
-
 // CallPartnerBack traz de volta o parceiro passado, pela chave dele na ficha de quem o passou.
 //
 //	err := d.CallPartnerBack("class.druida.companheiro-animal:guardiao")
 func (d *Decision) CallPartnerBack(key string) error {
-	_, partner, err := d.partner(func(p engine.Partner) bool { return p.Key() == key })
+	dto, err := d.Sheet()
 	if err != nil {
 		return err
 	}
-	return d.returnTheLent(func(l engine.PartnerLoan) bool { return l.Of(partner) })
+	if _, err := partnerOnSheet(dto, key, "chamar o parceiro de volta"); err != nil {
+		return err
+	}
+	return d.returnTheLent(func(l engine.PartnerLoan) bool { return l.Partner == key })
 }
 
 // ReturnLoan encerra o empréstimo `loanID` feito a `allyID`: é o dispensar de quem o recebeu. O que já acabou recusa.

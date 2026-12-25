@@ -108,35 +108,18 @@ func (r *Ruleset) settleTheMount(p *Partner, ch Character, limit int) {
 	p.Mounted = p.MountRefusal == "" && ch.Mount == p.Key()
 }
 
-// MountRefusal é por que o personagem não pode montar o parceiro desta chave, ou vazio quando pode: a recusa que o
-// `settleTheMount` deu a ele, com a página do livro.
-//
-//	world.MountRefusal(human, "class.druida.companheiro-animal:ponei") // "o pônei é Médio, e …"
-func (r *Ruleset) MountRefusal(ch Character, key string) string {
-	partners, _ := r.PartnersOf(ch)
-	at := slices.IndexFunc(partners, func(p Partner) bool { return p.Key() == key })
-	if at < 0 {
-		return fmt.Sprintf("a ficha não tem o parceiro %q para montar", key)
-	}
-	return partners[at].MountRefusal
-}
-
-// MountPresence é a linha em vigor que sustenta a montaria desta chave — a da magia que a trouxe, ou a do Usar que a
-// chamou —, ou zero na que está sempre lá (a de quem não é chamado, e a que a regra da mesa mantém). O Montar grava o
-// "montado" preso a esse efeito, e o efeito que sai o leva junto.
-//
-//	world.MountPresence(paladin, "class.paladino.caminho-montaria-sagrada:cavalo") // 41
-func (r *Ruleset) MountPresence(ch Character, key string) int64 {
-	partners, _ := r.PartnersOf(ch)
-	at := slices.IndexFunc(partners, func(p Partner) bool { return p.Key() == key })
-	if at < 0 || partners[at].KeptBy != "" {
+// presenceOf é o efeito que mantém o parceiro na ficha — o da magia que o trouxe, ou o do Usar que o chamou —, ou zero no que
+// está sempre lá (o que não é chamado, e o que a regra da mesa mantém). O Montar e o passar gravam o que fizeram preso a ele,
+// e o efeito que sai os leva junto.
+func presenceOf(ch Character, p Partner) int64 {
+	if p.KeptBy != "" {
 		return 0
 	}
-	if partners[at].EffectID != 0 {
-		return partners[at].EffectID
+	if p.EffectID != 0 {
+		return p.EffectID
 	}
 	for _, effect := range ch.ActiveEffects {
-		if partners[at].CalledBy != "" && effect.CatalogID == partners[at].CalledBy {
+		if p.CalledBy != "" && effect.CatalogID == p.CalledBy {
 			return effect.ID
 		}
 	}
