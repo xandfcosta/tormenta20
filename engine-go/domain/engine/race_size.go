@@ -29,18 +29,15 @@ var sizesOnTheSheet = map[string]sizeRow{
 	"colossal":  {stealth: -10, maneuver: 10, weaponSteps: 2},
 }
 
-// SizeOnTheMap é o tamanho que decide o espaço do personagem no mapa (p107), escrito: montado, o da montaria (p261); na Forma
-// Selvagem que muda o tamanho, o da forma; senão, o da raça.
+// SizeOnTheMap é o tamanho que decide o espaço do personagem no mapa (p107), escrito: montado, o da montaria (p261);
+// a pé, o que ele tem agora (`sizeKeyOnFoot`).
 //
 //	world.SizeOnTheMap(knight) // "Grande" no cavalo, "Médio" a pé
 func (r *Ruleset) SizeOnTheMap(ch Character) string {
 	if riding, mounted := r.RidingOf(ch); mounted {
 		return riding.Size
 	}
-	if stats, shaped := activeWildShape(ch); shaped && stats.Size != "" {
-		return sizeLabels[stats.Size]
-	}
-	return sizeLabels[r.riderSizeKey(ch)]
+	return sizeLabels[r.sizeKeyOnFoot(ch)]
 }
 
 // sizedRace é a raça que dá o tamanho: a primária, ou a emprestada. Nula para a que o catálogo não conhece,

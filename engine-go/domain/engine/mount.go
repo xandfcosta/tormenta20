@@ -48,8 +48,12 @@ func mountTierOf(p Partner) *PartnerTier {
 	return nil
 }
 
-// riderSizeKey é o tamanho de quem monta: o da raça, e Médio para a raça que o catálogo não conhece.
-func (r *Ruleset) riderSizeKey(ch Character) string {
+// sizeKeyOnFoot é o tamanho que o personagem tem agora, fora da montaria: o da Forma Selvagem que o muda (p63), senão o da
+// raça, e Médio para a raça que o catálogo não conhece.
+func (r *Ruleset) sizeKeyOnFoot(ch Character) string {
+	if stats, shaped := activeWildShape(ch); shaped && stats.Size != "" {
+		return stats.Size
+	}
 	if key := r.raceSizeKey(ch); key != "" {
 		return key
 	}
@@ -60,7 +64,7 @@ func (r *Ruleset) riderSizeKey(ch Character) string {
 // ("um personagem só pode montar uma montaria maior do que ele mesmo", p261). O cão de caça é "médio ou pequeno"
 // (p262): o hynne monta o Médio, e o Minúsculo, o Pequeno. Falso quando nenhum porte dela é maior.
 func (r *Ruleset) mountSizeFor(ch Character, kind PartnerType) (string, bool) {
-	rider := slices.Index(sizeKeysByRank, r.riderSizeKey(ch))
+	rider := slices.Index(sizeKeysByRank, r.sizeKeyOnFoot(ch))
 	for _, size := range kind.Mount.Sizes {
 		if slices.Index(sizeKeysByRank, size) > rider {
 			return size, true
@@ -101,7 +105,7 @@ func (r *Ruleset) settleTheMount(p *Partner, ch Character, limit int) {
 		if !fits {
 			largest := kind.Mount.Sizes[len(kind.Mount.Sizes)-1]
 			p.MountRefusal = fmt.Sprintf("o %s é %s, e só se monta uma montaria maior que você, que é %s (p261)",
-				strings.ToLower(kind.Name), sizeLabels[largest], sizeLabels[r.riderSizeKey(ch)])
+				strings.ToLower(kind.Name), sizeLabels[largest], sizeLabels[r.sizeKeyOnFoot(ch)])
 		}
 		p.MountSize = size
 	}
@@ -175,7 +179,7 @@ func (r *Ruleset) ridingAsAnItem(ch Character) []ActiveItem {
 		add(ModifierTarget{K: "displacement"}, squaresOf(riding.Partner.LandMetres)-r.raceDisplacement(ch))
 	}
 	add(ModifierTarget{K: "flySpeed"}, riding.Partner.FlyMetres)
-	add(ModifierTarget{K: "expertise", Name: "Furtividade"}, sizesOnTheSheet[riding.Partner.MountSize].stealth-sizesOnTheSheet[r.riderSizeKey(ch)].stealth)
+	add(ModifierTarget{K: "expertise", Name: "Furtividade"}, sizesOnTheSheet[riding.Partner.MountSize].stealth-sizesOnTheSheet[r.sizeKeyOnFoot(ch)].stealth)
 	if !riding.Ginete {
 		add(ModifierTarget{K: "attack", Scope: "ranged"}, -2)
 	}
