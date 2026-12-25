@@ -82,13 +82,14 @@ func effectPartnerHome(effectID int64) string { return "effect:" + strconv.Forma
 func effectPartnerLines(effect sheet.EffectDTO, brought []partnerLine, partners []engine.Partner) []partnerLine {
 	lines := slices.Clone(brought)
 	for _, up := range effect.Partners {
-		if undead, known := engine.NatureOfTheBrought(effect.PartnerSpell, up); known && up.Type == "" {
+		if up.Kind() == engine.PartnerOnlyObeys {
+			nature := engine.VarietyOfTheBrought(effect.PartnerSpell, up).Nature
 			lines = append(lines, partnerLine{
-				Name: capitalized(undead.Nature), Short: undead.Nature, Gives: "só obedece: não acompanha você, e não conta no limite",
+				Name: capitalized(nature), Short: nature, Gives: "só obedece: não acompanha você, e não conta no limite",
 				DismissVerb: "Dispensar", position: up.Position,
 			})
 		}
-		if up.Raises == "" {
+		if up.Kind() != engine.PartnerRaised {
 			continue
 		}
 		line := partnerLine{

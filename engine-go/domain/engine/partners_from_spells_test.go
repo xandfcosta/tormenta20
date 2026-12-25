@@ -53,26 +53,26 @@ func TestEverySpellPartnerIsATypeInItsTier(t *testing.T) {
 			}
 		}
 		types := slices.Clone(spell.Partner.Types)
-		natures := map[string]bool{}
-		for _, undead := range spell.Partner.Natures {
-			natures[undead.ID] = true
-			types = append(types, undead.Types...)
-			for _, id := range undead.Types {
-				if kind := book.partnerTypes[id]; kind != nil && !slices.ContainsFunc(kind.Tiers, func(have PartnerTier) bool { return have.Tier == undead.Tier }) {
-					t.Errorf("%s cria %s de tipo %q no patamar %q, que o tipo não tem", spell.ID, undead.Named, id, undead.Tier)
+		varieties := map[string]bool{}
+		for _, variety := range spell.Partner.Varieties {
+			varieties[variety.ID] = true
+			types = append(types, variety.Types...)
+			if variety.Named == "" || variety.Nature == "" {
+				t.Errorf("%s tem a variedade %q sem nome, e a folha e a recusa a dizem", spell.ID, variety.ID)
+			}
+			for _, id := range variety.Types {
+				if kind := book.partnerTypes[id]; kind != nil && variety.Tier != "" && !slices.ContainsFunc(kind.Tiers, func(have PartnerTier) bool { return have.Tier == variety.Tier }) {
+					t.Errorf("%s traz %s de tipo %q no patamar %q, que o tipo não tem", spell.ID, variety.Named, id, variety.Tier)
 				}
 			}
 		}
 		for _, augment := range spell.Augments {
-			if augment.Partner != nil && augment.Partner.Nature != "" && !natures[augment.Partner.Nature] {
-				t.Errorf("%s tem um aprimoramento que cria %q, que não está nos `Natures` dela", spell.ID, augment.Partner.Nature)
+			if augment.Partner != nil && augment.Partner.Variety != "" && !varieties[augment.Partner.Variety] {
+				t.Errorf("%s tem um aprimoramento que traz %q, que não está nas `Varieties` dela", spell.ID, augment.Partner.Variety)
 			}
 		}
 		if spell.Partner.Always != "" {
 			types = append(types, spell.Partner.Always)
-		}
-		for _, element := range spell.Partner.Elements {
-			types = append(types, element.Types...)
 		}
 		if len(types) == 0 {
 			t.Errorf("%s declara um parceiro e não oferece tipo nenhum", spell.ID)
@@ -84,7 +84,7 @@ func TestEverySpellPartnerIsATypeInItsTier(t *testing.T) {
 				continue
 			}
 			for _, tier := range tiers {
-				if tier == "" && len(natures) > 0 {
+				if tier == "" && len(varieties) > 0 {
 					continue
 				}
 				if !slices.ContainsFunc(kind.Tiers, func(have PartnerTier) bool { return have.Tier == tier }) {

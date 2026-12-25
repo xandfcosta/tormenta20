@@ -175,14 +175,14 @@ templ spellSheetFootBody(v View, spell learnedSpellRow) {
 	}
 }
 
-// spellPartnerFields é a escolha dos parceiros: o elemento, na magia que os dá por elemento, e o tipo de cada um.
+// spellPartnerFields é a escolha dos parceiros: a variedade, na magia em que quem conjura a escolhe, e o tipo de cada um.
 templ spellPartnerFields(spell learnedSpellRow) {
-	if len(spell.Partner.Elements) > 0 {
-		<div class="ds-field" data-show={ spell.Partner.ElementShown }>
-			<label for={ "element-" + spell.Command }>Elemento</label>
-			<select class="ds-input" id={ "element-" + spell.Command } data-bind:spell_element>
-				<option value="">Escolha o elemento</option>
-				for _, o := range spell.Partner.Elements {
+	if len(spell.Partner.Varieties) > 0 {
+		<div class="ds-field" data-show={ spell.Partner.VarietyShown }>
+			<label for={ "variety-" + spell.Command }>{ capitalized(spell.Partner.VarietyLabel) }</label>
+			<select class="ds-input" id={ "variety-" + spell.Command } data-bind:spell_variety>
+				<option value="">Escolha o { spell.Partner.VarietyLabel }</option>
+				for _, o := range spell.Partner.Varieties {
 					<option value={ o.Value }>{ o.Label }</option>
 				}
 			</select>

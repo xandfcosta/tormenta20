@@ -5818,28 +5818,26 @@
       "effect_partners": [
         {
           "effectId": 52,
-          "element": "",
           "maxPmPenalty": 0,
-          "nature": "",
           "position": 1,
           "raises": "",
           "secondType": "",
           "sizeSteps": 0,
           "tier": "veterano",
           "type": "guardiao",
+          "variety": "",
           "withAlly": 0
         },
         {
           "effectId": 52,
-          "element": "",
           "maxPmPenalty": 3,
-          "nature": "",
           "position": 2,
           "raises": "",
           "secondType": "",
           "sizeSteps": 1,
           "tier": "mestre",
           "type": "ponei",
+          "variety": "",
           "withAlly": 0
         }
       ]
@@ -5902,15 +5900,14 @@
       "effect_partners": [
         {
           "effectId": 52,
-          "element": "",
           "maxPmPenalty": 3,
-          "nature": "",
           "position": 2,
           "raises": "",
           "secondType": "",
           "sizeSteps": 1,
           "tier": "mestre",
           "type": "ponei",
+          "variety": "",
           "withAlly": 0
         }
       ]
@@ -5937,8 +5934,8 @@
           "sizeSteps": 1,
           "maxPmPenalty": 0,
           "secondType": "guardiao",
-          "element": "terra",
-          "withAlly": true
+          "withAlly": true,
+          "variety": "terra"
         },
         {
           "position": 2,
@@ -6013,41 +6010,38 @@
       "effect_partners": [
         {
           "effectId": 52,
-          "element": "",
           "maxPmPenalty": 3,
-          "nature": "",
           "position": 2,
           "raises": "",
           "secondType": "",
           "sizeSteps": 1,
           "tier": "mestre",
           "type": "ponei",
+          "variety": "",
           "withAlly": 0
         },
         {
           "effectId": 53,
-          "element": "terra",
           "maxPmPenalty": 0,
-          "nature": "",
           "position": 1,
           "raises": "",
           "secondType": "guardiao",
           "sizeSteps": 1,
           "tier": "mestre",
           "type": "trobo",
+          "variety": "terra",
           "withAlly": 1
         },
         {
           "effectId": 53,
-          "element": "",
           "maxPmPenalty": 0,
-          "nature": "",
           "position": 2,
           "raises": "class.druida.companheiro-animal:guardiao",
           "secondType": "",
           "sizeSteps": 0,
           "tier": "mestre",
           "type": "guardiao",
+          "variety": "",
           "withAlly": 0
         }
       ]
@@ -6073,7 +6067,7 @@
           "tier": "iniciante",
           "sizeSteps": 0,
           "maxPmPenalty": 0,
-          "nature": "zumbi"
+          "variety": "zumbi"
         },
         {
           "position": 2,
@@ -6081,7 +6075,7 @@
           "tier": "veterano",
           "sizeSteps": 0,
           "maxPmPenalty": 0,
-          "nature": "sombra"
+          "variety": "sombra"
         }
       ]
     },
@@ -6161,67 +6155,62 @@
       "effect_partners": [
         {
           "effectId": 52,
-          "element": "",
           "maxPmPenalty": 3,
-          "nature": "",
           "position": 2,
           "raises": "",
           "secondType": "",
           "sizeSteps": 1,
           "tier": "mestre",
           "type": "ponei",
+          "variety": "",
           "withAlly": 0
         },
         {
           "effectId": 53,
-          "element": "terra",
           "maxPmPenalty": 0,
-          "nature": "",
           "position": 1,
           "raises": "",
           "secondType": "guardiao",
           "sizeSteps": 1,
           "tier": "mestre",
           "type": "trobo",
+          "variety": "terra",
           "withAlly": 1
         },
         {
           "effectId": 53,
-          "element": "",
           "maxPmPenalty": 0,
-          "nature": "",
           "position": 2,
           "raises": "class.druida.companheiro-animal:guardiao",
           "secondType": "",
           "sizeSteps": 0,
           "tier": "mestre",
           "type": "guardiao",
+          "variety": "",
           "withAlly": 0
         },
         {
           "effectId": 54,
-          "element": "",
           "maxPmPenalty": 0,
-          "nature": "zumbi",
           "position": 1,
           "raises": "",
           "secondType": "",
           "sizeSteps": 0,
           "tier": "iniciante",
           "type": "",
+          "variety": "zumbi",
           "withAlly": 0
         },
         {
           "effectId": 54,
-          "element": "",
           "maxPmPenalty": 0,
-          "nature": "sombra",
           "position": 2,
           "raises": "",
           "secondType": "",
           "sizeSteps": 0,
           "tier": "veterano",
           "type": "assassino",
+          "variety": "sombra",
           "withAlly": 0
         }
       ]

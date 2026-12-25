@@ -63,10 +63,10 @@ type Signals struct {
 	// HolyEnergy é "luz" ou "trevas", a escolha da Magia Sagrada/Profana de quem segue deus de energia qualquer
 	// (p58). O sinal nasce do `data-bind` do seletor, que só aparece para essa ficha.
 	HolyEnergy string `json:"augment_holy_energy"`
-	// SpellElement é o elemento do Conjurar Elemental, e SpellPartnerSlots os PARCEIROS que a conjuração traz, um por
+	// SpellVariety é a variedade que quem conjura escolhe (o elemento do elemental), e SpellPartnerSlots os PARCEIROS que a conjuração traz, um por
 	// campo da folha (`spellPartnerSlot`). Os sinais deles vêm da tabela `partnerSlotFields`, e quem os lê é o
 	// `UnmarshalJSON`, pela mesma razão dos poderes.
-	SpellElement      string                                `json:"spell_element"`
+	SpellVariety      string                                `json:"spell_variety"`
 	SpellPartnerSlots [spellPartnerSlots]partnerSlotSignals `json:"-"`
 	// ArcaneBoltElement é o tipo que o Raio Elemental escolheu no diálogo do Raio Arcano, vazio na essência (p39).
 	// O sinal nasce do `data-bind` do seletor, que só aparece para quem tem o poder.

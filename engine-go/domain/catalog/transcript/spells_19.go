@@ -160,26 +160,26 @@ var spellsPart19 = []Spell{
 				PMCost:      3,
 				Kind:        "muda",
 				Description: "Muda componente material para pó de ônix negro T$ 500. Cria carniçal (parceiro veterano: ajudante/atirador/combatente/fortão/guardião).",
-				Partner:     &SpellPartnerChange{Nature: "carnical"},
+				Partner:     &SpellPartnerChange{Variety: "carnical"},
 			},
 			{
 				PMCost:      3,
 				Kind:        "muda",
 				Description: "Muda componente material para pó de ônix negro T$ 500. Cria sombra (parceiro veterano: assassino/combatente/perseguidor).",
-				Partner:     &SpellPartnerChange{Nature: "sombra"},
+				Partner:     &SpellPartnerChange{Variety: "sombra"},
 			},
 			{
 				PMCost:         7,
 				Kind:           "muda",
 				Description:    "Muda componente material para ferramentas de embalsamar T$ 1.000. Cria múmia (parceiro mestre: ajudante/destruidor/guardião/médico).",
 				RequiresCircle: 4,
-				Partner:        &SpellPartnerChange{Nature: "mumia"},
+				Partner:        &SpellPartnerChange{Variety: "mumia"},
 			},
 		},
 		BookPage: 206,
 		UID:      "spl_yfz7fqvfti",
 		Partner: &SpellPartner{
-			Natures: []PartnerNature{
+			Varieties: []PartnerVariety{
 				{
 					ID:     "zumbi",
 					Nature: "esqueleto ou zumbi",

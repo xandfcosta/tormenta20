@@ -15,7 +15,7 @@ const ShapeSilence = "Na Forma Selvagem você não lança magias (p62); a Magia 
 type CastPicks struct {
 	Augments      []AugmentPick
 	PowerAugments []PowerAugmentPick
-	Element       string
+	Variety       string
 	Partners      []PartnerPick
 }
 

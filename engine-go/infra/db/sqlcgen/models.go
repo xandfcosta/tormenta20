@@ -292,10 +292,9 @@ type EffectPartner struct {
 	Sizesteps    int64  `json:"sizesteps"`
 	Maxpmpenalty int64  `json:"maxpmpenalty"`
 	Secondtype   string `json:"secondtype"`
-	Element      string `json:"element"`
+	Variety      string `json:"variety"`
 	Withally     bool   `json:"withally"`
 	Raises       string `json:"raises"`
-	Nature       string `json:"nature"`
 }
 
 type Fact struct {

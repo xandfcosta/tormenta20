@@ -16,18 +16,18 @@ import (
 // SpellPartner é o que o verbete da magia diz do parceiro dela — o `transcript.SpellPartner`.
 type SpellPartner = transcript.SpellPartner
 
-// PartnerNature é um morto-vivo do Servo Morto-Vivo — o `transcript.PartnerNature`.
-type PartnerNature = transcript.PartnerNature
+// PartnerVariety é uma variedade do parceiro da magia — o `transcript.PartnerVariety`.
+type PartnerVariety = transcript.PartnerVariety
 
-// NatureOfTheBrought é o morto-vivo que o parceiro da linha é, e se a magia os tem.
+// VarietyOfTheBrought é a variedade do parceiro da linha, vazia na magia que não as tem.
 //
-//	engine.NatureOfTheBrought(spell, brought) // {Nature: "carniçal", Named: "o carniçal", Tier: "veterano"}, true
-func NatureOfTheBrought(spell SpellPartner, brought EffectPartner) (PartnerNature, bool) {
-	at := slices.IndexFunc(spell.Natures, func(n PartnerNature) bool { return n.ID == brought.Nature })
+//	engine.VarietyOfTheBrought(spell, brought) // {Nature: "carniçal", Named: "o carniçal", Tier: "veterano"}
+func VarietyOfTheBrought(spell SpellPartner, brought EffectPartner) PartnerVariety {
+	at := slices.IndexFunc(spell.Varieties, func(v PartnerVariety) bool { return v.ID == brought.Variety })
 	if at < 0 {
-		return PartnerNature{}, false
+		return PartnerVariety{}
 	}
-	return spell.Natures[at], true
+	return spell.Varieties[at]
 }
 
 // EffectPartner é um parceiro que a magia em vigor trouxe, como a linha dela o guarda.
@@ -40,17 +40,39 @@ type EffectPartner struct {
 	// SizeSteps são as categorias de tamanho a mais da montaria, e MaxPmPenalty a penalidade de PM do permanente.
 	SizeSteps    int64 `json:"sizeSteps"`
 	MaxPmPenalty int64 `json:"maxPmPenalty"`
-	// SecondType é o segundo tipo escolhido, e Element o elemento do elemental, vazios nos outros. WithAlly é o parceiro
-	// que ajuda um aliado: ele fica na lista, e o bônus é do outro.
+	// SecondType é o segundo tipo escolhido, e Variety a variedade (`SpellPartner.Varieties`), vazios nos outros. WithAlly
+	// é o parceiro que ajuda um aliado: ele fica na lista, e o bônus é do outro.
 	SecondType string `json:"secondType,omitempty"`
-	Element    string `json:"element,omitempty"`
+	Variety    string `json:"variety,omitempty"`
 	WithAlly   bool   `json:"withAlly,omitempty"`
 	// Raises é a chave do parceiro que a magia MELHOROU (`Partner.Key`), vazia na linha que trouxe um. Nela o Type é o
 	// tipo que sobe um patamar, ou o que o parceiro mestre ganha.
 	Raises string `json:"raises,omitempty"`
-	// Nature é o morto-vivo do Servo Morto-Vivo (`SpellPartner.Natures`), vazia nos outros. O servo que só obedece tem o
-	// Type vazio: ele está na linha, e não é parceiro.
-	Nature string `json:"nature,omitempty"`
+}
+
+// EffectPartnerKind é o que a linha do parceiro da magia diz. Quem a lê pergunta aqui (`EffectPartner.Kind`), em vez de
+// deduzir do campo vazio.
+type EffectPartnerKind int
+
+const (
+	// PartnerBrought é o parceiro que a magia trouxe, e PartnerRaised a melhora num que a ficha já tinha.
+	PartnerBrought EffectPartnerKind = iota
+	PartnerRaised
+	// PartnerOnlyObeys é o servo que não acompanha quem conjurou (p206): está na linha, e não é parceiro.
+	PartnerOnlyObeys
+)
+
+// Kind é o sentido da linha.
+//
+//	engine.EffectPartner{Variety: "zumbi"}.Kind() // PartnerOnlyObeys: o servo sem tipo
+func (p EffectPartner) Kind() EffectPartnerKind {
+	switch {
+	case p.Raises != "":
+		return PartnerRaised
+	case p.Type == "":
+		return PartnerOnlyObeys
+	}
+	return PartnerBrought
 }
 
 // SpellPartnerSource é a fonte do parceiro na posição `position` da linha em vigor `effectID`, que abre a chave dele
@@ -76,7 +98,7 @@ func (r *Ruleset) spellPartners(ch Character) []Partner {
 	var out []Partner
 	for _, effect := range ch.ActiveEffects {
 		for _, brought := range effect.Partners {
-			if brought.Raises != "" {
+			if brought.Kind() != PartnerBrought {
 				continue
 			}
 			types, nature := r.typesOfTheBrought(effect.PartnerSpell, brought)
@@ -97,17 +119,11 @@ func (r *Ruleset) spellPartners(ch Character) []Partner {
 // typesOfTheBrought são os tipos do parceiro da magia — o que vem sempre, com o que ele dá nela, e os escolhidos, a
 // montaria no porte da magia — e a natureza dele ("elemental do fogo", "carniçal").
 func (r *Ruleset) typesOfTheBrought(spell SpellPartner, brought EffectPartner) (types []PartnerType, nature string) {
-	damage := ""
-	if at := slices.IndexFunc(spell.Elements, func(e transcript.PartnerElement) bool { return e.ID == brought.Element }); at >= 0 {
-		nature, damage = spell.Elements[at].Nature, spell.Elements[at].Damage
-	}
-	if undead, known := NatureOfTheBrought(spell, brought); known {
-		nature = undead.Nature
-	}
+	variety := VarietyOfTheBrought(spell, brought)
 	if always, known := r.PartnerType(spell.Always); known {
 		always.Tiers = slices.Clone(always.Tiers)
 		for i := range always.Tiers {
-			always.Tiers[i].Unmodeled = strings.ReplaceAll(spell.AlwaysGives, "{dano}", damage)
+			always.Tiers[i].Unmodeled = strings.ReplaceAll(spell.AlwaysGives, "{dano}", variety.Damage)
 		}
 		types = append(types, always)
 	}
@@ -116,7 +132,7 @@ func (r *Ruleset) typesOfTheBrought(spell SpellPartner, brought EffectPartner) (
 			types = append(types, mountOfSize(kind, spell.Size, brought.SizeSteps))
 		}
 	}
-	return types, nature
+	return types, variety.Nature
 }
 
 // mountOfSize é a espécie no porte que a magia dá (`size`, vazio no que mantém o da espécie), `steps` categorias maior,
