@@ -568,7 +568,7 @@ tipo de quem não escolheu — o fixo (o Homúnculo é sempre ajudante, p69) ou 
 (`transcript.PartnerTypes`, p260-262). O `PartnersOf` devolve a lista que a ficha mostra e o limite do patamar
 do PERSONAGEM (`PartnerLimit`), e a ficha escreve o limite que recebeu em vez de recontá-lo; o
 `partnerActiveItems` é a fonte da coleta, que só põe o bônus de quem cabe. **Quem cabe se decide num passo só**, o
-`seatPartners`, depois de as três fontes (`partners_from_powers.go`, `partners_bought.go` e `partners_from_spells.go`) montarem os parceiros sem vaga; o veredito da
+`seatPartners`, depois de as fontes (`partners_from_powers.go`, `partners_bought.go`, `partners_from_spells.go` e `partner_loans.go`) montarem os parceiros sem vaga; o veredito da
 montaria e o benefício vêm depois dele. **O que passou do limite continua na lista e não soma** (p260): a ficha o mostra marcado, e quem
 fica de fora é quem chegou depois: na ordem em que a ficha PEGOU os poderes, que é a da lista de poderes dela e
 não a do catálogo, e, dentro de um poder, na ordem das escolhas. O tipo sem bônus constante (o ajudante, o dado do
@@ -673,7 +673,7 @@ ficou de fora, que a linha do parceiro lê dela (`PartnersWithOutdone`). O que u
 a habilidade.
 
 **A SUSTENTADA que traz parceiro troca, e não acrescenta** (p227): conjurar de novo substitui a lista, e a posição segue
-contando, para quem montava o antigo não acordar montado no novo (`Decision.dismountTheReplaced`).
+contando, para quem montava o antigo não acordar montado no novo (`Decision.partsWithTheReplaced`).
 
 **O parceiro pode ter VARIEDADES** (`SpellPartner.Varieties`), cada uma com os tipos dela e, quando o livro o dá, o patamar.
 Quem conjura escolhe a dele quando o verbete a pergunta (`VarietyLabel`); sem a pergunta, quem a diz é o aprimoramento.
@@ -683,12 +683,20 @@ ficha já tinha, e o que só obedece.
 
 **O ELEMENTAL** (Conjurar Elemental, p185) tem uma variedade por elemento, um tipo que vem sempre
 (`Always`, o destruidor, com o texto da magia no lugar do dele) e o porte da magia no lugar do da espécie
-(`SpellPartner.Size`). O que ajuda um aliado (`Partner.WithAlly`) fica na lista sem vaga e sem somar.
+(`SpellPartner.Size`). O que ajuda outro (`Partner.WithAlly`) fica na lista sem vaga e sem somar.
 
 **O OBJETO ANIMADO** (Animar Objetos, p179) se escolhe pela QUANTIDADE: o grupo de tamanhos (`SpellPartner.Groups`) no
 lugar da variedade, e um número por linha dele. A folha e a regra leem as linhas do `CountedPartnersOf`, porque a posição
-do campo é a da linha. A magia `Commanded` deixa mandar cada parceiro ajudar outra criatura (`Decision.SetPartnerHelp`), e
+do campo é a da linha. Como quem conjura escolhe, por tipo, variedade, aprimoramento ou quantidade, é o
+`SpellPartner.PickedBy` que diz. A magia `Commanded` deixa mandar cada parceiro ajudar outra criatura (`Decision.SetPartnerHelp`), e
 quem estava montado nele desce.
+
+**O parceiro PASSADO a outro personagem** (p260) mora só na ficha de quem o passou, e a do aliado o lê dela ao ser montada
+([ADR 0019](../../adr/0019-o-parceiro-passado-mora-na-ficha-de-quem-passou.md)). O `Partner.AsLent` guarda o parceiro como
+ele estava, cada tipo no patamar dele, para a conta do aliado não precisar da ficha do dono. O `borrowedPartners` o põe no
+fim da lista, e por isso ele disputa a última vaga; o atributo-chave é o de quem ele ajuda agora. O que impede passar é o
+`Partner.LoanRefusal`, que a folha escreve e o gesto devolve. O parceiro que sai da ficha do dono volta antes
+(`Decision.leavesTheSheet`, `endingFacts`), e quem grava avisa cada aliado pela diferença (`tellTheAllies`).
 
 **A magia pode MELHORAR um parceiro que a ficha já tem** (Despertar Consciência, p190): a linha guarda a chave dele
 (`EffectPartner.Raises`), e o `raiseThePartners` a aplica antes das vagas. Um tipo passa a ter patamar próprio
