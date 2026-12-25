@@ -76,6 +76,7 @@ func Routes(r chi.Router, s Scene) {
 	r.Post("/personagens/{id}/efeitos/aplica/{magia}", s.sheetUseCase(applySpellBuff))
 	r.Post("/personagens/{id}/efeitos/encerra/{efeito}", s.sheetUseCase(endAppliedEffect))
 	r.Post("/personagens/{id}/efeitos/parceiro/{efeito}/{posicao}", s.sheetUseCase(dismissSpellPartner))
+	r.Post("/personagens/{id}/efeitos/parceiro/{efeito}/{posicao}/ajuda/{quem}", s.sheetUseCase(sendSpellPartnerToHelp))
 	r.Post("/personagens/{id}/efeitos/vez/{efeito}", s.sheetUseCase(rollTurnFromSheet))
 	r.Post("/personagens/{id}/efeitos/postura/{poder}", s.sheetUseCase(endStance))
 	r.Post("/personagens/{id}/efeitos/declaracao/{flag}", s.sheetUseCase(endDeclaration))

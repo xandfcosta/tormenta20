@@ -85,6 +85,19 @@ func (cmds Commands) DismissPartner(ctx context.Context, who app.Caller, charact
 		})
 }
 
+// SetPartnerHelp diz quem o parceiro da magia em vigor ajuda: um aliado, ou quem o conjurou
+// (`sheet.Decision.SetPartnerHelp`).
+//
+//	err := cmds.SetPartnerHelp(ctx, who, 7, 41, 2, true)
+func (cmds Commands) SetPartnerHelp(
+	ctx context.Context, who app.Caller, characterID, effectID, position int64, withAlly bool,
+) error {
+	return cmds.decideOnSheet(ctx, who, characterID, "mandar o parceiro ajudar",
+		func(decision *sheet.Decision, _ *sheet.CharacterDTO) error {
+			return decision.SetPartnerHelp(effectID, position, withAlly)
+		})
+}
+
 // EndStance encerra a postura e leva junto o que ela tinha ligado (`sheet.Decision.EndStance`). Entrar continua
 // sendo dos Poderes, onde o PM é cobrado.
 func (cmds Commands) EndStance(ctx context.Context, who app.Caller, characterID int64, powerID string) error {

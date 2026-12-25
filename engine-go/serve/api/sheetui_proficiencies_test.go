@@ -233,6 +233,7 @@ func TestNoSheetWriteAcceptsAStranger(t *testing.T) {
 		"magia":   "armadura-arcana",
 		"efeito":  "1",
 		"posicao": "1",
+		"quem":    "aliado",
 		"flag":    "estilo-de-duas-armas",
 		// Os da Mochila.
 		"item":     "1",

@@ -664,24 +664,39 @@ O `sheet.partnersCalledBy` confere os tipos escolhidos antes de cobrar e monta o
 não se reaproveita: a chave da montaria a leva (`SpellPartnerSource`). A magia do dia não encurta a permanente, que é
 outra linha. O parceiro da magia disputa a vaga por ÚLTIMO, porque o que a p260 deixa de fora é "o temporário além do
 limite". A penalidade de PM do permanente (`EffectPartner.MaxPmPenalty`) sai na coleta pela linha em vigor
-(`permanentPartnerItems`), com ou sem vaga, e chega ao máximo pelo `vitalGrantsOf`. As magias que falam em parceiro e
-ainda só cobram o PM estão na `partnerSpellsStillInWords`.
+(`permanentPartnerItems`), com ou sem vaga, e chega ao máximo pelo `vitalGrantsOf`. Toda magia que fala em
+parceiro traz um (`TestEverySpellThatSpeaksOfAPartnerBringsOne`).
+
+**Parceiros não acumulam entre si** (p226): o que o tipo do parceiro dá vai no balde `partner`, em que vale o maior de cada
+número, e a conta da ficha mostra o que
+ficou de fora, que a linha do parceiro lê dela (`PartnersWithOutdone`). O que um PODER soma ao parceiro fica fora do balde, porque a fonte é
+a habilidade.
 
 **A SUSTENTADA que traz parceiro troca, e não acrescenta** (p227): conjurar de novo substitui a lista, e a posição segue
 contando, para quem montava o antigo não acordar montado no novo (`Decision.dismountTheReplaced`).
 
-**O ELEMENTAL** (Conjurar Elemental, p185) tem os tipos por elemento (`SpellPartner.Elements`), um tipo que vem sempre
+**O parceiro pode ter VARIEDADES** (`SpellPartner.Varieties`), cada uma com os tipos dela e, quando o livro o dá, o patamar.
+Quem conjura escolhe a dele quando o verbete a pergunta (`VarietyLabel`); sem a pergunta, quem a diz é o aprimoramento.
+
+**Uma linha de `EffectPartner` tem três sentidos**, e quem a lê pergunta ao `Kind`: o parceiro trazido, a melhora num que a
+ficha já tinha, e o que só obedece.
+
+**O ELEMENTAL** (Conjurar Elemental, p185) tem uma variedade por elemento, um tipo que vem sempre
 (`Always`, o destruidor, com o texto da magia no lugar do dele) e o porte da magia no lugar do da espécie
 (`SpellPartner.Size`). O que ajuda um aliado (`Partner.WithAlly`) fica na lista sem vaga e sem somar.
+
+**O OBJETO ANIMADO** (Animar Objetos, p179) se escolhe pela QUANTIDADE: o grupo de tamanhos (`SpellPartner.Groups`) no
+lugar da variedade, e um número por linha dele. A folha e a regra leem as linhas do `CountedPartnersOf`, porque a posição
+do campo é a da linha. A magia `Commanded` deixa mandar cada parceiro ajudar outra criatura (`Decision.SetPartnerHelp`), e
+quem estava montado nele desce.
 
 **A magia pode MELHORAR um parceiro que a ficha já tem** (Despertar Consciência, p190): a linha guarda a chave dele
 (`EffectPartner.Raises`), e o `raiseThePartners` a aplica antes das vagas. Um tipo passa a ter patamar próprio
 (`Partner.tierOf`), e por isso quem lê o patamar de um tipo pergunta a ele, e não ao `Partner.Tier`. O que a magia pode
 melhorar é o `PartnerRaises`, que a folha oferece e o servidor confere.
 
-**O SERVO MORTO-VIVO** (p206) tem um morto-vivo por aprimoramento, com patamar e tipos próprios
-(`SpellPartner.Natures`), e o verbete diz quanto ele fica (`SpellPartner.Lasts`), porque a duração instantânea é a da
-magia e não a do servo. O que só obedece é uma linha de `EffectPartner` com o `Type` vazio, que o `spellPartners` pula.
+**O SERVO MORTO-VIVO** (p206) tem uma variedade por aprimoramento, com patamar próprio, e o verbete diz quanto ele fica (`SpellPartner.Lasts`), porque a duração instantânea é a da
+magia e não a do servo. O que só obedece (`PartnerOnlyObeys`) fica na linha, e o `spellPartners` o pula.
 Sacrificar um servo é DISPENSÁ-LO: o dano que ele evita não chega à ficha, e por isso o botão do diálogo do PV usa a
 rota do Dispensar, e não a do Zumbificar, que tira metade do dano.
 

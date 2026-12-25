@@ -237,8 +237,8 @@ func sheetFromTables(
 					if effect := &state.Effects[i]; effect.ID == row.Effectid {
 						effect.Partners = append(effect.Partners, engine.EffectPartner{
 							Position: row.Position, Type: row.Type, Tier: row.Tier, SizeSteps: row.Sizesteps,
-							MaxPmPenalty: row.Maxpmpenalty, SecondType: row.Secondtype, Element: row.Element, WithAlly: row.Withally,
-							Raises: row.Raises, Nature: row.Nature,
+							MaxPmPenalty: row.Maxpmpenalty, SecondType: row.Secondtype, Variety: row.Variety, WithAlly: row.Withally,
+							Raises: row.Raises,
 						})
 					}
 				}

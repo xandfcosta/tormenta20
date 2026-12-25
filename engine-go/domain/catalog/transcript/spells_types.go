@@ -41,13 +41,21 @@ type Spell struct {
 // SpellPartner é o parceiro que a magia traz — ver `book.SpellPartner`.
 type SpellPartner struct {
 	// Types são os tipos que ela oferece a quem conjura, pelo id do `PartnerType`; o "montaria" do livro é aberto nas
-	// espécies. Vazio na que os oferece por elemento.
+	// espécies. Vazio na que os oferece por variedade.
 	Types []string `json:"types,omitempty"`
 	Tier  string   `json:"tier,omitempty"`
-	// Elements são os elementos do Conjurar Elemental (p185), cada um com os tipos dele: quem conjura escolhe o elemento.
-	Elements []PartnerElement `json:"elements,omitempty"`
+	// Varieties são as variedades do parceiro (ver GLOSSARY, **variedade do parceiro**), cada uma com os tipos dela.
+	// VarietyLabel é o nome do que quem conjura escolhe para ter uma ("elemento"), vazio na magia em que quem a diz é o
+	// aprimoramento (`SpellPartnerChange.Variety`), e a primeira é a de quem não usa nenhum.
+	Varieties    []PartnerVariety `json:"varieties,omitempty"`
+	VarietyLabel string           `json:"varietyLabel,omitempty"`
+	// Groups são os grupos da magia que se escolhe pela QUANTIDADE (o tamanho do Animar Objetos, p179): quem conjura diz
+	// o grupo, no lugar da variedade, e quantos parceiros de cada tipo das variedades dele.
+	Groups []PartnerGroup `json:"groups,omitempty"`
+	// Commanded diz que quem conjurou pode mandar o parceiro ajudar outra criatura, e chamá-lo de volta.
+	Commanded bool `json:"commanded,omitempty"`
 	// Always é o tipo que vem com o escolhido (o destruidor do elemental), e AlwaysGives o que ele dá nesta magia no
-	// lugar do que o tipo dá, com "{dano}" no lugar do dano do elemento.
+	// lugar do que o tipo dá, com "{dano}" no lugar do dano da variedade.
 	Always      string `json:"always,omitempty"`
 	AlwaysGives string `json:"alwaysGives,omitempty"`
 	// OutsideLimit é o parceiro que não conta no limite, e Size o porte dele quando é montaria, no lugar do da espécie.
@@ -56,9 +64,6 @@ type SpellPartner struct {
 	// Raises diz que a magia também se usa num parceiro que o personagem já tem, e sobe um tipo dele em um patamar
 	// (o Despertar Consciência, p190).
 	Raises bool `json:"raises,omitempty"`
-	// Natures são os mortos-vivos do Servo Morto-Vivo (p206), cada um com o patamar e os tipos dele: a conjuração traz o
-	// primeiro, e o aprimoramento, outro.
-	Natures []PartnerNature `json:"natures,omitempty"`
 	// Lasts é quanto o parceiro fica, na magia cuja duração não o diz: a instantânea acaba, e o servo fica.
 	Lasts string `json:"lasts,omitempty"`
 	// MayOnlyObey diz que o parceiro pode não acompanhar quem conjurou, e Sacrificed que ele pode ser destruído para
@@ -71,22 +76,30 @@ type SpellPartner struct {
 	Note string `json:"note,omitempty"`
 }
 
-// PartnerElement é um elemento do Conjurar Elemental (p185): os tipos de parceiro que ele dá e o dano dele.
-type PartnerElement struct {
-	ID     string   `json:"id"`
-	Name   string   `json:"name"`
-	Nature string   `json:"nature"`
-	Damage string   `json:"damage"`
+// PartnerVariety é uma variedade do parceiro da magia: um elemental (p185) ou um morto-vivo (p206). Nature é o que ele é
+// ("carniçal") e Named o mesmo com o artigo ("o carniçal").
+type PartnerVariety struct {
+	ID string `json:"id"`
+	// Name é o da opção de quem a escolhe ("Fogo"), vazio na que o aprimoramento diz.
+	Name   string `json:"name,omitempty"`
+	Nature string `json:"nature"`
+	Named  string `json:"named"`
+	// Tier é o patamar dela, vazio na magia que o diz para todas, e Damage o dano que ela causa.
+	Tier   string   `json:"tier,omitempty"`
+	Damage string   `json:"damage,omitempty"`
 	Types  []string `json:"types"`
+	// Size é o porte da montaria dela, no lugar do da espécie, e Stats os números que a mesa usa e a ficha só escreve
+	// (a Força, a Destreza e os PV do objeto animado).
+	Size  string `json:"size,omitempty"`
+	Stats string `json:"stats,omitempty"`
 }
 
-// PartnerNature é um dos mortos-vivos que o Servo Morto-Vivo cria (p206). Named é o nome com o artigo ("a sombra").
-type PartnerNature struct {
-	ID     string   `json:"id"`
-	Nature string   `json:"nature"`
-	Named  string   `json:"named"`
-	Tier   string   `json:"tier"`
-	Types  []string `json:"types"`
+// PartnerGroup são as variedades que dividem um máximo por conjuração ("Até 8 Minúsculos ou Pequenos").
+type PartnerGroup struct {
+	ID        string   `json:"id"`
+	Name      string   `json:"name"`
+	Most      int      `json:"most"`
+	Varieties []string `json:"varieties"`
 }
 
 // SpellPartnerChange é o que o aprimoramento faz com o parceiro da magia — ver `book.SpellPartnerChange`.
@@ -94,19 +107,21 @@ type SpellPartnerChange struct {
 	Tier string `json:"tier,omitempty"`
 	// Count são quantos parceiros a conjuração traz, cada um de um tipo diferente; zero não mexe.
 	Count int `json:"count,omitempty"`
-	// TypesEach são quantos tipos o parceiro recebe, além do que vem sempre; zero não mexe. EveryElement traz um parceiro
-	// de cada elemento, e quem conjura diz se cada um ajuda a si ou a um aliado.
+	// TypesEach são quantos tipos o parceiro recebe, além do que vem sempre; zero não mexe. EveryVariety traz um parceiro
+	// de cada variedade, e quem conjura diz se cada um ajuda a si ou a um aliado.
 	TypesEach    int  `json:"typesEach,omitempty"`
-	EveryElement bool `json:"everyElement,omitempty"`
-	// Nature é o morto-vivo que a conjuração cria no lugar do primeiro (`SpellPartner.Natures`).
-	Nature string `json:"nature,omitempty"`
+	EveryVariety bool `json:"everyVariety,omitempty"`
+	// Variety é a variedade que a conjuração traz no lugar da primeira (`SpellPartner.Varieties`).
+	Variety string `json:"variety,omitempty"`
 	// SizeSteps são as categorias de tamanho que cada repetição soma à montaria.
 	SizeSteps int `json:"sizeSteps,omitempty"`
 	// MaxPmPenalty é a penalidade de PM (p224) do parceiro permanente: quanto o PM máximo cai enquanto ele fica.
 	MaxPmPenalty int `json:"maxPmPenalty,omitempty"`
 	// Permanent põe a duração em permanente, e None é o aprimoramento com que a magia não traz parceiro (o mensageiro).
 	Permanent bool `json:"permanent,omitempty"`
-	None      bool `json:"none,omitempty"`
+	// HalfLevelMost limita os parceiros desta magia na ficha, com os que já estão nela, à metade do nível.
+	HalfLevelMost bool `json:"halfLevelMost,omitempty"`
+	None          bool `json:"none,omitempty"`
 }
 
 // SpellLingering é o que a magia deixa no alvo — ver `book.SpellLingering`.

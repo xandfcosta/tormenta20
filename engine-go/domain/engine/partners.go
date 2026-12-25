@@ -104,6 +104,13 @@ type Partner struct {
 	// que ajuda um aliado: ele não ocupa vaga e não soma aqui.
 	Nature   string
 	WithAlly bool
+	// Stats são os números da criatura que a mesa usa e a ficha só escreve, e Commanded diz que o personagem pode mandar o
+	// parceiro ajudar outra criatura (os objetos animados, p179).
+	Stats     string
+	Commanded bool
+	// outdone são os alvos em que o bônus deste parceiro perdeu para o de outro (p226), e só o `PartnersWithOutdone` os
+	// preenche.
+	outdone map[string]bool
 	// RaisedBy é a magia que melhorou o parceiro (`raiseThePartners`): raisedType é o tipo que mudou, e raisedTo o
 	// patamar dele, que pode não ser o dos outros.
 	RaisedBy   string
@@ -222,6 +229,10 @@ func seatPartners(partners []Partner, limit int) {
 	}
 }
 
+// partnerBonusType é o balde do que o TIPO do parceiro dá: efeitos de parceiros acumulam com os de outras fontes, mas não
+// entre si (p226). O `extra` fica fora dele, porque a fonte é o poder que o dá.
+const partnerBonusType = "partner"
+
 // partnerBenefit é o que o parceiro dá no patamar dele: os bônus de todos os tipos, com o do original em dobro
 // quando o parceiro é `Doubled`, e o resto em palavras. O da montaria — o da espécie e o `extra` de quem tem uma —
 // sai à parte, porque só soma montado.
@@ -242,6 +253,9 @@ func partnerBenefit(p Partner) (counted, whenMounted []Modifier, unmodeled strin
 			for _, m := range t.Modifiers {
 				if doubled {
 					m.Amount *= 2
+				}
+				if BonusTypeAccumulates(m.BonusType) {
+					m.BonusType = partnerBonusType
 				}
 				if kind.Mount != nil {
 					whenMounted = append(whenMounted, m)
@@ -302,6 +316,32 @@ func partnerTypesByID(types []PartnerType) map[string]*PartnerType {
 	}
 	return out
 }
+
+// PartnersWithOutdone são os parceiros da ficha e o limite, como o `PartnersOf`, e cada um sabe que bônus dele não somam
+// (`Partner.IsOutdone`). Quem diz é a conta da ficha, e não uma segunda disputa: a coleta parte dos parceiros, e por isso o
+// `PartnersOf` não pode perguntar a ela.
+func (r *Ruleset) PartnersWithOutdone(ch Character) ([]Partner, int) {
+	partners, limit := r.PartnersOf(ch)
+	if len(partners) < 2 {
+		return partners, limit
+	}
+	lost := map[string]map[string]bool{}
+	for target, stat := range r.EffectsOf(ch, nil).ByTarget {
+		for _, c := range stat.Dropped {
+			if lost[c.SourceID] == nil {
+				lost[c.SourceID] = map[string]bool{}
+			}
+			lost[c.SourceID][target] = true
+		}
+	}
+	for i := range partners {
+		partners[i].outdone = lost[partnerSourcePrefix+partners[i].Key()]
+	}
+	return partners, limit
+}
+
+// IsOutdone diz que o bônus do parceiro não soma, porque o de outro parceiro no mesmo número é maior ou veio antes (p226).
+func (p Partner) IsOutdone(m Modifier) bool { return p.outdone[targetKey(m.Target)] }
 
 // partnerSourcePrefix abre o `SourceID` de um parceiro na coleta, para ele não se confundir com o poder que o dá.
 const partnerSourcePrefix = "partner:"

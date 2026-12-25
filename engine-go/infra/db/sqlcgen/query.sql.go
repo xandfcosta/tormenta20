@@ -2682,7 +2682,7 @@ func (q *Queries) ListEffectChargesByCharacter(ctx context.Context, characterid 
 }
 
 const listEffectPartnersByCharacter = `-- name: ListEffectPartnersByCharacter :many
-SELECT p.effectId, p.position, p.type, p.tier, p.sizeSteps, p.maxPmPenalty, p.secondType, p.element, p.withAlly, p.raises, p.nature
+SELECT p.effectId, p.position, p.type, p.tier, p.sizeSteps, p.maxPmPenalty, p.secondType, p.variety, p.withAlly, p.raises
 FROM effect_partners p
 JOIN active_effects e ON e.id = p.effectId
 WHERE e.characterId = ? ORDER BY p.effectId ASC, p.position ASC
@@ -2705,10 +2705,9 @@ func (q *Queries) ListEffectPartnersByCharacter(ctx context.Context, characterid
 			&i.Sizesteps,
 			&i.Maxpmpenalty,
 			&i.Secondtype,
-			&i.Element,
+			&i.Variety,
 			&i.Withally,
 			&i.Raises,
-			&i.Nature,
 		); err != nil {
 			return nil, err
 		}

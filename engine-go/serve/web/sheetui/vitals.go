@@ -78,8 +78,7 @@ func servantsToSacrifice(dto sheet.CharacterDTO) []servantSacrifice {
 			continue
 		}
 		for _, servant := range effect.Partners {
-			undead, _ := engine.NatureOfTheBrought(effect.PartnerSpell, servant)
-			label := undead.Named
+			label := engine.VarietyOfTheBrought(effect.PartnerSpell, servant).Named
 			if kind, known := dto.Ruleset.PartnerType(servant.Type); known {
 				label += " (" + strings.ToLower(kind.Name) + ")"
 			}

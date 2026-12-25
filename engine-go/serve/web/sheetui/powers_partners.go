@@ -38,6 +38,10 @@ type partnerLine struct {
 	Dismiss string
 	// DismissVerb é o que o gesto diz: "Dispensar", ou "Desfazer" no parceiro que a magia só melhorou.
 	DismissVerb string
+	// SendTo é o endereço que troca quem o parceiro ajuda ("41/2/ajuda/aliado"), vazio no que não se manda, e SendVerb o
+	// que o gesto diz.
+	SendTo   string
+	SendVerb string
 	// position é o lugar do parceiro na linha da magia, que o Dispensar nomeia.
 	position int64
 }
@@ -51,7 +55,7 @@ func partnersOf(dto sheet.CharacterDTO) ([]engine.Partner, int) {
 	if err != nil {
 		return nil, 0
 	}
-	return dto.Ruleset.PartnersOf(ec)
+	return dto.Ruleset.PartnersWithOutdone(ec)
 }
 
 // partnerHome é a folha onde o parceiro mora: o poder que o dá, a linha da mochila do animal comprado, ou a magia em
@@ -82,13 +86,14 @@ func effectPartnerHome(effectID int64) string { return "effect:" + strconv.Forma
 func effectPartnerLines(effect sheet.EffectDTO, brought []partnerLine, partners []engine.Partner) []partnerLine {
 	lines := slices.Clone(brought)
 	for _, up := range effect.Partners {
-		if undead, known := engine.NatureOfTheBrought(effect.PartnerSpell, up); known && up.Type == "" {
+		if up.Kind() == engine.PartnerOnlyObeys {
+			nature := engine.VarietyOfTheBrought(effect.PartnerSpell, up).Nature
 			lines = append(lines, partnerLine{
-				Name: capitalized(undead.Nature), Short: undead.Nature, Gives: "só obedece: não acompanha você, e não conta no limite",
+				Name: capitalized(nature), Short: nature, Gives: "só obedece: não acompanha você, e não conta no limite",
 				DismissVerb: "Dispensar", position: up.Position,
 			})
 		}
-		if up.Raises == "" {
+		if up.Kind() != engine.PartnerRaised {
 			continue
 		}
 		line := partnerLine{
@@ -110,6 +115,23 @@ func effectPartnerLines(effect sheet.EffectDTO, brought []partnerLine, partners 
 	return lines
 }
 
+// countedShorts são os parceiros no resumo da magia, com os iguais juntos: "objeto Minúsculo ×3", "objeto Pequeno".
+func countedShorts(partners []partnerLine) []string {
+	var names []string
+	count := map[string]int{}
+	for _, partner := range partners {
+		if count[partner.Short]++; count[partner.Short] == 1 {
+			names = append(names, partner.Short)
+		}
+	}
+	for i, name := range names {
+		if count[name] > 1 {
+			names[i] = name + " ×" + strconv.Itoa(count[name])
+		}
+	}
+	return names
+}
+
 func itemPartnerHome(item int64) string { return "item:" + strconv.FormatInt(item, 10) }
 
 // partnerLinesByHome são as linhas dos parceiros, agrupadas pela folha que dá cada um (`partnerHome`): "Guardião
@@ -119,7 +141,11 @@ func partnerLinesByHome(partners []engine.Partner, limit int) map[string][]partn
 	for _, p := range partners {
 		parts := []string{}
 		for _, m := range p.Modifiers {
-			parts = append(parts, modifierBadge(m))
+			badge := modifierBadge(m)
+			if p.IsOutdone(m) {
+				badge += " (não soma: vale o maior entre parceiros)"
+			}
+			parts = append(parts, badge)
 		}
 		// Montado, a linha já diz "montado" ao lado do nome, e o que a montaria dá vem sem o prefixo.
 		if mounted := whenMountedText(p); mounted != "" {
@@ -133,6 +159,9 @@ func partnerLinesByHome(partners []engine.Partner, limit int) map[string][]partn
 		}
 		if p.Special {
 			parts = append(parts, "não conta no limite (p"+strconv.Itoa(p.Types[0].BookPage)+")")
+		}
+		if p.Stats != "" {
+			parts = append(parts, p.Stats)
 		}
 		if p.MaxPmPenalty > 0 {
 			parts = append(parts, "PM máximo −"+strconv.FormatInt(p.MaxPmPenalty, 10)+" enquanto durar")
@@ -152,6 +181,14 @@ func partnerLinesByHome(partners []engine.Partner, limit int) map[string][]partn
 		line := partnerLine{
 			Name: partnerTitle(p), Short: cmp.Or(p.Nature, p.Label()), DismissVerb: "Dispensar", Gives: strings.Join(parts, " · "), OutOfLimit: !p.InLimit,
 			Mounted: p.Mounted, Note: p.Note, position: p.EffectPosition,
+		}
+		if p.Commanded {
+			who := helpsAnAlly
+			line.SendVerb = "Mandar ajudar um aliado"
+			if p.WithAlly {
+				who, line.SendVerb = helpsTheCaster, "Mandar ajudar você"
+			}
+			line.SendTo = effectPartnerPlace(p.EffectID, p.EffectPosition) + "/ajuda/" + who
 		}
 		// A montaria que espera o gesto: o Montar, ou a razão de não poder (o tamanho, p261). O filhote e a que
 		// passou do limite já dizem o porquê no resto da linha.

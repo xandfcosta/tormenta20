@@ -328,6 +328,9 @@ func stackingLossNote(winner, bonusType string) string {
 	if bonusType == "condition" {
 		return "não entra: condições com os mesmos efeitos não se acumulam, vale a mais severa (p394)"
 	}
+	if bonusType == partnerBonusType {
+		return "não entra: parceiros não acumulam entre si, e vale o maior, o de " + winner + " (p226)"
+	}
 	return "não entra: não empilha com " + winner + " (mesmo tipo de bônus, p226)"
 }
 

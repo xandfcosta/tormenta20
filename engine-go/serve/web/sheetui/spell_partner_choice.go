@@ -1,6 +1,7 @@
 package sheetui
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 
@@ -14,12 +15,16 @@ import (
 // OS PARCEIROS NA FOLHA DA MAGIA (Aliado Animal, p178; Conjurar Elemental, p185; Despertar Consciência, p190; Montaria
 // Arcana, p199; Servo Morto-Vivo, p206): quem conjura escolhe, e o Conjurar espera a escolha. Quem recusa é o servidor (`sheet.CastAskedOf`).
 
-// spellPartnerChoice é a escolha dos parceiros da magia: o elemento, na que os dá por elemento, e um campo por parceiro.
+// spellPartnerChoice é a escolha dos parceiros da magia: a variedade, na que a pergunta, e um campo por parceiro.
 type spellPartnerChoice struct {
-	Elements []filterOption
-	// ElementShown é a expressão de quando o elemento se escolhe: com um de cada, não há o que escolher.
-	ElementShown string
+	Varieties    []filterOption
+	VarietyLabel string
+	// VarietyShown é a expressão de quando a variedade se escolhe: com uma de cada, não há o que escolher.
+	VarietyShown string
 	Slots        []spellPartnerSlot
+	// Counted é a escolha por quantidade: cada campo é um número, e TooMany a expressão de quando a soma passa do máximo.
+	Counted bool
+	TooMany string
 	// Conflict é a expressão de quando os aprimoramentos ligados pedem dois mortos-vivos, vazia nas outras magias.
 	Conflict string
 	// Missing é o que a folha diz enquanto falta escolher.
@@ -33,6 +38,8 @@ type spellPartnerSlot struct {
 	SecondLabel string
 	AllyLabel   string
 	Suffix      string
+	// ID é o fim do id do campo na escolha por quantidade, em que campos de grupos diferentes dividem o sinal.
+	ID          string
 	Groups      []partnerTypeGroup
 	Shown       string
 	SecondShown string
@@ -59,13 +66,36 @@ func slotSuffix(slot int) string {
 	return "_" + strconv.Itoa(slot+1)
 }
 
-// spellPartnerSignals são os nomes dos sinais da escolha, numa lista só: a declaração no `<body>` e a limpeza de quem
-// abre uma folha saem dela, e um campo novo não vaza de uma magia para a outra.
+// partnerSlotSignals é o que a folha mandou de um campo: o tipo, o segundo tipo do elemental Enorme e quem ele ajuda
+// ("aliado", ou vazio para quem conjura), ou quantos parceiros iguais, na magia que se escolhe pela quantidade.
+type partnerSlotSignals struct {
+	Type   string
+	Second string
+	Ally   string
+	Count  tableDie
+}
+
+// countSignal é o sinal de quantos parceiros iguais.
+const countSignal = "spell_count"
+
+// partnerSlotFields são os sinais de cada campo, e o lugar de cada um: a leitura, a declaração e a limpeza saem daqui.
+var partnerSlotFields = []struct {
+	signal string
+	of     func(*partnerSlotSignals) any
+}{
+	{"spell_partner", func(s *partnerSlotSignals) any { return &s.Type }},
+	{"spell_second", func(s *partnerSlotSignals) any { return &s.Second }},
+	{"spell_ally", func(s *partnerSlotSignals) any { return &s.Ally }},
+	{countSignal, func(s *partnerSlotSignals) any { return &s.Count }},
+}
+
+// spellPartnerSignals são os nomes dos sinais da escolha: a declaração no `<body>` e a limpeza de quem abre uma folha
+// saem dela, e um campo novo não vaza de uma magia para a outra.
 var spellPartnerSignals = func() []string {
-	names := []string{"spell_element"}
+	names := []string{"spell_variety"}
 	for slot := range spellPartnerSlots {
-		for _, field := range []string{"spell_partner", "spell_second", "spell_ally"} {
-			names = append(names, field+slotSuffix(slot))
+		for _, field := range partnerSlotFields {
+			names = append(names, field.signal+slotSuffix(slot))
 		}
 	}
 	return names
@@ -83,12 +113,11 @@ func spellPartnersReset() string {
 
 // spellPartners são as escolhas da folha, na ordem dos campos.
 func (s Signals) spellPartners() []sheet.PartnerPick {
-	return []sheet.PartnerPick{
-		partnerPickOf(s.SpellPartner, s.SpellSecond, s.SpellAlly),
-		partnerPickOf(s.SpellPartner2, s.SpellSecond2, s.SpellAlly2),
-		partnerPickOf(s.SpellPartner3, s.SpellSecond3, s.SpellAlly3),
-		partnerPickOf(s.SpellPartner4, s.SpellSecond4, s.SpellAlly4),
+	picks := make([]sheet.PartnerPick, 0, len(s.SpellPartnerSlots))
+	for _, slot := range s.SpellPartnerSlots {
+		picks = append(picks, partnerPickOf(slot))
 	}
+	return picks
 }
 
 // raiseMark separa, no valor da opção, a chave do parceiro a melhorar do tipo que muda. Só o seletor junta os dois,
@@ -102,13 +131,13 @@ const onlyObeysOption = "so-obedece"
 
 // partnerPickOf lê a escolha de um campo da folha.
 //
-//	partnerPickOf("class.druida.companheiro-animal:guardiao|guardiao", "", "") // {Type: "guardiao", Raises: "class.druida…"}
-func partnerPickOf(option, second, ally string) sheet.PartnerPick {
-	pick := sheet.PartnerPick{Type: option, SecondType: second, WithAlly: ally != ""}
-	if key, kind, raises := strings.Cut(option, raiseMark); raises {
+//	partnerPickOf(partnerSlotSignals{Type: "class.druida.companheiro-animal:guardiao|guardiao"}) // {Type: "guardiao", Raises: "class.druida…"}
+func partnerPickOf(slot partnerSlotSignals) sheet.PartnerPick {
+	pick := sheet.PartnerPick{Type: slot.Type, SecondType: slot.Second, WithAlly: slot.Ally != "", Count: int(slot.Count)}
+	if key, kind, raises := strings.Cut(slot.Type, raiseMark); raises {
 		pick.Raises, pick.Type = key, kind
 	}
-	if option == onlyObeysOption {
+	if slot.Type == onlyObeysOption {
 		pick.Type, pick.OnlyObeys = "", true
 	}
 	return pick
@@ -120,8 +149,8 @@ func spellPartnerChoiceOf(spell book.Spell, dto sheet.CharacterDTO) *spellPartne
 		return nil
 	}
 	// O que cada aprimoramento liga, como expressão; vazio na magia que não tem o aprimoramento.
-	var messenger, second, twoTypes, everyElement string
-	natureOn := map[string]string{}
+	var messenger, second, twoTypes, everyVariety string
+	varietyOn := map[string]string{}
 	for i, augment := range spell.Augments {
 		on := augmentSignal(i) + " > 0"
 		switch change := augment.Partner; {
@@ -132,17 +161,19 @@ func spellPartnerChoiceOf(spell book.Spell, dto sheet.CharacterDTO) *spellPartne
 			second = on
 		case change.TypesEach > 1:
 			twoTypes = on
-		case change.EveryElement:
-			everyElement = on
-		case change.Nature != "":
-			natureOn[change.Nature] = on
+		case change.EveryVariety:
+			everyVariety = on
+		case change.Variety != "":
+			varietyOn[change.Variety] = on
 		}
 	}
-	if len(spell.Partner.Elements) > 0 {
-		return elementalChoice(spell, dto.Ruleset, twoTypes, everyElement)
-	}
-	if len(spell.Partner.Natures) > 0 {
-		return servantChoice(spell, dto.Ruleset, natureOn)
+	switch {
+	case len(spell.Partner.Groups) > 0:
+		return countedPartnerChoice(spell, dto)
+	case spell.Partner.VarietyLabel != "":
+		return pickedVarietyChoice(spell, dto.Ruleset, twoTypes, everyVariety)
+	case len(spell.Partner.Varieties) > 0:
+		return augmentVarietyChoice(spell, dto.Ruleset, varietyOn)
 	}
 	shown := "true"
 	if messenger != "" {
@@ -165,40 +196,96 @@ func spellPartnerChoiceOf(spell book.Spell, dto sheet.CharacterDTO) *spellPartne
 	return choice
 }
 
-// elementalChoice é a escolha do Conjurar Elemental (p185): o elemento, e o tipo entre os dele.
-func elementalChoice(spell book.Spell, world *engine.Ruleset, twoTypes, everyElement string) *spellPartnerChoice {
+// countedPartnerChoice é a escolha da magia que se escolhe pela quantidade (o Animar Objetos, p179): o grupo, e um número por
+// linha dele. Os grupos usam os mesmos sinais, e trocar de grupo os limpa (`countsReset`).
+func countedPartnerChoice(spell book.Spell, dto sheet.CharacterDTO) *spellPartnerChoice {
 	choice := &spellPartnerChoice{
-		ElementShown: "!(" + everyElement + ")", Missing: "Falta escolher o elemental, ou um deles tem o mesmo tipo duas vezes.",
+		Counted: true, VarietyLabel: spell.Partner.VarietyLabel, VarietyShown: "true",
+		Missing: "Escolha o " + spell.Partner.VarietyLabel + " e quantos de cada tipo, até o máximo dele.",
 	}
-	for i, element := range spell.Partner.Elements {
-		shown := "(" + everyElement + " || $spell_element == '" + element.ID + "')"
-		choice.Elements = append(choice.Elements, filterOption{Value: element.ID, Label: element.Name})
+	total := countsTotal()
+	var most []string
+	for _, group := range spell.Partner.Groups {
+		shown := "$spell_variety == '" + group.ID + "'"
+		choice.Varieties = append(choice.Varieties, filterOption{Value: group.ID, Label: group.Name})
+		most = append(most, "("+shown+" && "+total+" > "+strconv.Itoa(group.Most)+")")
+		for i, line := range engine.CountedPartnersOf(*spell.Partner, group) {
+			kind, _ := dto.Ruleset.PartnerType(line.Type)
+			label := line.Variety.Name + ": " + strings.ToLower(kind.Name)
+			if kind.Mount != nil {
+				label += " (montaria)"
+			}
+			choice.Slots = append(choice.Slots, spellPartnerSlot{Label: label, Suffix: slotSuffix(i), Shown: shown, ID: group.ID + slotSuffix(i)})
+		}
+	}
+	ec, err := sheet.EngineCharacterFrom(dto)
+	for i, augment := range spell.Augments {
+		if err != nil || augment.Partner == nil || !augment.Partner.HalfLevelMost {
+			continue
+		}
+		have, half := sheet.HalfLevelPartners(ec, spell.ID)
+		most = append(most, "("+augmentSignal(i)+" > 0 && "+total+" > "+strconv.Itoa(half-have)+")")
+		choice.Missing += fmt.Sprintf(" Permanentes, no máximo %d, a metade do seu nível, e você já tem %d.", half, have)
+	}
+	choice.TooMany = strings.Join(most, " || ")
+	return choice
+}
+
+// countsTotal é a soma dos campos de quantidade, como expressão: o campo vazio vale zero.
+func countsTotal() string {
+	var counts []string
+	for slot := range spellPartnerSlots {
+		counts = append(counts, "Number($"+countSignal+slotSuffix(slot)+")")
+	}
+	return "(" + strings.Join(counts, " + ") + ")"
+}
+
+// countsReset limpa as quantidades, para a de um grupo não valer no outro.
+func countsReset() string {
+	var resets []string
+	for slot := range spellPartnerSlots {
+		resets = append(resets, "$"+countSignal+slotSuffix(slot)+" = ''")
+	}
+	return strings.Join(resets, "; ")
+}
+
+// pickedVarietyChoice é a escolha da magia em que quem conjura diz a variedade (o elemento do Conjurar Elemental, p185),
+// e o tipo entre os dela.
+func pickedVarietyChoice(spell book.Spell, world *engine.Ruleset, twoTypes, everyVariety string) *spellPartnerChoice {
+	choice := &spellPartnerChoice{
+		VarietyLabel: spell.Partner.VarietyLabel, VarietyShown: "!(" + everyVariety + ")",
+		Missing: "Falta escolher o elemental, ou um deles tem o mesmo tipo duas vezes.",
+	}
+	for i, variety := range spell.Partner.Varieties {
+		shown := "(" + everyVariety + " || $spell_variety == '" + variety.ID + "')"
+		choice.Varieties = append(choice.Varieties, filterOption{Value: variety.ID, Label: variety.Name})
 		choice.Slots = append(choice.Slots, spellPartnerSlot{
-			Label: "Tipo do " + element.Nature, SecondLabel: "Segundo tipo do " + element.Nature,
-			AllyLabel: "O " + element.Nature + " ajuda", Suffix: slotSuffix(i),
-			Groups: []partnerTypeGroup{{Options: partnerTypeOptionsOf(world, element.Types)}},
-			Shown:  shown, SecondShown: shown + " && " + twoTypes, AllyShown: everyElement,
+			Label: "Tipo d" + variety.Named, SecondLabel: "Segundo tipo d" + variety.Named,
+			AllyLabel: capitalized(variety.Named) + " ajuda", Suffix: slotSuffix(i),
+			Groups: []partnerTypeGroup{{Options: partnerTypeOptionsOf(world, variety.Types)}},
+			Shown:  shown, SecondShown: shown + " && " + twoTypes, AllyShown: everyVariety,
 		})
 	}
 	return choice
 }
 
-// servantChoice é a escolha do Servo Morto-Vivo (p206): um campo por morto-vivo, e aparece o do aprimoramento ligado, ou
-// o primeiro sem nenhum. `natureOn` é a expressão do aprimoramento que cria cada um.
-func servantChoice(spell book.Spell, world *engine.Ruleset, natureOn map[string]string) *spellPartnerChoice {
+// augmentVarietyChoice é a escolha da magia em que o aprimoramento diz a variedade (o Servo Morto-Vivo, p206): um campo
+// por variedade, e aparece o do aprimoramento ligado, ou o primeiro sem nenhum. `varietyOn` é a expressão do
+// aprimoramento que traz cada uma.
+func augmentVarietyChoice(spell book.Spell, world *engine.Ruleset, varietyOn map[string]string) *spellPartnerChoice {
 	choice := &spellPartnerChoice{Missing: "Escolha um morto-vivo só, e o tipo dele."}
 	var others []string
-	for i, undead := range spell.Partner.Natures {
-		options := partnerTypeOptionsOf(world, undead.Types)
+	for i, variety := range spell.Partner.Varieties {
+		options := partnerTypeOptionsOf(world, variety.Types)
 		if spell.Partner.MayOnlyObey {
 			options = append(options, filterOption{Value: onlyObeysOption, Label: "Só obedece, não me acompanha"})
 		}
-		on := natureOn[undead.ID]
+		on := varietyOn[variety.ID]
 		if on != "" {
 			others = append(others, "("+on+")")
 		}
 		choice.Slots = append(choice.Slots, spellPartnerSlot{
-			Label: "Tipo d" + undead.Named, Suffix: slotSuffix(i), Groups: []partnerTypeGroup{{Options: options}}, Shown: on,
+			Label: "Tipo d" + variety.Named, Suffix: slotSuffix(i), Groups: []partnerTypeGroup{{Options: options}}, Shown: on,
 		})
 	}
 	choice.Slots[0].Shown = "!(" + strings.Join(others, " || ") + ")"
@@ -248,11 +335,14 @@ func partnerRaiseOptions(spell book.Spell, dto sheet.CharacterDTO) []filterOptio
 //	choice.missing() // "(true && $spell_partner == '')"
 func (c spellPartnerChoice) missing() string {
 	var parts []string
-	if c.ElementShown != "" {
-		parts = append(parts, "("+c.ElementShown+" && $spell_element == '')")
+	if c.VarietyShown != "" {
+		parts = append(parts, "("+c.VarietyShown+" && $spell_variety == '')")
 	}
 	if c.Conflict != "" {
 		parts = append(parts, "("+c.Conflict+")")
+	}
+	if c.Counted {
+		return strings.Join(append(parts, countsTotal()+" < 1", c.TooMany), " || ")
 	}
 	for _, slot := range c.Slots {
 		kind, second := "$spell_partner"+slot.Suffix, "$spell_second"+slot.Suffix

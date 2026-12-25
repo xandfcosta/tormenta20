@@ -56,7 +56,7 @@ func (r *Ruleset) PartnerRaises(ch Character, spellID string, types []string) []
 func (r *Ruleset) raiseThePartners(partners []Partner, effects []ActiveEffectRow) {
 	for _, effect := range effects {
 		for _, up := range effect.Partners {
-			at := slices.IndexFunc(partners, func(p Partner) bool { return up.Raises != "" && p.Key() == up.Raises && p.RaisedBy == "" })
+			at := slices.IndexFunc(partners, func(p Partner) bool { return up.Kind() == PartnerRaised && p.Key() == up.Raises && p.RaisedBy == "" })
 			kind, known := r.PartnerType(up.Type)
 			if at < 0 || !known {
 				continue

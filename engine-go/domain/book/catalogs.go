@@ -97,6 +97,9 @@ type SpellAugment struct {
 // patamar. Ver GLOSSARY, **parceiro da magia**.
 type SpellPartner = transcript.SpellPartner
 
+// PartnerGroup é um grupo da magia que se escolhe pela quantidade — ver `transcript.PartnerGroup`.
+type PartnerGroup = transcript.PartnerGroup
+
 // SpellPartnerChange é o que o aprimoramento faz com ele: o patamar, a quantidade, o tamanho, a duração permanente
 // com a penalidade de PM, ou nenhum parceiro (o mensageiro do Aliado Animal, p178).
 type SpellPartnerChange = transcript.SpellPartnerChange

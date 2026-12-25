@@ -331,7 +331,7 @@ templ partnerList(v View, partners []partnerLine) {
 					if partner.CannotMount != "" {
 						<span class="ds-row-meta">{ " · " + partner.CannotMount }</span>
 					}
-					if partner.Mount != "" || partner.Mounted || partner.Dismiss != "" {
+					if partner.Mount != "" || partner.Mounted || partner.SendTo != "" || partner.Dismiss != "" {
 						<span class="flex flex-wrap gap-2 mt-1">
 							if partner.Mount != "" {
 								@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "aria-label": "Montar: " + partner.Name, "data-on:click": sheetPost(v, "/poderes/monta/"+partner.Mount)}) {
@@ -341,6 +341,11 @@ templ partnerList(v View, partners []partnerLine) {
 							if partner.Mounted {
 								@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "aria-label": "Desmontar: " + partner.Name, "data-on:click": sheetPost(v, "/efeitos/montaria")}) {
 									Desmontar
+								}
+							}
+							if partner.SendTo != "" {
+								@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "aria-label": partner.SendVerb + ": " + partner.Name, "data-on:click": sheetPost(v, "/efeitos/parceiro/"+partner.SendTo)}) {
+									{ partner.SendVerb }
 								}
 							}
 							if partner.Dismiss != "" {
