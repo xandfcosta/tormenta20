@@ -57,6 +57,11 @@ func TestEveryWordedImmunityBarsAConditionOrSaysWhyNot(t *testing.T) {
 	for _, p := range TormentaPowers {
 		check(p.Name, p.WordedEffects)
 	}
+	for _, partner := range PartnerTypes {
+		for _, tier := range partner.Tiers {
+			check(partner.Name, tier.WordedEffects)
+		}
+	}
 	for _, o := range Origins {
 		check(o.UniquePower.Name, o.UniquePower.WordedEffects)
 	}

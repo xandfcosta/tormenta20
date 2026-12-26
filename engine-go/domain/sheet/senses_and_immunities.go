@@ -15,7 +15,7 @@ type BodyTrait struct {
 	Givers []TraitGiver
 }
 
-// TraitGiver é quem dá o sentido ou a imunidade: a raça, o poder, ou a magia em vigor.
+// TraitGiver é quem dá o sentido ou a imunidade: a raça, o poder, o parceiro, ou a magia em vigor.
 type TraitGiver struct {
 	Name string
 	// Scope é até quando dura, na grafia da coluna `scope`; vazio no que é do personagem.
@@ -32,23 +32,19 @@ type TraitGiver struct {
 //	sheet.SensesAndImmunities(osteon) // [{Visão no escuro [{Osteon }]} {Imune a cansaço, … [{Osteon }]}]
 func SensesAndImmunities(dto CharacterDTO) []BodyTrait {
 	var senses, immunities []BodyTrait
-	collect := func(worded []book.WordedEffect, giver TraitGiver) {
-		for _, effect := range worded {
+	// A ficha que não monta não tem parceiro nem efeito a ler, e a aba Combate dela nem se desenha; o que o verbete
+	// escreve vale igual.
+	givers, _ := wordedGiversOf(dto)
+	for _, giver := range givers {
+		for _, effect := range giver.worded {
 			switch effect.Category {
 			case book.WordedSense:
-				senses = withTrait(senses, effect.Text, giver)
+				senses = withTrait(senses, effect.Text, giver.TraitGiver)
 			case book.WordedImmunity:
-				immunities = withTrait(immunities, effect.Text, giver)
+				immunities = withTrait(immunities, effect.Text, giver.TraitGiver)
 			}
 		}
 	}
-	for _, power := range OwnedPowers(dto) {
-		collect(power.WordedEffects, TraitGiver{Name: traitGiverName(power)})
-	}
-	for _, effect := range dto.ActiveEffects {
-		collect(SpellWordedEffects(effect), TraitGiver{Name: spellWithChoice(effect), Scope: effect.Scope})
-	}
-	// A ficha que não monta não tem efeito a ler, e a aba Combate dela nem se desenha; o que o verbete escreve vale igual.
 	if effects, _, err := CharacterEffects(dto); err == nil {
 		for _, line := range engine.DamageTakenFrom(effects).Immune {
 			immunities = withTrait(immunities, "Imune a dano de "+line.Type, TraitGiver{Name: line.Source})
@@ -57,37 +53,67 @@ func SensesAndImmunities(dto CharacterDTO) []BodyTrait {
 	return append(senses, immunities...)
 }
 
-// grantedImmunities são as imunidades que barram condição: as dos poderes, da raça à origem, e as das magias em vigor.
-func grantedImmunities(dto CharacterDTO) []engine.GrantedImmunity {
+// wordedGiver é quem dá efeitos em texto à ficha, com eles.
+type wordedGiver struct {
+	TraitGiver
+	worded []book.WordedEffect
+}
+
+// wordedGiversOf são todos os que dão efeito em texto à ficha: os poderes, da raça à origem, as magias em vigor e os
+// parceiros que somam. O bloco da aba Combate e a recusa da condição leem daqui, e por isso não se contradizem. O erro
+// é o da ficha que não monta, e vem com o que se leu sem ela.
+func wordedGiversOf(dto CharacterDTO) ([]wordedGiver, error) {
+	var givers []wordedGiver
+	for _, power := range OwnedPowers(dto) {
+		givers = append(givers, wordedGiver{TraitGiver{Name: traitGiverName(power)}, power.WordedEffects})
+	}
+	for _, effect := range dto.ActiveEffects {
+		givers = append(givers, wordedGiver{TraitGiver{Name: spellWithChoice(effect), Scope: effect.Scope}, SpellWordedEffects(effect)})
+	}
+	if dto.Ruleset == nil {
+		return givers, nil
+	}
+	character, err := EngineCharacterFrom(dto)
+	if err != nil {
+		return givers, err
+	}
+	partners, _ := dto.Ruleset.PartnersOf(character)
+	for _, partner := range partners {
+		if partner.InLimit {
+			givers = append(givers, wordedGiver{TraitGiver{Name: partner.GiverName()}, partner.WordedEffects()})
+		}
+	}
+	return givers, nil
+}
+
+// grantedImmunities são as imunidades que barram condição, com a fobia da raça que cada uma deixa passar.
+func grantedImmunities(dto CharacterDTO) ([]engine.GrantedImmunity, error) {
+	givers, err := wordedGiversOf(dto)
+	if err != nil {
+		return nil, err
+	}
 	var granted []engine.GrantedImmunity
 	var phobias []string
-	powers := OwnedPowers(dto)
-	for _, power := range powers {
-		for _, effect := range power.WordedEffects {
+	for _, giver := range givers {
+		for _, effect := range giver.worded {
 			if effect.Category == book.WordedPhobia {
 				phobias = append(phobias, effect.Conditions...)
 			}
 		}
 	}
-	collect := func(worded []book.WordedEffect, by string) {
-		for _, effect := range worded {
+	for _, giver := range givers {
+		for _, effect := range giver.worded {
 			if effect.Category != book.WordedImmunity {
 				continue
 			}
-			immunity := engine.GrantedImmunity{By: by, Conditions: effect.Conditions, EffectTypes: effect.EffectTypes}
+			immunity := engine.GrantedImmunity{By: giver.Name, Conditions: effect.Conditions, EffectTypes: effect.EffectTypes}
 			if effect.SparesPhobias {
 				immunity.Spares = phobias
 			}
 			granted = append(granted, immunity)
 		}
 	}
-	for _, power := range powers {
-		collect(power.WordedEffects, traitGiverName(power))
-	}
-	for _, effect := range dto.ActiveEffects {
-		collect(SpellWordedEffects(effect), spellName(effect.CatalogID))
-	}
-	return granted
+	return granted, nil
 }
 
 // SpellWordedEffects são os efeitos em texto da magia que deixou o efeito na ficha, lidos do livro, os da versão

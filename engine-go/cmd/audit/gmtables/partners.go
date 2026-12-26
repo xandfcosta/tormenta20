@@ -37,8 +37,6 @@ func partnerTargetWord(m transcript.Modifier) string {
 			return "testes de " + strings.ToUpper(m.Target.ResistanceTest[:1]) + m.Target.ResistanceTest[1:]
 		}
 		return "CD para resistir a suas magias"
-	case "flag":
-		return strings.TrimPrefix(m.Target.Name, "nunca-")
 	case "expertiseAttribute":
 		return m.Target.Name
 	case "maxPv":
@@ -58,7 +56,7 @@ func auditPartnerTypes(pdf *bookpdf.Book) (tiers, carried, metres int) {
 	for _, pt := range transcript.PartnerTypes {
 		withModifiers := false
 		for _, t := range pt.Tiers {
-			withModifiers = withModifiers || len(t.Modifiers) > 0
+			withModifiers = withModifiers || len(t.Modifiers)+len(t.WordedEffects) > 0
 		}
 		if !withModifiers && pt.Mount == nil || len(pt.Tiers) == 0 {
 			continue
@@ -106,7 +104,7 @@ func auditPartnerTypes(pdf *bookpdf.Book) (tiers, carried, metres int) {
 
 // auditSpecialPartner confere o parceiro especial que tem bônus: a espécie do familiar abre um item da lista do
 // quadro da p38 ("• Gato. …"), e o item vai até o seguinte. O número só se confere no bônus que o livro escreve
-// com número; o que é licença, flag ou atributo-chave não tem "+N" no texto, e só o alvo se confere.
+// com número; o que é licença ou atributo-chave não tem "+N" no texto, e só o alvo se confere.
 func auditSpecialPartner(text string, pt transcript.PartnerType) int {
 	start := strings.Index(text, "• "+pt.Name+". ")
 	if start < 0 {
@@ -120,13 +118,21 @@ func auditSpecialPartner(text string, pt transcript.PartnerType) int {
 	checked := 0
 	for _, m := range pt.Tiers[0].Modifiers {
 		checked++
-		literal := m.Scale == nil && m.Target.Kind != "flag" && m.Target.Kind != "expertiseAttribute"
+		literal := m.Scale == nil && m.Target.Kind != "expertiseAttribute"
 		amount := "+" + strconv.FormatFloat(m.Amount, 'f', -1, 64)
 		if literal && !strings.Contains(item, amount) {
 			fail("o parceiro especial %s: o catálogo dá %s, e o item do livro é %q", pt.Name, amount, item)
 		}
 		if word := partnerTargetWord(m); word == "" || !strings.Contains(item, word) {
 			fail("o parceiro especial %s: o alvo %s (%q) não está no item do livro %q", pt.Name, m.Target.Kind, word, item)
+		}
+	}
+	for _, worded := range pt.Tiers[0].WordedEffects {
+		for _, condition := range worded.Conditions {
+			checked++
+			if !strings.Contains(item, condition) {
+				fail("o parceiro especial %s: a condição %q não está no item do livro %q", pt.Name, condition, item)
+			}
 		}
 	}
 	return checked

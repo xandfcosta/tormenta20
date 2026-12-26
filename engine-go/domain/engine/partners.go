@@ -36,6 +36,8 @@ type PartnerTier struct {
 	LandMetres int  `json:"landMetres"`
 	FlyMetres  int  `json:"flyMetres"`
 	Unrideable bool `json:"unrideable"`
+	// WordedEffects são os efeitos em texto do patamar.
+	WordedEffects []transcript.WordedEffect `json:"wordedEffects"`
 }
 
 // Partner é um parceiro que o personagem tem: de que poder ele vem, os tipos (o primeiro é o ORIGINAL), o patamar
@@ -372,6 +374,22 @@ func (p Partner) IsOutdone(m Modifier) bool { return p.outdone[targetKey(m.Targe
 // partnerSourcePrefix abre o `SourceID` de um parceiro na coleta, para ele não se confundir com o poder que o dá.
 const partnerSourcePrefix = "partner:"
 
+// GiverName é o parceiro como quem dá um número ou uma imunidade à ficha: "Familiar: falcão".
+func (p Partner) GiverName() string { return p.Source + ": " + p.Label() }
+
+// WordedEffects são os efeitos em texto que o parceiro dá no patamar dele.
+func (p Partner) WordedEffects() []transcript.WordedEffect {
+	var worded []transcript.WordedEffect
+	for _, kind := range p.Types {
+		for _, tier := range kind.Tiers {
+			if tier.Tier == p.tierOf(kind) {
+				worded = append(worded, tier.WordedEffects...)
+			}
+		}
+	}
+	return worded
+}
+
 // partnerActiveItems é a FONTE da coleta: um item por parceiro que cabe no limite, com o bônus do patamar dele, e as
 // penalidades de PM dos que a magia tornou permanentes. O que a montaria dá montada não está aqui: é de estar montado
 // (`ridingAsAnItem`).
@@ -384,7 +402,7 @@ func (r *Ruleset) partnerActiveItems(ch Character) []ActiveItem {
 		}
 		out = append(out, ActiveItem{
 			SourceID:  partnerSourcePrefix + p.Key(),
-			Source:    p.Source + ": " + p.Label(),
+			Source:    p.GiverName(),
 			Equipped:  &vestedWear,
 			Modifiers: append([]Modifier(nil), p.Modifiers...),
 		})

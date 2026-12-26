@@ -20,6 +20,8 @@ func partnerTypesFromBook() []PartnerType {
 				LandMetres: tier.LandMetres,
 				FlyMetres:  tier.FlyMetres,
 				Unrideable: tier.Unrideable,
+
+				WordedEffects: slices.Clone(tier.WordedEffects),
 			})
 		}
 		out[i] = PartnerType{ID: kind.ID, Name: kind.Name, BookPage: kind.BookPage, Tiers: tiers, Special: kind.Special}

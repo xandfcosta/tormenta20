@@ -287,8 +287,6 @@ var itemFlagLabel = map[string]string{
 	"saque-rapido":               "Saque Rápido",
 	"arremesso-potente":          "Arremesso Potente",
 	"disparo-preciso":            "Disparo Preciso",
-	"nunca-surpreendido":         "Nunca fica surpreendido",
-	"nunca-desprevenido":         "Nunca fica desprevenido",
 	"evasao":                     "Reflexos que zera o dano à metade",
 	"evasao-aprimorada":          "Reflexos que zera o dano à metade, e a falha só sofre metade",
 	"pao-e-circo":                "Não letal sem a penalidade",

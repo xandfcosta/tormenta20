@@ -157,13 +157,12 @@ func conditionNameOf(id string) string {
 }
 
 // ConditionTarget é quem receberia a condição: o nome, para a recusa; as imunidades do tipo dele (p228), que cada
-// porta descobre do seu jeito — o personagem pela raça, o NPC pelo verbete ou pelo bloco —; as que um poder ou uma
-// magia lhe dá; e os efeitos da ficha, onde mora o poder que barra uma condição.
+// porta descobre do seu jeito — o personagem pela raça, o NPC pelo verbete ou pelo bloco —; e as que um poder, um
+// parceiro ou uma magia lhe dá.
 type ConditionTarget struct {
 	Name       string
 	Immunities []string
 	Granted    []GrantedImmunity
-	Effects    ItemEffects
 }
 
 // MarkRefusal é a recusa de pôr a condição em quem, ou nil: a condição é do livro, não é derivada, ele não é imune
@@ -188,9 +187,6 @@ func MarkRefusal(condition string, who ConditionTarget) error {
 		if immunity.bars(entry) {
 			return fmt.Errorf("%s não fica %s: tem %s", who.Name, strings.ToLower(entry.Name), immunity.By)
 		}
-	}
-	if power, barred := ConditionBarredByAPower(who.Effects, condition); barred {
-		return fmt.Errorf("%s não fica %s: tem %s", who.Name, strings.ToLower(entry.Name), power)
 	}
 	return nil
 }

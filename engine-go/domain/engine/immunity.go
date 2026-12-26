@@ -90,7 +90,8 @@ func ImmuneToCondition(immunities, conditionTags []string) (string, bool) {
 	return "", false
 }
 
-// GrantedImmunity é a imunidade que um poder, a origem ou uma magia em vigor dá, e quem a dá, para a recusa o dizer.
+// GrantedImmunity é a imunidade que um poder, a origem, um parceiro ou um efeito em vigor dá, e quem a dá, para a recusa
+// o dizer: "Você nunca fica surpreendido" (Esquiva Sobrenatural, p42).
 type GrantedImmunity struct {
 	By string
 	// Conditions são as condições barradas pelo nome, e EffectTypes os tipos que barram toda condição deles.
@@ -106,32 +107,4 @@ func (g GrantedImmunity) bars(condition transcript.Condition) bool {
 	}
 	_, byType := ImmuneToCondition(g.EffectTypes, condition.Tags)
 	return byType || slices.Contains(g.Conditions, condition.ID)
-}
-
-// A CONDIÇÃO QUE UM PODER BARRA (ALE-650). A imunidade acima é do TIPO de efeito; esta é de UMA condição, e
-// vem de um poder da ficha: "Você nunca fica surpreendido" (Esquiva Sobrenatural, p42, e a do ladino, p74).
-//
-// O poder acende uma flag, e não um alvo próprio, porque a pergunta é de sim ou não e a flag já viaja com o
-// nome de quem a acendeu (`FlagSources`) — que é o que a recusa diz ao mestre.
-const NeverSurprisedFlag = "nunca-surpreendido"
-
-// NeverFlatFootedFlag é o "nunca fica desprevenido" do familiar falcão (p38).
-const NeverFlatFootedFlag = "nunca-desprevenido"
-
-// conditionBarredByFlag é a condição que cada flag barra.
-var conditionBarredByFlag = map[string]string{
-	NeverSurprisedFlag:  "surpreendido",
-	NeverFlatFootedFlag: "desprevenido",
-}
-
-// ConditionBarredByAPower diz se os efeitos da ficha barram a condição, e o nome do poder que a barra.
-//
-//	engine.ConditionBarredByAPower(efeitos, "surpreendido") // → "Esquiva Sobrenatural", true
-func ConditionBarredByAPower(effects ItemEffects, condition string) (string, bool) {
-	for flag, barred := range conditionBarredByFlag {
-		if barred == condition && effects.Flags[flag] {
-			return effects.FlagSources[flag], true
-		}
-	}
-	return "", false
 }

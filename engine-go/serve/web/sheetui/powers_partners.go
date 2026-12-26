@@ -156,6 +156,9 @@ func partnerLinesByHome(partners []engine.Partner, limit int, companions []sheet
 			}
 			parts = append(parts, badge)
 		}
+		for _, worded := range p.WordedEffects() {
+			parts = append(parts, worded.Text)
+		}
 		// Montado, a linha já diz "montado" ao lado do nome, e o que a montaria dá vem sem o prefixo.
 		if mounted := whenMountedText(p); mounted != "" {
 			if !p.Mounted {

@@ -270,8 +270,8 @@ var classPowersPart20 = []ClassPower{
 		Description: "Instintos apurados — nunca fica surpreendido.",
 		BookPage:    42,
 		UID:         "pwr_gnu2wcfdba",
-		Modifiers: []Modifier{
-			{Target: ModifierTarget{Kind: "flag", Name: "nunca-surpreendido"}, Amount: 1, BonusType: "untyped"},
+		WordedEffects: []WordedEffect{
+			{Category: "immunity", Text: "Nunca fica surpreendido", Conditions: []string{"surpreendido"}},
 		},
 	},
 	{

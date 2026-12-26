@@ -24,6 +24,12 @@ func TestAnImmunityOfPowerOrSpellRefusesTheCondition(t *testing.T) {
 	devout := func(race, power string) CharacterDTO {
 		return CharacterDTO{Races: []RaceDTO{{Race: race}}, GodPowers: []string{power}}
 	}
+	arcanist := func(familiar string) CharacterDTO {
+		return CharacterDTO{
+			Races: []RaceDTO{{Race: "humano"}}, Classes: []ClassDTO{{ClassName: "Arcanista", Level: 1}}, Level: 1,
+			ClassPowers: `["class.arcanista.familiar"]`, PowerChoices: `{"class.arcanista.familiar":["` + familiar + `"]}`,
+		}
+	}
 	minotaurUnderHeroism := under("heroismo", "")
 	minotaurUnderHeroism.Races = []RaceDTO{{Race: "minotauro"}}
 	for _, tt := range []struct {
@@ -41,11 +47,14 @@ func TestAnImmunityOfPowerOrSpellRefusesTheCondition(t *testing.T) {
 		{"o Dom da Esperança barra as três dele", "frustrado", devout("humano", "dom-da-esperanca"), "Dom da Esperança"},
 		{"e não o resto do mental", "pasmo", devout("humano", "dom-da-esperanca"), ""},
 		{"a Libertação barra o movimento", "lento", under("libertacao", ""), "Libertação"},
-		{"a proteção mental barra o pasmo", "pasmo", under("invulnerabilidade", "mental"), "Invulnerabilidade"},
+		{"a proteção mental barra o pasmo", "pasmo", under("invulnerabilidade", "mental"), "Invulnerabilidade, proteção mental"},
 		{"e não a cegueira", "cego", under("invulnerabilidade", "mental"), ""},
-		{"a proteção física barra a cegueira", "cego", under("invulnerabilidade", "fisica"), "Invulnerabilidade"},
-		{"e a doença", "doente", under("invulnerabilidade", "fisica"), "Invulnerabilidade"},
+		{"a proteção física barra a cegueira", "cego", under("invulnerabilidade", "fisica"), "Invulnerabilidade, proteção física"},
+		{"e a doença", "doente", under("invulnerabilidade", "fisica"), "Invulnerabilidade, proteção física"},
 		{"e não o pasmo", "pasmo", under("invulnerabilidade", "fisica"), ""},
+		{"o falcão barra a surpresa (p38)", "surpreendido", arcanist("falcao"), "Familiar: falcão"},
+		{"e o desprevenido", "desprevenido", arcanist("falcao"), "Familiar: falcão"},
+		{"e o gato, não", "surpreendido", arcanist("gato"), ""},
 		{"a gravada sem escolha não barra nada", "atordoado", under("invulnerabilidade", ""), ""},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
