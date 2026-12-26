@@ -465,6 +465,9 @@ e no uso (`Decision.SpendTheUse`), para o que custa PM, cujo efeito guarda o nú
 A conta dos poderes é uma só (`tormentaPowersHeld`): classe, origem e raça. O bônus de perícia da Deformidade conta como
 poder da Tormenta para o crescimento, e nem ele nem o poder que o trocou contam para a perda de Carisma (p24).
 
+"Quatro outros poderes da Tormenta" é pré-requisito, e a ficha o ESCREVE sem barrar, com quantos faltam (`requirementsFor`,
+sobre o `Ruleset.TormentaPowersBesides`): quem decide se o poder vale é o mestre.
+
 Para achar um poder no PDF, case por `bookpdf.Key` **dentro da página que o
 catálogo declara**: o nome vem em VERSALETE (caixa baixa no `pdftotext`), e o
 capítulo tem a TABELA de pré-requisitos antes dos verbetes.

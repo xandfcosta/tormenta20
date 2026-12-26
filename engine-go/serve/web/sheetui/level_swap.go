@@ -92,7 +92,7 @@ func swapOptionsOf(dto sheet.CharacterDTO, row sheet.LevelChoiceDTO, class strin
 		}
 		return out
 	}
-	for _, candidate := range thatChoosePowers(class, chosen, picks, owned, "") {
+	for _, candidate := range thatChoosePowers(dto, class, chosen, picks, owned, "") {
 		if len(candidate.Options) == 0 {
 			if !candidate.Chosen {
 				out = append(out, swapOption{Label: candidate.Name, Target: candidate.ID})

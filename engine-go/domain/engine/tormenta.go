@@ -37,10 +37,22 @@ func (r *Ruleset) tormentaPowersHeld(ch Character) []heldPower {
 	return held
 }
 
-// otherTormentaPowers são os OUTROS poderes da Tormenta de quem tem um: é por eles que o bônus de cada um cresce
+// tormentaPowerCount são quantos poderes da Tormenta a ficha tem para os números que crescem e para os pré-requisitos
 // (p136-137). O bônus de perícia da Deformidade "conta como um poder da Tormenta" (p24), e entra na conta.
-func (r *Ruleset) otherTormentaPowers(ch Character) int {
-	return max(0, len(r.tormentaPowersHeld(ch))+r.deformitySkills(ch)-1)
+func (r *Ruleset) tormentaPowerCount(ch Character) int {
+	return len(r.tormentaPowersHeld(ch)) + r.deformitySkills(ch)
+}
+
+// TormentaPowersBesides são os poderes da Tormenta da ficha fora o de id dado, que ela pode ter ou não: é a conta do
+// pré-requisito "quatro outros poderes da Tormenta".
+//
+//	world.TormentaPowersBesides(ch, "asas-insetoides") // 2
+func (r *Ruleset) TormentaPowersBesides(ch Character, id string) int {
+	count := r.tormentaPowerCount(ch)
+	if slices.ContainsFunc(r.tormentaPowersHeld(ch), func(held heldPower) bool { return held.id == id }) {
+		count--
+	}
+	return count
 }
 
 // deformitySkills são os bônus de perícia da Deformidade que a ficha não trocou por um poder.
@@ -69,7 +81,7 @@ func (r *Ruleset) deformitySkills(ch Character) int {
 //
 //	world.GrownByTormenta(ch, asas) // voo 9m com nenhum outro poder; 15m com quatro
 func (r *Ruleset) GrownByTormenta(ch Character, mods []Modifier) []Modifier {
-	others := r.otherTormentaPowers(ch)
+	others := max(0, r.tormentaPowerCount(ch)-1)
 	grown := make([]Modifier, len(mods))
 	for i, m := range mods {
 		grown[i] = growWithTormenta(m, others)

@@ -8,7 +8,10 @@ import "t20engine/domain/catalog/transcript"
 func tormentaPowersFromTranscript() map[string]GeneralPower {
 	out := make(map[string]GeneralPower, len(transcript.TormentaPowers))
 	for _, p := range transcript.TormentaPowers {
-		power := GeneralPower{ID: p.ID, Name: p.Name, Description: p.Description, BookPage: p.BookPage, WordedEffects: cloneOrNil(p.WordedEffects)}
+		power := GeneralPower{
+			ID: p.ID, Name: p.Name, Description: p.Description, BookPage: p.BookPage, WordedEffects: cloneOrNil(p.WordedEffects),
+			RequiresPower: p.RequiresPower, RequiresOtherPowers: p.RequiresOtherPowers,
+		}
 		if p.NaturalWeapon != nil {
 			power.NaturalWeapon = &namedNaturalWeapon{Name: p.NaturalWeapon.Name}
 		}

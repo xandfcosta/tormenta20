@@ -315,6 +315,10 @@ type GeneralPower struct {
 	Prerequisites []PowerPrerequisite `json:"prerequisites"`
 	// MinLevel é o "Nº nível de personagem" do pré-requisito (o Ao Sabor do Destino pede o 6º).
 	MinLevel int `json:"minLevel"`
+	// RequiresPower e RequiresOtherPowers são o pré-requisito do poder da Tormenta (p136-137): o poder pelo id, e quantos
+	// OUTROS poderes da Tormenta ele pede.
+	RequiresPower       string `json:"requiresPower"`
+	RequiresOtherPowers int    `json:"requiresOtherPowers"`
 	// SpellAugment é o preço e o efeito do poder que é aprimoramento (p131), que
 	// se escolhe ao conjurar. Nulo em todos os outros. Ver `PowerAugments`.
 	SpellAugment *SpellAugment `json:"spellAugment"`

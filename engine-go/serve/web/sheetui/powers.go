@@ -169,7 +169,7 @@ func powerRowFor(
 ) powerRow {
 	row := powerRow{
 		ID: power.ID, Name: power.Name, Source: shortSource(power.Source),
-		Detail: power.Detail, Requires: book.PowerRequirements(power.ID), Page: power.Page, Glyph: "BookOpen", Command: power.ID,
+		Detail: power.Detail, Requires: requirementsFor(dto, power.ID), Page: power.Page, Glyph: "BookOpen", Command: power.ID,
 	}
 	spec := book.ActivationOf(power.ID, power.Name)
 	if spec == nil {
