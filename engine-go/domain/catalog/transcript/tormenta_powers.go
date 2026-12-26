@@ -267,7 +267,7 @@ var TormentaPowers = []TormentaPower{
 	{
 		ID:                  "mente-aberrante",
 		Name:                "Mente Aberrante",
-		Description:         "Resistência a efeitos mentais +1. Ao passar em teste de Vontade contra habilidade, a criatura usuária sofre 1d6 psíquico. Bônus e dano aumentam +1/+1d6 para cada dois outros poderes da Tormenta.",
+		Description:         "Resistência a efeitos mentais +1. Sempre que precisa de um teste de Vontade para resistir a uma habilidade, passando ou não, quem a usou sofre 1d6 psíquico. Bônus e dano aumentam +1/+1d6 para cada dois outros poderes da Tormenta.",
 		RequiresOtherPowers: 0,
 		BookPage:            137,
 		UID:                 "pwr_wm25xnqsxo",
