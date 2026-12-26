@@ -31,11 +31,24 @@ func thatFitOverlays(category string, item book.Item, applied []string) []overla
 		}
 		choices = append(choices, overlayChoice{
 			ID: entry.ID, Name: entry.Name, Effect: effect,
-			Price: sheet.WithComma(entry.Price), Active: contemTraco(applied, entry.ID),
+			Price: overlayPrice(entry, item), Active: contemTraco(applied, entry.ID),
 		})
 	}
 	sort.SliceStable(choices, func(a, b int) bool { return choices[a].Name < choices[b].Name })
 	return choices
+}
+
+// overlayPrice é o preço da melhoria, ou o do material para este item. O material que está no item sem caber mais não tem
+// preço de venda, e sai vazio.
+func overlayPrice(overlay, item book.Item) string {
+	if overlay.PriceByItem == nil {
+		return sheet.WithComma(overlay.Price)
+	}
+	tibar, sold := book.MaterialPrice(overlay, item)
+	if !sold {
+		return ""
+	}
+	return sheet.WithComma(float64(tibar))
 }
 
 // offerTableImprovements põe as melhorias da mesa na folha do item, antes das do livro. A que já está

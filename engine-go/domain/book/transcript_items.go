@@ -17,6 +17,7 @@ func itemsFromTranscript() []Item {
 			Name:         it.Name,
 			Category:     it.Category,
 			Price:        it.Price,
+			PriceByItem:  engine.CopyOf(it.PriceByItem),
 			Slots:        it.Slots,
 			BookPage:     it.BookPage,
 			Equip:        it.Equip,

@@ -122,6 +122,14 @@ type overlayChoice struct {
 	FromTable bool
 }
 
+// materialOption é o material no seletor, com o preço quando ele se vende para o item.
+func materialOption(material overlayChoice) string {
+	if material.Price == "" {
+		return material.Name
+	}
+	return material.Name + " · T$ " + material.Price
+}
+
 // catalogItemRow é uma linha do catálogo no diálogo de adicionar.
 type catalogItemRow struct {
 	ID       string

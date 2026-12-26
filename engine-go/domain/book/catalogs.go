@@ -257,6 +257,9 @@ type Item struct {
 	Price    float64 `json:"price"`
 	Slots    float64 `json:"slots"`
 	BookPage int     `json:"bookPage"`
+	// PriceByItem é o preço do MATERIAL por tipo de item (Tabela 3-9, p167); nulo em todo o resto. O `Price` dele é só a
+	// coluna de arma: quem escreve preço de material pergunta ao `MaterialPrice`.
+	PriceByItem *transcript.PriceByItem `json:"priceByItem"`
 	// Equip é o eixo do livro: `vested`, `wielded` ou `either`.
 	Equip string `json:"equip"`
 	Hands int    `json:"hands"`
