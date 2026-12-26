@@ -18,23 +18,7 @@ func carismaLossFromPowers(powerCount int) int {
 // tormentaPowersHeld são os poderes da Tormenta que a ficha tem, sem repetir, venham da classe, da origem ou da raça. Só
 // o que a troca da Deformidade deu fica isento da perda de Carisma (p24).
 func (r *Ruleset) tormentaPowersHeld(ch Character) []heldPower {
-	held := []heldPower{}
-	add := func(power heldPower) {
-		repeated := slices.ContainsFunc(held, func(other heldPower) bool { return other.id == power.id })
-		if r.isTormentaPower(power.id) && !repeated {
-			held = append(held, power)
-		}
-	}
-	for _, id := range parseChoiceSet(ch.ClassPowers).list {
-		add(heldPower{id: id})
-	}
-	for _, id := range r.OriginPickedPowerIDs(ch) {
-		add(heldPower{id: id})
-	}
-	for _, power := range r.raceHeld(ch) {
-		add(power)
-	}
-	return held
+	return slices.DeleteFunc(r.powersHeld(ch), func(held heldPower) bool { return !r.isTormentaPower(held.id) })
 }
 
 // tormentaPowerCount são quantos poderes da Tormenta a ficha tem para os números que crescem e para os pré-requisitos

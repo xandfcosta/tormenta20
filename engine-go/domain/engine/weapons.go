@@ -209,7 +209,7 @@ func (r *Ruleset) ComputeWeaponCards(ch Character, activeConditionals map[string
 // weaponCardsWith são as cartas com fontes a mais — ver `sheetEffectsWith`.
 func (r *Ruleset) weaponCardsWith(ch Character, activeConditionals map[string]bool, extra []ActiveItem) []WeaponCard {
 	effects := r.sheetEffectsWith(ch, activeConditionals, extra)
-	shared := newCardBasis(ch, effects)
+	shared := r.newCardBasis(ch, effects)
 	// O dano que a melhoria, o material ou o encanto dão À ARMA chega no escopo dela (`onThisWeapon`), e
 	// cada carta o lê pelos próprios escopos. Aqui morava um leitor do `this` que toda carta somava: era
 	// por ele que a Cruel da espada subia a adaga da outra mão.
@@ -254,7 +254,7 @@ type cardBasis struct {
 	load       LoadBreakdown
 }
 
-func newCardBasis(ch Character, effects ItemEffects) cardBasis {
+func (r *Ruleset) newCardBasis(ch Character, effects ItemEffects) cardBasis {
 	return cardBasis{
 		effects:    effects,
 		attackAll:  totalContribsFor(effects, ModifierTarget{K: "attack", Scope: "all"}),
@@ -262,7 +262,7 @@ func newCardBasis(ch Character, effects ItemEffects) cardBasis {
 		forTotal:   effectiveAttribute(ch, "strength", effects),
 		dexTotal:   effectiveAttribute(ch, "dexterity", effects),
 		intTotal:   effectiveAttribute(ch, "intelligence", effects),
-		hasFinesse: parseChoiceSet(ch.ClassPowers).has["acuidade-com-arma"],
+		hasFinesse: r.HoldsGeneralPower(ch, "acuidade-com-arma"),
 		// A carta de arma resolve Luta/Pontaria, que a penalidade de armadura
 		// nunca alcança (p153) — a carga entra por completude, para esta chamada
 		// não depender de saber quais perícias ficam de fora.

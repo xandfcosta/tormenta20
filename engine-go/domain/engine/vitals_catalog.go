@@ -292,7 +292,7 @@ func (r *Ruleset) vitalGrantMods(ctx VitalContext) []vitalGrant {
 	}
 	if ctx.Origin != "" {
 		if origin := r.getOrigin(ctx.Origin); origin != nil {
-			add(origin.Name, originModifiers(origin, toSet(ctx.OriginChoices), r.generalPowerByUid))
+			add(origin.Name, originModifiers(origin, toSet(ctx.OriginChoices), powers, r.generalPowerByUid))
 		}
 	}
 	return out

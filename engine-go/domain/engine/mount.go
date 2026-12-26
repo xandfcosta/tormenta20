@@ -154,7 +154,7 @@ func (r *Ruleset) RidingOf(ch Character) (Riding, bool) {
 	}
 	return Riding{
 		Partner: partners[at], Size: sizeLabels[partners[at].MountSize],
-		Ginete: parseChoiceSet(ch.ClassPowers).has[GinetePowerID],
+		Ginete: r.HoldsGeneralPower(ch, GinetePowerID),
 	}, true
 }
 
