@@ -1,7 +1,11 @@
 package api
 
 import (
+	"context"
+	"database/sql"
 	"strings"
+	"t20engine/infra/db/dbvalue"
+	"t20engine/infra/db/sqlcgen"
 	"testing"
 )
 
@@ -79,5 +83,32 @@ func TestTheAppliedMaterialSaysOnlyWhatItDoesOnThisItem(t *testing.T) {
 		if !strings.Contains(page, want) {
 			t.Errorf("a folha não escreve %q", want)
 		}
+	}
+}
+
+// A espada não se faz mais de madeira tollon (p167), e a que já era continua: dá para melhorar, e dá para tirar. Tirada, não volta.
+func TestTheSwordAlreadyMadeOfTollonIsNotStuck(t *testing.T) {
+	f, id := fighterFixture(t)
+	sword := itemSemeia(t, f, id, "espada-longa", "Espada longa", "")
+	tollon := `"item_material":"material-madeira-tollon"`
+	if refusal := improvements(t, f, id, sword, `{"item_improvements":[],`+tollon+`}`); refusal == "" {
+		t.Fatal("a espada comum virou de madeira tollon")
+	}
+	old, err := f.s.fixtureWrites().CreateItem(context.Background(), sqlcgen.CreateItemParams{
+		Characterid: id, Catalogid: sql.NullString{String: "espada-longa", Valid: true}, Name: "Espada antiga", Quantity: 1, Slots: 1,
+		Improvements: "[]", Material: sql.NullString{String: "material-madeira-tollon", Valid: true}, Createdat: dbvalue.NowISO(),
+	})
+	if err != nil {
+		t.Fatalf("semear a espada de madeira tollon: %v", err)
+	}
+	restartStartedTimelineOf(t, f.s, id)
+	if refusal := improvements(t, f, id, old.ID, `{"item_improvements":["melhoria-certeira"],`+tollon+`}`); refusal != "" {
+		t.Errorf("melhorar a espada que já era de madeira tollon foi recusado: %q", refusal)
+	}
+	if refusal := improvements(t, f, id, old.ID, `{"item_improvements":["melhoria-certeira"],"item_material":""}`); refusal != "" {
+		t.Errorf("tirar o material foi recusado: %q", refusal)
+	}
+	if refusal := improvements(t, f, id, old.ID, `{"item_improvements":["melhoria-certeira"],`+tollon+`}`); refusal == "" {
+		t.Error("a madeira tollon tirada voltou para a espada")
 	}
 }

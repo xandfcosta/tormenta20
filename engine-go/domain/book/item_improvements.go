@@ -133,7 +133,7 @@ func improvementName(id string) string {
 }
 
 // ImprovementFitsItem é a restrição que a família não diz: o `appliesTo` fala de arma, e a Mira
-// telescópica é só de arma de disparo, "exceto fundas" (p166). A Delicada e a Selada são só de
+// telescópica é só de arma de disparo, "exceto fundas" (p166). A madeira tollon é só da arma de madeira e do escudo leve (p167). A Delicada e a Selada são só de
 // armadura pesada (p164, p166). A Aprimorado é de quem modifica uma perícia (p164).
 func ImprovementFitsItem(improvementID string, item Item) bool {
 	switch improvementID {
@@ -141,10 +141,27 @@ func ImprovementFitsItem(improvementID string, item Item) bool {
 		return item.Weapon != nil && item.Weapon.Purpose == "ranged" && item.ID != "funda"
 	case "melhoria-delicada", "melhoria-selada":
 		return item.Category == "armor-heavy"
+	case "material-madeira-tollon":
+		return takesTollonWood(item)
 	case engine.ImprovedItemImprovement:
 		return len(engine.ImprovedSkillsOf(item.Modifiers, item.SkillTies)) > 0
 	}
 	return true
+}
+
+// tollonWoodItems são as armas de madeira que o livro lista ("arcos, bordões, clavas, lanças, piques e tacapes", p167) e o
+// escudo leve. A lança montada entra como lança.
+var tollonWoodItems = []string{
+	"arco-curto", "arco-longo", "bordao", "clava", "lanca", "lanca-montada", "pique", "tacape", "escudo-leve",
+}
+
+// takesTollonWood diz se o item pode ser de madeira tollon. O item específico responde pela base dele.
+func takesTollonWood(item Item) bool {
+	base := item.ID
+	if item.ComposedOf != nil {
+		base = item.ComposedOf.Base
+	}
+	return item.Esoteric || slices.Contains(tollonWoodItems, base)
 }
 
 // ImprovedSummary é a frase da Aprimorado na lista daquele item: "+1 em Cura".
