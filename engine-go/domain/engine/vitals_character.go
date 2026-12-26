@@ -33,7 +33,7 @@ func (r *Ruleset) VitalContextFor(ch Character) VitalContext {
 		RaceID:             raceID,
 		RaceAbilityChoices: parseChoiceSet(ch.RaceAbilityChoices).list,
 		RaceAncestry:       parseRaceAttributeChoices(ch.RaceAttributeChoices).ancestry,
-		PowerIDs:           r.vitalPowerIDs(ch),
+		PowerIDs:           r.powerIDsBesidesOriginNamed(ch),
 		ClassChoices:       parseClassChoices(ch.ClassChoices),
 		GodPowers:          r.grantedPowerIDsInForce(ch),
 		Origin:             ch.Origin,
@@ -42,18 +42,6 @@ func (r *Ruleset) VitalContextFor(ch Character) VitalContext {
 		ItemGrants: append(r.itemVitalGrants(ch),
 			vitalGrantsOf(append(r.tableRuleItems(ch), r.partnerActiveItems(ch)...))...),
 	}
-}
-
-// vitalPowerIDs são os poderes que podem somar em PV e PM: os de classe escolhidos e os gerais da ficha. O que a origem dá
-// pelo nome fica de fora porque já soma com ela (`vitalGrantMods`).
-func (r *Ruleset) vitalPowerIDs(ch Character) []string {
-	ids := parseChoiceSet(ch.ClassPowers)
-	for _, held := range r.powersHeld(ch) {
-		if held.from != heldByOriginName {
-			ids.add(held.id)
-		}
-	}
-	return ids.list
 }
 
 // VitalsForCharacter re-derives PV/PM máximos for a raw Character — the API's

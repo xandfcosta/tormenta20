@@ -104,7 +104,7 @@ func (r *Ruleset) originActiveItem(ch Character) *ActiveItem {
 		return nil
 	}
 	choices := parseChoiceSet(ch.OriginChoices)
-	mods := originModifiers(origin, choices.has, r.generalPowerByUid)
+	mods := originModifiers(origin, choices.has, toSet(r.powerIDsBesidesOriginNamed(ch)), r.generalPowerByUid)
 	picks := parsePowerChoices(ch.PowerChoices)
 	for _, held := range r.powersHeld(ch) {
 		if p := r.getGeneralPower(held.id); p != nil && held.from == heldByOriginPick {

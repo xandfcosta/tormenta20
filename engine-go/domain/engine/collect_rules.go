@@ -57,16 +57,17 @@ func (o *OriginDefinition) chosenBenefits(chosen map[string]bool) []OriginBenefi
 
 // originModifiers soma os modificadores dos benefícios escolhidos (benefícios e
 // depois poderUnico), e a ORDEM importa: o oráculo compara byte a byte.
+// O poder que a ficha também tem por outra via soma por ela, e não de novo aqui.
 func originModifiers(
-	origin *OriginDefinition, choiceSet map[string]bool,
-	poderPorUid func(string) *GeneralPower,
+	origin *OriginDefinition, choiceSet, countedElsewhere map[string]bool,
+	powerByUid func(string) *GeneralPower,
 ) []Modifier {
 	out := []Modifier{}
 	for _, benefit := range origin.chosenBenefits(choiceSet) {
 		// O benefício que APONTA não tem modificador próprio: a regra é a do
 		// poder geral, uma vez só (ALE-401).
 		if benefit.PowerUid != "" {
-			if p := poderPorUid(benefit.PowerUid); p != nil {
+			if p := powerByUid(benefit.PowerUid); p != nil && !countedElsewhere[p.ID] {
 				out = append(out, p.Modifiers...)
 			}
 			continue

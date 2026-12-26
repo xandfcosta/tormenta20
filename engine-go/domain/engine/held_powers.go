@@ -70,3 +70,15 @@ func (r *Ruleset) originNamedPowerIDs(ch Character) []string {
 	}
 	return out
 }
+
+// powerIDsBesidesOriginNamed são os poderes que somam por conta própria: os de classe escolhidos e os gerais da ficha, menos
+// o que SÓ a origem dá pelo nome, que soma com ela (`originModifiers`).
+func (r *Ruleset) powerIDsBesidesOriginNamed(ch Character) []string {
+	ids := parseChoiceSet(ch.ClassPowers)
+	for _, held := range r.powersHeld(ch) {
+		if held.from != heldByOriginName {
+			ids.add(held.id)
+		}
+	}
+	return ids.list
+}

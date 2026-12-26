@@ -462,8 +462,8 @@ Deformidade) dão o MESMO poder. Regra que pergunta por um poder geral ou da Tor
 `HoldsGeneralPower`, e nunca à coluna `classPowers`: quem lê só a coluna acerta na classe e erra calado nas outras. O poder de
 CLASSE é o `ownedPowersOfEveryClass`, que conta o nível nela.
 
-O que a origem dá pelo nome já soma modificador com ela, e por isso quem SOMA o pula (`heldByOriginName`). Regra nova desse tipo
-entra na tabela do `TestEveryProvenanceOfAGeneralPowerGivesTheSameSheet`.
+O que a origem dá pelo nome já soma modificador com ela, e por isso quem SOMA o pula (`heldByOriginName`). O poder que a
+ficha tem por duas vias conta uma vez, e a escolha repetida continua permitida. Regra nova desse tipo entra na tabela do `TestEveryProvenanceOfAGeneralPowerGivesTheSameSheet`.
 
 ### O poder da Tormenta CRESCE com os outros
 

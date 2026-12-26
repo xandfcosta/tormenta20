@@ -54,6 +54,29 @@ func TestEveryProvenanceOfAGeneralPowerGivesTheSameSheet(t *testing.T) {
 	}
 }
 
+// O PODER REPETIDO CONTA UMA VEZ: a ficha que o escolhe na classe e já o tem por outra via não soma de novo, nem no PV nem na
+// perícia que ele dá. A escolha continua permitida, e quem cala a repetição é a conta.
+func TestAPowerHeldTwiceCountsOnce(t *testing.T) {
+	world := BookRuleset(primeBook(t))
+	fortitude := func(ch Character) int {
+		return StatFor(world.EffectsOf(ch, nil), ModifierTarget{K: "expertise", Name: "Fortitude"}).Total
+	}
+	provenances := everyProvenanceOf(t, world, "vitalidade")
+	if _, named := provenances["origem que dá pelo nome"]; !named {
+		t.Fatal("nenhuma origem dá a Vitalidade pelo nome: o caso que somava duas vezes não foi medido")
+	}
+	for provenance, ch := range provenances {
+		twice := ch
+		twice.ClassPowers = `["vitalidade"]`
+		if got, want := world.VitalsForCharacter(twice).PvMax, world.VitalsForCharacter(ch).PvMax; got != want {
+			t.Errorf("Vitalidade de %s e da classe: %d PV, e devia ser %d", provenance, got, want)
+		}
+		if got, want := fortitude(twice), fortitude(ch); got != want {
+			t.Errorf("Vitalidade de %s e da classe: %+d em Fortitude, e devia ser %+d", provenance, got, want)
+		}
+	}
+}
+
 // everyProvenanceOf é a mesma ficha com o poder por cada caminho que o livro abre a ele.
 func everyProvenanceOf(t *testing.T, world *Ruleset, power string) map[string]Character {
 	t.Helper()
