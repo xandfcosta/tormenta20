@@ -91,8 +91,10 @@ type appliedEffectRow struct {
 	// Modifiers são as linhas de "o que isto faz", que é o que separa um efeito
 	// aplicado de um nome numa lista.
 	Modifiers []breakdownRow
-	// Worded são os efeitos em texto da magia (ver `sheet.SpellWordedEffects`).
+	// Worded são os efeitos em texto da magia (ver `sheet.SpellWordedEffects`), e Does a linha com os números e eles
+	// (ver `effectInOneLine`).
 	Worded  []string
+	Does    string
 	Command string
 	// TurnRolls são os botões do dado da vez, e TurnMeta quando ele vale ("rola no início do turno"), vazios na
 	// linha que não é magia com dado da vez (ver `turn_roll.go`).
@@ -277,21 +279,13 @@ func appliedEffectRowsOf(dto sheet.CharacterDTO) []appliedEffectRow {
 			Scope:     scopeLabel(e.Scope),
 			Modifiers: modifierRowsOf(e.Modifiers),
 			Worded:    wordedLines(e),
+			Does:      effectInOneLine(e),
 			Command:   strconv.FormatInt(e.ID, 10),
 			TurnRolls: turnRollOffersOf(spellEffects[e.ID]),
 			TurnMeta:  turnRollMeta(spellEffects[e.ID]),
 		})
 	}
 	return rows
-}
-
-// wordedLines são os efeitos em texto da magia, uma frase cada.
-func wordedLines(e sheet.EffectDTO) []string {
-	var lines []string
-	for _, worded := range sheet.SpellWordedEffects(e) {
-		lines = append(lines, worded.Text)
-	}
-	return lines
 }
 
 // modifierRowsOf traduz os modificadores de uma linha de efeito em linhas legíveis.

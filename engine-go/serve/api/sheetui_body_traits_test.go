@@ -53,3 +53,26 @@ func TestTheAppliedSpellSaysWhatItDoes(t *testing.T) {
 		}
 	}
 }
+
+// O +4 DO HEROÍSMO É SÓ CONTRA O INIMIGO DE MAIOR ND (p194): a magia aplicada não mexe em ataque nem dano, e o
+// interruptor da Situação soma os dois. Os 40 PV temporários e a imunidade não esperam por ele.
+func TestTheHeroismBonusWaitsForTheStrongestEnemy(t *testing.T) {
+	f, id := fighterFixture(t)
+	before := combatNumbersOf(t, f, id)
+	if rec := effect(t, f, id, "aplica/heroismo"); rec.Code != http.StatusOK || sceneRefusal(rec.Body) != "" {
+		t.Fatalf("aplicar o Heroísmo respondeu %d: %s", rec.Code, sceneRefusal(rec.Body))
+	}
+	if got := combatNumbersOf(t, f, id); got != before {
+		t.Errorf("o Heroísmo desligado mexeu no golpe: antes %+v, depois %+v", before, got)
+	}
+	screen := f.requests(t, f.player, http.MethodGet, fmt.Sprintf("/personagens/%d?tab=conditionals", id), "").Body.String()
+	if want := ">PV temporários +40 · Ataque (todos) +4 e Dano (todos) +4 contra o inimigo de maior ND · Imune a medo<"; !strings.Contains(screen, want) {
+		t.Errorf("a linha do Heroísmo não traz %q", want)
+	}
+	if refusal := sheetPost(t, f, id, "/efeitos/situacao", `{"conditional":"flag:heroismo"}`); refusal != "" {
+		t.Fatalf("ligar o Heroísmo: %s", refusal)
+	}
+	if got, want := combatNumbersOf(t, f, id), (combatNumbers{attack: before.attack + 4, damage: before.damage + 4}); got != want {
+		t.Errorf("o Heroísmo ligado deu %+v, want %+v", got, want)
+	}
+}
