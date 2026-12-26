@@ -130,8 +130,8 @@ func TestTheSwiftFormMovesAsChosen(t *testing.T) {
 	}
 	// "Superior. Você recebe Destreza +6 e deslocamento de voo 18m." (Sorrateira)
 	flying := world.ComputeSheet(druidIn(&WildShape{Form: WildSneaky, Tier: WildTierSuperior, DamageType: "corte"}), nil)
-	if flying.FlySpeed != 18 {
-		t.Errorf("Sorrateira superior voa 18m: %d", flying.FlySpeed)
+	if flying.FlySquares != 12 {
+		t.Errorf("Sorrateira superior voa 18m, 12 quadrados: %d", flying.FlySquares)
 	}
 }
 

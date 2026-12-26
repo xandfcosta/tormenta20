@@ -26,15 +26,15 @@ func MeasureOf(ctx context.Context, reads character.Reads, characterID int64) (b
 	}
 	character := world.ComputeSheet(onTheEngine, sheet.ToStringSet(dto.Conditionals))
 	land := character.Displacement.Total
-	climb := character.ClimbSpeed * 2 / 3
+	climb := character.ClimbSquares
 	if character.ClimbsAsItWalks {
 		climb = max(climb, land)
 	}
 	measure := board.TokenMeasure{Squares: land, IgnoresDifficult: character.IgnoresDifficultTerrain, Size: world.SizeOnTheMap(onTheEngine)}
 	for _, other := range []board.MoveMode{
 		{Kind: board.MoveModeClimb, Squares: climb},
-		{Kind: board.MoveModeSwim, Squares: character.SwimSpeed * 2 / 3},
-		{Kind: board.MoveModeFly, Squares: character.FlySpeed * 2 / 3},
+		{Kind: board.MoveModeSwim, Squares: character.SwimSquares},
+		{Kind: board.MoveModeFly, Squares: character.FlySquares},
 	} {
 		if other.Squares > 0 {
 			measure.Modes = append(measure.Modes, other)

@@ -974,7 +974,7 @@
       "total": 2,
       "contributions": []
     },
-    "flySpeed": 0,
+    "flySquares": 0,
     "ignoresDifficultTerrain": false,
     "carga": {
       "items": 9.5,
@@ -1602,7 +1602,7 @@
       "total": 2,
       "contributions": []
     },
-    "flySpeed": 0,
+    "flySquares": 0,
     "ignoresDifficultTerrain": false,
     "carga": {
       "items": 9.5,

@@ -28,14 +28,14 @@ type RdByType struct {
 	Sources []SourceAmount `json:"sources"`
 }
 
-// flySpeedTotal: fly speed from effects (0 = can't fly).
-func flySpeedTotal(e ItemEffects) int {
+// flySquaresTotal é o voo em quadrados (0 = não voa).
+func flySquaresTotal(e ItemEffects) int {
 	return max(0, StatFor(e, ModifierTarget{K: "flySpeed"}).Total)
 }
 
-// climbSpeedTotal é a escalada em metros que um efeito dá. Quem escala tão rápido quanto anda
+// climbSquaresTotal é a escalada em quadrados que um efeito dá. Quem escala tão rápido quanto anda
 // (`ClimbEqualsLand`) não passa por aqui: ver `ClimbsAsItWalks`.
-func climbSpeedTotal(e ItemEffects) int {
+func climbSquaresTotal(e ItemEffects) int {
 	return max(0, StatFor(e, ModifierTarget{K: "climbSpeed"}).Total)
 }
 
@@ -83,8 +83,8 @@ func poisonDcTotal(e ItemEffects) *TotalContribs {
 	return positiveTotal(e, ModifierTarget{K: "poisonDc"})
 }
 
-// swimSpeedTotal é a natação em metros (0 = não nada além do teste de Atletismo).
-func swimSpeedTotal(e ItemEffects) int {
+// swimSquaresTotal é a natação em quadrados (0 = não nada além do teste de Atletismo).
+func swimSquaresTotal(e ItemEffects) int {
 	return max(0, StatFor(e, ModifierTarget{K: "swimSpeed"}).Total)
 }
 

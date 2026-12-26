@@ -178,7 +178,7 @@ func (r *Ruleset) ridingAsAnItem(ch Character) []ActiveItem {
 	if riding.Partner.LandMetres > 0 {
 		add(ModifierTarget{K: "displacement"}, squaresOf(riding.Partner.LandMetres)-r.raceDisplacement(ch))
 	}
-	add(ModifierTarget{K: "flySpeed"}, riding.Partner.FlyMetres)
+	add(ModifierTarget{K: "flySpeed"}, squaresOf(riding.Partner.FlyMetres))
 	add(ModifierTarget{K: "expertise", Name: "Furtividade"}, sizesOnTheSheet[riding.Partner.MountSize].stealth-sizesOnTheSheet[r.sizeKeyOnFoot(ch)].stealth)
 	if !riding.Ginete {
 		add(ModifierTarget{K: "attack", Scope: "ranged"}, -2)

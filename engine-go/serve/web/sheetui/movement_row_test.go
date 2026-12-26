@@ -9,7 +9,7 @@ import (
 // A LINHA MOVER diz os outros deslocamentos que a ficha tem, além do terrestre: o voo já era
 // calculado (a magia Voo, o Vingador Sagrado, a Forma Selvagem) e nenhuma tela o mostrava.
 func TestTheMoveRowNamesEveryOtherDisplacement(t *testing.T) {
-	computed := engine.ComputedSheet{ClimbSpeed: 9, SwimSpeed: 12, FlySpeed: 18}
+	computed := engine.ComputedSheet{ClimbSquares: 6, SwimSquares: 8, FlySquares: 12}
 	computed.Displacement.Total = 6
 	row := movementRow(computed)
 	if row.Value != "9m" {

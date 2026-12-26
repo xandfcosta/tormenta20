@@ -294,7 +294,7 @@ func appliedEffectRowsOf(dto sheet.CharacterDTO) []appliedEffectRow {
 func modifierRowsOf(mods []sheet.StoredModifier) []breakdownRow {
 	rows := make([]breakdownRow, 0, len(mods))
 	for _, m := range mods {
-		value := book.WithSign(m.Amount)
+		value := signedAmount(m.Target, m.Amount)
 		// O CUSTO PELA METADE é um estado, e o `Amount` só diz que ele está ligado (o Vingador Sagrado, p84).
 		if m.Target.K == "boostCostHalved" {
 			value = "metade"
@@ -373,7 +373,7 @@ func situationalRowsOf(
 			// O DADO é o valor do condicional que rola — a Marca da Presa, o
 			// encanto contra construtos —, e o `Amount` dele é zero: escrito
 			// pelo número, a linha dizia "+0".
-			value := book.WithSign(c.Amount)
+			value := signedAmount(c.Target, c.Amount)
 			if c.Dice != "" {
 				value = "+" + c.Dice
 				row.Dice = value

@@ -630,7 +630,7 @@
         }
       ]
     },
-    "flySpeed": 0,
+    "flySquares": 0,
     "ignoresDifficultTerrain": false,
     "carga": {
       "items": 10,
@@ -1192,7 +1192,7 @@
         }
       ]
     },
-    "flySpeed": 0,
+    "flySquares": 0,
     "ignoresDifficultTerrain": false,
     "carga": {
       "items": 10,
