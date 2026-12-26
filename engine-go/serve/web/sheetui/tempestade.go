@@ -118,6 +118,8 @@ type activeEffect struct {
 	Meta   string
 	Text   string
 	Terms  []ds.SumTerm
+	// Worded são os efeitos em texto da magia em vigor, uma frase cada.
+	Worded []string
 	// TurnRolls são os botões do dado da vez da magia em vigor (ver `turn_roll.go`).
 	TurnRolls []turnRollOffer
 	// End é o rótulo do gesto que tira o efeito, quando não é "Encerrar": a montaria se desmonta.
@@ -192,11 +194,21 @@ func activeEffects(v View) []activeEffect {
 		out = append(out, activeEffect{
 			Kind: "applied", Name: a.Name, Remove: sheetPost(v, "/efeitos/encerra/"+a.Command),
 			Dialog: "effect-applied-" + strconv.FormatInt(a.ID, 10), Meta: appliedMeta(a),
-			Text: a.Detail, Terms: sumTermsOf(a.Modifiers), TurnRolls: a.TurnRolls,
+			Text: a.Detail, Terms: sumTermsOf(a.Modifiers), Worded: a.Worded, TurnRolls: a.TurnRolls,
 			Partners: a.Partners,
 		})
 	}
 	return out
+}
+
+// does é o que o efeito aplicado faz, os números e o texto numa linha: "Defesa +10 · Imune a encantamento". Vazio nos
+// outros, cuja nota já o diz.
+func (e activeEffect) does() string {
+	parts := make([]string, 0, len(e.Terms)+len(e.Worded))
+	for _, term := range e.Terms {
+		parts = append(parts, term.Label+" "+term.Value)
+	}
+	return strings.Join(append(parts, e.Worded...), " · ")
 }
 
 // appliedMeta é "Efeito · sustentada", e "· rola no início do turno" na magia com dado da vez, ou "· cavalo veterano" na

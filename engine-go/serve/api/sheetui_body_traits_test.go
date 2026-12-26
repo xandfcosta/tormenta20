@@ -1,6 +1,7 @@
 package api
 
 import (
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -27,6 +28,28 @@ func TestTheCombatTabListsSensesAndImmunities(t *testing.T) {
 	} {
 		if !strings.Contains(after, want) {
 			t.Errorf("o bloco não traz %q", want)
+		}
+	}
+}
+
+// A LINHA DA MAGIA EM VIGOR diz o que ela faz, os números e o texto, e a folha dela também: a da Velocidade, que não tem
+// número nenhum, abria vazia.
+func TestTheAppliedSpellSaysWhatItDoes(t *testing.T) {
+	f, id := fighterFixture(t)
+	for _, spell := range []string{"velocidade", "aura-divina", "pele-de-pedra"} {
+		if rec := effect(t, f, id, "aplica/"+spell); rec.Code != http.StatusOK || sceneRefusal(rec.Body) != "" {
+			t.Fatalf("aplicar %s respondeu %d: %s", spell, rec.Code, sceneRefusal(rec.Body))
+		}
+	}
+	screen := f.requests(t, f.player, http.MethodGet, fmt.Sprintf("/personagens/%d?tab=conditionals", id), "").Body.String()
+	for _, want := range []string{
+		">+1 ação (padrão ou movimento) por turno · Não pode lançar magias nem ativar engenhocas<",
+		">Defesa +10 · Resistências +10 · Imune a encantamento (você e aliados devotos)<",
+		">Redução de dano 5<",
+		`<p class="ds-card-text">Não pode lançar magias nem ativar engenhocas</p>`,
+	} {
+		if !strings.Contains(screen, want) {
+			t.Errorf("a aba Efeitos não traz %q", want)
 		}
 	}
 }

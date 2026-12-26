@@ -156,11 +156,21 @@ templ rowFace(title, meta, value string) {
 // ponta (Usar, Ativar, Conjurar). O nome e o gesto são dois alvos separados: o
 // toque no nome lê, o da ponta age. Sem `children`, é só a linha que lê.
 templ ActionRow(title, meta, dialogID string) {
+	@ActionRowSaying(title, meta, "", dialogID) {
+		{ children... }
+	}
+}
+
+// ActionRowSaying é a `ActionRow` que diz, sob a nota, o que a coisa faz ("Defesa +2 · Imune a medo").
+templ ActionRowSaying(title, meta, does, dialogID string) {
 	<div class="ds-row ds-action-row">
 		<button type="button" class="ds-action-row-open" commandfor={ dialogID } command="show-modal" aria-haspopup="dialog">
 			<span class="ds-row-title">{ title }</span>
 			if meta != "" {
 				<span class="ds-row-meta">{ meta }</span>
+			}
+			if does != "" {
+				<span class="ds-row-meta">{ does }</span>
 			}
 		</button>
 		{ children... }
