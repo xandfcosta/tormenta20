@@ -38,10 +38,10 @@ var raceDefinitionsPart03 = []RaceDefinition{
 						Note:      "redução de frio 5",
 					},
 					{
-						Target:    ModifierTarget{Kind: "damageReduction", DamageType: "perfuracao"},
+						Target:    ModifierTarget{Kind: "damageReduction", DamageType: "perfuração"},
 						Amount:    5,
 						BonusType: "untyped",
-						Note:      "redução de perfuracao 5",
+						Note:      "redução de perfuração 5",
 					},
 				},
 			},

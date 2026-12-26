@@ -136,7 +136,7 @@ type WeaponStats struct {
 	// lowest natural roll that threatens
 	CritRange int `json:"critRange"`
 	CritMult  int `json:"critMult"`
-	// Type é o tipo do dano da ARMA — "corte", "perfuracao", "impacto". Ele
+	// Type é o tipo do dano da ARMA — "corte", "perfuração", "impacto". Ele
 	// chegou com a RD por tipo: sem ele, uma redução de corte não
 	// alcança os dados da espada, que são justamente o corte.
 	Type string `json:"type"`

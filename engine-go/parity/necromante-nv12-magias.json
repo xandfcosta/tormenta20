@@ -400,11 +400,11 @@
         {
           "target": {
             "k": "damageReduction",
-            "damageType": "perfuracao"
+            "damageType": "perfuração"
           },
           "amount": 5,
           "bonusType": "untyped",
-          "note": "redução de perfuracao 5"
+          "note": "redução de perfuração 5"
         },
         {
           "target": {
@@ -510,7 +510,7 @@
           }
         ]
       },
-      "damageReduction:perfuracao": {
+      "damageReduction:perfuração": {
         "total": 5,
         "contributions": [
           {
@@ -518,7 +518,7 @@
             "source": "Raça: Osteon",
             "bonusType": "untyped",
             "amount": 5,
-            "note": "redução de perfuracao 5"
+            "note": "redução de perfuração 5"
           }
         ]
       },
@@ -689,7 +689,7 @@
           ]
         },
         {
-          "type": "perfuracao",
+          "type": "perfuração",
           "total": 5,
           "sources": [
             {
@@ -1259,7 +1259,7 @@
           ]
         },
         {
-          "type": "perfuracao",
+          "type": "perfuração",
           "total": 5,
           "sources": [
             {
@@ -1714,7 +1714,7 @@
         "contributions": []
       },
       "damage": "1d4",
-      "damageType": "perfuracao",
+      "damageType": "perfuração",
       "attributeDamage": 1,
       "damageBonus": 1,
       "damageAll": {
@@ -1798,7 +1798,7 @@
         "contributions": []
       },
       "damage": "1d4",
-      "damageType": "perfuracao",
+      "damageType": "perfuração",
       "attributeDamage": 1,
       "damageBonus": 1,
       "damageAll": {

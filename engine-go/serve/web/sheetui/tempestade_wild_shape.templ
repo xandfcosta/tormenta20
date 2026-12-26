@@ -50,7 +50,7 @@ templ wildShapeDialog(v View) {
 						"data-on:click":          "$wild_damage = '" + damage + "'",
 						"data-attr:aria-pressed": "String($wild_damage === '" + damage + "')",
 					}) {
-						{ wildDamageLabels[damage] }
+						{ capitalized(damage) }
 					}
 				}
 			</div>

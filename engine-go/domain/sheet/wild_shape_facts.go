@@ -57,7 +57,7 @@ func (WildShapeReverted) applyTo(s *CharacterState) error {
 // na frente (p106), e a forma é gravada com o que custou. A regra do livro — o quadro, o poder do nível, a
 // segunda forma — fica com quem chama.
 //
-//	err := d.TakeWildShape(&dto, engine.WildShape{Form: "feroz", Tier: "normal", DamageType: "perfuracao"}, 3)
+//	err := d.TakeWildShape(&dto, engine.WildShape{Form: "feroz", Tier: "normal", DamageType: "perfuração"}, 3)
 func (d *Decision) TakeWildShape(dto *CharacterDTO, shape engine.WildShape, pmPaid int) error {
 	if _, _, err := d.SpendMana(dto, pmPaid); err != nil {
 		return err

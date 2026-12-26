@@ -1586,7 +1586,7 @@
         "contributions": []
       },
       "damage": "1d6",
-      "damageType": "perfuracao",
+      "damageType": "perfuração",
       "attributeDamage": 4,
       "damageBonus": 4,
       "damageAll": {
@@ -1675,7 +1675,7 @@
         "contributions": []
       },
       "damage": "1d6",
-      "damageType": "perfuracao",
+      "damageType": "perfuração",
       "attributeDamage": 4,
       "damageBonus": 4,
       "damageAll": {

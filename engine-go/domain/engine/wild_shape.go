@@ -61,7 +61,7 @@ type WildShape struct {
 }
 
 // WildShapeDamageTypes são os três tipos que a arma da forma pode ter.
-var WildShapeDamageTypes = []string{"corte", "impacto", "perfuracao"}
+var WildShapeDamageTypes = []string{"corte", "impacto", "perfuração"}
 
 // WildShapeStats é uma linha do quadro: o que a forma, naquele nível, dá.
 type WildShapeStats struct {

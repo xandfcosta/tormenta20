@@ -27,7 +27,7 @@ func TestTheWildShapeInPlayIsInTheRailAndInTheCount(t *testing.T) {
 		fmt.Sscan(m[1], &countBefore)
 	}
 
-	shape := `{"wild_form":"feroz","wild_tier":"normal","wild_damage":"perfuracao","wild_move":""}`
+	shape := `{"wild_form":"feroz","wild_tier":"normal","wild_damage":"perfuração","wild_move":""}`
 	if refusal := powerCommand(t, f, id, "forma-selvagem", shape); refusal != "" {
 		t.Fatalf("assumir a forma: %q", refusal)
 	}

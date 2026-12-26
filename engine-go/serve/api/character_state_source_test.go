@@ -16,7 +16,7 @@ func TestTheDeciderDecidesOverTheTimelineAndNotOverTheTables(t *testing.T) {
 	f := newSceneFixture(t)
 	inGesture := playerGestureOf(t, f)
 	inGesture("assumir a forma", func(ctx context.Context) error {
-		return sheetDecided(f.s, f.charID, wildShapeTaken(engine.WildShape{Form: "lobo", Tier: "basica", DamageType: "perfuracao"}))(ctx)
+		return sheetDecided(f.s, f.charID, wildShapeTaken(engine.WildShape{Form: "lobo", Tier: "basica", DamageType: "perfuração"}))(ctx)
 	})
 	if _, err := f.s.pools.Writes.Exec(`DELETE FROM character_wild_shape WHERE characterId = ?`, f.charID); err != nil {
 		t.Fatal(err)
@@ -34,7 +34,7 @@ func TestTheDeciderStartsFromTheLastPortrait(t *testing.T) {
 	inGesture := playerGestureOf(t, f)
 	for range 55 {
 		inGesture("assumir a forma", func(ctx context.Context) error {
-			return sheetDecided(f.s, f.charID, wildShapeTaken(engine.WildShape{Form: "lobo", Tier: "basica", DamageType: "perfuracao"}))(ctx)
+			return sheetDecided(f.s, f.charID, wildShapeTaken(engine.WildShape{Form: "lobo", Tier: "basica", DamageType: "perfuração"}))(ctx)
 		})
 	}
 	recorded, err := journal.TimelineOf(t.Context(), f.s.fixtureWrites(), journal.CharacterTimeline(f.charID))

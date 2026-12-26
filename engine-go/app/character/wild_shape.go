@@ -15,7 +15,7 @@ import (
 // TakeWildShape transforma o druida na forma escolhida. Quem já está numa forma troca de forma, pagando de novo:
 // é uma transformação nova.
 //
-//	err := cmds.TakeWildShape(ctx, who, 7, engine.WildShape{Form: "feroz", Tier: "normal", DamageType: "perfuracao"})
+//	err := cmds.TakeWildShape(ctx, who, 7, engine.WildShape{Form: "feroz", Tier: "normal", DamageType: "perfuração"})
 func (cmds Commands) TakeWildShape(ctx context.Context, who app.Caller, characterID int64, shape engine.WildShape) error {
 	return cmds.decideOnTheTurn(ctx, who, characterID, "assumir a forma selvagem",
 		func(d *sheet.Decision, dto *sheet.CharacterDTO) (onTheTable, error) {

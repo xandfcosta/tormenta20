@@ -432,6 +432,10 @@ dado daquele tipo: Ossos Frágeis, Sangue Frio), `damageImmunity` e
 `magicDamageHeals` (Fonte Elemental). A Evasão é flag (`evasao`,
 `evasao-aprimorada`). O `DamageTakenOf` lê os quatro de uma vez.
 
+O tipo de dano é a PALAVRA do livro, com acento, e o motor compara a palavra: "perfuração" na arma, na magia, no perigo e na
+redução. A tela a escreve como ela vem, sem tabela no meio. Guarda: `TestEveryDamageTypeIsSpelledLikeTheBook`. A Forma Selvagem
+gravada com a grafia antiga se corrige na leitura (`engineShape`), porque a linha do tempo não se reescreve.
+
 - **No golpe de uma ficha em outra** o app sabe o tipo e os dados, e o
   `theTargetsBodyTakesIt` aplica: a imunidade come a parcela do tipo, o +1
   por dado soma ao tipo dele, e só então vem a RD. A cura pelo dano mágico não

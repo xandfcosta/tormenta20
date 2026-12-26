@@ -1805,7 +1805,7 @@
         "contributions": []
       },
       "damage": "1d4",
-      "damageType": "perfuracao",
+      "damageType": "perfuração",
       "extraDamage": [
         {
           "dice": "1d6",
@@ -1906,7 +1906,7 @@
         "contributions": []
       },
       "damage": "1d4",
-      "damageType": "perfuracao",
+      "damageType": "perfuração",
       "attributeDamage": -1,
       "damageBonus": -1,
       "damageAll": {
