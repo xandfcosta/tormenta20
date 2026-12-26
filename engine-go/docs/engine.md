@@ -455,6 +455,19 @@ são passo fixo. **O `switch` do `evalModifierScale` tem `attribute` no
 `default`**: um `per` desconhecido lê `attrTotals[""]`, acha zero, e o
 modificador some sem erro. Guarda: `TestNoCatalogScaleIsOneTheEngineCannotRead`.
 
+### O poder da Tormenta CRESCE com os outros
+
+`scale: {per: tormentaPowers, step: 2}` é o "+1 para cada dois outros poderes da Tormenta" (p136-137): o `amount` é o que o
+poder dá sozinho, e o mesmo tanto entra a cada `step` outros. As Asas Insetoides dão 9m e crescem 1,5m, e por isso
+escrevem o `each`. Quem resolve é o `Ruleset.GrownByTormenta`, em dois momentos: na coleta, para o poder que vale sempre,
+e no uso (`Decision.SpendTheUse`), para o que custa PM, cujo efeito guarda o número de quando foi usado.
+
+A conta dos poderes é uma só (`tormentaPowersHeld`): classe, origem e raça. O bônus de perícia da Deformidade conta como
+poder da Tormenta para o crescimento, e nem ele nem o poder que o trocou contam para a perda de Carisma (p24).
+
+"Quatro outros poderes da Tormenta" é pré-requisito, e a ficha o ESCREVE sem barrar, com quantos faltam (`requirementsFor`,
+sobre o `Ruleset.TormentaPowersBesides`): quem decide se o poder vale é o mestre.
+
 Para achar um poder no PDF, case por `bookpdf.Key` **dentro da página que o
 catálogo declara**: o nome vem em VERSALETE (caixa baixa no `pdftotext`), e o
 capítulo tem a TABELA de pré-requisitos antes dos verbetes.
@@ -844,7 +857,7 @@ caiu entre os dois sem ninguém o ler.
 | `Modifier.Amount` em memória | quadrados |
 | `Modifier` no fio (JSON) | metros |
 | `ComputedSheet.Displacement` (`json:"displacementSquares"`) | quadrados — e o nome do campo diz |
-| `ComputedSheet.FlySpeed`, `ClimbSpeed`, `SwimSpeed` (voo, escalada, natação) | metros |
+| `ComputedSheet.FlySquares`, `ClimbSquares`, `SwimSquares` (voo, escalada, natação) | quadrados |
 | `ItemEffects.ByTarget["displacement"]` | quadrados, e o nome do alvo é a única pista |
 | a tela (crachá da mochila, régua da Mesa) | metros |
 

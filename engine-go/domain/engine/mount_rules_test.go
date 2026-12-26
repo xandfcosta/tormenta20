@@ -153,7 +153,7 @@ func TestTheGriffinCubCannotBeRidden(t *testing.T) {
 	}
 	grown := druidWith(7, "grifo")
 	grown.Mount = onlyPartner(t, world, grown).Key()
-	if got := world.ComputeSheet(grown, nil).FlySpeed; got != 18 {
+	if got := world.ComputeSheet(grown, nil).FlySquares; got != 12 {
 		t.Errorf("no grifo veterano, voo %dm; want 18m (p262)", got)
 	}
 }

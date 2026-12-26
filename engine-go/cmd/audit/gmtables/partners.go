@@ -236,11 +236,21 @@ type partnerGiver struct {
 }
 
 // partnerGivers são os poderes que dão parceiro; o que só aprimora o parceiro de outro fica de fora.
+//
+// A concessão que só aponta para o verbete (`PowerUID`) herda a página dele, como a ficha a lê.
 func partnerGivers() []partnerGiver {
 	var out []partnerGiver
+	pageByUID := map[string]int{}
+	for _, p := range transcript.ClassPowers {
+		pageByUID[p.UID] = p.BookPage
+	}
 	for _, p := range transcript.ClassPowers {
 		if p.Partner != nil && p.Partner.Upgrades == "" {
-			out = append(out, partnerGiver{p.ID, p.BookPage, p.Partner})
+			page := p.BookPage
+			if page == 0 {
+				page = pageByUID[p.PowerUID]
+			}
+			out = append(out, partnerGiver{p.ID, page, p.Partner})
 		}
 	}
 	for _, p := range transcript.GeneralPowers {

@@ -67,6 +67,9 @@ func TestThePowerSaysWhatItRequires(t *testing.T) {
 	for id, want := range map[string]string{
 		"acuidade-com-arma":      "Des 1",
 		"class.bucaneiro.aparar": "Esgrimista",
+		"corpo-aberrante":        "outro poder da Tormenta",
+		"asas-insetoides":        "4 outros poderes da Tormenta",
+		"legiao-aberrante":       "Anatomia Insana, 3 outros poderes da Tormenta",
 	} {
 		if got := PowerRequirements(id); got != want {
 			t.Errorf("%s: o pré-requisito saiu %q, e devia ser %q", id, got, want)

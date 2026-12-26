@@ -288,12 +288,6 @@ func modifierBadge(m engine.Modifier) string {
 	if m.Amount == 0 {
 		return label
 	}
-	// O DESLOCAMENTO é contado em QUADRADOS no motor e lido em METROS na mesa
-	// (ALE-390). O crachá é tela, então ele converte de volta — sem isso a
-	// armadura completa diria "−2" onde o livro diz "−3m".
-	if m.Target.K == "displacement" {
-		return label + " " + book.MetresWithSign(float64(m.Amount)*engine.SquareMetres)
-	}
 	// A CHANCE É EM PORCENTO, e é a mesma armadilha do deslocamento com outro
 	// número: "Ignora o extra de crítico +50" promete cinquenta de quê, e a
 	// resposta — por cento — é o que decide se o crachá vale alguma coisa.
@@ -306,7 +300,16 @@ func modifierBadge(m engine.Modifier) string {
 	if m.Target.K == "critExtraIgnoreChance" {
 		return strconv.Itoa(m.Amount) + "% de ignorar o extra de crítico"
 	}
-	return label + " " + book.WithSign(m.Amount)
+	return label + " " + signedAmount(m.Target, m.Amount)
+}
+
+// signedAmount é o número de um alvo como a mesa o fala. O deslocamento é contado em quadrados no motor e lido em
+// metros: sem isso a armadura completa diria "−2" onde o livro diz "−3m".
+func signedAmount(target engine.ModifierTarget, amount int) string {
+	if target.CountsSquares() {
+		return book.MetresWithSign(float64(amount) * engine.SquareMetres)
+	}
+	return book.WithSign(amount)
 }
 
 func repetidosSem(list []string) []string {

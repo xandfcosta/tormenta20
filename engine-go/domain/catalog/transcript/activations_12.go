@@ -164,6 +164,18 @@ var activationsPart12 = []Activation{
 		Action: "livre",
 		PMCost: PMCost{Fixed: 1},
 		Uses:   nil,
+		Grant: &ActivationGrant{
+			Kind:  "active-effect",
+			Scope: "turn",
+			Modifiers: []Modifier{
+				{
+					Target:    ModifierTarget{Kind: "flySpeed"},
+					Amount:    9,
+					BonusType: "untyped",
+					Scale:     &ModifierScale{Per: "tormentaPowers", Step: 1, Each: 1.5},
+				},
+			},
+		},
 	},
 	{
 		ID:     "cuspir-enxame",
@@ -188,6 +200,18 @@ var activationsPart12 = []Activation{
 		Action: "livre",
 		PMCost: PMCost{Fixed: 1},
 		Uses:   nil,
+		Grant: &ActivationGrant{
+			Kind:  "active-effect",
+			Scope: "scene",
+			Modifiers: []Modifier{
+				{
+					Target:    ModifierTarget{Kind: "expertise", Name: "Luta"},
+					Amount:    1,
+					BonusType: "untyped",
+					Scale:     &ModifierScale{Per: "tormentaPowers", Step: 2},
+				},
+			},
+		},
 	},
 	{
 		ID:     "visco-rubro",
@@ -196,6 +220,18 @@ var activationsPart12 = []Activation{
 		Action: "livre",
 		PMCost: PMCost{Fixed: 1},
 		Uses:   nil,
+		Grant: &ActivationGrant{
+			Kind:  "active-effect",
+			Scope: "scene",
+			Modifiers: []Modifier{
+				{
+					Target:    ModifierTarget{Kind: "damage", Scope: "melee"},
+					Amount:    1,
+					BonusType: "untyped",
+					Scale:     &ModifierScale{Per: "tormentaPowers", Step: 2},
+				},
+			},
+		},
 	},
 	{
 		ID:     "ataque-pesado",

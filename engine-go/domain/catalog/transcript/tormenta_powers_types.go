@@ -11,4 +11,6 @@ type TormentaPower struct {
 	RequiresPower       string         `json:"requiresPower,omitempty"`
 	// WordedEffects são os sentidos e as imunidades que o poder dá — ver `WordedEffect`.
 	WordedEffects []WordedEffect `json:"wordedEffects,omitempty"`
+	// Modifiers são os números que o poder dá sempre; os do poder que custa PM moram na concessão da ativação dele.
+	Modifiers []Modifier `json:"modifiers,omitempty"`
 }

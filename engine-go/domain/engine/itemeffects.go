@@ -115,6 +115,19 @@ type VitalScale struct {
 	Min         int `json:"min,omitempty"`
 	RepeatBonus int `json:"repeatBonus,omitempty"`
 	plus        int
+	// Each é o crescimento do `per: tormentaPowers`, em unidade do LIVRO: ver `growWithTormenta`.
+	Each float64 `json:"each,omitempty"`
+}
+
+// CountsSquares diz se o alvo é um deslocamento, andando, voando, escalando ou nadando, que o motor conta em quadrados.
+//
+//	engine.ModifierTarget{K: "flySpeed"}.CountsSquares() // true
+func (t ModifierTarget) CountsSquares() bool {
+	switch t.K {
+	case "displacement", "flySpeed", "climbSpeed", "swimSpeed":
+		return true
+	}
+	return false
 }
 
 // amountInEngineUnits converte o valor do catálogo para a unidade do motor.
@@ -137,7 +150,7 @@ type VitalScale struct {
 // não seja múltiplo de 1,5 — e aí o vizinho certo é melhor que o de baixo. Se
 // isso acontecer, o lugar de consertar é o verbete.
 func amountInEngineUnits(target ModifierTarget, amount float64) int {
-	if target.K == "displacement" {
+	if target.CountsSquares() {
 		return int(math.Round(amount / SquareMetres))
 	}
 	return int(math.Round(amount))
@@ -155,7 +168,7 @@ func amountInEngineUnits(target ModifierTarget, amount float64) int {
 // oráculo mostra −3 e +1,5 como a página imprime, e quem revisa o diff contra o
 // livro compara os mesmos números.
 func amountInBookUnits(target ModifierTarget, amount int) float64 {
-	if target.K == "displacement" {
+	if target.CountsSquares() {
 		return float64(amount) * SquareMetres
 	}
 	return float64(amount)

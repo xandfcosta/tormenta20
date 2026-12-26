@@ -58,7 +58,7 @@ func modifierFromBook(m transcript.Modifier) Modifier {
 	if s := m.Scale; s != nil {
 		out.Scale = &VitalScale{
 			Per: s.Per, Step: s.Step, Round: s.Round, Attribute: s.Attribute, Cap: s.Cap, Min: s.Min,
-			RepeatBonus: s.RepeatBonus,
+			RepeatBonus: s.RepeatBonus, Each: s.Each,
 		}
 	}
 	if f := m.Factor; f != nil {

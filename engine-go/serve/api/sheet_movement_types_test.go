@@ -8,7 +8,7 @@ import (
 	"t20engine/infra/db/sqlcgen"
 )
 
-// OS DESLOCAMENTOS POR TIPO das raças, em METROS como o voo (p23, p30):
+// OS DESLOCAMENTOS POR TIPO das raças, em quadrados de 1,5m como o voo (p23, p30):
 //
 //   - Espelunqueiro (goblin): "deslocamento de escalada igual ao seu deslocamento terrestre";
 //   - Transformação Anfíbia (sereia/tritão): "deslocamento de natação 12m";
@@ -47,8 +47,8 @@ func TestTheGoblinClimbsAsFastAsHeWalks(t *testing.T) {
 
 func TestTheMermaidSwimsTwelveMetres(t *testing.T) {
 	_, mermaid := raceSheet(t, newSceneFixture(t), "sereia-tritao")
-	if mermaid.SwimSpeed != 12 {
-		t.Errorf("a sereia nada %dm; a Transformação Anfíbia (p30) dá 12m", mermaid.SwimSpeed)
+	if mermaid.SwimSquares != 8 {
+		t.Errorf("a sereia nada %d quadrados; a Transformação Anfíbia (p30) dá 12m", mermaid.SwimSquares)
 	}
 }
 
@@ -58,15 +58,15 @@ func TestTheSylphHoversOverDifficultTerrainAndFliesForOnePM(t *testing.T) {
 	if !sylph.IgnoresDifficultTerrain {
 		t.Error("a sílfide paira (p30) e ainda paga o terreno difícil")
 	}
-	if sylph.FlySpeed != 0 {
-		t.Fatalf("a sílfide já voa %dm antes de gastar o PM — o caso não mede o gesto", sylph.FlySpeed)
+	if sylph.FlySquares != 0 {
+		t.Fatalf("a sílfide já voa %dm antes de gastar o PM — o caso não mede o gesto", sylph.FlySquares)
 	}
 	before := poolsOf(t, f.s, id).MpCurrent
 	if refusal := powerCommand(t, f, id, "usa/silfide-asas-de-borboleta", ""); refusal != "" {
 		t.Fatalf("voar foi recusado: %q", refusal)
 	}
-	if got := computedOf(t, f, id).FlySpeed; got != 12 {
-		t.Errorf("a sílfide gastou o PM e voa %dm; as Asas de Borboleta dão 12m", got)
+	if got := computedOf(t, f, id).FlySquares; got != 8 {
+		t.Errorf("a sílfide gastou o PM e voa %d quadrados; as Asas de Borboleta dão 12m", got)
 	}
 	if spent := before - poolsOf(t, f.s, id).MpCurrent; spent != 1 {
 		t.Errorf("voar custou %d PM, e o livro diz 1 PM por rodada", spent)

@@ -106,7 +106,7 @@ func protectionRow(protection book.Armor, isArmor bool) string {
 var damageWrittenKinds = map[string]string{
 	"corte": "corte", "perfuracao": "perfuração", "impacto": "impacto",
 	"corte-perfuracao": "corte ou perfuração",
-	"fogo":             "fogo", "frio": "frio", "acido": "ácido",
+	"fogo":             "fogo", "frio": "frio",
 	"eletricidade": "eletricidade", "luz": "luz", "trevas": "trevas",
 	"lefeu": "lefeu", "mental": "mental", "essencia": "essência",
 }

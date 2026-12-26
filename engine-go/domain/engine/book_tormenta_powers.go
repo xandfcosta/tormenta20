@@ -2,16 +2,19 @@ package engine
 
 import "t20engine/domain/catalog/transcript"
 
-// tormentaPowersFromBook são os poderes da Tormenta do livro como o motor os pergunta: quais ids são da Tormenta,
-// e a arma natural dos que dão uma (p137), que é carta de ataque. Dos outros campos o motor não lê nada.
-func tormentaPowersFromBook() (ids map[string]bool, naturalWeapons map[string]NaturalWeapon) {
-	ids = make(map[string]bool, len(transcript.TormentaPowers))
-	naturalWeapons = map[string]NaturalWeapon{}
+// tormentaPower é o que o motor lê de um poder da Tormenta (p136-137): o nome que assina a parcela, a arma natural, que é
+// carta de ataque, e os números que ele dá sempre.
+type tormentaPower struct {
+	Name          string
+	NaturalWeapon *NaturalWeapon
+	Modifiers     []Modifier
+}
+
+// tormentaPowersFromBook são os poderes da Tormenta do livro, por id.
+func tormentaPowersFromBook() map[string]tormentaPower {
+	powers := make(map[string]tormentaPower, len(transcript.TormentaPowers))
 	for _, p := range transcript.TormentaPowers {
-		ids[p.ID] = true
-		if p.NaturalWeapon != nil {
-			naturalWeapons[p.ID] = *p.NaturalWeapon
-		}
+		powers[p.ID] = tormentaPower{Name: p.Name, NaturalWeapon: CopyOf(p.NaturalWeapon), Modifiers: ModifiersFromBook(p.Modifiers)}
 	}
-	return ids, naturalWeapons
+	return powers
 }

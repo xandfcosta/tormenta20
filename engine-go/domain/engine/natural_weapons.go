@@ -88,9 +88,9 @@ func (r *Ruleset) raceWeaponsOf(ch Character) []ownedNaturalWeapon {
 // tormentaWeaponsOf são as armas naturais dos poderes da Tormenta, inclusive o tomado pela origem.
 func (r *Ruleset) tormentaWeaponsOf(ch Character) []ownedNaturalWeapon {
 	out := []ownedNaturalWeapon{}
-	for _, id := range append(r.chosenGeneralPowers(ch).list, r.OriginPickedPowerIDs(ch)...) {
-		if weapon, found := r.book.tormentaNaturalWeapons[id]; found {
-			out = append(out, ownedNaturalWeapon{sourceID: id, weapon: weapon})
+	for _, held := range r.tormentaPowersHeld(ch) {
+		if weapon := r.book.tormentaPowers[held.id].NaturalWeapon; weapon != nil {
+			out = append(out, ownedNaturalWeapon{sourceID: held.id, weapon: *weapon})
 		}
 	}
 	return out

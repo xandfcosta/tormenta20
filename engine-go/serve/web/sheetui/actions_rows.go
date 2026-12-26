@@ -260,22 +260,21 @@ func aimDetail(sharpAim bool) string {
 // lado só.
 //
 // Os OUTROS deslocamentos (escalada, natação, voo) vão no detalhe, na ordem do livro, e só os que
-// a ficha tem: eles já chegam em metros do motor. O voo era calculado e nenhuma tela o mostrava.
+// a ficha tem.
 func movementRow(computed engine.ComputedSheet) actionRow {
-	land := computed.Displacement.Total * 3 // em meios metros, para o 4,5m não virar 4
-	climb := computed.ClimbSpeed * 2
+	land, climb := computed.Displacement.Total, computed.ClimbSquares
 	if computed.ClimbsAsItWalks {
 		climb = max(climb, land)
 	}
 	detail := "percorrer o seu deslocamento · p233"
 	for _, other := range []struct {
-		name       string
-		halfMetres int
-	}{{"escalada", climb}, {"natação", computed.SwimSpeed * 2}, {"voo", computed.FlySpeed * 2}} {
-		if other.halfMetres > 0 {
+		name    string
+		squares int
+	}{{"escalada", climb}, {"natação", computed.SwimSquares}, {"voo", computed.FlySquares}} {
+		if other.squares > 0 {
 			// O espaço INSEPARÁVEL segura "escalada 9m" numa linha só: na coluna estreita do
 			// celular, o nome ficava no fim de uma linha e o número no começo da outra.
-			detail += " · " + other.name + "\u00a0" + writtenMetres(other.halfMetres)
+			detail += " · " + other.name + "\u00a0" + writtenMetres(other.squares)
 		}
 	}
 	return actionRow{
@@ -286,9 +285,9 @@ func movementRow(computed engine.ComputedSheet) actionRow {
 	}
 }
 
-// writtenMetres escreve meios metros como a mesa fala: 9 vira "4,5m", e 18 vira "9m".
-func writtenMetres(halfMetres int) string {
-	written := strconv.FormatFloat(float64(halfMetres)/2, 'f', -1, 64)
+// writtenMetres escreve quadrados como a mesa fala: 3 vira "4,5m", e 6 vira "9m".
+func writtenMetres(squares int) string {
+	written := strconv.FormatFloat(float64(squares)*engine.SquareMetres, 'f', -1, 64)
 	return strings.Replace(written, ".", ",", 1) + "m"
 }
 

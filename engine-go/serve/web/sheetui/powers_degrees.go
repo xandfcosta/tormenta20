@@ -100,7 +100,7 @@ var riderWhat = map[string]string{
 func riderParts(spec book.Activation, mods []engine.Modifier) []riderPart {
 	parts := make([]riderPart, 0, len(mods))
 	for _, m := range mods {
-		part := riderPart{What: riderWhat[m.Target.K], Value: book.WithSign(m.Amount)}
+		part := riderPart{What: riderWhat[m.Target.K], Value: signedAmount(m.Target, m.Amount)}
 		if part.What == "" {
 			part.What = m.Note
 		}
@@ -122,7 +122,7 @@ func grantWritten(mods []engine.Modifier) string {
 			return "+" + m.Dice
 		}
 		if m.Amount != 0 {
-			return book.WithSign(m.Amount)
+			return signedAmount(m.Target, m.Amount)
 		}
 	}
 	return ""

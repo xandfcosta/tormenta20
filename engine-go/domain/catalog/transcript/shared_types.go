@@ -118,6 +118,9 @@ type ModifierScale struct {
 	// RepeatBonus o que cada escolha REPETIDA soma ("+2", p50).
 	Min         int `json:"min,omitempty"`
 	RepeatBonus int `json:"repeatBonus,omitempty"`
+	// Each é o quanto o `per: tormentaPowers` soma a cada `step` outros poderes da Tormenta, na unidade do livro; ausente,
+	// soma o próprio `amount` ("+1, mais +1 para cada dois outros", p136). As Asas Insetoides dão 9m e crescem 1,5m.
+	Each float64 `json:"each,omitempty"`
 }
 
 // As categorias de efeito em texto que a ficha junta num bloco só, venham de raça, poder, origem ou magia.

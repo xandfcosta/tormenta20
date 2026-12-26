@@ -735,6 +735,21 @@
       ]
     },
     {
+      "sourceId": "olhos-vermelhos",
+      "source": "Olhos Vermelhos",
+      "equipped": "vested",
+      "modifiers": [
+        {
+          "target": {
+            "k": "expertise",
+            "name": "Intimidação"
+          },
+          "amount": 1,
+          "bonusType": "untyped"
+        }
+      ]
+    },
+    {
       "source": "as mãos",
       "equipped": "wielded",
       "modifiers": [
@@ -880,6 +895,17 @@
             "source": "Pele de Ferro",
             "bonusType": "untyped",
             "amount": 4
+          }
+        ]
+      },
+      "expertise:Intimidação": {
+        "total": 1,
+        "contributions": [
+          {
+            "sourceId": "olhos-vermelhos",
+            "source": "Olhos Vermelhos",
+            "bonusType": "untyped",
+            "amount": 1
           }
         ]
       },
@@ -1076,7 +1102,7 @@
       "total": 6,
       "contributions": []
     },
-    "flySpeed": 0,
+    "flySquares": 0,
     "ignoresDifficultTerrain": false,
     "carga": {
       "items": 12.5,
@@ -1381,14 +1407,19 @@
         "name": "Intimidação",
         "attribute": "charisma",
         "base": 5,
-        "itemBonus": 0,
-        "total": 5,
+        "itemBonus": 1,
+        "total": 6,
         "halfLevel": 3,
         "attrValue": 2,
         "training": 0,
         "trained": false,
         "trainedBy": [],
-        "itemContributions": [],
+        "itemContributions": [
+          {
+            "source": "Olhos Vermelhos",
+            "amount": 1
+          }
+        ],
         "armorPenaltyApplied": 0
       },
       {
@@ -1667,7 +1698,7 @@
       "total": 6,
       "contributions": []
     },
-    "flySpeed": 0,
+    "flySquares": 0,
     "ignoresDifficultTerrain": false,
     "carga": {
       "items": 12.5,
@@ -1984,14 +2015,19 @@
         "name": "Intimidação",
         "attribute": "charisma",
         "base": 5,
-        "itemBonus": 0,
-        "total": 5,
+        "itemBonus": 1,
+        "total": 6,
         "halfLevel": 3,
         "attrValue": 2,
         "training": 0,
         "trained": false,
         "trainedBy": [],
-        "itemContributions": [],
+        "itemContributions": [
+          {
+            "source": "Olhos Vermelhos",
+            "amount": 1
+          }
+        ],
         "armorPenaltyApplied": 0
       },
       {

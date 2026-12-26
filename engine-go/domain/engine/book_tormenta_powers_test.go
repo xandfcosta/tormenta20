@@ -8,34 +8,30 @@ import (
 	"t20engine/domain/catalog/transcript"
 )
 
-// O motor pergunta aos poderes da Tormenta só duas coisas — quais ids são deles, e a arma natural dos que dão uma
-// (p137) —, e a leitura em Go responde o que o JSON do recurso responderia.
+// O motor lê dos poderes da Tormenta o nome, a arma natural e os números (p136-137), e a leitura em Go responde o que o JSON
+// do recurso responderia.
 func TestTheTormentaPowersFromTheBookAreWhatTheJSONGave(t *testing.T) {
 	raw, ok := transcript.ResourceJSON("tormenta-powers")
 	if !ok {
 		t.Fatal("o transcript não tem o recurso tormenta-powers")
 	}
-	var byID map[string]struct {
-		NaturalWeapon *NaturalWeapon `json:"naturalWeapon"`
-	}
-	if err := json.Unmarshal(raw, &byID); err != nil {
+	var want map[string]tormentaPower
+	if err := json.Unmarshal(raw, &want); err != nil {
 		t.Fatalf("tormenta-powers devia ser um mapa por id: %v", err)
 	}
-	wantIDs, wantWeapons := map[string]bool{}, map[string]NaturalWeapon{}
-	for id, p := range byID {
-		wantIDs[id] = true
+	weapons, modified := 0, 0
+	for _, p := range want {
 		if p.NaturalWeapon != nil {
-			wantWeapons[id] = *p.NaturalWeapon
+			weapons++
+		}
+		if len(p.Modifiers) > 0 {
+			modified++
 		}
 	}
-	if len(wantWeapons) == 0 {
-		t.Fatal("nenhum poder da Tormenta dá arma natural: a comparação não está medindo a arma")
+	if weapons == 0 || modified == 0 {
+		t.Fatalf("a comparação não mede nada: %d com arma natural e %d com número", weapons, modified)
 	}
-	ids, weapons := tormentaPowersFromBook()
-	if !reflect.DeepEqual(ids, wantIDs) {
-		t.Errorf("os ids da Tormenta lidos em Go (%d) diferem dos do JSON (%d)", len(ids), len(wantIDs))
-	}
-	if !reflect.DeepEqual(weapons, wantWeapons) {
-		t.Errorf("as armas naturais lidas em Go diferem das do JSON:\nGo   %+v\nJSON %+v", weapons, wantWeapons)
+	if got := tormentaPowersFromBook(); !reflect.DeepEqual(got, want) {
+		t.Errorf("os poderes da Tormenta lidos em Go diferem dos do JSON:\nGo   %+v\nJSON %+v", got, want)
 	}
 }

@@ -72,7 +72,22 @@ func PowerRequirements(id string) string {
 			written = append(written, text)
 		}
 	}
-	return strings.Join(written, ", ")
+	return strings.Join(append(written, tormentaRequirements(poderesGeraisPorID[id])...), ", ")
+}
+
+// tormentaRequirements é o pré-requisito que só o poder da Tormenta tem (p136-137), na ordem do livro.
+func tormentaRequirements(power GeneralPower) []string {
+	written := []string{}
+	if power.RequiresPower != "" {
+		written = append(written, powerNameOf(power.RequiresPower))
+	}
+	switch {
+	case power.RequiresOtherPowers == 1:
+		written = append(written, "outro poder da Tormenta")
+	case power.RequiresOtherPowers > 1:
+		written = append(written, fmt.Sprintf("%d outros poderes da Tormenta", power.RequiresOtherPowers))
+	}
+	return written
 }
 
 func (p PowerPrerequisite) written() string {

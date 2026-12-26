@@ -84,7 +84,7 @@ func withContributions(terms []ds.SumTerm, total int, groups ...[]engine.Breakdo
 	shown := 0
 	for _, group := range groups {
 		for _, c := range group {
-			terms = append(terms, ds.SumTerm{Label: c.Source, Note: c.Note, Value: book.WithSign(c.Amount), Penalty: c.Amount < 0, Dropped: c.Dropped})
+			terms = append(terms, ds.SumTerm{Label: c.Source, Note: noteUnlessEchoed(c.Source, c.Note), Value: book.WithSign(c.Amount), Penalty: c.Amount < 0, Dropped: c.Dropped})
 			// A QUE NÃO ENTROU não soma no que a conta já mostrou: somada, o "Outros" a desfaria.
 			if !c.Dropped {
 				shown += c.Amount

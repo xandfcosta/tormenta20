@@ -175,13 +175,13 @@ func (r *Ruleset) wildShapeAsAnItem(ch Character) []ActiveItem {
 	add(ModifierTarget{K: "defense"}, stats.Defense)
 	add(ModifierTarget{K: "damageReduction"}, stats.Reduction)
 	add(ModifierTarget{K: "displacement"}, squaresOf(stats.PlusMetres))
-	add(ModifierTarget{K: "flySpeed"}, stats.FlyMetres)
+	add(ModifierTarget{K: "flySpeed"}, squaresOf(stats.FlyMetres))
 	if metres, chosen := stats.Moves[ch.WildShape.Movement]; chosen {
 		switch ch.WildShape.Movement {
 		case WildMoveLand:
 			add(ModifierTarget{K: "displacement"}, squaresOf(metres)-r.raceDisplacement(ch))
 		case WildMoveFly:
-			add(ModifierTarget{K: "flySpeed"}, metres)
+			add(ModifierTarget{K: "flySpeed"}, squaresOf(metres))
 		}
 	}
 	if row, differs := sizesOnTheSheet[stats.Size]; differs {

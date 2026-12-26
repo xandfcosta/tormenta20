@@ -2,7 +2,6 @@ package engine
 
 import (
 	"encoding/json"
-	"fmt"
 	"strconv"
 	"strings"
 )
@@ -305,47 +304,6 @@ func (r *Ruleset) godPowerActiveItems(ch Character) []ActiveItem {
 		})
 	}
 	return items
-}
-
-// tormentaCarismaItem: the escalating Carisma loss over the count of real
-// poderes da Tormenta picked.
-func (r *Ruleset) tormentaCarismaItem(ch Character) *ActiveItem {
-	uniq := newOrderedSet()
-	for _, id := range parseChoiceSet(ch.ClassPowers).list {
-		uniq.add(id)
-	}
-	for _, id := range r.OriginPickedPowerIDs(ch) {
-		uniq.add(id)
-	}
-	// O poder que uma habilidade de raça deu conta como os outros — menos a
-	// troca da Deformidade, que "também não conta para perda de Carisma" (p24).
-	for _, held := range r.raceHeld(ch) {
-		if !held.charismaExempt {
-			uniq.add(held.id)
-		}
-	}
-	picked := []string{}
-	for _, id := range uniq.list {
-		if r.isTormentaPower(id) {
-			picked = append(picked, id)
-		}
-	}
-	count := len(picked)
-	if count == 0 {
-		return nil
-	}
-	return &ActiveItem{
-		// Sem id de verbete: a fonte é o CONJUNTO de poderes da Tormenta, e não
-		// um deles. O id fica vazio de propósito.
-		Source:   "Poderes da Tormenta",
-		Equipped: &vestedWear,
-		Modifiers: []Modifier{{
-			Target:    ModifierTarget{K: "attribute", Name: "charisma"},
-			Amount:    -carismaLossFromPowers(count),
-			BonusType: "untyped",
-			Note:      fmt.Sprintf("%d poder(es) da Tormenta (p136)", count),
-		}},
-	}
 }
 
 // growDice resolve o DADO QUE CRESCE com o nível na classe: o "1d6 de dano

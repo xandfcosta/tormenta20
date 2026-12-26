@@ -68,8 +68,8 @@ func TestTheHolyAvengerGivesFlightAndDamageReduction(t *testing.T) {
 	if got := statOf(t, f, id, engine.ModifierTarget{K: "damageReduction"}) - reduction; got != 20 {
 		t.Errorf("a RD subiu %d na forma de vingador, e o livro dá 20 (p84)", got)
 	}
-	if got := statOf(t, f, id, engine.ModifierTarget{K: "flySpeed"}) - flight; got != 18 {
-		t.Errorf("o voo subiu %d na forma de vingador, e o livro dá 18m (p84)", got)
+	if got := statOf(t, f, id, engine.ModifierTarget{K: "flySpeed"}) - flight; got != 12 {
+		t.Errorf("o voo subiu %d quadrados na forma de vingador, e o livro dá 18m, que são 12 (p84)", got)
 	}
 }
 

@@ -289,7 +289,7 @@ func classChoiceCards(dto sheet.CharacterDTO, search string) []classChoiceCard {
 			ClassName: class.ClassName, Level: class.Level, GrantedNote: note,
 			Slots:   sheet.PowerSlots(class.Level),
 			Used:    sheet.UsedPowerSlots(dto),
-			Powers:  thatChoosePowers(class.ClassName, chosen, sheet.PowerPicks(dto.PowerChoices), ownedOptionsOf(dto), search),
+			Powers:  thatChoosePowers(dto, class.ClassName, chosen, sheet.PowerPicks(dto.PowerChoices), ownedOptionsOf(dto), search),
 			Counted: countedChoicesOf(dto, class.ClassName),
 		}
 		if options := sheet.LevelPaths(class.ClassName, class.Level); len(options) > 0 {
@@ -382,7 +382,7 @@ func markedPicker(options []sheet.ChoiceOption, chosen string) *pickerChoice {
 // "Você sempre pode substituir um poder de classe por um poder geral" (p33), e
 // por isso as duas listas viram uma só — a vaga é a mesma.
 func thatChoosePowers(
-	class string, chosen []string, picks map[string][]string, owned map[string]bool, query string,
+	dto sheet.CharacterDTO, class string, chosen []string, picks map[string][]string, owned map[string]bool, query string,
 ) []powerChoice {
 	term := search.Fold(strings.TrimSpace(query))
 	outside := []powerChoice{}
@@ -391,7 +391,7 @@ func thatChoosePowers(
 			continue
 		}
 		outside = append(outside, powerChoice{
-			ID: p.ID, Name: p.Name, Detail: p.Description, Requires: book.PowerRequirements(p.ID), Source: "Classe",
+			ID: p.ID, Name: p.Name, Detail: p.Description, Requires: requirementsFor(dto, p.ID), Source: "Classe",
 			Chosen: contemTraco(chosen, p.ID), Options: optionsOf(p, picks, owned),
 		})
 	}
@@ -400,7 +400,7 @@ func thatChoosePowers(
 			continue
 		}
 		choice := powerChoice{
-			ID: p.ID, Name: p.Name, Detail: p.Description, Requires: book.PowerRequirements(p.ID), Source: powerGeneralSource(p),
+			ID: p.ID, Name: p.Name, Detail: p.Description, Requires: requirementsFor(dto, p.ID), Source: powerGeneralSource(p),
 			Chosen: contemTraco(chosen, p.ID) || len(picks[p.ID]) > 0,
 		}
 		// O poder geral que pede escolha (Foco em Perícia, Foco em Arma) se

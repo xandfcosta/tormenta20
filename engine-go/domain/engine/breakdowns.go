@@ -82,12 +82,12 @@ type ComputedSheet struct {
 	// campo no fio diz a unidade de propósito: trocá-la em silêncio faria todo
 	// leitor antigo ler 6 onde lia 9, sem erro em lugar nenhum.
 	Displacement ValueBreakdown `json:"displacementSquares"`
-	FlySpeed     int            `json:"flySpeed"`
-	// ClimbSpeed e SwimSpeed são os outros deslocamentos por tipo, em METROS como o voo — a
+	FlySquares   int            `json:"flySquares"`
+	// ClimbSquares e SwimSquares são os outros deslocamentos por tipo, em quadrados como o voo — a
 	// escalada do goblin (p23), a natação da sereia (p30). Zero é "não tem", e o fio os omite: um
 	// campo novo em toda ficha mudaria todo oráculo de paridade sem mudar regra nenhuma.
-	ClimbSpeed int `json:"climbSpeed,omitempty"`
-	SwimSpeed  int `json:"swimSpeed,omitempty"`
+	ClimbSquares int `json:"climbSquares,omitempty"`
+	SwimSquares  int `json:"swimSquares,omitempty"`
 	// AlchemicalDamage é o que se soma ao dano do preparado alquímico (o Alquimista de Batalha, p68),
 	// com as parcelas para a frase dizer de onde vem; nil quando nada soma, e o fio o omite.
 	AlchemicalDamage *TotalContribs `json:"alchemicalDamage,omitempty"`
@@ -99,8 +99,7 @@ type ComputedSheet struct {
 	// dele e quem autorizou (o Granadeiro, p69); só os que mudam, nil quando nenhum muda.
 	AlchemicalSaveAttributes map[string]LicensedAttribute `json:"alchemicalSaveAttributes,omitempty"`
 	// ClimbsAsItWalks é o Espelunqueiro (p23): a escalada É o deslocamento terrestre, depois das
-	// contas dele. Booleano e não número em `ClimbSpeed` porque o terrestre pode ser 4,5m (o goblin
-	// Lento), e o metro inteiro o arredondaria para 4.
+	// contas dele. Booleano e não número em `ClimbSquares` porque o terrestre muda com a ficha, e a escalada o segue.
 	ClimbsAsItWalks bool `json:"climbsAsItWalks,omitempty"`
 	// IgnoresDifficultTerrain é a p129 vista pelo TABULEIRO: "terreno difícil
 	// não reduz seu deslocamento" (Acrobático). Ela sai na ficha, e não numa
