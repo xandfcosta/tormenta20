@@ -2902,6 +2902,32 @@
             },
             "items": [{ "catalogId": "machado-batalha", "equipped": "wielded" }]
           }
+        },
+        {
+          "create": {
+            "name": "Humano Versátil Nv5",
+            "races": ["humano"],
+            "origin": "soldado",
+            "originChoices": ["origin-soldado-pericia-luta", "origin-soldado-poder-poder-de-combate-escolha"],
+            "powerChoices": { "origin-soldado-poder-poder-de-combate-escolha": ["estilo-de-duas-armas"] },
+            "classes": [{ "className": "Guerreiro", "level": 5 }],
+            "strength": 1,
+            "dexterity": 4,
+            "constitution": 2,
+            "intelligence": 0,
+            "wisdom": 1,
+            "charisma": 0,
+            "size": "Médio",
+            "displacement": 9,
+            "raceAttributeChoices": {
+              "floatingPicks": ["strength", "dexterity", "constitution"],
+              "abilityPicks": { "humano-versatil": ["Percepção", "acuidade-com-arma"] }
+            },
+            "items": [
+              { "catalogId": "espada-curta", "equipped": "wielded" },
+              { "catalogId": "adaga", "equipped": "wielded2" }
+            ]
+          }
         }
       ]
     },
