@@ -433,7 +433,8 @@ dado daquele tipo: Ossos Frágeis, Sangue Frio), `damageImmunity` e
 `evasao-aprimorada`). O `DamageTakenOf` lê os quatro de uma vez.
 
 O tipo de dano é a PALAVRA do livro, com acento, e o motor compara a palavra: "perfuração" na arma, na magia, no perigo e na
-redução. A tela a escreve como ela vem, sem tabela no meio. Guarda: `TestEveryDamageTypeIsSpelledLikeTheBook`. A Forma Selvagem
+redução. A tela a escreve como ela vem, sem tabela no meio. O golpe
+que fere de dois jeitos ("corte ou perfuração", a alabarda) só é reduzido por quem reduz os dois, pelo menor valor. Guarda: `TestEveryDamageTypeIsSpelledLikeTheBook`. A Forma Selvagem
 gravada com a grafia antiga se corrige na leitura (`engineShape`), porque a linha do tempo não se reescreve.
 
 - **No golpe de uma ficha em outra** o app sabe o tipo e os dados, e o

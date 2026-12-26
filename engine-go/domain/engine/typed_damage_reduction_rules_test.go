@@ -70,3 +70,34 @@ func TestTypedDamageReductionOnlyEatsItsOwnType(t *testing.T) {
 			"alvo perde 1", ambas.Damage)
 	}
 }
+
+// O GOLPE QUE FERE DE DOIS JEITOS (a alabarda, "corte/perfuração", p145) só é reduzido por quem reduz os DOIS, e pelo menor
+// valor: a lâmina que o corpo não segura no corte ainda perfura. O livro não diz, e é decisão desta casa. A bancada é 1d10+3
+// com 8 no dado, mais 1d6 de corte com 4: 11 dos dois jeitos e 4 só de corte.
+func TestADoubleTypedStrikeIsReducedOnlyByWhoCoversBoth(t *testing.T) {
+	halberd := aWeapon("1d10", 3, 20, 3, 5)
+	halberd.DamageType = "corte ou perfuração"
+	halberd.ExtraDamage = []ExtraDamage{{Dice: "1d6", Type: "corte"}}
+	for name, c := range map[string]struct {
+		reduction    map[string]int
+		wantAbsorbed int
+	}{
+		"só corte: alcança os 4 do dado de corte":               {map[string]int{"corte": 5}, 4},
+		"só perfuração: não alcança nada":                       {map[string]int{"perfuração": 5}, 0},
+		"os dois: 4 no dado de corte, e o 1 que sobra no golpe": {map[string]int{"corte": 5, "perfuração": 5}, 5},
+		"os dois, com valores diferentes: vale o menor":         {map[string]int{"corte": 12, "perfuração": 3}, 7},
+	} {
+		before := len(c.reduction)
+		cut := c.reduction["corte"]
+		out, err := suggestedAttack(halberd, AttackTarget{Defense: 10, DamageReductionByType: c.reduction}, 15, fixedDice(t, 8, 4))
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if out.RawDamage != 15 || out.Absorbed != c.wantAbsorbed {
+			t.Errorf("%s: de %d (e deviam ser 15), a redução comeu %d, e devia comer %d", name, out.RawDamage, out.Absorbed, c.wantAbsorbed)
+		}
+		if len(c.reduction) != before || c.reduction["corte"] != cut {
+			t.Errorf("%s: a conta gastou a redução do próprio alvo: %v", name, c.reduction)
+		}
+	}
+}
