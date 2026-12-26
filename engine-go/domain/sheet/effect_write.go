@@ -113,8 +113,8 @@ func (s *CharacterState) effectIDsWhere(keep func(ActiveEffect) bool) []int64 {
 	return ids
 }
 
-// endingFacts são os fatos de tirar os efeitos `ids`: o fim deles e, antes, a descida da montaria e a volta dos parceiros
-// passados que um deles mantinha.
+// endingFacts são os fatos de tirar os efeitos `ids`: o fim deles e, antes, a descida da montaria, a volta dos parceiros
+// passados e o interruptor que só eles tinham.
 func endingFacts(state *CharacterState, ids []int64, gone characterFact) []characterFact {
 	var facts []characterFact
 	riding := state.Riding
@@ -124,5 +124,39 @@ func endingFacts(state *CharacterState, ids []int64, gone characterFact) []chara
 	if loans := state.loansWhere(func(l engine.PartnerLoan) bool { return slices.Contains(ids, l.EffectID) }); len(loans) > 0 {
 		facts = append(facts, PartnersReturned{LoanIDs: loans})
 	}
+	for _, key := range switchesOnlyOf(state, ids) {
+		facts = append(facts, ConditionalTurnedOff{Conditional: key})
+	}
 	return append(facts, gone)
+}
+
+// switchesOnlyOf são os interruptores ligados que só os efeitos `ids` oferecem: sem eles o interruptor some da tela, e
+// ligado ele faria a mesma magia aplicada de novo já nascer somando. O que outro efeito em vigor ainda usa não entra.
+func switchesOnlyOf(state *CharacterState, ids []int64) []string {
+	var ending, staying []string
+	for _, effect := range state.Effects {
+		if slices.Contains(ids, effect.ID) {
+			ending = append(ending, effect.switches()...)
+		} else {
+			staying = append(staying, effect.switches()...)
+		}
+	}
+	var only []string
+	for _, key := range state.Conditionals {
+		if slices.Contains(ending, key) && !slices.Contains(staying, key) {
+			only = append(only, key)
+		}
+	}
+	return only
+}
+
+// switches são as chaves dos interruptores que os modificadores do efeito esperam.
+func (e ActiveEffect) switches() []string {
+	var keys []string
+	for _, m := range StoredModifiersOf(e.Modifiers) {
+		if m.Condition != nil && m.Condition.C == "flagOn" {
+			keys = append(keys, engine.FlagGroupID(m.Condition.Flag))
+		}
+	}
+	return keys
 }
