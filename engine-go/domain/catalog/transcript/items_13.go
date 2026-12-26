@@ -230,9 +230,9 @@ var itemsPart13 = []Item{
 		Equip:    "either",
 		Modifiers: []Modifier{
 			{
-				Target:    ModifierTarget{Kind: "damage", DamageType: "acido"},
+				Target:    ModifierTarget{Kind: "damage", DamageType: "ácido"},
 				BonusType: "untyped",
-				Note:      "+1d6 de dano de acido",
+				Note:      "+1d6 de dano de ácido",
 				Dice:      "1d6",
 			},
 		},

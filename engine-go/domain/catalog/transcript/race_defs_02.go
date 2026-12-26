@@ -70,10 +70,10 @@ var raceDefinitionsPart02 = []RaceDefinition{
 						Description: "Redução 10 a ácido.",
 						Modifiers: []Modifier{
 							{
-								Target:    ModifierTarget{Kind: "damageReduction", DamageType: "acido"},
+								Target:    ModifierTarget{Kind: "damageReduction", DamageType: "ácido"},
 								Amount:    10,
 								BonusType: "untyped",
-								Note:      "redução de acido 10",
+								Note:      "redução de ácido 10",
 							},
 						},
 					},
