@@ -39,7 +39,7 @@ func thatFitOverlays(category string, item book.Item, applied []string) []overla
 }
 
 // overlayTibar é o preço do material neste item (Tabela 3-9, p167), e zero para a melhoria, que não tem preço sozinha: o
-// dela é do conjunto (`writtenAddedPrice`). O material que está no item sem ser vendido para ele também dá zero.
+// dela é do conjunto (`tallyOf`). O material que está no item sem ser vendido para ele também dá zero.
 func overlayTibar(overlay, item book.Item) int {
 	if overlay.PriceByItem == nil {
 		return 0

@@ -3,6 +3,8 @@ package api
 import (
 	"context"
 	"database/sql"
+	"fmt"
+	"net/http"
 	"strings"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
@@ -126,5 +128,30 @@ func TestTheAppliedEnchantSaysOnlyWhatItDoesOnThisItem(t *testing.T) {
 		if page := bagPage(t, f, f.player, id); !strings.Contains(page, c.want) {
 			t.Errorf("a folha de %s não escreve %q", c.name, c.want)
 		}
+	}
+}
+
+// A conta do diálogo sem gravar: a de quatro vagas trava, e a melhoria continua fora do item. A ficha de outro não responde.
+func TestTheImprovementTallyAnswersWithoutSaving(t *testing.T) {
+	f, id := fighterFixture(t)
+	sword := itemSemeia(t, f, id, "espada-longa", "Espada longa", "")
+	target := fmt.Sprintf("/personagens/%d/itens/%d/melhorias/conta?tab=bag", id, sword)
+	for _, c := range []struct{ body, slots, price, full string }{
+		{`{"item_improvements":["melhoria-certeira"],"item_material":""}`, `"1 de 4 melhorias`, `T$ 300"`, `"improvement_full":false`},
+		{`{"item_improvements":["melhoria-certeira","melhoria-cruel","melhoria-atroz"],"item_material":"material-adamante"}`,
+			`"4 de 4 melhorias`, `T$ 21000"`, `"improvement_full":true`},
+	} {
+		answer := f.requests(t, f.player, http.MethodPost, target, c.body).Body.String()
+		for _, want := range []string{c.slots, c.price, c.full} {
+			if !strings.Contains(answer, want) {
+				t.Errorf("com %s, a conta não diz %s: %s", c.body, want, answer)
+			}
+		}
+	}
+	if saved := itemImprovements(t, f, sword); saved != "[]" {
+		t.Errorf("a conta gravou %s no item", saved)
+	}
+	if refused := f.requests(t, seedUser(t, f.s, "estranho@t.com"), http.MethodPost, target, `{}`); refused.Code != http.StatusForbidden {
+		t.Errorf("quem não alcança a ficha recebeu %d", refused.Code)
 	}
 }

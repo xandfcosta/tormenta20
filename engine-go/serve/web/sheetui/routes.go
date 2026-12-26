@@ -113,6 +113,7 @@ func Routes(r chi.Router, s Scene) {
 	r.Post("/personagens/{id}/itens/{item}/usa", s.sheetUseCase(useItem))
 	r.Post("/personagens/{id}/itens/{item}/carrega/{arma}", s.sheetUseCase(loadDose))
 	r.Post("/personagens/{id}/itens/{item}/melhorias", s.sheetUseCase(applyOverlays))
+	r.Post("/personagens/{id}/itens/{item}/melhorias/conta", s.sheetImprovementTally)
 	r.Post("/personagens/{id}/itens/{item}/encantos", s.sheetUseCase(enchantsTheItem))
 	r.Post("/personagens/{id}/itens/{item}/categoria-maior", s.sheetUseCase(toggleOversizedWeapon))
 	r.Post("/personagens/{id}/itens/{item}/escola/{escola}", s.sheetUseCase(choosesTheItemSchool))
@@ -202,7 +203,7 @@ func (s Scene) sheetHandle(w http.ResponseWriter, r *http.Request) {
 			" condition_search: '', buff_search: '', buff_circle: ''," +
 			" item_search: '', item_category: '', tibar_mode: 'receber', tibar_value: 0," +
 			" catalog_search: '', catalog_category: '', improvement_spell_search: '', item_qty: 1, item_name: '', item_slots: 1," +
-			" item_roll_hp: 0, item_roll_mp: 0, item_improvements: [], item_material: '', item_enchants: [], item_enchant_against: ''," +
+			" item_roll_hp: 0, item_roll_mp: 0, item_improvements: [], item_material: '', improvement_slots: '', improvement_price: '', improvement_full: false, item_enchants: [], item_enchant_against: ''," +
 			" power_search: '', choice_search: '', stance_degrees: 0, power: '', show_passives: false, wild_form: '', wild_tier: '', wild_damage: '', wild_move: '', wild_second: '', wild_weapon_from: '', wild_size_from: ''," +
 			" power_source: 'raca', choice_step: '', power_pick_filter: '', race_attributes: [], expertise_d20: '', expertise_trained_only: false, vital_amount: '', vital_temp_amount: '', " + ExpertiseSpendsDeclaration() + "}",
 	}, SceneBody(view))

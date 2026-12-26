@@ -303,8 +303,8 @@ test('na folha do item, o Remover fica na ponta esquerda do pé e o Editar na di
 /**
  * AS QUATRO VAGAS DE MELHORIA (p164), com o material ocupando uma (p165). A
  * recusa é do servidor, e quem a prende é o teste de handler. O navegador é a
- * única testemunha da TRAVA NA TELA: ela é uma expressão do Datastar sobre os
- * sinais do diálogo, e um erro nela não deixa rastro.
+ * única testemunha da CONTA VIVA e da TRAVA: o servidor as responde em sinal a
+ * cada escolha, e um pedido que não sai não deixa rastro.
  *
  * Nada é gravado: o diálogo fecha sem o Aplicar, e a semente fica como estava.
  */
