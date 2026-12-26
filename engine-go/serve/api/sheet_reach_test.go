@@ -58,7 +58,7 @@ func TestEverySheetCommandRefusesWhoDoesNotReachTheSheet(t *testing.T) {
 		"EnterClass":                  func() error { return commands.EnterClass(ctx, them, sheetID, "Bárbaro") },
 		"ToggleBookCondition":         func() error { return commands.ToggleBookCondition(ctx, them, sheetID, "abalado") },
 		"ApplySpellBuff": func() error {
-			_, err := commands.ApplySpellBuff(ctx, them, sheetID, "velocidade", "")
+			_, err := commands.ApplySpellBuff(ctx, them, sheetID, "velocidade", "", "")
 			return err
 		},
 		"EndAppliedEffect":      func() error { return commands.EndAppliedEffect(ctx, them, sheetID, 1) },

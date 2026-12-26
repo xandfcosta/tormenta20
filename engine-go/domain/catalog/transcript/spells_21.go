@@ -3,6 +3,27 @@ package transcript
 // Parte 21 de 21 de `Spells` (spells.go).
 var spellsPart21 = []Spell{
 	{
+		ID:         "tentaculos-de-trevas",
+		Name:       "Tentáculos de Trevas",
+		Circle:     3,
+		School:     "necromancia",
+		Execution:  "padrao",
+		Range:      "medio",
+		Targeting:  "Área: esfera com 6m de raio",
+		Duration:   "cena",
+		SaveType:   "none",
+		Resistance: nil,
+		Components: []string{"verbal", "gestual"},
+		Classes:    []string{"Arcanista", "Bardo"},
+		BaseEffect: "Círculo sombrio (esfera 6m) — tentáculos de treva viscosa. Ao lançar e início do turno do conjurador: manobra agarrar (Misticismo) contra cada criatura na área. Sucesso = agarrada; se já agarrada = esmagada 4d6 trevas. Terreno difícil. Tentáculos imunes a dano.",
+		Augments: []SpellAugment{
+			{PMCost: 2, Kind: "aumenta", Description: "Aumenta o raio da área em +3m."},
+			{PMCost: 2, Kind: "aumenta", Description: "Aumenta o dano dos tentáculos em +2d6."},
+		},
+		BookPage: 209,
+		UID:      "spl_j3g7xempn2",
+	},
+	{
 		ID:             "terremoto",
 		Name:           "Terremoto",
 		Circle:         4,

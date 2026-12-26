@@ -61,7 +61,7 @@ func TestTheAugmentedDurationReachesTheAppliedSpell(t *testing.T) {
 	if err := castSpell(t, s, owner, arcanist, "velocidade", `{"augments":[{"augmentIndex":0,"stacks":1}]}`); err != nil {
 		t.Fatalf("conjurar a Velocidade de cena: %v", err)
 	}
-	haste, err := commands.ApplySpellBuff(ctx, caller, arcanist, "velocidade", "cena")
+	haste, err := commands.ApplySpellBuff(ctx, caller, arcanist, "velocidade", "cena", "")
 	if err != nil {
 		t.Fatalf("aplicar a Velocidade de cena: %v", err)
 	}
@@ -73,7 +73,7 @@ func TestTheAugmentedDurationReachesTheAppliedSpell(t *testing.T) {
 		t.Errorf("a Velocidade de cena cobra manutenção: %v", upkeep)
 	}
 
-	camouflage, err := commands.ApplySpellBuff(ctx, caller, arcanist, "camuflagem-ilusoria", "")
+	camouflage, err := commands.ApplySpellBuff(ctx, caller, arcanist, "camuflagem-ilusoria", "", "")
 	if err != nil {
 		t.Fatalf("aplicar a Camuflagem Ilusória: %v", err)
 	}
@@ -87,7 +87,7 @@ func TestTheAugmentedDurationReachesTheAppliedSpell(t *testing.T) {
 	}
 
 	t.Run("a duração que a magia não tem é recusada", func(t *testing.T) {
-		_, err := commands.ApplySpellBuff(ctx, caller, arcanist, "velocidade", "dia")
+		_, err := commands.ApplySpellBuff(ctx, caller, arcanist, "velocidade", "dia", "")
 		if err == nil || !strings.Contains(err.Error(), "Velocidade") {
 			t.Errorf("aplicar a Velocidade de um dia devolveu %v; want a recusa nomeando a magia", err)
 		}

@@ -34,9 +34,11 @@ func (cmds Commands) ToggleBookCondition(ctx context.Context, who app.Caller, ch
 // o limite de uma sustentada são de quem conjurou —, e por isso aqui não há recusa da segunda sustentada. Devolve
 // o id da linha do efeito, a nova ou a que o Aplicar reescreveu (ADR 0016).
 //
-//	effectID, err := commands.ApplySpellBuff(ctx, who, 7, "velocidade", "cena")
+// `choice` é a versão da magia que pede uma, como a proteção da Invulnerabilidade, e vazia nas outras.
+//
+//	effectID, err := commands.ApplySpellBuff(ctx, who, 7, "velocidade", "cena", "")
 func (cmds Commands) ApplySpellBuff(
-	ctx context.Context, who app.Caller, characterID int64, spellID, duration string,
+	ctx context.Context, who app.Caller, characterID int64, spellID, duration, choice string,
 ) (int64, error) {
 	spell, known := book.SpellByID(spellID)
 	if !known || spell.Buff == nil {
@@ -58,10 +60,14 @@ func (cmds Commands) ApplySpellBuff(
 		}
 		scope = asked.Stored()
 	}
+	modifiers, err := sheet.BuffModifiers(spellID, choice)
+	if err != nil {
+		return 0, err
+	}
 	return cmds.createOnSheet(ctx, who, characterID, "aplicar "+spell.Name,
 		func(decision *sheet.Decision, _ *sheet.CharacterDTO) (int64, error) {
 			return decision.ApplySpellEffect(spellID, sheet.SpellEffectWrite{
-				Scope: scope, Modifiers: engine.ModifiersFromBook(spell.Buff.Modifiers),
+				Scope: scope, Modifiers: modifiers,
 			})
 		})
 }

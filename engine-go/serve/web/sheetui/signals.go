@@ -95,6 +95,8 @@ type Signals struct {
 	ConditionSearch string `json:"condition_search"`
 	BuffSearch      string `json:"buff_search"`
 	BuffCircle      string `json:"buff_circle"`
+	// A versão marcada na magia que pede uma ("mental"); vazia é a primeira dela.
+	BuffChoice string `json:"buff_choice"`
 	// Os filtros da Mochila: a busca da grade e o chip de categoria.
 	ItemSearch   string `json:"item_search"`
 	ItemCategory string `json:"item_category"`

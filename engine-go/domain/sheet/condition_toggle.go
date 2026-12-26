@@ -57,7 +57,7 @@ func (d *Decision) ReplaceConditions(dto *CharacterDTO, conditions []string) err
 
 // ConditionTargetOf é o personagem para a pergunta de quem pode receber a condição: as imunidades do tipo da raça
 // dele (p228) — o osteon é morto-vivo e o golem é construto (p27, p29); a mente ele tem, é personagem, e por isso o
-// medo e o mental entram — e os efeitos da ficha, onde mora o poder que barra uma condição (a Esquiva Sobrenatural).
+// medo e o mental entram —, as imunidades de poder, origem e magia, e os efeitos da ficha, onde mora o poder que barra uma condição (a Esquiva Sobrenatural).
 //
 // A FICHA SEM REGRAS não tem efeito a ler, e então nenhum poder a barra: é o "nada a ler" do
 // `ErrSheetWithoutRules`, e não uma falha do gesto.
@@ -70,6 +70,7 @@ func ConditionTargetOf(dto CharacterDTO) (engine.ConditionTarget, error) {
 		nature := book.CharacterNature(dto.Races[0].Race, int(dto.Intelligence))
 		who.Immunities = engine.ImmunitiesOfCreature(nature.Kind, nature.Intelligence)
 	}
+	who.Granted = grantedImmunities(dto)
 	effects, _, err := CharacterEffects(dto)
 	if errors.Is(err, ErrSheetWithoutRules) {
 		return who, nil

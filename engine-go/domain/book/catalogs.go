@@ -147,6 +147,8 @@ type SpellBuff struct {
 	Modifiers    []transcript.Modifier `json:"modifiers"`
 	// WordedEffects são o que a magia dá e a ficha não soma: a ação a mais da Velocidade, a imunidade a medo do Heroísmo.
 	WordedEffects []WordedEffect `json:"wordedEffects,omitempty"`
+	// Choices são as versões entre as quais se escolhe ao aplicar; com elas, o WordedEffects é o da linha sem escolha.
+	Choices []BuffChoice `json:"choices,omitempty"`
 }
 
 // AugmentKindName: o livro separa o que AUMENTA um efeito do que o

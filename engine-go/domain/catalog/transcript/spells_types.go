@@ -255,4 +255,15 @@ type SpellBuff struct {
 	Modifiers     []Modifier     `json:"modifiers"`
 	WordedEffects []WordedEffect `json:"wordedEffects,omitempty"`
 	DefaultScope  string         `json:"defaultScope,omitempty"`
+	Choices       []BuffChoice   `json:"choices,omitempty"`
+}
+
+// BuffChoice é uma das versões entre as quais quem conjura escolhe, e só a escolhida vale: "efeitos nocivos mentais ou
+// físicos, à sua escolha" (Invulnerabilidade, p195).
+type BuffChoice struct {
+	ID string `json:"id"`
+	// Label é a opção na tela ("Mental"), e Name a versão por extenso ("Proteção mental").
+	Label         string         `json:"label"`
+	Name          string         `json:"name"`
+	WordedEffects []WordedEffect `json:"wordedEffects,omitempty"`
 }

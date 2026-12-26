@@ -1,12 +1,15 @@
 package sheetui
 
 import (
-	"fmt"
+	"cmp"
 	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
 
+	"github.com/a-h/templ"
+
+	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/search"
 	"t20engine/domain/sheet"
@@ -85,6 +88,7 @@ type effectPickFilters struct {
 	ConditionSearch string
 	BuffSearch      string
 	BuffCircle      string
+	BuffChoice      string
 }
 
 // pickerOptionsShown são as opções que passam pela busca do nome e, quando há
@@ -117,10 +121,31 @@ func pickerRowName(title string, o pickerOption) string {
 // pickerRowCommand é o `@post` do Aplicar de uma linha do escolhedor. A duração vai depois da aba, porque o
 // `commandRoute` já abre a query.
 func pickerRowCommand(v View, route string, o pickerOption) string {
-	if o.Duration == "" {
-		return sheetPost(v, route+o.Command)
+	target := commandRoute(v, route+o.Command)
+	if o.Duration != "" {
+		target += "&duracao=" + url.QueryEscape(o.Duration)
 	}
-	return fmt.Sprintf("@post('%s&duracao=%s')", commandRoute(v, route+o.Command), url.QueryEscape(o.Duration))
+	if len(o.Choices) == 0 {
+		return "@post('" + target + "')"
+	}
+	return "@post('" + target + "&escolha=' + " + buffChoiceMarked(o) + ")"
+}
+
+// buffChoiceMarked é a versão marcada na linha da magia, lida no navegador: a do último toque, e a primeira antes dele.
+// O Aplicar a lê na hora do toque e não do que o servidor desenhou, que chegaria tarde para quem marca e aplica em seguida.
+func buffChoiceMarked(o pickerOption) string { return "($buff_choice || '" + o.Choices[0].ID + "')" }
+
+// buffChoiceAttrs são os da opção de uma versão da magia.
+func buffChoiceAttrs(o pickerOption, choice book.BuffChoice) templ.Attributes {
+	return templ.Attributes{
+		"data-attr:aria-pressed": "String(" + buffChoiceMarked(o) + " === '" + choice.ID + "')",
+		"data-on:click":          "$buff_choice = '" + choice.ID + "'",
+	}
+}
+
+// buffChoicePressed é a versão que a linha desenha marcada.
+func buffChoicePressed(v View, o pickerOption, choice book.BuffChoice) bool {
+	return choice.ID == cmp.Or(v.EffectPicks.BuffChoice, o.Choices[0].ID)
 }
 
 // buffCircleOptions são as opções do filtro do escolhedor de magia: "Todos" e

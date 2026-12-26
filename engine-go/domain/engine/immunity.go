@@ -1,6 +1,10 @@
 package engine
 
-import "slices"
+import (
+	"slices"
+
+	"t20engine/domain/catalog/transcript"
+)
 
 // A IMUNIDADE A TIPO DE EFEITO (p228-229).
 //
@@ -84,6 +88,24 @@ func ImmuneToCondition(immunities, conditionTags []string) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// GrantedImmunity é a imunidade que um poder, a origem ou uma magia em vigor dá, e quem a dá, para a recusa o dizer.
+type GrantedImmunity struct {
+	By string
+	// Conditions são as condições barradas pelo nome, e EffectTypes os tipos que barram toda condição deles.
+	Conditions  []string
+	EffectTypes []string
+	// Spares são as condições que ela deixa passar: a fobia da raça que a Coragem Total não elimina (p133).
+	Spares []string
+}
+
+func (g GrantedImmunity) bars(condition transcript.Condition) bool {
+	if slices.Contains(g.Spares, condition.ID) {
+		return false
+	}
+	_, byType := ImmuneToCondition(g.EffectTypes, condition.Tags)
+	return byType || slices.Contains(g.Conditions, condition.ID)
 }
 
 // A CONDIÇÃO QUE UM PODER BARRA (ALE-650). A imunidade acima é do TIPO de efeito; esta é de UMA condição, e
