@@ -25,7 +25,7 @@ func thatFitOverlays(category string, item book.Item, applied []string) []overla
 		if !fits && !contemTraco(applied, entry.ID) {
 			continue
 		}
-		effect := overlaySummary(entry)
+		effect := overlaySummary(entry, item)
 		if entry.ID == engine.ImprovedItemImprovement && fits {
 			effect = book.ImprovedSummary(item)
 		}

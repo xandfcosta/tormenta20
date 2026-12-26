@@ -60,7 +60,7 @@ func enchantBadgeName(entry book.Item, chosen string) string {
 // mecânico", que antes era o que a folha dizia também do encanto cujo efeito inteiro é o gasto.
 func enchantEffect(entry book.Item) string {
 	parts := []string{}
-	if notes := modifierNotes(entry); notes != "" {
+	if notes := modifierNotes(entry.Modifiers); notes != "" {
 		parts = append(parts, notes)
 	}
 	if spend := enchantSpendWritten(entry.Boost); spend != "" {

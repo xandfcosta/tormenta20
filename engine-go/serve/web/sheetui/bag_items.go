@@ -297,35 +297,44 @@ func inHandOf(cards []engine.WeaponCard, itemID int64) string {
 // appliedImprovements são as sobreposições em vigor, com o que elas fazem.
 func appliedImprovements(item sheet.ItemDTO) []overlayRow {
 	rows := []overlayRow{}
+	host := catalogItem(item)
+	if host == nil {
+		return rows
+	}
 	for _, entry := range sortedImprovements(item) {
-		effect := overlaySummary(entry)
-		if host := catalogItem(item); host != nil && host.Esoteric && entry.Category == "material" {
-			effect = book.EsotericMaterialEffect(entry.ID)
-		}
-		rows = append(rows, overlayRow{Name: entry.Name, Effect: effect})
+		rows = append(rows, overlayRow{Name: entry.Name, Effect: overlaySummary(entry, *host)})
 	}
 	return rows
 }
 
-// overlaySummary junta as notas do catálogo numa linha, SEM repetir.
+// overlaySummary é o que a sobreposição faz NESTE item: as notas das linhas que valem no tipo dele, numa frase só e SEM
+// repetir. O adamante diz RD 2 na armadura leve, e não a lista dos quatro tipos.
 //
 // A Equilibrada carrega quatro modificadores de manobra que dividem a mesma
 // nota "+2 em manobras"; juntá-las cruas escrevia a frase quatro vezes.
-func overlaySummary(entry book.Item) string {
+func overlaySummary(entry, host book.Item) string {
+	if entry.Category == "material" && host.Esoteric {
+		return book.EsotericMaterialEffect(entry.ID)
+	}
 	// A Injeção não muda número nenhum da ficha: o que ela faz mora nas doses.
 	if entry.ID == sheet.AlchemicalInjection {
 		return "guarda " + strconv.Itoa(sheet.MaxDoses) + " doses, e o golpe que acerta libera uma"
 	}
-	if summary := modifierNotes(entry); summary != "" {
+	kind := engine.OverlayHost(host.Category, host.Esoteric)
+	if summary := modifierNotes(engine.OverlayModifiers(kind, "", entry.Modifiers)); summary != "" {
 		return summary
+	}
+	// Todo material faz alguma coisa em todo tipo de item; o que não vira número é do mestre.
+	if entry.Category == "material" {
+		return "o que ele faz neste item fica fora da conta da ficha (p" + strconv.Itoa(entry.BookPage) + ")"
 	}
 	return "sem efeito mecânico"
 }
 
-// modifierNotes são as notas dos modificadores do verbete numa linha, sem repetir, ou vazio.
-func modifierNotes(entry book.Item) string {
+// modifierNotes são as notas dos modificadores numa linha, sem repetir, ou vazio.
+func modifierNotes(modifiers []engine.Modifier) string {
 	notes := []string{}
-	for _, m := range entry.Modifiers {
+	for _, m := range modifiers {
 		if m.Note != "" {
 			notes = append(notes, m.Note)
 		}

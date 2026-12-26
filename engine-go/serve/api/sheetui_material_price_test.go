@@ -35,3 +35,26 @@ func TestTheStaffIsMadeOfMitralAndTheSheetSaysWhatItDoes(t *testing.T) {
 		t.Error("a folha do cajado de mitral não diz o que ele faz")
 	}
 }
+
+// O efeito escrito é o do tipo do item: a armadura leve de adamante dá RD 2, e não o passo de dano nem a RD da pesada (p166).
+func TestTheAppliedMaterialSaysOnlyWhatItDoesOnThisItem(t *testing.T) {
+	f, id := fighterFixture(t)
+	leather := itemSemeia(t, f, id, "armadura-couro", "Armadura de couro", "")
+	sword := itemSemeia(t, f, id, "espada-longa", "Espada longa", "")
+	for item, body := range map[int64]string{leather: "material-adamante", sword: "material-aco-rubi"} {
+		if refusal := improvements(t, f, id, item, `{"item_improvements":[],"item_material":"`+body+`"}`); refusal != "" {
+			t.Fatalf("aplicar %s foi recusado: %q", body, refusal)
+		}
+	}
+	page := bagPage(t, f, f.player, id)
+	for _, wrong := range []string{"+1 passo de dano, RD 5", "RD 5, RD 2", "50% de ignorar"} {
+		if strings.Contains(page, wrong) {
+			t.Errorf("a folha escreve %q, que é de outro tipo de item", wrong)
+		}
+	}
+	for _, want := range []string{">RD 2<", "fora da conta da ficha (p166)"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("a folha não escreve %q", want)
+		}
+	}
+}
