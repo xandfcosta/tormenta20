@@ -10,11 +10,12 @@ var itemsPart11 = []Item{
 		Equip:    "either",
 		Modifiers: []Modifier{
 			{
-				Target:    ModifierTarget{Kind: "critRange"},
-				Amount:    1,
-				BonusType: "untyped",
-				Note:      "+1 de margem de ameaça",
-				Condition: &ModifierCondition{Kind: "wielded"},
+				Target:            ModifierTarget{Kind: "critRange"},
+				Amount:            1,
+				BonusType:         "untyped",
+				Note:              "+1 de margem de ameaça",
+				Condition:         &ModifierCondition{Kind: "wielded"},
+				AppliesToCategory: []string{"weapon-simple", "weapon-martial", "weapon-exotic", "weapon-firearm"},
 			},
 			{
 				Target:    ModifierTarget{Kind: "armorPenalty"},
@@ -68,11 +69,12 @@ var itemsPart11 = []Item{
 				AppliesToCategory: []string{"shield"},
 			},
 			{
-				Target:    ModifierTarget{Kind: "damage", Scope: "this"},
-				Amount:    2,
-				BonusType: "enhancement",
-				Note:      "+2 de dano de frio",
-				Condition: &ModifierCondition{Kind: "wielded"},
+				Target:            ModifierTarget{Kind: "damage", Scope: "this"},
+				Amount:            2,
+				BonusType:         "enhancement",
+				Note:              "+2 de dano de frio",
+				Condition:         &ModifierCondition{Kind: "wielded"},
+				AppliesToCategory: []string{"weapon-simple", "weapon-martial", "weapon-exotic", "weapon-firearm"},
 			},
 		},
 		BookPage:    166,
@@ -121,10 +123,11 @@ var itemsPart11 = []Item{
 		Equip:    "either",
 		Modifiers: []Modifier{
 			{
-				Target:    ModifierTarget{Kind: "damage", DamageType: "lefeu"},
-				BonusType: "untyped",
-				Note:      "+1d6 de dano extra",
-				Dice:      "1d6",
+				Target:            ModifierTarget{Kind: "damage", DamageType: "lefeu"},
+				BonusType:         "untyped",
+				Note:              "+1d6 de dano extra",
+				Dice:              "1d6",
+				AppliesToCategory: []string{"weapon-simple", "weapon-martial", "weapon-exotic", "weapon-firearm"},
 			},
 			{
 				Target:    ModifierTarget{Kind: "expertise", Name: "Adestramento"},

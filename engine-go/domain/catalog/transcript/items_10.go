@@ -371,11 +371,12 @@ var itemsPart10 = []Item{
 		Equip:    "either",
 		Modifiers: []Modifier{
 			{
-				Target:    ModifierTarget{Kind: "damageStep", Scope: "this"},
-				Amount:    1,
-				BonusType: "untyped",
-				Note:      "+1 passo de dano",
-				Condition: &ModifierCondition{Kind: "wielded"},
+				Target:            ModifierTarget{Kind: "damageStep", Scope: "this"},
+				Amount:            1,
+				BonusType:         "untyped",
+				Note:              "+1 passo de dano",
+				Condition:         &ModifierCondition{Kind: "wielded"},
+				AppliesToCategory: []string{"weapon-simple", "weapon-martial", "weapon-exotic", "weapon-firearm"},
 			},
 			{
 				Target:            ModifierTarget{Kind: "damageReduction"},
