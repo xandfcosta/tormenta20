@@ -15,6 +15,8 @@ func TestTheMaterialPriceFollowsTheKindOfItem(t *testing.T) {
 		{"material-gelo-eterno", "armadura-completa", 3000},
 		{"material-mitral", "armadura-completa", 12000},
 		{"material-madeira-tollon", "escudo-leve", 1500},
+		{"material-gelo-eterno", "cajado-arcano", 3000},
+		{"material-madeira-tollon", "varinha-arcana", 1500},
 		{"material-madeira-tollon", "armadura-completa", 0},
 	} {
 		material, item := ItemByID(c.material), ItemByID(c.item)
@@ -25,5 +27,22 @@ func TestTheMaterialPriceFollowsTheKindOfItem(t *testing.T) {
 		if got != c.want || sold != (c.want > 0) {
 			t.Errorf("%s em %s custa T$ %d (vendido: %v); a Tabela 3-9 dá T$ %d", material.Name, item.Name, got, sold, c.want)
 		}
+	}
+}
+
+// Todo material que o livro vende para esotérico diz na folha o que faz nele: sem a linha, o jogador paga e não sabe pelo quê.
+func TestEveryEsotericMaterialSaysWhatItDoes(t *testing.T) {
+	measured := 0
+	for _, material := range Catalogs().Items {
+		if material.PriceByItem == nil || material.PriceByItem.Esoteric == 0 {
+			continue
+		}
+		measured++
+		if EsotericMaterialEffect(material.ID) == "" {
+			t.Errorf("%s se vende para esotérico (p167) e o `esotericEffects` não diz o que ele faz", material.Name)
+		}
+	}
+	if measured == 0 {
+		t.Fatal("nenhum material com preço de esotérico: o teste não mediu nada")
 	}
 }

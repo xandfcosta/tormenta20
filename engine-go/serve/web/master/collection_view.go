@@ -333,7 +333,8 @@ func priceWritten(v float64) string {
 func itemMeta(i book.Item) string {
 	prices := []string{}
 	for _, kind := range book.MaterialPrices(i) {
-		prices = append(prices, kind.Name+" "+priceWritten(float64(kind.Tibar)))
+		// O espaço que não quebra segura o "T$" junto do número na linha estreita do celular.
+		prices = append(prices, kind.Name+" T$\u00a0"+numberPtBR(float64(kind.Tibar)))
 	}
 	if len(prices) > 0 {
 		return "Preço a mais no item: " + strings.Join(prices, " · ")

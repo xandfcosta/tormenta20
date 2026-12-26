@@ -18,7 +18,7 @@ func TestTheMaterialCardWritesOnePricePerKindOfItem(t *testing.T) {
 		if err := itemCard(*book.ItemByID(id), bookui.BookAddress{}).Render(t.Context(), &html); err != nil {
 			t.Fatalf("desenhar o cartão de %s: %v", id, err)
 		}
-		if !strings.Contains(html.String(), want+"<") {
+		if !strings.Contains(strings.ReplaceAll(html.String(), "\u00a0", " "), want+"<") {
 			t.Errorf("o cartão de %s não escreve %q:\n%s", id, want, html.String())
 		}
 	}

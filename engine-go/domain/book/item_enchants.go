@@ -57,7 +57,7 @@ func ItemFamily(item Item) string { return engine.ItemFamilyOf(item.Category) }
 // FitsOverlayFamily diz se a SOBREPOSIÇÃO serve à família do item.
 //
 // Sobreposição sem `appliesTo` serve a qualquer um: o catálogo usa o campo para
-// restringir, e a ausência dele é "não restringe".
+// restringir, e a ausência dele é "não restringe". O esotérico é vestuário para a melhoria e "esoteric" para o material.
 //
 // @example book.FitsOverlayFamily(*book.ItemByID("espada-longa"), *book.ItemByID("material-adamante")) // true
 func FitsOverlayFamily(item, overlay Item) bool {
@@ -66,7 +66,7 @@ func FitsOverlayFamily(item, overlay Item) bool {
 	}
 	family := ItemFamily(item)
 	for _, accepted := range overlay.AppliesTo {
-		if accepted == family {
+		if accepted == family || (accepted == "esoteric" && item.Esoteric) {
 			return true
 		}
 	}

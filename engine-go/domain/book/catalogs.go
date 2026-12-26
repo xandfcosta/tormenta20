@@ -263,6 +263,9 @@ type Item struct {
 	// Equip é o eixo do livro: `vested`, `wielded` ou `either`.
 	Equip string `json:"equip"`
 	Hands int    `json:"hands"`
+	// Esoteric é o esotérico (p159-160), que a categoria chama de vestuário: ele aceita material especial, e o resto do
+	// vestuário não (p166).
+	Esoteric bool `json:"esoteric"`
 	// AppliesTo é a família que uma MELHORIA ou um MATERIAL aceita — arma,
 	// armadura, escudo, vestuário. Vazio em tudo que não é sobreposição.
 	AppliesTo  []string          `json:"appliesTo"`

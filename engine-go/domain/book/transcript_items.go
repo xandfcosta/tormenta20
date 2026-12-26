@@ -22,6 +22,7 @@ func itemsFromTranscript() []Item {
 			BookPage:     it.BookPage,
 			Equip:        it.Equip,
 			Hands:        it.Hands,
+			Esoteric:     it.Esoteric,
 			AppliesTo:    cloneOrNil(it.AppliesTo),
 			Armor:        engine.CopyOf(it.Armor),
 			Shield:       engine.CopyOf(it.Shield),

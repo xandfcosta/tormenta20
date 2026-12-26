@@ -20,3 +20,18 @@ func TestTheImprovementDialogWritesTheMaterialPriceOfTheItem(t *testing.T) {
 		}
 	}
 }
+
+// O cajado se faz de mitral (p166), pelo preço de esotérico, e a folha diz o que o mitral faz nele.
+func TestTheStaffIsMadeOfMitralAndTheSheetSaysWhatItDoes(t *testing.T) {
+	f, id := fighterFixture(t)
+	staff := itemSemeia(t, f, id, "cajado-arcano", "Cajado arcano", "")
+	if dialog := improvementDialog(t, f, id, staff); !strings.Contains(dialog, "Mitral · T$ 3000<") {
+		t.Error("a folha do cajado não oferece o mitral por T$ 3000")
+	}
+	if refusal := improvements(t, f, id, staff, `{"item_improvements":[],"item_material":"material-mitral"}`); refusal != "" {
+		t.Fatalf("o cajado de mitral foi recusado: %q", refusal)
+	}
+	if page := bagPage(t, f, f.player, id); !strings.Contains(page, "ao lançar magia, +2 PM para +2 na CD dela") {
+		t.Error("a folha do cajado de mitral não diz o que ele faz")
+	}
+}

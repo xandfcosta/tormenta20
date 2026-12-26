@@ -298,7 +298,11 @@ func inHandOf(cards []engine.WeaponCard, itemID int64) string {
 func appliedImprovements(item sheet.ItemDTO) []overlayRow {
 	rows := []overlayRow{}
 	for _, entry := range sortedImprovements(item) {
-		rows = append(rows, overlayRow{Name: entry.Name, Effect: overlaySummary(entry)})
+		effect := overlaySummary(entry)
+		if host := catalogItem(item); host != nil && host.Esoteric && entry.Category == "material" {
+			effect = book.EsotericMaterialEffect(entry.ID)
+		}
+		rows = append(rows, overlayRow{Name: entry.Name, Effect: effect})
 	}
 	return rows
 }
