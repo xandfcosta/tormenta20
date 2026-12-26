@@ -17,6 +17,26 @@ var TormentaPowers = []TormentaPower{
 		RequiresOtherPowers: 0,
 		BookPage:            136,
 		UID:                 "pwr_i2huikr4rs",
+		Modifiers: []Modifier{
+			{
+				Target:    ModifierTarget{Kind: "expertise", Name: "Iniciativa"},
+				Amount:    1,
+				BonusType: "untyped",
+				Scale:     &ModifierScale{Per: "tormentaPowers", Step: 2},
+			},
+			{
+				Target:    ModifierTarget{Kind: "expertise", Name: "Percepção"},
+				Amount:    1,
+				BonusType: "untyped",
+				Scale:     &ModifierScale{Per: "tormentaPowers", Step: 2},
+			},
+			{
+				Target:    ModifierTarget{Kind: "expertise", Name: "Vontade"},
+				Amount:    1,
+				BonusType: "untyped",
+				Scale:     &ModifierScale{Per: "tormentaPowers", Step: 2},
+			},
+		},
 	},
 	{
 		ID:                  "armamento-aberrante",
@@ -33,6 +53,26 @@ var TormentaPowers = []TormentaPower{
 		RequiresOtherPowers: 0,
 		BookPage:            136,
 		UID:                 "pwr_7g2egvyykq",
+		Modifiers: []Modifier{
+			{
+				Target:    ModifierTarget{Kind: "expertise", Name: "Acrobacia"},
+				Amount:    1,
+				BonusType: "untyped",
+				Scale:     &ModifierScale{Per: "tormentaPowers", Step: 2},
+			},
+			{
+				Target:    ModifierTarget{Kind: "expertise", Name: "Furtividade"},
+				Amount:    1,
+				BonusType: "untyped",
+				Scale:     &ModifierScale{Per: "tormentaPowers", Step: 2},
+			},
+			{
+				Target:    ModifierTarget{Kind: "expertise", Name: "Reflexos"},
+				Amount:    1,
+				BonusType: "untyped",
+				Scale:     &ModifierScale{Per: "tormentaPowers", Step: 2},
+			},
+		},
 	},
 	{
 		ID:                  "asas-insetoides",
@@ -49,6 +89,14 @@ var TormentaPowers = []TormentaPower{
 		RequiresOtherPowers: 0,
 		BookPage:            136,
 		UID:                 "pwr_d3vqtco2rd",
+		Modifiers: []Modifier{
+			{
+				Target:    ModifierTarget{Kind: "defense"},
+				Amount:    1,
+				BonusType: "untyped",
+				Scale:     &ModifierScale{Per: "tormentaPowers", Step: 2},
+			},
+		},
 	},
 	{
 		ID:                  "corpo-aberrante",
@@ -57,6 +105,14 @@ var TormentaPowers = []TormentaPower{
 		RequiresOtherPowers: 1,
 		BookPage:            136,
 		UID:                 "pwr_mh6nsudocv",
+		Modifiers: []Modifier{
+			{
+				Target:    ModifierTarget{Kind: "damageStep", Scope: "unarmed"},
+				Amount:    1,
+				BonusType: "untyped",
+				Scale:     &ModifierScale{Per: "tormentaPowers", Step: 4},
+			},
+		},
 	},
 	{
 		ID:                  "cuspir-enxame",
@@ -116,6 +172,45 @@ var TormentaPowers = []TormentaPower{
 		BookPage:            137,
 		UID:                 "pwr_kunfvbc7f6",
 		RequiresPower:       "anatomia-insana",
+		Modifiers: []Modifier{
+			{
+				Target:    ModifierTarget{Kind: "maneuver", Scope: "defense", Name: "agarrar"},
+				Amount:    1,
+				BonusType: "untyped",
+				Scale:     &ModifierScale{Per: "tormentaPowers", Step: 2},
+			},
+			{
+				Target:    ModifierTarget{Kind: "maneuver", Scope: "defense", Name: "derrubar"},
+				Amount:    1,
+				BonusType: "untyped",
+				Scale:     &ModifierScale{Per: "tormentaPowers", Step: 2},
+			},
+			{
+				Target:    ModifierTarget{Kind: "maneuver", Scope: "defense", Name: "desarmar"},
+				Amount:    1,
+				BonusType: "untyped",
+				Scale:     &ModifierScale{Per: "tormentaPowers", Step: 2},
+			},
+			{
+				Target:    ModifierTarget{Kind: "maneuver", Scope: "defense", Name: "empurrar"},
+				Amount:    1,
+				BonusType: "untyped",
+				Scale:     &ModifierScale{Per: "tormentaPowers", Step: 2},
+			},
+			{
+				Target:    ModifierTarget{Kind: "maneuver", Scope: "defense", Name: "quebrar"},
+				Amount:    1,
+				BonusType: "untyped",
+				Scale:     &ModifierScale{Per: "tormentaPowers", Step: 2},
+			},
+			{
+				Target:    ModifierTarget{Kind: "resistance"},
+				Amount:    1,
+				BonusType: "untyped",
+				Condition: &ModifierCondition{Kind: "against", Trait: "efeitos que têm você como alvo (não de área)"},
+				Scale:     &ModifierScale{Per: "tormentaPowers", Step: 2},
+			},
+		},
 	},
 	{
 		ID:                  "maos-membranosas",
@@ -124,6 +219,26 @@ var TormentaPowers = []TormentaPower{
 		RequiresOtherPowers: 0,
 		BookPage:            137,
 		UID:                 "pwr_niih3sinrf",
+		Modifiers: []Modifier{
+			{
+				Target:    ModifierTarget{Kind: "expertise", Name: "Atletismo"},
+				Amount:    1,
+				BonusType: "untyped",
+				Scale:     &ModifierScale{Per: "tormentaPowers", Step: 2},
+			},
+			{
+				Target:    ModifierTarget{Kind: "expertise", Name: "Fortitude"},
+				Amount:    1,
+				BonusType: "untyped",
+				Scale:     &ModifierScale{Per: "tormentaPowers", Step: 2},
+			},
+			{
+				Target:    ModifierTarget{Kind: "maneuver", Name: "agarrar"},
+				Amount:    1,
+				BonusType: "untyped",
+				Scale:     &ModifierScale{Per: "tormentaPowers", Step: 2},
+			},
+		},
 	},
 	{
 		ID:                  "membros-estendidos",
@@ -156,6 +271,15 @@ var TormentaPowers = []TormentaPower{
 		RequiresOtherPowers: 0,
 		BookPage:            137,
 		UID:                 "pwr_wm25xnqsxo",
+		Modifiers: []Modifier{
+			{
+				Target:    ModifierTarget{Kind: "resistance"},
+				Amount:    1,
+				BonusType: "untyped",
+				Condition: &ModifierCondition{Kind: "against", Trait: "efeitos mentais"},
+				Scale:     &ModifierScale{Per: "tormentaPowers", Step: 2},
+			},
+		},
 	},
 	{
 		ID:                  "olhos-vermelhos",
@@ -165,6 +289,14 @@ var TormentaPowers = []TormentaPower{
 		BookPage:            137,
 		UID:                 "pwr_nfefwwv6hf",
 		WordedEffects:       []WordedEffect{{Category: "sense", Text: "Visão no escuro"}},
+		Modifiers: []Modifier{
+			{
+				Target:    ModifierTarget{Kind: "expertise", Name: "Intimidação"},
+				Amount:    1,
+				BonusType: "untyped",
+				Scale:     &ModifierScale{Per: "tormentaPowers", Step: 2},
+			},
+		},
 	},
 	{
 		ID:                  "pele-corrompida",
@@ -173,6 +305,44 @@ var TormentaPowers = []TormentaPower{
 		RequiresOtherPowers: 0,
 		BookPage:            137,
 		UID:                 "pwr_2ztvyhzdmt",
+		Modifiers: []Modifier{
+			{
+				Target:    ModifierTarget{Kind: "damageReduction", DamageType: "ácido"},
+				Amount:    2,
+				BonusType: "untyped",
+				Scale:     &ModifierScale{Per: "tormentaPowers", Step: 2},
+			},
+			{
+				Target:    ModifierTarget{Kind: "damageReduction", DamageType: "eletricidade"},
+				Amount:    2,
+				BonusType: "untyped",
+				Scale:     &ModifierScale{Per: "tormentaPowers", Step: 2},
+			},
+			{
+				Target:    ModifierTarget{Kind: "damageReduction", DamageType: "fogo"},
+				Amount:    2,
+				BonusType: "untyped",
+				Scale:     &ModifierScale{Per: "tormentaPowers", Step: 2},
+			},
+			{
+				Target:    ModifierTarget{Kind: "damageReduction", DamageType: "frio"},
+				Amount:    2,
+				BonusType: "untyped",
+				Scale:     &ModifierScale{Per: "tormentaPowers", Step: 2},
+			},
+			{
+				Target:    ModifierTarget{Kind: "damageReduction", DamageType: "luz"},
+				Amount:    2,
+				BonusType: "untyped",
+				Scale:     &ModifierScale{Per: "tormentaPowers", Step: 2},
+			},
+			{
+				Target:    ModifierTarget{Kind: "damageReduction", DamageType: "trevas"},
+				Amount:    2,
+				BonusType: "untyped",
+				Scale:     &ModifierScale{Per: "tormentaPowers", Step: 2},
+			},
+		},
 	},
 	{
 		ID:                  "sangue-acido",

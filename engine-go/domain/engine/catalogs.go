@@ -345,9 +345,8 @@ type Catalogs struct {
 	generalByUid  map[string]*GeneralPower
 	grantedByID   map[string]*GrantedPower
 	raceAttrsByID map[string]*RaceAttributeEntry
-	tormentaIDs   map[string]bool
-	// tormentaNaturalWeapons são as armas naturais dos poderes da Tormenta, por id.
-	tormentaNaturalWeapons map[string]NaturalWeapon
+	// tormentaPowers são os poderes da Tormenta, por id.
+	tormentaPowers map[string]tormentaPower
 	// favoredWeapons é a arma preferida de cada divindade, pelo id do item (`favoredWeaponsFromBook`).
 	favoredWeapons map[string]string
 	partnerTypes   map[string]*PartnerType // ver `partnerTypesByID`
@@ -407,7 +406,7 @@ func PrimeEngineCatalogs() (*Catalogs, error) {
 		r := attributes[id]
 		c.raceAttrsByID[id] = &r
 	}
-	c.tormentaIDs, c.tormentaNaturalWeapons = tormentaPowersFromBook()
+	c.tormentaPowers = tormentaPowersFromBook()
 	favored, err := favoredWeaponsFromBook(transcript.Gods, transcript.Items)
 	if err != nil {
 		return nil, fmt.Errorf("PrimeEngineCatalogs: %w", err)
@@ -462,7 +461,10 @@ func (c *Catalogs) getOriginBenefit(benefitID string) *OriginBenefit {
 func (c *Catalogs) raceEntryByID(id string) *RaceAttributeEntry { return c.raceAttrsByID[id] }
 
 // isTormentaPower diz se o id é de um poder da Tormenta.
-func (c *Catalogs) isTormentaPower(id string) bool { return c.tormentaIDs[id] }
+func (c *Catalogs) isTormentaPower(id string) bool {
+	_, found := c.tormentaPowers[id]
+	return found
+}
 
 // ownedClassPowers são todos os poderes de classe que o personagem tem para uma
 // classe, nível, ids escolhidos e escolhas — em ordem de CATÁLOGO, para a ordem

@@ -115,6 +115,8 @@ type VitalScale struct {
 	Min         int `json:"min,omitempty"`
 	RepeatBonus int `json:"repeatBonus,omitempty"`
 	plus        int
+	// Each é o crescimento do `per: tormentaPowers`, em unidade do LIVRO: ver `growWithTormenta`.
+	Each float64 `json:"each,omitempty"`
 }
 
 // CountsSquares diz se o alvo é um deslocamento, andando, voando, escalando ou nadando, que o motor conta em quadrados.

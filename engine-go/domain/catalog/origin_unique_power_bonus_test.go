@@ -24,6 +24,8 @@ var knownScales = map[string]bool{
 	"patamar": true,
 	// A Defesa do escudo empunhado (a Solidez): quem a lê é a segunda passada do `EffectsOf`.
 	"shieldDefense": true,
+	// O crescimento com os outros poderes da Tormenta: quem o resolve é o `GrownByTormenta`, antes de a ficha somar.
+	"tormentaPowers": true,
 }
 
 func TestNoCatalogScaleIsOneTheEngineCannotRead(t *testing.T) {

@@ -113,7 +113,7 @@ func collectorKindOf(item ActiveItem) string {
 		return "mesa"
 	case item.Source == "Condições":
 		return "condição"
-	case item.Source == "Poderes da Tormenta":
+	case item.Source == "Poderes da Tormenta", item.SourceID == "pele-corrompida":
 		return "tormenta"
 	case strings.HasPrefix(item.SourceID, partnerSourcePrefix):
 		return "parceiro"
