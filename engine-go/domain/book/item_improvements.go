@@ -47,13 +47,6 @@ func FitsImprovementCount(improvements int, withMaterial bool) error {
 	return fmt.Errorf("o item ficaria com %d melhorias, e o máximo é %d (p164)", total, MaxItemImprovements)
 }
 
-// improvementPrerequisites são as melhorias que pedem outra no mesmo item (p164-166).
-var improvementPrerequisites = map[string]string{
-	"melhoria-atroz":      "melhoria-cruel",
-	"melhoria-pungente":   "melhoria-certeira",
-	"melhoria-sob-medida": "melhoria-ajustada",
-}
-
 // improvementsThatNeedAnother pedem "outra melhoria qualquer" (p165), e o material é uma delas.
 var improvementsThatNeedAnother = map[string]bool{"melhoria-harmonizada-arma": true}
 
@@ -103,8 +96,8 @@ func ImprovementSetProblem(requested, builtIn []string, withMaterial bool) error
 		if slices.Contains(builtIn, id) {
 			return fmt.Errorf("este item já vem com %s, e cada melhoria entra uma vez no item (p164)", improvementName(id))
 		}
-		if needed, asks := improvementPrerequisites[id]; asks && !slices.Contains(all, needed) {
-			return fmt.Errorf("%s pede %s no mesmo item", improvementName(id), improvementName(needed))
+		if improvement := ItemByID(id); improvement != nil && improvement.Requires != "" && !slices.Contains(all, improvement.Requires) {
+			return fmt.Errorf("%s pede %s no mesmo item", improvement.Name, improvementName(improvement.Requires))
 		}
 		if improvementsThatNeedAnother[id] && len(all) < 2 && !withMaterial {
 			return fmt.Errorf("%s pede outra melhoria qualquer no mesmo item (p165)", improvementName(id))
@@ -132,36 +125,24 @@ func improvementName(id string) string {
 	return id
 }
 
-// ImprovementFitsItem é a restrição que a família não diz: o `appliesTo` fala de arma, e a Mira
-// telescópica é só de arma de disparo, "exceto fundas" (p166). A madeira tollon é só da arma de madeira e do escudo leve (p167). A Delicada e a Selada são só de
-// armadura pesada (p164, p166). A Aprimorado é de quem modifica uma perícia (p164).
-func ImprovementFitsItem(improvementID string, item Item) bool {
-	switch improvementID {
-	case "melhoria-mira-telescopica":
-		return item.Weapon != nil && item.Weapon.Purpose == "ranged" && item.ID != "funda"
-	case "melhoria-delicada", "melhoria-selada":
-		return item.Category == "armor-heavy"
-	case "material-madeira-tollon":
-		return takesTollonWood(item)
-	case engine.ImprovedItemImprovement:
+// ImprovementFitsItem é a restrição que a família não diz: a do `FitsOnly` do verbete — a Mira telescópica é só de arma de
+// disparo, "exceto fundas" (p166). A da Aprimorado mora aqui porque se calcula: ela é de quem modifica uma perícia (p164).
+func ImprovementFitsItem(overlay, item Item) bool {
+	if overlay.ID == engine.ImprovedItemImprovement {
 		return len(engine.ImprovedSkillsOf(item.Modifiers, item.SkillTies)) > 0
 	}
-	return true
-}
-
-// tollonWoodItems são as armas de madeira que o livro lista ("arcos, bordões, clavas, lanças, piques e tacapes", p167) e o
-// escudo leve. A lança montada entra como lança.
-var tollonWoodItems = []string{
-	"arco-curto", "arco-longo", "bordao", "clava", "lanca", "lanca-montada", "pique", "tacape", "escudo-leve",
-}
-
-// takesTollonWood diz se o item pode ser de madeira tollon. O item específico responde pela base dele.
-func takesTollonWood(item Item) bool {
+	only := overlay.FitsOnly
+	if only == nil || (only.Esoteric && item.Esoteric) {
+		return true
+	}
 	base := item.ID
 	if item.ComposedOf != nil {
 		base = item.ComposedOf.Base
 	}
-	return item.Esoteric || slices.Contains(tollonWoodItems, base)
+	return (only.Category == "" || item.Category == only.Category) &&
+		(only.Purpose == "" || (item.Weapon != nil && item.Weapon.Purpose == only.Purpose)) &&
+		(len(only.Items) == 0 || slices.Contains(only.Items, base)) &&
+		!slices.Contains(only.Except, base)
 }
 
 // ImprovedSummary é a frase da Aprimorado na lista daquele item: "+1 em Cura".

@@ -35,6 +35,7 @@ func itemsFromTranscript() []Item {
 			Artifact:     it.Artifact,
 			CountsAs:     it.CountsAs,
 			Requires:     it.Requires,
+			FitsOnly:     it.FitsOnly.Copy(),
 			ComposedOf:   engine.CompositionFromBook(it.ComposedOf),
 			Boost:        engine.ItemBoostFromBook(it.Boost),
 			Description:  it.Description,

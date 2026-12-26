@@ -33,6 +33,30 @@ type Item struct {
 	Boost        *ItemBoost    `json:"boost,omitempty"`
 	// Partner é o ANIMAL COMPRADO, que é parceiro iniciante (p162) — ver `engine.PartnersOf`.
 	Partner *ItemPartner `json:"partner,omitempty"`
+	// FitsOnly são as peças em que a melhoria ou o material cabe, quando a família do `AppliesTo` diz pouco.
+	FitsOnly *FitsOnly `json:"fitsOnly,omitempty"`
+}
+
+// FitsOnly é a restrição de peça que o livro escreve no verbete: "apenas armas de disparo, exceto fundas" (p166). Cada campo
+// preenchido é uma exigência, e o item cumpre todas; o esotérico, quando aceito, passa sem elas. O item específico responde
+// pela base dele.
+type FitsOnly struct {
+	Category string   `json:"category,omitempty"`
+	Purpose  string   `json:"purpose,omitempty"`
+	Items    []string `json:"items,omitempty"`
+	Except   []string `json:"except,omitempty"`
+	Esoteric bool     `json:"esoteric,omitempty"`
+}
+
+// Copy é a cópia que o leitor guarda, sem dividir as listas com o livro; nil fica nil.
+func (f *FitsOnly) Copy() *FitsOnly {
+	if f == nil {
+		return nil
+	}
+	out := *f
+	out.Items = append([]string(nil), f.Items...)
+	out.Except = append([]string(nil), f.Except...)
+	return &out
 }
 
 // ItemPartner é o parceiro que o animal comprado é: "Animais comprados são parceiros iniciantes" (p162).

@@ -293,12 +293,12 @@ type Item struct {
 	// ele cairia no diálogo de adicionar do JOGADOR, que é o oposto do que a
 	// página manda. São três no livro inteiro, e nenhum tem preço nem faixa.
 	Artifact bool `json:"artifact"`
-	// CountsAs e Requires são do ENCANTO, e só dele (p334-336). O asterisco da
-	// Tabela 8-8 — "conta como dois encantos" — é regra de TETO, e três dos
-	// vinte e oito o carregam; o `requires` é o "Pré-requisito:" que três
-	// verbetes escrevem. Zero e vazio em tudo que não é encanto.
-	CountsAs int    `json:"countsAs"`
+	// CountsAs é do ENCANTO, e só dele: o asterisco da Tabela 8-8, "conta como dois encantos" (p334), é regra de TETO.
+	CountsAs int `json:"countsAs"`
+	// Requires é o "Pré-requisito:" do verbete: o encanto (p335-336) ou a melhoria (p164-166) que tem de estar no mesmo item.
 	Requires string `json:"requires"`
+	// FitsOnly são as peças em que a melhoria ou o material cabe (`ImprovementFitsItem`).
+	FitsOnly *transcript.FitsOnly `json:"fitsOnly"`
 	// ComposedOf é o que o verbete já traz aplicado — o item específico das
 	// Tabelas 8-9 e 8-11 (p337, p340). Quem o resolve é o `expandComposedItems`,
 	// e a regra dele mora no `engine.Composition`.

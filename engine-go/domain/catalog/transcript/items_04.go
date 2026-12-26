@@ -1,6 +1,6 @@
 package transcript
 
-// Parte 4 de 21 de `Items` (items.go).
+// Parte 4 de 23 de `Items` (items.go).
 var itemsPart04 = []Item{
 	{
 		ID:       "meia-armadura",
