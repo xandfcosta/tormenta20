@@ -116,7 +116,8 @@ type overlayChoice struct {
 	ID     string
 	Name   string
 	Effect string
-	Price  string
+	// Tibar é o preço do material neste item, e zero para o resto (`overlayTibar`).
+	Tibar  int
 	Active bool
 	// FromTable é a melhoria que o mestre criou: ela não tem preço, e quem cobra, se cobrar, é ele.
 	FromTable bool
@@ -124,10 +125,10 @@ type overlayChoice struct {
 
 // materialOption é o material no seletor, com o preço quando ele se vende para o item.
 func materialOption(material overlayChoice) string {
-	if material.Price == "" {
+	if material.Tibar == 0 {
 		return material.Name
 	}
-	return material.Name + " · T$ " + material.Price
+	return material.Name + " · T$ " + strconv.Itoa(material.Tibar)
 }
 
 // catalogItemRow é uma linha do catálogo no diálogo de adicionar.

@@ -12,6 +12,17 @@ import (
 // "possuem de uma a quatro melhorias" (p164).
 const MaxItemImprovements = 4
 
+// improvementPrices é a coluna de preço da Tabela 3-7 (p164), pelo número de melhorias do item.
+var improvementPrices = [MaxItemImprovements + 1]int{0, 300, 3000, 9000, 18000}
+
+// ImprovementsPrice é o que as melhorias somam ao preço do item (Tabela 3-7, p164). O preço é do CONJUNTO, e não de cada
+// uma, e o material conta como uma delas. Acima do teto vale o preço do teto: a ficha antiga pode ter passado dele.
+//
+//	book.ImprovementsPrice(2) // 3000
+func ImprovementsPrice(count int) int {
+	return improvementPrices[min(count, MaxItemImprovements)]
+}
+
 // FitsImprovementCount recusa o item que passaria de quatro melhorias.
 //
 // O MATERIAL conta como uma: a p165 o lista entre as melhorias, e "fabricar um

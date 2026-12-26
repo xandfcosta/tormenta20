@@ -36,6 +36,29 @@ func TestTheStaffIsMadeOfMitralAndTheSheetSaysWhatItDoes(t *testing.T) {
 	}
 }
 
+// O total das melhorias é da Tabela 3-7 pelo número delas (p164), o material conta como uma e soma o preço dele (p166). Nem a
+// linha de cada melhoria repete um preço que só vale para a primeira.
+func TestTheImprovementDialogWritesTheTotalPrice(t *testing.T) {
+	f, id := fighterFixture(t)
+	sword := itemSemeia(t, f, id, "espada-longa", "Espada longa", "")
+	for _, c := range []struct{ body, want string }{
+		{`{"item_improvements":["melhoria-certeira"]}`, "Preço a mais no item: T$ 300<"},
+		{`{"item_improvements":["melhoria-certeira","melhoria-cruel"]}`, "Preço a mais no item: T$ 3000<"},
+		{`{"item_improvements":["melhoria-certeira","melhoria-cruel"],"item_material":"material-adamante"}`, "Preço a mais no item: T$ 12000<"},
+	} {
+		if refusal := improvements(t, f, id, sword, c.body); refusal != "" {
+			t.Fatalf("aplicar %s foi recusado: %q", c.body, refusal)
+		}
+		dialog := improvementDialog(t, f, id, sword)
+		if !strings.Contains(dialog, c.want) {
+			t.Errorf("com %s, a folha não escreve %q", c.body, c.want)
+		}
+		if strings.Contains(dialog, ">T$ 300<") {
+			t.Error("a linha da melhoria ainda escreve T$ 300, que é o preço só da primeira")
+		}
+	}
+}
+
 // O efeito escrito é o do tipo do item: a armadura leve de adamante dá RD 2, e não o passo de dano nem a RD da pesada (p166).
 func TestTheAppliedMaterialSaysOnlyWhatItDoesOnThisItem(t *testing.T) {
 	f, id := fighterFixture(t)

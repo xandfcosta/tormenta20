@@ -324,6 +324,7 @@ test('o diálogo de melhorias trava a quinta vaga, contando o material', async (
   }
   await material.selectOption('')
   await expect(dialog.getByText('0 de 4 melhorias')).toBeVisible()
+  await expect(dialog.getByText('Preço a mais no item: T$ 0', { exact: true })).toBeVisible()
   expect(await switches.count(), 'o machado oferece menos de cinco melhorias: a quinta vaga não seria medida').toBeGreaterThanOrEqual(5)
 
   for (let i = 0; i < 3; i++) await switches.nth(i).click()
@@ -332,6 +333,8 @@ test('o diálogo de melhorias trava a quinta vaga, contando o material', async (
   await expect(switches.nth(3)).toBeEnabled()
   await material.selectOption({ index: 1 })
   await expect(dialog.getByText('4 de 4 melhorias')).toBeVisible()
+  // Quatro melhorias (T$ 18000, p164) e o adamante numa arma (T$ 3000, p167), antes do Aplicar.
+  await expect(dialog.getByText('Preço a mais no item: T$ 21000', { exact: true })).toBeVisible()
   await expect(switches.nth(3), 'com três e o material, a quarta melhoria ainda liga').toBeDisabled()
   await expect(switches.nth(0), 'a ligada travou junto, e ela precisa poder sair').toBeEnabled()
 
