@@ -225,23 +225,18 @@ func (r *Ruleset) ruleHolds(ch Character, rule TableRule) bool {
 	return true
 }
 
-// OwnsPower diz se a ficha tem o poder: de classe (pelo nível na classe), geral, o que a
-// origem deixou escolher, ou o da devoção. É a pergunta das regras da mesa ("tem o poder
+// OwnsPower diz se a ficha tem o poder: de classe (pelo nível na classe), geral ou da
+// Tormenta por qualquer caminho, ou o da devoção. É a pergunta das regras da mesa ("tem o poder
 // X"), e a ficha responde a mesma coisa pelo `sheet.OwnsPower` — o
 // `TestTheEngineAndTheSheetAgreeOnEveryProvenanceOfAPower` confere as duas.
 //
 //	ruleset.OwnsPower(ch, "bloqueio-com-escudo")
 func (r *Ruleset) OwnsPower(ch Character, id string) bool {
-	// A coluna dos escolhidos guarda poder de classe, geral e da Tormenta juntos, e o de CLASSE não
-	// vale por estar nela: ele passa pelo nível na classe, logo abaixo, senão o bárbaro 3 que
-	// escolheu o Totem Espiritual (4º nível, p42) já casava a regra da mesa.
-	isClassPower := slices.ContainsFunc(r.book.classPowers, func(p *ClassPower) bool { return p.ID == id })
-	if !isClassPower && r.chosenGeneralPowers(ch).has[id] {
+	if r.HoldsGeneralPower(ch, id) {
 		return true
 	}
-	if slices.Contains(r.OriginPickedPowerIDs(ch), id) {
-		return true
-	}
+	// O poder de CLASSE não vale por estar na coluna dos escolhidos: ele passa pelo nível na classe, senão o bárbaro 3
+	// que escolheu o Totem Espiritual (4º nível, p42) já casava a regra da mesa.
 	for _, power := range r.ownedPowersOfEveryClass(ch) {
 		if power.ID == id {
 			return true

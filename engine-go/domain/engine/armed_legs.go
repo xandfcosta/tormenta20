@@ -2,7 +2,6 @@ package engine
 
 import (
 	"fmt"
-	"slices"
 )
 
 // AS PATAS ARMADAS da Membros Extras (p137): "Se possuir Ambidestria ou Estilo de Duas Armas, pode empunhar
@@ -44,9 +43,7 @@ func (r *Ruleset) CanArmTheLegs(ch Character) bool {
 // canArmTheLegs é a mesma pergunta com o "possui Ambidestria" já respondido: a flag `ambidestria`, que
 // os verbetes de classe escrevem. Quem já tem as fontes ou os efeitos não as coleta de novo.
 func (r *Ruleset) canArmTheLegs(ch Character, ambidextrous bool) bool {
-	powers := r.chosenGeneralPowers(ch)
-	hasLimbs := powers.has[ExtraLimbsPowerID] || slices.Contains(r.OriginPickedPowerIDs(ch), ExtraLimbsPowerID)
-	return hasLimbs && (powers.has[TwoWeaponStylePowerID] || ambidextrous)
+	return r.HoldsGeneralPower(ch, ExtraLimbsPowerID) && (ambidextrous || r.HoldsGeneralPower(ch, TwoWeaponStylePowerID))
 }
 
 // FitsALeg diz se a arma cabe numa pata: corpo a corpo e leve.

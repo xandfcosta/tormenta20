@@ -46,8 +46,7 @@ type StyleStrike struct {
 // arma leve não tira o ataque, nem a arma de disparo que não é arco: o Usar avisa, e quem
 // decide é o mestre.
 func (r *Ruleset) offerStyleStrikes(ch Character, active map[string]bool, effects ItemEffects, wielded []WeaponCard) {
-	owned := parseChoiceSet(ch.ClassPowers).has
-	switchedOn := func(power string) bool { return owned[power] && active[FlagGroupID(power)] }
+	switchedOn := func(power string) bool { return active[FlagGroupID(power)] && r.HoldsGeneralPower(ch, power) }
 	two := &StyleStrike{SourceID: TwoWeaponStylePowerID, Name: "Estilo de Duas Armas", OtherWeapon: true}
 	if !switchedOn(TwoWeaponStylePowerID) {
 		two = nil

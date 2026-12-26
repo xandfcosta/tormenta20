@@ -1,6 +1,9 @@
 package engine
 
-import "fmt"
+import (
+	"fmt"
+	"slices"
+)
 
 // Regras puras, sem catálogo: montagem dos modificadores de raça e de origem,
 // resolução de atributo, proficiência de item, a conta de Carisma da Tormenta e
@@ -47,6 +50,11 @@ func raceModifiers(race *RaceDefinition, variantChoices map[string]bool, ancestr
 	return out
 }
 
+// chosenBenefits são os benefícios que a ficha escolheu da origem, na ordem do livro, com o poder único no fim.
+func (o *OriginDefinition) chosenBenefits(chosen map[string]bool) []OriginBenefit {
+	return slices.DeleteFunc(append(slices.Clone(o.Benefits), o.UniquePower), func(b OriginBenefit) bool { return !chosen[b.ID] })
+}
+
 // originModifiers soma os modificadores dos benefícios escolhidos (benefícios e
 // depois poderUnico), e a ORDEM importa: o oráculo compara byte a byte.
 func originModifiers(
@@ -54,13 +62,7 @@ func originModifiers(
 	poderPorUid func(string) *GeneralPower,
 ) []Modifier {
 	out := []Modifier{}
-	all := make([]OriginBenefit, 0, len(origin.Benefits)+1)
-	all = append(all, origin.Benefits...)
-	all = append(all, origin.UniquePower)
-	for _, benefit := range all {
-		if !choiceSet[benefit.ID] {
-			continue
-		}
+	for _, benefit := range origin.chosenBenefits(choiceSet) {
 		// O benefício que APONTA não tem modificador próprio: a regra é a do
 		// poder geral, uma vez só (ALE-401).
 		if benefit.PowerUid != "" {

@@ -106,8 +106,8 @@ func (r *Ruleset) originActiveItem(ch Character) *ActiveItem {
 	choices := parseChoiceSet(ch.OriginChoices)
 	mods := originModifiers(origin, choices.has, r.generalPowerByUid)
 	picks := parsePowerChoices(ch.PowerChoices)
-	for _, id := range r.OriginPickedPowerIDs(ch) {
-		if p := r.getGeneralPower(id); p != nil {
+	for _, held := range r.powersHeld(ch) {
+		if p := r.getGeneralPower(held.id); p != nil && held.from == heldByOriginPick {
 			mods = append(mods, expandChoiceModifiers(p.Modifiers, picks[p.ID], nil)...)
 		}
 	}
@@ -252,13 +252,16 @@ func flagChoiceModifiers(m Modifier, picks []string, names map[string]string) []
 // generalPowerActiveItem: general powers (Poder de Combate…)
 // stored in the classPowers blob by bare id. Iterates in stored order.
 func (r *Ruleset) generalPowerActiveItem(ch Character) []ActiveItem {
-	chosen := r.chosenGeneralPowers(ch)
 	// A ESCOLHA do poder geral entra como a do de classe: o Foco em Arma vira
 	// +2 no `weapon:<arma escolhida>` (p128, ALE-510).
 	picks := parsePowerChoices(ch.PowerChoices)
 	out := []ActiveItem{}
-	for _, id := range chosen.list {
-		power := r.getGeneralPower(id)
+	for _, held := range r.powersHeld(ch) {
+		// O da origem já entrou com ela, no `originActiveItem`.
+		if held.from == heldByOriginPick || held.from == heldByOriginName {
+			continue
+		}
+		power := r.getGeneralPower(held.id)
 		if power == nil || len(power.Modifiers) == 0 {
 			continue
 		}
@@ -266,19 +269,6 @@ func (r *Ruleset) generalPowerActiveItem(ch Character) []ActiveItem {
 		out = append(out, ActiveItem{SourceID: power.ID, Source: power.Name, Equipped: &vestedWear, Modifiers: mods})
 	}
 	return out
-}
-
-// chosenGeneralPowers são os poderes gerais que a ficha tem. O da Memória Póstuma e do
-// Versátil vale como escolhido (ALE-502).
-func (r *Ruleset) chosenGeneralPowers(ch Character) orderedSet {
-	chosen := parseChoiceSet(ch.ClassPowers)
-	for _, id := range r.RaceHeldPowers(ch) {
-		if !chosen.has[id] {
-			chosen.list = append(chosen.list, id)
-			chosen.has[id] = true
-		}
-	}
-	return chosen
 }
 
 // godPowerActiveItems são os poderes concedidos pelo deus de quem é devoto.

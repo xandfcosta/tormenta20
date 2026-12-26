@@ -377,7 +377,15 @@ func ownsChosenClassPower(
 //
 //	sheet.OwnsPower(dto, engine.WildTierPowerID(engine.WildTierNormal))
 func OwnsPower(dto CharacterDTO, id string) bool {
-	return slices.ContainsFunc(OwnedPowers(dto), func(owned OwnedPower) bool { return owned.ID == id })
+	if slices.ContainsFunc(OwnedPowers(dto), func(owned OwnedPower) bool { return owned.ID == id }) {
+		return true
+	}
+	// O benefício de origem que DÁ um poder pelo nome está na lista com o id do benefício: quem sabe que ele é o Ginete é o motor.
+	if dto.Ruleset == nil {
+		return false
+	}
+	ch, err := EngineCharacterFrom(dto)
+	return err == nil && dto.Ruleset.HoldsGeneralPower(ch, id)
 }
 
 // godPowerOf são os poderes que a devoção concede, pelo id do catálogo que a ficha guarda. Um id que o livro não
