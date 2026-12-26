@@ -47,6 +47,7 @@ func activationsFromTranscript() []Activation {
 				Attribute:     g.Attribute,
 				AttributeOnly: g.AttributeOnly,
 				Modifiers:     engine.ModifiersFromBook(g.Modifiers),
+				WordedEffects: cloneOrNil(g.WordedEffects),
 			}
 		}
 		if c := a.Cumulative; c != nil {

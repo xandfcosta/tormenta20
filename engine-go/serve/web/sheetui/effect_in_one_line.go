@@ -6,11 +6,11 @@ import (
 	"t20engine/domain/sheet"
 )
 
-// wordedLines são os efeitos em texto da magia, uma frase cada, com a versão escolhida na frente: "Proteção mental: imune a…".
+// wordedLines são os efeitos em texto do efeito em vigor, uma frase cada, com a versão escolhida na frente: "Proteção mental: imune a…".
 func wordedLines(e sheet.EffectDTO) []string {
 	var lines []string
 	choice, chosen := sheet.ChosenBuff(e)
-	for _, worded := range sheet.SpellWordedEffects(e) {
+	for _, worded := range sheet.EffectWordedEffects(e) {
 		if chosen {
 			lines = append(lines, choice.Name+": "+strings.ToLower(worded.Text[:1])+worded.Text[1:])
 			continue

@@ -15,7 +15,7 @@ type BodyTrait struct {
 	Givers []TraitGiver
 }
 
-// TraitGiver é quem dá o sentido ou a imunidade: a raça, o poder, o parceiro, ou a magia em vigor.
+// TraitGiver é quem dá o sentido ou a imunidade: a raça, o poder, o parceiro, ou o efeito em vigor.
 type TraitGiver struct {
 	Name string
 	// Scope é até quando dura, na grafia da coluna `scope`; vazio no que é do personagem.
@@ -59,8 +59,8 @@ type wordedGiver struct {
 	worded []book.WordedEffect
 }
 
-// wordedGiversOf são todos os que dão efeito em texto à ficha: os poderes, da raça à origem, as magias em vigor e os
-// parceiros que somam. O bloco da aba Combate e a recusa da condição leem daqui, e por isso não se contradizem. O erro
+// wordedGiversOf são todos os que dão efeito em texto à ficha: os poderes, da raça à origem, as magias e os poderes em
+// vigor e os parceiros que somam. O bloco da aba Combate e a recusa da condição leem daqui, e por isso não se contradizem. O erro
 // é o da ficha que não monta, e vem com o que se leu sem ela.
 func wordedGiversOf(dto CharacterDTO) ([]wordedGiver, error) {
 	var givers []wordedGiver
@@ -68,7 +68,7 @@ func wordedGiversOf(dto CharacterDTO) ([]wordedGiver, error) {
 		givers = append(givers, wordedGiver{TraitGiver{Name: traitGiverName(power)}, power.WordedEffects})
 	}
 	for _, effect := range dto.ActiveEffects {
-		givers = append(givers, wordedGiver{TraitGiver{Name: spellWithChoice(effect), Scope: effect.Scope}, SpellWordedEffects(effect)})
+		givers = append(givers, wordedGiver{TraitGiver{Name: effectGiverName(effect), Scope: effect.Scope}, EffectWordedEffects(effect)})
 	}
 	if dto.Ruleset == nil {
 		return givers, nil
@@ -116,32 +116,32 @@ func grantedImmunities(dto CharacterDTO) ([]engine.GrantedImmunity, error) {
 	return granted, nil
 }
 
-// SpellWordedEffects são os efeitos em texto da magia que deixou o efeito na ficha, lidos do livro, os da versão
-// escolhida na que se escolhe; nenhum no efeito que não é magia.
+// EffectWordedEffects são os efeitos em texto do efeito em vigor, lidos do livro: os da magia, os da versão escolhida na
+// que se escolhe, ou os do poder que se usou; nenhum no efeito que não é de um nem de outro.
 //
-//	sheet.SpellWordedEffects(velocidade) // [{action, "+1 ação (padrão ou movimento) por turno"} …]
-func SpellWordedEffects(effect EffectDTO) []book.WordedEffect {
-	spell, known := book.SpellByID(effect.CatalogID)
-	if !known || spell.Buff == nil {
-		return nil
-	}
+//	sheet.EffectWordedEffects(velocidade) // [{action, "+1 ação (padrão ou movimento) por turno"} …]
+func EffectWordedEffects(effect EffectDTO) []book.WordedEffect {
 	if choice, chosen := ChosenBuff(effect); chosen {
 		return choice.WordedEffects
 	}
-	return spell.Buff.WordedEffects
-}
-
-// spellWithChoice é a magia com a versão escolhida: "Invulnerabilidade, proteção mental".
-func spellWithChoice(effect EffectDTO) string {
-	name := spellName(effect.CatalogID)
-	if choice, chosen := ChosenBuff(effect); chosen {
-		return name + ", " + strings.ToLower(choice.Name)
+	if spell, known := book.SpellByID(effect.CatalogID); known && spell.Buff != nil {
+		return spell.Buff.WordedEffects
 	}
-	return name
+	if used := book.ActivationOf(effect.CatalogID, ""); used != nil && used.Grant != nil {
+		return used.Grant.WordedEffects
+	}
+	return nil
 }
 
-func spellName(id string) string {
-	spell, _ := book.SpellByID(id)
+// effectGiverName é a magia ou o poder que deixou o efeito, com a versão na que se escolhe: "Invulnerabilidade, proteção mental".
+func effectGiverName(effect EffectDTO) string {
+	spell, known := book.SpellByID(effect.CatalogID)
+	if choice, chosen := ChosenBuff(effect); chosen {
+		return spell.Name + ", " + strings.ToLower(choice.Name)
+	}
+	if used := book.ActivationOf(effect.CatalogID, ""); !known && used != nil {
+		return used.Name
+	}
 	return spell.Name
 }
 

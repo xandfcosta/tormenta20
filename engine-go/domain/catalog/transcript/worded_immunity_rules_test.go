@@ -62,6 +62,11 @@ func TestEveryWordedImmunityBarsAConditionOrSaysWhyNot(t *testing.T) {
 			check(partner.Name, tier.WordedEffects)
 		}
 	}
+	for _, a := range Activations {
+		if a.Grant != nil {
+			check(a.Name, a.Grant.WordedEffects)
+		}
+	}
 	for _, o := range Origins {
 		check(o.UniquePower.Name, o.UniquePower.WordedEffects)
 	}

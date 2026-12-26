@@ -93,7 +93,7 @@ type appliedEffectRow struct {
 	// Modifiers são as linhas de "o que isto faz", que é o que separa um efeito
 	// aplicado de um nome numa lista.
 	Modifiers []breakdownRow
-	// Worded são os efeitos em texto da magia (ver `sheet.SpellWordedEffects`), e Does a linha com os números e eles
+	// Worded são os efeitos em texto do efeito em vigor (ver `sheet.EffectWordedEffects`), e Does a linha com os números e eles
 	// (ver `effectInOneLine`).
 	Worded  []string
 	Does    string
