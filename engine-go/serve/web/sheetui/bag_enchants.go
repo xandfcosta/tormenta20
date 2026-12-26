@@ -28,12 +28,16 @@ import (
 // slug, não a que se lê.
 func appliedEnchants(item sheet.ItemDTO) []overlayRow {
 	rows := []overlayRow{}
+	host := catalogItem(item)
+	if host == nil {
+		return rows
+	}
 	for _, id := range item.Enchants {
 		entry := book.ItemByID(id)
 		if entry == nil {
 			continue
 		}
-		rows = append(rows, overlayRow{Name: enchantName(*entry, item.EnchantChoices[id]), Effect: enchantEffect(*entry)})
+		rows = append(rows, overlayRow{Name: enchantName(*entry, item.EnchantChoices[id]), Effect: enchantEffect(*entry, *host)})
 	}
 	sort.SliceStable(rows, func(a, b int) bool { return rows[a].Name < rows[b].Name })
 	return rows
@@ -56,11 +60,11 @@ func enchantBadgeName(entry book.Item, chosen string) string {
 	return entry.Name + " contra " + book.ChosenKindName(chosen)
 }
 
-// enchantEffect é o que o encanto faz: as notas do verbete e o gasto de PM dele. Sem os dois, "sem efeito
+// enchantEffect é o que o encanto faz neste item: as notas que valem no tipo dele e o gasto de PM dele. Sem os dois, "sem efeito
 // mecânico", que antes era o que a folha dizia também do encanto cujo efeito inteiro é o gasto.
-func enchantEffect(entry book.Item) string {
+func enchantEffect(entry, host book.Item) string {
 	parts := []string{}
-	if notes := modifierNotes(entry.Modifiers); notes != "" {
+	if notes := notesOnHost(entry, host); notes != "" {
 		parts = append(parts, notes)
 	}
 	if spend := enchantSpendWritten(entry.Boost); spend != "" {

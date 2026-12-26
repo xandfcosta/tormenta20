@@ -112,3 +112,19 @@ func TestTheSwordAlreadyMadeOfTollonIsNotStuck(t *testing.T) {
 		t.Error("a madeira tollon tirada voltou para a espada")
 	}
 }
+
+// A frase do encanto segue a mesma regra: o Invulnerável dá RD 5 na armadura e RD 2 no escudo (p339).
+func TestTheAppliedEnchantSaysOnlyWhatItDoesOnThisItem(t *testing.T) {
+	f, id := fighterFixture(t)
+	for _, c := range []struct{ item, name, want string }{
+		{"armadura-couro", "Armadura de couro", ">RD 5<"},
+		{"escudo-leve", "Escudo leve", ">RD 2<"},
+	} {
+		if err := enchantAsMaster(t, f, itemSemeia(t, f, id, c.item, c.name, ""), []string{"encanto-invulneravel"}, nil); err != nil {
+			t.Fatalf("encantar %s: %v", c.name, err)
+		}
+		if page := bagPage(t, f, f.player, id); !strings.Contains(page, c.want) {
+			t.Errorf("a folha de %s não escreve %q", c.name, c.want)
+		}
+	}
+}

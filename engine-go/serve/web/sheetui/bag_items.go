@@ -321,8 +321,7 @@ func overlaySummary(entry, host book.Item) string {
 	if entry.ID == sheet.AlchemicalInjection {
 		return "guarda " + strconv.Itoa(sheet.MaxDoses) + " doses, e o golpe que acerta libera uma"
 	}
-	kind := engine.OverlayHost(host.Category, host.Esoteric)
-	if summary := modifierNotes(engine.OverlayModifiers(kind, "", entry.Modifiers)); summary != "" {
+	if summary := notesOnHost(entry, host); summary != "" {
 		return summary
 	}
 	// Todo material faz alguma coisa em todo tipo de item; o que não vira número é do mestre.
@@ -332,8 +331,10 @@ func overlaySummary(entry, host book.Item) string {
 	return "sem efeito mecânico"
 }
 
-// modifierNotes são as notas dos modificadores numa linha, sem repetir, ou vazio.
-func modifierNotes(modifiers []engine.Modifier) string {
+// notesOnHost são as notas da sobreposição que valem no tipo do item, numa linha, sem repetir, ou vazio. O filtro é o da
+// conta (`engine.OverlayModifiers`).
+func notesOnHost(entry, host book.Item) string {
+	modifiers := engine.OverlayModifiers(engine.OverlayHost(host.Category, host.Esoteric), "", entry.Modifiers)
 	notes := []string{}
 	for _, m := range modifiers {
 		if m.Note != "" {
