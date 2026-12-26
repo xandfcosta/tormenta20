@@ -140,14 +140,14 @@ func TestEveryGrantHasSomeoneToApplyIt(t *testing.T) {
 // era DESCARTADA na leitura, e a concessão aplicada escreveria um efeito vazio
 // — uma linha na aba Efeitos que não move número nenhum, que é pior que a
 // ausência, porque parece que funcionou (ALE-426).
-func TestEveryActiveEffectGrantCarriesItsModifiers(t *testing.T) {
+func TestEveryActiveEffectGrantSaysWhatItDoes(t *testing.T) {
 	measured := 0
 	for _, spec := range Activations() {
 		if spec.Grant == nil || spec.Grant.Kind != GrantActiveEffect {
 			continue
 		}
 		measured++
-		if len(spec.Grant.Modifiers) == 0 {
+		if len(spec.Grant.Modifiers)+len(spec.Grant.WordedEffects) == 0 {
 			t.Errorf("%s concede um efeito ativo e não diz o que ele liga", spec.ID)
 		}
 	}

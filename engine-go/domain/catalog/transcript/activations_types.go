@@ -101,6 +101,8 @@ type ActivationGrant struct {
 	// sem ele, a reserva é nível + atributo (a Armadura da Honra, p53).
 	AttributeOnly bool       `json:"attributeOnly,omitempty"`
 	Modifiers     []Modifier `json:"modifiers,omitempty"`
+	// WordedEffects são os efeitos em texto do efeito ativo, enquanto ele está em vigor: a imunidade da Liberdade Divina (p134).
+	WordedEffects []WordedEffect `json:"wordedEffects,omitempty"`
 }
 
 type CumulativeGrant struct {

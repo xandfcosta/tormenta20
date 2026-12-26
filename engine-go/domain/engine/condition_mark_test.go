@@ -10,9 +10,8 @@ import (
 func TestTheConditionMarkSaysWhyItIsRefused(t *testing.T) {
 	mind := 10
 	osteon := ConditionTarget{Name: "Osso", Immunities: ImmunitiesOfCreature("morto-vivo", &mind)}
-	dodger := ConditionTarget{Name: "Bárbara", Effects: ItemEffects{
-		Flags:       map[string]bool{NeverSurprisedFlag: true},
-		FlagSources: map[string]string{NeverSurprisedFlag: "Esquiva Sobrenatural"},
+	dodger := ConditionTarget{Name: "Bárbara", Granted: []GrantedImmunity{
+		{By: "Esquiva Sobrenatural", Conditions: []string{"surpreendido"}},
 	}}
 	plain := ConditionTarget{Name: "Ana"}
 	for _, c := range []struct {

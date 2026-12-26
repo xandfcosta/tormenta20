@@ -270,7 +270,7 @@ func (s Scene) LoadFrom(
 	v.Spells = s.spellbookPanelOf(dto, signals.SpellSearch, signals.SpellCircle, signals.SpellSchool)
 	v.GrimoireSearch, v.GrimoireCircle = signals.GrimoireSearch, signals.GrimoireCircle
 	v.OpenDialog = signals.SheetDialog
-	v.EffectPicks = effectPickFilters{ConditionSearch: signals.ConditionSearch, BuffSearch: signals.BuffSearch, BuffCircle: signals.BuffCircle}
+	v.EffectPicks = effectPickFilters{ConditionSearch: signals.ConditionSearch, BuffSearch: signals.BuffSearch, BuffCircle: signals.BuffCircle, BuffChoice: signals.BuffChoice}
 	v.Powers = s.powersPanelOf(dto, signals.PowerSearch)
 	v.Choices = s.choicesPanelOf(dto, signals.ChoiceSearch)
 	v.Bag = s.bagPanelOf(dto, bagFilters{

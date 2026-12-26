@@ -69,6 +69,8 @@ type pickerOption struct {
 	// Duration é a duração que o aprimoramento dá ao bônus da magia ("cena"), vazia na do verbete: ela vai no
 	// endereço do Aplicar e no nome acessível da linha, que senão repetiria o da outra.
 	Duration string
+	// Choices são as versões da magia que pede uma ao aplicar (a proteção da Invulnerabilidade, p195).
+	Choices []book.BuffChoice
 }
 
 type stanceRow struct {
@@ -91,7 +93,7 @@ type appliedEffectRow struct {
 	// Modifiers são as linhas de "o que isto faz", que é o que separa um efeito
 	// aplicado de um nome numa lista.
 	Modifiers []breakdownRow
-	// Worded são os efeitos em texto da magia (ver `sheet.SpellWordedEffects`), e Does a linha com os números e eles
+	// Worded são os efeitos em texto do efeito em vigor (ver `sheet.EffectWordedEffects`), e Does a linha com os números e eles
 	// (ver `effectInOneLine`).
 	Worded  []string
 	Does    string
@@ -277,7 +279,7 @@ func appliedEffectRowsOf(dto sheet.CharacterDTO) []appliedEffectRow {
 			ID:        e.ID,
 			Name:      effectDisplayName(e.CatalogID),
 			Scope:     scopeLabel(e.Scope),
-			Modifiers: modifierRowsOf(e.Modifiers),
+			Modifiers: modifierRowsOf(sheet.SummedModifiers(e)),
 			Worded:    wordedLines(e),
 			Does:      effectInOneLine(e),
 			Command:   strconv.FormatInt(e.ID, 10),
@@ -331,6 +333,7 @@ func buffOptions() []pickerOption {
 			Detail:  circleLabel(m.Circle) + " · " + scopeLabel(durations[0]),
 			Command: m.ID,
 			Circle:  circleName(m.Circle),
+			Choices: spell.Buff.Choices,
 		})
 		for _, augmented := range durations[1:] {
 			options = append(options, pickerOption{
@@ -340,6 +343,7 @@ func buffOptions() []pickerOption {
 				Command:  m.ID,
 				Circle:   circleName(m.Circle),
 				Duration: engine.DurationLabel(augmented),
+				Choices:  spell.Buff.Choices,
 			})
 		}
 	}

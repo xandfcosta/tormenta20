@@ -124,12 +124,20 @@ type ModifierScale struct {
 const (
 	WordedSense    = "sense"
 	WordedImmunity = "immunity"
+	// WordedPhobia é o medo da raça ("medo de altura", p25), que a imunidade a medo de um poder pode não eliminar.
+	WordedPhobia = "phobia"
 )
 
 // WordedEffect é o que o verbete dá e que não é conta: um sentido, uma imunidade, a ação a mais da Velocidade (ver GLOSSARY,
 // **efeito em texto**). O número que a ficha SOMA é `Modifier`, e não isto: escrito nos dois lugares, ele apareceria duas vezes.
 type WordedEffect struct {
-	// Category é `WordedSense`, `WordedImmunity`, ou `movement`, `dr`, `action` e `other`, que só a magia em vigor escreve.
+	// Category é `WordedSense`, `WordedImmunity`, `WordedPhobia`, ou `movement`, `dr`, `action` e `other`, que só a magia em vigor escreve.
 	Category string `json:"category"`
 	Text     string `json:"text"`
+	// Conditions são as condições que a imunidade barra pelo nome, e EffectTypes os tipos de efeito (p228), que barram
+	// toda condição daquele tipo. Na fobia, Conditions são as que ela causa.
+	Conditions  []string `json:"conditions,omitempty"`
+	EffectTypes []string `json:"effectTypes,omitempty"`
+	// SparesPhobias é a imunidade que "não elimina fobias raciais" (a Coragem Total, p133).
+	SparesPhobias bool `json:"sparesPhobias,omitempty"`
 }

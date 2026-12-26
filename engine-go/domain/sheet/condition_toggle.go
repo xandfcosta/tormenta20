@@ -1,7 +1,6 @@
 package sheet
 
 import (
-	"errors"
 	"slices"
 
 	"t20engine/domain/book"
@@ -57,10 +56,7 @@ func (d *Decision) ReplaceConditions(dto *CharacterDTO, conditions []string) err
 
 // ConditionTargetOf é o personagem para a pergunta de quem pode receber a condição: as imunidades do tipo da raça
 // dele (p228) — o osteon é morto-vivo e o golem é construto (p27, p29); a mente ele tem, é personagem, e por isso o
-// medo e o mental entram — e os efeitos da ficha, onde mora o poder que barra uma condição (a Esquiva Sobrenatural).
-//
-// A FICHA SEM REGRAS não tem efeito a ler, e então nenhum poder a barra: é o "nada a ler" do
-// `ErrSheetWithoutRules`, e não uma falha do gesto.
+// medo e o mental entram —, e as de poder, parceiro, origem e magia.
 //
 //	target, err := sheet.ConditionTargetOf(dto)
 //	refused := engine.MarkRefusal("abalado", target)
@@ -70,13 +66,7 @@ func ConditionTargetOf(dto CharacterDTO) (engine.ConditionTarget, error) {
 		nature := book.CharacterNature(dto.Races[0].Race, int(dto.Intelligence))
 		who.Immunities = engine.ImmunitiesOfCreature(nature.Kind, nature.Intelligence)
 	}
-	effects, _, err := CharacterEffects(dto)
-	if errors.Is(err, ErrSheetWithoutRules) {
-		return who, nil
-	}
-	if err != nil {
-		return who, err
-	}
-	who.Effects = effects
-	return who, nil
+	granted, err := grantedImmunities(dto)
+	who.Granted = granted
+	return who, err
 }

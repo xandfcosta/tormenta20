@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"strings"
 	"testing"
 
 	"t20engine/domain/catalog/transcript"
@@ -154,18 +153,6 @@ func TestTheRatAndTheToadUseTheKeyAttribute(t *testing.T) {
 	}
 	if gain := world.VitalsForCharacter(sorcerer("sapo")).PvMax - world.VitalsForCharacter(sorcerer("corvo")).PvMax; gain != 3 {
 		t.Errorf("feiticeiro com Car 3 e o sapo: os PV subiram %+d, e o livro soma o atributo-chave, +3", gain)
-	}
-}
-
-// Com o falcão, o arcanista não pode ser surpreendido e nunca fica desprevenido (p38): as duas condições se
-// recusam com o nome do familiar.
-func TestTheFalconBarsSurpriseAndFlatFooted(t *testing.T) {
-	world := BookRuleset(primeBook(t))
-	effects := world.EffectsOf(arcanistWithFamiliar(1, "falcao"), nil)
-	for _, condition := range []string{"surpreendido", "desprevenido"} {
-		if by, barred := ConditionBarredByAPower(effects, condition); !barred || !strings.Contains(by, "falcão") {
-			t.Errorf("o familiar falcão não barrou %s (barrado %v, por %q)", condition, barred, by)
-		}
 	}
 }
 

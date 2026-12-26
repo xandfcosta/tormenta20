@@ -359,6 +359,13 @@ var activationsPart10 = []Activation{
 		Action: "livre",
 		PMCost: PMCost{Fixed: 2},
 		Uses:   ptr("rodada"),
+		Grant: &ActivationGrant{
+			Kind:  "active-effect",
+			Scope: "own-turn",
+			WordedEffects: []WordedEffect{
+				{Category: "immunity", Text: "Imune a efeitos de movimento", EffectTypes: []string{"movimento"}},
+			},
+		},
 	},
 	{
 		ID:     "deus.wynna.bencao-do-mana",

@@ -146,9 +146,9 @@ var partnerTypesPart02 = []PartnerType{
 		Tiers: []PartnerTier{
 			{
 				Tier: "",
-				Modifiers: []Modifier{
-					{Target: ModifierTarget{Kind: "flag", Name: "nunca-surpreendido"}, Amount: 1, BonusType: "untyped"},
-					{Target: ModifierTarget{Kind: "flag", Name: "nunca-desprevenido"}, Amount: 1, BonusType: "untyped"},
+				WordedEffects: []WordedEffect{
+					{Category: "immunity", Text: "Nunca fica surpreendido", Conditions: []string{"surpreendido"}},
+					{Category: "immunity", Text: "Nunca fica desprevenido", Conditions: []string{"desprevenido"}},
 				},
 			},
 		},

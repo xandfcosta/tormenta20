@@ -187,7 +187,7 @@ func (a Activation) EffectLine(mods []engine.Modifier) ([]engine.Modifier, bool)
 		return nil, false
 	case a.CallsPartner() || a.ShapesPartner():
 		return []engine.Modifier{}, true
-	case a.Grant.Kind == GrantActiveEffect && len(a.Grant.Modifiers) > 0:
+	case a.Grant.Kind == GrantActiveEffect && len(a.Grant.Modifiers)+len(a.Grant.WordedEffects) > 0:
 		return mods, true
 	}
 	return nil, false
@@ -213,6 +213,8 @@ type PowerGrant struct {
 	// Modifiers é o que o efeito ativo liga. Vazio na reserva de PV, que se
 	// dimensiona pelo `Attribute` e não por lista.
 	Modifiers []engine.Modifier `json:"modifiers"`
+	// WordedEffects são os efeitos em texto que valem enquanto o efeito ativo está em vigor.
+	WordedEffects []WordedEffect `json:"wordedEffects"`
 }
 
 // Activations é o registro, com a página HERDADA do dono: o poder de classe,

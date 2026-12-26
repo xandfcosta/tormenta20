@@ -31,6 +31,8 @@ type PartnerTier struct {
 	Tier      string     `json:"tier"`
 	Modifiers []Modifier `json:"modifiers,omitzero"`
 	Unmodeled string     `json:"unmodeled,omitempty"`
+	// WordedEffects são os efeitos em texto que ele dá: com o falcão, nunca se fica surpreendido (p38).
+	WordedEffects []WordedEffect `json:"wordedEffects,omitempty"`
 	// LandMetres e FlyMetres são o deslocamento que a montaria dá a quem a monta: "seu deslocamento muda para
 	// 12m" (p262). Zero é o do personagem.
 	LandMetres int `json:"landMetres,omitempty"`
