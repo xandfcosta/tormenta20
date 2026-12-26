@@ -230,7 +230,7 @@ var raceDefinitionsPart04 = []RaceDefinition{
 				Description:   "Arma natural de mordida (dano 1d6, crítico x2, perfuração). Uma vez por rodada, ao usar agredir com outra arma, pode gastar 1 PM para fazer ataque corpo a corpo extra com a mordida.",
 				BookPage:      31,
 				UID:           "rac_xx6tdynfxt",
-				NaturalWeapon: &NaturalWeapon{Name: "Mordida", Damage: "1d6", CritMult: 2, DamageType: "perfuracao", ExtraPM: 1},
+				NaturalWeapon: &NaturalWeapon{Name: "Mordida", Damage: "1d6", CritMult: 2, DamageType: "perfuração", ExtraPM: 1},
 			},
 			{
 				ID: "trog-reptiliano",

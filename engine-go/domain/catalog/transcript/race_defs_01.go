@@ -407,7 +407,7 @@ var raceDefinitionsPart01 = []RaceDefinition{
 				Description:   "Arma natural de chifres (dano 1d6, crítico x2, perfuração). Uma vez por rodada, ao usar agredir com outra arma, pode gastar 1 PM para fazer um ataque corpo a corpo extra com os chifres.",
 				BookPage:      25,
 				UID:           "rac_ufu4k272et",
-				NaturalWeapon: &NaturalWeapon{Name: "Chifres", Damage: "1d6", CritMult: 2, DamageType: "perfuracao", ExtraPM: 1},
+				NaturalWeapon: &NaturalWeapon{Name: "Chifres", Damage: "1d6", CritMult: 2, DamageType: "perfuração", ExtraPM: 1},
 			},
 			{
 				ID:          "minotauro-couro-rigido",

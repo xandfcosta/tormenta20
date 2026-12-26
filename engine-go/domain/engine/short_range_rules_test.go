@@ -10,8 +10,8 @@ import (
 // conta diz por quê; o corpo a corpo nunca o perde. A linha só aparece quando tirou alguma coisa: um arqueiro sem
 // dado de alcance curto não precisa ler que o alvo está longe.
 func TestTheShortRangeDieStaysOutBeyondShortRange(t *testing.T) {
-	skirmish := ExtraDamage{Dice: "1d8", Type: "perfuracao", Range: "curto"}
-	bow := WeaponCard{Name: "arco-curto", Skill: "Pontaria", Damage: "1d6", DamageType: "perfuracao", CritRange: 20, CritMult: 3,
+	skirmish := ExtraDamage{Dice: "1d8", Type: "perfuração", Range: "curto"}
+	bow := WeaponCard{Name: "arco-curto", Skill: "Pontaria", Damage: "1d6", DamageType: "perfuração", CritRange: 20, CritMult: 3,
 		ExtraDamage: []ExtraDamage{skirmish}}
 	far := []SpecialSituation{TargetBeyondShortRange}
 	die := AttackDie{Rolled: 15, Natural: 15}

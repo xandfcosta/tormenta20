@@ -167,9 +167,6 @@ func wildMoveLabel(move engine.WildMovement, metres int) string {
 	return fmt.Sprintf("%s %dm", words[move], metres)
 }
 
-// wildDamageLabels são os três tipos da arma da forma, como a tela os escreve.
-var wildDamageLabels = map[string]string{"corte": "Corte", "impacto": "Impacto", "perfuracao": "Perfuração"}
-
 // wildShapeParts é o que a forma dá, em pedaços: "Força +3 · Defesa +2 · arma natural 1d8". Com o tipo de
 // dano e o deslocamento escolhidos, eles entram também; sem, é o resumo do diálogo.
 func wildShapeParts(stats engine.WildShapeStats, damageType string, move engine.WildMovement) []string {
@@ -193,7 +190,7 @@ func wildShapeParts(stats engine.WildShapeStats, damageType string, move engine.
 		weapon += fmt.Sprintf(", crítico %d", stats.CritRange)
 	}
 	if damageType != "" {
-		weapon += ", " + strings.ToLower(wildDamageLabels[damageType])
+		weapon += ", " + damageType
 	}
 	parts = append(parts, weapon)
 	if stats.PlusMetres != 0 {

@@ -302,7 +302,7 @@ func rdRows(rd engine.RdBreakdown) []breakdownRow {
 	for _, typed := range rd.Typed {
 		for _, source := range typed.Sources {
 			rows = append(rows, breakdownRow{
-				Label: source.Source + " · " + damageWrittenKind(typed.Type),
+				Label: source.Source + " · " + typed.Type,
 				Value: book.WithSign(source.Amount),
 			})
 		}

@@ -276,10 +276,15 @@ func (s *CharacterState) standingStances() []string {
 	return ids
 }
 
-// engineShape é a forma selvagem como o motor a lê.
+// engineShape é a forma selvagem como o motor a lê. O fato gravado antes da grafia única diz "perfuracao": ele fica como foi
+// escrito, na linha do tempo e na tabela, e a troca é só desta leitura.
 func (f WildShapeTaken) engineShape() *engine.WildShape {
+	damageType := f.DamageType
+	if damageType == "perfuracao" {
+		damageType = "perfuração"
+	}
 	return &engine.WildShape{
-		Form: engine.WildForm(f.Form), Tier: engine.WildTier(f.Tier), DamageType: f.DamageType,
+		Form: engine.WildForm(f.Form), Tier: engine.WildTier(f.Tier), DamageType: damageType,
 		Movement: engine.WildMovement(f.Movement), Second: engine.WildForm(f.Second),
 		WeaponFrom: engine.WildForm(f.WeaponFrom), SizeFrom: engine.WildForm(f.SizeFrom),
 	}

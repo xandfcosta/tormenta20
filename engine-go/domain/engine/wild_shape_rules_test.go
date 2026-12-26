@@ -26,7 +26,7 @@ func stealthOf(sheet ComputedSheet) int {
 func TestTheFerociousFormTradesTheBodyForItsWeapon(t *testing.T) {
 	world := BookRuleset(primeBook(t))
 	human := world.ComputeSheet(druidIn(nil), nil)
-	ch := druidIn(&WildShape{Form: WildFerocious, Tier: WildTierNormal, DamageType: "perfuracao"})
+	ch := druidIn(&WildShape{Form: WildFerocious, Tier: WildTierNormal, DamageType: "perfuração"})
 	shaped := world.ComputeSheet(ch, nil)
 
 	// "Você recebe Força +3, +2 na Defesa e uma arma natural que causa 1d8 pontos de dano."
@@ -47,8 +47,8 @@ func TestTheFerociousFormTradesTheBodyForItsWeapon(t *testing.T) {
 	if claw == nil {
 		t.Fatalf("a arma natural da forma devia ter carta: %d cartas", len(cards))
 	}
-	if claw.Damage != "1d8" || claw.DamageType != "perfuracao" {
-		t.Errorf("a arma da Forma Feroz: %s %s, want 1d8 perfuracao", claw.Damage, claw.DamageType)
+	if claw.Damage != "1d8" || claw.DamageType != "perfuração" {
+		t.Errorf("a arma da Forma Feroz: %s %s, want 1d8 perfuração", claw.Damage, claw.DamageType)
 	}
 	if claw.Natural != nil {
 		t.Error("a arma da forma não tem ataque extra pago: ela é a arma do golpe")

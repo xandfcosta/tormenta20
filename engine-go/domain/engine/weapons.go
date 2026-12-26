@@ -127,7 +127,7 @@ type WeaponCard struct {
 	DamageSwapAttribute string `json:"-"`
 	DamageSwapNote      string `json:"-"`
 	DexDamage           bool   `json:"-"`
-	// DamageType é o tipo do dano da ARMA — "corte", "perfuracao", "impacto" —,
+	// DamageType é o tipo do dano da ARMA — "corte", "perfuração", "impacto" —,
 	// e ele vale para os dados dela e para os bônus numéricos que a acompanham
 	// (a Força, o dano do encanto sem tipo próprio). As parcelas de OUTRO tipo
 	// viajam no `ExtraDamage`, cada uma com o seu.

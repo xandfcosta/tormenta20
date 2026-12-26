@@ -58,7 +58,7 @@ var grantedPowersPart02 = []GrantedPower{
 			Name:              "Mordida",
 			Damage:            "1d6",
 			CritMult:          2,
-			DamageType:        "perfuracao",
+			DamageType:        "perfuração",
 			ExtraPM:           1,
 			AwakenedByUse:     true,
 			StepsOnSameWeapon: 2,

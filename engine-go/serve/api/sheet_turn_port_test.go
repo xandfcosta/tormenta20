@@ -84,7 +84,7 @@ func TestTheWildShapeOnTheTurnSpendsTheWholeTurnWithThePm(t *testing.T) {
 	if scene := stateOf(t, f.s.sessions, f.sessionID).Scene; !scene.StandardLeft || !scene.MovementLeft || pm(t, f, id) != before {
 		t.Fatalf("a forma recusada cobrou: padrão %v, movimento %v, PM %d de %d", scene.StandardLeft, scene.MovementLeft, pm(t, f, id), before)
 	}
-	shape := engine.WildShape{Form: "feroz", Tier: "normal", DamageType: "perfuracao"}
+	shape := engine.WildShape{Form: "feroz", Tier: "normal", DamageType: "perfuração"}
 	if err := f.s.characterCommands().TakeWildShape(t.Context(), app.Caller{ID: f.player}, id, shape); err != nil {
 		t.Fatalf("transformar na vez: %v", err)
 	}

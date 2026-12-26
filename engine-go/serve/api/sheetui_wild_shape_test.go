@@ -23,7 +23,7 @@ func TestTheDruidTakesAWildShapeAndComesBack(t *testing.T) {
 		t.Error("o diálogo da Forma Selvagem devia oferecer as formas e o Transformar")
 	}
 	before := pm(t, f, id)
-	shape := `{"wild_form":"feroz","wild_tier":"normal","wild_damage":"perfuracao","wild_move":""}`
+	shape := `{"wild_form":"feroz","wild_tier":"normal","wild_damage":"perfuração","wild_move":""}`
 	if refusal := powerCommand(t, f, id, "forma-selvagem", shape); refusal != "" {
 		t.Fatalf("a transformação foi recusada: %q", refusal)
 	}
@@ -81,7 +81,7 @@ func TestTheWildShapeEndsWhenTheDruidFallsUnconscious(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f, id := wildDruid(t)
-			shape := `{"wild_form":"feroz","wild_tier":"normal","wild_damage":"perfuracao","wild_move":""}`
+			shape := `{"wild_form":"feroz","wild_tier":"normal","wild_damage":"perfuração","wild_move":""}`
 			if refusal := powerCommand(t, f, id, "forma-selvagem", shape); refusal != "" {
 				t.Fatalf("a transformação foi recusada: %q", refusal)
 			}
@@ -118,7 +118,7 @@ func TestTheWildShapeEndsWhenTheDruidFallsUnconscious(t *testing.T) {
 // PETRIFICADO "fica inconsciente" (p395), e a ficha grava só o nome dele: a forma reverte do mesmo jeito.
 func TestTheWildShapeEndsWhenTheDruidIsPetrified(t *testing.T) {
 	f, id := wildDruid(t)
-	shape := `{"wild_form":"feroz","wild_tier":"normal","wild_damage":"perfuracao","wild_move":""}`
+	shape := `{"wild_form":"feroz","wild_tier":"normal","wild_damage":"perfuração","wild_move":""}`
 	if refusal := powerCommand(t, f, id, "forma-selvagem", shape); refusal != "" {
 		t.Fatalf("a transformação foi recusada: %q", refusal)
 	}

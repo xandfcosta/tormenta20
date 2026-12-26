@@ -1,6 +1,13 @@
 package engine
 
-import "t20engine/domain/ecs"
+import (
+	"cmp"
+	"maps"
+	"slices"
+	"strings"
+
+	"t20engine/domain/ecs"
+)
 
 // A CONTA DO DANO, depois de os dados rolarem: somar as parcelas vivas, aplicar o que o corpo do alvo faz
 // com elas, e tirar a RD. Ela mora fora do `attack_ecs.go` porque muda por outra razão: lá está o que
@@ -139,11 +146,40 @@ func absorbWithDamageReduction(target AttackTarget, ignored int) ecs.System {
 	return func(w *ecs.World) {
 		tally := resourceOf[bodyTally](w)
 		general, byType := withoutIgnoredReduction(target, ignored)
-		absorbed := 0
-		for tipo, rd := range byType {
-			absorbed += min(rd, tally.ByType[tipo])
-		}
+		absorbed := absorbedByType(tally.ByType, byType)
 		absorbed += min(general, tally.Raw-absorbed)
 		setResource(w, absorbedTally{Absorbed: absorbed, Final: tally.Raw - absorbed})
 	}
 }
+
+// absorbedByType é quanto as reduções por tipo comem do golpe. O dano que fere de dois jeitos ("corte ou perfuração", a
+// alabarda da p145) só é reduzido por quem reduz os dois, e pelo menor valor: decisão desta casa, porque o livro não diz.
+//
+// Cada redução age uma vez por ataque, então o que uma parcela gastou não sobra para a outra. O dano de um tipo só vem
+// primeiro, porque só a redução dele o alcança.
+func absorbedByType(damage, reductions map[string]int) int {
+	left := maps.Clone(reductions)
+	written := slices.SortedFunc(maps.Keys(damage), func(a, b string) int {
+		return cmp.Or(cmp.Compare(len(damageTypesOf(a)), len(damageTypesOf(b))), cmp.Compare(a, b))
+	})
+	total := 0
+	for _, kind := range written {
+		eaten := damage[kind]
+		for _, single := range damageTypesOf(kind) {
+			eaten = min(eaten, left[single])
+		}
+		if eaten == 0 {
+			continue
+		}
+		for _, single := range damageTypesOf(kind) {
+			left[single] -= eaten
+		}
+		total += eaten
+	}
+	return total
+}
+
+// damageTypesOf são os tipos do dano escrito: um, ou os dois da alabarda.
+//
+//	damageTypesOf("corte ou perfuração") // ["corte" "perfuração"]
+func damageTypesOf(written string) []string { return strings.Split(written, " ou ") }

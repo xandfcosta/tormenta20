@@ -46,7 +46,7 @@ func TestTheWildShapeIsTakenAndLeftWithAFact(t *testing.T) {
 	}
 	inGesture("assumir a primal", take(engine.WildShape{Form: "felino", Tier: "basica", DamageType: "corte",
 		Second: "urso", WeaponFrom: "urso"}))
-	inGesture("trocar para uma forma só", take(engine.WildShape{Form: "lobo", Tier: "basica", DamageType: "perfuracao"}))
+	inGesture("trocar para uma forma só", take(engine.WildShape{Form: "lobo", Tier: "basica", DamageType: "perfuração"}))
 	q := sqlcgen.New(f.s.pools.Writes)
 	if shape, _ := q.GetCharacterWildShape(context.Background(), f.charID); len(shape) != 1 || shape[0].Form != "lobo" {
 		t.Errorf("a forma gravada devia ser o lobo, e é %v", shape)

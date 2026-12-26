@@ -19,7 +19,7 @@ func TestTheWildShapeSizeReachesTheManeuverAtTheTable(t *testing.T) {
 	if err != nil {
 		t.Fatalf("montar o combatente em pé: %v", err)
 	}
-	shape := `{"wild_form":"sorrateira","wild_tier":"normal","wild_damage":"perfuracao","wild_move":""}`
+	shape := `{"wild_form":"sorrateira","wild_tier":"normal","wild_damage":"perfuração","wild_move":""}`
 	if refusal := powerCommand(t, f, id, "forma-selvagem", shape); refusal != "" {
 		t.Fatalf("a transformação foi recusada: %q", refusal)
 	}

@@ -354,7 +354,7 @@
           "damage": "1d6",
           "critRange": 19,
           "critMult": 2,
-          "damageType": "perfuracao"
+          "damageType": "perfuração"
         },
         "armor": {
           "name": "Armadura de couro",
@@ -736,7 +736,7 @@
           "damage": "1d4",
           "critRange": 19,
           "critMult": 2,
-          "damageType": "perfuracao"
+          "damageType": "perfuração"
         }
       },
       "origin": "criminoso",
@@ -1513,7 +1513,7 @@
           "damage": "1d4",
           "critRange": 19,
           "critMult": 2,
-          "damageType": "perfuracao"
+          "damageType": "perfuração"
         }
       },
       "origin": "amnesico",
@@ -1868,7 +1868,7 @@
           "damage": "1d4",
           "critRange": 19,
           "critMult": 2,
-          "damageType": "perfuracao"
+          "damageType": "perfuração"
         }
       },
       "origin": "eremita",
@@ -3291,7 +3291,7 @@
           "damage": "1d4",
           "critRange": 19,
           "critMult": 2,
-          "damageType": "perfuracao"
+          "damageType": "perfuração"
         }
       },
       "origin": "acolito",
@@ -4034,7 +4034,7 @@
           "damage": "1d4",
           "critRange": 19,
           "critMult": 2,
-          "damageType": "perfuracao"
+          "damageType": "perfuração"
         }
       },
       "origin": "charlatao",
@@ -4331,7 +4331,7 @@
           "damage": "1d6",
           "critRange": 19,
           "critMult": 2,
-          "damageType": "perfuracao"
+          "damageType": "perfuração"
         },
         "armor": {
           "name": "Armadura de couro",
@@ -4691,7 +4691,7 @@
           "damage": "1d6",
           "critRange": 19,
           "critMult": 2,
-          "damageType": "perfuracao"
+          "damageType": "perfuração"
         },
         "armor": {
           "name": "Armadura de couro",
@@ -5358,7 +5358,7 @@
           "damage": "1d6",
           "critRange": 19,
           "critMult": 2,
-          "damageType": "perfuracao"
+          "damageType": "perfuração"
         },
         "armor": {
           "name": "Armadura de couro",
@@ -5656,7 +5656,7 @@
           "damage": "1d6",
           "critRange": 19,
           "critMult": 2,
-          "damageType": "perfuracao"
+          "damageType": "perfuração"
         },
         "armor": {
           "name": "Armadura de couro",
