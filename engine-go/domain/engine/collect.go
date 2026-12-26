@@ -235,7 +235,7 @@ func overlayModsFor(overlay *CatalogItem, host *CatalogItem) []Modifier {
 	}
 	hostCategory := ""
 	if host != nil {
-		hostCategory = host.Category
+		hostCategory = OverlayHost(host.Category, host.Esoteric)
 	}
 	return hostedHere(overlay, OverlayModifiers(hostCategory, overlay.Name, overlay.Modifiers), host)
 }

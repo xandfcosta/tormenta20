@@ -220,7 +220,7 @@ templ powerCard(p book.Power, bookRef bookui.BookAddress) {
 
 templ itemCard(i book.Item, bookRef bookui.BookAddress) {
 	@catalogCard(i.Name, i.BookPage, bookRef, plainBadges(book.CategoryName(i.Category))) {
-		<p class="ds-row-meta">{ "Preço: " + priceWritten(i.Price) + " · Espaços: " + slotsWritten(i.Slots) }</p>
+		<p class="ds-row-meta">{ itemMeta(i) }</p>
 	}
 }
 

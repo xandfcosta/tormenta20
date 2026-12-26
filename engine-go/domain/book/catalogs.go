@@ -257,9 +257,15 @@ type Item struct {
 	Price    float64 `json:"price"`
 	Slots    float64 `json:"slots"`
 	BookPage int     `json:"bookPage"`
+	// PriceByItem é o preço do MATERIAL por tipo de item (Tabela 3-9, p167); nulo em todo o resto. O `Price` dele é só a
+	// coluna de arma: quem escreve preço de material pergunta ao `MaterialPrice`.
+	PriceByItem *transcript.PriceByItem `json:"priceByItem"`
 	// Equip é o eixo do livro: `vested`, `wielded` ou `either`.
 	Equip string `json:"equip"`
 	Hands int    `json:"hands"`
+	// Esoteric é o esotérico (p159-160), que a categoria chama de vestuário: ele aceita material especial, e o resto do
+	// vestuário não (p166).
+	Esoteric bool `json:"esoteric"`
 	// AppliesTo é a família que uma MELHORIA ou um MATERIAL aceita — arma,
 	// armadura, escudo, vestuário. Vazio em tudo que não é sobreposição.
 	AppliesTo  []string          `json:"appliesTo"`
@@ -287,12 +293,12 @@ type Item struct {
 	// ele cairia no diálogo de adicionar do JOGADOR, que é o oposto do que a
 	// página manda. São três no livro inteiro, e nenhum tem preço nem faixa.
 	Artifact bool `json:"artifact"`
-	// CountsAs e Requires são do ENCANTO, e só dele (p334-336). O asterisco da
-	// Tabela 8-8 — "conta como dois encantos" — é regra de TETO, e três dos
-	// vinte e oito o carregam; o `requires` é o "Pré-requisito:" que três
-	// verbetes escrevem. Zero e vazio em tudo que não é encanto.
-	CountsAs int    `json:"countsAs"`
+	// CountsAs é do ENCANTO, e só dele: o asterisco da Tabela 8-8, "conta como dois encantos" (p334), é regra de TETO.
+	CountsAs int `json:"countsAs"`
+	// Requires é o "Pré-requisito:" do verbete: o encanto (p335-336) ou a melhoria (p164-166) que tem de estar no mesmo item.
 	Requires string `json:"requires"`
+	// FitsOnly são as peças em que a melhoria ou o material cabe (`ImprovementFitsItem`).
+	FitsOnly *transcript.FitsOnly `json:"fitsOnly"`
 	// ComposedOf é o que o verbete já traz aplicado — o item específico das
 	// Tabelas 8-9 e 8-11 (p337, p340). Quem o resolve é o `expandComposedItems`,
 	// e a regra dele mora no `engine.Composition`.

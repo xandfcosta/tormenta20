@@ -45,7 +45,9 @@ func (d *Decision) ImproveItem(itemID int64, improvements []string, material str
 		return err
 	}
 	var materials []string
-	if material != "" {
+	// O material que JÁ ESTÁ no item passa sem caber: o gesto regrava o conjunto inteiro, e recusá-lo travaria as melhorias
+	// da ficha gravada antes de a regra existir.
+	if material != "" && (item.Material == nil || *item.Material != material) {
 		materials = []string{material}
 	}
 	if err := overlaysFitItem(*catalog, materials, "material"); err != nil {

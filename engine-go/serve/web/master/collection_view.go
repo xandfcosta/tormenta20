@@ -328,6 +328,20 @@ func priceWritten(v float64) string {
 	return "T$ " + numberPtBR(v)
 }
 
+// itemMeta é a linha de preço do item. O material não tem um preço só: ele cobra a mais do item em que entra, conforme o
+// tipo dele (Tabela 3-9, p167).
+func itemMeta(i book.Item) string {
+	prices := []string{}
+	for _, kind := range book.MaterialPrices(i) {
+		// O espaço que não quebra segura o "T$" junto do número na linha estreita do celular.
+		prices = append(prices, kind.Name+" T$\u00a0"+numberPtBR(float64(kind.Tibar)))
+	}
+	if len(prices) > 0 {
+		return "Preço a mais no item: " + strings.Join(prices, " · ")
+	}
+	return "Preço: " + priceWritten(i.Price) + " · Espaços: " + slotsWritten(i.Slots)
+}
+
 // slotsWritten: espaço de mochila também é fracionário (item leve ocupa 0,5).
 func slotsWritten(v float64) string { return numberPtBR(v) }
 

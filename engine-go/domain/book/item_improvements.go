@@ -12,6 +12,17 @@ import (
 // "possuem de uma a quatro melhorias" (p164).
 const MaxItemImprovements = 4
 
+// improvementPrices é a coluna de preço da Tabela 3-7 (p164), pelo número de melhorias do item.
+var improvementPrices = [MaxItemImprovements + 1]int{0, 300, 3000, 9000, 18000}
+
+// ImprovementsPrice é o que as melhorias somam ao preço do item (Tabela 3-7, p164). O preço é do CONJUNTO, e não de cada
+// uma, e o material conta como uma delas. Acima do teto vale o preço do teto: a ficha antiga pode ter passado dele.
+//
+//	book.ImprovementsPrice(2) // 3000
+func ImprovementsPrice(count int) int {
+	return improvementPrices[min(count, MaxItemImprovements)]
+}
+
 // FitsImprovementCount recusa o item que passaria de quatro melhorias.
 //
 // O MATERIAL conta como uma: a p165 o lista entre as melhorias, e "fabricar um
@@ -34,13 +45,6 @@ func FitsImprovementCount(improvements int, withMaterial bool) error {
 			total, MaxItemImprovements)
 	}
 	return fmt.Errorf("o item ficaria com %d melhorias, e o máximo é %d (p164)", total, MaxItemImprovements)
-}
-
-// improvementPrerequisites são as melhorias que pedem outra no mesmo item (p164-166).
-var improvementPrerequisites = map[string]string{
-	"melhoria-atroz":      "melhoria-cruel",
-	"melhoria-pungente":   "melhoria-certeira",
-	"melhoria-sob-medida": "melhoria-ajustada",
 }
 
 // improvementsThatNeedAnother pedem "outra melhoria qualquer" (p165), e o material é uma delas.
@@ -92,8 +96,8 @@ func ImprovementSetProblem(requested, builtIn []string, withMaterial bool) error
 		if slices.Contains(builtIn, id) {
 			return fmt.Errorf("este item já vem com %s, e cada melhoria entra uma vez no item (p164)", improvementName(id))
 		}
-		if needed, asks := improvementPrerequisites[id]; asks && !slices.Contains(all, needed) {
-			return fmt.Errorf("%s pede %s no mesmo item", improvementName(id), improvementName(needed))
+		if improvement := ItemByID(id); improvement != nil && improvement.Requires != "" && !slices.Contains(all, improvement.Requires) {
+			return fmt.Errorf("%s pede %s no mesmo item", improvement.Name, improvementName(improvement.Requires))
 		}
 		if improvementsThatNeedAnother[id] && len(all) < 2 && !withMaterial {
 			return fmt.Errorf("%s pede outra melhoria qualquer no mesmo item (p165)", improvementName(id))
@@ -121,19 +125,24 @@ func improvementName(id string) string {
 	return id
 }
 
-// ImprovementFitsItem é a restrição que a família não diz: o `appliesTo` fala de arma, e a Mira
-// telescópica é só de arma de disparo, "exceto fundas" (p166). A Delicada e a Selada são só de
-// armadura pesada (p164, p166). A Aprimorado é de quem modifica uma perícia (p164).
-func ImprovementFitsItem(improvementID string, item Item) bool {
-	switch improvementID {
-	case "melhoria-mira-telescopica":
-		return item.Weapon != nil && item.Weapon.Purpose == "ranged" && item.ID != "funda"
-	case "melhoria-delicada", "melhoria-selada":
-		return item.Category == "armor-heavy"
-	case engine.ImprovedItemImprovement:
+// ImprovementFitsItem é a restrição que a família não diz: a do `FitsOnly` do verbete — a Mira telescópica é só de arma de
+// disparo, "exceto fundas" (p166). A da Aprimorado mora aqui porque se calcula: ela é de quem modifica uma perícia (p164).
+func ImprovementFitsItem(overlay, item Item) bool {
+	if overlay.ID == engine.ImprovedItemImprovement {
 		return len(engine.ImprovedSkillsOf(item.Modifiers, item.SkillTies)) > 0
 	}
-	return true
+	only := overlay.FitsOnly
+	if only == nil || (only.Esoteric && item.Esoteric) {
+		return true
+	}
+	base := item.ID
+	if item.ComposedOf != nil {
+		base = item.ComposedOf.Base
+	}
+	return (only.Category == "" || item.Category == only.Category) &&
+		(only.Purpose == "" || (item.Weapon != nil && item.Weapon.Purpose == only.Purpose)) &&
+		(len(only.Items) == 0 || slices.Contains(only.Items, base)) &&
+		!slices.Contains(only.Except, base)
 }
 
 // ImprovedSummary é a frase da Aprimorado na lista daquele item: "+1 em Cura".

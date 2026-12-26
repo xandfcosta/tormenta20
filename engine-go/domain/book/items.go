@@ -112,7 +112,7 @@ func expandComposedItems(items []Item) {
 			if !ok {
 				continue
 			}
-			mods = append(mods, engine.OverlayModifiers(items[i].Category, piece.Name, piece.Modifiers)...)
+			mods = append(mods, engine.OverlayModifiers(engine.OverlayHost(items[i].Category, items[i].Esoteric), piece.Name, piece.Modifiers)...)
 		}
 		items[i].Modifiers = append(mods, items[i].Modifiers...)
 		inheritShape(&items[i], base)

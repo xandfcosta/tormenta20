@@ -2,7 +2,6 @@ package sheetui
 
 import (
 	"strconv"
-	"strings"
 
 	"t20engine/domain/book"
 )
@@ -39,14 +38,15 @@ func thatTogglesImprovementGesture(choice overlayChoice) string {
 		"$item_improvements = escolhidas"
 }
 
-func improvementWrittenList(sheet itemSheet) string {
+// activeImprovements são as melhorias que o item tem gravadas.
+func activeImprovements(sheet itemSheet) []string {
 	ids := []string{}
 	for _, choice := range sheet.Improvements {
 		if choice.Active {
-			ids = append(ids, "'"+choice.ID+"'")
+			ids = append(ids, choice.ID)
 		}
 	}
-	return "[" + strings.Join(ids, ", ") + "]"
+	return ids
 }
 
 func chosenMaterial(sheet itemSheet) string {
@@ -58,19 +58,7 @@ func chosenMaterial(sheet itemSheet) string {
 	return ""
 }
 
-// improvementsTakenExpr conta as vagas que o diálogo ocupa AGORA: as melhorias ligadas, o material, que é
-// uma delas (p165), e o que o verbete já traz.
-func improvementsTakenExpr(sheet itemSheet) string {
-	return "(" + strconv.Itoa(sheet.BuiltInSlots) + " + $item_improvements.length + ($item_material ? 1 : 0))"
-}
-
-// improvementsFull é a expressão que diz que as quatro vagas (p164) estão tomadas. A recusa é do servidor
-// (`book.FitsImprovementCount`); isto é a tela não oferecer o que ele recusaria.
-func improvementsFull(sheet itemSheet) string {
-	return improvementsTakenExpr(sheet) + " >= " + strconv.Itoa(book.MaxItemImprovements)
-}
-
-// improvementsOfMax é o fim do "3 de 4 melhorias", igual nas duas escritas abaixo. Só fala do material em
+// improvementsOfMax é o fim do "3 de 4 melhorias". Só fala do material em
 // quem pode recebê-lo, e diz quando parte da conta veio no item.
 func improvementsOfMax(sheet itemSheet) string {
 	written := " de " + strconv.Itoa(book.MaxItemImprovements) + " melhorias"
@@ -83,34 +71,12 @@ func improvementsOfMax(sheet itemSheet) string {
 	return written
 }
 
-// improvementsCountText é o "3 de 4 melhorias" vivo do diálogo.
-func improvementsCountText(sheet itemSheet) string {
-	return improvementsTakenExpr(sheet) + " + '" + improvementsOfMax(sheet) + "'"
-}
-
-// writtenImprovementsCount é a mesma frase escrita pelo servidor, para o
-// diálogo não nascer vazio antes de o Datastar avaliar.
-func writtenImprovementsCount(sheet itemSheet) string {
-	taken := sheet.BuiltInSlots
-	for _, choice := range sheet.Improvements {
-		if choice.Active {
-			taken++
-		}
-	}
-	if chosenMaterial(sheet) != "" {
-		taken++
-	}
-	return strconv.Itoa(taken) + improvementsOfMax(sheet)
-}
-
 // improvementLocked trava o interruptor DESLIGADO quando as vagas acabaram. O
 // ligado não trava: ele precisa poder sair.
-func improvementLocked(choice overlayChoice, sheet itemSheet) string {
-	return "!" + improvementSignal(choice) + " && " + improvementsFull(sheet)
+func improvementLocked(choice overlayChoice) string {
+	return "!" + improvementSignal(choice) + " && $improvement_full"
 }
 
 // materialLocked trava o material quando não há material e as quatro vagas
 // são de melhorias. Trocar um material por outro não muda a conta.
-func materialLocked(sheet itemSheet) string {
-	return "$item_material === '' && " + improvementsFull(sheet)
-}
+const materialLocked = "$item_material === '' && $improvement_full"

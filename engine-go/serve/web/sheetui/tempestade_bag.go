@@ -81,9 +81,16 @@ func itemImprovementsID(command string) string { return "item-improvements-" + c
 
 // improvementsOpens carrega o que o item JÁ tem antes de abrir as melhorias —
 // quem troca de item limpa, senão as melhorias marcadas numa espada
-// apareceriam marcadas na armadura aberta em seguida.
+// apareceriam marcadas na armadura aberta em seguida. A conta vai junto, pela mesma razão.
 func improvementsOpens(sheet itemSheet) string {
-	return "$item_improvements = " + improvementWrittenList(sheet) + "; $item_material = '" + chosenMaterial(sheet) + "'"
+	written := []string{}
+	for _, id := range activeImprovements(sheet) {
+		written = append(written, "'"+id+"'")
+	}
+	tally := savedTally(sheet)
+	return "$item_improvements = [" + strings.Join(written, ", ") + "]; $item_material = '" + chosenMaterial(sheet) +
+		"'; $improvement_slots = '" + tally.Slots + "'; $improvement_price = '" + tally.Price +
+		"'; $improvement_full = " + strconv.FormatBool(tally.Full)
 }
 
 // editOpens põe os valores atuais no formulário de editar.

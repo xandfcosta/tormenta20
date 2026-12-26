@@ -303,8 +303,8 @@ test('na folha do item, o Remover fica na ponta esquerda do pé e o Editar na di
 /**
  * AS QUATRO VAGAS DE MELHORIA (p164), com o material ocupando uma (p165). A
  * recusa é do servidor, e quem a prende é o teste de handler. O navegador é a
- * única testemunha da TRAVA NA TELA: ela é uma expressão do Datastar sobre os
- * sinais do diálogo, e um erro nela não deixa rastro.
+ * única testemunha da CONTA VIVA e da TRAVA: o servidor as responde em sinal a
+ * cada escolha, e um pedido que não sai não deixa rastro.
  *
  * Nada é gravado: o diálogo fecha sem o Aplicar, e a semente fica como estava.
  */
@@ -324,6 +324,7 @@ test('o diálogo de melhorias trava a quinta vaga, contando o material', async (
   }
   await material.selectOption('')
   await expect(dialog.getByText('0 de 4 melhorias')).toBeVisible()
+  await expect(dialog.getByText('Preço a mais no item: T$ 0', { exact: true })).toBeVisible()
   expect(await switches.count(), 'o machado oferece menos de cinco melhorias: a quinta vaga não seria medida').toBeGreaterThanOrEqual(5)
 
   for (let i = 0; i < 3; i++) await switches.nth(i).click()
@@ -332,6 +333,8 @@ test('o diálogo de melhorias trava a quinta vaga, contando o material', async (
   await expect(switches.nth(3)).toBeEnabled()
   await material.selectOption({ index: 1 })
   await expect(dialog.getByText('4 de 4 melhorias')).toBeVisible()
+  // Quatro melhorias (T$ 18000, p164) e o adamante numa arma (T$ 3000, p167), antes do Aplicar.
+  await expect(dialog.getByText('Preço a mais no item: T$ 21000', { exact: true })).toBeVisible()
   await expect(switches.nth(3), 'com três e o material, a quarta melhoria ainda liga').toBeDisabled()
   await expect(switches.nth(0), 'a ligada travou junto, e ela precisa poder sair').toBeEnabled()
 

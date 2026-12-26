@@ -116,10 +116,19 @@ type overlayChoice struct {
 	ID     string
 	Name   string
 	Effect string
-	Price  string
+	// Tibar é o preço do material neste item, e zero para o resto (`overlayTibar`).
+	Tibar  int
 	Active bool
 	// FromTable é a melhoria que o mestre criou: ela não tem preço, e quem cobra, se cobrar, é ele.
 	FromTable bool
+}
+
+// materialOption é o material no seletor, com o preço quando ele se vende para o item.
+func materialOption(material overlayChoice) string {
+	if material.Tibar == 0 {
+		return material.Name
+	}
+	return material.Name + " · T$ " + strconv.Itoa(material.Tibar)
 }
 
 // catalogItemRow é uma linha do catálogo no diálogo de adicionar.
@@ -289,31 +298,45 @@ func inHandOf(cards []engine.WeaponCard, itemID int64) string {
 // appliedImprovements são as sobreposições em vigor, com o que elas fazem.
 func appliedImprovements(item sheet.ItemDTO) []overlayRow {
 	rows := []overlayRow{}
+	host := catalogItem(item)
+	if host == nil {
+		return rows
+	}
 	for _, entry := range sortedImprovements(item) {
-		rows = append(rows, overlayRow{Name: entry.Name, Effect: overlaySummary(entry)})
+		rows = append(rows, overlayRow{Name: entry.Name, Effect: overlaySummary(entry, *host)})
 	}
 	return rows
 }
 
-// overlaySummary junta as notas do catálogo numa linha, SEM repetir.
+// overlaySummary é o que a sobreposição faz NESTE item: as notas das linhas que valem no tipo dele, numa frase só e SEM
+// repetir. O adamante diz RD 2 na armadura leve, e não a lista dos quatro tipos.
 //
 // A Equilibrada carrega quatro modificadores de manobra que dividem a mesma
 // nota "+2 em manobras"; juntá-las cruas escrevia a frase quatro vezes.
-func overlaySummary(entry book.Item) string {
+func overlaySummary(entry, host book.Item) string {
+	if entry.Category == "material" && host.Esoteric {
+		return book.EsotericMaterialEffect(entry.ID)
+	}
 	// A Injeção não muda número nenhum da ficha: o que ela faz mora nas doses.
 	if entry.ID == sheet.AlchemicalInjection {
 		return "guarda " + strconv.Itoa(sheet.MaxDoses) + " doses, e o golpe que acerta libera uma"
 	}
-	if summary := modifierNotes(entry); summary != "" {
+	if summary := notesOnHost(entry, host); summary != "" {
 		return summary
+	}
+	// Todo material faz alguma coisa em todo tipo de item; o que não vira número é do mestre.
+	if entry.Category == "material" {
+		return "o que ele faz neste item fica fora da conta da ficha (p" + strconv.Itoa(entry.BookPage) + ")"
 	}
 	return "sem efeito mecânico"
 }
 
-// modifierNotes são as notas dos modificadores do verbete numa linha, sem repetir, ou vazio.
-func modifierNotes(entry book.Item) string {
+// notesOnHost são as notas da sobreposição que valem no tipo do item, numa linha, sem repetir, ou vazio. O filtro é o da
+// conta (`engine.OverlayModifiers`).
+func notesOnHost(entry, host book.Item) string {
+	modifiers := engine.OverlayModifiers(engine.OverlayHost(host.Category, host.Esoteric), "", entry.Modifiers)
 	notes := []string{}
-	for _, m := range entry.Modifiers {
+	for _, m := range modifiers {
 		if m.Note != "" {
 			notes = append(notes, m.Note)
 		}

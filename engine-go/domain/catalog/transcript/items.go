@@ -24,4 +24,6 @@ var Items = concat(
 	itemsPart19,
 	itemsPart20,
 	itemsPart21,
+	itemsPart22,
+	itemsPart23,
 )

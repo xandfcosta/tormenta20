@@ -40,6 +40,17 @@ func (c Composition) Overlays() []string {
 	return append(ids, c.Enchants...)
 }
 
+// OverlayHost é o tipo de item que decide quais linhas da sobreposição valem: a categoria dele, e "esoteric" no esotérico,
+// que o catálogo guarda como vestuário e o livro separa ("Escudo e Esotérico", p167).
+//
+//	engine.OverlayHost("apparel", true) // "esoteric"
+func OverlayHost(category string, esoteric bool) string {
+	if esoteric {
+		return "esoteric"
+	}
+	return category
+}
+
 // OverlayModifiers é o que uma SOBREPOSIÇÃO concede a um hospedeiro: com a
 // procedência no `Note` e sem as linhas que a categoria do hospedeiro descarta.
 //
@@ -150,7 +161,7 @@ func (c *Catalogs) expandComposedItems() error {
 				return fmt.Errorf("o item composto %q traz %q, e não há item com "+
 					"esse id", item.ID, id)
 			}
-			mods = append(mods, fromPiece(piece.ID, OverlayModifiers(item.Category, piece.Name, piece.Modifiers))...)
+			mods = append(mods, fromPiece(piece.ID, OverlayModifiers(OverlayHost(item.Category, item.Esoteric), piece.Name, piece.Modifiers))...)
 		}
 		// OS PRÓPRIOS POR ÚLTIMO, na ordem em que o livro escreve: o verbete
 		// diz o que o item é — base e itálicos — e só então o que ele faz de

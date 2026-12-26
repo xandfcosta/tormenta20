@@ -38,12 +38,11 @@ var familiaDoTipoDeItem = map[string]string{
 	"shield": "shield", "esoteric": "esoteric",
 }
 
-// O PREÇO DA TELA É O DA MATRIZ, e a família segue a matriz.
+// O `price` É A COLUNA DE ARMA DA MATRIZ, e a família segue a matriz.
 //
-// O `price` é um número só porque a tela mostra um número só, e a Tabela 3-9
-// dá CINCO por material. Ele carrega a coluna de ARMA e a verdade inteira mora
-// no `priceByItem` — duas grafias do mesmo preço, e a que diverge sozinha é
-// sempre a copiada.
+// A Tabela 3-9 dá CINCO preços por material, e quem os diz na tela é o
+// `priceByItem`. O `price` repete a coluna de ARMA — duas grafias do mesmo
+// preço, e a que diverge sozinha é sempre a copiada.
 //
 // O `appliesTo` sai da mesma matriz: um material vira o que o livro precifica,
 // e a madeira Tollon tem travessão nas duas armaduras.

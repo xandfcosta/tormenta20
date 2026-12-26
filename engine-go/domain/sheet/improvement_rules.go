@@ -18,11 +18,7 @@ import (
 // Sobreposição SEM `appliesTo` serve a qualquer família: o catálogo usa o campo para restringir, e a ausência
 // dele é "não restringe" — não "não serve a ninguém", que faria uma melhoria nova nascer inalcançável.
 func OverlayFits(overlay, item book.Item) bool {
-	family := book.ItemFamily(item)
-	if len(overlay.AppliesTo) > 0 && !contains(overlay.AppliesTo, family) {
-		return false
-	}
-	return book.ImprovementFitsItem(overlay.ID, item)
+	return book.FitsOverlayFamily(item, overlay) && book.ImprovementFitsItem(overlay, item)
 }
 
 // itemTakesOverlays é a recusa do ITEM, antes de olhar o que se pede: o item próprio não tem família no catálogo,

@@ -917,7 +917,8 @@
           "overlays": [
             {
               "item": "varinha-arcana",
-              "improvements": ["melhoria-harmonizado-esoterico"]
+              "improvements": ["melhoria-harmonizado-esoterico"],
+              "material": "material-madeira-tollon"
             }
           ],
           "improvementSpells": [
