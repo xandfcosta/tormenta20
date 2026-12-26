@@ -64,6 +64,38 @@ func OwnedPowers(dto CharacterDTO) []OwnedPower {
 	return append(outside, itemEnchantActivationsOf(dto)...)
 }
 
+// As montagens por verbete: a raça, a classe e o poder geral chegam à ficha por mais de um caminho, e o campo novo do
+// `OwnedPower` se escreve aqui uma vez. O benefício de origem, o poder do deus e o encanto têm um caminho só.
+
+func ownedRaceAbility(ability book.RaceAbility, owner string) OwnedPower {
+	return OwnedPower{
+		ID: ability.ID, Name: ability.Name, Detail: ability.Description,
+		Source: PowerFromRace, Owner: owner, Page: ability.BookPage, WordedEffects: ability.WordedEffects,
+	}
+}
+
+func ownedClassPower(power book.ClassPower) OwnedPower {
+	return OwnedPower{
+		ID: power.ID, Name: power.Name, Detail: power.Description,
+		Source: PowerFromClass, Owner: power.ClassName, Page: power.BookPage, WordedEffects: power.WordedEffects,
+	}
+}
+
+func ownedGeneralPower(power book.GeneralPower, source PowerSource, owner string) OwnedPower {
+	return OwnedPower{
+		ID: power.ID, Name: power.Name, Detail: power.Description,
+		Source: source, Owner: owner, Page: power.BookPage, WordedEffects: power.WordedEffects,
+	}
+}
+
+// sourceOfGeneral separa o poder da Tormenta dos outros gerais: os dois moram no mesmo catálogo do `book`.
+func sourceOfGeneral(power book.GeneralPower) PowerSource {
+	if power.Kind == "tormenta" {
+		return PowerFromTormenta
+	}
+	return PowerFromGeneral
+}
+
 // itemEnchantActivationsOf são os encantos ATIVÁVEIS dos itens EQUIPADOS.
 //
 // As duas restrições são regra, e cada uma responde uma pergunta diferente:
@@ -164,10 +196,7 @@ func OwnedIndexOf(dto CharacterDTO) book.OwnerIndex {
 func borrowedAbilitiesOf(dto CharacterDTO) []OwnedPower {
 	outside := []OwnedPower{}
 	for _, b := range borrowedAbilities(dto) {
-		outside = append(outside, OwnedPower{
-			ID: b.ability.ID, Name: b.ability.Name, Detail: b.ability.Description,
-			Source: PowerFromRace, Owner: b.from.Name + " (Memória Póstuma)", Page: b.ability.BookPage, WordedEffects: b.ability.WordedEffects,
-		})
+		outside = append(outside, ownedRaceAbility(b.ability, b.from.Name+" (Memória Póstuma)"))
 	}
 	book.SortByName(outside, func(p OwnedPower) string { return p.Name })
 	return outside
@@ -189,14 +218,7 @@ func raceHeldPowersOf(dto CharacterDTO) []OwnedPower {
 			if !found {
 				continue
 			}
-			source := PowerFromGeneral
-			if power.Kind == "tormenta" {
-				source = PowerFromTormenta
-			}
-			outside = append(outside, OwnedPower{
-				ID: power.ID, Name: power.Name, Detail: power.Description,
-				Source: source, Owner: ability.Name, Page: power.BookPage, WordedEffects: power.WordedEffects,
-			})
+			outside = append(outside, ownedGeneralPower(power, sourceOfGeneral(power), ability.Name))
 		}
 	}
 	return outside
@@ -219,10 +241,7 @@ func raceAbilitiesOf(dto CharacterDTO) []OwnedPower {
 			if ability.Ancestry != "" && ability.Ancestry != ancestry {
 				continue
 			}
-			outside = append(outside, OwnedPower{
-				ID: ability.ID, Name: ability.Name, Detail: ability.Description,
-				Source: PowerFromRace, Owner: race.Name, Page: ability.BookPage, WordedEffects: ability.WordedEffects,
-			})
+			outside = append(outside, ownedRaceAbility(ability, race.Name))
 		}
 	}
 	return outside
@@ -279,10 +298,7 @@ func originPickedPowersOf(dto CharacterDTO) []OwnedPower {
 		// A PROCEDÊNCIA É A ORIGEM, e não "poder geral": é ela que o dá, e ele não
 		// ocupa vaga — o `FreePicks` conta como grátis o que não vem da classe nem
 		// das vagas de poder geral.
-		outside = append(outside, OwnedPower{
-			ID: power.ID, Name: power.Name, Detail: power.Description,
-			Source: PowerFromOrigin, Owner: owner, Page: power.BookPage, WordedEffects: power.WordedEffects,
-		})
+		outside = append(outside, ownedGeneralPower(power, PowerFromOrigin, owner))
 	}
 	return outside
 }
@@ -303,10 +319,7 @@ func automaticClassPowersOf(dto CharacterDTO) []OwnedPower {
 			if !engine.OwnsClassPower(power.ForEngine(), int(class.Level), nil, choices[class.ClassName]) {
 				continue
 			}
-			outside = append(outside, OwnedPower{
-				ID: power.ID, Name: power.Name, Detail: power.Description,
-				Source: PowerFromClass, Owner: class.ClassName, Page: power.BookPage, WordedEffects: power.WordedEffects,
-			})
+			outside = append(outside, ownedClassPower(power))
 		}
 	}
 	book.SortByName(outside, func(p OwnedPower) string { return p.Name })
@@ -332,21 +345,11 @@ func chosenPowersOf(dto CharacterDTO) []OwnedPower {
 			if !ownsChosenClassPower(dto, power, chosen, choices) {
 				continue
 			}
-			outside = append(outside, OwnedPower{
-				ID: power.ID, Name: power.Name, Detail: power.Description,
-				Source: PowerFromClass, Owner: power.ClassName, Page: power.BookPage, WordedEffects: power.WordedEffects,
-			})
+			outside = append(outside, ownedClassPower(power))
 			continue
 		}
 		if power, found := book.GeneralPowers()[id]; found {
-			source := PowerFromGeneral
-			if power.Kind == "tormenta" {
-				source = PowerFromTormenta
-			}
-			outside = append(outside, OwnedPower{
-				ID: power.ID, Name: power.Name, Detail: power.Description,
-				Source: source, Page: power.BookPage, WordedEffects: power.WordedEffects,
-			})
+			outside = append(outside, ownedGeneralPower(power, sourceOfGeneral(power), ""))
 		}
 	}
 	return outside
