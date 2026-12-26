@@ -35,7 +35,7 @@ var spellsPart14 = []Spell{
 					Note:      "Heroísmo",
 				},
 			},
-			Facts: []Fact{{Category: "immunity", Text: "Imune a medo"}},
+			WordedEffects: []WordedEffect{{Category: "immunity", Text: "Imune a medo"}},
 		},
 	},
 	{

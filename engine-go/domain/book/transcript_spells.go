@@ -45,7 +45,7 @@ func spellsFromTranscript() map[string]Spell {
 			spell.Augments[i] = *spellAugmentFromTranscript(&s.Augments[i])
 		}
 		if s.Buff != nil {
-			spell.Buff = &SpellBuff{DefaultScope: s.Buff.DefaultScope, Modifiers: slices.Clone(s.Buff.Modifiers)}
+			spell.Buff = &SpellBuff{DefaultScope: s.Buff.DefaultScope, Modifiers: slices.Clone(s.Buff.Modifiers), WordedEffects: cloneOrNil(s.Buff.WordedEffects)}
 		}
 		out[s.ID] = spell
 	}

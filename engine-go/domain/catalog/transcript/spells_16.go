@@ -290,7 +290,7 @@ var spellsPart16 = []Spell{
 					Note:      "Oração",
 				},
 			},
-			Facts: []Fact{{Category: "other", Text: "Inimigos no alcance: −2 em perícia e dano"}},
+			WordedEffects: []WordedEffect{{Category: "other", Text: "Inimigos no alcance: −2 em perícia e dano"}},
 		},
 	},
 	{

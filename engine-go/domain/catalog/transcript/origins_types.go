@@ -40,4 +40,6 @@ type OriginUniquePower struct {
 	Choice *PowerChoice `json:"choice,omitempty"`
 	// Partner é o parceiro que o poder dá (o animal de estimação do Amigo Especial, p85).
 	Partner *PartnerGrant `json:"partner,omitempty"`
+	// WordedEffects são os sentidos e as imunidades que o poder dá — ver `WordedEffect`.
+	WordedEffects []WordedEffect `json:"wordedEffects,omitempty"`
 }

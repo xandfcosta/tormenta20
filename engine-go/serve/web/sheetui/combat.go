@@ -33,6 +33,8 @@ type panelCombat struct {
 	// deixaria a quebra de linha por conta da largura.
 	Tiles []statTile
 	Saves []statTile
+	// BodyTraits são os sentidos e as imunidades, e vazio é quem não tem nenhum: o bloco some.
+	BodyTraits []bodyTraitRow
 	// Attributes não abrem diálogo — são leitura seca.
 	Attributes []attributeTile
 	// ShowWeapons tem uma regra que não é óbvia: quem empunha vê os cartões; o
@@ -196,6 +198,7 @@ func panelForCombat(sheet engine.ComputedSheet, cards []engine.WeaponCard, caste
 	return panelCombat{
 		Tiles:       defenseAndAttackTiles(sheet),
 		Saves:       saveTiles(sheet),
+		BodyTraits:  bodyTraitRows(dto),
 		Attributes:  attributeTiles(sheet, dto),
 		ShowWeapons: len(cards) > 0 || !caster,
 		Weapons:     weaponTiles(cards),

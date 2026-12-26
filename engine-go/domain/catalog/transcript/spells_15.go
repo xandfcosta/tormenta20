@@ -71,7 +71,7 @@ var spellsPart15 = []Spell{
 		UID:      "spl_jk4jmmcldd",
 		Buff: &SpellBuff{
 			Modifiers: []Modifier{},
-			Facts: []Fact{
+			WordedEffects: []WordedEffect{
 				{Category: "immunity", Text: "Imune a efeitos de movimento"},
 				{Category: "movement", Text: "Ignora restrições de deslocamento"},
 			},
@@ -358,8 +358,8 @@ var spellsPart15 = []Spell{
 		BookPage: 198,
 		UID:      "spl_lfdq56js5i",
 		Buff: &SpellBuff{
-			Modifiers: []Modifier{},
-			Facts:     []Fact{{Category: "other", Text: "+2 em Inteligência, Sabedoria ou Carisma (à escolha)"}},
+			Modifiers:     []Modifier{},
+			WordedEffects: []WordedEffect{{Category: "other", Text: "+2 em Inteligência, Sabedoria ou Carisma (à escolha)"}},
 		},
 	},
 }

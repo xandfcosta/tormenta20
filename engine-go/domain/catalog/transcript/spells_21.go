@@ -171,7 +171,7 @@ var spellsPart21 = []Spell{
 					Note:      "Transformação de Guerra",
 				},
 			},
-			Facts: []Fact{
+			WordedEffects: []WordedEffect{
 				{Category: "other", Text: "Proficiente em todas as armas"},
 				{Category: "other", Text: "Não pode lançar magias"},
 			},
@@ -256,7 +256,7 @@ var spellsPart21 = []Spell{
 					Note:      "Vestimenta da Fé",
 				},
 			},
-			Facts: []Fact{
+			WordedEffects: []WordedEffect{
 				{Category: "other", Text: "Alternativa: vestuário +2 Defesa (não cumulativo com armadura)"},
 			},
 		},
@@ -340,8 +340,8 @@ var spellsPart21 = []Spell{
 		BookPage: 211,
 		UID:      "spl_of5k6jubrr",
 		Buff: &SpellBuff{
-			Modifiers: []Modifier{},
-			Facts:     []Fact{{Category: "sense", Text: "Vê através de camuflagem, escuridão e ilusões"}},
+			Modifiers:     []Modifier{},
+			WordedEffects: []WordedEffect{{Category: "sense", Text: "Vê através de camuflagem, escuridão e ilusões"}},
 		},
 	},
 	{
@@ -377,9 +377,9 @@ var spellsPart21 = []Spell{
 		BookPage: 211,
 		UID:      "spl_ik44qscatq",
 		Buff: &SpellBuff{
-			Modifiers:    []Modifier{},
-			Facts:        []Fact{{Category: "other", Text: "PV temporários 2d10 (até fim da cena)"}},
-			DefaultScope: "scene",
+			Modifiers:     []Modifier{},
+			WordedEffects: []WordedEffect{{Category: "other", Text: "PV temporários 2d10 (até fim da cena)"}},
+			DefaultScope:  "scene",
 		},
 		Rolls: []SpellRoll{{Dice: "2d10", Kind: "PV temporários", Note: "somem no fim da cena"}},
 	},

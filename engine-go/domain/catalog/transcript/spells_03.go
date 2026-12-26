@@ -95,7 +95,9 @@ var spellsPart03 = []Spell{
 		UID:      "spl_5h2neg7ds6",
 		Buff: &SpellBuff{
 			Modifiers: []Modifier{},
-			Facts:     []Fact{{Category: "other", Text: "+6 Defesa (3 cópias ilusórias; cai conforme são destruídas)"}},
+			WordedEffects: []WordedEffect{
+				{Category: "other", Text: "+6 Defesa (3 cópias ilusórias; cai conforme são destruídas)"},
+			},
 		},
 	},
 	{
@@ -234,7 +236,7 @@ var spellsPart03 = []Spell{
 		UID:      "spl_x5xijmk7gz",
 		Buff: &SpellBuff{
 			Modifiers: []Modifier{},
-			Facts: []Fact{
+			WordedEffects: []WordedEffect{
 				{Category: "action", Text: "+1 ação (padrão ou movimento) por turno"},
 				{Category: "other", Text: "Não pode lançar magias nem ativar engenhocas"},
 			},

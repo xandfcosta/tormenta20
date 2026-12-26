@@ -44,6 +44,8 @@ type OwnedPower struct {
 	// divino, cuja fonte já vem escrita no catálogo.
 	Owner string
 	Page  int
+	// WordedEffects são os sentidos e as imunidades que ele dá — quem os junta é o `SensesAndImmunities`.
+	WordedEffects []book.WordedEffect
 }
 
 // OwnedPowers junta as procedências na ordem em que a ficha as mostra.
@@ -164,7 +166,7 @@ func borrowedAbilitiesOf(dto CharacterDTO) []OwnedPower {
 	for _, b := range borrowedAbilities(dto) {
 		outside = append(outside, OwnedPower{
 			ID: b.ability.ID, Name: b.ability.Name, Detail: b.ability.Description,
-			Source: PowerFromRace, Owner: b.from.Name + " (Memória Póstuma)", Page: b.ability.BookPage,
+			Source: PowerFromRace, Owner: b.from.Name + " (Memória Póstuma)", Page: b.ability.BookPage, WordedEffects: b.ability.WordedEffects,
 		})
 	}
 	book.SortByName(outside, func(p OwnedPower) string { return p.Name })
@@ -193,7 +195,7 @@ func raceHeldPowersOf(dto CharacterDTO) []OwnedPower {
 			}
 			outside = append(outside, OwnedPower{
 				ID: power.ID, Name: power.Name, Detail: power.Description,
-				Source: source, Owner: ability.Name, Page: power.BookPage,
+				Source: source, Owner: ability.Name, Page: power.BookPage, WordedEffects: power.WordedEffects,
 			})
 		}
 	}
@@ -219,7 +221,7 @@ func raceAbilitiesOf(dto CharacterDTO) []OwnedPower {
 			}
 			outside = append(outside, OwnedPower{
 				ID: ability.ID, Name: ability.Name, Detail: ability.Description,
-				Source: PowerFromRace, Owner: race.Name, Page: ability.BookPage,
+				Source: PowerFromRace, Owner: race.Name, Page: ability.BookPage, WordedEffects: ability.WordedEffects,
 			})
 		}
 	}
@@ -244,7 +246,7 @@ func chosenOriginBenefitsOf(dto CharacterDTO) []OwnedPower {
 		}
 		outside = append(outside, OwnedPower{
 			ID: b.ID, Name: b.Name, Detail: b.Description,
-			Source: PowerFromOrigin, Owner: origin.Name, Page: origin.BookPage,
+			Source: PowerFromOrigin, Owner: origin.Name, Page: origin.BookPage, WordedEffects: b.WordedEffects,
 		})
 	}
 	return outside
@@ -279,7 +281,7 @@ func originPickedPowersOf(dto CharacterDTO) []OwnedPower {
 		// das vagas de poder geral.
 		outside = append(outside, OwnedPower{
 			ID: power.ID, Name: power.Name, Detail: power.Description,
-			Source: PowerFromOrigin, Owner: owner, Page: power.BookPage,
+			Source: PowerFromOrigin, Owner: owner, Page: power.BookPage, WordedEffects: power.WordedEffects,
 		})
 	}
 	return outside
@@ -303,7 +305,7 @@ func automaticClassPowersOf(dto CharacterDTO) []OwnedPower {
 			}
 			outside = append(outside, OwnedPower{
 				ID: power.ID, Name: power.Name, Detail: power.Description,
-				Source: PowerFromClass, Owner: class.ClassName, Page: power.BookPage,
+				Source: PowerFromClass, Owner: class.ClassName, Page: power.BookPage, WordedEffects: power.WordedEffects,
 			})
 		}
 	}
@@ -332,7 +334,7 @@ func chosenPowersOf(dto CharacterDTO) []OwnedPower {
 			}
 			outside = append(outside, OwnedPower{
 				ID: power.ID, Name: power.Name, Detail: power.Description,
-				Source: PowerFromClass, Owner: power.ClassName, Page: power.BookPage,
+				Source: PowerFromClass, Owner: power.ClassName, Page: power.BookPage, WordedEffects: power.WordedEffects,
 			})
 			continue
 		}
@@ -343,7 +345,7 @@ func chosenPowersOf(dto CharacterDTO) []OwnedPower {
 			}
 			outside = append(outside, OwnedPower{
 				ID: power.ID, Name: power.Name, Detail: power.Description,
-				Source: source, Page: power.BookPage,
+				Source: source, Page: power.BookPage, WordedEffects: power.WordedEffects,
 			})
 		}
 	}
@@ -390,7 +392,7 @@ func godPowerOf(dto CharacterDTO) []OwnedPower {
 		}
 		owned = append(owned, OwnedPower{
 			ID: power.ID, Name: power.Name, Detail: power.Description,
-			Source: PowerFromGod, Owner: power.Source, Page: power.BookPage,
+			Source: PowerFromGod, Owner: power.Source, Page: power.BookPage, WordedEffects: power.WordedEffects,
 		})
 	}
 	return owned

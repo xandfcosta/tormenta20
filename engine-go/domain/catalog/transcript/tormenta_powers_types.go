@@ -9,4 +9,6 @@ type TormentaPower struct {
 	BookPage            int            `json:"bookPage"`
 	UID                 string         `json:"uid"`
 	RequiresPower       string         `json:"requiresPower,omitempty"`
+	// WordedEffects são os sentidos e as imunidades que o poder dá — ver `WordedEffect`.
+	WordedEffects []WordedEffect `json:"wordedEffects,omitempty"`
 }

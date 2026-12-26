@@ -312,8 +312,8 @@ var spellsPart18 = []Spell{
 		BookPage: 204,
 		UID:      "spl_stljyc3rwa",
 		Buff: &SpellBuff{
-			Modifiers: []Modifier{},
-			Facts:     []Fact{{Category: "dr", Text: "RD 10 contra um tipo de energia à escolha"}},
+			Modifiers:     []Modifier{},
+			WordedEffects: []WordedEffect{{Category: "dr", Text: "RD 10 contra um tipo de energia à escolha"}},
 		},
 	},
 	{

@@ -146,8 +146,8 @@ var spellsPart01 = []Spell{
 		BookPage: 211,
 		UID:      "spl_lx7qfvxjdr",
 		Buff: &SpellBuff{
-			Modifiers: []Modifier{},
-			Facts:     []Fact{{Category: "sense", Text: "Detecta auras mágicas (alcance médio)"}},
+			Modifiers:     []Modifier{},
+			WordedEffects: []WordedEffect{{Category: "sense", Text: "Detecta auras mágicas (alcance médio)"}},
 		},
 	},
 	{

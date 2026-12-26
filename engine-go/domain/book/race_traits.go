@@ -49,6 +49,8 @@ type RaceAbility struct {
 	// Ancestry: a habilidade só vale na ascendência escolhida — a Luz Sagrada
 	// do aggelus, as Sombras Profanas do sulfure (p31, ALE-505).
 	Ancestry string `json:"ancestry,omitempty"`
+	// WordedEffects são os sentidos e as imunidades que ele dá, que a ficha escreve no bloco dela.
+	WordedEffects []WordedEffect `json:"wordedEffects,omitempty"`
 }
 
 type RaceForScreen struct {

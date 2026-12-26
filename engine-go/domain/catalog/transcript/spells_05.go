@@ -306,7 +306,7 @@ var spellsPart05 = []Spell{
 					Note:      "Aparência Perfeita",
 				},
 			},
-			Facts: []Fact{{Category: "other", Text: "CAR abaixo de 5 vira 5"}},
+			WordedEffects: []WordedEffect{{Category: "other", Text: "CAR abaixo de 5 vira 5"}},
 		},
 	},
 }

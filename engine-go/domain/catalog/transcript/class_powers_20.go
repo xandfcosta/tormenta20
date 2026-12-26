@@ -131,7 +131,8 @@ var classPowersPart20 = []ClassPower{
 				Condition: &ModifierCondition{Kind: "flagOn", Flag: "castidade", Label: "para perceber blefes"},
 			},
 		},
-		Unmodeled: "a imunidade a encantamento: é o mestre quem a aplica — nenhum efeito chega à ficha dizendo de que escola de magia veio",
+		Unmodeled:     "a imunidade a encantamento: é o mestre quem a aplica — nenhum efeito chega à ficha dizendo de que escola de magia veio",
+		WordedEffects: []WordedEffect{{Category: "immunity", Text: "Imune a encantamento"}},
 	},
 	{
 		ID: "class.paladino.virtude-paladinesca-compaixao",

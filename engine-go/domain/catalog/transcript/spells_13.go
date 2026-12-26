@@ -56,8 +56,8 @@ var spellsPart13 = []Spell{
 		BookPage: 193,
 		UID:      "spl_gcfw6hnesc",
 		Buff: &SpellBuff{
-			Modifiers: []Modifier{},
-			Facts:     []Fact{{Category: "other", Text: "+2 em Força, Destreza ou Constituição (à escolha)"}},
+			Modifiers:     []Modifier{},
+			WordedEffects: []WordedEffect{{Category: "other", Text: "+2 em Força, Destreza ou Constituição (à escolha)"}},
 		},
 	},
 	{
@@ -126,7 +126,7 @@ var spellsPart13 = []Spell{
 		UID:      "spl_yjcoyqbget",
 		Buff: &SpellBuff{
 			Modifiers: []Modifier{},
-			Facts: []Fact{
+			WordedEffects: []WordedEffect{
 				{Category: "movement", Text: "Incorpóreo/etéreo — move em qualquer direção"},
 				{Category: "other", Text: "Invisível; só abjuração/essência afeta"},
 			},

@@ -34,6 +34,8 @@ type OriginBenefit struct {
 	// Choice é o que o poder único deixa escolher (a perícia do animal do Amigo Especial, p85), gravado sob o id
 	// dele no `powerChoices`.
 	Choice *PowerChoice `json:"choice,omitempty"`
+	// WordedEffects são os sentidos e as imunidades que ele dá, que a ficha escreve no bloco dela.
+	WordedEffects []WordedEffect `json:"wordedEffects,omitempty"`
 }
 
 type ClassPower struct {
@@ -66,6 +68,8 @@ type ClassPower struct {
 	SpellAugment *SpellAugment `json:"spellAugment"`
 	// Modifiers são o que o poder faz com a ficha, e é daqui que o `book` pergunta a flag que ele liga.
 	Modifiers []engine.Modifier `json:"modifiers"`
+	// WordedEffects são os sentidos e as imunidades que ele dá, que a ficha escreve no bloco dela.
+	WordedEffects []WordedEffect `json:"wordedEffects,omitempty"`
 	// Degrees é o bloco de degraus que o poder vende por PM (o Baluarte, p52): nil no poder sem degrau.
 	Degrees *Degrees `json:"degrees"`
 }
@@ -316,6 +320,8 @@ type GeneralPower struct {
 	SpellAugment *SpellAugment `json:"spellAugment"`
 	// NaturalWeapon é a arma natural que o poder da Tormenta dá (p137).
 	NaturalWeapon *namedNaturalWeapon `json:"naturalWeapon"`
+	// WordedEffects são os sentidos e as imunidades que ele dá, que a ficha escreve no bloco dela.
+	WordedEffects []WordedEffect `json:"wordedEffects,omitempty"`
 }
 
 // PowerWithChoice é o poder de id dado quando ele pede escolha, de CLASSE ou

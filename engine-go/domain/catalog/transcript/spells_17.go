@@ -171,7 +171,7 @@ var spellsPart17 = []Spell{
 					Note:      "Potência Divina",
 				},
 			},
-			Facts: []Fact{
+			WordedEffects: []WordedEffect{
 				{Category: "other", Text: "+1 categoria de tamanho"},
 				{Category: "other", Text: "Não pode lançar magias"},
 			},

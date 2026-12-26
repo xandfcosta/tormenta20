@@ -164,6 +164,7 @@ var TormentaPowers = []TormentaPower{
 		RequiresOtherPowers: 0,
 		BookPage:            137,
 		UID:                 "pwr_nfefwwv6hf",
+		WordedEffects:       []WordedEffect{{Category: "sense", Text: "Visão no escuro"}},
 	},
 	{
 		ID:                  "pele-corrompida",
