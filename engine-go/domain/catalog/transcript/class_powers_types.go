@@ -35,6 +35,8 @@ type ClassPower struct {
 	// SpellAugment é o preço e o efeito do poder que se paga ao conjurar, como os gerais da p131 — ver
 	// `book.PowerAugments`.
 	SpellAugment *SpellAugment `json:"spellAugment,omitempty"`
+	// WordedEffects são os sentidos e as imunidades que o poder dá — ver `WordedEffect`.
+	WordedEffects []WordedEffect `json:"wordedEffects,omitempty"`
 }
 
 // ClassPowerUnarmedDamageVariant é a linha que o poder dá à carta desarmada: a situação e quantos passos o dado

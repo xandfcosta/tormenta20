@@ -30,7 +30,7 @@ var spellsPart07 = []Spell{
 				{Target: ModifierTarget{Kind: "defense"}, Amount: 10, BonusType: "untyped", Note: "Aura Divina"},
 				{Target: ModifierTarget{Kind: "resistance"}, Amount: 10, BonusType: "untyped", Note: "Aura Divina"},
 			},
-			Facts: []Fact{{Category: "immunity", Text: "Imune a encantamento (você e aliados devotos)"}},
+			WordedEffects: []WordedEffect{{Category: "immunity", Text: "Imune a encantamento (você e aliados devotos)"}},
 		},
 	},
 	{

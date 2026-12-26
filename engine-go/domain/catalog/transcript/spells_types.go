@@ -252,7 +252,7 @@ type SpellAugment struct {
 }
 
 type SpellBuff struct {
-	Modifiers    []Modifier `json:"modifiers"`
-	Facts        []Fact     `json:"facts,omitempty"`
-	DefaultScope string     `json:"defaultScope,omitempty"`
+	Modifiers     []Modifier     `json:"modifiers"`
+	WordedEffects []WordedEffect `json:"wordedEffects,omitempty"`
+	DefaultScope  string         `json:"defaultScope,omitempty"`
 }

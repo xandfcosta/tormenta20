@@ -173,7 +173,7 @@ var spellsPart20 = []Spell{
 		UID:      "spl_oewzwkik2t",
 		Buff: &SpellBuff{
 			Modifiers: []Modifier{},
-			Facts: []Fact{
+			WordedEffects: []WordedEffect{
 				{Category: "immunity", Text: "Imune a calor/frio extremos"},
 				{Category: "other", Text: "Respira na água; não sufoca em fumaça"},
 			},

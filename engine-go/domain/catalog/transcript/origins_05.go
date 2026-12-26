@@ -137,6 +137,7 @@ var originsPart05 = []Origin{
 					Note:      "recuperação nunca inferior ao nível",
 				},
 			},
+			WordedEffects: []WordedEffect{{Category: "immunity", Text: "Imune a efeitos prejudiciais de itens ingeríveis"}},
 		},
 		StartingItems: []string{"Arma simples", "Pequeno animal de estimação"},
 		BookPage:      94,

@@ -91,7 +91,11 @@ type appliedEffectRow struct {
 	// Modifiers são as linhas de "o que isto faz", que é o que separa um efeito
 	// aplicado de um nome numa lista.
 	Modifiers []breakdownRow
-	Command   string
+	// Worded são os efeitos em texto da magia (ver `sheet.SpellWordedEffects`), e Does a linha com os números e eles
+	// (ver `effectInOneLine`).
+	Worded  []string
+	Does    string
+	Command string
 	// TurnRolls são os botões do dado da vez, e TurnMeta quando ele vale ("rola no início do turno"), vazios na
 	// linha que não é magia com dado da vez (ver `turn_roll.go`).
 	TurnRolls []turnRollOffer
@@ -274,6 +278,8 @@ func appliedEffectRowsOf(dto sheet.CharacterDTO) []appliedEffectRow {
 			Name:      effectDisplayName(e.CatalogID),
 			Scope:     scopeLabel(e.Scope),
 			Modifiers: modifierRowsOf(e.Modifiers),
+			Worded:    wordedLines(e),
+			Does:      effectInOneLine(e),
 			Command:   strconv.FormatInt(e.ID, 10),
 			TurnRolls: turnRollOffersOf(spellEffects[e.ID]),
 			TurnMeta:  turnRollMeta(spellEffects[e.ID]),
@@ -290,6 +296,10 @@ func modifierRowsOf(mods []sheet.StoredModifier) []breakdownRow {
 		// O CUSTO PELA METADE é um estado, e o `Amount` só diz que ele está ligado (o Vingador Sagrado, p84).
 		if m.Target.K == "boostCostHalved" {
 			value = "metade"
+		}
+		// A redução se escreve sem sinal, como o livro: "redução de dano 5".
+		if m.Target.K == "damageReduction" {
+			value = strconv.Itoa(m.Amount)
 		}
 		rows = append(rows, breakdownRow{Label: targetLabel(m.Target), Value: value, Note: m.Note})
 	}

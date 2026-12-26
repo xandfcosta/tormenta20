@@ -24,7 +24,6 @@ var raceDefinitionsPart03 = []RaceDefinition{
 				Description: "Você recebe redução de corte, frio e perfuração 5.",
 				BookPage:    29,
 				UID:         "rac_4vdeiyhe3c",
-				Facts:       []Fact{{Category: "dr", Text: "RD 5 a corte, frio e perfuração"}},
 				Modifiers: []Modifier{
 					{
 						Target:    ModifierTarget{Kind: "damageReduction", DamageType: "corte"},
@@ -71,7 +70,7 @@ var raceDefinitionsPart03 = []RaceDefinition{
 				BookPage:    29,
 				UID:         "rac_f64irbsgi3",
 				Unmodeled:   "a cura de luz que fere e as trevas que curam são do mestre",
-				Facts: []Fact{
+				WordedEffects: []WordedEffect{
 					{Category: "sense", Text: "Visão no escuro"},
 					{Category: "immunity", Text: "Imune a cansaço, metabólicos, trevas e veneno"},
 				},
@@ -110,12 +109,12 @@ var raceDefinitionsPart03 = []RaceDefinition{
 					"a visão no escuro aparece como fato",
 					"o tipo monstro na mesa: o alvo da Anticriatura e as imunidades do tipo (p228)",
 				},
-				RaceID:      "medusa",
-				Name:        "Cria de Megalokk",
-				Description: "Você é uma criatura do tipo monstro e recebe visão no escuro.",
-				BookPage:    29,
-				UID:         "rac_ma2nx5ov6h",
-				Facts:       []Fact{{Category: "sense", Text: "Visão no escuro"}},
+				RaceID:        "medusa",
+				Name:          "Cria de Megalokk",
+				Description:   "Você é uma criatura do tipo monstro e recebe visão no escuro.",
+				BookPage:      29,
+				UID:           "rac_ma2nx5ov6h",
+				WordedEffects: []WordedEffect{{Category: "sense", Text: "Visão no escuro"}},
 			},
 			{
 				ID:          "medusa-natureza-venenosa",

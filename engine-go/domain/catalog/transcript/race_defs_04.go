@@ -97,7 +97,7 @@ var raceDefinitionsPart04 = []RaceDefinition{
 				BookPage:    27,
 				UID:         "rac_enocpcdpss",
 				Unmodeled:   "a cura mundana que não vale é do mestre",
-				Facts: []Fact{
+				WordedEffects: []WordedEffect{
 					{Category: "sense", Text: "Visão no escuro"},
 					{Category: "immunity", Text: "Imune a cansaço, metabólicos e veneno"},
 				},
@@ -239,11 +239,12 @@ var raceDefinitionsPart04 = []RaceDefinition{
 					"o +5 em Furtividade, que o jogador liga",
 					"o tipo monstro na mesa: o alvo da Anticriatura e as imunidades do tipo (p228)",
 				},
-				RaceID:      "trog",
-				Name:        "Reptiliano",
-				Description: "Criatura do tipo monstro, visão no escuro, +1 na Defesa e, se estiver sem armadura ou roupas pesadas, +5 em Furtividade.",
-				BookPage:    31,
-				UID:         "rac_7seadwuucv",
+				RaceID:        "trog",
+				Name:          "Reptiliano",
+				Description:   "Criatura do tipo monstro, visão no escuro, +1 na Defesa e, se estiver sem armadura ou roupas pesadas, +5 em Furtividade.",
+				BookPage:      31,
+				UID:           "rac_7seadwuucv",
+				WordedEffects: []WordedEffect{{Category: "sense", Text: "Visão no escuro"}},
 				Modifiers: []Modifier{
 					{Target: ModifierTarget{Kind: "defense"}, Amount: 1, BonusType: "untyped", Note: "Reptiliano"},
 					{

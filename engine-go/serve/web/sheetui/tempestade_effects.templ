@@ -28,7 +28,7 @@ templ tempestadeEffects(v View) {
 				@wildShapeActiveRow(v, *v.WildShape.Active)
 			}
 			for _, e := range effectsOfKind(v, "stance", "declared", "mount", "borrowed", "applied") {
-				@ds.ActionRow(e.Name, e.Meta, e.Dialog) {
+				@ds.ActionRowSaying(e.Name, e.Meta, e.Does, e.Dialog) {
 					if len(e.TurnRolls) > 0 {
 						<div class="ds-row-gesture-pair">
 							for _, offer := range e.TurnRolls {

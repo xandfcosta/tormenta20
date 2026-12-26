@@ -116,6 +116,7 @@ const (
 	whyEffect   = "efeito: o motor o lê do livro em Go (`engine/book_<recurso>.go`)"
 	whyProse    = "texto e página: o motor não lê prosa; a tela os lê pelo `book`"
 	whySheet    = "a ficha o lê pelo `book`, que é quem valida a escolha e escreve a tela"
+	whyWorded   = "sentido e imunidade: o motor só soma número; a ficha os lê pelo `book`"
 	whyUnread   = "SEM LEITOR: nenhuma struct o decodifica, e nenhuma tela o mostra — o dono decide se vira tela"
 	whyAudit    = "dado do livro que o `cmd/audit/origins` lê do transcript para conferir contra a página; o motor treina o Ofício, não a especialização"
 )
@@ -136,25 +137,24 @@ var droppedOnPurpose = map[string]map[string]string{
 		"specialty": whyAudit,
 	},
 	"book.RaceAbility": {
-		"modeled": whyCoverage, "unmodeled": whyCoverage, "facts": whyUnread, "proficientWith": whyEffect,
+		"modeled": whyCoverage, "unmodeled": whyCoverage, "proficientWith": whyEffect,
 		"raceId": "a habilidade se lê DENTRO da raça, que já diz de quem ela é",
 	},
-	"book.SpellBuff": {"facts": whyUnread},
-	"book.Spell":     {"components": whyUnread},
+	"book.Spell": {"components": whyUnread},
 	"engine.ClassPower": {
 		"modeled": whyCoverage, "unmodeled": whyCoverage, "description": whyProse, "prerequisites": whyProse,
-		"degrees": "os graus têm leitura própria, a do `book.DegreesByFlag`", "spellAugment": whySheet,
+		"wordedEffects": whyWorded, "degrees": "os graus têm leitura própria, a do `book.DegreesByFlag`", "spellAugment": whySheet,
 	},
 	"engine.GeneralPower": {
 		"kind": whyProse, "description": whyProse, "prerequisites": whyProse, "bookPage": whyProse,
 		"minLevel": whySheet, "choice": whySheet, "spellAugment": whySheet,
 	},
-	"engine.GrantedPower":       {"choice": whySheet, "action": whyProse, "pmCost": whyProse, "uses": whyProse, "description": whyProse, "bookPage": whyProse},
+	"engine.GrantedPower":       {"choice": whySheet, "action": whyProse, "pmCost": whyProse, "uses": whyProse, "description": whyProse, "bookPage": whyProse, "wordedEffects": whyWorded},
 	"engine.OriginBenefit":      {"kind": whyProse, "description": whyProse, "specialty": whyAudit},
 	"engine.RaceAbilityVariant": {"name": whyProse, "description": whyProse},
 	"engine.RaceAbility": {
 		"modeled": whyCoverage, "unmodeled": whyCoverage, "description": whyProse, "bookPage": whyProse,
-		"facts": whyUnread, "grantsProficiency": whySheet,
+		"wordedEffects": whyWorded, "grantsProficiency": whySheet,
 		"raceId": "a habilidade se lê DENTRO da raça, que já diz de quem ela é",
 	},
 	"engine.RaceDefinition": {"tipo": whySheet, "grantsTormentaPowers": whyUnread},

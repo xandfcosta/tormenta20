@@ -18,4 +18,6 @@ type GrantedPower struct {
 	// parceiro iniciante do tipo escolhido (p136). A escolha mora sob o `ID` do poder.
 	Choice  *PowerChoice  `json:"choice,omitempty"`
 	Partner *PartnerGrant `json:"partner,omitempty"`
+	// WordedEffects são os sentidos e as imunidades que o poder dá — ver `WordedEffect`.
+	WordedEffects []WordedEffect `json:"wordedEffects,omitempty"`
 }

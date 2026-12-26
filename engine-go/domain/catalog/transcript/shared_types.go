@@ -120,7 +120,16 @@ type ModifierScale struct {
 	RepeatBonus int `json:"repeatBonus,omitempty"`
 }
 
-type Fact struct {
+// As categorias de efeito em texto que a ficha junta num bloco só, venham de raça, poder, origem ou magia.
+const (
+	WordedSense    = "sense"
+	WordedImmunity = "immunity"
+)
+
+// WordedEffect é o que o verbete dá e que não é conta: um sentido, uma imunidade, a ação a mais da Velocidade (ver GLOSSARY,
+// **efeito em texto**). O número que a ficha SOMA é `Modifier`, e não isto: escrito nos dois lugares, ele apareceria duas vezes.
+type WordedEffect struct {
+	// Category é `WordedSense`, `WordedImmunity`, ou `movement`, `dr`, `action` e `other`, que só a magia em vigor escreve.
 	Category string `json:"category"`
 	Text     string `json:"text"`
 }

@@ -219,10 +219,8 @@ var spellsPart02 = []Spell{
 		BookPage: 195,
 		UID:      "spl_rtvwrrprm2",
 		Buff: &SpellBuff{
-			Modifiers: []Modifier{},
-			Facts: []Fact{
-				{Category: "immunity", Text: "Imune a condições mentais OU físicas à escolha (ver descrição)"},
-			},
+			Modifiers:     []Modifier{},
+			WordedEffects: []WordedEffect{{Category: "immunity", Text: "Imune a condições mentais ou físicas, à escolha"}},
 		},
 	},
 	{

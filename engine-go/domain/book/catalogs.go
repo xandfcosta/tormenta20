@@ -145,6 +145,8 @@ type SpellBuff struct {
 	// foi apagado — quem recusa o retorno dele é o `TestEveryBuffLastsAsLongAsItsSpell`.
 	DefaultScope string                `json:"defaultScope"`
 	Modifiers    []transcript.Modifier `json:"modifiers"`
+	// WordedEffects são o que a magia dá e a ficha não soma: a ação a mais da Velocidade, a imunidade a medo do Heroísmo.
+	WordedEffects []WordedEffect `json:"wordedEffects,omitempty"`
 }
 
 // AugmentKindName: o livro separa o que AUMENTA um efeito do que o
@@ -243,8 +245,9 @@ type Power struct {
 	Source      string
 	Description string
 	// Requires é o pré-requisito por extenso, vazio quando não há.
-	Requires string
-	BookPage int
+	Requires      string
+	BookPage      int
+	WordedEffects []WordedEffect
 }
 
 // Item é a entrada do catálogo de itens — o que a vitrine do mestre mostra E o
@@ -426,11 +429,12 @@ func divinePower(p transcript.GrantedPower) Power {
 		gods[i] = GodName(god)
 	}
 	return Power{
-		ID:          p.ID,
-		Name:        p.Name,
-		Source:      "Divino · " + strings.Join(gods, ", "),
-		Description: p.Description,
-		BookPage:    p.BookPage,
+		ID:            p.ID,
+		Name:          p.Name,
+		Source:        "Divino · " + strings.Join(gods, ", "),
+		Description:   p.Description,
+		BookPage:      p.BookPage,
+		WordedEffects: cloneOrNil(p.WordedEffects),
 	}
 }
 

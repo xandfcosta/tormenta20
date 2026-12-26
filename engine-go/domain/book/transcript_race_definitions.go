@@ -25,6 +25,7 @@ func raceDefinitionsFromTranscript() []RaceForScreen {
 				Choice:            powerChoiceFromTranscript(a.Choice),
 				GrantsProficiency: cloneOrNil(a.GrantsProficiency),
 				Ancestry:          a.Ancestry,
+				WordedEffects:     cloneOrNil(a.WordedEffects),
 			}
 			for _, v := range a.Variants {
 				ability.Variants = append(ability.Variants, AbilityVariant{ID: v.ID, Name: v.Name})

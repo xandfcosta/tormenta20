@@ -27,15 +27,17 @@ var spellsPart14 = []Spell{
 					Amount:    4,
 					BonusType: "untyped",
 					Note:      "Heroísmo",
+					Condition: &ModifierCondition{Kind: "flagOn", Flag: "heroismo", Label: "contra o inimigo de maior ND"},
 				},
 				{
 					Target:    ModifierTarget{Kind: "damage", Scope: "all"},
 					Amount:    4,
 					BonusType: "untyped",
 					Note:      "Heroísmo",
+					Condition: &ModifierCondition{Kind: "flagOn", Flag: "heroismo", Label: "contra o inimigo de maior ND"},
 				},
 			},
-			Facts: []Fact{{Category: "immunity", Text: "Imune a medo"}},
+			WordedEffects: []WordedEffect{{Category: "immunity", Text: "Imune a medo"}},
 		},
 	},
 	{

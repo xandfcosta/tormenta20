@@ -89,8 +89,8 @@ var spellsPart08 = []Spell{
 		BookPage: 183,
 		UID:      "spl_zjil65ppms",
 		Buff: &SpellBuff{
-			Modifiers: []Modifier{},
-			Facts:     []Fact{{Category: "other", Text: "Camuflagem leve (chance de errar)"}},
+			Modifiers:     []Modifier{},
+			WordedEffects: []WordedEffect{{Category: "other", Text: "Camuflagem leve (chance de errar)"}},
 		},
 	},
 	{

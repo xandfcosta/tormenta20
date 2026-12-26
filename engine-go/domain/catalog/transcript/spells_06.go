@@ -156,8 +156,8 @@ var spellsPart06 = []Spell{
 		BookPage: 181,
 		UID:      "spl_nsj7u57y4p",
 		Buff: &SpellBuff{
-			Modifiers: []Modifier{},
-			Facts:     []Fact{{Category: "other", Text: "Dano +1 passo; arma considerada mágica"}},
+			Modifiers:     []Modifier{},
+			WordedEffects: []WordedEffect{{Category: "other", Text: "Dano +1 passo; arma considerada mágica"}},
 		},
 	},
 	{
