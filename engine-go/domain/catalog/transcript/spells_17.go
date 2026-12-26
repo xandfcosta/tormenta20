@@ -30,7 +30,16 @@ var spellsPart17 = []Spell{
 		},
 		BookPage: 201,
 		UID:      "spl_3ud5u5scs5",
-		Buff:     &SpellBuff{Modifiers: []Modifier{}, Facts: []Fact{{Category: "dr", Text: "RD 5"}}},
+		Buff: &SpellBuff{
+			Modifiers: []Modifier{
+				{
+					Target:    ModifierTarget{Kind: "damageReduction"},
+					Amount:    5,
+					BonusType: "untyped",
+					Note:      "Pele de Pedra",
+				},
+			},
+		},
 	},
 	{
 		ID:         "perdicao",
@@ -155,9 +164,14 @@ var spellsPart17 = []Spell{
 					BonusType: "enhancement",
 					Note:      "Potência Divina",
 				},
+				{
+					Target:    ModifierTarget{Kind: "damageReduction"},
+					Amount:    10,
+					BonusType: "untyped",
+					Note:      "Potência Divina",
+				},
 			},
 			Facts: []Fact{
-				{Category: "dr", Text: "RD 10"},
 				{Category: "other", Text: "+1 categoria de tamanho"},
 				{Category: "other", Text: "Não pode lançar magias"},
 			},
