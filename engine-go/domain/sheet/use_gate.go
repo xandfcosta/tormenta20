@@ -200,5 +200,12 @@ func (d *Decision) SpendTheUse(dto *CharacterDTO, asked UseAsked, hpLost *int) e
 		}
 	}
 	mods := book.GrantModifiersWithRiders(asked.Spec, asked.Choice.Steps, asked.Riders, asked.Choice.Doubled)
+	if len(mods) > 0 {
+		world, ch, err := EngineSheetOf(*dto, "conceder "+asked.Spec.Name)
+		if err != nil {
+			return err
+		}
+		mods = world.GrownByTormenta(ch, mods)
+	}
 	return d.GrantTheEffect(asked.Spec, mods)
 }
