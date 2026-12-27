@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"sync"
 )
 
 // A migração pode CONSTAR aplicada sem a tabela existir.
@@ -70,6 +71,10 @@ func expectedTables(migrations fs.FS) ([]string, error) {
 	return tables, nil
 }
 
+// embeddedTables são as tabelas que as migrações DESTE binário declaram, lidas uma vez: elas não mudam enquanto o
+// processo vive, e reler tudo a cada banco aberto era uma parte grande do tempo da suíte, que abre um por teste.
+var embeddedTables = sync.OnceValues(func() ([]string, error) { return expectedTables(migrationsFS) })
+
 // upSection devolve o trecho entre `-- +goose Up` e `-- +goose Down`.
 func upSection(sql string) string {
 	start := strings.Index(sql, "+goose Up")
@@ -86,8 +91,8 @@ func upSection(sql string) string {
 // assertSchema recusa subir quando o banco não tem uma tabela que as migrações
 // declaram. Falhar aqui é BARULHENTO de propósito: o modo de falha que este
 // guarda existe para matar é justamente o silencioso.
-func assertSchema(sqlDB *sql.DB, migrations fs.FS) error {
-	wanted, err := expectedTables(migrations)
+func assertSchema(sqlDB *sql.DB) error {
+	wanted, err := embeddedTables()
 	if err != nil {
 		return err
 	}
