@@ -102,12 +102,16 @@ func TestAttackingALooseObjectSpendsItsHitPointsAfterTheDamageReduction(t *testi
 	// O MESTRE DIZ ACERTOU, qualquer que seja o d20: a decisão é dele, e o que
 	// se prende aqui é onde o dano pousa.
 	f.requests(t, f.gm, http.MethodPost, f.tableUrl()+"/ataque/julgar/acertou", "")
-	f.requests(t, f.player, http.MethodPost, f.tableUrl()+"/ataque/dano", "")
+	f.requests(t, f.player, http.MethodPost, f.tableUrl()+"/ataque/dano/na-mao", `{"damage_die_1":8}`)
 	pendente = stateOf(t, f.s.sessions, f.sessionID).PendingAttack
 	if pendente == nil || !pendente.DamageRolled {
 		t.Fatalf("o dano contra a porta não foi rolado: %+v", pendente)
 	}
-	dano := pendente.Damage
+	// O 8 DA MESA no 1d8 da espada, menos a RD 5 da madeira.
+	if pendente.RawDamage != 8 || pendente.Absorbed != 5 || pendente.Damage != 3 {
+		t.Errorf("o golpe na porta rolou %d, a RD tirou %d e sobraram %d; esperado 8, 5 e 3",
+			pendente.RawDamage, pendente.Absorbed, pendente.Damage)
+	}
 	// O CÓDIGO NÃO BASTA: o comando da mesa responde 200 com a recusa no corpo,
 	// então confirmar o código seria o mesmo guarda cego do `placed.ok()` do e2e.
 	confirma := f.requests(t, f.gm, http.MethodPost, f.tableUrl()+"/ataque/confirmar", "")
@@ -118,9 +122,8 @@ func TestAttackingALooseObjectSpendsItsHitPointsAfterTheDamageReduction(t *testi
 		t.Fatalf("confirmar foi recusado: %q", frase)
 	}
 	depois := portaAgora(t, f, porta)
-	if depois.HpCurrent != 20-dano {
-		t.Errorf("a porta ficou com %d PV; o provisório dizia %d de dano sobre 20",
-			depois.HpCurrent, dano)
+	if depois.HpCurrent != 17 {
+		t.Errorf("a porta de 20 PV ficou com %d depois de 3 de dano; esperado 17", depois.HpCurrent)
 	}
 	// E O PROVISÓRIO SAIU DA MESA: sem isto o mestre confirmaria duas vezes.
 	if p := stateOf(t, f.s.sessions, f.sessionID).PendingAttack; p != nil {

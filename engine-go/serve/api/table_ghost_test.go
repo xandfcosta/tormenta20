@@ -102,7 +102,8 @@ func TestTheGhostMarksTheOriginWithTheTokenMonogram(t *testing.T) {
 		f.tableUrl()+"/tabuleiro/"+tokenID+"/parada", `{"from":{"X":7,"Y":3}}`); rec.Code != http.StatusOK {
 		t.Fatalf("propor a parada deu %d", rec.Code)
 	}
-	screen := f.requests(t, f.player, http.MethodGet, f.tableUrl(), "").Body.String()
+	page := f.requests(t, f.player, http.MethodGet, f.tableUrl(), "")
+	screen := page.Body.String()
 
 	ghost := element(t, screen, "class", "board-token-ghost")
 	if ghost == nil {
@@ -115,6 +116,10 @@ func TestTheGhostMarksTheOriginWithTheTokenMonogram(t *testing.T) {
 	// e a cor da espécie é metade de quem ele diz que é.
 	if !strings.Contains(ghost["style"], "--matiz:") {
 		t.Errorf("o fantasma saiu sem a cor da espécie: %q", ghost["style"])
+	}
+	// E a LETRA dela, que é a outra metade: o Arcanista é "AR".
+	if letter := spacedText(nodesWithClassToken(parsedPage(t, page), "board-token-ghost")[0]); letter != "AR" {
+		t.Errorf("o fantasma escreve %q, e o monograma do Arcanista é \"AR\"", letter)
 	}
 	// E o leitor de tela não perde de onde ela saiu: quem conta é o nome da PEÇA,
 	// porque o fantasma é `aria-hidden` para não anunciar o mesmo combatente duas
@@ -212,7 +217,9 @@ func TestEveryClassPositionedByColAndRowHasABox(t *testing.T) {
 	f := newSceneFixture(t)
 	tokenID := f.onBoardAt(t, 4, 2)
 	// A cena precisa ter as três famílias no ar, senão o guarda mede o que
-	// sobrou: terreno pintado, movimento proposto (trilha e paradas) e alcance.
+	// sobrou: terreno pintado, movimento proposto (trilha e paradas) e alcance — que
+	// só existe em combate, na vez da peça.
+	f.turnPlayer(t)
 	if rec := f.requests(t, f.gm, http.MethodPost,
 		f.tableUrl()+"/tabuleiro/terreno", stroke("dificil", 5, 2, 5, 2)); rec.Code != http.StatusOK {
 		t.Fatalf("pintar terreno deu %d", rec.Code)
@@ -224,6 +231,12 @@ func TestEveryClassPositionedByColAndRowHasABox(t *testing.T) {
 		}
 	}
 	screen := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String()
+
+	for _, family := range []string{"board-range", "board-stop", "board-difficult"} {
+		if element(t, screen, "class", family) == nil {
+			t.Fatalf("a cena não desenhou %q: o guarda não o mediria", family)
+		}
+	}
 
 	withBox := classesThatReceiveBox(t)
 	if len(withBox) < 3 {

@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"html"
 	"net/http"
 	"strings"
 	"testing"
@@ -47,18 +48,20 @@ func TestTheEraserClearsTheWholeSquare(t *testing.T) {
 // pincel CERTO na mão a rota antiga funcionava perfeitamente, e o outro caso
 // passava despercebido porque o servidor respondia 200.
 //
-// Aqui isso vira uma afirmação sobre a FORMA da rota: se a espécie voltar para o
-// caminho, este teste cai.
+// Aqui isso vira uma afirmação sobre a FORMA do pedido: o traço e o retângulo da
+// borracha mandam só os cantos, para a rota que não tem espécie.
 func TestTheEraserDoesNotDependOnTheSelectedBrush(t *testing.T) {
 	f := newSceneFixture(t)
 	f.seedOpenBoard(t, "stone")
-	screen := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String()
+	screen := html.UnescapeString(f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String())
 
-	if !strings.Contains(screen, "tabuleiro/terreno/limpar/") {
-		t.Error("a borracha não usa a rota sem espécie")
-	}
-	if strings.Contains(screen, "apagar=1") {
-		t.Error("a borracha voltou a ser um modo do pincel (`?apagar=1`)")
+	for gesture, call := range map[string]string{
+		"traço":     "tabuleiro/terreno/limpar', {payload: traco})",
+		"retângulo": "tabuleiro/terreno/limpar/retangulo', {payload: cantos})",
+	} {
+		if !strings.Contains(screen, call) {
+			t.Errorf("o %s da borracha não usa a rota sem espécie (%s)", gesture, call)
+		}
 	}
 	// E ela é FERRAMENTA: tem lugar no trilho, com tecla.
 	if !strings.Contains(screen, "Borracha (tecla ") {

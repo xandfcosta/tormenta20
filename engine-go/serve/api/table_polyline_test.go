@@ -1,10 +1,13 @@
 package api
 
 import (
+	"fmt"
 	"net/http"
 	"regexp"
 	"strings"
 	"testing"
+
+	"golang.org/x/net/html"
 )
 
 // O guarda da FAMÍLIA de uma armadilha que não deixa erro para trás.
@@ -66,17 +69,23 @@ func TestNoExpressionIndexesTheListSignal(t *testing.T) {
 func TestTheScreenWiresTheFourRulerGestures(t *testing.T) {
 	f := newSceneFixture(t)
 	f.seedOpenBoard(t, "stone")
-	screen := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String()
+	page := parsedPage(t, f.requests(t, f.gm, http.MethodGet, f.tableUrl(), ""))
 
-	for _, chunk := range []string{
-		"data-on:dblclick",
-		"data-on:contextmenu",
-		"data-on:pointermove",
-		"evt.button !== 0",
-		"tabuleiro/regua",
+	// NA CAMADA DA RÉGUA, e não na página: o gabarito, o pincel e o repouso têm
+	// ouvintes com os mesmos nomes. O duplo clique é o que só ela escuta.
+	ruler := firstWhere(page, func(node *html.Node) bool { return hasAttr(node, "data-on:dblclick") })
+	if ruler == nil {
+		t.Fatal("nenhuma camada escuta o duplo clique: a régua não congela")
+	}
+	for _, gesture := range []struct{ listener, does string }{
+		{"data-on:click", "evt.button !== 0"},
+		{"data-on:click", "tabuleiro/regua"},
+		{"data-on:contextmenu", "$ruler_points = []"},
+		{"data-on:pointermove", "$ruler_aim_x"},
 	} {
-		if !strings.Contains(screen, chunk) {
-			t.Errorf("a cena não tem %q: um dos gestos da régua não acontece", chunk)
+		if !strings.Contains(attr(ruler, gesture.listener), gesture.does) {
+			t.Errorf("a camada da régua não faz %q no %s: um dos gestos dela não acontece",
+				gesture.does, gesture.listener)
 		}
 	}
 }
@@ -91,14 +100,19 @@ func TestAForgedRulerIsRefused(t *testing.T) {
 	// `.templ`): lê-lo do `stopsMax` da cena faria o esperado sair do código sob
 	// teste, e um teto trocado passaria verde dos dois lados.
 	const stopCeiling = 12
-	points := make([]string, 0, stopCeiling+2)
-	for i := range stopCeiling + 2 {
-		points = append(points, "["+string(rune('0'+i%10))+",0]")
+	measures := func(stops int) string {
+		points := make([]string, 0, stops)
+		for i := range stops {
+			points = append(points, fmt.Sprintf("[%d,0]", i))
+		}
+		return f.posts(t, f.gm, f.tableUrl()+"/tabuleiro/regua",
+			`{"ruler_points":[`+strings.Join(points, ",")+`],"ruler_phase":2}`)
 	}
-	body := f.posts(t, f.gm, f.tableUrl()+"/tabuleiro/regua",
-		`{"ruler_points":[`+strings.Join(points, ",")+`],"ruler_phase":2}`)
-	if !strings.Contains(body, "teto") {
-		t.Errorf("uma régua com %d paradas não foi recusada: %q", len(points), body)
+	if body := measures(stopCeiling + 1); !strings.Contains(body, "teto") {
+		t.Errorf("uma régua com %d paradas não foi recusada: %q", stopCeiling+1, body)
+	}
+	if body := measures(stopCeiling); !strings.Contains(body, "ruler_labels") {
+		t.Errorf("uma régua com %d paradas, que cabe na reserva, não foi medida: %q", stopCeiling, body)
 	}
 }
 

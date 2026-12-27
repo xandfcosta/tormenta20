@@ -9,16 +9,8 @@ import (
 
 // A GRAVAÇÃO DO TABULEIRO, pelo caminho inteiro: comando da Mesa, regra, disco.
 //
-// Aqui moravam o `TestTheGmIsWarnedWhenSavingFails` e o
-// `TestThePlayerIsNotWarnedAboutSaving`, que mediam a tarja "a mesa não está
-// sendo salva" no cabeçalho do mestre. **A tarja saiu com a ALE-375**, e o que
-// ela avisava deixou de poder acontecer: a gravação mora dentro da mutação, e o
-// gesto que o disco recusa volta RECUSADO em vez de mudar a tela sobre um disco
-// que não recebeu nada.
-//
-// O que aqueles dois protegiam — "a mesa não pode rodar de memória em silêncio"
-// — continua protegido, e pelos dois casos abaixo: um diz que a mutação CHEGA ao
-// disco, o outro que a mutação que NÃO chega é recusada com a frase.
+// A mesa não pode rodar de memória em silêncio, e são dois casos: a mutação CHEGA
+// ao disco, e a que não chega volta RECUSADA com a frase.
 
 // UMA MUTAÇÃO PELA CENA CHEGA AO DISCO.
 //
@@ -34,27 +26,25 @@ func TestACommandFromTheTableReachesTheDisk(t *testing.T) {
 
 	// O CONTROLE: a peça entrou na memória. Sem isto, um disco vazio não
 	// distingue "não gravou" de "não havia o que gravar".
-	if b := boardRead(f.s.tableHost().Boards().Get(context.Background(), f.sessionID, defaultTab)); len(b.Tokens) == 0 {
+	b := boardRead(f.s.tableHost().Boards().Get(context.Background(), f.sessionID, defaultTab))
+	if len(b.Tokens) == 0 {
 		t.Fatal("a peça não entrou no mapa — o guarda mediria o vazio")
 	}
-	// SEM SONDAGEM, e isto é a fatia: a gravação era em goroutine e ler uma vez
-	// logo depois do comando era uma corrida, então este guarda sondava o disco
-	// por até dois segundos. Hoje o comando só responde depois de gravar.
-	var rows int
+	// A PEÇA, e não a linha: a linha do tabuleiro existe desde que ele se abriu. E sem
+	// sondagem, porque o comando só responde depois de gravar.
+	var saved string
 	if err := f.s.pools.Writes.QueryRowContext(context.Background(),
-		"SELECT COUNT(*) FROM open_boards WHERE sessionId = ?", f.sessionID).Scan(&rows); err != nil {
+		"SELECT state FROM open_boards WHERE sessionId = ?", f.sessionID).Scan(&saved); err != nil {
 		t.Fatalf("consultar o disco: %v", err)
 	}
-	if rows == 0 {
-		t.Error("o tabuleiro mexeu e o disco não recebeu nada — a mesa está vivendo só em memória")
+	if !strings.Contains(saved, b.Tokens[0].ID) {
+		t.Error("a peça entrou no mapa e não está no disco — a mesa está vivendo só em memória")
 	}
 }
 
 // A MUTAÇÃO QUE O DISCO RECUSA VOLTA RECUSADA, com a frase na cena.
 //
-// É o substituto da tarja, e ele é melhor pelo mesmo motivo que a fatia inteira:
-// a tarja só podia aparecer DEPOIS de a peça já ter andado na tela sobre um
-// disco vazio. Aqui a peça não anda.
+// E a peça não anda na tela sobre um disco que não a recebeu.
 //
 // A recusa volta em 200 com a cena redesenhada, e não em 4xx: o Datastar
 // DESCARTA o remendo de toda resposta não-2xx, e uma recusa em 400 não

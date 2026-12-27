@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -51,9 +52,20 @@ func TestTheFourKindsAreDrawnDistinctly(t *testing.T) {
 	if !strings.Contains(screen, "board-plane") {
 		t.Fatal("o tabuleiro não desenhou — o guarda mediria a tela errada")
 	}
-	for _, brush := range board.TerrainKinds {
-		if !strings.Contains(screen, "board-"+board.ClassOf(brush.ID)) {
-			t.Errorf("a espécie %s foi pintada e não tem desenho próprio na cena", brush.ID)
+	// UMA CLASSE PARA CADA, escrita à mão: pedi-la ao `ClassOf` passaria com duas
+	// espécies vestindo a mesma.
+	ownClass := map[board.TerrainKind]string{
+		board.TerrenoDificil: "board-difficult", board.TerrenoCobertura: "board-cover",
+		board.TerrenoCamuflagem: "board-concealment", board.TerrenoElevado: "board-elevated",
+	}
+	for i, brush := range board.TerrainKinds {
+		class, known := ownClass[brush.ID]
+		if !known {
+			t.Fatalf("a espécie %s é nova: escreva aqui a classe dela", brush.ID)
+		}
+		square := element(t, screen, "class", class)
+		if square == nil || !strings.Contains(square["style"], fmt.Sprintf("--col:%d;", i)) {
+			t.Errorf("a espécie %s, pintada na coluna %d, não tem desenho próprio na cena: %v", brush.ID, i, square)
 		}
 	}
 }

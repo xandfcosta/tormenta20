@@ -3,6 +3,7 @@ package api
 import (
 	"net/http"
 	"strings"
+	"t20engine/infra/db/sqlcgen"
 	"testing"
 )
 
@@ -56,11 +57,10 @@ func TestTheManeuverRidesTheSamePendingAsTheStrike(t *testing.T) {
 	if r := pending.Maneuver.OpposedRoll; r < 1 || r > 20 {
 		t.Errorf("o d20 de quem se defendeu veio %d, e um d20 vai de 1 a 20", r)
 	}
-	// E os totais são a CONTA dos naturais: é isto que prende os dois lados sem
-	// depender de nenhum deles ser diferente de zero.
-	if pending.Total-pending.Roll == 0 && pending.Maneuver.Opposed-pending.Maneuver.OpposedRoll == 0 {
-		t.Error("os dois lados somaram bônus ZERO ao d20, e os dois têm Luta na ficha — " +
-			"o `ManeuverSide.Bonus` não chegou")
+	// E o total é a CONTA do natural: metade do nível 8, menos os 5 de quem não é
+	// proficiente. O lado de quem se defende está no caso de baixo.
+	if bonus := pending.Total - pending.Roll; bonus != -1 {
+		t.Errorf("quem tentou a manobra somou %+d ao d20; esperado -1", bonus)
 	}
 
 	// E ELA GASTA A PADRÃO pelo mesmo verbo do golpe: manobra é ação de agredir.
@@ -69,6 +69,31 @@ func TestTheManeuverRidesTheSamePendingAsTheStrike(t *testing.T) {
 	}
 	if stateOf(t, f.s.sessions, f.sessionID).Scene.StandardLeft {
 		t.Error("a manobra decidida não gastou a ação padrão")
+	}
+}
+
+// QUEM SE DEFENDE soma a LUTA dele (p234), e aqui é uma ficha: a Guerreira de 3º nível, treinada,
+// soma a metade do nível e os 2 do treino.
+func TestTheManeuverIsOpposedByTheFightOfWhoDefends(t *testing.T) {
+	f, _ := attackOnTurn(t)
+	warrior := withAColleague(t, f)
+	if _, err := f.s.fixtureWrites().CreateExpertise(t.Context(), sqlcgen.CreateExpertiseParams{
+		Characterid: warrior, Name: "Luta", Attribute: "strength", Trained: 1,
+	}); err != nil {
+		t.Fatalf("treinar a Guerreira em Luta: %v", err)
+	}
+	restartStartedTimelineOf(t, f.s, warrior)
+	if _, err := f.s.sessions.JoinQueue(t.Context(), f.sessionID, sheetCombatant("Guerreira", 1, warrior)); err != nil {
+		t.Fatalf("pôr a Guerreira na fila: %v", err)
+	}
+	rec := f.requests(t, f.player, http.MethodPost,
+		f.tableUrl()+"/iniciativa/"+entryLabeled(t, stateOf(t, f.s.sessions, f.sessionID), "Guerreira")+"/manobra/derrubar", "")
+	pending := pendingOf(t, f)
+	if pending == nil || pending.Maneuver == nil {
+		t.Fatalf("a manobra não virou provisório: %q", tableRefusal(t, rec.Body.String()))
+	}
+	if bonus := pending.Maneuver.Opposed - pending.Maneuver.OpposedRoll; bonus != 3 {
+		t.Errorf("a Guerreira somou %+d ao d20 da defesa; esperado +3", bonus)
 	}
 }
 

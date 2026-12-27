@@ -46,11 +46,8 @@ func TestAnEmptyNameFallsBackToTheBookName(t *testing.T) {
 	f.posts(t, f.gm, f.tableUrl()+"/elenco/npc/do-verbete", `{"creature":"ogro","npc_name":"   "}`)
 
 	npcs := f.dbCast(t)
-	if len(npcs) != 1 || npcs[0].Name == "" {
-		t.Fatalf("o NPC não nasceu com o nome do livro: %+v", npcs)
-	}
-	if strings.TrimSpace(npcs[0].Name) != npcs[0].Name {
-		t.Errorf("o nome guardado veio com espaços: %q", npcs[0].Name)
+	if len(npcs) != 1 || npcs[0].Name != "Ogro" {
+		t.Fatalf("o NPC sem nome não nasceu com o \"Ogro\" do livro: %+v", npcs)
 	}
 }
 

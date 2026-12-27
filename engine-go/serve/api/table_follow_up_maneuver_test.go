@@ -137,8 +137,8 @@ func TestTheHandOverMouthGrapplesAfterASneakHit(t *testing.T) {
 	}
 }
 
-// AS AÇÕES OFERECEM A MANOBRA EM SEGUIDA, e a linha diz de que decisão ela depende. Não há mais declaração antes
-// de rolar (decisão do dono): o Agarrar e o Atacar rolam direto.
+// AS AÇÕES OFERECEM A MANOBRA EM SEGUIDA, e a linha diz de que decisão ela depende: o Agarrar e o
+// Atacar rolam direto, sem declaração antes (decisão do dono).
 func TestTheActionsOfferTheFollowUpManeuvers(t *testing.T) {
 	f, lutador, _ := barbarianOnTurn(t)
 	seedClasse(t, f.s, lutador, "Lutador", 1)
@@ -148,9 +148,6 @@ func TestTheActionsOfferTheFollowUpManeuvers(t *testing.T) {
 		if !strings.Contains(surface, want) {
 			t.Errorf("as Ações do Lutador de Chão não dizem %q", want)
 		}
-	}
-	if strings.Contains(surface, "follow_up =") || strings.Contains(surface, "em seguida, como ação livre") {
-		t.Error("as Ações ainda pedem a declaração da manobra em seguida, e ela saiu")
 	}
 
 	g, ladino, _ := barbarianOnTurn(t)

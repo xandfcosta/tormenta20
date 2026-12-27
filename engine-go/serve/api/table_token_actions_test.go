@@ -358,10 +358,13 @@ func TestOnlyTheGmTouchesTheToken(t *testing.T) {
 	f := newSceneFixture(t)
 	f.seedOpenBoard(t, "stone")
 	id := mapToken(t, f, "Ogro", 1, 1)
-	base := f.tableUrl() + "/tabuleiro/pecas/" + id
+	base := "/pecas/" + id
 
-	for _, verb := range []string{"/visibilidade", "/duplicar/peca", "/duplicar/junto", "/duplicar/sozinha", "/voltar", "/remover"} {
-		if rec := f.requests(t, f.player, http.MethodPost, base+verb, ""); rec.Code != http.StatusForbidden {
+	for _, verb := range []string{
+		base + "/visibilidade", base + "/movimento", base + "/editar", base + "/voltar", base + "/remover",
+		base + "/duplicar/peca", base + "/duplicar/junto", base + "/duplicar/sozinha", base + "/duplicar/bloco", "/colar",
+	} {
+		if rec := f.requests(t, f.player, http.MethodPost, f.tableUrl()+"/tabuleiro"+verb, ""); rec.Code != http.StatusForbidden {
 			t.Errorf("o jogador alcançou %s: %d", verb, rec.Code)
 		}
 	}
@@ -689,8 +692,13 @@ func TestRestartingCombatKeepsEveryPieceAndDropsEveryLink(t *testing.T) {
 	f.seedOpenBoard(t, "stone")
 	id, row := tokenOnTheQueue(t, f, "Ogro cansado")
 
-	if antes := tokenNamed(t, f, id); antes.EntryID == nil || *antes.EntryID != row {
-		t.Fatalf("o controle falhou: a peça não está amarrada à linha %s", row)
+	other, otherRow := tokenOnTheQueue(t, f, "Arcanista")
+	pieces := map[string]string{id: row, other: otherRow}
+
+	for piece, bound := range pieces {
+		if antes := tokenNamed(t, f, piece); antes.EntryID == nil || *antes.EntryID != bound {
+			t.Fatalf("o controle falhou: a peça %s não está amarrada à linha %s", piece, bound)
+		}
 	}
 
 	if rec := f.requests(t, f.gm, http.MethodPost,
@@ -701,12 +709,14 @@ func TestRestartingCombatKeepsEveryPieceAndDropsEveryLink(t *testing.T) {
 	if fila := stateOf(t, f.s.sessions, f.sessionID); len(fila.Initiative) != 0 {
 		t.Fatalf("o reinício não esvaziou a fila: sobraram %d linhas", len(fila.Initiative))
 	}
-	depois := tokenNamed(t, f, id)
-	if depois == nil {
-		t.Fatal("a peça sumiu do mapa, e a tela promete que a partida CONTINUA no ar")
-	}
-	if depois.EntryID != nil {
-		t.Errorf("a fila foi esvaziada e a peça continuou apontando para %q", *depois.EntryID)
+	for piece := range pieces {
+		depois := tokenNamed(t, f, piece)
+		if depois == nil {
+			t.Fatalf("a peça %s sumiu do mapa, e a tela promete que a partida CONTINUA no ar", piece)
+		}
+		if depois.EntryID != nil {
+			t.Errorf("a fila foi esvaziada e a peça %s continuou apontando para %q", depois.Label, *depois.EntryID)
+		}
 	}
 }
 

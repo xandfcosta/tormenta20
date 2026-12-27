@@ -78,12 +78,33 @@ func TestTheGasMarksTheGoblinAndRollsOnItsTurn(t *testing.T) {
 
 func TestTheMasterExposesToTheAcidAndTheMarkStaysUntilHeTakesIt(t *testing.T) {
 	f := newSceneFixture(t)
-	f.actionSceneWithTheGoblinFirst(t, "Arcanista", f.charID, 1)
+	goblin := f.actionSceneWithTheGoblinFirst(t, "Arcanista", f.charID, 1)
 	if refusal := tableRefusal(t, f.requests(t, f.gm, http.MethodPost, f.tableUrl()+"/perigos/acido/expor/exposicao", `{}`).Body.String()); refusal != "" {
 		t.Fatalf("expor ao ácido foi recusado: %q", refusal)
 	}
 	mark := stateOf(t, f.s.sessions, f.sessionID).Markable
 	if mark == nil || mark.Source != "Ácido · exposição" || mark.Counted || mark.Parts[0].Dice != "1d6" {
 		t.Fatalf("a exposição ao ácido deixou a marca %+v; want 1d6 por rodada, até o mestre tirar", mark)
+	}
+
+	row := f.tableUrl() + "/iniciativa/" + goblin
+	marksOnTheGoblin := func() int {
+		t.Helper()
+		return len(entryOf(t, stateOf(t, f.s.sessions, f.sessionID), goblin).Marks)
+	}
+	f.requests(t, f.gm, http.MethodPost, row+"/marcar", "")
+	// A VEZ DO GOBLIN PASSA E VOLTA, com o dado dela rolado: a marca de contagem acabaria por aí, e esta fica.
+	for round := range 3 {
+		f.requests(t, f.gm, http.MethodPost, row+"/na-vez/0/rolar", `{"due_hand_0":4}`)
+		for range 2 {
+			f.requests(t, f.gm, http.MethodPost, f.tableUrl()+"/iniciativa/proxima-vez", "")
+		}
+		if n := marksOnTheGoblin(); n != 1 {
+			t.Fatalf("na %dª volta da vez o Goblin tem %d marcas; a do ácido fica até o mestre tirar", round+1, n)
+		}
+	}
+	f.requests(t, f.gm, http.MethodPost, row+"/marcas/0/tirar", "")
+	if n := marksOnTheGoblin(); n != 0 {
+		t.Errorf("o mestre tirou a marca do ácido, e o Goblin continua com %d", n)
 	}
 }

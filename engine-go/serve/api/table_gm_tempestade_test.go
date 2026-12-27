@@ -110,11 +110,8 @@ func gmRequest(t *testing.T, f sceneFixture, path string) *httptest.ResponseReco
 	return rec
 }
 
-// O TABULEIRO DO MESTRE (ALE-522, fatia 2): o mapa de hoje com o que é do
-// mestre a mais — as ferramentas de montar depois de um vinco, o Terreno que
-// abre as quatro espécies, e os verbos da sessão numa barra só. Nada do
-// grimório entra na região: os diálogos de abrir, encerrar, pôr no mapa e
-// acervo vestem o kit.
+// O TABULEIRO DO MESTRE: o mapa da mesa com o que é do mestre a mais — as
+// ferramentas de montar e os verbos da sessão.
 func TestTheParallelGmTableDrawsTheBoard(t *testing.T) {
 	f := newSceneFixture(t)
 	f.scene(t)
@@ -143,11 +140,6 @@ func TestTheParallelGmTableDrawsTheBoard(t *testing.T) {
 		if findNode(board, "aria-label", verb) == nil {
 			t.Errorf("o tabuleiro do mestre não tem o verbo %q", verb)
 		}
-	}
-	// A JANELA À PARTE do tabuleiro saiu (ALE-608): com a mesa enxuta, o mapa
-	// tem a largura dele na própria aba, e a TV da mesa ganhou a TELA DA MESA.
-	if findNode(board, "aria-label", "Abrir o tabuleiro numa janela") != nil {
-		t.Error("o tabuleiro do mestre ainda oferece abrir numa janela à parte")
 	}
 }
 
