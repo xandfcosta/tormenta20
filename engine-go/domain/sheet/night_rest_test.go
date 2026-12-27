@@ -2,19 +2,6 @@ package sheet
 
 import "testing"
 
-// O EXEMPLO TRABALHADO do livro, e ele é o único caso que separa duas leituras
-// da mesma frase (T20 p106): Helior, 7º nível, recupera 7 numa estalagem e 3 ao
-// relento. Metade de 7 é 3,5 — arredondar para cima daria 4, e o livro escreve
-// 3. Uma asserção inventada não pegaria a diferença.
-func TestHeliorRecoversWhatTheBookSays(t *testing.T) {
-	if gain := NightRestGain(7, "normal"); gain != 7 {
-		t.Errorf("o Helior na estalagem recuperou %d, e o livro diz 7 (p106)", gain)
-	}
-	if gain := NightRestGain(7, "ruim"); gain != 3 {
-		t.Errorf("o Helior ao relento recuperou %d, e o livro diz 3 — metade de 7 DESCE (p106)", gain)
-	}
-}
-
 func TestEachLodgingHasItsFactor(t *testing.T) {
 	for _, tc := range []struct {
 		tc        string
@@ -22,6 +9,10 @@ func TestEachLodgingHasItsFactor(t *testing.T) {
 		level     int64
 		want      int64
 	}{
+		// O exemplo do livro (p106): Helior, 7º nível, recupera 7 na estalagem e 3 ao relento. Metade de 7 é 3,5, e a
+		// conta DESCE.
+		{"o Helior na estalagem", "normal", 7, 7},
+		{"o Helior ao relento", "ruim", 7, 3},
 		{"ruim é metade do nível", "ruim", 10, 5},
 		{"normal é o nível", "normal", 10, 10},
 		{"confortável é o dobro", "confortavel", 10, 20},

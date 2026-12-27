@@ -42,59 +42,31 @@ func TestADieOutsideOneToTwentyIsNotADie(t *testing.T) {
 	}
 }
 
-// O 20 NATURAL É DO DADO, e o caso que o prende é o do modificador NEGATIVO: um
-// total de 17 com um d20 20 é natural; um total de 20 com um d20 13 não é.
-func TestTheNaturalTwentyIsAboutTheDieAndNotTheTotal(t *testing.T) {
-	natural, err := ResolveSkillTest(-3, 20)
-	if err != nil {
-		t.Fatalf("resolver: %v", err)
-	}
-	if !natural.Natural20 {
-		t.Errorf("um d20 20 com modificador −3 não foi 20 natural")
-	}
-	if natural.Total != 17 {
-		t.Errorf("o total veio %d, e 20 − 3 é 17", natural.Total)
-	}
-
-	// O CONTROLE, e ele é a metade que uma leitura do TOTAL perderia: um total
-	// de 20 que saiu de um d20 13 não é natural nenhum.
-	alto, err := ResolveSkillTest(7, 13)
-	if err != nil {
-		t.Fatalf("resolver: %v", err)
-	}
-	if alto.Natural20 {
-		t.Errorf("um total 20 vindo de um d20 13 foi lido como 20 natural")
-	}
-}
-
-// E O 1 NATURAL pelo mesmo caminho: um herói de +19 que rola 1 falha.
-func TestTheNaturalOneIsAboutTheDieAndNotTheTotal(t *testing.T) {
-	natural, err := ResolveSkillTest(19, 1)
-	if err != nil {
-		t.Fatalf("resolver: %v", err)
-	}
-	if !natural.Natural1 {
-		t.Errorf("um d20 1 com modificador +19 não foi 1 natural")
-	}
-	if natural.Total != 20 {
-		t.Errorf("o total veio %d, e 1 + 19 é 20 — o natural não apaga a soma", natural.Total)
-	}
-	if natural.Natural20 {
-		t.Errorf("o mesmo teste se disse 20 natural E 1 natural")
-	}
-}
-
-// E O TESTE COMUM não é natural de nada. Sem este caso, uma função que marcasse
-// os dois sempre passaria nos dois acima.
-func TestAnOrdinaryRollIsNaturalOfNothing(t *testing.T) {
-	comum, err := ResolveSkillTest(7, 14)
-	if err != nil {
-		t.Fatalf("resolver: %v", err)
-	}
-	if comum.Natural20 || comum.Natural1 {
-		t.Errorf("um d20 14 veio marcado como natural: %+v", comum)
-	}
-	if comum.Total != 21 || comum.Roll != 14 || comum.Modifier != 7 {
-		t.Errorf("a conta do teste comum veio %+v, e 14 + 7 é 21", comum)
+// O NATURAL É DO DADO, e o modificador é o que separa as duas leituras: um 20 com −3 é natural com total 17, e um
+// total 20 que saiu de um 13 não é. O 1 natural de quem tem +19 também soma 20, e continua sendo 1 natural.
+func TestTheNaturalIsAboutTheDieAndNotTheTotal(t *testing.T) {
+	for _, c := range []struct {
+		name                string
+		modifier, die       int
+		total               int
+		natural20, natural1 bool
+	}{
+		{"o 20 natural de quem tem −3", -3, 20, 17, true, false},
+		{"o total 20 que saiu de um d20 13", 7, 13, 20, false, false},
+		{"o 1 natural de quem tem +19", 19, 1, 20, false, true},
+		{"o teste comum não é natural de nada", 7, 14, 21, false, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			got, err := ResolveSkillTest(c.modifier, c.die)
+			if err != nil {
+				t.Fatalf("resolver: %v", err)
+			}
+			if got.Roll != c.die || got.Modifier != c.modifier || got.Total != c.total {
+				t.Errorf("a conta veio %+v, e %d + %d é %d", got, c.die, c.modifier, c.total)
+			}
+			if got.Natural20 != c.natural20 || got.Natural1 != c.natural1 {
+				t.Errorf("20 natural %v e 1 natural %v; want %v e %v", got.Natural20, got.Natural1, c.natural20, c.natural1)
+			}
+		})
 	}
 }
