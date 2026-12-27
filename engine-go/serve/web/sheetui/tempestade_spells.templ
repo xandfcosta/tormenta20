@@ -147,6 +147,9 @@ templ spellSheet(v View, spell learnedSpellRow) {
 				}
 			}
 		}
+		if len(spell.Catalysts) > 0 {
+			@catalystField(spell)
+		}
 		for _, roll := range spell.Rolls {
 			@spellRollRow(roll)
 		}
@@ -154,6 +157,9 @@ templ spellSheet(v View, spell learnedSpellRow) {
 			<p class="ds-help" data-show={ spell.Partner.missing() } style="display:none">{ spell.Partner.Missing }</p>
 		}
 		<p class="ds-help">Custo <b data-text={ costPreview(spell) }></b> · { "você tem " + strconv.FormatInt(v.Spells.PmCurrent, 10) + " PM" }</p>
+		for _, catalyst := range spendable(spell.Catalysts) {
+			<p class="ds-help" data-show={ catalyst.picked() } style="display:none">{ "Conjurar gasta 1 " + catalyst.Name + "." }</p>
+		}
 		if v.Spells.Ritual {
 			<p class="ds-help" data-text={ ritualBillPreview(spell) }></p>
 		}
@@ -173,6 +179,20 @@ templ spellSheetFootBody(v View, spell learnedSpellRow) {
 	@ds.Button(ds.ButtonPrimary, castConfirmAttrs(v, spell)) {
 		<span data-text={ "'Conjurar · ' + " + costPreview(spell) }>Conjurar</span>
 	}
+}
+
+// catalystField é a escolha do catalisador, um por magia (p160): o campo único já garante o "um". Trocar a escolha zera o
+// "ou rolei", porque o dado que a mesa rolou não é mais o que a folha diz.
+templ catalystField(spell learnedSpellRow) {
+	<div class="ds-field">
+		<label for={ "catalyst-" + spell.Command }>Catalisador</label>
+		<select class="ds-input" id={ "catalyst-" + spell.Command } data-bind:spell_catalyst data-on:change={ handResets }>
+			<option value="">Nenhum</option>
+			for _, catalyst := range spell.Catalysts {
+				<option value={ catalyst.value() } disabled?={ catalyst.Lock != "" }>{ catalyst.label() }</option>
+			}
+		</select>
+	</div>
 }
 
 // spellPartnerFields é a escolha dos parceiros: a variedade, na magia em que quem conjura a escolhe, e o tipo de cada um.
@@ -333,7 +353,12 @@ templ spellRollRow(roll spellRollLine) {
 			<p class="ds-help">{ roll.Static }</p>
 		} else {
 			<div class="ds-sum-line">
-				<span class="ds-help">Rola <b data-text={ roll.Text }>{ roll.Static }</b></span>
+				<span class="ds-help">
+					Rola <b data-text={ roll.Text }>{ roll.Static }</b>
+					if roll.Extra {
+						a mais
+					}
+				</span>
 				<span class="ds-sum-line flex-nowrap">
 					<span class="ds-row-meta">ou rolei</span>{ " " }
 					@handTotalField(roll.Signal, roll.Label)

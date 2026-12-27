@@ -11,12 +11,14 @@ import (
 const ShapeSilence = "Na Forma Selvagem você não lança magias (p62); a Magia Natural libera."
 
 // CastPicks é o que quem conjura escolhe no diálogo: os aprimoramentos da magia, os poderes que são aprimoramento
-// (p131) e os parceiros que ela traz (`PartnerPick`), com o elemento do elemental.
+// (p131), os parceiros que ela traz (`PartnerPick`), com o elemento do elemental, e o catalisador que ela gasta.
 type CastPicks struct {
 	Augments      []AugmentPick
 	PowerAugments []PowerAugmentPick
 	Variety       string
 	Partners      []PartnerPick
+	// CatalystItem é o id da linha do catalisador na mochila, e zero sem ele.
+	CatalystItem int64
 }
 
 // CastAsked é a conjuração pedida e já conferida contra o livro: a magia como a ficha a lança, os aprimoramentos
@@ -27,6 +29,8 @@ type CastAsked struct {
 	OnSheet  SpellOnTheSheet
 	Augments []AugmentPick
 	Pm       int
+	// Catalyst é o catalisador que esta conjuração gasta, nil sem ele.
+	Catalyst *Catalyst
 	partners partnersCalled
 }
 
@@ -68,6 +72,10 @@ func CastAskedOf(dto CharacterDTO, catalogSpellID string, picks CastPicks) (Cast
 	if !engine.CastsInTheShape(ec) {
 		return CastAsked{}, fmt.Errorf("%s", ShapeSilence)
 	}
+	catalyst, err := catalystChosen(dto, spell, picks.CatalystItem)
+	if err != nil {
+		return CastAsked{}, err
+	}
 	basePm := SpellBasePmCost[spell.Circle]
 	// O TRUQUE zera a conjuração INTEIRA e não só a parte dele: "reduz seu custo
 	// em PM para zero" (p171). Tratado como um aprimoramento de +0 PM, o custo
@@ -89,6 +97,15 @@ func CastAskedOf(dto CharacterDTO, catalogSpellID string, picks CastPicks) (Cast
 	// Bola de Fogo, que lista só o Arcanista (p44).
 	at := onSheet.At()
 	totalPm := dto.Ruleset.SpellPmCostFor(ec, basePm, augmentPm, active, at)
+	if catalyst != nil && catalyst.Effect.PMCost != 0 {
+		withoutTheCut := totalPm
+		at.CatalystCut = catalyst.Effect.PMCost
+		totalPm = dto.Ruleset.SpellPmCostFor(ec, basePm, augmentPm, active, at)
+		// O CORTE QUE NÃO CORTA gastaria o item à toa: a magia já sai pelo piso de 1 PM (p226), ou de graça no truque.
+		if totalPm == withoutTheCut {
+			return CastAsked{}, fmt.Errorf("%s não baixa o custo de %s: ela já sai por %d PM", catalyst.Name, spell.Name, totalPm)
+		}
+	}
 	minPm := dto.Ruleset.SpellPmCostFor(ec, basePm, 0, active, at)
 	limit := dto.Ruleset.SpellPmLimitFor(ec, active, onSheet.Casting, at)
 	if spell.Circle > 0 && totalPm > limit && totalPm > minPm {
@@ -101,11 +118,13 @@ func CastAskedOf(dto CharacterDTO, catalogSpellID string, picks CastPicks) (Cast
 	if available := dto.ManaAvailable(); int64(totalPm) > available {
 		return CastAsked{}, fmt.Errorf("faltam PM: a magia custa %d e restam %d", totalPm, available)
 	}
-	return CastAsked{SpellID: catalogSpellID, OnSheet: onSheet, Augments: picks.Augments, Pm: totalPm, partners: partners}, nil
+	return CastAsked{
+		SpellID: catalogSpellID, OnSheet: onSheet, Augments: picks.Augments, Pm: totalPm, Catalyst: catalyst, partners: partners,
+	}, nil
 }
 
-// SpendTheCast grava a conjuração conferida pelo `CastAskedOf`: o PM, o ritual gasto e a linha em vigor da magia que
-// se sustenta, rola de novo, tem ações ou traz parceiro, tudo na mesma decisão.
+// SpendTheCast grava a conjuração conferida pelo `CastAskedOf`: o PM, o catalisador e o ritual gastos e a linha em
+// vigor da magia que se sustenta, rola de novo, tem ações ou traz parceiro, tudo na mesma decisão.
 //
 //	err := d.SpendTheCast(&dto, asked)
 func (d *Decision) SpendTheCast(dto *CharacterDTO, asked CastAsked) error {
@@ -113,6 +132,15 @@ func (d *Decision) SpendTheCast(dto *CharacterDTO, asked CastAsked) error {
 	if asked.Pm > 0 {
 		if _, _, err := d.SpendMana(dto, asked.Pm); err != nil {
 			return err
+		}
+	}
+	if asked.Catalyst != nil {
+		item, err := d.itemOfThisSheet(asked.Catalyst.ItemID)
+		if err != nil {
+			return err
+		}
+		if err := d.spendOne(item); err != nil {
+			return fmt.Errorf("gastar %s da ficha %d: %w", asked.Catalyst.Name, dto.ID, err)
 		}
 	}
 	// O RITUAL e A SUSTENTADA valem para esta conjuração: é aqui e não no gesto porque ela pode ser recusada

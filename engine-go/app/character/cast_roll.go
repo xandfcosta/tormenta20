@@ -34,6 +34,8 @@ type SpellCast struct {
 	Bonuses []sheet.SpellBonus
 	// VitalShare são os PV que outra criatura recupera pela Comunhão Vital, a metade da cura (p58); zero sem ela.
 	VitalShare int
+	// Catalyst é o catalisador gasto e o que ele fez, escrito para a faixa; vazio sem ele.
+	Catalyst string
 }
 
 // TableRoll é a rolagem como a faixa da mesa a mostra, com quem a fez: o personagem, e o dono dele, que é quem
@@ -45,7 +47,7 @@ func (cast SpellCast) TableRoll(who string, characterID, ownerID int64) live.Spe
 		Who: who, Source: cast.Name, ByText: cast.ByText,
 		Save: cast.Save, DC: cast.DC, Range: cast.Range, Lingering: cast.Lingering,
 		Kind: cast.Kind, Moment: cast.Moment, Option: cast.Option, Charges: cast.Charges,
-		Bonuses: LiveBonuses(cast.Bonuses), VitalShare: cast.VitalShare,
+		Bonuses: LiveBonuses(cast.Bonuses), VitalShare: cast.VitalShare, Catalyst: cast.Catalyst,
 		CharacterID: characterID, ByUserID: ownerID,
 	}
 	for _, part := range cast.Parts {
@@ -71,9 +73,9 @@ type RolledSpellPart struct {
 // mesa é de primeira classe). Ela recusa o total que os dados não tiram e a mesa que mandou um número de
 // parcelas que não é o da conjuração — antes de qualquer cobrança.
 func (die dieRoller) theCast(
-	dto sheet.CharacterDTO, onSheet sheet.SpellOnTheSheet, augments []sheet.AugmentPick,
-	powerAugments []sheet.PowerAugmentPick, fromTheTable []int,
+	dto sheet.CharacterDTO, asked sheet.CastAsked, powerAugments []sheet.PowerAugmentPick, fromTheTable []int,
 ) (SpellCast, error) {
+	onSheet, augments := asked.OnSheet, asked.Augments
 	cast, powers, err := spellCastOf(dto, onSheet)
 	if err != nil {
 		return SpellCast{}, err
@@ -94,6 +96,20 @@ func (die dieRoller) theCast(
 	}
 	roll.Parts = powered.Apply(roll.Parts)
 	cast.ByText = roll.ByText
+	// O CATALISADOR vem por último: o fogo que a Magia Sagrada trocou por luz não é mais fogo para a Essência abissal, e
+	// o dado da baga continua fogo. No dado que se rola PELO TEXTO o app não tem parcela para mexer, e a faixa diz o que
+	// ele faz.
+	if catalyst := asked.Catalyst; catalyst != nil {
+		cast.Catalyst = catalyst.Name + " · " + sheet.WrittenCatalyst(catalyst.Effect)
+		if cast.DC > 0 {
+			cast.DC += catalyst.Effect.DC
+		}
+		if !roll.ByText {
+			if roll.Parts, err = catalyst.Improve(cast.Name, roll.Parts); err != nil {
+				return SpellCast{}, err
+			}
+		}
+	}
 	// A CONJURAÇÃO QUE CRIA CARGAS não rola nada: a faixa diz o que ficou no lugar ("Dardo de lava ×4").
 	if roll.Charges > 0 {
 		cast.Option, cast.Charges = onSheet.Actions(augments).Options[0].Name, roll.Charges

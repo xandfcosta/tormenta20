@@ -47,6 +47,8 @@ type equippedCard struct {
 	// surpresa no meio de um teste.
 	NoProficiency bool
 	Command       string
+	// Quantity é a pilha na mão: os catalisadores se empunham juntos e se gastam um a um.
+	Quantity int64
 }
 
 // equippedSlotOf lê o estado de equipar, tratando nulo como guardado.
@@ -139,6 +141,7 @@ func equippedCardOf(world *engine.Ruleset, item sheet.ItemDTO, proficiencies eng
 		Chips:         append(overlays, thatGrantsItem(item, exempt)...),
 		NoProficiency: !proficienteEh(item, proficiencies),
 		Command:       strconv.FormatInt(item.ID, 10),
+		Quantity:      item.Quantity,
 	}
 }
 

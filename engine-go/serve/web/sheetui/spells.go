@@ -113,6 +113,8 @@ type learnedSpellRow struct {
 	OffTheList string
 	// Partner é a escolha do tipo do parceiro que a magia traz, nil na que não traz.
 	Partner *spellPartnerChoice
+	// Catalysts são os catalisadores da mochila que servem para ela (ver GLOSSARY, **catalisador**).
+	Catalysts []catalystChoice
 }
 
 // grantedSpellRow é a magia que um PODER ensinou.
@@ -213,6 +215,7 @@ func learnedSpellRowsOf(dto sheet.CharacterDTO) []learnedSpellRow {
 			continue
 		}
 		spell, at := onSheet.Spell, onSheet.At()
+		catalysts := catalystChoicesOf(sheet.CatalystsFor(dto, spell))
 		rows = append(rows, learnedSpellRow{
 			ID: learned.CatalogSpellID, Name: spell.Name,
 			Circle: circleName(spell.Circle), School: schoolName(spell.School),
@@ -233,7 +236,8 @@ func learnedSpellRowsOf(dto sheet.CharacterDTO) []learnedSpellRow {
 			AboveTheCircle:    onSheet.AboveTheCircle,
 			CastLock:          onSheet.CastLock,
 			LockedBySustained: onSheet.LockedBySustained(),
-			Rolls:             spellRollLinesOf(spell),
+			Rolls:             spellRollLinesOf(spell, catalysts),
+			Catalysts:         catalysts,
 			OffTheList:        onSheet.OffTheList,
 			Partner:           spellPartnerChoiceOf(spell, dto),
 		})

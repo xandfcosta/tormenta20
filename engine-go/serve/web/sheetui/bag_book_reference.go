@@ -40,6 +40,9 @@ func thatSaysBook(catalog book.Item) *bookInfo {
 		info.Rows = append(info.Rows, protectionRow(*protection, false))
 	}
 	info.Rows = append(info.Rows, spellInTheFlask(catalog)...)
+	if c := catalog.Consumable; c != nil && c.Catalyst != nil {
+		info.Rows = append(info.Rows, sheet.WrittenCatalyst(*c.Catalyst), "gasta-se ao conjurar: empunhe e escolha na folha da magia")
+	}
 	for _, m := range catalog.Modifiers {
 		info.Rows = append(info.Rows, modifierBadge(m))
 	}

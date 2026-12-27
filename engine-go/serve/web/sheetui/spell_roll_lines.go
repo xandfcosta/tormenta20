@@ -2,6 +2,7 @@ package sheetui
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -25,12 +26,15 @@ type spellRollLine struct {
 	BornHidden bool
 	ByText     bool
 	Note       string
-	Signal     string
-	Label      string
+	// Extra marca a parcela que o catalisador acrescenta, para ela não se ler como um dano da magia.
+	Extra  bool
+	Signal string
+	Label  string
 }
 
-// spellRollLinesOf monta as linhas de todos os modos da magia: o dado dela, e o de cada aprimoramento que o muda.
-func spellRollLinesOf(spell book.Spell) []spellRollLine {
+// spellRollLinesOf monta as linhas de todos os modos da magia: o dado dela, e o de cada aprimoramento que o muda, com o
+// que os catalisadores da mochila fazem neles.
+func spellRollLinesOf(spell book.Spell, catalysts []catalystChoice) []spellRollLine {
 	if len(spell.Rolls) == 0 {
 		return nil
 	}
@@ -40,7 +44,7 @@ func spellRollLinesOf(spell book.Spell) []spellRollLine {
 			changers = append(changers, i)
 		}
 	}
-	lines := rollModeLines(spell, spell.Rolls, noneOn(changers), false)
+	lines := rollModeLines(spell, catalysts, spell.Rolls, noneOn(changers), false)
 	for k, i := range changers {
 		active := augmentSignal(i) + " > 0"
 		if higher := noneOn(changers[k+1:]); higher != "" {
@@ -54,13 +58,14 @@ func spellRollLinesOf(spell book.Spell) []spellRollLine {
 			})
 			continue
 		}
-		lines = append(lines, rollModeLines(spell, a.Rolls, active, true)...)
+		lines = append(lines, rollModeLines(spell, catalysts, a.Rolls, active, true)...)
 	}
 	return lines
 }
 
-// rollModeLines são as linhas de um modo: as parcelas com os aumentos somados, e a do aumento sem tipo.
-func rollModeLines(spell book.Spell, parts []book.SpellRoll, show string, bornHidden bool) []spellRollLine {
+// rollModeLines são as linhas de um modo: as parcelas com os aumentos somados, a do aumento sem tipo, e a que o
+// catalisador acrescenta.
+func rollModeLines(spell book.Spell, catalysts []catalystChoice, parts []book.SpellRoll, show string, bornHidden bool) []spellRollLine {
 	lines := []spellRollLine{}
 	for j, part := range parts {
 		dice, err := engine.ParseDiceSum(part.Dice)
@@ -78,27 +83,69 @@ func rollModeLines(spell book.Spell, parts []book.SpellRoll, show string, bornHi
 				bonus += fmt.Sprintf(" + %d * %s", more.Bonus, augmentSignal(i))
 			}
 		}
-		lines = append(lines, rollLine(spell, part, dice.Faces, count, bonus, show, bornHidden, j+1))
+		count, faces, bonus := withTheCatalysts(catalysts, part.Kind, dice, count, bonus)
+		lines = append(lines, rollLine(spell, part, faces, count, bonus, show, bornHidden, j+1))
 	}
+	var untyped []int
 	for i, a := range spell.Augments {
 		for _, add := range a.Adds {
 			more, err := engine.ParseDiceSum(add.Dice)
 			if err != nil || add.Kind != "" {
 				continue
 			}
-			on := augmentSignal(i) + " > 0"
-			if show != "" {
-				on = show + " && " + on
-			}
+			untyped = append(untyped, i)
+			on := bothShown(show, augmentSignal(i)+" > 0")
 			count := fmt.Sprintf("%d * %s", more.Count, augmentSignal(i))
 			bonus := fmt.Sprintf("%d * %s", more.Bonus, augmentSignal(i))
-			lines = append(lines, rollLine(spell, add, more.Faces, count, bonus, on, true, len(parts)+1))
+			lines = append(lines, rollLine(spell, add, strconv.Itoa(more.Faces), count, bonus, on, true, len(parts)+1))
+		}
+	}
+	return append(lines, catalystLines(spell, catalysts, parts, untyped, show)...)
+}
+
+// catalystLines é a parcela que o catalisador acrescenta, a última da conjuração. O número dela muda com o aumento sem
+// tipo, que é uma parcela a mais na frente quando ligado: por isso a magia que o tem escreve a linha nas duas posições,
+// e uma aparece de cada vez.
+func catalystLines(spell book.Spell, catalysts []catalystChoice, parts []book.SpellRoll, untyped []int, show string) []spellRollLine {
+	if !slices.ContainsFunc(parts, book.IsDamageRoll) {
+		return nil
+	}
+	lines := []spellRollLine{}
+	for _, c := range spendable(catalysts) {
+		if c.Effect.Adds == nil {
+			continue
+		}
+		dice, err := engine.ParseDiceSum(c.Effect.Adds.Dice)
+		if err != nil {
+			continue
+		}
+		at := func(shown string, position int) {
+			line := rollLine(spell, *c.Effect.Adds, strconv.Itoa(dice.Faces), strconv.Itoa(dice.Count), strconv.Itoa(dice.Bonus), shown, true, position)
+			line.Extra = true
+			lines = append(lines, line)
+		}
+		on := bothShown(show, c.picked())
+		off := noneOn(untyped)
+		at(bothShown(on, off), len(parts)+1)
+		if off != "" {
+			at(on+" && !"+off, len(parts)+2)
 		}
 	}
 	return lines
 }
 
-func rollLine(spell book.Spell, part book.SpellRoll, faces int, count, bonus, show string, bornHidden bool, position int) spellRollLine {
+// bothShown junta duas condições de mostrar; a vazia é "sempre".
+func bothShown(first, second string) string {
+	if first == "" {
+		return second
+	}
+	if second == "" {
+		return first
+	}
+	return first + " && " + second
+}
+
+func rollLine(spell book.Spell, part book.SpellRoll, faces, count, bonus, show string, bornHidden bool, position int) spellRollLine {
 	kind := ""
 	if part.Kind != "" {
 		kind = " de " + part.Kind
@@ -106,7 +153,7 @@ func rollLine(spell book.Spell, part book.SpellRoll, faces int, count, bonus, sh
 	written := part.Dice + kind
 	return spellRollLine{
 		Static: written,
-		Text: fmt.Sprintf("(%s) + 'd%d' + ((%s) > 0 ? '+' + (%s) : '') + '%s'",
+		Text: fmt.Sprintf("(%s) + 'd' + %s + ((%s) > 0 ? '+' + (%s) : '') + '%s'",
 			count, faces, bonus, bonus, strings.ReplaceAll(kind, "'", "\\'")),
 		Show: show, BornHidden: bornHidden, Note: part.Note,
 		Signal: "spell_hand_" + strconv.Itoa(position),

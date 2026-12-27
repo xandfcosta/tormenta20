@@ -45,6 +45,9 @@ func (d *Decision) UseItem(itemID int64, hpRolled, mpRolled *int64) error {
 		return fmt.Errorf("%s só se usa carregando uma arma com %s; para gastar de outro jeito, remova da mochila",
 			cat.Name, AlchemicalInjectionName)
 	}
+	if cat.Consumable.Catalyst != nil {
+		return fmt.Errorf("%s se gasta ao conjurar: empunhe e escolha na folha da magia (p160)", cat.Name)
+	}
 	spec := cat.Consumable
 
 	hpGain, hasHp := rollGain(hpRolled, spec.Instant, true)
