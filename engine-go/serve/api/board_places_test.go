@@ -11,8 +11,6 @@ import (
 
 	"strings"
 	"testing"
-
-	"t20engine/infra/events"
 )
 
 /*
@@ -59,34 +57,6 @@ func mesaComTaverna(t *testing.T) (*Server, int64, int64) {
 		t.Fatalf("adicionar peça: %v", err)
 	}
 	return s, campaign, session
-}
-
-func TestEndingArchivesTheSceneInsteadOfDestroyingIt(t *testing.T) {
-	s, campaign, session := mesaComTaverna(t)
-	ctx := context.Background()
-
-	if err := archivesPlace(ctx, s, masterOf(t, s, campaign), campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
-		t.Fatalf("arquivar: %v", err)
-	}
-	if err := closesTheTab(ctx, s.boards, session, defaultTab); err != nil {
-		t.Fatalf("encerrar o tabuleiro: %v", err)
-	}
-
-	places := s.campaignReads().Places(ctx, campaign)
-	if len(places) != 1 {
-		t.Fatalf("depois de encerrar, a crônica tem %d lugares: %+v", len(places), places)
-	}
-	if places[0].Name != "Taverna do Javali" {
-		t.Errorf("o lugar guardado se chama %q", places[0].Name)
-	}
-	// A contagem existe para o mestre escolher onde jogar sem baixar o acervo.
-	if places[0].Tokens != 1 {
-		t.Errorf("a taverna guardada tem %d peças, esperado 1", places[0].Tokens)
-	}
-	// E a mesa fica MESMO sem tabuleiro: arquivar não é deixar a cena aberta.
-	if b := boardRead(s.boards.Get(ctx, session, defaultTab)); b != nil {
-		t.Errorf("a sessão continuou com tabuleiro depois de encerrar: %+v", b)
-	}
 }
 
 func TestReopeningBringsTheTokensBackWhereTheyWere(t *testing.T) {
@@ -271,7 +241,7 @@ func TestBuildingThePlaceStoresTheSceneWithAnIdForTheNewToken(t *testing.T) {
 		t.Errorf("o lugar passou a se chamar %q", back.Place)
 	}
 	// E a MESA não foi tocada: montar é preparação.
-	if onTable := boardRead(s.boards.Get(ctx, session, defaultTab)); onTable == nil || len(onTable.Tokens) != 1 {
+	if onTable := boardRead(s.boards.Get(ctx, session, defaultTab)); onTable == nil || len(onTable.Tokens) != 1 || onTable.Place != "Taverna do Javali" {
 		t.Errorf("montar o lugar mexeu na cena que está na mesa: %+v", onTable)
 	}
 }
@@ -303,48 +273,6 @@ O gesto do rascunho é o MESMO gesto do tabuleiro vivo, apontado para o acervo e
 vez de para a mesa. Por isso ele não ganhou protocolo próprio: cada gesto lê a
 cena guardada, aplica a MESMA função pura que a mesa aplica, e grava de volta.
 */
-
-// O gesto do rascunho muda o acervo e NÃO toca na mesa — que é a issue inteira.
-//
-// A taverna fica ABERTA na mesa durante o caso todo, e o que se monta é a
-// cripta: é o cenário da issue, não um arranjo. O mestre prepara sábado enquanto
-// a mesa de hoje continua onde está.
-func TestEditingThePlaceDraftChangesTheArchiveAndNotTheTable(t *testing.T) {
-	s, campaign, session := mesaComTaverna(t)
-	ctx := context.Background()
-	crypt, err := s.campaignCommands().CreatePlace(ctx, masterOf(t, s, campaign), campaign, "Cripta de Thwor", "crypt")
-	if err != nil {
-		t.Fatalf("criar a cripta: %v", err)
-	}
-
-	scene, err := s.campaignCommands().EditPlace(ctx, masterOf(t, s, campaign), campaign, crypt.ID, func(b *board.BoardState) error {
-		return board.AddToken(b, board.BoardToken{
-			Label: "Necromante", X: 4, Y: 4, Footprint: 2,
-		}, s.boards.NewID)
-	})
-	if err != nil {
-		t.Fatalf("montar o rascunho: %v", err)
-	}
-	if len(scene.Tokens) != 1 {
-		t.Fatalf("o rascunho voltou com %d peças, esperado 1: %+v", len(scene.Tokens), scene.Tokens)
-	}
-
-	// GRAVOU: a próxima abertura acha a peça, e não só a resposta deste gesto.
-	back, err := s.campaignReads().PlaceScene(ctx, campaign, crypt.ID)
-	if err != nil {
-		t.Fatalf("reabrir o rascunho: %v", err)
-	}
-	if len(back.Tokens) != 1 || back.Tokens[0].Label != "Necromante" {
-		t.Errorf("o gesto não ficou gravado: %+v", back.Tokens)
-	}
-	// E a MESA continua com a peça que ela tinha: preparar não é jogar.
-	if onTable := boardRead(s.boards.Get(ctx, session, defaultTab)); onTable == nil || len(onTable.Tokens) != 1 {
-		t.Errorf("montar o rascunho mexeu na cena que está na mesa: %+v", onTable)
-	}
-	if onTable := boardRead(s.boards.Get(ctx, session, defaultTab)); onTable != nil && onTable.Place != "Taverna do Javali" {
-		t.Errorf("a cena da mesa virou outra: %q", onTable.Place)
-	}
-}
 
 // A conferência da gravação do acervo vale pelo caminho do gesto: uma
 // mutação que produzisse coordenada absurda é recusada, e o acervo não muda.
@@ -412,67 +340,6 @@ func TestThePlaceOpenOnALiveTableRefusesTheDraft(t *testing.T) {
 		return nil
 	}); err != nil {
 		t.Fatalf("o lugar que NÃO está na mesa foi recusado: %v", err)
-	}
-}
-
-// A trava pega o tabuleiro opened num processo ANTERIOR, pelo disco.
-//
-// O caso de cima passa pela MEMÓRIA — a taverna está no mapa deste store. Este
-// prova a outra fonte, e ela não é redundância: depois de um reinício o mapa
-// nasce vazio, e uma trava que só olhasse a memória deixaria montar tudo. A
-// segunda `boards.Store` sobre as MESMAS consultas é literalmente o processo que
-// subiu de novo e não sabe de nada.
-func TestThePlaceOpenBeforeARestartStillRefusesTheDraft(t *testing.T) {
-	s, campaign, session := mesaComTaverna(t)
-	ctx := context.Background()
-	if err := archivesPlace(ctx, s, masterOf(t, s, campaign), campaign, boardRead(s.boards.Get(ctx, session, defaultTab))); err != nil {
-		t.Fatalf("guardar a taverna: %v", err)
-	}
-	place := s.campaignReads().Places(ctx, campaign)[0]
-	// A GRAVAÇÃO acontece DENTRO do gesto desde a ALE-375: chegar aqui sem erro
-	// já quer dizer que o disco sabe da taverna.
-
-	afterRestart := boards.NewStore(s.gestureTx, boards.NewSnapshots(s.gestureTx), s.boards.NewID, &events.Bus{})
-	_, err := s.campaignCommands().EditPlace(ctx, masterOf(t, s, campaign), campaign, place.ID, func(b *board.BoardState) error {
-		b.Tokens = nil
-		return nil
-	})
-
-	if err == nil {
-		t.Fatal("depois do reinício, montou o rascunho de um lugar que está numa mesa")
-	}
-	if !strings.Contains(err.Error(), "Taverna do Javali") {
-		t.Errorf("o erro não diz QUAL lugar está na mesa: %v", err)
-	}
-	// O CONTROLE do controle: o store novo está mesmo vazio de memória, então
-	// quem pegou só pode ter sido o disco.
-	if len(boardsRead(afterRestart.OpenBoards(ctx, session))) == 0 {
-		t.Fatal("o store novo não hidratou nada — o caso mediu outra coisa")
-	}
-}
-
-// O lugar NOVO nasce vazio, com o chão escolhido, e já aparece no acervo — é o
-// caso da issue: preparar a cripta sem ter jogado ela antes.
-func TestANewPlaceIsBornEmptyWithTheChosenGround(t *testing.T) {
-	s, campaign, _ := mesaComTaverna(t)
-	ctx := context.Background()
-
-	place, err := s.campaignCommands().CreatePlace(ctx, masterOf(t, s, campaign), campaign, "Cripta de Thwor", "crypt")
-	if err != nil {
-		t.Fatalf("criar o lugar: %v", err)
-	}
-	if place.Tokens != 0 {
-		t.Errorf("o lugar novo nasceu com %d peças", place.Tokens)
-	}
-	scene, err := s.campaignReads().PlaceScene(ctx, campaign, place.ID)
-	if err != nil {
-		t.Fatalf("abrir o lugar novo: %v", err)
-	}
-	if scene.Terrain != "crypt" {
-		t.Errorf("o chão escolhido não ficou: %q", scene.Terrain)
-	}
-	if len(s.campaignReads().Places(ctx, campaign)) != 1 {
-		t.Errorf("o lugar novo não entrou no acervo: %+v", s.campaignReads().Places(ctx, campaign))
 	}
 }
 

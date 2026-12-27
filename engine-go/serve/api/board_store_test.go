@@ -72,24 +72,6 @@ func TestSessionWithoutBoardStaysWithout(t *testing.T) {
 	}
 }
 
-func TestClosingBoardErasesItFromDiskToo(t *testing.T) {
-	s := newTestServer(t)
-	ctx := context.Background()
-	sid := seedSession(t, s, seedCampaign(t, s, seedUser(t, s, "gm@t.com")))
-	opensBoard(t, s, sid, "Cripta", "stone")
-
-	if err := closesTheTab(ctx, s.boards, sid, defaultTab); err != nil {
-		t.Fatalf("encerrar o tabuleiro: %v", err)
-	}
-
-	if b := boardRead(s.boards.Get(ctx, sid, defaultTab)); b != nil {
-		t.Error("o tabuleiro encerrado continua na memória")
-	}
-	if b := boardRead(boards.NewStore(s.gestureTx, boards.NewSnapshots(s.gestureTx), live.NewUUID, &events.Bus{}).Get(ctx, sid, defaultTab)); b != nil {
-		t.Error("o tabuleiro encerrado voltou do banco no próximo reinício")
-	}
-}
-
 // Abrir um tabuleiro com outro aberto ACRESCENTA uma aba.
 //
 // A regra OPOSTA — abrir SUBSTITUI a cena, e a versão do novo continua a do

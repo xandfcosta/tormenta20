@@ -8,13 +8,12 @@ import (
 	"testing"
 )
 
-// OS DOIS GUARDAS DE COMPOSIÇÃO DO BUSCADOR.
+// A COMPOSIÇÃO DO BUSCADOR.
 //
 // Os casos da REGRA moram em `web/finder`, com as funções puras de
-// ranqueamento. Estes dois ficam aqui porque precisam do servidor montado: um
-// prova que a rota lê o termo do SINAL do Datastar, o outro que a porta (a tela
-// de entrar) não desenha o buscador, porque a casca dela declara não ter estado
-// de cliente.
+// ranqueamento. Este fica aqui porque precisa do servidor montado: a cena com
+// sessão desenha a caixa, e a rota lê o termo do SINAL do Datastar. Que a porta
+// não a desenha é do `TestTheDoorPutsNothingInADatastarSignal`.
 //
 // O endereço é escrito à mão. A constante dele é interna à cena e inalcançável
 // daqui — o que é sorte, porque importar o valor de quem está sendo testado faz
@@ -30,6 +29,10 @@ func TestTheFinderRouteReadsTheSignal(t *testing.T) {
 	s := newTestServer(t)
 	eu := seedUser(t, s, "mestre@t20.local")
 
+	if scene := pedeNoMestre(t, s, eu, "GET", "/mestre/bestiario", "").Body.String(); !strings.Contains(scene, `id="finder"`) {
+		t.Error("a cena com sessão não desenha a caixa do buscador")
+	}
+
 	body := askTheFinder(t, s, eu, `{"finder":"abalado"}`)
 	if !strings.Contains(body, "datastar-patch-elements") {
 		t.Fatal("a rota não devolveu remendo nenhum — o resto do guarda mediria a resposta errada")
@@ -39,28 +42,6 @@ func TestTheFinderRouteReadsTheSignal(t *testing.T) {
 	}
 	if !strings.Contains(body, `id="finder-found"`) {
 		t.Error("o remendo não traz o id que ele substitui — o Datastar não teria onde aplicá-lo")
-	}
-}
-
-// A caixa liga um sinal, e sinal é estado de cliente que viaja em TODA
-// requisição seguinte — na porta, junto com a senha. O
-// `TestTheDoorPutsNothingInADatastarSignal` cobra a regra geral; este cobra que
-// esta caixa em particular ficou de fora.
-//
-// O controle é o segundo caso: a MESMA casca, numa tela com sessão, desenha.
-func TestTheDoorDoesNotDrawTheFinder(t *testing.T) {
-	s := newTestServer(t)
-	eu := seedUser(t, s, "mestre@t20.local")
-
-	door := httptest.NewRecorder()
-	s.WebRouter().ServeHTTP(door, httptest.NewRequest(http.MethodGet, "/entrar", nil))
-	if strings.Contains(door.Body.String(), `id="finder"`) {
-		t.Error("a porta desenhou a caixa do buscador, e com ela um sinal que viaja com a senha")
-	}
-
-	inside := pedeNoMestre(t, s, eu, "GET", "/mestre/bestiario", "")
-	if !strings.Contains(inside.Body.String(), `id="finder"`) {
-		t.Error("a caixa sumiu da cena com sessão — o guarda acima passaria por ausência de tudo")
 	}
 }
 

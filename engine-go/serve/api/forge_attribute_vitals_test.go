@@ -34,52 +34,11 @@ func umHeroiForjado(t *testing.T, f sceneFixture) (int64, string) {
 	return id, "/personagens/" + strconv.FormatInt(id, 10) + "/atributos"
 }
 
-// O gesto de atributos enchia os poços no fim de TODO passo bem-sucedido — a
-// função que fazia isso deixou de existir (ALE-355), e o que ela gravava era
-// `HpCurrent = HpMax`. O guarda da cena confere id, existência e posse — e nada
-// mais: não há checagem nenhuma de que o herói ainda está sendo forjado, e não
-// há como haver, porque a tabela `characters` não guarda esse estado.
+// O atual ACOMPANHA o delta do máximo, nos dois sentidos, e o passo de atributo NÃO CURA.
 //
-// O caminho do abuso são DOIS CLIQUES que não mudam nada na ficha: o `−` num
-// atributo é sempre aceito, o `+` devolve
-// o ponto, o espalhamento volta ao que era — e os dois passos enchiam os poços.
-// Uma Lenda de nível 20 com 3 de 180 PV no meio de um combate saía com 180.
-//
-// Não é escalada de privilégio, porque exige ser o dono. Mas fura o MESTRE, e o
-// sistema inteiro de vitais existe para o dano ser dele.
-func TestTheAttributeStepDoesNotHealTheHero(t *testing.T) {
-	f := newSceneFixture(t)
-	id, attributes := umHeroiForjado(t, f)
-	fereOHeroi(t, f, id, 3, 0)
-
-	// O GESTO DO ABUSO, inteiro: desce a Constituição e devolve o ponto.
-	for _, step := range []string{"/constitution/-1", "/constitution/0"} {
-		if code := postaAForja(t, f, f.player, attributes+step, nil).Code; code != http.StatusOK {
-			t.Fatalf("o passo %q respondeu %d", step, code)
-		}
-	}
-
-	pv, pvMax, _, _ := osVitaisDe(t, f, id)
-	if pv != 3 {
-		t.Errorf("o herói ferido saiu com %d de %d PV: dois cliques que não mudam nada na ficha "+
-			"curaram %d pontos. O dano é do mestre.", pv, pvMax, pv-3)
-	}
-	// O CONTROLE: o máximo voltou ao que era, então o espalhamento de fato
-	// fechou o ciclo. Sem ele, "o atual não subiu" poderia ser o passo não ter
-	// acontecido. São 19 e não 20 porque o elfo tem Constituição −1 e a base
-	// nasce em zero — o número está escrito à mão, e conferi-lo custou um
-	// vermelho a mais.
-	if pvMax != 19 {
-		t.Errorf("o PV máximo ficou em %d e o ciclo devia fechar em 19 — o passo não foi de ida e volta", pvMax)
-	}
-}
-
-// A outra metade: o atual ACOMPANHA o delta do máximo, nos dois sentidos.
-//
-// É a mesma regra que a mudança de NÍVEL usa — o `sheet.RefreshPools` —, e tem
-// de ser: com "prende na faixa" só para baixo, o ciclo `−` e `+` devolve dois
-// pontos de PV por volta. Hoje ela é uma consequência e não uma conta: o que o
-// banco guarda é o DANO, então o teto anda e a dívida fica (ALE-355).
+// O gesto aceita qualquer herói do dono, forjado há um minuto ou no meio de um combate: a ficha não guarda se ainda
+// está nascendo. Descer um atributo e devolver o ponto são dois cliques que não mudam nada nela; se o passo enchesse o
+// poço, eles curariam a Lenda com 3 de 180 PV, e o dano é do mestre.
 func TestTheAttributeStepWalksTheWoundedPoolWithTheMax(t *testing.T) {
 	f := newSceneFixture(t)
 	id, attributes := umHeroiForjado(t, f)

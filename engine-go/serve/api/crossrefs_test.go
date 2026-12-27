@@ -15,8 +15,9 @@ import (
 // montado a partir de dois catálogos diferentes, e um deles mudar de nome
 // quebraria o elo em silêncio — a palavra continuaria na tela, só que morta.
 
-// A palavra do tipo de efeito, na página de condições, é um elo para o verbete
-// dele.
+// A palavra do tipo de efeito, na página de condições, é um elo para o VERBETE dele, e não para uma busca: com
+// `?busca=Medo` a cena mostra os grupos de todos os catálogos, e quem clica em "Medo" cai numa lista para procurar o
+// que já tinha escolhido.
 func TestTheConditionEffectTypeBecameALink(t *testing.T) {
 	s := newTestServer(t)
 	eu := seedUser(t, s, "mestre@t20.local")
@@ -124,22 +125,6 @@ func TestEveryConditionTagHasAnEffectType(t *testing.T) {
 				t.Errorf("a condição %q carrega o tipo %q, que não tem verbete", c.Name, tag)
 			}
 		}
-	}
-}
-
-// O elo endereça o VERBETE e não uma busca: com `?busca=Medo` a cena mostra os
-// oito grupos agrupados, e quem clica em "Medo" cai numa lista para procurar o
-// que já tinha escolhido.
-func TestTheLinkAddressesAnEntryAndNotASearch(t *testing.T) {
-	s := newTestServer(t)
-	eu := seedUser(t, s, "mestre@t20.local")
-
-	body := pedeNoMestre(t, s, eu, "GET", "/mestre/condicoes", "").Body.String()
-	if !strings.Contains(body, "/mestre/efeitos?entrada=medo") {
-		t.Error("o elo não endereça o verbete — voltou a ser busca")
-	}
-	if strings.Contains(body, "/mestre/efeitos?busca=") {
-		t.Error("sobrou elo apontando para uma busca")
 	}
 }
 

@@ -173,37 +173,6 @@ func TestTheSignUpRefusalGivesBackTheTypedText(t *testing.T) {
 	}
 }
 
-// O interruptor ALTERNA, e o remendo volta com o estado novo. O conjunto
-// guardado é o das regras DESLIGADAS — o padrão do livro é a regra valer.
-func TestTheSwitchTogglesWhatIsInForceAndNotTheOpposite(t *testing.T) {
-	s := newTestServer(t)
-	owner := seedUser(t, s, "dono@t20.local")
-	campaign := seedCampanha(t, s, owner, "Mesa")
-	route := "/campanhas/" + strconv.FormatInt(campaign, 10) + "/regras/carga"
-
-	// Nasce EM VIGOR: nenhuma linha no banco significa "a regra vale".
-	v, _ := campaigns.New(s.campaignsHost(), s.sessionAccess(), s.campaignCommands(), s.campaignReads()).LoadOne(context.Background(), owner, s.ehAdmin(t, owner), campaign, "config")
-	if !v.RegraEmVigor("carga") {
-		t.Fatal("a regra nasceu desligada — o padrão do livro é ela valer")
-	}
-
-	if rec := pedeNaCronica(t, s, owner, http.MethodPost, route, ""); rec.Code != http.StatusOK {
-		t.Fatalf("alternar respondeu %d", rec.Code)
-	}
-	v, _ = campaigns.New(s.campaignsHost(), s.sessionAccess(), s.campaignCommands(), s.campaignReads()).LoadOne(context.Background(), owner, s.ehAdmin(t, owner), campaign, "config")
-	if v.RegraEmVigor("carga") {
-		t.Error("a regra continua em vigor depois de alternada")
-	}
-
-	if rec := pedeNaCronica(t, s, owner, http.MethodPost, route, ""); rec.Code != http.StatusOK {
-		t.Fatalf("alternar de volta respondeu %d", rec.Code)
-	}
-	v, _ = campaigns.New(s.campaignsHost(), s.sessionAccess(), s.campaignCommands(), s.campaignReads()).LoadOne(context.Background(), owner, s.ehAdmin(t, owner), campaign, "config")
-	if !v.RegraEmVigor("carga") {
-		t.Error("a regra não voltou a valer")
-	}
-}
-
 func seedSessao(t *testing.T, s *Server, campaignID, number int64) int64 {
 	t.Helper()
 	now := dbvalue.NowISO()

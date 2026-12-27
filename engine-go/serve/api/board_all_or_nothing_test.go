@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"net/http"
 	"slices"
 	"strings"
@@ -75,6 +76,23 @@ func TestASceneThatFailsToArchiveStaysOnTheTable(t *testing.T) {
 	}
 	if b := nowBoard(t, f); len(b.Tokens) != 1 {
 		t.Errorf("a cena voltou com %d peças; esperava a do Ogro", len(b.Tokens))
+	}
+}
+
+// O CLIENTE QUE VAI EMBORA NÃO FECHA A ABA PELA METADE: o fechar morre com o pedido dele, a aba continua aberta, e o
+// mestre clica de novo.
+func TestALeavingClientDoesNotHalfCloseABoard(t *testing.T) {
+	f := newSceneFixture(t)
+	f.seedOpenBoard(t, "tavern")
+	canceled, cancels := context.WithCancel(t.Context())
+	cancels() // o cliente foi embora ANTES de a gravação acontecer
+
+	if err := closesTheTab(canceled, f.s.boards, f.sessionID, defaultTab); err == nil {
+		t.Error("fechar o tabuleiro com o cliente já embora foi aceito, e o gesto não pôde ser gravado")
+	}
+
+	if open := boardsRead(f.s.boards.OpenBoards(t.Context(), f.sessionID)); len(open) != 1 {
+		t.Errorf("a sessão ficou com %d abas depois de um fechar RECUSADO, e era 1", len(open))
 	}
 }
 

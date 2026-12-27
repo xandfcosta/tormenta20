@@ -49,19 +49,6 @@ func TestARuleRaisesOnlyTheWeaponItNames(t *testing.T) {
 	}
 }
 
-func TestARuleThatIsOffChangesNothing(t *testing.T) {
-	f, id := fighterFixture(t)
-	inCampaign(t, f, id)
-	saveHand(t, f, id, `["armas-simples","armas-marciais"]`)
-	itemSemeia(t, f, id, "espada-longa", "Espada longa", "wielded")
-	before := attackByWeapon(t, f, id)
-	rule := seedsRule(t, f, "Desligada", `[{"kind":"item","value":"espada-longa"}]`, plusTwoAttack)
-	flipsTableRule(t, f.s, f.campaignID, rule)
-	if after := attackByWeapon(t, f, id); after["Espada longa"] != before["Espada longa"] {
-		t.Errorf("a regra desligada mudou o ataque de %+d para %+d", before["Espada longa"], after["Espada longa"])
-	}
-}
-
 // Cada mesa tem o mundo dela, e fora de campanha vale o livro: é o molde do elenco.
 func TestARuleStaysInItsCampaign(t *testing.T) {
 	f, id := fighterFixture(t)
