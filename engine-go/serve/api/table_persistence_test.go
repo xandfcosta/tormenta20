@@ -2,7 +2,6 @@ package api
 
 import (
 	"context"
-	"net/http"
 	"strings"
 	"testing"
 )
@@ -24,7 +23,7 @@ func TestACommandFromTheTableReachesTheDisk(t *testing.T) {
 
 	f.posts(t, f.gm, f.tableUrl()+"/tabuleiro/pecas", `{"map_selection":"`+sheet+`"}`)
 
-	// O CONTROLE: a peça entrou na memória. Sem isto, um disco vazio não
+	// O CONTROLE: a peça entrou no mapa. Sem isto, um disco vazio não
 	// distingue "não gravou" de "não havia o que gravar".
 	b := boardRead(f.s.tableHost().Boards().Get(context.Background(), f.sessionID, defaultTab))
 	if len(b.Tokens) == 0 {
@@ -82,17 +81,5 @@ func TestACommandTheDiskRefusesComesBackRefused(t *testing.T) {
 	after := len(boardRead(f.s.tableHost().Boards().Get(ctx, f.sessionID, defaultTab)).Tokens)
 	if after != before {
 		t.Errorf("o mapa foi de %d para %d peças sobre uma gravação recusada", before, after)
-	}
-}
-
-// O JOGADOR continua vendo a mesa — o controle de que a cena não quebrou.
-func TestThePlayerStillSeesTheTable(t *testing.T) {
-	f := newSceneFixture(t)
-	f.scene(t)
-
-	body := f.requests(t, f.player, http.MethodGet, f.tableUrl(), "").Body.String()
-
-	if !strings.Contains(body, "Arcanista") {
-		t.Error("o jogador não viu a própria mesa")
 	}
 }

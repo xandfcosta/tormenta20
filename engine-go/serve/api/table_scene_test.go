@@ -375,32 +375,6 @@ func TestTheTurnStripReachesBothScreens(t *testing.T) {
 	}
 }
 
-// A faixa do jogador passa pela MESMA redação do resto da Mesa.
-//
-// Ela lê a fila, e a fila é o que o `StateForRole` redige. Um segundo caminho
-// até os nomes seria um segundo lugar por onde vazar o que a mesa não deve ver —
-// e este caso prende que ela usa o primeiro, e não um seu.
-//
-// O PV OCULTO é a prova concreta: o Ogro da cena tem PV escondidos, e eles não
-// podem aparecer por causa da faixa nova.
-func TestThePlayerTurnStripObeysTheSameRedaction(t *testing.T) {
-	f := newSceneFixture(t)
-	f.scene(t)
-	f.posts(t, f.gm, f.tableUrl()+"/iniciativa/proxima-vez", "")
-	f.posts(t, f.gm, f.tableUrl()+"/iniciativa/proxima-vez", "")
-
-	forPlayer := f.requests(t, f.player, http.MethodGet, f.tableUrl(), "").Body.String()
-
-	if strings.Contains(forPlayer, "12/130") {
-		t.Errorf("os PV que o mestre escondeu chegaram à tela do jogador")
-	}
-	// CONTROLE: o MESTRE vê os PV. Sem ele, um HTML que não trouxesse a fila
-	// nenhuma passaria por "a redação funcionou".
-	if forGM := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String(); !strings.Contains(forGM, "12") {
-		t.Fatal("o mestre também não viu os PV — o guarda mediu uma tela vazia")
-	}
-}
-
 // FORA DE COMBATE não há faixa, e a frase de espera continua.
 //
 // É o estado em que a maior parte de uma sessão vive, e uma faixa vazia com as

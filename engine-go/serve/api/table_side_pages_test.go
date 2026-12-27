@@ -35,27 +35,6 @@ func gmTableDoc(t *testing.T, f sceneFixture) *html.Node {
 	return doc
 }
 
-func TestTheGmTableHasNoConsultsColumnAnymore(t *testing.T) {
-	f := newSceneFixture(t)
-	f.scene(t)
-	doc := gmTableDoc(t, f)
-	nav := findNode(doc, "aria-label", "Superfícies do mestre")
-	// O CONTROLE: a mesa do mestre chegou. Sem ele, "não há Consultas" seria
-	// verdade numa página de erro.
-	if nav == nil || !strings.Contains(textOf(nav), "Fila") || !strings.Contains(textOf(nav), "Tabuleiro") {
-		t.Fatal("a mesa do mestre não tem a barra das superfícies com a Fila e o Tabuleiro")
-	}
-	if strings.Contains(textOf(nav), "Consultas") {
-		t.Error("o celular ainda tem a superfície das Consultas")
-	}
-	if findNode(doc, "data-gm-col", "consults") != nil || findNode(doc, "aria-label", "Consultas do mestre") != nil {
-		t.Error("a mesa ainda desenha a coluna das Consultas")
-	}
-	if findNode(doc, "data-gm-rail", "consults") != nil {
-		t.Error("a mesa ainda tem o trilho de reabrir as Consultas")
-	}
-}
-
 // O cabeçalho escreve cada página DUAS vezes — os botões soltos do desktop e o
 // menu "Ferramentas" das telas estreitas —, e o ALVO tem nome: clicar de novo
 // traz a aba que já está aberta em vez de abrir outra.

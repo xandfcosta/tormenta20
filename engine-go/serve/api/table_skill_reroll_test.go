@@ -1,6 +1,7 @@
 package api
 
 import (
+	"html"
 	"net/http"
 	"strings"
 	"testing"
@@ -22,13 +23,13 @@ func TestTheEtiquetteRerollsTheDiplomacyTestAndTheSecondDieStands(t *testing.T) 
 	}
 	first := stateOf(t, f.s.sessions, f.sessionID).LastSkillTest
 
-	page := f.requests(t, f.player, http.MethodGet, f.tableUrl(), "").Body.String()
-	if !strings.Contains(page, "Rolar de novo · Etiqueta · 1 PM") {
-		t.Fatal("a faixa de quem rolou não oferece a Etiqueta")
+	card := rolledTestCard(t, f)
+	if !strings.Contains(textOf(card), "Rolar de novo · Etiqueta · 1 PM") {
+		t.Fatal("o cartão de quem rolou não oferece a Etiqueta")
 	}
 	// O BOTÃO LEVA À ROTA QUE ROLA: os casos abaixo postam no endereço direto, e sem
 	// esta linha um botão apontando para outro lugar passaria com a suíte verde.
-	if route := f.tableUrl() + "/teste/rolar-de-novo/etiqueta"; !strings.Contains(page, route) {
+	if route := f.tableUrl() + "/teste/rolar-de-novo/etiqueta"; !strings.Contains(html.UnescapeString(renderNode(t, card)), route) {
 		t.Errorf("o botão da Etiqueta não leva a %s", route)
 	}
 	if gm := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String(); strings.Contains(gm, "Rolar de novo · Etiqueta") {

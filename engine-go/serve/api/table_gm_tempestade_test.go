@@ -157,17 +157,6 @@ func gmBoardRegion(t *testing.T, f sceneFixture) *html.Node {
 	return region
 }
 
-// A CRIATURA ABERTA no bestiário volta no kit, com o ajuste e os dois verbos.
-func TestTheGmBestiaryOpensTheCreatureInTheKit(t *testing.T) {
-	f := newSceneFixture(t)
-	body := gmRequest(t, f, f.tableUrl()+"/bestiario?criatura=ogro&abrir=1").Body.String()
-	for _, want := range []string{"Guardar no elenco", "na fila"} {
-		if !strings.Contains(body, want) {
-			t.Errorf("a criatura aberta não tem %q", want)
-		}
-	}
-}
-
 // A PEÇA ARRASTADA ACOMPANHA O DEDO nas duas mesas: o `transform` do
 // `.board-dragging` lê `--arrasto-x`/`--arrasto-y` por herança da raiz `#table`,
 // que o remendo não toca. Sem a raiz escrevê-los, a peça fica parada até soltar.

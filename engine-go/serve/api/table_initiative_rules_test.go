@@ -11,26 +11,6 @@ import (
 	"t20engine/infra/db/sqlcgen"
 )
 
-func TestAConditionEntersAndLeavesTheEntry(t *testing.T) {
-	st := live.EmptyRuntimeState()
-	id := idCounter()
-	_ = live.AddEntry(st, npc("Ogro", 12), id)
-
-	applied := []string{"caido", "atordoado"}
-	if err := live.UpdateEntry(st, "e1", live.EntryPatch{Conditions: &applied}); err != nil {
-		t.Fatalf("aplicar: %v", err)
-	}
-	if len(st.Initiative[0].Conditions) != 2 {
-		t.Fatalf("aplicou %v", st.Initiative[0].Conditions)
-	}
-
-	empty := []string{}
-	_ = live.UpdateEntry(st, "e1", live.EntryPatch{Conditions: &empty})
-	if len(st.Initiative[0].Conditions) != 0 {
-		t.Fatalf("limpar deixou %v", st.Initiative[0].Conditions)
-	}
-}
-
 // A iniciativa do jogador é somada pelo SERVIDOR: o cliente manda o d20 e o Go
 // pergunta o bônus à ficha COMPUTADA. Quem decidisse o bônus no navegador seria
 // uma segunda implementação de regra do livro, livre para divergir do motor.

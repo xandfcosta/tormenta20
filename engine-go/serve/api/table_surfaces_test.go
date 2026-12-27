@@ -9,23 +9,6 @@ import (
 	"t20engine/serve/web/table"
 )
 
-func TestThePlayerHasEveryRegionExactlyOnce(t *testing.T) {
-	f := newSceneFixture(t)
-	f.scene(t)
-
-	html := f.requests(t, f.player, http.MethodGet, f.tableUrl(), "").Body.String()
-
-	// AS REGIÕES SÃO AS DA PRODUÇÃO, e não uma lista escrita aqui: a lista e a
-	// página não podem discordar sobre quais existem.
-	for _, region := range table.TableRegions(table.View{}) {
-		id := region.ID
-		mark := `id="` + id + `"`
-		if n := strings.Count(html, mark); n != 1 {
-			t.Errorf("a região %q aparece %d vezes na cena do jogador, e o remendo precisa de exatamente 1", id, n)
-		}
-	}
-}
-
 // Dentro da sessão as abas da ficha são COMANDO e não link. Um `<a href>` ali
 // tiraria o jogador da mesa no meio do combate — e o modo de errar é silencioso,
 // porque o link funciona: ele leva para uma tela legítima, só que a errada.

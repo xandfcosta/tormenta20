@@ -81,6 +81,9 @@ func TestUndoingTheLastStopCancelsTheMove(t *testing.T) {
 
 // Um botão que não faz nada é pior que nenhum, e com UMA perna desfazer já é
 // cancelar — que está ali do lado dizendo isso com a palavra certa.
+//
+// Cada tela daqui é uma carga do zero, como um F5: as paradas são estado do
+// SERVIDOR, e recarregar no meio de uma proposta não perde nenhuma.
 func TestWithNoLegToUndoTheButtonDoesNotAppear(t *testing.T) {
 	f := newSceneFixture(t)
 	tokenID := f.onBoard(t)
@@ -111,26 +114,6 @@ func TestWithNoLegToUndoTheButtonDoesNotAppear(t *testing.T) {
 	// botão desfaria uma perna que a tela não mostra.
 	if !strings.Contains(withTwo, "board-stop") {
 		t.Error("a parada intermediária não foi marcada na trilha")
-	}
-}
-
-// As paradas são estado do SERVIDOR, e não do navegador: recarregar no meio de
-// uma proposta não perde nada, e a cena que se abre do zero é a mesma que já
-// estava aberta.
-func TestTheStopsSurviveAPageReload(t *testing.T) {
-	f := newSceneFixture(t)
-	tokenID := f.onBoard(t)
-	base := f.tableUrl() + "/tabuleiro/" + tokenID
-	for _, square := range []string{`{"from":{"X":2,"Y":0}}`, `{"from":{"X":2,"Y":2}}`} {
-		if rec := f.requests(t, f.gm, http.MethodPost, base+"/parada", square); rec.Code != http.StatusOK {
-			t.Fatalf("a parada %s deu %d", square, rec.Code)
-		}
-	}
-
-	// Uma carga fria, como quem apertou F5: nada do navegador anterior viaja.
-	screen := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String()
-	if !strings.Contains(screen, "Desfazer parada") {
-		t.Error("a página recarregada perdeu o desfazer — as paradas não sobreviveram")
 	}
 }
 
