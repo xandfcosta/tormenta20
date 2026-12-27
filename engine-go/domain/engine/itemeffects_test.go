@@ -80,6 +80,7 @@ func TestNonStacking(t *testing.T) {
 		wantTotal  int
 		wantLenSet bool
 		wantLen    int
+		wantSource string
 	}{
 		{
 			name: "two armor keep highest",
@@ -136,7 +137,7 @@ func TestNonStacking(t *testing.T) {
 				vested("b", Modifier{Target: defenseTarget, Amount: 4, BonusType: "enhancement", Condition: always("vested")}),
 				vested("c", Modifier{Target: defenseTarget, Amount: 3, BonusType: "enhancement", Condition: always("vested")}),
 			},
-			target: defenseTarget, wantTotal: 4, wantLenSet: true, wantLen: 1,
+			target: defenseTarget, wantTotal: 4, wantLenSet: true, wantLen: 1, wantSource: "b",
 		},
 		{
 			name: "different typed both apply (sum)",
@@ -156,19 +157,10 @@ func TestNonStacking(t *testing.T) {
 			if tt.wantLenSet && len(stat.Contributions) != tt.wantLen {
 				t.Errorf("contributions = %d, want %d", len(stat.Contributions), tt.wantLen)
 			}
+			if tt.wantSource != "" && (len(stat.Contributions) == 0 || stat.Contributions[0].Source != tt.wantSource) {
+				t.Errorf("a parcela que ficou é %+v, want a da fonte %q", stat.Contributions, tt.wantSource)
+			}
 		})
-	}
-}
-
-func TestThreeSameTypeKeepsSourceB(t *testing.T) {
-	always := &ModifierCondition{C: "vested"}
-	stat := StatFor(resolveInWorld([]ActiveItem{
-		vested("a", Modifier{Target: defenseTarget, Amount: 2, BonusType: "enhancement", Condition: always}),
-		vested("b", Modifier{Target: defenseTarget, Amount: 4, BonusType: "enhancement", Condition: always}),
-		vested("c", Modifier{Target: defenseTarget, Amount: 3, BonusType: "enhancement", Condition: always}),
-	}, nil), defenseTarget)
-	if len(stat.Contributions) != 1 || stat.Contributions[0].Source != "b" {
-		t.Fatalf("expected single contribution from source b, got %+v", stat.Contributions)
 	}
 }
 

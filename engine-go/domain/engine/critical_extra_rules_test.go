@@ -13,70 +13,32 @@ import "testing"
 // Os dados são FIXOS no caso — é o que separa "a conta está certa" de "o
 // sorteio foi bonzinho".
 func TestTheCriticalExtraTravelsAsItsOwnShare(t *testing.T) {
-	weapon := aWeapon("1d8", 3, 19, 2, 5)
-
-	critico, err := suggestedAttack(weapon, AttackTarget{Defense: 15}, 19, fixedDice(t, 8, 5))
-	if err != nil {
-		t.Fatalf("resolver: %v", err)
-	}
-	// 2d8+3 com os dados em 8 e 5 dá 16, e o EXTRA é o dado que o
-	// multiplicador acrescentou: 5. O bônus numérico NÃO entra — ele existiria
-	// no acerto normal do mesmo jeito (p231).
-	if critico.Damage != 16 {
-		t.Fatalf("o controle já estava errado: dano %d, e 8+5+3 é 16", critico.Damage)
-	}
-	if critico.CriticalExtra != 5 {
-		t.Errorf("o extra do crítico veio %d, e o segundo d8 deu 5 — o +3 de bônus "+
-			"não é extra de crítico, ele vale no acerto normal também (p231)",
-			critico.CriticalExtra)
-	}
-
-	// O ACERTO NORMAL não tem extra nenhum, e sem este caso um campo que
-	// copiasse o dano inteiro passaria verde no de cima.
-	normal, err := suggestedAttack(weapon, AttackTarget{Defense: 15}, 18, fixedDice(t, 8))
-	if err != nil {
-		t.Fatalf("resolver: %v", err)
-	}
-	if normal.CriticalExtra != 0 {
-		t.Errorf("o acerto normal veio com %d de extra de crítico", normal.CriticalExtra)
-	}
-}
-
-// O MULTIPLICADOR x3 ACRESCENTA DOIS DADOS, e os dois são extra.
-func TestATripleCriticalCountsTwoAddedDiceAsExtra(t *testing.T) {
-	weapon := aWeapon("1d8", 3, 19, 3, 5)
-
-	out, err := suggestedAttack(weapon, AttackTarget{Defense: 15}, 20, fixedDice(t, 8, 5, 7))
-	if err != nil {
-		t.Fatalf("resolver: %v", err)
-	}
-	if out.Damage != 23 {
-		t.Fatalf("o controle já estava errado: dano %d, e 8+5+7+3 é 23", out.Damage)
-	}
-	if out.CriticalExtra != 12 {
-		t.Errorf("o extra veio %d, e os dois dados que o x3 acrescentou deram 5 e 7", out.CriticalExtra)
-	}
-}
-
-// O BÔNUS QUE SÓ EXISTE NO CRÍTICO É EXTRA TAMBÉM (p336).
-//
-// A Dilacerante dá "+10 pontos de dano em acertos críticos" — fora do crítico
-// ele não existe, então ele é, por definição, parte do que o crítico
-// acrescentou.
-func TestTheBonusThatOnlyExistsOnACriticalIsPartOfTheExtra(t *testing.T) {
-	weapon := aWeapon("1d8", 3, 19, 2, 5)
-	weapon.CriticalBonus = 10
-
-	out, err := suggestedAttack(weapon, AttackTarget{Defense: 15}, 19, fixedDice(t, 8, 5))
-	if err != nil {
-		t.Fatalf("resolver: %v", err)
-	}
-	if out.Damage != 26 {
-		t.Fatalf("o controle já estava errado: dano %d, e 8+5+3+10 é 26", out.Damage)
-	}
-	if out.CriticalExtra != 15 {
-		t.Errorf("o extra veio %d, e ele é o segundo d8 (5) mais o +10 da Dilacerante",
-			out.CriticalExtra)
+	for _, c := range []struct {
+		name          string
+		multiplier    int
+		criticalBonus int
+		d20           int
+		dice          []int
+		damage, extra int
+	}{
+		// O +3 de bônus não é extra: ele vale no acerto normal também (p231).
+		{"o x2 acrescenta um dado, o de 5", 2, 0, 19, []int{8, 5}, 16, 5},
+		{"o x3 acrescenta dois, o de 5 e o de 7", 3, 0, 20, []int{8, 5, 7}, 23, 12},
+		// Fora do crítico o +10 da Dilacerante não existe (p336), e por isso ele é extra.
+		{"o +10 que só existe no crítico é extra também", 2, 10, 19, []int{8, 5}, 26, 15},
+		{"o acerto normal não tem extra", 2, 0, 18, []int{8}, 11, 0},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			weapon := aWeapon("1d8", 3, 19, c.multiplier, 5)
+			weapon.CriticalBonus = c.criticalBonus
+			out, err := suggestedAttack(weapon, AttackTarget{Defense: 15}, c.d20, fixedDice(t, c.dice...))
+			if err != nil {
+				t.Fatalf("resolver: %v", err)
+			}
+			if out.Damage != c.damage || out.CriticalExtra != c.extra {
+				t.Errorf("dano %d com %d de extra do crítico, want %d e %d", out.Damage, out.CriticalExtra, c.damage, c.extra)
+			}
+		})
 	}
 }
 

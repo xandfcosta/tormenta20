@@ -23,6 +23,7 @@ func TestEveryResourceTheEngineReadsInGoMatchesItsJSON(t *testing.T) {
 		{"general-powers", generalPowersFromBook(), &[]GeneralPower{}},
 		{"items", itemsFromBook(), &[]CatalogItem{}},
 		{"class-powers", classPowersFromBook(), &[]ClassPower{}},
+		{"tormenta-powers", tormentaPowersFromBook(), &map[string]tormentaPower{}},
 	} {
 		raw, ok := transcript.ResourceJSON(c.resource)
 		if !ok {
@@ -32,6 +33,9 @@ func TestEveryResourceTheEngineReadsInGoMatchesItsJSON(t *testing.T) {
 			t.Fatalf("%s: %v", c.resource, err)
 		}
 		want := reflect.ValueOf(c.viaJSON).Elem().Interface()
+		if reflect.ValueOf(want).Len() == 0 {
+			t.Fatalf("%s: o recurso veio vazio, e a comparação não mediria nada", c.resource)
+		}
 		if !reflect.DeepEqual(c.fromBook, want) {
 			t.Errorf("%s: o leitor em Go difere do JSON — %s", c.resource, transcript.FirstDifference(c.fromBook, want))
 		}
