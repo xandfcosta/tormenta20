@@ -582,7 +582,7 @@ teste foi o primeiro lugar onde ele precisou existir.
 | **sobrecarga** | `overload` | `TestOverloadPenalizesDisplacementAndArmorExpertises` |
 | **mesa** (as pessoas conectadas) | `table` | `TableMember`, `TableRoute`, `TestTheTableDoesNotLeakHiddenHp` |
 | **bolsa inicial** | `purse` (na frase) | a Tabela 3-1 mora em `startingMoneyByLevel` |
-| **fronteira** (do pacote) | `boundary` | o `boundary_test.go` dos pacotes de `domain`, e o `scene_boundary_test.go` da `convention`, com a de cada cena. É a porta que uma cena declara para o hospedeiro — **não confundir com `port`**, que é o TIPO da porta; `boundary` é o guarda que prova que ninguém a contorna |
+| **fronteira** (do pacote) | `boundary` | o `boundary_test.go` dos pacotes de `domain` e do `infra/events`, e o `scene_boundary_test.go` da `convention`, com a de cada cena. É a porta que uma cena declara para o hospedeiro — **não confundir com `port`**, que é o TIPO da porta; `boundary` é o guarda que prova que ninguém a contorna |
 | **sinal** (do Datastar) | `signal` | `web/sheetui/signals.go`. A palavra já era a da FRONTEIRA — o `$arrastando` do CLAUDE.md — e o que faltava era a grafia do arquivo que os lê |
 | **dinheiro** | `money` | `sheet.Decision.ChangeMoney` e o `changeMoney` da Mochila. **Não é `tibar`**, que é a MOEDA de Arton e é nome próprio: `money` é o gesto dos três modos (receber, gastar, corrigir), `tibar` é a unidade que eles movem |
 | **mochila** | `bag` | `web/sheetui/bag.go` e a aba `{Valor: "bag", Rotulo: "Mochila"}` e o `bag_commands.go` |
