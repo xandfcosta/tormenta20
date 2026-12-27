@@ -39,6 +39,8 @@ type byLevelView struct {
 	LevelHistory   []sheet.LevelEntry
 	OutsideChoices []sheet.LevelLine
 	SwapDialog     *swapDialogView
+	// Training é o cartão do próximo nível, nulo no 20º.
+	Training *trainingView
 }
 
 // byLevelViewOf só faz a conta com a vista aberta: a ficha inteira se redesenha em todo gesto.
@@ -48,7 +50,7 @@ func byLevelViewOf(dto sheet.CharacterDTO, signals Signals) byLevelView {
 	}
 	return byLevelView{
 		ByLevel: true, LevelHistory: sheet.LevelHistory(dto), OutsideChoices: sheet.ChoicesOutsideTheLevels(dto),
-		SwapDialog: swapDialogOf(dto, signals.SwapRow),
+		SwapDialog: swapDialogOf(dto, signals.SwapRow), Training: trainingViewOf(dto, signals.Train),
 	}
 }
 
@@ -125,13 +127,10 @@ func outsideSwapOptionsOf(dto sheet.CharacterDTO, row sheet.LevelChoiceDTO) []sw
 // swapOptionsOf são as candidatas. A escolha que não ocupa vaga, como o animal do Totem, só troca
 // de opção dentro do mesmo poder; a que ocupa troca por qualquer poder daquele nível.
 func swapOptionsOf(dto sheet.CharacterDTO, row sheet.LevelChoiceDTO, class string) []swapOption {
-	chosen := sheet.UnmarshalStrings(dto.ClassPowers)
-	picks := sheet.PowerPicks(dto.PowerChoices)
-	owned := ownedOptionsOf(dto)
 	out := []swapOption{}
 	power, chooses := book.PowerWithChoice(row.Ref)
 	if row.Kind == sheet.LevelKindPick && chooses && !power.Choice.Repeatable {
-		for _, option := range optionsOf(power, picks, owned) {
+		for _, option := range optionsOf(power, sheet.PowerPicks(dto.PowerChoices), ownedOptionsOf(dto)) {
 			if option.Value != row.Pick {
 				out = append(out, swapOption{
 					Label: power.Name + ", " + option.Label, Target: row.Ref + "/" + url.PathEscape(option.Value),
@@ -140,7 +139,14 @@ func swapOptionsOf(dto sheet.CharacterDTO, row sheet.LevelChoiceDTO, class strin
 		}
 		return out
 	}
-	for _, candidate := range thatChoosePowers(dto, class, chosen, picks, owned, "") {
+	return slotCandidatesOf(dto, class, row)
+}
+
+// slotCandidatesOf são os poderes que cabem numa vaga da classe `class`, menos a escolha `except`, que já está nela.
+func slotCandidatesOf(dto sheet.CharacterDTO, class string, except sheet.LevelChoiceDTO) []swapOption {
+	chosen := sheet.UnmarshalStrings(dto.ClassPowers)
+	out := []swapOption{}
+	for _, candidate := range thatChoosePowers(dto, class, chosen, sheet.PowerPicks(dto.PowerChoices), ownedOptionsOf(dto), "") {
 		if len(candidate.Options) == 0 {
 			if !candidate.Chosen {
 				out = append(out, swapOption{Label: candidate.Name, Target: candidate.ID})
@@ -148,7 +154,7 @@ func swapOptionsOf(dto sheet.CharacterDTO, row sheet.LevelChoiceDTO, class strin
 			continue
 		}
 		for _, option := range candidate.Options {
-			if candidate.ID == row.Ref && option.Value == row.Pick {
+			if candidate.ID == except.Ref && option.Value == except.Pick {
 				continue
 			}
 			out = append(out, swapOption{

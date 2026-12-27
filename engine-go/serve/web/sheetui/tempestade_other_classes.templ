@@ -22,7 +22,12 @@ templ otherClassesList(v View, step int) {
 					class="ds-row w-full text-left"
 					data-on:click={ "document.getElementById('" + stepDialog(step) + "').close(); " + enterClassCommand(v, class.Name) }
 				>
-					<span class="ds-row-title">{ class.Name }</span>
+					<span>
+						<span class="ds-row-title block">{ class.Name }</span>
+						if loss := trainingLoss(v.LevelUpTraining, class.Name); loss != "" {
+							<span class="ds-row-meta block">{ loss }</span>
+						}
+					</span>
 				</button>
 			}
 		}

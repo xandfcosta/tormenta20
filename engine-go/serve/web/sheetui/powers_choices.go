@@ -287,12 +287,12 @@ func classChoiceCards(dto sheet.CharacterDTO, search string) []classChoiceCard {
 	for _, class := range dto.Classes {
 		card := classChoiceCard{
 			ClassName: class.ClassName, Level: class.Level, GrantedNote: note,
-			Slots:   sheet.PowerSlots(class.Level),
+			Slots:   sheet.SlotsOfClass(dto, class),
 			Used:    sheet.UsedPowerSlots(dto),
 			Powers:  thatChoosePowers(dto, class.ClassName, chosen, sheet.PowerPicks(dto.PowerChoices), ownedOptionsOf(dto), search),
 			Counted: countedChoicesOf(dto, class.ClassName),
 		}
-		if options := sheet.LevelPaths(class.ClassName, class.Level); len(options) > 0 {
+		if options := sheet.PathsOfClass(dto, class); len(options) > 0 {
 			card.Path = markedPicker(options, choices[class.ClassName].Path)
 		}
 		cards = append(cards, card)

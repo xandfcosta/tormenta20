@@ -208,7 +208,7 @@ templ tempestadeLevelStep(v View, step int, label, icon string) {
 templ tempestadeClassChoice(v View, step int, title string) {
 	if len(thatCan(v.AsClasses, step)) > 0 {
 		@sheetDialog(v, stepDialog(step), title, nil) {
-			<p class="ds-card-text">O nível do personagem é a soma dos níveis de classe, então o nível é sempre de UMA delas.</p>
+			<p class="ds-card-text">{ levelUpText(v.LevelUpTraining) }</p>
 			@ds.List("", "") {
 				for _, class := range thatCan(v.AsClasses, step) {
 					<button
@@ -216,7 +216,14 @@ templ tempestadeClassChoice(v View, step int, title string) {
 						class="ds-row w-full text-left"
 						data-on:click={ "document.getElementById('" + stepDialog(step) + "').close(); " + stepCommand(v, class.Name, step) }
 					>
-						<span class="ds-row-title">{ class.Name }</span>
+						<span>
+							<span class="ds-row-title block">{ class.Name }</span>
+							if v.LevelUpTraining != nil && v.LevelUpTraining.Class == class.Name {
+								<span class="ds-row-meta block">{ v.LevelUpTraining.Account }</span>
+							} else if loss := trainingLoss(v.LevelUpTraining, class.Name); loss != "" {
+								<span class="ds-row-meta block">{ loss }</span>
+							}
+						</span>
 						<span class="ds-row-value">{ strconv.FormatInt(class.Level, 10) }</span>
 					</button>
 				}

@@ -73,6 +73,8 @@ type View struct {
 	byLevelView
 	// LastLevel é o que o `−` tira.
 	LastLevel *sheet.LastLevelLoss
+	// LevelUpTraining é o treinamento em curso, para o `+` do nível dizer o que ele já deu.
+	LevelUpTraining *levelUpTraining
 	// Identity é quem o personagem é, linha a linha, para o ⋯ da ficha.
 	Identity []identityLine
 	// Tabs são as sete da ficha, com a ativa marcada. Ver `Tabs`.
@@ -234,29 +236,30 @@ func (s Scene) LoadFrom(
 	card := characters.HeroCardOf(s.deps.Catalogs(), dto)
 	pvLevels, pmLevels := vitalLevelsOf(dto)
 	v := View{
-		ID:           dto.ID,
-		Draft:        dto.CampaignID == nil,
-		Table:        table,
-		Name:         dto.Name,
-		Version:      row.Updatedat,
-		Initials:     card.Monogram,
-		Gradient:     card.Gradient,
-		Role:         card.Role,
-		Summary:      card.Summary,
-		Level:        dto.Level,
-		Defense:      card.DefenseVs,
-		PV:           withSacrifices(withTempPool(downed(vital(dto.HpCurrent, dto.HpMax), dto.ActiveConditions), sheet.TempHpTarget, dto.ActiveEffects), dto),
-		PM:           withTempPool(vital(dto.MpCurrent, dto.MpMax), sheet.TempMpTarget, dto.ActiveEffects),
-		NoMana:       dto.MpMax == 0,
-		PVLevels:     pvLevels,
-		PMLevels:     pmLevels,
-		Classes:      card.Classes,
-		AsClasses:    stepClasses(dto),
-		OtherClasses: otherClasses(dto),
-		byLevelView:  byLevelViewOf(dto, signals),
-		LastLevel:    lastLevelOf(dto),
-		Identity:     identityOf(dto, card.Classes),
-		ActiveTab:    aba,
+		ID:              dto.ID,
+		Draft:           dto.CampaignID == nil,
+		Table:           table,
+		Name:            dto.Name,
+		Version:         row.Updatedat,
+		Initials:        card.Monogram,
+		Gradient:        card.Gradient,
+		Role:            card.Role,
+		Summary:         card.Summary,
+		Level:           dto.Level,
+		Defense:         card.DefenseVs,
+		PV:              withSacrifices(withTempPool(downed(vital(dto.HpCurrent, dto.HpMax), dto.ActiveConditions), sheet.TempHpTarget, dto.ActiveEffects), dto),
+		PM:              withTempPool(vital(dto.MpCurrent, dto.MpMax), sheet.TempMpTarget, dto.ActiveEffects),
+		NoMana:          dto.MpMax == 0,
+		PVLevels:        pvLevels,
+		PMLevels:        pmLevels,
+		Classes:         card.Classes,
+		AsClasses:       stepClasses(dto),
+		OtherClasses:    otherClasses(dto),
+		byLevelView:     byLevelViewOf(dto, signals),
+		LastLevel:       lastLevelOf(dto),
+		LevelUpTraining: levelUpTrainingOf(dto),
+		Identity:        identityOf(dto, card.Classes),
+		ActiveTab:       aba,
 
 		Proficiencies: proficiencyGroupsOf(dto),
 	}
@@ -345,16 +348,6 @@ func thatCan(classes []sheetClass, step int) []sheetClass {
 		}
 	}
 	return eligible
-}
-
-// lastLevelOf é o que o `−` tira. Nulo quando não há o que descer: a primeira classe não sai do 1º
-// nível.
-func lastLevelOf(dto sheet.CharacterDTO) *sheet.LastLevelLoss {
-	loss, known := sheet.LastLevelOf(dto)
-	if !known || loss.Level <= 1 {
-		return nil
-	}
-	return &loss
 }
 
 // sheetPost escreve o `@post` de um gesto da ficha, CARREGANDO A ABA ABERTA.

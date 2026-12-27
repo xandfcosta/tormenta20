@@ -1148,6 +1148,15 @@
     gap: 0.375rem;
     margin-left: auto;
   }
+  /* Os seis atributos numa linha só, no treinamento: é a comparação entre eles que se lê. */
+  .ds-train-attributes {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .ds-train-attribute {
+    display: grid;
+    justify-items: center;
+  }
   button.ds-stat {
     width: 100%;
     color: inherit;
