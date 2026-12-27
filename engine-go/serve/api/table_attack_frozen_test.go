@@ -224,40 +224,37 @@ func TestTheTableTellsTheActionsAnAttackIsOpen(t *testing.T) {
 	}
 }
 
-// O "rolar de novo" pago é a única troca que a proposta aceita, e só o dado muda.
+// O "rolar de novo" pago é a única troca que a proposta aceita, e só o dado muda. Na manobra, os bônus dos dois lados
+// saem dos totais guardados (p234), e a ficha de agora não entra.
 func TestTheRerollChangesOnlyTheDie(t *testing.T) {
-	f, goblin := attackOnTurn(t)
-	withPowers(t, f, `["sortudo"]`, "{}")
-	seeded := pendingWithANaturalOne(t, f, "/iniciativa/"+goblin+"/atacar")
-	setStrength(t, f, 15)
+	for _, c := range []struct {
+		name, gesture string
+		maneuver      bool
+	}{
+		{"no golpe", "/atacar", false},
+		{"na manobra", "/manobra/derrubar", true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f, goblin := attackOnTurn(t)
+			withPowers(t, f, `["sortudo"]`, "{}")
+			seeded := pendingWithANaturalOne(t, f, "/iniciativa/"+goblin+c.gesture)
+			if (seeded.Maneuver != nil) != c.maneuver {
+				t.Fatalf("a proposta de %s é manobra? %v", c.gesture, seeded.Maneuver != nil)
+			}
+			setStrength(t, f, 15)
 
-	got := rerollsTheAttack(t, f, f.player, "sortudo", 9)
-	if got.Roll != 9 {
-		t.Fatalf("o d20 novo devia ser 9, e veio %d", got.Roll)
-	}
-	if got.Total-got.Roll != seeded.Total-seeded.Roll {
-		t.Errorf("a Força mudou depois da proposta, e o bônus foi de %+d para %+d",
-			seeded.Total-seeded.Roll, got.Total-got.Roll)
-	}
-}
-
-// Na manobra, os bônus saem dos totais guardados (p234), e a ficha de agora não entra.
-func TestTheManeuverRerollChangesOnlyTheDie(t *testing.T) {
-	f, goblin := attackOnTurn(t)
-	withPowers(t, f, `["sortudo"]`, "{}")
-	seeded := pendingWithANaturalOne(t, f, "/iniciativa/"+goblin+"/manobra/derrubar")
-	setStrength(t, f, 15)
-
-	got := rerollsTheAttack(t, f, f.player, "sortudo", 9)
-	if got.Roll != 9 {
-		t.Fatalf("o d20 novo devia ser 9, e veio %d", got.Roll)
-	}
-	if got.Total-got.Roll != seeded.Total-seeded.Roll {
-		t.Errorf("a Força mudou depois da proposta, e o bônus foi de %+d para %+d",
-			seeded.Total-seeded.Roll, got.Total-got.Roll)
-	}
-	if got.Maneuver.Opposed != seeded.Maneuver.Opposed {
-		t.Errorf("o lado de quem se defende mudou: %d virou %d", seeded.Maneuver.Opposed, got.Maneuver.Opposed)
+			got := rerollsTheAttack(t, f, f.player, "sortudo", 9)
+			if got.Roll != 9 {
+				t.Fatalf("o d20 novo devia ser 9, e veio %d", got.Roll)
+			}
+			if got.Total-got.Roll != seeded.Total-seeded.Roll {
+				t.Errorf("a Força mudou depois da proposta, e o bônus foi de %+d para %+d",
+					seeded.Total-seeded.Roll, got.Total-got.Roll)
+			}
+			if c.maneuver && got.Maneuver.Opposed != seeded.Maneuver.Opposed {
+				t.Errorf("o lado de quem se defende mudou: %d virou %d", seeded.Maneuver.Opposed, got.Maneuver.Opposed)
+			}
+		})
 	}
 }
 

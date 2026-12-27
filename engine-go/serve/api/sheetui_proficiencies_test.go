@@ -52,32 +52,57 @@ func saveHand(t *testing.T, f sceneFixture, id int64, blob string) {
 //
 // O guerreiro do livro (p64) sabe usar armas marciais, armaduras pesadas e
 // escudos — e não sabe usar armas exóticas, que nenhuma classe concede. A tela
-// tem de dizer as duas coisas: o que a classe deu, com o nome da classe, e o que
-// ela não deu.
+// tem de dizer as duas coisas: o que a classe deu, travado e com o nome da
+// classe, e o que ela não deu, com o interruptor que o alterna.
 //
 // A ficha só trava — e só diz a origem — da linha que ela TEM: o blob abaixo é
-// o padrão do guerreiro escrito à mão, MAIS as exóticas, que ele tem sem origem
-// nenhuma. É o par que discrimina: uma linha travada "porque está marcada"
+// o padrão do guerreiro escrito à mão, COM e SEM as exóticas. Tê-las sem origem
+// nenhuma é o caso que discrimina: uma linha travada "porque está marcada"
 // travaria as exóticas também.
 func TestTheProficienciesPanelSaysWhatTheClassGrants(t *testing.T) {
-	f, id := guerreiro(t)
-	saveHand(t, f, id, `["armas-simples","armas-marciais","armas-exoticas",`+
-		`"armaduras-leves","armaduras-pesadas","escudos"]`)
+	const ofTheClass = `"armas-simples","armas-marciais","armaduras-leves","armaduras-pesadas","escudos"`
+	for name, blob := range map[string]string{
+		"com as exóticas marcadas à mão": `[` + ofTheClass + `,"armas-exoticas"]`,
+		"só com o que a classe dá":       `[` + ofTheClass + `]`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			f, id := guerreiro(t)
+			saveHand(t, f, id, blob)
 
-	screen := f.requests(t, f.player, http.MethodGet,
-		fmt.Sprintf("/personagens/%d?tab=proficiencies", id), "").Body.String()
+			screen := parallelSheet(t, f, id, "proficiencies")
+			doc, err := html.Parse(strings.NewReader(screen))
+			if err != nil {
+				t.Fatalf("ler a ficha: %v", err)
+			}
+			panel := findNode(doc, "aria-label", "Proficiências")
+			if panel == nil {
+				t.Fatal("a ficha não desenhou a aba Proficiências")
+			}
+			for _, want := range []string{"Armas", "Armaduras & Escudos", "Restaurar padrão"} {
+				if !strings.Contains(textOf(panel), want) {
+					t.Errorf("a aba não mostra %q", want)
+				}
+			}
 
-	// A TRAVA com o nome da classe é o que separa o que tem origem do que foi
-	// marcado na mão; sem ela, a falta do interruptor pareceria defeito.
-	for _, label := range []string{"Armas marciais", "Armaduras pesadas", "Escudos"} {
-		row := proficiencyRow(t, screen, label)
-		if !strings.Contains(row, `class="ds-locked"`) || !strings.Contains(row, "vem de Guerreiro") {
-			t.Errorf("a linha %q não diz que vem do Guerreiro:\n%s", label, row)
-		}
-	}
-	if row := proficiencyRow(t, screen, "Armas exóticas"); !strings.Contains(row, `role="switch"`) ||
-		strings.Contains(row, "vem de") {
-		t.Errorf("as exóticas, que nenhuma classe concede, saíram travadas com origem:\n%s", row)
+			// A TRAVA com o nome da classe é o que separa o que tem origem do que foi
+			// marcado na mão; sem ela, a falta do interruptor pareceria defeito.
+			for _, label := range []string{"Armas marciais", "Armaduras pesadas", "Escudos"} {
+				row := proficiencyRow(t, screen, label)
+				if !strings.Contains(row, `class="ds-locked"`) || !strings.Contains(row, "vem de Guerreiro") {
+					t.Errorf("a linha %q não diz que vem do Guerreiro:\n%s", label, row)
+				}
+				if strings.Contains(row, `role="switch"`) {
+					t.Errorf("a linha %q vem da classe e tem interruptor:\n%s", label, row)
+				}
+			}
+			row := proficiencyRow(t, screen, "Armas exóticas")
+			if strings.Contains(row, "vem de") {
+				t.Errorf("as exóticas, que nenhuma classe concede, saíram com origem:\n%s", row)
+			}
+			if !strings.Contains(row, `role="switch"`) || !strings.Contains(row, "/proficiencias/alterna/armas-exoticas") {
+				t.Errorf("as exóticas não têm o interruptor que as alterna:\n%s", row)
+			}
+		})
 	}
 }
 

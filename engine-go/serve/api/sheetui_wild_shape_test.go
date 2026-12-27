@@ -74,10 +74,13 @@ func TestTheWildShapeRefusesATierTheDruidLacksAndABadChoice(t *testing.T) {
 // inconsciente ou morrer" (p63). Morrer de pé também liga a condição Inconsciente (p236), então é ela
 // que desfaz a forma, venha de onde vier: do dano que zera os PV ou da mão de quem a marca. A forma
 // não volta quando a condição sai: o livro diz que ela REVERTE, e o PM pago não volta.
+//
+// PETRIFICADO "fica inconsciente" (p395), e a ficha grava só o nome dele: a forma reverte do mesmo jeito.
 func TestTheWildShapeEndsWhenTheDruidFallsUnconscious(t *testing.T) {
-	for _, tc := range []struct{ name, fall, rise string }{
-		{"pelo dano que zera os PV", "/vitais/pv/-500", "/vitais/pv/600"},
-		{"pela condição marcada à mão", "/efeitos/condicao/inconsciente", "/efeitos/condicao/inconsciente"},
+	for _, tc := range []struct{ name, fall, rise, condition string }{
+		{"pelo dano que zera os PV", "/vitais/pv/-500", "/vitais/pv/600", "inconsciente"},
+		{"pela condição marcada à mão", "/efeitos/condicao/inconsciente", "/efeitos/condicao/inconsciente", "inconsciente"},
+		{"por virar pedra", "/efeitos/condicao/petrificado", "/efeitos/condicao/petrificado", "petrificado"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f, id := wildDruid(t)
@@ -92,8 +95,8 @@ func TestTheWildShapeEndsWhenTheDruidFallsUnconscious(t *testing.T) {
 			if refusal := sheetPost(t, f, id, tc.fall, ""); refusal != "" {
 				t.Fatalf("cair foi recusado: %q", refusal)
 			}
-			if !strings.Contains(activeConditionsOf(t, f, id), "inconsciente") {
-				t.Fatalf("o caso precisa da condição Inconsciente na ficha, e ela tem %s", activeConditionsOf(t, f, id))
+			if !strings.Contains(activeConditionsOf(t, f, id), tc.condition) {
+				t.Fatalf("o caso precisa da condição %q na ficha, e ela tem %s", tc.condition, activeConditionsOf(t, f, id))
 			}
 			if inTheWildShape(t, f, id) {
 				t.Error("inconsciente, o druida reverte à forma normal (p63), e a forma continua gravada")
@@ -105,34 +108,13 @@ func TestTheWildShapeEndsWhenTheDruidFallsUnconscious(t *testing.T) {
 			if refusal := sheetPost(t, f, id, tc.rise, ""); refusal != "" {
 				t.Fatalf("levantar foi recusado: %q", refusal)
 			}
-			if strings.Contains(activeConditionsOf(t, f, id), "inconsciente") {
-				t.Fatalf("o caso precisa tirar a condição Inconsciente, e ela continua: %s", activeConditionsOf(t, f, id))
+			if strings.Contains(activeConditionsOf(t, f, id), tc.condition) {
+				t.Fatalf("o caso precisa tirar a condição %q, e ela continua: %s", tc.condition, activeConditionsOf(t, f, id))
 			}
 			if inTheWildShape(t, f, id) {
 				t.Error("a forma voltou junto com a consciência: o livro diz que ela reverte, e voltar é transformar de novo")
 			}
 		})
-	}
-}
-
-// PETRIFICADO "fica inconsciente" (p395), e a ficha grava só o nome dele: a forma reverte do mesmo jeito.
-func TestTheWildShapeEndsWhenTheDruidIsPetrified(t *testing.T) {
-	f, id := wildDruid(t)
-	shape := `{"wild_form":"feroz","wild_tier":"normal","wild_damage":"perfuração","wild_move":""}`
-	if refusal := powerCommand(t, f, id, "forma-selvagem", shape); refusal != "" {
-		t.Fatalf("a transformação foi recusada: %q", refusal)
-	}
-	if !inTheWildShape(t, f, id) {
-		t.Fatal("o druida devia estar na forma antes de virar pedra")
-	}
-	if refusal := sheetPost(t, f, id, "/efeitos/condicao/petrificado", ""); refusal != "" {
-		t.Fatalf("petrificar foi recusado: %q", refusal)
-	}
-	if !strings.Contains(activeConditionsOf(t, f, id), "petrificado") {
-		t.Fatalf("o caso precisa da condição Petrificado na ficha, e ela tem %s", activeConditionsOf(t, f, id))
-	}
-	if inTheWildShape(t, f, id) {
-		t.Error("petrificado fica inconsciente (p395) e reverte à forma normal (p63), e a forma continua gravada")
 	}
 }
 

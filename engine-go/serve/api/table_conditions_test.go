@@ -160,23 +160,6 @@ func TestAnInventedConditionIsRefusedWithThePage(t *testing.T) {
 	}
 }
 
-// A trava é do servidor.
-func TestThePlayerDoesNotApplyAConditionButton(t *testing.T) {
-	f := newSceneFixture(t)
-	f.scene(t)
-	_, npc := sceneIds(t, f)
-
-	rec := f.requests(t, f.player, http.MethodPost,
-		f.tableUrl()+"/iniciativa/"+npc+"/condicao/abalado", "")
-
-	if rec.Code != http.StatusForbidden {
-		t.Errorf("o jogador aplicou condição: %d", rec.Code)
-	}
-	if c := rowConditions(t, f, npc); len(c) != 0 {
-		t.Errorf("a condição entrou apesar do 403: %v", c)
-	}
-}
-
 // Por AMOSTRAGEM sobre o catálogo: a condição que entrar no livro amanhã já tem de
 // nascer oferecida. Só a EXCEÇÃO vai escrita à mão, porque lê-la do motor, de onde a
 // tela também a lê, esconderia dos dois lados a condição que ele recusasse a mais.

@@ -99,15 +99,27 @@ func TestAimingNeedsTheMovementAndATarget(t *testing.T) {
 	}
 }
 
-// Quem só tem arma de Luta na mão não tem em que mirar: a p234 fala de testes de Pontaria.
+// A p234 fala de testes de Pontaria: quem atira e quem arremessa têm a linha de Mirar, e quem só tem arma de Luta na
+// mão não tem em que mirar.
 func TestTheAimLineIsForWhoShoots(t *testing.T) {
-	f, _, _ := archerBesideAFight(t)
-	if surface := superficieDeAcoes(t, acoesDaMesa(t, f)); !strings.Contains(surface, "Mirar") {
-		t.Error("o arqueiro não tem a linha de Mirar")
-	}
-	f, _, _ = styleOnTurn(t, "ataque-poderoso", false, "espada-longa")
-	if surface := superficieDeAcoes(t, acoesDaMesa(t, f)); strings.Contains(surface, "Mirar") {
-		t.Error("a espada tem a linha de Mirar")
+	for _, c := range []struct {
+		name, weapon, rolls string
+		aims                bool
+	}{
+		{"o arco atira", "arco-curto", "/acoes/atacar/0", true},
+		{"a adaga arremessa", "adaga", "/acoes/atacar/0/outro-uso", true},
+		{"a espada só golpeia", "espada-longa", "/acoes/atacar/0", false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f, _, _ := styleOnTurn(t, "ataque-poderoso", false, c.weapon)
+			surface := superficieDeAcoes(t, acoesDaMesa(t, f))
+			if !strings.Contains(surface, c.rolls) {
+				t.Fatalf("o controle falhou: a superfície não oferece %s com %s", c.rolls, c.weapon)
+			}
+			if got := strings.Contains(surface, "Mirar"); got != c.aims {
+				t.Errorf("a linha de Mirar com %s: %v, e devia ser %v", c.weapon, got, c.aims)
+			}
+		})
 	}
 }
 
@@ -138,18 +150,6 @@ func TestAStunnedCharacterDoesNotAim(t *testing.T) {
 	}
 	if !sceneOf(t, f).MovementLeft {
 		t.Error("a recusa gastou o movimento")
-	}
-}
-
-// Quem arremessa também faz teste de Pontaria, e a p234 fala desses testes.
-func TestTheAimLineIsAlsoForWhoThrows(t *testing.T) {
-	f, _, _ := styleOnTurn(t, "ataque-poderoso", false, "adaga")
-	surface := superficieDeAcoes(t, acoesDaMesa(t, f))
-	if !strings.Contains(surface, "/outro-uso") {
-		t.Fatal("o controle falhou: a adaga não tem o arremesso")
-	}
-	if !strings.Contains(surface, "Mirar") {
-		t.Error("a adaga arremessada paga o −5 e não tem a linha de Mirar")
 	}
 }
 
