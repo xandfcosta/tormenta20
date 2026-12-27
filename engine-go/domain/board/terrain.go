@@ -2,6 +2,7 @@ package board
 
 import (
 	"slices"
+
 	"t20engine/domain/engine"
 )
 
