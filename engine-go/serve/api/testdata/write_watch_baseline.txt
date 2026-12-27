@@ -10,6 +10,7 @@ POST /campanhas/entrar grava em character_item_made_by_owner
 POST /campanhas/entrar grava em character_items
 POST /campanhas/entrar grava em character_level_choices
 POST /campanhas/entrar grava em character_oversized_weapons
+POST /campanhas/entrar grava em character_training
 POST /campanhas/entrar grava em characters
 POST /campanhas/nova grava em campaigns
 POST /campanhas/{id}/convite grava em campaigns

@@ -59,7 +59,7 @@ func ArcaneBoltOf(dto CharacterDTO, computed engine.ComputedSheet) (ArcaneBolt, 
 	attribute := computed.SpellAttributeByClass["Arcanista"]
 	at := engine.SpellAt{Tradition: "arcana", Classes: []string{"Arcanista"}}
 	return ArcaneBolt{
-		Dice:  fmt.Sprintf("%dd%d", max(1, HighestCastableCircle(dto.Classes)), faces),
+		Dice:  fmt.Sprintf("%dd%d", max(1, HighestCastableCircle(classesToCast(dto))), faces),
 		Range: reach, DC: computed.SpellCdByAttribute[attribute] + computed.ForSpell("spellDC", at).Total,
 		Elemental: has(ElementalBoltPower),
 	}, true

@@ -45,6 +45,8 @@ type CharacterState struct {
 	Loans []engine.PartnerLoan
 	// WildShape é a forma selvagem em que o druida está, ou nulo fora dela.
 	WildShape *WildShapeTaken
+	// Training é o que ele já treinou do próximo nível (p277), ou nulo sem treino.
+	Training *engine.Training
 	// Damage é o que o personagem perdeu; o zero é a ficha intacta.
 	Damage DamageSet
 }

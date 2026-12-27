@@ -471,6 +471,16 @@ CLASSE é o `ownedPowersOfEveryClass`, que conta o nível nela.
 O que a origem dá pelo nome já soma modificador com ela, e por isso quem SOMA o pula (`HeldByOriginName`). O poder que a
 ficha tem por duas vias conta uma vez, e a escolha repetida continua permitida. Regra nova desse tipo entra na tabela do `TestEveryProvenanceOfAGeneralPowerGivesTheSameSheet`.
 
+### A habilidade que CRESCE com o nível, e o treino
+
+Em que níveis uma habilidade de classe ganha um degrau responde o `book.GrowthLevels`, onde quer que o verbete o escreva
+(impulso do golpe, situacional, ativação ou escolha contada). O degrau às vezes tem verbete próprio (o Ataque Especial +8)
+e às vezes não (a Fúria), e quem o vende é sempre a habilidade de base: o `book.GrownAbility` liga um ao outro.
+
+O personagem que treinou a habilidade do próximo nível (p277) a tem um nível à frente, e só ela. Quem pergunta o nível na
+classe para um PODER passa pelo `engine.Training.ClassLevelOf`, e nunca lê `class.Level` direto: o treino sumiria naquela
+conta. O `TestEveryGrowthOfAnAbilityIsTrainedOneLevelBefore` varre o livro.
+
 ### O poder da Tormenta CRESCE com os outros
 
 `scale: {per: tormentaPowers, step: 2}` é o "+1 para cada dois outros poderes da Tormenta" (p136-137): o `amount` é o que o

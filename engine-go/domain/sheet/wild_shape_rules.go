@@ -61,7 +61,7 @@ func primalFormFits(dto CharacterDTO, shape engine.WildShape) error {
 
 // powerName é o nome do poder para a recusa, ou o id quando o catálogo não o conhece.
 func powerName(id string) string {
-	if power, found := book.ClassPowers()[id]; found {
+	if power, found := book.PowerByID(id); found {
 		return power.Name
 	}
 	return id

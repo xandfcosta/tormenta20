@@ -77,14 +77,15 @@ func CasterOf(dto CharacterDTO) Caster {
 		spells: dto.Spells, effects: dto.ActiveEffects,
 		powerAugments: ownedPowerAugments(dto), ritual: ToStringSet(dto.Conditionals)[RitualSwitch],
 	}
-	for _, entry := range dto.Classes {
+	toCast := classesToCast(dto)
+	for i, entry := range dto.Classes {
 		prog, casts := progressions[entry.ClassName]
 		if !casts {
 			continue
 		}
 		class := casterClass{
 			name: entry.ClassName, level: entry.Level, list: prog.List,
-			reach:     HighestCastableCircle([]ClassDTO{entry}),
+			reach:     HighestCastableCircle(toCast[i : i+1]),
 			memorizes: entry.ClassName == "Arcanista" && paths["Arcanista"].Path == "mago",
 		}
 		if power := schoolChoicePower(entry.ClassName); power != "" {

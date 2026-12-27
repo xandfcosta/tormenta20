@@ -27,7 +27,7 @@ func (r *Ruleset) VitalContextFor(ch Character) VitalContext {
 	if len(ch.Races) > 0 {
 		raceID = ch.Races[0].Race
 	}
-	return VitalContext{
+	ctx := VitalContext{
 		Level:              level,
 		Classes:            classes,
 		RaceID:             raceID,
@@ -41,7 +41,10 @@ func (r *Ruleset) VitalContextFor(ch Character) VitalContext {
 		AttrTotals:         attrTotals,
 		ItemGrants: append(r.itemVitalGrants(ch),
 			vitalGrantsOf(append(r.tableRuleItems(ch), r.partnerActiveItems(ch)...))...),
+		Training: ch.Training,
 	}
+	ctx.ItemGrants = append(ctx.ItemGrants, r.trainedVitals(ctx)...)
+	return ctx
 }
 
 // VitalsForCharacter re-derives PV/PM máximos for a raw Character — the API's

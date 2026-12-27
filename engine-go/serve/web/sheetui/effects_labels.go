@@ -57,12 +57,9 @@ func effectDisplayName(catalogID string) string {
 	// pago do Baluarte é gravado com a chave do PODER, e o cavaleiro não tem
 	// ativação nenhuma — a aba mostrava `class.cavaleiro.baluarte` cru, que é a
 	// mesma família de defeito que a ALE-453 varreu nos alvos (ALE-454).
-	if power, known := book.ClassPowers()[catalogID]; known {
-		return power.Name
-	}
-	// E O PODER GERAL, cujo verbete a licença de atributo nomeia: a Balística troca o atributo da soma do
-	// Estilo de Disparo (p69), e o rótulo do alvo saía com `estilo-de-disparo` cru.
-	if power, known := book.GeneralPowers()[catalogID]; known {
+	// Pelo mesmo caminho vem o poder geral, cujo verbete a licença de atributo nomeia: a Balística troca o atributo da
+	// soma do Estilo de Disparo (p69).
+	if power, known := book.PowerByID(catalogID); known {
 		return power.Name
 	}
 	// O recuo para o ID é silencioso por construção — ele devolve algo que

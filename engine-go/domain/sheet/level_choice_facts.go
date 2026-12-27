@@ -58,7 +58,8 @@ func (f ClassLeft) applyTo(s *CharacterState) error {
 	return nil
 }
 
-// ClassLevelSet é o nível de uma classe mudado de uma vez: os níveis que entram, os que saem, e o da ficha.
+// ClassLevelSet é o nível de uma classe mudado de uma vez: os níveis que entram, os que saem, e o da ficha. O nível novo
+// encerra o treinamento, porque dá tudo o que ele adiantava.
 type ClassLevelSet struct {
 	Class      string           `json:"class"`
 	Added      []LevelChoiceRow `json:"added,omitempty"`
@@ -70,7 +71,7 @@ func (ClassLevelSet) FactKind() string { return "class-level-set" }
 
 func (f ClassLevelSet) applyTo(s *CharacterState) error {
 	s.changeLevelChoices(f.RemovedIDs, f.Added)
-	s.Level = f.Level
+	s.Level, s.Training = f.Level, nil
 	return nil
 }
 
@@ -158,6 +159,10 @@ func (d *Decision) recordClassLevelSet(class string, from, to, level int64) erro
 	fact := ClassLevelSet{Class: class, Level: level}
 	for range max(to-from, 0) {
 		fact.Added = append(fact.Added, LevelChoiceRow{ID: d.newID(), Kind: LevelKindClass, Ref: class})
+	}
+	// Com treino, o nível novo já nasce no lugar: é o da escolha treinada, que espera por ele.
+	if d.sheet.Training != nil && len(fact.Added) > 0 {
+		fact.Added[0].Level = d.sheet.Level + 1
 	}
 	if to < from {
 		removed, err := lastClassRows(d.sheet, class, from-to)

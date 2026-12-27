@@ -190,7 +190,7 @@ func classPendings(dto sheet.CharacterDTO) []pendencia {
 	used := sheet.UsedPowerSlots(dto)
 	outside := []pendencia{}
 	for _, class := range dto.Classes {
-		if missing := sheet.PowerSlots(class.Level) - used; missing > 0 {
+		if missing := sheet.SlotsOfClass(dto, class) - used; missing > 0 {
 			word := "poderes"
 			if missing == 1 {
 				word = "poder"
@@ -201,7 +201,7 @@ func classPendings(dto sheet.CharacterDTO) []pendencia {
 			})
 		}
 		blob := choices[class.ClassName]
-		if len(sheet.LevelPaths(class.ClassName, class.Level)) > 0 && blob.Path == "" {
+		if len(sheet.PathsOfClass(dto, class)) > 0 && blob.Path == "" {
 			outside = append(outside, pendencia{
 				Source: "classe", Label: class.ClassName + ": escolher caminho",
 			})

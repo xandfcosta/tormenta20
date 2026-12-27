@@ -36,6 +36,10 @@ func Routes(r chi.Router, s Scene) {
 	// A CLASSE vai no caminho porque o nível é dela: o do personagem é a SOMA.
 	r.Post("/personagens/{id}/nivel/{classe}/{passo}", s.sheetUseCase(changesLevel))
 	r.Post("/personagens/{id}/classes/{classe}/entra", s.sheetUseCase(entersClass))
+	r.Post("/personagens/{id}/treinamento/desfaz/{beneficio}", s.sheetUseCase(undoesTraining))
+	r.Post("/personagens/{id}/treinamento/{classe}/{beneficio}", s.sheetUseCase(trainsBenefit))
+	r.Post("/personagens/{id}/treinamento/{classe}/{beneficio}/{poder}", s.sheetUseCase(trainsBenefit))
+	r.Post("/personagens/{id}/treinamento/{classe}/{beneficio}/{poder}/{opcao}", s.sheetUseCase(trainsBenefit))
 	r.Post("/personagens/{id}/atributos/{atributo}/{valor}", s.sheetUseCase(setAttributeValue))
 	// DOIS caminhos e não um com "padrao" no lugar da categoria: aí o dia em que
 	// uma proficiência se chamasse `padrao` calaria o restaurar, e o `alterna`

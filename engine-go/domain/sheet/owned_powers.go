@@ -261,7 +261,7 @@ func automaticClassPowersOf(dto CharacterDTO) []OwnedPower {
 			if power.ClassName != class.ClassName {
 				continue
 			}
-			if !engine.OwnsClassPower(power.ForEngine(), int(class.Level), nil, choices[class.ClassName]) {
+			if !engine.OwnsClassPower(power.ForEngine(), dto.Training.ClassLevelOf(power.ID, int(class.Level)), nil, choices[class.ClassName]) {
 				continue
 			}
 			outside = append(outside, ownedClassPower(power))
@@ -305,7 +305,7 @@ func ownsChosenClassPower(
 		if class.ClassName != power.ClassName {
 			continue
 		}
-		if engine.OwnsClassPower(power.ForEngine(), int(class.Level), chosen, choices[class.ClassName]) {
+		if engine.OwnsClassPower(power.ForEngine(), dto.Training.ClassLevelOf(power.ID, int(class.Level)), chosen, choices[class.ClassName]) {
 			return true
 		}
 	}

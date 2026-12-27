@@ -3681,6 +3681,51 @@ func (q *Queries) ListSpellsByCharacter(ctx context.Context, characterid int64) 
 	return items, nil
 }
 
+const listTrainingsByCharacters = `-- name: ListTrainingsByCharacters :many
+SELECT characterid, classname, hitpoints, manapoints, expertises, ability FROM character_training WHERE characterId IN (/*SLICE:ids*/?)
+`
+
+// O treino soma no PV e no PM maximos: ele se le no lote dos pocos.
+func (q *Queries) ListTrainingsByCharacters(ctx context.Context, ids []int64) ([]CharacterTraining, error) {
+	query := listTrainingsByCharacters
+	var queryParams []interface{}
+	if len(ids) > 0 {
+		for _, v := range ids {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:ids*/?", strings.Repeat(",?", len(ids))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
+	}
+	rows, err := q.query(ctx, nil, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CharacterTraining{}
+	for rows.Next() {
+		var i CharacterTraining
+		if err := rows.Scan(
+			&i.Characterid,
+			&i.Classname,
+			&i.Hitpoints,
+			&i.Manapoints,
+			&i.Expertises,
+			&i.Ability,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listUsersByIDs = `-- name: ListUsersByIDs :many
 SELECT id, email, name, createdAt FROM users WHERE id IN (/*SLICE:ids*/?) ORDER BY createdAt DESC
 `

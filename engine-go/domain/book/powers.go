@@ -333,50 +333,6 @@ type GeneralPower struct {
 	WordedEffects []WordedEffect `json:"wordedEffects,omitempty"`
 }
 
-// PowerWithChoice é o poder de id dado quando ele pede escolha, de CLASSE ou
-// GERAL, na forma que a máquina de escolha lê: o nome, a escolha e o nível que
-// o concede. O geral nunca é concedido por nível.
-//
-//	PowerWithChoice("foco-em-pericia") // {Name: "Foco em Perícia", Choice: perícia treinada}
-func PowerWithChoice(id string) (ClassPower, bool) {
-	if power, found := ClassPowers()[id]; found {
-		return power, power.Choice != nil
-	}
-	general, found := GeneralPowers()[id]
-	if !found || general.Choice == nil {
-		if granted, chooses := grantedWithChoice(id); chooses {
-			return granted, true
-		}
-		return originUniqueWithChoice(id)
-	}
-	return ClassPower{
-		ID: general.ID, Name: general.Name, Description: general.Description,
-		BookPage: general.BookPage, Choice: general.Choice,
-	}, true
-}
-
-// grantedWithChoice é o poder CONCEDIDO que deixa escolher (o tipo do cadáver do Zumbificar, p136), pelo id que o
-// `GodPowers` da ficha guarda: a escolha dele se grava e se confere como a de um poder.
-func grantedWithChoice(id string) (ClassPower, bool) {
-	for _, granted := range transcript.GrantedPowers {
-		if granted.ID == id && granted.Choice != nil {
-			return ClassPower{ID: granted.ID, Name: granted.Name, Description: granted.Description, BookPage: granted.BookPage, Choice: powerChoiceFromTranscript(granted.Choice)}, true
-		}
-	}
-	return ClassPower{}, false
-}
-
-// originUniqueWithChoice é o poder único de origem que deixa escolher (a perícia do animal do Amigo Especial,
-// p85), lido como poder com escolha: a escolha dele se grava e se confere como a de um poder.
-func originUniqueWithChoice(id string) (ClassPower, bool) {
-	for _, origin := range Origins() {
-		if unique := origin.UniquePower; unique.ID == id && unique.Choice != nil {
-			return ClassPower{ID: unique.ID, Name: unique.Name, Description: unique.Description, BookPage: origin.BookPage, Choice: unique.Choice}, true
-		}
-	}
-	return ClassPower{}, false
-}
-
 var (
 	acervoDePoderesUmaVez sync.Once
 	origensPorId          map[string]Origin

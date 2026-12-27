@@ -33,9 +33,11 @@ import (
 type Signals struct {
 	// ByLevel e SwapRow vêm da query: a vista "Por nível" da aba Poderes e a escolha que se
 	// está trocando. São estado de endereço, e não sinal do navegador.
-	ByLevel bool    `json:"-"`
-	SwapRow int64   `json:"-"`
-	Search  *string `json:"search"`
+	ByLevel bool  `json:"-"`
+	SwapRow int64 `json:"-"`
+	// Train vem da query como eles: o diálogo de treinamento aberto.
+	Train  *trainingAsked `json:"-"`
+	Search *string        `json:"search"`
 	// NewExpertise e NovoAtributo são os dois campos do diálogo de ofício novo.
 	NewExpertise *string `json:"new_expertise"`
 	NewAttribute *string `json:"new_attribute"`
@@ -299,6 +301,9 @@ func (s Scene) sheetSignals(r *http.Request) Signals {
 	signals.ByLevel = r.URL.Query().Get("visao") == "nivel"
 	if swap, err := strconv.ParseInt(r.URL.Query().Get("trocar"), 10, 64); err == nil {
 		signals.ByLevel, signals.SwapRow = true, swap
+	}
+	if signals.Train = trainingAskedIn(r.URL.Query()); signals.Train != nil {
+		signals.ByLevel = true
 	}
 	if signals.Search == nil {
 		fromURL := r.URL.Query().Get("busca")

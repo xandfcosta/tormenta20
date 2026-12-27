@@ -150,6 +150,11 @@ func PlanLevelRows(dto CharacterDTO) []LevelChoiceDTO {
 		if row.Kind != LevelKindPower && row.Kind != LevelKindPick {
 			continue
 		}
+		if isTrainedRow(dto, row) {
+			row.Level = nextLevelOf(dto)
+			out = append(out, row)
+			continue
+		}
 		if outside[i] {
 			row.Level = 0
 			out = append(out, row)
@@ -207,6 +212,10 @@ func automaticLevelRows(dto CharacterDTO, levels []LevelChoiceDTO) []LevelChoice
 	}
 	out := []LevelChoiceDTO{}
 	for _, owned := range automaticClassPowersOf(dto) {
+		// A treinada ainda não é de nível nenhum: ela ganha a linha quando o nível chega.
+		if dto.Training != nil && dto.Training.Ability == owned.ID && !trainsAGrowth(dto) {
+			continue
+		}
 		power := book.ClassPowers()[owned.ID]
 		classLevel := int64(1)
 		if power.GrantedAtLevel != nil {
@@ -408,16 +417,14 @@ func levelHeld(id string, rows, automatic []LevelChoiceDTO) (int64, bool) {
 // minimumLevelOf é o nível do personagem a partir do qual o poder pode estar: o nível da classe
 // que o poder de classe pede, contado nos níveis da ficha, ou o nível de personagem do geral.
 func minimumLevelOf(id string, levels []LevelChoiceDTO) int64 {
-	if power, found := book.ClassPowers()[id]; found {
-		if power.MinLevel > 1 {
-			return levelWhereClassReached(levels, power.ClassName, int64(power.MinLevel))
-		}
+	power, _ := book.PowerByID(id)
+	switch {
+	case power.MinLevel <= 1:
 		return 1
+	case power.ClassName != "":
+		return levelWhereClassReached(levels, power.ClassName, int64(power.MinLevel))
 	}
-	if general, found := book.GeneralPowers()[id]; found && general.MinLevel > 1 {
-		return int64(general.MinLevel)
-	}
-	return 1
+	return int64(power.MinLevel)
 }
 
 // countedPickLevel é o nível que deu esta escolha contada: o 2º terreno do Explorador é do 7º

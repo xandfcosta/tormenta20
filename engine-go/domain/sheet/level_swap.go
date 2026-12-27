@@ -27,6 +27,10 @@ func SwapLevelChoice(dto CharacterDTO, rowID int64, power, option string) (Level
 	if !found {
 		return LevelSwap{}, fmt.Errorf("a escolha %d não é uma escolha desta ficha", rowID)
 	}
+	if isTrainedRow(dto, target) {
+		name, _ := powerShownAs(target.Ref)
+		return LevelSwap{}, fmt.Errorf("%s é do treinamento: para mudar, desfaça o treino", name)
+	}
 	outside := isOutsideTheLevels(dto, rowID)
 	if outside {
 		if err := refuseAnotherPower(target, power); err != nil {
@@ -62,8 +66,8 @@ func SwapLevelChoice(dto CharacterDTO, rowID int64, power, option string) (Level
 		swap.Add = append(swap.Add, added)
 		swap.Added = append(swap.Added, added)
 	}
-	_, isAutomatic := book.ClassPowers()[power]
-	isAutomatic = isAutomatic && book.ClassPowers()[power].GrantedAtLevel != nil
+	chosen, _ := book.PowerByID(power)
+	isAutomatic := chosen.GrantedAtLevel != nil
 	if !outside && !isAutomatic && !remaining(LevelKindPower, power) {
 		swap.Add = append(swap.Add, LevelChoiceDTO{Level: target.Level, Kind: LevelKindPower, Ref: power})
 	}
@@ -127,10 +131,8 @@ func refuseDependents(dto CharacterDTO, after []LevelChoiceDTO, removed string) 
 }
 
 func prerequisitesOf(id string) []book.PowerPrerequisite {
-	if power, found := book.ClassPowers()[id]; found {
-		return power.Prerequisites
-	}
-	return book.GeneralPowers()[id].Prerequisites
+	power, _ := book.PowerByID(id)
+	return power.Prerequisites
 }
 
 // refuseSameTier é o limite por patamar medido de verdade, agora que cada escolha tem nível.

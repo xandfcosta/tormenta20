@@ -10,6 +10,9 @@ import (
 // tempestadeByLevel é a seção "Por nível" da aba Poderes: o que o personagem ganhou em cada nível,
 // do mais recente para o mais antigo. Só a escolha tem botão, porque a automática vem da classe.
 templ tempestadeByLevel(v View) {
+	if v.Training != nil {
+		@tempestadeTraining(v, *v.Training)
+	}
 	for _, entry := range v.LevelHistory {
 		@ds.List(levelEntryTitle(entry), entry.Tier) {
 			for _, line := range entry.Lines {
