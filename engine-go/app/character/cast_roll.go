@@ -158,7 +158,7 @@ func lingeringOf(
 	if err != nil {
 		return nil, err
 	}
-	parts = catalyst.OnTheLaterRoll(parts)
+	parts = catalyst.OnTheMark(parts)
 	mark := &live.QueueMark{
 		Source: cast.Name, At: lingering.At, Counted: lingering.Turns > 0, TurnsLeft: lingering.Turns,
 		Burning: lingering.Burning,

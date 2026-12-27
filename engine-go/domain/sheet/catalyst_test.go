@@ -64,6 +64,21 @@ func TestTheCatalystsThatChangeTheRoll(t *testing.T) {
 	}
 }
 
+// O Siroco rola 10d6, "metade corte, metade fogo" (p194): a Essência sobe só a metade de fogo (decisão do dono). O dado a
+// mais do Dente não reparte nada, e a energia mista, já no d12, fica inteira.
+func TestTheRaisedHalfOfASharedDamage(t *testing.T) {
+	for _, c := range []struct{ why, catalyst, dice, kind, want string }{
+		{"a metade de fogo sobe", "essencia-abissal", "10d6", "corte e fogo, metade de cada", "[5d6 corte 5d8 fogo]"},
+		{"o Dente não reparte", "dente-dragao", "10d6", "corte e fogo, metade de cada", "[11d6 corte e fogo, metade de cada]"},
+		{"o d12 não sobe", "essencia-abissal", "20d12", "fogo e eletricidade, metade de cada", "[20d12 fogo e eletricidade, metade de cada]"},
+	} {
+		catalyst := catalystOfBook(t, c.catalyst)
+		if got := rollsWritten(catalyst.OnTheLaterRoll([]book.SpellRoll{{Dice: c.dice, Kind: c.kind}})); got != c.want {
+			t.Errorf("%s: %s; want %s", c.why, got, c.want)
+		}
+	}
+}
+
 func TestEachStepOfTheRaisedDie(t *testing.T) {
 	for from, want := range map[int]int{4: 6, 6: 8, 8: 10, 10: 12, 12: 12} {
 		if got := raisedDie(from); got != want {

@@ -122,7 +122,7 @@ func catalystServes(effect book.CatalystEffect, spell book.Spell) bool {
 	if _, improved := improvedByCatalyst(effect, spell.Rolls); improved {
 		return true
 	}
-	if improvesAny(effect, rollsAfterTheCast(spell)) {
+	if improvesAny(effect, rollsAfterTheCast(effect, spell)) {
 		return true
 	}
 	return slices.ContainsFunc(spell.Augments, func(a book.SpellAugment) bool {
@@ -131,10 +131,10 @@ func catalystServes(effect book.CatalystEffect, spell book.Spell) bool {
 	})
 }
 
-// rollsAfterTheCast são os dados do verbete que a magia rola depois de conjurada: o da vez, por versão, o de cada ação e
-// o que ela deixa na criatura atingida. O dardo que rola o efeito normal da magia não entra: o dado dele é o da
+// rollsAfterTheCast são os dados do verbete que a magia rola depois de conjurada e que este catalisador alcança: o da
+// vez, por versão, o de cada ação e o que ela deixa na criatura atingida (`OnTheMark`). O dardo que rola o efeito normal da magia não entra: o dado dele é o da
 // conjuração.
-func rollsAfterTheCast(spell book.Spell) [][]book.SpellRoll {
+func rollsAfterTheCast(effect book.CatalystEffect, spell book.Spell) [][]book.SpellRoll {
 	var rolls [][]book.SpellRoll
 	if spell.TurnRoll != nil {
 		for _, version := range spell.TurnRoll.Versions {
@@ -146,7 +146,7 @@ func rollsAfterTheCast(spell book.Spell) [][]book.SpellRoll {
 			rolls = append(rolls, action.Rolls)
 		}
 	}
-	if spell.Lingering != nil {
+	if spell.Lingering != nil && !addsADie(effect) {
 		rolls = append(rolls, spell.Lingering.Rolls)
 	}
 	return rolls
@@ -164,7 +164,7 @@ func (c Catalyst) LastsIn(spell book.Spell) bool {
 	if c.Effect.DC != 0 {
 		return spell.TurnRoll != nil || spell.Actions != nil || spell.Lingering != nil && spell.Lingering.RepeatsSave
 	}
-	return improvesAny(c.Effect, rollsAfterTheCast(spell))
+	return improvesAny(c.Effect, rollsAfterTheCast(c.Effect, spell))
 }
 
 // OnTheLaterRoll são as parcelas de uma rolagem depois da conjuração, melhoradas; iguais sem catalisador, ou quando ele
@@ -177,6 +177,19 @@ func (c *Catalyst) OnTheLaterRoll(parts []book.SpellRoll) []book.SpellRoll {
 	return improved
 }
 
+// OnTheMark são as parcelas do que a magia deixa na criatura atingida. O dado A MAIS fica no golpe, e só o que melhora o
+// dado chega aqui (decisão do dono; o livro não define): o aprimoramento que aumenta os dois cita "o dano inicial e o dano
+// por rodada" (p193), e a Essência e o Ramo falam dos dados da magia (p161).
+func (c *Catalyst) OnTheMark(parts []book.SpellRoll) []book.SpellRoll {
+	if c != nil && addsADie(c.Effect) {
+		return parts
+	}
+	return c.OnTheLaterRoll(parts)
+}
+
+// addsADie separa o catalisador que soma dado do que melhora os que a magia já rola.
+func addsADie(effect book.CatalystEffect) bool { return effect.Adds != nil || effect.OneMoreDie }
+
 // ImprovedByTheCatalyst são as parcelas desta conjuração, já com os aprimoramentos, com o catalisador dela. O que mexe no
 // dado e não acha nenhum para mexer, nem agora nem nas rolagens que a magia deixa para depois, é recusado: gastar o item
 // sem efeito seria o app calar o erro.
@@ -186,7 +199,7 @@ func (asked CastAsked) ImprovedByTheCatalyst(parts []book.SpellRoll) ([]book.Spe
 		return parts, nil
 	}
 	improved, changed := improvedByCatalyst(catalyst.Effect, parts)
-	later := rollsAfterTheCast(asked.OnSheet.Spell)
+	later := rollsAfterTheCast(catalyst.Effect, asked.OnSheet.Spell)
 	if asked.OnSheet.Charges(asked.Augments) > 0 {
 		later = append(later, asked.OnSheet.Spell.Rolls)
 	}
@@ -199,21 +212,50 @@ func (asked CastAsked) ImprovedByTheCatalyst(parts []book.SpellRoll) ([]book.Spe
 
 // improvedByCatalyst devolve as parcelas melhoradas, e se alguma mudou.
 func improvedByCatalyst(effect book.CatalystEffect, parts []book.SpellRoll) ([]book.SpellRoll, bool) {
-	out, changed := slices.Clone(parts), false
-	for i, part := range out {
+	out, changed := make([]book.SpellRoll, 0, len(parts)+1), false
+	for _, part := range parts {
 		dice, err := engine.ParseDiceSum(part.Dice)
 		if err != nil {
+			out = append(out, part)
 			continue
 		}
-		better := ImprovedDice(effect, part.Kind, dice)
-		if better != dice {
-			out[i].Dice, changed = better.String(), true
+		if halves, split := raisedHalf(effect, part, dice); split {
+			out, changed = append(out, halves...), true
+			continue
 		}
+		if better := ImprovedDice(effect, part.Kind, dice); better != dice {
+			part.Dice, changed = better.String(), true
+		}
+		out = append(out, part)
 	}
 	if effect.Adds != nil && slices.ContainsFunc(out, book.IsDamageRoll) {
 		return append(out, *effect.Adds), true
 	}
 	return out, changed
+}
+
+// sharedByHalves é como o verbete escreve o dano de dois tipos nos mesmos dados: "corte e fogo, metade de cada".
+const sharedByHalves = ", metade de cada"
+
+// raisedHalf reparte o dano de dois tipos nos mesmos dados quando a categoria sobe só num deles: os 10d6 do Siroco,
+// metade corte e metade fogo (p194), viram 5d6 de corte e 5d8 de fogo (decisão do dono). Falso no dano de um tipo só, e
+// no dado que já é o máximo. Num número ímpar de dados, o que sobra fica no tipo que não sobe.
+func raisedHalf(effect book.CatalystEffect, part book.SpellRoll, dice engine.DiceSum) ([]book.SpellRoll, bool) {
+	both, shared := strings.CutSuffix(part.Kind, sharedByHalves)
+	kinds := strings.Split(both, " e ")
+	if !shared || len(kinds) != 2 || !slices.Contains(kinds, effect.RaisesDiceOf) || raisedDie(dice.Faces) == dice.Faces {
+		return nil, false
+	}
+	halves := make([]book.SpellRoll, 0, len(kinds))
+	for _, kind := range kinds {
+		half := engine.DiceSum{Count: dice.Count - dice.Count/2, Faces: dice.Faces, Bonus: dice.Bonus - dice.Bonus/2}
+		if kind == effect.RaisesDiceOf {
+			half = engine.DiceSum{Count: dice.Count / 2, Faces: raisedDie(dice.Faces), Bonus: dice.Bonus / 2}
+		}
+		halves = append(halves, book.SpellRoll{Dice: half.String(), Kind: kind})
+	}
+	halves[0].Note = part.Note
+	return halves, true
 }
 
 // ImprovedDice é a soma de uma parcela depois do catalisador; igual à de antes quando ele não a alcança.

@@ -8,7 +8,7 @@ import (
 )
 
 // O CATALISADOR VALE EM CADA ROLAGEM DA MAGIA (decisão do dono): a que rola depois de conjurada — o dado da vez, a ação
-// da magia, a marca na fila — leva o que se gastou ao conjurá-la. Ver GLOSSARY, **catalisador**.
+// da magia — leva o que se gastou ao conjurá-la; na marca na fila entra só o que melhora o dado. Ver GLOSSARY, **catalisador**.
 
 // rolledDice são os dados da última magia na faixa, um por parcela: "2d12 corte".
 func rolledDice(cast *live.SpellCastRoll) string {
@@ -120,15 +120,20 @@ func TestTheCostCatalystEndsWithTheCast(t *testing.T) {
 	}
 }
 
-// O muco da Flecha Ácida, que rola na vez de quem foi atingido, também leva o catalisador (p193).
-func TestTheMarkInTheQueueCarriesTheCatalyst(t *testing.T) {
+// O que a magia deixa no alvo leva só o catalisador que MELHORA o dado (decisão do dono): o dado a mais do Dente fica no
+// golpe da Flecha Ácida, e o muco rola os 2d6 dele (p193). As chamas do dardo, acima, sobem com a Essência.
+func TestTheAddedDieStaysOutOfTheMarkInTheQueue(t *testing.T) {
 	f := turnCasterAtTheTable(t, "Arcanista")
 	tooth := carryCatalyst(t, f, "dente-dragao", "Dente-de-dragão", 1, true)
 	if refusal, _ := castWithCatalyst(t, f, "flecha-acida", tooth, ""); refusal != "" {
 		t.Fatalf("a Flecha com o dente: %q", refusal)
 	}
-	if mark := lastCast(t, f).Lingering; mark == nil || mark.Parts[0].Dice != "3d6" {
-		t.Errorf("o muco: %+v; want 3d6", mark)
+	cast := lastCast(t, f)
+	if got := rolledDice(cast); got != "5d6 ácido" {
+		t.Errorf("o golpe rolou %s; want 5d6 de ácido", got)
+	}
+	if mark := cast.Lingering; mark == nil || mark.Parts[0].Dice != "2d6" {
+		t.Errorf("o muco: %+v; want os 2d6 da magia", mark)
 	}
 }
 
