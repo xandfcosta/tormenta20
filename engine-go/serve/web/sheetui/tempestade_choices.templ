@@ -116,13 +116,19 @@ templ raceAbilityOptions(v View, block raceAbilityBlock, options []powerOption) 
 	</div>
 }
 
-// originStepBody são os benefícios da origem, um interruptor cada; o teto de
-// dois está no cabeçalho do passo.
+// originStepBody são os benefícios da origem, um interruptor cada, com o que cada um faz, na mesma linha da lista de poderes da
+// classe (`powerPickRow`); o teto de dois está no cabeçalho do passo.
 templ originStepBody(v View, origin originChoiceCard) {
 	@ds.List("", "") {
 		for _, o := range origin.Options {
 			<div class="ds-row ds-pick-row">
-				<span class="ds-row-title">{ o.Label }</span>
+				<div class="min-w-0">
+					<div class="ds-row-title">{ o.Label }</div>
+					<div class="ds-row-meta">{ o.Kind }</div>
+					if o.Detail != "" {
+						<div class="ds-pick-detail">{ o.Detail }</div>
+					}
+				</div>
 				@ds.Switch("", o.Active, templ.Attributes{"aria-label": o.Label, "data-on:change": sheetPost(v, "/poderes/origem/"+o.Value)})
 			</div>
 		}

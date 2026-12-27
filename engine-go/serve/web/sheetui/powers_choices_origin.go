@@ -2,6 +2,7 @@ package sheetui
 
 import (
 	"slices"
+	"strconv"
 
 	"t20engine/domain/book"
 	"t20engine/domain/sheet"
@@ -10,10 +11,19 @@ import (
 // A ORIGEM NO ESCOLHER: os benefícios, um interruptor cada, e o poder que um benefício
 // marcado deixa escolher ("um poder de combate a sua escolha", p91).
 
+// originBenefitRow é um benefício no Escolher, com o que ele é e o que faz.
+type originBenefitRow struct {
+	filterOption
+	// Kind é o tipo e a página: "Perícia", "Poder geral · p131", "Poder da origem · p86".
+	Kind string
+	// Detail é o texto do poder; vazio na perícia, cujo nome já diz tudo.
+	Detail string
+}
+
 // originChoiceCard são os benefícios da origem, com o teto de dois.
 type originChoiceCard struct {
 	Name    string
-	Options []filterOption
+	Options []originBenefitRow
 	Chosen  []string
 	// Ceiling é quantos benefícios a origem cobra (`originBenefitCeiling`).
 	Ceiling int
@@ -45,11 +55,29 @@ func originChoice(dto sheet.CharacterDTO) *originChoiceCard {
 		Ceiling: ceiling, Left: ceiling - len(chosen),
 	}
 	for _, b := range sheet.OriginBenefitsOf(origin) {
-		card.Options = append(card.Options, filterOption{
-			Value: b.ID, Label: b.Name, Active: contemTraco(chosen, b.ID),
-		})
+		card.Options = append(card.Options, originBenefitRowOf(origin, b, contemTraco(chosen, b.ID)))
 	}
 	return card
+}
+
+// originBenefitRowOf escreve o benefício. O que dá um poder pelo nome traz o texto e a página do PODER: a origem só o cita.
+func originBenefitRowOf(origin book.Origin, benefit book.OriginBenefit, active bool) originBenefitRow {
+	row := originBenefitRow{
+		filterOption: filterOption{Value: benefit.ID, Label: benefit.Name, Active: active},
+		Kind:         "Poder geral", Detail: benefit.Description,
+	}
+	power, named := book.PowerNamedBy(benefit)
+	switch {
+	case benefit.Expertise != "":
+		row.Kind, row.Detail = "Perícia", ""
+	case benefit.ID == origin.UniquePower.ID:
+		row.Kind = "Poder da origem · p" + strconv.Itoa(origin.BookPage)
+	case benefit.PowerPick == "tormenta":
+		row.Kind = "Poder da Tormenta"
+	case named:
+		row.Kind, row.Detail = "Poder geral · p"+strconv.Itoa(power.BookPage), power.Description
+	}
+	return row
 }
 
 // originPicksOf monta um seletor por benefício marcado que deixa escolher um poder, com os

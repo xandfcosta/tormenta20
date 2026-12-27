@@ -133,7 +133,6 @@ var droppedOnPurpose = map[string]map[string]string{
 	"book.Origin":       {"gmDriven": whyUnread},
 	"book.OriginBenefit": {
 		"kind":      "SEM LEITOR: nenhuma das duas cópias o decodifica — o dono decide se a tela precisa dele",
-		"expertise": whyEffect,
 		"specialty": whyAudit,
 	},
 	"book.RaceAbility": {
