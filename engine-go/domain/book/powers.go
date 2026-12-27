@@ -31,6 +31,11 @@ type OriginBenefit struct {
 	// PowerPick é o TIPO de poder geral que o benefício deixa escolher ("um poder de
 	// combate a sua escolha", p91): `combate` ou `tormenta`. Vazio no benefício fixo.
 	PowerPick string `json:"powerPick,omitempty"`
+	// PowerUID aponta o poder geral que o benefício dá pelo nome (o Sortudo do Artista). Quem o resolve é o
+	// `PowerNamedBy`.
+	PowerUID string `json:"powerUid,omitempty"`
+	// Expertise é a perícia que ele treina. Vazia no benefício que é poder.
+	Expertise string `json:"expertise,omitempty"`
 	// Choice é o que o poder único deixa escolher (a perícia do animal do Amigo Especial, p85), gravado sob o id
 	// dele no `powerChoices`.
 	Choice *PowerChoice `json:"choice,omitempty"`

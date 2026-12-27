@@ -63,12 +63,6 @@ func (g heldGeneralPowers) sourceOf(power book.GeneralPower, grant engine.PowerG
 	return sourceOfGeneral(power), ""
 }
 
-// namedBy diz se o benefício da origem dá um destes poderes pelo nome.
-func (g heldGeneralPowers) namedBy(benefitID string) bool {
-	named := engine.PowerGrant{From: engine.HeldByOriginName, By: benefitID}
-	return slices.ContainsFunc(g.held, func(held engine.HeldPower) bool { return slices.Contains(held.Grants, named) })
-}
-
 // grantsOutsideTheClass é quantas vias, fora a vaga da classe, dão o poder.
 func (g heldGeneralPowers) grantsOutsideTheClass(id string) int {
 	count := 0

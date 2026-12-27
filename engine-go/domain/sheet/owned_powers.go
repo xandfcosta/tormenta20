@@ -59,7 +59,7 @@ func OwnedPowers(dto CharacterDTO) []OwnedPower {
 	outside = append(outside, raceAbilitiesOf(dto)...)
 	outside = append(outside, general.firstFrom(engine.HeldByRace)...)
 	outside = append(outside, borrowedAbilitiesOf(dto)...)
-	outside = append(outside, chosenOriginBenefitsOf(dto, general)...)
+	outside = append(outside, chosenOriginBenefitsOf(dto)...)
 	outside = append(outside, general.firstFrom(engine.HeldByOriginPick, engine.HeldByOriginName)...)
 	outside = append(outside, automaticClassPowersOf(dto)...)
 	outside = append(outside, chosenClassPowersOf(dto)...)
@@ -226,7 +226,7 @@ func raceAbilitiesOf(dto CharacterDTO) []OwnedPower {
 // personagem leva, então listar todos daria como possuído o que ninguém pegou.
 //
 // O benefício que DÁ um poder pelo nome fica de fora: ele só aponta, e quem entra na lista é o poder.
-func chosenOriginBenefitsOf(dto CharacterDTO, general heldGeneralPowers) []OwnedPower {
+func chosenOriginBenefitsOf(dto CharacterDTO) []OwnedPower {
 	origin, found := book.Origins()[dto.Origin]
 	if !found {
 		return nil
@@ -237,7 +237,7 @@ func chosenOriginBenefitsOf(dto CharacterDTO, general heldGeneralPowers) []Owned
 	}
 	outside := []OwnedPower{}
 	for _, b := range OriginBenefitsOf(origin) {
-		if !chosen[b.ID] || general.namedBy(b.ID) {
+		if _, named := book.PowerNamedBy(b); named || !chosen[b.ID] {
 			continue
 		}
 		outside = append(outside, OwnedPower{

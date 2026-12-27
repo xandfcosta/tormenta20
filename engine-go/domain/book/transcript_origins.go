@@ -2,6 +2,7 @@ package book
 
 import (
 	"slices"
+	"sync"
 
 	"t20engine/domain/catalog/transcript"
 )
@@ -29,9 +30,29 @@ func originsFromTranscript() []Origin {
 			origin.Benefits = make([]OriginBenefit, len(o.Benefits))
 		}
 		for j, b := range o.Benefits {
-			origin.Benefits[j] = OriginBenefit{ID: b.ID, Name: b.Name, Description: b.Description, PowerPick: b.PowerPick}
+			origin.Benefits[j] = OriginBenefit{
+				ID: b.ID, Name: b.Name, Description: b.Description, PowerPick: b.PowerPick,
+				PowerUID: b.PowerUID, Expertise: b.Expertise,
+			}
 		}
 		out[i] = origin
 	}
 	return out
+}
+
+var generalPowerIDByUID = sync.OnceValue(func() map[string]string {
+	ids := map[string]string{}
+	for _, power := range transcript.GeneralPowers {
+		ids[power.UID] = power.ID
+	}
+	return ids
+})
+
+// PowerNamedBy é o poder geral que o benefício da origem dá pelo nome. O benefício só aponta: o texto e a página são os do
+// poder.
+//
+//	power, named := book.PowerNamedBy(benefit) // o Sortudo, p131, no benefício "poder-sortudo" do Artista
+func PowerNamedBy(benefit OriginBenefit) (GeneralPower, bool) {
+	power, named := GeneralPowers()[generalPowerIDByUID()[benefit.PowerUID]]
+	return power, named
 }
