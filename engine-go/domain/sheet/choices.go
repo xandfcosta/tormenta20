@@ -53,10 +53,11 @@ type ChoiceOption struct {
 // classPaths são as escolhas de caminho, e o nível em que elas abrem.
 //
 // O Arcanista escolhe no 1º (o caminho DEFINE o atributo-chave dele), e o
-// Paladino e o Cavaleiro no 5º.
+// Paladino e o Cavaleiro no 5º. Ability é a habilidade que abre o caminho, para quem a treina antes do nível.
 var classPaths = map[string]struct {
 	Options  []ChoiceOption
 	MinLevel int64
+	Ability  string
 }{
 	"Arcanista": {Options: []ChoiceOption{
 		{Value: "bruxo", Label: "Bruxo"},
@@ -66,11 +67,11 @@ var classPaths = map[string]struct {
 	"Paladino": {Options: []ChoiceOption{
 		{Value: "egide-sagrada", Label: "Égide Sagrada"},
 		{Value: "montaria-sagrada", Label: "Montaria Sagrada"},
-	}, MinLevel: 5},
+	}, MinLevel: 5, Ability: "class.paladino.bencao-da-justica"},
 	"Cavaleiro": {Options: []ChoiceOption{
 		{Value: "bastiao", Label: "Bastião"},
 		{Value: "montaria", Label: "Montaria"},
-	}, MinLevel: 5},
+	}, MinLevel: 5, Ability: "class.cavaleiro.caminho-do-cavaleiro"},
 }
 
 // LevelPaths são as opções de caminho quando o nível já as abriu.
@@ -150,7 +151,7 @@ func chosenFitPowers(dto CharacterDTO) error {
 	slots := 0
 	classes := map[string]bool{}
 	for _, c := range dto.Classes {
-		slots += PowerSlots(c.Level)
+		slots += SlotsOfClass(dto, c)
 		classes[c.ClassName] = true
 	}
 	for _, id := range chosen {
@@ -242,7 +243,7 @@ func classChoiceSelectionsAreValid(dto CharacterDTO) error {
 	for _, class := range dto.Classes {
 		blob := choices[class.ClassName]
 		if err := chosenExistsOption(
-			"caminho", blob.Path, LevelPaths(class.ClassName, class.Level), class.ClassName,
+			"caminho", blob.Path, PathsOfClass(dto, class), class.ClassName,
 		); err != nil {
 			return err
 		}

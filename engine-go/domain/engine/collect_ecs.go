@@ -79,6 +79,7 @@ func (r *Ruleset) collectionSystems(ch Character) []ecs.System {
 		spawnOne(func() *ActiveItem { return r.tormentaCarismaItem(ch) }),
 		spawnOne(func() *ActiveItem { return conditionActiveItem(ch) }),
 		spawnAll(func() []ActiveItem { return r.tableRuleItems(ch) }),
+		spawnOne(func() *ActiveItem { return trainingActiveItem(ch) }),
 		// O ESTADO DO CORPO vem por último: as mãos ocupadas, as patas armadas e a Forma Selvagem não são
 		// item nem poder, e sim o que o personagem está fazendo com o corpo agora. Elas eram acrescentadas
 		// por fora da coleta, só por quem lembrava delas.

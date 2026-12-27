@@ -345,6 +345,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.listSpellsByCharacterStmt, err = db.PrepareContext(ctx, listSpellsByCharacter); err != nil {
 		return nil, fmt.Errorf("error preparing query ListSpellsByCharacter: %w", err)
 	}
+	if q.listTrainingsByCharactersStmt, err = db.PrepareContext(ctx, listTrainingsByCharacters); err != nil {
+		return nil, fmt.Errorf("error preparing query ListTrainingsByCharacters: %w", err)
+	}
 	if q.listUsersByIDsStmt, err = db.PrepareContext(ctx, listUsersByIDs); err != nil {
 		return nil, fmt.Errorf("error preparing query ListUsersByIDs: %w", err)
 	}
@@ -963,6 +966,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing listSpellsByCharacterStmt: %w", cerr)
 		}
 	}
+	if q.listTrainingsByCharactersStmt != nil {
+		if cerr := q.listTrainingsByCharactersStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listTrainingsByCharactersStmt: %w", cerr)
+		}
+	}
 	if q.listUsersByIDsStmt != nil {
 		if cerr := q.listUsersByIDsStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listUsersByIDsStmt: %w", cerr)
@@ -1239,6 +1247,7 @@ type Queries struct {
 	listSessionIDsWithoutTimelineStmt     *sql.Stmt
 	listSessionsStmt                      *sql.Stmt
 	listSpellsByCharacterStmt             *sql.Stmt
+	listTrainingsByCharactersStmt         *sql.Stmt
 	listUsersByIDsStmt                    *sql.Stmt
 	listUsersWithCountsStmt               *sql.Stmt
 	liveSessionsForUserStmt               *sql.Stmt
@@ -1378,6 +1387,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		listSessionIDsWithoutTimelineStmt:     q.listSessionIDsWithoutTimelineStmt,
 		listSessionsStmt:                      q.listSessionsStmt,
 		listSpellsByCharacterStmt:             q.listSpellsByCharacterStmt,
+		listTrainingsByCharactersStmt:         q.listTrainingsByCharactersStmt,
 		listUsersByIDsStmt:                    q.listUsersByIDsStmt,
 		listUsersWithCountsStmt:               q.listUsersWithCountsStmt,
 		liveSessionsForUserStmt:               q.liveSessionsForUserStmt,

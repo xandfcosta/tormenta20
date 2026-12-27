@@ -32,6 +32,8 @@ type VitalContext struct {
 	// ItemGrants são os itens vestidos que dão PV ou PM (os anéis, p342), já com o não
 	// empilhamento. Moram à parte porque não pertencem a nível nenhum.
 	ItemGrants []vitalGrant `json:"-"`
+	// Training é o treinamento: a habilidade treinada pode dar PV ou PM.
+	Training *Training `json:"-"`
 }
 
 type VitalPools struct {
@@ -94,50 +96,10 @@ type VitalLevels struct {
 //	world.VitalLevelsFor(ctx, []string{"Guerreiro", "Guerreiro"}).PV // [{Total: 24}, {Total: 9}]
 func (r *Ruleset) VitalLevelsFor(ctx VitalContext, classByLevel []string) VitalLevels {
 	order := levelOrderOf(ctx.Classes, classByLevel)
-	con := ctx.AttrTotals["constitution"]
 	grants := r.vitalGrants(ctx)
 	out := VitalLevels{}
 	for i, className := range order {
-		level := i + 1
-		pv := VitalLevelLine{Level: level, ClassName: className}
-		pm := VitalLevelLine{Level: level, ClassName: className}
-		if entry, known := classVitalsTable[className]; known {
-			base := entry.pvPerLevel
-			if i == 0 {
-				base = entry.startHP
-			}
-			pv.Parts = append(pv.Parts, VitalLevelPart{Amount: base})
-			if con != 0 {
-				pv.Parts = append(pv.Parts, VitalLevelPart{Attribute: "constitution", Amount: con})
-			}
-			pv.Total = base + con
-			// "Você sempre ganha pelo menos 1 PV ao subir de nível" (p35): o 1º nível
-			// não é subida, e é por isso que o piso não vale nele.
-			if i > 0 && pv.Total < 1 {
-				pv.Total, pv.Floored = 1, true
-			}
-			pm.Parts = append(pm.Parts, VitalLevelPart{Amount: entry.mpPerLevel})
-			pm.Total = entry.mpPerLevel
-		}
-		for _, grant := range grants {
-			amount := evalModifierScale(grant.Amount, grant.Scale, level, ctx.AttrTotals)
-			if i > 0 {
-				amount -= evalModifierScale(grant.Amount, grant.Scale, level-1, ctx.AttrTotals)
-			}
-			if amount == 0 {
-				continue
-			}
-			part := VitalLevelPart{Source: grant.Source, Amount: amount}
-			if grant.Scale != nil && grant.Scale.Per == "attribute" {
-				part.Attribute = grant.Scale.Attribute
-			}
-			line := &pm
-			if grant.Target.K == "maxPv" {
-				line = &pv
-			}
-			line.Parts = append(line.Parts, part)
-			line.Total += amount
-		}
+		pv, pm := vitalLinesAt(className, i+1, ctx.AttrTotals, grants)
 		out.PV = append(out.PV, pv)
 		out.PM = append(out.PM, pm)
 	}
@@ -151,6 +113,51 @@ func (r *Ruleset) VitalLevelsFor(ctx VitalContext, classByLevel []string) VitalL
 		}
 	}
 	return out
+}
+
+// vitalLinesAt é a conta de PV e de PM do nível `level` do personagem, dado pela classe `className`.
+func vitalLinesAt(className string, level int, attributes map[string]int, grants []vitalGrant) (pv, pm VitalLevelLine) {
+	con := attributes["constitution"]
+	pv = VitalLevelLine{Level: level, ClassName: className}
+	pm = VitalLevelLine{Level: level, ClassName: className}
+	if entry, known := classVitalsTable[className]; known {
+		base := entry.pvPerLevel
+		if level == 1 {
+			base = entry.startHP
+		}
+		pv.Parts = append(pv.Parts, VitalLevelPart{Amount: base})
+		if con != 0 {
+			pv.Parts = append(pv.Parts, VitalLevelPart{Attribute: "constitution", Amount: con})
+		}
+		pv.Total = base + con
+		// "Você sempre ganha pelo menos 1 PV ao subir de nível" (p35): o 1º nível
+		// não é subida, e é por isso que o piso não vale nele.
+		if level > 1 && pv.Total < 1 {
+			pv.Total, pv.Floored = 1, true
+		}
+		pm.Parts = append(pm.Parts, VitalLevelPart{Amount: entry.mpPerLevel})
+		pm.Total = entry.mpPerLevel
+	}
+	for _, grant := range grants {
+		amount := evalModifierScale(grant.Amount, grant.Scale, level, attributes)
+		if level > 1 {
+			amount -= evalModifierScale(grant.Amount, grant.Scale, level-1, attributes)
+		}
+		if amount == 0 {
+			continue
+		}
+		part := VitalLevelPart{Source: grant.Source, Amount: amount}
+		if grant.Scale != nil && grant.Scale.Per == "attribute" {
+			part.Attribute = grant.Scale.Attribute
+		}
+		line := &pm
+		if grant.Target.K == "maxPv" {
+			line = &pv
+		}
+		line.Parts = append(line.Parts, part)
+		line.Total += amount
+	}
+	return pv, pm
 }
 
 // levelOrderOf é a classe de cada nível: o registro, se ele bater com as classes em
@@ -276,7 +283,7 @@ func (r *Ruleset) vitalGrantMods(ctx VitalContext) []vitalGrant {
 		}
 	}
 	for _, ce := range ctx.Classes {
-		for _, power := range r.ownedClassPowers(ce.ClassName, ce.Level, powers, ctx.ClassChoices[ce.ClassName]) {
+		for _, power := range r.ownedClassPowers(ce.ClassName, ce.Level, powers, ctx.ClassChoices[ce.ClassName], ctx.Training) {
 			add(power.Name, power.Modifiers)
 		}
 	}

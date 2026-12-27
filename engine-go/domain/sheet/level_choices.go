@@ -150,6 +150,11 @@ func PlanLevelRows(dto CharacterDTO) []LevelChoiceDTO {
 		if row.Kind != LevelKindPower && row.Kind != LevelKindPick {
 			continue
 		}
+		if isTrainedRow(dto, row) {
+			row.Level = nextLevelOf(dto)
+			out = append(out, row)
+			continue
+		}
 		if outside[i] {
 			row.Level = 0
 			out = append(out, row)
@@ -207,6 +212,10 @@ func automaticLevelRows(dto CharacterDTO, levels []LevelChoiceDTO) []LevelChoice
 	}
 	out := []LevelChoiceDTO{}
 	for _, owned := range automaticClassPowersOf(dto) {
+		// A treinada ainda não é de nível nenhum: ela ganha a linha quando o nível chega.
+		if dto.Training != nil && dto.Training.Ability == owned.ID {
+			continue
+		}
 		power := book.ClassPowers()[owned.ID]
 		classLevel := int64(1)
 		if power.GrantedAtLevel != nil {

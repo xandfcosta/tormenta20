@@ -40,3 +40,17 @@ func (cmds Commands) EnterClass(ctx context.Context, who app.Caller, characterID
 			return decision.EnterClass(dto, class)
 		})
 }
+
+// ReceiveTraining dá ao personagem um benefício do próximo nível (p277). Ver `sheet.Decision.ReceiveTraining`.
+//
+//	err := commands.ReceiveTraining(ctx, who, 7, sheet.TrainingAsk{Class: "Guerreiro", Benefit: sheet.TrainedHitPoints})
+func (cmds Commands) ReceiveTraining(ctx context.Context, who app.Caller, characterID int64, ask sheet.TrainingAsk) error {
+	return cmds.decideOnSheet(ctx, who, characterID, "treinar para o próximo nível de "+ask.Class,
+		func(decision *sheet.Decision, _ *sheet.CharacterDTO) error { return decision.ReceiveTraining(ask) })
+}
+
+// UndoTraining desfaz um benefício treinado. Ver `sheet.Decision.UndoTraining`.
+func (cmds Commands) UndoTraining(ctx context.Context, who app.Caller, characterID int64, benefit string) error {
+	return cmds.decideOnSheet(ctx, who, characterID, "desfazer o treino",
+		func(decision *sheet.Decision, _ *sheet.CharacterDTO) error { return decision.UndoTraining(benefit) })
+}

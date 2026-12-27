@@ -139,7 +139,11 @@ func TestEverySheetCommandRefusesWhoDoesNotReachTheSheet(t *testing.T) {
 		"PickOriginPower": func() error {
 			return commands.PickOriginPower(ctx, them, sheetID, "Atletismo", "class.guerreiro.ataque-extra")
 		},
-		"PickClassPath":    func() error { return commands.PickClassPath(ctx, them, sheetID, "Arcanista", "mago") },
+		"PickClassPath": func() error { return commands.PickClassPath(ctx, them, sheetID, "Arcanista", "mago") },
+		"ReceiveTraining": func() error {
+			return commands.ReceiveTraining(ctx, them, sheetID, sheet.TrainingAsk{Class: "Guerreiro", Benefit: sheet.TrainedHitPoints})
+		},
+		"UndoTraining":     func() error { return commands.UndoTraining(ctx, them, sheetID, sheet.TrainedHitPoints) },
 		"SwapChoice":       func() error { return commands.SwapChoice(ctx, them, sheetID, 1, "class.guerreiro.ataque-extra", "") },
 		"FreeChoice":       func() error { return commands.FreeChoice(ctx, them, sheetID, 1) },
 		"PickRaceAbility":  func() error { return commands.PickRaceAbility(ctx, them, sheetID, "versatil", "Atletismo") },

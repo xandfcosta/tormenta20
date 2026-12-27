@@ -30,13 +30,15 @@ type Character struct {
 	// LentPartners são os parceiros que este personagem passou a outros, e BorrowedPartners os que outros lhe passaram.
 	LentPartners     []PartnerLoan `json:"lentPartners,omitempty"`
 	BorrowedPartners []PartnerLoan `json:"borrowedPartners,omitempty"`
-	Level            int           `json:"level"`
-	Strength         int           `json:"strength"`
-	Dexterity        int           `json:"dexterity"`
-	Constitution     int           `json:"constitution"`
-	Intelligence     int           `json:"intelligence"`
-	Wisdom           int           `json:"wisdom"`
-	Charisma         int           `json:"charisma"`
+	// Training é o que ele já treinou do próximo nível (p277), ou nil.
+	Training     *Training `json:"training,omitempty"`
+	Level        int       `json:"level"`
+	Strength     int       `json:"strength"`
+	Dexterity    int       `json:"dexterity"`
+	Constitution int       `json:"constitution"`
+	Intelligence int       `json:"intelligence"`
+	Wisdom       int       `json:"wisdom"`
+	Charisma     int       `json:"charisma"`
 
 	// Tibar é o dinheiro do personagem, e ele é CARGA: cada mil moedas ocupam um
 	// espaço (p141). Por isso vive no motor e não só na tela.

@@ -45,6 +45,10 @@ func AttributeIncreasesFit(dto CharacterDTO) error {
 	for _, c := range dto.Classes {
 		level += c.Level
 	}
+	// O aumento treinado já é do próximo nível, e do patamar dele.
+	if trainedPower(dto) != "" {
+		level++
+	}
 	tier, allowed := characterTier(level)
 	// Na ordem do livro, para a mesma ficha dar sempre a mesma recusa.
 	for _, attribute := range engine.AttributeKeys {

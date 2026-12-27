@@ -648,6 +648,10 @@ WHERE own.characterId = ? ORDER BY ch.name ASC, ch.id ASC;
 -- :many pela razao da forma selvagem: a pe nao ha linha, e isso e o caso comum.
 SELECT partner, presenceEffectId FROM character_riding WHERE characterId = ?;
 
+-- name: ListTrainingsByCharacters :many
+-- O treino soma no PV e no PM maximos: ele se le no lote dos pocos.
+SELECT * FROM character_training WHERE characterId IN (sqlc.slice('ids'));
+
 -- name: ListEnabledCampaignRules :many
 -- As regras da mesa que valem agora, na ordem em que o mestre as criou.
 SELECT id, characterId, name, conditions, effect

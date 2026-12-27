@@ -474,13 +474,14 @@ func (c *Catalogs) ownedClassPowers(
 	classLevel int,
 	chosen map[string]bool,
 	choice ClassChoiceSelections,
+	training *Training,
 ) []*ClassPower {
 	out := []*ClassPower{}
 	for _, power := range c.classPowers {
 		if power.ClassName != className {
 			continue
 		}
-		if ownsClassPower(power, classLevel, chosen, choice) {
+		if ownsClassPower(power, training.ClassLevelOf(power.ID, classLevel), chosen, choice) {
 			out = append(out, power)
 		}
 	}

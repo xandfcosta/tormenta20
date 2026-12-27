@@ -179,8 +179,8 @@ func (r *Ruleset) ownedPowersOfEveryClass(ch Character) []classPowerAtLevel {
 	choices := parseClassChoices(ch.ClassChoices)
 	var out []classPowerAtLevel
 	for _, entry := range ch.Classes {
-		for _, power := range r.ownedClassPowers(entry.ClassName, entry.Level, chosen.has, choices[entry.ClassName]) {
-			out = append(out, classPowerAtLevel{ClassPower: power, ClassLevel: entry.Level})
+		for _, power := range r.ownedClassPowers(entry.ClassName, entry.Level, chosen.has, choices[entry.ClassName], ch.Training) {
+			out = append(out, classPowerAtLevel{ClassPower: power, ClassLevel: ch.Training.ClassLevelOf(power.ID, entry.Level)})
 		}
 	}
 	return out
@@ -188,6 +188,7 @@ func (r *Ruleset) ownedPowersOfEveryClass(ch Character) []classPowerAtLevel {
 
 func (r *Ruleset) ownedClassPowers(
 	className string, classLevel int, chosen map[string]bool, choice ClassChoiceSelections,
+	training *Training,
 ) []*ClassPower {
-	return r.book.ownedClassPowers(className, classLevel, chosen, choice)
+	return r.book.ownedClassPowers(className, classLevel, chosen, choice, training)
 }

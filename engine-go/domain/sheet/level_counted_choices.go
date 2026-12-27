@@ -20,7 +20,7 @@ func levelChoiceLimit(dto CharacterDTO, power book.ClassPower) (int, int) {
 	level := 0
 	for _, c := range dto.Classes {
 		if c.ClassName == power.ClassName {
-			level = int(c.Level)
+			level = dto.Training.ClassLevelOf(power.ID, int(c.Level))
 		}
 	}
 	limit := 0

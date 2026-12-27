@@ -27,6 +27,10 @@ func SwapLevelChoice(dto CharacterDTO, rowID int64, power, option string) (Level
 	if !found {
 		return LevelSwap{}, fmt.Errorf("a escolha %d não é uma escolha desta ficha", rowID)
 	}
+	if isTrainedRow(dto, target) {
+		name, _ := powerShownAs(target.Ref)
+		return LevelSwap{}, fmt.Errorf("%s é do treinamento: para mudar, desfaça o treino", name)
+	}
 	outside := isOutsideTheLevels(dto, rowID)
 	if outside {
 		if err := refuseAnotherPower(target, power); err != nil {

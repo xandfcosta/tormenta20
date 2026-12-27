@@ -177,6 +177,10 @@ caminhos e deuses por classe se conferem na gravação, não só no diálogo.
 - **`powerChoices`**: só poder que a ficha tem, opção que o livro oferece, mais
   de uma só no repetível, que ocupa uma vaga por ESCOLHA
   (`sheet.UsedPowerSlots`).
+- **O poder treinado** (p277) ocupa a vaga do próximo nível, e não uma de hoje.
+  Quem pergunta por vaga ou por caminho pergunta à ficha, pelo
+  `sheet.SlotsOfClass` e pelo `sheet.PathsOfClass`, e não ao nível da classe
+  pelo `sheet.PowerSlots`, que não vê o treino.
 - **Poder concedido além do que a devoção dá** (um ao devoto, dois a clérigo,
   druida e paladino, p96) é poder geral (p124) e ocupa uma vaga
   (`sheet.ExtraGrantedPowers`, somado no `UsedPowerSlots`).

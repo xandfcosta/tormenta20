@@ -29,15 +29,22 @@ const maxCharacterLevel = 20
 //
 //	err := d.ChangeLevel(&dto, "Guerreiro", +1)
 func (d *Decision) ChangeLevel(dto *CharacterDTO, class string, step int) error {
-	at := slices.IndexFunc(dto.Classes, func(c ClassDTO) bool { return c.ClassName == class })
+	before := *dto
+	at := slices.IndexFunc(before.Classes, func(c ClassDTO) bool { return c.ClassName == class })
 	if at < 0 {
 		return fmt.Errorf("%s não é uma classe deste personagem", class)
 	}
-	target := dto.Classes[at].Level + int64(step)
-	if step > 0 {
-		return raiseClass(d, *dto, class, dto.Classes[at].Level, target)
+	from := before.Classes[at].Level
+	target := from + int64(step)
+	if before.Training != nil && (step < 0 || before.Training.ClassName != class) {
+		if _, err := d.loseTraining(before); err != nil {
+			return err
+		}
 	}
-	return lowerLastLevel(d, *dto, class, target)
+	if step > 0 {
+		return raiseClass(d, before, class, from, target)
+	}
+	return lowerLastLevel(d, before, class, target)
 }
 
 // EnterClass dá ao personagem o 1º nível numa classe nova (multiclasse, p35): ele ainda não pode tê-la, e o total
@@ -54,6 +61,11 @@ func (d *Decision) EnterClass(dto *CharacterDTO, class string) error {
 	}
 	if err := EnteringClassKeepsTheDevotion(*dto, class); err != nil {
 		return err
+	}
+	if dto.Training != nil {
+		if _, err := d.loseTraining(*dto); err != nil {
+			return err
+		}
 	}
 	if err := d.recordClassEntered(class, total); err != nil {
 		return err

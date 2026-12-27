@@ -63,7 +63,7 @@ func UsedPowerSlots(dto CharacterDTO) int {
 func FreePowerSlots(dto CharacterDTO) int {
 	slots := 0
 	for _, c := range dto.Classes {
-		slots += PowerSlots(c.Level)
+		slots += SlotsOfClass(dto, c)
 	}
 	return slots - UsedPowerSlots(dto)
 }

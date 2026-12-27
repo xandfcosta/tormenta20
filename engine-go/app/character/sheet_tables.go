@@ -188,6 +188,15 @@ var sheetTables = []sheetTable{
 		func(s *sheet.CharacterState, st *sheet.StanceDTO) fields {
 			return fields{"characterId": &s.ID, "powerId": &st.PowerID, "steps": &st.Steps, "pmPaid": &st.PmPaid}
 		}),
+	oneOf(theSheet, "character_training", []string{"characterId"},
+		func(s *sheet.CharacterState) bool { return s.Training != nil },
+		func(s *sheet.CharacterState) { s.Training = &engine.Training{} },
+		func(s *sheet.CharacterState) fields {
+			return fields{
+				"characterId": &s.ID, "className": &s.Training.ClassName, "hitPoints": &s.Training.HitPoints,
+				"manaPoints": &s.Training.ManaPoints, "expertises": &s.Training.Expertises, "ability": &s.Training.Ability,
+			}
+		}),
 	oneOf(theSheet, "character_wild_shape", []string{"characterId"},
 		func(s *sheet.CharacterState) bool { return s.WildShape != nil },
 		func(s *sheet.CharacterState) { s.WildShape = &sheet.WildShapeTaken{} },

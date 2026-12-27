@@ -264,6 +264,15 @@ type CharacterStance struct {
 	Pmpaid      int64  `json:"pmpaid"`
 }
 
+type CharacterTraining struct {
+	Characterid int64  `json:"characterid"`
+	Classname   string `json:"classname"`
+	Hitpoints   bool   `json:"hitpoints"`
+	Manapoints  bool   `json:"manapoints"`
+	Expertises  bool   `json:"expertises"`
+	Ability     string `json:"ability"`
+}
+
 type CharacterWildShape struct {
 	Characterid int64  `json:"characterid"`
 	Form        string `json:"form"`
