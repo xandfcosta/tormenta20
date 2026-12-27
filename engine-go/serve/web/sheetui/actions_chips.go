@@ -227,8 +227,8 @@ func actionsDialogID(id string) string {
 // bonusInEffect é o "+3" de uma postura em curso.
 //
 // VAZIO em duas situações, e a segunda foi decidida OLHANDO a tela: quando a
-// postura não tem um número que a descreva (a Torre Inabalável, p55, está em pé
-// ou não está) e quando o número não foi ESCOLHIDO. O "+1" constante da Muralha
+// postura não tem um número que a descreva (a Torre Inabalável, p55, soma a
+// Constituição de cada um) e quando o número não foi ESCOLHIDO. O "+1" constante da Muralha
 // Intransponível ficava ao lado de um rótulo de 38 caracteres, competindo com o
 // nome por uma informação que a aba Combate já dá na Defesa.
 func bonusInEffect(stance *stanceState) string {

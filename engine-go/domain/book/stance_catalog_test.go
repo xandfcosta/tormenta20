@@ -169,11 +169,10 @@ func TestTheStanceBonusIsTheNumberTheBookNamesItBy(t *testing.T) {
 	if bonus := StanceBaseBonus("class.bardo.inspiracao"); bonus != 1 {
 		t.Errorf("a Inspiração do degrau zero dá +%d, e a p44 dá +1 em testes de perícia", bonus)
 	}
-	// E A POSTURA QUE NÃO MOVE NÚMERO NÃO TEM BÔNUS: a Torre Inabalável (p55) é
-	// regra que o mestre arbitra, e um "+0" na tela prometeria uma conta que não
-	// existe.
+	// E A POSTURA SEM NÚMERO ESCRITO NÃO TEM BÔNUS: a Torre Inabalável (p55) soma a Constituição de quem a assume, que o
+	// catálogo não sabe, e um "+0" na tela diria que ela não soma nada.
 	if bonus := StanceBaseBonus("class.cavaleiro.postura-torre-inabalavel"); bonus != 0 {
-		t.Errorf("a Torre Inabalável anuncia +%d e não mexe em número nenhum", bonus)
+		t.Errorf("a Torre Inabalável anuncia +%d, e o que ela soma é a Constituição de cada um", bonus)
 	}
 }
 

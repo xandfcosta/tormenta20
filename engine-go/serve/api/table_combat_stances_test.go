@@ -174,19 +174,9 @@ func TestAssumingACombatStanceCostsTheMovementAction(t *testing.T) {
 	}
 }
 
-// A TORRE INABALÁVEL PREGA O CAVALEIRO NO CHÃO — *"você não pode se
-// deslocar"* (p55).
-//
-// O fator dela (`deslocamento × 0`) nasceu inerte: o `harvestFactors` pula
-// todo termo adiado, e todo condicional é adiado. Hoje a resolução o aplica
-// quando a postura está ligada, e este caso
-// é a prova de ponta a ponta — da linha do catálogo ao metro que a pessoa lê.
-//
-// A OUTRA METADE DELA AINDA NÃO DESCE: *"soma sua Constituição na Defesa"*
-// precisa de `scale` fora do caminho dos vitais, que o motor não avalia. O
-// caso afirma que a Defesa NÃO se mexe — não porque esteja certo, mas porque é
-// o que o app faz hoje, e no dia em que aprender é aqui que ele vem contar.
-func TestTheUnshakableTowerStopsTheKnightButDoesNotRaiseDefence(t *testing.T) {
+// A TORRE INABALÁVEL PREGA O CAVALEIRO NO CHÃO, e em troca ele soma a Constituição na Defesa (p55). A do Postural é 4,
+// escrita na bancada.
+func TestTheUnshakableTowerStopsTheKnightAndAddsConstitutionToDefence(t *testing.T) {
 	f, cavaleiro, _, _ := knightOnTurn(t)
 	defesaAntes := defenceOnTheSheet(t, f, cavaleiro)
 	if deslocAntes := strideOnTheActionsSurface(t, f); deslocAntes == "0m" {
@@ -199,9 +189,8 @@ func TestTheUnshakableTowerStopsTheKnightButDoesNotRaiseDefence(t *testing.T) {
 	if desloc := strideOnTheActionsSurface(t, f); desloc != "0m" {
 		t.Errorf("a Torre tinha de zerar o deslocamento, e ele é %q", desloc)
 	}
-	if depois := defenceOnTheSheet(t, f, cavaleiro); depois != defesaAntes {
-		t.Errorf("a Defesa se mexeu (%d → %d): ou o motor aprendeu a escala e este "+
-			"caso virou a notícia, ou alguém declarou o que ele não lê", defesaAntes, depois)
+	if raised := defenceOnTheSheet(t, f, cavaleiro) - defesaAntes; raised != 4 {
+		t.Errorf("a Torre somou %+d na Defesa, e a Constituição é +4", raised)
 	}
 }
 

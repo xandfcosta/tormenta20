@@ -125,8 +125,8 @@ func StanceBase(powerID string) []engine.Modifier {
 // +3" no 6º nível —, e um contador que mostra "1" obriga quem está escolhendo a
 // somar de cabeça o que o app existe para somar.
 //
-// ZERO quando a postura não move número nenhum (a Torre Inabalável e o Foco de
-// Batalha, p54-55) e também quando os alvos dela DISCORDAM do valor. Discordar
+// ZERO quando a postura não tem um número escrito no livro (o Foco de Batalha, p54, e a Torre
+// Inabalável, p55, que soma a Constituição de quem a assume) e também quando os alvos dela DISCORDAM do valor. Discordar
 // não acontece hoje — a Fúria dá +2 no ataque e +2 no dano, e a Inspiração +1 em
 // todas as perícias —, e é por isso que um número só pode representar o bônus.
 // No dia em que uma postura der +2 num alvo e +1 noutro, "o bônus dela" deixa de
@@ -152,8 +152,7 @@ func StanceBaseBonus(powerID string) int {
 // É o número pelo qual a mesa chama a postura em curso — "estou em Fúria +3" —,
 // e ele é o mesmo que o contador oferece ao entrar. Zero quando a postura não
 // tem um bônus só (ver `StanceBaseBonus`), e aí a tela não escreve número
-// nenhum: a Torre Inabalável (p55) está em pé ou não está, e não há "+N" que a
-// descreva.
+// nenhum: o que a Torre Inabalável (p55) soma é a Constituição de cada um, e a ficha já o mostra na Defesa.
 func StanceBonusInEffect(powerID string, steps int) int {
 	base := StanceBaseBonus(powerID)
 	if base == 0 {
