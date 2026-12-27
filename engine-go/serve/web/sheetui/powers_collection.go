@@ -23,7 +23,7 @@ import (
 type ownedPower struct {
 	ID   string
 	Name string
-	// Source é a procedência escrita ("Classe · Bárbaro", "Raça · Anão").
+	// Source é a procedência no crachá da linha: "Bárbaro", "Raça", e "Geral e Origem" no poder que veio pelas duas vias.
 	Source string
 	// Detail é o texto da regra.
 	Detail string
@@ -37,10 +37,19 @@ func ownedPowersOf(dto sheet.CharacterDTO) []ownedPower {
 	for _, p := range owned {
 		outside = append(outside, ownedPower{
 			ID: p.ID, Name: p.Name, Detail: p.Detail, Page: p.Page,
-			Source: writtenProvenance(p),
+			Source: sourcesOnTheRow(p),
 		})
 	}
 	return outside
+}
+
+// sourcesOnTheRow são as procedências no crachá da linha, a primeira na frente.
+func sourcesOnTheRow(p sheet.OwnedPower) string {
+	written := []string{shortSource(writtenProvenance(p))}
+	for _, also := range p.AlsoFrom {
+		written = append(written, shortSource(writtenProvenance(sheet.OwnedPower{Source: also})))
+	}
+	return strings.Join(written, " e ")
 }
 
 // writtenProvenance é a procedência como a mesa a lê.

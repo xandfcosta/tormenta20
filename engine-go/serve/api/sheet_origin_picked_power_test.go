@@ -4,6 +4,8 @@ import (
 	"context"
 	"strings"
 	"testing"
+
+	"t20engine/domain/book"
 )
 
 // O PODER QUE A ORIGEM ESCOLHEU É DA FICHA, PARA TUDO. A Capanga dá "um poder de combate a
@@ -98,5 +100,24 @@ func TestPickingThePowerTheOriginLetsPickStoresItAndTheSheetUsesIt(t *testing.T)
 	}
 	if _, picks := storedChoices(t, f.s, id); strings.Contains(picks, capangaPick) {
 		t.Errorf("o benefício saiu e a escolha dele ficou: %s", picks)
+	}
+}
+
+// O PODER QUE A ORIGEM DÁ PELO NOME sai na aba com o texto dele, uma linha só mesmo repetido na vaga, e a linha diz as duas
+// procedências. Antes ele saía pelo benefício, sem texto nenhum.
+func TestThePowerTheOriginNamesIsOneRowWithItsText(t *testing.T) {
+	f, id := barbaro(t, 5)
+	if _, err := f.s.pools.Writes.ExecContext(context.Background(),
+		`UPDATE characters SET origin = 'artista', originChoices = '["poder-atraente"]' WHERE id = ?`, id); err != nil {
+		t.Fatalf("semear a origem: %v", err)
+	}
+	restartStartedTimelineOf(t, f.s, id)
+	seedPowerChoices(t, f.s, id, `["atraente"]`, "{}")
+	page := powerScreen(t, f, id)
+	if !strings.Contains(page, "Geral e Origem") {
+		t.Error("a linha do Atraente devia dizer que ele veio da vaga e da origem")
+	}
+	if !strings.Contains(page, book.GeneralPowers()["atraente"].Description) {
+		t.Error("a aba não traz o texto do Atraente")
 	}
 }

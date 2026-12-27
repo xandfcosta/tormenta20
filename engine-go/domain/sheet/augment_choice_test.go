@@ -14,6 +14,7 @@ import (
 // muda a execução se apagam entre si.
 func TestEveryAugmentSaysWhatItClears(t *testing.T) {
 	arcanist := CharacterDTO{
+		Ruleset:     bookWorld(t),
 		Classes:     []ClassDTO{{ClassName: "Arcanista", Level: 9}, {ClassName: "Druida", Level: 1}},
 		ClassPowers: `["magia-acelerada","magia-discreta"]`,
 	}
@@ -44,6 +45,7 @@ func TestEveryAugmentSaysWhatItClears(t *testing.T) {
 // Acelerada e a longa do ritual (p131). É ela que o turno cobra.
 func TestTheExecutionFollowsTheChoices(t *testing.T) {
 	arcanist := CharacterDTO{
+		Ruleset:     bookWorld(t),
 		Classes:     []ClassDTO{{ClassName: "Arcanista", Level: 9}, {ClassName: "Druida", Level: 1}},
 		ClassPowers: `["magia-acelerada"]`,
 	}
@@ -75,7 +77,7 @@ func TestTheExecutionFollowsTheChoices(t *testing.T) {
 // da magia nunca se acumulam" (p171): os aprimoramentos 0 e 3 da Invisibilidade a fazem padrão (p195), e
 // ligar um apaga o outro, como o servidor recusa os dois juntos.
 func TestTwoAugmentsThatChangeTheExecutionDoNotStack(t *testing.T) {
-	arcanist := CharacterDTO{Classes: []ClassDTO{{ClassName: "Arcanista", Level: 20}}}
+	arcanist := CharacterDTO{Ruleset: bookWorld(t), Classes: []ClassDTO{{ClassName: "Arcanista", Level: 20}}}
 	invisibility := CasterOf(arcanist).Spell("invisibilidade")
 	if got := invisibility.Clears(SpellAugmentKey(0)); !slices.Contains(got, SpellAugmentKey(3)) {
 		t.Errorf("ligar o aprimoramento 0 apaga %v; want o 3, que também muda a execução", got)

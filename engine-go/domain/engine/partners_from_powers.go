@@ -114,8 +114,8 @@ func (r *Ruleset) partnerSources(ch Character, owned []classPowerAtLevel) []part
 			})
 		}
 	}
-	for _, held := range r.powersHeld(ch) {
-		if power := r.getGeneralPower(held.id); power != nil && power.Partner != nil {
+	for _, held := range r.PowersHeld(ch) {
+		if power := r.getGeneralPower(held.ID); power != nil && power.Partner != nil {
 			out = append(out, partnerSource{id: power.ID, name: power.Name, grant: power.Partner, level: ch.Level, pickedIsTheType: true})
 		}
 	}

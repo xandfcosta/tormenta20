@@ -89,8 +89,8 @@ func (r *Ruleset) raceWeaponsOf(ch Character) []ownedNaturalWeapon {
 func (r *Ruleset) tormentaWeaponsOf(ch Character) []ownedNaturalWeapon {
 	out := []ownedNaturalWeapon{}
 	for _, held := range r.tormentaPowersHeld(ch) {
-		if weapon := r.book.tormentaPowers[held.id].NaturalWeapon; weapon != nil {
-			out = append(out, ownedNaturalWeapon{sourceID: held.id, weapon: *weapon})
+		if weapon := r.book.tormentaPowers[held.ID].NaturalWeapon; weapon != nil {
+			out = append(out, ownedNaturalWeapon{sourceID: held.ID, weapon: *weapon})
 		}
 	}
 	return out

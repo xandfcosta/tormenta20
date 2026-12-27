@@ -70,12 +70,15 @@ func FreePowerSlots(dto CharacterDTO) int {
 
 // FreePicks são as escolhas do poder que NÃO custam vaga, porque o poder veio
 // de fora da lista de escolhidos: o Foco em Perícia do Membro de Guilda (p92),
-// o poder geral da Memória Póstuma e do Versátil (ALE-510). Uma por fonte.
+// o poder geral da Memória Póstuma e do Versátil, o da devoção e o único da
+// origem. Uma por fonte.
 func FreePicks(dto CharacterDTO, power book.ClassPower) int {
+	if _, general := book.GeneralPowers()[power.ID]; general {
+		return generalPowersHeldBy(dto).grantsOutsideTheClass(power.ID)
+	}
 	free := 0
 	for _, owned := range OwnedPowers(dto) {
-		if owned.Source != PowerFromClass && owned.Source != PowerFromGeneral &&
-			(owned.ID == power.ID || owned.Name == power.Name) {
+		if owned.ID == power.ID && owned.Source != PowerFromClass {
 			free++
 		}
 	}
@@ -126,11 +129,9 @@ func spellPicksFit(dto CharacterDTO, power book.ClassPower, picks []string) erro
 // poder repetível. A escolha que depende do treino ou do atributo da ficha tem
 // conferência própria (`ChosenExpertisesFit`).
 func powerPicksFit(dto CharacterDTO) error {
-	// A POSSE é pelo id ou pelo NOME: o Foco em Perícia que a origem dá tem o
-	// id do benefício, e a escolha mora no id do poder (ALE-510).
 	owned := map[string]bool{}
 	for _, p := range OwnedPowers(dto) {
-		owned[p.ID], owned["name:"+p.Name] = true, true
+		owned[p.ID] = true
 	}
 	for id, picks := range PowerPicks(dto.PowerChoices) {
 		// A escolha do poder da ORIGEM é outra conta (`originPicksFit`).
@@ -141,7 +142,7 @@ func powerPicksFit(dto CharacterDTO) error {
 		if !chooses {
 			return fmt.Errorf("o poder %q não pede escolha", id)
 		}
-		if !owned[id] && !owned["name:"+power.Name] {
+		if !owned[id] {
 			return fmt.Errorf("há escolha de %q, e a ficha não tem o poder", power.Name)
 		}
 		if power.Choice.CountAttribute != "" {

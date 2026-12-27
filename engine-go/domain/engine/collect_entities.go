@@ -106,8 +106,8 @@ func (r *Ruleset) originActiveItem(ch Character) *ActiveItem {
 	choices := parseChoiceSet(ch.OriginChoices)
 	mods := originModifiers(origin, choices.has, toSet(r.powerIDsBesidesOriginNamed(ch)), r.generalPowerByUid)
 	picks := parsePowerChoices(ch.PowerChoices)
-	for _, held := range r.powersHeld(ch) {
-		if p := r.getGeneralPower(held.id); p != nil && held.from == heldByOriginPick {
+	for _, held := range r.PowersHeld(ch) {
+		if p := r.getGeneralPower(held.ID); p != nil && held.from() == HeldByOriginPick {
 			mods = append(mods, expandChoiceModifiers(p.Modifiers, picks[p.ID], nil)...)
 		}
 	}
@@ -117,23 +117,20 @@ func (r *Ruleset) originActiveItem(ch Character) *ActiveItem {
 	return &ActiveItem{SourceID: origin.ID, Source: "Origem: " + origin.Name, Equipped: &vestedWear, Modifiers: mods}
 }
 
-// OriginPickedPowerIDs são os poderes que a ORIGEM deixou escolher ("um poder de
+// originPicked são os poderes que a ORIGEM deixou escolher ("um poder de
 // combate a sua escolha", p91): para cada benefício de escolha livre marcado, os ids
 // gravados no `powerChoices`, na ordem do `originChoices` para a ordem dos
-// modificadores ser estável. É a resposta única: a derivação, as armas naturais, as
-// regras da mesa e a lista de poderes da ficha perguntam aqui.
-//
-//	ids := ruleset.OriginPickedPowerIDs(ch) // ["bloqueio-com-escudo"]
-func (r *Ruleset) OriginPickedPowerIDs(ch Character) []string {
+// modificadores ser estável.
+func (r *Ruleset) originPicked(ch Character) []HeldPower {
 	chosen := parseChoiceSet(ch.OriginChoices)
 	if len(chosen.list) == 0 {
-		return []string{}
+		return nil
 	}
 	var blob map[string]json.RawMessage
 	if err := json.Unmarshal([]byte(ch.PowerChoices), &blob); err != nil {
-		return []string{}
+		return nil
 	}
-	out := []string{}
+	var out []HeldPower
 	for _, benefitID := range chosen.list {
 		b := r.getOriginBenefit(benefitID)
 		if b == nil || b.PowerPick == "" {
@@ -143,7 +140,9 @@ func (r *Ruleset) OriginPickedPowerIDs(ch Character) []string {
 		if !ok {
 			continue
 		}
-		out = append(out, parseStringArray(string(raw))...)
+		for _, id := range parseStringArray(string(raw)) {
+			out = append(out, HeldPower{ID: id, Grants: []PowerGrant{{From: HeldByOriginPick, By: benefitID}}})
+		}
 	}
 	return out
 }
@@ -256,12 +255,12 @@ func (r *Ruleset) generalPowerActiveItem(ch Character) []ActiveItem {
 	// +2 no `weapon:<arma escolhida>` (p128, ALE-510).
 	picks := parsePowerChoices(ch.PowerChoices)
 	out := []ActiveItem{}
-	for _, held := range r.powersHeld(ch) {
+	for _, held := range r.PowersHeld(ch) {
 		// O da origem já entrou com ela, no `originActiveItem`.
-		if held.from == heldByOriginPick || held.from == heldByOriginName {
+		if held.from() == HeldByOriginPick || held.from() == HeldByOriginName {
 			continue
 		}
-		power := r.getGeneralPower(held.id)
+		power := r.getGeneralPower(held.ID)
 		if power == nil || len(power.Modifiers) == 0 {
 			continue
 		}

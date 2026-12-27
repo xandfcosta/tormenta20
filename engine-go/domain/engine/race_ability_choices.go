@@ -9,7 +9,7 @@ package engine
 // abilityChoiceModifiers são os modificadores das habilidades que pedem
 // escolha, um por perícia escolhida. O poder escolhido — o da Tormenta que a
 // Deformidade troca por um bônus, o geral da Memória Póstuma — não é perícia,
-// e fica de fora (`powersHeld`).
+// e fica de fora (`PowersHeld`).
 func (r *Ruleset) abilityChoiceModifiers(race *RaceDefinition, picks map[string][]string) []Modifier {
 	out := []Modifier{}
 	for _, ability := range race.Abilities {
@@ -29,8 +29,8 @@ func (r *Ruleset) abilityChoiceModifiers(race *RaceDefinition, picks map[string]
 
 // raceHeld são os poderes que uma habilidade de raça deu à ficha: o da Tormenta que a Deformidade trocou por um bônus
 // (p24), o geral da Memória Póstuma (p29) e do Versátil (p19).
-func (r *Ruleset) raceHeld(ch Character) []heldPower {
-	out := []heldPower{}
+func (r *Ruleset) raceHeld(ch Character) []HeldPower {
+	out := []HeldPower{}
 	for _, applied := range r.appliedRaces(ch) {
 		for _, ability := range applied.race.Abilities {
 			if ability.Choice == nil {
@@ -38,7 +38,7 @@ func (r *Ruleset) raceHeld(ch Character) []heldPower {
 			}
 			for _, pick := range applied.choice.abilityPicks[ability.ID] {
 				if r.isPower(pick) {
-					out = append(out, heldPower{id: pick, from: heldByRace, charismaExempt: ability.isTormentaSwap()})
+					out = append(out, HeldPower{ID: pick, Grants: []PowerGrant{{From: HeldByRace, By: ability.ID}}, charismaExempt: ability.isTormentaSwap()})
 				}
 			}
 		}

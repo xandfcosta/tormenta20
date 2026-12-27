@@ -17,8 +17,8 @@ func carismaLossFromPowers(powerCount int) int {
 
 // tormentaPowersHeld são os poderes da Tormenta que a ficha tem, sem repetir, venham da classe, da origem ou da raça. Só
 // o que a troca da Deformidade deu fica isento da perda de Carisma (p24).
-func (r *Ruleset) tormentaPowersHeld(ch Character) []heldPower {
-	return slices.DeleteFunc(r.powersHeld(ch), func(held heldPower) bool { return !r.isTormentaPower(held.id) })
+func (r *Ruleset) tormentaPowersHeld(ch Character) []HeldPower {
+	return slices.DeleteFunc(r.PowersHeld(ch), func(held HeldPower) bool { return !r.isTormentaPower(held.ID) })
 }
 
 // tormentaPowerCount são quantos poderes da Tormenta a ficha tem para os números que crescem e para os pré-requisitos
@@ -33,7 +33,7 @@ func (r *Ruleset) tormentaPowerCount(ch Character) int {
 //	world.TormentaPowersBesides(ch, "asas-insetoides") // 2
 func (r *Ruleset) TormentaPowersBesides(ch Character, id string) int {
 	count := r.tormentaPowerCount(ch)
-	if slices.ContainsFunc(r.tormentaPowersHeld(ch), func(held heldPower) bool { return held.id == id }) {
+	if slices.ContainsFunc(r.tormentaPowersHeld(ch), func(held HeldPower) bool { return held.ID == id }) {
 		count--
 	}
 	return count
@@ -90,12 +90,12 @@ func growWithTormenta(m Modifier, others int) Modifier {
 func (r *Ruleset) tormentaActiveItems(ch Character) []ActiveItem {
 	items := []ActiveItem{}
 	for _, held := range r.tormentaPowersHeld(ch) {
-		power := r.book.tormentaPowers[held.id]
+		power := r.book.tormentaPowers[held.ID]
 		if len(power.Modifiers) == 0 {
 			continue
 		}
 		items = append(items, ActiveItem{
-			SourceID: held.id, Source: power.Name, Equipped: &vestedWear, Modifiers: r.GrownByTormenta(ch, power.Modifiers),
+			SourceID: held.ID, Source: power.Name, Equipped: &vestedWear, Modifiers: r.GrownByTormenta(ch, power.Modifiers),
 		})
 	}
 	return items

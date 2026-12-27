@@ -20,7 +20,7 @@ import (
 //
 // Corrigir deixa as duas cópias iguais HOJE e não impede a próxima divergência.
 // Apontar remove a segunda cópia, e aí ela não tem como divergir. O coletor já
-// fazia isso para o benefício de ESCOLHA LIVRE — `originPickedPowerIds`
+// fazia isso para o benefício de ESCOLHA LIVRE — `originPicked`
 // resolve por `getGeneralPower` —; o que faltava era o benefício NOMEADO.
 //
 // # O controle

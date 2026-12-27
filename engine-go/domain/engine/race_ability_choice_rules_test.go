@@ -38,7 +38,7 @@ func TestTheDeformitySwapsABonusForATormentaPowerThatCostsNoCharisma(t *testing.
 	if got := charismaFromTormenta(r, lefou); got != 0 {
 		t.Errorf("o poder trocado na Deformidade tirou %d de Carisma, e a p24 diz que não conta", got)
 	}
-	if got := r.raceHeld(lefou); len(got) != 1 || got[0].id != "olhos-vermelhos" {
+	if got := r.raceHeld(lefou); len(got) != 1 || got[0].ID != "olhos-vermelhos" {
 		t.Errorf("o poder trocado não ficou com a ficha: %v", got)
 	}
 
