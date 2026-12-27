@@ -84,7 +84,7 @@ func combatScreen(t *testing.T, f sceneFixture, id int64) string {
 // concordar com o defeito. Para o combatente de nível 3 acima:
 //
 //	Defesa    = 10 + Destreza 2                = 12
-//	Atq CaC   = ½ nível 1 + Força 4 + treino 2 = +7
+//	Atq CaC   = ½ nível 1 + Força 4 + treino 2 = +7, e a Luta das Perícias também
 //	Atq Dist  = ½ nível 1 + Destreza 2         = +3
 //	Fortitude = ½ nível 1 + Constituição 3     = +4
 //	Reflexos  = ½ nível 1 + Destreza 2         = +3
@@ -107,9 +107,9 @@ func TestTheCombatPanelSaysTheEngineNumbers(t *testing.T) {
 	}
 	expertises := f.requests(t, f.player, http.MethodGet,
 		fmt.Sprintf("/personagens/%d?tab=expertises", id), "").Body.String()
-	for name, want := range map[string]string{"Fortitude": "+4", "Reflexos": "+3", "Vontade": "+2"} {
+	for name, want := range map[string]string{"Luta": "+7", "Fortitude": "+4", "Reflexos": "+3", "Vontade": "+2"} {
 		if got := expertiseRowTotal(t, expertises, name); got != want {
-			t.Errorf("a resistência %q diz %s, e o livro compõe %s", name, got, want)
+			t.Errorf("a perícia %q diz %s, e o livro compõe %s", name, got, want)
 		}
 	}
 	// Os SEIS atributos, e o "+0" é tão informativo quanto os outros: uma caixa

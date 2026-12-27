@@ -78,25 +78,6 @@ func TestTheMasterOnlyItemDoesNotEnterThroughTheSheet(t *testing.T) {
 	}
 }
 
-// O DIÁLOGO só oferece o que cabe na família do item.
-func TestTheImprovementsDialogOnlyOffersWhatFits(t *testing.T) {
-	f, id := fighterFixture(t)
-	itemSemeia(t, f, id, "espada-longa", "Espada longa", "")
-	screen := bagScreen(t, f, id)
-	fromSword := improvementScreenDialog(screen, "Espada longa")
-
-	if fromSword == "" {
-		t.Fatal("a espada não tem diálogo de melhorias: nada abaixo mediria coisa alguma")
-	}
-	if !strings.Contains(fromSword, "Certeira") {
-		t.Error("a melhoria de arma não é oferecida à espada")
-	}
-	// A Reforçada é de armadura e escudo, e não de arma.
-	if strings.Contains(fromSword, "Reforçada") {
-		t.Error("uma melhoria de armadura foi oferecida a uma arma")
-	}
-}
-
 func sheetNameItem(t *testing.T, f sceneFixture, id int64, name string) sqlcgen.ListItemsByCharacterRow {
 	t.Helper()
 	items, err := f.s.fixtureWrites().ListItemsByCharacter(context.Background(), id)

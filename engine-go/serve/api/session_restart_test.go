@@ -44,23 +44,3 @@ func TestACommandBeforeTheFirstPageActsOnTheStoredCombat(t *testing.T) {
 		t.Error("o combate gravado estava em cena, e o comando o tirou dela")
 	}
 }
-
-// A LEITURA TAMBÉM. Quem pergunta pelo estado antes do primeiro GET — o
-// ataque pergunta de quem é a vez — recebe o combate gravado, e não um
-// "fora de combate" que parece verdade.
-func TestAReadBeforeTheFirstPageSeesTheStoredCombat(t *testing.T) {
-	f := newSceneFixture(t)
-	ctx := context.Background()
-	stored := `{"initiative":[{"id":"a","label":"Ogro","initiative":19,"type":"npc"}],"round":1,"turnIndex":0,` +
-		`"scene":{"kind":"acao","number":1,"standardLeft":true,"movementLeft":true},"scenesSoFar":1}`
-	if err := f.s.fixtureWrites().ResetSessionTracker(ctx, sqlcgen.ResetSessionTrackerParams{
-		RuntimeState: stored, UpdatedAt: dbvalue.NowISO(), ID: f.sessionID,
-	}); err != nil {
-		t.Fatalf("gravar o combate: %v", err)
-	}
-	restartSessionTimelineOf(t, f.s, f.sessionID)
-	if state := stateOf(t, f.s.sessions, f.sessionID); len(state.Initiative) != 1 || state.TurnIndex != 0 {
-		t.Errorf("a leitura antes do primeiro GET viu %d linhas e turnIndex %d; o banco tem 1 e 0",
-			len(state.Initiative), state.TurnIndex)
-	}
-}

@@ -81,25 +81,6 @@ func expertiseRowTotal(t *testing.T, page, name string) string {
 	return match[1]
 }
 
-// O PAINEL CHEGA NA TELA com os números do motor.
-//
-// Os esperados são escritos À MÃO, do combatente de nível 3: ½ nível 1, Luta
-// treinada com Força 4 e treino 2, e as demais sem treino.
-//
-//	Luta      = 1 + 4 + 2 = +7
-//	Fortitude = 1 + 3     = +4
-//	Acrobacia = 1 + 2     = +3
-func TestTheExpertisesPanelSaysTheEngineNumbers(t *testing.T) {
-	f, id := expertiseFixture(t)
-	screen := expertiseScreen(t, f, id, "")
-
-	for _, want := range []struct{ name, total string }{{"Luta", "+7"}, {"Fortitude", "+4"}, {"Acrobacia", "+3"}} {
-		if got := expertiseRowTotal(t, screen, want.name); got != want.total {
-			t.Errorf("a linha de %s diz %s, quer %s", want.name, got, want.total)
-		}
-	}
-}
-
 // AS RESISTÊNCIAS VÊM PRIMEIRO, e os ofícios por último.
 //
 // "Teste de Reflexos CD 20" é a consulta mais quente da mesa. Prender a ordem é

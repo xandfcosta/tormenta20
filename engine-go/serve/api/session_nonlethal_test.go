@@ -53,35 +53,12 @@ func TestNonLethalDamageKnocksOutWithoutBleeding(t *testing.T) {
 	}
 }
 
-// O CONTROLE da mesma queda sendo LETAL: sem ele, "não sangrou" se explicaria
-// igualmente bem por "o motor parou de fazer alguém sangrar".
-func TestTheSameFallWithLethalDamageDoesBleed(t *testing.T) {
-	s := newTestServer(t)
-	ctx := context.Background()
-	gm := seedUser(t, s, "gm@t.com")
-	charID := seedCharacterAtLevel(t, s, gm, "A", "Guerreiro", 1, 10, 4)
-	sid := seedSession(t, s, seedCampaign(t, s, gm))
-	store := s.sessions
-	if _, err := store.State(ctx, sid); err != nil {
-		t.Fatalf("carregar a sessão: %v", err)
-	}
-	if _, err := store.JoinQueue(ctx, sid, sheetCombatant("A", 12, charID)); err != nil {
-		t.Fatalf("pôr na fila: %v", err)
-	}
-	entryID := stateOf(t, store, sid).Initiative[0].ID
-	cheio := poolsOf(t, s, charID).HpCurrent
-
-	if _, err := store.DeltaVitals(ctx, sid, entryID, live.PtrInt64(-cheio), nil, 0); err != nil {
-		t.Fatalf("bater: %v", err)
-	}
-	if got := conditionsOf(t, s, charID); !reflect.DeepEqual(got, []string{"inconsciente", "sangrando"}) {
-		t.Errorf("a 0 PV por dano LETAL as condições são %v, e o livro liga as duas", got)
-	}
-}
-
 // E A CURA PAGA O NÃO LETAL PRIMEIRO, o que se mede pelo SANGRAMENTO: com 4 de
 // dano letal e 6 de não letal num herói de 10 PV, curar 6 paga a parcela e
 // deixa os 4 letais. Ele acorda, e não sangra em nenhum momento.
+//
+// A queda letal do fim é também o CONTROLE do caso de cima: sem ela, "não sangrou"
+// se explicaria igualmente bem por o motor ter parado de fazer alguém sangrar.
 func TestHealingPaysTheNonLethalBeforeTheLethal(t *testing.T) {
 	s := newTestServer(t)
 	ctx := context.Background()

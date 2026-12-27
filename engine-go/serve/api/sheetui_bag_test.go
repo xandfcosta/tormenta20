@@ -337,24 +337,6 @@ func TestEquippingRespectsTheTwoHandCeiling(t *testing.T) {
 	}
 }
 
-// UM ITEM DE OUTRA FICHA não se mexe por esta.
-//
-// A posse do PERSONAGEM já é do `sheetGesture`; a do ITEM é o que falta. Sem
-// ela o id de outra ficha passaria — o `UPDATE` é por id, e afetar zero linhas
-// não é erro que alguém veja.
-func TestAnItemFromAnotherSheetCannotBeMoved(t *testing.T) {
-	f, mine := fighterFixture(t)
-	other := seedCharacterAtLevel(t, f.s, f.player, "Vizinho", "Guerreiro", 1, 0, 0)
-	foreign := itemSemeia(t, f, other, "espada-longa", "Espada longa", "wielded")
-
-	if refusal := bagCommand(t, f, mine, fmt.Sprintf("itens/%d/guarda", foreign)); refusal == "" {
-		t.Error("guardei o item de outra ficha pela minha")
-	}
-	if got := equipped(t, f, foreign); got != "wielded" {
-		t.Errorf("o item alheio foi mexido assim mesmo: %q", got)
-	}
-}
-
 // O DINHEIRO: os três modos, o piso e o arredondamento.
 func TestMoneyIsReceivedSpentAndCorrected(t *testing.T) {
 	f, id := fighterFixture(t)

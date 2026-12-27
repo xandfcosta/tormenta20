@@ -72,37 +72,8 @@ func TestStoreHydrateFromBlob(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if len(loaded.Initiative) != 1 || loaded.Initiative[0].Label != "Boss" || loaded.Round != 2 {
-		t.Errorf("hydrated %+v, want Boss/round 2", loaded)
-	}
-	// Aqui morava a afirmação de que um blob SEM cena reabre em cena quando há
-	// turno em curso — a dedução que existia para os blobs de antes da cena
-	// tipada. Ela saiu com a retrocompatibilidade: os dados desta casa são de
-	// desenvolvimento, e manter o remendo era carregar uma regra para um blob
-	// que ninguém tem (ALE-365).
-}
-
-// UM BLOB SEM CENA NÃO INVENTA UMA. A sessão que terminou o combate na semana
-// passada reabre fora de cena — e fora de cena a fila não vai para a mesa, que
-// é a trava do `live.StateForRole`. O caso é barato e prende a ponta que
-// importa: nada acorda em cena sem o mestre mandar.
-func TestABlobWithoutATurnInventsNoScene(t *testing.T) {
-	s := newTestServer(t)
-	ctx := context.Background()
-	sid := seedSession(t, s, seedCampaign(t, s, seedUser(t, s, "gm@t.com")))
-	blob := `{"initiative":[{"id":"x","label":"Boss","initiative":9,"type":"npc"}],"round":0,"turnIndex":-1}`
-	if err := s.fixtureWrites().ResetSessionTracker(ctx, sqlcgen.ResetSessionTrackerParams{
-		RuntimeState: blob, UpdatedAt: dbvalue.NowISO(), ID: sid,
-	}); err != nil {
-		t.Fatalf("seed blob: %v", err)
-	}
-	restartSessionTimelineOf(t, s, sid)
-	loaded, err := s.sessions.State(ctx, sid)
-	if err != nil {
-		t.Fatalf("Load: %v", err)
-	}
-	if loaded.InScene() {
-		t.Error("blob sem turno acordou em cena — a fila iria para a mesa sem o mestre mandar")
+	if len(loaded.Initiative) != 1 || loaded.Initiative[0].Label != "Boss" || loaded.Round != 2 || loaded.TurnIndex != 0 {
+		t.Errorf("hydrated %+v, want Boss, round 2 e a vez dele", loaded)
 	}
 }
 

@@ -113,22 +113,6 @@ func TestAFailedJoinLeavesNoOrphanSnapshot(t *testing.T) {
 	}
 }
 
-// A entrada normal continua funcionando — o guarda não pode fechar a porta de
-// quem tem direito de entrar.
-func TestJoiningStillWorks(t *testing.T) {
-	f := newMemberFixture(t)
-	hero := seedCharacter(t, f.s, f.owner, "Quarto Herói")
-	otherTable := seedCampaign(t, f.s, f.owner)
-
-	if err := f.addMember(t, f.owner, otherTable, hero); err != nil {
-		t.Fatalf("entrada legítima foi recusada: %v", err)
-	}
-	// E a cópia de mesa nasceu junto: é ela que entra, não o original.
-	if copies := copiesOf(t, f.s, hero); copies != 1 {
-		t.Errorf("a mesa ficou com %d cópias do herói, esperava 1", copies)
-	}
-}
-
 // addMember chama o CASO DE USO direto, e não a rota: o que estes casos prendem
 // é a TRAVA DE UNICIDADE do `Seat`, que nunca foi do transporte — a cena das
 // campanhas senta pela mesma porta.

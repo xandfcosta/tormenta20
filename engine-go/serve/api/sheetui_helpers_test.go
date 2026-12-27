@@ -23,18 +23,6 @@ func hasKey(m map[string]bool, key string) bool {
 	return found
 }
 
-func improvementScreenDialog(screen, name string) string {
-	start := strings.Index(screen, `aria-label="Melhorias de `+name+`"`)
-	if start < 0 {
-		return ""
-	}
-	end := strings.Index(screen[start:], "Aplicar")
-	if end < 0 {
-		return screen[start:]
-	}
-	return screen[start : start+end]
-}
-
 // powerPanel corta a LISTA, deixando de fora os diálogos que vêm depois
 // dela — o de escolher poderes mostra o catálogo inteiro de opções.
 //

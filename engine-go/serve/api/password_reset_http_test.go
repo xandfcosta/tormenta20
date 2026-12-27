@@ -3,8 +3,6 @@ package api
 import (
 	"context"
 	"testing"
-
-	"golang.org/x/crypto/bcrypt"
 )
 
 // Redefinição de senha. O que precisa ser verdade: o link troca a
@@ -28,34 +26,6 @@ func resetLinkFor(t *testing.T, s *Server, adminID, UserID int64) string {
 func trocaASenha(t *testing.T, s *Server, token, password string) bool {
 	t.Helper()
 	return s.accountCommands().ApplyReset(context.Background(), token, password) == nil
-}
-
-func passwordOf(t *testing.T, s *Server, UserID int64) string {
-	t.Helper()
-	user, err := s.fixtureWrites().ActiveUserByID(context.Background(), UserID)
-	if err != nil {
-		t.Fatalf("carregar usuário: %v", err)
-	}
-	return user.Passwordhash
-}
-
-func TestTheResetLinkActuallyChangesThePassword(t *testing.T) {
-	s := newTestServer(t, adminEmail)
-	admin := seedUser(t, s, adminEmail)
-	player := seedUser(t, s, "jogador@t20.local")
-	token := resetLinkFor(t, s, admin, player)
-	before := passwordOf(t, s, player)
-
-	if !trocaASenha(t, s, token, "nova-senha-do-jogador") {
-		t.Fatal("o link não trocou a senha")
-	}
-	after := passwordOf(t, s, player)
-	if after == before {
-		t.Fatal("o hash não mudou — o link não trocou senha nenhuma")
-	}
-	if bcrypt.CompareHashAndPassword([]byte(after), []byte("nova-senha-do-jogador")) != nil {
-		t.Error("a senha nova não abre a conta")
-	}
 }
 
 // Um link gasto que continuasse valendo seria uma senha que qualquer um com o

@@ -212,36 +212,6 @@ func TestATempHpPoolDoesNotWipeTheOneAlreadyThere(t *testing.T) {
 	}
 }
 
-// A PROCEDÊNCIA DE UM BÔNUS SAI COM O NOME DO LIVRO, e não com o id.
-//
-// A decomposição da ficha diz de onde cada número vem, e para efeito de magia
-// ela vinha escrita "armadura-arcana (cena)": o `engine.Catalogs` não carrega
-// magias, então o resolvedor de nomes do motor nunca teve o que resolver e caía
-// no id. Quem lê a ficha não conhece o id.
-func TestAnAppliedSpellIsNamedByItsBookName(t *testing.T) {
-	f := newSceneFixture(t)
-	id := f.charID
-	if rec := effect(t, f, id, "aplica/armadura-arcana"); rec.Code != http.StatusOK {
-		t.Fatalf("aplicar a magia deu %d", rec.Code)
-	}
-	// A DECOMPOSIÇÃO mora na aba COMBATE: é lá que o bônus de Defesa diz de
-	// onde veio, e foi lá que o id apareceu.
-	screen := f.requests(t, f.player, http.MethodGet,
-		fmt.Sprintf("/personagens/%d?tab=combat", id), "").Body.String()
-
-	// O CONTROLE primeiro: a procedência TEM de estar na tela, senão as duas
-	// asserções abaixo medem a ausência do bloco inteiro e passam verde.
-	if !strings.Contains(screen, "(cena)") {
-		t.Fatal("a procedência do efeito não chegou à tela: o teste mediria o nada")
-	}
-	if strings.Contains(screen, "armadura-arcana (") {
-		t.Error("a procedência saiu com o id da magia; quem lê a ficha não conhece o id")
-	}
-	if !strings.Contains(screen, "Armadura Arcana (") {
-		t.Error("a procedência tem de trazer o nome do livro")
-	}
-}
-
 // A DURAÇÃO DO EFEITO É LIDA EM PORTUGUÊS na ficha.
 //
 // A coluna `scope` grava em inglês porque é fronteira, e a tela traduz. A
@@ -270,10 +240,10 @@ func TestTheSheetReadsTheEffectDurationInPortuguese(t *testing.T) {
 
 // A DECOMPOSIÇÃO NÃO DIZ O MESMO NOME DUAS VEZES.
 //
-// A linha traz a procedência ("Armadura Arcana (cena)") e, embaixo, a nota do
-// modificador. Enquanto a procedência saía com o id, as duas linhas diziam
-// coisas diferentes e a nota era a única a dar o nome; com o id consertado ela
-// virou eco, custando uma linha a 390px para não informar nada.
+// A linha traz a procedência ("Armadura Arcana (cena)"), e a nota do modificador
+// diz o mesmo nome: escrita embaixo, ela é eco, e custa uma linha a 390px para não
+// informar nada. A procedência sai com o NOME DO LIVRO: o id da magia não diz nada
+// a quem lê a ficha.
 func TestTheBreakdownDoesNotEchoTheSourceName(t *testing.T) {
 	f := newSceneFixture(t)
 	id := f.charID

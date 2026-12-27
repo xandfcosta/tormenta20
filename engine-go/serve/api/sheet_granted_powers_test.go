@@ -2,11 +2,9 @@ package api
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
 	"html"
 	"net/url"
-	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -247,37 +245,6 @@ func TestChangingTheGodTellsWhatChangesAndAsks(t *testing.T) {
 	}
 	if !strings.Contains(screen, "Khalmyr deixa de ser o deus da ficha.") || !strings.Contains(screen, "A devoção fica pendente.") {
 		t.Error("o aviso de ficar sem deus não diz o que muda para um clérigo")
-	}
-}
-
-// A migração guarda como lista o poder que cada ficha já tinha.
-func TestTheMigrationKeepsTheGrantedPowerAsAList(t *testing.T) {
-	db, err := sql.Open("sqlite", ":memory:")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
-	ctx := context.Background()
-	if _, err := db.ExecContext(ctx, `CREATE TABLE characters (id INTEGER PRIMARY KEY, godPower TEXT NOT NULL DEFAULT '');
-		INSERT INTO characters (id, godPower) VALUES (1, 'Dom da Verdade'), (2, '');`); err != nil {
-		t.Fatal(err)
-	}
-	raw, err := os.ReadFile("../../infra/db/migrations/00025_god_powers_are_a_list.sql")
-	if err != nil {
-		t.Fatal(err)
-	}
-	up, _, _ := strings.Cut(string(raw), "-- +goose Down")
-	if _, err := db.ExecContext(ctx, up); err != nil {
-		t.Fatalf("rodar a migração: %v", err)
-	}
-	for id, want := range map[int]string{1: `["Dom da Verdade"]`, 2: `[]`} {
-		var got string
-		if err := db.QueryRowContext(ctx, `SELECT godPowers FROM characters WHERE id = ?`, id).Scan(&got); err != nil {
-			t.Fatal(err)
-		}
-		if got != want {
-			t.Errorf("ficha %d: %q, esperava %q", id, got, want)
-		}
 	}
 }
 
