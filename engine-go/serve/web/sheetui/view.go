@@ -70,12 +70,9 @@ type View struct {
 	AsClasses []sheetClass
 	// OtherClasses são as classes do livro em que ele ainda pode entrar (p35).
 	OtherClasses []otherClass
-	// ByLevel é a vista "Por nível" da aba Poderes, LevelHistory o que ela mostra, e SwapDialog a
-	// troca aberta. LastLevel é o que o `−` tira.
-	ByLevel      bool
-	LevelHistory []sheet.LevelEntry
-	SwapDialog   *swapDialogView
-	LastLevel    *sheet.LastLevelLoss
+	byLevelView
+	// LastLevel é o que o `−` tira.
+	LastLevel *sheet.LastLevelLoss
 	// Identity é quem o personagem é, linha a linha, para o ⋯ da ficha.
 	Identity []identityLine
 	// Tabs são as sete da ficha, com a ativa marcada. Ver `Tabs`.
@@ -256,9 +253,7 @@ func (s Scene) LoadFrom(
 		Classes:      card.Classes,
 		AsClasses:    stepClasses(dto),
 		OtherClasses: otherClasses(dto),
-		ByLevel:      signals.ByLevel,
-		LevelHistory: sheet.LevelHistory(dto),
-		SwapDialog:   swapDialogOf(dto, signals.SwapRow),
+		byLevelView:  byLevelViewOf(dto, signals),
 		LastLevel:    lastLevelOf(dto),
 		Identity:     identityOf(dto, card.Classes),
 		ActiveTab:    aba,

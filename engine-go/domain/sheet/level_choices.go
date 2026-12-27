@@ -23,7 +23,8 @@ const (
 	LevelKindAutomatic = "automatic"
 )
 
-// LevelChoiceDTO é uma linha. Level zero é a que ainda não foi situada.
+// LevelChoiceDTO é uma linha. Level zero é a que ainda não foi situada, ou a escolha que não é de nível nenhum
+// (`outsideTheLevels`).
 type LevelChoiceDTO struct {
 	ID        int64
 	Level     int64
@@ -130,7 +131,7 @@ func DiffChoiceBlobs(rows []LevelChoiceDTO, classPowers, powerChoices *string) L
 }
 
 // PlanLevelRows devolve as linhas como elas têm de ficar: os níveis em sequência, as
-// habilidades automáticas, e toda escolha situada num nível.
+// habilidades automáticas, e toda escolha de vaga situada num nível.
 //
 // A conta é idempotente, e por isso serve para tudo: subir, descer, escolher, e preencher as
 // fichas que vieram da migração.
@@ -144,8 +145,14 @@ func PlanLevelRows(dto CharacterDTO) []LevelChoiceDTO {
 	out := make([]LevelChoiceDTO, 0, len(dto.LevelChoices)+len(levels))
 	out = append(out, levels...)
 	pending := []LevelChoiceDTO{}
-	for _, row := range dto.LevelChoices {
+	outside := outsideTheLevels(dto)
+	for i, row := range dto.LevelChoices {
 		if row.Kind != LevelKindPower && row.Kind != LevelKindPick {
+			continue
+		}
+		if outside[i] {
+			row.Level = 0
+			out = append(out, row)
 			continue
 		}
 		if row.Level > 0 {

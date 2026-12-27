@@ -27,6 +27,12 @@ func SwapLevelChoice(dto CharacterDTO, rowID int64, power, option string) (Level
 	if !found {
 		return LevelSwap{}, fmt.Errorf("a escolha %d não é uma escolha desta ficha", rowID)
 	}
+	outside := isOutsideTheLevels(dto, rowID)
+	if outside {
+		if err := refuseAnotherPower(target, power); err != nil {
+			return LevelSwap{}, err
+		}
+	}
 	if err := refuseOwnedOption(dto, power, option, target); err != nil {
 		return LevelSwap{}, err
 	}
@@ -58,7 +64,7 @@ func SwapLevelChoice(dto CharacterDTO, rowID int64, power, option string) (Level
 	}
 	_, isAutomatic := book.ClassPowers()[power]
 	isAutomatic = isAutomatic && book.ClassPowers()[power].GrantedAtLevel != nil
-	if !isAutomatic && !remaining(LevelKindPower, power) {
+	if !outside && !isAutomatic && !remaining(LevelKindPower, power) {
 		swap.Add = append(swap.Add, LevelChoiceDTO{Level: target.Level, Kind: LevelKindPower, Ref: power})
 	}
 	for id := range remove {
@@ -98,7 +104,7 @@ func refuseDependents(dto CharacterDTO, after []LevelChoiceDTO, removed string) 
 	if owned[removed] {
 		return nil
 	}
-	name, _, _ := powerShownAs(removed)
+	name, _ := powerShownAs(removed)
 	for _, row := range after {
 		if row.Kind != LevelKindPower {
 			continue
@@ -112,7 +118,7 @@ func refuseDependents(dto CharacterDTO, after []LevelChoiceDTO, removed string) 
 				needs = !slices.ContainsFunc(requirement.IDs, func(id string) bool { return owned[id] })
 			}
 			if needs {
-				other, _, _ := powerShownAs(row.Ref)
+				other, _ := powerShownAs(row.Ref)
 				return fmt.Errorf("não dá para trocar %s: %s, do nível %d, precisa dele. Troque aquela antes", name, other, row.Level)
 			}
 		}

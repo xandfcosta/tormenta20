@@ -132,7 +132,7 @@ var droppedOnPurpose = map[string]map[string]string{
 	"book.Item":         {"modeled": whyCoverage, "unmodeled": whyCoverage},
 	"book.Origin":       {"gmDriven": whyUnread},
 	"book.OriginBenefit": {
-		"kind":      "SEM LEITOR: nenhuma das duas cópias o decodifica — o dono decide se a tela precisa dele",
+		"kind":      "a tela deduz o tipo do que o benefício carrega (a perícia, o poder pelo nome), e a lista é uma só, sem grupos: decisão do dono",
 		"specialty": whyAudit,
 	},
 	"book.RaceAbility": {

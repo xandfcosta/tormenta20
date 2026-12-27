@@ -13,31 +13,7 @@ templ tempestadeByLevel(v View) {
 	for _, entry := range v.LevelHistory {
 		@ds.List(levelEntryTitle(entry), entry.Tier) {
 			for _, line := range entry.Lines {
-				<div class="ds-row ds-level-line" data-automatic?={ line.Automatic }>
-					<span class="ds-level-text">
-						<span class="ds-row-title">{ line.Name }</span>
-						if line.Detail != "" {
-							<span class="ds-row-meta ds-level-detail">{ line.Detail }</span>
-						}
-					</span>
-					<span class="ds-level-actions">
-						if line.Automatic {
-							<span class="ds-badge" data-variant="outline">automática</span>
-						} else {
-							if line.Estimated {
-								<span class="ds-badge" data-variant="outline">nível estimado</span>
-							}
-							@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": swapGet(v, line.RowID)}) {
-								Trocar
-							}
-							if line.Freeable {
-								@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": freePost(v, line.RowID)}) {
-									Liberar
-								}
-							}
-						}
-					</span>
-				</div>
+				@levelLineRow(v, line)
 			}
 			if entry.Pending {
 				<div class="ds-row ds-level-line">
@@ -51,19 +27,55 @@ templ tempestadeByLevel(v View) {
 			}
 		}
 	}
+	if len(v.OutsideChoices) > 0 {
+		@ds.List("Fora dos níveis", "raça, origem ou devoção") {
+			for _, line := range v.OutsideChoices {
+				@levelLineRow(v, line)
+			}
+		}
+	}
 	if v.SwapDialog != nil {
 		@swapDialog(v, *v.SwapDialog)
 	}
 }
 
+// levelLineRow é uma linha do que o personagem recebeu, com o Trocar da que é escolha.
+templ levelLineRow(v View, line sheet.LevelLine) {
+	<div class="ds-row ds-level-line" data-automatic?={ line.Automatic }>
+		<span class="ds-level-text">
+			<span class="ds-row-title">{ line.Name }</span>
+			if line.Detail != "" {
+				<span class="ds-row-meta ds-level-detail">{ line.Detail }</span>
+			}
+		</span>
+		<span class="ds-level-actions">
+			if line.Automatic {
+				<span class="ds-badge" data-variant="outline">automática</span>
+			} else {
+				if line.Estimated {
+					<span class="ds-badge" data-variant="outline">nível estimado</span>
+				}
+				@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": swapGet(v, line.RowID)}) {
+					Trocar
+				}
+				if line.Freeable {
+					@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": freePost(v, line.RowID)}) {
+						Liberar
+					}
+				}
+			}
+		</span>
+	</div>
+}
+
 // swapDialog abre sozinho, porque ele só existe quando alguém tocou em Trocar.
 templ swapDialog(v View, d swapDialogView) {
 	<div id="swap-dialog-host" data-init="document.getElementById('swap-choice').showModal()">
-		@sheetDialog(v, "swap-choice", "Trocar a escolha do nível "+strconv.FormatInt(d.Level, 10), nil) {
-			<p class="ds-card-text">Hoje: <b>{ d.Current }</b>. O nível continua com uma escolha: ela só muda.</p>
+		@sheetDialog(v, "swap-choice", swapTitle(d), nil) {
+			<p class="ds-card-text">Hoje: <b>{ d.Current }</b>. { swapKeeps(d) }</p>
 			@ds.List("Trocar por", "") {
 				if len(d.Options) == 0 {
-					@ds.Row("Não há outra opção para este nível", "", "", "")
+					@ds.Row("Não há outra opção para esta escolha", "", "", "")
 				}
 				for _, option := range d.Options {
 					<button type="button" class="ds-row w-full text-left" data-on:click={ swapClosing() + swapPost(v, d.RowID, option.Target) }>
@@ -105,6 +117,20 @@ templ lastLevelDialog(v View) {
 
 func levelEntryTitle(entry sheet.LevelEntry) string {
 	return "Nível " + strconv.FormatInt(entry.Level, 10) + " · " + entry.ClassName + " " + strconv.FormatInt(entry.ClassLevel, 10)
+}
+
+func swapTitle(d swapDialogView) string {
+	if d.Level == 0 {
+		return "Trocar a escolha"
+	}
+	return "Trocar a escolha do nível " + strconv.FormatInt(d.Level, 10)
+}
+
+func swapKeeps(d swapDialogView) string {
+	if d.Level == 0 {
+		return "Ela não veio de um nível: só a opção muda, e nenhuma vaga é gasta."
+	}
+	return "O nível continua com uma escolha: ela só muda."
 }
 
 func lastLevelText(loss sheet.LastLevelLoss) string {

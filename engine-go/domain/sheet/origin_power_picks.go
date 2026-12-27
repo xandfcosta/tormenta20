@@ -79,14 +79,8 @@ func WithoutOriginPowerPick(blob, benefitID string) string {
 // escolher um poder, de qualquer origem: a chave de outra origem é recusada pelo
 // `originPicksFit`, e não confundida com escolha de poder.
 func isOriginPickKey(id string) bool {
-	for _, origin := range book.Origins() {
-		for _, b := range OriginBenefitsOf(origin) {
-			if b.ID == id && b.PowerPick != "" {
-				return true
-			}
-		}
-	}
-	return false
+	_, chooses := originPickBenefit(id)
+	return chooses
 }
 
 // originPicksFit confere as escolhas de poder da origem: o benefício é da origem da ficha
