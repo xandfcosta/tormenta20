@@ -11,6 +11,8 @@ import (
 	"t20engine/domain/sheet"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
+
+	"golang.org/x/net/html"
 )
 
 func effectScreen(t *testing.T, f sceneFixture, id int64) string {
@@ -137,24 +139,24 @@ func TestAnEffectFromAnotherSheetCannotBeEnded(t *testing.T) {
 	}
 }
 
-// O PAINEL CHEGA NA TELA: as condições e o que está em vigor, cada um com o
-// gesto de aplicar. Os dois blocos de baixo (situação, sempre ativos) só
-// existem quando a ficha os tem, e um combatente sem nada não os desenha.
+// A ABA SEM NADA EM VIGOR ainda tem as duas listas que recebem gesto, cada uma com o botão de aplicar.
 //
 // Recortado na ABA: o trilho do lado também diz "Efeitos ativos" quando há
 // algum, e a página inteira casaria com ele.
-func TestTheEffectsPanelDrawsTheFourBlocks(t *testing.T) {
+func TestTheEffectsTabOffersConditionsAndEffectsWhenEmpty(t *testing.T) {
 	f, id := fighterFixture(t)
-	tab := effectsTab(t, effectScreen(t, f, id))
-
-	for _, want := range []string{
-		`<div class="ds-list-head"><span>Condições · p394</span>`,
-		`<div class="ds-list-head"><span>Em vigor</span>`,
-		`aria-label="Aplicar condição"`,
-		`aria-label="Aplicar magia"`,
-	} {
-		if !strings.Contains(tab, want) {
-			t.Errorf("a aba Efeitos não tem %s", want)
+	tab, err := html.Parse(strings.NewReader(effectsTab(t, effectScreen(t, f, id))))
+	if err != nil {
+		t.Fatalf("ler a aba Efeitos: %v", err)
+	}
+	for _, list := range []string{"Condições · p394", "Em vigor"} {
+		if listNamed(tab, list) == nil {
+			t.Errorf("a aba Efeitos não tem a lista %q", list)
+		}
+	}
+	for _, gesture := range []string{"Aplicar condição", "Aplicar magia"} {
+		if findNode(tab, "aria-label", gesture) == nil {
+			t.Errorf("a aba Efeitos não tem o gesto %q", gesture)
 		}
 	}
 }

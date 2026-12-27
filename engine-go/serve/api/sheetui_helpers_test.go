@@ -37,16 +37,16 @@ func improvementScreenDialog(screen, name string) string {
 
 // powerPanel corta a LISTA, deixando de fora os diálogos que vêm depois
 // dela — o de escolher poderes mostra o catálogo inteiro de opções.
-func powerPanel(screen string) string {
-	// O CORTE é no ABRIR do primeiro diálogo, e não no primeiro `</section>`: as
-	// duas seções da lista são `<section>` ANINHADAS, e cortar no primeiro
-	// fechamento deixaria de fora justamente as passivas. Os diálogos começam
-	// depois do painel, e todos são sobreposições de tela cheia.
-	end := strings.Index(screen, `class="fixed inset-0`)
-	if end < 0 {
-		return screen
+//
+// O corte é no primeiro `<dialog>`, e não no primeiro `</section>`: as duas seções
+// da lista são aninhadas, e o primeiro fechamento deixaria as passivas de fora.
+func powerPanel(t *testing.T, screen string) string {
+	t.Helper()
+	panel, _, found := strings.Cut(screen, "<dialog")
+	if !found {
+		t.Fatal("a tela não tem diálogo nenhum, e o recorte seria a página inteira")
 	}
-	return screen[:end]
+	return panel
 }
 
 type responseRecorderLike struct {

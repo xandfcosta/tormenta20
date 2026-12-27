@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 
@@ -96,14 +97,16 @@ func TestAFailedJoinLeavesNoOrphanSnapshot(t *testing.T) {
 	hero := seedCharacter(t, f.s, f.owner, "Terceiro Herói")
 	copiesBefore := copiesOf(t, f.s, hero)
 
-	// A criação do membro falha DEPOIS de o clone já ter acontecido.
-	if _, err := f.s.pools.Writes.Exec("DROP TABLE campaign_members"); err != nil {
-		t.Fatalf("derrubar a tabela: %v", err)
+	// O banco recusa só o INSERT do membro, que vem DEPOIS do clone. Derrubar a tabela não serve: a trava de
+	// unicidade a lê antes da transação, e o gesto pararia sem clonar nada.
+	if _, err := f.s.pools.Writes.Exec(`CREATE TRIGGER o_membro_nao_entra BEFORE INSERT ON campaign_members
+		BEGIN SELECT RAISE(ABORT, 'o disco recusou o membro'); END;`); err != nil {
+		t.Fatalf("armar o gatilho: %v", err)
 	}
 	err := f.addMember(t, f.owner, f.campaignID, hero)
 
-	if err == nil {
-		t.Error("a escrita falhou e o `joinTable` disse que deu certo")
+	if err == nil || !strings.Contains(err.Error(), "o disco recusou o membro") {
+		t.Errorf("a entrada tinha de falhar na gravação do membro, e deu: %v", err)
 	}
 	if copies := copiesOf(t, f.s, hero); copies != copiesBefore {
 		t.Errorf("sobrou cópia órfã: %d → %d. O herói fica impedido de entrar para sempre", copiesBefore, copies)

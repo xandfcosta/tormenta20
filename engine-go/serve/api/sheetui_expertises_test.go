@@ -221,14 +221,19 @@ func TestACraftAcceptsTrainingAndAnAttribute(t *testing.T) {
 // `@post` à mão apagaria a Fortitude.
 func TestACraftIsBornTrainedAndOnlyItCanBeRemoved(t *testing.T) {
 	f, id := expertiseFixture(t)
-	if trained, _ := training(t, f, id, "Ferreiro"); !trained {
+	// Criado pelo GESTO, e não o Ferreiro da bancada, que ela mesma grava treinado.
+	if _, err := f.s.characterCommands().AddCraft(journal.WithActor(t.Context(), f.player), app.Caller{ID: f.player}, id,
+		"Marinheiro", "intelligence"); err != nil {
+		t.Fatalf("criar o ofício: %v", err)
+	}
+	if trained, _ := training(t, f, id, "Marinheiro"); !trained {
 		t.Error("o ofício não nasceu treinado")
 	}
 
-	expertiseAt(t, f, id, "remover/Ferreiro")
+	expertiseAt(t, f, id, "remover/Marinheiro")
 	all, _ := f.s.fixtureWrites().ListExpertisesByCharacter(context.Background(), id)
 	for _, e := range all {
-		if e.Name == "Ferreiro" {
+		if e.Name == "Marinheiro" {
 			t.Fatal("o ofício sobreviveu ao remover")
 		}
 	}
@@ -237,9 +242,7 @@ func TestACraftIsBornTrainedAndOnlyItCanBeRemoved(t *testing.T) {
 	if refusal := sceneRefusal(f.requests(t, f.player, http.MethodPost, target, "").Body.String()); refusal == "" {
 		t.Error("uma perícia do LIVRO foi removida da ficha")
 	}
-	if _, _ = training(t, f, id, "Fortitude"); false {
-		t.Error("inalcançável")
-	}
+	training(t, f, id, "Fortitude") // reprova se a linha saiu da ficha
 }
 
 // A REGRA DO NOME É UMA SÓ.

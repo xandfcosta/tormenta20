@@ -150,8 +150,9 @@ func TestADieTheTableCouldNotHaveRolledIsRefused(t *testing.T) {
 	// cliente do Datastar não aplica remendo que não é 2xx, então um erro HTTP
 	// deixaria o gesto sem acontecer e sem dizer por quê. Procurar `command_error`
 	// aqui seria ler o canal da MESA, que é outra cena.
-	if !strings.Contains(corpo, "d20") {
-		t.Errorf("o d20 40 não foi recusado com uma frase sobre o dado")
+	// E a frase se lê NA RECUSA: a aba sempre escreve "Rolar d20" em cada perícia.
+	if refusal := sceneRefusal(corpo); !strings.Contains(refusal, "vai de 1 a 20") {
+		t.Errorf("a recusa do d20 40 não diz o que um d20 pode dar: %q", refusal)
 	}
 	if estado := stateOf(t, f.s.sessions, f.sessionID); estado.LastSkillTest != nil {
 		t.Errorf("a recusa deixou um teste na mesa: %+v", estado.LastSkillTest)
@@ -188,10 +189,12 @@ func TestTheWholeTableSeesTheRolledTest(t *testing.T) {
 		{"o mestre", para(f.gm)},
 		{"o jogador", para(f.player)},
 	} {
-		if !strings.Contains(caso.html, "20 natural") {
+		// Recortado na FAIXA: "Iniciativa" está sempre na tela da mesa, na fila e nos diálogos dela.
+		band := sliceBetween(t, caso.html, `id="table-skill-test"`, "</section>")
+		if !strings.Contains(band, "20 natural") {
 			t.Errorf("%s não viu o selo do 20 natural na faixa", caso.nome)
 		}
-		if !strings.Contains(caso.html, "Iniciativa") {
+		if !strings.Contains(band, "Iniciativa") {
 			t.Errorf("%s não viu a perícia na faixa", caso.nome)
 		}
 	}

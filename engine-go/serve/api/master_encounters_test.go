@@ -27,8 +27,9 @@ func TestTheAddGestureReturnsAPatch(t *testing.T) {
 	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/event-stream") {
 		t.Fatalf("Content-Type %q — o gesto navegou em vez de remendar", ct)
 	}
-	if !strings.Contains(rec.Body.String(), "Ogro") {
-		t.Error("o remendo não trouxe a criatura acrescentada")
+	// O botão de REMOVER só existe na linha do encontro montado: o nome sozinho está sempre na lista de escolher.
+	if !strings.Contains(rec.Body.String(), `aria-label="Remover Ogro do encontro"`) {
+		t.Error("o ogro acrescentado não está no encontro do remendo")
 	}
 }
 
@@ -122,8 +123,9 @@ func TestTheCopyLinkOfTheSceneReopensTheSameEncounter(t *testing.T) {
 
 	scene, before := encounter("/mestre/encontros?nivel=3&grupo=4&c=ogro:2")
 	// O CONTROLE: o encontro chegou montado. Sem ele, dois vereditos vazios
-	// seriam iguais e o caso passaria sem medir nada.
-	if !strings.Contains(before, "Ogro") {
+	// seriam iguais e o caso passaria sem medir nada. Lido no encontro montado, porque
+	// a lista de escolher criatura escreve Ogro de todo jeito.
+	if built := listNamed(scene, "No encontro"); built == nil || !strings.Contains(textOf(built), "Ogro") {
 		t.Fatalf("o encontro não tem o ogro que o endereço pediu: %q", before)
 	}
 	link := attr(scene, "data-url")

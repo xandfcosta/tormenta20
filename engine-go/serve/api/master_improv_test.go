@@ -12,7 +12,7 @@ import (
 // da linha do livro para a tela — que é onde um campo trocado passa por dado
 // plausível.
 
-// TestRollingReturnsAPatchAndStacks.
+// Rolar remenda a cena e EMPILHA: o histórico é o que separa a tabela de um botão que só mostra o último.
 func TestRollingReturnsAPatchAndStacks(t *testing.T) {
 	s := newTestServer(t)
 	eu := seedUser(t, s, "mestre@t20.local")
@@ -25,10 +25,11 @@ func TestRollingReturnsAPatchAndStacks(t *testing.T) {
 	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/event-stream") {
 		t.Fatalf("Content-Type %q — a rolagem navegou em vez de remendar", ct)
 	}
-	// A anterior tem de sobreviver: o histórico é o que separa esta tabela de um
-	// botão que só mostra o último.
-	if !strings.Contains(rec.Body.String(), "Vazia") {
-		t.Error("o remendo perdeu a rolagem anterior")
+	// A anterior DESCE para a lista das antigas, e a nova toma o lugar dela no resultado grande. Procurá-la na cena
+	// inteira não bastaria: sem rolagem nova, ela continuaria escrita, no lugar da última.
+	older := sliceBetween(t, rec.Body.String(), `class="ds-improv-older"`, "</ul>")
+	if strings.Count(older, "<li>") != 1 || !strings.Contains(older, "Vazia") {
+		t.Errorf("a rolagem anterior não desceu para o histórico: %s", older)
 	}
 }
 

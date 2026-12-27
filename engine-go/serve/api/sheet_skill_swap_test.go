@@ -2,12 +2,18 @@ package api
 
 import (
 	"context"
+	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
+	"t20engine/app"
+	"t20engine/app/character"
+	"t20engine/domain/book"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
+	"t20engine/infra/journal"
 )
 
 // TROCAR A PERÍCIA E ROLAR DOIS d20 NO TESTE, DO DIÁLOGO ATÉ A FAIXA (ALE-500).
@@ -98,17 +104,42 @@ func TestTheDetectiveSwapsOnlyAfterTheSceneGesture(t *testing.T) {
 	}
 }
 
-// p45 Mestre dos Sussurros: dois d20, vale o maior — e a faixa mostra os dois.
+// p45 Mestre dos Sussurros: dois d20, vale o maior — e a faixa mostra os dois. Os dados são cravados, e o maior sai uma
+// vez em cada posição: sorteados, um código que usasse sempre o primeiro passaria em metade das corridas.
 func TestTheMasterOfWhispersKeepsTheBetterOfTwoDice(t *testing.T) {
-	f, id := swapperAtTheTable(t, "Bardo", "soldado", "[]")
-	if refusal := powerCommand(t, f, id, "escolhe/class.bardo.mestre-dos-sussurros", ""); refusal != "" {
-		t.Fatalf("escolher o Mestre dos Sussurros: %q", refusal)
-	}
-	if refusal := rollsWith(t, f, id, "Enganação", `{"expertise_d20":0,"expertise_spends":{"mestre_dos_sussurros":1}}`); refusal != "" {
-		t.Fatalf("Enganação com dois d20: %q", refusal)
-	}
-	got := stateOf(t, f.s.sessions, f.sessionID).LastSkillTest
-	if len(got.Rolls) != 2 || got.Roll != max(got.Rolls[0], got.Rolls[1]) {
-		t.Errorf("dois d20: rolagens %v e d20 usado %d, want dois e o maior", got.Rolls, got.Roll)
+	for _, tc := range []struct {
+		name string
+		dice []int
+	}{
+		{"o maior sai no segundo dado", []int{4, 17}},
+		{"o maior sai no primeiro dado", []int{17, 4}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f, id := swapperAtTheTable(t, "Bardo", "soldado", "[]")
+			if refusal := powerCommand(t, f, id, "escolhe/class.bardo.mestre-dos-sussurros", ""); refusal != "" {
+				t.Fatalf("escolher o Mestre dos Sussurros: %q", refusal)
+			}
+			left := slices.Clone(tc.dice)
+			nextDie := func(int) (int, error) {
+				if len(left) == 0 {
+					return 0, errors.New("o teste pediu um terceiro dado")
+				}
+				die := left[0]
+				left = left[1:]
+				return die, nil
+			}
+			commands := character.NewCommands(f.s.gestureTx, f.s.catalogs, func(context.Context, int64) {}, f.s.sessions, nextDie)
+			if err := commands.RollExpertise(journal.WithActor(t.Context(), f.player), app.Caller{ID: f.player}, id,
+				"Enganação", nil, []book.SkillSpendChoice{{Key: "mestre_dos_sussurros", PM: 1}}); err != nil {
+				t.Fatalf("Enganação com dois d20: %v", err)
+			}
+			got := stateOf(t, f.s.sessions, f.sessionID).LastSkillTest
+			if got == nil {
+				t.Fatal("o teste não chegou à mesa")
+			}
+			if !slices.Equal(got.Rolls, tc.dice) || got.Roll != 17 {
+				t.Errorf("os dados %v deram as rolagens %v e o d20 usado %d, esperava 17", tc.dice, got.Rolls, got.Roll)
+			}
+		})
 	}
 }

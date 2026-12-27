@@ -19,7 +19,7 @@ func TestTheSuraggelSeesTheAbilityOfItsAncestry(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	panel := powerPanel(powerScreen(t, f, id))
+	panel := powerPanel(t, powerScreen(t, f, id))
 	if !strings.Contains(panel, "Luz Sagrada") {
 		t.Error("o suraggel aggelus não tem a Luz Sagrada")
 	}
@@ -46,7 +46,7 @@ func TestTheAncestryPickedOnTheSheetReachesIt(t *testing.T) {
 	if refusal := powerCommand(t, f, id, "ascendencia/aggelus", ""); refusal != "" {
 		t.Fatalf("escolher a ascendência foi recusado: %q", refusal)
 	}
-	if panel := powerPanel(powerScreen(t, f, id)); !strings.Contains(panel, "Luz Sagrada") {
+	if panel := powerPanel(t, powerScreen(t, f, id)); !strings.Contains(panel, "Luz Sagrada") {
 		t.Error("o suraggel que escolheu aggelus não tem a Luz Sagrada")
 	}
 	var blob string

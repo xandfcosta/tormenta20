@@ -67,12 +67,14 @@ func TestTheRefusalIsInEveryStepOfTheChoices(t *testing.T) {
 	if dialog == nil {
 		t.Fatal("a página não desenhou o Escolher")
 	}
-	step := findNode(dialog, "id", "choice-step-race-0")
-	if step == nil {
-		t.Fatal("o Escolher não tem o passo da raça")
+	steps := elementsWhere(dialog, func(n *html.Node) bool { return strings.HasPrefix(attr(n, "id"), "choice-step-") })
+	if len(steps) < 2 {
+		t.Fatalf("o Escolher desenhou %d passos, e com um só a varredura não diria nada dos outros", len(steps))
 	}
-	if alerts := alertsIn(step); len(alerts) != 1 || !strings.Contains(textOf(alerts[0]), twoPowersRefusal) {
-		t.Errorf("o passo aberto não mostra a recusa: %d alertas", len(alerts))
+	for _, step := range steps {
+		if alerts := alertsIn(step); len(alerts) != 1 || !strings.Contains(textOf(alerts[0]), twoPowersRefusal) {
+			t.Errorf("o passo %s não mostra a recusa uma vez: %d alertas", attr(step, "id"), len(alerts))
+		}
 	}
 }
 

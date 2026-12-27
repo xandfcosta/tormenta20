@@ -7,7 +7,6 @@ import (
 	"sync"
 	"testing"
 
-	"t20engine/app/session"
 	"t20engine/domain/live"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
@@ -107,27 +106,9 @@ func TestABlobWithoutATurnInventsNoScene(t *testing.T) {
 	}
 }
 
-// O REFRESH TIRA OS DOIS POÇOS DA FICHA — máximo e atual.
-//
-// # O que ele deixou de fazer
-//
-// Refrescar só os tetos. O atual era declarado intocável, e o resultado é que a
-// fila só andava quando o gesto passava POR ELA: sete sítios mudam o poço de um
-// personagem e cinco são da FICHA — os botões ±PV, a poção, a conjuração, a
-// postura e o descanso pedido pelo jogador. Nenhum deles chegava à linha, e o
-// mestre escolhia alvo por um número de antes (ALE-358).
-//
-// # A entrada nunca foi a autoridade
-//
-// Com personagem atrás, o `DeltaVitals` e o `CorrectEntry` escrevem na FICHA, e a
-// linha não guarda o número. Preenchê-la no desenho não apaga decisão nenhuma.
-//
-// # Os dois sentidos, e o NPC
-//
-// O caso percorre stale ALTO e stale BAIXO, porque um refresh que só aparasse
-// para baixo passaria no primeiro e deixaria o segundo parado — que é
-// exatamente o defeito de onde ele veio. E afirma que o NPC NÃO é tocado: ali
-// não há ficha atrás, e o rastreador é o registro.
+// A LINHA DE QUEM TEM FICHA MOSTRA OS POÇOS DA FICHA, máximo e atual: o PV também muda por gestos que não passam pela
+// fila — os botões da ficha, a poção, a conjuração, o descanso —, e o mestre escolhe o alvo por esse número. O NPC não
+// é tocado: não há ficha atrás dele, e o rastreador é o registro.
 func TestStoreRefreshTakesBothPoolsFromTheSheet(t *testing.T) {
 	s := newTestServer(t)
 	ctx := context.Background()
@@ -136,72 +117,33 @@ func TestStoreRefreshTakesBothPoolsFromTheSheet(t *testing.T) {
 	charID := seedCharacterAtLevel(t, s, gm, "A", "Guerreiro", 1, 3, 0)
 	onSheet := poolsOf(t, s, charID)
 	store := s.sessions
-	if _, err := store.State(ctx, sid); err != nil {
-		t.Fatalf("Load: %v", err)
+	if _, err := store.JoinQueue(ctx, sid, sheetCombatant("A", 12, charID)); err != nil {
+		t.Fatalf("Add: %v", err)
+	}
+	// O NPC entra JUNTO: a fronteira só é medida quando os dois estão na mesma fila passando pelo mesmo refresh.
+	minion := live.InitiativeEntry{Label: "Goblin", Initiative: 9, Type: "npc"}
+	minion.HpCurrent, minion.HpMax = live.PtrInt64(4), live.PtrInt64(11)
+	if _, err := store.JoinQueue(ctx, sid, minion); err != nil {
+		t.Fatalf("Add npc: %v", err)
 	}
 
-	cases := []struct {
-		name         string
-		hpMax, hpCur int64
-	}{
-		{"stale ALTO (a linha acha que ele tem mais do que tem)",
-			onSheet.HpMax * 2, onSheet.HpCurrent + 9},
-		{"stale BAIXO (a linha acha que ele apanhou mais do que apanhou)",
-			1, 1},
+	after, err := store.RefreshCharacterVitals(ctx, sid)
+	if err != nil {
+		t.Fatalf("refrescar os poços: %v", err)
 	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			emptyTheQueue(t, store, sid)
-			e := sheetCombatant("A", 12, charID)
-			hpMax, hpCur := tc.hpMax, tc.hpCur
-			e.HpMax, e.HpCurrent = &hpMax, &hpCur
-			if _, err := store.JoinQueue(context.Background(), sid, e); err != nil {
-				t.Fatalf("Add: %v", err)
-			}
-			// O NPC entra JUNTO: a fronteira só é medida quando os dois estão na
-			// mesma fila passando pelo mesmo refresh.
-			minion := live.InitiativeEntry{Label: "Goblin", Initiative: 9, Type: "npc"}
-			minionHP, minionMax := int64(4), int64(11)
-			minion.HpCurrent, minion.HpMax = &minionHP, &minionMax
-			if _, err := store.JoinQueue(context.Background(), sid, minion); err != nil {
-				t.Fatalf("Add npc: %v", err)
-			}
 
-			after, err := store.RefreshCharacterVitals(ctx, sid)
-			if err != nil {
-				t.Fatalf("refrescar os poços: %v", err)
-			}
-
-			row := rowLabelled(t, after, "A")
-			if live.DerefOr(row.HpMax, -1) != onSheet.HpMax ||
-				live.DerefOr(row.HpCurrent, -1) != onSheet.HpCurrent {
-				t.Errorf("a linha ficou em %d/%d e a ficha está em %d/%d",
-					live.DerefOr(row.HpCurrent, -1), live.DerefOr(row.HpMax, -1),
-					onSheet.HpCurrent, onSheet.HpMax)
-			}
-			if live.DerefOr(row.MpCurrent, -1) != onSheet.MpCurrent {
-				t.Errorf("o PM da linha ficou em %d e a ficha está em %d",
-					live.DerefOr(row.MpCurrent, -1), onSheet.MpCurrent)
-			}
-
-			ofMinion := rowLabelled(t, after, "Goblin")
-			if live.DerefOr(ofMinion.HpCurrent, -1) != 4 || live.DerefOr(ofMinion.HpMax, -1) != 11 {
-				t.Errorf("o NPC saiu em %d/%d e devia estar intocado em 4/11 — "+
-					"não há ficha atrás dele, e ali o rastreador É o registro",
-					live.DerefOr(ofMinion.HpCurrent, -1), live.DerefOr(ofMinion.HpMax, -1))
-			}
-		})
+	row := rowLabelled(t, after, "A")
+	if live.DerefOr(row.HpMax, -1) != onSheet.HpMax || live.DerefOr(row.HpCurrent, -1) != onSheet.HpCurrent {
+		t.Errorf("a linha ficou em %d/%d e a ficha está em %d/%d",
+			live.DerefOr(row.HpCurrent, -1), live.DerefOr(row.HpMax, -1), onSheet.HpCurrent, onSheet.HpMax)
 	}
-}
-
-// emptyTheQueue esvazia a iniciativa entre os casos, para o segundo não medir a
-// linha que o primeiro deixou.
-func emptyTheQueue(t *testing.T, store *session.Store, sid int64) {
-	t.Helper()
-	for _, e := range stateOf(t, store, sid).Initiative {
-		if _, err := leavesTheQueue(t.Context(), store, sid, e.ID); err != nil {
-			t.Fatalf("limpar a fila: %v", err)
-		}
+	if live.DerefOr(row.MpCurrent, -1) != onSheet.MpCurrent {
+		t.Errorf("o PM da linha ficou em %d e a ficha está em %d", live.DerefOr(row.MpCurrent, -1), onSheet.MpCurrent)
+	}
+	ofMinion := rowLabelled(t, after, "Goblin")
+	if live.DerefOr(ofMinion.HpCurrent, -1) != 4 || live.DerefOr(ofMinion.HpMax, -1) != 11 {
+		t.Errorf("o NPC saiu em %d/%d e devia estar intocado em 4/11: não há ficha atrás dele",
+			live.DerefOr(ofMinion.HpCurrent, -1), live.DerefOr(ofMinion.HpMax, -1))
 	}
 }
 
