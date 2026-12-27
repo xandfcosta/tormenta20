@@ -73,18 +73,3 @@ func TestTheBoardPanelSaysWhoAndHowFar(t *testing.T) {
 		t.Error("o painel não tem o ✕ que só o fecha")
 	}
 }
-
-// rowNamed é a linha das Ações com este nome, do começo dela até a próxima.
-func rowNamed(t *testing.T, surface, name string) string {
-	t.Helper()
-	at := strings.Index(surface, name)
-	if at < 0 {
-		t.Fatalf("as Ações não têm a linha %q", name)
-	}
-	start := strings.LastIndex(surface[:at], `<div class="ds-row ds-turn-action"`)
-	end := strings.Index(surface[at:], `<div class="ds-row ds-turn-action"`)
-	if end < 0 {
-		end = len(surface) - at
-	}
-	return surface[start : at+end]
-}

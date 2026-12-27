@@ -2,7 +2,6 @@ package api
 
 import (
 	"context"
-	"strconv"
 
 	"t20engine/app/session"
 	"t20engine/domain/live"
@@ -18,15 +17,6 @@ import (
 
 func npc(label string, init int) live.InitiativeEntry {
 	return live.InitiativeEntry{Label: label, Initiative: init, Type: "npc"}
-}
-
-// idCounter gera ids previsíveis ("e1", "e2", …) para os testes deste pacote.
-func idCounter() func() string {
-	n := 0
-	return func() string {
-		n++
-		return "e" + strconv.Itoa(n)
-	}
 }
 
 func sheetCombatant(label string, init int, charID int64) live.InitiativeEntry {
