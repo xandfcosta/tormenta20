@@ -71,3 +71,26 @@ func TestTheEngineAndTheSheetAgreeOnEveryProvenanceOfAPower(t *testing.T) {
 		t.Fatal("nenhuma ficha da semente tem poder de classe ou geral — o guarda não mediu nada")
 	}
 }
+
+// O PODER ESCOLHIDO ACIMA DO NÍVEL não é de ninguém, dos dois lados. A semente não tem uma ficha assim, e um motor
+// que lesse só a coluna dos escolhidos passaria pelo teste de cima: o bárbaro 3 casaria a regra da mesa que exige o
+// Totem Espiritual, que pede o 4º nível (p42).
+func TestAPowerChosenAboveTheLevelIsNobodys(t *testing.T) {
+	const spiritTotem = "class.barbaro.totem-espiritual"
+	f := newSceneFixture(t)
+	for level, owns := range map[int64]bool{3: false, 4: true} {
+		id := seedCharacterAtLevel(t, f.s, f.player, "Kruk", "Bárbaro", level, 0, 0)
+		dto := forgedSheet(t, f, id)
+		dto.ClassPowers = `["` + spiritTotem + `"]`
+		ec, err := sheet.EngineCharacterFrom(dto)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := dto.Ruleset.OwnsPower(ec, spiritTotem); got != owns {
+			t.Errorf("bárbaro %d com o Totem Espiritual escolhido: o motor diz %v, e o certo é %v", level, got, owns)
+		}
+		if got := sheet.OwnsPower(dto, spiritTotem); got != owns {
+			t.Errorf("bárbaro %d com o Totem Espiritual escolhido: a ficha diz %v, e o certo é %v", level, got, owns)
+		}
+	}
+}
