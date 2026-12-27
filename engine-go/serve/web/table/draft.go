@@ -206,11 +206,8 @@ func draftPaintsTerrain(st Scene, c draftCtx, b *board.BoardState) error {
 		return err
 	}
 	species := board.KnownTerrainKind(requested.Kind)
-	// O `erase` continua sendo MODO da ferramenta e não uma rota própria, como
-	// na mesa: ele vale para o arraste inteiro, e não para um quadrado.
-	on := !requested.Erase
 	for _, square := range trait {
-		board.PaintTerrain(b, square, species, on)
+		board.PaintTerrain(b, square, species, true)
 	}
 	return nil
 }

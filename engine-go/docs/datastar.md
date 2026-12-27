@@ -262,7 +262,7 @@ com chaves INGLESAS porque campo JSON é fronteira (ver "Idioma" no
 
 ```json
 {"from":{"x":2,"y":2},"to":{"x":8,"y":5}}        // o traço e o retângulo
-{"kind":"dificil","erase":true,"from":…,"to":…}  // com a espécie do pincel
+{"kind":"dificil","from":…,"to":…}               // com a espécie do pincel
 {"shape":"esfera","size":"6","from":…,"to":…}    // o gabarito: origem e mira
 {"from":{"x":7,"y":3}}                           // um lugar só: parada, marcador
 {"delta":{"x":3,"y":-2},"marked_tokens":"a,b"}   // o arrasto do grupo marcado

@@ -32,35 +32,6 @@ func TestTheBrushPaintsTheKindItAskedFor(t *testing.T) {
 	}
 }
 
-// A borracha limpa SÓ a espécie escolhida.
-//
-// É por isso que ela é um MODO e não uma espécie: numa casa com duas, uma
-// "espécie borracha" teria de decidir qual apagar, e a resposta certa — a que
-// está selecionada — já é o que o modo faz. Folhagens são difícil E camuflagem
-// (p268), então a casa com duas não é hipótese.
-func TestTheEraserClearsOnlyTheChosenKind(t *testing.T) {
-	f := newSceneFixture(t)
-	f.seedOpenBoard(t, "stone")
-	base := f.tableUrl() + "/tabuleiro/terreno"
-
-	for _, species := range []string{"dificil", "camuflagem"} {
-		if rec := f.requests(t, f.gm, "POST", base, stroke(species, 3, 3, 3, 3)); rec.Code != http.StatusOK {
-			t.Fatalf("pintar %s deu %d", species, rec.Code)
-		}
-	}
-	if rec := f.requests(t, f.gm, "POST", base, strokeErasing("camuflagem", 3, 3, 3, 3)); rec.Code != http.StatusOK {
-		t.Fatalf("apagar deu %d", rec.Code)
-	}
-
-	b := boardRead(f.s.tableHost().Boards().Get(context.Background(), f.sessionID, defaultTab))
-	if n := len(board.SquaresOf(b, board.TerrenoCamuflagem)); n != 0 {
-		t.Errorf("a camuflagem não foi apagada (%d casas)", n)
-	}
-	if n := len(board.SquaresOf(b, board.TerrenoDificil)); n != 1 {
-		t.Errorf("a borracha levou o difícil junto (%d casas) — a casa tinha as duas", n)
-	}
-}
-
 // O guarda de leiaute que esta casa cobra: um traço pintado que não vira classe
 // própria some no desenho das outras, e o mestre lê a cena errada sem nada
 // estourar. Amostragem sobre a lista.
