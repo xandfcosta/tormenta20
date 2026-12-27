@@ -15,6 +15,7 @@ import (
 	"t20engine/serve/web/sheetui"
 
 	"github.com/go-chi/chi/v5"
+	"golang.org/x/net/html"
 )
 
 func guerreiro(t *testing.T) (sceneFixture, int64) {
@@ -277,7 +278,7 @@ func TestNoSheetWriteAcceptsAStranger(t *testing.T) {
 			value, knows := values[name]
 			if !knows {
 				t.Errorf("a rota %s tem o parâmetro {%s} e este guarda não sabe preenchê-lo — "+
-					"acrescente um valor plausível ao mapa `valores`", route, name)
+					"acrescente um valor plausível ao mapa `values`", route, name)
 				return nil
 			}
 			path = strings.Replace(path, chunk, value, 1)
@@ -285,7 +286,7 @@ func TestNoSheetWriteAcceptsAStranger(t *testing.T) {
 		visited++
 		rec := f.requests(t, stranger, http.MethodPost, path, "")
 		if rec.Code != http.StatusForbidden {
-			t.Errorf("%s aceitou quem não é da mesa: %d — a rota não passa pelo `comandoDaFicha`",
+			t.Errorf("%s aceitou quem não é da mesa: %d — a rota não passa pelo `sheetUseCase`",
 				route, rec.Code)
 		}
 		return nil
@@ -298,10 +299,12 @@ func TestNoSheetWriteAcceptsAStranger(t *testing.T) {
 		t.Fatalf("varrer as rotas: %v", err)
 	}
 	// CONTROLE: sem ele, um filtro que não casa com rota nenhuma passaria verde
-	// afirmando que zero rotas estão seguras.
-	if visited < 4 {
-		t.Fatalf("a varredura achou %d rotas de escrita da ficha, e existem pelo menos 4: "+
-			"o filtro parou de casar com o roteador", visited)
+	// afirmando que zero rotas estão seguras. O piso fica perto do que a ficha
+	// registra, para acusar também o filtro que perdeu parte delas.
+	const fewestRoutes = 80
+	if visited < fewestRoutes {
+		t.Fatalf("a varredura achou %d rotas de escrita da ficha, e existem pelo menos %d: "+
+			"o filtro parou de casar com o roteador, ou as rotas saíram e o piso desce junto", visited, fewestRoutes)
 	}
 }
 
@@ -332,8 +335,12 @@ func TestEverySheetTabDrawsSomething(t *testing.T) {
 		visited++
 		screen := f.requests(t, f.player, http.MethodGet,
 			fmt.Sprintf("/personagens/%d?tab=%s", id, aba.Value), "").Body.String()
-		if !strings.Contains(screen, `<section class="grid gap-3" aria-label="`+title+`">`) {
-			t.Errorf("a aba %q não desenhou painel nenhum", aba.Value)
+		doc, err := html.Parse(strings.NewReader(screen))
+		if err != nil {
+			t.Fatalf("ler a aba %q: %v", aba.Value, err)
+		}
+		if panel := findNode(doc, "aria-label", title); panel == nil || panel.Data != "section" {
+			t.Errorf("a aba %q não desenhou a seção %q", aba.Value, title)
 		}
 		// E ELA SE ANUNCIA: ler `aria-current` é ler HTML, e HTML o servidor
 		// escreve — a camada mais barata que segura isto é esta, e aqui ela varre

@@ -328,10 +328,6 @@ func TestTheStanceStepsComeFromTheLevelInTheClass(t *testing.T) {
 	if !strings.Contains(page, "POSTURA · 2+ PM") {
 		t.Error("a postura que escala não avisa o '+' no custo")
 	}
-	// Dois degraus no 11º: o primeiro no 6º, o segundo no 11º.
-	if !strings.Contains(page, "Math.min(2,") {
-		t.Error("o contador não conhece o teto de dois degraus do 11º nível")
-	}
 }
 
 // ENTRAR NA POSTURA cobra o PM dos degraus e registra o que foi pago.
@@ -363,19 +359,29 @@ func TestEnteringTheStanceChargesTheStepsAndRecordsThePayment(t *testing.T) {
 	}
 }
 
-// MAIS DEGRAUS DO QUE O NÍVEL DÁ é recusado.
+// MAIS DEGRAUS DO QUE O NÍVEL DÁ é recusado: um no 6º, dois no 11º (Tabela 1-6, p41).
 func TestAStanceAboveTheStepCeilingIsRefused(t *testing.T) {
-	f, id := barbaro(t, 6)
+	for _, c := range []struct {
+		level         int64
+		steps, phrase string
+	}{
+		{6, "2", "até 1 degrau"},
+		{11, "3", "até 2 degraus"},
+	} {
+		t.Run(fmt.Sprintf("no %dº nível", c.level), func(t *testing.T) {
+			f, id := barbaro(t, c.level)
 
-	before := pm(t, f, id)
-	refusal := powerCommand(t, f, id, "postura/class.barbaro.furia/entra", `{"stance_degrees":3}`)
-	// POR SUFIXO e não por `Contains`: "até 1 degrau" casa dentro de "até 1
-	// degraus", e a recusa é frase que uma pessoa lê.
-	if !strings.HasSuffix(refusal, "até 1 degrau") {
-		t.Errorf("a recusa não diz o teto: %q", refusal)
-	}
-	if after := pm(t, f, id); after != before {
-		t.Errorf("a recusa cobrou assim mesmo: %d → %d", before, after)
+			before := pm(t, f, id)
+			refusal := powerCommand(t, f, id, "postura/class.barbaro.furia/entra", `{"stance_degrees":`+c.steps+`}`)
+			// POR SUFIXO e não por `Contains`: "até 1 degrau" casa dentro de "até 1
+			// degraus", e a recusa é frase que uma pessoa lê.
+			if !strings.HasSuffix(refusal, c.phrase) {
+				t.Errorf("a recusa de %s degraus não diz o teto, %q: %q", c.steps, c.phrase, refusal)
+			}
+			if after := pm(t, f, id); after != before {
+				t.Errorf("a recusa cobrou assim mesmo: %d → %d", before, after)
+			}
+		})
 	}
 }
 
@@ -659,23 +665,23 @@ func TestThePowerSearchFoldsAndIgnoresAccents(t *testing.T) {
 	screen := f.requests(t, f.player, http.MethodGet,
 		fmt.Sprintf("/personagens/%d?tab=abilities&poderbusca=furia", id), "").Body.String()
 
-	if !strings.Contains(screen, "Fúria") {
-		t.Error("a busca sem acento não achou a Fúria")
-	}
 	// COM BUSCA as seções somem: o resultado é uma lista só, por nome.
-	if strings.Contains(screen, "Passivas · mostrar") {
-		t.Error("a busca deixou as seções em pé")
+	lists := actionListsOf(t, screen, "Poderes")
+	if len(lists) != 1 || !strings.HasPrefix(lists[0].Head, "Resultado") {
+		t.Fatalf("a busca devia deixar uma lista só, a do resultado, e a aba tem %+v", lists)
 	}
-	if strings.Contains(screen, "Instinto Selvagem") {
+	if _, there := rowTitled(lists[0].Rows, "Fúria"); !there {
+		t.Errorf("a busca sem acento não achou a Fúria: %v", rowTitles(lists[0].Rows))
+	}
+	if _, there := rowTitled(lists[0].Rows, "Instinto Selvagem"); there {
 		t.Error("a busca trouxe quem não casa com o termo")
 	}
 }
 
 // ENTRAR NA POSTURA MOVE A REGRA INTEIRA, e não um pedaço dela (ALE-387).
 //
-// A Fúria do bárbaro dá +2 em testes de ataque e rolagens de dano corpo a corpo,
-// e sobe +1 a cada cinco níveis (p41) — no 10º nível são +3. São DOIS alvos
-// distintos no mesmo interruptor, e é isso que o caso precisa: com um alvo só,
+// A Fúria do bárbaro dá +2 em testes de ataque e rolagens de dano corpo a corpo
+// (p41); o nível só abre o degrau, que se compra com PM. São DOIS alvos distintos no mesmo interruptor, e é isso que o caso precisa: com um alvo só,
 // ligar o grupo e ligar um membro dariam o mesmo resultado.
 //
 // # O que ele substitui

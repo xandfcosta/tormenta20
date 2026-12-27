@@ -153,8 +153,9 @@ func TestTheAttackBannerSaysTheConditionTheBookForesees(t *testing.T) {
 	// A TELA DO MESTRE: a consequência que o livro prevê é leitura dele, e a
 	// faixa do jogador não a traz (ALE-532).
 	tela := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String()
-	if !strings.Contains(tela, "o livro prevê") || !strings.Contains(tela, "Sangrando") {
-		t.Errorf("a faixa não diz a condição prevista:\n%s", recorte(tela))
+	// NO CARTÃO DO ATAQUE: o diálogo Aplicar condição lista a palavra em toda tela.
+	if card := attackSection(t, tela); !strings.Contains(card, "o livro prevê") || !strings.Contains(card, "Sangrando") {
+		t.Errorf("a faixa não diz a condição prevista:\n%s", recorte(card))
 	}
 	// E NENHUM VEREDICTO: a faixa não pode dizer que a criatura FICOU sangrando.
 	if strings.Contains(tela, "fica sangrando") || strings.Contains(tela, "ficou sangrando") {

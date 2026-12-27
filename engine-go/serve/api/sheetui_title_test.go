@@ -45,13 +45,17 @@ func TestTheTitleCallsTheCourtMemberUntilTheEndOfTheAdventure(t *testing.T) {
 	}
 }
 
-// Sem o tipo escolhido, o Usar do Título recusa antes de cobrar, e o tipo que falta é pendência do Escolher.
+// Sem o tipo escolhido, o Usar do Título recusa, e o tipo que falta é pendência do Escolher.
 func TestTheTitleWithoutATypeIsRefused(t *testing.T) {
 	f, id := titledNoble(t, "Cavaleiro", "class.cavaleiro", `{}`)
 	if refusal := powerCommand(t, f, id, "usa/class.cavaleiro.titulo", ""); !strings.Contains(refusal, "tipo do parceiro") {
 		t.Errorf("o Título sem o tipo saiu com a recusa %q", refusal)
 	}
-	if !strings.Contains(powerScreen(t, f, id), "/poderes/escolha/class.cavaleiro.titulo/guardiao") {
+	screen := powerScreen(t, f, id)
+	if step := choiceStepTitled(t, screen, "Título · tipo de parceiro"); step.Tag != "falta 1" {
+		t.Errorf("o passo do Título sem o tipo diz %q na ponta, e falta escolher um", step.Tag)
+	}
+	if !strings.Contains(screen, "/poderes/escolha/class.cavaleiro.titulo/guardiao") {
 		t.Error("o Escolher não oferece o tipo do membro da corte")
 	}
 }

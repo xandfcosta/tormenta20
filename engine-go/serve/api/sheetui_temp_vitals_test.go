@@ -58,6 +58,16 @@ func TestAddingByHandKeepsTheOtherPools(t *testing.T) {
 	if got := tempHpOf(t, f, id); got != 7 {
 		t.Errorf("as poças somam (p106), e a ficha tem %d de 7", got)
 	}
+	for source, amount := range map[string]string{"armadura-arcana": `"amount":5`, "manual.temp-hp": `"amount":2`} {
+		var pool string
+		if err := f.s.pools.Writes.QueryRowContext(context.Background(),
+			"SELECT modifiers FROM active_effects WHERE characterId = ? AND catalogId = ?", id, source).Scan(&pool); err != nil {
+			t.Fatalf("ler a poça de %s: %v", source, err)
+		}
+		if !strings.Contains(pool, amount) {
+			t.Errorf("a poça de %s devia ter %s, e tem %s", source, amount, pool)
+		}
+	}
 }
 
 func TestTakingTemporaryPointsDrainsTheLargestPoolFirst(t *testing.T) {

@@ -185,24 +185,29 @@ func TestRewindingGivesTheTurnBackAsItWas(t *testing.T) {
 	}
 }
 
-// Voltar para antes de qualquer "Próximo" guardado: o turno é cheio, e o que era de quem estava na vez não
-// passa para quem entrou nela.
-func TestRewindingPastTheHistoryGivesAFullTurn(t *testing.T) {
+// Voltar para uma vez que ninguém guardou: o turno é cheio, e o que era de quem estava na vez não passa para quem
+// entrou nela. Quem chega à fila no meio da rodada, antes de quem está na vez, é o caso da mesa.
+func TestRewindingToAnUnrecordedTurnGivesAFullTurn(t *testing.T) {
 	f, id, goblin := archerBesideAFight(t)
 	if refusal := rollsFromTheActions(t, f, id, "mirar", goblin); refusal != "" {
 		t.Fatalf("mirar: %q", refusal)
 	}
-	if _, err := f.s.sessions.PreviousTurn(t.Context(), f.sessionID); err != nil {
-		t.Fatal(err)
+	if scene := sceneOf(t, f); scene.MovementLeft || scene.AimedAt != goblin {
+		t.Fatalf("o controle falhou, mirar não gastou o movimento: %+v", *scene)
+	}
+	// Entre o Goblin (20) e o arqueiro (5), que está na vez.
+	if _, err := f.s.sessions.JoinQueue(t.Context(), f.sessionID, npc("Recém-chegado", 10)); err != nil {
+		t.Fatalf("pôr o recém-chegado na fila: %v", err)
 	}
 	if _, err := f.s.sessions.PreviousTurn(t.Context(), f.sessionID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.s.sessions.PreviousTurn(t.Context(), f.sessionID); err != nil {
-		t.Fatal(err)
+	state := stateOf(t, f.s.sessions, f.sessionID)
+	if state.TurnIndex < 0 || state.Initiative[state.TurnIndex].Label != "Recém-chegado" {
+		t.Fatalf("a vez devia ter voltado para o recém-chegado, e está no índice %d de %+v", state.TurnIndex, state.Initiative)
 	}
-	if scene := sceneOf(t, f); scene.AimedAt != "" {
-		t.Errorf("a mira de quem estava na vez passou adiante: %+v", *scene)
+	if scene := state.Scene; !scene.StandardLeft || !scene.MovementLeft || scene.AimedAt != "" {
+		t.Errorf("quem nunca teve a vez guardada não recebeu o turno cheio: %+v", *scene)
 	}
 }
 

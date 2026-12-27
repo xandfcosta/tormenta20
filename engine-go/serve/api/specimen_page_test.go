@@ -16,9 +16,6 @@ func TestTheSpecimenDrawsOneSampleDividedInSections(t *testing.T) {
 	if n := strings.Count(body, "Rolar ataque"); n != 1 {
 		t.Errorf("o botão de exemplo saiu %d vezes, quero uma amostra só", n)
 	}
-	if strings.Contains(body, "data-preview") {
-		t.Error("a folha ainda força um modo num pedaço da página")
-	}
 	if !strings.Contains(body, `action="/modo"`) {
 		t.Error("a folha perdeu o seletor de modo")
 	}

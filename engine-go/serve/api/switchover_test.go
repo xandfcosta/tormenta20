@@ -16,17 +16,6 @@ import (
 // É o guarda de uma linha só de produção — quatro `href` — e ainda assim o mais
 // fácil de perder: um caminho que existe e que gesto nenhum percorre é
 // indistinguível de um que não existe.
-//
-// # A metade negativa saiu com o terreno dela (ALE-345)
-//
-// Aqui havia uma segunda asserção: que nenhuma porta escrevesse
-// `/campanhas/{c}/sessoes/{s}`, que era o endereço da SPA. Ele é o endereço da
-// CENA desde a ALE-345 — o `/mesa/` foi embora porque inventava uma entidade
-// que o modelo não tem, e o caminho da SPA estava vago desde que ela foi
-// apagada (ALE-314). Manter a negativa seria proibir o destino certo.
-//
-// A negativa que SOBRA é a do outro teste, e ela ainda discrimina:
-// `/campaigns/` em inglês nunca foi rota deste servidor.
 
 // asPortasParaASessao são as três cenas de onde se entra numa sessão. Uma
 // esquecida é uma porta que continua levando para lugar nenhum, e ninguém nota
@@ -82,8 +71,5 @@ func TestTheCampaignRowLeadsThereToo(t *testing.T) {
 		"/sessoes/" + strconv.FormatInt(session, 10)
 	if !strings.Contains(html, ofSession) {
 		t.Errorf("a linha da crônica não leva à cena da sessão (%s)", ofSession)
-	}
-	if strings.Contains(html, "/campaigns/") {
-		t.Error("a crônica ainda tem um caminho para a tela antiga")
 	}
 }

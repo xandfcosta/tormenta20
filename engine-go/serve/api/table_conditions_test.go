@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"t20engine/domain/book"
-	"t20engine/domain/engine"
 
 	"golang.org/x/net/html"
 )
@@ -176,10 +175,9 @@ func TestThePlayerDoesNotApplyAConditionButton(t *testing.T) {
 	}
 }
 
-// Por AMOSTRAGEM sobre o catálogo.
-//
-// A condição que entrar no livro amanhã já nasce oferecida — não há uma lista
-// aqui para alguém esquecer de atualizar.
+// Por AMOSTRAGEM sobre o catálogo: a condição que entrar no livro amanhã já tem de
+// nascer oferecida. Só a EXCEÇÃO vai escrita à mão, porque lê-la do motor, de onde a
+// tela também a lê, esconderia dos dois lados a condição que ele recusasse a mais.
 func TestTheDialogOffersTheCatalogConditions(t *testing.T) {
 	f := newSceneFixture(t)
 	f.scene(t)
@@ -199,7 +197,7 @@ func TestTheDialogOffersTheCatalogConditions(t *testing.T) {
 	}
 	for _, c := range conditions {
 		// A que o app deriva (Sobrecarregado, da carga) não se marca à mão (decisão do dono).
-		byHand := engine.HandMarkRefusal(c.ID) == nil
+		byHand := c.ID != "sobrecarregado"
 		if offered := strings.Contains(dialog, ">"+c.Name+"<") || strings.Contains(dialog, c.Name+"\n"); offered != byHand {
 			t.Errorf("a condição %q (%s) oferecida no diálogo: %v, want %v", c.Name, c.ID, offered, byHand)
 		}

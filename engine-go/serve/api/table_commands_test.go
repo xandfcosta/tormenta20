@@ -133,9 +133,16 @@ func TestTheRefusedCommandReachesTheGm(t *testing.T) {
 // errado.
 func TestTheCommandErrorDoesNotInvadeTheRecordError(t *testing.T) {
 	f := newSceneFixture(t)
-	body := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String()
-	if !strings.Contains(body, "command_error") {
+	if page := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String(); !strings.Contains(page, "command_error") {
 		t.Error("a página do mestre não declarou o sinal do comando")
+	}
+	// Pintar sem tabuleiro é uma recusa de verdade.
+	reply := f.posts(t, f.gm, f.tableUrl()+"/tabuleiro/terreno", stroke("dificil", 1, 1, 3, 1))
+	if tableRefusal(t, reply) == "" {
+		t.Fatal("pintar sem tabuleiro foi aceito: o caso não tem recusa para medir")
+	}
+	if signals := signalsLine(reply); strings.Contains(signals, `"error"`) {
+		t.Errorf("a recusa do comando escreveu também no sinal do registrar; sinais = %s", signals)
 	}
 }
 
@@ -551,7 +558,11 @@ func TestTheRowVerbsBelongToTheGm(t *testing.T) {
 	if !strings.Contains(body, "Arcanista") {
 		t.Fatalf("o jogador não viu a própria linha; a ausência abaixo não provaria nada")
 	}
-	for _, verb := range []string{"Remover Arcanista", "Ferir Arcanista", "Ocultar os PV"} {
+	forGM := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String()
+	for _, verb := range []string{"Tirar 1 PV de Arcanista", "Remover da fila", "A mesa vê os PV"} {
+		if !strings.Contains(forGM, verb) {
+			t.Errorf("o mestre não recebeu %q: a ausência dele na tela do jogador não prova nada", verb)
+		}
 		if strings.Contains(body, verb) {
 			t.Errorf("o HTML do jogador veio com %q", verb)
 		}
@@ -689,8 +700,12 @@ func TestAddingACombatantBelongsToTheGm(t *testing.T) {
 	if !strings.Contains(html, "Iniciativa") {
 		t.Fatal("o jogador não viu a seção da fila; a ausência abaixo não provaria nada")
 	}
-	if strings.Contains(html, "+ Combatente") {
-		t.Error("o HTML do jogador veio com o + Combatente")
+	const addDialog = `id="gm-add"`
+	if !strings.Contains(f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String(), addDialog) {
+		t.Fatal("o mestre não recebeu o diálogo Adicionar; a ausência abaixo não provaria nada")
+	}
+	if strings.Contains(html, addDialog) {
+		t.Error("o HTML do jogador veio com o diálogo Adicionar à fila")
 	}
 }
 

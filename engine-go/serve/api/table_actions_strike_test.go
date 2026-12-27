@@ -82,8 +82,18 @@ func rollsFromTheActions(t *testing.T, f sceneFixture, id int64, path, target st
 // frase, porque o Datastar descarta remendo que não é 2xx.
 func TestTheActionsSurfaceRollsTheAttackOnTheChosenTarget(t *testing.T) {
 	f, barbaro, goblin := barbarianOnTurn(t)
+	// O ALVO É O ÚLTIMO DA FILA: com o Goblin, que é a primeira linha e o único
+	// inimigo, um gesto que ignorasse a escolha acertaria o alvo certo.
+	last := "goblin-salteador"
+	state, err := f.s.sessions.JoinQueue(t.Context(), f.sessionID, live.InitiativeEntry{
+		Label: "Goblin lento", Initiative: 1, Type: "npc", MonsterID: &last,
+	})
+	if err != nil {
+		t.Fatalf("pôr o segundo inimigo na fila: %v", err)
+	}
+	chosen := entryLabeled(t, state, "Goblin lento")
 
-	if refusal := rollsFromTheActions(t, f, barbaro, "atacar/0", goblin); refusal != "" {
+	if refusal := rollsFromTheActions(t, f, barbaro, "atacar/0", chosen); refusal != "" {
 		t.Fatalf("o ataque da superfície Ações foi recusado: %s", refusal)
 	}
 	pending := stateOf(t, f.s.sessions, f.sessionID).PendingAttack
@@ -93,9 +103,9 @@ func TestTheActionsSurfaceRollsTheAttackOnTheChosenTarget(t *testing.T) {
 	// O ALVO é o que esta fatia acrescenta, e é por isso que ele é a asserção:
 	// com o sinal ignorado, o gesto ainda acharia a vez e ainda rolaria — contra
 	// a primeira linha da fila, em silêncio.
-	if pending.TargetEntryID != goblin {
-		t.Errorf("o provisório mirou %q, e o alvo escolhido era o Goblin (%s)",
-			pending.TargetEntryID, goblin)
+	if pending.TargetEntryID != chosen {
+		t.Errorf("o provisório mirou %q, e o alvo escolhido era o Goblin lento (%s); o Goblin da frente é %s",
+			pending.TargetEntryID, chosen, goblin)
 	}
 	if pending.Maneuver != nil {
 		t.Error("um golpe virou manobra")

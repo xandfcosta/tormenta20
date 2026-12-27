@@ -133,13 +133,13 @@ func TestTheTableBestiaryBelongsToTheGm(t *testing.T) {
 	if !strings.Contains(html, "Iniciativa") {
 		t.Fatal("o jogador não viu a cena; a ausência abaixo não provaria nada")
 	}
-	// O painel não é ESCONDIDO na tela do jogador: ele não existe nela. Mandá-lo
-	// e esconder por CSS entregaria as 80 criaturas com PV e defesa a quem
-	// abrisse o inspetor.
-	for _, mark := range []string{"table-bestiary", "Abrir o bestiário"} {
-		if strings.Contains(html, mark) {
-			t.Errorf("o HTML do jogador veio com %q", mark)
-		}
+	// O Bestiário é uma página do mestre, e a Mesa do jogador não aponta para ela.
+	door := `href="` + f.tableUrl() + `/bestiario"`
+	if !strings.Contains(f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String(), door) {
+		t.Fatalf("a Mesa do mestre não leva ao Bestiário (%s); a ausência abaixo não provaria nada", door)
+	}
+	if strings.Contains(html, door) {
+		t.Error("a Mesa do jogador leva ao Bestiário do mestre")
 	}
 	if forGM := f.requests(t, f.gm, http.MethodGet, f.tableUrl()+"/bestiario", "").Body.String(); !strings.Contains(forGM, "table-bestiary") {
 		t.Error("o mestre não recebeu o painel na página do Bestiário")

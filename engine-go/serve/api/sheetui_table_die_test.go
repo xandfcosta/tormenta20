@@ -47,8 +47,9 @@ func TestTheTableDieTypedInTheEmptyFieldArrivesAsText(t *testing.T) {
 	}
 }
 
-// O <body> da ficha declara cada sinal do "ou rolei" como texto vazio, e cada campo o liga: o do Usar que custa PV,
-// o da perícia, o da magia e o do disparo do encanto.
+// O <body> da ficha declara cada sinal do "ou rolei" como texto vazio, e o campo do Usar que custa PV, o da perícia e
+// o da magia ligam o seu. O do disparo do encanto (`blast_total`) só existe com o encanto na arma, e quem o confere é o
+// `TestTheFlamingBlastGoesFromTheActionsToTheTable`.
 func TestEveryTableDieSignalStartsEmpty(t *testing.T) {
 	f, id := shapingInventor(t)
 	learn(t, f, f.charID, "bola-de-fogo")

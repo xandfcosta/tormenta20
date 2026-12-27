@@ -12,6 +12,8 @@ import (
 
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
+
+	"golang.org/x/net/html"
 )
 
 // A SUPERFÍCIE AÇÕES, DA FICHA ATÉ A MESA (ALE-423, p233).
@@ -228,11 +230,16 @@ func TestTheWieldedWeaponIsTheFirstStandardAction(t *testing.T) {
 	f, _ := barbarianAtTheTable(t, 6)
 
 	padrao := entre(t, acoesDaMesa(t, f), "Ação padrão", "Ação de movimento")
-	if !strings.Contains(padrao, "Atacar") {
-		t.Fatalf("a ação padrão não oferece Atacar:\n%s", recorte(padrao))
+	doc, err := html.Parse(strings.NewReader(padrao))
+	if err != nil {
+		t.Fatalf("ler o grupo da ação padrão: %v", err)
 	}
-	if i, j := strings.Index(padrao, "Atacar"), strings.Index(padrao, "Manobra"); j >= 0 && i > j {
-		t.Errorf("a Manobra vem antes do Atacar, e o ataque é a ação mais comum do turno")
+	lines := nodesWithClassToken(doc, "ds-row-title")
+	if len(lines) == 0 {
+		t.Fatalf("a ação padrão não tem linha nenhuma:\n%s", recorte(padrao))
+	}
+	if first := spacedText(lines[0]); first != "Atacar · Machado de batalha" {
+		t.Errorf("a primeira linha da ação padrão é %q, e devia ser o ataque com a arma na mão", first)
 	}
 }
 
