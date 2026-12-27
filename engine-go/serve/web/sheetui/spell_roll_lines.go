@@ -18,7 +18,7 @@ import (
 
 // spellRollLine é uma linha: Static é o texto antes de o Datastar chegar, Text a expressão que o recalcula, Show
 // a expressão que a mostra (vazia: sempre), e BornHidden diz que ela nasce escondida. ByText é a linha do
-// aprimoramento que muda o dado para um que não sai na conjuração.
+// aprimoramento que tira o dado da conjuração: o que se rola pelo texto, ou em cada carga depois.
 type spellRollLine struct {
 	Static     string
 	Text       string
@@ -38,15 +38,26 @@ func spellRollLinesOf(spell book.Spell, catalysts []catalystChoice) []spellRollL
 	if len(spell.Rolls) == 0 {
 		return nil
 	}
-	var changers []int
+	var changers, chargers []int
 	for i, a := range spell.Augments {
 		if a.ChangesTheRoll {
 			changers = append(changers, i)
 		}
+		if a.Charges > 0 && a.Actions != nil {
+			chargers = append(chargers, i)
+		}
 	}
-	lines := rollModeLines(spell, catalysts, spell.Rolls, noneOn(changers), false)
+	lines := rollModeLines(spell, catalysts, spell.Rolls, bothShown(noneOn(chargers), noneOn(changers)), false)
+	// OS DARDOS DA LANÇA ÍGNEA valem em vez do efeito normal (p196): o servidor não rola nada ao conjurar.
+	for _, i := range chargers {
+		a := spell.Augments[i]
+		lines = append(lines, spellRollLine{
+			Static: fmt.Sprintf("Conjurar cria %d × %s. O dado se rola depois, em cada um, na aba Ações.", a.Charges, a.Actions.Options[0].Name),
+			Show:   augmentSignal(i) + " > 0", BornHidden: true, ByText: true,
+		})
+	}
 	for k, i := range changers {
-		active := augmentSignal(i) + " > 0"
+		active := bothShown(noneOn(chargers), augmentSignal(i)+" > 0")
 		if higher := noneOn(changers[k+1:]); higher != "" {
 			active += " && " + higher
 		}

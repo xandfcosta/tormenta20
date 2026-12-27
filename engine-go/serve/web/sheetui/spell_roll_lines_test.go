@@ -25,7 +25,7 @@ func TestTheRollLinesFollowTheAugments(t *testing.T) {
 
 	lance, _ := book.SpellByID("lanca-ignea-de-aleph")
 	lines = spellRollLinesOf(lance, nil)
-	if len(lines) != 3 || lines[2].Signal != "spell_hand_3" || !strings.Contains(lines[2].Show, "$augment0 > 0") {
+	if len(lines) != 4 || lines[2].Signal != "spell_hand_3" || !strings.Contains(lines[2].Show, "$augment0 > 0") {
 		t.Errorf("a Lança Ígnea não tem a linha dos +2d6 sem tipo com o terceiro campo: %+v", lines)
 	}
 
@@ -86,5 +86,28 @@ func TestTheCatalystLineTakesTheLastHandField(t *testing.T) {
 		if !slices.Equal(seen, c.want) {
 			t.Errorf("%s: a baga ocupa %v; want %v", c.spell, seen, c.want)
 		}
+	}
+}
+
+// OS DARDOS DA LANÇA ÍGNEA valem em vez do efeito normal (p196): com o aprimoramento ligado a folha não oferece dado nem
+// campo da mão, que o servidor recusaria, e diz o que a conjuração cria.
+func TestTheSheetOfTheDartsOffersNoRoll(t *testing.T) {
+	spell, known := book.SpellByID("lanca-ignea-de-aleph")
+	if !known {
+		t.Fatal("a Lança Ígnea não está no catálogo")
+	}
+	darts := augmentSignal(1) + " > 0"
+	said := false
+	for _, line := range spellRollLinesOf(spell, nil) {
+		if line.ByText {
+			said = said || line.Show == darts && strings.Contains(line.Static, "4 × Dardo de lava")
+			continue
+		}
+		if !strings.Contains(line.Show, "!("+darts+")") {
+			t.Errorf("com os dardos ligados, a linha %q continua (mostra com %q)", line.Static, line.Show)
+		}
+	}
+	if !said {
+		t.Error("a folha não diz que a conjuração cria 4 dardos")
 	}
 }
