@@ -182,6 +182,10 @@ func (r *Ruleset) wildShapeAsAnItem(ch Character) []ActiveItem {
 			add(ModifierTarget{K: "displacement"}, squaresOf(metres)-r.raceDisplacement(ch))
 		case WildMoveFly:
 			add(ModifierTarget{K: "flySpeed"}, squaresOf(metres))
+		case WildMoveClimb:
+			add(ModifierTarget{K: "climbSpeed"}, squaresOf(metres))
+		case WildMoveSwim:
+			add(ModifierTarget{K: "swimSpeed"}, squaresOf(metres))
 		}
 	}
 	if row, differs := sizesOnTheSheet[stats.Size]; differs {
