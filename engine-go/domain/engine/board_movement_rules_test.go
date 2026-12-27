@@ -13,7 +13,7 @@ func path(steps ...Square) []Square { return steps }
 func TestSixOrthogonalStepsFitInNineMetres(t *testing.T) {
 	cost := PathCost(
 		path(Square{0, 0}, Square{1, 0}, Square{2, 0}, Square{3, 0}, Square{4, 0}, Square{5, 0}, Square{6, 0}),
-		MoveTerrain{}, SquaresForDisplacement(9),
+		MoveTerrain{}, 6,
 	)
 
 	if cost.Squares != 6 || !cost.Legal {
@@ -82,24 +82,6 @@ func TestPathMustBeContiguous(t *testing.T) {
 	// mandou de errado.
 	if cost.Reason == "" {
 		t.Error("caminho recusado sem dizer por quê")
-	}
-}
-
-func TestSquaresForDisplacementTruncates(t *testing.T) {
-	// p106: 9m = 6 quadrados. É a linha trabalhada do livro.
-	if got := SquaresForDisplacement(9); got != 6 {
-		t.Errorf("9m viraram %d quadrados, esperado 6", got)
-	}
-	// 10m não compra um sétimo quadrado: o sétimo custa 1,5m inteiros.
-	if got := SquaresForDisplacement(10); got != 6 {
-		t.Errorf("10m viraram %d quadrados, esperado 6", got)
-	}
-	// Sobrecarga tira 3m (p238): 9 − 3 = 6m = 4 quadrados.
-	if got := SquaresForDisplacement(6); got != 4 {
-		t.Errorf("6m viraram %d quadrados, esperado 4", got)
-	}
-	if got := SquaresForDisplacement(0); got != 0 {
-		t.Errorf("quem não anda recebeu %d quadrados", got)
 	}
 }
 

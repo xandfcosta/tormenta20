@@ -128,21 +128,6 @@ func PathCost(path []Square, terrain MoveTerrain, budgetSquares int) MoveCost {
 	return out
 }
 
-// SquaresForDisplacement converte deslocamento em metros para orçamento em
-// quadrados (T20 p106: "seu deslocamento é 9 metros (6 quadrados no mapa)").
-//
-// TRUNCA: 10m não compra um sétimo quadrado, porque o sétimo custa 1,5m
-// inteiros. Deslocamento negativo (sobrecarga acima do que a criatura tem) vira
-// zero — quem não anda, não anda; não anda para trás.
-//
-//	SquaresForDisplacement(9) // → 6
-func SquaresForDisplacement(metres float64) int {
-	if metres <= 0 {
-		return 0
-	}
-	return int(metres / SquareMetres)
-}
-
 // FootprintForSize devolve o LADO do token em quadrados (T20 p107, Tab. 1-21):
 // Minúsculo, Pequeno e Médio ocupam 1; Grande 2; Enorme 3; Colossal 6. Não
 // existe 4 nem 5 na tabela, e é por isso que isto é uma tabela e não uma conta.
