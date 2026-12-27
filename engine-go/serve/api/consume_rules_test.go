@@ -14,8 +14,8 @@ import (
 
 // O que a POÇÃO faz.
 //
-// A decisão que mora no `domain/sheet/bag_consume.go`: catalisador é DECREMENTO INSTANTÂNEO
-// até o motor de magias chegar. O que se prova aqui é o que a mesa observa — a
+// A decisão que mora no `domain/sheet/bag_consume.go`: usar um item tira
+// uma unidade e aplica o ganho dele. O que se prova aqui é o que a mesa observa — a
 // poção some do inventário, o PV sobe e para no máximo, e o inventário é de quem
 // o abriu. A conta do dado (2d4 → média 5) pertence ao `rollAverage`.
 

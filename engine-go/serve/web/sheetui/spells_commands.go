@@ -31,9 +31,13 @@ func toggleMemorized(s Scene, r *http.Request, row sqlcgen.Character, _ Signals)
 
 // castSpellFromSheet conjura, com os aprimoramentos do diálogo (`character.Commands.Cast`).
 func castSpellFromSheet(s Scene, r *http.Request, row sqlcgen.Character, signals Signals) error {
+	catalyst, err := signals.catalystItem()
+	if err != nil {
+		return err
+	}
 	return s.commands.Cast(r.Context(), s.caller(r), row.ID, chi.URLParam(r, "magia"),
 		sheet.CastPicks{
 			Augments: signals.augments(), PowerAugments: signals.powerAugments(),
-			Variety: signals.SpellVariety, Partners: signals.spellPartners(),
+			Variety: signals.SpellVariety, Partners: signals.spellPartners(), CatalystItem: catalyst,
 		}, signals.spellHandTotals())
 }

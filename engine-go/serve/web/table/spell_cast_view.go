@@ -44,6 +44,9 @@ func spellCastBandOf(st *live.SessionRuntimeState) *rollBand {
 	if c.VitalShare > 0 {
 		band.Help = append(band.Help, fmt.Sprintf("Comunhão Vital: outra criatura em alcance curto recupera %d PV", c.VitalShare))
 	}
+	if c.Catalyst != "" {
+		band.Help = append(band.Help, "Catalisador: "+c.Catalyst)
+	}
 	if c.ByText {
 		band.Help = append(band.Help, "um aprimoramento mudou o dado para um que não sai na conjuração: role pelo texto dele")
 	}

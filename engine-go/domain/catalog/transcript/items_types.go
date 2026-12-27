@@ -175,6 +175,26 @@ type Consumable struct {
 	// MundaneCure é a cura MUNDANA (o bálsamo, p160): a que o Médico de Campo soma (p89). Marca
 	// explícita, e não "cura sem magia": o Macarrão de Yuvalin dá PV temporários (p162), não cura.
 	MundaneCure bool `json:"mundaneCure,omitempty"`
+	// Catalyst é o que o catalisador faz com a magia em que se gasta (p160-161), nil no resto. Ele não deixa efeito na
+	// ficha: vale para uma conjuração, e quem o lê é ela.
+	Catalyst *CatalystEffect `json:"catalyst,omitempty"`
+}
+
+// CatalystEffect é a melhora de UMA conjuração (p160-161). Cada catalisador faz uma coisa só.
+type CatalystEffect struct {
+	// School é a escola das magias que ele melhora; vazia no que não olha a escola.
+	School string `json:"school,omitempty"`
+	// PMCost é o que ele tira do custo, negativo, e soma às outras reduções; DC é o que ele soma à CD.
+	PMCost int `json:"pmCost,omitempty"`
+	DC     int `json:"dc,omitempty"`
+	// Adds é a parcela de dano a mais, no tipo dela.
+	Adds *SpellRoll `json:"adds,omitempty"`
+	// OneMoreDie é um dado a mais em cada dano da magia, do tipo dele (o Dente-de-dragão).
+	OneMoreDie bool `json:"oneMoreDie,omitempty"`
+	// RaisesDiceOf é o tipo de dano cujos dados sobem uma categoria, de d4 a d12 (a Essência abissal).
+	RaisesDiceOf string `json:"raisesDiceOf,omitempty"`
+	// HealingPerDie é o que cada dado de cura cura a mais (o Ramo verdejante).
+	HealingPerDie int `json:"healingPerDie,omitempty"`
 }
 
 type PoisonEffect struct {

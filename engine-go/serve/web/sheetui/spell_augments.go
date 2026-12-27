@@ -186,10 +186,10 @@ func costNumber(spell learnedSpellRow) string {
 	// (ALE-339). A prévia continua sem decidir nada — ela só deixou de discordar.
 	for _, a := range spell.Augments {
 		if a.Cantrip {
-			return "(" + a.Signal + " ? 0 : (" + expr + "))"
+			return "(" + a.Signal + " ? 0 : " + withTheCatalystCut(spell.Catalysts, "("+expr+")") + ")"
 		}
 	}
-	return "(" + expr + ")"
+	return withTheCatalystCut(spell.Catalysts, "("+expr+")")
 }
 
 // ritualBillPreview é a conta do ritual: "T$ 10 por PM gasto" (p131). Ela só aparece, e o app não

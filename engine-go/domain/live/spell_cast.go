@@ -20,8 +20,10 @@ type SpellCastRoll struct {
 	// Inverno; ver GLOSSARY, **dado da magia**), cada uma com o nome do poder.
 	Bonuses []SpellCastBonus `json:"bonuses,omitempty"`
 	// VitalShare são os PV que outra criatura recupera pela Comunhão Vital, a metade da cura (p58); zero sem ela.
-	VitalShare int  `json:"vitalShare,omitempty"`
-	ByText     bool `json:"byText,omitempty"`
+	VitalShare int `json:"vitalShare,omitempty"`
+	// Catalyst é o catalisador gasto na conjuração e o que ele fez, escrito (p160-161); vazio sem ele.
+	Catalyst string `json:"catalyst,omitempty"`
+	ByText   bool   `json:"byText,omitempty"`
 	// Save é a resistência escrita ("Reflexos reduz à metade"), vazia na magia sem ela, e DC a CD de quem
 	// conjurou. Range é o alcance da magia.
 	Save  string `json:"save,omitempty"`

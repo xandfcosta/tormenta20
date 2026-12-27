@@ -38,7 +38,6 @@ func TestTargetKeyComposition(t *testing.T) {
 		{ModifierTarget{K: "attribute", Name: "wisdom"}, "attribute:wisdom"},
 		{ModifierTarget{K: "attack", Scope: "this"}, "attack:this"},
 		{ModifierTarget{K: "damage", Scope: "all"}, "damage:all"},
-		{ModifierTarget{K: "catalyst", School: "abjuracao"}, "catalyst:abjuracao"},
 		{ModifierTarget{K: "maneuver", Name: "derrubar"}, "maneuver:derrubar"},
 		{ModifierTarget{K: "flag", Name: "fatigue-on-sleep"}, "flag:fatigue-on-sleep"},
 	}

@@ -239,7 +239,7 @@ func CastsInTheShape(ch Character) bool {
 }
 
 // HeldInTheShape diz se o item na mão continua valendo na forma: só o esotérico, e só com a Magia
-// Natural. O catalisador não entra aqui porque não se empunha — ele se gasta da Mochila ao conjurar.
+// Natural. O catalisador não entra aqui porque não soma nada à ficha: quem o confere na mão é a conjuração.
 //
 //	world.HeldInTheShape(ch, varinha) // true com a Magia Natural
 func (r *Ruleset) HeldInTheShape(ch Character, it CharacterItem) bool {

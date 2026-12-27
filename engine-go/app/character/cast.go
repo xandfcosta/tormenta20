@@ -57,7 +57,7 @@ func (cmds Commands) casts(
 	}
 	// O DADO é rolado depois das recusas e antes da cobrança: o total da mesa que os dados não tiram é recusado
 	// sem gastar nada.
-	cast, err := cmds.rollDie.theCast(*dto, asked.OnSheet, picks.Augments, picks.PowerAugments, fromTheTable)
+	cast, err := cmds.rollDie.theCast(*dto, asked, picks.PowerAugments, fromTheTable)
 	if err != nil {
 		return SpellCast{}, err
 	}

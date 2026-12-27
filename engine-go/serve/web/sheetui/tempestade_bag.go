@@ -27,6 +27,9 @@ func inUseRowsOf(positions []equippedPosition) []inUseRow {
 			continue
 		}
 		parts := []string{p.Label}
+		if p.Card.Quantity > 1 {
+			parts = append(parts, "×"+strconv.FormatInt(p.Card.Quantity, 10))
+		}
 		if p.Card.NoProficiency {
 			parts = append(parts, "sem proficiência")
 		}

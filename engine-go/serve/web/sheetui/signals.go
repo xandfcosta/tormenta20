@@ -74,12 +74,15 @@ type Signals struct {
 	// O sinal nasce do `data-bind` do seletor, que só aparece para quem tem o poder.
 	ArcaneBoltElement string `json:"arcane_bolt_element"`
 	// SpellHand são os totais do dado da magia rolados na mão, um por parcela, na ordem da conjuração (ver
-	// GLOSSARY, **dado da magia**). Zero é "não informado" (`tableDie`). Quatro porque é o máximo do catálogo (as
-	// quatro esferas da Barragem Elemental).
+	// GLOSSARY, **dado da magia**). Zero é "não informado" (`tableDie`). Cinco porque é o máximo: as
+	// quatro esferas da Barragem Elemental e a parcela do catalisador.
 	SpellHand1 tableDie `json:"spell_hand_1"`
 	SpellHand2 tableDie `json:"spell_hand_2"`
 	SpellHand3 tableDie `json:"spell_hand_3"`
 	SpellHand4 tableDie `json:"spell_hand_4"`
+	SpellHand5 tableDie `json:"spell_hand_5"`
+	// SpellCatalyst é a linha da mochila com o catalisador que esta conjuração gasta, como texto; vazio sem ele.
+	SpellCatalyst string `json:"spell_catalyst"`
 	// SheetDialog é o diálogo PESADO aberto agora (`spell-learn`, `item-add`, `power-choices`), ou vazio:
 	// o corpo dele só se desenha com ele aberto. Ver `lazyBody`.
 	SheetDialog string `json:"sheet_dialog"`
@@ -221,10 +224,22 @@ func (s Signals) powerAugments() []sheet.PowerAugmentPick {
 	return picks
 }
 
+// catalystItem é o id da linha do catalisador escolhido, zero sem escolha.
+func (s Signals) catalystItem() (int64, error) {
+	if s.SpellCatalyst == "" {
+		return 0, nil
+	}
+	id, err := strconv.ParseInt(s.SpellCatalyst, 10, 64)
+	if err != nil {
+		return 0, fmt.Errorf("o catalisador %q não é o número de uma linha da mochila", s.SpellCatalyst)
+	}
+	return id, nil
+}
+
 // spellHandTotals são os totais da mão até o último informado, ou nil quando a mesa não rolou nada: aí o app
 // rola. Um zero no meio fica, e o caso de uso o recusa dizendo o que os dados tiram.
 func (s Signals) spellHandTotals() []int {
-	all := []tableDie{s.SpellHand1, s.SpellHand2, s.SpellHand3, s.SpellHand4}
+	all := []tableDie{s.SpellHand1, s.SpellHand2, s.SpellHand3, s.SpellHand4, s.SpellHand5}
 	last := -1
 	for i, value := range all {
 		if value != 0 {

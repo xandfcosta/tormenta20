@@ -23,7 +23,12 @@ type Consumable struct {
 	Poison *PoisonEffect `json:"poison"`
 	// MundaneCure é a cura MUNDANA (o bálsamo, p160), a que o Médico de Campo soma (p89).
 	MundaneCure bool `json:"mundaneCure"`
+	// Catalyst é o que o catalisador faz com a magia em que se gasta (p160-161), nulo no resto.
+	Catalyst *CatalystEffect `json:"catalyst"`
 }
+
+// CatalystEffect é a melhora de uma conjuração. Quem a aplica é o `sheet.Catalyst`.
+type CatalystEffect = transcript.CatalystEffect
 
 // ImmediateGain é o PV/PM que um consumível devolve na hora. O `Dice` é a
 // rolagem que a MESA faz — a ficha não rola por ninguém.

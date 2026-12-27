@@ -449,7 +449,8 @@ func pmCostDispute(contribs []Contribution) (int, map[string]bool) {
 //
 // O que alcança a magia é o `ForSpell`, com ela inteira: o cajado do poder corta as arcanas (p337), o
 // medalhão de prata as de alcance pessoal (p160), o Foco em Magia a magia escolhida (p131), e todos
-// entram na MESMA disputa da p226, com as exceções que o verbete escreve (`pmCostDispute`).
+// entram na MESMA disputa da p226, com as exceções que o verbete escreve (`pmCostDispute`). O catalisador fica fora
+// dela e soma (`SpellAt.CatalystCut`), antes do fator.
 //
 // @example SpellPmCostFor(druida20, 3, 0, nil, SpellAt{Tradition: "divina", Spell: "bola-de-fogo"}) // 1
 func (r *Ruleset) SpellPmCostFor(
@@ -468,5 +469,5 @@ func (r *Ruleset) SpellPmCostFor(
 	//
 	// E o PISO continua por último de todos: metade de 1 PM é zero, e a p226
 	// não deixa descer abaixo de 1.
-	return max(1, reach.Factor.Applied(raw+mod))
+	return max(1, reach.Factor.Applied(raw+mod+at.CatalystCut))
 }

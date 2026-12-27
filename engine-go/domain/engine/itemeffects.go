@@ -23,7 +23,7 @@ type ModifierTarget struct {
 	Name      string `json:"name,omitempty"`      // expertise, attribute, maneuver, flag
 	Attribute string `json:"attribute,omitempty"` // expertiseByAttribute
 	Scope     string `json:"scope,omitempty"`     // attack, damage ('this' | 'all')
-	School    string `json:"school,omitempty"`    // catalyst, e a escola das magias que um bônus de magia alcança
+	School    string `json:"school,omitempty"`    // a escola das magias que um bônus de magia alcança
 	// Tradition, Range, Spell e ResistanceTest dizem que magias um modificador de magia (CD, limite, custo) alcança,
 	// e vazio é "todas" — ver `SpellAt.reachedBy`. ResistanceTest é o teste de resistência da magia.
 	Tradition      string `json:"tradition,omitempty"`
@@ -544,8 +544,6 @@ func targetKey(t ModifierTarget) string {
 		// O TIPO NA CHAVE, pela razão da redução logo acima: o +1 por dado de
 		// impacto do kliren não alcança o frio.
 		return t.K + ":" + t.DamageType
-	case "catalyst":
-		return "catalyst:" + t.School
 	case "inventorySlots":
 		return "inventorySlots"
 	case "displacement":

@@ -963,10 +963,10 @@
               ]
             },
             "items": [
-              {
-                "catalogId": "adaga",
-                "equipped": "wielded"
-              },
+              { "catalogId": "adaga" },
+              { "catalogId": "baga-de-fogo", "quantity": 2, "equipped": "wielded" },
+              { "catalogId": "essencia-abissal" },
+              { "catalogId": "po-cristal", "quantity": 3 },
               {
                 "catalogId": "varinha-arcana",
                 "equipped": "wielded"

@@ -9,7 +9,8 @@ import (
 // consumableUse descreve o consumo, ou nil quando o item não se usa.
 func consumableUse(catalog book.Item) *consumeChoice {
 	// O item de dose só se usa carregando (decisão do dono): ver `itemSheetDoses`.
-	if catalog.Consumable == nil || catalog.Consumable.Dose != nil {
+	// E o catalisador se gasta ao conjurar, na folha da magia.
+	if catalog.Consumable == nil || catalog.Consumable.Dose != nil || catalog.Consumable.Catalyst != nil {
 		return nil
 	}
 	use := &consumeChoice{Scope: writtenScope(catalog.Consumable.Scope)}

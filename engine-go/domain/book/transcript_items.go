@@ -71,6 +71,7 @@ func consumableFromTranscript(c *transcript.Consumable) *Consumable {
 		Dose:        engine.CopyOf(c.Dose),
 		Poison:      engine.CopyOf(c.Poison),
 		MundaneCure: c.MundaneCure,
+		Catalyst:    engine.CopyOf(c.Catalyst),
 	}
 	if c.Instant != nil {
 		consumable.Instant = &ImmediateGain{HP: engine.CopyOf(c.Instant.HP), MP: engine.CopyOf(c.Instant.MP)}
