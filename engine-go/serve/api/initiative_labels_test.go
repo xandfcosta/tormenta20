@@ -1,6 +1,7 @@
 package api
 
 import (
+	"slices"
 	"testing"
 
 	"t20engine/domain/live"
@@ -39,27 +40,21 @@ func labelsOf(st *live.SessionRuntimeState) []string {
 // O PRIMEIRO de cada espécie fica sem número: numerar desde o começo encheria a
 // fila de "1" que não distinguem nada quando há um só.
 func TestTheFirstOneGetsNoNumberAndTheNextOnesDo(t *testing.T) {
-	st := addNpcs(t, "Ogro", "Ogro", "Ogro")
-
-	got := labelsOf(st)
-	want := []string{"Ogro", "Ogro 2", "Ogro 3"}
-	for i := range want {
-		if got[i] != want[i] {
-			t.Fatalf("rótulos = %v, queria %v", got, want)
-		}
+	cases := []struct {
+		name         string
+		enters, want []string
+	}{
+		{"a mesma espécie", []string{"Ogro", "Ogro", "Ogro"}, []string{"Ogro", "Ogro 2", "Ogro 3"}},
+		{"espécies diferentes não disputam numeração", []string{"Ogro", "Goblin", "Ogro", "Goblin"},
+			// Na mesma iniciativa, a fila desempata pelo nome.
+			[]string{"Goblin", "Goblin 2", "Ogro", "Ogro 2"}},
 	}
-}
-
-// Espécies diferentes não disputam numeração.
-func TestDifferentKindsDoNotMix(t *testing.T) {
-	st := addNpcs(t, "Ogro", "Goblin", "Ogro", "Goblin")
-
-	got := labelsOf(st)
-	want := map[string]bool{"Ogro": true, "Ogro 2": true, "Goblin": true, "Goblin 2": true}
-	for _, label := range got {
-		if !want[label] {
-			t.Fatalf("rótulos = %v — %q não é um dos esperados", got, label)
-		}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := labelsOf(addNpcs(t, c.enters...)); !slices.Equal(got, c.want) {
+				t.Errorf("rótulos = %v, queria %v", got, c.want)
+			}
+		})
 	}
 }
 

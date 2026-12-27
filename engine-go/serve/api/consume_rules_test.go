@@ -199,45 +199,33 @@ func TestConsumeRefusesWhatIsNotConsumable(t *testing.T) {
 	}
 }
 
+// O prato é uma vez por dia, some ele algo ou não: sem modificador, só o `OncePerDay` faz o consumo gravar o marcador
+// do dia, e sem o marcador a mesa comeria o mesmo prato a manhã inteira.
 func TestConsumeRefusesTheSecondPortionOfTheDay(t *testing.T) {
-	s := newTestServer(t)
-	owner := seedUser(t, s, "dono@t20.local")
-	char := seedCharacterAtLevel(t, s, owner, "Guerreiro", "Guerreiro", 5, 30, 0)
-	item := seedConsumable(t, s, char, "macarrao-de-yuvalin", "Macarrão de Yuvalin", 2)
-
-	if _, first := consumeItem(t, s, char, item, nil, nil); first != nil {
-		t.Fatalf("a primeira porção falhou: %v", first)
+	cases := []struct{ name, catalogID, dish string }{
+		{"o prato que soma", "macarrao-de-yuvalin", "Macarrão de Yuvalin"},
+		{"o prato que não soma nada", "prato-aventureiro", "Prato do aventureiro"},
 	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			s := newTestServer(t)
+			owner := seedUser(t, s, "dono@t20.local")
+			char := seedCharacterAtLevel(t, s, owner, "Guerreiro", "Guerreiro", 5, 30, 0)
+			item := seedConsumable(t, s, char, c.catalogID, c.dish, 2)
 
-	_, second := consumeItem(t, s, char, item, nil, nil)
+			if _, first := consumeItem(t, s, char, item, nil, nil); first != nil {
+				t.Fatalf("a primeira porção falhou: %v", first)
+			}
 
-	if second == nil {
-		t.Fatal("a segunda porção passou: o catálogo marca este prato como uma vez por dia")
-	}
-	if qty, _ := itemQuantity(t, s, item); qty != 1 {
-		t.Fatalf("quantidade = %d, esperado 1: a porção recusada não pode ter sido comida", qty)
-	}
-}
+			_, second := consumeItem(t, s, char, item, nil, nil)
 
-// O prato que não soma nada também é uma vez por dia: sem modificador, só o `OncePerDay` faz o consumo gravar o
-// marcador do dia, e sem o marcador a mesa comeria o mesmo prato a manhã inteira.
-func TestConsumeRefusesTheSecondPortionOfADishThatAddsNothing(t *testing.T) {
-	s := newTestServer(t)
-	owner := seedUser(t, s, "dono@t20.local")
-	char := seedCharacterAtLevel(t, s, owner, "Guerreiro", "Guerreiro", 5, 30, 0)
-	item := seedConsumable(t, s, char, "prato-aventureiro", "Prato do aventureiro", 2)
-
-	if _, first := consumeItem(t, s, char, item, nil, nil); first != nil {
-		t.Fatalf("a primeira porção falhou: %v", first)
-	}
-
-	_, second := consumeItem(t, s, char, item, nil, nil)
-
-	if !errors.Is(second, sheet.ErrDailyPortion) {
-		t.Fatalf("a segunda porção deu %v, e não a recusa da porção diária: o livro marca este prato como uma vez por dia", second)
-	}
-	if qty, _ := itemQuantity(t, s, item); qty != 1 {
-		t.Fatalf("quantidade = %d, esperado 1: a porção recusada não pode ter sido comida", qty)
+			if !errors.Is(second, sheet.ErrDailyPortion) {
+				t.Fatalf("a segunda porção deu %v, e não a recusa da porção diária: o livro marca este prato como uma vez por dia", second)
+			}
+			if qty, _ := itemQuantity(t, s, item); qty != 1 {
+				t.Fatalf("quantidade = %d, esperado 1: a porção recusada não pode ter sido comida", qty)
+			}
+		})
 	}
 }
 
