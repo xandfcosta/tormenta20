@@ -408,16 +408,14 @@ func levelHeld(id string, rows, automatic []LevelChoiceDTO) (int64, bool) {
 // minimumLevelOf é o nível do personagem a partir do qual o poder pode estar: o nível da classe
 // que o poder de classe pede, contado nos níveis da ficha, ou o nível de personagem do geral.
 func minimumLevelOf(id string, levels []LevelChoiceDTO) int64 {
-	if power, found := book.ClassPowers()[id]; found {
-		if power.MinLevel > 1 {
-			return levelWhereClassReached(levels, power.ClassName, int64(power.MinLevel))
-		}
+	power, _ := book.PowerByID(id)
+	switch {
+	case power.MinLevel <= 1:
 		return 1
+	case power.ClassName != "":
+		return levelWhereClassReached(levels, power.ClassName, int64(power.MinLevel))
 	}
-	if general, found := book.GeneralPowers()[id]; found && general.MinLevel > 1 {
-		return int64(general.MinLevel)
-	}
-	return 1
+	return int64(power.MinLevel)
 }
 
 // countedPickLevel é o nível que deu esta escolha contada: o 2º terreno do Explorador é do 7º

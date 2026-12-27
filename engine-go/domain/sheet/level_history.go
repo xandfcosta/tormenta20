@@ -86,16 +86,10 @@ func levelLineOf(dto CharacterDTO, row LevelChoiceDTO) (LevelLine, bool) {
 	return LevelLine{}, false
 }
 
-// powerShownAs é o nome e o texto de quem a linha cita, seja de que catálogo for: poder de classe, geral,
-// concedido pelo deus, único de origem, ou o benefício de origem que deixa escolher um poder.
+// powerShownAs é o nome e o texto de quem a linha cita: um poder do livro, ou o benefício de origem que deixa escolher
+// um.
 func powerShownAs(id string) (string, string) {
-	if power, found := book.ClassPowers()[id]; found {
-		return power.Name, power.Description
-	}
-	if general, found := book.GeneralPowers()[id]; found {
-		return general.Name, general.Description
-	}
-	if power, chooses := book.PowerWithChoice(id); chooses {
+	if power, found := book.PowerByID(id); found {
 		return power.Name, power.Description
 	}
 	if benefit, chooses := originPickBenefit(id); chooses {
