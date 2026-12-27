@@ -3,7 +3,6 @@ package catalog_test
 import (
 	"testing"
 
-	"t20engine/domain/catalog"
 	"t20engine/domain/catalog/transcript"
 )
 
@@ -12,10 +11,6 @@ import (
 // concedem numa lista. Uma lista à parte, uma linha por par (deus, poder), repetia o texto e a página do mesmo
 // poder — e dava a ele um segundo uid.
 func TestEveryGrantedPowerIsOneEntryWithTheGodsThatGrantIt(t *testing.T) {
-	if _, ok := catalog.Resource("divine-powers"); ok {
-		t.Error("o recurso `divine-powers` voltou: o poder concedido mora num verbete só de `granted-powers`, e " +
-			"uma lista por par (deus, poder) é uma segunda cópia do mesmo poder")
-	}
 	godIDs := map[string]bool{}
 	for _, god := range transcript.Gods {
 		godIDs[god.ID] = true

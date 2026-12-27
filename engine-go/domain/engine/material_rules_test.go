@@ -85,31 +85,30 @@ func TestTheAdamantWeaponWalksItsDamageDie(t *testing.T) {
 	catalogs := primeBook(t)
 	ptr := func(s string) *string { return &s }
 
-	card := func(material *string, equipped string) WeaponCard {
+	card := func(material *string) WeaponCard {
 		cards := BookRuleset(catalogs).ComputeWeaponCards(Character{
 			Items: []CharacterItem{{
 				CatalogID: ptr("espada-longa"), Name: "Espada longa",
-				Equipped: ptr(equipped), Improvements: "[]", Material: material,
+				Equipped: ptr("wielded"), Improvements: "[]", Material: material,
 			}},
 		}, map[string]bool{})
 		if len(cards) == 0 {
-			t.Fatalf("a espada longa %s não virou carta", equipped)
+			t.Fatal("a espada longa empunhada não virou carta")
 		}
 		return cards[0]
 	}
 
 	// O CONTROLE primeiro: sem o material, a carta diz o dado do catálogo.
-	if got := card(nil, "wielded").Damage; got != "1d8" {
+	if got := card(nil).Damage; got != "1d8" {
 		t.Fatalf("a espada longa nua causa %q, e o catálogo diz 1d8 — o resto deste "+
 			"caso não mediria nada", got)
 	}
-	if got := card(ptr("material-adamante"), "wielded").Damage; got != "1d10" {
+	if got := card(ptr("material-adamante")).Damage; got != "1d10" {
 		t.Errorf("a espada longa de adamante causa %q, e a p166 manda andar um passo: "+
 			"1d8 vira 1d10 pela Tabela 3-2 (p143)", got)
 	}
-	// E O PASSO É DA ARMA NA MÃO: o material também vale para armadura, e um
-	// item que não está empunhado não tem carta nenhuma para andar.
-	if got := card(ptr("material-mitral"), "wielded").Damage; got != "1d8" {
+	// E O PASSO É DO ADAMANTE: outro material não anda o dado.
+	if got := card(ptr("material-mitral")).Damage; got != "1d8" {
 		t.Errorf("a espada longa de mitral causa %q: o mitral não anda passo nenhum "+
 			"(p167), e um passo que valesse para todo material seria regra inventada", got)
 	}
@@ -188,14 +187,15 @@ func TestTheEternalIceReducesFireByThePieceItIsOn(t *testing.T) {
 	}
 }
 
-// A MADEIRA TOLLON DÁ RESISTÊNCIA A MAGIA no escudo e no esotérico (p167).
+// A MADEIRA TOLLON DÁ RESISTÊNCIA A MAGIA no escudo, e não na arma (p167). O esotérico é do
+// `TestTheMaterialOfTheEsotericGivesOnlyTheEsotericPart`.
 //
 // "Escudo e Esotérico. Fornece resistência a magia +2." A nota dizia que
 // "resistência a magia não existe no motor", e ela existe desde a ALE-418: é o
 // alvo `resistance` com a condição `against`, que a p229 define como bônus em
 // TESTE — "uma criatura com resistência a magia +2 recebe +2 em testes de
 // Fortitude, Reflexos ou Vontade contra habilidades mágicas".
-func TestTheTollonWoodGivesMagicResistanceOnShieldAndCatalyst(t *testing.T) {
+func TestTheTollonWoodGivesMagicResistanceOnTheShieldAndNotOnTheWeapon(t *testing.T) {
 	catalogs := primeBook(t)
 	ptr := func(s string) *string { return &s }
 	tollon := "material-madeira-tollon"

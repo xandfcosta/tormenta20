@@ -222,11 +222,13 @@ cartão diga quem o vê: campo novo reprova até alguém decidir.
 
 ## Todo ALVO de modificador é declarado, e o RÓTULO não conta como leitor
 
-Cada alvo do `targetKey` está numa de duas listas do
+Cada alvo do `targetKey` está numa das listas do
 `domain/engine/modifier_target_rules_test.go`: os que o motor APLICA, com o
-arquivo que os lê, e os INERTES (`alvosDeclaradosInertes`), com o motivo. As
-duas cobrem exatamente o `switch`, nos dois sentidos, e reprovam pelo nome.
-**A lista de inertes só pode encolher.** **O rótulo do
+arquivo que os lê (e o teste confere que ele lê mesmo); os INERTES por decisão
+(`targetsDeclaredInert`), com o motivo; e os que ninguém aplica AINDA
+(`targetsNobodyAppliesYet`), que são defeito aberto. Elas cobrem exatamente o
+`switch`, nos dois sentidos, e reprovam pelo nome. **As duas últimas só podem
+encolher.** **O rótulo do
 `serve/web/sheetui/effects_labels.go` NÃO conta como leitor**: o defeito caçado
 é o modificador que aparece na aba Efeitos sem entrar em conta nenhuma.
 

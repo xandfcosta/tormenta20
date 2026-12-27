@@ -62,8 +62,8 @@ func TestDifferentKindsStayDistinct(t *testing.T) {
 	}
 }
 
-// O MATIZ é o mesmo para a mesma criatura em toda tela: duas fórmulas dariam
-// duas cores para ela.
+// O MATIZ de um nome é fixo: mudar a fórmula trocaria a cor de toda peça na mesa. Quem o compara com o retrato do
+// herói é o `TestTheTokenHueIsTheHeroPortraits`, no `serve/web/table`, que alcança as duas contas.
 //
 // Os números estão TRANSCRITOS à mão. Derivá-los de um hash reescrito na
 // asserção compararia a função consigo mesma — foi a primeira versão deste
@@ -72,7 +72,7 @@ func TestDifferentKindsStayDistinct(t *testing.T) {
 // O "Ácido" está aqui de propósito: quem percorre PONTOS DE CÓDIGO e quem
 // percorre BYTES dão números diferentes em todo nome acentuado, e é a única
 // entrada da lista que pega esse erro.
-func TestTheHueIsTheSameAsTheHeroPortrait(t *testing.T) {
+func TestTheHueOfANameIsFixed(t *testing.T) {
 	cases := map[string]int{
 		"Thorvald": 186,
 		"Ogro":     197,
@@ -83,7 +83,7 @@ func TestTheHueIsTheSameAsTheHeroPortrait(t *testing.T) {
 	}
 	for name, want := range cases {
 		if got := hueOf(name); got != want {
-			t.Errorf("matiz de %q = %d, quero %d (rodado no hueFromName da SPA)", name, got, want)
+			t.Errorf("matiz de %q = %d, quero %d", name, got, want)
 		}
 	}
 }

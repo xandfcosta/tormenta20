@@ -31,6 +31,8 @@ func TestTheStartingKitFollowsTheProficiencies(t *testing.T) {
 		shield        string
 	}{
 		{
+			// "Se você tiver proficiência com armaduras pesadas, em vez disso PODE começar com uma brunea"
+			// (p140): ela entra ao lado das leves, e não no lugar delas.
 			"guerreiro leva tudo o que o kit condiciona",
 			"Guerreiro", guerreiro, true,
 			[]string{"armadura-couro", "couro-batido", "gibao-peles", "brunea"},
@@ -92,19 +94,6 @@ func TestTheStartingKitFollowsTheProficiencies(t *testing.T) {
 				t.Errorf("dado da bolsa: %q, esperado 4d6", kit.MoneyDice)
 			}
 		})
-	}
-}
-
-// p140: "Se você tiver proficiência com armaduras pesadas, em vez disso PODE
-// começar com uma brunea" — quem usa pesadas escolhe entre QUATRO. Trocar a
-// lista pela brunea deixaria o guerreiro que quer gibão de peles sem como pedir.
-func TestTheBruneaIsAChoiceAndNotASwap(t *testing.T) {
-	kit := StartingKitFor("Guerreiro", guerreiro)
-	if len(kit.Armors) != 4 {
-		t.Fatalf("%d armaduras à escolha, esperado 4: %v", len(kit.Armors), kit.Armors)
-	}
-	if kit.Armors[len(kit.Armors)-1] != "brunea" {
-		t.Errorf("a brunea entra ao lado das leves, não no lugar delas: %v", kit.Armors)
 	}
 }
 

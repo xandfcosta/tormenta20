@@ -17,8 +17,8 @@ func TestTheSmithAndTheRifledBarrelReadTheMark(t *testing.T) {
 		return cardOf(t, world.ComputeWeaponCards(ch, nil), weapon)
 	}
 	smith := `["class.inventor.armeiro","class.inventor.ferreiro"]`
-	if got, was := card(smith, "espada-longa", true).Damage, card(smith, "espada-longa", false).Damage; got != DamageStep(was, 1) {
-		t.Errorf("a espada feita pelo Ferreiro causa %s; want um passo acima de %s", got, was)
+	if got, was := card(smith, "espada-longa", true).Damage, card(smith, "espada-longa", false).Damage; was != "1d8" || got != "1d10" {
+		t.Errorf("a espada do Ferreiro causa %s, e a feita por ele %s; want 1d8 e um passo acima, 1d10", was, got)
 	}
 	if got, was := card(`[]`, "espada-longa", true).Damage, card(`[]`, "espada-longa", false).Damage; got != was {
 		t.Errorf("a espada marcada sem o Ferreiro causa %s; want %s, a marca sozinha não dá nada", got, was)

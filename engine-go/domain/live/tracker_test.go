@@ -110,6 +110,13 @@ func TestTheCounterHasFiveStates(t *testing.T) {
 			"Rodada 2 · Turno 2/4 · movimento"},
 		{"turno inteiro gasto", &Scene{Kind: SceneAction, Number: 1}, 2, 1, 4,
 			"Rodada 2 · Turno 2/4 · sem ação"},
+		{"o movimento extra entra na conta", &Scene{Kind: SceneAction, StandardLeft: true, MovementLeft: true, ExtraMovementLeft: true}, 1, 0, 3,
+			"Rodada 1 · Turno 1/3 · padrão, movimento e movimento extra"},
+		{"só sobrou o movimento extra", &Scene{Kind: SceneAction, ExtraMovementLeft: true}, 1, 0, 3,
+			"Rodada 1 · Turno 1/3 · movimento extra"},
+		// O enjoado tem UMA ação, padrão ou de movimento (p394): o contador diz a escolha, e não as duas.
+		{"o enjoado escolhe uma ação", &Scene{Kind: SceneAction, StandardLeft: true, MovementLeft: true, OneActionOnly: true}, 1, 0, 3,
+			"Rodada 1 · Turno 1/3 · padrão ou movimento"},
 		{"o turno é 1-indexado na tela", action, 1, 0, 3, "Rodada 1 · Turno 1/3 · padrão e movimento"},
 	}
 	for _, c := range cases {

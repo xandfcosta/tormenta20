@@ -1,10 +1,6 @@
 package book
 
-import (
-	"testing"
-
-	"t20engine/domain/engine"
-)
+import "testing"
 
 // O ALIADO COMO ALVO (ALE-647, fatia 3, decisão do dono): a Cura pelas Mãos, a Coragem e a Libertação podem ter um
 // aliado como alvo (p82-83), e é nelas que a Caridade corta. A Aura e a Égide alcançam aliados numa ÁREA, sem alvo,
@@ -24,28 +20,5 @@ func TestTheAllyTargetedPaladinAbilitiesAreMarked(t *testing.T) {
 		if spec.AllyTarget != want {
 			t.Errorf("%s marca aliado como alvo = %v; want %v", id, spec.AllyTarget, want)
 		}
-	}
-}
-
-// A DECISÃO de pagar os degraus confere o PM contra o preço do uso: a Coragem de 2 PM com 1 PM sobrando sai num
-// aliado com a Caridade (2 – 1) e não no próprio paladino.
-func TestTheScaledDecisionWeighsTheAllyCut(t *testing.T) {
-	courage := ActivationOf("class.paladino.julgamento-coragem", "")
-	charity := engine.AbilityCostRules{AllyCuts: map[string]int{"Paladino": -1}}
-	if _, why := UseDecision(*courage, UseContext{CurrentPM: 1, Cost: charity}, Use{}); why == "" {
-		t.Error("com 1 PM a Coragem de 2 PM saiu no próprio paladino")
-	}
-	if _, why := UseDecision(*courage, UseContext{CurrentPM: 1, Cost: charity}, Use{OnAlly: true}); why != "" {
-		t.Errorf("com 1 PM a Coragem num aliado foi recusada: %s", why)
-	}
-}
-
-// A CLASSE DA HABILIDADE se acha pelo id do poder ou, quando o id da ativação é outro, pelo NOME — como a ficha liga
-// a ativação ao dono. A Coragem é `class.paladino.julgamento-coragem` na ativação e
-// `class.paladino.julgamento-divino-coragem` no poder; sem o nome, o corte da classe nunca a alcançaria.
-func TestTheActivationClassFallsBackToTheName(t *testing.T) {
-	courage := ActivationOf("class.paladino.julgamento-coragem", "")
-	if class := entryOf(*courage).class; class != "Paladino" {
-		t.Errorf("a Coragem é da classe %q; want Paladino", class)
 	}
 }

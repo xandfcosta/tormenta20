@@ -75,12 +75,8 @@ func matchesField(field, target string) bool {
 // completa aceitaria substituição e transposição, e numa lista de seis
 // campanhas isso faria a busca devolver a lista inteira com frequência.
 //
-// A busca de UMA letra exige prefixo: com subsequência, "a" casaria com
-// qualquer nome que tenha um "a" em qualquer lugar, que é a lista toda.
+// O alvo vazio não chega aqui: o `Contains` do `matchesField` já o casou.
 func isSubsequence(field, target string) bool {
-	if len([]rune(target)) < 2 {
-		return strings.HasPrefix(field, target)
-	}
 	remaining := []rune(target)
 	for _, r := range field {
 		if r == remaining[0] {

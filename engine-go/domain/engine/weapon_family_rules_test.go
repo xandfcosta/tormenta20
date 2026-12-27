@@ -97,9 +97,10 @@ func TestTheThrowerStepsUpTheSlingAndTheThrownWeapon(t *testing.T) {
 	world := BookRuleset(primeBook(t))
 	hynne := world.ComputeWeaponCards(ofRace(barbarian(`[]`, "funda", "azagaia"), "hynne"), nil)
 	human := world.ComputeWeaponCards(ofRace(barbarian(`[]`, "funda", "azagaia"), "humano"), nil)
-	for _, weapon := range []string{"funda", "azagaia"} {
-		if got, was := thrownCardOf(t, hynne, weapon).Damage, thrownCardOf(t, human, weapon).Damage; got != DamageStep(was, 1) {
-			t.Errorf("a %s do hynne causa %s; want um passo acima de %s", weapon, got, was)
+	for weapon, want := range map[string][2]string{"funda": {"1d4", "1d6"}, "azagaia": {"1d6", "1d8"}} {
+		was, got := thrownCardOf(t, human, weapon).Damage, thrownCardOf(t, hynne, weapon).Damage
+		if was != want[0] || got != want[1] {
+			t.Errorf("a %s causa %s no humano e %s no hynne; want %s e %s", weapon, was, got, want[0], want[1])
 		}
 	}
 	dagger := world.ComputeWeaponCards(ofRace(barbarian(`[]`, "adaga"), "hynne"), nil)

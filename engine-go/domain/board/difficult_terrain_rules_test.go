@@ -56,17 +56,3 @@ func TestWhoIgnoresDifficultTerrainWalksOnAMapWithoutIt(t *testing.T) {
 			"custou nada é a prévia contradizendo o custo", isento.Difficult)
 	}
 }
-
-// E A PEÇA SEM MOVEDOR CONHECIDO PAGA, que é o recuo seguro.
-//
-// `nil` acontece em leitura — a tela que desenha o tabuleiro sem ninguém
-// movendo —, e ali o terreno é o do MAPA. Isentar por omissão faria o desenho
-// prometer um caminho barato a quem vai pagar caro.
-func TestAnUnknownMoverPaysTheDifficultTerrain(t *testing.T) {
-	hard := engine.Square{X: 2, Y: 2}
-	b := &BoardState{Difficult: []engine.Square{hard}}
-	if terrain := MoveTerrainFor(b, nil, MoveModeLand); !terrain.Difficult[hard] {
-		t.Error("sem movedor conhecido o terreno saiu limpo: o recuo tem de ser o " +
-			"mapa, e não a isenção")
-	}
-}

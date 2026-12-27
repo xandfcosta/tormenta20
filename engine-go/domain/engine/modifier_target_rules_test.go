@@ -5,8 +5,11 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
+	"strings"
 	"testing"
 
 	"t20engine/domain/catalog/transcript"
@@ -24,148 +27,216 @@ import (
 // **O rótulo não conta como leitor.** Ele é exatamente a metade que já funciona
 // no defeito, e tratá-lo como prova faria este guarda aprovar o que veio medir.
 //
-// # As duas listas, e por que elas são PERMITIDOS
+// # As três listas, e por que elas são de PERMITIDOS
 //
-// Uma lista de proibidos subconta em silêncio. Aqui as duas juntas têm de
+// Uma lista de proibidos subconta em silêncio. Aqui as três juntas têm de
 // cobrir EXATAMENTE os alvos que o `targetKey` nomeia — alvo novo sem entrada
 // em nenhuma delas reprova pelo nome, e alvo que sai do `targetKey` sem sair da
 // lista também.
 //
-// A lista de inertes é linha de base, e ela **só pode encolher**.
-var alvosQueOMotorAplica = map[string]string{
-	"attribute":            "breakdowns.go, na soma de cada atributo",
-	"expertise":            "breakdowns.go, no total da perícia",
-	"expertiseAll":         "breakdowns.go, em toda perícia",
-	"expertiseByAttribute": "breakdowns.go, nas perícias do atributo",
-	"trained":              "breakdowns.go, no treino da perícia — o benefício de perícia da origem (ALE-490)",
-	"defense":              "breakdowns.go, na Defesa",
-	"attack":               "weapons.go, no ataque da carta",
-	"damage":               "weapons.go e attack_ecs.go, no dano",
-	"critRange":            "weapons.go, na margem de ameaça (ALE-411)",
-	"nonLethalDamage":      "weapons.go, na carta, e attack_ecs.go na parcela (ALE-423)",
-	"ignoresDamageReduction": "weapons.go, na carta (`ignoredReductionOf`), e attack_damage_tally.go tirando do " +
-		"que a RD absorve (o Punhos de Adamante, o Romper Resistências, ALE-652)",
-	"rerollsLowWeaponDice": "weapons.go, na carta (`rerollsLowDiceOf`), que o app/combat confere no golpe congelado antes " +
-		"de rolar de novo os 1 e 2 do dano (o Destruidor, p41, p65)",
-	"ignoresSituation": "weapons.go, na carta, e special_situations_ecs.go tirando do ataque a linha " +
-		"da Tabela 5-3 que a arma não sofre (a Caçadora, p335)",
-	"critMult":          "weapons.go, no multiplicador (ALE-411)",
-	"damageReduction":   "breakdowns.go, na RD",
-	"damageTakenPerDie": "damage_taken.go, no que a mesa diz do dano, e attack_ecs no golpe",
-	"damageImmunity":    "damage_taken.go, no que a mesa diz do dano, e attack_ecs no golpe",
-	"magicDamageHeals":  "damage_taken.go, no que a mesa diz do dano",
-	"unarmedDamage":     "unarmed.go, o dado da carta do ataque desarmado (a Briga, p75-77, ALE-486)",
-	"announcedCondition": "weapons.go e attack.go, anunciando a condição que o livro " +
-		"reserva ao golpe — informação, nunca aplicação (p335-336, ALE-441)",
-	"announcedEffect": "resolve_ecs.go e attack.go, anunciando o efeito que o livro reserva ao " +
-		"golpe pago de um encanto e que não é condição, com a fórmula escrita e sem rolar (p335)",
-	"critExtraIgnoreChance": "breakdowns.go, na chance INFORMADA de ignorar o extra " +
-		"do crítico, e attack_ecs.go devolvendo o extra recortável (p166, ALE-436)",
-	"damageStep": "weapons.go, andando o DADO da carta pela Tabela 3-2 (p143, " +
-		"ALE-435)",
-	"armorPenalty": "breakdowns.go e load.go",
-	"armorPenaltyExempt": "breakdowns.go, tirando da perícia a penalidade do ITEM " +
-		"que concede a isenção (p338, ALE-437)",
-	"armorPenaltyWidened": "breakdowns.go, fazendo a penalidade DAQUELA peça valer " +
-		"nas dez perícias de Força e Destreza em vez das três da coluna da Tabela " +
-		"2-1 — quem não sabe usar (p152, ALE-444)",
-	"defenseAttribute": "breakdowns.go, autorizando um atributo a entrar na Defesa " +
-		"NO LUGAR da Destreza (p69, p79, ALE-443)",
-	"displacement": "breakdowns.go, no deslocamento",
-	"flySpeed":     "breakdowns.go, no voo",
-	"expertiseAttribute": "expertise_attribute.go, AUTORIZANDO um atributo a entrar no lugar " +
-		"do da perícia (p28, p129)",
-	"climbSpeed":              "breakdowns_magic.go, na escalada",
-	"alchemicalDamage":        "breakdowns_magic.go, no dano do preparado alquímico que a `sheet.WrittenDose` escreve",
-	"poisonDc":                "breakdowns_magic.go, na CD do veneno que a `sheet.WrittenPoison` escreve",
-	"mundaneHealing":          "breakdowns_magic.go, na cura do bálsamo que o `Consume` aplica",
-	"alchemicalSaveAttribute": "breakdowns_magic.go, AUTORIZANDO o atributo na CD do item alquímico que a `sheet.WrittenDose` escreve",
-	"weaponAttribute":         "weapon_attribute.go, AUTORIZANDO o ataque ou o dano da arma empunhada a usar outro atributo",
-	"scaleAttribute":          "attribute_sum.go, AUTORIZANDO a escala de um verbete a usar outro atributo na segunda passada",
-	"swimSpeed":               "breakdowns_magic.go, na natação",
-	"maxPv":                   "vitals_catalog.go",
-	"maxPm":                   "vitals_catalog.go",
-	"tempHp":                  "sheet/temp_pools.go, na reserva que o dano gasta antes do PV",
-	"pmLimit":                 "breakdowns_magic.go, no limite de PM por magia",
-	"pmCost":                  "breakdowns_magic.go, no custo da magia",
-	"abilityPmCost":           "ability_pm_cost.go, no custo de toda habilidade, e a magia o lê pelo ForSpell",
-	"allyTargetCost":          "ability_pm_cost.go, o corte no uso com aliado como alvo (a Caridade)",
-	"boostCost":               "attack_boost.go, no custo do impulso na carta da arma Harmonizada (p165)",
-	"boostCostHalved":         "boost_changes.go, no custo do impulso pela metade na forma do Vingador Sagrado (p84)",
-	"boostExtraDice":          "boost_changes.go, nos dados a mais do impulso na forma do Vingador Sagrado (p84)",
-	"shootsIntoMelee":         "weapons.go, tirando da carta o –5 de atirar em corpo a corpo (o Grudar o Cano, p48)",
-	"spellDC":                 "breakdowns_magic.go, na CD",
-	"inventorySlots":          "breakdowns_magic.go, nos espaços da mochila",
-	"catalyst":                "bag_improvements.go, no catalisador",
-	"resistance":              "breakdowns.go, nas três perícias de resistência (ALE-418)",
-	"maneuver":                "maneuver.go, no teste oposto da p234 (ALE-420)",
-	"flag":                    "collect.go, como interruptor",
-	"flagExempt": "resolve_ecs.go, APAGANDO a bandeira que outra fonte acendeu — " +
-		"a Cota élfica desfaz a que a cota de malha acende (p340, ALE-449)",
-	"source": "resolve_ecs.go e itemeffects.go, multiplicando a PARCELA " +
-		"daquela fonte nos dois sítios de empilhamento (ALE-429)",
+// A de inertes e a dos que esperam leitor são linha de base, e elas **só podem encolher**.
+
+// targetReader é quem aplica um alvo: o arquivo que o lê, a partir deste pacote, e o que muda na ficha.
+type targetReader struct{ file, effect string }
+
+var targetsTheEngineApplies = map[string]targetReader{
+	"attribute":               {"breakdowns.go", "a soma de cada atributo"},
+	"expertise":               {"breakdowns.go", "o total da perícia"},
+	"expertiseAll":            {"breakdowns.go", "toda perícia"},
+	"expertiseByAttribute":    {"breakdowns.go", "as perícias do atributo"},
+	"trained":                 {"breakdowns.go", "o treino da perícia, o benefício de perícia da origem"},
+	"defense":                 {"defense.go", "a Defesa"},
+	"attack":                  {"weapons.go", "o ataque da carta"},
+	"damage":                  {"weapons.go", "o dano da carta"},
+	"critRange":               {"weapons.go", "a margem de ameaça"},
+	"critMult":                {"weapons.go", "o multiplicador"},
+	"nonLethalDamage":         {"item_card.go", "a carta que causa dano não letal"},
+	"ignoresDamageReduction":  {"ignored_reduction.go", "o que a RD do alvo deixa de absorver (o Punhos de Adamante, o Romper Resistências)"},
+	"rerollsLowWeaponDice":    {"destroyer.go", "rolar de novo os 1 e 2 do dano (o Destruidor, p41, p65)"},
+	"ignoresSituation":        {"special_situations.go", "a linha da Tabela 5-3 que a arma não sofre (a Caçadora, p335)"},
+	"shootsIntoMelee":         {"special_situations.go", "o –5 de atirar em corpo a corpo que sai da carta (o Grudar o Cano, p48)"},
+	"damageReduction":         {"breakdowns_magic.go", "a RD"},
+	"damageTakenPerDie":       {"damage_taken.go", "o dano sofrido por dado"},
+	"damageImmunity":          {"damage_taken.go", "a imunidade a um tipo de dano"},
+	"magicDamageHeals":        {"damage_taken.go", "o dano mágico que cura"},
+	"unarmedDamage":           {"unarmed.go", "o dado do ataque desarmado (a Briga, p75-77)"},
+	"announcedCondition":      {"resolve_ecs_riders.go", "a condição que o livro reserva ao golpe: informação, nunca aplicação (p335-336)"},
+	"announcedEffect":         {"resolve_ecs_riders.go", "o efeito que não é condição, com a fórmula escrita e sem rolar (p335)"},
+	"critExtraIgnoreChance":   {"derive_sheet.go", "a chance INFORMADA de ignorar o extra do crítico (p166)"},
+	"damageStep":              {"weapons.go", "o DADO da carta, que anda pela Tabela 3-2 (p143)"},
+	"armorPenalty":            {"breakdowns.go", "a penalidade de armadura"},
+	"armorPenaltyExempt":      {"breakdowns.go", "a perícia que não sofre a penalidade do item que a isenta (p338)"},
+	"armorPenaltyWidened":     {"breakdowns.go", "a penalidade nas dez perícias de Força e Destreza, de quem não sabe usar a peça (p152)"},
+	"defenseAttribute":        {"defense.go", "a licença de um atributo na Defesa NO LUGAR da Destreza (p69, p79)"},
+	"expertiseAttribute":      {"expertise_attribute.go", "a licença de um atributo no lugar do da perícia (p28, p129)"},
+	"weaponAttribute":         {"weapon_attribute.go", "a licença de outro atributo no ataque ou no dano da arma empunhada"},
+	"scaleAttribute":          {"attribute_sum.go", "a licença de outro atributo na escala de um verbete"},
+	"alchemicalSaveAttribute": {"breakdowns_magic.go", "a licença do atributo na CD do item alquímico"},
+	"displacement":            {"breakdowns.go", "o deslocamento"},
+	"flySpeed":                {"breakdowns_magic.go", "o voo"},
+	"climbSpeed":              {"breakdowns_magic.go", "a escalada"},
+	"swimSpeed":               {"breakdowns_magic.go", "a natação"},
+	"alchemicalDamage":        {"breakdowns_magic.go", "o dano do preparado alquímico"},
+	"poisonDc":                {"breakdowns_magic.go", "a CD do veneno"},
+	"mundaneHealing":          {"breakdowns_magic.go", "a cura do bálsamo"},
+	"maxPv":                   {"vitals_catalog.go", "os PV máximos"},
+	"maxPm":                   {"vitals_catalog.go", "os PM máximos"},
+	"tempHp":                  {"../sheet/temp_pools.go", "a reserva que o dano gasta antes do PV"},
+	"pmLimit":                 {"breakdowns_magic.go", "o limite de PM por magia"},
+	"pmCost":                  {"breakdowns_magic.go", "o custo da magia"},
+	"abilityPmCost":           {"ability_pm_cost.go", "o custo de toda habilidade"},
+	"allyTargetCost":          {"ability_pm_cost.go", "o corte no uso com aliado como alvo (a Caridade)"},
+	"boostCost":               {"attack_boost.go", "o custo do impulso na carta da arma Harmonizada (p165)"},
+	"boostCostHalved":         {"boost_changes.go", "o custo do impulso pela metade na forma do Vingador Sagrado (p84)"},
+	"boostExtraDice":          {"boost_changes.go", "os dados a mais do impulso na forma do Vingador Sagrado (p84)"},
+	"spellDC":                 {"breakdowns_magic.go", "a CD das magias"},
+	"inventorySlots":          {"breakdowns_magic.go", "os espaços da mochila"},
+	"resistance":              {"breakdowns.go", "as três perícias de resistência"},
+	"maneuver":                {"maneuver.go", "o teste oposto da p234"},
+	"flag":                    {"resolve_ecs_flag.go", "o interruptor"},
+	"flagExempt":              {"resolve_ecs_flag.go", "a bandeira que ela apaga: a Cota élfica desfaz a da cota de malha (p340)"},
+	"source":                  {"itemeffects.go", "o fator que multiplica a PARCELA daquela fonte"},
 }
 
-// alvosDeclaradosInertes é a LINHA DE BASE: o motor conhece o alvo e não o
-// aplica. Cada um diz por quê, e a lista só pode encolher.
-//
-// Uma entrada aqui é DEFEITO quando há modificador escrito no catálogo que a
-// ficha mostra e a conta ignora, e DELIBERADA quando a decisão de não aplicar
-// está escrita no código — como a do `tempMp`, no `withTempPool`.
-var alvosDeclaradosInertes = map[string]string{
+// targetsDeclaredInert são os alvos que o motor conhece e não aplica por DECISÃO escrita no código.
+var targetsDeclaredInert = map[string]string{
 	"tempMp": "DELIBERADO, e escrito no `withTempPool`: o livro tem PM temporário " +
 		"(p106) e este app não o modela — nada os gasta, e desenhar um número " +
 		"que nada consome seria pior que não desenhá-lo",
 }
 
+// targetsNobodyAppliesYet são DEFEITO aberto, e não decisão: o catálogo os escreve, a ficha mostra o rótulo, e
+// nenhuma conta os lê. O dia em que um ganhar leitor reprova aqui, e ele passa para a lista dos aplicados.
+var targetsNobodyAppliesYet = map[string]string{
+	"catalyst": "o catalisador empunhado melhora a magia ao ser lançada (p160-161): uns cortam 1 PM, outros " +
+		"aumentam dano, cura ou CD. Usá-lo só o tira da mochila, e a conjuração não olha o efeito que ele deixa",
+}
+
 func TestTheCatalogOnlyUsesTargetsTheEngineApplies(t *testing.T) {
-	doSwitch := targetsTheTargetKeyNames(t)
-	declarados := map[string]bool{}
-	for k := range alvosQueOMotorAplica {
-		declarados[k] = true
-	}
-	for k := range alvosDeclaradosInertes {
-		if declarados[k] {
-			t.Errorf("%q está nas DUAS listas: ou o motor o aplica, ou não", k)
+	named := targetsTheTargetKeyNames(t)
+	declared := map[string]bool{}
+	declare := func(target string) {
+		if declared[target] {
+			t.Errorf("%q está em mais de uma lista: ou o motor o aplica, ou não", target)
 		}
-		declarados[k] = true
+		declared[target] = true
+	}
+	for target := range targetsTheEngineApplies {
+		declare(target)
+	}
+	for target := range targetsDeclaredInert {
+		declare(target)
+	}
+	for target := range targetsNobodyAppliesYet {
+		declare(target)
 	}
 
-	for _, k := range doSwitch {
-		if !declarados[k] {
-			t.Errorf("o `targetKey` nomeia %q e nenhuma das duas listas o declara.\n"+
-				"Alvo novo entra JUNTO: em `alvosQueOMotorAplica` com o arquivo que o "+
-				"lê, ou em `alvosDeclaradosInertes` com o motivo. Sem isso ele nasce "+
-				"podendo ser escrito no catálogo e ignorado pela conta, que é o "+
-				"defeito que este guarda existe para não deixar acontecer de novo.", k)
+	for _, target := range named {
+		if !declared[target] {
+			t.Errorf("o `targetKey` nomeia %q e nenhuma das listas o declara.\n"+
+				"Alvo novo entra JUNTO: em `targetsTheEngineApplies` com o arquivo que o "+
+				"lê, ou em `targetsDeclaredInert` com o motivo. Sem isso ele nasce "+
+				"podendo ser escrito no catálogo e ignorado pela conta.", target)
 		}
 	}
-	nomeados := map[string]bool{}
-	for _, k := range doSwitch {
-		nomeados[k] = true
-	}
-	for k := range declarados {
-		if !nomeados[k] {
+	for target := range declared {
+		if !slices.Contains(named, target) {
 			t.Errorf("%q está declarado e o `targetKey` não o nomeia mais — "+
-				"a lista ficou para trás de um corte", k)
+				"a lista ficou para trás de um corte", target)
 		}
 	}
 
-	// O CATÁLOGO, e é aqui que a lista de inertes vira consequência.
-	porAlvo := alvosQueOCatalogoUsa(t)
-	for alvo, quantos := range porAlvo {
-		if motivo, inerte := alvosDeclaradosInertes[alvo]; inerte {
-			t.Logf("INERTE COM USO: %s tem %d modificadores no catálogo que a ficha "+
-				"mostra e a conta ignora — %s", alvo, quantos, motivo)
+	// O CATÁLOGO, e é aqui que as listas viram consequência.
+	for target, uses := range alvosQueOCatalogoUsa(t) {
+		if !declared[target] {
+			t.Errorf("o catálogo usa o alvo %q em %d modificadores e ele não está em lista nenhuma", target, uses)
+		}
+	}
+}
+
+// Declarar o leitor não basta: o arquivo citado tem de LER o alvo. Sem isto, a lista aprova o defeito que ela
+// existe para pegar, o alvo com rótulo na aba Efeitos e sem conta nenhuma.
+func TestEveryAppliedTargetIsReadByTheFileItNames(t *testing.T) {
+	files, err := filepath.Glob("*.go")
+	if err != nil {
+		t.Fatalf("listar o pacote: %v", err)
+	}
+	constants := map[string]string{}
+	parsed := map[string]*ast.File{}
+	for _, file := range append(files, "../sheet/temp_pools.go") {
+		if !strings.HasSuffix(file, "_test.go") {
+			parsed[file] = parseWithConstants(t, file, constants)
+		}
+	}
+	for target, reader := range targetsTheEngineApplies {
+		tree, ok := parsed[reader.file]
+		if !ok {
+			t.Errorf("o alvo %q diz ser lido em %s (%s), e esse arquivo não existe", target, reader.file, reader.effect)
 			continue
 		}
-		if _, aplica := alvosQueOMotorAplica[alvo]; !aplica {
-			t.Errorf("o catálogo usa o alvo %q em %d modificadores e ele não está em "+
-				"lista nenhuma", alvo, quantos)
+		if !readsTarget(tree, target, constants) {
+			t.Errorf("o alvo %q diz ser lido em %s (%s), e nenhuma função de lá o lê.\n"+
+				"Se a leitura mudou de arquivo, corrija a lista; se ela sumiu, o alvo virou rótulo sem conta.",
+				target, reader.file, reader.effect)
 		}
 	}
-	t.Logf("alvos medidos: %d nomeados pelo `targetKey`, %d aplicados, %d inertes",
-		len(doSwitch), len(alvosQueOMotorAplica), len(alvosDeclaradosInertes))
+	for target, why := range targetsNobodyAppliesYet {
+		for file, tree := range parsed {
+			if readsTarget(tree, target, constants) {
+				t.Errorf("%s já lê o alvo %q: passe-o para `targetsTheEngineApplies`. Ele esperava leitor porque %s",
+					file, target, why)
+			}
+		}
+	}
+}
+
+// parseWithConstants lê o arquivo e anota as constantes de texto dele, porque uns alvos são lidos pelo NOME da
+// constante (`DamageImmunityTarget`).
+func parseWithConstants(t *testing.T, file string, constants map[string]string) *ast.File {
+	t.Helper()
+	tree, err := parser.ParseFile(token.NewFileSet(), file, nil, 0)
+	if err != nil {
+		t.Fatalf("ler o %s: %v", file, err)
+	}
+	ast.Inspect(tree, func(n ast.Node) bool {
+		spec, ok := n.(*ast.ValueSpec)
+		if !ok {
+			return true
+		}
+		for i, value := range spec.Values {
+			if literal, ok := value.(*ast.BasicLit); ok && literal.Kind == token.STRING && i < len(spec.Names) {
+				constants[spec.Names[i].Name], _ = strconv.Unquote(literal.Value)
+			}
+		}
+		return true
+	})
+	return tree
+}
+
+// readsTarget diz se alguma FUNÇÃO do arquivo cita o alvo, pelo texto ou pela constante. Não contam o
+// `targetKey`, que só o nomeia, nem o `Target:` de um `Modifier` montado ali, que o escreve em vez de ler.
+func readsTarget(tree *ast.File, target string, constants map[string]string) bool {
+	found := false
+	for _, decl := range tree.Decls {
+		fn, ok := decl.(*ast.FuncDecl)
+		if !ok || fn.Name.Name == "targetKey" || fn.Name.Name == "moreTargetKeys" {
+			continue
+		}
+		ast.Inspect(fn, func(n ast.Node) bool {
+			switch node := n.(type) {
+			case *ast.KeyValueExpr:
+				if key, ok := node.Key.(*ast.Ident); ok && key.Name == "Target" {
+					return false
+				}
+			case *ast.BasicLit:
+				found = found || node.Value == strconv.Quote(target)
+			case *ast.Ident:
+				found = found || constants[node.Name] == target
+			}
+			return true
+		})
+	}
+	return found
 }
 
 // targetsTheTargetKeyNames lê os `case` do `switch` do `targetKey` e do `moreTargetKeys`, a

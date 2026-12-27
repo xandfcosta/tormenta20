@@ -124,9 +124,31 @@ func TestTheSwiftFormMovesAsChosen(t *testing.T) {
 	world := BookRuleset(primeBook(t))
 	// "Você recebe Destreza +2, uma arma natural que causa 1d6 pontos de dano e um dos benefícios a seguir:
 	// deslocamento 15m, deslocamento de escalada 9m ou deslocamento de natação 9m."
-	fast := world.ComputeSheet(druidIn(&WildShape{Form: WildSwift, Tier: WildTierNormal, DamageType: "corte", Movement: WildMoveLand}), nil)
-	if fast.Displacement.Total != SquaresForDisplacement(15) {
-		t.Errorf("Veloz com deslocamento: %d quadrados, want %d (15m)", fast.Displacement.Total, SquaresForDisplacement(15))
+	for _, c := range []struct {
+		tier    WildTier
+		move    WildMovement
+		squares int
+		reads   func(ComputedSheet) int
+	}{
+		{WildTierNormal, WildMoveLand, 10, func(c ComputedSheet) int { return c.Displacement.Total }},
+		{WildTierNormal, WildMoveClimb, 6, func(c ComputedSheet) int { return c.ClimbSquares }},
+		{WildTierNormal, WildMoveSwim, 6, func(c ComputedSheet) int { return c.SwimSquares }},
+		{WildTierImproved, WildMoveClimb, 8, func(c ComputedSheet) int { return c.ClimbSquares }},
+		{WildTierSuperior, WildMoveSwim, 12, func(c ComputedSheet) int { return c.SwimSquares }},
+		{WildTierSuperior, WildMoveFly, 16, func(c ComputedSheet) int { return c.FlySquares }},
+	} {
+		shape := &WildShape{Form: WildSwift, Tier: c.tier, DamageType: "corte", Movement: c.move}
+		if got := c.reads(world.ComputeSheet(druidIn(shape), nil)); got != c.squares {
+			t.Errorf("Veloz %s com %s: %d quadrados, want %d", c.tier, c.move, got, c.squares)
+		}
+	}
+	// A cauda da sereia já nada 12m (p30), e dois deslocamentos do mesmo tipo não somam: vale o maior.
+	for tier, squares := range map[WildTier]int{WildTierNormal: 8, WildTierSuperior: 12} {
+		merfolk := druidIn(&WildShape{Form: WildSwift, Tier: tier, DamageType: "corte", Movement: WildMoveSwim})
+		merfolk.Races = []CharacterRace{{Race: "sereia-tritao"}}
+		if got := world.ComputeSheet(merfolk, nil).SwimSquares; got != squares {
+			t.Errorf("a sereia na Veloz %s nada %d quadrados, want %d", tier, got, squares)
+		}
 	}
 	// "Superior. Você recebe Destreza +6 e deslocamento de voo 18m." (Sorrateira)
 	flying := world.ComputeSheet(druidIn(&WildShape{Form: WildSneaky, Tier: WildTierSuperior, DamageType: "corte"}), nil)

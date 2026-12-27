@@ -6,13 +6,9 @@ import (
 	"testing"
 )
 
-// TestEquippedFlagsParity proves ComputeEquippedFlags (effect-source.ts
-// equippedItemFlagEffects) on real data: for each seed character it primes the
-// catalogs, resolves the equipped-item flags, and asserts they match the TS
-// oracle (`equippedFlags`, gerado por `go run ./cmd/genoracle`) — the last
-// effects-cru rule to move off TS (Fase A.3.3).
-//
-// Regenere o oráculo quando a regra mudar:
+// As bandeiras dos itens equipados, em cada ficha do oráculo, contra a foto congelada delas (`equippedFlags`).
+// A foto é o próprio motor: ela não prova a regra, e acusa a mudança que ninguém pediu. O diff dela se confere
+// contra o livro.
 //
 //	cd engine-go && go run ./cmd/genoracle
 func TestEquippedFlagsParity(t *testing.T) {

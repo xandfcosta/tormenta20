@@ -4,7 +4,8 @@ import "testing"
 
 // O VERBETE DONO DE UMA ATIVAÇÃO fica na procedência dela (ver `entryOf`): pelo id, ou pelo nome sem atravessar.
 // A ativação do caçador serve também ao druida e ao dahllan, e a classe e a página dela continuam as do caçador; a
-// Engenhosidade do kliren divide o nome com a do inventor e não ganha a classe dele.
+// Engenhosidade do kliren divide o nome com a do inventor e não ganha a classe dele. A Coragem tem um id na ativação e
+// outro no poder: sem o nome, o corte de custo do paladino (a Caridade) nunca a alcançaria.
 func TestTheActivationEntryStaysInTheActivationsOwnScope(t *testing.T) {
 	for _, c := range []struct {
 		name, activation, class string

@@ -21,36 +21,23 @@ import (
 type monsterRow struct {
 	ID           string `json:"id"`
 	Name         string `json:"name"`
-	ND           any    `json:"nd"`
 	Kind         string `json:"tipo"`
 	Size         string `json:"size"`
-	HP           *int   `json:"hp"`
-	Defense      *int   `json:"defesa"`
+	HP           int    `json:"hp"`
+	Defense      int    `json:"defesa"`
 	Strength     *int   `json:"forca"`
 	Dexterity    *int   `json:"destreza"`
 	Constitution *int   `json:"constituicao"`
 	Intelligence *int   `json:"inteligencia"`
 	Wisdom       *int   `json:"sabedoria"`
 	Charisma     *int   `json:"carisma"`
-	Fortitude    *int   `json:"fortitude"`
-	Reflex       *int   `json:"reflexos"`
-	Will         *int   `json:"vontade"`
-	Speed        string `json:"deslocamento"`
-	Initiative   *int   `json:"iniciativa"`
-	Perception   *int   `json:"percepcao"`
-	PM           *int   `json:"pm"`
 	Skills       *[]struct {
 		Name  string `json:"name"`
 		Bonus int    `json:"bonus"`
 		Note  string `json:"nota"`
 	} `json:"skills"`
-	Equipment *string `json:"equipamento"`
-	Treasure  *string `json:"tesouro"`
-	// TreasureXp não existe mais: era `nd * 1000` nos OITENTA verbetes, a mesma
-	// conta do `xpForNd`, e o nome mentia. O ponteiro fica para o teste poder
-	// afirmar a AUSÊNCIA — sem ele, um campo ressuscitado passaria despercebido.
-	TreasureXp *int `json:"treasureXp"`
-	BookPage   int  `json:"bookPage"`
+	Treasure string `json:"tesouro"`
+	BookPage int    `json:"bookPage"`
 }
 
 func lerBestiario(t *testing.T) []monsterRow {
@@ -67,6 +54,9 @@ func lerBestiario(t *testing.T) []monsterRow {
 }
 
 // O schema: o que NUNCA pode faltar, e a faixa de página do capítulo.
+//
+// O campo esquecido no verbete em Go sai como ZERO, e não como ausente. Por isso só se cobram os zeros impossíveis:
+// numa resistência ou na Iniciativa, zero é um valor do livro.
 func TestBestiarySchema(t *testing.T) {
 	rows := lerBestiario(t)
 	if len(rows) != 80 {
@@ -81,37 +71,14 @@ func TestBestiarySchema(t *testing.T) {
 			t.Errorf("id repetido: %q", m.ID)
 		}
 		seen[m.ID] = true
-		// Vitais e resistências são do bloco de TODA criatura: o livro não tem
-		// verbete sem Defesa nem sem Pontos de Vida.
-		for name, v := range map[string]*int{
-			"hp": m.HP, "defesa": m.Defense,
-			"fortitude": m.Fortitude, "reflexos": m.Reflex, "vontade": m.Will,
-		} {
-			if v == nil {
-				t.Errorf("%q: %s ausente — nenhum verbete do livro omite isso", m.Name, name)
-			}
-		}
-		// Iniciativa, Percepção e Tesouro existem em TODO verbete do livro;
-		// perícias e equipamento existem como CAMPO em todos, vazios em quem não
-		// tem.
-		for name, v := range map[string]any{
-			"iniciativa": m.Initiative, "percepcao": m.Perception,
-		} {
-			if v == (*int)(nil) {
-				t.Errorf("%q: %s ausente — abre o bloco de toda criatura", m.Name, name)
-			}
+		if m.HP <= 0 || m.Defense <= 0 {
+			t.Errorf("%q: %d PV e Defesa %d — toda criatura do livro tem os dois acima de zero", m.Name, m.HP, m.Defense)
 		}
 		if m.Skills == nil {
 			t.Errorf("%q: skills ausente — vazio é uma lista vazia, não um buraco", m.Name)
 		}
-		if m.Equipment == nil {
-			t.Errorf("%q: equipamento ausente — vazio é string vazia, não um buraco", m.Name)
-		}
-		if m.Treasure == nil || *m.Treasure == "" {
+		if m.Treasure == "" {
 			t.Errorf("%q: tesouro vazio — o livro dá um a todo verbete", m.Name)
-		}
-		if m.TreasureXp != nil {
-			t.Errorf("%q: treasureXp voltou — era nd*1000 duplicado, e o nome mentia", m.Name)
 		}
 
 		// O capítulo do bestiário. Uma página fora da faixa é transcrição

@@ -34,8 +34,8 @@ func TestABoughtHorseIsABeginnerMountThatAsksForTheRidingTest(t *testing.T) {
 
 	riding := humanWith(1, boughtAnimal(7, "cavalo", 1))
 	riding.Mount = horse.Key()
-	if got := world.ComputeSheet(riding, nil).Displacement.Total; got != SquaresForDisplacement(12) {
-		t.Errorf("no cavalo iniciante comprado, %d quadrados; want %d (12m, p262)", got, SquaresForDisplacement(12))
+	if got := world.ComputeSheet(riding, nil).Displacement.Total; got != 8 {
+		t.Errorf("no cavalo iniciante comprado, %d quadrados; want 8 (12m, p262)", got)
 	}
 }
 

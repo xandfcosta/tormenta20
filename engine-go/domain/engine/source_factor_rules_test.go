@@ -53,9 +53,19 @@ func TestTheTitanicFuryDoublesTheFuryParcelAndNothingElse(t *testing.T) {
 		t.Errorf("com 5 PM gastos o ataque ficou em +%d, e o exemplo da p42 dá +10", got)
 	}
 
-	// E NADA ALÉM DA FÚRIA: a mesma ficha com a fúria DESLIGADA não muda, e o
-	// que a Titânica acrescenta é exatamente a parcela dobrada. Sem este
-	// controle, um fator que multiplicasse o total do alvo passaria igual.
+	// E NADA ALÉM DA FÚRIA: o +1 de outra fonte no MESMO alvo entra uma vez só. Um
+	// fator que multiplicasse o total do alvo daria +6.
+	comOutraFonte := barbaro(20)
+	comOutraFonte.ActiveEffects = []ActiveEffectRow{{
+		CatalogID: "outra-fonte", Scope: "scene",
+		Modifiers: effectModifiers(`[{"target":{"k":"attack","scope":"rage"},"amount":1,"bonusType":"untyped"}]`),
+	}}
+	if got := ataqueDe(comOutraFonte, furiaLigada); got != 5 {
+		t.Errorf("com +1 de outra fonte o ataque em fúria ficou em +%d, e só a parcela da Fúria "+
+			"dobra: 2x2 + 1 = +5", got)
+	}
+
+	// Com a fúria DESLIGADA, a Titânica não dá nada.
 	semFuria := ataqueDe(barbaro(20), map[string]bool{})
 	if semFuria != 0 {
 		t.Errorf("fora da fúria o bárbaro de 20º tem +%d de bônus de ataque, e a "+

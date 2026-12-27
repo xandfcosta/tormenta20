@@ -5,7 +5,7 @@ import "testing"
 // AS DUAS PILHAS DIZEM O MESMO SOBRE QUEM DISPUTA COM QUEM (p226): a das parcelas — que junta as pilhas das
 // perícias com a resistência — lê o mesmo balde que a do mundo (`stackBucket`). O aumento do item disputa só
 // dentro do item; o mesmo tipo em duas fontes disputa; o `untyped` soma sempre.
-func TestThePartsPileReadsTheSameBucketAsTheWorld(t *testing.T) {
+func TestThePartsPileAndTheWorldReadTheSameBucket(t *testing.T) {
 	for _, c := range []struct {
 		why   string
 		parts []Contribution
@@ -30,6 +30,15 @@ func TestThePartsPileReadsTheSameBucketAsTheWorld(t *testing.T) {
 	} {
 		if got := resolveStack(c.parts).Total; got != c.want {
 			t.Errorf("%s: a pilha das parcelas deu %+d; want %+d", c.why, got, c.want)
+		}
+		var items []ActiveItem
+		for _, p := range c.parts {
+			items = append(items, ActiveItem{SourceID: p.SourceID, Source: p.SourceID, Equipped: strp("vested"), Modifiers: []Modifier{
+				{Target: defenseTarget, Amount: p.Amount, BonusType: p.BonusType, RaisesItem: p.RaisesItem},
+			}})
+		}
+		if got := StatFor(resolveInWorld(items, nil), defenseTarget).Total; got != c.want {
+			t.Errorf("%s: a pilha do mundo deu %+d; want %+d", c.why, got, c.want)
 		}
 	}
 }

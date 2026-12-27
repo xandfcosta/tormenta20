@@ -45,8 +45,7 @@ func (r Ratio) isSet() bool { return r.Den != 0 }
 // Applied multiplica um total, truncando para baixo.
 //
 // TRUNCA para o zero e não para baixo aritmético: em deslocamento não há
-// negativo (quem não anda, não anda para trás), e é o mesmo que a
-// `SquaresForDisplacement` já faz.
+// negativo (quem não anda, não anda para trás).
 //
 // @example engine.Ratio{Num: 1, Den: 2}.Applied(5) // 2
 func (r Ratio) Applied(total int) int {

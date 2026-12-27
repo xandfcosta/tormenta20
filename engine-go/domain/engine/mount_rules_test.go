@@ -82,11 +82,11 @@ func TestTheHorseGivesItsBenefitOnlyMounted(t *testing.T) {
 	riding := foot
 	riding.Mount = horse.Key()
 
-	if got := world.ComputeSheet(foot, nil).Displacement.Total; got != SquaresForDisplacement(9) {
-		t.Errorf("a pé, o humano anda %d quadrados; want %d (9m)", got, SquaresForDisplacement(9))
+	if got := world.ComputeSheet(foot, nil).Displacement.Total; got != 6 {
+		t.Errorf("a pé, o humano anda %d quadrados; want 6 (9m)", got)
 	}
-	if got := world.ComputeSheet(riding, nil).Displacement.Total; got != SquaresForDisplacement(15) {
-		t.Errorf("no cavalo veterano, %d quadrados; want %d (15m, p262)", got, SquaresForDisplacement(15))
+	if got := world.ComputeSheet(riding, nil).Displacement.Total; got != 10 {
+		t.Errorf("no cavalo veterano, %d quadrados; want 10 (15m, p262)", got)
 	}
 	melee := cardAttack(t, world, riding, "espada-longa").Attack - cardAttack(t, world, foot, "espada-longa").Attack
 	ranged := cardAttack(t, world, riding, "arco-curto").Attack - cardAttack(t, world, foot, "arco-curto").Attack
@@ -158,31 +158,26 @@ func TestTheGriffinCubCannotBeRidden(t *testing.T) {
 	}
 }
 
-// O trobo mestre dá +5 nos testes de resistência de quem o monta (p262).
-func TestTheMasterTroboRaisesResistanceMounted(t *testing.T) {
+// O trobo mestre dá +5 nos testes de resistência de quem o monta (p262), e o que estar montado faz vem de UMA
+// fonte (decisão do dono): o bônus da espécie entra pelo "montado", junto do deslocamento e do −2, e não pelo
+// parceiro.
+func TestTheMasterTroboRaisesResistanceThroughBeingMounted(t *testing.T) {
 	world := BookRuleset(primeBook(t))
 	foot := druidWith(15, "trobo")
 	riding := foot
 	riding.Mount = onlyPartner(t, world, foot).Key()
-	gain := world.EffectsOf(riding, nil).ByTarget["resistance"].Total - world.EffectsOf(foot, nil).ByTarget["resistance"].Total
-	if gain != 5 {
+	mounted := world.EffectsOf(riding, nil).ByTarget["resistance"]
+	if gain := mounted.Total - world.EffectsOf(foot, nil).ByTarget["resistance"].Total; gain != 5 {
 		t.Errorf("no trobo mestre, a resistência subiu %+d; o livro dá +5", gain)
 	}
-}
-
-// O que estar montado faz vem de UMA fonte (decisão do dono): o bônus da espécie entra pelo "montado", junto do
-// deslocamento e do −2, e não pelo parceiro.
-func TestTheSpeciesBonusComesFromBeingMounted(t *testing.T) {
-	world := BookRuleset(primeBook(t))
-	riding := druidWith(15, "trobo")
-	riding.Mount = onlyPartner(t, world, riding).Key()
-	for _, c := range world.EffectsOf(riding, nil).ByTarget["resistance"].Contributions {
-		if strings.HasPrefix(c.SourceID, partnerSourcePrefix) {
-			t.Errorf("o bônus do trobo veio do parceiro (%s, %+d); ele vem de estar montado", c.Source, c.Amount)
+	fromRiding := 0
+	for _, c := range mounted.Contributions {
+		if c.SourceID == ridingSourceID {
+			fromRiding += c.Amount
 		}
-		if c.SourceID == ridingSourceID && c.Amount != 5 {
-			t.Errorf("montado no trobo mestre, a resistência ganhou %+d; o livro dá +5", c.Amount)
-		}
+	}
+	if fromRiding != 5 {
+		t.Errorf("estar montado deu %+d dos +5 do trobo; as parcelas são %+v", fromRiding, mounted.Contributions)
 	}
 }
 
@@ -214,7 +209,7 @@ func TestAMountBeyondTheLimitGivesNothingMounted(t *testing.T) {
 	}
 	riding := foot
 	riding.Mount = partners[1].Key()
-	if got := world.ComputeSheet(riding, nil).Displacement.Total; got != SquaresForDisplacement(9) {
+	if got := world.ComputeSheet(riding, nil).Displacement.Total; got != 6 {
 		t.Errorf("no cavalo fora do limite, %d quadrados; ele não soma, e o humano anda 9m", got)
 	}
 }

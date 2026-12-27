@@ -20,9 +20,8 @@ import (
 // vai poder importá-la — e vai escrever uma cópia. A cópia seguinte estará
 // errada de outro jeito, e vai compilar.
 //
-// **O `database/sql` é a tentação NOMEADA aqui**, e ela não é hipotética: a
-// versão anterior do `Description` devolvia `sql.NullString`, então a regra de
-// produto carregava o tipo do banco. Quem grava é que traduz vazio para NULL.
+// O `database/sql` fica por conta do `TestNoDomainPackageReachesTheDatabase`,
+// que o recusa em todo o `domain/`.
 var permitidos = map[string]bool{
 	"t20engine/domain/refusal": true,
 	// O `engine` é a exceção que a lista curta suporta: a pergunta "esta regra
@@ -31,23 +30,6 @@ var permitidos = map[string]bool{
 	// regras conhecidas — o que faria cada tela carregar um dado que ela não usa
 	// para nada além de repassar.
 	"t20engine/domain/engine": true,
-}
-
-// recusadosDaPadrao são pacotes da BIBLIOTECA PADRÃO que este pacote não pode
-// tocar, e a lista existe por um vermelho.
-//
-// Um guarda que só olhasse `t20engine/*` deixa passar `var _ = sql.NullString{}`
-// — sabotado assim, o build passa E o guarda passa, com a docstring afirmando
-// uma garantia que não existe. **Comentário não é correção.**
-//
-// Só `database/sql` por enquanto, e não uma lista de tudo que é infraestrutura:
-// esta é a tentação MEDIDA — a versão anterior do `Description` devolvia
-// `sql.NullString` de verdade. Lista de perigos imaginados envelhece; lista de
-// defeito acontecido, não.
-var recusadosDaPadrao = map[string]string{
-	"database/sql": "regra de PRODUTO não carrega o tipo do banco: quem grava é que " +
-		"traduz vazio para NULL. A versão anterior do `Description` devolvia " +
-		"`sql.NullString`, e a extração desfez isso",
 }
 
 func TestTheCampaignRulesStayALeaf(t *testing.T) {
@@ -70,10 +52,6 @@ func TestTheCampaignRulesStayALeaf(t *testing.T) {
 		}
 		for _, imp := range file.Imports {
 			path := strings.Trim(imp.Path.Value, `"`)
-			if reason, refused := recusadosDaPadrao[path]; refused {
-				t.Errorf("%s importa %q — %s.", name, path, reason)
-				continue
-			}
 			if !strings.HasPrefix(path, "t20engine/") || permitidos[path] {
 				continue
 			}

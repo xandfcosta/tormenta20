@@ -157,14 +157,14 @@ func TestModifierScaleEvaluation(t *testing.T) {
 // Os poços nunca ficam negativos, por mais que as penalidades somem — um
 // personagem com PV máximo negativo não é um estado que a ficha saiba desenhar.
 func TestVitalPoolsNeverGoNegative(t *testing.T) {
-	c := vitalCatalogs(t)
-	pools := BookRuleset(c).ComputeVitals(VitalContext{
-		Level:      1,
-		Classes:    []ClassEntry{{ClassName: "Arcanista", Level: 1}},
-		AttrTotals: map[string]int{"constitution": -20},
+	// A Constituição só empurra o PV; quem empurra o PM do arcanista é a penalidade do parceiro permanente.
+	pools := BookRuleset(vitalCatalogs(t)).VitalsForCharacter(Character{
+		Level: 1, Constitution: -20,
+		Classes:       []CharacterClass{{ClassName: "Arcanista", Level: 1}},
+		ActiveEffects: []ActiveEffectRow{broughtBy(EffectPartner{Position: 1, Type: "guardiao", Tier: "veterano", MaxPmPenalty: 30})},
 	})
-	if pools.PvMax < 0 || pools.PmMax < 0 {
-		t.Errorf("poços = PV %d / PM %d, want nenhum negativo", pools.PvMax, pools.PmMax)
+	if pools.PvMax != 0 || pools.PmMax != 0 {
+		t.Errorf("poços = PV %d / PM %d, want 0 nos dois", pools.PvMax, pools.PmMax)
 	}
 }
 

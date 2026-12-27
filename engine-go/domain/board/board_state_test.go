@@ -1,13 +1,10 @@
 package board
 
 import (
-	"t20engine/domain/engine"
-	"t20engine/domain/live"
-)
-
-import (
 	"fmt"
 	"strings"
+	"t20engine/domain/engine"
+	"t20engine/domain/live"
 	"testing"
 )
 
@@ -409,6 +406,20 @@ func TestTheMarkerColorComesFromAClosedSet(t *testing.T) {
 	}
 	if got := b.Markers[0].Color; got != "ouro" {
 		t.Errorf("o patch escreveu a cor %q", got)
+	}
+	// O CONTROLE: a cor do conjunto entra, ao marcar e ao alterar. Sem ele, um conjunto que recusasse tudo passaria.
+	if err := AddMarker(b, BoardMarker{X: 1, Y: 0, Text: "Y", Color: "azul"}, novoIDFixo()); err != nil {
+		t.Fatalf("marcar em azul: %v", err)
+	}
+	if got := b.Markers[1].Color; got != "azul" {
+		t.Errorf("marcado em azul, ficou %q", got)
+	}
+	green := "verde"
+	if err := UpdateMarker(b, b.Markers[0].ID, MarkerPatch{Color: &green}); err != nil {
+		t.Fatalf("pintar de verde: %v", err)
+	}
+	if got := b.Markers[0].Color; got != "verde" {
+		t.Errorf("pintado de verde, ficou %q", got)
 	}
 }
 

@@ -30,17 +30,12 @@ func TestEveryBookConditionHasADestination(t *testing.T) {
 		ids = append(ids, id)
 	}
 	sort.Strings(ids)
-	visited := 0
 	for _, id := range ids {
-		visited++
 		if len(conditionModifierTable[id]) > 0 || conditionRules[id].hasDestination() {
 			continue
 		}
 		t.Errorf("%s (%q) não tem destino no app: dê a ela números no `conditionModifierTable`, ou uma linha no "+
 			"`conditionRules` — a ação, o dado da vez, o mecanismo que a aplica, ou o ByMaster com o porquê", catalog[id].Name, id)
-	}
-	if visited != len(catalog) {
-		t.Fatalf("o guarda visitou %d de %d condições", visited, len(catalog))
 	}
 	for id := range conditionModifierTable {
 		if _, ok := catalog[id]; !ok {

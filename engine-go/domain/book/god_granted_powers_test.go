@@ -1,32 +1,14 @@
 package book
 
 import (
-	"encoding/json"
 	"slices"
 	"testing"
-
-	"t20engine/domain/catalog"
 )
 
 // A LISTA DE PODERES DO DEUS É DERIVADA DOS VERBETES DOS PODERES. O verbete do poder concedido diz que deuses o
 // concedem; uma segunda lista, no verbete do deus, diria o mesmo fato de novo, e as duas poderiam discordar. A
 // carta do deus mostra os poderes na ordem alfabética, que é a do verbete do deus no livro (p132-136).
 func TestEveryGodCardListsThePowersFromTheirEntries(t *testing.T) {
-	raw, ok := catalog.Resource("gods")
-	if !ok {
-		t.Fatal("catálogo de deuses ausente")
-	}
-	var written []map[string]json.RawMessage
-	if err := json.Unmarshal(raw, &written); err != nil {
-		t.Fatalf("deuses: %v", err)
-	}
-	for _, god := range written {
-		if _, again := god["poderesConcedidos"]; again {
-			t.Errorf("o deus %s escreve a própria lista de poderes: ela sai dos verbetes de `granted-powers`, "+
-				"que dizem os deuses de cada poder", god["id"])
-		}
-	}
-
 	byID := map[string]God{}
 	for _, god := range CatalogGods() {
 		byID[god.ID] = god

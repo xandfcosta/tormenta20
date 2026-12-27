@@ -29,10 +29,10 @@ func deriveSheet(ch Character, effects ItemEffects, raceSquares int) ComputedShe
 	return ComputedSheet{
 		Defense:                  defenseBreakdown(ch, effects),
 		Displacement:             displacementBreakdown(raceSquares, effects, load),
-		FlySquares:               flySquaresTotal(effects),
-		ClimbSquares:             climbSquaresTotal(effects),
+		FlySquares:               orTheShapes(ch, WildMoveFly, flySquaresTotal(effects)),
+		ClimbSquares:             orTheShapes(ch, WildMoveClimb, climbSquaresTotal(effects)),
 		ClimbsAsItWalks:          effects.Flags[ClimbEqualsLand],
-		SwimSquares:              swimSquaresTotal(effects),
+		SwimSquares:              orTheShapes(ch, WildMoveSwim, swimSquaresTotal(effects)),
 		AlchemicalDamage:         alchemicalDamageTotal(effects),
 		PoisonDc:                 poisonDcTotal(effects),
 		MundaneHealing:           mundaneHealingTotal(effects),

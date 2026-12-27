@@ -1,6 +1,7 @@
 package sheet
 
 import (
+	"strings"
 	"testing"
 
 	"t20engine/domain/book"
@@ -64,6 +65,11 @@ func TestTheSpellActionRefusesWhatTheSpellDoesNotOffer(t *testing.T) {
 	_, _, err := CasterOf(CharacterDTO{}).Spell("furia-do-panteao").ActionRoll(nil, "Granizo")
 	if err == nil {
 		t.Fatal("a Fúria do Panteão rolou o Granizo, que ela não tem")
+	}
+	for _, named := range []string{"Granizo", "Raios"} {
+		if !strings.Contains(err.Error(), named) {
+			t.Errorf("a recusa não cita %q: %q", named, err)
+		}
 	}
 }
 

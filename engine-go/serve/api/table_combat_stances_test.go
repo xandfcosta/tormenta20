@@ -139,6 +139,28 @@ func TestAssumingACombatStanceDropsThePreviousOne(t *testing.T) {
 	}
 }
 
+// A POSTURA EM PÉ NÃO SE ASSUME DE NOVO: o segundo toque, ou a outra aba aberta, pagaria os PM outra vez pela mesma Fúria.
+func TestAssumingAStandingStanceIsRefusedAndCostsNothing(t *testing.T) {
+	f, barbarian := barbaro(t, 5)
+	if refused := assumes(t, f, barbarian, "class.barbaro.furia"); refused != "" {
+		t.Fatalf("entrar em Fúria: %s", refused)
+	}
+	spent := func() (mana int64) {
+		t.Helper()
+		if err := f.s.pools.Writes.QueryRow(`SELECT mpSpent FROM character_damage WHERE characterId = ?`, barbarian).Scan(&mana); err != nil {
+			t.Fatalf("ler o PM gasto: %v", err)
+		}
+		return mana
+	}
+	once := spent()
+	if refused := assumes(t, f, barbarian, "class.barbaro.furia"); !strings.Contains(refused, "já está") {
+		t.Errorf("entrar em Fúria de novo respondeu %q, e a recusa diz que ela já está em pé", refused)
+	}
+	if once == 0 || spent() != once {
+		t.Errorf("a Fúria gastou %d PM, e depois do segundo toque são %d", once, spent())
+	}
+}
+
 // ASSUMIR CUSTA UMA AÇÃO DE MOVIMENTO (p54), e fora da vez não há de onde
 // tirá-la.
 //

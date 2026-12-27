@@ -1,6 +1,7 @@
 package sheet
 
 import (
+	"strings"
 	"testing"
 
 	"t20engine/domain/book"
@@ -43,14 +44,14 @@ func TestTheTurnRollFollowsTheAugmentsOfTheCast(t *testing.T) {
 // A magia sem dado da vez, e a versão que ela não tem, são recusas com o nome do que faltou.
 func TestTheTurnRollRefusesWhatTheSpellDoesNotRoll(t *testing.T) {
 	caster := CasterOf(CharacterDTO{})
-	if _, err := caster.Spell("bola-de-fogo").TurnRoll(nil, ""); err == nil {
-		t.Error("a Bola de Fogo não rola nada na vez, e o dado da vez saiu")
-	}
-	if _, err := caster.Spell("manto-do-cruzado").TurnRoll(nil, "Manto de Fogo"); err == nil {
-		t.Error("o Manto do Cruzado não tem a versão Manto de Fogo, e o dado da vez saiu")
-	}
-	if _, err := caster.Spell("manto-do-cruzado").TurnRoll(nil, ""); err == nil {
-		t.Error("o Manto do Cruzado tem duas versões, e o dado da vez saiu sem dizer qual")
+	for _, c := range []struct{ why, spell, version, says string }{
+		{"a magia que não rola nada na vez", "bola-de-fogo", "", "Bola de Fogo não rola nada na vez"},
+		{"a versão que a magia não tem", "manto-do-cruzado", "Manto de Fogo", `não tem a versão "Manto de Fogo"; tem Manto de Luz e Manto de Trevas`},
+		{"duas versões, sem dizer qual", "manto-do-cruzado", "", "tem as versões Manto de Luz e Manto de Trevas: diga qual"},
+	} {
+		if _, err := caster.Spell(c.spell).TurnRoll(nil, c.version); err == nil || !strings.Contains(err.Error(), c.says) {
+			t.Errorf("%s: a recusa é %v; want %q", c.why, err, c.says)
+		}
 	}
 }
 

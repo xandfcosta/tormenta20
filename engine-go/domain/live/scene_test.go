@@ -99,3 +99,13 @@ func TestFoldingTheBannerAgainDecidesNothing(t *testing.T) {
 		t.Error("o fato que recolhe a faixa já recolhida foi aceito")
 	}
 }
+
+// A vez seguinte começa cheia: o "uma ação só" é de quem estava enjoado.
+func TestRefreshingTheTurnDropsTheOneActionLimit(t *testing.T) {
+	st := EmptyRuntimeState()
+	st.Scene = &Scene{Kind: SceneAction, OneActionOnly: true}
+	RefreshTurn(st)
+	if st.Scene.OneActionOnly {
+		t.Error("a vez nova herdou o limite do enjoado da anterior")
+	}
+}

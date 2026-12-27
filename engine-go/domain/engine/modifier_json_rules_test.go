@@ -10,11 +10,9 @@ import (
 //
 // # O defeito que ele repõe
 //
-// O `UnmarshalJSON` existe por UMA razão — o `amountInEngineUnits`, que leva o
-// `amount` do catálogo para a unidade do motor. Ele era escrito com uma
-// struct-sombra de campos à mão, e a sombra ENVELHECEU: a ALE-412 deu `dice` ao
-// `Modifier` e não à sombra, e todo dado extra escrito no catálogo era
-// descartado em silêncio na leitura.
+// O `MarshalJSON` escreve os campos À MÃO (a ordem deles é a do oráculo), e campo que ele não copiar some do
+// catálogo em silêncio. O `UnmarshalJSON` já teve a mesma forma e perdeu o `dice` assim; hoje ele embute o
+// tipo, e o campo novo atravessa a leitura sozinho.
 //
 // O que passou por cima disso é instrutivo: o
 // `TestTheEnchantReachesTheWeaponCard` monta o `Modifier` em GO e nunca
@@ -85,9 +83,9 @@ func TestEveryModifierFieldSurvivesTheCatalogJSON(t *testing.T) {
 		// aqui o alvo é `damage`, então ele atravessa intocado.
 		if !reflect.DeepEqual(valor.Field(i).Interface(), reflect.ValueOf(voltou).Field(i).Interface()) {
 			t.Errorf("o campo %s não sobreviveu ao JSON: entrou %v e voltou %v.\n"+
-				"O `UnmarshalJSON` do `Modifier` monta o valor campo a campo — "+
-				"campo que ele não copiar é descartado em SILÊNCIO, e o catálogo "+
-				"passa a carregar regra que o motor nunca lê.",
+				"O `MarshalJSON` do `Modifier` escreve campo a campo, e o que ele não "+
+				"copiar é descartado em SILÊNCIO: ponha o campo na struct `wire` e na "+
+				"cópia logo abaixo dela.",
 				nome, valor.Field(i).Interface(), reflect.ValueOf(voltou).Field(i).Interface())
 		}
 	}

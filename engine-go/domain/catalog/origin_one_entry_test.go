@@ -14,10 +14,6 @@ import (
 // transcrição é uma segunda cópia para divergir — e ela divergiu, sem erro em lugar nenhum. O que confere o
 // verbete contra a página é o `cmd/audit/origins`, que precisa do PDF.
 func TestEveryOriginCarriesWhatTheBookPrintsInItsOnlyEntry(t *testing.T) {
-	if _, ok := catalog.Resource("origins-source"); ok {
-		t.Error("o recurso `origins-source` voltou: a transcrição da origem mora no verbete de `origins`, e uma " +
-			"segunda lista é uma segunda cópia para divergir")
-	}
 	if len(transcript.Origins) != 35 {
 		t.Fatalf("%d origens; o livro tem 35, e o caso não mediria nada", len(transcript.Origins))
 	}

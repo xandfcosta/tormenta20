@@ -132,7 +132,8 @@ func TestNoOriginGrantWithAChoiceIsBornFixed(t *testing.T) {
 					t.Errorf("%s: %q nasceu fixa e carrega %q", origin.Name, sentence, mark)
 				}
 			}
-			if originMoneyDice.MatchString(sentence) {
+			// Dinheiro é a frase que COMEÇA em T$: "Joia de família (T$ 300)" é item, com o preço ao lado.
+			if strings.HasPrefix(sentence, "T$") {
 				t.Errorf("%s: %q nasceu fixa e é dinheiro", origin.Name, sentence)
 			}
 		}

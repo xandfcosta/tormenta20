@@ -31,7 +31,7 @@ func applyCorrections(fixes []correction, r auditResult, dir string) error {
 		target := byName[t.creature.Name]
 		fill(target, t.read, !truncated[t.creature.Name])
 		target.SpecialAbilities = withoutFieldAbilities(target.SpecialAbilities)
-		// O `treasureXp` que o script de origem apagava não existe no tipo:
+		// O `treasureXp` que o script de origem apagava não existe mais:
 		// era `nd * 1000` em todos os 80, a mesma conta do XP por ND.
 	}
 	return transcript.WriteSource(dir)

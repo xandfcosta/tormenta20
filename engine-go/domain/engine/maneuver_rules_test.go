@@ -2,6 +2,7 @@ package engine
 
 import (
 	"reflect"
+	"slices"
 	"testing"
 )
 
@@ -177,39 +178,24 @@ func TestTheForeseenConditionTravelsEvenWhenTheAttackerRolledLower(t *testing.T)
 // o veredicto no que é guardado e aplicado reprove com nome. A leitura para o
 // mestre é o `ReadManeuver`, que não grava nada.
 //
-// Ele é um guarda de FORMA e não de valor: varre os campos do resultado por
-// reflexão e recusa qualquer um que decida o embate. É o único jeito de prender
-// uma AUSÊNCIA — uma asserção sobre `Won` não compila depois que `Won` sai, e um
-// caso que não compila é um caso que alguém apaga.
+// Ele é um guarda de FORMA e não de valor: uma asserção sobre um campo ausente não compila. A lista é a dos
+// campos PERMITIDOS, porque a dos proibidos deixa passar o nome em que ninguém pensou.
 //
 // A regra está no `CLAUDE.md` da raiz: o sistema INFORMA, o mestre DECIDE.
 func TestTheManeuverNeverDeclaresAWinner(t *testing.T) {
-	proibidos := map[string]string{
-		"Won":      "quem venceu é do mestre",
-		"Winner":   "quem venceu é do mestre",
-		"Imposes":  "aplicar a condição é do mestre",
-		"Reroll":   "mandar rolar de novo é do mestre",
-		"Success":  "o desfecho é do mestre",
-		"Verdict":  "o desfecho é do mestre",
-		"Outcome":  "o desfecho é do mestre",
-		"Resolved": "o desfecho é do mestre",
-	}
-	tipo := reflect.TypeOf(ManeuverOutcome{})
-	medidos := 0
-	for i := range tipo.NumField() {
-		medidos++
-		campo := tipo.Field(i).Name
-		if porque, proibido := proibidos[campo]; proibido {
-			t.Errorf("o `ManeuverOutcome` voltou a ter o campo %q: %s.\n"+
-				"A manobra devolve os dois totais, a diferença e a condição que o livro "+
-				"PREVÊ — ver a seção \"O sistema INFORMA; o mestre DECIDE\" do CLAUDE.md "+
-				"da raiz, que foi escrita por causa deste campo.", campo, porque)
+	allowed := []string{"Kind", "AttackerRoll", "AttackerTotal", "DefenderRoll", "DefenderTotal",
+		"Margin", "ConditionOnAWin", "Refused"}
+	outcome := reflect.TypeOf(ManeuverOutcome{})
+	for i := range outcome.NumField() {
+		if field := outcome.Field(i).Name; !slices.Contains(allowed, field) {
+			t.Errorf("o `ManeuverOutcome` ganhou o campo %q. Se ele diz quem venceu ou aplica o desfecho, ele sai: "+
+				"isso é do mestre (\"O sistema INFORMA; o mestre DECIDE\", no CLAUDE.md da raiz). Se é só conta, "+
+				"entre com ele na lista dos permitidos", field)
 		}
 	}
-	// O DENOMINADOR: uma lista de proibidos subconta em silêncio, e um tipo lido
-	// como vazio daria verde sem olhar nada.
-	if medidos == 0 {
-		t.Fatalf("a varredura não leu campo nenhum do `ManeuverOutcome`")
+	// O DENOMINADOR: um tipo que perdeu campos reprova em vez de passar por não ter o que olhar.
+	if outcome.NumField() < len(allowed) {
+		t.Errorf("o `ManeuverOutcome` tem %d campos e a lista permite %d: tire dela o que saiu", outcome.NumField(), len(allowed))
 	}
 }
 

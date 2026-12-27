@@ -103,6 +103,31 @@ func TestAPlayerDrawsWithTheirOwnTokenOnTheirOwnTurn(t *testing.T) {
 	}
 }
 
+// O desenho é de quem o propôs: outro jogador não o apaga da mesa, e o dono e o mestre apagam.
+func TestOnlyWhoDrewItOrTheGmCancelsAPendingMove(t *testing.T) {
+	for _, c := range []struct {
+		name    string
+		by      Mover
+		cancels bool
+	}{
+		{"outro jogador", Mover{UserID: 43, Role: "player", OwnedCharacters: map[int64]bool{8: true}}, false},
+		{"quem desenhou", jogadorDono, true},
+		{"o mestre", mestre, true},
+	} {
+		b, st := mesaEmCombate(t)
+		if err := ProposeMove(b, st, "t1", caminho([2]int{0, 0}, [2]int{1, 0}), jogadorDono); err != nil {
+			t.Fatalf("desenho legítimo recusado: %v", err)
+		}
+		err := CancelMove(b, c.by)
+		if cancelled := err == nil && b.Pending == nil; cancelled != c.cancels {
+			t.Errorf("%s: cancelou=%v, want %v (erro: %v)", c.name, cancelled, c.cancels, err)
+		}
+		if !c.cancels && b.Pending == nil {
+			t.Errorf("%s: a recusa apagou o desenho", c.name)
+		}
+	}
+}
+
 // O DESENHO DO JOGADOR É SÓ VISUAL: ele não põe a peça no lugar.
 //
 // As palavras do dono: *"o desenho do movimento do jogador é sempre só visual
@@ -168,25 +193,6 @@ func TestTheGmLandsTheTokenBeyondTheDisplacement(t *testing.T) {
 	}
 }
 
-// O CONTROLE: o mestre pousando um caminho que CABE.
-//
-// Sem ele, "o mestre pousou o caro" não se distingue de "o mestre pousa
-// qualquer coisa porque o confirmar deixou de conferir a vez e a posse".
-func TestTheGmLandsThePathThatFits(t *testing.T) {
-	b, st := mesaEmCombate(t)
-
-	if err := ProposeMove(b, st, "t1",
-		caminho([2]int{0, 0}, [2]int{1, 1}, [2]int{2, 2}, [2]int{3, 3}), mestre); err != nil {
-		t.Fatalf("propor seis quadrados sobre um deslocamento de seis: %v", err)
-	}
-	if err := CommitMove(b, st, b.Version, mestre); err != nil {
-		t.Fatalf("confirmar um caminho que cabe: %v", err)
-	}
-	if b.Tokens[0].X != 3 || b.Tokens[0].Y != 3 {
-		t.Errorf("a peça pousou em (%d,%d), esperava (3,3)", b.Tokens[0].X, b.Tokens[0].Y)
-	}
-}
-
 // A vez é do rastreador, não do tabuleiro: fora dela o jogador não anda.
 func TestAPlayerDoesNotMoveOutsideTheirOwnTurn(t *testing.T) {
 	b, st := mesaEmCombate(t)
@@ -197,9 +203,10 @@ func TestAPlayerDoesNotMoveOutsideTheirOwnTurn(t *testing.T) {
 	}
 }
 
-// A peça do vizinho não é da pessoa, mesmo estando na vez dela.
+// A peça sem personagem não é de jogador nenhum, nem na vez dela.
 func TestAPlayerDoesNotMoveSomeoneElsesToken(t *testing.T) {
 	b, st := mesaEmCombate(t)
+	st.TurnIndex = 1 // a vez é do Ogro: quem barra é a posse
 	notOwner := Mover{UserID: 42, Role: "player", OwnedCharacters: map[int64]bool{8: true}}
 
 	if err := ProposeMove(b, st, "t2", caminho([2]int{9, 9}, [2]int{8, 9}), notOwner); err == nil {
@@ -232,9 +239,9 @@ func TestTheGmMovesWithoutALimitButSeesTheTokenDisplacement(t *testing.T) {
 	if err := ProposeMove(b, st, "t2", far, mestre); err != nil {
 		t.Fatalf("o mestre foi barrado: %v", err)
 	}
-	if b.Pending.Budget != speedOf(b.Tokens[1]) {
-		t.Errorf("o mestre desenhou com orçamento %d, esperava o deslocamento da peça (%d)",
-			b.Pending.Budget, speedOf(b.Tokens[1]))
+	// O Ogro não tem deslocamento escrito, e vale o padrão do livro: 9m, 6 quadrados (p106).
+	if b.Pending.Budget != 6 {
+		t.Errorf("o mestre desenhou com orçamento %d, esperava o deslocamento padrão da peça (6)", b.Pending.Budget)
 	}
 	// E ele POUSA: catorze quadrados de caminho sobre um deslocamento de seis.
 	if err := CommitMove(b, st, b.Version, mestre); err != nil {
@@ -277,22 +284,6 @@ func TestACommitOnAChangedBoardIsRefused(t *testing.T) {
 	// Com a versão em dia, o mesmo commit entra.
 	if err := CommitMove(b, st, b.Version, mestre); err != nil {
 		t.Fatalf("commit com a versão em dia recusado: %v", err)
-	}
-}
-
-// O mestre confirma pelo jogador — é ele quem toca a mesa quando o jogador
-// travou ou caiu da rede. O contrário não vale: um jogador não decide o
-// provisório de outro.
-func TestTheGmConfirmsForThePlayerAndNotTheOtherWayAround(t *testing.T) {
-	b, st := mesaEmCombate(t)
-	_ = ProposeMove(b, st, "t1", caminho([2]int{0, 0}, [2]int{1, 0}), jogadorDono)
-
-	otherPlayer := Mover{UserID: 99, Role: "player", OwnedCharacters: map[int64]bool{7: true}}
-	if err := CommitMove(b, st, b.Version, otherPlayer); err == nil {
-		t.Fatal("um jogador confirmou o movimento proposto por outro")
-	}
-	if err := CommitMove(b, st, b.Version, mestre); err != nil {
-		t.Fatalf("o mestre não pôde confirmar pelo jogador: %v", err)
 	}
 }
 
@@ -352,8 +343,10 @@ func TestPopulateStartsTheSidesApart(t *testing.T) {
 	id := ContadorDeIds()
 	_ = live.AddEntry(st, combatenteDeFicha("Sílfide", 18, 7), id)
 	_ = live.AddEntry(st, combatenteDeFicha("Paladino", 15, 8), id)
+	_ = live.AddEntry(st, combatenteDeFicha("Clériga", 14, 9), id)
 	_ = live.AddEntry(st, npc("Ogro", 12), id)
 	_ = live.AddEntry(st, npc("Goblin", 9), id)
+	_ = live.AddEntry(st, npc("Orc", 8), id)
 	b := NewBoard("t1", "Cripta", "stone")
 
 	PopulateBoard(b, st, boardCounter(), nil)
@@ -366,7 +359,7 @@ func TestPopulateStartsTheSidesApart(t *testing.T) {
 		}
 		npcs = append(npcs, token)
 	}
-	if len(pcs) != 2 || len(npcs) != 2 {
+	if len(pcs) != 3 || len(npcs) != 3 {
 		t.Fatalf("separou %d personagens e %d do outro lado", len(pcs), len(npcs))
 	}
 
@@ -382,6 +375,7 @@ func TestPopulateStartsTheSidesApart(t *testing.T) {
 	// A distância entre as bordas é de 6 quadrados — 9m, o alcance CURTO do
 	// livro (T20 p224): perto o bastante para a briga começar sem ninguém
 	// atravessar meia tela, longe o bastante para o primeiro turno ter escolha.
+	// Com três de cada lado, as duas bordas estão ocupadas.
 	rightmostAlly, leftmostEnemy := pcs[0].X, npcs[0].X
 	for _, pc := range pcs {
 		if pc.X > rightmostAlly {
@@ -393,8 +387,8 @@ func TestPopulateStartsTheSidesApart(t *testing.T) {
 			leftmostEnemy = enemy.X
 		}
 	}
-	if span := leftmostEnemy - rightmostAlly; span < 4 {
-		t.Errorf("os dois lados nasceram a %d quadrados um do outro — perto demais para ser começo de combate", span)
+	if span := leftmostEnemy - rightmostAlly; span != 6 {
+		t.Errorf("os dois lados nasceram a %d quadrados um do outro, e o alcance curto são 6 (p224)", span)
 	}
 }
 

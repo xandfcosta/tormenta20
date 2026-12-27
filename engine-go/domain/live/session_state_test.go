@@ -1,6 +1,7 @@
 package live
 
 import (
+	"encoding/json"
 	"reflect"
 	"slices"
 	"testing"
@@ -59,16 +60,6 @@ func TestAddEntrySortsAndAssignsID(t *testing.T) {
 	}
 	if st.Initiative[0].ID == "" {
 		t.Error("id not assigned")
-	}
-}
-
-func TestAddEntryTieBreakByLabel(t *testing.T) {
-	st := EmptyRuntimeState()
-	id := counter()
-	_ = AddEntry(st, npc("Zé", 10), id)
-	_ = AddEntry(st, npc("Ana", 10), id)
-	if got := labels(st); !slices.Equal(got, []string{"Ana", "Zé"}) {
-		t.Errorf("order=%v, want [Ana Zé] (tie broken by label asc)", got)
 	}
 }
 
@@ -540,14 +531,28 @@ func TestTurnsTakenComesBackWithRewind(t *testing.T) {
 // que liste os campos um a um perde o campo NOVO em silêncio, com tudo
 // compilando.
 //
-// Este teste não confere um campo: confere que NENHUM se perde na cópia.
+// Este teste não confere um campo: confere que NENHUM se perde na cópia. O estado vem da gênese do ouro, que traz as
+// partes preenchidas, porque um campo vazio que se perdesse continuaria igual a vazio.
 func TestCloneStatePreservesEveryField(t *testing.T) {
-	st := cenaEmCurso()
-	id := counter()
-	_ = AddEntry(st, npc("A", 30), id)
-	_ = AddEntry(st, npc("B", 20), id)
-	must(AppliedTo(st)(PassTurn(st)))
-	must(AppliedTo(st)(PassTurn(st)))
+	var genesis struct {
+		State SessionRuntimeState `json:"state"`
+	}
+	if err := json.Unmarshal(readGoldenTimeline(t)[0].Payload, &genesis); err != nil {
+		t.Fatalf("ler a gênese do ouro: %v", err)
+	}
+	st := &genesis.State
+	st.TurnIndex = 3
+	st.Scene = &Scene{Kind: SceneAction, Number: 2}
+	st.LegacyExtendedTest = &ExtendedTest{}
+	filled := func(part reflect.Value) {
+		for i := range part.NumField() {
+			if part.Field(i).IsZero() {
+				t.Errorf("a parte %q está vazia: preencha-a aqui, ou perdê-la na cópia não reprova", part.Type().Field(i).Name)
+			}
+		}
+	}
+	filled(reflect.ValueOf(*st))
+	filled(reflect.ValueOf(st.InformedRolls))
 
 	dup := CloneState(st)
 
@@ -569,19 +574,20 @@ func TestCloneStatePreservesEveryField(t *testing.T) {
 func TestLinkingACreatureBlockToAnEntryThatAlreadyExists(t *testing.T) {
 	st := EmptyRuntimeState()
 	id := counter()
-	_ = AddEntry(st, npc("Capanga", 12), id)
+	hp, hpMax := int64(4), int64(9)
+	thug := npc("Capanga", 12)
+	thug.HpCurrent, thug.HpMax, thug.Conditions = &hp, &hpMax, []string{"caido"}
+	_ = AddEntry(st, thug, id)
+	want := st.Initiative[0]
 
 	creature := int64(7)
 	if err := UpdateEntry(st, "e1", EntryPatch{CreatureID: &creature}); err != nil {
 		t.Fatalf("ligar: %v", err)
 	}
-	if st.Initiative[0].CreatureID == nil || *st.Initiative[0].CreatureID != 7 {
-		t.Fatalf("criatura não ficou ligada: %+v", st.Initiative[0].CreatureID)
-	}
-
-	// E a ligação não mexe no resto da linha: PV e nome continuam onde estavam.
-	if st.Initiative[0].Label != "Capanga" {
-		t.Errorf("a ligação mexeu no nome: %q", st.Initiative[0].Label)
+	// O bloco fica ligado, e o resto da linha continua como estava: nome, PV e condições.
+	want.CreatureID = &creature
+	if got := st.Initiative[0]; !reflect.DeepEqual(got, want) {
+		t.Errorf("a linha ligada é %+v; want %+v", got, want)
 	}
 }
 

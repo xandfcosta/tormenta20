@@ -175,14 +175,8 @@ func (r *Ruleset) wildShapeAsAnItem(ch Character) []ActiveItem {
 	add(ModifierTarget{K: "defense"}, stats.Defense)
 	add(ModifierTarget{K: "damageReduction"}, stats.Reduction)
 	add(ModifierTarget{K: "displacement"}, squaresOf(stats.PlusMetres))
-	add(ModifierTarget{K: "flySpeed"}, squaresOf(stats.FlyMetres))
-	if metres, chosen := stats.Moves[ch.WildShape.Movement]; chosen {
-		switch ch.WildShape.Movement {
-		case WildMoveLand:
-			add(ModifierTarget{K: "displacement"}, squaresOf(metres)-r.raceDisplacement(ch))
-		case WildMoveFly:
-			add(ModifierTarget{K: "flySpeed"}, squaresOf(metres))
-		}
+	if metres, chosen := stats.Moves[WildMoveLand]; chosen && ch.WildShape.Movement == WildMoveLand {
+		add(ModifierTarget{K: "displacement"}, squaresOf(metres)-r.raceDisplacement(ch))
 	}
 	if row, differs := sizesOnTheSheet[stats.Size]; differs {
 		add(ModifierTarget{K: "expertise", Name: "Furtividade"}, row.stealth)
@@ -194,6 +188,24 @@ func (r *Ruleset) wildShapeAsAnItem(ch Character) []ActiveItem {
 	}
 	return []ActiveItem{{SourceID: WildTierPowerID(ch.WildShape.Tier), Source: WildFormName(ch.WildShape.Form),
 		Equipped: &vestedWear, Modifiers: mods}}
+}
+
+// orTheShapes é o deslocamento `move` da ficha: o maior entre o que ela já tem e o que a forma dá (p63). Não
+// entra como parcela do alvo porque dois deslocamentos do mesmo tipo não somam: a sereia que nada 12m e escolhe a
+// natação 9m da Veloz continua nadando 12m.
+func orTheShapes(ch Character, move WildMovement, squares int) int {
+	stats, shaped := activeWildShape(ch)
+	if !shaped {
+		return squares
+	}
+	metres := 0
+	if move == WildMoveFly {
+		metres = stats.FlyMetres
+	}
+	if ch.WildShape.Movement == move {
+		metres = max(metres, stats.Moves[move])
+	}
+	return max(squares, squaresOf(metres))
 }
 
 // wildShapeWeapon é a arma natural da forma.

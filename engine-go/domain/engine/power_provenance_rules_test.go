@@ -12,6 +12,7 @@ func TestEveryProvenanceOfAGeneralPowerGivesTheSameSheet(t *testing.T) {
 	world := BookRuleset(primeBook(t))
 	twoWeapons := map[string]bool{FlagGroupID(TwoWeaponStylePowerID): true}
 	rapidShot := map[string]bool{FlagGroupID(RapidShotPowerID): true}
+	powers, measured := 0, map[string]int{}
 	for _, c := range []struct {
 		power, what string
 		measure     func(Character) any
@@ -43,7 +44,9 @@ func TestEveryProvenanceOfAGeneralPowerGivesTheSameSheet(t *testing.T) {
 			return mounted && riding.Ginete
 		}, true},
 	} {
+		powers++
 		for provenance, ch := range everyProvenanceOf(t, world, c.power) {
+			measured[provenance]++
 			if got := c.measure(ch); got != c.want {
 				t.Errorf("%s vindo de %s: %s é %v, e devia ser %v", c.power, provenance, c.what, got, c.want)
 			}
@@ -51,6 +54,15 @@ func TestEveryProvenanceOfAGeneralPowerGivesTheSameSheet(t *testing.T) {
 				t.Errorf("%s vindo de %s: o motor diz que a ficha não tem o poder", c.power, provenance)
 			}
 		}
+	}
+	// A coluna da origem some calada quando nenhuma origem casa. A que dá pelo nome só existe em parte dos poderes.
+	for _, provenance := range []string{"classe", "raça", "origem que deixa escolher"} {
+		if measured[provenance] != powers {
+			t.Errorf("a procedência %q foi medida em %d dos %d poderes", provenance, measured[provenance], powers)
+		}
+	}
+	if measured["origem que dá pelo nome"] == 0 {
+		t.Error("nenhum dos poderes foi medido vindo da origem que o dá pelo nome")
 	}
 }
 

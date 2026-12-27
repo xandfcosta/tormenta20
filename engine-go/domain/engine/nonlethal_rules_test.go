@@ -17,39 +17,27 @@ import (
 // o encanto Piedosa, o Ataque Piedoso de Lena e de Thyatis, a Briga do
 // lutador — e os nove viram dano comum.
 
-// O PRIMEIRO: ele DERRUBA. Um personagem com 12 PV que leva 12 de dano não
-// letal cai inconsciente, igual a quem levou 12 de dano comum.
-func TestNonLethalDamageKnocksYouOut(t *testing.T) {
-	add, _ := DyingConditionChangeWith(12, 0, 12, 12)
-	if !temCondicao(add, ConditionUnconscious) {
-		t.Errorf("12 de dano não letal num herói de 12 PV não o derrubou: %v", add)
-	}
-}
-
-// O SEGUNDO: ele NÃO FAZ SANGRAR. É a metade que separa esta regra de todas as
-// outras — a mesma queda, e um dos dois está morrendo e o outro só apagou.
-func TestNonLethalDamageDoesNotStartTheBleeding(t *testing.T) {
-	naoLetal, _ := DyingConditionChangeWith(12, 0, 12, 12)
-	if temCondicao(naoLetal, ConditionBleeding) {
-		t.Errorf("quem apagou de dano não letal começou a sangrar: %v", naoLetal)
-	}
-	// O CONTROLE é o mesmo golpe sendo LETAL: sem ele, "não sangrou" se
-	// explicaria igualmente bem por "o motor parou de fazer alguém sangrar".
-	letal, _ := DyingConditionChangeWith(12, 0, 12, 0)
-	if !temCondicao(letal, ConditionBleeding) {
-		t.Fatalf("o controle já estava errado: 12 de dano letal não fez sangrar: %v", letal)
-	}
-}
-
-// E MISTURADO: o que sangra é a parte LETAL. Um herói de 12 PV que leva 8 não
-// letal e 4 letal está em 0 — inconsciente —, e o PV letal dele ainda é 4.
-func TestOnlyTheLethalHalfDecidesTheBleeding(t *testing.T) {
-	add, _ := DyingConditionChangeWith(12, 0, 12, 8)
-	if !temCondicao(add, ConditionUnconscious) {
-		t.Errorf("a queda a 0 PV não derrubou: %v", add)
-	}
-	if temCondicao(add, ConditionBleeding) {
-		t.Errorf("sangrou com 4 de dano letal num herói de 12 PV: %v", add)
+// Os DOIS PRIMEIROS, na mesma queda de 12 para 0 PV: o não letal DERRUBA como o comum, e NÃO FAZ SANGRAR. O que
+// sangra é a parte LETAL.
+func TestTheFallToZeroAlwaysKnocksOutAndOnlyLethalDamageBleeds(t *testing.T) {
+	for _, c := range []struct {
+		name      string
+		nonLethal int64
+		bleeds    bool
+	}{
+		{"os 12 letais", 0, true},
+		{"8 não letais e 4 letais: o PV letal ainda é 8", 8, false},
+		{"os 12 não letais", 12, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			add, _ := DyingConditionChangeWith(12, 0, 12, c.nonLethal)
+			if !temCondicao(add, ConditionUnconscious) {
+				t.Errorf("a queda a 0 PV não derrubou: %v", add)
+			}
+			if got := temCondicao(add, ConditionBleeding); got != c.bleeds {
+				t.Errorf("sangrando deu %v, want %v: %v", got, c.bleeds, add)
+			}
+		})
 	}
 }
 
@@ -102,40 +90,47 @@ func temCondicao(xs []string, want string) bool {
 //
 //	"A arma causa +1d8 de dano, mas todo o dano causado é não letal."
 //
-// São DUAS metades, e o catálogo só tinha a primeira: o +1d8 entrou na ALE-411
-// e a outra não tinha como ser escrita — o `Modifier` não sabia dizer "todo o
-// dano desta arma é não letal".
-func TestThePiedosaEnchantMakesTheWholeDamageNonLethal(t *testing.T) {
-	dir := filepath.Clean(filepath.Join(mustWd(t), "..", "..", "parity"))
+// São DUAS metades, o +1d8 e o dano não letal, e a segunda é só da arma que tem o encanto: a adaga comum da
+// outra mão continua letal.
+func TestThePiedosaMakesOnlyItsOwnWeaponNonLethal(t *testing.T) {
 	catalogs := primeBook(t)
 	ptr := func(s string) *string { return &s }
 	var oracle struct {
 		Char Character `json:"char"`
 	}
-	readJSON(t, filepath.Join(dir, "bardo-versatil-nv7.json"), &oracle)
-
-	card := func(enchants ...string) WeaponCard {
+	readJSON(t, filepath.Join(mustWd(t), "..", "..", "parity", "bardo-versatil-nv7.json"), &oracle)
+	cards := func(enchants ...string) map[string]WeaponCard {
 		ch := oracle.Char
-		ch.Items = []CharacterItem{{
-			CatalogID: ptr("espada-longa"), Name: "Espada longa",
-			Equipped: ptr("wielded"), Improvements: "[]", Enchants: enchants,
-		}}
-		return BookRuleset(catalogs).ComputeWeaponCards(ch, map[string]bool{})[0]
+		ch.Items = []CharacterItem{
+			{CatalogID: ptr("espada-longa"), Name: "Espada longa", Equipped: ptr("wielded"), Improvements: "[]", Enchants: enchants},
+			{CatalogID: ptr("adaga"), Name: "Adaga", Equipped: ptr("wielded2"), Improvements: "[]"},
+		}
+		byName := map[string]WeaponCard{}
+		for _, card := range BookRuleset(catalogs).ComputeWeaponCards(ch, map[string]bool{}) {
+			byName[card.Name] = card
+		}
+		for _, name := range []string{"Espada longa", "Adaga"} {
+			if _, ok := byName[name]; !ok {
+				t.Fatalf("a ficha não tem a carta da %s, e o caso não a mede (cartas: %v)", name, byName)
+			}
+		}
+		return byName
 	}
 
 	// O CONTROLE: a espada nua causa dano letal, como toda arma.
-	if card().NonLethal {
+	if cards()["Espada longa"].NonLethal {
 		t.Fatal("o controle já estava errado: uma espada longa sem encanto causa dano letal")
 	}
-	piedosa := card("encanto-piedosa")
-	if !piedosa.NonLethal {
-		t.Error("a espada Piedosa causa dano letal, e a p336 diz que TODO o dano dela " +
-			"é não letal")
+	enchanted := cards("encanto-piedosa")
+	sword := enchanted["Espada longa"]
+	if !sword.NonLethal {
+		t.Error("a espada Piedosa causa dano letal, e a p336 diz que TODO o dano dela é não letal")
 	}
-	// E A OUTRA METADE continua lá: o +1d8 não pode ter sumido no caminho.
-	if len(piedosa.ExtraDamage) != 1 || piedosa.ExtraDamage[0].Dice != "1d8" {
-		t.Errorf("a espada Piedosa veio com as parcelas %+v, e a p336 diz +1d8",
-			piedosa.ExtraDamage)
+	if len(sword.ExtraDamage) != 1 || sword.ExtraDamage[0].Dice != "1d8" {
+		t.Errorf("a espada Piedosa veio com as parcelas %+v, e a p336 diz +1d8", sword.ExtraDamage)
+	}
+	if enchanted["Adaga"].NonLethal {
+		t.Error("a adaga comum ficou não letal pela Piedosa da espada da outra mão")
 	}
 }
 
@@ -169,36 +164,6 @@ func TestTheAttackReportsHowMuchDamageWasNonLethal(t *testing.T) {
 	}
 	if comum.NonLethal != 0 {
 		t.Errorf("uma espada comum reportou %d de dano não letal", comum.NonLethal)
-	}
-}
-
-// A PIEDOSA É DA ARMA QUE A TEM (p336): "todo o dano causado" é o dano DESTA arma. Uma espada Piedosa numa
-// mão não torna não letal a adaga comum da outra.
-func TestThePiedosaStaysOnTheWeaponWithTheEnchant(t *testing.T) {
-	catalogs := primeBook(t)
-	ptr := func(s string) *string { return &s }
-	var oracle struct {
-		Char Character `json:"char"`
-	}
-	readJSON(t, filepath.Join(mustWd(t), "..", "..", "parity", "bardo-versatil-nv7.json"), &oracle)
-	ch := oracle.Char
-	ch.Items = []CharacterItem{
-		{CatalogID: ptr("espada-longa"), Name: "Espada longa", Equipped: ptr("wielded"), Improvements: "[]",
-			Enchants: []string{"encanto-piedosa"}},
-		{CatalogID: ptr("adaga"), Name: "Adaga", Equipped: ptr("wielded2"), Improvements: "[]"},
-	}
-	seen := map[string]bool{}
-	for _, card := range BookRuleset(catalogs).ComputeWeaponCards(ch, map[string]bool{}) {
-		seen[card.Name] = true
-		if card.Name == "Espada longa" && !card.NonLethal {
-			t.Error("a espada Piedosa causa dano letal, e a p336 diz que todo o dano dela é não letal")
-		}
-		if card.Name == "Adaga" && card.NonLethal {
-			t.Error("a adaga comum ficou não letal pela Piedosa da espada da outra mão")
-		}
-	}
-	if !seen["Espada longa"] || !seen["Adaga"] {
-		t.Fatalf("a ficha não tem as duas cartas, e o caso não as mede (cartas: %v)", seen)
 	}
 }
 
