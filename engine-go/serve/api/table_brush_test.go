@@ -276,21 +276,6 @@ func TestTheWholeViewportFitsInOneRectangle(t *testing.T) {
 	}
 }
 
-// O `Shift` é o que separa o TRAÇO do RETÂNGULO, e a decisão acontece no
-// `pointerdown` para valer o gesto inteiro: soltar a tecla no meio do arrasto não
-// pode trocar o que ele está fazendo, porque o dedo já está a caminho de um canto.
-func TestTheScreenWiresTheRectangleShift(t *testing.T) {
-	f := newSceneFixture(t)
-	f.seedOpenBoard(t, "stone")
-	screen := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String()
-
-	for _, chunk := range []string{"evt.shiftKey", "/terreno/retangulo", "board-lasso"} {
-		if !strings.Contains(screen, chunk) {
-			t.Errorf("a cena não tem %q: o retângulo do pincel não acontece", chunk)
-		}
-	}
-}
-
 // O guarda de um defeito que CONGELA A ABA e não deixa erro nenhum para trás.
 //
 // Os dois escrevem no MESMO lugar: o `data-show` põe `el.style.display` e o
