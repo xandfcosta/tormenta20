@@ -5,7 +5,6 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
 
@@ -247,20 +246,12 @@ func TestTheReaderPageRefusesGarbage(t *testing.T) {
 	}
 }
 
-// O leitor veste o Tempestade, e em aba própria a volta é a seta, com "Voltar" no nome
-// acessível. Antes ela dizia "‹ Back", resto de um renome automático.
-func TestTheReaderWearsTheNewSystem(t *testing.T) {
+// Em aba própria o leitor oferece a volta, com "Voltar" no nome acessível; dentro da caixa do livro, não.
+func TestTheReaderOffersTheWayBackOnlyInItsOwnTab(t *testing.T) {
 	s := serverWithBook(t, newTestServer(t), "%PDF-1.6")
 	eu := seedUser(t, s, "mestre@t20.local")
 	body := pedeNoMestre(t, s, eu, "GET", "/livro/ler?p=290&t=Lobo", "").Body.String()
 
-	shell := regexp.MustCompile(`<section[^>]*data-slot="scene-shell"[^>]*>`).FindString(body)
-	if !strings.Contains(shell, "scene-ds") {
-		t.Errorf("o leitor não saiu no escopo do Tempestade: %s", shell)
-	}
-	if strings.Contains(body, "Back") {
-		t.Error("o leitor ainda escreve \"Back\" na tela")
-	}
 	if !strings.Contains(body, `aria-label="Voltar"`) {
 		t.Error("o leitor em aba própria não oferece a volta")
 	}

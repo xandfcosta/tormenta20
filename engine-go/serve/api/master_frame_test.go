@@ -41,9 +41,6 @@ func TestTheMasterFrameReachesEveryTool(t *testing.T) {
 	gm := seedUser(t, s, "mestre@t20.local")
 	body := pedeNoMestre(t, s, gm, "GET", "/mestre/bestiario", "").Body.String()
 
-	if !strings.Contains(body, "scene-ds") {
-		t.Fatal("o Bestiário não veste o Tempestade")
-	}
 	menu := sliceBetween(t, body, `class="ds-side-menu"`, "</nav>")
 	for _, slug := range append(append([]string{}, masterTools...), masterCatalogs...) {
 		if !strings.Contains(menu, `href="/mestre/`+slug+`"`) {

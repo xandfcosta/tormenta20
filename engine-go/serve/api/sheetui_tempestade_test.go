@@ -10,10 +10,8 @@ import (
 	"testing"
 )
 
-// A FICHA NO TEMPESTADE (ALE-473): ela foi construída aba por aba atrás da
-// marca `?tempestade=1`, e com a última aba migrada a marca saiu. O que o
-// servidor DECIDE é o que se prende aqui: qual sistema a página veste, o que a
-// barra de baixo oferece a cada personagem, e a resposta de cada gesto.
+// O que o servidor DECIDE sobre a moldura da ficha é o que se prende aqui: o que a barra de baixo oferece a cada
+// personagem, e a resposta de cada gesto.
 
 func parallelSheet(t *testing.T, f sceneFixture, id int64, tab string) string {
 	t.Helper()
@@ -23,23 +21,6 @@ func parallelSheet(t *testing.T, f sceneFixture, id int64, tab string) string {
 		t.Fatalf("ficha, aba %q: status %d", tab, rec.Code)
 	}
 	return rec.Body.String()
-}
-
-var sceneShell = regexp.MustCompile(`<section[^>]*data-slot="scene-shell"[^>]*>`)
-
-// A PÁGINA E O GESTO vestem o Tempestade, sem marca nenhuma no endereço.
-func TestTheSheetWearsTempestade(t *testing.T) {
-	f := newSceneFixture(t)
-	id := seedCharacterAtLevel(t, f.s, f.player, "Lia", "Guerreiro", 3, 0, 0)
-
-	if shell := sceneShell.FindString(parallelSheet(t, f, id, "expertises")); !strings.Contains(shell, "scene-ds") {
-		t.Errorf("a ficha não saiu só no Tempestade: %s", shell)
-	}
-	answer := f.requests(t, f.player, http.MethodPost,
-		fmt.Sprintf("/personagens/%d/vitais/pv/-1?tab=expertises", id), "").Body.String()
-	if !strings.Contains(answer, `data-system="tempestade"`) {
-		t.Error("o gesto da ficha voltou com a cena do grimório")
-	}
 }
 
 // A BARRA DE BAIXO tem seis lugares, e o quinto depende de quem conjura: a

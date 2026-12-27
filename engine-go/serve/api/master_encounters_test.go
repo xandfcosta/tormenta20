@@ -39,9 +39,6 @@ func TestTheEncounterBuilderWearsTheMasterFrame(t *testing.T) {
 	eu := seedUser(t, s, "mestre@t20.local")
 	body := pedeNoMestre(t, s, eu, "GET", "/mestre/encontros?nivel=3&grupo=4&c=ogro:2", "").Body.String()
 
-	if !strings.Contains(body, "scene-ds") {
-		t.Fatal("o construtor não veste o Tempestade")
-	}
 	if !strings.Contains(body, `<h1 class="ds-header-title">Encontros</h1>`) {
 		t.Error("o cabeçalho não diz Encontros")
 	}

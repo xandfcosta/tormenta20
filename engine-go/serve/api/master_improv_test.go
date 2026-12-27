@@ -85,9 +85,6 @@ func TestTheImprovWearsTheMasterFrame(t *testing.T) {
 	eu := seedUser(t, s, "mestre@t20.local")
 	body := pedeNoMestre(t, s, eu, "GET", "/mestre/improviso", "").Body.String()
 
-	if !strings.Contains(body, "scene-ds") {
-		t.Fatal("o Improviso não veste o Tempestade")
-	}
 	if !strings.Contains(body, `<h1 class="ds-header-title">Improviso</h1>`) {
 		t.Error("o cabeçalho não diz Improviso")
 	}

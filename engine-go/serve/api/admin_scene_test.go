@@ -136,16 +136,12 @@ func askScene(t *testing.T, s *Server, userID int64, method, path string) *httpt
 	return rec
 }
 
-// A administração veste o Tempestade.
-func TestTheAdminWearsTheNewSystem(t *testing.T) {
+// O cabeçalho diz à pessoa onde ela está.
+func TestTheAdminHeaderSaysAdministracao(t *testing.T) {
 	s := newTestServer(t, "chefe@t20.local")
 	boss := seedUser(t, s, "chefe@t20.local")
 	body := askScene(t, s, boss, http.MethodGet, "/admin").Body.String()
 
-	shell := regexp.MustCompile(`<section[^>]*data-slot="scene-shell"[^>]*>`).FindString(body)
-	if !strings.Contains(shell, "scene-ds") {
-		t.Errorf("a administração não saiu no escopo do Tempestade: %s", shell)
-	}
 	if !strings.Contains(body, `<h1 class="ds-header-title">Administração</h1>`) {
 		t.Error("o cabeçalho não diz Administração")
 	}

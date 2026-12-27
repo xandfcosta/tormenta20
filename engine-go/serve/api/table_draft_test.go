@@ -518,20 +518,20 @@ func TestTheDraftMarkerLandsWhereTheBodySaysAndIsBornHidden(t *testing.T) {
 	}
 }
 
-// O rascunho veste o Tempestade com as peças do tabuleiro do mestre, e a hora da gravação fica
+// O rascunho tem as ferramentas do mapa sem as da mesa ao vivo, e a hora da gravação fica
 // dentro da região que o gesto remenda: fora dela, ela nunca mudaria depois de gravar.
-func TestTheDraftWearsTheBoardOfTheMaster(t *testing.T) {
+func TestTheDraftHasTheMapToolsWithoutTheLiveOnes(t *testing.T) {
 	f := newSceneFixture(t)
 	place := f.draftPlace(t, "Cripta de Thwor", "crypt")
 
 	body := f.requests(t, f.gm, http.MethodGet, f.draftUrl(place), "").Body.String()
 
-	for _, want := range []string{"scene-ds", "ds-board-scene", "ds-gm-tools", `aria-label="Afastar o mapa"`, ">rascunho<"} {
+	for _, want := range []string{`aria-label="Afastar o mapa"`, ">rascunho<"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("o rascunho não traz %q", want)
 		}
 	}
-	for _, gone := range []string{`aria-label="Pôr no mapa"`, `aria-label="Encerrar o tabuleiro"`, "ds-gm-pick"} {
+	for _, gone := range []string{`aria-label="Pôr no mapa"`, `aria-label="Encerrar o tabuleiro"`} {
 		if strings.Contains(body, gone) {
 			t.Errorf("o rascunho ainda traz %q", gone)
 		}

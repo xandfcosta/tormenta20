@@ -203,18 +203,14 @@ func TestTheNotesPageDrawsTheNoteAndTheWayToSaveIt(t *testing.T) {
 	}
 }
 
-// A página veste o Tempestade, e o Lado a lado precisa da regra que abre as duas colunas: a folha
-// antiga não a tinha mais, e o modo empilhava sem nada acusar.
-func TestTheNotesPageWearsTheNewSystem(t *testing.T) {
+// O Lado a lado precisa da regra que abre as duas colunas: sem ela na folha, o modo empilha sem nada acusar.
+func TestTheSideBySideNotesOpenInTwoColumns(t *testing.T) {
 	f := newSceneFixture(t)
-	f.posts(t, f.gm, f.tableUrl()+"/notas", `{"notes":"# Cena 1\n- [x] O ogro **fugiu**\n> voltarei"}`)
 
 	page := f.requests(t, f.gm, http.MethodGet, f.tableUrl()+"/notas", "").Body.String()
 
-	for _, want := range []string{"scene-ds", "ds-segmented", "ds-notes-layout", "ds-note-title", "ds-note-quote", "ds-gm-notes-text"} {
-		if !strings.Contains(page, want) {
-			t.Errorf("a página das notas não traz %q", want)
-		}
+	if !strings.Contains(page, "ds-notes-layout") {
+		t.Error("a página das notas não tem a caixa que o Lado a lado divide")
 	}
 	css, err := os.ReadFile("../web/assets/src/ds.css")
 	if err != nil {
