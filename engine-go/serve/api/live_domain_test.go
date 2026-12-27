@@ -392,9 +392,10 @@ func TestSessionForCaller(t *testing.T) {
 	// isso, a diferença entre 403 e 404 contaria a quem não pertence à campanha
 	// quais sessões existem nela.
 	t.Run("estranho é barrado antes de a sessão ser lida", func(t *testing.T) {
-		_, _, err := lock.Session(ctx, app.Caller{ID: stranger}, campaignID, sess.ID)
-		if !errors.Is(err, app.ErrForbidden) {
-			t.Errorf("a recusa foi %v, e queria ErrForbidden", err)
+		for name, id := range map[string]int64{"que existe": sess.ID, "que não existe": 999999} {
+			if _, _, err := lock.Session(ctx, app.Caller{ID: stranger}, campaignID, id); !errors.Is(err, app.ErrForbidden) {
+				t.Errorf("a sessão %s: a recusa foi %v, e queria ErrForbidden", name, err)
+			}
 		}
 	})
 	t.Run("sessão que não existe", func(t *testing.T) {

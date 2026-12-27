@@ -2,11 +2,14 @@ package api
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 	"testing"
 
 	"strconv"
+
+	"t20engine/app/campaign"
 )
 
 // A CONFIGURAÇÃO MOSTRA O LINK, e ele é o caminho de entrar com o token da mesa.
@@ -58,8 +61,14 @@ func TestGeneratingANewLinkDropsTheOldOne(t *testing.T) {
 	if before == "" || after == "" {
 		t.Fatalf("um dos dois links veio vazio (antes %q, depois %q)", before, after)
 	}
-	if before == after {
-		t.Error("o link não mudou — quem já tinha o antigo continua entrando")
+	// O link que mudou de texto e continua abrindo a porta não caiu: quem prova é quem tenta entrar.
+	late := seedUser(t, s, "atrasada@t20.local")
+	hero := seedCharacter(t, s, late, "Atrasada")
+	if err := s.campaignCommands().Seat(context.Background(), late, id, hero, before); !errors.Is(err, campaign.ErrNeedsInvite) {
+		t.Errorf("o link antigo tinha de ser recusado, veio %v", err)
+	}
+	if err := s.campaignCommands().Seat(context.Background(), late, id, hero, after); err != nil {
+		t.Errorf("o link novo não abriu a porta: %v", err)
 	}
 }
 

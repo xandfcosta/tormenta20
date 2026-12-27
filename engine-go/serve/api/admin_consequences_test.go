@@ -132,20 +132,11 @@ func TestTheBackupIsADatabaseThatOpens(t *testing.T) {
 		t.Fatalf("o backup falhou: %v", err)
 	}
 	name = filepath.Base(name)
-	// O NOME CARREGA A DATA, e isso é do operador e não da máquina: quem procura
-	// "o backup de antes do descanso" acha pelo carimbo, e a poda depende dos
-	// nomes serem distintos por segundo.
+	// O NOME CARREGA A DATA para quem procura "o backup de antes do descanso", e o segundo o distingue: o `VACUUM
+	// INTO` se recusa a sobrescrever. O `go vet` aceita qualquer LAYOUT de data, e o RFC3339 poria dois-pontos num
+	// nome de arquivo.
 	//
-	// O que ele protege é a família que o `go vet` ACEITA — trocar o LAYOUT da
-	// data. (Verbo errado no `fmt.Sprintf` o próprio `vet` pega, e ele roda
-	// dentro do `go test`.) Sabotado com `time.RFC3339`, o nome sai
-	// `t20--2026-09-04T10:36:07-03:00.db`: dois-pontos em nome de arquivo, e a
-	// poda, que ordena por nome, deixa de ordenar por tempo.
-	//
-	// O AMBIENTE é opcional no padrão de propósito: a bancada não configura
-	// `APP_ENV`, e o nome sai com dois traços seguidos. O que se prende aqui é o
-	// CARIMBO, que é o que a poda usa e o que a pessoa lê — inventar uma
-	// exigência sobre o ambiente seria prender o que ninguém prometeu.
+	// O AMBIENTE é opcional no padrão porque a bancada não configura o `APP_ENV`, e o nome sai com dois traços seguidos.
 	if !regexp.MustCompile(`^t20-[a-z]*-\d{8}-\d{6}\.db$`).MatchString(name) {
 		t.Errorf("o backup se chama %q, e não `t20-<ambiente>-<data>-<hora>.db`", name)
 	}

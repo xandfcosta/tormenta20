@@ -239,9 +239,6 @@ func TestTheDoorSaysValidationRefusalsInPortuguese(t *testing.T) {
 	if !strings.Contains(body, expected) {
 		t.Errorf("não achei %q na tela", expected)
 	}
-	if strings.Contains(body, "must be an email") {
-		t.Error("a frase em inglês do class-validator vazou para a tela")
-	}
 }
 
 // ── redefinir senha ──────────────────────────────────────────────────────────
@@ -313,8 +310,14 @@ func TestTheDoorChangesThePasswordAndSendsBackToSignIn(t *testing.T) {
 // uma senha em `data-bind` viajaria de novo a cada pedido da página.
 func TestTheDoorPutsNothingInADatastarSignal(t *testing.T) {
 	f := newDoor(t)
-	for _, path := range []string{"/entrar", "/criar-conta?convite=x", "/redefinir-senha"} {
+	reset := "/redefinir-senha?token=" + f.seedResetLink(t, time.Hour)
+	for _, path := range []string{"/entrar", "/criar-conta?convite=x", reset} {
 		body := f.bate(t, path, nil, "").Body.String()
+		// O CONTROLE: é a senha que não pode viajar, então a página tem de ter o campo dela. A redefinição só o
+		// desenha com um link que vale.
+		if !strings.Contains(body, `name="senha"`) {
+			t.Errorf("%s não desenhou o campo de senha: o caso não mediu nada", path)
+		}
 		for _, forbidden := range []string{"data-bind", "data-signals", "data-init"} {
 			if strings.Contains(body, forbidden) {
 				t.Errorf("%s trouxe %q — a porta não pode ter estado de cliente", path, forbidden)

@@ -11,6 +11,8 @@ import (
 	"t20engine/infra/db/sqlcgen"
 	"t20engine/serve/web/characters"
 	"t20engine/serve/web/ui"
+
+	"golang.org/x/net/html"
 )
 
 // Os guardas da cena de PERSONAGENS: a Defesa saindo da mesma conta da ficha, a
@@ -132,9 +134,14 @@ func TestWithHeroesTheHeaderPlusLeadsToTheForge(t *testing.T) {
 	s, eu := novaCenaDeHerois(t)
 	seedCharacterAtLevel(t, s, eu.ID, "Thalen", "Guerreiro", 5, -4, 5)
 
-	html := askScene(t, s, eu.ID, http.MethodGet, "/personagens").Body.String()
-	if !strings.Contains(html, `<a href="/personagens/nova" class="ds-button" data-icon aria-label="Forjar um herói"`) {
-		t.Error("o cabeçalho não traz o + que leva à forja")
+	page := parsedPage(t, askScene(t, s, eu.ID, http.MethodGet, "/personagens"))
+	forge := firstWhere(page, func(n *html.Node) bool { return n.Data == "a" && attr(n, "href") == "/personagens/nova" })
+	if forge == nil {
+		t.Fatal("o cabeçalho não traz o link que leva à forja")
+	}
+	// O + é só desenho: sem o nome, quem ouve a tela não sabe aonde ele leva.
+	if name := attr(forge, "aria-label"); name != "Forjar um herói" {
+		t.Errorf("o + do cabeçalho se chama %q, queria \"Forjar um herói\"", name)
 	}
 }
 

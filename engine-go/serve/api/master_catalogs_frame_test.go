@@ -10,18 +10,20 @@ import (
 	"t20engine/domain/book"
 )
 
-// Os catálogos vestem a moldura da Mesa do Mestre, cada um com o próprio nome
-// no cabeçalho. Os nomes estão escritos à mão de propósito:
-// o cabeçalho é o que diz à pessoa onde ela está.
+// catalogTitles é o endereço e o nome de cada catálogo. Os nomes estão escritos à mão de propósito: o cabeçalho é o
+// que diz à pessoa onde ela está.
+var catalogTitles = map[string]string{
+	"classes": "Classes", "condicoes": "Condições", "deuses": "Deuses",
+	"efeitos": "Efeitos", "escolas": "Escolas", "itens": "Itens",
+	"magias": "Magias", "pericias": "Perícias", "perigos": "Perigos", "poderes": "Poderes", "racas": "Raças",
+}
+
+// Os catálogos vestem a moldura da Mesa do Mestre, cada um com o próprio nome no cabeçalho.
 func TestEveryCatalogWearsTheMasterFrame(t *testing.T) {
 	s := newTestServer(t)
 	gm := seedUser(t, s, "mestre@t20.local")
 
-	for slug, title := range map[string]string{
-		"classes": "Classes", "condicoes": "Condições", "deuses": "Deuses",
-		"efeitos": "Efeitos", "escolas": "Escolas", "itens": "Itens",
-		"magias": "Magias", "pericias": "Perícias", "perigos": "Perigos", "poderes": "Poderes", "racas": "Raças",
-	} {
+	for slug, title := range catalogTitles {
 		t.Run(slug, func(t *testing.T) {
 			body := pedeNoMestre(t, s, gm, "GET", "/mestre/"+slug, "").Body.String()
 			if !strings.Contains(body, `<h1 class="ds-header-title">`+title+`</h1>`) {
@@ -52,22 +54,39 @@ func TestTheCatalogHeadSaysHowMuchIsLeft(t *testing.T) {
 	}
 }
 
-// A caixa do elo desenha TODO catálogo que um elo pode citar. O nome da escola e o
-// da perícia são elos nos cartões de magia e de classe: sem o cartão delas a caixa
-// abria vazia, e o elo parecia quebrado.
+// A caixa do elo desenha TODO catálogo que um elo cita: sem o cartão do catálogo a caixa abre vazia, e o elo parece
+// quebrado. Os elos saem das páginas dos catálogos, para o que nascer amanhã ser medido sozinho.
 func TestTheEntryBoxDrawsEveryCatalogALinkCanCite(t *testing.T) {
 	s := newTestServer(t)
 	gm := seedUser(t, s, "mestre@t20.local")
 
-	for _, tc := range []struct{ tab, id, name string }{
-		{"escolas", "evocacao", "Evocação"},
-		{"pericias", "acrobacia", "Acrobacia"},
-		{"condicoes", "abalado", "Abalado"},
-		{"efeitos", "medo", "Medo"},
-	} {
-		body := pedeNoMestre(t, s, gm, "GET", fmt.Sprintf("/verbete?aba=%s&entrada=%s", tc.tab, tc.id), "").Body.String()
-		if !strings.Contains(body, tc.name) {
-			t.Errorf("a caixa de %s/%s não desenhou %q", tc.tab, tc.id, tc.name)
+	citedEntry := map[string]string{}
+	for slug := range catalogTitles {
+		page := parsedPage(t, pedeNoMestre(t, s, gm, "GET", "/mestre/"+slug, ""))
+		for _, link := range elementsWhere(page, func(n *html.Node) bool { return attr(n, "data-aba") != "" }) {
+			citedEntry[attr(link, "data-aba")] = attr(link, "data-entrada")
+		}
+	}
+	for tab, id := range citedEntry {
+		markup := frameMarkup(pedeNoMestre(t, s, gm, "GET", fmt.Sprintf("/verbete?aba=%s&entrada=%s", tab, id), "").Body.String())
+		doc, err := html.Parse(strings.NewReader(markup))
+		if err != nil {
+			t.Fatalf("o remendo de %s/%s não se lê: %v", tab, id, err)
+		}
+		box, title := findNode(doc, "id", "crossref-entry"), findNode(doc, "id", "entry-in-dialog-title")
+		if box == nil || title == nil {
+			t.Errorf("o remendo de %s/%s não traz a caixa e o título dela", tab, id)
+			continue
+		}
+		// O nome vem do título, que é outro elemento do remendo: na caixa, quem o escreve é o cartão.
+		if name := strings.TrimSpace(textOf(title)); !strings.Contains(textOf(box), name) {
+			t.Errorf("a caixa de %s/%s não desenhou o cartão de %q", tab, id, name)
+		}
+	}
+	// O DENOMINADOR: os catálogos que os cartões do livro citam hoje.
+	for _, tab := range []string{"classes", "condicoes", "efeitos", "escolas", "pericias", "poderes", "racas"} {
+		if citedEntry[tab] == "" {
+			t.Errorf("nenhum elo cita %s: a varredura parou de achar os elos", tab)
 		}
 	}
 }
