@@ -22,9 +22,6 @@ func TestTheParallelChoicesDialogOpensOneStepAtATime(t *testing.T) {
 	if dialog == "" {
 		t.Fatal("a aba Poderes não desenhou o diálogo de escolhas")
 	}
-	if strings.Contains(dialog, "De onde vem a escolha") {
-		t.Error("o diálogo ainda tem a fileira Raça · Origem · Classe, que repetia a lista dos passos")
-	}
 
 	doc, err := html.Parse(strings.NewReader(page))
 	if err != nil {

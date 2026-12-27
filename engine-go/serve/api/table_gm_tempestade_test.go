@@ -110,11 +110,8 @@ func gmRequest(t *testing.T, f sceneFixture, path string) *httptest.ResponseReco
 	return rec
 }
 
-// O TABULEIRO DO MESTRE (ALE-522, fatia 2): o mapa de hoje com o que é do
-// mestre a mais — as ferramentas de montar depois de um vinco, o Terreno que
-// abre as quatro espécies, e os verbos da sessão numa barra só. Nada do
-// grimório entra na região: os diálogos de abrir, encerrar, pôr no mapa e
-// acervo vestem o kit.
+// O TABULEIRO DO MESTRE: o mapa da mesa com o que é do mestre a mais — as
+// ferramentas de montar e os verbos da sessão.
 func TestTheParallelGmTableDrawsTheBoard(t *testing.T) {
 	f := newSceneFixture(t)
 	f.scene(t)
@@ -144,11 +141,6 @@ func TestTheParallelGmTableDrawsTheBoard(t *testing.T) {
 			t.Errorf("o tabuleiro do mestre não tem o verbo %q", verb)
 		}
 	}
-	// A JANELA À PARTE do tabuleiro saiu (ALE-608): com a mesa enxuta, o mapa
-	// tem a largura dele na própria aba, e a TV da mesa ganhou a TELA DA MESA.
-	if findNode(board, "aria-label", "Abrir o tabuleiro numa janela") != nil {
-		t.Error("o tabuleiro do mestre ainda oferece abrir numa janela à parte")
-	}
 }
 
 // gmBoardRegion é a região do tabuleiro na mesa nova do mestre.
@@ -163,17 +155,6 @@ func gmBoardRegion(t *testing.T, f sceneFixture) *html.Node {
 		t.Fatal("a mesa do mestre não tem a região do tabuleiro")
 	}
 	return region
-}
-
-// A CRIATURA ABERTA no bestiário volta no kit, com o ajuste e os dois verbos.
-func TestTheGmBestiaryOpensTheCreatureInTheKit(t *testing.T) {
-	f := newSceneFixture(t)
-	body := gmRequest(t, f, f.tableUrl()+"/bestiario?criatura=ogro&abrir=1").Body.String()
-	for _, want := range []string{"Guardar no elenco", "na fila"} {
-		if !strings.Contains(body, want) {
-			t.Errorf("a criatura aberta não tem %q", want)
-		}
-	}
 }
 
 // A PEÇA ARRASTADA ACOMPANHA O DEDO nas duas mesas: o `transform` do

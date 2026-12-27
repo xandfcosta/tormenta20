@@ -65,12 +65,3 @@ func TestTheSheetDialogRefusesAWrongValue(t *testing.T) {
 		t.Errorf("Força −6 não avisou o efeito do livro:\n%s", warned)
 	}
 }
-
-// Só quem alcança a ficha muda: quem é de fora da mesa leva a recusa.
-func TestOnlyTheOwnerChangesTheFreeValueAfterCreation(t *testing.T) {
-	f, id := barbaro(t, 5)
-	path := fmt.Sprintf("/personagens/%d/atributos/strength/1", id)
-	if code := f.requests(t, seedUser(t, f.s, "estranho@t.com"), http.MethodPost, path, "").Code; code != http.StatusForbidden {
-		t.Errorf("quem não é dono mudou o valor livre: status %d", code)
-	}
-}

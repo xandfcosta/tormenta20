@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"t20engine/domain/live"
 	"testing"
 )
 
@@ -19,7 +20,7 @@ import (
 
 // propoeGolpe rola um golpe pela rota pedida e devolve o provisório, cancelando
 // em seguida para a mesa ficar limpa para a próxima rolagem.
-func propoeGolpe(t *testing.T, f sceneFixture, alvo, sufixo string) (roll, total, naoLetal, dano int) {
+func propoeGolpe(t *testing.T, f sceneFixture, alvo, sufixo string) (roll, total int) {
 	t.Helper()
 	rec := f.requests(t, f.player, http.MethodPost,
 		f.tableUrl()+"/iniciativa/"+alvo+"/atacar"+sufixo, "")
@@ -34,7 +35,26 @@ func propoeGolpe(t *testing.T, f sceneFixture, alvo, sufixo string) (roll, total
 	if rec := f.requests(t, f.gm, http.MethodPost, f.tableUrl()+"/ataque/cancelar", ""); rec.Code != http.StatusOK {
 		t.Fatalf("cancelar deu %d", rec.Code)
 	}
-	return out.Roll, out.Total, out.NonLethal, out.Damage
+	return out.Roll, out.Total
+}
+
+// strikesAndRollsTheDamage propõe o golpe, o mestre diz acertou, e devolve o provisório com o dano rolado:
+// antes da decisão não há dano nenhum para conferir o tipo.
+func strikesAndRollsTheDamage(t *testing.T, f sceneFixture, target, suffix string) live.PendingAttack {
+	t.Helper()
+	rec := f.requests(t, f.player, http.MethodPost, f.tableUrl()+"/iniciativa/"+target+"/atacar"+suffix, "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("propor o golpe %q deu %d", suffix, rec.Code)
+	}
+	gmRules(t, f, "acertou")
+	if refusal := gmRefusal(t, f, "/ataque/dano"); refusal != "" {
+		t.Fatalf("o dano do golpe %q foi recusado: %q", suffix, refusal)
+	}
+	pending := pendingOf(t, f)
+	if pending == nil || pending.Damage == 0 {
+		t.Fatalf("o golpe %q não causou dano, e não há tipo para conferir: %+v", suffix, pending)
+	}
+	return *pending
 }
 
 // O −5 E A TROCA, medidos no MESMO d20.
@@ -45,23 +65,23 @@ func propoeGolpe(t *testing.T, f sceneFixture, alvo, sufixo string) (roll, total
 func TestSwitchingTheDamageTypeCostsFiveAndFlipsTheDamage(t *testing.T) {
 	f, goblin := attackOnTurn(t)
 
-	rollNu, totalNu, naoLetalNu, _ := propoeGolpe(t, f, goblin, "")
-	// O CONTROLE: a espada longa nua causa dano letal e não paga nada.
-	if naoLetalNu != 0 {
-		t.Fatalf("o controle já estava errado: a espada nua causou %d de dano não letal",
-			naoLetalNu)
-	}
-
-	rollTrocado, totalTrocado, naoLetalTrocado, danoTrocado := propoeGolpe(t, f, goblin, "/trocando")
+	rollNu, totalNu := propoeGolpe(t, f, goblin, "")
+	rollTrocado, totalTrocado := propoeGolpe(t, f, goblin, "/trocando")
 	bonusNu, bonusTrocado := totalNu-rollNu, totalTrocado-rollTrocado
 	if bonusTrocado != bonusNu-5 {
 		t.Errorf("o golpe trocado somou bônus %d e o nu somou %d — a p236 tira 5",
 			bonusTrocado, bonusNu)
 	}
-	if danoTrocado > 0 && naoLetalTrocado != danoTrocado {
+
+	if switched := strikesAndRollsTheDamage(t, f, goblin, "/trocando"); switched.NonLethal != switched.Damage {
 		t.Errorf("o golpe trocado causou %d de dano e só %d dele é não letal — pagar os "+
 			"−5 e matar do mesmo jeito é o pior dos dois mundos",
-			danoTrocado, naoLetalTrocado)
+			switched.Damage, switched.NonLethal)
+	}
+	// O CONTROLE, em outra mesa: a espada longa nua causa dano letal.
+	g, other := attackOnTurn(t)
+	if plain := strikesAndRollsTheDamage(t, g, other, ""); plain.NonLethal != 0 {
+		t.Errorf("a espada sem trocar causou %d de dano não letal", plain.NonLethal)
 	}
 }
 
@@ -72,8 +92,8 @@ func TestUnarmedStyleSwitchesTheDamageTypeWithoutPenalty(t *testing.T) {
 	seedPowerChoices(t, f.s, f.charID, `["estilo-desarmado"]`, "{}")
 
 	// O CONTROLE: com a espada na mão, o poder não muda nada.
-	rollNu, totalNu, _, _ := propoeGolpe(t, f, goblin, "")
-	rollTrocado, totalTrocado, _, _ := propoeGolpe(t, f, goblin, "/trocando")
+	rollNu, totalNu := propoeGolpe(t, f, goblin, "")
+	rollTrocado, totalTrocado := propoeGolpe(t, f, goblin, "/trocando")
 	if totalTrocado-rollTrocado != totalNu-rollNu-5 {
 		t.Fatalf("o controle já estava errado: com a espada, o golpe trocado somou %d e o nu, %d",
 			totalTrocado-rollTrocado, totalNu-rollNu)
@@ -83,24 +103,15 @@ func TestUnarmedStyleSwitchesTheDamageTypeWithoutPenalty(t *testing.T) {
 		t.Fatalf("guardar a espada: %v", err)
 	}
 	restartStartedTimelineOf(t, f.s, f.charID)
-	rollNu, totalNu, _, _ = propoeGolpe(t, f, goblin, "")
-	rollTrocado, totalTrocado, _, _ = propoeGolpe(t, f, goblin, "/trocando")
+	rollNu, totalNu = propoeGolpe(t, f, goblin, "")
+	rollTrocado, totalTrocado = propoeGolpe(t, f, goblin, "/trocando")
 	if totalTrocado-rollTrocado != totalNu-rollNu {
 		t.Errorf("desarmado, o golpe trocado somou %d e o nu, %d: a p128 diz sem penalidades",
 			totalTrocado-rollTrocado, totalNu-rollNu)
 	}
 
 	// A TROCA SEGUE VALENDO, agora sem os −5: o dano sai do outro tipo. O nu do Estilo é letal.
-	rec := f.requests(t, f.player, http.MethodPost, f.tableUrl()+"/iniciativa/"+goblin+"/atacar/trocando", "")
-	if rec.Code != http.StatusOK {
-		t.Fatalf("propor o golpe trocado deu %d", rec.Code)
-	}
-	gmRules(t, f, "acertou")
-	if refusal := gmRefusal(t, f, "/ataque/dano"); refusal != "" {
-		t.Fatalf("o dano foi recusado: %q", refusal)
-	}
-	pa := stateOf(t, f.s.sessions, f.sessionID).PendingAttack
-	if pa == nil || pa.Damage == 0 || pa.NonLethal != pa.Damage {
-		t.Errorf("o golpe trocado do Estilo Desarmado devia ser não letal: %+v", pa)
+	if switched := strikesAndRollsTheDamage(t, f, goblin, "/trocando"); switched.NonLethal != switched.Damage {
+		t.Errorf("o golpe trocado do Estilo Desarmado devia ser não letal: %+v", switched)
 	}
 }

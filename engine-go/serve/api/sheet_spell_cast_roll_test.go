@@ -57,12 +57,17 @@ func TestTheSpellRollTheTableRolledByHand(t *testing.T) {
 // sinal da parcela: a Coluna de Chamas rola 6d6 de fogo e 6d6 de luz.
 func TestTheSpellSheetSaysWhatItRollsAndTakesTheTablesTotal(t *testing.T) {
 	f := newSceneFixture(t)
-	learn(t, f, f.charID, "bola-de-fogo")
+	learn(t, f, f.charID, "coluna-de-chamas")
 	page := spellScreen(t, f, f.charID)
-	if !strings.Contains(page, "6d6 de fogo") {
-		t.Error("a folha da Bola de Fogo não diz que rola 6d6 de fogo")
-	}
-	if !strings.Contains(page, `data-bind="spell_hand_1"`) {
-		t.Error("a folha da Bola de Fogo não tem o campo do total rolado na mão")
+	for _, part := range []struct{ dice, signal string }{
+		{"6d6 de fogo", "spell_hand_1"},
+		{"6d6 de luz", "spell_hand_2"},
+	} {
+		if !strings.Contains(page, part.dice) {
+			t.Errorf("a folha da Coluna de Chamas não diz que rola %s", part.dice)
+		}
+		if !strings.Contains(page, `data-bind="`+part.signal+`"`) {
+			t.Errorf("a folha da Coluna de Chamas não tem o campo da mão dos %s, ligado a %s", part.dice, part.signal)
+		}
 	}
 }

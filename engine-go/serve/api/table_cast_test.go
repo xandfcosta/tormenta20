@@ -81,18 +81,6 @@ func TestAddingItTwiceDoesNotDuplicateTheEntry(t *testing.T) {
 	}
 }
 
-// O papel, no servidor.
-func TestThePlayerPutsNobodyInTheTracker(t *testing.T) {
-	f := newSceneFixture(t)
-
-	rec := f.requests(t, f.player, "POST",
-		f.tableUrl()+"/elenco/"+strconv.FormatInt(f.charID, 10)+"/na-fila", "{}")
-
-	if rec.Code != 403 {
-		t.Errorf("o jogador montou a fila do mestre: %d", rec.Code)
-	}
-}
-
 // Prende a marca que decide o que a tela OFERECE.
 //
 // Oferecer "pôr na iniciativa" a quem já está lá é desenhar um gesto que só

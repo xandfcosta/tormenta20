@@ -74,3 +74,48 @@ func TestFoldAnswersParallelRequests(t *testing.T) {
 		t.Error(failure)
 	}
 }
+
+// A REGRA DO FILTRO DAS LISTAS: sem acento, sem caixa, e tolerante a letra FALTANDO, numa direção só. Letra trocada ou
+// sobrando não passa: numa lista de seis campanhas, isso devolveria quase sempre a lista inteira.
+//
+// Cada caso é o que o `rankItem` do `@tanstack/match-sorter-utils` responde, de onde a regra foi portada, inclusive os
+// que espantam: uma letra casa em qualquer posição, e um nome curto casa como subsequência de uma sinopse longa.
+// Apertar isso é decisão de produto.
+func TestMatchesFiltersTheLists(t *testing.T) {
+	valkaria := []string{"Sombras de Valkaria", "Uma campanha sobre a Tormenta"}
+	wynlla := "Campanha de intriga arcana na Academia Arcana de Wynlla — segredos proibidos e um necromante à espreita."
+
+	for _, tc := range []struct {
+		name   string
+		fields []string
+		search string
+		want   bool
+	}{
+		{"campo com acento, busca sem", []string{"Anão"}, "anao", true},
+		{"campo sem acento, busca com", []string{"anao"}, "Anão", true},
+		{"caixa diferente no campo", []string{"Necromante"}, "necromante", true},
+		{"caixa diferente na busca", []string{"Sombras de Valkaria"}, "VALKARIA", true},
+		{"outra palavra", []string{"Anão"}, "elfo", false},
+		{"letra pulada no começo", []string{"Necromante"}, "ncromante", true},
+		{"letra pulada no meio da palavra", []string{"Sombras de Valkaria"}, "valkria", true},
+		{"letra trocada", []string{"Necromante"}, "nzcromante", false},
+		{"letra sobrando", []string{"Anão"}, "anaox", false},
+		{"uma letra, no começo", []string{"Anão"}, "a", true},
+		{"uma letra, no meio", []string{"Sombras"}, "a", true},
+		{"uma letra que o campo não tem", []string{"Sombras"}, "z", false},
+		{"busca vazia não filtra", []string{"qualquer coisa"}, "", true},
+		{"busca só de espaço não filtra", []string{"qualquer coisa"}, "   ", true},
+		{"acha pelo segundo campo", valkaria, "tormenta", true},
+		{"não está em campo nenhum", valkaria, "dragão", false},
+		{"subsequência espalhada pela sinopse longa", []string{"Segredos de Wynlla", wynlla}, "tauron", true},
+		{"o nome curto sozinho não casa", []string{"Segredos de Wynlla"}, "tauron", false},
+		{"o nome que tem a palavra", []string{"A Queda de Tauron"}, "tauron", true},
+		{"palavras coladas", []string{"A Queda de Tauron"}, "quedatauron", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := Matches(tc.fields, tc.search); got != tc.want {
+				t.Errorf("Matches(%q, %q) = %v, esperava %v", tc.fields, tc.search, got, tc.want)
+			}
+		})
+	}
+}

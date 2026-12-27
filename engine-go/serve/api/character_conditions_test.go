@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"t20engine/domain/book"
-	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 	"t20engine/infra/events"
 )
@@ -38,8 +37,9 @@ func TestEveryCatalogConditionIsAccepted(t *testing.T) {
 
 			rec := authed(t, s, owner, http.MethodPatch, path, string(body))
 
-			// A que o app deriva (Sobrecarregado, da carga) não entra por porta nenhuma (`engine.HandMarkRefusal`).
-			if engine.HandMarkRefusal(id) != nil {
+			// A única que o app deriva: quem a dá é a carga, e ela não entra por porta nenhuma. Escrita à mão, porque
+			// perguntar à regra faria o esperado mudar junto com ela.
+			if id == "sobrecarregado" {
 				if rec.Code != http.StatusBadRequest {
 					t.Errorf("condição derivada %q aceita com %d: %s", id, rec.Code, rec.Body.String())
 				}

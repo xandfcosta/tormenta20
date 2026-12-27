@@ -71,8 +71,8 @@ func TestTheTaskCheckboxRewritesTheNote(t *testing.T) {
 	}
 	// E o SINAL volta junto, que é o que atualiza a caixa de texto sem trocar o
 	// nó — trocar o `<textarea>` por remendo apagaria o que o mestre digita.
-	if !strings.Contains(body, "notas") {
-		t.Error("a resposta não trouxe o sinal `notas`; a caixa ficaria com o texto velho")
+	if sent := signalsLine(body); !strings.Contains(sent, `"notes":"- [x] pagar o taverneiro\n- [x] dar o XP"`) {
+		t.Errorf("o sinal `notes` não traz a nota marcada; a caixa ficaria com o texto velho: %s", sent)
 	}
 }
 

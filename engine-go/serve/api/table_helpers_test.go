@@ -252,15 +252,6 @@ func stroke(species string, x, y, x2, y2 int) string {
 		species, x, y, x2, y2)
 }
 
-// strokeErasing é o traço que apaga AQUELA espécie, e não a casa inteira.
-//
-// São coisas diferentes e por isso não são a mesma rota: esta nomeia a espécie e
-// a borracha (`/terreno/limpar`) não nomeia nenhuma.
-func strokeErasing(species string, x, y, x2, y2 int) string {
-	return fmt.Sprintf(`{"kind":%q,"erase":true,"from":{"X":%d,"Y":%d},"to":{"X":%d,"Y":%d}}`,
-		species, x, y, x2, y2)
-}
-
 // templateBody monta o CORPO do gabarito: a forma, o tamanho, a origem e a mira.
 // Os dois pontos usam os mesmos `from`/`to` do traço — um formato só para o
 // tabuleiro inteiro.

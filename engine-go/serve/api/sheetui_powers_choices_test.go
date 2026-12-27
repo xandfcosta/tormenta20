@@ -64,14 +64,19 @@ func TestTheOriginGivesTwoBenefits(t *testing.T) {
 // nenhum e o servidor recusa quem tentar escolhê-lo.
 func TestTheOnlyOriginPowerIsStillAChoice(t *testing.T) {
 	f, id := barbaro(t, 3)
+	const unique = "À Prova de Tudo"
+	if _, there := rowTitled(powerRowsOnScreen(t, powerScreen(t, f, id)), unique); there {
+		t.Fatalf("o controle falhou: %q já estava na lista antes da escolha", unique)
+	}
 
 	if refusal := powerCommand(t, f, id, "origem/origin-batedor-unique", ""); refusal != "" {
 		// O id do poder único do Batedor sai do catálogo; se ele mudar, o teste
 		// falha dizendo o que procurar.
 		t.Fatalf("o poder único da origem foi recusado: %q", refusal)
 	}
-	if !strings.Contains(powerScreen(t, f, id), "Estilo de Disparo") {
-		t.Error("o poder único escolhido não aparece na lista")
+	rows := powerRowsOnScreen(t, powerScreen(t, f, id))
+	if _, there := rowTitled(rows, unique); !there {
+		t.Errorf("o poder único escolhido, %q, não aparece na lista: %v", unique, rowTitles(rows))
 	}
 }
 

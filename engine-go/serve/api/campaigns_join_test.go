@@ -70,6 +70,9 @@ func TestTheOwnerEntersTheirOwnTableWithoutAnInvite(t *testing.T) {
 	if destination := rec.Header().Get("Location"); destination != "/campanhas/"+strconv.FormatInt(campaign, 10) {
 		t.Errorf("destino = %q", destination)
 	}
+	if n := membersAtTable(t, s, campaign); n != 1 {
+		t.Errorf("a mesa tem %d membros depois de o dono entrar, queria 1", n)
+	}
 }
 
 // Mesa de OUTRA pessoa sem convite é recusada, e a frase diz o que fazer —
@@ -140,7 +143,11 @@ func TestWithAnInviteTheTypedNumberIsIgnored(t *testing.T) {
 		t.Fatalf("status = %d, queria 303\n%s", rec.Code, rec.Body.String())
 	}
 	if destination := rec.Header().Get("Location"); destination != "/campanhas/"+strconv.FormatInt(invited, 10) {
-		t.Errorf("entrou em %q — o número digitado venceu o convite", destination)
+		t.Errorf("foi levado para %q — o número digitado venceu o convite", destination)
+	}
+	// O destino diz para onde a tela foi, e não em que mesa a pessoa sentou.
+	if in, out := membersAtTable(t, s, invited), membersAtTable(t, s, other); in != 1 || out != 0 {
+		t.Errorf("a mesa do convite tem %d membros e a do número digitado %d, queria 1 e 0", in, out)
 	}
 }
 

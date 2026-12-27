@@ -328,11 +328,3 @@ func opensTheSceneIn(ctx context.Context, store *session.Store, sessionID int64,
 			return facts, nil, err
 		})
 }
-
-func closesTheSceneIn(ctx context.Context, store *session.Store, sessionID int64) (*live.SessionRuntimeState, error) {
-	return store.DecideWith(ctx, sessionID, events.SceneEnded{SessionID: sessionID},
-		func(s *live.SessionRuntimeState) ([]live.SessionFact, session.Beside, error) {
-			facts, err := live.EndScene(s)
-			return facts, nil, err
-		})
-}

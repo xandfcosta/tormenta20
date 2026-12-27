@@ -265,27 +265,6 @@ func TestEveryTargetAddsToItsNumber(t *testing.T) {
 			t.Errorf("com a devoção, o PV foi de %d a %d, e a regra dá +3", before, got)
 		}
 	})
-	t.Run("margem de ameaça", func(t *testing.T) {
-		f, id := fighterFixture(t)
-		inCampaign(t, f, id)
-		saveHand(t, f, id, `["armas-simples","armas-marciais"]`)
-		itemSemeia(t, f, id, "espada-longa", "Espada longa", "wielded")
-		before := ruleCard(t, f, id).CritRange
-		seedsRule(t, f, "Margem", `[{"kind":"item","value":"espada-longa"}]`, `{"kind":"adds","target":{"k":"critRange"},"amount":2}`)
-		if got := ruleCard(t, f, id).CritRange; got != before-2 {
-			t.Errorf("a margem foi de %d a %d, e a regra alarga em 2", before, got)
-		}
-	})
-}
-
-// A RAÇA COMO CONDIÇÃO, inteira: a prévia diz a raça e o efeito juntos.
-func TestThePreviewNamesTheRace(t *testing.T) {
-	f := newSceneFixture(t)
-	body := f.posts(t, f.gm, rulesURL(f, "/rascunho"), `{"table_rule_name":"Couro duro","table_rule_scope":"mesa","table_rule_count":1,
-		"table_rule_kind_1":"race","table_rule_value_1":"minotauro","table_rule_target":"defense","table_rule_amount":2}`)
-	if !strings.Contains(body, "da raça Minotauro: +2 na Defesa") {
-		t.Errorf("a prévia não diz a raça e o efeito:\n%s", body)
-	}
 }
 
 // O INTERRUPTOR É DESENHADO no estado da regra, e o editor reabre com o nome

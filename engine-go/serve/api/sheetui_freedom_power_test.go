@@ -31,6 +31,8 @@ func TestDivineFreedomBarsMovementUntilTheNextTurn(t *testing.T) {
 	if effects := screen("conditionals"); !strings.Contains(effects, ">Imune a efeitos de movimento<") {
 		t.Error("a linha em vigor não diz a imunidade")
 	}
+	// "Até a sua próxima vez" sai do ESCOPO gravado, e é ele que encerra o efeito: a queda dele quando a vez volta é do
+	// `TestTheChargeAddsTwoToTheAttackAndOpensTheGuardUntilTheChargersNextTurn`.
 	if combat := screen("combat"); !strings.Contains(combat, ">Liberdade Divina · até a sua próxima vez<") {
 		t.Error("a aba Combate não diz quem dá a imunidade e até quando")
 	}

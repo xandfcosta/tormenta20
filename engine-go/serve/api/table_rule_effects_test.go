@@ -173,11 +173,19 @@ func TestTheEditorWritesTheNewEffects(t *testing.T) {
 	}
 }
 
+// O editor recusa o efeito mal escrito e a condição que o efeito não olha, dizendo qual, e não grava nada.
 func TestTheEditorRefusesTheNewEffectsWhenWrong(t *testing.T) {
 	cases := []struct{ name, signals, says string }{
 		{"empunhado sem item", `{"table_rule_name":"A","table_rule_scope":"mesa","table_rule_count":1,"table_rule_kind_1":"race","table_rule_value_1":"humano","table_rule_effect":"wielded"}`, "item"},
 		{"deus sem lista", `{"table_rule_name":"A","table_rule_scope":"mesa","table_rule_count":0,"table_rule_effect":"powers-of","table_rule_god":"tauron"}`, "Tauron"},
 		{"efeito que não existe", `{"table_rule_name":"A","table_rule_scope":"mesa","table_rule_count":0,"table_rule_effect":"voar"}`, "voar"},
+		{"empunhado com item que não se empunha", `{"table_rule_name":"A","table_rule_scope":"mesa","table_rule_count":1,"table_rule_kind_1":"item","table_rule_value_1":"bandana","table_rule_effect":"wielded"}`, "Bandana"},
+		{"poderes com item", `{"table_rule_name":"A","table_rule_scope":"mesa","table_rule_count":1,"table_rule_kind_1":"item","table_rule_value_1":"medalhao-de-prata","table_rule_effect":"powers-of","table_rule_god":"arsenal"}`, "Escolhe poderes de"},
+		{"poderes vestido", `{"table_rule_name":"A","table_rule_scope":"mesa","table_rule_count":1,"table_rule_kind_1":"vested","table_rule_value_1":"","table_rule_effect":"powers-of","table_rule_god":"arsenal"}`, "Escolhe poderes de"},
+		{"poderes com postura", `{"table_rule_name":"A","table_rule_scope":"mesa","table_rule_count":1,"table_rule_kind_1":"stance","table_rule_value_1":"class.barbaro.furia","table_rule_effect":"powers-of","table_rule_god":"arsenal"}`, "Escolhe poderes de"},
+		{"empunhado com postura", `{"table_rule_name":"A","table_rule_scope":"mesa","table_rule_count":2,"table_rule_kind_1":"item","table_rule_value_1":"cajado-arcano","table_rule_kind_2":"stance","table_rule_value_2":"class.barbaro.furia","table_rule_effect":"wielded"}`, "Vale como empunhado"},
+		{"parceiro de poder que não chama parceiro", `{"table_rule_name":"A","table_rule_scope":"mesa","table_rule_count":0,"table_rule_effect":"partner-present","table_rule_power":"class.cavaleiro.estandarte"}`, "não chama parceiro"},
+		{"parceiro com condição de item", `{"table_rule_name":"A","table_rule_scope":"mesa","table_rule_count":1,"table_rule_kind_1":"item","table_rule_value_1":"cajado-arcano","table_rule_effect":"partner-present","table_rule_power":"` + sacredMountCall + `"}`, "não olha"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -203,40 +211,6 @@ func itemSheetOfBag(t *testing.T, f sceneFixture, id, item int64) string {
 	}
 	end := strings.Index(page[start:], "</dialog>")
 	return page[start : start+end]
-}
-
-// A regra só aceita as condições que o efeito dela cumpre.
-func TestTheEditorRefusesConditionsTheEffectIgnores(t *testing.T) {
-	cases := []struct{ name, signals, says string }{
-		{"poderes com item", `{"table_rule_name":"A","table_rule_scope":"mesa","table_rule_count":1,"table_rule_kind_1":"item","table_rule_value_1":"medalhao-de-prata","table_rule_effect":"powers-of","table_rule_god":"arsenal"}`, "Escolhe poderes de"},
-		{"poderes vestido", `{"table_rule_name":"A","table_rule_scope":"mesa","table_rule_count":1,"table_rule_kind_1":"vested","table_rule_value_1":"","table_rule_effect":"powers-of","table_rule_god":"arsenal"}`, "Escolhe poderes de"},
-		{"poderes com postura", `{"table_rule_name":"A","table_rule_scope":"mesa","table_rule_count":1,"table_rule_kind_1":"stance","table_rule_value_1":"class.barbaro.furia","table_rule_effect":"powers-of","table_rule_god":"arsenal"}`, "Escolhe poderes de"},
-		{"empunhado com postura", `{"table_rule_name":"A","table_rule_scope":"mesa","table_rule_count":2,"table_rule_kind_1":"item","table_rule_value_1":"cajado-arcano","table_rule_kind_2":"stance","table_rule_value_2":"class.barbaro.furia","table_rule_effect":"wielded"}`, "Vale como empunhado"},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			f := newSceneFixture(t)
-			body := savesRule(t, f, c.signals)
-			if !strings.Contains(body, c.says) || !strings.Contains(body, `role="alert"`) {
-				t.Errorf("a recusa devia nomear %q num alerta, e veio %q", c.says, body[:min(300, len(body))])
-			}
-			if total, _ := ruleCount(t, f); total != 0 {
-				t.Errorf("a recusa gravou %d regras", total)
-			}
-		})
-	}
-}
-
-// "Vale como empunhado" é para o item que o livro manda empunhar.
-func TestTheWieldedRuleRefusesAnItemThatIsNotHeld(t *testing.T) {
-	f := newSceneFixture(t)
-	body := savesRule(t, f, `{"table_rule_name":"A","table_rule_scope":"mesa","table_rule_count":1,"table_rule_kind_1":"item","table_rule_value_1":"bandana","table_rule_effect":"wielded"}`)
-	if !strings.Contains(body, "Bandana") || !strings.Contains(body, `role="alert"`) {
-		t.Errorf("a recusa devia nomear a bandana, e veio %q", body[:min(300, len(body))])
-	}
-	if total, _ := ruleCount(t, f); total != 0 {
-		t.Errorf("a recusa gravou %d regras", total)
-	}
 }
 
 // Quando a regra deixa de emprestar, o poder que só ela dava fica guardado na ficha e para de somar: ele passa a

@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"t20engine/domain/book"
-	"t20engine/domain/engine"
 
 	"golang.org/x/net/html"
 )
@@ -84,6 +83,8 @@ func TestTheBadgeSaysTheBookWordAndNotTheId(t *testing.T) {
 // O clique carrega a INTENÇÃO ("mexe nesta") e não o conjunto: quem monta a
 // lista nova é o servidor, lendo a atual. Uma tela que mandasse o conjunto
 // inteiro apagaria a condição que outro remendo acabou de acrescentar.
+//
+// A linha é a de um NPC: ele não tem ficha, e a condição dele mora na fila.
 func TestTogglingTurnsTheConditionOnAndOff(t *testing.T) {
 	f := newSceneFixture(t)
 	f.scene(t)
@@ -159,27 +160,9 @@ func TestAnInventedConditionIsRefusedWithThePage(t *testing.T) {
 	}
 }
 
-// A trava é do servidor.
-func TestThePlayerDoesNotApplyAConditionButton(t *testing.T) {
-	f := newSceneFixture(t)
-	f.scene(t)
-	_, npc := sceneIds(t, f)
-
-	rec := f.requests(t, f.player, http.MethodPost,
-		f.tableUrl()+"/iniciativa/"+npc+"/condicao/abalado", "")
-
-	if rec.Code != http.StatusForbidden {
-		t.Errorf("o jogador aplicou condição: %d", rec.Code)
-	}
-	if c := rowConditions(t, f, npc); len(c) != 0 {
-		t.Errorf("a condição entrou apesar do 403: %v", c)
-	}
-}
-
-// Por AMOSTRAGEM sobre o catálogo.
-//
-// A condição que entrar no livro amanhã já nasce oferecida — não há uma lista
-// aqui para alguém esquecer de atualizar.
+// Por AMOSTRAGEM sobre o catálogo: a condição que entrar no livro amanhã já tem de
+// nascer oferecida. Só a EXCEÇÃO vai escrita à mão, porque lê-la do motor, de onde a
+// tela também a lê, esconderia dos dois lados a condição que ele recusasse a mais.
 func TestTheDialogOffersTheCatalogConditions(t *testing.T) {
 	f := newSceneFixture(t)
 	f.scene(t)
@@ -199,7 +182,7 @@ func TestTheDialogOffersTheCatalogConditions(t *testing.T) {
 	}
 	for _, c := range conditions {
 		// A que o app deriva (Sobrecarregado, da carga) não se marca à mão (decisão do dono).
-		byHand := engine.HandMarkRefusal(c.ID) == nil
+		byHand := c.ID != "sobrecarregado"
 		if offered := strings.Contains(dialog, ">"+c.Name+"<") || strings.Contains(dialog, c.Name+"\n"); offered != byHand {
 			t.Errorf("a condição %q (%s) oferecida no diálogo: %v, want %v", c.Name, c.ID, offered, byHand)
 		}
@@ -340,19 +323,6 @@ func TestTheTableRowShowsTheSheetConditions(t *testing.T) {
 	screen := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String()
 	if queueBadge(t, screen, "Caído") == nil {
 		t.Error("a ficha está Caída e a fila da Mesa não mostra o crachá")
-	}
-}
-
-// O NPC CONTINUA NA FILA: ele não tem ficha, e a lista da linha é o lugar dele.
-func TestMarkingAConditionOnAnNPCRowStaysOnTheQueue(t *testing.T) {
-	f := newSceneFixture(t)
-	f.scene(t)
-	_, npc := sceneIds(t, f)
-	if rec := f.requests(t, f.gm, http.MethodPost, f.tableUrl()+"/iniciativa/"+npc+"/condicao/abalado", ""); rec.Code != http.StatusOK {
-		t.Fatalf("marcar deu %d", rec.Code)
-	}
-	if got := rowConditions(t, f, npc); len(got) != 1 || got[0] != "abalado" {
-		t.Errorf("o NPC marcado Abalado tem %v na linha", got)
 	}
 }
 

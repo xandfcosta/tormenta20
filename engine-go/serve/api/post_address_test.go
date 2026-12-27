@@ -303,6 +303,11 @@ func TestTheExtractorStopsAtThePayload(t *testing.T) {
 	if !closed {
 		t.Fatalf("o primeiro argumento não fechou em %q", call)
 	}
+	// O argumento CRU: o `pathsInExpression` descarta o traço de todo jeito, por não começar em `/`, e o resultado
+	// filtrado sairia certo mesmo que a chamada inteira tivesse sido lida.
+	if want := `'/campanhas/1/sessoes/1/tabuleiro/gabarito'`; argument != want {
+		t.Errorf("o primeiro argumento é %q, esperava %q", argument, want)
+	}
 	if read := pathsInExpression(argument); len(read) != 1 || read[0] != "/campanhas/1/sessoes/1/tabuleiro/gabarito" {
 		t.Errorf("leu %q, e o payload não é endereço", read)
 	}

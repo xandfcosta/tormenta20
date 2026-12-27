@@ -5,10 +5,12 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 
 	"t20engine/domain/book"
+	"t20engine/domain/sheet"
 	"t20engine/infra/db/sqlcgen"
 )
 
@@ -49,10 +51,10 @@ func TestEnteringAClassAddsALevelButNoSkillsNorProficiencies(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ficha: %v", err)
 	}
-	skills, err := f.s.fixtureWrites().ListExpertisesByCharacter(context.Background(), id)
-	if err != nil {
-		t.Fatalf("perícias: %v", err)
-	}
+	// Com as linhas de perícia na ficha: sem elas não haveria o que a classe nova treinar.
+	seedExpertiseRows(t, f, id)
+	trainExpertise(t, f, id, "Luta")
+	trainedBefore := trainedOnTheSheet(t, f, id)
 
 	if refusal := enterClass(t, f, id, "Arcanista"); refusal != "" {
 		t.Fatalf("entrar na classe foi recusado: %q", refusal)
@@ -75,13 +77,33 @@ func TestEnteringAClassAddsALevelButNoSkillsNorProficiencies(t *testing.T) {
 	if after.Proficiencies != row.Proficiencies {
 		t.Errorf("a classe nova mexeu nas proficiências: %s → %s", row.Proficiencies, after.Proficiencies)
 	}
-	skillsAfter, err := f.s.fixtureWrites().ListExpertisesByCharacter(context.Background(), id)
+	if trained := trainedOnTheSheet(t, f, id); !slices.Equal(trained, trainedBefore) {
+		t.Errorf("a classe nova mexeu nas perícias treinadas: %v → %v", trainedBefore, trained)
+	}
+}
+
+// trainedOnTheSheet são as perícias treinadas da ficha COMPUTADA, onde entram a coluna e o que a classe e a origem dão.
+func trainedOnTheSheet(t *testing.T, f sceneFixture, id int64) []string {
+	t.Helper()
+	dto, err := f.s.characterReads().RebuiltSheet(context.Background(), id)
 	if err != nil {
-		t.Fatalf("perícias: %v", err)
+		t.Fatalf("refazer a ficha %d: %v", id, err)
 	}
-	if len(skillsAfter) != len(skills) {
-		t.Errorf("a classe nova mexeu nas perícias: %d → %d", len(skills), len(skillsAfter))
+	computed, err := sheet.Compute(dto)
+	if err != nil {
+		t.Fatalf("computar a ficha %d: %v", id, err)
 	}
+	trained := []string{}
+	for _, expertise := range computed.Expertises {
+		if expertise.Trained {
+			trained = append(trained, expertise.Name)
+		}
+	}
+	if len(trained) == 0 {
+		t.Fatal("a ficha não tem perícia treinada nenhuma: a comparação não mediria nada")
+	}
+	slices.Sort(trained)
+	return trained
 }
 
 func TestEnteringAClassRefusesWhatTheBookDoesNotHave(t *testing.T) {

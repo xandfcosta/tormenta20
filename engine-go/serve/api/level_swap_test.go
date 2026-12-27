@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"testing"
@@ -144,21 +145,9 @@ func TestSwappingRefusesWhatAnotherChoiceDependsOn(t *testing.T) {
 	}
 }
 
-// Só se troca, e não se remove: tirar um poder escolhido é recusado.
+// Só se troca, e não se remove: tocar de novo no poder escolhido não o tira, e a recusa aponta a troca.
 func TestAChosenPowerCannotBeRemoved(t *testing.T) {
 	f, id := barbaro(t, 3)
-	if refusal := powerCommand(t, f, id, barbarianIncrease+"strength", ""); refusal != "" {
-		t.Fatalf("escolher: %q", refusal)
-	}
-	tira := f.requests(t, f.player, http.MethodPost,
-		fmt.Sprintf("/personagens/%d/poderes/escolha/%s/strength/tira", id, barbarianIncreaseID), "")
-	if tira.Code == http.StatusOK && !strings.Contains(tira.Body.String(), "Trocar") {
-		t.Errorf("a rota de tirar ainda responde")
-	}
-	if _, picks := storedChoices(t, f.s, id); !strings.Contains(picks, "strength") {
-		t.Errorf("a escolha saiu: %s", picks)
-	}
-
 	var plain book.ClassPower
 	for _, power := range classPowersInIDOrder() {
 		if power.ClassName == "Bárbaro" && power.GrantedAtLevel == nil && power.Choice == nil && len(power.Prerequisites) == 0 {
@@ -171,6 +160,9 @@ func TestAChosenPowerCannotBeRemoved(t *testing.T) {
 	}
 	if refusal := powerCommand(t, f, id, "escolhe/"+plain.ID, ""); !strings.Contains(refusal, "Trocar") {
 		t.Errorf("tocar de novo no poder devia recusar apontando a troca, e foi %q", refusal)
+	}
+	if powers, _ := storedChoices(t, f.s, id); !strings.Contains(powers, plain.ID) {
+		t.Errorf("o segundo toque tirou %s da ficha: %s", plain.Name, powers)
 	}
 }
 
@@ -217,8 +209,9 @@ func TestTheByLevelSectionShowsEveryLevel(t *testing.T) {
 			t.Errorf("a seção não traz %q", want)
 		}
 	}
-	if strings.Index(page, "Nível 3") > strings.Index(page, ">Nível 1<") && strings.Contains(page, ">Nível 1<") {
-		t.Error("os níveis não vieram do mais recente para o mais antigo")
+	newest, oldest := strings.Index(page, "Nível 3 · Bárbaro 3"), strings.Index(page, "Nível 1 · Bárbaro 1")
+	if newest < 0 || oldest < 0 || newest > oldest {
+		t.Errorf("os níveis não vieram do mais recente (em %d) para o mais antigo (em %d)", newest, oldest)
 	}
 	if strings.Contains(page, "nível estimado") {
 		t.Error("uma escolha feita agora não é estimada")
@@ -262,5 +255,18 @@ func TestTheLowerDialogListsWhatLeaves(t *testing.T) {
 		if !strings.Contains(page, want) {
 			t.Errorf("o aviso de descer não traz %q", want)
 		}
+	}
+
+	// Numa ficha multiclasse o gesto é o da classe do último nível, e o da outra não se desenha.
+	if refusal := enterClass(t, f, id, "Ladino"); refusal != "" {
+		t.Fatalf("entrar: %q", refusal)
+	}
+	page = f.requests(t, f.player, http.MethodGet, fmt.Sprintf("/personagens/%d?tab=abilities", id), "").Body.String()
+	lowers := func(class string) bool { return strings.Contains(page, "/nivel/"+url.PathEscape(class)+"/-1") }
+	if !lowers("Ladino") {
+		t.Error("a ficha não oferece descer o Ladino, a classe do último nível")
+	}
+	if lowers("Bárbaro") {
+		t.Error("a ficha oferece descer o Bárbaro, que não é a classe do último nível")
 	}
 }

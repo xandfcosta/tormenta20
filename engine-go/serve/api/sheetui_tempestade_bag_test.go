@@ -42,9 +42,6 @@ func TestTheParallelBagTabShowsWhatIsInUseAndStowed(t *testing.T) {
 			t.Errorf("a aba não mostra %s (%q)", what, want)
 		}
 	}
-	if strings.Contains(text, "Catálogo") || strings.Contains(text, "Custom") {
-		t.Error("a aba ainda separa Catálogo e Custom")
-	}
 	rendered := renderNode(t, tab)
 	balmSheet, daggerSheet := "item-"+strconv.FormatInt(balm, 10), "item-"+strconv.FormatInt(dagger, 10)
 	for what, pattern := range map[string]string{

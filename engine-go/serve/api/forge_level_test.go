@@ -2,9 +2,11 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -81,12 +83,23 @@ func TestAHeroForgedAtHighLevelEqualsOneWhoClimbed(t *testing.T) {
 	if got.Proficiencies != want.Proficiencies {
 		t.Errorf("proficiências: forjado %v, subido %v", got.Proficiencies, want.Proficiencies)
 	}
-	if len(got.LevelChoices) != len(want.LevelChoices) {
-		t.Errorf("escolhas de nível: forjado %d, subido %d", len(got.LevelChoices), len(want.LevelChoices))
+	if forgedRows, climbedRows := levelChoicesInOrder(got), levelChoicesInOrder(want); !slices.Equal(forgedRows, climbedRows) {
+		t.Errorf("escolhas de nível:\nforjado %v\nsubido  %v", forgedRows, climbedRows)
 	}
 	if screen := powerScreen(t, f, forged); !strings.Contains(screen, "Por nível") {
 		t.Error("as escolhas de cada nível não ficaram na ficha")
 	}
+}
+
+// levelChoicesInOrder escreve o que cada nível deu, em ordem: a forja grava as classes antes das automáticas, e a
+// subida intercala as duas, então a ordem das linhas no banco não diz nada.
+func levelChoicesInOrder(dto sheet.CharacterDTO) []string {
+	rows := make([]string, 0, len(dto.LevelChoices))
+	for _, choice := range dto.LevelChoices {
+		rows = append(rows, fmt.Sprintf("nível %d %s %s %s", choice.Level, choice.Kind, choice.Ref, choice.Pick))
+	}
+	slices.Sort(rows)
+	return rows
 }
 
 // Acima do 1º nível, a bolsa é a da Tabela 3-1 e não os 4d6 (p140). O Acólito não concede dinheiro.

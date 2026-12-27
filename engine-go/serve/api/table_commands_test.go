@@ -2,7 +2,9 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"net/http"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -133,9 +135,16 @@ func TestTheRefusedCommandReachesTheGm(t *testing.T) {
 // errado.
 func TestTheCommandErrorDoesNotInvadeTheRecordError(t *testing.T) {
 	f := newSceneFixture(t)
-	body := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String()
-	if !strings.Contains(body, "command_error") {
+	if page := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String(); !strings.Contains(page, "command_error") {
 		t.Error("a página do mestre não declarou o sinal do comando")
+	}
+	// Pintar sem tabuleiro é uma recusa de verdade.
+	reply := f.posts(t, f.gm, f.tableUrl()+"/tabuleiro/terreno", stroke("dificil", 1, 1, 3, 1))
+	if tableRefusal(t, reply) == "" {
+		t.Fatal("pintar sem tabuleiro foi aceito: o caso não tem recusa para medir")
+	}
+	if signals := signalsLine(reply); strings.Contains(signals, `"error"`) {
+		t.Errorf("a recusa do comando escreveu também no sinal do registrar; sinais = %s", signals)
 	}
 }
 
@@ -524,25 +533,44 @@ func TestTheFirstEyeClickOnAnNpcRevealsInsteadOfHiding(t *testing.T) {
 
 // A trava é o 403, e o HTML do jogador nem tem os verbos. As duas coisas são
 // medidas juntas porque uma sem a outra engana: botão ausente nunca foi prova
-// de trava.
+// de trava. E o gesto recusado não pode ter gravado nada.
 func TestTheRowVerbsBelongToTheGm(t *testing.T) {
 	f := newSceneFixture(t)
-	entryID := f.tracker(t)
-	if rec := f.requests(t, f.gm, "POST", f.tableUrl()+"/cena/iniciar/acao", ""); rec.Code != http.StatusOK {
-		t.Fatalf("iniciar cena deu %d", rec.Code)
-	}
+	f.scene(t)
+	sheetRow, npcRow := sceneIds(t, f)
+	benched := seedCharacter(t, f.s, f.player, "Fora da fila")
+	seedMember(t, f.s, f.campaignID, benched)
+	queueOf := func() []live.InitiativeEntry { return stateOf(t, f.s.tableHost().Sessions(), f.sessionID).Initiative }
+	queue, pools := queueOf(), poolsOf(t, f.s, f.charID)
 
-	// Os DOIS pools entram na varredura: enumerar só o `hp` deixaria um verbo
-	// novo do `mp` nascer aberto ao jogador e sem medição.
-	for _, action := range []string{
-		"vitais/hp/ferir/1", "vitais/hp/curar/1", "vitais/hp/oculto",
-		"vitais/mp/ferir/1", "vitais/mp/curar/1", "vitais/mp/oculto",
-		"remover",
-	} {
-		rec := f.requests(t, f.player, "POST", f.tableUrl()+"/iniciativa/"+entryID+"/"+action, "")
-		if rec.Code != http.StatusForbidden {
-			t.Errorf("o jogador fez %q e levou %d, quero 403", action, rec.Code)
+	gestures := []struct{ path, signals string }{{fmt.Sprintf("/elenco/%d/na-fila", benched), "{}"}}
+	for _, row := range []string{sheetRow, npcRow} {
+		// Os DOIS pools entram na varredura: enumerar só o `hp` deixaria um verbo
+		// novo do `mp` nascer aberto ao jogador e sem medição.
+		for _, verb := range []struct{ action, signals string }{
+			{"vitais/hp/ferir/1", ""}, {"vitais/hp/curar/1", ""}, {"vitais/hp/oculto", ""},
+			{"vitais/mp/ferir/1", ""}, {"vitais/mp/curar/1", ""}, {"vitais/mp/oculto", ""},
+			{"condicao/abalado", ""},
+			{"editar", `{"edit_initiative":21,"edit_hp":7}`},
+			{"remover", ""},
+		} {
+			gestures = append(gestures, struct{ path, signals string }{"/iniciativa/" + row + "/" + verb.action, verb.signals})
 		}
+	}
+	for _, gesture := range gestures {
+		rec := f.requests(t, f.player, http.MethodPost, f.tableUrl()+gesture.path, gesture.signals)
+		if rec.Code != http.StatusForbidden {
+			t.Errorf("o jogador fez %q e levou %d, quero 403", gesture.path, rec.Code)
+		}
+	}
+	if now := queueOf(); !reflect.DeepEqual(now, queue) {
+		t.Errorf("a fila mudou apesar do 403:\n%+v\nvirou\n%+v", queue, now)
+	}
+	if now := poolsOf(t, f.s, f.charID); now != pools {
+		t.Errorf("a ficha mudou apesar do 403: %+v virou %+v", pools, now)
+	}
+	if marked := activeConditionsOf(t, f, f.charID); strings.Contains(marked, "abalado") {
+		t.Errorf("a condição entrou na ficha apesar do 403: %s", marked)
 	}
 
 	body := f.requests(t, f.player, http.MethodGet, f.tableUrl(), "").Body.String()
@@ -551,7 +579,11 @@ func TestTheRowVerbsBelongToTheGm(t *testing.T) {
 	if !strings.Contains(body, "Arcanista") {
 		t.Fatalf("o jogador não viu a própria linha; a ausência abaixo não provaria nada")
 	}
-	for _, verb := range []string{"Remover Arcanista", "Ferir Arcanista", "Ocultar os PV"} {
+	forGM := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String()
+	for _, verb := range []string{"Tirar 1 PV de Arcanista", "Remover da fila", "A mesa vê os PV"} {
+		if !strings.Contains(forGM, verb) {
+			t.Errorf("o mestre não recebeu %q: a ausência dele na tela do jogador não prova nada", verb)
+		}
 		if strings.Contains(body, verb) {
 			t.Errorf("o HTML do jogador veio com %q", verb)
 		}
@@ -689,8 +721,12 @@ func TestAddingACombatantBelongsToTheGm(t *testing.T) {
 	if !strings.Contains(html, "Iniciativa") {
 		t.Fatal("o jogador não viu a seção da fila; a ausência abaixo não provaria nada")
 	}
-	if strings.Contains(html, "+ Combatente") {
-		t.Error("o HTML do jogador veio com o + Combatente")
+	const addDialog = `id="gm-add"`
+	if !strings.Contains(f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String(), addDialog) {
+		t.Fatal("o mestre não recebeu o diálogo Adicionar; a ausência abaixo não provaria nada")
+	}
+	if strings.Contains(html, addDialog) {
+		t.Error("o HTML do jogador veio com o diálogo Adicionar à fila")
 	}
 }
 
@@ -796,17 +832,6 @@ func TestEditingInventsNoPoolOnALifelessEntry(t *testing.T) {
 	}
 	if row.HpMax != nil || row.HpCurrent != nil {
 		t.Errorf("o capanga sem vida rastreada ganhou um pool inventado: %v/%v", row.HpCurrent, row.HpMax)
-	}
-}
-
-// TestTheRowVerbsBelongToTheGm já cobre o 403 dos outros; editar entra aqui.
-func TestEditingBelongsToTheGm(t *testing.T) {
-	f := newSceneFixture(t)
-	entryID := f.tracker(t)
-	rec := f.requests(t, f.player, "POST", f.tableUrl()+"/iniciativa/"+entryID+"/editar",
-		`{"edit_initiative":21,"edit_hp":7}`)
-	if rec.Code != http.StatusForbidden {
-		t.Errorf("o jogador editou e levou %d, quero 403", rec.Code)
 	}
 }
 

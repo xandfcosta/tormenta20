@@ -334,11 +334,11 @@ func (bs *Store) UpdateMarker(ctx context.Context, sessionID int64, boardID, mar
 
 // PaintStroke pinta o segmento inteiro numa gravação só — ver `ClearStroke`.
 func (bs *Store) PaintStroke(
-	ctx context.Context, sessionID int64, boardID string, trait []engine.Square, species board.TerrainKind, on bool,
+	ctx context.Context, sessionID int64, boardID string, trait []engine.Square, species board.TerrainKind,
 ) (*board.BoardState, error) {
 	return bs.apply(ctx, sessionID, boardID, "paint-stroke", func(b *board.BoardState) error {
 		for _, square := range trait {
-			board.PaintTerrain(b, square, species, on)
+			board.PaintTerrain(b, square, species)
 		}
 		return nil
 	})

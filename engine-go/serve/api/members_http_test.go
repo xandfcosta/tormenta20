@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 
@@ -62,7 +63,7 @@ func newMemberFixture(t *testing.T) memberFixture {
 // NÃO existe caso sobre promover um jogador a mestre porque NÃO existe o gesto:
 // a rota que o fazia era inalcançável de qualquer cena, e foi apagada. Se a
 // capacidade voltar a ser desejada, ela volta como gesto na cena das campanhas,
-// com a regra no `joinTable`, que já sabe o que é um papel válido.
+// com a regra no `Commands.Seat`, que já sabe o que é um papel válido.
 
 func TestADatabaseErrorClosesTheUniquenessGate(t *testing.T) {
 	f := newMemberFixture(t)
@@ -96,33 +97,19 @@ func TestAFailedJoinLeavesNoOrphanSnapshot(t *testing.T) {
 	hero := seedCharacter(t, f.s, f.owner, "Terceiro Herói")
 	copiesBefore := copiesOf(t, f.s, hero)
 
-	// A criação do membro falha DEPOIS de o clone já ter acontecido.
-	if _, err := f.s.pools.Writes.Exec("DROP TABLE campaign_members"); err != nil {
-		t.Fatalf("derrubar a tabela: %v", err)
+	// O banco recusa só o INSERT do membro, que vem DEPOIS do clone. Derrubar a tabela não serve: a trava de
+	// unicidade a lê antes da transação, e o gesto pararia sem clonar nada.
+	if _, err := f.s.pools.Writes.Exec(`CREATE TRIGGER o_membro_nao_entra BEFORE INSERT ON campaign_members
+		BEGIN SELECT RAISE(ABORT, 'o disco recusou o membro'); END;`); err != nil {
+		t.Fatalf("armar o gatilho: %v", err)
 	}
 	err := f.addMember(t, f.owner, f.campaignID, hero)
 
-	if err == nil {
-		t.Error("a escrita falhou e o `joinTable` disse que deu certo")
+	if err == nil || !strings.Contains(err.Error(), "o disco recusou o membro") {
+		t.Errorf("a entrada tinha de falhar na gravação do membro, e deu: %v", err)
 	}
 	if copies := copiesOf(t, f.s, hero); copies != copiesBefore {
 		t.Errorf("sobrou cópia órfã: %d → %d. O herói fica impedido de entrar para sempre", copiesBefore, copies)
-	}
-}
-
-// A entrada normal continua funcionando — o guarda não pode fechar a porta de
-// quem tem direito de entrar.
-func TestJoiningStillWorks(t *testing.T) {
-	f := newMemberFixture(t)
-	hero := seedCharacter(t, f.s, f.owner, "Quarto Herói")
-	otherTable := seedCampaign(t, f.s, f.owner)
-
-	if err := f.addMember(t, f.owner, otherTable, hero); err != nil {
-		t.Fatalf("entrada legítima foi recusada: %v", err)
-	}
-	// E a cópia de mesa nasceu junto: é ela que entra, não o original.
-	if copies := copiesOf(t, f.s, hero); copies != 1 {
-		t.Errorf("a mesa ficou com %d cópias do herói, esperava 1", copies)
 	}
 }
 

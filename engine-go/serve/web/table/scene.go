@@ -60,12 +60,10 @@ func (s Scene) SceneRoutes(r chi.Router) {
 	r.Post(base+"/pecas/nova", s.gmBoardCommand(newLoosePiece))
 }
 
-// paintTerrain liga ou desliga uma espécie numa casa (T20 p238).
+// paintTerrain pinta uma espécie nas casas do traço (T20 p238).
 //
-// A espécie e o quadrado vêm do CAMINHO, e o APAGAR vem da query. A divisão não
-// é arbitrária: caminho é o que identifica a casa que o clique acertou — e é a
-// mesma escolha do movimento —, enquanto apagar é um MODO da ferramenta, que
-// vale para o arraste inteiro e não para um quadrado.
+// A espécie e as casas vêm do CORPO. Aqui só se PINTA: quem apaga é a borracha,
+// em rota própria (`clearTerrain`).
 //
 // Idempotente de propósito, e o `PaintTerrain` é quem garante: o pincel pinta
 // ARRASTANDO e o arraste passa duas vezes pela mesma casa. Alternar faria a casa
@@ -76,8 +74,7 @@ func paintTerrain(st Scene, c commandCtx) (*board.BoardState, error) {
 		return nil, err
 	}
 	species := board.KnownTerrainKind(requested.Kind)
-	on := !requested.Erase
-	return st.deps.Boards().PaintStroke(c.R.Context(), c.SessionID, c.BoardID, trait, species, on)
+	return st.deps.Boards().PaintStroke(c.R.Context(), c.SessionID, c.BoardID, trait, species)
 }
 
 // clearTerrain é a BORRACHA: o clique devolve a casa ao chão limpo, seja qual
@@ -105,7 +102,7 @@ func fillRect(st Scene, c commandCtx) (*board.BoardState, error) {
 		return nil, err
 	}
 	species := board.KnownTerrainKind(requested.Kind)
-	return st.deps.Boards().PaintStroke(c.R.Context(), c.SessionID, c.BoardID, squares, species, true)
+	return st.deps.Boards().PaintStroke(c.R.Context(), c.SessionID, c.BoardID, squares, species)
 }
 
 func clearRect(st Scene, c commandCtx) (*board.BoardState, error) {
@@ -126,10 +123,9 @@ func clearRect(st Scene, c commandCtx) (*board.BoardState, error) {
 // — o segmento que o dedo andou desde o aviso anterior do ponteiro —, e separá-lo
 // em `x1,y1,x2,y2` convida a mandar três dos quatro.
 type strokeBody struct {
-	Kind  string             `json:"kind"`
-	Erase bool               `json:"erase"`
-	From  struct{ X, Y int } `json:"from"`
-	To    struct{ X, Y int } `json:"to"`
+	Kind string             `json:"kind"`
+	From struct{ X, Y int } `json:"from"`
+	To   struct{ X, Y int } `json:"to"`
 	// O GABARITO usa os mesmos dois pontos com outro nome na boca — a origem e
 	// a mira — e acrescenta a forma e o tamanho. Um tipo só para o tabuleiro
 	// inteiro é um formato só para aprender; um por gesto é como nasce a

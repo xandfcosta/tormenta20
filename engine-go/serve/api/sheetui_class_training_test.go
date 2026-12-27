@@ -116,24 +116,6 @@ func TestIntelligenceAddsExpertisesFromOutsideTheClassList(t *testing.T) {
 	}
 }
 
-// A quinta perícia da lista conta como a da Inteligência: a ficha que já foi marcada
-// à mão não precisa ser desfeita para fechar a conta.
-func TestAnExtraPickFromTheListCountsForIntelligence(t *testing.T) {
-	f := newSceneFixture(t)
-	id := seedCharacterAtLevel(t, f.s, f.player, "Korg", "Bárbaro", 1, 0, 0)
-	names := []string{"Adestramento", "Atletismo", "Cavalgar", "Iniciativa", "Percepção"}
-	seedExpertiseRows(t, f, id)
-	setIntelligence(t, f, id, 1)
-
-	for _, name := range names {
-		trainExpertise(t, f, id, name)
-	}
-
-	if tag := trainingStepTag(t, parallelSheet(t, f, id, "abilities"), "Bárbaro"); tag != "feito" {
-		t.Errorf("4 da classe mais 1 de Inteligência deu %q", tag)
-	}
-}
-
 // O Guerreiro escolhe Luta ou Pontaria, e mais 2 da lista.
 func TestTheWarriorAlsoPicksBetweenTwoExpertises(t *testing.T) {
 	f := newSceneFixture(t)
@@ -191,44 +173,54 @@ func TestAnExpertiseTrainedByTheOriginIsNotOffered(t *testing.T) {
 	}
 }
 
-// Um Ofício criado na ficha conta como o Ofício da lista da classe.
-func TestACraftOnTheSheetCountsAsTheCraftOfTheList(t *testing.T) {
-	f := newSceneFixture(t)
-	id := seedCharacterAtLevel(t, f.s, f.player, "Korg", "Bárbaro", 1, 0, 0)
-	seedExpertiseRows(t, f, id)
-	seedOficio(t, f.s, id, "Ofício (ferreiro)", "intelligence")
-
-	if tag := trainingStepTag(t, parallelSheet(t, f, id, "abilities"), "Bárbaro"); tag != "1 de 4" {
-		t.Errorf("o Ofício treinado não contou: o passo diz %q", tag)
+// O que conta como escolha da classe, pelo que o passo diz: a conta soma a Inteligência positiva (p114), e o Ofício é uma
+// das perícias do livro (p115).
+func TestTheTrainingStepCountsWhatFillsAClassPick(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		class        string
+		intelligence int64
+		crafts       []string
+		trained      []string
+		tag          string
+	}{
+		{name: "a quinta da lista vale pela Inteligência, e a ficha marcada à mão não se desfaz", class: "Bárbaro", intelligence: 1,
+			trained: []string{"Adestramento", "Atletismo", "Cavalgar", "Iniciativa", "Percepção"}, tag: "feito"},
+		{name: "um Ofício criado conta como o Ofício da lista", class: "Bárbaro", crafts: []string{"Ofício (ferreiro)"}, tag: "1 de 4"},
+		{name: "a perícia inventada não conta", class: "Bárbaro", crafts: []string{"Marinheiro"}, tag: "0 de 4"},
+		{name: "o Ofício fixo do Inventor não consome o criado à parte", class: "Inventor", intelligence: 2,
+			crafts: []string{"Ofício (ferreiro)"}, tag: "1 de 6"},
+		{name: "a Inteligência negativa não tira perícia da classe (p17)", class: "Bárbaro", intelligence: -2, tag: "0 de 4"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newSceneFixture(t)
+			id := seedCharacterAtLevel(t, f.s, f.player, "Korg", tc.class, 1, 0, 0)
+			seedExpertiseRows(t, f, id)
+			for _, craft := range tc.crafts {
+				seedOficio(t, f.s, id, craft, "intelligence")
+			}
+			if tc.intelligence != 0 {
+				setIntelligence(t, f, id, tc.intelligence)
+			}
+			for _, name := range tc.trained {
+				trainExpertise(t, f, id, name)
+			}
+			if tag := trainingStepTag(t, parallelSheet(t, f, id, "abilities"), tc.class); tag != tc.tag {
+				t.Errorf("o passo diz %q, esperava %q", tag, tc.tag)
+			}
+		})
 	}
 }
 
-// A perícia inventada não é do livro, e o Ofício é uma das 29 (p115).
-func TestAnInventedExpertiseIsOutOfTheCount(t *testing.T) {
+// A perícia inventada também não é OFERECIDA pelo passo: treiná-la ali gastaria uma escolha que ela não preenche.
+func TestAnInventedExpertiseIsNotOfferedByTheClass(t *testing.T) {
 	f := newSceneFixture(t)
 	id := seedCharacterAtLevel(t, f.s, f.player, "Korg", "Bárbaro", 1, 0, 0)
 	seedExpertiseRows(t, f, id)
 	seedOficio(t, f.s, id, "Marinheiro", "intelligence")
 
-	page := parallelSheet(t, f, id, "abilities")
-	if tag := trainingStepTag(t, page, "Bárbaro"); tag != "0 de 4" {
-		t.Errorf("a perícia inventada contou: o passo diz %q", tag)
-	}
-	if offersExpertise(trainingStepOf(t, page, "Bárbaro"), "Marinheiro") {
+	if offersExpertise(trainingStepOf(t, parallelSheet(t, f, id, "abilities"), "Bárbaro"), "Marinheiro") {
 		t.Error("a perícia inventada apareceu como escolha da classe")
-	}
-}
-
-// O Ofício é fixo no Inventor, e um Ofício criado à parte conta na Inteligência.
-func TestAFixedCraftDoesNotConsumeACreatedCraft(t *testing.T) {
-	f := newSceneFixture(t)
-	id := seedCharacterAtLevel(t, f.s, f.player, "Lia", "Inventor", 1, 0, 0)
-	seedExpertiseRows(t, f, id)
-	seedOficio(t, f.s, id, "Ofício (ferreiro)", "intelligence")
-	setIntelligence(t, f, id, 2)
-
-	if tag := trainingStepTag(t, parallelSheet(t, f, id, "abilities"), "Inventor"); tag != "1 de 6" {
-		t.Errorf("com Inteligência 2 e um Ofício criado, o passo diz %q", tag)
 	}
 }
 
@@ -298,18 +290,6 @@ func TestTheOriginTrainingBothOptionsClosesTheChoice(t *testing.T) {
 	}
 	if strings.Contains(trainingStepOf(t, page, "Guerreiro"), "Luta ou Pontaria") {
 		t.Error("o passo desenhou uma escolha sem nenhuma opção")
-	}
-}
-
-// "Se sua Inteligência for positiva": a negativa não tira perícia da classe (p17).
-func TestANegativeIntelligenceTakesNothingFromTheClass(t *testing.T) {
-	f := newSceneFixture(t)
-	id := seedCharacterAtLevel(t, f.s, f.player, "Korg", "Bárbaro", 1, 0, 0)
-	seedExpertiseRows(t, f, id)
-	setIntelligence(t, f, id, -2)
-
-	if tag := trainingStepTag(t, parallelSheet(t, f, id, "abilities"), "Bárbaro"); tag != "0 de 4" {
-		t.Errorf("com Inteligência −2 o passo diz %q", tag)
 	}
 }
 

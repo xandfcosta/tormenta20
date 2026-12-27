@@ -124,31 +124,28 @@ func TestAGroupWithNoMarkedTokenRefusesWithASentence(t *testing.T) {
 	}
 }
 
-// Duas afirmações: as peças andam pelo delta, e a resposta é a do gesto contínuo
-// (só o mapa). A segunda importa porque mover um grupo é um arrasto, e devolver
-// a Mesa inteira no meio dele troca o elemento debaixo do dedo.
+// Duas afirmações: as peças MARCADAS andam pelo delta, e só elas; e a resposta não
+// remenda elemento nenhum. Mover um grupo é um arrasto, e um remendo no meio dele
+// troca o elemento debaixo do dedo.
 func TestTheGroupMovesThemAllInOneResponse(t *testing.T) {
 	f := newSceneFixture(t)
-	f.scene(t)
 	f.seedOpenBoard(t, "stone")
-	sheet, _ := sceneIds(t, f)
-	f.posts(t, f.gm, f.tableUrl()+"/tabuleiro/pecas", `{"map_selection":"`+sheet+`"}`)
+	first, second := mapToken(t, f, "Zumbi", 4, 4), mapToken(t, f, "Esqueleto", 6, 5)
+	unmarked := mapToken(t, f, "Ogro", 9, 9)
 
-	b := boardRead(f.s.tableHost().Boards().Get(context.Background(), f.sessionID, defaultTab))
-	if len(b.Tokens) == 0 {
-		t.Fatal("a peça não entrou no mapa — o guarda mediria o vazio")
-	}
-	before := b.Tokens[0]
 	body := f.posts(t, f.gm, f.tableUrl()+"/tabuleiro/grupo/mover",
-		`{"delta":{"X":3,"Y":-2},"marked_tokens":"`+before.ID+`"}`)
+		`{"delta":{"X":3,"Y":-2},"marked_tokens":"`+first+`,`+second+`"}`)
 
-	b = boardRead(f.s.tableHost().Boards().Get(context.Background(), f.sessionID, defaultTab))
-	if b.Tokens[0].X != before.X+3 || b.Tokens[0].Y != before.Y-2 {
-		t.Errorf("a peça de %s foi para (%d,%d), esperado (%d,%d)",
-			sheet, b.Tokens[0].X, b.Tokens[0].Y, before.X+3, before.Y-2)
+	for _, want := range []struct {
+		name, id string
+		x, y     int
+	}{{"o Zumbi marcado", first, 7, 2}, {"o Esqueleto marcado", second, 9, 3}, {"o Ogro, fora do grupo,", unmarked, 9, 9}} {
+		if got := board.FindToken(nowBoard(t, f), want.id); got.X != want.x || got.Y != want.y {
+			t.Errorf("%s ficou em (%d,%d), esperado (%d,%d)", want.name, got.X, got.Y, want.x, want.y)
+		}
 	}
-	if strings.Contains(body, `id="table-archive"`) {
-		t.Error("mover o grupo devolveu a Mesa inteira no meio de um arrasto")
+	if strings.Contains(body, "datastar-patch-elements") {
+		t.Error("mover o grupo remendou a cena no meio de um arrasto")
 	}
 }
 

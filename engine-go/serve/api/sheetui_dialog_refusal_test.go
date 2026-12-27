@@ -41,15 +41,20 @@ func humanWithAGeneralPower(t *testing.T) (sceneFixture, int64) {
 }
 
 // A varredura é pelos diálogos que a página desenha: diálogo novo entra sozinho, e reprova
-// com o id dele se usar o `ds.Dialog` direto.
+// com o id dele se usar o `ds.Dialog` direto. É UM alerta por diálogo: dois repetem a frase,
+// e o leitor de tela a lê duas vezes. O Escolher é a exceção, com um por passo, e tem o caso dele.
 func TestEverySheetDialogShowsTheRefusal(t *testing.T) {
 	f, id := humanWithAGeneralPower(t)
 	seen := 0
 	for _, tab := range []string{"expertises", "combat", "bag", "proficiencies", "conditionals", "abilities", "spells"} {
 		for _, dialog := range dialogsIn(refusedOnTab(t, f, id, tab)) {
 			seen++
-			if !strings.Contains(textOf(dialog), twoPowersRefusal) || len(alertsIn(dialog)) == 0 {
-				t.Errorf("aba %s: o diálogo %q não mostra a recusa: use o `sheetDialog`", tab, attr(dialog, "id"))
+			id, alerts := attr(dialog, "id"), alertsIn(dialog)
+			if !strings.Contains(textOf(dialog), twoPowersRefusal) || len(alerts) == 0 {
+				t.Errorf("aba %s: o diálogo %q não mostra a recusa: use o `sheetDialog`", tab, id)
+			}
+			if len(alerts) > 1 && id != "power-choices" {
+				t.Errorf("aba %s: o diálogo %q tem %d alertas, e um basta", tab, id, len(alerts))
 			}
 		}
 	}
@@ -67,12 +72,14 @@ func TestTheRefusalIsInEveryStepOfTheChoices(t *testing.T) {
 	if dialog == nil {
 		t.Fatal("a página não desenhou o Escolher")
 	}
-	step := findNode(dialog, "id", "choice-step-race-0")
-	if step == nil {
-		t.Fatal("o Escolher não tem o passo da raça")
+	steps := elementsWhere(dialog, func(n *html.Node) bool { return strings.HasPrefix(attr(n, "id"), "choice-step-") })
+	if len(steps) < 2 {
+		t.Fatalf("o Escolher desenhou %d passos, e com um só a varredura não diria nada dos outros", len(steps))
 	}
-	if alerts := alertsIn(step); len(alerts) != 1 || !strings.Contains(textOf(alerts[0]), twoPowersRefusal) {
-		t.Errorf("o passo aberto não mostra a recusa: %d alertas", len(alerts))
+	for _, step := range steps {
+		if alerts := alertsIn(step); len(alerts) != 1 || !strings.Contains(textOf(alerts[0]), twoPowersRefusal) {
+			t.Errorf("o passo %s não mostra a recusa uma vez: %d alertas", attr(step, "id"), len(alerts))
+		}
 	}
 }
 
@@ -88,21 +95,6 @@ func TestNoRefusalDrawsNoAlertInTheDialogs(t *testing.T) {
 		for _, alert := range alertsIn(dialog) {
 			if strings.TrimSpace(textOf(alert)) == "" {
 				t.Errorf("o diálogo %q desenha um alerta vazio", attr(dialog, "id"))
-			}
-		}
-	}
-}
-
-// Cada diálogo tem um alerta só: dois repetem a frase, e o leitor de tela a lê duas vezes.
-func TestEachSheetDialogHasOneRefusal(t *testing.T) {
-	f, id := humanWithAGeneralPower(t)
-	for _, tab := range []string{"expertises", "combat", "bag", "proficiencies", "conditionals", "abilities", "spells"} {
-		for _, dialog := range dialogsIn(refusedOnTab(t, f, id, tab)) {
-			if attr(dialog, "id") == "power-choices" {
-				continue // um por passo, e só o passo aberto aparece
-			}
-			if alerts := alertsIn(dialog); len(alerts) > 1 {
-				t.Errorf("aba %s: o diálogo %q tem %d alertas", tab, attr(dialog, "id"), len(alerts))
 			}
 		}
 	}

@@ -27,19 +27,6 @@ func TestADraftPlaysLikeACopy(t *testing.T) {
 	if after.HpCurrent != before.HpCurrent-1 || after.MpCurrent != before.MpCurrent-1 {
 		t.Errorf("o rascunho devia gastar 1 PV e 1 PM: de %+v para %+v", before, after)
 	}
-	for _, path := range []string{
-		"/pericias/rolar/Iniciativa",
-		"/efeitos/aplica/armadura-arcana",
-		"/efeitos/encerra/1",
-		"/magias/conjura/luz",
-		"/itens/1/usa",
-		"/poderes/usa/furia",
-		"/poderes/postura/class.barbaro.furia/entra",
-	} {
-		if refusal := sheetPost(t, f, id, path, ""); strings.Contains(refusal, "rascunho") {
-			t.Errorf("%s foi recusado por ser rascunho: %q", path, refusal)
-		}
-	}
 }
 
 // A tela oferece os mesmos gestos da sessão, e só a etiqueta diz que é rascunho.
@@ -50,9 +37,6 @@ func TestTheDraftSheetOffersTheGesturesOfASession(t *testing.T) {
 		if !strings.Contains(page, want) {
 			t.Errorf("o rascunho não traz %q", want)
 		}
-	}
-	if strings.Contains(page, "entre com ele numa campanha") {
-		t.Error("o rascunho ainda manda entrar numa campanha para jogar")
 	}
 	effects := f.requests(t, f.player, http.MethodGet, fmt.Sprintf("/personagens/%d?tab=conditionals", id), "").Body.String()
 	if !strings.Contains(effects, "condition-picker") {

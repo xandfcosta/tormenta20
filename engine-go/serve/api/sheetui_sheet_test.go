@@ -12,17 +12,14 @@ import (
 
 // Os guardas da FICHA em Datastar (ALE-272, fatia 1).
 //
-// O que eles prendem é o que a casca PROMETE: o endereço das abas, a posse, e os
-// dois gestos que o crachá tem. Painel nenhum foi portado ainda — o que existe
-// aqui é o envoltório, e é ele que precisa estar certo antes de sete painéis se
-// pendurarem nele.
+// O que eles prendem é o que a casca PROMETE em volta dos painéis: o endereço das
+// abas, a posse, e os dois gestos que o crachá tem.
 
-// O ENDEREÇO DAS ABAS é contrato, e ele veio da SPA inteiro.
+// O ENDEREÇO DAS ABAS é contrato.
 //
 // `?tab=` é link compartilhado e favorito: `abilities` continua sendo Poderes
-// (o valor sobreviveu de propósito ao renome Habilidades→Poderes), e os dois
-// nomes velhos da Mochila continuam chegando nela. Lixo cai na primeira aba, e
-// não numa tela em branco.
+// (o valor sobreviveu de propósito ao renome Habilidades→Poderes). Valor que não
+// é de aba nenhuma cai na primeira, Perícias, e não numa tela em branco.
 func TestTheSheetTabAddressSurvives(t *testing.T) {
 	for _, tc := range []struct{ requested, want string }{
 		{"abilities", "abilities"},

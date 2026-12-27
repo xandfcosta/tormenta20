@@ -4,8 +4,11 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
+
+	"golang.org/x/net/html"
 )
 
 func TestTheGmOpensTheSceneThroughTheDialog(t *testing.T) {
@@ -332,7 +335,7 @@ ao HTML dos dois papéis, e que a do jogador obedece à mesma redação que o re
 da Mesa.
 */
 
-// A faixa desenha os três, e o jogador se lê como "você".
+// A faixa chega aos dois papéis, e dá a volta na rodada.
 func TestTheTurnStripReachesBothScreens(t *testing.T) {
 	f := newSceneFixture(t)
 	f.scene(t)
@@ -347,57 +350,28 @@ func TestTheTurnStripReachesBothScreens(t *testing.T) {
 	f.posts(t, f.gm, f.tableUrl()+"/iniciativa/proxima-vez", "")
 	f.posts(t, f.gm, f.tableUrl()+"/iniciativa/proxima-vez", "")
 
-	forGM := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String()
-	// ANCORADO NA VIRADA DA RODADA, que é texto que SÓ a faixa escreve: o nome
-	// do Ogro aparece na lista de iniciativa de qualquer jeito, e procurá-lo
-	// mediria a lista em vez da faixa.
-	if !strings.Contains(forGM, `<li class="ds-round-mark">Rodada 2</li>`) {
-		t.Errorf("a faixa do mestre não marca onde a rodada vira")
-	}
-	// E ela DÁ A VOLTA: no último da rodada, o próximo é o primeiro da fila.
-	// Sem esta linha o caso passaria com uma faixa que só desenha a vez atual.
-	if !strings.Contains(forGM, "Ogro cansado") {
-		t.Errorf("a faixa não deu a volta: o primeiro da fila não aparece depois do último")
-	}
-	// O MESTRE não é personagem nenhum da fila, então nenhuma linha é dele.
-	if strings.Contains(forGM, ">você<") {
-		t.Errorf("a faixa do mestre marcou uma linha como dele")
-	}
-
-	forPlayer := f.requests(t, f.player, http.MethodGet, f.tableUrl(), "").Body.String()
-	if !strings.Contains(forPlayer, ">você<") {
-		t.Errorf("a faixa do jogador não marca o personagem dele como \"você\"")
-	}
-	// E ele continua vendo quem está na vez — a faixa é sobre ORDEM, e esconder
-	// os outros a deixaria sem sentido.
-	if !strings.Contains(forPlayer, "Ogro cansado") {
-		t.Errorf("a faixa do jogador não diz quem está na vez")
-	}
-}
-
-// A faixa do jogador passa pela MESMA redação do resto da Mesa.
-//
-// Ela lê a fila, e a fila é o que o `StateForRole` redige. Um segundo caminho
-// até os nomes seria um segundo lugar por onde vazar o que a mesa não deve ver —
-// e este caso prende que ela usa o primeiro, e não um seu.
-//
-// O PV OCULTO é a prova concreta: o Ogro da cena tem PV escondidos, e eles não
-// podem aparecer por causa da faixa nova.
-func TestThePlayerTurnStripObeysTheSameRedaction(t *testing.T) {
-	f := newSceneFixture(t)
-	f.scene(t)
-	f.posts(t, f.gm, f.tableUrl()+"/iniciativa/proxima-vez", "")
-	f.posts(t, f.gm, f.tableUrl()+"/iniciativa/proxima-vez", "")
-
-	forPlayer := f.requests(t, f.player, http.MethodGet, f.tableUrl(), "").Body.String()
-
-	if strings.Contains(forPlayer, "12/130") {
-		t.Errorf("os PV que o mestre escondeu chegaram à tela do jogador")
-	}
-	// CONTROLE: o MESTRE vê os PV. Sem ele, um HTML que não trouxesse a fila
-	// nenhuma passaria por "a redação funcionou".
-	if forGM := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String(); !strings.Contains(forGM, "12") {
-		t.Fatal("o mestre também não viu os PV — o guarda mediu uma tela vazia")
+	// SÓ A FAIXA, e na ordem: os nomes estão também na fila, e procurá-los na página
+	// mediria a fila. O jogador se lê como "você"; o mestre não é ninguém da fila.
+	for _, c := range []struct {
+		name string
+		who  int64
+		want []string
+	}{
+		{"mestre", f.gm, []string{"Arcanista", "Rodada 2", "Ogro cansado"}},
+		{"jogador", f.player, []string{"você", "Rodada 2", "Ogro cansado"}},
+	} {
+		page := parsedPage(t, f.requests(t, c.who, http.MethodGet, f.tableUrl(), ""))
+		strips := nodesWithClassToken(page, "ds-turns")
+		if len(strips) != 1 {
+			t.Fatalf("a página do %s tem %d faixas de turno, esperada uma", c.name, len(strips))
+		}
+		var turns []string
+		for _, item := range elementsWhere(strips[0], func(node *html.Node) bool { return node.Data == "li" }) {
+			turns = append(turns, spacedText(item))
+		}
+		if len(turns) < len(c.want) || !slices.Equal(turns[:len(c.want)], c.want) {
+			t.Errorf("a faixa do %s diz %q, e devia começar por %q", c.name, turns, c.want)
+		}
 	}
 }
 
@@ -413,7 +387,7 @@ func TestOutOfCombatTheHeaderKeepsWaiting(t *testing.T) {
 	if !strings.Contains(body, "Aguardando iniciativa") {
 		t.Error("fora de combate o cabeçalho não diz que espera a iniciativa")
 	}
-	if strings.Contains(body, "começa a rodada") {
-		t.Error("desenhou a virada de rodada fora de combate")
+	if strings.Contains(body, "Ordem de turnos") {
+		t.Error("desenhou a faixa dos turnos fora de combate")
 	}
 }

@@ -20,7 +20,7 @@ func TestEachKindHasItsOwnList(t *testing.T) {
 	square := engine.Square{X: 3, Y: 4}
 	for _, brush := range TerrainKinds {
 		b := &BoardState{}
-		PaintTerrain(b, square, brush.ID, true)
+		PaintTerrain(b, square, brush.ID)
 
 		list := listForKind(b, brush.ID)
 		if list == nil || len(*list) != 1 || (*list)[0] != square {
@@ -46,9 +46,9 @@ func TestTheBrushIsIdempotentForEachKind(t *testing.T) {
 	square := engine.Square{X: -2, Y: 7}
 	for _, brush := range TerrainKinds {
 		b := &BoardState{}
-		PaintTerrain(b, square, brush.ID, true)
+		PaintTerrain(b, square, brush.ID)
 		version := b.Version
-		PaintTerrain(b, square, brush.ID, true)
+		PaintTerrain(b, square, brush.ID)
 
 		if list := listForKind(b, brush.ID); len(*list) != 1 {
 			t.Errorf("%s: pintar duas vezes deixou %d casas", brush.ID, len(*list))
@@ -58,9 +58,12 @@ func TestTheBrushIsIdempotentForEachKind(t *testing.T) {
 				brush.ID, version, b.Version)
 		}
 
-		PaintTerrain(b, square, brush.ID, false)
+		ClearSquare(b, square)
 		if list := listForKind(b, brush.ID); len(*list) != 0 {
 			t.Errorf("%s: a borracha não apagou (%v)", brush.ID, *list)
+		}
+		if b.Version <= version {
+			t.Errorf("%s: apagar não subiu a versão, e a mesa seguiria vendo a casa pintada", brush.ID)
 		}
 	}
 }
@@ -69,7 +72,7 @@ func TestTheBrushIsIdempotentForEachKind(t *testing.T) {
 // fio, e a resposta não pode ser nem pânico nem pintar a lista errada.
 func TestAnInventedKindPaintsNothingAndDoesNotCrash(t *testing.T) {
 	b := &BoardState{}
-	PaintTerrain(b, engine.Square{X: 1, Y: 1}, TerrainKind("lava"), true)
+	PaintTerrain(b, engine.Square{X: 1, Y: 1}, TerrainKind("lava"))
 
 	if b.Version != 0 {
 		t.Errorf("uma espécie inventada subiu a versão para %d", b.Version)
@@ -97,7 +100,7 @@ func TestTheStrokesSurviveTheArchive(t *testing.T) {
 	square := engine.Square{X: 5, Y: -3}
 	original := &BoardState{Place: "Pântano"}
 	for _, brush := range TerrainKinds {
-		PaintTerrain(original, square, brush.ID, true)
+		PaintTerrain(original, square, brush.ID)
 	}
 
 	blob, err := json.Marshal(original)
@@ -126,7 +129,7 @@ func TestOnlyDifficultTerrainCountsForMovement(t *testing.T) {
 	b := &BoardState{}
 	for _, brush := range TerrainKinds {
 		if brush.ID != TerrenoDificil {
-			PaintTerrain(b, square, brush.ID, true)
+			PaintTerrain(b, square, brush.ID)
 		}
 	}
 	noHard := MoveTerrainFor(b, nil, MoveModeLand)
@@ -137,7 +140,7 @@ func TestOnlyDifficultTerrainCountsForMovement(t *testing.T) {
 	// O CONTROLE: com o difícil pintado a casa APARECE. Sem ele, "nada entrou na
 	// conta" seria verdade também sobre uma tradução quebrada que nunca devolve
 	// casa nenhuma.
-	PaintTerrain(b, square, TerrenoDificil, true)
+	PaintTerrain(b, square, TerrenoDificil)
 	if withHard := MoveTerrainFor(b, nil, MoveModeLand); !withHard.Difficult[square] {
 		t.Error("o terreno difícil não chegou ao motor — o guarda acima mediria um cano entupido")
 	}

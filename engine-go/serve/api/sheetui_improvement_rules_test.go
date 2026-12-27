@@ -70,6 +70,7 @@ func TestSomeImprovementsOnlyFitSomeItems(t *testing.T) {
 		{"Delicada em armadura leve", "couraca", "melhoria-delicada", false},
 		{"Selada em armadura pesada", "armadura-completa", "melhoria-selada", true},
 		{"Selada em armadura leve", "couraca", "melhoria-selada", false},
+		{"Reforçada na espada, que é de armadura e escudo", "espada-longa", "melhoria-reforcada", false},
 		{"Aprimorado na luva de pelica", "luva-pelica", "melhoria-aprimorado", true},
 		{"Aprimorado na maleta", "maleta-medicamentos", "melhoria-aprimorado", true},
 		{"Aprimorado na gazua", "gazua", "melhoria-aprimorado", true},
@@ -94,7 +95,7 @@ func TestSomeImprovementsOnlyFitSomeItems(t *testing.T) {
 			}
 			name := map[string]string{
 				"melhoria-mira-telescopica": "Mira telescópica", "melhoria-delicada": "Delicada", "melhoria-selada": "Selada",
-				"melhoria-aprimorado": "Aprimorado",
+				"melhoria-aprimorado": "Aprimorado", "melhoria-reforcada": "Reforçada",
 			}[c.improvement]
 			dialog := improvementDialog(t, f, id, item)
 			if got := strings.Contains(dialog, `aria-label="`+name+`"`); got != c.fits {

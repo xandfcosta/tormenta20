@@ -76,3 +76,22 @@ func TestTheMasterFrameReachesEveryTool(t *testing.T) {
 		}
 	}
 }
+
+// As duas ferramentas vestem a moldura, cada uma com o próprio nome no cabeçalho e marcada no menu. Os catálogos têm a
+// mesma conferência no `TestEveryCatalogWearsTheMasterFrame`.
+func TestEveryMasterToolWearsTheMasterFrame(t *testing.T) {
+	s := newTestServer(t)
+	gm := seedUser(t, s, "mestre@t20.local")
+	for slug, title := range map[string]string{"encontros": "Encontros", "improviso": "Improviso"} {
+		t.Run(title, func(t *testing.T) {
+			body := pedeNoMestre(t, s, gm, "GET", "/mestre/"+slug, "").Body.String()
+			if !strings.Contains(body, `<h1 class="ds-header-title">`+title+`</h1>`) {
+				t.Errorf("o cabeçalho não diz %q", title)
+			}
+			menu := sliceBetween(t, body, `class="ds-side-menu"`, "</nav>")
+			if current := sliceBetween(t, menu, `href="/mestre/`+slug+`"`, ">"); !strings.Contains(current, `aria-current="page"`) {
+				t.Errorf("o menu não marca %s como a tela atual: %s", title, current)
+			}
+		})
+	}
+}

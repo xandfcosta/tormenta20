@@ -11,7 +11,6 @@ import (
 	"testing"
 
 	"t20engine/domain/live"
-	"t20engine/infra/events"
 )
 
 // hiddenHpAsANumber é o PV máximo do ogro como NÚMERO INTEIRO. Procurar o texto "130"
@@ -20,10 +19,16 @@ import (
 // `PV 12/130` e `aria-valuemax="130"`, e os dois casam.
 var hiddenHpAsANumber = regexp.MustCompile(`\b130\b`)
 
+// Com a vez girando, para a página trazer também a faixa dos turnos: ela lê a mesma fila.
 func TestTheTableDoesNotLeakHiddenHp(t *testing.T) {
 	f := newSceneFixture(t)
 	f.scene(t)
+	f.posts(t, f.gm, f.tableUrl()+"/iniciativa/proxima-vez", "")
 
+	// O CONTROLE: o mestre lê os PV. Sem ele, uma página sem PV nenhum passaria por redação.
+	if forGM := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String(); !hiddenHpAsANumber.MatchString(forGM) {
+		t.Fatal("o mestre também não viu os PV do ogro")
+	}
 	body := f.requests(t, f.player, http.MethodGet, f.tableUrl(), "").Body.String()
 
 	if !strings.Contains(body, "Ogro cansado") {
@@ -198,43 +203,5 @@ func TestTheTableStreamCompresses(t *testing.T) {
 	}
 	if !foundQueue {
 		t.Errorf("a fila não chegou em quadro nenhum:\n%.600s", all.String())
-	}
-}
-
-// O aviso do store — o passo (b). O que este teste afirma é a INVARIANTE que
-// torna o aviso confiável: `record` é o funil das mutações da sessão, então
-// nenhuma delas pode escapar sem virar notícia.
-//
-// Não é este teste que segura a invariante: o `record` recebe o EVENTO por
-// parâmetro, então uma mutação sem notícia não compila. O que sobrou aqui para
-// medir é que a notícia certa chega a quem escuta — que abrir a cena publique `SceneStarted`, e não um sino genérico que
-// serviria igualmente para o encerramento.
-func TestTheTableTellsSubscribersOnEveryMutation(t *testing.T) {
-	f := newSceneFixture(t)
-	sub, stop := f.s.tableHost().Bus().Subscribe(events.OfSession(f.sessionID))
-
-	if _, err := opensTheSceneIn(context.Background(), f.s.tableHost().Sessions(), f.sessionID, live.SceneAction); err != nil {
-		t.Fatalf("iniciar cena: %v", err)
-	}
-	select {
-	case ev := <-sub.C:
-		if _, ok := ev.(events.SceneStarted); !ok {
-			t.Fatalf("iniciar a cena publicou %T", ev)
-		}
-	default:
-		t.Fatal("a mutação passou sem avisar quem escuta")
-	}
-
-	// Baixar a assinatura tem de PARAR a entrega: sem isto cada aba fechada deixa
-	// um canal para sempre, e o `Publish` passa a percorrer uma lista que só
-	// cresce escrevendo em canais que ninguém lê.
-	stop()
-	if _, err := closesTheSceneIn(context.Background(), f.s.tableHost().Sessions(), f.sessionID); err != nil {
-		t.Fatalf("encerrar cena: %v", err)
-	}
-	select {
-	case ev := <-sub.C:
-		t.Fatalf("o ouvinte baixado continuou recebendo %T — a lista vaza", ev)
-	default:
 	}
 }

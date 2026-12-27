@@ -1,7 +1,6 @@
 package api
 
 import (
-	"fmt"
 	"html"
 	"net/http"
 	"strings"
@@ -11,10 +10,8 @@ import (
 )
 
 // O zoom é comportamento de NAVEGADOR — `--quadrado` muda e a cena inteira
-// deriva —, então o que um teste de servidor pode segurar é pouco e é
-// justamente o que envelhece sozinho: que o padrão da PÁGINA e o padrão do
-// CÓDIGO são o mesmo número, e que os limites que a tela oferece são os que as
-// expressões cobram. O resto é da fatia do e2e do tabuleiro.
+// deriva —, então o que um teste de servidor segura é pouco: com que quadrado a
+// página nasce, e em que limites os botões se desligam. O resto é do e2e.
 func TestTheZoomIsBornAtTheDefaultAndRespectsTheLimits(t *testing.T) {
 	f := newSceneFixture(t)
 	f.seedOpenBoard(t, "stone")
@@ -27,14 +24,11 @@ func TestTheZoomIsBornAtTheDefaultAndRespectsTheLimits(t *testing.T) {
 		t.Fatal("a cena não desenhou os controles de enquadramento")
 	}
 
-	// O PADRÃO é derivado e não digitado: escrever 44 no `data-signals` seria a
-	// terceira cópia da mesma escolha, e a que fica para trás é sempre a da
-	// página — a cena nasceria com um zoom e o botão contando outro.
-	if !strings.Contains(screen, fmt.Sprintf("square: %d", table.DefaultSquare)) {
-		t.Errorf("a página não semeia o zoom padrão (%d)", table.DefaultSquare)
+	// O padrão e os limites vão ESCRITOS À MÃO: pedidos às funções que a página
+	// chama, um limite errado passaria verde.
+	if !strings.Contains(screen, "square: 44") {
+		t.Error("a página não nasce com o quadrado de 44px")
 	}
-	// E os limites que desabilitam os botões são os do código, não outros dois.
-	//
 	// A busca é pela EXPRESSÃO inteira e não pelo número: procurar "20" numa
 	// página HTML acha vinte coisas — uma classe, um tamanho, um id — e a
 	// asserção passaria verde com o limite trocado.
@@ -43,7 +37,7 @@ func TestTheZoomIsBornAtTheDefaultAndRespectsTheLimits(t *testing.T) {
 	// DINÂMICO, e só valor constante sai literal (está no guia do pacote). No
 	// navegador não muda nada — o parser desfaz o escape —, mas um teste que lê
 	// HTML cru compara com a forma do fio.
-	for _, expression := range []string{table.ZoomAtLimit(-table.ZoomStep), table.ZoomAtLimit(table.ZoomStep)} {
+	for _, expression := range []string{"$square <= 20", "$square >= 96"} {
 		if !strings.Contains(screen, html.EscapeString(expression)) {
 			t.Errorf("a expressão de limite %q não está na cena", expression)
 		}

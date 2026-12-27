@@ -78,7 +78,8 @@ func TestTheSpellCardTellsAndLetsYouOpenTheSchool(t *testing.T) {
 		t.Error("o verbete da escola não traz a definição do livro")
 	}
 	// A ABREVIATURA que as tabelas do livro imprimem.
-	if !strings.Contains(school, "Evoc") {
+	// Com o crachá inteiro: "Evoc" sozinho está dentro de "Evocação", o nome da escola na mesma página.
+	if !strings.Contains(school, ">Evoc<") {
 		t.Error("o verbete perdeu a abreviatura, que é como o livro escreve nas tabelas")
 	}
 }

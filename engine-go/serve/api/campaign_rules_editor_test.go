@@ -328,6 +328,7 @@ func TestThePreviewSaysHowTheRuleCounts(t *testing.T) {
 		{"com limite", signals(vested, "defense", "3"), "vestido: +1 na Defesa por item, até +3", true},
 		{"até um", signals(vested, "defense", "1"), "vestido: +1 na Defesa<", true},
 		{"o item nomeado é um só", signals(named, "defense", ""), "com Espada longa: +1 na Defesa<", false},
+		{"a raça como condição", signals(`"table_rule_kind_1":"race","table_rule_value_1":"minotauro"`, "defense", ""), "da raça Minotauro: +1 na Defesa<", false},
 		{"o golpe é de cada arma", signals(vested, "attack", ""), "vestido: +1 no ataque<", false},
 		{"sem condição não há item a contar", `{"table_rule_name":"R","table_rule_scope":"mesa","table_rule_count":0,"table_rule_target":"defense","table_rule_amount":1,"table_rule_limit":""}`, "+1 na Defesa", false},
 	}

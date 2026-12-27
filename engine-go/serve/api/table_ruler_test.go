@@ -115,29 +115,3 @@ func TestWhoIsNotAtTheTableDoesNotMeasureItsScene(t *testing.T) {
 		t.Fatalf("quem ESTÁ na mesa recebeu %d no mesmo endereço — o caso de cima passou a medir nada", rec.Code)
 	}
 }
-
-// A régua é de quem ATACA, e por isso o jogador ganha trilho: sem ele a
-// ferramenta existiria e não teria onde ser ligada.
-//
-// E o que continua sendo do mestre segue sendo: o pincel de terreno pinta a
-// cena, e a trava de verdade é a rota (o `gmBoardCommand`) — isto
-// aqui é a cortesia de não oferecer o que seria recusado.
-func TestTheRailOffersTheRulerToThePlayer(t *testing.T) {
-	f := newSceneFixture(t)
-	f.seedOpenBoard(t, "stone")
-
-	body := f.requests(t, f.player, http.MethodGet, f.tableUrl(), "").Body.String()
-	for _, want := range []string{"Régua", "Gabarito", "Mover a peça"} {
-		if !strings.Contains(body, want) {
-			t.Errorf("a cena do jogador não ofereceu %q", want)
-		}
-	}
-	if strings.Contains(body, "Borracha") {
-		t.Error("o pincel do mestre apareceu na cena do jogador")
-	}
-
-	forGM := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String()
-	if !strings.Contains(forGM, "Borracha") {
-		t.Error("o mestre perdeu o pincel — sem o caso positivo o de cima não mede nada")
-	}
-}

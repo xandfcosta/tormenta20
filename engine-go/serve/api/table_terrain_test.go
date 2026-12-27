@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -32,35 +33,6 @@ func TestTheBrushPaintsTheKindItAskedFor(t *testing.T) {
 	}
 }
 
-// A borracha limpa SÓ a espécie escolhida.
-//
-// É por isso que ela é um MODO e não uma espécie: numa casa com duas, uma
-// "espécie borracha" teria de decidir qual apagar, e a resposta certa — a que
-// está selecionada — já é o que o modo faz. Folhagens são difícil E camuflagem
-// (p268), então a casa com duas não é hipótese.
-func TestTheEraserClearsOnlyTheChosenKind(t *testing.T) {
-	f := newSceneFixture(t)
-	f.seedOpenBoard(t, "stone")
-	base := f.tableUrl() + "/tabuleiro/terreno"
-
-	for _, species := range []string{"dificil", "camuflagem"} {
-		if rec := f.requests(t, f.gm, "POST", base, stroke(species, 3, 3, 3, 3)); rec.Code != http.StatusOK {
-			t.Fatalf("pintar %s deu %d", species, rec.Code)
-		}
-	}
-	if rec := f.requests(t, f.gm, "POST", base, strokeErasing("camuflagem", 3, 3, 3, 3)); rec.Code != http.StatusOK {
-		t.Fatalf("apagar deu %d", rec.Code)
-	}
-
-	b := boardRead(f.s.tableHost().Boards().Get(context.Background(), f.sessionID, defaultTab))
-	if n := len(board.SquaresOf(b, board.TerrenoCamuflagem)); n != 0 {
-		t.Errorf("a camuflagem não foi apagada (%d casas)", n)
-	}
-	if n := len(board.SquaresOf(b, board.TerrenoDificil)); n != 1 {
-		t.Errorf("a borracha levou o difícil junto (%d casas) — a casa tinha as duas", n)
-	}
-}
-
 // O guarda de leiaute que esta casa cobra: um traço pintado que não vira classe
 // própria some no desenho das outras, e o mestre lê a cena errada sem nada
 // estourar. Amostragem sobre a lista.
@@ -80,9 +52,20 @@ func TestTheFourKindsAreDrawnDistinctly(t *testing.T) {
 	if !strings.Contains(screen, "board-plane") {
 		t.Fatal("o tabuleiro não desenhou — o guarda mediria a tela errada")
 	}
-	for _, brush := range board.TerrainKinds {
-		if !strings.Contains(screen, "board-"+board.ClassOf(brush.ID)) {
-			t.Errorf("a espécie %s foi pintada e não tem desenho próprio na cena", brush.ID)
+	// UMA CLASSE PARA CADA, escrita à mão: pedi-la ao `ClassOf` passaria com duas
+	// espécies vestindo a mesma.
+	ownClass := map[board.TerrainKind]string{
+		board.TerrenoDificil: "board-difficult", board.TerrenoCobertura: "board-cover",
+		board.TerrenoCamuflagem: "board-concealment", board.TerrenoElevado: "board-elevated",
+	}
+	for i, brush := range board.TerrainKinds {
+		class, known := ownClass[brush.ID]
+		if !known {
+			t.Fatalf("a espécie %s é nova: escreva aqui a classe dela", brush.ID)
+		}
+		square := element(t, screen, "class", class)
+		if square == nil || !strings.Contains(square["style"], fmt.Sprintf("--col:%d;", i)) {
+			t.Errorf("a espécie %s, pintada na coluna %d, não tem desenho próprio na cena: %v", brush.ID, i, square)
 		}
 	}
 }

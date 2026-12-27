@@ -51,7 +51,7 @@ func (f cenaFixture) campanha(t *testing.T, name, synopsis string) int64 {
 	return id
 }
 
-// A busca é do SERVIDOR nesta cena, e a regra é a mesma do `casaBusca`. Este
+// A busca é do SERVIDOR nesta cena, e a regra é a mesma do `search.Matches`. Este
 // guarda é a costura: que a cena de fato APLICA a regra, sobre o nome E a
 // sinopse.
 func TestTheSceneFiltersBySearchOverNameAndSynopsis(t *testing.T) {
@@ -123,6 +123,9 @@ func TestALiveSessionGoesToTheRightCampaign(t *testing.T) {
 	if err != nil {
 		t.Fatalf("carregar: %v", err)
 	}
+	if len(v.Campaigns) != 3 {
+		t.Fatalf("a lista trouxe %d campanhas, queria as 3: sem elas o laço abaixo não mede nada", len(v.Campaigns))
+	}
 	for _, c := range v.Campaigns {
 		wantLive := c.ID == scrolling
 		if c.Live != wantLive {
@@ -156,22 +159,27 @@ func TestAnInvalidRoleInTheUrlDoesNotHideTheList(t *testing.T) {
 
 func TestTheRoleFilterSeparatesRunningFromPlaying(t *testing.T) {
 	f := novaCena(t)
-	f.campanha(t, "A Queda de Tauron", "")
+	runs := f.campanha(t, "A Queda de Tauron", "")
+	plays := seedCampanha(t, f.s, seedUser(t, f.s, "outro-mestre@t20.local"), "Segredos de Wynlla")
+	hero := seedCharacter(t, f.s, f.owner, "Thalen")
+	if err := f.s.campaignCommands().Seat(context.Background(), f.owner, plays, hero, inviteOf(t, f.s, plays)); err != nil {
+		t.Fatalf("sentar na mesa do outro mestre: %v", err)
+	}
 
 	mastering, err := campaigns.New(f.s.campaignsHost(), f.s.sessionAccess(), f.s.campaignCommands(), f.s.campaignReads()).LoadList(context.Background(), f.owner, f.s.ehAdmin(t, f.owner), "", "gm")
 	if err != nil {
 		t.Fatalf("carregar: %v", err)
 	}
-	if len(mastering.Campaigns) != 1 {
-		t.Errorf("mestrando devolveu %d — o dono mestra a própria mesa", len(mastering.Campaigns))
+	if len(mastering.Campaigns) != 1 || mastering.Campaigns[0].ID != runs {
+		t.Errorf("mestrando devolveu %+v, queria só a mesa que ele mestra (%d)", mastering.Campaigns, runs)
 	}
 
 	playing, err := campaigns.New(f.s.campaignsHost(), f.s.sessionAccess(), f.s.campaignCommands(), f.s.campaignReads()).LoadList(context.Background(), f.owner, f.s.ehAdmin(t, f.owner), "", "player")
 	if err != nil {
 		t.Fatalf("carregar: %v", err)
 	}
-	if len(playing.Campaigns) != 0 {
-		t.Errorf("jogando devolveu %d — o dono não JOGA na própria mesa", len(playing.Campaigns))
+	if len(playing.Campaigns) != 1 || playing.Campaigns[0].ID != plays {
+		t.Errorf("jogando devolveu %+v, queria só a mesa em que ele joga (%d)", playing.Campaigns, plays)
 	}
 }
 
@@ -246,8 +254,7 @@ func TestTheSearchSignalFiltersTheDrawnList(t *testing.T) {
 
 // O CARTÃO DA LISTA diz o que a campanha tem e, AO VIVO, qual sessão (ALE-526):
 // a contagem de heróis e sessões no singular certo, e "Sessão N ao vivo agora"
-// no lugar dela quando há partida rolando. E não há mais carrossel: a lista é
-// de cartões, sem o trilho de marcadores.
+// no lugar dela quando há partida rolando.
 func TestTheCampaignCardSaysWhatItHasAndWhichSessionIsLive(t *testing.T) {
 	f := novaCena(t)
 	quiet := f.campanha(t, "A Queda de Tauron", "")
@@ -275,8 +282,5 @@ func TestTheCampaignCardSaysWhatItHasAndWhichSessionIsLive(t *testing.T) {
 	}
 	if !strings.Contains(page, "Sessão 1 ao vivo agora") {
 		t.Error("o cartão ao vivo não diz qual sessão está rolando")
-	}
-	if strings.Contains(page, `role="listbox"`) {
-		t.Error("a lista ainda desenha o trilho do carrossel")
 	}
 }

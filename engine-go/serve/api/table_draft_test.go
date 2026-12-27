@@ -152,37 +152,6 @@ func TestAStrangerDoesNotReachThePlaceDraft(t *testing.T) {
 	}
 }
 
-// A cena do rascunho NÃO oferece os verbos da sessão.
-//
-// Não é cosmético: "Encerrar o tabuleiro" aqui arquivaria uma cena que já é
-// acervo, e a cortina prometeria esconder de uma mesa que não existe. Cada um
-// deles precisa de uma sessão do outro lado, e um botão que não pode funcionar é
-// pior que a ausência dele — ele ensina um gesto errado.
-func TestTheDraftDoesNotOfferTheSessionVerbs(t *testing.T) {
-	f := newSceneFixture(t)
-	place := f.draftPlace(t, "Cripta de Thwor", "crypt")
-
-	body := f.requests(t, f.gm, http.MethodGet, f.draftUrl(place), "").Body.String()
-
-	for _, verb := range []string{
-		"Encerrar o tabuleiro",
-		"Abrir outro tabuleiro",
-		"Lugares da campanha",
-		"/tabuleiro/cortina/",
-		"/tabuleiro/lente",
-	} {
-		if strings.Contains(body, verb) {
-			t.Errorf("o rascunho oferece %q, que precisa de uma mesa do outro lado", verb)
-		}
-	}
-	// O CONTROLE: o que o rascunho TEM continua lá. Sem ele, uma cena que
-	// falhasse em desenhar o tabuleiro inteiro passaria neste caso — ausência de
-	// botão e ausência de tela se parecem no `strings.Contains`.
-	if !strings.Contains(body, "Ferramentas do mapa") {
-		t.Fatal("o trilho de ferramentas sumiu junto: o guarda mediu uma tela vazia")
-	}
-}
-
 // O lugar que está numa MESA AO VIVO não se monta — e a recusa chega à tela.
 //
 // A trava mora no `EditPlace` e está presa lá; o que este caso prende é o
@@ -518,22 +487,31 @@ func TestTheDraftMarkerLandsWhereTheBodySaysAndIsBornHidden(t *testing.T) {
 	}
 }
 
-// O rascunho tem as ferramentas do mapa sem as da mesa ao vivo, e a hora da gravação fica
-// dentro da região que o gesto remenda: fora dela, ela nunca mudaria depois de gravar.
+// O rascunho tem as ferramentas do mapa sem os verbos da sessão. Não é cosmético: "Encerrar o
+// tabuleiro" aqui arquivaria uma cena que já é acervo, e um botão que não pode funcionar ensina um
+// gesto errado. A hora da gravação fica dentro da região que o gesto remenda: fora dela, ela nunca
+// mudaria depois de gravar.
 func TestTheDraftHasTheMapToolsWithoutTheLiveOnes(t *testing.T) {
 	f := newSceneFixture(t)
 	place := f.draftPlace(t, "Cripta de Thwor", "crypt")
 
 	body := f.requests(t, f.gm, http.MethodGet, f.draftUrl(place), "").Body.String()
 
-	for _, want := range []string{`aria-label="Afastar o mapa"`, ">rascunho<"} {
+	for _, want := range []string{"Ferramentas do mapa", `aria-label="Afastar o mapa"`, ">rascunho<"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("o rascunho não traz %q", want)
 		}
 	}
-	for _, gone := range []string{`aria-label="Pôr no mapa"`, `aria-label="Encerrar o tabuleiro"`} {
-		if strings.Contains(body, gone) {
-			t.Errorf("o rascunho ainda traz %q", gone)
+	for _, verb := range []string{
+		`aria-label="Pôr no mapa"`,
+		"Encerrar o tabuleiro",
+		"Abrir outro tabuleiro",
+		"Lugares da campanha",
+		"/tabuleiro/cortina/",
+		"/tabuleiro/lente",
+	} {
+		if strings.Contains(body, verb) {
+			t.Errorf("o rascunho oferece %q, que precisa de uma mesa do outro lado", verb)
 		}
 	}
 	region := body[strings.Index(body, `id="draft-board"`):]

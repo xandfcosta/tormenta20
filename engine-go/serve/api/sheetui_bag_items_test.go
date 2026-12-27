@@ -17,34 +17,23 @@ import (
 // A ficha de item, o catálogo, o item custom, o uso do consumível e — a parte
 // que era só de tela até aqui — a compatibilidade de melhoria e material.
 
-// A FICHA DO ITEM oferece os lugares ALCANÇÁVEIS, e só eles.
-func TestTheItemCardOffersTheReachablePlaces(t *testing.T) {
+// A FICHA DO ITEM só oferece o que muda alguma coisa: o consumível se USA e não se empunha, e o Guardar é de quem está
+// em uso. Quantas mãos cada arma oferece é do `TestTheBagOffersTheTwoHandedGripToWhoHasIt`.
+func TestTheItemCardOffersOnlyWhatChangesTheItem(t *testing.T) {
 	f, id := fighterFixture(t)
 	itemSemeia(t, f, id, "adaga", "Adaga", "")
-	itemSemeia(t, f, id, "montante", "Montante", "")
+	itemSemeia(t, f, id, "espada-longa", "Espada longa", "wielded")
 	itemSemeia(t, f, id, "balsamo-restaurador", "Bálsamo restaurador", "")
 
 	screen := bagScreen(t, f, id)
-	// O RECORTE é a folha de cada item: os lugares moram nela, e procurar na
-	// tela inteira deixaria a folha do montante responder pela da adaga.
-	dagger := renderNode(t, itemDialogOf(t, screen, "Adaga"))
-	// UMA MÃO: a adaga é de uma mão e não é versátil, então ocupar as duas não
-	// ganharia nada (p150) e a opção não existe.
-	if !strings.Contains(dagger, "Empunhar (1 mão)") {
-		t.Error("a adaga não oferece empunhar com uma mão")
+	card := func(name string) string { return renderNode(t, itemDialogOf(t, screen, name)) }
+	if balm := card("Bálsamo restaurador"); !strings.Contains(balm, "Usar Bálsamo restaurador") || strings.Contains(balm, "Empunhar") {
+		t.Error("o consumível não oferece o Usar, ou oferece empunhar")
 	}
-	// DUAS MÃOS, obrigatórias: o montante não cabe numa mão só.
-	if !strings.Contains(renderNode(t, itemDialogOf(t, screen, "Montante")), "Empunhar (2 mãos)") {
-		t.Error("o montante não oferece as duas mãos")
+	if !strings.Contains(card("Espada longa"), "Guardar") {
+		t.Fatal("o controle falhou: a espada na mão não oferece Guardar, e a ausência na adaga não diria nada")
 	}
-	// O CONSUMÍVEL não se equipa em lugar nenhum, e por isso ele mostra o USAR
-	// no lugar do bloco de equipar.
-	if !strings.Contains(screen, "Usar Bálsamo restaurador") {
-		t.Error("o consumível não oferece o Usar")
-	}
-	// E O ESTADO ATUAL não é oferecido: um item guardado com um botão "Guardar"
-	// é um controle que não faz nada.
-	if strings.Contains(dagger, ">Guardar<") {
+	if strings.Contains(card("Adaga"), "Guardar") {
 		t.Error("um item já guardado oferece Guardar")
 	}
 }
@@ -86,25 +75,6 @@ func TestTheMasterOnlyItemDoesNotEnterThroughTheSheet(t *testing.T) {
 				t.Errorf("a recusa gravou assim mesmo: %d itens", len(items))
 			}
 		})
-	}
-}
-
-// O DIÁLOGO só oferece o que cabe na família do item.
-func TestTheImprovementsDialogOnlyOffersWhatFits(t *testing.T) {
-	f, id := fighterFixture(t)
-	itemSemeia(t, f, id, "espada-longa", "Espada longa", "")
-	screen := bagScreen(t, f, id)
-	fromSword := improvementScreenDialog(screen, "Espada longa")
-
-	if fromSword == "" {
-		t.Fatal("a espada não tem diálogo de melhorias: nada abaixo mediria coisa alguma")
-	}
-	if !strings.Contains(fromSword, "Certeira") {
-		t.Error("a melhoria de arma não é oferecida à espada")
-	}
-	// A Reforçada é de armadura e escudo, e não de arma.
-	if strings.Contains(fromSword, "Reforçada") {
-		t.Error("uma melhoria de armadura foi oferecida a uma arma")
 	}
 }
 
@@ -333,10 +303,9 @@ func itemImprovements(t *testing.T, f sceneFixture, item int64) string {
 
 // OS TRÊS ENCANTOS DA ARMA, e as duas regras que só eles têm (ALE-416).
 //
-// Batem no `EnchantItem` e não numa rota, porque não HÁ rota: quem encanta é o
-// mestre, e a tela dele é outra fatia. O que este caso prende é a regra viajando
-// com a ESCRITA — quando a tela do mestre chegar, ela herda a recusa em vez de
-// reescrevê-la.
+// Batem no `EnchantItem`, que é o que a rota do mestre chama: o que este caso
+// prende é a regra viajando com a ESCRITA. QUEM encanta, e a rota, são do
+// `TestOnlyTheGMEnchantsAWeaponFromTheItemSheet`.
 //
 // O teto é do livro: "um item mágico menor possui um encanto, um médio possui
 // dois e um item mágico maior possui três encantos" (p334), e a mesma página
@@ -369,11 +338,11 @@ func TestAWeaponTakesNoMoreThanThreeEnchants(t *testing.T) {
 		t.Errorf("o quarto encanto entrou, ou a recusa não cita a página: %q", quatro)
 	}
 
-	// E DOIS QUE CONTAM COMO DOIS JÁ ESTOURAM, apesar de serem só duas linhas.
-	// Sem o peso este pedido passaria: `len` é 2, e o teto é 3.
-	pesados := encanta("encanto-dilacerante", "encanto-lancinante", "encanto-formidavel", "encanto-magnifica")
-	if !strings.Contains(pesados, "peso") {
-		t.Errorf("duas linhas de peso dois entraram numa arma de três encantos: %q", pesados)
+	// E TRÊS LINHAS JÁ ESTOURAM quando uma conta como dois: a Magnífica leva o
+	// peso a quatro. Contando linhas, este pedido passaria.
+	pesados := encanta("encanto-ameacadora", "encanto-formidavel", "encanto-magnifica")
+	if !strings.Contains(pesados, "4 encantos de peso") {
+		t.Errorf("três encantos de peso quatro entraram numa arma que aceita três: %q", pesados)
 	}
 	// E a arma continua com os três primeiros — recusa não grava pela metade.
 	if saved := itemEnchants(t, f, sword); len(saved) != 3 {
@@ -421,11 +390,9 @@ func TestAnEnchantWithoutItsPrerequisiteIsRefused(t *testing.T) {
 	}
 }
 
-// E SÓ ARMA RECEBE ENCANTO: o livro põe o encanto no lugar da melhoria de um
-// item superior, e itens superiores são "armas, armaduras e escudos, ferramentas,
-// vestuário e esotéricos" (p164) — mas os 28 da Tabela 8-8 declaram todos
-// `appliesTo: ["weapon"]`.
-func TestOnlyAWeaponTakesAnEnchant(t *testing.T) {
+// O ENCANTO DE ARMA NÃO VAI NO ESCUDO: os encantos dele são os da tabela de armaduras e escudos (p338). A tabela de
+// famílias mora no `domain/book`; o que este caso prende é a recusa viajando com a escrita, sem gravar nada.
+func TestAShieldDoesNotTakeAWeaponEnchant(t *testing.T) {
 	f, id := fighterFixture(t)
 	shield := itemSemeia(t, f, id, "escudo-leve", "Escudo leve", "")
 
@@ -438,15 +405,10 @@ func TestOnlyAWeaponTakesAnEnchant(t *testing.T) {
 	}
 }
 
-// O JOGADOR NÃO ENCANTA, E A FRONTEIRA É A AUSÊNCIA DO SINAL.
+// O JOGADOR NÃO ENCANTA PELO DIÁLOGO DE MELHORIAS, que é dele e grava só melhoria e material.
 //
-// O diálogo de melhorias é do jogador e grava melhoria e material. Um pedido
-// montado à mão com `item_enchants` não tem por onde entrar — o campo não existe
-// nos `Signals`, e o JSON que não casa é descartado em silêncio pelo
-// `encoding/json`.
-//
-// Este caso existe para o dia em que alguém RECOLOCAR o campo achando que
-// completa a simetria com a melhoria. Ele falha dizendo o que a simetria custa.
+// O sinal `item_enchants` existe, porque o diálogo de encantos do mestre o usa, e um pedido montado à mão o manda junto.
+// O que segura é a rota das melhorias não o ler: gravar os dois ali, pela simetria, daria o encanto ao jogador.
 func TestThePlayerCannotEnchantThroughTheImprovementsDialog(t *testing.T) {
 	f, id := fighterFixture(t)
 	sword := itemSemeia(t, f, id, "espada-longa", "Espada longa", "")

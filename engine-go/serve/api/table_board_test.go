@@ -287,7 +287,8 @@ func TestMovingATokenReachesTheStreamRightAway(t *testing.T) {
 // Remendar o `<main id="table">` inteiro a cada mudança de qualquer um não é só
 // desperdício: com o arrasto, um jogador registrando iniciativa substituiria o
 // elemento debaixo do dedo do mestre e cancelaria o gesto. O que se mede é a
-// separação — mexer na FILA manda o quadro da fila e NÃO manda o do mapa.
+// separação — mexer na FILA manda o quadro da fila e NÃO manda o do mapa, que na
+// mesma passada sairia DEPOIS dela: por isso a leitura vai até a passada seguinte.
 func TestATrackerChangeDoesNotPatchTheMap(t *testing.T) {
 	f := newSceneFixture(t)
 	f.seedOpenBoard(t, "stone")
@@ -295,64 +296,15 @@ func TestATrackerChangeDoesNotPatchTheMap(t *testing.T) {
 		board.BoardToken{Label: "Ogro", X: 2, Y: 2}); err != nil {
 		t.Fatalf("pôr a peça: %v", err)
 	}
-
-	srv := httptest.NewServer(f.s.WebRouter())
-	defer srv.Close()
-	req, requestErr := http.NewRequest(http.MethodGet, srv.URL+f.tableUrl()+"/fluxo", nil)
-	if requestErr != nil {
-		t.Fatalf("montar pedido: %v", requestErr)
-	}
-	req.Header.Set("Authorization", "Bearer "+f.token(t, f.gm))
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	resp, streamErr := http.DefaultClient.Do(req.WithContext(ctx))
-	if streamErr != nil {
-		t.Fatalf("abrir stream: %v", streamErr)
-	}
-	defer func() { _ = resp.Body.Close() }()
-
-	frames := streamFrames(ctx, resp.Body)
-
-	// Deixa a carga fria passar drenando até o SILÊNCIO, e não contando quadros:
-	// contar afirmaria quantos eventos o SDK emite por região, que não é promessa
-	// nenhuma, e faria a própria carga passar por mudança.
-	seenOnLoad := 0
-	for stopped := false; !stopped; {
-		select {
-		case <-frames:
-			seenOnLoad++
-		case <-time.After(300 * time.Millisecond):
-			stopped = true
-		}
-	}
-	if seenOnLoad == 0 {
-		t.Fatal("a carga fria não mandou nada — sem ela o silêncio abaixo não prova nada")
+	table := opensStream(t, liveServer(t, f), f, f.gm, f.tableUrl()+"/fluxo")
+	// O CONTROLE: a carga fria traz o mapa, então a ausência dele depois é resposta.
+	if !anyFrame(table.framesUntilQueued(t, f, "Fim da carga"), "table-board") {
+		t.Fatal("a carga fria não trouxe o mapa: a ausência dele abaixo não provaria nada")
 	}
 
-	// Agora UMA mudança na fila, e mais nada.
-	if _, err := f.s.tableHost().Sessions().JoinQueue(context.Background(), f.sessionID,
-		sheetCombatant("Arwen", 17, f.charID)); err != nil {
-		t.Fatalf("pôr na fila: %v", err)
-	}
-
-	var sawQueue, sawBoard bool
-	limit := time.After(eventReach)
-	for !sawQueue {
-		select {
-		case q := <-frames:
-			if strings.Contains(q, `id="table-tracker"`) {
-				sawQueue = true
-			}
-			if strings.Contains(q, `id="table-board"`) {
-				sawBoard = true
-			}
-		case <-limit:
-			t.Fatal("a mudança da fila não chegou — o teste não alcançou o que queria medir")
-		}
-	}
-	// O CONTROLE é o `sawQueue` acima: sem ele, "não vi o mapa" seria verdade
-	// também num stream que parou de mandar qualquer coisa.
-	if sawBoard {
+	after := table.framesUntilQueued(t, f, "Arwen")
+	after = append(after, table.framesUntilQueued(t, f, "Fim da passada")...)
+	if anyFrame(after, "table-board") {
 		t.Error("mexer na FILA remendou o MAPA — a peça debaixo do dedo do mestre seria trocada no meio do arrasto")
 	}
 }

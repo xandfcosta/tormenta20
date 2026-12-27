@@ -7,6 +7,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	xhtml "golang.org/x/net/html"
 )
 
 // O HISTÓRICO DA ABA É DO SERVIDOR (ALE-637). A aba continua trocando só a cena, por morph; o endereço
@@ -41,13 +43,28 @@ func TestTheTabInsideTheTableKeepsTheSessionAddress(t *testing.T) {
 	}
 }
 
-func TestTheTabLinkDoesNotWriteHistory(t *testing.T) {
+// O toque na aba pede só a CENA dela. Sem o `@get` o elo navegaria: a página inteira recarregaria, e o voltar passaria
+// por cada aba em vez de sair da ficha.
+func TestTheTabLinkAsksOnlyForTheScene(t *testing.T) {
 	f := newSceneFixture(t)
-	page := html.UnescapeString(spellScreen(t, f, f.charID))
-	if strings.Contains(page, "history.pushState") || strings.Contains(page, "history.replaceState") {
-		t.Error("a aba ainda escreve no histórico pelo cliente")
+	page, err := xhtml.Parse(strings.NewReader(spellScreen(t, f, f.charID)))
+	if err != nil {
+		t.Fatalf("ler a ficha: %v", err)
 	}
-	if !strings.Contains(page, "@get(el.href)") {
-		t.Error("a aba deixou de trocar só a cena (@get(el.href))")
+	// As duas navegações de abas: a do desktop e a barra de baixo do celular.
+	navigations := findAll(page, "aria-label", "Seções da ficha")
+	if len(navigations) != 2 {
+		t.Fatalf("a ficha desenhou %d navegações de abas, e são a do desktop e a do celular", len(navigations))
+	}
+	for _, navigation := range navigations {
+		tabs := elementsWhere(navigation, func(n *xhtml.Node) bool { return n.Data == "a" })
+		if len(tabs) < 5 {
+			t.Fatalf("uma navegação da ficha tem %d abas, e a menor tem cinco", len(tabs))
+		}
+		for _, tab := range tabs {
+			if !strings.Contains(attr(tab, "data-on:click"), "@get(el.href)") {
+				t.Errorf("a aba %s não troca só a cena: o toque navega", attr(tab, "href"))
+			}
+		}
 	}
 }

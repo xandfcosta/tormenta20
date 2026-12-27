@@ -113,18 +113,6 @@ func TestTheHubOnlyOffersResumeWithALiveSession(t *testing.T) {
 	}
 }
 
-func TestTheHubDrawsNoAdminEntriesForAPlayer(t *testing.T) {
-	s, _ := hubFixture(t, "mestre@t20.local")
-	player := seedUser(t, s, "jogadora@t20.local")
-
-	body := pedeHub(t, s, player, http.MethodGet, "/").Body.String()
-	for _, entry := range []string{"Convidar jogador", "Administração"} {
-		if strings.Contains(body, entry) {
-			t.Errorf("o Hub ofereceu %q para quem não administra", entry)
-		}
-	}
-}
-
 // O início mostra o link aberto a quem administra, e a mais ninguém: o endereço
 // abre conta, e não pode viajar na página de um jogador.
 func TestTheHubShowsTheOpenLinkOnlyToAnAdmin(t *testing.T) {
@@ -158,12 +146,18 @@ func TestTheHubRefusesAnInviteFromANonAdmin(t *testing.T) {
 	}
 }
 
-func TestTheHubDrawsAdminEntriesForAnAdmin(t *testing.T) {
+func TestTheHubDrawsTheAdminEntriesOnlyForAnAdmin(t *testing.T) {
 	s, owner := hubFixture(t, "mestre@t20.local")
-	body := pedeHub(t, s, owner, http.MethodGet, "/").Body.String()
+	player := seedUser(t, s, "jogadora@t20.local")
+
+	forAdmin := pedeHub(t, s, owner, http.MethodGet, "/").Body.String()
+	forPlayer := pedeHub(t, s, player, http.MethodGet, "/").Body.String()
 	for _, entry := range []string{"Convidar jogador", "Administração"} {
-		if !strings.Contains(body, entry) {
+		if !strings.Contains(forAdmin, entry) {
 			t.Errorf("o Hub escondeu %q de quem administra", entry)
+		}
+		if strings.Contains(forPlayer, entry) {
+			t.Errorf("o Hub ofereceu %q para quem não administra", entry)
 		}
 	}
 }

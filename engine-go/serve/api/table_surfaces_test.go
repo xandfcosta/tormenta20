@@ -9,23 +9,6 @@ import (
 	"t20engine/serve/web/table"
 )
 
-func TestThePlayerHasEveryRegionExactlyOnce(t *testing.T) {
-	f := newSceneFixture(t)
-	f.scene(t)
-
-	html := f.requests(t, f.player, http.MethodGet, f.tableUrl(), "").Body.String()
-
-	// AS REGIÕES SÃO AS DA PRODUÇÃO, e não uma lista escrita aqui: a lista e a
-	// página não podem discordar sobre quais existem.
-	for _, region := range table.TableRegions(table.View{}) {
-		id := region.ID
-		mark := `id="` + id + `"`
-		if n := strings.Count(html, mark); n != 1 {
-			t.Errorf("a região %q aparece %d vezes na cena do jogador, e o remendo precisa de exatamente 1", id, n)
-		}
-	}
-}
-
 // Dentro da sessão as abas da ficha são COMANDO e não link. Um `<a href>` ali
 // tiraria o jogador da mesa no meio do combate — e o modo de errar é silencioso,
 // porque o link funciona: ele leva para uma tela legítima, só que a errada.
@@ -74,26 +57,23 @@ func TestTheGmDoesNotGetTheSelector(t *testing.T) {
 	}
 }
 
-// O padrão é a MESA (decisão do dono), e ele é escrito num lugar só: a página
-// semeia o sinal a partir da mesma constante que a lista de superfícies usa.
-// Digitar 'mesa' no `data-signals` seria a segunda cópia, e a que fica para trás
-// no dia em que o padrão mudar — a cena nasceria com um sinal e o botão marcando
-// outro.
-func TestTheOpeningSurfaceIsDerivedAndNotTyped(t *testing.T) {
+// A sessão do jogador abre na MESA (decisão do dono), e por isso o esperado é
+// escrito à mão: lido da constante, ele acompanharia a troca.
+func TestThePlayerSessionOpensOnTheTable(t *testing.T) {
 	f := newSceneFixture(t)
 	html := f.requests(t, f.player, http.MethodGet, f.tableUrl(), "").Body.String()
 
-	if !strings.Contains(html, `surface: &#39;`+table.DefaultOpeningSurface+`&#39;`) {
-		t.Errorf("a página não semeia a superfície padrão (%q)", table.DefaultOpeningSurface)
+	if !strings.Contains(html, `surface: &#39;mesa&#39;`) {
+		t.Error("a sessão do jogador não abre na Mesa")
 	}
 	// E a superfície padrão precisa EXISTIR na lista: um padrão que não é
 	// oferecido abriria a sessão com as duas abas apagadas e a tela vazia.
 	offered := false
 	for _, s := range table.PlayerSurfaces {
-		offered = offered || s.ID == table.DefaultOpeningSurface
+		offered = offered || s.ID == "mesa"
 	}
 	if !offered {
-		t.Errorf("a superfície padrão %q não está entre as oferecidas", table.DefaultOpeningSurface)
+		t.Error("a sessão abre na Mesa, e ela não está entre as superfícies oferecidas")
 	}
 }
 

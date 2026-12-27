@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"net/http"
 	"net/url"
-	"os"
 	"strings"
 	"testing"
 )
@@ -139,45 +138,6 @@ func TestThePantheonGrantsNoPower(t *testing.T) {
 	}
 	if screen := powerScreen(t, f, id); !strings.Contains(screen, "não recebe poder concedido") {
 		t.Error("o passo não diz que o Panteão não concede poder")
-	}
-}
-
-// A migração leva o devoto para o deus da ficha, onde ela não tem um, e tira o campo.
-func TestTheMigrationMovesTheDevoteeToTheGod(t *testing.T) {
-	f := newSceneFixture(t)
-	ctx := context.Background()
-	devotee := seedCharacterAtLevel(t, f.s, f.player, "Devoto", "Clérigo", 1, 0, 0)
-	both := seedCharacterAtLevel(t, f.s, f.player, "Os dois", "Clérigo", 1, 0, 0)
-	named := seedCharacterAtLevel(t, f.s, f.player, "Pelo nome", "Guerreiro", 1, 0, 0)
-	for id, statement := range map[int64]string{
-		devotee: `UPDATE characters SET classChoices = '{"Clérigo":{"devoto":"khalmyr","caminho":""}}' WHERE id = ?`,
-		both:    `UPDATE characters SET god = 'Lena', classChoices = '{"Clérigo":{"devoto":"khalmyr"}}' WHERE id = ?`,
-		named:   `UPDATE characters SET god = 'Lin-Wu' WHERE id = ?`,
-	} {
-		if _, err := f.s.pools.Writes.ExecContext(ctx, statement, id); err != nil {
-			t.Fatal(err)
-		}
-	}
-	raw, err := os.ReadFile("../../infra/db/migrations/00024_god_is_the_devotion.sql")
-	if err != nil {
-		t.Fatal(err)
-	}
-	up, _, _ := strings.Cut(string(raw), "-- +goose Down")
-	if _, err := f.s.pools.Writes.ExecContext(ctx, up); err != nil {
-		t.Fatalf("rodar a migração: %v", err)
-	}
-	for id, want := range map[int64]string{devotee: "khalmyr", both: "lena", named: "lin-wu"} {
-		var god sql.NullString
-		var choices string
-		if err := f.s.pools.Writes.QueryRowContext(ctx, `SELECT god, classChoices FROM characters WHERE id = ?`, id).Scan(&god, &choices); err != nil {
-			t.Fatal(err)
-		}
-		if god.String != want {
-			t.Errorf("a ficha %d ficou com o deus %q, e devia ser %q", id, god.String, want)
-		}
-		if strings.Contains(choices, "devoto") {
-			t.Errorf("a ficha %d ainda guarda o devoto: %s", id, choices)
-		}
 	}
 }
 

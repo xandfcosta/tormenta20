@@ -81,25 +81,6 @@ func expertiseRowTotal(t *testing.T, page, name string) string {
 	return match[1]
 }
 
-// O PAINEL CHEGA NA TELA com os números do motor.
-//
-// Os esperados são escritos À MÃO, do combatente de nível 3: ½ nível 1, Luta
-// treinada com Força 4 e treino 2, e as demais sem treino.
-//
-//	Luta      = 1 + 4 + 2 = +7
-//	Fortitude = 1 + 3     = +4
-//	Acrobacia = 1 + 2     = +3
-func TestTheExpertisesPanelSaysTheEngineNumbers(t *testing.T) {
-	f, id := expertiseFixture(t)
-	screen := expertiseScreen(t, f, id, "")
-
-	for _, want := range []struct{ name, total string }{{"Luta", "+7"}, {"Fortitude", "+4"}, {"Acrobacia", "+3"}} {
-		if got := expertiseRowTotal(t, screen, want.name); got != want.total {
-			t.Errorf("a linha de %s diz %s, quer %s", want.name, got, want.total)
-		}
-	}
-}
-
 // AS RESISTÊNCIAS VÊM PRIMEIRO, e os ofícios por último.
 //
 // "Teste de Reflexos CD 20" é a consulta mais quente da mesa. Prender a ordem é
@@ -221,14 +202,19 @@ func TestACraftAcceptsTrainingAndAnAttribute(t *testing.T) {
 // `@post` à mão apagaria a Fortitude.
 func TestACraftIsBornTrainedAndOnlyItCanBeRemoved(t *testing.T) {
 	f, id := expertiseFixture(t)
-	if trained, _ := training(t, f, id, "Ferreiro"); !trained {
+	// Criado pelo GESTO, e não o Ferreiro da bancada, que ela mesma grava treinado.
+	if _, err := f.s.characterCommands().AddCraft(journal.WithActor(t.Context(), f.player), app.Caller{ID: f.player}, id,
+		"Marinheiro", "intelligence"); err != nil {
+		t.Fatalf("criar o ofício: %v", err)
+	}
+	if trained, _ := training(t, f, id, "Marinheiro"); !trained {
 		t.Error("o ofício não nasceu treinado")
 	}
 
-	expertiseAt(t, f, id, "remover/Ferreiro")
+	expertiseAt(t, f, id, "remover/Marinheiro")
 	all, _ := f.s.fixtureWrites().ListExpertisesByCharacter(context.Background(), id)
 	for _, e := range all {
-		if e.Name == "Ferreiro" {
+		if e.Name == "Marinheiro" {
 			t.Fatal("o ofício sobreviveu ao remover")
 		}
 	}
@@ -237,9 +223,7 @@ func TestACraftIsBornTrainedAndOnlyItCanBeRemoved(t *testing.T) {
 	if refusal := sceneRefusal(f.requests(t, f.player, http.MethodPost, target, "").Body.String()); refusal == "" {
 		t.Error("uma perícia do LIVRO foi removida da ficha")
 	}
-	if _, _ = training(t, f, id, "Fortitude"); false {
-		t.Error("inalcançável")
-	}
+	training(t, f, id, "Fortitude") // reprova se a linha saiu da ficha
 }
 
 // A REGRA DO NOME É UMA SÓ.

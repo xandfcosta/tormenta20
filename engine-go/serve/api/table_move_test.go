@@ -131,8 +131,8 @@ func TestThePlayerDoesNotMoveSomeoneElsesToken(t *testing.T) {
 	}
 }
 
-// Quem tem teto é o jogador NA VEZ dele. O mestre move sem orçamento (-1), e
-// desenhar alcance para ele seria inventar um limite que a regra não põe.
+// Em combate, os dois papéis veem até onde a peça da vez alcança. Só o jogador é
+// barrado por isso: para o mestre, que move sem orçamento, as faixas informam.
 func TestTheReachOnlyShowsWhenThereIsABudget(t *testing.T) {
 	f := newSceneFixture(t)
 	f.onBoard(t)
@@ -335,17 +335,9 @@ func TestTheArrowComesOutInTwoColorsWhenThePathOverruns(t *testing.T) {
 	if !strings.Contains(screen, `d="M 0.5 0.5 L 6.5 0.5"`) {
 		t.Error("o dourado não parou onde o deslocamento acaba")
 	}
-	// Os METROS da perna, e o rodapé contando a mesma história: nove quadrados
-	// são 13,5m, e passam três (4,5m) do deslocamento.
+	// Os METROS da perna: nove quadrados são 13,5m.
 	if !strings.Contains(screen, ">13,5m<") {
 		t.Error("a seta não diz a distância da perna em metros")
-	}
-	// E o rodapé NÃO repete a conta em metros: com dois limiares, "4,5m além do
-	// deslocamento" é ambíguo — além de qual dos dois? — e diz a mesma coisa que a
-	// frase das ações ao lado. O metro por perna fica sobre a seta, que é onde ele
-	// explica a cor.
-	if strings.Contains(screen, "além do deslocamento") {
-		t.Error("o rodapé voltou a medir o excesso em metros, ao lado da frase que já o nomeia")
 	}
 }
 
@@ -368,8 +360,9 @@ func TestTheControlForTheTwoColorArrow(t *testing.T) {
 	if strings.Contains(screen, "board-move-beyond") {
 		t.Error("quatro quadrados sobre um deslocamento de seis pintaram vermelho")
 	}
-	if strings.Contains(screen, "além do deslocamento") {
-		t.Error("o rodapé falou de excesso num caminho que cabe")
+	// O AZUL também não: ele diz que o caminho gasta a ação principal.
+	if strings.Contains(screen, "board-move-second") || strings.Contains(screen, `="url(#board-tip-second)"`) {
+		t.Error("quatro quadrados sobre um deslocamento de seis pintaram azul")
 	}
 	// O CANAL continua aberto: a seta e o rótulo em metros saem do mesmo jeito,
 	// senão "não achei vermelho" seria verdade sobre uma cena sem seta nenhuma.

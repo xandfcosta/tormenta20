@@ -15,8 +15,9 @@ import (
 // montado a partir de dois catálogos diferentes, e um deles mudar de nome
 // quebraria o elo em silêncio — a palavra continuaria na tela, só que morta.
 
-// A palavra do tipo de efeito, na página de condições, é um elo para o verbete
-// dele.
+// A palavra do tipo de efeito, na página de condições, é um elo para o VERBETE dele, e não para uma busca: com
+// `?busca=Medo` a cena mostra os grupos de todos os catálogos, e quem clica em "Medo" cai numa lista para procurar o
+// que já tinha escolhido.
 func TestTheConditionEffectTypeBecameALink(t *testing.T) {
 	s := newTestServer(t)
 	eu := seedUser(t, s, "mestre@t20.local")
@@ -84,19 +85,9 @@ func TestTheLinkRespectsWholeWordsAndCase(t *testing.T) {
 	}
 }
 
-// "Quaisquer" é devoto de Aharadak e não é raça nem classe; "Elfos" vem no
-// PLURAL e a raça é "Elfo". Elo que aponta para o vazio é pior que texto puro:
-// ele promete uma página que não existe.
-func TestTheGodLinksOnlyPointAtWhoHasAnEntry(t *testing.T) {
-	if aba, id := book.DevoteeLink("Elfos"); aba != "racas" || id != "elfo" {
-		t.Errorf("“Elfos” devia levar à raça elfo, e levou a %q/%q", aba, id)
-	}
-	if aba, _ := book.DevoteeLink("Bárbaros"); aba != "classes" {
-		t.Errorf("“Bárbaros” devia levar às classes, e levou a %q", aba)
-	}
-	if aba, _ := book.DevoteeLink("Quaisquer"); aba != "" {
-		t.Errorf("“Quaisquer” virou elo para %q", aba)
-	}
+// O poder que o deus concede só vira elo quando tem verbete: elo que aponta para o vazio é pior que texto puro, porque
+// promete uma página que não existe.
+func TestOnlyAPowerWithAnEntryBecomesALink(t *testing.T) {
 	if bookui.PowerID("Coragem Total") == "" {
 		t.Error("um poder concedido de verdade não foi reconhecido")
 	}
@@ -124,22 +115,6 @@ func TestEveryConditionTagHasAnEffectType(t *testing.T) {
 				t.Errorf("a condição %q carrega o tipo %q, que não tem verbete", c.Name, tag)
 			}
 		}
-	}
-}
-
-// O elo endereça o VERBETE e não uma busca: com `?busca=Medo` a cena mostra os
-// oito grupos agrupados, e quem clica em "Medo" cai numa lista para procurar o
-// que já tinha escolhido.
-func TestTheLinkAddressesAnEntryAndNotASearch(t *testing.T) {
-	s := newTestServer(t)
-	eu := seedUser(t, s, "mestre@t20.local")
-
-	body := pedeNoMestre(t, s, eu, "GET", "/mestre/condicoes", "").Body.String()
-	if !strings.Contains(body, "/mestre/efeitos?entrada=medo") {
-		t.Error("o elo não endereça o verbete — voltou a ser busca")
-	}
-	if strings.Contains(body, "/mestre/efeitos?busca=") {
-		t.Error("sobrou elo apontando para uma busca")
 	}
 }
 
@@ -192,25 +167,29 @@ func TestTheEntryBoxCarriesTheWholeCard(t *testing.T) {
 // Tirar só "s" e "es" não dá conta: os casos abaixo falham cada um por um motivo
 // diferente do português — ou por não ser plural nenhum.
 func TestTheDevotoInThePluralFindsTheEntry(t *testing.T) {
-	races, _, _ := book.CharacterCatalogs()
+	races, classes, _ := book.CharacterCatalogs()
 	nameByID := map[string]string{}
 	for _, r := range races {
-		nameByID[r.ID] = r.Name
+		nameByID["racas/"+r.ID] = r.Name
+	}
+	for _, c := range classes {
+		nameByID["classes/"+c.ID] = c.Name
 	}
 
-	cases := []struct{ devotee, race, reason string }{
-		{"Anões", "Anão", "ões → ão, e não “Anõe”"},
-		{"Golens", "Golem", "ns → m"},
-		{"Sereias/Tritões", "Sereia/Tritão", "as DUAS metades vão para o plural"},
-		{"Aggelus", "Suraggel", "não é plural: é a ascendência que o catálogo guarda"},
-		{"Sulfure", "Suraggel", "a outra ascendência"},
-		{"Elfos", "Elfo", "o caso simples continua valendo"},
+	cases := []struct{ devotee, aba, name, reason string }{
+		{"Anões", "racas", "Anão", "ões → ão, e não “Anõe”"},
+		{"Golens", "racas", "Golem", "ns → m"},
+		{"Sereias/Tritões", "racas", "Sereia/Tritão", "as DUAS metades vão para o plural"},
+		{"Aggelus", "racas", "Suraggel", "não é plural: é a ascendência que o catálogo guarda"},
+		{"Sulfure", "racas", "Suraggel", "a outra ascendência"},
+		{"Elfos", "racas", "Elfo", "o caso simples continua valendo"},
+		{"Bárbaros", "classes", "Bárbaro", "o devoto também é classe"},
 	}
 	for _, tc := range cases {
 		aba, id := book.DevoteeLink(tc.devotee)
-		if aba != "racas" || nameByID[id] != tc.race {
-			t.Errorf("%q levou a %q/%q, esperado a raça %q — %s",
-				tc.devotee, aba, id, tc.race, tc.reason)
+		if aba != tc.aba || nameByID[aba+"/"+id] != tc.name {
+			t.Errorf("%q levou a %q/%q, esperado %q em %q — %s",
+				tc.devotee, aba, id, tc.name, tc.aba, tc.reason)
 		}
 	}
 

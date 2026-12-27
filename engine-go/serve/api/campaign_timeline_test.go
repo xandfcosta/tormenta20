@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strings"
 	"testing"
 
 	"t20engine/app"
@@ -145,17 +146,45 @@ func TestEveryCampaignCommandRecordsTheFactThatRebuildsIt(t *testing.T) {
 	f.requests(t, f.gm, http.MethodPost, rulesURL(f, "/"+rule+"/ligar"), "")
 	f.requests(t, f.gm, http.MethodPost, rulesURL(f, "/"+rule+"/excluir"), "")
 	improvement := createsImprovement(t, f, improvementSignals("Runa", "apparel", "expertise", "Luta", 1))
+	createsImprovement(t, f, strings.Replace(improvementSignals("Runa maior", "apparel", "expertise", "Luta", 2), `{`,
+		fmt.Sprintf(`{"table_improvement_id":%q,`, improvement), 1))
 	f.requests(t, f.gm, http.MethodPost, improvementsURL(f, "/"+improvement+"/excluir"), "")
 	seatOwnHero(t, f.s, seedUser(t, f.s, "convidada@t.com"), f.campaignID, "Convidada", invite)
 
 	kinds := assertCampaignRebuildsToItsTables(t, f.s, f.campaignID)
-	for _, want := range []string{"campaign-renamed", "invite-rotated", "npc-added", "npc-rewritten", "npc-erased",
-		"optional-rules-set", "table-rule-added", "table-rule-rewritten", "table-rule-flipped", "table-rule-removed",
-		"table-improvement-added", "table-improvement-removed", "character-seated"} {
-		if !slices.Contains(kinds, want) {
-			t.Errorf("a linha do tempo da campanha não tem o fato %s: %v", want, kinds)
+	for _, want := range campaignFactKinds() {
+		_, elsewhere := campaignFactsOfOtherCases[want]
+		recorded := slices.Contains(kinds, want)
+		if !recorded && !elsewhere {
+			t.Errorf("nenhum comando deste caso gravou o fato %s: acrescente o que o grava, ou diga em "+
+				"`campaignFactsOfOtherCases` quem o cobre. Gravados: %v", want, kinds)
+		}
+		if recorded && elsewhere {
+			t.Errorf("o fato %s é gravado aqui: tire-o de `campaignFactsOfOtherCases`", want)
 		}
 	}
+}
+
+// campaignFactsOfOtherCases são os fatos da campanha que o caso de todos os comandos não grava, e quem os cobre.
+var campaignFactsOfOtherCases = map[string]string{
+	"campaign-opened":      "a mesa que muda de dono, em admin_consequences_test.go: ela se refaz desde a abertura",
+	"campaign-portrait":    "o gravador, que o tira para toda linha do tempo (infra/journal/recorder_test.go)",
+	"campaign-handed-over": "a exclusão da conta do mestre, em admin_consequences_test.go",
+	"place-created":        "TestThePlacesOfTheCampaignRecordTheFactThatRebuildsThem",
+	"place-scene-saved":    "TestThePlacesOfTheCampaignRecordTheFactThatRebuildsThem",
+	"place-removed":        "TestThePlacesOfTheCampaignRecordTheFactThatRebuildsThem",
+}
+
+// campaignFactKinds são os tipos de fato que a campanha sabe ler, tirados do `factCoverage`, que o vigia do diário
+// obriga a conhecer todo tipo gravado.
+func campaignFactKinds() []string {
+	var kinds []string
+	for kind := range factCoverage {
+		if _, err := campaign.DecodeCampaignFact(kind, json.RawMessage(`{}`)); err == nil {
+			kinds = append(kinds, kind)
+		}
+	}
+	return kinds
 }
 
 // O ACERVO DE LUGARES É DA CAMPANHA, e grava o fato dele: criar, montar no rascunho, guardar ao encerrar a aba e

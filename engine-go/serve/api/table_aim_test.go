@@ -42,6 +42,8 @@ func shoots(t *testing.T, f sceneFixture, id int64, target string) (bonus int, s
 	return pa.Total - pa.Roll, strings.Join(pa.Situations, ",")
 }
 
+// Este arqueiro não tem a Mira Apurada: sem o poder, mirar devolve só os 5, e o +2 dele é do
+// `TestAimingAppliesTheSharpAim`.
 func TestAimingCancelsTheShootingIntoMeleePenalty(t *testing.T) {
 	f, id, goblin := archerBesideAFight(t)
 	before, situations := shoots(t, f, id, goblin)
@@ -97,15 +99,27 @@ func TestAimingNeedsTheMovementAndATarget(t *testing.T) {
 	}
 }
 
-// Quem só tem arma de Luta na mão não tem em que mirar: a p234 fala de testes de Pontaria.
+// A p234 fala de testes de Pontaria: quem atira e quem arremessa têm a linha de Mirar, e quem só tem arma de Luta na
+// mão não tem em que mirar.
 func TestTheAimLineIsForWhoShoots(t *testing.T) {
-	f, _, _ := archerBesideAFight(t)
-	if surface := superficieDeAcoes(t, acoesDaMesa(t, f)); !strings.Contains(surface, "Mirar") {
-		t.Error("o arqueiro não tem a linha de Mirar")
-	}
-	f, _, _ = styleOnTurn(t, "ataque-poderoso", false, "espada-longa")
-	if surface := superficieDeAcoes(t, acoesDaMesa(t, f)); strings.Contains(surface, "Mirar") {
-		t.Error("a espada tem a linha de Mirar")
+	for _, c := range []struct {
+		name, weapon, rolls string
+		aims                bool
+	}{
+		{"o arco atira", "arco-curto", "/acoes/atacar/0", true},
+		{"a adaga arremessa", "adaga", "/acoes/atacar/0/outro-uso", true},
+		{"a espada só golpeia", "espada-longa", "/acoes/atacar/0", false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f, _, _ := styleOnTurn(t, "ataque-poderoso", false, c.weapon)
+			surface := superficieDeAcoes(t, acoesDaMesa(t, f))
+			if !strings.Contains(surface, c.rolls) {
+				t.Fatalf("o controle falhou: a superfície não oferece %s com %s", c.rolls, c.weapon)
+			}
+			if got := strings.Contains(surface, "Mirar"); got != c.aims {
+				t.Errorf("a linha de Mirar com %s: %v, e devia ser %v", c.weapon, got, c.aims)
+			}
+		})
 	}
 }
 
@@ -136,18 +150,6 @@ func TestAStunnedCharacterDoesNotAim(t *testing.T) {
 	}
 	if !sceneOf(t, f).MovementLeft {
 		t.Error("a recusa gastou o movimento")
-	}
-}
-
-// Quem arremessa também faz teste de Pontaria, e a p234 fala desses testes.
-func TestTheAimLineIsAlsoForWhoThrows(t *testing.T) {
-	f, _, _ := styleOnTurn(t, "ataque-poderoso", false, "adaga")
-	surface := superficieDeAcoes(t, acoesDaMesa(t, f))
-	if !strings.Contains(surface, "/outro-uso") {
-		t.Fatal("o controle falhou: a adaga não tem o arremesso")
-	}
-	if !strings.Contains(surface, "Mirar") {
-		t.Error("a adaga arremessada paga o −5 e não tem a linha de Mirar")
 	}
 }
 
@@ -185,24 +187,29 @@ func TestRewindingGivesTheTurnBackAsItWas(t *testing.T) {
 	}
 }
 
-// Voltar para antes de qualquer "Próximo" guardado: o turno é cheio, e o que era de quem estava na vez não
-// passa para quem entrou nela.
-func TestRewindingPastTheHistoryGivesAFullTurn(t *testing.T) {
+// Voltar para uma vez que ninguém guardou: o turno é cheio, e o que era de quem estava na vez não passa para quem
+// entrou nela. Quem chega à fila no meio da rodada, antes de quem está na vez, é o caso da mesa.
+func TestRewindingToAnUnrecordedTurnGivesAFullTurn(t *testing.T) {
 	f, id, goblin := archerBesideAFight(t)
 	if refusal := rollsFromTheActions(t, f, id, "mirar", goblin); refusal != "" {
 		t.Fatalf("mirar: %q", refusal)
 	}
-	if _, err := f.s.sessions.PreviousTurn(t.Context(), f.sessionID); err != nil {
-		t.Fatal(err)
+	if scene := sceneOf(t, f); scene.MovementLeft || scene.AimedAt != goblin {
+		t.Fatalf("o controle falhou, mirar não gastou o movimento: %+v", *scene)
+	}
+	// Entre o Goblin (20) e o arqueiro (5), que está na vez.
+	if _, err := f.s.sessions.JoinQueue(t.Context(), f.sessionID, npc("Recém-chegado", 10)); err != nil {
+		t.Fatalf("pôr o recém-chegado na fila: %v", err)
 	}
 	if _, err := f.s.sessions.PreviousTurn(t.Context(), f.sessionID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.s.sessions.PreviousTurn(t.Context(), f.sessionID); err != nil {
-		t.Fatal(err)
+	state := stateOf(t, f.s.sessions, f.sessionID)
+	if state.TurnIndex < 0 || state.Initiative[state.TurnIndex].Label != "Recém-chegado" {
+		t.Fatalf("a vez devia ter voltado para o recém-chegado, e está no índice %d de %+v", state.TurnIndex, state.Initiative)
 	}
-	if scene := sceneOf(t, f); scene.AimedAt != "" {
-		t.Errorf("a mira de quem estava na vez passou adiante: %+v", *scene)
+	if scene := state.Scene; !scene.StandardLeft || !scene.MovementLeft || scene.AimedAt != "" {
+		t.Errorf("quem nunca teve a vez guardada não recebeu o turno cheio: %+v", *scene)
 	}
 }
 
@@ -251,18 +258,5 @@ func TestAimingAppliesTheSharpAim(t *testing.T) {
 	}
 	if next := pendingOf(t, f); next.Total-next.Roll != plain.Total-plain.Roll {
 		t.Errorf("o bônus durou além do turno: %+d contra %+d", next.Total-next.Roll, plain.Total-plain.Roll)
-	}
-}
-
-// Quem não tem o poder mira sem ganhar o bônus.
-func TestAimingWithoutTheSharpAimOnlyCancelsThePenalty(t *testing.T) {
-	f, id, goblin := archerBesideAFight(t)
-	before, _ := shoots(t, f, id, goblin)
-	gmCancels(t, f)
-	if refusal := rollsFromTheActions(t, f, id, "mirar", goblin); refusal != "" {
-		t.Fatalf("mirar: %q", refusal)
-	}
-	if after, _ := shoots(t, f, id, goblin); after != before+5 {
-		t.Errorf("o bônus foi de %+d a %+d, e sem o poder são só os 5", before, after)
 	}
 }

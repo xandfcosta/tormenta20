@@ -4,9 +4,12 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/go-chi/chi/v5"
 )
 
 // Autorização pelo roteador DE VERDADE, com uma sessão assinada DE VERDADE.
@@ -103,27 +106,31 @@ func TestRequireAuthRejectsMissingAndBrokenCredentials(t *testing.T) {
 	})
 }
 
-// Toda rota sob o `requireAuth` responde 401 sem credencial — nunca 200, e nunca
-// 404, que significaria a rota estar fora do grupo protegido.
+// TODA rota da API JSON responde 401 sem credencial: a varredura é do roteador, para a rota nova registrada fora do
+// `requireAuth` reprovar aqui. O `/health` é anônimo por desenho: quem bate nele é o CI e um monitor externo.
 func TestProtectedRoutesRejectAnonymous(t *testing.T) {
 	s := newTestServer(t)
-
-	// O `/health` fica de fora de propósito: ele é anônimo por desenho, e é o CI
-	// e um monitor externo que batem nele.
-	protected := []struct{ method, path string }{
-		{http.MethodGet, "/campanhas"},
-		{http.MethodPost, "/campanhas"},
-		{http.MethodDelete, "/campanhas/1"},
-		{http.MethodPost, "/campanhas/1/sessoes"},
-		{http.MethodGet, "/personagens"},
-		{http.MethodPatch, "/personagens/1/conditions"},
+	routes, ok := s.Router().(chi.Routes)
+	if !ok {
+		t.Fatalf("a API JSON deixou de ser um chi.Routes (%T): não há rota a percorrer", s.Router())
 	}
-
-	for _, route := range protected {
-		rec := anon(t, s, route.method, route.path)
-		if rec.Code != http.StatusUnauthorized {
-			t.Errorf("%s %s: esperado 401 anônimo, veio %d", route.method, route.path, rec.Code)
+	parameter := regexp.MustCompile(`\{[^}]+\}`)
+	visited := 0
+	err := chi.Walk(routes, func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
+		if route == "/health" {
+			return nil
 		}
+		visited++
+		if rec := anon(t, s, method, parameter.ReplaceAllString(route, "1")); rec.Code != http.StatusUnauthorized {
+			t.Errorf("%s %s: esperado 401 anônimo, veio %d", method, route, rec.Code)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("percorrer a API JSON: %v", err)
+	}
+	if visited == 0 {
+		t.Fatal("a varredura não achou rota protegida nenhuma: o caso não mediu nada")
 	}
 }
 

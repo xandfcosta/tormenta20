@@ -58,7 +58,7 @@ func TestThePieceFollowsTheSlowedConditionPutOnTheSheet(t *testing.T) {
 	}
 	before := squares()
 	if before < 2 {
-		t.Fatalf("a peça nasceu com %d quadrados — o caso não mede a metade", before)
+		t.Fatalf("a peça nasceu com %d quadrados: pô-la no mapa não mediu a ficha, e ela não anda", before)
 	}
 	if rec := f.requests(t, f.player, http.MethodPost, fmt.Sprintf("/personagens/%d/efeitos/condicao/lento", f.charID), ""); rec.Code != http.StatusOK {
 		t.Fatalf("aplicar o Lento deu %d: %s", rec.Code, rec.Body.String())

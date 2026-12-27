@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 
 	"t20engine/domain/sheet"
@@ -119,10 +120,15 @@ func TestTheFavoredEnemyDoublesTheMarkWhenThePreyIsOfItsKind(t *testing.T) {
 	}
 }
 
-// SEM O INIMIGO, a caixa não dobra nada: quem não tem o poder não o usa.
-func TestTheFavoredEnemyBoxDoesNothingWithoutThePower(t *testing.T) {
+// SEM O INIMIGO, a caixa marcada recusa o uso inteiro, e não sai uma Marca comum cobrada em silêncio.
+func TestTheFavoredEnemyBoxIsRefusedWithoutThePower(t *testing.T) {
 	f, id := hunterWith(t, 5, `[]`)
-	if refusal := powerCommand(t, f, id, "usa/class.cacador.marca-da-presa-1d4", `{"stance_degrees":1,"prey_favored":true}`); refusal == "" {
-		t.Error("a caixa do Inimigo passou para quem não tem o poder")
+	before := pm(t, f, id)
+	refusal := powerCommand(t, f, id, "usa/class.cacador.marca-da-presa-1d4", `{"stance_degrees":1,"prey_favored":true}`)
+	if !strings.Contains(refusal, "Inimigo") {
+		t.Errorf("a recusa devia nomear o Inimigo, o poder que falta, e veio %q", refusal)
+	}
+	if after := pm(t, f, id); after != before {
+		t.Errorf("a recusa cobrou assim mesmo: %d → %d", before, after)
 	}
 }

@@ -73,38 +73,3 @@ func TestTheBoardPanelSaysWhoAndHowFar(t *testing.T) {
 		t.Error("o painel não tem o ✕ que só o fecha")
 	}
 }
-
-func TestTheActionsSurfaceBecomesTheBoardPanel(t *testing.T) {
-	f, _, _ := boardWithTheGoblin(t)
-	player := pageOf(t, f, f.player)
-	if !strings.Contains(player, `data-show="$surface === "acoes" || ($surface === "tabuleiro" && $board_panel)"`) {
-		t.Error("a superfície Ações não aparece por cima do tabuleiro com o painel aberto")
-	}
-	if !strings.Contains(player, `'ds-board-panel': $surface === "tabuleiro"`) {
-		t.Error("a superfície Ações não entra no modo de painel no tabuleiro")
-	}
-	surface := superficieDeAcoes(t, player)
-	attack := rowNamed(t, surface, "Atacar · Machado de batalha")
-	move := rowNamed(t, surface, "Mover")
-	if !strings.Contains(attack, "data-targets") {
-		t.Error("a linha do golpe não se marca como gesto que pede alvo")
-	}
-	if strings.Contains(move, "data-targets") {
-		t.Error("o Mover não pede alvo, e se marcou como se pedisse")
-	}
-}
-
-// rowNamed é a linha das Ações com este nome, do começo dela até a próxima.
-func rowNamed(t *testing.T, surface, name string) string {
-	t.Helper()
-	at := strings.Index(surface, name)
-	if at < 0 {
-		t.Fatalf("as Ações não têm a linha %q", name)
-	}
-	start := strings.LastIndex(surface[:at], `<div class="ds-row ds-turn-action"`)
-	end := strings.Index(surface[at:], `<div class="ds-row ds-turn-action"`)
-	if end < 0 {
-		end = len(surface) - at
-	}
-	return surface[start : at+end]
-}

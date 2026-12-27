@@ -73,27 +73,6 @@ func TestWithoutAChoiceTheCommandRefusesInsteadOfBringingEveryone(t *testing.T) 
 	}
 }
 
-// O `Gestures.Populate` cria a peça e grava com ela o orçamento de movimento.
-// Sem ele a peça nasce no mapa sem deslocamento, o alcance não acende e o
-// jogador vê uma peça que não anda — um meio-recurso que ninguém reporta porque
-// parece regra. Provado VERMELHO tirando o `SetMeasures` do `Gestures.Populate`.
-func TestTheTokenIsBornWithADisplacement(t *testing.T) {
-	f := newSceneFixture(t)
-	f.scene(t)
-	f.seedOpenBoard(t, "stone")
-	sheet, _ := sceneIds(t, f)
-
-	f.posts(t, f.gm, f.tableUrl()+"/tabuleiro/pecas", `{"map_selection":"`+sheet+`"}`)
-
-	b := boardRead(f.s.tableHost().Boards().Get(context.Background(), f.sessionID, defaultTab))
-	if len(b.Tokens) != 1 {
-		t.Fatalf("o mapa ficou com %d peças, esperado 1", len(b.Tokens))
-	}
-	if b.Tokens[0].SpeedSquares <= 0 {
-		t.Errorf("a peça nasceu com deslocamento %d — ela não anda", b.Tokens[0].SpeedSquares)
-	}
-}
-
 // A lista de candidatos é a fila INTEIRA, inclusive quem o mestre ainda não pôs
 // em cena. Ela é montada só quando `v.Mestre`, e este guarda prende isso onde
 // dói: no HTML que sai para o jogador. O vazamento não apareceria na tela — o

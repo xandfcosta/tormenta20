@@ -75,22 +75,3 @@ func TestTheEditorWritesTheKeptPartner(t *testing.T) {
 		t.Errorf("o efeito gravado é %s", effect)
 	}
 }
-
-func TestTheEditorRefusesAKeptPartnerThatNoPowerCalls(t *testing.T) {
-	cases := []struct{ name, signals, says string }{
-		{"poder que não chama parceiro", `{"table_rule_name":"A","table_rule_scope":"mesa","table_rule_count":0,"table_rule_effect":"partner-present","table_rule_power":"class.cavaleiro.estandarte"}`, "não chama parceiro"},
-		{"condição de item", `{"table_rule_name":"A","table_rule_scope":"mesa","table_rule_count":1,"table_rule_kind_1":"item","table_rule_value_1":"cajado-arcano","table_rule_effect":"partner-present","table_rule_power":"` + sacredMountCall + `"}`, "não olha"},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			f := newSceneFixture(t)
-			body := savesRule(t, f, c.signals)
-			if !strings.Contains(body, c.says) || !strings.Contains(body, `role="alert"`) {
-				t.Errorf("a recusa devia dizer %q num alerta, e veio %q", c.says, body[:min(300, len(body))])
-			}
-			if total, _ := ruleCount(t, f); total != 0 {
-				t.Errorf("a recusa gravou %d regras", total)
-			}
-		})
-	}
-}

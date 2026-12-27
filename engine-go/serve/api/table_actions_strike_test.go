@@ -82,8 +82,18 @@ func rollsFromTheActions(t *testing.T, f sceneFixture, id int64, path, target st
 // frase, porque o Datastar descarta remendo que não é 2xx.
 func TestTheActionsSurfaceRollsTheAttackOnTheChosenTarget(t *testing.T) {
 	f, barbaro, goblin := barbarianOnTurn(t)
+	// O ALVO É O ÚLTIMO DA FILA: com o Goblin, que é a primeira linha e o único
+	// inimigo, um gesto que ignorasse a escolha acertaria o alvo certo.
+	last := "goblin-salteador"
+	state, err := f.s.sessions.JoinQueue(t.Context(), f.sessionID, live.InitiativeEntry{
+		Label: "Goblin lento", Initiative: 1, Type: "npc", MonsterID: &last,
+	})
+	if err != nil {
+		t.Fatalf("pôr o segundo inimigo na fila: %v", err)
+	}
+	chosen := entryLabeled(t, state, "Goblin lento")
 
-	if refusal := rollsFromTheActions(t, f, barbaro, "atacar/0", goblin); refusal != "" {
+	if refusal := rollsFromTheActions(t, f, barbaro, "atacar/0", chosen); refusal != "" {
 		t.Fatalf("o ataque da superfície Ações foi recusado: %s", refusal)
 	}
 	pending := stateOf(t, f.s.sessions, f.sessionID).PendingAttack
@@ -93,9 +103,9 @@ func TestTheActionsSurfaceRollsTheAttackOnTheChosenTarget(t *testing.T) {
 	// O ALVO é o que esta fatia acrescenta, e é por isso que ele é a asserção:
 	// com o sinal ignorado, o gesto ainda acharia a vez e ainda rolaria — contra
 	// a primeira linha da fila, em silêncio.
-	if pending.TargetEntryID != goblin {
-		t.Errorf("o provisório mirou %q, e o alvo escolhido era o Goblin (%s)",
-			pending.TargetEntryID, goblin)
+	if pending.TargetEntryID != chosen {
+		t.Errorf("o provisório mirou %q, e o alvo escolhido era o Goblin lento (%s); o Goblin da frente é %s",
+			pending.TargetEntryID, chosen, goblin)
 	}
 	if pending.Maneuver != nil {
 		t.Error("um golpe virou manobra")
@@ -204,6 +214,9 @@ var targetOption = regexp.MustCompile(`<option value="([^"]*)">([^<]*)</option>`
 // DENOMINADOR: ele afirma QUANTAS opções olhou antes de afirmar que nenhuma
 // vazou. Sem isso, um recorte que não casasse com nada passaria verde dizendo
 // que nada vazou.
+//
+// UMA opção também diz que O PRÓPRIO PERSONAGEM não está lá: o `Propose` recusa
+// atacar a si mesmo, e uma opção que existe para levar recusa é um erro desenhado.
 func TestTheTargetBarOffersTheNameAndNothingElse(t *testing.T) {
 	f, _, _ := barbarianOnTurn(t)
 
@@ -216,23 +229,10 @@ func TestTheTargetBarOffersTheNameAndNothingElse(t *testing.T) {
 		named[option[2]] = true
 	}
 	if len(named) != 1 {
-		t.Fatalf("a barra tinha de oferecer um alvo — o Goblin — e ofereceu %d: %v", len(named), named)
+		t.Fatalf("a barra tinha de oferecer um alvo, o Goblin, sem o próprio Furioso, e ofereceu %d: %v", len(named), named)
 	}
 	if !named["Goblin"] {
 		t.Errorf("a opção não é o nome cru do Goblin: %v", named)
-	}
-}
-
-// E O PRÓPRIO PERSONAGEM NÃO ESTÁ LÁ: o `Propose` recusa atacar a si mesmo, e
-// uma opção que existe para levar recusa é um erro desenhado.
-//
-// O CONTROLE está no caso acima, e é por isso que este pode ser uma linha: lá
-// se prova que a barra foi encontrada e que ela oferece alguém.
-func TestTheTargetBarDoesNotOfferTheCharacterItself(t *testing.T) {
-	f, _, _ := barbarianOnTurn(t)
-
-	if bar := entre(t, acoesDaMesa(t, f), `id="table-turn-target"`, "</section>"); strings.Contains(bar, "Furioso") {
-		t.Errorf("a barra oferece o próprio personagem como alvo:\n%s", recorte(bar))
 	}
 }
 

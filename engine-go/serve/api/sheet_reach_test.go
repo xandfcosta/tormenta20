@@ -26,6 +26,9 @@ import (
 // Pela razão do `TestEveryCampaignCommandGoesThroughTheCampaignLock`: a lista escrita à mão é o que envelhece. Todo
 // método exportado de `character.Commands` recebe um `app.Caller`, e o caso o exercita com alguém que não alcança
 // a ficha; um comando novo sem a linha no mapa reprova pelo nome.
+//
+// A outra metade da trava, o mestre da campanha da cópia que ALCANÇA a ficha, é do `TestTheGMOpensAndEditsThePlayersCopy`:
+// sem ela, uma trava que recusasse todo mundo menos o dono passaria aqui.
 func TestEverySheetCommandRefusesWhoDoesNotReachTheSheet(t *testing.T) {
 	s := newTestServer(t)
 	owner := seedUser(t, s, "dono@t.com")
@@ -187,33 +190,6 @@ func TestEverySheetCommandRefusesWhoDoesNotReachTheSheet(t *testing.T) {
 	if authorized < len(gestures) {
 		t.Errorf("a reflexão achou só %d comandos da ficha, e o mapa exercita %d: o critério deixou de casar",
 			authorized, len(gestures))
-	}
-}
-
-// A outra metade da trava: o MESTRE da campanha da cópia alcança a ficha do jogador, e mexe nela pelo mesmo
-// comando. Sem este caso, uma trava que recusasse todo mundo menos o dono passaria no guarda acima.
-func TestTheMasterOfTheCopyReachesThePlayerSheet(t *testing.T) {
-	s := newTestServer(t)
-	player := seedUser(t, s, "jogador@t.com")
-	master := seedUser(t, s, "mestre@t.com")
-	sheetID := seedCharacterAtLevel(t, s, player, "Guerreiro", "Guerreiro", 3, 14, 12)
-	seedMember(t, s, seedCampaign(t, s, master), sheetID)
-	ctx := context.Background()
-	hitPoints := func() int64 {
-		t.Helper()
-		dto, err := s.characterReads().RebuiltSheet(ctx, sheetID)
-		if err != nil {
-			t.Fatalf("refazer a ficha %d: %v", sheetID, err)
-		}
-		return dto.HpCurrent
-	}
-
-	before := hitPoints()
-	if err := s.characterCommands().TouchVital(ctx, app.Caller{ID: master}, sheetID, "pv", -2); err != nil {
-		t.Fatalf("o mestre da campanha mexe no PV do jogador, e o comando recusou: %v", err)
-	}
-	if after := hitPoints(); after != before-2 {
-		t.Errorf("o PV foi de %d para %d; o mestre tirou 2", before, after)
 	}
 }
 

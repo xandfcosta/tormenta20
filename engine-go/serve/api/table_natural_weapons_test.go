@@ -91,14 +91,6 @@ func TestEachNaturalWeaponHasAnAttackLine(t *testing.T) {
 	}
 }
 
-// O gesto real substitui as ativações soltas, que cobravam 1 PM sem rolar nada.
-func TestNoLooseGestureChargesTheNaturalWeapon(t *testing.T) {
-	f, _, _ := minotaurOnTurn(t)
-	if surface := superficieDeAcoes(t, acoesDaMesa(t, f)); strings.Contains(surface, "/poderes/usa/race.minotauro.chifres") {
-		t.Error("as Ações ainda oferecem pagar os chifres sem rolar nada")
-	}
-}
-
 func TestTheNaturalWeaponIsAStandardAttackThatOpensNoExtra(t *testing.T) {
 	f, id, goblin := minotaurOnTurn(t)
 	horns := naturalIndex(t, f, "Chifres")

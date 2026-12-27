@@ -25,6 +25,7 @@ func TestTheBagRefusesAnotherSheetsItem(t *testing.T) {
 		"tirar":    commands.RemoveItem(asPlayer, player, f.charID, foreign),
 		"editar":   commands.EditItem(asPlayer, player, f.charID, foreign, "Roubada", 1, 1),
 		"empunhar": commands.EquipItem(asPlayer, player, f.charID, foreign, "wielded"),
+		"guardar":  commands.EquipItem(asPlayer, player, f.charID, foreign, ""),
 		"usar":     commands.UseItem(asPlayer, player, f.charID, foreign, nil, nil),
 		"carregar": commands.LoadDose(asPlayer, player, f.charID, foreign, foreign),
 		"melhorar": commands.ImproveItem(asPlayer, player, f.charID, foreign, []string{"melhoria-certeira"}, ""),

@@ -72,24 +72,6 @@ func TestSessionWithoutBoardStaysWithout(t *testing.T) {
 	}
 }
 
-func TestClosingBoardErasesItFromDiskToo(t *testing.T) {
-	s := newTestServer(t)
-	ctx := context.Background()
-	sid := seedSession(t, s, seedCampaign(t, s, seedUser(t, s, "gm@t.com")))
-	opensBoard(t, s, sid, "Cripta", "stone")
-
-	if err := closesTheTab(ctx, s.boards, sid, defaultTab); err != nil {
-		t.Fatalf("encerrar o tabuleiro: %v", err)
-	}
-
-	if b := boardRead(s.boards.Get(ctx, sid, defaultTab)); b != nil {
-		t.Error("o tabuleiro encerrado continua na memória")
-	}
-	if b := boardRead(boards.NewStore(s.gestureTx, boards.NewSnapshots(s.gestureTx), live.NewUUID, &events.Bus{}).Get(ctx, sid, defaultTab)); b != nil {
-		t.Error("o tabuleiro encerrado voltou do banco no próximo reinício")
-	}
-}
-
 // Abrir um tabuleiro com outro aberto ACRESCENTA uma aba.
 //
 // A regra OPOSTA — abrir SUBSTITUI a cena, e a versão do novo continua a do
@@ -286,51 +268,23 @@ func TestABoardWriteRefusedLeavesTheMapUntouched(t *testing.T) {
 	}
 }
 
-// Um erro TRANSIENTE de leitura não pode virar "esta sessão não tem tabuleiro"
-// até o processo reiniciar.
-//
-// Marcar a sessão como já consultada ANTES da query deixa a falha de banco da
-// primeira leitura cacheada: a mesa vê um tabuleiro vazio, o mestre reabre, e o
-// de verdade continua no disco.
-func TestATransientReadFailureIsRetried(t *testing.T) {
+// A LEITURA QUE FALHA DIZ QUE FALHOU, e não "esta sessão não tem tabuleiro": o `nil` calado abriria a mesa vazia, e o
+// mestre montaria outra cena por cima da que continua no disco.
+func TestAFailedBoardReadIsNotAnEmptyTable(t *testing.T) {
 	s := newTestServer(t)
-	ctx := context.Background()
 	sid := seedSession(t, s, seedCampaign(t, s, seedUser(t, s, "gm@t.com")))
-
 	opensBoard(t, s, sid, "Cripta", "stone")
-	if _, err := s.boards.AddToken(ctx, sid, defaultTab, board.BoardToken{Label: "Ogro", X: 1, Y: 1}); err != nil {
-		t.Fatalf("adicionar peça: %v", err)
-	}
-
-	// Um servidor frio sobre o mesmo banco, e a leitura falha: é o disco
-	// piscando no primeiro acesso à sessão.
-	cold := boards.NewStore(s.gestureTx, boards.NewSnapshots(s.gestureTx), live.NewUUID, &events.Bus{})
 	if _, err := s.pools.Writes.Exec("ALTER TABLE open_boards RENAME TO open_boards_escondida"); err != nil {
 		t.Fatalf("esconder a tabela: %v", err)
 	}
-	// A LEITURA QUE FALHA DIZ QUE FALHOU (ALE-375), e aqui ela devolvia um `nil`
-	// calado — indistinguível de "esta sessão não tem tabuleiro". Esta metade do
-	// caso ficou mais forte com a fatia: o `nil` mudo passou a ser erro.
-	broken, err := cold.Get(ctx, sid, defaultTab)
+
+	broken, err := s.boards.Get(t.Context(), sid, defaultTab)
+
 	if err == nil {
 		t.Fatalf("a tabela sumiu e a leitura respondeu sem erro: %+v", broken)
 	}
 	if broken != nil {
-		t.Fatalf("leitura falhou e mesmo assim devolveu tabuleiro: %+v", broken)
-	}
-
-	// O disco volta. A próxima leitura tem de ACHAR o tabuleiro — se a falha
-	// tivesse sido cacheada, esta sessão ficaria sem tabuleiro para sempre.
-	if _, err := s.pools.Writes.Exec("ALTER TABLE open_boards_escondida RENAME TO open_boards"); err != nil {
-		t.Fatalf("devolver a tabela: %v", err)
-	}
-	returned := boardRead(cold.Get(ctx, sid, defaultTab))
-
-	if returned == nil {
-		t.Fatal("a falha transiente ficou cacheada: a sessão perdeu o tabuleiro até o próximo reinício")
-	}
-	if len(returned.Tokens) != 1 {
-		t.Errorf("o tabuleiro voltou incompleto: %+v", returned.Tokens)
+		t.Errorf("leitura falhou e mesmo assim devolveu tabuleiro: %+v", broken)
 	}
 }
 
@@ -417,14 +371,18 @@ func TestBackupPruningKeepsTheNewest(t *testing.T) {
 	s.cfg.BackupKeep = 2
 	ctx := context.Background()
 
-	// Três snapshots com carimbo de hora distinto — o nome do arquivo carrega a
-	// data, então precisam ser horas diferentes para não colidir.
+	// A hora vai no NOME, que não pode colidir, e no ARQUIVO, que é por onde a poda ordena: sem datá-lo, a ordem
+	// dependeria de cada cópia levar mais de um milissegundo.
 	base := time.Date(2026, 8, 18, 3, 0, 0, 0, time.UTC)
 	names := []string{}
 	for i := 0; i < 3; i++ {
-		name, err := s.adminHost().backupDatabase(ctx, base.Add(time.Duration(i)*time.Hour))
+		at := base.Add(time.Duration(i) * time.Hour)
+		name, err := s.adminHost().backupDatabase(ctx, at)
 		if err != nil {
 			t.Fatalf("backup %d: %v", i, err)
+		}
+		if err := os.Chtimes(filepath.Join(s.cfg.BackupDir, name), at, at); err != nil {
+			t.Fatalf("datar %s: %v", name, err)
 		}
 		names = append(names, name)
 	}

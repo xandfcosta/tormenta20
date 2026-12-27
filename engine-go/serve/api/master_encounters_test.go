@@ -27,25 +27,19 @@ func TestTheAddGestureReturnsAPatch(t *testing.T) {
 	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/event-stream") {
 		t.Fatalf("Content-Type %q — o gesto navegou em vez de remendar", ct)
 	}
-	if !strings.Contains(rec.Body.String(), "Ogro") {
-		t.Error("o remendo não trouxe a criatura acrescentada")
+	// O botão de REMOVER só existe na linha do encontro montado: o nome sozinho está sempre na lista de escolher.
+	if !strings.Contains(rec.Body.String(), `aria-label="Remover Ogro do encontro"`) {
+		t.Error("o ogro acrescentado não está no encontro do remendo")
 	}
 }
 
-// O construtor veste a moldura da Mesa do Mestre, com o nome no cabeçalho, a lista de
-// criaturas à vista sem precisar de busca e o diálogo de acrescentar do celular.
-func TestTheEncounterBuilderWearsTheMasterFrame(t *testing.T) {
+// O construtor abre com a lista de criaturas à vista, sem precisar de busca, e com o
+// diálogo de acrescentar do celular.
+func TestTheEncounterBuilderOpensReadyToAdd(t *testing.T) {
 	s := newTestServer(t)
 	eu := seedUser(t, s, "mestre@t20.local")
 	body := pedeNoMestre(t, s, eu, "GET", "/mestre/encontros?nivel=3&grupo=4&c=ogro:2", "").Body.String()
 
-	if !strings.Contains(body, `<h1 class="ds-header-title">Encontros</h1>`) {
-		t.Error("o cabeçalho não diz Encontros")
-	}
-	menu := sliceBetween(t, body, `class="ds-side-menu"`, "</nav>")
-	if current := sliceBetween(t, menu, `href="/mestre/encontros"`, ">"); !strings.Contains(current, `aria-current="page"`) {
-		t.Errorf("o menu não marca Encontros: %s", current)
-	}
 	if !strings.Contains(body, `aria-label="Acrescentar Bandido ao encontro"`) {
 		t.Error("sem termo digitado, a lista não traz as criaturas")
 	}
@@ -122,8 +116,9 @@ func TestTheCopyLinkOfTheSceneReopensTheSameEncounter(t *testing.T) {
 
 	scene, before := encounter("/mestre/encontros?nivel=3&grupo=4&c=ogro:2")
 	// O CONTROLE: o encontro chegou montado. Sem ele, dois vereditos vazios
-	// seriam iguais e o caso passaria sem medir nada.
-	if !strings.Contains(before, "Ogro") {
+	// seriam iguais e o caso passaria sem medir nada. Lido no encontro montado, porque
+	// a lista de escolher criatura escreve Ogro de todo jeito.
+	if built := listNamed(scene, "No encontro"); built == nil || !strings.Contains(textOf(built), "Ogro") {
 		t.Fatalf("o encontro não tem o ogro que o endereço pediu: %q", before)
 	}
 	link := attr(scene, "data-url")

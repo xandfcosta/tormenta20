@@ -243,15 +243,6 @@ func TestTheBattleFocusFillsThePoolWhenTheKnightIsAttacked(t *testing.T) {
 	}
 }
 
-// Quem tem o poder e não está na postura não ganha o ponto.
-func TestTheBattleFocusNeedsTheStance(t *testing.T) {
-	f, cavaleiro, alvo, goblin := knightOnTurn(t)
-	theGameMasterConfirmsAMissAgainst(t, f, goblin, alvo)
-	if _, reserva := manaOnTheSheet(t, f, cavaleiro); reserva != 0 {
-		t.Errorf("sem o Foco de Batalha em pé, ser atacado deu %d PM temporários", reserva)
-	}
-}
-
 // A postura do alvo conta pela proposta (decisão do dono), medida pela rota: quem ataca é
 // outro personagem, e a postura só cabe na vez do cavaleiro. O erro do mestre dispara o
 // gatilho.

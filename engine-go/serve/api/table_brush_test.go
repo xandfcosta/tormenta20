@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"golang.org/x/net/html"
+
 	"t20engine/domain/board"
 	"t20engine/domain/engine"
 )
@@ -134,28 +136,39 @@ func TestAForgedStrokeIsRefused(t *testing.T) {
 //
 // Se algum deles voltar a ser um `data-on:click`, o traço morre em silêncio — a
 // tela continua pintando um quadrado por clique.
+//
+// NA CAMADA DE PINTURA e não na página: a da borracha tem os mesmos gestos, e
+// responderia por ela.
 func TestTheScreenWiresTheStrokeToTheRightButton(t *testing.T) {
 	f := newSceneFixture(t)
 	f.seedOpenBoard(t, "stone")
-	screen := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String()
+	doc, err := html.Parse(strings.NewReader(f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String()))
+	if err != nil {
+		t.Fatalf("ler a Mesa: %v", err)
+	}
+	layer := firstWhere(doc, func(n *html.Node) bool { return strings.HasPrefix(attr(n, "aria-label"), "Pintar terreno") })
+	if layer == nil {
+		t.Fatal("a Mesa do mestre não tem a camada de pintura")
+	}
 
+	for _, gesture := range []string{"data-on:pointerdown", "data-on:pointermove", "data-on:pointerup", "data-on:contextmenu"} {
+		if attr(layer, gesture) == "" {
+			t.Errorf("a camada de pintura não ouve %s: o traço do pincel não acontece", gesture)
+		}
+	}
+	if hasAttr(layer, "data-on:click") {
+		t.Error("a camada de pintura voltou a ser um clique por casa")
+	}
+	press := attr(layer, "data-on:pointerdown")
 	for _, chunk := range []string{
-		"data-on:pointerdown",
-		"data-on:pointermove",
-		"data-on:pointerup",
-		"data-on:contextmenu",
 		// O par de cantos viaja no CORPO, não na URL. A chave é minúscula
 		// porque é a grafia que o `engine.Square` declara (`json:"x"`).
 		"to: {x: ",
 		"evt.button === 2",
 	} {
-		if !strings.Contains(screen, chunk) {
-			t.Errorf("a cena não tem %q: o traço do pincel não acontece", chunk)
+		if !strings.Contains(press, chunk) {
+			t.Errorf("o gesto de apertar na camada de pintura não tem %q: %s", chunk, press)
 		}
-	}
-	// A CAMADA DE PINTURA não pode ter voltado ao clique de um quadrado só.
-	if strings.Contains(screen, `aria-label="Pintar terreno — escolha a casa"`) {
-		t.Error("a camada de pintura voltou a ser um clique por casa")
 	}
 }
 
@@ -176,11 +189,38 @@ func TestThePaintedSquareCarriesTheKindIcon(t *testing.T) {
 	if !strings.Contains(screen, "terrain-corner-southeast") {
 		t.Error("a casa de camuflagem não veste o canto sudeste")
 	}
-	if !strings.Contains(screen, "terrain-mark") {
-		t.Error("a casa pintada não tem a marca da espécie")
+	doc, err := html.Parse(strings.NewReader(screen))
+	if err != nil {
+		t.Fatalf("ler a Mesa: %v", err)
 	}
-	// E o TRILHO usa a mesma tabela: o botão do pincel tinge com a cor dela.
-	if !strings.Contains(screen, "board-hue-concealment") {
+	iconOf := func(what string, holder *html.Node) string {
+		t.Helper()
+		if holder == nil {
+			t.Fatalf("a Mesa não desenhou %s", what)
+		}
+		var drawing strings.Builder
+		for _, svg := range elementsWhere(holder, func(n *html.Node) bool { return n.Data == "svg" }) {
+			for stroke := svg.FirstChild; stroke != nil; stroke = stroke.NextSibling {
+				drawing.WriteString(renderNode(t, stroke))
+			}
+		}
+		if drawing.Len() == 0 {
+			t.Fatalf("%s não tem ícone", what)
+		}
+		return drawing.String()
+	}
+	onSquare := iconOf("a casa pintada", firstWhere(doc, func(n *html.Node) bool {
+		return slices.Contains(strings.Fields(attr(n, "class")), "board-terrain")
+	}))
+	brush := findNode(doc, "aria-label", "Camuflagem")
+	if onRail := iconOf("o pincel da Camuflagem", brush); onSquare != onRail {
+		t.Errorf("a casa e o pincel mostram ícones diferentes:\n%s\n%s", onSquare, onRail)
+	}
+	// O CONTROLE: o ícone é o DA ESPÉCIE, e não um que todas dividem.
+	if onSquare == iconOf("o pincel da Cobertura", findNode(doc, "aria-label", "Cobertura")) {
+		t.Error("a casa de Camuflagem mostra o ícone da Cobertura")
+	}
+	if !strings.Contains(attr(brush, "class"), "board-hue-concealment") {
 		t.Error("o pincel do trilho não veste o matiz da espécie")
 	}
 }
@@ -236,21 +276,6 @@ func TestTheWholeViewportFitsInOneRectangle(t *testing.T) {
 	}
 }
 
-// O `Shift` é o que separa o TRAÇO do RETÂNGULO, e a decisão acontece no
-// `pointerdown` para valer o gesto inteiro: soltar a tecla no meio do arrasto não
-// pode trocar o que ele está fazendo, porque o dedo já está a caminho de um canto.
-func TestTheScreenWiresTheRectangleShift(t *testing.T) {
-	f := newSceneFixture(t)
-	f.seedOpenBoard(t, "stone")
-	screen := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String()
-
-	for _, chunk := range []string{"evt.shiftKey", "/terreno/retangulo", "board-lasso"} {
-		if !strings.Contains(screen, chunk) {
-			t.Errorf("a cena não tem %q: o retângulo do pincel não acontece", chunk)
-		}
-	}
-}
-
 // O guarda de um defeito que CONGELA A ABA e não deixa erro nenhum para trás.
 //
 // Os dois escrevem no MESMO lugar: o `data-show` põe `el.style.display` e o
@@ -298,16 +323,14 @@ func TestAStrokeInTheNegativeQuadrantPaintsThere(t *testing.T) {
 
 	b := boardRead(f.s.tableHost().Boards().Get(context.Background(), f.sessionID, defaultTab))
 	squares := board.SquaresOf(b, "dificil")
-	expected := board.StrokeSquares(engine.Square{X: -3, Y: -5}, engine.Square{X: -1, Y: -5})
+	// Casa a casa, porque contar não distingue "pintou lá" de "pintou o espelho em (3,5)".
+	expected := []engine.Square{{X: -3, Y: -5}, {X: -2, Y: -5}, {X: -1, Y: -5}}
 	if len(squares) != len(expected) {
-		t.Fatalf("o traço (−3,−5)→(−1,−5) pintou %d casas, esperado %d: %v",
-			len(squares), len(expected), squares)
+		t.Fatalf("o traço (−3,−5)→(−1,−5) pintou %v, e devia pintar %v", squares, expected)
 	}
-	// E elas estão MESMO no quadrante negativo: contar as casas certas não
-	// distingue "pintou lá" de "pintou o espelho em (3,5)".
-	for _, q := range squares {
-		if q.X >= 0 || q.Y >= 0 {
-			t.Errorf("a casa %v não está no quadrante negativo — o sinal se perdeu na travessia", q)
+	for _, q := range expected {
+		if !slices.Contains(squares, q) {
+			t.Errorf("o traço (−3,−5)→(−1,−5) não pintou %v; pintou %v", q, squares)
 		}
 	}
 }

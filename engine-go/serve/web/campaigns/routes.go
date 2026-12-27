@@ -184,7 +184,7 @@ func (s Scene) handleJoin(w http.ResponseWriter, r *http.Request) {
 
 // handleJoinPost senta o herói à mesa.
 //
-// As sete travas são do `joinTable` e não daqui — a mesma função que a rota
+// As travas são do `Commands.Seat` e não daqui — o mesmo comando que a rota
 // JSON usa. O que este manipulador faz é TRADUZIR cada recusa para uma frase em
 // português no campo certo, que é trabalho de tela e não de regra.
 func (s Scene) handleJoinPost(w http.ResponseWriter, r *http.Request) {
