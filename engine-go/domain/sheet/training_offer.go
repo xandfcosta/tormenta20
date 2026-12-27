@@ -17,7 +17,7 @@ type TrainingOffer struct {
 	Difficulty int64
 	HitPoints  engine.VitalLevelLine
 	ManaPoints engine.VitalLevelLine
-	// Abilities são as habilidades que o nível dá sozinho, e GivesPower diz que ele dá uma vaga de poder.
+	// Abilities são as habilidades que o nível dá sozinho, com as que crescem nele, e GivesPower diz que ele dá uma vaga de poder.
 	Abilities  []OwnedPower
 	GivesPower bool
 	// GivesExpertises diz que o nível é par, e soma +1 em todas as perícias.
@@ -56,6 +56,7 @@ func TrainingOfferOf(dto CharacterDTO, class string) (TrainingOffer, error) {
 			offer.Abilities = append(offer.Abilities, power)
 		}
 	}
+	offer.Abilities = append(offer.Abilities, growthsAtNextLevel(held, offer.Abilities, class, offer.ClassLevel)...)
 	return offer, nil
 }
 
@@ -100,6 +101,9 @@ func TrainedBenefitsOf(dto CharacterDTO) []TrainedBenefit {
 	}
 	if dto.Training.Ability != "" {
 		name, detail := powerShownAs(dto.Training.Ability)
+		if trainsAGrowth(dto) {
+			name = growthName(name)
+		}
 		for _, row := range trainedRows(dto) {
 			if row.Kind == LevelKindPick {
 				detail = pickShownAs(row.Ref, row.Pick)

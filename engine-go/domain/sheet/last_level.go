@@ -49,6 +49,11 @@ func LastLevelOf(dto CharacterDTO) (LastLevelLoss, bool) {
 			gone[row.ID] = true
 		}
 	}
+	for _, class := range dto.Classes {
+		if path, loses := lostPath(dto, class.ClassName, class.Level-1); loses && class.ClassName == last.Ref && class.Level > 1 {
+			loss.Lines = append(loss.Lines, "Caminho: "+path.Label)
+		}
+	}
 	for _, row := range excessCountedPicks(dto, last, gone) {
 		line, _ := levelLineOf(dto, row)
 		loss.Lines = append(loss.Lines, line.Name+", "+line.Detail)

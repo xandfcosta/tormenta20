@@ -14,14 +14,17 @@ type Training struct {
 	Expertises bool `json:"expertises,omitempty"`
 	// Ability é a habilidade de classe do próximo nível, pelo id: a que o nível dá, ou o poder escolhido na vaga dele.
 	Ability string `json:"ability,omitempty"`
+	// Grows é a habilidade de base que Ability faz crescer, quando ela é um degrau com verbete próprio (o Ataque Especial +8).
+	// Quem o preenche é a montagem da ficha: não se guarda, porque sai do livro.
+	Grows string `json:"-"`
 }
 
-// ClassLevelOf é o nível na classe com que a ficha tem o poder `power`: o treinado vale como no próximo nível, e todo
-// outro, no nível que a classe tem.
+// ClassLevelOf é o nível na classe com que a ficha tem o poder `power`: o treinado, e o que ele faz crescer, valem como no
+// próximo nível, e todo outro, no nível que a classe tem.
 //
 //	(&Training{Ability: "class.guerreiro.ataque-extra"}).ClassLevelOf("class.guerreiro.ataque-extra", 5) // 6
 func (t *Training) ClassLevelOf(power string, classLevel int) int {
-	if t != nil && t.Ability != "" && t.Ability == power {
+	if t != nil && power != "" && (t.Ability == power || t.Grows == power) {
 		return classLevel + 1
 	}
 	return classLevel

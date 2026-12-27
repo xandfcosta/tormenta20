@@ -99,8 +99,7 @@ func (d *Decision) closeTrainedPath(before CharacterDTO) error {
 	if training.Ability == "" || classPaths[training.ClassName].Ability != training.Ability {
 		return nil
 	}
-	closed := withClassPath(before.ClassChoices, training.ClassName, "")
-	return d.setSheetChoices(SheetChoicesSet{ClassChoices: &closed})
+	return d.closePath(before.ClassChoices, training.ClassName)
 }
 
 // settleTraining situa as escolhas, como todo gesto que as escreve, e leva ao treino de perícia, às proficiências e ao PV

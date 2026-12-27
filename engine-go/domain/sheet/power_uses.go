@@ -20,11 +20,11 @@ import (
 // personagem de nível 10. A classe é reconhecida pelo pedaço do id
 // (`class.barbaro.furia`), na forma de chave que os ids dos catálogos usam
 // (`book.KeyOfName`) — e a dobra de acento por trás dela é a mesma da busca do
-// livro, para não haver duas tabelas de acento no projeto.
+// livro, para não haver duas tabelas de acento no projeto. O poder treinado vale como no próximo nível (p277).
 func ClassPowerLevel(dto CharacterDTO, activationID string) int {
 	for _, class := range dto.Classes {
 		if strings.Contains(activationID, "."+book.KeyOfName(class.ClassName)+".") {
-			return int(class.Level)
+			return dto.Training.ClassLevelOf(activationID, int(class.Level))
 		}
 	}
 	return int(dto.Level)

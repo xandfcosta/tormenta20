@@ -105,6 +105,11 @@ func lowerLastLevel(d *Decision, dto CharacterDTO, class string, target int64) e
 	if err := d.recordLevelLowered(loss); err != nil {
 		return err
 	}
+	if _, loses := lostPath(dto, class, target); loses {
+		if err := d.closePath(d.sheet.ClassChoices, class); err != nil {
+			return err
+		}
+	}
 	return d.SettleLevelChange(dto, loss.Removed)
 }
 

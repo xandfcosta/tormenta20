@@ -213,7 +213,7 @@ func automaticLevelRows(dto CharacterDTO, levels []LevelChoiceDTO) []LevelChoice
 	out := []LevelChoiceDTO{}
 	for _, owned := range automaticClassPowersOf(dto) {
 		// A treinada ainda não é de nível nenhum: ela ganha a linha quando o nível chega.
-		if dto.Training != nil && dto.Training.Ability == owned.ID {
+		if dto.Training != nil && dto.Training.Ability == owned.ID && !trainsAGrowth(dto) {
 			continue
 		}
 		power := book.ClassPowers()[owned.ID]

@@ -32,6 +32,9 @@ func isTrainedRow(dto CharacterDTO, row LevelChoiceDTO) bool {
 	if dto.Training == nil || dto.Training.Ability == "" || row.Ref != dto.Training.Ability {
 		return false
 	}
+	if trainsAGrowth(dto) {
+		return isPickOfTheGrowth(dto, row)
+	}
 	return trainedPower(dto) == "" || row.Level == nextLevelOf(dto)
 }
 
