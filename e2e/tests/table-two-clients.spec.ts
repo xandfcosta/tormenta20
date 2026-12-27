@@ -112,7 +112,6 @@ test('o que o mestre põe na fila aparece na tela do jogador', async ({ browser 
 test('o dano do mestre chega na ficha do jogador, na seção em que ele está', async ({
   browser,
 }) => {
-  test.setTimeout(90_000)
   const { telaDoMestre: gmScreen, telaDoJogador: playerScreen, fecha: closes } = await asDuasTelas(browser)
   try {
     await garanteACena(gmScreen)
@@ -129,16 +128,6 @@ test('o dano do mestre chega na ficha do jogador, na seção em que ele está', 
     // à ficha abre depois disso, e é ele que o caso mede.
     await playerScreen.reload()
 
-    // OS NOMES dos personagens deste jogador, lidos na superfície MESA — as
-    // linhas que dizem "você". São TODOS, e não o primeiro: o jogador da semente
-    // tem mais de um na fila, e a Ficha embutida é a de um deles só.
-    const mine = playerScreen.locator('#table-tracker .ds-queue-row[data-mine] .ds-row-title')
-    await expect(mine.first()).toBeVisible()
-    const pcNames = (await mine.allInnerTexts()).map((text) =>
-      text.split('\n')[0].replace(/\s*(agora|você)\s*/g, ' ').trim(),
-    )
-    expect(pcNames.length, 'não achei o personagem do jogador na fila').toBeGreaterThan(0)
-
     await playerScreen.getByRole('button', { name: 'Ficha', exact: true }).click()
     // Uma seção que NÃO é a que abre: é ela que prova que o remendo respeita
     // onde a pessoa está.
@@ -154,16 +143,20 @@ test('o dano do mestre chega na ficha do jogador, na seção em que ele está', 
     await expect.poll(sheetHP).toMatch(/\d+\s*\/\s*\d+/)
     const earlier = await sheetHP()
 
-    // O mestre fere OS PERSONAGENS DESTE JOGADOR, e não o primeiro da fila: a
-    // ordem sai de um d20, então mirar "o primeiro" editaria a ficha de outra
-    // pessoa e o caso passaria a afirmar nada.
-    for (const pcName of pcNames) {
-      await gmScreen
-        .locator('#table-tracker')
-        .getByRole('button', { name: `Tirar 1 PV de ${pcName}` })
-        .first()
-        .click()
-    }
+    // O HERÓI DA FICHA QUE ESTÁ NA TELA, e só ele: o jogador da semente tem muitos, e ferir um por um pela tela
+    // fazia o caso crescer a cada herói novo. O nome vem do título da ficha dele.
+    const steppers = await playerScreen.locator('#sheet-scene').innerHTML()
+    const heroId = steppers.match(/\/personagens\/(\d+)\/vitais\/pv/)?.[1]
+    expect(heroId, 'a Ficha embutida não diz de qual personagem ela é').toBeTruthy()
+    const heroPage = await (await playerScreen.request.get(`/personagens/${heroId}`)).text()
+    const heroName = heroPage.match(/<h1[^>]*>([^<]+)</)?.[1].trim() ?? ''
+    expect(heroName, 'a ficha do personagem não tem o nome no título').not.toBe('')
+
+    // Pelo NOME, e não o primeiro da fila: a ordem sai de um d20, e "o primeiro" seria a ficha de outra pessoa.
+    await gmScreen
+      .locator('#table-tracker')
+      .getByRole('button', { name: `Tirar 1 PV de ${heroName}`, exact: true })
+      .click()
 
     await expect
       .poll(sheetHP, { timeout: 8000, message: 'a ficha do jogador não soube do dano' })
@@ -173,10 +166,6 @@ test('o dano do mestre chega na ficha do jogador, na seção em que ele está', 
       combat,
       'o remendo devolveu a ficha na aba padrão e tirou o jogador de onde ele estava',
     ).toHaveAttribute('aria-current', 'page')
-
-    for (const pcName of pcNames) {
-      await tiraDaFila(gmScreen, pcName)
-    }
   } finally {
     await closes()
   }

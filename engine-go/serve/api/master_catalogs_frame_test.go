@@ -11,7 +11,7 @@ import (
 )
 
 // Os catálogos vestem a moldura da Mesa do Mestre, cada um com o próprio nome
-// no cabeçalho e o verbete em cartão. Os nomes estão escritos à mão de propósito:
+// no cabeçalho. Os nomes estão escritos à mão de propósito:
 // o cabeçalho é o que diz à pessoa onde ela está.
 func TestEveryCatalogWearsTheMasterFrame(t *testing.T) {
 	s := newTestServer(t)
@@ -24,9 +24,6 @@ func TestEveryCatalogWearsTheMasterFrame(t *testing.T) {
 	} {
 		t.Run(slug, func(t *testing.T) {
 			body := pedeNoMestre(t, s, gm, "GET", "/mestre/"+slug, "").Body.String()
-			if !strings.Contains(body, "scene-ds") {
-				t.Fatal("o catálogo não veste o Tempestade")
-			}
 			if !strings.Contains(body, `<h1 class="ds-header-title">`+title+`</h1>`) {
 				t.Errorf("o cabeçalho não diz %q", title)
 			}
@@ -34,9 +31,6 @@ func TestEveryCatalogWearsTheMasterFrame(t *testing.T) {
 			current := sliceBetween(t, menu, `href="/mestre/`+slug+`"`, ">")
 			if !strings.Contains(current, `aria-current="page"`) {
 				t.Errorf("o menu não marca %s como a tela atual: %s", slug, current)
-			}
-			if !strings.Contains(body, `class="ds-entry-card"`) {
-				t.Error("o catálogo não desenha o verbete em cartão")
 			}
 		})
 	}

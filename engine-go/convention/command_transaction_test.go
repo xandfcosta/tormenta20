@@ -32,8 +32,9 @@ import (
 // O que mora em outro pacote: o `Record` do registro conta a posição da linha do tempo e o `NextID` lê o maior id,
 // e os dois são parte da gravação. A ficha, a sessão e o tabuleiro entram pelos guardas irmãos logo abaixo.
 func TestNoCampaignOrAccountCommandReadsInsideItsTransaction(t *testing.T) {
+	t.Parallel()
 	transactions := readsInsideTransactions(t, func(*ast.FuncDecl) bool { return true },
-		"./app/campaign", "./app/accounts")
+		"t20engine/app/campaign", "t20engine/app/accounts")
 	// O DENOMINADOR: os dois pacotes abrem transação em dezenas de comandos, e um carregamento que não achasse
 	// nenhum passaria sobre nada.
 	if transactions < 20 {
@@ -46,7 +47,8 @@ func TestNoCampaignOrAccountCommandReadsInsideItsTransaction(t *testing.T) {
 // `character.Commands` e os ajudantes deles. Os do gerador da semente (`SeedCommands`) gravam pelo mesmo caminho, e
 // o `Births` e o `Boot` ficam de fora: um faz nascer a linha do tempo, e o outro corre antes de o servidor atender.
 func TestNoSheetCommandReadsInsideItsTransaction(t *testing.T) {
-	transactions := readsInsideTransactions(t, isMethodOfCommands, "./app/character")
+	t.Parallel()
+	transactions := readsInsideTransactions(t, isMethodOfCommands, "t20engine/app/character")
 	if transactions < 1 {
 		t.Fatalf("achei %d transações nos comandos da ficha: o `decideOnSheet` abre uma, e o critério deixou de "+
 			"casar", transactions)
@@ -56,8 +58,9 @@ func TestNoSheetCommandReadsInsideItsTransaction(t *testing.T) {
 // O MESMO, para a sessão ao vivo e os gestos do grupo (`app/rest`, `app/initiative`): eles decidem no `DecideWith`,
 // sobre a sessão refeita e as fichas abertas, e a transação só grava.
 func TestNoSessionGestureReadsInsideItsTransaction(t *testing.T) {
+	t.Parallel()
 	transactions := readsInsideTransactions(t, isNotOfTheBoot,
-		"./app/session", "./app/rest", "./app/initiative")
+		"t20engine/app/session", "t20engine/app/rest", "t20engine/app/initiative")
 	if transactions < 3 {
 		t.Fatalf("achei %d transações na sessão: o `DecideWith` abre uma, e o critério deixou de "+
 			"casar", transactions)
@@ -69,7 +72,8 @@ func TestNoSessionGestureReadsInsideItsTransaction(t *testing.T) {
 // Quase todo gesto dele DEVOLVE a gravação em vez de abrir a transação, e é por ela que ele entra na conta
 // (`returnedWrite`).
 func TestNoBoardGestureReadsInsideItsTransaction(t *testing.T) {
-	transactions := readsInsideTransactions(t, isNotOfTheBoot, "./app/boards")
+	t.Parallel()
+	transactions := readsInsideTransactions(t, isNotOfTheBoot, "t20engine/app/boards")
 	if transactions < 4 {
 		t.Fatalf("achei %d gravações no tabuleiro: o abrir faz a dele na transação, e o encerrar, o copiar e o "+
 			"`beside` a devolvem; o critério deixou de casar", transactions)
@@ -95,22 +99,13 @@ func isMethodOfCommands(fn *ast.FuncDecl) bool {
 	return ok && receiver.Name == "Commands"
 }
 
-// readsInsideTransactions reprova cada leitura dentro de uma transação aberta nas funções de `patterns` que
+// readsInsideTransactions reprova cada leitura dentro de uma transação aberta nas funções dos pacotes de `paths` que
 // `measured` escolhe, e devolve quantas transações mediu.
-func readsInsideTransactions(t *testing.T, measured func(*ast.FuncDecl) bool, patterns ...string) int {
+func readsInsideTransactions(t *testing.T, measured func(*ast.FuncDecl) bool, paths ...string) int {
 	t.Helper()
 	reads := selectQueries(t)
-	// Da FONTE, e não dos dados de exportação: o `x/tools` deste módulo não lê os do Go da máquina.
-	cfg := &packages.Config{Mode: packages.LoadAllSyntax, Dir: ".."}
-	pkgs, err := packages.Load(cfg, patterns...)
-	if err != nil {
-		t.Fatalf("carregar os pacotes: %v", err)
-	}
 	transactions := 0
-	for _, pkg := range pkgs {
-		if len(pkg.Errors) > 0 {
-			t.Fatalf("o pacote %s não compila: %v", pkg.PkgPath, pkg.Errors)
-		}
+	for _, pkg := range typedPackages(t, paths...) {
 		bodies := map[*types.Func]*ast.FuncDecl{}
 		for _, file := range pkg.Syntax {
 			for _, decl := range file.Decls {

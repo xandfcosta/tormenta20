@@ -65,9 +65,10 @@ engine-go/
 ```
 
 **A seta só aponta para BAIXO**: `serve` → `app` → `domain` + `infra`, e o
-`infra` não conhece ninguém. Garantem os `boundary_test.go` de cada pacote e,
-entre GRUPOS, o `TestNoLayerImportsUpwards`, que varre a árvore e não uma
-lista. **Entrada nova numa lista de permitidos é decisão, argumentada na linha.**
+`infra` não conhece ninguém. Garantem os `boundary_test.go` dos pacotes de
+`domain` e do `infra/events`, o `TestNoSceneImportsBeyondItsBoundary` nas cenas de
+`serve/web` e, entre GRUPOS, o `TestNoLayerImportsUpwards`, que varre a árvore e não
+uma lista. **Entrada nova numa lista de permitidos é decisão, argumentada na linha.**
 
 ### O `app/`, e o que ele NÃO é
 

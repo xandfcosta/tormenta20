@@ -15,6 +15,10 @@ import { sendGesture } from './support/gesture'
  */
 
 const MESA = '/campanhas/7/sessoes/10'
+
+// UM DEPOIS DO OUTRO, no mesmo worker: a mesa só aceita um ataque por vez, e os dois casos põem um nela.
+test.describe.configure({ mode: 'default' })
+
 const ALVO = 'Goblin Salteador'
 
 /** Um comando da mesa pela API, devolvendo a frase da recusa ("" quando não houve). */

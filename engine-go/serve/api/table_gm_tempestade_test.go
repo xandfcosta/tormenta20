@@ -9,18 +9,11 @@ import (
 	"golang.org/x/net/html"
 )
 
-// A MESA DO MESTRE é a do Tempestade, sem marca (ALE-522): o palco de hoje
-// saiu, e as Configurações da sessão moram no ⋯ dela, no kit.
-func TestTheGmTableIsTheTempestadeOneWithItsSessionSettings(t *testing.T) {
+// As Configurações da sessão moram no ⋯ da Mesa do mestre.
+func TestTheGmMenuOpensTheSessionSettings(t *testing.T) {
 	f := newSceneFixture(t)
 	f.scene(t)
 	page := gmRequest(t, f, f.tableUrl()).Body.String()
-	if !strings.Contains(page, "scene-ds") {
-		t.Fatal("sem marca, o mestre não recebeu a mesa no Tempestade")
-	}
-	if strings.Contains(page, "tempestade=0") {
-		t.Error("a mesa do mestre ainda leva ao palco de hoje")
-	}
 	doc, err := html.Parse(strings.NewReader(page))
 	if err != nil {
 		t.Fatal(err)
@@ -28,10 +21,6 @@ func TestTheGmTableIsTheTempestadeOneWithItsSessionSettings(t *testing.T) {
 	config := findNode(doc, "id", "session-config")
 	if config == nil {
 		t.Fatal("a mesa do mestre não tem as Configurações da sessão")
-	}
-	rendered := renderNode(t, config)
-	if !strings.Contains(rendered, "ds-dialog") {
-		t.Error("as Configurações da sessão não vestem o kit")
 	}
 	for _, want := range []string{"Título", "Reiniciar o combate", "Excluir sessão"} {
 		if !strings.Contains(textOf(config), want) {

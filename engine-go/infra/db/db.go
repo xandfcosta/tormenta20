@@ -95,7 +95,7 @@ func OpenObserved(path string, observe ConnectionObserver) (*sql.DB, error) {
 	}
 	// Depois de migrar, CONFERIR: a migração constar aplicada não prova que a
 	// tabela existe.
-	if err := assertSchema(sqlDB, migrationsFS); err != nil {
+	if err := assertSchema(sqlDB); err != nil {
 		_ = sqlDB.Close()
 		return nil, err
 	}

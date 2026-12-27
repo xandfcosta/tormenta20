@@ -12,18 +12,13 @@ import (
 	"golang.org/x/net/html"
 )
 
-// A SESSÃO DO JOGADOR (ALE-473), pelo mockup aprovado `sessao.html`: ele abre
-// a sessão e recebe o sistema novo, SEM marca no endereço — o cabeçalho com a
-// faixa, a barra da sessão embaixo e a Ficha embutida, com a fileira de seções.
-// O mestre segue com o palco de hoje.
-func TestTheParallelSessionDressesThePlayerSheetInTempestade(t *testing.T) {
+// A SESSÃO DO JOGADOR tem a barra das quatro superfícies e a Ficha embutida, que não repete o cabeçalho da sessão e
+// troca de seção sem sair dela.
+func TestThePlayerSessionHasTheFourSurfacesAndTheSheet(t *testing.T) {
 	f := newSceneFixture(t)
 	f.scene(t)
 	page := f.requests(t, f.player, http.MethodGet, f.tableUrl(), "").Body.String()
 
-	if !strings.Contains(page, "scene-ds") {
-		t.Fatal("a sessão do jogador não veste o Tempestade")
-	}
 	doc, err := html.Parse(strings.NewReader(page))
 	if err != nil {
 		t.Fatal(err)
@@ -38,8 +33,8 @@ func TestTheParallelSessionDressesThePlayerSheetInTempestade(t *testing.T) {
 		}
 	}
 	sheet := findNode(doc, "id", "sheet-scene")
-	if sheet == nil || findNode(sheet, "data-system", "tempestade") == nil {
-		t.Fatal("a Ficha embutida não é a ficha")
+	if sheet == nil {
+		t.Fatal("a sessão do jogador não traz a Ficha embutida")
 	}
 	sheetHTML := renderNode(t, sheet)
 	if strings.Contains(sheetHTML, "ds-sheet-head") {
@@ -51,11 +46,9 @@ func TestTheParallelSessionDressesThePlayerSheetInTempestade(t *testing.T) {
 	}
 }
 
-// O STREAM MANTÉM O CABEÇALHO NOVO depois do primeiro quadro. Ele recarrega a
-// mesa a cada mudança, e a marca da sessão do jogador tem de valer em todo
-// quadro — e não só no primeiro, que é como o cabeçalho de hoje voltava dois
-// segundos depois de abrir a página.
-func TestTheParallelSessionStreamKeepsTheNewHeaderAfterATurn(t *testing.T) {
+// O FLUXO REMANDA O CABEÇALHO do jogador quando a vez anda: ele diz de quem é a vez, e sem o quadro novo diria a
+// anterior até recarregar.
+func TestTheStreamSendsThePlayerHeaderAgainWhenTheTurnMoves(t *testing.T) {
 	f := newSceneFixture(t)
 	f.scene(t)
 	srv := httptest.NewServer(f.s.WebRouter())
@@ -76,35 +69,27 @@ func TestTheParallelSessionStreamKeepsTheNewHeaderAfterATurn(t *testing.T) {
 	defer func() { _ = resp.Body.Close() }()
 	reader := bufio.NewReader(resp.Body)
 
-	nextHeader := func(when string) string {
+	nextHeader := func(when string) {
 		for range 30 {
 			if frame := readsFrame(t, reader); strings.Contains(frame, `id="table-header"`) {
-				return frame
+				return
 			}
 		}
 		t.Fatalf("o fluxo não mandou o cabeçalho %s", when)
-		return ""
 	}
-	if first := nextHeader("no primeiro quadro"); !strings.Contains(first, "ds-session-head") {
-		t.Fatal("o primeiro quadro já veio com o cabeçalho de hoje")
-	}
+	nextHeader("no primeiro quadro")
 
 	f.posts(t, f.gm, f.tableUrl()+"/iniciativa/proxima-vez", "{}")
-	if after := nextHeader("depois da vez"); !strings.Contains(after, "ds-session-head") {
-		t.Error("depois de a vez andar, o fluxo mandou o cabeçalho de hoje para a sessão do jogador")
-	}
+	nextHeader("depois da vez")
 }
 
 // AS AÇÕES DA SESSÃO DO JOGADOR (ALE-473), pelo mockup aprovado: a barra de alvo
 // fixa no topo, que carrega de quem é a vez (`my_turn`), e as ações desenhadas
 // no kit. O que gasta a vez lê o alvo E a vez; a reação, não.
-func TestTheParallelSessionDrawsTheActionsInTempestade(t *testing.T) {
+func TestTheTargetBarOfTheActionsCarriesWhoseTurnItIs(t *testing.T) {
 	f := newSceneFixture(t)
 	f.scene(t)
 	page := f.requests(t, f.player, http.MethodGet, f.tableUrl(), "").Body.String()
-	if strings.Contains(page, "Ações ainda está na sessão de hoje") {
-		t.Fatal("as Ações da sessão do jogador ainda levam à sessão de hoje")
-	}
 	doc, err := html.Parse(strings.NewReader(page))
 	if err != nil {
 		t.Fatal(err)

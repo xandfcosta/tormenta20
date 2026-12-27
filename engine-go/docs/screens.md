@@ -109,8 +109,9 @@ ANTES dela — daí `s.tableMemory`. O sinal: "o fim de X tem de alcançar isto"
 **Sentinela do `app/` se lê com `errors.Is`** (`campaign.ErrNoSuchCampaign`),
 sem enum traduzido pelo hospedeiro.
 
-O `boundary_test.go` de cada `serve/web/*` PERMITE imports e recusa o hospedeiro
-— não pelo ciclo, que o compilador pega, mas pelo atalho: import direto de
+A fronteira de cada `serve/web/*` mora em `convention/scene_boundary_test.go`: o que
+a cena pode importar, e por quê. Pasta nova reprova até ter a dela. O que ela pega não
+é o ciclo, que o compilador recusa, e sim o atalho: import direto de
 `domain/catalog` contornando o `book`, que não é erro e é a divisão vazando por
 baixo.
 
