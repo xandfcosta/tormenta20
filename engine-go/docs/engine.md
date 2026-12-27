@@ -463,11 +463,12 @@ modificador some sem erro. Guarda: `TestNoCatalogScaleIsOneTheEngineCannotRead`.
 ### O poder geral chega por mais de uma via
 
 A vaga da classe, a origem (que deixa escolher ou dá pelo nome) e a habilidade de raça (o Versátil, a Memória Póstuma, a troca da
-Deformidade) dão o MESMO poder. Regra que pergunta por um poder geral ou da Tormenta pergunta ao `Ruleset.powersHeld`, ou ao
-`HoldsGeneralPower`, e nunca à coluna `classPowers`: quem lê só a coluna acerta na classe e erra calado nas outras. O poder de
+Deformidade) dão o MESMO poder. Regra que pergunta por um poder geral ou da Tormenta pergunta ao `Ruleset.PowersHeld`, ou ao
+`HoldsGeneralPower`, e nunca à coluna `classPowers`: quem lê só a coluna acerta na classe e erra calado nas outras. A aba
+Poderes veste essa mesma lista com o nome, o texto e a página (`generalPowersHeldBy`), e o poder de duas vias é uma linha só. O poder de
 CLASSE é o `ownedPowersOfEveryClass`, que conta o nível nela.
 
-O que a origem dá pelo nome já soma modificador com ela, e por isso quem SOMA o pula (`heldByOriginName`). O poder que a
+O que a origem dá pelo nome já soma modificador com ela, e por isso quem SOMA o pula (`HeldByOriginName`). O poder que a
 ficha tem por duas vias conta uma vez, e a escolha repetida continua permitida. Regra nova desse tipo entra na tabela do `TestEveryProvenanceOfAGeneralPowerGivesTheSameSheet`.
 
 ### O poder da Tormenta CRESCE com os outros
@@ -477,7 +478,7 @@ poder dá sozinho, e o mesmo tanto entra a cada `step` outros. As Asas Insetoide
 escrevem o `each`. Quem resolve é o `Ruleset.GrownByTormenta`, em dois momentos: na coleta, para o poder que vale sempre,
 e no uso (`Decision.SpendTheUse`), para o que custa PM, cujo efeito guarda o número de quando foi usado.
 
-A conta dos poderes é a do `powersHeld` (`tormentaPowersHeld`). O bônus de perícia da Deformidade conta como
+A conta dos poderes é a do `PowersHeld` (`tormentaPowersHeld`). O bônus de perícia da Deformidade conta como
 poder da Tormenta para o crescimento, e nem ele nem o poder que o trocou contam para a perda de Carisma (p24).
 
 "Quatro outros poderes da Tormenta" é pré-requisito, e a ficha o ESCREVE sem barrar, com quantos faltam (`requirementsFor`,

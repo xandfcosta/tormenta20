@@ -94,7 +94,11 @@ func TestExemptionsComeFromTheRaceCatalogWithTheAbilityName(t *testing.T) {
 	// E O PODER GERAL também concede, desde o Fanático (p128). Ele isenta UMA
 	// das duas metades, e o caso prende as duas pontas: a que ele compra e a que
 	// ele não compra — sem a segunda, reusar a flag larga do anão passaria.
-	fanatico := exemptionsOf(sheet.CharacterDTO{ClassPowers: `["fanatico"]`})
+	catalogs, err := engine.PrimeEngineCatalogs()
+	if err != nil {
+		t.Fatalf("montar o catálogo: %v", err)
+	}
+	fanatico := exemptionsOf(sheet.CharacterDTO{ClassPowers: `["fanatico"]`, Ruleset: engine.BookRuleset(catalogs)})
 	if name := fanatico[engine.DisplacementIgnoresArmor]; name != "Fanático" {
 		t.Errorf("a isenção de armadura do Fanático veio como %q — a Mochila risca o "+
 			"modificador dizendo QUEM o anula, e o nome sai do `general-powers.json`", name)

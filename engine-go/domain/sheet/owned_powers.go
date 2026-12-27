@@ -43,7 +43,9 @@ type OwnedPower struct {
 	// Vazio no poder geral e no da Tormenta, que não pertencem a ninguém, e no
 	// divino, cuja fonte já vem escrita no catálogo.
 	Owner string
-	Page  int
+	// AlsoFrom são as outras procedências do mesmo poder geral: o Sortudo da vaga que a origem também dá. A linha é uma só.
+	AlsoFrom []PowerSource
+	Page     int
 	// WordedEffects são os sentidos e as imunidades que ele dá — quem os junta é o `SensesAndImmunities`.
 	WordedEffects []book.WordedEffect
 }
@@ -52,20 +54,22 @@ type OwnedPower struct {
 //
 // @example OwnedPowers(dto) // [{ID: "dahllan-armadura-de-allihanna", Source: "race", …}, …]
 func OwnedPowers(dto CharacterDTO) []OwnedPower {
+	general := generalPowersHeldBy(dto)
 	outside := []OwnedPower{}
 	outside = append(outside, raceAbilitiesOf(dto)...)
-	outside = append(outside, raceHeldPowersOf(dto)...)
+	outside = append(outside, general.firstFrom(engine.HeldByRace)...)
 	outside = append(outside, borrowedAbilitiesOf(dto)...)
-	outside = append(outside, chosenOriginBenefitsOf(dto)...)
-	outside = append(outside, originPickedPowersOf(dto)...)
+	outside = append(outside, chosenOriginBenefitsOf(dto, general)...)
+	outside = append(outside, general.firstFrom(engine.HeldByOriginPick, engine.HeldByOriginName)...)
 	outside = append(outside, automaticClassPowersOf(dto)...)
-	outside = append(outside, chosenPowersOf(dto)...)
+	outside = append(outside, chosenClassPowersOf(dto)...)
+	outside = append(outside, general.firstFrom(engine.HeldByClass)...)
 	outside = append(outside, godPowerOf(dto)...)
 	return append(outside, itemEnchantActivationsOf(dto)...)
 }
 
-// As montagens por verbete: a raça, a classe e o poder geral chegam à ficha por mais de um caminho, e o campo novo do
-// `OwnedPower` se escreve aqui uma vez. O benefício de origem, o poder do deus e o encanto têm um caminho só.
+// As montagens por verbete: a raça e a classe chegam à ficha por mais de um caminho, e o campo novo do `OwnedPower` se
+// escreve aqui uma vez. O poder geral, o benefício de origem, o poder do deus e o encanto têm um caminho só.
 
 func ownedRaceAbility(ability book.RaceAbility, owner string) OwnedPower {
 	return OwnedPower{
@@ -78,13 +82,6 @@ func ownedClassPower(power book.ClassPower) OwnedPower {
 	return OwnedPower{
 		ID: power.ID, Name: power.Name, Detail: power.Description,
 		Source: PowerFromClass, Owner: power.ClassName, Page: power.BookPage, WordedEffects: power.WordedEffects,
-	}
-}
-
-func ownedGeneralPower(power book.GeneralPower, source PowerSource, owner string) OwnedPower {
-	return OwnedPower{
-		ID: power.ID, Name: power.Name, Detail: power.Description,
-		Source: source, Owner: owner, Page: power.BookPage, WordedEffects: power.WordedEffects,
 	}
 }
 
@@ -202,28 +199,6 @@ func borrowedAbilitiesOf(dto CharacterDTO) []OwnedPower {
 	return outside
 }
 
-// raceHeldPowersOf são os poderes que uma habilidade de raça deu: o da Tormenta
-// que a Deformidade trocou por um bônus (p24, ALE-493), o geral da Memória
-// Póstuma (p29, ALE-502). A ficha os TEM, e o dono é a habilidade.
-func raceHeldPowersOf(dto CharacterDTO) []OwnedPower {
-	outside := []OwnedPower{}
-	abilities := raceAbilitiesWithChoice(dto)
-	for id, picks := range RaceAbilityPicks(dto) {
-		ability, known := abilities[id]
-		if !known {
-			continue
-		}
-		for _, pick := range picks {
-			power, found := book.GeneralPowers()[pick]
-			if !found {
-				continue
-			}
-			outside = append(outside, ownedGeneralPower(power, sourceOfGeneral(power), ability.Name))
-		}
-	}
-	return outside
-}
-
 // raceAbilitiesOf são as habilidades de cada raça da ficha.
 //
 // Quem lê o catálogo é o `RaceTraitsByKey`, indexado por id E por nome, porque
@@ -249,7 +224,9 @@ func raceAbilitiesOf(dto CharacterDTO) []OwnedPower {
 
 // chosenOriginBenefitsOf são só os ESCOLHIDOS: a origem oferece mais do que o
 // personagem leva, então listar todos daria como possuído o que ninguém pegou.
-func chosenOriginBenefitsOf(dto CharacterDTO) []OwnedPower {
+//
+// O benefício que DÁ um poder pelo nome fica de fora: ele só aponta, e quem entra na lista é o poder.
+func chosenOriginBenefitsOf(dto CharacterDTO, general heldGeneralPowers) []OwnedPower {
 	origin, found := book.Origins()[dto.Origin]
 	if !found {
 		return nil
@@ -260,7 +237,7 @@ func chosenOriginBenefitsOf(dto CharacterDTO) []OwnedPower {
 	}
 	outside := []OwnedPower{}
 	for _, b := range OriginBenefitsOf(origin) {
-		if !chosen[b.ID] {
+		if !chosen[b.ID] || general.namedBy(b.ID) {
 			continue
 		}
 		outside = append(outside, OwnedPower{
@@ -271,43 +248,11 @@ func chosenOriginBenefitsOf(dto CharacterDTO) []OwnedPower {
 	return outside
 }
 
-// originPickedPowersOf são os poderes escolhidos DENTRO de um benefício de origem ("um
-// poder de combate a sua escolha", p91). O benefício já sai no `chosenOriginBenefitsOf`,
-// mas o poder escolhido nele é outro poder, com o gesto dele: sem esta lista, o motor
-// somava os modificadores do Bloqueio com Escudo e o Usar recusava dizendo que a ficha
-// não o tinha. Quem diz quais são é o motor (`OriginPickedPowerIDs`), a mesma resposta
-// que a derivação usa.
-func originPickedPowersOf(dto CharacterDTO) []OwnedPower {
-	if dto.Ruleset == nil {
-		return nil
-	}
-	ch, err := EngineCharacterFrom(dto)
-	if err != nil {
-		return nil
-	}
-	owner := ""
-	if origin, found := book.Origins()[dto.Origin]; found {
-		owner = origin.Name
-	}
-	outside := []OwnedPower{}
-	for _, id := range dto.Ruleset.OriginPickedPowerIDs(ch) {
-		power, found := book.GeneralPowers()[id]
-		if !found {
-			continue
-		}
-		// A PROCEDÊNCIA É A ORIGEM, e não "poder geral": é ela que o dá, e ele não
-		// ocupa vaga — o `FreePicks` conta como grátis o que não vem da classe nem
-		// das vagas de poder geral.
-		outside = append(outside, ownedGeneralPower(power, PowerFromOrigin, owner))
-	}
-	return outside
-}
-
 // automaticClassPowersOf são as que o NÍVEL concede, sem escolha.
 //
 // Quem decide a posse é o MOTOR, com a mesma regra que a derivação usa para
 // somar os modificadores. A lista de ESCOLHIDOS entra vazia de propósito: quem
-// escolheu já sai em `chosenPowersOf`, e passá-la aqui daria o poder duas vezes.
+// escolheu já sai em `chosenClassPowersOf`, e passá-la aqui daria o poder duas vezes.
 func automaticClassPowersOf(dto CharacterDTO) []OwnedPower {
 	choices := ClassChoiceSelections(dto)
 	outside := []OwnedPower{}
@@ -326,12 +271,12 @@ func automaticClassPowersOf(dto CharacterDTO) []OwnedPower {
 	return outside
 }
 
-// chosenPowersOf são os ids da coluna `classPowers` — poder de classe, poder
-// geral ou poder da Tormenta, nessa ordem de busca.
+// chosenClassPowersOf são os poderes de CLASSE da coluna `classPowers`. Os gerais e os da Tormenta que ela guarda saem da
+// lista do motor (`generalPowersHeldBy`).
 //
 // Blob torto vira lista vazia: a ficha não pode deixar de abrir porque uma linha
 // do banco está errada.
-func chosenPowersOf(dto CharacterDTO) []OwnedPower {
+func chosenClassPowersOf(dto CharacterDTO) []OwnedPower {
 	outside := []OwnedPower{}
 	chosen := map[string]bool{}
 	for _, id := range UnmarshalStrings(dto.ClassPowers) {
@@ -346,10 +291,6 @@ func chosenPowersOf(dto CharacterDTO) []OwnedPower {
 				continue
 			}
 			outside = append(outside, ownedClassPower(power))
-			continue
-		}
-		if power, found := book.GeneralPowers()[id]; found {
-			outside = append(outside, ownedGeneralPower(power, sourceOfGeneral(power), ""))
 		}
 	}
 	return outside
@@ -377,15 +318,7 @@ func ownsChosenClassPower(
 //
 //	sheet.OwnsPower(dto, engine.WildTierPowerID(engine.WildTierNormal))
 func OwnsPower(dto CharacterDTO, id string) bool {
-	if slices.ContainsFunc(OwnedPowers(dto), func(owned OwnedPower) bool { return owned.ID == id }) {
-		return true
-	}
-	// O benefício de origem que DÁ um poder pelo nome está na lista com o id do benefício: quem sabe que ele é o Ginete é o motor.
-	if dto.Ruleset == nil {
-		return false
-	}
-	ch, err := EngineCharacterFrom(dto)
-	return err == nil && dto.Ruleset.HoldsGeneralPower(ch, id)
+	return slices.ContainsFunc(OwnedPowers(dto), func(owned OwnedPower) bool { return owned.ID == id })
 }
 
 // godPowerOf são os poderes que a devoção concede, pelo id do catálogo que a ficha guarda. Um id que o livro não

@@ -21,6 +21,7 @@ func powerLocksOf(t *testing.T, dto CharacterDTO, spellID string) map[string]str
 
 func TestTheClericsPowersAreAugmentsOfTheDivineSpell(t *testing.T) {
 	cleric := CharacterDTO{
+		Ruleset:     bookWorld(t),
 		Classes:     []ClassDTO{{ClassName: "Clérigo", Level: 8}},
 		ClassPowers: `["class.clerigo.prece-de-combate","class.clerigo.magia-sagrada-profana","class.clerigo.comunhao-vital"]`,
 	}
@@ -56,7 +57,7 @@ func TestTheClericsPowersAreAugmentsOfTheDivineSpell(t *testing.T) {
 }
 
 func TestTheArcanistAndDruidPowersLockByTheSpell(t *testing.T) {
-	arcanist := CharacterDTO{Classes: []ClassDTO{{ClassName: "Arcanista", Level: 8}}, ClassPowers: `["class.arcanista.magia-pungente"]`}
+	arcanist := CharacterDTO{Ruleset: bookWorld(t), Classes: []ClassDTO{{ClassName: "Arcanista", Level: 8}}, ClassPowers: `["class.arcanista.magia-pungente"]`}
 	// O Sono pede Vontade (p207); a Armadura Arcana não pede resistência nenhuma (p181).
 	if lock := powerLocksOf(t, arcanist, "sono")["Magia Pungente"]; lock != "" {
 		t.Errorf("a Pungente tranca o Sono com %q", lock)
@@ -72,6 +73,7 @@ func TestTheArcanistAndDruidPowersLockByTheSpell(t *testing.T) {
 	}
 
 	druid := CharacterDTO{
+		Ruleset:      bookWorld(t),
 		Classes:      []ClassDTO{{ClassName: "Druida", Level: 9}},
 		ClassPowers:  `["class.druida.liberdade-da-pradaria"]`,
 		PowerChoices: `{"class.druida.magias-1-circulo":["convocacao","transmutacao","abjuracao"]}`,
@@ -90,6 +92,7 @@ func TestTheArcanistAndDruidPowersLockByTheSpell(t *testing.T) {
 // (p131): o turno cobra o movimento, e as duas — mudanças na mesma característica — não se acumulam (p171).
 func TestTheCombatPrayerCastsAsAMovementAction(t *testing.T) {
 	cleric := CharacterDTO{
+		Ruleset:     bookWorld(t),
 		Classes:     []ClassDTO{{ClassName: "Clérigo", Level: 8}},
 		ClassPowers: `["class.clerigo.prece-de-combate","magia-acelerada"]`,
 	}

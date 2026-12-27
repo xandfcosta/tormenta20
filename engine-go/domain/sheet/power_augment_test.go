@@ -11,6 +11,7 @@ import (
 // um com o cadeado da magia, e o preço da conjuração soma os dois tipos de aprimoramento numa resposta só.
 func TestTheSpellListsThePowerAugmentsTheSheetHas(t *testing.T) {
 	arcanist := CharacterDTO{
+		Ruleset:     bookWorld(t),
 		Classes:     []ClassDTO{{ClassName: "Arcanista", Level: 8}},
 		ClassPowers: `["magia-acelerada","magia-discreta"]`,
 	}
@@ -33,6 +34,7 @@ func TestTheSpellListsThePowerAugmentsTheSheetHas(t *testing.T) {
 
 func TestThePriceSumsTheSpellAndThePowerAugments(t *testing.T) {
 	arcanist := CharacterDTO{
+		Ruleset:     bookWorld(t),
 		Classes:     []ClassDTO{{ClassName: "Arcanista", Level: 8}},
 		ClassPowers: `["magia-acelerada","magia-discreta"]`,
 	}

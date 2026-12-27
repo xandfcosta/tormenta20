@@ -2928,6 +2928,32 @@
               { "catalogId": "adaga", "equipped": "wielded2" }
             ]
           }
+        },
+        {
+          "create": {
+            "name": "Humano Artista Nv3",
+            "races": ["humano"],
+            "origin": "artista",
+            "originChoices": ["poder-sortudo", "poder-atraente"],
+            "classPowers": ["sortudo"],
+            "powerChoices": { "foco-em-pericia": ["Percepção"] },
+            "classes": [{ "className": "Bardo", "level": 3 }],
+            "strength": 0,
+            "dexterity": 2,
+            "constitution": 1,
+            "intelligence": 1,
+            "wisdom": 0,
+            "charisma": 4,
+            "size": "Médio",
+            "displacement": 9,
+            "raceAttributeChoices": {
+              "floatingPicks": ["dexterity", "constitution", "charisma"],
+              "abilityPicks": { "humano-versatil": ["Percepção", "foco-em-pericia"] }
+            },
+            "items": [
+              { "catalogId": "adaga", "equipped": "wielded" }
+            ]
+          }
         }
       ]
     },

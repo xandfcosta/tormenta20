@@ -11,7 +11,7 @@ import (
 // O PODER QUE A ORIGEM DEIXA ESCOLHER ("um poder de combate a sua escolha", p91).
 //
 // A escolha mora no `powerChoices`, sob o id do BENEFÍCIO, e é ali que o motor a lê
-// (`engine.Ruleset.OriginPickedPowerIDs`). Ela não é a escolha DE um poder, como a perícia do
+// (`engine.Ruleset.PowersHeld`). Ela não é a escolha DE um poder, como a perícia do
 // Foco em Perícia: é qual poder geral a origem dá. Por isso tem a leitura, a gravação e a
 // conferência próprias, e o `powerPicksFit` a deixa para o `originPicksFit`.
 

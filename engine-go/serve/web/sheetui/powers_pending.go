@@ -82,34 +82,18 @@ func partnerTypePendings(dto sheet.CharacterDTO) []pendencia {
 func generalChoicePendings(dto sheet.CharacterDTO) []pendencia {
 	picks := sheet.PowerPicks(dto.PowerChoices)
 	outside := []pendencia{}
-	seen := map[string]bool{}
 	for _, owned := range sheet.OwnedPowers(dto) {
-		id := generalPowerIDOf(owned)
+		id := owned.ID
 		power, chooses := book.PowerWithChoice(id)
-		if id == "" || !chooses || seen[id] || len(picks[id]) > 0 {
+		if _, general := book.GeneralPowers()[id]; !general || !chooses || len(picks[id]) > 0 {
 			continue
 		}
-		seen[id] = true
 		outside = append(outside, pendencia{
 			Source: "classe", Label: power.Name + ": escolher " + strings.ToLower(power.Choice.Label),
 			PowerID: id,
 		})
 	}
 	return outside
-}
-
-// generalPowerIDOf é o id do poder geral que a linha possuída é — pelo id, ou
-// pelo nome quando ela veio da origem com o id do benefício.
-func generalPowerIDOf(owned sheet.OwnedPower) string {
-	if _, found := book.GeneralPowers()[owned.ID]; found {
-		return owned.ID
-	}
-	for id, power := range book.GeneralPowers() {
-		if power.Name == owned.Name {
-			return id
-		}
-	}
-	return ""
 }
 
 // attributeRacePending é o `+1 ×3` do humano e a ascendência do suraggel.

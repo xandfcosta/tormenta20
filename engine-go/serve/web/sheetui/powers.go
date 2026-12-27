@@ -168,7 +168,7 @@ func powerRowFor(
 	dto sheet.CharacterDTO, power ownedPower, gate sheet.UseGate,
 ) powerRow {
 	row := powerRow{
-		ID: power.ID, Name: power.Name, Source: shortSource(power.Source),
+		ID: power.ID, Name: power.Name, Source: power.Source,
 		Detail: power.Detail, Requires: requirementsFor(dto, power.ID), Page: power.Page, Glyph: "BookOpen", Command: power.ID,
 	}
 	spec := book.ActivationOf(power.ID, power.Name)
