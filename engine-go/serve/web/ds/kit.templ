@@ -142,6 +142,13 @@ templ Row(title, meta, value string, href templ.SafeURL) {
 	}
 }
 
+// LinkRow é a linha que leva a outro lugar com um gesto próprio, como a troca macia de aba (`SoftNav`).
+templ LinkRow(title string, href templ.SafeURL, attrs templ.Attributes) {
+	<a class="ds-row" href={ href } { attrs... }>
+		@rowFace(title, "", "")
+	</a>
+}
+
 templ rowFace(title, meta, value string) {
 	<div>
 		<div class="ds-row-title">{ title }</div>

@@ -68,3 +68,29 @@ func TestTheTabLinkAsksOnlyForTheScene(t *testing.T) {
 		}
 	}
 }
+
+// O "MAIS SEÇÕES" do celular troca só a cena, como as abas, e se fecha: o remendo preserva o diálogo aberto.
+func TestTheMoreSectionsLinksSwitchLikeTheTabs(t *testing.T) {
+	f := newSceneFixture(t)
+	page, err := xhtml.Parse(strings.NewReader(spellScreen(t, f, f.charID)))
+	if err != nil {
+		t.Fatalf("ler a ficha: %v", err)
+	}
+	more := findNode(page, "id", "sheet-more")
+	if more == nil {
+		t.Fatal("a ficha não tem o Mais seções")
+	}
+	links := elementsWhere(more, func(n *xhtml.Node) bool { return n.Data == "a" })
+	if len(links) == 0 {
+		t.Fatal("o Mais seções não tem seção nenhuma")
+	}
+	for _, link := range links {
+		gesture := attr(link, "data-on:click")
+		if !strings.Contains(gesture, "@get(el.href)") {
+			t.Errorf("%s navega em vez de trocar só a cena", attr(link, "href"))
+		}
+		if !strings.Contains(gesture, "close()") {
+			t.Errorf("%s troca a cena e deixa o diálogo aberto por cima", attr(link, "href"))
+		}
+	}
+}
