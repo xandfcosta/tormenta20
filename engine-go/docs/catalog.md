@@ -159,6 +159,9 @@ servidor; o filtro da tela é só conveniência.
 
 ### O rascunho e a cópia
 
+O personagem é do jogador, e a campanha só o vincula: apagar a campanha solta as cópias (`sheet.CampaignLeft`), com o
+que viveram na mesa, e cada uma vira um rascunho de quem a joga.
+
 A ficha sem `campaignId` é o **rascunho**, e ele aceita os mesmos gestos da cópia da campanha. O que
 muda é a entrada: a cópia nasce inteira, porque dano, efeitos e condições não atravessam o
 `cloneCharacterTx`. Tabela nova que pende da ficha ou do item entra no `cloneSteps` ou diz, no

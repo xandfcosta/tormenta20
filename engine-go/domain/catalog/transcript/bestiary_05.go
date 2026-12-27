@@ -89,7 +89,7 @@ var bestiaryPart05 = []Creature{
 		Displacement: "6m (4q)",
 		Attacks: []CreatureAttack{
 			{Name: "Espada longa", AttackBonus: 15, Damage: "1d8+15", Special: "19"},
-			{Name: "Arco longo (à distância)", AttackBonus: 11, Damage: "1d8+6", Special: "x3"},
+			{Name: "Arco longo (à distância)", AttackBonus: 11, Damage: "1d8+6", Special: "x3", Ranged: true},
 		},
 		SpecialAbilities: []string{},
 		BookPage:         300,
@@ -120,7 +120,7 @@ var bestiaryPart05 = []Creature{
 		Displacement: "9m (6q), escalada 9m (6q)",
 		Attacks: []CreatureAttack{
 			{Name: "Adaga", AttackBonus: 8, Damage: "1d4+3", Special: "19"},
-			{Name: "Besta leve (à distância)", AttackBonus: 9, Damage: "1d8+3", Special: "19"},
+			{Name: "Besta leve (à distância)", AttackBonus: 9, Damage: "1d8+3", Special: "19", Ranged: true},
 		},
 		SpecialAbilities: []string{
 			"Engenhocas (padrão): teste Ofício (engenhoqueiro) CD 15 ativa uma engenhoca; CD +5 por reativação. Falha entala a engenhoca.",
@@ -302,6 +302,7 @@ var bestiaryPart05 = []Creature{
 				AttackBonus: 27,
 				Damage:      "1d6+12 mais veneno",
 				Special:     "x3",
+				Ranged:      true,
 			},
 		},
 		SpecialAbilities: []string{

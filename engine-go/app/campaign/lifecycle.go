@@ -10,6 +10,7 @@ import (
 	"t20engine/infra/journal"
 
 	"t20engine/app"
+	"t20engine/app/character"
 	"t20engine/app/session"
 	"t20engine/infra/db/dbvalue"
 	"t20engine/infra/db/sqlcgen"
@@ -172,8 +173,11 @@ func textOrNull(text string) sql.NullString {
 // sessão aberta entre a lista e o apagar sai pela cascata sem ser esquecida, porque abrir sessão não move a
 // posição da campanha: é o risco que a decisão aceitou. O `TestDeletingACampaignForgetsItsSessionsFirst` prende a
 // ordem.
+//
+// Os personagens NÃO saem com ela: cada cópia é do jogador, e a campanha só a vincula. Elas se soltam na mesma transação,
+// antes do apagar, porque a chave estrangeira levaria as que ficassem. A ficha que mudou desde a decisão refaz tudo.
 func (cmds Commands) Delete(ctx context.Context, who app.Caller, campaignID int64) error {
-	var sessions []int64
+	var sessions, copies []int64
 	err := cmds.decideOnCampaign(ctx, who, campaignID, func(campaign *CampaignState) error {
 		listed, err := cmds.gestureTx.Queries(ctx).ListSessions(ctx, campaignID)
 		if err != nil {
@@ -183,10 +187,19 @@ func (cmds Commands) Delete(ctx context.Context, who app.Caller, campaignID int6
 		for _, sess := range listed {
 			sessions = append(sessions, sess.ID)
 		}
+		var leaving []*character.OpenedSheet
+		if copies, leaving, err = cmds.copiesLeaving(ctx, campaignID); err != nil {
+			return err
+		}
 		return cmds.gestureTx.Do(ctx, "apagar a campanha", func(ctx context.Context) error {
 			q := cmds.gestureTx.Queries(ctx)
 			if err := campaignRecorder.ConfirmUnmoved(ctx, q, campaign); err != nil {
 				return err
+			}
+			for i, opened := range leaving {
+				if err := character.RecordDecision(ctx, q, opened); err != nil {
+					return fmt.Errorf("soltar a ficha %d da campanha %d: %w", copies[i], campaignID, err)
+				}
 			}
 			if err := q.DeleteCampaign(ctx, campaignID); err != nil {
 				return fmt.Errorf("apagar a campanha %d: %w", campaignID, err)
@@ -204,8 +217,47 @@ func (cmds Commands) Delete(ctx context.Context, who app.Caller, campaignID int6
 	for _, sessionID := range sessions {
 		journal.Publish(ctx, cmds.bus, events.SessionDeleted{SessionID: sessionID})
 	}
+	for _, characterID := range copies {
+		journal.Publish(ctx, cmds.bus, events.CharacterChanged{CharacterID: characterID})
+	}
 	journal.Publish(ctx, cmds.bus, events.CampaignDeleted{CampaignID: campaignID})
 	return nil
+}
+
+// copiesLeaving são as cópias que jogam na campanha, e cada uma já decidida a sair dela, na mesma ordem.
+func (cmds Commands) copiesLeaving(ctx context.Context, campaignID int64) ([]int64, []*character.OpenedSheet, error) {
+	copies, err := copiesIn(ctx, cmds.gestureTx.Conn(ctx), campaignID)
+	if err != nil {
+		return nil, nil, fmt.Errorf("listar as fichas da campanha %d antes de apagar: %w", campaignID, err)
+	}
+	leaving := make([]*character.OpenedSheet, 0, len(copies))
+	for _, characterID := range copies {
+		opened, err := character.DecideOnLeavingCampaign(ctx, cmds.gestureTx.Queries(ctx), characterID)
+		if err != nil {
+			return nil, nil, fmt.Errorf("soltar a ficha %d da campanha %d: %w", characterID, campaignID, err)
+		}
+		leaving = append(leaving, opened)
+	}
+	return copies, leaving, nil
+}
+
+// copiesIn são os ids das cópias que jogam na campanha, de qualquer dono. À mão, como o `hasCopyOf`: o sqlc não enxerga a
+// coluna `campaignId` de `characters`.
+func copiesIn(ctx context.Context, conn sqlcgen.DBTX, campaignID int64) ([]int64, error) {
+	rows, err := conn.QueryContext(ctx, `SELECT id FROM characters WHERE campaignId = ? ORDER BY id`, campaignID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
 }
 
 // CreateNumberedSession cria a sessão de número `number` da campanha, com o título e as notas que vierem. É o

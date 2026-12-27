@@ -44,8 +44,8 @@ type Combatant struct {
 	CritImmune            bool
 	// Melee é o valor de LUTA, e ele existe separado da Defesa porque a MANOBRA
 	// o pede: o teste é oposto, e quem se defende rola Luta mesmo empunhando
-	// arma de disparo (p234). Zero para quem não tem ficha — um bloco escrito à
-	// mão não traz perícia.
+	// arma de disparo (p234). A criatura traz o ataque corpo a corpo dela
+	// (`creature.ManeuverBonus`).
 	Melee int
 	// ManeuverOffense e ManeuverDefense são os bônus que os modificadores dão a
 	// cada manobra, por LADO. Dois mapas e não um porque o catálogo os separa: o

@@ -35,6 +35,8 @@ type CreatureAttack struct {
 	AttackBonus int    `json:"attackBonus"`
 	Damage      string `json:"damage"`
 	Special     string `json:"special,omitempty"`
+	// Ranged é a linha "À Distância" do verbete. A criatura não resiste a uma manobra com ela (p234).
+	Ranged bool `json:"ranged,omitempty"`
 }
 
 type CreatureSkill struct {

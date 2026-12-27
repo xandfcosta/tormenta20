@@ -210,6 +210,16 @@ var classPowersPart09 = []ClassPower{
 				},
 				Factor: &ModifierFactor{Num: 0, Den: 1},
 			},
+			{
+				Target:    ModifierTarget{Kind: "defense"},
+				BonusType: "untyped",
+				Condition: &ModifierCondition{
+					Kind:  "flagOn",
+					Flag:  "class.cavaleiro.postura-torre-inabalavel",
+					Label: "Postura: Torre Inabalável",
+				},
+				Scale: &ModifierScale{Per: "attribute", Attribute: "constitution"},
+			},
 		},
 	},
 	{

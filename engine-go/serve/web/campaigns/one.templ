@@ -435,12 +435,12 @@ templ ruleSwitch(v oneView, rule optionalRule) {
 
 // Excluir diz o PREÇO — o que some e o que fica —, em vez de um genérico "não
 // pode ser desfeito", que não distingue apagar uma mesa vazia de apagar a de dois
-// anos de crônica. Os heróis DA MESA são cópias (ALE-33) e vão junto; a ficha de
-// onde cada um saiu fica com o jogador.
+// anos de crônica. Os heróis da mesa são dos jogadores: eles se soltam dela, e
+// ficam na lista de quem os joga.
 templ dangerZone(v oneView) {
 	<section class="ds-card" data-danger aria-labelledby="danger-title">
 		<h3 class="ds-card-title" id="danger-title">Excluir campanha</h3>
-		<p class="ds-help">Apaga as sessões, o acervo e os heróis desta mesa. As fichas de onde eles saíram ficam com os jogadores.</p>
+		<p class="ds-help">Apaga as sessões, o acervo e as regras desta mesa. Os heróis ficam com os jogadores, como estão agora.</p>
 		// O primeiro clique ABRE o diálogo; quem apaga é o botão de dentro.
 		@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-danger": true, "data-on:click": "document.getElementById('delete').showModal()"}) {
 			@ui.Icon("Trash2", "ds-icon")

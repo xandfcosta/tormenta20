@@ -71,6 +71,25 @@ type Attack struct {
 	Special string `json:"special"`
 }
 
+// ManeuverBonus é o que a criatura soma ao resistir a uma manobra: a Luta escrita no bloco ou, sem ela, o melhor ataque
+// corpo a corpo, que é do que o teste de manobra é feito (p234). Zero para quem só ataca à distância.
+//
+//	creature.ManeuverBonus(goblin.Attacks, goblin.Skills) // 7, das Duas adagas
+func ManeuverBonus(attacks []Attack, skills []Skill) int {
+	for _, skill := range skills {
+		if skill.Name == "Luta" {
+			return skill.Bonus
+		}
+	}
+	best, fights := 0, false
+	for _, attack := range attacks {
+		if !attack.Ranged && (!fights || attack.AttackBonus > best) {
+			best, fights = attack.AttackBonus, true
+		}
+	}
+	return best
+}
+
 // Skill é uma perícia da linha "Perícias Furtividade +5" (p289).
 type Skill struct {
 	Name  string `json:"name"`

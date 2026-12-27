@@ -72,9 +72,9 @@ templ tempestadeSheet(v View) {
 			}
 		} else {
 			@sheetBottomNav(v)
+			@sheetMoreDialog(v)
 		}
 		@sheetMenuDialog(v)
-		@sheetMoreDialog(v)
 		for _, attr := range v.Combat.Attributes {
 			@attributeDialog(v, attr)
 		}
@@ -303,7 +303,7 @@ templ sheetMoreDialog(v View) {
 	@sheetDialog(v, "sheet-more", "Mais seções", nil) {
 		@ds.List("", "") {
 			for _, tab := range moreTabs(v) {
-				@ds.Row(tab.Label, "", "", templ.SafeURL(sheetRoute(v.ID, tab.Value)))
+				@ds.LinkRow(tab.Label, templ.SafeURL(sheetRoute(v.ID, tab.Value)), moreGesture())
 			}
 		}
 	}

@@ -1,10 +1,15 @@
 package api
 
 import (
+	"encoding/json"
 	"net/http"
 	"strings"
-	"t20engine/infra/db/sqlcgen"
 	"testing"
+
+	"t20engine/domain/creature"
+	"t20engine/domain/live"
+	"t20engine/infra/db/dbvalue"
+	"t20engine/infra/db/sqlcgen"
 )
 
 // A MANOBRA PELA ROTA, e ela divide o provisório com o golpe (ALE-420).
@@ -95,6 +100,68 @@ func TestTheManeuverIsOpposedByTheFightOfWhoDefends(t *testing.T) {
 	if bonus := pending.Maneuver.Opposed - pending.Maneuver.OpposedRoll; bonus != 3 {
 		t.Errorf("a Guerreira somou %+d ao d20 da defesa; esperado +3", bonus)
 	}
+}
+
+// A CRIATURA se defende com o ataque corpo a corpo dela: o bloco não traz a Luta, e o teste de manobra É um teste de
+// ataque corpo a corpo (p234). O arco não serve, nem quando o bônus dele é o maior.
+func TestTheCreatureResistsAManeuverWithItsMeleeAttack(t *testing.T) {
+	bow := creature.Attack{Name: "Arco longo", AttackBonus: 12, Damage: "1d8", Ranged: true}
+	club := creature.Attack{Name: "Clava", AttackBonus: 7, Damage: "1d6"}
+	bite := creature.Attack{Name: "Mordida", AttackBonus: 9, Damage: "1d6"}
+	for _, c := range []struct {
+		name  string
+		block *creature.Block
+		entry string
+		want  int
+	}{
+		{name: "o Goblin Salteador do livro", entry: "goblin-salteador", want: 7},
+		{name: "o Chefe Bandido do livro, que também atira", entry: "chefe-bandido", want: 9},
+		{name: "a Sombra do bloco, com o melhor dos corpo a corpo", want: 9,
+			block: &creature.Block{Attacks: []creature.Attack{bow, club, bite}}},
+		{name: "a Luta escrita no bloco vence os ataques", want: 5,
+			block: &creature.Block{Attacks: []creature.Attack{club}, Skills: []creature.Skill{{Name: "Luta", Bonus: 5}}}},
+		{name: "quem só atira não soma nada", want: 0,
+			block: &creature.Block{Attacks: []creature.Attack{bow}}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f, _ := attackOnTurn(t)
+			row := live.InitiativeEntry{Label: "Alvo", Initiative: 1, Type: "npc"}
+			if c.block != nil {
+				id := seedCampaignCreature(t, f, *c.block)
+				row.CreatureID = &id
+			} else {
+				row.MonsterID = &c.entry
+			}
+			if _, err := f.s.sessions.JoinQueue(t.Context(), f.sessionID, row); err != nil {
+				t.Fatalf("pôr o alvo na fila: %v", err)
+			}
+			rec := f.requests(t, f.player, http.MethodPost,
+				f.tableUrl()+"/iniciativa/"+entryLabeled(t, stateOf(t, f.s.sessions, f.sessionID), "Alvo")+"/manobra/derrubar", "")
+			pending := pendingOf(t, f)
+			if pending == nil || pending.Maneuver == nil {
+				t.Fatalf("a manobra não virou provisório: %q", tableRefusal(t, rec.Body.String()))
+			}
+			if bonus := pending.Maneuver.Opposed - pending.Maneuver.OpposedRoll; bonus != c.want {
+				t.Errorf("a criatura somou %+d ao d20 da defesa; esperado %+d", bonus, c.want)
+			}
+		})
+	}
+}
+
+// seedCampaignCreature grava o bloco que o mestre escreveu, e devolve o id dele.
+func seedCampaignCreature(t *testing.T, f sceneFixture, block creature.Block) int64 {
+	t.Helper()
+	written, err := json.Marshal(block)
+	if err != nil {
+		t.Fatalf("escrever o bloco: %v", err)
+	}
+	row, err := f.s.fixtureWrites().CreateCampaignCreature(t.Context(), sqlcgen.CreateCampaignCreatureParams{
+		Campaignid: f.campaignID, Name: "Sombra", Block: string(written), Createdat: dbvalue.NowISO(), Updatedat: dbvalue.NowISO(),
+	})
+	if err != nil {
+		t.Fatalf("gravar o bloco: %v", err)
+	}
+	return row.ID
 }
 
 // A MANOBRA QUE O LIVRO NÃO TEM é recusada pelo SERVIDOR.

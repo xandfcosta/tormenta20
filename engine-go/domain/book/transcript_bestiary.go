@@ -46,7 +46,7 @@ func creaturesFromTranscript() []Entry {
 			entry.Attacks = make([]creature.Attack, len(c.Attacks))
 		}
 		for j, a := range c.Attacks {
-			entry.Attacks[j] = creature.Attack{Name: a.Name, AttackBonus: a.AttackBonus, Damage: a.Damage, Special: a.Special}
+			entry.Attacks[j] = creature.Attack{Name: a.Name, AttackBonus: a.AttackBonus, Damage: a.Damage, Special: a.Special, Ranged: a.Ranged}
 		}
 		if c.Skills != nil {
 			entry.Skills = make([]creature.Skill, len(c.Skills))

@@ -32,6 +32,14 @@ func tabGesture(v View, tab string) templ.Attributes {
 	return ds.SoftNav()
 }
 
+// moreGesture é a troca macia que fecha o "Mais seções": o remendo preserva o diálogo aberto, e a seção nova viria por
+// baixo dele. Só a ficha solta tem o "Mais"; dentro da sessão a barra rola por todas as seções.
+func moreGesture() templ.Attributes {
+	gesture := ds.SoftNav()
+	gesture["data-on:click"] = fmt.Sprintf("%s; el.closest('dialog').close()", gesture["data-on:click"])
+	return gesture
+}
+
 // bottomNavPlace é um lugar da barra de baixo.
 type bottomNavPlace struct {
 	Tab     Tab
