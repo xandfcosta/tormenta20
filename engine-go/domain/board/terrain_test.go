@@ -140,6 +140,9 @@ func TestOnlyDifficultTerrainCountsForMovement(t *testing.T) {
 	// O CONTROLE: com o difícil pintado a casa APARECE. Sem ele, "nada entrou na
 	// conta" seria verdade também sobre uma tradução quebrada que nunca devolve
 	// casa nenhuma.
+	//
+	// O movedor `nil` é a tela que desenha o tabuleiro sem ninguém movendo, e ele PAGA: isentar por omissão faria o
+	// desenho prometer um caminho barato a quem vai pagar caro.
 	PaintTerrain(b, square, TerrenoDificil)
 	if withHard := MoveTerrainFor(b, nil, MoveModeLand); !withHard.Difficult[square] {
 		t.Error("o terreno difícil não chegou ao motor — o guarda acima mediria um cano entupido")

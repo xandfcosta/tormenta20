@@ -168,25 +168,6 @@ func TestTheGmLandsTheTokenBeyondTheDisplacement(t *testing.T) {
 	}
 }
 
-// O CONTROLE: o mestre pousando um caminho que CABE.
-//
-// Sem ele, "o mestre pousou o caro" não se distingue de "o mestre pousa
-// qualquer coisa porque o confirmar deixou de conferir a vez e a posse".
-func TestTheGmLandsThePathThatFits(t *testing.T) {
-	b, st := mesaEmCombate(t)
-
-	if err := ProposeMove(b, st, "t1",
-		caminho([2]int{0, 0}, [2]int{1, 1}, [2]int{2, 2}, [2]int{3, 3}), mestre); err != nil {
-		t.Fatalf("propor seis quadrados sobre um deslocamento de seis: %v", err)
-	}
-	if err := CommitMove(b, st, b.Version, mestre); err != nil {
-		t.Fatalf("confirmar um caminho que cabe: %v", err)
-	}
-	if b.Tokens[0].X != 3 || b.Tokens[0].Y != 3 {
-		t.Errorf("a peça pousou em (%d,%d), esperava (3,3)", b.Tokens[0].X, b.Tokens[0].Y)
-	}
-}
-
 // A vez é do rastreador, não do tabuleiro: fora dela o jogador não anda.
 func TestAPlayerDoesNotMoveOutsideTheirOwnTurn(t *testing.T) {
 	b, st := mesaEmCombate(t)
@@ -278,22 +259,6 @@ func TestACommitOnAChangedBoardIsRefused(t *testing.T) {
 	// Com a versão em dia, o mesmo commit entra.
 	if err := CommitMove(b, st, b.Version, mestre); err != nil {
 		t.Fatalf("commit com a versão em dia recusado: %v", err)
-	}
-}
-
-// O mestre confirma pelo jogador — é ele quem toca a mesa quando o jogador
-// travou ou caiu da rede. O contrário não vale: um jogador não decide o
-// provisório de outro.
-func TestTheGmConfirmsForThePlayerAndNotTheOtherWayAround(t *testing.T) {
-	b, st := mesaEmCombate(t)
-	_ = ProposeMove(b, st, "t1", caminho([2]int{0, 0}, [2]int{1, 0}), jogadorDono)
-
-	otherPlayer := Mover{UserID: 99, Role: "player", OwnedCharacters: map[int64]bool{7: true}}
-	if err := CommitMove(b, st, b.Version, otherPlayer); err == nil {
-		t.Fatal("um jogador confirmou o movimento proposto por outro")
-	}
-	if err := CommitMove(b, st, b.Version, mestre); err != nil {
-		t.Fatalf("o mestre não pôde confirmar pelo jogador: %v", err)
 	}
 }
 

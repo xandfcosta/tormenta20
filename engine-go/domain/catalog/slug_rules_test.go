@@ -38,6 +38,9 @@ var formaDeSlug = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0
 // diz que o Ímpeto do bárbaro é concessão daquela classe, e cada pedaço entre
 // pontos é um slug por si. O que a forma recusa é caixa alta, acento e espaço —
 // que é o que o rótulo tem e o endereço não pode ter.
+//
+// O acento é o caso que já doeu: entre as condições, um `enfeitiçado` com cedilha fez toda lista escrita de memória
+// errar NELE, e a condição que faltava dava 400 ao jogador e ao mestre. O `name` continua acentuado.
 func TestEveryCatalogIdIsASlug(t *testing.T) {
 	ids := lerIds(t)
 	if len(ids) < 1900 {

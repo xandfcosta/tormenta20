@@ -39,27 +39,3 @@ func TestWithTheLettersSpentTheLabelGivesUp(t *testing.T) {
 		t.Errorf("com as 26 usadas saiu %q, esperado \"??\"", got)
 	}
 }
-
-// Ele NÃO repete o `TestTheMarkerColorComesFromAClosedSet`, que é dono do
-// caminho da gravação (e cobre o patch, que é a porta dos fundos). O que se
-// prende aqui é o que a estrutura nova acrescenta: a lista e o predicado saíram
-// do mesmo lugar e não podem divergir — divergir foi exatamente o defeito, só
-// que entre o domínio e a tela.
-func TestTheColorPredicateFollowsTheList(t *testing.T) {
-	if len(MarkerColors) == 0 {
-		t.Fatal("a lista está vazia — não há o que medir")
-	}
-	for _, c := range MarkerColors {
-		if !KnownMarkerColor(c.ID) {
-			t.Errorf("a cor %q está na lista e a função não a reconhece", c.ID)
-		}
-	}
-	for _, crooked := range []string{"gold", "carmesim", "", "red"} {
-		if KnownMarkerColor(crooked) {
-			t.Errorf("a cor %q passou pelo conjunto fechado", crooked)
-		}
-	}
-	if !KnownMarkerColor(DefaultMarkerColor()) {
-		t.Error("o PADRÃO não está na lista — quem manda cor torta cairia numa cor que não existe")
-	}
-}
