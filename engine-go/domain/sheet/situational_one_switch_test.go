@@ -1,6 +1,7 @@
 package sheet
 
 import (
+	"slices"
 	"testing"
 
 	"t20engine/domain/engine"
@@ -56,5 +57,29 @@ func TestOneCircumstanceOffersOneSwitch(t *testing.T) {
 		t.Errorf("sem flag saíram %d grupos; o agrupamento mudou, e aí a escolha de "+
 			"`flagOn` para circunstância de dois modificadores merece ser revista",
 			len(withoutFlag))
+	}
+}
+
+// O Aprimorado soma +1 ao bônus que a luneta já dá, na mesma situação: os dois têm o mesmo endereço, e um
+// interruptor é uma linha só.
+func TestTheImprovedSpyglassIsOneSwitch(t *testing.T) {
+	spyglass := "luneta"
+	wielded := "wielded"
+	effects, _, err := CharacterEffects(CharacterDTO{Ruleset: bookWorld(t), Level: 1, Items: []ItemDTO{{
+		ID: 1, CatalogID: &spyglass, Name: "Luneta", Equipped: &wielded, Improvements: `["melhoria-aprimorado"]`,
+	}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	groups := SituationalGroupsOf(effects.Conditional)
+	if len(groups) != 1 {
+		t.Fatalf("a luneta aprimorada ofereceu %d linhas, want 1: %+v", len(groups), groups)
+	}
+	amounts := []int{}
+	for _, member := range groups[0].Members {
+		amounts = append(amounts, member.Amount)
+	}
+	if !slices.Equal(amounts, []int{5, 1}) {
+		t.Errorf("a linha da luneta aprimorada tem as parcelas %v, want [5 1]", amounts)
 	}
 }

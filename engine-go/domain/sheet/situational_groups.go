@@ -21,7 +21,8 @@ import (
 // condicionais que ele acende.
 type SituationalGroup struct {
 	// Key é o que o gesto manda e o que o motor casa: o endereço do TERMO quando
-	// o condicional é solto, e o do GRUPO quando eles dividem uma flag.
+	// o condicional é solto, e o do GRUPO quando eles dividem uma flag. Soltos com
+	// o mesmo endereço são o mesmo interruptor.
 	Key     string
 	Members []engine.ConditionalEffect
 }
@@ -40,23 +41,23 @@ type SituationalGroup struct {
 func SituationalGroupsOf(offered []engine.ConditionalEffect) []SituationalGroup {
 	stances := book.StancesFromCatalog()
 	groups := []SituationalGroup{}
-	byFlag := map[string]int{} // flag -> posição em `groups`
+	byKey := map[string]int{} // chave do interruptor -> posição em `groups`
 	for _, c := range offered {
-		if c.Flag == "" {
-			groups = append(groups, SituationalGroup{Key: c.Term, Members: []engine.ConditionalEffect{c}})
-			continue
+		// Dois condicionais soltos dividem o endereço quando valem na mesma situação — o +5 da luneta e o +1 do
+		// Aprimorado dela —, e então são um interruptor só.
+		key := c.Term
+		if c.Flag != "" {
+			key = engine.FlagGroupID(c.Flag)
 		}
 		if _, isStance := stances[c.Flag]; isStance || c.Flag == engine.SharpAimPowerID || book.IsDeclaredFlag(c.Flag) {
 			continue
 		}
-		if at, seen := byFlag[c.Flag]; seen {
+		if at, seen := byKey[key]; seen {
 			groups[at].Members = append(groups[at].Members, c)
 			continue
 		}
-		byFlag[c.Flag] = len(groups)
-		groups = append(groups, SituationalGroup{
-			Key: engine.FlagGroupID(c.Flag), Members: []engine.ConditionalEffect{c},
-		})
+		byKey[key] = len(groups)
+		groups = append(groups, SituationalGroup{Key: key, Members: []engine.ConditionalEffect{c}})
 	}
 	return groups
 }
