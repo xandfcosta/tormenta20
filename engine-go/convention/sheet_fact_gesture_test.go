@@ -1,7 +1,6 @@
 package convention
 
 import (
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -9,7 +8,6 @@ import (
 	"golang.org/x/tools/go/callgraph"
 	"golang.org/x/tools/go/callgraph/cha"
 	"golang.org/x/tools/go/callgraph/vta"
-	"golang.org/x/tools/go/packages"
 	"golang.org/x/tools/go/ssa"
 	"golang.org/x/tools/go/ssa/ssautil"
 )
@@ -32,19 +30,12 @@ import (
 // O VTA superestima arestas, então um zero aqui é robusto; o custo é que um caminho acusado pode não existir em
 // produção. Quem decide é a leitura do caminho, que a falha imprime.
 func TestNoRouteRecordsASheetFactOutsideAGesture(t *testing.T) {
+	t.Parallel()
 	const (
 		recorder = "t20engine/app/character.RecordDecision"
 		opener   = "t20engine/infra/journal.inGesture"
 	)
-	root, err := filepath.Abs("..")
-	if err != nil {
-		t.Fatalf("achar a raiz: %v", err)
-	}
-	pkgs, err := packages.Load(&packages.Config{Mode: packages.LoadAllSyntax, Dir: root}, "./cmd/api")
-	if err != nil || packages.PrintErrors(pkgs) > 0 {
-		t.Fatalf("carregar o servidor: %v", err)
-	}
-	prog, _ := ssautil.AllPackages(pkgs, ssa.InstantiateGenerics)
+	prog, _ := ssautil.AllPackages(typedServer(t), ssa.InstantiateGenerics)
 	prog.Build()
 	graph := vta.CallGraph(ssautil.AllFunctions(prog), cha.CallGraph(prog))
 

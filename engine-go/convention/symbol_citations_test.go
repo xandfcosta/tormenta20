@@ -246,6 +246,7 @@ var aProcedenciaDeclarada = regexp.MustCompile(
 		`Aqui morava|apagad|mort[oa]s?\b`)
 
 func TestNoCitationNamesAMissingSymbol(t *testing.T) {
+	t.Parallel()
 	exists, noBox := oQueORepositorioDeclara(t)
 	files := arquivosParaCitacao(t)
 
