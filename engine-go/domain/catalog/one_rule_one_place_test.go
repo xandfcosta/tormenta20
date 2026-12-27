@@ -44,10 +44,11 @@ func TestNoClassPowerRuleIsWrittenTwice(t *testing.T) {
 	}
 
 	// A CONCESSÃO é o que pode variar entre cópias do mesmo poder; o resto é a
-	// regra, e ela não pode.
+	// regra, e ela não pode. A PÁGINA também varia: cada classe repete o verbete na página dela, e com ela na conta a
+	// cópia de página diferente passava por outra regra.
 	daConcessao := map[string]bool{
 		"id": true, "uid": true, "className": true,
-		"grantedAtLevel": true, "grantedByChoice": true, "powerUid": true,
+		"grantedAtLevel": true, "grantedByChoice": true, "powerUid": true, "bookPage": true,
 	}
 	porRegra := map[string][]string{}
 	for _, p := range powers {
