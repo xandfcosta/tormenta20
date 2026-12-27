@@ -142,6 +142,14 @@ func TestTheSwiftFormMovesAsChosen(t *testing.T) {
 			t.Errorf("Veloz %s com %s: %d quadrados, want %d", c.tier, c.move, got, c.squares)
 		}
 	}
+	// A cauda da sereia já nada 12m (p30), e dois deslocamentos do mesmo tipo não somam: vale o maior.
+	for tier, squares := range map[WildTier]int{WildTierNormal: 8, WildTierSuperior: 12} {
+		merfolk := druidIn(&WildShape{Form: WildSwift, Tier: tier, DamageType: "corte", Movement: WildMoveSwim})
+		merfolk.Races = []CharacterRace{{Race: "sereia-tritao"}}
+		if got := world.ComputeSheet(merfolk, nil).SwimSquares; got != squares {
+			t.Errorf("a sereia na Veloz %s nada %d quadrados, want %d", tier, got, squares)
+		}
+	}
 	// "Superior. Você recebe Destreza +6 e deslocamento de voo 18m." (Sorrateira)
 	flying := world.ComputeSheet(druidIn(&WildShape{Form: WildSneaky, Tier: WildTierSuperior, DamageType: "corte"}), nil)
 	if flying.FlySquares != 12 {
