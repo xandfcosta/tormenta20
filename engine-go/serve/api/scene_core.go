@@ -37,7 +37,7 @@ type sceneCore struct {
 }
 
 // GestureTx é a concessão mais larga da casa, e o que a mantém honesta é o que ela NÃO entrega: `*sql.DB` não
-// atravessa, então nenhuma cena monta SQL nem abre transação crua (ver os `boundary_test.go`). O que ela abre é
+// atravessa, então nenhuma cena monta SQL nem abre transação crua (ver o `convention/scene_boundary_test.go`). O que ela abre é
 // o GESTO, que é a transação com o diário e os avisos de depois do commit.
 func (c sceneCore) GestureTx() journal.GestureTx { return c.gestureTx }
 
