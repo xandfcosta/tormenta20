@@ -230,6 +230,16 @@ func sheetFromTables(
 			})
 		},
 		func() error {
+			found, err := q.ListEffectCastCatalystsByCharacter(ctx, c.ID)
+			return readEach("os catalisadores dos efeitos", found, err, func(row sqlcgen.EffectCastCatalyst) {
+				for i := range state.Effects {
+					if state.Effects[i].ID == row.Effectid {
+						state.Effects[i].Catalyst = &row.Catalogid
+					}
+				}
+			})
+		},
+		func() error {
 			found, err := q.ListEffectChargesByCharacter(ctx, c.ID)
 			return readEach("as cargas dos efeitos", found, err, func(row sqlcgen.EffectCharge) {
 				for i := range state.Effects {

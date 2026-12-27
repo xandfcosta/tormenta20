@@ -2688,6 +2688,35 @@ func (q *Queries) ListEffectCastAugmentsByCharacter(ctx context.Context, charact
 	return items, nil
 }
 
+const listEffectCastCatalystsByCharacter = `-- name: ListEffectCastCatalystsByCharacter :many
+SELECT c.effectId, c.catalogId FROM effect_cast_catalysts c
+JOIN active_effects e ON e.id = c.effectId
+WHERE e.characterId = ? ORDER BY c.effectId ASC
+`
+
+func (q *Queries) ListEffectCastCatalystsByCharacter(ctx context.Context, characterid int64) ([]EffectCastCatalyst, error) {
+	rows, err := q.query(ctx, q.listEffectCastCatalystsByCharacterStmt, listEffectCastCatalystsByCharacter, characterid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []EffectCastCatalyst{}
+	for rows.Next() {
+		var i EffectCastCatalyst
+		if err := rows.Scan(&i.Effectid, &i.Catalogid); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listEffectChargesByCharacter = `-- name: ListEffectChargesByCharacter :many
 SELECT c.effectId, c.remaining FROM effect_charges c
 JOIN active_effects e ON e.id = c.effectId

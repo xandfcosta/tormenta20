@@ -158,6 +158,8 @@ type EffectDTO struct {
 	// aqui veio de outro conjurador.
 	CastHere     bool          `json:"castHere,omitempty"`
 	CastAugments []AugmentPick `json:"castAugments,omitempty"`
+	// CastCatalyst é o id do catalisador que a conjuração gastou, vazio sem ele: ele vale em cada rolagem da magia.
+	CastCatalyst string `json:"castCatalyst,omitempty"`
 	// Charges são as cargas que a magia em vigor ainda tem (os dardos da Lança Ígnea, ver GLOSSARY, **ação da
 	// magia**), zero na que não as conta.
 	Charges int `json:"charges,omitempty"`

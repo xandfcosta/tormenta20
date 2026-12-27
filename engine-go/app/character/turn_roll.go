@@ -9,7 +9,7 @@ import (
 )
 
 // RollTurn rola o dado da vez da magia em vigor na linha `effectID` da ficha (ver GLOSSARY, **dado da vez**), com
-// os aprimoramentos escolhidos ao conjurá-la, ou confere o total que a mesa rolou na mão. Não cobra nada: o PM
+// os aprimoramentos e o catalisador escolhidos ao conjurá-la, ou confere o total que a mesa rolou na mão. Não cobra nada: o PM
 // foi pago na conjuração, e a manutenção da sustentada é cobrada na entrada da vez. Quem diz se é a hora é a
 // mesa.
 //
@@ -44,6 +44,7 @@ func (die dieRoller) theTurn(dto sheet.CharacterDTO, effectID int64, version str
 	if err != nil {
 		return SpellCast{}, err
 	}
+	cast.improveWith(spellEffect.Catalyst())
 	cast.Kind, cast.Moment = live.RollOfTheTurn, spellEffect.Spell.Spell.TurnRoll.At
 	if version != "" {
 		cast.Name += " (" + version + ")"

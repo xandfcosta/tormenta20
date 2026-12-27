@@ -52,6 +52,7 @@ func TestThePlayStateOfTheRebuiltSheetIsTheOneOnTheTables(t *testing.T) {
 		 VALUES (9, ?1, 'spell', 'a', 'scene', '[]', '2026-12-17T10:00:00.000Z'),
 		        (10, ?1, 'spell', 'b', 'scene', '[]', '2026-12-17T10:00:00.000Z')`,
 		`INSERT INTO effect_cast_augments (effectId, augments) VALUES (10, '[]'), (9, '[]')`,
+		`INSERT INTO effect_cast_catalysts (effectId, catalogId) VALUES (10, 'dente-dragao'), (9, 'baga-de-fogo')`,
 		`INSERT INTO effect_charges (effectId, remaining) VALUES (10, 2), (9, 1)`,
 		`INSERT INTO character_conditionals (characterId, conditionalId) VALUES (?1, 'z'), (?1, 'a')`,
 		`INSERT INTO character_active_conditions (characterId, conditionId) VALUES (?1, 'fatigado'), (?1, 'abalado')`,

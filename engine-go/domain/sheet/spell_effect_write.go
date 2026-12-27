@@ -16,6 +16,8 @@ type SpellEffectWrite struct {
 	// ficha sustenta a linha (`EffectDTO.Sustaining`), e o que o dado da vez e a ação da magia leem.
 	Cast     bool
 	Augments []AugmentPick
+	// Catalyst é o id do catalisador que a conjuração gastou, vazio sem ele.
+	Catalyst string
 	// Charges são as cargas com que a conjuração abre a magia que as conta; zero na que não conta.
 	Charges int
 	// Partners são os parceiros que a conjuração traz, somados aos que a linha já tem; na sustentada, no lugar deles.
@@ -70,6 +72,9 @@ func SpellEffectApplied(
 		}
 		picked := string(written)
 		applied.Augments = &picked
+		if w.Catalyst != "" {
+			applied.Catalyst = &w.Catalyst
+		}
 	}
 	if len(w.Partners) > 0 {
 		var kept []engine.EffectPartner

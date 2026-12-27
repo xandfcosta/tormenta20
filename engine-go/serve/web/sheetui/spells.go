@@ -215,7 +215,7 @@ func learnedSpellRowsOf(dto sheet.CharacterDTO) []learnedSpellRow {
 			continue
 		}
 		spell, at := onSheet.Spell, onSheet.At()
-		catalysts := catalystChoicesOf(sheet.CatalystsFor(dto, spell))
+		catalysts := catalystChoicesOf(sheet.CatalystsFor(dto, spell), spell)
 		rows = append(rows, learnedSpellRow{
 			ID: learned.CatalogSpellID, Name: spell.Name,
 			Circle: circleName(spell.Circle), School: schoolName(spell.School),

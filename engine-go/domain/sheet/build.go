@@ -114,6 +114,9 @@ func effectFrom(effect ActiveEffect) (EffectDTO, error) {
 			return dto, fmt.Errorf("ler os aprimoramentos da conjuração do efeito %d: %w", effect.ID, err)
 		}
 	}
+	if effect.Catalyst != nil {
+		dto.CastCatalyst = *effect.Catalyst
+	}
 	if effect.Charges != nil {
 		dto.Charges = int(*effect.Charges)
 	}

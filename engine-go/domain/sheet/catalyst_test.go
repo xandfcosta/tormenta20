@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"t20engine/domain/book"
+	"t20engine/domain/engine"
 )
 
 // OS DOZE CATALISADORES DO LIVRO (p160-161), cada um pelo que faz com uma conjuração: o dado, o custo ou a CD. O número
@@ -29,6 +30,14 @@ func spellByID(t *testing.T, id string) book.Spell {
 	return spell
 }
 
+// castWithTheCatalyst é o dado da conjuração sem aprimoramento, com o catalisador.
+func castWithTheCatalyst(t *testing.T, catalystID, spellID string) ([]book.SpellRoll, error) {
+	t.Helper()
+	catalyst, spell := catalystOfBook(t, catalystID), spellByID(t, spellID)
+	asked := CastAsked{OnSheet: SpellOnTheSheet{Spell: spell, Known: true}, Catalyst: &catalyst}
+	return asked.ImprovedByTheCatalyst(spell.Rolls)
+}
+
 func TestTheCatalystsThatChangeTheRoll(t *testing.T) {
 	for _, c := range []struct{ why, catalyst, spell, want string }{
 		{"a Baga soma 1d6 de fogo a qualquer dano", "baga-de-fogo", "relampago", "[6d6 eletricidade 1d6 fogo]"},
@@ -40,7 +49,7 @@ func TestTheCatalystsThatChangeTheRoll(t *testing.T) {
 		{"e não o de outro tipo", "essencia-abissal", "coluna-de-chamas", "[6d8 fogo 6d6 luz]"},
 		{"o Ramo cura 1 PV a mais por dado", "ramo-verdejante", "curar-ferimentos", "[2d8+4 cura]"},
 	} {
-		parts, err := catalystOfBook(t, c.catalyst).Improve(c.spell, spellByID(t, c.spell).Rolls)
+		parts, err := castWithTheCatalyst(t, c.catalyst, c.spell)
 		if err != nil {
 			t.Errorf("%s: %v", c.why, err)
 			continue
@@ -91,6 +100,9 @@ func TestWhichSpellsACatalystServes(t *testing.T) {
 		{"dano na magia que não fere (p160)", "baga-de-fogo", "sono", false},
 		{"dano na magia que só cura", "dente-dragao", "sopro-da-salvacao", false},
 		{"dano no aprimoramento que fere mortos-vivos", "dente-dragao", "curar-ferimentos", true},
+		{"dano só na vez de quem conjurou (p192)", "baga-de-fogo", "enxame-de-pestes", true},
+		{"dano só na ação da magia (p194)", "dente-dragao", "furia-do-panteao", true},
+		{"cura na vez de quem está no círculo (p184)", "ramo-verdejante", "circulo-da-restauracao", true},
 		{"fogo na magia de eletricidade", "essencia-abissal", "relampago", false},
 		{"cura na magia que fere", "ramo-verdejante", "bola-de-fogo", false},
 		{"custo na escola dele", "po-cristal", "sono", true},
@@ -121,7 +133,7 @@ func TestWhichSpellsACatalystServes(t *testing.T) {
 
 // O Raio Solar serve ao Ramo pela cura do aprimoramento 2; conjurado sem ele não cura, e o Ramo sairia gasto à toa.
 func TestACatalystThatChangesNothingIsRefused(t *testing.T) {
-	_, err := catalystOfBook(t, "ramo-verdejante").Improve("Raio Solar", spellByID(t, "raio-solar").Rolls)
+	_, err := castWithTheCatalyst(t, "ramo-verdejante", "raio-solar")
 	if err == nil || !strings.Contains(err.Error(), "não muda o dado") {
 		t.Errorf("o Ramo no Raio Solar sem cura: %v; want a recusa", err)
 	}
@@ -137,5 +149,31 @@ func TestTheCatalystInHandComesFirstAndOnce(t *testing.T) {
 	got := CatalystsFor(dto, spellByID(t, "bola-de-fogo"))
 	if len(got) != 2 || got[0].ItemID != 3 || got[0].Lock != "" || got[1].ItemID != 1 || got[1].Lock == "" {
 		t.Errorf("os catalisadores da Bola de Fogo: %+v; want a baga da mão, livre, e o dente guardado, trancado", got)
+	}
+}
+
+// O Aplicar da aba Efeitos reescreve a linha da magia que a própria ficha conjurou: o bônus entra, e o catalisador da
+// conjuração fica, como os aprimoramentos dela. Conjurar de novo é que o troca.
+func TestApplyingABonusKeepsTheCatalystOfTheCast(t *testing.T) {
+	state := &CharacterState{}
+	apply := func(w SpellEffectWrite) {
+		t.Helper()
+		applied, err := SpellEffectApplied(state.Effects, "ferver-sangue", w)
+		if err != nil {
+			t.Fatal(err)
+		}
+		applied.Effect.ID = 5
+		if err := applied.applyTo(state); err != nil {
+			t.Fatal(err)
+		}
+	}
+	apply(SpellEffectWrite{Scope: "sustained", Cast: true, Catalyst: "baga-de-fogo"})
+	apply(SpellEffectWrite{Scope: "sustained", Modifiers: []engine.Modifier{}})
+	if got := state.Effects[0].Catalyst; got == nil || *got != "baga-de-fogo" {
+		t.Errorf("depois do Aplicar, o catalisador é %v; want a baga", got)
+	}
+	apply(SpellEffectWrite{Scope: "sustained", Cast: true})
+	if got := state.Effects[0].Catalyst; got != nil {
+		t.Errorf("a conjuração nova, sem catalisador, ficou com %q", *got)
 	}
 }

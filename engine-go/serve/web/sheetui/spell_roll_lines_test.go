@@ -60,7 +60,7 @@ func TestEverySpellHasAtMostOneUntypedAdd(t *testing.T) {
 // A PARCELA DO CATALISADOR é a última, e o campo da mão dela casa com a ordem do servidor: na Lança Ígnea, o aumento sem
 // tipo entra na frente quando ligado, e a linha muda de campo. A Barragem Elemental usa os quatro, e ela fica no quinto.
 func TestTheCatalystLineTakesTheLastHandField(t *testing.T) {
-	berry := []catalystChoice{{sheet.Catalyst{ItemID: 7, Name: "Baga-de-fogo", Effect: book.CatalystEffect{Adds: &book.SpellRoll{Dice: "1d6", Kind: "fogo"}}}}}
+	berry := []catalystChoice{{Catalyst: sheet.Catalyst{ItemID: 7, Name: "Baga-de-fogo", Effect: book.CatalystEffect{Adds: &book.SpellRoll{Dice: "1d6", Kind: "fogo"}}}}}
 	for _, c := range []struct {
 		spell string
 		want  []string

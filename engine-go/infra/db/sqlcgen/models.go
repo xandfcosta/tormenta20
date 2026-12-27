@@ -300,6 +300,11 @@ type EffectCastAugment struct {
 	Augments string `json:"augments"`
 }
 
+type EffectCastCatalyst struct {
+	Effectid  int64  `json:"effectid"`
+	Catalogid string `json:"catalogid"`
+}
+
 type EffectCharge struct {
 	Effectid  int64 `json:"effectid"`
 	Remaining int64 `json:"remaining"`

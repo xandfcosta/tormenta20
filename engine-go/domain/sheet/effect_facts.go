@@ -21,11 +21,12 @@ type EffectRow struct {
 }
 
 // EffectApplied é um efeito posto na ficha, ou reescrito: a linha inteira como ficou. O da magia conjurada leva
-// junto os aprimoramentos escolhidos, em JSON, as cargas com que ela abre, quando as conta, e a lista dos parceiros
+// junto os aprimoramentos escolhidos, em JSON, o id do catalisador gasto, as cargas com que ela abre, quando as conta, e a lista dos parceiros
 // que ela tem depois da conjuração, quando os traz.
 type EffectApplied struct {
 	Effect   EffectRow `json:"effect"`
 	Augments *string   `json:"augments,omitempty"`
+	Catalyst *string   `json:"catalyst,omitempty"`
 	Charges  *int64    `json:"charges,omitempty"`
 
 	Partners []engine.EffectPartner `json:"partners,omitempty"`
@@ -37,7 +38,8 @@ func (f EffectApplied) applyTo(s *CharacterState) error {
 	s.putEffect(f.Effect)
 	return s.changeEffect(f.Effect.ID, func(e *ActiveEffect) {
 		if f.Augments != nil {
-			e.Augments = f.Augments
+			// A CONJURAÇÃO NOVA troca as duas escolhas da anterior: sem catalisador, o de antes sai.
+			e.Augments, e.Catalyst = f.Augments, f.Catalyst
 		}
 		if f.Charges != nil {
 			e.Charges = f.Charges
