@@ -135,7 +135,7 @@ type variantChoice struct {
 type classChoiceCard struct {
 	ClassName string
 	Level     int64
-	// Slots são as vagas do nível e quantas já foram usadas.
+	// Slots são as vagas que esta classe dá, e Used as dela que estão ocupadas (`sheet.ClassPowerSlots`).
 	Slots int
 	Used  int
 	// Powers são os poderes ELETIVOS da classe mais os gerais, já marcados.
@@ -283,12 +283,12 @@ func classChoiceCards(dto sheet.CharacterDTO, search string) []classChoiceCard {
 	chosen := sheet.UnmarshalStrings(dto.ClassPowers)
 	choices := sheet.ClassChoiceSelections(dto)
 	cards := []classChoiceCard{}
-	note := grantedInSlotsNote(dto)
-	for _, class := range dto.Classes {
+	slots := sheet.ClassPowerSlots(dto)
+	for i, class := range dto.Classes {
 		card := classChoiceCard{
-			ClassName: class.ClassName, Level: class.Level, GrantedNote: note,
-			Slots:   sheet.SlotsOfClass(dto, class),
-			Used:    sheet.UsedPowerSlots(dto),
+			ClassName: class.ClassName, Level: class.Level, GrantedNote: grantedInSlotsNote(dto, slots[i].Granted),
+			Slots:   slots[i].Slots,
+			Used:    slots[i].Used,
 			Powers:  thatChoosePowers(dto, class.ClassName, chosen, sheet.PowerPicks(dto.PowerChoices), ownedOptionsOf(dto), search),
 			Counted: countedChoicesOf(dto, class.ClassName),
 		}
@@ -301,9 +301,8 @@ func classChoiceCards(dto sheet.CharacterDTO, search string) []classChoiceCard {
 }
 
 // grantedInSlotsNote é a nota do passo da classe quando um poder concedido além do que a devoção dá ocupa
-// vaga (p124). Vazia no caso comum.
-func grantedInSlotsNote(dto sheet.CharacterDTO) string {
-	extra := sheet.ExtraGrantedPowers(dto)
+// `extra` vagas desta classe (p124). Vazia no caso comum.
+func grantedInSlotsNote(dto sheet.CharacterDTO, extra int) string {
 	if extra == 0 {
 		return ""
 	}

@@ -511,3 +511,22 @@ func choiceStepBody(t *testing.T, page, step string) string {
 	t.Fatalf("o Escolher não tem a seção do passo %q", step)
 	return ""
 }
+
+// No multiclasse, os poderes de uma classe não fecham o passo da outra: com as três vagas do guerreiro ocupadas, as duas
+// do bardo seguem por escolher.
+func TestAFullClassDoesNotCloseTheStepOfTheOther(t *testing.T) {
+	f, id := classCharacterWithMpSpent(t, "Guerreiro", 4, 0)
+	seedClasse(t, f.s, id, "Bardo", 3)
+	for _, power := range []string{"ataque-reflexo", "golpe-de-raspao", "destruidor"} {
+		if refusal := powerCommand(t, f, id, "escolhe/class.guerreiro."+power, ""); refusal != "" {
+			t.Fatalf("%s foi recusado: %q", power, refusal)
+		}
+	}
+
+	screen := powerScreen(t, f, id)
+	for _, want := range []choiceStepOnScreen{{Title: "Guerreiro 4", Tag: "feito"}, {Title: "Bardo 3", Tag: "0 de 2"}} {
+		if got := choiceStepTitled(t, screen, want.Title); got.Tag != want.Tag {
+			t.Errorf("o passo %q diz %q, quer %q", want.Title, got.Tag, want.Tag)
+		}
+	}
+}

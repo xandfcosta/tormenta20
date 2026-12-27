@@ -49,14 +49,18 @@ func UsedPowerSlots(dto CharacterDTO) int {
 	picks := PowerPicks(dto.PowerChoices)
 	used := ExtraGrantedPowers(dto)
 	for _, id := range UnmarshalStrings(dto.ClassPowers) {
-		power, chooses := book.PowerWithChoice(id)
-		if chooses && power.Choice.Repeatable && len(picks[id]) > 1 {
-			used += max(1, len(picks[id])-FreePicks(dto, power))
-			continue
-		}
-		used++
+		used += slotsTakenBy(dto, id, picks[id])
 	}
 	return used
+}
+
+// slotsTakenBy são as vagas que o poder escolhido `id` ocupa, com as escolhas `picks` dele.
+func slotsTakenBy(dto CharacterDTO, id string, picks []string) int {
+	power, chooses := book.PowerWithChoice(id)
+	if chooses && power.Choice.Repeatable && len(picks) > 1 {
+		return max(1, len(picks)-FreePicks(dto, power))
+	}
+	return 1
 }
 
 // FreePowerSlots são as vagas de poder que as classes abriram e nada ocupa.
