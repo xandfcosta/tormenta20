@@ -23,6 +23,10 @@ func (d *Decision) AssumeStance(dto *CharacterDTO, powerID string, steps int) er
 	if !OwnsActivation(*dto, *spec) {
 		return fmt.Errorf("%s: o personagem não tem este poder", spec.Name)
 	}
+	// A que já está em pé recusa, porque os PM pagam a ENTRADA. Quem quer outro degrau encerra e entra de novo.
+	if _, standing := dto.StanceOn(powerID); standing {
+		return fmt.Errorf("%s já está em vigor: encerre antes de entrar de novo", spec.Name)
+	}
 	cost, err := DecidedPrice(*dto, *spec, book.Use{Steps: steps})
 	if err != nil {
 		return err
