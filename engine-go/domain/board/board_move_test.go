@@ -103,6 +103,31 @@ func TestAPlayerDrawsWithTheirOwnTokenOnTheirOwnTurn(t *testing.T) {
 	}
 }
 
+// O desenho é de quem o propôs: outro jogador não o apaga da mesa, e o dono e o mestre apagam.
+func TestOnlyWhoDrewItOrTheGmCancelsAPendingMove(t *testing.T) {
+	for _, c := range []struct {
+		name    string
+		by      Mover
+		cancels bool
+	}{
+		{"outro jogador", Mover{UserID: 43, Role: "player", OwnedCharacters: map[int64]bool{8: true}}, false},
+		{"quem desenhou", jogadorDono, true},
+		{"o mestre", mestre, true},
+	} {
+		b, st := mesaEmCombate(t)
+		if err := ProposeMove(b, st, "t1", caminho([2]int{0, 0}, [2]int{1, 0}), jogadorDono); err != nil {
+			t.Fatalf("desenho legítimo recusado: %v", err)
+		}
+		err := CancelMove(b, c.by)
+		if cancelled := err == nil && b.Pending == nil; cancelled != c.cancels {
+			t.Errorf("%s: cancelou=%v, want %v (erro: %v)", c.name, cancelled, c.cancels, err)
+		}
+		if !c.cancels && b.Pending == nil {
+			t.Errorf("%s: a recusa apagou o desenho", c.name)
+		}
+	}
+}
+
 // O DESENHO DO JOGADOR É SÓ VISUAL: ele não põe a peça no lugar.
 //
 // As palavras do dono: *"o desenho do movimento do jogador é sempre só visual
