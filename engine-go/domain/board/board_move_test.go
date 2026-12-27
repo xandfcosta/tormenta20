@@ -439,44 +439,14 @@ func TestPaintedTerrainMakesThePathCostMore(t *testing.T) {
 	b.Pending = nil
 
 	// O mestre pinta DUAS casas do caminho: cada uma passa a custar 2.
-	PaintTerrain(b, engine.Square{X: 2, Y: 0}, TerrenoDificil, true)
-	PaintTerrain(b, engine.Square{X: 3, Y: 0}, TerrenoDificil, true)
+	PaintTerrain(b, engine.Square{X: 2, Y: 0}, TerrenoDificil)
+	PaintTerrain(b, engine.Square{X: 3, Y: 0}, TerrenoDificil)
 
 	if err := ProposeMove(b, st, "t1", straight, jogadorDono); err != nil {
 		t.Fatalf("seis quadrados de custo num deslocamento de seis foram recusados: %v", err)
 	}
 	if b.Pending.Cost != 6 {
 		t.Errorf("com duas casas difíceis o caminho custou %d, esperado 6 (T20 p238)", b.Pending.Cost)
-	}
-}
-
-// Quem apaga é a BORRACHA, mandando `false` — e pintar duas vezes a mesma casa
-// tem de ser inofensivo, porque o pincel pinta arrastando e o arraste passa
-// pela mesma casa várias vezes. Alternar faria a casa piscar debaixo do dedo.
-func TestPaintingAndErasingAreExplicitAndIdempotent(t *testing.T) {
-	b, _ := mesaEmCombate(t)
-	square := engine.Square{X: 2, Y: 0}
-
-	PaintTerrain(b, square, TerrenoDificil, true)
-	if len(b.Difficult) != 1 {
-		t.Fatalf("pintar não marcou a casa: %+v", b.Difficult)
-	}
-	versionAfterPaint := b.Version
-
-	// O arraste passando de novo: nada muda, e a versão NÃO sobe à toa — cada
-	// subida é um broadcast para a mesa inteira.
-	PaintTerrain(b, square, TerrenoDificil, true)
-	if len(b.Difficult) != 1 || b.Version != versionAfterPaint {
-		t.Errorf("pintar de novo mexeu no estado: %d casas, versão %d", len(b.Difficult), b.Version)
-	}
-
-	PaintTerrain(b, square, TerrenoDificil, false)
-
-	if len(b.Difficult) != 0 {
-		t.Errorf("a borracha não apagou: %+v", b.Difficult)
-	}
-	if b.Version <= versionAfterPaint {
-		t.Errorf("apagar não subiu a versão: %d", b.Version)
 	}
 }
 

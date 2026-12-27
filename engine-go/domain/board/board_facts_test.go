@@ -28,7 +28,7 @@ func boardWithEverything(t *testing.T) *BoardState {
 			t.Fatalf("pôr a peça: %v", err)
 		}
 	}
-	PaintTerrain(b, engine.Square{X: 1, Y: 1}, TerrenoDificil, true)
+	PaintTerrain(b, engine.Square{X: 1, Y: 1}, TerrenoDificil)
 	if err := AddMarker(b, BoardMarker{X: 4, Y: 4, Text: "A"}, newID); err != nil {
 		t.Fatalf("pôr o marcador: %v", err)
 	}
@@ -57,7 +57,7 @@ func TestTheBoardResultTakesTheBoardFromBeforeToAfter(t *testing.T) {
 			}
 		},
 		"a peça sai":           func(_ *testing.T, b *BoardState) { RemoveToken(b, "p2") },
-		"o terreno é pintado":  func(_ *testing.T, b *BoardState) { PaintTerrain(b, engine.Square{X: 6, Y: 6}, TerrenoCobertura, true) },
+		"o terreno é pintado":  func(_ *testing.T, b *BoardState) { PaintTerrain(b, engine.Square{X: 6, Y: 6}, TerrenoCobertura) },
 		"o terreno é limpo":    func(_ *testing.T, b *BoardState) { ClearSquare(b, engine.Square{X: 1, Y: 1}) },
 		"a cortina fecha":      func(_ *testing.T, b *BoardState) { b.Curtained = true },
 		"o movimento se acaba": func(_ *testing.T, b *BoardState) { b.Pending = nil },

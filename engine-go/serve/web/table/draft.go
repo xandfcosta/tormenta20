@@ -207,7 +207,7 @@ func draftPaintsTerrain(st Scene, c draftCtx, b *board.BoardState) error {
 	}
 	species := board.KnownTerrainKind(requested.Kind)
 	for _, square := range trait {
-		board.PaintTerrain(b, square, species, true)
+		board.PaintTerrain(b, square, species)
 	}
 	return nil
 }
@@ -230,7 +230,7 @@ func draftFillsRect(st Scene, c draftCtx, b *board.BoardState) error {
 	}
 	species := board.KnownTerrainKind(requested.Kind)
 	for _, square := range squares {
-		board.PaintTerrain(b, square, species, true)
+		board.PaintTerrain(b, square, species)
 	}
 	return nil
 }

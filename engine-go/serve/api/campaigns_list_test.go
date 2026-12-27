@@ -51,7 +51,7 @@ func (f cenaFixture) campanha(t *testing.T, name, synopsis string) int64 {
 	return id
 }
 
-// A busca é do SERVIDOR nesta cena, e a regra é a mesma do `casaBusca`. Este
+// A busca é do SERVIDOR nesta cena, e a regra é a mesma do `search.Matches`. Este
 // guarda é a costura: que a cena de fato APLICA a regra, sobre o nome E a
 // sinopse.
 func TestTheSceneFiltersBySearchOverNameAndSynopsis(t *testing.T) {

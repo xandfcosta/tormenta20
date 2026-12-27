@@ -74,7 +74,7 @@ func paintTerrain(st Scene, c commandCtx) (*board.BoardState, error) {
 		return nil, err
 	}
 	species := board.KnownTerrainKind(requested.Kind)
-	return st.deps.Boards().PaintStroke(c.R.Context(), c.SessionID, c.BoardID, trait, species, true)
+	return st.deps.Boards().PaintStroke(c.R.Context(), c.SessionID, c.BoardID, trait, species)
 }
 
 // clearTerrain é a BORRACHA: o clique devolve a casa ao chão limpo, seja qual
@@ -102,7 +102,7 @@ func fillRect(st Scene, c commandCtx) (*board.BoardState, error) {
 		return nil, err
 	}
 	species := board.KnownTerrainKind(requested.Kind)
-	return st.deps.Boards().PaintStroke(c.R.Context(), c.SessionID, c.BoardID, squares, species, true)
+	return st.deps.Boards().PaintStroke(c.R.Context(), c.SessionID, c.BoardID, squares, species)
 }
 
 func clearRect(st Scene, c commandCtx) (*board.BoardState, error) {

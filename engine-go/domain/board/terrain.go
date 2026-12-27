@@ -1,6 +1,9 @@
 package board
 
-import "t20engine/domain/engine"
+import (
+	"slices"
+	"t20engine/domain/engine"
+)
 
 // O TERRENO — o que um quadrado FAZ com quem está nele ou atrás dele (T20 p238,
 // Tabela 5-3): as quatro espécies, e o pincel que as pinta no tabuleiro.
@@ -92,30 +95,17 @@ func KnownTerrainKind(requested string) TerrainKind {
 	return TerrenoDificil
 }
 
-// PaintTerrain marca ou apaga UMA casa como terreno difícil (T20 p238).
+// PaintTerrain marca UMA casa com a espécie de terreno (T20 p238).
 //
-// Recebe o valor DESEJADO e não alterna, e a razão mudou junto com a tela: o
-// pincel pinta ARRASTANDO, e o arraste passa pela mesma casa mais de uma vez —
-// alternar faria a casa piscar entre brejo e chão limpo debaixo do dedo. Com o
-// valor explícito a mensagem é idempotente, que é o que um arraste precisa.
-// Quem apaga é a borracha, que manda `false`.
-func PaintTerrain(b *BoardState, square engine.Square, species TerrainKind, on bool) {
+// Marca, e não alterna: o pincel pinta ARRASTANDO, e o arraste passa pela mesma casa mais de uma vez. Alternar faria a
+// casa piscar entre brejo e chão limpo debaixo do dedo. Quem apaga é a borracha, por `ClearSquare`.
+func PaintTerrain(b *BoardState, square engine.Square, species TerrainKind) {
 	list := listForKind(b, species)
 	if list == nil {
 		return // espécie que não existe não pinta nada, e não derruba a mesa
 	}
-	for i, existing := range *list {
-		if existing == square {
-			if on {
-				return // já é brejo: nada mudou, e a versão não sobe à toa
-			}
-			*list = append((*list)[:i], (*list)[i+1:]...)
-			b.Version++
-			return
-		}
-	}
-	if !on {
-		return
+	if slices.Contains(*list, square) {
+		return // já está pintada: a versão não sobe à toa
 	}
 	*list = append(*list, square)
 	b.Version++
