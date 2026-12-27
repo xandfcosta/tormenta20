@@ -165,13 +165,17 @@ func (d *Decision) SpendTheCast(dto *CharacterDTO, asked CastAsked) error {
 // effectLeft é a linha em vigor que a conjuração deixa na ficha de quem conjurou, e se ela deixa uma. É UMA escrita, com
 // tudo o que a magia traz: a sustentada pode trazer parceiro (o Conjurar Elemental, p185).
 //
-// O DADO DA VEZ e AS AÇÕES DA MAGIA rolam depois com os aprimoramentos desta conjuração (ver GLOSSARY, **dado da vez** e
+// O DADO DA VEZ e AS AÇÕES DA MAGIA rolam depois com os aprimoramentos e o catalisador desta conjuração (ver GLOSSARY, **dado da vez** e
 // **ação da magia**): elas abrem a linha mesmo sem manutenção (a Poeira da Podridão dura a cena), e os dardos da Lança
 // Ígnea vão com as cargas contadas.
 func (asked CastAsked) effectLeft() (SpellEffectWrite, bool) {
 	turns, acts := asked.OnSheet.Spell.TurnRoll != nil, asked.OnSheet.Actions(asked.Augments) != nil
 	write := SpellEffectWrite{
 		Cast: true, Augments: asked.Augments, Charges: asked.OnSheet.Charges(asked.Augments), Partners: asked.partners.Partners,
+	}
+	// O CORTE DE PM acabou na conjuração: só o que mexe no dado ou na CD segue com a magia.
+	if asked.Catalyst != nil && asked.Catalyst.Effect.PMCost == 0 {
+		write.Catalyst = asked.Catalyst.CatalogID
 	}
 	switch {
 	case asked.OnSheet.Sustains(asked.Augments):

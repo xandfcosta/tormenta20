@@ -158,7 +158,7 @@ templ spellSheet(v View, spell learnedSpellRow) {
 		}
 		<p class="ds-help">Custo <b data-text={ costPreview(spell) }></b> · { "você tem " + strconv.FormatInt(v.Spells.PmCurrent, 10) + " PM" }</p>
 		for _, catalyst := range spendable(spell.Catalysts) {
-			<p class="ds-help" data-show={ catalyst.picked() } style="display:none">{ "Conjurar gasta 1 " + catalyst.Name + "." }</p>
+			<p class="ds-help" data-show={ catalyst.picked() } style="display:none">{ catalyst.spending() }</p>
 		}
 		if v.Spells.Ritual {
 			<p class="ds-help" data-text={ ritualBillPreview(spell) }></p>

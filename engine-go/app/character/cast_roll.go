@@ -34,7 +34,7 @@ type SpellCast struct {
 	Bonuses []sheet.SpellBonus
 	// VitalShare são os PV que outra criatura recupera pela Comunhão Vital, a metade da cura (p58); zero sem ela.
 	VitalShare int
-	// Catalyst é o catalisador gasto e o que ele fez, escrito para a faixa; vazio sem ele.
+	// Catalyst é o catalisador que vale nesta rolagem e o que ele fez, escrito para a faixa; vazio sem ele.
 	Catalyst string
 }
 
@@ -99,15 +99,10 @@ func (die dieRoller) theCast(
 	// O CATALISADOR vem por último: o fogo que a Magia Sagrada trocou por luz não é mais fogo para a Essência abissal, e
 	// o dado da baga continua fogo. No dado que se rola PELO TEXTO o app não tem parcela para mexer, e a faixa diz o que
 	// ele faz.
-	if catalyst := asked.Catalyst; catalyst != nil {
-		cast.Catalyst = catalyst.Name + " · " + sheet.WrittenCatalyst(catalyst.Effect)
-		if cast.DC > 0 {
-			cast.DC += catalyst.Effect.DC
-		}
-		if !roll.ByText {
-			if roll.Parts, err = catalyst.Improve(cast.Name, roll.Parts); err != nil {
-				return SpellCast{}, err
-			}
+	cast.improveWith(asked.Catalyst)
+	if !roll.ByText {
+		if roll.Parts, err = asked.ImprovedByTheCatalyst(roll.Parts); err != nil {
+			return SpellCast{}, err
 		}
 	}
 	// A CONJURAÇÃO QUE CRIA CARGAS não rola nada: a faixa diz o que ficou no lugar ("Dardo de lava ×4").
@@ -129,18 +124,31 @@ func (die dieRoller) theCast(
 	// sai de cada dardo (`ActOnSpell`).
 	if roll.Charges == 0 {
 		cast.Bonuses = powers.CastBonuses(roll.Parts)
-		if cast.Lingering, err = lingeringOf(onSheet, augments, cast, powers); err != nil {
+		if cast.Lingering, err = lingeringOf(onSheet, augments, asked.Catalyst, cast, powers); err != nil {
 			return SpellCast{}, err
 		}
 	}
 	return cast, nil
 }
 
-// lingeringOf é a marca que a magia deixa em quem foi atingido, com os aumentos escolhidos ao conjurar, ou nil na
+// improveWith diz na faixa o catalisador que vale nesta rolagem e sobe a CD com ele; sem catalisador, nada muda. O dado,
+// quem melhora é a regra da ficha.
+func (cast *SpellCast) improveWith(catalyst *sheet.Catalyst) {
+	if catalyst == nil {
+		return
+	}
+	cast.Catalyst = catalyst.Name + " · " + sheet.WrittenCatalyst(catalyst.Effect)
+	if cast.DC > 0 {
+		cast.DC += catalyst.Effect.DC
+	}
+}
+
+// lingeringOf é a marca que a magia deixa em quem foi atingido, com os aumentos e o catalisador da conjuração, ou nil na
 // magia que não deixa nada (ver GLOSSARY, **marca na fila**). A resistência vai junto só na que se repete na vez do
 // alvo (a Vontade da Ilusão Lacerante).
 func lingeringOf(
-	onSheet sheet.SpellOnTheSheet, picks []sheet.AugmentPick, cast SpellCast, powers sheet.SpellRollPowers,
+	onSheet sheet.SpellOnTheSheet, picks []sheet.AugmentPick, catalyst *sheet.Catalyst, cast SpellCast,
+	powers sheet.SpellRollPowers,
 ) (*live.QueueMark, error) {
 	lingering := onSheet.Spell.Lingering
 	if lingering == nil {
@@ -150,6 +158,7 @@ func lingeringOf(
 	if err != nil {
 		return nil, err
 	}
+	parts = catalyst.OnTheMark(parts)
 	mark := &live.QueueMark{
 		Source: cast.Name, At: lingering.At, Counted: lingering.Turns > 0, TurnsLeft: lingering.Turns,
 		Burning: lingering.Burning,

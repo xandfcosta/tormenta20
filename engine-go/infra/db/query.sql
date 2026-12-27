@@ -126,6 +126,11 @@ SELECT c.effectId, c.augments FROM effect_cast_augments c
 JOIN active_effects e ON e.id = c.effectId
 WHERE e.characterId = ? ORDER BY c.effectId ASC;
 
+-- name: ListEffectCastCatalystsByCharacter :many
+SELECT c.effectId, c.catalogId FROM effect_cast_catalysts c
+JOIN active_effects e ON e.id = c.effectId
+WHERE e.characterId = ? ORDER BY c.effectId ASC;
+
 -- name: ListEffectChargesByCharacter :many
 SELECT c.effectId, c.remaining FROM effect_charges c
 JOIN active_effects e ON e.id = c.effectId

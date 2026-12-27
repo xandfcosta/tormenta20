@@ -8,7 +8,7 @@ import (
 
 // O EFEITO DA MAGIA, lido (ver GLOSSARY, **efeito da magia**): a linha em vigor de uma magia na ficha, com a magia
 // como esta ficha a lança. Cada pergunta sobre ela — o dado da vez, as ações, o dado de uma ação, as cargas —
-// responde com os aprimoramentos da conjuração gravada, e quem pergunta não os carrega à mão. A escrita é o
+// responde com os aprimoramentos e o catalisador da conjuração gravada, e quem pergunta não os carrega à mão. A escrita é o
 // `SpellEffectApplied`.
 
 // SpellEffect é uma magia em vigor na ficha: a linha e a magia como o conjurador a vê.
@@ -48,9 +48,19 @@ func (c Caster) SpellEffect(effectID int64) (SpellEffect, error) {
 	return SpellEffect{}, fmt.Errorf("o efeito %d não está mais em vigor nesta ficha", effectID)
 }
 
-// TurnRoll é o dado da vez da versão pedida, com os aprimoramentos da conjuração (ver GLOSSARY, **dado da vez**).
+// Catalyst é o catalisador que a conjuração gastou e que vale em cada rolagem da magia, nil sem ele.
+func (e SpellEffect) Catalyst() *Catalyst {
+	return catalystOfTheBook(e.Effect.CastCatalyst)
+}
+
+// TurnRoll é o dado da vez da versão pedida, com os aprimoramentos e o catalisador da conjuração (ver GLOSSARY, **dado
+// da vez**).
 func (e SpellEffect) TurnRoll(version string) ([]book.SpellRoll, error) {
-	return e.Spell.TurnRoll(e.Effect.CastAugments, version)
+	parts, err := e.Spell.TurnRoll(e.Effect.CastAugments, version)
+	if err != nil {
+		return nil, err
+	}
+	return e.Catalyst().OnTheLaterRoll(parts), nil
 }
 
 // Actions são as ações que a magia em vigor dá, pelos aprimoramentos da conjuração, ou nil (ver GLOSSARY, **ação
@@ -59,7 +69,7 @@ func (e SpellEffect) Actions() *book.SpellActions {
 	return e.Spell.Actions(e.Effect.CastAugments)
 }
 
-// Action é a opção de índice `option` das ações, com o dado montado com os aprimoramentos da conjuração. A magia
+// Action é a opção de índice `option` das ações, com o dado montado com os aprimoramentos e o catalisador da conjuração. A magia
 // que conta cargas e já gastou a última é recusada: o dardo que não existe não se dispara.
 func (e SpellEffect) Action(option int) (book.SpellAction, []book.SpellRoll, error) {
 	actions := e.Actions()
@@ -73,7 +83,11 @@ func (e SpellEffect) Action(option int) (book.SpellAction, []book.SpellRoll, err
 	if left, counted := e.Charges(); counted && left <= 0 {
 		return book.SpellAction{}, nil, fmt.Errorf("%s já foi descarregada", e.Spell.Spell.Name)
 	}
-	return e.Spell.ActionRoll(e.Effect.CastAugments, actions.Options[option].Name)
+	action, parts, err := e.Spell.ActionRoll(e.Effect.CastAugments, actions.Options[option].Name)
+	if err != nil {
+		return book.SpellAction{}, nil, err
+	}
+	return action, e.Catalyst().OnTheLaterRoll(parts), nil
 }
 
 // Charges são as cargas que a magia em vigor ainda tem, e se ela as conta: só a conjuração com o aprimoramento que

@@ -48,6 +48,7 @@ func (cmds Commands) actsOnSpell(d *sheet.Decision, dto sheet.CharacterDTO, aske
 	if err != nil {
 		return SpellCast{}, err
 	}
+	cast.improveWith(asked.Catalyst())
 	cast.Kind, cast.Option = live.RollOfTheAction, asked.Action.Name
 	if asked.Action.Save != "" {
 		cast.Save = asked.Action.Save
@@ -64,7 +65,7 @@ func (cmds Commands) actsOnSpell(d *sheet.Decision, dto sheet.CharacterDTO, aske
 	// A AÇÃO COM O EFEITO NORMAL da magia deixa a marca dela, como a conjuração: o dardo de lava põe o alvo em
 	// chamas (p196; ver GLOSSARY, **marca na fila**).
 	if asked.Action.CastRoll {
-		if cast.Lingering, err = lingeringOf(asked.Spell, asked.Effect.CastAugments, cast, powers); err != nil {
+		if cast.Lingering, err = lingeringOf(asked.Spell, asked.Effect.CastAugments, asked.Catalyst(), cast, powers); err != nil {
 			return SpellCast{}, err
 		}
 	}

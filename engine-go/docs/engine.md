@@ -843,8 +843,9 @@ caiu entre os dois sem ninguém o ler.
 - **No custo, o total já sai pela p226**: reduções de fontes diferentes não se
   acumulam (`pmCostDispute`), e a que perdeu aparece riscada na conta. O mosaico "Custo PM" e a conjuração leem o mesmo
   número; ele somava, e mostrava −3 onde a conjuração cobrava −2.
-- **O catalisador não é modificador da ficha**: ele vale para UMA conjuração (p160-161), e o efeito dele é o
-  `CatalystEffect` do verbete, que a conjuração lê e gasta (`sheet.Catalyst`). O corte de custo dele entra pelo
+- **O catalisador não é modificador da ficha**: ele vale para UMA magia conjurada (p160-161), e o efeito dele é o
+  `CatalystEffect` do verbete, que a conjuração lê e gasta (`sheet.Catalyst`). O que mexe no dado ou na CD segue com a
+  magia em vigor (`SpellEffect.Catalyst`), e quem rola depois o recebe do `SpellEffect`, sem somá-lo à mão. O corte de custo dele entra pelo
   `SpellAt.CatalystCut`, fora da disputa, porque acumula com as outras reduções.
 - **As exceções são do verbete, e o modificador as declara.** "Cumulativo com Mestre em Escola"
   (cajado do poder, p337) é `StacksWith` com o id da outra fonte; "cumulativo com outras reduções de

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strconv"
 
+	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 )
@@ -14,13 +15,15 @@ import (
 // catalystChoice é um catalisador no campo da folha.
 type catalystChoice struct {
 	sheet.Catalyst
+	// Lasts diz que ele vale também nas rolagens depois da conjuração.
+	Lasts bool
 }
 
 // catalystChoicesOf são os catalisadores da mochila que servem para a magia.
-func catalystChoicesOf(catalysts []sheet.Catalyst) []catalystChoice {
+func catalystChoicesOf(catalysts []sheet.Catalyst, spell book.Spell) []catalystChoice {
 	choices := make([]catalystChoice, 0, len(catalysts))
 	for _, catalyst := range catalysts {
-		choices = append(choices, catalystChoice{catalyst})
+		choices = append(choices, catalystChoice{Catalyst: catalyst, Lasts: catalyst.LastsIn(spell)})
 	}
 	return choices
 }
@@ -37,6 +40,14 @@ func (c catalystChoice) label() string {
 		return name + " · " + c.Lock
 	}
 	return name + " · " + sheet.WrittenCatalyst(c.Effect)
+}
+
+// spending é o que a folha avisa com ele escolhido: o que se gasta, e que ele segue valendo na magia que rola depois.
+func (c catalystChoice) spending() string {
+	if c.Lasts {
+		return "Conjurar gasta 1 " + c.Name + ", que vale em todas as rolagens da magia."
+	}
+	return "Conjurar gasta 1 " + c.Name + "."
 }
 
 // picked é a expressão "é este o escolhido".
