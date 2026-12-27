@@ -40,8 +40,8 @@ func TestGluingTheBarrelWorksOnlyWithTheFirearmAndTheSwitch(t *testing.T) {
 	}
 	off := cardOf(t, world.ComputeWeaponCards(gunner("pistola"), nil), "pistola")
 	on := cardOf(t, world.ComputeWeaponCards(gunner("pistola"), glued), "pistola")
-	if on.Damage != DamageStep(off.Damage, 1) || !on.ShootsIntoMelee {
-		t.Errorf("a pistola com o cano grudado causa %s (antes %s) e atira em corpo a corpo: %v; want um passo e sem o –5",
+	if off.Damage != "2d6" || on.Damage != "3d6" || !on.ShootsIntoMelee {
+		t.Errorf("a pistola com o cano grudado causa %s (antes %s) e atira em corpo a corpo: %v; want 3d6 (antes 2d6) e sem o –5",
 			on.Damage, off.Damage, on.ShootsIntoMelee)
 	}
 	if off.ShootsIntoMelee {
