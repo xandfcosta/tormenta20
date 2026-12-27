@@ -165,119 +165,59 @@ func TestTheStripShowsTheTwoCeilingsFromPage141(t *testing.T) {
 	}
 }
 
-// O ITEM ACIMA DO TETO NÃO SOME.
+// O ITEM ACIMA DO TETO NÃO SOME: ele está equipado, então não aparece no guardado, e a lista em uso que parasse no teto
+// o esconderia da tela inteira, com a Defesa ainda somando o bônus dele. O contador denuncia junto, e diz por que há um
+// cartão a mais.
 //
-// Uma tira que desenha `wielded[0]` e `wielded[1]` e para por aí esconde o
-// terceiro item empunhado — que o banco tem — de TODA a tela: nem na tira, nem
-// na grade do guardado, porque ele está equipado.
+// O servidor recusa chegar nesse estado (`EquipLimitError`, p141), e por isso o caso semeia direto no banco: quem está
+// assim veio de linha antiga, e a tela é a última coisa que pode denunciá-lo.
 func TestAnItemAboveTheCeilingDoesNotVanishFromTheScreen(t *testing.T) {
-	f, id := fighterFixture(t)
-	itemSemeia(t, f, id, "espada-longa", "Espada longa", "wielded")
-	itemSemeia(t, f, id, "adaga", "Adaga", "wielded")
-	itemSemeia(t, f, id, "escudo-leve", "Escudo leve", "wielded")
-
-	screen := bagScreen(t, f, id)
-	// O CONTROLE vem primeiro: os dois primeiros têm cartão. Sem ele, um
-	// âncora que não casasse com nada diria "sumiu" sobre uma tira inteira.
-	for _, nome := range []string{"Espada longa", "Adaga"} {
-		if !cardInStrip(t, screen, nome) {
-			t.Fatalf("o controle já estava errado: %q não tem cartão na tira", nome)
-		}
-	}
-	if !cardInStrip(t, screen, "Escudo leve") {
-		t.Error("o terceiro item empunhado sumiu da tira")
-	}
-	if !strings.Contains(inUseOf(t, screen), "Acima do limite") {
-		t.Error("o item fora do teto não é nomeado como tal")
-	}
-	// O CONTADOR denuncia junto: 3/2 é o que faz a pessoa entender por que há
-	// um cartão a mais.
-	if !strings.Contains(inUseOf(t, screen), "3 / 2") {
-		t.Error("o contador das mãos não mostra que passou do teto")
-	}
-}
-
-// O ITEM DE UMA MÃO NÃO SOME ATRÁS DO DE DUAS (ALE-450).
-//
-// É o irmão do caso de cima, e o que o separa dele é o SLOT: `wielded` vale uma
-// mão e `wielded2` vale as duas — é o que o diálogo oferece ("Empunhar (1 mão)"
-// e "Empunhar (2 mãos)"). Com um item em cada, a tira escolhia UM dos dois e o
-// escudo sumia da tela, enquanto a Defesa continuava somando o +2 dele.
-//
-// O servidor recusa chegar nesse estado (`EquipLimitError`, p141), e é por isso
-// que o caso semeia direto no banco: quem está assim veio de linha antiga, e o
-// painel é a última coisa que pode denunciá-lo.
-func TestTheOneHandedItemDoesNotVanishBehindTheTwoHandedOne(t *testing.T) {
-	f, id := fighterFixture(t)
-	itemSemeia(t, f, id, "escudo-leve", "Escudo leve", "wielded")
-	itemSemeia(t, f, id, "espada-longa", "Espada longa", "wielded2")
-
-	screen := bagScreen(t, f, id)
-	for _, nome := range []string{"Escudo leve", "Espada longa"} {
-		if !cardInStrip(t, screen, nome) {
-			t.Errorf("%q não tem cartão na tira: ela escolheu um dos dois slots", nome)
-		}
-	}
-	if !strings.Contains(inUseOf(t, screen), "Acima do limite") {
-		t.Error("o item fora do teto não é nomeado como tal")
-	}
-	// O CONTADOR denuncia junto, e é ele que explica o cartão a mais: uma mão do
-	// escudo e duas da espada são TRÊS, e dizer 2/2 esconde o estouro com a
-	// mesma eficácia com que a tira escondia o item.
-	if !strings.Contains(inUseOf(t, screen), "3 / 2") {
-		t.Error("o contador das mãos não mostra que passou do teto")
-	}
-}
-
-// E DOIS ITENS DE DUAS MÃOS TAMBÉM NÃO SE ENGOLEM (ALE-450).
-//
-// O campo que os recebia era um PONTEIRO, então o segundo substituía o
-// primeiro — o mesmo defeito do caso de cima com outra aritmética: quatro mãos.
-func TestTwoTwoHandedItemsDoNotSwallowEachOther(t *testing.T) {
-	f, id := fighterFixture(t)
-	itemSemeia(t, f, id, "espada-longa", "Espada longa", "wielded2")
-	itemSemeia(t, f, id, "machado-batalha", "Machado de batalha", "wielded2")
-
-	screen := bagScreen(t, f, id)
-	for _, nome := range []string{"Espada longa", "Machado de batalha"} {
-		if !cardInStrip(t, screen, nome) {
-			t.Errorf("%q não tem cartão na tira: o segundo item de duas mãos "+
-				"substituiu o primeiro", nome)
-		}
-	}
-	if !strings.Contains(inUseOf(t, screen), "4 / 2") {
-		t.Error("o contador das mãos não conta as quatro que dois itens de duas mãos pedem")
-	}
-}
-
-// E O QUINTO VESTIDO TAMBÉM NÃO SOME (ALE-450).
-//
-// A tira de Vestidos tinha o MESMO corte com outro nome: ela completava a lista
-// até quatro posições e devolvia `cards[:4]`, jogando fora o que passasse. O
-// contador já dizia 5/4 — ele é contado antes do corte —, então a tela
-// denunciava o estouro e escondia o item que o causava.
-func TestTheFifthVestedItemDoesNotVanishFromTheScreen(t *testing.T) {
-	f, id := fighterFixture(t)
-	for _, peca := range [][2]string{
-		{"armadura-couro", "Armadura de couro"}, {"bandana", "Bandana"},
-		{"coroa-majestosa", "Coroa majestosa"}, {"anel-da-protecao", "Anel da proteção"},
-		{"manto-da-noite", "Manto da noite"},
+	type equippedItem struct{ catalogID, name, slot string }
+	for _, tc := range []struct {
+		name     string
+		equipped []equippedItem
+		counter  string
+	}{
+		{"o terceiro item de uma mão", []equippedItem{
+			{"espada-longa", "Espada longa", "wielded"},
+			{"adaga", "Adaga", "wielded"},
+			{"escudo-leve", "Escudo leve", "wielded"},
+		}, "3 / 2"},
+		{"o de uma mão ao lado do de duas", []equippedItem{
+			{"escudo-leve", "Escudo leve", "wielded"},
+			{"espada-longa", "Espada longa", "wielded2"},
+		}, "3 / 2"},
+		{"dois itens de duas mãos", []equippedItem{
+			{"espada-longa", "Espada longa", "wielded2"},
+			{"machado-batalha", "Machado de batalha", "wielded2"},
+		}, "4 / 2"},
+		{"o quinto vestido", []equippedItem{
+			{"armadura-couro", "Armadura de couro", "vested"},
+			{"bandana", "Bandana", "vested"},
+			{"coroa-majestosa", "Coroa majestosa", "vested"},
+			{"anel-da-protecao", "Anel da proteção", "vested"},
+			{"manto-da-noite", "Manto da noite", "vested"},
+		}, "5 / 4"},
 	} {
-		itemSemeia(t, f, id, peca[0], peca[1], "vested")
-	}
-
-	screen := bagScreen(t, f, id)
-	// O CONTROLE: os quatro que cabem têm cartão.
-	for _, nome := range []string{"Armadura de couro", "Bandana", "Coroa majestosa", "Anel da proteção"} {
-		if !cardInStrip(t, screen, nome) {
-			t.Fatalf("o controle já estava errado: %q não tem cartão na tira", nome)
-		}
-	}
-	if !cardInStrip(t, screen, "Manto da noite") {
-		t.Error("o quinto vestido sumiu da tira: ela cortou em quatro posições")
-	}
-	if !strings.Contains(inUseOf(t, screen), "5 / 4") {
-		t.Error("o contador dos vestidos não mostra que passou do teto")
+		t.Run(tc.name, func(t *testing.T) {
+			f, id := fighterFixture(t)
+			for _, item := range tc.equipped {
+				itemSemeia(t, f, id, item.catalogID, item.name, item.slot)
+			}
+			screen := bagScreen(t, f, id)
+			for _, item := range tc.equipped {
+				if !cardInStrip(t, screen, item.name) {
+					t.Errorf("%q está equipado e não tem cartão na tira", item.name)
+				}
+			}
+			inUse := inUseOf(t, screen)
+			if !strings.Contains(inUse, "Acima do limite") {
+				t.Error("o item fora do teto não é nomeado como tal")
+			}
+			if !strings.Contains(inUse, tc.counter) {
+				t.Errorf("o contador não diz %q, e é ele que explica o cartão a mais", tc.counter)
+			}
+		})
 	}
 }
 

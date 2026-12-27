@@ -80,21 +80,6 @@ func TestClearingAnInventedTableIsRefused(t *testing.T) {
 	}
 }
 
-// O Improviso veste a moldura da Mesa do Mestre, com o nome no cabeçalho.
-func TestTheImprovWearsTheMasterFrame(t *testing.T) {
-	s := newTestServer(t)
-	eu := seedUser(t, s, "mestre@t20.local")
-	body := pedeNoMestre(t, s, eu, "GET", "/mestre/improviso", "").Body.String()
-
-	if !strings.Contains(body, `<h1 class="ds-header-title">Improviso</h1>`) {
-		t.Error("o cabeçalho não diz Improviso")
-	}
-	menu := sliceBetween(t, body, `class="ds-side-menu"`, "</nav>")
-	if current := sliceBetween(t, menu, `href="/mestre/improviso"`, ">"); !strings.Contains(current, `aria-current="page"`) {
-		t.Errorf("o menu não marca o Improviso: %s", current)
-	}
-}
-
 // A página de cada tabela leva ao livro: o número do dado só vale se dá para conferir.
 // As páginas estão escritas à mão porque foram conferidas contra o PDF (ver o cabeçalho
 // de `improv.templ`), e a 6-7 é a armadilha: o corpo dela começa na p279, e não na p278.

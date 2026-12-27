@@ -48,47 +48,44 @@ const (
 	druidSchoolsPath = "escolha/class.druida.magias-1-circulo/"
 )
 
-// TRÊS ESCOLAS, distintas, e a ficha avisa enquanto faltam.
-func TestTheBardChoosesThreeSchools(t *testing.T) {
-	f, id := schoolCaster(t, "Bardo")
-	if step := choiceStepTitled(t, powerScreen(t, f, id), "Bardo · Magias (1° círculo)"); step.Tag != "0 de 3" {
-		t.Errorf("sem escola escolhida, o passo das escolas diz %q", step.Tag)
-	}
-	// O BLOCO diz quantas de quantas e o que o livro diz da escolha, e não o rodapé das perícias do
-	// Especialista, de quem ele empresta a forma.
-	page := powerScreen(t, f, id)
-	for _, want := range []string{`aria-label="Magias (1° círculo): Evocação"`, ">0 de 3<", "não pode ser mudada"} {
-		if !strings.Contains(page, want) {
-			t.Errorf("o bloco das escolas não tem %q", want)
-		}
-	}
-	if strings.Contains(page, "Só as perícias treinadas") {
-		t.Error("o bloco das escolas diz o rodapé das perícias do Especialista")
-	}
-	for _, school := range []string{"evocacao", "ilusao", "abjuracao"} {
-		if refusal := powerCommand(t, f, id, bardSchoolsPath+school, ""); refusal != "" {
-			t.Fatalf("escolher %s foi recusado: %q", school, refusal)
-		}
-	}
-	if refusal := powerCommand(t, f, id, bardSchoolsPath+"necromancia", ""); !strings.Contains(refusal, "3 escolas") {
-		t.Errorf("a quarta escola foi aceita, ou a recusa não diz o limite: %q", refusal)
-	}
-	if got := storedPowerChoices(t, f, id); got != `{"class.bardo.magias-1-circulo":["evocacao","ilusao","abjuracao"]}` {
-		t.Errorf("powerChoices gravado = %s", got)
-	}
-	if step := choiceStepTitled(t, powerScreen(t, f, id), "Bardo · Magias (1° círculo)"); step.Tag != "feito" {
-		t.Errorf("com as três escolhidas, o passo das escolas diz %q", step.Tag)
-	}
-}
-
-// O druida escolhe as dele pelo mesmo gesto (p61).
-func TestTheDruidChoosesThreeSchools(t *testing.T) {
-	f, id := schoolCaster(t, "Druida")
-	if step := choiceStepTitled(t, powerScreen(t, f, id), "Druida · Magias (1° círculo)"); step.Tag != "0 de 3" {
-		t.Errorf("sem escola escolhida, o passo das escolas do druida diz %q", step.Tag)
-	}
-	if refusal := powerCommand(t, f, id, druidSchoolsPath+"abjuracao", ""); refusal != "" {
-		t.Fatalf("escolher abjuração foi recusado: %q", refusal)
+// TRÊS ESCOLAS, distintas, e a ficha avisa enquanto faltam: o bardo (p44) e o druida (p61) escolhem pelo mesmo gesto.
+func TestTheBardAndTheDruidChooseThreeSchools(t *testing.T) {
+	for _, c := range []struct{ class, path, power string }{
+		{"Bardo", bardSchoolsPath, "class.bardo.magias-1-circulo"},
+		{"Druida", druidSchoolsPath, "class.druida.magias-1-circulo"},
+	} {
+		t.Run(c.class, func(t *testing.T) {
+			f, id := schoolCaster(t, c.class)
+			stepTitle := c.class + " · Magias (1° círculo)"
+			page := powerScreen(t, f, id)
+			if step := choiceStepTitled(t, page, stepTitle); step.Tag != "0 de 3" {
+				t.Errorf("sem escola escolhida, o passo das escolas diz %q", step.Tag)
+			}
+			// O BLOCO diz quantas de quantas e o que o livro diz da escolha, e não o rodapé das perícias do
+			// Especialista, de quem ele empresta a forma.
+			for _, want := range []string{`aria-label="Magias (1° círculo): Evocação"`, ">0 de 3<", "não pode ser mudada"} {
+				if !strings.Contains(page, want) {
+					t.Errorf("o bloco das escolas não tem %q", want)
+				}
+			}
+			if strings.Contains(page, "Só as perícias treinadas") {
+				t.Error("o bloco das escolas diz o rodapé das perícias do Especialista")
+			}
+			for _, school := range []string{"evocacao", "ilusao", "abjuracao"} {
+				if refusal := powerCommand(t, f, id, c.path+school, ""); refusal != "" {
+					t.Fatalf("escolher %s foi recusado: %q", school, refusal)
+				}
+			}
+			if refusal := powerCommand(t, f, id, c.path+"necromancia", ""); !strings.Contains(refusal, "3 escolas") {
+				t.Errorf("a quarta escola foi aceita, ou a recusa não diz o limite: %q", refusal)
+			}
+			if got := storedPowerChoices(t, f, id); got != `{"`+c.power+`":["evocacao","ilusao","abjuracao"]}` {
+				t.Errorf("powerChoices gravado = %s", got)
+			}
+			if step := choiceStepTitled(t, powerScreen(t, f, id), stepTitle); step.Tag != "feito" {
+				t.Errorf("com as três escolhidas, o passo das escolas diz %q", step.Tag)
+			}
+		})
 	}
 }
 
@@ -104,55 +101,36 @@ func spellDCOnTheTable(t *testing.T, f sceneFixture, name string) string {
 	return found[1]
 }
 
-// A CD SEGUE AS ESCOLAS: a Explosão de Chamas é arcana de evocação, e o verbete a lista só para o
-// Arcanista. O bardo que escolheu evocação a lança e tem a CD dela; o que não escolheu, não.
-func TestTheBardsSpellDCFollowsHisSchools(t *testing.T) {
+// A CD SEGUE AS ESCOLAS E A TRADIÇÃO DE QUEM CONJURA: o bardo lança arcanas das escolas dele (p44), o druida, divinas
+// (p61), e o verbete não lista a magia para nenhum dos dois. A Explosão de Chamas é arcana de evocação; o Santuário,
+// divino de abjuração.
+//
+// O arcanista é o CONTROLE: ele lança toda arcana (p37) sem escolher escola, e uma regra que pegasse todo poder com
+// escolha de escola, como o Especialista em Escola, tiraria a CD dele.
+func TestTheSpellDCFollowsTheSchoolsAndTheTradition(t *testing.T) {
 	for _, c := range []struct {
-		name    string
-		schools []string
-		hasDC   bool
+		name, class, school string
+		spellID, spell      string
+		hasDC               bool
 	}{
-		{"com evocação", []string{"evocacao"}, true},
-		{"sem evocação", []string{"ilusao"}, false},
+		{"bardo de evocação, arcana de evocação", "Bardo", bardSchoolsPath + "evocacao", "explosao-de-chamas", "Explosão de Chamas", true},
+		{"bardo de ilusão, arcana de evocação", "Bardo", bardSchoolsPath + "ilusao", "explosao-de-chamas", "Explosão de Chamas", false},
+		{"druida de abjuração, divina de abjuração", "Druida", druidSchoolsPath + "abjuracao", "santuario", "Santuário", true},
+		{"bardo de abjuração, divina de abjuração", "Bardo", bardSchoolsPath + "abjuracao", "santuario", "Santuário", false},
+		{"arcanista sem escola, arcana de evocação", "Arcanista", "", "explosao-de-chamas", "Explosão de Chamas", true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			f, id := schoolCaster(t, "Bardo")
-			for _, school := range c.schools {
-				if refusal := powerCommand(t, f, id, bardSchoolsPath+school, ""); refusal != "" {
-					t.Fatalf("escolher %s: %q", school, refusal)
+			f, id := schoolCaster(t, c.class)
+			if c.school != "" {
+				if refusal := powerCommand(t, f, id, c.school, ""); refusal != "" {
+					t.Fatalf("escolher a escola %s: %q", c.school, refusal)
 				}
 			}
-			learnSpell(t, f, "explosao-de-chamas")
-			if got := spellDCOnTheTable(t, f, "Explosão de Chamas"); (got != "—") != c.hasDC {
-				t.Errorf("a Explosão de Chamas diz CD %s; a CD tinha de estar lá: %v", got, c.hasDC)
+			learnSpell(t, f, c.spellID)
+			if got := spellDCOnTheTable(t, f, c.spell); (got != "—") != c.hasDC {
+				t.Errorf("%s diz CD %s; a CD tinha de estar lá: %v", c.spell, got, c.hasDC)
 			}
 		})
-	}
-}
-
-// O DRUIDA LANÇA DIVINAS das escolas dele: o Santuário é divino de abjuração, e o verbete o lista para o
-// Clérigo e o Paladino.
-func TestTheDruidsSpellDCFollowsHisSchools(t *testing.T) {
-	f, id := schoolCaster(t, "Druida")
-	if refusal := powerCommand(t, f, id, druidSchoolsPath+"abjuracao", ""); refusal != "" {
-		t.Fatalf("escolher abjuração: %q", refusal)
-	}
-	learnSpell(t, f, "santuario")
-	if got := spellDCOnTheTable(t, f, "Santuário"); got == "—" {
-		t.Errorf("o druida de abjuração não tem a CD do Santuário")
-	}
-}
-
-// A ESCOLA SOZINHA NÃO BASTA: o bardo lança ARCANAS (p44), e o Santuário é divino de abjuração. O bardo de
-// abjuração não tem a CD dele.
-func TestTheBardDoesNotCastDivineSpellsOfHisSchools(t *testing.T) {
-	f, id := schoolCaster(t, "Bardo")
-	if refusal := powerCommand(t, f, id, bardSchoolsPath+"abjuracao", ""); refusal != "" {
-		t.Fatalf("escolher abjuração: %q", refusal)
-	}
-	learnSpell(t, f, "santuario")
-	if got := spellDCOnTheTable(t, f, "Santuário"); got != "—" {
-		t.Errorf("o bardo de abjuração tem CD %s no Santuário, que é divino", got)
 	}
 }
 
@@ -171,16 +149,5 @@ func TestTheBardsSchoolSpellDoesNotHoldAnotherClass(t *testing.T) {
 	learn(t, f, id, "bola-de-fogo")
 	if refusal := stepClass(t, f, id, "Guerreiro", -1); refusal != "" {
 		t.Errorf("a Bola de Fogo, que o bardo lança, segurou o Guerreiro: %q", refusal)
-	}
-}
-
-// O CONTROLE: o arcanista lança toda arcana (p37), e o Especialista em Escola, que também escolhe escola,
-// não o torna um conjurador por escola. Sem este caso, uma regra que pegasse todo poder com escolha de
-// escola tiraria a CD de todo arcanista, e o resto da suíte passaria.
-func TestTheArcanistKeepsTheDCOfEveryArcaneSpell(t *testing.T) {
-	f, _ := schoolCaster(t, "Arcanista")
-	learnSpell(t, f, "explosao-de-chamas")
-	if got := spellDCOnTheTable(t, f, "Explosão de Chamas"); got == "—" {
-		t.Error("o arcanista perdeu a CD da Explosão de Chamas")
 	}
 }

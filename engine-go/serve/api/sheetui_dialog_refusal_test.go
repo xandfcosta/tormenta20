@@ -41,15 +41,20 @@ func humanWithAGeneralPower(t *testing.T) (sceneFixture, int64) {
 }
 
 // A varredura é pelos diálogos que a página desenha: diálogo novo entra sozinho, e reprova
-// com o id dele se usar o `ds.Dialog` direto.
+// com o id dele se usar o `ds.Dialog` direto. É UM alerta por diálogo: dois repetem a frase,
+// e o leitor de tela a lê duas vezes. O Escolher é a exceção, com um por passo, e tem o caso dele.
 func TestEverySheetDialogShowsTheRefusal(t *testing.T) {
 	f, id := humanWithAGeneralPower(t)
 	seen := 0
 	for _, tab := range []string{"expertises", "combat", "bag", "proficiencies", "conditionals", "abilities", "spells"} {
 		for _, dialog := range dialogsIn(refusedOnTab(t, f, id, tab)) {
 			seen++
-			if !strings.Contains(textOf(dialog), twoPowersRefusal) || len(alertsIn(dialog)) == 0 {
-				t.Errorf("aba %s: o diálogo %q não mostra a recusa: use o `sheetDialog`", tab, attr(dialog, "id"))
+			id, alerts := attr(dialog, "id"), alertsIn(dialog)
+			if !strings.Contains(textOf(dialog), twoPowersRefusal) || len(alerts) == 0 {
+				t.Errorf("aba %s: o diálogo %q não mostra a recusa: use o `sheetDialog`", tab, id)
+			}
+			if len(alerts) > 1 && id != "power-choices" {
+				t.Errorf("aba %s: o diálogo %q tem %d alertas, e um basta", tab, id, len(alerts))
 			}
 		}
 	}
@@ -90,21 +95,6 @@ func TestNoRefusalDrawsNoAlertInTheDialogs(t *testing.T) {
 		for _, alert := range alertsIn(dialog) {
 			if strings.TrimSpace(textOf(alert)) == "" {
 				t.Errorf("o diálogo %q desenha um alerta vazio", attr(dialog, "id"))
-			}
-		}
-	}
-}
-
-// Cada diálogo tem um alerta só: dois repetem a frase, e o leitor de tela a lê duas vezes.
-func TestEachSheetDialogHasOneRefusal(t *testing.T) {
-	f, id := humanWithAGeneralPower(t)
-	for _, tab := range []string{"expertises", "combat", "bag", "proficiencies", "conditionals", "abilities", "spells"} {
-		for _, dialog := range dialogsIn(refusedOnTab(t, f, id, tab)) {
-			if attr(dialog, "id") == "power-choices" {
-				continue // um por passo, e só o passo aberto aparece
-			}
-			if alerts := alertsIn(dialog); len(alerts) > 1 {
-				t.Errorf("aba %s: o diálogo %q tem %d alertas", tab, attr(dialog, "id"), len(alerts))
 			}
 		}
 	}

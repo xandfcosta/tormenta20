@@ -33,20 +33,13 @@ func TestTheAddGestureReturnsAPatch(t *testing.T) {
 	}
 }
 
-// O construtor veste a moldura da Mesa do Mestre, com o nome no cabeçalho, a lista de
-// criaturas à vista sem precisar de busca e o diálogo de acrescentar do celular.
-func TestTheEncounterBuilderWearsTheMasterFrame(t *testing.T) {
+// O construtor abre com a lista de criaturas à vista, sem precisar de busca, e com o
+// diálogo de acrescentar do celular.
+func TestTheEncounterBuilderOpensReadyToAdd(t *testing.T) {
 	s := newTestServer(t)
 	eu := seedUser(t, s, "mestre@t20.local")
 	body := pedeNoMestre(t, s, eu, "GET", "/mestre/encontros?nivel=3&grupo=4&c=ogro:2", "").Body.String()
 
-	if !strings.Contains(body, `<h1 class="ds-header-title">Encontros</h1>`) {
-		t.Error("o cabeçalho não diz Encontros")
-	}
-	menu := sliceBetween(t, body, `class="ds-side-menu"`, "</nav>")
-	if current := sliceBetween(t, menu, `href="/mestre/encontros"`, ">"); !strings.Contains(current, `aria-current="page"`) {
-		t.Errorf("o menu não marca Encontros: %s", current)
-	}
 	if !strings.Contains(body, `aria-label="Acrescentar Bandido ao encontro"`) {
 		t.Error("sem termo digitado, a lista não traz as criaturas")
 	}

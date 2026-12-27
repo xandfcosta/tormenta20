@@ -271,38 +271,41 @@ func TestTheMaterialDamageReductionFollowsTheHostPiece(t *testing.T) {
 // O app INFORMA e a mesa rola, então quem tem a chance precisa VER que ela
 // existe: um benefício que só mora dentro de um diálogo é um benefício que
 // ninguém lembra de usar na hora.
+//
+// A chance é da PEÇA (p338): o mesmo encanto dá 50% na armadura e 25% no escudo.
 func TestTheChanceToIgnoreTheCriticalExtraReachesTheDefenseTile(t *testing.T) {
-	f, id := fighterFixture(t)
-	armadura := itemSemeia(t, f, id, "armadura-completa", "Armadura completa", "vested")
-	if err := enchantAsMaster(t, f, armadura, []string{"encanto-fortificado"}, nil); err != nil {
-		t.Fatalf("encantar a armadura: %v", err)
-	}
-
-	screen := combatScreen(t, f, id)
-	// NA FACE DA CAIXA, ao lado do que a RD já dizia.
-	if !strings.Contains(screen, "50% vs crítico") {
-		t.Errorf("a caixa da Defesa não anuncia a chance do Fortificado:\n%s", recorte(screen))
-	}
-	// E NA DECOMPOSIÇÃO, com a fonte e o que ela faz.
-	if !strings.Contains(screen, "ignora o extra de crítico") {
-		t.Error("a decomposição não diz o que a chance alcança")
-	}
-	// O CONTROLE: a mesma armadura sem encanto não promete chance nenhuma.
-	f2, id2 := fighterFixture(t)
-	itemSemeia(t, f2, id2, "armadura-completa", "Armadura completa", "vested")
-	if screen2 := combatScreen(t, f2, id2); strings.Contains(screen2, "50% vs crítico") {
-		t.Error("a armadura comum anuncia uma chance que ela não tem")
-	}
-}
-
-// E A CHANCE SEGUE A PEÇA: o mesmo encanto num ESCUDO dá 25% (p338).
-func TestTheFortifiedChanceFollowsThePieceItIsOn(t *testing.T) {
-	f, id := fighterFixture(t)
-	escudo := itemSemeia(t, f, id, "escudo-pesado", "Escudo pesado", "wielded")
-	if err := enchantAsMaster(t, f, escudo, []string{"encanto-fortificado"}, nil); err != nil {
-		t.Fatalf("encantar o escudo: %v", err)
-	}
-	if screen := combatScreen(t, f, id); !strings.Contains(screen, "25% vs crítico") {
-		t.Errorf("o escudo Fortificado não anuncia os 25%% da p338:\n%s", recorte(screen))
+	for _, tc := range []struct {
+		name, item, slot string
+		enchants         []string
+		chance           string // vazia: a caixa não promete chance nenhuma
+	}{
+		{"armadura fortificada", "armadura-completa", "vested", []string{"encanto-fortificado"}, "50% vs crítico"},
+		{"escudo fortificado", "escudo-pesado", "wielded", []string{"encanto-fortificado"}, "25% vs crítico"},
+		{"armadura comum", "armadura-completa", "vested", nil, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f, id := fighterFixture(t)
+			piece := itemSemeia(t, f, id, tc.item, tc.item, tc.slot)
+			if len(tc.enchants) > 0 {
+				if err := enchantAsMaster(t, f, piece, tc.enchants, nil); err != nil {
+					t.Fatalf("encantar %s: %v", tc.item, err)
+				}
+			}
+			screen := combatScreen(t, f, id)
+			if tc.chance == "" {
+				if strings.Contains(screen, "vs crítico") {
+					t.Errorf("a peça sem encanto anuncia uma chance que ela não tem:\n%s", recorte(screen))
+				}
+				return
+			}
+			// NA FACE DA CAIXA, ao lado do que a RD já dizia.
+			if !strings.Contains(screen, tc.chance) {
+				t.Errorf("a caixa da Defesa não anuncia %q:\n%s", tc.chance, recorte(screen))
+			}
+			// E NA DECOMPOSIÇÃO, com a fonte e o que ela faz.
+			if !strings.Contains(screen, "ignora o extra de crítico") {
+				t.Error("a decomposição não diz o que a chance alcança")
+			}
+		})
 	}
 }

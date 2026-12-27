@@ -63,7 +63,7 @@ func newMemberFixture(t *testing.T) memberFixture {
 // NÃO existe caso sobre promover um jogador a mestre porque NÃO existe o gesto:
 // a rota que o fazia era inalcançável de qualquer cena, e foi apagada. Se a
 // capacidade voltar a ser desejada, ela volta como gesto na cena das campanhas,
-// com a regra no `joinTable`, que já sabe o que é um papel válido.
+// com a regra no `Commands.Seat`, que já sabe o que é um papel válido.
 
 func TestADatabaseErrorClosesTheUniquenessGate(t *testing.T) {
 	f := newMemberFixture(t)
