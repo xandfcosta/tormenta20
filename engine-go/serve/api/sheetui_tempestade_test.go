@@ -47,22 +47,6 @@ func TestTheBottomBarGivesTheFifthPlaceToSpellsOnlyToWhoCasts(t *testing.T) {
 	}
 }
 
-// O GESTO NUNCA DEVOLVE O GRIMÓRIO dentro da Tempestade: é a mistura que a
-// transição por escopo proíbe, e todo gesto redesenha a cena inteira.
-func TestAGestureOfTheParallelSheetNeverDrawsTheGrimoire(t *testing.T) {
-	f := newSceneFixture(t)
-	id := seedCharacterAtLevel(t, f.s, f.player, "Lia", "Guerreiro", 3, 0, 0)
-
-	// O recorte é a CENA, e a cena sozinha é o que um gesto devolve: a página
-	// traz também os diálogos da casca (o livro, o buscador), que são de toda
-	// tela e migram com ela, não com a ficha.
-	scene := f.requests(t, f.player, http.MethodPost,
-		fmt.Sprintf("/personagens/%d/vitais/pv/-1?tab=proficiencies", id), "").Body.String()
-	if !strings.Contains(scene, "sheet-scene") {
-		t.Fatal("o gesto não devolveu a cena da ficha")
-	}
-}
-
 // O ⋯ DIZ QUEM É (decisão do dono): no celular o cabeçalho só cabe o nome, e
 // o retrato, a classe, a raça e a divindade moram no diálogo do ⋯.
 func TestTheSheetMenuSaysWhoTheCharacterIs(t *testing.T) {

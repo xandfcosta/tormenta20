@@ -42,6 +42,8 @@ func shoots(t *testing.T, f sceneFixture, id int64, target string) (bonus int, s
 	return pa.Total - pa.Roll, strings.Join(pa.Situations, ",")
 }
 
+// Este arqueiro não tem a Mira Apurada: sem o poder, mirar devolve só os 5, e o +2 dele é do
+// `TestAimingAppliesTheSharpAim`.
 func TestAimingCancelsTheShootingIntoMeleePenalty(t *testing.T) {
 	f, id, goblin := archerBesideAFight(t)
 	before, situations := shoots(t, f, id, goblin)
@@ -256,18 +258,5 @@ func TestAimingAppliesTheSharpAim(t *testing.T) {
 	}
 	if next := pendingOf(t, f); next.Total-next.Roll != plain.Total-plain.Roll {
 		t.Errorf("o bônus durou além do turno: %+d contra %+d", next.Total-next.Roll, plain.Total-plain.Roll)
-	}
-}
-
-// Quem não tem o poder mira sem ganhar o bônus.
-func TestAimingWithoutTheSharpAimOnlyCancelsThePenalty(t *testing.T) {
-	f, id, goblin := archerBesideAFight(t)
-	before, _ := shoots(t, f, id, goblin)
-	gmCancels(t, f)
-	if refusal := rollsFromTheActions(t, f, id, "mirar", goblin); refusal != "" {
-		t.Fatalf("mirar: %q", refusal)
-	}
-	if after, _ := shoots(t, f, id, goblin); after != before+5 {
-		t.Errorf("o bônus foi de %+d a %+d, e sem o poder são só os 5", before, after)
 	}
 }

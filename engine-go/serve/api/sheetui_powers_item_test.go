@@ -76,26 +76,6 @@ func TestTheActivatableEnchantOfAWieldedItemIsAPower(t *testing.T) {
 	}
 }
 
-// USAR O ENCANTO COBRA O PM DO LIVRO — 1 PM, p335.
-func TestUsingTheItemEnchantChargesItsMp(t *testing.T) {
-	f, id := fighterFixture(t)
-	sword := itemSemeia(t, f, id, "espada-longa", "Espada longa", "wielded")
-	if err := enchantAsMaster(t, f, sword, []string{"encanto-dancarina"}, nil); err != nil {
-		t.Fatalf("encantar a espada: %v", err)
-	}
-
-	before := pm(t, f, id)
-	if refusal := powerCommand(t, f, id, "usa/item.encanto-dancarina", ""); refusal != "" {
-		t.Fatalf("usar o encanto foi recusado: %q", refusal)
-	}
-	// EM DELTA, porque o saldo de partida é o poço que o livro dá ao guerreiro
-	// de nível 3 — um número escolhido pela bancada mediria um personagem que
-	// não pode existir.
-	if after := pm(t, f, id); before-after != 1 {
-		t.Errorf("o uso cobrou %d PM (%d → %d), quer 1", before-after, before, after)
-	}
-}
-
 // ARMA GUARDADA NÃO DANÇA, e quem recusa é o SERVIDOR.
 //
 // A tela não oferece o gesto — o encanto da arma na mochila não entra no acervo

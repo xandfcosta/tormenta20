@@ -214,6 +214,9 @@ var targetOption = regexp.MustCompile(`<option value="([^"]*)">([^<]*)</option>`
 // DENOMINADOR: ele afirma QUANTAS opções olhou antes de afirmar que nenhuma
 // vazou. Sem isso, um recorte que não casasse com nada passaria verde dizendo
 // que nada vazou.
+//
+// UMA opção também diz que O PRÓPRIO PERSONAGEM não está lá: o `Propose` recusa
+// atacar a si mesmo, e uma opção que existe para levar recusa é um erro desenhado.
 func TestTheTargetBarOffersTheNameAndNothingElse(t *testing.T) {
 	f, _, _ := barbarianOnTurn(t)
 
@@ -226,23 +229,10 @@ func TestTheTargetBarOffersTheNameAndNothingElse(t *testing.T) {
 		named[option[2]] = true
 	}
 	if len(named) != 1 {
-		t.Fatalf("a barra tinha de oferecer um alvo — o Goblin — e ofereceu %d: %v", len(named), named)
+		t.Fatalf("a barra tinha de oferecer um alvo, o Goblin, sem o próprio Furioso, e ofereceu %d: %v", len(named), named)
 	}
 	if !named["Goblin"] {
 		t.Errorf("a opção não é o nome cru do Goblin: %v", named)
-	}
-}
-
-// E O PRÓPRIO PERSONAGEM NÃO ESTÁ LÁ: o `Propose` recusa atacar a si mesmo, e
-// uma opção que existe para levar recusa é um erro desenhado.
-//
-// O CONTROLE está no caso acima, e é por isso que este pode ser uma linha: lá
-// se prova que a barra foi encontrada e que ela oferece alguém.
-func TestTheTargetBarDoesNotOfferTheCharacterItself(t *testing.T) {
-	f, _, _ := barbarianOnTurn(t)
-
-	if bar := entre(t, acoesDaMesa(t, f), `id="table-turn-target"`, "</section>"); strings.Contains(bar, "Furioso") {
-		t.Errorf("a barra oferece o próprio personagem como alvo:\n%s", recorte(bar))
 	}
 }
 

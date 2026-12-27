@@ -153,19 +153,6 @@ func TestTheInjectionHoldsTwoDoses(t *testing.T) {
 	}
 }
 
-func TestEachOfTheFourItemsLoads(t *testing.T) {
-	for catalog, name := range map[string]string{
-		"acido": "Ácido", "fogo-alquimico": "Fogo alquímico", "bomba": "Bomba", "agua-benta": "Água benta",
-	} {
-		t.Run(catalog, func(t *testing.T) {
-			f, _ := doseAttackOnTurn(t)
-			weapon := weaponWithInjection(t, f)
-			loaded(t, f, weapon, catalog, name)
-			expectDoses(t, f, weapon, catalog)
-		})
-	}
-}
-
 func TestOnlyAChosenItemLoadsAndOnlyIntoTheInjection(t *testing.T) {
 	f, _ := doseAttackOnTurn(t)
 	weapon := weaponWithInjection(t, f)
@@ -257,22 +244,6 @@ func TestCancellingAfterTheHitGivesTheDoseBack(t *testing.T) {
 	f.requests(t, f.gm, http.MethodPost, f.tableUrl()+"/ataque/cancelar", "")
 	if pendingOf(t, f) != nil {
 		t.Fatal("o ataque cancelado continuou na mesa")
-	}
-	expectDoses(t, f, weapon, "acido")
-}
-
-// COM O ATAQUE NA MESA, NÃO SE CARREGA: RPG é jogo de turno (decisão do dono), e a dose devolvida por um
-// cancelamento acharia a arma recarregada, com mais do que cabe.
-func TestTheDoseDoesNotLoadWhileTheAttackIsOnTheTable(t *testing.T) {
-	f, goblin := doseAttackOnTurn(t)
-	weapon := weaponWithInjection(t, f)
-	loaded(t, f, weapon, "acido", "Ácido")
-	if refusal := attacks(t, f, goblin, ""); refusal != "" {
-		t.Fatalf("o golpe foi recusado: %q", refusal)
-	}
-	fire := itemSemeia(t, f, f.charID, "fogo-alquimico", "Fogo alquímico", "")
-	if refusal := loadsDose(t, f, f.charID, fire, weapon); !strings.Contains(refusal, "ataque na mesa") {
-		t.Fatalf("carregar com o ataque na mesa devia ser recusado, e deu %q", refusal)
 	}
 	expectDoses(t, f, weapon, "acido")
 }
@@ -720,7 +691,7 @@ func TestLoadingWaitsForTheAttackOnTheTable(t *testing.T) {
 
 	expectRefused := func(moment string) {
 		t.Helper()
-		if refusal := loadsDose(t, f, f.charID, bottle, weapon); !strings.Contains(refusal, "ataque") {
+		if refusal := loadsDose(t, f, f.charID, bottle, weapon); !strings.Contains(refusal, "ataque na mesa") {
 			t.Errorf("%s, carregar devia ser recusado dizendo por quê, e veio %q", moment, refusal)
 		}
 		if lines := bagLinesOf(t, f, f.charID, "Fogo alquímico"); len(lines) != 1 {

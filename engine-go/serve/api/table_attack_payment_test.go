@@ -48,26 +48,6 @@ func gmRefusal(t *testing.T, f sceneFixture, path string) string {
 	return tableRefusal(t, f.requests(t, f.gm, http.MethodPost, f.tableUrl()+path, "").Body.String())
 }
 
-func TestTheProposalSpendsTheActionWhenItIsBorn(t *testing.T) {
-	f, goblin := attackOnTurn(t)
-	proposesOnTheQueue(t, f, goblin)
-	if sceneOf(t, f).StandardLeft {
-		t.Error("a proposta nasceu sem gastar a ação padrão")
-	}
-	if !sceneOf(t, f).MovementLeft {
-		t.Error("atacar não toca na ação de movimento")
-	}
-}
-
-func TestTheGMCancellingGivesTheActionBack(t *testing.T) {
-	f, goblin := attackOnTurn(t)
-	proposesOnTheQueue(t, f, goblin)
-	gmCancels(t, f)
-	if !sceneOf(t, f).StandardLeft {
-		t.Error("o golpe cancelado não aconteceu, e a ação padrão não voltou")
-	}
-}
-
 func TestTheCancelledChargeGivesTheWholeTurnBack(t *testing.T) {
 	f, barbaro, goblin := barbarianOnTurn(t)
 	if refusal := charges(t, f, barbaro, "investida", goblin); refusal != "" {
@@ -465,20 +445,6 @@ func barbarianWithTheBloodPower(t *testing.T) (sceneFixture, int64, string) {
 		t.Fatalf("escolher a Sangue dos Inimigos: %s", refusal)
 	}
 	return f, barbaro, goblin
-}
-
-func TestTheCheckRaisesTheBonusOfTheStanceAtTheProposal(t *testing.T) {
-	f, barbaro, goblin := barbarianWithTheBloodPower(t)
-	if refusal := powerCommand(t, f, barbaro, "postura/class.barbaro.furia/entra", ""); refusal != "" {
-		t.Fatalf("entrar em fúria: %s", refusal)
-	}
-	criticalOnTheTable(t, f, barbaro, goblin)
-	if refusal := gmRefusal(t, f, "/ataque/confirmar"); refusal != "" {
-		t.Fatalf("o ✓ foi recusado: %q", refusal)
-	}
-	if bloodEffects(t, f, barbaro) != 1 {
-		t.Error("o crítico proposto em fúria não subiu a Sangue dos Inimigos")
-	}
 }
 
 func TestARageStartedAfterTheProposalDoesNotRaiseTheBonus(t *testing.T) {

@@ -83,6 +83,8 @@ func TestTheBadgeSaysTheBookWordAndNotTheId(t *testing.T) {
 // O clique carrega a INTENÇÃO ("mexe nesta") e não o conjunto: quem monta a
 // lista nova é o servidor, lendo a atual. Uma tela que mandasse o conjunto
 // inteiro apagaria a condição que outro remendo acabou de acrescentar.
+//
+// A linha é a de um NPC: ele não tem ficha, e a condição dele mora na fila.
 func TestTogglingTurnsTheConditionOnAndOff(t *testing.T) {
 	f := newSceneFixture(t)
 	f.scene(t)
@@ -338,19 +340,6 @@ func TestTheTableRowShowsTheSheetConditions(t *testing.T) {
 	screen := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String()
 	if queueBadge(t, screen, "Caído") == nil {
 		t.Error("a ficha está Caída e a fila da Mesa não mostra o crachá")
-	}
-}
-
-// O NPC CONTINUA NA FILA: ele não tem ficha, e a lista da linha é o lugar dele.
-func TestMarkingAConditionOnAnNPCRowStaysOnTheQueue(t *testing.T) {
-	f := newSceneFixture(t)
-	f.scene(t)
-	_, npc := sceneIds(t, f)
-	if rec := f.requests(t, f.gm, http.MethodPost, f.tableUrl()+"/iniciativa/"+npc+"/condicao/abalado", ""); rec.Code != http.StatusOK {
-		t.Fatalf("marcar deu %d", rec.Code)
-	}
-	if got := rowConditions(t, f, npc); len(got) != 1 || got[0] != "abalado" {
-		t.Errorf("o NPC marcado Abalado tem %v na linha", got)
 	}
 }
 
