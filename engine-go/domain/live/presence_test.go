@@ -53,30 +53,6 @@ func TestPresenceLeave(t *testing.T) {
 	}
 }
 
-func TestPresenceDisconnectAcrossSessions(t *testing.T) {
-	p := NewPresenceRegistry()
-	// One socket present in two sessions, plus another user in session 1.
-	p.Join(1, "sock", user(10, "player"))
-	p.Join(2, "sock", user(10, "player"))
-	p.Join(1, "other", user(20, "gm"))
-
-	changed := p.disconnect("sock")
-	if len(changed) != 2 {
-		t.Fatalf("disconnect touched %d rooms, want 2", len(changed))
-	}
-	// Session 1 (sorted first) still has user 20; session 2 is now empty.
-	if changed[0].sessionID != 1 || len(changed[0].roster) != 1 || changed[0].roster[0].UserID != 20 {
-		t.Errorf("session 1 roster=%+v, want [20]", changed[0].roster)
-	}
-	if changed[1].sessionID != 2 || len(changed[1].roster) != 0 {
-		t.Errorf("session 2 roster=%+v, want empty", changed[1].roster)
-	}
-	// The socket is fully forgotten — a second disconnect is a no-op.
-	if again := p.disconnect("sock"); again != nil {
-		t.Errorf("second disconnect=%+v, want nil", again)
-	}
-}
-
 // Concurrent joins/leaves must not race (run with -race).
 func TestPresenceConcurrent(t *testing.T) {
 	p := NewPresenceRegistry()

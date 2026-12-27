@@ -40,33 +40,12 @@ func TestSpellSaveDcFormula(t *testing.T) {
 	}
 }
 
-// O exemplo trabalhado do próprio livro, p173:
-//
-//	"Samira é uma qareen FEITICEIRA de 8º nível com Carisma 5. A CD para resistir
-//	 a suas magias é 19 (10 +4 +5 = 19)."
-//
-// Feiticeiro é um CAMINHO do Arcanista: cravar Inteligência para todo Arcanista
-// faz a Samira do livro sair com a CD do atributo errado.
-func TestSamiraTheBookWorkedExample(t *testing.T) {
-	samira := Character{
-		Level:        8,
-		Intelligence: 0,
-		Charisma:     5,
-		Classes:      []CharacterClass{{ClassName: "Arcanista", Level: 8}},
-		ClassChoices: `{"Arcanista":{"caminho":"feiticeiro"}}`,
-	}
-	got := bestBaseSpellCd(samira, effectsNone())
-	if got == nil {
-		t.Fatal("CD = nil — a Samira é conjuradora")
-	}
-	if *got != 19 {
-		t.Errorf("CD da Samira = %d, want 19 (10 + 4 + Carisma 5)", *got)
-	}
-}
-
 // "Seu atributo-chave para lançar magias é definido pelo seu Caminho" (p37).
 // Mesmo personagem, mesmos atributos, muda só a escolha — se o motor ignorar o
 // caminho, os três dão o mesmo número.
+//
+// É o que o exemplo do livro cobra (p173): a Samira é FEITICEIRA de 8º nível com Carisma 5, e a CD dela é 19. Cravar
+// Inteligência para todo Arcanista a deixaria com a CD do atributo errado. A conta dela está na tabela de cima.
 func TestArcanistaKeyAttributeFollowsThePath(t *testing.T) {
 	arcanist := func(path string) Character {
 		return Character{

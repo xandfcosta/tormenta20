@@ -9,18 +9,8 @@ import (
 //
 // Afirmada onde o MOTOR decide, que é onde a produção a executa.
 
-func TestCarismaLossFromPowers(t *testing.T) {
-	// Um e dois poderes: a frase do livro não deixa margem. Com um poder, perde-se 1;
-	// com dois, cada um tem apenas UM outro poder, e "para cada DOIS outros" ainda não
-	// se paga — 1 + 1 = 2.
-	for _, tc := range []struct{ powers, want int }{{0, 0}, {1, 1}, {2, 2}} {
-		if got := carismaLossFromPowers(tc.powers); got != tc.want {
-			t.Errorf("%d poder(es): perda=%d, livro p136 diz %d", tc.powers, got, tc.want)
-		}
-	}
-}
-
-// A partir do TERCEIRO poder a frase admite duas leituras, e o motor escolheu uma:
+// Um e dois poderes não deixam margem: com dois, cada um tem só UM outro, e "para cada DOIS outros" ainda não se
+// paga, 1 + 1 = 2. A partir do TERCEIRO poder a frase admite duas leituras, e o motor escolheu uma:
 // ele congela o custo no momento da escolha (o 3º poder custa 2, total 4), em vez de
 // recalcular o custo de todos com a contagem final (que daria 6). As duas leituras
 // cabem em "para cada dois outros poderes você perde mais 1", e nada no livro decide.

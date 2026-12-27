@@ -63,16 +63,6 @@ func TestAddEntrySortsAndAssignsID(t *testing.T) {
 	}
 }
 
-func TestAddEntryTieBreakByLabel(t *testing.T) {
-	st := EmptyRuntimeState()
-	id := counter()
-	_ = AddEntry(st, npc("Zé", 10), id)
-	_ = AddEntry(st, npc("Ana", 10), id)
-	if got := labels(st); !slices.Equal(got, []string{"Ana", "Zé"}) {
-		t.Errorf("order=%v, want [Ana Zé] (tie broken by label asc)", got)
-	}
-}
-
 func TestAddEntryTieBreakCollation(t *testing.T) {
 	// Accent-aware pt-BR collation: "Ávila" sorts with A (before "Bravo"). A byte
 	// compare would do the opposite (Á's first byte 0xC3 > 'B'), so this proves the

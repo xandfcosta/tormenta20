@@ -14,13 +14,6 @@ type PresenceUser struct {
 	Role   string `json:"role"` // "gm" | "player"
 }
 
-// sessionRoster pairs a session with its recomputed roster — one per room a disconnect
-// touched, so the gateway can broadcast each.
-type sessionRoster struct {
-	sessionID int64
-	roster    []PresenceUser
-}
-
 // PresenceRegistry is the in-memory "who's online" tracker for session rooms. Pure
 // bookkeeping (the event bus owns the broadcast); rebuilt from live connections, so a
 // server restart starts empty and refills as clients reconnect.
@@ -28,15 +21,11 @@ type PresenceRegistry struct {
 	Mu sync.Mutex
 	// sessionID → (connID → presence)
 	presence map[int64]map[string]PresenceUser
-	// connID → set of sessions it joined, so a disconnect cleans every room without
-	// relying on a transport library's post-disconnect room set.
-	connSessions map[string]map[int64]bool
 }
 
 func NewPresenceRegistry() *PresenceRegistry {
 	return &PresenceRegistry{
-		presence:     map[int64]map[string]PresenceUser{},
-		connSessions: map[string]map[int64]bool{},
+		presence: map[int64]map[string]PresenceUser{},
 	}
 }
 
@@ -50,12 +39,6 @@ func (p *PresenceRegistry) Join(sessionID int64, connID string, user PresenceUse
 		p.presence[sessionID] = room
 	}
 	room[connID] = user
-	sessions := p.connSessions[connID]
-	if sessions == nil {
-		sessions = map[int64]bool{}
-		p.connSessions[connID] = sessions
-	}
-	sessions[sessionID] = true
 	return p.rosterLocked(sessionID)
 }
 
@@ -64,32 +47,10 @@ func (p *PresenceRegistry) Join(sessionID int64, connID string, user PresenceUse
 func (p *PresenceRegistry) Leave(sessionID int64, connID string) ([]PresenceUser, bool) {
 	p.Mu.Lock()
 	defer p.Mu.Unlock()
-	if sessions := p.connSessions[connID]; sessions != nil {
-		delete(sessions, sessionID)
-	}
 	if !p.dropLocked(connID, sessionID) {
 		return nil, false
 	}
 	return p.rosterLocked(sessionID), true
-}
-
-// disconnect removes a socket from every session it joined, returning one {sessionID,
-// roster} per room that actually changed so the gateway can broadcast each.
-func (p *PresenceRegistry) disconnect(connID string) []sessionRoster {
-	p.Mu.Lock()
-	defer p.Mu.Unlock()
-	sessions := p.connSessions[connID]
-	if sessions == nil {
-		return nil
-	}
-	changed := []sessionRoster{}
-	for _, sessionID := range sortedInt64Keys(sessions) {
-		if p.dropLocked(connID, sessionID) {
-			changed = append(changed, sessionRoster{sessionID: sessionID, roster: p.rosterLocked(sessionID)})
-		}
-	}
-	delete(p.connSessions, connID)
-	return changed
 }
 
 // dropLocked removes a socket from a session's room, cleaning up the empty room. Returns
@@ -128,15 +89,6 @@ func (p *PresenceRegistry) rosterLocked(sessionID int64) []PresenceUser {
 	}
 	sort.Slice(users, func(i, j int) bool { return users[i].UserID < users[j].UserID })
 	return users
-}
-
-func sortedInt64Keys(m map[int64]bool) []int64 {
-	keys := make([]int64, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-	sort.Slice(keys, func(i, j int) bool { return keys[i] < keys[j] })
-	return keys
 }
 
 // Roster é quem está na sessão AGORA.

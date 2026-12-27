@@ -26,6 +26,11 @@ func TestEveryPowerNamedByAnOriginIsListedAsThePowerItself(t *testing.T) {
 			measured++
 			dto := CharacterDTO{Level: 1, Origin: origin.ID, ClassPowers: "[]", PowerChoices: "{}",
 				OriginChoices: `["` + benefit.ID + `"]`, Ruleset: world}
+			unchosen := dto
+			unchosen.OriginChoices = "[]"
+			if rows := OwnedPowers(unchosen); len(rows) != 0 {
+				t.Errorf("%s: sem benefício escolhido, a ficha já lista %+v", origin.Name, rows)
+			}
 			rows := OwnedPowers(dto)
 			if len(rows) != 1 {
 				t.Errorf("%s, %s: a ficha devia listar um poder, e lista %d", origin.Name, benefit.Name, len(rows))
