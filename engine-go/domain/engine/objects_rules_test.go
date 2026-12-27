@@ -101,8 +101,20 @@ func TestEveryPrintedRowOfTheObjectTableIsReproduced(t *testing.T) {
 		{"Casebre", "Enorme", "madeira", 5, 5, 100},
 		{"Celeiro", "Colossal", "madeira", 0, 5, 200},
 	}
+	served := map[string]ObjectExample{}
+	for _, example := range ObjectExamplesOfTheBook() {
+		served[example.Name] = example
+	}
+	if len(served) != len(impressas) {
+		t.Fatalf("a primeira metade da Tab. 5-4 tem %d linhas, e o motor oferece %d exemplos", len(impressas), len(served))
+	}
 	medidas := 0
 	for _, linha := range impressas {
+		// O EXEMPLO que a tela oferece preenche os três campos de uma vez, e o PV é o que só ele sabe.
+		want := ObjectExample{ID: served[linha.name].ID, Name: linha.name, Size: linha.size, Material: linha.material, HitPoints: linha.hp}
+		if got := served[linha.name]; got != want {
+			t.Errorf("o exemplo %q veio %+v, e a Tab. 5-4 dá %+v", linha.name, got, want)
+		}
 		defense, err := ObjectDefense(linha.size)
 		if err != nil {
 			t.Errorf("%s: %v", linha.name, err)
@@ -126,37 +138,6 @@ func TestEveryPrintedRowOfTheObjectTableIsReproduced(t *testing.T) {
 	if medidas != len(impressas) {
 		t.Fatalf("o caso mediu %d das %d linhas impressas da Tab. 5-4 — "+
 			"as que faltaram não foram aprovadas, foram ignoradas", medidas, len(impressas))
-	}
-}
-
-// OS ONZE EXEMPLOS DO LIVRO SÃO ATALHO, e o PV é o que só eles sabem.
-//
-// A coluna do livro se chama *Exemplo*: ela ilustra e não fecha. O que o motor
-// serve é essa lista para a tela oferecer, e cada verbete traz os três campos
-// que o mestre não teria de onde tirar — tamanho, material e PV.
-func TestTheBookExamplesCarryTheHitPointsThatOnlyTheyKnow(t *testing.T) {
-	porNome := map[string]ObjectExample{}
-	for _, exemplo := range ObjectExamplesOfTheBook() {
-		porNome[exemplo.Name] = exemplo
-	}
-	if len(porNome) != 11 {
-		t.Fatalf("a primeira metade da Tab. 5-4 tem 11 linhas e o motor serve %d", len(porNome))
-	}
-	// Os extremos da tabela, que são os que uma troca de ordem estragaria.
-	for _, caso := range []struct {
-		name string
-		hp   int
-	}{
-		{"Pergaminho", 1}, {"Porta de madeira", 20}, {"Celeiro", 200},
-	} {
-		got, achou := porNome[caso.name]
-		if !achou {
-			t.Errorf("%q não está entre os exemplos da Tab. 5-4", caso.name)
-			continue
-		}
-		if got.HitPoints != caso.hp {
-			t.Errorf("o %s veio com %d PV, e a Tab. 5-4 dá %d", caso.name, got.HitPoints, caso.hp)
-		}
 	}
 }
 

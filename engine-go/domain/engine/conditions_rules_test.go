@@ -280,8 +280,6 @@ func TestIndefesoReplacesTheDesprevenidoDefense(t *testing.T) {
 	if got := condTotal(conditionModifiers("indefeso"), ModifierTarget{K: "defense"}); got != -10 {
 		t.Errorf("Defesa do indefeso = %d, want -10", got)
 	}
-	// "falha automaticamente em testes de Reflexos" não é um número, então não
-	// vira modificador — fica como lembrete na ficha.
 }
 
 // "CAÍDO. O personagem sofre −5 na Defesa contra ataques corpo a corpo e recebe

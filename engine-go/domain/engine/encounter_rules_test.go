@@ -84,11 +84,11 @@ func TestTheDifficultyBands(t *testing.T) {
 // Cinco degraus abaixo do nível do grupo e o
 // combate não ensina nada (p326).
 func TestAnIrrelevantChallengeIsWorthNoXp(t *testing.T) {
-	if xp := EncounterXP(2, 7, 4, Vitoria); xp != 0 {
-		t.Errorf("ND 2 contra grupo de nível 7 deu %d XP, quero 0", xp)
+	if xp := EncounterXP(1, 7, 4, Vitoria); xp != 0 {
+		t.Errorf("ND 1 contra grupo de nível 7 deu %d XP, quero 0", xp)
 	}
 	// A borda: exatamente cinco abaixo ainda é irrelevante; um pouco acima já
-	// vale. Prender as duas é o que impede o `<=` de virar `<`.
+	// vale. Prender os três é o que impede o `<=` de virar `<` ou `==`.
 	if xp := EncounterXP(2, 7, 4, Vitoria); xp != 0 {
 		t.Errorf("a borda de cinco degraus deu %d, quero 0", xp)
 	}

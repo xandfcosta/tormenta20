@@ -159,7 +159,7 @@ func TestEveryTimeWordInTheCatalogIsOneTheBookHas(t *testing.T) {
 			windows, len(activations))
 	}
 
-	// A DURAÇÃO vem das magias, no `buff.defaultScope`.
+	// A DURAÇÃO vem das magias, no campo `duration`.
 	raw, ok = catalog.Resource("spells")
 	if !ok {
 		t.Fatal("o catálogo de magias não está embutido")

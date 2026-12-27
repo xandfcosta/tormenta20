@@ -1,45 +1,25 @@
 package engine
 
 import (
-	"path/filepath"
 	"strings"
 	"testing"
 )
 
-// A ORDEM DOS COLETORES É A REGRA, E ELA PRECISA DE REDE PRÓPRIA (ALE-378).
+// A ORDEM DOS COLETORES É A REGRA, e esta é a única rede dela.
 //
-// O cabeçalho do `collectionSystems` já avisa que trocar duas linhas ali troca a
-// ordem da lista. O que faltava era algo que ACUSASSE.
+// O oráculo não a acusa: nenhuma ficha dele tem TODAS as fontes ao mesmo tempo, então a maior parte dos
+// pares adjacentes nunca se encontra numa ficha, e trocar dois coletores de lugar passa verde. Este caso
+// põe todas na mesma ficha.
 //
-// # O oráculo não acusa, e isso foi medido
-//
-// Sabotando a ordem, 3 dos 4 pares adjacentes passaram verdes: nenhuma das 18
-// fixtures tem TODAS as fontes ao mesmo tempo, então a maior parte dos pares
-// nunca se encontra numa ficha. É "um guarda só mede o que ele VISITA" com o
-// DADO no lugar da navegação — e o conserto é um caso que põe as nove fontes na
-// mesma ficha.
-//
-// # Por que ele vira URGENTE agora
-//
-// Hoje existe uma segunda rede, por acidente: o `TestActiveItemsByEcsMatchesTheOracle`
-// compara o coletor de ECS com o legado, e reordenar um quebra o outro. Essa
-// rede morre junto com o coletor legado. Este caso é o substituto — ele entra
-// ANTES, e não depois.
-//
-// # Ele prende ESPÉCIE, e não id
-//
-// Prender os ids faria o caso reprovar no dia em que o catálogo ganhasse um
-// poder de bárbaro, dizendo "a ordem mudou" quando o que mudou foi o livro. A
-// espécie é estável: item, efeito, raça, origem, classe, geral, tormenta,
-// condição, mesa.
+// Ele prende a ESPÉCIE da fonte, e não o id: preso ao id, ele reprovaria no dia em que o catálogo ganhasse
+// um poder de bárbaro, dizendo "a ordem mudou" quando o que mudou foi o livro.
 func TestEveryCollectorLandsInTheDeclaredOrder(t *testing.T) {
 	declared := []string{
 		"item", "efeito", "raça", "origem", "classe", "parceiro", "geral", "devoção", "tormenta",
 		"condição", "mesa", "corpo",
 	}
 
-	dir := filepath.Clean(filepath.Join(mustWd(t), "..", "..", "parity"))
-	world := everyCollectorWorld(t, dir)
+	world := everyCollectorWorld(t)
 
 	seen := []string{}
 	for _, item := range world.ActiveItemsFor(everyCollectorCharacter()) {
@@ -61,10 +41,7 @@ func TestEveryCollectorLandsInTheDeclaredOrder(t *testing.T) {
 	}
 }
 
-// everyCollectorCharacter é o personagem que aciona as DEZ fontes de uma vez.
-//
-// Nenhuma fixture do oráculo faz isso, e é por isso que ele não pega troca de
-// ordem: a maior parte dos pares adjacentes nunca se encontra numa ficha.
+// everyCollectorCharacter é o personagem que aciona todas as fontes de uma vez.
 func everyCollectorCharacter() Character {
 	wielded := "wielded"
 	axe := "machado-taurico"
@@ -82,7 +59,7 @@ func everyCollectorCharacter() Character {
 		ActiveConditions: []string{"abalado"},
 		// Escamas Dracônicas porque ela TEM modificador: a fonte da devoção só
 		// nasce quando o poder concede alguma coisa, então um poder sem
-		// modificador deixaria o caso medindo nove fontes de novo, em silêncio.
+		// modificador deixaria a devoção fora do que o caso mede.
 		GodPowers: []string{"escamas-draconicas"}, God: &dragonGod,
 		// `vitalidade` é poder GERAL e `pele-corrompida` é da TORMENTA: os dois
 		// entram pela mesma coluna e saem por coletores diferentes.
@@ -93,7 +70,7 @@ func everyCollectorCharacter() Character {
 	}
 }
 
-func everyCollectorWorld(t *testing.T, dir string) *Ruleset {
+func everyCollectorWorld(t *testing.T) *Ruleset {
 	t.Helper()
 	return RulesetOf(primeBook(t), Amendments{Rules: []TableRule{{
 		ID: "r1", Name: "Bênção da mesa", Applies: EveryoneIn(),

@@ -56,7 +56,7 @@ func TestConditionEffects(t *testing.T) {
 	if got := expertise(down, "Pontaria"); got != expertise(base, "Pontaria") {
 		t.Errorf("Caído não deveria afetar Pontaria: %d != %d", got, expertise(base, "Pontaria"))
 	}
-	// Condição só-lembrete não altera nada.
+	// O Lento corta o deslocamento, e não mexe na Defesa.
 	if with("lento").Defense.Total != base.Defense.Total {
 		t.Errorf("Lento não deveria mexer na Defesa")
 	}

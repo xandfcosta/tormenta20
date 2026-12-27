@@ -81,7 +81,8 @@ func TestAnItemTheWorldDoesNotKnowContributesNothing(t *testing.T) {
 //
 // É a semântica que a ALE-389 já declarava certa: um herói levado a outra mesa
 // perde o item, porque o `catalogId` não resolve fora do mundo dele. O que
-// faltava era isso valer com sobreposição gravada.
+// faltava era isso valer com sobreposição gravada. O item vai VESTIDO porque a
+// Reforçada só vale vestida: empunhado, ele daria zero mesmo com a porta aberta.
 func TestAnItemFromAnotherWorldContributesNothing(t *testing.T) {
 	catalogs := primeBook(t)
 	ptr := func(s string) *string { return &s }
@@ -90,8 +91,8 @@ func TestAnItemFromAnotherWorldContributesNothing(t *testing.T) {
 	effects := resolveInWorld(BookRuleset(catalogs).ActiveItemsFor(Character{
 		Level: 5,
 		Items: []CharacterItem{{
-			CatalogID: ptr("espada-da-mesa-do-vizinho"), Name: "Espada do vizinho",
-			Equipped: ptr("wielded"), Improvements: `["melhoria-reforcada"]`, Material: &adamante,
+			CatalogID: ptr("armadura-da-mesa-do-vizinho"), Name: "Armadura do vizinho",
+			Equipped: ptr("vested"), Improvements: `["melhoria-reforcada"]`, Material: &adamante,
 		}},
 	}), nil)
 	if len(effects.ByTarget) != 0 {

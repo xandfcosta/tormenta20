@@ -109,13 +109,14 @@ func TestTheSchoolSpecialistRaisesTheDCOfItsSchool(t *testing.T) {
 }
 
 // A arma Harmonizada corta o custo de uma HABILIDADE de ataque escolhida, usada com ela (p165) — não o
-// das magias. O motor ainda não conta custo de habilidade, e o corte não pode cair nas magias.
+// das magias. A habilidade vai escolhida: sem escolha o corte nem nasce, e não haveria o que cair na magia.
 func TestTheHarmonizedWeaponDoesNotCutSpells(t *testing.T) {
 	world := BookRuleset(primeBook(t))
 	sword, wielded := "espada-longa", "wielded"
 	mage := attributeSumHero("Arcanista", 5, `[]`)
 	mage.Items = []CharacterItem{{CatalogID: &sword, Name: "Espada longa", Quantity: 1, Equipped: &wielded,
-		Improvements: `["melhoria-certeira","melhoria-harmonizada-arma"]`}}
+		Improvements:       `["melhoria-certeira","melhoria-harmonizada-arma"]`,
+		ImprovementChoices: map[string]string{harmonizedWeapon: "class.guerreiro.ataque-especial-4"}}}
 	reach := world.ComputeSheet(mage, nil).ForSpell("pmCost", SpellAt{Tradition: "arcana"})
 	for _, c := range reach.Contributions {
 		if strings.Contains(c.Source, "Harmoniz") || strings.Contains(c.Note, "habilidade escolhida") {
