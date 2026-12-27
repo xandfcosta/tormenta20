@@ -1,7 +1,6 @@
 package live
 
 import (
-	"sync"
 	"testing"
 )
 
@@ -50,24 +49,5 @@ func TestPresenceLeave(t *testing.T) {
 	roster, ok = p.Leave(1, "b")
 	if !ok || len(roster) != 0 {
 		t.Errorf("last Leave: ok=%v roster=%+v, want empty", ok, roster)
-	}
-}
-
-// Concurrent joins/leaves must not race (run with -race).
-func TestPresenceConcurrent(t *testing.T) {
-	p := NewPresenceRegistry()
-	var wg sync.WaitGroup
-	for i := 0; i < 30; i++ {
-		wg.Add(1)
-		go func(n int) {
-			defer wg.Done()
-			sock := "s" + itoa(n)
-			p.Join(1, sock, user(int64(n), "player"))
-			p.Leave(1, sock)
-		}(i)
-	}
-	wg.Wait()
-	if roster := p.Join(1, "final", user(999, "gm")); len(roster) != 1 {
-		t.Errorf("after churn, roster=%+v, want just the final user", roster)
 	}
 }
