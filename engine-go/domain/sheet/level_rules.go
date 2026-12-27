@@ -37,7 +37,7 @@ func (d *Decision) ChangeLevel(dto *CharacterDTO, class string, step int) error 
 	from := before.Classes[at].Level
 	target := from + int64(step)
 	if before.Training != nil && (step < 0 || before.Training.ClassName != class) {
-		if _, err := d.loseTraining(before); err != nil {
+		if err := d.loseTraining(before); err != nil {
 			return err
 		}
 	}
@@ -63,7 +63,7 @@ func (d *Decision) EnterClass(dto *CharacterDTO, class string) error {
 		return err
 	}
 	if dto.Training != nil {
-		if _, err := d.loseTraining(*dto); err != nil {
+		if err := d.loseTraining(*dto); err != nil {
 			return err
 		}
 	}

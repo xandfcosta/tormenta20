@@ -82,18 +82,15 @@ func (d *Decision) UndoTraining(benefit string) error {
 
 // loseTraining tira o treino inteiro, quando o nível muda por outro caminho que não a classe dele. O PV fica com quem
 // fecha o degrau (`SettleLevelChange`).
-func (d *Decision) loseTraining(before CharacterDTO) (CharacterDTO, error) {
+func (d *Decision) loseTraining(before CharacterDTO) error {
 	removed := trainedRows(before)
 	if err := d.closeTrainedPath(before); err != nil {
-		return before, err
+		return err
 	}
 	if err := d.add(TrainingLost{RemovedIDs: levelRowIDs(removed)}); err != nil {
-		return before, err
+		return err
 	}
-	if err := d.SettlePickEffects(before, removed, nil); err != nil {
-		return before, err
-	}
-	return d.Sheet()
+	return d.SettlePickEffects(before, removed, nil)
 }
 
 // closeTrainedPath apaga o caminho escolhido pela habilidade treinada que sai: sem ela, o nível ainda não o abre.
