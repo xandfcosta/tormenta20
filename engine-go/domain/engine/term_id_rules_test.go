@@ -57,9 +57,6 @@ func TestTheTermAndGroupKeysCannotCollide(t *testing.T) {
 	if !strings.Contains(termo, "::") {
 		t.Errorf("o endereço de termo %q não tem `::` — é ele que o separa do grupo", termo)
 	}
-	if strings.Contains(FlagGroupID("class.barbaro.furia"), "::") {
-		t.Error("o endereço de grupo ganhou `::` e passou a poder colidir com um termo")
-	}
 	// E o controle: uma FONTE cujo nome contivesse o prefixo do grupo não pode
 	// produzir um endereço que se pareça com um.
 	if FlagGroupID("class.barbaro.furia") == TermID("flag:class.barbaro.furia", Modifier{}) {

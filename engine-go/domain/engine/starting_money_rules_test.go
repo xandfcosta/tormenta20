@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -59,24 +60,23 @@ func TestALevelOutsideTheTableNamesTheOffendingValue(t *testing.T) {
 	}
 }
 
-// TestThePurseRollFitsInFourD6: 4d6 vai de 4 a 24, e cada ponta é
-// alcançável. Roda o bastante para que uma soma de três dados (mínimo 3) ou de
-// cinco (máximo 30) apareça.
-func TestThePurseRollFitsInFourD6(t *testing.T) {
-	seen := map[int]bool{}
-	for i := 0; i < 400; i++ {
-		tibar, err := RollStartingMoney()
-		if err != nil {
-			t.Fatalf("rolar: %v", err)
-		}
-		if tibar < 4 || tibar > 24 {
-			t.Fatalf("T$ %d fora de 4d6 (4 a 24)", tibar)
-		}
-		seen[tibar] = true
+// A BOLSA DO 1º NÍVEL É 4d6 (p140): quatro dados de seis faces, somados. O dado é o do teste porque um sorteio real
+// deixa passar um 3d6 quase sempre: ele só sai da faixa quando dá 3.
+func TestThePurseIsTheSumOfFourSixSidedDice(t *testing.T) {
+	var asked []int
+	next := []int{1, 6, 2, 5}
+	tibar, err := RollNotationWith(StartingMoneyDice, func(faces int) (int, error) {
+		asked = append(asked, faces)
+		return next[(len(asked)-1)%len(next)], nil
+	})
+	if err != nil {
+		t.Fatalf("rolar: %v", err)
 	}
-	// O controle: 400 rolagens de 4d6 sem variação nenhuma seria um dado preso,
-	// e um dado preso passaria na asserção de faixa acima sem reclamar.
-	if len(seen) < 5 {
-		t.Fatalf("400 rolagens deram só %d resultados distintos — o dado está preso", len(seen))
+	if !slices.Equal(asked, []int{6, 6, 6, 6}) || tibar != 14 {
+		t.Errorf("a bolsa pediu dados de %v faces e deu T$ %d; want quatro de 6 e T$ 14", asked, tibar)
+	}
+	// O dado de verdade: a bolsa sorteada cabe nos quatro.
+	if tibar, err := RollStartingMoney(); err != nil || tibar < 4 || tibar > 24 {
+		t.Errorf("a bolsa sorteada deu T$ %d (%v), fora de 4 a 24", tibar, err)
 	}
 }

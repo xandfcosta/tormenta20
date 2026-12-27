@@ -3,6 +3,8 @@ package campaign
 import (
 	"strings"
 	"testing"
+
+	"t20engine/domain/refusal"
 )
 
 // Os guardas das regras da CAMPANHA.
@@ -25,29 +27,27 @@ func TestACampaignNameIsTrimmedBeforeItIsMeasured(t *testing.T) {
 // A medida é em RUNAS e não em bytes. Um limite que encolhe conforme os acentos
 // é um limite que mente: "Coração" tem 7 caracteres para quem escreve e 8 bytes
 // para quem conta errado.
+//
+// Os tetos vão escritos à mão, 120 e 2000, que são os que a recusa diz ao mestre: tirados da constante, o teste
+// aceitaria qualquer número nela. O do texto é do SERVIDOR: uma regra que mora só no formulário some junto com ele.
 func TestTheLimitsCountCharactersAndNotBytes(t *testing.T) {
-	// 120 runas acentuadas = 240 bytes. Se a conta fosse em bytes, este nome
-	// legítimo seria recusado.
-	name := strings.Repeat("ç", MaxNameLength)
-	if _, errs := Name(name); len(errs) > 0 {
-		t.Errorf("nome de %d caracteres acentuados recusado: %v", MaxNameLength, errs)
-	}
-	if _, errs := Name(name + "ç"); len(errs) == 0 {
-		t.Error("nome com uma runa a mais que o teto passou")
-	}
-
-	text := strings.Repeat("ã", MaxDescriptionLength)
-	if _, errs := Description(&text); len(errs) > 0 {
-		t.Errorf("descrição de %d caracteres acentuados recusada: %v", MaxDescriptionLength, errs)
-	}
-}
-
-// O teto de 2000 do texto é do SERVIDOR: uma regra que mora só no formulário
-// some junto com ele.
-func TestTheDescriptionCeilingIsOnTheServerAndNotOnlyOnTheScreen(t *testing.T) {
-	long := strings.Repeat("a", MaxDescriptionLength+1)
-	if _, errs := Description(&long); len(errs) == 0 {
-		t.Errorf("descrição de %d caracteres passou — o teto vivia só no cliente", len(long))
+	name := func(text string) refusal.ByField { _, errs := Name(text); return errs }
+	description := func(text string) refusal.ByField { _, errs := Description(&text); return errs }
+	for _, c := range []struct {
+		field   string
+		judge   func(string) refusal.ByField
+		letter  string
+		ceiling int
+	}{
+		{"nome", name, "ç", 120},
+		{"descrição", description, "ã", 2000},
+	} {
+		if errs := c.judge(strings.Repeat(c.letter, c.ceiling)); len(errs) > 0 {
+			t.Errorf("%s: %d caracteres acentuados foram recusados: %v", c.field, c.ceiling, errs)
+		}
+		if errs := c.judge(strings.Repeat(c.letter, c.ceiling+1)); len(errs) == 0 {
+			t.Errorf("%s: %d caracteres passaram, e o teto é %d", c.field, c.ceiling+1, c.ceiling)
+		}
 	}
 }
 

@@ -2,6 +2,7 @@ package sheet
 
 import (
 	"encoding/json"
+	"reflect"
 	"testing"
 
 	"t20engine/domain/engine"
@@ -13,7 +14,7 @@ import (
 func TestTheStoredModifierKeepsEveryFieldOnTheWayBack(t *testing.T) {
 	written := []StoredModifier{
 		{Modifier: engine.Modifier{
-			Target: engine.ModifierTarget{K: TempMpTarget}, Amount: 3, BonusType: "untyped", Note: "PM temporários",
+			Target: engine.ModifierTarget{K: TempMpTarget}, Amount: 3, BonusType: "untyped", Dice: "1d6", Note: "PM temporários",
 		}, Gained: 7},
 		{Modifier: engine.Modifier{
 			Target: engine.ModifierTarget{K: "displacement"}, Amount: -2, BonusType: "armor",
@@ -27,15 +28,9 @@ func TestTheStoredModifierKeepsEveryFieldOnTheWayBack(t *testing.T) {
 	if err := json.Unmarshal(blob, &read); err != nil {
 		t.Fatalf("ler %s: %v", blob, err)
 	}
-	if len(read) != 2 {
-		t.Fatalf("leu %d modificadores de %s; want 2", len(read), blob)
-	}
-	if got := read[0]; got.Gained != 7 || got.Amount != 3 || got.Note != "PM temporários" || got.Target.K != TempMpTarget {
-		t.Errorf("a poça voltou como %+v de %s", got, blob)
-	}
 	// O deslocamento é o alvo cuja unidade o motor converte (metros no fio, quadrados dentro): a volta tem de
 	// desfazer a ida, e não converter duas vezes.
-	if got := read[1]; got.Amount != -2 || got.Gained != 0 {
-		t.Errorf("o deslocamento voltou como %+v de %s", got, blob)
+	if !reflect.DeepEqual(read, written) {
+		t.Errorf("voltou %+v de %s; want %+v", read, blob, written)
 	}
 }

@@ -1,6 +1,8 @@
 package engine
 
 import (
+	"encoding/json"
+	"slices"
 	"testing"
 )
 
@@ -18,6 +20,9 @@ import (
 //
 // O DENOMINADOR é afirmado junto: uma varredura que deixasse de achar as fontes
 // teria zero colisões, que no terminal é a mesma cor de "está tudo único".
+//
+// Aqui cada verbete é medido sozinho. O que a melhoria, o material e o encanto fazem dentro do item é do
+// `TestEverySwitchOfAnImprovedItemHasItsOwnAddress`.
 func TestEveryCatalogTermHasAUniqueAddress(t *testing.T) {
 	const wantAtLeast = 200
 
@@ -108,6 +113,63 @@ func TestEveryCatalogTermHasAUniqueAddress(t *testing.T) {
 	if medidos < wantAtLeast {
 		t.Fatalf("a varredura endereçou %d termos e o piso é %d — ela parou de achar as fontes do catálogo",
 			medidos, wantAtLeast)
+	}
+}
+
+// NO ITEM MELHORADO, CADA INTERRUPTOR TEM O SEU ENDEREÇO. A melhoria, o material e o encanto entram com o id do ITEM, e
+// aí dois verbetes diferentes podem coincidir. Só o condicional importa: é ele que o jogador liga. O item leva todas as
+// melhorias e todos os encantos da família de uma vez, o que nenhuma ficha teria, porque sem colisão no todo não há
+// colisão em combinação nenhuma.
+func TestEverySwitchOfAnImprovedItemHasItsOwnAddress(t *testing.T) {
+	book := primeBook(t)
+	world := BookRuleset(book)
+	overlays := func(family string, categories ...string) []string {
+		ids := []string{}
+		for id, item := range book.itemsByID {
+			// A Aprimorado divide o endereço com o bônus que ela aumenta, e de propósito: o +1 vale na mesma
+			// situação dele, e ligar um tem de ligar o outro.
+			if id != ImprovedItemImprovement && slices.Contains(categories, item.Category) && slices.Contains(item.AppliesTo, family) {
+				ids = append(ids, id)
+			}
+		}
+		slices.Sort(ids)
+		return ids
+	}
+	// O escudo de tollon com Abascanto é o par que só a categoria separa: os dois dão resistência contra magia.
+	fullest := 0
+	for id, host := range book.itemsByID {
+		if len(host.AppliesTo) > 0 {
+			continue // é sobreposição, e não um item que a receba
+		}
+		family := ItemFamilyOf(host.Category)
+		if host.Esoteric {
+			family = "esoteric"
+		}
+		improvements, err := json.Marshal(overlays(family, "improvement"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, material := range append(overlays(family, "material"), "") {
+			it := CharacterItem{CatalogID: &id, Improvements: string(improvements), Enchants: overlays(family, "weapon-enchant", "armor-enchant")}
+			if material != "" {
+				it.Material = &material
+			}
+			offered := resolveInWorld([]ActiveItem{
+				{SourceID: id, Source: host.Name, Equipped: strp("wielded"), Modifiers: world.ownItemMods(it, host, "")},
+			}, nil).Conditional
+			fullest = max(fullest, len(offered))
+			taken := map[string]string{}
+			for _, switchable := range offered {
+				if before, repeated := taken[switchable.Term]; repeated {
+					t.Errorf("%s com %q: %q e %q dividem o endereço %q, e ligar um ligaria os dois",
+						id, material, before, switchable.Note, switchable.Term)
+				}
+				taken[switchable.Term] = switchable.Note
+			}
+		}
+	}
+	if fullest < 2 {
+		t.Fatalf("o item com mais interruptores tem %d: sem dois no mesmo item, a varredura não mede colisão", fullest)
 	}
 }
 

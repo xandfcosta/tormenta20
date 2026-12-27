@@ -77,7 +77,7 @@ func TestPresenceDisconnectAcrossSessions(t *testing.T) {
 	}
 }
 
-// Concurrent joins/disconnects must not race (run with -race).
+// Concurrent joins/leaves must not race (run with -race).
 func TestPresenceConcurrent(t *testing.T) {
 	p := NewPresenceRegistry()
 	var wg sync.WaitGroup
@@ -87,7 +87,7 @@ func TestPresenceConcurrent(t *testing.T) {
 			defer wg.Done()
 			sock := "s" + itoa(n)
 			p.Join(1, sock, user(int64(n), "player"))
-			p.disconnect(sock)
+			p.Leave(1, sock)
 		}(i)
 	}
 	wg.Wait()

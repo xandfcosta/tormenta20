@@ -2,6 +2,7 @@ package engine
 
 import (
 	"errors"
+	"strings"
 	"testing"
 )
 
@@ -100,14 +101,21 @@ func TestAVariableActionIsNotChargedByTheTurn(t *testing.T) {
 	}
 }
 
-// PALAVRA DESCONHECIDA RECUSA, e a recusa diz o que sobrou — "sem ação padrão
+// PALAVRA DESCONHECIDA RECUSA, e a recusa diz o que faltou — "sem ação padrão
 // neste turno" manda a pessoa esperar o próximo, e "recusado" manda procurar.
-func TestTheRefusalSaysWhatIsLeft(t *testing.T) {
+func TestTheRefusalSaysWhatIsMissing(t *testing.T) {
 	budget := FullTurn()
 	budget, _ = budget.Spend(ActionStandard)
 	_, err := budget.Spend(ActionStandard)
 	if !errors.Is(err, ErrNoActionLeft) {
 		t.Fatalf("a recusa tem de ser reconhecível pelo chamador, e veio %v", err)
+	}
+	if !strings.Contains(err.Error(), "ação padrão") {
+		t.Errorf("sem a padrão, a recusa não diz o que faltou: %q", err)
+	}
+	budget, _ = budget.Spend(ActionMovement)
+	if _, err := budget.Spend(ActionMovement); err == nil || !strings.Contains(err.Error(), "mover") {
+		t.Errorf("sem o movimento, a recusa não diz o que faltou: %v", err)
 	}
 	if _, err := FullTurn().Spend(ActionCost("dancar")); err == nil {
 		t.Error("um custo que o livro não tem precisa recusar")
