@@ -38,24 +38,20 @@ type verbete struct {
 	uid        string
 }
 
-// TestEveryCatalogEntryCarriesAUid — cobertura, medida pela BASE e não por uma
-// segunda tabela de escopo.
+// TestEveryCatalogEntryCarriesAUid — o verbete NOVO nasce com uid.
 //
-// Quais arquivos e quais caminhos têm verbete é declarado uma vez só, no
-// `cmd/mintuids`. Repetir essa tabela aqui criaria exatamente a segunda
-// verdade que o uid existe para remover — e ela já divergiu uma vez: a versão
-// anterior deste caso usava "objeto com nome e descrição", e reprovou 126 itens
-// que a cunhagem não alcançava porque `"modifiers": []` é falso em Python e
-// presente em Go.
-//
-// Aqui a pergunta é outra e não precisa de escopo: TODO par da base ainda tem
-// uid, e ele é o mesmo. Um verbete que perdesse o campo apareceria com uid
-// vazio.
+// Quais verbetes têm uid é declarado uma vez só, no tipo do `transcript`: o campo `UID` sai no JSON mesmo vazio, e é
+// assim que o esquecido aparece aqui sem uma segunda tabela de escopo. O que já está na base é do `TestNoUidEverChanges`.
 func TestEveryCatalogEntryCarriesAUid(t *testing.T) {
 	todos := lerVerbetes(t)
 	if len(todos) < 1400 {
 		t.Fatalf("só %d verbetes com uid — eram 1506 quando isto foi escrito, e o "+
 			"caso não estaria medindo nada", len(todos))
+	}
+	for _, v := range todos {
+		if v.uid == "" {
+			t.Errorf("%s/%s não tem `uid`: rode `go run ./cmd/mintuids --aplicar`", v.arquivo, v.identidade)
+		}
 	}
 }
 

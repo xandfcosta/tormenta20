@@ -1,16 +1,12 @@
 package book
 
-import (
-	"slices"
-	"testing"
-)
+import "testing"
 
 // O TIPO DE CRIATURA das raças (ALE-469), com o vocabulário do bestiário.
 // Sete raças jogáveis declaram tipo próprio no livro ("Você é uma criatura do
 // tipo…", p24-31); as outras são humanoides. A Memória Póstuma (p29) escolhe
 // entre as humanoides (ALE-504).
 func TestEveryRaceHasACreatureType(t *testing.T) {
-	known := []string{"humanoide", "monstro", "construto", "espirito", "morto-vivo"}
 	exceptions := map[string]string{
 		"lefou": "monstro", "golem": "construto", "medusa": "monstro", "osteon": "morto-vivo",
 		"silfide": "espirito", "suraggel": "espirito", "trog": "monstro",
@@ -21,12 +17,17 @@ func TestEveryRaceHasACreatureType(t *testing.T) {
 			continue // o índice também é por nome
 		}
 		measured++
-		if !slices.Contains(known, race.Type) {
-			t.Errorf("%s tem tipo %q, e os tipos do bestiário são %v", race.ID, race.Type, known)
+		want, special := exceptions[race.ID]
+		if !special {
+			want = "humanoide"
 		}
-		if want, special := exceptions[race.ID]; special && race.Type != want {
+		delete(exceptions, race.ID)
+		if race.Type != want {
 			t.Errorf("%s é %s no livro (p24-31), e o catálogo diz %q", race.ID, want, race.Type)
 		}
+	}
+	for id, kind := range exceptions {
+		t.Errorf("%s é %s no livro (p24-31), e nenhuma raça do catálogo tem esse id", id, kind)
 	}
 	if measured < 17 {
 		t.Fatalf("mediu %d raças, e o livro tem 17", measured)

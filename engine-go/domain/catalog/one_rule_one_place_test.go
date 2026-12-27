@@ -69,13 +69,6 @@ func TestNoClassPowerRuleIsWrittenTwice(t *testing.T) {
 		porRegra[string(corpo)] = append(porRegra[string(corpo)], classe)
 	}
 
-	// A DÍVIDA ACABOU (ALE-403). Ela nomeava nove poderes cuja regra estava
-	// escrita de duas a quatorze vezes; hoje cada um é um verbete e as 31
-	// concessões apontam. O mapa fica vazio de propósito, e não some: é ele que
-	// faz "consertar sem tirar da lista" reprovar, e um dia alguém vai
-	// precisar registrar uma dívida nova aqui.
-	divida := map[string]bool{}
-	repetidas, naDivida := 0, 0
 	for corpo, classes := range porRegra {
 		if len(classes) < 2 {
 			continue
@@ -84,24 +77,9 @@ func TestNoClassPowerRuleIsWrittenTwice(t *testing.T) {
 		var regra map[string]any
 		_ = json.Unmarshal([]byte(corpo), &regra)
 		nome, _ := regra["name"].(string)
-		if divida[nome] {
-			naDivida++
-			continue
-		}
-		repetidas++
 		t.Errorf("%q tem a MESMA regra escrita %d vezes, uma por classe (%s). O poder "+
 			"é um só: a linha da classe tem de APONTAR para ele com `powerUid`, e a "+
 			"concessão (classe e nível) é que fica aqui",
 			nome, len(classes), strings.Join(classes, ", "))
-	}
-	// A dívida tem denominador: encolher a lista sem consertar, ou consertar sem
-	// encolher, reprova — é a catraca do teto de linha.
-	if naDivida != len(divida) {
-		t.Errorf("a linha de base tem %d nomes e só %d ainda repetem a regra — tire "+
-			"da lista os que foram consertados", len(divida), naDivida)
-	}
-	if repetidas == 0 {
-		t.Logf("regras de poder de classe conferidas: %d | na dívida: %d",
-			len(porRegra), naDivida)
 	}
 }

@@ -197,9 +197,10 @@ func TestAPlayerDoesNotMoveOutsideTheirOwnTurn(t *testing.T) {
 	}
 }
 
-// A peça do vizinho não é da pessoa, mesmo estando na vez dela.
+// A peça sem personagem não é de jogador nenhum, nem na vez dela.
 func TestAPlayerDoesNotMoveSomeoneElsesToken(t *testing.T) {
 	b, st := mesaEmCombate(t)
+	st.TurnIndex = 1 // a vez é do Ogro: quem barra é a posse
 	notOwner := Mover{UserID: 42, Role: "player", OwnedCharacters: map[int64]bool{8: true}}
 
 	if err := ProposeMove(b, st, "t2", caminho([2]int{9, 9}, [2]int{8, 9}), notOwner); err == nil {
@@ -232,9 +233,9 @@ func TestTheGmMovesWithoutALimitButSeesTheTokenDisplacement(t *testing.T) {
 	if err := ProposeMove(b, st, "t2", far, mestre); err != nil {
 		t.Fatalf("o mestre foi barrado: %v", err)
 	}
-	if b.Pending.Budget != speedOf(b.Tokens[1]) {
-		t.Errorf("o mestre desenhou com orçamento %d, esperava o deslocamento da peça (%d)",
-			b.Pending.Budget, speedOf(b.Tokens[1]))
+	// O Ogro não tem deslocamento escrito, e vale o padrão do livro: 9m, 6 quadrados (p106).
+	if b.Pending.Budget != 6 {
+		t.Errorf("o mestre desenhou com orçamento %d, esperava o deslocamento padrão da peça (6)", b.Pending.Budget)
 	}
 	// E ele POUSA: catorze quadrados de caminho sobre um deslocamento de seis.
 	if err := CommitMove(b, st, b.Version, mestre); err != nil {
@@ -352,8 +353,10 @@ func TestPopulateStartsTheSidesApart(t *testing.T) {
 	id := ContadorDeIds()
 	_ = live.AddEntry(st, combatenteDeFicha("Sílfide", 18, 7), id)
 	_ = live.AddEntry(st, combatenteDeFicha("Paladino", 15, 8), id)
+	_ = live.AddEntry(st, combatenteDeFicha("Clériga", 14, 9), id)
 	_ = live.AddEntry(st, npc("Ogro", 12), id)
 	_ = live.AddEntry(st, npc("Goblin", 9), id)
+	_ = live.AddEntry(st, npc("Orc", 8), id)
 	b := NewBoard("t1", "Cripta", "stone")
 
 	PopulateBoard(b, st, boardCounter(), nil)
@@ -366,7 +369,7 @@ func TestPopulateStartsTheSidesApart(t *testing.T) {
 		}
 		npcs = append(npcs, token)
 	}
-	if len(pcs) != 2 || len(npcs) != 2 {
+	if len(pcs) != 3 || len(npcs) != 3 {
 		t.Fatalf("separou %d personagens e %d do outro lado", len(pcs), len(npcs))
 	}
 
@@ -382,6 +385,7 @@ func TestPopulateStartsTheSidesApart(t *testing.T) {
 	// A distância entre as bordas é de 6 quadrados — 9m, o alcance CURTO do
 	// livro (T20 p224): perto o bastante para a briga começar sem ninguém
 	// atravessar meia tela, longe o bastante para o primeiro turno ter escolha.
+	// Com três de cada lado, as duas bordas estão ocupadas.
 	rightmostAlly, leftmostEnemy := pcs[0].X, npcs[0].X
 	for _, pc := range pcs {
 		if pc.X > rightmostAlly {
@@ -393,8 +397,8 @@ func TestPopulateStartsTheSidesApart(t *testing.T) {
 			leftmostEnemy = enemy.X
 		}
 	}
-	if span := leftmostEnemy - rightmostAlly; span < 4 {
-		t.Errorf("os dois lados nasceram a %d quadrados um do outro — perto demais para ser começo de combate", span)
+	if span := leftmostEnemy - rightmostAlly; span != 6 {
+		t.Errorf("os dois lados nasceram a %d quadrados um do outro, e o alcance curto são 6 (p224)", span)
 	}
 }
 

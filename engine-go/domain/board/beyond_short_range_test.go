@@ -17,7 +17,7 @@ func TestTheBoardSaysWhenTheTargetIsBeyondShortRange(t *testing.T) {
 	}{
 		{"a seis quadrados ainda é curto", creatureAt("ogro", "npc", 6, 0, 1), false},
 		{"a sete quadrados já não é", creatureAt("ogro", "npc", 7, 0, 1), true},
-		{"o Grande a sete casas do canto, mas a seis pelo corpo", creatureAt("ogro", "npc", 7, -1, 2), true},
+		{"o Grande a sete casas do canto, mas a seis pelo corpo", creatureAt("ogro", "npc", 6, -1, 2), false},
 		{"na diagonal, quatro e quatro somam oito", creatureAt("ogro", "npc", 4, 4, 1), true},
 	} {
 		b := &BoardState{Tokens: []BoardToken{creatureAt("arqueira", "character", 0, 0, 1), c.target}}
