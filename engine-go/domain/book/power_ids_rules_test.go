@@ -25,6 +25,11 @@ func TestNoTwoPowersOfTheSheetShareAnID(t *testing.T) {
 	for _, power := range transcript.GrantedPowers {
 		claim(power.ID, "concedido")
 	}
+	for _, origin := range Origins() {
+		if origin.UniquePower.ID != "" {
+			claim(origin.UniquePower.ID, "origem "+origin.Name)
+		}
+	}
 	for key, race := range RaceTraitsByKey() {
 		// O índice das raças tem cada uma duas vezes, pelo id e pelo nome.
 		if key != race.ID {

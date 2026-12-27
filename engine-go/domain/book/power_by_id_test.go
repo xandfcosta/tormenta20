@@ -8,13 +8,8 @@ import (
 
 // Quem guarda um id de poder não sabe de que catálogo ele veio, e o que falta num deles sai cru na ficha de alguém.
 func TestEveryPowerOfTheBookIsFoundByItsID(t *testing.T) {
-	seen := map[string]string{}
 	expect := func(from, id, name string) {
 		t.Helper()
-		if other, taken := seen[id]; taken {
-			t.Errorf("%s: o id é de dois catálogos, %s e %s", id, other, from)
-		}
-		seen[id] = from
 		if power, found := PowerByID(id); !found || power.Name != name {
 			t.Errorf("%s (%s): saiu %q, e devia ser %q", id, from, power.Name, name)
 		}
