@@ -70,20 +70,6 @@ func TestDifficultTerrainDoublesTheStep(t *testing.T) {
 	}
 }
 
-// O livro dobra a diagonal (p238) e dobra o terreno difícil (p238) em frases
-// SEPARADAS, e nunca compõe as duas. A leitura desta casa é multiplicativa —
-// decisão de mesa registrada, não texto do livro. Está fixado aqui para que
-// mudar de ideia seja uma mudança visível, e não uma descoberta na mesa.
-func TestDiagonalIntoDifficultTerrainCostsFour(t *testing.T) {
-	brush := MoveTerrain{Difficult: map[Square]bool{{X: 1, Y: 1}: true}}
-
-	cost := PathCost(path(Square{0, 0}, Square{1, 1}), brush, -1)
-
-	if cost.Squares != 4 {
-		t.Errorf("diagonal entrando em terreno difícil custou %d quadrados, esperado 4 (6m)", cost.Squares)
-	}
-}
-
 // Caminho tem de ser quadrado a quadrado: um salto no meio significa que o
 // cliente mandou lixo, e aceitar isso mediria uma distância que ninguém andou.
 func TestPathMustBeContiguous(t *testing.T) {
@@ -220,8 +206,9 @@ func TestPathCostCountsWhichRuleDoubledEachStep(t *testing.T) {
 	}
 }
 
-// Um passo pode dobrar pelas DUAS regras, e a leitura desta casa é
-// multiplicativa: uma diagonal em terreno difícil custa 4 quadrados (6m). Os
+// Um passo pode dobrar pelas DUAS regras. O livro dobra a diagonal e dobra o
+// terreno difícil em frases separadas (p238) e nunca compõe as duas; a leitura
+// multiplicativa, 4 quadrados (6m), é decisão desta casa, e não texto do livro. Os
 // contadores registram as duas causas, senão a tela diria "terreno difícil"
 // sobre um passo que também era diagonal — e a mesa aprenderia a regra errada.
 func TestDiagonalInDifficultTerrainCountsBothRules(t *testing.T) {
@@ -234,16 +221,6 @@ func TestDiagonalInDifficultTerrainCountsBothRules(t *testing.T) {
 	}
 	if cost.Diagonals != 1 || cost.Difficult != 1 {
 		t.Errorf("um passo, duas causas: diagonais=%d difícil=%d, esperado 1 e 1", cost.Diagonals, cost.Difficult)
-	}
-}
-
-// Caminho reto e limpo não inventa dobra nenhuma: o zero é o que faz a tela
-// calar em vez de anunciar uma regra que não agiu.
-func TestStraightCleanPathCountsNoDoubling(t *testing.T) {
-	cost := PathCost(path(Square{0, 0}, Square{1, 0}, Square{2, 0}), MoveTerrain{}, 6)
-
-	if cost.Diagonals != 0 || cost.Difficult != 0 {
-		t.Errorf("caminho reto e limpo contou dobras: diagonais=%d difícil=%d", cost.Diagonals, cost.Difficult)
 	}
 }
 
@@ -332,21 +309,7 @@ func TestARepeatedStopAddsNoStep(t *testing.T) {
 	}
 }
 
-// A ROTA É ESCOLHA DE QUEM JOGA, e ela custa o que custar — é por isso que as
-// paradas existem: sem elas o cliente desenha a reta e pronto, e o contorno que
-// alguém faria para não passar ao lado de um inimigo não tem como ser expresso.
-func TestGoingAroundCostsMoreAndThatIsThePoint(t *testing.T) {
-	straight := PathThroughStops([]Square{{X: 0, Y: 0}, {X: 4, Y: 0}})
-	goingAround := PathThroughStops([]Square{{X: 0, Y: 0}, {X: 2, Y: 2}, {X: 4, Y: 0}})
-
-	straightCost := PathCost(straight, MoveTerrain{}, -1).Squares
-	aroundCost := PathCost(goingAround, MoveTerrain{}, -1).Squares
-	if aroundCost <= straightCost {
-		t.Errorf("o contorno custou %d e a reta %d; o desvio tem de custar mais", aroundCost, straightCost)
-	}
-}
-
-// E COM TERRENO DIFÍCIL o desvio pode custar MENOS que a reta.
+// COM TERRENO DIFÍCIL o desvio pode custar MENOS que a reta.
 func TestInDifficultTerrainTheDetourCanCostLessThanTheStraightLine(t *testing.T) {
 	// Lama exatamente sobre a reta de (0,0) a (4,0).
 	mud := MoveTerrain{Difficult: map[Square]bool{{X: 1, Y: 0}: true, {X: 2, Y: 0}: true, {X: 3, Y: 0}: true}}

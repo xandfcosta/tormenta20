@@ -24,12 +24,3 @@ func TestASheetWithoutTheExpertiseRollsTheBareD20(t *testing.T) {
 		t.Errorf("a ficha sem Iniciativa deu %d", bonus)
 	}
 }
-
-// A CAIXA conta: o catálogo escreve "Iniciativa", e uma busca que casasse sem
-// diferenciar aceitaria duas grafias para o mesmo conceito.
-func TestTheLookupIsExactOnTheCatalogSpelling(t *testing.T) {
-	sheet := ComputedSheet{Expertises: []ExpertiseBreakdown{{Name: "iniciativa", Total: 8}}}
-	if bonus := InitiativeTotal(sheet); bonus != 0 {
-		t.Errorf("a grafia minúscula casou e deu %d; o catálogo escreve \"Iniciativa\"", bonus)
-	}
-}

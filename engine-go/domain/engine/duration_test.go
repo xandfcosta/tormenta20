@@ -15,46 +15,6 @@ import (
 // isso que "dura a cena inteira e pode ser usado duas vezes por rodada" não tem
 // como ser escrito.
 
-// "Cena. A habilidade dura uma cena inteira" (p227) — o caso mais comum, e o
-// único que o app já sabia ler.
-func TestTheSixFormsOfTheBookAreReadFromTheCatalogSpelling(t *testing.T) {
-	cases := map[string]DurationKind{
-		"instantanea": DurationInstant,
-		"cena":        DurationScene,
-		"sustentada":  DurationSustained,
-		"definida":    DurationFixed,
-		"permanente":  DurationPermanent,
-		"descarregar": DurationDischarge,
-		// As duas grafias INGLESAS são o que a coluna guarda hoje, e continuam
-		// sendo lidas até ela migrar.
-		"scene": DurationScene,
-	}
-	for written, want := range cases {
-		d, err := ParseDuration(written)
-		if err != nil {
-			t.Fatalf("ler %q: %v", written, err)
-		}
-		if d.Kind != want {
-			t.Errorf("%q deu %q, queria %q", written, d.Kind, want)
-		}
-	}
-}
-
-// "Definida. A duração pode ser medida em rodadas, horas, dias ou outra unidade
-// de tempo" (p227).
-//
-// O `day` do catálogo NÃO é uma sétima forma: é uma DEFINIDA de um dia, e ler
-// assim é o que faz "2 dias" caber sem inventar palavra nova.
-func TestTheDayScopeIsAFixedDurationOfOneDay(t *testing.T) {
-	d, err := ParseDuration("dia")
-	if err != nil {
-		t.Fatalf("ler: %v", err)
-	}
-	if d.Kind != DurationFixed || d.Amount != 1 || d.Unit != UnitDay {
-		t.Errorf("a duração = %+v, e `day` é uma definida de 1 dia (p227)", d)
-	}
-}
-
 // PALAVRA DESCONHECIDA RECUSA, e não vira "sem duração".
 //
 // É a diferença entre um catálogo com erro de digitação que aparece e um efeito
@@ -343,6 +303,8 @@ func TestTheSheetNamesHowLongAnEffectLasts(t *testing.T) {
 // palavra (`scope IN ('scene','day')`). Gravar a palavra do catálogo deixaria
 // toda magia conjurada de hoje em diante sem nunca expirar — e sem erro em
 // lugar nenhum, que é a marca desta família.
+//
+// O `dia` NÃO é uma sétima forma do livro: é uma DEFINIDA de um dia (p227), e só ela é gravada `day`.
 func TestEveryDurationHasOneSpellingOnTheWire(t *testing.T) {
 	fromBook := map[string]string{
 		"instantanea": "instant", "cena": "scene", "sustentada": "sustained",

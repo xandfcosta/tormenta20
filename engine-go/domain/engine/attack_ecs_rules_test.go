@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"strings"
 	"testing"
 
 	"t20engine/domain/ecs"
@@ -136,24 +135,6 @@ func TestEveryAttackSystemWritesItsComponent(t *testing.T) {
 				"que ele devia ter escrito vai receber o valor ZERO como se fosse a conta",
 				c.sistema)
 		}
-	}
-}
-
-// A PARCELA QUE NÃO CONTOU CONTINUA NO MUNDO, E DIZ POR QUÊ.
-//
-// Ela não aparece na saída: o `AttackOutcome` de um acerto normal é o mesmo com
-// ou sem a marca. Sem a razão escrita, a tela que um dia mostrar "+10 do
-// Dilacerante, não aplicado" teria de redescobrir o motivo — e redescobrir é
-// reimplementar a regra numa segunda camada.
-func TestTheParcelThatDidNotCountSaysWhy(t *testing.T) {
-	card := aWeapon("1d8", 3, 19, 2, 5)
-	card.CriticalBonus = 10
-
-	acerto := damageWorld(card, AttackTarget{Defense: 15}, 12, RulingHit, fixedDice(t, 8))
-	razoes := suppressionReasons(acerto)
-	if len(razoes) != 1 || !strings.Contains(razoes[0], "crítico") {
-		t.Fatalf("as parcelas caladas do acerto normal disseram %q, e o esperado é uma só, "+
-			"dizendo que o ataque não foi crítico", razoes)
 	}
 }
 

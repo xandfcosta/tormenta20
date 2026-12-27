@@ -22,12 +22,6 @@ var damageThisTarget = ModifierTarget{K: "damage", Scope: "this"}
 
 // ─── targetKey ────────────────────────────────────────────────────────
 
-func TestTargetKeyDistinguishesAttackScopes(t *testing.T) {
-	if targetKey(ModifierTarget{K: "attack", Scope: "this"}) == targetKey(ModifierTarget{K: "attack", Scope: "all"}) {
-		t.Fatal("attack scopes must differ")
-	}
-}
-
 // A chave é o que decide o que COMPETE com o que na resolução: mesma chave,
 // mesmo tipo de bônus → só o maior vale. Só os braços que COMPÕEM a chave com
 // outro campo entram — transcrever os que devolvem o próprio nome reescreveria

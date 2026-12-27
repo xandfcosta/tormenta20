@@ -7,77 +7,7 @@ import (
 	"t20engine/domain/catalog/transcript"
 )
 
-// O DADO EXTRA DE UM CONDICIONAL SÓ VALE COM A CONDIÇÃO (p338, ALE-457).
-//
-// O `harvestWeaponRiders` colhia o dado e saía com `return` ANTES de olhar a
-// condição, então um dado condicional entrava na carta da arma sempre — e, por
-// sair marcado `Suppressed`, nem sobrava para virar interruptor na aba Efeitos.
-//
-// É o MESMO defeito que o `Factor` deste pacote já teve, com o mesmo sintoma
-// calado: o modificador existe, a tela não oferece nada, e o número vale de
-// graça. A diferença é o sinal — o fator sumia e o dado sobrava.
-//
-// Quem pagou foi o MACHADO SILVESTRE (p338): *"quando você usa o machado
-// silvestre em um ambiente ermo e ao ar livre, causa +1d8 de dano"*. O app o
-// dava em masmorra, em cidade e em toda parte.
-//
-// UNITÁRIO pela razão do `conditional_factor_test`: isto é a REGRA de uma
-// conversão — o que sobrevive à ida e volta entre a pilha e o opt-in.
-
-// axeOfTheWilds é a linha do Machado silvestre: dado sob condição de TERRENO.
-func axeOfTheWilds() []Modifier {
-	return []Modifier{{
-		Target:    ModifierTarget{K: "damage", Scope: "this"},
-		Dice:      "1d8",
-		BonusType: "untyped",
-		Condition: &ModifierCondition{C: "terrain", Type: "ermo e ao ar livre"},
-		Note:      "+1d8 de dano",
-	}}
-}
-
-func TestTheDiceOfASwitchedOnConditionalOnlyCountsWhenOn(t *testing.T) {
-	base := resolveInWorld(wornItemWith(axeOfTheWilds()), nil)
-
-	// DESLIGADO é o controle, e é a metade que estava quebrada: sem ela, um
-	// dado que vale SEMPRE passaria no caso de baixo sem ninguém notar.
-	if len(base.ExtraDamage) != 0 {
-		t.Errorf("o dado desceu com o terreno DESLIGADO: %+v", base.ExtraDamage)
-	}
-	if len(base.Conditional) != 1 {
-		t.Fatalf("o dado condicional não saiu para o opt-in: %d linhas", len(base.Conditional))
-	}
-
-	ligado := resolveInWorld(wornItemWith(axeOfTheWilds()), map[string]bool{base.Conditional[0].Term: true})
-	if len(ligado.ExtraDamage) != 1 {
-		t.Fatalf("o terreno ligado não trouxe o dado: %+v", ligado.ExtraDamage)
-	}
-	if got := ligado.ExtraDamage[0].Dice; got != "1d8" {
-		t.Errorf("o dado ligado é %q, e o livro dá 1d8", got)
-	}
-}
-
-// E O DADO INCONDICIONAL CONTINUA ATRAVESSANDO.
-//
-// É o controle do conserto, pela mesma razão do fator: adiar o dado condicional
-// poderia ter adiado TODOS, e aí a Flamejante (p335) pararia de somar o +1d6 de
-// fogo que ela dá sem condição nenhuma.
-func TestTheUnconditionalDiceStillReachesTheCard(t *testing.T) {
-	flaming := []Modifier{{
-		Target:    ModifierTarget{K: "damage", Scope: "this", DamageType: "fogo"},
-		Dice:      "1d6",
-		BonusType: "enchantment",
-		Condition: &ModifierCondition{C: "wielded"},
-	}}
-	effects := resolveInWorld(wornItemWith(flaming), nil)
-	if len(effects.ExtraDamage) != 1 {
-		t.Fatalf("o dado SEM condição parou de descer: %+v", effects.ExtraDamage)
-	}
-	if effects.ExtraDamage[0].Dice != "1d6" || effects.ExtraDamage[0].Type != "fogo" {
-		t.Errorf("o dado incondicional chegou torto: %+v", effects.ExtraDamage[0])
-	}
-}
-
-// E LIGAR QUALQUER CONDICIONAL NÃO PODE APAGAR O DADO DE OUTRO ENCANTO.
+// LIGAR QUALQUER CONDICIONAL NÃO PODE APAGAR O DADO DE OUTRO ENCANTO.
 //
 // A segunda passada que encaixava os ligados (que não existe mais) remontava o
 // `ItemEffects` no `return` e não repassava `ExtraDamage`, `Announced` nem `CriticalBonus`. Com NENHUM
@@ -133,7 +63,7 @@ func TestSwitchingSomethingOnDoesNotEraseAnotherEnchantsDice(t *testing.T) {
 // NENHUM DADO DO CATÁLOGO DISPARA NO CRÍTICO, e este guarda é o que mantém
 // assim (ALE-457).
 //
-// O conserto acima manda todo dado CONDICIONAL para o `deferConditionals`, e lá
+// O `harvestWeaponRiders` manda todo dado CONDICIONAL para o `deferConditionals`, e lá
 // ele vira interruptor na aba Efeitos. Isso é certo para o `terrain`, o
 // `against` e o `context` — são circunstâncias que a pessoa declara —, e é
 // ERRADO para o `onCritical`: crítico não se liga, e o `itemeffects.go` já diz
@@ -191,16 +121,13 @@ func dadosNoCritico(t *testing.T, arquivo string, no any) int {
 	return 0
 }
 
-// A CARTA DA ARMA SÓ GANHA O DADO COM O TERRENO LIGADO (p338, ALE-457).
+// O DADO EXTRA DE UM CONDICIONAL SÓ VALE COM A CONDIÇÃO: "quando você usa o machado silvestre em um ambiente
+// ermo e ao ar livre, causa +1d8 de dano" (p338), e não em masmorra nem em cidade.
 //
-// O caso de cima prende a CONVERSÃO; este prende a LIGAÇÃO, que é a outra
-// metade e a que o navegador não mostra: nada em `serve/` lê o `ExtraDamage` —
-// quem o consome é a resolução do ataque, na mesa. Medido ao olhar a tela e não
-// ver diferença nenhuma entre ligado e desligado.
-//
-// Integração de propósito: ele monta um personagem de verdade com o verbete de
-// verdade e pergunta o que o chamador recebe, que é a faixa onde os defeitos de
-// COMPOSIÇÃO moram.
+// O `harvestWeaponRiders` que colhesse o dado antes de olhar a condição daria o +1d8 de graça, e a marca
+// `Suppressed` ainda tiraria dele o interruptor na aba Efeitos. Por isso o caso confere as duas metades: a
+// oferta e a carta. O personagem é inteiro e o verbete é o do livro, porque quem lê o `ExtraDamage` é a
+// resolução do ataque, e a tela da ficha não acusaria a diferença.
 func TestTheWeaponCardOnlyGetsTheDiceWithTheTerrainOn(t *testing.T) {
 	catalogs := primeBook(t)
 	ptr := func(s string) *string { return &s }

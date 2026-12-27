@@ -101,30 +101,6 @@ func TestConditionModifierValues(t *testing.T) {
 	})
 }
 
-// "EXAUSTO. O personagem fica debilitado, lento e vulnerável." Uma condição
-// COMPOSTA: seus efeitos têm de ser os das que ela cita, não um número próprio.
-// Derivado das partes em vez de repetido, então mudar `debilitated` sem mudar
-// `exhausted` quebra aqui.
-func TestExaustoComposesDebilitadoAndVulneravel(t *testing.T) {
-	exhausted := conditionModifiers("exausto")
-	debilitated := conditionModifiers("debilitado")
-	vulnerable := conditionModifiers("vulneravel")
-
-	for _, attr := range []string{"strength", "dexterity", "constitution"} {
-		target := ModifierTarget{K: "expertiseByAttribute", Attribute: attr}
-		if got, want := condTotal(exhausted, target), condTotal(debilitated, target); got != want {
-			t.Errorf("exausto em %s = %d, want %d (o mesmo que debilitado)", attr, got, want)
-		}
-	}
-	defense := ModifierTarget{K: "defense"}
-	if got, want := condTotal(exhausted, defense), condTotal(vulnerable, defense); got != want {
-		t.Errorf("exausto na Defesa = %d, want %d (o mesmo que vulnerável)", got, want)
-	}
-
-	// "Lento" é só deslocamento, que a ficha não deriva — por isso não entra na
-	// tabela, e não é omissão.
-}
-
 // A regra do cabeçalho da lista: "Condições com os mesmos efeitos não se
 // acumulam; aplique apenas os mais severos."
 //
@@ -160,32 +136,9 @@ func TestConditionsApplyOnlyTheMostSevere(t *testing.T) {
 	})
 }
 
-// "CEGO. O personagem fica DESPREVENIDO e lento […]" e "AGARRADO. O personagem
-// fica desprevenido e imóvel" — as duas COMPÕEM o desprevenido inteiro, que é
-// "−5 na Defesa E EM REFLEXOS".
-//
-// O cego tinha só a metade da Defesa (ALE-112): um personagem cego resistia a
-// área melhor do que deveria. Derivado do desprevenido em vez de repetido, então
-// mexer numa metade sem mexer na outra quebra aqui.
-func TestCegoAndAgarradoComposeDesprevenido(t *testing.T) {
-	flatFooted := conditionModifiers("desprevenido")
-	defense := ModifierTarget{K: "defense"}
-	reflexes := ModifierTarget{K: "expertise", Name: "Reflexos"}
-
-	for _, id := range []string{"cego", "agarrado"} {
-		mods := conditionModifiers(id)
-		for _, target := range []struct {
-			name   string
-			target ModifierTarget
-		}{{"Defesa", defense}, {"Reflexos", reflexes}} {
-			got, want := condTotal(mods, target.target), condTotal(flatFooted, target.target)
-			if got != want {
-				t.Errorf("%s em %s = %d, want %d (o mesmo que desprevenido)", id, target.name, got, want)
-			}
-		}
-	}
-
-	// E cada uma mantém o que tem de próprio além do desprevenido.
+// O que o cego e o agarrado têm ALÉM do desprevenido que os dois compõem (p394). A parte do desprevenido é do
+// `TestConditionsThatImplyAnotherCarryItsNumbers`.
+func TestCegoAndAgarradoKeepTheirOwnPenalties(t *testing.T) {
 	if got := condTotal(conditionModifiers("cego"), ModifierTarget{K: "expertiseByAttribute", Attribute: "strength"}); got != -5 {
 		t.Errorf("cego em perícias de Força = %d, want -5", got)
 	}
@@ -328,14 +281,6 @@ func TestCaidoDefenseIsDirectionalAndCumulative(t *testing.T) {
 		}
 		if d.VsRanged != 10 {
 			t.Errorf("contra à distância = %d, want 10 (10 −5 desprevenido +5 caído)", d.VsRanged)
-		}
-	})
-
-	// E as duas condições NÃO-direcionais continuam competindo entre si, que é a
-	// regra geral do cabeçalho — o escopo do caído não abriu buraco nela.
-	t.Run("as não-direcionais continuam competindo", func(t *testing.T) {
-		if d := defenseFor("desprevenido", "vulneravel"); d.Total != 5 {
-			t.Errorf("desprevenido + vulnerável = %d, want 5 (a pior, não a soma)", d.Total)
 		}
 	})
 

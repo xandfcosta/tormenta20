@@ -26,50 +26,6 @@ import (
 //
 // Os números aqui são os da página, nenhum derivado do código sob teste.
 
-// A ESCADA DO TAMANHO, e ela DESCE: objeto grande é mais fácil de acertar.
-func TestTheObjectDefenseIsItsSizeCategory(t *testing.T) {
-	daPagina := []struct {
-		size    string
-		defense int
-	}{
-		{"Minúsculo", 15}, {"Pequeno", 12}, {"Médio", 10},
-		{"Grande", 8}, {"Enorme", 5}, {"Colossal", 0},
-	}
-	for _, degrau := range daPagina {
-		got, err := ObjectDefense(degrau.size)
-		if err != nil {
-			t.Errorf("%s: %v", degrau.size, err)
-			continue
-		}
-		if got != degrau.defense {
-			t.Errorf("a Defesa de um objeto %s veio %d, e a Tab. 5-4 dá %d",
-				degrau.size, got, degrau.defense)
-		}
-	}
-}
-
-// A ESCADA DO MATERIAL. O papel e a fibra não reduzem nada — um pergaminho e uma
-// corda têm RD 0 na tabela, e é por isso que são DOIS degraus e não um ausente.
-func TestTheObjectDamageReductionIsItsMaterial(t *testing.T) {
-	daPagina := []struct {
-		material string
-		rd       int
-	}{
-		{"papel", 0}, {"fibra", 0}, {"madeira", 5}, {"pedra", 8}, {"metal", 10},
-	}
-	for _, degrau := range daPagina {
-		got, err := ObjectDamageReduction(degrau.material)
-		if err != nil {
-			t.Errorf("%s: %v", degrau.material, err)
-			continue
-		}
-		if got != degrau.rd {
-			t.Errorf("a RD de um objeto de %s veio %d, e a Tab. 5-4 dá %d",
-				degrau.material, got, degrau.rd)
-		}
-	}
-}
-
 // AS ONZE LINHAS IMPRESSAS, e este é o caso que paga por si.
 //
 // Ele é uma DECOMPOSIÇÃO, e por isso tem denominador de graça: as duas escadas
@@ -77,6 +33,8 @@ func TestTheObjectDamageReductionIsItsMaterial(t *testing.T) {
 // escada com um degrau errado reprova nomeando a linha. Uma lista de reprovados
 // vazia e um laço que não roda se parecem no terminal, então ele afirma também
 // QUANTAS linhas olhou.
+//
+// O papel e a fibra não reduzem nada, e são DOIS degraus com RD 0, e não um ausente.
 //
 // A tabela está transcrita AQUI e à mão, de propósito: importar a lista que o
 // motor serve faria o caso comparar o catálogo consigo mesmo.
