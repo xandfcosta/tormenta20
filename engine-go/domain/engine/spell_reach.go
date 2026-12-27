@@ -22,6 +22,9 @@ type SpellAt struct {
 	Tradition, School, Range, Spell string
 	// ResistanceTest é o teste de resistência da magia ("vontade", "fortitude", "reflexos"), vazio na que não tem.
 	ResistanceTest string
+	// CatalystCut é o que o catalisador gasto NESTA conjuração tira do custo, negativo (p160). Ele acumula com as outras
+	// reduções, e por isso não entra na disputa da p226 como um modificador da ficha entraria.
+	CatalystCut int
 	// Classes são as classes que lançam a magia (`SpellOnTheSheet.Casting`): o que vale para as habilidades de uma
 	// classe só alcança a magia que ela lança.
 	Classes []string

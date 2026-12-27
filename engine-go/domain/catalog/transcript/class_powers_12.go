@@ -296,10 +296,8 @@ var classPowersPart12 = []ClassPower{
 		},
 	},
 	{
-		ID: "class.druida.magia-natural",
-		Modeled: []string{
-			"na forma, conjura e mantém o esotérico na mão; o catalisador se gasta da Mochila e não é empunhado",
-		},
+		ID:            "class.druida.magia-natural",
+		Modeled:       []string{"na forma, conjura, mantém o esotérico na mão e gasta o catalisador empunhado"},
 		ClassName:     "Druida",
 		Name:          "Magia Natural",
 		Description:   "Em forma selvagem pode lançar magias e empunhar catalisadores/esotéricos.",

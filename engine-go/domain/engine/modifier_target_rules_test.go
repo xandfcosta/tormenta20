@@ -107,10 +107,7 @@ var targetsDeclaredInert = map[string]string{
 
 // targetsNobodyAppliesYet são DEFEITO aberto, e não decisão: o catálogo os escreve, a ficha mostra o rótulo, e
 // nenhuma conta os lê. O dia em que um ganhar leitor reprova aqui, e ele passa para a lista dos aplicados.
-var targetsNobodyAppliesYet = map[string]string{
-	"catalyst": "o catalisador empunhado melhora a magia ao ser lançada (p160-161): uns cortam 1 PM, outros " +
-		"aumentam dano, cura ou CD. Usá-lo só o tira da mochila, e a conjuração não olha o efeito que ele deixa",
-}
+var targetsNobodyAppliesYet = map[string]string{}
 
 func TestTheCatalogOnlyUsesTargetsTheEngineApplies(t *testing.T) {
 	named := targetsTheTargetKeyNames(t)
