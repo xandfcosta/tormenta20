@@ -206,7 +206,13 @@ var bestiaryPart06 = []Creature{
 		Displacement: "9m (6q)",
 		Attacks: []CreatureAttack{
 			{Name: "Duas cimitarras", AttackBonus: 12, Damage: "1d6+5", Special: "18"},
-			{Name: "Besta pesada (à distância)", AttackBonus: 12, Damage: "1d12+4", Special: "19"},
+			{
+				Name:        "Besta pesada (à distância)",
+				AttackBonus: 12,
+				Damage:      "1d12+4",
+				Special:     "19",
+				Ranged:      true,
+			},
 		},
 		SpecialAbilities: []string{
 			"Marca da Presa (movimento): estudar alvo em curto → +1d8 dano até fim da cena (+2d8 se anão/elfo/humano).",

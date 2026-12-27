@@ -152,6 +152,7 @@ func (r Roster) fromBlock(
 	// pelo TIPO, e deixa de ser imune a medo — a perda conhecida da cópia.
 	mind := block.Intelligence
 	return Combatant{EntryID: e.ID, Label: e.Label, Defense: block.Defense,
+		Melee:  creature.ManeuverBonus(block.Attacks, block.Skills),
 		Nature: book.CreatureNature{Kind: block.Kind, Intelligence: &mind}}, nil
 }
 
@@ -161,6 +162,7 @@ func (r Roster) fromBestiary(e live.InitiativeEntry) (Combatant, error) {
 		if entry.ID == *e.MonsterID {
 			// O VERBETE sabe dizer a Inteligência NULA — o travessão do livro, nil aqui.
 			return Combatant{EntryID: e.ID, Label: e.Label, Defense: entry.Defense,
+				Melee:  creature.ManeuverBonus(entry.Attacks, entry.Skills),
 				Nature: book.CreatureNature{Kind: entry.Kind, Intelligence: entry.Intelligence}}, nil
 		}
 	}

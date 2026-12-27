@@ -20,8 +20,8 @@ func (s Strike) rollManeuver(who app.Caller, req Request, setup strikeSetup, d20
 	striker, victim, weapon := setup.striker, setup.victim, setup.weapon
 	// O LUTA DO DEFENSOR, e não a Defesa dele: "mesmo que ela esteja usando uma
 	// arma de ataque à distância, deve fazer o teste usando seu valor de Luta"
-	// (p234). Quem não tem arma empunhada não tem carta, e aí o Luta dele é
-	// zero — um NPC de bloco escrito à mão não traz perícia.
+	// (p234). A criatura, que não traz a Luta, resiste com o ataque corpo a corpo
+	// dela (`creature.ManeuverBonus`).
 	defesa := engine.ManeuverSide{Bonus: victim.Melee + victim.ManeuverDefense[req.Maneuver]}
 	ataque := engine.ManeuverSide{
 		Bonus:  weapon.Attack + striker.ManeuverOffense[req.Maneuver],

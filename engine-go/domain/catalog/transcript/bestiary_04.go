@@ -119,7 +119,13 @@ var bestiaryPart04 = []Creature{
 		Displacement: "6m (4q)",
 		Attacks: []CreatureAttack{
 			{Name: "Espada bastarda", AttackBonus: 9, Damage: "1d10+9", Special: "19"},
-			{Name: "Besta pesada (à distância)", AttackBonus: 7, Damage: "1d12+4", Special: "19"},
+			{
+				Name:        "Besta pesada (à distância)",
+				AttackBonus: 7,
+				Damage:      "1d12+4",
+				Special:     "19",
+				Ranged:      true,
+			},
 		},
 		SpecialAbilities: []string{
 			"Lutar em Formação: +2 em ataque e Defesa se adjacente a aliado com o mesmo poder.",
@@ -153,7 +159,13 @@ var bestiaryPart04 = []Creature{
 		Displacement: "6m (4q)",
 		Attacks: []CreatureAttack{
 			{Name: "Espada bastarda", AttackBonus: 14, Damage: "1d12+15", Special: "19"},
-			{Name: "Besta pesada (à distância)", AttackBonus: 12, Damage: "1d12+10", Special: "19"},
+			{
+				Name:        "Besta pesada (à distância)",
+				AttackBonus: 12,
+				Damage:      "1d12+10",
+				Special:     "19",
+				Ranged:      true,
+			},
 		},
 		SpecialAbilities: []string{
 			"Lutar em Formação: +2 em ataque e Defesa se adjacente a aliado com o mesmo poder.",

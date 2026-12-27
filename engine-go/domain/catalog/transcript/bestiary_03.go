@@ -117,7 +117,7 @@ var bestiaryPart03 = []Creature{
 		Displacement: "9m",
 		Attacks: []CreatureAttack{
 			{Name: "Espada curta", AttackBonus: 9, Damage: "1d6+5", Special: "19"},
-			{Name: "Adaga (à distância)", AttackBonus: 7, Damage: "1d4+3", Special: "19"},
+			{Name: "Adaga (à distância)", AttackBonus: 7, Damage: "1d4+3", Special: "19", Ranged: true},
 		},
 		SpecialAbilities: []string{
 			"Ataque Furtivo: +2d6 dano 1×/rodada contra desprevenidos ou flanqueados (curto ou corpo a corpo).",
@@ -178,7 +178,7 @@ var bestiaryPart03 = []Creature{
 		Displacement: "6m (4q)",
 		Attacks: []CreatureAttack{
 			{Name: "Maça", AttackBonus: 10, Damage: "1d8+10"},
-			{Name: "Besta leve (à distância)", AttackBonus: 9, Damage: "1d8+5", Special: "19"},
+			{Name: "Besta leve (à distância)", AttackBonus: 9, Damage: "1d8+5", Special: "19", Ranged: true},
 		},
 		SpecialAbilities: []string{"Ordens (movimento): aliados em curto ganham +2 em perícias até o fim da cena."},
 		BookPage:         289,
@@ -210,7 +210,7 @@ var bestiaryPart03 = []Creature{
 		Attacks: []CreatureAttack{
 			{Name: "Tacape", AttackBonus: 9, Damage: "1d12+5"},
 			{Name: "Cascos", AttackBonus: 9, Damage: "1d8+5"},
-			{Name: "Arco longo (à distância)", AttackBonus: 7, Damage: "1d10+5", Special: "x3"},
+			{Name: "Arco longo (à distância)", AttackBonus: 7, Damage: "1d10+5", Special: "x3", Ranged: true},
 		},
 		SpecialAbilities: []string{
 			"Investida Poderosa: +1d12 dano na investida com tacape.",
@@ -281,7 +281,7 @@ var bestiaryPart03 = []Creature{
 		Attacks: []CreatureAttack{
 			{Name: "Lança", AttackBonus: 10, Damage: "1d6+4"},
 			{Name: "Mordida", AttackBonus: 10, Damage: "1d6+4"},
-			{Name: "Arco curto (à distância)", AttackBonus: 9, Damage: "1d6+3", Special: "x3"},
+			{Name: "Arco curto (à distância)", AttackBonus: 9, Damage: "1d6+3", Special: "x3", Ranged: true},
 		},
 		SpecialAbilities: []string{"Faro."},
 		BookPage:         290,
@@ -313,7 +313,7 @@ var bestiaryPart03 = []Creature{
 		Attacks: []CreatureAttack{
 			{Name: "Espada curta", AttackBonus: 11, Damage: "1d6+4", Special: "19"},
 			{Name: "Mordida", AttackBonus: 11, Damage: "1d6+4"},
-			{Name: "Mosquete (à distância)", AttackBonus: 12, Damage: "2d8+9", Special: "19/x3"},
+			{Name: "Mosquete (à distância)", AttackBonus: 12, Damage: "2d8+9", Special: "19/x3", Ranged: true},
 		},
 		SpecialAbilities: []string{"Recarga Rápida: mosquete recarrega como movimento.", "Faro."},
 		BookPage:         291,
@@ -373,7 +373,7 @@ var bestiaryPart03 = []Creature{
 		Attacks: []CreatureAttack{
 			{Name: "Lança", AttackBonus: 11, Damage: "1d6+5"},
 			{Name: "Mordida", AttackBonus: 11, Damage: "1d6+5"},
-			{Name: "Azagaia (à distância)", AttackBonus: 9, Damage: "1d6+5"},
+			{Name: "Azagaia (à distância)", AttackBonus: 9, Damage: "1d6+5", Ranged: true},
 		},
 		SpecialAbilities: []string{
 			"Mau Cheiro (padrão): enjoados por 1d6 rodadas em curto (Fort CD 15). Veneno.",
