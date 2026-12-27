@@ -54,19 +54,24 @@ func TestTheOneWeaponSwitchStaysAndWarnsWithAFullHand(t *testing.T) {
 }
 
 // AMBIDESTRIA. Com o poder geral: "em vez disso não sofre penalidade" (p125), e os dois ataques ficam.
-// Sozinha, na classe: os mesmos dois ataques, com -2 (p50, p65).
+// Sozinha, na classe: os mesmos dois ataques, com -2 (p50, p65), e quem a tem nas duas classes paga uma vez. A do
+// guerreiro sozinho é caso do `TestTheAdditionalAttackStylesAreUsedAndNotSwitched`.
 func TestAmbidextrousGivesTheSecondAttack(t *testing.T) {
 	for _, c := range []struct {
-		name, class, powers, use string
-		penalty                  int
+		name        string
+		classes     []string
+		powers, use string
+		penalty     int
 	}{
-		{"guerreiro com o estilo", "Guerreiro", `["estilo-de-duas-armas","class.guerreiro.ambidestria"]`, "estilo-de-duas-armas", 0},
-		{"guerreiro sem o estilo", "Guerreiro", `["class.guerreiro.ambidestria"]`, "class.guerreiro.ambidestria", -2},
-		{"caçador sem o estilo", "Caçador", `["class.cacador.ambidestria"]`, "class.cacador.ambidestria", -2},
+		{"guerreiro com o estilo", []string{"Guerreiro"}, `["estilo-de-duas-armas","class.guerreiro.ambidestria"]`, "estilo-de-duas-armas", 0},
+		{"caçador sem o estilo", []string{"Caçador"}, `["class.cacador.ambidestria"]`, "class.cacador.ambidestria", -2},
+		{"guerreiro e caçador", []string{"Guerreiro", "Caçador"}, `["class.guerreiro.ambidestria","class.cacador.ambidestria"]`, "class.guerreiro.ambidestria", -2},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			f, id, goblin := styleOnTurn(t, "ataque-poderoso", false, "espada-longa", "adaga")
-			seedClasse(t, f.s, id, c.class, 1)
+			for _, class := range c.classes {
+				seedClasse(t, f.s, id, class, 1)
+			}
 			seedPowerChoices(t, f.s, id, c.powers, "{}")
 			if refusal := rollsFromTheActions(t, f, id, "atacar/0", goblin); refusal != "" {
 				t.Fatalf("o golpe sem usar: %q", refusal)
@@ -88,28 +93,5 @@ func TestAmbidextrousGivesTheSecondAttack(t *testing.T) {
 				t.Errorf("o segundo ataque foi recusado: %q", refusal)
 			}
 		})
-	}
-}
-
-// Quem tem a Ambidestria nas duas classes paga o -2 uma vez: são dois poderes para o mesmo gesto.
-func TestAmbidextrousInTwoClassesPaysOnce(t *testing.T) {
-	f, id, goblin := styleOnTurn(t, "ataque-poderoso", false, "espada-longa", "adaga")
-	seedClasse(t, f.s, id, "Guerreiro", 1)
-	seedClasse(t, f.s, id, "Caçador", 1)
-	seedPowerChoices(t, f.s, id, `["class.guerreiro.ambidestria","class.cacador.ambidestria"]`, "{}")
-	if refusal := rollsFromTheActions(t, f, id, "atacar/0", goblin); refusal != "" {
-		t.Fatalf("o golpe: %q", refusal)
-	}
-	off := pendingOf(t, f)
-	gmCancels(t, f)
-	if refusal := usesTheStyle(t, f, id, "class.guerreiro.ambidestria"); refusal != "" {
-		t.Fatalf("usar: %q", refusal)
-	}
-	if refusal := rollsFromTheActions(t, f, id, "atacar/0", goblin); refusal != "" {
-		t.Fatalf("o golpe: %q", refusal)
-	}
-	on := pendingOf(t, f)
-	if got := (on.Total - on.Roll) - (off.Total - off.Roll); got != -2 {
-		t.Errorf("usar mudou o ataque em %+d, e o livro dá -2", got)
 	}
 }

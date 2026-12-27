@@ -154,54 +154,37 @@ func umPersonagemNaFila(t *testing.T, f sceneFixture, characterID int64, rotulo 
 	return ""
 }
 
-// O PERSONAGEM DE RAÇA NÃO HUMANOIDE também é imune pelo TIPO (ALE-650): o osteon é morto-vivo (p29), e a p228
-// barra veneno a morto-vivo. A MENTE ele tem — é personagem —, então o medo entra.
-func TestTheOsteonCharacterRefusesPoisonByItsType(t *testing.T) {
-	f := newSceneFixture(t)
-	seedRaca(t, f.s, f.charID, "Osteon")
-	osteon := umPersonagemNaFila(t, f, f.charID, "Ossada")
-	if recusa := marcaCondicao(t, f, osteon, "envenenado"); !strings.Contains(recusa, "veneno") {
-		t.Errorf("envenenar o osteon jogador não foi recusado pelo tipo: %q", recusa)
-	}
-	// O CONTROLE: o osteon tem mente, e o medo entra nele.
-	if recusa := marcaCondicao(t, f, osteon, "apavorado"); recusa != "" {
-		t.Errorf("apavorar o osteon jogador foi recusado: %q — ele tem Inteligência", recusa)
-	}
-}
-
-func TestTheHumanCharacterTakesPoison(t *testing.T) {
-	f := newSceneFixture(t)
-	seedRaca(t, f.s, f.charID, "Humano")
-	human := umPersonagemNaFila(t, f, f.charID, "Gente")
-	if recusa := marcaCondicao(t, f, human, "envenenado"); recusa != "" {
-		t.Errorf("envenenar o humano jogador foi recusado: %q", recusa)
-	}
-}
-
-// A ESQUIVA SOBRENATURAL É IMUNIDADE QUE VEM DE PODER (ALE-650): "Você nunca fica surpreendido" (p42, e a do
-// ladino no 4º nível, p74). O mestre que marca a condição nele ouve por quê, como na imunidade pelo tipo.
-func TestTheRogueWithUncannyDodgeIsNeverSurprised(t *testing.T) {
-	f := newSceneFixture(t)
-	seedRaca(t, f.s, f.charID, "Humano")
-	seedClasse(t, f.s, f.charID, "Ladino", 4)
-	ladino := umPersonagemNaFila(t, f, f.charID, "Sombra")
-	recusa := marcaCondicao(t, f, ladino, "surpreendido")
-	if !strings.Contains(recusa, "Esquiva Sobrenatural") {
-		t.Errorf("surpreender o ladino de 4º nível não foi recusado pela Esquiva Sobrenatural: %q", recusa)
-	}
-	// O CONTROLE: a recusa é da ESQUIVA, e não de toda condição — o ladino ainda cai.
-	if recusa := marcaCondicao(t, f, ladino, "caido"); recusa != "" {
-		t.Errorf("derrubar o ladino foi recusado: %q", recusa)
-	}
-}
-
-// O CONTROLE pelo nível: no 3º o ladino ainda não tem a Esquiva Sobrenatural (p74).
-func TestTheRogueBelowFourthLevelCanBeSurprised(t *testing.T) {
-	f := newSceneFixture(t)
-	seedRaca(t, f.s, f.charID, "Humano")
-	seedClasse(t, f.s, f.charID, "Ladino", 3)
-	ladino := umPersonagemNaFila(t, f, f.charID, "Aprendiz")
-	if recusa := marcaCondicao(t, f, ladino, "surpreendido"); recusa != "" {
-		t.Errorf("surpreender o ladino de 3º nível foi recusado: %q", recusa)
+// O PERSONAGEM também tem imunidade, pelo TIPO da raça e por PODER, e a recusa diz qual das duas. O osteon é
+// morto-vivo (p29), e a p228 barra veneno a morto-vivo; a mente ele tem, então o medo entra. A Esquiva
+// Sobrenatural nunca deixa surpreender (p42), e o ladino a ganha no 4º nível (p74).
+func TestTheCharacterRefusesTheConditionHeIsImmuneTo(t *testing.T) {
+	for _, c := range []struct {
+		name, race, class string
+		level             int64
+		condition         string
+		refusal           string // vazio quando a condição entra
+	}{
+		{"o osteon e o veneno", "Osteon", "", 0, "envenenado", "veneno"},
+		{"o osteon e o medo", "Osteon", "", 0, "apavorado", ""},
+		{"o humano e o veneno", "Humano", "", 0, "envenenado", ""},
+		{"o ladino de 4º nível e a surpresa", "Humano", "Ladino", 4, "surpreendido", "Esquiva Sobrenatural"},
+		{"o ladino de 4º nível e a queda", "Humano", "Ladino", 4, "caido", ""},
+		{"o ladino de 3º nível e a surpresa", "Humano", "Ladino", 3, "surpreendido", ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f := newSceneFixture(t)
+			seedRaca(t, f.s, f.charID, c.race)
+			if c.class != "" {
+				seedClasse(t, f.s, f.charID, c.class, c.level)
+			}
+			row := umPersonagemNaFila(t, f, f.charID, "Herói")
+			refusal := marcaCondicao(t, f, row, c.condition)
+			if c.refusal == "" && refusal != "" {
+				t.Errorf("marcar %q foi recusado: %q", c.condition, refusal)
+			}
+			if !strings.Contains(refusal, c.refusal) {
+				t.Errorf("marcar %q respondeu %q; esperada a recusa que diz %q", c.condition, refusal, c.refusal)
+			}
+		})
 	}
 }
