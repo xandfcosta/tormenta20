@@ -60,7 +60,8 @@ type seedCharacter struct {
 	Overlays    []seedOverlay `json:"overlays"`
 	// RaceVariants é a variante das habilidades de raça — a origem elemental do golem (p27) —, que a criação
 	// não leva.
-	RaceVariants []string `json:"raceVariants"`
+	RaceVariants []string       `json:"raceVariants"`
+	Trainings    []seedTraining `json:"trainings"`
 	// ItemGods é o deus de um símbolo sagrado do elenco (p157), pelo mesmo gesto da Mochila.
 	ItemGods []seedItemGod `json:"itemGods"`
 	// ImprovementSpells é a magia do Harmonizado de um esotérico do elenco (p165), depois dos `overlays`.
@@ -154,6 +155,8 @@ type casaDaSeed interface {
 	LoadDose(ctx context.Context, characterID, doseItemID, weaponItemID int64) error
 	// ChooseRaceVariants grava a variante das habilidades de raça, pelo mesmo gesto das escolhas da ficha.
 	ChooseRaceVariants(ctx context.Context, id int64, variants []string) error
+	// ReceiveTraining dá um benefício do próximo nível, pelo mesmo gesto do "Por nível".
+	ReceiveTraining(ctx context.Context, id int64, ask sheet.TrainingAsk) error
 	// ChooseItemGod grava o deus do símbolo sagrado, pelo mesmo gesto da Mochila.
 	ChooseItemGod(ctx context.Context, itemID int64, god string) error
 	// ChooseImprovementSpell grava a magia do Harmonizado, pelo mesmo gesto da Mochila.
@@ -313,6 +316,9 @@ func seedCharacterRow(ctx context.Context, square casaDaSeed, ownerID int64, ch 
 		if err := square.ChooseRaceVariants(ctx, id, ch.RaceVariants); err != nil {
 			return fmt.Errorf("variantes de raça: %w", err)
 		}
+	}
+	if err := receiveTrainings(ctx, square, id, ch.Trainings); err != nil {
+		return err
 	}
 	for _, sp := range ch.Spells {
 		if err := square.LearnSpell(ctx, id, sp.ID, sp.Prepared); err != nil {

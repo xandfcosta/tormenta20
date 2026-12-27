@@ -272,3 +272,12 @@ func (sd Seeder) itemSheet(ctx context.Context, itemID int64) (int64, app.Caller
 	owner, err := sd.ownerOf(ctx, item.Characterid)
 	return item.Characterid, owner, err
 }
+
+// ReceiveTraining dá ao personagem um benefício do próximo nível (p277), pelo comando do "Por nível".
+func (sd Seeder) ReceiveTraining(ctx context.Context, id int64, ask sheet.TrainingAsk) error {
+	owner, err := sd.ownerOf(ctx, id)
+	if err != nil {
+		return err
+	}
+	return sd.commands.ReceiveTraining(ctx, owner, id, ask)
+}
