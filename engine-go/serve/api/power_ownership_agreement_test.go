@@ -37,6 +37,9 @@ func TestTheEngineAndTheSheetAgreeOnEveryProvenanceOfAPower(t *testing.T) {
 	for id := range book.GeneralPowers() {
 		ids = append(ids, id)
 	}
+	for _, power := range book.DivinePowers() {
+		ids = append(ids, power.ID)
+	}
 	measured := 0
 	for _, row := range allCharacters(t, s) {
 		dto, err := s.sheetRules().LoadCharacter(ctx, row)
@@ -47,8 +50,13 @@ func TestTheEngineAndTheSheetAgreeOnEveryProvenanceOfAPower(t *testing.T) {
 		if err != nil {
 			t.Fatalf("converter a ficha %d: %v", row.ID, err)
 		}
+		// A lista da ficha UMA vez por personagem: o `sheet.OwnsPower` a monta inteira a cada id perguntado.
+		onTheSheet := map[string]bool{}
+		for _, owned := range sheet.OwnedPowers(dto) {
+			onTheSheet[owned.ID] = true
+		}
 		for _, id := range ids {
-			engineSays, sheetSays := dto.Ruleset.OwnsPower(ec, id), sheet.OwnsPower(dto, id)
+			engineSays, sheetSays := dto.Ruleset.OwnsPower(ec, id), onTheSheet[id]
 			if engineSays {
 				measured++
 			}
