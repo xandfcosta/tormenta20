@@ -106,6 +106,22 @@ func DecideOnSheet(
 	return &OpenedSheet{Decision: decision, decidedOn: rebuilt, loansBefore: rebuilt.Loans}, dto, nil
 }
 
+// DecideOnLeavingCampaign abre a ficha `characterID` já decidida a sair da campanha (`sheet.Decision.LeaveCampaign`), para o
+// comando que apaga a campanha gravar com ela. A saída não pergunta nada ao livro nem à mesa, e por isso não os lê.
+//
+//	opened, err := character.DecideOnLeavingCampaign(ctx, q, copyID)
+func DecideOnLeavingCampaign(ctx context.Context, q *sqlcgen.Queries, characterID int64) (*OpenedSheet, error) {
+	rebuilt, err := sheetRecorder.Load(ctx, q, characterID)
+	if err != nil {
+		return nil, err
+	}
+	decision := sheet.DecideOn(rebuilt.CharacterState, sheet.CampaignContext{}, dbvalue.NowISO())
+	if err := decision.LeaveCampaign(); err != nil {
+		return nil, err
+	}
+	return &OpenedSheet{Decision: decision, decidedOn: rebuilt, loansBefore: rebuilt.Loans}, nil
+}
+
 // Classes são as classes da ficha `characterID` e o nível de cada uma, lidas das tabelas: o que a tela que só
 // mostra "Guerreiro 3 / Ladino 2" pede, sem montar a ficha inteira. A conta é a do agregado (`sheet.ClassesFrom`).
 //

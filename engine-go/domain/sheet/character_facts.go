@@ -172,6 +172,7 @@ var characterFactDecoders = map[string]func(json.RawMessage) (any, error){
 	TrainingReceived{}.FactKind():       decodeInto[TrainingReceived],
 	TrainingUndone{}.FactKind():         decodeInto[TrainingUndone],
 	TrainingLost{}.FactKind():           decodeInto[TrainingLost],
+	CampaignLeft{}.FactKind():           decodeInto[CampaignLeft],
 }
 
 // CharacterFactKinds são os `kind` de todos os fatos daqui, em ordem alfabética.

@@ -1771,8 +1771,8 @@ func ruleSwitch(v oneView, rule optionalRule) templ.Component {
 
 // Excluir diz o PREÇO — o que some e o que fica —, em vez de um genérico "não
 // pode ser desfeito", que não distingue apagar uma mesa vazia de apagar a de dois
-// anos de crônica. Os heróis DA MESA são cópias (ALE-33) e vão junto; a ficha de
-// onde cada um saiu fica com o jogador.
+// anos de crônica. Os heróis da mesa são dos jogadores: eles se soltam dela, e
+// ficam na lista de quem os joga.
 func dangerZone(v oneView) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -1794,7 +1794,7 @@ func dangerZone(v oneView) templ.Component {
 			templ_7745c5c3_Var71 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 102, "<section class=\"ds-card\" data-danger aria-labelledby=\"danger-title\"><h3 class=\"ds-card-title\" id=\"danger-title\">Excluir campanha</h3><p class=\"ds-help\">Apaga as sessões, o acervo e os heróis desta mesa. As fichas de onde eles saíram ficam com os jogadores.</p>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 102, "<section class=\"ds-card\" data-danger aria-labelledby=\"danger-title\"><h3 class=\"ds-card-title\" id=\"danger-title\">Excluir campanha</h3><p class=\"ds-help\">Apaga as sessões, o acervo e as regras desta mesa. Os heróis ficam com os jogadores, como estão agora.</p>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

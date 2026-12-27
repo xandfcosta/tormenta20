@@ -203,6 +203,7 @@ var factCoverage = map[string]map[string][]string{
 	"dose-spent":               {"character_item_doses": nil, "characters": {"updatedAt"}},
 	"dose-returned":            {"character_item_doses": nil, "characters": {"updatedAt"}},
 	"attributes-set":           {"characters": {"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma", "updatedAt"}},
+	"campaign-left":            {"characters": {"campaignId", "sourceCharacterId", "updatedAt"}},
 	"tibar-set":                {"characters": {"tibar", "updatedAt"}},
 	"proficiencies-set":        {"characters": {"proficiencies", "updatedAt"}},
 	"sheet-choices-set":        {"characters": {"originChoices", "classChoices", "raceAbilityChoices", "raceAttributeChoices", "secondaryRaceChoices", "god", "updatedAt"}},
