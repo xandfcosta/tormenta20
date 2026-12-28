@@ -246,56 +246,13 @@ func levelWhereClassReached(levels []LevelChoiceDTO, class string, classLevel in
 // situate dá nível a quem ainda não tem, na ordem em que foram gravados.
 //
 // Cada nível de classe a partir do 2º dá uma vaga de poder (p33). A escolha vai para a vaga
-// livre mais baixa EM QUE ELA PODE ESTAR: não antes do nível mínimo do poder, nem antes do
-// poder que ela pede (o Mestre em Escola, p38). O Aumento de Atributo evita o patamar em que
-// aquele atributo já foi escolhido (p38). Sem vaga, ela fica no último nível: a ficha antiga pode ter mais do que
-// cabe, e isto só situa; quem recusa é a conferência das escolhas.
+// livre mais baixa EM QUE ELA PODE ESTAR: num nível da classe do poder (`levelSlots`), não antes
+// do nível mínimo dele, nem antes do poder que ela pede (o Mestre em Escola, p38). O Aumento de
+// Atributo evita o patamar em que aquele atributo já foi escolhido (p38). Sem vaga, ela fica no
+// último nível: a ficha antiga pode ter mais do que cabe, e isto só situa; quem recusa é a
+// conferência das escolhas.
 func situate(rows []LevelChoiceDTO, levels, automatic []LevelChoiceDTO) []LevelChoiceDTO {
-	slots := powerSlotLevels(levels)
-	taken := map[int64]bool{}
-	tiersWithAttribute := map[string]map[string]bool{}
-	note := func(row LevelChoiceDTO) {
-		if consumesSlot(row) {
-			taken[row.Level] = true
-		}
-		if isAttributeIncrease(row) {
-			if tiersWithAttribute[row.Pick] == nil {
-				tiersWithAttribute[row.Pick] = map[string]bool{}
-			}
-			tier, _ := characterTier(row.Level)
-			tiersWithAttribute[row.Pick][tier] = true
-		}
-	}
-	for _, row := range rows {
-		if row.Level > 0 {
-			note(row)
-		}
-	}
-	last := int64(len(levels))
-	if last == 0 {
-		last = 1
-	}
-	// freeSlot é a vaga livre mais baixa a partir de `floor`: o nível mínimo do poder e o
-	// do poder que ele pede vêm antes dela (`floorOf`).
-	freeSlot := func(row LevelChoiceDTO, floor int64) int64 {
-		first := int64(0)
-		for _, level := range slots {
-			if taken[level] || level < floor {
-				continue
-			}
-			if first == 0 {
-				first = level
-			}
-			tier, _ := characterTier(level)
-			if !isAttributeIncrease(row) || !tiersWithAttribute[row.Pick][tier] {
-				return level
-			}
-		}
-		if first != 0 {
-			return first
-		}
-		return last
-	}
+	slots := levelSlotsOf(rows, levels, automatic)
 
 	// Primeiro quem ocupa vaga, porque os outros seguem o nível dele. Quem pede um poder que
 	// ainda está sem nível espera a vez dele: o Mestre em Escola gravado antes do Especialista
@@ -316,15 +273,13 @@ func situate(rows []LevelChoiceDTO, levels, automatic []LevelChoiceDTO) []LevelC
 				still = append(still, i)
 				continue
 			}
-			rows[i].Level = freeSlot(rows[i], floor)
-			note(rows[i])
+			slots.place(i, floor)
 			placed = true
 		}
 		waiting = still
 	}
 	for _, i := range waiting {
-		rows[i].Level = freeSlot(rows[i], minimumLevelOf(rows[i].Ref, levels))
-		note(rows[i])
+		slots.place(i, minimumLevelOf(rows[i].Ref, levels))
 	}
 	levelOf := map[string]int64{}
 	for _, row := range automatic {
@@ -355,7 +310,7 @@ func situate(rows []LevelChoiceDTO, levels, automatic []LevelChoiceDTO) []LevelC
 			rows[i].Level = level
 			continue
 		}
-		rows[i].Level = last
+		rows[i].Level = slots.last
 		if level, known := levelOf[rows[i].Ref]; known {
 			rows[i].Level = level
 		}
@@ -449,40 +404,4 @@ func countedPickLevel(row LevelChoiceDTO, levels []LevelChoiceDTO, countedSoFar 
 		}
 	}
 	return 0, false
-}
-
-// powerSlotLevels são os níveis do personagem que dão vaga de poder: cada classe, a partir do
-// 2º nível dela (p33).
-func powerSlotLevels(levels []LevelChoiceDTO) []int64 {
-	count := map[string]int{}
-	out := []int64{}
-	for _, row := range levels {
-		count[row.Ref]++
-		if count[row.Ref] >= levelWithPowerFirst {
-			out = append(out, row.Level)
-		}
-	}
-	return out
-}
-
-// consumesSlot diz se a linha ocupa uma vaga. No poder repetível, quem ocupa é cada escolha, e
-// a linha do poder segue a primeira delas: é a conta do `UsedPowerSlots`.
-func consumesSlot(row LevelChoiceDTO) bool {
-	if row.Kind == LevelKindPower {
-		return !isRepeatablePower(row.Ref)
-	}
-	return row.Kind == LevelKindPick && isRepeatablePower(row.Ref)
-}
-
-func isRepeatablePower(id string) bool {
-	power, chooses := book.PowerWithChoice(id)
-	return chooses && power.Choice.Repeatable
-}
-
-func isAttributeIncrease(row LevelChoiceDTO) bool {
-	if row.Kind != LevelKindPick {
-		return false
-	}
-	power, chooses := book.PowerWithChoice(row.Ref)
-	return chooses && power.Name == attributeIncreasePower
 }

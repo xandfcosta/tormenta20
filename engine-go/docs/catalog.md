@@ -184,9 +184,11 @@ caminhos e deuses por classe se conferem na gravação, não só no diálogo.
   Quem pergunta por vaga ou por caminho pergunta à ficha, pelo
   `sheet.SlotsOfClass` e pelo `sheet.PathsOfClass`, e não ao nível da classe
   pelo `sheet.PowerSlots`, que não vê o treino.
-- **No multiclasse, a recusa olha a soma e a pendência olha cada classe**: o
-  `sheet.ClassPowerSlots` reparte as vagas ocupadas, com o poder de classe na
-  dela e o geral e o concedido a mais nas que sobram.
+- **No multiclasse, o poder de classe só cabe nas vagas da própria classe**
+  (decisão do dono), e o geral e o concedido a mais cabem nas de qualquer uma:
+  a recusa é o `powersFitTheirClasses`, e a conta que o Escolher mostra, o
+  `sheet.ClassPowerSlots`. No Por nível vale o mesmo: o poder entra num nível da
+  classe dele, e um geral que esteja lá cede o lugar (`levelSlots`).
 - **Poder concedido além do que a devoção dá** (um ao devoto, dois a clérigo,
   druida e paladino, p96) é poder geral (p124) e ocupa uma vaga
   (`sheet.ExtraGrantedPowers`, somado no `UsedPowerSlots`).

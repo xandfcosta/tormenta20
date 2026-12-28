@@ -46,10 +46,9 @@ func marshalPowerPicks(picks map[string][]string) string {
 //	// Aumento de Atributo em Força e em Sabedoria, e o Golpe Poderoso
 //	UsedPowerSlots(dto) // 3
 func UsedPowerSlots(dto CharacterDTO) int {
-	picks := PowerPicks(dto.PowerChoices)
 	used := ExtraGrantedPowers(dto)
-	for _, id := range UnmarshalStrings(dto.ClassPowers) {
-		used += slotsTakenBy(dto, id, picks[id])
+	for _, taken := range slotsTakenByClass(dto) {
+		used += taken
 	}
 	return used
 }
