@@ -223,13 +223,13 @@ isso: o morph reusa o nó. E **o morph não toca atributo que já bate**: um
 observador de `aria-current` só acorda quando o valor MUDA — não escreva guarda
 contra repetição.
 
-### A chave que a pessoa virou não volta sozinha na recusa
+### O controle que a pessoa mudou não volta sozinho na recusa
 
-O navegador vira o interruptor no toque, e o morph compara o ATRIBUTO `checked`,
-que na recusa veio igual: a chave ficaria mostrando o que a ficha recusou. O
-`lib/switch-truth.ts` a devolve ao atributo quando o pedido dela termina, em
-toda página. A chave governada por SINAL (`data-bind`, `data-effect`) fica de
-fora: a verdade dela não está no atributo.
+O navegador muda a chave e o seletor no toque, e o morph compara o ATRIBUTO
+(`checked`, `selected`), que na recusa veio igual: o controle ficaria mostrando
+o que a ficha recusou. O `lib/control-truth.ts` o devolve ao atributo quando o
+pedido dele termina, em toda página. O controle governado por SINAL
+(`data-bind`, `data-effect`) fica de fora: a verdade dele não está no atributo.
 
 ### O morph REAPROVEITA o nó, e o `data-bind` dele fica no sinal antigo
 
