@@ -19,7 +19,6 @@ test.use({ storageState: '.auth/user.json' })
 test('cada passo da seta desenha a ficha sem espera perceptível', async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 })
   await page.goto('/mestre/bestiario')
-  await page.waitForLoadState('networkidle')
 
   const sheet = page.locator('[data-nav-region="ficha"]')
   // O CONTROLE: a região está declarada. Sem ela o driver não tem o que dirigir,
@@ -61,7 +60,6 @@ test('cada passo da seta desenha a ficha sem espera perceptível', async ({ page
 test('depois de uma travessia rápida a ficha é a da linha onde o foco PAROU', async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 })
   await page.goto('/mestre/bestiario')
-  await page.waitForLoadState('networkidle')
 
   await page.locator('a[href*="criatura="]').first().focus()
   // Rápido de propósito: sem `await` entre as teclas, para cair DENTRO da janela
@@ -112,7 +110,6 @@ test('com o foco na ficha, as setas rolam o painel', async ({ page }) => {
   // largo, o bloco abre em DUAS colunas (46rem) e a ficha pode caber sem rolar.
   await page.setViewportSize({ width: 1200, height: 680 })
   await page.goto('/mestre/bestiario')
-  await page.waitForLoadState('networkidle')
 
   const panel = page.locator('[data-nav-region="ficha"]')
 
@@ -153,7 +150,6 @@ test('com o foco na ficha, as setas rolam o painel', async ({ page }) => {
 test('a seta sobe da lista para os filtros e volta', async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 })
   await page.goto('/mestre/bestiario')
-  await page.waitForLoadState('networkidle')
 
   // O CONTROLE: as DUAS regiões existem. Sem ele, "a seta não cruzou" seria
   // verdade também sobre uma tela onde nenhuma foi declarada, e a mensagem
@@ -187,7 +183,6 @@ test('a seta sobe da lista para os filtros e volta', async ({ page }) => {
 test('a seta chega na ficha sem nenhum TAB', async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 })
   await page.goto('/mestre/bestiario')
-  await page.waitForLoadState('networkidle')
 
   await page.locator('a[href*="criatura="]').first().focus()
   // O CONTROLE: o ponto de partida é a lista. Sem ele, "chegou na ficha" seria
@@ -240,7 +235,6 @@ test('a seta chega na ficha sem nenhum TAB', async ({ page }) => {
 test('a ficha focada acende UM cursor, e na moldura', async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 760 })
   await page.goto('/mestre/bestiario')
-  await page.waitForLoadState('networkidle')
 
   await page.locator('a[href*="criatura="]').first().focus()
   await page.keyboard.press('ArrowRight')
@@ -279,7 +273,6 @@ test('a ficha focada acende UM cursor, e na moldura', async ({ page }) => {
 test('trocar de ferramenta pelo teclado mantém o foco no trilho', async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 })
   await page.goto('/mestre/bestiario')
-  await page.waitForLoadState('networkidle')
 
   // O DESTINO SAI DO TRILHO, e não escrito à mão: a garantia é "o foco sobrevive
   // à troca", e qual é a parada vizinha não importa. Escrito à mão, reordenar o
@@ -314,7 +307,6 @@ test('trocar de ferramenta pelo teclado mantém o foco no trilho', async ({ page
 test('trocar de ferramenta pelo MOUSE não rouba o foco', async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 })
   await page.goto('/mestre/bestiario')
-  await page.waitForLoadState('networkidle')
 
   await page.locator('[data-nav-region="rail"] a', { hasText: 'IMPROVISO' }).click()
   await page.waitForURL('**/mestre/improviso')

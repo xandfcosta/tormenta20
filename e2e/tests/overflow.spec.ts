@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
+import { sheetOf } from './support/characters'
 import { tidyUp } from './support/tidy'
 
 /**
@@ -217,11 +218,7 @@ test('a folha da magia cabe no celular, com a lista de barras e a opção mais l
     viewport: { width: 390, height: 844 },
   })
   const page = await context.newPage()
-  await page.goto('/personagens')
-  const address = await page
-    .locator('a[href^="/personagens/"]', { hasText: 'Druida Primal Nv18' })
-    .first()
-    .getAttribute('href')
+  const address = await sheetOf(page, 'Druida Primal Nv18')
   await page.goto(`${address}?tab=spells`)
   await page.getByRole('button', { name: 'Conjurar Despertar Consciência', exact: true }).click()
   const sheet = page.locator('dialog[open]')
@@ -240,11 +237,7 @@ test('a folha da magia cabe no celular, com a lista de barras e a opção mais l
 // O aprimoramento também lista com barras, e o texto passava da coluna dele e entrava por baixo do interruptor.
 test('o texto do aprimoramento não entra na coluna do interruptor, no celular', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/personagens')
-  const address = await page
-    .locator('a[href^="/personagens/"]', { hasText: 'Necromante Nv12 Magias' })
-    .first()
-    .getAttribute('href')
+  const address = await sheetOf(page, 'Necromante Nv12 Magias')
   await page.goto(`${address}?tab=spells`)
   await page.getByRole('button', { name: 'Conjurar Servo Morto-Vivo', exact: true }).click()
   const titles = page.locator('dialog[open] .ds-row-title', { hasText: 'Muda componente material' })

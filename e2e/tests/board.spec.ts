@@ -1,6 +1,6 @@
-import { expect, type Page, type Request, test } from '@playwright/test'
+import { expect, type Page, type Request } from '@playwright/test'
 import { expectDentroDaJanela, untilAnimationsSettle } from './support/geometry'
-import { openTheBoard, disposableTable, pickBrush, putACombatantInTheTracker, putATokenOnTheMap, putTheTokenOnTurn, showTheBoard } from './support/table'
+import { pickBrush, setTheTable, showTheBoard, test } from './support/table'
 import { sendGesture } from './support/gesture'
 
 /**
@@ -18,7 +18,7 @@ import { sendGesture } from './support/gesture'
  * TABULEIRO DESCARTÁVEL: abrir tabuleiro numa sessão compartilhada mexeria em
  * estado de seis specs, e o resto de um deles derruba a suíte do dia seguinte
  * por um caminho que não aponta para lugar nenhum. Cada caso cria a própria
- * campanha e a apaga no fim; apagar a campanha leva a sessão e o tabuleiro
+ * campanha pela fixture `table`, que a apaga no fim com a sessão e o tabuleiro
  * junto.
  */
 
@@ -67,151 +67,87 @@ const quadrado = (page: Page) =>
  * "o zoom não mudou" seria igualmente verdade numa cena que não recebeu nada, e
  * o caso passaria verde sobre um stream morto.
  */
-test('o zoom e a janela sobrevivem ao remendo do servidor', async ({ page }) => {
-  const { mesa: table, apagar: remove } = await disposableTable(page)
-  try {
-    await openTheBoard(page, table)
+test('o zoom e a janela sobrevivem ao remendo do servidor', async ({ page, table }) => {
+  await setTheTable(page, table)
 
-    await page.getByRole('button', { name: 'Aproximar o mapa' }).click()
-    await page.getByRole('button', { name: 'Aproximar o mapa' }).click()
-    const zoomBefore = await quadrado(page)
-    expect(zoomBefore, 'o zoom não saiu do padrão — não há o que sobreviver').not.toBe('44px')
+  await page.getByRole('button', { name: 'Aproximar o mapa' }).click()
+  await page.getByRole('button', { name: 'Aproximar o mapa' }).click()
+  const zoomBefore = await quadrado(page)
+  expect(zoomBefore, 'o zoom não saiu do padrão — não há o que sobreviver').not.toBe('44px')
 
-    // Uma mudança que vem DO SERVIDOR e redesenha a região do mapa.
-    await pickBrush(page, 'Difícil')
-    await camadaDe(page, /Pintar terreno/).click({ position: { x: 60, y: 60 } })
+  // Uma mudança que vem DO SERVIDOR e redesenha a região do mapa.
+  await pickBrush(page, 'Difícil')
+  await camadaDe(page, /Pintar terreno/).click({ position: { x: 60, y: 60 } })
 
-    // O CONTROLE: o remendo chegou e mudou a cena.
-    //
-    // O seletor é `.board-terrain.board-difficult` e não só o segundo: a
-    // AMOSTRA do crachá no trilho carrega a mesma classe de espécie, e o
-    // seletor curto acharia dois elementos — um deles um quadradinho de
-    // legenda que existe desde antes do clique.
-    await expect(
-      page.locator('.board-terrain.board-difficult'),
-      'o terreno não apareceu — o remendo não aconteceu e o resto não mede nada',
-    ).toHaveCount(1)
+  // O CONTROLE: o remendo chegou e mudou a cena.
+  //
+  // O seletor é `.board-terrain.board-difficult` e não só o segundo: a
+  // AMOSTRA do crachá no trilho carrega a mesma classe de espécie, e o
+  // seletor curto acharia dois elementos — um deles um quadradinho de
+  // legenda que existe desde antes do clique.
+  await expect(
+    page.locator('.board-terrain.board-difficult'),
+    'o terreno não apareceu — o remendo não aconteceu e o resto não mede nada',
+  ).toHaveCount(1)
 
-    expect(await quadrado(page), 'o remendo levou o zoom junto').toBe(zoomBefore)
-  } finally {
-    await remove()
-  }
+  expect(await quadrado(page), 'o remendo levou o zoom junto').toBe(zoomBefore)
 })
 
 /**
- * A CONTA DO CLIQUE ACOMPANHA O ZOOM.
+ * A CASA PINTADA É A QUE ESTAVA SOB O DEDO, com o mapa aproximado e com a vista arrastada.
  *
- * O quadrado clicado sai do PONTO do clique dividido pelo tamanho da casa, e o
- * tamanho da casa é o mesmo número que o zoom move. Se um dos dois andar sem o
- * outro, o mestre pinta uma casa e outra acende.
+ * O quadrado sai do ponto do clique mais a vista, dividido pelo tamanho da casa: o zoom entra na divisão e a janela
+ * entra na soma. Se um deles andar sem a conta, o mestre pinta uma casa e outra acende.
  *
- * A asserção é um INVARIANTE GEOMÉTRICO e não uma conta refeita: a casa que
- * apareceu tem de CONTER o ponto clicado. Recalcular `floor(x / quadrado)` no
- * teste seria comparar a implementação consigo mesma — e passaria verde com as
- * duas erradas do mesmo jeito.
+ * A asserção é geométrica, e não a conta refeita: recalcular `floor((x + vista) / quadrado)` aqui seria comparar a
+ * implementação consigo mesma. E o deslocamento é um `transform` sobre um plano de tamanho zero, que fora do
+ * navegador não tem geometria.
  */
-test('depois de aproximar, a casa pintada é a que estava sob o dedo', async ({ page }) => {
-  const { mesa: table, apagar: remove } = await disposableTable(page)
-  try {
-    await openTheBoard(page, table)
-    // Aproxima ao máximo: com a casa grande, um erro de conversão de um quadrado
-    // já sai da caixa e a asserção o pega. No zoom padrão um erro pequeno pode
-    // cair dentro da mesma casa por sorte.
+const WAYS_TO_LOOK: Record<string, (page: Page) => Promise<void>> = {
+  // Ao MÁXIMO: com a casa grande, o erro de um quadrado sai da caixa em vez de cair na mesma casa por sorte.
+  aproximar: async (page) => {
     const more = page.getByRole('button', { name: 'Aproximar o mapa' })
     while (!(await more.isDisabled())) await more.click()
-
-    await pickBrush(page, 'Camuflagem')
-    const squares = camadaDe(page, /Pintar terreno/)
-    const target = { x: 150, y: 110 }
-    await squares.click({ position: target })
-
-    const painted = page.locator('.board-terrain.board-concealment')
-    await expect(painted, 'nada foi pintado').toHaveCount(1)
-
-    const layerBox = (await squares.boundingBox())!
-    const squareBox = (await painted.boundingBox())!
-    const pointX = layerBox.x + target.x
-    const pointY = layerBox.y + target.y
-
-    expect(
-      pointX >= squareBox.x && pointX <= squareBox.x + squareBox.width,
-      `o clique em x=${pointX} caiu fora da casa pintada (${squareBox.x}–${squareBox.x + squareBox.width})`,
-    ).toBe(true)
-    expect(
-      pointY >= squareBox.y && pointY <= squareBox.y + squareBox.height,
-      `o clique em y=${pointY} caiu fora da casa pintada (${squareBox.y}–${squareBox.y + squareBox.height})`,
-    ).toBe(true)
-  } finally {
-    await remove()
-  }
-})
-
-/**
- * DEPOIS DE ARRASTAR A VISTA, A CASA CONTINUA SENDO A QUE ESTÁ SOB O DEDO.
- *
- * É o mesmo invariante do caso acima, e não uma repetição: ali é o ZOOM
- * entrando na divisão, aqui é a JANELA entrando na soma.
- *
- * Por que e2e: o deslocamento é um `transform` de CSS sobre um plano de tamanho
- * ZERO, e a conta do clique é `offsetX + $viewport_x` num elemento IRMÃO desse
- * plano. Nenhuma camada abaixo do navegador tem geometria para testemunhar
- * isso — em jsdom todo elemento mede zero, e a asserção passaria verde com as
- * duas contas erradas.
- *
- * A asserção é geométrica e não aritmética, pela mesma razão de lá: recalcular
- * `floor((x + vista) / quadrado)` aqui seria comparar a implementação consigo
- * mesma.
- */
-test('depois de arrastar a vista, a casa pintada é a que estava sob o dedo', async ({ page }) => {
-  const { mesa: table, apagar: remove } = await disposableTable(page)
-  try {
-    await openTheBoard(page, table)
-
-    // ARRASTA A VISTA um bom pedaço, com a ferramenta da mão. O deslocamento é
-    // deliberadamente NÃO múltiplo do quadrado: um múltiplo esconderia um erro
-    // de fase, porque a casa certa e a errada cairiam no mesmo lugar da grade.
+  },
+  // O deslocamento NÃO é múltiplo do quadrado, senão a casa certa e a errada cairiam no mesmo lugar da grade.
+  'arrastar a vista': async (page) => {
     await ferramenta(page, 'Arrastar a vista').click()
-    const mao = page.locator('.board-viewport')
-    const handBox = (await mao.boundingBox())!
-    await page.mouse.move(handBox.x + 400, handBox.y + 300)
+    const viewport = (await page.locator('.board-viewport').boundingBox())!
+    await page.mouse.move(viewport.x + 400, viewport.y + 300)
     await page.mouse.down()
-    await page.mouse.move(handBox.x + 173, handBox.y + 191, { steps: 8 })
+    await page.mouse.move(viewport.x + 173, viewport.y + 191, { steps: 8 })
     await page.mouse.up()
-
-    // O CONTROLE: a vista ANDOU. Sem ele, "a casa está certa" é verdade também
-    // numa tela onde o arrasto não fez nada — que é o verde mais caro que existe.
-    const view = await page
-      .locator('.board-scene')
-      .evaluate((e) => getComputedStyle(e).getPropertyValue('--vista-x').trim())
-    expect(view, 'a vista não saiu do lugar — o arrasto não aconteceu e o resto não mede nada').not.toBe('0px')
+  },
+}
+const framing = (page: Page) =>
+  page.locator('.board-scene').evaluate((scene) => {
+    const style = getComputedStyle(scene)
+    return ['--quadrado', '--vista-x', '--vista-y'].map((name) => style.getPropertyValue(name).trim()).join(' ')
+  })
+for (const [name, look] of Object.entries(WAYS_TO_LOOK)) {
+  test(`depois de ${name}, a casa pintada é a que estava sob o dedo`, async ({ page, table }) => {
+    await setTheTable(page, table)
+    const before = await framing(page)
+    await look(page)
+    // O CONTROLE: "a casa está certa" é verdade também num mapa que não se mexeu.
+    expect(await framing(page), `${name} não mudou o enquadramento`).not.toBe(before)
 
     await pickBrush(page, 'Camuflagem')
     const squares = camadaDe(page, /Pintar terreno/)
     const target = { x: 260, y: 180 }
     await squares.click({ position: target })
-
     const painted = page.locator('.board-terrain.board-concealment')
     await expect(painted, 'nada foi pintado').toHaveCount(1)
 
-    const layerBox = (await squares.boundingBox())!
-    const squareBox = (await painted.boundingBox())!
-    const pointX = layerBox.x + target.x
-    const pointY = layerBox.y + target.y
-
+    const layer = (await squares.boundingBox())!
+    const square = (await painted.boundingBox())!
+    const inside = { x: layer.x + target.x - square.x, y: layer.y + target.y - square.y }
     expect(
-      pointX >= squareBox.x && pointX <= squareBox.x + squareBox.width,
-      `com a vista em ${view}, o clique em x=${pointX} caiu fora da casa pintada ` +
-        `(${squareBox.x}–${squareBox.x + squareBox.width})`,
+      inside.x >= 0 && inside.x <= square.width && inside.y >= 0 && inside.y <= square.height,
+      `o clique caiu em (${inside.x}, ${inside.y}) de uma casa de ${square.width}×${square.height}`,
     ).toBe(true)
-    expect(
-      pointY >= squareBox.y && pointY <= squareBox.y + squareBox.height,
-      `o clique em y=${pointY} caiu fora da casa pintada ` +
-        `(${squareBox.y}–${squareBox.y + squareBox.height})`,
-    ).toBe(true)
-  } finally {
-    await remove()
-  }
-})
+  })
+}
 
 /**
  * O DESENHO DA MEDIDA CABE NO SVG QUE O CARREGA — o guarda de um recorte que não
@@ -231,36 +167,31 @@ test('depois de arrastar a vista, a casa pintada é a que estava sob o dedo', as
  * Por que e2e: é geometria de SVG dentro de um `transform` de CSS. Nada abaixo do
  * navegador tem viewport para recortar.
  */
-test('o gabarito desenhado cabe dentro do SVG que o carrega', async ({ page }) => {
-  const { mesa: table, apagar: remove } = await disposableTable(page)
-  try {
-    await openTheBoard(page, table)
+test('o gabarito desenhado cabe dentro do SVG que o carrega', async ({ page, table }) => {
+  await setTheTable(page, table)
 
-    await ferramenta(page, 'Gabarito').click()
-    await camadaDe(page, /Pôr o gabarito/).click({ position: { x: 300, y: 200 } })
+  await ferramenta(page, 'Gabarito').click()
+  await camadaDe(page, /Pôr o gabarito/).click({ position: { x: 300, y: 200 } })
 
-    const svg = page.locator('.board-measure-back')
-    const drawing = svg.locator('path')
+  const svg = page.locator('.board-measure-back')
+  const drawing = svg.locator('path')
 
-    // O CONTROLE: o servidor respondeu e há desenho. Sem ele, "cabe no SVG" seria
-    // verdade sobre um `<path>` vazio, que é o verde que este caso existe para
-    // não dar.
-    await expect(drawing, 'o gabarito não foi desenhado — não há o que medir').toHaveAttribute('d', /\S/)
+  // O CONTROLE: o servidor respondeu e há desenho. Sem ele, "cabe no SVG" seria
+  // verdade sobre um `<path>` vazio, que é o verde que este caso existe para
+  // não dar.
+  await expect(drawing, 'o gabarito não foi desenhado — não há o que medir').toHaveAttribute('d', /\S/)
 
-    const svgBox = (await svg.boundingBox())!
-    const drawingBox = (await drawing.boundingBox())!
-    expect(
-      drawingBox.x >= svgBox.x &&
-        drawingBox.x + drawingBox.width <= svgBox.x + svgBox.width &&
-        drawingBox.y >= svgBox.y &&
-        drawingBox.y + drawingBox.height <= svgBox.y + svgBox.height,
-      `o desenho está em (${drawingBox.x},${drawingBox.y},${drawingBox.width}×${drawingBox.height}) ` +
-        `e o SVG em (${svgBox.x},${svgBox.y},${svgBox.width}×${svgBox.height}): ` +
-        `o viewport do svg recorta o gabarito, e ninguém na mesa o vê`,
-    ).toBe(true)
-  } finally {
-    await remove()
-  }
+  const svgBox = (await svg.boundingBox())!
+  const drawingBox = (await drawing.boundingBox())!
+  expect(
+    drawingBox.x >= svgBox.x &&
+      drawingBox.x + drawingBox.width <= svgBox.x + svgBox.width &&
+      drawingBox.y >= svgBox.y &&
+      drawingBox.y + drawingBox.height <= svgBox.y + svgBox.height,
+    `o desenho está em (${drawingBox.x},${drawingBox.y},${drawingBox.width}×${drawingBox.height}) ` +
+      `e o SVG em (${svgBox.x},${svgBox.y},${svgBox.width}×${svgBox.height}): ` +
+      `o viewport do svg recorta o gabarito, e ninguém na mesa o vê`,
+  ).toBe(true)
 })
 
 /**
@@ -279,41 +210,35 @@ test('o gabarito desenhado cabe dentro do SVG que o carrega', async ({ page }) =
  * O CONTROLE é a metade que importa: a peça tem de estar FORA antes. Sem ele,
  * "a peça está dentro" é verdade também numa janela que nunca saiu do lugar.
  */
-test('a janela vai atrás do foco quando a peça está fora dela', async ({ page }) => {
-  const { mesa: table, apagar: remove } = await disposableTable(page)
-  try {
-    await openTheBoard(page, table)
-    await putATokenOnTheMap(page)
+test('a janela vai atrás do foco quando a peça está fora dela', async ({ page, table }) => {
+  await setTheTable(page, table, { combatants: { 'Ogro do E2E': 0 }, onTheMap: true })
 
-    const scene = page.locator('.board-scene')
-    const token = page.locator('.board-token')
+  const scene = page.locator('.board-scene')
+  const token = page.locator('.board-token')
 
-    // Arrasta a vista para BEM longe da peça, com a ferramenta da mão.
-    await ferramenta(page, 'Arrastar a vista').click()
-    const handBox = (await page.locator('.board-viewport').boundingBox())!
-    await page.mouse.move(handBox.x + handBox.width - 40, handBox.y + handBox.height - 40)
-    await page.mouse.down()
-    await page.mouse.move(handBox.x + 20, handBox.y + 20, { steps: 10 })
-    await page.mouse.up()
+  // Arrasta a vista para BEM longe da peça, com a ferramenta da mão.
+  await ferramenta(page, 'Arrastar a vista').click()
+  const handBox = (await page.locator('.board-viewport').boundingBox())!
+  await page.mouse.move(handBox.x + handBox.width - 40, handBox.y + handBox.height - 40)
+  await page.mouse.down()
+  await page.mouse.move(handBox.x + 20, handBox.y + 20, { steps: 10 })
+  await page.mouse.up()
 
-    const insideWindow = async () => {
-      const j = (await scene.boundingBox())!
-      const p = (await token.boundingBox())!
-      return p.x >= j.x && p.x + p.width <= j.x + j.width && p.y >= j.y && p.y + p.height <= j.y + j.height
-    }
-
-    // O CONTROLE: a peça ficou FORA da janela.
-    expect(await insideWindow(), 'a peça continuou visível — o arrasto não afastou nada e o resto não mede').toBe(false)
-
-    await token.focus()
-
-    expect(
-      await insideWindow(),
-      'a peça focada continuou fora da janela: quem navega por teclado pode alcançá-la e nunca vê-la',
-    ).toBe(true)
-  } finally {
-    await remove()
+  const insideWindow = async () => {
+    const j = (await scene.boundingBox())!
+    const p = (await token.boundingBox())!
+    return p.x >= j.x && p.x + p.width <= j.x + j.width && p.y >= j.y && p.y + p.height <= j.y + j.height
   }
+
+  // O CONTROLE: a peça ficou FORA da janela.
+  expect(await insideWindow(), 'a peça continuou visível — o arrasto não afastou nada e o resto não mede').toBe(false)
+
+  await token.focus()
+
+  expect(
+    await insideWindow(),
+    'a peça focada continuou fora da janela: quem navega por teclado pode alcançá-la e nunca vê-la',
+  ).toBe(true)
 })
 
 /**
@@ -329,59 +254,54 @@ test('a janela vai atrás do foco quando a peça está fora dela', async ({ page
  * pintar o TRAÇO e não o retângulo. Sem ele, "12 casas" seria verdade também
  * para um app que ignorasse a tecla e enchesse sempre.
  */
-test('Shift + arrasto enche o retângulo, e sem Shift continua traço', async ({ page }) => {
-  const { mesa: table, apagar: remove } = await disposableTable(page)
-  try {
-    await openTheBoard(page, table)
-    await pickBrush(page, 'Difícil')
+test('Shift + arrasto enche o retângulo, e sem Shift continua traço', async ({ page, table }) => {
+  await setTheTable(page, table)
+  await pickBrush(page, 'Difícil')
 
-    const squares = camadaDe(page, /Pintar terreno/)
-    const box = (await squares.boundingBox())!
-    const dragStart = { x: box.x + 120, y: box.y + 120 }
-    const dragEnd = { x: dragStart.x + 120, y: dragStart.y + 90 }
+  const squares = camadaDe(page, /Pintar terreno/)
+  const box = (await squares.boundingBox())!
+  const dragStart = { x: box.x + 120, y: box.y + 120 }
+  const dragEnd = { x: dragStart.x + 120, y: dragStart.y + 90 }
 
-    // O CONTROLE: o MESMO arrasto sem Shift pinta uma linha, não uma área.
-    //
-    // Contado só quando o ÚLTIMO segmento voltou: o traço posta um segmento a
-    // cada passo do arrasto, e lido no instante do `up` ele pode estar pela
-    // metade. Um controle subcontado baixa a barra, e "mais que o dobro do
-    // traço" passaria com o Shift ignorado.
-    let segmentsInFlight = 0
-    const isSegment = (r: Request) => r.method() === 'POST' && new URL(r.url()).pathname.endsWith('/terreno')
-    page.on('request', (r) => isSegment(r) && segmentsInFlight++)
-    page.on('requestfinished', (r) => isSegment(r) && segmentsInFlight--)
-    page.on('requestfailed', (r) => isSegment(r) && segmentsInFlight--)
-    await page.mouse.move(dragStart.x, dragStart.y)
-    await page.mouse.down()
-    await page.mouse.move(dragEnd.x, dragEnd.y, { steps: 10 })
-    await page.mouse.up()
-    await expect.poll(() => segmentsInFlight, { message: 'um segmento do traço não voltou' }).toBe(0)
-    const difficult = page.locator('.board-terrain.board-difficult')
-    const strokeOf = await difficult.count()
-    expect(strokeOf, 'o traço sem Shift não pintou nada: o controle não mediria').toBeGreaterThan(0)
+  // O CONTROLE: o MESMO arrasto sem Shift pinta uma linha, não uma área.
+  //
+  // Contado só quando o ÚLTIMO segmento voltou: o traço posta um segmento a
+  // cada passo do arrasto, e lido no instante do `up` ele pode estar pela
+  // metade. Um controle subcontado baixa a barra, e "mais que o dobro do
+  // traço" passaria com o Shift ignorado.
+  let segmentsInFlight = 0
+  const isSegment = (r: Request) => r.method() === 'POST' && new URL(r.url()).pathname.endsWith('/terreno')
+  page.on('request', (r) => isSegment(r) && segmentsInFlight++)
+  page.on('requestfinished', (r) => isSegment(r) && segmentsInFlight--)
+  page.on('requestfailed', (r) => isSegment(r) && segmentsInFlight--)
+  await page.mouse.move(dragStart.x, dragStart.y)
+  await page.mouse.down()
+  await page.mouse.move(dragEnd.x, dragEnd.y, { steps: 10 })
+  await page.mouse.up()
+  await expect.poll(() => segmentsInFlight, { message: 'um segmento do traço não voltou' }).toBe(0)
+  const difficult = page.locator('.board-terrain.board-difficult')
+  const strokeOf = await difficult.count()
+  expect(strokeOf, 'o traço sem Shift não pintou nada: o controle não mediria').toBeGreaterThan(0)
 
-    // E agora COM Shift, num pedaço virgem do plano.
-    const deB = { x: box.x + 420, y: box.y + 120 }
-    const ateB = { x: deB.x + 120, y: deB.y + 90 }
-    await page.keyboard.down('Shift')
-    await page.mouse.move(deB.x, deB.y)
-    await page.mouse.down()
-    await page.mouse.move(ateB.x, ateB.y, { steps: 6 })
-    // O LAÇO tem de estar na tela ENQUANTO o dedo segura: é a promessa visual do
-    // gesto, e sem ela a pessoa arrasta no escuro.
-    await expect(page.locator('.board-lasso'), 'o laço não apareceu durante o arrasto').toBeVisible()
-    await page.mouse.up()
-    await page.keyboard.up('Shift')
+  // E agora COM Shift, num pedaço virgem do plano.
+  const deB = { x: box.x + 420, y: box.y + 120 }
+  const ateB = { x: deB.x + 120, y: deB.y + 90 }
+  await page.keyboard.down('Shift')
+  await page.mouse.move(deB.x, deB.y)
+  await page.mouse.down()
+  await page.mouse.move(ateB.x, ateB.y, { steps: 6 })
+  // O LAÇO tem de estar na tela ENQUANTO o dedo segura: é a promessa visual do
+  // gesto, e sem ela a pessoa arrasta no escuro.
+  await expect(page.locator('.board-lasso'), 'o laço não apareceu durante o arrasto').toBeVisible()
+  await page.mouse.up()
+  await page.keyboard.up('Shift')
 
-    await expect
-      .poll(() => difficult.count(), { message: 'o retângulo não encheu a área' })
-      .toBeGreaterThan(strokeOf * 2)
+  await expect
+    .poll(() => difficult.count(), { message: 'o retângulo não encheu a área' })
+    .toBeGreaterThan(strokeOf * 2)
 
-    // E o laço some quando o dedo solta — ele é intenção, não resultado.
-    await expect(page.locator('.board-lasso'), 'o laço ficou na tela depois de soltar').toBeHidden()
-  } finally {
-    await remove()
-  }
+  // E o laço some quando o dedo solta — ele é intenção, não resultado.
+  await expect(page.locator('.board-lasso'), 'o laço ficou na tela depois de soltar').toBeHidden()
 })
 
 /**
@@ -392,38 +312,32 @@ test('Shift + arrasto enche o retângulo, e sem Shift continua traço', async ({
  * com o HTML inteiro correto, os guardas de handler verdes, e nada em lugar
  * nenhum dizendo que havia um elemento coberto. Só o navegador vê isso.
  */
-test('o marcador continua clicável por baixo da camada de mover', async ({ page }) => {
-  const { mesa: table, apagar: remove } = await disposableTable(page)
-  try {
-    await openTheBoard(page, table)
-    await putATokenOnTheMap(page)
+test('o marcador continua clicável por baixo da camada de mover', async ({ page, table }) => {
+  await setTheTable(page, table, { combatants: { 'Ogro do E2E': 0 }, onTheMap: true })
 
-    await ferramenta(page, 'Marcar').click()
-    await camadaDe(page, /Marcar um lugar/).click({ position: { x: 90, y: 90 } })
-    const marker = page.locator('.board-marker')
-    await expect(marker, 'o marcador não nasceu').toHaveCount(1)
+  await ferramenta(page, 'Marcar').click()
+  await camadaDe(page, /Marcar um lugar/).click({ position: { x: 90, y: 90 } })
+  const marker = page.locator('.board-marker')
+  await expect(marker, 'o marcador não nasceu').toHaveCount(1)
 
-    // De volta ao padrão: é assim que a ferramenta fica enquanto o mestre joga,
-    // e era exatamente aí que o marcador ficava inalcançável.
-    await ferramenta(page, 'Marcar').click()
+  // De volta ao padrão: é assim que a ferramenta fica enquanto o mestre joga,
+  // e era exatamente aí que o marcador ficava inalcançável.
+  await ferramenta(page, 'Marcar').click()
 
-    // O CONTROLE do empilhamento: a camada que cobria o marcador tem de estar NO
-    // AR. Sem ele, "o clique chegou" é verdade num palco onde nada cobria nada —
-    // e o caso passa verde até com o `z-index` removido.
-    await expect(
-      camadaDe(page, /Marcar peças/),
-      'a camada de mover não está no ar — o caso não enfrenta o empilhamento que veio medir',
-    ).toBeVisible()
+  // O CONTROLE do empilhamento: a camada que cobria o marcador tem de estar NO
+  // AR. Sem ele, "o clique chegou" é verdade num palco onde nada cobria nada —
+  // e o caso passa verde até com o `z-index` removido.
+  await expect(
+    camadaDe(page, /Marcar peças/),
+    'a camada de mover não está no ar — o caso não enfrenta o empilhamento que veio medir',
+  ).toBeVisible()
 
-    await marker.click()
-    await expect(
-      page.locator('.board-marker-actions'),
-      'o clique não chegou ao marcador — alguma camada o cobriu de novo',
-    ).toBeVisible()
-    // Nascer escondido e revelar é regra do servidor, presa em `table_markers_test.go`.
-  } finally {
-    await remove()
-  }
+  await marker.click()
+  await expect(
+    page.locator('.board-marker-actions'),
+    'o clique não chegou ao marcador — alguma camada o cobriu de novo',
+  ).toBeVisible()
+  // Nascer escondido e revelar é regra do servidor, presa em `table_markers_test.go`.
 })
 
 /**
@@ -442,68 +356,53 @@ test('o marcador continua clicável por baixo da camada de mover', async ({ page
  * leitura vira "a prévia não funciona" — apontando para o código que está
  * certo.
  */
-test('a seta e a distância aparecem durante o arrasto da peça', async ({ page }) => {
-  const { mesa: table, apagar: remove } = await disposableTable(page)
-  try {
-    await openTheBoard(page, table)
-    await putATokenOnTheMap(page)
-    await putTheTokenOnTurn(page, table)
-    await page.getByLabel('Centralizar nas peças').click()
+test('a seta e a distância aparecem durante o arrasto da peça', async ({ page, table }) => {
+  await setTheTable(page, table, { combatants: { 'Ogro do E2E': 0 }, onTheMap: true, inTurn: true })
+  await page.getByLabel('Centralizar nas peças').click()
 
-    const token = page.locator('.board-token').first()
-    // O CONTROLE, antes de qualquer ausência virar conclusão: o gesto está
-    // pendurado nesta peça? Sem isto, "não achei prévia" seria verdade também
-    // sobre uma peça que ninguém pode arrastar.
-    await expect(token, 'a peça não tem o gesto de arrasto: o canal não está aberto').toHaveAttribute(
-      'data-on:pointermove__window',
-      /previa/,
-    )
+  const token = page.locator('.board-token').first()
+  // O CONTROLE, antes de qualquer ausência virar conclusão: o gesto está
+  // pendurado nesta peça? Sem isto, "não achei prévia" seria verdade também
+  // sobre uma peça que ninguém pode arrastar.
+  await expect(token, 'a peça não tem o gesto de arrasto: o canal não está aberto').toHaveAttribute(
+    'data-on:pointermove__window',
+    /previa/,
+  )
 
-    const box = await token.boundingBox()
-    if (!box) throw new Error('a peça não tem caixa: o arrasto não tem de onde partir')
-    const x = box.x + box.width / 2
-    const y = box.y + box.height / 2
+  const box = await token.boundingBox()
+  if (!box) throw new Error('a peça não tem caixa: o arrasto não tem de onde partir')
+  const x = box.x + box.width / 2
+  const y = box.y + box.height / 2
 
-    await page.mouse.move(x, y)
-    await page.mouse.down()
-    // PASSOS INTERMEDIÁRIOS, e é isto que um `dragTo` não tem: a prévia é pedida
-    // a cada CASA atravessada, então um salto direto do começo ao fim não a
-    // dispara nenhuma vez.
-    for (let i = 1; i <= 8; i++) {
-      await page.mouse.move(x + i * 44, y)
-    }
-
-    // MEDIR NO MEIO DO GESTO: é o único instante em que a prévia existe.
-    await expect(
-      page.locator('.board-preview-fits'),
-      'o arrasto não desenhou a seta viva',
-    ).toHaveAttribute('d', /^M /)
-    await expect(
-      page.locator('.board-measure-front text').filter({ hasText: /m$/ }).first(),
-      'a seta viva não diz a distância em metros',
-    ).toBeVisible()
-
-    await page.mouse.up()
-    // E A PRÉVIA SOME ao soltar: sobrevivendo, ela ficaria por cima da seta de
-    // verdade, com o mesmo formato e outra medida — dois caminhos na tela e
-    // nenhum jeito de saber qual vale.
-    await expect(
-      page.locator('.board-preview-fits'),
-      'a seta viva sobreviveu ao soltar',
-    ).toHaveAttribute('d', '')
-  } finally {
-    await remove()
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  // PASSOS INTERMEDIÁRIOS, e é isto que um `dragTo` não tem: a prévia é pedida
+  // a cada CASA atravessada, então um salto direto do começo ao fim não a
+  // dispara nenhuma vez.
+  for (let i = 1; i <= 8; i++) {
+    await page.mouse.move(x + i * 44, y)
   }
+
+  // MEDIR NO MEIO DO GESTO: é o único instante em que a prévia existe.
+  await expect(
+    page.locator('.board-preview-fits'),
+    'o arrasto não desenhou a seta viva',
+  ).toHaveAttribute('d', /^M /)
+  await expect(
+    page.locator('.board-measure-front text').filter({ hasText: /m$/ }).first(),
+    'a seta viva não diz a distância em metros',
+  ).toBeVisible()
+
+  await page.mouse.up()
+  // E A PRÉVIA SOME ao soltar: sobrevivendo, ela ficaria por cima da seta de
+  // verdade, com o mesmo formato e outra medida — dois caminhos na tela e
+  // nenhum jeito de saber qual vale.
+  await expect(
+    page.locator('.board-preview-fits'),
+    'a seta viva sobreviveu ao soltar',
+  ).toHaveAttribute('d', '')
 })
 
-/**
- * A BARRA DE VERBOS DO MESTRE CABE NO TELEFONE.
- *
- * Por que e2e: o que estoura é LARGURA REAL renderizada, e o servidor não mede
- * caixa. No mapa estreito a barra desce para baixo do seletor de tabuleiros, e
- * quem decide isso é uma consulta de CONTÊINER (ALE-522) — o mapa e não a
- * janela.
- */
 /**
  * PASSAR A VEZ SEM RECARREGAR leva o arrasto para a peça nova.
  *
@@ -512,81 +411,67 @@ test('a seta e a distância aparecem durante o arrasto da peça', async ({ page 
  * O que sobra para o navegador é o REMENDO trocando os ouvintes da peça quando a vez passa: uma
  * asserção sobre o HTML servido não diz se o ouvinte novo é o que responde.
  */
-test('passar a vez sem recarregar leva o arrasto para a peça nova', async ({ page }) => {
+test('passar a vez sem recarregar leva o arrasto para a peça nova', async ({ page, table }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  const { mesa, apagar } = await disposableTable(page)
-  try {
-    await openTheBoard(page, mesa)
-    const names = ['Ogro', 'Anao']
-    for (const name of names) await putACombatantInTheTracker(page, name, 30)
-    await page.getByRole('button', { name: 'Pôr no mapa', exact: true }).first().click()
-    const dialog = page.locator('#populate')
-    for (const name of names) await dialog.getByRole('button', { name: new RegExp(name) }).click()
-    await dialog.getByRole('button', { name: 'Pôr no mapa', exact: true }).click()
-    await expect(page.locator('.board-token')).toHaveCount(2)
+  await setTheTable(page, table, { combatants: { Ogro: 30, Anao: 30 }, onTheMap: true, inTurn: true })
+  const onTurn = page.locator('.board-token-on-turn')
+  await expect(onTurn, 'ninguém está na vez: o caso não mediria a troca').toHaveCount(1)
+  const firstTurn = await onTurn.getAttribute('aria-label')
 
-    expect(await sendGesture(page, `${mesa}/cena/iniciar/acao`)).toBe('')
-    expect(await sendGesture(page, `${mesa}/iniciativa/proxima-vez`)).toBe('')
-    await page.goto(mesa, { waitUntil: 'domcontentloaded' })
-    await page.locator('.board-scene').waitFor()
-    const onTurn = page.locator('.board-token-on-turn')
-    await expect(onTurn, 'ninguém está na vez: o caso não mediria a troca').toHaveCount(1)
-    const firstTurn = await onTurn.getAttribute('aria-label')
+  // A VEZ PASSA PELO FLUXO, e a página não recarrega.
+  expect(await sendGesture(page, `${table}/iniciativa/proxima-vez`)).toBe('')
+  await expect(onTurn, 'a vez não passou no remendo').not.toHaveAttribute('aria-label', firstTurn ?? '')
+  // O DESLIZE de uma peça que andou atravessa as casas por cima das outras: um arrasto que
+  // começasse durante ele pegaria a peça que está passando.
+  await page
+    .locator('.board-token')
+    .evaluateAll((tokens) => Promise.all(tokens.flatMap((t) => t.getAnimations().map((a) => a.finished))))
 
-    // A VEZ PASSA PELO FLUXO, e a página não recarrega.
-    expect(await sendGesture(page, `${mesa}/iniciativa/proxima-vez`)).toBe('')
-    await expect(onTurn, 'a vez não passou no remendo').not.toHaveAttribute('aria-label', firstTurn ?? '')
-    // O DESLIZE de uma peça que andou atravessa as casas por cima das outras: um arrasto que
-    // começasse durante ele pegaria a peça que está passando.
-    await page
-      .locator('.board-token')
-      .evaluateAll((tokens) => Promise.all(tokens.flatMap((t) => t.getAnimations().map((a) => a.finished))))
-
-    const box = await onTurn.boundingBox()
-    if (!box) throw new Error('a peça da vez não tem caixa')
-    const posts: string[] = []
-    page.on('request', (r) => {
-      if (r.method() === 'POST') posts.push(r.url())
-    })
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-    await page.mouse.down()
-    await page.mouse.move(box.x + box.width / 2 + 120, box.y + box.height / 2, { steps: 8 })
-    await expect(page.locator('#table'), 'a peça não seguiu o dedo').not.toHaveAttribute('style', /--arrasto-x:0px/)
-    const dropped = page.waitForEvent('requestfinished', { predicate: (r) => r.method() === 'POST', timeout: 5000 })
-    await page.mouse.up()
-    await dropped
-    expect(posts.join(' '), 'o arrasto continuou preso à peça antiga').toContain('/parada')
-    await expect(page.locator('.board-token-ghost')).toHaveCount(1)
-  } finally {
-    await apagar()
-  }
+  const box = await onTurn.boundingBox()
+  if (!box) throw new Error('a peça da vez não tem caixa')
+  const posts: string[] = []
+  page.on('request', (r) => {
+    if (r.method() === 'POST') posts.push(r.url())
+  })
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2 + 120, box.y + box.height / 2, { steps: 8 })
+  await expect(page.locator('#table'), 'a peça não seguiu o dedo').not.toHaveAttribute('style', /--arrasto-x:0px/)
+  const dropped = page.waitForEvent('requestfinished', { predicate: (r) => r.method() === 'POST', timeout: 5000 })
+  await page.mouse.up()
+  await dropped
+  expect(posts.join(' '), 'o arrasto continuou preso à peça antiga').toContain('/parada')
+  await expect(page.locator('.board-token-ghost')).toHaveCount(1)
 })
 
-test('a barra de verbos do mestre cabe a 390px', async ({ page }) => {
-  const { mesa: table, apagar: remove } = await disposableTable(page)
-  try {
-    await openTheBoard(page, table)
-    await page.setViewportSize({ width: 390, height: 844 })
-    await showTheBoard(page)
-    await untilAnimationsSettle(page)
+/**
+ * A BARRA DE VERBOS DO MESTRE CABE NO TELEFONE.
+ *
+ * Por que e2e: o que estoura é LARGURA REAL renderizada, e o servidor não mede
+ * caixa. No mapa estreito a barra desce para baixo do seletor de tabuleiros, e
+ * quem decide isso é uma consulta de CONTÊINER — o mapa e não a
+ * janela.
+ */
+test('a barra de verbos do mestre cabe a 390px', async ({ page, table }) => {
+  await setTheTable(page, table)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await showTheBoard(page)
+  await untilAnimationsSettle(page)
 
-    // O CONTROLE: a barra e o seletor estão na tela. Sem isto, o guarda abaixo
-    // passaria verde sobre um mapa que não desenhou o cromo.
-    const bar = page.getByRole('group', { name: 'Enquadrar e montar o mapa' })
-    await expect(bar).toBeVisible()
-    await expect(page.locator('[popovertarget="gm-scenes"]')).toBeVisible()
+  // O CONTROLE: a barra e o seletor estão na tela. Sem isto, o guarda abaixo
+  // passaria verde sobre um mapa que não desenhou o cromo.
+  const bar = page.getByRole('group', { name: 'Enquadrar e montar o mapa' })
+  await expect(bar).toBeVisible()
+  await expect(page.locator('[popovertarget="gm-scenes"]')).toBeVisible()
 
-    await expectDentroDaJanela(page, '.ds-board-scene')
-    // E as duas não se sobrepõem: o seletor fica em cima, a barra embaixo dele.
-    const overlap = await page.evaluate(() => {
-      const pick = document.querySelector('[popovertarget="gm-scenes"]')!.getBoundingClientRect()
-      const verbs = document.querySelector('.ds-gm-board-bar')!.getBoundingClientRect()
-      return Math.round(pick.bottom - verbs.top)
-    })
-    expect(overlap, 'a barra de verbos cobre o seletor de tabuleiros').toBeLessThanOrEqual(0)
-  } finally {
-    await remove()
-  }
+  await expectDentroDaJanela(page, '.ds-board-scene')
+  // E as duas não se sobrepõem: o seletor fica em cima, a barra embaixo dele.
+  const overlap = await page.evaluate(() => {
+    const pick = document.querySelector('[popovertarget="gm-scenes"]')!.getBoundingClientRect()
+    const verbs = document.querySelector('.ds-gm-board-bar')!.getBoundingClientRect()
+    return Math.round(pick.bottom - verbs.top)
+  })
+  expect(overlap, 'a barra de verbos cobre o seletor de tabuleiros').toBeLessThanOrEqual(0)
 })
 
 /**
@@ -609,85 +494,79 @@ test('a barra de verbos do mestre cabe a 390px', async ({ page }) => {
  * num navegador. Em jsdom todo elemento mede zero e o caso passaria verde sobre
  * os seis botões no ar.
  */
-test('o submenu de duplicar só entra no caminho do teclado quando é aberto', async ({ page }) => {
-  const { mesa: table, apagar: remove } = await disposableTable(page)
-  try {
-    await openTheBoard(page, table)
-    await putATokenOnTheMap(page)
+test('o submenu de duplicar só entra no caminho do teclado quando é aberto', async ({ page, table }) => {
+  await setTheTable(page, table, { combatants: { 'Ogro do E2E': 0 }, onTheMap: true })
 
-    const submenuButtons = () =>
-      page.evaluate(
-        () =>
-          [...document.querySelectorAll('.board-token-copy button')].filter((b) =>
-            (b as HTMLElement).checkVisibility(),
-          ).length,
-      )
+  const submenuButtons = () =>
+    page.evaluate(
+      () =>
+        [...document.querySelectorAll('.board-token-copy button')].filter((b) =>
+          (b as HTMLElement).checkVisibility(),
+        ).length,
+    )
 
-    // O MENU ABERTO é a premissa: com ele fechado, o submenu seria invisível pela
-    // herança do pai e o caso não mediria o popover.
-    await page.locator('.board-token').first().click({ button: 'right' })
-    const duplicate = page.getByRole('button', { name: /^Duplicar / })
-    await expect(
-      duplicate,
-      'o menu da peça não abriu: sem ele o caso mede a herança do pai, não o popover',
-    ).toBeVisible()
+  // O MENU ABERTO é a premissa: com ele fechado, o submenu seria invisível pela
+  // herança do pai e o caso não mediria o popover.
+  await page.locator('.board-token').first().click({ button: 'right' })
+  const duplicate = page.getByRole('button', { name: /^Duplicar / })
+  await expect(
+    duplicate,
+    'o menu da peça não abriu: sem ele o caso mede a herança do pai, não o popover',
+  ).toBeVisible()
 
-    expect(
-      await submenuButtons(),
-      'o submenu fechado deixou botão alcançável pelo Tab dentro de um menu aberto',
-    ).toBe(0)
+  expect(
+    await submenuButtons(),
+    'o submenu fechado deixou botão alcançável pelo Tab dentro de um menu aberto',
+  ).toBe(0)
 
-    // O CONTROLE POSITIVO: aberto, os seis aparecem — três de duplicar aqui e
-    // três de copiar para colar.
-    await duplicate.click()
-    await expect
-      .poll(submenuButtons, {
-        message: 'o submenu não abriu: a asserção acima estaria medindo uma camada que nunca aparece',
-      })
-      .toBe(6)
+  // O CONTROLE POSITIVO: aberto, os seis aparecem — três de duplicar aqui e
+  // três de copiar para colar.
+  await duplicate.click()
+  await expect
+    .poll(submenuButtons, {
+      message: 'o submenu não abriu: a asserção acima estaria medindo uma camada que nunca aparece',
+    })
+    .toBe(6)
 
-    // E ele CABE na janela nos DOIS formatos.
-    //
-    // REABERTO em cada formato, e não redimensionado com ele no ar: quem
-    // posiciona é o `ancora()` no `beforetoggle`, e ele não roda de novo num
-    // `resize`. Medir sem reabrir mede a conta do formato ANTERIOR — deu 9px de
-    // estouro num painel que, reaberto, sobra 8.
-    //
-    // O formato EM PÉ é também o que mantém o `tabuleiro.TopChromeRows` honesto:
-    // painel mais alto ou zoom padrão menor põem a peça de volta debaixo do
-    // painel de verbos, o clique direito vai para o botão de afastar, o menu não
-    // abre e o `.board-token-copy` não existe para medir.
-    for (const [label, w, h] of [
-      ['deitado', 844, 390],
-      ['em pé', 390, 844],
-    ] as const) {
-      await page.setViewportSize({ width: w, height: h })
-      await showTheBoard(page)
-      await page.evaluate(() =>
-        document.querySelectorAll('[popover]').forEach((p) => {
-          try {
-            ;(p as HTMLElement & { hidePopover(): void }).hidePopover()
-          } catch {
-            // já estava fechado
-          }
-        }),
-      )
-      await page.locator('.board-token').first().click({ button: 'right' })
-      await page.getByRole('button', { name: /^Duplicar / }).click()
-      await expect(page.locator('.board-token-copy[aria-label^="O que a cópia"]')).toBeVisible()
-      await untilAnimationsSettle(page)
-      const escaped = await page.evaluate(() => {
-        const p = document.querySelector('.board-token-copy[aria-label^="O que a cópia"]')!.getBoundingClientRect()
-        return {
-          abaixo: Math.round(p.bottom - window.innerHeight),
-          direita: Math.round(p.right - window.innerWidth),
+  // E ele CABE na janela nos DOIS formatos.
+  //
+  // REABERTO em cada formato, e não redimensionado com ele no ar: quem
+  // posiciona é o `ancora()` no `beforetoggle`, e ele não roda de novo num
+  // `resize`. Medir sem reabrir mede a conta do formato ANTERIOR — deu 9px de
+  // estouro num painel que, reaberto, sobra 8.
+  //
+  // O formato EM PÉ é também o que mantém o `tabuleiro.TopChromeRows` honesto:
+  // painel mais alto ou zoom padrão menor põem a peça de volta debaixo do
+  // painel de verbos, o clique direito vai para o botão de afastar, o menu não
+  // abre e o `.board-token-copy` não existe para medir.
+  for (const [label, w, h] of [
+    ['deitado', 844, 390],
+    ['em pé', 390, 844],
+  ] as const) {
+    await page.setViewportSize({ width: w, height: h })
+    await showTheBoard(page)
+    await page.evaluate(() =>
+      document.querySelectorAll('[popover]').forEach((p) => {
+        try {
+          ;(p as HTMLElement & { hidePopover(): void }).hidePopover()
+        } catch {
+          // já estava fechado
         }
-      })
-      expect(escaped.abaixo, `a camada passa ${escaped.abaixo}px do pé da janela ${label}`).toBeLessThanOrEqual(1)
-      expect(escaped.direita, `a camada passa ${escaped.direita}px da borda direita ${label}`).toBeLessThanOrEqual(1)
-    }
-  } finally {
-    await remove()
+      }),
+    )
+    await page.locator('.board-token').first().click({ button: 'right' })
+    await page.getByRole('button', { name: /^Duplicar / }).click()
+    await expect(page.locator('.board-token-copy[aria-label^="O que a cópia"]')).toBeVisible()
+    await untilAnimationsSettle(page)
+    const escaped = await page.evaluate(() => {
+      const p = document.querySelector('.board-token-copy[aria-label^="O que a cópia"]')!.getBoundingClientRect()
+      return {
+        abaixo: Math.round(p.bottom - window.innerHeight),
+        direita: Math.round(p.right - window.innerWidth),
+      }
+    })
+    expect(escaped.abaixo, `a camada passa ${escaped.abaixo}px do pé da janela ${label}`).toBeLessThanOrEqual(1)
+    expect(escaped.direita, `a camada passa ${escaped.direita}px da borda direita ${label}`).toBeLessThanOrEqual(1)
   }
 })
 
@@ -705,47 +584,41 @@ test('o submenu de duplicar só entra no caminho do teclado quando é aberto', a
  * que ele prende é a ligação — copiar enche a área, a tecla dispara, e o segundo
  * CTRL+V põe outro.
  */
-test('copiar guarda o modo, e cada CTRL+V põe outro igual', async ({ page }) => {
-  const { mesa: table, apagar: remove } = await disposableTable(page)
-  try {
-    await openTheBoard(page, table)
-    await putATokenOnTheMap(page)
+test('copiar guarda o modo, e cada CTRL+V põe outro igual', async ({ page, table }) => {
+  await setTheTable(page, table, { combatants: { 'Ogro do E2E': 0 }, onTheMap: true })
 
-    // A FAIXA da área começa VAZIA, e este é o controle: sem ele, uma faixa que
-    // aparecesse sempre passaria pelas asserções de baixo sem provar nada.
-    const strip = page.getByRole('group', { name: 'Área de transferência' })
-    await expect(strip, 'a faixa da área nasceu visível com a área vazia').toBeHidden()
+  // A FAIXA da área começa VAZIA, e este é o controle: sem ele, uma faixa que
+  // aparecesse sempre passaria pelas asserções de baixo sem provar nada.
+  const strip = page.getByRole('group', { name: 'Área de transferência' })
+  await expect(strip, 'a faixa da área nasceu visível com a área vazia').toBeHidden()
 
-    await page.locator('.board-token').first().click({ button: 'right' })
-    await page.getByRole('button', { name: /^Duplicar / }).click()
-    await page.getByRole('button', { name: /^Copiar .* para colar: com PV próprio/ }).click()
+  await page.locator('.board-token').first().click({ button: 'right' })
+  await page.getByRole('button', { name: /^Duplicar / }).click()
+  await page.getByRole('button', { name: /^Copiar .* para colar: com PV próprio/ }).click()
 
-    await expect(strip, 'copiar não acendeu a faixa da área').toBeVisible()
-    await expect(strip).toContainText('com PV próprio')
+  await expect(strip, 'copiar não acendeu a faixa da área').toBeVisible()
+  await expect(strip).toContainText('com PV próprio')
 
-    const before = await page.locator('.board-token').count()
-    await page.keyboard.press('Control+v')
-    await expect
-      .poll(() => page.locator('.board-token').count(), { message: 'o primeiro CTRL+V não colou' })
-      .toBe(before + 1)
-    await page.keyboard.press('Control+v')
-    await expect
-      .poll(() => page.locator('.board-token').count(), {
-        message: 'o segundo CTRL+V não colou: a área não sobreviveu ao remendo da cena',
-      })
-      .toBe(before + 2)
+  const before = await page.locator('.board-token').count()
+  await page.keyboard.press('Control+v')
+  await expect
+    .poll(() => page.locator('.board-token').count(), { message: 'o primeiro CTRL+V não colou' })
+    .toBe(before + 1)
+  await page.keyboard.press('Control+v')
+  await expect
+    .poll(() => page.locator('.board-token').count(), {
+      message: 'o segundo CTRL+V não colou: a área não sobreviveu ao remendo da cena',
+    })
+    .toBe(before + 2)
 
-    // ESVAZIAR é um BOTÃO e nunca o Esc: o `scene.js` mapeia Escape para "voltar"
-    // e o mata no documento — medido, e o `railKeyboard` já o registra.
-    await page.getByRole('button', { name: 'Esvaziar a área de transferência' }).click()
-    await expect(strip, 'esvaziar não apagou a faixa').toBeHidden()
-    await page.keyboard.press('Control+v')
-    await page.waitForTimeout(500)
-    expect(
-      await page.locator('.board-token').count(),
-      'o CTRL+V colou com a área vazia',
-    ).toBe(before + 2)
-  } finally {
-    await remove()
-  }
+  // ESVAZIAR é um BOTÃO e nunca o Esc: o `scene.js` mapeia Escape para "voltar"
+  // e o mata no documento — medido, e o `railKeyboard` já o registra.
+  await page.getByRole('button', { name: 'Esvaziar a área de transferência' }).click()
+  await expect(strip, 'esvaziar não apagou a faixa').toBeHidden()
+  // O pedido sai na própria tecla, e as duas colagens acima provam que ele sai: basta não haver pedido novo.
+  const posts: string[] = []
+  page.on('request', (r) => r.method() === 'POST' && posts.push(r.url()))
+  await page.keyboard.press('Control+v')
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+  expect(posts, 'o CTRL+V colou com a área vazia').toEqual([])
 })

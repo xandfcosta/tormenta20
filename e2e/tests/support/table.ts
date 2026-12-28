@@ -1,5 +1,6 @@
-import { expect, type Page } from '@playwright/test'
+import { test as base, expect, type Page } from '@playwright/test'
 import { sendGesture } from './gesture'
+import { tidyUp } from './tidy'
 
 /**
  * A MESA DESCARTÁVEL e os passos que chegam ao tabuleiro.
@@ -10,47 +11,77 @@ import { sendGesture } from './gesture'
  * tela mudar.
  */
 
-/** Uma mesa só desta corrida. Devolve o endereço e como se livrar dela. */
-export async function disposableTable(page: Page): Promise<{ mesa: string; apagar: () => Promise<void> }> {
-  const label = `E2E Descartável tabuleiro ${Date.now()}-${Math.floor(Math.random() * 1e6)}`
+/**
+ * O `test` de quem precisa de uma mesa só sua: `table` é o endereço dela, e a campanha é apagada no fim do caso,
+ * levando a sessão e o tabuleiro junto. Abrir o tabuleiro numa sessão da semente mudaria o que os outros specs
+ * encontram nela.
+ *
+ * @example test('…', async ({ page, table }) => { await setTheTable(page, table) })
+ */
+export const test = base.extend<{ table: string }>({
+  table: async ({ page }, use) => {
+    const name = `E2E Descartável ${Date.now()}-${Math.floor(Math.random() * 1e6)}`
+    const created = await page.request.post('/api/campanhas', {
+      data: { name, description: 'Criada e apagada pelo E2E.' },
+    })
+    expect(created.ok(), `criar a campanha descartável: ${created.status()}`).toBeTruthy()
+    const campaign = (await created.json()).id as number
+    const session = await page.request.post(`/api/campanhas/${campaign}/sessoes`, {
+      data: { sessionNumber: 1, title: 'Sessão do E2E' },
+    })
+    expect(session.ok(), `criar a sessão descartável: ${session.status()}`).toBeTruthy()
+    const { id } = (await session.json()) as { id: number }
+    await use(`/campanhas/${campaign}/sessoes/${id}`)
+    await tidyUp(`a campanha ${campaign}`, async () => {
+      await page.request.delete(`/api/campanhas/${campaign}`)
+    })
+  },
+})
 
-  // A FIXTURE vai pela API e não pela tela, de propósito: montar campanha e
-  // sessão clicando gastaria meia dúzia de navegações em cada caso para chegar
-  // ao que se quer medir, e nenhuma delas é o assunto deste arquivo. O que é
-  // medido — o tabuleiro — vai pela tela inteiro. Os casos abaixo só precisam
-  // de um endereço de mesa, então trocar este caminho não mexe em nenhum.
-  const created = await page.request.post('/api/campanhas', {
-    data: { name: label, description: 'Criada e apagada pelo E2E do tabuleiro.' },
-  })
-  expect(created.ok(), `criar a campanha descartável: ${created.status()}`).toBeTruthy()
-  const campaign = (await created.json()).id as number
-
-  const session = await page.request.post(`/api/campanhas/${campaign}/sessoes`, {
-    data: { sessionNumber: 1, title: 'Sessão do E2E' },
-  })
-  expect(session.ok(), `criar a sessão descartável: ${session.status()}`).toBeTruthy()
-  const sid = (await session.json()).id as number
-
-  return {
-    mesa: `/campanhas/${campaign}/sessoes/${sid}`,
-    // A LIMPEZA NÃO PODE FALAR MAIS ALTO QUE O DEFEITO: sem o `catch`, um caso
-    // que falhou no meio deixa a página num estado em que o `delete` estoura, e
-    // o relatório mostra o erro da FAXINA no lugar do erro do teste. A campanha
-    // órfã custa uma linha na lista; o defeito escondido custa uma sessão.
-    apagar: async () => {
-      try {
-        await page.request.delete(`/api/campanhas/${campaign}`)
-      } catch {
-        // A mesa descartável fica para trás. É o preço certo a pagar.
-      }
-    },
-  }
+type TableSetup = {
+  /** O nome e o PV de cada um. Sem PV a linha da fila não desenha barra nem passos. */
+  combatants?: Record<string, number>
+  /** Põe todos no mapa. Sem peça, a camada de MOVER não é desenhada e nada cobre nada. */
+  onTheMap?: boolean
+  /** Começa a cena e a vez. Fora da iniciativa o mestre não propõe movimento: toda peça pousa direto. */
+  inTurn?: boolean
 }
 
 /**
- * Acrescenta UM combatente à fila pelo Adicionar do mestre (ALE-522).
+ * Deixa a mesa com o tabuleiro aberto e o que `setup` pedir, tudo por pedido, e abre a página uma vez.
  *
- * O `pv` é opcional porque o formulário o trata assim, e a diferença importa:
+ * @example await setTheTable(page, table, { combatants: { Ogro: 30 }, onTheMap: true })
+ */
+export async function setTheTable(page: Page, table: string, setup: TableSetup = {}): Promise<void> {
+  const does = async (path: string, data = {}) =>
+    expect(await sendGesture(page, table + path, data), `${path} foi recusado`).toBe('')
+  await does('/tabuleiro/abrir', { new_place: 'Taverna do E2E', new_ground: 'stone' })
+  for (const [name, hp] of Object.entries(setup.combatants ?? {})) {
+    await does('/iniciativa/adicionar', { new_name: name, new_initiative: 10, new_hp: hp, new_type: 'npc' })
+  }
+  if (setup.onTheMap) await does('/tabuleiro/pecas', { map_selection: (await combatantIds(page, table)).join(',') })
+  if (setup.inTurn) {
+    await does('/cena/iniciar/acao')
+    await does('/iniciativa/proxima-vez')
+  }
+  await page.goto(table)
+  // A CENA e não o PLANO: o plano é uma origem de tamanho zero, e o Playwright chama de invisível todo elemento sem
+  // caixa. Quem tem o retângulo é a janela que recorta.
+  await expect(page.locator('.board-scene'), 'o tabuleiro não abriu').toBeVisible()
+  const tokens = setup.onTheMap ? Object.keys(setup.combatants ?? {}).length : 0
+  await expect(page.locator('.board-token'), 'as peças não entraram no mapa').toHaveCount(tokens)
+}
+
+/** Os ids de quem está na fila, lidos da página do mestre. */
+export async function combatantIds(page: Page, table: string): Promise<string[]> {
+  const html = await (await page.request.get(table)).text()
+  return [...new Set([...html.matchAll(/commandfor="combatant-([^"]+)"/g)].map((found) => found[1]))]
+}
+
+/**
+ * Acrescenta UM combatente à fila pelo Adicionar do mestre.
+ *
+ * O `hp` é opcional porque o formulário o trata assim, e a diferença importa:
  * sem ele a linha não desenha barra de vital nenhuma, e um guarda que precise
  * ver o número mudar mediria uma linha que não tem número.
  *
@@ -60,68 +91,25 @@ export async function disposableTable(page: Page): Promise<{ mesa: string; apaga
 export async function putACombatantInTheTracker(
   page: Page,
   displayName: string,
-  pv?: number,
+  hp?: number,
 ): Promise<void> {
   await page.getByRole('button', { name: 'Adicionar à fila' }).first().click()
   const dialog = page.locator('#gm-add')
   await expect(dialog, 'o Adicionar não abriu').toHaveAttribute('open', '')
   await dialog.getByRole('button', { name: 'Combatente' }).click()
   await page.locator('#gm-new-name').fill(displayName)
-  if (pv !== undefined) {
-    await page.locator('#gm-new-hp').fill(String(pv))
+  if (hp !== undefined) {
+    await page.locator('#gm-new-hp').fill(String(hp))
   }
   await dialog.getByRole('button', { name: 'Adicionar à fila' }).click()
   await expect(dialog, 'o Adicionar não fechou').not.toHaveAttribute('open', '')
-}
-
-/**
- * Põe UMA peça no mapa, e este passo não é enfeite: a camada de MOVER — a que
- * cobre o marcador — só é desenhada quando existe algo movível. Num tabuleiro
- * vazio ela não nasce, e um teste de empilhamento sobre um tabuleiro vazio não
- * enfrenta o que veio guardar: tirar o `z-index` do marcador deixa o caso
- * VERDE, medindo um palco onde nada cobre nada.
- */
-export async function putATokenOnTheMap(page: Page): Promise<void> {
-  await putACombatantInTheTracker(page, 'Ogro do E2E')
-  await page.getByRole('button', { name: 'Pôr no mapa', exact: true }).first().click()
-  // Escopado ao DIÁLOGO: o nome do combatente aparece também na fila atrás dele,
-  // e um seletor de página inteira acha os dois.
-  const dialog = page.locator('#populate')
-  await dialog.getByRole('button', { name: /Ogro do E2E/ }).click()
-  await dialog.getByRole('button', { name: 'Pôr no mapa', exact: true }).click()
-  await expect(page.locator('.board-token'), 'a peça não entrou no mapa').toHaveCount(1)
-}
-
-/**
- * Põe a primeira linha da fila na vez dela. É só na iniciativa que o mestre propõe
- * movimento com custo: fora dela, toda peça pousa direto.
- */
-export async function putTheTokenOnTurn(page: Page, table: string): Promise<void> {
-  for (const path of ['/cena/iniciar/acao', '/iniciativa/proxima-vez']) {
-    expect(await sendGesture(page, table + path), `${path} foi recusado`).toBe('')
-  }
-  await expect(page.locator('.board-token-on-turn'), 'nenhuma peça entrou na vez').toHaveCount(1)
-}
-
-/** Abre o tabuleiro pela TELA, que é o gesto de verdade. */
-export async function openTheBoard(page: Page, table: string): Promise<void> {
-  await page.goto(table, { waitUntil: 'domcontentloaded' })
-  await page.getByRole('button', { name: 'Abrir tabuleiro' }).click()
-  // `exact` porque `getByLabel` casa por SUBSTRING, e o diálogo do acervo se
-  // chama "Lugares da campanha": com acervo na mesa, `'Lugar'` resolve para
-  // DOIS e o helper estoura em strict mode. O sintoma não aponta para a causa —
-  // ele diz "waiting for getByLabel('Lugar')" num campo que está lá.
-  await page.getByLabel('Lugar', { exact: true }).fill('Taverna do E2E')
-  await page.getByRole('button', { name: 'Abrir', exact: true }).click()
-  // A CENA e não o PLANO: o plano é uma ORIGEM de tamanho zero num plano
-  // infinito, e o Playwright chama de invisível todo elemento sem caixa. Quem
-  // tem o retângulo é a janela que recorta.
-  await page.locator('.board-scene').waitFor({ timeout: 10_000 })
+  // O diálogo fecha ANTES de o servidor responder, e quem segue sem a linha na tela mede uma fila sem ela.
+  await expect(page.locator('#table-tracker').getByText(displayName).first(), 'a linha não chegou à fila').toBeVisible()
 }
 
 /**
  * Mostra o TABULEIRO do mestre nas larguras em que as superfícies se revezam
- * (abaixo de 1024 a mesa abre na Fila, ALE-522). No desktop as três estão à
+ * (abaixo de 1024 a mesa abre na Fila). No desktop as três estão à
  * vista, e a barra das superfícies nem aparece.
  */
 export async function showTheBoard(page: Page): Promise<void> {

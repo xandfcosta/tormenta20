@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test'
-import { expectNoHorizontalOverflow, VIEWPORTS } from './support/viewports'
 
 test.describe('A cena de personagens', () => {
   test.use({ storageState: '.auth/user.json' })
@@ -41,13 +40,5 @@ test.describe('A cena de personagens', () => {
 
     const firstCard = await page.locator('.ds-cast-card').first().boundingBox()
     expect(firstCard!.y, 'o primeiro cartão não passou por baixo da busca').toBeLessThan(box!.y)
-  })
-
-  // Tela nova se valida nos seis formatos — regra da casa, e overflow é layout.
-  test('personagens: sem scroll horizontal nos seis formatos', async ({ page }) => {
-    await page.goto('/personagens')
-    await expect(page.getByRole('searchbox', { name: 'Buscar personagem' })).toBeVisible()
-
-    await expectNoHorizontalOverflow(page, VIEWPORTS)
   })
 })

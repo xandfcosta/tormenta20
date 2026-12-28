@@ -1,5 +1,5 @@
-import { expect, type Page, test } from '@playwright/test'
-import { openTheBoard, disposableTable, putATokenOnTheMap, putTheTokenOnTurn } from './support/table'
+import { expect, type Page } from '@playwright/test'
+import { setTheTable, test } from './support/table'
 
 /**
  * A PEÇA QUE MOVEU DESLIZA, em vez de teleportar.
@@ -104,16 +104,6 @@ async function slideOnConfirm(page: Page, squares: number): Promise<number[]> {
   return posicoesPintadas(page, () => page.getByRole('button', { name: 'Confirmar' }).click())
 }
 
-async function aBoardWithOneToken(page: Page) {
-  const tableState = await disposableTable(page)
-  await openTheBoard(page, tableState.mesa)
-  await slowTheAnimations(page)
-  await putATokenOnTheMap(page)
-  await putTheTokenOnTurn(page, tableState.mesa)
-  await page.getByLabel('Centralizar nas peças').click()
-  return tableState
-}
-
 /**
  * O ZOOM NÃO É MOVIMENTO, e este caso é a razão de o disparo ser a mudança de
  * `--col`/`--lin` e não uma transição de `left`/`top`.
@@ -125,29 +115,27 @@ async function aBoardWithOneToken(page: Page) {
  *
  * E não é o PAN: ele é `transform` do contêiner e não toca na peça.
  */
-test('aproximar o mapa não faz as peças deslizarem', async ({ page }) => {
-  const { apagar: remove } = await aBoardWithOneToken(page)
-  try {
-    // O CONTROLE vem primeiro, e é a metade que importa: um movimento de
-    // verdade TEM de deslizar nesta mesma página. Sem ele, "o zoom não animou"
-    // seria verdade também sobre uma sonda que não está amostrando nada. E ele é
-    // também a prova de que confirmar DESLIZA: TRÊS posições é o piso do que se
-    // pode chamar de deslize (origem, destino e ao menos um lugar no meio); um
-    // teleporte dá exatamente duas.
-    const moving = await slideOnConfirm(page, 3)
-    expect(
-      moving.length,
-      `confirmar pintou a peça em ${moving.length} posições (${moving.join(' → ')}): com duas ou menos ela ` +
-        'teleportou, ou a sonda não está medindo',
-    ).toBeGreaterThan(2)
+test('aproximar o mapa não faz as peças deslizarem', async ({ page, table }) => {
+  await setTheTable(page, table, { combatants: { 'Ogro do E2E': 0 }, onTheMap: true, inTurn: true })
+  await slowTheAnimations(page)
+  await page.getByLabel('Centralizar nas peças').click()
+  // O CONTROLE vem primeiro, e é a metade que importa: um movimento de
+  // verdade TEM de deslizar nesta mesma página. Sem ele, "o zoom não animou"
+  // seria verdade também sobre uma sonda que não está amostrando nada. E ele é
+  // também a prova de que confirmar DESLIZA: TRÊS posições é o piso do que se
+  // pode chamar de deslize (origem, destino e ao menos um lugar no meio); um
+  // teleporte dá exatamente duas.
+  const moving = await slideOnConfirm(page, 3)
+  expect(
+    moving.length,
+    `confirmar pintou a peça em ${moving.length} posições (${moving.join(' → ')}): com duas ou menos ela ` +
+      'teleportou, ou a sonda não está medindo',
+  ).toBeGreaterThan(2)
 
-    const approaching = await posicoesPintadas(page, () => page.getByLabel('Aproximar').click(), 600)
-    expect(
-      approaching.length,
-      `aproximar pintou a peça em ${approaching.length} posições (${approaching.join(' → ')}): ` +
-        'ela está presa ao TAMANHO da casa e não à casa, e a mesa vê um movimento que ninguém fez',
-    ).toBeLessThanOrEqual(2)
-  } finally {
-    await remove()
-  }
+  const approaching = await posicoesPintadas(page, () => page.getByLabel('Aproximar').click(), 600)
+  expect(
+    approaching.length,
+    `aproximar pintou a peça em ${approaching.length} posições (${approaching.join(' → ')}): ` +
+      'ela está presa ao TAMANHO da casa e não à casa, e a mesa vê um movimento que ninguém fez',
+  ).toBeLessThanOrEqual(2)
 })

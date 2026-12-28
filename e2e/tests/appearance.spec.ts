@@ -1,10 +1,12 @@
 import { expect, test } from '@playwright/test'
 import { medeOContraste } from './support/contrast'
 import { expectTextIsDrawnWithAShippedFace } from './support/fonts'
-import { expectNothingIsClippedSideways, measureSidewaysClipping } from './support/geometry'
+import { measureSidewaysClipping } from './support/geometry'
+import { expectKeyboardReachesEveryScroller } from './support/keyboard-scroll'
 import { MEASURED_SCENES, SESSION_FILE } from './support/measured-scenes'
 import { expectOneFocusRing } from './support/focus'
 import { expectNothingIsPaintedAndThenHidden, recordNodesBornShown } from './support/born-visible'
+import { expectNoHorizontalOverflow, PHONES, SCREENS } from './support/viewports'
 import { DS_TEXT_FLOOR, DS_TOUCH_FLOOR, measureDsText, measureDsTouchTargets } from './support/ds-floors'
 
 /**
@@ -32,9 +34,7 @@ import { DS_TEXT_FLOOR, DS_TOUCH_FLOOR, measureDsText, measureDsTouchTargets } f
  *
  * A cena em UM estado: a que abre no endereço, sem diálogo aberto nem dado que
  * ramifique. As telas que RAMIFICAM pelo dado continuam precisando do caso
- * próprio — o caminhar pelas sete abas da ficha mede sempre um guerreiro, e
- * metade do painel de Combate só existe para quem conjura. Este arquivo é o
- * PISO, não o teto.
+ * próprio, ou de mais uma visita no registro. Este arquivo é o PISO, não o teto.
  */
 
 // O PISO DE TEXTO MEDIDO, e ele é MEDIDO e não escolhido.
@@ -76,21 +76,15 @@ const MEASURED_TEXT_FLOOR = 2
 // os 27 a exatamente 37 (ALE-362).
 const WIDER_FACE_STEP = '0.2em'
 
-// A DÍVIDA, e ela só ENCOLHE. Está vazia desde que o elenco virou cartões
-// (ALE-528); a causa que a enchia era item de GRADE com `min-width: auto`, que
-// não deixa a coluna descer abaixo do min-content e o `truncate` agir.
-//
-// Cena que sair da dívida e continuar na lista REPROVA, senão a lista vira
-// mentira sozinha — é a segunda direção da catraca dos arquivos longos.
-const WIDER_FACE_DEBT = new Set<string>([])
-
 /**
  * Roda os medidores de UMA navegação, um `test.step` cada, e reprova no fim com
  * a lista de quem reprovou. Os medidores usam `expect` duro por dentro, e o
  * primeiro vermelho calaria os seguintes; aqui cada um fala, com a mensagem
  * dele e o nome do medidor na frente.
  */
-async function runMeasures(where: string, measures: Array<[string, () => Promise<void>]>) {
+type Measure = [string, () => Promise<void>]
+
+async function runMeasures(where: string, measures: Measure[]) {
   const failures: string[] = []
   for (const [name, measure] of measures) {
     await test.step(name, async () => {
@@ -119,10 +113,18 @@ for (const [label, scene] of Object.entries(MEASURED_SCENES)) {
     test.describe(`aparência: ${where}`, () => {
       test.use({ storageState: SESSION_FILE[visit.session], colorScheme: visit.colorScheme ?? 'light' })
 
-      test(`no desktop: contraste, piso de texto e fonte em ${where}`, async ({ page }) => {
+      test(`no desktop: contraste, texto, fonte, foco e largura em ${where}`, async ({ page }) => {
         await recordNodesBornShown(page)
         const response = await page.goto(visit.address)
         expect(response?.status(), `${visit.address} não respondeu`).toBeLessThan(400)
+        // Por último, porque os dois mudam o tamanho da janela.
+        const geometry: Measure[] = [
+          ['cabe no computador e no tablet', () => expectNoHorizontalOverflow(page, SCREENS)],
+          ['o teclado alcança o que rola', async () => {
+            await page.setViewportSize({ width: 1200, height: 700 })
+            await expectKeyboardReachesEveryScroller(page, where)
+          }],
+        ]
         await runMeasures(where, [
           // O CONTROLE do modo: sem ele, uma visita "escura" que abrisse em claro
           // mediria o claro duas vezes, com a mesma cor de verde.
@@ -148,20 +150,22 @@ for (const [label, scene] of Object.entries(MEASURED_SCENES)) {
           // a face vindo da máquina, eles respondem sobre o computador que rodou
           // a suíte (ALE-362).
           ['fonte entregue', () => expectTextIsDrawnWithAShippedFace(page, where)],
+          ['um realce de foco só', () => expectOneFocusRing(page, where)],
+          ...(visit.geometryMeasuredBy ? [] : geometry),
         ])
       })
 
       // A 390px COM TOQUE, que é como um celular é: `hasTouch` liga o `pointer:
-      // coarse`, que sobe o controle para 44px. O corte lateral mede aqui pela
+      // coarse`, que sobe o controle para 44px. A largura do celular mede aqui pela
       // mesma razão — conteúdo que não cabe a 390px é conteúdo que ninguém
       // alcança (ALE-342), e o celular de verdade desenha os controles de toque.
-      // Visita que só troca a cor da irmã não roda o celular: alvo de toque e corte lateral seriam
+      // Visita que só troca a cor da irmã não roda o celular: alvo de toque e largura seriam
       // a mesma geometria medida duas vezes.
       if (visit.geometryMeasuredBy) return
       test.describe('no celular', () => {
         test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
-        test(`no celular: alvo de toque, corte lateral e face mais larga em ${where}`, async ({ page }) => {
+        test(`no celular: alvo de toque, largura e face mais larga em ${where}`, async ({ page }) => {
           await recordNodesBornShown(page)
           const response = await page.goto(visit.address)
           expect(response?.status(), `${visit.address} não respondeu`).toBeLessThan(400)
@@ -173,7 +177,7 @@ for (const [label, scene] of Object.entries(MEASURED_SCENES)) {
               expect(report.falhas, `alvo menor que ${DS_TOUCH_FLOOR}×${DS_TOUCH_FLOOR} no toque em ${where}`).toEqual([])
             }],
             ['nada pisca ao carregar', () => expectNothingIsPaintedAndThenHidden(page, where)],
-            ['nada cortado de lado', () => expectNothingIsClippedSideways(page, 'body')],
+            ['cabe no celular em pé e deitado', () => expectNoHorizontalOverflow(page, PHONES)],
             // A FACE MAIS LARGA por último: ela injeta estilo na página, e
             // qualquer medidor depois dela mediria a página perturbada.
             ['face mais larga', async () => {
@@ -182,13 +186,6 @@ for (const [label, scene] of Object.entries(MEASURED_SCENES)) {
               })
               const { cortados: clipped, medidos: measured } = await measureSidewaysClipping(page, 'body')
               expect(measured, `${where}: a varredura não achou nó nenhum`).toBeGreaterThan(5)
-              if (WIDER_FACE_DEBT.has(where)) {
-                expect(
-                  clipped,
-                  `${where} está na dívida da face mais larga e hoje aguenta o passo. Tire a linha de WIDER_FACE_DEBT — uma dívida que afirma o que já foi pago não é relida por ninguém`,
-                ).not.toEqual([])
-                return
-              }
               expect(
                 clipped,
                 `${where}: com uma face ${WIDER_FACE_STEP} mais larga o conteúdo é cortado. Toda primeira pintura usa a fonte da máquina (\`font-display: swap\`), então isto corta de verdade em carregamento frio`,
@@ -245,6 +242,18 @@ test.describe('os pisos do sistema Tempestade', () => {
     await recordNodesBornShown(page)
     await page.goto('/sistema')
     await expect(expectNothingIsPaintedAndThenHidden(page, 'na folha viva')).rejects.toThrow('blinks')
+  })
+
+  test('o medidor do teclado acusa a caixa que rola e ninguém alcança', async ({ page }) => {
+    await page.goto('/sistema')
+    await page.evaluate(() => {
+      const box = document.createElement('div')
+      box.className = 'unreachable'
+      box.style.cssText = 'height:40px;overflow-y:auto'
+      box.innerHTML = '<p style="height:400px">só texto</p>'
+      document.querySelector('.scene-ds')?.prepend(box)
+    })
+    await expect(expectKeyboardReachesEveryScroller(page, 'na folha viva')).rejects.toThrow('unreachable')
   })
 
   test('os medidores acusam um texto e um alvo que reprovam', async ({ page }) => {

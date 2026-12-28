@@ -1,17 +1,9 @@
 import { expect, test } from '@playwright/test'
-import { expectNoHorizontalOverflow, VIEWPORTS } from './support/viewports'
 
 test.describe('O bestiário', () => {
   test.use({ storageState: '.auth/user.json' })
 
   const BESTIARY = '/mestre/bestiario'
-
-  test('o bestiário cabe nos seis formatos', async ({ page }) => {
-    await page.goto(BESTIARY)
-    await expect(page.getByRole('heading', { name: 'Bestiário' })).toBeVisible()
-
-    await expectNoHorizontalOverflow(page, VIEWPORTS)
-  })
 
   /**
    * A METADE ESTREITA, e é o único teste desta cena que precisa mesmo de browser.

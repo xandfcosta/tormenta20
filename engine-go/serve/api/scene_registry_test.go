@@ -4,12 +4,14 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
 	"golang.org/x/net/html"
 
 	"t20engine/serve/web"
+	"t20engine/serve/web/sheetui"
 )
 
 // registryPage é uma visita do registro de aparência já respondida pelo roteador, sobre a semente.
@@ -66,4 +68,27 @@ func renderTheRegistry(t *testing.T) []registryPage {
 		}
 	}
 	return pages
+}
+
+// TODA SEÇÃO DA FICHA está no registro: quem mede contraste, largura e foco no navegador só abre o que está nele, e
+// a seção que nascesse sem visita ficaria sem medida nenhuma.
+func TestEverySheetSectionIsInTheSceneRegistry(t *testing.T) {
+	registry, err := web.AppearanceScenes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	visited := map[string]bool{}
+	for _, visit := range registry["sheetui"].Visits {
+		address, err := url.Parse(visit.Address)
+		if err != nil {
+			t.Fatalf("o registro tem um endereço que não se lê, %q: %v", visit.Address, err)
+		}
+		visited[address.Query().Get("tab")] = true
+	}
+	for _, section := range sheetui.Tabs() {
+		if !visited[section.Value] {
+			t.Errorf("a seção %s não está no registro: acrescente \"/personagens/1?tab=%s\" a "+
+				"serve/web/appearance_scenes.json", section.Label, section.Value)
+		}
+	}
 }

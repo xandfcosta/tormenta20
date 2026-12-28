@@ -68,7 +68,7 @@ export const MEASURED_SCENES: Record<string, MeasuredScene> = JSON.parse(
 )
 
 /** O arquivo de sessão de cada papel, na forma que o Playwright pede. */
-export const SESSION_FILE: Record<MeasuredScene['session'], string | undefined> = {
+export const SESSION_FILE: Record<MeasuredVisit['session'], string | undefined> = {
   gm: '.auth/user.json',
   player: '.auth/player.json',
   none: undefined,

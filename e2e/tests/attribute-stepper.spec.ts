@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
+import { sheetOf } from './support/characters'
 import { tidyUp } from './support/tidy'
 
 /**
@@ -11,17 +12,9 @@ import { tidyUp } from './support/tidy'
  */
 const TANQUE = 'Tanque Placas Nv10'
 
-async function tanqueId(page: Page): Promise<string> {
-  await page.goto('/personagens')
-  const href = await page.getByRole('link', { name: `Abrir ficha de ${TANQUE}` }).first().getAttribute('href')
-  const id = href?.match(/\d+/)?.[0]
-  expect(id, `não achei o ${TANQUE} no elenco: o resto do caso não mediria nada`).toBeTruthy()
-  return id as string
-}
-
 /** Abre o diálogo da Força e devolve o campo do valor livre. */
-async function strengthField(page: Page, id: string) {
-  await page.goto(`/personagens/${id}?tab=combat`)
+async function strengthField(page: Page, address: string) {
+  await page.goto(`${address}?tab=combat`)
   await page.getByRole('button', { name: /^Força .*: ver a soma$/ }).first().click()
   const field = page.getByRole('textbox', { name: 'Valor de Força' })
   await expect(field).toBeVisible()
@@ -51,8 +44,8 @@ for (const pointer of ['mouse', 'touch'] as const) {
       hasTouch: pointer === 'touch',
     })
     const page = await context.newPage()
-    const id = await tanqueId(page)
-    let field = await strengthField(page, id)
+    const address = await sheetOf(page, TANQUE)
+    let field = await strengthField(page, address)
     const before = await field.inputValue()
     const written = Number(before) + 3
     const posted: string[] = []
@@ -77,7 +70,7 @@ for (const pointer of ['mouse', 'touch'] as const) {
       // Que o valor ficou gravado é do `sheetui_attribute_sum_test.go`; reabrir a ficha aqui só repetiria o Go.
     } finally {
       await tidyUp(`a Força do ${TANQUE} fora do valor da semente`, async () => {
-        field = await strengthField(page, id)
+        field = await strengthField(page, address)
         if ((await field.inputValue()) === before) return
         const restored = page.waitForResponse(strengthPost)
         await field.fill(before)
