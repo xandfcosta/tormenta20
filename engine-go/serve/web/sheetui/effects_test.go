@@ -80,9 +80,6 @@ func TestModifiersSharingAFlagBecomeOneSwitch(t *testing.T) {
 	if len(rows) != 1 {
 		t.Fatalf("saíram %d interruptores, quer 1", len(rows))
 	}
-	if !rows[0].Folded {
-		t.Error("o grupo não se marcou como dobrado: a tela não diria que ele liga mais de um")
-	}
 	if len(rows[0].Modifiers) != 2 {
 		t.Errorf("o grupo mostra %d modificadores, quer 2", len(rows[0].Modifiers))
 	}

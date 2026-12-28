@@ -59,9 +59,6 @@ type View struct {
 	ExtraStyleItem int64
 	// AimedAtLabel é em quem o personagem da vez mirou (p234), ou "".
 	AimedAtLabel string
-	// Upcoming é a faixa de quem vem depois: a vez e as duas seguintes, dando a
-	// volta. Vazia fora de combate.
-	Upcoming []turnAhead
 	// Endless é a faixa SEM FIM da sessão do jogador: a fila inteira a partir de
 	// quem joga agora, e mais três da rodada seguinte (ver o GLOSSARY, "faixa").
 	Endless []turnAhead
@@ -410,7 +407,6 @@ func tableViewOf(
 		ExtraStyle:        extraStyle(st),
 		ExtraStyleItem:    extraStyleItem(st),
 		AimedAtLabel:      aimedAtLabel(st),
-		Upcoming:          turnStripOf(st, mine),
 		Endless:           endlessStripOf(st, mine),
 		Group:             group,
 		Queue:             tableTrackerOf(st, mine, pools),
@@ -435,11 +431,6 @@ type viewGm struct {
 	// Advance é o rótulo do botão mais clicado da sessão, e ele diz PARA ONDE vai
 	// em vez de o que faz.
 	Advance live.NextTurnTarget
-	// SeesVitals decide se a fila mostra PV de NPC. A pergunta é sobre a FILA e
-	// não sobre o papel: numa fila só de PCs não há o que reservar.
-	SeesVitals bool
-	// Connected são os personagens de quem está com a aba aberta agora.
-	Connected map[int64]bool
 	// DamageTaken são as frases de como o dano atinge cada ficha na mesa (ALE-650), pela ficha. A folha do
 	// combatente as mostra ao lado do editor de PV, que é onde o mestre aplica o dano.
 	DamageTaken map[int64][]string
@@ -453,18 +444,11 @@ type viewGm struct {
 	Markable, MarkableWho string
 }
 
-func ofViewGm(
-	st *live.SessionRuntimeState,
-	members []live.TableMember,
-	present []int64,
-	isGM bool,
-) viewGm {
+func ofViewGm(st *live.SessionRuntimeState) viewGm {
 	return viewGm{
 		Counter:    live.TurnCounter(st.Scene, st.Round, st.TurnIndex, len(st.Initiative)),
 		Upkeep:     live.UpkeepLine(upkeepOf(st)),
 		Advance:    live.NextTurnButton(st.Initiative, st.TurnIndex),
-		SeesVitals: live.GmSeesVitals(st.Initiative, isGM),
-		Connected:  live.ConnectedCharacters(members, present),
 		CanAdvance: st.CountsRounds() && len(st.Initiative) > 0,
 	}
 }

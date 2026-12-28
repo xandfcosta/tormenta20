@@ -9,31 +9,6 @@ import (
 // AS REGRAS DO RASTREADOR ficam no `live` e não no `api` porque falam do estado
 // da sessão ao vivo, que é o que este pacote é.
 
-// UpcomingTurns é quem está na vez e quem vem depois, na ORDEM DA MESA.
-//
-// A lista é CIRCULAR: depois do último vem o primeiro, com a rodada seguinte.
-// Cortar no fim deixaria a tira vazia justamente no turno em que saber "quem
-// vem depois" mais importa — o último antes de virar a rodada.
-//
-// Fora de combate (`turn` negativo) não há vez de ninguém e não há fila.
-//
-// CUIDADO: ela devolve uma JANELA, não a fila. Usá-la para enumerar quem está em
-// combate devolve `howMany` de nove combatentes, e uma limpeza baseada nela
-// deixa quatro para trás.
-func UpcomingTurns(queue []InitiativeEntry, turn, howMany int) []InitiativeEntry {
-	if turn < 0 || len(queue) == 0 || howMany <= 0 {
-		return nil
-	}
-	if howMany > len(queue) {
-		howMany = len(queue)
-	}
-	outside := make([]InitiativeEntry, 0, howMany)
-	for step := 0; step < howMany; step++ {
-		outside = append(outside, queue[(turn+step)%len(queue)])
-	}
-	return outside
-}
-
 // NextTurnTarget é para onde o avanço vai, e como o botão o anuncia.
 type NextTurnTarget struct {
 	Label string
@@ -125,23 +100,6 @@ func ConnectedCharacters(members []TableMember, present []int64) map[int64]bool 
 		}
 	}
 	return connected
-}
-
-// GmSeesVitals: o mestre vê PV de NPC, o jogador não.
-//
-// A pergunta é "há vitais nesta fila para esconder?", e não "quem é o mestre" —
-// numa fila só de PCs não há o que reservar, e a tela não deve mudar de forma
-// por causa de um papel que ali não muda nada.
-func GmSeesVitals(queue []InitiativeEntry, isGM bool) bool {
-	if !isGM {
-		return false
-	}
-	for i := range queue {
-		if queue[i].HpMax != nil {
-			return true
-		}
-	}
-	return false
 }
 
 // ── acrescentar um combatente ────────────────────────────────────────────────

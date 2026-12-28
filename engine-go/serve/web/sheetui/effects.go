@@ -113,10 +113,8 @@ type situationalRow struct {
 	Label  string
 	Source string
 	Active bool
-	// Folded diz que a linha liga MAIS DE UM modificador de uma vez. Um item
-	// caseiro com três modificadores é UM interruptor, senão a pessoa deixa
-	// metade do efeito ligado.
-	Folded    bool
+	// Modifiers são todos os que a linha liga de uma vez: um item caseiro com três é UM
+	// interruptor, senão a pessoa deixa metade do efeito ligado.
 	Modifiers []breakdownRow
 	// Dice é o dado que o interruptor liga ("+1d12"), quando liga um — o chip
 	// das Ações o escreve ao lado do nome.
@@ -365,7 +363,6 @@ func situationalRowsOf(
 		head := g.Members[0]
 		row := situationalRow{
 			Key: g.Key, Label: conditionalLabel(head), Source: head.Source,
-			Folded:  len(g.Members) > 1,
 			Active:  active[g.Key],
 			Command: g.Key,
 		}
