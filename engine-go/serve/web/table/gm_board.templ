@@ -77,7 +77,9 @@ templ gmScenePick(b BoardView) {
 		}
 		@ui.Icon("ChevronDown", "ds-icon")
 	</button>
-	<div id="gm-scenes" popover class="ds-board-float ds-gm-menu-pop" role="menu">
+	// Escolher fecha o menu, e quem fecha é a CAIXA, para a linha nova não ter de lembrar: o popover não se fecha sozinho
+	// quando o clique é dentro dele, e o remendo que troca o mapa o deixaria aberto no canto da tela, sem o botão ao lado.
+	<div id="gm-scenes" popover class="ds-board-float ds-gm-menu-pop" role="menu" data-on:click="el.hidePopover()">
 		for _, tab := range b.Tabs {
 			if tab.Active {
 				<span class="ds-gm-menu-row" aria-current="true">
