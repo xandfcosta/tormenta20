@@ -37,7 +37,7 @@ func ridingInPlay(dto sheet.CharacterDTO) *ridingLine {
 		skills = append(skills, spell.Partner.RidingSkill)
 	}
 	trained := false
-	for _, e := range dto.Ruleset.ComputeSheet(ec, nil).Expertises {
+	for _, e := range dto.Ruleset.ComputeSheet(ec, sheet.ToStringSet(dto.Conditionals)).Expertises {
 		trained = trained || e.Trained && slices.Contains(skills, e.Name)
 	}
 	meta := []string{riding.Size}
