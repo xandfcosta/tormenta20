@@ -116,18 +116,31 @@ var zoomPeloTeclado = typingTargetWithout +
 // botão que salta.
 func centerTokens(v BoardView) string {
 	x, y := centerScene(v)
-	return centerViewport(x, y)
+	return fmt.Sprintf("const cena = document.getElementById(%q); %s", sceneId,
+		centerViewport(fmt.Sprintf("%d + 0.5", x), fmt.Sprintf("%d + 0.5", y)))
 }
 
-// centersOnOpening centraliza sozinho, uma vez por mapa, quando o botão de centralizar aparece na tela.
+// centersOnOpening enquadra o mapa quando o botão de centralizar aparece na tela: na primeira vez, nas peças; ao voltar
+// de outro tabuleiro da mesma sessão, onde a pessoa tinha deixado a vista.
 //
 // O `data-on-intersect` espera o mapa APARECER: no celular ele nasce atrás de outra aba, a cena mede zero, e centralizar
-// na carga levaria a janela para o lugar errado. O sinal guarda qual mapa já foi enquadrado, porque o alvo mora na
-// expressão: cada peça que anda a reescreve, o Datastar a arma de novo, e sem a guarda a vista de quem arrastou o mapa
-// voltaria sozinha. Outro tabuleiro aberto na mesma sessão tem outra chave, e centraliza.
+// na carga levaria a janela para o lugar errado. O `$framed_board` guarda qual mapa está enquadrado, porque o alvo mora
+// na expressão: cada peça que anda a reescreve, o Datastar a arma de novo, e sem a guarda a vista de quem arrastou o
+// mapa voltaria sozinha.
+//
+// A vista do mapa que sai é guardada na CHEGADA do outro, e não a cada arrasto, porque até ali os sinais ainda são os
+// dele. Ela é guardada em QUADRADOS do meio da tela, e não em pixels: o zoom é um só para todos os mapas, e a vista em
+// pixels apontaria outro lugar se ele mudasse no meio.
 func centersOnOpening(v BoardView) string {
-	framed := v.Base + "#" + v.BoardID
-	return fmt.Sprintf("$framed_board !== %q && (() => { $framed_board = %q; %s })()", framed, framed, centerTokens(v))
+	board := v.Base + "#" + v.BoardID
+	x, y := centerScene(v)
+	midX, midY := planPoint("cena.clientWidth / 2", "cena.clientHeight / 2")
+	return fmt.Sprintf("$framed_board !== %[1]q && (() => { "+
+		"const cena = document.getElementById(%[2]q), views = cena.boardViews ??= {}; "+
+		"if ($framed_board) views[$framed_board] = [%[3]s, %[4]s]; "+
+		"const [x, y] = views[%[1]q] ?? [%[5]d + 0.5, %[6]d + 0.5]; "+
+		"$framed_board = %[1]q; %[7]s })()",
+		board, sceneId, midX, midY, x, y, centerViewport("x", "y"))
 }
 
 // centerScene é a caixa que contém todas as peças, em quadrados do PLANO.
