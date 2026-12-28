@@ -1,7 +1,6 @@
 package session
 
 import (
-	"strings"
 	"testing"
 
 	"t20engine/domain/live"
@@ -27,15 +26,9 @@ func TestTheQueueMarkGesturesLeaveGameFactsThatReplayToTheStoredSession(t *testi
 	}
 	storeSessionAsIs(t, database, queries, sessionID, cast)
 
-	steps := []func() error{
-		func() error { _, err := store.MarkEntry(ctx, sessionID, "b"); return err },
-		func() error { _, err := store.MarkEntry(ctx, sessionID, "b"); return err },
-	}
-	for i, step := range steps {
-		if err := step(); err != nil {
-			t.Fatalf("gesto %d: %v", i+1, err)
-		}
-	}
+	land := landsIn(t)
+	land(store.MarkEntry(ctx, sessionID, "b"))
+	land(store.MarkEntry(ctx, sessionID, "b"))
 	marked, err := store.State(ctx, sessionID)
 	if err != nil {
 		t.Fatalf("ler a sessão: %v", err)
@@ -43,13 +36,8 @@ func TestTheQueueMarkGesturesLeaveGameFactsThatReplayToTheStoredSession(t *testi
 	if got := marked.Initiative[1].Marks; len(got) != 1 || got[0].Source != "Flecha Ácida" {
 		t.Fatalf("marcado duas vezes com a mesma magia, o Ogro tem %+v; want uma marca só", got)
 	}
-	if _, err := store.UnmarkEntry(ctx, sessionID, "b", "Flecha Ácida"); err != nil {
-		t.Fatalf("tirar a marca: %v", err)
-	}
+	land(store.UnmarkEntry(ctx, sessionID, "b", "Flecha Ácida"))
 
-	kinds := timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database), sessionID, ownerID)
-	want := "session-genesis, entry-marked, entry-unmarked"
-	if got := strings.Join(kinds, ", "); got != want {
-		t.Errorf("a linha do tempo tem %s\nwant %s", got, want)
-	}
+	timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database), sessionID, ownerID,
+		"session-genesis", "entry-marked", "entry-unmarked")
 }

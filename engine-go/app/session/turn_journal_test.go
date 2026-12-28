@@ -1,7 +1,7 @@
 package session
 
 import (
-	"strings"
+	"context"
 	"testing"
 
 	"t20engine/domain/engine"
@@ -17,25 +17,15 @@ func TestTheTurnGesturesLeaveOneFactPerDecisionThatReplaysToTheStoredSession(t *
 	kaelIsDying(t, gestureTx)
 	store := storeOverSheets(NewSnapshots(gestureTx), gestureTx, alwaysID("id"))
 	ctx := journal.WithActor(t.Context(), ownerID)
-	if _, err := store.UpdateInitiativeEntry(ctx, sessionID, "b",
-		live.EntryPatch{Conditions: &[]string{engine.ConditionSickened}}); err != nil {
-		t.Fatalf("pôr o Ogro enjoado: %v", err)
-	}
 
-	steps := []func() error{
-		func() error { _, err := store.NextTurn(ctx, sessionID); return err },
-		func() error { _, err := store.NextTurn(ctx, sessionID); return err },
-		func() error { _, err := store.PreviousTurn(ctx, sessionID); return err },
-		func() error { _, err := restartsIn(ctx, store, sessionID); return err },
-	}
-	for i, step := range steps {
-		if err := step(); err != nil {
-			t.Fatalf("gesto %d: %v", i+1, err)
-		}
-	}
+	land := landsIn(t)
+	land(store.UpdateInitiativeEntry(ctx, sessionID, "b", live.EntryPatch{Conditions: &[]string{engine.ConditionSickened}}))
+	land(store.NextTurn(ctx, sessionID))
+	land(store.NextTurn(ctx, sessionID))
+	land(store.PreviousTurn(ctx, sessionID))
+	land(restartsIn(ctx, store, sessionID))
 
-	kinds := timelineReplaysToTheStoredSession(t, gestureTx, sessionID, ownerID)
-	want := strings.Join([]string{
+	timelineReplaysToTheStoredSession(t, gestureTx, sessionID, ownerID,
 		"session-genesis", "entry-patched",
 		// O Kael entra: primeiro turno dele, a manutenção, que caído ele não paga, e o sangramento.
 		"turn-passed", "first-turn-begun", "upkeep-paid", "bleeding-check-opened",
@@ -43,9 +33,12 @@ func TestTheTurnGesturesLeaveOneFactPerDecisionThatReplaysToTheStoredSession(t *
 		"turn-passed", "one-action-turn-set",
 		// A vez volta ao Kael, que não é enjoado, e o teste de sangramento abre de novo.
 		"turn-taken-back", "one-action-turn-set", "bleeding-check-opened",
-		"combat-restarted",
-	}, ", ")
-	if got := strings.Join(kinds, ", "); got != want {
-		t.Errorf("a linha do tempo tem\n%s\nwant\n%s", got, want)
-	}
+		"combat-restarted")
+}
+
+// restartsIn recomeça o combate sem mapa ao lado.
+func restartsIn(ctx context.Context, store *Store, sessionID int64) (*live.SessionRuntimeState, error) {
+	return store.RestartCombat(ctx, sessionID, func(*live.SessionRuntimeState) (Beside, error) {
+		return func(context.Context) error { return nil }, nil
+	})
 }

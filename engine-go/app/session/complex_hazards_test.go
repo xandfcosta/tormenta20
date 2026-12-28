@@ -1,7 +1,6 @@
 package session
 
 import (
-	"context"
 	"slices"
 	"strings"
 	"testing"
@@ -16,8 +15,8 @@ func openedComplex(t *testing.T, hazardID, lengthID string) *live.SessionRuntime
 	t.Helper()
 	st := live.EmptyRuntimeState()
 	st.Initiative = []live.InitiativeEntry{{ID: "g", Label: "Guerreiro"}, {ID: "o", Label: "Ogro"}}
-	store := storeWithDouble(t, &snapshotsDouble{stored: st})
-	state, err := store.OpenComplexHazard(context.Background(), 7, hazardID, lengthID, threes)
+	store, sessionID := storeOverSession(t, st)
+	state, err := store.OpenComplexHazard(t.Context(), sessionID, hazardID, lengthID, threes)
 	if err != nil {
 		t.Fatalf("abrir %s %s: %v", hazardID, lengthID, err)
 	}
@@ -81,13 +80,13 @@ func TestTheJourneyAsksItsLength(t *testing.T) {
 	if march.Required != 5 || march.NoFailureLimit || st.HazardClocks[0].Rounds != 0 || st.HazardClocks[0].Hazard != "Jornada pelos Ermos · média" {
 		t.Errorf("a jornada média abriu %+v com o relógio %+v; want 5 sucessos com falha total, e sem relógio", march, st.HazardClocks[0])
 	}
-	store := storeWithDouble(t, &snapshotsDouble{stored: live.EmptyRuntimeState()})
+	store, sessionID := storeOverSession(t, live.EmptyRuntimeState())
 	for _, c := range []struct{ hazard, length, says string }{
 		{"jornada-pelos-ermos", "", "tamanho"},
 		{"sala-esmagadora", "longa", "não tem tamanho"},
 		{"fosso-camuflado", "", "não está no catálogo"},
 	} {
-		if _, err := store.OpenComplexHazard(context.Background(), 7, c.hazard, c.length, threes); err == nil || !strings.Contains(err.Error(), c.says) {
+		if _, err := store.OpenComplexHazard(t.Context(), sessionID, c.hazard, c.length, threes); err == nil || !strings.Contains(err.Error(), c.says) {
 			t.Errorf("abrir %q %q devolveu %v; want a recusa que diz %q", c.hazard, c.length, err, c.says)
 		}
 	}

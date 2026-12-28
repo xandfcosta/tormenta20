@@ -1,7 +1,6 @@
 package session
 
 import (
-	"strings"
 	"testing"
 
 	"t20engine/infra/journal"
@@ -13,28 +12,16 @@ func TestTheComplexHazardGesturesLeaveGameFactsThatReplayToTheStoredSession(t *t
 	store, database, _, sessionID, ownerID := journaledStore(t)
 	ctx := journal.WithActor(t.Context(), ownerID)
 
-	opened, err := store.OpenComplexHazard(ctx, sessionID, "sala-esmagadora", "", threes)
-	if err != nil {
-		t.Fatalf("abrir a sala esmagadora: %v", err)
-	}
+	land := landsIn(t)
+	opened := land(store.OpenComplexHazard(ctx, sessionID, "sala-esmagadora", "", threes))
 	clockID := opened.HazardClocks[0].ID
-	if _, err := store.AdjustHazardClock(ctx, sessionID, clockID, +1); err != nil {
-		t.Fatalf("somar uma rodada ao relógio: %v", err)
-	}
-	adjusted, err := store.AdjustHazardClock(ctx, sessionID, clockID, -2)
-	if err != nil {
-		t.Fatalf("tirar duas rodadas do relógio: %v", err)
-	}
+	land(store.AdjustHazardClock(ctx, sessionID, clockID, +1))
+	adjusted := land(store.AdjustHazardClock(ctx, sessionID, clockID, -2))
 	if got := adjusted.HazardClockByID(clockID).Adjust; got != -1 {
 		t.Fatalf("o relógio ajustado em +1 e −2 ficou com %d; want −1", got)
 	}
-	if _, err := store.CloseComplexHazard(ctx, sessionID, clockID); err != nil {
-		t.Fatalf("encerrar o perigo: %v", err)
-	}
+	land(store.CloseComplexHazard(ctx, sessionID, clockID))
 
-	kinds := timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database), sessionID, ownerID)
-	want := "session-genesis, complex-hazard-opened, hazard-clock-adjusted, hazard-clock-adjusted, complex-hazard-closed"
-	if got := strings.Join(kinds, ", "); got != want {
-		t.Errorf("a linha do tempo tem %s\nwant %s", got, want)
-	}
+	timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database), sessionID, ownerID,
+		"session-genesis", "complex-hazard-opened", "hazard-clock-adjusted", "hazard-clock-adjusted", "complex-hazard-closed")
 }

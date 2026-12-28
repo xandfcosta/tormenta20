@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -45,101 +46,71 @@ func TestTheQueueGesturesLeaveATimelineThatReplaysToTheStoredSession(t *testing.
 	ctx := journal.WithActor(t.Context(), ownerID)
 
 	hp := int64(3)
-	steps := []func() error{
-		func() error {
-			_, err := store.JoinQueue(ctx, sessionID, live.InitiativeEntry{Label: "Ogro", Initiative: 15, Type: "npc"})
-			return err
-		},
-		func() error {
-			_, err := store.UpsertInitiativeEntry(ctx, sessionID, live.InitiativeEntry{Label: "Kael", Initiative: 9, Type: "character", CharacterID: live.PtrInt64(1)})
-			return err
-		},
-		func() error {
-			_, err := store.UpsertInitiativeEntry(ctx, sessionID, live.InitiativeEntry{Label: "Lin", Initiative: 11, Type: "character", CharacterID: live.PtrInt64(2)})
-			return err
-		},
-		func() error {
-			_, err := store.UpdateInitiativeEntry(ctx, sessionID, "b", live.EntryPatch{HpCurrent: &hp})
-			return err
-		},
-		func() error {
-			_, err := store.record(ctx, sessionID, events.CombatantLeft{SessionID: sessionID, EntryID: "a"},
-				func(s *live.SessionRuntimeState) ([]live.SessionFact, error) { return live.LeaveQueue(s, "a") })
-			return err
-		},
-	}
-	for i, step := range steps {
-		if err := step(); err != nil {
-			t.Fatalf("gesto %d: %v", i+1, err)
-		}
-	}
+	land := landsIn(t)
+	land(store.JoinQueue(ctx, sessionID, live.InitiativeEntry{Label: "Ogro", Initiative: 15, Type: "npc"}))
+	land(store.UpsertInitiativeEntry(ctx, sessionID, live.InitiativeEntry{Label: "Kael", Initiative: 9, Type: "character", CharacterID: live.PtrInt64(1)}))
+	land(store.UpsertInitiativeEntry(ctx, sessionID, live.InitiativeEntry{Label: "Lin", Initiative: 11, Type: "character", CharacterID: live.PtrInt64(2)}))
+	land(store.UpdateInitiativeEntry(ctx, sessionID, "b", live.EntryPatch{HpCurrent: &hp}))
+	land(store.record(ctx, sessionID, events.CombatantLeft{SessionID: sessionID, EntryID: "a"},
+		func(s *live.SessionRuntimeState) ([]live.SessionFact, error) { return live.LeaveQueue(s, "a") }))
 
-	kinds := timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database), sessionID, ownerID)
-	wantKinds := "session-genesis, entry-joined, entry-patched, entry-joined, entry-patched, entry-left"
-	if got := strings.Join(kinds, ", "); got != wantKinds {
-		t.Fatalf("a linha do tempo tem %s, e os cinco gestos sobre uma sessão de antes do diário deixam %s", got, wantKinds)
-	}
+	timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database), sessionID, ownerID,
+		"session-genesis", "entry-joined", "entry-patched", "entry-joined", "entry-patched", "entry-left")
 }
 
-// O GESTO QUE NÃO MUDA NADA NÃO GRAVA NADA: nem fato, nem a sessão. Gravar a sessão sem fato quebraria a regra
-// que o guarda do commit cobra, e o guarda só a vê quando uma rota faz esse gesto numa sessão que já tem diário.
+// O GESTO QUE NÃO MUDA NADA NÃO GRAVA NADA: nem fato, nem a sessão. Gravar a sessão sem fato quebraria a regra que o
+// guarda do commit cobra, e o guarda só a vê quando uma rota faz esse gesto numa sessão que já tem diário. Vale para o
+// gesto que não decide fato, e para o que decide um que dá a mesma sessão: o remendo com os PV que a linha já tem.
 func TestAGestureThatChangesNothingWritesNothing(t *testing.T) {
-	store, database, queries, sessionID, ownerID := journaledStore(t)
-	ctx := journal.WithActor(context.Background(), ownerID)
-	if _, err := closesTheSceneIn(ctx, store, sessionID); err != nil {
-		t.Fatalf("o primeiro gesto, que abre o diário: %v", err)
-	}
-	if _, err := database.Writes.Exec(`UPDATE sessions SET updatedAt = 'marca' WHERE id = ?`, sessionID); err != nil {
-		t.Fatalf("marcar a sessão: %v", err)
-	}
-	before, _ := journal.TimelineOf(ctx, queries, journal.SessionTimeline(sessionID))
+	for _, c := range []struct {
+		name    string
+		gesture func(ctx context.Context, store *Store, sessionID int64) (*live.SessionRuntimeState, error)
+	}{
+		{"sem fato decidido", func(ctx context.Context, store *Store, sessionID int64) (*live.SessionRuntimeState, error) {
+			return store.record(ctx, sessionID, events.SessionChanged{SessionID: sessionID},
+				func(*live.SessionRuntimeState) ([]live.SessionFact, error) { return nil, nil })
+		}},
+		{"com um fato que dá a mesma sessão", func(ctx context.Context, store *Store, sessionID int64) (*live.SessionRuntimeState, error) {
+			return store.UpdateInitiativeEntry(ctx, sessionID, "b", live.EntryPatch{HpCurrent: live.PtrInt64(7)})
+		}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			store, database, queries, sessionID, ownerID := journaledStore(t)
+			ctx := journal.WithActor(t.Context(), ownerID)
+			land := landsIn(t)
+			land(store.UpdateInitiativeEntry(ctx, sessionID, "b", live.EntryPatch{HpCurrent: live.PtrInt64(7)}))
+			if _, err := database.Writes.Exec(`UPDATE sessions SET updatedAt = 'marca' WHERE id = ?`, sessionID); err != nil {
+				t.Fatalf("marcar a sessão: %v", err)
+			}
+			before := kindsOfTheSession(t, queries, sessionID)
 
-	if _, err := store.record(ctx, sessionID, events.SessionChanged{SessionID: sessionID},
-		func(*live.SessionRuntimeState) ([]live.SessionFact, error) { return nil, nil }); err != nil {
-		t.Fatalf("o gesto sem mudança: %v", err)
-	}
+			land(c.gesture(ctx, store, sessionID))
 
-	after, _ := journal.TimelineOf(ctx, queries, journal.SessionTimeline(sessionID))
-	if len(after) != len(before) {
-		t.Errorf("o gesto sem mudança deixou %d fatos no diário", len(after)-len(before))
-	}
-	var updatedAt string
-	if err := database.Writes.QueryRow(`SELECT updatedAt FROM sessions WHERE id = ?`, sessionID).Scan(&updatedAt); err != nil {
-		t.Fatalf("ler a sessão: %v", err)
-	}
-	if updatedAt != "marca" {
-		t.Errorf("o gesto sem mudança regravou a sessão (updatedAt %q)", updatedAt)
+			if after := kindsOfTheSession(t, queries, sessionID); !slices.Equal(after, before) {
+				t.Errorf("o gesto sem mudança levou o diário de %v para %v", before, after)
+			}
+			var updatedAt string
+			if err := database.Writes.QueryRow(`SELECT updatedAt FROM sessions WHERE id = ?`, sessionID).Scan(&updatedAt); err != nil {
+				t.Fatalf("ler a sessão: %v", err)
+			}
+			if updatedAt != "marca" {
+				t.Errorf("o gesto sem mudança regravou a sessão (updatedAt %q)", updatedAt)
+			}
+		})
 	}
 }
 
-// O FATO DECIDIDO QUE NÃO MUDA NADA TAMBÉM NÃO GRAVA NADA: o remendo com os PV que a linha já tem decide um fato,
-// e aplicá-lo dá a mesma sessão.
-func TestADecidedFactThatChangesNothingWritesNothing(t *testing.T) {
-	store, database, queries, sessionID, ownerID := journaledStore(t)
-	ctx := journal.WithActor(context.Background(), ownerID)
-	hp := int64(7)
-	if _, err := store.UpdateInitiativeEntry(ctx, sessionID, "b", live.EntryPatch{HpCurrent: &hp}); err != nil {
-		t.Fatalf("o primeiro remendo, que abre o diário: %v", err)
-	}
-	if _, err := database.Writes.Exec(`UPDATE sessions SET updatedAt = 'marca' WHERE id = ?`, sessionID); err != nil {
-		t.Fatalf("marcar a sessão: %v", err)
-	}
-	before, _ := journal.TimelineOf(ctx, queries, journal.SessionTimeline(sessionID))
-
-	if _, err := store.UpdateInitiativeEntry(ctx, sessionID, "b", live.EntryPatch{HpCurrent: &hp}); err != nil {
-		t.Fatalf("o remendo igual: %v", err)
-	}
-
-	after, _ := journal.TimelineOf(ctx, queries, journal.SessionTimeline(sessionID))
-	if len(after) != len(before) {
-		t.Errorf("o remendo igual deixou %d fatos no diário", len(after)-len(before))
-	}
-	var updatedAt string
-	if err := database.Writes.QueryRow(`SELECT updatedAt FROM sessions WHERE id = ?`, sessionID).Scan(&updatedAt); err != nil {
-		t.Fatalf("ler a sessão: %v", err)
-	}
-	if updatedAt != "marca" {
-		t.Errorf("o remendo igual regravou a sessão (updatedAt %q)", updatedAt)
+// landsIn cobra que cada gesto pouse, e devolve a sessão que ele deixou; quem falha sai com a linha do gesto.
+//
+//	land := landsIn(t)
+//	land(store.NextTurn(ctx, sessionID))
+func landsIn(t *testing.T) func(*live.SessionRuntimeState, error) *live.SessionRuntimeState {
+	return func(after *live.SessionRuntimeState, err error) *live.SessionRuntimeState {
+		t.Helper()
+		if err != nil {
+			t.Fatalf("o gesto foi recusado: %v", err)
+		}
+		return after
 	}
 }
 
@@ -151,14 +122,15 @@ func sceneOpenedIn(st *live.SessionRuntimeState, kind live.SceneKind) {
 }
 
 // timelineReplaysToTheStoredSession lê a linha do tempo, confere a numeração e quem fez cada gesto, refaz a
-// sessão e a compara com a gravada. Devolve os kinds, com a gênese.
-func timelineReplaysToTheStoredSession(t *testing.T, gestureTx journal.GestureTx, sessionID, ownerID int64) (kinds []string) {
+// sessão e a compara com a gravada. Os kinds têm de ser `wantKinds`, com a gênese.
+func timelineReplaysToTheStoredSession(t *testing.T, gestureTx journal.GestureTx, sessionID, ownerID int64, wantKinds ...string) {
 	t.Helper()
 	ctx := t.Context()
 	recorded, err := journal.TimelineOf(ctx, gestureTx.Queries(ctx), journal.SessionTimeline(sessionID))
 	if err != nil {
 		t.Fatalf("ler a linha do tempo: %v", err)
 	}
+	var kinds []string
 	var facts []live.SessionFact
 	for i, row := range recorded {
 		kinds = append(kinds, row.Kind)
@@ -193,7 +165,9 @@ func timelineReplaysToTheStoredSession(t *testing.T, gestureTx journal.GestureTx
 	if string(got) != string(want) {
 		t.Errorf("a linha do tempo refeita não dá a sessão gravada\nrefeita: %s\ngravada: %s", got, want)
 	}
-	return kinds
+	if !slices.Equal(kinds, wantKinds) {
+		t.Errorf("a linha do tempo tem\n%s\nwant\n%s", strings.Join(kinds, ", "), strings.Join(wantKinds, ", "))
+	}
 }
 
 // O FATO E A PROJEÇÃO ENTRAM JUNTOS OU NÃO ENTRAM.

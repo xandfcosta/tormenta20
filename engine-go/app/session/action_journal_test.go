@@ -1,7 +1,6 @@
 package session
 
 import (
-	"strings"
 	"testing"
 
 	"t20engine/domain/engine"
@@ -16,50 +15,37 @@ func TestTheActionGesturesLeaveOneFactPerDecisionThatReplaysToTheStoredSession(t
 	store, database, _, sessionID, ownerID := journaledStore(t)
 	ctx := journal.WithActor(t.Context(), ownerID)
 
-	charges := func(charge engine.TurnCharge) func() error {
-		return func() error {
-			record, err := store.SettleOnTheTables(ctx, 1, &charge, nil)
-			if err != nil {
-				return err
-			}
-			return journal.NewGestureTx(database).Do(ctx, "o gesto da ficha", record)
-		}
+	land := landsIn(t)
+	ogreSpends := func(cost engine.ActionCost) {
+		t.Helper()
+		land(store.record(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID},
+			func(s *live.SessionRuntimeState) ([]live.SessionFact, error) { return TurnSpending(s, cost) }))
 	}
-
-	ogreSpends := func(cost engine.ActionCost) func() error {
-		return func() error {
-			_, err := store.record(ctx, sessionID, events.TurnAdvanced{SessionID: sessionID},
-				func(s *live.SessionRuntimeState) ([]live.SessionFact, error) { return TurnSpending(s, cost) })
-			return err
+	kaelSpends := func(charge engine.TurnCharge) {
+		t.Helper()
+		record, err := store.SettleOnTheTables(ctx, kaelID, &charge, nil)
+		if err == nil {
+			err = journal.NewGestureTx(database).Do(ctx, "o gesto da ficha", record)
+		}
+		if err != nil {
+			t.Fatalf("o Kael gastar %+v: %v", charge, err)
 		}
 	}
 
 	// A vez é do Ogro (linha b); o Kael (linha a, personagem 1) mira quando a vez volta a ele.
-	steps := []func() error{
-		ogreSpends(engine.ActionStandard),
-		ogreSpends(engine.ActionFree),
-		func() error { _, err := store.NextTurn(ctx, sessionID); return err },
-		func() error { _, err := store.Aim(ctx, sessionID, 1, "a", "b", ""); return err },
-		charges(engine.TurnCharge{Action: engine.ActionFree, GivesMovement: true}),
-		charges(engine.TurnCharge{
-			Action: engine.ActionStandard, OnceKey: "class.barbaro.furia", OnceRefusal: "a Fúria já saiu nesta rodada",
-		}),
-	}
-	for i, step := range steps {
-		if err := step(); err != nil {
-			t.Fatalf("gesto %d: %v", i+1, err)
-		}
-	}
+	ogreSpends(engine.ActionStandard)
+	ogreSpends(engine.ActionFree)
+	land(store.NextTurn(ctx, sessionID))
+	land(store.Aim(ctx, sessionID, 1, "a", "b", ""))
+	kaelSpends(engine.TurnCharge{Action: engine.ActionFree, GivesMovement: true})
+	kaelSpends(engine.TurnCharge{
+		Action: engine.ActionStandard, OnceKey: "class.barbaro.furia", OnceRefusal: "a Fúria já saiu nesta rodada",
+	})
 
-	kinds := timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database), sessionID, ownerID)
-	want := strings.Join([]string{
+	timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database), sessionID, ownerID,
 		"session-genesis", "turn-actions-spent",
 		"turn-passed", "first-turn-begun",
 		"turn-actions-spent", "target-aimed",
 		"extra-movement-given",
-		"once-per-round-used", "turn-actions-spent",
-	}, ", ")
-	if got := strings.Join(kinds, ", "); got != want {
-		t.Errorf("a linha do tempo tem\n%s\nwant\n%s", got, want)
-	}
+		"once-per-round-used", "turn-actions-spent")
 }
