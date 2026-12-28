@@ -837,6 +837,19 @@ html {
     white-space: nowrap;
   }
 
+  /* OS MENUS DA PEÇA E DO MARCADOR nascem na casa deles e deslizam para a esquerda o que passaria da borda do mapa
+   * (`100cqw`: quem mede é o contêiner do tabuleiro). No celular o da peça é quase da largura da tela, e o apagar e o
+   * fechar ficavam fora do alcance.
+   *
+   * O deslize para quando a borda direita do menu encontra a da peça: além daí é a peça que saiu da tela, e o menu sai
+   * com ela em vez de ficar preso na borda sem dono. É `translate` e não `left` porque só nele a porcentagem é a
+   * largura do próprio menu. */
+  .board-token-menu,
+  .board-marker-actions {
+    --folga: calc(var(--vista-x) + 100cqw - 0.5rem - var(--col) * var(--quadrado) - 100%);
+    transform: translateX(min(0px, max(var(--pegada) * var(--quadrado) - 100%, var(--folga))));
+  }
+
   /* A SEGUNDA CAMADA do menu da peça (ALE-206): os três modos de duplicar, com
    * a frase que os distingue.
    *
