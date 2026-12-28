@@ -1,18 +1,13 @@
 package combat
 
 import (
-	"context"
-	"errors"
 	"slices"
-	"strings"
 	"testing"
 
-	"t20engine/app"
 	"t20engine/domain/engine"
-	"t20engine/domain/live"
 )
 
-// O DESTRUIDOR NO DANO ROLADO (ALE-652, fatia D). Quem decide se a carta rola de novo os 1 e 2 é o motor
+// O DESTRUIDOR NO DANO ROLADO. Quem decide se a carta rola de novo os 1 e 2 é o motor
 // (`destroyer_rules_test.go`); aqui se prende o que ESTA camada faz: a conta inteira é refeita com os dados da
 // arma novos e os extras de antes, a partir da carta congelada, e a carta do mestre fica sabendo o que mudou.
 
@@ -24,30 +19,15 @@ func aGreatsword() engine.WeaponCard {
 }
 
 // destroyerOnTheTable propõe o golpe do montante, o mestre diz acerto, e quem atacou rola o dano na mão.
-func destroyerOnTheTable(t *testing.T, card engine.WeaponCard, damage []int) (Strike, *queueDouble) {
+func destroyerOnTheTable(t *testing.T, card engine.WeaponCard, damage ...int) duel {
 	t.Helper()
-	table := aTable(t)
-	strike := NewStrike(sheetDouble{
-		"heroi": {EntryID: "heroi", Label: "Arwen", Weapons: []engine.WeaponCard{card}},
-		"ogro":  {EntryID: "ogro", Label: "Ogro", Defense: 10},
-	}, table, semTabuleiro{}, fixedDie(4))
-	d20 := 15
-	out, err := strike.Propose(context.Background(), app.Caller{ID: 7}, "player", Request{
-		SessionID: 1, AttackerEntryID: "heroi", TargetEntryID: "ogro", D20: &d20, OwnsAttacker: true,
-	})
-	if err != nil {
-		t.Fatalf("propor: %v", err)
-	}
-	if out.RerollsLowDice != card.RerollsLowDice {
+	d := newDuel(Combatant{Weapons: []engine.WeaponCard{card}}, Combatant{Defense: 10})
+	if out := d.proposes(t, heroStrike(15)); out.RerollsLowDice != card.RerollsLowDice {
 		t.Errorf("o provisório saiu com RerollsLowDice %v, e a carta diz %v", out.RerollsLowDice, card.RerollsLowDice)
 	}
-	if _, err := strike.Rule(context.Background(), app.Caller{ID: 1}, "gm", 1, live.RulingHit); err != nil {
-		t.Fatalf("o mestre dizer acerto: %v", err)
-	}
-	if _, err := strike.RollDamage(context.Background(), app.Caller{ID: 7}, "player", 1, damage); err != nil {
-		t.Fatalf("rolar o dano na mão: %v", err)
-	}
-	return strike, table
+	d.hits(t)
+	d.rollsDamage(t, damage...)
+	return d
 }
 
 func TestTheDestroyerRerollsTheWeaponOnesAndTwosAndRedoesTheDamage(t *testing.T) {
@@ -60,8 +40,8 @@ func TestTheDestroyerRerollsTheWeaponOnesAndTwosAndRedoesTheDamage(t *testing.T)
 		{"na mão", []int{5}, []int{5, 6}},
 		{"no app", nil, []int{4, 6}}, // o dado do caso é 4
 	} {
-		strike, _ := destroyerOnTheTable(t, aGreatsword(), []int{1, 6, 2})
-		out, err := strike.RerollLowDamage(context.Background(), app.Caller{ID: 7}, "player", 1, c.hand)
+		d := destroyerOnTheTable(t, aGreatsword(), 1, 6, 2)
+		out, err := d.strike.RerollLowDamage(t.Context(), heroOwner, "player", 1, c.hand)
 		if err != nil {
 			t.Fatalf("%s: rolar de novo os 1 e 2: %v", c.why, err)
 		}
@@ -82,28 +62,22 @@ func TestTheDestroyerRerollsTheWeaponOnesAndTwosAndRedoesTheDamage(t *testing.T)
 }
 
 func TestTheDestroyerIsRefusedWhenItDoesNotApply(t *testing.T) {
-	refused := func(why string, err error, says string) {
-		t.Helper()
-		if !errors.Is(err, app.ErrRefused) || !strings.Contains(err.Error(), says) {
-			t.Errorf("%s: err = %v, want a recusa dizendo %q", why, err, says)
-		}
-	}
-	strike, _ := destroyerOnTheTable(t, aGreatsword(), []int{1, 6, 2})
-	_, err := strike.RerollLowDamage(context.Background(), app.Caller{ID: 7}, "player", 1, []int{5, 5})
-	refused("dois dados digitados para um 1", err, "1 dado")
-	if _, err := strike.RerollLowDamage(context.Background(), app.Caller{ID: 7}, "player", 1, nil); err != nil {
+	d := destroyerOnTheTable(t, aGreatsword(), 1, 6, 2)
+	_, err := d.strike.RerollLowDamage(t.Context(), heroOwner, "player", 1, []int{5, 5})
+	wantRefusal(t, "dois dados digitados para um 1", err, "1 dado")
+	if _, err := d.strike.RerollLowDamage(t.Context(), heroOwner, "player", 1, nil); err != nil {
 		t.Fatalf("rolar de novo: %v", err)
 	}
-	_, err = strike.RerollLowDamage(context.Background(), app.Caller{ID: 7}, "player", 1, nil)
-	refused("a segunda vez", err, "já")
+	_, err = d.strike.RerollLowDamage(t.Context(), heroOwner, "player", 1, nil)
+	wantRefusal(t, "a segunda vez", err, "já")
 
-	strike, _ = destroyerOnTheTable(t, aGreatsword(), []int{3, 6, 1})
-	_, err = strike.RerollLowDamage(context.Background(), app.Caller{ID: 7}, "player", 1, nil)
-	refused("sem 1 nem 2 na arma (o 1 é do fogo)", err, "nenhum dado da arma")
+	d = destroyerOnTheTable(t, aGreatsword(), 3, 6, 1)
+	_, err = d.strike.RerollLowDamage(t.Context(), heroOwner, "player", 1, nil)
+	wantRefusal(t, "sem 1 nem 2 na arma (o 1 é do fogo)", err, "nenhum dado da arma")
 
 	plain := aGreatsword()
 	plain.RerollsLowDice = false
-	strike, _ = destroyerOnTheTable(t, plain, []int{1, 6, 2})
-	_, err = strike.RerollLowDamage(context.Background(), app.Caller{ID: 7}, "player", 1, nil)
-	refused("a arma sem o Destruidor", err, "Destruidor")
+	d = destroyerOnTheTable(t, plain, 1, 6, 2)
+	_, err = d.strike.RerollLowDamage(t.Context(), heroOwner, "player", 1, nil)
+	wantRefusal(t, "a arma sem o Destruidor", err, "Destruidor")
 }
