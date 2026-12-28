@@ -21,7 +21,7 @@ test('o rascunho entra na mesa, a cópia aparece na lista e a ficha dela acompan
     await page.goto('/personagens')
     const card = page.locator('.ds-cast-card', { hasText: DRAFT })
     if (!(await card.getByText('Nas mesas').count())) {
-      // O convite vai pelo POST da carta: a carta pela tela é do invite.spec, e o
+      // O convite vai pelo POST da carta: a carta pela tela é HTML, e quem a prova é o Go, e o
       // assunto daqui é a ficha da cópia.
       const draftHref = await page.getByRole('link', { name: `Abrir ficha de ${DRAFT}` }).getAttribute('href')
       const characterId = /\/personagens\/(\d+)/.exec(draftHref ?? '')?.[1] ?? ''
@@ -47,7 +47,8 @@ test('o rascunho entra na mesa, a cópia aparece na lista e a ficha dela acompan
     await expect.poll(hp).toMatch(/\d+/)
     const before = Number(await hp())
 
-    // O GESTO DA PRÓPRIA ABA não busca a ficha de novo: a resposta dele já a trouxe.
+    // O GESTO DA PRÓPRIA ABA não busca a ficha de novo: a resposta dele já a trouxe. Conta-se no FIM, quando o aviso
+    // da outra aba já atravessou o mesmo fluxo depois do aviso deste, e o pedido só pode ser o dela.
     const refetches: string[] = []
     page.on('request', (request) => {
       if (request.method() === 'GET' && request.url().includes(`/personagens/${copyID}?`)) {
@@ -56,12 +57,6 @@ test('o rascunho entra na mesa, a cópia aparece na lista e a ficha dela acompan
     })
     await page.getByRole('button', { name: 'Menos 1 PV' }).locator('visible=true').first().click()
     await expect.poll(hp).toBe(String(before - 1))
-    // Uma AUSÊNCIA só prova depois do tempo em que a coisa viria: o repedido sai
-    // 400 ms depois do aviso do fluxo (o `__debounce` do `sheet.templ`), e o aviso
-    // ainda tem de atravessar o fluxo. Que o canal está vivo, o dano dado pela
-    // outra aba prova logo abaixo.
-    await page.waitForTimeout(1500)
-    expect(refetches, 'o gesto da própria aba repediu a ficha').toEqual([])
 
     const other = await second.newPage()
     await other.goto(`/personagens/${copyID}`)
@@ -70,6 +65,7 @@ test('o rascunho entra na mesa, a cópia aparece na lista e a ficha dela acompan
     await expect
       .poll(hp, { timeout: 8000, message: 'a ficha aberta não soube do dano dado pela outra aba' })
       .toBe(String(before - 2))
+    expect(refetches, 'o gesto da própria aba repediu a ficha').toHaveLength(1)
   } finally {
     await first.close().catch(() => {})
     await second.close().catch(() => {})

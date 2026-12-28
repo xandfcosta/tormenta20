@@ -22,116 +22,6 @@ import { type Page, expect } from '@playwright/test'
  * hierarquia e bom gosto não são, e automação nenhuma vai ter.
  */
 
-/** Uma caixa medida, com o texto que identifica quem ela é no relatório. */
-type Caixa = { x: number; y: number; width: number; height: number; texto: string }
-
-async function medir(page: Page, selector: string): Promise<Caixa[]> {
-  return page.$$eval(selector, (nodes) =>
-    nodes
-      .map((node) => {
-        const r = node.getBoundingClientRect()
-        return {
-          x: Math.round(r.x),
-          y: Math.round(r.y),
-          width: Math.round(r.width),
-          height: Math.round(r.height),
-          texto:
-            node.getAttribute('aria-label') ??
-            (node.textContent ?? '').trim().slice(0, 24) ??
-            node.tagName,
-        }
-      })
-      .filter((box) => box.width > 0 && box.height > 0),
-  )
-}
-
-/**
- * Botões do MESMO verbo, em linhas diferentes, ficam na MESMA coluna (ALE-141).
- *
- * O conteúdo pode variar por linha com razão — o olho de ocultar PV só existe
- * em linha com vida —, mas a POSIÇÃO não pode variar junto: sem lugar
- * reservado a fileira encolhe, e o `+` de uma linha cai onde está o lápis de
- * outra.
- *
- * @example await expectFormaColuna(page, 'button[aria-label^="Curar "]')
- */
-export async function expectFormaColuna(page: Page, selector: string, slack = 1): Promise<void> {
-  const boxes = await medir(page, selector)
-  expect(boxes.length, `nenhuma caixa em ${selector} — o seletor não casou nada`).toBeGreaterThan(0)
-  const columns = [...new Set(boxes.map((c) => c.x))].sort((a, b) => a - b)
-  const spread = columns.length === 0 ? 0 : columns[columns.length - 1] - columns[0]
-  expect(
-    spread,
-    `${selector} em ${columns.length} colunas (x: ${columns.join(', ')}) — deveria ser uma`,
-  ).toBeLessThanOrEqual(slack)
-}
-
-/**
- * A caixa tem a PROPORÇÃO que promete (ALE-126).
- *
- * Proporção é invariante: depois que alguém decidiu que o retrato é um
- * círculo, 1:1 vale para sempre. Largura fixa esticada pela altura do cartão
- * vira uma tira vertical que lê como erro de layout.
- *
- * @example await expectProporcao(page, '[data-slot=portrait]', 0.9, 1.1)
- */
-export async function expectProporcao(
-  page: Page,
-  selector: string,
-  min: number,
-  max: number,
-): Promise<void> {
-  const boxes = await medir(page, selector)
-  expect(boxes.length, `nenhuma caixa em ${selector}`).toBeGreaterThan(0)
-  for (const rect of boxes) {
-    const aspect = rect.width / rect.height
-    expect(
-      aspect,
-      `${rect.texto || selector}: ${rect.width}×${rect.height} dá ${aspect.toFixed(2)}, fora de ${min}–${max}`,
-    ).toBeGreaterThanOrEqual(min)
-    expect(aspect).toBeLessThanOrEqual(max)
-  }
-}
-
-/**
- * Os filhos ENCHEM a largura do pai (ALE-138).
- *
- * O oposto do containment: aqui o defeito é sobrar espaço morto, não faltar.
- * A regra da casa é que a cena preencha o espaço que recebe.
- *
- * @example await expectEnchePai(page, '[role=tablist]', '[role=tab]')
- */
-export async function expectEnchePai(
-  page: Page,
-  father: string,
-  child: string,
-  slack = 4,
-): Promise<void> {
-  const spare = await page.evaluate(
-    ([parentSelector, childSelector]) => {
-      const parentBox = document.querySelector(parentSelector as string)
-      if (!parentBox) return { erro: `pai ${parentSelector} não existe` }
-      const children = [...parentBox.querySelectorAll(childSelector as string)].filter(
-        (node) => node.getBoundingClientRect().width > 0,
-      )
-      if (children.length === 0) return { erro: `nenhum ${childSelector} dentro de ${parentSelector}` }
-      const r = parentBox.getBoundingClientRect()
-      const right = Math.max(...children.map((f) => f.getBoundingClientRect().right))
-      // O padding do pai não é espaço morto: descontar é o que evita exigir que
-      // o filho encoste na borda de um contêiner que tem respiro de propósito.
-      const style = getComputedStyle(parentBox)
-      const limit = r.right - Number.parseFloat(style.paddingRight || '0')
-      return { sobra: Math.round(limit - right), largura: Math.round(r.width) }
-    },
-    [father, child],
-  )
-  expect(spare.erro, spare.erro ?? '').toBeUndefined()
-  expect(
-    spare.sobra,
-    `${child} para ${spare.sobra}px antes do fim de ${father} (largura ${spare.largura}px)`,
-  ).toBeLessThanOrEqual(slack)
-}
-
 /**
  * NADA é pintado para fora da caixa do próprio pai (ALE-125, ALE-148).
  *
@@ -205,6 +95,7 @@ export async function expectDentroDaJanela(page: Page, root = 'body'): Promise<v
       .filter((node) => {
         const r = node.getBoundingClientRect()
         if (r.width <= 1 || r.height <= 1) return false // sr-only e afins
+        if (node.closest('.board-plane')) return false // o mapa se arrasta, e a peça vem junto
         const outsideX = r.right > viewport.largura + 1 || r.left < -1
         const outsideY = r.bottom > viewport.altura + 1 || r.top < -1
         return (outsideX && !scrollable(node, 'x')) || (outsideY && !scrollable(node, 'y'))
@@ -480,6 +371,9 @@ export async function measureSidewaysClipping(
       .filter((node) => {
         if (getComputedStyle(node).overflowX !== 'visible') return false
         if (node.scrollWidth <= node.clientWidth + 1) return false
+        // UMA ORIGEM não é caixa: o plano do tabuleiro tem tamanho zero de propósito, e quem recorta as peças é a
+        // janela dele. Conteúdo que saísse da página por ali apareceria no nó de cima, que tem largura.
+        if (node.clientWidth === 0) return false
         // CAIXA QUE ESTÁ ANIMANDO não tem largura para medir: o ponto do "Ao
         // vivo" pulsa com `animate-ping` para sempre, e no auge do pulso o
         // filho tem 12px numa caixa de 10. A largura dele é um instante, não um
@@ -549,19 +443,26 @@ export async function expectEveryToggleDrawsItsState(page: Page, root: string): 
 
   const silent: string[] = []
   const familiesSeen = new Set<string>()
+  // A família NO ESTADO em que o clique não muda nada: a opção já marcada de cada grupo gasta o prazo inteiro da
+  // espera, e a do segundo grupo não ensina nada que a do primeiro não ensinou.
+  const unmoved = new Set<string>()
   let measured = 0
   for (let i = 0; i < howMany; i++) {
     const control = controls.nth(i)
     if (!(await control.isVisible())) continue
     const before = await portraitOf(control)
-    if (familiesSeen.has(before.family)) continue
+    if (familiesSeen.has(before.family) || unmoved.has(before.family + before.aria)) continue
     await control.click({ force: true })
     const after = await untilTheStateLeaves(page, control, before.aria)
     // O nó pode SUMIR no clique (um filtro que recarrega a lista). Aí não há o
     // que comparar, e contá-lo como mudo seria acusar o que não se mediu.
     // E SÓ CONTA COMO MEDIDO o controle cujo estado mudou: o que não ligou nada
     // não testemunhou desenho nenhum, e somá-lo daria um denominador de mentira.
-    if (after === null || before.aria === after.aria) continue
+    if (after === null) continue
+    if (before.aria === after.aria) {
+      unmoved.add(before.family + before.aria)
+      continue
+    }
     familiesSeen.add(before.family)
     measured++
     if (before.style === after.style && before.html === after.html) {

@@ -47,7 +47,7 @@ export default defineConfig({
   timeout: 30_000,
   expect: { timeout: 7_000 },
   fullyParallel: true,
-  // DOIS WORKERS, medido na máquina onde a suíte roda (8 núcleos, 245 casos): um leva 165 s, dois levam de 97 a
+  // DOIS WORKERS, medido na máquina onde a suíte roda (8 núcleos): um leva 165 s, dois levam de 97 a
   // 109 s, em quatro corridas seguidas verdes, e quatro levam 87 s com um arrasto do tabuleiro reprovando.
   //
   // Já foi UM, porque dois saíam mais lentos e reprovavam casos diferentes a cada corrida. A suíte era outra, e a

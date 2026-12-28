@@ -58,14 +58,14 @@ test.describe('Os catálogos', () => {
    * classe é a mesma em toda largura, então asserção de classe não veria nada.
    */
   test('a grade nunca passa de três colunas, e nunca some', async ({ page }) => {
+    await page.goto(CONDITIONS)
     for (const [width, height, want] of [
       [1920, 1080, 3],
       [1440, 900, 3],
       [1024, 768, 2],
       [390, 844, 1],
     ] as const) {
-      await page.setViewportSize({ width: width, height: height })
-      await page.goto(CONDITIONS)
+      await page.setViewportSize({ width, height })
       const columns = await page.evaluate(() => {
         const grade = document.querySelector('.ds-catalog-grid')
         if (!grade) return 0
@@ -85,7 +85,6 @@ test.describe('Os catálogos', () => {
   test('a seta desce dos filtros para os verbetes, e não para o menu', async ({ page }) => {
     await page.setViewportSize({ width: 1400, height: 800 })
     await page.goto('/mestre/magias')
-    await page.waitForLoadState('networkidle')
 
     await page.getByRole('button', { name: 'Arcanista' }).focus()
     await page.keyboard.press('ArrowDown')

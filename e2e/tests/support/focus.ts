@@ -84,8 +84,12 @@ export async function measureFocusRing(page: Page): Promise<FocusRingMeasurement
       !!(e as HTMLElement).offsetWidth || !!(e as HTMLElement).offsetHeight || e.getClientRects().length > 0
     const describe = (e: Element) =>
       `<${e.tagName.toLowerCase()}> «${(e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 32)}»`
+    // Na caixa que ROLA o anel pode vir por dentro, à mesma distância: ela encosta na borda da tela, que cortaria os
+    // lados do de fora. É a mesma cara, e em qualquer outro nó o anel por dentro continua sendo outra.
+    const scrolls = (cs: CSSStyleDeclaration) => cs.overflowY === 'auto' || cs.overflowY === 'scroll'
+    const offsetOf = (cs: CSSStyleDeclaration) => (scrolls(cs) ? cs.outlineOffset.replace('-', '') : cs.outlineOffset)
     const ringOf = (cs: CSSStyleDeclaration) =>
-      `${cs.outlineWidth} ${cs.outlineStyle} ${cs.outlineColor} off:${cs.outlineOffset}`
+      `${cs.outlineWidth} ${cs.outlineStyle} ${cs.outlineColor} off:${offsetOf(cs)}`
     const isPainted = (cs: CSSStyleDeclaration) => cs.outlineStyle !== 'none' && cs.outlineWidth !== '0px'
 
     // A transição do CONTORNO, e só dela: `opacity` e `background-color` animam
@@ -115,10 +119,12 @@ export async function measureFocusRing(page: Page): Promise<FocusRingMeasurement
       // seletor mede outro seletor.
       //
       // No sistema novo (`.scene-ds`) o item de trilho não tem brilho próprio:
-      // ele acende o MESMO anel de todo foco do kit, e é isso que se aceita.
+      // ele acende o MESMO anel de todo foco do kit, e é isso que se aceita. A
+      // ficha do bestiário o acende na MOLDURA da região, e não no miolo que rola.
       if (target.closest('[data-nav-region]') && target.matches('a, button, [data-nav-item]')) {
-        const cs = getComputedStyle(target)
-        if (cs.boxShadow === 'none' && !(target.closest('.scene-ds') && isPainted(cs))) {
+        const region = target.closest('[data-nav-region]') as Element
+        const ringed = [target, region].some((node) => isPainted(getComputedStyle(node)))
+        if (getComputedStyle(target).boxShadow === 'none' && !(target.closest('.scene-ds') && ringed)) {
           failures.push(`${describe(target)} está num trilho de navegação e não acende nem anel nem brilho`)
         }
         continue

@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test'
-import { disposableTable, openTheBoard, putATokenOnTheMap, putTheTokenOnTurn } from './support/table'
+import { expect } from '@playwright/test'
+import { setTheTable, test } from './support/table'
 import { sendGesture } from './support/gesture'
 
 /**
@@ -13,7 +13,7 @@ test('no celular, a faixa do Estandarte mostra só a cabeça, e os aliados abrem
   await page.setViewportSize({ width: 390, height: 844 })
   expect(await sendGesture(page, `${MESA}/cena/iniciar/acao`), 'iniciar a cena foi recusado').toBe('')
   try {
-    await page.goto(MESA, { waitUntil: 'domcontentloaded' })
+    await page.goto(MESA)
     const banner = page.locator('#table-banner')
     await expect(banner, 'a cena começou e a faixa do Estandarte não apareceu').toBeVisible()
     await expect(banner.getByText('Estandarte').first()).toBeVisible()
@@ -30,35 +30,27 @@ test('no celular, a faixa do Estandarte mostra só a cabeça, e os aliados abrem
   }
 })
 
-test('no celular, o cartão do movimento mostra a cabeça com o Confirmar, e o resto abre num diálogo', async ({ page }) => {
-  test.setTimeout(90_000)
-  const { mesa, apagar } = await disposableTable(page)
-  try {
-    await page.setViewportSize({ width: 1280, height: 800 })
-    await openTheBoard(page, mesa)
-    await putATokenOnTheMap(page)
-    await putTheTokenOnTurn(page, mesa)
-    const token = page.locator('.board-token-on-turn')
-    const box = await token.boundingBox()
-    if (!box) throw new Error('a peça não tem caixa')
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-    await page.mouse.down()
-    await page.mouse.move(box.x + box.width / 2 + 120, box.y + box.height / 2, { steps: 8 })
-    const dropped = page.waitForEvent('requestfinished', { predicate: (r) => r.url().includes('/parada') })
-    await page.mouse.up()
-    await dropped
+test('no celular, o cartão do movimento mostra a cabeça com o Confirmar, e o resto abre num diálogo', async ({ page, table }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await setTheTable(page, table, { combatants: { 'Ogro do E2E': 0 }, onTheMap: true, inTurn: true })
+  const token = page.locator('.board-token-on-turn')
+  const box = await token.boundingBox()
+  if (!box) throw new Error('a peça não tem caixa')
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2 + 120, box.y + box.height / 2, { steps: 8 })
+  const dropped = page.waitForEvent('requestfinished', { predicate: (r) => r.url().includes('/parada') })
+  await page.mouse.up()
+  await dropped
 
-    await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto(mesa, { waitUntil: 'domcontentloaded' })
-    await page.getByRole('navigation', { name: 'Superfícies do mestre' }).getByRole('button', { name: 'Tabuleiro' }).click()
-    const card = page.locator('.ds-board-card', { hasText: 'Ogro do E2E' })
-    await expect(card.getByRole('button', { name: 'Confirmar' }), 'a cabeça do movimento não traz o Confirmar à mão').toBeVisible()
-    const cancel = page.getByRole('button', { name: 'Cancelar', exact: true })
-    await expect(cancel, 'no celular o resto do cartão fica fora da vista até abrir').toBeHidden()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(table)
+  await page.getByRole('navigation', { name: 'Superfícies do mestre' }).getByRole('button', { name: 'Tabuleiro' }).click()
+  const card = page.locator('.ds-board-card', { hasText: 'Ogro do E2E' })
+  await expect(card.getByRole('button', { name: 'Confirmar' }), 'a cabeça do movimento não traz o Confirmar à mão').toBeVisible()
+  const cancel = page.getByRole('button', { name: 'Cancelar', exact: true })
+  await expect(cancel, 'no celular o resto do cartão fica fora da vista até abrir').toBeHidden()
 
-    await page.getByRole('button', { name: 'Abrir o movimento' }).click()
-    await expect(cancel, 'tocar na cabeça não abriu o resto do movimento').toBeVisible()
-  } finally {
-    await apagar()
-  }
+  await page.getByRole('button', { name: 'Abrir o movimento' }).click()
+  await expect(cancel, 'tocar na cabeça não abriu o resto do movimento').toBeVisible()
 })

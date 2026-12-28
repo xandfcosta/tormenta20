@@ -74,6 +74,10 @@ templ readerScene(v readerView) {
 		<div
 			id="reader"
 			class="ds-reader-sheet"
+			role="region"
+			aria-label="Página do livro"
+			tabindex="0"
+			data-scrolls-x
 			data-book={ v.PDF }
 			data-worker={ v.Worker }
 			data-page={ fmt.Sprintf("%d", v.Page) }

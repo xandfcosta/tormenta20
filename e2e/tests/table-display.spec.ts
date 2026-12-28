@@ -1,5 +1,5 @@
-import { type BrowserContext, expect, type Page, test } from '@playwright/test'
-import { disposableTable, openTheBoard } from './support/table'
+import { expect, type Page } from '@playwright/test'
+import { setTheTable, test } from './support/table'
 
 /**
  * A TELA DA MESA (ALE-608) segue o enquadramento do mestre. O navegador é a
@@ -51,23 +51,12 @@ async function squareOf(page: Page): Promise<string> {
     .evaluate((el) => getComputedStyle(el).getPropertyValue('--quadrado').trim())
 }
 
-test('a tela da mesa segue o recorte do mestre', async ({ page, context }) => {
+test('a tela da mesa segue o recorte do mestre', async ({ page, context, table }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  // UMA MESA SÓ DESTE CASO: abrir tabuleiro na sessão da semente mudaria o
-  // que os outros specs encontram nela.
-  const { mesa, apagar } = await disposableTable(page)
-  try {
-    await openTheBoard(page, mesa)
-    await followsTheFraming(page, context, mesa)
-  } finally {
-    await apagar()
-  }
-})
-
-async function followsTheFraming(page: Page, context: BrowserContext, mesa: string): Promise<void> {
+  await setTheTable(page, table)
   const display = await context.newPage()
   await display.setViewportSize({ width: 1920, height: 1080 })
-  await display.goto(`${mesa}/tela`)
+  await display.goto(`${table}/tela`)
   await expect(display.locator('#board-scene'), 'a tela da mesa não desenhou o mapa').toBeVisible()
 
   // O CONTROLE: com a tela aberta, o mestre vê o interruptor ao vivo.
@@ -92,4 +81,4 @@ async function followsTheFraming(page: Page, context: BrowserContext, mesa: stri
   await expectSameCenter(page, display, 'o meio da tela da mesa não é o meio do mestre')
 
   await display.close()
-}
+})

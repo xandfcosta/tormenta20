@@ -102,7 +102,7 @@ templ boardScene(v BoardView, frame string) {
 			// responder a tudo, inclusive a navegar para fora.
 			//
 			// Então quem ESCONDE é o de fora e quem POSICIONA é o de dentro.
-			<div aria-hidden="true" data-show={ openIsLasso() }>
+			<div aria-hidden="true" data-show={ openIsLasso() } style="display:none">
 				<div data-attr:style={ lassoStyle } class="board-lasso"></div>
 			</div>
 		</div>

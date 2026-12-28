@@ -28,7 +28,7 @@ test('o botão do bestiário abre o livro na página do verbete, com o nome marc
   const address = await button.getAttribute('href')
 
   expect(address).toMatch(/\?p=\d+&t=Lobo/)
-  await page.goto(address)
+  await page.goto(address as string)
 
   // O CONTROLE de que o pdf.js de fato desenhou: um canvas com área. Sem ele,
   // "achei a marca" poderia ser verdade sobre uma página em branco.

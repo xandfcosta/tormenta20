@@ -27,7 +27,7 @@ templ tempestadeTableScene(v View) {
 			for _, layer := range surfaces(v) {
 				<button
 					type="button"
-					data-attr:aria-current={ fmt.Sprintf("%s ? 'page' : 'false'", surface(layer.ID)) }
+					{ surfaceMark(layer.ID)... }
 					data-on:click={ pickSurface(layer.ID) }
 				>
 					@ui.Icon(sessionSurfaceIcon(layer.ID), "ds-icon")
@@ -51,22 +51,22 @@ templ tempestadeTableScene(v View) {
 			// aberto, a mesma superfície vira o painel das ações contra o alvo (`board_target.go`).
 			<div class="ds-session-surface" { surfaceShown(superficieDasAcoes)... } data-class={ actionsSurfaceMode() }>
 				@tempestadeTargetBar(v)
-				<div class="ds-session-scroll">
+				@sessionScroll("Suas ações") {
 					@sheetui.ActionsSurface(*v.MySheet)
-				</div>
+				}
 			</div>
 		}
 		// A MESA: o registro, a fila e o grupo, cada um região do stream. A ordem
 		// troca sozinha fora de cena (o grupo vem primeiro), pelo CSS, porque as
 		// regiões mudam por conta própria e a casca não.
 		<div class="ds-session-surface" { surfaceShown(superficieDaMesa)... }>
-			<div class="ds-session-scroll">
+			@sessionScroll("A mesa") {
 				<div class="ds-mesa">
 					@tempestadeRegister(v)
 					@tempestadeTracker(v)
 					@tempestadeParty(v)
 				</div>
-			</div>
+			}
 		</div>
 		// O TABULEIRO: o mapa ocupa a superfície inteira, e ela não rola — quem
 		// anda é a janela do plano.
@@ -127,7 +127,7 @@ templ endlessStrip(v View) {
 		// UMA LISTA, e a ordem é dita por ela: um `<ol>` já anuncia a posição,
 		// e o marcador da rodada é item próprio, lido no lugar em que ela
 		// começa.
-		<ol class="ds-turns" aria-label="Ordem de turnos, a partir de agora">
+		<ol class="ds-turns" data-scrolls-x aria-label="Ordem de turnos, a partir de agora">
 			for _, p := range v.Endless {
 				if p.NewRound > 0 {
 					<li class="ds-round-mark">{ fmt.Sprintf("Rodada %d", p.NewRound) }</li>
@@ -179,3 +179,10 @@ templ tempestadeTargetBar(v View) {
 	</div>
 }
 
+// sessionScroll é a parte de uma superfície que rola. O `tabindex` é o que deixa o teclado rolar: num celular em pé
+// ou numa mesa sem nada para tocar, não há botão dentro dela por onde o foco entrar.
+templ sessionScroll(label string) {
+	<div class="ds-session-scroll" role="region" aria-label={ label } tabindex="0">
+		{ children... }
+	</div>
+}

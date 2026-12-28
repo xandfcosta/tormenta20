@@ -138,7 +138,7 @@ templ tempestadeTools(v BoardView) {
 // tempestadeHelpers são os cartões da ferramenta ligada: a régua, o gabarito, a
 // leitura do arrasto e o movimento proposto.
 templ tempestadeHelpers(v BoardView) {
-	<p role="status" class="ds-board-card" data-row data-show={ "$ruler_text !== '' && $tool === '" + FerramentaDaRegua + "'" }>
+	<p role="status" class="ds-board-card" data-row data-show={ "$ruler_text !== '' && $tool === '" + FerramentaDaRegua + "'" } style="display:none">
 		@ui.Icon("Ruler", "ds-icon ds-board-mark")
 		<span class="ds-board-read">
 			<b data-text="$ruler_distance"></b>
@@ -161,7 +161,7 @@ templ tempestadeHelpers(v BoardView) {
 // tempestadeTemplate é o gabarito (p225): a forma, a medida dela com os metros
 // ao lado, e QUEM ele pega pelo nome.
 templ tempestadeTemplate(v BoardView) {
-	<div role="status" class="ds-board-card" data-show={ "$tool === '" + FerramentaDoGabarito + "'" }>
+	<div role="status" class="ds-board-card" data-show={ "$tool === '" + FerramentaDoGabarito + "'" } style="display:none">
 		<div class="ds-board-line">
 			@ui.Icon("Radar", "ds-icon ds-board-mark")
 			<span class="ds-row-title">Gabarito</span>

@@ -16,8 +16,9 @@ export const VIEWPORTS = [
   { name: 'mobile-portrait', width: 390, height: 844 },
 ] as const
 
-/** Do laptop para cima — onde a camada de teclado responde (`≥xl` + `pointer: fine`). */
-export const DESK_VIEWPORTS = VIEWPORTS.filter((v) => v.width >= 1280)
+/** Os formatos de celular, que o `appearance.spec` mede numa página de toque, e os outros, que ele mede com mouse. */
+export const PHONES = VIEWPORTS.filter((v) => v.name.startsWith('mobile'))
+export const SCREENS = VIEWPORTS.filter((v) => !v.name.startsWith('mobile'))
 
 /**
  * Redimensiona por todos os formatos na página ATUAL e falha no primeiro em que

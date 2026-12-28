@@ -133,6 +133,10 @@
   outline: 2px solid var(--ds-focus);
   outline-offset: 2px;
 }
+/* A caixa que rola encosta na borda da tela ou do diálogo, que recortaria os lados do anel desenhado por fora. */
+.scene-ds :is(.ds-session-scroll, .ds-gm-creature-body, .ds-reader-sheet)[tabindex]:focus-visible {
+  outline-offset: -2px;
+}
 /* A FICHA DA MESA DO MESTRE acende UM anel, e na MOLDURA. Quem recebe o foco é
  * o miolo (`[data-nav-item]`, é como a seta chega), mas o anel dele seria
  * desenhado por dentro do que rola — acompanharia a rolagem e sumiria no corte.
@@ -5657,6 +5661,8 @@
     justify-items: center;
     gap: 0.125rem;
     min-width: 3.75rem;
+    /* A barra rola quando não cabe: encolhido até o mínimo, o botão cortaria o próprio nome. */
+    flex-shrink: 0;
     padding: 0.375rem 0.5rem;
     border: 0;
     border-radius: var(--ds-r-control);

@@ -90,6 +90,9 @@ export async function medeOContraste(page: Page): Promise<MedicaoDeContraste> {
         // leitor de tela é um defeito PIOR que o de contraste — e é o guarda
         // errado que estaria reclamando.
         if (el.closest('[aria-hidden="true"]')) return null
+        // O PLANO DO MAPA também não: a peça é pintada em GRADIENTE sobre o desenho do chão, e subir a árvore atrás
+        // de uma cor de fundo acharia a página, que não está atrás de letra nenhuma dali.
+        if (el.closest('.board-plane')) return null
         const px = Number.parseFloat(cs.fontSize)
         const weight = Number.parseInt(cs.fontWeight, 10) || 400
         // A regra do AA: texto grande (24px, ou 18.66px em negrito) pede 3:1.
@@ -101,9 +104,4 @@ export async function medeOContraste(page: Page): Promise<MedicaoDeContraste> {
       .filter((x): x is string => x !== null)
     return { falhas: fails, medidos: checked.length }
   })
-}
-
-/** A lista de reprovados, para quem já garante o denominador de outro jeito. */
-export async function textoComContrasteBaixo(page: Page): Promise<string[]> {
-  return (await medeOContraste(page)).falhas
 }

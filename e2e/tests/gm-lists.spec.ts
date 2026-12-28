@@ -13,12 +13,10 @@ import {
  *
  * Só leitura: filtra e navega, nunca escreve.
  */
-test.describe('As listas do mestre', () => {
-
-  // NÃO existe aqui um caso "a ferramenta Bestiário pinta a lista e abre a
-  // criatura escolhida": sem virtualização ele mede HTML do servidor, que é a
-  // camada de baixo. Quem cobre: `TestTheBestiaryOpensWithTheWholeBook` e
-  // `TestTheSearchIsAnAddress`.
+// NÃO existe aqui um caso "a ferramenta Bestiário pinta a lista e abre a
+// criatura escolhida": sem virtualização ele mede HTML do servidor, que é a
+// camada de baixo. Quem cobre: `TestTheBestiaryOpensWithTheWholeBook` e
+// `TestTheSearchIsAnAddress`.
 
 test('no tablet em pé, a lista do bestiário não deixa faixa morta', async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 1024 })
@@ -52,35 +50,20 @@ test('no tablet em pé, a lista do bestiário não deixa faixa morta', async ({ 
  * Por que e2e: media/container query só resolve em browser de verdade. Em
  * jsdom nenhuma consulta casa e a grade responde sempre a mesma coisa.
  */
-test('alargar a janela nunca tira uma coluna do bestiário', async ({ page }) => {
-  await page.goto('/mestre/bestiario')
-  await expect(page.getByRole('link', { name: /ND / }).first()).toBeVisible()
-
-  await expectColunasMonotonicas(
-    page,
-    '#bestiary',
-    [1920, 1440, 1200, 1100, 1040, 1024, 1000, 950, 900, 860, 844, 830, 812, 800, 768, 390],
-  )
-})
-
-/**
- * A ferramenta divide a tela com a trilha do mestre, então largura de JANELA
- * mente por centenas de pixels sobre quanto espaço o painel tem — por isso o
- * mesmo guarda do bestiário.
- */
-test('alargar a janela nunca tira uma coluna do catálogo', async ({ page }) => {
-  await page.goto('/mestre/condicoes')
-  await expect(page.locator('.ds-catalog-grid').first()).toBeVisible()
-
-  await expectColunasMonotonicas(
-    page,
-    '.ds-catalog-grid',
-    [1920, 1440, 1200, 1100, 1024, 1000, 900, 844, 768, 600, 390],
-  )
-  // O TETO de três colunas, a contagem exata em cada largura, é do
-  // `catalogs.spec` ("a grade nunca passa de três colunas"). Aqui é só a
-  // direção: alargar nunca tira coluna.
-})
+for (const [list, address, grid] of [
+  ['bestiário', '/mestre/bestiario', '#bestiary'],
+  ['catálogo', '/mestre/condicoes', '.ds-catalog-grid'],
+] as const) {
+  test(`alargar a janela nunca tira uma coluna do ${list}`, async ({ page }) => {
+    await page.goto(address)
+    await expect(page.locator(grid)).toBeVisible()
+    await expectColunasMonotonicas(
+      page,
+      grid,
+      [1920, 1440, 1200, 1100, 1040, 1024, 1000, 950, 900, 860, 844, 830, 812, 800, 768, 600, 390],
+    )
+  })
+}
 
 /**
  * O menu lateral aparece a partir de 1024px e segura todas as telas, por mais longo
@@ -104,89 +87,36 @@ test('o menu do mestre segura todas as paradas nas larguras em que aparece', asy
   }
   expect(reference, 'o menu veio vazio: este caso não mediria nada').toBeGreaterThan(10)
 })
-})
 
 /**
  * OS FILTROS DOS CATÁLOGOS: à vista no desktop, e num diálogo abaixo dele.
  *
- * O CASO MEDE OS DOIS LADOS, e o segundo não é redundância — é o CONTROLE. Filtros
- * que se escondem em toda largura passariam com folga numa asserção só do celular,
- * e o custo seria eles sumirem da tela larga, que é onde mais servem.
+ * Os dois lados, porque o segundo é o CONTROLE: filtros que se escondem em toda largura passariam numa asserção só do
+ * celular. Uma parada basta: todo catálogo passa pelo mesmo `collection.templ`, a troca é CSS por largura, e que o
+ * botão aponte para um diálogo da página é do `TestEveryMasterStopWithFiltersHasTheirDialog`.
  *
- * Só um browser testemunha: a troca é de CSS por largura, e o mesmo HTML sai nas
- * duas. O visível vem de `toBeVisible`, porque os dois desenhos estão no documento.
- *
- * Ele CAMINHA pelo menu em vez de trazer uma lista de paradas: a parada que entrar
- * amanhã já nasce medida.
- *
- * O DIÁLOGO ABRE UMA VEZ, na primeira parada que filtra: o que muda de uma parada
- * para outra é se o botão e os filtros em linha aparecem na largura certa, e isso
- * é CSS sem clique. Que o botão aponte para um diálogo que existe na página é do
- * `TestEveryMasterStopWithFiltersHasTheirDialog`, em Go.
+ * O crachá ligado REMENDA a cena por baixo do diálogo, e ele continua aberto: quem filtra costuma ligar mais de um.
+ * O número de trás é a testemunha de que o remendo chegou.
  */
-test('abaixo do desktop os filtros abrem num diálogo, e no desktop ficam à vista', async ({ page }) => {
-  await page.goto('/mestre/bestiario')
-  const stops = await page
-    .getByRole('navigation', { name: 'Ferramentas do mestre' })
-    .getByRole('link')
-    .evaluateAll((links) => links.map((l) => (l as HTMLAnchorElement).href))
-  expect(stops.length, 'o menu veio vazio: este caso não mediria nada').toBeGreaterThan(10)
+test('abaixo do desktop os filtros abrem num diálogo que fica aberto ao filtrar, e no desktop ficam à vista', async ({ page }) => {
+  await page.goto('/mestre/magias')
+  const opener = page.locator('[commandfor="catalog-filters"]')
+  const inline = page.locator('.ds-catalog-filters-inline')
+  await expect(inline).toBeVisible()
+  await expect(opener).toBeHidden()
 
-  let withFilters = 0
-  let noFilters = 0
-  for (const waypoint of stops) {
-    await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto(waypoint)
-    const opener = page.locator('[commandfor="catalog-filters"]')
-    if ((await opener.count()) === 0) {
-      noFilters++
-      continue
-    }
-    withFilters++
-    const dialog = page.locator('#catalog-filters')
-    const inline = page.locator('.ds-catalog-filters-inline')
-
-    for (const form of [
-      { width: 390, height: 844 },
-      { width: 844, height: 390 },
-    ]) {
-      await page.setViewportSize(form)
-      const where = `${waypoint} a ${form.width}×${form.height}`
-      await expect(opener, `sem o botão, os filtros de ${where} ficam inalcançáveis`).toBeVisible()
-      await expect(inline, `os filtros de ${where} ainda ocupam a cena`).toBeHidden()
-      if (withFilters > 1) continue
-      await opener.click()
-      await expect(dialog.getByRole('button').nth(1), `o diálogo de ${where} não mostrou os filtros`).toBeVisible()
-      await dialog.getByRole('button', { name: 'Fechar' }).click()
-      await expect(dialog).toBeHidden()
-    }
-
-    await page.setViewportSize({ width: 1280, height: 720 })
-    await expect(inline, `no desktop os filtros de ${waypoint} sumiram`).toBeVisible()
-    await expect(opener, `no desktop ${waypoint} ainda mostra o botão`).toBeHidden()
+  for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+    await page.setViewportSize(size)
+    await expect(opener, `sem o botão, a ${size.width}px os filtros ficam inalcançáveis`).toBeVisible()
+    await expect(inline).toBeHidden()
   }
 
-  // O DENOMINADOR: sem ele, um seletor que parou de casar dá o mesmo verde que
-  // uma tela em ordem. Medido: sete paradas filtram.
-  expect(withFilters, 'nenhuma parada tinha filtros: o seletor `commandfor` parou de casar').toBeGreaterThanOrEqual(7)
-  expect(withFilters + noFilters).toBe(stops.length)
-})
-
-/**
- * O CRACHÁ remenda a cena por baixo do diálogo, e o diálogo continua aberto: quem
- * filtra costuma ligar mais de um. O número de trás é a testemunha de que o remendo
- * chegou, senão "continuou aberto" seria verdade sobre um clique que não fez nada.
- */
-test('ligar um filtro no diálogo não fecha o diálogo', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/mestre/magias')
-  await page.locator('[commandfor="catalog-filters"]').click()
-  const dialog = page.locator('#catalog-filters')
-  await dialog.getByRole('button', { name: '2º' }).click()
-
+  await opener.click()
+  const second = page.locator('#catalog-filters').getByRole('button', { name: '2º' })
+  await second.click()
   await expect(page.locator('.ds-catalog-group > .ds-list-head')).toContainText(' de ')
-  await expect(dialog).toBeVisible()
-  await expect(dialog.getByRole('button', { name: '2º' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(second, 'o remendo fechou o diálogo').toBeVisible()
+  await expect(second).toHaveAttribute('aria-pressed', 'true')
 })
 
 /**

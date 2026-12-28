@@ -1,4 +1,5 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+import { sheetOf } from './support/characters'
 import { tidyUp } from './support/tidy'
 
 /**
@@ -15,18 +16,10 @@ test.use({ storageState: '.auth/user.json' })
 
 const TANQUE = 'Tanque Placas Nv10'
 
-async function tanqueId(page: Page): Promise<string> {
-  await page.goto('/personagens')
-  const href = await page.getByRole('link', { name: `Abrir ficha de ${TANQUE}` }).first().getAttribute('href')
-  const id = href?.match(/\d+/)?.[0]
-  expect(id, `não achei o ${TANQUE} no elenco: o resto do caso não mediria nada`).toBeTruthy()
-  return id as string
-}
-
 test('o botão diz que está trabalhando enquanto o gesto não volta', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  const id = await tanqueId(page)
-  await page.goto(`/personagens/${id}?tab=expertises&tempestade=1`)
+  const address = await sheetOf(page, TANQUE)
+  await page.goto(`${address}?tab=expertises`)
 
   // A RESPOSTA ESPERA o teste soltar: é o que separa "marcou enquanto
   // esperava" de "o pedido já tinha voltado quando o teste olhou".
@@ -73,8 +66,9 @@ for (const [where, width, nav] of [
 ] as const) {
   test(`trocar de aba não recarrega a página, o endereço acompanha, e o voltar sai da ficha (${where})`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
-    const id = await tanqueId(page)
-    await page.goto(`/personagens/${id}?tab=expertises&tempestade=1`)
+    const address = await sheetOf(page, TANQUE)
+    await page.goto('/personagens')
+    await page.goto(`${address}?tab=expertises`)
     await expect(page.getByRole('region', { name: 'Perícias' })).toBeVisible()
 
     // A MARCA mora na janela: uma navegação de verdade a apaga, e a troca

@@ -12,6 +12,7 @@
       { "address": "/campanhas/nova", "session": "gm" },
       { "address": "/campanhas/1", "session": "gm" },
       { "address": "/campanhas/1?tab=regras", "session": "gm" },
+      { "address": "/campanhas/4?tab=lugares", "session": "gm" },
       { "address": "/campanhas/entrar", "session": "gm" }
     ]
   },
@@ -65,7 +66,8 @@
       { "address": "/campanhas/1/sessoes/4/grupo", "session": "gm" },
       { "address": "/campanhas/1/sessoes/4/elenco", "session": "gm" },
       { "address": "/campanhas/1/sessoes/4/bestiario?criatura=ogro&abrir=1", "session": "gm" },
-      { "address": "/campanhas/1/sessoes/4/perigos", "session": "gm" }
+      { "address": "/campanhas/1/sessoes/4/perigos", "session": "gm" },
+      { "address": "/campanhas/4/lugares/4", "session": "gm" }
     ]
   },
   "admin": { "visits": [{ "address": "/admin", "session": "gm" }] },

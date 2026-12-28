@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { expectOneFocusRing } from './support/focus'
 
 test.describe('O Hub', () => {
   test.use({ storageState: '.auth/user.json' })
@@ -42,6 +43,14 @@ test.describe('O Hub', () => {
     await page.keyboard.press('Escape')
     await expect(menu).toBeHidden()
     await expect(trigger).toBeFocused()
+  })
+
+  // Só abre depois do clique, e o laço do `appearance.spec` mede a página como ela chega.
+  test('o menu do jogador acende o mesmo anel de foco da casa', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: /^Menu de / }).click()
+    await expect(page.locator('#player-menu')).toBeVisible()
+    await expectOneFocusRing(page, 'no menu do jogador')
   })
 })
 

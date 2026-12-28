@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test'
-import { expectOneFocusRing } from './support/focus'
+import { sheetOf } from './support/characters'
 import { expectDentroDaJanela, expectNadaRolaDeLado } from './support/geometry'
-import { expectNoHorizontalOverflow, VIEWPORTS } from './support/viewports'
 import { tidyUp } from './support/tidy'
 
 /**
- * A FICHA — o que só o navegador mede: LEIAUTE REAL nos seis formatos.
+ * A FICHA — o que só o navegador mede: diálogos, faixa dos vitais e o que a tela mostra quando o gesto é recusado.
+ * A largura de cada seção é do `appearance.spec`, que abre todas pelo registro.
  *
  * O que o servidor escreve está preso em Go, que é mais barato: endereço das
  * abas, posse, degrau de nível, faixa dos vitais. Sobra para cá a geometria: no
@@ -22,99 +22,16 @@ const CONJURADOR = 'Necromante Nv12 Magias'
 /** O herói de mochila cheia: armadura vestida, machado e escudo nas mãos. */
 const TANQUE = 'Tanque Placas Nv10'
 
-/** O primeiro herói do elenco, pelo endereço da ficha nova. */
-async function aFichaDoPrimeiro(page: import('@playwright/test').Page) {
-  await page.goto('/personagens')
-  const href = await page.locator('a[aria-label^="Abrir ficha de"]').first().getAttribute('href')
-  const id = href?.match(/\d+/)?.[0]
-  expect(id, 'não achei um herói no elenco: o resto do caso não mediria nada').toBeTruthy()
-  await page.goto(`/personagens/${id}`)
-  return id as string
-}
-
-test('a ficha cabe nos seis formatos, e nenhum botão do crachá sai da janela', async ({ page }) => {
-  await aFichaDoPrimeiro(page)
-  await expect(page.getByRole('navigation', { name: 'Seções da ficha' })).toBeVisible()
-
-  // O CABEÇALHO e a FAIXA DOS VITAIS são o que mais aperta: retrato, nome,
-  // Defesa e ⋯ numa fileira, e seis botões de vital na outra. No telefone em pé
-  // é onde a conta estoura, e o `expectNoHorizontalOverflow` passa por ele.
-  await expectNoHorizontalOverflow(page, VIEWPORTS)
-})
-
-/**
- * O MESMO OLHAR, EM TODA ABA — e ele caminha pela barra em vez de ter uma lista.
- *
- * Ler os `href` da barra é AMOSTRAGEM; uma lista escrita à mão é ENUMERAÇÃO, e
- * nasce incompleta na primeira vez que alguém acrescenta um painel e esquece de
- * vir aqui. Cobertura é função de onde o teste NAVEGA, não de quantas asserções
- * ele tem.
- */
-test('nenhum painel da ficha transborda o telefone', async ({ page }) => {
-  await aFichaDoPrimeiro(page)
-  // DUAS navegações se chamam "Seções da ficha" — a fileira de abas e a barra de
-  // baixo —, e a largura decide qual está desenhada. Lidas na largura do
-  // desktop, são as sete abas; a barra de baixo, com cinco e o Mais, está
-  // escondida e o `getByRole` não a vê.
-  const addresses = await page
-    .getByRole('navigation', { name: 'Seções da ficha' })
-    .getByRole('link')
-    .evaluateAll((links) => links.map((l) => (l as HTMLAnchorElement).href))
-  expect(addresses, 'a barra de abas veio vazia: este caso não mediria nada').toHaveLength(7)
-
-  await page.setViewportSize({ width: 390, height: 844 })
-  for (const address of addresses) {
-    await page.goto(address)
-    await expect(page.getByRole('navigation', { name: 'Seções da ficha' })).toBeVisible()
-    await expectDentroDaJanela(page)
-    // AS DUAS, e a segunda não é redundância — foi medida.
-    //
-    // O `expectDentroDaJanela` ignora, DE PROPÓSITO, quem tem um eixo rolável
-    // acima: pela definição dele, há como chegar lá. O painel da ficha rola na
-    // vertical, e `overflow-y: auto` faz o navegador computar o `overflow-x`
-    // como `auto` junto — então um bloco de 500px numa janela de 390 passa
-    // por ele em silêncio. Provado por sabotagem: o caso ficou VERDE com o
-    // bloco largo no ar, e só o `expectNadaRolaDeLado` o viu.
-    await expectNadaRolaDeLado(page)
-
-    // O CONTRASTE e o piso de texto (12px) são do `appearance.spec`, que passa
-    // pelas abas da ficha registradas no `appearance_scenes.json`. Contraste é
-    // cor, e a cor não muda com a largura: medi-lo de novo aqui só repetia.
-
-    // E O ANEL DE FOCO entra no MESMO caminhar, pela terceira vez e pela mesma
-    // razão: à parte ele seria enumeração.
-    await expectOneFocusRing(page, `em ${address}`, 10)
-  }
-})
-
-/**
- * O id de um herói, pelo NOME e pela busca da cena. O elenco é ordenado por
- * última alteração, então "o primeiro do elenco" muda conforme o spec que rodou
- * antes — buscar pelo nome é o que torna os casos abaixo independentes.
- */
-async function oIdDoHeroi(page: import('@playwright/test').Page, label: string) {
-  await page.goto('/personagens')
-  await page.getByRole('searchbox', { name: 'Buscar personagem' }).fill(label)
-  const openLink = page.getByRole('link', { name: `Abrir ficha de ${label}` })
-  await expect(openLink, `a semente não tem ${label}`).toBeVisible()
-  const href = await openLink.getAttribute('href')
-  return href?.match(/\d+/)?.[0] as string
-}
-
-const oIdDoConjurador = (page: import('@playwright/test').Page) => oIdDoHeroi(page, CONJURADOR)
-
 /**
  * O GRIMÓRIO ABERTO — e os dois diálogos que só existem para quem conjura.
  *
- * Sem classe conjuradora o painel é uma frase, então o caminhar pelas abas do
- * guerreiro não vê nada disto. E os diálogos justificam o navegador por conta
- * própria: o de aprender leva as ~198 magias do Capítulo 4 numa caixa que rola
+ * Os diálogos justificam o navegador: o de aprender leva as ~198 magias do Capítulo 4 numa caixa que rola
  * dentro de si, que o jsdom mede como zero.
  */
 test('o grimório e os diálogos de conjurar e aprender cabem no telefone', async ({ page }) => {
-  const id = await oIdDoConjurador(page)
+  const address = await sheetOf(page, CONJURADOR)
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto(`/personagens/${id}?tab=spells`)
+  await page.goto(`${address}?tab=spells`)
 
   // O CONTROLE do painel: sem magia na tela o resto mede um grimório vazio.
   await expect(
@@ -167,9 +84,9 @@ test('o grimório e os diálogos de conjurar e aprender cabem no telefone', asyn
  * aprender é o único caminho até lá.
  */
 test('ligar o truque zera o custo na tela e apaga o aprimoramento ligado', async ({ page }) => {
-  const id = await oIdDoConjurador(page)
+  const address = await sheetOf(page, CONJURADOR)
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto(`/personagens/${id}?tab=spells`)
+  await page.goto(`${address}?tab=spells`)
 
   try {
     await page.getByRole('button', { name: 'Aprender', exact: true }).click()
@@ -214,7 +131,7 @@ test('ligar o truque zera o custo na tela e apaga o aprimoramento ligado', async
     // A magia aprendida é para sempre na semente: sem esquecê-la, o próximo caso
     // que abre o grimório deste herói acha uma magia que ninguém lhe deu.
     await tidyUp('a Explosão de Chamas no grimório do conjurador', async () => {
-      await page.goto(`/personagens/${id}?tab=spells`)
+      await page.goto(`${address}?tab=spells`)
       const row = page.locator('button.ds-action-row-open', { hasText: 'Explosão de Chamas' })
       if ((await row.count()) === 0) return
       await row.click()
@@ -233,9 +150,9 @@ test('ligar o truque zera o custo na tela e apaga o aprimoramento ligado', async
  * 390px.
  */
 test('a mochila abre a ficha do item e o catálogo sem estourar o telefone', async ({ page }) => {
-  const id = await oIdDoHeroi(page, TANQUE)
+  const address = await sheetOf(page, TANQUE)
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto(`/personagens/${id}?tab=bag`)
+  await page.goto(`${address}?tab=bag`)
 
   // O CONTROLE do painel: sem a lista das mãos desenhada, o resto mede uma
   // mochila vazia. O ⋯ da linha só existe para o que está em uso.
@@ -274,8 +191,8 @@ test('a mochila abre a ficha do item e o catálogo sem estourar o telefone', asy
  * sentidos.
  */
 test('na folha do item, o Remover fica na ponta esquerda do pé e o Editar na direita', async ({ page }) => {
-  const id = await oIdDoHeroi(page, TANQUE)
-  await page.goto(`/personagens/${id}?tab=bag`)
+  const address = await sheetOf(page, TANQUE)
+  await page.goto(`${address}?tab=bag`)
   await page.getByRole('button', { name: 'Ações de Machado de batalha' }).click()
   const sheet = page.getByRole('dialog', { name: 'Machado de batalha' })
   await expect(sheet).toBeVisible()
@@ -309,8 +226,8 @@ test('na folha do item, o Remover fica na ponta esquerda do pé e o Editar na di
  * Nada é gravado: o diálogo fecha sem o Aplicar, e a semente fica como estava.
  */
 test('o diálogo de melhorias trava a quinta vaga, contando o material', async ({ page }) => {
-  const id = await oIdDoHeroi(page, TANQUE)
-  await page.goto(`/personagens/${id}?tab=bag`)
+  const address = await sheetOf(page, TANQUE)
+  await page.goto(`${address}?tab=bag`)
   await page.getByRole('button', { name: 'Ações de Machado de batalha' }).click()
   await page.getByRole('button', { name: 'Melhorias de Machado de batalha' }).click()
   const dialog = page.getByRole('dialog', { name: 'Melhorias de Machado de batalha' })
@@ -352,9 +269,9 @@ test('o diálogo de melhorias trava a quinta vaga, contando o material', async (
  * si — e o contador de degraus da postura, que só existe para quem tem uma.
  */
 test('os poderes abrem o diálogo de escolher sem estourar o telefone', async ({ page }) => {
-  const id = await oIdDoHeroi(page, TANQUE)
+  const address = await sheetOf(page, TANQUE)
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto(`/personagens/${id}?tab=abilities`)
+  await page.goto(`${address}?tab=abilities`)
 
   // O CONTROLE da lista: sem poderes na tela o resto mede uma aba vazia. O nome
   // do botão leva as pendências junto ("Escolher 2 escolhas pendentes"), então
@@ -385,8 +302,8 @@ test('os poderes abrem o diálogo de escolher sem estourar o telefone', async ({
  * só se troca, então o toque nele é recusado e não muda nada na semente.
  */
 test('a chave volta ao que a ficha guarda quando o gesto é recusado', async ({ page }) => {
-  const id = await oIdDoHeroi(page, 'Inventor Genial Nv6')
-  await page.goto(`/personagens/${id}?tab=abilities`)
+  const address = await sheetOf(page, 'Inventor Genial Nv6')
+  await page.goto(`${address}?tab=abilities`)
   await page.getByRole('region', { name: 'Poderes' }).getByRole('button', { name: /^Escolher/ }).click()
   const dialog = page.getByRole('dialog', { name: 'Escolher' })
   await dialog.getByRole('navigation', { name: 'Escolhas' }).getByRole('button', { name: /^Inventor \d/ }).click()
@@ -403,8 +320,8 @@ test('a chave volta ao que a ficha guarda quando o gesto é recusado', async ({ 
  * porque o pedido é desviado para um atributo que não existe, e a semente fica como estava.
  */
 test('o seletor do atributo volta ao que a ficha guarda quando a troca é recusada', async ({ page }) => {
-  const id = await oIdDoHeroi(page, 'Inventor Genial Nv6')
-  await page.goto(`/personagens/${id}?tab=expertises`)
+  const address = await sheetOf(page, 'Inventor Genial Nv6')
+  await page.goto(`${address}?tab=expertises`)
   await page.route('**/pericias/atributo/**', (route) =>
     route.continue({ url: route.request().url().replace('/charisma?', '/sorte?') }),
   )
@@ -446,39 +363,16 @@ test('o seletor do atributo volta ao que a ficha guarda quando a troca é recusa
  * de altura, e em jsdom tudo mede zero.
  */
 test('deitado, a faixa dos vitais não come metade da tela', async ({ page }) => {
-  await aFichaDoPrimeiro(page)
-  // Na largura do desktop a navegação visível é a fileira de sete abas (ver o
-  // caso "nenhum painel").
-  const addresses = await page
-    .getByRole('navigation', { name: 'Seções da ficha' })
-    .getByRole('link')
-    .evaluateAll((links) => links.map((l) => (l as HTMLAnchorElement).href))
-  expect(addresses, 'a barra de abas veio vazia: este caso não mediria nada').toHaveLength(7)
-
   const TOUCH_TARGET = 44
   const STRIP_CEILING = TOUCH_TARGET + 8 + 8 + 1 + 3
 
+  // Uma seção basta: a faixa é a mesma peça nas sete, e a largura de cada uma é do `appearance.spec`.
   await page.setViewportSize({ width: 844, height: 390 })
-  for (const address of addresses) {
-    await page.goto(address)
-    // A faixa não tem papel nem nome; o que a identifica na tela é o PV dela.
-    const strip = page.locator('.ds-vitals')
-    // `toBeVisible` ANTES de medir: uma caixa escondida devolve zero sem
-    // reclamar, e um zero passaria neste teto com folga. O botão do PV de
-    // dentro dela prova que é a faixa desenhada, e não um contêiner vazio.
-    await expect(strip, `a faixa dos vitais sumiu em ${address}: sem ela não há medição`).toBeVisible()
-    await expect(strip.getByRole('button', { name: /^PV \d+\/\d+, ajustar$/ })).toBeVisible()
-    const box = await strip.boundingBox()
-    expect(
-      box?.height,
-      `a faixa dos vitais come ${Math.round(box?.height ?? 0)}px dos 390 em ${address}`,
-    ).toBeLessThanOrEqual(STRIP_CEILING)
-
-    // E o que o corte NÃO pode custar: mexer no PV é o gesto mais frequente da
-    // noite, e a faixa existe para que ele não dependa de qual aba está aberta.
-    // Um passo de vital fora da janela deitado seria trocar um defeito por
-    // outro.
-    await expectDentroDaJanela(page)
-    await expectNadaRolaDeLado(page)
-  }
+  await page.goto(await sheetOf(page, TANQUE))
+  const strip = page.locator('.ds-vitals')
+  // `toBeVisible` ANTES de medir: uma caixa escondida devolve zero sem reclamar, e um zero passaria neste teto com
+  // folga. O botão do PV prova que é a faixa desenhada, e não um contêiner vazio.
+  await expect(strip.getByRole('button', { name: /^PV \d+\/\d+, ajustar$/ })).toBeVisible()
+  const box = await strip.boundingBox()
+  expect(box?.height, `a faixa dos vitais come ${Math.round(box?.height ?? 0)}px dos 390`).toBeLessThanOrEqual(STRIP_CEILING)
 })

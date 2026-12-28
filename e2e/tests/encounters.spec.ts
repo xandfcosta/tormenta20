@@ -1,15 +1,10 @@
 import { expect, test } from '@playwright/test'
-import { expectNoHorizontalOverflow, VIEWPORTS } from './support/viewports'
 
 test.describe('O construtor de encontros', () => {
   test.use({ storageState: '.auth/user.json' })
 
   const ENCOUNTERS = '/mestre/encontros'
 
-  test('o construtor cabe nos seis formatos', async ({ page }) => {
-    await page.goto(`${ENCOUNTERS}?nivel=1&grupo=4&c=ogro:2,goblin-salteador:4`)
-    await expectNoHorizontalOverflow(page, VIEWPORTS)
-  })
   /**
    * NO CELULAR o diálogo de acrescentar fica aberto a cada criatura, e o veredito atrás
    * dele acompanha. O remendo passa por baixo do diálogo, e só o navegador diz se ele
@@ -57,7 +52,6 @@ test.describe('O construtor de encontros', () => {
   test('a seta passa pelas criaturas e não mexe no nível do grupo', async ({ page }) => {
     await page.setViewportSize({ width: 1400, height: 900 })
     await page.goto(`${ENCOUNTERS}?nivel=3&grupo=4&c=ogro:2`)
-    await page.waitForLoadState('networkidle')
     const region = () =>
       page.evaluate(() => document.activeElement?.closest('[data-nav-region]')?.getAttribute('data-nav-region'))
 

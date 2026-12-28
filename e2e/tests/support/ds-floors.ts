@@ -43,7 +43,8 @@ export async function measureDsText(page: Page): Promise<FloorReport> {
           .map((n) => n.textContent ?? '')
           .join('')
           .trim()
-        if (!text) continue
+        // No plano do mapa a letra cresce e encolhe com a aproximação: não há tamanho para cobrar.
+        if (!text || el.closest('.board-plane')) continue
         const r = el.getBoundingClientRect()
         const cs = getComputedStyle(el)
         if (r.width === 0 || r.height === 0 || cs.visibility === 'hidden') continue

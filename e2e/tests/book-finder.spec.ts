@@ -80,9 +80,18 @@ test('a seta desce do campo para o primeiro achado e o Enter abre a cena', async
 
   const first = page.locator(ACHADO).first()
   await expect(first).toHaveText(/Abalado/)
+  const resting = await page.locator(CAIXA).evaluate((e) => getComputedStyle(e).backgroundColor)
 
   await page.keyboard.press('ArrowDown')
   await expect(first).toBeFocused()
+  // O selecionado é só o FUNDO, sem contorno e sem borda por sombra. O fundo da caixa é o controle: sem ele, "tem
+  // fundo" seria verdade sobre o de sempre.
+  const chosen = await first.evaluate((e) => {
+    const { outlineStyle, boxShadow, backgroundColor } = getComputedStyle(e)
+    return { outlineStyle, boxShadow, backgroundColor }
+  })
+  expect(chosen).toMatchObject({ outlineStyle: 'none', boxShadow: 'none' })
+  expect(chosen.backgroundColor, 'o selecionado não muda de fundo').not.toBe(resting)
 
   await page.keyboard.press('Enter')
   // `waitForURL` e NUNCA `networkidle` depois de uma tecla que navega: o
@@ -133,30 +142,6 @@ test('o Esc fecha a caixa e devolve a cena', async ({ page }) => {
   expect(page.url()).toContain('/campanhas/nova')
 })
 
-test('o achado selecionado é só o fundo, sem contorno', async ({ page }) => {
-  await page.setViewportSize({ width: 1400, height: 900 })
-  await page.goto('/')
-  await page.keyboard.press('Control+k')
-  await page.keyboard.type('abalado')
-  const first = page.locator(ACHADO).first()
-  await expect(first).toHaveText(/Abalado/)
-
-  // O CONTROLE é o fundo da caixa: sem ele, "tem fundo" seria verdade sobre o de sempre, e o
-  // mostrador não testemunharia a seleção.
-  const resting = await page.locator(CAIXA).evaluate((e) => getComputedStyle(e).backgroundColor)
-
-  await page.keyboard.press('ArrowDown')
-  await expect(first).toBeFocused()
-  const measure = await first.evaluate((e) => ({
-    outline: getComputedStyle(e).outlineStyle,
-    shadow: getComputedStyle(e).boxShadow,
-    background: getComputedStyle(e).backgroundColor,
-  }))
-  expect(measure.outline, 'o selecionado desenhou contorno').toBe('none')
-  expect(measure.shadow, 'o selecionado desenhou borda por sombra').toBe('none')
-  expect(measure.background, 'o selecionado não muda de fundo').not.toBe(resting)
-})
-
 /**
  * Com a busca aberta, o que ela desenha passa nos pisos do Tempestade. O laço de aparência
  * só mede a página com a caixa FECHADA, e um guarda só mede o que ele visita.
@@ -168,7 +153,6 @@ test.describe('os pisos com a busca aberta', () => {
     test(`a busca aberta passa nos pisos em ${colorScheme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme })
       await page.goto('/')
-      await page.waitForLoadState('networkidle')
       await page.evaluate(() => {
         ;(document.getElementById('finder') as HTMLDialogElement).showModal()
       })

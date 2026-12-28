@@ -209,7 +209,7 @@ templ gmTools(b BoardView) {
 			}
 		}
 	</div>
-	<nav class="ds-board-float ds-board-tools ds-gm-tools" aria-label="Ferramentas do mapa" data-on:keydown__window={ railKeyboard(true) }>
+	<nav class="ds-board-float ds-board-tools ds-gm-tools" data-scrolls-x aria-label="Ferramentas do mapa" data-on:keydown__window={ railKeyboard(true) }>
 		for _, t := range rail(true) {
 			if !t.GMOnly {
 				@gmToolButton(t.ID, t.Icon, t.Short, shortcutName(t), t.Hint)
