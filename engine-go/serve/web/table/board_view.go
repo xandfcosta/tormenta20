@@ -63,6 +63,9 @@ type BoardView struct {
 	// nada é pior que a ausência dele.
 	MoveTarget  string
 	TargetLabel string
+	// ViewerTokenID é a peça de quem olha (`viewerToken`), e é vazio para o mestre: o mapa abre nela quando o grupo não
+	// cabe na tela.
+	ViewerTokenID string
 	// Range são as casas que cabem na AÇÃO DE MOVIMENTO. Vazio fora de
 	// combate: sem vez não há ação, não há teto, e desenhar um seria inventá-lo.
 	Range []boardSquare

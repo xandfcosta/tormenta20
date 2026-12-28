@@ -2,6 +2,7 @@ package table
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 )
 
@@ -120,8 +121,8 @@ func centerTokens(v BoardView) string {
 		centerViewport(fmt.Sprintf("%d + 0.5", x), fmt.Sprintf("%d + 0.5", y)))
 }
 
-// centersOnOpening enquadra o mapa quando o botão de centralizar aparece na tela: na primeira vez, nas peças; ao voltar
-// de outro tabuleiro da mesma sessão, onde a pessoa tinha deixado a vista.
+// centersOnOpening enquadra o mapa quando o botão de centralizar aparece na tela: na primeira vez, no `openingPoint`;
+// ao voltar de outro tabuleiro da mesma sessão, onde a pessoa tinha deixado a vista.
 //
 // O `data-on-intersect` espera o mapa APARECER: no celular ele nasce atrás de outra aba, a cena mede zero, e centralizar
 // na carga levaria a janela para o lugar errado. O `$framed_board` guarda qual mapa está enquadrado, porque o alvo mora
@@ -133,20 +134,33 @@ func centerTokens(v BoardView) string {
 // pixels apontaria outro lugar se ele mudasse no meio.
 func centersOnOpening(v BoardView) string {
 	board := v.Base + "#" + v.BoardID
-	x, y := centerScene(v)
 	midX, midY := planPoint("cena.clientWidth / 2", "cena.clientHeight / 2")
 	return fmt.Sprintf("$framed_board !== %[1]q && (() => { "+
 		"const cena = document.getElementById(%[2]q), views = cena.boardViews ??= {}; "+
 		"if ($framed_board) views[$framed_board] = [%[3]s, %[4]s]; "+
-		"const [x, y] = views[%[1]q] ?? [%[5]d + 0.5, %[6]d + 0.5]; "+
-		"$framed_board = %[1]q; %[7]s })()",
-		board, sceneId, midX, midY, x, y, centerViewport("x", "y"))
+		"const [x, y] = views[%[1]q] ?? (%[5]s); "+
+		"$framed_board = %[1]q; %[6]s })()",
+		board, sceneId, midX, midY, openingPoint(v), centerViewport("x", "y"))
 }
 
-// centerScene é a caixa que contém todas as peças, em quadrados do PLANO.
+// openingPoint é onde o mapa abre: o meio do grupo, ou a peça de quem olha quando o grupo não cabe na tela, porque
+// abrir no meio dele cortaria a própria peça na borda. Quem sabe se cabe é o navegador, então vão os dois pontos.
 //
-// O corpo da peça entra na conta e não só a âncora dela: uma Colossal ocupa 6×6
-// (p107), e centralizar pela quina deixaria metade do dragão fora da janela.
+// Só a ABERTURA escolhe: o botão promete "Centralizar nas peças", e continua achando o grupo.
+func openingPoint(v BoardView) string {
+	x, y := centerScene(v)
+	group := fmt.Sprintf("[%d + 0.5, %d + 0.5]", x, y)
+	i := slices.IndexFunc(v.Tokens, func(p boardToken) bool { return p.ID == v.ViewerTokenID })
+	if i < 0 {
+		return group
+	}
+	own := v.Tokens[i]
+	left, top, right, bottom := tokensBox(v.Tokens)
+	return fmt.Sprintf("%d * $square <= cena.clientWidth && %d * $square <= cena.clientHeight ? %s : [%d + %d / 2, %d + %d / 2]",
+		right-left+1, bottom-top+1, group, own.X, own.Footprint, own.Y, own.Footprint)
+}
+
+// centerScene é o quadrado do meio de todas as peças.
 //
 // SEM PEÇA o alvo é a ORIGEM do plano: num plano infinito e vazio, o (0,0) é o
 // único lugar sobre o qual duas pessoas concordam.
@@ -154,15 +168,21 @@ func centerScene(v BoardView) (x, y int) {
 	if len(v.Tokens) == 0 {
 		return 0, 0
 	}
-	minX, maxX := v.Tokens[0].X, v.Tokens[0].X
-	minY, maxY := v.Tokens[0].Y, v.Tokens[0].Y
-	for _, p := range v.Tokens {
-		minX = min(minX, p.X)
-		minY = min(minY, p.Y)
-		maxX = max(maxX, p.X+p.Footprint-1)
-		maxY = max(maxY, p.Y+p.Footprint-1)
+	left, top, right, bottom := tokensBox(v.Tokens)
+	return (left + right) / 2, (top + bottom) / 2
+}
+
+// tokensBox é a caixa que contém as peças, em quadrados do PLANO e com as bordas dentro. Pede ao menos uma peça.
+//
+// O corpo da peça entra na conta e não só a âncora dela: uma Colossal ocupa 6×6
+// (p107), e centralizar pela quina deixaria metade do dragão fora da janela.
+func tokensBox(tokens []boardToken) (left, top, right, bottom int) {
+	left, top, right, bottom = tokens[0].X, tokens[0].Y, tokens[0].X, tokens[0].Y
+	for _, p := range tokens {
+		left, top = min(left, p.X), min(top, p.Y)
+		right, bottom = max(right, p.X+p.Footprint-1), max(bottom, p.Y+p.Footprint-1)
 	}
-	return (minX + maxX) / 2, (minY + maxY) / 2
+	return left, top, right, bottom
 }
 
 // CenterTarget é o que o botão PROMETE, e ele muda com a cena.
