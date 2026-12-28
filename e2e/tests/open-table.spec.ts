@@ -76,7 +76,6 @@ for (const [side, contextOf] of [
     await recordNodesBornShown(page)
     await page.goto(MESA)
     await expect(page.locator('.board-token-on-turn'), 'o mapa não chegou com a vez').toHaveCount(1)
-    await expect.poll(() => offCentre(page), 'o mapa não abriu com as peças no meio').toBeLessThanOrEqual(ONE_SQUARE)
     await expectNothingIsPaintedAndThenHidden(page, `na mesa em combate, para ${side}`)
     await expectOneFocusRing(page, `na mesa em combate, para ${side}`, 6)
     await expectNoHorizontalOverflow(page, VIEWPORTS)
@@ -85,6 +84,19 @@ for (const [side, contextOf] of [
     await page.close()
   })
 }
+
+test('para o jogador, o mapa abre com as peças no meio quando ele toca em Tabuleiro', async () => {
+  for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+    const page = await player.newPage()
+    await page.setViewportSize(viewport)
+    await page.goto(MESA)
+    await page.getByRole('button', { name: 'Tabuleiro', exact: true }).click()
+    await expect
+      .poll(() => offCentre(page), `em ${viewport.width}px o mapa não abriu com as peças no meio`)
+      .toBeLessThanOrEqual(ONE_SQUARE)
+    await page.close()
+  }
+})
 
 /**
  * AGIR NO TABULEIRO: tocar na peça de outro escolhe o alvo da vez e abre o painel das ações.
