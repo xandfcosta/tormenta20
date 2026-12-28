@@ -27,7 +27,7 @@ templ tempestadeTableScene(v View) {
 			for _, layer := range surfaces(v) {
 				<button
 					type="button"
-					data-attr:aria-current={ fmt.Sprintf("%s ? 'page' : 'false'", surface(layer.ID)) }
+					{ surfaceMark(layer.ID)... }
 					data-on:click={ pickSurface(layer.ID) }
 				>
 					@ui.Icon(sessionSurfaceIcon(layer.ID), "ds-icon")

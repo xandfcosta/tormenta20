@@ -85,6 +85,21 @@ func surfaceShown(which string) templ.Attributes {
 	return attrs
 }
 
+// surfaceMark marca o botão da superfície aberta. O `aria-current` escrito aqui vale até o Datastar carregar, pela
+// mesma razão do `display:none` do surfaceShown.
+//
+//	surfaceMark(superficieDaMesa) // data-attr:aria-current="$surface === …" aria-current="page"
+func surfaceMark(which string) templ.Attributes {
+	opening := "false"
+	if which == DefaultOpeningSurface {
+		opening = "page"
+	}
+	return templ.Attributes{
+		"aria-current":           opening,
+		"data-attr:aria-current": surface(which) + " ? 'page' : 'false'",
+	}
+}
+
 // pickSurface liga a pedida. Não desliga ao reclicar, ao contrário do
 // trilho de ferramentas do mapa: uma superfície desligada não deixaria nada na
 // tela.

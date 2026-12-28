@@ -33,7 +33,7 @@ templ gmTempestadeScene(v View) {
 		@gmBanner(v)
 		<nav class="ds-session-nav ds-gm-nav" aria-label="Superfícies do mestre">
 			for _, s := range gmSurfaces {
-				<button type="button" data-attr:aria-current={ fmt.Sprintf("%s ? 'page' : 'false'", surface(s.ID)) } data-on:click={ pickSurface(s.ID) }>
+				<button type="button" { surfaceMark(s.ID)... } data-on:click={ pickSurface(s.ID) }>
 					@ui.Icon(s.Icon, "ds-icon")
 					{ s.Label }
 				</button>
