@@ -26,6 +26,7 @@ import (
 // falha foi ALTA, porque o controle da folha existia. O guarda do foco, que não
 // tinha piso, teria passado verde medindo metade.
 func TestEveryMarkerColorCanBePainted(t *testing.T) {
+	t.Parallel()
 	css, err := os.ReadFile(filepath.Join("..", "serve", "web", "assets", "app.src.css"))
 	if err != nil {
 		t.Fatalf("ler o CSS da casa: %v", err)

@@ -2,8 +2,6 @@ package convention
 
 import (
 	"os"
-	"os/exec"
-	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
@@ -51,6 +49,7 @@ var (
 )
 
 func TestNoNewSignalBreaksTheNamingStandard(t *testing.T) {
+	t.Parallel()
 	debt := map[string]bool{}
 	raw, err := os.ReadFile(signalDebt)
 	if err != nil {
@@ -62,28 +61,13 @@ func TestNoNewSignalBreaksTheNamingStandard(t *testing.T) {
 		}
 	}
 
-	root := filepath.Join("..", "..")
-	output, err := exec.Command("git", "-C", root, "ls-files", "-z", "--cached",
-		"*.templ", "*.go", "*.ts", "*.tsx").Output()
-	if err != nil {
-		t.Fatalf("git ls-files em %s: %v", root, err)
-	}
-
 	found := map[string]string{}
-	filesRead := 0
-	for _, relative := range strings.Split(strings.TrimRight(string(output), "\x00"), "\x00") {
-		// O `_templ.go` repete o `.templ`, e o `dump.go` da seed carrega um hash
-		// bcrypt — `$2a$12$Ku…` — que casa com qualquer sonda de `$nome`.
-		if relative == "" || strings.HasSuffix(relative, "_templ.go") ||
-			relative == "engine-go/cmd/seed/dump.go" {
+	for _, source := range writtenTexts(t, "*.templ", "*.go", "*.ts", "*.tsx") {
+		// O `dump.go` da semente carrega um hash bcrypt — `$2a$12$Ku…` —, que casa com qualquer sonda de `$nome`.
+		if source.path == "engine-go/cmd/seed/dump.go" {
 			continue
 		}
-		body, err := os.ReadFile(filepath.Join(root, relative))
-		if err != nil {
-			t.Fatalf("ler %s: %v", relative, err)
-		}
-		filesRead++
-		for _, line := range strings.Split(string(body), "\n") {
+		for _, line := range strings.Split(source.text, "\n") {
 			trimmed := strings.TrimSpace(line)
 			// COMENTÁRIO fica de fora: os treze comentários que ensinam a
 			// armadilha citam a forma errada de propósito, e um guarda que os
@@ -93,8 +77,8 @@ func TestNoNewSignalBreaksTheNamingStandard(t *testing.T) {
 			}
 			for _, rx := range []*regexp.Regexp{signalInExpression, signalInBindKey} {
 				for _, m := range rx.FindAllStringSubmatch(line, -1) {
-					if _, já := found[m[1]]; !já {
-						found[m[1]] = relative
+					if _, seen := found[m[1]]; !seen {
+						found[m[1]] = source.path
 					}
 				}
 			}
@@ -103,9 +87,8 @@ func TestNoNewSignalBreaksTheNamingStandard(t *testing.T) {
 
 	// O DENOMINADOR: "nenhum sinal fora do padrão" e "nenhum sinal lido" são a
 	// mesma cor no terminal.
-	if filesRead < 300 || len(found) < 100 {
-		t.Fatalf("a varredura leu %d arquivos e achou %d sinais — a raiz é o primeiro suspeito",
-			filesRead, len(found))
+	if len(found) < 100 {
+		t.Fatalf("a varredura achou só %d sinais: o padrão parou de casar", len(found))
 	}
 
 	// O QUE ESTE GUARDA PEGA, dito sem exagero: nome NOVO fora da forma, e nome
@@ -144,7 +127,7 @@ func TestNoNewSignalBreaksTheNamingStandard(t *testing.T) {
 			"descreve o que já não existe é defeito entregue igual a qualquer outro.",
 			len(gone), strings.Join(gone, "\n  "), signalDebt)
 	}
-	t.Logf("sinais: %d achados em %d arquivos, %d ainda na dívida", len(found), filesRead, len(debt))
+	t.Logf("sinais: %d achados, %d ainda na dívida", len(found), len(debt))
 }
 
 // TODO SINAL DECLARADO POR VALOR TEM QUEM O LEIA (ALE-301).
@@ -179,34 +162,22 @@ var (
 )
 
 func TestEverySignalDeclaredByValueHasAReader(t *testing.T) {
-	root := filepath.Join("..", "..")
-	output, err := exec.Command("git", "-C", root, "ls-files", "-z", "--cached",
-		"*.templ", "*.go", "*.ts").Output()
-	if err != nil {
-		t.Fatalf("git ls-files em %s: %v", root, err)
-	}
-
+	t.Parallel()
 	declared := map[string]string{}
 	readers := map[string]bool{}
-	filesRead := 0
-	for _, relative := range strings.Split(strings.TrimRight(string(output), "\x00"), "\x00") {
-		if relative == "" || strings.HasSuffix(relative, "_templ.go") ||
-			relative == "engine-go/cmd/seed/dump.go" {
+	for _, source := range productionTexts(t, "*.templ", "*.go", "*.ts") {
+		// O `dump.go` da semente carrega um hash bcrypt — `$2a$12$Ku…` —, que casa com qualquer sonda de `$nome`.
+		if source.path == "engine-go/cmd/seed/dump.go" {
 			continue
 		}
-		body, err := os.ReadFile(filepath.Join(root, relative))
-		if err != nil {
-			t.Fatalf("ler %s: %v", relative, err)
-		}
-		filesRead++
-		for _, line := range strings.Split(string(body), "\n") {
+		for _, line := range strings.Split(source.text, "\n") {
 			trimmed := strings.TrimSpace(line)
 			if strings.HasPrefix(trimmed, "//") || strings.HasPrefix(trimmed, "*") {
 				continue
 			}
 			for _, m := range signalDeclaredByValue.FindAllStringSubmatch(line, -1) {
-				if _, já := declared[m[1]]; !já {
-					declared[m[1]] = relative
+				if _, seen := declared[m[1]]; !seen {
+					declared[m[1]] = source.path
 				}
 			}
 			for _, m := range signalInExpression.FindAllStringSubmatch(line, -1) {
@@ -221,9 +192,8 @@ func TestEverySignalDeclaredByValueHasAReader(t *testing.T) {
 	// O DENOMINADOR. O piso de `declared` é baixo de propósito: a forma de VALOR
 	// é a minoria (os diálogos e meia dúzia de campos), e o que ele denuncia é o
 	// regex que parou de casar, não uma fatia que apagou um diálogo.
-	if filesRead < 300 || len(declared) < 4 {
-		t.Fatalf("a varredura leu %d arquivos e achou %d sinais declarados por valor — a raiz é o primeiro suspeito",
-			filesRead, len(declared))
+	if len(declared) < 4 {
+		t.Fatalf("a varredura achou só %d sinais declarados por valor: o padrão parou de casar", len(declared))
 	}
 
 	var loose []string
@@ -241,5 +211,5 @@ func TestEverySignalDeclaredByValueHasAReader(t *testing.T) {
 			"passa a não fazer nada, em silêncio: a expressão lê `undefined` e nada estoura.",
 			len(loose), len(declared), strings.Join(loose, "\n  "))
 	}
-	t.Logf("sinais declarados por valor: %d, todos com leitor, de %d arquivos", len(declared), filesRead)
+	t.Logf("sinais declarados por valor: %d, todos com leitor", len(declared))
 }

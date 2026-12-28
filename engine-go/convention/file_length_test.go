@@ -39,6 +39,7 @@ const theCeiling = 500
 // essa metade, a base vira um arquivo que afirma uma dívida que já foi paga, e
 // ninguém a relê.
 func TestNoNewFileGoesOverTheLineCeiling(t *testing.T) {
+	t.Parallel()
 	root, err := filepath.Abs("..")
 	if err != nil {
 		t.Fatalf("achar a raiz: %v", err)

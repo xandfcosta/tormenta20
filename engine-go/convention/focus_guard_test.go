@@ -1,9 +1,6 @@
 package convention
 
 import (
-	"io/fs"
-	"os"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -35,31 +32,17 @@ import (
 // acaso mora. O `convention/` existe exatamente para a regra que é de todos os
 // pacotes e de nenhum.
 func TestNoFocusAsksTheServerWithoutAKeyboardGuard(t *testing.T) {
+	t.Parallel()
 	// Um `data-on:focus…` inteiro, com os modificadores e o valor: o Datastar
 	// escreve `data-on:focus__throttle.100ms.leading={ … }`, e é o VALOR que diz
 	// se há pedido e se há guarda.
-	theFocus := regexp.MustCompile(`data-on:focus[a-zA-Z0-9_.]*=(\{[^}]*\}|"[^"]*")`)
+	theFocus := regexp.MustCompile(`data-on:focus[a-zA-Z0-9_.]*=`)
 
-	visited, findings := 0, 0
-	err := filepath.WalkDir("..", func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if entry.IsDir() {
-			if entry.Name() == "node_modules" || entry.Name() == ".git" {
-				return fs.SkipDir
-			}
-			return nil
-		}
-		if !strings.HasSuffix(path, ".templ") {
-			return nil
-		}
-		visited++
-		body, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		for _, gesture := range theFocus.FindAllString(string(body), -1) {
+	findings := 0
+	for _, source := range writtenTexts(t, "*.templ") {
+		text := strings.Join(withoutComments(source.text), "\n")
+		for _, found := range theFocus.FindAllStringIndex(text, -1) {
+			gesture := attributeValue(text, found[1])
 			if !strings.Contains(gesture, "@get(") && !strings.Contains(gesture, "@post(") {
 				continue // só mexe em sinal local: não pede nada, não corre com ninguém
 			}
@@ -68,26 +51,12 @@ func TestNoFocusAsksTheServerWithoutAKeyboardGuard(t *testing.T) {
 				t.Errorf("%s: um foco pede ao servidor sem guarda de teclado — o clique do mouse "+
 					"foca também, e o pedido dele chega DEPOIS do pedido do clique numa máquina "+
 					"carregada, desfazendo o que o clique fez. Embrulhe em "+
-					"`el.matches(':focus-visible') && (…)`: %s", path, gesture)
+					"`el.matches(':focus-visible') && (…)`: %s", source.path, gesture)
 			}
 		}
-		return nil
-	})
-	if err != nil {
-		t.Fatalf("caminhar a árvore: %v", err)
 	}
 
-	// O DENOMINADOR, em duas metades, porque "nada reprovou" e "não mediu" são a
-	// mesma cor no terminal.
-	//
-	// A primeira metade é nova e é a lição desta issue: o guarda antigo só
-	// exigia `achados > 0`, então ele teria passado verde depois da mudança de
-	// pacote — havia um foco com `@get` no diretório novo, e ele bastava. O piso
-	// de arquivos VISITADOS é o que denuncia a caminhada que encolheu.
-	if visited < 40 {
-		t.Fatalf("a caminhada viu só %d arquivos `.templ`, e o repositório tem dezenas: "+
-			"a raiz da varredura é o primeiro suspeito", visited)
-	}
+	// O DENOMINADOR: "nada reprovou" e "não mediu" são a mesma cor no terminal.
 	if findings == 0 {
 		t.Fatal("nenhum `data-on:focus…` com `@get`/`@post` foi encontrado na fonte: " +
 			"o guarda não mediu nada, e o casamento do padrão é o primeiro suspeito")

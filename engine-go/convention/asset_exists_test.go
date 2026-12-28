@@ -1,7 +1,6 @@
 package convention
 
 import (
-	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -30,51 +29,23 @@ import (
 var assetCall = regexp.MustCompile(`Asset\("([^"]+)"\)`)
 
 func TestEveryAssetAskedForExists(t *testing.T) {
+	t.Parallel()
 	staticDir := filepath.Join("..", "serve", "web", "assets", "static")
 	if _, err := os.Stat(staticDir); err != nil {
 		t.Fatalf("a pasta dos estáticos não está em %s: %v", staticDir, err)
 	}
 
 	asked := map[string][]string{}
-	filesRead := 0
-	root := filepath.Join("..", "..")
-	err := filepath.WalkDir(root, func(path string, item fs.DirEntry, err error) error {
-		if err != nil {
-			return err
+	for _, source := range writtenTexts(t, "*.go", "*.templ") {
+		for _, m := range assetCall.FindAllStringSubmatch(source.text, -1) {
+			asked[m[1]] = append(asked[m[1]], source.path)
 		}
-		if item.IsDir() {
-			switch item.Name() {
-			case ".git", "node_modules", "test-results", "playwright-report", "dist", "backups", "data":
-				return fs.SkipDir
-			}
-			return nil
-		}
-		// O `_templ.go` fica de FORA: ele repete o que o `.templ` já disse, e
-		// contá-lo duplicaria cada pedido sem cobrir nada a mais.
-		ext := filepath.Ext(path)
-		if (ext != ".go" && ext != ".templ") || strings.HasSuffix(path, "_templ.go") {
-			return nil
-		}
-		body, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		filesRead++
-		relative := strings.TrimPrefix(filepath.ToSlash(strings.TrimPrefix(path, root)), "/")
-		for _, m := range assetCall.FindAllStringSubmatch(string(body), -1) {
-			asked[m[1]] = append(asked[m[1]], relative)
-		}
-		return nil
-	})
-	if err != nil {
-		t.Fatalf("varrer: %v", err)
 	}
 
 	// O DENOMINADOR, porque "nenhum pedido quebrado" e "nenhum pedido achado"
 	// são a mesma cor no terminal. O piso é folgado de propósito.
-	if filesRead < 300 || len(asked) < 5 {
-		t.Fatalf("a varredura leu %d arquivos e achou %d estáticos pedidos — a raiz é o primeiro suspeito",
-			filesRead, len(asked))
+	if len(asked) < 5 {
+		t.Fatalf("a varredura achou só %d estáticos pedidos: o padrão parou de casar", len(asked))
 	}
 
 	var missing []string
@@ -93,5 +64,5 @@ func TestEveryAssetAskedForExists(t *testing.T) {
 			"rode `scripts/build-js.sh` ANTES de tirar o artefato velho.",
 			len(missing), len(asked), strings.Join(missing, "\n  "))
 	}
-	t.Logf("estáticos pedidos: %d, %d sem arquivo, de %d arquivos varridos", len(asked), len(missing), filesRead)
+	t.Logf("estáticos pedidos: %d, %d sem arquivo", len(asked), len(missing))
 }

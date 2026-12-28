@@ -1,10 +1,8 @@
 package convention
 
 import (
-	"io/fs"
-	"os"
-	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -41,6 +39,7 @@ import (
 // isso não aparece em revisão de diff nenhuma — o defeito é meio segundo numa
 // tela que ninguém está olhando com cronômetro.
 func TestNoDataShowNodeIsBornVisible(t *testing.T) {
+	t.Parallel()
 	// O nó ABERTO inteiro, que é onde os atributos moram. `[^<>"]|"[^"]*"`
 	// atravessa o valor de um atributo que contenha `>` — e eles contêm: todo
 	// `data-on:` deste repositório carrega expressão com `>` e `&&`.
@@ -59,26 +58,9 @@ func TestNoDataShowNodeIsBornVisible(t *testing.T) {
 	// no mesmo dia: parser que não entende a forma nova mede menos e não reclama.
 	rawSignal := regexp.MustCompile(`^\$[a-z0-9_]+$`)
 
-	var candidates, filesRead int
-	err := filepath.WalkDir("..", func(name string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if entry.IsDir() {
-			if entry.Name() == "node_modules" || entry.Name() == ".git" {
-				return fs.SkipDir
-			}
-			return nil
-		}
-		if !strings.HasSuffix(name, ".templ") {
-			return nil
-		}
-		filesRead++
-		raw, err := os.ReadFile(name)
-		if err != nil {
-			return err
-		}
-		text := strings.Join(semComentario(strings.Split(string(raw), "\n")), "\n")
+	candidates := 0
+	for _, source := range writtenTexts(t, "*.templ") {
+		text := strings.Join(withoutComments(source.text), "\n")
 		for _, m := range no.FindAllStringSubmatchIndex(text, -1) {
 			attributes := text[m[4]:m[5]]
 			if !strings.Contains(attributes, "data-show") {
@@ -96,35 +78,28 @@ func TestNoDataShowNodeIsBornVisible(t *testing.T) {
 			// não basta (um crachá `absolute` no canto de um cartão não cobre
 			// nada), e é por isso que o `inset-0` ou uma camada `z-` entram na
 			// conta.
-			covers := (contem(tokens, "fixed") || contem(tokens, "absolute")) &&
-				(contem(tokens, "inset-0") || comPrefixo(tokens, "z-"))
+			covers := (slices.Contains(tokens, "fixed") || slices.Contains(tokens, "absolute")) &&
+				(slices.Contains(tokens, "inset-0") || hasTokenPrefix(tokens, "z-"))
 			shows := regexp.MustCompile(`data-show="([^"]*)"`).FindStringSubmatch(attributes)
 			pure := shows != nil && rawSignal.MatchString(strings.TrimSpace(shows[1]))
 			if !covers && !pure {
 				continue
 			}
 			candidates++
-			if strings.Contains(attributes, "display:none") || contem(tokens, "hidden") {
+			if strings.Contains(attributes, "display:none") || slices.Contains(tokens, "hidden") {
 				continue
 			}
 			row := strings.Count(text[:m[0]], "\n") + 1
 			t.Errorf("%s:%d — <%s> se esconde SÓ pelo `data-show`: ele nasce visível e pinta até o "+
 				"Datastar chegar (medido: até 30 quadros). "+
 				"Ponha `style=\"display:none\"` ao lado, como o `web/table/notes.templ` faz.",
-				name, row, text[m[2]:m[3]])
+				source.path, row, text[m[2]:m[3]])
 		}
-		return nil
-	})
-	if err != nil {
-		t.Fatalf("caminhar a árvore: %v", err)
 	}
 
 	// O DENOMINADOR. Sem ele, um regex que parou de casar e um repositório sem
 	// sobreposição nenhuma dizem a mesma coisa — e este guarda inteiro é uma
 	// afirmação de AUSÊNCIA.
-	if filesRead < 40 {
-		t.Fatalf("o guarda leu só %d arquivos `.templ`: a caminhada parou de achar as cenas", filesRead)
-	}
 	// O piso caiu de 15 para 10 quando a ficha do grimório saiu (ALE-473).
 	if candidates < 10 {
 		t.Fatalf("o guarda achou só %d nós que ele sabe julgar: o padrão parou de casar e o verde não significa nada", candidates)

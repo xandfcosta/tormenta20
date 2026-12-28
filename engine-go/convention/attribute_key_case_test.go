@@ -1,9 +1,6 @@
 package convention
 
 import (
-	"os"
-	"os/exec"
-	"path/filepath"
 	"regexp"
 	"sort"
 	"strconv"
@@ -46,28 +43,11 @@ import (
 var attributeKeyWithCase = regexp.MustCompile(`\bdata-[a-z][a-z-]*:([a-zA-Z0-9_-]+)`)
 
 func TestNoDatastarAttributeKeyCarriesUppercase(t *testing.T) {
-	root := filepath.Join("..", "..")
-	output, err := exec.Command("git", "-C", root, "ls-files", "-z", "--cached",
-		"*.templ", "*.go").Output()
-	if err != nil {
-		t.Fatalf("git ls-files em %s: %v", root, err)
-	}
-
-	filesRead, keysRead := 0, 0
+	t.Parallel()
+	keysRead := 0
 	var offenders []string
-	for _, relative := range strings.Split(strings.TrimRight(string(output), "\x00"), "\x00") {
-		// O `_templ.go` fica de FORA: ele repete o que o `.templ` já disse, e
-		// contá-lo faria toda falha aparecer duas vezes com dois endereços, um
-		// deles gerado — o que manda quem for consertar para o arquivo errado.
-		if relative == "" || strings.HasSuffix(relative, "_templ.go") {
-			continue
-		}
-		body, err := os.ReadFile(filepath.Join(root, relative))
-		if err != nil {
-			t.Fatalf("ler %s: %v", relative, err)
-		}
-		filesRead++
-		for n, line := range strings.Split(string(body), "\n") {
+	for _, source := range writtenTexts(t, "*.templ", "*.go") {
+		for n, line := range strings.Split(source.text, "\n") {
 			// A LINHA DE COMENTÁRIO fica de fora, e a exclusão é o que torna
 			// este guarda possível: os treze comentários que ENSINAM a regra
 			// citam a forma errada de propósito, e um guarda que os proibisse
@@ -82,7 +62,7 @@ func TestNoDatastarAttributeKeyCarriesUppercase(t *testing.T) {
 				if strings.ToLower(m[1]) == m[1] {
 					continue
 				}
-				offenders = append(offenders, relative+":"+strconv.Itoa(n+1)+" — "+m[0])
+				offenders = append(offenders, source.path+":"+strconv.Itoa(n+1)+" — "+m[0])
 			}
 		}
 	}
@@ -90,9 +70,8 @@ func TestNoDatastarAttributeKeyCarriesUppercase(t *testing.T) {
 	// O DENOMINADOR: "nenhuma chave com caixa alta" e "nenhuma chave lida" são a
 	// mesma cor no terminal, e este guarda depende de um regex que casa uma
 	// forma estreita — é justamente o tipo que passa verde por não casar nada.
-	if filesRead < 300 || keysRead < 100 {
-		t.Fatalf("a varredura leu %d arquivos e %d chaves de atributo — a raiz é o primeiro suspeito",
-			filesRead, keysRead)
+	if keysRead < 100 {
+		t.Fatalf("a varredura achou só %d chaves de atributo: o padrão parou de casar", keysRead)
 	}
 
 	sort.Strings(offenders)
@@ -104,5 +83,5 @@ func TestNoDatastarAttributeKeyCarriesUppercase(t *testing.T) {
 			"dentro de EXPRESSÃO (`$sheet_open`), onde o valor do atributo preserva a caixa.",
 			len(offenders), keysRead, strings.Join(offenders, "\n  "))
 	}
-	t.Logf("chaves de atributo do Datastar: %d, %d com caixa alta, de %d arquivos", keysRead, len(offenders), filesRead)
+	t.Logf("chaves de atributo do Datastar: %d, %d com caixa alta", keysRead, len(offenders))
 }

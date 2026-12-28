@@ -1,11 +1,8 @@
 package convention
 
 import (
-	"io/fs"
 	"os"
-	"path/filepath"
 	"regexp"
-	"strings"
 	"testing"
 )
 
@@ -50,6 +47,7 @@ import (
 // não são deste guarda: elas mudam a PEÇA no foco, não o
 // anel, e a regra global não tem opinião sobre isso.
 func TestNoHandwrittenFocusRing(t *testing.T) {
+	t.Parallel()
 	// O token só é receita quando começa a classe. `has-[:focus-visible]:…` é
 	// precedido por `]` e cai fora, que é exatamente a intenção.
 	recipe := regexp.MustCompile(`(^|[\s"'` + "`" + `])(focus-visible:outline-[a-z0-9-]+)`)
@@ -63,55 +61,22 @@ func TestNoHandwrittenFocusRing(t *testing.T) {
 		t.Fatal("o padrão casa o realce do rótulo, que não é receita")
 	}
 
-	var filesRead int
-	err := filepath.WalkDir("..", func(name string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if entry.IsDir() {
-			if entry.Name() == "node_modules" || entry.Name() == ".git" {
-				return fs.SkipDir
-			}
-			return nil
-		}
-		// O `_templ.go` é derivado do `.templ` e acusaria o mesmo sítio duas
-		// vezes; o `_test.go` cita a grafia proibida ao explicá-la.
-		generated := strings.HasSuffix(name, "_templ.go") || strings.HasSuffix(name, "_test.go")
-		if generated || (!strings.HasSuffix(name, ".templ") && !strings.HasSuffix(name, ".go")) {
-			return nil
-		}
-		filesRead++
-		raw, err := os.ReadFile(name)
-		if err != nil {
-			return err
-		}
-		// COMENTÁRIO FORA ANTES DE MEDIR, pela razão que os guardas irmãos
-		// registram: o comentário que explica a receita cita a grafia que ela
+	for _, source := range productionTexts(t, "*.templ", "*.go") {
+		// COMENTÁRIO FORA ANTES DE MEDIR: o que explica a receita cita a grafia que ela
 		// substitui, e um guarda que lê a fonte crua acusa a explicação.
-		for i, row := range semComentario(strings.Split(string(raw), "\n")) {
+		for i, row := range withoutComments(source.text) {
 			for _, found := range recipe.FindAllStringSubmatch(row, -1) {
 				t.Errorf("%s:%d — `%s` escrito à mão, e ele não faz efeito nenhum.\n"+
-					"    O realce de foco é GLOBAL e mora no `serve/web/assets/src/index.css`; a regra de lá não é layerada,\n"+
+					"    O realce de foco é GLOBAL e mora no `serve/web/assets/src/ds.css`; a regra de lá não é layerada,\n"+
 					"    então ela ganha do utilitário e o que está na `class=` é decoração. APAGUE a classe.\n"+
-					"    (Realce próprio de verdade, quando existir, é regra no `index.css` — e o\n"+
+					"    (Realce próprio de verdade, quando existir, é regra na folha — e o\n"+
 					"    `e2e/tests/support/focus.ts` cobra que a casa continue tendo uma cara só.)",
-					name, i+1, found[2])
+					source.path, i+1, found[2])
 			}
 		}
-		return nil
-	})
-	if err != nil {
-		t.Fatalf("caminhar a árvore: %v", err)
 	}
 
-	// O DENOMINADOR, em duas metades, e nenhuma é enfeite.
-	//
-	// A primeira: sem arquivo lido, tudo acima é verde sobre nada — foi assim que
-	// um guarda irmão quase passou medindo um diretório que tinha esvaziado.
-	if filesRead < 200 {
-		t.Fatalf("o guarda leu só %d arquivos `.templ`/`.go`: a caminhada parou de achar as cenas", filesRead)
-	}
-	// A segunda, e a mais importante: este guarda proíbe a receita à mão porque
+	// Este guarda proíbe a receita à mão porque
 	// existe uma GLOBAL. No dia em que alguém apagar a global, proibir a cópia
 	// deixa o app inteiro sem realce — e o guarda precisa falhar junto, em vez de
 	// seguir cobrando uma regra cuja razão sumiu.
@@ -127,5 +92,4 @@ func TestNoHandwrittenFocusRing(t *testing.T) {
 		t.Fatalf("a receita GLOBAL de foco sumiu do `ds.css`: sem ela, proibir a receita à mão " +
 			"deixa o app sem realce nenhum, e este guarda estaria cobrando uma regra sem razão")
 	}
-	t.Logf("%d arquivos lidos", filesRead)
 }

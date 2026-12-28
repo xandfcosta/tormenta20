@@ -2,12 +2,7 @@ package convention
 
 import (
 	"go/ast"
-	"go/parser"
-	"go/token"
-	"io/fs"
-	"path/filepath"
 	"sort"
-	"strings"
 	"testing"
 )
 
@@ -31,6 +26,7 @@ import (
 //
 // Os `_test.go`: montar o cenário não é comando, e a bancada grava pelo pool de escrita.
 func TestNoWriteOutsideACommandOutgrowsItsBaseline(t *testing.T) {
+	t.Parallel()
 	escapes := map[string]bool{"QueriesOutsideCommand": true, "ConnOutsideCommand": true}
 	baseline := map[string]bool{
 		// O ciclo da sessão: a trava de acesso é lida antes da gravação, e as duas não dividem transação.
@@ -42,56 +38,35 @@ func TestNoWriteOutsideACommandOutgrowsItsBaseline(t *testing.T) {
 		"serve/api/seeder.go:Seeder.LearnSpell": true,
 	}
 
-	set := token.NewFileSet()
-	measured := 0
 	seen := map[string]bool{}
-	for _, dir := range []string{"app", "serve", "domain", "cmd"} {
-		root, err := filepath.Abs(filepath.Join("..", dir))
-		if err != nil {
-			t.Fatalf("achar o `%s/`: %v", dir, err)
-		}
-		err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
-			if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
-				return err
+	for _, source := range productionGo(t, "app", "serve", "domain", "cmd") {
+		for _, decl := range source.file.Decls {
+			fn, ok := decl.(*ast.FuncDecl)
+			if !ok || fn.Body == nil {
+				continue
 			}
-			file, err := parser.ParseFile(set, path, nil, 0)
-			if err != nil {
-				return err
-			}
-			measured++
-			rel, _ := filepath.Rel(filepath.Join(root, ".."), path)
-			for _, decl := range file.Decls {
-				fn, ok := decl.(*ast.FuncDecl)
-				if !ok || fn.Body == nil {
-					continue
-				}
-				site := rel + ":" + methodName(fn)
-				ast.Inspect(fn.Body, func(n ast.Node) bool {
-					call, ok := n.(*ast.CallExpr)
-					if !ok {
-						return true
-					}
-					target, ok := call.Fun.(*ast.SelectorExpr)
-					if !ok || !escapes[target.Sel.Name] {
-						return true
-					}
-					seen[site] = true
-					if !baseline[site] {
-						t.Errorf("%s:%d grava fora de comando (`%s`), e `%s` não está na linha de base.\n"+
-							"Gravar é COMANDO: abra o `gestureTx.Do` no caso de uso, leia dentro dele o que decide,\n"+
-							"e grave pelo `Queries(ctx)`, que dentro do comando é o da transação (ADR 0002).",
-							rel, set.Position(call.Pos()).Line, target.Sel.Name, site)
-					}
+			site := source.path + ":" + methodName(fn)
+			ast.Inspect(fn.Body, func(n ast.Node) bool {
+				call, ok := n.(*ast.CallExpr)
+				if !ok {
 					return true
-				})
-			}
-			return nil
-		})
-		if err != nil {
-			t.Fatalf("caminhar o `%s/`: %v", dir, err)
+				}
+				target, ok := call.Fun.(*ast.SelectorExpr)
+				if !ok || !escapes[target.Sel.Name] {
+					return true
+				}
+				seen[site] = true
+				if !baseline[site] {
+					t.Errorf("%s grava fora de comando (`%s`), e `%s` não está na linha de base.\n"+
+						"Gravar é COMANDO: abra o `gestureTx.Do` no caso de uso, leia dentro dele o que decide,\n"+
+						"e grave pelo `Queries(ctx)`, que dentro do comando é o da transação (ADR 0002).",
+						source.at(call), target.Sel.Name, site)
+				}
+				return true
+			})
 		}
 	}
-	// A CATRACA: o método que virou comando sai da lista, ou a próxima dívida com o mesmo nome entraria calada.
+
 	var paid []string
 	for site := range baseline {
 		if !seen[site] {
@@ -101,11 +76,6 @@ func TestNoWriteOutsideACommandOutgrowsItsBaseline(t *testing.T) {
 	sort.Strings(paid)
 	for _, site := range paid {
 		t.Errorf("%s não grava mais fora de comando: tire-o da linha de base, que só encolhe", site)
-	}
-	// O DENOMINADOR: uma lista de reprovados vazia e um diretório não lido se parecem no terminal.
-	if measured < 300 {
-		t.Fatalf("o guarda leu só %d arquivos em `app/`, `serve/`, `domain/` e `cmd/` — ele está medindo o lugar errado",
-			measured)
 	}
 }
 

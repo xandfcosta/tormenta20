@@ -31,6 +31,7 @@ import (
 // O que ele NÃO pega: a cópia de NOME diferente. Não há como casá-la sem uma lista à mão, e a lista seria o
 // parágrafo que este guarda existe para não ser.
 func TestNoCatalogReaderDropsAFieldSilently(t *testing.T) {
+	t.Parallel()
 	root, err := filepath.Abs("..")
 	if err != nil {
 		t.Fatal(err)

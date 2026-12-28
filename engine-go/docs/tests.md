@@ -71,11 +71,14 @@ diretório em que mora se varresse `.`, ou que é da família das CITAÇÕES
 
 - **O terreno é o DIRETÓRIO, nunca padrão de nome**: glob deixa de casar no
   renome, e o guarda segue VERDE medindo menos.
+- **Leia a árvore pelos ajudantes da casa**: `goSources` para a AST, `writtenTexts` e `productionTexts` para o texto (o
+  índice do git, e não o disco), `typedPackagesUnder` quando a pergunta é de quem é o método ou o que ele devolve. Pergunta
+  de tipo feita por nome deixa passar a variável no meio do caminho.
 - **Guarda que proíbe a cópia falha quando o original some** — o
-  `TestNoHandwrittenFocusRing` afirma que a regra global segue no `index.css`.
-- **A LÁPIDE é declarada, não apagada**: `// Aqui morava o TestX, que prendia…`
-  diz o que o `git log` esconde; os guardas de citação pedem que entre em
-  `tombstones`, `arquivosAusentesDePROPOSITO` ou `simbolosAusentesDePROPOSITO`.
+  `TestNoHandwrittenFocusRing` afirma que a regra global segue no `ds.css`.
+- **Teste apagado sai também da prosa.** A frase que o citava diz a regra sem o nome dele: a história está no
+  `git log`, e a lição, se houver, no `APRENDIZADOS.md`. Os guardas de citação perdoam só o que é de fora do
+  repositório (`foreignSymbols`, `filesOutsideGit`), e a entrada que ninguém mais cita reprova
 
 **Idioma não é guarda de pacote nenhum** — ver o
 [ADR 0010](../../adr/0010-idioma-se-confere-no-olho-sem-guarda.md). Nome PRÓPRIO do livro não é prosa:

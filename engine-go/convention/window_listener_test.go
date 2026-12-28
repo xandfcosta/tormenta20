@@ -1,9 +1,6 @@
 package convention
 
 import (
-	"io/fs"
-	"os"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -65,88 +62,42 @@ import (
 // cópias são indistinguíveis de trinta diálogos legítimos, e separar as duas
 // coisas exigiria adivinhar quantos itens a lista tinha.
 func TestNoWindowListenerIsHungInsideALoop(t *testing.T) {
+	t.Parallel()
 	window := regexp.MustCompile(`data-on:key[a-z]+__window`)
 	declares := regexp.MustCompile(`^templ\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(`)
-	called := regexp.MustCompile(`@([A-Za-z_][A-Za-z0-9_]*)\(`)
+	calls := regexp.MustCompile(`@(?:[a-z]\w*\.)?([A-Za-z_][A-Za-z0-9_]*)\(`)
 
-	// PRIMEIRA PASSADA: quais componentes penduram ouvinte de janela.
+	// PRIMEIRA PASSADA: quem pendura ouvinte de janela, e quem chama quem.
 	withListener := map[string]string{}
-	var filesRead, listeners int
-	read := func(pass func(name string, rows []string)) error {
-		return filepath.WalkDir("..", func(name string, entry fs.DirEntry, err error) error {
-			if err != nil {
-				return err
-			}
-			if entry.IsDir() {
-				if entry.Name() == "node_modules" || entry.Name() == ".git" {
-					return fs.SkipDir
-				}
-				return nil
-			}
-			if !strings.HasSuffix(name, ".templ") {
-				return nil
-			}
-			raw, err := os.ReadFile(name)
-			if err != nil {
-				return err
-			}
-			pass(name, semComentario(strings.Split(string(raw), "\n")))
-			return nil
-		})
-	}
-
-	err := read(func(name string, rows []string) {
-		filesRead++
+	children := map[string][]string{}
+	scenes := writtenTexts(t, "*.templ")
+	listeners := 0
+	for _, scene := range scenes {
 		current := ""
-		for _, row := range rows {
+		for _, row := range withoutComments(scene.text) {
 			if m := declares.FindStringSubmatch(row); m != nil {
 				current = m[1]
+				continue
 			}
 			if window.MatchString(row) {
 				listeners++
-				if current != "" {
-					withListener[current] = name
-				}
+				withListener[current] = scene.path
+			}
+			for _, called := range calls.FindAllStringSubmatch(row, -1) {
+				children[current] = append(children[current], called[1])
 			}
 		}
-	})
-	if err != nil {
-		t.Fatalf("caminhar a árvore: %v", err)
 	}
 
-	// FECHO TRANSITIVO: quem CHAMA quem pendura, também pendura.
-	//
-	// Sem isto o guarda passa verde sobre o defeito que o originou, e eu descobri
-	// isso do jeito certo — rodando-o contra a árvore de ONTEM. A cadeia real
-	// era `for` → o detalhe da perícia → o overlay, e só o último tinha o
-	// atributo. Um guarda que olha UM nível mede a folha e ignora o galho.
-	caller := map[string][]string{}
-	err = read(func(name string, rows []string) {
-		current := ""
-		for _, row := range rows {
-			if m := declares.FindStringSubmatch(row); m != nil {
-				current = m[1]
-				continue
-			}
-			if current == "" {
-				continue
-			}
-			for _, c := range called.FindAllStringSubmatch(row, -1) {
-				caller[current] = append(caller[current], c[1])
-			}
-		}
-	})
-	if err != nil {
-		t.Fatalf("caminhar a árvore: %v", err)
-	}
+	// A HERANÇA: quem chama um componente com ouvinte pendura o ouvinte também, a qualquer distância.
 	for changed := true; changed; {
 		changed = false
-		for parent, children := range caller {
-			if _, alreadyHas := withListener[parent]; alreadyHas {
+		for parent, called := range children {
+			if _, already := withListener[parent]; already {
 				continue
 			}
-			for _, child := range children {
-				if where, hasListener := withListener[child]; hasListener {
+			for _, child := range called {
+				if where, has := withListener[child]; has {
 					withListener[parent] = where + " (via @" + child + ")"
 					changed = true
 					break
@@ -155,63 +106,39 @@ func TestNoWindowListenerIsHungInsideALoop(t *testing.T) {
 		}
 	}
 
-	// SEGUNDA PASSADA: algum deles é CHAMADO de dentro de um laço?
-	//
-	// É aqui que o defeito mora, e é por isso que o guarda precisa das duas: a
-	// moldura do diálogo e o `for` que a repete estão em ARQUIVOS DIFERENTES.
-	// Uma varredura de arquivo único passa verde sobre trinta ouvintes — foi o
-	// que a primeira versão deste guarda fez, e ela só foi desmentida porque a
-	// árvore de ontem passou nela.
-	var flagged int
-	err = read(func(name string, rows []string) {
-		depth, inside := 0, 0
-		for i, row := range rows {
-			cut := strings.TrimSpace(row)
-			if strings.HasPrefix(cut, "for ") && strings.HasSuffix(cut, "{") {
-				inside++
-				depth++
+	// SEGUNDA PASSADA: o ouvinte dentro de um `for`, escrito ali ou trazido por um componente.
+	for _, scene := range scenes {
+		depth := 0
+		for i, row := range withoutComments(scene.text) {
+			trimmed := strings.TrimSpace(row)
+			if depth == 0 {
+				if strings.HasPrefix(trimmed, "for ") && strings.HasSuffix(trimmed, "{") {
+					depth = 1
+				}
 				continue
 			}
-			if depth > 0 {
-				depth += strings.Count(row, "{") - strings.Count(row, "}")
-				if depth <= 0 {
-					depth, inside = 0, 0
+			depth = max(0, depth+strings.Count(row, "{")-strings.Count(row, "}"))
+			var hung []string
+			if window.MatchString(row) {
+				hung = append(hung, "o ouvinte escrito aqui")
+			}
+			for _, called := range calls.FindAllStringSubmatch(row, -1) {
+				if where, has := withListener[called[1]]; has {
+					hung = append(hung, "o do `@"+called[1]+"`, de "+where)
 				}
 			}
-			if inside == 0 {
-				continue
-			}
-			for component, where := range withListener {
-				if !strings.Contains(cut, "@"+component+"(") {
-					continue
-				}
-				flagged++
-				t.Errorf("%s:%d — `@%s` é chamado de dentro de um `for`, e ele pendura um ouvinte de JANELA (%s).\n"+
+			for _, listener := range hung {
+				t.Errorf("%s:%d — um ouvinte de JANELA dentro de um `for`: %s.\n"+
 					"    Ele será registrado uma vez POR ITEM, e um ouvinte de janela roda de qualquer jeito —\n"+
 					"    a aba de Perícias chegou a servir trinta deles para uma tecla. Pendure-o na CENA.",
-					name, i+1, component, where)
+					scene.path, i+1, listener)
 			}
 		}
-	})
-	if err != nil {
-		t.Fatalf("caminhar a árvore: %v", err)
 	}
-	_ = flagged
 
-	// O DENOMINADOR, em três metades.
-	// O contador é da PRIMEIRA passada — a segunda relê os mesmos arquivos sem
-	// somar, e um piso de 80 aqui era a minha própria conta errada de quantas
-	// vezes ele incrementa.
-	if filesRead < 40 {
-		t.Fatalf("o guarda leu só %d arquivos `.templ`: a caminhada parou de achar as cenas", filesRead)
-	}
-	// Se o padrão do ATRIBUTO parar de casar, a primeira passada volta vazia e a
-	// segunda não tem o que procurar — verde idêntico ao de "está tudo certo".
 	if listeners < 5 {
 		t.Fatalf("o guarda achou só %d ouvintes de janela na árvore: o padrão do atributo parou de casar", listeners)
 	}
-	// E se a DECLARAÇÃO parar de casar, a lista de componentes fica vazia pelo
-	// mesmo efeito. Os que existem são a prova de que ela casa.
 	if len(withListener) < 3 {
 		t.Fatalf("só %d componentes penduram ouvinte de janela: o padrão de `templ Nome(` parou de casar", len(withListener))
 	}

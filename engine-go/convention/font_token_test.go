@@ -45,6 +45,7 @@ var (
 )
 
 func TestEveryFontTokenNamesAFaceTheAppShips(t *testing.T) {
+	t.Parallel()
 	// TODA folha-fonte, e não só o `index.css`: o sistema Tempestade mora no
 	// `ds.css` (ALE-479), e um guarda que lesse um arquivo só deixaria a face do
 	// sistema novo apontar para a máquina sem acusar nada — foi medido, com a
