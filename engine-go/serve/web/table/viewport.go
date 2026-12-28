@@ -120,16 +120,15 @@ var wheelMovesViewport = fmt.Sprintf(
 		"evt.clientX - janela.left", "evt.clientY - janela.top"),
 	sinalDaVistaX, sinalDaVistaY)
 
-// centerViewport põe um quadrado do plano no meio da tela.
+// centerViewport põe um ponto do plano, em quadrados, no meio da `cena`, que quem chama já tem na mão.
 //
 // Sem caixa que rola, o que se move é a janela — e ela é PURA aritmética no
 // cliente, como todo o resto do enquadramento.
-func centerViewport(x, y int) string {
+func centerViewport(x, y string) string {
 	return fmt.Sprintf(
-		"const cena = document.getElementById(%q); "+
-			"$viewport_x = (%d + 0.5) * $square - cena.clientWidth / 2; "+
-			"$viewport_y = (%d + 0.5) * $square - cena.clientHeight / 2",
-		sceneId, x, y)
+		"$viewport_x = (%s) * $square - cena.clientWidth / 2; "+
+			"$viewport_y = (%s) * $square - cena.clientHeight / 2",
+		x, y)
 }
 
 // sceneId é como o centralizar acha a janela para medir: a CENA, que é a caixa
