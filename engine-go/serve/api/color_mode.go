@@ -2,8 +2,8 @@ package api
 
 import (
 	"net/http"
-	"strings"
 
+	"t20engine/serve/web/routes"
 	"t20engine/serve/web/ui"
 )
 
@@ -43,7 +43,7 @@ func (s *Server) handleColorMode(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.SetCookie(w, cookie)
-	http.Redirect(w, r, localReturn(r.PostFormValue("voltar")), http.StatusSeeOther)
+	http.Redirect(w, r, routes.LocalPath(r.PostFormValue("voltar")), http.StatusSeeOther)
 }
 
 // formModes traduz o campo do formulário para o valor do cookie. O formulário
@@ -52,14 +52,4 @@ func (s *Server) handleColorMode(w http.ResponseWriter, r *http.Request) {
 var formModes = map[string]ui.ColorMode{
 	"claro":  ui.ColorModeLight,
 	"escuro": ui.ColorModeDark,
-}
-
-// localReturn só aceita volta para DENTRO do app. Um `voltar` vindo do
-// formulário é texto do cliente, e redirecionar para ele sem conferir é o
-// redirecionamento aberto de manual: `//outro.site` também começa com barra.
-func localReturn(raw string) string {
-	if !strings.HasPrefix(raw, "/") || strings.HasPrefix(raw, "//") || strings.HasPrefix(raw, "/\\") {
-		return "/"
-	}
-	return raw
 }

@@ -153,12 +153,24 @@ func TestTheDoorSignsInAndSendsToTheDestination(t *testing.T) {
 	}
 }
 
-// O destino pedido vira campo oculto aqui, e um destino EXTERNO transformaria a
-// porta em redirecionamento aberto: o link sai do nosso domínio, o jogador
-// confia nele, e a página que recebe pode imitar esta.
-//
-// A regra é da CENA e está presa em `web/door/routes_test.go` — um teste
-// unitário dela não alcança função não exportada de outro pacote.
+// O LINK PARA A PORTA NÃO LEVA PARA OUTRO SITE: nem ao entrar, nem para quem já tinha sessão, nem pelo campo
+// oculto que a tela devolve. Os textos que o navegador lê como outro site são medidos no `routes.LocalPath`.
+func TestTheDoorNeverSendsToAnotherSite(t *testing.T) {
+	f := newDoor(t)
+	const outside = `/\outro.site`
+	link := "/entrar?redirect=" + url.QueryEscape(outside)
+
+	signedIn := f.bate(t, "/entrar", url.Values{"email": {f.email}, "senha": {f.password}, "destino": {outside}}, "")
+	if got := signedIn.Header().Get("Location"); got != "/" {
+		t.Errorf("entrar com destino %q levou a %q, queria /", outside, got)
+	}
+	if got := f.bate(t, link, nil, f.sessao(t)).Header().Get("Location"); got != "/" {
+		t.Errorf("quem já tinha sessão foi levado a %q, queria /", got)
+	}
+	if body := f.bate(t, link, nil, "").Body.String(); !strings.Contains(body, `name="destino" value="/"`) {
+		t.Errorf("a tela de entrar guardou no formulário o destino de fora %q", outside)
+	}
+}
 
 func TestTheDoorSendsWhoAlreadyHasASessionAwayFromTheSignInScreen(t *testing.T) {
 	f := newDoor(t)

@@ -124,6 +124,7 @@ var sceneBoundaries = map[string]sceneBoundary{
 		"infra/httpio":     whyCause,
 		"infra/wire":       "a grafia única do e-mail",
 		"serve/web/ds":     whyKit,
+		"serve/web/routes": whyRoutes,
 		"serve/web/ui":     whyShell,
 	}},
 	"finder": {

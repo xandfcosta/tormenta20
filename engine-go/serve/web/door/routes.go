@@ -15,6 +15,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/go-chi/chi/v5"
 
+	"t20engine/serve/web/routes"
 	"t20engine/serve/web/ui"
 )
 
@@ -31,8 +32,8 @@ import (
 // Os endereços moram AQUI e não em quem monta: a cena é a dona do que ela
 // atende, e quem a hospeda escolhe só onde encaixá-la.
 func Routes(r chi.Router, s Scene) {
-	r.Get("/entrar", s.handleSignIn)
-	r.Post("/entrar", s.handleSignInSubmit)
+	r.Get(routes.SignIn, s.handleSignIn)
+	r.Post(routes.SignIn, s.handleSignInSubmit)
 	r.Get("/criar-conta", s.handleSignUp)
 	r.Post("/criar-conta", s.handleSignUpSubmit)
 	r.Get("/redefinir-senha", s.handleReset)
@@ -49,7 +50,7 @@ func (s Scene) handleSignIn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.writeDoor(w, r, http.StatusOK, signInPage(signInView{
-		Destination: requestedDestination(r.URL.Query().Get("redirect")),
+		Destination: routes.LocalPath(r.URL.Query().Get("redirect")),
 	}))
 }
 
@@ -60,7 +61,7 @@ func (s Scene) handleSignInSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 	v := signInView{
 		Email:       strings.TrimSpace(r.PostFormValue("email")),
-		Destination: requestedDestination(r.PostFormValue("destino")),
+		Destination: routes.LocalPath(r.PostFormValue("destino")),
 	}
 	password := r.PostFormValue("senha")
 
@@ -96,7 +97,7 @@ func (s Scene) handleSignUp(w http.ResponseWriter, r *http.Request) {
 		// Sem convite a tela nem abre. O servidor já recusa com 403, mas uma tela
 		// de cadastro aberta parece um cadastro comum — o destino é a de entrar,
 		// onde a frase explica que a mesa é por convite.
-		http.Redirect(w, r, "/entrar", http.StatusSeeOther)
+		http.Redirect(w, r, routes.SignIn, http.StatusSeeOther)
 		return
 	}
 	s.writeDoor(w, r, http.StatusOK, signUpPage(signUpView{Invite: invite}))
@@ -204,7 +205,7 @@ func (s Scene) handleResetSubmit(w http.ResponseWriter, r *http.Request) {
 	// Sem sessão: quem redefiniu a senha entra com ela. Emitir cookie aqui
 	// transformaria um link de recuperação num login, e o link chega por um
 	// canal que ninguém controla.
-	http.Redirect(w, r, "/entrar", http.StatusSeeOther)
+	http.Redirect(w, r, routes.SignIn, http.StatusSeeOther)
 }
 
 // linkView pergunta pelo link ANTES de o formulário existir. Um link vencido
@@ -257,19 +258,7 @@ func (s Scene) alreadySignedIn(r *http.Request) (string, bool) {
 	if !s.deps.HasSession(r) {
 		return "", false
 	}
-	return requestedDestination(r.URL.Query().Get("redirect")), true
-}
-
-// requestedDestination só aceita caminho INTERNO. Um `?redirect=` que aceitasse
-// `https://outro.site` transformaria a porta em redirecionamento aberto: o link
-// sai do nosso domínio, o jogador confia, e a página que recebe pode imitar
-// esta. Barra dupla é o caso que engana — `//outro.site` é protocol-relative e
-// o navegador o trata como absoluto.
-func requestedDestination(raw string) string {
-	if raw == "" || !strings.HasPrefix(raw, "/") || strings.HasPrefix(raw, "//") {
-		return "/"
-	}
-	return raw
+	return routes.LocalPath(r.URL.Query().Get("redirect")), true
 }
 
 // withFormFieldNames traduz as chaves do `refusal.ByField` da API (`password`)

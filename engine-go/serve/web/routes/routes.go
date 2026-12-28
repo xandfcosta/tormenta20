@@ -68,6 +68,9 @@ const Book = "/livro"
 // verbete **leitor** no GLOSSARY.
 const Reader = "/livro/ler"
 
+// SignIn é a porta de entrar. O leitor a cita para não oferecê-la como volta.
+const SignIn = "/entrar"
+
 // Entry é a rota que devolve UM verbete como fragmento, para a caixa que o
 // mostra por cima da cena sem tirar a pessoa da regra que ela lia.
 const Entry = "/verbete"
