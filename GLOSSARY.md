@@ -558,7 +558,7 @@ teste foi o primeiro lugar onde ele precisou existir.
 | **cortina** | `curtain` | `curtained` já existia no fio |
 | **lente** | `lens` | `TestTheLensSaysHowManyVanished` |
 | **palco** | `stage` | a área da cena da sessão, que o mapa ocupa. O palco do elenco, com o retrato e o trilho, saiu |
-| **trilho** | `rail` | `TestTheRailOffersEveryStop` |
+| **trilho** | `rail` | `TestTheMasterFrameReachesEveryTool` |
 | **trilha** | `trail` | `TestTheTrailSlugsAreUnique` |
 | **régua** | `ruler` | `TestTheRulerHasNoDirection` |
 | **gabarito** | `template` | `TestTheTemplateRefusesAShapeTheBookDoesNotHave` |
@@ -579,7 +579,7 @@ teste foi o primeiro lugar onde ele precisou existir.
 | **gaveta** | `drawer` | e2e `a recuperação sai da fileira quando o palco é baixo` (a do palco), `CreatureFilters` (a dos filtros do Bestiário) |
 | **área** (de transferência) | `clipboard` | e2e `colar põe outro igual no centro da vista` |
 | **monograma** | `monogram`, `.monograma` | `TestTheMonogramComesFromTheKindAndTheNumberBecomesASeal` |
-| **matiz** | `hue` | `TestTheNameHueMatchesTheJs` |
+| **matiz** | `hue` | `TestTheHueOfANameNeverChanges` |
 | **sobrecarga** | `overload` | `TestOverloadPenalizesDisplacementAndArmorExpertises` |
 | **mesa** (as pessoas conectadas) | `table` | `TableMember`, `TableRoute`, `TestTheTableDoesNotLeakHiddenHp` |
 | **bolsa inicial** | `purse` (na frase) | a Tabela 3-1 mora em `startingMoneyByLevel` |

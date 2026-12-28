@@ -96,11 +96,11 @@ func isSubsequence(field, target string) bool {
 // "Abalado" poderia não estar entre elas: cortar sem ranquear é escolher ao
 // acaso o que a pessoa vê.
 
-// pontuaBusca mede o quanto o NOME casa com o que foi digitado. Zero é não
+// Score mede o quanto o NOME casa com o que foi digitado. Zero é não
 // casar; maior é melhor.
 //
-//	pontuaBusca("Abalado", "abal")      // → 80, prefixo
-//	pontuaBusca("Bola de Fogo", "fogo") // → 60, começa uma palavra
+//	Score("Abalado", "abal")      // → 80, prefixo
+//	Score("Bola de Fogo", "fogo") // → 60, começa uma palavra
 //
 // Só o nome, e de propósito: casar por descrição não distingue o verbete que a
 // pessoa procura do que apenas menciona a palavra. A descrição entra por fora,

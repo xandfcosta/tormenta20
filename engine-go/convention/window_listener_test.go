@@ -44,7 +44,7 @@ import (
 // 0,175ms por quadro contra um orçamento de 16,7ms. Juntar tudo num ouvinte
 // devolveria 0,156ms por quadro no gesto mais medido do app. Não paga.
 //
-// Quem cobra o gesto por peça agora é o `TestNoTokenGestureAnswersForAnotherToken`,
+// Quem cobra o gesto por peça agora é o `TestEveryTokenGestureAnswersOnlyForItsOwnToken`,
 // no `web/table`: ele não conta ouvintes, ele exige que cada um reconheça a
 // PRÓPRIA peça.
 //
