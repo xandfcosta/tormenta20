@@ -14,13 +14,13 @@ import (
 templ deliveryDialog(v View) {
 	@ds.Dialog("delivery-dialog", "Entregar item", deliveryFoot(v)) {
 		<div class="ds-camp-form">
-			<div data-show="$delivery_item == ''">
+			<div { ui.ShownWhen("$delivery_item == ''", ui.StartsShown)... }>
 				@ds.SearchField("delivery-search", "Buscar item do livro", templ.Attributes{
 					"data-bind:delivery_search": true, "data-on:input__debounce.250ms": deliveryPost(v, "rascunho"),
 				})
 			</div>
 			<div id="delivery-item"></div>
-			<div data-show="$delivery_item != ''" style="display:none">
+			<div { ui.ShownWhen("$delivery_item != ''", ui.StartsHidden)... }>
 				@ds.TextField(ds.Field{ID: "delivery-name", Label: "Nome na ficha", Help: "Vazio, fica o nome do livro."}, templ.Attributes{
 					"maxlength": strconv.Itoa(sheet.MaxItemNameLength), "data-bind:delivery_name": true,
 					"data-on:input__debounce.400ms": deliveryPost(v, "rascunho"),

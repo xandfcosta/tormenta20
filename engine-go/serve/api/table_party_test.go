@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"t20engine/domain/board"
+
+	"golang.org/x/net/html"
 )
 
 func TestOnlyTheGmMarksAGroup(t *testing.T) {
@@ -166,11 +168,8 @@ func TestTheRestingLayerServesBothGestures(t *testing.T) {
 	// cena que só não tem peça nenhuma.
 	sheet, _ := sceneIds(t, f)
 	f.posts(t, f.gm, f.tableUrl()+"/tabuleiro/pecas", `{"map_selection":"`+sheet+`"}`)
-	screen := f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String()
+	screen := html.UnescapeString(f.requests(t, f.gm, http.MethodGet, f.tableUrl(), "").Body.String())
 
-	// O valor é CONSTANTE no `.templ`, então ele sai LITERAL no HTML — só o
-	// dinâmico é escapado. Procurar a forma escapada acha zero e acusa
-	// "0 camadas" sobre uma cena correta.
 	if howMany := strings.Count(screen, `data-show="$tool === ''"`); howMany != 1 {
 		t.Errorf("há %d camadas de repouso; com mais de uma a de baixo nunca recebe o dedo", howMany)
 	}

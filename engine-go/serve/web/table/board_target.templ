@@ -6,11 +6,11 @@ import "t20engine/serve/web/ui"
 // bloco por peça que pode ser alvo, mostrado pelo `$turn_target`, porque quem escolhe o alvo é o navegador e a
 // distância é do servidor. O ✕ só fecha o painel: o alvo continua escolhido (decisão do dono).
 templ boardTargetHead(v BoardView) {
-	<div class="ds-board-target-head" data-show="$board_panel" style="display:none">
+	<div class="ds-board-target-head" { ui.ShownWhen("$board_panel", ui.StartsHidden)... }>
 		<div class="ds-board-target-who">
 			for _, p := range v.Tokens {
 				if p.PicksTarget {
-					<div data-show={ "$turn_target === '" + p.EntryID + "'" } style="display:none">
+					<div { ui.ShownWhen("$turn_target === '" + p.EntryID + "'", ui.StartsHidden)... }>
 						<div class="ds-row-meta">Contra</div>
 						<div class="ds-board-target-name">{ p.Label }</div>
 						if p.Reach != "" {

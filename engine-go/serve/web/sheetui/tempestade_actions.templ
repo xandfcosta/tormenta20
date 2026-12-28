@@ -117,7 +117,7 @@ templ actionRowDs(v View, group actionGroup, row actionRow) {
 		}
 		if len(row.Boosts) > 0 {
 			<span class="ds-row-value">
-				<span class="ds-boost-cost" data-show={ boostOnExpr(row.Weapon) } data-text={ boostCostExpr(row.Weapon, row.Boosts) }></span>
+				<span class="ds-boost-cost" { ui.ShownWhen(boostOnExpr(row.Weapon), ui.StartsHidden)... } data-text={ boostCostExpr(row.Weapon, row.Boosts) }></span>
 				<span data-text={ boostPreviewExpr(row.Weapon, row.Boosts, "attack", row.Value) }>{ row.Value }</span>
 			</span>
 		} else if row.Value != "" {

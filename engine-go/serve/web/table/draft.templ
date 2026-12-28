@@ -88,6 +88,6 @@ templ draftBoardRegion(v draftView) {
 		// A RECUSA do gesto, no mesmo sinal que o rodapé do mestre usa na Mesa: é a
 		// mesma pergunta ("o servidor não aceitou o quê?") e um sinal novo faria a
 		// recusa acender em dois lugares que podem discordar.
-		<p class="ds-help ds-board-refusal" data-show="$command_error != ''" style="display:none" data-text="$command_error" aria-live="assertive"></p>
+		<p class="ds-help ds-board-refusal" { ui.ShownWhen("$command_error != ''", ui.StartsHidden)... } data-text="$command_error" aria-live="assertive"></p>
 	</div>
 }

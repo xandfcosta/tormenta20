@@ -22,8 +22,7 @@ import (
 templ drawnTemplate(v BoardView) {
 	<svg
 		aria-hidden="true"
-		data-show={ "$template_path !== '' && $tool === '" + FerramentaDoGabarito + "'" }
-		style="display:none"
+		{ ui.ShownWhen("$template_path !== '' && $tool === '" + FerramentaDoGabarito + "'", ui.StartsHidden)... }
 		class="board-measure board-measure-back"
 	>
 		<g data-attr:transform={ viewportDrawing }>
@@ -40,14 +39,14 @@ templ drawnTemplate(v BoardView) {
 			// casa para as outras (p225). Sempre no centro, ele mostraria a origem meio
 			// quadrado longe de onde a bola caiu.
 			<circle
-				data-show={ "$template_phase > 0" }
+				{ ui.ShownWhen("$template_phase > 0", ui.StartsHidden)... }
 				data-attr:cx="$template_x + ($template_at_intersection ? 0 : 0.5)"
 				data-attr:cy="$template_y + ($template_at_intersection ? 0 : 0.5)"
 				r="0.13"
 				class="board-ruler-tip"
 			></circle>
 			<circle
-				data-show="$template_phase === 1 && $template_aims"
+				{ ui.ShownWhen("$template_phase === 1 && $template_aims", ui.StartsHidden)... }
 				data-attr:cx="$template_aim_x + 0.5"
 				data-attr:cy="$template_aim_y + 0.5"
 				r="0.22"
@@ -70,8 +69,7 @@ templ drawnTemplate(v BoardView) {
 templ drawnRuler(v BoardView) {
 	<svg
 		aria-hidden="true"
-		data-show={ "$ruler_phase > 0 && $tool === '" + FerramentaDaRegua + "'" }
-		style="display:none"
+		{ ui.ShownWhen("$ruler_phase > 0 && $tool === '" + FerramentaDaRegua + "'", ui.StartsHidden)... }
 		class="board-measure board-measure-front"
 	>
 		<g data-attr:transform={ viewportDrawing }>
@@ -86,7 +84,7 @@ templ drawnRuler(v BoardView) {
 			// tem laço: os nós são fixos e cada um se mostra conforme a lista.
 			for _, i := range stopsReserve() {
 				<circle
-					data-show={ existsDot(i) }
+					{ ui.ShownWhen(existsDot(i), ui.StartsHidden)... }
 					data-attr:cx={ rulerStop(i, 0) }
 					data-attr:cy={ rulerStop(i, 1) }
 					r="0.13"
@@ -96,7 +94,7 @@ templ drawnRuler(v BoardView) {
 			// O ALVO na ponta VIVA, que é onde o dedo está. Ele some quando a
 			// régua congela: ali a ponta virou parada e já tem pingo.
 			<circle
-				data-show={ "$ruler_phase === " + number(reguaMedindo) }
+				{ ui.ShownWhen("$ruler_phase === " + number(reguaMedindo), ui.StartsHidden)... }
 				data-attr:cx="$ruler_aim_x + 0.5"
 				data-attr:cy="$ruler_aim_y + 0.5"
 				r="0.22"
@@ -109,7 +107,7 @@ templ drawnRuler(v BoardView) {
 		// máximo. Aqui ele fica do tamanho que se lê, e quem o posiciona é o mesmo
 		// par de números passado pelo `scale` à mão.
 		for _, i := range stopsReserve() {
-			<g data-show={ existsLabel(i) }>
+			<g { ui.ShownWhen(existsLabel(i), ui.StartsHidden)... }>
 				<text
 					data-attr:x={ legMid(i, 0) + " * $square - $viewport_x" }
 					data-attr:y={ legMid(i, 1) + " * $square - $viewport_y" }
@@ -360,8 +358,7 @@ templ markerActions(v BoardView, m boardMarker) {
 	<div
 		role="group"
 		aria-label={ "O que fazer com o marcador " + m.Text }
-		data-show={ chosenMarker(m.ID) }
-		style={ posicaoNoPlano(m.X, m.Y, 1), "display:none" }
+		{ ui.ShownWhen(chosenMarker(m.ID), ui.StartsHidden, posicaoNoPlano(m.X, m.Y, 1))... }
 		class="board-marker-actions"
 	>
 		<button
@@ -426,8 +423,7 @@ templ tokenMenu(v BoardView, p boardToken) {
 	<div
 		role="group"
 		aria-label={ "O que fazer com " + p.Label }
-		data-show={ chosenToken(p.ID) }
-		style={ posicaoNoPlano(p.X, p.Y, p.Footprint), "display:none" }
+		{ ui.ShownWhen(chosenToken(p.ID), ui.StartsHidden, posicaoNoPlano(p.X, p.Y, p.Footprint))... }
 		class="board-token-menu"
 	>
 		// VISIBILIDADE primeiro: é o verbo que a mesa vê, e o único cujo esquecimento
@@ -749,8 +745,7 @@ templ clickLayers(v BoardView) {
 	// vista presa ao dedo para sempre.
 	<div
 		aria-hidden="true"
-		data-show={ onIsTool(ViewTool) }
-		style="display:none"
+		{ ui.ShownWhen(onIsTool(ViewTool), ui.StartsHidden)... }
 		data-class={ "{'board-viewport-grabbing': $" + sinalDoArrastoDaVista + "}" }
 		data-on:pointerdown={ pegaAVista }
 		data-on:pointermove={ followsView }
@@ -793,8 +788,7 @@ templ clickLayers(v BoardView) {
 		// que o menu do navegador precisa ser preso aqui.
 		<button
 			type="button"
-			data-show={ onIsBrush() }
-			style="display:none"
+			{ ui.ShownWhen(onIsBrush(), ui.StartsHidden)... }
 			aria-label="Pintar terreno — arraste para pintar, Shift+arraste enche um retângulo, botão direito apaga"
 			data-on:pointerdown={ brushGesture(v, "") }
 			data-on:pointermove={ followsBrush(v) + "; " + followsRect(retanguloDeTerreno) }
@@ -813,8 +807,7 @@ templ clickLayers(v BoardView) {
 		// virar ferramenta.
 		<button
 			type="button"
-			data-show={ onIsTool(EraserTool) }
-			style="display:none"
+			{ ui.ShownWhen(onIsTool(EraserTool), ui.StartsHidden)... }
 			aria-label="Apagar o terreno — arraste para apagar, Shift+arraste limpa um retângulo"
 			data-on:pointerdown={ brushGesture(v, pincelApaga) }
 			data-on:pointermove={ followsBrush(v) + "; " + followsRect(retanguloDeTerreno) }
@@ -825,8 +818,7 @@ templ clickLayers(v BoardView) {
 		></button>
 		<button
 			type="button"
-			data-show={ onIsTool(MarkTool) }
-			style="display:none"
+			{ ui.ShownWhen(onIsTool(MarkTool), ui.StartsHidden)... }
 			aria-label="Marcar um lugar — escolha a casa"
 			data-on:click={ clickedPointMarking(v) }
 			class="board-squares"
@@ -835,8 +827,7 @@ templ clickLayers(v BoardView) {
 		// clique numa casa é o gesto inteiro, e a casa vai no caminho.
 		<button
 			type="button"
-			data-show={ onIsTool(NewPieceTool) }
-			style="display:none"
+			{ ui.ShownWhen(onIsTool(NewPieceTool), ui.StartsHidden)... }
 			aria-label="Nova peça — escolha a casa onde ela nasce"
 			data-on:click={ clickedSquareNewPiece(v) }
 			class="board-squares"
@@ -854,8 +845,7 @@ templ clickLayers(v BoardView) {
 	// chega.
 	<button
 		type="button"
-		data-show={ "$tool === '" + FerramentaDaRegua + "'" }
-		style="display:none"
+		{ ui.ShownWhen("$tool === '" + FerramentaDaRegua + "'", ui.StartsHidden)... }
 		aria-label="Medir a distância — clique para acrescentar paradas, duplo clique fecha, botão direito apaga"
 		data-on:click={ clickedPointRuler(v) }
 		data-on:dblclick={ freezeRuler }
@@ -869,8 +859,7 @@ templ clickLayers(v BoardView) {
 	// gramáticas diferentes seriam duas coisas para lembrar.
 	<button
 		type="button"
-		data-show={ "$tool === '" + FerramentaDoGabarito + "'" }
-		style="display:none"
+		{ ui.ShownWhen("$tool === '" + FerramentaDoGabarito + "'", ui.StartsHidden)... }
 		aria-label="Pôr o gabarito de área — clique na origem, clique de novo para apontar, botão direito apaga"
 		data-on:click={ clickedPointTemplate(v) }
 		data-on:pointermove={ templateFollowsPointer(v) }
@@ -894,7 +883,7 @@ templ clickLayers(v BoardView) {
 	if v.MoveTarget != "" || v.GM {
 		<button
 			type="button"
-			data-show="$tool === ''"
+			{ ui.ShownWhen("$tool === ''", ui.StartsShown)... }
 			aria-label={ restLayerName(v) }
 			data-on:click={ clickRest(v) }
 			if v.GM {
@@ -921,8 +910,7 @@ templ clickLayers(v BoardView) {
 templ movePreview(v BoardView) {
 	<svg
 		aria-hidden="true"
-		data-show="$preview_arrow_fits !== ''"
-		style="display:none"
+		{ ui.ShownWhen("$preview_arrow_fits !== ''", ui.StartsHidden)... }
 		class="board-measure board-measure-front"
 	>
 		<g data-attr:transform={ viewportDrawing }>
@@ -953,7 +941,7 @@ templ movePreview(v BoardView) {
 		// e o `<text>` leva os `data-attr` de posição. Juntos no mesmo elemento eles
 		// entram em laço e a aba PARA DE RESPONDER, sem console e sem exceção.
 		for _, i := range legsReserve() {
-			<g data-show={ existsPreviewLabel(i) }>
+			<g { ui.ShownWhen(existsPreviewLabel(i), ui.StartsHidden)... }>
 				<text
 					data-attr:x={ previewMid(i, "x") + " * $square - $viewport_x" }
 					data-attr:y={ previewMid(i, "y") + " * $square - $viewport_y" }

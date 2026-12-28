@@ -1,11 +1,13 @@
 package table
 
-import "t20engine/serve/web/ds"
+import (
+	"t20engine/serve/web/ds"
+	"t20engine/serve/web/ui"
+)
 
-// newVersionNotice é o aviso e o botão. Nasce escondido pelo `style`, porque o `data-show`
-// só age depois que o Datastar carrega, e até lá ele piscaria para todo mundo.
+// newVersionNotice é o aviso e o botão. Nasce escondido, senão piscaria para todo mundo até o Datastar carregar.
 templ newVersionNotice() {
-	<div id="new-version" class="ds-new-version" role="status" style="display: none" data-show={ pageIsOutdated }>
+	<div id="new-version" class="ds-new-version" role="status" { ui.ShownWhen(pageIsOutdated, ui.StartsHidden)... }>
 		<span>Há uma versão nova do app.</span>
 		@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": "location.reload()"}) {
 			Recarregar

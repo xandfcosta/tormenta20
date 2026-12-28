@@ -10,13 +10,15 @@ de cada uma aponta para o lugar errado.
 ### `data-show` esconde TARDE: o nó pinta antes de o Datastar chegar
 
 O `data-show` só é avaliado quando o runtime carrega; até lá o que começa
-escondido é pintado e some. **Ponha `style="display:none"` estático ao lado do
-`data-show`**: lido na análise do HTML, antes de script, e tirado pelo Datastar
-quando ele mostra (não é o `data-attr:style`, que reescreve a cada avaliação).
-Quando a condição depende da página, quem decide é o servidor, como o
-`surfaceShown` da Mesa. O `TestNoDataShowNodeIsBornVisible` cobra no texto o
-sinal puro e o comparado com vazio; o resto quem mede é o `appearance.spec.ts`,
-no navegador, em toda cena registrada.
+escondido é pintado e some. **Ninguém escreve `data-show` à mão: é o
+`ui.ShownWhen(condição, começo)`**, que põe junto o `display:none` estático de
+quem começa escondido — lido na análise do HTML, antes de script, e tirado pelo
+Datastar quando ele mostra (não é o `data-attr:style`, que reescreve a cada
+avaliação). Quando o começo depende da página, quem decide é o servidor, com o
+`ui.ShownStart(…)`, como o `surfaceShown` da Mesa. O `style` próprio do nó vai
+como terceiro argumento: um segundo `style` na tag é descartado sem erro. O
+`TestEveryDataShowSaysHowTheNodeStarts` cobra isso no texto; se o começo está
+certo, quem mede é o `appearance.spec.ts`, no navegador, em toda cena registrada.
 
 ### `ReadSignals` vem ANTES do `NewSSE`, e a ordem errada passa VERDE no teste
 

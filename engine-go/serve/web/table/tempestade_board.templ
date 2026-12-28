@@ -19,7 +19,7 @@ templ tempestadeBoardRegion(v View) {
 		@tempestadeBoard(v.Board)
 		// A RECUSA de uma parada mora fora do mapa: a mais
 		// comum é a da primeira parada, quando ainda não há cartão onde pendurá-la.
-		<p class="ds-help ds-board-refusal" data-show="$move_error != ''" style="display:none" data-text="$move_error" aria-live="assertive"></p>
+		<p class="ds-help ds-board-refusal" { ui.ShownWhen("$move_error != ''", ui.StartsHidden)... } data-text="$move_error" aria-live="assertive"></p>
 	</div>
 }
 
@@ -129,17 +129,17 @@ templ tempestadeTools(v BoardView) {
 // tempestadeHelpers são os cartões da ferramenta ligada: a régua, o gabarito, a
 // leitura do arrasto e o movimento proposto.
 templ tempestadeHelpers(v BoardView) {
-	<p role="status" class="ds-board-card" data-row data-show={ "$ruler_text !== '' && $tool === '" + FerramentaDaRegua + "'" } style="display:none">
+	<p role="status" class="ds-board-card" data-row { ui.ShownWhen("$ruler_text !== '' && $tool === '" + FerramentaDaRegua + "'", ui.StartsHidden)... }>
 		@ui.Icon("Ruler", "ds-icon ds-board-mark")
 		<span class="ds-board-read">
 			<b data-text="$ruler_distance"></b>
-			<span class="ds-row-meta" data-show="$ruler_band !== ''" style="display:none" data-text="$ruler_band"></span>
+			<span class="ds-row-meta" { ui.ShownWhen("$ruler_band !== ''", ui.StartsHidden)... } data-text="$ruler_band"></span>
 		</span>
 		<button type="button" class="ds-board-fbtn" aria-label="Guardar a régua" data-on:click={ saveRuler }>
 			@ui.Icon("X", "ds-icon")
 		</button>
 	</p>
-	<p role="status" class="ds-board-card" data-row data-show="$preview_text !== ''" style="display:none">
+	<p role="status" class="ds-board-card" data-row { ui.ShownWhen("$preview_text !== ''", ui.StartsHidden)... }>
 		@ui.Icon("MapPin", "ds-icon ds-board-mark")
 		<b class="ds-board-read" data-text="$preview_text"></b>
 	</p>
@@ -152,7 +152,7 @@ templ tempestadeHelpers(v BoardView) {
 // tempestadeTemplate é o gabarito (p225): a forma, a medida dela com os metros
 // ao lado, e QUEM ele pega pelo nome.
 templ tempestadeTemplate(v BoardView) {
-	<div role="status" class="ds-board-card" data-show={ "$tool === '" + FerramentaDoGabarito + "'" } style="display:none">
+	<div role="status" class="ds-board-card" { ui.ShownWhen("$tool === '" + FerramentaDoGabarito + "'", ui.StartsHidden)... }>
 		<div class="ds-board-line">
 			@ui.Icon("Radar", "ds-icon ds-board-mark")
 			<span class="ds-row-title">Gabarito</span>
@@ -172,7 +172,7 @@ templ tempestadeTemplate(v BoardView) {
 		</div>
 		<div class="ds-board-size">
 			for _, form := range bookShapes {
-				<label for="template-size" class="ds-row-meta" data-show={ fmt.Sprintf("$template === %q", string(form)) }>{ shapeMeasure(form) }</label>
+				<label for="template-size" class="ds-row-meta" { ui.ShownWhen(fmt.Sprintf("$template === %q", string(form)), ui.ShownStart(form == bookShapes[0]))... }>{ shapeMeasure(form) }</label>
 			}
 			<input
 				id="template-size"

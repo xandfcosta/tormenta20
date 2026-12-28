@@ -3,6 +3,7 @@ package sheetui
 import (
 	"t20engine/domain/engine"
 	"t20engine/serve/web/ds"
+	"t20engine/serve/web/ui"
 )
 
 // wildShapeDialog é a escolha da Forma Selvagem (p62-63): a forma, o nível que a ficha tem, o dano da arma
@@ -56,7 +57,7 @@ templ wildShapeDialog(v View) {
 			</div>
 		</div>
 		for _, tier := range v.WildShape.Tiers {
-			<div class="ds-field" data-show={ "$wild_form === 'veloz' && $wild_tier === '" + string(tier.Tier) + "'" }>
+			<div class="ds-field" { ui.ShownWhen("$wild_form === 'veloz' && $wild_tier === '" + string(tier.Tier) + "'", ui.StartsHidden)... }>
 				<span class="ds-field-label">Deslocamento</span>
 				<div class="ds-options" role="group" aria-label="Deslocamento">
 					for _, move := range v.WildShape.Moves[tier.Tier] {
@@ -148,7 +149,7 @@ templ wildPrimalSecond(w wildShapeView, p *wildPrimalView) {
 // wildPrimalChoices são a arma natural e o tamanho da fera primal: de qual das duas formas, com o
 // padrão na primeira (decisão do dono). Só com a segunda forma escolhida.
 templ wildPrimalChoices(p *wildPrimalView) {
-	<div class="ds-field" data-show="$wild_second !== ''" style="display:none">
+	<div class="ds-field" { ui.ShownWhen("$wild_second !== ''", ui.StartsHidden)... }>
 		<span class="ds-field-label">Arma natural de</span>
 		<div class="ds-options" role="group" aria-label="Arma natural de">
 			@ds.Option(false, templ.Attributes{
@@ -161,7 +162,7 @@ templ wildPrimalChoices(p *wildPrimalView) {
 			})
 		</div>
 	</div>
-	<div class="ds-field" data-show="$wild_second !== ''" style="display:none">
+	<div class="ds-field" { ui.ShownWhen("$wild_second !== ''", ui.StartsHidden)... }>
 		<span class="ds-field-label">Tamanho de</span>
 		<div class="ds-options" role="group" aria-label="Tamanho de">
 			@ds.Option(false, templ.Attributes{

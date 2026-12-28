@@ -7,6 +7,7 @@ import (
 	"t20engine/domain/book"
 	"t20engine/serve/web/bookui"
 	"t20engine/serve/web/ds"
+	"t20engine/serve/web/ui"
 )
 
 // A CRIATURA NO KIT, uma vez para o app inteiro: o Bestiário da Mesa do Mestre e
@@ -89,14 +90,13 @@ templ CreatureHead(m book.Entry, bookRef bookui.BookAddress) {
 // (que o remendo redeclara, ver `BestiarySignals`). `foot` é o que a tela põe
 // embaixo do bloco — o ajuste e a fila, na mesa —, e nulo não desenha nada.
 //
-// NASCE ESCONDIDA pelo `style` estático: o `data-show` só vale depois que o
+// NASCE ESCONDIDA: o `data-show` só vale depois que o
 // Datastar processa o DOM, e até lá a sobreposição pintaria o pano escuro sobre
 // a tela. `data-expanded` é o que faz o driver de teclado se recolher atrás dela.
 templ CreatureSheet(m book.Entry, bookRef bookui.BookAddress, foot templ.Component) {
 	<div
 		class="ds-gm-overlay"
-		data-show="$sheet_open"
-		style="display:none"
+		{ ui.ShownWhen("$sheet_open", ui.StartsHidden)... }
 		data-on:click="evt.target === el && ($sheet_open = false)"
 		data-on:keydown__window="evt.key === 'Escape' && ($sheet_open = false)"
 	>

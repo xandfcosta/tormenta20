@@ -2,6 +2,7 @@ package table
 
 import (
 	"fmt"
+
 	"t20engine/domain/markdown"
 	"t20engine/serve/web/ds"
 	"t20engine/serve/web/ui"
@@ -45,14 +46,14 @@ templ notesBody(v View) {
 	<div class="ds-notes-layout" data-attr:data-mode="$notes_mode">
 		<textarea
 			data-bind:notes
-			data-show="$notes_mode != 'ler'"
+			{ ui.ShownWhen("$notes_mode != 'ler'", ui.StartsShown)... }
 			data-on:input__debounce.1200ms={ saveNotes(v) }
 			data-indicator:notes_saving
 			aria-label="Notas da sessão"
 			placeholder={ "# Cena 1\n- O ogro **fugiu** pela ponte\n> \"voltarei\", ele disse" }
 			class="ds-input ds-gm-notes-text"
 		>{ v.Notes }</textarea>
-		<div data-show="$notes_mode != 'escrever'" class="ds-card ds-notes-read">
+		<div { ui.ShownWhen("$notes_mode != 'escrever'", ui.StartsShown)... } class="ds-card ds-notes-read">
 			@tableNotesPreview(v)
 		</div>
 	</div>

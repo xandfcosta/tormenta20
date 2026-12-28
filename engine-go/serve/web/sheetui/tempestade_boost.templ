@@ -1,6 +1,9 @@
 package sheetui
 
-import "t20engine/serve/web/ds"
+import (
+	"t20engine/serve/web/ds"
+	"t20engine/serve/web/ui"
+)
 
 // O IMPULSO DE PM NO ATAQUE das Ações do jogador (ALE-473, mockup
 // `paridade.html`): embaixo da linha do ataque, porque na coluna da direita ele
@@ -19,9 +22,9 @@ templ boostStripDs(row actionRow) {
 				data-on:click={ boostToggleCommand(row.Weapon, boost) }
 			>
 				{ boost.Name }
-				<span class="ds-row-meta" data-show={ "!(" + boostChosenExpr(row.Weapon, boost.PowerID) + ")" }>{ boost.Price() }</span>
+				<span class="ds-row-meta" { ui.ShownWhen("!(" + boostChosenExpr(row.Weapon, boost.PowerID) + ")", ui.StartsShown)... }>{ boost.Price() }</span>
 			</button>
-			<span class="ds-boost-chosen" data-show={ boostChosenExpr(row.Weapon, boost.PowerID) }>
+			<span class="ds-boost-chosen" { ui.ShownWhen(boostChosenExpr(row.Weapon, boost.PowerID), ui.StartsHidden)... }>
 				if boost.MaxSteps > 0 {
 					@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-icon": true, "aria-label": "Menos um degrau de " + boost.Name, "data-on:click": boostStepCommand(boost, -1)}) {
 						−

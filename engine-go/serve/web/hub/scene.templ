@@ -2,6 +2,7 @@ package hub
 
 import (
 	"fmt"
+
 	"t20engine/serve/web/ds"
 	"t20engine/serve/web/ui"
 )
@@ -104,11 +105,11 @@ templ playerMenu(v hubView) {
 		@ds.ColorModeSwitch(v.ColorMode, "/")
 		<span class="ds-field-label">Som</span>
 		@ds.Switch("Efeitos sonoros", false, templ.Attributes{"data-bind:sound": true, "data-on:change": "cena.som()"})
-		<label class="ds-hub-volume" data-show="$sound" style="display:none">
+		<label class="ds-hub-volume" { ui.ShownWhen("$sound", ui.StartsHidden)... }>
 			<span class="ds-row-meta">Volume <span data-text="$volume + '%'"></span></span>
 			<input type="range" min="0" max="100" data-bind:volume data-on:input="cena.volume($volume)"/>
 		</label>
-		<button type="button" class="ds-hub-menu-row" data-show="cena.temTelaCheia()" data-on:click="$fullscreen = cena.telaCheia()">
+		<button type="button" class="ds-hub-menu-row" { ui.ShownWhen("cena.temTelaCheia()", ui.StartsShown)... } data-on:click="$fullscreen = cena.telaCheia()">
 			@ui.Icon("Maximize", "ds-icon")
 			<span data-text="$fullscreen ? 'Sair da tela cheia' : 'Tela cheia'">Tela cheia</span>
 		</button>

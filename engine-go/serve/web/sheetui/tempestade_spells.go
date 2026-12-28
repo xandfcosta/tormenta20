@@ -7,6 +7,7 @@ import (
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/search"
+	"t20engine/serve/web/ui"
 
 	"github.com/a-h/templ"
 )
@@ -216,15 +217,10 @@ var circleFilterOptions = []filterOption{
 	{Value: "3", Label: "3º"}, {Value: "4", Label: "4º"}, {Value: "5", Label: "5º"},
 }
 
-// rollRowAttrs são os atributos da linha do dado: o `data-show` do modo dela, e o `display:none` de quem nasce
-// escondida.
+// rollRowAttrs mostra a linha do dado no modo dela; a linha sem modo está sempre à vista.
 func rollRowAttrs(roll spellRollLine) templ.Attributes {
-	attrs := templ.Attributes{}
-	if roll.Show != "" {
-		attrs["data-show"] = roll.Show
+	if roll.Show == "" {
+		return nil
 	}
-	if roll.BornHidden {
-		attrs["style"] = "display:none"
-	}
-	return attrs
+	return ui.ShownWhen(roll.Show, ui.ShownStart(!roll.BornHidden))
 }

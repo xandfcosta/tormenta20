@@ -246,8 +246,8 @@ templ useStepsDialog(v View, row powerRow, id string) {
 			<p class="ds-help" data-text={ "'Custo: ' + " + useCounterExpr(*row.Degrees) }></p>
 		}
 		for steps, parts := range row.Degrees.Riders {
-			@stepRiderLine(parts, riderShows(steps, false))
-			@stepRiderLine(row.Degrees.Doubled[steps], riderShows(steps, true))
+			@stepRiderLine(parts, riderShows(steps, false), ui.ShownStart(steps == 0))
+			@stepRiderLine(row.Degrees.Doubled[steps], riderShows(steps, true), ui.StartsHidden)
 		}
 		if row.Degrees.CanDouble {
 			@ds.Switch("A presa é do tipo do Inimigo (dobra o dado, as perícias e a margem, p51)", false, templ.Attributes{"data-bind:prey_favored": true})
@@ -292,8 +292,8 @@ templ stepsConfirmBody(dialogID, label, aria, post string) {
 
 // stepRiderLine é "dano +1d8 · perícias +2 (Espreitar)": uma linha por estado do
 // contador, e o sinal escolhe qual aparece.
-templ stepRiderLine(parts []riderPart, shows string) {
-	<p class="ds-help" data-show={ shows }>
+templ stepRiderLine(parts []riderPart, shows string, start ui.ShownStart) {
+	<p class="ds-help" { ui.ShownWhen(shows, start)... }>
 		for i, part := range parts {
 			if i > 0 {
 				{ " · " }

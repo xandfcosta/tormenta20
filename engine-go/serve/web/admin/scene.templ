@@ -2,6 +2,7 @@ package admin
 
 import (
 	"fmt"
+
 	"t20engine/serve/web/ds"
 	"t20engine/serve/web/ui"
 )
@@ -28,7 +29,7 @@ templ adminScene(v adminView) {
 		@ds.Dialog("admin-invite", "Convidar jogador", nil) {
 			@ds.InviteBody("/admin/convites", openInvitePath(v))
 		}
-		<p class="ds-help ds-reg-error" data-show="$error != ''" data-text="$error" style="display:none"></p>
+		<p class="ds-help ds-reg-error" { ui.ShownWhen("$error != ''", ui.StartsHidden)... } data-text="$error"></p>
 	</main>
 }
 
@@ -135,7 +136,7 @@ templ invitesPanel(v adminView) {
 			}
 			// `aria-live` porque copiar não muda nada visível sozinho: sem isto, quem não vê a
 			// tela não recebe confirmação nenhuma de que o clique fez algo.
-			<p class="ds-row-meta" aria-live="polite" data-show="$copied" style="display:none">Link copiado.</p>
+			<p class="ds-row-meta" aria-live="polite" { ui.ShownWhen("$copied", ui.StartsHidden)... }>Link copiado.</p>
 		}
 	</section>
 }
@@ -259,7 +260,7 @@ templ mintedReset(path string) {
 			@ui.Icon("Copy", "ds-icon")
 			Copiar
 		}
-		<p class="ds-help" aria-live="polite" data-show="$copied" style="display:none">Link copiado.</p>
+		<p class="ds-help" aria-live="polite" { ui.ShownWhen("$copied", ui.StartsHidden)... }>Link copiado.</p>
 		<p class="ds-help">Enquanto o link não for usado, a senha atual continua valendo.</p>
 	</div>
 }

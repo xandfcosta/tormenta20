@@ -66,8 +66,8 @@ templ expertiseSum(v View, row expertiseRow) {
 		@ds.SumTerms(row.Sum) {
 			for _, spend := range row.Spends {
 				if spendShowsARow(spend) {
-					<dt data-show={ spendSignal(spend.Key) + " > 0" }>{ spendRowLabel(spend) }</dt>
-					<dd data-show={ spendSignal(spend.Key) + " > 0" } data-text={ "(" + spendBonusExpr(spend) + " >= 0 ? '+' : '') + " + spendBonusExpr(spend) }></dd>
+					<dt { ui.ShownWhen(spendSignal(spend.Key) + " > 0", ui.StartsHidden)... }>{ spendRowLabel(spend) }</dt>
+					<dd { ui.ShownWhen(spendSignal(spend.Key) + " > 0", ui.StartsHidden)... } data-text={ "(" + spendBonusExpr(spend) + " >= 0 ? '+' : '') + " + spendBonusExpr(spend) }></dd>
 				}
 			}
 		}
@@ -124,7 +124,7 @@ templ expertiseSpends(row expertiseRow) {
 						"data-on:change": spendToggleCommand(row, spend),
 					})
 					if spend.PerPM {
-						<span class="flex items-center gap-2" data-show={ spendSignal(spend.Key) + " > 0" }>
+						<span class="flex items-center gap-2" { ui.ShownWhen(spendSignal(spend.Key) + " > 0", ui.StartsHidden)... }>
 							@ds.IconButton(ds.ButtonSecondary, "Minus", "Menos um PM de "+spend.Name, templ.Attributes{"type": "button", "data-on:click": spendStepCommand(spend, -1)})
 							<span class="tabular-nums" data-text={ spendStepLabelExpr(spend) }></span>
 							@ds.IconButton(ds.ButtonSecondary, "Plus", "Mais um PM de "+spend.Name, templ.Attributes{"type": "button", "data-on:click": spendStepCommand(spend, 1)})
@@ -132,7 +132,7 @@ templ expertiseSpends(row expertiseRow) {
 					}
 				</div>
 			}
-			<p class="ds-help" data-show={ spendsCostExpr(row) + " > 0" }>
+			<p class="ds-help" { ui.ShownWhen(spendsCostExpr(row) + " > 0", ui.StartsHidden)... }>
 				custa <b data-text={ spendsCostExpr(row) + " + ' PM'" }></b> ao rolar · sobram <span data-text={ spendsLeftExpr(row) }></span>
 			</p>
 			if row.Locked && row.SpendsUnlock {

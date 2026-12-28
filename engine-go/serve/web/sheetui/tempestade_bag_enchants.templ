@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"t20engine/serve/web/ds"
+	"t20engine/serve/web/ui"
 )
 
 // enchantsDs é o diálogo de encantos do MESTRE, no molde do de melhorias (mockup aprovado): a contagem por
@@ -31,7 +32,7 @@ templ enchantsDs(v View, s itemSheet) {
 						<div class="ds-row-meta" data-text={ enchantMetaExpr(s, c) }>{ enchantMetaWritten(s, c) }</div>
 						<div class="ds-pick-detail">{ c.Effect }</div>
 						if len(c.Against) > 0 {
-							<div class="ds-field" data-show={ enchantChosen(c) }>
+							<div class="ds-field" { ui.ShownWhen(enchantChosen(c), ui.StartsHidden)... }>
 								<label for={ "against-" + s.Command }>Contra</label>
 								<select class="ds-input" id={ "against-" + s.Command } data-bind:item_enchant_against>
 									<option value="">Escolha o tipo</option>

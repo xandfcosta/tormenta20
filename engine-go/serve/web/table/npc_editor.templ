@@ -2,6 +2,7 @@ package table
 
 import (
 	"fmt"
+
 	"t20engine/domain/creature"
 	"t20engine/serve/web/ds"
 	"t20engine/serve/web/ui"
@@ -22,7 +23,7 @@ import (
 // lista de tamanho variável só existe como HTML que alguém escreveu.
 
 templ blockEditor(v View) {
-	<div style="display:none" data-show="$draft_open" class="ds-npc-editor">
+	<div { ui.ShownWhen("$draft_open", ui.StartsHidden)... } class="ds-npc-editor">
 		<div class="ds-dialog-head">
 			<h2 data-text={ editorTitle } class="ds-dialog-title"></h2>
 			@ds.IconButton(ds.ButtonGhost, "X", "Voltar ao elenco", templ.Attributes{"type": "button", "data-on:click": closeEditor})
@@ -51,7 +52,7 @@ templ blockEditor(v View) {
 		// A RECUSA fica junto dos botões: quem lê está com o formulário aberto, e
 		// uma frase atrás do painel é uma frase que ninguém lê. Sinal próprio para
 		// não disputar com o `command_error`, que é da fila.
-		<p role="alert" data-show="$draft_error !== ''" style="display:none" data-text="$draft_error" class="ds-help ds-reg-error ds-npc-error"></p>
+		<p role="alert" { ui.ShownWhen("$draft_error !== ''", ui.StartsHidden)... } data-text="$draft_error" class="ds-help ds-reg-error ds-npc-error"></p>
 		<div class="ds-dialog-foot">
 			@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": closeEditor}) {
 				Cancelar
@@ -88,7 +89,7 @@ templ editorTabLink(aba editorTab) {
 // aberta ao lado lê de cima para baixo, e uma ordem "melhor" o obrigaria a
 // procurar cada campo.
 templ blockNumbers(v View) {
-	<div role="tabpanel" data-show={ onTabExpr(abaDosNumeros) } class="ds-npc-panel">
+	<div role="tabpanel" { ui.ShownWhen(onTabExpr(abaDosNumeros), ui.StartsShown)... } class="ds-npc-panel">
 		@blockSection("Identidade") {
 			@numberBlock("nd", "ND", 0, 30)
 			@blockChoice("tipo", "Tipo", kindOptions())
@@ -131,7 +132,7 @@ templ blockMana() {
 				<input type="checkbox" data-bind="draft.conjura"/>
 				Conjura
 			</label>
-			<input id="npc-mp" class="ds-input" type="number" min="0" max="999" data-show="$draft.conjura" style="display:none" data-bind={ draftField("pm") }/>
+			<input id="npc-mp" class="ds-input" type="number" min="0" max="999" { ui.ShownWhen("$draft.conjura", ui.StartsHidden)... } data-bind={ draftField("pm") }/>
 		</div>
 	</div>
 }
@@ -140,7 +141,7 @@ templ blockMana() {
 // rascunho INTEIRO e recebe de volta o rascunho com uma linha a mais — é assim
 // que nada do que estava sendo digitado se perde.
 templ attacksTab(v View) {
-	<div role="tabpanel" data-show={ onTabExpr(abaDosAtaques) } class="ds-npc-panel">
+	<div role="tabpanel" { ui.ShownWhen(onTabExpr(abaDosAtaques), ui.StartsHidden)... } class="ds-npc-panel">
 		@listHeader(v, listaDeAtaques, "Ataques", "Ataque")
 		@draftAttacks(v, nil)
 		<p class="ds-help">O livro escreve a linha como "Corpo a Corpo: Clava +7 (1d6+3)" (p289). A nota entre parênteses vai em Efeito.</p>
@@ -148,7 +149,7 @@ templ attacksTab(v View) {
 }
 
 templ ownedTab(v View) {
-	<div role="tabpanel" data-show={ onTabExpr(abaDasPosses) } class="ds-npc-panel">
+	<div role="tabpanel" { ui.ShownWhen(onTabExpr(abaDasPosses), ui.StartsHidden)... } class="ds-npc-panel">
 		@listHeader(v, listaDePericias, "Perícias", "Perícia")
 		@draftExpertises(v, nil)
 		@listHeader(v, listaDeHabilidades, "Habilidades especiais", "Habilidade")
@@ -310,7 +311,7 @@ templ fillByND(v View) {
 		@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": fillByNDCommand(v), "data-attr:disabled": "!(" + ndInTheTable() + ")"}) {
 			Preencher pelo ND
 		}
-		<p class="ds-help" data-show={ "!(" + ndInTheTable() + ")" }>{ outsideTheTable }</p>
-		<p class="ds-help" data-show="$draft_guide !== ''" style="display:none" data-text="$draft_guide"></p>
+		<p class="ds-help" { ui.ShownWhen("!(" + ndInTheTable() + ")", ui.StartsHidden)... }>{ outsideTheTable }</p>
+		<p class="ds-help" { ui.ShownWhen("$draft_guide !== ''", ui.StartsHidden)... } data-text="$draft_guide"></p>
 	</div>
 }
