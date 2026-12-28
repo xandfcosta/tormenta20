@@ -2,9 +2,12 @@ package campaign
 
 import (
 	"context"
+	"database/sql"
 	"errors"
+	"fmt"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"t20engine/app"
 	"t20engine/infra/db"
@@ -15,6 +18,7 @@ import (
 // movedTimelineBench é uma campanha aberta pelo comando, num banco migrado, e os comandos dela.
 type movedTimelineBench struct {
 	cmds       Commands
+	pools      db.Pools
 	gestureTx  journal.GestureTx
 	owner      app.Caller
 	campaignID int64
@@ -38,7 +42,7 @@ func newMovedTimelineBench(t *testing.T) movedTimelineBench {
 	if err != nil {
 		t.Fatalf("abrir a campanha: %v", err)
 	}
-	return movedTimelineBench{cmds: cmds, gestureTx: gestureTx, owner: app.Caller{ID: 1}, campaignID: campaignID}
+	return movedTimelineBench{cmds: cmds, pools: pools, gestureTx: gestureTx, owner: app.Caller{ID: 1}, campaignID: campaignID}
 }
 
 // createPlaceUnlessNamed é a decisão do lugar novo sobre a campanha refeita: o nome que já existe não cria outro.
@@ -120,50 +124,72 @@ func TestTheCampaignThatKeepsMovingRefusesAfterTheAttempts(t *testing.T) {
 	}
 }
 
-// O COMANDO QUE NÃO GRAVA FATO TAMBÉM DECIDE DE NOVO. Apagar a campanha e abrir sessão conferem o dono na campanha
-// refeita, mas o que escrevem não é fato da linha do tempo: sem conferir a posição, a campanha passada a outro dono
-// entre a decisão e a transação seria apagada por quem já não é dono. A conferência recusa a primeira tentativa, a
-// segunda refaz a campanha, e quem pede deixa de ser o dono.
-func TestTheCommandThatRecordsNoFactRefusesWhenTheCampaignChangedHandsMidDecision(t *testing.T) {
-	bench := newMovedTimelineBench(t)
-	ctx := context.Background()
-	if err := bench.gestureTx.Do(ctx, "semear a herdeira", func(ctx context.Context) error {
-		_, err := bench.gestureTx.Conn(ctx).ExecContext(ctx, `INSERT INTO users (id, email, name, passwordHash,
-			createdAt, updatedAt) VALUES (2, 'herdeira@t20.local', 'Herdeira', 'x', '2026-12-21T00:00:00.000Z',
-			'2026-12-21T00:00:00.000Z')`)
-		return err
-	}); err != nil {
-		t.Fatalf("semear a herdeira: %v", err)
-	}
+// O COMANDO QUE NÃO GRAVA FATO TAMBÉM CONFERE A POSIÇÃO. Apagar a campanha e abrir sessão conferem o dono na campanha
+// refeita, mas o que escrevem não é fato da linha do tempo: sem a conferência, quem passou a campanha adiante entre a
+// decisão e a transação apagaria a do novo dono. A primeira tentativa é recusada, a segunda refaz a campanha, e quem
+// pede já não é o dono.
+func TestTheCommandThatRecordsNoFactIsRefusedWhenTheCampaignChangedHandsMidDecision(t *testing.T) {
+	for name, command := range map[string]func(context.Context, movedTimelineBench) error{
+		"apagar a campanha": func(ctx context.Context, b movedTimelineBench) error {
+			return b.cmds.Delete(ctx, b.owner, b.campaignID)
+		},
+		"criar a sessão de número pedido": func(ctx context.Context, b movedTimelineBench) error {
+			_, err := b.cmds.CreateNumberedSession(ctx, b.owner, b.campaignID, 1, sql.NullString{}, sql.NullString{})
+			return err
+		},
+		"abrir a próxima sessão": func(ctx context.Context, b movedTimelineBench) error {
+			_, err := b.cmds.NewSession(ctx, b.owner, b.campaignID, "")
+			return err
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			bench := newMovedTimelineBench(t)
+			if _, err := bench.pools.Writes.ExecContext(t.Context(), `INSERT INTO users (id, email, name, passwordHash,
+				createdAt, updatedAt) VALUES (2, 'herdeira@t20.local', 'Herdeira', 'x', '2026-12-21T00:00:00.000Z',
+				'2026-12-21T00:00:00.000Z')`); err != nil {
+				t.Fatalf("semear a herdeira: %v", err)
+			}
 
-	attempts := 0
-	err := bench.cmds.decideOnCampaign(ctx, bench.owner, bench.campaignID, func(campaign *CampaignState) error {
-		attempts++
-		if attempts == 1 {
-			if err := bench.cmds.HandOverCampaigns(ctx, []int64{bench.campaignID}, 2); err != nil {
-				t.Fatalf("o admin passar a campanha: %v", err)
+			err := bench.handsOverWhile(t, 2, func() error { return command(t.Context(), bench) })
+
+			if !errors.Is(err, app.ErrForbidden) {
+				t.Errorf("%s que mudou de dono devolveu %v; want a recusa de quem não é mais o dono", name, err)
+			}
+			var campaigns, sessions int
+			if err := bench.pools.Reads.QueryRowContext(t.Context(),
+				`SELECT (SELECT COUNT(*) FROM campaigns), (SELECT COUNT(*) FROM sessions)`).Scan(&campaigns, &sessions); err != nil {
+				t.Fatal(err)
+			}
+			if campaigns != 1 || sessions != 0 {
+				t.Errorf("a herdeira ficou com %d campanhas e %d sessões; want a dela, sem sessão nenhuma", campaigns, sessions)
+			}
+		})
+	}
+}
+
+// handsOverWhile passa a campanha a `heir` no meio do `command`: a troca de dono segura a única conexão de escrita, o
+// comando decide sobre o dono antigo, pelo pool de leitura, e só quando ele espera pela conexão a troca é gravada.
+// Quem diz que ele já decidiu é a fila do pool, e não um tempo de espera.
+func (b movedTimelineBench) handsOverWhile(t *testing.T, heir int64, command func() error) error {
+	t.Helper()
+	b.pools.Writes.SetMaxOpenConns(1)
+	finished := make(chan error, 1)
+	if err := b.gestureTx.Do(t.Context(), "passar a campanha", func(ctx context.Context) error {
+		if err := b.cmds.HandOverCampaigns(ctx, []int64{b.campaignID}, heir); err != nil {
+			return err
+		}
+		waitingBefore := b.pools.Writes.Stats().WaitCount
+		go func() { finished <- command() }()
+		for b.pools.Writes.Stats().WaitCount == waitingBefore {
+			select {
+			case err := <-finished:
+				return fmt.Errorf("o comando acabou sem esperar a gravação, e nada correu junto: %w", err)
+			case <-time.After(time.Millisecond):
 			}
 		}
-		return bench.gestureTx.Do(ctx, "apagar a campanha", func(ctx context.Context) error {
-			q := bench.gestureTx.Queries(ctx)
-			if err := campaignRecorder.ConfirmUnmoved(ctx, q, campaign); err != nil {
-				return err
-			}
-			return q.DeleteCampaign(ctx, bench.campaignID)
-		})
-	})
-	if !errors.Is(err, app.ErrForbidden) {
-		t.Errorf("apagar a campanha que mudou de dono devolveu %v; want a recusa de quem não é mais o dono", err)
+		return nil
+	}); err != nil {
+		t.Fatalf("passar a campanha no meio do comando: %v", err)
 	}
-	if attempts != 1 {
-		t.Errorf("a decisão rodou %d vezes; want 1 — a segunda tentativa recusa o dono antes de decidir", attempts)
-	}
-	var left int
-	if err := bench.gestureTx.Conn(ctx).QueryRowContext(ctx, `SELECT COUNT(*) FROM campaigns WHERE id = ?`,
-		bench.campaignID).Scan(&left); err != nil {
-		t.Fatal(err)
-	}
-	if left != 1 {
-		t.Errorf("a campanha da herdeira foi apagada por quem a passou adiante")
-	}
+	return <-finished
 }
