@@ -2,10 +2,11 @@ package reader
 
 import (
 	"net/http"
+	"net/url"
 	"strconv"
-	"strings"
 
 	"t20engine/serve/web/bookui"
+	"t20engine/serve/web/routes"
 	"t20engine/serve/web/ui"
 )
 
@@ -61,13 +62,6 @@ func readerFromRequest(r *http.Request, book bookui.BookAddress) readerView {
 	if err != nil || page <= 0 {
 		page = 1
 	}
-	goBack := r.Referer()
-	if goBack == "" || !strings.HasPrefix(goBack, "/") {
-		// Referer de outro site (ou nenhum) não vira link de voltar: seria um
-		// endereço de terceiro na nossa barra. O Hub é o destino de quem chegou
-		// por um link colado.
-		goBack = "/"
-	}
 	return readerView{
 		PDF:  book.Base,
 		Page: page,
@@ -75,9 +69,22 @@ func readerFromRequest(r *http.Request, book bookui.BookAddress) readerView {
 		// aparece nesta linha de propósito, e o GLOSSARY diz por quê.
 		Opening:  book.Opening,
 		Term:     r.URL.Query().Get("t"),
-		Back:     goBack,
+		Back:     backFrom(r),
 		InDialog: r.URL.Query().Get("dialogo") != "",
 	}
+}
+
+// backFrom é a tela deste app de onde a pessoa veio, ou o Hub quando não há uma para onde voltar.
+//
+// O `Referer` chega sempre com o endereço completo, então o que diz que ele é nosso é o host do pedido. O leitor
+// e a porta ficam de fora porque os dois devolveriam a pessoa ao próprio leitor: quem abre um link colado sem
+// sessão passa pela porta antes de chegar aqui.
+func backFrom(r *http.Request) string {
+	from, err := url.Parse(r.Referer())
+	if err != nil || from.Host != r.Host || from.Path == routes.Reader || from.Path == routes.SignIn {
+		return "/"
+	}
+	return routes.LocalPath(from.RequestURI())
 }
 
 func (s Scene) handleReader(w http.ResponseWriter, r *http.Request) {

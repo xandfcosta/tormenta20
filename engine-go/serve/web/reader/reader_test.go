@@ -44,30 +44,30 @@ func TestGarbageInThePageFallsBackToTheFirst(t *testing.T) {
 	}
 }
 
-// O link de VOLTAR sai do `Referer`, e aceitar qualquer um poria o endereço de
-// um terceiro na barra de quem está na nossa mesa. Quem chegou por um link
-// colado volta para o Hub, que é o destino honesto de "não sei de onde você
-// veio".
-func TestAForeignRefererDoesNotBecomeABackLink(t *testing.T) {
+// O VOLTAR LEVA À TELA DE ONDE A PESSOA VEIO, e a mais nenhum lugar. O navegador manda o `Referer` sempre
+// absoluto: um caminho solto aqui seria um caso que não acontece.
+//
+// Vão ao Hub: o endereço de outro site, que poria um terceiro na nossa barra; o link colado, que não diz de onde
+// veio; e os dois que devolveriam a pessoa ao próprio leitor, que são ele mesmo e a porta de entrar, por onde
+// passa quem abriu o link sem sessão.
+func TestTheBackLinkLeadsToTheScreenThePersonCameFrom(t *testing.T) {
 	book := bookui.BookAddress{Base: "/livro?v=abc", Opening: 6}
-	for _, referer := range []string{
-		"https://exemplo.invalido/pagina",
-		"http://localhost:3001/mestre/bestiario", // absoluto, mesmo sendo nosso
-		"",
+	for referer, want := range map[string]string{
+		"http://mesa.local:3001/mestre/bestiario?criatura=lobo": "/mestre/bestiario?criatura=lobo",
+		"http://mesa.local:3001/personagens/8":                  "/personagens/8",
+		"":                                                      "/",
+		"https://exemplo.invalido/pagina":                       "/",
+		"http://mesa.local:4000/outro-programa-da-mesma-maquina":     "/",
+		"http://mesa.local:3001//outro.site":                         "/",
+		"http://mesa.local:3001/livro/ler?p=10":                      "/",
+		"http://mesa.local:3001/entrar?redirect=%2Flivro%2Fler%3Fp1": "/",
 	} {
-		req := httptest.NewRequest("GET", "/livro/ler?p=10", nil)
+		req := httptest.NewRequest("GET", "http://mesa.local:3001/livro/ler?p=10", nil)
 		if referer != "" {
 			req.Header.Set("Referer", referer)
 		}
-		if v := readerFromRequest(req, book); v.Back != "/" {
-			t.Errorf("Referer %q virou link de voltar %q", referer, v.Back)
+		if v := readerFromRequest(req, book); v.Back != want {
+			t.Errorf("quem veio de %q volta para %q, queria %q", referer, v.Back, want)
 		}
-	}
-	// O CONTROLE: um caminho RELATIVO nosso vira o voltar. Sem ele, um leitor que
-	// devolvesse "/" sempre passaria nos três casos acima.
-	req := httptest.NewRequest("GET", "/livro/ler?p=10", nil)
-	req.Header.Set("Referer", "/mestre/bestiario")
-	if v := readerFromRequest(req, book); v.Back != "/mestre/bestiario" {
-		t.Fatalf("o voltar de um endereço nosso virou %q", v.Back)
 	}
 }
