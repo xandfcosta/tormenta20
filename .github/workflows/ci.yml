@@ -135,11 +135,10 @@ jobs:
       - name: Build
         run: pnpm build
 
-      # O typecheck cobre as ilhas de JS. Ele NUNCA esteve no CI até a
-      # ALE-266: erro de tipo só aparecia na máquina de quem lembrasse de rodar
-      # `pnpm typecheck`, e com o TypeScript 7 ele leva ~2s.
+      # As ilhas de JS e o e2e, cada um com o seu `tsconfig.json`. O Playwright não confere tipo: ele apaga as
+      # anotações e roda, e um import morto ou um argumento errado passaria calado.
       - name: Typecheck
-        run: pnpm --filter @tormenta20/engine-go typecheck
+        run: pnpm typecheck
 
   e2e:
     name: e2e (playwright)

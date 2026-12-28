@@ -112,7 +112,8 @@ run_step "deadcode" ./engine-go/scripts/deadcode.sh
 run_step "sem uso" ./engine-go/scripts/unused.sh
 run_step "go test" bash -c 'cd engine-go && go test -count=1 ./...'
 run_step "build" bash -c "cd engine-go && go build -o '$LOGS/t20-api' ./cmd/api"
-run_step "typecheck" bash -c 'cd engine-go && ./node_modules/.bin/tsc --noEmit -p tsconfig.json'
+run_step "typecheck das ilhas" bash -c 'cd engine-go && ./node_modules/.bin/tsc --noEmit -p tsconfig.json'
+run_step "typecheck do e2e" bash -c 'cd e2e && ./node_modules/.bin/tsc --noEmit'
 if [ "$RUN_E2E" = 1 ]; then
   # `CI=1` como na CI: ele liga o `forbidOnly`, e sem ele um `test.only` esquecido passa aqui e reprova lá.
   run_step "e2e" bash -c 'cd e2e && CI=1 npx playwright test'
