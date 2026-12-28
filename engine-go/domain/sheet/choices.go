@@ -143,7 +143,7 @@ func WithChoicesValid(dto CharacterDTO) error {
 // chosenFitPowers confere a conta de vagas e a procedência de cada id.
 //
 // As vagas são a SOMA das classes: um bárbaro 3/ladino 2 tem as vagas dos dois
-// níveis. E cada poder escolhido precisa existir — um poder de classe ELETIVO de
+// níveis, e o poder de cada classe só cabe nas dela (`powersFitTheirClasses`). E cada poder escolhido precisa existir — um poder de classe ELETIVO de
 // uma classe que o personagem tem, ou um poder geral. Automático não conta: ele
 // não ocupa vaga porque não foi escolhido.
 func chosenFitPowers(dto CharacterDTO) error {
@@ -177,7 +177,7 @@ func chosenFitPowers(dto CharacterDTO) error {
 		return fmt.Errorf("são %d poderes escolhidos para %s",
 			used, writtenSlots(slots))
 	}
-	return nil
+	return powersFitTheirClasses(dto)
 }
 
 func chosenExistsPower(id string, classes map[string]bool) error {

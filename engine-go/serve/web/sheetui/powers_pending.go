@@ -187,10 +187,10 @@ func trainingPendings(training *sheet.ClassTraining) []pendencia {
 
 func classPendings(dto sheet.CharacterDTO) []pendencia {
 	choices := sheet.ClassChoiceSelections(dto)
-	used := sheet.UsedPowerSlots(dto)
+	slots := sheet.ClassPowerSlots(dto)
 	outside := []pendencia{}
-	for _, class := range dto.Classes {
-		if missing := sheet.SlotsOfClass(dto, class) - used; missing > 0 {
+	for i, class := range dto.Classes {
+		if missing := slots[i].Slots - slots[i].Used; missing > 0 {
 			word := "poderes"
 			if missing == 1 {
 				word = "poder"

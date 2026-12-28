@@ -28,7 +28,7 @@ func TestTheFirstClassTakesTheFirstLevelsAndChoicesFillTheLowestSlot(t *testing.
 			{ID: 2, Kind: LevelKindClass, Ref: "Guerreiro"},
 			{ID: 3, Kind: LevelKindClass, Ref: "Guerreiro"},
 			{ID: 4, Kind: LevelKindClass, Ref: "Arcanista"},
-			{ID: 5, Kind: LevelKindPower, Ref: "class.guerreiro.ataque-especial"},
+			{ID: 5, Kind: LevelKindPower, Ref: "class.guerreiro.ataque-reflexo"},
 			{ID: 6, Kind: LevelKindPower, Ref: "class.guerreiro.golpe-de-raspao"},
 		},
 	}
@@ -83,7 +83,7 @@ func TestAChoiceKeepsItsLevelAndThePlanIsIdempotent(t *testing.T) {
 			{ID: 2, Level: 2, Kind: LevelKindClass, Ref: "Guerreiro"},
 			{ID: 3, Level: 3, Kind: LevelKindClass, Ref: "Guerreiro"},
 			{ID: 4, Level: 4, Kind: LevelKindClass, Ref: "Guerreiro"},
-			{ID: 5, Level: 4, Kind: LevelKindPower, Ref: "class.guerreiro.ataque-especial"},
+			{ID: 5, Level: 4, Kind: LevelKindPower, Ref: "class.guerreiro.ataque-reflexo"},
 			{ID: 6, Kind: LevelKindPower, Ref: "class.guerreiro.golpe-de-raspao"},
 		},
 	}
@@ -112,8 +112,8 @@ func TestRemovingAClassLevelMovesTheFollowingOnes(t *testing.T) {
 			{ID: 2, Level: 2, Kind: LevelKindClass, Ref: "Ladino"},
 			{ID: 4, Level: 4, Kind: LevelKindClass, Ref: "Guerreiro"},
 			{ID: 5, Level: 5, Kind: LevelKindClass, Ref: "Ladino"},
-			{ID: 6, Level: 4, Kind: LevelKindPower, Ref: "class.guerreiro.ataque-especial"},
-			{ID: 7, Level: 3, Kind: LevelKindPower, Ref: "class.guerreiro.golpe-de-raspao"},
+			{ID: 6, Level: 4, Kind: LevelKindPower, Ref: "class.guerreiro.ataque-reflexo"},
+			{ID: 7, Level: 3, Kind: LevelKindPower, Ref: "esquiva"},
 		},
 	}
 	rows := PlanLevelRows(dto)
