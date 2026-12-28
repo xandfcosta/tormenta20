@@ -29,7 +29,11 @@ func (d *Decision) PickRaceAbility(ability, option string) error {
 // PickRaceVariant escolhe a variante `chosen` de uma habilidade de raça, no lugar da outra da MESMA habilidade.
 func (d *Decision) PickRaceVariant(chosen string) error {
 	_, err := d.changeChoices(func(dto *CharacterDTO) error {
-		dto.RaceAbilityChoices = variantSwapped(*dto, chosen)
+		siblings := variantSiblings(*dto, chosen)
+		if siblings == nil {
+			return fmt.Errorf("a variante %q não é de nenhuma habilidade das raças desta ficha", chosen)
+		}
+		dto.RaceAbilityChoices = variantSwapped(*dto, chosen, siblings)
 		return nil
 	})
 	return err
@@ -83,8 +87,7 @@ func (d *Decision) writeRaceAttributeChoice(dto CharacterDTO, blob string) error
 
 // variantSwapped troca a variante escolhida dentro da MESMA habilidade: as outras opções dela saem, e as de outras
 // habilidades ficam.
-func variantSwapped(dto CharacterDTO, chosen string) string {
-	siblings := variantSiblings(dto, chosen)
+func variantSwapped(dto CharacterDTO, chosen string, siblings map[string]bool) string {
 	after := []string{chosen}
 	for _, current := range UnmarshalStrings(dto.RaceAbilityChoices) {
 		if !siblings[current] {
@@ -94,7 +97,8 @@ func variantSwapped(dto CharacterDTO, chosen string) string {
 	return MarshalStrings(&after)
 }
 
-// variantSiblings são todas as opções da habilidade de raça a que a variante escolhida pertence — inclusive ela.
+// variantSiblings são todas as opções da habilidade de raça a que a variante escolhida pertence — inclusive ela —, e nil quando
+// nenhuma raça da ficha a oferece.
 func variantSiblings(dto CharacterDTO, chosen string) map[string]bool {
 	for _, r := range dto.Races {
 		race, found := book.RaceTraitsByKey()[r.Race]
@@ -111,5 +115,5 @@ func variantSiblings(dto CharacterDTO, chosen string) map[string]bool {
 			}
 		}
 	}
-	return map[string]bool{}
+	return nil
 }
