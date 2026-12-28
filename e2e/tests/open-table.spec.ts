@@ -85,18 +85,20 @@ for (const [side, contextOf] of [
   })
 }
 
-test('para o jogador, o mapa abre com as peças no meio quando ele toca em Tabuleiro', async () => {
-  for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+// O bárbaro e o ogro ocupam nove casas, que cabem em 1280px e não em 390px.
+for (const [width, height, middle, selector] of [
+  [1280, 800, 'com o grupo no meio, que cabe na tela', '.board-token'],
+  [390, 844, 'na peça dele, porque o grupo não cabe na tela', '.board-token-on-turn'],
+] as const) {
+  test(`para o jogador, em ${width}px o mapa abre ${middle}`, async () => {
     const page = await player.newPage()
-    await page.setViewportSize(viewport)
+    await page.setViewportSize({ width, height })
     await page.goto(MESA)
     await page.getByRole('button', { name: 'Tabuleiro', exact: true }).click()
-    await expect
-      .poll(() => offCentre(page), `em ${viewport.width}px o mapa não abriu com as peças no meio`)
-      .toBeLessThanOrEqual(ONE_SQUARE)
+    await expect.poll(() => offCentre(page, selector)).toBeLessThanOrEqual(ONE_SQUARE)
     await page.close()
-  }
-})
+  })
+}
 
 /**
  * AGIR NO TABULEIRO: tocar na peça de outro escolhe o alvo da vez e abre o painel das ações.

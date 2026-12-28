@@ -14,13 +14,16 @@ import (
 //
 // Só do jogador (decisão do dono): o mestre tem o menu da peça, que é outro gesto.
 
-// picksTargets marca as peças que o jogador pode escolher como alvo, e a distância até cada uma, medida da peça
-// dele que está na vez — ou da primeira dele no mapa, fora da vez.
+// picksTargets diz qual peça é a de quem olha, marca as que o jogador pode escolher como alvo, e mede dela a distância
+// até cada uma.
 func picksTargets(v *BoardView, b *board.BoardState, st *live.SessionRuntimeState, mine map[int64]bool) {
 	if v.GM || b == nil || st == nil {
 		return
 	}
 	from := viewerToken(b, st, mine)
+	if from != nil {
+		v.ViewerTokenID = from.ID
+	}
 	for i := range v.Tokens {
 		token := &v.Tokens[i]
 		if token.EntryID == "" || entryIsMine(st, token.EntryID, mine) {
