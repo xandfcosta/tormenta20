@@ -19,35 +19,18 @@ import (
 // DENTRO da mutação: o que não pôde ser gravado não aconteceu, e quem clicou
 // recebe a recusa em vez de ver na tela um turno que o disco recusou.
 
-// SessionSnapshots é a porta do retrato. Ela fala tipo de DOMÍNIO, não blob: o
-// formato gravado é problema de quem implementa.
-type SessionSnapshots interface {
-	// Read devolve a mesa gravada. Sessão que não existe é erro — inventar uma
-	// vazia foi o defeito da ALE-369.
-	Read(ctx context.Context, sessionID int64) (*live.SessionRuntimeState, error)
-	// Load devolve a sessão refeita da linha do tempo, que é sobre o que o comando decide. Fora de comando ela sai
-	// do pool de leitura; dentro de um, é a mesma para o comando inteiro.
-	Load(ctx context.Context, sessionID int64) (*RebuiltSession, error)
-	// Record grava os fatos que o comando decidiu sobre `decidedOn`, e a projeção deles, e devolve a mesa gravada.
-	// Se a sessão andou desde a decisão, recusa com `journal.ErrTimelineMoved` sem gravar nada. Sem fato, ou com
-	// fatos que não mudam a mesa, não grava nada.
-	//
-	// Ele SÓ se chama de dentro de uma transação de gesto (`Store.DecideWith`), que é quem põe as duas gravações no mesmo
-	// commit.
-	Record(ctx context.Context, sessionID int64, decidedOn *RebuiltSession,
-		facts []live.SessionFact) (*live.SessionRuntimeState, error)
-}
-
-// NewSnapshots é o retrato no SQLite deste app.
-func NewSnapshots(gestureTx journal.GestureTx) SessionSnapshots {
-	return storedSnapshots{gestureTx: gestureTx}
-}
-
-type storedSnapshots struct {
+// SessionSnapshots é o retrato da mesa no SQLite. Ele fala tipo de DOMÍNIO, não blob: o formato gravado fica aqui dentro.
+type SessionSnapshots struct {
 	gestureTx journal.GestureTx
 }
 
-func (sn storedSnapshots) Read(ctx context.Context, sessionID int64) (*live.SessionRuntimeState, error) {
+// NewSnapshots é o retrato sobre o banco do `gestureTx`.
+func NewSnapshots(gestureTx journal.GestureTx) SessionSnapshots {
+	return SessionSnapshots{gestureTx: gestureTx}
+}
+
+// Read devolve a mesa gravada. Sessão que não existe é erro: uma vazia inventada seria lida como uma mesa de verdade.
+func (sn SessionSnapshots) Read(ctx context.Context, sessionID int64) (*live.SessionRuntimeState, error) {
 	blob, err := sn.readBlob(ctx, sessionID)
 	if err != nil {
 		return nil, err
@@ -55,7 +38,7 @@ func (sn storedSnapshots) Read(ctx context.Context, sessionID int64) (*live.Sess
 	return parseRuntimeBlob(blob), nil
 }
 
-func (sn storedSnapshots) readBlob(ctx context.Context, sessionID int64) (string, error) {
+func (sn SessionSnapshots) readBlob(ctx context.Context, sessionID int64) (string, error) {
 	row, err := sn.gestureTx.Queries(ctx).GetSession(ctx, sessionID)
 	if err != nil {
 		return "", fmt.Errorf("ler do banco a mesa da sessão %d: %w", sessionID, err)
@@ -63,7 +46,7 @@ func (sn storedSnapshots) readBlob(ctx context.Context, sessionID int64) (string
 	return row.Runtimestate, nil
 }
 
-func (sn storedSnapshots) write(ctx context.Context, sessionID int64, blob []byte) error {
+func (sn SessionSnapshots) write(ctx context.Context, sessionID int64, blob []byte) error {
 	if err := sn.gestureTx.Queries(ctx).ResetSessionTracker(ctx, sqlcgen.ResetSessionTrackerParams{
 		RuntimeState: string(blob), UpdatedAt: dbvalue.NowISO(), ID: sessionID,
 	}); err != nil {
@@ -72,11 +55,19 @@ func (sn storedSnapshots) write(ctx context.Context, sessionID int64, blob []byt
 	return nil
 }
 
-func (sn storedSnapshots) Load(ctx context.Context, sessionID int64) (*RebuiltSession, error) {
+// Load devolve a sessão refeita da linha do tempo, que é sobre o que o comando decide. Fora de comando ela sai do pool de
+// leitura; dentro de um, é a mesma para o comando inteiro.
+func (sn SessionSnapshots) Load(ctx context.Context, sessionID int64) (*RebuiltSession, error) {
 	return sessionRecorder.Load(ctx, sn.gestureTx.Queries(ctx), sessionID)
 }
 
-func (sn storedSnapshots) Record(ctx context.Context, sessionID int64, decidedOn *RebuiltSession,
+// Record grava os fatos que o comando decidiu sobre `decidedOn`, e a projeção deles, e devolve a mesa gravada. Se a sessão
+// andou desde a decisão, recusa com `journal.ErrTimelineMoved` sem gravar nada. Sem fato, ou com fatos que não mudam a
+// mesa, não grava nada.
+//
+// Ele SÓ se chama de dentro de uma transação de gesto (`Store.DecideWith`), que é quem põe as duas gravações no mesmo
+// commit.
+func (sn SessionSnapshots) Record(ctx context.Context, sessionID int64, decidedOn *RebuiltSession,
 	facts []live.SessionFact) (*live.SessionRuntimeState, error) {
 	after := live.DetachedState(decidedOn.Live)
 	if err := live.AppliedTo(after)(facts, nil); err != nil {

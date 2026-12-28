@@ -217,7 +217,8 @@ func readsWithin(
 			found = append(found, chain+" (a trava)")
 		case isMethodOf(callee, "t20engine/infra/journal", "Recorder") && callee.Name() == "Load":
 			found = append(found, chain+" (o estado refeito)")
-		case isMethodOf(callee, "t20engine/app/session", "SessionSnapshots") && callee.Name() != "Record":
+		case isMethodOf(callee, "t20engine/app/session", "SessionSnapshots") &&
+			slices.Contains([]string{"Read", "Load"}, callee.Name()):
 			found = append(found, chain+" (a sessão)")
 		case isMethodOf(callee, "t20engine/app/boards", "BoardSnapshots") &&
 			slices.Contains([]string{"Read", "OpenIDs", "Load"}, callee.Name()):
