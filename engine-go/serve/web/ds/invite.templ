@@ -15,7 +15,7 @@ import "t20engine/serve/web/ui"
 templ InviteBody(route, path string) {
 	<div class="contents" data-signals="{error: '', copied: false}">
 		@InviteLink(path)
-		<p class="ds-help ds-reg-error" data-show="$error" data-text="$error" style="display:none"></p>
+		<p class="ds-help ds-reg-error" { ui.ShownWhen("$error", ui.StartsHidden)... } data-text="$error"></p>
 		@Button(ButtonPrimary, templ.Attributes{
 			"type": "button", "data-on:click": "$copied = false; @post('" + route + "')",
 			"data-indicator:generating": true, "data-attr:disabled": "$generating",
@@ -45,7 +45,7 @@ templ InviteLink(path string) {
 				@ui.Icon("Copy", "ds-icon")
 				Copiar
 			}
-			<p class="ds-help" aria-live="polite" data-show="$copied" style="display:none">Link copiado.</p>
+			<p class="ds-help" aria-live="polite" { ui.ShownWhen("$copied", ui.StartsHidden)... }>Link copiado.</p>
 			<p class="ds-help">Este link serve para várias contas, por 7 dias desde que foi gerado. Gerar um novo derruba este: quem ainda não entrou vai precisar do novo.</p>
 		}
 	</div>

@@ -3,6 +3,7 @@ package forge
 import (
 	"strconv"
 	"strings"
+
 	"t20engine/domain/search"
 	"t20engine/serve/web/ds"
 	"t20engine/serve/web/ui"
@@ -189,7 +190,7 @@ templ classLevels(v forgeView) {
 // As OPÇÕES de cada folha: o rádio cobre a linha inteira (`ds-pick`), e ele
 // pertence ao formulário da forja pelo atributo `form`.
 templ racePickOption(c raceCard) {
-	<label class="ds-pick ds-forge-option" data-find={ c.Find } data-show={ pickFilter("race_query") }>
+	<label class="ds-pick ds-forge-option" data-find={ c.Find } { ui.ShownWhen(pickFilter("race_query"), ui.StartsShown)... }>
 		<input type="radio" name="race" form="forge-form" value={ c.ID } checked?={ c.Chosen } data-on:change={ pickChosen() }/>
 		<span class="ds-row-title">{ c.Name }</span>
 		if c.Attributes != "" {
@@ -209,7 +210,7 @@ templ racePickOption(c raceCard) {
 // escolhida some da folha, e o `id` é o que impede o remendo de reaproveitar o
 // rádio marcado para a carta seguinte, que entraria no herói sem ninguém pedir.
 templ classPickOption(c classCard) {
-	<label id={ "forge-class-" + search.Fold(c.Name) } class="ds-pick ds-forge-option" data-find={ c.Find } data-show={ pickFilter("class_query") }>
+	<label id={ "forge-class-" + search.Fold(c.Name) } class="ds-pick ds-forge-option" data-find={ c.Find } { ui.ShownWhen(pickFilter("class_query"), ui.StartsShown)... }>
 		<input type="radio" name="class" form="forge-form" value={ c.Name } data-on:change={ pickChosen() }/>
 		<span class="ds-row-title">{ c.Name }</span>
 		<span class="ds-forge-option-accent">{ "PV " + strconv.Itoa(c.PV) + " · PM " + strconv.Itoa(c.PM) }</span>
@@ -218,14 +219,14 @@ templ classPickOption(c classCard) {
 }
 
 templ godPickOption(god godOption) {
-	<label id={ "forge-god-" + god.Value } class="ds-pick ds-forge-option" data-find={ god.Find } data-show={ pickFilter("god_query") }>
+	<label id={ "forge-god-" + god.Value } class="ds-pick ds-forge-option" data-find={ god.Find } { ui.ShownWhen(pickFilter("god_query"), ui.StartsShown)... }>
 		<input type="radio" name="god" form="forge-form" value={ god.Value } checked?={ god.Chosen } data-on:change={ pickChosen() }/>
 		<span class="ds-row-title">{ god.Label }</span>
 	</label>
 }
 
 templ originPickOption(o originOption) {
-	<label class="ds-pick ds-forge-option" data-find={ o.Find } data-show={ pickFilter("origin_query") }>
+	<label class="ds-pick ds-forge-option" data-find={ o.Find } { ui.ShownWhen(pickFilter("origin_query"), ui.StartsShown)... }>
 		<input type="radio" name="origin" form="forge-form" value={ o.ID } checked?={ o.Chosen } data-on:change={ pickChosen() }/>
 		<span class="ds-row-title">{ o.Name }</span>
 		if o.Benefit != "" {
@@ -281,7 +282,7 @@ templ gearSheet(field, label, signal string, options []itemOption) {
 		@ds.DialogScroll() {
 			<div class="ds-forge-options">
 				for _, o := range options {
-					<label class="ds-pick ds-forge-option" data-find={ o.Find } data-show={ pickFilter(signal) }>
+					<label class="ds-pick ds-forge-option" data-find={ o.Find } { ui.ShownWhen(pickFilter(signal), ui.StartsShown)... }>
 						<input type="radio" name={ field } form="forge-form" value={ o.ID } checked?={ o.Chosen } data-on:change={ pickChosen() }/>
 						<span class="ds-row-title">{ o.Label }</span>
 						if o.Meta != "" {

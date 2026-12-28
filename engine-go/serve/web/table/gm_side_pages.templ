@@ -3,6 +3,7 @@ package table
 import (
 	"fmt"
 	"strconv"
+
 	"t20engine/app/initiative"
 	"t20engine/domain/book"
 	"t20engine/serve/web/ds"
@@ -78,7 +79,7 @@ templ gmGroupPage(v View) {
 // mesa ela mora na linha do turno, que a página não tem; sem ela, o − recusado
 // no Grupo não faria nada e não diria nada.
 templ gmPageRefusal() {
-	<p class="ds-help ds-reg-error" aria-live="assertive" data-show="$command_error != ''" data-text="$command_error" style="display:none"></p>
+	<p class="ds-help ds-reg-error" aria-live="assertive" { ui.ShownWhen("$command_error != ''", ui.StartsHidden)... } data-text="$command_error"></p>
 }
 
 // gmCastPage é o Elenco numa aba, com o editor do bloco que o lápis e o Novo
@@ -113,7 +114,7 @@ templ gmGroup(v View) {
 	} else {
 		@ds.List("Grupo", groupAtTable(v.Group)) {
 			for _, m := range v.Group {
-				<div class="ds-row ds-gm-member" data-show={ nameMatches("gm_group_search", m.Name) }>
+				<div class="ds-row ds-gm-member" { ui.ShownWhen(nameMatches("gm_group_search", m.Name), ui.StartsShown)... }>
 					<span class="ds-gm-monogram" aria-hidden="true">{ m.Initials }</span>
 					<span class="ds-gm-member-body">
 						<span class="ds-row-title">
@@ -179,7 +180,7 @@ templ gmCastList(v View) {
 			}
 			@ds.List("Elenco da campanha", strconv.Itoa(len(v.NPCs))) {
 				for _, npc := range v.NPCs {
-					<div class="ds-row ds-gm-npc" data-show={ nameMatches("gm_cast_search", npc.Name) }>
+					<div class="ds-row ds-gm-npc" { ui.ShownWhen(nameMatches("gm_cast_search", npc.Name), ui.StartsShown)... }>
 						<span class="ds-gm-member-body">
 							<span class="ds-row-title">{ npc.Name }</span>
 							if npc.Summary != "" {
@@ -209,7 +210,7 @@ templ gmCastList(v View) {
 // semeado — por isso ela é sobreposição com `data-show`, e não `<dialog>`:
 // um `showModal()` precisaria de um gesto no cliente que o servidor não dá.
 templ gmNpcEditor(v View) {
-	<div class="ds-gm-overlay" data-show="$draft_open" style="display:none">
+	<div class="ds-gm-overlay" { ui.ShownWhen("$draft_open", ui.StartsHidden)... }>
 		<div class="ds-gm-float ds-gm-npc-editor" role="dialog" aria-modal="true" aria-label="Bloco do NPC">
 			@blockEditor(v)
 		</div>

@@ -55,7 +55,7 @@ templ registerForm(v View) {
 		}
 		<div class="ds-reg-total">
 			<span class="ds-row-meta">{ "bônus " + signed(v.Eu.Bonus) }</span>
-			<b data-show="$d20 >= 1 && $d20 <= 20" data-text={ fmt.Sprintf("$d20 + %d", v.Eu.Bonus) }></b>
+			<b { ui.ShownWhen("$d20 >= 1 && $d20 <= 20", ui.StartsShown)... } data-text={ fmt.Sprintf("$d20 + %d", v.Eu.Bonus) }></b>
 		</div>
 	</div>
 	@ds.Button(ds.ButtonPrimary, templ.Attributes{
@@ -65,7 +65,7 @@ templ registerForm(v View) {
 	}) {
 		Registrar
 	}
-	<p class="ds-help ds-reg-error" data-show="$error != ''" style="display:none" data-text="$error"></p>
+	<p class="ds-help ds-reg-error" { ui.ShownWhen("$error != ''", ui.StartsHidden)... } data-text="$error"></p>
 }
 
 // tempestadeBleeding é o teste de quem sangra (p236), com as frases de hoje
@@ -89,7 +89,7 @@ templ tempestadeBleeding(v View) {
 				}
 			</div>
 		}
-		<p class="ds-help ds-reg-error" data-show="$bleeding_error != ''" style="display:none" data-text="$bleeding_error" aria-live="assertive"></p>
+		<p class="ds-help ds-reg-error" { ui.ShownWhen("$bleeding_error != ''", ui.StartsHidden)... } data-text="$bleeding_error" aria-live="assertive"></p>
 	</section>
 }
 

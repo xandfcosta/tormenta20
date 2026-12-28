@@ -2,6 +2,7 @@ package master
 
 import (
 	"fmt"
+
 	"t20engine/domain/book"
 	"t20engine/serve/web/ds"
 	"t20engine/serve/web/ui"
@@ -73,8 +74,8 @@ templ copyEncounterButton() {
 		"data-on:click": ui.CopyThen("location.origin + document.getElementById('encounters').dataset.url", "$copied = true; setTimeout(() => $copied = false, 2000)"),
 	}) {
 		@ui.Icon("Copy", "ds-icon")
-		<span data-show="!$copied">Copiar link</span>
-		<span style="display:none" data-show="$copied">Link copiado</span>
+		<span { ui.ShownWhen("!$copied", ui.StartsShown)... }>Copiar link</span>
+		<span { ui.ShownWhen("$copied", ui.StartsHidden)... }>Link copiado</span>
 	}
 }
 

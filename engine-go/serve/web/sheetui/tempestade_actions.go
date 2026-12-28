@@ -1,11 +1,13 @@
 package sheetui
 
 import (
+	"maps"
 	"strings"
 
 	"github.com/a-h/templ"
 
 	"t20engine/serve/web/ds"
+	"t20engine/serve/web/ui"
 )
 
 // actionWaits é a expressão que APAGA um gesto das Ações: o alvo que
@@ -41,7 +43,7 @@ func rollAttrs(v View, group actionGroup, roll actionRoll, gesture templ.Attribu
 		attrs["title"] = title
 	}
 	if roll.LabelExpr != "" {
-		attrs["data-show"] = roll.LabelExpr + " !== ''"
+		maps.Copy(attrs, ui.ShownWhen(roll.LabelExpr+" !== ''", ui.StartsShown))
 	}
 	return attrs
 }

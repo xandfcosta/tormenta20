@@ -381,7 +381,7 @@ templ invitePanel(v oneView) {
 					Copiar
 				}
 			</div>
-			<p class="ds-help" aria-live="polite" data-show="$copied" style="display:none">Link copiado.</p>
+			<p class="ds-help" aria-live="polite" { ui.ShownWhen("$copied", ui.StartsHidden)... }>Link copiado.</p>
 			<p class="ds-help">Quem abrir este link entra com um herói. Gerar outro derruba o atual: quem ainda não entrou vai precisar do novo.</p>
 		} else {
 			<p class="ds-help">Esta mesa não tem link. Sem um, só você entra nela.</p>
@@ -407,7 +407,7 @@ templ rulesPanel(v oneView) {
 		for _, rule := range optionalRules {
 			@ruleSwitch(v, rule)
 		}
-		<p class="ds-help ds-reg-error" data-show="$rule_error != ''" style="display:none" data-text="$rule_error"></p>
+		<p class="ds-help ds-reg-error" { ui.ShownWhen("$rule_error != ''", ui.StartsHidden)... } data-text="$rule_error"></p>
 	</section>
 }
 

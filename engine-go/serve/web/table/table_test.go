@@ -1,6 +1,7 @@
 package table
 
 import (
+	"html"
 	"strings"
 	"testing"
 
@@ -67,7 +68,7 @@ func TestTableTurnOf(t *testing.T) {
 // estado no e2e mede o banco, não o app.
 func TestTheD20PreviewDoesNotLieWithAnEmptyField(t *testing.T) {
 	bonus := int64(8)
-	html, err := ui.RenderFragment(t.Context(), tempestadeRegister(View{
+	rendered, err := ui.RenderFragment(t.Context(), tempestadeRegister(View{
 		CampaignID: 7, SessionID: 42, SceneActive: true,
 		Turn: tableTurn{Kind: "idle"},
 		Eu:   &tableMe{CharacterID: 1, Name: "Samira", Bonus: bonus},
@@ -76,13 +77,12 @@ func TestTheD20PreviewDoesNotLieWithAnEmptyField(t *testing.T) {
 		t.Fatalf("render: %v", err)
 	}
 
-	// LITERAL e não escapado: o atributo é CONSTANTE, e o templ só escapa os
-	// dinâmicos. Procurar a forma ESCAPADA aqui reprova com o guarda certo.
+	screen := html.UnescapeString(rendered)
 	const strip = "$d20 >= 1 && $d20 <= 20"
-	if !strings.Contains(html, strip) {
+	if !strings.Contains(screen, strip) {
 		t.Errorf("a prévia não é condicionada à faixa do dado — campo vazio vira um total inventado")
 	}
-	if !strings.Contains(html, "$registering || !(") {
+	if !strings.Contains(screen, "$registering || !(") {
 		t.Error("o botão continua oferecendo uma ação que o servidor vai recusar")
 	}
 }

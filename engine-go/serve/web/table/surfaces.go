@@ -2,6 +2,7 @@ package table
 
 import (
 	"fmt"
+	"t20engine/serve/web/ui"
 
 	"github.com/a-h/templ"
 )
@@ -70,19 +71,16 @@ func surface(which string) string {
 	return fmt.Sprintf("$surface === %q", which)
 }
 
-// surfaceShown é o `data-show` de uma superfície e o `display:none` de quem não é a da abertura: o `data-show` só vale
-// depois que o Datastar carrega, e até lá as quatro apareceriam empilhadas.
+// surfaceShown mostra uma superfície quando ela é a escolhida, e só a da abertura começa à vista: até o Datastar carregar
+// as quatro apareceriam empilhadas.
 //
 //	surfaceShown(superficieDaFicha) // data-show="$surface === …" style="display:none"
 func surfaceShown(which string) templ.Attributes {
-	attrs := templ.Attributes{"data-show": surface(which)}
+	condition := surface(which)
 	if which == superficieDasAcoes {
-		attrs["data-show"] = actionsSurfaceShows()
+		condition = actionsSurfaceShows()
 	}
-	if which != DefaultOpeningSurface {
-		attrs["style"] = "display:none"
-	}
-	return attrs
+	return ui.ShownWhen(condition, ui.ShownStart(which == DefaultOpeningSurface))
 }
 
 // surfaceMark marca o botão da superfície aberta. O `aria-current` escrito aqui vale até o Datastar carregar, pela

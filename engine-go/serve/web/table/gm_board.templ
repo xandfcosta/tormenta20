@@ -20,7 +20,7 @@ import (
 templ gmBoardRegion(v View) {
 	<div id="table-board" class="ds-board-region">
 		@gmBoard(v.Board, v)
-		<p class="ds-help ds-board-refusal" data-show="$move_error != ''" style="display:none" data-text="$move_error" aria-live="assertive"></p>
+		<p class="ds-help ds-board-refusal" { ui.ShownWhen("$move_error != ''", ui.StartsHidden)... } data-text="$move_error" aria-live="assertive"></p>
 	</div>
 }
 
@@ -187,7 +187,7 @@ templ gmNotices(b BoardView) {
 // montar. O TERRENO é um botão só (decisão do dono) que abre as quatro espécies
 // numa fileira acima da barra.
 templ gmTools(b BoardView) {
-	<div class="ds-gm-terrain ds-board-float" data-show="$gm_terrain_open" style="display:none" role="group" aria-label="Espécies de terreno">
+	<div class="ds-gm-terrain ds-board-float" { ui.ShownWhen("$gm_terrain_open", ui.StartsHidden)... } role="group" aria-label="Espécies de terreno">
 		for _, t := range rail(true) {
 			if isBrush(t.ID) {
 				<button
@@ -254,7 +254,7 @@ templ gmToolButton(id, icon, short, label, hint string) {
 // OBJETO, o exemplo da Tabela 5-4, o material e os PV — com a Defesa e a RD
 // que o livro dá a eles.
 templ gmNewPieceBar(b BoardView) {
-	<div class="ds-board-card ds-gm-piece" role="status" data-show={ onIsTool(NewPieceTool) } style="display:none">
+	<div class="ds-board-card ds-gm-piece" role="status" { ui.ShownWhen(onIsTool(NewPieceTool), ui.StartsHidden)... }>
 		<div class="ds-board-line">
 			@ui.Icon("PackagePlus", "ds-icon ds-board-mark")
 			<span class="ds-row-title">Nova peça</span>
@@ -277,7 +277,7 @@ templ gmNewPieceBar(b BoardView) {
 					}
 				</select>
 			</label>
-			<label class="ds-field" data-show="$new_token_look === 'object'">
+			<label class="ds-field" { ui.ShownWhen("$new_token_look === 'object'", ui.StartsShown)... }>
 				<span>Do livro</span>
 				<select class="ds-input" data-on:change="evt.target.value && ($new_token_size = evt.target.selectedOptions[0].dataset.size, $new_token_material = evt.target.selectedOptions[0].dataset.material, $new_token_hp = Number(evt.target.selectedOptions[0].dataset.hp), $new_token_defense = Number(evt.target.selectedOptions[0].dataset.defense), $new_token_rd = Number(evt.target.selectedOptions[0].dataset.rd), $new_token_name = $new_token_name || evt.target.selectedOptions[0].text)" aria-label="Exemplo da Tabela 5-4">
 					<option value="">— à mão —</option>
@@ -286,7 +286,7 @@ templ gmNewPieceBar(b BoardView) {
 					}
 				</select>
 			</label>
-			<label class="ds-field" data-show="$new_token_look === 'object'">
+			<label class="ds-field" { ui.ShownWhen("$new_token_look === 'object'", ui.StartsShown)... }>
 				<span>Material</span>
 				<select class="ds-input" data-bind="new_token_material" data-on:change="$new_token_rd = Number(evt.target.selectedOptions[0].dataset.rd)" aria-label="Material do objeto">
 					for _, m := range piecesMaterials {
@@ -294,18 +294,18 @@ templ gmNewPieceBar(b BoardView) {
 					}
 				</select>
 			</label>
-			<label class="ds-field" data-show="$new_token_look === 'object'">
+			<label class="ds-field" { ui.ShownWhen("$new_token_look === 'object'", ui.StartsShown)... }>
 				<span>PV</span>
 				<input class="ds-input" type="number" min="1" data-bind="new_token_hp" aria-label="Pontos de vida do objeto"/>
 			</label>
 		</div>
-		<p class="ds-help" data-show="$new_token_look === 'object'" data-text="$new_token_hp > 0 ? `Defesa ${$new_token_defense} · RD ${$new_token_rd}` : 'sem PV: cenário que não se ataca'"></p>
+		<p class="ds-help" { ui.ShownWhen("$new_token_look === 'object'", ui.StartsShown)... } data-text="$new_token_hp > 0 ? `Defesa ${$new_token_defense} · RD ${$new_token_rd}` : 'sem PV: cenário que não se ataca'"></p>
 	</div>
 }
 
 // gmPartyBar diz o grupo marcado para mover junto, com a saída.
 templ gmPartyBar() {
-	<p class="ds-board-card" data-row role="status" data-show={ hasMarkedParty } style="display:none">
+	<p class="ds-board-card" data-row role="status" { ui.ShownWhen(hasMarkedParty, ui.StartsHidden)... }>
 		@ui.Icon("LayoutGrid", "ds-icon ds-board-mark")
 		<span class="ds-board-read" data-text={ partyPhrase }></span>
 		<button type="button" class="ds-board-fbtn" aria-label="Desmarcar o grupo" data-on:click={ unmarkParty }>
@@ -316,7 +316,7 @@ templ gmPartyBar() {
 
 // gmClipboard é a área de transferência das peças copiadas, com a saída.
 templ gmClipboard(b BoardView) {
-	<div class="ds-board-card" role="group" aria-label="Área de transferência" data-row data-show="$area_token !== ''" style="display:none" data-on:keydown__window={ pasteInTheMiddleOfTheView(b) }>
+	<div class="ds-board-card" role="group" aria-label="Área de transferência" data-row { ui.ShownWhen("$area_token !== ''", ui.StartsHidden)... } data-on:keydown__window={ pasteInTheMiddleOfTheView(b) }>
 		@ui.Icon("Copy", "ds-icon ds-board-mark")
 		<span class="ds-board-read" aria-live="polite" data-text="$area_label + ' · ' + $area_phrase"></span>
 		<button type="button" class="ds-board-fbtn" aria-label="Esvaziar a área de transferência" data-on:click={ emptiesTheClipboard }>

@@ -6,6 +6,7 @@ import (
 
 	"t20engine/domain/book"
 	"t20engine/serve/web/ds"
+	"t20engine/serve/web/ui"
 )
 
 // raceStepBody é o passo de uma raça: o bônus de atributo, as variantes e as
@@ -191,7 +192,7 @@ templ powerPickRow(v View, power powerChoice, filtered bool) {
 	<div
 		class="ds-row ds-pick-row"
 		if filtered {
-			data-show={ powerPickShows(power) }
+			{ ui.ShownWhen(powerPickShows(power), ui.StartsShown)... }
 		}
 	>
 		<div class="min-w-0">
@@ -247,7 +248,7 @@ templ devotionStepBody(v View, d devotionChoice) {
 			}
 		</div>
 		for _, change := range d.Changes {
-			<div class="ds-devotion-change" role="group" aria-label="Confirmar a troca de deus" style="display: none" data-show={ "$devotion_target === '" + change.Target + "'" }>
+			<div class="ds-devotion-change" role="group" aria-label="Confirmar a troca de deus" { ui.ShownWhen("$devotion_target === '" + change.Target + "'", ui.StartsHidden)... }>
 				<ul>
 					for _, line := range change.Lines {
 						<li>{ line }</li>

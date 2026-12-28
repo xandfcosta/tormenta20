@@ -1,6 +1,7 @@
 package sheetui
 
 import (
+	"maps"
 	"strings"
 
 	"github.com/a-h/templ"
@@ -8,6 +9,7 @@ import (
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/serve/web/ds"
+	"t20engine/serve/web/ui"
 )
 
 // A ABA PERÍCIAS DA FICHA (ALE-473), pelo mockup aprovado: cada
@@ -86,7 +88,7 @@ func expertiseSumAttrs(row expertiseRow) templ.Attributes {
 		attrs["data-on:toggle"] = "if (el.open) { " + reset + "}"
 	}
 	if !row.Trained {
-		attrs["data-show"] = "!$expertise_trained_only"
+		maps.Copy(attrs, ui.ShownWhen("!$expertise_trained_only", ui.StartsShown))
 	}
 	return attrs
 }

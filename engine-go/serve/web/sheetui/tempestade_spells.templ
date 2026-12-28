@@ -154,11 +154,11 @@ templ spellSheet(v View, spell learnedSpellRow) {
 			@spellRollRow(roll)
 		}
 		if spell.Partner != nil {
-			<p class="ds-help" data-show={ spell.Partner.missing() } style="display:none">{ spell.Partner.Missing }</p>
+			<p class="ds-help" { ui.ShownWhen(spell.Partner.missing(), ui.StartsHidden)... }>{ spell.Partner.Missing }</p>
 		}
 		<p class="ds-help">Custo <b data-text={ costPreview(spell) }></b> · { "você tem " + strconv.FormatInt(v.Spells.PmCurrent, 10) + " PM" }</p>
 		for _, catalyst := range spendable(spell.Catalysts) {
-			<p class="ds-help" data-show={ catalyst.picked() } style="display:none">{ catalyst.spending() }</p>
+			<p class="ds-help" { ui.ShownWhen(catalyst.picked(), ui.StartsHidden)... }>{ catalyst.spending() }</p>
 		}
 		if v.Spells.Ritual {
 			<p class="ds-help" data-text={ ritualBillPreview(spell) }></p>
@@ -198,7 +198,7 @@ templ catalystField(spell learnedSpellRow) {
 // spellPartnerFields é a escolha dos parceiros: a variedade, na magia em que quem conjura a escolhe, e o tipo de cada um.
 templ spellPartnerFields(spell learnedSpellRow) {
 	if len(spell.Partner.Varieties) > 0 {
-		<div class="ds-field" data-show={ spell.Partner.VarietyShown }>
+		<div class="ds-field" { ui.ShownWhen(spell.Partner.VarietyShown, ui.StartsShown)... }>
 			<label for={ "variety-" + spell.Command }>{ capitalized(spell.Partner.VarietyLabel) }</label>
 			<select class="ds-input" id={ "variety-" + spell.Command } data-bind:spell_variety if spell.Partner.Counted { data-on:change={ countsReset() } }>
 				<option value="">Escolha o { spell.Partner.VarietyLabel }</option>
@@ -210,7 +210,7 @@ templ spellPartnerFields(spell learnedSpellRow) {
 	}
 	if spell.Partner.Counted {
 		for _, slot := range spell.Partner.Slots {
-			<div class="ds-field" data-show={ slot.Shown } style="display:none">
+			<div class="ds-field" { ui.ShownWhen(slot.Shown, ui.StartsHidden)... }>
 				<label for={ "count-" + slot.ID + "-" + spell.Command }>{ slot.Label }</label>
 				<input class="ds-input" type="number" inputmode="numeric" min="0" max="8" placeholder="0" id={ "count-" + slot.ID + "-" + spell.Command } { templ.Attributes{"data-bind:" + countSignal + slot.Suffix: true}... }/>
 			</div>
@@ -233,10 +233,7 @@ templ spellPartnerFields(spell learnedSpellRow) {
 templ partnerSelect(id, signal, label, shown, empty string, groups []partnerTypeGroup) {
 	<div
 		class="ds-field"
-		data-show={ shown }
-		if strings.Contains(shown, "$") && !strings.HasPrefix(shown, "!") {
-			style="display:none"
-		}
+		{ ui.ShownWhen(shown, ui.ShownStart(!strings.Contains(shown, "$") || strings.HasPrefix(shown, "!")))... }
 	>
 		<label for={ id }>{ label }</label>
 		<select class="ds-input" id={ id } { templ.Attributes{"data-bind:" + signal: true}... }>
@@ -270,7 +267,7 @@ templ augmentLine(a augmentRow) {
 			<div class="ds-row-title">{ a.Description }</div>
 			<div class="ds-row-meta">{ augmentPriceWritten(a) }</div>
 			if a.EnergyChoice {
-				<select class="ds-input" aria-label="Luz ou trevas da Magia Sagrada/Profana" data-bind:augment_holy_energy data-show={ a.Signal + " > 0" }>
+				<select class="ds-input" aria-label="Luz ou trevas da Magia Sagrada/Profana" data-bind:augment_holy_energy { ui.ShownWhen(a.Signal + " > 0", ui.StartsHidden)... }>
 					<option value="">Luz ou trevas?</option>
 					<option value="luz">Luz</option>
 					<option value="trevas">Trevas</option>
@@ -345,8 +342,7 @@ templ learnSpellSheet(v View) {
 }
 
 // spellRollRow é uma linha do dado da magia: o dado com os aumentos ligados e o "ou rolei", ou a frase do
-// aprimoramento que manda rolar pelo texto. A que nasce escondida leva o `display:none` estático (ver
-// docs/datastar.md, "data-show esconde TARDE").
+// aprimoramento que manda rolar pelo texto. Quem começa escondida o diz pelo `rollRowAttrs`.
 templ spellRollRow(roll spellRollLine) {
 	<div { rollRowAttrs(roll)... }>
 		if roll.ByText {

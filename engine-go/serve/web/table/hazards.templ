@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"t20engine/serve/web/ds"
+	"t20engine/serve/web/ui"
 )
 
 // gmHazardsPage é a página Perigos numa aba: a faixa do último disparo no topo, que o fluxo remenda (`table-hazard`),
@@ -29,7 +30,7 @@ templ gmHazardsPage(v View) {
 templ gmHazardList(v View, title string, rows []hazardRow) {
 	@ds.List(title, strconv.Itoa(len(rows))) {
 		for _, row := range rows {
-			<div class="ds-row ds-gm-npc" data-show={ nameMatches("gm_hazard_search", row.Name) }>
+			<div class="ds-row ds-gm-npc" { ui.ShownWhen(nameMatches("gm_hazard_search", row.Name), ui.StartsShown)... }>
 				<span class="ds-gm-member-body">
 					<span class="ds-row-title">{ row.Name }</span>
 					<span class="ds-row-meta">{ row.Meta }</span>
