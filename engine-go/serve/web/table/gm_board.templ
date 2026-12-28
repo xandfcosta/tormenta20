@@ -154,15 +154,8 @@ templ gmBoardBar(b BoardView) {
 // gmFraming é o enquadrar: centralizar e o zoom. É o que a barra da Mesa e a do
 // rascunho têm em comum.
 templ gmFraming(b BoardView) {
-	<button type="button" class="ds-board-fbtn" aria-label={ CenterTarget(b) } title={ CenterTarget(b) } data-on:click={ centerTokens(b) } data-on-intersect={ centersOnOpening(b) }>
-		@ui.Icon("Crosshair", "ds-icon")
-	</button>
-	<button type="button" class="ds-board-fbtn" aria-label="Afastar o mapa" data-attr:disabled={ ZoomAtLimit(-ZoomStep) } data-on:click={ zoomMidScene(step(-ZoomStep)) }>
-		@ui.Icon("Minus", "ds-icon")
-	</button>
-	<button type="button" class="ds-board-fbtn" aria-label="Aproximar o mapa" data-attr:disabled={ ZoomAtLimit(ZoomStep) } data-on:click={ zoomMidScene(step(ZoomStep)) }>
-		@ui.Icon("Plus", "ds-icon")
-	</button>
+	@centerButton(b)
+	@zoomButtons()
 }
 
 // gmNotices são os avisos do mestre: a cortina fechada e a lente acesa, cada um
