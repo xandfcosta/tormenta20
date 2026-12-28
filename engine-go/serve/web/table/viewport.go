@@ -169,7 +169,7 @@ const viewportFollowsFocus = "const janela = evt.currentTarget.getBoundingClient
 //
 // A janela nasce em ZERO, e isso quer dizer "o quadrado (0,0) do plano está na
 // quina de cima da tela". É um lugar arbitrário num plano sem bordas — e é por
-// isso que a cena CENTRALIZA nas peças ao abrir, em vez de deixar o mestre
-// procurar o próprio grupo.
-var viewportSignals = fmt.Sprintf("%s: 0, %s: 0, %s: false, viewport_start_x: 0, viewport_start_y: 0",
+// isso que o mapa CENTRALIZA nas peças ao abrir (`centersOnOpening`), em vez de
+// deixar o mestre procurar o próprio grupo.
+var viewportSignals = fmt.Sprintf("%s: 0, %s: 0, %s: false, viewport_start_x: 0, viewport_start_y: 0, framed_board: ''",
 	sinalDaVistaX, sinalDaVistaY, sinalDoArrastoDaVista)
