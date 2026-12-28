@@ -19,7 +19,7 @@ templ tempestadeBoardRegion(v View) {
 		@tempestadeBoard(v.Board)
 		// A RECUSA de uma parada mora fora do mapa: a mais
 		// comum é a da primeira parada, quando ainda não há cartão onde pendurá-la.
-		<p class="ds-help ds-board-refusal" data-show="$move_error != ''" data-text="$move_error" aria-live="assertive"></p>
+		<p class="ds-help ds-board-refusal" data-show="$move_error != ''" style="display:none" data-text="$move_error" aria-live="assertive"></p>
 	</div>
 }
 
@@ -142,13 +142,13 @@ templ tempestadeHelpers(v BoardView) {
 		@ui.Icon("Ruler", "ds-icon ds-board-mark")
 		<span class="ds-board-read">
 			<b data-text="$ruler_distance"></b>
-			<span class="ds-row-meta" data-show="$ruler_band !== ''" data-text="$ruler_band"></span>
+			<span class="ds-row-meta" data-show="$ruler_band !== ''" style="display:none" data-text="$ruler_band"></span>
 		</span>
 		<button type="button" class="ds-board-fbtn" aria-label="Guardar a régua" data-on:click={ saveRuler }>
 			@ui.Icon("X", "ds-icon")
 		</button>
 	</p>
-	<p role="status" class="ds-board-card" data-row data-show="$preview_text !== ''">
+	<p role="status" class="ds-board-card" data-row data-show="$preview_text !== ''" style="display:none">
 		@ui.Icon("MapPin", "ds-icon ds-board-mark")
 		<b class="ds-board-read" data-text="$preview_text"></b>
 	</p>

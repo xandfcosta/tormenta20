@@ -65,7 +65,7 @@ templ registerForm(v View) {
 	}) {
 		Registrar
 	}
-	<p class="ds-help ds-reg-error" data-show="$error != ''" data-text="$error"></p>
+	<p class="ds-help ds-reg-error" data-show="$error != ''" style="display:none" data-text="$error"></p>
 }
 
 // tempestadeBleeding é o teste de quem sangra (p236), com as frases de hoje
@@ -89,7 +89,7 @@ templ tempestadeBleeding(v View) {
 				}
 			</div>
 		}
-		<p class="ds-help ds-reg-error" data-show="$bleeding_error != ''" data-text="$bleeding_error" aria-live="assertive"></p>
+		<p class="ds-help ds-reg-error" data-show="$bleeding_error != ''" style="display:none" data-text="$bleeding_error" aria-live="assertive"></p>
 	</section>
 }
 

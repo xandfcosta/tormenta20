@@ -1,13 +1,8 @@
 package convention
 
 import (
-	"slices"
 	"strings"
 )
-
-func hasTokenPrefix(tokens []string, prefix string) bool {
-	return slices.ContainsFunc(tokens, func(token string) bool { return strings.HasPrefix(token, prefix) })
-}
 
 // withoutComments corta o que vier depois de `//` em cada linha. Grosseiro de
 // propósito: `//` dentro de string literal viraria corte indevido, mas em

@@ -54,7 +54,7 @@ func gmBoardRegion(v View) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<p class=\"ds-help ds-board-refusal\" data-show=\"$move_error != ''\" data-text=\"$move_error\" aria-live=\"assertive\"></p></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<p class=\"ds-help ds-board-refusal\" data-show=\"$move_error != ''\" style=\"display:none\" data-text=\"$move_error\" aria-live=\"assertive\"></p></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

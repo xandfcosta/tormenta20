@@ -9,14 +9,14 @@ de cada uma aponta para o lugar errado.
 
 ### `data-show` esconde TARDE: o nó pinta antes de o Datastar chegar
 
-O `data-show` só é avaliado quando o runtime carrega; até lá um diálogo
-`fixed inset-0 bg-black/60` cobre a janela e some. **Ponha
-`style="display:none"` estático ao lado do `data-show`**: lido na análise do
-HTML, antes de script, e trocado por vazio quando o Datastar mostra (não é o
-`data-attr:style`, que reescreve a cada avaliação). O
-`TestNoDataShowNodeIsBornVisible` varre todo `.templ` — sobreposição e
-`data-show="$x"` de sinal puro, sem negação nem operador — e erra para o lado
-seguro.
+O `data-show` só é avaliado quando o runtime carrega; até lá o que começa
+escondido é pintado e some. **Ponha `style="display:none"` estático ao lado do
+`data-show`**: lido na análise do HTML, antes de script, e tirado pelo Datastar
+quando ele mostra (não é o `data-attr:style`, que reescreve a cada avaliação).
+Quando a condição depende da página, quem decide é o servidor, como o
+`surfaceShown` da Mesa. O `TestNoDataShowNodeIsBornVisible` cobra no texto o
+sinal puro e o comparado com vazio; o resto quem mede é o `appearance.spec.ts`,
+no navegador, em toda cena registrada.
 
 ### `ReadSignals` vem ANTES do `NewSSE`, e a ordem errada passa VERDE no teste
 

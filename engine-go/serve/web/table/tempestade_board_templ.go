@@ -51,7 +51,7 @@ func tempestadeBoardRegion(v View) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<p class=\"ds-help ds-board-refusal\" data-show=\"$move_error != ''\" data-text=\"$move_error\" aria-live=\"assertive\"></p></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<p class=\"ds-help ds-board-refusal\" data-show=\"$move_error != ''\" style=\"display:none\" data-text=\"$move_error\" aria-live=\"assertive\"></p></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -747,7 +747,7 @@ func tempestadeHelpers(v BoardView) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 54, "<span class=\"ds-board-read\"><b data-text=\"$ruler_distance\"></b> <span class=\"ds-row-meta\" data-show=\"$ruler_band !== ''\" data-text=\"$ruler_band\"></span></span> <button type=\"button\" class=\"ds-board-fbtn\" aria-label=\"Guardar a régua\" data-on:click=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 54, "<span class=\"ds-board-read\"><b data-text=\"$ruler_distance\"></b> <span class=\"ds-row-meta\" data-show=\"$ruler_band !== ''\" style=\"display:none\" data-text=\"$ruler_band\"></span></span> <button type=\"button\" class=\"ds-board-fbtn\" aria-label=\"Guardar a régua\" data-on:click=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -768,7 +768,7 @@ func tempestadeHelpers(v BoardView) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 56, "</button></p><p role=\"status\" class=\"ds-board-card\" data-row data-show=\"$preview_text !== ''\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 56, "</button></p><p role=\"status\" class=\"ds-board-card\" data-row data-show=\"$preview_text !== ''\" style=\"display:none\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -148,7 +148,7 @@ templ wildPrimalSecond(w wildShapeView, p *wildPrimalView) {
 // wildPrimalChoices são a arma natural e o tamanho da fera primal: de qual das duas formas, com o
 // padrão na primeira (decisão do dono). Só com a segunda forma escolhida.
 templ wildPrimalChoices(p *wildPrimalView) {
-	<div class="ds-field" data-show="$wild_second !== ''">
+	<div class="ds-field" data-show="$wild_second !== ''" style="display:none">
 		<span class="ds-field-label">Arma natural de</span>
 		<div class="ds-options" role="group" aria-label="Arma natural de">
 			@ds.Option(false, templ.Attributes{
@@ -161,7 +161,7 @@ templ wildPrimalChoices(p *wildPrimalView) {
 			})
 		</div>
 	</div>
-	<div class="ds-field" data-show="$wild_second !== ''">
+	<div class="ds-field" data-show="$wild_second !== ''" style="display:none">
 		<span class="ds-field-label">Tamanho de</span>
 		<div class="ds-options" role="group" aria-label="Tamanho de">
 			@ds.Option(false, templ.Attributes{
