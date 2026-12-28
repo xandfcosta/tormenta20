@@ -54,7 +54,7 @@ func bannerBandsOf(st *live.SessionRuntimeState, group []Member, sheets *tableSh
 		if err != nil {
 			continue
 		}
-		amount := spec.Grant.AmountFor(int(dto.Level), computed.Attributes[spec.Grant.Attribute].Total)
+		amount := spec.Grant.AmountFor(sheet.PowerLevel(dto, spec.ID), computed.Attributes[spec.Grant.Attribute].Total)
 		base := fmt.Sprintf("%s/estandarte/%d", routes.Session(campaignID, sessionID), knight.CharacterID)
 		band := bannerBand{
 			Head: fmt.Sprintf("Estandarte de %s · %d PM temporários a quem vê o estandarte", knight.Name, amount),

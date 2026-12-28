@@ -584,6 +584,17 @@ Mente Criminosa não são).
 O poder concedido do devoto é FONTE da coleta (`godPowerActiveItems`) e chega a
 qualquer alvo; o `vitalGrantMods` continua somando PV e PM, sem duplicar.
 
+### O nível que vale para um poder
+
+O poder de classe conta o nível NAQUELA classe, e todo outro, o do personagem (p224, p226). Isso vale para o teto, para o
+gasto e para a quantidade: a Alma de Bronze (p41) e a Armadura da Honra (p53) dão PV temporários pelo nível da classe
+(decisão do dono, porque a p226 só fala de limite). O Bárbaro 5/Guerreiro 5 tem a Fúria de um bárbaro de nível 5.
+
+- **Na ficha, quem responde é o `sheet.PowerLevel`**, já com o treinamento (p277). `dto.Level` numa conta de poder acerta
+  a ficha de uma classe só, e é por isso que o erro passa despercebido.
+- **No motor, o poder de classe leva o nível junto** (`classPowerAtLevel`), e o PV e o PM que ele dá crescem pela classe
+  do `vitalGrant`: o Poder Mágico (p38) é por nível de arcanista.
+
 **Soma só o concedido que a ficha pode ter agora** (`grantedPowersInForce`): o
 do deus dela, e o da lista que uma regra ligada da mesa empresta. O guardado
 fora disso — a regra que deixou de emprestar, o de outro deus de uma ficha

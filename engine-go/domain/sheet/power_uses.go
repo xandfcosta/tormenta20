@@ -1,10 +1,6 @@
 package sheet
 
-import (
-	"strings"
-
-	"t20engine/domain/book"
-)
+import "t20engine/domain/book"
 
 // O QUE UM PODER SABE DA FICHA — duas leituras que a decisão de ativar precisa,
 // e que a TELA também desenha.
@@ -13,21 +9,28 @@ import (
 // poder e o botão que a mostra têm de concordar, e duas cópias concordariam só
 // até alguém mexer numa.
 
-// ClassPowerLevel é o nível que vale para este poder: o da CLASSE, e não o do
-// personagem (T20 p40).
+// PowerLevel é o nível que vale para o poder `id`: o da CLASSE dele no poder de classe, e o do personagem em qualquer
+// outro (p224 e p226). O poder treinado vale como no próximo nível (p277).
 //
-// Um bárbaro 5/ladino 5 tem a Fúria de um bárbaro de nível 5, e não a de um
-// personagem de nível 10. A classe é reconhecida pelo pedaço do id
-// (`class.barbaro.furia`), na forma de chave que os ids dos catálogos usam
-// (`book.KeyOfName`) — e a dobra de acento por trás dela é a mesma da busca do
-// livro, para não haver duas tabelas de acento no projeto. O poder treinado vale como no próximo nível (p277).
-func ClassPowerLevel(dto CharacterDTO, activationID string) int {
-	for _, class := range dto.Classes {
-		if strings.Contains(activationID, "."+book.KeyOfName(class.ClassName)+".") {
-			return dto.Training.ClassLevelOf(activationID, int(class.Level))
-		}
+// Toda conta que olha o nível por causa de um poder pergunta aqui. O `dto.Level` direto acerta a ficha de uma classe só, e
+// dá ao Bárbaro 5/Guerreiro 5 o teto de um bárbaro de nível 10.
+//
+//	PowerLevel(dto, "class.barbaro.furia") // 5, no Bárbaro 5/Guerreiro 5
+func PowerLevel(dto CharacterDTO, id string) int {
+	if level, ofClass := levelInClassOf(dto, id); ofClass {
+		return level
 	}
 	return int(dto.Level)
+}
+
+// levelInClassOf é o nível na classe do poder `id`, e se ele é de uma classe da ficha.
+func levelInClassOf(dto CharacterDTO, id string) (int, bool) {
+	for _, class := range dto.Classes {
+		if book.IsPowerOfClass(id, class.ClassName) {
+			return dto.Training.ClassLevelOf(id, int(class.Level)), true
+		}
+	}
+	return 0, false
 }
 
 // PowerMaxSteps é quantos degraus esta ficha pode pagar no poder: o nível da
@@ -48,7 +51,7 @@ func PowerMaxSteps(dto CharacterDTO, spec book.Activation) int {
 			}
 		}
 	}
-	return book.MaxSteps(*spec.Scaling, ClassPowerLevel(dto, spec.ID), attributes)
+	return book.MaxSteps(*spec.Scaling, PowerLevel(dto, spec.ID), attributes)
 }
 
 // PowerUse é quanto um poder já foi usado nesta cena e neste dia.

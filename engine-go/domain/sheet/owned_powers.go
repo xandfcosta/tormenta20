@@ -301,15 +301,8 @@ func chosenClassPowersOf(dto CharacterDTO) []OwnedPower {
 func ownsChosenClassPower(
 	dto CharacterDTO, power book.ClassPower, chosen map[string]bool, choices map[string]engine.ClassChoiceSelections,
 ) bool {
-	for _, class := range dto.Classes {
-		if class.ClassName != power.ClassName {
-			continue
-		}
-		if engine.OwnsClassPower(power.ForEngine(), dto.Training.ClassLevelOf(power.ID, int(class.Level)), chosen, choices[class.ClassName]) {
-			return true
-		}
-	}
-	return false
+	level, ofClass := levelInClassOf(dto, power.ID)
+	return ofClass && engine.OwnsClassPower(power.ForEngine(), level, chosen, choices[power.ClassName])
 }
 
 // OwnsPower diz se a ficha tem o poder de id dado, de QUALQUER procedência: é a mesma

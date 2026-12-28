@@ -198,6 +198,14 @@ func scopeOf(id string) string {
 	return class
 }
 
+// IsPowerOfClass diz se o poder de id dado é da classe `className`. Ele lê o id, e não o verbete, porque os Julgamentos e
+// as Virtudes do paladino têm ativação sem verbete próprio.
+//
+//	book.IsPowerOfClass("class.barbaro.furia", "Bárbaro") // true
+func IsPowerOfClass(id, className string) bool {
+	return scopeOf(id) == KeyOfName(className)
+}
+
 // sameScope diz que os dois ids são da mesma procedência.
 func sameScope(a, b string) bool {
 	return scopeOf(a) == scopeOf(b)

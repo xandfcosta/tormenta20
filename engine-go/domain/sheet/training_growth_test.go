@@ -28,7 +28,7 @@ func TestEveryGrowthOfAnAbilityIsTrainedOneLevelBefore(t *testing.T) {
 				continue
 			}
 			trains(t, d, TrainingAsk{Class: power.ClassName, Benefit: TrainedAbility, Power: offer.Abilities[at].ID})
-			if got := ClassPowerLevel(sheetNow(t, d), id); got != level {
+			if got := PowerLevel(sheetNow(t, d), id); got != level {
 				t.Errorf("%s treinado no nível %d vale como no %d, e devia valer como no %d", power.Name, level-1, got, level)
 			}
 		}

@@ -76,14 +76,14 @@ func (d *Decision) RaiseCumulatives(atProposal []string, triggers ...string) err
 		return err
 	}
 	for _, spec := range CumulativesInTheAir(dto, atProposal, fired) {
-		if err := d.raiseOne(spec, int(dto.Level)); err != nil {
+		if err := d.raiseOne(spec, PowerLevel(dto, spec.ID)); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-// raiseOne sobe UM poder, e não decide nada quando já está no teto: reescrito com o mesmo valor, o efeito viraria um
+// raiseOne sobe UM poder, até o teto do nível `level`, e não decide nada quando já está no teto: reescrito com o mesmo valor, o efeito viraria um
 // fato a cada golpe de um bárbaro que já parou de crescer.
 func (d *Decision) raiseOne(spec book.Activation, level int) error {
 	amount, gained := d.cumulativeNow(spec.ID)
