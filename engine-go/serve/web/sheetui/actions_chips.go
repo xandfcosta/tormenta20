@@ -34,8 +34,6 @@ type actionChip struct {
 	// WarnsWith diz o que falta para a regra valer: o chip liga do mesmo jeito, e a
 	// frase inteira mora na aba Efeitos.
 	WarnsWith string
-	// Note é o que o degrau compra ("+1 no bônus de Fúria"), vindo do catálogo.
-	Note string
 	// Path é o caminho do gesto, e ele é o MESMO das abas Poderes e Efeitos:
 	// um segundo caminho de escrita seria uma segunda regra de validação. O
 	// ENDEREÇO sai do `chipCommand`, com as marcas da ficha em que o chip é

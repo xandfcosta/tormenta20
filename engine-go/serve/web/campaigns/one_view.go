@@ -40,7 +40,6 @@ type oneView struct {
 	// "Jogando" dele por "Mesa de Fulano".
 	OtherOwner string
 
-	Aba      string
 	Tabs     []oneTab
 	Heroes   []heroAtTable
 	Sessions []sessionRow
