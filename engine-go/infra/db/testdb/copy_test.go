@@ -40,7 +40,7 @@ func TestTheBenchRefusesATruncatedCopy(t *testing.T) {
 		t.Fatalf("montar a cópia truncada: %v", err)
 	}
 
-	err := conferAcopia(origin, destination)
+	err := verifyCopy(origin, destination)
 	if err == nil {
 		t.Fatal("a cópia truncada passou: o teste que a receber vai reprovar dizendo " +
 			"`no such table`, e quem investigar vai procurar defeito na migração")
@@ -60,7 +60,7 @@ func TestTheBenchRefusesATruncatedCopy(t *testing.T) {
 	if err := os.WriteFile(whole, make([]byte, 4096), 0o600); err != nil {
 		t.Fatalf("montar a cópia inteira: %v", err)
 	}
-	if err := conferAcopia(origin, whole); err != nil {
+	if err := verifyCopy(origin, whole); err != nil {
 		t.Errorf("a cópia inteira foi recusada: %v", err)
 	}
 }
@@ -76,11 +76,11 @@ func TestTheBenchStillHandsOutAWorkingDatabase(t *testing.T) {
 	if info.Size() == 0 {
 		t.Fatal("o banco copiado está vazio")
 	}
-	mold, err := os.Stat(molde)
+	original, err := os.Stat(mold)
 	if err != nil {
 		t.Fatalf("o molde sumiu: %v", err)
 	}
-	if info.Size() != mold.Size() {
-		t.Errorf("a cópia tem %d bytes e o molde tem %d", info.Size(), mold.Size())
+	if info.Size() != original.Size() {
+		t.Errorf("a cópia tem %d bytes e o molde tem %d", info.Size(), original.Size())
 	}
 }

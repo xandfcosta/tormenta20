@@ -47,6 +47,33 @@ func TestTheRaceVariantReplacesItsSibling(t *testing.T) {
 	}
 }
 
+// A VARIANTE QUE NÃO É DAS RAÇAS DA FICHA É RECUSADA, com o nome dela na frase: gravada, o golem ficaria sem imunidade
+// nenhuma e nada diria por quê. Vale para o id que não existe e para a fonte do golem numa ficha que não é de golem.
+func TestAVariantOutsideTheRacesOfTheSheetIsRefused(t *testing.T) {
+	f := newSceneFixture(t)
+	golem := seedCharacter(t, f.s, f.player, "Fornalha")
+	seedRaca(t, f.s, golem, "golem")
+	human := seedCharacter(t, f.s, f.player, "Lia")
+	seedRaca(t, f.s, human, "humano")
+
+	for _, c := range []struct {
+		sheet   int64
+		variant string
+	}{{golem, "golem-fonte-fogoo"}, {human, "golem-fonte-fogo"}} {
+		if refusal := powerCommand(t, f, c.sheet, "variante/"+c.variant, ""); !strings.Contains(refusal, c.variant) {
+			t.Errorf("a variante %q na ficha %d devolveu a recusa %q, que devia dizer o nome dela", c.variant, c.sheet, refusal)
+		}
+		var choices string
+		if err := f.s.pools.Writes.QueryRowContext(context.Background(),
+			`SELECT raceAbilityChoices FROM characters WHERE id = ?`, c.sheet).Scan(&choices); err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(choices, c.variant) {
+			t.Errorf("a variante recusada foi gravada: %s", choices)
+		}
+	}
+}
+
 // OS PODERES CONCEDIDOS DE DUAS FICHAS não se pisam: a linha nova ganha o id da tabela, e não o que a decisão deu a
 // ela enquanto decidia, que seria o mesmo nas duas.
 func TestTwoSheetsKeepTheirOwnGrantedPowers(t *testing.T) {

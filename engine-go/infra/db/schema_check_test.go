@@ -10,14 +10,6 @@ import (
 // aplicada. É o guarda da classe de defeito que deixa o tabuleiro vivendo só em
 // memória, com a tela impecável.
 
-func TestOpenAcceptsAFreshDatabase(t *testing.T) {
-	sqlDB, err := Open(filepath.Join(t.TempDir(), "novo.db"))
-	if err != nil {
-		t.Fatalf("banco recém-migrado recusado: %v", err)
-	}
-	_ = sqlDB.Close()
-}
-
 // O caso REAL: a tabela some, o `goose_db_version` continua dizendo que a
 // migração foi aplicada, e o goose não tem o que fazer. Antes deste guarda, o
 // servidor subia inteiro e só o disco sabia.
@@ -82,7 +74,7 @@ func contains(list []string, want string) bool {
 	return false
 }
 
-// Um banco vazio de verdade (sem nem o goose) é o caso do primeiro boot e tem
+// O banco novo sobe, e subir de novo não muda nada. Um banco vazio de verdade (sem nem o goose) é o caso do primeiro boot e tem
 // de passar pela migração normalmente — o guarda não pode transformar "banco
 // novo" em erro.
 func TestOpenTwiceIsStable(t *testing.T) {

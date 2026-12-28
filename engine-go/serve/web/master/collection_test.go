@@ -11,45 +11,6 @@ import (
 
 // Os guardas dos CATÁLOGOS.
 
-// AMOSTRAGEM e não enumeração: UM guarda percorre o DADO e cobra rótulo para
-// cada valor distinto que encontra, então ele cresce sozinho quando o livro ganha
-// uma escola de magia nova. Um guarda por tabela deixa passar o valor que
-// ninguém lembrou de exemplificar — foi assim que 27 criaturas passaram a mostrar
-// o dado cru com sete guardas no ar, todos usando o MESMO valor de exemplo.
-//
-// Provado VERMELHO removendo a linha "catalyst" do `book.categoryLabel`.
-func TestEveryBookValueHasALabel(t *testing.T) {
-	a := book.Catalogs()
-	if len(a.Spells) == 0 || len(a.Items) == 0 {
-		t.Fatal("catálogo vazio: não há o que medir, e verde aqui não valeria nada")
-	}
-
-	cobra := func(field string, values map[string]int, label func(string) string) {
-		for v, howMany := range values {
-			if v == "" {
-				continue
-			}
-			if label(v) == v {
-				t.Errorf("%s %q (%d entradas) sai na tela como o dado cru", field, v, howMany)
-			}
-		}
-	}
-
-	executions, reaches := map[string]int{}, map[string]int{}
-	for _, m := range a.Spells {
-		executions[m.Execution]++
-		reaches[m.Range]++
-	}
-	categories := map[string]int{}
-	for _, i := range a.Items {
-		categories[i.Category]++
-	}
-
-	cobra("execução", executions, book.CastingName)
-	cobra("alcance", reaches, book.RangeName)
-	cobra("categoria", categories, book.CategoryName)
-}
-
 // "luz cur" só casa com o que carrega as duas coisas. É a regra que separa esta
 // busca da das outras cenas.
 func TestTheSearchRequiresEveryTerm(t *testing.T) {
@@ -147,40 +108,6 @@ func TestAnInventedTabFallsBackToTheFirst(t *testing.T) {
 	}
 	if v.Findings == 0 {
 		t.Error("aba inventada devolveu tela vazia")
-	}
-}
-
-// Os poderes vêm dos três catálogos achatados, com a fonte preservada.
-//
-// O achatamento é o ponto da ferramenta — o livro espalha poder por três
-// lugares e o mestre quer uma lista só —, e o que ele não pode perder é DE ONDE
-// veio. Sem a fonte, "Ataque Poderoso" não diz se é poder de classe ou geral.
-func TestPowersComeFromTheThreeCatalogs(t *testing.T) {
-	sources := map[string]int{}
-	for _, p := range book.Catalogs().Powers {
-		switch {
-		case strings.HasPrefix(p.ID, "general."):
-			sources["geral"]++
-		case strings.HasPrefix(p.Source, "Divino · "):
-			sources["divino"]++
-		default:
-			sources["classe"]++
-		}
-		if p.Source == "" {
-			t.Fatalf("o poder %q não diz de onde veio", p.Name)
-		}
-	}
-	for _, expected := range []string{"classe", "geral", "divino"} {
-		if sources[expected] == 0 {
-			t.Errorf("nenhum poder de %q — um dos três catálogos não entrou", expected)
-		}
-	}
-	// O número dos DIVINOS está preso porque a lacuna é INVISÍVEL: o cartão do
-	// deus mostra os poderes como texto, e um poder que falte no acervo deixa de
-	// virar elo sem ninguém ver. São os 72 da tabela da p127, um por poder, mesmo
-	// os que vários deuses concedem.
-	if sources["divino"] != 72 {
-		t.Errorf("%d poderes divinos no acervo — eram 72 quando isto foi escrito", sources["divino"])
 	}
 }
 

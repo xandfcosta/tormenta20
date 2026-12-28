@@ -39,7 +39,7 @@ import (
 	"t20engine/infra/db"
 )
 
-var molde string
+var mold string
 
 // Run monta o molde, roda a suíte do pacote e limpa. Cada pacote de teste que
 // usa o `Fresh` declara:
@@ -55,8 +55,8 @@ func Run(m *testing.M) int {
 		fmt.Fprintf(os.Stderr, "criar o molde do banco: %v\n", err)
 		return 1
 	}
-	molde = filepath.Join(dir, "molde.db")
-	base, err := db.Open(molde)
+	mold = filepath.Join(dir, "molde.db")
+	base, err := db.Open(mold)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "migrar o molde do banco: %v\n", err)
 		return 1
@@ -81,13 +81,13 @@ func Run(m *testing.M) int {
 // segunda forma de abrir banco.
 func Fresh(t *testing.T) string {
 	t.Helper()
-	if molde == "" {
+	if mold == "" {
 		t.Fatal("o molde não existe: este pacote de teste precisa de\n" +
 			"\tfunc TestMain(m *testing.M) { os.Exit(testdb.Run(m)) }\n" +
-			"Sem ele cada teste migraria do zero, que é o que a ALE-260 tirou da conta.")
+			"Sem ele cada teste migraria do zero, que é o que o molde tirou da conta.")
 	}
 	destination := filepath.Join(t.TempDir(), "test.db")
-	if err := copyFile(molde, destination); err != nil {
+	if err := copyFile(mold, destination); err != nil {
 		t.Fatalf("copiar o molde do banco para %q: %v", destination, err)
 	}
 	return destination
@@ -106,10 +106,10 @@ func Fresh(t *testing.T) string {
 //     `io.Copy` devolver nil só diz que os bytes saíram do processo.
 //  3. O TAMANHO é conferido, e esta é a que não depende de o sistema de arquivos
 //     reportar coisa alguma.
-func copyFile(de, to string) error {
-	origin, err := os.Open(de)
+func copyFile(from, to string) error {
+	origin, err := os.Open(from)
 	if err != nil {
-		return fmt.Errorf("abrir %q: %w", de, err)
+		return fmt.Errorf("abrir %q: %w", from, err)
 	}
 	defer func() { _ = origin.Close() }()
 	destination, err := os.Create(to)
@@ -118,7 +118,7 @@ func copyFile(de, to string) error {
 	}
 	if _, err := io.Copy(destination, origin); err != nil {
 		_ = destination.Close()
-		return fmt.Errorf("copiar %q para %q: %w", de, to, err)
+		return fmt.Errorf("copiar %q para %q: %w", from, to, err)
 	}
 	if err := destination.Sync(); err != nil {
 		_ = destination.Close()
@@ -129,18 +129,18 @@ func copyFile(de, to string) error {
 	if err := destination.Close(); err != nil {
 		return fmt.Errorf("fechar %q: %w", to, err)
 	}
-	return conferAcopia(de, to)
+	return verifyCopy(from, to)
 }
 
-// conferAcopia recusa uma cópia que não tem o tamanho da origem.
+// verifyCopy recusa uma cópia que não tem o tamanho da origem.
 //
 // A mensagem carrega OS DOIS tamanhos porque quem a lê precisa saber se faltou
 // um byte ou o arquivo inteiro — e porque ela é o que aparece no lugar de um
 // `no such table` três camadas adiante.
-func conferAcopia(de, to string) error {
-	origin, err := os.Stat(de)
+func verifyCopy(from, to string) error {
+	origin, err := os.Stat(from)
 	if err != nil {
-		return fmt.Errorf("medir o molde %q: %w", de, err)
+		return fmt.Errorf("medir o molde %q: %w", from, err)
 	}
 	dup, err := os.Stat(to)
 	if err != nil {
@@ -151,8 +151,8 @@ func conferAcopia(de, to string) error {
 			"a cópia do molde saiu incompleta: %q tem %d bytes e o molde %q tem %d. "+
 				"Um SQLite truncado se comporta como um banco SEM AS TABELAS, e o teste que "+
 				"o receber reprova dizendo `no such table` — que manda procurar defeito na "+
-				"migração (ALE-268)",
-			to, dup.Size(), de, origin.Size())
+				"migração",
+			to, dup.Size(), from, origin.Size())
 	}
 	return nil
 }
