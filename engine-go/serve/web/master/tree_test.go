@@ -6,9 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"t20engine/domain/book"
-	"t20engine/serve/web/bookui"
-	"t20engine/serve/web/routes"
 	"t20engine/serve/web/ui"
 
 	"golang.org/x/net/html"
@@ -29,14 +26,14 @@ import (
 //
 // Ele mede o RESULTADO de qualquer cena, e não um componente.
 
-// sceneAddresses são as cenas que este guarda visita.
-//
-// A lista é ENUMERAÇÃO, e enumeração é remendo. Ela existe porque renderizar uma
-// cena exige montar a view dela, e não há como descobrir isso por reflexão.
-// **Cena nova que não entrar aqui nasce sem medição.**
-func sceneAddresses(t *testing.T) map[string]string {
+// renderedScenes são as cenas que este guarda visita: a página inteira de cada parada do trilho do mestre, e as
+// duas que só têm o que medir com conteúdo dentro.
+func renderedScenes(t *testing.T) map[string]string {
 	t.Helper()
 	outside := map[string]string{}
+	for _, stop := range railStops {
+		outside[stop.Slug] = pedeNaCena(t, "/mestre/"+stop.Slug).Body.String()
+	}
 	builds := func(name string, render func() (string, error)) {
 		html, err := render()
 		if err != nil {
@@ -46,20 +43,11 @@ func sceneAddresses(t *testing.T) map[string]string {
 	}
 
 	ctx := context.Background()
-	builds("bestiario", func() (string, error) {
-		return ui.RenderFragment(ctx, bestiaryScene(LoadBestiaryFrom(routes.MasterBestiary, bookui.BookAddress{}, "", nil, book.CRMin, book.CRMax, "")))
-	})
-	builds("catalogos", func() (string, error) {
-		return ui.RenderFragment(ctx, collectionScene(loadCollection(collectionCriteria{Term: "", Aba: "condicoes"}, bookui.BookAddress{})))
-	})
-	builds("catalogos-busca", func() (string, error) {
-		return ui.RenderFragment(ctx, collectionScene(loadCollection(collectionCriteria{Term: "fogo", Aba: ""}, bookui.BookAddress{})))
-	})
-	builds("encontros", func() (string, error) {
+	builds("encontros, com linha", func() (string, error) {
 		v := loadEncounters(3, 4, []encounterRow{{ID: "ogro", Count: 2}}, "ogro")
 		return ui.RenderFragment(ctx, encountersScene(v))
 	})
-	builds("improviso", func() (string, error) {
+	builds("improviso, com histórico", func() (string, error) {
 		v := loadImprov(improvView{
 			Rooms: 14,
 			Ruin:  []roll{{Roll: 4, Text: "Vazia"}, {Roll: 2, Text: "Vazia"}},
@@ -76,9 +64,10 @@ func sceneAddresses(t *testing.T) map[string]string {
 // ganhar uma exceção nomeada aqui, e essa conversa é melhor que o silêncio.
 //
 // Provado VERMELHO pondo um `<h4>` dentro de um `<p>`: acusou o bestiário com 24
-// parágrafos vazios.
+// parágrafos vazios. Vale também para o `<p>` que tinha texto antes do cabeçalho: o `</p>` que sobra abre um
+// parágrafo vazio, pela norma do HTML.
 func TestTheBrowserDoesNotHaveToFixTheMarkup(t *testing.T) {
-	scenes := sceneAddresses(t)
+	scenes := renderedScenes(t)
 	if len(scenes) == 0 {
 		t.Fatal("nenhuma cena foi montada: o guarda não visitaria nada e o verde não valeria")
 	}
@@ -95,39 +84,6 @@ func TestTheBrowserDoesNotHaveToFixTheMarkup(t *testing.T) {
 					"e deixando a casca para trás. A classe do parágrafo não alcança mais o "+
 					"conteúdo, e nenhum guarda de contraste vê isso porque casca vazia não "+
 					"tem texto para medir.", len(empty), name)
-			}
-		})
-	}
-}
-
-// TestHeadingsAreNotChildrenOfAParagraph é o outro lado da mesma moeda, e ele
-// pega o caso em que o parser hoista SEM deixar casca — quando o `<p>` tinha
-// texto antes do cabeçalho, ele fica com o texto e o cabeçalho sai.
-func TestHeadingsAreNotChildrenOfAParagraph(t *testing.T) {
-	for name, marking := range sceneAddresses(t) {
-		t.Run(name, func(t *testing.T) {
-			root, err := html.Parse(strings.NewReader(marking))
-			if err != nil {
-				t.Fatalf("parser: %v", err)
-			}
-			// Reserializar e comparar a CONTAGEM de cabeçalhos por pai é caro;
-			// o que basta é afirmar que a árvore não tem cabeçalho órfão logo
-			// depois de um parágrafo vazio, que é a assinatura do hoist.
-			var problems []string
-			percorre(root, func(n *html.Node) {
-				if n.Type != html.ElementNode || n.DataAtom != atom.P {
-					return
-				}
-				if textoDe(n) != "" {
-					return
-				}
-				if s := n.NextSibling; s != nil && ehCabecalho(s) {
-					problems = append(problems, s.Data)
-				}
-			})
-			if len(problems) > 0 {
-				t.Errorf("em %s, %v vieram logo depois de um parágrafo vazio — assinatura de "+
-					"cabeçalho expulso de dentro do `<p>`", name, problems)
 			}
 		})
 	}
@@ -158,15 +114,4 @@ func textoDe(n *html.Node) string {
 		}
 	})
 	return strings.TrimSpace(b.String())
-}
-
-func ehCabecalho(n *html.Node) bool {
-	if n.Type != html.ElementNode {
-		return false
-	}
-	switch n.DataAtom {
-	case atom.H1, atom.H2, atom.H3, atom.H4, atom.H5, atom.H6:
-		return true
-	}
-	return false
 }

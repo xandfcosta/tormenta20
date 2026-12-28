@@ -101,8 +101,14 @@ func TestEverySignalTheTableDeclaresHasAReader(t *testing.T) {
 	declared := topLevelSignals(tableSignalsExpr(""))
 
 	root := filepath.Join("..", "..", "..", "..")
-	output, err := exec.Command("git", "-C", root, "ls-files", "-z", "--cached",
-		"*.templ", "*.go", "*.ts").Output()
+	// SÓ O QUE A PÁGINA DA MESA CARREGA. O repositório inteiro daria leitor a um nome comum para sempre: o
+	// `$error` é também do convite e da administração, e `json:"error"` é a resposta de toda rota.
+	page := []string{"table", "sheetui", "ui", "finder", "bookui", "assets/src", "ds"}
+	args := []string{"-C", root, "ls-files", "-z", "--cached"}
+	for _, folder := range page {
+		args = append(args, "engine-go/serve/web/"+folder)
+	}
+	output, err := exec.Command("git", args...).Output()
 	if err != nil {
 		t.Fatalf("git ls-files em %s: %v", root, err)
 	}
@@ -123,7 +129,9 @@ func TestEverySignalTheTableDeclaresHasAReader(t *testing.T) {
 	uses := map[string]int{}
 	files := 0
 	for _, relative := range strings.Split(strings.TrimRight(string(output), "\x00"), "\x00") {
-		if relative == "" || strings.HasSuffix(relative, "_templ.go") {
+		source := strings.HasSuffix(relative, ".templ") || strings.HasSuffix(relative, ".go") || strings.HasSuffix(relative, ".ts")
+		if !source || strings.HasSuffix(relative, "_templ.go") || strings.HasSuffix(relative, "_test.go") ||
+			strings.HasSuffix(relative, "ds/invite.templ") {
 			continue
 		}
 		body, err := os.ReadFile(filepath.Join(root, relative))
@@ -158,7 +166,7 @@ func TestEverySignalTheTableDeclaresHasAReader(t *testing.T) {
 
 	// O DENOMINADOR. "Nenhum solto" e "o regex parou de casar" são a mesma cor
 	// no terminal.
-	if len(declared) < 60 || files < 300 {
+	if len(declared) < 60 || files < 200 {
 		t.Fatalf("a varredura leu %d sinais declarados em %d arquivos — o extrator é o primeiro suspeito",
 			len(declared), files)
 	}

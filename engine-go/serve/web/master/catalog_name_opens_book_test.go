@@ -56,6 +56,11 @@ func TestEveryCatalogCardNameOpensTheBookAtItsPage(t *testing.T) {
 	if got := firstAnchorIn(firstWithClass(cards[0], "ds-entry-title")); got != "" {
 		t.Errorf("sem LIVRO_PDF o nome do poder virou elo para %q", got)
 	}
+	// E a página continua ESCRITA: o mestre com o livro de papel usa o número.
+	without := pedeNaCena(t, "/mestre/condicoes").Body.String()
+	if strings.Contains(without, "/livro/ler") || !strings.Contains(without, "p394") {
+		t.Error("sem LIVRO_PDF, a aba das Condições tem de escrever a página (p394) e não linkar o livro")
+	}
 }
 
 // nodesWithClass são os elementos que têm `class` como uma das classes.

@@ -4,21 +4,6 @@ import (
 	"testing"
 )
 
-// Os guardas da JANELA sobre o plano infinito.
-//
-// O que se prende aqui é o que a moldura protegia por construção e passou a
-// depender de uma CONVENÇÃO: enquanto o servidor desenhava um retângulo, "onde o
-// dedo caiu" era uma conta sobre um elemento de tamanho conhecido. Agora é uma
-// conta sobre a JANELA — o ponto do clique mais a vista, dividido pelo zoom — e
-// ela aparece em cinco camadas de clique.
-
-// O guarda da FAMÍLIA e não de um defeito: a conta do clique tem CINCO cópias,
-// uma por camada, e todas precisam da janela dentro delas. Uma que fique para
-// trás clica no quadrado errado, sem erro nenhum, com o desvio crescendo à
-// medida que a pessoa arrasta a vista.
-//
-// Ele varre o HTML SERVIDO e não o código: é a única forma de alcançar a camada
-// que alguém escrever amanhã sem ler nada disto.
 // É a promessa que o cabeçalho do trilho faz: quem aprendeu `4 = gabarito`
 // mestrando continua com `4 = gabarito` jogando. Ela vale porque o número sai da
 // posição na lista COMPLETA, e o filtro por papel acontece DEPOIS.

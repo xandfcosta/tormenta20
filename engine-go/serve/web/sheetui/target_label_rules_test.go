@@ -46,12 +46,11 @@ func TestEveryTargetTheCatalogWritesIsNamedInPortuguese(t *testing.T) {
 				"usa para o conceito.", target.K, label)
 			continue
 		}
-		if echoesARawName(target, label) {
+		if raw := rawKeyIn(target, label); raw != "" {
 			t.Errorf("o rótulo do alvo %q sai como %q, e %q é id do catálogo e não "+
-				"texto de tela.\nO `targetComplement` devolve o `name` como veio: dê a "+
-				"ele um tradutor, como o `attribute` já tem — ou declare o alvo em "+
-				"`namesThatAreAlreadyScreenText`, com o motivo.",
-				target.K, label, target.Name)
+				"texto de tela.\nDê a ele um tradutor no `targetComplement` — ou declare "+
+				"o alvo em `namesThatAreAlreadyScreenText`, com o motivo.",
+				target.K, label, raw)
 		}
 	}
 	t.Logf("%d formas de alvo conferidas contra a tabela de rótulos", len(targets))
@@ -71,18 +70,24 @@ var namesThatAreAlreadyScreenText = map[string]string{
 		"\"Manobra (derrubar)\" é a frase certa (p234)",
 }
 
-// echoesARawName diz se o rótulo repetiu o `name` do alvo como ele veio.
+// rawKeyIn é a chave do catálogo que o rótulo repetiu como veio, ou vazio.
 //
-// Só o `name` minúsculo: o nome de PERÍCIA é maiúsculo ("Furtividade") e é
+// O atributo viaja nos dois campos: no `name` ("Atributo da Defesa") e no `attribute`
+// ("Perícias de Carisma"), e a tradução de um não garante a do outro.
+//
+// Do `name`, só o minúsculo: o nome de PERÍCIA é maiúsculo ("Furtividade") e é
 // texto de tela legítimo, e o tipo de dano e a escola não viajam neste campo.
-func echoesARawName(target engine.ModifierTarget, label string) bool {
+func rawKeyIn(target engine.ModifierTarget, label string) string {
+	if target.Attribute != "" && strings.Contains(label, target.Attribute) {
+		return target.Attribute
+	}
 	if target.Name == "" || namesThatAreAlreadyScreenText[target.K] != "" {
-		return false
+		return ""
 	}
-	if first := []rune(target.Name)[0]; !unicode.IsLower(first) {
-		return false
+	if first := []rune(target.Name)[0]; !unicode.IsLower(first) || !strings.Contains(label, target.Name) {
+		return ""
 	}
-	return strings.Contains(label, target.Name)
+	return target.Name
 }
 
 // targetsTheCatalogWrites colhe toda forma DISTINTA de alvo que os catálogos

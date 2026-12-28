@@ -14,30 +14,20 @@ import (
 // TestAnUnknownMarkerColorFallsBackToTheDefault — o caminho do dado torto.
 //
 // A cor vem do banco, logo é dado de CLIENTE: ela entra num `style`, e string
-// livre daqui seria injeção de CSS no estado da mesa. Este guarda prende o
-// fallback e, de quebra, prende que ele aponta para uma variável que EXISTE —
-// era exatamente aí que o defeito antigo morava.
+// livre daqui seria injeção de CSS no estado da mesa. O prefixo é escrito à mão
+// porque é o da folha (o `convention` confere cada cor lá): uma variável que não
+// existe deixa todo marcador sem cor, sem erro nenhum.
 func TestAnUnknownMarkerColorFallsBackToTheDefault(t *testing.T) {
-	standard := markerColor(board.DefaultMarkerColor())
+	standard := "var(--marcador-" + board.DefaultMarkerColor() + ")"
 
 	for _, crooked := range []string{"gold", "red", "'; background: url(x)", ""} {
 		if got := markerColor(crooked); got != standard {
 			t.Errorf("a cor %q devolveu %q em vez do padrão %q", crooked, got, standard)
 		}
 	}
-	// O CONTROLE: uma cor BOA não cai no padrão por acidente, senão o teste
-	// acima seria verdade sobre uma função que devolve sempre a mesma coisa.
-	other := ""
 	for _, c := range board.MarkerColors {
-		if c.ID != board.DefaultMarkerColor() {
-			other = c.ID
-			break
+		if got, want := markerColor(c.ID), "var(--marcador-"+c.ID+")"; got != want {
+			t.Errorf("a cor %q devolveu %q, queria %q", c.ID, got, want)
 		}
-	}
-	if other == "" {
-		t.Fatal("só há uma cor — o controle não tem como distinguir nada")
-	}
-	if markerColor(other) == standard {
-		t.Errorf("a cor %q devolveu o padrão: a função não distingue cor nenhuma", other)
 	}
 }

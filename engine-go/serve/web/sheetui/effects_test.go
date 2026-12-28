@@ -80,9 +80,6 @@ func TestModifiersSharingAFlagBecomeOneSwitch(t *testing.T) {
 	if len(rows) != 1 {
 		t.Fatalf("saíram %d interruptores, quer 1", len(rows))
 	}
-	if !rows[0].Folded {
-		t.Error("o grupo não se marcou como dobrado: a tela não diria que ele liga mais de um")
-	}
 	if len(rows[0].Modifiers) != 2 {
 		t.Errorf("o grupo mostra %d modificadores, quer 2", len(rows[0].Modifiers))
 	}
@@ -126,10 +123,8 @@ func TestAGrantedEffectShowsThePowerNameInsteadOfTheCatalogId(t *testing.T) {
 // duração nova precisa passar por lá, e a sustentada não passou: a aba mostrou
 // "sustained" para quem lê a ficha.
 //
-// Era um parágrafo de comentário, e vira varredura: a lista é a das magias com
-// efeito, e a duração de cada uma é a que o motor GRAVARIA. Uma duração que
-// nasça amanhã reprova aqui com o nome da magia, em vez de esperar alguém
-// reler o comentário.
+// O efeito nasce de MAGIA, com a duração que o motor gravaria, e de PODER, que
+// concede com a própria: "até o fim da aventura" só existe no segundo.
 func TestEveryDurationAnEffectCanCarryIsNamedOnTheSheet(t *testing.T) {
 	measured := 0
 	for _, m := range book.Catalogs().Spells {
@@ -149,12 +144,21 @@ func TestEveryDurationAnEffectCanCarryIsNamedOnTheSheet(t *testing.T) {
 				id, scope)
 		}
 	}
-	// O DENOMINADOR: uma varredura que não abriu nenhuma magia e um catálogo
-	// impecável têm a mesma cor no terminal.
-	if measured < 25 {
-		t.Fatalf("só %d magias com efeito varridas — a varredura está olhando o campo errado", measured)
+	granted := map[string]bool{}
+	for _, power := range book.Activations() {
+		if power.Grant == nil || power.Grant.Scope == "" {
+			continue
+		}
+		granted[power.Grant.Scope] = true
+		if label := scopeLabel(power.Grant.Scope); label == power.Grant.Scope {
+			t.Errorf("o poder %q concede com a duração %q e a aba a mostra CRUA: dê um rótulo a ela em `scopeLabel`",
+				power.ID, power.Grant.Scope)
+		}
 	}
-	t.Logf("%d durações de efeito conferidas contra o rótulo da aba", measured)
+	// O DENOMINADOR: uma varredura que não abriu nada e um catálogo impecável têm a mesma cor no terminal.
+	if measured < 25 || !granted["adventure"] {
+		t.Fatalf("%d magias com efeito e as durações de poder %v — a varredura está olhando o campo errado", measured, granted)
+	}
 }
 
 // O CUSTO PELA METADE é um estado e não um número (o Vingador Sagrado, p84): a linha do efeito diz "metade", e

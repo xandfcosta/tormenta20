@@ -140,7 +140,7 @@ alguém já usou e que não voltam.
 |---|---|---|---|
 | **fila** | `tracker`, `initiative` | ~~rastreador~~ | A ordem do combate. Na tela: "Fila do combate". |
 | **combatente** | `InitiativeEntry` | ~~linha~~ (em texto visível) | Uma entrada na fila. "Linha" só vale falando do elemento de UI, nunca do objeto. **Com personagem atrás, o PV e o PM moram SÓ na ficha, e a entrada não os guarda**: os gestos da fila escrevem na ficha, e o `RefreshCharacterVitals` pergunta o poço a ela a cada desenho da Mesa — que é o que faz um jogador que bebe uma poção mover a fila do mestre. **Sem personagem atrás — o NPC digitado — a entrada É o registro**, e nada a sobrescreve: a fronteira é o `CharacterID` nulo, e é a mesma que o `DeltaVitals` e o `LeaveVitalsToTheSheets` usam. |
-| **faixa** (de quem vem depois) | `turnAhead`, `endlessStrip`, `UpcomingTurns` | ~~ordem~~, ~~tira~~, ~~próximos turnos~~ | A linha do cabeçalho da sessão que diz a **vez** de agora e quem vem depois, na ordem da **fila**. É a fila INTEIRA e mais um pouco, numa fileira que desliza: começa em quem joga agora, segue sem fim pela rodada seguinte com o marcador "Rodada N" onde ela começa, e anda uma casa por turno (decisão do dono) — a mesma no mestre e no jogador. A volta é a razão de ela existir: no último da **rodada**, quem vem depois está no TOPO da lista, e quem lê de cima para baixo não acha ninguém. **Não é o botão de avanço**, que diz *"Próximo: Fulano"* e continua dizendo: a faixa é onde se LÊ a ordem, o botão é o que o CLIQUE faz. Ela escreve **você** no lugar do nome quando UM deles é de quem olha; com dois, o nome volta — a palavra deixa de desambiguar e passa a atrapalhar. Vazia fora de combate, e aí o cabeçalho diz "Aguardando iniciativa". |
+| **faixa** (de quem vem depois) | `turnAhead`, `endlessStrip` | ~~ordem~~, ~~tira~~, ~~próximos turnos~~ | A linha do cabeçalho da sessão que diz a **vez** de agora e quem vem depois, na ordem da **fila**. É a fila INTEIRA e mais um pouco, numa fileira que desliza: começa em quem joga agora, segue sem fim pela rodada seguinte com o marcador "Rodada N" onde ela começa, e anda uma casa por turno (decisão do dono) — a mesma no mestre e no jogador. A volta é a razão de ela existir: no último da **rodada**, quem vem depois está no TOPO da lista, e quem lê de cima para baixo não acha ninguém. **Não é o botão de avanço**, que diz *"Próximo: Fulano"* e continua dizendo: a faixa é onde se LÊ a ordem, o botão é o que o CLIQUE faz. Ela escreve **você** no lugar do nome quando UM deles é de quem olha; com dois, o nome volta — a palavra deixa de desambiguar e passa a atrapalhar. Vazia fora de combate, e aí o cabeçalho diz "Aguardando iniciativa". |
 | **iniciativa** | `initiative` | — | **Três coisas, e o contexto separa:** a perícia do livro, o VALOR rolado (`entry.initiative`) e, por extensão, a fila. Só a perícia é do livro — as outras duas são nossas e cedem quando houver ambiguidade. |
 | **cena** | `live.Scene`, `SceneKind` | ~~modo~~, ~~fase~~ | O que o mestre liga e desliga; enquanto ela dura, a mesa recebe a fila. Ela tem ESPÉCIE — **ação**, **exploração** e **interpretação** (p252) —, e só a de ação conta **rodada** e cobra o **turno**: nas outras duas o tempo corre solto e gesto nenhum custa ação. Começar uma INTERROMPE a que estiver em jogo, que é o exemplo do livro (a conversa vira combate). **Ver a colisão C1.** |
 | **rodada / vez** | `round` / `turnIndex` | ~~turno~~ para "de quem é a vez" | "Turno" é o que se GASTA; "vez" é de quem é. |
@@ -558,7 +558,7 @@ teste foi o primeiro lugar onde ele precisou existir.
 | **cortina** | `curtain` | `curtained` já existia no fio |
 | **lente** | `lens` | `TestTheLensSaysHowManyVanished` |
 | **palco** | `stage` | a área da cena da sessão, que o mapa ocupa. O palco do elenco, com o retrato e o trilho, saiu |
-| **trilho** | `rail` | `TestTheRailOffersEveryStop` |
+| **trilho** | `rail` | `TestTheMasterFrameReachesEveryTool` |
 | **trilha** | `trail` | `TestTheTrailSlugsAreUnique` |
 | **régua** | `ruler` | `TestTheRulerHasNoDirection` |
 | **gabarito** | `template` | `TestTheTemplateRefusesAShapeTheBookDoesNotHave` |
@@ -579,7 +579,7 @@ teste foi o primeiro lugar onde ele precisou existir.
 | **gaveta** | `drawer` | e2e `a recuperação sai da fileira quando o palco é baixo` (a do palco), `CreatureFilters` (a dos filtros do Bestiário) |
 | **área** (de transferência) | `clipboard` | e2e `colar põe outro igual no centro da vista` |
 | **monograma** | `monogram`, `.monograma` | `TestTheMonogramComesFromTheKindAndTheNumberBecomesASeal` |
-| **matiz** | `hue` | `TestTheNameHueMatchesTheJs` |
+| **matiz** | `hue` | `TestTheHueOfANameNeverChanges` |
 | **sobrecarga** | `overload` | `TestOverloadPenalizesDisplacementAndArmorExpertises` |
 | **mesa** (as pessoas conectadas) | `table` | `TableMember`, `TableRoute`, `TestTheTableDoesNotLeakHiddenHp` |
 | **bolsa inicial** | `purse` (na frase) | a Tabela 3-1 mora em `startingMoneyByLevel` |

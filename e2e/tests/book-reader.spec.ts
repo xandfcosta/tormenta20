@@ -72,6 +72,20 @@ test('as setas andam pelo livro e a barra diz a página impressa', async ({ page
   await expect(caption).toHaveText(/p290 de \d+/)
 })
 
+// Quem escreve o endereço de origem é o NAVEGADOR, e um pedido montado à mão no teste pode trazer um que ele nunca
+// manda: por isso a volta se mede aqui.
+test('aberto em outra aba, o voltar leva ao verbete de onde a pessoa veio', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.goto('/mestre/bestiario?criatura=lobo')
+
+  const opened = context.waitForEvent('page')
+  await page.locator('a[href*="/livro/ler"]').first().click({ modifiers: ['ControlOrMeta'] })
+  const reader = await opened
+
+  await reader.getByRole('link', { name: 'Voltar' }).click()
+  await expect(reader).toHaveURL(/\/mestre\/bestiario\?criatura=lobo$/)
+})
+
 test('o livro abre POR CIMA da cena e o fechar devolve a memória', async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 })
   await page.goto('/mestre/condicoes')

@@ -16,8 +16,8 @@ func TestTheDestroyerIsOfferedToWhoRolledWithOneFieldPerLowDie(t *testing.T) {
 			RerollsLowDice: true, Dice: []int{1, 6, 2}, Faces: 6, RawDamage: 12, Damage: 12}
 		return st
 	}
-	// Pelo RECORTE do jogador, que é como a carta chega a quem rolou: o `forPlayer` copia campo a campo, e um
-	// campo que ele não copia some da tela com o teste do `attackProposalOf` verde.
+	// Pelo RECORTE do jogador, que é como a carta chega a quem rolou: o `forPlayer` apaga o que é só do
+	// mestre, e um campo apagado a mais some da tela com o teste do `attackProposalOf` verde.
 	st := rolled()
 	mine := attackProposalOf(st, 7).forPlayer(*st.PendingAttack)
 	if len(mine.Destroyer) != 1 || mine.Destroyer[0].Label != "2d6" || len(mine.Destroyer[0].Signals) != 2 {

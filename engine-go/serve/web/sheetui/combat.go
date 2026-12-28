@@ -129,12 +129,8 @@ type weaponTile struct {
 	AttackTotal int
 	Damage      string
 	Crit        string
-	// AttackRows e DamageRows são duas seções ROTULADAS no diálogo, e não uma
-	// lista com um total: uma arma não tem "total", tem duas contas.
-	AttackRows []breakdownRow
-	DamageRows []breakdownRow
-	// AttackSum e DamageSum são as mesmas duas contas em parcelas
-	// (`weaponSumTerms`).
+	// AttackSum e DamageSum são duas contas e não uma lista com um total: uma arma não tem
+	// "total" (`weaponSumTerms`).
 	AttackSum []ds.SumTerm
 	DamageSum []ds.SumTerm
 	// DamageLines são as linhas do dano numa situação (a Arma Improvisada, a Chave) — `damageLinesOf`.
@@ -422,7 +418,6 @@ type weaponOtherUseTile struct {
 func weaponTiles(cards []engine.WeaponCard) []weaponTile {
 	tiles := make([]weaponTile, 0, len(cards))
 	for i, card := range cards {
-		attackRows, damageRows := weaponRows(card)
 		attackSum, damageSum := weaponSumTerms(card)
 		var other *weaponOtherUseTile
 		if use := card.OtherUse; use != nil {
@@ -447,8 +442,6 @@ func weaponTiles(cards []engine.WeaponCard) []weaponTile {
 			AttackTotal: card.Attack,
 			Damage:      damageLabel(card),
 			Crit:        critLabel(card),
-			AttackRows:  attackRows,
-			DamageRows:  damageRows,
 			AttackSum:   attackSum,
 			DamageSum:   damageSum,
 			DamageLines: damageLinesOf(card),

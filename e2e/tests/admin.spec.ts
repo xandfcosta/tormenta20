@@ -81,6 +81,25 @@ test.describe('Administração', () => {
   })
 
   /**
+   * O TOQUE NO FUNDO FECHA O DIÁLOGO, e nada mais dentro dele fecha.
+   *
+   * O Enter num botão é o caso que engana: ele chega como clique com as coordenadas zeradas, que caem fora da caixa.
+   */
+  test('o toque no fundo fecha o diálogo, e o Enter num botão de dentro não', async ({ page }) => {
+    await page.goto('/admin')
+    await page.getByRole('button', { name: /^Redefinir a senha de/ }).first().click()
+    const dialog = page.locator('dialog#reset')
+
+    await dialog.getByRole('button', { name: 'Gerar link' }).press('Enter')
+    await expect(page.locator('#reset-url')).toBeVisible()
+    await dialog.locator('.ds-dialog-title').click()
+    await expect(dialog).toBeVisible()
+
+    await page.mouse.click(5, 5)
+    await expect(dialog).toBeHidden()
+  })
+
+  /**
    * NA CONFIRMAÇÃO, OS BOTÕES DO PÉ FICAM JUNTOS E À DIREITA.
    *
    * O pé do diálogo empurra o destrutivo para a ponta oposta quando ele é ação

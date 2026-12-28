@@ -1,24 +1,25 @@
 package assets
 
 import (
-	"strings"
 	"testing"
+	"testing/fstest"
 )
 
-// O dígito decide invalidação de cache: se variasse entre dois boots do MESMO
-// binário, todo reinício jogaria fora o cache de todo mundo — e o clarão da
-// folha rebaixada voltaria uma vez por deploy, sem ninguém entender por quê.
-func TestTheDigestIsStableBetweenReads(t *testing.T) {
-	if a, b := digest(), digest(); a != b {
-		t.Errorf("o dígito mudou entre duas leituras: %q e %q", a, b)
+// O DÍGITO MUDA COM O CONTEÚDO, e só com ele. Se variasse entre dois boots do mesmo binário, todo reinício jogaria
+// fora o cache de todo mundo; se não variasse com o arquivo, um deploy serviria a folha velha como imutável.
+func TestTheDigestFollowsTheContent(t *testing.T) {
+	tree := func(sheet string) fstest.MapFS {
+		return fstest.MapFS{"static/app.css": {Data: []byte(sheet)}, "static/scene.js": {Data: []byte("x")}}
 	}
-	if len(version) == 0 {
-		t.Fatal("o dígito saiu vazio: toda URL versionada viraria `?v=` e o cache nunca casaria")
+	before := digest(tree("a{}"))
+	if again := digest(tree("a{}")); again != before {
+		t.Errorf("o dígito mudou entre duas leituras do mesmo conteúdo: %q e %q", before, again)
 	}
-	// E ele tem de VIR do conteúdo: um dígito constante casaria com ele mesmo
-	// para sempre e serviria folha velha como imutável depois de um deploy.
-	if strings.Trim(version, "0") == "" {
-		t.Errorf("o dígito é %q, que não parece hash de conteúdo", version)
+	if after := digest(tree("b{}")); after == before {
+		t.Errorf("a folha mudou e o dígito continuou %q: o navegador ficaria com a velha", before)
+	}
+	if version != digest(files) || version == "" {
+		t.Errorf("a versão servida é %q, e não o dígito do que está embutido", version)
 	}
 }
 

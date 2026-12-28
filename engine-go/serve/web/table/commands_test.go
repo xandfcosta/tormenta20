@@ -36,7 +36,7 @@ func TestAdvanceOnlyLightsUpWithASceneAndATracker(t *testing.T) {
 		{"em combate", stateWith(true, 2, 0, arwen), true},
 	}
 	for _, c := range cases {
-		v := ofViewGm(c.st, nil, nil, true)
+		v := ofViewGm(c.st)
 		if v.CanAdvance != c.want {
 			t.Errorf("%s: PodeAvancar = %v, quero %v", c.name, v.CanAdvance, c.want)
 		}
@@ -50,12 +50,12 @@ func TestAdvanceOnlyLightsUpWithASceneAndATracker(t *testing.T) {
 func TestTheCounterAndTheAdvanceTellTheSameStory(t *testing.T) {
 	queue := []live.InitiativeEntry{{Label: "Arwen"}, {Label: "Ogro"}}
 
-	outside := ofViewGm(stateWith(false, 0, -1, queue...), nil, nil, true)
+	outside := ofViewGm(stateWith(false, 0, -1, queue...))
 	if outside.Counter != "Fora de cena" {
 		t.Errorf("fora de cena o contador diz %q", outside.Counter)
 	}
 
-	building := ofViewGm(stateWith(true, 0, -1, queue...), nil, nil, true)
+	building := ofViewGm(stateWith(true, 0, -1, queue...))
 	if building.Counter != "Rodada 0 · 2 na fila" {
 		t.Errorf("montando a ordem o contador diz %q", building.Counter)
 	}
@@ -65,46 +65,12 @@ func TestTheCounterAndTheAdvanceTellTheSameStory(t *testing.T) {
 		t.Errorf("montando a ordem o botão diz %q", building.Advance.Label)
 	}
 
-	inCombat := ofViewGm(stateWith(true, 1, 0, queue...), nil, nil, true)
+	inCombat := ofViewGm(stateWith(true, 1, 0, queue...))
 	if inCombat.Counter != "Rodada 1 · Turno 1/2 · padrão e movimento" {
 		t.Errorf("em combate o contador diz %q", inCombat.Counter)
 	}
 	if inCombat.Advance.Label != "Próximo: Ogro" {
 		t.Errorf("em combate o botão diz %q", inCombat.Advance.Label)
-	}
-}
-
-// As duas condições, e a da fila é a que costuma ser esquecida.
-func TestVitalsFollowTheTrackerAndTheRole(t *testing.T) {
-	pv := int64(30)
-	withNPC := stateWith(true, 1, 0, live.InitiativeEntry{Label: "Ogro", HpMax: &pv})
-	soPCs := stateWith(true, 1, 0, live.InitiativeEntry{Label: "Arwen"})
-
-	if !ofViewGm(withNPC, nil, nil, true).SeesVitals {
-		t.Error("o mestre não vê vitais numa fila com NPC")
-	}
-	if ofViewGm(withNPC, nil, nil, false).SeesVitals {
-		t.Error("o jogador viu os vitais do NPC")
-	}
-	if ofViewGm(soPCs, nil, nil, true).SeesVitals {
-		t.Error("numa fila só de PCs a tela mudou de forma sem ter o que reservar")
-	}
-}
-
-// Quem está com a aba aberta aparece marcado, e quem não tem personagem ligado
-// não vira "personagem 0 online".
-func TestPresenceReachesTheScene(t *testing.T) {
-	members := []live.TableMember{
-		{CharacterID: 10, OwnerID: 1},
-		{CharacterID: 11, OwnerID: 2},
-		{CharacterID: 12, OwnerID: 0},
-	}
-	v := ofViewGm(stateWith(true, 1, 0), members, []int64{1}, true)
-	if len(v.Connected) != 1 || !v.Connected[10] {
-		t.Errorf("conectados = %v, quero só o 10", v.Connected)
-	}
-	if v.Connected[0] {
-		t.Error("o personagem 0 entrou na presença")
 	}
 }
 

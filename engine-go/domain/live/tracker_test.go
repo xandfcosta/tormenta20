@@ -1,7 +1,6 @@
 package live
 
 import (
-	"slices"
 	"strings"
 	"testing"
 )
@@ -23,33 +22,6 @@ func entryLabels(rows []InitiativeEntry) []string {
 		outside = append(outside, l.Label)
 	}
 	return outside
-}
-
-// A borda é o ÚLTIMO da fila.
-//
-// Cortar no fim deixaria a tira vazia justamente no turno em que saber "quem vem
-// depois" mais importa — o último antes de virar a rodada.
-func TestTheTurnStripIsCircular(t *testing.T) {
-	f := fila("Arwen", "Ogro", "Goblin")
-
-	if got := entryLabels(UpcomingTurns(f, 0, 3)); !slices.Equal(got, []string{"Arwen", "Ogro", "Goblin"}) {
-		t.Errorf("do começo veio %v", got)
-	}
-	// A borda: no ÚLTIMO turno, a tira volta ao primeiro.
-	if got := entryLabels(UpcomingTurns(f, 2, 3)); !slices.Equal(got, []string{"Goblin", "Arwen", "Ogro"}) {
-		t.Errorf("do último veio %v, quero a volta circular", got)
-	}
-	// Pedir mais que a fila não repete ninguém: a janela para no tamanho dela.
-	if got := UpcomingTurns(f, 0, 10); len(got) != 3 {
-		t.Errorf("pedindo 10 de 3 vieram %d", len(got))
-	}
-	// Fora de combate não há vez de ninguém.
-	if got := UpcomingTurns(f, -1, 3); len(got) != 0 {
-		t.Errorf("fora de combate vieram %d linhas", len(got))
-	}
-	if got := UpcomingTurns(nil, 0, 3); len(got) != 0 {
-		t.Errorf("fila vazia deu %d linhas", len(got))
-	}
 }
 
 // O botão diz PARA ONDE vai: com "▶", o mestre tem de contar a lista.
@@ -145,24 +117,6 @@ func TestAMemberWithoutACharacterDoesNotEnterPresence(t *testing.T) {
 	// Ninguém online é lista vazia, não lista inteira.
 	if got := ConnectedCharacters(members, nil); len(got) != 0 {
 		t.Errorf("sem ninguém online vieram %d", len(got))
-	}
-}
-
-// Numa fila só de PCs não há vitais para reservar, e a tela não deve mudar de
-// forma por causa de um papel que ali não muda nada.
-func TestTheGmEyeWatchesTheTrackerNotTheRole(t *testing.T) {
-	pv := int64(30)
-	withNPC := []InitiativeEntry{{Label: "Arwen"}, {Label: "Ogro", HpMax: &pv}}
-	soPCs := []InitiativeEntry{{Label: "Arwen"}, {Label: "Bruna"}}
-
-	if !GmSeesVitals(withNPC, true) {
-		t.Error("o mestre não vê os vitais numa fila que tem NPC")
-	}
-	if GmSeesVitals(withNPC, false) {
-		t.Error("o jogador viu os vitais do NPC")
-	}
-	if GmSeesVitals(soPCs, true) {
-		t.Error("numa fila só de PCs não há o que reservar, e a tela mudou de forma")
 	}
 }
 

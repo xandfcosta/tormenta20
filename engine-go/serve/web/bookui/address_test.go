@@ -45,15 +45,11 @@ func TestWithoutAConfiguredBookThereIsNoAddress(t *testing.T) {
 	}
 }
 
-// A caixa do livro veste o Tempestade por conta própria: ela abre por cima das telas que
-// ainda não migraram, e o escopo dos tokens tem de ir com ela.
-func TestTheBookDialogWearsItsOwnSystemScope(t *testing.T) {
+// A CAIXA DO LIVRO se anuncia pelo nome, tem como fechar e não tem cabeçalho próprio.
+func TestTheBookDialogIsNamedAndClosesWithoutAHeader(t *testing.T) {
 	box, err := ui.RenderFragment(t.Context(), BookDialog())
 	if err != nil {
 		t.Fatalf("render: %v", err)
-	}
-	if !strings.Contains(box, "scene-ds") {
-		t.Errorf("a caixa do livro não saiu só no Tempestade: %s", box)
 	}
 	// O título é o da barra do leitor, dentro do `iframe`. Um segundo aqui eram dois
 	// cabeçalhos seguidos, roubando altura da página.

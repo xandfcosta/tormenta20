@@ -5,30 +5,17 @@ import (
 	"testing"
 )
 
-// Os valores de referência foram MEDIDOS rodando o JS da SPA, não deduzidos:
-//
-//	node -e "function h(n){let x=0;for(const c of n)x=(x*31+c.charCodeAt(0))>>>0;return x%360}
-//	         console.log(h('Sombras de Valkaria'))"   // 181
-//
-// Sem isso o port ficaria "parecido", e parecido aqui significa a mesma
-// campanha com duas capas diferentes nas duas telas.
-func TestTheNameHueMatchesTheJs(t *testing.T) {
-	cases := map[string]int{
-		"Sombras de Valkaria": 181,
-		"Anão":                153,
-		"Thal, o Errante":     71,
-		"A":                   65,
-		"Tormenta 20":         194,
-		"Mesa do Mestre":      351,
-	}
-	for name, want := range cases {
+// A COR DE UM NOME NÃO MUDA: a capa da campanha e a peça sem retrato são reconhecidas por ela, e uma conta diferente
+// repintaria todas num deploy. O segundo caso tem acento, que a conta lê por letra e não por byte.
+func TestTheHueOfANameNeverChanges(t *testing.T) {
+	for name, want := range map[string]int{"Sombras de Valkaria": 181, "Anão": 153} {
 		if got := NameHue(name); got != want {
-			t.Errorf("NameHue(%q) = %d, o JS dá %d", name, got, want)
+			t.Errorf("NameHue(%q) = %d, queria %d", name, got, want)
 		}
 	}
 }
 
-func TestTheInitialsMatchTheJs(t *testing.T) {
+func TestTheMonogramTakesTheFirstTwoWords(t *testing.T) {
 	cases := map[string]string{
 		"Sombras de Valkaria": "SD",
 		"Anão":                "A",

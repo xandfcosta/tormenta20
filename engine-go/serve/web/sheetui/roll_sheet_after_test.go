@@ -7,23 +7,24 @@ import (
 	"t20engine/domain/engine"
 )
 
-// O ROLAR DA FOLHA LIMPA O QUE O DA LINHA LIMPA: o impulso escolhido na tira e a dose. Sem isso, o impulso do
-// golpe que saiu pela folha continua escolhido, e viaja no próximo golpe da mesma arma sem ninguém o ver.
+// O ROLAR DA FOLHA LIMPA O QUE O DA LINHA LIMPA: o impulso escolhido na tira, o adicional da Harmonizada e a dose.
+// O que ficasse escolhido viajaria no próximo golpe da mesma arma sem ninguém o ver.
 func TestTheSheetRollClearsTheBoostLikeTheRowRoll(t *testing.T) {
 	offered := []attackBoost{{PowerID: "class.guerreiro.ataque-especial", Name: "Ataque Especial", Can: true}}
-	unarmed := weaponTile{Name: engine.UnarmedName, Damage: "1d3"}
+	unarmed := weaponTile{Name: engine.UnarmedName, Damage: "1d3", Doses: []doseChoice{{ID: "acido", Name: "Ácido"}}}
 	lightning := engine.PaidExtraStrike{PowerID: engine.ImpulsiveStrikePowerID, Name: "Golpe Relâmpago", PM: 1, Unarmed: true}
 
-	sheets := map[string]*rollSheet{
-		"Golpe Relâmpago": paidExtraRow(0, unarmed, lightning, offered, true).Sheet,
+	sheet := paidExtraRow(0, unarmed, lightning, offered, true).Sheet
+	if sheet == nil {
+		t.Fatal("a folha do Golpe Relâmpago não foi pendurada")
 	}
-
-	for name, sheet := range sheets {
-		if sheet == nil {
-			t.Fatalf("a folha do %s não foi pendurada", name)
-		}
-		if !strings.Contains(sheet.After, rollClearsTheBoost()) {
-			t.Errorf("o Rolar da folha do %s não limpa o impulso escolhido: depois dele vem %q", name, sheet.After)
+	for what, cleared := range map[string]string{
+		"o impulso":   "$boost_power = ''",
+		"o adicional": "$boost_addon = ''",
+		"a dose":      "$dose_choice = ''",
+	} {
+		if !strings.Contains(sheet.After, cleared) {
+			t.Errorf("o Rolar da folha não limpa %s: depois dele vem %q", what, sheet.After)
 		}
 	}
 }

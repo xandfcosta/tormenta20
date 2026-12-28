@@ -2,7 +2,6 @@ package master
 
 import (
 	"context"
-	"net/http"
 	"strings"
 	"testing"
 
@@ -190,37 +189,6 @@ func TestTheTrailSlugsAreUnique(t *testing.T) {
 		}
 	}
 }
-
-// O trilho oferece TODA parada, e cada uma responde.
-//
-// "De pé" é responder 200, não existir no trilho: uma parada que perde a rota
-// some do trilho sem erro nenhum, e por isso o número fica preso.
-func TestTheRailOffersEveryStop(t *testing.T) {
-	if len(railStops) != 14 {
-		t.Fatalf("o trilho tem %d paradas", len(railStops))
-	}
-	// E as DUAS seções existem: sem elas o trilho volta a ser uma lista só, que
-	// é o que o dono pediu para desfazer.
-	if len(masterRail) != 2 {
-		t.Fatalf("o trilho tem %d seções", len(masterRail))
-	}
-	for _, f := range railStops {
-		t.Run(f.Slug, func(t *testing.T) {
-			rec := pedeNaCena(t, "/mestre/"+f.Slug)
-			if rec.Code != http.StatusOK {
-				t.Fatalf("%s respondeu %d", f.Slug, rec.Code)
-			}
-			if !strings.Contains(rec.Body.String(), f.Label) {
-				t.Errorf("a cena de %s não desenha o próprio nome", f.Slug)
-			}
-		})
-	}
-}
-
-// Limpar zera UMA tabela.
-//
-// O guarda mede o ISOLAMENTO e não só o zeramento: limpar a ruína não pode levar
-// junto o evento de perseguição que o mestre acabou de tirar.
 
 // Os objetivos opcionais da masmorra são do livro (p264): um na pequena, dois na
 // média, três na grande. Eles estão no catálogo, e a carta do esqueleto os mostra

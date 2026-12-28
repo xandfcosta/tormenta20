@@ -94,28 +94,6 @@ func expertiseRows(ex engine.ExpertiseBreakdown, all *engine.TotalContribs) []br
 	return rows
 }
 
-// weaponRows são as duas contas de uma arma: o ataque e o dano.
-//
-// A linha de FOR sai no dano de corpo a corpo e de arremesso, e NUNCA no de arma
-// de disparo: ver `addsAttributeToDamage`.
-func weaponRows(card engine.WeaponCard) (attack, damage []breakdownRow) {
-	attack = append(expertiseRows(card.Expertise, &card.AttackAll), rowsFromContributions(card.AttackOwn.Contributions)...)
-	if addsAttributeToDamage(card) {
-		// Com a Acuidade com Arma a parcela é a Destreza, e o rótulo a segue.
-		label := "FOR"
-		switch {
-		case card.DexDamage:
-			label = "DES"
-		case card.DamageSwapAttribute != "":
-			// A licença do catálogo trocou o atributo do dano (o Armeiro, p68), e a sigla é a do que ela escolheu.
-			label = attributeAbbr[card.DamageSwapAttribute]
-		}
-		damage = append(damage, breakdownRow{Label: label, Value: book.WithSign(card.AttributeDamage)})
-	}
-	damage = append(damage, rowsFromContributions(card.DamageAll.Contributions)...)
-	return attack, append(damage, rowsFromContributions(card.DamageOwn.Contributions)...)
-}
-
 // addsAttributeToDamage diz se o dano desta carta soma um atributo.
 //
 // Pelo número e não pela perícia: a arma de arremesso ataca com Pontaria e soma a

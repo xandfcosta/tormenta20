@@ -34,172 +34,48 @@ func brejoEm(pares ...[2]int) engine.MoveTerrain {
 	return engine.MoveTerrain{Difficult: hard}
 }
 
-// A PRIMEIRA VIRADA: o ouro acaba onde a ação de movimento acaba.
-//
-// Nove casas rasas para o leste com deslocamento de 6. O ouro cobre dois terços
-// da perna e, em terreno raso, essa fração cai no centro de (6,0) — que é onde a
-// peça também para. O resto é AZUL e não vermelho: 9 cabe em 12, ou seja, cabe
-// na segunda ação de movimento.
-func TestTheGoldEndsWhereTheMoveActionEnds(t *testing.T) {
-	gold, blue, red := moveWires(squaresAt([2]int{0, 0}, [2]int{9, 0}), []int{9}, 6)
-
-	if gold != "M 0.5 0.5 L 6.5 0.5" {
-		t.Errorf("o ouro saiu %q, esperado até o centro de (6,0)", gold)
-	}
-	if blue != "M 6.5 0.5 L 9 0.5" {
-		t.Errorf("o azul saiu %q, esperado do centro de (6,0) até a borda do destino", blue)
-	}
-	if red != "" {
-		t.Errorf("nove quadrados cabem em duas ações de movimento e mesmo assim pintaram %q de vermelho", red)
-	}
-}
-
-// A SEGUNDA VIRADA: o vermelho começa onde a AÇÃO PADRÃO também acaba.
-//
-// Vinte casas rasas com deslocamento de 6: o ouro vai até 6, o azul de 6 a 12, e
-// o que passa de 12 não cabe no turno — não há terceira ação de movimento.
-func TestTheRedStartsAfterBothActions(t *testing.T) {
-	gold, blue, red := moveWires(squaresAt([2]int{0, 0}, [2]int{20, 0}), []int{20}, 6)
-
-	if gold != "M 0.5 0.5 L 6.5 0.5" {
-		t.Errorf("o ouro saiu %q, esperado até o centro de (6,0)", gold)
-	}
-	if blue != "M 6.5 0.5 L 12.5 0.5" {
-		t.Errorf("o azul saiu %q, esperado do centro de (6,0) ao de (12,0)", blue)
-	}
-	if red != "M 12.5 0.5 L 20 0.5" {
-		t.Errorf("o vermelho saiu %q, esperado do centro de (12,0) até a borda do destino", red)
-	}
-}
-
-// O CONTROLE das duas viradas: um caminho que CABE na ação de movimento é ouro
-// puro, sem azul nem vermelho.
-//
-// Sem ele, "achei ouro" não se distingue de "o ouro é o caminho inteiro sempre",
-// e as duas tesouras poderiam estar cortando em qualquer lugar.
-func TestThePathThatFitsInTheMoveActionIsPureGold(t *testing.T) {
-	gold, blue, red := moveWires(squaresAt([2]int{0, 0}, [2]int{3, 0}), []int{3}, 6)
-
-	if blue != "" || red != "" {
-		t.Errorf("três quadrados sobre um deslocamento de seis pintaram %q de azul e %q de vermelho", blue, red)
-	}
-	if gold == "" {
-		t.Error("o caminho que cabe não desenhou fio nenhum")
-	}
-}
-
-// A DIAGONAL do livro (p238) entra na conta das duas viradas: quatro diagonais
-// custam 8, e um deslocamento de 6 paga três — o ouro acaba no centro de (3,3).
-//
-// Oito cabe em doze, então o resto é azul: este é o caminho que antes era
-// RECUSADO pelo servidor, e hoje é um movimento legítimo que custa o turno todo.
-func TestTheBookDiagonalDecidesTheFirstTurn(t *testing.T) {
-	gold, blue, red := moveWires(squaresAt([2]int{0, 0}, [2]int{4, 4}), []int{8}, 6)
-
-	if gold != "M 0.5 0.5 L 3.5 3.5" {
-		t.Errorf("o ouro saiu %q, esperado até o centro de (3,3)", gold)
-	}
-	if blue == "" {
-		t.Error("oito quadrados sobre um deslocamento de seis não pintaram nada de azul")
-	}
-	if red != "" {
-		t.Errorf("oito cabe em duas ações de movimento e mesmo assim saiu %q de vermelho", red)
-	}
-}
-
-// SEM ORÇAMENTO — fora de combate — não há faixa nenhuma.
-//
-// Sem vez não há ação padrão para trocar por movimento, então azul e vermelho
-// não querem dizer nada: desenhá-los inventaria um teto que a cena não tem.
-func TestOutOfCombatTheArrowIsGoldAllTheWay(t *testing.T) {
-	gold, blue, red := moveWires(squaresAt([2]int{0, 0}, [2]int{40, 0}), []int{40}, -1)
-
-	if blue != "" || red != "" {
-		t.Errorf("sem orçamento a seta pintou %q de azul e %q de vermelho", blue, red)
-	}
-	if gold != "M 0.5 0.5 L 40 0.5" {
-		t.Errorf("a seta sem orçamento saiu %q, esperada inteira", gold)
-	}
-}
-
-// AS DUAS VIRADAS NA MESMA PERNA, que é o caso em que a aritmética dos índices
-// erra sem avisar.
-//
-// Uma perna só, custando 30 sobre um deslocamento de 6: as duas tesouras caem
-// entre as MESMAS duas dobras, e o miolo azul é o trecho entre elas. Uma versão
-// que cortasse em cadeia — a segunda tesoura sobre o resto da primeira — teria
-// de traduzir o índice e é aqui que ela se perderia, com a linha continuando a
-// sair, só que com as cores no lugar errado.
-func TestBothTurnsOnTheSameLeg(t *testing.T) {
-	gold, blue, red := moveWires(squaresAt([2]int{0, 0}, [2]int{30, 0}), []int{30}, 6)
-
-	if gold != "M 0.5 0.5 L 6.5 0.5" {
-		t.Errorf("o ouro saiu %q", gold)
-	}
-	if blue != "M 6.5 0.5 L 12.5 0.5" {
-		t.Errorf("o azul saiu %q, esperado o miolo entre as duas viradas", blue)
-	}
-	if red != "M 12.5 0.5 L 30 0.5" {
-		t.Errorf("o vermelho saiu %q", red)
-	}
-}
-
-// AS VIRADAS EM PERNAS DIFERENTES de uma polilinha, e o dourado guardando as
-// dobras anteriores inteiras.
-//
-// Três paradas de oito casas cada, deslocamento de 6: o ouro estoura no meio da
-// primeira perna, o azul atravessa a dobra em (8,0) e o vermelho fecha o resto.
-// É o caso que prova que `pontos[i1:i2]` traz as dobras do MIOLO — cortar só nas
-// pontas perderia a dobra e a seta azul viraria uma reta por cima do mapa.
-func TestOnThePolylineTheBlueCrossesTheBend(t *testing.T) {
-	gold, blue, red := moveWires(
-		squaresAt([2]int{0, 0}, [2]int{8, 0}, [2]int{8, 8}), []int{8, 8}, 6)
-
-	if gold != "M 0.5 0.5 L 6.5 0.5" {
-		t.Errorf("o ouro saiu %q, esperado até o centro de (6,0)", gold)
-	}
-	if blue != "M 6.5 0.5 L 8.5 0.5 L 8.5 4.5" {
-		t.Errorf("o azul saiu %q, esperado dobrando em (8,0) e parando no centro de (8,4)", blue)
-	}
-	if red != "M 8.5 4.5 L 8.5 8" {
-		t.Errorf("o vermelho saiu %q, esperado do centro de (8,4) até a borda do destino", red)
-	}
-}
-
-// O TERRENO DIFÍCIL entra na virada pelo CUSTO, e este é o caso que prende a
-// escolha — a única em que "repartir o custo" e "achar o quadrado onde a peça
-// para" dão números diferentes.
-//
-// Seis casas para o leste com as três primeiras em brejo: elas custam 2 cada
-// (p238) e as outras 1, então a perna custa 9 quadrados, que são 13,5m — e é
-// isso que o rótulo escreve por cima dela. Um deslocamento de 6 são 9,0m, dois
-// terços de 13,5m, então dois terços da linha saem dourados: a virada cai em 4,5.
-//
-// A peça de fato para em (3,0), uma casa antes. **Não é essa a pergunta que a
-// seta responde**: ela é uma reta entre duas paradas, o caminho no grid não é
-// reta, e o que a reta representa é o número escrito nela. Cortá-la onde a peça
-// para poria 50% de dourado sob um rótulo que pede 67%, e as duas metades se
-// desmentiriam na mesma linha. Quem mostra as casas percorridas é a TRILHA.
-func TestTheMarshShortensTheGoldByCost(t *testing.T) {
-	gold, _, _ := moveWires(squaresAt([2]int{0, 0}, [2]int{6, 0}), []int{9}, 6)
-
-	if gold != "M 0.5 0.5 L 4.5 0.5" {
-		t.Errorf("com a perna custando 9 e a ação de movimento pagando 6, o ouro saiu %q, esperado em dois terços da linha", gold)
-	}
-}
-
-// O CONTROLE do caso acima: a MESMA geometria sem brejo é dourada inteira.
-//
-// Seis casas para o leste custam 6 e cabem num deslocamento de 6. Sem ele, "o
-// ouro parou em 4,5" não se distingue de "o ouro para sempre em dois terços".
-func TestWithoutTheMarshTheSameLegFitsWhole(t *testing.T) {
-	gold, blue, _ := moveWires(squaresAt([2]int{0, 0}, [2]int{6, 0}), []int{6}, 6)
-
-	if blue != "" {
-		t.Errorf("seis casas rasas sobre um deslocamento de seis pintaram %q de azul", blue)
-	}
-	if gold != "M 0.5 0.5 L 6 0.5" {
-		t.Errorf("o ouro saiu %q, esperado até a borda do destino", gold)
+// ONDE CADA COR COMEÇA. Com deslocamento 6, o ouro acaba no centro da casa em que a ação de movimento acaba, o azul
+// em que a ação padrão também acaba (12), e o resto é vermelho, porque não há terceira ação de movimento.
+func TestTheArrowChangesColorWhereEachActionEnds(t *testing.T) {
+	for _, c := range []struct {
+		name            string
+		folds           []engine.Square
+		costs           []int
+		budget          int
+		gold, blue, red string
+	}{
+		{"cabe justo na ação de movimento", squaresAt([2]int{0, 0}, [2]int{6, 0}), []int{6}, 6,
+			"M 0.5 0.5 L 6 0.5", "", ""},
+		{"nove casas gastam a ação padrão", squaresAt([2]int{0, 0}, [2]int{9, 0}), []int{9}, 6,
+			"M 0.5 0.5 L 6.5 0.5", "M 6.5 0.5 L 9 0.5", ""},
+		// As duas viradas caem na MESMA perna: um corte em cadeia, o segundo sobre o resto do primeiro, trocaria as
+		// cores de lugar com a linha ainda saindo.
+		{"vinte casas passam das duas ações", squaresAt([2]int{0, 0}, [2]int{20, 0}), []int{20}, 6,
+			"M 0.5 0.5 L 6.5 0.5", "M 6.5 0.5 L 12.5 0.5", "M 12.5 0.5 L 20 0.5"},
+		// A ponta para meia casa antes do centro, medida ao longo da linha: 4,5 − 0,5/√2.
+		{"quatro diagonais custam oito (p238)", squaresAt([2]int{0, 0}, [2]int{4, 4}), []int{8}, 6,
+			"M 0.5 0.5 L 3.5 3.5", "M 3.5 3.5 L 4.146 4.146", ""},
+		// As viradas em pernas diferentes: sem as dobras do miolo, o azul viraria uma reta por cima do mapa.
+		{"o azul atravessa a dobra", squaresAt([2]int{0, 0}, [2]int{8, 0}, [2]int{8, 8}), []int{8, 8}, 6,
+			"M 0.5 0.5 L 6.5 0.5", "M 6.5 0.5 L 8.5 0.5 L 8.5 4.5", "M 8.5 4.5 L 8.5 8"},
+		// A perna custa 9 por causa do brejo (p238), e a ação de movimento paga dois terços dela: a virada segue o
+		// NÚMERO escrito na seta, e não a casa em que a peça para, que é a da trilha.
+		{"o brejo encurta o ouro pelo custo", squaresAt([2]int{0, 0}, [2]int{6, 0}), []int{9}, 6,
+			"M 0.5 0.5 L 4.5 0.5", "M 4.5 0.5 L 6 0.5", ""},
+		// Sem vez não há ação padrão para trocar: azul e vermelho inventariam um teto que a cena não tem.
+		{"fora de combate não há faixa", squaresAt([2]int{0, 0}, [2]int{40, 0}), []int{40}, -1,
+			"M 0.5 0.5 L 40 0.5", "", ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			gold, blue, red := moveWires(c.folds, c.costs, c.budget)
+			for _, wire := range []struct{ color, got, want string }{
+				{"ouro", gold, c.gold}, {"azul", blue, c.blue}, {"vermelho", red, c.red},
+			} {
+				if wire.got != wire.want {
+					t.Errorf("o %s saiu %q, queria %q", wire.color, wire.got, wire.want)
+				}
+			}
+		})
 	}
 }
 
