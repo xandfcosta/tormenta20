@@ -379,6 +379,25 @@ test('os poderes abrem o diálogo de escolher sem estourar o telefone', async ({
   await expectNadaRolaDeLado(page)
 })
 
+/**
+ * A RECUSA DEVOLVE A CHAVE. O navegador vira a chave no toque, antes de o servidor responder, e o redesenho da recusa
+ * traz o mesmo HTML de antes: sem quem a devolva, a tela mostra uma escolha que a ficha não tem. O poder já escolhido
+ * só se troca, então o toque nele é recusado e não muda nada na semente.
+ */
+test('a chave volta ao que a ficha guarda quando o gesto é recusado', async ({ page }) => {
+  const id = await oIdDoHeroi(page, 'Inventor Genial Nv6')
+  await page.goto(`/personagens/${id}?tab=abilities`)
+  await page.getByRole('region', { name: 'Poderes' }).getByRole('button', { name: /^Escolher/ }).click()
+  const dialog = page.getByRole('dialog', { name: 'Escolher' })
+  await dialog.getByRole('navigation', { name: 'Escolhas' }).getByRole('button', { name: /^Inventor \d/ }).click()
+  const gunsmith = dialog.getByRole('switch', { name: 'Armeiro', exact: true })
+  await expect(gunsmith, 'a semente perdeu o Armeiro escolhido: o toque não seria recusado').toBeChecked()
+
+  await gunsmith.click()
+  await expect(dialog.getByText('para mudar, use Trocar').filter({ visible: true }), 'o gesto não foi recusado').toBeVisible()
+  await expect(gunsmith, 'a chave ficou desligada, e a ficha ainda tem o poder').toBeChecked()
+})
+
 // O endereço das abas, o alias `inventory`/`equipment`, o nome inválido caindo
 // na primeira, as sete abas desenhando painel e o `aria-current` na aba pedida
 // NÃO têm caso aqui de propósito: nenhum usa mecanismo que só um navegador
