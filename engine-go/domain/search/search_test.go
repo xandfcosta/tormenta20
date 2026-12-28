@@ -119,3 +119,23 @@ func TestMatchesFiltersTheLists(t *testing.T) {
 		})
 	}
 }
+
+// A escada de pontuação, do nome inteiro ao typo.
+func TestTheScoreFavorsTheWholeNameOverThePieceOfIt(t *testing.T) {
+	stairs := []struct {
+		name, term string
+		want       int
+	}{
+		{"Abalado", "abalado", 100},
+		{"Abalado", "abal", 80},
+		{"Bola de Fogo", "fogo", 60},
+		{"Bola de Fogo", "ogo", 40},
+		{"Necromante", "ncromante", 20},
+		{"Naja", "abal", 0},
+	}
+	for _, c := range stairs {
+		if point := Score(c.name, c.term); point != c.want {
+			t.Errorf("Score(%q, %q) = %d, esperado %d", c.name, c.term, point, c.want)
+		}
+	}
+}

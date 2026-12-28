@@ -70,16 +70,18 @@ func TestTheEntryCopyMatchesTheJs(t *testing.T) {
 func TestTheCopyDoesNotShareASliceWithTheCatalog(t *testing.T) {
 	bookRef := book.Creatures()
 	v := chosenOrFirst(bookRef, "ogro")
-	if v == nil || len(v.Attacks) == 0 {
-		t.Skip("o ogro do catálogo não tem ataque para mexer")
+	if v == nil || len(v.Attacks) == 0 || len(v.Skills) == 0 || len(v.SpecialAbilities) == 0 {
+		t.Fatal("o ogro do catálogo precisa de ataque, perícia e habilidade para este caso medir as três cópias")
 	}
-	original := v.Attacks[0].Name
-
+	const edited = "MEXIDO PELO MESTRE"
 	block := CopyOfEntry(*v)
-	block.Attacks[0].Name = "MEXIDO PELO MESTRE"
+	block.Attacks[0].Name, block.Skills[0].Name, block.SpecialAbilities[0] = edited, edited, edited
 
-	if v.Attacks[0].Name != original {
-		t.Errorf("editar o bloco do mestre reescreveu o VERBETE do livro: %q virou %q",
-			original, v.Attacks[0].Name)
+	for what, inTheBook := range map[string]string{
+		"o ataque": v.Attacks[0].Name, "a perícia": v.Skills[0].Name, "a habilidade": v.SpecialAbilities[0],
+	} {
+		if inTheBook == edited {
+			t.Errorf("editar %s do bloco do mestre reescreveu o VERBETE do livro", what)
+		}
 	}
 }

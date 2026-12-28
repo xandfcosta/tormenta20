@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"html"
 	"strings"
 	"testing"
 	"time"
@@ -145,8 +146,8 @@ func TestTheRowButtonOpensTheDialogInsteadOfDeleting(t *testing.T) {
 	if strings.Contains(row, "@post") {
 		t.Error("o botão da linha posta direto — o primeiro clique virou irreversível")
 	}
-	if !strings.Contains(row, "showModal()") {
-		t.Error("o botão da linha não abre o diálogo")
+	if !strings.Contains(html.UnescapeString(row), "document.getElementById('confirm').showModal()") {
+		t.Error("o botão de apagar da linha não abre a confirmação")
 	}
 
 	dialog, err := ui.RenderFragment(t.Context(), confirmDialog())
@@ -186,10 +187,6 @@ func TestResettingWorksForYourOwnAccountToo(t *testing.T) {
 	}
 }
 
-// O prazo é 24h e não os 7 dias do convite, e a diferença é de RISCO: o convite
-// abre uma conta que ainda não existe; este abre uma que já existe e tem fichas
-// dentro. Um link esquecido numa conversa vale mais para um estranho.
-
 // O botão da linha ABRE o diálogo; quem posta é o de dentro. Mesma propriedade
 // do Apagar e pela mesma razão: gerar um link é um efeito no banco, e o
 // primeiro clique não deve produzi-lo.
@@ -207,8 +204,9 @@ func TestTheResetButtonOpensTheDialogAndClearsThePreviousLink(t *testing.T) {
 	if strings.Contains(row, "@post") {
 		t.Error("o botão da linha posta direto — cunhar virou efeito do primeiro clique")
 	}
-	if !strings.Contains(row, "reset-link") {
-		t.Error("abrir não limpa o link anterior — ele apareceria sob o nome errado")
+	opens := "document.getElementById('reset-link').innerHTML = ''; document.getElementById('reset').showModal()"
+	if !strings.Contains(html.UnescapeString(row), opens) {
+		t.Error("o botão de redefinir não limpa o link anterior e abre a caixa: ele apareceria sob o nome errado")
 	}
 
 	dialog, err := ui.RenderFragment(t.Context(), resetDialog())

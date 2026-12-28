@@ -157,8 +157,8 @@ func clamp(v, min, max, standard int) int {
 // addRow põe uma criatura no encontro, ou SOBE a contagem se ela já está.
 //
 // Duas linhas do mesmo verbete calculariam cada uma o próprio ND de grupo, e a
-// regra da dobra (p282) só significa alguma coisa sobre UM grupo — dois grupos
-// de dois ogros valeriam menos que um grupo de quatro, que é o oposto da regra.
+// regra da dobra (p282) só significa alguma coisa sobre UM grupo: dois grupos
+// de dois ogros somariam ND 12, e um grupo de quatro é ND 8.
 func addRow(rows []encounterRow, id string) []encounterRow {
 	for i := range rows {
 		if rows[i].ID == id {

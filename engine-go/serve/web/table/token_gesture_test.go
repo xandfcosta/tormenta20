@@ -2,7 +2,6 @@ package table
 
 import (
 	"regexp"
-	"strings"
 	"testing"
 )
 
@@ -37,7 +36,7 @@ func tokenGesturePieces(v BoardView, p boardToken) map[string]string {
 	}
 }
 
-func TestNoTokenGestureAnswersForAnotherToken(t *testing.T) {
+func TestEveryTokenGestureAnswersOnlyForItsOwnToken(t *testing.T) {
 	tokens := []boardToken{
 		{ID: "alfa-1111", Label: "Alfa", X: 3, Y: 3, Where: "3, 3"},
 		{ID: "beta-2222", Label: "Beta", X: 8, Y: 3, Where: "8, 3"},
@@ -61,8 +60,12 @@ func TestNoTokenGestureAnswersForAnotherToken(t *testing.T) {
 		for _, p := range v.Tokens {
 			for where, expression := range tokenGesturePieces(v, p) {
 				measured++
+				// Cada pedaço TEM de se comparar com o próprio id: um gesto morto, ou um que responda a
+				// qualquer arrasto (`$dragging !== ''`), não compara com o id de ninguém.
+				namesItself := false
 				for _, m := range dragComparison.FindAllStringSubmatch(expression, -1) {
 					value := m[1]
+					namesItself = namesItself || value == p.ID
 					// Vazio é o FIM do gesto ("$dragging = ''"), e vale para todo mundo.
 					if value == "" || value == p.ID || value == dragsTheParty {
 						continue
@@ -72,6 +75,9 @@ func TestNoTokenGestureAnswersForAnotherToken(t *testing.T) {
 						"evento a todas, e quem vence é a ORDEM DO DOM.\n  expressão: %s",
 						scene, where, p.ID, value, dragsTheParty, expression)
 				}
+				if !namesItself {
+					t.Errorf("[%s] o %s da peça %s não compara `$dragging` com o id dela: %s", scene, where, p.ID, expression)
+				}
 			}
 		}
 	}
@@ -80,23 +86,5 @@ func TestNoTokenGestureAnswersForAnotherToken(t *testing.T) {
 	// parecem no terminal: três cenas × três peças × quatro pedaços.
 	if measured != 36 {
 		t.Fatalf("o guarda mediu %d expressões, e não 36 — a montagem das cenas é o primeiro suspeito", measured)
-	}
-}
-
-// A metade POSITIVA, e ela não é decoração: o guarda de cima passa verde sobre
-// uma expressão que não mencione `$dragging` nenhuma vez — um gesto morto e um
-// gesto correto se parecem numa lista de violações vazia.
-func TestEveryTokenThatDragsItselfIsGuardedByItsOwnId(t *testing.T) {
-	tokens := []boardToken{
-		{ID: "alfa-1111", Label: "Alfa", X: 3, Y: 3, Where: "3, 3"},
-		{ID: "beta-2222", Label: "Beta", X: 8, Y: 3, Where: "8, 3"},
-	}
-	v := BoardView{Tokens: tokens, GM: true, Draft: true, Base: "/campanhas/1/lugares/2/tabuleiro"}
-	for _, p := range v.Tokens {
-		for where, expression := range tokenGesturePieces(v, p) {
-			if !strings.Contains(expression, "'"+p.ID+"'") {
-				t.Errorf("o %s da peça %s não cita o id dela em lugar nenhum: %s", where, p.ID, expression)
-			}
-		}
 	}
 }

@@ -25,11 +25,11 @@ var files embed.FS
 // version é o dígito do CONJUNTO, e não um por arquivo: eles são embutidos no
 // mesmo binário e um deploy publica todos juntos. Dígito por arquivo daria três
 // invalidações independentes para ganhar nada.
-var version = digest()
+var version = digest(files)
 
-func digest() string {
+func digest(tree fs.FS) string {
 	var paths []string
-	_ = fs.WalkDir(files, "static", func(path string, d fs.DirEntry, err error) error {
+	_ = fs.WalkDir(tree, "static", func(path string, d fs.DirEntry, err error) error {
 		if err == nil && !d.IsDir() {
 			paths = append(paths, path)
 		}
@@ -43,7 +43,7 @@ func digest() string {
 
 	sum := sha256.New()
 	for _, path := range paths {
-		content, err := files.ReadFile(path)
+		content, err := fs.ReadFile(tree, path)
 		if err != nil {
 			continue
 		}

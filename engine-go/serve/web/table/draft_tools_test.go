@@ -1,6 +1,8 @@
 package table
 
 import (
+	"slices"
+	"t20engine/domain/board"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
@@ -44,9 +46,12 @@ func TestEveryDraftToolHasARoute(t *testing.T) {
 	for _, f := range rail(true) {
 		path, declared := placed[f.ID]
 		if !declared {
-			// O PINCEL de terreno: TODOS na mesma rota, porque a espécie viaja no
-			// corpo. O laço percorre a lista de espécies para afirmar que nenhuma
-			// delas ficou sem rota.
+			// O PINCEL de terreno: TODOS na mesma rota, porque a espécie viaja no corpo.
+			if !slices.ContainsFunc(board.TerrainKinds, func(b board.TerrainBrush) bool { return string(b.ID) == f.ID }) {
+				t.Errorf("a ferramenta %q (%s) é desenhada no rascunho e não é pincel nem está em `placed`: "+
+					"diga aqui o que ela posta", f.Label, f.ID)
+				continue
+			}
 			path = base + "/terreno"
 		}
 		if path == "" {

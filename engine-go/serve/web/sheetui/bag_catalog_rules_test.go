@@ -1,6 +1,7 @@
 package sheetui
 
 import (
+	"slices"
 	"testing"
 
 	"t20engine/domain/book"
@@ -53,6 +54,10 @@ func TestTheAddDialogOffersOnlyWhatACharacterCarries(t *testing.T) {
 				"\"apenas por decisão deliberada do mestre\", e ele não tem faixa de "+
 				"saque para a asserção de cima reconhecê-lo", entry.Name)
 		}
+	}
+	// A EXCEÇÃO DA MESMA PÁGINA continua ofertada: a granada também se sorteia, e se fabrica.
+	if !slices.ContainsFunc(rows, func(row catalogItemRow) bool { return row.ID == "granada-de-bola-de-fogo" }) {
+		t.Error("a granada de bola de fogo sumiu do diálogo: o consumível que se sorteia também se fabrica")
 	}
 	artefatos := 0
 	for _, entry := range byID {

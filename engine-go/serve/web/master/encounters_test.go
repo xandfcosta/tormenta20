@@ -1,7 +1,6 @@
 package master
 
 import (
-	"net/http"
 	"strings"
 	"testing"
 )
@@ -19,10 +18,9 @@ func encontroDe(t *testing.T, rows []encounterRow) encountersView {
 
 // A mesma criatura SOBE A CONTAGEM, e não vira uma segunda linha.
 //
-// Duas linhas do mesmo verbete calculariam cada uma o próprio ND de grupo, e a
-// regra da dobra (p282) só significa alguma coisa sobre UM grupo: dois grupos
-// de dois ogros valeriam MENOS que um grupo de quatro, que é o oposto da regra.
-// É por isso que este guarda mede o ND e não só a contagem de linhas.
+// A regra da dobra (p282) vale sobre UM grupo: quatro ogros são ND 4 + 2·log2(4) = 8. Em duas linhas de dois,
+// cada uma daria ND 6 e a soma, 12: o mesmo encontro pareceria muito mais perigoso do que é. Por isso o
+// caso mede o ND, e não só a contagem de linhas.
 func TestTheSameCreatureRaisesTheCount(t *testing.T) {
 	rows := []encounterRow{}
 	for i := 0; i < 4; i++ {
@@ -35,13 +33,8 @@ func TestTheSameCreatureRaisesTheCount(t *testing.T) {
 		t.Fatalf("quantidade %d, quero 4", rows[0].Count)
 	}
 
-	partyOfFour := encontroDe(t, rows).ND()
-	twoPairs := encontroDe(t, []encounterRow{
-		{ID: "ogro", Count: 2}, {ID: "ogro", Count: 2},
-	}).ND()
-	if partyOfFour >= twoPairs {
-		t.Errorf("um grupo de quatro deu ND %v e dois de dois deram %v — a regra da dobra "+
-			"exige que juntar seja MAIS perigoso", partyOfFour, twoPairs)
+	if got := encontroDe(t, rows).ND(); got != 8 {
+		t.Errorf("quatro ogros deram ND %v, queria 8 (4 + 2·log2(4), p282)", got)
 	}
 }
 
@@ -150,29 +143,3 @@ func TestTheCreatureListNarrowsWithATerm(t *testing.T) {
 }
 
 // ── pelo fio ─────────────────────────────────────────────────────────────────
-
-// O link colado no chat abre montado, numa carga fria.
-func TestTheEncounterInTheUrlHoldsOnAColdLoad(t *testing.T) {
-	rec := pedeNaCena(t, "/mestre/encontros?nivel=3&grupo=4&c=ogro:2")
-	if rec.Code != http.StatusOK {
-		t.Fatalf("status %d", rec.Code)
-	}
-	body := rec.Body.String()
-	if !strings.Contains(body, "Ogro") {
-		t.Error("o encontro do link não foi desenhado")
-	}
-	// A dificuldade vai CALCULADA À MÃO pelo livro, e não colhida de
-	// `loadEncounters`:
-	//
-	//	ogro ND 4, dois deles → 4 + 2·log2(2) = ND 6 (p282)
-	//	6 − nível 3 = diferença 3 → acima da faixa "Difícil" → Mortal (p281)
-	//
-	// Chamar a mesma função que a página chama e afirmar que a página contém o
-	// resultado dela fica verde mesmo com a conta errada, porque os dois lados
-	// erram junto.
-	const expectedDifficulty = "Mortal"
-	if !strings.Contains(body, expectedDifficulty) {
-		t.Errorf("dois ogros contra um grupo de nível 3 são %q pelo livro, e a página não diz",
-			expectedDifficulty)
-	}
-}

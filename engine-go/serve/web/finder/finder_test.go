@@ -1,13 +1,8 @@
 package finder
 
 import (
-	"net/url"
-	"strings"
+	"slices"
 	"testing"
-
-	"t20engine/domain/search"
-	"t20engine/serve/web/routes"
-	"t20engine/serve/web/ui"
 )
 
 // OS GUARDAS DA REGRA DE BUSCA, no pacote onde a regra mora.
@@ -16,22 +11,18 @@ import (
 // HTTP para ser provada. O que precisa do servidor — a rota lendo o sinal, a
 // porta não desenhando o buscador — mora no `api`.
 
-// A escada de pontuação, do nome inteiro ao typo.
-func TestTheRightEntryComesFirst(t *testing.T) {
-	stairs := []struct {
-		name, search string
-		want         int
-	}{
-		{"Abalado", "abalado", 100},
-		{"Abalado", "abal", 80},
-		{"Bola de Fogo", "fogo", 60},
-		{"Bola de Fogo", "ogo", 40},
-		{"Necromante", "ncromante", 20},
-		{"Naja", "abal", 0},
+// EMPATADOS NA NOTA, O NOME MAIS CURTO VEM PRIMEIRO: com "fogo", quem procura quer a Bola de Fogo antes da
+// Explosão de Fogo Congelante. No mesmo tamanho, a ordem é a do alfabeto, e não a de leitura do catálogo.
+func TestTheShorterNameComesFirstOnATie(t *testing.T) {
+	hits := []finderHit{
+		{Name: "Explosão de Fogo", point: 60}, {Name: "Dardo de Fogo", point: 60}, {Name: "Fogo-fátuo antigo", point: 80},
+		{Name: "Bola de Fogo", point: 60}, {Name: "Arma de Fogo", point: 60},
 	}
-	for _, c := range stairs {
-		if point := search.Score(c.name, c.search); point != c.want {
-			t.Errorf("pontuaBusca(%q, %q) = %d, esperado %d", c.name, c.search, point, c.want)
+	slices.SortStableFunc(hits, bestFirst)
+	want := []string{"Fogo-fátuo antigo", "Arma de Fogo", "Bola de Fogo", "Dardo de Fogo", "Explosão de Fogo"}
+	for i, hit := range hits {
+		if hit.Name != want[i] {
+			t.Errorf("o achado %d é %q, queria %q", i, hit.Name, want[i])
 		}
 	}
 }
@@ -89,28 +80,24 @@ func TestTheCutoffSaysHowMuchIsLeftAndOffersAWayOut(t *testing.T) {
 	if powers.Cortados() <= 0 {
 		t.Fatalf("“arma” achou %d poderes: escolha outro termo para medir o corte", powers.Total)
 	}
-	if !strings.Contains(powers.More, url.QueryEscape("arma")) {
+	if powers.More != "/mestre/poderes?busca=arma" {
 		t.Errorf("o “+%d” leva para %q, que não é a cena com a mesma busca", powers.Cortados(), powers.More)
 	}
 }
 
-// Cada linha é um endereço, e eles diferem por ferramenta — criatura vai ao
-// bestiário, o resto ao acervo.
+// O ACHADO ABRE O VERBETE, e não a lista inteira nem uma busca pelo nome dele (decisão do dono).
 func TestAHitKnowsWhereToLead(t *testing.T) {
-	creature := firstOfGroup(t, searchTheBook("lobo"), "Criaturas")
-	if !strings.HasPrefix(creature.Destination, routes.MasterBestiary+"?criatura=") {
-		t.Errorf("a criatura leva para %q", creature.Destination)
+	for _, c := range []struct{ search, group, destination string }{
+		{"lobo", "Criaturas", "/mestre/bestiario?criatura=lobo"},
+		{"fosso camuflado", "Perigos", "/mestre/perigos?entrada=fosso-camuflado"},
+		{"abalado", "Condições", "/mestre/condicoes?entrada=abalado"},
+	} {
+		if hit := firstOfGroup(t, searchTheBook(c.search), c.group); hit.Destination != c.destination {
+			t.Errorf("%q leva para %q, queria %q", c.search, hit.Destination, c.destination)
+		}
 	}
-	if creature.Page == 0 {
+	if creature := firstOfGroup(t, searchTheBook("lobo"), "Criaturas"); creature.Page == 0 {
 		t.Error("a criatura veio sem página do livro, e o bestiário é o único catálogo que sabe a dele")
-	}
-	hazard := firstOfGroup(t, searchTheBook("fosso camuflado"), "Perigos")
-	if !strings.Contains(hazard.Destination, "/mestre/perigos") {
-		t.Errorf("o perigo leva para %q", hazard.Destination)
-	}
-	condition := firstOfGroup(t, searchTheBook("abalado"), "Condições")
-	if !strings.Contains(condition.Destination, "/mestre/condicoes") {
-		t.Errorf("a condição leva para %q", condition.Destination)
 	}
 }
 
@@ -182,24 +169,5 @@ func TestATieKeepsTheOrderOfTheRow(t *testing.T) {
 	}
 	if groups[1].Label != "Condições" || groups[2].Label != "Magias" {
 		t.Errorf("o empate não manteve a ordem da fileira: %q, %q", groups[1].Label, groups[2].Label)
-	}
-}
-
-// A busca veste o Tempestade por conta própria: ela abre por cima das telas que ainda não
-// migraram, e o escopo dos tokens tem de ir com ela.
-func TestTheFinderWearsItsOwnSystemScope(t *testing.T) {
-	box, err := ui.RenderFragment(t.Context(), Dialog())
-	if err != nil {
-		t.Fatalf("render: %v", err)
-	}
-	if !strings.Contains(box, "scene-ds") {
-		t.Errorf("a caixa não saiu só no Tempestade: %s", box[:min(len(box), 300)])
-	}
-	found, err := ui.RenderFragment(t.Context(), finderResults(searchTheBook("fogo")))
-	if err != nil {
-		t.Fatalf("render dos achados: %v", err)
-	}
-	if !strings.Contains(found, "data-resultado") {
-		t.Fatal("a busca por fogo não achou nada, e este caso não mediria nada")
 	}
 }

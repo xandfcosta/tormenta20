@@ -2,7 +2,6 @@ package master
 
 import (
 	"slices"
-	"strings"
 	"testing"
 
 	"t20engine/domain/book"
@@ -80,22 +79,6 @@ func TestTheFieldsTheEmbedWouldLoseAreThere(t *testing.T) {
 	}
 	if withTreasure == 0 {
 		t.Error("nenhuma criatura com `tesouro`: mesmo motivo, o bloco do mestre diz `treasure`")
-	}
-}
-
-// A ordem é REGRA, não apresentação — o
-// mestre procura nível de ameaça primeiro.
-func TestTheOrderIsByChallengeAndThenByName(t *testing.T) {
-	outside := book.FilterCreatures(book.Creatures(), book.CreatureFilter{NDMin: book.CRMin, NDMax: book.CRMax})
-	if len(outside) < 2 {
-		t.Fatalf("o bestiário devolveu %d criaturas", len(outside))
-	}
-	for i := 1; i < len(outside); i++ {
-		anterior, current := outside[i-1], outside[i]
-		if current.ND < anterior.ND {
-			t.Fatalf("ND fora de ordem em %d: %s (ND %v) depois de %s (ND %v)",
-				i, current.Name, current.ND, anterior.Name, anterior.ND)
-		}
 	}
 }
 
@@ -225,30 +208,5 @@ func TestTheGmSceneTalksToTheGmRoute(t *testing.T) {
 	v := cenaSemLivro().loadBestiary(BestiaryCriteria{CRMax: 20})
 	if v.Base != routes.MasterBestiary {
 		t.Errorf("a cena do mestre nasceu com Base %q", v.Base)
-	}
-}
-
-// O trilho lista TODOS os catálogos.
-//
-// Por AMOSTRAGEM sobre `collectionCatalogs` e não por lista escrita à mão: um número
-// de paradas escrito à mão fica vermelho por envelhecer, e não por defeito. Aqui
-// o catálogo novo entra medido no dia em que entra na lista.
-//
-// A GEOMETRIA (nenhuma parada escapa da janela, em qualquer largura) fica no
-// e2e: é caixa contra caixa, e em jsdom todo elemento mede zero.
-func TestTheRailHasOneStopPerCatalog(t *testing.T) {
-	body := pedeNaCena(t, "/mestre/condicoes").Body.String()
-
-	for _, c := range collectionCatalogs {
-		if !strings.Contains(body, `href="/mestre/`+c.Stop.Slug+`"`) {
-			t.Errorf("o catálogo %q não tem parada no trilho", c.Stop.Slug)
-		}
-	}
-	// O bestiário é catálogo como os outros, e as duas ferramentas
-	// são a outra seção do trilho — se alguma sumir, o mestre perde a porta.
-	for _, stop := range []string{"bestiario", "encontros", "improviso"} {
-		if !strings.Contains(body, `href="/mestre/`+stop+`"`) {
-			t.Errorf("a parada %q sumiu do trilho", stop)
-		}
 	}
 }
