@@ -10,10 +10,7 @@ import (
 	"testing"
 )
 
-// Shared helpers for the parity suites (collect, itemeffects, sheet, vitals,
-// equipped flags, weapon cards). They used to live in `parity_test.go` — the MVP
-// engine's own test — which is why deleting that engine required moving them
-// out first rather than dropping the file wholesale.
+// Os ajudantes das suítes de paridade: coleta, efeitos, ficha, vitais, marcas do equipado e cartas de arma.
 
 // parityOracleCount é quantos personagens-oráculo existem. Vive aqui, uma vez:
 // seis suítes de paridade varriam o diretório com o mesmo laço e três delas

@@ -2,10 +2,7 @@ package convention
 
 import (
 	"go/ast"
-	"go/parser"
 	"go/token"
-	"io/fs"
-	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -34,51 +31,23 @@ import (
 // a tabela tinha, e é a forma que a próxima teria: ninguém escreve uma dobra de
 // acento sem listar os pares.
 func TestNoSecondAccentFolderIsWritten(t *testing.T) {
+	t.Parallel()
 	const foldHome = "domain/search"
-
-	root, err := filepath.Abs("..")
-	if err != nil {
-		t.Fatalf("achar a raiz: %v", err)
-	}
-	set := token.NewFileSet()
-	measured := 0
-	err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") ||
-			strings.HasSuffix(path, "_templ.go") {
-			return err
-		}
-		rel, _ := filepath.Rel(root, path)
+	for _, source := range goSources(t) {
 		// O guarda cita as letras para poder proibi-las, e o dono da dobra pode
 		// listá-las à vontade.
-		if strings.HasPrefix(rel, foldHome) || strings.HasSuffix(rel, "accent_fold_test.go") {
-			return nil
+		if strings.HasPrefix(source.path, foldHome) || source.path == "convention/accent_fold_test.go" {
+			continue
 		}
-		file, err := parser.ParseFile(set, path, nil, 0)
-		if err != nil {
-			return err
-		}
-		measured++
-		ast.Inspect(file, func(n ast.Node) bool {
-			call, ok := n.(*ast.CallExpr)
-			if !ok || !isNewReplacer(call) || !hasAccentedArgument(call) {
-				return true
+		ast.Inspect(source.file, func(n ast.Node) bool {
+			if call, ok := n.(*ast.CallExpr); ok && isNewReplacer(call) && hasAccentedArgument(call) {
+				t.Errorf("%s monta uma SEGUNDA dobra de acento.\n"+
+					"Use o `search.Fold` do `%s`: uma tabela a mais acha quase tudo, e o que\n"+
+					"ela produz é a mesma palavra achando numa aba e não achando na outra.",
+					source.at(call), foldHome)
 			}
-			t.Errorf("%s:%d monta uma SEGUNDA dobra de acento.\n"+
-				"Use o `search.Fold` do `%s`: uma tabela a mais acha quase tudo, e o que\n"+
-				"ela produz é a mesma palavra achando numa aba e não achando na outra.",
-				rel, set.Position(call.Pos()).Line, foldHome)
 			return true
 		})
-		return nil
-	})
-	if err != nil {
-		t.Fatalf("caminhar a árvore: %v", err)
-	}
-
-	// O DENOMINADOR: uma lista de reprovados vazia e uma varredura que não abriu
-	// arquivo nenhum se parecem no terminal.
-	if measured < 200 {
-		t.Fatalf("o guarda leu só %d arquivos — ele está medindo a árvore errada", measured)
 	}
 }
 

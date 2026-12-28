@@ -6,8 +6,7 @@ import (
 )
 
 // Os auxiliares dos componentes templ (ALE-229). Aqui e não no `.templ` porque
-// nenhum deles escreve CLASSE — o scanner do Tailwind varre só os `.templ`, e é
-// por isso que o `buttonClasses` teve de ficar lá.
+// nenhum deles escreve CLASSE: o scanner do Tailwind varre só os `.templ`.
 
 // Join cola pedaços de lista de classes ignorando os vazios, que é o `cn` da
 // SPA sem o `tailwind-merge`: aqui não há sobreposição para resolver, porque

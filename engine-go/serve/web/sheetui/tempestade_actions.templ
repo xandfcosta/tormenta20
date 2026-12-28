@@ -21,7 +21,7 @@ templ ActionsSurface(v View) {
 
 templ tempestadeActionsBody(v View) {
 	<div id="actions-scene" class="ds-actions">
-		// A RECUSA MORA AQUI TAMBÉM, pela razão do `ActionsBody`: um gesto das
+		// A RECUSA MORA AQUI TAMBÉM, além da Ficha: um gesto das
 		// Ações recusado só dentro da Ficha seria recusado num nó escondido.
 		if v.Refusal != "" {
 			<p role="alert" class="ds-alert">{ v.Refusal }</p>

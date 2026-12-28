@@ -4,13 +4,6 @@ import (
 	"testing"
 )
 
-// AQUI MORAVA O TestEveryCatalogEntryPointAppliesTheCampaignView, que varria as
-// portas de `*Catalogs` e exigia que cada uma abrisse aplicando a vista da mesa.
-//
-// Ele saiu porque o TIPO faz o trabalho dele, e faz melhor: computar uma ficha
-// pede um `*Ruleset`, então quem tem só o livro na mão NÃO COMPILA. Um guarda
-// precisa ser rodado para pegar o esquecimento; o compilador não.
-
 // O ESCOPO DE UMA REGRA DA MESA É RESPEITADO, e o vizinho de mesa não leva junto.
 //
 // O caso põe DOIS heróis no mesmo mundo de propósito. Com um só, a regra

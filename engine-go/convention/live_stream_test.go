@@ -1,9 +1,6 @@
 package convention
 
 import (
-	"os"
-	"os/exec"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -20,30 +17,19 @@ import (
 // tela de exibição), e não o handler: o defeito mora no TEXTO do `@get`, e nenhum teste de Go vê o
 // runtime reconectar. Quem prova o comportamento é o `live-stream-reconnects.spec.ts`, no e2e.
 func TestEveryLiveStreamOpensThroughLiveStream(t *testing.T) {
-	root := filepath.Join("..", "..")
-	output, err := exec.Command("git", "-C", root, "ls-files", "-z", "--cached", "engine-go/serve/*.go").Output()
-	if err != nil {
-		t.Fatalf("git ls-files em %s: %v", root, err)
-	}
-
+	t.Parallel()
 	initsRead := 0
 	var offenders []string
-	for _, relative := range strings.Split(strings.TrimRight(string(output), "\x00"), "\x00") {
-		if relative == "" || strings.HasSuffix(relative, "_templ.go") || strings.HasSuffix(relative, "_test.go") {
-			continue
-		}
-		body, err := os.ReadFile(filepath.Join(root, relative))
-		if err != nil {
-			t.Fatalf("ler %s: %v", relative, err)
-		}
-		for n, line := range strings.Split(string(body), "\n") {
+	for _, source := range productionTexts(t, "engine-go/serve/*.go", "engine-go/serve/*.templ") {
+		for n, line := range strings.Split(source.text, "\n") {
 			trimmed := strings.TrimSpace(line)
-			if strings.HasPrefix(trimmed, "//") || !strings.HasPrefix(trimmed, "Init:") {
+			opensThePage := strings.HasPrefix(trimmed, "Init:") || strings.Contains(trimmed, "data-init=")
+			if strings.HasPrefix(trimmed, "//") || !opensThePage {
 				continue
 			}
 			initsRead++
 			if strings.Contains(trimmed, "@get(") {
-				offenders = append(offenders, relative+":"+strconv.Itoa(n+1)+" — "+trimmed)
+				offenders = append(offenders, source.path+":"+strconv.Itoa(n+1)+" — "+trimmed)
 			}
 		}
 	}

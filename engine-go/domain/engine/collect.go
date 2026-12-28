@@ -25,9 +25,6 @@ var vestedWear = "vested"
 // cruzada era o que prendia a ORDEM dos coletores. O substituto é o
 // `TestEveryCollectorLandsInTheDeclaredOrder`, que põe as nove fontes numa
 // ficha só — coisa que nenhuma fixture do oráculo faz.
-//
-// O `itemActiveItem` saiu junto: ele era a versão NÃO decomposta do
-// equipamento, e o `collect_ecs_item.go` tem a de sistemas desde a ALE-385.
 
 // conditionActiveItem builds the p394 status conditions as a synthetic
 // ActiveItem, so their numeric penalties flow through the resolution engine and

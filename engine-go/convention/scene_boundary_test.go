@@ -261,6 +261,7 @@ var sceneBoundaries = map[string]sceneBoundary{
 //
 // Ele lê os testes da cena também: um teste que alcança o hospedeiro é a mesma porta dos fundos.
 func TestNoSceneImportsBeyondItsBoundary(t *testing.T) {
+	t.Parallel()
 	scenes := filepath.Join("..", "serve", "web")
 	entries, err := os.ReadDir(scenes)
 	if err != nil {

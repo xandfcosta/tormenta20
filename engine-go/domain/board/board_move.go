@@ -350,9 +350,7 @@ func pendingFor(b *BoardState, by Mover) (*PendingMove, error) {
 // Não devolve o porquê: quem só desenha não tem o que fazer com a frase, e a
 // frase certa é a que a RECUSA escreve, no instante em que ela acontece.
 //
-// O ORÇAMENTO vem junto porque é a MESMA conta, e -1 é "sem teto". Aqui morava
-// um `CanMove` que jogava o orçamento fora; ele deixou de existir no dia em que
-// a tela passou a desenhar até onde dá para ir, e ficou sem chamador nenhum.
+// O ORÇAMENTO vem junto porque é a MESMA conta, e -1 é "sem teto": a tela desenha até onde dá para ir.
 func CanMoveWith(b *BoardState, st *live.SessionRuntimeState, tokenID string, by Mover) (bool, int) {
 	if b == nil {
 		return false, 0

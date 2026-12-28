@@ -57,6 +57,7 @@ const appearanceScenesFile = "serve/web/appearance_scenes.json"
 // Uma visita que dispensa o caso do celular aponta para a irmã que o roda. Sem esta ligação, a irmã
 // apagada ou renomeada deixaria a geometria daquela tela sem medida nenhuma, e o spec ficaria verde.
 func TestEveryVisitWithoutTheMobileCaseNamesASiblingThatHasIt(t *testing.T) {
+	t.Parallel()
 	pointers := 0
 	for name, scene := range registeredScenes(t) {
 		measuredOnMobile := map[string]bool{}
@@ -84,6 +85,7 @@ func TestEveryVisitWithoutTheMobileCaseNamesASiblingThatHasIt(t *testing.T) {
 }
 
 func TestEveryPageSceneIsMeasuredForAppearance(t *testing.T) {
+	t.Parallel()
 	drawn := scenesThatDrawAPage(t)
 	// O DENOMINADOR do lado do CÓDIGO. Se o casamento de `WritePage` parar de
 	// valer — um renome do método, por exemplo —, a lista vem vazia e o guarda

@@ -1,8 +1,7 @@
 package engine
 
-// Pure, catalog-free rules the breakdown layer needs: training bonus, spell save
-// CD + caster attribute, and the class RD tables. Distinct from the MVP skill
-// model in skills.go — the real derive uses a level-based training bonus.
+// As regras puras, sem catálogo, que a decomposição da ficha usa: o bônus de treino pelo nível, a CD e o
+// atributo de quem conjura, e as tabelas de RD por classe.
 
 // TrainingBonusForLevel é o bônus de treino do nível (p114): +2, +4 no 7º e
 // +6 no 15º. Exportado para o Eclético, que o empresta num teste (p45).
@@ -65,7 +64,7 @@ func isSpellcastingClass(className string) bool {
 // soma PM — as duas metades da mesma frase do livro. O exemplo trabalhado da
 // p173 é uma feiticeira.
 //
-// @example spellcastingAttributeFor(samiraFeiticeira, "Arcanista") // "charisma"
+// @example spellcastingAttributeFor(feiticeira, "Arcanista") // "charisma"
 func spellcastingAttributeFor(ch Character, className string) string {
 	base := classSpellcastingAttribute[className]
 	if className != "Arcanista" {

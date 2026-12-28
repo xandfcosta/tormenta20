@@ -1,9 +1,6 @@
 package convention
 
 import (
-	"os"
-	"os/exec"
-	"path/filepath"
 	"regexp"
 	"sort"
 	"strconv"
@@ -64,33 +61,22 @@ var (
 )
 
 func TestEveryReferencedElementIdExists(t *testing.T) {
-	root := filepath.Join("..", "..")
-	output, err := exec.Command("git", "-C", root, "ls-files", "-z", "--cached",
-		"*.templ", "*.go", "*.ts").Output()
-	if err != nil {
-		t.Fatalf("git ls-files: %v", err)
-	}
-
+	t.Parallel()
 	declared := map[string]bool{}
 	referenced := map[string][]string{}
-	filesRead := 0
 	refsRead := 0
-	for _, relative := range strings.Split(strings.TrimRight(string(output), "\x00"), "\x00") {
-		if relative == "" || strings.HasSuffix(relative, "_templ.go") {
-			continue
-		}
-		body, err := os.ReadFile(filepath.Join(root, relative))
-		if err != nil {
-			t.Fatalf("ler %s: %v", relative, err)
-		}
-		filesRead++
-		for n, row := range strings.Split(string(body), "\n") {
+	for _, source := range writtenTexts(t, "*.templ", "*.go", "*.ts") {
+		production := !strings.HasSuffix(source.path, "_test.go") && !strings.HasPrefix(source.path, "e2e/")
+		for n, row := range strings.Split(source.text, "\n") {
 			if strings.HasPrefix(strings.TrimSpace(row), "//") {
 				continue
 			}
-			for _, rx := range idDeclarations {
-				for _, m := range rx.FindAllStringSubmatch(row, -1) {
-					declared[m[1]] = true
+			// O id que só um TESTE escreve não é declaração: renomeado na tela, ele seguiria "existindo" na asserção.
+			if production {
+				for _, rx := range idDeclarations {
+					for _, m := range rx.FindAllStringSubmatch(row, -1) {
+						declared[m[1]] = true
+					}
 				}
 			}
 			for _, rx := range idReferences {
@@ -98,7 +84,7 @@ func TestEveryReferencedElementIdExists(t *testing.T) {
 					refsRead++
 					// TODOS os sítios, e não só o primeiro: quem renomeou um id
 					// precisa da lista para fechar as pontas de uma vez.
-					referenced[m[1]] = append(referenced[m[1]], relative+":"+strconv.Itoa(n+1))
+					referenced[m[1]] = append(referenced[m[1]], source.path+":"+strconv.Itoa(n+1))
 				}
 			}
 		}
@@ -111,9 +97,9 @@ func TestEveryReferencedElementIdExists(t *testing.T) {
 	// referências. A primeira versão pediu 150 porque eu contei as ocorrências
 	// COM os `_templ.go`, que o guarda exclui: o piso reprovou a árvore sã, que
 	// é o jeito barato de descobrir que o denominador estava errado.
-	if filesRead < 300 || len(declared) < 80 || refsRead < 90 {
-		t.Fatalf("a varredura leu %d arquivos, %d ids declarados e %d referências — a raiz é o primeiro suspeito",
-			filesRead, len(declared), refsRead)
+	if len(declared) < 80 || refsRead < 90 {
+		t.Fatalf("a varredura achou só %d ids declarados e %d referências: o padrão parou de casar",
+			len(declared), refsRead)
 	}
 
 	var loose []string
@@ -131,6 +117,5 @@ func TestEveryReferencedElementIdExists(t *testing.T) {
 			"pontas andam juntas.",
 			len(loose), len(referenced), strings.Join(loose, "\n  "))
 	}
-	t.Logf("ids: %d declarados, %d referências distintas (%d no total), de %d arquivos",
-		len(declared), len(referenced), refsRead, filesRead)
+	t.Logf("ids: %d declarados, %d referências distintas (%d no total)", len(declared), len(referenced), refsRead)
 }

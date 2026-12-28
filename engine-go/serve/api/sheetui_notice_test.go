@@ -59,8 +59,3 @@ func TestRefusedCommandNotifiesNobody(t *testing.T) {
 	case <-time.After(100 * time.Millisecond):
 	}
 }
-
-// Aqui morava `TestABaixaTiraOOuvinteDaFicha`. A baixa deixou de ser do
-// `CharacterWatch` — ela é do barramento, e está medida onde mora, em
-// `events.TestUnsubscribeRemovesTheListener`. O que este arquivo protege é outra coisa: que
-// o GATEWAY publique, e que a recusa não publique.

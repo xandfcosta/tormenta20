@@ -39,6 +39,7 @@ import (
 // oráculo mudou sem você pedir, o motor novo discorda do velho — que é
 // exatamente o que a rede existe para dizer.
 func TestNoOracleFixtureChangesWithoutRaisingTheBaseline(t *testing.T) {
+	t.Parallel()
 	dir := filepath.Join("..", "parity")
 	base := oracleFreezeBaseline(t)
 

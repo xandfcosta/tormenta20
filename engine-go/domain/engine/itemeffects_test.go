@@ -390,17 +390,6 @@ func TestASwitchedOnFlagTargetRaisesTheFlag(t *testing.T) {
 // ausente soma zero", e é de propósito: o `TestEmptyInputs` logo abaixo cobre a
 // família inteira num caso só, e o resto é encanamento.
 
-// Aqui morava o `TestConditionalIDDivergence`, que provava que quatro pares
-// inventados de condicional não colidiam na mesma chave. Ele saiu na ALE-387
-// junto com o `ConditionalID`: o endereço de hoje NÃO carrega o valor nem o
-// tipo de bônus — de propósito, para uma errata do livro não o invalidar —,
-// então dois dos quatro pares dele passariam a colidir por desenho.
-//
-// A garantia que ele buscava — duas contribuições que colidam viram uma só, e o
-// jogador perde um bônus sem aviso — mudou de casa e ficou mais forte: o
-// `TestEveryCatalogTermHasAUniqueAddress` mede os 246 termos do catálogo de
-// verdade, em vez de quatro pares escritos à mão.
-
 // ─── empty / trivial ──────────────────────────────────────────────────
 
 func TestEmptyInputs(t *testing.T) {

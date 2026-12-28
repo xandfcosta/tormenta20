@@ -53,7 +53,7 @@ var editorTabs = []editorTab{
 
 // blocoEmBranco é a semente de "criar do zero", e ela NÃO é o zero de tudo.
 //
-// Um bloco todo em zero seria recusado pelo `validateCreature` (PV precisa de 1)
+// Um bloco todo em zero seria recusado pelo `creature.Validate` (PV precisa de 1)
 // e, pior, ensinaria errado: os padrões do humano médio (Defesa 10, 9m de
 // deslocamento, PV 10) são o ponto de partida do livro e poupam seis campos.
 func blocoEmBranco() creature.Block {

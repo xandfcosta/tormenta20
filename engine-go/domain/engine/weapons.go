@@ -412,8 +412,7 @@ func hasTrait(traits []string, t string) bool {
 	return false
 }
 
-// weaponSkillState mirrors expertise.ts expertiseStateFor: the stored Luta/Pontaria
-// row if the character has one, else a default untrained state for the skill.
+// weaponSkillState é a linha de Luta ou de Pontaria que a ficha guarda, ou, sem ela, a perícia destreinada.
 func weaponSkillState(ch Character, name, attribute string) CharacterExpertise {
 	for _, ex := range ch.Expertises {
 		if ex.Name == name {

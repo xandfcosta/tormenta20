@@ -2,112 +2,49 @@ package convention
 
 import (
 	"go/ast"
-	"go/parser"
-	"go/token"
-	"io/fs"
-	"path/filepath"
-	"strings"
 	"testing"
 )
 
 // A APRESENTAÇÃO NÃO ABRE TRANSAÇÃO.
 //
-// Uma transação é o contorno de um gesto: ou as campanhas mudam de dono e a
-// conta some juntas, ou nada acontece. Quem desenha esse contorno está
-// decidindo o que o gesto É, e isso é caso de uso — não do lado que sabe o que
-// é um `http.ResponseWriter`.
+// Uma transação é o contorno de um gesto: ou as campanhas mudam de dono e a conta some juntas, ou nada acontece. Quem
+// desenha esse contorno está decidindo o que o gesto É, e isso é caso de uso. Na borda, o segundo transporte teria de
+// chamar a própria rota por dentro ou copiar a regra.
 //
-// ABRIR é o `BeginTx` do `database/sql` e é também o `GestureTx().Do`, que abre o
-// gesto: a cena que compõe três casos de uso dentro de um `Do` está desenhando o
-// contorno do mesmo jeito.
-//
-// O sintoma de que ela estava no lugar errado não é abstrato. A porta assinava
-// a sessão num método que recebia um `ResponseWriter` para poder escrever um
-// 500 lá dentro; a administração apagava conta a partir de um `*http.Request`
-// que ela só usava pelo `Context()`. Nos dois casos, o segundo transporte teria
-// de chamar a própria rota por dentro ou copiar a regra.
-//
-// O `serve/` chegou a ZERO na ALE-349, e é por isso que este guarda nasce agora:
-// a linha de base é vazia, então ele não tem dívida a administrar — ele falha no
-// PRIMEIRO que voltar, com o nome do arquivo.
-//
-// # O que ele NÃO varre
-//
-// Os `_test.go`. Um teste do `serve/api` arranja estado, e abrir uma transação
-// para semear é encanamento de bancada, não desenho de gesto.
+// ABRIR é o `BeginTx` do `database/sql` e é também o `journal.GestureTx.Do`: a cena que compõe três casos de uso dentro
+// de um `Do` está desenhando o contorno do mesmo jeito. Quem decide é o TIPO de quem é chamado, e não o texto, para a
+// transação guardada numa variável não escapar.
 func TestNoPresentationLayerOpensATransaction(t *testing.T) {
-	// `Begin` entra junto com `BeginTx` porque o `database/sql` tem os dois, e
-	openings := map[string]bool{"BeginTx": true, "Begin": true}
-	root, err := filepath.Abs("../serve")
-	if err != nil {
-		t.Fatalf("achar o `serve/`: %v", err)
-	}
-	set := token.NewFileSet()
-	measured := 0
-	err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") ||
-			strings.HasSuffix(path, "_test.go") {
-			return err
-		}
-		file, err := parser.ParseFile(set, path, nil, 0)
-		if err != nil {
-			return err
-		}
-		measured++
-		rel, _ := filepath.Rel(filepath.Join(root, ".."), path)
-		for _, decl := range file.Decls {
-			fn, ok := decl.(*ast.FuncDecl)
-			if !ok || fn.Body == nil {
-				continue
-			}
-			ast.Inspect(fn.Body, func(n ast.Node) bool {
+	t.Parallel()
+	calls := 0
+	for _, pkg := range typedPackagesUnder(t, "serve") {
+		for _, file := range pkg.Syntax {
+			ast.Inspect(file, func(n ast.Node) bool {
 				call, ok := n.(*ast.CallExpr)
 				if !ok {
 					return true
 				}
-				target, ok := call.Fun.(*ast.SelectorExpr)
-				if !ok {
+				called := calledFunc(pkg.TypesInfo, call)
+				if called == nil {
 					return true
 				}
-				if openings[target.Sel.Name] {
-					t.Errorf("%s:%d abre uma transação (`%s`) na camada de APRESENTAÇÃO.\n"+
-						"O contorno de um gesto é o caso de uso: mova o corpo para um tipo do\n"+
-						"`app/`, que a cena recebe por PARÂMETRO do `New` — e devolva recusa\n"+
-						"TIPADA (`app.ErrForbidden`), nunca um número de HTTP.",
-						rel, set.Position(call.Pos()).Line, target.Sel.Name)
-					return true
+				if isMethodOf(called, "t20engine/infra/journal", "GestureTx") {
+					calls++
 				}
-				if target.Sel.Name != "Do" || !opensTheGesture(target.X) {
-					return true
+				switch called.FullName() {
+				case "(t20engine/infra/journal.GestureTx).Do", "(*database/sql.DB).BeginTx", "(*database/sql.DB).Begin",
+					"(*database/sql.Conn).BeginTx":
+					t.Errorf("%s abre uma transação (`%s`) na camada de APRESENTAÇÃO.\n"+
+						"O contorno de um gesto é o caso de uso: mova o corpo para um tipo do `app/`, que a cena recebe "+
+						"por PARÂMETRO do `New`, e devolva recusa TIPADA (`app.ErrForbidden`), nunca um número de HTTP.",
+						positionIn(pkg, call), called.Name())
 				}
-				t.Errorf("%s:%d abre o gesto (`GestureTx().Do`) na camada de APRESENTAÇÃO, em `%s`.\n"+
-					"Compor o gesto é decidir o que ele É, e isso é do caso de uso: mova a sequência para um\n"+
-					"método do `app/` que abre o próprio gesto, e a cena chama esse método.",
-					rel, set.Position(call.Pos()).Line, fn.Name.Name)
 				return true
 			})
 		}
-		return nil
-	})
-	if err != nil {
-		t.Fatalf("caminhar o `serve/`: %v", err)
 	}
-	// O DENOMINADOR: uma lista de reprovados vazia e um diretório não lido se
-	// parecem no terminal.
-	if measured < 50 {
-		t.Fatalf("o guarda leu só %d arquivos em `serve/` — ele está medindo o diretório errado", measured)
+	// O DENOMINADOR: as cenas leem pelo `GestureTx().Queries`, e não ver nenhuma dessas chamadas é não ver tipo nenhum.
+	if calls < 10 {
+		t.Fatalf("o guarda viu só %d chamadas ao GestureTx em serve/: o tipo mudou de lugar?", calls)
 	}
-}
-
-// opensTheGesture diz se a expressão antes do `.Do` é a transação do gesto: o `GestureTx()` de uma porta ou o
-// campo `gestureTx` de quem a guarda.
-func opensTheGesture(x ast.Expr) bool {
-	switch e := x.(type) {
-	case *ast.CallExpr:
-		sel, ok := e.Fun.(*ast.SelectorExpr)
-		return ok && sel.Sel.Name == "GestureTx"
-	case *ast.SelectorExpr:
-		return e.Sel.Name == "gestureTx"
-	}
-	return false
 }

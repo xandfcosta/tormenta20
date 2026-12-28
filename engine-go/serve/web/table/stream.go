@@ -213,10 +213,8 @@ func readerInterests(view View) []events.Interest {
 // O `Subscribe` já garantiu que o evento é de quem interessa; aqui a pergunta é
 // só que tipo é.
 //
-// ERA TRÊS: a condição que uma manobra confirmada deixava tinha evento próprio
-// (`ConditionApplied`, que não existe mais). Ela saiu com o automatismo — hoje quem marca condição é o
-// mestre, pelo gesto da fila, e esse caminho acorda a ficha pelo evento de
-// personagem mexido como qualquer outra edição.
+// A condição não tem evento próprio: quem a marca é o mestre, pelo gesto da fila, e esse caminho acorda a ficha
+// pelo evento de personagem mexido, como qualquer outra edição.
 func sheetChanged(ev events.Event, view View) bool {
 	if view.Eu == nil {
 		return false

@@ -2,7 +2,6 @@ package convention
 
 import (
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -45,13 +44,14 @@ import (
 //     teste que afirma que uma classe NÃO existe seria acusado pelo guarda que
 //     lesse aquilo.
 var (
-	classAttribute = regexp.MustCompile(`class=[{"]([^"}]*"[^"}]*)?`)
+	classAttribute = regexp.MustCompile(`\bclass=[{"]`)
 	classLiteral   = regexp.MustCompile(`"([^"]*)"`)
 	cssRule        = regexp.MustCompile(`\.([a-zA-Z][a-zA-Z0-9_-]*)`)
 	plainClassName = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)
 )
 
 func TestEveryAppliedClassExistsInTheStylesheet(t *testing.T) {
+	t.Parallel()
 	root := filepath.Join("..", "..")
 	sheet, err := os.ReadFile(filepath.Join(root, "engine-go", "serve", "web", "assets", "static", "app.css"))
 	if err != nil {
@@ -68,45 +68,20 @@ func TestEveryAppliedClassExistsInTheStylesheet(t *testing.T) {
 		t.Fatalf("a folha compilada tem só %d classes — ela é o denominador, e está curta demais", len(inSheet))
 	}
 
-	output, err := exec.Command("git", "-C", root, "ls-files", "-z", "--cached", "*.templ", "*.go").Output()
-	if err != nil {
-		t.Fatalf("git ls-files: %v", err)
-	}
-
 	checked := map[string]string{}
-	filesRead := 0
-	for _, relative := range strings.Split(strings.TrimRight(string(output), "\x00"), "\x00") {
-		if relative == "" || strings.HasSuffix(relative, "_templ.go") ||
-			strings.HasSuffix(relative, "_test.go") {
-			continue
-		}
-		body, err := os.ReadFile(filepath.Join(root, relative))
-		if err != nil {
-			t.Fatalf("ler %s: %v", relative, err)
-		}
-		filesRead++
-		for _, row := range strings.Split(string(body), "\n") {
-			if strings.HasPrefix(strings.TrimSpace(row), "//") {
-				continue
-			}
-			for _, attr := range classAttribute.FindAllString(row, -1) {
-				for _, lit := range classLiteral.FindAllStringSubmatch(attr, -1) {
-					for _, tok := range strings.Fields(lit[1]) {
-						if !plainClassName.MatchString(tok) || strings.HasSuffix(tok, "-") {
-							continue
-						}
-						if _, já := checked[tok]; !já {
-							checked[tok] = relative
-						}
-					}
+	for _, source := range productionTexts(t, "*.templ", "*.go") {
+		text := strings.Join(withoutComments(source.text), "\n")
+		for _, found := range classAttribute.FindAllStringIndex(text, -1) {
+			for _, tok := range classNames(attributeValue(text, found[1]-1)) {
+				if _, seen := checked[tok]; !seen {
+					checked[tok] = source.path
 				}
 			}
 		}
 	}
 
-	if filesRead < 200 || len(checked) < 150 {
-		t.Fatalf("a varredura leu %d arquivos e %d classes aplicadas — a raiz é o primeiro suspeito",
-			filesRead, len(checked))
+	if len(checked) < 150 {
+		t.Fatalf("a varredura achou só %d classes aplicadas: o padrão parou de casar", len(checked))
 	}
 
 	var loose []string
@@ -123,5 +98,27 @@ func TestEveryAppliedClassExistsInTheStylesheet(t *testing.T) {
 			"falta rodar `engine-go/scripts/build-css.sh`.",
 			len(loose), len(checked), strings.Join(loose, "\n  "))
 	}
-	t.Logf("classes aplicadas: %d, todas na folha, de %d arquivos e %d regras", len(checked), filesRead, len(inSheet))
+	t.Logf("classes aplicadas: %d, todas na folha, de %d regras", len(checked), len(inSheet))
+}
+
+// classNames são as classes escritas no valor de um `class=`: as do texto entre aspas, ou as de cada literal da
+// expressão. O que termina em `-` é pedaço de nome montado, e quem o
+// completa é o dado.
+//
+//	classNames(`{ "ds-panel", templ.KV("ds-on", on), "ds-tone-"+tone }`) // [ds-panel ds-on]
+func classNames(value string) []string {
+	var names []string
+	written := []string{value}
+	if strings.HasPrefix(value, "{") {
+		written = nil
+		for _, literal := range classLiteral.FindAllStringSubmatch(value, -1) {
+			written = append(written, literal[1])
+		}
+	}
+	for _, name := range strings.Fields(strings.Join(written, " ")) {
+		if plainClassName.MatchString(name) && !strings.HasSuffix(name, "-") {
+			names = append(names, name)
+		}
+	}
+	return names
 }

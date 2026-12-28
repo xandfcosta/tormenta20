@@ -121,8 +121,7 @@ func newSelfInitiativeFixture(t *testing.T) selfInitiativeFixture {
 // fim de uma cena "são determinadas pelo andamento da história" (p11) — que é
 // exatamente o que o mestre declara ao clicar em Encerrar cena.
 //
-// O teste vai pelo caso de uso (`rest.Party.EndScene`) e não pelo socket porque é ele que faz o
-// gesto inteiro; o `onSceneEnd` acima só carrega transporte e autorização. E
+// O teste vai pelo caso de uso (`rest.Party.EndScene`), que faz o gesto inteiro. E
 // afirma os DOIS lados: o de cena sai, o de dia FICA. Limpar demais aqui
 // apagaria a bênção que o grupo comprou para o dia todo, e ninguém veria.
 func TestEndingTheSceneExpiresThePartySceneEffects(t *testing.T) {

@@ -169,7 +169,7 @@ func (s Scene) fillByND(w http.ResponseWriter, r *http.Request) {
 // addList põe uma linha VAZIA no fim.
 //
 // Vazia e não preenchida com um exemplo: um "Clava +7" de mentira que o mestre
-// esquecesse de trocar viraria um ataque de verdade na mesa. O `validateCreature`
+// esquecesse de trocar viraria um ataque de verdade na mesa. O `creature.Validate`
 // recusa ataque sem nome, então a linha em branco não chega ao banco — ela é uma
 // pergunta, não um dado.
 func addList(draft *npcDraft, list string, _ int) error {

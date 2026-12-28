@@ -17,7 +17,7 @@ import (
 templ tempestadeBoardRegion(v View) {
 	<div id="table-board" class="ds-board-region">
 		@tempestadeBoard(v.Board)
-		// A RECUSA de uma parada, pela razão da de hoje (`tableBoard`): a mais
+		// A RECUSA de uma parada mora fora do mapa: a mais
 		// comum é a da primeira parada, quando ainda não há cartão onde pendurá-la.
 		<p class="ds-help ds-board-refusal" data-show="$move_error != ''" data-text="$move_error" aria-live="assertive"></p>
 	</div>

@@ -4,21 +4,6 @@ import (
 	"testing"
 )
 
-// AQUI MORAVAM DOIS CASOS DE PARIDADE CRUZADA (ALE-378).
-//
-// O `TestActiveItemsByEcsMatchesTheOracle` comparava o coletor de ECS com o
-// oráculo, e o `TestBothCollectionPathsAgree` comparava os dois coletores entre
-// si. Os dois saíram junto com o coletor legado.
-//
-// O primeiro virou DUPLICATA: com uma coleta só, ele e o `TestActiveItemsParity`
-// passaram a chamar a mesma função contra o mesmo arquivo. Ficou o de nome
-// genérico.
-//
-// O segundo foi previsto pelo próprio autor — "ele morre junto com o motor
-// velho, na fatia que apaga a coleta antiga, e aí terá feito o trabalho dele".
-// O que ele dava de graça e NÃO morre com ele é a ORDEM: quem a prende agora é
-// o `TestEveryCollectorLandsInTheDeclaredOrder`, escrito ANTES desta remoção.
-
 // EFEITO SEM MODIFICADOR NÃO ENTRA NA COLETA, E O ORÁCULO NÃO PROVA ISSO.
 //
 // Este teste existe por uma medição, não por zelo. Ao provar o caminho em ECS

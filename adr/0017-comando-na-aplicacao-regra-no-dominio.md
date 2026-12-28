@@ -76,7 +76,7 @@ sessão.
   que mudaram, num tradutor só (`sheet_tables.go`): cada fato é dito uma vez, e
   a ficha refeita e as tabelas não têm como divergir. O preço é o tradutor, que
   liga cada coluna a um campo, e a coluna nova que ninguém ligou é acusada pelo
-  `TestEverySheetColumnHasAField`. O `TestNoDomainPackageReachesTheDatabase`
+  `TestEverySheetColumnHasAField`. O `TestNoLayerImportsUpwards`
   cobra a regra em todo o `domain/`.
 
 ## Caminhos não tomados

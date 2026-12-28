@@ -1,9 +1,8 @@
 package engine
 
-// VitalContextFor builds the VitalContext the front assembles in enginePools:
-// parsed ownership blobs + attrTotals from the base item/race effects (no
-// conditionals). The server-side vitals recompute (backend buildVitalContext +
-// vitals-sync) uses it to re-derive PV/PM máximos after a level/class change.
+// VitalContextFor junta o que a conta dos máximos de PV e PM pede: o que o personagem tem e os atributos totais com
+// os efeitos fixos de item e de raça. Os condicionais ficam de fora, porque o máximo não muda com o que o jogador
+// liga e desliga.
 func (r *Ruleset) VitalContextFor(ch Character) VitalContext {
 	// Sem as somas da segunda passada: elas não miram vital nenhum, e resolvê-las aqui
 	// seria uma passada a mais para nada.

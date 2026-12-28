@@ -2,7 +2,6 @@ package convention
 
 import (
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -30,7 +29,7 @@ var datastarPluginName = regexp.MustCompile(`name:"([a-z][a-z-]*)"`)
 var bareDataAttribute = regexp.MustCompile(`\sdata-([a-z][a-z-]*)(?:\s|>|/>|$)`)
 
 func TestNoStyleHookIsNamedAfterADatastarPlugin(t *testing.T) {
-	root := filepath.Join("..", "..")
+	t.Parallel()
 	bundle, err := os.ReadFile(filepath.Join("..", "serve", "web", "assets", "static", "datastar.js"))
 	if err != nil {
 		t.Fatalf("ler o bundle do Datastar: %v", err)
@@ -48,22 +47,10 @@ func TestNoStyleHookIsNamedAfterADatastarPlugin(t *testing.T) {
 		}
 	}
 
-	output, err := exec.Command("git", "-C", root, "ls-files", "-z", "--cached", "*.templ").Output()
-	if err != nil {
-		t.Fatalf("git ls-files em %s: %v", root, err)
-	}
-	filesRead, hooksRead := 0, 0
+	hooksRead := 0
 	var offenders []string
-	for _, relative := range strings.Split(strings.TrimRight(string(output), "\x00"), "\x00") {
-		if relative == "" {
-			continue
-		}
-		body, err := os.ReadFile(filepath.Join(root, relative))
-		if err != nil {
-			t.Fatalf("ler %s: %v", relative, err)
-		}
-		filesRead++
-		for n, line := range strings.Split(string(body), "\n") {
+	for _, source := range writtenTexts(t, "*.templ") {
+		for n, line := range strings.Split(source.text, "\n") {
 			// O comentário que ENSINA a armadilha cita a forma errada de propósito.
 			if strings.HasPrefix(strings.TrimSpace(line), "//") {
 				continue
@@ -71,18 +58,18 @@ func TestNoStyleHookIsNamedAfterADatastarPlugin(t *testing.T) {
 			for _, m := range bareDataAttribute.FindAllStringSubmatch(line, -1) {
 				hooksRead++
 				if plugins[m[1]] {
-					offenders = append(offenders, relative+":"+strconv.Itoa(n+1)+" — data-"+m[1])
+					offenders = append(offenders, source.path+":"+strconv.Itoa(n+1)+" — data-"+m[1])
 				}
 			}
 		}
 	}
-	if filesRead == 0 || hooksRead == 0 {
-		t.Fatalf("leu %d .templ e %d ganchos `data-x` sem valor: a varredura não viu nada", filesRead, hooksRead)
+	if hooksRead == 0 {
+		t.Fatal("nenhum gancho `data-x` sem valor: a varredura não viu nada")
 	}
 	if len(offenders) > 0 {
-		t.Errorf("gancho de CSS com o nome de um plugin do Datastar — %d de %d ganchos, em %d .templ:\n  %s\n"+
+		t.Errorf("gancho de CSS com o nome de um plugin do Datastar — %d de %d ganchos:\n  %s\n"+
 			"Sem valor, o plugin lança `ValueRequired` e o Datastar para de avaliar a página inteira. "+
 			"Dê ao gancho um nome que não seja de plugin (ex.: `data-sentence` no lugar de `data-text`).",
-			len(offenders), hooksRead, filesRead, strings.Join(offenders, "\n  "))
+			len(offenders), hooksRead, strings.Join(offenders, "\n  "))
 	}
 }

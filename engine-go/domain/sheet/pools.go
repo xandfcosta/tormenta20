@@ -174,15 +174,6 @@ func maximumAfter(dto, projected CharacterDTO) (int64, bool, error) {
 	return maxAfter, maxAfter != dto.HpMax, nil
 }
 
-// Aqui moravam o `RefreshPools` e o `FillPools`, e os dois viraram NADA.
-//
-// O primeiro regravava os poços sem mexer no gasto — o gesto do passo de
-// atributo e do degrau de nível. O segundo enchia os poços de quem nasce. Com o
-// máximo derivado e o dano guardado, os dois não têm o que fazer: o teto se move
-// sozinho quando o nível ou a Constituição mudam, e um personagem sem linha em
-// `character_damage` já está cheio. Eles existiam para manter as quatro colunas
-// de espelho, e elas saíram na 00015 (ALE-355).
-
 // WithinPool prende o PM entre zero e o teto, e o `WithinHitPoints` logo abaixo
 // prende o PV — o PV desce até o limiar da morte, o PM não (ALE-366). As duas
 // são as ÚNICAS grafias da regra.

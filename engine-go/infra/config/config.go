@@ -130,14 +130,14 @@ func (c Config) Validate() error {
 	if c.JWTSecret == "" || c.JWTSecret == DevJWTSecret {
 		// Nunca ecoe o valor: este erro cai em log que o operador pode colar.
 		return fmt.Errorf(
-			"JWT_SECRET is %s in %s — set your own in .env.production (openssl rand -hex 32)",
+			"o JWT_SECRET é %s em %s — ponha o seu no .env.production (openssl rand -hex 32)",
 			secretFlaw(c.JWTSecret), c.AppEnv,
 		)
 	}
 	// Cadastro precisa de convite, e só um admin emite: servidor sem admin é
 	// servidor em que ninguém nunca entra.
 	if len(c.AdminEmails) == 0 {
-		return fmt.Errorf("ADMIN_EMAILS is empty in %s — nobody could invite the players in", c.AppEnv)
+		return fmt.Errorf("o ADMIN_EMAILS está vazio em %s — ninguém poderia convidar os jogadores", c.AppEnv)
 	}
 	return nil
 }
@@ -163,9 +163,9 @@ func splitEmails(raw string) []string {
 
 func secretFlaw(secret string) string {
 	if secret == "" {
-		return "empty"
+		return "vazio"
 	}
-	return "the public development secret"
+	return "o segredo público de desenvolvimento"
 }
 
 // SplitOrigins lê o CORS_ORIGIN separado por vírgula, descartando os vazios:

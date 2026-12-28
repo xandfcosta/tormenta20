@@ -61,6 +61,7 @@ var adapterPrefixExceptions = map[string]string{
 var methodReceiver = regexp.MustCompile(`^func \(\w+ \*?(\w+)\)`)
 
 func TestEveryAdapterFileCarriesItsPrefix(t *testing.T) {
+	t.Parallel()
 	dir := filepath.Join("..", "serve", "api")
 	entries, err := os.ReadDir(dir)
 	if err != nil {

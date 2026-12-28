@@ -7,11 +7,8 @@ import (
 
 // O BLOCO IMPOSSÍVEL É RECUSADO, e a mensagem nomeia o valor ofensor.
 //
-// Ele veio do `api/creatures_http_test.go` na ALE-277. Lá media o 400 de
-// `POST /campanhas/{id}/creatures`, e a rota saiu com as outras sem consumidor;
-// a garantia desceu para onde a regra MORA. Quem a chama hoje é o editor de NPC
-// da Mesa (`creature.Validate`, em `web/table/npc_editor.go`), e ele é o único
-// caminho por onde um bloco entra.
+// Quem a chama é o editor de NPC da Mesa (`creature.Validate`, em `web/table/npc_editor.go`), e ele é o
+// único caminho por onde um bloco entra.
 //
 // **A varredura é por CAMPO e não por caso feliz**: cada linha aqui é uma das
 // recusas do `Validate`, e o CONTROLE no fim prova que um bloco bom passa —

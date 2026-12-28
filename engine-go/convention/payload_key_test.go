@@ -1,9 +1,6 @@
 package convention
 
 import (
-	"os"
-	"os/exec"
-	"path/filepath"
 	"regexp"
 	"sort"
 	"strconv"
@@ -108,19 +105,12 @@ func balancedObject(text string, i int) (string, bool) {
 // a mesma forma: o cliente escrevia `{X: cx, Y: cy}` e o `engine.Square` declara
 // `json:"x"`/`json:"y"`, que é também a grafia GRAVADA em `campaign_places` e
 // `open_boards` — foi o dado no banco que decidiu qual lado muda.
-func serverReaders(t *testing.T, root string, files []string) map[string]bool {
+func serverReaders(t *testing.T) map[string]bool {
 	t.Helper()
 	tag := regexp.MustCompile(`json:"([a-zA-Z_][\w]*)"`)
 	read := map[string]bool{}
-	for _, relative := range files {
-		if relative == "" || !strings.HasSuffix(relative, ".go") || strings.HasSuffix(relative, "_templ.go") {
-			continue
-		}
-		body, err := os.ReadFile(filepath.Join(root, relative))
-		if err != nil {
-			continue
-		}
-		for _, row := range strings.Split(string(body), "\n") {
+	for _, source := range productionTexts(t, "*.go") {
+		for _, row := range strings.Split(source.text, "\n") {
 			if strings.HasPrefix(strings.TrimSpace(row), "//") {
 				continue
 			}
@@ -140,55 +130,30 @@ func serverReaders(t *testing.T, root string, files []string) map[string]bool {
 }
 
 func TestEveryPayloadKeyMatchesTheSignalItReads(t *testing.T) {
-	root := filepath.Join("..", "..")
-	output, err := exec.Command("git", "-C", root, "ls-files", "-z", "--cached",
-		"*.templ", "*.go").Output()
-	if err != nil {
-		t.Fatalf("git ls-files: %v", err)
-	}
-	files := strings.Split(strings.TrimRight(string(output), "\x00"), "\x00")
+	t.Parallel()
+	sources := productionTexts(t, "*.templ", "*.go")
 
 	// OS SINAIS DA ÁRVORE, colhidos como o `TestNoNewSignalBreaksTheNamingStandard`
 	// os colhe: é essa lista que separa "chave que também é sinal" de "campo de
 	// corpo com nome próprio".
 	signals := map[string]bool{}
-	for _, relative := range files {
-		if relative == "" || strings.HasSuffix(relative, "_templ.go") {
-			continue
-		}
-		body, err := os.ReadFile(filepath.Join(root, relative))
-		if err != nil {
-			continue
-		}
-		// COMENTÁRIO fora, aqui também. Sem isto o `data-show="$x"` que o
-		// cabeçalho do `overlay_flash_test.go` usa como EXEMPLO entra na lista
-		// como se fosse um sinal da árvore — e então `x: $rect_to_x`, que é uma
-		// chave de corpo perfeitamente correta, reprova como "chave que é sinal
-		// e carrega outro" (ALE-313). O instrumento contaminando a si mesmo com
-		// a prosa que o explica.
-		noProse := strings.Join(semComentario(strings.Split(string(body), "\n")), "\n")
+	for _, source := range sources {
+		// COMENTÁRIO fora: o cabeçalho de um guarda que usa um sinal como EXEMPLO o poria na lista, e a chave de corpo de
+		// mesmo nome reprovaria.
+		noProse := strings.Join(withoutComments(source.text), "\n")
 		for _, m := range signalInExpression.FindAllStringSubmatch(noProse, -1) {
 			signals[m[1]] = true
 		}
 	}
-	readByServer := serverReaders(t, root, files)
+	readByServer := serverReaders(t)
 
-	sites, pares, filesRead := 0, 0, 0
+	sites, pares := 0, 0
 	var crooked, noReader []string
-	for _, relative := range files {
-		if relative == "" || strings.HasSuffix(relative, "_templ.go") ||
-			strings.HasSuffix(relative, "_test.go") {
-			continue
-		}
-		body, err := os.ReadFile(filepath.Join(root, relative))
-		if err != nil {
-			t.Fatalf("ler %s: %v", relative, err)
-		}
-		filesRead++
+	for _, source := range sources {
 		// COMENTÁRIO fora, e a primeira versão sem isso acusou o próprio
 		// cabeçalho deste arquivo: o exemplo errado está escrito ali de
 		// propósito, para quem lê entender o que se evita.
-		text := strings.Join(semComentario(strings.Split(string(body), "\n")), "\n")
+		text := strings.Join(withoutComments(source.text), "\n")
 		// OS OBJETOS declarados por `const x = {…}` na mesma expressão, porque
 		// dois sítios mandam `{payload: traco}` com o objeto montado na linha de
 		// cima. Sem resolvê-los, esses sítios contribuem ZERO pares em silêncio.
@@ -212,7 +177,7 @@ func TestEveryPayloadKeyMatchesTheSignalItReads(t *testing.T) {
 				window += objects[m[1]]
 			}
 			row := strings.Count(text[:cut[0]], "\n") + 1
-			where := relative + ":" + strconv.Itoa(row)
+			where := source.path + ":" + strconv.Itoa(row)
 
 			for _, m := range payloadPair.FindAllStringSubmatch(window, -1) {
 				if !signals[m[1]] {
@@ -243,9 +208,8 @@ func TestEveryPayloadKeyMatchesTheSignalItReads(t *testing.T) {
 	// sobre nove, e trocar `payload:` por `payload :` em três lugares derrubava a
 	// conta para UM com o guarda passando: ele só afirmava "o regex ainda casa em
 	// algum lugar do repositório". Hoje são quinze sítios.
-	if filesRead < 300 || sites < 12 {
-		t.Fatalf("a varredura leu %d arquivos e achou %d sítios de `payload:` — a raiz é o primeiro suspeito",
-			filesRead, sites)
+	if sites < 12 {
+		t.Fatalf("a varredura achou só %d sítios de `payload:`: o padrão parou de casar", sites)
 	}
 
 	sort.Strings(crooked)
@@ -268,7 +232,6 @@ func TestEveryPayloadKeyMatchesTheSignalItReads(t *testing.T) {
 			len(noReader), strings.Join(noReader, "\n  "))
 	}
 	if !t.Failed() {
-		t.Logf("payload: %d sítios, %d pares `chave: $sinal`, todos casados e lidos, de %d arquivos",
-			sites, pares, filesRead)
+		t.Logf("payload: %d sítios, %d pares `chave: $sinal`, todos casados e lidos", sites, pares)
 	}
 }

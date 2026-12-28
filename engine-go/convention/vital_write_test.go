@@ -1,11 +1,7 @@
 package convention
 
 import (
-	"fmt"
 	"go/ast"
-	"go/parser"
-	"go/token"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -33,9 +29,10 @@ import (
 // grava qualquer tabela da ficha sem saber de regra nenhuma. O que fica para conferir é que esse fato só nasce no
 // funil — um `DamageSet` montado em outro arquivo seria o atual de uma regra gravado por fora dele.
 func TestEveryVitalWriteGoesThroughTheFunnel(t *testing.T) {
+	t.Parallel()
 	const funnelFile = "domain/sheet/pools.go"
 
-	measured, funnelBuilds := sweepForTheFactBuilders(t, map[string]bool{"DamageSet": true}, funnelFile,
+	funnelBuilds := sweepForTheFactBuilders(t, map[string]bool{"DamageSet": true}, funnelFile,
 		func(at, fact string) {
 			t.Errorf("%s monta um %s fora do funil.\n"+
 				"O que o banco guarda é o DANO, e quem o decide é o %s, a partir do atual que a\n"+
@@ -45,9 +42,6 @@ func TestEveryVitalWriteGoesThroughTheFunnel(t *testing.T) {
 
 	// O DENOMINADOR, nas duas pontas: uma varredura que não abriu arquivo nenhum
 	// e um funil que deixou de decidir se parecem com "nada reprovou".
-	if measured < 200 {
-		t.Fatalf("o guarda leu só %d arquivos — ele está medindo a árvore errada", measured)
-	}
 	if funnelBuilds < 1 {
 		t.Fatalf("o funil não monta mais o DamageSet — se ele parou de gravar, " +
 			"este guarda estaria verde sobre um repositório que não persiste PV")
@@ -61,6 +55,7 @@ func TestEveryVitalWriteGoesThroughTheFunnel(t *testing.T) {
 // Aqui a pergunta é ao SQL: nenhuma query escreve o estado vital, porque a única
 // escrita dele é a mudança de linha do `damage-set`.
 func TestNoQueryWritesTheVitalStateBesideItsFact(t *testing.T) {
+	t.Parallel()
 	raw, err := os.ReadFile(filepath.Join("..", "infra", "db", "query.sql"))
 	if err != nil {
 		t.Fatalf("ler o query.sql: %v", err)
@@ -102,36 +97,17 @@ func touchesVitalState(lowercaseBody string) bool {
 	return false
 }
 
-// sweepForTheFactBuilders caminha a árvore inteira, testes incluídos, e avisa cada fato da lista montado fora do
-// arquivo do funil. Devolve quantos arquivos leu e quantas vezes o funil monta um deles, que são os dois
-// denominadores de quem a usa.
-//
-// O `character_facts.go` fica de fora porque é onde os fatos são DECLARADOS e o decodificador os lista, e os
-// arquivos deste pacote porque citam os nomes nas listas.
+// sweepForTheFactBuilders acusa, por `outside`, quem monta um dos fatos fora do funil, e devolve quantos o funil monta.
 func sweepForTheFactBuilders(
 	t *testing.T, facts map[string]bool, funnelFile string, outside func(at, fact string),
-) (measured, funnelBuilds int) {
+) (funnelBuilds int) {
 	t.Helper()
-	root, err := filepath.Abs("..")
-	if err != nil {
-		t.Fatalf("achar a raiz: %v", err)
-	}
-	set := token.NewFileSet()
-	err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") ||
-			strings.HasSuffix(path, "_templ.go") {
-			return err
+	for _, source := range goSources(t) {
+		// O registro dos fatos os monta vazios para decodificar, e os guardas daqui os citam.
+		if source.path == "domain/sheet/character_facts.go" || strings.HasPrefix(source.path, "convention/") {
+			continue
 		}
-		rel, _ := filepath.Rel(root, path)
-		if rel == "domain/sheet/character_facts.go" || strings.HasPrefix(rel, "convention/") {
-			return nil
-		}
-		file, err := parser.ParseFile(set, path, nil, 0)
-		if err != nil {
-			return err
-		}
-		measured++
-		ast.Inspect(file, func(n ast.Node) bool {
+		ast.Inspect(source.file, func(n ast.Node) bool {
 			literal, ok := n.(*ast.CompositeLit)
 			if !ok {
 				return true
@@ -143,20 +119,15 @@ func sweepForTheFactBuilders(
 			case *ast.SelectorExpr:
 				name = typ.Sel.Name
 			}
-			if !facts[name] {
-				return true
-			}
-			if rel == funnelFile {
+			switch {
+			case !facts[name]:
+			case source.path == funnelFile:
 				funnelBuilds++
-				return true
+			default:
+				outside(source.at(literal), name)
 			}
-			outside(fmt.Sprintf("%s:%d", rel, set.Position(literal.Pos()).Line), name)
 			return true
 		})
-		return nil
-	})
-	if err != nil {
-		t.Fatalf("caminhar a árvore: %v", err)
 	}
-	return measured, funnelBuilds
+	return funnelBuilds
 }

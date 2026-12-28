@@ -2,123 +2,73 @@ package convention
 
 import (
 	"go/ast"
-	"go/parser"
-	"go/token"
-	"io/fs"
-	"path/filepath"
-	"strings"
+	"go/types"
 	"testing"
+
+	"golang.org/x/tools/go/packages"
 )
 
 // NINGUÉM INVENTA UM CONJUNTO DE CONDICIONAIS VAZIO.
 //
-// # O mecanismo, que é o que faz disto guarda
+// Os condicionais são o OPT-IN do jogador: a Fúria em pé, o item esotérico vestido que ele declara estar usando. Quem
+// computa a ficha recebe esse conjunto por parâmetro, e passar `map[string]bool{}` ou `nil` no lugar dele não quebra
+// nada: computa um personagem PLAUSÍVEL, que não é o que está na tela. Com esse defeito, na mesma ficha, o crachá do
+// topo dizia Defesa 12 e a aba Combate, 17.
 //
-// Os condicionais são o OPT-IN do jogador: a Fúria em pé, o item esotérico
-// vestido que ele declara estar usando. Quem computa a ficha recebe esse
-// conjunto por parâmetro — e passar `map[string]bool{}` no lugar dele não
-// quebra nada: computa um personagem PLAUSÍVEL, que não é o que está na tela.
+// Quem recebe condicionais é todo método do `Ruleset` com um parâmetro `map[string]bool`, e a lista sai do TIPO deles: o
+// método novo entra sem ninguém lembrar.
 //
-// Medido na ALE-357, com o defeito na mesma ficha: o crachá do topo dizia Defesa
-// 12 e a aba Combate, 17. A aba passa os condicionais de verdade; o crachá vinha
-// por um caminho que passava o vazio. Nos oráculos, a Lenda de nível 20 erra por
-// DEZ pontos, e o `kharvos-o-guardiao-rubro` via a ficha oferecer um limite de
-// PM que o servidor recusava.
-//
-// # Por que a lista de permitidos é um PACOTE e não uma lista de arquivos
-//
-// O `domain/engine` é o DONO da conta, e "a ficha base, sem condicional nenhum"
-// é um resultado legítimo dele — o oráculo guarda os dois lado a lado (`sheet` e
-// `sheetWithConditionals`), e os testes de paridade prendem cada um. Fora dali,
-// quem computa está desenhando a ficha de ALGUÉM, e essa pessoa tem condicionais.
+// O `domain/engine` fica de fora: "a ficha base, sem condicional nenhum" é um resultado legítimo de quem é DONO da conta.
+// Fora dali, quem computa está desenhando a ficha de ALGUÉM, e essa pessoa tem condicionais.
 func TestNoCallerInventsAnEmptyConditionalSet(t *testing.T) {
-	const ownerFile = "domain/engine"
-
-	// As funções que RECEBEM o conjunto. Uma função nova que o receba precisa
-	// entrar aqui — é lista de quem se VIGIA, e o custo de esquecer é o guarda
-	// ficar verde sobre o caminho novo.
-	receiveConditionals := map[string]bool{
-		"ComputeSheet": true, "ComputeWeaponCards": true,
-		"SpellPmCostFor": true, "SpellPmLimitFor": true,
-		"EffectsOf": true,
-	}
-
-	root, err := filepath.Abs("..")
-	if err != nil {
-		t.Fatalf("achar a raiz: %v", err)
-	}
-	set := token.NewFileSet()
-	measured, callsSeen := 0, 0
-	err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") ||
-			strings.HasSuffix(path, "_templ.go") {
-			return err
+	t.Parallel()
+	const engine = "t20engine/domain/engine"
+	conditionals := types.NewMap(types.Typ[types.String], types.Typ[types.Bool])
+	callsSeen := 0
+	judge := func(pkg *packages.Package, call *ast.CallExpr) {
+		called := calledFunc(pkg.TypesInfo, call)
+		if called == nil || !isMethodOf(called, engine, "Ruleset") {
+			return
 		}
-		rel, _ := filepath.Rel(root, path)
-		if strings.HasPrefix(rel, ownerFile) || strings.HasSuffix(rel, "conditional_set_test.go") {
-			return nil
-		}
-		file, err := parser.ParseFile(set, path, nil, 0)
-		if err != nil {
-			return err
-		}
-		measured++
-		ast.Inspect(file, func(n ast.Node) bool {
-			call, ok := n.(*ast.CallExpr)
-			if !ok {
-				return true
-			}
-			target, ok := call.Fun.(*ast.SelectorExpr)
-			if !ok || !receiveConditionals[target.Sel.Name] {
-				return true
+		parameters := called.Signature().Params()
+		for i := range min(parameters.Len(), len(call.Args)) {
+			if !types.Identical(parameters.At(i).Type(), conditionals) {
+				continue
 			}
 			callsSeen++
-			for _, arg := range call.Args {
-				if !isEmptyStringBoolMap(arg) {
-					continue
-				}
-				t.Errorf("%s:%d passa um conjunto de condicionais VAZIO para %s.\n"+
-					"Os condicionais são o opt-in do jogador, e o agregado os carrega em\n"+
-					"`dto.Conditionals` — passe `sheet.ToStringSet(dto.Conditionals)`. Inventar\n"+
-					"o vazio computa um personagem plausível que não é o que está na tela, e\n"+
-					"não deixa erro nenhum para trás.",
-					rel, set.Position(call.Pos()).Line, target.Sel.Name)
+			if isEmptySet(pkg.TypesInfo, call.Args[i]) {
+				t.Errorf("%s passa um conjunto de condicionais VAZIO para %s.\n"+
+					"Os condicionais são o opt-in do jogador, e o agregado os carrega em `dto.Conditionals`: passe "+
+					"`sheet.ToStringSet(dto.Conditionals)`. Inventar o vazio computa um personagem plausível que não é o "+
+					"que está na tela, e não deixa erro nenhum para trás.", positionIn(pkg, call), called.Name())
 			}
-			return true
-		})
-		return nil
-	})
-	if err != nil {
-		t.Fatalf("caminhar a árvore: %v", err)
+		}
 	}
-
-	// O DENOMINADOR, nas duas pontas: uma varredura que não abriu arquivo e um
-	// seletor que deixou de casar com as chamadas se parecem com "nada reprovou".
-	if measured < 200 {
-		t.Fatalf("o guarda leu só %d arquivos — ele está medindo a árvore errada", measured)
+	for _, folder := range []string{"app", "domain", "serve"} {
+		for _, pkg := range typedPackagesUnder(t, folder) {
+			if pkg.PkgPath == engine {
+				continue
+			}
+			for _, file := range pkg.Syntax {
+				ast.Inspect(file, func(n ast.Node) bool {
+					if call, ok := n.(*ast.CallExpr); ok {
+						judge(pkg, call)
+					}
+					return true
+				})
+			}
+		}
 	}
-	if callsSeen < 3 {
-		t.Fatalf("o guarda viu só %d chamadas que recebem condicionais fora do `%s` — "+
-			"os nomes da lista mudaram e ele parou de procurar", callsSeen, ownerFile)
+	// O DENOMINADOR: uma varredura que não acha chamada nenhuma daria verde sobre nada.
+	if callsSeen < 5 {
+		t.Fatalf("o guarda viu só %d chamadas que recebem condicionais fora do %s: o tipo do parâmetro mudou?", callsSeen, engine)
 	}
 }
 
-// isEmptyStringBoolMap reconhece `map[string]bool{}` escrito no argumento.
-//
-// É a FORMA e não o valor: uma variável que por acaso esteja vazia em tempo de
-// execução é outra coisa — pode ser um personagem que de fato não tem condicional
-// ligado, que é legítimo. O que este guarda pega é o literal, que é sempre uma
-// decisão de quem escreveu.
-func isEmptyStringBoolMap(arg ast.Expr) bool {
-	lit, ok := arg.(*ast.CompositeLit)
-	if !ok || len(lit.Elts) > 0 {
-		return false
+// isEmptySet reconhece o `map[string]bool{}` e o `nil` escritos no argumento.
+func isEmptySet(info *types.Info, argument ast.Expr) bool {
+	if literal, ok := argument.(*ast.CompositeLit); ok {
+		return len(literal.Elts) == 0
 	}
-	kind, ok := lit.Type.(*ast.MapType)
-	if !ok {
-		return false
-	}
-	key, okKey := kind.Key.(*ast.Ident)
-	value, okValue := kind.Value.(*ast.Ident)
-	return okKey && okValue && key.Name == "string" && value.Name == "bool"
+	return info.Types[argument].IsNil()
 }

@@ -6,10 +6,9 @@ import (
 	"t20engine/domain/ecs"
 )
 
-// O ITEM EQUIPADO, DECOMPOSTO EM SISTEMAS (ALE-385).
+// O ITEM EQUIPADO, DECOMPOSTO EM SISTEMAS.
 //
-// O `itemActiveItem` é cinco transformações empilhadas numa função, e a ORDEM
-// delas é o que o oráculo julga. Aqui elas viram cinco sistemas, e a ordem cai
+// São cinco transformações, e a ORDEM delas é o que o oráculo julga. Cada uma é um sistema, e a ordem cai
 // de graça: cada um ACRESCENTA ao `Grants` da entidade, e a `ecs.Run` roda na
 // sequência escrita. Não há nada a coordenar à mão.
 //

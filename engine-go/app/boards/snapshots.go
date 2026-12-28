@@ -13,14 +13,10 @@ import (
 	"t20engine/infra/journal"
 )
 
-// O RETRATO DO TABULEIRO NO BANCO, e o banco é a FONTE DA VERDADE (ALE-375).
+// O RETRATO DO TABULEIRO NO BANCO, e o banco é a FONTE DA VERDADE.
 //
-// Aqui morava uma gravação best-effort, e ela era a última do app: a mutação
-// mudava a memória, a mesa via a peça andar, e a gravação saía numa goroutine
-// que podia falhar depois — daí existirem uma marca de sujeira (`Dirty`), um
-// `SaveFailed` e uma tarja na tela da Mesa. Agora a gravação mora DENTRO da
-// mutação, como na fila (ALE-371, ALE-373): o que não pôde ser gravado não
-// aconteceu, e quem clicou recebe a recusa.
+// A gravação mora DENTRO da mutação, como na fila: o que não pôde ser gravado não aconteceu, e quem clicou
+// recebe a recusa. Gravar depois, numa goroutine, deixaria a mesa ver a peça andar e o disco ficar sem ela.
 
 // BoardSnapshots é a porta do retrato. Ela fala tipo de DOMÍNIO e não blob: o
 // formato gravado é problema de quem implementa, e é por isso que o

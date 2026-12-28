@@ -76,20 +76,10 @@ type Server struct {
 	watchRequests func(http.Handler) http.Handler
 }
 
-// Aqui moravam o contador `inBackground` e o `WaitForBackground`, que faziam o
-// encerramento esperar o trabalho disparado DEPOIS da resposta.
-//
-// **O terreno deles sumiu** (ALE-375): o único trabalho que eles contavam era a
-// gravação do tabuleiro em goroutine, e ela virou parte da mutação. Não há mais
-// nada que rode depois da resposta, então não há o que esperar — e um contador
-// que ninguém incrementa faz o `Shutdown` parecer que espera algo.
-//
-// O que eles protegiam, para quem for reintroduzir trabalho em segundo plano:
-// uma goroutine que ninguém espera escreve num banco que o encerramento já
-// fechou. Em produção isso corta a última gravação da noite; no TESTE o sintoma
-// é pior de ler — o `t.TempDir()` falha com "directory not empty", porque o
-// SQLite recria `-wal`/`-shm` depois do `RemoveAll`, e a mensagem fala da
-// LIMPEZA e não do defeito. Trabalho novo em goroutine traz o contador de volta.
+// TRABALHO EM GOROUTINE DEPOIS DA RESPOSTA precisa de um contador que o encerramento espere, e hoje não há nenhum
+// porque nada roda depois da resposta. Uma goroutine que ninguém espera escreve num banco que o encerramento já fechou:
+// em produção isso corta a última gravação da noite, e no teste o `t.TempDir()` falha com "directory not empty",
+// porque o SQLite recria o `-wal` e o `-shm` depois do `RemoveAll`.
 
 // RecordPendingMigrations grava as fichas que uma migração de dados marcou. Ver
 // `character.Boot.RecordPendingMigrations`.

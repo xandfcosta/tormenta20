@@ -17,7 +17,7 @@ import (
 // Duas portas para a mesma sala, e é isso que a struct precisa representar: um
 // LINK de convite (`?token=…`, que já diz qual é a mesa) ou o NÚMERO que o
 // mestre leu em voz alta. Elas são exclusivas na tela — quem chegou pelo link
-// não digita número —, e por isso o `TemConvite` decide qual metade aparece.
+// não digita número —, e por isso o convite resolvido decide qual metade aparece.
 //
 // O ganho desta cena sobre a da SPA é o convite ser resolvido AQUI. Lá a tela
 // monta, dispara `GET /invites/{token}` e mostra um esqueleto enquanto espera;
@@ -82,8 +82,7 @@ func (s Scene) LoadJoin(ctx context.Context, euID int64, token string) (joinView
 }
 
 // heroSubtitle é a linha de baixo da plaqueta: as classes com nível, ou o
-// nível sozinho para quem ainda não tem classe. É o `classLevelLine` da SPA com
-// o mesmo recuo.
+// nível sozinho para quem ainda não tem classe.
 func heroSubtitle(c sheet.CharacterDTO) string {
 	if row := characters.ClassesOf(c); row != "" {
 		return row
