@@ -119,6 +119,17 @@ func centerTokens(v BoardView) string {
 	return centerViewport(x, y)
 }
 
+// centersOnOpening centraliza sozinho, uma vez por mapa, quando o botão de centralizar aparece na tela.
+//
+// O `data-on-intersect` espera o mapa APARECER: no celular ele nasce atrás de outra aba, a cena mede zero, e centralizar
+// na carga levaria a janela para o lugar errado. O sinal guarda qual mapa já foi enquadrado, porque o alvo mora na
+// expressão: cada peça que anda a reescreve, o Datastar a arma de novo, e sem a guarda a vista de quem arrastou o mapa
+// voltaria sozinha. Outro tabuleiro aberto na mesma sessão tem outra chave, e centraliza.
+func centersOnOpening(v BoardView) string {
+	framed := v.Base + "#" + v.BoardID
+	return fmt.Sprintf("$framed_board !== %q && (() => { $framed_board = %q; %s })()", framed, framed, centerTokens(v))
+}
+
 // centerScene é a caixa que contém todas as peças, em quadrados do PLANO.
 //
 // O corpo da peça entra na conta e não só a âncora dela: uma Colossal ocupa 6×6

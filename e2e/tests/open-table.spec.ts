@@ -1,4 +1,5 @@
 import { type BrowserContext, expect, type Page, test } from '@playwright/test'
+import { offCentre, ONE_SQUARE } from './support/board-centre'
 import { expectNothingIsPaintedAndThenHidden, recordNodesBornShown } from './support/born-visible'
 import { expectOneFocusRing } from './support/focus'
 import { sendGesture } from './support/gesture'
@@ -75,6 +76,7 @@ for (const [side, contextOf] of [
     await recordNodesBornShown(page)
     await page.goto(MESA)
     await expect(page.locator('.board-token-on-turn'), 'o mapa não chegou com a vez').toHaveCount(1)
+    await expect.poll(() => offCentre(page), 'o mapa não abriu com as peças no meio').toBeLessThanOrEqual(ONE_SQUARE)
     await expectNothingIsPaintedAndThenHidden(page, `na mesa em combate, para ${side}`)
     await expectOneFocusRing(page, `na mesa em combate, para ${side}`, 6)
     await expectNoHorizontalOverflow(page, VIEWPORTS)
