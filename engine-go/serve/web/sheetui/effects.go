@@ -428,7 +428,7 @@ func degreeOptionsFor(
 		return nil, ""
 	}
 	base := baseAmountOf(offer)
-	max := offer.Degrees.MaxDegrees(sheet.ClassPowerLevel(dto, offer.PowerID))
+	max := offer.Degrees.MaxDegrees(sheet.PowerLevel(dto, offer.PowerID))
 	if max <= 0 {
 		return nil, ""
 	}

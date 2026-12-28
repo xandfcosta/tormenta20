@@ -65,7 +65,7 @@ func (p Party) GiveBanner(
 			if sheet.ReceivedFrom(ally, book.BannerPowerID) {
 				return nil, nil, fmt.Errorf("%s já recebeu o Estandarte nesta cena: %w", ally.Name, app.ErrRefused)
 			}
-			howMuch, err := sheet.GrantAmount(knight, *spec.Grant)
+			howMuch, err := sheet.GrantAmount(knight, *spec)
 			if err != nil {
 				return nil, nil, err
 			}

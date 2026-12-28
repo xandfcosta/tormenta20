@@ -50,7 +50,7 @@ func AttackRerollOffersFor(dto CharacterDTO, melee bool, weaponID string) []book
 //
 //	IncomeOf(dto, *book.ActivationOf("class.cavaleiro.titulo", "")) // 200 no 10º nível de cavaleiro
 func IncomeOf(dto CharacterDTO, spec book.Activation) int {
-	return spec.IncomePerLevel * ClassPowerLevel(dto, spec.ID)
+	return spec.IncomePerLevel * PowerLevel(dto, spec.ID)
 }
 
 // CumulativesInTheAir são os poderes cumulativos que ESTE personagem tem, com a

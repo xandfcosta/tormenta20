@@ -109,7 +109,7 @@ func (d *Decision) BeginScene() error {
 		if !OwnsActivation(dto, spec) {
 			continue
 		}
-		howMuch, err := GrantAmount(dto, *spec.Grant)
+		howMuch, err := GrantAmount(dto, spec)
 		if err != nil {
 			return err
 		}
@@ -120,20 +120,20 @@ func (d *Decision) BeginScene() error {
 	return nil
 }
 
-// GrantAmount é quanto a concessão dá a esta ficha, pela conta do verbete (`PowerGrant.AmountFor`) com o atributo
-// computado.
+// GrantAmount é quanto a concessão do poder dá a esta ficha, pela conta do verbete (`PowerGrant.AmountFor`), com o nível
+// que vale para o poder (`PowerLevel`) e o atributo computado.
 //
-//	howMuch, err := sheet.GrantAmount(knight, *spec.Grant) // o Carisma do cavaleiro, no Estandarte
-func GrantAmount(dto CharacterDTO, grant book.PowerGrant) (int, error) {
+//	howMuch, err := sheet.GrantAmount(knight, *spec) // o Carisma do cavaleiro, no Estandarte
+func GrantAmount(dto CharacterDTO, spec book.Activation) (int, error) {
 	computed, err := Compute(dto)
 	if err != nil {
 		return 0, fmt.Errorf("computar a ficha %d para medir a concessão: %w", dto.ID, err)
 	}
-	attr, found := computed.Attributes[grant.Attribute]
+	attr, found := computed.Attributes[spec.Grant.Attribute]
 	if !found {
-		return 0, fmt.Errorf("a concessão usa o atributo %q, e a ficha %d não o computou", grant.Attribute, dto.ID)
+		return 0, fmt.Errorf("a concessão usa o atributo %q, e a ficha %d não o computou", spec.Grant.Attribute, dto.ID)
 	}
-	return grant.AmountFor(int(dto.Level), attr.Total), nil
+	return spec.Grant.AmountFor(PowerLevel(dto, spec.ID), attr.Total), nil
 }
 
 // ReceiveTempPool decide a reserva temporária que uma concessão dá, de PV ou de PM pelo `Kind` dela: a fonte repetida

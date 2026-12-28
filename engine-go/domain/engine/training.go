@@ -34,7 +34,9 @@ func (t *Training) ClassLevelOf(power string, classLevel int) int {
 //
 //	pv, pm := world.NextLevelVitals(ctx, "Guerreiro") // pv.Total 8: 5 da classe e 3 de Constituição
 func (r *Ruleset) NextLevelVitals(ctx VitalContext, className string) (pv, pm VitalLevelLine) {
-	return vitalLinesAt(className, ctx.Level+1, ctx.AttrTotals, r.vitalGrants(ctx))
+	next := levelsReachedIn(ctx)
+	next.climb(className)
+	return vitalLinesAt(className, next, ctx.AttrTotals, r.vitalGrants(ctx))
 }
 
 // trainedVitals são o PV e o PM que o treinamento já deu. Eles entram como os dos itens, que não são de nível nenhum.

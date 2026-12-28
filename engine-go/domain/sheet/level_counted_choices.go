@@ -17,12 +17,7 @@ import (
 
 // levelChoiceLimit é quantas escolhas o nível da classe dá, e o nível.
 func levelChoiceLimit(dto CharacterDTO, power book.ClassPower) (int, int) {
-	level := 0
-	for _, c := range dto.Classes {
-		if c.ClassName == power.ClassName {
-			level = dto.Training.ClassLevelOf(power.ID, int(c.Level))
-		}
-	}
+	level, _ := levelInClassOf(dto, power.ID)
 	limit := 0
 	for _, at := range power.Choice.CountLevels {
 		if level >= at {

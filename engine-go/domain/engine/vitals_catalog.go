@@ -98,8 +98,10 @@ func (r *Ruleset) VitalLevelsFor(ctx VitalContext, classByLevel []string) VitalL
 	order := levelOrderOf(ctx.Classes, classByLevel)
 	grants := r.vitalGrants(ctx)
 	out := VitalLevels{}
-	for i, className := range order {
-		pv, pm := vitalLinesAt(className, i+1, ctx.AttrTotals, grants)
+	reached := levelsReached{inClass: map[string]int{}}
+	for _, className := range order {
+		reached.climb(className)
+		pv, pm := vitalLinesAt(className, reached, ctx.AttrTotals, grants)
 		out.PV = append(out.PV, pv)
 		out.PM = append(out.PM, pm)
 	}
@@ -115,8 +117,41 @@ func (r *Ruleset) VitalLevelsFor(ctx VitalContext, classByLevel []string) VitalL
 	return out
 }
 
-// vitalLinesAt é a conta de PV e de PM do nível `level` do personagem, dado pela classe `className`.
-func vitalLinesAt(className string, level int, attributes map[string]int, grants []vitalGrant) (pv, pm VitalLevelLine) {
+// levelsReached são os níveis a que o personagem chegou: o dele e o de cada classe.
+type levelsReached struct {
+	character int
+	inClass   map[string]int
+}
+
+func levelsReachedIn(ctx VitalContext) levelsReached {
+	reached := levelsReached{character: ctx.Level, inClass: map[string]int{}}
+	for _, entry := range ctx.Classes {
+		reached.inClass[entry.ClassName] += entry.Level
+	}
+	return reached
+}
+
+// climb sobe um nível na classe `className`.
+func (l *levelsReached) climb(className string) {
+	l.character++
+	l.inClass[className]++
+}
+
+// countedBy é o nível com que a concessão cresce: o da classe que a dá, "por nível de arcanista" (p38), ou o do
+// personagem. O poder treinado não antecipa nível aqui: ele já soma pelos níveis que a classe tem.
+func (l levelsReached) countedBy(grant vitalGrant) int {
+	if grant.Class != "" {
+		return l.inClass[grant.Class]
+	}
+	return l.character
+}
+
+// vitalLinesAt é a conta de PV e de PM do nível a que o personagem acabou de chegar em `reached`, dado pela classe
+// `className`.
+func vitalLinesAt(
+	className string, reached levelsReached, attributes map[string]int, grants []vitalGrant,
+) (pv, pm VitalLevelLine) {
+	level := reached.character
 	con := attributes["constitution"]
 	pv = VitalLevelLine{Level: level, ClassName: className}
 	pm = VitalLevelLine{Level: level, ClassName: className}
@@ -139,9 +174,14 @@ func vitalLinesAt(className string, level int, attributes map[string]int, grants
 		pm.Total = entry.mpPerLevel
 	}
 	for _, grant := range grants {
-		amount := evalModifierScale(grant.Amount, grant.Scale, level, attributes)
+		counted := reached.countedBy(grant)
+		amount := evalModifierScale(grant.Amount, grant.Scale, counted, attributes)
 		if level > 1 {
-			amount -= evalModifierScale(grant.Amount, grant.Scale, level-1, attributes)
+			before := counted
+			if grant.Class == "" || grant.Class == className {
+				before--
+			}
+			amount -= evalModifierScale(grant.Amount, grant.Scale, before, attributes)
 		}
 		if amount == 0 {
 			continue
@@ -222,6 +262,9 @@ func (r *Ruleset) itemVitalGrants(ch Character) []vitalGrant {
 type vitalGrant struct {
 	Modifier
 	Source string
+	// Class é a classe do poder que concede, vazia para tudo o que não é poder de classe: é ela que diz por qual nível a
+	// concessão cresce.
+	Class string
 }
 
 // sumVitalGrants sums maxPv/maxPm over owned abilities,
@@ -233,8 +276,9 @@ type vitalGrant struct {
 // A metade da DEFESA da mesma regra (o bucaneiro/nobre e o Carisma) não está
 // implementada — o resolveStack agrupa por bonusType, não por atributo.
 func (r *Ruleset) sumVitalGrants(ctx VitalContext) (pv, pm int) {
+	reached := levelsReachedIn(ctx)
 	for _, grant := range append(r.vitalGrants(ctx), ctx.ItemGrants...) {
-		amount := evalModifierScale(grant.Amount, grant.Scale, ctx.Level, ctx.AttrTotals)
+		amount := evalModifierScale(grant.Amount, grant.Scale, reached.countedBy(grant), ctx.AttrTotals)
 		if grant.Target.K == "maxPv" {
 			pv += amount
 		} else {
@@ -270,11 +314,12 @@ func (r *Ruleset) vitalGrants(ctx VitalContext) []vitalGrant {
 // aren't vital-grant sources). Filtered to vital targets by the caller.
 func (r *Ruleset) vitalGrantMods(ctx VitalContext) []vitalGrant {
 	out := []vitalGrant{}
-	add := func(source string, mods []Modifier) {
+	addOf := func(class, source string, mods []Modifier) {
 		for _, m := range mods {
-			out = append(out, vitalGrant{Modifier: m, Source: source})
+			out = append(out, vitalGrant{Modifier: m, Source: source, Class: class})
 		}
 	}
+	add := func(source string, mods []Modifier) { addOf("", source, mods) }
 	powers := toSet(ctx.PowerIDs)
 
 	if ctx.RaceID != "" {
@@ -284,7 +329,7 @@ func (r *Ruleset) vitalGrantMods(ctx VitalContext) []vitalGrant {
 	}
 	for _, ce := range ctx.Classes {
 		for _, power := range r.ownedClassPowers(ce.ClassName, ce.Level, powers, ctx.ClassChoices[ce.ClassName], ctx.Training) {
-			add(power.Name, power.Modifiers)
+			addOf(ce.ClassName, power.Name, power.Modifiers)
 		}
 	}
 	for _, id := range ctx.PowerIDs {
