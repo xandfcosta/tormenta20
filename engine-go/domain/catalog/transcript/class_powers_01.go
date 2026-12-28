@@ -1,6 +1,6 @@
 package transcript
 
-// Parte 1 de 20 de `ClassPowers` (class_powers.go).
+// Parte 1 de 21 de `ClassPowers` (class_powers.go).
 var classPowersPart01 = []ClassPower{
 	{
 		ID:             "class.arcanista.caminho-do-arcanista",
@@ -21,6 +21,7 @@ var classPowersPart01 = []ClassPower{
 		GrantedAtLevel: 1,
 		BookPage:       37,
 		UID:            "pwr_35t7rgemy4",
+		OpensCircle:    1,
 	},
 	{
 		ID:             "class.arcanista.magias-2-circulo",
@@ -29,6 +30,7 @@ var classPowersPart01 = []ClassPower{
 		BookPage:       37,
 		UID:            "pwr_bzr2mdicbo",
 		PowerUID:       "pwr_3mprtzixls",
+		OpensCircle:    2,
 	},
 	{
 		ID:             "class.arcanista.magias-3-circulo",
@@ -37,6 +39,7 @@ var classPowersPart01 = []ClassPower{
 		BookPage:       37,
 		UID:            "pwr_lgjwrei4kt",
 		PowerUID:       "pwr_v22gvkya4o",
+		OpensCircle:    3,
 	},
 	{
 		ID:             "class.arcanista.magias-4-circulo",
@@ -45,6 +48,7 @@ var classPowersPart01 = []ClassPower{
 		BookPage:       37,
 		UID:            "pwr_ape6cyqpro",
 		PowerUID:       "pwr_cq2yqbaoiy",
+		OpensCircle:    4,
 	},
 	{
 		ID:             "class.arcanista.magias-5-circulo",
@@ -55,6 +59,7 @@ var classPowersPart01 = []ClassPower{
 		GrantedAtLevel: 17,
 		BookPage:       37,
 		UID:            "pwr_di3tenwi6t",
+		OpensCircle:    5,
 	},
 	{
 		ID:             "class.arcanista.alta-arcana",

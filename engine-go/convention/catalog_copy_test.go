@@ -143,7 +143,7 @@ var droppedOnPurpose = map[string]map[string]string{
 	"book.Spell": {"components": whyUnread},
 	"engine.ClassPower": {
 		"modeled": whyCoverage, "unmodeled": whyCoverage, "description": whyProse, "prerequisites": whyProse,
-		"wordedEffects": whyWorded, "degrees": "os graus têm leitura própria, a do `book.DegreesByFlag`", "spellAugment": whySheet,
+		"wordedEffects": whyWorded, "degrees": "os graus têm leitura própria, a do `book.DegreesByFlag`", "spellAugment": whySheet, "opensCircle": whySheet,
 	},
 	"engine.GeneralPower": {
 		"kind": whyProse, "description": whyProse, "prerequisites": whyProse, "bookPage": whyProse,

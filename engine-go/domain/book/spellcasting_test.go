@@ -144,3 +144,33 @@ func TestTheCircleProgressionMatchesTheBook(t *testing.T) {
 		t.Errorf("a conferência olhou %d círculos, e são 25 (5 classes × 5 círculos)", checkedCircles)
 	}
 }
+
+// Todo círculo que a progressão da classe abre tem o poder que o abre, no nível da progressão, e nenhum poder abre um
+// círculo que a classe não tem: é pelo poder treinado que a ficha sabe que já alcança o círculo do próximo nível (p277).
+func TestEveryCircleOfAClassHasThePowerThatOpensIt(t *testing.T) {
+	opened := map[string]string{}
+	for id, power := range ClassPowers() {
+		if power.OpensCircle == 0 {
+			continue
+		}
+		circle := strconv.Itoa(power.OpensCircle)
+		level := SpellProgressions()[power.ClassName].UnlockLevel[circle]
+		if level == nil {
+			t.Errorf("%s abre o %sº círculo, que %s não tem", id, circle, power.ClassName)
+			continue
+		}
+		// O Orar (p83) é escolhido, e não dado por nível.
+		if power.GrantedAtLevel != nil && *power.GrantedAtLevel != *level {
+			t.Errorf("%s chega no nível %d, e a progressão de %s abre o %sº círculo no %d",
+				id, *power.GrantedAtLevel, power.ClassName, circle, *level)
+		}
+		opened[power.ClassName+" "+circle] = id
+	}
+	for class, progression := range SpellProgressions() {
+		for circle, level := range progression.UnlockLevel {
+			if level != nil && opened[class+" "+circle] == "" {
+				t.Errorf("nenhum poder de %s abre o %sº círculo: escreva o OpensCircle dele no catálogo", class, circle)
+			}
+		}
+	}
+}

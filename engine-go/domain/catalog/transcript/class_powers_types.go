@@ -37,6 +37,8 @@ type ClassPower struct {
 	SpellAugment *SpellAugment `json:"spellAugment,omitempty"`
 	// WordedEffects são os sentidos e as imunidades que o poder dá — ver `WordedEffect`.
 	WordedEffects []WordedEffect `json:"wordedEffects,omitempty"`
+	// OpensCircle é o círculo de magias que o poder abre — ver `book.ClassPower`.
+	OpensCircle int `json:"opensCircle,omitempty"`
 }
 
 // ClassPowerUnarmedDamageVariant é a linha que o poder dá à carta desarmada: a situação e quantos passos o dado
