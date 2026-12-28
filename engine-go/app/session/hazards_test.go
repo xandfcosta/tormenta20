@@ -1,7 +1,6 @@
 package session
 
 import (
-	"context"
 	"strings"
 	"testing"
 
@@ -16,8 +15,8 @@ func threes(int) (int, error) { return 3, nil }
 
 func firedOn(t *testing.T, hazardID, exposureID string) *live.SessionRuntimeState {
 	t.Helper()
-	store := storeWithDouble(t, &snapshotsDouble{stored: live.EmptyRuntimeState()})
-	state, err := store.FireHazard(context.Background(), 7, hazardID, exposureID, threes)
+	store, sessionID := storeOverSession(t, live.EmptyRuntimeState())
+	state, err := store.FireHazard(t.Context(), sessionID, hazardID, exposureID, threes)
 	if err != nil {
 		t.Fatalf("disparar %s %s: %v", hazardID, exposureID, err)
 	}
@@ -79,7 +78,7 @@ func TestTheExposureRollsNothingNowAndLeavesTheMarkOfEachRound(t *testing.T) {
 }
 
 func TestWhatIsNotFiredIsRefusedSayingWhy(t *testing.T) {
-	store := storeWithDouble(t, &snapshotsDouble{stored: live.EmptyRuntimeState()})
+	store, sessionID := storeOverSession(t, live.EmptyRuntimeState())
 	for _, c := range []struct{ hazard, exposure, says string }{
 		{"nao-existe", "", "não está no catálogo"},
 		{"variola", "", "não se dispara"},
@@ -87,7 +86,7 @@ func TestWhatIsNotFiredIsRefusedSayingWhy(t *testing.T) {
 		{"acido", "afogado", "exposição ou imersão total"},
 		{"fosso-camuflado", "imersao", "não tem exposição"},
 	} {
-		_, err := store.FireHazard(context.Background(), 7, c.hazard, c.exposure, threes)
+		_, err := store.FireHazard(t.Context(), sessionID, c.hazard, c.exposure, threes)
 		if err == nil || !strings.Contains(err.Error(), c.says) {
 			t.Errorf("disparar %q %q devolveu %v; want a recusa que diz %q", c.hazard, c.exposure, err, c.says)
 		}

@@ -2,7 +2,6 @@ package session
 
 import (
 	"errors"
-	"strings"
 	"testing"
 
 	"t20engine/domain/live"
@@ -36,17 +35,18 @@ func TestTheAttackGesturesLeaveOneFactPerGestureThatReplaysToTheStoredSession(t 
 		}
 		return *state.PendingAttack
 	}
-	rollDamage := func() error {
+	land := landsIn(t)
+	rollDamage := func() {
+		t.Helper()
 		rolled := onTheTable()
 		rolled.Dice, rolled.Faces, rolled.RawDamage, rolled.Absorbed = []int{2}, 8, 3, 3
-		_, err := store.RecordAttackDamage(ctx, sessionID, gm, rolled)
-		return err
+		land(store.RecordAttackDamage(ctx, sessionID, gm, rolled))
 	}
-	rerollDamage := func() error {
+	rerollDamage := func() {
+		t.Helper()
 		rerolled := onTheTable()
 		rerolled.Dice, rerolled.DamageRerolledFrom = []int{1}, rerolled.Dice
-		_, err := store.RerollAttackDamage(ctx, sessionID, gm, rerolled)
-		return err
+		land(store.RerollAttackDamage(ctx, sessionID, gm, rerolled))
 	}
 	hand := live.PendingAttack{
 		AttackerEntryID: "b", TargetEntryID: "a", Weapon: "Mão Poderosa", Roll: 11, Total: 18, ByUserID: ownerID,
@@ -65,33 +65,24 @@ func TestTheAttackGesturesLeaveOneFactPerGestureThatReplaysToTheStoredSession(t 
 		AttackerEntryID: "b", TargetEntryID: "a", Weapon: "Derrubar", Roll: 12, Total: 16, ByUserID: ownerID,
 		Maneuver: &live.ManeuverRoll{}, FollowUpOf: &hand.FollowUps[0],
 	}
-	cancel := func() error { _, err := store.CancelAttack(ctx, sessionID, gm); return err }
 
-	steps := []func() error{
-		func() error { _, err := store.ProposeAttack(ctx, sessionID, strike); return err },
-		func() error { _, err := store.RerollAttack(ctx, sessionID, rerolledDie); return err },
-		cancel,
-		func() error { _, err := store.ProposeAttack(ctx, sessionID, strike); return err },
-		func() error { _, err := store.RuleAttack(ctx, sessionID, gm, live.RulingHit, toRoll); return err },
-		func() error { _, err := store.ChooseDamageLine(ctx, sessionID, gm, "chave"); return err },
-		rollDamage,
-		rerollDamage,
-		func() error { _, err := store.CommitAttack(ctx, sessionID, gm, noPieceIsHit); return err },
-		func() error { _, err := store.ProposeAttack(ctx, sessionID, extra); return err },
-		cancel,
-		func() error { _, err := store.ProposeAttack(ctx, sessionID, hand); return err },
-		func() error { _, err := store.RuleManeuver(ctx, sessionID, gm, live.RulingSuccess); return err },
-		func() error { _, err := store.ProposeAttack(ctx, sessionID, followUp); return err },
-		cancel,
-	}
-	for i, step := range steps {
-		if err := step(); err != nil {
-			t.Fatalf("gesto %d: %v", i+1, err)
-		}
-	}
+	land(store.ProposeAttack(ctx, sessionID, strike))
+	land(store.RerollAttack(ctx, sessionID, rerolledDie))
+	land(store.CancelAttack(ctx, sessionID, gm))
+	land(store.ProposeAttack(ctx, sessionID, strike))
+	land(store.RuleAttack(ctx, sessionID, gm, live.RulingHit, toRoll))
+	land(store.ChooseDamageLine(ctx, sessionID, gm, "chave"))
+	rollDamage()
+	rerollDamage()
+	land(store.CommitAttack(ctx, sessionID, gm, noPieceIsHit))
+	land(store.ProposeAttack(ctx, sessionID, extra))
+	land(store.CancelAttack(ctx, sessionID, gm))
+	land(store.ProposeAttack(ctx, sessionID, hand))
+	land(store.RuleManeuver(ctx, sessionID, gm, live.RulingSuccess))
+	land(store.ProposeAttack(ctx, sessionID, followUp))
+	land(store.CancelAttack(ctx, sessionID, gm))
 
-	kinds := timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database), sessionID, ownerID)
-	want := strings.Join([]string{
+	timelineReplaysToTheStoredSession(t, journal.NewGestureTx(database), sessionID, ownerID,
 		"session-genesis",
 		"attack-proposed", "turn-actions-spent", "attack-paid",
 		"attack-rerolled",
@@ -105,11 +96,7 @@ func TestTheAttackGesturesLeaveOneFactPerGestureThatReplaysToTheStoredSession(t 
 		"attack-proposed", "turn-actions-spent", "attack-paid",
 		"maneuver-ruled", "follow-up-opened",
 		"attack-proposed", "follow-up-taken", "attack-paid",
-		"attack-cancelled", "follow-up-opened",
-	}, ", ")
-	if got := strings.Join(kinds, ", "); got != want {
-		t.Errorf("a linha do tempo tem\n%s\nwant\n%s", got, want)
-	}
+		"attack-cancelled", "follow-up-opened")
 }
 
 // noPieceIsHit é o mapa do golpe contra uma linha da fila: nenhuma peça leva o dano.

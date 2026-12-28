@@ -1,151 +1,64 @@
 package combat
 
 import (
-	"context"
-	"errors"
 	"slices"
-	"strings"
 	"testing"
 
-	"t20engine/app"
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/live"
 )
 
-// O IMPULSO DE PM NO GOLPE (ALE-487). O que o motor soma é do
-// `BoostedWeaponCards` e tem os casos do livro lá; aqui se prende o que ESTA
-// camada decide: a carta do golpe é a impulsionada, o provisório leva o PM que o
-// `session.Store.ProposeAttack` cobra, e o PM que a ficha não tem recusa a proposta.
+// O IMPULSO DE PM NO GOLPE. O que o motor soma é do `BoostedWeaponCards` e tem os casos do livro lá; aqui se prende o
+// que ESTA camada decide: a carta do golpe é a impulsionada, e o provisório leva o PM que o
+// `session.Store.ProposeAttack` cobra. As recusas estão no `TestTheProposalThatCannotHappenIsRefused`.
 
-// boostedSword devolve a espada com +3 no ataque por 2 PM, para qualquer pedido.
-func boostedSword(choice engine.BoostChoice) ([]engine.WeaponCard, error) {
-	card := aLongsword()
-	card.Attack += 3
-	card.BoostPM = 2
-	return []engine.WeaponCard{card}, nil
+// boostTo é a ficha que devolve sempre estas cartas, para qualquer impulso pedido.
+func boostTo(cards ...engine.WeaponCard) func(engine.BoostChoice) ([]engine.WeaponCard, error) {
+	return func(engine.BoostChoice) ([]engine.WeaponCard, error) { return cards, nil }
 }
 
-// O PREÇO QUE SE COBRA É O DA CARTA DO GOLPE: a arma Harmonizada corta o custo do poder dela (p165), e a
-// outra mão paga o cheio. Quem calcula o corte é o motor; aqui se prende que a proposta cobra a carta
-// escolhida, e não o preço de toda arma.
-func TestTheBoostChargesThePriceOfTheChosenWeapon(t *testing.T) {
-	harmonizedAndPlain := func(engine.BoostChoice) ([]engine.WeaponCard, error) {
-		harmonized, plain := aLongsword(), aLongsword()
-		harmonized.BoostPM, plain.BoostPM = 1, 2
-		return []engine.WeaponCard{harmonized, plain}, nil
-	}
-	for _, c := range []struct {
-		weapon int
-		wantPM int
-		refuse bool
-	}{{0, 1, false}, {1, 0, true}} {
-		table := aTable(t)
-		strike := NewStrike(sheetDouble{
-			"heroi": {EntryID: "heroi", Label: "Arwen", Weapons: []engine.WeaponCard{aLongsword(), aLongsword()},
-				Boost: harmonizedAndPlain, ManaAvailable: 1},
-			"ogro": {EntryID: "ogro", Label: "Ogro", Defense: 10},
-		}, table, semTabuleiro{}, fixedDie(4))
-		d20 := 10
-		out, err := strike.Propose(context.Background(), app.Caller{ID: 7}, "player", Request{
-			SessionID: 1, AttackerEntryID: "heroi", TargetEntryID: "ogro", D20: &d20, OwnsAttacker: true,
-			Weapon: c.weapon, Boost: engine.BoostChoice{PowerID: "class.paladino.golpe-divino-1d8"},
-		})
-		if c.refuse {
-			if !errors.Is(err, app.ErrRefused) || !strings.Contains(err.Error(), "2 PM") {
-				t.Errorf("a arma %d custa 2 PM e a ficha tem 1: err = %v, want a recusa com o preço dela", c.weapon, err)
-			}
-			continue
-		}
-		if err != nil || out.BoostPM != c.wantPM {
-			t.Errorf("a arma %d: o provisório cobrou %d PM (err %v), want %d — o preço da carta", c.weapon, out.BoostPM, err, c.wantPM)
-		}
-	}
+// harmonizedAndPlain são duas espadas com +3 no ataque: a arma Harmonizada corta o custo do poder dela (p165), e a
+// outra mão paga o cheio.
+func harmonizedAndPlain(engine.BoostChoice) ([]engine.WeaponCard, error) {
+	harmonized := aLongsword()
+	harmonized.Attack += 3
+	plain := harmonized
+	harmonized.BoostPM, plain.BoostPM = 1, 2
+	return []engine.WeaponCard{harmonized, plain}, nil
 }
 
-func TestTheBoostedCardRollsAndTheProvisionalCarriesTheCost(t *testing.T) {
-	table := aTable(t)
-	strike := NewStrike(sheetDouble{
-		"heroi": {EntryID: "heroi", Label: "Arwen", Weapons: []engine.WeaponCard{aLongsword()},
-			Boost: boostedSword, ManaAvailable: 5},
-		"ogro": {EntryID: "ogro", Label: "Ogro", Defense: 10},
-	}, table, semTabuleiro{}, fixedDie(4))
-
-	d20 := 10
-	out, err := strike.Propose(context.Background(), app.Caller{ID: 7}, "player", Request{
-		SessionID: 1, AttackerEntryID: "heroi", TargetEntryID: "ogro", D20: &d20, OwnsAttacker: true,
-		Boost: engine.BoostChoice{PowerID: "class.paladino.golpe-divino-1d8"},
-	})
-	if err != nil {
-		t.Fatalf("propor com impulso: %v", err)
-	}
-	if out.Total != 10+5+3 {
-		t.Errorf("total %d, want 18 — o golpe rola com a carta IMPULSIONADA (+3)", out.Total)
-	}
-	if out.BoostPM != 2 || out.BoostPowerID != "class.paladino.golpe-divino-1d8" {
-		t.Errorf("o provisório saiu com impulso %q por %d PM, want o Golpe Divino por 2 PM", out.BoostPowerID, out.BoostPM)
+// O GOLPE ROLA COM A CARTA IMPULSIONADA E COBRA O PREÇO DELA, e não o de outra arma. Quem calcula o corte é o motor.
+func TestTheBoostedCardRollsAndChargesItsOwnPrice(t *testing.T) {
+	hero := swordsman()
+	hero.Boost, hero.ManaAvailable = harmonizedAndPlain, 5
+	for weapon, wantPM := range []int{1, 2} {
+		req := heroStrike(10)
+		req.Weapon, req.Boost.PowerID = weapon, "class.paladino.golpe-divino-1d8"
+		out := newDuel(hero, Combatant{Defense: 10}).proposes(t, req)
+		if out.Total != 10+5+3 {
+			t.Errorf("arma %d: total %d, want 18 — o golpe rola com a carta IMPULSIONADA (+3)", weapon, out.Total)
+		}
+		if out.BoostPM != wantPM || out.BoostPowerID != req.Boost.PowerID {
+			t.Errorf("arma %d: o provisório saiu com o impulso %q por %d PM, want o Golpe Divino por %d",
+				weapon, out.BoostPowerID, out.BoostPM, wantPM)
+		}
 	}
 }
 
 // As posturas viajam na proposta porque os gatilhos do encerramento leem dela, e não da
 // ficha daquele momento.
 func TestTheProposalCarriesTheStancesOfBothSides(t *testing.T) {
-	table := aTable(t)
-	strike := NewStrike(sheetDouble{
-		"heroi": {EntryID: "heroi", Label: "Arwen", Weapons: []engine.WeaponCard{aLongsword()}, Stances: []string{"class.barbaro.furia"}},
-		"ogro":  {EntryID: "ogro", Label: "Ogro", Defense: 10, Stances: []string{"class.cavaleiro.postura-foco-de-batalha"}},
-	}, table, semTabuleiro{}, fixedDie(4))
-
+	hero := swordsman()
+	hero.Stances = []string{"class.barbaro.furia"}
+	ogre := Combatant{Defense: 10, Stances: []string{"class.cavaleiro.postura-foco-de-batalha"}}
 	for _, maneuver := range []string{"", "derrubar"} {
-		d20 := 10
-		out, err := strike.Propose(context.Background(), app.Caller{ID: 7}, "player", Request{
-			SessionID: 1, AttackerEntryID: "heroi", TargetEntryID: "ogro", D20: &d20, OwnsAttacker: true, Maneuver: maneuver,
-		})
-		if err != nil {
-			t.Fatalf("propor %q: %v", maneuver, err)
-		}
-		if !slices.Equal(out.AttackerStances, []string{"class.barbaro.furia"}) || !slices.Equal(out.TargetStances, []string{"class.cavaleiro.postura-foco-de-batalha"}) {
+		req := heroStrike(10)
+		req.Maneuver = maneuver
+		out := newDuel(hero, ogre).proposes(t, req)
+		if !slices.Equal(out.AttackerStances, hero.Stances) || !slices.Equal(out.TargetStances, ogre.Stances) {
 			t.Errorf("%q saiu com as posturas %v e %v", maneuver, out.AttackerStances, out.TargetStances)
 		}
-		table.state.PendingAttack = nil
-	}
-}
-
-func TestABoostTheSheetCannotPayIsRefused(t *testing.T) {
-	table := aTable(t)
-	strike := NewStrike(sheetDouble{
-		"heroi": {EntryID: "heroi", Label: "Arwen", Weapons: []engine.WeaponCard{aLongsword()},
-			Boost: boostedSword, ManaAvailable: 1},
-		"ogro": {EntryID: "ogro", Label: "Ogro", Defense: 10},
-	}, table, semTabuleiro{}, fixedDie(4))
-
-	d20 := 10
-	_, err := strike.Propose(context.Background(), app.Caller{ID: 7}, "player", Request{
-		SessionID: 1, AttackerEntryID: "heroi", TargetEntryID: "ogro", D20: &d20, OwnsAttacker: true,
-		Boost: engine.BoostChoice{PowerID: "class.paladino.golpe-divino-1d8"},
-	})
-	if !errors.Is(err, app.ErrRefused) || !strings.Contains(err.Error(), "2 PM") || !strings.Contains(err.Error(), "1") {
-		t.Errorf("2 PM com 1 na ficha: err = %v, want recusa que diz os dois números", err)
-	}
-	if table.stored != nil {
-		t.Errorf("a proposta recusada foi guardada na mesa")
-	}
-}
-
-func TestACombatantWithoutBoostsCannotAskForOne(t *testing.T) {
-	table := aTable(t)
-	strike := NewStrike(sheetDouble{
-		"heroi": {EntryID: "heroi", Label: "Arwen", Weapons: []engine.WeaponCard{aLongsword()}},
-		"ogro":  {EntryID: "ogro", Label: "Ogro", Defense: 10},
-	}, table, semTabuleiro{}, fixedDie(4))
-
-	d20 := 10
-	_, err := strike.Propose(context.Background(), app.Caller{ID: 7}, "player", Request{
-		SessionID: 1, AttackerEntryID: "heroi", TargetEntryID: "ogro", D20: &d20, OwnsAttacker: true,
-		Boost: engine.BoostChoice{PowerID: "class.paladino.golpe-divino-1d8"},
-	})
-	if !errors.Is(err, app.ErrRefused) {
-		t.Errorf("impulso pedido por quem não tem impulso nenhum: err = %v, want recusa", err)
 	}
 }
 
@@ -155,65 +68,28 @@ func TestACombatantWithoutBoostsCannotAskForOne(t *testing.T) {
 func TestAnEnchantBoostIsRefusedOnAnotherWeapon(t *testing.T) {
 	sword, dagger := aLongsword(), aLongsword()
 	sword.ItemID, dagger.ItemID, dagger.Name = 7, 8, "Adaga"
-	table := aTable(t)
-	strike := NewStrike(sheetDouble{
-		"heroi": {EntryID: "heroi", Label: "Arwen", Weapons: []engine.WeaponCard{sword, dagger},
-			Boost: func(engine.BoostChoice) ([]engine.WeaponCard, error) {
-				return []engine.WeaponCard{sword, dagger}, nil
-			}, ManaAvailable: 5},
-		"ogro": {EntryID: "ogro", Label: "Ogro", Defense: 10},
-	}, table, semTabuleiro{}, fixedDie(4))
-
-	venomous := engine.BoostChoice{PowerID: engine.EnchantBoostID(7, "encanto-venenosa")}
-	d20 := 10
-	_, err := strike.Propose(context.Background(), app.Caller{ID: 7}, "player", Request{
-		SessionID: 1, AttackerEntryID: "heroi", TargetEntryID: "ogro", D20: &d20, OwnsAttacker: true,
-		Weapon: 1, Boost: venomous,
-	})
-	if !errors.Is(err, app.ErrRefused) || !strings.Contains(err.Error(), "Adaga") {
-		t.Errorf("o gasto da espada num golpe de adaga: err = %v, want recusa que diz a arma", err)
-	}
-	// O CONTROLE: com a espada, o mesmo pedido passa.
-	table.state.PendingAttack = nil
-	if _, err := strike.Propose(context.Background(), app.Caller{ID: 7}, "player", Request{
-		SessionID: 1, AttackerEntryID: "heroi", TargetEntryID: "ogro", D20: &d20, OwnsAttacker: true,
-		Weapon: 0, Boost: venomous,
-	}); err != nil {
-		t.Errorf("o gasto da espada num golpe de espada foi recusado: %v", err)
-	}
+	d := newDuel(Combatant{Weapons: []engine.WeaponCard{sword, dagger}, Boost: boostTo(sword, dagger), ManaAvailable: 5},
+		Combatant{Defense: 10})
+	req := heroStrike(10)
+	req.Boost.PowerID = engine.EnchantBoostID(7, "encanto-venenosa")
+	d.proposes(t, req) // com a espada, o pedido passa
+	req.Weapon = 1
+	d.refuses(t, req, "Espada longa", "Adaga")
 }
 
 // O PV DA TUMULAR (p336): "você perde 1d8 pontos de vida". O custo vem do gasto, acerte ou não, e a
 // proposta o rola com o mesmo rolador do golpe e o leva no provisório, para a sessão cobrar junto do PM
 // (decisão do dono). O gasto sem custo de PV não rola nada.
 func TestTheTomblikeBoostRollsItsHitPointCostIntoTheProposal(t *testing.T) {
-	for _, c := range []struct {
-		name, cost string
-		want       int
-	}{
-		{"com o 1d8 da Tumular", "1d8", 4},
-		{"sem custo de PV", "", 0},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			table := aTable(t)
-			strike := NewStrike(sheetDouble{
-				"heroi": {EntryID: "heroi", Label: "Arwen", Weapons: []engine.WeaponCard{aLongsword()},
-					Boost: boostedSword, ManaAvailable: 5,
-					BoostHitPointCost: func(engine.BoostChoice) string { return c.cost }},
-				"ogro": {EntryID: "ogro", Label: "Ogro", Defense: 10},
-			}, table, semTabuleiro{}, fixedDie(4))
-			d20 := 10
-			out, err := strike.Propose(context.Background(), app.Caller{ID: 7}, "player", Request{
-				SessionID: 1, AttackerEntryID: "heroi", TargetEntryID: "ogro", D20: &d20, OwnsAttacker: true,
-				Boost: engine.BoostChoice{PowerID: "class.paladino.golpe-divino-1d8"},
-			})
-			if err != nil {
-				t.Fatalf("propor: %v", err)
-			}
-			if out.BoostHitPoints != c.want {
-				t.Errorf("o provisório leva %d de PV do gasto, want %d", out.BoostHitPoints, c.want)
-			}
-		})
+	for cost, want := range map[string]int{"1d8": 4, "": 0} {
+		hero := swordsman()
+		hero.Boost, hero.ManaAvailable = harmonizedAndPlain, 5
+		hero.BoostHitPointCost = func(engine.BoostChoice) string { return cost }
+		req := heroStrike(10)
+		req.Boost.PowerID = "class.paladino.golpe-divino-1d8"
+		if out := newDuel(hero, Combatant{Defense: 10}).proposes(t, req); out.BoostHitPoints != want {
+			t.Errorf("com o custo %q o provisório leva %d de PV do gasto, want %d", cost, out.BoostHitPoints, want)
+		}
 	}
 }
 
@@ -223,50 +99,34 @@ func TestTheTomblikeBoostRollsItsHitPointCostIntoTheProposal(t *testing.T) {
 func TestTheAnticreatureBoostCarriesWhatTheTableKnowsOfTheTarget(t *testing.T) {
 	sword := aLongsword()
 	sword.ItemID = 7
-	anticreature := engine.BoostChoice{PowerID: engine.EnchantBoostID(7, "encanto-anticriatura")}
-	table := aTable(t)
-	strike := NewStrike(sheetDouble{
-		"heroi": {EntryID: "heroi", Label: "Arwen", Weapons: []engine.WeaponCard{sword},
-			Boost: func(engine.BoostChoice) ([]engine.WeaponCard, error) {
-				return []engine.WeaponCard{sword}, nil
-			},
-			BoostAgainst: func(choice engine.BoostChoice) string {
-				if choice == anticreature {
-					return "morto-vivo"
-				}
-				return ""
-			}, ManaAvailable: 5},
-		"ogro": {EntryID: "ogro", Label: "Ogro zumbi", Defense: 10, Nature: book.CreatureNature{Kind: "morto-vivo"}},
-	}, table, semTabuleiro{}, fixedDie(4))
+	anticreature := engine.EnchantBoostID(7, "encanto-anticriatura")
+	d := newDuel(Combatant{Weapons: []engine.WeaponCard{sword}, Boost: boostTo(sword), ManaAvailable: 5,
+		BoostAgainst: func(choice engine.BoostChoice) string {
+			if choice.PowerID == anticreature {
+				return "construto"
+			}
+			return ""
+		}}, Combatant{Defense: 10, Nature: book.CreatureNature{Kind: "morto-vivo"}})
 
-	d20 := 10
-	propose := func(boost engine.BoostChoice) *live.ChosenKindRead {
-		t.Helper()
-		table.state.PendingAttack = nil
-		out, err := strike.Propose(context.Background(), app.Caller{ID: 7}, "player", Request{
-			SessionID: 1, AttackerEntryID: "heroi", TargetEntryID: "ogro", D20: &d20, OwnsAttacker: true,
-			Boost: boost,
-		})
-		if err != nil {
-			t.Fatalf("propor com %q: %v", boost.PowerID, err)
-		}
-		return out.BoostAgainst
+	req := heroStrike(10)
+	req.Boost.PowerID = anticreature
+	if got := d.proposes(t, req).BoostAgainst; got == nil || *got != (live.ChosenKindRead{Chosen: "construto", TargetKind: "morto-vivo"}) {
+		t.Errorf("a proposta da Anticriatura guardou %+v; quer construto contra um alvo morto-vivo", got)
 	}
-	got := propose(anticreature)
-	if got == nil || *got != (live.ChosenKindRead{Chosen: "morto-vivo", TargetKind: "morto-vivo"}) {
-		t.Errorf("a proposta da Anticriatura guardou %+v; quer morto-vivo contra um alvo morto-vivo", got)
-	}
-	if got := propose(engine.BoostChoice{PowerID: engine.EnchantBoostID(7, "encanto-venenosa")}); got != nil {
+	req.Boost.PowerID = engine.EnchantBoostID(7, "encanto-venenosa")
+	if got := d.proposes(t, req).BoostAgainst; got != nil {
 		t.Errorf("o gasto da Venenosa, que vale contra qualquer alvo, guardou %+v", got)
 	}
 }
 
-// O ACRÉSCIMO VIAJA ATÉ O DANO (ALE-652): o Romper Resistências vai junto do Ataque Especial na proposta, e a
+// O ACRÉSCIMO VIAJA ATÉ O DANO: o Romper Resistências vai junto do Ataque Especial na proposta, e a
 // RD que ele ignora atravessa o congelamento do golpe — o dano rola DEPOIS da palavra do mestre, a partir da
 // carta congelada, e não da ficha daquele momento. Uma carta que perdesse o campo no caminho devolveria a RD
 // inteira sem ninguém notar na proposta.
 func TestTheBreakResistancesCarriesTheIgnoredReductionToTheDamage(t *testing.T) {
-	breaking := func(choice engine.BoostChoice) ([]engine.WeaponCard, error) {
+	hero := swordsman()
+	hero.ManaAvailable = 5
+	hero.Boost = func(choice engine.BoostChoice) ([]engine.WeaponCard, error) {
 		card := aLongsword()
 		card.BoostPM = 2
 		if choice.AddOn != "" {
@@ -274,27 +134,17 @@ func TestTheBreakResistancesCarriesTheIgnoredReductionToTheDamage(t *testing.T) 
 		}
 		return []engine.WeaponCard{card}, nil
 	}
-	table := aTable(t)
-	strike := NewStrike(sheetDouble{
-		"heroi": {EntryID: "heroi", Label: "Arwen", Weapons: []engine.WeaponCard{aLongsword()}, Boost: breaking, ManaAvailable: 5},
-		"ogro":  {EntryID: "ogro", Label: "Ogro", Defense: 10, DamageReduction: 12},
-	}, table, semTabuleiro{}, fixedDie(4))
-	d20 := 10
-	req := Request{
-		SessionID: 1, AttackerEntryID: "heroi", TargetEntryID: "ogro", D20: &d20, OwnsAttacker: true,
-		Boost: engine.BoostChoice{PowerID: "class.guerreiro.ataque-especial-4", AddOn: "class.guerreiro.romper-resistencias"},
-	}
-	out, err := strike.Propose(context.Background(), app.Caller{ID: 7}, "player", req)
-	if err != nil {
-		t.Fatalf("propor o Ataque Especial com o Romper Resistências: %v", err)
-	}
-	if out.BoostAddOn != "class.guerreiro.romper-resistencias" || out.BoostPM != 3 || out.IgnoredReduction != 10 {
+	d := newDuel(hero, Combatant{Defense: 10, DamageReduction: 12})
+	req := heroStrike(10)
+	req.Boost = engine.BoostChoice{PowerID: "class.guerreiro.ataque-especial-4", AddOn: "class.guerreiro.romper-resistencias"}
+	out := d.proposes(t, req)
+	if out.BoostAddOn != req.Boost.AddOn || out.BoostPM != 3 || out.IgnoredReduction != 10 {
 		t.Errorf("o provisório saiu com o acréscimo %q por %d PM ignorando %d de RD, want o Romper por 3 PM ignorando 10",
 			out.BoostAddOn, out.BoostPM, out.IgnoredReduction)
 	}
-	rolled := hitAndRoll(t, strike, req)
+	d.hits(t)
 	// 1d8 (4) + 3 = 7; a RD 12 ignorando 10 absorve 2.
-	if rolled.Absorbed != 2 || rolled.Damage != 5 {
+	if rolled := d.rollsDamage(t); rolled.Absorbed != 2 || rolled.Damage != 5 {
 		t.Errorf("o dano absorveu %d e ficou %d, want 2 e 5 — a RD 12 ignorando 10", rolled.Absorbed, rolled.Damage)
 	}
 }

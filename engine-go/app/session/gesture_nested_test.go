@@ -91,16 +91,13 @@ func storeSessionAsIs(t *testing.T, database db.Pools, queries *sqlcgen.Queries,
 	}
 }
 
-// benchGestureTx é a transação do gesto sobre um banco de bancada vazio, para os casos que guardam a sessão num
-// retrato de mentira: o gesto abre e fecha de verdade, e o retrato não passa pelo banco.
-func benchGestureTx(t *testing.T) journal.GestureTx {
+// storeOverSession é o store sobre uma sessão montada assim, num banco de verdade, sem personagem nenhum.
+func storeOverSession(t *testing.T, state *live.SessionRuntimeState) (*Store, int64) {
 	t.Helper()
-	pools, err := db.OpenPools(testdb.Fresh(t))
-	if err != nil {
-		t.Fatalf("abrir o banco da bancada: %v", err)
-	}
-	t.Cleanup(func() { _ = pools.Close() })
-	return journal.NewGestureTx(pools)
+	database, queries, sessionID := benchWithASession(t)
+	storeSessionAsIs(t, database, queries, sessionID, state)
+	gestureTx := journal.NewGestureTx(database)
+	return storeOverSheets(NewSnapshots(gestureTx), gestureTx, alwaysID("id")), sessionID
 }
 
 // benchWithASession monta um banco de verdade com uma sessão gravável: o
