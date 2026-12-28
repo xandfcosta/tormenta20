@@ -19,11 +19,11 @@
  * Nada de estado da aplicação passa por aqui: som e volume são preferência
  * DESTE aparelho, e tela cheia é do navegador.
  */
+import { attachControlTruth } from '@/lib/control-truth'
 import { copyText } from '@/lib/copy-text'
 import { attachFetchBusy } from '@/lib/fetch-busy'
 import { attachSceneNav } from '@/lib/scene-nav'
 import { type SfxName, createSfxPlayer } from '@/lib/sfx-player'
-import { attachSwitchTruth } from '@/lib/switch-truth'
 import { STORAGE_KEY, persistUi, readStoredSfx, readStoredVolume } from '@/lib/ui-store'
 
 type Preferencias = { som: boolean; volume: number }
@@ -168,7 +168,7 @@ window.cena = cena
 // ── ligação com o HTML do servidor ───────────────────────────────────────────
 
 attachFetchBusy(document)
-attachSwitchTruth(document)
+attachControlTruth(document)
 
 const cascaDaCena = () => document.querySelector<HTMLElement>('[data-slot="scene-shell"]')
 

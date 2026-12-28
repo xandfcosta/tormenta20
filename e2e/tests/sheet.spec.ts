@@ -398,6 +398,25 @@ test('a chave volta ao que a ficha guarda quando o gesto é recusado', async ({ 
   await expect(gunsmith, 'a chave ficou desligada, e a ficha ainda tem o poder').toBeChecked()
 })
 
+/**
+ * O SELETOR TAMBÉM VOLTA. A lista só oferece os seis atributos, e a ficha aceita todos; a recusa aqui sai do servidor
+ * porque o pedido é desviado para um atributo que não existe, e a semente fica como estava.
+ */
+test('o seletor do atributo volta ao que a ficha guarda quando a troca é recusada', async ({ page }) => {
+  const id = await oIdDoHeroi(page, 'Inventor Genial Nv6')
+  await page.goto(`/personagens/${id}?tab=expertises`)
+  await page.route('**/pericias/atributo/**', (route) =>
+    route.continue({ url: route.request().url().replace('/charisma?', '/sorte?') }),
+  )
+  await page.locator('summary', { hasText: 'Furtividade' }).click()
+  const attribute = page.getByRole('combobox', { name: 'Furtividade atributo' })
+  await expect(attribute, 'a Furtividade da semente não usa Destreza: a troca não mediria a volta').toHaveValue('dexterity')
+
+  await attribute.selectOption('charisma')
+  await expect(page.getByText('"sorte" não é um atributo').filter({ visible: true }), 'a troca não foi recusada').toBeVisible()
+  await expect(attribute, 'o campo mostra o atributo recusado').toHaveValue('dexterity')
+})
+
 // O endereço das abas, o alias `inventory`/`equipment`, o nome inválido caindo
 // na primeira, as sete abas desenhando painel e o `aria-current` na aba pedida
 // NÃO têm caso aqui de propósito: nenhum usa mecanismo que só um navegador
