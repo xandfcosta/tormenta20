@@ -136,7 +136,7 @@ func isLinearized(head []byte) bool {
 func (s *Server) BookFileHandler() http.Handler {
 	// Sem livro a rota é 404 e PRONTO — o 404 não passa pela política de cache,
 	// e essa ordem é conserto de um vermelho: um dígito VAZIO fazia
-	// `strings.Contains(ifNoneMatch, "")` responder verdadeiro, e a rota
+	// `strings.Contains(cabeçalho, "")` responder verdadeiro, e a rota
 	// devolvia 304 para todo mundo em vez de 404. Visto no
 	// `TestWithoutConfigurationTheBookRouteGives404`, que nasceu vermelho por isso.
 	if s.book.path == "" {

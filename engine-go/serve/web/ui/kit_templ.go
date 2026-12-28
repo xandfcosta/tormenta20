@@ -248,7 +248,7 @@ func CopyThen(text, then string) string {
 // sequestrar isso é o defeito clássico de link que virou botão.
 //
 // O endereço ganha `&dialogo=1`, que é o que faz a cena de dentro esconder o
-// link de VOLTAR — ver `leitorView.EmDialogo`.
+// link de VOLTAR.
 //
 // O `<iframe>` e não um `import()` dinâmico do pdf.js: são 1,8 MB mais um canvas
 // de alguns milhões de pixels, e num import isso passaria a viver DENTRO da cena

@@ -161,7 +161,7 @@ func bestBaseSpellCd(ch Character, e ItemEffects) *int {
 // bestSpellcasting é a classe conjuradora que dá a maior CD: o atributo-chave
 // dela e a CD base. Vazio e nulo para quem não conjura por classe.
 //
-//	bestSpellcasting(samiraFeiticeira, effectsNone()) // "charisma", 19
+//	bestSpellcasting(feiticeira, effectsNone()) // "charisma", 19
 func bestSpellcasting(ch Character, e ItemEffects) (string, *int) {
 	attribute := ""
 	var best *int

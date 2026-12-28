@@ -65,10 +65,8 @@ func (s *Server) handleCreateSession(w http.ResponseWriter, r *http.Request) {
 	httpio.WriteJSON(w, http.StatusCreated, sessionDTO(sess))
 }
 
-// trimOrNull trims a string pointer, treating nil AND whitespace-only as NULL.
-// The one spelling of "blank" for every nullable TEXT column: campaigns used to
-// have a second one (`trimmedNull`) that stored an empty string instead, so the
-// same input produced "" on create and null on update.
+// trimOrNull apara o texto e grava NULL quando não veio nada ou só vieram espaços. É a grafia única do "em branco"
+// de toda coluna de texto que aceita nulo: com duas, o mesmo campo vazio viraria "" ao criar e NULL ao editar.
 func trimOrNull(p *string) sql.NullString {
 	if p == nil {
 		return sql.NullString{}

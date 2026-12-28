@@ -540,7 +540,7 @@ func sessionAddress(v View) string {
 	return routes.Session(v.CampaignID, v.SessionID)
 }
 
-// sessionPatch escreve o remendo do ciclo — o que muda, e só isso.
+// sessionStatusPatch escreve o remendo do ciclo — o que muda, e só isso.
 //
 // # O `payload` não é enfeite: sem ele o gesto renomeia de carona
 //

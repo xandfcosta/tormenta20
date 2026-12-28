@@ -78,9 +78,8 @@ func TestFoldAnswersParallelRequests(t *testing.T) {
 // A REGRA DO FILTRO DAS LISTAS: sem acento, sem caixa, e tolerante a letra FALTANDO, numa direção só. Letra trocada ou
 // sobrando não passa: numa lista de seis campanhas, isso devolveria quase sempre a lista inteira.
 //
-// Cada caso é o que o `rankItem` do `@tanstack/match-sorter-utils` responde, de onde a regra foi portada, inclusive os
-// que espantam: uma letra casa em qualquer posição, e um nome curto casa como subsequência de uma sinopse longa.
-// Apertar isso é decisão de produto.
+// Há casos que espantam: uma letra casa em qualquer posição, e um nome curto casa como subsequência de uma sinopse
+// longa. Apertar isso é decisão de produto.
 func TestMatchesFiltersTheLists(t *testing.T) {
 	valkaria := []string{"Sombras de Valkaria", "Uma campanha sobre a Tormenta"}
 	wynlla := "Campanha de intriga arcana na Academia Arcana de Wynlla — segredos proibidos e um necromante à espreita."

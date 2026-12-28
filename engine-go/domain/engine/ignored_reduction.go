@@ -18,7 +18,7 @@ import (
 // redução do alvo como uma só, e a geral é a que alcança qualquer golpe; a ordem alfabética só existe para o mesmo
 // golpe dar sempre o mesmo dano.
 //
-//	geral, porTipo := withoutIgnoredReduction(AttackTarget{DamageReduction: 12}, 10) // 2, map[]
+//	general, byType := withoutIgnoredReduction(AttackTarget{DamageReduction: 12}, 10) // 2, map[]
 func withoutIgnoredReduction(target AttackTarget, ignored int) (int, map[string]int) {
 	if ignored <= 0 {
 		return target.DamageReduction, target.DamageReductionByType

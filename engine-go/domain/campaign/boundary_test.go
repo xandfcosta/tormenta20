@@ -20,7 +20,7 @@ import (
 // vai poder importá-la — e vai escrever uma cópia. A cópia seguinte estará
 // errada de outro jeito, e vai compilar.
 //
-// O `database/sql` fica por conta do `TestNoDomainPackageReachesTheDatabase`,
+// O `database/sql` fica por conta do `TestNoLayerImportsUpwards`,
 // que o recusa em todo o `domain/`.
 var permitidos = map[string]bool{
 	"t20engine/domain/refusal": true,

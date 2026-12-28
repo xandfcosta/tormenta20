@@ -77,10 +77,3 @@ func TestTheItemRulesLandInOrder(t *testing.T) {
 		}
 	}
 }
-
-// Aqui morava o `TestBothPathsAgreeOnTheItemThatFiresThreeRules`, que conferia
-// este machado contra o coletor legado — o oráculo não tem uma ficha com ele.
-//
-// Ele saiu com o coletor legado (ALE-378): com uma coleta só, ele comparava uma
-// função consigo mesma. O que ele protegia continua preso pelo caso ACIMA, que
-// afirma os estágios do equipamento pela assinatura de cada um.

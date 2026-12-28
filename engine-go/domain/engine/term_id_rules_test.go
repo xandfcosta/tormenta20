@@ -16,13 +16,6 @@ import (
 // Um caso que derivasse o esperado da própria função prova que a linguagem
 // devolve valores e nada sobre a FORMA: mudar a fórmula o manteria verde. Este
 // escreve a string à mão.
-//
-// > Aqui morava o `TestTheConditionalIdKeepsItsExactShape`, que prendia a
-// > fórmula do `ConditionalID` (`fonte::alvo::nota::valor::tipo`). Ele dizia,
-// > com razão, que trocá-la exigiria uma migração — e a troca aconteceu na
-// > ALE-387, com a migração 00019 e com a MEDIÇÃO que a autorizou: a tabela
-// > tinha ZERO linhas. O que sobrou dos dois ids é um só, e ele não carrega o
-// > valor, que era a fragilidade do antigo.
 func TestTheTermAddressKeepsItsExactShape(t *testing.T) {
 	const gravado = "armadura-completa::displacement:armor::::"
 

@@ -73,7 +73,7 @@ func TestTheTokenIsDrawnWhereItWasDropped(t *testing.T) {
 		t.Errorf("a peça solta em 7,3 está desenhada em %q", piece["style"])
 	}
 	// O ARRASTO conta do lugar DESENHADO, senão a próxima parada cai longe do
-	// dedo — é a regra do `nextStepOrigin`, que antes morava no losango.
+	// dedo.
 	if !strings.Contains(piece["data-on:pointerup__window"], "x: 7 + dx") {
 		t.Errorf("o arrasto da peça proposta conta da origem: %q", piece["data-on:pointerup__window"])
 	}

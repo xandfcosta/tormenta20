@@ -122,9 +122,7 @@ func TestTheAdamantWeaponWalksItsDamageDie(t *testing.T) {
 // ler o parágrafo de abertura junto.
 //
 // A exceção é escrita perícia a perícia porque não há alvo que a expresse de
-// uma vez. Havia um candidato, o `expertiseRemovePenalty`, e ele não existe mais
-// — a ALE-418 o cortou justamente por isto: nenhum leitor no motor e nenhuma
-// entrada no catálogo. Ter rótulo na aba Efeitos não é ter leitor.
+// uma vez.
 func TestTheRedMatterChargesCharismaExceptIntimidation(t *testing.T) {
 	catalogs := primeBook(t)
 	ptr := func(s string) *string { return &s }

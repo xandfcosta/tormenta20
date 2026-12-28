@@ -134,7 +134,7 @@ func (s Scene) handleTablePage(w http.ResponseWriter, r *http.Request) {
 // muda.
 //
 // Nomes MINÚSCULOS nos que aparecem como CHAVE de atributo (`data-bind`,
-// `data-signals`): o HTML minuscula a chave, e um `data-bind="gabaritoTamanho"`
+// `data-signals`): o HTML minuscula a chave, e um `data-bind:buscaCriatura`
 // liga um sinal NOVO, vazio, ao lado do que se queria. Os que só vivem dentro de
 // expressão (`$command_error`) mantêm a caixa.
 func tableSignalsExpr(revision string) string {
@@ -480,12 +480,6 @@ func (s Scene) LoadView(ctx context.Context, userID int64, campaignID, sessionID
 	}
 	return view, http.StatusOK, nil
 }
-
-// Aqui morava o `saveFailed`, que perguntava aos stores se a última gravação
-// tinha falhado — e a resposta acabou de deixar de existir. A fila saiu da
-// pergunta na ALE-371 e o TABULEIRO saiu agora (ALE-375): os dois gravam dentro
-// da mutação, e um comando que o disco recusa volta recusado, com a frase, sem
-// nada para avisar depois.
 
 // tableRoster traduz o roster da campanha nas três coisas que a tela quer: os
 // cartões do Grupo, ainda sem PV e PM (`poolsOnTable`), o conjunto dos MEUS personagens, e qual deles registra

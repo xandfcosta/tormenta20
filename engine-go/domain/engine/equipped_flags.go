@@ -2,20 +2,16 @@ package engine
 
 import "sort"
 
-// EquippedFlag is one always-on flag carried by an equipped item, with the
-// item's name as provenance. Mirrors entities/character/effect-source.ts
-// equippedItemFlagEffects; the pt-BR label is added on the front (ITEM_FLAG_LABEL).
+// EquippedFlag é uma marca sempre ligada que um item equipado dá, com o nome do item.
 type EquippedFlag struct {
 	Flag   string `json:"flag"`
 	Source string `json:"source"`
 }
 
-// ComputeEquippedFlags ports effect-source.ts equippedItemFlagEffects: for each
-// equipped catalog item, resolves ONLY its base catalog modifiers (no melhorias/
-// material/penalties/mirrors — the display just wants the item's own always-on
-// flags) through the item engine so wear conditions (vested/wielded) apply, then
-// emits the resulting flags with the item name as source. Flags are sorted per
-// item for a deterministic order (matching ItemEffects.MarshalJSON).
+// ComputeEquippedFlags são as marcas de cada item equipado do catálogo, com o item como origem. Resolve SÓ os
+// modificadores do verbete dele, sem melhoria, material nem penalidade, porque a tela quer as marcas próprias do
+// item; e passa pelo motor para que "vestido" e "empunhado" valham. Dentro do item elas saem em ordem alfabética,
+// a mesma do `ItemEffects.MarshalJSON`.
 func (r *Ruleset) ComputeEquippedFlags(items []CharacterItem) []EquippedFlag {
 	out := []EquippedFlag{}
 	for _, it := range items {

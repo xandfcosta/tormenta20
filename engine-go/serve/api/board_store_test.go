@@ -227,13 +227,8 @@ func opensBoard(t *testing.T, s *Server, sid int64, place, chao string) *board.B
 
 // A GRAVAÇÃO QUE FALHA RECUSA A MUTAÇÃO E NÃO DEIXA RASTRO NO MAPA.
 //
-// Aqui morava o `TestBoardPersistFailureIsReported`, que prendia a TRANSIÇÃO da
-// marca `Dirty`: avisa quando começa a falhar, avisa quando volta, e não a cada
-// gravação. A marca saiu com a ALE-375, e com ela a pergunta que ela respondia.
-//
-// O que se prende agora é o ramo em volta da gravação, que é a garantia mais
-// forte: com a gravação saindo depois, a peça andava na tela e o disco ficava
-// sem ela — e a única saída era avisar. Agora a peça não anda.
+// Com a gravação saindo depois da mutação, a peça andaria na tela e o disco ficaria sem ela, e a única saída
+// seria avisar. A peça não anda.
 func TestABoardWriteRefusedLeavesTheMapUntouched(t *testing.T) {
 	s := newTestServer(t)
 	ctx := context.Background()

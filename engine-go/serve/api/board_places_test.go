@@ -162,9 +162,6 @@ mesa continua onde estava —, e ficava verde porque dirigia uma porta morta
 */
 // O id do lugar vem do cliente, e o `OpenPlace` é a porta VIVA: sem conferir a
 // crônica, um mestre puxaria para a própria mesa a cena de OUTRA campanha.
-//
-// A regra já esteve presa só no `ShowPlace`, que rota nenhuma chama: o verde era
-// sobre a porta MORTA, e apagá-la como código morto levaria junto a única prova.
 func TestASceneFromAnotherCampaignCannotReachTheTableThroughOpenPlace(t *testing.T) {
 	s, campaign, session := mesaComTaverna(t)
 	ctx := context.Background()
