@@ -4,11 +4,14 @@
   "type": "module",
   "scripts": {
     "test": "playwright test",
+    "typecheck": "tsc --noEmit",
     "test:ui": "playwright test --ui",
     "report": "playwright show-report",
     "install-browser": "playwright install chromium"
   },
   "devDependencies": {
-    "@playwright/test": "latest"
+    "@playwright/test": "1.63.0",
+    "@types/node": "^26.6.12",
+    "typescript": "~7.0.2"
   }
 }

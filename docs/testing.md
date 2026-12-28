@@ -87,6 +87,15 @@ funcionar, e o que ele não mede?"** Os casos que produziram cada linha estão n
   que não conhece.
 - **O medidor de contraste ignora o ALFA**: sabotar a opacidade é sabotagem
   inerte, e não prova guarda nenhum.
+- **O caso certo e o errado têm de DIFERIR no que se afirma.** É a causa mais
+  comum de teste cego: comparar a manobra com a manobra, casar a recusa com uma
+  frase que a recusa vizinha também diz, escrever a conferência dentro do teste.
+  Antes de confiar, diga o que a asserção leria com o defeito posto.
+- **Prove que a quebra CHEGOU ao que se mede**, e uma quebra por vez. Um caso
+  verde sob sabotagem acusa o teste só depois disso: o seletor pode não casar
+  naquela tela, e duas quebras juntas se anulam.
+- **Lista de exceção cobra que cada entrada ainda seja usada.** A que não serve
+  a ninguém fica perdoando, calada, o próximo caso com o mesmo nome.
 
 **Antes de ler AUSÊNCIA como evidência, prove que o canal estaria lá se o evento
 tivesse acontecido**: uma linha que sai sempre, ou o caso positivo conhecido. E

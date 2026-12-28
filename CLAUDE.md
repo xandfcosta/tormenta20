@@ -110,7 +110,7 @@ ele pega para o dano.
   [screens.md](engine-go/docs/screens.md), e as do Datastar, que não deixam erro para
   trás, em [datastar.md](engine-go/docs/datastar.md).
 - **Antes de commitar:** `go test ./...`, `go vet ./...` e `gofmt` no
-  `engine-go/` — mais `pnpm typecheck` lá, quando mexer nas ilhas de JS. Mexeu
+  `engine-go/` — mais `pnpm typecheck` quando mexer nas ilhas de JS ou no `e2e/`. Mexeu
   em gesto de ponteiro, leiaute real ou fluxo entre dois clientes? `cd e2e &&
   npx playwright test` (sobe o próprio servidor e o próprio banco).
 - **Antes de abrir PR:** `pnpm ci:local` roda o que a CI confere, com os artefatos
