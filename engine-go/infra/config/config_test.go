@@ -12,9 +12,9 @@ func TestValidateRefusesProductionWithoutItsOwnSecret(t *testing.T) {
 		name, secret string
 		wantErr      bool
 	}{
-		{name: "empty signs with no key", secret: "", wantErr: true},
-		{name: "the committed dev secret is public", secret: DevJWTSecret, wantErr: true},
-		{name: "its own secret", secret: "6f1c1a0d9e2b", wantErr: false},
+		{name: "vazio assina sem chave", secret: "", wantErr: true},
+		{name: "o segredo versionado de desenvolvimento é público", secret: DevJWTSecret, wantErr: true},
+		{name: "segredo próprio", secret: "6f1c1a0d9e2b", wantErr: false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -22,10 +22,10 @@ func TestValidateRefusesProductionWithoutItsOwnSecret(t *testing.T) {
 
 			err := cfg.Validate()
 			if tc.wantErr != (err != nil) {
-				t.Fatalf("Validate() error = %v, wantErr %v", err, tc.wantErr)
+				t.Fatalf("Validate() deu %v, e devia recusar: %v", err, tc.wantErr)
 			}
 			if err != nil && strings.Contains(err.Error(), tc.secret) && tc.secret != "" {
-				t.Errorf("the error must not echo the secret, got %q", err)
+				t.Errorf("o erro repetiu o segredo: %q", err)
 			}
 		})
 	}
@@ -46,10 +46,10 @@ func TestValidateRefusesProductionWithoutAnAdmin(t *testing.T) {
 	}
 }
 
-// Development stays permissive — that is what makes it development.
+// O desenvolvimento sobe sem segredo.
 func TestValidateAcceptsDevelopmentWithoutASecret(t *testing.T) {
 	if err := (Config{AppEnv: EnvDevelopment}).Validate(); err != nil {
-		t.Fatalf("development must boot without a secret: %v", err)
+		t.Fatalf("o desenvolvimento não subiu sem segredo: %v", err)
 	}
 }
 
@@ -69,18 +69,18 @@ func TestLoadConfigReadsTheEnvironmentFile(t *testing.T) {
 		t.Fatalf("LoadConfig: %v", err)
 	}
 	if cfg.AppEnv != EnvProduction || cfg.Port != "8080" {
-		t.Errorf("LoadConfig() = %+v, want the production file's values", cfg)
+		t.Errorf("LoadConfig() = %+v, e devia ter os valores do arquivo de produção", cfg)
 	}
-	// The DSN's "file:" prefix is stripped for the SQLite driver.
+	// O driver do SQLite quer o caminho sem o "file:" do DSN.
 	if cfg.DatabasePath != "./data/t20-prod.db" {
-		t.Errorf("DatabasePath = %q, want %q", cfg.DatabasePath, "./data/t20-prod.db")
+		t.Errorf("DatabasePath = %q, queria %q", cfg.DatabasePath, "./data/t20-prod.db")
 	}
-	// Normalized on the way in, which is what lets IsAdmin ignore case safely.
+	// A lista é normalizada na entrada, e por isso a caixa do e-mail não importa.
 	if !cfg.IsAdmin("dono@t20.local") || !cfg.IsAdmin("DONO@t20.local") {
 		t.Errorf("AdminEmails = %q, esperado reconhecer o dono em qualquer caixa", cfg.AdminEmails)
 	}
 	if err := cfg.Validate(); err != nil {
-		t.Errorf("the shipped production shape must validate: %v", err)
+		t.Errorf("a configuração de produção de exemplo foi recusada: %v", err)
 	}
 }
 
@@ -101,7 +101,7 @@ func TestLoadConfigDefaultsCORSPerEnvironment(t *testing.T) {
 		t.Run(string(appEnv), func(t *testing.T) {
 			sandboxEnv(t, "CORS_ORIGIN")
 			t.Setenv("APP_ENV", string(appEnv))
-			t.Setenv("ENV_FILE", writeEnvFile(t, "# no CORS_ORIGIN here\n"))
+			t.Setenv("ENV_FILE", writeEnvFile(t, "# sem CORS_ORIGIN\n"))
 
 			cfg, err := LoadConfig()
 
@@ -109,7 +109,7 @@ func TestLoadConfigDefaultsCORSPerEnvironment(t *testing.T) {
 				t.Fatalf("LoadConfig: %v", err)
 			}
 			if got := strings.Join(cfg.CORSOrigins, ","); got != want {
-				t.Errorf("CORSOrigins = %q, want %q", got, want)
+				t.Errorf("CORSOrigins = %q, queria %q", got, want)
 			}
 		})
 	}

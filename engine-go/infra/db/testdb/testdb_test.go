@@ -1,6 +1,7 @@
 package testdb
 
 import (
+	"database/sql"
 	"os"
 	"testing"
 
@@ -9,36 +10,42 @@ import (
 
 func TestMain(m *testing.M) { os.Exit(Run(m)) }
 
-// O banco copiado ABRE PELO CAMINHO DE PRODUÇÃO, e é isso que faz a bancada
-// valer alguma coisa.
-//
-// `db.Open` roda o `assertSchema` (ALE-154), que RECUSA subir nomeando as
-// tabelas que faltam. Então este caso não afirma "o arquivo existe" — ele afirma
-// que o molde chegou até aqui com o schema inteiro.
-//
-// É o que prende a sutileza documentada no `Run`: o molde é FECHADO antes de
-// qualquer cópia porque o `Close` faz o checkpoint do WAL. Copiado com escrita
-// pendente no `-wal`, ele nasceria sem tabelas — e a falha diria "falta tabela",
-// que manda procurar defeito na migração e não na cópia.
-func TestAFreshDatabaseOpensThroughProduction(t *testing.T) {
-	base, err := db.Open(Fresh(t))
+// O BANCO COPIADO JÁ CHEGA MIGRADO. A conta é feita no arquivo cru, antes do `db.Open`: ele migraria um banco vazio
+// sem reclamar, e cada teste pagaria as migrações de novo com a suíte verde. É também o que cobra o `Close` do molde
+// antes da cópia, porque é ele que leva as tabelas do `-wal` para o arquivo copiado.
+func TestTheFreshDatabaseArrivesMigrated(t *testing.T) {
+	path := Fresh(t)
+	raw, err := sql.Open("sqlite", path)
 	if err != nil {
-		t.Fatalf("abrir o banco copiado: %v", err)
+		t.Fatal(err)
 	}
-	defer func() { _ = base.Close() }()
+	arrived := appliedMigrations(t, raw)
+	_ = raw.Close()
 
-	var tables int
-	row := base.QueryRow(`SELECT count(*) FROM sqlite_master WHERE type = 'table'`)
-	if err := row.Scan(&tables); err != nil {
-		t.Fatalf("contar tabelas: %v", err)
+	opened, err := db.Open(path)
+	if err != nil {
+		t.Fatalf("abrir o banco copiado pelo caminho de produção: %v", err)
 	}
-	// O DENOMINADOR: um banco vazio também "abre", e sem esta conta o caso
-	// acima passaria sobre um arquivo de zero byte que o goose acabou de migrar
-	// do nada. Dez é folgado — são mais de vinte —, e o número exato mudaria a
-	// cada migração nova sem dizer nada.
-	if tables < 10 {
-		t.Errorf("%d tabelas no banco copiado: o molde não trouxe o schema", tables)
+	defer func() { _ = opened.Close() }()
+	if after := appliedMigrations(t, opened); arrived != after {
+		t.Errorf("a cópia chegou com %d migrações, e abrir o banco aplicou as outras até %d", arrived, after)
 	}
+}
+
+// appliedMigrations é quantas migrações o banco diz ter, e zero quando nem a tabela de controle existe.
+func appliedMigrations(t *testing.T, database *sql.DB) int {
+	t.Helper()
+	var controlled, applied int
+	if err := database.QueryRow(`SELECT count(*) FROM sqlite_master WHERE name = 'goose_db_version'`).Scan(&controlled); err != nil {
+		t.Fatalf("ler o esquema: %v", err)
+	}
+	if controlled == 0 {
+		return 0
+	}
+	if err := database.QueryRow(`SELECT count(*) FROM goose_db_version`).Scan(&applied); err != nil {
+		t.Fatalf("contar as migrações: %v", err)
+	}
+	return applied
 }
 
 // Duas cópias são INDEPENDENTES: escrever numa não aparece na outra.
@@ -48,8 +55,8 @@ func TestAFreshDatabaseOpensThroughProduction(t *testing.T) {
 // uns dos outros na ordem em que rodassem. É o pior defeito possível numa
 // bancada: ele não falha, ele acopla.
 func TestTwoFreshDatabasesDoNotShareState(t *testing.T) {
-	first, segundo := Fresh(t), Fresh(t)
-	if first == segundo {
+	first, second := Fresh(t), Fresh(t)
+	if first == second {
 		t.Fatal("as duas cópias são o mesmo arquivo")
 	}
 
@@ -64,7 +71,7 @@ func TestTwoFreshDatabasesDoNotShareState(t *testing.T) {
 		t.Fatalf("gravar na primeira: %v", err)
 	}
 
-	b, err := db.Open(segundo)
+	b, err := db.Open(second)
 	if err != nil {
 		t.Fatalf("abrir a segunda: %v", err)
 	}

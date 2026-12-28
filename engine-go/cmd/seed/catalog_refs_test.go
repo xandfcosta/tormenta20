@@ -2,119 +2,154 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 )
 
-// O SEED QUE MENTE É CARO DE UM JEITO ESPECÍFICO.
-//
-// Ele não quebra nada: ele produz um personagem QUASE certo. O relato que abriu
-// a issue foi `machado-de-batalha` no lugar de `machado-batalha` — o personagem
-// nasceu SEM a arma, a ficha abriu normal, e não houve erro em lugar nenhum. O
-// e2e roda contra a seed, então um combatente sem a arma dele vira um teste
-// medindo o ambiente e não o app.
-//
-// Só `create.items[].catalogId` era conferido. Tudo o mais que aponta para o
-// catálogo — raça, origem, classe, deus, poder concedido, magia — entrava cru.
-func TestTheSeedRefusesEveryUnknownCatalogReference(t *testing.T) {
-	cases := []struct {
-		field string
-		wrong string
-		wait  string
-	}{
-		{"races", "Anãoo", "races"},
-		{"origin", "Acóito", "origin"},
-		{"className", "Arcanistaa", "classes"},
-		{"god", "Alihanna", "god"},
-		{"godPowers", "Benção do Mana", "godPowers"},
-		{"spell", "bola-de-fog", "magia"},
-		{"item", "machado-de-batalha", "item"},
-		{"powerChoice", "espada-curtaa", "opções de Especialização em Arma"},
-		// A opção do Especialista é perícia TREINADA da própria ficha (ALE-501).
-		{"specialistChoice", "Diplomacia", "opções de Especialista"},
-		// A escolha em PAR aponta um companheiro que a ficha tem (p62); este ela não tem.
-		{"pairedChoice", "montaria:fortao", "opções de Companheiro Animal Aprimorado"},
-		// …e um tipo que ele ainda não é.
-		{"pairedSameType", "guardiao:guardiao", "opções de Companheiro Animal Aprimorado"},
-		// A escolha de habilidade de raça aponta perícia ou poder (ALE-493).
-		{"raceAbilityPick", "Atuaçao", "opções de Deformidade"},
-	}
-	for _, tc := range cases {
-		t.Run(tc.field, func(t *testing.T) {
-			sf := sujaOCampo(t, tc.field, tc.wrong)
-			err := validateCatalogRefs(sf)
-			if err == nil {
-				t.Fatalf("%s = %q passou em silêncio: o personagem nasceria sem isso e a ficha abriria normal",
-					tc.field, tc.wrong)
+// brokenSeedRef é uma referência errada posta no seed de verdade. `field` é o campo do `create` que ela suja, e vazio
+// para o que mora fora dele. `spoil` troca o valor e diz se o personagem tinha o que trocar.
+type brokenSeedRef struct {
+	field, wrong, catalog string
+	spoil                 func(ch *seedCharacter, create map[string]any, wrong string) bool
+}
+
+// brokenSeedRefs é TODA referência do seed ao catálogo, com um caso para cada. O `TestEveryCreateFieldOfTheSeedIsClassified`
+// lê esta tabela: campo do `create` que aponta para o catálogo e não tem caso aqui reprova lá.
+var brokenSeedRefs = map[string]brokenSeedRef{
+	"raça":                {"races", "Anãoo", "raças", spoilFirst("races")},
+	"origem":              {"origin", "Acóito", "origens", spoilText("origin")},
+	"tamanho":             {"size", "Médioo", "tamanhos", spoilText("size")},
+	"deus":                {"god", "Alihanna", "deuses", spoilText("god")},
+	"poder concedido":     {"godPowers", "Benção do Mana", "poderes concedidos", spoilFirst("godPowers")},
+	"classe":              {"classes", "Arcanistaa", "classes", spoilFirstEntry("classes", "className")},
+	"item":                {"items", "machado-de-batalha", "itens", spoilFirstEntry("items", "catalogId")},
+	"poder de classe":     {"classPowers", "class.guerreiro.ataque-especiall", "poderes", spoilFirst("classPowers")},
+	"benefício de origem": {"originChoices", "acolito-curaa", "benefícios de origem", spoilFirst("originChoices")},
+	"perícia treinada":    {"trainedExpertises", "Atletismoo", "perícias", spoilFirst("trainedExpertises")},
+	// A referência é a CHAVE do objeto, e por isso não se parece com uma.
+	"classe da escolha": {"classChoices", "Arcanistaa", "classes",
+		func(_ *seedCharacter, create map[string]any, wrong string) bool {
+			choices, _ := create["classChoices"].(map[string]any)
+			if len(choices) == 0 {
+				return false
 			}
-			// A MENSAGEM carrega o valor ofensor, que é a regra da casa — e aqui
-			// ela vale duplo, porque quem a lê está a meio caminho de escrever um
-			// teste sobre esse personagem.
-			if !strings.Contains(err.Error(), tc.wrong) {
-				t.Errorf("a mensagem não diz qual valor está errado: %v", err)
-			}
-			if !strings.Contains(err.Error(), tc.wait) {
-				t.Errorf("a mensagem não diz de que catálogo se trata (esperava %q): %v", tc.wait, err)
-			}
-		})
+			create["classChoices"] = map[string]any{wrong: map[string]any{}}
+			return true
+		}},
+	"arma do poder": {"powerChoices", "espada-curtaa", "opções de Especialização em Arma",
+		spoilPick("powerChoices", "class.guerreiro.especializacao-em-arma")},
+	// A opção do Especialista é perícia TREINADA da própria ficha.
+	"perícia do Especialista": {"powerChoices", "Diplomacia", "opções de Especialista",
+		spoilPick("powerChoices", "class.ladino.especialista")},
+	// A escolha em PAR aponta um companheiro que a ficha tem (p62), e um tipo que ele ainda não é.
+	"companheiro que a ficha não tem": {"powerChoices", "montaria:fortao", "opções de Companheiro Animal Aprimorado",
+		spoilPick("powerChoices", "class.druida.companheiro-animal-aprimorado")},
+	"companheiro do mesmo tipo": {"powerChoices", "guardiao:guardiao", "opções de Companheiro Animal Aprimorado",
+		spoilPick("powerChoices", "class.druida.companheiro-animal-aprimorado")},
+	"habilidade de raça": {"raceAttributeChoices", "Atuaçao", "opções de Deformidade",
+		func(_ *seedCharacter, create map[string]any, wrong string) bool {
+			choices, _ := create["raceAttributeChoices"].(map[string]any)
+			return spoilPick("abilityPicks", "lefou-deformidade")(nil, choices, wrong)
+		}},
+	"magia": {"", "bola-de-fog", "magias", func(ch *seedCharacter, _ map[string]any, wrong string) bool {
+		if len(ch.Spells) == 0 {
+			return false
+		}
+		ch.Spells[0].ID = wrong
+		return true
+	}},
+	"encanto": {"", "flamejantee", "itens", func(ch *seedCharacter, _ map[string]any, wrong string) bool {
+		if len(ch.Enchants) == 0 {
+			return false
+		}
+		ch.Enchants[0].Enchants[0] = wrong
+		return true
+	}},
+	"arma encantada": {"", "espada-longaa", "itens", func(ch *seedCharacter, _ map[string]any, wrong string) bool {
+		if len(ch.Enchants) == 0 {
+			return false
+		}
+		ch.Enchants[0].Item = wrong
+		return true
+	}},
+	"melhoria": {"", "certeiraa", "itens", func(ch *seedCharacter, _ map[string]any, wrong string) bool {
+		if len(ch.Overlays) == 0 || len(ch.Overlays[0].Improvements) == 0 {
+			return false
+		}
+		ch.Overlays[0].Improvements[0] = wrong
+		return true
+	}},
+	"material": {"", "adamantee", "itens", func(ch *seedCharacter, _ map[string]any, wrong string) bool {
+		if len(ch.Overlays) == 0 {
+			return false
+		}
+		ch.Overlays[0].Material = wrong
+		return true
+	}},
+}
+
+func spoilText(field string) func(*seedCharacter, map[string]any, string) bool {
+	return func(_ *seedCharacter, create map[string]any, wrong string) bool {
+		if text, _ := create[field].(string); text == "" {
+			return false
+		}
+		create[field] = wrong
+		return true
 	}
 }
 
-// O VIZINHO, porque errar id é ERRO DE DIGITAÇÃO, e digitação tem vizinho.
-//
-// `machado-de-batalha` está a distância 3 de `machado-batalha` num catálogo que
-// também tem `machado-guerra`, `machado-anao` e `machado-taurico` — sem a
-// sugestão, quem lê a mensagem vai procurar o id certo na mão.
-func TestTheRefusalSuggestsTheNeighbourWhenThereIsOne(t *testing.T) {
-	err := validateCatalogRefs(sujaOCampo(t, "item", "machado-de-batalha"))
-	if err == nil {
-		t.Fatal("o item errado passou: o resto deste caso não mediria nada")
-	}
-	if !strings.Contains(err.Error(), "machado-batalha") {
-		t.Errorf("a mensagem não sugere o vizinho óbvio: %v", err)
+func spoilFirst(field string) func(*seedCharacter, map[string]any, string) bool {
+	return func(_ *seedCharacter, create map[string]any, wrong string) bool {
+		list, _ := create[field].([]any)
+		if len(list) == 0 {
+			return false
+		}
+		list[0] = wrong
+		return true
 	}
 }
 
-// O SEED DE VERDADE PASSA, e sem isto os casos acima passariam com um validador
-// que recusa tudo — que é o modo de falhar mais fácil de escrever.
-func TestTheRealSeedHasNoUnknownCatalogReference(t *testing.T) {
-	var sf seedFile
-	if err := json.Unmarshal(seedData, &sf); err != nil {
-		t.Fatalf("seed-data.json: %v", err)
-	}
-	if len(sf.Users) == 0 {
-		t.Fatal("o seed veio sem usuários: o que vem abaixo não mediria nada")
-	}
-	if err := validateCatalogRefs(sf); err != nil {
-		t.Errorf("o seed do repositório tem referência quebrada: %v", err)
+func spoilFirstEntry(field, key string) func(*seedCharacter, map[string]any, string) bool {
+	return func(_ *seedCharacter, create map[string]any, wrong string) bool {
+		list, _ := create[field].([]any)
+		if len(list) == 0 {
+			return false
+		}
+		list[0].(map[string]any)[key] = wrong
+		return true
 	}
 }
 
-// sujaOCampo devolve o seed de verdade com UM valor trocado por um errado.
-//
-// Do seed de verdade e não de um fixture à mão: um fixture teria a forma que eu
-// imagino, e o que precisa ser conferido é a forma que o arquivo TEM.
-func sujaOCampo(t *testing.T, field, wrong string) seedFile {
+func spoilPick(field, owner string) func(*seedCharacter, map[string]any, string) bool {
+	return func(_ *seedCharacter, create map[string]any, wrong string) bool {
+		picks, _ := create[field].(map[string]any)
+		return spoilFirst(owner)(nil, picks, wrong)
+	}
+}
+
+func realSeed(t *testing.T) seedFile {
 	t.Helper()
 	var sf seedFile
 	if err := json.Unmarshal(seedData, &sf); err != nil {
 		t.Fatalf("seed-data.json: %v", err)
 	}
-	for iu := range sf.Users {
-		for ic := range sf.Users[iu].Characters {
-			ch := &sf.Users[iu].Characters[ic]
-			if field == "spell" {
-				if len(ch.Spells) == 0 {
-					continue
-				}
-				ch.Spells[0].ID = wrong
-				return sf
-			}
-			var create map[string]json.RawMessage
+	return sf
+}
+
+// spoiledSeed devolve o seed de verdade com UM valor trocado por um errado. Do seed de verdade, e não de um montado à
+// mão, que teria a forma que se imagina e não a que o arquivo tem.
+func spoiledSeed(t *testing.T, ref brokenSeedRef) seedFile {
+	t.Helper()
+	sf := realSeed(t)
+	for _, user := range sf.Users {
+		for i := range user.Characters {
+			ch := &user.Characters[i]
+			var create map[string]any
 			if err := json.Unmarshal(ch.Create, &create); err != nil {
-				t.Fatalf("create do personagem %d: %v", ic, err)
+				t.Fatalf("create do personagem %d de %s: %v", i+1, user.Email, err)
 			}
-			if !sujaOCriar(t, create, field, wrong) {
+			if !ref.spoil(ch, create, ref.wrong) {
 				continue
 			}
 			raw, err := json.Marshal(create)
@@ -125,176 +160,41 @@ func sujaOCampo(t *testing.T, field, wrong string) seedFile {
 			return sf
 		}
 	}
-	t.Fatalf("nenhum personagem do seed tem o campo %q: o caso mediria um seed que não existe", field)
+	t.Fatalf("nenhum personagem do seed tem onde pôr %q: o caso mediria um seed que não existe", ref.wrong)
 	return sf
 }
 
-func sujaOCriar(t *testing.T, create map[string]json.RawMessage, field, wrong string) bool {
-	t.Helper()
-	switch field {
-	case "races":
-		return trocaNaLista(t, create, "races", wrong)
-	case "item":
-		return trocaNoItem(t, create, wrong)
-	case "className":
-		return trocaNaClasse(t, create, wrong)
-	case "powerChoice":
-		return trocaNaEscolhaDaArma(t, create, wrong)
-	case "specialistChoice":
-		return powerPickSwapped(t, create, "class.ladino.especialista", wrong)
-	case "pairedChoice", "pairedSameType":
-		return powerPickSwapped(t, create, "class.druida.companheiro-animal-aprimorado", wrong)
-	case "raceAbilityPick":
-		return raceAbilityPickSwapped(t, create, wrong)
-	case "godPowers":
-		if _, found := create[field]; !found {
-			return false
-		}
-		raw, err := json.Marshal([]string{wrong})
-		if err != nil {
-			t.Fatalf("marshal de %q: %v", wrong, err)
-		}
-		create[field] = raw
-		return true
-	default: // origin, god — strings simples
-		if _, found := create[field]; !found {
-			return false
-		}
-		raw, err := json.Marshal(wrong)
-		if err != nil {
-			t.Fatalf("marshal de %q: %v", wrong, err)
-		}
-		create[field] = raw
-		return true
+// O SEED QUE MENTE É RECUSADO, e a mensagem diz o valor e o catálogo. Sem isto o personagem nasce SEM a arma ou o
+// poder, a ficha abre normal, e o e2e passa a medir a semente e não o app.
+func TestTheSeedRefusesEveryUnknownCatalogReference(t *testing.T) {
+	for name, ref := range brokenSeedRefs {
+		t.Run(name, func(t *testing.T) {
+			err := validateCatalogRefs(spoiledSeed(t, ref))
+			if err == nil {
+				t.Fatalf("%q passou em silêncio: o personagem nasceria sem isso e a ficha abriria normal", ref.wrong)
+			}
+			if want := fmt.Sprintf("%q não existe no catálogo de %s", ref.wrong, ref.catalog); !strings.Contains(err.Error(), want) {
+				t.Errorf("a recusa não diz %q: %v", want, err)
+			}
+		})
 	}
 }
 
-func trocaNaLista(t *testing.T, create map[string]json.RawMessage, key, wrong string) bool {
-	t.Helper()
-	raw, found := create[key]
-	if !found {
-		return false
+// A RECUSA SUGERE O VIZINHO: errar id é erro de digitação, e sem a sugestão quem lê procura o certo na mão.
+func TestTheRefusalSuggestsTheNeighbourWhenThereIsOne(t *testing.T) {
+	err := validateCatalogRefs(spoiledSeed(t, brokenSeedRefs["item"]))
+	if err == nil || !strings.Contains(err.Error(), `você quis dizer "machado-batalha"?`) {
+		t.Errorf("a recusa não sugere o vizinho óbvio: %v", err)
 	}
-	var list []string
-	if err := json.Unmarshal(raw, &list); err != nil || len(list) == 0 {
-		return false
-	}
-	list[0] = wrong
-	novo, err := json.Marshal(list)
-	if err != nil {
-		t.Fatalf("marshal de %s: %v", key, err)
-	}
-	create[key] = novo
-	return true
 }
 
-func trocaNaClasse(t *testing.T, create map[string]json.RawMessage, wrong string) bool {
-	t.Helper()
-	raw, found := create["classes"]
-	if !found {
-		return false
+// O SEED DE VERDADE PASSA: sem isto, um validador que recusa tudo passaria nos casos acima.
+func TestTheRealSeedHasNoUnknownCatalogReference(t *testing.T) {
+	sf := realSeed(t)
+	if len(sf.Users) == 0 {
+		t.Fatal("o seed veio sem usuários: não há o que medir")
 	}
-	var classes []map[string]json.RawMessage
-	if err := json.Unmarshal(raw, &classes); err != nil || len(classes) == 0 {
-		return false
+	if err := validateCatalogRefs(sf); err != nil {
+		t.Errorf("o seed do repositório tem referência quebrada: %v", err)
 	}
-	name, err := json.Marshal(wrong)
-	if err != nil {
-		t.Fatalf("marshal de %q: %v", wrong, err)
-	}
-	classes[0]["className"] = name
-	novo, err := json.Marshal(classes)
-	if err != nil {
-		t.Fatalf("marshal das classes: %v", err)
-	}
-	create["classes"] = novo
-	return true
-}
-
-func trocaNoItem(t *testing.T, create map[string]json.RawMessage, wrong string) bool {
-	t.Helper()
-	raw, found := create["items"]
-	if !found {
-		return false
-	}
-	var items []map[string]json.RawMessage
-	if err := json.Unmarshal(raw, &items); err != nil || len(items) == 0 {
-		return false
-	}
-	id, err := json.Marshal(wrong)
-	if err != nil {
-		t.Fatalf("marshal de %q: %v", wrong, err)
-	}
-	items[0]["catalogId"] = id
-	novo, err := json.Marshal(items)
-	if err != nil {
-		t.Fatalf("marshal dos itens: %v", err)
-	}
-	create["items"] = novo
-	return true
-}
-
-// powerPickSwapped troca a primeira escolha do poder pelo valor errado: no Especialista, uma perícia que a
-// ficha não treinou; no Aprimorado, o par com um companheiro que ela não tem.
-func powerPickSwapped(t *testing.T, create map[string]json.RawMessage, power, wrong string) bool {
-	t.Helper()
-	var picks map[string][]string
-	if json.Unmarshal(create["powerChoices"], &picks) != nil {
-		return false
-	}
-	if len(picks[power]) == 0 {
-		return false
-	}
-	picks[power][0] = wrong
-	raw, err := json.Marshal(picks)
-	if err != nil {
-		t.Fatalf("remontar o powerChoices: %v", err)
-	}
-	create["powerChoices"] = raw
-	return true
-}
-
-// raceAbilityPickSwapped suja a primeira escolha da Deformidade.
-func raceAbilityPickSwapped(t *testing.T, create map[string]json.RawMessage, wrong string) bool {
-	t.Helper()
-	var blob map[string]json.RawMessage
-	if json.Unmarshal(create["raceAttributeChoices"], &blob) != nil {
-		return false
-	}
-	var picks map[string][]string
-	if json.Unmarshal(blob["abilityPicks"], &picks) != nil || len(picks["lefou-deformidade"]) == 0 {
-		return false
-	}
-	picks["lefou-deformidade"][0] = wrong
-	rawPicks, err := json.Marshal(picks)
-	if err != nil {
-		t.Fatalf("remontar o abilityPicks: %v", err)
-	}
-	blob["abilityPicks"] = rawPicks
-	raw, err := json.Marshal(blob)
-	if err != nil {
-		t.Fatalf("remontar o raceAttributeChoices: %v", err)
-	}
-	create["raceAttributeChoices"] = raw
-	return true
-}
-
-// trocaNaEscolhaDaArma suja a arma escolhida na Especialização em Arma.
-func trocaNaEscolhaDaArma(t *testing.T, create map[string]json.RawMessage, wrong string) bool {
-	t.Helper()
-	var picks map[string][]string
-	if json.Unmarshal(create["powerChoices"], &picks) != nil {
-		return false
-	}
-	const poder = "class.guerreiro.especializacao-em-arma"
-	if len(picks[poder]) == 0 {
-		return false
-	}
-	picks[poder][0] = wrong
-	raw, err := json.Marshal(picks)
-	if err != nil {
-		t.Fatalf("remontar o powerChoices: %v", err)
-	}
-	create["powerChoices"] = raw
-	return true
 }

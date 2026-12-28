@@ -169,19 +169,44 @@ func TestUnsubscribeRemovesTheListener(t *testing.T) {
 	}
 }
 
-// Publicar de várias goroutines não corrompe a lista. O `-race` é quem mede
-// isto; sem ele o caso passa mesmo com a trava errada.
-func TestPublishAndSubscribeConcurrently(t *testing.T) {
+// QUEM FICA RECEBE CADA EVENTO UMA VEZ ENQUANTO OUTRAS ABAS ENTRAM E SAEM. Sem a trava, a lista se reescreve no meio da
+// entrega, e quem fica perde o evento ou o recebe repetido. A conta não depende do `-race`, que o portão não liga.
+func TestTheListenerThatStaysGetsEachEventOnceWhileOthersComeAndGo(t *testing.T) {
 	var b Bus
-	var wg sync.WaitGroup
-	for i := 0; i < 8; i++ {
-		wg.Add(2)
-		go func() { defer wg.Done(); b.Publish(TurnAdvanced{SessionID: 7}) }()
-		go func() { defer wg.Done(); _, stop := b.Subscribe(OfSession(7)); stop() }()
+	// As que saem estão NA FRENTE de quem fica: é a saída delas que muda a posição dele na lista.
+	const inFront = 2_000
+	leaving := make([]func(), inFront)
+	for i := range leaving {
+		_, leaving[i] = b.Subscribe(OfSession(8))
 	}
-	wg.Wait()
+	stays, stop := b.Subscribe(OfSession(7))
+	defer stop()
 
-	if n := b.Listeners(); n != 0 {
-		t.Errorf("%d ouvintes sobraram depois de todas as baixas", n)
+	var tabs sync.WaitGroup
+	tabs.Go(func() {
+		for _, leave := range leaving {
+			leave()
+		}
+	})
+	// Duas entrando ao mesmo tempo: é o par de entradas que se atropela sem a trava.
+	for range 2 {
+		tabs.Go(func() {
+			for range inFront {
+				_, leave := b.Subscribe(OfSession(8))
+				leave()
+			}
+		})
+	}
+	const published = 2_000
+	for range published {
+		b.Publish(TurnAdvanced{SessionID: 7})
+	}
+	tabs.Wait()
+
+	if got := int64(len(stays.C)) + stays.Dropped(); got != published {
+		t.Errorf("quem ficou viu %d eventos, entre a fila e os descartados, e saíram %d", got, published)
+	}
+	if n := b.Listeners(); n != 1 {
+		t.Errorf("sobraram %d ouvintes, e só um ficou", n)
 	}
 }
