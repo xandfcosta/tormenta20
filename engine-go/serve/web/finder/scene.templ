@@ -15,9 +15,7 @@ import "strconv"
 // `scene-nav.ts` procura `dialog[open]`. Sem isso as setas continuariam andando
 // na lista ATRÁS da caixa.
 //
-// O `scene-ds` vai NA CAIXA, porque ela abre por cima das telas que ainda não migraram,
-// e os tokens do Tempestade só valem dentro desse escopo. Não é um `ds.Dialog` porque o
-// campo mora na cabeça, no lugar do título.
+// Não é um `ds.Dialog` porque o campo mora na cabeça, no lugar do título.
 //
 // A caixa mora na CASCA e é desenhada UMA vez por página. Ela não é remendada —
 // só o `#finder-found` de dentro é —, e essa divisão importa: o
@@ -26,7 +24,7 @@ import "strconv"
 templ Dialog() {
 	<dialog
 		id="finder"
-		class="scene-ds ds-dialog ds-finder"
+		class="ds-dialog ds-finder"
 		data-preserve-attr="open"
 		aria-labelledby="finder-title"
 		data-on:keydown={ ui.WalkTheSearch }
