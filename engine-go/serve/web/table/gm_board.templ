@@ -20,7 +20,7 @@ import (
 templ gmBoardRegion(v View) {
 	<div id="table-board" class="ds-board-region">
 		@gmBoard(v.Board, v)
-		<p class="ds-help ds-board-refusal" data-show="$move_error != ''" data-text="$move_error" aria-live="assertive"></p>
+		<p class="ds-help ds-board-refusal" data-show="$move_error != ''" style="display:none" data-text="$move_error" aria-live="assertive"></p>
 	</div>
 }
 

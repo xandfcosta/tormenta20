@@ -96,7 +96,7 @@ func blockEditor(v View) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</div></div><p role=\"alert\" data-show=\"$draft_error !== ''\" data-text=\"$draft_error\" class=\"ds-help ds-reg-error ds-npc-error\"></p><div class=\"ds-dialog-foot\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</div></div><p role=\"alert\" data-show=\"$draft_error !== ''\" style=\"display:none\" data-text=\"$draft_error\" class=\"ds-help ds-reg-error ds-npc-error\"></p><div class=\"ds-dialog-foot\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -532,14 +532,14 @@ func blockMana() templ.Component {
 			templ_7745c5c3_Var16 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "<div class=\"ds-field\"><label for=\"npc-mp\">Pontos de Mana</label><div class=\"ds-npc-mana\"><label class=\"ds-npc-check\"><input type=\"checkbox\" data-bind=\"draft.conjura\"> Conjura</label> <input id=\"npc-mp\" class=\"ds-input\" type=\"number\" min=\"0\" max=\"999\" data-show=\"$draft.conjura\" data-bind=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "<div class=\"ds-field\"><label for=\"npc-mp\">Pontos de Mana</label><div class=\"ds-npc-mana\"><label class=\"ds-npc-check\"><input type=\"checkbox\" data-bind=\"draft.conjura\"> Conjura</label> <input id=\"npc-mp\" class=\"ds-input\" type=\"number\" min=\"0\" max=\"999\" data-show=\"$draft.conjura\" style=\"display:none\" data-bind=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var17 string
 		templ_7745c5c3_Var17, templ_7745c5c3_Err = templ.ResolveAttributeValue(draftField("pm"))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `serve/web/table/npc_editor.templ`, Line: 134, Col: 126}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `serve/web/table/npc_editor.templ`, Line: 134, Col: 147}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var17)
 		if templ_7745c5c3_Err != nil {
@@ -1669,7 +1669,7 @@ func fillByND(v View) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 105, "</p><p class=\"ds-help\" data-show=\"$draft_guide !== ''\" data-text=\"$draft_guide\"></p></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 105, "</p><p class=\"ds-help\" data-show=\"$draft_guide !== ''\" style=\"display:none\" data-text=\"$draft_guide\"></p></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

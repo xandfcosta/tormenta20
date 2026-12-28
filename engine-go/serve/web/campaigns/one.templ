@@ -407,7 +407,7 @@ templ rulesPanel(v oneView) {
 		for _, rule := range optionalRules {
 			@ruleSwitch(v, rule)
 		}
-		<p class="ds-help ds-reg-error" data-show="$rule_error != ''" data-text="$rule_error"></p>
+		<p class="ds-help ds-reg-error" data-show="$rule_error != ''" style="display:none" data-text="$rule_error"></p>
 	</section>
 }
 

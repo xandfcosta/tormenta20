@@ -1,6 +1,10 @@
 package table
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/a-h/templ"
+)
 
 // AS SUPERFÍCIES DO JOGADOR.
 //
@@ -64,6 +68,21 @@ func surfaces(v View) []playerSurface {
 // com o do painel, e dois literais divergem no dia em que alguém renomear um.
 func surface(which string) string {
 	return fmt.Sprintf("$surface === %q", which)
+}
+
+// surfaceShown é o `data-show` de uma superfície e o `display:none` de quem não é a da abertura: o `data-show` só vale
+// depois que o Datastar carrega, e até lá as quatro apareceriam empilhadas.
+//
+//	surfaceShown(superficieDaFicha) // data-show="$surface === …" style="display:none"
+func surfaceShown(which string) templ.Attributes {
+	attrs := templ.Attributes{"data-show": surface(which)}
+	if which == superficieDasAcoes {
+		attrs["data-show"] = actionsSurfaceShows()
+	}
+	if which != DefaultOpeningSurface {
+		attrs["style"] = "display:none"
+	}
+	return attrs
 }
 
 // pickSurface liga a pedida. Não desliga ao reclicar, ao contrário do

@@ -660,7 +660,7 @@ func wildPrimalChoices(p *wildPrimalView) templ.Component {
 			templ_7745c5c3_Var30 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<div class=\"ds-field\" data-show=\"$wild_second !== ''\"><span class=\"ds-field-label\">Arma natural de</span><div class=\"ds-options\" role=\"group\" aria-label=\"Arma natural de\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<div class=\"ds-field\" data-show=\"$wild_second !== ''\" style=\"display:none\"><span class=\"ds-field-label\">Arma natural de</span><div class=\"ds-options\" role=\"group\" aria-label=\"Arma natural de\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -678,7 +678,7 @@ func wildPrimalChoices(p *wildPrimalView) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "</div></div><div class=\"ds-field\" data-show=\"$wild_second !== ''\"><span class=\"ds-field-label\">Tamanho de</span><div class=\"ds-options\" role=\"group\" aria-label=\"Tamanho de\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "</div></div><div class=\"ds-field\" data-show=\"$wild_second !== ''\" style=\"display:none\"><span class=\"ds-field-label\">Tamanho de</span><div class=\"ds-options\" role=\"group\" aria-label=\"Tamanho de\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

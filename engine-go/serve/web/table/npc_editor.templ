@@ -51,7 +51,7 @@ templ blockEditor(v View) {
 		// A RECUSA fica junto dos botões: quem lê está com o formulário aberto, e
 		// uma frase atrás do painel é uma frase que ninguém lê. Sinal próprio para
 		// não disputar com o `command_error`, que é da fila.
-		<p role="alert" data-show="$draft_error !== ''" data-text="$draft_error" class="ds-help ds-reg-error ds-npc-error"></p>
+		<p role="alert" data-show="$draft_error !== ''" style="display:none" data-text="$draft_error" class="ds-help ds-reg-error ds-npc-error"></p>
 		<div class="ds-dialog-foot">
 			@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": closeEditor}) {
 				Cancelar
@@ -131,7 +131,7 @@ templ blockMana() {
 				<input type="checkbox" data-bind="draft.conjura"/>
 				Conjura
 			</label>
-			<input id="npc-mp" class="ds-input" type="number" min="0" max="999" data-show="$draft.conjura" data-bind={ draftField("pm") }/>
+			<input id="npc-mp" class="ds-input" type="number" min="0" max="999" data-show="$draft.conjura" style="display:none" data-bind={ draftField("pm") }/>
 		</div>
 	</div>
 }
@@ -311,6 +311,6 @@ templ fillByND(v View) {
 			Preencher pelo ND
 		}
 		<p class="ds-help" data-show={ "!(" + ndInTheTable() + ")" }>{ outsideTheTable }</p>
-		<p class="ds-help" data-show="$draft_guide !== ''" data-text="$draft_guide"></p>
+		<p class="ds-help" data-show="$draft_guide !== ''" style="display:none" data-text="$draft_guide"></p>
 	</div>
 }

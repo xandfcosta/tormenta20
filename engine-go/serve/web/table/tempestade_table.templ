@@ -44,12 +44,12 @@ templ tempestadeTableScene(v View) {
 				data-on-signal-patch={ sheetui.SheetRefetch(*v.MySheet) }
 				hidden
 			></div>
-			<div class="ds-session-surface" data-show={ surface(superficieDaFicha) }>
+			<div class="ds-session-surface" { surfaceShown(superficieDaFicha)... }>
 				@sheetui.SceneBody(*v.MySheet)
 			</div>
 			// AS AÇÕES: a barra de alvo fixa em cima e a lista rolando por baixo. No tabuleiro, com o painel
 			// aberto, a mesma superfície vira o painel das ações contra o alvo (`board_target.go`).
-			<div class="ds-session-surface" data-show={ actionsSurfaceShows() } data-class={ actionsSurfaceMode() }>
+			<div class="ds-session-surface" { surfaceShown(superficieDasAcoes)... } data-class={ actionsSurfaceMode() }>
 				@tempestadeTargetBar(v)
 				<div class="ds-session-scroll">
 					@sheetui.ActionsSurface(*v.MySheet)
@@ -59,7 +59,7 @@ templ tempestadeTableScene(v View) {
 		// A MESA: o registro, a fila e o grupo, cada um região do stream. A ordem
 		// troca sozinha fora de cena (o grupo vem primeiro), pelo CSS, porque as
 		// regiões mudam por conta própria e a casca não.
-		<div class="ds-session-surface" data-show={ surface(superficieDaMesa) }>
+		<div class="ds-session-surface" { surfaceShown(superficieDaMesa)... }>
 			<div class="ds-session-scroll">
 				<div class="ds-mesa">
 					@tempestadeRegister(v)
@@ -70,7 +70,7 @@ templ tempestadeTableScene(v View) {
 		</div>
 		// O TABULEIRO: o mapa ocupa a superfície inteira, e ela não rola — quem
 		// anda é a janela do plano.
-		<div class="ds-session-surface" data-show={ surface(superficieDoTabuleiro) }>
+		<div class="ds-session-surface" { surfaceShown(superficieDoTabuleiro)... }>
 			@tempestadeBoardRegion(v)
 		</div>
 	</main>

@@ -40,7 +40,7 @@ templ gmTempestadeScene(v View) {
 			}
 		</nav>
 		<div class="ds-gm-grid" data-class="{'ds-gm-no-queue': !$gm_queue_open}">
-			<div class="ds-session-surface ds-gm-col" data-gm-col="queue" data-show={ surface(superficieDaMesa) }>
+			<div class="ds-session-surface ds-gm-col" data-gm-col="queue" { surfaceShown(superficieDaMesa)... }>
 				<div class="ds-session-scroll">
 					@gmQueue(v)
 				</div>
@@ -49,7 +49,7 @@ templ gmTempestadeScene(v View) {
 				@ui.Icon("PanelLeftOpen", "ds-icon")
 				<span>Fila</span>
 			</button>
-			<div class="ds-session-surface ds-gm-col" data-gm-col="board" data-show={ surface(superficieDoTabuleiro) }>
+			<div class="ds-session-surface ds-gm-col" data-gm-col="board" { surfaceShown(superficieDoTabuleiro)... }>
 				@gmBoardRegion(v)
 			</div>
 		</div>
@@ -94,7 +94,7 @@ templ gmTurnBar(v View) {
 		}
 		if v.GM != nil {
 			<span class="ds-row-meta ds-gm-turn-what" aria-live="polite">{ v.GM.Counter }</span>
-			<p class="ds-help ds-reg-error" data-show="$command_error != ''" data-text="$command_error" aria-live="assertive"></p>
+			<p class="ds-help ds-reg-error" data-show="$command_error != ''" style="display:none" data-text="$command_error" aria-live="assertive"></p>
 			if v.SceneActive {
 				@ds.IconButton(ds.ButtonSecondary, "ChevronLeft", "Turno anterior", gmTurnAttrs(v, "iniciativa/vez-anterior"))
 				@ds.Button(ds.ButtonPrimary, gmTurnAttrs(v, "iniciativa/proxima-vez")) {

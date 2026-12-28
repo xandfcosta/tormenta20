@@ -4,6 +4,7 @@ import { expectTextIsDrawnWithAShippedFace } from './support/fonts'
 import { expectNothingIsClippedSideways, measureSidewaysClipping } from './support/geometry'
 import { MEASURED_SCENES, SESSION_FILE } from './support/measured-scenes'
 import { expectOneFocusRing } from './support/focus'
+import { expectNothingIsPaintedAndThenHidden, recordNodesBornShown } from './support/born-visible'
 import { DS_TEXT_FLOOR, DS_TOUCH_FLOOR, measureDsText, measureDsTouchTargets } from './support/ds-floors'
 
 /**
@@ -119,6 +120,7 @@ for (const [label, scene] of Object.entries(MEASURED_SCENES)) {
       test.use({ storageState: SESSION_FILE[visit.session], colorScheme: visit.colorScheme ?? 'light' })
 
       test(`no desktop: contraste, piso de texto e fonte em ${where}`, async ({ page }) => {
+        await recordNodesBornShown(page)
         const response = await page.goto(visit.address)
         expect(response?.status(), `${visit.address} não respondeu`).toBeLessThan(400)
         await runMeasures(where, [
@@ -128,6 +130,7 @@ for (const [label, scene] of Object.entries(MEASURED_SCENES)) {
             const dark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches)
             expect(dark, `${where}: a visita não abriu no modo pedido`).toBe(visit.colorScheme === 'dark')
           }],
+          ['nada pisca ao carregar', () => expectNothingIsPaintedAndThenHidden(page, where)],
           ['contraste AA', async () => {
             const contrast = await medeOContraste(page)
             expect(
@@ -159,6 +162,7 @@ for (const [label, scene] of Object.entries(MEASURED_SCENES)) {
         test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
         test(`no celular: alvo de toque, corte lateral e face mais larga em ${where}`, async ({ page }) => {
+          await recordNodesBornShown(page)
           const response = await page.goto(visit.address)
           expect(response?.status(), `${visit.address} não respondeu`).toBeLessThan(400)
 
@@ -168,6 +172,7 @@ for (const [label, scene] of Object.entries(MEASURED_SCENES)) {
               expect(report.medidos, `${where}: nenhum alvo medido no escopo .scene-ds`).toBeGreaterThan(0)
               expect(report.falhas, `alvo menor que ${DS_TOUCH_FLOOR}×${DS_TOUCH_FLOOR} no toque em ${where}`).toEqual([])
             }],
+            ['nada pisca ao carregar', () => expectNothingIsPaintedAndThenHidden(page, where)],
             ['nada cortado de lado', () => expectNothingIsClippedSideways(page, 'body')],
             // A FACE MAIS LARGA por último: ela injeta estilo na página, e
             // qualquer medidor depois dela mediria a página perturbada.
@@ -229,6 +234,17 @@ test.describe('os pisos do sistema Tempestade', () => {
 
     // O `aria-pressed` do botão é do `TestTheColorModeSwitchMarksTheModeInForce`, em Go.
     await expect.poll(stageBackground, { message: 'o fundo da amostra não mudou com o modo' }).not.toBe(light)
+  })
+
+  test('o medidor da piscada acusa o nó que chega visível e some', async ({ page }) => {
+    await page.route('**/sistema', async (route) => {
+      const response = await route.fetch()
+      const body = (await response.text()).replace(/(<body[^>]*>)/, '$1<p class="blinks" data-show="false">pisca</p>')
+      await route.fulfill({ response, body })
+    })
+    await recordNodesBornShown(page)
+    await page.goto('/sistema')
+    await expect(expectNothingIsPaintedAndThenHidden(page, 'na folha viva')).rejects.toThrow('blinks')
   })
 
   test('os medidores acusam um texto e um alvo que reprovam', async ({ page }) => {
