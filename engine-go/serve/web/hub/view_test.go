@@ -22,7 +22,7 @@ func TestTheInitialCutsByRuneAndNotByByte(t *testing.T) {
 	}
 	for entry, want := range cases {
 		if got := initialOf(entry); got != want {
-			t.Errorf("inicialDe(%q) = %q, queria %q", entry, got, want)
+			t.Errorf("initialOf(%q) = %q, queria %q", entry, got, want)
 		}
 	}
 }

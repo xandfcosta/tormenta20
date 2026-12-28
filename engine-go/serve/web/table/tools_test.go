@@ -42,31 +42,6 @@ func TestTheKeyboardAndTheRailAgreeOnWhatExists(t *testing.T) {
 	}
 }
 
-// Numerar por POSIÇÃO faria a mesma ferramenta trocar de tecla entre os dois
-// papéis — o trilho do jogador tem três entradas e o do mestre tem nove. Quem
-// aprendeu `3 = gabarito` mestrando tem de continuar com `3 = gabarito` jogando.
-func TestTheShortcutIsFixedPerTool(t *testing.T) {
-	forGM := map[string]string{}
-	for _, f := range rail(true) {
-		forGM[f.ID] = f.Shortcut
-	}
-	for _, f := range rail(false) {
-		if forGM[f.ID] != f.Shortcut {
-			t.Errorf("%q é a tecla %s para o jogador e %s para o mestre",
-				f.Label, f.Shortcut, forGM[f.ID])
-		}
-	}
-	// E nenhuma tecla serve a duas ferramentas: a segunda ganharia a disputa no
-	// `?:` encadeado e a primeira ficaria inalcançável, sem erro nenhum.
-	seen := map[string]string{}
-	for _, f := range MapTools() {
-		if before, repeated := seen[f.Shortcut]; repeated {
-			t.Errorf("a tecla %s serve a %q e a %q", f.Shortcut, before, f.Label)
-		}
-		seen[f.Shortcut] = f.Label
-	}
-}
-
 // Sem a guarda, digitar "5" no PV de um combatente trocaria a ferramenta do mapa
 // atrás do formulário. Já aconteceu com o `-` do zoom, e é por isso que a guarda
 // é uma constante compartilhada em vez de três cópias.

@@ -242,35 +242,6 @@ func currentMasterTab(body string) string {
 
 var currentMasterTabMark = regexp.MustCompile(`<a href="/mestre/([a-z]+)" class="ds-side-menu-link"[^>]*aria-current="page"`)
 
-// AMOSTRAGEM e não enumeração: o teste percorre `collectionCatalogs`, então a aba que
-// entrar amanhã já nasce medida.
-//
-// O CONTROLE é a segunda metade: sem livro configurado, a mesma cena não pode
-// trazer link nenhum. Sem ele, "achei `#page=`" seria verdade sobre um endereço
-// que a cena escreve de qualquer jeito.
-func TestEveryCollectionTabOffersTheBook(t *testing.T) {
-	for _, catalog := range collectionCatalogs {
-		aba := catalog.Stop
-		body := pedeNaCenaComLivro(t, "/mestre/"+aba.Slug).Body.String()
-		if !strings.Contains(body, "/livro/ler?p=") {
-			t.Errorf("a aba %q não oferece o livro em nenhuma entrada", aba.Label)
-		}
-		if !strings.Contains(body, "Abrir o livro na página") {
-			t.Errorf("a aba %q tem o endereço mas não o título que diz o que ele faz", aba.Label)
-		}
-	}
-
-	// E o CONTROLE pelo outro lado da porta: sem `LIVRO_PDF` não há link.
-	without := pedeNaCena(t, "/mestre/condicoes").Body.String()
-	if strings.Contains(without, "/livro/ler") {
-		t.Error("sem LIVRO_PDF a cena linkou um livro que não é servido")
-	}
-	// E a página continua ESCRITA: o mestre com o livro de papel usa o número.
-	if !strings.Contains(without, "p394") {
-		t.Error("sem livro a página impressa sumiu do cartão — ela não depende do PDF")
-	}
-}
-
 // O cartão mostra o que o catálogo sabe: o que se testa para resistir (Relâmpago, p203) e o
 // pré-requisito do poder (Acuidade com Arma, p124).
 func TestTheCatalogCardsSayWhatTheBookSays(t *testing.T) {

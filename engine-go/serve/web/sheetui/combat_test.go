@@ -16,15 +16,6 @@ import (
 // cada bloco. Os NÚMEROS em si são do motor e já têm o oráculo de paridade —
 // repetir aqui a ficha inteira seria a mesma tabela escrita duas vezes.
 
-// Uma ficha com atributos e perícias de VERDADE.
-//
-// O `seedCharacterAtLevel` deixa todo atributo em zero, e sobre zeros um painel
-// de combate inteiro fica indistinguível de um painel vazio: "+0" em toda caixa
-// passaria igual se a conta não acontecesse. Os valores abaixo são escolhidos
-// para que cada número da tela seja DIFERENTE dos outros.
-//
-// Nível 3, e daí saem à mão: ½ nível = 1, e o treino de uma perícia treinada
-// vale +2 até o 6º (`trainingBonusForLevel`).
 // AS LINHAS DE UM DIÁLOGO SOMAM O TOTAL QUE ELE MOSTRA.
 //
 // É a promessa que um diálogo de decomposição faz, e a mais fácil de quebrar sem
@@ -188,14 +179,16 @@ func rowValue(t *testing.T, text string) int {
 }
 
 // O DADO EXTRA DA ARMA aparece na linha dela, com o tipo: a espada Tumular causa "+1d8 de dano de trevas"
-// (p336), e a linha que dizia só "1d8+8" escondia o dado que o encanto põe em todo golpe. O dado sem tipo (o
-// do Golpe Divino) sai sem ele.
+// (p336), e o dado sem tipo (o do Golpe Divino) sai sem ele. Dois do mesmo tipo e das mesmas faces somam: com o
+// gasto, a Tumular põe mais um d8 de trevas.
 func TestTheWeaponLineWritesTheExtraDiceWithTheirType(t *testing.T) {
-	card := engine.WeaponCard{Damage: "1d8", DamageBonus: 8, ExtraDamage: []engine.ExtraDamage{
-		{Dice: "1d8", Type: "trevas"}, {Dice: "1d8"},
-	}}
-	if got := damageLabel(card); got != "1d8+8 +1d8 de trevas +1d8" {
-		t.Errorf("a linha da arma diz %q", got)
+	for want, extra := range map[string][]engine.ExtraDamage{
+		"1d8+8 +1d8 de trevas +1d8":         {{Dice: "1d8", Type: "trevas"}, {Dice: "1d8"}},
+		"1d8+8 +2d8 de trevas +1d6 de fogo": {{Dice: "1d8", Type: "trevas"}, {Dice: "1d6", Type: "fogo"}, {Dice: "1d8", Type: "trevas"}},
+	} {
+		if got := damageLabel(engine.WeaponCard{Damage: "1d8", DamageBonus: 8, ExtraDamage: extra}); got != want {
+			t.Errorf("a linha da arma diz %q, queria %q", got, want)
+		}
 	}
 }
 
@@ -205,17 +198,6 @@ func TestTheBoostCostTagSaysTheHitPointsToo(t *testing.T) {
 	expr := boostCostExpr(0, []attackBoost{{PowerID: "encanto:7:encanto-tumular", PMs: []int{2}, HitPointCost: "1d8"}})
 	if !strings.Contains(expr, "' e 1d8 PV'") {
 		t.Errorf("a etiqueta do gasto não diz o PV: %s", expr)
-	}
-}
-
-// DOIS DADOS DO MESMO TIPO E DAS MESMAS FACES somam na linha: com o gasto, a Tumular tem o d8 de trevas do
-// encanto e o do gasto, e o livro diz "o bônus de dano aumenta para +2d8" (p336).
-func TestTheWeaponLineAddsUpExtraDiceOfTheSameType(t *testing.T) {
-	card := engine.WeaponCard{Damage: "1d8", DamageBonus: 8, ExtraDamage: []engine.ExtraDamage{
-		{Dice: "1d8", Type: "trevas"}, {Dice: "1d6", Type: "fogo"}, {Dice: "1d8", Type: "trevas"},
-	}}
-	if got := damageLabel(card); got != "1d8+8 +2d8 de trevas +1d6 de fogo" {
-		t.Errorf("a linha da arma diz %q", got)
 	}
 }
 

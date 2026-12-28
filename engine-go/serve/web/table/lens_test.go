@@ -15,7 +15,6 @@ import (
 // pergunta do mestre, que os controles continuam dele, e que ela não sobrevive
 // ao fim da cena.
 
-// onLens acende a lente do mestre e devolve a cena que ele passa a ver.
 // TestTheLensCountComesFromTheDifference, e não de uma varredura por `Hidden`.
 //
 // A CORTINA esvazia a cena inteira sem marcar peça nenhuma como escondida: uma

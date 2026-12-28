@@ -54,8 +54,8 @@ var iconTableShapes = []*regexp.Regexp{regexp.MustCompile(`\bIcon:\s*"([A-Za-z0-
 // que a trilha do mestre faz para percorrer uma tabela — escapa inteira. Esse é o regime de ENUMERAÇÃO de que fala o
 // `docs/testing.md`: o guarda cobre por amostragem enquanto as chamadas forem
 // literais, e no dia em que uma vira indireta ela precisa trazer o próprio
-// guarda. O `TestTheGmTrailIconsExist`, logo abaixo, é esse guarda
-// para a primeira indireta que apareceu.
+// guarda. O `TestTheGmTrailIconsExist`, na cena do mestre, é esse
+// guarda para a primeira indireta que apareceu.
 func TestEveryRequestedIconExistsInTheGeneratedFile(t *testing.T) {
 	generated, err := os.ReadFile("icons.templ")
 	if err != nil {

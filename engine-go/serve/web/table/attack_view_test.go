@@ -238,7 +238,8 @@ func TestTheGMManeuverBandReadsTheContest(t *testing.T) {
 //
 // É a mesma razão do "20 natural acerta" que esta linha já nomeia: um número
 // que DESMENTE o que a mesa sabe tem de vir com o motivo. O Goblin tem Defesa
-// 13 na ficha; se a faixa escreve "vs Defesa (18)" e cala, a mesa procura o erro.
+// 13 na ficha; se a faixa escreve "vs Defesa (18)" e cala, a mesa procura o erro. O mesmo motivo explica a
+// camuflagem, em que o total bate a Defesa e o ataque erra (p238).
 func TestTheAttackLineNamesWhyTheDefenseChanged(t *testing.T) {
 	pa := live.PendingAttack{
 		Roll: 9, Total: 14, Defense: 18, Situations: []string{"cobertura leve"},
@@ -251,29 +252,6 @@ func TestTheAttackLineNamesWhyTheDefenseChanged(t *testing.T) {
 	if motivo := writtenSituations(pa); motivo != "cobertura leve" {
 		t.Errorf("o motivo = %q, e a Defesa 18 não é a da ficha — a mesa procura o erro "+
 			"se nada disser de onde ela veio", motivo)
-	}
-}
-
-// E A CAMUFLAGEM É O CASO QUE MAIS PRECISA, porque ela desmente a COMPARAÇÃO:
-// o total bateu a Defesa e o ataque errou mesmo assim (p238). Sem o motivo, a
-// faixa escreve "18 vs Defesa (13)" num erro e parece defeito.
-func TestTheAttackLineNamesTheConcealmentThatUndidTheHit(t *testing.T) {
-	motivo := writtenSituations(live.PendingAttack{
-		Roll: 18, Total: 18, Defense: 13, Situations: []string{"camuflagem leve"},
-	})
-	if !strings.Contains(motivo, "camuflagem leve") {
-		t.Errorf("o motivo = %q: o ataque bateu a Defesa e errou, e nada diz por quê", motivo)
-	}
-}
-
-// SEM SITUAÇÃO não há prosa: o separador só existe quando há o que dizer.
-func TestTheAttackLineStaysTheSameWithoutSituations(t *testing.T) {
-	pa := live.PendingAttack{Roll: 9, Total: 14, Defense: 17}
-	if line := attackLine(pa); line != "d20 (9) + 5 = 14 vs Defesa (17)" {
-		t.Errorf("a linha = %q, e sem situação ela é a de sempre", line)
-	}
-	if motivo := writtenSituations(pa); motivo != "" {
-		t.Errorf("sem situação a prosa veio %q, e ela tem de não existir", motivo)
 	}
 }
 

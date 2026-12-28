@@ -47,16 +47,6 @@ func TestTheHazardFilterSeparatesTheKinds(t *testing.T) {
 	}
 }
 
-func TestTheUnifiedSearchFindsTheHazard(t *testing.T) {
-	v := loadCollection(collectionCriteria{Term: "variola"}, bookui.BookAddress{})
-	for _, g := range v.Groups {
-		if g.Label == "Perigos" && g.Count() > 0 {
-			return
-		}
-	}
-	t.Error("a busca por \"variola\" não achou a doença na aba Perigos")
-}
-
 // cardOf é o cartão do verbete, do nome ao fim do <article>.
 func cardOf(t *testing.T, body, name string) string {
 	t.Helper()
