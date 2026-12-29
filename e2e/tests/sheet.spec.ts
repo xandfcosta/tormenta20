@@ -164,6 +164,54 @@ test('o dado da magia acompanha o aprimoramento, e fechar a folha o devolve', as
 })
 
 /**
+ * A ESCOLHA RECUSADA NÃO TEM PREÇO. A tela já impede as combinações de aprimoramento que o livro não aceita, e a recusa que
+ * ainda se alcança é a do catalisador que não corta nada: a Queda Suave custa 1 PM, e o custo não desce disso (p226).
+ */
+test('o catalisador que não baixa o custo põe um traço no lugar do preço', async ({ page }) => {
+  const address = await sheetOf(page, CONJURADOR)
+  const command = (path: string) =>
+    page.evaluate(async (url) => {
+      const headers = { 'Content-Type': 'application/json', 'Datastar-Request': 'true' }
+      const answer = await fetch(url, { method: 'POST', headers, body: '{}' })
+      if (!answer.ok) throw new Error(`${url} respondeu ${answer.status}`)
+    }, `${address}${path}`)
+  const row = page.locator('button.ds-action-row-open', { hasText: 'Queda Suave' })
+  const cast = page.getByRole('dialog', { name: 'Queda Suave' })
+  // Pelo id: a folha fechada não tem papel acessível, e o item se lê antes de abri-la.
+  const pebble = page.locator('#catalyst-queda-suave option', { hasText: 'Seixo de âmbar' })
+  await page.goto(`${address}?tab=spells`)
+  let item: string | null = null
+
+  try {
+    await command('/magias/aprende/queda-suave')
+    await command('/itens/adiciona/seixo-ambar')
+    await page.goto(`${address}?tab=spells`)
+    item = await pebble.getAttribute('value')
+    await command(`/itens/${item}/equipa/wielded`)
+    await page.goto(`${address}?tab=spells`)
+    await expect(pebble, 'o seixo não foi para a mão: a recusa abaixo não teria como acontecer').toBeEnabled()
+
+    await row.click()
+    const cost = cast.locator('p', { hasText: /^Custo/ }).locator('b')
+    await expect(cost).toHaveText('1 PM')
+    await cast.getByLabel('Catalisador').selectOption(item)
+    await expect(cost, 'a folha sugere um preço para o que não se pode conjurar').toHaveText('—')
+    await expect(cast.getByText(/não baixa o custo/), 'a folha não diz por que o custo sumiu').toBeVisible()
+    await expect(cast.getByRole('button', { name: 'Confirmar Queda Suave' })).toHaveText('Conjurar')
+
+    await cast.getByLabel('Catalisador').selectOption('')
+    await expect(cost, 'desfazer a escolha tem de devolver o preço').toHaveText('1 PM')
+  } finally {
+    await tidyUp('a Queda Suave e o Seixo de âmbar do conjurador', async () => {
+      if (item) await command(`/itens/${item}/remover`)
+      await command('/magias/esquece/queda-suave')
+      await page.goto(`${address}?tab=spells`)
+      await expect(row).toHaveCount(0)
+    })
+  }
+})
+
+/**
  * A MOCHILA ABERTA, com a ficha de um item e o catálogo do Capítulo 3.
  *
  * O caminhar pelas sete abas cobre as listas, mas nenhum dos DIÁLOGOS —
