@@ -41,7 +41,7 @@ func TestThePowerStaffStacksWithTheSchoolMaster(t *testing.T) {
 	if got := sheet.ForSpell("pmCost", SpellAt{Tradition: "arcana", School: "ilusao"}).Total; got != -1 {
 		t.Errorf("fora da escola do Mestre, só o cajado corta (−1), e deu %d", got)
 	}
-	if got := world.SpellPmCostFor(mage, 3, 0, nil, SpellAt{Tradition: "arcana", School: "evocacao"}); got != 1 {
+	if got := world.EffectsOf(mage, nil).SpellPmCost(3, 0, SpellAt{Tradition: "arcana", School: "evocacao"}); got != 1 {
 		t.Errorf("a evocação de 3 PM custa %d na conjuração, e com −2 custa 1", got)
 	}
 }

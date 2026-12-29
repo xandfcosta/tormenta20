@@ -216,6 +216,11 @@ func (s ComputedSheet) ForSpell(kind string, at SpellAt) SpellReach {
 	return s.effects.ForSpell(kind, at)
 }
 
+// Effects são os efeitos com que a ficha foi calculada, para as contas que os leem sem resolvê-los de novo.
+//
+//	sheet.Effects().SpellPmCost(3, 2, at)
+func (s ComputedSheet) Effects() ItemEffects { return s.effects }
+
 // PmLimitFor é o limite de PM por magia na magia `at`, com a decomposição: o nível de conjurador, o bônus
 // que a alcança, a Magia Ilimitada e o ritual. O `PmLimit` da ficha é o mesmo cálculo com a magia vazia.
 //
@@ -325,7 +330,7 @@ func SpellPmLimit(ch Character, itemBonus int, spellClasses []string) int {
 // implementations of this cap disagree, and then the sheet offers what the
 // server refuses"* —, sobre OUTRA divergência. Esta era a terceira.
 //
-// Hoje ela tem a mesma forma do `SpellPmCostFor` abaixo: resolve os efeitos com
+// Hoje ela tem a mesma forma do `SpellPmCost` abaixo: resolve os efeitos com
 // os condicionais recebidos e pergunta ao MESMO `pmLimitBreakdown` que a ficha
 // usa, em vez de reconstruir a conta.
 //
@@ -436,7 +441,7 @@ func pmCostDispute(contribs []Contribution) (int, map[string]bool) {
 	return sums[best] + onTop + increases, losers
 }
 
-// SpellPmCostFor é o que a magia CUSTA de fato: o valor da Tabela 4-1 mais os
+// SpellPmCost é o que a magia CUSTA de fato: o valor da Tabela 4-1 mais os
 // aprimoramentos, com os modificadores de custo da p226 aplicados e o piso de
 // 1 PM ("uma habilidade nunca pode ter seu custo reduzido para menos de 1 PM").
 //
@@ -452,15 +457,15 @@ func pmCostDispute(contribs []Contribution) (int, map[string]bool) {
 // entram na MESMA disputa da p226, com as exceções que o verbete escreve (`pmCostDispute`). O catalisador fica fora
 // dela e soma (`SpellAt.CatalystCut`), antes do fator.
 //
-// @example SpellPmCostFor(druida20, 3, 0, nil, SpellAt{Tradition: "divina", Spell: "bola-de-fogo"}) // 1
-func (r *Ruleset) SpellPmCostFor(
-	ch Character, basePm, augmentPm int, conditionals map[string]bool, at SpellAt,
-) int {
+// Os efeitos chegam RESOLVIDOS porque a aba Magias pergunta o preço de cada magia do grimório, e resolvê-los é a parte cara.
+//
+// @example ruleset.EffectsOf(druida20, nil).SpellPmCost(3, 0, SpellAt{Tradition: "divina", Spell: "bola-de-fogo"}) // 1
+func (e ItemEffects) SpellPmCost(basePm, augmentPm int, at SpellAt) int {
 	raw := basePm + augmentPm
 	if raw <= 0 {
 		return 0
 	}
-	reach := r.EffectsOf(ch, conditionals).ForSpell("pmCost", at)
+	reach := e.ForSpell("pmCost", at)
 	mod := reach.Total
 	// O FATOR É O ÚLTIMO, e o livro diz a ordem por extenso: a Alta Arcana
 	// reduz à metade "após aplicar aprimoramentos e quaisquer outros efeitos

@@ -49,14 +49,14 @@ func TestTheFullArtistHalvesTheSpellsCastAsBard(t *testing.T) {
 	world := BookRuleset(primeBook(t))
 	inspired := map[string]bool{FlagGroupID("class.bardo.inspiracao"): true}
 	asBard := SpellAt{Tradition: "arcana", Classes: []string{"Bardo"}}
-	if got := world.SpellPmCostFor(fullArtist(), 6, 0, inspired, asBard); got != 3 {
+	if got := world.EffectsOf(fullArtist(), inspired).SpellPmCost(6, 0, asBard); got != 3 {
 		t.Errorf("a magia de 6 PM lançada como bardo, sob a Inspiração, saiu por %d; want 3", got)
 	}
-	if got := world.SpellPmCostFor(fullArtist(), 6, 0, nil, asBard); got != 6 {
+	if got := world.EffectsOf(fullArtist(), nil).SpellPmCost(6, 0, asBard); got != 6 {
 		t.Errorf("sem a Inspiração, a magia de 6 PM saiu por %d; want 6", got)
 	}
 	asOther := SpellAt{Tradition: "arcana", Classes: []string{"Arcanista"}}
-	if got := world.SpellPmCostFor(fullArtist(), 6, 0, inspired, asOther); got != 6 {
+	if got := world.EffectsOf(fullArtist(), inspired).SpellPmCost(6, 0, asOther); got != 6 {
 		t.Errorf("a magia lançada por outra classe saiu por %d; want 6, a metade é das de bardo", got)
 	}
 }
