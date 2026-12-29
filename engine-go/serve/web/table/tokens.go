@@ -8,7 +8,9 @@ import (
 	"net/http"
 	"strings"
 
+	"t20engine/app"
 	"t20engine/app/boards"
+	"t20engine/domain/book"
 	"t20engine/domain/engine"
 
 	"github.com/starfederation/datastar-go/datastar"
@@ -80,13 +82,21 @@ func MapOutsideSheets(candidates []candidatoAoMapa) []string {
 	return ids
 }
 
-// putsOnTheMap faz nascer as peças escolhidas, já com o deslocamento da ficha (`Gestures.Populate`).
+// putsOnTheMap faz nascer as peças escolhidas, já com o tamanho e o deslocamento de cada uma (`Gestures.Populate`).
 func putsOnTheMap(st Scene, c commandCtx) (*board.BoardState, error) {
 	chosen, err := escolhidosDosSinais(c.R)
 	if err != nil {
 		return nil, err
 	}
-	return st.gestures.Populate(c.R.Context(), c.SessionID, c.BoardID, chosen, st.measureOf)
+	return st.gestures.Populate(c.R.Context(), c.SessionID, c.BoardID, chosen,
+		func(ctx context.Context, row live.InitiativeEntry) board.TokenMeasure {
+			measure, err := st.measureOf(ctx, st.callerOf(c.R), c.CampaignID, row)
+			if err != nil {
+				// Só se anota: derrubar o gesto por causa de uma medida deixaria o mestre sem as outras peças.
+				log.Printf("tabuleiro: %s nasce sem medida (%v)", row.Label, err)
+			}
+			return measure
+		})
 }
 
 // escolhidosDosSinais lê a escolha do diálogo.
@@ -302,16 +312,26 @@ func loosePieceSignals(r *http.Request) (loosePieceDraft, engine.Square, error) 
 // criaria uma peça que PARECE de jogador e não tem ninguém atrás dela.
 var aparenciasDaPeca = map[string]bool{"object": true, "npc": true}
 
-// measureOf lê da ficha o que a peça pede dela (`boards.MeasureOf`).
-//
-// Falha em silêncio de propósito: a peça sem deslocamento medido desenha sem a
-// prévia, e derrubar o gesto inteiro por causa de um número deixaria o mestre
-// sem as peças que já nasceram.
-func (s Scene) measureOf(ctx context.Context, characterID int64) board.TokenMeasure {
-	measure, err := boards.MeasureOf(ctx, s.sheetReads, characterID)
-	if err != nil {
-		log.Printf("tabuleiro: ficha do personagem %d não computada (%v)", characterID, err)
-		return board.TokenMeasure{}
+// measureOf é o que a peça lê de quem ela representa: a ficha do personagem, o verbete do livro ou o bloco que o mestre
+// escreveu. O combatente digitado à mão não tem nenhum dos três, e a medida sai vazia.
+func (s Scene) measureOf(
+	ctx context.Context, who app.Caller, campaignID int64, row live.InitiativeEntry,
+) (board.TokenMeasure, error) {
+	switch {
+	case row.CharacterID != nil:
+		return boards.MeasureOf(ctx, s.sheetReads, *row.CharacterID)
+	case row.MonsterID != nil:
+		entry := book.EntryByID(*row.MonsterID)
+		if entry == nil {
+			return board.TokenMeasure{}, fmt.Errorf("criatura %q não está no bestiário", *row.MonsterID)
+		}
+		return board.TokenMeasure{Size: book.SizeName(entry.Size)}, nil
+	case row.CreatureID != nil:
+		_, block, err := s.campaignReads.NPCBlock(ctx, who, campaignID, *row.CreatureID)
+		if err != nil {
+			return board.TokenMeasure{}, err
+		}
+		return board.TokenMeasure{Size: book.SizeName(block.Size)}, nil
 	}
-	return measure
+	return board.TokenMeasure{}, nil
 }

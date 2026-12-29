@@ -1,6 +1,8 @@
 package api
 
 import (
+	"strconv"
+	"strings"
 	"testing"
 
 	"t20engine/domain/board"
@@ -94,4 +96,30 @@ func TestTheSizeTheGMChoseLastsUntilTheSheetSizeChanges(t *testing.T) {
 	wantsSide(t, f, id, 3, "com a ficha mudada, e o tamanho dela não")
 	mustRide(t, f)
 	wantsSide(t, f, id, 2, "no cavalo, depois da escolha do mestre")
+}
+
+// A criatura do livro e a que o mestre guardou no elenco trazem o tamanho do bloco, e não um quadrado para todas.
+func TestTheCreatureOfTheQueueIsBornOnTheMapWithItsSize(t *testing.T) {
+	f := newSceneFixture(t)
+	f.seedOpenBoard(t, "stone")
+	f.posts(t, f.gm, f.tableUrl()+"/elenco/npc/do-verbete", `{"creature":"ogro","npc_name":"Gruk"}`)
+	f.posts(t, f.gm, f.tableUrl()+"/elenco/npc/"+strconv.FormatInt(f.dbCast(t)[0].ID, 10)+"/na-fila", "{}")
+	f.posts(t, f.gm, f.tableUrl()+"/bestiario/enviar", `{"creature":"ogro","entry_hp":130,"entry_initiative":5,"entry_copies":1}`)
+
+	var chosen []string
+	for _, row := range stateOf(t, f.s.sessions, f.sessionID).Initiative {
+		chosen = append(chosen, row.ID)
+	}
+	if len(chosen) != 2 {
+		t.Fatalf("a fila tem %d linhas, esperado o NPC do elenco e o Ogro do livro", len(chosen))
+	}
+	f.posts(t, f.gm, f.tableUrl()+"/tabuleiro/pecas", `{"map_selection":"`+strings.Join(chosen, ",")+`"}`)
+
+	tokens := nowBoard(t, f).Tokens
+	if len(tokens) != 2 {
+		t.Fatalf("o mapa ficou com %d peças, esperado 2", len(tokens))
+	}
+	for _, token := range tokens {
+		wantsSide(t, f, token.ID, 2, token.Label+" recém-posto no mapa")
+	}
 }

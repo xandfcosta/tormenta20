@@ -11,3 +11,6 @@ import "t20engine/domain/live"
 func npc(label string, init int) live.InitiativeEntry {
 	return live.InitiativeEntry{Label: label, Initiative: init, Type: "npc"}
 }
+
+// unmeasured é o `measureOf` de quem não testa tamanho nem deslocamento.
+func unmeasured(live.InitiativeEntry) TokenMeasure { return TokenMeasure{} }

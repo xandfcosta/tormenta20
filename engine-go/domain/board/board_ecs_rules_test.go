@@ -114,7 +114,7 @@ func TestATokenSavedWithoutASizeStillTakesItsSquare(t *testing.T) {
 	b := &BoardState{Tokens: []BoardToken{{ID: "antiga", X: 4, Y: 4}}}
 
 	plano := occupancyWorldOf(b)
-	if !squareIsTaken(plano, 4, 4) {
+	if !spaceIsTaken(plano, boardSpot{x: 4, y: 4}, 1) {
 		t.Fatal("o quadrado (4,4) saiu livre com uma peça em cima dele.\n" +
 			"Peça gravada sem `footprint` chega com zero, e o corpo dela tem de " +
 			"valer UM quadrado — senão a próxima nasce empilhada.")

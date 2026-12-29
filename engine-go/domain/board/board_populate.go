@@ -21,7 +21,9 @@ import (
 // Quem não foi escolhido não nasce — nem escondido: o assassino que o mestre
 // montou para aparecer no terceiro turno não deve estar no mapa, e peça que não
 // existe não vaza por bug de redação.
-func PopulateBoard(b *BoardState, st *live.SessionRuntimeState, newID func() string, chosen EntrySelection) int {
+//
+// `measureOf` diz o tamanho e o deslocamento de cada linha. Quem não se mede ocupa um quadrado e não acende o alcance.
+func PopulateBoard(b *BoardState, st *live.SessionRuntimeState, newID func() string, chosen EntrySelection, measureOf func(live.InitiativeEntry) TokenMeasure) int {
 	// O MUNDO NASCE UMA VEZ, e a peça recém-posta entra nele: sem isso a
 	// próxima acharia o mesmo quadrado livre e as duas nasceriam empilhadas.
 	// É a razão de o `clusterSpot` perguntar ao mundo e não ao tabuleiro.
@@ -35,12 +37,14 @@ func PopulateBoard(b *BoardState, st *live.SessionRuntimeState, newID func() str
 			Label: entry.Label, Kind: entry.Type, Footprint: 1,
 			EntryID: strPtr(entry.ID), CharacterID: entry.CharacterID,
 		}
-		spot := clusterSpot(plano, entry.Type == "character")
+		// Medida ANTES de procurar a vaga: é o tamanho que diz quanto espaço procurar.
+		token.takeMeasure(measureOf(entry))
+		spot := clusterSpot(plano, entry.Type == "character", token.Footprint)
 		token.X, token.Y = spot.x, spot.y
 		if err := AddToken(b, token, newID); err != nil {
 			break
 		}
-		spawnTokenBody(plano, token.X, token.Y, token.Footprint)
+		spawnTokenBody(plano, token)
 		placed++
 	}
 	return placed
@@ -76,7 +80,7 @@ const (
 // zoom padrão menor põem a peça de volta debaixo dele e o caso fica vermelho.
 const TopChromeRows = 2
 
-// clusterSpot devolve o primeiro quadrado livre do lado pedido, preenchendo em
+// clusterSpot devolve a primeira quina do lado pedido em que a peça cabe inteira, preenchendo em
 // blocos de três colunas que crescem para baixo — a partir da primeira fileira
 // que o cromo do topo não cobre.
 //
@@ -88,14 +92,14 @@ const TopChromeRows = 2
 // O recuo é das DUAS colunas de uma vez, e é por isso que ele não mexe na
 // distância entre os lados: os seis quadrados do alcance curto (p224) são
 // horizontais.
-func clusterSpot(w *ecs.World, isParty bool) boardSpot {
+func clusterSpot(w *ecs.World, isParty bool, side int) boardSpot {
 	baseX := enemySideX
 	if isParty {
 		baseX = partySideX
 	}
 	for i := 0; ; i++ {
 		spot := boardSpot{x: baseX + i%clusterCols, y: TopChromeRows + i/clusterCols}
-		if !squareIsTaken(w, spot.x, spot.y) {
+		if !spaceIsTaken(w, spot, side) {
 			return spot
 		}
 	}

@@ -111,10 +111,10 @@ func TestPopulateBoardIsIdempotent(t *testing.T) {
 	_ = live.AddEntry(st, npc("Ogro", 12), entryID)
 	_ = live.AddEntry(st, npc("Bandido", 8), entryID)
 
-	if placed := PopulateBoard(b, st, id, nil); placed != 2 {
+	if placed := PopulateBoard(b, st, id, nil, unmeasured); placed != 2 {
 		t.Errorf("primeira chamada colocou %d peças, esperado 2", placed)
 	}
-	if placed := PopulateBoard(b, st, id, nil); placed != 0 {
+	if placed := PopulateBoard(b, st, id, nil, unmeasured); placed != 0 {
 		t.Errorf("segunda chamada colocou %d peças — quem já está no tabuleiro duplicou", placed)
 	}
 	if len(b.Tokens) != 2 {
