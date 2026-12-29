@@ -129,21 +129,21 @@ function b(e, t) {
 	if (!y(e)) return;
 	let n = e.getBoundingClientRect();
 	if (n.width === 0 || n.height === 0) return;
-	let r = document.createElement("div");
-	r.setAttribute("aria-hidden", "true"), r.setAttribute("data-vital-blink", t.curou ? "curou" : "feriu"), r.style.cssText = [
+	let r = getComputedStyle(e), i = document.createElement("div");
+	i.setAttribute("aria-hidden", "true"), i.setAttribute("data-vital-blink", t.curou ? "curou" : "feriu"), i.style.cssText = [
 		"position:fixed",
 		`top:${n.top}px`,
 		`left:${n.left}px`,
 		`width:${n.width}px`,
 		`height:${n.height}px`,
-		`border-radius:${getComputedStyle(e).borderRadius}`,
+		`border-radius:${r.borderRadius}`,
 		"pointer-events:none",
 		"z-index:40",
-		`background:var(${t.curou ? "--hp-full" : "--hp-critical"})`
-	].join(";"), document.body.appendChild(r), r.animate([{ opacity: .45 }, { opacity: 0 }], {
+		`background:${r.getPropertyValue(t.curou ? "--ds-map-green" : "--ds-map-danger")}`
+	].join(";"), document.body.appendChild(i), i.animate([{ opacity: .45 }, { opacity: 0 }], {
 		duration: 380,
 		easing: "ease-out"
-	}).finished.then(() => r.remove()).catch(() => r.remove());
+	}).finished.then(() => i.remove()).catch(() => i.remove());
 }
 function x(e) {
 	y(e) && e.animate([

@@ -125,7 +125,7 @@ test('ferir um combatente pisca a LINHA dele, e curar pisca de outra cor', async
       await frame()
       const now = veils()
       if (now.length > 0) {
-        return { cor: getComputedStyle(now[now.length - 1]).background,
+        return { cor: getComputedStyle(now[now.length - 1]).backgroundColor,
                  veusAntes: veilsBefore, achouBotao: foundButton, ms: Math.round(performance.now() - t0) }
       }
     }
@@ -142,15 +142,19 @@ test('ferir um combatente pisca a LINHA dele, e curar pisca de outra cor', async
       'piscada não foi disparada — e aí o suspeito é o MutationObserver de ' +
       '`aria-valuenow`. O morph não alcança o véu, que mora fora da linha.',
   ).not.toBe('')
-  // `--hp-full` é a cor de vida cheia; `--hp-critical` é a do dano. Elas têm
-  // de ser DIFERENTES, senão o sinal não é sinal.
-  const damageColor = await page.evaluate(() =>
-    getComputedStyle(document.documentElement).getPropertyValue('--hp-critical').trim(),
-  )
-  expect(
-    healColor.includes(damageColor) && damageColor !== '',
-    `a cura pintou com a cor do dano (${damageColor}): perder e ganhar PV ficam iguais`,
-  ).toBe(false)
+  // A cor vem do ESTILO CALCULADO: uma variável que não existe deixa o fundo transparente, e a piscada acontece sem ninguém ver.
+  expect(healColor, 'a piscada da cura é transparente').not.toBe('rgba(0, 0, 0, 0)')
+  const damageColor = await page.evaluate(async () => {
+    const veil = () => document.querySelector('[data-vital-blink="feriu"]')
+    const hurt = [...document.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') ?? '').startsWith('Tirar 1 PV de '))
+    hurt?.click()
+    const start = performance.now()
+    while (!veil() && performance.now() - start < 3000) await new Promise((p) => requestAnimationFrame(p))
+    const found = veil()
+    return found ? getComputedStyle(found).backgroundColor : 'nenhum véu'
+  })
+  expect(damageColor, 'a piscada do dano não pinta').toMatch(/^(oklch|rgb)\(/)
+  expect(healColor, 'perder e ganhar PV piscam da mesma cor').not.toBe(damageColor)
 })
 
 /**
