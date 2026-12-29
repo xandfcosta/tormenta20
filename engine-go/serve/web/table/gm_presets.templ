@@ -12,13 +12,13 @@ import (
 // gmPresets é o menu dos presets: um toque troca a mesa, as bordas e as barras; "Somar" mantém o que está aberto. O
 // formulário guarda a mesa de agora, que quem mede é a ilha (`lib/desk-presets.ts`).
 templ gmPresets(v View) {
-	<section id="gm-presets" popover class="ds-gm-menu-pop ds-gm-side-menu ds-gm-presets" aria-label="Presets" data-signals="{preset_name: '', preset_error: ''}">
+	<section id="gm-presets" popover class="ds-gm-menu-pop ds-gm-side-menu ds-gm-presets" aria-label="Presets" data-signals="{preset_name: '', preset_error: '', preset_taken: false, preset_deleting: 0}">
 		<p class="ds-help">Tocar num preset troca a mesa, as bordas e as barras pelas dele. "Somar" traz os módulos dele e mantém os que estão na mesa.</p>
 		@gmPresetList(v)
 		<form data-preset-form data-on:preset-kept={ keepPresetAttr(v) }>
-			<input class="ds-input" aria-label="Nome do preset" placeholder="Nome para a mesa de agora" maxlength="30" autocomplete="off" data-bind:preset_name/>
+			<input class="ds-input" aria-label="Nome do preset" placeholder="Nome para a mesa de agora" maxlength="30" autocomplete="off" data-bind:preset_name data-on:input="$preset_error = ''; $preset_taken = false"/>
 			@ds.Button(ds.ButtonPrimary, templ.Attributes{"type": "submit"}) {
-				Guardar como preset
+				<span data-text="$preset_taken ? 'Trocar o preset' : 'Guardar como preset'">Guardar como preset</span>
 			}
 			<p role="alert" { ui.ShownWhen("$preset_error !== ''", ui.StartsHidden)... } data-text="$preset_error" class="ds-help ds-reg-error"></p>
 		</form>
@@ -51,14 +51,24 @@ templ gmPresetCard(v View, preset account.DeskPreset, number int) {
 				}
 			</strong>
 		</button>
-		<div>
+		<div { presetActionsShown(preset.ID)... }>
 			@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "data-preset-do": "add", "aria-label": "Somar " + preset.Name + " à mesa"}) {
 				Somar
 			}
 			if preset.ID != 0 {
-				@ds.IconButton(ds.ButtonGhost, "X", "Apagar o preset "+preset.Name, templ.Attributes{"type": "button", "data-on:click": deletePresetAttr(v, preset.ID)})
+				@ds.IconButton(ds.ButtonGhost, "X", "Apagar o preset "+preset.Name, templ.Attributes{"type": "button", "data-on:click": askToDeletePreset(preset.ID)})
 			}
 		</div>
+		if preset.ID != 0 {
+			<div role="group" aria-label={ "Apagar " + preset.Name + "?" } { ui.ShownWhen(isDeletingPreset(preset.ID), ui.StartsHidden)... }>
+				@ds.Button(ds.ButtonDanger, templ.Attributes{"type": "button", "aria-label": "Confirmar: apagar " + preset.Name, "data-on:click": deletePresetAttr(v, preset.ID)}) {
+					Apagar
+				}
+				@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "aria-label": "Não apagar", "data-on:click": askToDeletePreset(0)}) {
+					Não
+				}
+			</div>
+		}
 	</div>
 }
 

@@ -30,7 +30,12 @@ DELETE FROM deleted_accounts WHERE userId = ?;
 -- name: DeskPresetsOf :many
 SELECT * FROM desk_presets WHERE userId = ? ORDER BY id;
 
--- The same name replaces the layout: it is how a preset is rearranged.
+-- No row comes back when the account already uses the name.
+-- name: InsertDeskPreset :one
+INSERT INTO desk_presets (userId, name, layout) VALUES (?, ?, ?)
+ON CONFLICT (userId, name) DO NOTHING
+RETURNING id;
+
 -- name: UpsertDeskPreset :one
 INSERT INTO desk_presets (userId, name, layout) VALUES (?, ?, ?)
 ON CONFLICT (userId, name) DO UPDATE SET layout = excluded.layout

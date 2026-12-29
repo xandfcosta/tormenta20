@@ -34,10 +34,15 @@ func TestThePresetIsKeptInTheAccountWithTheDocks(t *testing.T) {
 		t.Error("a mesa aberta depois não traz o preset guardado")
 	}
 
-	// O MESMO NOME atualiza: é como se arruma um preset que já existe.
-	f.posts(t, f.gm, f.tableUrl()+"/presets", strings.Replace(`{"preset_name":"Emboscada",`+ambushDesk+`}`, `"w":18`, `"w":20`, 1))
+	// O MESMO NOME pergunta antes: o arranjo antigo não tem volta.
+	wider := strings.Replace(ambushDesk, `"w":18`, `"w":20`, 1)
+	body = f.posts(t, f.gm, f.tableUrl()+"/presets", `{"preset_name":"Emboscada",`+wider+`}`)
+	if kept = presetsOf(t, f, f.gm); !strings.Contains(body, `"preset_taken":true`) || kept[0].Layout.Modules[0].W != 18 {
+		t.Fatalf("o nome repetido não perguntou antes de trocar: ficou %+v, e a resposta foi %s", kept, body)
+	}
+	f.posts(t, f.gm, f.tableUrl()+"/presets", `{"preset_name":"Emboscada","preset_taken":true,`+wider+`}`)
 	if kept = presetsOf(t, f, f.gm); len(kept) != 1 || kept[0].Layout.Modules[0].W != 20 {
-		t.Fatalf("guardar com o mesmo nome deixou %+v; esperado o mesmo preset com o arranjo novo", kept)
+		t.Fatalf("confirmar a troca deixou %+v; esperado o mesmo preset com o arranjo novo", kept)
 	}
 
 	f.posts(t, f.gm, fmt.Sprintf("%s/presets/%d/apagar", f.tableUrl(), kept[0].ID), "{}")

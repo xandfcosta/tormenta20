@@ -2,7 +2,9 @@ package accounts
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"t20engine/app"
@@ -28,8 +30,29 @@ func (r Reads) DeskPresets(ctx context.Context, userID int64) ([]account.DeskPre
 	return presets, nil
 }
 
-// KeepDeskPreset guarda o arranjo com nome e devolve o id. O nome que a conta já usa troca o arranjo dele.
+// ErrPresetNameTaken é o nome que a conta já usa: trocar o arranjo dele não tem volta, e quem confirma é a pessoa.
+var ErrPresetNameTaken = errors.New("já existe um preset com este nome")
+
+// KeepDeskPreset guarda o arranjo com nome e devolve o id. O nome que a conta já usa recusa com `ErrPresetNameTaken`.
 func (c Commands) KeepDeskPreset(ctx context.Context, userID int64, name string, layout account.DeskLayout) (int64, error) {
+	return c.writeDeskPreset(ctx, name, layout, func(ctx context.Context, name, stored string) (int64, error) {
+		id, err := c.gestureTx.Queries(ctx).InsertDeskPreset(ctx, sqlcgen.InsertDeskPresetParams{Userid: userID, Name: name, Layout: stored})
+		if errors.Is(err, sql.ErrNoRows) {
+			return 0, fmt.Errorf("%w: %s", ErrPresetNameTaken, name)
+		}
+		return id, err
+	})
+}
+
+// ReplaceDeskPreset guarda o arranjo no preset que já tem o nome, depois de a pessoa confirmar. Se ele sumiu no meio
+// do caminho, nasce de novo.
+func (c Commands) ReplaceDeskPreset(ctx context.Context, userID int64, name string, layout account.DeskLayout) (int64, error) {
+	return c.writeDeskPreset(ctx, name, layout, func(ctx context.Context, name, stored string) (int64, error) {
+		return c.gestureTx.Queries(ctx).UpsertDeskPreset(ctx, sqlcgen.UpsertDeskPresetParams{Userid: userID, Name: name, Layout: stored})
+	})
+}
+
+func (c Commands) writeDeskPreset(ctx context.Context, name string, layout account.DeskLayout, write func(ctx context.Context, name, stored string) (int64, error)) (int64, error) {
 	name, err := account.CheckDeskPreset(name, layout)
 	if err != nil {
 		return 0, err
@@ -40,11 +63,8 @@ func (c Commands) KeepDeskPreset(ctx context.Context, userID int64, name string,
 	}
 	var id int64
 	err = c.gestureTx.Do(ctx, "guardar o preset da mesa", func(ctx context.Context) error {
-		id, err = c.gestureTx.Queries(ctx).UpsertDeskPreset(ctx, sqlcgen.UpsertDeskPresetParams{Userid: userID, Name: name, Layout: string(stored)})
-		if err != nil {
-			return fmt.Errorf("guardar o preset %q da conta %d: %w", name, userID, err)
-		}
-		return nil
+		id, err = write(ctx, name, string(stored))
+		return err
 	})
 	return id, err
 }

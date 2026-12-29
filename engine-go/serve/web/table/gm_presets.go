@@ -2,14 +2,17 @@ package table
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"slices"
 	"strconv"
 
+	"github.com/a-h/templ"
 	"github.com/go-chi/chi/v5"
 	"github.com/starfederation/datastar-go/datastar"
 
+	"t20engine/app/accounts"
 	"t20engine/domain/account"
 	"t20engine/serve/web/ui"
 )
@@ -27,11 +30,17 @@ func (s Scene) keepsPreset(w http.ResponseWriter, r *http.Request) {
 		var signals struct {
 			Name   string             `json:"preset_name"`
 			Layout account.DeskLayout `json:"layout"`
+			// Taken é a pergunta que a tela já fez: o nome existe, e a pessoa mandou trocar.
+			Taken bool `json:"preset_taken"`
 		}
 		if err := datastar.ReadSignals(r, &signals); err != nil {
 			return fmt.Errorf("não entendi o preset: %v", err)
 		}
-		_, err := s.accounts.KeepDeskPreset(r.Context(), userID, signals.Name, signals.Layout)
+		write := s.accounts.KeepDeskPreset
+		if signals.Taken {
+			write = s.accounts.ReplaceDeskPreset
+		}
+		_, err := write(r.Context(), userID, signals.Name, signals.Layout)
 		return err
 	})
 }
@@ -57,7 +66,7 @@ func (s Scene) presetCommand(w http.ResponseWriter, r *http.Request, act func(us
 	refusal := act(userID)
 	presets, err := s.presetsOf(r, userID)
 	sse := datastar.NewSSE(w, r)
-	signals := ui.SignalPatch{}.Text("preset_error", "")
+	signals := ui.SignalPatch{}.Text("preset_error", "").Flag("preset_taken", errors.Is(refusal, accounts.ErrPresetNameTaken))
 	if refusal = primeiroErro(refusal, err); refusal != nil {
 		_ = sse.MarshalAndPatchSignals(signals.Text("preset_error", refusal.Error()))
 		return
@@ -66,7 +75,7 @@ func (s Scene) presetCommand(w http.ResponseWriter, r *http.Request, act func(us
 	if fragment, err := ui.RenderFragment(r.Context(), list); err == nil {
 		_ = sse.PatchElements(fragment)
 	}
-	_ = sse.MarshalAndPatchSignals(signals.Text("preset_name", ""))
+	_ = sse.MarshalAndPatchSignals(signals.Text("preset_name", "").Number("preset_deleting", 0))
 }
 
 // presetsOf são os que vêm com o app e, depois deles, os da conta.
@@ -77,7 +86,7 @@ func (s Scene) presetsOf(r *http.Request, userID int64) ([]account.DeskPreset, e
 
 // keepPresetAttr leva à rota o arranjo que a ilha mede quando o formulário é enviado.
 func keepPresetAttr(v View) string {
-	return fmt.Sprintf("@post('%s/presets', {payload: {preset_name: $preset_name, layout: evt.detail}})", v.SessionBase())
+	return fmt.Sprintf("@post('%s/presets', {payload: {preset_name: $preset_name, preset_taken: $preset_taken, layout: evt.detail}})", v.SessionBase())
 }
 
 func deletePresetAttr(v View, id int64) string {
@@ -90,4 +99,17 @@ func layoutJSON(layout account.DeskLayout) string {
 		return "null"
 	}
 	return string(raw)
+}
+
+func isDeletingPreset(id int64) string { return fmt.Sprintf("$preset_deleting === %d", id) }
+
+func askToDeletePreset(id int64) string { return fmt.Sprintf("$preset_deleting = %d", id) }
+
+// presetActionsShown esconde os botões do cartão enquanto ele pergunta se é para apagar. O que vem com o app não se
+// apaga, e nunca pergunta.
+func presetActionsShown(id int64) templ.Attributes {
+	if id == 0 {
+		return nil
+	}
+	return ui.ShownWhen("!("+isDeletingPreset(id)+")", ui.StartsShown)
 }

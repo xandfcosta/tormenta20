@@ -183,6 +183,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.improvementChoicesOfItemStmt, err = db.PrepareContext(ctx, improvementChoicesOfItem); err != nil {
 		return nil, fmt.Errorf("error preparing query ImprovementChoicesOfItem: %w", err)
 	}
+	if q.insertDeskPresetStmt, err = db.PrepareContext(ctx, insertDeskPreset); err != nil {
+		return nil, fmt.Errorf("error preparing query InsertDeskPreset: %w", err)
+	}
 	if q.isCampaignMemberStmt, err = db.PrepareContext(ctx, isCampaignMember); err != nil {
 		return nil, fmt.Errorf("error preparing query IsCampaignMember: %w", err)
 	}
@@ -708,6 +711,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing improvementChoicesOfItemStmt: %w", cerr)
 		}
 	}
+	if q.insertDeskPresetStmt != nil {
+		if cerr := q.insertDeskPresetStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing insertDeskPresetStmt: %w", cerr)
+		}
+	}
 	if q.isCampaignMemberStmt != nil {
 		if cerr := q.isCampaignMemberStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing isCampaignMemberStmt: %w", cerr)
@@ -1225,6 +1233,7 @@ type Queries struct {
 	hasPlayerPcStmt                        *sql.Stmt
 	improvementChoicesOfCharactersStmt     *sql.Stmt
 	improvementChoicesOfItemStmt           *sql.Stmt
+	insertDeskPresetStmt                   *sql.Stmt
 	isCampaignMemberStmt                   *sql.Stmt
 	isCharacterMemberStmt                  *sql.Stmt
 	itemChoicesOfCharactersStmt            *sql.Stmt
@@ -1369,6 +1378,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		hasPlayerPcStmt:                        q.hasPlayerPcStmt,
 		improvementChoicesOfCharactersStmt:     q.improvementChoicesOfCharactersStmt,
 		improvementChoicesOfItemStmt:           q.improvementChoicesOfItemStmt,
+		insertDeskPresetStmt:                   q.insertDeskPresetStmt,
 		isCampaignMemberStmt:                   q.isCampaignMemberStmt,
 		isCharacterMemberStmt:                  q.isCharacterMemberStmt,
 		itemChoicesOfCharactersStmt:            q.itemChoicesOfCharactersStmt,

@@ -55,7 +55,21 @@ test('a mesa guardada volta com as barras em outro aparelho, e apagar a tira da 
   await expect(dockWith(there, 'na barra de cima', 'Notas')).toBeVisible()
 
   await openPresets(there)
+  // O nome repetido e o ✕ pedem um segundo toque: nenhum dos dois tem volta.
+  const saved = list(there).getByRole('button', { name: called, exact: true })
+  const nameField = list(there).getByLabel('Nome do preset')
+  await nameField.fill(called)
+  await list(there).getByRole('button', { name: 'Guardar como preset' }).click()
+  await expect(list(there).getByRole('alert')).toContainText(called)
+  await expect(list(there).getByRole('button', { name: 'Trocar o preset' })).toBeVisible()
+  await nameField.fill(`${called} b`)
+  await expect(list(there).getByRole('button', { name: 'Guardar como preset' }), 'mudar o nome não desfez a pergunta').toBeVisible()
+
   await list(there).getByRole('button', { name: `Apagar o preset ${called}` }).click()
+  await list(there).getByRole('button', { name: 'Não apagar' }).click()
+  await expect(saved).toBeVisible()
+  await list(there).getByRole('button', { name: `Apagar o preset ${called}` }).click()
+  await list(there).getByRole('button', { name: `Confirmar: apagar ${called}` }).click()
   await expect(list(there).getByRole('button', { name: called, exact: true })).toHaveCount(0)
   await other.close()
 })

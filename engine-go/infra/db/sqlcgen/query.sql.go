@@ -1560,6 +1560,26 @@ func (q *Queries) ImprovementChoicesOfItem(ctx context.Context, itemid int64) ([
 	return items, nil
 }
 
+const insertDeskPreset = `-- name: InsertDeskPreset :one
+INSERT INTO desk_presets (userId, name, layout) VALUES (?, ?, ?)
+ON CONFLICT (userId, name) DO NOTHING
+RETURNING id
+`
+
+type InsertDeskPresetParams struct {
+	Userid int64  `json:"userid"`
+	Name   string `json:"name"`
+	Layout string `json:"layout"`
+}
+
+// No row comes back when the account already uses the name.
+func (q *Queries) InsertDeskPreset(ctx context.Context, arg InsertDeskPresetParams) (int64, error) {
+	row := q.queryRow(ctx, q.insertDeskPresetStmt, insertDeskPreset, arg.Userid, arg.Name, arg.Layout)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
 const isCampaignMember = `-- name: IsCampaignMember :one
 SELECT EXISTS (
   SELECT 1 FROM campaign_members m JOIN characters ch ON ch.id = m.characterId
@@ -4561,7 +4581,6 @@ type UpsertDeskPresetParams struct {
 	Layout string `json:"layout"`
 }
 
-// The same name replaces the layout: it is how a preset is rearranged.
 func (q *Queries) UpsertDeskPreset(ctx context.Context, arg UpsertDeskPresetParams) (int64, error) {
 	row := q.queryRow(ctx, q.upsertDeskPresetStmt, upsertDeskPreset, arg.Userid, arg.Name, arg.Layout)
 	var id int64
