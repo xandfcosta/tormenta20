@@ -390,8 +390,7 @@ var raceDefinitionsPart01 = []RaceDefinition{
 				Choice: &PowerChoice{Kind: "expertise", Label: "Perícias", Count: 2, SwapFor: "tormenta-power"},
 			},
 		},
-		UID:                  "rac_re62lwdmhj",
-		GrantsTormentaPowers: true,
+		UID: "rac_re62lwdmhj",
 	},
 	{
 		ID:               "minotauro",
