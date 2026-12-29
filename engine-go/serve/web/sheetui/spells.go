@@ -107,9 +107,8 @@ type learnedSpellRow struct {
 	// outra magia sustentada de pé (p227), para a linha a marcar.
 	CastLock          string
 	LockedBySustained bool
-	// Rolls é o dado que a magia rola ao ser conjurada, uma linha por parcela (ver GLOSSARY, **dado da magia**),
-	// com o campo do total rolado na mão.
-	Rolls      []spellRollLine
+	// Roll é a prévia do dado que a magia rola ao ser conjurada, nil na que não rola nada (ver GLOSSARY, **dado da magia**).
+	Roll       *spellRollSheet
 	OffTheList string
 	// Partner é a escolha do tipo do parceiro que a magia traz, nil na que não traz.
 	Partner *spellPartnerChoice
@@ -204,6 +203,7 @@ func casterClassesOf(dto sheet.CharacterDTO) []string {
 func learnedSpellRowsOf(dto sheet.CharacterDTO) []learnedSpellRow {
 	computed, computedOK := spellSheetOf(dto)
 	caster := sheet.CasterOf(dto)
+	powers := sheet.SpellRollPowersOf(dto, computed)
 	godEnergy := ""
 	if dto.God != nil {
 		godEnergy = book.GodEnergy(*dto.God)
@@ -236,7 +236,7 @@ func learnedSpellRowsOf(dto sheet.CharacterDTO) []learnedSpellRow {
 			AboveTheCircle:    onSheet.AboveTheCircle,
 			CastLock:          onSheet.CastLock,
 			LockedBySustained: onSheet.LockedBySustained(),
-			Rolls:             spellRollLinesOf(spell, catalysts),
+			Roll:              spellRollSheetOf(dto, powers, onSheet, catalysts),
 			Catalysts:         catalysts,
 			OffTheList:        onSheet.OffTheList,
 			Partner:           spellPartnerChoiceOf(spell, dto),

@@ -10,7 +10,7 @@ func SheetSignalsDeclared() string {
 	return "sheet_version: '', detail: '', new_expertise: '', new_attribute: 'intelligence'," +
 		" conditional: ''," +
 		" sheet_dialog: '', augment0: 0, augment1: 0, augment2: 0, augment3: 0, augment4: 0, augment5: 0, " + powerAugmentsDeclared() + "," +
-		" spell_hand_1: '', spell_hand_2: '', spell_hand_3: '', spell_hand_4: '', spell_hand_5: '', spell_catalyst: '', " + spellPartnersDeclared() + ", blast_total: '', power_hp_total: ''," +
+		" spell_hand_1: '', spell_hand_2: '', spell_hand_3: '', spell_hand_4: '', spell_hand_5: '', spell_catalyst: '', " + spellRollDeclared() + ", " + spellPartnersDeclared() + ", blast_total: '', power_hp_total: ''," +
 		" spell_search: '', spell_circle: '', spell_school: '', grimoire_search: '', grimoire_circle: ''," +
 		" condition_search: '', buff_search: '', buff_circle: '', buff_choice: ''," +
 		" item_search: '', item_category: '', tibar_mode: 'receber', tibar_value: 0," +

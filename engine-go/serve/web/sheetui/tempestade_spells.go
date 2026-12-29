@@ -7,7 +7,6 @@ import (
 	"t20engine/domain/book"
 	"t20engine/domain/engine"
 	"t20engine/domain/search"
-	"t20engine/serve/web/ui"
 
 	"github.com/a-h/templ"
 )
@@ -203,7 +202,7 @@ func castOpensSheet(spell learnedSpellRow) bool {
 // magia reapareceria na próxima.
 var augmentsReset = func() string {
 	reset := "$augment0 = 0; $augment1 = 0; $augment2 = 0; $augment3 = 0; $augment4 = 0; $augment5 = 0; " +
-		handResets + "$spell_catalyst = ''; " + spellPartnersReset()
+		handResets + "$spell_catalyst = ''; " + spellRollReset + spellPartnersReset()
 	for _, s := range powerAugmentSignals {
 		reset += "$" + s.name + " = 0; "
 	}
@@ -215,12 +214,4 @@ var augmentsReset = func() string {
 var circleFilterOptions = []filterOption{
 	{Value: "", Label: "Todos"}, {Value: "1", Label: "1º"}, {Value: "2", Label: "2º"},
 	{Value: "3", Label: "3º"}, {Value: "4", Label: "4º"}, {Value: "5", Label: "5º"},
-}
-
-// rollRowAttrs mostra a linha do dado no modo dela; a linha sem modo está sempre à vista.
-func rollRowAttrs(roll spellRollLine) templ.Attributes {
-	if roll.Show == "" {
-		return nil
-	}
-	return ui.ShownWhen(roll.Show, ui.ShownStart(!roll.BornHidden))
 }

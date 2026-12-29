@@ -5,7 +5,6 @@ import (
 	"strconv"
 
 	"t20engine/domain/book"
-	"t20engine/domain/engine"
 	"t20engine/domain/sheet"
 )
 
@@ -62,26 +61,6 @@ func spendable(choices []catalystChoice) []catalystChoice {
 		}
 	}
 	return free
-}
-
-// withTheCatalysts soma às expressões de uma parcela o que cada catalisador faz com ela, pela mesma conta que o servidor
-// usa (`sheet.ImprovedDice`). As faces viram expressão só quando algum as muda.
-func withTheCatalysts(choices []catalystChoice, kind string, dice engine.DiceSum, count, bonus string) (newCount, faces, newBonus string) {
-	newCount, faces, newBonus = count, strconv.Itoa(dice.Faces), bonus
-	for _, c := range spendable(choices) {
-		better := sheet.ImprovedDice(c.Effect, kind, dice)
-		if more := better.Count - dice.Count; more != 0 {
-			newCount += fmt.Sprintf(" + (%s ? %d : 0)", c.picked(), more)
-		}
-		if better.Faces != dice.Faces {
-			faces = fmt.Sprintf("(%s ? %d : %s)", c.picked(), better.Faces, faces)
-		}
-		// POR DADO, e os aprimoramentos somam dado: a conta é sobre a expressão dos dados, e não sobre os da base.
-		if better.Bonus != dice.Bonus {
-			newBonus += fmt.Sprintf(" + (%s ? %d * (%s) : 0)", c.picked(), c.Effect.HealingPerDie, count)
-		}
-	}
-	return newCount, faces, newBonus
 }
 
 // withTheCatalystCut desconta do custo o catalisador que o corta, sem descer de 1 PM (p226).
