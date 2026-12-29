@@ -31,6 +31,10 @@ func (s SpellOnTheSheet) CastRoll(picks []AugmentPick) (CastRoll, error) {
 	if charges := s.Charges(picks); charges > 0 {
 		return CastRoll{Charges: charges}, nil
 	}
+	// O aprimoramento que troca o dado de uma magia sem dado aqui troca o da VEZ (os Enxames, p192), e não cria um agora.
+	if len(s.Spell.Rolls) == 0 {
+		return CastRoll{}, nil
+	}
 	return s.augmentedRoll(s.Spell.Rolls, picks)
 }
 
