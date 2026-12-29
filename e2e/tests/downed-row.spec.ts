@@ -18,7 +18,7 @@ for (const width of [1280, 390]) {
     const row = ((await sheet.getAttribute('id')) ?? '').replace('combatant-', '')
     expect(await sendGesture(page, `${duel.table}/iniciativa/${row}/vitais/hp/ferir/80`)).toBe('')
     await page.goto(duel.table)
-    const line = page.locator('.ds-gm-vital', { has: page.locator('.ds-down') })
+    const line = page.locator('#table-tracker .ds-gm-vital', { has: page.locator('.ds-down') })
     await expect(line.locator('.ds-down')).toHaveText('morrendo')
     const [word, bar] = [await line.locator('.ds-down').boundingBox(), await line.getByRole('meter').boundingBox()]
     if (!word || !bar) throw new Error('falta caixa à palavra ou à barra')

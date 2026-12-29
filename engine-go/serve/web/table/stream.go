@@ -331,6 +331,8 @@ func TableRegions(v View) []tableRegion {
 			{"table-gm-menu", gmMenu(v)},
 			{"table-scene", gmScene(v)},
 			{"table-session-panel", gmSessionPanel(v)},
+			{"table-group", gmGroup(v)},
+			{"table-npcs", gmCastList(v)},
 		}
 		// OS PEDIDOS das notificações mudam cada um por conta própria: o ataque nasce e morre várias vezes por turno.
 		for _, request := range gmRequests(v) {

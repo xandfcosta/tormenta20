@@ -35,9 +35,9 @@ func gmTableDoc(t *testing.T, f sceneFixture) *html.Node {
 	return doc
 }
 
-// O cabeçalho escreve cada página DUAS vezes — os botões soltos do desktop e o
-// menu "Ferramentas" das telas estreitas —, e o ALVO tem nome: clicar de novo
-// traz a aba que já está aberta em vez de abrir outra.
+// Cada página se abre por dois caminhos: o menu "Ferramentas" das telas estreitas, e o módulo dela na mesa do desktop —
+// menos a Tela da mesa, que não é módulo e fica solta no cabeçalho. O ALVO tem nome nos dois: clicar de novo traz a
+// aba que já está aberta em vez de abrir outra.
 func TestTheGmHeaderOpensEverySidePageInATabOfItsOwn(t *testing.T) {
 	f := newSceneFixture(t)
 	f.scene(t)
@@ -55,15 +55,18 @@ func TestTheGmHeaderOpensEverySidePageInATabOfItsOwn(t *testing.T) {
 	}
 	for _, p := range sidePages {
 		address := f.tableUrl() + "/" + p.Path
-		links := findAll(header, "href", address)
-		if len(links) != 2 {
-			t.Errorf("o cabeçalho tem %d elos para %s (%s); são dois, o botão e o item do menu", len(links), p.Label, address)
-			continue
-		}
-		for _, a := range links {
-			if target := attr(a, "target"); target != fmt.Sprintf("t20-%s-%d", p.Path, f.sessionID) {
+		window := fmt.Sprintf("t20-%s-%d", p.Path, f.sessionID)
+		for _, a := range findAll(header, "href", address) {
+			if target := attr(a, "target"); target != window {
 				t.Errorf("o elo de %s abre em %q: sem um nome por sessão, cada clique abre outra aba", p.Label, target)
 			}
+		}
+		if p.Path == "tela" {
+			if len(findAll(header, "href", address)) != 2 {
+				t.Error("a Tela da mesa não está solta no cabeçalho do desktop")
+			}
+		} else if module := findNode(doc, "data-module-page", address); module == nil || attr(module, "data-module-window") != window {
+			t.Errorf("%s não é um módulo da mesa que abre em %q", p.Label, window)
 		}
 		if findNode(menu, "href", address) == nil {
 			t.Errorf("o menu Ferramentas não tem %s", p.Label)
@@ -177,7 +180,7 @@ func TestTheBestiaryPageListsTheCreaturesAndSendsToTheQueue(t *testing.T) {
 	}
 	// A criatura aberta pelo ENDEREÇO nasce com o ajuste do livro: sem a
 	// semente, o PV do ajuste seria 0 e o Pôr na fila seria recusado.
-	if root := findNode(doc, "class", "ds-gm-page"); root == nil || !strings.Contains(attr(root, "data-signals"), `"entry_hp":130`) {
+	if root := findNode(doc, "class", "ds-gm-consult"); root == nil || !strings.Contains(attr(root, "data-signals"), `"entry_hp":130`) {
 		t.Error("a criatura aberta pelo endereço não semeou o PV do livro no ajuste")
 	}
 	if !strings.Contains(page, f.tableUrl()+"/bestiario/enviar&#39;") {

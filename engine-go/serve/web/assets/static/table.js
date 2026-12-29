@@ -1,6 +1,65 @@
+//#region serve/web/assets/src/lib/creature-drop.ts
+var e = "application/x-t20-creature-";
+function t() {
+	document.addEventListener("dragstart", (t) => {
+		let n = t.target.closest?.("[data-creature]");
+		!n?.dataset.creature || !t.dataTransfer || (t.dataTransfer.clearData(), t.dataTransfer.setData(e + (n.dataset.creatureSide ?? "1"), n.dataset.creature), t.dataTransfer.effectAllowed = "copy");
+	});
+}
+function n(t) {
+	let n = t.dataTransfer?.types.find((t) => t.startsWith(e));
+	return n ? Number(n.slice(27)) : null;
+}
+function r(e, t) {
+	let n = t.getBoundingClientRect(), r = n.width / t.offsetWidth || 1, i = (e) => Number.parseFloat(t.style.getPropertyValue(e)) || 0, [a, o, s] = [
+		i("--quadrado"),
+		i("--vista-x"),
+		i("--vista-y")
+	], c = Math.floor(((e.clientX - n.left) / r + o) / a), l = Math.floor(((e.clientY - n.top) / r + s) / a);
+	return {
+		x: c,
+		y: l,
+		left: n.left + (c * a - o) * r,
+		top: n.top + (l * a - s) * r,
+		size: a * r
+	};
+}
+function i(t, i) {
+	let a = () => t.hidden = !0;
+	document.addEventListener("dragover", (e) => {
+		let a = n(e);
+		if (a === null) return;
+		let o = e.target.closest(".board-scene");
+		if (i(o ? "Solte para pôr na fila e nesta casa" : "Leve até o mapa"), t.hidden = o === null, !o) return;
+		e.preventDefault(), e.dataTransfer && (e.dataTransfer.dropEffect = "copy");
+		let { left: s, top: c, size: l } = r(e, o);
+		Object.assign(t.style, {
+			left: `${s}px`,
+			top: `${c}px`,
+			width: `${l * a}px`,
+			height: `${l * a}px`
+		});
+	}), document.addEventListener("drop", (t) => {
+		let i = n(t), o = t.target.closest(".board-scene");
+		if (a(), i === null || !o) return;
+		t.preventDefault();
+		let { x: s, y: c } = r(t, o), l = t.dataTransfer?.getData(e + i);
+		o.dispatchEvent(new CustomEvent("creature-dropped", {
+			bubbles: !0,
+			detail: {
+				creature: l,
+				square: {
+					x: s,
+					y: c
+				}
+			}
+		}));
+	}), document.addEventListener("dragend", a), document.addEventListener("dragleave", (e) => e.relatedTarget === null && a());
+}
+//#endregion
 //#region serve/web/assets/src/lib/float-card.ts
-var e = "t20-float-card", t = "t20-float-fold-once", n = 12;
-function r(e) {
+var a = "t20-float-card", o = "t20-float-fold-once", s = 12;
+function c(e) {
 	if (!e) return null;
 	try {
 		let t = JSON.parse(e);
@@ -12,123 +71,215 @@ function r(e) {
 		return null;
 	}
 }
-function i(e, t, n) {
+function l(e, t, n) {
 	return {
 		x: Math.min(Math.max(0, e.x), Math.max(0, n.width - t.width)),
 		y: Math.min(Math.max(0, e.y), Math.max(0, n.height - t.height))
 	};
 }
-function a() {
+function u() {
 	return document.querySelector("[data-float]");
 }
-function o(e) {
+function d(e) {
 	return getComputedStyle(e).position === "fixed";
 }
-var s = null;
-function c(e, t) {
-	e.style.setProperty("--float-x", `${t.x}px`), e.style.setProperty("--float-y", `${t.y}px`), s = t;
+var f = null;
+function p(e, t) {
+	e.style.setProperty("--float-x", `${t.x}px`), e.style.setProperty("--float-y", `${t.y}px`), f = t;
 }
-function l(e) {
-	return s !== null && e.hasAttribute("data-float") && !e.style.getPropertyValue("--float-y");
+function m(e) {
+	return f !== null && e.hasAttribute("data-float") && !e.style.getPropertyValue("--float-y");
 }
-function u(t, a) {
-	let o = t.getBoundingClientRect(), s = {
+function ee(e, t) {
+	let n = e.getBoundingClientRect(), r = {
 		width: window.innerWidth,
 		height: window.innerHeight
-	}, l = {
-		x: s.width - o.width - n,
-		y: s.height - o.height - n
+	}, i = {
+		x: r.width - n.width - s,
+		y: r.height - n.height - s
 	};
-	c(t, i(r(a.getItem(e)) ?? l, o, s));
+	p(e, l(c(t.getItem(a)) ?? i, n, r));
 }
-function d(e, n) {
-	let r = n.getItem(t) !== null;
-	e.toggleAttribute("data-folded", r), e.querySelector("[data-float-fold]")?.setAttribute("aria-expanded", r ? "false" : "true");
+function h(e, t) {
+	let n = t.getItem(o) !== null;
+	e.toggleAttribute("data-folded", n), e.querySelector("[data-float-fold]")?.setAttribute("aria-expanded", n ? "false" : "true");
 }
-function f(e, t) {
-	d(e, t), s && l(e) && c(e, s);
+function te(e, t) {
+	h(e, t), f && m(e) && p(e, f);
 }
-function p(e) {
-	let n = a();
-	if (!n) {
-		e.removeItem(t);
+function g(e) {
+	let t = u();
+	if (!t) {
+		e.removeItem(o);
 		return;
 	}
-	d(n, e), o(n) && u(n, e);
+	h(t, e), d(t) && ee(t, e);
 }
-function m(n = window.localStorage) {
-	let r = null;
+function ne(e = window.localStorage) {
+	let t = null;
 	document.addEventListener("pointerdown", (e) => {
-		let t = e.target?.closest("[data-float-handle]"), n = t?.closest("[data-float]");
-		if (!n || !o(n) || e.target.closest("button, a, input")) return;
-		let i = n.getBoundingClientRect();
-		r = {
-			card: n,
+		let n = e.target?.closest("[data-float-handle]"), r = n?.closest("[data-float]");
+		if (!r || !d(r) || e.target.closest("button, a, input")) return;
+		let i = r.getBoundingClientRect();
+		t = {
+			card: r,
 			dx: e.clientX - i.left,
 			dy: e.clientY - i.top,
 			pointer: e.pointerId
-		}, t.setPointerCapture(e.pointerId), n.dataset.dragging = "", e.preventDefault();
+		}, n.setPointerCapture(e.pointerId), r.dataset.dragging = "", e.preventDefault();
 	}), document.addEventListener("pointermove", (e) => {
-		if (!r || e.pointerId !== r.pointer) return;
-		let t = {
-			x: e.clientX - r.dx,
-			y: e.clientY - r.dy
+		if (!t || e.pointerId !== t.pointer) return;
+		let n = {
+			x: e.clientX - t.dx,
+			y: e.clientY - t.dy
 		};
-		c(r.card, i(t, r.card.getBoundingClientRect(), {
+		p(t.card, l(n, t.card.getBoundingClientRect(), {
 			width: window.innerWidth,
 			height: window.innerHeight
 		}));
 	});
-	let s = (t) => {
-		if (!r || t.pointerId !== r.pointer) return;
-		let i = r.card.getBoundingClientRect();
-		n.setItem(e, JSON.stringify({
-			x: Math.round(i.left),
-			y: Math.round(i.top)
-		})), delete r.card.dataset.dragging, r = null;
+	let n = (n) => {
+		if (!t || n.pointerId !== t.pointer) return;
+		let r = t.card.getBoundingClientRect();
+		e.setItem(a, JSON.stringify({
+			x: Math.round(r.left),
+			y: Math.round(r.top)
+		})), delete t.card.dataset.dragging, t = null;
 	};
-	document.addEventListener("pointerup", s), document.addEventListener("pointercancel", s), document.addEventListener("click", (e) => {
-		let r = e.target?.closest("[data-float-fold]")?.closest("[data-float]");
-		r && (r.hasAttribute("data-folded") ? n.removeItem(t) : n.setItem(t, "1"), p(n));
+	document.addEventListener("pointerup", n), document.addEventListener("pointercancel", n), document.addEventListener("click", (t) => {
+		let n = t.target?.closest("[data-float-fold]")?.closest("[data-float]");
+		n && (n.hasAttribute("data-folded") ? e.removeItem(o) : e.setItem(o, "1"), g(e));
 	});
-	let u = 0, d = () => {
-		u ||= requestAnimationFrame(() => {
-			u = 0, p(n);
+	let r = 0, i = () => {
+		r ||= requestAnimationFrame(() => {
+			r = 0, g(e);
 		});
-	}, m = new ResizeObserver(d), h = () => {
-		let e = a();
-		e && (f(e, n), m.observe(e)), d();
+	}, s = new ResizeObserver(i), c = () => {
+		let t = u();
+		t && (te(t, e), s.observe(t)), i();
 	};
-	new MutationObserver(h).observe(document.body, {
+	new MutationObserver(c).observe(document.body, {
 		subtree: !0,
 		childList: !0
 	}), new MutationObserver((e) => {
-		e.some((e) => l(e.target)) && h();
+		e.some((e) => m(e.target)) && c();
 	}).observe(document.body, {
 		subtree: !0,
 		attributes: !0,
 		attributeFilter: ["style"]
-	}), window.addEventListener("resize", d), h();
+	}), window.addEventListener("resize", i), c();
+}
+//#endregion
+//#region serve/web/assets/src/lib/desk-windows.ts
+var _ = "application/x-t20-module-", v = {
+	width: 480,
+	height: 760
+}, re = 5e3, y = (e) => e?.querySelector("[data-desk-draft]") ?? null;
+function b(e, t) {
+	!e || t === null || e.value === t || (e.value = t, e.dispatchEvent(new Event("input", { bubbles: !0 })));
+}
+function x(e) {
+	return e.dataTransfer?.types.find((e) => e.startsWith(_))?.slice(25) ?? null;
+}
+var ie = class {
+	away = /* @__PURE__ */ new Set();
+	channel = new BroadcastChannel(`t20:desk:${window.location.pathname}`);
+	typedAt = /* @__PURE__ */ new Map();
+	constructor(e) {
+		this.around = e;
+	}
+	listen() {
+		this.channel.addEventListener("message", (e) => this.hear(e.data)), document.addEventListener("input", (e) => {
+			let t = e.target, n = t.matches("[data-desk-draft]") && t.closest("[data-module]")?.dataset.module;
+			n && this.typedAt.set(n, Date.now());
+		}), window.addEventListener("pagehide", () => this.farewell());
+	}
+	rollCall() {
+		this.tell({ say: "who" });
+	}
+	farewell() {
+		this.tell({ say: "bye" });
+	}
+	isAway(e) {
+		return this.away.has(e);
+	}
+	send(e, t) {
+		let n = this.around.boxOf(e), r = t ? `,left=${Math.round(t.screenX)},top=${Math.round(t.screenY)}` : "";
+		return window.open(n?.dataset.modulePage, n?.dataset.moduleWindow, `popup,width=${v.width},height=${v.height}${r}`) !== null;
+	}
+	bringForward(e) {
+		let t = window.open("", this.around.boxOf(e)?.dataset.moduleWindow);
+		return t ? t.location.href === "about:blank" ? (t.close(), !1) : (t.focus(), !0) : !1;
+	}
+	close(e) {
+		this.away.has(e) && this.tell({
+			say: "close",
+			id: e
+		});
+	}
+	tell(e) {
+		this.channel.postMessage(e);
+	}
+	hear(e) {
+		if (e.say === "here") {
+			if (this.tell({ say: "welcome" }), this.away.has(e.id)) return;
+			this.away.add(e.id);
+			let t = y(this.around.boxOf(e.id));
+			t && Date.now() - (this.typedAt.get(e.id) ?? 0) < re && this.tell({
+				say: "draft",
+				id: e.id,
+				draft: t.value
+			}), this.around.arrived(e.id);
+		}
+		e.say === "gone" && (this.away.delete(e.id), b(y(this.around.boxOf(e.id)), e.draft), this.around.left(e.id)), e.say === "back" && this.around.comesBack(e.id);
+	}
+};
+function ae() {
+	let e = document.querySelector("[data-apart]"), t = e?.dataset.apart;
+	if (!e || !t) return;
+	let n = new BroadcastChannel(`t20:desk:${window.location.pathname.replace(/\/[^/]+$/, "")}`), r = (e) => n.postMessage(e), i = (t) => {
+		e.draggable = t, e.toggleAttribute("data-desk-open", t);
+	};
+	n.addEventListener("message", ({ data: e }) => {
+		e.say === "who" && r({
+			say: "here",
+			id: t
+		}), e.say === "welcome" && i(!0), e.say === "bye" && i(!1), e.say === "draft" && e.id === t && b(y(document), e.draft), e.say === "close" && e.id === t && window.close();
+	}), window.addEventListener("load", () => r({
+		say: "here",
+		id: t
+	})), window.addEventListener("pagehide", () => r({
+		say: "gone",
+		id: t,
+		draft: y(document)?.value ?? null
+	})), e.querySelector("[data-apart-back]")?.addEventListener("click", () => {
+		r({
+			say: "back",
+			id: t
+		}), window.close();
+	}), e.addEventListener("dragstart", (e) => {
+		e.dataTransfer?.setData(_ + t, t), e.dataTransfer && (e.dataTransfer.effectAllowed = "move");
+	});
 }
 //#endregion
 //#region serve/web/assets/src/lib/desk-layout.ts
-var h = [
+var S = [
 	"left",
 	"top",
 	"bottom",
 	"right"
-], g = {
+], C = {
 	w: 5,
 	h: 4
-}, _ = 8, ee = 60, v = {
+}, w = 8, oe = 60, T = {
 	min: .25,
 	max: 1.5
 };
-function y(e, t) {
+function E(e, t) {
 	return e.x < t.x + t.w && t.x < e.x + e.w && e.y < t.y + t.h && t.y < e.y + e.h;
 }
-function b(e, t) {
-	let n = (n, r) => !t.some((t) => y({
+function D(e, t) {
+	let n = (n, r) => !t.some((t) => E({
 		...e,
 		x: n,
 		y: r
@@ -137,8 +288,8 @@ function b(e, t) {
 		x: e.x,
 		y: e.y
 	};
-	for (let t = 1; t < ee; t++) {
-		let r = te(e, t).filter((e) => n(e.x, e.y));
+	for (let t = 1; t < oe; t++) {
+		let r = se(e, t).filter((e) => n(e.x, e.y));
 		if (r.length > 0) {
 			let { x: e, y: t } = r.reduce((e, t) => t.far < e.far ? t : e);
 			return {
@@ -152,7 +303,7 @@ function b(e, t) {
 		y: Math.max(...t.map((e) => e.y + e.h))
 	};
 }
-function te(e, t) {
+function se(e, t) {
 	let n = [];
 	for (let r = -t; r <= t; r++) for (let i = -t; i <= t; i++) Math.max(Math.abs(r), Math.abs(i)) === t && n.push({
 		x: e.x + r,
@@ -161,20 +312,20 @@ function te(e, t) {
 	});
 	return n;
 }
-function x(e, t, n) {
+function O(e, t, n) {
 	let r = e.map((e) => ({ ...e })), i = r.find((e) => e.id === t);
 	if (!i) return r;
 	let a = { ...i };
-	return i.w = Math.max(g.w, n.w), i.h = Math.max(g.h, n.h), S(r, i, a, i), r;
+	return i.w = Math.max(C.w, n.w), i.h = Math.max(C.h, n.h), k(r, i, a, i), r;
 }
-function S(e, t, n, r) {
+function k(e, t, n, r) {
 	for (let i of e) {
-		if (i === t || i === r || !y(t, i)) continue;
+		if (i === t || i === r || !E(t, i)) continue;
 		let a = { ...i };
-		n.x + n.w <= i.x ? i.x = t.x + t.w : i.y = t.y + t.h, S(e, i, a, r);
+		n.x + n.w <= i.x ? i.x = t.x + t.w : i.y = t.y + t.h, k(e, i, a, r);
 	}
 }
-function C(e) {
+function A(e) {
 	let t = Math.min(...e.map((e) => e.x)), n = Math.min(...e.map((e) => e.y));
 	return {
 		x: t,
@@ -183,23 +334,23 @@ function C(e) {
 		h: Math.max(...e.map((e) => e.y + e.h)) - n
 	};
 }
-function ne(e, t) {
-	let n = (e) => (e - 8) / 44, r = Math.max(g.h, n(e.height)), i = t.includes("queue") ? _ : 0;
+function ce(e, t) {
+	let n = (e) => (e - 8) / 44, r = Math.max(C.h, n(e.height)), i = t.includes("queue") ? w : 0;
 	return [{
 		id: "queue",
 		x: 0,
 		y: 0,
-		w: _,
+		w,
 		h: r
 	}, {
 		id: "board",
 		x: i,
 		y: 0,
-		w: Math.max(g.w, n(e.width) - i),
+		w: Math.max(C.w, n(e.width) - i),
 		h: r
 	}].filter((e) => t.includes(e.id));
 }
-function w(e, t, n, r) {
+function j(e, t, n, r) {
 	let i = (n) => e[n].filter((e) => e !== t);
 	return {
 		left: i("left"),
@@ -209,26 +360,26 @@ function w(e, t, n, r) {
 		[n]: i(n).toSpliced(r, 0, t)
 	};
 }
-function T(e, t) {
-	let [n, r] = [e.w * 44 + 8, e.h * 44 + 8], i = D(Math.min(1, t.width / n, t.height / r));
+function M(e, t) {
+	let [n, r] = [e.w * 44 + 8, e.h * 44 + 8], i = N(Math.min(1, t.width / n, t.height / r));
 	return {
 		z: i,
 		x: (t.width - n * i) / 2 - e.x * 44 * i,
 		y: (t.height - r * i) / 2 - e.y * 44 * i
 	};
 }
-function E(e, t, n) {
-	let r = D(t), i = r / e.z;
+function le(e, t, n) {
+	let r = N(t), i = r / e.z;
 	return {
 		z: r,
 		x: n.x - (n.x - e.x) * i,
 		y: n.y - (n.y - e.y) * i
 	};
 }
-function D(e) {
-	return Math.max(v.min, Math.min(v.max, e));
+function N(e) {
+	return Math.max(T.min, Math.min(T.max, e));
 }
-function O(e, t) {
+function P(e, t) {
 	let n = 44 * e.z;
 	return {
 		x: -e.x / n,
@@ -237,16 +388,16 @@ function O(e, t) {
 		h: t.height / n
 	};
 }
-function k(e, t, n) {
+function ue(e, t, n) {
 	let r = e.filter((e) => e.id !== t.id), i = { ...t };
-	for (; r.some((e) => y(i, e));) i.x += n.x, i.y += n.y;
+	for (; r.some((e) => E(i, e));) i.x += n.x, i.y += n.y;
 	return e.map((e) => e.id === t.id ? i : e);
 }
-function re(e, t) {
+function de(e, t) {
 	try {
 		let n = JSON.parse(e ?? "null");
 		if (!n) return null;
-		let r = h.flatMap((e) => t[e]), i = n.modules.filter((e) => r.includes(e.id));
+		let r = S.flatMap((e) => t[e]), i = n.modules.filter((e) => r.includes(e.id));
 		if (!i.flatMap((e) => [
 			e.x,
 			e.y,
@@ -254,7 +405,7 @@ function re(e, t) {
 			e.h
 		]).concat(n.camera.x, n.camera.y, n.camera.z).every(Number.isFinite) || n.camera.z <= 0) return null;
 		let a = t;
-		for (let e of h) for (let t of n.docks?.[e] ?? []) r.includes(t) && (a = w(a, t, e, r.length));
+		for (let e of S) for (let t of n.docks?.[e] ?? []) r.includes(t) && (a = j(a, t, e, r.length));
 		return {
 			modules: i,
 			camera: n.camera,
@@ -267,14 +418,14 @@ function re(e, t) {
 }
 //#endregion
 //#region serve/web/assets/src/lib/desk-camera.ts
-var ie = 260, A = 1200, ae = 40;
-function j(e, t) {
+var fe = 260, F = 1200, pe = 40;
+function I(e, t) {
 	let n = (r) => {
 		window.removeEventListener("pointermove", e), window.removeEventListener("pointerup", n), window.removeEventListener("pointercancel", n), t(r);
 	};
 	window.addEventListener("pointermove", e), window.addEventListener("pointerup", n), window.addEventListener("pointercancel", n);
 }
-var M = class {
+var me = class {
 	at = {
 		x: 0,
 		y: 0,
@@ -305,7 +456,7 @@ var M = class {
 	drawMinimap() {
 		let e = this.desk.querySelector("[data-desk-mini]");
 		if (!e) return;
-		let t = O(this.at, this.view), n = this.around.modules(), r = C([...n, t]);
+		let t = P(this.at, this.view), n = this.around.modules(), r = A([...n, t]);
 		e.setAttribute("viewBox", `${r.x - 1} ${r.y - 1} ${r.w + 2} ${r.h + 2}`), e.replaceChildren(...[...n.map((e) => ({
 			...e,
 			kind: e.id
@@ -343,7 +494,7 @@ var M = class {
 		x: this.view.width / 2,
 		y: this.view.height / 2
 	}) {
-		this.land(), this.look(E(this.at, e, t));
+		this.land(), this.look(le(this.at, e, t));
 	}
 	land() {
 		this.flight++, this.destination = null;
@@ -357,7 +508,7 @@ var M = class {
 		this.destination = e;
 		let i = (a) => {
 			if (t !== this.flight) return;
-			let o = Math.min(1, Math.max(0, (a - r) / ie)), s = 1 - (1 - o) ** 3, c = (e, t) => e + (t - e) * s;
+			let o = Math.min(1, Math.max(0, (a - r) / fe)), s = 1 - (1 - o) ** 3, c = (e, t) => e + (t - e) * s;
 			this.look({
 				x: c(n.x, e.x),
 				y: c(n.y, e.y),
@@ -367,15 +518,18 @@ var M = class {
 		requestAnimationFrame(i);
 	}
 	openMinimap() {
-		this.desk.setAttribute("data-stirred", ""), window.clearTimeout(this.minimapTimer), this.minimapTimer = window.setTimeout(() => this.desk.removeAttribute("data-stirred"), A);
+		this.desk.setAttribute("data-stirred", ""), window.clearTimeout(this.minimapTimer), this.minimapTimer = window.setTimeout(() => this.desk.removeAttribute("data-stirred"), F);
 	}
 	nameOwner(e) {
-		this.desk.setAttribute("data-owner", e);
-		let t = this.desk.querySelector("[data-desk-hud]");
-		t && (t.textContent = e === "desk" ? "Mexendo na mesa" : "Mexendo no mapa"), window.clearTimeout(this.ownerTimer), this.ownerTimer = window.setTimeout(() => this.desk.removeAttribute("data-owner"), A);
+		this.hint(e === "desk" ? "Mexendo na mesa" : "Mexendo no mapa", e);
+	}
+	hint(e, t = "desk") {
+		this.desk.setAttribute("data-owner", t);
+		let n = this.desk.querySelector("[data-desk-hud]");
+		n && (n.textContent = e), window.clearTimeout(this.ownerTimer), this.ownerTimer = window.setTimeout(() => this.desk.removeAttribute("data-owner"), F);
 	}
 	bringHeadIn(e) {
-		let { x: t, y: n, z: r } = this.at, [i, a] = [(e.x * 44 + 8) * r + t, (e.y * 44 + 8) * r + n], o = Math.min((e.w * 44 - 8) * r, this.view.width - 16), s = (e, t, n) => Math.max(0, 8 - e) + Math.min(0, n - 8 - (e + t)), [c, l] = [s(i, o, this.view.width), s(a, ae * r, this.view.height)];
+		let { x: t, y: n, z: r } = this.at, [i, a] = [(e.x * 44 + 8) * r + t, (e.y * 44 + 8) * r + n], o = Math.min((e.w * 44 - 8) * r, this.view.width - 16), s = (e, t, n) => Math.max(0, 8 - e) + Math.min(0, n - 8 - (e + t)), [c, l] = [s(i, o, this.view.width), s(a, pe * r, this.view.height)];
 		(c || l) && this.flyTo({
 			x: t + c,
 			y: n + l,
@@ -413,9 +567,9 @@ var M = class {
 				y: this.view.height / 2 - t.y * r
 			});
 		};
-		r(e), j(r, () => {});
+		r(e), I(r, () => {});
 	}
-}, N = 8, oe = class {
+}, L = 8, he = class {
 	constructor(e) {
 		this.drawer = e;
 	}
@@ -426,7 +580,7 @@ var M = class {
 		return document.querySelector(`[data-dock-item="${e}"]`);
 	}
 	sideOf(e) {
-		return h.find((t) => this.item(e)?.closest(`[data-dock="${t}"]`));
+		return S.find((t) => this.item(e)?.closest(`[data-dock="${t}"]`));
 	}
 	read() {
 		let e = (e) => [...this.dock(e)?.querySelectorAll("[data-dock-item]") ?? []].map((e) => e.dataset.dockItem ?? "");
@@ -437,12 +591,12 @@ var M = class {
 			right: e("right")
 		};
 	}
-	seat(e, t, n) {
-		for (let r of h) {
-			let i = this.dock(r);
-			i && e[r].forEach((e, r) => {
-				let a = this.item(e);
-				a && (i.children[r] !== a && i.insertBefore(a, i.children[r] ?? null), a.hidden = t.has(e) && !a.querySelector("[aria-controls]"), a.querySelector("[data-desk-do=\"open\"]")?.setAttribute("aria-expanded", n === e ? "true" : "false"));
+	seat(e, t, n, r) {
+		for (let i of S) {
+			let a = this.dock(i);
+			a && e[i].forEach((e, i) => {
+				let o = this.item(e);
+				o && (a.children[i] !== o && a.insertBefore(o, a.children[i] ?? null), o.hidden = t.has(e) && !o.querySelector("[aria-controls]"), o.toggleAttribute("data-away", r(e)), o.querySelector("[data-desk-do=\"open\"]")?.setAttribute("aria-expanded", n === e ? "true" : "false"));
 			});
 		}
 		for (let n of document.querySelectorAll("#gm-modules [data-desk-module]")) {
@@ -454,7 +608,7 @@ var M = class {
 		let t = document.getElementById("gm-inbox"), n = e ? e.querySelector("[data-desk-body]") : document.querySelector(".ds-gm-foot");
 		if (!t || !n) return;
 		let r = this.item("inbox")?.getBoundingClientRect();
-		t.dataset.side = this.sideOf("inbox"), r && (t.style.setProperty("--bell-left", `${r.left}px`), t.style.setProperty("--bell-top", `${r.top}px`)), t.parentElement !== n && (e && t.querySelector("[data-inbox-close]")?.click(), n.append(t), t.toggleAttribute("data-placed", e !== null));
+		t.dataset.side = this.sideOf("inbox"), r && (t.style.setProperty("--bell-left", `${r.left}px`), t.style.setProperty("--bell-top", `${r.top}px`)), t.parentElement !== n && (n.append(t), t.toggleAttribute("data-placed", e !== null));
 	}
 	anchorDrawer(e, t) {
 		let n = this.sideOf(e) ?? "right", [r, i] = [this.item(e)?.getBoundingClientRect(), this.drawer.parentElement?.getBoundingClientRect()];
@@ -469,12 +623,12 @@ var M = class {
 		document.body.removeAttribute("data-docking"), this.light(null);
 	}
 	light(e) {
-		for (let t of h) this.dock(t)?.toggleAttribute("data-hot", t === e);
+		for (let t of S) this.dock(t)?.toggleAttribute("data-hot", t === e);
 	}
 	sideAt(e) {
-		return h.find((t) => {
+		return S.find((t) => {
 			let n = this.dock(t)?.getBoundingClientRect();
-			return n && n.width > 0 && e.clientX >= n.left - N && e.clientX <= n.right + N && e.clientY >= n.top - N && e.clientY <= n.bottom + N;
+			return n && n.width > 0 && e.clientX >= n.left - L && e.clientX <= n.right + L && e.clientY >= n.top - L && e.clientY <= n.bottom + L;
 		}) ?? null;
 	}
 	indexAt(e, t, n) {
@@ -484,15 +638,255 @@ var M = class {
 		});
 		return a < 0 ? i.length : a;
 	}
-}, P = "t20:gm-desk", se = "(min-width: 64rem)", F = 5, I = 220, ce = 260, le = 6e3, L = 40;
-function R() {
+}, R = 5, ge = 220, z = 6;
+function _e() {
 	return document.activeElement?.closest("input, textarea, select, [contenteditable]") != null;
 }
-function z(e = window.localStorage) {
-	let t = document.querySelector("[data-desk]"), n = t?.querySelector("[data-desk-world]"), r = t?.querySelector("[data-desk-drawer]");
-	t && n && r && new B(t, n, r, e).start();
+function ve({ clientX: e, clientY: t }) {
+	return e < -z || t < -z || e > window.innerWidth + z || t > window.innerHeight + z;
 }
 var B = class {
+	wheelTimer = 0;
+	wheelOwner = null;
+	constructor(e, t, n) {
+		this.desk = e, this.world = t, this.gmDesk = n;
+	}
+	listen() {
+		this.desk.addEventListener("wheel", (e) => this.onWheel(e), {
+			passive: !1,
+			capture: !0
+		}), this.desk.addEventListener("pointerdown", (e) => this.onPointerDown(e), !0), this.desk.addEventListener("auxclick", (e) => e.button === 1 && e.preventDefault()), document.addEventListener("pointerdown", (e) => this.onDockPointerDown(e)), document.addEventListener("dragover", (e) => this.onDragFromWindow(e)), document.addEventListener("drop", (e) => this.onDropFromWindow(e)), document.addEventListener("dragleave", (e) => e.relatedTarget === null && this.forgetLanding()), window.addEventListener("keydown", (e) => this.onKeyDown(e), !0), window.addEventListener("keyup", (e) => e.code === "Space" && this.releaseHand()), window.addEventListener("blur", () => this.releaseHand());
+	}
+	ownerOf(e) {
+		let t = e.target;
+		if (this.desk.hasAttribute("data-hand") || this.world.querySelector("[data-moving]")) return "desk";
+		if (t.closest(".board-scene")) return "map";
+		if (e.ctrlKey || e.metaKey) return "desk";
+		for (let e = t; e && e !== this.desk; e = e.parentElement) if (e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return "module";
+		return "desk";
+	}
+	onWheel(e) {
+		if (!this.gmDesk.wide.matches || e.target.closest("dialog, [popover]") || (this.wheelOwner ??= this.ownerOf(e), window.clearTimeout(this.wheelTimer), this.wheelTimer = window.setTimeout(() => this.wheelOwner = null, ge), this.wheelOwner === "module")) return;
+		if (e.preventDefault(), this.wheelOwner === "map") {
+			e.target.closest(".board-scene") && this.gmDesk.camera.nameOwner("map");
+			return;
+		}
+		e.stopPropagation();
+		let t = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1;
+		e.ctrlKey || e.metaKey ? this.gmDesk.camera.zoomAt(e, Math.exp(-Math.max(-60, Math.min(60, e.deltaY * t)) / 300)) : this.gmDesk.camera.pan(-e.deltaX * t, -e.deltaY * t);
+	}
+	onPointerDown(e) {
+		let t = e.target;
+		if (!this.gmDesk.wide.matches || t.closest("dialog, [popover]")) return;
+		let n = e.button === 0 && (t === this.desk || t === this.world);
+		if (e.button === 1 || n || e.button === 0 && this.desk.hasAttribute("data-hand")) {
+			this.grabDesk(e);
+			return;
+		}
+		if (e.button !== 0) return;
+		let r = t.closest("[data-desk-mini]");
+		if (r) {
+			this.gmDesk.camera.followMinimap(e, r);
+			return;
+		}
+		let i = t.closest("[data-module]")?.getAttribute("data-module");
+		if (i) {
+			if (i === this.gmDesk.opened) {
+				t.closest(".ds-desk-head") && !t.closest("button:not([data-desk-grip])") && this.pullFromDock(e, i);
+				return;
+			}
+			t.closest("[data-desk-size]") ? this.grabModule(e, i, !0) : t.closest(".ds-desk-head") && !t.closest("button:not([data-desk-grip])") && this.grabModule(e, i, !1);
+		}
+	}
+	grabDesk(e) {
+		e.preventDefault(), e.stopPropagation(), this.desk.setAttribute("data-panning", "");
+		let t = {
+			x: e.clientX,
+			y: e.clientY
+		};
+		I((e) => {
+			this.gmDesk.camera.pan(e.clientX - t.x, e.clientY - t.y), t = {
+				x: e.clientX,
+				y: e.clientY
+			};
+		}, () => this.desk.removeAttribute("data-panning"));
+	}
+	grabModule(e, t, n) {
+		let [r, i] = [this.gmDesk.find(t), this.gmDesk.boxOf(t)], a = this.world.querySelector("[data-desk-ghost]");
+		if (!r || !i || !a) return;
+		e.preventDefault();
+		let o = this.gmDesk.camera.onDesk(e), s = null;
+		I((c) => {
+			if (!s && Math.hypot(c.clientX - e.clientX, c.clientY - e.clientY) < R) return;
+			let l = this.gmDesk.camera.onDesk(c), [u, d] = [(l.x - o.x) / 44, (l.y - o.y) / 44];
+			i.setAttribute("data-moving", ""), this.gmDesk.glide(), n || (this.gmDesk.edges.offer(c), this.offerWindow(c, t)), a.hidden = !1;
+			let f = n ? {
+				...r,
+				w: Math.max(3, r.w + u),
+				h: Math.max(3, r.h + d)
+			} : {
+				...r,
+				x: r.x + u,
+				y: r.y + d
+			};
+			s = n ? O(this.gmDesk.modules, t, {
+				w: Math.round(f.w),
+				h: Math.round(f.h)
+			}) : this.movedTo(f);
+			for (let e of s) {
+				let n = e.id === t ? a : this.gmDesk.boxOf(e.id);
+				n && this.gmDesk.put(n, e);
+			}
+			this.gmDesk.put(i, f);
+		}, (e) => {
+			i.removeAttribute("data-moving"), a.hidden = !0;
+			let r = s && !n && e.type !== "pointercancel" ? this.gmDesk.edges.sideAt(e) : null;
+			if (this.gmDesk.edges.withdraw(), s && !n && this.leavesWindow(e, t)) {
+				this.gmDesk.draw(), this.gmDesk.sendAway(t, e);
+				return;
+			}
+			if (r) {
+				this.gmDesk.dropOn(r, t, e);
+				return;
+			}
+			if (!s || e.type === "pointercancel") {
+				this.gmDesk.draw();
+				return;
+			}
+			this.gmDesk.rearrange(s, `${this.gmDesk.subjectOf(t)} mudou de ${n ? "tamanho" : "lugar"}`);
+			let o = this.gmDesk.find(t);
+			o && this.gmDesk.camera.bringHeadIn(o);
+		});
+	}
+	onDockPointerDown(e) {
+		let t = e.target.closest("[data-dock-item]")?.dataset.dockItem;
+		t && e.button === 0 && this.gmDesk.wide.matches && this.pullFromDock(e, t);
+	}
+	pullFromDock(e, t) {
+		let n = null;
+		I((r) => {
+			!n && Math.hypot(r.clientX - e.clientX, r.clientY - e.clientY) < R || (n = this.showLanding(r, t), this.offerWindow(r, t));
+		}, (e) => {
+			if (this.forgetLanding(), !n) return;
+			let r = (e) => e.stopImmediatePropagation();
+			window.addEventListener("click", r, {
+				capture: !0,
+				once: !0
+			}), window.setTimeout(() => window.removeEventListener("click", r, !0)), e.type !== "pointercancel" && (this.leavesWindow(e, t) ? this.gmDesk.sendAway(t, e) : this.land(e, t, n));
+		});
+	}
+	showLanding(e, t) {
+		let { width: n, height: r } = this.gmDesk.sizeOf(t), i = this.gmDesk.edges.offer(e), a = this.gmDesk.camera.onDesk(e), o = {
+			id: t,
+			w: n / 44,
+			h: r / 44,
+			x: Math.round(a.x / 44 - 1),
+			y: Math.round(a.y / 44)
+		}, s = D(o, this.gmDesk.modules), c = this.world.querySelector("[data-desk-ghost]");
+		return c && (c.hidden = i !== null, this.gmDesk.put(c, {
+			...o,
+			...s
+		})), {
+			side: i,
+			spot: s
+		};
+	}
+	forgetLanding() {
+		this.gmDesk.edges.withdraw(), this.world.querySelector("[data-desk-ghost]")?.setAttribute("hidden", "");
+	}
+	land(e, t, { side: n, spot: r }) {
+		n ? this.gmDesk.dropOn(n, t, e) : this.gmDesk.place(t, r);
+	}
+	leavesWindow(e, t) {
+		return e.type !== "pointercancel" && ve(e) && this.gmDesk.hasWindow(t);
+	}
+	offerWindow(e, t) {
+		this.leavesWindow(e, t) && this.gmDesk.camera.hint("Solte para abrir em outra janela");
+	}
+	onDragFromWindow(e) {
+		let t = x(e);
+		!t || !this.gmDesk.wide.matches || (e.preventDefault(), this.showLanding(e, t));
+	}
+	onDropFromWindow(e) {
+		let t = x(e);
+		if (!t || !this.gmDesk.wide.matches) return;
+		e.preventDefault();
+		let n = this.showLanding(e, t);
+		this.forgetLanding(), this.land(e, t, n), this.gmDesk.windows.close(t);
+	}
+	movedTo(e) {
+		let t = this.gmDesk.modules.filter((t) => t.id !== e.id), n = D({
+			...e,
+			x: Math.round(e.x),
+			y: Math.round(e.y)
+		}, t);
+		return this.gmDesk.modules.map((t) => t.id === e.id ? {
+			...t,
+			...n
+		} : t);
+	}
+	onKeyDown(e) {
+		if (!this.gmDesk.wide.matches || _e() || document.querySelector("dialog[open], :popover-open")) return;
+		if (e.key.toLowerCase() === "z" && (e.ctrlKey || e.metaKey) && !e.shiftKey) {
+			if (!this.gmDesk.canUndo) return;
+			e.preventDefault(), this.gmDesk.undo();
+			return;
+		}
+		if (e.key === "Escape" && this.gmDesk.opened) {
+			if (this.desk.querySelector("[role=\"dialog\"][data-expanded]")) return;
+			this.gmDesk.open(null);
+			return;
+		}
+		let t = document.activeElement?.closest("[data-desk-grip]");
+		if (t) {
+			this.moveByKey(e, t.closest("[data-module]")?.getAttribute("data-module") ?? "");
+			return;
+		}
+		e.code !== "Space" || document.activeElement?.matches(":focus-visible:not(body, main)") || (e.preventDefault(), this.desk.setAttribute("data-hand", ""));
+	}
+	releaseHand() {
+		this.desk.removeAttribute("data-hand");
+	}
+	moveByKey(e, t) {
+		let [n, r] = [{
+			ArrowLeft: {
+				x: -1,
+				y: 0
+			},
+			ArrowRight: {
+				x: 1,
+				y: 0
+			},
+			ArrowUp: {
+				x: 0,
+				y: -1
+			},
+			ArrowDown: {
+				x: 0,
+				y: 1
+			}
+		}[e.key], this.gmDesk.find(t)];
+		if (!n || !r) return;
+		if (e.preventDefault(), e.stopPropagation(), e.shiftKey) {
+			this.gmDesk.rearrange(O(this.gmDesk.modules, t, {
+				w: r.w + n.x,
+				h: r.h + n.y
+			}), `${this.gmDesk.subjectOf(t)} mudou de tamanho`);
+			return;
+		}
+		let i = {
+			...r,
+			x: r.x + n.x,
+			y: r.y + n.y
+		};
+		this.gmDesk.rearrange(ue(this.gmDesk.modules, i, n), `${this.gmDesk.subjectOf(t)} mudou de lugar`), this.gmDesk.camera.bringHeadIn(this.gmDesk.find(t) ?? i);
+	}
+}, V = "t20:gm-desk", ye = "(min-width: 64rem)", be = 220, xe = 260, Se = 6e3, Ce = 40;
+function we(e = window.localStorage) {
+	let t = document.querySelector("[data-desk]"), n = t?.querySelector("[data-desk-world]"), r = t?.querySelector("[data-desk-drawer]");
+	t && n && r && new Te(t, n, r, e).start();
+}
+var Te = class {
 	modules = [];
 	docks;
 	opened = null;
@@ -501,19 +895,24 @@ var B = class {
 	saveTimer = 0;
 	glideTimer = 0;
 	undoTimer = 0;
-	wheelTimer = 0;
-	wheelOwner = null;
 	camera;
 	edges;
-	wide = window.matchMedia(se);
+	windows;
+	spots = /* @__PURE__ */ new Map();
+	wide = window.matchMedia(ye);
 	constructor(e, t, n, r) {
-		this.desk = e, this.world = t, this.drawer = n, this.storage = r, this.camera = new M(e, t, {
+		this.desk = e, this.world = t, this.drawer = n, this.storage = r, this.camera = new me(e, t, {
 			modules: () => this.modules,
 			moved: () => this.saveSoon()
-		}), this.edges = new oe(n), this.docks = this.edges.read();
+		}), this.edges = new he(n), this.docks = this.edges.read(), this.windows = new ie({
+			boxOf: (e) => this.boxOf(e),
+			arrived: (e) => this.leaveFor(e),
+			left: () => this.draw(),
+			comesBack: (e) => this.place(e, this.spots.get(e))
+		});
 	}
 	start() {
-		let e = re(this.storage.getItem(P), this.docks), t = [...this.world.querySelectorAll("[data-module-on-desk]")].map((e) => ({
+		let e = de(this.storage.getItem(V), this.docks), t = [...this.world.querySelectorAll("[data-module-on-desk]")].map((e) => ({
 			id: e.dataset.module ?? "",
 			x: 0,
 			y: 0,
@@ -525,10 +924,14 @@ var B = class {
 			camera: this.camera.at,
 			docks: this.docks,
 			arranged: !1
-		}), this.camera.at = e?.camera ?? this.camera.at, new ResizeObserver(() => this.fitToView()).observe(this.desk), this.wide.addEventListener("change", () => this.fitToView()), this.desk.addEventListener("wheel", (e) => this.onWheel(e), {
-			passive: !1,
-			capture: !0
-		}), this.desk.addEventListener("pointerdown", (e) => this.onPointerDown(e), !0), this.desk.addEventListener("auxclick", (e) => e.button === 1 && e.preventDefault()), document.addEventListener("pointerdown", (e) => this.onDockPointerDown(e)), document.addEventListener("click", (e) => this.onClick(e), !0), window.addEventListener("keydown", (e) => this.onKeyDown(e), !0), window.addEventListener("keyup", (e) => e.code === "Space" && this.releaseHand()), window.addEventListener("blur", () => this.releaseHand()), window.addEventListener("pagehide", () => this.saveTimer && this.save()), this.fitToView();
+		}), this.camera.at = e?.camera ?? this.camera.at, new ResizeObserver(() => this.fitToView()).observe(this.desk), this.wide.addEventListener("change", () => {
+			this.fitToView(), this.greetWindows();
+		}), new B(this.desk, this.world, this).listen(), document.addEventListener("click", (e) => this.onClick(e), !0), window.addEventListener("pagehide", () => this.saveTimer && this.save()), this.windows.listen();
+		let n = document.querySelector("[data-creature-mark]");
+		n && i(n, (e) => this.camera.hint(e)), this.fitToView(), this.greetWindows();
+	}
+	greetWindows() {
+		this.wide.matches ? this.windows.rollCall() : this.windows.farewell();
 	}
 	look(e) {
 		this.modules = e.modules, this.docks = e.docks, this.arranged = e.arranged;
@@ -542,7 +945,7 @@ var B = class {
 		};
 	}
 	fitToView() {
-		this.wide.matches && !this.arranged && this.camera.view.height > 0 && (this.modules = ne(this.camera.view, this.modules.map((e) => e.id))), this.draw();
+		this.wide.matches && !this.arranged && this.camera.view.height > 0 && (this.modules = ce(this.camera.view, this.modules.map((e) => e.id))), this.draw();
 	}
 	boxOf(e) {
 		return this.desk.querySelector(`[data-module="${e}"]`);
@@ -551,7 +954,7 @@ var B = class {
 		return this.modules.find((t) => t.id === e);
 	}
 	draw() {
-		if (this.wide.matches || (this.opened = null), this.edges.seat(this.docks, new Set(this.modules.map((e) => e.id)), this.opened), this.seatModules(), this.edges.seatInbox(this.wide.matches && this.find("inbox") ? this.boxOf("inbox") : null), !(!this.wide.matches || this.camera.view.height === 0)) {
+		if (this.wide.matches || (this.opened = null), this.edges.seat(this.docks, new Set(this.modules.map((e) => e.id)), this.opened, (e) => this.windows.isAway(e)), this.seatModules(), this.edges.seatInbox(this.wide.matches && (this.find("inbox") || this.opened === "inbox") ? this.boxOf("inbox") : null), !(!this.wide.matches || this.camera.view.height === 0)) {
 			this.desk.setAttribute("data-desk-ready", "");
 			for (let e of this.modules) {
 				let t = this.boxOf(e.id);
@@ -584,10 +987,10 @@ var B = class {
 		for (let [t, r] of Object.entries(n)) e.style.setProperty(`--module-${t}`, `${r}px`);
 	}
 	saveSoon() {
-		this.arranged && (window.clearTimeout(this.saveTimer), this.saveTimer = window.setTimeout(() => this.save(), I));
+		this.arranged && (window.clearTimeout(this.saveTimer), this.saveTimer = window.setTimeout(() => this.save(), be));
 	}
 	save() {
-		window.clearTimeout(this.saveTimer), this.saveTimer = 0, this.storage.setItem(P, JSON.stringify(this.arrangement));
+		window.clearTimeout(this.saveTimer), this.saveTimer = 0, this.storage.setItem(V, JSON.stringify(this.arrangement));
 	}
 	rearrange(e, t) {
 		this.change({
@@ -596,24 +999,30 @@ var B = class {
 		}, t);
 	}
 	change(e, t) {
-		this.past = [...this.past, this.arrangement].slice(-L), this.look({
+		this.past = [...this.past, this.arrangement].slice(-Ce), this.look({
 			...this.arrangement,
 			...e
-		}), this.glide(), this.fitToView(), this.save(), this.offerUndo(t);
+		}), this.glide(), this.fitToView(), this.save(), this.callBack(), this.offerUndo(t);
 	}
 	glide() {
-		this.world.setAttribute("data-gliding", ""), window.clearTimeout(this.glideTimer), this.glideTimer = window.setTimeout(() => this.world.removeAttribute("data-gliding"), ce);
+		this.world.setAttribute("data-gliding", ""), window.clearTimeout(this.glideTimer), this.glideTimer = window.setTimeout(() => this.world.removeAttribute("data-gliding"), xe);
 	}
 	offerUndo(e) {
-		let t = this.desk.querySelector("[data-desk-toast]");
-		if (!t) return;
-		let n = t.querySelector("span");
-		n && (n.textContent = e), t.hidden = !1, window.clearTimeout(this.undoTimer), this.undoTimer = window.setTimeout(() => t.hidden = !0, le);
+		this.say(e, !0);
+	}
+	say(e, t = !1) {
+		let n = this.desk.querySelector("[data-desk-toast]");
+		if (!n) return;
+		let r = n.querySelector("span");
+		r && (r.textContent = e), n.querySelector("button")?.toggleAttribute("hidden", !t), n.hidden = !1, window.clearTimeout(this.undoTimer), this.undoTimer = window.setTimeout(() => n.hidden = !0, Se);
+	}
+	get canUndo() {
+		return this.past.length > 0;
 	}
 	undo() {
 		let e = this.past.pop();
 		if (!e) return;
-		this.look(e), this.opened = null, this.glide(), this.fitToView(), this.save(), this.camera.flyTo(e.camera);
+		this.look(e), this.opened = null, this.glide(), this.fitToView(), this.save(), this.callBack(), this.camera.flyTo(e.camera);
 		let t = this.desk.querySelector("[data-desk-toast]");
 		t && (t.hidden = !0);
 	}
@@ -630,7 +1039,7 @@ var B = class {
 		});
 	}
 	withModule(e, t) {
-		let { width: n, height: r } = this.sizeOf(e), [i, a] = [n / 44, r / 44], o = O(this.camera.at, this.camera.view), s = {
+		let { width: n, height: r } = this.sizeOf(e), [i, a] = [n / 44, r / 44], o = P(this.camera.at, this.camera.view), s = {
 			id: e,
 			w: i,
 			h: a,
@@ -642,7 +1051,7 @@ var B = class {
 		return {
 			modules: [...this.modules, {
 				...s,
-				...b(s, this.modules)
+				...D(s, this.modules)
 			}],
 			arranged: this.arranged || !c
 		};
@@ -655,239 +1064,64 @@ var B = class {
 		}, `${this.subjectOf(e)} ${n && r ? "saiu da mesa" : "mudou de borda"}`);
 	}
 	dropOn(e, t, n) {
-		this.dock(t, w(this.docks, t, e, this.edges.indexAt(e, t, n)));
+		this.dock(t, j(this.docks, t, e, this.edges.indexAt(e, t, n)));
+	}
+	sendAway(e, t) {
+		this.windows.send(e, t) || this.say("O navegador bloqueou a janela nova. Libere os pop-ups deste endereço.");
+	}
+	hasWindow(e) {
+		return this.boxOf(e)?.dataset.modulePage !== void 0;
+	}
+	leaveFor(e) {
+		let t = this.find(e);
+		if (this.spots.delete(e), this.opened === e && (this.opened = null), !t) {
+			this.draw();
+			return;
+		}
+		this.spots.set(e, {
+			x: t.x,
+			y: t.y
+		}), this.change({ modules: this.modules.filter((t) => t.id !== e) }, `${this.subjectOf(e)} foi para outra janela`);
+	}
+	callBack() {
+		for (let { id: e } of this.modules) this.windows.close(e);
 	}
 	open(e) {
+		if (e && this.windows.isAway(e)) {
+			this.windows.bringForward(e) || this.say(`${this.subjectOf(e)} está aberto em outra aba`);
+			return;
+		}
 		let t = this.opened;
 		this.opened = e === t ? null : e, this.draw(), this.opened ? this.boxOf(this.opened)?.querySelector("[data-desk-do=\"close\"]")?.focus({ preventScroll: !0 }) : t && this.edges.item(t)?.querySelector("button")?.focus({ preventScroll: !0 });
 	}
 	reveal(e) {
 		let [t, n] = [this.find(e), this.boxOf(e)];
-		!t || !n || (this.camera.flyTo(T(t, this.camera.view)), n.setAttribute("data-flash", ""), window.setTimeout(() => n.removeAttribute("data-flash"), A));
-	}
-	ownerOf(e) {
-		let t = e.target;
-		if (this.desk.hasAttribute("data-hand") || this.world.querySelector("[data-moving]")) return "desk";
-		if (t.closest(".board-scene")) return "map";
-		if (e.ctrlKey || e.metaKey) return "desk";
-		for (let e = t; e && e !== this.desk; e = e.parentElement) if (e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return "module";
-		return "desk";
-	}
-	onWheel(e) {
-		if (!this.wide.matches || e.target.closest("dialog, [popover]") || (this.wheelOwner ??= this.ownerOf(e), window.clearTimeout(this.wheelTimer), this.wheelTimer = window.setTimeout(() => this.wheelOwner = null, I), this.wheelOwner === "module")) return;
-		if (e.preventDefault(), this.wheelOwner === "map") {
-			e.target.closest(".board-scene") && this.camera.nameOwner("map");
-			return;
-		}
-		e.stopPropagation();
-		let t = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1;
-		e.ctrlKey || e.metaKey ? this.camera.zoomAt(e, Math.exp(-Math.max(-60, Math.min(60, e.deltaY * t)) / 300)) : this.camera.pan(-e.deltaX * t, -e.deltaY * t);
-	}
-	onPointerDown(e) {
-		let t = e.target;
-		if (!this.wide.matches || t.closest("dialog, [popover]")) return;
-		let n = e.button === 0 && (t === this.desk || t === this.world);
-		if (e.button === 1 || n || e.button === 0 && this.desk.hasAttribute("data-hand")) {
-			this.grabDesk(e);
-			return;
-		}
-		if (e.button !== 0) return;
-		let r = t.closest("[data-desk-mini]");
-		if (r) {
-			this.camera.followMinimap(e, r);
-			return;
-		}
-		let i = t.closest("[data-module]")?.getAttribute("data-module");
-		if (i) {
-			if (i === this.opened) {
-				t.closest(".ds-desk-head") && !t.closest("button:not([data-desk-grip])") && this.pullFromDock(e, i);
-				return;
-			}
-			t.closest("[data-desk-size]") ? this.grabModule(e, i, !0) : t.closest(".ds-desk-head") && !t.closest("button:not([data-desk-grip])") && this.grabModule(e, i, !1);
-		}
-	}
-	grabDesk(e) {
-		e.preventDefault(), e.stopPropagation(), this.desk.setAttribute("data-panning", "");
-		let t = {
-			x: e.clientX,
-			y: e.clientY
-		};
-		j((e) => {
-			this.camera.pan(e.clientX - t.x, e.clientY - t.y), t = {
-				x: e.clientX,
-				y: e.clientY
-			};
-		}, () => this.desk.removeAttribute("data-panning"));
-	}
-	grabModule(e, t, n) {
-		let [r, i] = [this.find(t), this.boxOf(t)], a = this.world.querySelector("[data-desk-ghost]");
-		if (!r || !i || !a) return;
-		e.preventDefault();
-		let o = this.camera.onDesk(e), s = null;
-		j((c) => {
-			if (!s && Math.hypot(c.clientX - e.clientX, c.clientY - e.clientY) < F) return;
-			let l = this.camera.onDesk(c), [u, d] = [(l.x - o.x) / 44, (l.y - o.y) / 44];
-			i.setAttribute("data-moving", ""), this.glide(), n || this.edges.offer(c), a.hidden = !1;
-			let f = n ? {
-				...r,
-				w: Math.max(3, r.w + u),
-				h: Math.max(3, r.h + d)
-			} : {
-				...r,
-				x: r.x + u,
-				y: r.y + d
-			};
-			s = n ? x(this.modules, t, {
-				w: Math.round(f.w),
-				h: Math.round(f.h)
-			}) : this.movedTo(f);
-			for (let e of s) {
-				let n = e.id === t ? a : this.boxOf(e.id);
-				n && this.put(n, e);
-			}
-			this.put(i, f);
-		}, (e) => {
-			i.removeAttribute("data-moving"), a.hidden = !0;
-			let r = s && !n && e.type !== "pointercancel" ? this.edges.sideAt(e) : null;
-			if (this.edges.withdraw(), r) {
-				this.dropOn(r, t, e);
-				return;
-			}
-			if (!s || e.type === "pointercancel") {
-				this.draw();
-				return;
-			}
-			this.rearrange(s, `${this.subjectOf(t)} mudou de ${n ? "tamanho" : "lugar"}`);
-			let o = this.find(t);
-			o && this.camera.bringHeadIn(o);
-		});
-	}
-	onDockPointerDown(e) {
-		let t = e.target.closest("[data-dock-item]")?.dataset.dockItem;
-		t && e.button === 0 && this.wide.matches && this.pullFromDock(e, t);
-	}
-	pullFromDock(e, t) {
-		let n = this.world.querySelector("[data-desk-ghost]");
-		if (!n) return;
-		let { width: r, height: i } = this.sizeOf(t), a = !1, o = null, s = {
-			x: 0,
-			y: 0
-		};
-		j((c) => {
-			if (!a && Math.hypot(c.clientX - e.clientX, c.clientY - e.clientY) < F) return;
-			a = !0, o = this.edges.offer(c);
-			let l = this.camera.onDesk(c), u = {
-				id: t,
-				w: r / 44,
-				h: i / 44,
-				x: Math.round(l.x / 44 - 1),
-				y: Math.round(l.y / 44)
-			};
-			s = b(u, this.modules), n.hidden = o !== null, this.put(n, {
-				...u,
-				...s
-			});
-		}, (e) => {
-			if (this.edges.withdraw(), n.hidden = !0, !a) return;
-			let r = (e) => e.stopImmediatePropagation();
-			window.addEventListener("click", r, {
-				capture: !0,
-				once: !0
-			}), window.setTimeout(() => window.removeEventListener("click", r, !0)), e.type !== "pointercancel" && (o ? this.dropOn(o, t, e) : this.place(t, s));
-		});
-	}
-	movedTo(e) {
-		let t = this.modules.filter((t) => t.id !== e.id), n = b({
-			...e,
-			x: Math.round(e.x),
-			y: Math.round(e.y)
-		}, t);
-		return this.modules.map((t) => t.id === e.id ? {
-			...t,
-			...n
-		} : t);
+		!t || !n || (this.camera.flyTo(M(t, this.camera.view)), n.setAttribute("data-flash", ""), window.setTimeout(() => n.removeAttribute("data-flash"), F));
 	}
 	onClick(e) {
 		let t = e.target;
 		if (!this.wide.matches) return;
-		if (t.closest("[aria-controls=\"gm-inbox\"]") && this.find("inbox")) {
-			e.preventDefault(), e.stopPropagation(), this.reveal("inbox");
-			return;
-		}
-		let n = t.closest("[data-desk-do]"), [r, i] = [n?.dataset.deskDo, n?.dataset.deskModule];
-		if (r === "in" && this.camera.zoom(1.2), r === "out" && this.camera.zoom(1 / 1.2), r === "reset" && this.camera.zoomBack(), r === "all" && this.modules.length > 0 && this.camera.flyTo(T(C(this.modules), this.camera.view)), r === "undo" && this.undo(), r === "place" && i && this.place(i), r === "remove" && i && this.dock(i), r === "dock" && i) {
+		let n = t.closest("[data-desk-do]");
+		n?.matches("a") && e.preventDefault();
+		let [r, i] = [n?.dataset.deskDo, n?.dataset.deskModule];
+		if (r === "in" && this.camera.zoom(1.2), r === "out" && this.camera.zoom(1 / 1.2), r === "reset" && this.camera.zoomBack(), r === "all" && this.modules.length > 0 && this.camera.flyTo(M(A(this.modules), this.camera.view)), r === "undo" && this.undo(), r === "place" && i && this.place(i), r === "remove" && i && this.dock(i), r === "apart" && i && this.sendAway(i), r === "dock" && i) {
 			let e = n?.dataset.dockTo;
-			this.dock(i, w(this.docks, i, e, this.docks[e].length));
+			this.dock(i, j(this.docks, i, e, this.docks[e].length));
 		}
-		r === "open" && i && this.open(i), r === "close" && this.open(null);
+		r === "open" && i && (this.find(i) ? this.reveal(i) : this.open(i)), r === "close" && this.open(null);
 	}
-	onKeyDown(e) {
-		if (!this.wide.matches || R() || document.querySelector("dialog[open], :popover-open")) return;
-		if (e.key.toLowerCase() === "z" && (e.ctrlKey || e.metaKey) && !e.shiftKey) {
-			if (this.past.length === 0) return;
-			e.preventDefault(), this.undo();
-			return;
-		}
-		if (e.key === "Escape" && this.opened) {
-			this.open(null);
-			return;
-		}
-		let t = document.activeElement?.closest("[data-desk-grip]");
-		if (t) {
-			this.moveByKey(e, t.closest("[data-module]")?.getAttribute("data-module") ?? "");
-			return;
-		}
-		e.code !== "Space" || document.activeElement?.matches(":focus-visible:not(body, main)") || (e.preventDefault(), this.desk.setAttribute("data-hand", ""));
-	}
-	releaseHand() {
-		this.desk.removeAttribute("data-hand");
-	}
-	moveByKey(e, t) {
-		let [n, r] = [{
-			ArrowLeft: {
-				x: -1,
-				y: 0
-			},
-			ArrowRight: {
-				x: 1,
-				y: 0
-			},
-			ArrowUp: {
-				x: 0,
-				y: -1
-			},
-			ArrowDown: {
-				x: 0,
-				y: 1
-			}
-		}[e.key], this.find(t)];
-		if (!n || !r) return;
-		if (e.preventDefault(), e.stopPropagation(), e.shiftKey) {
-			this.rearrange(x(this.modules, t, {
-				w: r.w + n.x,
-				h: r.h + n.y
-			}), `${this.subjectOf(t)} mudou de tamanho`);
-			return;
-		}
-		let i = {
-			...r,
-			x: r.x + n.x,
-			y: r.y + n.y
-		};
-		this.rearrange(k(this.modules, i, n), `${this.subjectOf(t)} mudou de lugar`), this.camera.bringHeadIn(this.find(t) ?? i);
-	}
-}, V = 8e3, H = 250, U = 1500;
+}, H = 8e3, U = 250, Ee = 1500;
 function W(e) {
 	return e.querySelector(":scope > section")?.getAttribute("data-request-key") ?? "";
 }
-function ue(e, t) {
+function De(e, t) {
 	return t !== "" && t !== e;
 }
 function G() {
 	return [...document.querySelectorAll("#gm-inbox > [data-request]")];
 }
 function K() {
-	return document.getElementById("gm-inbox")?.matches("[data-open], [data-placed]") ?? !1;
+	return document.getElementById("gm-inbox")?.hasAttribute("data-placed") ?? !1;
 }
 function q(e, t) {
 	e.toggleAttribute("data-expanded", t), e.querySelector("[data-request-fold]")?.setAttribute("aria-expanded", t ? "true" : "false");
@@ -895,14 +1129,14 @@ function q(e, t) {
 function J(e) {
 	e.removeAttribute("data-fresh"), q(e, !1);
 }
-function de(e) {
-	e.setAttribute("data-flash", ""), window.setTimeout(() => e.removeAttribute("data-flash"), U);
+function Oe(e) {
+	e.setAttribute("data-flash", ""), window.setTimeout(() => e.removeAttribute("data-flash"), Ee);
 }
-function fe(e) {
+function ke(e) {
 	let t = document.querySelector("[data-inbox-said]"), n = e.querySelector(":scope > section")?.getAttribute("aria-label");
 	t && n && (t.textContent = `Novo pedido: ${n}`);
 }
-function pe() {
+function Ae() {
 	let e = /* @__PURE__ */ new Map(), t = /* @__PURE__ */ new Map(), n = () => {
 		if (!document.hidden) {
 			for (let [e, n] of t) {
@@ -910,22 +1144,22 @@ function pe() {
 					t.delete(e);
 					continue;
 				}
-				e.hasAttribute("data-expanded") || e.matches(":hover, :focus-within") || (t.set(e, n + H), n + H >= V && J(e));
+				e.hasAttribute("data-expanded") || e.matches(":hover, :focus-within") || (t.set(e, n + U), n + U >= H && J(e));
 			}
 			t.size === 0 && i();
 		}
 	}, r = 0, i = () => {
 		window.clearInterval(r), r = 0;
 	}, a = (e) => {
-		if (fe(e), K()) {
-			q(e, !0), de(e);
+		if (ke(e), K()) {
+			q(e, !0), Oe(e);
 			return;
 		}
-		e.style.setProperty("--notice-ms", `${V}ms`), e.setAttribute("data-fresh", ""), t.set(e, 0), r ||= window.setInterval(n, H);
+		e.style.setProperty("--notice-ms", `${H}ms`), e.setAttribute("data-fresh", ""), t.set(e, 0), r ||= window.setInterval(n, U);
 	}, o = (t) => {
 		for (let n of G()) {
 			let r = n.dataset.request ?? "", i = W(n);
-			!t && ue(e.get(r), i) && a(n), n.querySelector(":scope > section[hidden]") && J(n), e.set(r, i);
+			!t && De(e.get(r), i) && a(n), n.querySelector(":scope > section[hidden]") && J(n), e.set(r, i);
 		}
 	};
 	document.addEventListener("click", (e) => {
@@ -935,7 +1169,7 @@ function pe() {
 		let r = t.closest(".ds-strike-head") && !t.closest("button, a, input");
 		(t.closest("[data-request-fold]") || r) && q(n, !n.hasAttribute("data-expanded"));
 	}), new MutationObserver((e) => {
-		if (e.some((e) => e.attributeName === "data-open" || e.attributeName === "data-placed") && K()) {
+		if (e.some((e) => e.attributeName === "data-placed") && K()) {
 			for (let e of G()) e.removeAttribute("data-fresh");
 			let e = G().filter((e) => W(e) !== "");
 			e[0] && !e.some((e) => e.hasAttribute("data-expanded")) && q(e[0], !0);
@@ -945,11 +1179,7 @@ function pe() {
 		subtree: !0,
 		childList: !0,
 		attributes: !0,
-		attributeFilter: [
-			"data-request-key",
-			"data-open",
-			"data-placed"
-		]
+		attributeFilter: ["data-request-key", "data-placed"]
 	}), o(!0);
 }
 //#endregion
@@ -977,7 +1207,7 @@ function X(e, t) {
 		easing: "ease-out"
 	}).finished.then(() => i.remove()).catch(() => i.remove());
 }
-function me(e) {
+function je(e) {
 	Y(e) && e.animate([
 		{
 			transform: "scale(1)",
@@ -997,7 +1227,7 @@ function me(e) {
 		easing: "ease-out"
 	});
 }
-function he(e) {
+function Me(e) {
 	Y(e) && e.animate([{
 		opacity: 0,
 		transform: "scale(0.92)"
@@ -1019,7 +1249,7 @@ function Z(e) {
 		lin: Number(n[1])
 	};
 }
-function ge(e, t, n, r) {
+function Ne(e, t, n, r) {
 	if (!Y(e)) return;
 	let i = (t.col - n.col) * r, a = (t.lin - n.lin) * r;
 	i === 0 && a === 0 || e.animate([{ transform: `translate(${i}px, ${a}px)` }, { transform: "translate(0, 0)" }], {
@@ -1029,8 +1259,8 @@ function ge(e, t, n, r) {
 }
 //#endregion
 //#region serve/web/assets/src/table.ts
-var _e = "(prefers-reduced-motion: reduce)";
-function ve(e) {
+var Pe = "(prefers-reduced-motion: reduce)";
+function Fe(e) {
 	new MutationObserver((t) => {
 		if (!e.matches) for (let e of t) {
 			if (e.attributeName !== "style") continue;
@@ -1039,7 +1269,7 @@ function ve(e) {
 			let n = Z(e.oldValue), r = Z(t.getAttribute("style"));
 			if (!n || !r) continue;
 			let i = Number.parseFloat(getComputedStyle(t).getPropertyValue("--quadrado"));
-			!Number.isFinite(i) || i <= 0 || ge(t, n, r, i);
+			!Number.isFinite(i) || i <= 0 || Ne(t, n, r, i);
 		}
 	}).observe(document.body, {
 		subtree: !0,
@@ -1048,7 +1278,7 @@ function ve(e) {
 		attributeFilter: ["style"]
 	});
 }
-function ye(e) {
+function Ie(e) {
 	new MutationObserver((t) => {
 		if (!e.matches) for (let e of t) {
 			if (e.attributeName !== "aria-valuenow") continue;
@@ -1068,7 +1298,7 @@ function Q(e) {
 	let t = /^\s*(-?\d+)\s*\//.exec(e ?? "");
 	return t ? Number(t[1]) : null;
 }
-function be(e) {
+function Le(e) {
 	new MutationObserver((t) => {
 		if (!e.matches) for (let e of t) {
 			let t = e.target, n = t.parentElement;
@@ -1084,12 +1314,12 @@ function be(e) {
 		characterDataOldValue: !0
 	});
 }
-function xe(e) {
+function Re(e) {
 	new MutationObserver((t) => {
 		if (!e.matches) for (let e of t) {
 			if (e.attributeName !== "aria-current") continue;
 			let t = e.target;
-			t.getAttribute("aria-current") === "true" && me(t);
+			t.getAttribute("aria-current") === "true" && je(t);
 		}
 	}).observe(document.body, {
 		subtree: !0,
@@ -1097,18 +1327,18 @@ function xe(e) {
 		attributeFilter: ["aria-current"]
 	});
 }
-function Se(e) {
+function ze(e) {
 	new MutationObserver((t) => {
 		if (!e.matches) for (let e of t) for (let t of e.addedNodes) {
 			if (t.nodeType !== Node.ELEMENT_NODE) continue;
 			let e = t, n = e.matches("[data-condicao]") ? [e] : [...e.querySelectorAll("[data-condicao]")];
-			for (let e of n) he(e);
+			for (let e of n) Me(e);
 		}
 	}).observe(document.body, {
 		subtree: !0,
 		childList: !0
 	});
 }
-var $ = window.matchMedia(_e);
-ve($), ye($), be($), xe($), Se($), m(), pe(), z();
+var $ = window.matchMedia(Pe);
+Fe($), Ie($), Le($), Re($), ze($), ne(), Ae(), we(), ae(), t();
 //#endregion

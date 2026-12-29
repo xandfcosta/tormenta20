@@ -14,12 +14,12 @@ import (
 //
 // No celular ela não existe: a Fila e o Tabuleiro são as superfícies da barra de baixo.
 templ gmDesk(v View) {
-	<div class="ds-gm-stage">
+	<div class="ds-gm-stage" { creatureDropAttr(v)... }>
 		@gmDock(v, dockLeft)
 		<div class="ds-gm-grid" data-desk>
 			<div class="ds-desk-world" data-desk-world>
 				for _, module := range gmModules(v) {
-					@gmDeskModule(module)
+					@gmDeskModule(v, module)
 				}
 				<div class="ds-desk-ghost" data-desk-ghost hidden></div>
 			</div>
@@ -36,6 +36,8 @@ templ gmDesk(v View) {
 			@gmDeskMap()
 		</div>
 		@gmDock(v, dockRight)
+		// Fora da mesa que anda: a casa debaixo da criatura arrastada é medida na tela.
+		<div class="ds-creature-mark" data-creature-mark aria-hidden="true" hidden></div>
 	</div>
 }
 
@@ -61,7 +63,7 @@ templ gmDock(v View, side gmDockSide) {
 
 // gmDeskModule é um módulo: a cabeça que o move, o miolo e o canto que muda o tamanho. A alça é um botão para o
 // teclado, que move com as setas e muda o tamanho com Shift.
-templ gmDeskModule(m gmModule) {
+templ gmDeskModule(v View, m gmModule) {
 	<section
 		class="ds-session-surface ds-gm-col"
 		data-module={ m.ID }
@@ -69,6 +71,10 @@ templ gmDeskModule(m gmModule) {
 		data-module-width={ strconv.Itoa(m.Cells.Width) }
 		data-module-height={ strconv.Itoa(m.Cells.Height) }
 		data-module-on-desk?={ m.OnDesk }
+		if m.Page != "" {
+			data-module-page={ sidePageAddress(v, m.Page) }
+			data-module-window={ sidePageTarget(v, m.Page) }
+		}
 		aria-label={ m.Label }
 		{ m.Attrs... }
 	>
@@ -78,6 +84,9 @@ templ gmDeskModule(m gmModule) {
 			</button>
 			@ui.Icon(m.Icon, "ds-icon")
 			<b>{ m.Label }</b>
+			if m.Page != "" {
+				@ds.IconButton(ds.ButtonGhost, "ExternalLink", "Abrir em outra janela: "+m.Label, templ.Attributes{"type": "button", "data-desk-do": "apart", "data-desk-module": m.ID})
+			}
 			@ds.IconButton(ds.ButtonGhost, "LayoutGrid", "Pôr na mesa: "+m.Label, templ.Attributes{"type": "button", "data-desk-do": "place", "data-desk-module": m.ID, "data-when": "open"})
 			@ds.IconButton(ds.ButtonGhost, "X", "Fechar: "+m.Label, templ.Attributes{"type": "button", "data-desk-do": "close", "data-when": "open"})
 			@ds.IconButton(ds.ButtonGhost, "X", "Tirar da mesa: "+m.Label, templ.Attributes{"type": "button", "data-desk-do": "remove", "data-desk-module": m.ID, "data-when": "placed"})
@@ -90,6 +99,13 @@ templ gmDeskModule(m gmModule) {
 templ gmQueueModule(v View) {
 	@sessionScroll("A fila") {
 		@gmQueue(v)
+	}
+}
+
+// gmConsultModule é o corpo de uma página à parte dentro do módulo dela, que rola sozinho.
+templ gmConsultModule(label string, body templ.Component) {
+	@sessionScroll(label) {
+		@body
 	}
 }
 

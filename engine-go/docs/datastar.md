@@ -394,6 +394,11 @@ A forma foi MEDIDA no navegador, e o mecanismo É a regra:
 - **`_` atravessa intacto** — não há caixa para perder, e o `-` é o único
   caractere que a transformação toca.
 
+**Um `_` na FRENTE deixa o sinal no navegador**: o Datastar não o manda nos pedidos.
+É para o texto grande que divide a página com outros gestos — todo `@post` leva os
+sinais, e o `@get` os leva na URL. Quem precisa dele o pede pelo nome, com
+`filterSignals` (`sendsTheNotes`, em `notes.go`).
+
 Prefixo por FAMÍLIA quando o sinal pertence a um grupo (`template_*`, `ruler_*`),
 para o `grep` achar a família inteira.
 

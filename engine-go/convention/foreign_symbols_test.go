@@ -18,7 +18,6 @@ var foreignSymbols = map[string]string{
 	"scrollTo":          "navegador: a rolagem que o enquadramento faz sem ele",
 	"sessionStorage":    "navegador: a marca de foco do trilho entre duas navegações",
 	"rAF":               "abreviação do `requestAnimationFrame`",
-	"dragTo":            "Playwright: o arrasto sem passos intermediários",
 
 	"buscaCriatura": "o exemplo do sinal em camelCase que o HTML minuscula e quebra",
 }

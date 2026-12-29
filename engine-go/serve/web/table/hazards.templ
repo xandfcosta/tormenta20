@@ -12,10 +12,17 @@ import (
 // e a lista do que se dispara e a que se expõe. A BUSCA mora fora da região, pela razão do Grupo: um campo remendado
 // no meio da digitação perderia o que o mestre escreve.
 templ gmHazardsPage(v View) {
-	<main class="ds-gm-page" data-signals="{gm_hazard_search: ''}">
-		@gmPageHead(sidePageTitle(v, "Perigos"))
+	<main class="ds-gm-page">
+		@gmPageHead(hazardsModule, sidePageTitle(v, "Perigos"))
 		@gmPageRefusal()
 		@informedRoll(hazardRoll, v.Rolls[hazardRoll])
+		@gmHazardsBody(v)
+	</main>
+}
+
+// gmHazardsBody é o corpo dos Perigos. A faixa do disparo fica de fora: a mesa já tem a dela.
+templ gmHazardsBody(v View) {
+	<div class="ds-gm-consult" data-signals="{gm_hazard_search: ''}">
 		@ds.FilterBar() {
 			@ds.SearchField("gm-hazard-search", "Buscar perigo", templ.Attributes{"data-bind:gm_hazard_search": true})
 		}
@@ -23,7 +30,7 @@ templ gmHazardsPage(v View) {
 		@gmHazardList(v, "Ambiente", ambient)
 		@gmHazardList(v, "Armadilhas", traps)
 		@gmHazardList(v, "Complexos", complexRows())
-	</main>
+	</div>
 }
 
 // gmHazardList é um grupo da página, com o gesto de cada linha.

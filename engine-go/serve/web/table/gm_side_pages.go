@@ -11,9 +11,9 @@ import (
 	"t20engine/serve/web/ui"
 )
 
-// AS PÁGINAS À PARTE DO MESTRE (ALE-608): o que era a coluna das Consultas,
-// cada um numa aba do navegador. A mesa fica com a fila, o tabuleiro e a linha
-// do turno; o que se abre com uma pergunta na cabeça mora ao lado dela.
+// AS PÁGINAS À PARTE DO MESTRE (ALE-608): o que se abre com uma pergunta na
+// cabeça, cada um num documento. No desktop são também módulos da mesa, com o
+// mesmo corpo (`gmGroupBody` e os irmãos), e vão e voltam entre as duas formas.
 //
 // São a MESMA cena e as mesmas regiões, penduradas noutro documento — o Grupo
 // é o `gmGroup`, o Elenco é o `gmCastList` —, e por isso o que muda entre a
@@ -38,19 +38,19 @@ const pageParam = "pagina"
 // sidePageLink é um botão do cabeçalho: o rótulo, o caminho depois da sessão e
 // a linha de baixo que o menu das telas estreitas escreve.
 type sidePageLink struct {
-	Label, Path, Hint, Icon string
+	Label, Path, Hint string
 }
 
 // sidePageLinks são as páginas na ordem do cabeçalho. As NOTAS e a TELA DA
 // MESA não são `sidePage`: cada uma tem a cena dela (`notesPage`,
 // `handleDisplayPage`), com uma view mínima, e não precisa da mesa inteira.
 var sidePageLinks = []sidePageLink{
-	{"Notas", notesPath, "o texto da sessão", "FileText"},
-	{"Grupo", string(pageGroup), "quem está na mesa, PV e PM", "Users2"},
-	{"Elenco", string(pageCast), "os NPCs da campanha", "Theater"},
-	{"Bestiário", string(pageBestiary), "as criaturas do livro", "Skull"},
-	{"Perigos", string(pageHazards), "disparar armadilha, expor ao ácido e à lava", "TriangleAlert"},
-	{"Tela da mesa", displayPath, "o tabuleiro para o display grande", "Monitor"},
+	{"Notas", notesPath, "o texto da sessão"},
+	{"Grupo", string(pageGroup), "quem está na mesa, PV e PM"},
+	{"Elenco", string(pageCast), "os NPCs da campanha"},
+	{"Bestiário", string(pageBestiary), "as criaturas do livro"},
+	{"Perigos", string(pageHazards), "disparar armadilha, expor ao ácido e à lava"},
+	{"Tela da mesa", displayPath, "o tabuleiro para o display grande"},
 }
 
 // SidePageFor traduz o nome da marca na página, e devolve a mesa para o que
@@ -137,7 +137,7 @@ func (s Scene) handleSidePage(page sidePage) http.HandlerFunc {
 			return
 		}
 		view.Page = page
-		p := ui.Page{Signals: tableSignalsExpr(s.deps.BuildRevision())}
+		p := ui.Page{Signals: tableSignalsExpr(s.deps.BuildRevision()), Scripts: []string{s.deps.Asset("table.js")}}
 		switch page {
 		case pageGroup:
 			p.Title = sidePageTitle(view, "Grupo")

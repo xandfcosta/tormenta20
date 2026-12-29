@@ -141,9 +141,14 @@ export class DeskCamera {
 
   /** Diz de quem é o gesto da MÃO. O voo que a tela faz sozinha não tem dono a dizer. */
   nameOwner(owner: 'desk' | 'map'): void {
+    this.hint(owner === 'desk' ? 'Mexendo na mesa' : 'Mexendo no mapa', owner)
+  }
+
+  /** Diz por um instante, no alto da mesa, o que o gesto em curso faz. */
+  hint(text: string, owner: 'desk' | 'map' = 'desk'): void {
     this.desk.setAttribute('data-owner', owner)
     const hud = this.desk.querySelector('[data-desk-hud]')
-    if (hud) hud.textContent = owner === 'desk' ? 'Mexendo na mesa' : 'Mexendo no mapa'
+    if (hud) hud.textContent = text
     window.clearTimeout(this.ownerTimer)
     this.ownerTimer = window.setTimeout(() => this.desk.removeAttribute('data-owner'), HINT_MS)
   }

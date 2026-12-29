@@ -30,8 +30,10 @@ import (
 // As notas não são região do stream de propósito (ver o cabeçalho do `.templ`):
 // são de um leitor só. Duas caixas sobre a mesma coluna `sessions.notes`
 // seriam o último-a-salvar-ganha, sem aviso, com as duas faixas dizendo
-// "Salvo". O elo do cabeçalho abre num alvo com NOME (`sidePageTarget`), e um
-// segundo clique traz a aba que já está aberta em vez de abrir outra.
+// "Salvo". Ela abre num alvo com NOME (`sidePageTarget`), e um segundo clique
+// traz a aba que já está aberta em vez de abrir outra. Com ela aberta, o módulo
+// das notas sai da mesa, e o texto volta com ele (`lib/desk-windows.ts`). Isso
+// vale num navegador só: em dois aparelhos, o último a salvar ainda ganha.
 //
 // A TRAVA é a mesma do comando: as notas são do mestre.
 func (s Scene) notesPage(w http.ResponseWriter, r *http.Request) {
@@ -59,13 +61,14 @@ func (s Scene) notesPage(w http.ResponseWriter, r *http.Request) {
 	s.deps.WritePage(w, r, http.StatusOK, ui.Page{
 		Title:   fmt.Sprintf("Notas · Sessão %d", v.SessionNum),
 		Signals: notesPageSignals(),
+		Scripts: []string{s.deps.Asset("table.js")},
 	}, notesPageBody(v))
 }
 
 // notesPageSignals é o estado que a página das notas tem, e ele é menor que o
 // da Mesa.
 func notesPageSignals() string {
-	return "{notes: '', notes_saved: '', notes_error: '', notes_mode: 'duplo'}"
+	return "{_notes: '', _notes_saved: '', notes_error: '', notes_mode: 'duplo'}"
 }
 
 // seedNotesPage põe na página o que o servidor sabe, UMA vez.
@@ -82,7 +85,7 @@ func seedNotesPage(v View) string {
 		text = []byte(`""`)
 	}
 	return fmt.Sprintf(
-		"$notes = %s; $notes_saved = %s; $notes_mode = localStorage.getItem('%s') || 'duplo'",
+		"$_notes = %s; $_notes_saved = %s; $notes_mode = localStorage.getItem('%s') || 'duplo'",
 		text, text, notesModeKey,
 	)
 }

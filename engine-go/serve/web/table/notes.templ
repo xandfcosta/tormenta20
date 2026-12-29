@@ -13,8 +13,8 @@ import (
 // no meio do combate e não vai lembrar de confirmar; salvam sozinhas depois da
 // pausa.
 //
-// ELAS MORAM NUMA PÁGINA SÓ, a das notas (`notesPageBody`), que o cabeçalho da
-// mesa do mestre abre em outra aba.
+// ELAS TÊM UMA CAIXA À VISTA POR VEZ: no módulo da mesa (`gmNotesBody`) ou na
+// página delas (`notesPageBody`). Quem garante isso é o `lib/desk-windows.ts`.
 //
 // ── A ARMADILHA QUE GOVERNA ESTE ARQUIVO ────────────────────────────────────
 //
@@ -27,9 +27,9 @@ import (
 // Por isso o desenho aqui é assimétrico de propósito:
 //
 //   - a CAIXA é semeada UMA vez, na carga da página, e o servidor nunca mais a
-//     toca por HTML. Quem a atualiza — quando atualiza — é o SINAL `notas`, que
+//     toca por HTML. Quem a atualiza — quando atualiza — é o SINAL `_notes`, que
 //     o `data-bind` reflete sem trocar o nó nem mexer no cursor;
-//   - a PRÉVIA é região (`mesa-notas-previa`) e é remendada pela resposta do
+//   - a PRÉVIA é região (`table-notes-preview`) e é remendada pela resposta do
 //     próprio salvamento.
 //
 // E as notas NÃO entram no `TableRegions`: elas são de um leitor só — o mestre —
@@ -45,7 +45,8 @@ import (
 templ notesBody(v View) {
 	<div class="ds-notes-layout" data-attr:data-mode="$notes_mode">
 		<textarea
-			data-bind:notes
+			data-bind:_notes
+			data-desk-draft
 			{ ui.ShownWhen("$notes_mode != 'ler'", ui.StartsShown)... }
 			data-on:input__debounce.1200ms={ saveNotes(v) }
 			data-indicator:notes_saving
@@ -237,7 +238,7 @@ templ notesMode(value, label string) {
 // e dizer "Salvando…" ali seria mentira. Quem separa os dois é o
 // `data-indicator`, que só é verdadeiro com o pedido no ar.
 //
-// `$notes_saved` é escrito pelo SERVIDOR quando a gravação dá certo — é a
+// `$_notes_saved` é escrito pelo SERVIDOR quando a gravação dá certo — é a
 // resposta que afirma "isto está no banco", e não o cliente supondo.
 //
 // O ERRO é TEXTO e não só cor: faixa vermelha sem frase deixa o mestre vendo que
@@ -245,7 +246,7 @@ templ notesMode(value, label string) {
 templ autosaveState() {
 	<span
 		aria-live="polite"
-		data-text="$notes_error != '' ? $notes_error : ($notes_saving ? 'Salvando…' : ($notes === $notes_saved ? 'Salvo' : 'Não salvo'))"
+		data-text="$notes_error != '' ? $notes_error : ($notes_saving ? 'Salvando…' : ($_notes === $_notes_saved ? 'Salvo' : 'Não salvo'))"
 		data-class="{'ds-note-error': $notes_error != ''}"
 		class="ds-row-meta"
 	></span>

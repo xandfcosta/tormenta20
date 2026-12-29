@@ -76,10 +76,13 @@ test('o sino muda de borda pelo menu, e continua contando e abrindo o painel', a
   await expect(bell).toHaveAccessibleName('Notificações: nada esperando')
   await bell.click()
   await expect(page.getByText('Nada esperando você.')).toBeInViewport()
-  const [panel, at] = [await boxOf(page.locator('#gm-inbox')), await boxOf(bell)]
-  expect(Math.abs(panel.y - at.y), 'o painel abriu longe do sino').toBeLessThan(at.height)
-  expect(panel.x + panel.width, 'o painel cobriu o sino').toBeLessThanOrEqual(at.x)
-  await bell.click()
+  const [panel, at] = [await boxOf(moduleOf(page, 'Notificações')), await boxOf(bell)]
+  expect(Math.abs(panel.x + panel.width - at.x), 'o painel não abriu encostado na borda do sino').toBeLessThan(at.width)
+  // As notificações são um módulo como os outros: abrir a Cena fecha o painel delas.
+  await page.getByRole('button', { name: 'Cena', exact: true }).click()
+  await expect(moduleOf(page, 'Notificações')).toBeHidden()
+  await expect(bell).toHaveAttribute('aria-expanded', 'false')
+  await page.keyboard.press('Escape')
 
   await dragBy(page, page.locator('.board-token').first(), 88, 0, { x: 20, y: 20 })
   await expect(bell, 'o pedido novo não chegou ao sino mudado de lugar').toHaveAccessibleName('Notificações: 1 esperando')

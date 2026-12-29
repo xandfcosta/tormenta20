@@ -1,4 +1,6 @@
+import { attachCreatureDrag } from '@/lib/creature-drop'
 import { attachFloatCard } from '@/lib/float-card'
+import { attachApartPage } from '@/lib/desk-windows'
 import { attachGmDesk } from '@/lib/gm-desk'
 import { attachGmInbox } from '@/lib/gm-inbox'
 import { squareFromStyle, slideTheToken } from '@/lib/token-move'
@@ -299,3 +301,5 @@ wireTheConditionEmerging(STILL)
 attachFloatCard()
 attachGmInbox()
 attachGmDesk()
+attachApartPage()
+attachCreatureDrag()

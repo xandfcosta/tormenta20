@@ -7,18 +7,14 @@ import (
 	"t20engine/serve/web/ui"
 )
 
-// gmInbox são as NOTIFICAÇÕES (ver GLOSSARY): tudo que espera o mestre, num painel que o sino abre no desktop. No
-// celular a caixa some (`display: contents`) e cada pedido fica no fluxo da mesa, com a cabeça à vista.
+// gmInbox são as NOTIFICAÇÕES (ver GLOSSARY): tudo que espera o mestre. No desktop elas moram no pé da tela, onde só
+// os avisos aparecem, e a ilha as leva para o módulo delas quando ele abre. No celular a caixa some
+// (`display: contents`) e cada pedido fica no fluxo da mesa, com a cabeça à vista.
 //
 // O INVÓLUCRO DE CADA PEDIDO NÃO É REGIÃO, e é isso que deixa o `lib/gm-inbox.ts` guardar nele o que é do aparelho
 // (o aviso à vista, o item aberto): o stream remenda a região de DENTRO e reescreve os atributos dela.
 templ gmInbox(v View) {
-	<aside id="gm-inbox" class="ds-inbox" aria-label="Notificações" data-attr:data-open="$gm_inbox_open">
-		<div class="ds-inbox-head">
-			<b>Notificações</b>
-			@ds.IconButton(ds.ButtonGhost, "LayoutGrid", "Pôr as notificações na mesa", templ.Attributes{"type": "button", "data-desk-do": "place", "data-desk-module": "inbox"})
-			@ds.IconButton(ds.ButtonGhost, "X", "Fechar as notificações", templ.Attributes{"type": "button", "data-inbox-close": true, "data-on:click": "$gm_inbox_open = false"})
-		</div>
+	<aside id="gm-inbox" class="ds-inbox" aria-label="Notificações">
 		<p class="ds-help ds-inbox-empty">Nada esperando você.</p>
 		<h3 class="ds-inbox-group" data-group="waits">Esperando você</h3>
 		<h3 class="ds-inbox-group" data-group="ongoing">Em andamento</h3>
@@ -56,11 +52,11 @@ templ gmBell(waiting int) {
 		data-icon
 		aria-controls="gm-inbox"
 		aria-expanded="false"
-		data-attr:aria-expanded="$gm_inbox_open ? 'true' : 'false'"
+		data-desk-do="open"
+		data-desk-module={ inboxModule }
 		aria-label={ bellLabel(waiting) }
 		data-attr:aria-label="$gm_bell"
 		data-tip="Notificações"
-		data-on:click="$gm_inbox_open = !$gm_inbox_open"
 	>
 		@ui.Icon("Bell", "ds-icon")
 		<b class="ds-bell-count" aria-hidden="true" { ui.ShownWhen("$gm_waiting > 0", ui.ShownStart(waiting > 0))... } data-text="$gm_waiting">{ strconv.Itoa(waiting) }</b>

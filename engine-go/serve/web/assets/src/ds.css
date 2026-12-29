@@ -3731,6 +3731,38 @@
     align-items: center;
     gap: 0.5rem;
   }
+  /* A VOLTA À MESA (`lib/desk-windows.ts`): só com a mesa aberta, e aí a barra da página se arrasta até ela. */
+  .ds-apart-back {
+    display: none;
+  }
+  [data-apart][data-desk-open] {
+    flex-wrap: wrap;
+    cursor: grab;
+  }
+  [data-apart][data-desk-open] > .ds-apart-back {
+    display: flex;
+    flex: 1 0 20rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  /* O corpo de uma página à parte, na página dela e no módulo da mesa. */
+  .ds-gm-consult {
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+  }
+  .ds-session-scroll > .ds-gm-consult {
+    --ds-filter-stick: 0;
+    --ds-filter-above: 0.75rem;
+    --ds-filter-bg: var(--ds-surface);
+    padding: 0.75rem;
+  }
+  .ds-notes-module {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
   .ds-gm-page {
     --ds-filter-stick: 0;
     --ds-filter-above: 0.5rem;
@@ -4025,34 +4057,15 @@
       overscroll-behavior: contain;
       pointer-events: none;
     }
-    .ds-inbox:is([data-open], [data-placed]) {
-      bottom: calc(100% + 0.5rem);
-      left: 0.75rem;
-      width: 22rem;
-      padding: 0.75rem;
-      border: 1px solid var(--ds-line-strong);
-      border-radius: var(--ds-r-surface);
-      background: var(--ds-bg);
-      box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
-      pointer-events: auto;
-    }
-    .ds-inbox-head > b {
-      margin-right: auto;
-    }
-    .ds-inbox:is([data-open], [data-placed]) > .ds-inbox-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
     .ds-inbox-group {
       margin: 0;
       color: var(--ds-ink-2);
       font-size: var(--ds-t-xs);
       font-weight: 700;
     }
-    .ds-inbox:is([data-open], [data-placed]):not(:has(> .ds-request > [data-request-key])) > .ds-inbox-empty,
-    .ds-inbox:is([data-open], [data-placed]):has(> .ds-request > [data-request-key]:not([data-request-key=''], [data-ongoing])) > [data-group='waits'],
-    .ds-inbox:is([data-open], [data-placed]):has(> .ds-request > :is([data-request-key=''], [data-ongoing])) > [data-group='ongoing'] {
+    .ds-inbox[data-placed]:not(:has(> .ds-request > [data-request-key])) > .ds-inbox-empty,
+    .ds-inbox[data-placed]:has(> .ds-request > [data-request-key]:not([data-request-key=''], [data-ongoing])) > [data-group='waits'],
+    .ds-inbox[data-placed]:has(> .ds-request > :is([data-request-key=''], [data-ongoing])) > [data-group='ongoing'] {
       display: block;
     }
     /* O QUE NÃO ESPERA o mestre desce para "Em andamento", sem trocar de lugar na página. */
@@ -4072,7 +4085,7 @@
       border-radius: var(--ds-r-surface);
       pointer-events: auto;
     }
-    .ds-inbox:is([data-open], [data-placed]) > .ds-request:has(> [data-request-key]),
+    .ds-inbox[data-placed] > .ds-request:has(> [data-request-key]),
     .ds-request[data-fresh]:has(> [data-request-key]) {
       display: block !important;
     }
@@ -4080,7 +4093,7 @@
       border: 1px solid var(--ds-line-strong);
       box-shadow: 0 8px 24px rgb(0 0 0 / 0.3);
     }
-    .ds-inbox:is([data-open], [data-placed]) > .ds-request {
+    .ds-inbox[data-placed] > .ds-request {
       border: 1px solid var(--ds-line);
       box-shadow: none;
     }
@@ -4112,7 +4125,7 @@
     }
     /* ABERTO, o aviso perde o X: o corpo do ataque tem outro, que CANCELA o golpe, e dois
      * iguais no mesmo cartão se confundem. Recolher o traz de volta. */
-    .ds-inbox:is([data-open], [data-placed]) [data-request-dismiss],
+    .ds-inbox[data-placed] [data-request-dismiss],
     .ds-request[data-expanded] [data-request-dismiss] {
       display: none;
     }
@@ -4156,7 +4169,7 @@
       animation: ds-request-clock var(--notice-ms) linear forwards;
       transform-origin: left;
     }
-    .ds-inbox:is([data-open], [data-placed]) > .ds-request > .ds-request-clock {
+    .ds-inbox[data-placed] > .ds-request > .ds-request-clock {
       display: none !important;
     }
     .ds-request:is(:hover, :focus-within) > .ds-request-clock {
@@ -5903,8 +5916,8 @@
     }
     .ds-desk-drawer:is([data-side='top'], [data-side='bottom']) {
       left: var(--drawer-left);
-      height: var(--drawer-height);
-      max-height: 100%;
+      display: flex;
+      max-height: min(var(--drawer-height), 100%);
     }
     .ds-desk-drawer[data-side='top'] {
       bottom: auto;
@@ -5948,6 +5961,10 @@
     .ds-dock .ds-icon {
       width: 1.25rem;
       height: 1.25rem;
+    }
+    /* EM OUTRA JANELA: o ícone fica, apagado, e o clique traz a janela para a frente. */
+    .ds-dock > [data-away] .ds-icon {
+      opacity: 0.5;
     }
     .ds-dock .ds-button[aria-expanded='true'] {
       background: var(--ds-action);
@@ -6024,7 +6041,7 @@
     [data-dock='right'] {
       --tip-to: calc(-50% - 1.375rem) 0;
     }
-    /* O AVISO E O PAINEL nascem junto do sino, na borda em que ele está. */
+    /* O AVISO nasce junto do sino, na borda em que ele está. */
     .ds-inbox:is([data-side='left'], [data-side='right']):not([data-placed]) {
       position: fixed;
       top: var(--bell-top);
@@ -6216,6 +6233,31 @@
       justify-content: space-between;
     }
     /* AS NOTIFICAÇÕES como módulo: a caixa perde a moldura e enche o módulo, que já tem cabeça. */
+    /* AS CASAS em que a criatura arrastada cairia. */
+    .ds-creature-mark:not([hidden]) {
+      position: fixed;
+      z-index: 13;
+      border: 2px solid var(--ds-action);
+      background: color-mix(in srgb, var(--ds-action) 30%, transparent);
+      pointer-events: none;
+    }
+    /* A CRIATURA aberta cobre o módulo do Bestiário, e não a janela: ali dentro o `fixed` se prende na mesa. */
+    [data-module='bestiary'] .ds-gm-overlay {
+      position: absolute;
+      inset: 2.25rem 0 0;
+      align-items: stretch;
+      padding: 0;
+      background: none;
+    }
+    [data-module='bestiary'] .ds-gm-float {
+      width: 100%;
+      max-height: none;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    [data-module='bestiary'] .ds-gm-creature-body {
+      padding-top: 0.75rem;
+    }
     .ds-desk-body {
       display: flex;
       flex: 1;
@@ -6225,12 +6267,9 @@
       position: static;
       flex: 1;
       width: auto;
+      padding: 0.75rem;
       max-height: none;
-      border: 0;
-      box-shadow: none;
-    }
-    .ds-inbox[data-placed] > .ds-inbox-head {
-      display: none;
+      pointer-events: auto;
     }
     @media (prefers-reduced-motion: reduce) {
       [data-gliding] > .ds-gm-col,

@@ -261,6 +261,17 @@ Tabuleiro são as superfícies da barra de baixo, e a ilha fica quieta.
 - **Nada `position: fixed` entra num módulo**: com `transform` num ancestral ele se
   prende à mesa, e não à janela. `<dialog>` e `popover` escapam, porque vão para a
   camada do topo.
+- **As páginas à parte são módulos com o mesmo corpo** (`gmConsultModule`), e já vêm
+  na página: abrir um não pede nada ao servidor. O Grupo e o Elenco são regiões do
+  fluxo da mesa; o Bestiário se redesenha pelas rotas dele; as Notas não são região
+  (ver o cabeçalho do `notes.templ`).
+- **Um módulo está na mesa OU em outra janela, nunca nas duas.** A conversa entre
+  elas é um `BroadcastChannel` (`lib/desk-windows.ts`), e a mesa pergunta quem está
+  fora ao abrir, em vez de guardar uma lista que envelhece com a janela fechada.
+- **O que atravessa janelas é o arrasto NATIVO** (`draggable`, `dataTransfer`): o do
+  ponteiro para na borda da janela. Durante o arrasto o navegador só mostra os
+  TIPOS, então o que o destino precisa saber antes de soltar vai no tipo
+  (`lib/creature-drop.ts` leva ali o lado da criatura).
 - **De quem é o gesto** decide quem está debaixo do ponteiro quando ele começa: o
   mapa, a lista que rola ou a mesa. Espaço e o botão do meio dão a mesa em
   qualquer lugar.

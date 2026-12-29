@@ -109,6 +109,9 @@ func (s Scene) handleTablePage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	view.MySheet = s.tablePlayerSheet(r, view)
+	if view.GM != nil {
+		view.Bestiary = s.forTableBestiary(r, campaignID, sessionID)
+	}
 	stream := streamOfPage(view)
 	// A página é um retrato de agora, e o `WritePage` já a manda `no-store`:
 	// guardá-la serviria uma fila velha.
@@ -243,7 +246,7 @@ func tableSignalsExpr(revision string) string {
 		"edit_row: '', edit_name: '', edit_initiative: 0, edit_hp: 0, edit_hp_max: 0",
 		// O BESTIÁRIO e o elenco.
 		// `entry_sent` é a frase do Pôr na fila, escrita pelo servidor: a fila
-		// está noutra aba, e sem ela o clique não teria resposta.
+		// pode estar noutra janela, e sem ela o clique não teria resposta.
 		"draft_of: '', entry_hp: 0, entry_initiative: 10, entry_copies: 1, npc_name: '', entry_sent: ''",
 		// O EDITOR DE BLOCO. O `rascunho` nasce com a FORMA inteira e não vazio,
 		// e isso não é enfeite: `data-bind` num caminho que ainda não existe liga

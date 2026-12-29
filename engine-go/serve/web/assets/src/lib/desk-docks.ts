@@ -32,7 +32,7 @@ export class DeskDocks {
   }
 
   /** Põe os ícones no lugar deles, e só toca em quem mudou: um nó reposto perde o foco. */
-  seat(docks: Docks, onDesk: Set<string>, open: string | null): void {
+  seat(docks: Docks, onDesk: Set<string>, open: string | null, isAway: (id: string) => boolean): void {
     for (const side of SIDES) {
       const dock = this.dock(side)
       if (!dock) continue
@@ -41,6 +41,7 @@ export class DeskDocks {
         if (!item) return
         if (dock.children[index] !== item) dock.insertBefore(item, dock.children[index] ?? null)
         item.hidden = onDesk.has(id) && !item.querySelector('[aria-controls]')
+        item.toggleAttribute('data-away', isAway(id))
         item.querySelector('[data-desk-do="open"]')?.setAttribute('aria-expanded', open === id ? 'true' : 'false')
       })
     }
@@ -52,7 +53,7 @@ export class DeskDocks {
   }
 
   /**
-   * As notificações são UM nó só, que mora no pé da tela ou no módulo dele, em `module`. No pé, o painel abre
+   * As notificações são UM nó só, que mora no pé da tela ou no módulo dele, em `module`. No pé só os avisos aparecem,
    * junto do sino.
    */
   seatInbox(module: HTMLElement | null): void {
@@ -66,7 +67,6 @@ export class DeskDocks {
       inbox.style.setProperty('--bell-top', `${bell.top}px`)
     }
     if (inbox.parentElement === home) return
-    if (module) inbox.querySelector<HTMLElement>('[data-inbox-close]')?.click()
     home.append(inbox)
     inbox.toggleAttribute('data-placed', module !== null)
   }
@@ -82,7 +82,7 @@ export class DeskDocks {
   }
 
   /** Mostra as bordas e barras durante o arrasto, acende a que está debaixo do ponteiro e diz qual é. */
-  offer(event: PointerEvent): Side | null {
+  offer(event: MouseEvent): Side | null {
     document.body.setAttribute('data-docking', '')
     const side = this.sideAt(event)
     this.light(side)
@@ -99,7 +99,7 @@ export class DeskDocks {
   }
 
   /** A borda ou barra debaixo do ponteiro. */
-  sideAt(event: PointerEvent): Side | null {
+  sideAt(event: MouseEvent): Side | null {
     const under = SIDES.find((side) => {
       const box = this.dock(side)?.getBoundingClientRect()
       return box && box.width > 0 && event.clientX >= box.left - REACH && event.clientX <= box.right + REACH && event.clientY >= box.top - REACH && event.clientY <= box.bottom + REACH
@@ -108,7 +108,7 @@ export class DeskDocks {
   }
 
   /** Antes de qual ícone o que foi solto entra. */
-  indexAt(side: Side, id: string, event: PointerEvent): number {
+  indexAt(side: Side, id: string, event: MouseEvent): number {
     const across = side === 'top' || side === 'bottom'
     const others = [...(this.dock(side)?.querySelectorAll<HTMLElement>('[data-dock-item]') ?? [])].filter((item) => item.dataset.dockItem !== id)
     const next = others.findIndex((item) => {

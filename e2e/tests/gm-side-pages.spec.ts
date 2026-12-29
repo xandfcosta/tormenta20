@@ -4,9 +4,9 @@ import { expect, test } from '@playwright/test'
  * AS PÁGINAS À PARTE DO MESTRE (ALE-608). O navegador é a única testemunha de
  * duas coisas:
  *
- *  1. **Qual das duas formas do cabeçalho aparece** — os botões soltos ou o
- *     menu "Ferramentas". Quem decide é a folha compilada pela largura, e o
- *     teste de handler vê as duas no HTML.
+ *  1. **Onde as páginas se abrem** — módulos da mesa no desktop, ou o menu
+ *     "Ferramentas" no celular. Quem decide é a folha compilada pela largura, e
+ *     o teste de handler vê os dois no HTML.
  *  2. **A página se atualizar sozinha** quando OUTRO cliente muda o PV de
  *     alguém: é o fluxo com a marca da página remendando a região dela.
  */
@@ -16,17 +16,18 @@ test.use({ storageState: '.auth/user.json' })
 const MESA = '/campanhas/1/sessoes/4'
 const PAGES = ['Notas', 'Grupo', 'Elenco', 'Bestiário']
 
-test('no desktop as páginas ficam soltas no cabeçalho, e no celular num menu Ferramentas', async ({ page }) => {
+test('no desktop as páginas são módulos nas bordas, e no celular ficam num menu Ferramentas', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(MESA)
   const header = page.locator('#table-header')
   const tools = header.getByRole('button', { name: 'Ferramentas' })
   for (const name of PAGES) {
-    await expect(header.getByRole('link', { name, exact: true }), `o desktop não mostra ${name}`).toBeVisible()
+    await expect(page.getByRole('button', { name, exact: true }), `o desktop não mostra ${name}`).toBeVisible()
   }
   await expect(tools, 'o desktop mostra o menu das telas estreitas').toBeHidden()
 
   await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.getByRole('button', { name: 'Bestiário', exact: true }), 'o módulo aparece no celular').toBeHidden()
   await expect(tools).toBeVisible()
   await tools.click()
   const menu = page.locator('#gm-side-menu')

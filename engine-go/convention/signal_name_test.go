@@ -45,7 +45,7 @@ const signalDebt = "testdata/signal_debt.txt"
 var (
 	signalInExpression = regexp.MustCompile(`(?:^|[^$])\$([a-zA-Z_][a-zA-Z0-9_]*)`)
 	signalInBindKey    = regexp.MustCompile(`\bdata-(?:bind|indicator|ref|computed)[a-z-]*:([a-zA-Z0-9_-]+)`)
-	signalIsSnakeCase  = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
+	signalIsSnakeCase  = regexp.MustCompile(`^_?[a-z][a-z0-9_]*$`)
 )
 
 func TestNoNewSignalBreaksTheNamingStandard(t *testing.T) {
