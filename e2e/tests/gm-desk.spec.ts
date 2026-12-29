@@ -139,3 +139,15 @@ test('no celular não há mesa infinita: a Fila e o Tabuleiro seguem na barra de
   const queue = await boxOf(page.locator('[data-module="queue"]'))
   expect(queue.width).toBe(390)
 })
+
+test('pôr um módulo na mesa cheia afasta a vista até caberem o mapa e ele', async ({ page, table }) => {
+  await setTheTable(page, table)
+  const desk = await boxOf(page.locator('[data-desk]'))
+  await page.getByRole('button', { name: 'Bestiário', exact: true }).click()
+  await moduleOf(page, 'Bestiário').getByRole('button', { name: 'Pôr na mesa: Bestiário' }).click()
+  for (const name of ['Bestiário', 'Tabuleiro']) {
+    const box = await boxOf(moduleOf(page, name))
+    const inside = box.x >= desk.x - 1 && box.y >= desk.y - 1 && box.x + box.width <= desk.x + desk.width + 1 && box.y + box.height <= desk.y + desk.height + 1
+    expect(inside, `${name} ficou fora da vista: ${JSON.stringify(box)} em ${JSON.stringify(desk)}`).toBe(true)
+  }
+})

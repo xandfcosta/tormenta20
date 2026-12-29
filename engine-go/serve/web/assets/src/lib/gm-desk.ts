@@ -237,7 +237,7 @@ export class GmDesk {
     // SOLTO com a mão, ele fica onde caiu; na mesa como ela abre, tudo já está à vista.
     const placed = this.find(id)
     if (at && placed) this.camera.bringHeadIn(placed)
-    else if (this.arranged) this.reveal(id)
+    else if (this.arranged) this.reveal(id, this.find('board'))
     else this.camera.flyTo({ x: 0, y: 0, z: 1 })
   }
 
@@ -306,10 +306,11 @@ export class GmDesk {
     else if (before) this.edges.item(before)?.querySelector('button')?.focus({ preventScroll: true })
   }
 
-  private reveal(id: string): void {
+  /** Leva a vista até o módulo. Com `beside`, ela se afasta até caberem os dois: quem chega não tira o mapa da tela. */
+  private reveal(id: string, beside?: DeskModule): void {
     const [module, box] = [this.find(id), this.boxOf(id)]
     if (!module || !box) return
-    this.camera.flyTo(cameraOver(module, this.camera.view))
+    this.camera.flyTo(cameraOver(boundsOf(beside ? [module, beside] : [module]), this.camera.view))
     box.setAttribute('data-flash', '')
     window.setTimeout(() => box.removeAttribute('data-flash'), HINT_MS)
   }

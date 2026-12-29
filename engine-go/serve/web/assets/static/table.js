@@ -181,7 +181,7 @@ function b(e, t) {
 function x(e) {
 	return e.dataTransfer?.types.find((e) => e.startsWith(_))?.slice(25) ?? null;
 }
-var ie = class {
+var S = class {
 	away = /* @__PURE__ */ new Set();
 	channel = new BroadcastChannel(`t20:desk:${window.location.pathname}`);
 	typedAt = /* @__PURE__ */ new Map();
@@ -234,7 +234,7 @@ var ie = class {
 		e.say === "gone" && (this.away.delete(e.id), b(y(this.around.boxOf(e.id)), e.draft), this.around.left(e.id)), e.say === "back" && this.around.comesBack(e.id);
 	}
 };
-function ae() {
+function ie() {
 	let e = document.querySelector("[data-apart]"), t = e?.dataset.apart;
 	if (!e || !t) return;
 	let n = new BroadcastChannel(`t20:desk:${window.location.pathname.replace(/\/[^/]+$/, "")}`), r = (e) => n.postMessage(e), i = (t) => {
@@ -263,23 +263,23 @@ function ae() {
 }
 //#endregion
 //#region serve/web/assets/src/lib/desk-layout.ts
-var S = [
+var C = [
 	"left",
 	"top",
 	"bottom",
 	"right"
-], C = {
+], w = {
 	w: 5,
 	h: 4
-}, w = 8, oe = 60, T = {
+}, T = 8, ae = 60, E = {
 	min: .25,
 	max: 1.5
 };
-function E(e, t) {
+function D(e, t) {
 	return e.x < t.x + t.w && t.x < e.x + e.w && e.y < t.y + t.h && t.y < e.y + e.h;
 }
-function D(e, t) {
-	let n = (n, r) => !t.some((t) => E({
+function O(e, t) {
+	let n = (n, r) => !t.some((t) => D({
 		...e,
 		x: n,
 		y: r
@@ -288,8 +288,8 @@ function D(e, t) {
 		x: e.x,
 		y: e.y
 	};
-	for (let t = 1; t < oe; t++) {
-		let r = se(e, t).filter((e) => n(e.x, e.y));
+	for (let t = 1; t < ae; t++) {
+		let r = oe(e, t).filter((e) => n(e.x, e.y));
 		if (r.length > 0) {
 			let { x: e, y: t } = r.reduce((e, t) => t.far < e.far ? t : e);
 			return {
@@ -303,7 +303,7 @@ function D(e, t) {
 		y: Math.max(...t.map((e) => e.y + e.h))
 	};
 }
-function se(e, t) {
+function oe(e, t) {
 	let n = [];
 	for (let r = -t; r <= t; r++) for (let i = -t; i <= t; i++) Math.max(Math.abs(r), Math.abs(i)) === t && n.push({
 		x: e.x + r,
@@ -312,20 +312,20 @@ function se(e, t) {
 	});
 	return n;
 }
-function O(e, t, n) {
+function k(e, t, n) {
 	let r = e.map((e) => ({ ...e })), i = r.find((e) => e.id === t);
 	if (!i) return r;
 	let a = { ...i };
-	return i.w = Math.max(C.w, n.w), i.h = Math.max(C.h, n.h), k(r, i, a, i), r;
+	return i.w = Math.max(w.w, n.w), i.h = Math.max(w.h, n.h), A(r, i, a, i), r;
 }
-function k(e, t, n, r) {
+function A(e, t, n, r) {
 	for (let i of e) {
-		if (i === t || i === r || !E(t, i)) continue;
+		if (i === t || i === r || !D(t, i)) continue;
 		let a = { ...i };
-		n.x + n.w <= i.x ? i.x = t.x + t.w : i.y = t.y + t.h, k(e, i, a, r);
+		n.x + n.w <= i.x ? i.x = t.x + t.w : i.y = t.y + t.h, A(e, i, a, r);
 	}
 }
-function A(e) {
+function j(e) {
 	let t = Math.min(...e.map((e) => e.x)), n = Math.min(...e.map((e) => e.y));
 	return {
 		x: t,
@@ -334,23 +334,23 @@ function A(e) {
 		h: Math.max(...e.map((e) => e.y + e.h)) - n
 	};
 }
-function ce(e, t) {
-	let n = (e) => (e - 8) / 44, r = Math.max(C.h, n(e.height)), i = t.includes("queue") ? w : 0;
+function se(e, t) {
+	let n = (e) => (e - 8) / 44, r = Math.max(w.h, n(e.height)), i = t.includes("queue") ? T : 0;
 	return [{
 		id: "queue",
 		x: 0,
 		y: 0,
-		w,
+		w: T,
 		h: r
 	}, {
 		id: "board",
 		x: i,
 		y: 0,
-		w: Math.max(C.w, n(e.width) - i),
+		w: Math.max(w.w, n(e.width) - i),
 		h: r
 	}].filter((e) => t.includes(e.id));
 }
-function j(e, t, n, r) {
+function M(e, t, n, r) {
 	let i = (n) => e[n].filter((e) => e !== t);
 	return {
 		left: i("left"),
@@ -360,26 +360,26 @@ function j(e, t, n, r) {
 		[n]: i(n).toSpliced(r, 0, t)
 	};
 }
-function M(e, t) {
-	let [n, r] = [e.w * 44 + 8, e.h * 44 + 8], i = N(Math.min(1, t.width / n, t.height / r));
+function N(e, t) {
+	let [n, r] = [e.w * 44 + 8, e.h * 44 + 8], i = P(Math.min(1, t.width / n, t.height / r));
 	return {
 		z: i,
 		x: (t.width - n * i) / 2 - e.x * 44 * i,
 		y: (t.height - r * i) / 2 - e.y * 44 * i
 	};
 }
-function le(e, t, n) {
-	let r = N(t), i = r / e.z;
+function ce(e, t, n) {
+	let r = P(t), i = r / e.z;
 	return {
 		z: r,
 		x: n.x - (n.x - e.x) * i,
 		y: n.y - (n.y - e.y) * i
 	};
 }
-function N(e) {
-	return Math.max(T.min, Math.min(T.max, e));
+function P(e) {
+	return Math.max(E.min, Math.min(E.max, e));
 }
-function P(e, t) {
+function F(e, t) {
 	let n = 44 * e.z;
 	return {
 		x: -e.x / n,
@@ -388,16 +388,16 @@ function P(e, t) {
 		h: t.height / n
 	};
 }
-function ue(e, t, n) {
+function le(e, t, n) {
 	let r = e.filter((e) => e.id !== t.id), i = { ...t };
-	for (; r.some((e) => E(i, e));) i.x += n.x, i.y += n.y;
+	for (; r.some((e) => D(i, e));) i.x += n.x, i.y += n.y;
 	return e.map((e) => e.id === t.id ? i : e);
 }
-function de(e, t) {
+function ue(e, t) {
 	try {
 		let n = JSON.parse(e ?? "null");
 		if (!n) return null;
-		let r = S.flatMap((e) => t[e]), i = n.modules.filter((e) => r.includes(e.id));
+		let r = C.flatMap((e) => t[e]), i = n.modules.filter((e) => r.includes(e.id));
 		if (!i.flatMap((e) => [
 			e.x,
 			e.y,
@@ -405,7 +405,7 @@ function de(e, t) {
 			e.h
 		]).concat(n.camera.x, n.camera.y, n.camera.z).every(Number.isFinite) || n.camera.z <= 0) return null;
 		let a = t;
-		for (let e of S) for (let t of n.docks?.[e] ?? []) r.includes(t) && (a = j(a, t, e, r.length));
+		for (let e of C) for (let t of n.docks?.[e] ?? []) r.includes(t) && (a = M(a, t, e, r.length));
 		return {
 			modules: i,
 			camera: n.camera,
@@ -418,14 +418,14 @@ function de(e, t) {
 }
 //#endregion
 //#region serve/web/assets/src/lib/desk-camera.ts
-var fe = 260, F = 1200, pe = 40;
-function I(e, t) {
+var de = 260, I = 1200, fe = 40;
+function L(e, t) {
 	let n = (r) => {
 		window.removeEventListener("pointermove", e), window.removeEventListener("pointerup", n), window.removeEventListener("pointercancel", n), t(r);
 	};
 	window.addEventListener("pointermove", e), window.addEventListener("pointerup", n), window.addEventListener("pointercancel", n);
 }
-var me = class {
+var pe = class {
 	at = {
 		x: 0,
 		y: 0,
@@ -456,7 +456,7 @@ var me = class {
 	drawMinimap() {
 		let e = this.desk.querySelector("[data-desk-mini]");
 		if (!e) return;
-		let t = P(this.at, this.view), n = this.around.modules(), r = A([...n, t]);
+		let t = F(this.at, this.view), n = this.around.modules(), r = j([...n, t]);
 		e.setAttribute("viewBox", `${r.x - 1} ${r.y - 1} ${r.w + 2} ${r.h + 2}`), e.replaceChildren(...[...n.map((e) => ({
 			...e,
 			kind: e.id
@@ -494,7 +494,7 @@ var me = class {
 		x: this.view.width / 2,
 		y: this.view.height / 2
 	}) {
-		this.land(), this.look(le(this.at, e, t));
+		this.land(), this.look(ce(this.at, e, t));
 	}
 	land() {
 		this.flight++, this.destination = null;
@@ -508,7 +508,7 @@ var me = class {
 		this.destination = e;
 		let i = (a) => {
 			if (t !== this.flight) return;
-			let o = Math.min(1, Math.max(0, (a - r) / fe)), s = 1 - (1 - o) ** 3, c = (e, t) => e + (t - e) * s;
+			let o = Math.min(1, Math.max(0, (a - r) / de)), s = 1 - (1 - o) ** 3, c = (e, t) => e + (t - e) * s;
 			this.look({
 				x: c(n.x, e.x),
 				y: c(n.y, e.y),
@@ -518,7 +518,7 @@ var me = class {
 		requestAnimationFrame(i);
 	}
 	openMinimap() {
-		this.desk.setAttribute("data-stirred", ""), window.clearTimeout(this.minimapTimer), this.minimapTimer = window.setTimeout(() => this.desk.removeAttribute("data-stirred"), F);
+		this.desk.setAttribute("data-stirred", ""), window.clearTimeout(this.minimapTimer), this.minimapTimer = window.setTimeout(() => this.desk.removeAttribute("data-stirred"), I);
 	}
 	nameOwner(e) {
 		this.hint(e === "desk" ? "Mexendo na mesa" : "Mexendo no mapa", e);
@@ -526,10 +526,10 @@ var me = class {
 	hint(e, t = "desk") {
 		this.desk.setAttribute("data-owner", t);
 		let n = this.desk.querySelector("[data-desk-hud]");
-		n && (n.textContent = e), window.clearTimeout(this.ownerTimer), this.ownerTimer = window.setTimeout(() => this.desk.removeAttribute("data-owner"), F);
+		n && (n.textContent = e), window.clearTimeout(this.ownerTimer), this.ownerTimer = window.setTimeout(() => this.desk.removeAttribute("data-owner"), I);
 	}
 	bringHeadIn(e) {
-		let { x: t, y: n, z: r } = this.at, [i, a] = [(e.x * 44 + 8) * r + t, (e.y * 44 + 8) * r + n], o = Math.min((e.w * 44 - 8) * r, this.view.width - 16), s = (e, t, n) => Math.max(0, 8 - e) + Math.min(0, n - 8 - (e + t)), [c, l] = [s(i, o, this.view.width), s(a, pe * r, this.view.height)];
+		let { x: t, y: n, z: r } = this.at, [i, a] = [(e.x * 44 + 8) * r + t, (e.y * 44 + 8) * r + n], o = Math.min((e.w * 44 - 8) * r, this.view.width - 16), s = (e, t, n) => Math.max(0, 8 - e) + Math.min(0, n - 8 - (e + t)), [c, l] = [s(i, o, this.view.width), s(a, fe * r, this.view.height)];
 		(c || l) && this.flyTo({
 			x: t + c,
 			y: n + l,
@@ -567,9 +567,9 @@ var me = class {
 				y: this.view.height / 2 - t.y * r
 			});
 		};
-		r(e), I(r, () => {});
+		r(e), L(r, () => {});
 	}
-}, L = 8, he = class {
+}, R = 8, me = class {
 	constructor(e) {
 		this.drawer = e;
 	}
@@ -580,7 +580,7 @@ var me = class {
 		return document.querySelector(`[data-dock-item="${e}"]`);
 	}
 	sideOf(e) {
-		return S.find((t) => this.item(e)?.closest(`[data-dock="${t}"]`));
+		return C.find((t) => this.item(e)?.closest(`[data-dock="${t}"]`));
 	}
 	read() {
 		let e = (e) => [...this.dock(e)?.querySelectorAll("[data-dock-item]") ?? []].map((e) => e.dataset.dockItem ?? "");
@@ -592,7 +592,7 @@ var me = class {
 		};
 	}
 	seat(e, t, n, r) {
-		for (let i of S) {
+		for (let i of C) {
 			let a = this.dock(i);
 			a && e[i].forEach((e, i) => {
 				let o = this.item(e);
@@ -623,12 +623,12 @@ var me = class {
 		document.body.removeAttribute("data-docking"), this.light(null);
 	}
 	light(e) {
-		for (let t of S) this.dock(t)?.toggleAttribute("data-hot", t === e);
+		for (let t of C) this.dock(t)?.toggleAttribute("data-hot", t === e);
 	}
 	sideAt(e) {
-		return S.find((t) => {
+		return C.find((t) => {
 			let n = this.dock(t)?.getBoundingClientRect();
-			return n && n.width > 0 && e.clientX >= n.left - L && e.clientX <= n.right + L && e.clientY >= n.top - L && e.clientY <= n.bottom + L;
+			return n && n.width > 0 && e.clientX >= n.left - R && e.clientX <= n.right + R && e.clientY >= n.top - R && e.clientY <= n.bottom + R;
 		}) ?? null;
 	}
 	indexAt(e, t, n) {
@@ -638,14 +638,14 @@ var me = class {
 		});
 		return a < 0 ? i.length : a;
 	}
-}, R = 5, ge = 220, z = 6;
-function _e() {
+}, z = 5, he = 220, B = 6;
+function ge() {
 	return document.activeElement?.closest("input, textarea, select, [contenteditable]") != null;
 }
-function ve({ clientX: e, clientY: t }) {
-	return e < -z || t < -z || e > window.innerWidth + z || t > window.innerHeight + z;
+function _e({ clientX: e, clientY: t }) {
+	return e < -B || t < -B || e > window.innerWidth + B || t > window.innerHeight + B;
 }
-var B = class {
+var ve = class {
 	wheelTimer = 0;
 	wheelOwner = null;
 	constructor(e, t, n) {
@@ -666,7 +666,7 @@ var B = class {
 		return "desk";
 	}
 	onWheel(e) {
-		if (!this.gmDesk.wide.matches || e.target.closest("dialog, [popover]") || (this.wheelOwner ??= this.ownerOf(e), window.clearTimeout(this.wheelTimer), this.wheelTimer = window.setTimeout(() => this.wheelOwner = null, ge), this.wheelOwner === "module")) return;
+		if (!this.gmDesk.wide.matches || e.target.closest("dialog, [popover]") || (this.wheelOwner ??= this.ownerOf(e), window.clearTimeout(this.wheelTimer), this.wheelTimer = window.setTimeout(() => this.wheelOwner = null, he), this.wheelOwner === "module")) return;
 		if (e.preventDefault(), this.wheelOwner === "map") {
 			e.target.closest(".board-scene") && this.gmDesk.camera.nameOwner("map");
 			return;
@@ -704,7 +704,7 @@ var B = class {
 			x: e.clientX,
 			y: e.clientY
 		};
-		I((e) => {
+		L((e) => {
 			this.gmDesk.camera.pan(e.clientX - t.x, e.clientY - t.y), t = {
 				x: e.clientX,
 				y: e.clientY
@@ -716,8 +716,8 @@ var B = class {
 		if (!r || !i || !a) return;
 		e.preventDefault();
 		let o = this.gmDesk.camera.onDesk(e), s = null;
-		I((c) => {
-			if (!s && Math.hypot(c.clientX - e.clientX, c.clientY - e.clientY) < R) return;
+		L((c) => {
+			if (!s && Math.hypot(c.clientX - e.clientX, c.clientY - e.clientY) < z) return;
 			let l = this.gmDesk.camera.onDesk(c), [u, d] = [(l.x - o.x) / 44, (l.y - o.y) / 44];
 			i.setAttribute("data-moving", ""), this.gmDesk.glide(), n || (this.gmDesk.edges.offer(c), this.offerWindow(c, t)), a.hidden = !1;
 			let f = n ? {
@@ -729,7 +729,7 @@ var B = class {
 				x: r.x + u,
 				y: r.y + d
 			};
-			s = n ? O(this.gmDesk.modules, t, {
+			s = n ? k(this.gmDesk.modules, t, {
 				w: Math.round(f.w),
 				h: Math.round(f.h)
 			}) : this.movedTo(f);
@@ -764,8 +764,8 @@ var B = class {
 	}
 	pullFromDock(e, t) {
 		let n = null;
-		I((r) => {
-			!n && Math.hypot(r.clientX - e.clientX, r.clientY - e.clientY) < R || (n = this.showLanding(r, t), this.offerWindow(r, t));
+		L((r) => {
+			!n && Math.hypot(r.clientX - e.clientX, r.clientY - e.clientY) < z || (n = this.showLanding(r, t), this.offerWindow(r, t));
 		}, (e) => {
 			if (this.forgetLanding(), !n) return;
 			let r = (e) => e.stopImmediatePropagation();
@@ -782,7 +782,7 @@ var B = class {
 			h: r / 44,
 			x: Math.round(a.x / 44 - 1),
 			y: Math.round(a.y / 44)
-		}, s = D(o, this.gmDesk.modules), c = this.world.querySelector("[data-desk-ghost]");
+		}, s = O(o, this.gmDesk.modules), c = this.world.querySelector("[data-desk-ghost]");
 		return c && (c.hidden = i !== null, this.gmDesk.put(c, {
 			...o,
 			...s
@@ -798,7 +798,7 @@ var B = class {
 		n ? this.gmDesk.dropOn(n, t, e) : this.gmDesk.place(t, r);
 	}
 	leavesWindow(e, t) {
-		return e.type !== "pointercancel" && ve(e) && this.gmDesk.hasWindow(t);
+		return e.type !== "pointercancel" && _e(e) && this.gmDesk.hasWindow(t);
 	}
 	offerWindow(e, t) {
 		this.leavesWindow(e, t) && this.gmDesk.camera.hint("Solte para abrir em outra janela");
@@ -815,7 +815,7 @@ var B = class {
 		this.forgetLanding(), this.land(e, t, n), this.gmDesk.windows.close(t);
 	}
 	movedTo(e) {
-		let t = this.gmDesk.modules.filter((t) => t.id !== e.id), n = D({
+		let t = this.gmDesk.modules.filter((t) => t.id !== e.id), n = O({
 			...e,
 			x: Math.round(e.x),
 			y: Math.round(e.y)
@@ -826,7 +826,7 @@ var B = class {
 		} : t);
 	}
 	onKeyDown(e) {
-		if (!this.gmDesk.wide.matches || _e() || document.querySelector("dialog[open], :popover-open")) return;
+		if (!this.gmDesk.wide.matches || ge() || document.querySelector("dialog[open], :popover-open")) return;
 		if (e.key.toLowerCase() === "z" && (e.ctrlKey || e.metaKey) && !e.shiftKey) {
 			if (!this.gmDesk.canUndo) return;
 			e.preventDefault(), this.gmDesk.undo();
@@ -868,7 +868,7 @@ var B = class {
 		}[e.key], this.gmDesk.find(t)];
 		if (!n || !r) return;
 		if (e.preventDefault(), e.stopPropagation(), e.shiftKey) {
-			this.gmDesk.rearrange(O(this.gmDesk.modules, t, {
+			this.gmDesk.rearrange(k(this.gmDesk.modules, t, {
 				w: r.w + n.x,
 				h: r.h + n.y
 			}), `${this.gmDesk.subjectOf(t)} mudou de tamanho`);
@@ -879,7 +879,7 @@ var B = class {
 			x: r.x + n.x,
 			y: r.y + n.y
 		};
-		this.gmDesk.rearrange(ue(this.gmDesk.modules, i, n), `${this.gmDesk.subjectOf(t)} mudou de lugar`), this.gmDesk.camera.bringHeadIn(this.gmDesk.find(t) ?? i);
+		this.gmDesk.rearrange(le(this.gmDesk.modules, i, n), `${this.gmDesk.subjectOf(t)} mudou de lugar`), this.gmDesk.camera.bringHeadIn(this.gmDesk.find(t) ?? i);
 	}
 }, V = "t20:gm-desk", ye = "(min-width: 64rem)", be = 220, xe = 260, Se = 6e3, Ce = 40;
 function we(e = window.localStorage) {
@@ -901,10 +901,10 @@ var Te = class {
 	spots = /* @__PURE__ */ new Map();
 	wide = window.matchMedia(ye);
 	constructor(e, t, n, r) {
-		this.desk = e, this.world = t, this.drawer = n, this.storage = r, this.camera = new me(e, t, {
+		this.desk = e, this.world = t, this.drawer = n, this.storage = r, this.camera = new pe(e, t, {
 			modules: () => this.modules,
 			moved: () => this.saveSoon()
-		}), this.edges = new he(n), this.docks = this.edges.read(), this.windows = new ie({
+		}), this.edges = new me(n), this.docks = this.edges.read(), this.windows = new S({
 			boxOf: (e) => this.boxOf(e),
 			arrived: (e) => this.leaveFor(e),
 			left: () => this.draw(),
@@ -912,7 +912,7 @@ var Te = class {
 		});
 	}
 	start() {
-		let e = de(this.storage.getItem(V), this.docks), t = [...this.world.querySelectorAll("[data-module-on-desk]")].map((e) => ({
+		let e = ue(this.storage.getItem(V), this.docks), t = [...this.world.querySelectorAll("[data-module-on-desk]")].map((e) => ({
 			id: e.dataset.module ?? "",
 			x: 0,
 			y: 0,
@@ -926,7 +926,7 @@ var Te = class {
 			arranged: !1
 		}), this.camera.at = e?.camera ?? this.camera.at, new ResizeObserver(() => this.fitToView()).observe(this.desk), this.wide.addEventListener("change", () => {
 			this.fitToView(), this.greetWindows();
-		}), new B(this.desk, this.world, this).listen(), document.addEventListener("click", (e) => this.onClick(e), !0), window.addEventListener("pagehide", () => this.saveTimer && this.save()), this.windows.listen();
+		}), new ve(this.desk, this.world, this).listen(), document.addEventListener("click", (e) => this.onClick(e), !0), window.addEventListener("pagehide", () => this.saveTimer && this.save()), this.windows.listen();
 		let n = document.querySelector("[data-creature-mark]");
 		n && i(n, (e) => this.camera.hint(e)), this.fitToView(), this.greetWindows();
 	}
@@ -945,7 +945,7 @@ var Te = class {
 		};
 	}
 	fitToView() {
-		this.wide.matches && !this.arranged && this.camera.view.height > 0 && (this.modules = ce(this.camera.view, this.modules.map((e) => e.id))), this.draw();
+		this.wide.matches && !this.arranged && this.camera.view.height > 0 && (this.modules = se(this.camera.view, this.modules.map((e) => e.id))), this.draw();
 	}
 	boxOf(e) {
 		return this.desk.querySelector(`[data-module="${e}"]`);
@@ -1032,14 +1032,14 @@ var Te = class {
 	place(e, t) {
 		this.opened === e && (this.opened = null), this.find(e) || this.change(this.withModule(e, t), `${this.subjectOf(e)} foi para a mesa`);
 		let n = this.find(e);
-		t && n ? this.camera.bringHeadIn(n) : this.arranged ? this.reveal(e) : this.camera.flyTo({
+		t && n ? this.camera.bringHeadIn(n) : this.arranged ? this.reveal(e, this.find("board")) : this.camera.flyTo({
 			x: 0,
 			y: 0,
 			z: 1
 		});
 	}
 	withModule(e, t) {
-		let { width: n, height: r } = this.sizeOf(e), [i, a] = [n / 44, r / 44], o = P(this.camera.at, this.camera.view), s = {
+		let { width: n, height: r } = this.sizeOf(e), [i, a] = [n / 44, r / 44], o = F(this.camera.at, this.camera.view), s = {
 			id: e,
 			w: i,
 			h: a,
@@ -1051,7 +1051,7 @@ var Te = class {
 		return {
 			modules: [...this.modules, {
 				...s,
-				...D(s, this.modules)
+				...O(s, this.modules)
 			}],
 			arranged: this.arranged || !c
 		};
@@ -1064,7 +1064,7 @@ var Te = class {
 		}, `${this.subjectOf(e)} ${n && r ? "saiu da mesa" : "mudou de borda"}`);
 	}
 	dropOn(e, t, n) {
-		this.dock(t, j(this.docks, t, e, this.edges.indexAt(e, t, n)));
+		this.dock(t, M(this.docks, t, e, this.edges.indexAt(e, t, n)));
 	}
 	sendAway(e, t) {
 		this.windows.send(e, t) || this.say("O navegador bloqueou a janela nova. Libere os pop-ups deste endereço.");
@@ -1094,9 +1094,9 @@ var Te = class {
 		let t = this.opened;
 		this.opened = e === t ? null : e, this.draw(), this.opened ? this.boxOf(this.opened)?.querySelector("[data-desk-do=\"close\"]")?.focus({ preventScroll: !0 }) : t && this.edges.item(t)?.querySelector("button")?.focus({ preventScroll: !0 });
 	}
-	reveal(e) {
-		let [t, n] = [this.find(e), this.boxOf(e)];
-		!t || !n || (this.camera.flyTo(M(t, this.camera.view)), n.setAttribute("data-flash", ""), window.setTimeout(() => n.removeAttribute("data-flash"), F));
+	reveal(e, t) {
+		let [n, r] = [this.find(e), this.boxOf(e)];
+		!n || !r || (this.camera.flyTo(N(j(t ? [n, t] : [n]), this.camera.view)), r.setAttribute("data-flash", ""), window.setTimeout(() => r.removeAttribute("data-flash"), I));
 	}
 	onClick(e) {
 		let t = e.target;
@@ -1104,9 +1104,9 @@ var Te = class {
 		let n = t.closest("[data-desk-do]");
 		n?.matches("a") && e.preventDefault();
 		let [r, i] = [n?.dataset.deskDo, n?.dataset.deskModule];
-		if (r === "in" && this.camera.zoom(1.2), r === "out" && this.camera.zoom(1 / 1.2), r === "reset" && this.camera.zoomBack(), r === "all" && this.modules.length > 0 && this.camera.flyTo(M(A(this.modules), this.camera.view)), r === "undo" && this.undo(), r === "place" && i && this.place(i), r === "remove" && i && this.dock(i), r === "apart" && i && this.sendAway(i), r === "dock" && i) {
+		if (r === "in" && this.camera.zoom(1.2), r === "out" && this.camera.zoom(1 / 1.2), r === "reset" && this.camera.zoomBack(), r === "all" && this.modules.length > 0 && this.camera.flyTo(N(j(this.modules), this.camera.view)), r === "undo" && this.undo(), r === "place" && i && this.place(i), r === "remove" && i && this.dock(i), r === "apart" && i && this.sendAway(i), r === "dock" && i) {
 			let e = n?.dataset.dockTo;
-			this.dock(i, j(this.docks, i, e, this.docks[e].length));
+			this.dock(i, M(this.docks, i, e, this.docks[e].length));
 		}
 		r === "open" && i && (this.find(i) ? this.reveal(i) : this.open(i)), r === "close" && this.open(null);
 	}
@@ -1340,5 +1340,5 @@ function ze(e) {
 	});
 }
 var $ = window.matchMedia(Pe);
-Fe($), Ie($), Le($), Re($), ze($), ne(), Ae(), we(), ae(), t();
+Fe($), Ie($), Le($), Re($), ze($), ne(), Ae(), we(), ie(), t();
 //#endregion
