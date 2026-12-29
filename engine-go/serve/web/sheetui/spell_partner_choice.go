@@ -372,17 +372,21 @@ func (c spellPartnerChoice) missing() string {
 	return strings.Join(parts, " || ")
 }
 
-// castConfirmAttrs são os atributos do Conjurar da folha: trancado pela recusa do livro, ou, na magia que traz
-// parceiro, enquanto o tipo não foi escolhido — o clique fecha a folha, e a recusa do servidor jogaria fora os
-// aprimoramentos já marcados.
+// castConfirmAttrs são os atributos do Conjurar da folha: trancado pela recusa do livro, enquanto a prévia recusa a escolha,
+// ou, na magia que traz parceiro, enquanto o tipo não foi escolhido — o clique fecha a folha, e a recusa do servidor
+// jogaria fora os aprimoramentos já marcados.
 func castConfirmAttrs(v View, spell learnedSpellRow) templ.Attributes {
 	locked := v.Spells.ShapeSilence != "" || spell.CastLock != ""
 	attrs := templ.Attributes{
 		"type": "button", "aria-label": "Confirmar " + spell.Name, "commandfor": spellSheetID(spell), "command": "close",
 		"data-on:click": sheetPost(v, "/magias/conjura/"+spell.Command), "disabled": locked,
 	}
-	if spell.Partner != nil && !locked {
-		attrs["data-attr:disabled"] = spell.Partner.missing()
+	if !locked {
+		blocked := "!(" + spell.Preview.priced() + ")"
+		if spell.Partner != nil {
+			blocked += " || " + spell.Partner.missing()
+		}
+		attrs["data-attr:disabled"] = blocked
 	}
 	return attrs
 }

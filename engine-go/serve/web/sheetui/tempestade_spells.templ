@@ -157,7 +157,7 @@ templ spellSheet(v View, spell learnedSpellRow) {
 		}
 		<p class="ds-help">Custo <b data-text={ spell.Preview.writtenCost() }>{ spell.Preview.Bare.Cost + " PM" }</b> · { "você tem " + strconv.FormatInt(v.Spells.PmCurrent, 10) + " PM" }</p>
 		for _, catalyst := range spendable(spell.Catalysts) {
-			<p class="ds-help" { ui.ShownWhen(catalyst.picked(), ui.StartsHidden)... }>{ catalyst.spending() }</p>
+			<p class="ds-help" { ui.ShownWhen(catalyst.picked()+" && "+spell.Preview.priced(), ui.StartsHidden)... }>{ catalyst.spending() }</p>
 		}
 		if v.Spells.Ritual {
 			<p class="ds-help" { ui.ShownWhen(spell.Preview.priced(), ui.StartsShown)... } data-text={ spell.Preview.ritualBill() }></p>
