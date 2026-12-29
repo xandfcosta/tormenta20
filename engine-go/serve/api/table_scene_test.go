@@ -420,6 +420,12 @@ func TestTheTurnStripShowsHitPointsOnlyToTheGm(t *testing.T) {
 	if len(gmPieces) < len(want) || !slices.Equal(gmPieces[:len(want)], want) || !slices.Equal(gmPieces, playerPieces) {
 		t.Errorf("as peças são %q no mestre e %q no jogador, e deviam começar por %q nos dois", gmPieces, playerPieces, want)
 	}
+	// O PRÓXIMO é marcado nos dois papéis: é ele que ganha o nome escrito no celular, onde não há dica.
+	for who, rendered := range map[string]string{"mestre": gm, "jogador": player} {
+		if n := strings.Count(rendered, "data-next"); n != 1 {
+			t.Errorf("a faixa do %s marca %d turnos como o próximo, esperado um", who, n)
+		}
+	}
 	if strings.Contains(player, "PV ") {
 		t.Errorf("a faixa do jogador mostra PV: %s", player)
 	}

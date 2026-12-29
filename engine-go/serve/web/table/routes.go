@@ -368,6 +368,11 @@ func (s Scene) LoadView(ctx context.Context, userID int64, campaignID, sessionID
 		markDowned(&group[i].PV, conditions[group[i].CharacterID])
 	}
 	view := tableViewOf(st, campaignID, sessionID, sess.Sessionnumber, group, mine, eu, pools)
+	if role == "gm" {
+		view.Endless = gmStripOf(st)
+	} else {
+		view.Endless = endlessStripOf(st, mine)
+	}
 	withSheetState(&view, st, conditions)
 	view.sheets = sheets
 	view.Bleeding = bleedingPromptOf(st, role, mine)
@@ -469,7 +474,6 @@ func (s Scene) LoadView(ctx context.Context, userID int64, campaignID, sessionID
 	marcaAPresenca(view.Group, connected)
 	if role == "gm" {
 		r := ofViewGm(st)
-		view.Endless = gmStripOf(st)
 		r.DamageTaken = damageTakenOf(sheets, onTable)
 		// A MARCA NA FILA lê as condições que a linha já desenha (`withSheetState`), então vem depois delas.
 		r.Due = dueViewsOf(view, st)

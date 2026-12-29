@@ -32,6 +32,8 @@ type turnAhead struct {
 	// Now é a vez em curso. Sempre a primeira, e escrito mesmo assim: o
 	// desenho não deve depender da posição no laço para saber o que destacar.
 	Now bool
+	// Next é quem entra quando o mestre passar a vez.
+	Next bool
 	// NewRound é o número da rodada que começa nesta posição, e zero onde nenhuma
 	// começa. Sem ele a faixa mentiria por omissão: "Zumbi 2 › Ogro" parece a mesma
 	// rodada, e não é.
@@ -63,7 +65,7 @@ func endlessStripOf(st *live.SessionRuntimeState, mine map[int64]bool) []turnAhe
 	for step := 0; step < size+endlessTail; step++ {
 		position := st.TurnIndex + step
 		entry := st.Initiative[position%size]
-		ahead := turnAhead{Label: entry.Label, Now: step == 0, Piece: board.AppearanceOf(entry.Label)}
+		ahead := turnAhead{Label: entry.Label, Now: step == 0, Next: step == 1, Piece: board.AppearanceOf(entry.Label)}
 		if entry.CharacterID != nil && mine[*entry.CharacterID] {
 			ahead.Mine = true
 			minePresent[*entry.CharacterID] = true

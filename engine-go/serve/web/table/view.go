@@ -407,7 +407,6 @@ func tableViewOf(
 		ExtraStyle:        extraStyle(st),
 		ExtraStyleItem:    extraStyleItem(st),
 		AimedAtLabel:      aimedAtLabel(st),
-		Endless:           endlessStripOf(st, mine),
 		Group:             group,
 		Queue:             tableTrackerOf(st, mine, pools),
 		Open:              st.OpenTallies(),

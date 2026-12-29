@@ -2806,14 +2806,35 @@
     background: var(--ds-action);
     color: var(--ds-action-ink);
   }
-  .ds-turn:not([data-now], [data-mine]) > .ds-turn-name {
+  .ds-turn:not([data-now], [data-mine], [data-next]) > .ds-turn-name {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
   }
-  /* O gradiente é o da `.board-token`: a peça da faixa e a do mapa são a mesma. */
+  /* O PRÓXIMO leva o nome escrito na tela estreita: ali não há dica para passar o
+     mouse, e o botão de passar a vez é só o ícone (decisão do dono). */
+  .ds-turn[data-next]:not([data-mine]) {
+    grid-template-columns: auto auto;
+    align-items: center;
+    column-gap: 0.375rem;
+    color: var(--ds-ink);
+    font-weight: 600;
+  }
+  @media (min-width: 64rem) {
+    .ds-turn[data-next]:not([data-mine]) {
+      grid-template-columns: auto;
+    }
+    .ds-turn[data-next]:not([data-mine]) > .ds-turn-name {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+  /* A tinta vem da regra que ela divide com a `.board-token`, no `app.src.css`. */
   .ds-turn-piece {
     position: relative;
     display: grid;
@@ -2821,8 +2842,6 @@
     height: 2rem;
     place-items: center;
     border-radius: 999px;
-    background: linear-gradient(155deg, oklch(0.55 0.15 var(--matiz)) 0%, oklch(0.3 0.09 var(--matiz)) 70%, oklch(0.22 0.06 var(--matiz)) 100%);
-    color: oklch(0.97 0.01 85);
     font-weight: 700;
   }
   .ds-turn-copy {
