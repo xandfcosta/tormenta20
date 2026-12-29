@@ -84,6 +84,23 @@ func TestEndingTheSceneFromTheTableExpiresThePartyBlessings(t *testing.T) {
 	}
 }
 
+// TROCAR de cena encerra a que estava em curso (p252), e o que durava por ela acaba junto. Começar a primeira não
+// encerra nada: a bênção lançada antes do combate entra nele.
+func TestSwitchingTheSceneExpiresWhatThePreviousOneHeld(t *testing.T) {
+	f := newSceneFixture(t)
+	seedEffect(t, f.s, f.charID, "bencao", "scene")
+	seedEffect(t, f.s, f.charID, "heroismo", "day")
+
+	f.posts(t, f.gm, f.tableUrl()+"/cena/iniciar/exploracao", "{}")
+	if got := effectScopes(t, f.s, f.charID); len(got) != 2 {
+		t.Fatalf("começar a primeira cena deixou a ficha com os escopos %v, queria o de cena e o de dia", got)
+	}
+	f.posts(t, f.gm, f.tableUrl()+"/cena/iniciar/acao", "{}")
+	if got := effectScopes(t, f.s, f.charID); len(got) != 1 || got[0] != "day" {
+		t.Errorf("trocar de cena deixou a ficha com os escopos %v, queria só [day]", got)
+	}
+}
+
 // O fim da cena muda a FICHA, e ela não está no estado da fila: sem o aviso dela, quem está com a ficha aberta
 // continuaria vendo o efeito morto e o "usado 1/cena" gasto até recarregar.
 func TestEndingTheSceneFromTheTableAnnouncesTheSheetsChanged(t *testing.T) {
