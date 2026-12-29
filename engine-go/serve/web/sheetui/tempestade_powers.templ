@@ -57,33 +57,47 @@ templ tempestadePowers(v View) {
 					@powerLine(v, row)
 				}
 			}
-			// A PASSIVA DE GATILHO COM O GATILHO NO AR fica à vista com as
-			// passivas recolhidas: ela está fazendo efeito agora.
-			if len(v.Powers.LiveTriggers) > 0 {
-				@ds.List("Em vigor agora", "") {
-					for _, row := range v.Powers.LiveTriggers {
-						@ds.ActionRow(row.Name, powerMeta(row), powerSheetID(row))
-					}
-				}
-			}
-			if len(v.Powers.Passives) > 0 {
-				<details class="ds-list" data-preserve-attr="open">
-					<summary class="ds-list-head">
-						<span>{ "Passivas · " + strconv.Itoa(len(v.Powers.Passives)) }</span>
-						@ui.Icon("ChevronDown", "ds-icon")
-					</summary>
-					for _, row := range v.Powers.Passives {
-						@ds.ActionRow(row.Name, powerMeta(row), powerSheetID(row))
-					}
-				</details>
-			}
+			@passivePowers(v.Powers, "Passivas")
 		}
 	</section>
 	@tempestadeChoicesDialog(v)
+	@powerDialogs(v, powerSheetRows(v.Powers))
+}
+
+// passivePowers são as passivas, recolhidas sob o título da aba. A PASSIVA DE GATILHO COM O GATILHO NO AR fica à vista: ela
+// está fazendo efeito agora.
+templ passivePowers(p powersPanel, title string) {
+	if len(p.LiveTriggers) > 0 {
+		@ds.List("Em vigor agora", "") {
+			for _, row := range p.LiveTriggers {
+				@powerNameRow(row)
+			}
+		}
+	}
+	if len(p.Passives) > 0 {
+		<details class="ds-list" data-preserve-attr="open">
+			<summary class="ds-list-head">
+				<span>{ title + " · " + strconv.Itoa(len(p.Passives)) }</span>
+				@ui.Icon("ChevronDown", "ds-icon")
+			</summary>
+			for _, row := range p.Passives {
+				@powerNameRow(row)
+			}
+		</details>
+	}
+}
+
+// powerNameRow é um poder sem gesto na linha: o nome abre a folha.
+templ powerNameRow(row powerRow) {
+	@ds.ActionRow(row.Name, powerMeta(row), powerSheetID(row))
+}
+
+// powerDialogs são as folhas dos poderes que a aba lista, com os diálogos que o gesto delas abre.
+templ powerDialogs(v View, rows []powerRow) {
 	if v.WildShape.Offered {
 		@wildShapeDialog(v)
 	}
-	for _, row := range powerSheetRows(v.Powers) {
+	for _, row := range rows {
 		@powerSheet(v, row, powerSheetID(row))
 		if row.Stance != nil && row.Stance.MaxSteps > 0 {
 			@stanceStepsDialog(v, row, stanceDialogID(row))

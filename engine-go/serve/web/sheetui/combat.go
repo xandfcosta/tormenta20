@@ -16,10 +16,10 @@ import (
 // importa — as fórmulas de arma de quem empunha alguma e a tripla de quem
 // conjura.
 //
-// O painel é de LEITURA, e isso muda o desenho inteiro: nenhum botão daqui
-// escreve no banco, a aba inteira é UM `GET`, e os diálogos de decomposição
-// abrem pelo cliente sem pedir nada ao servidor. Por isso a armadilha do
-// Datastar em que o comando perde o `?tab=` não tem onde morder aqui.
+// O painel é de LEITURA: nenhuma linha dele escreve no banco, e as contas abrem
+// pelo cliente sem pedir nada ao servidor. Os PODERES, no fim da aba, são a lista
+// da aba Poderes (`powersPanel`) sem o gesto na linha: o nome abre a folha, e é
+// nela que se usa (decisão do dono).
 //
 // A conta usa os condicionais LIGADOS, e não a ficha BASE: um bárbaro em Fúria
 // veria o ataque de quem não está em Fúria, e a ficha discordaria da Mesa, que
