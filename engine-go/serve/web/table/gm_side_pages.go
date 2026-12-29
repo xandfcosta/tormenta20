@@ -38,19 +38,19 @@ const pageParam = "pagina"
 // sidePageLink é um botão do cabeçalho: o rótulo, o caminho depois da sessão e
 // a linha de baixo que o menu das telas estreitas escreve.
 type sidePageLink struct {
-	Label, Path, Hint string
+	Label, Path, Hint, Icon string
 }
 
 // sidePageLinks são as páginas na ordem do cabeçalho. As NOTAS e a TELA DA
 // MESA não são `sidePage`: cada uma tem a cena dela (`notesPage`,
 // `handleDisplayPage`), com uma view mínima, e não precisa da mesa inteira.
 var sidePageLinks = []sidePageLink{
-	{"Notas", notesPath, "o texto da sessão"},
-	{"Grupo", string(pageGroup), "quem está na mesa, PV e PM"},
-	{"Elenco", string(pageCast), "os NPCs da campanha"},
-	{"Bestiário", string(pageBestiary), "as criaturas do livro"},
-	{"Perigos", string(pageHazards), "disparar armadilha, expor ao ácido e à lava"},
-	{"Tela da mesa", displayPath, "o tabuleiro para o display grande"},
+	{"Notas", notesPath, "o texto da sessão", "FileText"},
+	{"Grupo", string(pageGroup), "quem está na mesa, PV e PM", "Users2"},
+	{"Elenco", string(pageCast), "os NPCs da campanha", "Theater"},
+	{"Bestiário", string(pageBestiary), "as criaturas do livro", "Skull"},
+	{"Perigos", string(pageHazards), "disparar armadilha, expor ao ácido e à lava", "TriangleAlert"},
+	{"Tela da mesa", displayPath, "o tabuleiro para o display grande", "Monitor"},
 }
 
 // SidePageFor traduz o nome da marca na página, e devolve a mesa para o que

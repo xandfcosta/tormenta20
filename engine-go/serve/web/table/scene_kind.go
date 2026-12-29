@@ -22,6 +22,7 @@ func sceneKindOf(requested string) (live.SceneKind, error) {
 
 // sceneView é a cena em curso, como a tela a lê.
 type sceneView struct {
+	Kind   live.SceneKind
 	Name   string
 	Number int
 }
@@ -30,5 +31,5 @@ func sceneOf(st *live.SessionRuntimeState) *sceneView {
 	if st == nil || st.Scene == nil {
 		return nil
 	}
-	return &sceneView{Name: st.Scene.Kind.Name(), Number: st.Scene.Number}
+	return &sceneView{Kind: st.Scene.Kind, Name: st.Scene.Kind.Name(), Number: st.Scene.Number}
 }

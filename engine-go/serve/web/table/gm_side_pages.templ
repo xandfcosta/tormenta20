@@ -24,9 +24,8 @@ templ gmSidePages(v View) {
 	<span class="ds-gm-side">
 		<span class="ds-gm-side-wide">
 			for _, l := range sidePageLinks {
-				@ds.LinkButton(ds.ButtonSecondary, templ.SafeURL(sidePageAddress(v, l.Path)), templ.Attributes{"target": sidePageTarget(v, l.Path), "title": "Abrir " + l.Label + " em outra aba"}) {
-					{ l.Label }
-					@ui.Icon("ExternalLink", "ds-icon")
+				@ds.LinkButton(ds.ButtonGhost, templ.SafeURL(sidePageAddress(v, l.Path)), templ.Attributes{"data-icon": true, "target": sidePageTarget(v, l.Path), "aria-label": l.Label, "title": "Abrir " + l.Label + " em outra aba"}) {
+					@ui.Icon(l.Icon, "ds-icon")
 				}
 			}
 		</span>
@@ -70,6 +69,7 @@ templ gmGroupPage(v View) {
 		}
 		@gmPageRefusal()
 		@gmGroup(v)
+		@gmGroupRest(v)
 		// FORA da região: o fluxo remenda o `table-group` a cada PV, e o diálogo aberto ficaria no meio.
 		@deliveryDialog(v)
 	</main>

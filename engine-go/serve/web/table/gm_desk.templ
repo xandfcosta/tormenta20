@@ -91,3 +91,17 @@ templ gmDeskMap() {
 		</div>
 	</div>
 }
+
+// gmModulesMenu é a lista dos módulos: tocar num põe na mesa quem está fora e mostra quem já está nela. A marca de
+// quem está na mesa é da ilha, que é quem sabe o arranjo.
+templ gmModulesMenu(v View) {
+	<section id="gm-modules" popover class="ds-gm-menu-pop ds-gm-side-menu ds-gm-modules" aria-label="Módulos">
+		for _, module := range gmModules(v) {
+			<button type="button" class="ds-gm-menu-row" popovertarget="gm-modules" popovertargetaction="hide" data-desk-do="place" data-desk-module={ module.ID } { module.menuAttrs()... }>
+				@ui.Icon(module.Icon, "ds-icon")
+				<span>{ module.Label }</span>
+				<span class="ds-row-meta">na mesa</span>
+			</button>
+		}
+	</section>
+}

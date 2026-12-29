@@ -3587,6 +3587,122 @@
       display: none;
     }
   }
+  /* O MENU DE MÓDULOS e o painel da SESSÃO nascem debaixo do botão deles, no cabeçalho do desktop. */
+  .ds-gm-modules,
+  .ds-gm-session {
+    inset: 3.25rem auto auto 0.75rem;
+  }
+  .ds-gm-modules > .ds-gm-menu-row {
+    grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+  }
+  .ds-gm-modules > :not([data-on-desk]) > .ds-row-meta {
+    display: none;
+  }
+  .ds-gm-session {
+    position: fixed;
+    width: 24rem;
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--ds-line);
+    border-radius: var(--ds-r-surface);
+    background: var(--ds-surface);
+    color: var(--ds-ink);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.3);
+  }
+  .ds-gm-session:popover-open {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .ds-gm-session > header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .ds-gm-session > header > .ds-row-meta {
+    margin-left: auto;
+  }
+  .ds-gm-session > .ds-session-config-title {
+    padding: 0;
+  }
+  .ds-gm-session > dl {
+    display: grid;
+    gap: 0.375rem;
+  }
+  .ds-gm-session > dl > div {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+  }
+  .ds-gm-session dt {
+    color: var(--ds-ink-2);
+  }
+  .ds-gm-session dd {
+    font-weight: 500;
+  }
+  .ds-gm-session dd > a {
+    color: var(--ds-action);
+    text-decoration: underline;
+  }
+  .ds-gm-session-foot {
+    display: flex;
+    justify-content: space-between;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--ds-line);
+  }
+  .ds-gm-indicator-narrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+  .ds-live[data-cycle]:not([data-cycle='active']) {
+    background: var(--ds-ink-3);
+  }
+  [data-gm-wide],
+  .ds-gm-indicator {
+    display: none;
+  }
+  @media (min-width: 64rem) {
+    [data-gm-wide],
+    .ds-gm-indicator {
+      display: inline-flex;
+    }
+    [data-gm-narrow],
+    .ds-gm-indicator-narrow {
+      display: none;
+    }
+  }
+  /* A CENA, num módulo da mesa infinita. */
+  .ds-gm-scene {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    overflow-y: auto;
+  }
+  .ds-gm-scene-now {
+    display: grid;
+  }
+  .ds-gm-scene > .ds-segmented {
+    display: flex;
+    width: 100%;
+  }
+  .ds-gm-scene > .ds-segmented > button {
+    flex: 1;
+  }
+  .ds-gm-rest {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    border: 1px solid var(--ds-line);
+    border-radius: var(--ds-r-surface);
+    background: var(--ds-surface);
+  }
+  .ds-gm-rest > summary {
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .ds-gm-rest[open] > * + * {
+    margin-top: 0.75rem;
+  }
   /* A PÁGINA À PARTE é uma coluna centrada sobre o fundo da cena: a busca presa
    * no topo leva o mesmo fundo, e não o da superfície, para não virar uma faixa
    * de outra cor. */

@@ -1,0 +1,91 @@
+package table
+
+import (
+	"fmt"
+
+	"t20engine/serve/web/ds"
+	"t20engine/serve/web/ui"
+)
+
+// gmSessionIndicator é onde a sessão está. No desktop ele é o botão que abre o painel dela; no celular é só a frase,
+// e o que é da sessão continua no ⋯.
+templ gmSessionIndicator(v View) {
+	<span class="ds-gm-indicator-narrow">
+		@liveDot(v)
+		<span class="ds-row-meta ds-gm-where">{ gmWhere(v) }</span>
+	</span>
+	<button type="button" class="ds-button ds-gm-indicator" data-variant="ghost" popovertarget="gm-session" data-on:click={ fmt.Sprintf("$session_title = %q", v.Title) }>
+		@liveDot(v)
+		{ gmWhere(v) }
+		@ui.Icon("ChevronDown", "ds-icon")
+	</button>
+}
+
+templ liveDot(v View) {
+	<span class="ds-live" role="img" aria-label={ portugueseCycle(v.Status) } data-cycle={ v.Status }></span>
+}
+
+// gmSessionPanel é o que é da NOITE INTEIRA: o título, desde quando ela está no ar, quem está na mesa e a saída. É a
+// REGIÃO `table-session-panel`, com o popover por dentro, e o campo do título não recebe `value` do servidor pela
+// mesma razão do diálogo do celular: quem o semeia é o indicador, ao abrir.
+templ gmSessionPanel(v View) {
+	<div id="table-session-panel">
+		<section id="gm-session" popover class="ds-gm-session" aria-label={ fmt.Sprintf("Sessão %d", v.SessionNum) }>
+			<header>
+				@liveDot(v)
+				<b>{ fmt.Sprintf("Sessão %d", v.SessionNum) }</b>
+				<span class="ds-row-meta">{ portugueseCycle(v.Status) }</span>
+			</header>
+			<div class="ds-session-config-title">
+				@ds.TextField(ds.Field{ID: "gm-session-title", Label: "Título", Placeholder: "A cripta do rio"}, templ.Attributes{"data-bind:session_title": true, "maxlength": "60"})
+				@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": sessionTitlePatch(v)}) {
+					Salvar
+				}
+			</div>
+			<dl>
+				if v.StartedAt != "" {
+					<div><dt>Começou</dt><dd>{ v.StartedAt }</dd></div>
+				}
+				<div><dt>Cena</dt><dd>{ v.sceneLine() }</dd></div>
+				<div>
+					<dt>Grupo</dt>
+					<dd>
+						{ groupAtTable(v.Group) }
+						<a href={ templ.SafeURL(sidePageAddress(v, string(pageGroup))) } target={ sidePageTarget(v, string(pageGroup)) }>ver o grupo</a>
+					</dd>
+				</div>
+			</dl>
+			@sessionCycleRow(v)
+			<div class="ds-gm-session-foot">
+				@ds.LinkButton(ds.ButtonGhost, templ.SafeURL(campaignChronicle(v)), nil) {
+					@ui.Icon("LogOut", "ds-icon")
+					Sair da sessão
+				}
+				@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "commandfor": "delete-session", "command": "show-modal"}) {
+					Excluir a sessão…
+				}
+			</div>
+		</section>
+	</div>
+}
+
+// sessionCycleRow é a linha que põe a sessão no ar ou a tira: só o verbo que o servidor aceita agora.
+templ sessionCycleRow(v View) {
+	if v.Status == "active" {
+		@adjustRow("Encerrar sessão", "A partida sai do ar para a mesa. A campanha e as fichas ficam como estão.") {
+			@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": "document.getElementById('session-config').close(); " + sessionStatusPatch(v, "ended")}) {
+				Encerrar
+			}
+		}
+	} else {
+		@adjustRow("Iniciar sessão", "A mesa passa a ver a partida ao vivo.") {
+			@ds.Button(ds.ButtonPrimary, templ.Attributes{"type": "button", "data-on:click": sessionStatusPatch(v, "active")}) {
+				if v.Status == "ended" {
+					Reabrir
+				} else {
+					Iniciar
+				}
+			}
+		}
+	}
+}

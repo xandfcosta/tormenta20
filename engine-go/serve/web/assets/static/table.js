@@ -448,15 +448,16 @@ var R = class {
 		return this.modules.filter((e) => this.boxOf(e.id)?.offsetParent != null);
 	}
 	draw() {
-		if (this.seatInbox(), !(!this.wide.matches || this.modules.length === 0)) {
-			this.desk.setAttribute("data-desk-ready", "");
-			for (let e of this.world.querySelectorAll("[data-module-optional]")) e.toggleAttribute("data-placed", this.find(e.dataset.module ?? "") !== void 0);
-			for (let e of this.modules) {
-				let t = this.boxOf(e.id);
-				t && !t.hasAttribute("data-moving") && this.put(t, e);
-			}
-			this.camera.draw();
+		if (this.seatInbox(), !this.wide.matches || this.modules.length === 0) return;
+		this.desk.setAttribute("data-desk-ready", "");
+		for (let e of this.world.querySelectorAll("[data-module-optional]")) e.toggleAttribute("data-placed", this.find(e.dataset.module ?? "") !== void 0);
+		for (let e of this.modules) {
+			let t = this.boxOf(e.id);
+			t && !t.hasAttribute("data-moving") && this.put(t, e);
 		}
+		let e = new Set(this.shown().map((e) => e.id));
+		for (let t of document.querySelectorAll("#gm-modules [data-desk-module]")) t.toggleAttribute("data-on-desk", e.has(t.dataset.deskModule ?? ""));
+		this.camera.draw();
 	}
 	put(e, t) {
 		let n = {

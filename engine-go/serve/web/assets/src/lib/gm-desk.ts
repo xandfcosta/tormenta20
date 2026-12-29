@@ -123,6 +123,8 @@ class GmDesk {
       const box = this.boxOf(module.id)
       if (box && !box.hasAttribute('data-moving')) this.put(box, module)
     }
+    const onDesk = new Set(this.shown().map((module) => module.id))
+    for (const row of document.querySelectorAll<HTMLElement>('#gm-modules [data-desk-module]')) row.toggleAttribute('data-on-desk', onDesk.has(row.dataset.deskModule ?? ''))
     this.camera.draw()
   }
 

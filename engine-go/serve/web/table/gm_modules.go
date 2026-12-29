@@ -15,6 +15,8 @@ type gmModule struct {
 	Cells gmModuleCells
 	Body  templ.Component
 	Attrs templ.Attributes
+	// Opens é a expressão que o abre antes de a mesa o mostrar: a Fila recolhida não tem o que mostrar.
+	Opens string
 }
 
 type gmModuleCells struct{ Width, Height int }
@@ -24,8 +26,17 @@ type gmModuleCells struct{ Width, Height int }
 // O corpo das notificações é vazio: o nó delas é um só, e a ilha o traz do pé da tela para o módulo.
 func gmModules(v View) []gmModule {
 	return []gmModule{
-		{ID: "queue", Label: "Fila", Icon: "ListOrdered", Subject: "A Fila", Body: gmQueueModule(v), Attrs: surfaceShown(superficieDaMesa)},
+		{ID: "queue", Label: "Fila", Icon: "ListOrdered", Subject: "A Fila", Body: gmQueueModule(v), Attrs: surfaceShown(superficieDaMesa), Opens: "$gm_queue_open = true"},
 		{ID: "board", Label: "Tabuleiro", Icon: "LayoutGrid", Subject: "O Tabuleiro", Body: gmBoardRegion(v), Attrs: surfaceShown(superficieDoTabuleiro)},
 		{ID: "inbox", Label: "Notificações", Icon: "Bell", Subject: "O módulo das notificações", Optional: true, Cells: gmModuleCells{9, 11}, Body: gmInboxModule()},
+		{ID: "scene", Label: "Cena", Icon: "Clapperboard", Subject: "A Cena", Optional: true, Cells: gmModuleCells{9, 6}, Body: gmScene(v)},
 	}
+}
+
+// menuAttrs é o que a linha dele no menu de módulos faz além de pô-lo na mesa.
+func (m gmModule) menuAttrs() templ.Attributes {
+	if m.Opens == "" {
+		return nil
+	}
+	return templ.Attributes{"data-on:click": m.Opens}
 }

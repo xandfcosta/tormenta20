@@ -31,7 +31,9 @@ type View struct {
 	Status string
 	// Title é o apelido da noite, e pode ser VAZIO: a identidade da sessão é o
 	// NÚMERO. Obrigar a um título faria o mestre inventar texto para salvar.
-	Title      string
+	Title string
+	// StartedAt é a hora em que a sessão foi ao ar, como o painel a escreve; vazia na que nunca foi.
+	StartedAt  string
 	CampaignID int64
 	SessionID  int64
 	SessionNum int64
