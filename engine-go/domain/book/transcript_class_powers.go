@@ -97,6 +97,9 @@ func grantOverEntry(grant, entry ClassPower) ClassPower {
 	if grant.WordedEffects != nil {
 		merged.WordedEffects = grant.WordedEffects
 	}
+	if grant.OpensCircle != 0 {
+		merged.OpensCircle = grant.OpensCircle
+	}
 	return merged
 }
 
@@ -114,6 +117,7 @@ func classPowerFromTranscript(p transcript.ClassPower) ClassPower {
 		SpellAugment:  spellAugmentFromTranscript(p.SpellAugment),
 		Modifiers:     engine.ModifiersFromBook(p.Modifiers),
 		WordedEffects: cloneOrNil(p.WordedEffects),
+		OpensCircle:   p.OpensCircle,
 		// A escolha que destrava é só lida, e o livro não muda: o ponteiro é dele.
 		GrantedByChoice: p.GrantedByChoice,
 	}

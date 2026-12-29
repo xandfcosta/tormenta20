@@ -18,6 +18,7 @@ var classPowerFieldsThatAreNotEffects = map[string]string{
 	"MinLevel":       "quando o poder se pode escolher, e não o que ele faz",
 	"Prerequisites":  "quem pode escolher, e não o que ele faz",
 	"WordedEffects":  "o sentido e a imunidade: a ficha os escreve, e o motor não os soma",
+	"OpensCircle":    "o círculo que a ficha alcança ao treinar o poder: quem o lê é a ficha",
 	"Modeled":        "a nota do que o motor faz: é a declaração, e o auditor a lê à parte",
 	"Unmodeled":      "a nota do que fica com o mestre",
 	"PowerUID":       "o ponteiro para o poder geral: o balde é do apontado (APONTA)",

@@ -247,6 +247,15 @@ func TestTrainingTheNextCircleReachesIt(t *testing.T) {
 	}
 }
 
+// O Orar (p83) abre o 1º círculo do paladino no 2º nível dele: o paladino 1 que o treinou já lança a magia que aprendeu.
+func TestTrainingThePrayerReachesTheFirstCircle(t *testing.T) {
+	d := trainee(t, "Paladino")
+	trains(t, d, TrainingAsk{Class: "Paladino", Benefit: TrainedAbility, Power: "class.paladino.orar"})
+	if reach := CasterOf(sheetNow(t, d)).classes[0].reach; reach != 1 {
+		t.Errorf("o paladino 1 que treinou o Orar alcança o %dº círculo, e devia alcançar o 1º", reach)
+	}
+}
+
 // O caminho que a habilidade treinada abre sai com ela.
 func TestTheTrainedPathOpensAndClosesWithTheAbility(t *testing.T) {
 	d := trainee(t, slices.Repeat([]string{"Cavaleiro"}, 4)...)

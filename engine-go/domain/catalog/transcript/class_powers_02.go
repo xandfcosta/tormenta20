@@ -1,6 +1,6 @@
 package transcript
 
-// Parte 2 de 20 de `ClassPowers` (class_powers.go).
+// Parte 2 de 21 de `ClassPowers` (class_powers.go).
 var classPowersPart02 = []ClassPower{
 	{
 		ID:            "class.arcanista.foco-vital",

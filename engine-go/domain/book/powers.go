@@ -77,6 +77,9 @@ type ClassPower struct {
 	WordedEffects []WordedEffect `json:"wordedEffects,omitempty"`
 	// Degrees é o bloco de degraus que o poder vende por PM (o Baluarte, p52): nil no poder sem degrau.
 	Degrees *Degrees `json:"degrees"`
+	// OpensCircle é o círculo de magias que o poder abre, zero quando ele não abre nenhum. O nível em que cada um abre é da
+	// progressão da classe (`SpellProgression.UnlockLevel`): aqui se sabe que treinar ESTE poder alcança o círculo.
+	OpensCircle int `json:"opensCircle,omitempty"`
 }
 
 // PowerPrerequisite é um pré-requisito. `IDs` é "um destes" (o `ID` é um só).

@@ -2,7 +2,6 @@ package sheet
 
 import (
 	"slices"
-	"strings"
 
 	"t20engine/domain/book"
 )
@@ -70,9 +69,9 @@ func PathsOfClass(dto CharacterDTO, class ClassDTO) []ChoiceOption {
 	return LevelPaths(class.ClassName, int64(dto.Training.ClassLevelOf(opening, int(class.Level))))
 }
 
-// classesToCast são as classes com o nível que decide o círculo: quem treinou as magias do próximo nível já as alcança.
+// classesToCast são as classes com o nível que decide o círculo: quem treinou o poder que abre um círculo já o alcança.
 func classesToCast(dto CharacterDTO) []ClassDTO {
-	if dto.Training == nil || !strings.Contains(dto.Training.Ability, ".magias-") {
+	if dto.Training == nil || book.ClassPowers()[dto.Training.Ability].OpensCircle == 0 {
 		return dto.Classes
 	}
 	classes := slices.Clone(dto.Classes)
