@@ -16,7 +16,7 @@ test('o módulo Cena entra pelo menu de módulos, começa, troca e encerra a cen
   await expect(more(page), 'o ⋯ continua no desktop').toBeHidden()
 
   await page.getByRole('button', { name: 'Módulos' }).click()
-  await page.getByRole('region', { name: 'Módulos' }).getByRole('button', { name: /^Cena/ }).click()
+  await page.getByRole('button', { name: 'Pôr Cena na mesa' }).click()
   const scene = page.getByRole('region', { name: 'Cena', exact: true })
   await expect(scene.getByText('Fora de cena')).toBeVisible()
 

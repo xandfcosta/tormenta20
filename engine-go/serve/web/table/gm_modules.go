@@ -1,6 +1,10 @@
 package table
 
-import "github.com/a-h/templ"
+import (
+	"slices"
+
+	"github.com/a-h/templ"
+)
 
 // gmModule é um módulo da mesa infinita (ver GLOSSARY). A marcação leva tudo que a ilha precisa saber dele, e nem o
 // `lib/gm-desk.ts` nem a folha de estilo têm uma lista própria: módulo novo é uma linha em gmModules.
@@ -9,34 +13,46 @@ type gmModule struct {
 	ID, Label, Icon string
 	// Subject é como o aviso de desfazer o chama: "A Fila mudou de lugar".
 	Subject string
-	// Optional é o que entra e sai da mesa. Os outros estão sempre nela.
-	Optional bool
-	// Cells é o tamanho com que um opcional entra, em células.
+	// Dock é a borda ou barra onde o ícone dele nasce, e OnDesk diz que a mesa abre com ele posto.
+	Dock   gmDockSide
+	OnDesk bool
+	// Cells é o tamanho com que ele entra na mesa, em células.
 	Cells gmModuleCells
 	Body  templ.Component
 	Attrs templ.Attributes
-	// Opens é a expressão que o abre antes de a mesa o mostrar: a Fila recolhida não tem o que mostrar.
-	Opens string
 }
 
 type gmModuleCells struct{ Width, Height int }
+
+// gmDockSide é uma borda ou barra da mesa do mestre (ver GLOSSARY).
+type gmDockSide struct{ ID, Name, Icon string }
+
+var (
+	dockLeft   = gmDockSide{"left", "na borda esquerda", "PanelLeft"}
+	dockTop    = gmDockSide{"top", "na barra de cima", "PanelTop"}
+	dockBottom = gmDockSide{"bottom", "na barra de baixo", "PanelBottom"}
+	dockRight  = gmDockSide{"right", "na borda direita", "PanelRight"}
+)
+
+// gmDockSides são as quatro, na ordem dos botões do menu de módulos.
+var gmDockSides = []gmDockSide{dockLeft, dockTop, dockBottom, dockRight}
+
+// inboxModule é o módulo das notificações, o único cujo ícone, o sino, fica à vista mesmo com ele na mesa.
+const inboxModule = "inbox"
 
 // gmModules é a lista ÚNICA dos módulos, na ordem da marcação.
 //
 // O corpo das notificações é vazio: o nó delas é um só, e a ilha o traz do pé da tela para o módulo.
 func gmModules(v View) []gmModule {
 	return []gmModule{
-		{ID: "queue", Label: "Fila", Icon: "ListOrdered", Subject: "A Fila", Body: gmQueueModule(v), Attrs: surfaceShown(superficieDaMesa), Opens: "$gm_queue_open = true"},
-		{ID: "board", Label: "Tabuleiro", Icon: "LayoutGrid", Subject: "O Tabuleiro", Body: gmBoardRegion(v), Attrs: surfaceShown(superficieDoTabuleiro)},
-		{ID: "inbox", Label: "Notificações", Icon: "Bell", Subject: "O módulo das notificações", Optional: true, Cells: gmModuleCells{9, 11}, Body: gmInboxModule()},
-		{ID: "scene", Label: "Cena", Icon: "Clapperboard", Subject: "A Cena", Optional: true, Cells: gmModuleCells{9, 6}, Body: gmScene(v)},
+		{ID: "queue", Label: "Fila", Icon: "ListOrdered", Subject: "A Fila", Dock: dockLeft, OnDesk: true, Cells: gmModuleCells{8, 14}, Body: gmQueueModule(v), Attrs: surfaceShown(superficieDaMesa)},
+		{ID: "board", Label: "Tabuleiro", Icon: "LayoutGrid", Subject: "O Tabuleiro", Dock: dockLeft, OnDesk: true, Cells: gmModuleCells{18, 14}, Body: gmBoardRegion(v), Attrs: surfaceShown(superficieDoTabuleiro)},
+		{ID: inboxModule, Label: "Notificações", Icon: "Bell", Subject: "O módulo das notificações", Dock: dockBottom, Cells: gmModuleCells{9, 11}, Body: gmInboxModule()},
+		{ID: "scene", Label: "Cena", Icon: "Clapperboard", Subject: "A Cena", Dock: dockRight, Cells: gmModuleCells{9, 6}, Body: gmScene(v)},
 	}
 }
 
-// menuAttrs é o que a linha dele no menu de módulos faz além de pô-lo na mesa.
-func (m gmModule) menuAttrs() templ.Attributes {
-	if m.Opens == "" {
-		return nil
-	}
-	return templ.Attributes{"data-on:click": m.Opens}
+// gmDockedAt são os módulos cujo ícone nasce em `side`.
+func gmDockedAt(v View, side gmDockSide) []gmModule {
+	return slices.DeleteFunc(gmModules(v), func(m gmModule) bool { return m.Dock != side })
 }

@@ -20,7 +20,7 @@ templ gmTempestadeScene(v View) {
 		id="table"
 		class="ds-session"
 		data-attr:style={ dragOffsetStyle }
-		data-signals="{gm_queue_open: true, gm_amount: 1, gm_add_tab: 'combatant', gm_terrain_open: false, gm_inbox_open: false}"
+		data-signals="{gm_amount: 1, gm_add_tab: 'combatant', gm_terrain_open: false, gm_inbox_open: false}"
 	>
 		@newVersionNotice()
 		@gmHeader(v)
@@ -62,6 +62,7 @@ templ gmHeader(v View) {
 			@gmSessionIndicator(v)
 			<span class="ds-gm-seal">Mestre</span>
 			@ds.IconButton(ds.ButtonGhost, "Grid2x2Plus", "Módulos", templ.Attributes{"type": "button", "popovertarget": "gm-modules", "data-gm-wide": true})
+			@gmDock(v, dockTop)
 			<span class="ds-session-spacer"></span>
 			@ui.BookSearchButton()
 			@gmSidePages(v)
@@ -79,7 +80,9 @@ templ gmTurnBar(v View) {
 			@gmDueRolls(v)
 		}
 		if v.GM != nil {
-			@gmBell(requestsWaiting(v))
+			// ANTES do sino, que os lê: na ordem inversa ele nasceria sem nome.
+			<span hidden data-signals={ bellSignals(requestsWaiting(v)) }></span>
+			@gmDock(v, dockBottom)
 			<span class="ds-row-meta ds-gm-turn-what" aria-live="polite">{ v.GM.Counter }</span>
 			<p class="ds-help ds-reg-error" { ui.ShownWhen("$command_error != ''", ui.StartsHidden)... } data-text="$command_error" aria-live="assertive"></p>
 			if v.SceneActive {
@@ -121,7 +124,6 @@ templ gmQueue(v View) {
 				<span>{ queueTitle(v) }</span>
 				<span class="ds-gm-head-acts">
 					@ds.IconButton(ds.ButtonSecondary, "UserPlus", "Adicionar à fila", templ.Attributes{"type": "button", "commandfor": "gm-add", "command": "show-modal"})
-					@ds.IconButton(ds.ButtonGhost, "PanelLeftClose", "Recolher a fila", templ.Attributes{"type": "button", "data-gm-collapse": true, "data-on:click": "$gm_queue_open = false"})
 				</span>
 			</div>
 			for _, row := range v.Queue {

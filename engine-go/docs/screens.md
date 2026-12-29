@@ -239,8 +239,15 @@ Tabuleiro são as superfícies da barra de baixo, e a ilha fica quieta.
   escreve nas caixas dos módulos (`gm_desk.templ`), que NÃO são região do fluxo: o
   remendo do servidor, que reescreve atributos, só alcança o miolo delas.
 - **Módulo novo é uma linha em `gmModules`** (`gm_modules.go`), com a região no
-  `Body`. A marcação leva o nome, o tamanho e se ele entra e sai da mesa; a ilha e
-  o CSS leem dela.
+  `Body`. A marcação leva o nome, o tamanho, a borda onde o ícone nasce e se a mesa
+  abre com ele; a ilha e o CSS leem dela.
+- **As bordas e barras são `data-ignore-morph`** (`gmDock`): a ilha muda os ícones de
+  lugar, e o remendo da região em volta os devolveria. Nada dentro delas recebe
+  remendo, então o que muda num ícone vem por SINAL. A conta do sino é um
+  `data-signals` na linha do turno; um `data-effect` que ESCREVE dois sinais se
+  realimenta e trava a página.
+- **O módulo aberto na gaveta é o mesmo nó**, tirado da mesa: a gaveta fica fora do
+  plano que anda, e a região continua recebendo o remendo pelo id.
 - **O lugar vai em variáveis de CSS** (`--module-left` e as irmãs), que só o CSS do
   desktop lê. Um `width` escrito direto no estilo sobrevive à janela que encolhe e
   deixa a Fila estreita no celular.

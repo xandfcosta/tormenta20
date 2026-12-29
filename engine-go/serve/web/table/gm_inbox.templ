@@ -46,24 +46,24 @@ templ gmRequestSlot(request gmRequestEntry) {
 	</div>
 }
 
-// gmBell é o SINO na linha do turno: abre as notificações e diz quantos pedidos esperam o mestre.
+// gmBell é o SINO, o ícone das notificações: abre o painel delas e diz quantos pedidos esperam o mestre. A conta vem
+// por SINAL (`bellSignals`, na linha do turno), porque o ícone muda de borda e nenhum remendo o alcança lá.
 templ gmBell(waiting int) {
 	<button
 		type="button"
 		class="ds-button ds-bell"
-		data-variant="secondary"
+		data-variant="ghost"
 		data-icon
 		aria-controls="gm-inbox"
 		aria-expanded="false"
 		data-attr:aria-expanded="$gm_inbox_open ? 'true' : 'false'"
 		aria-label={ bellLabel(waiting) }
-		title={ bellLabel(waiting) }
+		data-attr:aria-label="$gm_bell"
+		data-tip="Notificações"
 		data-on:click="$gm_inbox_open = !$gm_inbox_open"
 	>
 		@ui.Icon("Bell", "ds-icon")
-		if waiting > 0 {
-			<b class="ds-bell-count" aria-hidden="true">{ strconv.Itoa(waiting) }</b>
-		}
+		<b class="ds-bell-count" aria-hidden="true" { ui.ShownWhen("$gm_waiting > 0", ui.ShownStart(waiting > 0))... } data-text="$gm_waiting">{ strconv.Itoa(waiting) }</b>
 	</button>
 }
 

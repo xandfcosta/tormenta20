@@ -2,6 +2,7 @@ package table
 
 import (
 	"strconv"
+	"strings"
 
 	"t20engine/serve/web/ds"
 	"t20engine/serve/web/ui"
@@ -13,26 +14,48 @@ import (
 //
 // No celular ela não existe: a Fila e o Tabuleiro são as superfícies da barra de baixo.
 templ gmDesk(v View) {
-	<div class="ds-gm-grid" data-desk data-class="{'ds-gm-no-queue': !$gm_queue_open}">
-		<div class="ds-desk-world" data-desk-world>
-			for _, module := range gmModules(v) {
-				@gmDeskModule(module)
-			}
-			<div class="ds-desk-ghost" data-desk-ghost hidden></div>
+	<div class="ds-gm-stage">
+		@gmDock(v, dockLeft)
+		<div class="ds-gm-grid" data-desk>
+			<div class="ds-desk-world" data-desk-world>
+				for _, module := range gmModules(v) {
+					@gmDeskModule(module)
+				}
+				<div class="ds-desk-ghost" data-desk-ghost hidden></div>
+			</div>
+			// A GAVETA mostra o módulo aberto numa borda ou barra: ela é da janela, e não da mesa que anda.
+			<div class="ds-desk-drawer" data-desk-drawer></div>
+			<div class="ds-desk-hand" aria-hidden="true"></div>
+			<div class="ds-desk-hud" data-desk-hud aria-hidden="true"></div>
+			<div class="ds-toast ds-desk-toast" role="status" data-desk-toast hidden>
+				<span></span>
+				@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-desk-do": "undo"}) {
+					Desfazer
+				}
+			</div>
+			@gmDeskMap()
 		</div>
-		<button type="button" class="ds-gm-rail" data-gm-rail="queue" aria-label="Abrir a fila" data-on:click="$gm_queue_open = true">
-			@ui.Icon("PanelLeftOpen", "ds-icon")
-			<span>Fila</span>
-		</button>
-		<div class="ds-desk-hand" aria-hidden="true"></div>
-		<div class="ds-desk-hud" data-desk-hud aria-hidden="true"></div>
-		<div class="ds-toast ds-desk-toast" role="status" data-desk-toast hidden>
-			<span></span>
-			@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-desk-do": "undo"}) {
-				Desfazer
-			}
-		</div>
-		@gmDeskMap()
+		@gmDock(v, dockRight)
+	</div>
+}
+
+// gmDock é uma borda ou barra com os ícones de quem nasce nela. Quem os muda de lugar é a ilha, e por isso o
+// `data-ignore-morph`: as barras moram dentro de regiões que o fluxo remenda, e o remendo os devolveria.
+//
+// Remendo de região DENTRO de um `data-ignore-morph` também é recusado: o que muda num ícone vem por sinal (o sino).
+templ gmDock(v View, side gmDockSide) {
+	<div id={ "gm-dock-" + side.ID } class="ds-dock" data-dock={ side.ID } role="group" aria-label={ "Módulos " + side.Name } data-ignore-morph>
+		for _, module := range gmDockedAt(v, side) {
+			<span data-dock-item={ module.ID } hidden?={ module.OnDesk }>
+				if module.ID == inboxModule {
+					@gmBell(requestsWaiting(v))
+				} else {
+					<button type="button" class="ds-button" data-variant="ghost" data-icon data-desk-do="open" data-desk-module={ module.ID } aria-expanded="false" aria-label={ module.Label } data-tip={ module.Label }>
+						@ui.Icon(module.Icon, "ds-icon")
+					</button>
+				}
+			</span>
+		}
 	</div>
 }
 
@@ -43,12 +66,10 @@ templ gmDeskModule(m gmModule) {
 		class="ds-session-surface ds-gm-col"
 		data-module={ m.ID }
 		data-module-subject={ m.Subject }
+		data-module-width={ strconv.Itoa(m.Cells.Width) }
+		data-module-height={ strconv.Itoa(m.Cells.Height) }
+		data-module-on-desk?={ m.OnDesk }
 		aria-label={ m.Label }
-		if m.Optional {
-			data-module-optional
-			data-module-width={ strconv.Itoa(m.Cells.Width) }
-			data-module-height={ strconv.Itoa(m.Cells.Height) }
-		}
 		{ m.Attrs... }
 	>
 		<div class="ds-desk-head">
@@ -57,9 +78,9 @@ templ gmDeskModule(m gmModule) {
 			</button>
 			@ui.Icon(m.Icon, "ds-icon")
 			<b>{ m.Label }</b>
-			if m.Optional {
-				@ds.IconButton(ds.ButtonGhost, "X", "Tirar da mesa: "+m.Label, templ.Attributes{"type": "button", "data-desk-do": "remove", "data-desk-module": m.ID})
-			}
+			@ds.IconButton(ds.ButtonGhost, "LayoutGrid", "Pôr na mesa: "+m.Label, templ.Attributes{"type": "button", "data-desk-do": "place", "data-desk-module": m.ID, "data-when": "open"})
+			@ds.IconButton(ds.ButtonGhost, "X", "Fechar: "+m.Label, templ.Attributes{"type": "button", "data-desk-do": "close", "data-when": "open"})
+			@ds.IconButton(ds.ButtonGhost, "X", "Tirar da mesa: "+m.Label, templ.Attributes{"type": "button", "data-desk-do": "remove", "data-desk-module": m.ID, "data-when": "placed"})
 		</div>
 		@m.Body
 		<span class="ds-desk-size" data-desk-size title="Mudar o tamanho" aria-hidden="true"></span>
@@ -92,16 +113,26 @@ templ gmDeskMap() {
 	</div>
 }
 
-// gmModulesMenu é a lista dos módulos: tocar num põe na mesa quem está fora e mostra quem já está nela. A marca de
-// quem está na mesa é da ilha, que é quem sabe o arranjo.
+// gmModulesMenu diz onde cada módulo está e o põe noutro lugar: na mesa, ou numa das bordas e barras. É o caminho de
+// quem não arrasta. A marca de onde ele está é da ilha, que é quem sabe o arranjo.
 templ gmModulesMenu(v View) {
 	<section id="gm-modules" popover class="ds-gm-menu-pop ds-gm-side-menu ds-gm-modules" aria-label="Módulos">
+		<p class="ds-help">Pôr na mesa, ou prender numa borda ou barra</p>
 		for _, module := range gmModules(v) {
-			<button type="button" class="ds-gm-menu-row" popovertarget="gm-modules" popovertargetaction="hide" data-desk-do="place" data-desk-module={ module.ID } { module.menuAttrs()... }>
+			<div data-module-row={ module.ID }>
 				@ui.Icon(module.Icon, "ds-icon")
 				<span>{ module.Label }</span>
-				<span class="ds-row-meta">na mesa</span>
-			</button>
+				@gmModulePlace(module, "place", "", "LayoutGrid", "na mesa")
+				for _, side := range gmDockSides {
+					@gmModulePlace(module, "dock", side.ID, side.Icon, side.Name)
+				}
+			</div>
 		}
 	</section>
+}
+
+templ gmModulePlace(m gmModule, act, side, icon, where string) {
+	<button type="button" class="ds-button" data-variant="ghost" data-icon popovertarget="gm-modules" popovertargetaction="hide" data-desk-do={ act } data-desk-module={ m.ID } data-dock-to={ side } aria-pressed="false" aria-label={ "Pôr " + m.Label + " " + where } data-tip={ strings.ToUpper(where[:1]) + where[1:] }>
+		@ui.Icon(icon, "ds-icon")
+	</button>
 }
