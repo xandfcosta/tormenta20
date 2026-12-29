@@ -10,7 +10,8 @@ import (
 
 type presetRect struct {
 	X, Y, W, H float64
-	Kind, Name string
+	// Icon é o do módulo posto na mesa; a borda e os pontos dela não têm.
+	Kind, Icon string
 }
 
 type presetThumb struct {
@@ -26,16 +27,10 @@ const (
 	thumbWide, thumbTall = 36.0, 16.0
 )
 
-// thumbName corta o nome no que cabe no módulo: na letra da miniatura, um caractere mede uma célula.
-func thumbName(name string, width float64) string {
-	letters, room := []rune(name), int(width)-1
-	switch {
-	case room <= 0:
-		return ""
-	case room < len(letters):
-		return string(letters[:room])
-	}
-	return name
+// iconPlace centra o ícone no módulo, na metade do lado menor. O desenho dos ícones tem 24 de lado.
+func (r presetRect) iconPlace() string {
+	side := min(r.W, r.H) / 2
+	return fmt.Sprintf("translate(%g %g) scale(%g)", r.X+(r.W-side)/2, r.Y+(r.H-side)/2, side/24)
 }
 
 func thumbOf(v View, layout account.DeskLayout) presetThumb {
@@ -70,12 +65,12 @@ func thumbOf(v View, layout account.DeskLayout) presetThumb {
 			at += dot + gap
 		}
 	}
-	names := map[string]string{}
+	icons := map[string]string{}
 	for _, module := range gmModules(v) {
-		names[module.ID] = module.Label
+		icons[module.ID] = module.Icon
 	}
 	for _, m := range layout.Modules {
-		thumb.Rects = append(thumb.Rects, presetRect{X: m.X, Y: m.Y, W: m.W - 0.35, H: m.H - 0.35, Kind: m.ID, Name: thumbName(names[m.ID], m.W)})
+		thumb.Rects = append(thumb.Rects, presetRect{X: m.X, Y: m.Y, W: m.W - 0.35, H: m.H - 0.35, Kind: m.ID, Icon: icons[m.ID]})
 	}
 	return thumb
 }
