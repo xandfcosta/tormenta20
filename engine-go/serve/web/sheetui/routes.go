@@ -204,11 +204,13 @@ func (s Scene) sheetHandle(w http.ResponseWriter, r *http.Request) {
 }
 
 // addressOfTheTab é o endereço que a página mostra para esta aba: o do pedido, sem os sinais que o `@get`
-// manda na query.
+// manda na query e sem o diálogo que se pediu: ele abre sozinho quando a cena chega, e o F5 o abriria de novo.
 func addressOfTheTab(r *http.Request) url.URL {
 	address := url.URL{Path: r.URL.Path}
 	query := r.URL.Query()
-	query.Del("datastar")
+	for _, once := range []string{"datastar", "treinar", "poderes", "trocar"} {
+		query.Del(once)
+	}
 	address.RawQuery = query.Encode()
 	return address
 }
