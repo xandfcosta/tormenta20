@@ -13,7 +13,6 @@ var spellsPart07 = []Spell{
 		Duration:   "permanente",
 		SaveType:   "vontade",
 		Resistance: ptr("anula"),
-		Components: []string{"verbal", "gestual", "material"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Prisão mágica para 1 criatura. Falha na resistência = sofre efeito; sucesso = imune por 1 semana. Preso: não respira, não come, não envelhece; adivinhações não localizam. Formas (componente material T$ 1.000 cada): Acorrentamento (paralisado, correntes de mitral); Contenção Mínima (2cm dentro de gema); Prisão Dimensional (semiplano protegido); Sepultamento (esfera enterrada); Sono Eterno (adormecido). Condição de libertação especificada ao lançar — não pode se basear em estatísticas intangíveis.",
 		Augments:   []SpellAugment{},
@@ -31,7 +30,6 @@ var spellsPart07 = []Spell{
 		Duration:   "cena",
 		SaveType:   "reflexos",
 		Resistance: ptr("anula"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Superfície (quadrado de 3m ou 1 objeto) coberta por substância escorregadia. Criatura na área: Reflexos ou cai. Rodadas seguintes: movimento requer Acrobacia CD 10 (equilíbrio). Item afetado: portador testa resistência ou derruba/não usa.",
 		Augments: []SpellAugment{
@@ -54,7 +52,6 @@ var spellsPart07 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida"},
 		BaseEffect: "Invoca a arma preferida da divindade flutuando ao lado. Uma vez por rodada, ao sofrer ataque corpo a corpo, reação faz a arma causar 2d6 dano do tipo da arma no atacante. Dissipa se conjurador morrer.",
 		Augments: []SpellAugment{
@@ -93,7 +90,6 @@ var spellsPart07 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo", "Clérigo", "Druida"},
 		BaseEffect: "1 arma empunhada vira mágica; +1 em ataque e dano (bônus de encanto). Se o conjurador empunhar, pode usar atributo-chave de magias em vez do original em ataque (não cumulativo).",
 		Augments: []SpellAugment{
@@ -139,7 +135,6 @@ var spellsPart07 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida"},
 		BaseEffect: "Fortalece arma mundana primitiva (sem custo T$: bordão, clava, funda, tacape), arma natural ou ataque desarmado. Dano +1 passo, considerada mágica. Ao lançar, pode mudar tipo de dano (corte, impacto ou perfuração).",
 		Augments: []SpellAugment{
@@ -171,7 +166,6 @@ var spellsPart07 = []Spell{
 		Duration:       "definida",
 		SaveType:       "vontade",
 		Resistance:     ptr("anula"),
-		Components:     []string{"verbal", "gestual"},
 		Classes:        []string{"Arcanista", "Bardo"},
 		BaseEffect:     "Cria imagem do maior medo da vítima (1 criatura). Só ela vê; outros veem espectro sombrio. Espectro surge adjacente ao conjurador; Vontade da vítima: sucesso = percebe ilusão, dissipa. Falha: espectro flutua 18m/rodada em direção à vítima (fim do turno). Incorpóreo, imune a magias (exceto dissipadoras). Adjacente à vítima no fim do turno: Fortitude — sucesso = 6d6 dano de trevas (não reduz abaixo de 0 PV, não sangra); falha = colapsa a -1 PV sangrando. Desaparece se vítima inconsciente / fora do alcance longo / dissipado.",
 		Augments:       []SpellAugment{},
@@ -191,7 +185,6 @@ var spellsPart07 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida"},
 		BaseEffect: "Prevê resultado de ação até 1h no futuro. Mestre rola 1d6 secreto: 2-6 magia funciona e retorna \"felicidade\" / \"miséria\" / \"felicidade e miséria\" / \"nada\". Resultado 1: falha e retorna \"nada\" (não distinguível de sucesso). Múltiplas lançadas sobre mesmo assunto sempre retornam o primeiro resultado.",
 		Augments: []SpellAugment{

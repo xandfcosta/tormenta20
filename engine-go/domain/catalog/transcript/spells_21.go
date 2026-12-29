@@ -13,7 +13,6 @@ var spellsPart21 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Círculo sombrio (esfera 6m) — tentáculos de treva viscosa. Ao lançar e início do turno do conjurador: manobra agarrar (Misticismo) contra cada criatura na área. Sucesso = agarrada; se já agarrada = esmagada 4d6 trevas. Terreno difícil. Tentáculos imunes a dano.",
 		Augments: []SpellAugment{
@@ -34,7 +33,6 @@ var spellsPart21 = []Spell{
 		Duration:       "definida",
 		SaveType:       "reflexos",
 		Resistance:     ptr("parcial"),
-		Components:     []string{"verbal", "gestual"},
 		Classes:        []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect:     "Tremor de terra em esfera 30m por 1 rodada. Criaturas em solo = atordoadas (1x/cena). Barreiras físicas não interrompem. Caverna/subterrâneo: teto cai, 12d6 impacto + agarradas (Reflexos metade + evita agarrar). Construção: 200 impacto derruba madeira/alvenaria simples; criaturas dentro sofrem efeito de caverna. Espaço aberto: fendas por rolagem ímpar em 1 dado; Reflexos evita cair; fendas fecham no próximo turno (mata quem dentro). Penhasco: desmorona horizontal = distância da queda; 12d6 impacto + agarrada (Reflexos metade + evita). Rio/lago/pântano: fissuras drenam formando lamaçal; Reflexos evita afundar/agarrar; fissuras fecham no próximo turno (afoga agarradas). Agarradas sofrem 1d6/rodada; escapar: ação completa + Atletismo.",
 		Augments:       []SpellAugment{},
@@ -54,7 +52,6 @@ var spellsPart21 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "fortitude",
 		Resistance: ptr("metade"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Arcos elétricos na mão: 2d8+2 eletricidade em 1 criatura. Armadura de metal (ou muito metal, mestre decide) = -5 na resistência.",
 		Augments: []SpellAugment{
@@ -90,7 +87,6 @@ var spellsPart21 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "fortitude",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo", "Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Mão exala energia letal em 1 criatura: 10d8+10 trevas. Se alvo <metade PV: Fortitude — sucesso = dano normal; falha = PV reduzidos a -10.",
 		Augments: []SpellAugment{
@@ -121,7 +117,6 @@ var spellsPart21 = []Spell{
 		Duration:   "cena",
 		SaveType:   "vontade",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Ondas de serenidade em 1 animal ou humanoide. Falha = atitude indiferente (p259), não pode atacar/ação agressiva. Sucesso = -1 em ataque. Ação hostil contra alvo/aliados dissipa (atitude anterior ou pior).",
 		Augments: []SpellAugment{
@@ -148,7 +143,6 @@ var spellsPart21 = []Spell{
 		Duration:   "sustentada",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Máquina de combate: +6 Defesa/ataque/dano corpo a corpo + 30 PV temporários. Não pode lançar magias. Proficiente em todas as armas.",
 		Augments: []SpellAugment{
@@ -209,7 +203,6 @@ var spellsPart21 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Molda matéria bruta em novo objeto: mundana Pequeno- até T$ 25 (balde, espada). Reverte no fim da cena ou tocado por chumbo. Sem consumíveis (alimentos, alquímicos), sem mecanismos complexos (bestas, armas de fogo). Anula Despedaçar.",
 		Augments: []SpellAugment{
@@ -253,7 +246,6 @@ var spellsPart21 = []Spell{
 		Duration:   "dia",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "1 armadura/escudo ganha +1 Defesa. Vestuário passa a oferecer +2 Defesa (não cumulativo com armadura). Conta como bônus de encanto.",
 		Augments: []SpellAugment{
@@ -293,7 +285,6 @@ var spellsPart21 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Entra em árvore adjacente maior que o conjurador. Percebe arredores mas não age. Ação de movimento sai da árvore ou de outra em 1km. Árvore destruída = magia termina + 1d6 impacto. Ação de movimento + 1 PM entra em outras árvores.",
 		Augments: []SpellAugment{
@@ -317,7 +308,6 @@ var spellsPart21 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual", "material"},
 		Classes:    []string{"Arcanista", "Bardo", "Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Viaja instantaneamente para outro plano. Chega 10-1.000km do destino (rola 1d100 × 10km). Componente material: bastão de metal precioso em forma de forquilha T$ 1.000. Metal determina plano de destino.",
 		Augments: []SpellAugment{
@@ -337,7 +327,6 @@ var spellsPart21 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo", "Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Enxerga através de camuflagem/escuridão (normal e mágica) + efeitos de ilusão e transmutação (verdade translúcida ou sobreposta).",
 		Augments: []SpellAugment{
@@ -376,7 +365,6 @@ var spellsPart21 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Suga energia vital da terra: 2d10 PV temporários. Desaparecem ao fim da cena.",
 		Augments: []SpellAugment{

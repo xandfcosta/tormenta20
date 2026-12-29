@@ -11,7 +11,6 @@ type Spell struct {
 	Duration     string         `json:"duration"`
 	SaveType     string         `json:"saveType"`
 	Resistance   *string        `json:"resistance"`
-	Components   []string       `json:"components"`
 	Classes      []string       `json:"classes"`
 	BaseEffect   string         `json:"baseEffect"`
 	Augments     []SpellAugment `json:"augments"`

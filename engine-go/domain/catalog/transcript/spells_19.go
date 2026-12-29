@@ -13,7 +13,6 @@ var spellsPart19 = []Spell{
 		Duration:   "sustentada",
 		SaveType:   "vontade",
 		Resistance: ptr("anula"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Ilusão particular para cada criatura escolhida. Início do turno: Vontade — falha = acha que não tomou ações do turno anterior, obrigada a repeti-las com -5 cumulativo em testes (a penalidade não afeta o Vontade). Ação repetida consome PM/recursos; qualquer alvo faz teste de resistência com bônus = à penalidade.",
 		Augments:   []SpellAugment{},
@@ -31,7 +30,6 @@ var spellsPart19 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo", "Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Ao lançar, escolha ácido/eletricidade/fogo/frio/luz/trevas. Alvo (1 criatura) recebe RD 10 contra o tipo escolhido.",
 		Augments: []SpellAugment{
@@ -74,7 +72,6 @@ var spellsPart19 = []Spell{
 		Duration:   "sustentada",
 		SaveType:   "fortitude",
 		Resistance: ptr("anula"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Paladino"},
 		BaseEffect: "Amaldiçoa 1 criatura. Escolha: Debilidade (esmorecido, não se comunica/lança magias, ainda reconhece aliados). Doença (muda duração para instantânea, alvo contrai doença sem incubação). Fraqueza (debilitado + lento). Isolamento (perde 1 sentido: visão=cego / audição=surdo / olfato/paladar=sem faro / tato=caído sem levantar). Mestre aprova maldições customizadas.",
 		Augments: []SpellAugment{
@@ -106,7 +103,6 @@ var spellsPart19 = []Spell{
 		Duration:   "permanente",
 		SaveType:   "vontade",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo", "Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Rouba alma da vítima e armazena em objeto. Sucesso = abalado 1 rodada. Falha = corpo caído inconsciente inerte, alma no objeto. Corpo em estase (não envelhece/decompõe); pode ser atacado/destruído. Objeto: T$ 1.000 por nível/ND, sem alma prévia. Objeto destruído = magia esvai (alma retorna ao corpo se disponível; senão vai para os Mundos dos Deuses). Custo adicional: sacrifício 1 PM.",
 		Augments: []SpellAugment{
@@ -135,7 +131,6 @@ var spellsPart19 = []Spell{
 		Duration:   "definida",
 		SaveType:   "reflexos",
 		Resistance: ptr("metade"),
-		Components: []string{"verbal", "gestual", "material"},
 		Classes:    []string{"Arcanista", "Bardo", "Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Runa em superfície fixa (parede/chão) — ativação por criatura entrando na área causa 6d6 em todos até 6m (tipo: ácido/eletricidade/fogo/frio/luz/trevas, escolhido ao lançar). Ativadora não testa Reflexos; outras metade. Ativação condicional (só goblins, só mortos-vivos) + palavra mágica desativa. Encontrar: Investigação; desarmar: Ladinagem. Componente material: pó de diamante T$ 200.",
 		Augments: []SpellAugment{
@@ -169,7 +164,6 @@ var spellsPart19 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Teletransporta conjurador para lugar no alcance (sem linha de efeito exigida; basta imaginar). Transportadas não agem até a próxima rodada. Não aparece dentro de corpo sólido; sem espaço livre = área vazia mais próxima.",
 		Augments: []SpellAugment{
@@ -201,7 +195,6 @@ var spellsPart19 = []Spell{
 		Duration:   "cena",
 		SaveType:   "vontade",
 		Resistance: ptr("anula"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Paladino"},
 		BaseEffect: "Criatura que tente ação hostil contra 1 alvo: Vontade — falha = não consegue, perde ação, não tenta de novo enquanto ativa. Alvo não pode fazer ações hostis ou dissipa (habilidades/magias de cura e suporte OK).",
 		Augments: []SpellAugment{
@@ -230,7 +223,6 @@ var spellsPart19 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Paladino"},
 		BaseEffect: "Brilho em asas de fênix: alvo recupera 200 PV + cura 1 condição (abalado/apavorado/alquebrado/atordoado/cego/confuso/debilitado/enjoado/envenenado/esmorecido/exausto/fascinado/fatigado/fraco/frustrado/lento/ofuscado/paralisado/pasmo/surdo).",
 		Augments: []SpellAugment{
@@ -256,7 +248,6 @@ var spellsPart19 = []Spell{
 		Duration:   "cena",
 		SaveType:   "vontade",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo", "Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Selo mágico na pele do alvo (1 criatura). Ação que gasta PM: Vontade — sucesso = ação normal; falha = ação sem efeito (PM gastos).",
 		Augments: []SpellAugment{
@@ -281,7 +272,6 @@ var spellsPart19 = []Spell{
 		Duration:   "dia",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Dimensão particular 30m lado. Entrar: ação padrão + 10 PM. Leva voluntárias (1 PM extra por criatura) e objetos (1 PM Médio-, 2 PM Grande, 5 PM Enorme, 10 PM Colossal). Ação completa volta ao plano material no mesmo local. Viagem Planar volta em outro local. Escolhe forma/aparência; ar/luz/calor; itens levados persistem.",
 		Augments: []SpellAugment{
@@ -310,7 +300,6 @@ var spellsPart19 = []Spell{
 		Duration:   "definida",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual", "material"},
 		Classes:    []string{"Clérigo", "Paladino"},
 		BaseEffect: "Divindade envia espírito para tarefa até 1h (\"nos leve ao topo da montanha\", \"escolte esses camponeses\"). Descarregada ao cumprir. Tipo escolhido pelo mestre. Componente material: T$ 100 pagamento (doação/item mágico/ouro).",
 		Augments: []SpellAugment{
@@ -340,7 +329,6 @@ var spellsPart19 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual", "material"},
 		Classes:    []string{"Arcanista", "Bardo", "Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Transforma cadáver (humanoide/animal/monstro) em esqueleto ou zumbi (conforme conservação). Obedece cegamente (mesmo suicidas). Como parceiro iniciante: ajudante/atirador/combatente/fortão/guardião/montaria. Uma vez por rodada, ao sofrer dano, sacrifica servo para evitar (destruído sem reanimar). Componente material: ônix negro T$ 100 na boca/olho.",
 		Augments: []SpellAugment{

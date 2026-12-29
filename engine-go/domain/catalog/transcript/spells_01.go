@@ -13,7 +13,6 @@ var spellsPart01 = []Spell{
 		Duration:   "cena",
 		SaveType:   "vontade",
 		Resistance: ptr("anula"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo", "Clérigo", "Druida"},
 		BaseEffect: "O alvo (1 objeto) emite luz, mas sem calor, em uma área de 6m de raio. Pode ser guardado para interromper a luz.",
 		Augments: []SpellAugment{
@@ -69,7 +68,6 @@ var spellsPart01 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista"},
 		BaseEffect: "Película invisível mas tangível confere +5 na Defesa. Cumulativa com outras magias, mas não com bônus de armadura.",
 		Augments: []SpellAugment{
@@ -101,7 +99,6 @@ var spellsPart01 = []Spell{
 		Duration:   "cena",
 		SaveType:   "vontade",
 		Resistance: ptr("parcial"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Alvo cai em sono mágico (caso falhe, fica inconsciente e caído; em combate, exausto por 1 rodada e depois fatigado). Resistência reduz para fatigado 1d4 rodadas.",
 		Augments: []SpellAugment{
@@ -131,7 +128,6 @@ var spellsPart01 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo", "Clérigo", "Druida"},
 		BaseEffect: "Detecta auras mágicas em alcance médio. Ação de movimento descobre se uma criatura pode lançar magias e o círculo mais alto que ela pode lançar.",
 		Augments: []SpellAugment{
@@ -161,7 +157,6 @@ var spellsPart01 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida", "Paladino"},
 		BaseEffect: "Canaliza luz que recupera 2d8+2 PV no alvo. Anula Infligir Ferimentos.",
 		Augments: []SpellAugment{
@@ -199,7 +194,6 @@ var spellsPart01 = []Spell{
 		Duration:   "cena",
 		SaveType:   "vontade",
 		Resistance: ptr("anula"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Alvo fica enfeitiçado. Em combate, recebe +5 na resistência. Ações hostis de aliados contra o alvo dissipam a magia.",
 		Augments: []SpellAugment{
@@ -225,7 +219,6 @@ var spellsPart01 = []Spell{
 		Duration:   "sustentada",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista"},
 		BaseEffect: "Convoca um monstro Pequeno controlável (For 2, Des 3, Defesa = do conjurador, 20 PV, imune a Fortitude/Vontade) que pode receber ordens de mover, atacar ou lançar magia.",
 		Augments: []SpellAugment{
@@ -291,7 +284,6 @@ var spellsPart01 = []Spell{
 		Duration:   "definida",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Alvo (1 criatura ou objeto Grande ou menor) cai a 18m por rodada — não sofre dano. Pode ser usada contra projéteis (alvo sofre metade do dano).",
 		Augments: []SpellAugment{
@@ -321,7 +313,6 @@ var spellsPart01 = []Spell{
 		Duration:   "cena",
 		SaveType:   "vontade",
 		Resistance: ptr("desacredita"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Cria uma ilusão sensorial (imagem, som ou aroma) num cubo de 3m de aresta. Interação dá novo teste de Vontade.",
 		Augments: []SpellAugment{
@@ -381,7 +372,6 @@ var spellsPart01 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "reflexos",
 		Resistance: ptr("metade"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista"},
 		BaseEffect: "Explosão de 6d6 de dano de fogo em todas as criaturas e objetos numa esfera de 6m de raio.",
 		Augments: []SpellAugment{
@@ -419,7 +409,6 @@ var spellsPart01 = []Spell{
 		Duration:   "definida",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "O alvo fica invisível: camuflagem total, +10 em Furtividade para ouvir. Acaba se o alvo faz uma ação hostil.",
 		Augments: []SpellAugment{

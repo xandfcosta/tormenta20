@@ -13,7 +13,6 @@ var spellsPart06 = []Spell{
 		Duration:   "instantanea",
 		SaveType:   "vontade",
 		Resistance: ptr("anula"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Invade a mente do alvo (1 criatura) e altera/apaga memórias da última hora.",
 		Augments: []SpellAugment{
@@ -38,7 +37,6 @@ var spellsPart06 = []Spell{
 		Duration:   "dia",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Aumenta ou diminui o tamanho de 1 item mundano em até três categorias (Enorme→Pequeno). Também muda consistência (rígido como pedra / flexível como seda) sem alterar RD/PV. Objeto de criatura involuntária: Vontade anula.",
 		Augments: []SpellAugment{
@@ -75,7 +73,6 @@ var spellsPart06 = []Spell{
 		Duration:   "cena",
 		SaveType:   "reflexos",
 		Resistance: ptr("anula"),
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Três laços de energia agarram o alvo (1 criatura). Ação padrão + Atletismo destrói um laço (+1 laço por 5 pontos acima da CD). Cada laço: Defesa 10, 10 PV, RD 5, imune a dano mágico. Todos destruídos = magia dissipada. Afeta criaturas incorpóreas.",
 		Augments: []SpellAugment{
@@ -106,7 +103,6 @@ var spellsPart06 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Alvo (1 criatura ou objeto) é envolvido por campo de força esmeralda que impede qualquer movimento planar — convocação (Salto Dimensional, Teletransporte), viagem astral, habilidade incorpóreo.",
 		Augments: []SpellAugment{
@@ -150,7 +146,6 @@ var spellsPart06 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Concede vida a até 8 objetos Minúsculos ou Pequenos / 4 Médios / 2 Grandes / 1 Enorme. Cada objeto vira parceiro sob controle (não conta no limite). Comando mental por ação de movimento. Construtos: For/Des/PV por tamanho; sem Defesa/testes de resistência; falham em opostos. Podem sofrer ações hostis. Não afeta itens mágicos nem carregados. Estatísticas: Minúsculo For -3 Des 4 5PV; Pequeno For -2 Des 2 10PV; Médio For 0 Des 1 20PV; Grande For 2 Des 0 40PV; Enorme For 4 Des -2 80PV.",
 		Augments: []SpellAugment{
@@ -243,7 +238,6 @@ var spellsPart06 = []Spell{
 		Duration:   "definida",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Clérigo", "Druida"},
 		BaseEffect: "Onda de escuridão em esfera de 6m de raio. Dissipa magias até 3º círculo na área (Religião oposto por CD). Aliados na área: aura sombria, +4 Defesa até fim da cena. Inimigos ficam enjoados 1d4 rodadas (uma vez por cena). Anula Dispersar as Trevas (instantâneo).",
 		Augments: []SpellAugment{
@@ -277,7 +271,6 @@ var spellsPart06 = []Spell{
 		Duration:   "cena",
 		SaveType:   "none",
 		Resistance: nil,
-		Components: []string{"verbal", "gestual"},
 		Classes:    []string{"Arcanista", "Bardo"},
 		BaseEffect: "Rosto idealizado, porte garboso, voz melodiosa. CAR 5+ recebe +2 no atributo; senão vira 5 (conta como bônus). +5 em Diplomacia e Enganação. Ao terminar, observadores suspeitam; pessoas que viram o alvo sob a magia sentem \"algo errado\" em condições normais. Ao fim da cena, gastar novamente os PM como ação livre mantém ativa. Não fornece PV/PM adicionais.",
 		Augments: []SpellAugment{
