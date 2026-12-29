@@ -273,10 +273,10 @@ const displayFits = "const r = document.getElementById('" + sceneId + "')?.getBo
 // adiamento de 300ms é à mão (`framingTimer` no próprio nó): um pedido por
 // quadro de arrasto seria um por pixel.
 func followsFraming(v View) string {
-	x, y := planPoint("r.width / 2", "r.height / 2")
+	x, y := planPoint("cena.clientWidth / 2", "cena.clientHeight / 2")
 	return fmt.Sprintf("$square; $%s; $%s; clearTimeout(el.framingTimer); "+
-		"el.framingTimer = setTimeout(() => { const r = document.getElementById('%s')?.getBoundingClientRect(); "+
-		"r && r.width > 0 && $square > 0 && @post('%s/enquadramento', {payload: {x: %s, y: %s, width: r.width / $square, height: r.height / $square}}) }, 300)",
+		"el.framingTimer = setTimeout(() => { const cena = document.getElementById('%s'); "+
+		"cena && cena.clientWidth > 0 && $square > 0 && @post('%s/enquadramento', {payload: {x: %s, y: %s, width: cena.clientWidth / $square, height: cena.clientHeight / $square}}) }, 300)",
 		sinalDaVistaX, sinalDaVistaY, sceneId, displayAddress(v), x, y)
 }
 
