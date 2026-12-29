@@ -149,7 +149,7 @@ func TestTheHarmonizedSpellCastsForOnePmLess(t *testing.T) {
 		t.Errorf("Bola de Fogo com a varinha harmonizada gastou %d PM; want 2", spent)
 	}
 	// Quem corta é o item, como em toda melhoria: a nota diz o nome dele.
-	if !strings.Contains(spellScreen(t, f, f.charID), "Varinha arcana tira 1 PM deste custo") {
+	if !strings.Contains(spellScreen(t, f, f.charID), "Varinha arcana tira 1 PM") {
 		t.Error("o diálogo de conjurar não diz que a varinha tira 1 PM da Bola de Fogo")
 	}
 }

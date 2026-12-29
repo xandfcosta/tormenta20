@@ -161,43 +161,6 @@ func powerAugmentsDeclared() string {
 	return declared
 }
 
-// costPreview é a expressão que soma o custo na tela.
-//
-// Ela é PRÉVIA e não decisão: quem recusa é o servidor, com a regra inteira — o
-// teto da p224, a redução de custo por item e o PM disponível. Escrever a regra
-// aqui daria uma segunda conta do mesmo número.
-//
-// Aprimoramento TRANCADO fica de fora da soma: ele não tem contador, então o
-// sinal dele nunca sobe — mas somá-lo mostraria um custo que o servidor não
-// cobraria.
-func costPreview(spell learnedSpellRow) string { return costNumber(spell) + " + ' PM'" }
-
-func costNumber(spell learnedSpellRow) string {
-	expr := strconv.Itoa(spell.BasePm)
-	for _, a := range spell.Augments {
-		if a.Locked {
-			continue
-		}
-		expr += " + " + strconv.Itoa(a.PM) + " * " + a.Signal
-	}
-	// O TRUQUE zera a conjuração INTEIRA, e não a parcela dele: "reduz seu custo
-	// em PM para zero" (p171). Somado como um `+0 PM`, o custo base ficava de pé
-	// e a tela anunciava 1 PM sobre uma conjuração que o servidor não cobra
-	// (ALE-339). A prévia continua sem decidir nada — ela só deixou de discordar.
-	for _, a := range spell.Augments {
-		if a.Cantrip {
-			return "(" + a.Signal + " ? 0 : " + withTheCatalystCut(spell.Catalysts, "("+expr+")") + ")"
-		}
-	}
-	return withTheCatalystCut(spell.Catalysts, "("+expr+")")
-}
-
-// ritualBillPreview é a conta do ritual: "T$ 10 por PM gasto" (p131). Ela só aparece, e o app não
-// cobra (decisão do dono).
-func ritualBillPreview(spell learnedSpellRow) string {
-	return "'Como ritual, T$ ' + " + costNumber(spell) + " * 10 + ' em oferendas e 1 hora de execução, ou o dobro (p131)'"
-}
-
 // augmentPriceWritten é a linha de baixo do aprimoramento: o que ele custa e o
 // que ele impede.
 //

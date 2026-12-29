@@ -76,39 +76,17 @@ func CastAskedOf(dto CharacterDTO, catalogSpellID string, picks CastPicks) (Cast
 	if err != nil {
 		return CastAsked{}, err
 	}
-	basePm := SpellBasePmCost[spell.Circle]
-	// O TRUQUE zera a conjuração INTEIRA e não só a parte dele: "reduz seu custo
-	// em PM para zero" (p171). Tratado como um aprimoramento de +0 PM, o custo
-	// base ficava de pé e a versão mais simples da magia saía pelo preço da
-	// normal.
-	//
-	// O `augmentPm` também vai a zero, e não por precaução: o truque é
-	// `Exclusive`, então o `AugmentPrice` já recusou qualquer companhia e não
-	// há segunda parcela — zerar aqui diz isso em voz alta em vez de depender de
-	// uma invariante que mora noutra função.
-	if onSheet.ChoosesTheCantrip(picks.Augments) {
-		basePm, augmentPm = 0, 0
-	}
 	// OS CONDICIONAIS LIGADOS entram nas três contas. Aqui iam três conjuntos
 	// VAZIOS, e o custo, o mínimo e o teto saíam de um personagem que não é o
 	// que está conjurando.
 	active := ToStringSet(dto.Conditionals)
-	// QUEM LANÇA a magia é a pergunta das duas contas, e não a lista do verbete: o bardo de evocação lança a
-	// Bola de Fogo, que lista só o Arcanista (p44).
-	at := onSheet.At()
-	totalPm := dto.Ruleset.SpellPmCostFor(ec, basePm, augmentPm, active, at)
-	if catalyst != nil && catalyst.Effect.PMCost != 0 {
-		withoutTheCut := totalPm
-		at.CatalystCut = catalyst.Effect.PMCost
-		totalPm = dto.Ruleset.SpellPmCostFor(ec, basePm, augmentPm, active, at)
-		// O CORTE QUE NÃO CORTA gastaria o item à toa: a magia já sai pelo piso de 1 PM (p226), ou de graça no truque.
-		if totalPm == withoutTheCut {
-			return CastAsked{}, fmt.Errorf("%s não baixa o custo de %s: ela já sai por %d PM", catalyst.Name, spell.Name, totalPm)
-		}
+	price, err := onSheet.priceOf(dto.Ruleset.EffectsOf(ec, active), picks.Augments, augmentPm, catalyst)
+	if err != nil {
+		return CastAsked{}, err
 	}
-	minPm := dto.Ruleset.SpellPmCostFor(ec, basePm, 0, active, at)
-	limit := dto.Ruleset.SpellPmLimitFor(ec, active, onSheet.Casting, at)
-	if spell.Circle > 0 && totalPm > limit && totalPm > minPm {
+	totalPm := price.total
+	limit := dto.Ruleset.SpellPmLimitFor(ec, active, onSheet.Casting, price.at)
+	if spell.Circle > 0 && totalPm > limit && totalPm > price.withoutAugments {
 		return CastAsked{}, fmt.Errorf("o custo de %d PM passa do limite de %d por magia", totalPm, limit)
 	}
 	// O MANA DISPONÍVEL inclui a poça temporária, e as duas metades da p106

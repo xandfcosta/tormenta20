@@ -46,7 +46,7 @@ func TestTheSpellFocusCastsTheChosenSpellForOnePmLess(t *testing.T) {
 	if spent := before - mpOf(t, f.s, f.charID); spent != 2 {
 		t.Errorf("Bola de Fogo com o Foco em Magia gastou %d PM; want 2", spent)
 	}
-	if !strings.Contains(spellScreen(t, f, f.charID), "Foco em Magia tira 1 PM deste custo") {
+	if !strings.Contains(spellScreen(t, f, f.charID), "Foco em Magia tira 1 PM") {
 		t.Error("o diálogo de conjurar não diz que o Foco em Magia tira 1 PM")
 	}
 }

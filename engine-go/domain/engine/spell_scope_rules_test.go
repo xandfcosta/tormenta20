@@ -17,7 +17,7 @@ func TestTheSheetAndTheCastAgreeThatCostCutsDoNotStack(t *testing.T) {
 	if got := world.ComputeSheet(hero, nil).PmCostMod.Total; got != -2 {
 		t.Errorf("o mosaico mostra %d, e as reduções não se acumulam: vale a melhor, −2", got)
 	}
-	if got := world.SpellPmCostFor(hero, 3, 0, nil, SpellAt{Tradition: "arcana"}); got != 1 {
+	if got := world.EffectsOf(hero, nil).SpellPmCost(3, 0, SpellAt{Tradition: "arcana"}); got != 1 {
 		t.Errorf("a magia de 3 PM custa %d, e com a melhor redução (−2) custa 1", got)
 	}
 }
@@ -28,12 +28,12 @@ func TestTheSheetAndTheCastAgreeThatCostCutsDoNotStack(t *testing.T) {
 func TestThePowerStaffReachesOnlyTheArcaneSpells(t *testing.T) {
 	world := BookRuleset(primeBook(t))
 	arcanist := wielding(attributeSumHero("Arcanista", 5, `[]`), "cajado-do-poder")
-	if got := world.SpellPmCostFor(arcanist, 3, 0, nil, SpellAt{Tradition: "arcana"}); got != 2 {
+	if got := world.EffectsOf(arcanist, nil).SpellPmCost(3, 0, SpellAt{Tradition: "arcana"}); got != 2 {
 		t.Errorf("a arcana de 3 PM custa %d com o cajado do poder, e o livro tira 1", got)
 	}
 	cleric := wielding(attributeSumHero("Clérigo", 5, `[]`), "cajado-do-poder")
 	plainCleric := attributeSumHero("Clérigo", 5, `[]`)
-	if got := world.SpellPmCostFor(cleric, 3, 0, nil, SpellAt{Tradition: "divina"}); got != 3 {
+	if got := world.EffectsOf(cleric, nil).SpellPmCost(3, 0, SpellAt{Tradition: "divina"}); got != 3 {
 		t.Errorf("a divina de 3 PM custa %d na mão do clérigo, e o cajado é só das arcanas", got)
 	}
 	withStaff := world.ComputeSheet(cleric, nil).ForSpell("spellDC", SpellAt{Tradition: "divina"}).Total
@@ -48,11 +48,11 @@ func TestThePowerStaffReachesOnlyTheArcaneSpells(t *testing.T) {
 func TestTheBlessedSymbolCutsTheDivineSpells(t *testing.T) {
 	world := BookRuleset(primeBook(t))
 	cleric := holdingTheSymbol(devoteeOf(attributeSumHero("Clérigo", 5, `[]`), "wynna"), "simbolo-abencoado", "vested", "wynna")
-	if got := world.SpellPmCostFor(cleric, 3, 0, nil, SpellAt{Tradition: "divina"}); got != 2 {
+	if got := world.EffectsOf(cleric, nil).SpellPmCost(3, 0, SpellAt{Tradition: "divina"}); got != 2 {
 		t.Errorf("a divina de 3 PM custa %d com o símbolo abençoado, e o livro tira 1", got)
 	}
 	arcanist := holdingTheSymbol(devoteeOf(attributeSumHero("Arcanista", 5, `[]`), "wynna"), "simbolo-abencoado", "vested", "wynna")
-	if got := world.SpellPmCostFor(arcanist, 3, 0, nil, SpellAt{Tradition: "arcana"}); got != 3 {
+	if got := world.EffectsOf(arcanist, nil).SpellPmCost(3, 0, SpellAt{Tradition: "arcana"}); got != 3 {
 		t.Errorf("a arcana de 3 PM custa %d com o símbolo, e ele é só das divinas", got)
 	}
 }

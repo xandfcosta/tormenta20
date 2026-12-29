@@ -27,7 +27,7 @@ func TestTheSilverMedallionCutsOnlyPersonalSpells(t *testing.T) {
 		learnSpell(t, f, c.spell)
 		page := spellScreen(t, f, f.charID)
 		cutLine := spellRowOf(page, c.spell)
-		if got := strings.Contains(cutLine, "Medalhão de prata tira 1 PM deste custo"); got != c.cut {
+		if got := strings.Contains(cutLine, "Medalhão de prata tira 1 PM"); got != c.cut {
 			t.Errorf("%s: a nota do medalhão apareceu = %v, want %v", c.spell, got, c.cut)
 		}
 		before := mpOf(t, f.s, f.charID)

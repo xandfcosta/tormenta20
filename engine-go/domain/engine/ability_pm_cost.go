@@ -4,7 +4,7 @@ import "strings"
 
 // O CUSTO DE UMA HABILIDADE (ALE-647, decisão do dono, livro conferido).
 //
-// A ordem é a da magia (`SpellPmCostFor`): o custo, mais os aumentos, mais o MAIOR corte, e o piso de 1 PM por
+// A ordem é a da magia (`SpellPmCost`): o custo, mais os aumentos, mais o MAIOR corte, e o piso de 1 PM por
 // último. A p39 e a p45 põem a metade "após aplicar aprimoramentos e quaisquer outros efeitos que reduzam custo",
 // e aprimoramento é aumento (p33); a p226 diz que "reduções no custo de PM não são cumulativas" e que "uma
 // habilidade nunca pode ter seu custo reduzido para menos de 1 PM". O caminho não tomado — o piso nos cortes e o

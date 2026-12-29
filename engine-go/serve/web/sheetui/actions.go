@@ -2,7 +2,6 @@ package sheetui
 
 import (
 	"slices"
-	"strconv"
 	"strings"
 
 	"t20engine/domain/engine"
@@ -311,7 +310,7 @@ func rowFromSpell(spell learnedSpellRow) actionRow {
 	row := actionRow{
 		Name:   "Conjurar · " + spell.Name,
 		Detail: spell.Circle + " · " + spell.School,
-		Cost:   strconv.Itoa(spell.BasePm) + " PM",
+		Cost:   spell.Preview.Bare.Cost + " PM",
 		Can:    true,
 	}
 	if spell.CD != "" {

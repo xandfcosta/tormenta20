@@ -117,8 +117,8 @@ templ castGesture(v View, spell learnedSpellRow) {
 }
 
 // spellSheet é a folha da magia: a regra, o Memorizada do mago, os
-// aprimoramentos com o custo somado, e no pé o Esquecer longe do Conjurar. A
-// soma é PRÉVIA (`costPreview`): quem cobra e recusa é o servidor.
+// aprimoramentos, o dado e o custo que o servidor responde a cada escolha
+// (`castPreviewSheet`), e no pé o Esquecer longe do Conjurar.
 templ spellSheet(v View, spell learnedSpellRow) {
 	@sheetDialog(v, spellSheetID(spell), spell.Name, spellSheetFoot(v, spell)) {
 		<p class="ds-row-meta">{ spellSheetMeta(spell) }</p>
@@ -151,24 +151,19 @@ templ spellSheet(v View, spell learnedSpellRow) {
 		if len(spell.Catalysts) > 0 {
 			@catalystField(spell)
 		}
-		if spell.Roll != nil {
-			@spellRollRows(v, *spell.Roll)
-		}
+		@castPreviewRows(v, spell.Preview)
 		if spell.Partner != nil {
 			<p class="ds-help" { ui.ShownWhen(spell.Partner.missing(), ui.StartsHidden)... }>{ spell.Partner.Missing }</p>
 		}
-		<p class="ds-help">Custo <b data-text={ costPreview(spell) }></b> · { "você tem " + strconv.FormatInt(v.Spells.PmCurrent, 10) + " PM" }</p>
+		<p class="ds-help">Custo <b data-text={ spell.Preview.writtenCost() }>{ spell.Preview.Bare.Cost + " PM" }</b> · { "você tem " + strconv.FormatInt(v.Spells.PmCurrent, 10) + " PM" }</p>
 		for _, catalyst := range spendable(spell.Catalysts) {
 			<p class="ds-help" { ui.ShownWhen(catalyst.picked(), ui.StartsHidden)... }>{ catalyst.spending() }</p>
 		}
 		if v.Spells.Ritual {
-			<p class="ds-help" data-text={ ritualBillPreview(spell) }></p>
+			<p class="ds-help" data-text={ spell.Preview.ritualBill() }></p>
 		}
-		if spell.CostCut != "" {
-			<p class="ds-help">{ spell.CostCut }</p>
-		}
-		if spell.SpellCut != "" {
-			<p class="ds-help">{ spell.SpellCut }</p>
+		if spell.CostNote != "" {
+			<p class="ds-help">{ spell.CostNote }</p>
 		}
 	}
 }
@@ -178,7 +173,7 @@ templ spellSheetFootBody(v View, spell learnedSpellRow) {
 		Esquecer
 	}
 	@ds.Button(ds.ButtonPrimary, castConfirmAttrs(v, spell)) {
-		<span data-text={ "'Conjurar · ' + " + costPreview(spell) }>Conjurar</span>
+		<span data-text={ "'Conjurar · ' + " + spell.Preview.writtenCost() }>{ "Conjurar · " + spell.Preview.Bare.Cost + " PM" }</span>
 	}
 }
 
@@ -342,28 +337,28 @@ templ learnSpellSheet(v View) {
 	}
 }
 
-// spellRollRows são as linhas do dado da magia: cada parcela com o "ou rolei" dela, e embaixo o que vale além do dado. O
+// castPreviewRows são as linhas do dado da magia: cada parcela com o "ou rolei" dela, e embaixo o que vale além do dado. O
 // nó escondido pergunta ao servidor a cada escolha, e é UM por folha, para o toque seguinte cancelar a pergunta anterior.
-templ spellRollRows(v View, roll spellRollSheet) {
-	if roll.Asks {
-		<div hidden data-on-signal-patch-filter="{include: /^(augment|spell_catalyst$)/}" data-on-signal-patch__debounce.50ms={ asksTheRoll(v, roll) }></div>
+templ castPreviewRows(v View, preview castPreviewSheet) {
+	if preview.Asks {
+		<div hidden data-on-signal-patch-filter="{include: /^(augment|spell_catalyst$)/}" data-on-signal-patch__debounce.50ms={ asksThePreview(v, preview) }></div>
 	}
-	for _, row := range roll.Rows() {
-		<div { roll.shown(spellRollSignal(row), roll.part(row).Written)... }>
+	for _, row := range preview.Rows() {
+		<div { preview.shown(spellRollSignal(row), preview.part(row).Written)... }>
 			<div class="ds-sum-line">
 				<span class="ds-help">
-					<span data-text={ roll.maximized() + " ? 'Dá' : 'Rola'" }>Rola</span>
-					<b data-text={ roll.text(spellRollSignal(row), roll.part(row).Written) }>{ roll.part(row).Written }</b>
+					<span data-text={ preview.maximized() + " ? 'Dá' : 'Rola'" }>Rola</span>
+					<b data-text={ preview.text(spellRollSignal(row), preview.part(row).Written) }>{ preview.part(row).Written }</b>
 				</span>
-				<span class="ds-sum-line flex-nowrap" { ui.ShownWhen("!"+roll.maximized(), ui.StartsShown)... }>
+				<span class="ds-sum-line flex-nowrap" { ui.ShownWhen("!"+preview.maximized(), ui.StartsShown)... }>
 					<span class="ds-row-meta">ou rolei</span>{ " " }
-					@handTotalField(spellHandSignal(row), fmt.Sprintf("O total da parcela %d que você rolou na mesa para %s", row, roll.Name))
+					@handTotalField(spellHandSignal(row), fmt.Sprintf("O total da parcela %d que você rolou na mesa para %s", row, preview.Name))
 				</span>
 			</div>
-			<p class="ds-help" { roll.shown(spellRollNoteSignal(row), roll.part(row).Note)... } data-text={ roll.text(spellRollNoteSignal(row), roll.part(row).Note) }>{ roll.part(row).Note }</p>
+			<p class="ds-help" { preview.shown(spellRollNoteSignal(row), preview.part(row).Note)... } data-text={ preview.text(spellRollNoteSignal(row), preview.part(row).Note) }>{ preview.part(row).Note }</p>
 		</div>
 	}
-	<p class="ds-help" { roll.shown("spell_roll_help", roll.Bare.Help)... } data-text={ roll.text("spell_roll_help", roll.Bare.Help) }>{ roll.Bare.Help }</p>
+	<p class="ds-help" { preview.shown("spell_preview_help", preview.Bare.Help)... } data-text={ preview.text("spell_preview_help", preview.Bare.Help) }>{ preview.Bare.Help }</p>
 }
 
 // handTotalField é o "ou rolei" de uma parcela do dado da magia, ligado ao sinal da parcela. A conjuração e o dado

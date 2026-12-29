@@ -24,12 +24,10 @@ import (
 // Totem tem de ver a magia dele. Elas não estão no grimório — não se aprendem
 // nem se esquecem —, então são um bloco próprio, acima.
 //
-// # O SERVIDOR é a autoridade do custo, e a tela só antecipa
+// # O SERVIDOR faz a conta do custo, e a tela só a mostra
 //
-// Não há pré-validação de PM no cliente: o `@post` responde em milissegundos e a
-// recusa vem com a frase certa. O que a tela mostra é uma PRÉVIA do total,
-// somada por expressão do Datastar sobre números que o servidor já mandou — e
-// ela nunca decide nada.
+// O que a folha anuncia é a resposta dele a cada escolha (`spell_cast_preview.go`), e a recusa vem do `@post` de conjurar
+// com a frase certa.
 
 // spellbookPanel é a aba Magias pronta para desenhar.
 type spellbookPanel struct {
@@ -66,7 +64,6 @@ type learnedSpellRow struct {
 	Name      string
 	Circle    string
 	School    string
-	BasePm    int
 	Memorized bool
 	// NeedsMemorizing é a magia que a ficha só lança memorizada (`SpellOnTheSheet.NeedsMemorizing`): só ela
 	// tem o interruptor.
@@ -93,12 +90,8 @@ type learnedSpellRow struct {
 	Effect     string
 	Page       int
 	Command    string
-	// CostCut avisa que este custo vai sair cortado, e por quem — ver
-	// `costCutNote`. Vazio quando nada corta.
-	CostCut string
-	// SpellCut é quem corta o custo SÓ DESTA magia, além do que a caixa "Custo PM" do Combate já mostra:
-	// o medalhão de prata nas de alcance pessoal (p160), o Foco em Magia na escolhida (p131).
-	SpellCut string
+	// CostNote diz quem cortou o custo que a folha anuncia (`costNoteOf`), vazio quando nada corta.
+	CostNote string
 	// AboveTheCircle é a magia gravada acima do círculo que a ficha alcança, que fica no grimório; a linha a
 	// marca. OffTheList é o aviso de `SpellOnTheSheet.OffTheList`.
 	AboveTheCircle string
@@ -107,8 +100,8 @@ type learnedSpellRow struct {
 	// outra magia sustentada de pé (p227), para a linha a marcar.
 	CastLock          string
 	LockedBySustained bool
-	// Roll é a prévia do dado que a magia rola ao ser conjurada, nil na que não rola nada (ver GLOSSARY, **dado da magia**).
-	Roll       *spellRollSheet
+	// Preview é o dado e o custo que a folha anuncia, sem escolha e a cada uma.
+	Preview    castPreviewSheet
 	OffTheList string
 	// Partner é a escolha do tipo do parceiro que a magia traz, nil na que não traz.
 	Partner *spellPartnerChoice
@@ -219,7 +212,7 @@ func learnedSpellRowsOf(dto sheet.CharacterDTO) []learnedSpellRow {
 		rows = append(rows, learnedSpellRow{
 			ID: learned.CatalogSpellID, Name: spell.Name,
 			Circle: circleName(spell.Circle), School: schoolName(spell.School),
-			BasePm: sheet.SpellBasePmCost[spell.Circle], Memorized: learned.Prepared,
+			Memorized:       learned.Prepared,
 			NeedsMemorizing: onSheet.NeedsMemorizing,
 			MemorizeLock:    memorizeLockOf(caster, onSheet, learned),
 			CD:              spellCdOf(computed, computedOK, onSheet),
@@ -231,12 +224,11 @@ func learnedSpellRowsOf(dto sheet.CharacterDTO) []learnedSpellRow {
 			Resistance:      book.SpellResistanceWritten(spell),
 			Effect:          spell.BaseEffect, Page: spell.BookPage,
 			Command:           learned.CatalogSpellID,
-			CostCut:           costCutNote(computed, computedOK, onSheet.Tradition),
-			SpellCut:          onlyHereCutNote(computed, computedOK, at),
+			CostNote:          costNoteOf(computed, computedOK, at),
 			AboveTheCircle:    onSheet.AboveTheCircle,
 			CastLock:          onSheet.CastLock,
 			LockedBySustained: onSheet.LockedBySustained(),
-			Roll:              spellRollSheetOf(dto, powers, onSheet, catalysts),
+			Preview:           castPreviewSheetOf(dto, powers, computed.Effects(), onSheet, catalysts),
 			Catalysts:         catalysts,
 			OffTheList:        onSheet.OffTheList,
 			Partner:           spellPartnerChoiceOf(spell, dto),
