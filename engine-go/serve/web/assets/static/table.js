@@ -25,26 +25,29 @@ var c = /* @__PURE__ */ new Map();
 function l(e, t) {
 	e.style.setProperty("--float-x", `${t.x}px`), e.style.setProperty("--float-y", `${t.y}px`), e.id && c.set(e.id, t);
 }
-function u(e, t) {
+function u(e) {
+	return c.has(e.id) && e.hasAttribute("data-float") && !e.style.getPropertyValue("--float-y");
+}
+function d(e, t) {
 	l(e, o(t, e.getBoundingClientRect(), {
 		width: window.innerWidth,
 		height: window.innerHeight
 	}));
 }
-function d(e) {
+function f(e) {
 	for (let t of document.querySelectorAll("[data-float]")) {
-		h(t, e);
+		g(t, e);
 		let n = t.id ? c.get(t.id) : void 0;
 		n && !t.style.getPropertyValue("--float-x") && l(t, n);
 	}
 }
-function f(t) {
+function p(t) {
 	return t.id === "table-attack" || !t.id ? e : `${e}:${t.id}`;
 }
-function p(e) {
+function m(e) {
 	return `${e.hasAttribute("data-float-fleeting") ? n : t}:${e.id}`;
 }
-function m(e) {
+function h(e) {
 	for (let t = e.length - 1; t >= 0; t--) {
 		let r = e.key(t);
 		if (!r?.startsWith(`${n}:`)) continue;
@@ -52,22 +55,22 @@ function m(e) {
 		document.querySelector(`#${CSS.escape(i)}[data-float]`) || e.removeItem(r);
 	}
 }
-function h(e, t) {
-	t.getItem(p(e)) && !e.hasAttribute("data-folded") && e.setAttribute("data-folded", ""), e.querySelector("[data-float-fold]")?.setAttribute("aria-expanded", e.hasAttribute("data-folded") ? "false" : "true");
+function g(e, t) {
+	t.getItem(m(e)) && !e.hasAttribute("data-folded") && e.setAttribute("data-folded", ""), e.querySelector("[data-float-fold]")?.setAttribute("aria-expanded", e.hasAttribute("data-folded") ? "false" : "true");
 }
-function g() {
+function _() {
 	let e = document.querySelector("[data-float-floor]");
 	return e ? e.getBoundingClientRect().top : window.innerHeight;
 }
-function _(e) {
-	m(e);
+function v(e) {
+	h(e);
 	let t = [];
 	for (let n of document.querySelectorAll("[data-float]")) {
-		if (h(n, e), !s(n)) continue;
-		let r = a(e.getItem(f(n)));
-		r ? u(n, r) : t.push(n);
+		if (g(n, e), !s(n)) continue;
+		let r = a(e.getItem(p(n)));
+		r ? d(n, r) : t.push(n);
 	}
-	let n = g() - i;
+	let n = _() - i;
 	for (let e of t.reverse()) {
 		let t = e.getBoundingClientRect();
 		n -= t.height, l(e, {
@@ -76,7 +79,7 @@ function _(e) {
 		}), n -= r;
 	}
 }
-function v(e = window.localStorage) {
+function y(e = window.localStorage) {
 	let t = null;
 	document.addEventListener("pointerdown", (e) => {
 		let n = e.target?.closest("[data-float-handle]"), r = n?.closest("[data-float]");
@@ -89,7 +92,7 @@ function v(e = window.localStorage) {
 			pointer: e.pointerId
 		}, n.setPointerCapture(e.pointerId), r.dataset.dragging = "", e.preventDefault();
 	}), document.addEventListener("pointermove", (e) => {
-		!t || e.pointerId !== t.pointer || u(t.card, {
+		!t || e.pointerId !== t.pointer || d(t.card, {
 			x: e.clientX - t.dx,
 			y: e.clientY - t.dy
 		});
@@ -97,36 +100,42 @@ function v(e = window.localStorage) {
 	let n = (n) => {
 		if (!t || n.pointerId !== t.pointer) return;
 		let r = t.card.getBoundingClientRect();
-		e.setItem(f(t.card), JSON.stringify({
+		e.setItem(p(t.card), JSON.stringify({
 			x: Math.round(r.left),
 			y: Math.round(r.top)
 		})), delete t.card.dataset.dragging, t = null;
 	};
 	document.addEventListener("pointerup", n), document.addEventListener("pointercancel", n), document.addEventListener("click", (t) => {
 		let n = (t.target?.closest("[data-float-fold]"))?.closest("[data-float]");
-		n && (n.toggleAttribute("data-folded") ? e.setItem(p(n), "1") : e.removeItem(p(n)), _(e));
+		n && (n.toggleAttribute("data-folded") ? e.setItem(m(n), "1") : e.removeItem(m(n)), v(e));
 	});
 	let r = 0, i = () => {
 		r ||= requestAnimationFrame(() => {
-			r = 0, _(e);
+			r = 0, v(e);
 		});
 	}, a = new ResizeObserver(i), o = () => {
-		d(e);
+		f(e);
 		for (let e of document.querySelectorAll("[data-float]")) a.observe(e);
 		i();
 	};
 	new MutationObserver(o).observe(document.body, {
 		subtree: !0,
 		childList: !0
+	}), new MutationObserver((e) => {
+		e.some((e) => u(e.target)) && o();
+	}).observe(document.body, {
+		subtree: !0,
+		attributes: !0,
+		attributeFilter: ["style"]
 	}), window.addEventListener("resize", i), o();
 }
 //#endregion
 //#region serve/web/assets/src/lib/turn-juice.ts
-function y(e) {
+function b(e) {
 	return !!e && typeof e.animate == "function";
 }
-function b(e, t) {
-	if (!y(e)) return;
+function x(e, t) {
+	if (!b(e)) return;
 	let n = e.getBoundingClientRect();
 	if (n.width === 0 || n.height === 0) return;
 	let r = getComputedStyle(e), i = document.createElement("div");
@@ -145,8 +154,8 @@ function b(e, t) {
 		easing: "ease-out"
 	}).finished.then(() => i.remove()).catch(() => i.remove());
 }
-function x(e) {
-	y(e) && e.animate([
+function S(e) {
+	b(e) && e.animate([
 		{
 			transform: "scale(1)",
 			boxShadow: "0 0 0 0 transparent"
@@ -165,8 +174,8 @@ function x(e) {
 		easing: "ease-out"
 	});
 }
-function S(e) {
-	y(e) && e.animate([{
+function C(e) {
+	b(e) && e.animate([{
 		opacity: 0,
 		transform: "scale(0.92)"
 	}, {
@@ -179,7 +188,7 @@ function S(e) {
 }
 //#endregion
 //#region serve/web/assets/src/lib/token-move.ts
-function C(e) {
+function w(e) {
 	if (!e) return null;
 	let t = /--col:\s*(-?\d+)/.exec(e), n = /--lin:\s*(-?\d+)/.exec(e);
 	return !t || !n ? null : {
@@ -187,8 +196,8 @@ function C(e) {
 		lin: Number(n[1])
 	};
 }
-function w(e, t, n, r) {
-	if (!y(e)) return;
+function T(e, t, n, r) {
+	if (!b(e)) return;
 	let i = (t.col - n.col) * r, a = (t.lin - n.lin) * r;
 	i === 0 && a === 0 || e.animate([{ transform: `translate(${i}px, ${a}px)` }, { transform: "translate(0, 0)" }], {
 		duration: 200,
@@ -197,17 +206,17 @@ function w(e, t, n, r) {
 }
 //#endregion
 //#region serve/web/assets/src/table.ts
-var T = "(prefers-reduced-motion: reduce)";
-function E(e) {
+var E = "(prefers-reduced-motion: reduce)";
+function D(e) {
 	new MutationObserver((t) => {
 		if (!e.matches) for (let e of t) {
 			if (e.attributeName !== "style") continue;
 			let t = e.target;
 			if (!t.classList?.contains("board-token") || t.classList.contains("board-token-ghost")) continue;
-			let n = C(e.oldValue), r = C(t.getAttribute("style"));
+			let n = w(e.oldValue), r = w(t.getAttribute("style"));
 			if (!n || !r) continue;
 			let i = Number.parseFloat(getComputedStyle(t).getPropertyValue("--quadrado"));
-			!Number.isFinite(i) || i <= 0 || w(t, n, r, i);
+			!Number.isFinite(i) || i <= 0 || T(t, n, r, i);
 		}
 	}).observe(document.body, {
 		subtree: !0,
@@ -216,14 +225,14 @@ function E(e) {
 		attributeFilter: ["style"]
 	});
 }
-function D(e) {
+function O(e) {
 	new MutationObserver((t) => {
 		if (!e.matches) for (let e of t) {
 			if (e.attributeName !== "aria-valuenow") continue;
 			let t = e.target, n = Number(e.oldValue), r = Number(t.getAttribute("aria-valuenow"));
 			if (!Number.isFinite(n) || !Number.isFinite(r) || n === r) continue;
 			let i = t.closest("li, .ds-row");
-			i && requestAnimationFrame(() => b(i, { curou: r > n }));
+			i && requestAnimationFrame(() => x(i, { curou: r > n }));
 		}
 	}).observe(document.body, {
 		subtree: !0,
@@ -232,19 +241,19 @@ function D(e) {
 		attributeFilter: ["aria-valuenow"]
 	});
 }
-function O(e) {
+function k(e) {
 	let t = /^\s*(-?\d+)\s*\//.exec(e ?? "");
 	return t ? Number(t[1]) : null;
 }
-function k(e) {
+function A(e) {
 	new MutationObserver((t) => {
 		if (!e.matches) for (let e of t) {
 			let t = e.target, n = t.parentElement;
 			if (!n?.hasAttribute("data-vital")) continue;
-			let r = O(e.oldValue), i = O(t.textContent);
+			let r = k(e.oldValue), i = k(t.textContent);
 			if (r === null || i === null || r === i) continue;
 			let a = n.parentElement;
-			a && requestAnimationFrame(() => b(a, { curou: i > r }));
+			a && requestAnimationFrame(() => x(a, { curou: i > r }));
 		}
 	}).observe(document.body, {
 		subtree: !0,
@@ -252,12 +261,12 @@ function k(e) {
 		characterDataOldValue: !0
 	});
 }
-function A(e) {
+function j(e) {
 	new MutationObserver((t) => {
 		if (!e.matches) for (let e of t) {
 			if (e.attributeName !== "aria-current") continue;
 			let t = e.target;
-			t.getAttribute("aria-current") === "true" && x(t);
+			t.getAttribute("aria-current") === "true" && S(t);
 		}
 	}).observe(document.body, {
 		subtree: !0,
@@ -265,18 +274,18 @@ function A(e) {
 		attributeFilter: ["aria-current"]
 	});
 }
-function j(e) {
+function M(e) {
 	new MutationObserver((t) => {
 		if (!e.matches) for (let e of t) for (let t of e.addedNodes) {
 			if (t.nodeType !== Node.ELEMENT_NODE) continue;
 			let e = t, n = e.matches("[data-condicao]") ? [e] : [...e.querySelectorAll("[data-condicao]")];
-			for (let e of n) S(e);
+			for (let e of n) C(e);
 		}
 	}).observe(document.body, {
 		subtree: !0,
 		childList: !0
 	});
 }
-var M = window.matchMedia(T);
-E(M), D(M), k(M), A(M), j(M), v();
+var N = window.matchMedia(E);
+D(N), O(N), A(N), j(N), M(N), y();
 //#endregion

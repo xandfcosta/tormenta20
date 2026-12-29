@@ -67,6 +67,11 @@ function put(card: HTMLElement, spot: Spot): void {
   if (card.id) lastSpot.set(card.id, spot)
 }
 
+/** O cartão que tinha lugar e o perdeu para um remendo. */
+function lostItsSpot(card: HTMLElement): boolean {
+  return lastSpot.has(card.id) && card.hasAttribute('data-float') && !card.style.getPropertyValue('--float-y')
+}
+
 function place(card: HTMLElement, spot: Spot): void {
   const box = card.getBoundingClientRect()
   put(card, clampSpot(spot, box, { width: window.innerWidth, height: window.innerHeight }))
@@ -215,6 +220,11 @@ export function attachFloatCard(storage: Storage = window.localStorage): void {
   // O CARTÃO NASCE pelo remendo do servidor: o observador fica no `body`, que
   // nunca é remendado, e não num nó que o próximo tique descarta.
   new MutationObserver(settle).observe(document.body, { subtree: true, childList: true })
+  // O REMENDO QUE SÓ TROCA ATRIBUTO não traz nó novo: o cartão que já estava aberto quando a página carregou perdia o
+  // lugar no primeiro deles. Só interessa quem ficou SEM lugar: o `style` que este módulo escreve não acorda ninguém.
+  new MutationObserver((records) => {
+    if (records.some((record) => lostItsSpot(record.target as HTMLElement))) settle()
+  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['style'] })
   window.addEventListener('resize', soon)
   settle()
 }
