@@ -74,3 +74,24 @@ func rollsWritten(parts []book.SpellRoll) string {
 	}
 	return out + "]"
 }
+
+// A magia que não rola ao ser conjurada continua sem rolar com qualquer aprimoramento: o que troca o dado do Enxame de
+// Pestes troca o do fim do turno (p192), e rolá-lo também na conjuração poria na faixa um dano a mais.
+func TestEverySpellWithoutACastRollStaysWithoutOne(t *testing.T) {
+	measured := 0
+	for _, spell := range book.Catalogs().Spells {
+		if len(spell.Rolls) > 0 {
+			continue
+		}
+		for i := range spell.Augments {
+			measured++
+			roll, err := SpellOnTheSheet{Known: true, Spell: spell}.CastRoll([]AugmentPick{{AugmentIndex: i, Stacks: 1}})
+			if err != nil || len(roll.Parts) > 0 || roll.ByText {
+				t.Errorf("%s com o aprimoramento %d rola %+v ao ser conjurada (erro: %v); want nada", spell.Name, i, roll.Parts, err)
+			}
+		}
+	}
+	if measured == 0 {
+		t.Fatal("nenhuma magia sem dado na conjuração tem aprimoramento: o caso não mediu nada")
+	}
+}
