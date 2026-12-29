@@ -6,9 +6,8 @@ import (
 	"t20engine/serve/web/ui"
 )
 
-// A PÁGINA DAS NOTAS (ALE-218) — a mesma superfície, sem o mapa em volta. Era
-// a janela à parte de uma coluna; com a coluna das Consultas fora da mesa
-// (ALE-608), é o único lugar das notas, e o cabeçalho a abre em outra aba.
+// A PÁGINA DAS NOTAS — a mesma superfície do módulo da mesa (`gmNotesBody`), sem
+// o mapa em volta.
 //
 // O corpo é o `notesBody`, e a faixa de modos é a `modesRange`.
 //
@@ -26,13 +25,25 @@ templ notesPageBody(v View) {
 		data-init={ seedNotesPage(v) }
 		class="ds-session ds-notes-page"
 	>
-		<header class="ds-notes-head">
+		<header class="ds-notes-head" data-apart={ notesModule }>
 			<h1 class="ds-sheet-name">{ fmt.Sprintf("Notas · Sessão %d", v.SessionNum) }</h1>
 			// A lupa logo depois do título, pela razão do rascunho de lugar.
 			@ui.BookSearchButton()
 			@modesRange()
 			@autosaveState()
+			@gmBackToDesk()
 		</header>
 		@notesBody(v)
 	</section>
+}
+
+// gmNotesBody são as notas no módulo da mesa: o mesmo corpo da página, semeado na carga.
+templ gmNotesBody(v View) {
+	<div class="ds-notes-page ds-notes-module" data-signals={ notesPageSignals() } data-init={ seedNotesPage(v) }>
+		<div class="ds-notes-head">
+			@modesRange()
+			@autosaveState()
+		</div>
+		@notesBody(v)
+	</div>
 }

@@ -1,5 +1,6 @@
 import { followPointer } from '@/lib/desk-camera'
 import { CELL, type DeskModule, jumpOver, nearestFree, type Point, resized, type Side } from '@/lib/desk-layout'
+import { moduleBeingDragged } from '@/lib/desk-windows'
 import type { GmDesk } from '@/lib/gm-desk'
 
 /**
@@ -13,11 +14,20 @@ import type { GmDesk } from '@/lib/gm-desk'
  */
 const DRAG_STARTS_AT = 5
 const WHEEL_REST_MS = 220
+/** Quanto para fora da janela o ponteiro precisa ir para o módulo sair dela. */
+const OUTSIDE_BY = 6
 
 /** Local, e não a do `scene-nav`: duas entradas que dividem um arquivo fazem o empacotador criar um terceiro, que toda página baixaria. */
 function isTyping(): boolean {
   return document.activeElement?.closest('input, textarea, select, [contenteditable]') != null
 }
+
+function isOutside({ clientX, clientY }: MouseEvent): boolean {
+  return clientX < -OUTSIDE_BY || clientY < -OUTSIDE_BY || clientX > window.innerWidth + OUTSIDE_BY || clientY > window.innerHeight + OUTSIDE_BY
+}
+
+/** Onde um módulo cairia: uma borda, ou uma vaga da mesa. */
+type Landing = { side: Side | null; spot: Point }
 
 export class DeskGestures {
   private wheelTimer = 0
@@ -34,6 +44,9 @@ export class DeskGestures {
     this.desk.addEventListener('pointerdown', (event) => this.onPointerDown(event), true)
     this.desk.addEventListener('auxclick', (event) => event.button === 1 && event.preventDefault())
     document.addEventListener('pointerdown', (event) => this.onDockPointerDown(event))
+    document.addEventListener('dragover', (event) => this.onDragFromWindow(event))
+    document.addEventListener('drop', (event) => this.onDropFromWindow(event))
+    document.addEventListener('dragleave', (event) => event.relatedTarget === null && this.forgetLanding())
     window.addEventListener('keydown', (event) => this.onKeyDown(event), true)
     window.addEventListener('keyup', (event) => event.code === 'Space' && this.releaseHand())
     window.addEventListener('blur', () => this.releaseHand())
@@ -121,7 +134,10 @@ export class DeskGestures {
         const [dx, dy] = [(at.x - from.x) / CELL, (at.y - from.y) / CELL]
         box.setAttribute('data-moving', '')
         this.gmDesk.glide()
-        if (!sizing) this.gmDesk.edges.offer(now)
+        if (!sizing) {
+          this.gmDesk.edges.offer(now)
+          this.offerWindow(now, id)
+        }
         ghost.hidden = false
         const free = sizing ? { ...module, w: Math.max(3, module.w + dx), h: Math.max(3, module.h + dy) } : { ...module, x: module.x + dx, y: module.y + dy }
         next = sizing ? resized(this.gmDesk.modules, id, { w: Math.round(free.w), h: Math.round(free.h) }) : this.movedTo(free)
@@ -136,6 +152,11 @@ export class DeskGestures {
         ghost.hidden = true
         const side = next && !sizing && last.type !== 'pointercancel' ? this.gmDesk.edges.sideAt(last) : null
         this.gmDesk.edges.withdraw()
+        if (next && !sizing && this.leavesWindow(last, id)) {
+          this.gmDesk.draw()
+          this.gmDesk.sendAway(id, last)
+          return
+        }
         if (side) {
           this.gmDesk.dropOn(side, id, last)
           return
@@ -158,36 +179,78 @@ export class DeskGestures {
 
   /** Arrasta um módulo para fora da borda: solto na mesa, ele entra ali; solto noutra borda ou barra, muda de lugar. */
   private pullFromDock(event: PointerEvent, id: string): void {
-    const ghost = this.world.querySelector<HTMLElement>('[data-desk-ghost]')
-    if (!ghost) return
-    const { width, height } = this.gmDesk.sizeOf(id)
-    let pulled = false
-    let side: Side | null = null
-    let spot: Point = { x: 0, y: 0 }
+    let landing: Landing | null = null
     followPointer(
       (now) => {
-        if (!pulled && Math.hypot(now.clientX - event.clientX, now.clientY - event.clientY) < DRAG_STARTS_AT) return
-        pulled = true
-        side = this.gmDesk.edges.offer(now)
-        const at = this.gmDesk.camera.onDesk(now)
-        const wanted: DeskModule = { id, w: width / CELL, h: height / CELL, x: Math.round(at.x / CELL - 1), y: Math.round(at.y / CELL) }
-        spot = nearestFree(wanted, this.gmDesk.modules)
-        ghost.hidden = side !== null
-        this.gmDesk.put(ghost, { ...wanted, ...spot })
+        if (!landing && Math.hypot(now.clientX - event.clientX, now.clientY - event.clientY) < DRAG_STARTS_AT) return
+        landing = this.showLanding(now, id)
+        this.offerWindow(now, id)
       },
       (last) => {
-        this.gmDesk.edges.withdraw()
-        ghost.hidden = true
-        if (!pulled) return
+        this.forgetLanding()
+        if (!landing) return
         // O CLIQUE que o navegador dá ao soltar em cima do ícone abriria o módulo que acabou de mudar de lugar.
         const swallow = (click: MouseEvent) => click.stopImmediatePropagation()
         window.addEventListener('click', swallow, { capture: true, once: true })
         window.setTimeout(() => window.removeEventListener('click', swallow, true))
         if (last.type === 'pointercancel') return
-        if (side) this.gmDesk.dropOn(side, id, last)
-        else this.gmDesk.place(id, spot)
+        if (this.leavesWindow(last, id)) this.gmDesk.sendAway(id, last)
+        else this.land(last, id, landing)
       },
     )
+  }
+
+  /** Mostra onde o módulo cairia se fosse solto agora: numa borda acesa, ou na vaga mais perto da mesa. */
+  private showLanding(event: MouseEvent, id: string): Landing {
+    const { width, height } = this.gmDesk.sizeOf(id)
+    const side = this.gmDesk.edges.offer(event)
+    const at = this.gmDesk.camera.onDesk(event)
+    const wanted: DeskModule = { id, w: width / CELL, h: height / CELL, x: Math.round(at.x / CELL - 1), y: Math.round(at.y / CELL) }
+    const spot = nearestFree(wanted, this.gmDesk.modules)
+    const ghost = this.world.querySelector<HTMLElement>('[data-desk-ghost]')
+    if (ghost) {
+      ghost.hidden = side !== null
+      this.gmDesk.put(ghost, { ...wanted, ...spot })
+    }
+    return { side, spot }
+  }
+
+  private forgetLanding(): void {
+    this.gmDesk.edges.withdraw()
+    this.world.querySelector('[data-desk-ghost]')?.setAttribute('hidden', '')
+  }
+
+  private land(event: MouseEvent, id: string, { side, spot }: Landing): void {
+    if (side) this.gmDesk.dropOn(side, id, event)
+    else this.gmDesk.place(id, spot)
+  }
+
+  // ── entre janelas ────────────────────────────────────────────────────────────
+
+  private leavesWindow(event: PointerEvent, id: string): boolean {
+    return event.type !== 'pointercancel' && isOutside(event) && this.gmDesk.hasWindow(id)
+  }
+
+  private offerWindow(event: PointerEvent, id: string): void {
+    if (this.leavesWindow(event, id)) this.gmDesk.camera.hint('Solte para abrir em outra janela')
+  }
+
+  /** O módulo que vem de OUTRA janela chega pelo arrasto nativo do navegador, o único que atravessa janelas. */
+  private onDragFromWindow(event: DragEvent): void {
+    const id = moduleBeingDragged(event)
+    if (!id || !this.gmDesk.wide.matches) return
+    event.preventDefault()
+    this.showLanding(event, id)
+  }
+
+  private onDropFromWindow(event: DragEvent): void {
+    const id = moduleBeingDragged(event)
+    if (!id || !this.gmDesk.wide.matches) return
+    event.preventDefault()
+    const landing = this.showLanding(event, id)
+    this.forgetLanding()
+    this.land(event, id, landing)
+    this.gmDesk.windows.close(id)
   }
 
   /** O arranjo com `wanted` na vaga mais perto de onde está sendo solto. */
@@ -206,6 +269,8 @@ export class DeskGestures {
       return
     }
     if (event.key === 'Escape' && this.gmDesk.opened) {
+      // A CRIATURA aberta dentro do módulo fecha primeiro, e quem a fecha é ela.
+      if (this.desk.querySelector('[role="dialog"][data-expanded]')) return
       this.gmDesk.open(null)
       return
     }

@@ -13,20 +13,18 @@ import (
 )
 
 // AS PÁGINAS À PARTE DO MESTRE (ALE-608): o cabeçalho que as abre e o corpo
-// de cada uma. As regiões são as que a coluna das Consultas desenhava; muda o
-// documento em que elas moram. Ver `gm_side_pages.go`.
+// de cada uma. O corpo é o do módulo da mesa; muda o
+// documento em que ele mora. Ver `gm_side_pages.go`.
 
-// gmSidePages são os elos do cabeçalho, escritos DUAS vezes: soltos a partir de
-// 64rem, que é onde a mesa do mestre troca de leiaute, e num menu "Ferramentas"
-// abaixo disso. O ícone de nova aba fica em cada elo, e não no gatilho do menu:
+// gmSidePages são os elos do cabeçalho. A partir de 64rem, que é onde a mesa do
+// mestre troca de leiaute, as páginas são módulos e sobra a Tela da mesa; abaixo
+// disso são todos, num menu "Ferramentas". O ícone de nova aba fica em cada elo, e não no gatilho do menu:
 // é o elo que abre outra aba, e o gatilho só abre o menu.
 templ gmSidePages(v View) {
 	<span class="ds-gm-side">
 		<span class="ds-gm-side-wide">
-			for _, l := range sidePageLinks {
-				@ds.LinkButton(ds.ButtonGhost, templ.SafeURL(sidePageAddress(v, l.Path)), templ.Attributes{"data-icon": true, "target": sidePageTarget(v, l.Path), "aria-label": l.Label, "title": "Abrir " + l.Label + " em outra aba"}) {
-					@ui.Icon(l.Icon, "ds-icon")
-				}
+			@ds.LinkButton(ds.ButtonGhost, templ.SafeURL(sidePageAddress(v, displayPath)), templ.Attributes{"data-icon": true, "target": sidePageTarget(v, displayPath), "aria-label": "Tela da mesa", "title": "Abrir Tela da mesa em outra aba"}) {
+				@ui.Icon("Monitor", "ds-icon")
 			}
 		</span>
 		<span class="ds-gm-side-narrow">
@@ -47,32 +45,52 @@ templ gmSidePages(v View) {
 }
 
 // gmPageHead é a barra de uma página à parte: o título e a lupa da busca do
-// livro. Sem a volta: a página nasce em outra aba, e voltar é fechar a aba.
-templ gmPageHead(title string) {
-	<header class="ds-gm-page-head">
+// livro. 
+//
+// A VOLTA para a mesa só aparece com a mesa do desktop aberta neste navegador, e aí a barra inteira se arrasta até a
+// janela dela (`lib/desk-windows.ts`).
+templ gmPageHead(module, title string) {
+	<header class="ds-gm-page-head" data-apart={ module }>
 		<h1 class="ds-sheet-name">{ title }</h1>
 		@ui.BookSearchButton()
+		@gmBackToDesk()
 	</header>
+}
+
+templ gmBackToDesk() {
+	<span class="ds-apart-back">
+		<span class="ds-row-meta">Arraste esta barra até a mesa</span>
+		@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-apart-back": true}) {
+			Voltar para a mesa
+		}
+	</span>
 }
 
 // gmGroupPage é o Grupo numa aba. A BUSCA mora FORA da região: o fluxo remenda
 // o `table-group` a cada mudança de PV, e um campo remendado no meio da
 // digitação perderia o que o mestre escreve.
 templ gmGroupPage(v View) {
-	<main class="ds-gm-page" data-signals="{gm_group_search: '', delivery_character: 0, delivery_search: '', delivery_item: '', delivery_name: '', delivery_improvements: []}">
-		@gmPageHead(sidePageTitle(v, "Grupo"))
+	<main class="ds-gm-page">
+		@gmPageHead(groupModule, sidePageTitle(v, "Grupo"))
 		<p class="ds-help">Ao lado da mesa, e se atualiza sozinho. A ficha de cada um abre em outra aba.</p>
+		@gmPageRefusal()
+		@gmGroupBody(v)
+	</main>
+}
+
+// gmGroupBody é o corpo do Grupo, na página dele e no módulo da mesa.
+templ gmGroupBody(v View) {
+	<div class="ds-gm-consult" data-signals="{gm_group_search: '', delivery_character: 0, delivery_search: '', delivery_item: '', delivery_name: '', delivery_improvements: []}">
 		// SEMPRE, e não só com gente no grupo: ela está fora da região, e o
 		// primeiro membro que chegasse com a página aberta ficaria sem busca.
 		@ds.FilterBar() {
 			@ds.SearchField("gm-group-search", "Buscar no grupo", templ.Attributes{"data-bind:gm_group_search": true})
 		}
-		@gmPageRefusal()
 		@gmGroup(v)
 		@gmGroupRest(v)
 		// FORA da região: o fluxo remenda o `table-group` a cada PV, e o diálogo aberto ficaria no meio.
 		@deliveryDialog(v)
-	</main>
+	</div>
 }
 
 // gmPageRefusal é onde uma página à parte diz a recusa de um gesto dela. Na
@@ -85,22 +103,37 @@ templ gmPageRefusal() {
 // gmCastPage é o Elenco numa aba, com o editor do bloco que o lápis e o Novo
 // abrem.
 templ gmCastPage(v View) {
-	<main class="ds-gm-page" data-signals="{gm_cast_search: ''}">
-		@gmPageHead(sidePageTitle(v, "Elenco"))
+	<main class="ds-gm-page">
+		@gmPageHead(castModule, sidePageTitle(v, "Elenco"))
 		@gmPageRefusal()
-		<p class="ds-help" aria-live="polite" data-text="$entry_sent"></p>
-		@gmCastList(v)
+		@gmCastBody(v)
 		@gmNpcEditor(v)
 	</main>
+}
+
+// gmCastBody é o corpo do Elenco. O editor do bloco fica de fora: ele cobre a janela, e um módulo da mesa infinita
+// mora dentro de um `transform`, que prenderia nele quem é `fixed`.
+templ gmCastBody(v View) {
+	<div class="ds-gm-consult" data-signals="{gm_cast_search: ''}">
+		<p class="ds-help" aria-live="polite" data-text="$entry_sent"></p>
+		@gmCastList(v)
+	</div>
 }
 
 // gmBestiaryPage é o Bestiário numa aba, com o Pôr na fila da sessão: é por
 // ele que esta página é da sessão, e não o `/mestre/bestiario`.
 templ gmBestiaryPage(v View, b master.BestiaryView) {
-	<main class="ds-gm-page" data-signals={ bestiaryPageDraft(b) }>
-		@gmPageHead(sidePageTitle(v, "Bestiário"))
-		@gmBestiary(b)
+	<main class="ds-gm-page">
+		@gmPageHead(bestiaryModule, sidePageTitle(v, "Bestiário"))
+		@gmBestiaryBody(b)
 	</main>
+}
+
+// gmBestiaryBody é o corpo do Bestiário, com o rascunho do ajuste fora do que as rotas dele remendam.
+templ gmBestiaryBody(b master.BestiaryView) {
+	<div class="ds-gm-consult" data-signals={ bestiaryPageDraft(b) }>
+		@gmBestiary(b)
+	</div>
 }
 
 // gmGroup são os personagens da campanha: quem joga, se está na mesa, o PV e o
@@ -166,7 +199,7 @@ templ gmCastList(v View) {
 					@ui.Icon("UserPlus", "ds-icon")
 					Novo
 				}
-				@ds.LinkButton(ds.ButtonGhost, templ.SafeURL(sidePageAddress(v, string(pageBestiary))), templ.Attributes{"target": sidePageTarget(v, string(pageBestiary))}) {
+				@ds.LinkButton(ds.ButtonGhost, templ.SafeURL(sidePageAddress(v, string(pageBestiary))), templ.Attributes{"target": sidePageTarget(v, string(pageBestiary)), "data-desk-do": "open", "data-desk-module": bestiaryModule}) {
 					@ui.Icon("BookOpen", "ds-icon")
 					Do bestiário
 				}
@@ -260,7 +293,7 @@ templ gmCreatureFoot(b master.BestiaryView) {
 				<span data-text="'Pôr ' + $entry_copies + ' na fila'">Pôr na fila</span>
 			}
 		</div>
-		// A fila está noutra aba: sem esta frase, o clique não teria resposta.
+		// A fila pode estar noutra janela: sem esta frase, o clique não teria resposta.
 		<p class="ds-help" aria-live="polite" data-text="$entry_sent"></p>
 		@gmPageRefusal()
 	</div>

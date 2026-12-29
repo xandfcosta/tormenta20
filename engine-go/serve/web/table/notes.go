@@ -38,7 +38,7 @@ func (s Scene) RoutesNote(r chi.Router) {
 // ligaria um sinal NOVO e deixaria o declarado intocado, com o servidor lendo
 // para sempre um texto vazio.
 type notesSignals struct {
-	Notes string `json:"notes"`
+	Notes string `json:"_notes"`
 }
 
 // readsNotesClient pega o texto que está na tela de quem pediu.
@@ -141,7 +141,7 @@ func primeiroErro(errs ...error) error {
 
 // respondNotes devolve a prévia e o estado do salvamento.
 //
-// `notes_saved` é escrito SÓ no acerto, e é ele que faz a faixa dizer "Salvo".
+// `_notes_saved` é escrito SÓ no acerto, e é ele que faz a faixa dizer "Salvo".
 // Escrevê-lo no erro faria a tela afirmar que está no banco o que o banco
 // recusou — a mentira mais cara que esta superfície pode contar, porque o mestre
 // fecha a aba confiando nela.
@@ -158,11 +158,11 @@ func (s Scene) respondNotes(
 	campaignID, sessionID int64, text string, refusal error,
 ) {
 	sse := datastar.NewSSE(w, r)
-	signals := ui.SignalPatch{}.Text("notes", text).Text("notes_error", "")
+	signals := ui.SignalPatch{}.Text("_notes", text).Text("notes_error", "")
 	if refusal != nil {
 		signals.Text("notes_error", refusal.Error())
 	} else {
-		signals.Text("notes_saved", text)
+		signals.Text("_notes_saved", text)
 		preview := tableNotesPreview(View{
 			CampaignID: campaignID, SessionID: sessionID,
 			Notes: text, NoteBlocks: markdown.Parse(text),
@@ -195,8 +195,12 @@ func notesAddress(v View) string {
 // salvar e o elo do cabeçalho o leem daqui.
 const notesPath = "notas"
 
+// sendsTheNotes manda o texto junto do pedido. O sinal é LOCAL (o `_` na frente) porque as notas dividem a página com a
+// mesa: todo comando manda os sinais, e o texto inteiro iria em cada um deles, até na URL do fluxo.
+const sendsTheNotes = "{filterSignals: {include: /^_notes$/, exclude: /^$/}}"
+
 func saveNotes(v View) string {
-	return fmt.Sprintf("@post('%s')", notesAddress(v))
+	return fmt.Sprintf("@post('%s', %s)", notesAddress(v), sendsTheNotes)
 }
 
 func toggleTaskNote(v View, t markdown.Task) string {
@@ -204,7 +208,7 @@ func toggleTaskNote(v View, t markdown.Task) string {
 	if t.Marked {
 		state = "desmarcar"
 	}
-	return fmt.Sprintf("@post('%s/tarefa/%d/%s')", notesAddress(v), t.Row, state)
+	return fmt.Sprintf("@post('%s/tarefa/%d/%s', %s)", notesAddress(v), t.Row, state, sendsTheNotes)
 }
 
 // marked devolve a STRING e não o booleano: o `data-attr` do Datastar trata

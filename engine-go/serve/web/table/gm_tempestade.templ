@@ -12,9 +12,8 @@ import (
 
 // A MESA DO MESTRE NO TEMPESTADE (ALE-522), enxuta pela ALE-608. No celular,
 // duas superfícies na barra de baixo — Fila e Tabuleiro — e a linha do turno
-// fixa acima dela; no desktop, as duas ficam lado a lado, e a fila recolhe. O
-// que era a coluna das Consultas abre em outra aba, pelo cabeçalho
-// (`gmSidePages`).
+// fixa acima dela, com as páginas à parte no cabeçalho (`gmSidePages`); no
+// desktop, tudo é módulo da mesa infinita (`gmModules`).
 templ gmTempestadeScene(v View) {
 	<main
 		id="table"
@@ -42,6 +41,7 @@ templ gmTempestadeScene(v View) {
 			@gmInbox(v)
 		</div>
 		@gmModulesMenu(v)
+		@gmNpcEditor(v)
 		@gmSessionPanel(v)
 		@gmMenu(v)
 		@gmAddDialog(v)

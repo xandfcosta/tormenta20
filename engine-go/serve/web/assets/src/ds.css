@@ -3731,6 +3731,38 @@
     align-items: center;
     gap: 0.5rem;
   }
+  /* A VOLTA À MESA (`lib/desk-windows.ts`): só com a mesa aberta, e aí a barra da página se arrasta até ela. */
+  .ds-apart-back {
+    display: none;
+  }
+  [data-apart][data-desk-open] {
+    flex-wrap: wrap;
+    cursor: grab;
+  }
+  [data-apart][data-desk-open] > .ds-apart-back {
+    display: flex;
+    flex: 1 0 20rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  /* O corpo de uma página à parte, na página dela e no módulo da mesa. */
+  .ds-gm-consult {
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+  }
+  .ds-session-scroll > .ds-gm-consult {
+    --ds-filter-stick: 0;
+    --ds-filter-above: 0.75rem;
+    --ds-filter-bg: var(--ds-surface);
+    padding: 0.75rem;
+  }
+  .ds-notes-module {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
   .ds-gm-page {
     --ds-filter-stick: 0;
     --ds-filter-above: 0.5rem;
@@ -5930,6 +5962,10 @@
       width: 1.25rem;
       height: 1.25rem;
     }
+    /* EM OUTRA JANELA: o ícone fica, apagado, e o clique traz a janela para a frente. */
+    .ds-dock > [data-away] .ds-icon {
+      opacity: 0.5;
+    }
     .ds-dock .ds-button[aria-expanded='true'] {
       background: var(--ds-action);
       color: var(--ds-action-ink);
@@ -6197,6 +6233,23 @@
       justify-content: space-between;
     }
     /* AS NOTIFICAÇÕES como módulo: a caixa perde a moldura e enche o módulo, que já tem cabeça. */
+    /* A CRIATURA aberta cobre o módulo do Bestiário, e não a janela: ali dentro o `fixed` se prende na mesa. */
+    [data-module='bestiary'] .ds-gm-overlay {
+      position: absolute;
+      inset: 2.25rem 0 0;
+      align-items: stretch;
+      padding: 0;
+      background: none;
+    }
+    [data-module='bestiary'] .ds-gm-float {
+      width: 100%;
+      max-height: none;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    [data-module='bestiary'] .ds-gm-creature-body {
+      padding-top: 0.75rem;
+    }
     .ds-desk-body {
       display: flex;
       flex: 1;

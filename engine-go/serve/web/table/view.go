@@ -8,6 +8,7 @@ import (
 	"t20engine/domain/live"
 	"t20engine/domain/markdown"
 	"t20engine/domain/sheet"
+	"t20engine/serve/web/master"
 	"t20engine/serve/web/routes"
 	"t20engine/serve/web/sheetui"
 	"t20engine/serve/web/ui"
@@ -106,6 +107,9 @@ type View struct {
 	// mestre, pela mesma trava do resto — a view não tem o que desenhar, em vez
 	// de a tela esconder.
 	Notes string
+	// Bestiary é o Bestiário com que a mesa do mestre ABRE. Só a carga da página o preenche: dali em diante quem o
+	// redesenha são as rotas dele, e nunca o fluxo.
+	Bestiary master.BestiaryView
 	// NoteBlocks é a mesma nota já em ÁRVORE, para o templ montar elementos em
 	// vez de cuspir HTML. Nasce aqui e não no template porque parsear em
 	// template é regra escondida onde ninguém a testa.

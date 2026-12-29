@@ -1,6 +1,7 @@
 import { DeskCamera, HINT_MS } from '@/lib/desk-camera'
 import { DeskDocks } from '@/lib/desk-docks'
 import { DeskGestures } from '@/lib/desk-gestures'
+import { DeskWindows } from '@/lib/desk-windows'
 import { boundsOf, cameraOver, CELL, type DeskModule, dockedAt, type Docks, firstLayout, GAP, nearestFree, type Point, readSaved, type SavedDesk, seenThrough, type Side } from '@/lib/desk-layout'
 
 /**
@@ -45,6 +46,9 @@ export class GmDesk {
   private undoTimer = 0
   readonly camera: DeskCamera
   readonly edges: DeskDocks
+  readonly windows: DeskWindows
+  /** Onde estava na mesa cada módulo que foi para outra janela: é para lá que ele volta. */
+  private readonly spots = new Map<string, Point>()
   readonly wide = window.matchMedia(DESKTOP)
 
   constructor(
@@ -56,6 +60,7 @@ export class GmDesk {
     this.camera = new DeskCamera(desk, world, { modules: () => this.modules, moved: () => this.saveSoon() })
     this.edges = new DeskDocks(drawer)
     this.docks = this.edges.read()
+    this.windows = new DeskWindows({ boxOf: (id) => this.boxOf(id), arrived: (id) => this.leaveFor(id), left: () => this.draw(), comesBack: (id) => this.place(id, this.spots.get(id)) })
   }
 
   start(): void {
@@ -64,11 +69,22 @@ export class GmDesk {
     this.look(saved ?? { modules: opening, camera: this.camera.at, docks: this.docks, arranged: false })
     this.camera.at = saved?.camera ?? this.camera.at
     new ResizeObserver(() => this.fitToView()).observe(this.desk)
-    this.wide.addEventListener('change', () => this.fitToView())
+    this.wide.addEventListener('change', () => {
+      this.fitToView()
+      this.greetWindows()
+    })
     new DeskGestures(this.desk, this.world, this).listen()
     document.addEventListener('click', (event) => this.onClick(event), true)
     window.addEventListener('pagehide', () => this.saveTimer && this.save())
+    this.windows.listen()
     this.fitToView()
+    this.greetWindows()
+  }
+
+  /** Só a mesa do desktop recebe módulo de volta. */
+  private greetWindows(): void {
+    if (this.wide.matches) this.windows.rollCall()
+    else this.windows.farewell()
   }
 
   // ── o desenho ────────────────────────────────────────────────────────────────
@@ -102,7 +118,7 @@ export class GmDesk {
   draw(): void {
     if (!this.wide.matches) this.opened = null
     // OS ÍCONES primeiro: a gaveta e o painel do sino nascem de onde eles estão.
-    this.edges.seat(this.docks, new Set(this.modules.map((module) => module.id)), this.opened)
+    this.edges.seat(this.docks, new Set(this.modules.map((module) => module.id)), this.opened, (id) => this.windows.isAway(id))
     this.seatModules()
     this.edges.seatInbox(this.wide.matches && (this.find('inbox') || this.opened === 'inbox') ? this.boxOf('inbox') : null)
     if (!this.wide.matches || this.camera.view.height === 0) return
@@ -162,6 +178,7 @@ export class GmDesk {
     this.glide()
     this.fitToView()
     this.save()
+    this.callBack()
     this.offerUndo(what)
   }
 
@@ -173,10 +190,15 @@ export class GmDesk {
   }
 
   private offerUndo(what: string): void {
+    this.say(what, true)
+  }
+
+  private say(what: string, undoable = false): void {
     const toast = this.desk.querySelector<HTMLElement>('[data-desk-toast]')
     if (!toast) return
     const said = toast.querySelector('span')
     if (said) said.textContent = what
+    toast.querySelector('button')?.toggleAttribute('hidden', !undoable)
     toast.hidden = false
     window.clearTimeout(this.undoTimer)
     this.undoTimer = window.setTimeout(() => (toast.hidden = true), UNDO_MS)
@@ -194,6 +216,7 @@ export class GmDesk {
     this.glide()
     this.fitToView()
     this.save()
+    this.callBack()
     this.camera.flyTo(before.camera)
     const toast = this.desk.querySelector<HTMLElement>('[data-desk-toast]')
     if (toast) toast.hidden = true
@@ -235,11 +258,44 @@ export class GmDesk {
     this.change({ docks, modules: leaves ? this.modules.filter((module) => module.id !== id) : this.modules }, `${this.subjectOf(id)} ${wasOnDesk && leaves ? 'saiu da mesa' : 'mudou de borda'}`)
   }
 
-  dropOn(side: Side, id: string, event: PointerEvent): void {
+  dropOn(side: Side, id: string, event: MouseEvent): void {
     this.dock(id, dockedAt(this.docks, id, side, this.edges.indexAt(side, id, event)))
   }
 
+  // ── as outras janelas ────────────────────────────────────────────────────────
+
+  /** Manda o módulo para outra janela. Ele só sai da mesa quando ela abrir e disser que chegou. */
+  sendAway(id: string, at?: { screenX: number; screenY: number }): void {
+    if (!this.windows.send(id, at)) this.say('O navegador bloqueou a janela nova. Libere os pop-ups deste endereço.')
+  }
+
+  hasWindow(id: string): boolean {
+    return this.boxOf(id)?.dataset.modulePage !== undefined
+  }
+
+  /** O módulo está em outra janela: ele não fica nos dois lugares. */
+  private leaveFor(id: string): void {
+    const spot = this.find(id)
+    this.spots.delete(id)
+    if (this.opened === id) this.opened = null
+    if (!spot) {
+      this.draw()
+      return
+    }
+    this.spots.set(id, { x: spot.x, y: spot.y })
+    this.change({ modules: this.modules.filter((module) => module.id !== id) }, `${this.subjectOf(id)} foi para outra janela`)
+  }
+
+  /** Quem está na mesa não está em outra janela: a dele se fecha. */
+  private callBack(): void {
+    for (const { id } of this.modules) this.windows.close(id)
+  }
+
   open(id: string | null): void {
+    if (id && this.windows.isAway(id)) {
+      if (!this.windows.bringForward(id)) this.say(`${this.subjectOf(id)} está aberto em outra aba`)
+      return
+    }
     const before = this.opened
     this.opened = id === before ? null : id
     this.draw()
@@ -261,6 +317,8 @@ export class GmDesk {
     const target = event.target as Element
     if (!this.wide.matches) return
     const button = target.closest<HTMLElement>('[data-desk-do]')
+    // O ELO de quem também é página à parte abre o módulo daqui, e não a aba.
+    if (button?.matches('a')) event.preventDefault()
     const [act, id] = [button?.dataset.deskDo, button?.dataset.deskModule]
     if (act === 'in') this.camera.zoom(1.2)
     if (act === 'out') this.camera.zoom(1 / 1.2)
@@ -269,6 +327,7 @@ export class GmDesk {
     if (act === 'undo') this.undo()
     if (act === 'place' && id) this.place(id)
     if (act === 'remove' && id) this.dock(id)
+    if (act === 'apart' && id) this.sendAway(id)
     if (act === 'dock' && id) {
       const to = button?.dataset.dockTo as Side
       this.dock(id, dockedAt(this.docks, id, to, this.docks[to].length))
