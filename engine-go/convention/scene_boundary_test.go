@@ -220,6 +220,7 @@ var sceneBoundaries = map[string]sceneBoundary{
 	"table": {
 		allows: map[string]string{
 			"app":               "quem pede e as recusas tipadas",
+			"app/accounts":      "os presets da mesa do mestre, que são da conta, " + whyUseCase,
 			"app/boards":        "os tabuleiros abertos, " + whyUseCase,
 			"app/campaign":      "o elenco de NPCs, que é da campanha, " + whyUseCase,
 			"app/character":     "a condição marcada pela Mesa grava na ficha, " + whyUseCase,
@@ -227,6 +228,7 @@ var sceneBoundaries = map[string]sceneBoundary{
 			"app/initiative":    "quem entra na fila, " + whyUseCase,
 			"app/rest":          "o descanso e a expiração de escopo, " + whyUseCase,
 			"app/session":       "a sessão ao vivo, " + whyUseCase,
+			"domain/account":    "a forma do preset, que a mesa desenha e guarda",
 			"domain/board":      "o mapa: peça, marcador, terreno, lugar",
 			"domain/book":       "o catálogo tipado do bestiário e das condições",
 			"domain/creature":   "o bloco de criatura que o NPC edita",

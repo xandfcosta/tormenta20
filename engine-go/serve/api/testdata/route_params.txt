@@ -76,6 +76,7 @@ modo
 nome
 opcao
 npcId
+presetId
 parceiro
 passo
 perigo

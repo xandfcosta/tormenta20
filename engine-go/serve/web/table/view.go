@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"t20engine/domain/account"
 	"t20engine/domain/live"
 	"t20engine/domain/markdown"
 	"t20engine/domain/sheet"
@@ -110,6 +111,8 @@ type View struct {
 	// Bestiary é o Bestiário com que a mesa do mestre ABRE. Só a carga da página o preenche: dali em diante quem o
 	// redesenha são as rotas dele, e nunca o fluxo.
 	Bestiary master.BestiaryView
+	// Presets são os da mesa do mestre, os do app e os da conta dele. Só a página inteira os traz.
+	Presets []account.DeskPreset
 	// NoteBlocks é a mesma nota já em ÁRVORE, para o templ montar elementos em
 	// vez de cuspir HTML. Nasce aqui e não no template porque parsear em
 	// template é regra escondida onde ninguém a testa.

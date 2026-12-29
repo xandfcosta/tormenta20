@@ -2,8 +2,9 @@ import { receiveCreatures } from '@/lib/creature-drop'
 import { DeskCamera, HINT_MS } from '@/lib/desk-camera'
 import { DeskDocks } from '@/lib/desk-docks'
 import { DeskGestures } from '@/lib/desk-gestures'
+import { listenForPresets } from '@/lib/desk-presets'
 import { DeskWindows } from '@/lib/desk-windows'
-import { boundsOf, cameraOver, CELL, type DeskModule, dockedAt, type Docks, firstLayout, GAP, nearestFree, type Point, readSaved, type SavedDesk, seenThrough, type Side } from '@/lib/desk-layout'
+import { boundsOf, cameraOver, CELL, type DeskModule, dockedAt, type Docks, firstLayout, GAP, nearestFree, type Point, readSaved, type SavedDesk, seenThrough, type Side, withPreset } from '@/lib/desk-layout'
 
 /**
  * A MESA INFINITA do mestre (ver GLOSSARY): move e redimensiona os módulos, anda e muda o zoom, e prende quem sai dela
@@ -78,6 +79,7 @@ export class GmDesk {
     document.addEventListener('click', (event) => this.onClick(event), true)
     window.addEventListener('pagehide', () => this.saveTimer && this.save())
     this.windows.listen()
+    listenForPresets(this)
     const mark = document.querySelector<HTMLElement>('[data-creature-mark]')
     if (mark) receiveCreatures(mark, (text) => this.camera.hint(text))
     this.fitToView()
@@ -99,7 +101,7 @@ export class GmDesk {
     this.arranged = arrangement.arranged
   }
 
-  private get arrangement(): SavedDesk {
+  get arrangement(): SavedDesk {
     return { modules: this.modules, camera: this.camera.resting, docks: this.docks, arranged: this.arranged }
   }
 
@@ -237,7 +239,7 @@ export class GmDesk {
     // SOLTO com a mão, ele fica onde caiu; na mesa como ela abre, tudo já está à vista.
     const placed = this.find(id)
     if (at && placed) this.camera.bringHeadIn(placed)
-    else if (this.arranged) this.reveal(id)
+    else if (this.arranged) this.reveal(id, this.find('board'))
     else this.camera.flyTo({ x: 0, y: 0, z: 1 })
   }
 
@@ -250,6 +252,18 @@ export class GmDesk {
     const wanted: DeskModule = { id, w, h, ...spot }
     const opens = !at && this.boxOf(id)?.hasAttribute('data-module-on-desk')
     return { modules: [...this.modules, { ...wanted, ...nearestFree(wanted, this.modules) }], arranged: this.arranged || !opens }
+  }
+
+  /** Troca a mesa, as bordas e as barras pelas do preset; `adding` só soma os módulos dele, e as bordas ficam. */
+  takePreset(layout: string, name: string, adding: boolean): void {
+    const preset = readSaved(layout, this.docks)
+    if (!preset || preset.modules.length === 0) return
+    this.opened = null
+    const seen = seenThrough(this.camera.at, this.camera.view)
+    const middle = { x: seen.x + seen.w / 2, y: seen.y + seen.h / 2 }
+    const next = adding ? { modules: withPreset(this.modules, preset.modules, middle) } : { modules: preset.modules, docks: preset.docks }
+    this.change({ ...next, arranged: true }, adding ? `${name} somado à mesa` : `Mesa trocada: ${name}`)
+    this.camera.flyTo(cameraOver(boundsOf(this.modules), this.camera.view))
   }
 
   /** Tira o módulo da mesa: ele fica no ícone dele, na borda de onde veio ou na que se escolheu. */
@@ -306,10 +320,11 @@ export class GmDesk {
     else if (before) this.edges.item(before)?.querySelector('button')?.focus({ preventScroll: true })
   }
 
-  private reveal(id: string): void {
+  /** Leva a vista até o módulo. Com `beside`, ela se afasta até caberem os dois: quem chega não tira o mapa da tela. */
+  private reveal(id: string, beside?: DeskModule): void {
     const [module, box] = [this.find(id), this.boxOf(id)]
     if (!module || !box) return
-    this.camera.flyTo(cameraOver(module, this.camera.view))
+    this.camera.flyTo(cameraOver(boundsOf(beside ? [module, beside] : [module]), this.camera.view))
     box.setAttribute('data-flash', '')
     window.setTimeout(() => box.removeAttribute('data-flash'), HINT_MS)
   }

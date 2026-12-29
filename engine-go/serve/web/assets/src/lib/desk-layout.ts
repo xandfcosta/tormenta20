@@ -134,21 +134,30 @@ export function jumpOver(modules: DeskModule[], moved: DeskModule, step: Point):
   return modules.map((module) => (module.id === moved.id ? landed : module))
 }
 
+/** O preset somado: os módulos dele chegam juntos, na vaga mais perto de `middle`, e os que já estavam ficam. */
+export function withPreset(current: DeskModule[], preset: DeskModule[], middle: Point): DeskModule[] {
+  const staying = current.filter((module) => !preset.some((arriving) => arriving.id === module.id))
+  const block = boundsOf(preset)
+  const spot = nearestFree({ id: '', w: block.w, h: block.h, x: Math.round(middle.x - block.w / 2), y: Math.round(middle.y - block.h / 2) }, staying)
+  return [...staying, ...preset.map((module) => ({ ...module, x: module.x + spot.x - block.x, y: module.y + spot.y - block.y }))]
+}
+
 /**
  * O arranjo guardado, ou `null` quando não há um que sirva. Um módulo que saiu do app sai do arranjo, e um que entrou
- * depois ganha o ícone onde o servidor o põe: nada guardado esconde um módulo.
+ * depois ganha o ícone onde o servidor o põe: nada guardado esconde um módulo. O de um preset não traz a vista.
  */
 export function readSaved(raw: string | null, opening: Docks): SavedDesk | null {
   try {
-    const saved = JSON.parse(raw ?? 'null') as (Omit<SavedDesk, 'docks' | 'arranged'> & Partial<SavedDesk>) | null
+    const saved = JSON.parse(raw ?? 'null') as (Pick<SavedDesk, 'modules'> & Partial<SavedDesk>) | null
     if (!saved) return null
+    const camera = saved.camera ?? { x: 0, y: 0, z: 1 }
     const known = SIDES.flatMap((side) => opening[side])
     const modules = saved.modules.filter((module) => known.includes(module.id))
-    const numbers = modules.flatMap((m) => [m.x, m.y, m.w, m.h]).concat(saved.camera.x, saved.camera.y, saved.camera.z)
-    if (!numbers.every(Number.isFinite) || saved.camera.z <= 0) return null
+    const numbers = modules.flatMap((m) => [m.x, m.y, m.w, m.h]).concat(camera.x, camera.y, camera.z)
+    if (!numbers.every(Number.isFinite) || camera.z <= 0) return null
     let docks = opening
     for (const side of SIDES) for (const id of saved.docks?.[side] ?? []) if (known.includes(id)) docks = dockedAt(docks, id, side, known.length)
-    return { modules, camera: saved.camera, docks, arranged: saved.arranged ?? true }
+    return { modules, camera, docks, arranged: saved.arranged ?? true }
   } catch {
     return null
   }

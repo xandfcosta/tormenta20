@@ -27,6 +27,23 @@ ON CONFLICT (userId) DO NOTHING;
 -- name: RestoreAccount :execrows
 DELETE FROM deleted_accounts WHERE userId = ?;
 
+-- name: DeskPresetsOf :many
+SELECT * FROM desk_presets WHERE userId = ? ORDER BY id;
+
+-- No row comes back when the account already uses the name.
+-- name: InsertDeskPreset :one
+INSERT INTO desk_presets (userId, name, layout) VALUES (?, ?, ?)
+ON CONFLICT (userId, name) DO NOTHING
+RETURNING id;
+
+-- name: UpsertDeskPreset :one
+INSERT INTO desk_presets (userId, name, layout) VALUES (?, ?, ?)
+ON CONFLICT (userId, name) DO UPDATE SET layout = excluded.layout
+RETURNING id;
+
+-- name: DeleteDeskPresetOf :execrows
+DELETE FROM desk_presets WHERE id = ? AND userId = ?;
+
 -- name: CreateUser :one
 INSERT INTO users (email, name, passwordHash, createdAt, updatedAt)
 VALUES (?, ?, ?, ?, ?)

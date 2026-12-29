@@ -96,6 +96,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.deleteCampaignStmt, err = db.PrepareContext(ctx, deleteCampaign); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteCampaign: %w", err)
 	}
+	if q.deleteDeskPresetOfStmt, err = db.PrepareContext(ctx, deleteDeskPresetOf); err != nil {
+		return nil, fmt.Errorf("error preparing query DeleteDeskPresetOf: %w", err)
+	}
 	if q.deleteOpenBoardStmt, err = db.PrepareContext(ctx, deleteOpenBoard); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteOpenBoard: %w", err)
 	}
@@ -104,6 +107,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.deleteSessionStmt, err = db.PrepareContext(ctx, deleteSession); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteSession: %w", err)
+	}
+	if q.deskPresetsOfStmt, err = db.PrepareContext(ctx, deskPresetsOf); err != nil {
+		return nil, fmt.Errorf("error preparing query DeskPresetsOf: %w", err)
 	}
 	if q.dosesOfCharacterStmt, err = db.PrepareContext(ctx, dosesOfCharacter); err != nil {
 		return nil, fmt.Errorf("error preparing query DosesOfCharacter: %w", err)
@@ -176,6 +182,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.improvementChoicesOfItemStmt, err = db.PrepareContext(ctx, improvementChoicesOfItem); err != nil {
 		return nil, fmt.Errorf("error preparing query ImprovementChoicesOfItem: %w", err)
+	}
+	if q.insertDeskPresetStmt, err = db.PrepareContext(ctx, insertDeskPreset); err != nil {
+		return nil, fmt.Errorf("error preparing query InsertDeskPreset: %w", err)
 	}
 	if q.isCampaignMemberStmt, err = db.PrepareContext(ctx, isCampaignMember); err != nil {
 		return nil, fmt.Errorf("error preparing query IsCampaignMember: %w", err)
@@ -429,6 +438,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.upsertActiveEffectStmt, err = db.PrepareContext(ctx, upsertActiveEffect); err != nil {
 		return nil, fmt.Errorf("error preparing query UpsertActiveEffect: %w", err)
 	}
+	if q.upsertDeskPresetStmt, err = db.PrepareContext(ctx, upsertDeskPreset); err != nil {
+		return nil, fmt.Errorf("error preparing query UpsertDeskPreset: %w", err)
+	}
 	return &q, nil
 }
 
@@ -554,6 +566,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing deleteCampaignStmt: %w", cerr)
 		}
 	}
+	if q.deleteDeskPresetOfStmt != nil {
+		if cerr := q.deleteDeskPresetOfStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing deleteDeskPresetOfStmt: %w", cerr)
+		}
+	}
 	if q.deleteOpenBoardStmt != nil {
 		if cerr := q.deleteOpenBoardStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing deleteOpenBoardStmt: %w", cerr)
@@ -567,6 +584,11 @@ func (q *Queries) Close() error {
 	if q.deleteSessionStmt != nil {
 		if cerr := q.deleteSessionStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing deleteSessionStmt: %w", cerr)
+		}
+	}
+	if q.deskPresetsOfStmt != nil {
+		if cerr := q.deskPresetsOfStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing deskPresetsOfStmt: %w", cerr)
 		}
 	}
 	if q.dosesOfCharacterStmt != nil {
@@ -687,6 +709,11 @@ func (q *Queries) Close() error {
 	if q.improvementChoicesOfItemStmt != nil {
 		if cerr := q.improvementChoicesOfItemStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing improvementChoicesOfItemStmt: %w", cerr)
+		}
+	}
+	if q.insertDeskPresetStmt != nil {
+		if cerr := q.insertDeskPresetStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing insertDeskPresetStmt: %w", cerr)
 		}
 	}
 	if q.isCampaignMemberStmt != nil {
@@ -1109,6 +1136,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing upsertActiveEffectStmt: %w", cerr)
 		}
 	}
+	if q.upsertDeskPresetStmt != nil {
+		if cerr := q.upsertDeskPresetStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing upsertDeskPresetStmt: %w", cerr)
+		}
+	}
 	return err
 }
 
@@ -1172,9 +1204,11 @@ type Queries struct {
 	createUserStmt                         *sql.Stmt
 	damageOfCharactersStmt                 *sql.Stmt
 	deleteCampaignStmt                     *sql.Stmt
+	deleteDeskPresetOfStmt                 *sql.Stmt
 	deleteOpenBoardStmt                    *sql.Stmt
 	deletePendingCharacterMigrationStmt    *sql.Stmt
 	deleteSessionStmt                      *sql.Stmt
+	deskPresetsOfStmt                      *sql.Stmt
 	dosesOfCharacterStmt                   *sql.Stmt
 	dosesOfItemStmt                        *sql.Stmt
 	enchantsOfCharactersStmt               *sql.Stmt
@@ -1199,6 +1233,7 @@ type Queries struct {
 	hasPlayerPcStmt                        *sql.Stmt
 	improvementChoicesOfCharactersStmt     *sql.Stmt
 	improvementChoicesOfItemStmt           *sql.Stmt
+	insertDeskPresetStmt                   *sql.Stmt
 	isCampaignMemberStmt                   *sql.Stmt
 	isCharacterMemberStmt                  *sql.Stmt
 	itemChoicesOfCharactersStmt            *sql.Stmt
@@ -1283,6 +1318,7 @@ type Queries struct {
 	touchCharacterStmt                     *sql.Stmt
 	updateUserPasswordStmt                 *sql.Stmt
 	upsertActiveEffectStmt                 *sql.Stmt
+	upsertDeskPresetStmt                   *sql.Stmt
 }
 
 func (q *Queries) WithTx(tx *sql.Tx) *Queries {
@@ -1313,9 +1349,11 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		createUserStmt:                         q.createUserStmt,
 		damageOfCharactersStmt:                 q.damageOfCharactersStmt,
 		deleteCampaignStmt:                     q.deleteCampaignStmt,
+		deleteDeskPresetOfStmt:                 q.deleteDeskPresetOfStmt,
 		deleteOpenBoardStmt:                    q.deleteOpenBoardStmt,
 		deletePendingCharacterMigrationStmt:    q.deletePendingCharacterMigrationStmt,
 		deleteSessionStmt:                      q.deleteSessionStmt,
+		deskPresetsOfStmt:                      q.deskPresetsOfStmt,
 		dosesOfCharacterStmt:                   q.dosesOfCharacterStmt,
 		dosesOfItemStmt:                        q.dosesOfItemStmt,
 		enchantsOfCharactersStmt:               q.enchantsOfCharactersStmt,
@@ -1340,6 +1378,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		hasPlayerPcStmt:                        q.hasPlayerPcStmt,
 		improvementChoicesOfCharactersStmt:     q.improvementChoicesOfCharactersStmt,
 		improvementChoicesOfItemStmt:           q.improvementChoicesOfItemStmt,
+		insertDeskPresetStmt:                   q.insertDeskPresetStmt,
 		isCampaignMemberStmt:                   q.isCampaignMemberStmt,
 		isCharacterMemberStmt:                  q.isCharacterMemberStmt,
 		itemChoicesOfCharactersStmt:            q.itemChoicesOfCharactersStmt,
@@ -1424,5 +1463,6 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		touchCharacterStmt:                     q.touchCharacterStmt,
 		updateUserPasswordStmt:                 q.updateUserPasswordStmt,
 		upsertActiveEffectStmt:                 q.upsertActiveEffectStmt,
+		upsertDeskPresetStmt:                   q.upsertDeskPresetStmt,
 	}
 }

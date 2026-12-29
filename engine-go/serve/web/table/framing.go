@@ -87,7 +87,7 @@ func zoomMidScene(step string) string {
 //
 // A guarda de alvo de digitação é a mesma do atalho da barra: sem ela, digitar
 // um "-" no nome de um combatente reenquadraria o tabuleiro atrás do formulário.
-var zoomPeloTeclado = typingTargetWithout +
+var zoomPeloTeclado = typingTargetWithout + bareKey +
 	fmt.Sprintf("(evt.key === '+' || evt.key === '=' ? (() => { %s })() : "+
 		"evt.key === '-' ? (() => { %s })() : null)",
 		zoomMidScene(step(ZoomStep)), zoomMidScene(step(-ZoomStep)))
