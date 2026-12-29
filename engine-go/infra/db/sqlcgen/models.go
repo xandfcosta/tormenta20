@@ -300,6 +300,13 @@ type DeletedAccount struct {
 	Deletedat string        `json:"deletedat"`
 }
 
+type DeskPreset struct {
+	ID     int64  `json:"id"`
+	Userid int64  `json:"userid"`
+	Name   string `json:"name"`
+	Layout string `json:"layout"`
+}
+
 type EffectCastAugment struct {
 	Effectid int64  `json:"effectid"`
 	Augments string `json:"augments"`

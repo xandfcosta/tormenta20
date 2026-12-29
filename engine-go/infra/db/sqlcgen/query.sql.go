@@ -792,6 +792,23 @@ func (q *Queries) DeleteCampaign(ctx context.Context, id int64) error {
 	return err
 }
 
+const deleteDeskPresetOf = `-- name: DeleteDeskPresetOf :execrows
+DELETE FROM desk_presets WHERE id = ? AND userId = ?
+`
+
+type DeleteDeskPresetOfParams struct {
+	ID     int64 `json:"id"`
+	Userid int64 `json:"userid"`
+}
+
+func (q *Queries) DeleteDeskPresetOf(ctx context.Context, arg DeleteDeskPresetOfParams) (int64, error) {
+	result, err := q.exec(ctx, q.deleteDeskPresetOfStmt, deleteDeskPresetOf, arg.ID, arg.Userid)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const deleteOpenBoard = `-- name: DeleteOpenBoard :exec
 DELETE FROM open_boards WHERE sessionId = ? AND boardId = ?
 `
@@ -822,6 +839,38 @@ DELETE FROM sessions WHERE id = ?
 func (q *Queries) DeleteSession(ctx context.Context, id int64) error {
 	_, err := q.exec(ctx, q.deleteSessionStmt, deleteSession, id)
 	return err
+}
+
+const deskPresetsOf = `-- name: DeskPresetsOf :many
+SELECT id, userid, name, layout FROM desk_presets WHERE userId = ? ORDER BY id
+`
+
+func (q *Queries) DeskPresetsOf(ctx context.Context, userid int64) ([]DeskPreset, error) {
+	rows, err := q.query(ctx, q.deskPresetsOfStmt, deskPresetsOf, userid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DeskPreset{}
+	for rows.Next() {
+		var i DeskPreset
+		if err := rows.Scan(
+			&i.ID,
+			&i.Userid,
+			&i.Name,
+			&i.Layout,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const dosesOfCharacter = `-- name: DosesOfCharacter :many
@@ -4498,4 +4547,24 @@ func (q *Queries) UpsertActiveEffect(ctx context.Context, arg UpsertActiveEffect
 		&i.Createdat,
 	)
 	return i, err
+}
+
+const upsertDeskPreset = `-- name: UpsertDeskPreset :one
+INSERT INTO desk_presets (userId, name, layout) VALUES (?, ?, ?)
+ON CONFLICT (userId, name) DO UPDATE SET layout = excluded.layout
+RETURNING id
+`
+
+type UpsertDeskPresetParams struct {
+	Userid int64  `json:"userid"`
+	Name   string `json:"name"`
+	Layout string `json:"layout"`
+}
+
+// The same name replaces the layout: it is how a preset is rearranged.
+func (q *Queries) UpsertDeskPreset(ctx context.Context, arg UpsertDeskPresetParams) (int64, error) {
+	row := q.queryRow(ctx, q.upsertDeskPresetStmt, upsertDeskPreset, arg.Userid, arg.Name, arg.Layout)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
 }

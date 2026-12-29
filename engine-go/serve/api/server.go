@@ -257,7 +257,7 @@ func (s *Server) primeCatalogs(catalogs *engine.Catalogs) {
 	s.tableScene = table.New(
 		s.tableHost(), s.sessionLifecycle(), s.tableMemory, s.restParty(),
 		s.initiativeQueue(), s.campaignCommands(), s.campaignReads(), s.characterCommands(), s.characterReads(), s.combatStrike(),
-		s.combatRoster(), s.boardGestures())
+		s.combatRoster(), s.boardGestures(), s.accountCommands(), s.accountReads())
 }
 
 // boardGestures são os gestos que escrevem no tabuleiro E na fila, e que por

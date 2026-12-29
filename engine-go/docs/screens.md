@@ -272,6 +272,10 @@ Tabuleiro são as superfícies da barra de baixo, e a ilha fica quieta.
   ponteiro para na borda da janela. Durante o arrasto o navegador só mostra os
   TIPOS, então o que o destino precisa saber antes de soltar vai no tipo
   (`lib/creature-drop.ts` leva ali o lado da criatura).
+- **O preset é da CONTA, e o arranjo de agora é do aparelho.** O servidor guarda e desenha a
+  lista (`gm_presets.go`); quem mede a mesa ao guardar e a troca ao carregar é a ilha. Módulo
+  novo entra também em `account.BuiltinDeskPresets`: o
+  `TestEveryBuiltinPresetPlacesEachModuleOnce` cobra.
 - **De quem é o gesto** decide quem está debaixo do ponteiro quando ele começa: o
   mapa, a lista que rola ou a mesa. Espaço e o botão do meio dão a mesa em
   qualquer lugar.

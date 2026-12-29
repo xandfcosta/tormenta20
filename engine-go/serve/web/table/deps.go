@@ -3,6 +3,7 @@ package table
 import (
 	"net/http"
 
+	"t20engine/app/accounts"
 	"t20engine/app/boards"
 	"t20engine/domain/sheet"
 
@@ -102,6 +103,9 @@ type Scene struct {
 	// (ALE-353).
 	campaignCommands campaign.Commands
 	campaignReads    campaign.Reads
+	// accounts e accountReads são os da CONTA: os presets da mesa são do mestre, e valem em qualquer sessão dele.
+	accounts     accounts.Commands
+	accountReads accounts.Reads
 	// sheetCommands e sheetReads são os da FICHA: a condição de um personagem marcada pela Mesa grava na ficha dele, e
 	// a entrega põe o item na mochila.
 	sheetCommands character.Commands
@@ -138,11 +142,12 @@ func New(
 	queue initiative.Queue, campaignCommands campaign.Commands, campaignReads campaign.Reads,
 	sheetCommands character.Commands, sheetReads character.Reads, strike combat.Strike,
 	combatants combat.Combatants, gestures boards.Gestures,
+	accountCommands accounts.Commands, accountReads accounts.Reads,
 ) Scene {
 	return Scene{
 		deps: d, lifecycle: cycle, party: group, queue: queue, campaignCommands: campaignCommands, campaignReads: campaignReads,
 		sheetCommands: sheetCommands, sheetReads: sheetReads, strike: strike,
-		combatants: combatants, gestures: gestures,
+		combatants: combatants, gestures: gestures, accounts: accountCommands, accountReads: accountReads,
 		access: cycle.Access(),
 		lenses: ephemeral.lenses, chosenTabs: ephemeral.chosenTabs, displays: ephemeral.displays,
 	}

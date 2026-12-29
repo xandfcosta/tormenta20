@@ -70,6 +70,7 @@ const QUERIDOS = [
   'Clapperboard',
   'FileText',
   'Grid2x2Plus',
+  'LayoutDashboard',
   'Monitor',
   'PanelLeft',
   'PanelTop',

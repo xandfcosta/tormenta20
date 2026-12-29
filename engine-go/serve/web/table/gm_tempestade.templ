@@ -41,6 +41,7 @@ templ gmTempestadeScene(v View) {
 			@gmInbox(v)
 		</div>
 		@gmModulesMenu(v)
+		@gmPresets(v)
 		@gmNpcEditor(v)
 		@gmSessionPanel(v)
 		@gmMenu(v)
@@ -62,6 +63,7 @@ templ gmHeader(v View) {
 			@gmSessionIndicator(v)
 			<span class="ds-gm-seal">Mestre</span>
 			@ds.IconButton(ds.ButtonGhost, "Grid2x2Plus", "Módulos", templ.Attributes{"type": "button", "popovertarget": "gm-modules", "data-gm-wide": true})
+			@ds.IconButton(ds.ButtonGhost, "LayoutDashboard", "Presets", templ.Attributes{"type": "button", "popovertarget": "gm-presets", "data-gm-wide": true})
 			@gmDock(v, dockTop)
 			<span class="ds-session-spacer"></span>
 			@ui.BookSearchButton()

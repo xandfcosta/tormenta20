@@ -1,0 +1,74 @@
+package table
+
+import (
+	"fmt"
+	"strconv"
+
+	"t20engine/domain/account"
+	"t20engine/serve/web/ds"
+	"t20engine/serve/web/ui"
+)
+
+// gmPresets é o menu dos presets: um toque troca a mesa, as bordas e as barras; "Somar" mantém o que está aberto. O
+// formulário guarda a mesa de agora, que quem mede é a ilha (`lib/desk-presets.ts`).
+templ gmPresets(v View) {
+	<section id="gm-presets" popover class="ds-gm-menu-pop ds-gm-side-menu ds-gm-presets" aria-label="Presets" data-signals="{preset_name: '', preset_error: ''}">
+		<p class="ds-help">Tocar num preset troca a mesa, as bordas e as barras pelas dele. "Somar" traz os módulos dele e mantém os que estão na mesa.</p>
+		@gmPresetList(v)
+		<form data-preset-form data-on:preset-kept={ keepPresetAttr(v) }>
+			<input class="ds-input" aria-label="Nome do preset" placeholder="Nome para a mesa de agora" maxlength="30" autocomplete="off" data-bind:preset_name/>
+			@ds.Button(ds.ButtonPrimary, templ.Attributes{"type": "submit"}) {
+				Guardar como preset
+			}
+			<p role="alert" { ui.ShownWhen("$preset_error !== ''", ui.StartsHidden)... } data-text="$preset_error" class="ds-help ds-reg-error"></p>
+		</form>
+	</section>
+}
+
+templ gmPresetList(v View) {
+	<div id="gm-presets-list" class="ds-gm-presets-list">
+		for i, preset := range v.Presets {
+			@gmPresetCard(v, preset, i+1)
+		}
+	</div>
+}
+
+templ gmPresetCard(v View, preset account.DeskPreset, number int) {
+	<div class="ds-gm-preset" data-preset={ layoutJSON(preset.Layout) } data-preset-name={ preset.Name }>
+		<button
+			type="button"
+			data-preset-do="take"
+			aria-label={ preset.Name }
+			if number <= 9 {
+				aria-keyshortcuts={ "Alt+" + strconv.Itoa(number) }
+			}
+		>
+			@gmPresetThumb(thumbOf(v, preset.Layout))
+			<strong>
+				<span>{ preset.Name }</span>
+				if number <= 9 {
+					<kbd>Alt+{ strconv.Itoa(number) }</kbd>
+				}
+			</strong>
+		</button>
+		<div>
+			@ds.Button(ds.ButtonGhost, templ.Attributes{"type": "button", "data-preset-do": "add", "aria-label": "Somar " + preset.Name + " à mesa"}) {
+				Somar
+			}
+			if preset.ID != 0 {
+				@ds.IconButton(ds.ButtonGhost, "X", "Apagar o preset "+preset.Name, templ.Attributes{"type": "button", "data-on:click": deletePresetAttr(v, preset.ID)})
+			}
+		</div>
+	</div>
+}
+
+templ gmPresetThumb(thumb presetThumb) {
+	<svg viewBox={ thumb.ViewBox } aria-hidden="true">
+		for _, r := range thumb.Rects {
+			<rect x={ fmt.Sprintf("%g", r.X) } y={ fmt.Sprintf("%g", r.Y) } width={ fmt.Sprintf("%g", r.W) } height={ fmt.Sprintf("%g", r.H) } rx="0.6" data-kind={ r.Kind }></rect>
+			if r.Name != "" {
+				<text x={ fmt.Sprintf("%g", r.X+0.7) } y={ fmt.Sprintf("%g", r.Y+2.4) }>{ r.Name }</text>
+			}
+		}
+	</svg>
+}
