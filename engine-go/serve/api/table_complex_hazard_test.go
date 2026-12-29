@@ -48,7 +48,7 @@ func TestTheMasterOpensTheCrushingRoomAndThePlayerSeesItWithoutWhatTheSheetFores
 		}
 	}
 	marks := sectionOf(gm, "table-extended-marks")
-	requireFloatingCard(t, marks, "Marcar")
+	requireGmRequest(t, marks, "Marcar")
 	for _, want := range []string{`aria-label="Sucesso em Derrubar Porta"`, `aria-label="Somar uma rodada a Sala Esmagadora"`, "Encerrar o perigo"} {
 		if !strings.Contains(marks, want) {
 			t.Errorf("o cartão Marcar da sala não tem %s", want)

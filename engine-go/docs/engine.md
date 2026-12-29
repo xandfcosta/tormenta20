@@ -79,29 +79,32 @@ mão não saberia quantos dados pegar.
   seguinte. Um campo vazio recusa o gesto: misturar o dado da mesa com o do
   servidor seria pior que pedir o que falta.
 
-- **No desktop o cartão FLUTUA** e se arrasta pela cabeça (`lib/float-card.ts`,
-  `data-float` e `data-float-handle`); no celular fica no fluxo e mostra SÓ A
-  CABEÇA, e o corpo é o diálogo `attack-sheet` que ela abre. É o mesmo nó nas
-  duas larguras: no desktop o diálogo é desenhado dentro do cartão
-  (`display: contents`), para o conteúdo não existir duas vezes. A posição vive
-  no `style`, que o remendo do servidor apaga; o observador do `float-card.ts`
-  a devolve a cada remendo, antes da pintura. O `attack-card-float.spec.ts`
-  prova com um remendo que muda o PRÓPRIO cartão — passar a vez não o remenda,
-  e "ficou no lugar" mediria o nada.
-- **Os cartões NASCEM empilhados embaixo, à direita** (ver GLOSSARY,
-  **cartão flutuante**), acima do chão marcado com `data-float-floor` (a linha
-  do turno do mestre), e não no topo, onde moram as faixas. Arrastado, o cartão
-  sai da pilha e fica onde foi posto; a seta da cabeça o recolhe até a cabeça,
-  e o recolhido também fica no aparelho. O `float-dock.spec.ts` prova o lugar,
-  o recolhido depois do remendo e do recarregar, e o celular sem alça nem seta.
-- **O mesmo padrão vale para o que fica sobre o tabuleiro** (mockup aprovado,
-  ALE-653), para o mapa ser o foco no celular: o cartão do Estandarte
-  (`banner-sheet`) flutua na pilha, e a posição arrastada dele tem chave própria
-  no `float-card.ts`, para não pousar sobre o ataque; o cartão do movimento
-  (`move-sheet`) mostra no celular a cabeça com o Confirmar à mão, e no desktop
-  fica no pé do mapa, sem flutuar. A faixa continua região à parte, FORA do
-  mapa: dentro dele, cada aliado tocado remendaria o mapa debaixo do dedo de
-  quem arrasta. O `board-cards-mobile.spec.ts` mede as duas cabeças.
+- **Na mesa do JOGADOR o cartão FLUTUA** no desktop e se arrasta pela cabeça
+  (`lib/float-card.ts`, `data-float` e `data-float-handle`); no celular fica no
+  fluxo e mostra SÓ A CABEÇA, e o corpo é o diálogo `attack-sheet` que ela abre.
+  É o mesmo nó nas duas larguras: no desktop o diálogo é desenhado dentro do
+  cartão (`display: contents`), para o conteúdo não existir duas vezes. Ele nasce
+  embaixo, à direita, e a posição vive no `style`, que o remendo do servidor
+  apaga; o observador do `float-card.ts` a devolve a cada remendo, antes da
+  pintura. O `attack-card-float.spec.ts` prova com um remendo que muda o PRÓPRIO
+  cartão — passar a vez não o remenda, e "ficou no lugar" mediria o nada.
+- **Na mesa do MESTRE ele é um pedido das notificações** (ver GLOSSARY,
+  **notificações**, **pedido** e **sino**), com o movimento proposto, o teste de
+  quem sangra, o Estandarte e o Marcar. Cada pedido é uma região do fluxo dentro
+  de um INVÓLUCRO que não é região (`gmRequestSlot`): o `lib/gm-inbox.ts` escreve
+  nele o que é do aparelho — o aviso à vista, o item aberto —, e o remendo, que
+  reescreve os atributos da região, não alcança o que está em volta. O aviso
+  nasce quando a `data-request-key` muda, então a chave diz o que o pedido PERGUNTA:
+  julgar e confirmar o mesmo golpe são duas, e mais uma parada no mesmo movimento
+  é a mesma. O que o sino conta é do servidor (`requestsWaiting`), e o resto é do
+  navegador, no `gm-inbox.spec.ts`.
+- **No celular não há notificações**: a caixa e os invólucros são
+  `display: contents`, e cada pedido fica no fluxo da mesa. O do movimento
+  (`move-sheet`) pousa sobre o pé do mapa sem altura própria, para o mapa não
+  encolher debaixo do dedo que soltou a peça, e a cabeça traz o Confirmar à mão.
+  O `board-cards-mobile.spec.ts` mede as duas cabeças.
+- **O pedido mora FORA do mapa**: dentro dele, cada aliado tocado no Estandarte
+  remendaria o mapa debaixo do dedo de quem arrasta.
 
 **A dose da Injeção alquímica sai na decisão** (p165): o provisório leva a dose desde o
 d20, e o `session.Store.RuleAttack` a tira da arma no acerto e no crítico, na mesma

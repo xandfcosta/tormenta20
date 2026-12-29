@@ -8,13 +8,12 @@ import (
 	"testing"
 )
 
-// A FAIXA E O CARTÃO TÊM DONO (ver GLOSSARY, **cartão flutuante**): o `strikeBand` escreve a faixa e o `floatCard`
-// escreve o cartão, com a alça e a seta. Escritos à mão, um cartão novo nascia sem a seta de recolher e a faixa
+// A FAIXA, O CARTÃO E O PEDIDO TÊM DONO (ver GLOSSARY, **cartão flutuante** e **pedido**): o `strikeBand` escreve a
+// faixa, o `floatCard` escreve o cartão, com a alça e a seta, e o `gmRequest` escreve o pedido, com a chave. Escritos à mão, um cartão novo nascia sem a seta de recolher e a faixa
 // nova sem o `role`, e nenhum teste via — a estrutura morava repetida em cada tela.
 //
 // O guarda lê os `.templ` do ÍNDICE do git, e não o disco, pela regra do `git add` antes do `go test`. O padrão é o
-// da tag que só os dois componentes escrevem: a classe `ds-strike` sozinha e o atributo `data-float` sem sufixo
-// (o `data-float-floor` da linha do turno é outra coisa).
+// da tag que só os três componentes escrevem: a classe `ds-strike` sozinha e o atributo `data-float` sem sufixo.
 func TestEveryBandAndCardIsDrawnByItsComponent(t *testing.T) {
 	out, err := exec.Command("git", "ls-files", "-z", "--cached", "--", "*.templ").Output()
 	if err != nil {
@@ -33,7 +32,7 @@ func TestEveryBandAndCardIsDrawnByItsComponent(t *testing.T) {
 		measured++
 		for i, line := range strings.Split(string(raw), "\n") {
 			if handWritten.MatchString(line) {
-				t.Errorf("%s:%d escreve a faixa ou o cartão à mão: use o `strikeBand` ou o `floatCard` (float_card.templ), "+
+				t.Errorf("%s:%d escreve a faixa ou o cartão à mão: use o `strikeBand`, o `floatCard` ou o `gmRequest` (float_card.templ), "+
 					"que são os donos da estrutura\n\t%s", file, i+1, strings.TrimSpace(line))
 			}
 		}

@@ -1,0 +1,113 @@
+package table
+
+import (
+	"strconv"
+
+	"t20engine/serve/web/ds"
+	"t20engine/serve/web/ui"
+)
+
+// gmInbox são as NOTIFICAÇÕES (ver GLOSSARY): tudo que espera o mestre, num painel que o sino abre no desktop. No
+// celular a caixa some (`display: contents`) e cada pedido fica no fluxo da mesa, com a cabeça à vista.
+//
+// O INVÓLUCRO DE CADA PEDIDO NÃO É REGIÃO, e é isso que deixa o `lib/gm-inbox.ts` guardar nele o que é do aparelho
+// (o aviso à vista, o item aberto): o stream remenda a região de DENTRO e reescreve os atributos dela.
+templ gmInbox(v View) {
+	<aside id="gm-inbox" class="ds-inbox" aria-label="Notificações" data-attr:data-open="$gm_inbox_open">
+		<div class="ds-inbox-head">
+			<b>Notificações</b>
+			@ds.IconButton(ds.ButtonGhost, "X", "Fechar as notificações", templ.Attributes{"type": "button", "data-on:click": "$gm_inbox_open = false"})
+		</div>
+		<p class="ds-help ds-inbox-empty">Nada esperando você.</p>
+		<h3 class="ds-inbox-group" data-group="waits">Esperando você</h3>
+		<h3 class="ds-inbox-group" data-group="ongoing">Em andamento</h3>
+		for _, request := range gmRequests(v) {
+			@gmRequestSlot(request)
+		}
+		<p class="ds-sr-only" role="status" data-inbox-said></p>
+	</aside>
+}
+
+// gmRequestSlot é o invólucro de um pedido: a região dele, e os dois botões que são só do desktop — a seta que abre
+// e recolhe, e o X que dispensa o aviso.
+templ gmRequestSlot(request gmRequestEntry) {
+	<div class="ds-request" data-request={ request.Kind } { request.Attrs... }>
+		@request.Body
+		<span class="ds-request-acts">
+			<button type="button" class="ds-button" data-variant="ghost" data-icon data-request-fold aria-expanded="false" aria-label={ "Abrir ou recolher " + request.What } title={ "Abrir ou recolher " + request.What }>
+				@ui.Icon("ChevronDown", "ds-icon")
+			</button>
+			<button type="button" class="ds-button" data-variant="ghost" data-icon data-request-dismiss aria-label={ "Fechar o aviso: " + request.What + " continua nas notificações" } title="Fechar: o pedido continua nas notificações">
+				@ui.Icon("X", "ds-icon")
+			</button>
+		</span>
+		<span class="ds-request-clock" aria-hidden="true"></span>
+	</div>
+}
+
+// gmBell é o SINO na linha do turno: abre as notificações e diz quantos pedidos esperam o mestre.
+templ gmBell(waiting int) {
+	<button
+		type="button"
+		class="ds-button ds-bell"
+		data-variant="secondary"
+		data-icon
+		aria-controls="gm-inbox"
+		aria-expanded="false"
+		data-attr:aria-expanded="$gm_inbox_open ? 'true' : 'false'"
+		aria-label={ bellLabel(waiting) }
+		title={ bellLabel(waiting) }
+		data-on:click="$gm_inbox_open = !$gm_inbox_open"
+	>
+		@ui.Icon("Bell", "ds-icon")
+		if waiting > 0 {
+			<b class="ds-bell-count" aria-hidden="true">{ strconv.Itoa(waiting) }</b>
+		}
+	</button>
+}
+
+// gmMove é o movimento proposto que o mestre confirma, a REGIÃO `table-move`. A cabeça traz a conta e o Confirmar à
+// mão: arrastar uma peça e confirmar é o gesto mais repetido da mesa, e não pode custar um toque a mais.
+templ gmMove(b BoardView) {
+	if b.Movement != nil && b.Movement.Mine {
+		@gmRequest("table-move", "Movimento proposto", moveRequestKey(b.Movement), templ.Attributes{"data-move-request": true}, gmMoveHead(b)) {
+			@ds.Dialog(moveSheet, b.Movement.Label+" · movimento", nil) {
+				@tempestadeMoveBody(b)
+			}
+			<button type="button" class="ds-strike-open" commandfor={ moveSheet } command="show-modal" aria-label="Abrir o movimento"></button>
+		}
+	} else {
+		<section id="table-move" hidden></section>
+	}
+}
+
+templ gmMoveHead(b BoardView) {
+	// O ESPAÇO do rabo vai como expressão: texto de elemento que começa com espaço perde o espaço
+	// na geração do templ (ver `docs/screens.md`).
+	<span class="ds-board-seal">Movimento<span class="ds-seal-tail">{ " proposto" }</span></span>
+	@moveSummaryLine(b)
+	if !b.Movement.NoActionLeft {
+		<span class="ds-move-quick">
+			@ds.Button(ds.ButtonPrimary, templ.Attributes{"type": "button", "data-on:click": moveCommand(b, "confirmar")}) {
+				Confirmar
+			}
+		</span>
+	}
+}
+
+// gmBleeding é o teste de quem sangra (p236), a REGIÃO `table-bleeding`: ele chega com a vez de quem caiu, e o
+// mestre o responde antes do Próximo.
+templ gmBleeding(v View) {
+	if v.Bleeding != nil {
+		@gmRequest("table-bleeding", "Sangramento", bleedingRequestKey(v.Bleeding), templ.Attributes{"data-bleeding-request": true}, gmBleedingHead(v.Bleeding)) {
+			@bleedingAnswer(v)
+		}
+	} else {
+		<section id="table-bleeding" hidden></section>
+	}
+}
+
+templ gmBleedingHead(b *bleedingView) {
+	@ds.Badge("Sangramento", true)
+	<span class="ds-request-line">{ b.Line }</span>
+}

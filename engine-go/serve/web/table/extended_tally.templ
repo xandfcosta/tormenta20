@@ -55,7 +55,7 @@ templ looseBand(t live.ExtendedTest) {
 // um toque a mais toda vez (decisão do dono).
 templ gmExtendedMarks(v View) {
 	if len(v.Open) > 0 && v.GM != nil {
-		@floatCard("table-extended-marks", "Marcar", "o Marcar", templ.Attributes{"data-extended-marks": true}, extendedMarksHead(v.Open)) {
+		@gmRequest("table-extended-marks", "Marcar", openMarksKey(v.Open), templ.Attributes{"data-extended-marks": true, "data-ongoing": true}, extendedMarksHead(v.Open)) {
 			if len(v.Open) == 1 && v.Open[0].Clock == nil && len(v.Open[0].Tests[0].Who) == 0 {
 				@looseGroupMarks(v, v.Open[0].Tests[0])
 			} else {

@@ -3048,7 +3048,7 @@
    * à direita. A alça e a seta são do desktop, onde o cartão se arrasta e recolhe. */
   /* A LOMBADA é a matéria do cartão nas duas larguras; a sombra é só de quem paira,
    * no desktop. */
-  .ds-strike[data-float] {
+  .ds-strike:is([data-float], [data-request-key]) {
     border: 0;
     border-left: 3px solid var(--ds-action);
   }
@@ -3184,6 +3184,7 @@
    * nó só para as duas larguras, e o conteúdo não se desenha duas vezes. */
   .ds-strike[data-attack],
   .ds-strike[data-banner],
+  .ds-strike[data-move-request],
   .ds-board-card[data-move-card] {
     position: relative;
   }
@@ -3230,32 +3231,37 @@
     }
     .ds-strike[data-attack] > #attack-sheet,
     .ds-strike[data-banner] > #banner-sheet,
-    .ds-board-card[data-move-card] > #move-sheet {
+    :is(.ds-board-card, .ds-strike) > #move-sheet {
       display: contents;
     }
     .ds-strike[data-attack] > #attack-sheet > .ds-dialog-head,
     .ds-strike[data-banner] > #banner-sheet > .ds-dialog-head,
-    .ds-board-card[data-move-card] > #move-sheet > .ds-dialog-head {
+    :is(.ds-board-card, .ds-strike) > #move-sheet > .ds-dialog-head {
       display: none;
     }
     .ds-strike[data-attack] > #attack-sheet > .ds-dialog-body,
     .ds-strike[data-banner] > #banner-sheet > .ds-dialog-body,
-    .ds-board-card[data-move-card] > #move-sheet > .ds-dialog-body {
+    :is(.ds-board-card, .ds-strike) > #move-sheet > .ds-dialog-body {
       display: grid;
       gap: 0.375rem;
       padding: 0;
       overflow: visible;
     }
-    /* No desktop o corpo já diz a conta e traz o Confirmar: a cabeça do movimento
+    /* Com o corpo à vista, ele já diz a conta e traz o Confirmar: a cabeça do movimento
      * volta a ser só o selo. */
-    .ds-move-summary,
-    .ds-move-quick {
+    .ds-board-card[data-move-card] .ds-move-summary,
+    .ds-request[data-expanded] :is(.ds-move-summary, .ds-move-quick) {
       display: none;
     }
-    /* Os aliados do Estandarte vão em duas colunas. */
+    /* Os aliados do Estandarte vão em duas colunas, e o nome comprido quebra a linha. */
     .ds-strike[data-banner] .ds-strike-foot {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ds-strike[data-banner] .ds-strike-foot > .ds-button {
+      height: auto;
+      padding: 0.25rem 0.5rem;
+      white-space: normal;
     }
   }
   /* NO DESKTOP O CARTÃO FLUTUA sobre a mesa, e não empurra as superfícies para
@@ -3264,9 +3270,9 @@
    *
    * A MATÉRIA É O QUE O SEPARA DA FAIXA (ver GLOSSARY, **cartão flutuante**): a faixa
    * é plana e de contorno, o que todos leem; o cartão tem superfície cheia, sombra,
-   * a lombada à esquerda e a alça visível, a ação do mestre. Ele NASCE embaixo, à
-   * direita: o `float-card.ts` os empilha ali acima da linha do turno, e o lugar
-   * abaixo é só o de antes do script — nunca o topo, onde moram as faixas. */
+   * a lombada à esquerda e a alça visível. Ele NASCE embaixo, à direita: o
+   * `float-card.ts` o põe ali, e o lugar abaixo é só o de antes do script — nunca
+   * o topo, onde moram as faixas. */
   @media (min-width: 64rem) {
     .ds-strike[data-float] {
       position: fixed;
@@ -3279,14 +3285,11 @@
         0 0 0 1px var(--ds-line),
         0 12px 32px rgb(0 0 0 / 0.35);
     }
-    /* NO MÁXIMO METADE DA JANELA, e o corpo rola (decisão do dono): a pilha fica
-     * na metade de baixo, e o topo — as faixas e os botões do canto do mapa, como
-     * a cortina — continua livre. O Estandarte de uma mesa grande subia até lá e
-     * interceptava o clique. A cabeça fica presa no topo do cartão enquanto rola.
-     * Com dois cartões, a pilha para abaixo das faixas e dá a cada um a altura de
-     * `--float-room` (`fitStack`). */
+    /* NO MÁXIMO METADE DA JANELA, e o corpo rola (decisão do dono): o topo — as
+     * faixas e os botões do canto do mapa — continua livre. A cabeça fica presa no
+     * topo do cartão enquanto rola. */
     .ds-strike[data-float] {
-      max-height: min(50dvh, var(--float-room, 50dvh));
+      max-height: 50dvh;
       overflow-y: auto;
       overscroll-behavior: contain;
     }
@@ -3317,9 +3320,6 @@
     }
     .ds-float-fold > .ds-icon {
       transition: transform 0.15s;
-    }
-    .ds-strike[data-measuring] .ds-float-fold > .ds-icon {
-      transition: none;
     }
     .ds-strike[data-folded] .ds-float-fold > .ds-icon {
       transform: rotate(180deg);
@@ -3770,6 +3770,268 @@
     font-size: var(--ds-t-xs);
     font-weight: 700;
   }
+  /* AS NOTIFICAÇÕES DO MESTRE (ver GLOSSARY). NO CELULAR não há painel: o pé, a
+   * caixa e os invólucros somem (`display: contents`), e cada pedido é um filho da
+   * mesa, no lugar que a ordem lhe dá — o ataque logo abaixo do cabeçalho, o que é
+   * da vez encostado na linha do turno, e o movimento por cima do pé do mapa. */
+  .ds-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .ds-gm-foot,
+  .ds-inbox,
+  .ds-request {
+    display: contents;
+  }
+  .ds-inbox > :not(.ds-request, .ds-sr-only),
+  .ds-request-acts,
+  .ds-request-clock,
+  .ds-bell {
+    display: none;
+  }
+  .ds-request-line {
+    flex-basis: 100%;
+    font-size: var(--ds-t-sm);
+    font-weight: 600;
+  }
+  @media (max-width: 63.99rem) {
+    .ds-session:has(> .ds-gm-foot) > .ds-new-version {
+      order: -3;
+    }
+    .ds-session:has(> .ds-gm-foot) > #table-header {
+      order: -2;
+    }
+    .ds-request > #table-attack {
+      order: -1;
+    }
+    .ds-request > #table-bleeding {
+      order: 1;
+      margin-bottom: 0.5rem;
+    }
+    /* Sem altura própria: o mapa não encolhe debaixo do dedo que acabou de soltar
+     * a peça. O pedido fica acima da barra das ferramentas. */
+    .ds-request[data-request='move'] {
+      position: relative;
+      z-index: 8;
+      display: block;
+      order: 1;
+      height: 0;
+    }
+    .ds-request > #table-move {
+      position: absolute;
+      right: 0;
+      bottom: 4.75rem;
+      left: 0;
+      margin: 0 0.5rem;
+      box-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
+    }
+    .ds-strike[data-move-request] > .ds-strike-head {
+      flex-wrap: nowrap;
+      min-width: 0;
+    }
+  }
+  @media (min-width: 64rem) {
+    .ds-gm-foot {
+      position: relative;
+      display: block;
+      order: 2;
+    }
+    .ds-bell {
+      position: relative;
+      display: inline-flex;
+    }
+    .ds-bell-count {
+      position: absolute;
+      top: -0.3125rem;
+      right: -0.3125rem;
+      display: grid;
+      place-items: center;
+      min-width: 1.25rem;
+      height: 1.25rem;
+      padding: 0 0.3125rem;
+      border-radius: var(--ds-r-pill);
+      background: var(--ds-action);
+      box-shadow: 0 0 0 2px var(--ds-surface);
+      color: var(--ds-action-ink);
+      font-size: var(--ds-t-xs);
+      font-weight: 700;
+      line-height: 1;
+    }
+    /* A CAIXA paira acima do sino. Fechada, ela só tem os avisos, e o vão entre eles
+     * deixa o clique passar para a mesa. */
+    .ds-inbox {
+      position: absolute;
+      bottom: 100%;
+      left: 0;
+      z-index: 40;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      /* A largura da FILA, que é o que está embaixo: mais larga, a caixa cobriria a
+       * barra das ferramentas do mapa. O respiro em volta é da sombra dos avisos,
+       * que a rolagem cortaria. */
+      width: 23.5rem;
+      padding: 0.5rem 0.75rem;
+      max-height: 60dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      pointer-events: none;
+    }
+    .ds-inbox[data-open] {
+      bottom: calc(100% + 0.5rem);
+      left: 0.75rem;
+      width: 22rem;
+      padding: 0.75rem;
+      border: 1px solid var(--ds-line-strong);
+      border-radius: var(--ds-r-surface);
+      background: var(--ds-bg);
+      box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+      pointer-events: auto;
+    }
+    .ds-inbox[data-open] > .ds-inbox-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .ds-inbox-group {
+      margin: 0;
+      color: var(--ds-ink-2);
+      font-size: var(--ds-t-xs);
+      font-weight: 700;
+    }
+    .ds-inbox[data-open]:not(:has(> .ds-request > [data-request-key])) > .ds-inbox-empty,
+    .ds-inbox[data-open]:has(> .ds-request > [data-request-key]:not([data-request-key=''], [data-ongoing])) > [data-group='waits'],
+    .ds-inbox[data-open]:has(> .ds-request > :is([data-request-key=''], [data-ongoing])) > [data-group='ongoing'] {
+      display: block;
+    }
+    /* O QUE NÃO ESPERA o mestre desce para "Em andamento", sem trocar de lugar na página. */
+    .ds-inbox > [data-group='ongoing'] {
+      order: 1;
+    }
+    .ds-request:has(> :is([data-request-key=''], [data-ongoing])) {
+      order: 2;
+    }
+    /* O `!important` vence o `display: none` que o `data-show` do movimento escreve no
+     * estilo do nó: no desktop não há superfície escondida. */
+    .ds-request {
+      position: relative;
+      display: none !important;
+      flex: none;
+      overflow: hidden;
+      border-radius: var(--ds-r-surface);
+      pointer-events: auto;
+    }
+    .ds-inbox[data-open] > .ds-request:has(> [data-request-key]),
+    .ds-request[data-fresh]:has(> [data-request-key]) {
+      display: block !important;
+    }
+    .ds-request[data-fresh] {
+      border: 1px solid var(--ds-line-strong);
+      box-shadow: 0 8px 24px rgb(0 0 0 / 0.3);
+    }
+    .ds-inbox[data-open] > .ds-request {
+      border: 1px solid var(--ds-line);
+      box-shadow: none;
+    }
+    .ds-request[data-flash] {
+      outline: 2px solid var(--ds-action);
+      outline-offset: -2px;
+    }
+    .ds-request > .ds-strike {
+      max-width: none;
+      margin: 0;
+    }
+    /* A CABEÇA é o que o aviso mostra, e tocar nela abre o resto. */
+    .ds-request > .ds-strike > .ds-strike-head {
+      min-height: 2.75rem;
+      padding-right: 2.75rem;
+      cursor: pointer;
+    }
+    .ds-request[data-fresh]:not([data-expanded]) > .ds-strike > .ds-strike-head {
+      padding-right: 5.5rem;
+    }
+    .ds-request:not([data-expanded]) > .ds-strike > :not(.ds-strike-head) {
+      display: none !important;
+    }
+    .ds-request-acts {
+      position: absolute;
+      top: 0.75rem;
+      right: 0.5rem;
+      display: flex;
+    }
+    /* ABERTO, o aviso perde o X: o corpo do ataque tem outro, que CANCELA o golpe, e dois
+     * iguais no mesmo cartão se confundem. Recolher o traz de volta. */
+    .ds-inbox[data-open] [data-request-dismiss],
+    .ds-request[data-expanded] [data-request-dismiss] {
+      display: none;
+    }
+    /* O MOVIMENTO em duas linhas: numa só, o Confirmar e os botões do aviso não deixam
+     * lugar para o nome de quem anda. */
+    .ds-request:not([data-expanded]) > [data-move-request] > .ds-strike-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      row-gap: 0.125rem;
+    }
+    .ds-request:not([data-expanded]) .ds-board-seal {
+      justify-self: start;
+    }
+    .ds-request:not([data-expanded]) .ds-seal-tail {
+      display: none;
+    }
+    .ds-request:not([data-expanded]) .ds-move-summary {
+      grid-row: 2;
+    }
+    .ds-request:not([data-expanded]) .ds-move-quick {
+      grid-row: 1 / span 2;
+      grid-column: 2;
+      align-self: center;
+    }
+    [data-request-fold] > .ds-icon {
+      transition: transform 0.15s;
+    }
+    .ds-request[data-expanded] [data-request-fold] > .ds-icon {
+      transform: rotate(180deg);
+    }
+    /* O TEMPO do aviso, só desenho: quem conta, e diz quanto dura, é o `gm-inbox.ts`, que para
+     * pelos mesmos motivos. */
+    .ds-request[data-fresh]:not([data-expanded]) > .ds-request-clock {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      display: block;
+      height: 3px;
+      background: var(--ds-action);
+      animation: ds-request-clock var(--notice-ms) linear forwards;
+      transform-origin: left;
+    }
+    .ds-inbox[data-open] > .ds-request > .ds-request-clock {
+      display: none !important;
+    }
+    .ds-request:is(:hover, :focus-within) > .ds-request-clock {
+      animation-play-state: paused;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ds-request[data-fresh] > .ds-request-clock {
+      display: none !important;
+    }
+    [data-request-fold] > .ds-icon {
+      transition: none;
+    }
+  }
+  @keyframes ds-request-clock {
+    to {
+      transform: scaleX(0);
+    }
+  }
   .ds-gm-turn {
     display: flex;
     order: 2;
@@ -3784,9 +4046,6 @@
     margin-left: 0.25rem;
     color: var(--ds-action);
     font-weight: 600;
-  }
-  .ds-gm-turn > [data-bleeding] {
-    flex-basis: 100%;
   }
   .ds-gm-turn-what {
     flex: 1;
@@ -3858,6 +4117,10 @@
     grid-template-columns: 5rem minmax(0, 7rem) 1rem;
     align-items: center;
     gap: 0.5rem;
+  }
+  /* QUEM CAIU leva a palavra ao lado do número, e a barra é que cede. */
+  .ds-gm-vital:has(.ds-down) {
+    grid-template-columns: max-content minmax(0, 7rem) 1rem;
   }
   .ds-gm-eye {
     display: grid;
@@ -4127,6 +4390,9 @@
   }
   .ds-gm-member-vitals .ds-gm-vital {
     grid-template-columns: 4.5rem minmax(0, 1fr) 0;
+  }
+  .ds-gm-member-vitals .ds-gm-vital:has(.ds-down) {
+    grid-template-columns: max-content minmax(0, 1fr) 0;
   }
   /* O PRESENTE e a ficha, juntos na terceira coluna da linha do Grupo. */
   .ds-gm-member-actions {

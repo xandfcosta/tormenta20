@@ -379,8 +379,8 @@ func reportWriteWatch(code int) int {
 }
 
 // judgeBaseline confronta as violações de uma rodada com a linha de base de um guarda: reprova a violação
-// NOVA e a linha da base que deixou de violar, porque a base só encolhe. `keyOf` tira da violação o detalhe
-// que muda de rodada para rodada, e a chave é o que a base guarda.
+// NOVA e a linha da base que deixou de violar, porque a base só encolhe. A função da chave tira da violação
+// o detalhe que muda de rodada para rodada, e a chave é o que a base guarda.
 //
 // A suíte FILTRADA (`-run`) não exercita tudo: ela não pode dizer que um par da base saiu. Só a rodada
 // inteira julga a linha de base.

@@ -2,10 +2,10 @@ package table
 
 import "t20engine/serve/web/ui"
 
-// A FAIXA E O CARTÃO (ver GLOSSARY, **rolagem informada** e **cartão flutuante**): a faixa é o que todos leem, o
-// cartão é a ação em que alguém escolhe. Cada um é UM componente, dono da própria estrutura — o contorno e a
-// cabeça da faixa; o `data-float`, a alça de arrastar, a alça visível e a seta do cartão —, e quem os usa entrega
-// só a cabeça e o corpo dele. Escritos à mão em cada tela, um cartão novo nascia sem a seta, e ninguém via.
+// A FAIXA, O CARTÃO E O PEDIDO (ver GLOSSARY, **rolagem informada**, **cartão flutuante** e **pedido**): a faixa é o
+// que todos leem, o cartão é o ataque na mesa do jogador, e o pedido é a ação em que o mestre escolhe, dentro das
+// notificações. Cada um é UM componente, dono da própria estrutura, e quem os usa entrega só a cabeça e o corpo
+// dele. Escritos à mão em cada tela, um cartão novo nascia sem a seta, e ninguém via.
 
 // strikeBand é a faixa: a região `id`, com o nome acessível `label`, a cabeça `head` e o corpo nos filhos. Os
 // `attrs` são o que é só dela (o `data-test`).
@@ -19,14 +19,25 @@ templ strikeBand(id, label string, attrs templ.Attributes, head templ.Component)
 }
 
 // floatCard é o cartão flutuante: a região `id`, com o nome acessível `label`, a cabeça `head` entre a alça e a
-// seta (que diz recolher ou abrir `what`), e o corpo nos filhos. Os `attrs` são o que é só dele (`data-attack`,
-// `data-banner`, `data-float-fleeting`).
+// seta (que diz recolher ou abrir `what`), e o corpo nos filhos. Os `attrs` são o que é só dele (`data-attack`).
 templ floatCard(id, label, what string, attrs templ.Attributes, head templ.Component) {
 	<section id={ id } class="ds-strike" { attrs... } data-float aria-label={ label }>
 		<div class="ds-strike-head" data-float-handle>
 			@floatGrip()
 			@head
 			@floatFold(what)
+		</div>
+		{ children... }
+	</section>
+}
+
+// gmRequest é o pedido: a região `id`, com o nome acessível `label`, a cabeça `head` e o corpo nos filhos. A `key`
+// diz ao navegador que ele é novo (`lib/gm-inbox.ts`), e vazia quer dizer que ele não espera o mestre. O
+// `data-ongoing` nos `attrs` é do que fica aberto sem esperar ninguém (o Marcar): avisa ao nascer, e não conta.
+templ gmRequest(id, label, key string, attrs templ.Attributes, head templ.Component) {
+	<section id={ id } class="ds-strike" { attrs... } data-request-key={ key } aria-label={ label }>
+		<div class="ds-strike-head">
+			@head
 		</div>
 		{ children... }
 	</section>

@@ -37,6 +37,7 @@ const QUERIDOS = [
   // A porta (ALE-524) e a mesa do mestre no Tempestade (ALE-522). Eles
   // entraram à mão no `icons.templ`, e o gerador os apagava a cada rodada.
   'CircleAlert',
+  'Bell',
   'BookOpen',
   'Paintbrush',
   'ListOrdered',

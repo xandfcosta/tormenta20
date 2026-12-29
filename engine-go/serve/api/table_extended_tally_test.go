@@ -53,7 +53,7 @@ func TestTheMasterOpensTheExtendedTestAndOnlyHeMarksIt(t *testing.T) {
 		t.Error("a faixa do teste estendido tem os botões de marcar: eles moram no cartão Marcar")
 	}
 	marks := sectionOf(gm, "table-extended-marks")
-	requireFloatingCard(t, marks, "Marcar")
+	requireGmRequest(t, marks, "Marcar")
 	if !strings.Contains(marks, "Marcar um sucesso") || !strings.Contains(marks, `class="ds-float-count">2/5<`) {
 		t.Error("o cartão Marcar não tem o sucesso ou não diz o placar 2/5 na cabeça")
 	}

@@ -20,17 +20,14 @@ templ gmTempestadeScene(v View) {
 		id="table"
 		class="ds-session"
 		data-attr:style={ dragOffsetStyle }
-		data-signals="{gm_queue_open: true, gm_amount: 1, gm_add_tab: 'combatant', gm_terrain_open: false}"
+		data-signals="{gm_queue_open: true, gm_amount: 1, gm_add_tab: 'combatant', gm_terrain_open: false, gm_inbox_open: false}"
 	>
 		@newVersionNotice()
 		@gmHeader(v)
-		@gmAttack(v)
 		for _, kind := range seenRolls(v) {
 			@informedRoll(kind, v.Rolls[kind])
 		}
 		@extendedBand(v)
-		@gmExtendedMarks(v)
-		@gmBanner(v)
 		<nav class="ds-session-nav ds-gm-nav" aria-label="Superfícies do mestre">
 			for _, s := range gmSurfaces {
 				<button type="button" { surfaceMark(s.ID)... } data-on:click={ pickSurface(s.ID) }>
@@ -39,7 +36,7 @@ templ gmTempestadeScene(v View) {
 				</button>
 			}
 		</nav>
-		<div class="ds-gm-grid" data-float-ceiling data-class="{'ds-gm-no-queue': !$gm_queue_open}">
+		<div class="ds-gm-grid" data-class="{'ds-gm-no-queue': !$gm_queue_open}">
 			<div class="ds-session-surface ds-gm-col" data-gm-col="queue" { surfaceShown(superficieDaMesa)... }>
 				@sessionScroll("A fila") {
 					@gmQueue(v)
@@ -53,7 +50,10 @@ templ gmTempestadeScene(v View) {
 				@gmBoardRegion(v)
 			</div>
 		</div>
-		@gmTurnBar(v)
+		<div class="ds-gm-foot">
+			@gmTurnBar(v)
+			@gmInbox(v)
+		</div>
 		@gmMenu(v)
 		@gmAddDialog(v)
 		@gmConditionPicker(v)
@@ -83,16 +83,12 @@ templ gmHeader(v View) {
 // gmTurnBar é a linha do turno, fixa embaixo: o que a vez ainda tem, o ‹ e o
 // Próximo. Não repete quem joga — o nome já está no topo.
 templ gmTurnBar(v View) {
-	<div id="table-commands" class="ds-gm-turn" data-float-floor>
-		// O TESTE DE QUEM SANGRA (p236) mora na linha do turno: ele chega com a
-		// vez de quem caiu, e o mestre o responde antes do Próximo.
-		if v.Bleeding != nil {
-			@tempestadeBleeding(v)
-		}
+	<div id="table-commands" class="ds-gm-turn">
 		if v.GM != nil && len(v.GM.Due) > 0 {
 			@gmDueRolls(v)
 		}
 		if v.GM != nil {
+			@gmBell(requestsWaiting(v))
 			<span class="ds-row-meta ds-gm-turn-what" aria-live="polite">{ v.GM.Counter }</span>
 			<p class="ds-help ds-reg-error" { ui.ShownWhen("$command_error != ''", ui.StartsHidden)... } data-text="$command_error" aria-live="assertive"></p>
 			if v.SceneActive {

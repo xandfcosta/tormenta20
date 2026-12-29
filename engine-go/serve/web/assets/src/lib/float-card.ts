@@ -1,40 +1,29 @@
 /**
- * O CARTÃO QUE FLUTUA no desktop (ALE-536): o do ataque deixa de empurrar as
- * superfícies para baixo e paira sobre a mesa, e a cabeça dele é a alça de
- * arrastar. No celular ele continua no fluxo — quem decide é o CSS, pela
- * largura; aqui só se arrasta quando o cartão está de fato `position: fixed`.
+ * O CARTÃO QUE FLUTUA no desktop (ALE-536): o do ataque, na mesa do JOGADOR, deixa de empurrar as superfícies para
+ * baixo e paira sobre a mesa, e a cabeça dele é a alça de arrastar. No celular ele continua no fluxo — quem decide é
+ * o CSS, pela largura; aqui só se arrasta quando o cartão está de fato `position: fixed`. Na mesa do mestre o ataque
+ * é um pedido das notificações (`gm-inbox.ts`).
  *
  * # Por que a posição sobrevive ao servidor
  *
  * O stream remenda o cartão a cada mudança da mesa, e o remendo reescreve os
  * atributos para o que o servidor mandou — o `style` posto aqui some no tique.
- * Quem o devolve é o observador do `body`: ele RECOLOCA cada cartão a cada
- * remendo, do armazenamento deste aparelho ou da pilha, e roda antes da
- * pintura. Por isso o cartão não declara `data-preserve-attr`: seria uma
+ * Quem o devolve é o observador do `body`, do armazenamento deste aparelho ou do lugar onde o cartão nasce, e ele
+ * roda antes da pintura. Por isso o cartão não declara `data-preserve-attr`: seria uma
  * segunda forma de dizer a mesma coisa (sabotado: sem ela, o
  * `attack-card-float.spec.ts` continua verde).
  *
  * # Onde nasce, e o recolher
  *
- * O cartão que ninguém arrastou NASCE empilhado embaixo, à direita, acima do
- * chão marcado com `data-float-floor` (a linha do turno do mestre) — e não no
- * topo, onde moram as faixas que todos leem (ver GLOSSARY, **cartão
- * flutuante**). Arrastado, ele sai da pilha e fica onde foi posto. A seta da
- * cabeça (`data-float-fold`) o recolhe até a cabeça; o recolhido também fica
- * no aparelho, e é REAPLICADO a cada remendo pelo mesmo observador.
- *
- * A pilha para no TETO marcado com `data-float-ceiling`, abaixo das faixas. Sem espaço para todos abertos, o mais
- * alto encolhe, e depois recolhe (`fitStack`, decisão do dono).
+ * O cartão que ninguém arrastou NASCE embaixo, à direita, e não no topo, onde moram as faixas que todos leem (ver
+ * GLOSSARY, **cartão flutuante**). Arrastado, ele fica onde foi posto. A seta da cabeça (`data-float-fold`) o
+ * recolhe até a cabeça, e o recolhido é REAPLICADO a cada remendo pelo mesmo observador.
  */
 
 const STORAGE_KEY = 't20-float-card'
-const FOLD_KEY = 't20-float-fold'
-const FLEETING_FOLD_KEY = 't20-float-fold-once'
-/** O vão entre os cartões da pilha, e entre ela e a borda da janela. */
-const DOCK_GAP = 8
+const FOLD_KEY = 't20-float-fold-once'
+/** O vão entre o cartão e a borda da janela. */
 const DOCK_EDGE = 12
-/** O menor cartão aberto que ainda se lê: a cabeça e umas três linhas. Abaixo disso ele recolhe. */
-const SMALLEST_OPEN = 160
 
 type Spot = { x: number; y: number }
 
@@ -59,177 +48,64 @@ export function clampSpot(spot: Spot, size: { width: number; height: number }, v
   }
 }
 
+function floatCardNow(): HTMLElement | null {
+  return document.querySelector<HTMLElement>('[data-float]')
+}
+
 function floats(card: HTMLElement): boolean {
   return getComputedStyle(card).position === 'fixed'
 }
 
-/** O último lugar de cada cartão, para o remendo que apagou o `style` o reaver sem medir nada (`restoreQuick`). */
-const lastSpot = new Map<string, Spot>()
+/** O último lugar do cartão, para o remendo que apagou o `style` o reaver sem medir nada (`restoreQuick`). */
+let lastSpot: Spot | null = null
 
 function put(card: HTMLElement, spot: Spot): void {
   card.style.setProperty('--float-x', `${spot.x}px`)
   card.style.setProperty('--float-y', `${spot.y}px`)
-  if (card.id) lastSpot.set(card.id, spot)
+  lastSpot = spot
 }
 
-/** O cartão que tinha lugar e o perdeu para um remendo. */
 function lostItsSpot(card: HTMLElement): boolean {
-  return lastSpot.has(card.id) && card.hasAttribute('data-float') && !card.style.getPropertyValue('--float-y')
+  return lastSpot !== null && card.hasAttribute('data-float') && !card.style.getPropertyValue('--float-y')
 }
 
-function place(card: HTMLElement, spot: Spot): void {
+/** Põe o cartão onde ele foi arrastado, ou no canto de baixo, à direita. */
+function place(card: HTMLElement, storage: Storage): void {
   const box = card.getBoundingClientRect()
-  put(card, clampSpot(spot, box, { width: window.innerWidth, height: window.innerHeight }))
+  const view = { width: window.innerWidth, height: window.innerHeight }
+  const corner = { x: view.width - box.width - DOCK_EDGE, y: view.height - box.height - DOCK_EDGE }
+  put(card, clampSpot(readSpot(storage.getItem(STORAGE_KEY)) ?? corner, box, view))
 }
 
-/**
- * Devolve JÁ, no mesmo instante do remendo, o lugar e o recolhido que o remendo apagou, sem medir nada: a pilha
- * se refaz no quadro seguinte (`layout`), mas entre os dois o cartão não pode ficar no lugar padrão — nada pinta
- * ali, e mesmo assim quem mede a posição nesse intervalo a leria errada (o `attack-card-float.spec.ts` leu, na CI).
- */
-function restoreQuick(storage: Storage): void {
-  for (const card of document.querySelectorAll<HTMLElement>('[data-float]')) {
-    applyFold(card, storage)
-    const spot = card.id ? lastSpot.get(card.id) : undefined
-    if (!spot || card.style.getPropertyValue('--float-x')) continue
-    put(card, spot)
-    const room = stackRoom.get(card.id)
-    if (room) card.style.setProperty('--float-room', room)
-  }
-}
-
-/**
- * A CHAVE É POR CARTÃO: o ataque e o Estandarte flutuam ao mesmo tempo, e uma chave só os poria no
- * mesmo lugar, um em cima do outro. O ataque fica com a chave de antes, para quem já o arrastou não o
- * ver voltar à pilha.
- */
-function keyOf(card: HTMLElement): string {
-  return card.id === 'table-attack' || !card.id ? STORAGE_KEY : `${STORAGE_KEY}:${card.id}`
-}
-
-/**
- * O recolhido de um cartão fica guardado por cartão, como a posição. O cartão `data-float-fleeting` (o
- * ataque) guarda numa chave à parte, que vale só enquanto ELE existe: cada ataque é uma decisão nova, e
- * nascer recolhido o faria passar despercebido (decisão do dono).
- */
-function foldKeyOf(card: HTMLElement): string {
-  return `${card.hasAttribute('data-float-fleeting') ? FLEETING_FOLD_KEY : FOLD_KEY}:${card.id}`
-}
-
-/** Esquece o recolhido do cartão passageiro que já sumiu, para o próximo nascer aberto. */
-function forgetGoneFleeting(storage: Storage): void {
-  for (let i = storage.length - 1; i >= 0; i--) {
-    const key = storage.key(i)
-    if (!key?.startsWith(`${FLEETING_FOLD_KEY}:`)) continue
-    const id = key.slice(FLEETING_FOLD_KEY.length + 1)
-    if (!document.querySelector(`#${CSS.escape(id)}[data-float]`)) storage.removeItem(key)
-  }
-}
-
-/** Aplica o recolhido guardado ao cartão que acabou de aparecer, e diz à seta em que estado ele está. */
+/** Aplica o recolhido guardado, e diz à seta em que estado o cartão está. */
 function applyFold(card: HTMLElement, storage: Storage): void {
-  setFolded(card, card.hasAttribute('data-folded') || foldedForRoom.has(card.id) || storage.getItem(foldKeyOf(card)) !== null)
-}
-
-function setFolded(card: HTMLElement, folded: boolean): void {
+  const folded = storage.getItem(FOLD_KEY) !== null
   card.toggleAttribute('data-folded', folded)
   card.querySelector('[data-float-fold]')?.setAttribute('aria-expanded', folded ? 'false' : 'true')
 }
 
-/** O chão da pilha: o topo da linha do turno, ou o pé da janela sem ela. */
-function floorOf(): number {
-  const floor = document.querySelector('[data-float-floor]')
-  return floor ? floor.getBoundingClientRect().top : window.innerHeight
-}
-
-/** O teto da pilha: o topo das superfícies, logo abaixo das faixas que todos leem, ou o da janela sem elas. */
-function ceilingOf(): number {
-  const ceiling = document.querySelector('[data-float-ceiling]')
-  return Math.max(DOCK_EDGE, ceiling ? ceiling.getBoundingClientRect().top : 0)
-}
-
-/** Os cartões que a FALTA DE ESPAÇO recolheu: nada disso é escolha do mestre, então não vai para o aparelho. */
-const foldedForRoom = new Set<string>()
-/** A altura que a pilha deixou a cada cartão encolhido, para o remendo que apagou o `style` a reaver. */
-const stackRoom = new Map<string, string>()
-/** O último cartão que o mestre abriu pela seta: na falta de espaço, quem cede é o outro. */
-let lastOpened = ''
-
 /**
- * Tira do cartão o que a pilha lhe impôs, para ele se medir do tamanho que teria. O `data-measuring` cala o giro da
- * seta: abrir e recolher de novo no mesmo quadro a faria girar a cada remendo.
+ * Devolve JÁ, no mesmo instante do remendo, o lugar e o recolhido que o remendo apagou, sem medir nada: a medida
+ * vem no quadro seguinte (`layout`), mas entre os dois o cartão não pode ficar no lugar padrão — nada pinta
+ * ali, e mesmo assim quem mede a posição nesse intervalo a leria errada (o `attack-card-float.spec.ts` leu, na CI).
  */
-function releaseFromStack(card: HTMLElement): void {
-  card.style.removeProperty('--float-room')
-  stackRoom.delete(card.id)
-  if (!foldedForRoom.delete(card.id)) return
-  card.setAttribute('data-measuring', '')
-  setFolded(card, false)
-}
-
-function shrinkTo(card: HTMLElement, height: number): void {
-  stackRoom.set(card.id, `${height}px`)
-  card.style.setProperty('--float-room', `${height}px`)
+function restoreQuick(card: HTMLElement, storage: Storage): void {
+  applyFold(card, storage)
+  if (lastSpot && lostItsSpot(card)) put(card, lastSpot)
 }
 
 /**
- * Faz a pilha caber em `room`: o mais alto encolhe primeiro, e rola por dentro. Se nem com todos em `SMALLEST_OPEN`
- * ela cabe, um cartão recolhe até a cabeça, e a conta recomeça com os que ficaram. O passageiro (o ataque) nunca
- * recolhe sozinho: ele nasce aberto para não passar despercebido (decisão do dono).
- */
-function fitStack(cards: HTMLElement[], room: number): void {
-  for (;;) {
-    const sized = cards.map((card) => ({ card, height: card.getBoundingClientRect().height }))
-    let excess = sized.reduce((sum, { height }) => sum + height, DOCK_GAP * (cards.length - 1)) - room
-    if (excess <= 0) return
-    const open = sized.filter(({ card }) => !card.hasAttribute('data-folded')).sort((a, b) => b.height - a.height)
-    const spare = open.reduce((sum, { height }) => sum + Math.max(0, height - SMALLEST_OPEN), 0)
-    const canFold = open.length > 1 ? open.filter(({ card }) => !card.hasAttribute('data-float-fleeting')) : []
-    const yields = canFold.find(({ card }) => card.id !== lastOpened) ?? canFold[0]
-    if (spare < excess && yields) {
-      foldedForRoom.add(yields.card.id)
-      setFolded(yields.card, true)
-      continue
-    }
-    for (const { card, height } of open) {
-      const cut = Math.min(excess, Math.max(0, height - SMALLEST_OPEN))
-      if (cut > 0) shrinkTo(card, height - cut)
-      excess -= cut
-    }
-    return
-  }
-}
-
-/**
- * Põe cada cartão no lugar: o arrastado onde foi posto, e os outros na PILHA de
- * baixo, à direita, na ordem da página — o último encostado no chão.
+ * Refaz o lugar e o recolhido do cartão. O recolhido vale só enquanto ESTE ataque existe: cada ataque é uma decisão
+ * nova, e nascer recolhido o faria passar despercebido (decisão do dono).
  */
 function layout(storage: Storage): void {
-  forgetGoneFleeting(storage)
-  const docked: HTMLElement[] = []
-  // Medir solta a altura do cartão encolhido, e o navegador cortaria a rolagem de quem está lendo o fim dele.
-  const scrolled = new Map<HTMLElement, number>()
-  for (const card of document.querySelectorAll<HTMLElement>('[data-float]')) {
-    applyFold(card, storage)
-    scrolled.set(card, card.scrollTop)
-    releaseFromStack(card)
-    if (!floats(card)) continue
-    const spot = readSpot(storage.getItem(keyOf(card)))
-    if (spot) place(card, spot)
-    else docked.push(card)
+  const card = floatCardNow()
+  if (!card) {
+    storage.removeItem(FOLD_KEY)
+    return
   }
-  let bottom = floorOf() - DOCK_EDGE
-  fitStack(docked, bottom - ceilingOf())
-  for (const card of docked.reverse()) {
-    const box = card.getBoundingClientRect()
-    bottom -= box.height
-    put(card, { x: Math.max(DOCK_EDGE, window.innerWidth - box.width - DOCK_EDGE), y: Math.max(DOCK_EDGE, bottom) })
-    bottom -= DOCK_GAP
-  }
-  for (const [card, top] of scrolled) {
-    if (card.scrollTop !== top) card.scrollTop = top
-    card.removeAttribute('data-measuring')
-  }
+  applyFold(card, storage)
+  if (floats(card)) place(card, storage)
 }
 
 /**
@@ -254,37 +130,31 @@ export function attachFloatCard(storage: Storage = window.localStorage): void {
 
   document.addEventListener('pointermove', (event) => {
     if (!drag || event.pointerId !== drag.pointer) return
-    place(drag.card, { x: event.clientX - drag.dx, y: event.clientY - drag.dy })
+    const spot = { x: event.clientX - drag.dx, y: event.clientY - drag.dy }
+    put(drag.card, clampSpot(spot, drag.card.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight }))
   })
 
   const drop = (event: PointerEvent) => {
     if (!drag || event.pointerId !== drag.pointer) return
     const box = drag.card.getBoundingClientRect()
-    storage.setItem(keyOf(drag.card), JSON.stringify({ x: Math.round(box.left), y: Math.round(box.top) }))
+    storage.setItem(STORAGE_KEY, JSON.stringify({ x: Math.round(box.left), y: Math.round(box.top) }))
     delete drag.card.dataset.dragging
     drag = null
-    // Quem saiu da pilha volta ao tamanho dele, e quem ficou ganha o espaço.
-    layout(storage)
   }
   document.addEventListener('pointerup', drop)
   document.addEventListener('pointercancel', drop)
 
-  // A SETA recolhe e abre; a pilha se refaz, porque o cartão mudou de altura.
+  // A SETA recolhe e abre, e o cartão desce ou sobe com a altura nova.
   document.addEventListener('click', (event) => {
-    const fold = (event.target as Element | null)?.closest('[data-float-fold]')
-    const card = fold?.closest<HTMLElement>('[data-float]')
+    const card = (event.target as Element | null)?.closest('[data-float-fold]')?.closest<HTMLElement>('[data-float]')
     if (!card) return
-    const folds = !card.hasAttribute('data-folded')
-    foldedForRoom.delete(card.id)
-    setFolded(card, folds)
-    if (folds) storage.setItem(foldKeyOf(card), '1')
-    else storage.removeItem(foldKeyOf(card))
-    if (!folds) lastOpened = card.id
+    if (card.hasAttribute('data-folded')) storage.removeItem(FOLD_KEY)
+    else storage.setItem(FOLD_KEY, '1')
     layout(storage)
   })
 
   // UM LAYOUT POR QUADRO: o observador acorda a cada nó remendado em qualquer
-  // lugar da página — o arrasto de uma peça remenda muito —, e medir os cartões
+  // lugar da página — o arrasto de uma peça remenda muito —, e medir o cartão
   // a cada um forçaria o leiaute repetidas vezes. O quadro roda antes da
   // pintura, então o cartão remendado ainda não aparece fora do lugar.
   let pending = 0
@@ -294,12 +164,15 @@ export function attachFloatCard(storage: Storage = window.localStorage): void {
       layout(storage)
     })
   }
-  // O TAMANHO de um cartão muda sem nó novo (o remendo troca o corpo, a seta o
-  // recolhe), e a pilha tem de acompanhar: quem está em cima desce ou sobe.
+  // O TAMANHO do cartão muda sem nó novo (o remendo troca o corpo, a seta o recolhe), e ele tem de continuar
+  // encostado embaixo.
   const sizes = new ResizeObserver(soon)
   const settle = () => {
-    restoreQuick(storage)
-    for (const card of document.querySelectorAll<HTMLElement>('[data-float]')) sizes.observe(card)
+    const card = floatCardNow()
+    if (card) {
+      restoreQuick(card, storage)
+      sizes.observe(card)
+    }
     soon()
   }
   // O CARTÃO NASCE pelo remendo do servidor: o observador fica no `body`, que

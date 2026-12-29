@@ -73,24 +73,30 @@ templ registerForm(v View) {
 templ tempestadeBleeding(v View) {
 	<section class="ds-reg" data-bleeding aria-label="Sangramento">
 		<p class="ds-row-title" aria-live="polite">{ v.Bleeding.Line }</p>
-		if v.Bleeding.CanAnswer && v.Bleeding.Die != "" {
-			<div class="ds-reg-line">
-				@ds.TextField(ds.Field{ID: "bleeding-roll", Label: "Resultado do " + v.Bleeding.Die, Type: "number"}, templ.Attributes{"min": "1", "max": strconv.Itoa(v.Bleeding.Faces), "inputmode": "numeric", "data-bind:bleeding_roll": true})
-				@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": fmt.Sprintf("$bleeding_roll = Math.floor(Math.random() * %d) + 1", v.Bleeding.Faces)}) {
-					@ui.Icon("Dices", "ds-icon")
-					Rolar
-				}
-				@ds.Button(ds.ButtonPrimary, templ.Attributes{
-					"type": "button", "data-indicator:bleeding_sending": true,
-					"data-attr:disabled": fmt.Sprintf("$bleeding_sending || !($bleeding_roll >= 1 && $bleeding_roll <= %d)", v.Bleeding.Faces),
-					"data-on:click":      tableCommand(v, "POST", "sangramento/"+v.Bleeding.Die),
-				}) {
-					{ "Enviar " + v.Bleeding.Die }
-				}
-			</div>
-		}
-		<p class="ds-help ds-reg-error" { ui.ShownWhen("$bleeding_error != ''", ui.StartsHidden)... } data-text="$bleeding_error" aria-live="assertive"></p>
+		@bleedingAnswer(v)
 	</section>
+}
+
+// bleedingAnswer é a resposta ao teste: o dado na mão ou rolado aqui, e o envio. O jogador a tem no registro da
+// mesa, e o mestre, nas notificações.
+templ bleedingAnswer(v View) {
+	if v.Bleeding.CanAnswer && v.Bleeding.Die != "" {
+		<div class="ds-reg-line">
+			@ds.TextField(ds.Field{ID: "bleeding-roll", Label: "Resultado do " + v.Bleeding.Die, Type: "number"}, templ.Attributes{"min": "1", "max": strconv.Itoa(v.Bleeding.Faces), "inputmode": "numeric", "data-bind:bleeding_roll": true})
+			@ds.Button(ds.ButtonSecondary, templ.Attributes{"type": "button", "data-on:click": fmt.Sprintf("$bleeding_roll = Math.floor(Math.random() * %d) + 1", v.Bleeding.Faces)}) {
+				@ui.Icon("Dices", "ds-icon")
+				Rolar
+			}
+			@ds.Button(ds.ButtonPrimary, templ.Attributes{
+				"type": "button", "data-indicator:bleeding_sending": true,
+				"data-attr:disabled": fmt.Sprintf("$bleeding_sending || !($bleeding_roll >= 1 && $bleeding_roll <= %d)", v.Bleeding.Faces),
+				"data-on:click":      tableCommand(v, "POST", "sangramento/"+v.Bleeding.Die),
+			}) {
+				{ "Enviar " + v.Bleeding.Die }
+			}
+		</div>
+	}
+	<p class="ds-help ds-reg-error" { ui.ShownWhen("$bleeding_error != ''", ui.StartsHidden)... } data-text="$bleeding_error" aria-live="assertive"></p>
 }
 
 // tempestadeTracker é a fila: a iniciativa, o nome, "agora" na vez e "você"
