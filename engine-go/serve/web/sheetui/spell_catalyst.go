@@ -1,7 +1,6 @@
 package sheetui
 
 import (
-	"fmt"
 	"strconv"
 
 	"t20engine/domain/book"
@@ -61,14 +60,4 @@ func spendable(choices []catalystChoice) []catalystChoice {
 		}
 	}
 	return free
-}
-
-// withTheCatalystCut desconta do custo o catalisador que o corta, sem descer de 1 PM (p226).
-func withTheCatalystCut(choices []catalystChoice, cost string) string {
-	for _, c := range spendable(choices) {
-		if cut := -c.Effect.PMCost; cut != 0 {
-			cost = fmt.Sprintf("(%s ? Math.max(1, %s - %d) : %s)", c.picked(), cost, cut, cost)
-		}
-	}
-	return cost
 }

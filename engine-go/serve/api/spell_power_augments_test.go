@@ -150,14 +150,8 @@ func TestTheSpellSheetOffersTheSpellPowersTheCharacterHas(t *testing.T) {
 			t.Errorf("a folha da magia não oferece %s", name)
 		}
 	}
-	// O custo da prévia soma o que se pode escolher: a Acelerada numa reação fica
-	// trancada, e somá-la mostraria um custo que o servidor nunca cobra.
-	if strings.Contains(sheet, "4 * $augment_quickened") {
-		t.Error("a prévia soma a Acelerada, trancada nesta magia")
-	}
-	if !strings.Contains(sheet, "2 * $augment_amplified") {
-		t.Error("a prévia não soma a Ampliada")
-	}
+	// 1 PM do 1º círculo (p170), mais 2 da Ampliada.
+	previewSays(t, previewsCast(t, f, "queda-suave", `{"augment_amplified":1}`), `"spell_cost":"3"`)
 	if !strings.Contains(sheet, "só em execução de movimento, padrão ou completa") {
 		t.Error("a folha não diz por que a Acelerada está trancada")
 	}

@@ -283,23 +283,14 @@ func TestTheHighArcanaCutsWhatTheCastCharges(t *testing.T) {
 	}
 }
 
-// E O DIÁLOGO DIZ QUEM ESTÁ CORTANDO.
-//
-// A prévia do custo soma `base + aprimoramentos` no cliente e NÃO aplica
-// modificador nenhum — é aproximação declarada, com o servidor como autoridade
-// (ver `costPreview`). Com um fator de metade a diferença passa a ser de 2×, e
-// um número grande que ninguém explica é pior do que um número grande.
-//
-// A saída é INFORMAR e não calcular (decisão do dono, 2026-10-16): a conta
-// continua num lugar só, e a tela diz o que vai acontecer com ela.
+// E O DIÁLOGO DIZ QUEM ESTÁ CORTANDO: um custo menor que o da tabela, sem dono, manda procurar.
 func TestTheCastDialogSaysWhoCutsTheCost(t *testing.T) {
 	f, id := arcanistaDeNivel(t, 20)
 	spell(t, f, id, "aprende/bola-de-fogo")
 
 	tela := spellScreen(t, f, id)
 	if !strings.Contains(tela, "Alta Arcana") {
-		t.Errorf("o diálogo de conjurar anuncia o custo cheio e não diz que a Alta "+
-			"Arcana o corta — o servidor vai cobrar metade:\n%s", recorte(tela))
+		t.Errorf("o diálogo de conjurar anuncia o custo cortado e não diz que quem corta é a Alta Arcana:\n%s", recorte(tela))
 	}
 	if !strings.Contains(tela, "pela metade") {
 		t.Errorf("a frase não diz QUANTO o corte vale:\n%s", recorte(tela))

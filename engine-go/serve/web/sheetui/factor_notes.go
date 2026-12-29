@@ -21,47 +21,33 @@ import (
 //
 // # Por que a tela INFORMA em vez de calcular
 //
-// As duas prévias somam no cliente e não aplicam fator nenhum — são aproximação
-// declarada, com o servidor como autoridade. Levar a conta para lá seria
-// escrever a regra uma segunda vez, para divergir no dia em que uma das duas
-// mudasse (decisão do dono, 2026-10-16). O número grande continua sendo o cru, e
-// a tela diz o que vai acontecer com ele.
+// O contador de degraus soma no cliente e não aplica o fator: levar a conta para
+// lá seria escrever a regra uma segunda vez, para divergir no dia em que uma das
+// duas mudasse (decisão do dono, 2026-10-16). O número dele continua sendo o cru,
+// e a tela diz o que vai acontecer com ele. O custo da magia já vem cortado do
+// servidor (`castPreview`), e a frase dele só diz de quem é o corte.
 //
 // # FATOR CONDICIONADO fica de fora
 //
 // A promessa dele depende de um interruptor, e anunciar o corte sem o "se"
 // seria mentir metade do tempo. Nenhum dos de hoje é assim.
 
-// costCutNote é a frase que avisa que este custo vai sair CORTADO: "Alta Arcana
-// corta este custo pela metade (p39)".
-//
-// Ela NOMEIA o poder porque "cai pela metade" sem dono manda procurar.
-func costCutNote(computed engine.ComputedSheet, ok bool, tradition string) string {
+// costNoteOf diz quem cortou o custo que a folha anuncia: "Alta Arcana corta pela metade (p39)", "Foco em Magia tira 1 PM"
+// (p131). Ela NOMEIA o dono do corte porque um custo menor que o da tabela, sem dono, manda procurar. A redução que perdeu a
+// disputa da p226 não corta, e não entra na frase; a que vale para toda magia já está na caixa "Custo PM".
+func costNoteOf(computed engine.ComputedSheet, ok bool, at engine.SpellAt) string {
 	if !ok {
 		return ""
 	}
-	reach := computed.ForSpell("pmCost", engine.SpellAt{Tradition: tradition})
-	power, known := book.ClassPowers()[reach.FactorSource]
-	if reach.Factor == (engine.Ratio{}) || !known {
-		return ""
-	}
-	return power.Name + " corta este custo " + writtenRatio(reach.Factor) + writtenPage(power.BookPage)
-}
-
-// onlyHereCutNote é a frase de quem corta o custo SÓ DESTA magia, além do que a caixa "Custo PM" já
-// mostra: "Medalhão de prata tira 1 PM deste custo", nas de alcance pessoal (p160), e "Foco em Magia tira
-// 1 PM deste custo", na magia escolhida (p131). Ela segue a regra do `costCutNote`: o número da prévia é o
-// cheio, e quem desconta é o servidor ao conjurar. A redução que perdeu a disputa da p226 não corta, e
-// não entra na frase.
-func onlyHereCutNote(computed engine.ComputedSheet, ok bool, at engine.SpellAt) string {
-	if !ok {
-		return ""
-	}
+	reach := computed.ForSpell("pmCost", at)
 	notes := []string{}
-	for _, cut := range computed.ForSpell("pmCost", at).OnlyHere {
+	for _, cut := range reach.OnlyHere {
 		if cut.Amount < 0 && !cut.Dropped {
-			notes = append(notes, cut.Source+" tira "+strconv.Itoa(-cut.Amount)+" PM deste custo")
+			notes = append(notes, cut.Source+" tira "+strconv.Itoa(-cut.Amount)+" PM")
 		}
+	}
+	if power, known := book.ClassPowers()[reach.FactorSource]; known && reach.Factor != (engine.Ratio{}) {
+		notes = append(notes, power.Name+" corta "+writtenRatio(reach.Factor)+writtenPage(power.BookPage))
 	}
 	return strings.Join(notes, " · ")
 }
